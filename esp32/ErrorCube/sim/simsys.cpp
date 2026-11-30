@@ -31,7 +31,7 @@ std::string root = "/tmp/cubesim", appsDir = "";
 void sysBrightness(int) {}
 void sysPowerOff() { printf("POWER OFF\n"); }
 void sysRestart() { printf("RESTART\n"); }
-static time_t base = 1795628520;   // 2026-11-25 17:42 UTC = 18:42 in Amsterdam
+static time_t base = getenv("SIM_EPOCH") ? (time_t)atoll(getenv("SIM_EPOCH")) : 1795628520;   // 2026-11-25 17:42 UTC = 18:42 in Amsterdam
 static int64_t setOff = 0;
 void sysSetTime(int y, int mo, int d, int h, int mi, int s) { struct tm t = {}; t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d; t.tm_hour = h; t.tm_min = mi; t.tm_sec = s; setOff = mktime(&t) - (base + simNow / 1000); }
 bool sysLocalTime(struct tm& t) {
@@ -152,7 +152,9 @@ int netScanResults(WifiNet* out, int max) {
   for (int i = 0; i < 4 && i < max; i++) { snprintf(out[i].ssid, 33, "%s", N[i]); out[i].rssi = R[i]; out[i].open = i == 2; out[i].saved = i == 0; }
   return 4;
 }
-#ifdef DREAM_SIM
+#if defined(NEWS_SIM)
+void netJoin(const char* ssid, const char*) { S.net = NET_UP; snprintf(S.ssid, sizeof(S.ssid), "%s", ssid); }
+#elif defined(DREAM_SIM)
 uint32_t simJoinAt = 0;                       // simdream.cpp: connected 2.5 s later (SIM_BADPASS: it fails)
 void netJoin(const char* ssid, const char*) { S.net = NET_JOINING; snprintf(S.ssid, sizeof(S.ssid), "%s", ssid); simJoinAt = msNow() | 1; }
 #else
@@ -170,6 +172,7 @@ void netUpdateCheck() { S.upd = UPD_LATEST; strcpy(S.updVer, CUBE_VERSION); }
 void netUpdateInstall() {}
 void netInstallPico() { S.upd = UPD_LOADING; S.updPct = 37; snprintf(S.updMsg, sizeof(S.updMsg), "PICO-CUBE 1.0"); }
 void netInstallDream() { S.upd = UPD_LOADING; S.updPct = 21; snprintf(S.updMsg, sizeof(S.updMsg), "DREAM-CUBE 1.0"); }
+void netInstallNews() {}
 void netInstallEar() { S.upd = UPD_LOADING; S.updPct = 37; snprintf(S.updMsg, sizeof(S.updMsg), "EAR-CUBE 1.0"); }
 bool netInstallFile(const char*) { return false; }
 void netSetFocus(int) {}
@@ -216,7 +219,37 @@ char* netAppSource(const char* id, size_t* n) {
   return nullptr;
 }
 void netAppSend(const char* id, const char* json) { printf("APP %s -> phone: %s\n", id, json); }
-bool netAppMsg(char*, size_t) { return false; }
-void netFetch(int, const char*) {}
-bool netFetchDone(int&, int&, char*&) { return false; }
+#include <deque>
+// sim.cpp's "msg {json}": a message for the running web app, as if the control page sent it
+std::deque<std::string> simAppMsgs;
+bool netAppMsg(char* out, size_t n) {
+  if (simAppMsgs.empty()) return false;
+  snprintf(out, n, "%s", simAppMsgs.front().c_str()); simAppMsgs.pop_front();
+  return true;
+}
+// web apps' get(): files from SIM_WEB (the site's public/ folder), /api/news/weather from SIM_WX (a saved answer)
+#include <deque>
+struct SimFetch { int id, status; char* body; };
+static std::deque<SimFetch> simFetched;
+void netFetch(int id, const char* path) {
+  std::string p = path; size_t q = p.find('?'); if (q != std::string::npos) p = p.substr(0, q);
+  if (p.empty() || p[0] != '/') p = "/" + p;
+  std::string f;
+  if (p == "/api/news/weather" && getenv("SIM_WX")) f = getenv("SIM_WX");
+  else if (getenv("SIM_WEB") && p.find("..") == std::string::npos) f = std::string(getenv("SIM_WEB")) + p;
+  FILE* fp = f.empty() ? nullptr : fopen(f.c_str(), "rb");
+  SimFetch r = {id, 404, strdup("")};
+  if (fp) {
+    fseek(fp, 0, SEEK_END); long l = ftell(fp); fseek(fp, 0, SEEK_SET);
+    free(r.body); r.body = (char*)malloc(l + 1); l = fread(r.body, 1, l, fp); r.body[l] = 0; fclose(fp); r.status = 200;
+  }
+  if (getenv("SIM_FETCHLOG")) printf("GET %s -> %d\n", path, r.status);
+  simFetched.push_back(r);
+}
+bool netFetchDone(int& id, int& status, char*& body) {
+  if (simFetched.empty()) return false;
+  SimFetch r = simFetched.front(); simFetched.pop_front();
+  id = r.id; status = r.status; body = r.body;
+  return true;
+}
 void netReportProg(const char*) {}

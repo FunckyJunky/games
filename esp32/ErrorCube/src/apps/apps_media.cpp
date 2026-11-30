@@ -16,7 +16,7 @@ struct WebApp : Screen {
   const char* name() override { return title; }
   bool fullScreen() override { return state == 1; }
   bool noSwipeBack() override { return state == 1; }
-  bool keepAwake() override { return state == 1; }
+  bool keepAwake() override { return state == 1 && jsWantsAwake(); }
   void enter() override { startAt = msNow(); netReportProg(title); }
   void leave() override { jsStop(); free(canvas); canvas = nullptr; }
   void start() {

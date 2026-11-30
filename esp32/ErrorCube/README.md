@@ -35,6 +35,17 @@ Swipe down from the top (or tap the status bar): QUICK (light, volume, WiFi, sou
 Swipe right: back. Buttons (default, SETUP > BUTTONS to change): - / + move, hold + = OK, hold - = BACK,
 - and + together = QUICK, PWR = screen off/on, hold PWR = power menu (6 s = hard off). LIVE opens by itself when the phone sends video or sound.
 
+## Next build (in the source, not published yet): NEWS-CUBE
+
+- **NEWS-CUBE** (esp32/NewsCube, error.blue/news): all of ERROR-CUBE, starting in the morning paper (the NEWS web app,
+  public/cube/apps/news.js), with DREAM-CUBE's simple WiFi screen first. ERROR-CUBE gets NEWS in its WEB folder anyway.
+- Shared files: config.h includes `src/news/news_config.h` (NEWS_CUBE_INFO); `uiStart()` opens `newsStart()` on top of the
+  menu under NEWS_CUBE; the boot text says FW_NAME; web apps get **`stayAwake(on)`** (`stayAwake(false)`: the screen may
+  sleep while the app runs) and their errors go to the serial port; UPDATE > **FW Other** offers NEWS-CUBE (its CANCEL
+  button is gone: five don't fit; each one asks again with CANCEL, hold - closes).
+- Simulator: `sh sim/build-news.sh` (sim/newssim); web apps' `get()` reads files from SIM_WEB (and SIM_WX for the
+  weather); `msg {json}` sends the running app a message; SIM_EPOCH sets the clock, SIM_NOWIFI starts without WiFi.
+
 ## New in 1.5.5: DREAM-CUBE
 
 - **DREAM-CUBE, the cube's fourth firmware** (esp32/DreamCube, error.blue/dream): the microphones listen, error.blue

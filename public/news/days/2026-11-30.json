@@ -1,0 +1,213 @@
+{
+  "v": 1,
+  "date": "2026-11-30",
+  "made": "2026-11-30T22:40+01:00",
+  "lang": "en",
+  "place": {
+    "name": "Mühlenfließ",
+    "lat": 52.149,
+    "lon": 12.846
+  },
+  "hello": "Fog at Schiphol, Spain turns right, a trial in The Hague.",
+  "news": [
+    {
+      "id": "spain-vote",
+      "cat": "WORLD",
+      "icon": "vote",
+      "teaser": "Spain voted on Sunday. Can you guess the magic number for a majority?",
+      "headline": "Spain's right wins majority, Sánchez concedes",
+      "summary": "In Sunday's snap election the conservative People's Party (PP) came first, and together with the far-right Vox it has a majority in the 350-seat parliament. Prime Minister Pedro Sánchez, in power for eight years, conceded. A PP-Vox government would be Spain's first national coalition with the far right since the return to democracy in the 1970s.",
+      "source": "RTÉ, Al Jazeera",
+      "game": {
+        "type": "guess",
+        "q": "How many of the 350 seats do you need for a majority in Spain's parliament?",
+        "min": 100,
+        "max": 350,
+        "answer": 176,
+        "unit": "seats",
+        "step": 1
+      }
+    },
+    {
+      "id": "duterte-icc",
+      "cat": "WORLD",
+      "icon": "law",
+      "teaser": "A former president goes on trial in The Hague. True or false?",
+      "headline": "Duterte trial opens at the ICC in The Hague",
+      "summary": "The trial of Rodrigo Duterte, the former president of the Philippines, began on Monday at the International Criminal Court in The Hague. He faces three counts of crimes against humanity over killings during his 'war on drugs'. Duterte denies the charges and has been in ICC custody since March 2025. He is the first former head of state from Asia to stand trial at the court.",
+      "source": "ICC, NL Times, Al Jazeera",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The International Criminal Court is in The Hague.",
+            "t": true,
+            "why": "The ICC has been based in The Hague since it started in 2002."
+          },
+          {
+            "s": "Duterte is the first former Asian head of state on trial at the ICC.",
+            "t": true
+          },
+          {
+            "s": "Duterte pleaded guilty on the first day.",
+            "t": false,
+            "why": "He denies the charges."
+          }
+        ]
+      }
+    },
+    {
+      "id": "nl-fog",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "A grey blanket over the country. Catch the words that belong to this story!",
+      "headline": "Thick fog grounds flights and halts ships",
+      "summary": "Dense fog covered large parts of the Netherlands on Monday morning. At Schiphol more than 250 flights were affected, including dozens of cancellations, because planes need more space between them when pilots can barely see. Shipping traffic was halted in places and there were several crashes on the roads.",
+      "source": "NL Times",
+      "game": {
+        "type": "catch",
+        "q": "Catch the words about the fog story. Tilt the cube!",
+        "good": [
+          "SCHIPHOL",
+          "FOG",
+          "DELAYS",
+          "CANCELLED",
+          "SHIPPING",
+          "VISIBILITY",
+          "RUNWAY",
+          "GREY"
+        ],
+        "bad": [
+          "HEATWAVE",
+          "SUNSHINE",
+          "DROUGHT",
+          "SANDSTORM",
+          "BEACH"
+        ],
+        "secs": 22
+      }
+    },
+    {
+      "id": "light-festival",
+      "cat": "NETHERLANDS",
+      "icon": "energy",
+      "teaser": "Amsterdam's canals are glowing again. Which edition is this?",
+      "headline": "Amsterdam Light Festival turns 15",
+      "summary": "The Amsterdam Light Festival is back for its 15th edition, with light art along the canals until 17 January 2027. The lights are on every evening from 16:30 to 23:00 (on New Year's Eve until 21:00). This year's artworks look at the city in a new light, including themes like identity and the housing crisis. Walking the route is free; boat tours cost extra.",
+      "source": "NL Times, Light Festival",
+      "game": {
+        "type": "scramble",
+        "q": "Which edition of the Light Festival is this? Spell the number.",
+        "word": "FIFTEEN"
+      }
+    },
+    {
+      "id": "deposit",
+      "cat": "NETHERLANDS",
+      "icon": "water",
+      "teaser": "Your empty bottles are worth more than you think.",
+      "headline": "Deposit coming for milk and juice bottles",
+      "summary": "The Netherlands plans to add plastic milk and juice bottles to the deposit system (statiegeld). Today you only get money back for plastic water and soft-drink bottles and for cans: 15 cents for small bottles and cans, 25 cents for large bottles. Dairy and juice bottles make up about a sixth of all plastic bottles sold. Supermarkets have warned about hygiene problems with returned milk bottles.",
+      "source": "NL Times, DutchNews",
+      "game": {
+        "type": "quiz",
+        "q": "Which bottles are the Dutch adding to the deposit system?",
+        "options": [
+          "Wine bottles",
+          "Milk and juice bottles",
+          "Shampoo bottles",
+          "Glass jam jars"
+        ],
+        "answer": 1
+      }
+    },
+    {
+      "id": "sport",
+      "cat": "SPORT",
+      "icon": "sport",
+      "teaser": "Big weekend for Dutch sport. Who's on top of the Eredivisie?",
+      "headline": "PSV lead, Twente pass Ajax, Max second",
+      "summary": "PSV are still top of the Eredivisie after the weekend, and FC Twente moved past Ajax into second place. In Formula 1, Max Verstappen made sure of second place in the world championship, even after a difficult Qatar Grand Prix.",
+      "source": "NL Times",
+      "game": {
+        "type": "order",
+        "q": "Put the Eredivisie top 3 in order. First place first!",
+        "items": [
+          "PSV",
+          "FC Twente",
+          "Ajax"
+        ]
+      }
+    }
+  ],
+  "learn": [
+    {
+      "id": "why-fog",
+      "cat": "LEARN",
+      "icon": "water",
+      "title": "What fog really is",
+      "teaser": "You walked through one this morning, maybe without knowing.",
+      "fact": "Fog is a cloud that touches the ground. On clear, calm nights the ground loses heat, the air just above it cools down, and the water vapour in it turns into tiny droplets. Officially it's fog when you can see less than 1 kilometre; otherwise it's mist. The sun usually burns it away by warming the air again.",
+      "game": {
+        "type": "quiz",
+        "q": "Fog is basically...",
+        "options": [
+          "Smoke from factories",
+          "A cloud on the ground",
+          "Frozen rain",
+          "Dust in the air"
+        ],
+        "answer": 1
+      }
+    },
+    {
+      "id": "octopus",
+      "cat": "LEARN",
+      "icon": "animal",
+      "title": "The octopus is weird",
+      "teaser": "One of the strangest animals on Earth. True or false?",
+      "fact": "An octopus has three hearts: two pump blood through the gills, one through the rest of the body. Its blood is blue, because it carries oxygen with copper instead of iron. Most of its nerve cells are in its eight arms, and the suckers can taste what they touch.",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "An octopus has three hearts.",
+            "t": true
+          },
+          {
+            "s": "Octopus blood is red, like ours.",
+            "t": false,
+            "why": "It's blue: copper carries the oxygen."
+          },
+          {
+            "s": "An octopus can taste with its arms.",
+            "t": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "below-sea",
+      "cat": "LEARN",
+      "icon": "ship",
+      "title": "A country under the sea",
+      "teaser": "Dikes and pumps keep the Dutch dry. How much of the land is below the sea?",
+      "fact": "About a quarter (26%) of the Netherlands lies below sea level, and around 60% could flood from the sea or rivers without dikes, dunes and pumps. The lowest point, near Rotterdam, is almost 7 metres below sea level. Much of that land, the polders, was once lake or sea and was pumped dry, first with windmills.",
+      "game": {
+        "type": "guess",
+        "q": "What part of the Netherlands lies below sea level?",
+        "min": 0,
+        "max": 100,
+        "answer": 26,
+        "unit": "percent",
+        "step": 1
+      }
+    }
+  ],
+  "game": {
+    "name": "Fog Landing",
+    "icon": "plane",
+    "how": "Tilt the cube to steer. Fly over the runway lights, dodge birds and planes.",
+    "file": "/news/days/2026-11-30.js"
+  }
+}

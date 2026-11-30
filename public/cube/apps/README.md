@@ -53,8 +53,11 @@ Colours are numbers `0xRRGGBB`. `FG`, `DIM`, `BG` follow the cube's colour schem
 | `get(path, function (status, text) {})` | GET something from error.blue, e.g. `get('/api/online', ...)` |
 | `send(obj)` | to the control page (shows in its APPS log) |
 | `fps(n)`, `exit()`, `print(s)` | frames per second (1-60); back to the menu; a line on the USB serial port |
+| `stayAwake(on)` | NEWS-CUBE / ERROR-CUBE after 1.5.5: `stayAwake(false)` lets the screen go to sleep as usual while the app runs (default: it stays on). Test `typeof stayAwake == 'function'` |
 | `keep(on)` | firmware 1.5.2+: `keep(true)` keeps the picture between frames (no clearing): draw only what changes, use `fade()` for trails. Returns `true` (undefined on older firmware: test `typeof keep == 'function'`) |
 | `APP`, `VERSION`, `W`, `H` | this app's id, the firmware version, 480, 480 |
 
 Errors stop the app with the message on screen (R = try again). Keep `draw()` light: Duktape is a small
 interpreter, a few hundred drawing calls a frame is fine.
+
+Apps here: **NEWS** (news.js: the morning paper, see esp32/NewsCube/README.md), HELLO, SAVERS, CUBE3D, MATRIX, PHONEPAD.

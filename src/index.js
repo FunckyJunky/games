@@ -41,6 +41,7 @@ export { HomeFront } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
 import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
+import { handleNews } from "./news.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1020,6 +1021,7 @@ export default {
       if (path === "/api/stt") return await handleStt(request, env, ctx);
       // DREAM-CUBE: words -> a little 3D scene, and its control page (src/dream.js)
       if (path === "/api/dream" || path.startsWith("/api/dream/")) return await handleDream(request, env, ctx, path);
+      if (path.startsWith("/api/news/")) return await handleNews(request, env, url, ctx);
 
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 

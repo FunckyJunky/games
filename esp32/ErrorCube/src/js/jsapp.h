@@ -14,6 +14,7 @@ bool jsKey(const char* k);                               // true = the app used 
 void jsMsg(const char* json);                            // from the control page
 void jsFetched(int id, int status, const char* body);
 bool jsWantsExit();
+bool jsWantsAwake();                                     // stayAwake(false): the screen may go to sleep while the app runs
 int jsFps();
 bool jsKeep();                                           // the app asked keep(true): draw() goes into a picture kept between frames
 bool jsOverlay(char* err, size_t errLen);                // overlay(): on top of the kept picture, not kept (menus, text)

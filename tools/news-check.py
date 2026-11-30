@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""news-check.py: checks a NEWS paper (public/news/days/DATE.json + its game) before it goes live.
+
+  python3 tools/news-check.py                  today's paper (Europe/Berlin date)
+  python3 tools/news-check.py 2026-12-01       that day's paper
+  python3 tools/news-check.py --no-sim DATE    only the text checks (fast)
+
+1. The paper: every field the NEWS app reads, the text limits of the cube's screen (the same line wrapping as
+   public/cube/apps/news.js), each story's game data, unique ids, the game file.
+2. The game file: plain ES5 (the cube runs Duktape: no let / const / => / `template` / class / ...).
+3. The simulator (esp32/ErrorCube/sim/newssim, built if missing): the real NEWS app on the cube's real drawing code
+   and JavaScript engine, on this paper: the cover, the weather, every story's game started and poked at, today's game
+   played for a minute with random tilts and taps. Any JavaScript error = failed.
+   Screenshots: /tmp/news-check/*.png and /tmp/news-check/sheet.png (look at them).
+Exit code 0 = good to publish.
+"""
+import json, os, re, sys, shutil, subprocess, random, calendar, datetime
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+OUT = '/tmp/news-check'
+errors, warns = [], []
+def err(m): errors.append(m)
+def warn(m): warns.append(m)
+
+def wrap(s, n, mx=0):
+    """the app's wrap(): words into lines of at most n letters"""
+    w = re.sub(r'\s+', ' ', str(s or '')).strip().split(' ')
+    out, l = [], ''
+    for x in w:
+        if not x: continue
+        while len(x) > n:
+            if l: out.append(l); l = ''
+            out.append(x[:n - 1] + '-'); x = x[n - 1:]
+        if not l: l = x
+        elif len(l) + 1 + len(x) <= n: l += ' ' + x
+        else: out.append(l); l = x
+    if l: out.append(l)
+    return out
+
+def lines(what, s, n, mx):
+    k = len(wrap(s, n))
+    if k > mx: err(f'{what}: too long for the screen ({k} lines of {n} letters, max {mx}): {s!r}')
+
+ICONS = set('globe flag nl money chart vote science atom space rocket health sport climate leaf tech chip train car house building '
+            'people music food animal paw book energy bolt law ship plane fire water drop peace ice snow game question'.split())
+BIG_OK = re.compile(r"^[\x20-\x7e°À-ÿŁŚŠŽŹŻČĆŘŐŰĞİŞŒĘĄŃĚŮĎŤ‘’“”–—…€]*$")
+
+def check_game(where, g):
+    if not isinstance(g, dict) or 'type' not in g: err(f'{where}: no game'); return
+    t = g['type']
+    if t == 'quiz':
+        lines(f'{where} quiz q', g.get('q'), 28, 4)
+        o = g.get('options') or []
+        if not 2 <= len(o) <= 4: err(f'{where}: quiz needs 2-4 options')
+        for x in o:
+            if len(str(x)) > 25: err(f'{where}: quiz option longer than 25 letters: {x!r}')
+        if not isinstance(g.get('answer'), int) or not 0 <= g['answer'] < len(o): err(f'{where}: quiz answer must be the index of an option')
+    elif t == 'truefalse':
+        st = g.get('statements') or []
+        if not 2 <= len(st) <= 5: err(f'{where}: truefalse needs 2-5 statements')
+        for x in st:
+            if not isinstance(x.get('t'), bool): err(f'{where}: each statement needs t: true/false')
+            lines(f'{where} statement', x.get('s'), 22, 6)
+            if x.get('why'): lines(f'{where} why', x['why'], 28, 3)
+    elif t == 'guess':
+        lines(f'{where} guess q', g.get('q'), 28, 3)
+        try:
+            lo, hi, a = float(g['min']), float(g['max']), float(g['answer'])
+            if not lo < hi or not lo <= a <= hi: err(f'{where}: guess needs min < max and the answer between them')
+            if g.get('log') and lo <= 0: err(f'{where}: log needs min > 0')
+            if len(str(int(abs(hi)))) > 6: err(f'{where}: guess numbers too big for the screen (max 6 digits)')
+        except Exception: err(f'{where}: guess needs min, max, answer (numbers)')
+        if len(str(g.get('unit', ''))) > 20: err(f'{where}: guess unit longer than 20 letters')
+    elif t == 'order':
+        lines(f'{where} order q', g.get('q'), 28, 3)
+        it = g.get('items') or []
+        if not 3 <= len(it) <= 5: err(f'{where}: order needs 3-5 items')
+        for x in it:
+            if len(str(x)) > 22: err(f'{where}: order item longer than 22 letters: {x!r}')
+        if len(set(map(str, it))) != len(it): err(f'{where}: order items must differ')
+    elif t == 'scramble':
+        lines(f'{where} scramble q', g.get('q'), 28, 3)
+        w = str(g.get('word', ''))
+        if not re.fullmatch(r'[A-Za-z]{4,10}', w): err(f'{where}: scramble word must be 4-10 letters A-Z: {w!r}')
+        elif len(set(w.upper())) < 3: err(f'{where}: scramble word needs 3+ different letters')
+    elif t == 'catch':
+        lines(f'{where} catch q', g.get('q'), 28, 2)
+        gd, bd = g.get('good') or [], g.get('bad') or []
+        if len(gd) < 4 or len(bd) < 3: err(f'{where}: catch needs 4+ good and 3+ bad words')
+        for x in gd + bd:
+            if len(str(x)) > 14: err(f'{where}: catch word longer than 14 letters: {x!r}')
+    else:
+        err(f'{where}: unknown game type {t!r} (quiz truefalse guess order scramble catch)')
+
+def check_item(where, it, kind):
+    for k in ('id', 'cat', 'teaser', 'game'):
+        if not it.get(k): err(f'{where}: needs {k}')
+    head = it.get('headline') or it.get('title')
+    body = it.get('summary') or it.get('fact')
+    if not head: err(f'{where}: needs a ' + ('headline' if kind == 'news' else 'title'))
+    if not body: err(f'{where}: needs a ' + ('summary' if kind == 'news' else 'fact'))
+    if head:
+        if not BIG_OK.match(head): err(f'{where}: the headline has letters the big font can\'t show: {head!r}')
+        lines(f'{where} headline', head, 21, 3)
+    lines(f'{where} teaser', it.get('teaser'), 28, 3)
+    if len(str(it.get('cat', ''))) > 16: err(f'{where}: cat longer than 16 letters')
+    if body:
+        n = len(wrap(body, 27))
+        if n < 3: warn(f'{where}: a very short story ({n} lines)')
+        if n > 16: err(f'{where}: story too long ({n} lines of 27, max 16)')
+    if kind == 'news' and len(str(it.get('source', ''))) > 28: err(f'{where}: source longer than 28 letters')
+    if it.get('icon') and it['icon'] not in ICONS: warn(f'{where}: unknown icon {it["icon"]!r} (a ? is drawn)')
+    check_game(where, it.get('game'))
+
+ES6 = [(r'(^|[^.\w])(let|const)\s', 'let/const'), (r'=>', 'arrow function'), (r'`', 'template string'), (r'(^|\W)class\s+\w', 'class'),
+       (r'\.\.\.\w', 'spread'), (r'(^|\W)(async|await)\s', 'async/await'), (r'for\s*\([^)]*\sof\s', 'for...of'), (r'\*\*', '** operator')]
+
+def check_js(path):
+    src = open(path, encoding='utf-8').read()
+    code = re.sub(r'//[^\n]*', '', src)
+    code = re.sub(r'/\*.*?\*/', '', code, flags=re.S)
+    code = re.sub(r"'(\\.|[^'\\\n])*'|\"(\\.|[^\"\\\n])*\"", "''", code)
+    for pat, what in ES6:
+        if re.search(pat, code): err(f'{os.path.basename(path)}: {what} is not ES5 (the cube runs Duktape)')
+    if not re.search(r'\bvar\s+GAME\s*=', src): err(f'{os.path.basename(path)}: needs "var GAME = ..."')
+    for bad in ('exit(', 'fps(', 'stayAwake(', 'save(', 'load('):
+        if re.search(r'(^|[^\w.])' + re.escape(bad), code): err(f'{os.path.basename(path)}: must not call {bad[:-1]}() (that belongs to the paper)')
+    if os.path.getsize(path) > 60000: err(f'{os.path.basename(path)}: bigger than 60 KB')
+
+def check_pack(date):
+    p = os.path.join(ROOT, 'public/news/days', date + '.json')
+    if not os.path.exists(p): err(f'no paper at {p}'); return None
+    try: d = json.load(open(p, encoding='utf-8'))
+    except Exception as e: err(f'{p}: not JSON: {e}'); return None
+    if d.get('date') != date: err(f'date is {d.get("date")!r}, should be {date}')
+    if not re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d', str(d.get('made', ''))): err('made: when it was made, like 2026-12-01T05:40+01:00')
+    pl = d.get('place') or {}
+    if not isinstance(pl.get('lat'), (int, float)) or not isinstance(pl.get('lon'), (int, float)): err('place needs lat and lon')
+    lines('hello', d.get('hello'), 28, 2)
+    news, learn = d.get('news') or [], d.get('learn') or []
+    if not 4 <= len(news) <= 8: err(f'{len(news)} news stories (4-8)')
+    if not 1 <= len(learn) <= 4: err(f'{len(learn)} things to learn (1-4)')
+    ids = [x.get('id') for x in news + learn]
+    if len(set(ids)) != len(ids): err('ids must be unique')
+    for i, it in enumerate(news): check_item(f'news[{i}] {it.get("id")}', it, 'news')
+    for i, it in enumerate(learn): check_item(f'learn[{i}] {it.get("id")}', it, 'learn')
+    types = [x.get('game', {}).get('type') for x in news]
+    if len(news) >= 4 and len(set(types)) < 3: warn('the stories use fewer than 3 kinds of game: mix them')
+    g = d.get('game')
+    if not g: err('no game of the day')
+    else:
+        if not g.get('name') or len(g['name']) > 21: err('game name: 1-21 letters')
+        elif not BIG_OK.match(g['name']): err('game name has letters the big font can\'t show')
+        lines('game how', g.get('how'), 28, 3)
+        f = str(g.get('file', ''))
+        if not f.startswith('/news/days/') or not f.endswith('.js'): err('game file must be /news/days/DATE.js')
+        else:
+            fp = os.path.join(ROOT, 'public', f.lstrip('/'))
+            if not os.path.exists(fp): err(f'game file missing: {fp}')
+            else: check_js(fp)
+    return d
+
+# ------------------------------------------------------------------ the simulator
+def sim(date, d):
+    ec = os.path.join(ROOT, 'esp32/ErrorCube')
+    exe = os.path.join(ec, 'sim/newssim')
+    if not os.path.exists(exe):
+        print('building the simulator...')
+        r = subprocess.run(['sh', 'sim/build-news.sh'], cwd=ec, capture_output=True, text=True)
+        if not os.path.exists(exe): err('simulator build failed: ' + r.stderr[-800:]); return
+    shutil.rmtree(OUT, ignore_errors=True)
+    web = os.path.join(OUT, 'web')
+    os.makedirs(os.path.join(web, 'news/days'))
+    shutil.copy(os.path.join(ROOT, 'public/news/days', date + '.json'), os.path.join(web, 'news/today.json'))
+    gf = d['game']['file']
+    shutil.copy(os.path.join(ROOT, 'public', gf.lstrip('/')), os.path.join(web, gf.lstrip('/')))
+    # the test weather, moved to this date
+    wx = json.load(open(os.path.join(ROOT, 'esp32/NewsCube/test/wx.json')))
+    base = datetime.date.fromisoformat(wx['h0'][:10]); day = datetime.date.fromisoformat(date)
+    wx['h0'] = date + 'T00:00'; wx['at'] = date + 'T06:30'
+    for i, x in enumerate(wx['days']): x['d'] = (day + datetime.timedelta(days=i)).isoformat()
+    json.dump(wx, open(os.path.join(OUT, 'wx.json'), 'w'))
+    epoch = calendar.timegm(datetime.datetime(day.year, day.month, day.day, 5, 30).timetuple())   # 06:30 in Berlin (winter)
+    rng = random.Random(date)
+    S = ['wait 17000', 'shot 00-cover', 'key next', 'wait 600', 'shot 01-weather']
+    n = len(d['news']) + len(d['learn'])
+    for i in range(n):
+        S += ['msg {"cmd":"page","n":%d}' % (i + 2), 'wait 600', f'shot {i + 2:02d}-a-intro', 'key ok', 'wait 700', f'shot {i + 2:02d}-b-game']
+        for k in range(10):
+            S += [f'tap {rng.randint(60, 420)} {rng.randint(120, 440)}', f'tilt {rng.uniform(-7, 7):.1f} 0', 'wait 300']
+        S += ['key next', 'wait 200', 'key prev', 'wait 200', 'key ok', 'wait 600', 'tilt 0 0', 'wait 2500', f'shot {i + 2:02d}-c-after']
+    S += ['msg {"cmd":"page","n":%d}' % (n + 2), 'wait 800', 'shot 90-game-page', 'key ok', 'wait 2500', 'shot 91-game']
+    for k in range(40):
+        S += [f'tilt {rng.uniform(-6, 6):.1f} {rng.uniform(-3, 3):.1f}', f'tap {rng.randint(90, 440)} {rng.randint(90, 440)}' if k % 3 == 0 else 'wait 10', 'wait 1400']
+        if k in (8, 25): S.append(f'shot 9{2 + (k > 8)}-game')
+    S += ['key next', 'key prev', 'wait 1000', 'shot 94-game', 'key back', 'wait 500', 'msg {"cmd":"page","n":%d}' % (n + 3), 'wait 800', 'shot 95-score',
+          'msg {"cmd":"page","n":0}', 'wait 800', 'shot 96-cover']
+    env = dict(os.environ, SIM_EPOCH=str(epoch), SIM_WEB=web, SIM_WX=os.path.join(OUT, 'wx.json'), SIM_FETCHLOG='1')
+    subprocess.run(['rm', '-f', '/tmp/cubesim/c/appdata/news.json'])
+    try:
+        r = subprocess.run([exe, '--out', OUT, '--apps', os.path.join(ROOT, 'public/cube/apps')], input='\n'.join(S) + '\n',
+                           capture_output=True, text=True, timeout=240, env=env)
+    except subprocess.TimeoutExpired:
+        err('the simulator hung (an endless loop in the game?)'); return
+    log = r.stdout + r.stderr
+    open(os.path.join(OUT, 'sim.log'), 'w').write(log)
+    for l in log.splitlines():
+        if '[news]' in l: err('JavaScript: ' + l.strip())
+        if l.startswith('GET') and not l.endswith('200'): err('download failed in the simulator: ' + l)
+    if r.returncode != 0: err(f'simulator exit code {r.returncode}')
+    # PNGs + a contact sheet
+    try:
+        from PIL import Image, ImageDraw
+        fs = sorted(f for f in os.listdir(OUT) if f.endswith('.ppm'))
+        for f in fs: Image.open(os.path.join(OUT, f)).save(os.path.join(OUT, f[:-4] + '.png'))
+        cols = 6; rows = (len(fs) + cols - 1) // cols; W = 240
+        sh = Image.new('RGB', (cols * (W + 6), rows * (W + 20)), (40, 40, 40)); dr = ImageDraw.Draw(sh)
+        for i, f in enumerate(fs):
+            im = Image.open(os.path.join(OUT, f)).resize((W, W)); x = (i % cols) * (W + 6); y = (i // cols) * (W + 20)
+            sh.paste(im, (x, y + 18)); dr.text((x + 2, y + 3), f[:-4], fill=(255, 255, 0))
+        sh.save(os.path.join(OUT, 'sheet.png'))
+        for f in fs: os.remove(os.path.join(OUT, f))
+    except Exception as e:
+        warn(f'no PNGs ({e}); the .ppm files are in {OUT}')
+
+def main():
+    a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    if a: date = a[0]
+    else:
+        try:
+            from zoneinfo import ZoneInfo
+            date = datetime.datetime.now(ZoneInfo('Europe/Berlin')).date().isoformat()
+        except Exception: date = datetime.date.today().isoformat()
+    d = check_pack(date)
+    if d and not errors and '--no-sim' not in sys.argv: sim(date, d)
+    for w in warns: print('WARN ', w)
+    for e in errors: print('ERROR', e)
+    if errors: print(f'\nFAILED: {len(errors)} problem(s) in the paper for {date}'); sys.exit(1)
+    print(f'OK: the paper for {date} is good to publish' + ('' if '--no-sim' in sys.argv else f' (screenshots: {OUT}/sheet.png)'))
+
+if __name__ == '__main__':
+    main()

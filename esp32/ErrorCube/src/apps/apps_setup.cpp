@@ -445,9 +445,27 @@ static void askDream() {
     netInstallDream();
   });
 }
+#ifdef NEWS_CUBE
+#define NEWS_OTHER "ERROR-CUBE"
+#define NEWS_OTHER_WHAT "no paper at the start"
+static void askNews() {
+  ask("ERROR-CUBE", "Back to ERROR-CUBE: the cube without the morning paper at the start (NEWS stays in its WEB folder). It restarts in it; WiFi, settings and files stay.",
+#else
+#define NEWS_OTHER "NEWS-CUBE"
+#define NEWS_OTHER_WHAT "the morning paper"
+static void askNews() {
+  ask("NEWS-CUBE", "The morning paper: every day at 06:00 new news as little games, the weather, things to learn and a new game. It starts in it; everything else stays (BACK: the menu). Back: UPDATE > FW Other > ERROR-CUBE.",
+#endif
+      {"INSTALL", "CANCEL"}, [](int i) {
+    if (i) return;
+    if (S.net != NET_UP) { ask("NO WIFI", "Join a WiFi network first.", {"OK"}, nullptr); return; }
+    netInstallNews();
+  });
+}
+// five buttons don't fit on the screen: no CANCEL here (each one asks again, with CANCEL; hold - closes it)
 static void askOther() {
-  ask("OTHER FIRMWARE", "The cube can also be:\nPICO-CUBE: a PICO-8 player\nEAR-CUBE: speech to text\nDREAM-CUBE: speech to 3D", {"PICO-CUBE", "EAR-CUBE", "DREAM-CUBE", "CANCEL"}, [](int i) {
-    if (i == 0) askPico(); else if (i == 1) askEar(); else if (i == 2) askDream();
+  ask("OTHER FIRMWARE", "The cube can also be:\nPICO-CUBE: a PICO-8 player\nEAR-CUBE: speech to text\nDREAM-CUBE: speech to 3D\n" NEWS_OTHER ": " NEWS_OTHER_WHAT, {"PICO-CUBE", "EAR-CUBE", "DREAM-CUBE", NEWS_OTHER}, [](int i) {
+    if (i == 0) askPico(); else if (i == 1) askEar(); else if (i == 2) askDream(); else if (i == 3) askNews();
   });
 }
 struct Update : Screen {

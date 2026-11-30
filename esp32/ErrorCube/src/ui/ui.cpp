@@ -1165,6 +1165,9 @@ void uiStart() {
   uiTransition(0);
   while (!stack.empty()) { delete stack.back(); stack.pop_back(); }
   uiOpen(homeScreen());
+#ifdef NEWS_CUBE
+  uiOpen(newsStart());                      // NEWS-CUBE: WiFi first, then the NEWS app (BACK: the ERROR-DOS menu)
+#endif
 }
 
 void uiLoop() {

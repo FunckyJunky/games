@@ -16,7 +16,11 @@
 #if !defined(DREAM_CUBE) && __has_include("../dream/dream_config.h")
 #include "../dream/dream_config.h"
 #endif
-#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE)
+// NEWS-CUBE (esp32/NewsCube): src/news/news_config.h. All of ERROR-CUBE, starting in the NEWS web app
+#if !defined(NEWS_CUBE) && __has_include("../news/news_config.h")
+#include "../news/news_config.h"
+#endif
+#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE)
 #define FW_NAME "ERROR-CUBE"
 #define CUBE_VERSION "1.5.5"
 #define FW_INFO_PATH "/cube/flash/firmware.json"     // newest firmware: {ver, path, size, md5, notes}
@@ -24,6 +28,7 @@
 #define PICO_CUBE_INFO "/pico8/flash/firmware.json"  // the firmwares for this cube: each can install the others
 #define EAR_CUBE_INFO "/ear/flash/firmware.json"
 #define DREAM_CUBE_INFO "/dream/flash/firmware.json"
+#define NEWS_CUBE_INFO "/news/flash/firmware.json"
 #define ERROR_CUBE_INFO "/cube/flash/firmware.json"
 #ifndef THEME_COLOR
 #define THEME_COLOR cfg.color                        // SCHEMES[]: PICO-CUBE has its own

@@ -21,6 +21,7 @@ static duk_context* ctx = nullptr;
 static char appId[24] = "";
 static bool wantExit = false;
 static int fpsWant = 30;
+static bool awakeOn = true;           // stayAwake(false): the cube may turn the screen off as usual
 static bool keepOn = false;           // keep(true): the picture stays from frame to frame (trails); overlay() draws on top, not kept
 static char crash[160] = "";
 
@@ -114,6 +115,7 @@ static duk_ret_t j_clock(duk_context* c) {
 }
 static duk_ret_t j_battery(duk_context* c) { duk_push_int(c, S.battery ? S.batPct : -1); return 1; }
 static duk_ret_t j_exit(duk_context*) { wantExit = true; return 0; }
+static duk_ret_t j_awake(duk_context* c) { awakeOn = duk_get_top(c) < 1 || duk_to_boolean(c, 0); duk_push_true(c); return 1; }
 static duk_ret_t j_keep(duk_context* c) { keepOn = duk_get_top(c) < 1 || duk_to_boolean(c, 0); duk_push_true(c); return 1; }
 static duk_ret_t j_fps(duk_context* c) { int f = I(c, 0, 30); fpsWant = f < 1 ? 1 : f > 60 ? 60 : f; return 0; }
 static duk_ret_t j_print(duk_context* c) { printf("[%s] %s\n", appId, duk_safe_to_string(c, 0)); return 0; }
@@ -140,7 +142,7 @@ static const duk_function_list_entry FUNCS[] = {
   {"fade", j_fade, DUK_VARARGS}, {"text", j_text, DUK_VARARGS}, {"textw", j_textw, DUK_VARARGS}, {"box", j_box, DUK_VARARGS},
   {"button", j_button, DUK_VARARGS}, {"bar", j_bar, DUK_VARARGS},
   {"tilt", j_tilt, 0}, {"gyro", j_gyro, 0}, {"tone", j_tone, DUK_VARARGS}, {"beep", j_beep, DUK_VARARGS},
-  {"ms", j_ms, 0}, {"clock", j_clock, 0}, {"battery", j_battery, 0}, {"exit", j_exit, 0}, {"fps", j_fps, 1}, {"keep", j_keep, DUK_VARARGS}, {"print", j_print, 1},
+  {"ms", j_ms, 0}, {"clock", j_clock, 0}, {"battery", j_battery, 0}, {"exit", j_exit, 0}, {"fps", j_fps, 1}, {"keep", j_keep, DUK_VARARGS}, {"stayAwake", j_awake, DUK_VARARGS}, {"print", j_print, 1},
   {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
   {nullptr, nullptr, 0}};
 
@@ -180,7 +182,7 @@ function proj3(x, y, z) { __tc3(x, y, z); return P3.Z < 0.05 ? null : [P3.cx + P
 
 static uint32_t to888(uint16_t c) { return ((c >> 11) * 255 / 31) << 16 | (((c >> 5) & 63) * 255 / 63) << 8 | ((c & 31) * 255 / 31); }
 
-static void setErr(char* err, size_t n, const char* what) { snprintf(err, n, "%s", what); snprintf(crash, sizeof(crash), "%s", what); }
+static void setErr(char* err, size_t n, const char* what) { snprintf(err, n, "%s", what); snprintf(crash, sizeof(crash), "%s", what); printf("[%s] STOPPED: %s\n", appId, what); }
 
 // call a global function of the app, if it has one. false = it threw
 static bool call(const char* fn, int nargs, char* err, size_t errLen, bool* returned = nullptr) {
@@ -202,7 +204,7 @@ static bool call(const char* fn, int nargs, char* err, size_t errLen, bool* retu
 bool jsStart(const char* id, const char* src, size_t n, char* err, size_t errLen) {
   jsStop();
   snprintf(appId, sizeof(appId), "%s", id);
-  wantExit = false; fpsWant = 30; keepOn = false; crash[0] = 0;
+  wantExit = false; fpsWant = 30; keepOn = false; awakeOn = true; crash[0] = 0;
   ctx = duk_create_heap(jsA, jsR, jsF, nullptr, fatal);
   if (!ctx) { setErr(err, errLen, "NO MEMORY FOR JAVASCRIPT"); return false; }
   duk_push_global_object(ctx);
@@ -232,6 +234,7 @@ bool jsStart(const char* id, const char* src, size_t n, char* err, size_t errLen
 void jsStop() { if (ctx) { duk_destroy_heap(ctx); ctx = nullptr; } }
 bool jsRunning() { return ctx != nullptr; }
 bool jsWantsExit() { return wantExit; }
+bool jsWantsAwake() { return awakeOn; }
 int jsFps() { return fpsWant; }
 bool jsKeep() { return ctx && keepOn; }
 bool jsOverlay(char* err, size_t errLen) {

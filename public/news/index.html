@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEWS · the cube's morning paper</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --fg: #39ff7a; --dim: #1fa04c; --bg: #031208; --ye: #ffd23a; --cy: #45f0ff; --or: #ff8a3a; --pk: #ff4fd8; --bl: #4f8cff; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 22px/1.3 'VT323', ui-monospace, monospace; text-shadow: 0 0 5px rgba(57,255,122,.35); }
+  main { max-width: 720px; margin: 0 auto; padding: 0 14px 40px; }
+  h1 { background: var(--fg); color: var(--bg); text-shadow: none; font-weight: normal; font-size: 28px; margin: 0 -14px 12px; padding: 6px 14px; display: flex; justify-content: space-between; }
+  h2 { font-weight: normal; font-size: 24px; margin: 26px 0 8px; border-bottom: 3px double var(--fg); }
+  a { color: #b8ffd0; }
+  .dim { color: var(--dim); }
+  .wx { display: flex; gap: 18px; align-items: center; border: 3px double var(--dim); padding: 10px 14px; }
+  .wx .t { font-size: 64px; color: #fff; line-height: 1; }
+  .strip { display: flex; overflow-x: auto; gap: 2px; margin: 10px 0; padding-bottom: 6px; }
+  .strip div { min-width: 44px; text-align: center; font-size: 18px; }
+  .strip .bar { height: 40px; display: flex; align-items: flex-end; justify-content: center; }
+  .strip .bar i { width: 18px; background: var(--bl); display: block; }
+  .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; }
+  .item { border: 3px double var(--dim); padding: 8px 12px; margin: 12px 0; }
+  .cat { display: inline-block; color: var(--bg); text-shadow: none; padding: 0 8px; margin-right: 8px; }
+  .item h3 { font-weight: normal; color: #fff; font-size: 26px; margin: 6px 0; }
+  .item p { margin: 6px 0; color: #b8ffd0; }
+  .btn { display: inline-block; font: inherit; font-size: 24px; background: var(--fg); color: var(--bg); text-shadow: none; padding: 6px 18px; text-decoration: none; margin: 6px 6px 6px 0; }
+  .btn.ye { background: var(--ye); }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>NEWS · THE MORNING PAPER</span><span id="date"></span></h1>
+  <p id="hello" style="color:#fff"></p>
+  <p>
+    <a class="btn ye" href="/cube/apps/run.html?app=news">PLAY IT HERE</a>
+    <a class="btn" href="flash/">PUT IT ON THE CUBE</a>
+  </p>
+  <p class="dim">Every morning at about 06:00 a new paper lands here and on the cube: the news as little games, the weather all the way
+    through, things to learn and a brand-new game of the day. On an ERROR-CUBE it's NEWS in the WEB folder; NEWS-CUBE starts in it.</p>
+
+  <h2 id="wxh">WEATHER</h2>
+  <div class="wx"><div class="t" id="wxt">--°</div><div><div id="wxw"></div><div class="dim" id="wxd"></div></div></div>
+  <div class="strip" id="strip"></div>
+  <div class="days" id="days"></div>
+
+  <h2>TODAY'S NEWS</h2>
+  <div id="news" class="dim">loading...</div>
+  <h2>THINGS TO LEARN</h2>
+  <div id="learn"></div>
+  <h2>TODAY'S GAME</h2>
+  <div id="game"></div>
+  <h2>OLDER PAPERS</h2>
+  <p class="dim" id="old">Each day is kept at /news/days/DATE.json (and its game, DATE.js).</p>
+</main>
+<script>
+var COL = { WORLD: '#45f0ff', NETHERLANDS: '#ff8a3a', NL: '#ff8a3a', EUROPE: '#4f8cff', TECH: '#39ff7a', SCIENCE: '#39ff7a', SPACE: '#ff4fd8', SPORT: '#ffd23a', CLIMATE: '#39ff7a', MONEY: '#ffd23a', CULTURE: '#ff4fd8', LEARN: '#ff4fd8', HEALTH: '#ff5a6a' };
+var WORD = function (c) { return c == null ? '' : c <= 1 ? 'clear' : c == 2 ? 'sun and clouds' : c == 3 ? 'cloudy' : c == 45 || c == 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || c == 85 || c == 86 ? 'snow' : c >= 95 ? 'thunder' : 'cloudy'; };
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function item(it, kind) {
+  var d = el('div', 'item'), cat = (it.cat || kind).toUpperCase(), c = el('span', 'cat', cat);
+  c.style.background = it.color || COL[cat] || '#45f0ff';
+  d.appendChild(c); d.appendChild(el('span', 'dim', 'game: ' + ((it.game && it.game.type) || '?')));
+  d.appendChild(el('h3', '', it.headline || it.title));
+  d.appendChild(el('p', '', it.summary || it.fact));
+  if (it.source) d.appendChild(el('div', 'dim', 'Source: ' + it.source));
+  return d;
+}
+fetch('today.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (p) {
+  document.getElementById('date').textContent = p.date;
+  document.getElementById('hello').textContent = p.hello || '';
+  var n = document.getElementById('news'); n.textContent = ''; n.className = '';
+  (p.news || []).forEach(function (it) { n.appendChild(item(it, 'news')); });
+  var l = document.getElementById('learn'); (p.learn || []).forEach(function (it) { l.appendChild(item(it, 'learn')); });
+  var g = document.getElementById('game');
+  if (p.game) { g.appendChild(el('h3', '', p.game.name)); g.appendChild(el('p', '', p.game.how)); }
+  var pl = p.place || { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };
+  document.getElementById('wxh').textContent = 'WEATHER · ' + pl.name.toUpperCase();
+  return fetch('/api/news/weather?lat=' + pl.lat + '&lon=' + pl.lon).then(function (r) { return r.json(); });
+}).then(function (w) {
+  if (!w || !w.ok) return;
+  document.getElementById('wxt').textContent = Math.round(w.now.t) + '°';
+  document.getElementById('wxw').textContent = WORD(w.now.c) + ', wind ' + w.now.w + ' km/h';
+  if (w.days && w.days[0]) document.getElementById('wxd').textContent = 'high ' + Math.round(w.days[0].hi) + '°, low ' + Math.round(w.days[0].lo) + '°, rain ' + w.days[0].p + '%';
+  var now = new Date(), i0 = now.getHours(), s = document.getElementById('strip');
+  for (var i = i0; i < i0 + 36 && i < w.t.length; i++) {
+    var c = el('div'); c.appendChild(el('div', '', String(i % 24).padStart(2, '0')));
+    c.appendChild(el('div', '', Math.round(w.t[i]) + '°'));
+    var b = el('div', 'bar'), bi = el('i'); bi.style.height = Math.round((w.p[i] || 0) * 0.4) + 'px'; bi.style.opacity = w.r[i] ? 1 : .45; b.appendChild(bi); c.appendChild(b);
+    c.appendChild(el('div', 'dim', (w.p[i] || 0) + '%')); s.appendChild(c);
+  }
+  var d = document.getElementById('days');
+  (w.days || []).slice(0, 5).forEach(function (x, k) {
+    var c = el('div'); c.appendChild(el('div', '', k ? new Date(x.d + 'T12:00').toLocaleDateString('en', { weekday: 'short' }).toUpperCase() : 'TODAY'));
+    c.appendChild(el('div', 'dim', WORD(x.c))); c.appendChild(el('div', '', Math.round(x.hi) + '° / ' + Math.round(x.lo) + '°')); d.appendChild(c);
+  });
+}).catch(function (e) { document.getElementById('news').textContent = 'No paper yet (' + e.message + ').'; });
+</script>
+</body>
+</html>

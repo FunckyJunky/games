@@ -171,6 +171,9 @@ void appsLoop();                         // the control page asked to open a web
 Screen* makeWebApp(const char* id, const char* name);
 Screen* makeLive();
 Screen* bootScreen();
+#ifdef NEWS_CUBE
+Screen* newsStart();                      // src/news/news.cpp
+#endif
 Screen* introScreen();
 Screen* makeHome3D();
 Screen* homeScreen();

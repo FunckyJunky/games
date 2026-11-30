@@ -183,6 +183,10 @@ public/                 the website
                         schema, live screen, message / camera video / microphone / photo, web apps, firmware). flash/ = USB
                         installer + firmware.json (the cubes update themselves from it), apps/ = the web apps (apps.json,
                         README.md = the API, run.html = try one in the browser)
+  news/                 NEWS, the cube's morning paper (error.blue/news): today.json (today's paper), days/DATE.json +
+                        DATE.js (each day's paper + its game of the day), days/index.json, index.html (read it on a phone),
+                        flash/ = NEWS-CUBE's USB installer + firmware.json. Made every morning by a scheduled task:
+                        esp32/NewsCube/DAILY.md. The cube app itself: cube/apps/news.js
   thuisfront/           HOME FRONT (error.blue/thuisfront): screens at home, controlled from a phone (see "Home Front" below).
                         index.html = the phone side (3D carousel of screens, then the COMM web app), text.js = text to
                         picture, dev/ = the screen itself (dev/index.html runs in any browser, dev/render.js draws for
@@ -194,8 +198,10 @@ esp32/                  ERROR-OLED: ESP32-C3 + OLED box that shows who's online 
 esp32/HomeFront/        HOME FRONT firmware for the ESP32-S3 1.47" LCD board (see esp32/HomeFront/README.md)
 esp32/IrLamp/           IR-LAMP firmware: ESP32 + IR receiver + IR LED, learns remotes, links to error.blue/lamp (see its README)
 esp32/ErrorCube/        ERROR-CUBE firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.16 (see esp32/ErrorCube/README.md)
+esp32/NewsCube/         NEWS-CUBE: ERROR-CUBE that starts in the morning paper (see esp32/NewsCube/README.md, DAILY.md)
 src/index.js            server: scores, saves and multiplayer rooms (/api/*)
 src/funda.js            FUNDA WATCH: reads funda.nl (app API, website as fallback) and keeps every reading in the database
+src/news.js             NEWS: /api/news/weather (Open-Meteo, compact, cached 20 min) for the cube's morning paper
 src/buren.js            FUNDA WATCH neighbours: houses within 150 m, building outlines, WOZ values
 tools/soundrooms.mjs    makes the radio track lists (runs before every deploy)
 wrangler.jsonc          Cloudflare settings (database, rooms)
@@ -912,3 +918,15 @@ programs and the link protocol: esp32/ErrorCube/README.md.
 - **New firmware**: bump CUBE_VERSION in esp32/ErrorCube/src/core/config.h, run `tools/cube-fwpub.sh "notes"`, push.
   The cubes find public/cube/flash/firmware.json and install it themselves (when the screen is asleep, or at once with
   INSTALL on the phone). First install: error.blue/cube/flash with USB.
+
+## NEWS, the morning paper (error.blue/news)
+
+Every morning a scheduled Claude task (esp32/NewsCube/DAILY.md) writes a new paper before 06:00: 6 stories (world +
+Netherlands), each with a little game (quiz, true or false, guess the number, put in order, word scramble, catch), 3
+things to learn and a brand-new game of the day (a JavaScript file). It checks it with `python3 tools/news-check.py`
+(text limits, ES5, then the real app in the cube simulator) and pushes public/news/.
+
+- **On the cube:** the NEWS web app (public/cube/apps/news.js) on ERROR-CUBE (WEB > NEWS), or NEWS-CUBE, which starts
+  in it. The weather comes live from `/api/news/weather?lat=&lon=` (src/news.js).
+- **In a browser:** error.blue/news (read it), /cube/apps/run.html?app=news (play it).
+

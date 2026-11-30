@@ -101,7 +101,7 @@ struct Boot : Screen {
     if ((int32_t)(msNow() - next) < 0) return;
     char b[64];
     switch (step) {
-      case 0: snd(SND_BEEP); print("ERROR-BIOS (C) 2026 ERROR.BLUE"); print("ERROR-CUBE " CUBE_VERSION); print(""); step++; wait(250); return;
+      case 0: snd(SND_BEEP); print("ERROR-BIOS (C) 2026 ERROR.BLUE"); print(FW_NAME " " CUBE_VERSION); print(""); step++; wait(250); return;
       case 1: print("CPU     : ESP32-S3 240MHz x2"); print("Memory  : 0K"); step++; wait(60); return;
       case 2:
         memK += memMax / 14 + 1;

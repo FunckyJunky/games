@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <string>
+#include <deque>
 
 extern uint32_t simNow;
 extern std::string root, appsDir;
@@ -62,6 +63,7 @@ int main(int argc, char** argv) {
   S.battery = true; S.batPct = 87; S.batMv = 4012; S.usb = true; S.charging = true; S.vbusMv = 5040; S.pmuTemp = 31.5; S.chipTemp = 38.2;
   S.net = NET_UP; strcpy(S.ssid, "HOME-WIFI"); strcpy(S.ip, "192.168.1.42"); S.rssi = -54; strcpy(S.mac, "34:85:18:4F:2A:10"); strcpy(S.host, "CUBE-4F2A");
   S.link = true; S.panels = 1; S.timeOk = true;
+  if (getenv("SIM_NOWIFI")) { S.net = NET_NOSAVED; S.link = false; }
   strcpy(cfg.code, "QX7K2M"); strcpy(cfg.name, "ALEX");
   appsRegister();
   uiInit();
@@ -108,6 +110,11 @@ int main(int argc, char** argv) {
     }
     else if (!strcmp(cmd, "file")) { sscanf(line, "%*s %190s", reqp); openFile(reqp); step(200); }   // a file in its program (a cart: PICO-CUBE plays it)
     else if (!strcmp(cmd, "open")) { sscanf(line, "%*s %63s", s); openProg(s); step(200); }
+    else if (!strcmp(cmd, "msg")) {   // msg {json}: to the running web app (like the control page's APPS tab)
+      extern std::deque<std::string> simAppMsgs; const char* j = strchr(line, '{');
+      if (j) { std::string m = j; while (!m.empty() && (m.back() == '\n' || m.back() == '\r')) m.pop_back(); simAppMsgs.push_back(m); }
+      step(100);
+    }
     else if (!strcmp(cmd, "app")) { sscanf(line, "%*s %63s", s); strcpy(S.wantApp, s); S.wantAppAt = simNow + 1; step(300); }
     else if (!strcmp(cmd, "vid")) {
       if (!vidBuf) vidBuf = (uint16_t*)malloc(480 * 480 * 2);
