@@ -604,10 +604,10 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="btns"><button class="btn" id="bLive">Live sun</button></div>
         <div class="row"><span>Scan effect<small>the blue ring while the map loads · off = the map just appears</small></span><button class="tog" data-k="scanFx"></button></div>
         <div class="row"><span>Roofs from the satellite photo<small>every roof shows what the satellite sees there</small></span><button class="tog" data-k="roofSat"></button></div>
-        <div class="row"><span>Voyage mode<small>for long trips by drone, car or train: the world keeps loading ahead of you, lighter far away so it keeps up, no distance limit, and on foot the 3D world follows your phone's GPS</small></span><button class="tog" data-k="voyage"></button></div>
+        <div class="row"><span>Voyage mode<small>you start on foot in the zeppelin hangar · the world keeps loading ahead of you as you travel, lighter far away, no distance limit</small></span><button class="tog" data-k="voyage"></button></div>
         <div class="sec">Zeppelin hangar</div>
-        <div class="row"><span>Zeppelin hangar<small>250 m long, 52 m high, doors open: fly in · tap the map → “Put the zeppelin hangar here” to move it</small></span><button class="tog" data-k="hangar.on"></button></div>
-        <div class="row"><span>Zeppelin inside</span><button class="tog" data-k="hangar.zeppelin"></button></div>
+        <div class="row"><span>Zeppelin hangar<small>250 m long, 52 m high, open at one end: fly or walk in · tap the map → “Put the zeppelin hangar here” to move it</small></span><button class="tog" data-k="hangar.on"></button></div>
+        <div class="row"><span>Zeppelin gondola inside</span><button class="tog" data-k="hangar.zeppelin"></button></div>
         <div class="row"><span>Lights after dark</span><button class="tog" data-k="hangar.lights"></button></div>
         <div class="btns"><button class="btn" id="bHgL">⟲ Turn 15°</button><button class="btn" id="bHgR">Turn 15° ⟳</button><button class="btn" id="bHgGo">Fly to the hangar</button></div>
         <div class="sec">Traffic</div>
@@ -814,7 +814,7 @@ map.on('click', e => {
   if ($('#mapBox').classList.contains('pip')) return;
   const { lat, lng } = e.latlng, w = lastWhere, el = document.createElement('div'); el.className = 'pop';
   const inside = w && w.ready && Math.abs((lng - w.center[1]) * w.mLon) < w.rOut - 50 && Math.abs((lat - w.center[0]) * 110540) < w.rOut - 50;
-  el.innerHTML = `<b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b><button data-a="wp">Add waypoint<small>a numbered pin you see in the camera view</small></button><button data-a="hg">Put the zeppelin hangar here<small>its doors face the way it faces now</small></button>${api()?.drone?.state().on ? `<button data-a="fly">Fly here<small>the drone flies there by itself, the world loads on the way · a stick takes over</small></button>` : ''}<button data-a="tp">${api()?.drone?.state().on ? 'Jump here' : 'Teleport here'}<small>${inside ? 'inside this world' : 'outside: the world is built around you there'}</small></button><button data-a="new">Build a new world here<small>${((+(api()?.S.earthR) || 3000) / 1000).toFixed(0)} km around this spot</small></button>`;
+  el.innerHTML = `<b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b><button data-a="wp">Add waypoint<small>a numbered pin you see in the camera view</small></button><button data-a="hg">Put the zeppelin hangar here<small>its open end faces the way it faces now</small></button>${api()?.drone?.state().on ? `<button data-a="fly">Fly here<small>the drone flies there by itself, the world loads on the way · a stick takes over</small></button>` : ''}<button data-a="tp">${api()?.drone?.state().on ? 'Jump here' : 'Teleport here'}<small>${inside ? 'inside this world' : 'outside: the world is built around you there'}</small></button><button data-a="new">Build a new world here<small>${((+(api()?.S.earthR) || 3000) / 1000).toFixed(0)} km around this spot</small></button>`;
   el.onclick = async ev => {
     const b = ev.target.closest('button'); if (!b || b.disabled) return; map.closePopup();
     const a = api(); if (!a) return needView();
@@ -934,7 +934,7 @@ function setK(k, v) {
   if (k === 'drone.battery') a.toast(v ? 'Battery on: about 18 minutes of flight' : 'Endless battery', 3000);
   if (k === 'hangar.on' && a.earth.hangar) a.earth.hangar.set('on', v);
   if (k === 'roofSat' && a.earth.roofSat) a.earth.roofSat();
-  if (k === 'voyage') a.toast(v ? 'Voyage mode: travel as far as you like, the world keeps loading ahead of you' : 'Voyage mode off', 3500);
+  if (k === 'voyage') { if (v && a.earth.hangar) { closeDrawers(); a.earth.hangar.voyageStart(); } else a.toast('Voyage mode off', 2000); }
   if (k === 'drone.distLim') a.toast(v ? 'Distance limit on: max ' + a.S.drone.maxDist + ' m from home' : 'No distance limit: fly as far as you like', 3000);
   if (k === 'drone.altLim') a.toast(v ? 'Height limit on: max ' + a.S.drone.maxAlt + ' m' : 'No height limit', 3000);
 }

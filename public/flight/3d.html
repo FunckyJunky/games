@@ -4570,7 +4570,7 @@ const api = {
 }
 
 /* ================= ZEPPELIN HANGAR: a huge airship hall at the spot you picked ================= */
-// 250 m long, 64 m wide, 52 m high, doors open at one end so you can fly in. A zeppelin waits inside.
+// 250 m long, 64 m wide, 52 m high, open at one end so you can fly or walk in. A zeppelin gondola stands inside.
 // Kept in lat/lon (S.hangar), so it stays put when the world moves along with you. Trees, buildings and walls under it are left out.
 {
   const D = earth.D;
@@ -4617,36 +4617,48 @@ const api = {
     const back = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 57 }, (_, i) => { const a = Math.PI - i / 56 * Math.PI; return new THREE.Vector2(Math.cos(a) * (WID / 2 - TH), Math.sin(a) * (HGT - TH)); })), 1), shellMat);
     back.position.z = LEN / 2 - 0.6; back.rotation.y = Math.PI; hall.add(back);
     const band = new THREE.Mesh(new THREE.PlaneGeometry(WID * 0.55, 5), winMat); band.position.set(0, HGT * 0.62, LEN / 2 - 0.8); band.rotation.y = Math.PI; hall.add(band);
-    // floor, apron and the rails the doors run on
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(WID + 8, 2, LEN + 6), concrete); floor.position.set(0, -0.95, 0); floor.receiveShadow = true; hall.add(floor);
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(WID + 56, 2, 60), concrete); apron.position.set(0, -0.97, -LEN / 2 - 30); apron.receiveShadow = true; hall.add(apron);
-    for (const sx of [-1, 1]) {
-      // door leaves, slid open beside the hall
-      const door = new THREE.Mesh(new THREE.BoxGeometry(WID / 2, HGT * 0.78, 3.2), shellMat); door.position.set(sx * (WID * 0.78), HGT * 0.39, -LEN / 2 - 2.4); door.castShadow = true; hall.add(door);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(WID / 2 + 1, 1.2, 3.6), steel); frame.position.set(sx * (WID * 0.78), HGT * 0.78, -LEN / 2 - 2.4); hall.add(frame);
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(WID * 1.1, 0.3, 0.5), steel); rail.position.set(sx * WID * 0.55, 0.15, -LEN / 2 - 1.2); hall.add(rail);
-    }
-    // name over the doors
+    // floor and the apron in front of the open end
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(WID + 8, 1, LEN + 6).translate(0, -0.5, 0), concrete); floor.position.set(0, 0.05, 0); floor.receiveShadow = true; hall.add(floor); hall.userData.floor = floor;
+    // a plinth under the walls, down to the lowest ground, so the hall never floats on a slope
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(WID + 1.2, 1, LEN + 1.2).translate(0, -0.5, 0), concrete); plinth.position.y = 0.02; hall.add(plinth); hall.userData.plinth = plinth;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(WID + 30, 2, 60), concrete); apron.position.set(0, -0.97, -LEN / 2 - 30); apron.receiveShadow = true; hall.add(apron);
+    // name over the opening
     const sign = tex(1024, 128, (g, w, h) => { g.fillStyle = '#1d2a36'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f1e6'; g.font = '800 84px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LUFTSCHIFFHALLE', w / 2, h / 2 + 4); });
     sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
     const signM = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.25), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, side: THREE.DoubleSide })); signM.position.set(0, HGT * 0.86, -LEN / 2 - 0.9); signM.rotation.y = Math.PI; hall.add(signM);
     // lights along the ridge inside
     for (let z = -LEN / 2 + 10; z < LEN / 2; z += 20) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 6), glow); l.position.set(0, HGT - 2.4, z); hall.add(l); l.userData.lamp = true; }
   }
-  // the zeppelin, parked inside
+  // the zeppelin's gondola, standing on the floor (the airship itself comes later)
+  const GZ = -45, GL = 28, GW = 5.4, GH = 3.8, GUP = 0.7;   // where (along the hall), length, width, height, raised on its bumpers
   const zep = new THREE.Group(); grp.add(zep);
   {
-    const ZL = 196, R = 15.5, pts = [];
-    for (let i = 0; i <= 48; i++) { const t = i / 48, r = R * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.62); pts.push(new THREE.Vector2(Math.max(0.01, r), t * ZL - ZL / 2)); }
-    const skin = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, metalness: 0.5, roughness: 0.38 });
-    const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), skin); body.rotation.x = Math.PI / 2; body.castShadow = true; zep.add(body);   // nose towards the doors
-    const finMat = new THREE.MeshStandardMaterial({ color: 0xb0b4b9, metalness: 0.45, roughness: 0.45 });
-    for (let k = 0; k < 4; k++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 11, 26), finMat); const a = k * Math.PI / 2; fin.position.set(Math.cos(a) * 9.5, Math.sin(a) * 9.5, ZL / 2 - 22); fin.rotation.z = a + Math.PI / 2; zep.add(fin); }
-    const gond = new THREE.Mesh(new THREE.BoxGeometry(5, 3.6, 22), new THREE.MeshStandardMaterial({ color: 0x3b4148, metalness: 0.3, roughness: 0.5 })); gond.position.set(0, -R - 1.2, -ZL / 2 + 52); zep.add(gond);
-    const gwin = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1, 18), winMat); gwin.position.set(0, -R - 0.9, -ZL / 2 + 52); zep.add(gwin);
-    const name = tex(1024, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#20262d'; g.font = '900 120px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GRAF ZEPPELIN', w / 2, h / 2 + 6); });
-    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(60, 9.4), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); p.position.set(sx * (R + 0.25), 2, -18); p.rotation.y = sx * Math.PI / 2; zep.add(p); }
-    zep.userData = { R, ZL };
+    const hull = new THREE.MeshStandardMaterial({ color: 0xd9dbd6, metalness: 0.35, roughness: 0.45 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2b3138, metalness: 0.4, roughness: 0.5 });
+    const winTex = tex(512, 64, (g, w, h) => { g.fillStyle = '#d9dbd6'; g.fillRect(0, 0, w, h); for (let x = 6; x < w; x += 32) { g.fillStyle = '#101820'; g.fillRect(x, 10, 26, 44); g.fillStyle = 'rgba(160,200,230,.35)'; g.fillRect(x + 3, 13, 9, 20); } });
+    winTex.wrapS = THREE.RepeatWrapping; winTex.wrapT = THREE.ClampToEdgeWrapping;
+    const winSide = new THREE.MeshStandardMaterial({ map: winTex, metalness: 0.3, roughness: 0.35, emissive: 0x000000, emissiveMap: winTex });
+    zep.userData.winSide = winSide;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(GW, GH, GL - 4), hull); body.position.set(0, GUP + GH / 2, 0); body.castShadow = body.receiveShadow = true; zep.add(body);
+    // rounded nose (the control car, towards the opening) and a tapered tail
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI).scale(GW / 2, GH / 2, 3.2), hull); nose.position.set(0, GUP + GH / 2, -(GL - 4) / 2); nose.castShadow = true; zep.add(nose);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 10, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.32, Math.PI * 0.3).scale(GW / 2 + 0.02, GH / 2 + 0.02, 3.22), winSide); glass.position.copy(nose.position); zep.add(glass);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1, 4, 4, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).scale(GW / 2 / 0.72, GH / 2 / 0.72, 1), hull); tail.position.set(0, GUP + GH / 2, (GL - 4) / 2 + 2); zep.add(tail);
+    // window bands along both sides
+    for (const sx of [-1, 1]) {
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(GL - 7, 1.5), winSide); winTex.repeat.set((GL - 7) / 9, 1);
+      band.position.set(sx * (GW / 2 + 0.02), GUP + GH * 0.62, -0.5); band.rotation.y = sx * Math.PI / 2; zep.add(band);
+    }
+    // the door with its steps (right-hand side, near the front)
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 1.1), dark); door.position.set(GW / 2 + 0.04, GUP + 1.25, -6); zep.add(door);
+    for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 1.2), dark); st.position.set(GW / 2 + 0.3 + i * 0.4, GUP - 0.08 - i * 0.22, -6); zep.add(st); }
+    // where it hangs from the airship: a long fairing on top
+    const fair = new THREE.Mesh(new THREE.BoxGeometry(GW * 0.45, 0.7, GL - 10), dark); fair.position.set(0, GUP + GH + 0.35, 0); zep.add(fair);
+    // bumpers it stands on, and its name on the nose
+    for (const z of [-(GL / 2) + 5, GL / 2 - 6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 14).rotateZ(Math.PI / 2), dark); w.position.set(0, 0.42, z); zep.add(w); }
+    const name = tex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1d2329'; g.font = '900 64px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LZ 130', w / 2, h / 2 + 4); });
+    name.wrapS = name.wrapT = THREE.ClampToEdgeWrapping;
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.68), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); p.position.set(sx * (GW / 2 + 0.03), GUP + GH * 0.28, -9.5); p.rotation.y = sx * Math.PI / 2; zep.add(p); }
   }
 
   /* ---------- where it stands ---------- */
@@ -4658,16 +4670,20 @@ const api = {
     const key = [w.center.join(), h.lat, h.lon, h.bearing, w.ready, w.tiles ? w.tiles.filter(t => t.s === 'ok').length : 0].join('|');
     C.x = (h.lon - w.center[1]) * w.mLon; C.z = -(h.lat - w.center[0]) * 110540;
     if (key !== placedFor) {   // ground height: the lowest point under the hall, so the floor never floats
-      placedFor = key; st.drone = st.walk = null; let lo = Infinity; const [ax, az] = axis();
-      for (let u = -LEN / 2; u <= LEN / 2; u += 25) for (let v = -WID / 2; v <= WID / 2; v += 16) lo = Math.min(lo, earth.ground(C.x + ax * u + az * v, C.z + az * u - ax * v));
-      C.y = isFinite(lo) ? lo : 0;
+      placedFor = key; st.drone = st.walk = null; let lo = Infinity, hi = -Infinity; const [ax, az] = axis();
+      for (let u = -LEN / 2; u <= LEN / 2; u += 25) for (let v = -WID / 2; v <= WID / 2; v += 16) { const g = gRaw(C.x + ax * u + az * v, C.z + az * u - ax * v); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      C.y = isFinite(hi) ? hi : 0; const dep = isFinite(lo) ? hi - lo + 1.5 : 2;   // the floor is level with the highest ground; the plinth reaches the lowest
+      hall.userData.floor.scale.y = 1 + dep; hall.userData.plinth.scale.y = dep + 0.5;
     }
     C.ok = true;
     grp.position.set(C.x, C.y, C.z); grp.rotation.y = Math.atan2(...axis());
-    zep.visible = !!h.zeppelin; zep.position.set(0, 6 + zep.userData.R, 12);
+    zep.visible = !!h.zeppelin; zep.position.set(0, 0, GZ);
   }
 
-  /* ---------- you can fly in through the doors, not through the walls ---------- */
+  const gRaw = earth.ground;
+  earth.ground = (x, z) => { const g = gRaw(x, z); if (!C.ok || !S.hangar.on) return g; const q = local(x, z, C); return Math.abs(q.u) < LEN / 2 + 2 && Math.abs(q.v) < WID / 2 + 2 ? Math.max(g, C.y + 0.05) : g; };
+
+  /* ---------- you can fly in through the open end, not through the walls ---------- */
   const inside = (p, y) => { const q = local(p.x, p.z, C); return Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2 && y - C.y < archY(q.v); };
   const st = { drone: null, walk: null }, prev = { drone: null, walk: null };
   const col = earth.collide;
@@ -4686,10 +4702,15 @@ const api = {
         hit = true;
       }
     }
-    // the zeppelin itself is solid too
-    if (zep.visible && who === 'drone') {
-      const q = local(p.x, p.z, C), zu = q.u - 12, zr = zep.userData.R, zl = zep.userData.ZL / 2, dy = yy - (C.y + 6 + zr), k = 1 - (zu / zl) ** 2;
-      if (k > 0) { const rr = zr * Math.sqrt(k) * 1.02, d = Math.hypot(q.v, dy); if (d < rr) { const s2 = (rr + 0.4) / Math.max(0.01, d); const nv = q.v * s2, ndy = dy * s2, [ax, az] = axis(); const nu = q.u; p.x = C.x + ax * nu + az * nv; p.z = C.z + az * nu - ax * nv; if (y != null) p.y = Math.max(p.y, C.y + 6 + zr + ndy - 0.1 + 0.1); hit = true; } }
+    // the gondola is solid: push out of it on the nearest side
+    if (zep.visible) {
+      const q = local(p.x, p.z, C), du = q.u - GZ, ht = yy - C.y;
+      if (Math.abs(du) < GL / 2 + 0.4 && Math.abs(q.v) < GW / 2 + 0.4 && ht < GUP + GH + 0.9) {
+        const [ax, az] = axis(), ou = GL / 2 + 0.4 - Math.abs(du), ov = GW / 2 + 0.4 - Math.abs(q.v), oy = GUP + GH + 0.9 - ht;
+        if (who === 'drone' && oy < Math.min(ou, ov)) p.y += oy;   // from above: sit on its roof
+        else { let nu = q.u, nv = q.v; if (ou < ov) nu = GZ + Math.sign(du || 1) * (GL / 2 + 0.4); else nv = Math.sign(q.v || 1) * (GW / 2 + 0.4); p.x = C.x + ax * nu + az * nv; p.z = C.z + az * nu - ax * nv; }
+        hit = true;
+      }
     }
     st[who] = inside(p, y != null ? p.y : yy); prev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
     return hit;
@@ -4703,12 +4724,16 @@ const api = {
   };
   const osh = earth.onShift; earth.onShift = (sx, sz) => { osh && osh(sx, sz); st.drone = st.walk = null; prev.drone = prev.walk = null; placedFor = ''; };
 
+  let voyBegun = false;
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now); place();
+    if (S.voyage && !voyBegun && earth.where().ready && !earth.E.inner) { voyBegun = true; earth.hangar.voyageStart(); }
+    if (!S.voyage) voyBegun = false;
     if (!grp.visible) return;
     const sy = earth.sunDir().y, night = Math.max(0, Math.min(1, 1 - (sy + 0.02) / 0.12));
     winMat.emissiveIntensity = S.hangar.lights !== false ? 1.4 * night : 0;
+    const ws = zep.userData.winSide; if (ws) { ws.emissive.setRGB(1, 0.86, 0.6); ws.emissiveIntensity = S.hangar.lights !== false ? 0.9 * night : 0; }
     glow.color.setScalar(S.hangar.lights !== false ? 0.3 + 1.6 * night : 0.25);
   };
 
@@ -4720,7 +4745,16 @@ const api = {
       toast('Zeppelin hangar placed here', 2600);
     },
     set(k, v) { S.hangar[k] = v; save(); placedFor = ''; if (k === 'on' || k === 'bearing') { const w = earth.where(); if (w.ready) earth.load({ lat: w.center[0], lon: w.center[1], name: w.place }, true); } },
-    inside: () => C.ok && inside(D.on ? D.pos : camera.position, D.on ? D.pos.y : camera.position.y)
+    inside: () => C.ok && inside(D.on ? D.pos : camera.position, D.on ? D.pos.y : camera.position.y),
+    voyageStart() {   // voyage mode: you start on foot in the hangar, looking at the gondola
+      voyBegun = true; const h = S.hangar; if (!h.on) { h.on = true; save(); }
+      if (D.on) { D.on = false; D.state = 'landed'; D.vel.set(0, 0, 0); earth.E.drone = false; }
+      const b = h.bearing * D2R, u = GZ - GL / 2 - 14, v = -GW;   // in front of its nose, a little to the side
+      const lat = h.lat + (Math.cos(b) * u + Math.sin(b) * v) / 110540, lon = h.lon + (Math.sin(b) * u - Math.cos(b) * v) / (111320 * Math.cos(h.lat * D2R));
+      earth.teleport(lat, lon, 'Zeppelin hangar');
+      const [ax, az] = axis(); player.yaw = Math.atan2(-ax, -az) + 0.25; earth.centerCam?.(true);
+      toast('Voyage: you are in the zeppelin hangar, on foot', 3200);
+    }
   };
 }
 
@@ -4774,7 +4808,7 @@ const api = {
     },
     gps(lat, lon, acc, speed, heading) {   // your real position: on the map, and (if you like) where you walk
       fix = { lat, lon, acc, at: performance.now(), speed: speed >= 0 ? speed : null, heading: heading >= 0 && speed > 0.5 ? heading : null };
-      if (!(S.phone.follow || S.voyage) || !E.ready || (S.voyage ? E.inner : E.loading) || (earth.D && earth.D.on) || !(acc < 60)) { follow.x = null; return; }   // voyage mode: you travel, the world comes along
+      if (!S.phone.follow || !E.ready || E.loading || (earth.D && earth.D.on) || !(acc < 60)) { follow.x = null; return; }
       const w = earth.where(), x = (lon - w.center[1]) * w.mLon, z = -(lat - w.center[0]) * 110540;
       if (Math.max(Math.abs(x), Math.abs(z)) > w.rOut - 60) {
         follow.x = null;
@@ -4793,7 +4827,7 @@ const api = {
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now);
-    if (follow.x == null || !(S.phone.follow || S.voyage) || (earth.D && earth.D.on)) return;
+    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on)) return;
     const dx = follow.x - player.pos.x, dz = follow.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > 40) { player.pos.x = follow.x; player.pos.z = follow.z; return; }
     if (d < 0.6) return;
