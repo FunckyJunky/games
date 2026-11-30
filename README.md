@@ -16,6 +16,9 @@ public/                 the website
     pixel-party/
   apps/
     error-chat/         ERROR-CHAT: text chat by channel code; with 2+ people in a channel: CAM / MIC (/cam /mic /hangup)
+  jambox/               JAM BOX (error.blue/jambox): load a song, it finds BPM/bars, samples the drums from it and
+                        rebuilds the drum track as loops; an 8x8 pad of melodic chops (drums removed) plays on the beat.
+                        One self-contained index.html, see "Jam Box" below
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -213,6 +216,26 @@ tools/beatcube/         the source of BEAT-CUBE (error.blue/beat): build.py puts
 wrangler.jsonc          Cloudflare settings (database, rooms)
 ```
 
+## Jam Box (error.blue/jambox)
+
+A jam box for any song, all in the browser (nothing is uploaded; the song never leaves the phone).
+
+- **Load a track** (MP3, WAV, M4A, or drop a file). A generated demo groove loads first.
+- **Analysis** (the `<script id="dsp">` block, `DSP` object): spectral flux in 8 bands; tempo from the onset
+  autocorrelation, then a fine search for BPM + beat phase (snaps to whole BPM when it fits); bar 1 from kick on
+  1/3, snare on 2/4 and where the harmony changes; swing from the off-beat hats. Drum hits per 16th step come from
+  kick/snare/hat band templates learned from the song itself (NNLS), plus a kick matched filter so bass notes
+  don't count as kicks.
+- **Drum kit**: the cleanest ~10 kick, snare and hat hits are aligned and averaged (the rest of the music
+  cancels out), then filtered. Synth kit or both layered as an option.
+- **Drum tracks**: 2-bar chunks are clustered into loops A, B, C... (up to 8, 1-bar when both bars match) plus
+  "Song", the whole recreated drum track. A new track starts on the next bar (or beat). Steps are editable.
+- **8x8 pads**: rows 1-2 one-bar phrases, 3-4 half bars, 5-6 single beats (spread over the song, picked for
+  loudness + how tonal they are), 7-8 two chord stabs played up the song's scale (key from chroma). Drums are
+  removed from every pad sample with harmonic/percussive median filtering in a Web Worker. Pads start on the next
+  1/16, 1/8, beat or bar; one sample per row; Loop pads repeats in time. Tempo changes are varispeed.
+- Grid wrong? ½ / 2× tempo and Bar start ◀ ▶ redo the beat grid, patterns and pads.
+
 ## Adding a game
 
 1. Put the game in its own folder: `public/games/<game-name>/index.html`
@@ -231,7 +254,7 @@ wrangler.jsonc          Cloudflare settings (database, rooms)
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 
