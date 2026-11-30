@@ -203,6 +203,11 @@ def sim(date, d):
         if k in (8, 25): S.append(f'shot 9{2 + (k > 8)}-game')
     S += ['key next', 'key prev', 'wait 1000', 'shot 94-game', 'key back', 'wait 500', 'msg {"cmd":"page","n":%d}' % (n + 3), 'wait 800', 'shot 95-score',
           'msg {"cmd":"page","n":0}', 'wait 800', 'shot 96-cover']
+    # the newsreel: one story through, then all of them, skipping
+    S += ['msg {"cmd":"reel","n":0}', 'wait 900', 'shot 80-reel-countdown', 'wait 3000', 'shot 81-reel-topic', 'wait 2500', 'shot 82-reel-title',
+          'wait 4000', 'shot 83-reel-fact', 'wait 9000', 'shot 84-reel-end', 'wait 6000', 'msg {"cmd":"reel"}', 'wait 5000']
+    for k in range(n): S += ['wait 1500', 'key next']
+    S += ['wait 1000', 'msg {"cmd":"reel","n":%d}' % (n - 1), 'wait 12000', 'shot 85-reel-last', 'tap 240 240', 'wait 400', 'shot 86-reel-paused', 'key back', 'wait 500', 'shot 87-after-reel']
     env = dict(os.environ, SIM_EPOCH=str(epoch), SIM_WEB=web, SIM_WX=os.path.join(OUT, 'wx.json'), SIM_FETCHLOG='1')
     subprocess.run(['rm', '-rf', '/tmp/cubesim/c/appdata/news.json', '/tmp/cubesim/c/appdata/news', '/tmp/cubesim/sd/NEWS'])
     try:

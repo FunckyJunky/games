@@ -30,6 +30,10 @@ game of the day. NEWS-CUBE starts straight in it.
   C:\appdata\news\. Away from WiFi it opens straight in that paper; the weather shows the forecast for the hour
   you're in. (With "WiFi while the screen is off: OFF" it turns WiFi on for the download and off again.) Weather
   again every 2 hours while there's WiFi.
+- **The newsreel:** every story as a short old film, made on the cube from the paper itself: a 3-2-1 countdown, the
+  topic, the story's picture panning by with the headline and the key facts typed out, flicker and dust. WATCH on a
+  story's page; THE NEWSREEL on the front page plays all stories (or the topic's, ~2 min). Tap / hold + = pause,
+  - / + or swipe = story back / on, hold - or the X = stop. No video files: it works offline and needs no download.
 - **SD card:** with a card in, every paper is kept on it: A:\NEWS\2026-11-30\ (C: keeps only the newest).
 - Web apps: `fsave(name, text)` / `fload(name)` (files up to 1 MB in the app's folder), `ptext ptextw pfont picture
   clip` (public/cube/apps/README.md).
@@ -46,7 +50,7 @@ game of the day. NEWS-CUBE starts straight in it.
 
 | page | |
 |---|---|
-| FRONT PAGE | the masthead (weather, time, points), the date, topics; all the headlines (or one topic's), the weather and today's game |
+| FRONT PAGE | the masthead (weather, time, points), the date, topics; all the headlines (or one topic's), THE NEWSREEL, the weather and today's game |
 | WEATHER | a 48-hour timeline you drag: temperature curve, rain (chance + mm), day and night, icons every 3 hours; the next 5 days |
 | NEWS x 6 | the story's picture and teaser, ► PLAY its game (or JUST READ), then the headline, how you did, the story, the source |
 | LEARN x 3 | the same, with a surprising fact |

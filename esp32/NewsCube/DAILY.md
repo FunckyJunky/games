@@ -55,7 +55,7 @@ example. The fields:
       "icon": "see the list below",
       "teaser": "makes you want to play, without giving the answer away (max 3 lines of 28)",
       "headline": "max 3 lines of 21 letters, plain letters",
-      "summary": "3-5 sentences: what happened, why it matters (max 16 lines of 27 letters)",
+      "summary": "3-5 sentences: what happened, why it matters (max 16 lines of 27 letters). The first 2 sentences are typed out in the newsreel: make them the key facts, short",
       "source": "NL Times, Reuters (max 28 letters)",
       "game": { ... one of the 6 kinds below ... }
   } ],

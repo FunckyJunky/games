@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.0';
+var APPV = '3.1';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -677,6 +677,133 @@ function dots() {
   }
 }
 
+// ------------------------------------------------------------------ THE NEWSREEL: each story as a short old film
+// Made on the cube from the paper itself (its picture, headline and story; no video files to download, so it works
+// without WiFi too): a countdown, the story's topic, then its picture panning by with the headline and the facts
+// typed out underneath, flicker, dust and scratches. ► WATCH on a story; ► WATCH on the front page = all stories
+// (or the topic's). Tap or hold +: pause; swipe / - +: the story before / after; hold - or ✕: stop.
+var reel = null;
+var FILM = 0x17130e, SEP = [0xd9c9a3, 0xd5c59f, 0xdccca7, 0xd1c19b], SEP2 = 0x3a2e22, CAP = 0xf2e8cf, CAP2 = 0xa89a7c;
+function reelCards(it) {
+  var c = [{ k: 'title', L: pwrap(it.headline, HEAD, 420, 3) }];
+  var txt = String(it.summary || '').replace(/\s+/g, ' ');
+  var ss = txt.match(/[^.!?]+[.!?]+["'’”)]*\s*/g) || (txt ? [txt] : []);
+  for (var i = 0; i < ss.length && c.length < 3; i++) { var x = ss[i].replace(/^\s+|\s+$/g, ''); if (x.length > 3) c.push({ k: 'fact', L: pwrap(x, BODY, 420, 4) }); }
+  c.push({ k: 'end', L: [] });
+  var t = 0;
+  for (var j = 0; j < c.length; j++) {
+    c[j].n = c[j].L.join(' ').length;
+    c[j].d = c[j].k == 'end' ? 2200 : clamp(1000 + c[j].n * 42, 2600, 5600);
+    c[j].t0 = t; t += c[j].d;
+  }
+  return { cards: c, len: t };
+}
+function startReel(its) {
+  if (!its || !its.length) return;
+  if (mode == 'play') { play = null; }
+  reel = { its: its, i: 0, t: 0, pause: false, R: null, card: -1 };
+  reelLoad(); mode = 'reel'; fps(20); beep('ok');
+}
+function reelLoad() {
+  var it = reel.its[reel.i];
+  reel.R = reelCards(it); reel.card = -1;
+  reel.t = -(1300 + (reel.i == 0 ? 3000 : 0));            // the countdown (first story), the topic card
+  if (it.pic && !PICS[it.pic]) loadPic(it.pic, true);
+}
+function stopReel() { reel = null; mode = 'browse'; fps(20); beep('thud'); if (newPack) usePack(newPack); }
+function reelSkip(d) {
+  var n = reel.i + d;
+  if (n >= reel.its.length) { stopReel(); return; }
+  if (n < 0) n = 0;
+  reel.i = n; reelLoad(); reel.t = -1300; beep('move');
+}
+function reelUpdate(dt) {
+  if (reel.pause) return;
+  reel.t += dt;
+  var R = reel.R;
+  for (var k = 0; k < R.cards.length; k++) if (reel.t >= R.cards[k].t0 && reel.t < R.cards[k].t0 + R.cards[k].d && k != reel.card) { reel.card = k; tone(880, 25, 0.08); }
+  if (reel.t > R.len) { if (reel.i + 1 < reel.its.length) { reel.i++; reelLoad(); reel.t = -1300; } else stopReel(); }
+}
+function reelText(L, x, y, step, f, col, chars) {     // typed out, letter by letter
+  for (var i = 0; i < L.length && chars > 0; i++) {
+    var s = L[i]; PT(chars >= s.length ? s : s.substr(0, chars), x, y + i * step, col, f, 0);
+    chars -= s.length + 1;
+  }
+}
+function drawReel() {
+  var r = reel, it = r.its[r.i], t = r.t, R = r.R, sep = SEP[(Math.random() * SEP.length) | 0];
+  OX = 0;
+  cls(FILM);
+  if (t < -1300) {                                        // the leader: 3, 2, 1
+    var left = -1300 - t, num = Math.min(3, Math.floor(left / 1000) + 1), a = (left % 1000) / 1000 * 6.283;
+    rect(0, 0, 480, 480, sep);
+    ring(240, 240, 170, SEP2, 4); ring(240, 240, 132, SEP2, 2);
+    line(240, 30, 240, 450, SEP2); line(30, 240, 450, 240, SEP2);
+    thick(240, 240, 240 + 170 * Math.sin(a), 240 - 170 * Math.cos(a), 3, SEP2);
+    PT('' + num, 240, 190, SEP2, BIG, 1);
+    filmDust(sep);
+    return;
+  }
+  if (t < 0) {                                            // the topic card
+    var tit = it.kind == 'learn' ? 'THINGS TO LEARN' : it.cat;
+    rule(60, 170, 360, 2, CAP2);
+    PT(tit, 240, 186, CAP, HEAD, 1);
+    PT((it.kind == 'learn' ? 'learn ' : 'story ') + it.n + ' of ' + it.of, 240, 232, CAP2, ITAL, 1);
+    rule(60, 272, 360, 2, CAP2);
+    PT('The Daily Cube · Newsreel', 240, 300, CAP2, ITAL, 1);
+    filmDust(FILM);
+    reelHead(it);
+    return;
+  }
+  // the picture, panning (2x: the halftone dots become film grain)
+  var f = clamp(t / R.len, 0, 1), p = pic(it.pic), jit = Math.random() < 0.12 ? 2 : 0;
+  rect(0, 50, 480, 288, sep);
+  if (p && HAS_PIC) {
+    var pw = p.w * 2, ph = p.h * 2, x = (r.i % 2) ? -(pw - 480) * f : -(pw - 480) * (1 - f);
+    if (HAS_CLIP) clip(0, 50, 480, 288);
+    picture(Math.round(x) + jit, 50 + Math.round((288 - ph) / 2), p.w, p.h, p.bpp || 1, 2, p.d, [-1, SEP2]);
+    if (HAS_CLIP) clip();
+  } else icon(it.icon || 'globe', 240 + jit, 194, 90, SEP2);
+  filmDust(sep);
+  // underneath: the headline, then the facts, typed out
+  var card = R.cards[Math.max(0, r.card)];
+  var ty = 352, chars = Math.floor((t - card.t0) / 26);
+  if (card.k == 'title') reelText(card.L, 30, ty, STEP[HEAD], HEAD, CAP, chars);
+  else if (card.k == 'fact') reelText(card.L, 30, ty, STEP[BODY], BODY, CAP, chars);
+  else {
+    PT('In the paper: ' + (GSHORT[it.game && it.game.type] || 'the story') + ' »', 30, ty, 0xe0796b, BOLD, 0);
+    var nx = reel.its[r.i + 1];
+    if (nx) { PT('Next:', 30, ty + 36, CAP2, ITAL, 0); var nl = pwrap(nx.headline, BODY, 360, 2); for (var k = 0; k < nl.length; k++) PT(nl[k], 90, ty + 36 + k * STEP[BODY], CAP, BODY, 0); }
+    else PT('That was the news. » play it in the paper', 30, ty + 36, CAP2, ITAL, 0);
+  }
+  reelHead(it);
+  if (r.pause) { rect(120, 142, 240, 126, FILM); frame(120, 142, 240, 126, CAP2); rect(214, 158, 20, 62, CAP); rect(246, 158, 20, 62, CAP); PT('paused · tap to go on', 240, 230, CAP, ITAL, 1); }
+}
+function reelHead(it) {
+  ring(36, 25, 15, CAP2, 2); line(30, 19, 42, 31, CAP2); line(42, 19, 30, 31, CAP2);
+  PT('NEWSREEL', 64, 12, CAP, BOLD, 0);
+  PT(it.kind == 'learn' ? 'LEARN' : it.cat, 450, 12, CAP2, BOLD, 2);
+  var n = reel.its.length, w = 180 / n;
+  for (var i = 0; i < n; i++) {
+    var x = 190 + i * w, f = i < reel.i ? 1 : i > reel.i ? 0 : clamp(reel.t / reel.R.len, 0, 1);
+    rect(x, 22, w - 3, 3, 0x4a3f30); if (f > 0) rect(x, 22, (w - 3) * f, 3, CAP);
+  }
+}
+function filmDust(bg) {
+  var k = (Math.random() * 3) | 0;
+  for (var i = 0; i < k; i++) circ(Math.random() * 480, 50 + Math.random() * 288, 1 + Math.random() * 2, Math.random() < 0.5 ? SEP2 : 0xf4ead2);
+  if (Math.random() < 0.3) { var sx = 40 + Math.random() * 400; line(sx, 50, sx + Math.random() * 6 - 3, 338, 0x8c7c5f); }
+}
+function tri(x, yc, h, col) {        // a "play" triangle (the newspaper type has no ►)
+  var w = Math.round(h * 0.85);
+  for (var i = 0; i < w; i++) { var hh = h * (1 - i / w); R(x + i, Math.round(yc - hh / 2), 1, Math.max(1, Math.round(hh)), col); }
+}
+function reelTouch(type, x, y) {
+  if (type != 'tap') return;
+  if (x < 76 && y < 60) { stopReel(); return; }
+  reel.pause = !reel.pause; beep('key');
+}
+
 // ------------------------------------------------------------------ FRONT PAGE
 // The front page of a paper: the masthead with its two "ears" (the weather now, the time and your points), the date,
 // a bar of topics and below that, scrolling: ALL = the lead story with its picture, then every other story in two
@@ -705,6 +832,7 @@ function fpLayout() {
       var hl = pwrap(its[0].headline, HEAD, 420, 3);
       B.push({ k: 'lead', it: its[0], x: 20, y: y, w: 440, h: 26 + 96 + 6 + hl.length * STEP[HEAD] + 8, hl: hl }); y += B[B.length - 1].h;
     }
+    if (its.length) { B.push({ k: 'reel', x: 20, y: y, w: 440, h: 44, its: its }); y += 46; }
     var cy = [y, y], cx = [30, 248], CW = 202, top = y;
     for (i = 1; i < its.length; i++) {      // each into the shorter column
       it = its[i];
@@ -715,6 +843,8 @@ function fpLayout() {
     if (y > top) B.push({ k: 'vrule', x: 239, y: top + 4, w: 1, h: y - top - 12 });
     B.push({ k: 'more', x: 20, y: y, w: 440, h: 128 }); y += 130;
   } else {
+    var mine = []; for (i = 0; i < its.length; i++) if (secOf(its[i]) == fpSec) mine.push(its[i]);
+    if (mine.length) { B.push({ k: 'reel', x: 20, y: y, w: 440, h: 44, its: mine }); y += 46; }
     for (i = 0; i < its.length; i++) {
       it = its[i]; if (secOf(it) != fpSec) continue;
       var hl3 = pwrap(it.headline, HEAD, 420, 3), tz = pwrap(it.teaser || it.summary || '', ITAL, 420, 3);
@@ -815,6 +945,12 @@ function drawCover() {
       for (k = 0; k < b.tz.length; k++) PT(b.tz[k], 30, yy + k * STEP[ITAL], INK, ITAL, 0);
       rule(30, by + b.h - 8, 420, 1);
     } else if (b.k == 'more') drawMore(by);
+    else if (b.k == 'reel') {
+      var lab = 'THE NEWSREEL', lw2 = PW(lab, BOLD) + 50;
+      R(30, by + 4, lw2, 32, INK); tri(44, by + 20, 16, PAPER); PT(lab, 64, by + 9, PAPER, BOLD, 0);
+      if (!b.lab) { var ms2 = 3000; for (k = 0; k < b.its.length; k++) ms2 += reelCards(b.its[k]).len + 1300; b.lab = (b.its.length == 1 ? 'one story · ' : b.its.length + ' stories · ') + Math.max(1, Math.round(ms2 / 60000)) + ' min'; }
+      PT(b.lab, 450, by + 8, INK2, ITAL, 2);
+    }
   }
   if (HAS_CLIP) clip();
   if (L.H > view) {
@@ -856,6 +992,7 @@ function coverTap(x, y) {
   for (var j = 0; j < FP.B.length; j++) {
     var b = FP.B[j];
     if (ly < b.y || ly >= b.y + b.h || x < b.x - 8 || x >= b.x + b.w + 8) continue;
+    if (b.k == 'reel') { startReel(b.its); return; }
     if (b.it) { var pg = pageOf(b.it); if (pg > 0) go(pg, 1); return; }
     if (b.k == 'more') { var gp = gamePage(); go(x < 240 || gp < 0 ? 1 : gp, 1); return; }
   }
@@ -910,7 +1047,7 @@ function dayStr(i) { var d = new Date((dayNum(wx.h0) + Math.floor(i / 24)) * 864
 
 // ------------------------------------------------------------------ a story (or a thing to learn)
 function itemPhase(it) { return it._phase || (prog.pts[it.id] !== undefined ? 'read' : 'intro'); }
-var playBtn = [24, 394, 200, 42], readBtn = [230, 394, 226, 42];
+var playBtn = [24, 394, 200, 42], readBtn = [230, 394, 226, 42], watchBtn = null;
 function itemRight(it) { return (it.kind == 'learn' ? 'learn ' : 'news ') + it.n + ' of ' + it.of; }
 function drawItem(it) {
   if (itemPhase(it) == 'read') { drawRead(it); return; }
@@ -918,7 +1055,10 @@ function drawItem(it) {
   var y = 70;
   for (var i = 0; i < it._hl.length; i++) PT(it._hl[i], 30, y + i * STEP[HEAD], INK, HEAD, 0);
   y += it._hl.length * STEP[HEAD] + 6;
+  var py = y;
   y += picBox(it, 20, y) + 6;
+  watchBtn = [338, py + 112, 116, 32];
+  R(338, py + 112, 116, 32, INK); tri(352, py + 128, 16, PAPER); PT('WATCH', 372, py + 117, PAPER, BOLD, 0);
   for (var j = 0; j < it._tz.length; j++) PT(it._tz[j], 30, y + j * STEP[ITAL], INK, ITAL, 0);
   var by = Math.max(394, Math.min(408, y + it._tz.length * STEP[ITAL] + 4));
   playBtn[1] = readBtn[1] = by;
@@ -1035,6 +1175,7 @@ function init() {
 function update(dt) {
   T += dt;
   if (mode == 'play' && play) { play.update(dt); if (play.done) endPlay(); }
+  if (mode == 'reel' && reel) reelUpdate(dt);
   if (mode == 'dg' && DG) {
     dgCall('update', dt);
     if (DG && DG.over && !dgOver) { dgOver = T; dgResult = Math.round(+DG.score || 0); if (dgResult > prog.game) prog.game = dgResult; if (prog.game < 0) prog.game = 0; save('p', prog); markDay(); beep('alarm'); }
@@ -1052,6 +1193,7 @@ function update(dt) {
 }
 
 function draw() {
+  if (mode == 'reel' && reel) { drawReel(); return; }
   if (mode == 'dg' && DG) {
     dgCall('draw');
     if (!DG) return;
@@ -1087,6 +1229,7 @@ function drawPage(p) {
 }
 
 function touch(type, x, y) {
+  if (mode == 'reel' && reel) { reelTouch(type, x, y); return; }
   if (mode == 'play' && play) { if (play.touch) play.touch(type, x, y); return; }
   if (mode == 'dg') {
     if (type == 'tap' && x < 76 && y < 76) { stopDG(); return; }
@@ -1103,7 +1246,8 @@ function touch(type, x, y) {
   } else if (type == 'up') drag = null;
   else if (type == 'tap') {
     if (p.k == 'item' && itemPhase(p.it) == 'intro') {
-      if (hit(x, y, playBtn)) startPlay(p.it);
+      if (hit(x, y, watchBtn)) startReel([p.it]);
+      else if (hit(x, y, playBtn)) startPlay(p.it);
       else if (hit(x, y, readBtn)) { p.it._phase = 'read'; finish(p.it, 0, 'READ'); beep('key'); }
     } else if (p.k == 'game' && DG && hit(x, y, dgBtn)) startDG();
     else if (p.k == 'cover') coverTap(x, y);
@@ -1111,6 +1255,7 @@ function touch(type, x, y) {
 }
 
 function swipe(dir) {
+  if (mode == 'reel' && reel) { if (dir == 'left') reelSkip(1); else if (dir == 'right') reelSkip(-1); return; }
   if (mode == 'play' && play) { if (play.swipe) play.swipe(dir); return; }
   if (mode == 'dg') { dgCall('swipe', dir); return; }
   var p = pages[cur];
@@ -1121,6 +1266,13 @@ function swipe(dir) {
 }
 
 function key(k) {
+  if (mode == 'reel' && reel) {
+    if (k == 'back') stopReel();
+    else if (k == 'next') reelSkip(1);
+    else if (k == 'prev') reelSkip(-1);
+    else if (k == 'ok') { reel.pause = !reel.pause; beep('key'); }
+    return true;
+  }
   if (mode == 'play' && play) {
     if (k == 'back') { play = null; mode = 'browse'; fps(20); beep('thud'); return true; }
     if (play.key) play.key(k);
@@ -1153,6 +1305,7 @@ function onmsg(m) {
   if (m && m.cmd == 'synced') { loadPack(); wxCache(); if (pack && !DG && !dgBusy) { dgErr = ''; loadGame(); } for (var k in PICS) if (PICS[k] == 'fail') delete PICS[k]; loadPics(); }
   if (m && m.cmd == 'topic' && m.s) { setSec(String(m.s).toUpperCase()); if (cur) go(0, -1); }     // (the control page, tests)
   if (m && m.cmd == 'scroll' && m.y !== undefined) fpOff = +m.y || 0;
+  if (m && m.cmd == 'reel') { var its = items(), l = []; for (var i = 0; i < its.length; i++) if (m.n === undefined || i == m.n) l.push(its[i]); startReel(l); if (m.t) reel.t = +m.t; }
   if (m && m.cmd == 'page' && m.n !== undefined) {
     if (mode == 'play') { play = null; mode = 'browse'; fps(20); }
     if (mode == 'dg') stopDG();
