@@ -70,7 +70,14 @@ public/                 the website
                         turn-by-pointing, HOLD button) and Look and fly. HOME tab: the home point follows the phone's
                         GPS; tracking Off / Lock on / Follow / Circle (rail button cycles); you are shown as a marker,
                         a person, a car or bus (snapped to OSM roads) or a Dutch NS / German ICE train (snapped to
-                        rails) with OSM stations built as platforms with name signs. Generated files: built from
+                        rails) with OSM stations built as platforms with name signs; Follow chases a car or train from
+                        behind along its road or rails (GPS speed/heading dead reckoning between fixes). Traffic
+                        (realworld_traffic.js): instanced cars, buses and cyclists driving the OSM road and bike network,
+                        headlight pools on the road at night, street lights along streets (OSM lit=no respected).
+                        3D map (realworld_map3d.js): the map window can show the scene from above, rendered to a target,
+                        ACES tone mapped and read back async. The world streams with the drone: recentres ahead of it,
+                        keeps the old far ring ("ghost") until the new one is built, Overpass results cached per cell.
+                        Safety: separate battery / distance / height limits. GYRO / TOUCH camera button in the top bar. Generated files: built from
                         the XREAL "Real World" project (build_realworld.py + flight/build_flight.py), so a change there
                         and a rebuild replaces them
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app

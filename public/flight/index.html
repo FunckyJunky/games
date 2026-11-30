@@ -212,6 +212,23 @@ select option{background:#1a1e26}
 .pop button{display:block;width:100%;margin-top:6px;padding:8px;border-radius:8px;background:rgba(255,255,255,.12);text-align:left;font-weight:600}
 .pop button small{display:block;color:var(--dim);font-weight:500}
 .pop button:disabled{opacity:.4}
+.pipX{display:none}
+.box.pip .pipX{display:flex;position:absolute;left:5px;top:5px;z-index:700;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;align-items:center;justify-content:center;font:700 16px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.5);cursor:pointer;padding:0}
+body.noPip .box.pip{display:none}
+#pipOpen{display:none;position:absolute;left:14px;bottom:14px;z-index:30;width:44px;height:44px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.35);align-items:center;justify-content:center;cursor:pointer}
+#pipOpen svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+body.noPip #pipOpen{display:flex}
+.mapBtn{position:absolute;right:5px;bottom:5px;z-index:650;min-width:30px;height:24px;padding:0 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:800 11px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.5);cursor:pointer}
+body.m3d .mapBtn{background:#fff;color:#000}
+#map3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:400;background:#0b0f14}
+body.m3d #map3d{display:block}
+body.m3d #map{visibility:hidden}
+#m3wait{display:none;position:absolute;inset:0;z-index:401;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:12px;color:var(--dim);background:#0b0f14}
+body.m3d.m3wait #m3wait{display:flex}
+.m3ctl{display:none;position:absolute;left:50%;bottom:172px;transform:translateX(-50%);z-index:650;gap:8px}
+body.m3d #mapBox.main .m3ctl{display:flex}
+.m3ctl button{width:42px;height:42px;border-radius:12px;background:rgba(10,14,20,.78);color:#fff;font:700 19px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.3);cursor:pointer}
+.m3ctl button.on{background:#fff;color:#000}
 /* ---- FLIGHT: one screen ---- */
 html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none}
 #scene{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05070b}
@@ -236,7 +253,7 @@ body.motion #stR{display:none}
 body.motion.hold #holdPad{display:flex}
 body:not(.motion) #motionSet{opacity:.4}
 #vrExit{display:none}
-body.vr #bar,body.vr #warn,body.vr .rail,body.vr #tele,body.vr #sticks,body.vr #mapBox,body.vr #toast{display:none!important}
+body.vr #bar,body.vr #warn,body.vr .rail,body.vr #tele,body.vr #sticks,body.vr #mapBox,body.vr #pipOpen,body.vr #toast{display:none!important}
 body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:95;width:120px;height:34px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.6);font-size:12px}
 #rotate{display:none}
 /* phones: everything smaller, the map up in the corner, sticks at the bottom */
@@ -252,6 +269,9 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   .box.pip{left:max(8px,env(safe-area-inset-left));top:46px;bottom:auto;width:min(var(--pipw,300px),30vw);height:calc(min(var(--pipw,300px),30vw) * .5625);border-radius:10px}
   #left{left:max(8px,env(safe-area-inset-left));top:calc(54px + min(var(--pipw,300px),30vw) * .5625);transform:none;gap:8px}
   #right{right:max(8px,env(safe-area-inset-right));top:46px;transform:none;gap:7px}
+  #pipOpen{left:max(8px,env(safe-area-inset-left));top:46px;bottom:auto;width:40px;height:40px;border-radius:10px}
+  body.noPip #left{top:96px}
+  .m3ctl{bottom:max(12px,env(safe-area-inset-bottom))}.m3ctl button{width:38px;height:38px}
   .rbtn{width:44px;height:44px}.rbtn svg{width:22px;height:22px}.rbtn small{display:none}.rail .gap{display:none}
   #shutter{width:56px;height:56px;border-width:3px}#shutter i{width:42px;height:42px}#shutter.rec i{width:20px;height:20px}
   #pvSwitch button{width:36px;height:28px}
@@ -274,22 +294,30 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   #rotate{display:block;position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:36;padding:7px 12px;border-radius:12px;background:rgba(10,12,16,.8);border:1px solid var(--line);font-size:12px;white-space:nowrap;pointer-events:none}
   #sPad,#sWx .tx,#bFull,.logo{display:none}
   #tele{top:46px;left:8px;transform:none}
-  .box.pip{left:8px;top:100px;width:44vw;height:calc(44vw * .5625)}
-  #left{top:calc(110px + 44vw * .5625)}
+  .box.pip{left:8px;top:100px;width:min(var(--pipw,300px),44vw);height:calc(min(var(--pipw,300px),44vw) * .5625)}
+  #left{top:calc(110px + min(var(--pipw,300px),44vw) * .5625)}
+  #pipOpen{left:8px;top:100px}
+  body.noPip #left{top:150px}
   #right{top:100px}
   .stick,#holdPad{--stick:124px}#stL{left:16px}#stR,#holdPad{right:16px}
 }
+
+#bGyro{display:flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:9px;border:1.5px solid rgba(255,255,255,.75);font:800 11px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.25)}
+#bGyro svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#bGyro.off{border-color:rgba(255,255,255,.4);color:#ffb020}
+@media (max-height:520px),(max-width:600px){#bGyro{height:24px;padding:0 6px;font-size:10px}#bGyro svg{width:13px;height:13px}}
 </style>
 </head>
 <body>
 <div id="stage">
-  <div id="vidBox" class="box main"><iframe id="scene" src="3d.html?ctl&amp;single" title="3D view" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer; geolocation; autoplay; xr-spatial-tracking"></iframe><div id="vidHit"></div><video id="fpv" muted playsinline hidden></video><div id="noVid"><b>No camera feed yet</b><span>Open the 3D view on the glasses to see the live camera here.</span></div></div>
-  <div id="mapBox" class="box pip"><div id="map"></div></div>
+  <div id="vidBox" class="box main"><iframe id="scene" src="3d.html?ctl&amp;single" title="3D view" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer; geolocation; autoplay; xr-spatial-tracking"></iframe><div id="vidHit"></div><video id="fpv" muted playsinline hidden></video><div id="noVid"><b>No camera feed yet</b><span>Open the 3D view on the glasses to see the live camera here.</span></div><button class="pipX" title="Close the small window">×</button></div>
+  <div id="mapBox" class="box pip"><div id="map"></div><canvas id="map3d"></canvas><div id="m3wait">3D map: open the 3D view first</div><button class="pipX" title="Close the small window">×</button><button class="mapBtn" id="m3Btn" title="2D map or 3D world map">3D</button><div class="m3ctl"><button id="m3In" title="Zoom in">+</button><button id="m3Out" title="Zoom out">−</button><button id="m3Tilt" title="Tilt: straight down or at an angle">◢</button><button id="m3North" title="North up or your heading up">N</button></div></div>
+  <button id="pipOpen" title="Show the small window"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></button>
 
   <header id="bar">
     <div class="logo">FLI<b>GHT</b></div>
     <div id="status" class="pill idle">Starting…</div>
-    <button id="modeBtn" title="Flight mode (LB / RB)">N</button>
+    <button id="modeBtn" title="Flight mode (LB / RB)">N</button><button id="bGyro" title="Camera: turn the phone (gyro) or drag the screen with your finger"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M3.5 8.5a9 9 0 0 0 0 7M20.5 8.5a9 9 0 0 1 0 7"/></svg><span>GYRO</span></button>
     <div class="spacer"></div>
     <button class="stat" id="sWx" title="Local weather (tap for details)"><span class="ic">·</span><span class="tx">weather</span></button>
     <div class="stat" id="sGps" title="Position"><svg viewBox="0 0 24 24"><path d="M12 2l3 3-3 3-3-3zM2 12l3-3 3 3-3 3zM16 12l3-3 3 3-3 3zM12 16l3 3-3 3-3-3zM9.5 9.5h5v5h-5z"/></svg><span>18</span></div>
@@ -423,7 +451,8 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
       <section class="panel" data-p="map">
         <div class="row"><span>Map style</span><div class="seg" data-u="layer"><button data-v="sat">Satellite</button><button data-v="map">Street</button><button data-v="dark">Dark</button></div></div>
         <div class="row"><span>Big view<small>tap the small window to swap</small></span><div class="seg" data-u="main"><button data-v="cam">Camera</button><button data-v="map">Map</button></div></div>
-        <div class="row"><span>Small window size</span><div class="seg" data-u="pip"><button data-v="220">S</button><button data-v="300">M</button><button data-v="420">L</button></div></div>
+        <div class="row"><span>3D map<small>the real world from above: day and night, lit windows and car lights · or tap 3D on the map</small></span><button class="tog" data-u="map3d"></button></div>
+        <div class="row"><span>Small window size<small>× on the window closes it, the map button brings it back</small></span><div class="seg" data-u="pip"><button data-v="0">Off</button><button data-v="150">XS</button><button data-v="220">S</button><button data-v="300">M</button><button data-v="420">L</button></div></div>
         <div class="row"><span>Follow the drone</span><button class="tog" data-u="follow"></button></div>
         <div class="row"><span>Zoom with height<small>see further when you climb</small></span><button class="tog" data-u="autoZoom"></button></div>
         <div class="row"><span>Flight path</span><button class="tog" data-u="trail"></button></div>
@@ -522,15 +551,25 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="row"><span>Ground</span><select data-k="sat" data-reload="1"><option value="true">Satellite photo</option><option value="false">Map colours</option></select></div>
         <div class="row"><span>Time of day<small id="todNote">live sun</small></span><input type="range" min="0" max="24" step="0.25" data-k="tod"><output></output></div>
         <div class="btns"><button class="btn" id="bLive">Live sun</button></div>
+        <div class="row"><span>Scan effect<small>the blue ring while the map loads · off = the map just appears</small></span><button class="tog" data-k="scanFx"></button></div>
+        <div class="sec">Traffic</div>
+        <div class="row"><span>Cars and buses<small>on the real roads, headlights after dark</small></span><div class="seg" data-k="traffic.cars"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
+        <div class="row"><span>Street lights<small>along the streets, on after dark</small></span><button class="tog" data-k="traffic.lights"></button></div>
+        <div class="row"><span>Cyclists<small>on bike paths and bike lanes</small></span><div class="seg" data-k="traffic.bikes"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
       </section>
 
       <section class="panel" data-p="safety">
-        <div class="row"><span>Flight limits<small>off = fly as high and as far as you like</small></span><button class="tog" data-k="drone.limits"></button></div>
-        <div class="row lim"><span>Max altitude</span><input type="range" min="20" max="500" step="10" data-k="drone.maxAlt"><output></output></div>
-        <div class="row lim"><span>Max distance<small>0 = no limit</small></span><input type="range" min="0" max="5000" step="100" data-k="drone.maxDist"><output></output></div>
+        <div class="btns"><button class="btn pri" id="bNoLim">No limits</button><button class="btn" id="bRealLim">Real drone limits</button></div>
+        <div class="sec">Battery</div>
+        <div class="row"><span>Battery runs out<small>about 18 minutes of flight · off = endless battery</small></span><button class="tog" data-k="drone.battery"></button></div>
+        <div class="row bat"><span>Fly home at 10% battery</span><button class="tog" data-k="drone.lowBattRth"></button></div>
+        <div class="sec">Distance</div>
+        <div class="row"><span>Distance limit<small>off = fly as far as you like, the world loads ahead of you</small></span><button class="tog" data-k="drone.distLim"></button></div>
+        <div class="row dlim"><span>Max distance from home</span><input type="range" min="100" max="5000" step="100" data-k="drone.maxDist"><output></output></div>
+        <div class="sec">Height</div>
+        <div class="row"><span>Height limit<small>off = fly as high as you like</small></span><button class="tog" data-k="drone.altLim"></button></div>
+        <div class="row alim"><span>Max altitude</span><input type="range" min="20" max="500" step="10" data-k="drone.maxAlt"><output></output></div>
         <div class="row"><span>Return-to-home altitude</span><input type="range" min="20" max="120" step="5" data-k="drone.rthAlt"><output></output></div>
-        <div class="row"><span>Battery<small>about 18 minutes of flight · off = endless</small></span><button class="tog" data-k="drone.battery"></button></div>
-        <div class="row"><span>Fly home at 10% battery</span><button class="tog" data-k="drone.lowBattRth"></button></div>
         <p class="note">Wind can be switched off in World → Weather. Real drone rules: keep it under 120 m and in sight.</p>
       </section>
     </div>
@@ -621,14 +660,45 @@ function layout() {
   const camMain = U.main !== 'map';
   $('#vidBox').className = 'box ' + (camMain ? 'main' : 'pip') + ($('#vidBox').classList.contains('sbs') ? ' sbs' : '');
   $('#mapBox').className = 'box ' + (camMain ? 'pip' : 'main');
-  document.documentElement.style.setProperty('--pipw', U.pip + 'px');
+  const pipOff = String(U.pip) === '0'; document.body.classList.toggle('noPip', pipOff); if (!pipOff) U.pipLast = U.pip;
+  document.documentElement.style.setProperty('--pipw', (pipOff ? U.pipLast || 300 : U.pip) + 'px');
   document.body.classList.toggle('noTele', !U.tele);
   if (camMain) map.closePopup();
   setTimeout(() => map.invalidateSize(), 300);
 }
 const swap = () => { U.main = U.main === 'map' ? 'cam' : 'map'; saveU(); layout(); syncUi(); };
 $('#vidHit').addEventListener('click', e => { if ($('#vidBox').classList.contains('pip')) swap(); });
-$('#mapBox').addEventListener('click', e => { if ($('#mapBox').classList.contains('pip')) { e.stopPropagation(); swap(); } }, true);
+$('#mapBox').addEventListener('click', e => { if (e.target.closest('.pipX,.mapBtn,.m3ctl')) return; if ($('#mapBox').classList.contains('pip')) { e.stopPropagation(); swap(); } }, true);
+$$('.pipX').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); U.pip = '0'; saveU(); layout(); syncUi(); }));
+/* ---------------- 3D map: the real world from above (drawn by the 3D view, copied here) ---------------- */
+const m3c = $('#map3d'), m3x = m3c.getContext('2d'); let m3ver = -1;
+const m3Set = (k, v) => { U[k] = v; saveU(); m3Ui(); };
+function m3Ui() { $('#m3North').classList.toggle('on', U.m3north === false); $('#m3North').textContent = U.m3north === false ? '⬆' : 'N'; $('#m3Tilt').classList.toggle('on', (U.m3tilt ?? 40) > 0); }
+$('#m3Btn').addEventListener('click', e => { e.stopPropagation(); U.map3d = !U.map3d; saveU(); if (typeof toast === 'function') toast(U.map3d ? '3D map: the real world from above' : '2D map'); syncUi(); });
+$('#m3In').onclick = e => { e.stopPropagation(); m3Set('m3span', Math.max(60, (U.m3span || 600) / 1.5)); };
+$('#m3Out').onclick = e => { e.stopPropagation(); m3Set('m3span', Math.min(12000, (U.m3span || 600) * 1.5)); };
+$('#m3Tilt').onclick = e => { e.stopPropagation(); const t = U.m3tilt ?? 40; m3Set('m3tilt', t === 0 ? 40 : t === 40 ? 62 : 0); };
+$('#m3North').onclick = e => { e.stopPropagation(); m3Set('m3north', U.m3north === false); };
+m3c.addEventListener('wheel', e => { if (!$('#mapBox').classList.contains('main')) return; e.preventDefault(); m3Set('m3span', Math.max(60, Math.min(12000, (U.m3span || 600) * Math.pow(1.0015, e.deltaY)))); }, { passive: false });
+{ let pinch = null; const dd = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  m3c.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: dd(e.touches), s: U.m3span || 600 }; }, { passive: true });
+  m3c.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { e.preventDefault(); U.m3span = Math.max(60, Math.min(12000, pinch.s * pinch.d / Math.max(10, dd(e.touches)))); } }, { passive: false });
+  m3c.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; saveU(); } }, { passive: true }); }
+function m3Loop() {
+  requestAnimationFrame(m3Loop);
+  let a = null; try { a = api(); } catch (e) { a = null; }
+  const M = a && a.earth && a.earth.map3d, box = $('#mapBox'), want = !!U.map3d;
+  document.body.classList.toggle('m3d', want); document.body.classList.toggle('m3wait', want && !M);
+  if (!M) return;
+  const r = box.getBoundingClientRect(), vis = want && r.width > 10 && getComputedStyle(box).display !== 'none';
+  M.on = vis; if (!vis) return;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), main = box.classList.contains('main');
+  M.w = Math.min(main ? 1600 : 900, Math.round(r.width * dpr)); M.h = Math.min(main ? 1000 : 560, Math.round(r.height * dpr));
+  M.span = U.m3span || 600; M.tilt = U.m3tilt ?? 40; M.north = U.m3north !== false; M.fps = main ? 24 : 10;
+  if (M.ver !== m3ver && M.canvas.width) { m3ver = M.ver; if (m3c.width !== M.canvas.width || m3c.height !== M.canvas.height) { m3c.width = M.canvas.width; m3c.height = M.canvas.height; } m3x.drawImage(M.canvas, 0, 0); }
+}
+m3Ui(); requestAnimationFrame(m3Loop);
+$('#pipOpen').onclick = () => { U.pip = U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220'; saveU(); layout(); syncUi(); };
 
 /* ---------------- map ---------------- */
 const S0 = JSON.parse(localStorage.getItem('xgv.settings') || '{}');
@@ -701,7 +771,9 @@ function setK(k, v) {
   const parts = k.split('.'), last = parts.pop(); let o = a.S; for (const p of parts) o = o[p] || (o[p] = {}); o[last] = v; a.save();
   if (k === 'fov') a.layoutHud(); if (['fov', 'ipd', 'pred', 'walkSpeed', 'stepSens'].includes(k)) a.syncInputs();
   if (k === 'tod') a.earth.updateSun(); if (k === 'stepWalk') a.toast('Step walking ' + (v ? 'on' : 'off'));
-  if (k === 'drone.limits') a.toast(v ? 'Flight limits on: max ' + a.S.drone.maxAlt + ' m high, ' + (a.S.drone.maxDist ? a.S.drone.maxDist + ' m away' : 'no distance limit') : 'Flight limits off: fly as high and as far as you like', 3500);
+  if (k === 'drone.battery') a.toast(v ? 'Battery on: about 18 minutes of flight' : 'Endless battery', 3000);
+  if (k === 'drone.distLim') a.toast(v ? 'Distance limit on: max ' + a.S.drone.maxDist + ' m from home' : 'No distance limit: fly as far as you like', 3000);
+  if (k === 'drone.altLim') a.toast(v ? 'Height limit on: max ' + a.S.drone.maxAlt + ' m' : 'No height limit', 3000);
 }
 const FMT = { 'drone.expo': v => Math.round(v * 100) + '%', walkSpeed: v => (+v).toFixed(1) + ' m/s', fov: v => (+v).toFixed(1) + '°', ipd: v => v + '', pred: v => v + '', stepSens: v => ['', 'low', 'lower', 'normal', 'higher', 'high'][v],
   'fpv.ev': v => (v > 0 ? '+' : '') + (+v).toFixed(1), 'fpv.haze': v => (+v).toFixed(2) + '×', tod: v => v == null ? 'live' : Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0'),
@@ -710,6 +782,10 @@ const fmt = (k, v) => (FMT[k] || (x => (+x).toFixed(2)))(v);
 $$('input[type=range][data-k]').forEach(el => el.oninput = () => { setK(el.dataset.k, +el.value); el.nextElementSibling.textContent = fmt(el.dataset.k, +el.value); });
 $$('select[data-k]').forEach(el => el.onchange = () => { const k = el.dataset.k, v = k === 'sat' ? el.value === 'true' : k === 'earthR' ? +el.value : el.value; setK(k, v); const a = api(); if (a && el.dataset.reload) a.earth.go(a.S.place && a.S.place.lat ? a.S.place : null); });
 $$('.seg[data-k]').forEach(el => el.onclick = e => { const b = e.target.closest('button'); if (b) { setK(el.dataset.k, b.dataset.v); syncUi(); } });
+const setLims = on => { const a = api(); if (!a) return needView(); Object.assign(a.S.drone, { battery: on, distLim: on, altLim: on }); a.save(); syncUi(); a.toast(on ? 'Real drone limits: 18 minutes of battery, max ' + a.S.drone.maxAlt + ' m high and ' + a.S.drone.maxDist + ' m away' : 'No limits: endless battery, fly as far and as high as you like', 4000); };
+$('#bNoLim').onclick = () => setLims(false); $('#bRealLim').onclick = () => setLims(true);
+const openSettings = t => { closeDrawers(); $('#set').classList.add('open'); $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.p === t)); const b = $(`#tabs button[data-t="${t}"]`); b && b.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+$('#sBatt').style.cursor = 'pointer'; $('#sBatt').title = 'Battery and limits'; $('#sBatt').onclick = () => openSettings('safety');
 $$('.tog[data-k]').forEach(el => el.onclick = () => { const a = api(); if (!a) return needView(); setK(el.dataset.k, !getK(a.S, el.dataset.k)); syncUi(); });
 $$('.seg[data-u]').forEach(el => el.onclick = e => { const b = e.target.closest('button'); if (!b) return; U[el.dataset.u] = b.dataset.v; saveU(); if (el.dataset.u === 'layer') setLayer(U.layer); layout(); syncUi(); });
 $$('.tog[data-u]').forEach(el => el.onclick = () => { const k = el.dataset.u; U[k] = !U[k]; saveU(); if (k === 'trail') trail.setStyle({ opacity: U.trail ? 0.9 : 0 }); if (k === 'live') setLive(); layout(); areaSig = ''; syncUi(); });
@@ -1020,7 +1096,7 @@ function syncUi() {
   $$('.tog[data-k]').forEach(el => el.classList.toggle('on', !!getK(S, el.dataset.k)));
   if (!$('#iModel').options.length) $('#iModel').innerHTML = Object.entries(a.MODELS).map(([k, [n, d]]) => `<option value="${k}">${n} · ${d}°</option>`).join('');
   setVal($('#iModel'), S.model); $('#todNote').textContent = S.tod == null ? 'live sun' : 'fixed';
-  $$('.row.lim').forEach(r => r.classList.toggle('off', S.drone && S.drone.limits === false));
+  $$('.row.dlim').forEach(r => r.classList.toggle('off', S.drone && S.drone.distLim === false)); $$('.row.alim').forEach(r => r.classList.toggle('off', S.drone && S.drone.altLim === false)); $$('.row.bat').forEach(r => r.classList.toggle('off', S.drone && !S.drone.battery));
   if (S.home) segOn('#trackSeg', S.home.track);
   const md = (S.ctrl && S.ctrl.mode) || 2, mt = MODE_TXT[md] || MODE_TXT[2]; segOn('#stickMode', md);
   const pic = `<div><b>Left stick</b>${mt[0]}</div><div><b>Right stick</b>${mt[1]}</div>`; if ($('#stickPic').innerHTML !== pic) $('#stickPic').innerHTML = pic;
@@ -1041,10 +1117,10 @@ function tick() {
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
   $('#modeBtn').textContent = d.mode || 'N';
   // battery
-  const b = Math.round(d.battery ?? 100); $('#sBatt').style.color = b < 20 ? 'var(--bad)' : b < 35 ? 'var(--warn)' : ''; $('#sBatt b').style.width = b + '%'; $('#sBatt span').textContent = b + '%';
+  const b = Math.round(d.battery ?? 100); $('#sBatt').style.color = d.endless ? '' : b < 20 ? 'var(--bad)' : b < 35 ? 'var(--warn)' : ''; $('#sBatt b').style.width = b + '%'; $('#sBatt span').textContent = d.endless ? '∞' : b + '%';
   $('#sFly').textContent = d.on ? fmtTime(d.flightTime) : '';
   // signal falls off far from home
-  const sig = d.on ? Math.max(1, 4 - Math.floor(d.d / 900)) : 4; $$('#sSig rect').forEach((r, i) => r.style.opacity = i < sig ? 1 : 0.25);
+  const sig = d.on && d.distLim !== false ? Math.max(1, 4 - Math.floor(d.d / 900)) : 4; $$('#sSig rect').forEach((r, i) => r.style.opacity = i < sig ? 1 : 0.25);
   // glasses
   const glOk = st.src === 'one' || st.src === 'air'; $('#sGl').className = 'stat ' + (glOk && st.rate && st.rate !== '…' ? 'ok' : 'off'); $('#sGl span').textContent = glOk ? st.rate : 'off';
   padStat(st.pad);
@@ -1229,7 +1305,7 @@ function startGps() {
     const ll = [c.latitude, c.longitude];
     if (!gps.mk) { gps.circ = L.circle(ll, { radius: c.accuracy, color: '#2f8cff', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map); gps.mk = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(map); }
     gps.mk.setLatLng(ll); gps.circ.setLatLng(ll).setRadius(c.accuracy);
-    const a = api(); if (a && a.earth.phone) a.earth.phone.gps(c.latitude, c.longitude, c.accuracy);
+    const a = api(); if (a && a.earth.phone) a.earth.phone.gps(c.latitude, c.longitude, c.accuracy, c.speed ?? -1, c.heading ?? -1);
   }, e => { gps.err = e.code === 1 ? 'not allowed' : 'no fix'; }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 25000 });
 }
 function stopGps() { if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch); gps.watch = null; if (gps.mk) { map.removeLayer(gps.mk); map.removeLayer(gps.circ); gps.mk = gps.circ = null; } gps.fix = null; }
@@ -1252,6 +1328,15 @@ $('#bLevel').onclick = () => { const a = api(); if (!a) return needView(); tiltN
 const effLook = a => { const sc = (a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; return sc === 'look' ? 'look' : sc === 'motion' ? 'off' : a.S.phone.lookAround === false ? 'off' : 'look'; };
 $('#bGpsGo').onclick = () => { const a = api(); if (!a) return needView(); if (!gps.fix) { startGps(); return toast('Waiting for GPS…', 2500); } trail.setLatLngs([]); a.earth.go({ lat: gps.fix.lat, lon: gps.fix.lon, name: 'Where I am' }); U.follow = true; closeDrawers(); };
 $('#bFull3').onclick = fullscreenHere;
+// camera: gyro (turn the phone) or touch (drag the screen; double-tap to look straight ahead again)
+$('#bGyro').onclick = () => {
+  const a = api(); if (!a) return needView();
+  const gyroNow = effLook(a) === 'look';
+  if (gyroNow) { a.S.phone.lookAround = false; if (a.S.ctrl.scheme === 'look') a.S.ctrl.scheme = 'sticks'; }
+  else { a.S.phone.lookAround = true; if (a.S.ctrl.scheme === 'motion') a.S.ctrl.scheme = 'sticks'; askSensors(); }
+  a.save(); a.S.phone.look = effLook(a); if (a.S.phone.look !== 'look') a.startMouse(); else a.earth.phone.level && a.earth.phone.level();
+  toast(a.S.phone.look === 'look' ? 'Gyro camera: turn the phone to look around' : 'Touch camera: drag the screen to look around, double-tap to look ahead', 3200); syncUi();
+};
 
 /* ---------- phone in a VR headset: two eyes, no buttons, look by turning your head ---------- */
 const vrMode = on => {
@@ -1291,6 +1376,7 @@ setInterval(() => {
   $('#schemeNote').textContent = sc === 'motion' ? 'Hold the phone like a remote and tilt it: forward and back flies forward and back, sideways slides or turns. The left stick climbs, descends and turns.' + (MS().hold ? ' Hold the HOLD button to fly; let go and it hovers.' : '')
     : sc === 'look' ? 'Turn the phone to look around; the right stick flies where you look, the left stick climbs and turns.' : 'Two sticks like a DJI remote (stick mode below). Turn the phone to look around (Phone tab).';
   if (mode !== sens.mode) { sens.mode = mode; tiltNeutral(); if (a && mode !== 'look') a.startMouse(); }
+  const gb = $('#bGyro'); if (gb) { gb.classList.toggle('off', mode !== 'look'); gb.querySelector('span').textContent = mode === 'look' ? 'GYRO' : 'TOUCH'; }
   if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
 }, 500);
 document.body.classList.add('single');
