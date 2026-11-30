@@ -125,6 +125,15 @@ static duk_ret_t j_ptext(duk_context* c) {
   duk_push_int(c, w);
   return 1;
 }
+// the same type for the firmware's own screens (NEWS-CUBE 1.2: its WiFi and settings pages look like the paper)
+int paperText(const char* s, int x, int y, uint16_t c, int font, int align) {
+  const PaperFont* f = PAPER_FONTS[font < 0 || font >= N_PAPER_FONTS ? 0 : font];
+  int w = pwidth(f, s);
+  if (align == 1) x -= w / 2; else if (align == 2) x -= w;
+  pdraw(f, x, y, s, c);
+  return w;
+}
+int paperWidth(const char* s, int font) { return pwidth(PAPER_FONTS[font < 0 || font >= N_PAPER_FONTS ? 0 : font], s); }
 static duk_ret_t j_ptextw(duk_context* c) { duk_push_int(c, pwidth(PFn(c, 1), duk_safe_to_string(c, 0))); return 1; }
 static duk_ret_t j_pfont(duk_context* c) {
   const PaperFont* f = PFn(c, 0);
@@ -270,6 +279,26 @@ static duk_ret_t j_fload(duk_context* c) {
   if (buf) jsF(nullptr, buf);
   return 1;
 }
+// aplay(name): an MP3 / WAV from the app's folder (where fsave writes) plays in the background; aplay('') stops it.
+// apause(on). astate(): [0 stopped, 1 playing, 2 paused, 3 ended, 4 failed; ms played; ms long] (NEWS-CUBE 1.2)
+static bool jsAudio = false;
+static duk_ret_t j_aplay(duk_context* c) {
+  const char* n = duk_is_string(c, 0) ? duk_get_string(c, 0) : "";
+  char p[96]; bool ok = false;
+  if (n[0] && fname(n, p, sizeof(p)) && fsSize(p) > 0) { ok = musPlay(p); jsAudio = ok; }
+  else { if (jsAudio) musStop(); jsAudio = false; }
+  duk_push_boolean(c, ok);
+  return 1;
+}
+static duk_ret_t j_fsize(duk_context* c) { char p[96]; duk_push_int(c, duk_is_string(c, 0) && fname(duk_get_string(c, 0), p, sizeof(p)) ? (int)fsSize(p) : -1); return 1; }
+static duk_ret_t j_apause(duk_context* c) { if (jsAudio) musPause(duk_to_boolean(c, 0)); return 0; }
+static duk_ret_t j_astate(duk_context* c) {
+  duk_idx_t a = duk_push_array(c);
+  duk_push_int(c, jsAudio ? musState() : 0); duk_put_prop_index(c, a, 0);
+  duk_push_int(c, jsAudio ? (int)musPosMs() : 0); duk_put_prop_index(c, a, 1);
+  duk_push_int(c, jsAudio ? (int)musLenMs() : 0); duk_put_prop_index(c, a, 2);
+  return 1;
+}
 static duk_ret_t j_get(duk_context* c) { netFetch(I(c, 0, 0), duk_safe_to_string(c, 1)); return 0; }
 static duk_ret_t j_send(duk_context* c) { netAppSend(appId, duk_safe_to_string(c, 0)); return 0; }
 
@@ -281,7 +310,7 @@ static const duk_function_list_entry FUNCS[] = {
   {"ptext", j_ptext, DUK_VARARGS}, {"ptextw", j_ptextw, DUK_VARARGS}, {"pfont", j_pfont, 1}, {"picture", j_picture, DUK_VARARGS}, {"clip", j_clip, DUK_VARARGS},
   {"tilt", j_tilt, 0}, {"gyro", j_gyro, 0}, {"tone", j_tone, DUK_VARARGS}, {"beep", j_beep, DUK_VARARGS},
   {"ms", j_ms, 0}, {"clock", j_clock, 0}, {"battery", j_battery, 0}, {"exit", j_exit, 0}, {"fps", j_fps, 1}, {"keep", j_keep, DUK_VARARGS}, {"stayAwake", j_awake, DUK_VARARGS}, {"print", j_print, 1},
-  {"fsave", j_fsave, 2}, {"fload", j_fload, 1}, {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
+  {"fsave", j_fsave, 2}, {"fload", j_fload, 1}, {"aplay", j_aplay, 1}, {"fsize", j_fsize, 1}, {"apause", j_apause, 1}, {"astate", j_astate, 0}, {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
   {nullptr, nullptr, 0}};
 
 // what every app gets before its own code: storage, get(), send(), 3D lines (as in pocket.DOS)
@@ -369,7 +398,7 @@ bool jsStart(const char* id, const char* src, size_t n, char* err, size_t errLen
   if (!call("init", 0, err, errLen)) { jsStop(); return false; }
   return true;
 }
-void jsStop() { if (ctx) { duk_destroy_heap(ctx); ctx = nullptr; } }
+void jsStop() { if (ctx) { duk_destroy_heap(ctx); ctx = nullptr; } if (jsAudio) { musStop(); jsAudio = false; } }
 bool jsRunning() { return ctx != nullptr; }
 const char* jsAppId() { return ctx ? appId : ""; }
 bool jsWantsExit() { return wantExit; }

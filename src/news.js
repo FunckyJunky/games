@@ -9,6 +9,13 @@
 //        t temperature, p chance of rain %, r rain in tenths of a mm, c weather code, w wind km/h, d day 1 / night 0
 //        days: date, high, low, code, chance of rain %, rain mm, wind max km/h, sunrise, sunset (HH:MM)
 //     From Open-Meteo (free, no key), kept 20 minutes per place (rounded to ~1 km) in Cloudflare's cache.
+//
+//   GET /api/news/say?d=2026-11-30&id=spain-vote
+//     -> audio/mpeg: that story read aloud (the headline, then the story; a thing to learn: its title, then the fact).
+//        Only stories in that day's paper (public/news/days/DATE.json). A man's voice, sometimes a woman's (about 1 in
+//        3, picked by the story, so it's always the same one; "voice": "m" / "f" in the story decides it), Deepgram
+//        Aura on Workers AI (~$0.015 per 1000 letters: a paper is ~5000). Made once, then kept 30 days in the cache.
+//        NEWS-CUBE downloads them every morning (C:\appdata\news\DATE_<id>.mp3) and the NEWS app plays them.
 
 const OM = "https://api.open-meteo.com/v1/forecast";
 const KEEP_S = 1200;
@@ -81,7 +88,57 @@ async function weather(url, ctx) {
   return res;
 }
 
+const MEN = ["angus", "orion", "arcas", "perseus"], WOMEN = ["asteria", "luna", "athena", "stella"];
+function voiceFor(d, it) {
+  let h = 2166136261;
+  for (const ch of d + "/" + it.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const woman = it.voice === "f" || (it.voice !== "m" && h % 3 === 0);
+  const list = woman ? WOMEN : MEN;
+  return list[(h >>> 8) % list.length];
+}
+function speakable(it, kind) {
+  const head = String(kind === "learn" ? it.title || it.headline || "" : it.headline || it.title || "").trim();
+  const body = String(kind === "learn" ? it.fact || it.summary || "" : it.summary || "").trim();
+  const t = (head && !/[.!?]$/.test(head) ? head + "." : head) + (body ? " " + body : "");
+  return t.replace(/\s+/g, " ").slice(0, 1900);
+}
+async function say(env, url, ctx) {
+  const d = url.searchParams.get("d") || "", id = url.searchParams.get("id") || "";
+  if (!/^\d{4}-\d\d-\d\d$/.test(d) || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ ok: false, error: "d=DATE&id=STORY" }, 400);
+  const key = new Request(`https://error.blue/api/news/say?d=${d}&id=${id}&v=1`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  let paper;
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL(`/news/days/${d}.json`, url)));
+    if (!r.ok) throw new Error(String(r.status));
+    paper = await r.json();
+  } catch { return json({ ok: false, error: "no paper for " + d }, 404); }
+  let it = (paper.news || []).find((x) => x && x.id === id), kind = "news";
+  if (!it) { it = (paper.learn || []).find((x) => x && x.id === id); kind = "learn"; }
+  if (!it) return json({ ok: false, error: "no story " + id }, 404);
+  if (!env.AI) return json({ ok: false, error: "no voice here" }, 503);
+  const text = speakable(it, kind), voice = voiceFor(d, it);
+  let audio;
+  try {
+    const r = await env.AI.run("@cf/deepgram/aura-1", { text, speaker: voice, encoding: "mp3" }, { returnRawResponse: true });
+    if (r instanceof Response) {
+      if (!r.ok) return json({ ok: false, error: "voice: " + r.status + " " + (await r.text()).slice(0, 200) }, 502);
+      audio = await r.arrayBuffer();
+    } else if (r && typeof r.getReader === "function") audio = await new Response(r).arrayBuffer();
+    else if (r && r.audio) audio = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer;
+    else audio = r;
+  } catch (e) { return json({ ok: false, error: "voice: " + String((e && e.message) || e).slice(0, 200) }, 502); }
+  if (!audio || !audio.byteLength) return json({ ok: false, error: "voice: nothing came back" }, 502);
+  const out = new Response(audio, { headers: { "content-type": "audio/mpeg", "content-length": String(audio.byteLength),
+    "cache-control": "public, max-age=2592000", "access-control-allow-origin": "*", "x-voice": voice } });
+  ctx.waitUntil(cache.put(key, out.clone()));
+  return out;
+}
+
 export async function handleNews(request, env, url, ctx) {
   if (url.pathname === "/api/news/weather") return weather(url, ctx);
+  if (url.pathname === "/api/news/say") return say(env, url, ctx);
   return json({ ok: false, error: "no such thing" }, 404);
 }

@@ -15,6 +15,9 @@ struct WebApp : Screen {
   WebApp(const char* i, const char* n) { snprintf(id, sizeof(id), "%s", i); snprintf(title, sizeof(title), "%s", n && n[0] ? n : i); }
   const char* name() override { return title; }
   bool fullScreen() override { return state == 1; }
+#ifdef NEWS_CUBE
+  bool plain() override { return true; }             // the paper as it is: no scanlines, glass or glitches
+#endif
   bool noSwipeBack() override { return state == 1; }
   bool keepAwake() override { return state == 1 && jsWantsAwake(); }
   // back from a screen on top (SETUP, ...): leave() stopped the app, so it starts again (1.1.1)
@@ -96,7 +99,9 @@ struct WebApp : Screen {
       case EV_UP: jsTouch("up", e.x, e.y); break;
       case EV_TAP: jsTouch("tap", e.x, e.y); break;
       case EV_SWIPE:
+#ifndef NEWS_CUBE
         if (e.dir == SW_RIGHT && e.x0 < 40) { uiBack(); return true; }     // from the left edge: always back
+#endif
         jsSwipe(e.dir == SW_LEFT ? "left" : e.dir == SW_RIGHT ? "right" : e.dir == SW_UP ? "up" : "down"); break;
       case EV_KEY: {
         static const char* K[] = {"", "prev", "next", "ok", "back"};
@@ -159,6 +164,9 @@ Screen* makeLive() { return new Live(); }
 // ================================================================== what the control page asks for
 void appsLoop() {
   musicTick();
+#ifdef NEWS_CUBE
+  return;                                         // NEWS-CUBE 1.2: only the paper (no popups, no opening things from afar)
+#endif
   static uint32_t seenApp = 0, seenVid = 0, seenAud = 0, seenHome = 0, seenFile = 0;
   // a new firmware is ready: say so (once per version), UPDATE NOW or LATER
   static char askedVer[16] = "";

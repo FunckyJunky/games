@@ -13,6 +13,19 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.2
+
+- **Only the paper.** No ERROR-DOS at all: no boot text, no menu, no apps, no glitches, scanlines or 3D effects, no
+  chat or messages. It starts with the masthead and opens the paper; the only other screens are its own, in the
+  paper's look: the WiFi page (when there's no WiFi yet, or from SETTINGS) and SETTINGS.
+- **SETTINGS** (PWR twice, or hold PWR): WiFi, brightness, sound, screen off after, updates (check / install),
+  restart, turn off. Firmware updates install by themselves while the screen is off.
+- **Read aloud:** LISTEN on every story (on its picture, and on the story page). A man's voice, sometimes a woman's.
+  The newsreel speaks too: the story is read while its picture pans by, the facts typed in time with the voice.
+  error.blue makes the voices each morning (/api/news/say, Workers AI) and the cube downloads them with the paper
+  (C:\appdata\news\DATE_<id>.mp3, ~40 s each), so they work offline too.
+- Web apps: `aplay(name)`, `apause(on)`, `astate()`, `fsize(name)`.
+
 ## New in 1.1.1
 
 - **Always the newest NEWS app.** The cube keeps the app (C:\apps\news.js) and opens it before WiFi is up, so a cube
@@ -89,7 +102,9 @@ Shared with ERROR-CUBE (in its next build): config.h includes `src/news/news_con
 on top of the menu under `NEWS_CUBE`; the boot text says FW_NAME; web apps get `stayAwake(on)` and their errors on the
 serial port; UPDATE > FW Other offers NEWS-CUBE (from NEWS-CUBE: ERROR-CUBE) instead of a CANCEL button (hold - closes).
 
-- **Server:** src/news.js: `GET /api/news/weather?lat=&lon=` -> a compact 7-day forecast from Open-Meteo (cached 20 min).
+- **Server:** src/news.js: `GET /api/news/weather?lat=&lon=` -> a compact 7-day forecast from Open-Meteo (cached 20 min);
+  `GET /api/news/say?d=DATE&id=ID` -> that story read aloud (MP3, Deepgram Aura on Workers AI, ~$0.015 per 1000
+  letters, ~5000 a day; made once, cached 30 days).
 - **The paper's files:** public/news/today.json, public/news/days/DATE.json + DATE.js, public/news/days/index.json.
 - **Check a paper:** `python3 tools/news-check.py DATE` (text limits, game data, ES5, then the simulator plays it all;
   screenshots in /tmp/news-check/sheet.png).

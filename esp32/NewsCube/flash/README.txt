@@ -10,9 +10,10 @@ FIRST START
   No WiFi yet? The cube shows the WiFi networks it finds: tap yours, type the
   password on the cube. The paper opens as soon as it's connected.
   The front page: all headlines, topics at the top (tap one), THE NEWSREEL.
-  - / + or swipe: the previous / next page. Hold - : back to the front page;
-  on the front page: the ERROR-DOS menu (everything ERROR-CUBE has).
-  PWR: screen off / on (touch is off while the screen is off). PWR twice: SETUP.
+  Each story: PLAY its game, WATCH its newsreel, LISTEN (read aloud), or read it.
+  - / + or swipe: the previous / next page. Hold - : back to the front page.
+  PWR: screen off / on (touch is off while the screen is off).
+  PWR twice (or hold PWR): SETTINGS: WiFi, brightness, sound, screen off, updates, restart, turn off.
   Every morning from 06:05 it downloads the whole day: works all day without WiFi.
   With an SD card in, every paper is kept on it (A:\NEWS\).
 
@@ -23,10 +24,10 @@ FILES (offsets)
   news.bin        0x10000  (NEWS-CUBE itself)
 
 UPDATES
-  NEWS-CUBE checks error.blue/news/flash/firmware.json by itself (SETUP > UPDATES).
+  NEWS-CUBE checks error.blue/news/flash/firmware.json by itself (SETTINGS > Updates).
   The paper and today's game need no update: they're downloaded every morning.
 
 BACK TO ERROR-CUBE
-  On the cube: UPDATE > FW Other > ERROR-CUBE (over WiFi). Or error.blue/cube/flash.
+  error.blue/cube/flash (USB). NEWS-CUBE has no menu to switch over WiFi.
 
 More: https://error.blue/news

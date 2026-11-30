@@ -76,7 +76,11 @@ int main(int argc, char** argv) {
   strcpy(cfg.code, "QX7K2M"); strcpy(cfg.name, "ALEX");
   appsRegister();
   uiInit();
+#ifdef NEWS_SIM
+  uiOpen(newsStart());
+#else
   uiOpen(cfg.boot == 0 && cfg.intro ? introScreen() : bootScreen());
+#endif
   char line[256]; static char reqp[200];
   while (fgets(line, sizeof(line), stdin)) {
     char cmd[32] = ""; int a = 0, b = 0, c = 0, d = 0; char s[64] = "";

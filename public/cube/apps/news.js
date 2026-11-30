@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.1';
+var APPV = '3.2';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -249,6 +249,7 @@ function finish(it, pts, verdict) { prog.pts[it.id] = Math.round(clamp(pts, 0, 1
 function go(to, dir) {
   if (to < 0 || to >= pages.length || to == cur) { if (to < 0 || to >= pages.length) beep('thud'); return; }
   from = cur; cur = to; slideAt = T; slideDir = dir || (to > from ? 1 : -1);
+  stopTalk();
   readOff = 0; beep('move');
   var p = pages[cur], it = p.k == 'item' ? p.it : p.k == 'game' && pack ? pack.game : null;
   if (it && it.pic && !PICS[it.pic]) loadPic(it.pic, true);
@@ -677,6 +678,41 @@ function dots() {
   }
 }
 
+// ------------------------------------------------------------------ READ ALOUD (NEWS-CUBE 1.2: aplay)
+// Every story read aloud: error.blue makes it each morning (a man's voice, sometimes a woman's) and NEWS-CUBE downloads
+// it with the paper (C:\appdata\news\DATE_<id>.mp3), so it works offline. LISTEN on a story; the newsreel speaks too.
+var HAS_A = typeof aplay == 'function' && typeof astate == 'function' && typeof fsize == 'function';
+var talk = null;                       // the story being read: {it, at}
+function voiceName(it) { return pack && it ? pack.date + '_' + it.id + '.mp3' : ''; }
+function hasVoice(it) { return HAS_A && !!it && fsize(voiceName(it)) > 1000; }
+function listen(it) {
+  if (talk && talk.it === it) { stopTalk(); return; }
+  stopTalk();
+  if (!hasVoice(it)) { beep('err'); return; }
+  if (aplay(voiceName(it))) { talk = { it: it, at: T }; beep('key'); }
+}
+function stopTalk() { if (talk && HAS_A) aplay(''); talk = null; }
+function talkState() { if (!talk || !HAS_A) return null; var a = astate(); if (a[0] == 3 || a[0] == 4 || (a[0] == 0 && T - talk.at > 1500)) { talk = null; return null; } return a; }
+function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return (s / 60 | 0) + ':' + pad(s % 60); }
+function speaker(x, y, col) {         // a little loudspeaker
+  R(x, y + 5, 5, 8, col);
+  for (var i = 0; i < 7; i++) R(x + 5 + i, y + 5 - i * 0.7, 1, 8 + i * 1.4, col);
+  if ((T / 400 | 0) % 2 || !talk) { R(x + 15, y + 6, 2, 6, col); R(x + 19, y + 3, 2, 12, col); }
+}
+// the LISTEN / STOP label (on a story's picture, and on the read page)
+var listenBtn = null;
+function drawListen(it, x, y) {
+  if (!hasVoice(it)) { listenBtn = null; return; }
+  var on = talk && talk.it === it, a = on ? talkState() : null, w = 118;
+  listenBtn = [x, y, w, 32];
+  R(x, y, w, 32, on ? RED : INK);
+  if (on) {
+    R(x + 10, y + 10, 12, 12, PAPER);
+    PT(a && a[2] ? mmss(a[2] - a[1]) : 'STOP', x + 70, y + 5, PAPER, BOLD, 1);
+    if (a && a[2]) R(x, y + 29, w * clamp(a[1] / a[2], 0, 1), 3, PAPER);
+  } else { speaker(x + 10, y + 7, PAPER); PT('LISTEN', x + 72, y + 5, PAPER, BOLD, 1); }
+}
+
 // ------------------------------------------------------------------ THE NEWSREEL: each story as a short old film
 // Made on the cube from the paper itself (its picture, headline and story; no video files to download, so it works
 // without WiFi too): a countdown, the story's topic, then its picture panning by with the headline and the facts
@@ -684,16 +720,17 @@ function dots() {
 // (or the topic's). Tap or hold +: pause; swipe / - +: the story before / after; hold - or ✕: stop.
 var reel = null;
 var FILM = 0x17130e, SEP = [0xd9c9a3, 0xd5c59f, 0xdccca7, 0xd1c19b], SEP2 = 0x3a2e22, CAP = 0xf2e8cf, CAP2 = 0xa89a7c;
-function reelCards(it) {
+function reelCards(it, voiceMs) {     // voiceMs: the story is read aloud this long: all its sentences, in time with it
   var c = [{ k: 'title', L: pwrap(it.headline, HEAD, 420, 3) }];
   var txt = String(it.summary || '').replace(/\s+/g, ' ');
   var ss = txt.match(/[^.!?]+[.!?]+["'’”)]*\s*/g) || (txt ? [txt] : []);
-  for (var i = 0; i < ss.length && c.length < 3; i++) { var x = ss[i].replace(/^\s+|\s+$/g, ''); if (x.length > 3) c.push({ k: 'fact', L: pwrap(x, BODY, 420, 4) }); }
+  for (var i = 0; i < ss.length && c.length < (voiceMs ? 8 : 3); i++) { var x = ss[i].replace(/^\s+|\s+$/g, ''); if (x.length > 3) c.push({ k: 'fact', L: pwrap(x, BODY, 420, 4) }); }
   c.push({ k: 'end', L: [] });
-  var t = 0;
-  for (var j = 0; j < c.length; j++) {
-    c[j].n = c[j].L.join(' ').length;
-    c[j].d = c[j].k == 'end' ? 2200 : clamp(1000 + c[j].n * 42, 2600, 5600);
+  var t = 0, all = 0, j;
+  for (j = 0; j < c.length; j++) { c[j].n = c[j].L.join(' ').length; all += c[j].n; }
+  for (j = 0; j < c.length; j++) {
+    if (c[j].k == 'end') c[j].d = voiceMs ? 1800 : 2200;
+    else c[j].d = voiceMs ? Math.max(1500, voiceMs * c[j].n / Math.max(1, all)) : clamp(1000 + c[j].n * 42, 2600, 5600);
     c[j].t0 = t; t += c[j].d;
   }
   return { cards: c, len: t };
@@ -706,11 +743,12 @@ function startReel(its) {
 }
 function reelLoad() {
   var it = reel.its[reel.i];
-  reel.R = reelCards(it); reel.card = -1;
+  if (reel.voice) aplay('');
+  reel.R = reelCards(it); reel.card = -1; reel.voice = false; reel.vsync = false;
   reel.t = -(1300 + (reel.i == 0 ? 3000 : 0));            // the countdown (first story), the topic card
   if (it.pic && !PICS[it.pic]) loadPic(it.pic, true);
 }
-function stopReel() { reel = null; mode = 'browse'; fps(20); beep('thud'); if (newPack) usePack(newPack); }
+function stopReel() { if (reel && reel.voice) aplay(''); reel = null; mode = 'browse'; fps(20); beep('thud'); if (newPack) usePack(newPack); }
 function reelSkip(d) {
   var n = reel.i + d;
   if (n >= reel.its.length) { stopReel(); return; }
@@ -719,7 +757,15 @@ function reelSkip(d) {
 }
 function reelUpdate(dt) {
   if (reel.pause) return;
+  var it = reel.its[reel.i], t0 = reel.t;
   reel.t += dt;
+  if (t0 < 0 && reel.t >= 0 && hasVoice(it) && aplay(voiceName(it))) { reel.voice = true; reel.vsync = false; }
+  if (reel.voice) {
+    var a = astate();
+    if (!reel.vsync && a[2] > 0) { reel.R = reelCards(it, a[2]); reel.vsync = true; }
+    if (a[0] == 1 && reel.t > reel.R.len - 1800) reel.t = reel.R.len - 1800;       // the voice is still reading
+    if (a[0] == 3 || a[0] == 4) reel.voice = false;
+  }
   var R = reel.R;
   for (var k = 0; k < R.cards.length; k++) if (reel.t >= R.cards[k].t0 && reel.t < R.cards[k].t0 + R.cards[k].d && k != reel.card) { reel.card = k; tone(880, 25, 0.08); }
   if (reel.t > R.len) { if (reel.i + 1 < reel.its.length) { reel.i++; reelLoad(); reel.t = -1300; } else stopReel(); }
@@ -802,6 +848,7 @@ function reelTouch(type, x, y) {
   if (type != 'tap') return;
   if (x < 76 && y < 60) { stopReel(); return; }
   reel.pause = !reel.pause; beep('key');
+  if (reel.voice) apause(reel.pause);
 }
 
 // ------------------------------------------------------------------ FRONT PAGE
@@ -1059,6 +1106,7 @@ function drawItem(it) {
   y += picBox(it, 20, y) + 6;
   watchBtn = [338, py + 112, 116, 32];
   R(338, py + 112, 116, 32, INK); tri(352, py + 128, 16, PAPER); PT('WATCH', 372, py + 117, PAPER, BOLD, 0);
+  drawListen(it, 212, py + 112);
   for (var j = 0; j < it._tz.length; j++) PT(it._tz[j], 30, y + j * STEP[ITAL], INK, ITAL, 0);
   var by = Math.max(394, Math.min(408, y + it._tz.length * STEP[ITAL] + 4));
   playBtn[1] = readBtn[1] = by;
@@ -1102,8 +1150,10 @@ function drawRead(it) {
     var th = Math.max(24, view * view / R0.H), tt = top + (view - th) * readOff / Math.max(1, R0.H - view);
     R(458, top, 2, view, INK3); R(456, tt, 6, th, INK2);
   }
+  if (hasVoice(it)) { R(326, 410, 126, 40, PAPER); drawListen(it, 330, 414); } else listenBtn = null;
 }
 function startPlay(it) {
+  stopTalk();
   var g = mkGame(it.game);
   if (!g) { it._phase = 'read'; finish(it, 0, 'READ'); return; }
   play = g; playPage = it; mode = 'play'; fps(30); beep('ok');
@@ -1245,8 +1295,10 @@ function touch(type, x, y) {
     if (p.k == 'cover' && drag.y0 > FPT) fpOff = Math.max(0, drag.fo - (y - drag.y0));
   } else if (type == 'up') drag = null;
   else if (type == 'tap') {
+    if (p.k == 'item' && itemPhase(p.it) == 'read' && listenBtn && hit(x, y, listenBtn)) { listen(p.it); return; }
     if (p.k == 'item' && itemPhase(p.it) == 'intro') {
       if (hit(x, y, watchBtn)) startReel([p.it]);
+      else if (listenBtn && hit(x, y, listenBtn)) listen(p.it);
       else if (hit(x, y, playBtn)) startPlay(p.it);
       else if (hit(x, y, readBtn)) { p.it._phase = 'read'; finish(p.it, 0, 'READ'); beep('key'); }
     } else if (p.k == 'game' && DG && hit(x, y, dgBtn)) startDG();
@@ -1270,7 +1322,7 @@ function key(k) {
     if (k == 'back') stopReel();
     else if (k == 'next') reelSkip(1);
     else if (k == 'prev') reelSkip(-1);
-    else if (k == 'ok') { reel.pause = !reel.pause; beep('key'); }
+    else if (k == 'ok') { reel.pause = !reel.pause; beep('key'); if (reel.voice) apause(reel.pause); }
     return true;
   }
   if (mode == 'play' && play) {

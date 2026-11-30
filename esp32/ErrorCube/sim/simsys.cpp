@@ -23,6 +23,7 @@ void netDownload(const char* path, const char* file) {   // the site's files are
   std::string p = path; if (p.find('?') != std::string::npos) p = p.substr(0, p.find('?'));   // "?v=2": a version for the cache
   std::string src = (getenv("SIM_WEB") ? std::string(getenv("SIM_WEB")) : std::string("../../public")) + p, dst = real(file);
   if (p == "/api/news/weather" && getenv("SIM_WX")) src = getenv("SIM_WX");
+  if (p == "/api/news/say") src = getenv("SIM_SAY") ? getenv("SIM_SAY") : "/dev/null";   // the story read aloud
   std::string cmd = "mkdir -p \"$(dirname '" + dst + "')\" && cp '" + src + "' '" + dst + "' 2>/dev/null";
   S.dlState = S.net == NET_UP && system(cmd.c_str()) == 0 ? 2 : -1;       // (no WiFi: fails, as on the cube)
   if (getenv("SIM_FETCHLOG")) printf("DL %s -> %s %s\n", path, file, S.dlState == 2 ? "ok" : "FAILED");

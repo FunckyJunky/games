@@ -1,9 +1,11 @@
-// news.cpp: how NEWS-CUBE starts. uiStart() (ui.cpp) opens the ERROR-DOS menu and this on top of it:
-//   not connected yet  WIFI: the networks it finds (saved first, then the strongest); tap one, type the password on
-//                      the cube. It tries the saved ones by itself first. Nothing else starts until it's connected.
-//   connected          the NEWS web app (public/cube/apps/news.js): the morning paper. BACK: the ERROR-DOS menu,
-//                      where NEWS is also in the WEB folder.
-// The same WiFi screen as DREAM-CUBE 1.1 (esp32/DreamCube/src/dream/screens.cpp), started in the news instead.
+// news.cpp: NEWS-CUBE 1.2 is only the paper. No ERROR-DOS: no menu, no apps, no boot text, no effects.
+//   NewsHome     the screen at the bottom: the masthead while it starts, then the paper on top of it. Only a cube
+//                without a saved WiFi (or without the app yet and no WiFi) shows the WiFi page first.
+//   NewsWifi     the WiFi page: the networks it finds (saved first, then the strongest); tap one, type the password.
+//   NewsSettings PWR twice (or hold PWR): WiFi, brightness, sound, screen off after, updates, restart, turn off.
+//   newsLoop()   the morning download (the paper on the cube all day), the newest NEWS app, below.
+// The paper itself is the NEWS web app (public/cube/apps/news.js); firmware updates come from
+// /news/flash/firmware.json and install by themselves while the screen is off.
 #include "../ui/ui.h"
 #include <string.h>
 #include <stdio.h>
@@ -13,35 +15,67 @@
 #include "../net/net.h"
 
 Screen* makeWebApp(const char* id, const char* name);     // apps_media.cpp
+extern const uint16_t OFF_SECS[];                        // apps_core.cpp
 
-struct NewsGate : Screen {
-  bool autoTry = false;
-  WifiNet nets[16]; int nn = -1;
-  ListView L;
-  int mode = 0;                           // 0 pick a network, 1 connecting
-  uint32_t joinAt = 0, scanAt = 0, bornAt = 0;
-  char joining[33] = "", failMsg[72] = "";
-  const char* name() override { return "NEWS"; }
+// ------------------------------------------------------------------ the paper's look
+static uint16_t P_PAPER, P_PAPER2, P_INK, P_INK2, P_INK3, P_RED;
+static void pcol() { P_PAPER = rgb(0xefe6cf); P_PAPER2 = rgb(0xe0d5b9); P_INK = rgb(0x1c1a16); P_INK2 = rgb(0x6b6355); P_INK3 = rgb(0xb3a993); P_RED = rgb(0xa3281f); }
+enum { F_BODY, F_ITAL, F_BOLD, F_HEAD, F_MAST, F_BIG };
+static void pt(const char* t, int x, int y, uint16_t c, int f, int a = 0) { paperText(t, x, y, c, f, a); }
+static void prule(int x, int y, int w, int t = 1, uint16_t c = 0) { fillRect(x, y, w, t, c ? c : P_INK); }
+static void pbtn(int x, int y, int w, int h, const char* l, bool on, uint16_t c = 0) {
+  if (!c) c = P_INK;
+  if (on) { fillRect(x, y, w, h, c); pt(l, x + w / 2, y + (h - 24) / 2, P_PAPER, F_BOLD, 1); }
+  else { rect(x, y, w, h, c); rect(x + 1, y + 1, w - 2, h - 2, c); pt(l, x + w / 2, y + (h - 24) / 2, c, F_BOLD, 1); }
+}
+static bool inBox(const Ev& e, int x, int y, int w, int h) { return e.x >= x - 6 && e.x < x + w + 6 && e.y >= y - 6 && e.y < y + h + 6; }
+static void pfit(char* t, int f, int w) {            // cut with … to fit
+  if (paperWidth(t, f) <= w) return;
+  size_t n = strlen(t);
+  while (n > 1) { n--; while (n > 1 && (t[n] & 0xC0) == 0x80) n--; t[n] = 0; char b[96]; snprintf(b, sizeof(b), "%s…", t); if (paperWidth(b, f) <= w) { strcpy(t, b); return; } }
+}
+static void masthead(int y = 0) {
+  pt("The Daily Cube", 240, y, P_INK, F_MAST, 1);
+  prule(30, y + 61, 420, 3); prule(30, y + 66, 420, 1);
+}
+static void section(const char* l, int y, const char* right = nullptr) {
+  int w = paperWidth(l, F_BOLD);
+  pt(l, 30, y, P_INK, F_BOLD);
+  int rw = right ? paperWidth(right, F_ITAL) : 0;
+  prule(30 + w + 8, y + 12, 420 - w - 16 - (rw ? rw + 8 : 0), 1);
+  if (right) pt(right, 450, y - 1, P_INK2, F_ITAL, 2);
+}
+static void bars(int x, int y, int rssi, uint16_t c) {   // WiFi strength
+  int n = rssi > -55 ? 4 : rssi > -67 ? 3 : rssi > -78 ? 2 : 1;
+  for (int b = 0; b < 4; b++) { int h = 6 + b * 5; if (b < n) fillRect(x + b * 9, y + 22 - h, 6, h, c); else rect(x + b * 9, y + 22 - h, 6, h, P_INK3); }
+}
+static bool paperReady() { char ss[1][33]; return S.net == NET_UP || (netSaved(ss, 1) > 0 && fsSize("/c/apps/" NEWS_APP ".js") > 0); }
+
+// ------------------------------------------------------------------ the WiFi page
+struct NewsWifi : Screen {
+  bool root;                      // true: the cube has no WiFi yet (no way back: it's the way in)
+  WifiNet nets[16]; int nn = -1, sel = 0, top = 0;
+  int mode = 0;                   // 0 pick, 1 connecting
+  uint32_t joinAt = 0, scanAt = 0;
+  char joining[33] = "", failMsg[80] = "";
+  explicit NewsWifi(bool r) : root(r) {}
+  const char* name() override { return "WIFI"; }
+  bool fullScreen() override { return true; }
+  bool plain() override { return true; }
   bool keepAwake() override { return true; }
-  bool noSwipeBack() override { return true; }
-  void enter() override {
-    L.setBox(15, 134, 450, 290); L.rowH = 56;
-    bornAt = msNow();
-    if (S.net == NET_UP) return;
-    if (S.net == NET_JOINING) { autoTry = true; mode = 1; joinAt = msNow(); snprintf(joining, sizeof(joining), "%s", S.ssid); }
-    else scan();
-  }
+  bool noSwipeBack() override { return root; }
+  void enter() override { pcol(); if (S.net == NET_JOINING && root) { mode = 1; joinAt = msNow(); snprintf(joining, sizeof(joining), "%s", S.ssid); } else scan(); }
   void leave() override { netHold = false; }
   void scan() {
-    netHold = true; autoTry = false; mode = 0;
+    netHold = true; mode = 0;
     if (cfg.offline) { cfg.offline = 0; cfgSave(); netOffline(false); }
     if (!cfg.wifiOn || S.net == NET_OFF) { cfg.wifiOn = 1; cfgSave(); netWifi(true); }
     if (S.net != NET_UP) netStopTrying();
-    nn = -1; scanAt = msNow(); netScan();
+    nn = -1; sel = 0; top = 0; scanAt = msNow(); netScan();
     uiDirty();
   }
   void join(const char* ssid, const char* pass) {
-    netHold = true; autoTry = false;
+    netHold = true;
     snprintf(joining, sizeof(joining), "%s", ssid); failMsg[0] = 0;
     netJoin(ssid, pass);
     mode = 1; joinAt = msNow(); uiDirty();
@@ -50,114 +84,226 @@ struct NewsGate : Screen {
     if (i < 0 || i >= nn) return;
     std::string ss = nets[i].ssid; bool saved = nets[i].saved;
     if (nets[i].open) { join(ss.c_str(), ""); return; }
-    kbOpen(saved ? "PASSWORD \xC2\xB7 EMPTY = SAVED" : "PASSWORD", "", 63, [this, ss, saved](const char* p) {
+    kbOpen(saved ? "PASSWORD (EMPTY = THE SAVED ONE)" : "PASSWORD", "", 63, [this, ss, saved](const char* p) {
       if (!p[0] && !saved) { toast("TYPE THE PASSWORD"); return; }
       join(ss.c_str(), p[0] ? p : nullptr);
     }, false);
   }
-  void failed(const char* why) {
-    snprintf(failMsg, sizeof(failMsg), "%s: %s", joining, why && why[0] ? why : "COULDN'T CONNECT");
-    utf8Cut(failMsg, 29);
-    scan();
-  }
+  void failed(const char* why) { snprintf(failMsg, sizeof(failMsg), "%s: %s", joining, why && why[0] ? why : "couldn't connect"); scan(); }
   void tick() override {
-    if (S.net == NET_UP) {
-      netHold = false;
-      if (msNow() - bornAt > 400) toast("CONNECTED");
-      uiBack();                                     // this screen is gone after this:
-      uiOpen(makeWebApp(NEWS_APP, "NEWS"));         // the paper
-      return;
-    }
     uint32_t now = msNow();
-    if (mode == 0) {
-      if (nn < 0) {
-        int k = netScanResults(nets, 16);
-        if (k >= 0) {
-          nn = k;
-          for (int a = 0; a < nn; a++) for (int b = a + 1; b < nn; b++)
-            if ((nets[b].saved && !nets[a].saved) || (nets[b].saved == nets[a].saved && nets[b].rssi > nets[a].rssi)) { WifiNet t = nets[a]; nets[a] = nets[b]; nets[b] = t; }
-          L.n = nn; L.sel = 0; uiDirty();
-        } else if (now - scanAt > 12000) scan();
-      } else if (nn == 0 && now - scanAt > 6000) scan();
-    } else if (autoTry) {
-      if (S.net == NET_JOINING) snprintf(joining, sizeof(joining), "%s", S.ssid);
-      else if (S.net == NET_FAIL || S.net == NET_NOSAVED || S.net == NET_OFF) failed(netReason());
-      else if (now - joinAt > 30000) { netStopTrying(); failed("COULDN'T CONNECT"); }
-    } else {
-      bool bad = S.net == NET_FAIL || S.net == NET_NOSAVED || now - joinAt > 25000 || (netReason()[0] && now - joinAt > 7000);
-      if (bad) { const char* r = netReason(); char why[40]; snprintf(why, sizeof(why), "%s", r); netStopTrying(); failed(why); }
-    }
-    L.tick();
-    redrawIn(150);
-  }
-  void draw() override {
-    pathLine("C:\\NEWS\\WIFI>");
-    uint32_t now = msNow();
-    if (S.net == NET_UP) { drawTextC(FT, 240, 200, "OPENING THE PAPER...", C_FG); return; }
     if (mode == 1) {
-      drawTextC(FT, 240, 130, "CONNECTING TO", C_DIM, TX_FLAT);
-      char n[40]; snprintf(n, sizeof(n), "%s", joining[0] ? joining : "YOUR WIFI"); utf8Cut(n, 18);
-      drawTextC(FB, 240, 170, n, C_FG);
+      if (S.net == NET_UP && !strcmp(S.ssid, joining)) { netHold = false; uiBack(); return; }   // the paper comes next
+      bool bad = S.net == NET_FAIL || S.net == NET_NOSAVED || now - joinAt > 25000 || (netReason()[0] && now - joinAt > 7000);
+      if (bad) { char why[40]; snprintf(why, sizeof(why), "%s", netReason()); netStopTrying(); failed(why); }
+    } else if (nn < 0) {
+      int k = netScanResults(nets, 16);
+      if (k >= 0) {
+        nn = k;
+        for (int a = 0; a < nn; a++) for (int b = a + 1; b < nn; b++)
+          if ((nets[b].saved && !nets[a].saved) || (nets[b].saved == nets[a].saved && nets[b].rssi > nets[a].rssi)) { WifiNet t = nets[a]; nets[a] = nets[b]; nets[b] = t; }
+        uiDirty();
+      } else if (now - scanAt > 12000) scan();
+    } else if (nn == 0 && now - scanAt > 6000) scan();
+    redrawIn(250);
+  }
+  static const int WROW = 50, WY0 = 150, WROWS = 5;
+  void draw() override {
+    gfxClearTo(P_PAPER);
+    masthead();
+    pt("Pick your WiFi", 30, 72, P_INK, F_HEAD);
+    uint32_t now = msNow();
+    if (mode == 1) {
+      char t[64]; snprintf(t, sizeof(t), "Connecting to %s", joining);  pfit(t, F_BODY, 420);
+      pt(t, 240, 200, P_INK, F_BODY, 1);
       int k = (now / 300) % 4; char d[8] = ""; for (int i = 0; i < k; i++) strcat(d, ".");
-      drawTextC(FT, 240, 230, d, C_FG, TX_FLAT);
+      pt(d, 240, 232, P_INK, F_HEAD, 1);
       int pct = (int)((now - joinAt) * 100 / 20000); if (pct > 100) pct = 100;
-      meter(60, 280, 360, 26, pct, true);
-      drawTextC(FT, 240, 330, "THEN THE PAPER OPENS", C_DIM, TX_FLAT);
-      fkeys({{"ESC", autoTry ? "Pick a WiFi" : "Pick another", [this] { netStopTrying(); scan(); }}});
+      rect(60, 290, 360, 14, P_INK); fillRect(62, 292, 356 * pct / 100, 10, P_INK);
+      pt("then the paper opens", 240, 320, P_INK2, F_ITAL, 1);
+      pbtn(150, 392, 180, 42, "OTHER WIFI", false);
       return;
     }
-    drawText(FT, 15, TOP_Y + 40, "PICK YOUR WIFI", C_FG);
-    if (failMsg[0]) drawText(FT, 15, TOP_Y + 74, failMsg, C_RED, TX_FLAT);
-    if (nn < 0) {
-      int k = (now / 300) % 4; char b[24] = "SCANNING"; for (int i = 0; i < k; i++) strcat(b, ".");
-      drawTextC(FT, 240, 250, b, C_DIM, TX_FLAT);
-    } else if (nn == 0) {
-      drawTextC(FT, 240, 230, "NO WIFI FOUND", C_WARN);
-      drawTextC(FT, 240, 266, "LOOKING AGAIN...", C_DIM, TX_FLAT);
-    } else {
-      L.n = nn;
-      L.draw([this](int i, int x, int y, int w, int h, bool sel) {
-        const WifiNet& n = nets[i];
-        if (sel) invBar(x + 2, y + 3, w - 4, h - 6);
-        uint16_t c = sel ? C_BG : C_FG;
-        char t[40]; snprintf(t, sizeof(t), "%s", n.ssid); utf8Cut(t, 19);
-        drawText(FT, x + 10, y + 12, t, c, sel ? TX_FLAT : TX_GLOW);
-        int bars = n.rssi > -55 ? 4 : n.rssi > -67 ? 3 : n.rssi > -78 ? 2 : 1;
-        for (int b = 0; b < 4; b++) fillRect(x + w - 58 + b * 11, y + 38 - b * 6 - 8, 8, b * 6 + 8, b < bars ? c : (sel ? mix(C_BG, C_FG, 60) : C_DIM));
-        if (!n.open) { rect(x + w - 86, y + 22, 16, 14, c); rect(x + w - 82, y + 15, 8, 8, c); }
-        if (n.saved) drawText(FT, x + w - 112, y + 12, "*", c, TX_FLAT);
-      }, [this](int i) { pick(i); });
+    if (failMsg[0]) { char f[80]; snprintf(f, sizeof(f), "%s", failMsg); pfit(f, F_ITAL, 420); pt(f, 30, 112, P_RED, F_ITAL); }
+    else pt(nn > 0 ? "tap yours, then type its password" : "", 30, 112, P_INK2, F_ITAL);
+    prule(30, WY0 - 6, 420);
+    if (nn < 0) { int k = (now / 300) % 4; char b[24] = "looking for WiFi"; for (int i = 0; i < k; i++) strcat(b, "."); pt(b, 240, 250, P_INK2, F_ITAL, 1); }
+    else if (nn == 0) { pt("No WiFi found", 240, 230, P_INK, F_HEAD, 1); pt("looking again…", 240, 270, P_INK2, F_ITAL, 1); }
+    else {
+      for (int r = 0; r < WROWS && top + r < nn; r++) {
+        int i = top + r, y = WY0 + r * WROW; const WifiNet& n = nets[i];
+        bool on = i == sel;
+        if (on) fillRect(24, y, 432, WROW - 4, P_PAPER2);
+        char t[40]; snprintf(t, sizeof(t), "%s", n.ssid); pfit(t, F_BOLD, 280);
+        pt(t, 34, y + 11, P_INK, F_BOLD);
+        if (n.saved) pt("saved", 34 + paperWidth(t, F_BOLD) + 10, y + 12, P_INK2, F_ITAL);
+        if (!n.open) { rect(376, y + 18, 14, 12, P_INK); rect(379, y + 11, 8, 8, P_INK); }
+        bars(402, y + 10, n.rssi, P_INK);
+        prule(30, y + WROW - 3, 420, 1, P_INK3);
+      }
+      if (nn > WROWS) { char m[24]; snprintf(m, sizeof(m), "%d–%d of %d", top + 1, top + WROWS < nn ? top + WROWS : nn, nn); pt(m, 450, 112, P_INK2, F_ITAL, 2); }
     }
-    fkeys({{"ESC", "Menu", [] { netHold = false; uiBack(); }}, {"R", "Scan again", [this] { scan(); }}});
+    if (!root) pbtn(30, 412, 140, 40, "« BACK", false);
+    pbtn(root ? 150 : 310, 412, root ? 180 : 140, 40, "SCAN AGAIN", false);
   }
   bool ev(const Ev& e) override {
-    if (mode == 0 && nn > 0) { L.n = nn; return L.ev(e, [this](int i) { pick(i); }); }
-    return false;
+    if (mode == 1) {
+      if ((e.t == EV_TAP && inBox(e, 150, 392, 180, 42)) || (e.t == EV_KEY && e.key == K_BACK)) { netStopTrying(); scan(); return true; }
+      return true;
+    }
+    if (e.t == EV_TAP) {
+      if (!root && inBox(e, 30, 412, 140, 40)) { uiBack(); return true; }
+      if (inBox(e, root ? 150 : 310, 412, root ? 180 : 140, 40)) { failMsg[0] = 0; scan(); return true; }
+      if (nn > 0 && e.y >= WY0 && e.y < WY0 + WROWS * WROW) { int i = top + (e.y - WY0) / WROW; if (i < nn) { sel = i; pick(i); } return true; }
+      return true;
+    }
+    if (e.t == EV_SWIPE && nn > WROWS) {
+      if (e.dir == SW_UP) top = top + WROWS < nn ? top + WROWS : top;
+      if (e.dir == SW_DOWN) top = top - WROWS > 0 ? top - WROWS : 0;
+      uiDirty(); return true;
+    }
+    if (e.t == EV_KEY && nn > 0) {
+      if (e.key == K_NEXT) sel = (sel + 1) % nn;
+      else if (e.key == K_PREV) sel = (sel + nn - 1) % nn;
+      else if (e.key == K_OK) pick(sel);
+      else if (e.key == K_BACK && !root) { uiBack(); return true; }
+      if (sel < top) top = sel; if (sel >= top + WROWS) top = sel - WROWS + 1;
+      uiDirty(); return true;
+    }
+    return true;
   }
 };
 
-// NEWS-CUBE's buttons, set once (1.1; afterwards SETUP > BUTTONS can change them):
-//   - / +          the previous / next page of the paper (round and round)
-//   PWR            screen off / on.  PWR twice: SETUP.  hold PWR: the power menu
-//   TAP WAKES off  while the screen is off the touch screen is too: only a button turns it on
-static void newsButtons() {
-  if (cfg.newsSetup >= 1) return;
-  cfg.tapWake = 0;
-  cfg.btnAct[0][0] = BA_PREV; cfg.btnAct[1][0] = BA_NEXT;
-  cfg.btnAct[2][0] = BA_SCREEN; cfg.btnAct[2][1] = BA_SETUP; cfg.btnAct[2][2] = BA_POWER;
-  if (!cfg.btnDouble) cfg.btnDouble = 30;              // 300 ms for a double press (only buttons with a double action wait)
-  cfg.newsSetup = 1;
-  cfgSave();
+// ------------------------------------------------------------------ the settings (PWR twice, or hold PWR)
+int netAppNewer(const char* id);
+struct NewsSettings : Screen {
+  int sel = 0;
+  static const int N = 8;          // WiFi, brightness, sound, screen off, updates, restart, turn off, back
+  const char* name() override { return "SETTINGS"; }
+  bool fullScreen() override { return true; }
+  bool plain() override { return true; }
+  bool keepAwake() override { return S.upd == UPD_LOADING; }
+  void enter() override { pcol(); }
+  void tick() override { redrawIn(S.upd == UPD_LOADING || S.upd == UPD_CHECKING ? 200 : 1000); }
+  int rowY(int i) { return 122 + i * 40; }
+  void act(int i, int dir) {
+    if (i == 0) { uiOpen(new NewsWifi(false)); return; }
+    if (i == 1) { int b = cfg.bright + dir * 10; cfg.bright = b < 10 ? 10 : b > 100 ? 100 : b; sysBrightness(uiBrightNow()); cfgSave(); }
+    if (i == 2) { int v = cfg.vol + dir * 20; cfg.vol = v < 0 ? 0 : v > 100 ? 100 : v; cfgSave(); snd(SND_KEY); }
+    if (i == 3) { int n = 8, k = (cfg.offIdx + dir + n) % n; cfg.offIdx = k; cfgSave(); }
+    if (i == 4) { if (S.upd == UPD_NEW) netUpdateInstall(); else if (S.upd != UPD_LOADING) netUpdateCheck(); }
+    if (i == 5) { toast("RESTARTING..."); sysRestart(); }
+    if (i == 6) sysPowerOff();
+    if (i == 7) uiBack();
+    uiDirty();
+  }
+  void draw() override {
+    gfxClearTo(P_PAPER);
+    masthead();
+    section("SETTINGS", 74, "NEWS-CUBE " CUBE_VERSION);
+    char v[64];
+    for (int i = 0; i < N; i++) {
+      int y = rowY(i); bool on = i == sel;
+      if (on) fillRect(24, y - 4, 432, 36, P_PAPER2);
+      static const char* L[N] = {"WiFi", "Brightness", "Sound", "Screen off after", "Updates", "Restart", "Turn off", "« Back to the paper"};
+      pt(L[i], 34, y + 2, i >= 5 ? (i == 6 ? P_RED : P_INK) : P_INK, i == 7 ? F_ITAL : F_BOLD);
+      v[0] = 0;
+      if (i == 0) snprintf(v, sizeof(v), "%s »", S.net == NET_UP ? S.ssid : "not connected");
+      if (i == 1) { for (int k = 0; k < 10; k++) { int x = 300 + k * 13; if (k < cfg.bright / 10) fillRect(x, y + 8, 9, 14, P_INK); else rect(x, y + 8, 9, 14, P_INK3); } pt("-", 284, y, P_INK2, F_BOLD, 1); pt("+", 440, y, P_INK2, F_BOLD, 1); }
+      if (i == 2) snprintf(v, sizeof(v), "« %s »", cfg.vol ? (cfg.vol <= 40 ? "soft" : cfg.vol <= 80 ? "on" : "loud") : "off");
+      if (i == 3) { int sx = OFF_SECS[cfg.offIdx]; if (!sx) snprintf(v, sizeof(v), "« never »"); else if (sx < 60) snprintf(v, sizeof(v), "« %d seconds »", sx); else snprintf(v, sizeof(v), "« %d min »", sx / 60); }
+      if (i == 4) {
+        if (S.upd == UPD_NEW) snprintf(v, sizeof(v), "install %s »", S.updVer);
+        else if (S.upd == UPD_LOADING) snprintf(v, sizeof(v), "installing %d%%", S.updPct);
+        else if (S.upd == UPD_CHECKING) snprintf(v, sizeof(v), "checking…");
+        else if (S.upd == UPD_FAIL) snprintf(v, sizeof(v), "failed · check again »");
+        else if (S.upd == UPD_LATEST) snprintf(v, sizeof(v), "up to date »");
+        else snprintf(v, sizeof(v), "check now »");
+      }
+      if (v[0]) { pfit(v, F_ITAL, 230); pt(v, 446, y + 1, i == 4 && S.upd == UPD_NEW ? P_RED : P_INK2, F_ITAL, 2); }
+      prule(30, y + 34, 420, 1, P_INK3);
+    }
+    pt("- / + choose · hold + change · hold - back", 240, 446, P_INK3, F_ITAL, 1);
+  }
+  bool ev(const Ev& e) override {
+    if (e.t == EV_TAP) {
+      for (int i = 0; i < N; i++) {
+        int y = rowY(i);
+        if (e.y >= y - 4 && e.y < y + 32) {
+          sel = i;
+          int dir = e.x < 240 && (i == 1 || i == 2 || i == 3) ? -1 : 1;
+          act(i, dir); return true;
+        }
+      }
+      return true;
+    }
+    if (e.t == EV_KEY) {
+      if (e.key == K_NEXT) sel = (sel + 1) % N;
+      else if (e.key == K_PREV) sel = (sel + N - 1) % N;
+      else if (e.key == K_OK) act(sel, 1);
+      else if (e.key == K_BACK) uiBack();
+      uiDirty(); return true;
+    }
+    if (e.t == EV_SWIPE && e.dir == SW_RIGHT) { uiBack(); return true; }
+    return true;
+  }
+};
+void newsSettingsOpen() {
+  Screen* c = uiCurrent();
+  if (c && (!strcmp(c->name(), "SETTINGS") || !strcmp(c->name(), "WIFI"))) return;
+  uiOpen(new NewsSettings());
 }
 
-// Starting: with a WiFi saved and the app on the cube it opens the paper straight away, also without WiFi (the paper
-// of the morning is on the cube). Only a new cube (nothing saved) waits on the WiFi screen.
-Screen* newsStart() {
-  newsButtons();
-  char ss[1][33];
-  if (S.net == NET_UP || (netSaved(ss, 1) > 0 && fsSize("/c/apps/" NEWS_APP ".js") > 0)) return makeWebApp(NEWS_APP, "NEWS");
-  return new NewsGate();
+// ------------------------------------------------------------------ the screen at the bottom
+// NEWS-CUBE's look, set once (1.1: buttons; 1.2: no ERROR-DOS effects; SETTINGS can change brightness etc.):
+//   - / +          the previous / next page of the paper
+//   PWR            screen off / on (the touch screen is off with it: only a button wakes it)
+//   PWR twice, hold PWR   SETTINGS
+static void newsDefaults() {
+  if (cfg.newsSetup < 1) {
+    cfg.tapWake = 0;
+    cfg.btnAct[0][0] = BA_PREV; cfg.btnAct[1][0] = BA_NEXT;
+    cfg.btnAct[2][0] = BA_SCREEN; cfg.btnAct[2][1] = BA_SETUP; cfg.btnAct[2][2] = BA_POWER;
+    if (!cfg.btnDouble) cfg.btnDouble = 30;
+  }
+  if (cfg.newsSetup < 2) {
+    cfg.glow = 0; cfg.scan = 0; cfg.glitch = 0; cfg.boot = 2; cfg.crt = 0; cfg.aod = 0; cfg.intro = 0;
+    cfg.holo = 0; cfg.lens = 0; cfg.fringe = 0; cfg.anim = 0; cfg.parallax = 0; cfg.wallPic[0] = 0;
+    cfg.clicks = 0; cfg.chatBeep = 0; cfg.online = 0; cfg.link = 0; cfg.updAsk = 0; cfg.autoUpd = 1;
+    cfg.btnAct[2][1] = BA_SETUP; cfg.btnAct[2][2] = BA_POWER; cfg.tapWake = 0;
+    cfg.newsSetup = 2;
+    cfgSave();
+  }
 }
+struct NewsHome : Screen {
+  uint32_t bornAt = 0, backAt = 0; bool asked = false;
+  const char* name() override { return "NEWS"; }
+  bool fullScreen() override { return true; }
+  bool plain() override { return true; }
+  bool keepAwake() override { return true; }
+  bool noSwipeBack() override { return true; }
+  void enter() override { pcol(); if (!bornAt) bornAt = msNow(); backAt = msNow(); }
+  void tick() override {
+    uint32_t now = msNow();
+    if (now - bornAt < 1200 || now - backAt < 300) { redrawIn(100); return; }      // the masthead for a moment
+    if (paperReady()) { uiOpen(makeWebApp(NEWS_APP, "NEWS")); return; }
+    char ss[1][33];
+    if (netSaved(ss, 1) > 0 && (S.net == NET_JOINING || now - bornAt < 20000)) { redrawIn(200); return; }   // saved WiFi: give it a moment
+    uiOpen(new NewsWifi(true));
+  }
+  void draw() override {
+    gfxClearTo(P_PAPER);
+    masthead(150);
+    pt("the news, the weather, a game a day", 240, 226, P_INK2, F_ITAL, 1);
+    uint32_t now = msNow(); int k = (now / 300) % 4; char d[40] = "";
+    if (S.net == NET_JOINING) snprintf(d, sizeof(d), "connecting to %s", S.ssid);
+    else snprintf(d, sizeof(d), "%s", paperReady() ? "opening the paper" : "starting");
+    for (int i = 0; i < k; i++) strcat(d, ".");
+    pt(d, 240, 300, P_INK, F_BODY, 1);
+    pt("NEWS-CUBE " CUBE_VERSION, 240, 440, P_INK3, F_ITAL, 1);
+  }
+};
+Screen* newsStart() { newsDefaults(); return new NewsHome(); }
 
 // ------------------------------------------------------------------ the day's paper, kept on the cube (1.1)
 // Every morning from 06:05, and whenever there's WiFi while the paper on the cube is older than it should be, it
@@ -176,8 +322,17 @@ static std::vector<std::string> files, arch;    // still to download; still to c
 static size_t fi = 0; static int tries = 0;
 static uint32_t nextTry = 0, wxAt = 0, wxNext = 0, wakeAt = 0, tickAt = 0;
 
-// "/news/days/2026-11-30/sport.pic" -> "2026-11-30_sport.pic" (the NEWS app makes the same names)
+// "/news/days/2026-11-30/sport.pic?d=..." -> "2026-11-30_sport.pic" (the NEWS app makes the same names);
+// "/api/news/say?d=2026-11-30&id=sport" -> "2026-11-30_sport.mp3"
 static bool cacheName(const char* path, char* out, size_t n) {
+  if (!strncmp(path, "/api/news/say?d=", 16)) {
+    const char* d = path + 16; const char* id = strstr(path, "&id=");
+    if (!id || strlen(d) < 10) return false;
+    snprintf(out, n, "%.10s_%s.mp3", d, id + 4);
+    return strlen(out) <= 48;
+  }
+  char cut[160]; snprintf(cut, sizeof(cut), "%s", path); if (char* q = strchr(cut, '?')) *q = 0;
+  path = cut;
   while (*path == '/') path++;
   if (!strncmp(path, "news/days/", 10)) path += 10;
   size_t k = strlen(path); if (!k || k >= n || k > 48 || path[0] == '.') return false;
@@ -222,7 +377,11 @@ static bool readPaper(const char* path, char* date, std::vector<std::string>* ne
     if (need) {
       need->clear();
       for (const char* k : {"pic", "file"})
-        for (const char* p = jstr(b, k, v); p; p = jstr(p, k, v)) if (v.size() > 1 && v[0] == '/') need->push_back(v);
+        for (const char* p = jstr(b, k, v); p; p = jstr(p, k, v)) if (v.size() > 1 && v[0] == '/') need->push_back(v + "?d=" + date);
+      // every story read aloud (1.2): error.blue makes it once (a man's voice, sometimes a woman's) -> DATE_<id>.mp3
+      for (const char* p = jstr(b, "id", v); p; p = jstr(p, "id", v))
+        if (!v.empty() && v.size() < 40 && v.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == std::string::npos)
+          need->push_back(std::string("/api/news/say?d=") + date + "&id=" + v);
     }
   }
   free(b);
@@ -292,7 +451,7 @@ static void stepNext() {
       if (!cacheName(files[fi].c_str(), nm, sizeof(nm))) continue;
       char f[120]; snprintf(f, sizeof(f), NDIR "/%s", nm);
       if (fsSize(f) > 0) continue;                       // already here
-      startDl(files[fi] + "?d=" + gotDate, nm);
+      startDl(files[fi], nm);
       return;
     }
     phase = 3;

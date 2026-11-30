@@ -36,11 +36,10 @@ void setup() {
   boardBegin();
   appsRegister();
   uiInit();
-  uiOpen(cfg.boot == 0 && cfg.intro && !cfg.lowGfx ? introScreen() : bootScreen());
+  uiOpen(newsStart());                           // only the paper: no ERROR-DOS boot, intro or menu (1.2)
   uiFrame();
   boardShow();
   sysBrightness(uiBrightNow());
-  if (cfg.crt && !cfg.lowGfx) boardCrt(1);
   boardDrives();
   netBegin();
   if (S.portal) netPortal(false);                // no phone-setup hotspot: WiFi is picked on the cube itself

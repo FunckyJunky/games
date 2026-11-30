@@ -77,7 +77,11 @@ void btnDo(int a) {
     case BA_GLITCH: uiGlitch(-1, 0); break;
     case BA_CLOCK: uiWake(); openProg("CLOCK"); break;
     case BA_FILES: uiWake(); openProg("FILES"); break;
+#ifdef NEWS_CUBE
+    case BA_SETUP: uiWake(); powerMenu(); break;      // NEWS-CUBE: its own settings
+#else
     case BA_SETUP: uiWake(); openProg("SETUP"); break;
+#endif
     case BA_PLAY: musicToggle(); break;
     case BA_NEXTTRK: musicNext(1); break;
     case BA_PREVTRK: musicNext(-1); break;

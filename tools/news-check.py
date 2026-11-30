@@ -208,7 +208,11 @@ def sim(date, d):
           'wait 4000', 'shot 83-reel-fact', 'wait 9000', 'shot 84-reel-end', 'wait 6000', 'msg {"cmd":"reel"}', 'wait 5000']
     for k in range(n): S += ['wait 1500', 'key next']
     S += ['wait 1000', 'msg {"cmd":"reel","n":%d}' % (n - 1), 'wait 12000', 'shot 85-reel-last', 'tap 240 240', 'wait 400', 'shot 86-reel-paused', 'key back', 'wait 500', 'shot 87-after-reel']
+    # a stand-in for error.blue's read-aloud (/api/news/say): 6 seconds of a tone
+    say = os.path.join(OUT, 'say.mp3')
+    subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=6', '-ar', '24000', '-ac', '1', '-b:a', '48k', say])
     env = dict(os.environ, SIM_EPOCH=str(epoch), SIM_WEB=web, SIM_WX=os.path.join(OUT, 'wx.json'), SIM_FETCHLOG='1')
+    if os.path.exists(say): env['SIM_SAY'] = say
     subprocess.run(['rm', '-rf', '/tmp/cubesim/c/appdata/news.json', '/tmp/cubesim/c/appdata/news', '/tmp/cubesim/sd/NEWS'])
     try:
         r = subprocess.run([exe, '--out', OUT, '--apps', os.path.join(ROOT, 'public/cube/apps')], input='\n'.join(S) + '\n',
@@ -226,6 +230,7 @@ def sim(date, d):
     cdir = '/tmp/cubesim/c/appdata/news'
     def cname(p): return re.sub(r'^news/days/', '', p.split('?')[0].lstrip('/')).replace('/', '_')
     need = ['day.json', 'wx.json', cname(d['game']['file'])] + [cname(it['pic']) for it in d['news'] + d['learn'] + [d['game']] if it.get('pic')]
+    if os.path.exists(say): need += [f"{date}_{it['id']}.mp3" for it in d['news'] + d['learn']]
     for f in need:
         if not os.path.exists(os.path.join(cdir, f)): err(f'not on the cube after the morning download: {f}')
     if os.path.exists(os.path.join(cdir, 'day.json')) and json.load(open(os.path.join(cdir, 'day.json'))).get('date') != date:

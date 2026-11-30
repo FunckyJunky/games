@@ -968,7 +968,13 @@ void ask(const char* title, const char* text, std::vector<const char*> buttons, 
   snd(SND_BEEP);
   dirty = true;
 }
+#ifdef NEWS_CUBE
+void newsSettingsOpen();                             // NewsCube/src/news/news.cpp
+#endif
 void powerMenu() {
+#ifdef NEWS_CUBE
+  newsSettingsOpen(); return;                        // NEWS-CUBE 1.2: its own settings (restart, turn off are there)
+#endif
   ask("POWER", "What now?", {"SCREEN OFF", "RESTART", "POWER OFF", "CANCEL"}, [](int i) {
     if (i == 0) uiSleep();
     else if (i == 1) { toast("RESTARTING..."); sysRestart(); }
@@ -1216,7 +1222,9 @@ void uiLoop() {
   if (S.msgAt && S.msgAt != seenMsg) {
     seenMsg = S.msgAt;
     uiWake();
+#ifndef NEWS_CUBE
     ask("MESSAGE", S.msgText, {"OK"}, nullptr);
+#endif
     snd(SND_MSG);
   }
 }
@@ -1240,6 +1248,9 @@ bool uiFrame() {
   bool calm = lowFx();
   { Screen* s0 = uiCurrent(); if (s0 && s0->plain() && ovl.empty()) calm = true; }
   gfxTheme(THEME_COLOR, calm ? 0 : cfg.glow);
+#ifdef NEWS_CUBE
+  C_BG = rgb(0xefe6cf); C_FG = rgb(0x1c1a16); C_DIM = rgb(0x6b6355); C_RED = rgb(0xa3281f); C_WARN = rgb(0xa8740f);   // the paper's colours
+#endif
   { Screen* s0 = uiCurrent(); holoFrameStart(s0 && s0->fullScreen()); }
   {
     hits.clear();
