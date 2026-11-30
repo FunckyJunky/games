@@ -244,6 +244,22 @@ A jam box for any song, all in the browser (nothing is uploaded; the song never 
   removed from every pad sample with harmonic/percussive median filtering in a Web Worker. Pads start on the next
   1/16, 1/8, beat or bar; one sample per row; Loop pads repeats in time. Tempo changes are varispeed.
 - Grid wrong? ½ / 2× tempo and Bar start ◀ ▶ redo the beat grid, patterns and pads.
+- **Layout**: transport (tempo, position, play, track A's song map), then the two track cards (A, B: name, key,
+  tempo, grid fixes), then Drum tracks (Mix A + B, Track A / Track B tabs, sampled and kit rows, steps, Sound),
+  then the 8x8 pads.
+- **Track B** (Load track B, or Demo B: the demo groove at 96 BPM in another key): analysed like A, then put in
+  sync with A (`syncB`). B's beat is played as ½, 1 or 2 of A's beats, whichever is closest (`k`), `tau` = how much
+  longer it gets. B's sampled loops are put on A's grid a 16th at a time (`DSP.sliceStretch`, B's own swing kept,
+  so no hit is smeared); B's pad samples are time-stretched with pitch kept (phase vocoder with identity phase
+  locking, `DSP.pvStretch`) and moved into A's key (`keyShift`: B's tonic onto A's, minor/major through the
+  relative key; "Key: B's own" turns that off). The stretching runs in the worker: `DSP.run(chs, sr, ops)` with
+  ops `['h', part]` (drums out / `'p'` drums only), `['pv', tau, semi]`, `['trim', a, b]`. B's kit-rebuilt tracks
+  are steps, mapped by `k`. A new A, or A's grid fixed, puts B in sync again.
+- **Pads with B**: rows 1-4 from A (bars, half bars, beats, keys), rows 5-8 from B, the same kinds in the same
+  colours. B's pads light up as soon as their sample is in A's tempo and key; their drums come out after.
+- **Mix A + B**: A's drum track and B's drum track play at the same time (`doDeck` per track; A's state lives in
+  `S`, B's in `S.B` with the same fields). The A-B slider is a crossfader (both full in the middle); kick, snare and
+  hat of the kit-rebuilt tracks can each come from A, B or both. B's drums start Off. `window.__jam` is for tests.
 
 ## Adding a game
 

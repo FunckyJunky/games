@@ -22,6 +22,7 @@
   --k:#ff7a59;--s:#ffd23f;--h:#4ee0b5}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
@@ -134,6 +135,40 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
 .clean .bar{width:90px;height:6px}
 .drop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,11,46,.82);font:700 34px "Barlow Condensed",sans-serif;pointer-events:none}
 .drop[hidden]{display:none}
+/* the two tracks */
+.decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.deckc{background:var(--body);border-radius:20px;padding:14px clamp(12px,2.2vw,18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);display:grid;gap:10px;align-content:start}
+.dh{display:flex;align-items:center;gap:10px}
+.dtx{flex:1;min-width:0}
+.dtx .meta{white-space:normal}
+.dtag{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:700 23px/1 "Barlow Condensed",sans-serif;background:#fff;color:#1b3abf}
+.dtag.b{background:var(--s);color:#16204f}
+.dtag.sm{width:26px;height:26px;font-size:17px;border-radius:8px}
+.dact{display:flex;gap:8px;flex-wrap:wrap}
+.deckc .tools{margin-top:0}
+.deckc .note{margin:0}
+.sync{font-size:14px;color:var(--dim);margin:0}
+.sync b{color:#fff;font-weight:600}
+.lcd .lcd-mid{margin-top:0}
+.maplbl{margin:6px 0 0;color:var(--dim);font-size:13px}
+/* drums: the mix strip and which track's drums are shown */
+.mixbox{display:grid;gap:10px;background:rgba(0,0,40,.22);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.mixbox h3{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.mixbox .lbl{font:600 16px/1.1 "Barlow Condensed",sans-serif;color:var(--dim)}
+.xf{display:flex;align-items:center;gap:10px}
+.xf input{flex:1;width:auto}
+.lsg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px 16px;margin-top:6px}
+.lsr{display:flex;align-items:center;gap:7px;font-size:15px;justify-content:space-between}
+.lsr>span{display:flex;align-items:center;gap:7px}
+.lsr i{width:9px;height:9px;border-radius:50%;background:var(--lc);display:inline-block}
+.lsr .seg button{min-height:32px;padding:0 11px}
+.deckseg{margin:0 0 10px}
+.deckseg button{display:inline-flex;align-items:center;gap:7px}
+.pat.off .l{font-size:24px}
+.chips .sep{flex:none;align-self:center;font:700 15px "Barlow Condensed",sans-serif;color:#16204f;background:var(--s);border-radius:6px;padding:2px 6px;margin-left:4px}
+.padsep{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:600 15px/1.2 "Barlow Condensed",sans-serif;color:var(--dim);margin:2px 0 0}
+.padsep:not(:first-child){margin-top:8px}
+.padsep span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#18266a;padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast[hidden]{display:none}
 @media(max-width:600px){
@@ -160,18 +195,14 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
       <h1>Jam Box</h1>
     </div>
     <div class="loads">
-      <label class="btn primary" for="file" tabindex="0" id="loadLbl">Load a track</label>
+      <label class="btn primary" for="file" tabindex="0" id="loadLbl">Load track A</label>
       <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" hidden>
       <button class="btn" id="demoBtn" type="button">Demo groove</button>
     </div>
   </header>
 
   <main class="device">
-    <section class="lcd" aria-label="Display">
-      <div class="lcd-top">
-        <div class="track" id="trackName">Demo groove</div>
-        <div class="meta" id="trackMeta">Analysing…</div>
-      </div>
+    <section class="lcd" aria-label="Transport">
       <div class="lcd-mid">
         <div class="tempo">
           <button class="round" id="bpmDown" type="button" aria-label="Slower">−</button>
@@ -182,17 +213,41 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
         <button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4.5v15l13-7.5z"/></svg></button>
       </div>
       <div class="fig">
-        <canvas id="map" aria-label="Song map: tap a section to play its drum track"></canvas>
+        <canvas id="map" aria-label="Song map of track A: tap a section to play its drum track"></canvas>
         <div class="busy" id="busy"><span id="busyMsg">Listening…</span><div class="bar"><i id="busyBar"></i></div></div>
       </div>
-      <div class="tools">
-        <span id="detected">Beat grid</span>
-        <button class="chip" type="button" data-grid="half">½ tempo</button>
-        <button class="chip" type="button" data-grid="double">2× tempo</button>
-        <button class="chip" type="button" data-grid="left">Bar start ◀</button>
-        <button class="chip" type="button" data-grid="right">Bar start ▶</button>
-      </div>
-      <p class="note" id="demoNote">This demo groove is generated in the page. Load your own song (MP3, WAV, M4A) or drop a file anywhere.</p>
+      <p class="maplbl">Track A, the whole song: colours are its drum tracks, L1 L2… its sampled loops. Tap to play a part.</p>
+    </section>
+
+    <section class="decks" aria-label="Tracks">
+      <article class="deckc" id="deckA" aria-label="Track A">
+        <div class="dh"><span class="dtag">A</span><div class="dtx"><div class="track" id="trackName">Demo groove</div><div class="meta" id="trackMeta">Analysing…</div></div></div>
+        <div class="tools">
+          <span id="detected">Beat grid</span>
+          <button class="chip" type="button" data-grid="half">½ tempo</button>
+          <button class="chip" type="button" data-grid="double">2× tempo</button>
+          <button class="chip" type="button" data-grid="left">Bar start ◀</button>
+          <button class="chip" type="button" data-grid="right">Bar start ▶</button>
+        </div>
+        <p class="note" id="demoNote">This demo groove is generated in the page. Load your own song (MP3, WAV, M4A) or drop a file anywhere.</p>
+      </article>
+      <article class="deckc" id="deckB" aria-label="Track B">
+        <div class="dh"><span class="dtag b">B</span><div class="dtx"><div class="track" id="bName">Track B</div><div class="meta" id="bMeta">Add a second song. It plays in A's tempo, on A's bars and in A's key.</div></div><button class="round close" id="bRemove" type="button" aria-label="Remove track B" hidden>×</button></div>
+        <div class="dact" id="bLoad">
+          <label class="btn primary" for="fileB" tabindex="0" id="loadLblB">Load track B</label>
+          <input type="file" id="fileB" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" hidden>
+          <button class="btn" id="demoB" type="button">Demo B</button>
+        </div>
+        <p class="sync" id="bSync" hidden></p>
+        <div class="tools" id="bTools" hidden>
+          <span>B's grid</span>
+          <button class="chip" type="button" data-bgrid="half">½ tempo</button>
+          <button class="chip" type="button" data-bgrid="double">2× tempo</button>
+          <button class="chip" type="button" data-bgrid="left">Bar start ◀</button>
+          <button class="chip" type="button" data-bgrid="right">Bar start ▶</button>
+          <button class="chip tog" type="button" id="bKey" aria-pressed="true">Key: matched to A</button>
+        </div>
+      </article>
     </section>
 
     <section class="panel" aria-labelledby="dtH">
@@ -203,6 +258,20 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
           <button type="button" data-sw="beat" aria-pressed="false">Next beat</button>
         </div>
       </div>
+      <div class="mixbox" id="mixBox" hidden>
+        <h3>Mix A + B</h3>
+        <div class="xf"><span class="dtag sm">A</span><input type="range" id="xfade" min="0" max="100" value="50" aria-label="Drum mix from track A to track B"><span class="dtag sm b">B</span></div>
+        <div>
+          <span class="lbl">Kit drums from</span>
+          <div class="lsg" role="group" aria-label="Where the kit drums come from">
+            <div class="lsr" style="--lc:var(--k)"><span><i></i>Kick</span><div class="seg" data-ln="k"><button type="button" data-src="A">A</button><button type="button" data-src="AB" aria-pressed="true">A+B</button><button type="button" data-src="B">B</button></div></div>
+            <div class="lsr" style="--lc:var(--s)"><span><i></i>Snare</span><div class="seg" data-ln="s"><button type="button" data-src="A">A</button><button type="button" data-src="AB" aria-pressed="true">A+B</button><button type="button" data-src="B">B</button></div></div>
+            <div class="lsr" style="--lc:var(--h)"><span><i></i>Hat</span><div class="seg" data-ln="h"><button type="button" data-src="A">A</button><button type="button" data-src="AB" aria-pressed="true">A+B</button><button type="button" data-src="B">B</button></div></div>
+          </div>
+        </div>
+        <p class="note" style="margin:0">A's and B's drum tracks play together: slide to mix them. Kick, snare and hat of the kit-rebuilt tracks can each come from A, B or both; sampled loops play whole. Pick each track's drums below.</p>
+      </div>
+      <div class="seg deckseg" id="deckSeg" role="group" aria-label="Show the drum tracks of" hidden><button type="button" data-deck="A" aria-pressed="true"><span class="dtag sm">A</span>Track A</button><button type="button" data-deck="B" aria-pressed="false"><span class="dtag sm b">B</span>Track B</button></div>
       <div id="sampRow">
         <h3 class="rowlbl">Sampled from the song</h3>
         <div class="pats" id="pats2"></div>
@@ -212,7 +281,8 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
       <div class="pats" id="pats"></div>
       <div class="steps" id="grid"></div>
       <p class="note" id="gridNote">Tap steps to edit. Tap a lane name to mute it.</p>
-      <div class="row2">
+      <h3 class="rowlbl" style="margin-top:14px">Sound</h3>
+      <div class="row2" style="margin-top:0">
         <div class="kit" role="group" aria-label="Hear the drum kit">
           <span class="lbl note" style="margin:0">Kit</span>
           <button class="chip" type="button" data-hear="k" style="--lc:var(--k)"><i></i>Kick</button>
@@ -248,6 +318,9 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
   <div class="sbody">
     <div class="padgrid" id="padgrid"></div>
     <ul class="legend" id="legend"></ul>
+    <div class="pctl" id="padMix" hidden>
+      <span class="lbl">Drums</span><span class="dtag sm">A</span><input type="range" id="xfade2" min="0" max="100" value="50" aria-label="Drum mix from track A to track B" style="flex:1"><span class="dtag sm b">B</span>
+    </div>
     <div class="pctl">
       <span class="lbl">Start on</span>
       <div class="seg" role="group" aria-label="Pad quantize">
@@ -267,7 +340,7 @@ input[type=range]{width:130px;accent-color:#fff;height:28px}
     <p class="note" style="margin:0">Press play first: pads then start on the next 1/16, 1/8, beat or bar. Each row plays one sample at a time; Loop pads repeats it in time.</p>
   </div>
 </aside>
-<div class="drop" id="drop" hidden>Drop a song to jam with it</div>
+<div class="drop" id="drop" hidden>Drop a song: on the Track B card for B, anywhere else for A</div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script id="dsp">/* ---------- JAM BOX DSP: analysis, drum extraction, slicing, drum removal ---------- */
@@ -843,7 +916,7 @@ function hpss(chs, sr, part) {
 }
 
 /* ---------- 7. demo song (synthesised, 28 bars) ---------- */
-function demoSong(sr = 44100, bpm = 112) {
+function demoSong(sr = 44100, bpm = 112, tr = 0) {
   const beat = 60 / bpm, step = beat / 4, bars = 30, n = Math.round((bars * 4 * beat + 1.2) * sr);
   const L = new Float32Array(n), Rr = new Float32Array(n), kit = synthKit(sr);
   const add = (buf, t, g, pan = 0) => { const a = Math.round(t * sr); for (let i = 0; i < buf.length && a + i < n; i++) { L[a + i] += buf[i] * g * (1 - pan); Rr[a + i] += buf[i] * g * (1 + pan); } };
@@ -856,7 +929,7 @@ function demoSong(sr = 44100, bpm = 112) {
   };
   const sec = b => b < 4 ? 'I' : b < 12 ? 'A' : b < 14 ? 'X' : b < 22 ? 'B' : b < 26 ? 'C' : 'B';
   const prog = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]];
-  const bassR = [45, 41, 36, 43], hz = m => 440 * 2 ** ((m - 69) / 12);
+  const bassR = [45, 41, 36, 43], hz = m => 440 * 2 ** ((m + tr - 69) / 12);
   for (let b = 0; b < bars; b++) {
     const p = P[sec(b)], t0 = b * 4 * beat;
     for (const c of 'ksh') for (const j of p[c]) add(kit[c], t0 + j * step, c === 'h' ? 0.5 : c === 's' ? 0.8 : 1, c === 'h' ? 0.25 : 0);
@@ -882,10 +955,88 @@ function demoSong(sr = 44100, bpm = 112) {
   }
   let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(Rr[i]));
   for (let i = 0; i < n; i++) { L[i] *= 0.9 / pk; Rr[i] *= 0.9 / pk; }
-  return { sr, ch: [L, Rr], name: 'Demo groove', demo: true };
+  return { sr, ch: [L, Rr], name: tr ? 'Demo groove B' : 'Demo groove', demo: true };
 }
 
-return { features, tempo, grid, stepNorms, kickMatch, findLoops, barSustain, patterns, extractKit, synthKit, key, padPlan, cut, shape, hpss, demoSong, frameSec, secFrame, stepFrame, tick, LANES, NOTE };
+/* ---------- 8. track B in time and in key with track A ---------- */
+// varispeed by linear interpolation: ratio > 1 is shorter and higher
+function resample(chs, ratio) {
+  return chs.map(x => { const n = Math.max(1, Math.floor(x.length / ratio)), y = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i * ratio, j = t | 0, f = t - j; y[i] = (x[j] || 0) * (1 - f) + (x[j + 1] || 0) * f; } return y; });
+}
+// phase vocoder with identity phase locking: alpha times as long, same pitch (for the pads, whose drums come out)
+function pvStretch(x, sr, alpha) {
+  const N = sr > 32000 ? 2048 : 1024, Hs = N / 4, win = hann(N), fft = getFFT(N), nb = N / 2 + 1, TP = 2 * Math.PI;
+  const Ha = Hs / alpha, outLen = Math.max(1, Math.round(x.length * alpha)), nF = Math.ceil(outLen / Hs) + 2;
+  const y = new Float32Array(outLen + N), ws = new Float32Array(outLen + N), re = new Float64Array(N), im = new Float64Array(N);
+  const mag = new Float64Array(nb), ph = new Float64Array(nb), pph = new Float64Array(nb), syn = new Float64Array(nb), adv = new Float64Array(nb), out = new Float64Array(nb);
+  let prev = null;
+  for (let f = 0; f < nF; f++) {
+    const pos = Math.round(f * Ha) - N / 2;
+    for (let i = 0; i < N; i++) { const q = pos + i; re[i] = (q >= 0 && q < x.length ? x[q] : 0) * win[i]; im[i] = 0; }
+    fft(re, im);
+    for (let k = 0; k < nb; k++) { mag[k] = Math.hypot(re[k], im[k]); ph[k] = Math.atan2(im[k], re[k]); }
+    if (prev === null) syn.set(ph);
+    else {
+      const ha = pos - prev, pk = [];
+      for (let k = 1; k < nb - 1; k++) if (mag[k] > mag[k - 1] && mag[k] >= mag[k + 1]) pk.push(k);
+      for (const k of pk) { const om = TP * k / N; let d = ph[k] - pph[k] - om * ha; d -= TP * Math.round(d / TP); adv[k] = syn[k] + (om + d / (ha || 1)) * Hs; }
+      let q = 0;
+      for (let k = 0; k < nb; k++) {
+        if (!pk.length) { out[k] = syn[k] + TP * k / N * Hs; continue; }
+        while (q + 1 < pk.length && Math.abs(pk[q + 1] - k) < Math.abs(pk[q] - k)) q++;
+        out[k] = adv[pk[q]] + ph[k] - ph[pk[q]];
+      }
+      syn.set(out);
+    }
+    pph.set(ph); prev = pos;
+    for (let k = 0; k < nb; k++) { re[k] = mag[k] * Math.cos(syn[k]); im[k] = -mag[k] * Math.sin(syn[k]); }
+    for (let k = 1; k < N / 2; k++) { re[N - k] = re[k]; im[N - k] = -im[k]; }
+    fft(re, im);
+    const o = f * Hs - N / 2;
+    for (let i = 0; i < N; i++) { const t = o + i; if (t < 0 || t >= y.length) continue; y[t] += re[i] / N * win[i]; ws[t] += win[i] * win[i]; }
+  }
+  const r = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) r[i] = ws[i] > 0.1 ? y[i] / ws[i] : y[i] * 10;
+  return r;
+}
+// tau times as long and semi semitones up
+function syncShift(chs, sr, tau, semi) {
+  const rr = Math.pow(2, semi / 12), a = tau * rr;
+  if (Math.abs(a - 1) < 0.002 && Math.abs(rr - 1) < 0.001) return chs.map(c => c.slice());
+  const st = chs.map(x => pvStretch(x, sr, a));
+  return Math.abs(rr - 1) > 0.001 ? resample(st, rr) : st;
+}
+// a drum loop on another grid, a 16th at a time: every hit keeps its own sound, nothing is smeared
+// inT / outT: the steps (and the end) in seconds from the loop's start; pre: the pre-roll in front of both
+function sliceStretch(chs, sr, inT, outT, pre) {
+  const n = inT.length - 1, lead = 0.004, fi = Math.max(1, Math.round(0.001 * sr)), fo = Math.max(1, Math.round(0.004 * sr));
+  const outLen = Math.round((pre + outT[n] + 0.03) * sr);
+  return chs.map(x => {
+    const y = new Float32Array(outLen);
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, Math.round((pre + inT[i] - lead) * sr)), b = Math.round((pre + inT[i + 1] - lead) * sr);
+      const o = Math.max(0, Math.round((pre + outT[i] - lead) * sr)), slot = Math.round((outT[i + 1] - outT[i]) * sr) + (i === n - 1 ? Math.round(0.03 * sr) : 0);
+      const len = Math.min(b - a + (i === n - 1 ? Math.round(0.03 * sr) : 0), slot);
+      for (let j = 0; j < len && o + j < outLen; j++) {
+        let g = 1; if (i > 0 && j < fi) g = j / fi; if (j > len - fo) g *= Math.max(0, (len - j) / fo);
+        y[o + j] += (x[a + j] || 0) * g;
+      }
+    }
+    return y;
+  });
+}
+// a list of jobs on some audio (also what the worker runs): h = drums out (p = drums only), pv = tempo/key, trim
+function run(chs, sr, ops) {
+  let h = chs;
+  for (const op of ops) {
+    if (op[0] === 'h') h = hpss(h, sr, op[1]);
+    else if (op[0] === 'pv') h = syncShift(h, sr, op[1], op[2]);
+    else if (op[0] === 'trim') h = h.map(c => c.slice(op[1], op[2] < 0 ? c.length + op[2] : op[2]));
+  }
+  return h;
+}
+
+return { run, syncShift, sliceStretch, features, tempo, grid, stepNorms, kickMatch, findLoops, barSustain, patterns, extractKit, synthKit, key, padPlan, cut, shape, hpss, demoSong, frameSec, secFrame, stepFrame, tick, LANES, NOTE };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DSP;
 </script>
@@ -894,11 +1045,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const LN = ['k', 's', 'h'], LNAME = { k: 'Kick', s: 'Snare', h: 'Hat' };
 const PCOL = ['#ff7a59', '#ffd23f', '#4ee0b5', '#b79cff', '#6cc7ff', '#ff8fc8', '#c6f26b', '#ffb86b'];
 const ROWCOL = ['#ff7a59', '#ff7a59', '#ffd23f', '#ffd23f', '#4ee0b5', '#4ee0b5', '#b79cff', '#6cc7ff'];
-const LEG = [['Bars', 0], ['Half bars', 2], ['Beats', 4], ['Keys A (scale)', 6], ['Keys B (scale)', 7]];
+const LEG = [['Bars', 0], ['Half bars', 2], ['Beats', 4], ['Keys 1 (scale)', 6], ['Keys 2 (scale)', 7]];
+// with track B: the top four rows are A's, the bottom four B's, the same kinds in the same colours
+const ABCOL = ['#ff7a59', '#ffd23f', '#4ee0b5', '#b79cff', '#ff7a59', '#ffd23f', '#4ee0b5', '#b79cff'], LEG2 = [['Bars', 0], ['Half bars', 1], ['Beats', 2], ['Keys (scale)', 3]];
 const QUANT = { '16': 1, '8': 2, '4': 4, '1': 16 };
 const PRE = 0.004, POST = 0.008;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pcol = i => (i === 0 || (S.pats[i] && S.pats[i].audio)) ? '#ffffff' : PCOL[(i - 1) % PCOL.length];
+const pcol = (i, D = S) => (i <= 0 || (D.pats[i] && D.pats[i].audio)) ? '#ffffff' : PCOL[(i - 1) % PCOL.length];
 
 const S = {
   F: null, T: null, G: null, src: null, key: null, mult: 1, shift: 0,
@@ -907,8 +1060,17 @@ const S = {
   playing: false, step: 0, next: 0, hist: [], timer: 0, ui: -1,
   kit: 'song', kitData: null, kitBuf: null, synth: null, mute: { k: false, s: false, h: false },
   pads: [], slices: [], loops: [], loopV: null, loopKey: null, layer: false, order: [], voices: [], rowV: new Array(8).fill(null), quant: '8', latch: false, clean: true,
-  vol: { d: 0.9, p: 0.8 }, tok: 0, cleaned: 0, peaks: null, mapCache: null, kitCount: null, padState: []
+  vol: { d: 0.9, p: 0.8 }, tok: 0, cleaned: 0, peaks: null, mapCache: null, kitCount: null, padState: [],
+  sliceCache: new Map(), padsA: [], padEls: [],
+  B: null, vd: 'A', xf: 0.5, lanes: { k: 'AB', s: 'AB', h: 'AB' }, keyMatch: true, bus: null, busB: null
 };
+// track B has the same fields as track A (which lives in S itself): src, F, G, key, pats, order, sel, cur, queued, hist,
+// loopV, loopKey, mute, kitData, kitBuf, loops; plus k (B's beat in A's beats), tau (how much longer), semi (key)
+const VD = () => (S.vd === 'B' && S.B && S.B.ready) ? S.B : S;
+const hasB = () => !!(S.B && S.B.ready);
+const deckBus = D => (D === S ? S.bus : S.busB) || drumBus;
+const laneOn = (D, c) => !hasB() || (D === S ? S.lanes[c] !== 'B' : S.lanes[c] !== 'A');
+function applyMix() { if (!S.bus) return; S.bus.gain.value = hasB() ? Math.min(1, 2 * (1 - S.xf)) : 1; S.busB.gain.value = hasB() ? Math.min(1, 2 * S.xf) : 0; }
 let ctx = null, master, drumBus, padBus, worker = null, wid = 0;
 const wjobs = new Map();
 
@@ -925,6 +1087,7 @@ function audio() {
   drumBus = ctx.createGain(); padBus = ctx.createGain();
   drumBus.gain.value = S.vol.d; padBus.gain.value = S.vol.p;
   drumBus.connect(master); padBus.connect(master);
+  S.bus = ctx.createGain(); S.busB = ctx.createGain(); S.bus.connect(drumBus); S.busB.connect(drumBus); applyMix();
   return ctx;
 }
 function wake() { audio(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); }
@@ -933,20 +1096,20 @@ function mkBuf(chs, sr) {
   chs.forEach((c, i) => b.copyToChannel ? b.copyToChannel(c, i) : b.getChannelData(i).set(c));
   return b;
 }
-function kitBufs() {
-  if (S.kitBuf) return S.kitBuf;
-  const sr = S.src.sr, o = { song: {}, synth: {} };
-  for (const c of LN) { const d = S.kitData.song[c]; o.song[c] = d ? mkBuf([d], sr) : null; o.synth[c] = mkBuf([S.kitData.synth[c]], sr); }
-  return (S.kitBuf = o);
+function kitBufs(D = S) {
+  if (D.kitBuf) return D.kitBuf;
+  const sr = D.src.sr, o = { song: {}, synth: {} };
+  for (const c of LN) { const d = D.kitData.song[c]; o.song[c] = d ? mkBuf([d], sr) : null; o.synth[c] = mkBuf([D.kitData.synth[c]], sr); }
+  return (D.kitBuf = o);
 }
-function playDrum(c, t, vel) {
-  const kb = kitBufs(), sb = kb.song[c], parts = [];
+function playDrum(c, t, vel, D = S) {
+  const kb = kitBufs(D), sb = kb.song[c], parts = [];
   if (S.kit === 'song') parts.push([sb || kb.synth[c], 1]);
   else if (S.kit === 'synth') parts.push([kb.synth[c], 0.9]);
   else { if (sb) parts.push([sb, 0.75]); parts.push([kb.synth[c], 0.6]); }
   for (const [b, g] of parts) {
     const s = ctx.createBufferSource(), gn = ctx.createGain();
-    s.buffer = b; gn.gain.value = vel * g; s.connect(gn); gn.connect(drumBus);
+    s.buffer = b; gn.gain.value = vel * g; s.connect(gn); gn.connect(deckBus(D));
     s.start(Math.max(t, ctx.currentTime));
   }
 }
@@ -957,77 +1120,87 @@ function sched() {
   const ahead = ctx.currentTime + 0.14;
   while (S.next < ahead) { doStep(S.step, S.next); S.next += stepDur(); S.step++; }
 }
-function doStep(st, t) {
-  if (S.queued) {
+// one track's drums at step st: switch tracks on the next bar/beat, then the loop or the kit pattern
+function doDeck(D, st, t) {
+  if (D.queued) {
     const unit = S.sw === 'beat' ? 4 : 16;
     if (st % unit === 0) {
-      const q = S.queued; S.queued = null; S.cur = q.idx;
-      S.hist.push({ step: st, cur: q.idx, start: st - (st % 16), off: q.off || 0 });
-      if (S.hist.length > 16) S.hist.shift();
+      const q = D.queued; D.queued = null; D.cur = q.idx;
+      D.hist.push({ step: st, cur: q.idx, start: st - (st % 16), off: q.off || 0 });
+      if (D.hist.length > 16) D.hist.shift();
     }
   }
-  const h = S.hist[S.hist.length - 1], pat = S.pats[h.cur];
-  if (pat) {
-    const pos = (h.off + st - h.start) % pat.len, sw = (pos & 1) ? S.swing * stepDur() : 0;
-    if (pat.audio) {
-      let si = 0; while (si + 1 < pat.segs.length && pos >= pat.segs[si + 1].at) si++;
-      const seg = pat.segs[si], key = h.step + '|' + Math.floor((h.off + st - h.start) / pat.len) + '|' + si;
-      if (key !== S.loopKey) { S.loopKey = key; startLoop(seg.loop, t, pos - seg.at); }
-    } else if (S.loopV) endLoop(t);
-    if (!pat.audio || S.layer) for (const c of LN) { const v = pat.lanes[c][pos]; if (v > 0 && !S.mute[c]) playDrum(c, t + sw, v); }
-  }
+  const h = D.hist[D.hist.length - 1], pat = h && D.pats[h.cur];
+  if (!pat) { if (D.loopV) endLoop(t, D); return; }
+  const pos = (h.off + st - h.start) % pat.len, sw = (pos & 1) ? S.swing * stepDur() : 0;
+  if (pat.audio) {
+    let si = 0; while (si + 1 < pat.segs.length && pos >= pat.segs[si + 1].at) si++;
+    const seg = pat.segs[si], key = h.step + '|' + Math.floor((h.off + st - h.start) / pat.len) + '|' + si;
+    if (key !== D.loopKey) { D.loopKey = key; startLoop(seg.loop, t, pos - seg.at, D); }
+  } else if (D.loopV) endLoop(t, D);
+  if (!pat.audio || S.layer) for (const c of LN) { const v = pat.lanes[c][pos]; if (v > 0 && !D.mute[c] && laneOn(D, c)) playDrum(c, t + sw, v, D); }
+}
+function doStep(st, t) {
+  doDeck(S, st, t);
+  if (hasB()) doDeck(S.B, st, t);
   for (const p of S.pads) if (p.lat && st > p.lStart && (st - p.lStart) % p.lSteps === 0) firePad(p, t);
 }
-function loopBuf(l) {
+function loopBuf(l, D = S) {
   const useP = l.kind === 'pulled' && l.perc, k = useP ? 'pb' : 'rb';
-  if (!l[k]) l[k] = mkBuf(useP ? l.perc : l.raw, S.src.sr);
+  if (!l[k]) l[k] = mkBuf(useP ? l.perc : l.raw, D.src.sr);
   return l[k];
 }
-function startLoop(l, t, off) {
-  const buf = loopBuf(l), rate = S.bpm / S.orig, osd = 60 / S.orig / 4;
-  if (S.loopV) fade(S.loopV, t);
+// B's loops are already in A's tempo, so both play at the same rate
+function startLoop(l, t, off, D = S) {
+  const buf = loopBuf(l, D), rate = S.bpm / S.orig, osd = 60 / S.orig / 4;
+  if (D.loopV) fade(D.loopV, t);
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = buf; src.playbackRate.value = rate; g.gain.value = 0.9;
-  src.connect(g); g.connect(drumBus);
+  src.connect(g); g.connect(deckBus(D));
   const when = off ? t : Math.max(ctx.currentTime, t - PRE / rate), bo = off ? PRE + off * osd : 0;
   if (bo >= buf.duration) return;
   src.start(when, bo);
-  S.loopV = { src, g, t0: t, t1: when + (buf.duration - bo) / rate, loop: l };
+  D.loopV = { src, g, t0: t, t1: when + (buf.duration - bo) / rate, loop: l };
 }
-function endLoop(t) { if (S.loopV) fade(S.loopV, t); S.loopV = null; S.loopKey = null; }
+function endLoop(t, D = S) { if (D.loopV) fade(D.loopV, t); D.loopV = null; D.loopKey = null; }
 function play() {
   if (!S.pats.length) return;
   wake();
   S.playing = true; S.step = 0; S.next = ctx.currentTime + 0.08; S.cur = S.sel; S.queued = null;
   S.hist = [{ step: 0, cur: S.cur, start: 0, off: S.songOff || 0 }]; S.songOff = 0; S.loopKey = null;
   kitBufs();
+  if (S.B) { const B = S.B; B.cur = B.sel; B.queued = null; B.hist = [{ step: 0, cur: B.cur, start: 0, off: B.songOff || 0 }]; B.songOff = 0; B.loopKey = null; if (B.ready) kitBufs(B); }
   clearInterval(S.timer); S.timer = setInterval(sched, 25); sched();
   setPlayIcons();
 }
 function stop() {
   S.playing = false; clearInterval(S.timer); S.queued = null; S.ui = -1;
   S.pads.forEach(p => p.lat = false);
-  if (ctx) { S.voices.slice().forEach(v => fade(v, ctx.currentTime)); endLoop(ctx.currentTime); }
+  if (S.B) S.B.queued = null;
+  if (ctx) { S.voices.slice().forEach(v => fade(v, ctx.currentTime)); endLoop(ctx.currentTime); if (S.B) endLoop(ctx.currentTime, S.B); }
   setPlayIcons(); renderCards(); renderGrid(); $('#posVal').textContent = '1.1'; $('#posLbl').textContent = 'bar.beat';
 }
-function choose(idx, off = 0) {
-  if (!S.pats[idx]) return;
-  S.sel = idx;
-  if (S.playing) S.queued = { idx, off };
-  else { S.cur = idx; S.songOff = off; }
+// a drum track for track A (D = S) or track B (idx -1: B's drums off)
+function choose(idx, off = 0, D = S) {
+  if (idx >= 0 && !D.pats[idx]) return;
+  if (idx < 0 && D === S) return;
+  D.sel = idx; if (S.B) S.vd = D === S ? 'A' : 'B';
+  if (S.playing) D.queued = { idx, off };
+  else { D.cur = idx; D.songOff = off; }
   renderCards(); renderGrid();
 }
-function displayState(now) {
+function displayState(now, D = S) {
   const sd = stepDur(), st = Math.floor(S.step - (S.next - now) / sd);
-  let h = S.hist[0]; for (const x of S.hist) if (x.step <= st) h = x;
-  const pat = S.pats[h.cur]; if (!pat) return null;
+  let h = D.hist[0]; for (const x of D.hist) if (x.step <= st) h = x;
+  if (!h) return null;
+  const pat = D.pats[h.cur]; if (!pat) return null;
   return { st, cur: h.cur, pos: (((h.off + st - h.start) % pat.len) + pat.len) % pat.len, pat };
 }
 
 /* ---------- pads ---------- */
 function padBuf(p) {
   const sl = p.slice, useC = S.clean && sl.clean, k = useC ? 'cb' : 'rb';
-  if (!sl[k]) sl[k] = mkBuf(useC ? sl.clean : sl.raw, S.src.sr);
+  if (!sl[k]) sl[k] = mkBuf(useC ? sl.clean : sl.raw, sl.sr || S.src.sr);
   return sl[k];
 }
 function quantTime() {
@@ -1066,7 +1239,7 @@ function stopPads() { S.pads.forEach(p => p.lat = false); if (ctx) S.voices.slic
 function setTempo(b) {
   S.bpm = Math.max(50, Math.min(220, Math.round(b * 10) / 10));
   if (ctx) for (const v of S.voices) try { v.src.playbackRate.setValueAtTime((S.bpm / S.orig) * Math.pow(2, v.semi / 12), ctx.currentTime); } catch (e) {}
-  if (ctx && S.loopV) try { S.loopV.src.playbackRate.setValueAtTime(S.bpm / S.orig, ctx.currentTime); } catch (e) {}
+  for (const D of [S, S.B]) if (ctx && D && D.loopV) try { D.loopV.src.playbackRate.setValueAtTime(S.bpm / S.orig, ctx.currentTime); } catch (e) {}
   renderTempo();
 }
 
@@ -1116,44 +1289,62 @@ async function regrid() {
   S.kitBuf = null;
   S.orig = G.bpm; S.bpm = Math.round(G.bpm * 10) / 10; S.swing = G.swing;
   busy('Cutting pad samples', 0.9); await DSP.tick();
+  S.sliceCache = new Map();
   buildPads();
   const firstA = S.pats.findIndex(p => p.audio);
   S.sel = S.cur = firstA >= 0 ? firstA : S.pats.length > 1 ? 1 : 0; S.queued = null;
   $('#busy').hidden = true;
   renderAll();
   cleanPads();
+  if (S.B && S.B.ready) syncB();
   if (wasPlaying) play();
 }
+// the 8x8: all of A's pads, or with track B the top half from A and the bottom half from B
+function halfPlan(plan, base) {
+  const out = [];
+  [['bar', 0], ['half', 1], ['hit', 2]].forEach(([kind, r]) => plan.filter(p => p.kind === kind).filter((p, i) => i % 2 === 0).slice(0, 8).forEach(p => out.push(Object.assign({}, p, { row: base + r }))));
+  plan.filter(p => p.kind === 'key' && p.row === 6).forEach(p => out.push(Object.assign({}, p, { row: base + 3 })));
+  return out;
+}
 function buildPads() {
-  const plan = DSP.padPlan(S.F, S.G, S.key), map = new Map(), sr = S.src.sr;
+  let plan = DSP.padPlan(S.F, S.G, S.key);
+  if (hasB()) plan = halfPlan(plan, 0);
+  const sr = S.src.sr, seen = new Set();
   S.slices = [];
-  S.pads = plan.map(pl => {
+  S.padsA = plan.map(pl => {
     const k = pl.b + ':' + pl.beats;
-    let sl = map.get(k);
+    let sl = S.sliceCache.get(k);
     if (!sl) {
-      sl = { b: pl.b, beats: pl.beats, start: pl.start, dur: pl.dur, raw: DSP.shape(DSP.cut(S.src, pl.start, pl.dur, PRE, POST), sr, PRE, POST), clean: null };
+      sl = { b: pl.b, beats: pl.beats, start: pl.start, dur: pl.dur, raw: DSP.shape(DSP.cut(S.src, pl.start, pl.dur, PRE, POST), sr, PRE, POST), clean: null, deck: 'A' };
       sl.wave = wave(sl.raw[0]);
-      map.set(k, sl); S.slices.push(sl);
+      S.sliceCache.set(k, sl);
     }
-    return Object.assign({}, pl, { slice: sl, lat: false });
+    if (!seen.has(k)) { seen.add(k); S.slices.push(sl); }
+    return Object.assign({}, pl, { slice: sl, lat: false, deck: 'A' });
   });
-  S.cleaned = 0;
+  composePads();
+}
+function composePads() {
+  if (ctx) stopPads();
+  S.pads = S.padsA.concat(hasB() && S.B.pads ? S.B.pads : []);
+  S.cleaned = S.slices.filter(sl => sl.clean).length;
 }
 function getWorker() {
   if (worker !== null) return worker;
   try {
-    const code = $('#dsp').textContent + '\nonmessage=e=>{const d=e.data;const h=DSP.hpss(d.chs,d.sr,d.part);postMessage({id:d.id,h},h.map(c=>c.buffer));};';
+    const code = $('#dsp').textContent + '\nonmessage=e=>{const d=e.data;const h=DSP.run(d.chs,d.sr,d.ops);postMessage({id:d.id,h},h.map(c=>c.buffer));};';
     worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
     worker.onmessage = e => { const j = wjobs.get(e.data.id); if (j) { wjobs.delete(e.data.id); j.res(e.data.h); } };
-    worker.onerror = () => { worker = false; for (const [id, j] of wjobs) { wjobs.delete(id); j.res(DSP.hpss(j.chs, j.sr, j.part)); } };
+    worker.onerror = () => { worker = false; for (const [id, j] of wjobs) { wjobs.delete(id); j.res(DSP.run(j.chs, j.sr, j.ops)); } };
   } catch (e) { worker = false; }
   return worker;
 }
-function hpssAsync(chs, sr, part) {
+function dspAsync(chs, sr, ops) {
   const w = getWorker();
-  if (!w) return DSP.tick().then(() => DSP.hpss(chs, sr, part));
-  return new Promise(res => { const id = ++wid; wjobs.set(id, { res, chs, sr, part }); try { w.postMessage({ id, chs, sr, part }); } catch (e) { wjobs.delete(id); res(DSP.hpss(chs, sr, part)); } });
+  if (!w) return DSP.tick().then(() => DSP.run(chs, sr, ops));
+  return new Promise(res => { const id = ++wid; wjobs.set(id, { res, chs, sr, ops }); try { w.postMessage({ id, chs, sr, ops }); } catch (e) { wjobs.delete(id); res(DSP.run(chs, sr, ops)); } });
 }
+const hpssAsync = (chs, sr, part) => dspAsync(chs, sr, [['h', part]]);
 function matchPeak(out, ref) {
   let pr = 0, pc = 0;
   for (const c of ref) for (const v of c) pr = Math.max(pr, Math.abs(v));
@@ -1173,13 +1364,14 @@ async function cleanPads() {
     l.perc = DSP.shape(matchPeak(h.map(c => c.slice(pad, c.length - pad)), l.raw), sr, PRE, POST); l.pb = null;
     renderCards();
   }
-  for (const sl of S.slices) {
+  for (const sl of S.slices.slice()) {
     if (tok !== S.tok) return;
+    if (sl.clean) continue;
     let h;
     try { h = await hpssAsync(DSP.cut(S.src, sl.start, sl.dur, PRE, POST, pad), sr); } catch (e) { return; }
     if (tok !== S.tok) return;
     sl.clean = DSP.shape(matchPeak(h.map(c => c.slice(pad, c.length - pad)), sl.raw), sr, PRE, POST); sl.cb = null;
-    S.cleaned++; renderClean();
+    S.cleaned = S.slices.filter(x => x.clean).length; renderClean();
   }
 }
 function peaks(src) {
@@ -1196,6 +1388,172 @@ function wave(ch) {
   return v.map((m, i) => { const h = Math.max(0.6, m / mx * 10); return `<rect x="${i * 1.1}" y="${(10 - h) / 2}" width=".7" height="${h}" rx=".3"/>`; }).join('');
 }
 
+/* ---------- track B: analysed like A, then put in A's tempo, on A's bars and in A's key ---------- */
+const fmtBpm = b => { const r = Math.round(b * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const DEG = { min: ['1', '2', '♭3', '4', '5', '♭6', '♭7', '8'], maj: ['1', '2', '3', '4', '5', '6', '7', '8'] };
+// semitones that bring B's key onto A's (a minor key onto a major one through its relative major)
+function keyShift(KA, KB) {
+  let r = KB.root; if (KB.minor !== KA.minor) r = KB.minor ? (KB.root + 3) % 12 : (KB.root + 9) % 12;
+  return ((KA.root - r) % 12 + 18) % 12 - 6;
+}
+// B's drum steps onto A's steps (B's beat lasts k of A's beats)
+function mapLanes(lanes, k) {
+  if (k === 1) return lanes;
+  const o = {};
+  for (const c of LN) { const a = lanes[c], n = Math.max(1, Math.round(a.length * k)), y = new Float32Array(n); for (let i = 0; i < a.length; i++) if (a[i] > 0) { const j = Math.floor(i * k); if (j < n) y[j] = Math.max(y[j], a[i]); } o[c] = y; }
+  return o;
+}
+let bTok = 0;
+async function loadFileB(f) {
+  if (!f) return;
+  wake(); busy('Track B: decoding', 0.01);
+  try {
+    const ab = await f.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    const maxN = Math.min(buf.length, buf.sampleRate * 600), ch = [];
+    for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) ch.push(buf.getChannelData(i).slice(0, maxN));
+    await analyseB({ sr: buf.sampleRate, ch, name: f.name.replace(/\.[^.]+$/, '') || 'Track B' });
+  } catch (e) { $('#busy').hidden = true; toast("Couldn't read that file. Try an MP3, WAV or M4A."); }
+}
+async function analyseB(src) {
+  if (S.B) dropB(true);
+  const tok = ++bTok;
+  const B = S.B = { src, name: src.name, mult: 1, shift: 0, mute: { k: false, s: false, h: false }, pats: [], order: [], sel: -1, cur: -1, hist: [], queued: null, loopV: null, loopKey: null, ready: false, slices: [], loops: [], pads: [], tok: 0, done: 0 };
+  renderDecks();
+  const say = (m, p) => busy('Track B: ' + m.toLowerCase(), p);
+  say('Listening', 0.02); await DSP.tick();
+  B.F = await DSP.features(src, (p, m) => say(m, p * 0.85));
+  if (tok !== bTok) return;
+  B.T = DSP.tempo(B.F); B.key = DSP.key(B.F);
+  B.synth = S.synth && S.synth.sr === src.sr ? S.synth : Object.assign(DSP.synthKit(src.sr), { sr: src.sr });
+  await regridB(tok);
+}
+async function regridB(tok = bTok) {
+  const B = S.B; if (!B || !B.F) return;
+  busy('Track B: finding bars', 0.88); await DSP.tick();
+  const G = B.G = DSP.grid(B.F, { tempo: B.T, mult: B.mult, shift: B.shift });
+  const Nn = DSP.stepNorms(B.F, G), kit = DSP.extractKit(B.F, G, Nn);
+  DSP.kickMatch(B.F, G, Nn, kit);
+  busy('Track B: drum tracks', 0.94); await DSP.tick();
+  if (tok !== bTok || S.B !== B) return;
+  B.P = DSP.patterns(Nn, G);
+  B.LF = DSP.findLoops(B.F, G, B.P);
+  B.kitData = { song: { k: kit.k && kit.k.data, s: kit.s && kit.s.data, h: kit.h && kit.h.data }, synth: B.synth };
+  B.kitBuf = null;
+  B.plan = DSP.padPlan(B.F, G, B.key);
+  B.ready = true;
+  $('#busy').hidden = true;
+  syncB();
+  toast(`Track B is in sync: ${fmtBpm(B.G.bpm)} BPM played at A's tempo${B.semi ? ', moved ' + (B.semi > 0 ? 'up ' : 'down ') + Math.abs(B.semi) + ' to A\'s key' : ''}.`);
+}
+// everything of B that depends on A: tempo factor, drum tracks, pads
+function syncB() {
+  const B = S.B; if (!B || !B.ready || !S.G) return;
+  const bB = B.G.bpm; let k = 1;
+  for (const c of [0.5, 2]) if (Math.abs(Math.log2(bB * c / S.orig)) < Math.abs(Math.log2(bB * k / S.orig)) - 0.05) k = c;
+  B.k = k; B.tau = bB * k / S.orig; B.semi = S.keyMatch ? keyShift(S.key, B.key) : 0;
+  syncBDrums(); syncBPads();
+  applyMix(); renderAll();
+}
+function syncBDrums() {
+  const B = S.B, k = B.k, G = B.G, F = B.F, sr = B.src.sr, sdA = 60 / S.orig / 4, same = Math.abs(B.tau - 1) < 0.004 && k === 1;
+  const was = B.pats[B.sel] ? B.pats[B.sel].name : null;
+  if (ctx) endLoop(ctx.currentTime, B);
+  const lanesOf = (b, bars) => { const o = {}; for (const c of LN) o[c] = B.P.hits[c].slice(b * 16, (b + bars) * 16); return mapLanes(o, k); };
+  // B's sampled loops, a 16th at a time onto A's grid (B's own swing kept)
+  B.loops = B.LF.loops.map((l, i) => {
+    const n = l.bars * 16, inT = [], outT = [];
+    for (let j = 0; j <= n; j++) { inT.push(DSP.frameSec(F, DSP.stepFrame(G, l.b * 16 + j)) - l.start); outT.push((j + (j < n && (j & 1) ? G.swing : 0)) * k * sdA); }
+    const cut = DSP.cut(B.src, l.start, l.dur, PRE, POST);
+    return Object.assign({}, l, { name: 'L' + (i + 1), inT, outT, raw: DSP.shape(same ? cut : DSP.sliceStretch(cut, sr, inT, outT, PRE), sr, PRE, POST), perc: null, rb: null, pb: null });
+  });
+  const lp = B.loops.map(l => ({ name: l.name, audio: true, kind: l.kind, len: Math.round(l.bars * 16 * k), bars: l.bars * k, first: l.b, chunks: [], segs: [{ loop: l, at: 0, steps: Math.round(l.bars * 16 * k) }], lanes: lanesOf(l.b, l.bars) }));
+  if (B.loops.length >= 2) {
+    const seq = (B.loops.length >= 3 ? [0, 1, 0, 2] : [0, 0, 1, 0]).map(i => B.loops[i]), segs = [], lanes = { k: [], s: [], h: [] };
+    let at = 0;
+    for (const l of seq) { const st = Math.round(l.bars * 16 * k); segs.push({ loop: l, at, steps: st }); at += st; const ln = lanesOf(l.b, l.bars); for (const c of LN) lanes[c].push(...ln[c]); }
+    for (const c of LN) lanes[c] = Float32Array.from(lanes[c]);
+    lp.unshift({ name: 'Beat', audio: true, chain: true, len: at, bars: at / 16, first: seq[0].b, chunks: [], segs, lanes });
+  }
+  // B's kit-rebuilt tracks: steps, so they need no stretching
+  const kp = B.P.pats.map(p => { const lanes = mapLanes(p.lanes, k), q = Object.assign({}, p, { len: Math.max(1, Math.round(p.len * k)), lanes }); q.orig = {}; for (const c of LN) q.orig[c] = Float32Array.from(lanes[c]); return q; });
+  B.pats = kp.concat(lp); B.chunks = B.P.chunks;
+  B.order = B.pats.map((p, i) => i).filter(i => B.pats[i].audio).concat(B.pats.map((p, i) => i).filter(i => !B.pats[i].audio));
+  const keep = was ? B.pats.findIndex(p => p.name === was) : -1;
+  B.sel = B.cur = keep; B.queued = null; B.loopKey = null;
+  if (S.playing) B.hist = [{ step: S.step, cur: keep, start: S.step - (S.step % 16), off: 0 }];
+}
+function syncBPads() {
+  const B = S.B, K = S.keyMatch ? S.key : B.key, deg = K.minor ? DEG.min : DEG.maj, map = new Map();
+  B.slices = []; let ki = 0;
+  B.pads = halfPlan(B.plan, 4).map(pl => {
+    const key = pl.b + ':' + pl.beats;
+    let sl = map.get(key);
+    if (!sl) { sl = { b: pl.b, beats: pl.beats, start: pl.start, dur: pl.dur, raw: null, clean: null, sr: B.src.sr, deck: 'B', wave: '' }; map.set(key, sl); B.slices.push(sl); }
+    const o = Object.assign({}, pl, { slice: sl, lat: false, deck: 'B', beats: pl.beats * B.k });
+    if (pl.kind === 'key') { o.semi = K.scale[ki]; o.label = deg[ki]; ki++; }
+    return o;
+  });
+  B.tok++; B.done = 0;
+  buildPads();
+  bWork(B, B.tok);
+}
+// in the background: B's pads into A's tempo and key (the plain sample first, so the pads light up), the drums
+// pulled out of B's groove loops, then every pad again without its drums
+async function bWork(B, tok) {
+  const sr = B.src.sr, padS = sr > 32000 ? 4096 : 2048, ok = () => tok === B.tok && S.B === B;
+  const span = sl => { const len = Math.round((PRE + sl.dur + POST) * sr), s0 = Math.round(padS * B.tau); return [s0, s0 + Math.round(len * B.tau)]; };
+  for (const sl of B.slices) {
+    let h; try { h = await dspAsync(DSP.cut(B.src, sl.start, sl.dur, PRE, POST, padS), sr, [['pv', B.tau, B.semi], ['trim', ...span(sl)]]); } catch (e) { return; }
+    if (!ok()) return;
+    sl.raw = DSP.shape(h, sr, PRE, POST); sl.rb = null; sl.wave = wave(sl.raw[0]);
+    padReady(sl); renderClean();
+  }
+  for (const l of B.loops) {
+    if (l.kind !== 'pulled') continue;
+    let h; try { h = await dspAsync(DSP.cut(B.src, l.start, l.dur, PRE, POST, padS), sr, [['h', 'p'], ['trim', padS, -padS]]); } catch (e) { return; }
+    if (!ok()) return;
+    const same = Math.abs(B.tau - 1) < 0.004 && B.k === 1;
+    l.perc = DSP.shape(matchPeak(same ? h : DSP.sliceStretch(h, sr, l.inT, l.outT, PRE), l.raw), sr, PRE, POST); l.pb = null;
+    renderCards();
+  }
+  for (const sl of B.slices) {
+    let h; try { h = await dspAsync(DSP.cut(B.src, sl.start, sl.dur, PRE, POST, padS), sr, [['h'], ['pv', B.tau, B.semi], ['trim', ...span(sl)]]); } catch (e) { return; }
+    if (!ok()) return;
+    sl.clean = DSP.shape(matchPeak(h, sl.raw), sr, PRE, POST); sl.cb = null; B.done++;
+    renderClean();
+  }
+}
+function padReady(sl) { S.pads.forEach((p, i) => { if (p.slice !== sl) return; const el = S.padEls[i]; if (el) { el.disabled = false; const sv = el.querySelector('svg'); if (sv) sv.innerHTML = sl.wave; } }); }
+function dropB(keepUi) {
+  const B = S.B; if (!B) return;
+  B.tok++; bTok++;
+  if (ctx) { endLoop(ctx.currentTime, B); stopPads(); }
+  S.B = null; S.vd = 'A';
+  applyMix();
+  if (S.F) { buildPads(); renderPads(); }
+  if (!keepUi) { $('#busy').hidden = true; renderAll(); }
+}
+function renderDecks() {
+  const B = S.B, ready = hasB();
+  $('#bLoad').hidden = !!B; $('#bRemove').hidden = !B; $('#bTools').hidden = !ready; $('#bSync').hidden = !ready;
+  if (!B) { $('#bName').textContent = 'Track B'; $('#bMeta').textContent = "Add a second song. It plays in A's tempo, on A's bars and in A's key."; }
+  else if (!ready) { $('#bName').textContent = B.name; $('#bMeta').textContent = 'Analysing…'; }
+  else {
+    $('#bName').textContent = B.name;
+    const d = B.src.ch[0].length / B.src.sr;
+    $('#bMeta').textContent = `${B.key.name} · ${B.G.nBars} bars · ${fmtBpm(B.G.bpm)} BPM · ${fmtT(d)}`;
+    const feel = B.k === 2 ? ' (half time)' : B.k === 0.5 ? ' (double time)' : '', pc = Math.round((1 / B.tau - 1) * 100);
+    $('#bSync').innerHTML = `In sync with A: <b>${fmtBpm(B.G.bpm)} → ${fmtBpm(S.orig / B.k)} BPM</b>${feel}${pc ? ` (${pc > 0 ? '+' : ''}${pc}% speed, pitch kept)` : ''} · ` +
+      (S.keyMatch ? (B.semi ? `key <b>${B.key.name} → ${S.key.name}</b> (${B.semi > 0 ? '+' : ''}${B.semi} semitones)` : `key <b>already fits ${S.key.name}</b>`) : `key <b>${B.key.name}</b> (not moved)`) + '. Bars line up with A.';
+  }
+  $('#bKey').setAttribute('aria-pressed', S.keyMatch); $('#bKey').textContent = S.keyMatch ? 'Key: matched to A' : "Key: B's own";
+  $('#mixBox').hidden = !ready; $('#deckSeg').hidden = !ready; $('#padMix').hidden = !ready;
+  $$('[data-deck]').forEach(b => b.setAttribute('aria-pressed', b.dataset.deck === (VD() === S ? 'A' : 'B')));
+  $$('[data-ln]').forEach(g => g.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.src === S.lanes[g.dataset.ln])));
+  $('#xfade').value = $('#xfade2').value = Math.round(S.xf * 100);
+}
+
 /* ---------- rendering ---------- */
 const barSec = b => DSP.frameSec(S.F, S.G.bar0 + b * 4 * S.G.P);
 function renderTempo() {
@@ -1208,44 +1566,58 @@ function renderMeta() {
   const d = S.src.ch[0].length / S.src.sr, mm = Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0');
   $('#trackMeta').textContent = `${S.key.name} · ${S.G.nBars} bars · ${mm}`;
 }
-function cardInfo(p) {
+function cardInfo(p, D = S) {
   if (p.song) return `Whole song<br>${p.bars} bars`;
   if (p.chain) return `${p.bars} bars<br>${p.segs.map(g => g.loop.name).join(' ')}`;
   if (p.audio) {
     const l = p.segs[0].loop;
     return `${p.bars} bar${p.bars > 1 ? 's' : ''} · ${fmtT(l.start)}<br>${l.kind === 'break' ? 'drums alone' : l.perc ? 'drums pulled out' : 'pulling drums…'}`;
   }
-  return `${p.len / 16}-bar loop<br>from ${fmtT(barSec(p.first))}`;
+  const bs = b => DSP.frameSec(D.F, D.G.bar0 + b * 4 * D.G.P), bars = p.len / 16;
+  return `${Number.isInteger(bars) ? bars : bars.toFixed(1)}-bar loop<br>from ${fmtT(bs(p.first))}`;
 }
 function renderCards() {
-  const on = S.playing ? S.cur : S.sel, q = S.queued ? S.queued.idx : -1;
-  const card = i => { const p = S.pats[i]; return `<button type="button" class="pat${i === on ? ' on' : ''}${i === q ? ' q' : ''}${p.audio ? ' au' : ''}" data-p="${i}" style="--c:${pcol(i)}" aria-pressed="${i === on}"><span class="l"><i></i>${esc(p.name)}</span><small>${cardInfo(p)}</small></button>`; };
-  const au = S.order.filter(i => S.pats[i].audio), kit = S.order.filter(i => !S.pats[i].audio);
+  const D = VD(), isB = D !== S, on = S.playing ? D.cur : D.sel, q = D.queued ? D.queued.idx : -2;
+  const card = i => {
+    if (i === -1) return `<button type="button" class="pat off${on === -1 ? ' on' : ''}${q === -1 ? ' q' : ''}" data-p="-1" aria-pressed="${on === -1}"><span class="l">Off</span><small>no drums<br>from B</small></button>`;
+    const p = D.pats[i];
+    return `<button type="button" class="pat${i === on ? ' on' : ''}${i === q ? ' q' : ''}${p.audio ? ' au' : ''}" data-p="${i}" style="--c:${pcol(i, D)}" aria-pressed="${i === on}"><span class="l"><i></i>${esc(p.name)}</span><small>${cardInfo(p, D)}</small></button>`;
+  };
+  const au = D.order.filter(i => D.pats[i].audio), kit = D.order.filter(i => !D.pats[i].audio);
   $('#pats2').innerHTML = au.map(card).join('');
-  $('#pats').innerHTML = kit.map(card).join('');
+  $('#pats').innerHTML = (isB ? [-1] : []).concat(kit).map(card).join('');
   $('#sampRow').hidden = !au.length;
-  const br = S.loops.filter(l => l.kind === 'break'), pu = S.loops.filter(l => l.kind === 'pulled');
-  $('#loopNote').textContent = !S.loops.length ? '' : (br.length ? `Found ${br.length === 1 ? 'a drum break' : br.length + ' drum breaks'} where the drums play alone (${br.map(l => 'bar ' + (l.b + 1)).join(', ')}).` : 'No bars with the drums alone, so') + (pu.length ? `${br.length ? ' ' + pu.length + ' more loop' + (pu.length > 1 ? 's have' : ' has') : ' these loops have'} the drums pulled out of the full mix.` : '') + (S.pats.some(p => p.chain) ? ' Beat chains them.' : '');
-  $('#chips').innerHTML = S.order.map(i => { const p = S.pats[i]; return `<button type="button" class="${i === on ? 'on' : ''}${i === q ? ' q' : ''}" data-p="${i}" aria-label="Drum track ${esc(p.name)}">${esc(p.name)}</button>`; }).join('');
-  $('#layer').hidden = !(S.pats[S.sel] && S.pats[S.sel].audio);
+  const L = D.loops || [], br = L.filter(l => l.kind === 'break'), pu = L.filter(l => l.kind === 'pulled');
+  $('#loopNote').textContent = !L.length ? '' : (br.length ? `Found ${br.length === 1 ? 'a drum break' : br.length + ' drum breaks'} where the drums play alone (${br.map(l => 'bar ' + (l.b + 1)).join(', ')}).` : 'No bars with the drums alone, so') + (pu.length ? `${br.length ? ' ' + pu.length + ' more loop' + (pu.length > 1 ? 's have' : ' has') : ' these loops have'} the drums pulled out of the full mix.` : '') + (D.pats.some(p => p.chain) ? ' Beat chains them.' : '') + (isB ? " In A's tempo, a 16th at a time." : '');
+  // the chips over the pads: A's tracks, then B's
+  const onA = S.playing ? S.cur : S.sel, qA = S.queued ? S.queued.idx : -2;
+  let chips = S.order.map(i => { const p = S.pats[i]; return `<button type="button" class="${i === onA ? 'on' : ''}${i === qA ? ' q' : ''}" data-p="${i}" aria-label="Track A drum track ${esc(p.name)}">${esc(p.name)}</button>`; }).join('');
+  if (hasB()) {
+    const B = S.B, onB = S.playing ? B.cur : B.sel, qB = B.queued ? B.queued.idx : -2;
+    chips += '<span class="sep" aria-hidden="true">B</span>' + [-1].concat(B.order).map(i => `<button type="button" class="${i === onB ? 'on' : ''}${i === qB ? ' q' : ''}" data-pb="${i}" aria-label="Track B drum track ${i < 0 ? 'off' : esc(B.pats[i].name)}">${i < 0 ? 'Off' : esc(B.pats[i].name)}</button>`).join('');
+  }
+  $('#chips').innerHTML = chips;
+  $('#layer').hidden = !(D.pats[D.sel] && D.pats[D.sel].audio);
+  $$('[data-deck]').forEach(b => b.setAttribute('aria-pressed', b.dataset.deck === (isB ? 'B' : 'A')));
 }
 const fmtT = s => (s = Math.max(0, s), Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function gridView() {
-  const p = S.pats[S.sel]; if (!p) return null;
-  if (!p.song && !p.audio) return { p, base: 0, len: p.len, ro: false };
+  const D = VD(), p = D.pats[D.sel]; if (!p) return null;
+  if (!p.song && !p.audio) return { p, base: 0, len: p.len, ro: false, D };
   let ch = 0;
-  if (S.playing && S.ui >= 0) { const d = displayState(ctx.currentTime); if (d && d.cur === S.sel) ch = Math.floor(d.pos / 32); }
-  else if (p.song && S.songOff) ch = Math.floor(S.songOff / 32);
-  return { p, base: ch * 32, len: Math.min(32, p.len - ch * 32), ro: true, ch };
+  if (S.playing && S.ui >= 0) { const d = displayState(ctx.currentTime, D); if (d && d.cur === D.sel) ch = Math.floor(d.pos / 32); }
+  else if (p.song && D.songOff) ch = Math.floor(D.songOff / 32);
+  return { p, base: ch * 32, len: Math.min(32, p.len - ch * 32), ro: true, ch, D };
 }
 function renderGrid() {
-  const v = gridView(); if (!v) { $('#grid').innerHTML = ''; return; }
+  const v = gridView();
+  if (!v) { $('#grid').innerHTML = ''; $('#gridNote').textContent = VD() !== S ? "Track B's drums are off. Pick one of B's drum tracks to mix it in." : ''; $('#resetPat').hidden = true; S.nowCells = []; return; }
   S.gridBase = v.base; S.gridCh = v.ch;
   let html = '';
-  for (let bar = 0; bar < v.len / 16; bar++) {
+  for (let bar = 0; bar < Math.max(1, Math.ceil(v.len / 16)); bar++) {
     html += `<div class="blk${v.ro ? ' ro' : ''}">${v.len > 16 || v.p.len > 32 ? `<span>${v.p.song ? 'Song bar ' + (v.base / 16 + bar + 1) : 'Bar ' + (v.base / 16 + bar + 1)}</span>` : ''}`;
     for (const c of LN) {
-      html += `<div class="lane" style="--lc:var(--${c})"><button type="button" data-mute="${c}" aria-pressed="${S.mute[c]}"><i></i>${LNAME[c]}</button><div class="cells">`;
+      html += `<div class="lane" style="--lc:var(--${c})"><button type="button" data-mute="${c}" aria-pressed="${v.D.mute[c]}"><i></i>${LNAME[c]}</button><div class="cells">`;
       for (let j = 0; j < 16; j++) {
         const i = bar * 16 + j, val = v.p.lanes[c][v.base + i] || 0;
         html += `<button type="button" data-c="${c}" data-i="${i}" class="${val > 0 ? 'x' : ''}" style="--v:${val.toFixed(2)}" aria-label="${LNAME[c]} step ${j + 1}${val > 0 ? ' on' : ''}"${v.ro ? ' tabindex="-1"' : ''}></button>`;
@@ -1255,26 +1627,34 @@ function renderGrid() {
     html += '</div>';
   }
   $('#grid').innerHTML = html;
-  $('#gridNote').textContent = v.p.audio ? 'Sampled straight from the song: the steps show what the loop plays. Kit on top layers the kit drums over it (lane names mute them).' : v.ro ? 'Whole song follows the original arrangement. Tap the map to jump to a part.' : 'Tap steps to edit. Tap a lane name to mute it.';
+  $('#gridNote').textContent = (v.D !== S ? 'Track B · ' : '') + (v.p.audio ? 'Sampled straight from the song: the steps show what the loop plays. Kit on top layers the kit drums over it (lane names mute them).' : v.ro ? 'Whole song follows the original arrangement.' + (v.D === S ? ' Tap the map to jump to a part.' : '') : 'Tap steps to edit. Tap a lane name to mute it.');
   $('#resetPat').hidden = v.ro;
   $('#layer').hidden = !v.p.audio;
   S.nowCells = [];
 }
 function renderPads() {
-  $('#padgrid').innerHTML = S.pads.map((p, i) => `<button type="button" class="pad" data-pad="${i}" style="--rc:${ROWCOL[p.row]}" aria-label="${p.kind === 'key' ? 'Keys ' + (p.row === 6 ? 'A' : 'B') + ' degree ' + p.label : p.kind + ' from bar ' + p.label}"><span>${esc(p.label)}</span><svg viewBox="0 0 24 10" preserveAspectRatio="none">${p.slice.wave}</svg></button>`).join('');
+  const two = hasB(), col = p => (two ? ABCOL : ROWCOL)[p.row];
+  const pad = (p, i) => `<button type="button" class="pad" data-pad="${i}" style="--rc:${col(p)}"${p.slice.raw ? '' : ' disabled'} aria-label="Track ${p.deck} ${p.kind === 'key' ? 'keys, degree ' + p.label : p.kind + ' from bar ' + p.label}"><span>${esc(p.label)}</span><svg viewBox="0 0 24 10" preserveAspectRatio="none">${p.slice.wave || ''}</svg></button>`;
+  let html = '';
+  S.pads.forEach((p, i) => {
+    if (two && (i === 0 || p.deck !== S.pads[i - 1].deck)) html += `<div class="padsep"><span class="dtag sm${p.deck === 'B' ? ' b' : ''}">${p.deck}</span><span>${esc(p.deck === 'B' ? S.B.name : S.src.name)}</span></div>`;
+    html += pad(p, i);
+  });
+  $('#padgrid').innerHTML = html;
+  S.padEls = $$('#padgrid [data-pad]');
   S.padState = S.pads.map(() => '');
-  $('#legend').innerHTML = LEG.map(([n, r]) => `<li><i style="--rc:${ROWCOL[r]}"></i>${n}</li>`).join('');
+  $('#legend').innerHTML = (two ? LEG2 : LEG).map(([n, r]) => `<li><i style="--rc:${(two ? ABCOL : ROWCOL)[r]}"></i>${n}</li>`).join('');
 }
 function renderClean() {
-  const n = S.slices.length, d = S.cleaned;
-  $('#cleanStat').innerHTML = !n ? '' : d < n ? `<span>Removing drums from the pad samples ${d}/${n}</span><span class="bar"><i style="width:${Math.round(d / n * 100)}%"></i></span>` : '<span>Pads are ready: drums removed from every sample.</span>';
+  const B = hasB() ? S.B : null, n = S.slices.length + (B ? B.slices.length * 2 : 0), d = S.cleaned + (B ? B.slices.filter(x => x.raw).length + B.done : 0);
+  $('#cleanStat').innerHTML = !n ? '' : d < n ? `<span>${B ? 'Putting B in time and key, removing drums' : 'Removing drums from the pad samples'} ${d}/${n}</span><span class="bar"><i style="width:${Math.round(d / n * 100)}%"></i></span>` : `<span>Pads are ready: drums removed from every sample${B ? ", B's in A's tempo and key" : ''}.</span>`;
 }
 function renderKitNote() {
   const k = S.kitCount, miss = LN.filter(c => !k[c]);
   $('#kitNote').textContent = `Kit sampled from the song: ${LN.filter(c => k[c]).map(c => `${LNAME[c].toLowerCase()} (${k[c]} hits averaged)`).join(', ') || 'no clear hits'}.` + (miss.length ? ` No clean ${miss.map(c => LNAME[c].toLowerCase()).join('/')} found, so the synth one fills in.` : '');
 }
 function renderAll() {
-  renderTempo(); renderMeta(); renderCards(); renderGrid(); renderPads(); renderClean(); renderKitNote();
+  renderTempo(); renderMeta(); renderDecks(); renderCards(); renderGrid(); renderPads(); renderClean(); renderKitNote();
   $('#swing').value = Math.round(S.swing * 100);
   drawStatic();
 }
@@ -1345,7 +1725,7 @@ function drawOverlay(force) {
     const x = X(barSec(S.songOff / 16)); c.fillStyle = '#ff5a3c'; c.fillRect(x - 1, 0, 2, h);
   }
   for (const v of S.voices) {
-    if (now < v.t0 || now > v.t1) continue;
+    if (now < v.t0 || now > v.t1 || v.p.deck === 'B') continue;
     const sl = v.p.slice, x0 = X(sl.start), x1 = X(sl.start + sl.dur);
     c.strokeStyle = ROWCOL[v.row]; c.lineWidth = 2; c.strokeRect(x0, 3, Math.max(3, x1 - x0), h - 10);
     c.fillStyle = ROWCOL[v.row]; c.globalAlpha = 0.35;
@@ -1363,23 +1743,25 @@ function frame() {
     const d = displayState(now);
     if (d && d.st !== S.ui) {
       S.ui = d.st;
-      if (d.cur !== S.shownCur) { S.shownCur = d.cur; renderCards(); renderGrid(); }
-      else if (!!S.queued !== S.shownQ) renderCards();
-      S.shownQ = !!S.queued;
+      const D = VD(), dv = D === S ? d : displayState(now, D), dB = hasB() ? displayState(now, S.B) : null;
+      const sig = d.cur + '|' + (dB ? dB.cur : -1), qs = !!S.queued || !!(S.B && S.B.queued);
+      if (sig !== S.shownCur) { S.shownCur = sig; renderCards(); renderGrid(); }
+      else if (qs !== S.shownQ) renderCards();
+      S.shownQ = qs;
       const bar = Math.floor(d.pos / 16), beat = Math.floor((d.pos % 16) / 4) + 1;
       $('#posVal').textContent = `${bar + 1}.${beat}`;
       $('#posLbl').textContent = d.pat.song ? 'song · bar.beat' : `${d.pat.name} · bar.beat`;
       $('#pos2').innerHTML = `${bar + 1}.${beat}<small>${$('#bpmVal').textContent} BPM</small>`;
-      if (d.cur === S.sel) {
-        if ((d.pat.song || d.pat.len > 32) && Math.floor(d.pos / 32) !== S.gridCh) renderGrid();
-        const rel = d.pos - (S.gridBase || 0);
+      if (dv && dv.cur === D.sel) {
+        if ((dv.pat.song || dv.pat.len > 32) && Math.floor(dv.pos / 32) !== S.gridCh) renderGrid();
+        const rel = dv.pos - (S.gridBase || 0);
         (S.nowCells || []).forEach(el => el.classList.remove('now'));
         S.nowCells = rel >= 0 && rel < 32 ? $$(`#grid [data-i="${rel}"]`) : [];
         S.nowCells.forEach(el => el.classList.add('now'));
       } else { (S.nowCells || []).forEach(el => el.classList.remove('now')); S.nowCells = []; }
     }
   }
-  const els = $('#padgrid').children;
+  const els = S.padEls;
   for (let i = 0; i < S.pads.length; i++) {
     const p = S.pads[i]; let st = p.lat ? ' lat' : '';
     for (const v of S.voices) if (v.p === p) { if (now >= v.t0 && now < v.t1) { st += ' on'; break; } if (now < v.t0) st += ' wait'; }
@@ -1409,6 +1791,21 @@ async function loadFile(f) {
 $('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
 $('#loadLbl').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
 $('#demoBtn').addEventListener('click', () => analyse(DSP.demoSong(44100)));
+// track B
+$('#fileB').addEventListener('change', e => { loadFileB(e.target.files[0]); e.target.value = ''; });
+$('#loadLblB').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileB').click(); } });
+$('#demoB').addEventListener('click', () => { wake(); analyseB(DSP.demoSong(44100, 96, 2)); });
+$('#bRemove').addEventListener('click', () => dropB());
+$('#bKey').addEventListener('click', () => { S.keyMatch = !S.keyMatch; if (hasB()) { S.B.semi = S.keyMatch ? keyShift(S.key, S.B.key) : 0; syncBPads(); renderDecks(); renderPads(); renderClean(); } });
+$$('[data-bgrid]').forEach(b => b.addEventListener('click', () => {
+  const B = S.B; if (!hasB()) return; const a = b.dataset.bgrid;
+  if (a === 'half') B.mult = Math.max(0.25, B.mult / 2); else if (a === 'double') B.mult = Math.min(4, B.mult * 2); else B.shift += a === 'left' ? -1 : 1;
+  B.ready = false; regridB();
+}));
+$$('[data-deck]').forEach(b => b.addEventListener('click', () => { S.vd = b.dataset.deck; renderCards(); renderGrid(); }));
+const onMix = e => { S.xf = e.target.value / 100; $('#xfade').value = $('#xfade2').value = e.target.value; applyMix(); };
+$('#xfade').addEventListener('input', onMix); $('#xfade2').addEventListener('input', onMix);
+$$('[data-ln]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b) return; S.lanes[g.dataset.ln] = b.dataset.src; g.querySelectorAll('[data-src]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
 const togglePlay = () => S.playing ? stop() : play();
 $('#play').addEventListener('click', togglePlay); $('#play2').addEventListener('click', togglePlay);
 $('#bpmDown').addEventListener('click', () => setTempo(Math.round(S.bpm) - 1));
@@ -1422,7 +1819,7 @@ $$('[data-grid]').forEach(b => b.addEventListener('click', () => {
 }));
 $$('[data-sw]').forEach(b => b.addEventListener('click', () => { S.sw = b.dataset.sw; $$('[data-sw]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
 $$('[data-kit]').forEach(b => b.addEventListener('click', () => { S.kit = b.dataset.kit; $$('[data-kit]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
-$$('[data-hear]').forEach(b => b.addEventListener('click', () => { if (!S.kitData) return; wake(); playDrum(b.dataset.hear, ctx.currentTime + 0.01, 1); }));
+$$('[data-hear]').forEach(b => b.addEventListener('click', () => { const D = VD(); if (!D.kitData) return; wake(); playDrum(b.dataset.hear, ctx.currentTime + 0.01, 1, D); }));
 $$('[data-q]').forEach(b => b.addEventListener('click', () => { S.quant = b.dataset.q; $$('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
 $('#latch').addEventListener('click', e => { S.latch = !S.latch; e.currentTarget.setAttribute('aria-pressed', S.latch); if (!S.latch) S.pads.forEach(p => p.lat = false); });
 $('#cleanTog').addEventListener('click', e => { S.clean = !S.clean; e.currentTarget.setAttribute('aria-pressed', S.clean); e.currentTarget.textContent = S.clean ? 'Drums removed' : 'Drums kept'; });
@@ -1430,19 +1827,20 @@ $('#stopPads').addEventListener('click', stopPads);
 $('#swing').addEventListener('input', e => S.swing = e.target.value / 100);
 $('#dVol').addEventListener('input', e => { S.vol.d = e.target.value / 100; if (drumBus) drumBus.gain.value = S.vol.d; });
 $('#pVol').addEventListener('input', e => { S.vol.p = e.target.value / 100; if (padBus) padBus.gain.value = S.vol.p; });
-$('#resetPat').addEventListener('click', () => { const p = S.pats[S.sel]; if (!p || p.song) return; for (const c of LN) p.lanes[c].set(p.orig[c]); renderGrid(); });
-const onPick = e => { const b = e.target.closest('[data-p]'); if (b) choose(+b.dataset.p); };
-$('#pats').addEventListener('click', onPick); $('#pats2').addEventListener('click', onPick); $('#chips').addEventListener('click', onPick);
+$('#resetPat').addEventListener('click', () => { const D = VD(), p = D.pats[D.sel]; if (!p || p.song || !p.orig) return; for (const c of LN) p.lanes[c].set(p.orig[c]); renderGrid(); });
+const onPick = e => { const b = e.target.closest('[data-p]'); if (b) choose(+b.dataset.p, 0, VD()); };
+$('#pats').addEventListener('click', onPick); $('#pats2').addEventListener('click', onPick);
+$('#chips').addEventListener('click', e => { const a = e.target.closest('[data-p]'), b = e.target.closest('[data-pb]'); if (a) choose(+a.dataset.p); else if (b && S.B) choose(+b.dataset.pb, 0, S.B); });
 $('#layer').addEventListener('click', e => { S.layer = !S.layer; e.currentTarget.setAttribute('aria-pressed', S.layer); });
 $('#grid').addEventListener('click', e => {
-  const m = e.target.closest('[data-mute]');
-  if (m) { const c = m.dataset.mute; S.mute[c] = !S.mute[c]; $$(`[data-mute="${c}"]`).forEach(x => x.setAttribute('aria-pressed', S.mute[c])); return; }
+  const D = VD(), m = e.target.closest('[data-mute]');
+  if (m) { const c = m.dataset.mute; D.mute[c] = !D.mute[c]; $$(`[data-mute="${c}"]`).forEach(x => x.setAttribute('aria-pressed', D.mute[c])); return; }
   const b = e.target.closest('[data-c]'); if (!b) return;
-  const p = S.pats[S.sel]; if (!p || p.song) return;
+  const p = D.pats[D.sel]; if (!p || p.song || p.audio) return;
   const c = b.dataset.c, i = +b.dataset.i, on = p.lanes[c][i] > 0;
   p.lanes[c][i] = on ? 0 : 0.9;
   b.classList.toggle('x', !on); b.style.setProperty('--v', on ? 0 : 0.9);
-  if (!on && !S.playing) { wake(); kitBufs(); playDrum(c, ctx.currentTime + 0.01, 0.9); }
+  if (!on && !S.playing) { wake(); kitBufs(D); playDrum(c, ctx.currentTime + 0.01, 0.9, D); }
 });
 const pg = $('#padgrid');
 pg.addEventListener('pointerdown', e => { const b = e.target.closest('[data-pad]'); if (!b) return; e.preventDefault(); padPress(+b.dataset.pad); });
@@ -1472,11 +1870,12 @@ let dragN = 0;
 addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { dragN++; $('#drop').hidden = false; } });
 addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('#drop').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop').hidden = true; const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop').hidden = true; const f = e.dataTransfer.files[0]; if (!f) return; if (e.target.closest && e.target.closest('#deckB')) loadFileB(f); else loadFile(f); });
 const ro = new ResizeObserver(() => drawStatic()); ro.observe(cv);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawStatic());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && S.playing && ctx.state !== 'running') ctx.resume().catch(() => {}); });
 
+window.__jam = { S, choose, VD };   // for tests
 analyse(DSP.demoSong(44100));
 }
 </script>
