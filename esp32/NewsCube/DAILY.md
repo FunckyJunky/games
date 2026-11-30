@@ -118,8 +118,9 @@ Rules (the checker tests them):
   `gyro() tone(hz, ms, vol) beep(name) ms() clock()`. Colours are numbers `0xRRGGBB`. Text: size 1 (15 x 32 per letter,
   all letters), 2 (20 x 42, plain A-Z/digits), 3 (60 x 96, digits only).
 - Never call `exit fps save load stayAwake` (they belong to the paper). Keep the **top-left corner (0-76 px)** free: the
-  paper's quit button is there. Keep drawing under ~300 calls a frame (Duktape is small). The screen has round corners:
-  keep important things 30 px from the edges.
+  paper's quit button is there. Keep drawing under ~300 calls a frame (Duktape is small). The screen has round corners
+  (radius ~56 px): keep important things 30 px from the edges, and out of the corners (the check's screenshots
+  show them black).
 - Example: `public/news/days/2026-11-30.js` (Fog Landing).
 
 ## 5. Check it: `python3 tools/news-check.py DATE`

@@ -255,11 +255,14 @@ def sim(date, d):
     try:
         from PIL import Image, ImageDraw
         fs = sorted(f for f in os.listdir(OUT) if f.endswith('.ppm'))
-        for f in fs: Image.open(os.path.join(OUT, f)).save(os.path.join(OUT, f[:-4] + '.png'))
+        # the screen has round corners (~56 px): black them out, as the cube shows it, so cut-off things show up
+        mask = Image.new('L', (480, 480), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, 479, 479], radius=56, fill=255)
+        black = Image.new('RGB', (480, 480), (0, 0, 0))
+        for f in fs: Image.composite(Image.open(os.path.join(OUT, f)).convert('RGB'), black, mask).save(os.path.join(OUT, f[:-4] + '.png'))
         cols = 6; rows = (len(fs) + cols - 1) // cols; W = 240
         sh = Image.new('RGB', (cols * (W + 6), rows * (W + 20)), (40, 40, 40)); dr = ImageDraw.Draw(sh)
         for i, f in enumerate(fs):
-            im = Image.open(os.path.join(OUT, f)).resize((W, W)); x = (i % cols) * (W + 6); y = (i // cols) * (W + 20)
+            im = Image.open(os.path.join(OUT, f[:-4] + '.png')).resize((W, W)); x = (i % cols) * (W + 6); y = (i // cols) * (W + 20)
             sh.paste(im, (x, y + 18)); dr.text((x + 2, y + 3), f[:-4], fill=(255, 255, 0))
         sh.save(os.path.join(OUT, 'sheet.png'))
         for f in fs: os.remove(os.path.join(OUT, f))

@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.3';
+var APPV = '3.4';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -837,8 +837,8 @@ function drawReel() {
   if (r.pause) { rect(120, 142, 240, 126, FILM); frame(120, 142, 240, 126, CAP2); rect(214, 158, 20, 62, CAP); rect(246, 158, 20, 62, CAP); PT('paused · tap to go on', 240, 230, CAP, ITAL, 1); }
 }
 function reelHead(it) {
-  ring(36, 25, 15, CAP2, 2); line(30, 19, 42, 31, CAP2); line(42, 19, 30, 31, CAP2);
-  PT('NEWSREEL', 64, 12, CAP, BOLD, 0);
+  ring(46, 27, 14, CAP2, 2); line(40, 21, 52, 33, CAP2); line(52, 21, 40, 33, CAP2);
+  PT('NEWSREEL', 70, 14, CAP, BOLD, 0);
   var n = reel.its.length, w = 180 / n;
   for (var i = 0; i < n; i++) {
     var x = 190 + i * w, f = i < reel.i ? 1 : i > reel.i ? 0 : clamp(reel.t / reel.R.len, 0, 1);
@@ -859,7 +859,7 @@ function tri(x, yc, h, col) {        // a "play" triangle (the newspaper type ha
 }
 function reelTouch(type, x, y) {
   if (type != 'tap') return;
-  if (x < 76 && y < 60) { stopReel(); return; }
+  if (x < 86 && y < 64) { stopReel(); return; }
   reel.pause = !reel.pause; beep('key');
   if (reel.voice) apause(reel.pause);
 }
@@ -959,15 +959,18 @@ function drawChips(y) {
 function drawCover() {
   var c = now(), d = pack ? pack.date : today();
   PT('The Daily Cube', 240, 0, INK, MAST, 1);
-  if (240 - PW('The Daily Cube', MAST) / 2 > 72) {      // the ears
+  // the masthead's "ears" (low and inward: the screen has round corners): the weather now, your points
+  if (240 - PW('The Daily Cube', MAST) / 2 > 72) {
     var w = wxCur();
-    if (w) { wxIcon(w.c, 40, 17, 11, w.d); PT(deg(w.t), 40, 31, INK, BOLD, 1); }
-    PT(c ? pad(c.h) + ':' + pad(c.m) : '', 440, 8, INK, BOLD, 1);
-    if (doneCount()) PT(total() + '', 440, 31, RED, ITAL, 1);
+    if (w) { wxIcon(w.c, 52, 25, 10, w.d); PT(deg(w.t), 52, 37, INK, BOLD, 1); }
+    if (doneCount()) { PT(total() + '', 428, 22, RED, BOLD, 1); PT('pts', 428, 40, INK2, ITAL, 1); }
   }
   rule(30, 61, 420, 3); rule(30, 66, 420, 1);
-  PT(niceDate(d), 30, 70, INK, BOLD, 0);
-  PT('No. ' + issueNo(d), 450, 69, INK2, ITAL, 2);
+  // the date line: the date, the issue, the time
+  var dl = niceDate(d), dw = PW(dl, BOLD), tm = c ? pad(c.h) + ':' + pad(c.m) : '', tw = PW(tm, BOLD), no = 'No. ' + issueNo(d);
+  PT(dl, 30, 70, INK, BOLD, 0);
+  if (30 + dw + 10 + PW(no, ITAL) + 14 + tw <= 450) PT(no, 30 + dw + 10, 69, INK2, ITAL, 0);
+  if (tm) PT(tm, 450, 70, INK, BOLD, 2);
   rule(30, 93, 420, 1);
   if (!pack) {
     var y = 140;
