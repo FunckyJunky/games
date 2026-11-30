@@ -61,6 +61,7 @@ pre{margin:6px 0;color:#bcd2ff;white-space:pre-wrap;overflow-wrap:anywhere}
 #worldBtns,#flightOpts,label:has(#iUrl){display:none!important}
 #fsBtn{top:auto!important;bottom:14px;opacity:.55}
 .apphost #fsBtn{display:none!important}
+.apphost #toast{bottom:auto;top:96px;font-size:12px;padding:6px 10px;max-width:min(440px,60vw);background:rgba(5,11,34,.75)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
@@ -1360,10 +1361,12 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     skyMesh.material.uniforms.sunPosition.value.copy(sunDir); envSky.material.uniforms.sunPosition.value.copy(sunDir);
     const el = sunDir.y, day = clamp01((el + 0.04) / 0.22), gold = 1 - clamp01(Math.abs(el - 0.06) / 0.16);
     nightK = 1 - clamp01((el + 0.03) / 0.12);
+    const tw = clamp01((el + 0.12) / 0.14) * (1 - day); earth.twilight = tw;   // civil twilight: bright enough to see without the sun
     const shade = Math.max(0.08, 1 - 0.88 * Math.pow(wx.cloud, 1.6) * (1 + 0.1 * wx.dark)), dim = 1 - 0.45 * wx.dark;
     sun.color.setRGB(1, 0.8 + 0.2 * (1 - gold), 0.62 + 0.38 * (1 - gold)); sun.intensity = 4.8 * day * shade; scene.environmentIntensity = (0.4 + 0.25 * nightK) * (1 + 0.6 * cs) * dim;
-    hemi.color.setRGB(0.85 - 0.5 * nightK, 0.9 - 0.45 * nightK, 1); hemi.groundColor.setHex(0x5a5040); hemi.intensity = (0.05 + 0.12 * day) * (1 + 2.2 * cs) * dim;
-    renderer.toneMappingExposure = (0.6 + 0.25 * day + 0.5 * nightK) * (1 + 0.18 * cs);
+    hemi.color.setRGB(0.85 - 0.4 * nightK + 0.12 * tw, 0.9 - 0.32 * nightK + 0.06 * tw, 1); hemi.groundColor.setHex(0x5a5040);
+    hemi.intensity = ((0.05 + 0.12 * day) * (1 + 2.2 * cs) + 1.1 * tw * (1 - 0.3 * cs) + (0.34 + 0.08 * cs) * nightK * (1 - tw)) * dim;
+    renderer.toneMappingExposure = (0.6 + 0.25 * day + 0.85 * nightK + 0.55 * tw) * (1 + 0.18 * cs * day);
     for (const m of litMats) m.emissiveIntensity = 1.2 * Math.max(nightK, 0.55 * wx.dark * day);
     stars.visible = nightK > 0.55 && wx.cloud < 0.6; stars.scale.setScalar(50);
     try { if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0, 0.1, 3000); scene.environment = envRT.texture; } catch (e) { console.warn('env', e); }
@@ -1572,9 +1575,10 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       launch();
     });
   }
+  earth.toLL = (x, z) => toLL(x, z);   // in the frame of the world being loaded
   const bbLL = (x0, z0, x1, z1) => { const [s, w] = toLL(x0, z1), [n, e] = toLL(x1, z0); return [s, w, n, e].map(v => v.toFixed(6)).join(','); };
-  const qInner = b => `[out:json][timeout:120][maxsize:536870912];(way["building"](${b});relation["building"](${b});way["building:part"](${b});relation["building:part"](${b});way["highway"](${b});way["railway"~"^(rail|tram|light_rail|subway|narrow_gauge|monorail)$"](${b});way["waterway"](${b});way["natural"~"^(water|wood|scrub|heath|grassland|wetland|sand|beach|tree_row|bare_rock|scree|glacier|coastline)$"](${b});relation["natural"~"^(water|wood|scrub|heath|grassland|wetland|glacier)$"](${b});way["landuse"](${b});relation["landuse"](${b});way["leisure"~"^(park|garden|pitch|playground|golf_course|nature_reserve|common|dog_park|stadium|swimming_pool)$"](${b});relation["leisure"~"^(park|garden|golf_course|nature_reserve)$"](${b});way["water"](${b});relation["water"](${b});node["natural"="tree"](${b});way["barrier"~"^(wall|hedge|fence|city_wall|retaining_wall)$"](${b});way["amenity"="parking"](${b});way["place"="square"](${b});way["area:highway"](${b}););out geom qt;`;
-  const OUTER_REST = b => `(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service|motorway_link|trunk_link|primary_link|secondary_link|track|footway|cycleway|path)$"](${b});way["railway"~"^(rail|light_rail|tram|subway)$"](${b});way["waterway"~"^(river|canal|stream)$"](${b});way["natural"~"^(water|wood|scrub|heath|coastline|glacier|bare_rock)$"](${b});relation["natural"~"^(water|wood|scrub)$"](${b});way["landuse"~"^(forest|grass|meadow|reservoir|basin|recreation_ground|cemetery|allotments|orchard|vineyard|village_green)$"](${b});relation["landuse"~"^(forest|reservoir|grass|meadow)$"](${b});way["leisure"~"^(park|garden|golf_course|nature_reserve|pitch)$"](${b});relation["leisure"~"^(park|nature_reserve)$"](${b});way["water"](${b});relation["water"](${b}););out geom qt;`;
+  const qInner = b => `[out:json][timeout:120][maxsize:536870912];(way["building"](${b});relation["building"](${b});way["building:part"](${b});relation["building:part"](${b});way["highway"](${b});way["railway"~"^(rail|tram|light_rail|subway|narrow_gauge|monorail)$"](${b});node["railway"~"^(station|halt)$"](${b});way["waterway"](${b});way["natural"~"^(water|wood|scrub|heath|grassland|wetland|sand|beach|tree_row|bare_rock|scree|glacier|coastline)$"](${b});relation["natural"~"^(water|wood|scrub|heath|grassland|wetland|glacier)$"](${b});way["landuse"](${b});relation["landuse"](${b});way["leisure"~"^(park|garden|pitch|playground|golf_course|nature_reserve|common|dog_park|stadium|swimming_pool)$"](${b});relation["leisure"~"^(park|garden|golf_course|nature_reserve)$"](${b});way["water"](${b});relation["water"](${b});node["natural"="tree"](${b});way["barrier"~"^(wall|hedge|fence|city_wall|retaining_wall)$"](${b});way["amenity"="parking"](${b});way["place"="square"](${b});way["area:highway"](${b}););out geom qt;`;
+  const OUTER_REST = b => `(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service|motorway_link|trunk_link|primary_link|secondary_link|track|footway|cycleway|path)$"](${b});way["railway"~"^(rail|light_rail|tram|subway)$"](${b});node["railway"~"^(station|halt)$"](${b});way["waterway"~"^(river|canal|stream)$"](${b});way["natural"~"^(water|wood|scrub|heath|coastline|glacier|bare_rock)$"](${b});relation["natural"~"^(water|wood|scrub)$"](${b});way["landuse"~"^(forest|grass|meadow|reservoir|basin|recreation_ground|cemetery|allotments|orchard|vineyard|village_green)$"](${b});relation["landuse"~"^(forest|reservoir|grass|meadow)$"](${b});way["leisure"~"^(park|garden|golf_course|nature_reserve|pitch)$"](${b});relation["leisure"~"^(park|nature_reserve)$"](${b});way["water"](${b});relation["water"](${b}););out geom qt;`;
   // lean version: plain buildings without their tags (they are the bulk of the data), tagged ones (height/levels) in full
   const qOuterLean = b => `[out:json][timeout:180][maxsize:536870912];way["building"](${b})->.all;(way.all["building:levels"];way.all["height"];)->.tall;(.all; - .tall;)->.plain;.plain out skel geom qt;.tall out geom qt;` + OUTER_REST(b);
   const qOuterPlain = b => `[out:json][timeout:180][maxsize:536870912];(way["building"](${b}););out geom qt;` + OUTER_REST(b);
@@ -1643,7 +1647,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     const F = [], proj = g => g.map(p => toXZ(p.lat, p.lon));
     for (const el of json.elements || []) {
       const t = el.tags || (skelIsBuilding && el.type === 'way' ? { building: 'yes' } : null); if (!t) continue;
-      if (el.type === 'node') { if (t.natural === 'tree' && el.lat != null) F.push({ id: 'n' + el.id, t, pt: toXZ(el.lat, el.lon), tree: true }); continue; }
+      if (el.type === 'node') { if (t.natural === 'tree' && el.lat != null) F.push({ id: 'n' + el.id, t, pt: toXZ(el.lat, el.lon), tree: true }); else if ((t.railway === 'station' || t.railway === 'halt') && el.lat != null) (F.stations || (F.stations = [])).push({ id: 'n' + el.id, t, pt: toXZ(el.lat, el.lon), station: true }); continue; }
       if (el.type === 'way' && el.geometry && el.geometry.length > 1) {
         const pts = proj(el.geometry), closed = el.geometry.length > 3 && keyLL(el.geometry[0]) === keyLL(el.geometry[el.geometry.length - 1]);
         F.push({ id: 'w' + el.id, t, pts, closed, outers: closed ? [pts] : [], inners: [] });
@@ -2132,6 +2136,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       let nB = 0, nT = 0; const seen = new Set(), FI = osm instanceof Error ? [] : features(osm, false);
       if (osm instanceof Error) toast('Buildings: ' + osm.message, 7000);
       for (const f of FI) seen.add(f.id);
+      try { earth.onFeatures?.(FI.concat(FI.stations || [])); } catch (e) { console.warn('onFeatures', e); }
       if (FI.some(f => f.t.natural === 'coastline')) E.sea = true;
       const waterIn = FI.filter(f => isWater(f.t) && f.closed);
       const wetIn = carve(T.gi, waterIn); carve(T.go, waterIn);
@@ -2173,7 +2178,8 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
         let json;
         try { json = await overpass(qOuterLean(bbLL(...r))); } catch (e) { if (e.status === 400) json = await overpass(qOuterPlain(bbLL(...r))); else throw e; }
         if (!alive()) return;
-        const F = features(json, true).filter(f => !seen.has(f.id) && (seen.add(f.id), true));
+        const F0 = features(json, true), F = F0.filter(f => !seen.has(f.id) && (seen.add(f.id), true));
+        try { earth.onFeatures?.(F.concat(F0.stations || [])); } catch (e) { console.warn('onFeatures', e); }
         if (!E.sea && F.some(f => f.t.natural === 'coastline')) { E.sea = true; const s = buildSea(T); if (s) cur === L && L.N.hor.add(s); }
         const blds = F.filter(f => isBuilding(f.t) && f.closed && !inInner(f.pts[0][0], f.pts[0][1]))
           .map(f => ({ f, v: Math.abs(area(f.pts)) * (num(f.t.height) || num(f.t['building:levels']) * 3 || 6) })).filter(o => o.v > 120).sort((a, b) => b.v - a.v).slice(0, 9000).map(o => o.f);
@@ -2851,14 +2857,14 @@ const api = {
   }
 
   /* ---------- clouds: a dome at infinity, lit by the real sun ---------- */
-  const cloudU = { uCover: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uDay: { value: 1 }, uGold: { value: 0 }, uFlash: { value: 0 }, uVeil: { value: 0 },
+  const cloudU = { uCover: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uDay: { value: 1 }, uGold: { value: 0 }, uFlash: { value: 0 }, uVeil: { value: 0 }, uTw: { value: 0 },
     uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uWind: { value: new THREE.Vector2() } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), new THREE.ShaderMaterial({
     uniforms: cloudU, side: THREE.BackSide, depthWrite: false, transparent: true, fog: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform float uCover, uDark, uTime, uDay, uGold, uFlash, uVeil; uniform vec3 uSun, uFogCol; uniform vec2 uWind; varying vec3 vDir;
+    fragmentShader: `uniform float uCover, uDark, uTime, uDay, uGold, uFlash, uVeil, uTw; uniform vec3 uSun, uFogCol; uniform vec2 uWind; varying vec3 vDir;
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -2871,13 +2877,21 @@ const api = {
         float c = max(smoothstep(th - 0.04, th + 0.13, v), smoothstep(0.86, 1.0, cov));
         float thick = clamp(max((v - th) * 2.5, smoothstep(0.7, 1.0, cov) * 0.9), 0.0, 1.0);
         vec3 sunCol = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.56, 0.33), uGold);
-        float base = uDay * (1.05 - 0.55 * thick) * (1.0 - 0.8 * uDark);
+        float lit = max(uDay, 0.4 * uTw);   // clouds still glow at dawn and dusk
+        float base = lit * (1.05 - 0.55 * thick) * (1.0 - 0.8 * uDark);
         float silver = pow(max(dot(d, uSun), 0.0), 6.0) * (1.0 - thick) * 1.3 * uDay;
-        vec3 col = vec3(0.86, 0.88, 0.92) * base * mix(vec3(1.0), sunCol, 0.55 * uGold) + sunCol * silver + vec3(0.012, 0.014, 0.02);
+        vec3 col = vec3(0.86, 0.88, 0.92) * base * mix(vec3(1.0), sunCol, 0.55 * max(uGold, uTw)) + sunCol * silver + vec3(0.03, 0.026, 0.024);   // + a little city glow at night
         col += vec3(0.75, 0.8, 1.0) * uFlash * (0.5 + v);
         float a = c * smoothstep(-0.02, 0.05, up);
         float f = max(uVeil, pow(1.0 - h, 7.0) * cov);
         if (up < 0.0) f = max(f, cov);
+        // dawn and dusk: the sun is under the horizon but the sky is not black (warm towards the sun, blue overhead)
+        vec2 sh = normalize(uSun.xz + 1e-4), dh = normalize(d.xz + 1e-4);
+        vec3 hor = mix(vec3(0.30, 0.34, 0.48), vec3(0.95, 0.52, 0.26), pow(max(dot(sh, dh), 0.0), 2.0) * (1.0 - h));
+        vec3 tsky = mix(hor, vec3(0.07, 0.12, 0.28), pow(h, 0.45)) * 0.75;
+        float tA = uTw * 0.92 * smoothstep(-0.05, 0.02, up);
+        float A1 = 1.0 - (1.0 - tA) * (1.0 - a);
+        col = (tsky * tA * (1.0 - a) + col * a) / max(A1, 1e-3); a = A1;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -2959,7 +2973,8 @@ const api = {
       cloudU.uFogCol.value.copy(fog.color);
     }
     // clouds
-    dome.visible = W.cloud > 0.02 || (dens || 0) > 3e-4;
+    const twi = earth.twilight || 0; cloudU.uTw.value = twi;
+    dome.visible = W.cloud > 0.02 || (dens || 0) > 3e-4 || twi > 0.01;
     dome.position.copy(camera.position);
     cloudU.uCover.value += (W.cloud - cloudU.uCover.value) * Math.min(1, dt * 0.5);
     cloudU.uDark.value = earth.wxSky ? earth.wxSky.dark : 0; cloudU.uTime.value = t; cloudU.uDay.value = day; cloudU.uGold.value = 1 - Math.min(1, Math.abs(el - 0.06) / 0.16);
@@ -3123,9 +3138,12 @@ const api = {
       }
     }
     if (D.state === 'flying') {
-      const dirYaw = S.fpv.headFly && glasses ? camYaw() : D.yaw, fx = -Math.sin(dirYaw), fz = -Math.cos(dirYaw);
+      const lookFly = (S.fpv.headFly && (glasses || src === 'phone')) || (S.ctrl && S.ctrl.scheme === 'look' && src === 'phone');
+      const dirYaw = lookFly ? camYaw() : D.yaw, fx = -Math.sin(dirYaw), fz = -Math.cos(dirYaw);
       const n = Math.hypot(fwdIn, sideIn) > 1 ? Math.hypot(fwdIn, sideIn) : 1;
       want.set((fx * fwdIn - fz * sideIn) / n * m.h, Math.max(-1, Math.min(1, thr)) * m.up, (fz * fwdIn + fx * sideIn) / n * m.h);
+      const ty = earth.track && earth.track(dt, want, { fwdIn, sideIn, thr, yawIn, m });   // lock on / follow / circle the home point (realworld_home.js)
+      if (ty != null) yawWant = ty;
     }
     // smooth like a real quad: accelerate, brake and hover by itself
     D.vel.x += (want.x - D.vel.x) * (1 - Math.exp(-dt * m.acc)); D.vel.z += (want.z - D.vel.z) * (1 - Math.exp(-dt * m.acc));
@@ -3464,12 +3482,368 @@ const api = {
   }; }
 }
 
+/* ================= HOME POINT: you in the world (marker, person, car, bus or train) and the drone tracking you ================= */
+// Inserted after the drone block. The home point is your phone's GPS position when there is one (it moves with you),
+// else the take-off spot. Cars and buses stay on the roads, trains on the rails; stations get platforms and name signs.
+{
+  const E = earth.E, D = earth.D;
+  const HOME0 = { avatar: 'marker', train: 'nl', track: 'off', moving: true, stations: true, followDist: 14, followHeight: 9, circleRadius: 16, circleHeight: 10, circleSpeed: 4, circleDir: 1 };
+  S.home = Object.assign({}, HOME0, S.home || {});
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- roads, rails and stations from the map data, kept in lat/lon so they survive world shifts ---------- */
+  const NET = { lines: [], grid: new Map(), stations: new Map(), ref: null, ver: 0 };
+  const CELL = 40;
+  const G = (lat, lon) => [(lon - NET.ref[1]) * 111320 * Math.cos(NET.ref[0] * D2R), -(lat - NET.ref[0]) * 110540];
+  const key = (gx, gz) => Math.floor(gx / CELL) + ',' + Math.floor(gz / CELL);
+  const ROADS = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road|busway)$/;
+  earth.onFeatures = F => {
+    const ll0 = earth.toLL(0, 0);
+    if (!NET.ref || Math.abs(ll0[0] - NET.ref[0]) > 0.4 || Math.abs(ll0[1] - NET.ref[1]) > 0.6) { NET.ref = ll0; NET.lines = []; NET.grid.clear(); NET.stations.clear(); }
+    for (const f of F) {
+      const t = f.t;
+      if (f.station) {
+        if (NET.stations.has(f.id)) continue;
+        const [lat, lon] = earth.toLL(f.pt[0], f.pt[1]);
+        NET.stations.set(f.id, { id: f.id, lat, lon, name: t.name || t['name:nl'] || t['name:de'] || t['name:en'] || 'Station', kind: t.railway, operator: t.operator || '' }); NET.ver++; continue;
+      }
+      if (!f.pts || f.pts.length < 2 || (f.closed && t.area === 'yes')) continue;
+      let kind = null;
+      if (t.railway && /^(rail|light_rail|subway|narrow_gauge)$/.test(t.railway)) kind = 'rail';
+      else if (t.railway === 'tram') kind = 'tram';
+      else if (t.highway && ROADS.test(t.highway)) kind = 'road';
+      if (!kind || NET.lines.length > 80000) continue;
+      const pts = f.pts.map(p => { const ll = earth.toLL(p[0], p[1]); return G(ll[0], ll[1]); });
+      const li = NET.lines.push({ kind, side: kind === 'rail' && !!t.service, name: t.name || t.ref || '', hw: t.highway || '', pts }) - 1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2))), seen = new Set();
+        for (let k = 0; k <= n; k++) { const kk = key(ax + (bx - ax) * k / n, az + (bz - az) * k / n); if (seen.has(kk)) continue; seen.add(kk); let c = NET.grid.get(kk); if (!c) NET.grid.set(kk, c = []); c.push(li, i); }
+      }
+    }
+  };
+  // nearest road / rail to a point (global metres), within r metres
+  function nearest(kinds, gx, gz, r) {
+    let best = null, bd = r * r; const c0 = Math.floor(gx / CELL), r0 = Math.floor(gz / CELL), n = Math.ceil(r / CELL);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const c = NET.grid.get((c0 + i) + ',' + (r0 + j)); if (!c) continue;
+      for (let k = 0; k < c.length; k += 2) {
+        const L = NET.lines[c[k]]; if (!kinds.includes(L.kind)) continue;
+        const s = c[k + 1], [ax, az] = L.pts[s], [bx, bz] = L.pts[s + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+        const t = clamp(((gx - ax) * dx + (gz - az) * dz) / l2, 0, 1), px = ax + dx * t, pz = az + dz * t, d = (px - gx) ** 2 + (pz - gz) ** 2 + (L.side ? 400 : 0);
+        if (d < bd) { bd = d; best = { L, s, t, x: px, z: pz, dx, dz }; }
+      }
+    }
+    return best;
+  }
+  // a point a distance back along a line (for the carriages behind the locomotive)
+  function along(L, s, t, dist, dir) {
+    let x = L.pts[s][0] + (L.pts[s + 1][0] - L.pts[s][0]) * t, z = L.pts[s][1] + (L.pts[s + 1][1] - L.pts[s][1]) * t, left = dist;
+    let i = s, j = dir > 0 ? s + 1 : s;   // walk towards pts[j]
+    if (dir < 0) j = s;
+    while (left > 0) {
+      const tx = L.pts[j][0], tz = L.pts[j][1], d = Math.hypot(tx - x, tz - z);
+      if (d >= left || (dir > 0 ? j + 1 >= L.pts.length : j - 1 < 0)) {
+        const k = d > 1e-6 ? Math.min(1, left / d) : 0, ux = d > 1e-6 ? (tx - x) / d : 0, uz = d > 1e-6 ? (tz - z) / d : 0;
+        x += (tx - x) * k; z += (tz - z) * k; left -= d * k;
+        if (left > 0.01) { const px = dir > 0 ? L.pts[j - 1] : L.pts[j + 1], vx = tx - px[0], vz = tz - px[1], vl = Math.hypot(vx, vz) || 1; x += vx / vl * left; z += vz / vl * left; left = 0; }
+        else if (d < 1e-6) left = 0;
+        void ux; void uz; break;
+      }
+      left -= d; x = tx; z = tz; j += dir > 0 ? 1 : -1; void i;
+    }
+    return [x, z];
+  }
+
+  /* ---------- the models ---------- */
+  const grp = new THREE.Group(); earth.group.add(grp);
+  const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0.1 }, o));
+  const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b; };
+  const glow = (c) => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: 1.5 });
+  const lightMats = [];
+  function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+
+  function makeMarker() {   // a game waypoint: a beam of light, a ring on the ground and a spinning diamond
+    const g = new THREE.Group();
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 90, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ef0ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    beam.position.y = 45; g.add(beam);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.8, 48), new THREE.MeshBasicMaterial({ color: 0x5ef0ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.15; g.add(ring);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb020, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.3 }));
+    gem.position.y = 5; gem.castShadow = true; g.add(gem);
+    const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(128, 128, (c, w) => { c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(w / 2, w / 2, 56, 0, 7); c.fill(); c.lineWidth = 8; c.strokeStyle = '#000'; c.stroke(); c.fillStyle = '#000'; c.font = '900 74px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H', w / 2, w / 2 + 4); }), depthTest: false, fog: false }));
+    icon.position.y = 9; icon.scale.set(3, 3, 1); g.add(icon);
+    g.userData = { anim(t) { gem.rotation.y = t * 1.6; gem.position.y = 5 + Math.sin(t * 2) * 0.4; const s = 1 + 0.25 * ((t * 0.8) % 1); ring.scale.set(s, s, 1); ring.material.opacity = 0.9 - 0.6 * ((t * 0.8) % 1); }, scaleWithDistance: true, h: 1 };
+    return g;
+  }
+  function makePerson() {   // you, looking up at the drone
+    const g = new THREE.Group(), skin = std(0xe8b896), jacket = std(0xff6a1f), jeans = std(0x2b3e66), dark = std(0x222222);
+    const legL = box(0.17, 0.85, 0.2, jeans, -0.11, 0.43, 0), legR = box(0.17, 0.85, 0.2, jeans, 0.11, 0.43, 0);
+    const torso = box(0.46, 0.62, 0.26, jacket, 0, 1.17, 0);
+    const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.3, 1.44, 0); armR.position.set(0.3, 1.44, 0);
+    armL.add(box(0.13, 0.62, 0.15, jacket, 0, -0.29, 0)); armR.add(box(0.13, 0.62, 0.15, jacket, 0, -0.29, 0));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), skin); head.position.y = 1.66; head.castShadow = true;
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 8, 0, 6.3, 0, 1.6), dark); hair.position.y = 1.68;
+    const phone = box(0.08, 0.15, 0.015, dark, 0, -0.62, 0.07); armR.add(phone);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 2;
+    g.add(legL, legR, torso, armL, armR, head, hair, ring);
+    g.userData = { anim(t, info) {
+      ring.material.opacity = 0.45 + 0.3 * Math.sin(t * 3);
+      const walk = info.speed > 0.4 ? Math.sin(t * 7) * 0.5 : 0; legL.rotation.x = walk; legR.rotation.x = -walk; armL.rotation.x = -walk * 0.6;
+      armR.rotation.x = info.near ? -2.6 + Math.sin(t * 6) * 0.35 : -0.9;   // wave when the drone is close, else hold the phone
+      armR.rotation.z = info.near ? 0.3 : 0; head.rotation.x = -clamp(info.lookUp, 0, 1.1);
+    }, face: 'drone', h: 1.3, grow: 22, minS: 1.35 };   // a bit larger than life, and more so from far away, so you can find yourself
+    return g;
+  }
+  function makeCar(bus) {
+    const g = new THREE.Group();
+    if (!bus) {
+      const paint = std(0xc8102e, { metalness: 0.5, roughness: 0.35 }), glass = std(0x111a24, { metalness: 0.6, roughness: 0.15 }), tyre = std(0x111111, { roughness: 0.9 });
+      g.add(box(1.8, 0.7, 4.4, paint, 0, 0.62, 0), box(1.6, 0.55, 2.3, glass, 0, 1.2, -0.2), box(1.62, 0.08, 2.0, paint, 0, 1.5, -0.25));
+      for (const [x, z] of [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.4], [0.85, -1.4]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16), tyre); w.rotation.z = Math.PI / 2; w.position.set(x, 0.34, z); g.add(w); }
+      const hl = glow(0xfff4d6), tl = glow(0xff2020); lightMats.push(hl, tl);
+      g.add(box(0.35, 0.12, 0.05, hl, -0.6, 0.72, 2.21), box(0.35, 0.12, 0.05, hl, 0.6, 0.72, 2.21), box(0.35, 0.12, 0.05, tl, -0.6, 0.78, -2.21), box(0.35, 0.12, 0.05, tl, 0.6, 0.78, -2.21));
+      g.userData = { h: 1, len: 4.4 };
+    } else {   // a city bus: white and yellow, long window band, route sign
+      const paint = std(0xf4f4f0, { roughness: 0.4 }), band = std(0xffc917), glass = std(0x0f1720, { metalness: 0.5, roughness: 0.15 }), tyre = std(0x111111, { roughness: 0.9 });
+      g.add(box(2.55, 2.6, 12, paint, 0, 1.75, 0), box(2.57, 1.05, 11.2, glass, 0, 2.15, -0.2), box(2.58, 0.35, 12.02, band, 0, 0.9, 0), box(2.4, 1.2, 0.05, glass, 0, 2.2, 6.01));
+      for (const z of [4.2, -3.6]) for (const x of [-1.18, 1.18]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 16), tyre); w.rotation.z = Math.PI / 2; w.position.set(x, 0.5, z); g.add(w); }
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.32), new THREE.MeshBasicMaterial({ map: tex(512, 80, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffb020'; c.font = '700 54px ui-monospace,Consolas,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('12  STATION', w / 2, h / 2 + 3); }) }));
+      sign.position.set(0, 2.88, 6.03); g.add(sign);
+      const hl = glow(0xfff4d6); lightMats.push(hl); g.add(box(0.4, 0.15, 0.05, hl, -0.9, 0.75, 6.02), box(0.4, 0.15, 0.05, hl, 0.9, 0.75, 6.02));
+      g.userData = { h: 1.6, len: 12 };
+    }
+    return g;
+  }
+  // trains: NS double-decker (yellow, blue doors) or DB ICE (white, red stripe, a long nose)
+  function makeCarriage(style, lead) {
+    const g = new THREE.Group(), L = style === 'nl' ? 26 : 25;
+    if (style === 'nl') {
+      const yellow = std(0xffc917, { roughness: 0.45 }), blue = std(0x003082, { roughness: 0.5 }), glass = std(0x0d1218, { metalness: 0.6, roughness: 0.12 }), roof = std(0x8a8f94);
+      g.add(box(2.9, 4.3, L, yellow, 0, 2.55, 0), box(2.92, 0.75, L - 1, glass, 0, 2.05, 0), box(2.92, 0.75, L - 4, glass, 0, 3.75, 0), box(2.6, 0.25, L, roof, 0, 4.78, 0));
+      for (const z of [-L / 2 + 3, L / 2 - 3]) { g.add(box(2.94, 2.3, 1.5, blue, 0, 1.75, z)); }
+      if (lead) { g.add(box(2.6, 1.3, 0.1, glass, 0, 3.4, L / 2 + 0.02)); const hl = glow(0xfff4d6); lightMats.push(hl); g.add(box(0.4, 0.2, 0.05, hl, -0.9, 1.4, L / 2 + 0.03), box(0.4, 0.2, 0.05, hl, 0.9, 1.4, L / 2 + 0.03)); }
+    } else {
+      const white = std(0xf2f3f4, { roughness: 0.35 }), red = std(0xec0016), glass = std(0x0d1218, { metalness: 0.6, roughness: 0.12 }), roof = std(0xc9cdd1);
+      const body = new THREE.BoxGeometry(2.95, 3.6, L, 1, 1, 8);
+      if (lead) {   // taper the front into a nose
+        const p = body.attributes.position;
+        for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z > L / 2 - 7) { const k = (z - (L / 2 - 7)) / 7; p.setY(i, p.getY(i) * (1 - 0.45 * k) - 0.55 * k); p.setX(i, p.getX(i) * (1 - 0.35 * k * k)); } }
+        body.computeVertexNormals();
+      }
+      const b = new THREE.Mesh(body, white); b.position.y = 2.3; b.castShadow = true; g.add(b);
+      g.add(box(2.97, 0.85, lead ? L - 8 : L - 1, glass, 0, 2.75, lead ? -3.5 : 0), box(2.97, 0.22, lead ? L - 8 : L, red, 0, 1.95, lead ? -3.5 : 0), box(2.5, 0.2, lead ? L - 7 : L, roof, 0, 4.15, lead ? -3.5 : 0));
+      if (lead) { const hl = glow(0xfff4d6); lightMats.push(hl); g.add(box(0.35, 0.15, 0.4, hl, -0.7, 1.35, L / 2 - 0.4), box(0.35, 0.15, 0.4, hl, 0.7, 1.35, L / 2 - 0.4)); }
+    }
+    g.userData.len = L; return g;
+  }
+  function makeTrain(style) {
+    const g = new THREE.Group(), n = style === 'nl' ? 3 : 4, cars = [];
+    for (let i = 0; i < n; i++) { const c = makeCarriage(style, i === 0 || i === n - 1); if (i === n - 1) c.rotation.y = Math.PI; cars.push(c); g.add(c); }
+    g.userData = { cars, h: 3, train: true }; return g;
+  }
+
+  /* ---------- stations: platforms, a canopy, name signs and the name floating above ---------- */
+  const stG = new THREE.Group(); earth.group.add(stG);
+  let stSig = '', stT = 0;
+  function signTex(name, style) {
+    return tex(1024, 192, (c, w, h) => {
+      c.fillStyle = style === 'nl' ? '#003082' : '#0c1f4d'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
+      if (style === 'nl') { c.fillStyle = '#ffc917'; c.fillRect(30, 40, 150, 112); c.fillStyle = '#003082'; c.font = '900 76px Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NS', 105, 100); }
+      else { c.fillStyle = '#fff'; c.fillRect(30, 40, 150, 112); c.fillStyle = '#ec0016'; c.font = '900 76px Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DB', 105, 100); }
+      c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; let fs = 92; c.font = `700 ${fs}px Arial,sans-serif`;
+      while (c.measureText(name).width > w - 240 && fs > 40) { fs -= 4; c.font = `700 ${fs}px Arial,sans-serif`; }
+      c.fillText(name, 210, h / 2 + 4);
+    });
+  }
+  function buildStations() {
+    stG.clear(); stG.position.set(0, 0, 0);
+    if (S.home.avatar !== 'train' || S.home.stations === false || !NET.ref) return;
+    const w = earth.where(); if (!w.ready) return;
+    const style = S.home.train === 'de' ? 'de' : 'nl', concrete = std(0x9a9a96, { roughness: 0.9 }), edge = std(0xf2f2f2), yel = std(0xffd200), roofM = std(style === 'nl' ? 0xd8dadc : 0x7b8288, { metalness: 0.3 }), post = std(0x4a5056, { metalness: 0.4 });
+    const toW = (lat, lon) => [(lon - w.center[1]) * w.mLon, -(lat - w.center[0]) * 110540];
+    let n = 0;
+    for (const st of NET.stations.values()) {
+      const [x, z] = toW(st.lat, st.lon); if (Math.max(Math.abs(x), Math.abs(z)) > w.rOut - 50 || n > 40) continue;
+      const [gx, gz] = G(st.lat, st.lon), tr = nearest(['rail', 'tram'], gx, gz, 120); if (!tr) continue;
+      n++;
+      const ux = tr.dx / Math.hypot(tr.dx, tr.dz), uz = tr.dz / Math.hypot(tr.dx, tr.dz), yaw = Math.atan2(ux, uz);
+      const [tx, tz] = toW(...(() => { const lat = NET.ref[0] - tr.z / 110540, lon = NET.ref[1] + tr.x / (111320 * Math.cos(NET.ref[0] * D2R)); return [lat, lon]; })());
+      const sideSign = Math.sign((x - tx) * uz - (z - tz) * ux) || 1, px = tx + uz * 5.2 * sideSign, pz = tz - ux * 5.2 * sideSign;
+      const gy = earth.ground(px, pz), big = st.kind === 'station', len = big ? 180 : 110;
+      const s = new THREE.Group(); s.position.set(px, gy, pz); s.rotation.y = yaw; stG.add(s);
+      s.add(box(6.5, 0.95, len, concrete, 0, 0.47, 0), box(0.25, 0.02, len, yel, -sideSign * 2.6, 0.96, 0), box(0.3, 0.12, len, edge, -sideSign * 3.15, 0.9, 0));
+      const roofLen = big ? 110 : 40;
+      s.add(box(5.4, 0.28, roofLen, roofM, 0, 4.4, 0));
+      for (let zz = -roofLen / 2 + 3; zz <= roofLen / 2 - 3; zz += 12) s.add(box(0.22, 3.5, 0.22, post, 0, 2.65, zz));
+      const sm = new THREE.MeshBasicMaterial({ map: signTex(st.name, style), side: THREE.DoubleSide });
+      for (const zz of big ? [-60, 0, 60] : [-30, 30]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.79), sm); sg.position.set(0, 3.5, zz); sg.rotation.y = Math.PI / 2; s.add(sg, box(0.12, 3, 0.12, post, 0, 1.95, zz - 2.2), box(0.12, 3, 0.12, post, 0, 1.95, zz + 2.2)); }
+      if (big) {   // the station hall behind the platform, with its name on the front and a clock
+        const hall = new THREE.Group(); hall.position.set(sideSign * 14, 0, 0); s.add(hall);
+        const wall = std(style === 'nl' ? 0x8c3b2a : 0xb9b2a5, { roughness: 0.85 }), glass = std(0x1a2430, { metalness: 0.5, roughness: 0.2 });
+        hall.add(box(14, 9, 34, wall, 0, 4.5, 0), box(14.2, 4, 26, glass, 0, 3.4, 0), box(15, 0.6, 35, roofM, 0, 9.3, 0));
+        const fm = new THREE.Mesh(new THREE.PlaneGeometry(22, 4.1), new THREE.MeshBasicMaterial({ map: signTex(st.name, style) })); fm.position.set(-sideSign * 7.05, 7, 0); fm.rotation.y = -sideSign * Math.PI / 2; hall.add(fm);
+        const clock = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), new THREE.MeshBasicMaterial({ map: tex(256, 256, (c, w2) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.lineWidth = 10; c.strokeStyle = '#111'; c.stroke(); const d = new Date(), hh = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * 6.283, mm = d.getMinutes() / 60 * 6.283; c.lineCap = 'round'; c.lineWidth = 12; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.sin(hh) * 60, 128 - Math.cos(hh) * 60); c.stroke(); c.lineWidth = 8; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.sin(mm) * 92, 128 - Math.cos(mm) * 92); c.stroke(); void w2; }) }));
+        clock.position.set(-sideSign * 7.06, 9.0, 12); clock.rotation.y = -sideSign * Math.PI / 2; hall.add(clock);
+      }
+      const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex(st.name, style), depthTest: false, fog: false, transparent: true }));
+      lab.position.set(0, big ? 22 : 14, 0); lab.scale.set(16, 3, 1); lab.userData.far = true; s.add(lab);
+    }
+  }
+
+  /* ---------- where home is, and you on it ---------- */
+  const H = { x: 0, z: 0, ok: false, vx: 0, vz: 0, speed: 0, heading: 0, src: 'takeoff', ax: 0, az: 0, ay: 0, yaw: 0, snap: null, station: null };
+  let avatar = null, avKind = '', t0 = performance.now(), lastCenter = null;
+  function setAvatar() {
+    const k = S.home.avatar + (S.home.avatar === 'train' ? S.home.train : '');
+    if (k === avKind) return;
+    if (avatar) { grp.remove(avatar); avatar.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    avKind = k; lightMats.length = 0;
+    const a = S.home.avatar;
+    avatar = a === 'person' ? makePerson() : a === 'car' ? makeCar(false) : a === 'bus' ? makeCar(true) : a === 'train' ? makeTrain(S.home.train === 'de' ? 'de' : 'nl') : makeMarker();
+    grp.add(avatar); stSig = '';
+  }
+  function target() {
+    const w = earth.where(); if (!w.ready) return null;
+    const st = earth.phone && earth.phone.state ? earth.phone.state() : null, fix = st && st.fix;
+    if (fix && S.home.moving !== false && performance.now() - fix.at < 30000) {
+      const x = (fix.lon - w.center[1]) * w.mLon, z = -(fix.lat - w.center[0]) * 110540;
+      if (Math.max(Math.abs(x), Math.abs(z)) < w.rOut - 30) return { x, z, src: 'gps', w };
+    }
+    if (D.on) return { x: D.home.x, z: D.home.z, src: 'takeoff', w };
+    return { x: player.pos.x, z: player.pos.z, src: 'me', w };
+  }
+  const toG = (w, x, z) => { const lat = w.center[0] - z / 110540, lon = w.center[1] + x / w.mLon; return G(lat, lon); };
+  const fromG = (w, gx, gz) => { const lat = NET.ref[0] - gz / 110540, lon = NET.ref[1] + gx / (111320 * Math.cos(NET.ref[0] * D2R)); return [(lon - w.center[1]) * w.mLon, -(lat - w.center[0]) * 110540]; };
+
+  const upd = earth.update;
+  earth.update = (dt, now) => {
+    upd(dt, now);
+    setAvatar();
+    const tg = target(); if (!tg) { avatar.visible = false; return; }
+    const w = tg.w;
+    if (lastCenter && Math.hypot(w.center[0] - lastCenter[0], w.center[1] - lastCenter[1]) > 0.05) stSig = '';
+    lastCenter = w.center;
+    // smooth the GPS, estimate speed and direction
+    const jump = Math.hypot(tg.x - H.x, tg.z - H.z) > 120 || !H.ok;
+    const px = H.x, pz = H.z;
+    if (jump) { H.x = tg.x; H.z = tg.z; } else { const k = Math.min(1, dt * (tg.src === 'gps' ? 1.2 : 6)); H.x += (tg.x - H.x) * k; H.z += (tg.z - H.z) * k; }
+    H.ok = true; H.src = tg.src;
+    if (!jump && dt > 0) { H.vx += ((H.x - px) / dt - H.vx) * Math.min(1, dt * 2); H.vz += ((H.z - pz) / dt - H.vz) * Math.min(1, dt * 2); }
+    H.speed = Math.hypot(H.vx, H.vz); if (H.speed > 0.5) H.heading = Math.atan2(H.vx, H.vz);
+    // the drone's home moves with your phone
+    if (D.on && tg.src === 'gps') { D.home.x = H.x; D.home.z = H.z; D.home.y = earth.ground(H.x, H.z) + 0.25; }
+    // where the avatar stands: on the road, on the rails, or right on the spot
+    const a = S.home.avatar; let ax = H.x, az = H.z, yaw = H.heading; H.snap = null;
+    if ((a === 'car' || a === 'bus' || a === 'train') && NET.ref) {
+      const [gx, gz] = toG(w, H.x, H.z), sn = nearest(a === 'train' ? ['rail', 'tram'] : ['road'], gx, gz, a === 'train' ? 250 : 80);
+      if (sn) {
+        H.snap = sn;[ax, az] = fromG(w, sn.x, sn.z);
+        const sy = Math.atan2(sn.dx, -sn.dz) * 0, ry = Math.atan2(sn.dx, sn.dz); void sy;
+        const fwdOk = Math.cos(wrapA(ry - (H.speed > 0.5 ? H.heading : H.yaw))) >= 0;
+        yaw = fwdOk ? ry : ry + Math.PI;
+      }
+    }
+    if (a === 'person') yaw = D.on ? Math.atan2(D.pos.x - H.ax, D.pos.z - H.az) : H.heading;
+    if (a === 'marker') yaw = 0;
+    H.ax += (ax - H.ax) * (jump ? 1 : Math.min(1, dt * 4)); H.az += (az - H.az) * (jump ? 1 : Math.min(1, dt * 4));
+    H.yaw = H.yaw + wrapA(yaw - H.yaw) * Math.min(1, dt * (a === 'person' ? 5 : 3));
+    H.ay = earth.ground(H.ax, H.az);
+    // show it (not when you are it: walking on foot, first person)
+    const camD = Math.hypot(camera.position.x - H.ax, camera.position.z - H.az);
+    avatar.visible = D.on || camD > 8;
+    avatar.position.set(H.ax, H.ay, H.az); avatar.rotation.y = H.yaw;
+    const t = (now - t0) / 1000, dd = Math.hypot(D.pos.x - H.ax, D.pos.z - H.az);
+    if (avatar.userData.anim) avatar.userData.anim(t, { speed: H.speed, near: D.on && dd < 35 && D.pos.y - H.ay < 30, lookUp: D.on ? Math.atan2(D.pos.y - H.ay - 1.6, Math.max(1, dd)) : 0 });
+    if (avatar.userData.scaleWithDistance) avatar.scale.setScalar(clamp(camD / 70, 1, 12));
+    else if (avatar.userData.grow) avatar.scale.setScalar(clamp(Math.hypot(camD, camera.position.y - H.ay) / avatar.userData.grow, avatar.userData.minS || 1, 5));
+    if (avatar.userData.train && H.snap) {   // carriages follow the rails behind the front one
+      const sn = H.snap, cars = avatar.userData.cars, dir = Math.cos(wrapA(H.yaw - Math.atan2(sn.dx, sn.dz))) >= 0 ? -1 : 1;
+      let back = 0;
+      for (let i = 0; i < cars.length; i++) {
+        const Lc = cars[i].userData.len, p1 = along(sn.L, sn.s, sn.t, back, dir), p2 = along(sn.L, sn.s, sn.t, back + Lc, dir);
+        const [x1, z1] = fromG(w, p1[0], p1[1]), [x2, z2] = fromG(w, p2[0], p2[1]), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+        const ly = Math.atan2(x1 - x2, z1 - z2);
+        // carriages live in the avatar's frame: undo its position and turn
+        const rx = cx - H.ax, rz = cz - H.az, c = Math.cos(-H.yaw), s2 = Math.sin(-H.yaw);
+        cars[i].position.set(rx * c + rz * s2, earth.ground(cx, cz) - H.ay, -rx * s2 + rz * c);
+        cars[i].rotation.y = ly - H.yaw + (i === cars.length - 1 ? Math.PI : 0);
+        back += Lc + 0.8;
+      }
+    }
+    // headlights at dusk and night
+    const night = clamp(1 - (earth.sunDir().y + 0.02) / 0.12, 0, 1); for (const m of lightMats) m.emissiveIntensity = 0.3 + 2.2 * night;
+    // stations, when you travel by train
+    if (a === 'train' && now - stT > 2000) {
+      stT = now; const sig = [S.home.train, S.home.stations, NET.ver, w.center.map(v => v.toFixed(3)).join()].join('|');
+      if (sig !== stSig) { stSig = sig; buildStations(); }
+      H.station = null; let bd = 400;
+      for (const st of NET.stations.values()) { const [x, z] = [(st.lon - w.center[1]) * w.mLon, -(st.lat - w.center[0]) * 110540], d = Math.hypot(x - H.ax, z - H.az); if (d < bd) { bd = d; H.station = st.name; } }
+    } else if (a !== 'train' && stG.children.length) { stG.clear(); stSig = ''; H.station = null; }
+    for (const s of stG.children) for (const o of s.children) if (o.userData.far) { const d = Math.hypot(camera.position.x - s.position.x, camera.position.z - s.position.z); o.scale.set(clamp(d / 18, 6, 60), clamp(d / 18, 6, 60) * 0.19, 1); }
+  };
+  const os = earth.onShift;
+  earth.onShift = (sx, sz) => { os && os(sx, sz); H.x -= sx; H.z -= sz; H.ax -= sx; H.az -= sz; stG.position.x -= sx; stG.position.z -= sz; };
+
+  /* ---------- the drone keeps you in the picture: lock on, follow, or circle ---------- */
+  const T = { mode: 'off', dist: 14, h: 9, bear: 0, a: 0, r: 16, sp: 4 };
+  const TRACKS = ['off', 'lock', 'follow', 'circle'], TNAME = { off: 'Tracking off', lock: 'Lock on: the camera stays on you', follow: 'Follow me', circle: 'Circle me' };
+  earth.track = (dt, want, inp) => {
+    const mode = S.home.track;
+    if (mode === 'off' || !H.ok) { T.mode = 'off'; return null; }
+    const hx = H.ax, hz = H.az, hy = H.ay + (avatar.userData.h || 1.2), dx = hx - D.pos.x, dz = hz - D.pos.z, dist = Math.hypot(dx, dz);
+    if (mode !== T.mode) {   // start from where the drone is now
+      T.mode = mode; T.bear = Math.atan2(D.pos.x - hx, D.pos.z - hz); T.a = T.bear;   // from where the drone is now, out to your settings
+      T.dist = +S.home.followDist || 14; T.r = +S.home.circleRadius || 16; T.h = mode === 'circle' ? +S.home.circleHeight || 10 : +S.home.followHeight || 9; T.sp = +S.home.circleSpeed || 4; T.hit = D.hit;
+    }
+    const yw = clamp(wrapA(Math.atan2(-dx, -dz) - D.yaw) * 3, -2.2, 2.2);
+    const gim = clamp(-Math.atan2(D.pos.y - hy, Math.max(0.5, dist)), -Math.PI / 2, 0.35);
+    D.gimbal += (gim - D.gimbal) * Math.min(1, dt * 3);
+    if (mode === 'lock') return yw;   // you fly with the sticks, the camera keeps looking at home (forward = towards it)
+    if (D.hit && D.hit !== T.hit) { T.hit = D.hit; T.h = Math.min(100, T.h + 6); if (T.mode === 'circle') T.r = Math.min(150, T.r + 3); }   // bumped into something: go higher (and wider)
+    const gy = earth.ground(hx, hz);
+    if (mode === 'follow') {
+      T.dist = clamp(T.dist - inp.fwdIn * 8 * dt, 4, 120); T.bear += inp.sideIn * 0.9 * dt; T.h = clamp(T.h + inp.thr * 4 * dt, 2, 100);
+      if (H.speed > 0.8) T.bear += wrapA(H.heading + Math.PI - T.bear) * Math.min(1, dt * 0.6);   // swing in behind when you move
+      const tx = hx + Math.sin(T.bear) * T.dist, tz = hz + Math.cos(T.bear) * T.dist;
+      want.set((tx - D.pos.x) * 1.4 + H.vx, (gy + T.h - D.pos.y) * 1.2, (tz - D.pos.z) * 1.4 + H.vz);
+    } else {   // circle
+      T.r = clamp(T.r - inp.fwdIn * 8 * dt, 4, 150); T.h = clamp(T.h + inp.thr * 4 * dt, 2, 100); T.sp = clamp(T.sp + inp.sideIn * 3 * dt, 1, 15);
+      const dir = S.home.circleDir < 0 ? -1 : 1; T.a += dir * T.sp / T.r * dt;
+      const tx = hx + Math.sin(T.a) * T.r, tz = hz + Math.cos(T.a) * T.r;
+      want.set((tx - D.pos.x) * 1.5 + Math.cos(T.a) * T.sp * dir + H.vx, (gy + T.h - D.pos.y) * 1.2, (tz - D.pos.z) * 1.5 - Math.sin(T.a) * T.sp * dir + H.vz);
+    }
+    const hs = Math.hypot(want.x, want.z), cap = earth.drone.MODES.S.h * 1.6; if (hs > cap) { want.x *= cap / hs; want.z *= cap / hs; }
+    return yw;
+  };
+
+  earth.home = {
+    TRACKS, TNAME,
+    state() {
+      const w = earth.where(); if (!H.ok || !w.ready) return null;
+      return { avatar: S.home.avatar, train: S.home.train, track: S.home.track, src: H.src, lat: w.center[0] - H.az / 110540, lon: w.center[1] + H.ax / w.mLon, heading: H.yaw * 180 / Math.PI,
+        speed: H.speed, onWay: !!H.snap, way: H.snap ? H.snap.L.name : '', station: H.station, dist: D.on ? Math.hypot(D.pos.x - H.ax, D.pos.z - H.az) : 0 };
+    },
+    setTrack(m) {
+      if (!TRACKS.includes(m)) return; S.home.track = m; save();
+      toast(m !== 'off' && !D.on ? TNAME[m] + ' · take off first' : TNAME[m] + (m === 'follow' ? ' · right stick: closer / around, left stick: height' : m === 'circle' ? ' · right stick: radius / speed, left stick: height' : ''), 3500);
+    },
+    cycleTrack() { this.setTrack(TRACKS[(TRACKS.indexOf(S.home.track) + 1) % TRACKS.length]); },
+    debug() { return { lines: NET.lines.length, kinds: NET.lines.reduce((o, l) => (o[l.kind] = (o[l.kind] || 0) + 1, o), {}), cells: NET.grid.size, ref: NET.ref, H: { x: H.x, z: H.z, ax: H.ax, az: H.az, ay: H.ay, snap: !!H.snap }, av: avatar && { vis: avatar.visible, pos: avatar.position.toArray(), kids: avatar.children.length, inScene: !!(avatar.parent && avatar.parent.parent), groupVis: earth.group.visible, scale: avatar.scale.x }, cam: camera.position.toArray() }; },
+    stations() { return [...NET.stations.values()].map(s => ({ lat: s.lat, lon: s.lon, name: s.name, kind: s.kind })); }
+  };
+}
+
 /* ================= PHONE (error.blue/flight): gyro look, compass north, step walking, GPS ================= */
 // Inserted into flight/3d.html only. The app page (flight/index.html) reads the sensors and calls earth.phone.*
 {
   const E = earth.E;
-  const PH0 = { look: 'look', north: false, follow: false };
+  const PH0 = { look: 'look', lookAround: true, north: false, follow: false };
   S.phone = Object.assign({}, PH0, S.phone || {});
+  if (S.phone.look === 'tilt' && !S.ctrl.scheme) S.ctrl.scheme = 'motion';   // the old "tilt to fly" switch
+  S.ctrl.scheme = S.ctrl.scheme || 'sticks';
+  S.motion = Object.assign({ side: 'roll', point: false, hold: false, maxTilt: 25, dead: 3, smooth: 0.3, invF: false, invS: false, foot: true }, S.motion || {});
   const wrap = d => ((d % 360) + 540) % 360 - 180;
   let hdgOff = null, started = false, fix = null, goT = 0, heading = null;
   const follow = { x: null, z: null };

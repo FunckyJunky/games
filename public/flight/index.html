@@ -205,6 +205,8 @@ select option{background:#1a1e26}
 .me svg{position:absolute;left:0;top:0;width:40px;height:40px;filter:drop-shadow(0 0 3px #000)}
 .me svg path{fill:#fff;stroke:#000;stroke-width:1.5}
 .homeIcon{width:26px;height:26px;border-radius:50%;background:var(--home);color:#000;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #000;font-size:14px}
+.homeIcon.av{width:30px;height:30px;background:#fff;font-size:18px;box-shadow:0 0 0 3px var(--home)}
+.stLab{display:inline-block;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#003082;color:#fff;font:700 11px system-ui,sans-serif;border:1px solid #fff}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--glass2);color:#fff;border:1px solid var(--line)}
 .pop b{display:block;margin-bottom:6px}
 .pop button{display:block;width:100%;margin-top:6px;padding:8px;border-radius:8px;background:rgba(255,255,255,.12);text-align:left;font-weight:600}
@@ -226,6 +228,13 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none}
 .stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;z-index:1;background:radial-gradient(circle at 40% 35%,#fff,rgba(220,228,240,.75));box-shadow:0 3px 12px rgba(0,0,0,.45);transition:transform .08s}
 .stick.on{border-color:#fff}.stick.on i{transition:none}
 body:not(.touchUi) #sticks{display:none}
+body.motion #stR{display:none}
+#holdPad{display:none;position:absolute;z-index:34;bottom:max(16px,env(safe-area-inset-bottom));right:calc(max(14px,env(safe-area-inset-right)) + 78px);width:var(--stick,132px);height:var(--stick,132px);border-radius:50%;
+  flex-direction:column;align-items:center;justify-content:center;touch-action:none;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);backdrop-filter:blur(2px)}
+#holdPad b{font-size:22px;letter-spacing:.1em}#holdPad small{color:var(--dim)}
+#holdPad.on{background:rgba(46,224,127,.45);border-color:#fff}
+body.motion.hold #holdPad{display:flex}
+body:not(.motion) #motionSet{opacity:.4}
 #vrExit{display:none}
 body.vr #bar,body.vr #warn,body.vr .rail,body.vr #tele,body.vr #sticks,body.vr #mapBox,body.vr #toast{display:none!important}
 body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:95;width:120px;height:34px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.6);font-size:12px}
@@ -243,7 +252,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   .box.pip{left:max(8px,env(safe-area-inset-left));top:46px;bottom:auto;width:min(var(--pipw,300px),30vw);height:calc(min(var(--pipw,300px),30vw) * .5625);border-radius:10px}
   #left{left:max(8px,env(safe-area-inset-left));top:calc(54px + min(var(--pipw,300px),30vw) * .5625);transform:none;gap:8px}
   #right{right:max(8px,env(safe-area-inset-right));top:46px;transform:none;gap:7px}
-  .rbtn{width:44px;height:44px}.rbtn svg{width:22px;height:22px}.rbtn small{display:none}.rail .gap{height:0}
+  .rbtn{width:44px;height:44px}.rbtn svg{width:22px;height:22px}.rbtn small{display:none}.rail .gap{display:none}
   #shutter{width:56px;height:56px;border-width:3px}#shutter i{width:42px;height:42px}#shutter.rec i{width:20px;height:20px}
   #pvSwitch button{width:36px;height:28px}
   #albumBtn{width:38px;height:38px}
@@ -254,7 +263,8 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   #radar,#tele .place{display:none}
   #warn{top:92px}#warn div{padding:4px 10px;font-size:12px}
   #toast{bottom:150px;font-size:13px}
-  .stick{--stick:118px}
+  .stick,#holdPad{--stick:118px}
+  #holdPad{right:calc(max(10px,env(safe-area-inset-right)) + 62px)}
   #stL{left:calc(max(10px,env(safe-area-inset-left)) + 62px)}#stR{right:calc(max(10px,env(safe-area-inset-right)) + 62px)}
   .drawer{width:min(420px,100vw)}
   #placeGrid{grid-template-columns:repeat(3,1fr)}#search{padding-top:3vh}
@@ -267,7 +277,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   .box.pip{left:8px;top:100px;width:44vw;height:calc(44vw * .5625)}
   #left{top:calc(110px + 44vw * .5625)}
   #right{top:100px}
-  .stick{--stick:124px}#stL{left:16px}#stR{right:16px}
+  .stick,#holdPad{--stick:124px}#stL{left:16px}#stR,#holdPad{right:16px}
 }
 </style>
 </head>
@@ -299,6 +309,8 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
     <button class="rbtn" id="bRth" title="Return to home (B)"><svg viewBox="0 0 24 24"><path d="M12 3.5 3 11h2.5v9h5v-5.5h3V20h5v-9H21z"/><text x="12" y="17.3" font-size="7" font-weight="900" text-anchor="middle" fill="#000">H</text></svg><small>RTH</small></button>
     <div class="gap"></div>
     <button class="rbtn" id="bQs" title="QuickShot (X, D-pad ← → to choose)"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg><small id="qsLbl">Dronie</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bTrack" title="Track me: off · lock on · follow · circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="#fff" stroke-width="2"/></svg><small id="trackLbl">Track</small></button>
   </nav>
 
   <nav class="rail" id="right">
@@ -317,6 +329,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   </div>
   <div id="sticks"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <button id="vrExit">leave VR</button>
+  <div id="holdPad"><b>HOLD</b><small>to fly</small></div>
   <div id="rotate">Turn your phone sideways ⟲</div>
   <div id="toast"></div>
 
@@ -324,10 +337,26 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   <aside class="drawer" id="set">
     <div class="dhead"><h2>Settings</h2><button class="ibtn" data-close="set"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="tabs" id="tabs">
-      <button data-t="control" class="on">Control</button><button data-t="camera">Camera</button><button data-t="map">Map</button><button data-t="hud">HUD</button><button data-t="phone">Phone</button><button data-t="world">World</button><button data-t="safety">Safety</button>
+      <button data-t="control" class="on">Control</button><button data-t="camera">Camera</button><button data-t="map">Map</button><button data-t="hud">HUD</button><button data-t="phone">Phone</button><button data-t="home">Home</button><button data-t="world">World</button><button data-t="safety">Safety</button>
     </div>
     <div class="dbody">
       <section class="panel on" data-p="control">
+        <div class="sec">Control scheme</div>
+        <div class="seg" id="schemeSeg"><button data-v="sticks">🕹 Sticks</button><button data-v="motion">📱 Phone motion</button><button data-v="look">👁 Look and fly</button></div>
+        <p class="note" id="schemeNote"></p>
+        <div id="motionSet">
+          <div class="sec">Phone motion</div>
+          <div class="row"><span>Tilt sideways</span><div class="seg" data-k="motion.side"><button data-v="roll">Slides sideways</button><button data-v="yaw">Turns</button></div></div>
+          <div class="row"><span>Turn by pointing<small>point the phone left or right to turn</small></span><button class="tog" data-k="motion.point"></button></div>
+          <div class="row"><span>Hold to fly<small>a HOLD button: it only flies while you hold it, let go and it hovers</small></span><button class="tog" data-k="motion.hold"></button></div>
+          <div class="row"><span>Sensitivity<small>how far you tilt for full speed</small></span><input type="range" min="8" max="45" step="1" data-k="motion.maxTilt"><output></output></div>
+          <div class="row"><span>Dead zone<small>small wobbles are ignored</small></span><input type="range" min="0" max="12" step="0.5" data-k="motion.dead"><output></output></div>
+          <div class="row"><span>Smoothing</span><input type="range" min="0" max="0.9" step="0.05" data-k="motion.smooth"><output></output></div>
+          <div class="row"><span>Flip forward / back</span><button class="tog" data-k="motion.invF"></button></div>
+          <div class="row"><span>Flip sideways</span><button class="tog" data-k="motion.invS"></button></div>
+          <div class="row"><span>Also on foot<small>tilt to walk</small></span><button class="tog" data-k="motion.foot"></button></div>
+          <div class="btns"><button class="btn pri" id="bNeutral">Set how I hold it now as the middle</button></div>
+        </div>
         <div class="sec">Controller</div>
         <div class="row"><span id="padName">No controller yet<small id="padHint">Press any button on it</small></span><span id="padState" class="pill warn">not found</span></div>
         <canvas id="padViz" width="640" height="240"></canvas>
@@ -421,7 +450,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 
       <section class="panel" data-p="phone">
         <div class="sec">Phone motion</div>
-        <div class="seg" data-k="phone.look"><button data-v="look">Look around</button><button data-v="tilt">Tilt to fly</button><button data-v="off">Off · drag to look</button></div>
+        <div class="row"><span>Look around with the phone<small>with the Sticks scheme; Phone motion and Look and fly are in Control</small></span><button class="tog" data-k="phone.lookAround"></button></div>
         <p class="note" id="phNote"></p>
         <div class="btns"><button class="btn pri" id="bLevel">Level and centre</button><button class="btn" id="bSensors">Allow motion and GPS</button></div>
         <div class="grid4"><div><span>Gyro</span><output id="phRate">–</output></div><div><span>Compass</span><output id="phHdg">–</output></div><div><span>GPS</span><output id="phGps">–</output></div><div><span>Steps</span><output id="phSteps">–</output></div></div>
@@ -455,6 +484,26 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="row"><span>Eye distance (mm)</span><input type="range" min="54" max="74" step="0.5" data-k="ipd"><output></output></div>
         <div class="row"><span>Prediction (ms)</span><input type="range" min="0" max="40" step="1" data-k="pred"><output></output></div>
         <div class="row"><span>Step sensitivity</span><input type="range" min="1" max="5" step="1" data-k="stepSens"><output></output></div>
+      </section>
+
+      <section class="panel" data-p="home">
+        <div class="sec">Home point</div>
+        <div class="row"><span>Home moves with me<small>your phone's GPS position, updated as you go; off = the take-off spot</small></span><button class="tog" data-k="home.moving"></button></div>
+        <p class="note" id="homeInfo">–</p>
+        <div class="sec">Keep me in the picture</div>
+        <div class="seg" id="trackSeg"><button data-v="off">Off</button><button data-v="lock">Lock on</button><button data-v="follow">Follow</button><button data-v="circle">Circle</button></div>
+        <p class="note">Lock on: you fly, the camera keeps looking at you. Follow: the drone comes along behind you. Circle: it flies around you. While tracking, the right stick changes distance and direction, the left stick the height. The ⌖ button on the left switches it.</p>
+        <div class="row"><span>Follow distance</span><input type="range" min="4" max="80" step="1" data-k="home.followDist"><output></output></div>
+        <div class="row"><span>Follow height</span><input type="range" min="2" max="60" step="1" data-k="home.followHeight"><output></output></div>
+        <div class="row"><span>Circle radius</span><input type="range" min="5" max="120" step="1" data-k="home.circleRadius"><output></output></div>
+        <div class="row"><span>Circle height</span><input type="range" min="2" max="80" step="1" data-k="home.circleHeight"><output></output></div>
+        <div class="row"><span>Circle speed</span><input type="range" min="1" max="15" step="0.5" data-k="home.circleSpeed"><output></output></div>
+        <div class="row"><span>Circle direction</span><div class="seg" data-k="home.circleDir"><button data-v="1">↺ Left</button><button data-v="-1">↻ Right</button></div></div>
+        <div class="sec">Me in the world</div>
+        <div class="seg" data-k="home.avatar"><button data-v="marker">◆ Marker</button><button data-v="person">🧍 Person</button><button data-v="car">🚗 Car</button><button data-v="bus">🚌 Bus</button><button data-v="train">🚆 Train</button></div>
+        <p class="note">The person always looks at the drone. Car and bus stay on the roads, the train on the rails.</p>
+        <div class="row"><span>Train</span><div class="seg" data-k="home.train"><button data-v="nl">NS · Dutch</button><button data-v="de">DB · German</button></div></div>
+        <div class="row"><span>Stations<small>platforms, canopy, name signs and the name above it (with the train)</small></span><button class="tog" data-k="home.stations"></button></div>
       </section>
 
       <section class="panel" data-p="world">
@@ -574,6 +623,7 @@ function layout() {
   $('#mapBox').className = 'box ' + (camMain ? 'pip' : 'main');
   document.documentElement.style.setProperty('--pipw', U.pip + 'px');
   document.body.classList.toggle('noTele', !U.tele);
+  if (camMain) map.closePopup();
   setTimeout(() => map.invalidateSize(), 300);
 }
 const swap = () => { U.main = U.main === 'map' ? 'cam' : 'map'; saveU(); layout(); syncUi(); };
@@ -655,7 +705,7 @@ function setK(k, v) {
 }
 const FMT = { 'drone.expo': v => Math.round(v * 100) + '%', walkSpeed: v => (+v).toFixed(1) + ' m/s', fov: v => (+v).toFixed(1) + '°', ipd: v => v + '', pred: v => v + '', stepSens: v => ['', 'low', 'lower', 'normal', 'higher', 'high'][v],
   'fpv.ev': v => (v > 0 ? '+' : '') + (+v).toFixed(1), 'fpv.haze': v => (+v).toFixed(2) + '×', tod: v => v == null ? 'live' : Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0'),
-  'ctrl.dead': v => Math.round(v * 100) + '%', 'drone.maxAlt': v => v + ' m', 'drone.maxDist': v => +v ? v + ' m' : 'off', 'drone.rthAlt': v => v + ' m' };
+  'ctrl.dead': v => Math.round(v * 100) + '%', 'motion.maxTilt': v => v + '°', 'motion.dead': v => v + '°', 'motion.smooth': v => Math.round(v * 100) + '%', 'home.followDist': v => v + ' m', 'home.followHeight': v => v + ' m', 'home.circleRadius': v => v + ' m', 'home.circleHeight': v => v + ' m', 'home.circleSpeed': v => (+v).toFixed(1) + ' m/s', 'drone.maxAlt': v => v + ' m', 'drone.maxDist': v => +v ? v + ' m' : 'off', 'drone.rthAlt': v => v + ' m' };
 const fmt = (k, v) => (FMT[k] || (x => (+x).toFixed(2)))(v);
 $$('input[type=range][data-k]').forEach(el => el.oninput = () => { setK(el.dataset.k, +el.value); el.nextElementSibling.textContent = fmt(el.dataset.k, +el.value); });
 $$('select[data-k]').forEach(el => el.onchange = () => { const k = el.dataset.k, v = k === 'sat' ? el.value === 'true' : k === 'earthR' ? +el.value : el.value; setK(k, v); const a = api(); if (a && el.dataset.reload) a.earth.go(a.S.place && a.S.place.lat ? a.S.place : null); });
@@ -690,6 +740,8 @@ const dr = () => api()?.drone;
 $('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); d.state().on ? d.land() : d.takeoff(); };
 $('#bRth').onclick = () => { const d = dr(); if (!d) return needView(); if (!d.state().on) return toast('Take off first'); d.rth(); };
 $('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs(); };
+$('#bTrack').onclick = () => { const a = api(); if (!a) return needView(); a.earth.home.cycleTrack(); syncUi(); };
+$('#trackSeg').onclick = e => { const b = e.target.closest('button'), a = api(); if (!b) return; if (!a) return needView(); a.earth.home.setTrack(b.dataset.v); syncUi(); };
 $('#qsLbl').onclick = e => { e.stopPropagation(); const d = dr(); if (!d) return; const st = d.state(); d.selectQs(d.QS.indexOf(st.qsSel) + 1); };
 $('#modeBtn').onclick = () => { const a = api(); if (!a) return needView(); const k = ['C', 'N', 'S']; a.drone.setMode(k[(k.indexOf(a.S.drone.mode) + 1) % 3] === 'C' ? -2 : 1); };
 $('#mPhoto').onclick = () => { U.capture = 'photo'; saveU(); syncUi(); }; $('#mVideo').onclick = () => { U.capture = 'video'; saveU(); syncUi(); };
@@ -912,6 +964,26 @@ function wxUi(a) {
   const wx = S.wx || {}; rainSound(wx.sound !== false && wx.fx !== false && w.rain > 0.01 ? 0.025 + 0.06 * w.rain + (w.storm ? 0.02 : 0) : 0);
 }
 
+/* ---------------- home point on the map: your avatar, and the stations when you go by train ---------------- */
+const AV_ICON = { marker: 'H', person: '🧍', car: '🚗', bus: '🚌', train: '🚆', trainde: '🚄' };
+const stLayer = L.layerGroup().addTo(map); let avIcon = '', stT2 = 0, stSig2 = '';
+function homeUi(a, d) {
+  const hs = a.earth.home && a.earth.home.state();
+  if (!hs) { if (map.hasLayer(homeMk)) map.removeLayer(homeMk); return; }
+  const k = hs.avatar === 'train' && hs.train === 'de' ? 'trainde' : hs.avatar;
+  if (k !== avIcon) { avIcon = k; homeMk.setIcon(L.divIcon({ className: '', html: `<div class="homeIcon${k === 'marker' ? '' : ' av'}">${AV_ICON[k] || 'H'}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] })); }
+  homeMk.setLatLng([hs.lat, hs.lon]); if (!map.hasLayer(homeMk)) homeMk.addTo(map);
+  $('#homeInfo').textContent = (hs.src === 'gps' ? 'Home is your GPS position' : hs.src === 'takeoff' ? 'Home is the take-off spot' : 'Home is where you stand')
+    + (hs.avatar === 'train' ? (hs.onWay ? ' · on the rails' : ' · no rails nearby') + (hs.station ? ' · near ' + hs.station : '') : hs.avatar === 'car' || hs.avatar === 'bus' ? (hs.onWay ? ' · on ' + (hs.way || 'the road') : ' · no road nearby') : '')
+    + (d.on ? ' · drone ' + Math.round(hs.dist) + ' m away' : '');
+  const now = performance.now();
+  if (now - stT2 > 3000) {
+    stT2 = now; const list = hs.avatar === 'train' ? a.earth.home.stations() : [], sig = list.length + hs.avatar;
+    if (sig !== stSig2) { stSig2 = sig; stLayer.clearLayers(); for (const s2 of list) L.marker([s2.lat, s2.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="stLab">🚉 ${esc(s2.name)}</div>`, iconSize: null, iconAnchor: [-14, -16] }) }).addTo(stLayer); }
+  }
+  $('#bTrack').classList.toggle('on', hs.track !== 'off'); $('#trackLbl').textContent = ({ off: 'Track', lock: 'Lock on', follow: 'Follow', circle: 'Circle' })[hs.track] || 'Track';
+}
+
 /* ---------------- radar ---------------- */
 const rc = $('#radar'), rg = rc.getContext('2d');
 function drawRadar(w, d) {
@@ -949,6 +1021,7 @@ function syncUi() {
   if (!$('#iModel').options.length) $('#iModel').innerHTML = Object.entries(a.MODELS).map(([k, [n, d]]) => `<option value="${k}">${n} · ${d}°</option>`).join('');
   setVal($('#iModel'), S.model); $('#todNote').textContent = S.tod == null ? 'live sun' : 'fixed';
   $$('.row.lim').forEach(r => r.classList.toggle('off', S.drone && S.drone.limits === false));
+  if (S.home) segOn('#trackSeg', S.home.track);
   const md = (S.ctrl && S.ctrl.mode) || 2, mt = MODE_TXT[md] || MODE_TXT[2]; segOn('#stickMode', md);
   const pic = `<div><b>Left stick</b>${mt[0]}</div><div><b>Right stick</b>${mt[1]}</div>`; if ($('#stickPic').innerHTML !== pic) $('#stickPic').innerHTML = pic;
 }
@@ -1006,7 +1079,7 @@ function tick() {
   if (w.ready) {
     const ll = [w.lat, w.lon]; me.setLatLng(ll);
     const el = me.getElement(); if (el) { el.querySelector('svg').style.transform = `rotate(${w.heading}deg)`; el.querySelector('.cone').style.transform = `rotate(${w.heading}deg)`; }
-    if (d.on && d.home) { homeMk.setLatLng(llOf(w, d.home.x, d.home.z)); if (!map.hasLayer(homeMk)) homeMk.addTo(map); } else if (map.hasLayer(homeMk)) map.removeLayer(homeMk);
+    homeUi(a, d);
     drawAreas(w);
     if (U.trail && (!lastTrail || map.distance(lastTrail, ll) > 4)) { if (lastTrail && map.distance(lastTrail, ll) > 400) trail.setLatLngs([]); trail.addLatLng(ll); lastTrail = ll; const p = trail.getLatLngs(); if (p.length > 8000) trail.setLatLngs(p.slice(-6000)); }
     if (U.follow) {
@@ -1056,37 +1129,66 @@ function bindStick(el, i) {
 }
 bindStick($('#stL'), 0); bindStick($('#stR'), 1);
 
-/* ---------- tilt to fly: hold the phone like a remote and tilt it ---------- */
-const tilt = { ok: false, p0: null, r0: null, pitch: 0, roll: 0 };
-function tiltFrom(o) {
-  const b = o.beta * D2R, g = o.gamma * D2R, th = (o.angle || 0) * D2R;
+/* ---------- control schemes: Sticks, Phone motion (tilt to fly), Look and fly ---------- */
+const scheme = () => { const a = api(); return (a && a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; };
+const MS = () => { const a = api(); return (a && a.S.motion) || { side: 'roll', point: false, hold: false, maxTilt: 25, dead: 3, smooth: 0.3, invF: false, invS: false, foot: true }; };
+const tilt = { ok: false, p0: null, r0: null, a0: null, pitch: 0, roll: 0, turn: 0, hold: false };
+const wrapD = d => ((d % 360) + 540) % 360 - 180;
+function tiltFrom(o) {   // how the phone is held compared to "the middle": forward/back, sideways, and where it points
+  const b = o.beta * D2R, g = o.gamma * D2R, th = (o.angle || 0) * D2R, m = MS();
   const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);   // "up" in phone coordinates
   const sx = ux * Math.cos(th) - uy * Math.sin(th), sy = ux * Math.sin(th) + uy * Math.cos(th);   // ... in screen coordinates
-  const pA = Math.atan2(sy, uz), rA = Math.atan2(sx, Math.hypot(sy, uz));
-  if (tilt.p0 == null) { tilt.p0 = pA; tilt.r0 = rA; }
-  const max = 25 * D2R, dz = 3 * D2R, f = v => Math.abs(v) < dz ? 0 : Math.max(-1, Math.min(1, (v - Math.sign(v) * dz) / max));
-  tilt.pitch = f(-(pA - tilt.p0)); tilt.roll = f(-(rA - tilt.r0)); tilt.ok = true;
+  const pA = Math.atan2(sy, uz), rA = Math.atan2(sx, Math.hypot(sy, uz)), al = o.alpha || 0;
+  if (tilt.p0 == null) { tilt.p0 = pA; tilt.r0 = rA; tilt.a0 = al; }
+  const max = Math.max(5, m.maxTilt || 25) * D2R, dz = (m.dead ?? 3) * D2R, f = v => Math.abs(v) < dz ? 0 : Math.max(-1, Math.min(1, (v - Math.sign(v) * dz) / Math.max(0.05, max - dz)));
+  const k = 1 - Math.min(0.95, m.smooth || 0);
+  tilt.pitch += (f(-(pA - tilt.p0)) * (m.invF ? -1 : 1) - tilt.pitch) * k;
+  tilt.roll += (f(-(rA - tilt.r0)) * (m.invS ? -1 : 1) - tilt.roll) * k;
+  tilt.turn += (Math.max(-1, Math.min(1, -wrapD(al - tilt.a0) / 35)) - tilt.turn) * k;
+  tilt.ok = true;
 }
-const tiltNeutral = () => { tilt.p0 = null; tilt.r0 = null; };
+const tiltNeutral = () => { tilt.p0 = null; tilt.r0 = null; tilt.a0 = null; tilt.pitch = tilt.roll = tilt.turn = 0; };
+// HOLD to fly: only while the finger is on it, and "the middle" is how you hold the phone when you press
+(() => { const el = $('#holdPad'); let id = null;
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch { } tilt.hold = true; tiltNeutral(); el.classList.add('on'); e.preventDefault(); });
+  const up = e => { if (e.pointerId !== id) return; id = null; tilt.hold = false; el.classList.remove('on'); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); })();
 
-/* ---------- a virtual controller from the sticks (and the tilt), handed to the 3D view like a real one ---------- */
+/* ---------- a virtual controller from the sticks (and the phone), handed to the 3D view like a real one ---------- */
 const BTN0 = Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false }));
+// which axis carries what, for stick modes 1-4 (standard layout: 0 1 left stick, 2 3 right stick)
+const AXES = { 1: { thr: 3, yaw: 0, pitch: 1, roll: 2 }, 2: { thr: 1, yaw: 0, pitch: 3, roll: 2 }, 3: { thr: 3, yaw: 2, pitch: 1, roll: 0 }, 4: { thr: 1, yaw: 2, pitch: 3, roll: 0 } };
 function touchPad() {
-  const ax = touch.ax.slice(), a = api(), S = a && a.S, md = (S && S.ctrl && S.ctrl.mode) || 2;
-  if (S && S.phone && S.phone.look === 'tilt' && tilt.ok) {
-    const air = a.drone && a.drone.state().on, swap = S.ctrl && S.ctrl.footSwap;
-    const pAx = air ? ({ 1: 1, 2: 3, 3: 1, 4: 3 })[md] : swap ? 3 : 1, rAx = air ? ({ 1: 2, 2: 2, 3: 0, 4: 0 })[md] : swap ? 2 : 0;
-    if (!touch.on[pAx > 1 ? 1 : 0]) ax[pAx] = -tilt.pitch;
-    if (!touch.on[rAx > 1 ? 1 : 0]) ax[rAx] = tilt.roll;
+  let ax = touch.ax.slice();
+  const a = api(), S = a && a.S;
+  if (S && scheme() === 'motion') {
+    const m = MS(), air = a.drone && a.drone.state().on, live = tilt.ok && (!m.hold || tilt.hold);
+    const p = live ? tilt.pitch : 0, r = live ? tilt.roll : 0, t = live && m.point ? tilt.turn : 0;
+    if (air) {   // left touch stick: climb and turn; the phone: forward, back, sideways (or turning)
+      const A = AXES[(S.ctrl && S.ctrl.mode) || 2] || AXES[2]; ax = [0, 0, 0, 0];
+      ax[A.thr] = touch.ax[1]; ax[A.pitch] = -p;
+      const yaw = Math.max(-1, Math.min(1, touch.ax[0] + t + (m.side === 'yaw' ? r : 0)));
+      ax[A.yaw] = yaw; ax[A.roll] = m.side === 'yaw' ? 0 : r;
+    } else if (m.foot) {   // on foot: tilt to walk, the left stick still works
+      const sw = S.ctrl && S.ctrl.footSwap, wf = sw ? 3 : 1, ws = sw ? 2 : 0, tn = sw ? 0 : 2;
+      if (!touch.on[wf > 1 ? 1 : 0]) ax[wf] = -p;
+      if (m.side === 'yaw') ax[tn] = Math.max(-1, Math.min(1, ax[tn] + r + t)); else { if (!touch.on[ws > 1 ? 1 : 0]) ax[ws] = r; ax[tn] = Math.max(-1, Math.min(1, ax[tn] + t)); }
+    }
   }
   return { id: 'Touch sticks', index: 99, mapping: 'standard', connected: true, timestamp: performance.now(), axes: ax, buttons: BTN0, vibrationActuator: null };
 }
 const snapPadReal = snapPad;
 snapPad = function () {
-  const g = snapPadReal(), a = api(), tiltOn = !!(a && a.S.phone && a.S.phone.look === 'tilt');
-  if (!g) return U.touch !== false || tiltOn ? touchPad() : null;
-  return touch.on[0] || touch.on[1] || tiltOn ? touchPad() : g;
+  const g = snapPadReal(), motion = scheme() === 'motion';
+  if (!g) return U.touch !== false || motion ? touchPad() : null;
+  return touch.on[0] || touch.on[1] || motion ? touchPad() : g;
 };
+$('#schemeSeg').onclick = e => {
+  const b = e.target.closest('button'), a = api(); if (!b) return; if (!a) return needView();
+  a.S.ctrl.scheme = b.dataset.v; a.save(); tiltNeutral(); syncUi();
+  toast({ sticks: 'Sticks: like a DJI remote', motion: 'Phone motion: tilt the phone to fly, the left stick climbs and turns', look: 'Look and fly: turn the phone to look, the drone flies where you look' }[b.dataset.v], 3500);
+};
+$('#bNeutral').onclick = () => { tiltNeutral(); toast('This is the middle now', 1500); };
 
 /* ---------- motion sensors and compass ---------- */
 const sens = { ori: false, abs: false, mot: false, perm: '', heading: null, lastO: null };
@@ -1099,7 +1201,7 @@ function sendOri(e, abs) {
   sens.lastO = o;
   if (o.compass != null) sens.heading = o.compass; else if (abs) sens.heading = (360 - o.alpha) % 360;
   const a = api();
-  if (a && a.S.phone && a.S.phone.look === 'tilt') tiltFrom(o);
+  if (scheme() === 'motion') tiltFrom(o);
   if (a && a.earth.phone && started) a.earth.phone.orient(o);
 }
 addEventListener('deviceorientationabsolute', e => { sens.abs = true; if (north()) sendOri(e, true); });
@@ -1141,12 +1243,13 @@ async function startAll() {
   try { if (window.ErrorFS && ErrorFS.supported()) ErrorFS.enter(); else if (document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { }
   try { await screen.orientation.lock('landscape'); } catch { }
   started = true; $('#launch').hidden = true; tiltNeutral();
-  const a = api(); if (a) { if (a.S.phone.look !== 'look') a.startMouse(); }
-  setTimeout(() => { if (!sens.ori && api() && api().S.phone.look !== 'off') toast('No motion data from this device: drag the view to look around', 4000); }, 2500);
+  const a = api(); if (a) { if (effLook(a) !== 'look') a.startMouse(); }
+  setTimeout(() => { if (!sens.ori && api() && effLook(api()) !== 'off') toast('No motion data from this device: drag the view to look around', 4000); }, 2500);
 }
 $('#bLaunch').onclick = startAll;
 $('#bSensors').onclick = async () => { await askSensors(); startGps(); tiltNeutral(); toast('Sensors on', 1500); };
 $('#bLevel').onclick = () => { const a = api(); if (!a) return needView(); tiltNeutral(); a.earth.phone.level(); toast('Level and centred', 1500); };
+const effLook = a => { const sc = (a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; return sc === 'look' ? 'look' : sc === 'motion' ? 'off' : a.S.phone.lookAround === false ? 'off' : 'look'; };
 $('#bGpsGo').onclick = () => { const a = api(); if (!a) return needView(); if (!gps.fix) { startGps(); return toast('Waiting for GPS…', 2500); } trail.setLatLngs([]); a.earth.go({ lat: gps.fix.lat, lon: gps.fix.lon, name: 'Where I am' }); U.follow = true; closeDrawers(); };
 $('#bFull3').onclick = fullscreenHere;
 
@@ -1154,7 +1257,7 @@ $('#bFull3').onclick = fullscreenHere;
 const vrMode = on => {
   const a = api(); if (!a) return needView();
   document.body.classList.toggle('vr', on);
-  if (on) { U.main = 'cam'; layout(); a.S.stereo = 'on'; a.S.phone.look = 'look'; a.save(); closeDrawers(); toast('VR: put the phone in the headset. Tap the top of the screen to leave.', 4000); try { screen.orientation.lock('landscape'); } catch { } }
+  if (on) { U.main = 'cam'; layout(); a.S.stereo = 'on'; a.S.phone.lookAround = true; if (a.S.ctrl.scheme === 'motion') a.S.ctrl.scheme = 'sticks'; a.save(); closeDrawers(); toast('VR: put the phone in the headset. Tap the top of the screen to leave.', 4000); try { screen.orientation.lock('landscape'); } catch { } }
   else { a.S.stereo = 'auto'; a.save(); }
   syncUi();
 };
@@ -1181,11 +1284,14 @@ setInterval(() => {
   $('#phHdg').textContent = sens.heading != null ? Math.round(sens.heading) + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(sens.heading / 45) % 8] : sens.ori ? 'no compass' : '–';
   $('#phRate').textContent = !sens.ori ? (sens.perm === 'denied' ? 'not allowed' : started ? 'none' : 'tap Start') : st && st.src === 'phone' ? st.rate + '/s' : 'on';
   $('#phSteps').textContent = st ? (a.S.stepWalk ? st.steps + (st.stepping ? ' ●' : '') : 'off') : '–';
-  const mode = a && a.S.phone ? a.S.phone.look : 'look';
-  $('#phNote').textContent = mode === 'look' ? 'Turn the phone to look around, like a window into the world. Level and centre makes where you point "straight ahead".'
-    : mode === 'tilt' ? 'Hold the phone like a remote and tilt it: forward and back, left and right. In the air it flies the drone, on foot it walks. Level and centre sets how you hold it now as the middle.'
-    : 'Drag the view with a finger to look around.';
+  const sc = scheme(), mode = a && a.S.phone ? effLook(a) : 'look';
+  if (a && a.S.phone && a.S.phone.look !== mode) { a.S.phone.look = mode; a.save(); }
+  document.body.classList.toggle('motion', sc === 'motion'); document.body.classList.toggle('hold', !!MS().hold);
+  $('#phNote').textContent = mode === 'look' ? 'Turn the phone to look around, like a window into the world. Level and centre makes where you point "straight ahead".' : sc === 'motion' ? 'The phone flies the drone (Phone motion in Control). Drag the view to look around.' : 'Drag the view with a finger to look around.';
+  $('#schemeNote').textContent = sc === 'motion' ? 'Hold the phone like a remote and tilt it: forward and back flies forward and back, sideways slides or turns. The left stick climbs, descends and turns.' + (MS().hold ? ' Hold the HOLD button to fly; let go and it hovers.' : '')
+    : sc === 'look' ? 'Turn the phone to look around; the right stick flies where you look, the left stick climbs and turns.' : 'Two sticks like a DJI remote (stick mode below). Turn the phone to look around (Phone tab).';
   if (mode !== sens.mode) { sens.mode = mode; tiltNeutral(); if (a && mode !== 'look') a.startMouse(); }
+  if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
 }, 500);
 document.body.classList.add('single');
 

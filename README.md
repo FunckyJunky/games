@@ -65,7 +65,12 @@ public/                 the website
                         ("Touch sticks") so stick modes, flips and expo apply. Phone sensors are read on the top page and
                         passed to 3d.html (earth.phone.orient / motion / gps): LOOK AROUND (gyro), TILT TO FLY, MATCH REAL
                         NORTH (deviceorientationabsolute / webkitCompassHeading), step walking (accelerometer), GPS dot on
-                        the map + WALK WITH YOUR REAL POSITION. Live weather from Open-Meteo. Generated files: built from
+                        the map + WALK WITH YOUR REAL POSITION. Live weather from Open-Meteo. Control schemes: Sticks,
+                        Phone motion (tilt to fly, left stick climbs/turns; tilt range, dead zone, smoothing, invert,
+                        turn-by-pointing, HOLD button) and Look and fly. HOME tab: the home point follows the phone's
+                        GPS; tracking Off / Lock on / Follow / Circle (rail button cycles); you are shown as a marker,
+                        a person, a car or bus (snapped to OSM roads) or a Dutch NS / German ICE train (snapped to
+                        rails) with OSM stations built as platforms with name signs. Generated files: built from
                         the XREAL "Real World" project (build_realworld.py + flight/build_flight.py), so a change there
                         and a rebuild replaces them
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
