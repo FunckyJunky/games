@@ -220,7 +220,7 @@ body.noPip .box.pip{display:none}
 body.noPip #pipOpen{display:flex}
 .mapBtn{position:absolute;right:5px;bottom:5px;z-index:650;min-width:30px;height:24px;padding:0 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:800 11px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.5);cursor:pointer}
 body.m3d .mapBtn{background:#fff;color:#000}
-#map3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:400;background:#0b0f14}
+#map3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:400;background:#0b0f14;object-fit:fill;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;touch-action:none}
 body.m3d #map3d{display:block}
 body.m3d #map{visibility:hidden}
 #m3wait{display:none;position:absolute;inset:0;z-index:401;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:12px;color:var(--dim);background:#0b0f14}
@@ -229,6 +229,27 @@ body.m3d.m3wait #m3wait{display:flex}
 body.m3d #mapBox.main .m3ctl{display:flex}
 .m3ctl button{width:42px;height:42px;border-radius:12px;background:rgba(10,14,20,.78);color:#fff;font:700 19px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.3);cursor:pointer}
 .m3ctl button.on{background:#fff;color:#000}
+#modeBtn.fpvMode{width:auto;padding:0 6px;font-size:13px;color:#ffb020;border-color:#ffb020}
+#bCenter{width:34px;height:30px;border:2px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;margin-left:6px;color:#fff}
+#bCenter svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+#setFloat{display:none;position:absolute;top:10px;right:12px;z-index:60;background:rgba(10,14,20,.6);border-radius:12px}
+body.h-bar #setFloat{display:flex}
+#mFollow{display:none;position:absolute;left:8px;bottom:8px;z-index:650;height:32px;padding:0 10px 0 8px;border-radius:9px;align-items:center;gap:5px;background:#fff;color:#000;font:800 12px/1 system-ui,sans-serif;border:1px solid rgba(0,0,0,.2);cursor:pointer}
+#mFollow svg{width:16px;height:16px;fill:currentColor}
+#mapBox.main #mFollow{display:flex}
+#mFollow.free{background:rgba(10,14,20,.8);color:#ffb020;border-color:#ffb020}
+#m3pop{position:absolute;z-index:700;min-width:170px;background:rgba(14,18,26,.95);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px;transform:translate(-50%,calc(-100% - 12px))}
+#m3pop[hidden]{display:none}
+.wpPin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #0b0f16;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.wpPin b{transform:rotate(45deg);font:900 13px/1 system-ui,sans-serif;color:#0b0f16}
+.wpPin.go{outline:3px solid #fff}
+.wpRow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.wpRow i{width:22px;height:22px;border-radius:50%;background:var(--c);color:#0b0f16;font:900 12px/22px system-ui;text-align:center;font-style:normal}
+.wpRow span{flex:1;color:var(--fg,#fff)}
+.wpRow button{padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;font-size:12px}
+#bar,.rail,#tele,.box.pip,#sticks .stick,#holdPad,#pipOpen,#setFloat,#toast,#warn,#zoom,#gimbal,#right{transition:opacity .45s}
+body.autoHid #bar,body.autoHid .rail,body.autoHid #tele,body.autoHid .box.pip,body.autoHid #pipOpen,body.autoHid #setFloat,body.autoHid #toast,body.autoHid #warn,body.autoHid #zoom,body.autoHid #gimbal,body.autoHid #right,body.autoHid .mapBtn,body.autoHid #mFollow,body.autoHid .m3ctl,body.autoHid #m3pop,body.autoHid #rotate{opacity:0!important;pointer-events:none!important}
+body.autoHid #sticks .stick,body.autoHid #holdPad{opacity:0!important}
 /* ---- FLIGHT: one screen ---- */
 html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none}
 #scene{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05070b}
@@ -262,6 +283,9 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   .logo{font-size:12px}
   .pill{font-size:11px;padding:3px 8px}
   #modeBtn{width:28px;height:24px;font-size:13px}
+  #bCenter{width:28px;height:24px;margin-left:4px}#bCenter svg{width:15px;height:15px}
+  #setFloat{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+  #mFollow{height:28px}
   .stat{font-size:11px;gap:3px}.stat svg{width:15px;height:15px}
   #sSig,#sGl{display:none}
   .batt i{width:22px;height:11px}.batt{font-size:12px}
@@ -311,13 +335,13 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 <body>
 <div id="stage">
   <div id="vidBox" class="box main"><iframe id="scene" src="3d.html?ctl&amp;single" title="3D view" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer; geolocation; autoplay; xr-spatial-tracking"></iframe><div id="vidHit"></div><video id="fpv" muted playsinline hidden></video><div id="noVid"><b>No camera feed yet</b><span>Open the 3D view on the glasses to see the live camera here.</span></div><button class="pipX" title="Close the small window">×</button></div>
-  <div id="mapBox" class="box pip"><div id="map"></div><canvas id="map3d"></canvas><div id="m3wait">3D map: open the 3D view first</div><button class="pipX" title="Close the small window">×</button><button class="mapBtn" id="m3Btn" title="2D map or 3D world map">3D</button><div class="m3ctl"><button id="m3In" title="Zoom in">+</button><button id="m3Out" title="Zoom out">−</button><button id="m3Tilt" title="Tilt: straight down or at an angle">◢</button><button id="m3North" title="North up or your heading up">N</button></div></div>
+  <div id="mapBox" class="box pip"><div id="map"></div><img id="map3d" alt="" draggable="false"><div id="m3wait">3D map: open the 3D view first</div><button class="pipX" title="Close the small window">×</button><button class="mapBtn" id="m3Btn" title="2D map or 3D world map">3D</button><button id="mFollow" title="Follow me, or move the map around freely"><svg viewBox="0 0 24 24"><path d="M12 2 4.5 20.5 12 16l7.5 4.5z"/></svg><span>Follow</span></button><div id="m3pop" class="pop" hidden></div><div class="m3ctl"><button id="m3In" title="Zoom in">+</button><button id="m3Out" title="Zoom out">−</button><button id="m3Tilt" title="Tilt: straight down or at an angle">◢</button><button id="m3North" title="North up or your heading up">N</button></div></div>
   <button id="pipOpen" title="Show the small window"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></button>
 
   <header id="bar">
     <div class="logo">FLI<b>GHT</b></div>
     <div id="status" class="pill idle">Starting…</div>
-    <button id="modeBtn" title="Flight mode (LB / RB)">N</button><button id="bGyro" title="Camera: turn the phone (gyro) or drag the screen with your finger"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M3.5 8.5a9 9 0 0 0 0 7M20.5 8.5a9 9 0 0 1 0 7"/></svg><span>GYRO</span></button>
+    <button id="modeBtn" title="Flight mode (LB / RB)">N</button><button id="bGyro" title="Camera: turn the phone (gyro) or drag the screen with your finger"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M3.5 8.5a9 9 0 0 0 0 7M20.5 8.5a9 9 0 0 1 0 7"/></svg><span>GYRO</span></button><button id="bCenter" title="Centre the camera: look straight ahead again"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4"/></svg></button>
     <div class="spacer"></div>
     <button class="stat" id="sWx" title="Local weather (tap for details)"><span class="ic">·</span><span class="tx">weather</span></button>
     <div class="stat" id="sGps" title="Position"><svg viewBox="0 0 24 24"><path d="M12 2l3 3-3 3-3-3zM2 12l3-3 3 3-3 3zM16 12l3-3 3 3-3 3zM12 16l3 3-3 3-3-3zM9.5 9.5h5v5h-5z"/></svg><span>18</span></div>
@@ -330,6 +354,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
     <button class="ibtn" id="bFull" title="Fullscreen on this screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </header>
   <div id="warn"></div>
+  <button class="ibtn" id="setFloat" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 
   <nav class="rail" id="left">
     <button class="rbtn" id="bTake" title="Take off / Land (Y)"><svg id="takeIcon" viewBox="0 0 24 24"><path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/></svg><small id="takeLbl">Take off</small></button>
@@ -417,7 +442,14 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="btns"><button class="btn" id="bBindReset">Reset this controller to the defaults</button></div>
 
         <div class="sec">Feel</div>
-        <div class="row"><span>Flight mode<small>Cine 4 m/s · Normal 10 m/s · Sport 18 m/s</small></span><div class="seg" data-k="drone.mode"><button data-v="C">C</button><button data-v="N">N</button><button data-v="S">S</button></div></div>
+        <div class="row"><span>Flight mode<small>Cine 4 m/s · Normal 10 m/s · Sport 18 m/s · FPV: flies like a real FPV quad</small></span><div class="seg" data-k="drone.mode"><button data-v="C">C</button><button data-v="N">N</button><button data-v="S">S</button><button data-v="F">FPV</button></div></div>
+        <div class="sec">FPV mode</div>
+        <div class="row"><span>Handling<small>Acro: the sticks spin the quad and it stays where you leave it (real FPV) · Angle: it levels itself</small></span><div class="seg" data-k="drone.fpv.style"><button data-v="acro">Acro</button><button data-v="angle">Angle</button></div></div>
+        <div class="row"><span>Rates<small>how fast it flips and rolls (°/s)</small></span><input type="range" min="200" max="1000" step="10" data-k="drone.fpv.rate"><output></output></div>
+        <div class="row"><span>Yaw rate (°/s)</span><input type="range" min="150" max="800" step="10" data-k="drone.fpv.yawRate"><output></output></div>
+        <div class="row"><span>Stick expo<small>softer around the middle</small></span><input type="range" min="0" max="0.8" step="0.05" data-k="drone.fpv.expo"><output></output></div>
+        <div class="row"><span>Power<small>thrust for its weight; centre throttle always hovers</small></span><input type="range" min="1.8" max="6" step="0.1" data-k="drone.fpv.power"><output></output></div>
+        <div class="row"><span>Camera uptilt<small>tilt it up to fly fast and level</small></span><input type="range" min="0" max="50" step="1" data-k="drone.fpv.uptilt"><output></output></div>
         <div class="row"><span>Stick expo<small>softer around the centre</small></span><input type="range" min="0" max="0.8" step="0.05" data-k="drone.expo"><output></output></div>
         <div class="row"><span>Fly where you look<small>with the glasses</small></span><button class="tog" data-k="fpv.headFly"></button></div>
         <div class="row"><span>Walk speed</span><input type="range" min="0.5" max="4" step="0.1" data-k="walkSpeed"><output></output></div>
@@ -458,7 +490,10 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="row"><span>Flight path</span><button class="tog" data-u="trail"></button></div>
         <div class="row"><span>World area and map tiles</span><button class="tog" data-u="areas"></button></div>
         <div class="btns"><button class="btn" id="bClearTrail">Clear flight path</button></div>
-        <p class="note">Click the map to teleport there or to build a new world at that spot.</p>
+        <div class="sec">Waypoints</div>
+        <div id="wpList" class="note">Tap the map (2D or 3D, as the big view) and choose “Add waypoint”. You see it as a numbered pin in the camera view.</div>
+        <div class="btns"><button class="btn" id="bWpClear">Remove all waypoints</button></div>
+        <p class="note">Tap the map to add a waypoint, teleport there or build a new world at that spot. Drag the map to look around; Follow brings it back to you.</p>
       </section>
 
       <section class="panel" data-p="hud">
@@ -469,10 +504,26 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="row"><span>Horizon line</span><button class="tog" data-k="hud.horizon"></button></div>
         <div class="row"><span>Compass</span><button class="tog" data-k="hud.compass"></button></div>
         <div class="row"><span>Weather and wind<small>with an arrow where the wind blows</small></span><button class="tog" data-k="hud.weather"></button></div>
+        <div class="row"><span>Flight mode and status</span><button class="tog" data-k="hud.status"></button></div>
+        <div class="row"><span>Battery and flight time</span><button class="tog" data-k="hud.battery"></button></div>
+        <div class="row"><span>GPS</span><button class="tog" data-k="hud.gps"></button></div>
+        <div class="row"><span>Height, distance and speed</span><button class="tog" data-k="hud.tele"></button></div>
+        <div class="row"><span>Gimbal and zoom</span><button class="tog" data-k="hud.gimbal"></button></div>
+        <div class="row"><span>Crosshair</span><button class="tog" data-k="hud.cross"></button></div>
+        <div class="row"><span>Recording</span><button class="tog" data-k="hud.rec"></button></div>
+        <div class="row"><span>Warnings</span><button class="tog" data-k="hud.warn"></button></div>
+        <div class="row"><span>“No limits” notice</span><button class="tog" data-k="hud.limits"></button></div>
+        <div class="row"><span>Place name (on foot)</span><button class="tog" data-k="hud.place"></button></div>
+        <div class="sec">In the 3D view</div>
+        <div class="row"><span>Waypoint pins<small>numbered pins with the distance</small></span><button class="tog" data-k="hud.wp"></button></div>
         <div class="row"><span>Units</span><div class="seg" data-k="hud.units"><button data-v="metric">Metric</button><button data-v="imperial">Imperial</button></div></div>
         <div class="sec">This screen</div>
         <div class="row"><span>Live camera here<small>off saves a little power</small></span><button class="tog" data-u="live"></button></div>
-        <div class="row"><span>Telemetry and radar</span><button class="tog" data-u="tele"></button></div>
+        <div class="sec">What this screen shows</div>
+        <div class="btns"><button class="btn" id="bUiClean">Clean screen</button><button class="btn" id="bUiAll">Show everything</button></div>
+        <div class="row"><span>Hide everything after a while<small>touch the screen (or press a key) and it all comes back · the sticks keep working</small></span><button class="tog" data-u="autoHide"></button></div>
+        <div class="row"><span>After</span><div class="seg" data-u="autoHideS"><button data-v="3">3 s</button><button data-v="5">5 s</button><button data-v="10">10 s</button><button data-v="30">30 s</button></div></div>
+        <div id="uiList"></div>
         <div class="row"><span>Save photos and videos<small>to Downloads automatically</small></span><button class="tog" data-u="autoSave"></button></div>
         <div class="btns"><button class="btn" id="bFull2">Fullscreen this screen</button></div>
       </section>
@@ -552,6 +603,13 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="row"><span>Time of day<small id="todNote">live sun</small></span><input type="range" min="0" max="24" step="0.25" data-k="tod"><output></output></div>
         <div class="btns"><button class="btn" id="bLive">Live sun</button></div>
         <div class="row"><span>Scan effect<small>the blue ring while the map loads · off = the map just appears</small></span><button class="tog" data-k="scanFx"></button></div>
+        <div class="row"><span>Roofs from the satellite photo<small>every roof shows what the satellite sees there</small></span><button class="tog" data-k="roofSat"></button></div>
+        <div class="row"><span>Voyage mode<small>for long trips by drone, car or train: the world keeps loading ahead of you, lighter far away so it keeps up, no distance limit, and on foot the 3D world follows your phone's GPS</small></span><button class="tog" data-k="voyage"></button></div>
+        <div class="sec">Zeppelin hangar</div>
+        <div class="row"><span>Zeppelin hangar<small>250 m long, 52 m high, doors open: fly in · tap the map → “Put the zeppelin hangar here” to move it</small></span><button class="tog" data-k="hangar.on"></button></div>
+        <div class="row"><span>Zeppelin inside</span><button class="tog" data-k="hangar.zeppelin"></button></div>
+        <div class="row"><span>Lights after dark</span><button class="tog" data-k="hangar.lights"></button></div>
+        <div class="btns"><button class="btn" id="bHgL">⟲ Turn 15°</button><button class="btn" id="bHgR">Turn 15° ⟳</button><button class="btn" id="bHgGo">Fly to the hangar</button></div>
         <div class="sec">Traffic</div>
         <div class="row"><span>Cars and buses<small>on the real roads, headlights after dark</small></span><div class="seg" data-k="traffic.cars"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
         <div class="row"><span>Street lights<small>along the streets, on after dark</small></span><button class="tog" data-k="traffic.lights"></button></div>
@@ -603,7 +661,7 @@ const PLACES = [['Amsterdam', 'Dam Square', 52.3731, 4.8926], ['New York', 'Time
   ['Rome', 'Colosseum', 41.8902, 12.4922], ['Dubai', 'Burj Khalifa', 25.1972, 55.2744], ['Sydney', 'Opera House', -33.8568, 151.2153], ['Rio', 'Copacabana', -22.9711, -43.1822],
   ['Grand Canyon', 'Mather Point', 36.0617, -112.1078], ['Hong Kong', 'Central', 22.2819, 114.158], ['Barcelona', 'Sagrada Família', 41.4036, 2.1744], ['Berlin', 'Brandenburg Gate', 52.5163, 13.3777]];
 const SINGLE = true;
-const UI0 = { touch: matchMedia('(pointer: coarse)').matches, gps: true, layer: 'sat', main: 'cam', pip: matchMedia('(max-height: 520px)').matches ? '220' : '300', follow: true, autoZoom: true, trail: true, areas: true, live: true, tele: true, autoSave: false, capture: 'photo' };
+const UI0 = { touch: matchMedia('(pointer: coarse)').matches, gps: true, layer: 'sat', main: 'cam', pip: matchMedia('(max-height: 520px)').matches ? '220' : '300', follow: true, autoZoom: true, trail: true, areas: true, live: true, tele: true, autoSave: false, capture: 'photo', autoHide: false, autoHideS: '5' };
 const U = Object.assign({}, UI0, JSON.parse(localStorage.getItem('flight.ui') || '{}'));
 const saveU = () => localStorage.setItem('flight.ui', JSON.stringify(U));
 let toastT = 0;
@@ -668,10 +726,10 @@ function layout() {
 }
 const swap = () => { U.main = U.main === 'map' ? 'cam' : 'map'; saveU(); layout(); syncUi(); };
 $('#vidHit').addEventListener('click', e => { if ($('#vidBox').classList.contains('pip')) swap(); });
-$('#mapBox').addEventListener('click', e => { if (e.target.closest('.pipX,.mapBtn,.m3ctl')) return; if ($('#mapBox').classList.contains('pip')) { e.stopPropagation(); swap(); } }, true);
+$('#mapBox').addEventListener('click', e => { if (e.target.closest('.pipX,.mapBtn,.m3ctl,#mFollow,#m3pop')) return; if ($('#mapBox').classList.contains('pip')) { e.stopPropagation(); swap(); } }, true);
 $$('.pipX').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); U.pip = '0'; saveU(); layout(); syncUi(); }));
 /* ---------------- 3D map: the real world from above (drawn by the 3D view, copied here) ---------------- */
-const m3c = $('#map3d'), m3x = m3c.getContext('2d'); let m3ver = -1;
+const m3c = $('#map3d'); let m3ver = -1;
 const m3Set = (k, v) => { U[k] = v; saveU(); m3Ui(); };
 function m3Ui() { $('#m3North').classList.toggle('on', U.m3north === false); $('#m3North').textContent = U.m3north === false ? '⬆' : 'N'; $('#m3Tilt').classList.toggle('on', (U.m3tilt ?? 40) > 0); }
 $('#m3Btn').addEventListener('click', e => { e.stopPropagation(); U.map3d = !U.map3d; saveU(); if (typeof toast === 'function') toast(U.map3d ? '3D map: the real world from above' : '2D map'); syncUi(); });
@@ -681,9 +739,29 @@ $('#m3Tilt').onclick = e => { e.stopPropagation(); const t = U.m3tilt ?? 40; m3S
 $('#m3North').onclick = e => { e.stopPropagation(); m3Set('m3north', U.m3north === false); };
 m3c.addEventListener('wheel', e => { if (!$('#mapBox').classList.contains('main')) return; e.preventDefault(); m3Set('m3span', Math.max(60, Math.min(12000, (U.m3span || 600) * Math.pow(1.0015, e.deltaY)))); }, { passive: false });
 { let pinch = null; const dd = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  m3c.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: dd(e.touches), s: U.m3span || 600 }; }, { passive: true });
+  m3c.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = { d: dd(e.touches), s: U.m3span || 600 }; m3c._pinch = true; } }, { passive: true });
   m3c.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { e.preventDefault(); U.m3span = Math.max(60, Math.min(12000, pinch.s * pinch.d / Math.max(10, dd(e.touches)))); } }, { passive: false });
-  m3c.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; saveU(); } }, { passive: true }); }
+  m3c.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; saveU(); } if (!e.touches.length) setTimeout(() => { m3c._pinch = false; }, 50); }, { passive: true }); }
+{ let pd = null; const pinching = () => !!m3c._pinch;
+  m3c.addEventListener('pointerdown', e => { if (!$('#mapBox').classList.contains('main') || e.button > 0) return; pd = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, id: e.pointerId }; $('#m3pop').hidden = true; });
+  m3c.addEventListener('pointermove', e => {
+    if (!pd || e.pointerId !== pd.id || pinching()) return;
+    if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 8) return;
+    const dx = e.clientX - pd.lx, dy = e.clientY - pd.ly; pd.moved = true; pd.lx = e.clientX; pd.ly = e.clientY;
+    const a = api(), M = a && a.earth.map3d; if (!M) return; M.pan(dx, dy, m3c.clientWidth); if (U.follow) { U.follow = false; saveU(); syncUi(); }
+  });
+  const end = e => {
+    if (!pd || e.pointerId !== pd.id) return; const t = pd; pd = null; if (t.moved || pinching() || e.type === 'pointercancel') return;
+    const a = api(), M = a && a.earth.map3d; if (!M) return; const r = m3c.getBoundingClientRect(), ll = M.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (!ll) return;
+    const pop = $('#m3pop'), br = $('#mapBox').getBoundingClientRect();
+    pop.style.left = (e.clientX - br.left) + 'px'; pop.style.top = (e.clientY - br.top) + 'px';
+    const on = a.drone && a.drone.state().on;
+    pop.innerHTML = `<b>${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}</b>${on ? '<button data-a="fly">Fly here<small>a stick takes over</small></button>' : ''}<button data-a="wp">Add waypoint<small>a numbered pin in the camera view</small></button><button data-a="hg">Put the zeppelin hangar here</button><button data-a="x">Close</button>`;
+    pop.hidden = false; pop.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; pop.hidden = true; const a2 = api(); if (!a2) return;
+      if (b.dataset.a === 'wp') { a2.earth.wp.add(ll[0], ll[1]); wpSig = ''; } else if (b.dataset.a === 'fly') a2.earth.wp.flyTo(ll[0], ll[1]); else if (b.dataset.a === 'hg') a2.earth.hangar.moveTo(ll[0], ll[1]); };
+  };
+  m3c.addEventListener('pointerup', end); m3c.addEventListener('pointercancel', end);
+}
 function m3Loop() {
   requestAnimationFrame(m3Loop);
   let a = null; try { a = api(); } catch (e) { a = null; }
@@ -694,8 +772,9 @@ function m3Loop() {
   M.on = vis; if (!vis) return;
   const dpr = Math.min(devicePixelRatio || 1, 1.5), main = box.classList.contains('main');
   M.w = Math.min(main ? 1600 : 900, Math.round(r.width * dpr)); M.h = Math.min(main ? 1000 : 560, Math.round(r.height * dpr));
-  M.span = U.m3span || 600; M.tilt = U.m3tilt ?? 40; M.north = U.m3north !== false; M.fps = main ? 24 : 10;
-  if (M.ver !== m3ver && M.canvas.width) { m3ver = M.ver; if (m3c.width !== M.canvas.width || m3c.height !== M.canvas.height) { m3c.width = M.canvas.width; m3c.height = M.canvas.height; } m3x.drawImage(M.canvas, 0, 0); }
+  M.span = U.m3span || 600; M.tilt = U.m3tilt ?? 40; M.north = U.m3north !== false; M.fps = main ? 15 : 8;
+  if (U.follow && M.free) M.recenter(); else if (!U.follow && !M.free && M.hold) M.hold();
+  if (M.ver !== m3ver && M.url) { m3ver = M.ver; m3c.src = M.url; }   // a picture, not a canvas: smooth on every browser
 }
 m3Ui(); requestAnimationFrame(m3Loop);
 $('#pipOpen').onclick = () => { U.pip = U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220'; saveU(); layout(); syncUi(); };
@@ -735,10 +814,13 @@ map.on('click', e => {
   if ($('#mapBox').classList.contains('pip')) return;
   const { lat, lng } = e.latlng, w = lastWhere, el = document.createElement('div'); el.className = 'pop';
   const inside = w && w.ready && Math.abs((lng - w.center[1]) * w.mLon) < w.rOut - 50 && Math.abs((lat - w.center[0]) * 110540) < w.rOut - 50;
-  el.innerHTML = `<b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b><button data-a="tp" ${inside ? '' : 'disabled'}>${api()?.drone?.state().on ? 'Fly' : 'Teleport'} here<small>${inside ? 'inside this world' : 'outside the loaded world'}</small></button><button data-a="new">Build a new world here<small>${((+(api()?.S.earthR) || 3000) / 1000).toFixed(0)} km around this spot</small></button>`;
+  el.innerHTML = `<b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b><button data-a="wp">Add waypoint<small>a numbered pin you see in the camera view</small></button><button data-a="hg">Put the zeppelin hangar here<small>its doors face the way it faces now</small></button>${api()?.drone?.state().on ? `<button data-a="fly">Fly here<small>the drone flies there by itself, the world loads on the way · a stick takes over</small></button>` : ''}<button data-a="tp">${api()?.drone?.state().on ? 'Jump here' : 'Teleport here'}<small>${inside ? 'inside this world' : 'outside: the world is built around you there'}</small></button><button data-a="new">Build a new world here<small>${((+(api()?.S.earthR) || 3000) / 1000).toFixed(0)} km around this spot</small></button>`;
   el.onclick = async ev => {
     const b = ev.target.closest('button'); if (!b || b.disabled) return; map.closePopup();
     const a = api(); if (!a) return needView();
+    if (b.dataset.a === 'wp') { a.earth.wp.add(lat, lng); wpSig = ''; return; }
+    if (b.dataset.a === 'hg') { a.earth.hangar.moveTo(lat, lng); return; }
+    if (b.dataset.a === 'fly') { a.earth.wp.flyTo(lat, lng); U.follow = true; syncUi(); return; }
     if (b.dataset.a === 'tp') { a.earth.teleport(lat, lng); U.follow = true; syncUi(); return; }
     let name = 'Here';
     try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${lat}&lon=${lng}`).then(r => r.json()); const ad = r.address || {}; name = (r.name || ad.road || ad.suburb || ad.city || ad.town || ad.village || 'Here') + (ad.city || ad.town ? ', ' + (ad.city || ad.town) : ''); } catch { }
@@ -762,6 +844,84 @@ $('#bHere').onclick = () => { const a = api(); if (!a) return needView(); trail.
 /* ---------------- drawers + settings ---------------- */
 const closeDrawers = () => $$('.drawer').forEach(d => d.classList.remove('open'));
 $('#bSet').onclick = () => { const o = $('#set').classList.contains('open'); closeDrawers(); if (!o) $('#set').classList.add('open'); };
+$('#setFloat').onclick = () => $('#bSet').onclick();
+$('#bCenter').onclick = () => { const a = api(); if (!a) return needView(); a.earth.centerCam(); };
+
+/* ---------------- what the screen shows: every part can be switched off ---------------- */
+const UIEL = [
+  ['Top bar', [['bar', '#bar', 'Whole top bar', 'settings then float in the corner'], ['logo', '#bar .logo', 'Logo'], ['status', '#status', 'Flight status'], ['mode', '#modeBtn', 'Flight mode (C · N · S)'], ['center', '#bCenter', 'Centre camera button'], ['gyro', '#bGyro', 'Gyro / touch camera button'],
+    ['wx', '#sWx', 'Weather'], ['gps', '#sGps', 'GPS'], ['sig', '#sSig', 'Signal'], ['pad', '#sPad', 'Controller'], ['gl', '#sGl', 'Glasses'], ['batt', '#sBatt', 'Battery and flight time'], ['search', '#bSearch', 'Search'], ['full', '#bFull', 'Fullscreen button']]],
+  ['Left side', [['take', '#bTake', 'Take off / land'], ['rth', '#bRth', 'Return home'], ['qs', '#bQs', 'QuickShot'], ['track', '#bTrack', 'Track me']]],
+  ['Right side', [['pv', '#pvSwitch', 'Photo / video switch'], ['shutter', '#shutter', 'Shutter button'], ['album', '#albumBtn', 'Photo counter'], ['gimbal', '#gimbal', 'Gimbal slider'], ['zoom', '#zoom', 'Zoom buttons']]],
+  ['Over the view', [['tele', null, 'Telemetry and radar'], ['pip', null, 'Small window (map or camera)'], ['mapbtns', '.mapBtn,.pipX,#mFollow,.m3ctl', 'Buttons on the map'], ['sticks', '#sticks', 'Touch sticks'], ['warn', '#warn', 'Warnings'], ['toast', '#toast', 'Messages']]]
+];
+U.hide = U.hide && typeof U.hide === 'object' ? U.hide : {};
+{ const st = document.createElement('style'); st.textContent = UIEL.flatMap(g => g[1]).filter(e => e[1]).map(([k, sel]) => sel.split(',').map(x => 'body.h-' + k + ' ' + x.trim()).join(',') + '{display:none!important}').join('\n'); document.head.append(st); }
+const uiShown = k => k === 'tele' ? U.tele !== false : k === 'pip' ? String(U.pip) !== '0' : !U.hide[k];
+const uiSet = (k, on) => { if (k === 'tele') U.tele = on; else if (k === 'pip') U.pip = on ? (U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220') : '0'; else if (on) delete U.hide[k]; else U.hide[k] = true; };
+function applyHide() { for (const [, list] of UIEL) for (const [k, sel] of list) if (sel) document.body.classList.toggle('h-' + k, !!U.hide[k]); }
+$('#uiList').innerHTML = UIEL.map(([g, list]) => `<div class="sec" style="opacity:.7">${g}</div>` + list.filter(([k, sel]) => !sel || !sel.startsWith('#') || sel.includes(',') || document.querySelector(sel)).map(([k, , label, note]) => `<div class="row"><span>${label}${note ? `<small>${note}</small>` : ''}</span><button class="tog" data-ui="${k}"></button></div>`).join('')).join('');
+$$('.tog[data-ui]').forEach(el => el.onclick = () => { const k = el.dataset.ui; uiSet(k, !uiShown(k)); saveU(); applyHide(); layout(); syncUi(); });
+$('#bUiClean').onclick = () => { for (const k of ['logo', 'status', 'mode', 'center', 'gyro', 'wx', 'gps', 'sig', 'pad', 'gl', 'search', 'full', 'rth', 'qs', 'track', 'pv', 'album', 'zoom', 'gimbal', 'mapbtns', 'toast']) U.hide[k] = true; U.hide.bar = true; U.tele = false; saveU(); applyHide(); layout(); syncUi(); };
+$('#bUiAll').onclick = () => { U.hide = {}; U.tele = true; if (String(U.pip) === '0') U.pip = U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220'; saveU(); applyHide(); layout(); syncUi(); };
+applyHide();
+/* ---------------- hide everything after a while; a touch brings it back ---------------- */
+{ let lastAct = performance.now();
+  const poke = () => { lastAct = performance.now(); document.body.classList.remove('autoHid'); };
+  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, poke, { capture: true, passive: true });
+  setInterval(() => {
+    try { const vw = typeof view !== 'undefined' && view && !view.closed ? view : null; if (vw && vw.document && !vw.__poked) { vw.__poked = true; for (const t of ['pointerdown', 'keydown', 'touchstart']) vw.addEventListener(t, poke, { capture: true, passive: true }); } } catch (e) { /* another window */ }
+    const busy = $('#set').classList.contains('open') || document.querySelector('.leaflet-popup') || !$('#m3pop').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
+    if (U.autoHide && !busy && performance.now() - lastAct > (+U.autoHideS || 5) * 1000) document.body.classList.add('autoHid'); else if (!U.autoHide || busy) document.body.classList.remove('autoHid');
+  }, 400); }
+
+/* ---------------- waypoints: pins on the map, list in the Map settings ---------------- */
+const wpLayer = L.layerGroup().addTo(map); let wpSig = '';
+const fmtDist = m => m == null ? '' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km';
+function wpUi(a) {
+  const W = a && a.earth && a.earth.wp; if (!W) return;
+  const list = W.list(), sig = W.ver + '|' + list.map(p => p.id + (p.going ? 'g' : '')).join();
+  if (sig !== wpSig) {
+    wpSig = sig; wpLayer.clearLayers();
+    if (list.length > 1) L.polyline(list.map(p => [p.lat, p.lon]), { color: '#ffd34d', weight: 2, dashArray: '6 8', opacity: 0.8, interactive: false }).addTo(wpLayer);
+    for (const p of list) {
+      const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="wpPin${p.going ? ' go' : ''}" style="--c:${p.col}"><b>${p.n}</b></div>`, iconSize: [28, 28], iconAnchor: [3, 33] }), zIndexOffset: 900 }).addTo(wpLayer);
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); if (!$('#mapBox').classList.contains('pip')) wpPop(p.id); });
+    }
+  }
+  if ($('#set').classList.contains('open')) {
+    const html = list.length ? list.map(p => `<div class="wpRow"><i style="--c:${p.col}">${p.n}</i><span>${fmtDist(p.dist)}${p.going ? ' · flying there' : ''}</span><button data-go="${p.id}">${p.going ? 'Stop' : 'Fly there'}</button><button data-rm="${p.id}">✕</button></div>`).join('') : 'Tap the map (2D or 3D, as the big view) and choose “Add waypoint”. You see it as a numbered pin in the camera view.';
+    if ($('#wpList').dataset.h !== html) { $('#wpList').dataset.h = html; $('#wpList').innerHTML = html; }
+  }
+}
+const hgLayer = L.layerGroup().addTo(map); let hgSig = '';
+function hangarUi(a) {
+  const h = a && a.S && a.S.hangar; if (!h) return; const sig = [h.on, h.lat, h.lon, h.bearing].join(); if (sig === hgSig) return; hgSig = sig; hgLayer.clearLayers(); if (!h.on) return;
+  const b = h.bearing * Math.PI / 180, ml = 111320 * Math.cos(h.lat * Math.PI / 180), P = (u, v) => [h.lat + (Math.cos(b) * u + Math.sin(b) * v) / 110540, h.lon + (Math.sin(b) * u - Math.cos(b) * v) / ml];
+  const pts = [P(-125, -32), P(125, -32), P(125, 32), P(-125, 32)];
+  L.polygon(pts, { color: '#d8dde3', weight: 2, fillColor: '#c9ced4', fillOpacity: 0.55, interactive: false }).addTo(hgLayer);
+}
+function wpPop(id) {
+  const a = api(); if (!a) return; const p = a.earth.wp.list().find(q => q.id === id); if (!p) return;
+  const el = document.createElement('div'); el.className = 'pop';
+  el.innerHTML = `<b>Waypoint ${p.n} · ${fmtDist(p.dist)}</b><button data-a="go">${p.going ? 'Stop flying there' : 'Fly there'}<small>${p.going ? 'you have the controls again' : 'the drone flies to it; move a stick to take over'}</small></button><button data-a="rm">Remove this waypoint</button><button data-a="clear">Remove all waypoints</button>`;
+  el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; map.closePopup(); const a2 = api(); if (!a2) return needView(); const W = a2.earth.wp;
+    if (b.dataset.a === 'go') { if (p.going) W.stop(); else W.go(p.id); } else if (b.dataset.a === 'rm') W.remove(p.id); else W.clear(); wpSig = ''; };
+  L.popup({ offset: [11, -30] }).setLatLng([p.lat, p.lon]).setContent(el).openOn(map);
+}
+$('#wpList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); const W = a.earth.wp;
+  if (b.dataset.go) { const p = W.list().find(q => q.id === b.dataset.go); if (p && p.going) W.stop(); else W.go(b.dataset.go); } else if (b.dataset.rm) W.remove(b.dataset.rm); wpSig = ''; $('#wpList').dataset.h = ''; };
+{ const turn = d => { const a = api(); if (!a) return needView(); a.earth.hangar.set('bearing', ((a.S.hangar.bearing || 0) + d + 360) % 360); a.toast('Hangar turned to ' + Math.round(a.S.hangar.bearing) + '°', 1600); };
+  $('#bHgL').onclick = () => turn(-15); $('#bHgR').onclick = () => turn(15);
+  $('#bHgGo').onclick = () => { const a = api(); if (!a) return needView(); const h = a.S.hangar; closeDrawers(); const b = h.bearing * Math.PI / 180, u = -190; a.earth.teleport(h.lat + Math.cos(b) * u / 110540, h.lon + Math.sin(b) * u / (111320 * Math.cos(h.lat * Math.PI / 180)), 'Zeppelin hangar'); }; }
+$('#bWpClear').onclick = () => { const a = api(); if (!a) return needView(); a.earth.wp.clear(); wpSig = ''; };
+
+/* ---------------- the map follows you, or you move it around ---------------- */
+$('#mFollow').addEventListener('click', e => { e.stopPropagation(); U.follow = !U.follow; saveU();
+  const a = api(), M = a && a.earth.map3d;
+  if (U.follow) { if (M) M.recenter(); if (lastWhere) { const ll = me.getLatLng(); map.setView(ll, map.getZoom(), { animate: true }); } toast('The map follows you', 1400); }
+  else { if (M && U.map3d) M.hold(); toast('Map stays put: drag it around, tap Follow to come back', 2200); }
+  syncUi(); });
 $('#albumBtn').onclick = () => { const o = $('#album').classList.contains('open'); closeDrawers(); if (!o) $('#album').classList.add('open'); };
 $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('open'));
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.t)); };
@@ -772,10 +932,13 @@ function setK(k, v) {
   if (k === 'fov') a.layoutHud(); if (['fov', 'ipd', 'pred', 'walkSpeed', 'stepSens'].includes(k)) a.syncInputs();
   if (k === 'tod') a.earth.updateSun(); if (k === 'stepWalk') a.toast('Step walking ' + (v ? 'on' : 'off'));
   if (k === 'drone.battery') a.toast(v ? 'Battery on: about 18 minutes of flight' : 'Endless battery', 3000);
+  if (k === 'hangar.on' && a.earth.hangar) a.earth.hangar.set('on', v);
+  if (k === 'roofSat' && a.earth.roofSat) a.earth.roofSat();
+  if (k === 'voyage') a.toast(v ? 'Voyage mode: travel as far as you like, the world keeps loading ahead of you' : 'Voyage mode off', 3500);
   if (k === 'drone.distLim') a.toast(v ? 'Distance limit on: max ' + a.S.drone.maxDist + ' m from home' : 'No distance limit: fly as far as you like', 3000);
   if (k === 'drone.altLim') a.toast(v ? 'Height limit on: max ' + a.S.drone.maxAlt + ' m' : 'No height limit', 3000);
 }
-const FMT = { 'drone.expo': v => Math.round(v * 100) + '%', walkSpeed: v => (+v).toFixed(1) + ' m/s', fov: v => (+v).toFixed(1) + '°', ipd: v => v + '', pred: v => v + '', stepSens: v => ['', 'low', 'lower', 'normal', 'higher', 'high'][v],
+const FMT = { 'drone.expo': v => Math.round(v * 100) + '%', 'drone.fpv.rate': v => v + '°/s', 'drone.fpv.yawRate': v => v + '°/s', 'drone.fpv.expo': v => Math.round(v * 100) + '%', 'drone.fpv.power': v => (+v).toFixed(1) + ' : 1', 'drone.fpv.uptilt': v => v + '°', walkSpeed: v => (+v).toFixed(1) + ' m/s', fov: v => (+v).toFixed(1) + '°', ipd: v => v + '', pred: v => v + '', stepSens: v => ['', 'low', 'lower', 'normal', 'higher', 'high'][v],
   'fpv.ev': v => (v > 0 ? '+' : '') + (+v).toFixed(1), 'fpv.haze': v => (+v).toFixed(2) + '×', tod: v => v == null ? 'live' : Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0'),
   'ctrl.dead': v => Math.round(v * 100) + '%', 'motion.maxTilt': v => v + '°', 'motion.dead': v => v + '°', 'motion.smooth': v => Math.round(v * 100) + '%', 'home.followDist': v => v + ' m', 'home.followHeight': v => v + ' m', 'home.circleRadius': v => v + ' m', 'home.circleHeight': v => v + ' m', 'home.circleSpeed': v => (+v).toFixed(1) + ' m/s', 'drone.maxAlt': v => v + ' m', 'drone.maxDist': v => +v ? v + ' m' : 'off', 'drone.rthAlt': v => v + ' m' };
 const fmt = (k, v) => (FMT[k] || (x => (+x).toFixed(2)))(v);
@@ -819,7 +982,7 @@ $('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs
 $('#bTrack').onclick = () => { const a = api(); if (!a) return needView(); a.earth.home.cycleTrack(); syncUi(); };
 $('#trackSeg').onclick = e => { const b = e.target.closest('button'), a = api(); if (!b) return; if (!a) return needView(); a.earth.home.setTrack(b.dataset.v); syncUi(); };
 $('#qsLbl').onclick = e => { e.stopPropagation(); const d = dr(); if (!d) return; const st = d.state(); d.selectQs(d.QS.indexOf(st.qsSel) + 1); };
-$('#modeBtn').onclick = () => { const a = api(); if (!a) return needView(); const k = ['C', 'N', 'S']; a.drone.setMode(k[(k.indexOf(a.S.drone.mode) + 1) % 3] === 'C' ? -2 : 1); };
+$('#modeBtn').onclick = () => { const a = api(); if (!a) return needView(); const k = ['C', 'N', 'S', 'F']; a.drone.setMode(k[(k.indexOf(a.S.drone.mode) + 1) % 4] === 'C' ? -3 : 1); };
 $('#mPhoto').onclick = () => { U.capture = 'photo'; saveU(); syncUi(); }; $('#mVideo').onclick = () => { U.capture = 'video'; saveU(); syncUi(); };
 $('#shutter').onclick = () => { const d = dr(); if (!d) return needView(); if (U.capture === 'photo') d.photo(); else d.state().rec ? d.recStop() : d.recStart(); };
 $('#gRange').oninput = e => { const d = dr(); if (d) d.setGimbal(+e.target.value); };
@@ -1087,6 +1250,8 @@ function syncUi() {
   const a = api();
   segOn('.seg[data-u="layer"]', U.layer); segOn('.seg[data-u="main"]', U.main); segOn('.seg[data-u="pip"]', U.pip);
   $$('.tog[data-u]').forEach(el => el.classList.toggle('on', !!U[el.dataset.u]));
+  $$('.tog[data-ui]').forEach(el => el.classList.toggle('on', uiShown(el.dataset.ui)));
+  { const f = $('#mFollow'); if (f) { f.classList.toggle('free', !U.follow); f.querySelector('span').textContent = U.follow ? 'Following' : 'Follow'; } }
   $('#mPhoto').classList.toggle('on', U.capture === 'photo'); $('#mVideo').classList.toggle('on', U.capture === 'video');
   if (!a) return;
   const S = a.S;
@@ -1115,7 +1280,7 @@ function tick() {
   // status pill
   const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)' }[d.state] || 'In Flight') : 'Ready to Take Off (GPS)';
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
-  $('#modeBtn').textContent = d.mode || 'N';
+  $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
   // battery
   const b = Math.round(d.battery ?? 100); $('#sBatt').style.color = d.endless ? '' : b < 20 ? 'var(--bad)' : b < 35 ? 'var(--warn)' : ''; $('#sBatt b').style.width = b + '%'; $('#sBatt span').textContent = d.endless ? '∞' : b + '%';
   $('#sFly').textContent = d.on ? fmtTime(d.flightTime) : '';
@@ -1155,7 +1320,7 @@ function tick() {
   if (w.ready) {
     const ll = [w.lat, w.lon]; me.setLatLng(ll);
     const el = me.getElement(); if (el) { el.querySelector('svg').style.transform = `rotate(${w.heading}deg)`; el.querySelector('.cone').style.transform = `rotate(${w.heading}deg)`; }
-    homeUi(a, d);
+    homeUi(a, d); wpUi(a); hangarUi(a);
     drawAreas(w);
     if (U.trail && (!lastTrail || map.distance(lastTrail, ll) > 4)) { if (lastTrail && map.distance(lastTrail, ll) > 400) trail.setLatLngs([]); trail.addLatLng(ll); lastTrail = ll; const p = trail.getLatLngs(); if (p.length > 8000) trail.setLatLngs(p.slice(-6000)); }
     if (U.follow) {

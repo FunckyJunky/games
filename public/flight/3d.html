@@ -217,7 +217,7 @@ const AIR_PIDS = { 0x0424: 'air', 0x0428: 'air2', 0x0432: 'air2pro', 0x0426: 'ai
 const vfov = diag => 2 * Math.atan(Math.tan(diag * Math.PI / 360) * 9 / Math.hypot(16, 9)) * 180 / Math.PI;
 const localBridge = location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const SINGLE3D = new URLSearchParams(location.search).has('single');   // inside error.blue/flight
-const S = Object.assign({ model: 'air2pro', fov: vfov(46), pred: 10, ipd: 63, sky: true, tele: true, scanFx: true, walkSpeed: 1.6, stepWalk: false, stepSens: 3, world: 'lab', headSteer: false, invertPitch: false, stereo: 'auto', bridge: 'ws://localhost:8765/ws' }, store.get('settings', {}));
+const S = Object.assign({ model: 'air2pro', fov: vfov(46), pred: 10, ipd: 63, sky: true, tele: true, scanFx: true, roofSat: true, walkSpeed: 1.6, stepWalk: false, stepSens: 3, world: 'lab', headSteer: false, invertPitch: false, stereo: 'auto', bridge: 'ws://localhost:8765/ws' }, store.get('settings', {}));
 if (SINGLE3D && store.get('settings', null) == null) Object.assign(S, { fov: 55, earthR: 2000, tele: false, hud: { osd: false } });   // a phone: wider view, a smaller world, the app shows the flight data
 if (SINGLE3D && !('scanFx' in store.get('settings', {}))) S.scanFx = false;   // no blue scan ring on the phone unless you switch it on
 if (localBridge) S.bridge = `ws://${location.host}/ws`;
@@ -1489,6 +1489,35 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   for (const k in FAC) { const m = patch(new THREE.MeshStandardMaterial({ map: FAC[k].map, emissiveMap: FAC[k].em, emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true, roughness: k === 'modern' ? 0.3 : 0.88, metalness: k === 'modern' ? 0.35 : 0 }), 'grow'); wallMat[k] = m; litMats.push(m); }
   const roofTileMat = patch(new THREE.MeshStandardMaterial({ map: roofTex, vertexColors: true, roughness: 0.75 }), 'grow');
   const roofFlatMat = patch(new THREE.MeshStandardMaterial({ map: gravelTex, vertexColors: true, roughness: 0.95 }), 'grow');
+  // roofs wear the satellite photo of the spot they stand on (inner and outer ground pictures), so they look like the real ones
+  const roofSatU = { tSatI: { value: null }, tSatO: { value: null }, uSatA: { value: new THREE.Vector4() }, uSatB: { value: new THREE.Vector4() }, uSatOn: { value: new THREE.Vector3(0, 0, 0) } };
+  for (const m of [roofTileMat, roofFlatMat]) {
+    const pre = m.onBeforeCompile; m.customProgramCacheKey = () => 'earth-grow-roofsat';
+    m.onBeforeCompile = (sh, r) => {
+      pre(sh, r); Object.assign(sh.uniforms, roofSatU);
+      sh.vertexShader = 'varying vec3 vRoofW; varying float vRoofN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vRoofW = (modelMatrix * vec4(transformed, 1.0)).xyz; vRoofN = normalize(mat3(modelMatrix) * objectNormal).y;');
+      sh.fragmentShader = 'uniform sampler2D tSatI; uniform sampler2D tSatO; uniform vec4 uSatA; uniform vec4 uSatB; uniform vec3 uSatOn; varying vec3 vRoofW; varying float vRoofN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        if (uSatOn.z > 0.5) {
+          vec2 a = vec2(uSatA.x * vRoofW.x + uSatA.y, uSatA.z * vRoofW.z + uSatA.w), b = vec2(uSatB.x * vRoofW.x + uSatB.y, uSatB.z * vRoofW.z + uSatB.w);
+          vec3 sc = vec3(0.0); float k = 0.0;
+          if (uSatOn.x > 0.5 && a.x > 0.002 && a.y > 0.002 && a.x < 0.998 && a.y < 0.998) { sc = texture2D(tSatI, a).rgb; k = 1.0; }
+          else if (uSatOn.y > 0.5 && b.x > 0.002 && b.y > 0.002 && b.x < 0.998 && b.y < 0.998) { sc = texture2D(tSatO, b).rgb; k = 1.0; }
+          diffuseColor.rgb = mix(diffuseColor.rgb, sc * 1.12, k * 0.94 * smoothstep(0.3, 0.7, vRoofN));
+        }`);
+    };
+  }
+  const roofSatFrom = gr => {   // the ground picture's pixel mapping, made linear around the middle (fine over a few km)
+    if (!gr || !gr.sat || !gr.tex) return null; const o = gr.uv(0, 0), ux = gr.uv(1000, 0), uz = gr.uv(0, 1000);
+    const au = (ux[0] - o[0]) / 1000, av = (uz[1] - o[1]) / 1000; return [au, o[0], av, o[1]];
+  };
+  earth.roofSat = (L = cur) => {
+    const a = L && roofSatFrom(L.gr.in), b = L && roofSatFrom(L.gr.out);
+    roofSatU.uSatOn.value.set(a ? 1 : 0, b ? 1 : 0, (a || b) && S.roofSat !== false ? 1 : 0);
+    if (a) { roofSatU.tSatI.value = L.gr.in.tex; roofSatU.uSatA.value.set(...a); }
+    if (b) { roofSatU.tSatO.value = L.gr.out.tex; roofSatU.uSatB.value.set(...b); }
+    if (!a) roofSatU.tSatI.value = roofSatU.tSatI.value || L?.gr?.out?.tex || null;
+    if (!b) roofSatU.tSatO.value = roofSatU.tSatO.value || L?.gr?.in?.tex || null;
+  };
   const hedgeMat = patch(new THREE.MeshStandardMaterial({ map: leafTex, vertexColors: true, roughness: 1 }), 'grow');
   const depthGrow = patch(new THREE.MeshDepthMaterial(), 'grow'), depthLeaf = patch(new THREE.MeshDepthMaterial(), 'inst'), depthTrunk = patch(new THREE.MeshDepthMaterial(), 'inst');
   const roadMat = {}; let lay = 0;
@@ -2065,11 +2094,14 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       cover: (x, z) => { const o = idx(x, z); return o < 0 ? 0 : Math.round(cd[o] / 40); }   // 1 broadleaf, 2 needle, 3 mixed, 4 scrub, 5 park
     };
   }
+  earth.cuts = earth.cuts || [];   // functions (lat, lon) → true where nothing of the map should stand (a hangar you placed)
+  const cutAt = (x, z) => { if (!earth.cuts.length) return false; const ll = toLL(x, z); return earth.cuts.some(c => c(ll[0], ll[1])); };
+  const cutF = f => { if (!earth.cuts.length || !f.pts || !f.pts.length) return false; let x = 0, z = 0; for (const p of f.pts) { x += p[0]; z += p[1]; } return cutAt(x / f.pts.length, z / f.pts.length); };
   function placeTrees(F, mk, gr, rect, opt) {   // opt: { inner, cap, exclude(x,z) }
     const [x0, z0, x1, z1] = rect, rnd = mulberry32(Math.floor(E.lat0 * 1e4 + x0) ^ Math.floor(E.lon0 * 1e4 + z0)), list = [], used = new Set(), cs = opt.inner ? 3 : 6;
     const key = (x, z) => Math.floor(x / cs) * 100003 + Math.floor(z / cs);
     const add = (kind, x, z, s, force) => {
-      if (x < x0 || x >= x1 || z < z0 || z >= z1 || (opt.exclude && opt.exclude(x, z)) || (mk.occ(x, z) & 7)) return;   // never on a building, water or a road
+      if (x < x0 || x >= x1 || z < z0 || z >= z1 || (opt.exclude && opt.exclude(x, z)) || (mk.occ(x, z) & 7) || cutAt(x, z)) return;   // never on a building, water or a road
       if (!force) { const r = (opt.inner ? 2.4 : 3.2) * s; if ((mk.occ(x + r, z) | mk.occ(x - r, z) | mk.occ(x, z + r) | mk.occ(x, z - r) | mk.occ(x + r * 0.7, z + r * 0.7) | mk.occ(x - r * 0.7, z - r * 0.7)) & 6) return; }   // and the crown doesn't hang over the road or the water
       const k = key(x, z); if (!force && used.has(k)) return; used.add(k); list.push([x, rB(x, z), z, s, rnd(), kind]);
     };
@@ -2128,6 +2160,12 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   /* ---------- collisions with buildings (inner ring) ---------- */
   const CELL = 24;
   function indexBuildings(blds) { const m = new Map(); for (const b of blds) { const [a, c, d, e] = b.bb; for (let x = Math.floor(a / CELL); x <= Math.floor(d / CELL); x++) for (let z = Math.floor(c / CELL); z <= Math.floor(e / CELL); z++) { const k = x + ',' + z; (m.get(k) || m.set(k, []).get(k)).push(b); } } return m; }
+  earth.roofAt = (x, z) => {   // the top of the building at this spot, or null (open ground)
+    if (!cur || !cur.cells) return null; const list = cur.cells.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!list) return null;
+    let top = null;
+    for (const b of list) { const [a, c, d, e] = b.bb; if (x < a || x > d || z < c || z > e || b.top == null) continue; if (inRing(x, z, b.ring) && !b.holes.some(h => inRing(x, z, h))) top = Math.max(top ?? -Infinity, b.top); }
+    return top;
+  };
   earth.collide = (p, y) => {   // y given (drone): only buildings taller than y block
     if (!cur || !cur.cells || (y == null && E.drone)) return false; let hit = false;
     const list = cur.cells.get(Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL)); if (!list) return; const r = 0.35;
@@ -2202,8 +2240,8 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
           for (const gh of ghosts) { if (gh !== g) { gh.position.x -= shift[0]; gh.position.z -= shift[1]; } hideIn(gh, [-R_IN, -R_IN, R_IN, R_IN]); }
         } else if (!shift) for (const gh of ghosts.slice()) dropGhost(gh);
         if (cur) for (const g of Object.values(cur.N)) { earth.group.remove(g); disposeGroup(g); }
-        cur = L; for (const g of Object.values(L.N)) earth.group.add(g); act = { lat0: E.lat0, lon0: E.lon0, mLon }; E.tiles = [];
-        if (shift) { player.pos.x -= shift[0]; player.pos.z -= shift[1]; player.gy = earth.ground(player.pos.x, player.pos.z); earth.onShift?.(shift[0], shift[1]); }
+        cur = L; for (const g of Object.values(L.N)) earth.group.add(g); act = { lat0: E.lat0, lon0: E.lon0, mLon }; E.tiles = []; earth.roofSat(L);
+        if (shift) { player.pos.x -= shift[0]; player.pos.z -= shift[1]; player.gy = earth.ground(player.pos.x, player.pos.z); if (E.pp) { E.pp[0] -= shift[0]; E.pp[1] -= shift[1]; } earth.onShift?.(shift[0], shift[1]); }
         E.ready = true;
       };
       if (!shift) { commit(); player.gy = earth.ground(player.pos.x, player.pos.z); startScan(0); blip(440); status('Scanning ' + short + ': buildings, roads, water, trees…'); }
@@ -2219,7 +2257,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       ter.in.userData.refresh(); ter.out.userData.refresh();
       if (!L.gr.in.sat) paintMap(L.gr.in, FI);
       const collide = [];
-      const bl = await buildBuildings(FI.filter(f => isBuilding(f.t) && f.closed), { detail: true, cell: CELL_B, collide, tol: 0.15, progress: p => !shift && status(`Building ${short}: ${Math.round(p * 100)}%`) });
+      const bl = await buildBuildings(FI.filter(f => isBuilding(f.t) && f.closed && !cutF(f)), { detail: true, cell: CELL_B, collide, tol: 0.15, progress: p => !shift && status(`Building ${short}: ${Math.round(p * 100)}%`) });
       if (!alive()) return;
       bl.meshes.forEach(m => L.N.inner.add(m)); nB += bl.count;
       const roads = FI.filter(f => (f.t.highway || f.t.railway) && !(f.closed && f.t.area === 'yes'));
@@ -2229,7 +2267,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       const wm = buildWater(waterIn); if (wm) L.N.inner.add(wm);
       const rivers = FI.filter(f => f.t.waterway && !f.closed && /^(river|canal|stream|ditch|drain)$/.test(f.t.waterway));
       for (const m of await buildRibbons(rivers, () => 'water', t => num(t.width) || ({ river: 18, canal: 12, stream: 3, ditch: 1.6, drain: 1.6 })[t.waterway], 0.06, { water: waterMat }, wetIn)) L.N.inner.add(m);
-      for (const m of buildBarriers(FI)) L.N.inner.add(m);
+      for (const m of buildBarriers(FI.filter(f => !cutF(f)))) L.N.inner.add(m);
       if (!alive()) return; await breathe();
       const mkI = masks(FI, collide.map(b => b.ring), [-R_IN, -R_IN, R_IN, R_IN], 1);
       const trI = placeTrees(FI, mkI, L.gr.in, [-R_IN, -R_IN, R_IN, R_IN], { inner: true, cap: 30000 }); nT += trI.length;
@@ -2258,8 +2296,8 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
         const F0 = features(json, true), F = F0.filter(f => !seen.has(f.id) && (seen.add(f.id), true));
         try { earth.onFeatures?.(F.concat(F0.stations || [])); } catch (e) { console.warn('onFeatures', e); }
         if (!E.sea && F.some(f => f.t.natural === 'coastline')) { E.sea = true; const s = buildSea(T); if (s) cur === L && L.N.hor.add(s); }
-        const blds = F.filter(f => isBuilding(f.t) && f.closed && !inInner(f.pts[0][0], f.pts[0][1]))
-          .map(f => ({ f, v: Math.abs(area(f.pts)) * (num(f.t.height) || num(f.t['building:levels']) * 3 || 6) })).filter(o => o.v > 120).sort((a, b) => b.v - a.v).slice(0, 9000).map(o => o.f);
+        const blds = F.filter(f => isBuilding(f.t) && f.closed && !inInner(f.pts[0][0], f.pts[0][1]) && !cutF(f))
+          .map(f => ({ f, v: Math.abs(area(f.pts)) * (num(f.t.height) || num(f.t['building:levels']) * 3 || 6) })).filter(o => o.v > (S.voyage ? 400 : 120)).sort((a, b) => b.v - a.v).slice(0, S.voyage ? 3500 : 9000).map(o => o.f);
         const ob = await buildBuildings(blds, { detail: false, cell: 0, collide: null, tol: 0.8 }); if (!alive()) return;
         ob.meshes.forEach(m => L.N.outer.add(m)); nB += ob.count;
         const wat = F.filter(f => isWater(f.t) && f.closed);
@@ -2267,7 +2305,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
         if (!L.gr.out.sat) paintMap(L.gr.out, F);
         paintLines(L.gr.out, F);
         await breathe();
-        const mk = masks(F, blds.map(f => f.outers[0]), r, 3), tr = placeTrees(F, mk, L.gr.out, r, { inner: false, cap: 7000, exclude: inInner }); nT += tr.length;
+        const mk = masks(F, blds.map(f => f.outers[0]), r, 3), tr = placeTrees(F, mk, L.gr.out, r, { inner: false, cap: S.voyage ? 2500 : 7000, exclude: inInner }); nT += tr.length;
         for (const c of chunkTrees(tr, sz, false)) for (const m of c.far) L.N.outer.add(m);
         if (cur === L) for (const gh of ghosts) hideIn(gh, r);   // the new tile replaces that part of the old ring
       };
@@ -2325,6 +2363,10 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   };
   earth.nextPlace = d => { E.placeIdx = ((E.placeIdx ?? -1) + d + PLACES.length) % PLACES.length; const [n, lat, lon] = PLACES[E.placeIdx]; toast('Travelling to ' + n + '…', 4000); earth.go({ lat, lon, name: n }); };
   earth.goHome = () => { toast('Going to where you are…'); earth.go(null); };
+  earth.centerCam = quiet => {   // look straight ahead again (gyro, glasses, mouse or touch)
+    if (src === 'mouse') { mYaw = 0; mPitch = 0; qCenter.identity(); } else recenter();
+    hud.dirty = true; if (!quiet) toast('Camera centred: looking straight ahead', 1600);
+  };
   earth.stepTime = d => {
     const now = new Date(), live = (now.getUTCHours() + now.getUTCMinutes() / 60 + E.lon0 / 15 + 24) % 24;
     S.tod = Math.round((((S.tod ?? live) + d) % 24 + 24) % 24 * 2) / 2; save(); earth.updateSun(); syncEarthUi();
@@ -2365,12 +2407,14 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       if (scan.r >= E.rOut * 1.04) endScan();
     }
     if (E.loading && E.statusText && !hud.text) hud.msg(E.statusText);
-    const dist = Math.hypot(player.pos.x, player.pos.z), lim = E.drone ? Math.min(R_IN * 0.5, E.rOut * 0.6) : R_IN - 150;
+    // how fast you move (on foot, in a train with the phone's GPS, or as the drone): voyage mode builds ahead of you
+    { const pdt = Math.max(0.016, (now - (E.pvT || now)) / 1000); if (E.pvT && E.pp) { const k = Math.min(1, pdt * 0.8); E.pvx += ((player.pos.x - E.pp[0]) / pdt - E.pvx) * k; E.pvz += ((player.pos.z - E.pp[1]) / pdt - E.pvz) * k; } else { E.pvx = E.pvz = 0; } E.pvT = now; E.pp = [player.pos.x, player.pos.z]; }
+    const voy = !!S.voyage, dist = Math.hypot(player.pos.x, player.pos.z), lim = E.drone ? (voy ? R_IN * 0.38 : Math.min(R_IN * 0.5, E.rOut * 0.6)) : (voy ? R_IN * 0.45 : R_IN - 150);
     if (E.ready && !E.inner && dist > lim && now > E.nextRecenter) {   // moved far: build the world around you again (ahead of the drone), then swap it in
-      E.nextRecenter = now + 5000; let ax = player.pos.x, az = player.pos.z;
-      const v = E.drone && earth.D && earth.D.vel, sp = v ? Math.hypot(v.x, v.z) : 0;
-      if (sp > 1) { const lead = Math.min(R_IN * 0.3, sp * 20); ax += v.x / sp * lead; az += v.z / sp * lead; }
-      const [lat, lon] = toLL(ax, az); if (!E.drone) toast('Scanning the area around you…');
+      E.nextRecenter = now + (voy ? 2500 : 5000); let ax = player.pos.x, az = player.pos.z;
+      const v = E.drone && earth.D ? earth.D.vel : voy ? { x: E.pvx || 0, z: E.pvz || 0 } : null, sp = v ? Math.hypot(v.x, v.z) : 0;
+      if (sp > 1) { const lead = Math.min(R_IN * (voy ? 0.55 : 0.3), sp * (voy ? 30 : 20)); ax += v.x / sp * lead; az += v.z / sp * lead; }
+      const [lat, lon] = toLL(ax, az); if (!E.drone && !voy) toast('Scanning the area around you…');
       earth.load({ lat, lon, name: E.place }, true);
     }
   };
@@ -3121,10 +3165,11 @@ const api = {
 {
   const E = earth.E;
   const FPV0 = { lens: 'glasses', look: 'natural', ev: 0, contrast: 0, saturation: 0, warmth: 0, sharpen: 0.15, grain: 0.12, vignette: 0.3, distortion: 0, ca: 0.1, analog: 0, haze: 1, gimbalMode: 'stab', headFly: false, zoom: 1 };
+  const QUAD0 = { style: 'acro', rate: 550, yawRate: 380, expo: 0.35, power: 3.2, uptilt: 25 };   // FPV mode: like a real FPV quad
   const DRONE0 = { mode: 'N', expo: 0.35, maxAlt: 120, maxDist: 3000, rthAlt: 40, battery: true, qsRecord: true, limits: true, altLim: true, distLim: true, lowBattRth: true };
-  const HUD0 = { osd: true, style: 'dji', color: '#ffffff', units: 'metric', horizon: true, compass: true, weather: true };
-  S.fpv = Object.assign({}, FPV0, S.fpv || {}); S.drone = Object.assign({}, DRONE0, S.drone || {}); if (S.drone.limits === false && S.drone.altLim === true && S.drone.distLim === true && !S.drone.limSplit) { S.drone.altLim = S.drone.distLim = false; } S.drone.limSplit = true; S.hud = Object.assign({}, HUD0, S.hud || {});   // (the old single limits switch becomes height + distance)
-  const MODES = { C: { name: 'Cine', h: 4, up: 2, yaw: 35, acc: 1.4, res: 6 }, N: { name: 'Normal', h: 10, up: 4, yaw: 80, acc: 2.4, res: 8 }, S: { name: 'Sport', h: 18, up: 5, yaw: 140, acc: 3.4, res: 10.7 } };   // res = wind it can hold against (m/s)
+  const HUD0 = { osd: true, style: 'dji', color: '#ffffff', units: 'metric', horizon: true, compass: true, weather: true, status: true, battery: true, gps: true, limits: true, rec: true, warn: true, cross: true, tele: true, gimbal: true, place: true, wp: true };
+  S.fpv = Object.assign({}, FPV0, S.fpv || {}); S.drone = Object.assign({}, DRONE0, S.drone || {}); if (S.drone.limits === false && S.drone.altLim === true && S.drone.distLim === true && !S.drone.limSplit) { S.drone.altLim = S.drone.distLim = false; } S.drone.limSplit = true; S.drone.fpv = Object.assign({}, QUAD0, S.drone.fpv || {}); S.hud = Object.assign({}, HUD0, S.hud || {});   // (the old single limits switch becomes height + distance)
+  const MODES = { C: { name: 'Cine', h: 4, up: 2, yaw: 35, acc: 1.4, res: 6 }, N: { name: 'Normal', h: 10, up: 4, yaw: 80, acc: 2.4, res: 8 }, S: { name: 'Sport', h: 18, up: 5, yaw: 140, acc: 3.4, res: 10.7 }, F: { name: 'FPV', h: 30, up: 8, yaw: 380, acc: 4, res: 15 } };   // res = wind it can hold against (m/s)
   const LENS = { glasses: null, wide: 70, ultra: 86, fisheye: 112 };   // vertical FOV in degrees (DJI Neo ultra-wide ≈ 118° horizontal)
   const LOOKS = { natural: 0, vivid: 1, dlog: 2, cinematic: 3, night: 4, thermal: 5, mono: 6 };
   const QS = ['Dronie', 'Rocket', 'Circle', 'Helix'];
@@ -3136,6 +3181,7 @@ const api = {
   const cam = new THREE.Vector3(), qY = new THREE.Quaternion(), qG = new THREE.Quaternion(), qT = new THREE.Quaternion(), eT = new THREE.Euler(), tmpV = new THREE.Vector3();
   const camYaw = () => { cam.set(0, 0, -1).applyQuaternion(camera.quaternion); return Math.atan2(-cam.x, -cam.z); };
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const floorAt = (x, z, y) => { const g = earth.ground(x, z), r = earth.roofAt ? earth.roofAt(x, z, y) : null; return r != null && y >= r - 0.6 ? Math.max(g, r) : g; };   // over a building you can land on its roof
 
   /* ---------- take off, land, return home ---------- */
   function takeoff() {
@@ -3182,6 +3228,41 @@ const api = {
     return p;
   }
 
+  /* ---------- FPV mode: flies like a real FPV quad ---------- */
+  // Acro: the sticks spin the quad (rates) and it stays at the angle you leave it; Angle: the sticks tilt it and it levels itself.
+  // Thrust pushes along the quad's own up axis, gravity pulls down, air drag slows it. Centre throttle = hover when level.
+  D.q = new THREE.Quaternion(); let fpvLive = false;
+  const fq = new THREE.Quaternion(), fe = new THREE.Euler(), fUp = new THREE.Vector3(), fFw = new THREE.Vector3(), fTq = new THREE.Quaternion();
+  const fpvLevel = () => D.q.setFromAxisAngle(Y_AX, D.yaw);
+  function fpvStep(dt, thr, yawIn, fwdIn, sideIn) {
+    const F = S.drone.fpv, ex = v => Math.sign(v) * (Math.abs(v) * (1 - F.expo) + Math.abs(v) ** 3 * F.expo);
+    if (!fpvLive) { fpvLevel(); fpvLive = true; D.fYaw = D.yaw; toast(F.style === 'angle' ? 'FPV mode (angle): sticks tilt it, centre throttle hovers' : 'FPV mode (acro): sticks spin it, it stays where you leave it · centre throttle hovers', 3500); }
+    const rate = F.rate * D2R, yr = F.yawRate * D2R;
+    if (F.style === 'angle') {
+      D.fYaw = wrapA((D.fYaw ?? D.yaw) - ex(yawIn) * yr * dt); const mx = 55 * D2R;
+      fTq.setFromEuler(fe.set(-ex(fwdIn) * mx, D.fYaw, -ex(sideIn) * mx, 'YXZ')); D.q.slerp(fTq, 1 - Math.exp(-dt * 9));
+    } else {
+      fq.setFromEuler(fe.set(-ex(fwdIn) * rate * dt, -ex(yawIn) * yr * dt, -ex(sideIn) * rate * dt, 'XYZ')); D.q.multiply(fq).normalize(); D.fYaw = undefined;
+    }
+    const t = Math.max(-1, Math.min(1, thr)), thrust = 9.81 * Math.max(0, 1 + t * (t > 0 ? F.power - 1 : 1));
+    fUp.set(0, 1, 0).applyQuaternion(D.q);
+    const v = D.vel, sp = v.length(), drag = 0.06 + 0.0075 * sp;
+    v.x += (fUp.x * thrust - v.x * drag) * dt; v.y += (fUp.y * thrust - 9.81 - v.y * drag) * dt; v.z += (fUp.z * thrust - v.z * drag) * dt;
+    D.pos.addScaledVector(v, dt);
+    fFw.set(0, 0, -1).applyQuaternion(D.q); if (Math.hypot(fFw.x, fFw.z) < 0.15) fFw.set(0, 1, 0).applyQuaternion(D.q).negate();   // pointing straight up or down: use the belly
+    D.yaw = Math.atan2(-fFw.x, -fFw.z); D.yawRate = 0;
+  }
+  function fpvCrash() {
+    if (performance.now() - (D.crashT || 0) < 1200) return; D.crashT = performance.now();
+    D.vel.set(0, 0, 0); fpvLevel(); rumble(400, 1, 1); warn('CRASH', 2000); toast('Crashed! Throttle up to fly on', 2500); blip(180);
+  }
+  function fpvGround(dt, thr) {   // touching the ground: a hard hit is a crash, a soft one slides to a stop and sits level
+    const down = -D.vel.y, hs = Math.hypot(D.vel.x, D.vel.z);
+    if (down > 7 || hs > 11) return fpvCrash();
+    D.vel.x *= Math.exp(-dt * 6); D.vel.z *= Math.exp(-dt * 6);
+    if (thr < 0.15) D.q.slerp(fTq.setFromAxisAngle(Y_AX, D.yaw), 1 - Math.exp(-dt * 5));
+  }
+
   /* ---------- flying: Mode 2 sticks like a DJI remote ---------- */
   const expo = v => { const a = Math.abs(v), k = S.drone.expo; return Math.sign(v) * (a * (1 - k) + a * a * a * k); };
   earth.fly = dt => {
@@ -3195,7 +3276,11 @@ const api = {
     // gimbal: triggers (LT down, RT up), arrow keys
     D.gimbal = Math.max(-Math.PI / 2, Math.min(0.35, D.gimbal + (P.gimbal + kb('ArrowUp', 'ArrowDown')) * 0.9 * dt));
     if (sticks && (D.state === 'qs' || D.state === 'rth')) { if (D.state === 'qs') stopQs(true); else { D.state = 'flying'; toast('Return to home stopped by the sticks'); } }
-    const g = earth.ground(D.pos.x, D.pos.z), want = tmpV.set(0, 0, 0);
+    if (D.jumpAlt) {   // jumped into a new world: hold still above the middle until it stands
+      D.pos.y = earth.ground(D.pos.x, D.pos.z) + D.jumpAlt; D.vel.set(0, 0, 0);
+      if (earth.where().ready && !E.inner) D.jumpAlt = 0;
+    }
+    const g = floorAt(D.pos.x, D.pos.z, D.pos.y), want = tmpV.set(0, 0, 0);
     let yawWant = -yawIn * m.yaw * D2R;   // + yaw turns the camera left (three.js), so stick right / E = minus
     if (D.state === 'takeoff') { want.y = 1.6; if (D.pos.y >= g + 1.4) { D.state = 'flying'; toast('Hovering · left stick climbs and turns, right stick flies', 3500); } }
     else if (D.state === 'landing') { want.y = -1.3; if (D.pos.y <= g + 0.32) return touchdown(), false; }
@@ -3219,7 +3304,8 @@ const api = {
         D.gimbal += (gt - D.gimbal) * Math.min(1, dt * 3);
       }
     }
-    if (D.state === 'flying') {
+    const fpv = S.drone.mode === 'F' && D.state === 'flying';
+    if (D.state === 'flying' && !fpv) {
       const lookFly = (S.fpv.headFly && (glasses || src === 'phone')) || (S.ctrl && S.ctrl.scheme === 'look' && src === 'phone');
       const dirYaw = lookFly ? camYaw() : D.yaw, fx = -Math.sin(dirYaw), fz = -Math.cos(dirYaw);
       const n = Math.hypot(fwdIn, sideIn) > 1 ? Math.hypot(fwdIn, sideIn) : 1;
@@ -3227,11 +3313,15 @@ const api = {
       const ty = earth.track && earth.track(dt, want, { fwdIn, sideIn, thr, yawIn, m });   // lock on / follow / circle the home point (realworld_home.js)
       if (ty != null) yawWant = ty;
     }
-    // smooth like a real quad: accelerate, brake and hover by itself
-    D.vel.x += (want.x - D.vel.x) * (1 - Math.exp(-dt * m.acc)); D.vel.z += (want.z - D.vel.z) * (1 - Math.exp(-dt * m.acc));
-    D.vel.y += (want.y - D.vel.y) * (1 - Math.exp(-dt * 3));
-    D.yawRate += (yawWant - D.yawRate) * (1 - Math.exp(-dt * 6)); D.yaw = wrapA(D.yaw + D.yawRate * dt);
-    D.pos.addScaledVector(D.vel, dt);
+    if (fpv) fpvStep(dt, thr, yawIn, fwdIn, sideIn);   // FPV mode: rates, thrust and gravity, no GPS hold
+    else {
+      fpvLive = false;
+      // smooth like a real quad: accelerate, brake and hover by itself
+      D.vel.x += (want.x - D.vel.x) * (1 - Math.exp(-dt * m.acc)); D.vel.z += (want.z - D.vel.z) * (1 - Math.exp(-dt * m.acc));
+      D.vel.y += (want.y - D.vel.y) * (1 - Math.exp(-dt * 3));
+      D.yawRate += (yawWant - D.yawRate) * (1 - Math.exp(-dt * 6)); D.yaw = wrapA(D.yaw + D.yawRate * dt);
+      D.pos.addScaledVector(D.vel, dt);
+    }
     // wind: it holds its spot up to its wind resistance, above that it drifts; gusts shake it
     D.wind = null;
     if (S.wx && S.wx.droneWind !== false && earth.weather && D.state !== 'takeoff') {
@@ -3243,15 +3333,16 @@ const api = {
       if (wv.speed > m.res * 0.85 && performance.now() - (D.windWarn || 0) > 12000) { D.windWarn = performance.now(); warn(over > 0 ? 'STRONG WIND · drifting, fly with caution' : 'STRONG WIND · fly with caution', 3500); }
     }
     // limits: ground, buildings, height, distance
-    const g2 = earth.ground(D.pos.x, D.pos.z);
-    if (D.pos.y < g2 + 0.3) { D.pos.y = g2 + 0.3; if (D.vel.y < 0) D.vel.y = 0; }
+    const g2 = floorAt(D.pos.x, D.pos.z, D.pos.y);
+    if (D.pos.y < g2 + 0.3) { if (fpv) fpvGround(dt, thr); D.pos.y = g2 + 0.3; if (D.vel.y < 0) D.vel.y = 0; }
     const before = { x: D.pos.x, z: D.pos.z };
     if (earth.collide(D.pos, D.pos.y - 0.1)) {
+      if (fpv && Math.hypot(D.vel.x, D.vel.y, D.vel.z) > 9) fpvCrash();
       const hx = D.pos.x - before.x, hz = D.pos.z - before.z; D.vel.x = D.vel.x * -0.25 + hx * 2; D.vel.z = D.vel.z * -0.25 + hz * 2;
       if (performance.now() - D.hit > 600) { D.hit = performance.now(); rumble(180, 0.9, 0.6); warn('OBSTACLE · propeller guards bumped', 1800); if (D.qs) stopQs(true); if (D.state === 'rth') D.vel.y = 3; }
     }
     const alt = D.pos.y - D.home.y, dh = Math.hypot(D.pos.x - D.home.x, D.pos.z - D.home.z);
-    const altLim = S.drone.altLim !== false, distLim = S.drone.distLim !== false;   // each can be switched off (Safety)
+    const altLim = S.drone.altLim !== false, distLim = S.drone.distLim !== false && !S.voyage;   // voyage mode: no distance limit   // each can be switched off (Safety)
     if (altLim && alt > S.drone.maxAlt) { D.pos.y = D.home.y + S.drone.maxAlt; if (D.vel.y > 0) D.vel.y = 0; warn('MAX ALTITUDE ' + S.drone.maxAlt + ' m'); }
     if (distLim && S.drone.maxDist > 0 && dh > S.drone.maxDist && D.state !== 'rth') { const k = S.drone.maxDist / dh; D.pos.x = D.home.x + (D.pos.x - D.home.x) * k; D.pos.z = D.home.z + (D.pos.z - D.home.z) * k; D.vel.x *= 0.3; D.vel.z *= 0.3; warn('MAX DISTANCE ' + S.drone.maxDist + ' m'); }
     D.maxH = Math.max(D.maxH, alt); D.flightTime += dt;
@@ -3270,9 +3361,14 @@ const api = {
     const t = performance.now() / 1000, bob = D.state === 'flying' && Math.hypot(D.vel.x, D.vel.z) < 0.3 ? Math.sin(t * 1.7) * 0.015 : 0;
     camera.position.set(D.pos.x, D.pos.y + bob, D.pos.z);
     qY.setFromAxisAngle(Y_AX, D.yaw); qG.setFromAxisAngle(X_AX, D.gimbal);
-    camera.quaternion.copy(qY);
-    if (S.fpv.gimbalMode === 'fpv') camera.quaternion.multiply(qT.setFromEuler(eT.set(D.tiltP, 0, D.tiltR, 'YXZ')));
-    camera.quaternion.multiply(qG).multiply(qRel);
+    if (fpvLive) {   // FPV: the camera is bolted to the frame, tilted up
+      camera.quaternion.copy(D.q).multiply(qT.setFromAxisAngle(X_AX, (S.drone.fpv.uptilt || 0) * D2R));
+      if (glasses) camera.quaternion.multiply(qRel);
+    } else {
+      camera.quaternion.copy(qY);
+      if (S.fpv.gimbalMode === 'fpv') camera.quaternion.multiply(qT.setFromEuler(eT.set(D.tiltP, 0, D.tiltR, 'YXZ')));
+      camera.quaternion.multiply(qG).multiply(qRel);
+    }
     // keep the walker and the map in step with the drone
     player.pos.x = D.pos.x; player.pos.z = D.pos.z; player.gy = g2; player.h = D.pos.y - g2; player.yaw = D.yaw;
     return true;
@@ -3339,7 +3435,7 @@ const api = {
     resetPad(id) { delete S.ctrl.maps[id]; save(); },
     setMode(mode) { S.ctrl.mode = mode; for (const id in S.ctrl.maps) for (const k of ['throttle', 'yaw', 'pitch', 'roll']) delete S.ctrl.maps[id][k]; save(); toast('Stick mode ' + mode, 1500); }
   };
-  function setMode(d) { const k = ['C', 'N', 'S'], i = Math.max(0, Math.min(2, k.indexOf(S.drone.mode) + d)); S.drone.mode = k[i]; save(); toast('Flight mode: ' + MODES[k[i]].name + ' (' + k[i] + ') · ' + MODES[k[i]].h + ' m/s', 2000); hud.dirty = true; }
+  function setMode(d) { const k = ['C', 'N', 'S', 'F'], i = Math.max(0, Math.min(3, k.indexOf(S.drone.mode) + d)); S.drone.mode = k[i]; save(); toast('Flight mode: ' + MODES[k[i]].name + ' (' + k[i] + ') · ' + MODES[k[i]].h + ' m/s', 2000); hud.dirty = true; }
   function setZoom(z) { D.zoom = z || (D.zoom >= 4 ? 1 : D.zoom * 2); toast('Zoom ' + D.zoom + '×', 1000); }
 
   /* ---------- FPV camera: lens + filters (one full-screen pass after the 3D render) ---------- */
@@ -3423,7 +3519,7 @@ const api = {
       const u = post.mat.uniforms, f = S.fpv;
       u.tDiffuse.value = post.rt.texture; u.uRes.value.set(st ? pw / 2 : pw, ph); u.uTime.value = performance.now() / 1000; u.uStereo.value = st ? 1 : 0; u.uAspect.value = st ? (W / 2) / H : W / H;
       u.uK.value = f.distortion + (f.lens === 'fisheye' ? 0.55 : f.lens === 'ultra' ? 0.12 : 0); u.uCA.value = f.ca; u.uGrain.value = f.grain; u.uVig.value = f.vignette + (f.lens === 'fisheye' ? 0.25 : 0);
-      u.uSharp.value = f.sharpen; u.uAnalog.value = f.analog; u.uSignal.value = D.on && S.drone.distLim !== false ? Math.min(1, Math.max(0, (Math.hypot(D.pos.x - D.home.x, D.pos.z - D.home.z) - 800) / 2500)) : 0;
+      u.uSharp.value = f.sharpen; u.uAnalog.value = f.analog; u.uSignal.value = D.on && S.drone.distLim !== false && !S.voyage ? Math.min(1, Math.max(0, (Math.hypot(D.pos.x - D.home.x, D.pos.z - D.home.z) - 800) / 2500)) : 0;
       u.uSat.value = f.saturation; u.uCon.value = f.contrast; u.uWarm.value = f.warmth; u.uEV.value = f.ev; u.uLook.value = LOOKS[f.look] || 0;
       renderer.setViewport(0, 0, W, H); renderer.render(post.scene, post.cam);
     } else { setLayers(0); drawEyes(null); }
@@ -3452,7 +3548,7 @@ const api = {
   earth.drone = { takeoff, land, rth, startQs, stopQs, photo, recStart, recStop, setMode, setZoom, MODES, QS, LENS, LOOKS,
     stream() { return liveStream && liveStream.active ? liveStream : (liveStream = renderer.domElement.captureStream(30)); },
     state() {
-      const g = D.on ? earth.ground(D.pos.x, D.pos.z) : 0, hs = Math.hypot(D.vel.x, D.vel.z);
+      const g = D.on ? floorAt(D.pos.x, D.pos.z, D.pos.y) : 0, hs = Math.hypot(D.vel.x, D.vel.z);
       return { on: D.on, state: D.state, mode: S.drone.mode, battery: D.battery, endless: !S.drone.battery, altLim: S.drone.altLim !== false, distLim: S.drone.distLim !== false, h: D.on ? D.pos.y - D.home.y : 0, agl: D.on ? D.pos.y - g : 0, d: D.on ? Math.hypot(D.pos.x - D.home.x, D.pos.z - D.home.z) : 0, hs, vs: D.vel.y,
         yaw: D.yaw, gimbal: D.gimbal * 180 / Math.PI, zoom: D.zoom, qs: D.qs ? { name: D.qs.name, t: D.qs.t } : null, qsSel: QS[D.qsSel], rec: !!D.rec, recSecs: D.rec ? (performance.now() - D.recStart) / 1000 : 0,
         warn: performance.now() < D.warnUntil ? D.warn : '', flightTime: D.flightTime, home: D.on ? { x: D.home.x, z: D.home.z } : null, tiltP: D.tiltP, tiltR: D.tiltR };
@@ -3483,16 +3579,18 @@ const api = {
     g.save(); g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 6; g.fillStyle = col; g.strokeStyle = col; g.textBaseline = 'middle';
     const txt = (t, x, y, size = 30, align = 'left', weight = 600) => { g.font = `${weight} ${size}px system-ui, "Segoe UI", sans-serif`; g.textAlign = align; g.fillText(t, x, y); };
     // top bar
+    const on = k => S.hud[k] !== false;   // every part of the display can be switched off (HUD settings)
     if (st.on) {
-      txt(st.mode, 70, 52, 34, 'center', 800); g.lineWidth = 3; g.strokeRect(46, 30, 48, 44);
-      const offL = [S.drone.battery ? '' : 'ENDLESS BATTERY', S.drone.altLim === false ? 'NO HEIGHT LIMIT' : '', S.drone.distLim === false ? 'NO DISTANCE LIMIT' : ''].filter(Boolean);
-      if (offL.length) { g.fillStyle = '#ffb020'; txt(offL.length === 3 ? 'NO LIMITS' : offL.join(' · '), 112, 80, 18, 'left', 800); g.fillStyle = col; }
-      txt({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning home', qs: 'QuickShot · ' + (st.qs ? st.qs.name : ''), flying: 'In flight (GPS)' }[st.state] || '', 112, 52, 28, 'left', 600);
-      const b = Math.round(st.battery); g.fillStyle = b < 20 ? '#ff5a5a' : col; txt(S.drone.battery ? b + '%' : '∞', W - 70, 52, 32, 'right', 700);
-      g.strokeStyle = g.fillStyle; g.lineWidth = 3; g.strokeRect(W - 62, 38, 34, 28); g.fillRect(W - 28, 46, 4, 12); g.fillRect(W - 59, 41, 28 * b / 100, 22); g.fillStyle = col; g.strokeStyle = col;
-      if (S.drone.battery) txt(fmtTime(Math.max(0, st.battery / 100 * 18 * 60 * 0.95)), W - 190, 52, 26, 'right', 500);
-      for (let i = 0; i < 5; i++) g.fillRect(W - 330 + i * 12, 64 - i * 7, 8, 8 + i * 7); txt('GPS 18', W - 350, 52, 24, 'right', 600);
-    } else { txt('ON FOOT', 50, 52, 28, 'left', 700); txt('Y = take off', W - 50, 52, 26, 'right', 500); }
+      if (on('status')) { txt(st.mode, 70, 52, 34, 'center', 800); g.lineWidth = 3; g.strokeRect(46, 30, 48, 44); }
+      const offL = [S.drone.battery ? '' : 'ENDLESS BATTERY', S.drone.altLim === false ? 'NO HEIGHT LIMIT' : '', S.drone.distLim === false || S.voyage ? (S.voyage ? 'VOYAGE' : 'NO DISTANCE LIMIT') : ''].filter(Boolean);
+      if (offL.length && on('limits')) { g.fillStyle = '#ffb020'; txt(offL.length === 3 ? 'NO LIMITS' : offL.join(' · '), 112, 80, 18, 'left', 800); g.fillStyle = col; }
+      if (on('status')) txt({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning home', qs: 'QuickShot · ' + (st.qs ? st.qs.name : ''), flying: 'In flight (GPS)' }[st.state] || '', 112, 52, 28, 'left', 600);
+      const b = Math.round(st.battery);
+      if (on('battery')) { g.fillStyle = b < 20 ? '#ff5a5a' : col; txt(S.drone.battery ? b + '%' : '∞', W - 70, 52, 32, 'right', 700);
+      g.strokeStyle = g.fillStyle; g.lineWidth = 3; g.strokeRect(W - 62, 38, 34, 28); g.fillRect(W - 28, 46, 4, 12); g.fillRect(W - 59, 41, 28 * b / 100, 22); g.fillStyle = col; g.strokeStyle = col; }
+      if (S.drone.battery && on('battery')) txt(fmtTime(Math.max(0, st.battery / 100 * 18 * 60 * 0.95)), W - 190, 52, 26, 'right', 500);
+      if (on('gps')) { for (let i = 0; i < 5; i++) g.fillRect(W - 330 + i * 12, 64 - i * 7, 8, 8 + i * 7); txt('GPS 18', W - 350, 52, 24, 'right', 600); }
+    } else if (on('status')) { txt('ON FOOT', 50, 52, 28, 'left', 700); txt('Y = take off', W - 50, 52, 26, 'right', 500); }
     const wx = earth.weather && S.hud.weather !== false && !min ? earth.weather.state() : null;
     if (wx) {
       const tC = wx.temp == null ? '' : S.hud.units === 'imperial' ? Math.round(wx.temp * 9 / 5 + 32) + '°F' : Math.round(wx.temp) + '°C';
@@ -3501,11 +3599,11 @@ const api = {
       g.fillStyle = strong ? '#ffb020' : col; g.save(); g.translate(62, 142); g.rotate(rel); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 3); g.lineTo(-9, 9); g.closePath(); g.fill(); g.restore();
       txt('Wind ' + spd(wx.windHere), 84, 142, 24, 'left', 600); g.fillStyle = col;
     }
-    if (st.rec) { g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(W / 2 - 70, 52, 11, 0, 7); g.fill(); g.fillStyle = col; txt('REC ' + fmtTime(st.recSecs), W / 2 - 50, 52, 28, 'left', 700); }
-    if (st.warn) { g.fillStyle = 'rgba(200,30,30,.75)'; g.shadowBlur = 0; const tw = 30 * st.warn.length * 0.55 + 60; g.beginPath(); g.roundRect(W / 2 - tw / 2, 100, tw, 50, 12); g.fill(); g.fillStyle = '#fff'; txt(st.warn, W / 2, 125, 28, 'center', 700); g.shadowBlur = 6; g.fillStyle = col; }
+    if (st.rec && on('rec')) { g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(W / 2 - 70, 52, 11, 0, 7); g.fill(); g.fillStyle = col; txt('REC ' + fmtTime(st.recSecs), W / 2 - 50, 52, 28, 'left', 700); }
+    if (st.warn && on('warn')) { g.fillStyle = 'rgba(200,30,30,.75)'; g.shadowBlur = 0; const tw = 30 * st.warn.length * 0.55 + 60; g.beginPath(); g.roundRect(W / 2 - tw / 2, 100, tw, 50, 12); g.fill(); g.fillStyle = '#fff'; txt(st.warn, W / 2, 125, 28, 'center', 700); g.shadowBlur = 6; g.fillStyle = col; }
     // centre: crosshair + horizon line
     if (!min) {
-      g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 34, H / 2); g.lineTo(W / 2 - 12, H / 2); g.moveTo(W / 2 + 12, H / 2); g.lineTo(W / 2 + 34, H / 2); g.moveTo(W / 2, H / 2 - 12); g.lineTo(W / 2, H / 2 - 4); g.stroke();
+      if (on('cross')) { g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 34, H / 2); g.lineTo(W / 2 - 12, H / 2); g.moveTo(W / 2 + 12, H / 2); g.lineTo(W / 2 + 34, H / 2); g.moveTo(W / 2, H / 2 - 12); g.lineTo(W / 2, H / 2 - 4); g.stroke(); }
       if (S.hud.horizon) {
         eT.setFromQuaternion(camera.quaternion, 'YXZ'); const pitch = eT.x, roll = eT.z, pxPerRad = H / (camera.fov * D2R);
         g.save(); g.translate(W / 2, H / 2 + pitch * pxPerRad); g.rotate(-roll); g.globalAlpha = 0.7; g.lineWidth = 2.5;
@@ -3529,11 +3627,11 @@ const api = {
       g.globalAlpha = 1;
     }
     // telemetry
-    if (st.on) {
+    if (st.on && on('tele')) {
       txt('H ' + unit(st.h), 50, H - 110, 34, 'left', 700); txt('D ' + unit(st.d), 50, H - 66, 34, 'left', 700);
       txt('H.S ' + spd(st.hs), W - 50, H - 110, 30, 'right', 600); txt('V.S ' + spd(st.vs), W - 50, H - 66, 30, 'right', 600);
-      if (!min) { txt('Gimbal ' + Math.round(st.gimbal) + '°' + (st.zoom > 1 ? '  ·  ' + st.zoom + '×' : ''), 50, H - 155, 24, 'left', 500); }
-    } else if (!min) { txt(w.place || '', 50, H - 66, 28, 'left', 600); }
+      if (!min && on('gimbal')) { txt('Gimbal ' + Math.round(st.gimbal) + '°' + (st.zoom > 1 ? '  ·  ' + st.zoom + '×' : ''), 50, H - 155, 24, 'left', 500); }
+    } else if (!min && on('place') && !st.on) { txt(w.place || '', 50, H - 66, 28, 'left', 600); }
     if (performance.now() - flash < 140) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, H); }
     g.restore();
   }
@@ -3553,14 +3651,17 @@ const api = {
     const k = e.key.toLowerCase();
     if (k === 'o') photo(); else if (k === 'i') D.rec ? recStop() : recStart();
     else if (D.on && k === 'j') startQs();
-    else if (D.on && (k === '1' || k === '2' || k === '3')) { S.drone.mode = 'CNS'[+k - 1]; save(); toast('Flight mode: ' + MODES[S.drone.mode].name); }
+    else if (D.on && (k === '1' || k === '2' || k === '3' || k === '4')) { S.drone.mode = 'CNSF'[+k - 1]; save(); toast('Flight mode: ' + MODES[S.drone.mode].name); }
   });
   { const bts = backToStart; backToStart = () => D.on ? rth() : bts(); }   // B / X key in the air = return to home
   { const go = earth.go; earth.go = q => { if (D.on) { D.on = false; E.drone = false; D.state = 'landed'; stopQs(false); } go(q); }; }
   { const tp = earth.teleport; earth.teleport = (lat, lon, name) => {
     const wasOn = D.on, r = tp(lat, lon, name);
     if (wasOn && r === 'moved') { D.pos.x = player.pos.x; D.pos.z = player.pos.z; D.pos.y = Math.max(D.pos.y, earth.ground(D.pos.x, D.pos.z) + 2); D.vel.set(0, 0, 0); E.drone = true; }
-    else if (wasOn) { D.on = false; E.drone = false; D.state = 'landed'; }
+    else if (wasOn) {   // outside this world: a new one is built there, and the drone hovers in the middle of it while it appears
+      const alt = Math.max(20, D.pos.y - earth.ground(D.pos.x, D.pos.z)); D.pos.set(0, 0, 0); D.vel.set(0, 0, 0); D.jumpAlt = alt; D.qs = null; D.state = 'flying'; E.drone = true;
+      toast('Building the world around the drone…', 3000);
+    }
     return r;
   }; }
 }
@@ -3598,6 +3699,7 @@ const api = {
       else if (t.highway === 'cycleway' || (/^(path|footway|track|bridleway|service)$/.test(t.highway || '') && /^(designated|yes)$/.test(t.bicycle || ''))) kind = 'bike';
       if (!kind || NET.lines.length > 80000 || NET.ids.has(f.id)) continue;
       NET.ids.add(f.id);
+      if ((kind === 'road' || kind === 'bike') && earth.cuts && earth.cuts.length && f.pts.some((p, i) => i % 2 === 0 && (ll => earth.cuts.some(c => c(ll[0], ll[1])))(earth.toLL(p[0], p[1])))) continue;   // no traffic through the hangar
       const pts = f.pts.map(p => { const ll = earth.toLL(p[0], p[1]); return G(ll[0], ll[1]); });
       const ow = t.oneway === 'yes' || t.oneway === '1' || t.oneway === 'true' || t.junction === 'roundabout' || t.junction === 'circular' || /^motorway(_link)?$/.test(t.highway || '') ? 1 : t.oneway === '-1' ? -1 : 0;
       const cyc = kind === 'road' && /lane|track|shared_lane|share_busway/.test([t.cycleway, t['cycleway:right'], t['cycleway:left'], t['cycleway:both']].join(' '));
@@ -3803,7 +3905,13 @@ const api = {
       const age = Math.min(3, (performance.now() - fix.at) / 1000), sp = fix.speed != null ? fix.speed : H.speed;
       const ux = fix.heading != null ? Math.sin(fix.heading * D2R) : Math.sin(H.heading), uz = fix.heading != null ? -Math.cos(fix.heading * D2R) : Math.cos(H.heading);   // GPS heading: clockwise from north
       if (sp > 1.5 && age > 0) { x += ux * sp * age; z += uz * sp * age; }
-      if (Math.max(Math.abs(x), Math.abs(z)) < w.rOut - 30) return { x, z, src: 'gps', w, fast: sp > 4 };
+      if (Math.max(Math.abs(x), Math.abs(z)) < w.rOut - 30) {
+        // standing still: the GPS wanders a few metres; keep home where it is until you really move
+        const dead = Math.max(3, Math.min(12, (fix.acc || 8) * 0.5));
+        if (sp <= 1.5 && H.anchor && H.anchor.c === w.center[0] + ',' + w.center[1] && Math.hypot(x - H.anchor.x, z - H.anchor.z) < dead) { x = H.anchor.x; z = H.anchor.z; }
+        else H.anchor = { x, z, c: w.center[0] + ',' + w.center[1] };
+        return { x, z, src: 'gps', w, fast: sp > 4 };
+      }
     }
     if (D.on) return { x: D.home.x, z: D.home.z, src: 'takeoff', w };
     return { x: player.pos.x, z: player.pos.z, src: 'me', w };
@@ -3828,7 +3936,7 @@ const api = {
     if (!jump && rdt > 0 && rdt < 4) { H.vx += ((H.x - px) / rdt - H.vx) * Math.min(1, rdt * 2); H.vz += ((H.z - pz) / rdt - H.vz) * Math.min(1, rdt * 2); }
     H.speed = Math.hypot(H.vx, H.vz); if (H.speed > 0.5) H.heading = Math.atan2(H.vx, H.vz);
     // the drone's home moves with your phone
-    if (D.on && tg.src === 'gps') { D.home.x = H.x; D.home.z = H.z; D.home.y = earth.ground(H.x, H.z) + 0.25; }
+    if (D.on && tg.src === 'gps') { const r = earth.roofAt ? earth.roofAt(H.x, H.z) : null; D.home.x = H.x; D.home.z = H.z; D.home.y = Math.max(earth.ground(H.x, H.z), r ?? -1e9) + 0.25; }
     // where the avatar stands: on the road, on the rails, or right on the spot
     const a = S.home.avatar; let ax = H.x, az = H.z, yaw = H.heading; H.snap = null;
     if ((a === 'car' || a === 'bus' || a === 'train') && NET.ref) {
@@ -3844,7 +3952,8 @@ const api = {
     if (a === 'marker') yaw = 0;
     H.ax += (ax - H.ax) * (jump ? 1 : Math.min(1, dt * 4)); H.az += (az - H.az) * (jump ? 1 : Math.min(1, dt * 4));
     H.yaw = H.yaw + wrapA(yaw - H.yaw) * Math.min(1, dt * (a === 'person' ? 5 : 3));
-    H.ay = earth.ground(H.ax, H.az);
+    const veh = a === 'car' || a === 'bus' || a === 'train', roof = !veh && earth.roofAt ? earth.roofAt(H.ax, H.az) : null;
+    H.ay = roof != null ? Math.max(roof, earth.ground(H.ax, H.az)) : earth.ground(H.ax, H.az);   // on a building: on its roof
     // show it (not when you are it: walking on foot, first person)
     const camD = Math.hypot(camera.position.x - H.ax, camera.position.z - H.az);
     avatar.visible = D.on || camD > 8;
@@ -4082,7 +4191,6 @@ const api = {
   const LIT_HW = /^(primary|secondary|tertiary|unclassified|residential|living_street|primary_link|secondary_link|tertiary_link|road|busway)$/, LIT_BIG = /^(motorway|trunk|motorway_link|trunk_link)$/;
   const wantsLights = L => L.kind === 'road' && !L.under && L.lit !== 'no' && (LIT_HW.test(L.hw) || (L.lit && L.lit !== 'no' && (LIT_BIG.test(L.hw) || L.hw === 'service')));
   let poles = [], polesAt = null, polesVer = -1, polesRef = null, polesShift = null;
-  const tmpV = new THREE.Vector3();
   function placePoles(fx, fz, kx, ox, oz) {   // every ~30 m, on alternating sides (both sides on wide roads), nearest first
     const seen = new Set(), out = [], R = 560, n = Math.ceil(R / N.CELL), c0 = Math.floor(fx / N.CELL), r0 = Math.floor(fz / N.CELL);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
@@ -4100,7 +4208,8 @@ const api = {
           if (Math.abs(x - fx) > R || Math.abs(z - fz) > R) continue;
           for (const side of both ? [1, -1] : [idx % 2 ? 1 : -1]) {
             const px = x - uz * off * side, pz = z + ux * off * side, wx = px * kx + ox, wz = pz + oz, gy = earth.ground(wx, wz);
-            tmpV.set(wx, gy + 1, wz); if (earth.collide && earth.collide(tmpV, gy + 1)) continue;   // not inside a building
+            if (earth.roofAt && earth.roofAt(wx, wz) != null) continue;   // not inside a building
+            if (earth.cuts && earth.cuts.length) { const lat = NET.ref[0] - pz / 110540, lon = NET.ref[1] + px / (111320 * Math.cos(NET.ref[0] * D2R)); if (earth.cuts.some(c => c(lat, lon))) continue; }   // nor in the hangar
             out.push({ x: px, z: pz, yaw: Math.atan2(uz * side * kx, -ux * side), d: Math.hypot(px - fx, pz - fz) });   // the arm reaches over the road
           }
         }
@@ -4208,7 +4317,7 @@ const api = {
 // own target, tone mapped like the real view, read back without stalling into earth.map3d.canvas; the remote shows that.
 {
   const D = earth.D, MAP_LAYER = 6;
-  const M = { on: false, w: 480, h: 270, span: 600, tilt: 40, north: true, fps: 12, ver: 0, canvas: document.createElement('canvas'), last: 0, err: '' };
+  const M = { on: false, w: 480, h: 270, span: 600, tilt: 40, north: true, fps: 12, ver: 0, canvas: document.createElement('canvas'), last: 0, err: '', free: null };
   earth.map3d = M;
   const ctx = M.canvas.getContext('2d');
   const cam = new THREE.PerspectiveCamera(36, 16 / 9, 2, 30000); cam.layers.set(0); cam.layers.enable(MAP_LAYER);
@@ -4270,11 +4379,15 @@ const api = {
     void W; void H;
     const px = D.on ? D.pos.x : player.pos.x, pz = D.on ? D.pos.z : player.pos.z, gy = earth.ground(px, pz), py = D.on ? D.pos.y : gy + 1.7;
     const yaw = D.on ? D.yaw : player.yaw, head = M.north ? 0 : yaw;
+    // what the map looks at: you, or a spot you dragged it to
+    const w = earth.where(); let tx = px, tz = pz;
+    if (M.free) { tx = (M.free[1] - w.center[1]) * w.mLon; tz = -(M.free[0] - w.center[0]) * 110540; }
+    const tgy = M.free ? earth.ground(tx, tz) : gy; lastV = { tx, tz, head, tilt: M.tilt * D2R };
     const aspect = cw / ch, vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
     const dist = Math.max(30, (M.span / 2) / Math.tan(hf / 2)), tilt = Math.max(0, Math.min(70, M.tilt)) * D2R;
-    cam.position.set(px + Math.sin(head) * Math.sin(tilt) * dist, gy + Math.cos(tilt) * dist, pz + Math.cos(head) * Math.sin(tilt) * dist);
+    cam.position.set(tx + Math.sin(head) * Math.sin(tilt) * dist, tgy + Math.cos(tilt) * dist, tz + Math.cos(head) * Math.sin(tilt) * dist);
     if (tilt > 0.03) cam.up.set(0, 1, 0); else cam.up.set(-Math.sin(head), 0, -Math.cos(head));
-    cam.lookAt(px, gy, pz); cam.aspect = aspect; cam.near = Math.max(1, dist * 0.05); cam.far = dist * 5 + 8000; cam.updateProjectionMatrix();
+    cam.lookAt(tx, tgy, tz); cam.aspect = aspect; cam.near = Math.max(1, dist * 0.05); cam.far = dist * 5 + 8000; cam.updateProjectionMatrix();
     // markers, sized for the zoom
     const s = M.span / 26;
     arrow.position.set(px, py, pz); arrow.rotation.set(0, yaw, 0); arrow.scale.setScalar(s);
@@ -4289,7 +4402,7 @@ const api = {
     try {
       if (!rtH || rtH.width !== cw || rtH.height !== ch) {
         rtH?.dispose(); rt8?.dispose();
-        rtH = new THREE.WebGLRenderTarget(cw, ch, { type: THREE.HalfFloatType, samples: 4 });
+        rtH = new THREE.WebGLRenderTarget(cw, ch, { type: THREE.HalfFloatType, samples: 0 });
         rt8 = new THREE.WebGLRenderTarget(cw, ch, { type: THREE.UnsignedByteType, depthBuffer: false });
         buf = new Uint8Array(cw * ch * 4); img = null;
       }
@@ -4305,7 +4418,11 @@ const api = {
           if (M.canvas.width !== w || M.canvas.height !== h) { M.canvas.width = w; M.canvas.height = h; img = null; }
           if (!img || img.width !== w) img = ctx.createImageData(w, h);
           const row = w * 4; for (let y = 0; y < h; y++) img.data.set(b.subarray((h - 1 - y) * row, (h - y) * row), y * row);   // GL rows go bottom-up
-          ctx.putImageData(img, 0, 0); M.ver++;
+          ctx.putImageData(img, 0, 0);
+          M.canvas.toBlob(bl => {   // hand it over as a small JPEG picture
+            if (!bl) return; const old = M.url; M.url = URL.createObjectURL(bl); M.ver++;
+            if (old) setTimeout(() => URL.revokeObjectURL(old), 3000);
+          }, 'image/jpeg', 0.84);
         };
         if (renderer.readRenderTargetPixelsAsync) renderer.readRenderTargetPixelsAsync(rt8, 0, 0, w, h, b).then(done, e => { pending = false; M.err = String(e); });
         else { renderer.readRenderTargetPixels(rt8, 0, 0, w, h, b); done(); }
@@ -4316,11 +4433,294 @@ const api = {
       for (const o of hid) o.visible = true;
     }
   }
+  /* ---------- move it around, or let it follow you; tap to find the spot under your finger ---------- */
+  let lastV = null;
+  const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _p = new THREE.Vector3();
+  const toLL = (x, z) => { const w = earth.where(); return [w.center[0] - z / 110540, w.center[1] + x / w.mLon]; };
+  M.pan = (dx, dy, cssW) => {   // drag by (dx, dy) screen pixels: the ground moves with your finger
+    if (!lastV) return; const mpp = M.span / Math.max(50, cssW), h = lastV.head, k = 1 / Math.max(0.45, Math.cos(lastV.tilt));
+    const fx = -Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h);
+    const x = lastV.tx - rx * dx * mpp + fx * dy * mpp * k, z = lastV.tz - rz * dx * mpp + fz * dy * mpp * k;
+    lastV.tx = x; lastV.tz = z; M.free = toLL(x, z); M.last = 0;
+  };
+  M.recenter = () => { M.free = null; M.last = 0; };
+  M.hold = () => { if (lastV) { M.free = toLL(lastV.tx, lastV.tz); M.last = 0; } };   // stop following, stay where it is
+  M.pick = (u, v) => {   // u, v = 0..1 across the map picture → [lat, lon] of the ground there
+    if (!lastV) return null;
+    _ndc.set(u * 2 - 1, -(v * 2 - 1)); _ray.setFromCamera(_ndc, cam);
+    const o = _ray.ray.origin, d = _ray.ray.direction; if (d.y > -0.02) return null;
+    let gy = earth.ground(lastV.tx, lastV.tz);
+    for (let i = 0; i < 4; i++) { const t = (gy - o.y) / d.y; _p.copy(o).addScaledVector(d, t); gy = earth.ground(_p.x, _p.z); }
+    return toLL(_p.x, _p.z);
+  };
   const rv = earth.renderView;
   earth.renderView = (W, H, st) => {
     const now = performance.now();
+    rv(W, H, st);   // the real view first; the map after it, into its own target
     if (M.on && earth.where().ready && now - M.last > 1000 / Math.max(1, M.fps)) { M.last = now; try { drawMap(W, H); M.err = ''; } catch (e) { M.err = String(e && e.message || e); console.warn('map3d', e); } }
-    rv(W, H, st);
+  };
+}
+
+/* ================= WAYPOINTS: set them on the map, see them in the camera view, fly there ================= */
+// Kept as lat/lon in S.wp (saved), so they stay put when the world moves along with you.
+{
+  const D = earth.D, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  S.wp = Array.isArray(S.wp) ? S.wp.filter(p => p && isFinite(p.lat) && isFinite(p.lon)) : [];
+  const COL = ['#ffd34d', '#5ef0ff', '#ff6ad5', '#7dff9a', '#ff8a2a', '#b48cff', '#ffffff'];
+  const colOf = n => COL[(n - 1) % COL.length];
+  const grp = new THREE.Group(); grp.name = 'waypoints'; earth.group.add(grp);
+  const fade = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 128, 0, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0);
+  const ringGeo = new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2);
+  const vis = new Map();   // id → visuals
+  let ver = 0, goal = null, lastLbl = 0;
+
+  function makeVis(p) {
+    const c = new THREE.Color(colOf(p.n));
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: c, map: fade, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false }));
+    spr.renderOrder = 40; spr.center.set(0.5, 0);
+    beam.frustumCulled = false; spr.frustumCulled = false;
+    const g = new THREE.Group(); g.add(beam, ring, spr); grp.add(g);
+    return { g, beam, ring, spr, cv, tex, txt: '' };
+  }
+  function drawLabel(v, p, dist) {
+    const t = p.n + '|' + dist + '|' + (goal && goal.id === p.id ? 'go' : ''); if (t === v.txt) return; v.txt = t;
+    const g = v.cv.getContext('2d'), col = colOf(p.n); g.clearRect(0, 0, 256, 160);
+    g.font = '800 30px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const label = dist + (goal && goal.id === p.id ? '  ▶' : ''), tw = Math.max(70, g.measureText(label).width + 30);
+    g.fillStyle = 'rgba(8,12,18,.78)'; g.beginPath(); g.roundRect(128 - tw / 2, 4, tw, 44, 22); g.fill();
+    g.fillStyle = '#fff'; g.fillText(label, 128, 27);
+    // the numbered pin
+    g.fillStyle = col; g.strokeStyle = 'rgba(8,12,18,.9)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(128, 86, 30, Math.PI * 0.82, Math.PI * 2.18); g.lineTo(128, 156); g.closePath(); g.stroke(); g.fill();
+    g.fillStyle = '#0b0f16'; g.font = '900 34px system-ui, sans-serif'; g.fillText(String(p.n), 128, 88);
+    v.tex.needsUpdate = true;
+  }
+  const fmtD = m => S.hud && S.hud.units === 'imperial' ? (m * 3.281 < 1000 ? Math.round(m * 3.281) + ' ft' : (m / 1609).toFixed(1) + ' mi') : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km';
+  const where = p => { const w = earth.where(); return { x: (p.lon - w.center[1]) * w.mLon, z: -(p.lat - w.center[0]) * 110540 }; };
+  const me = () => D.on ? D.pos : camera.position;
+
+  /* ---------- fly there: straight line at a safe height, sticks take over ---------- */
+  const tr = earth.track;
+  earth.track = (dt, want, inp) => {
+    if (goal && D.state === 'flying') {
+      const p = goal.id ? S.wp.find(q => q.id === goal.id) : goal; if (!p) { goal = null; return tr ? tr(dt, want, inp) : null; }
+      if (Math.abs(inp.fwdIn) + Math.abs(inp.sideIn) + Math.abs(inp.thr) + Math.abs(inp.yawIn) > 0.25) { goal = null; ver++; toast('Waypoint flight stopped: you have the controls', 2200); return tr ? tr(dt, want, inp) : null; }
+      const q = where(p), dx = q.x - D.pos.x, dz = q.z - D.pos.z, dist = Math.hypot(dx, dz) || 1;
+      const sp = Math.min(inp.m.h, 0.6 + dist * 0.45), alt = Math.max(goal.alt, earth.ground(q.x, q.z) + 15);
+      want.set(dx / dist * sp, Math.max(-3, Math.min(4, (alt - D.pos.y) * 0.8)), dz / dist * sp);
+      if (dist < 3) { goal = null; ver++; toast(p.n ? 'Waypoint ' + p.n + ' reached' : 'You are there', 2200); blip(880); }
+      return Math.max(-1.4, Math.min(1.4, wrapA(Math.atan2(-dx, -dz) - D.yaw) * 2));
+    }
+    return tr ? tr(dt, want, inp) : null;
+  };
+
+  const upd = earth.update;
+  earth.update = (dt, now) => {
+    upd(dt, now);
+    const w = earth.where();
+    grp.visible = w.ready && S.wp.length > 0 && S.hud.wp !== false;
+    for (const [id, v] of vis) if (!S.wp.some(p => p.id === id)) { grp.remove(v.g); v.beam.material.dispose(); v.ring.material.dispose(); v.spr.material.dispose(); v.tex.dispose(); vis.delete(id); }
+    if (!grp.visible) return;
+    const m = me(), relabel = now - lastLbl > 250; if (relabel) lastLbl = now;
+    for (const p of S.wp) {
+      let v = vis.get(p.id); if (!v) vis.set(p.id, v = makeVis(p));
+      const q = where(p), gy = earth.ground(q.x, q.z), dist = Math.hypot(q.x - m.x, q.z - m.z), d3 = Math.hypot(dist, gy + 30 - m.y);
+      v.g.position.set(q.x, gy, q.z);
+      const bw = Math.max(0.8, Math.min(12, dist * 0.004)); v.beam.scale.set(bw, 220 + dist * 0.05, bw); v.beam.material.opacity = 0.35 + 0.3 * Math.min(1, dist / 300);
+      const rr = Math.max(3, Math.min(60, dist * 0.02)); v.ring.scale.set(rr, 1, rr); v.ring.position.y = 0.4;
+      // the pin floats above the roofs and keeps about the same size on screen
+      const s = Math.max(6, d3 * 0.085); v.spr.scale.set(s * 1.6, s, 1); v.spr.position.y = Math.max(30, Math.min(120, dist * 0.06 + 25));
+      if (relabel) drawLabel(v, p, fmtD(dist));
+      if (D.on && dist < 6 && !p.hit) { p.hit = true; toast('Waypoint ' + p.n + ' reached', 2000); blip(880); } else if (dist > 15) p.hit = false;
+    }
+  };
+
+  earth.wp = {
+    get ver() { return ver; },
+    list() { const m = me(); return S.wp.map(p => { const q = where(p); return { id: p.id, n: p.n, lat: p.lat, lon: p.lon, col: colOf(p.n), dist: Math.hypot(q.x - m.x, q.z - m.z), going: !!(goal && goal.id === p.id) }; }); },
+    add(lat, lon) {
+      const n = (S.wp.reduce((a, p) => Math.max(a, p.n), 0) || 0) + 1, p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n, lat, lon };
+      S.wp.push(p); ver++; save(); blip(660); toast('Waypoint ' + n + ' added: look for it in the camera view', 2400); return p;
+    },
+    remove(id) { S.wp = S.wp.filter(p => p.id !== id); if (goal && goal.id === id) goal = null; ver++; save(); },
+    clear() { S.wp = []; goal = null; ver++; save(); toast('Waypoints cleared', 1600); },
+    go(id) {
+      const p = S.wp.find(q => q.id === id); if (!p) return 'none';
+      if (!D.on) { toast('Take off first, then the drone can fly to waypoint ' + p.n, 2800); return 'ground'; }
+      if (earth.home && S.home.track !== 'off') earth.home.setTrack('off');
+      goal = { id, alt: Math.max(D.pos.y, earth.ground(D.pos.x, D.pos.z) + 20) }; ver++; toast('Flying to waypoint ' + p.n + ' · move a stick to take over', 2600); return 'go';
+    },
+    stop() { goal = null; ver++; },
+    flyTo(lat, lon) {   // fly to any spot, also outside the loaded world: it is built as you get there
+      if (!D.on) { toast('Take off first', 2000); return 'ground'; }
+      if (earth.home && S.home.track !== 'off') earth.home.setTrack('off');
+      goal = { id: null, lat, lon, alt: Math.max(D.pos.y, earth.ground(D.pos.x, D.pos.z) + 30) }; ver++;
+      const q = where(goal), far = Math.hypot(q.x - D.home.x, q.z - D.home.z);
+      if (S.drone.distLim !== false && !S.voyage && S.drone.maxDist > 0 && far > S.drone.maxDist) toast('That is beyond the distance limit (' + S.drone.maxDist + ' m): switch it off in Safety, or use Voyage mode', 4500);
+      else toast('Flying there (' + fmtD(Math.hypot(q.x - D.pos.x, q.z - D.pos.z)) + ') · move a stick to take over', 2800);
+      return 'go';
+    },
+    goal: () => goal && goal.id
+  };
+}
+
+/* ================= ZEPPELIN HANGAR: a huge airship hall at the spot you picked ================= */
+// 250 m long, 64 m wide, 52 m high, doors open at one end so you can fly in. A zeppelin waits inside.
+// Kept in lat/lon (S.hangar), so it stays put when the world moves along with you. Trees, buildings and walls under it are left out.
+{
+  const D = earth.D;
+  const HG0 = { on: true, lat: 52.20981, lon: 12.79539, bearing: 122, zeppelin: true, lights: true };
+  S.hangar = Object.assign({}, HG0, S.hangar || {});
+  const LEN = 250, WID = 64, HGT = 52, TH = 1.4;   // length, width, height, shell thickness
+  const archY = v => HGT * Math.sqrt(Math.max(0, 1 - (2 * v / WID) ** 2));   // roof height across the hall (half ellipse)
+  const axis = () => { const b = (S.hangar.bearing || 0) * D2R; return [Math.sin(b), -Math.cos(b)]; };   // along the hall, from the doors to the back
+  const local = (x, z, c) => { const [ax, az] = axis(), dx = x - c.x, dz = z - c.z; return { u: dx * ax + dz * az, v: dx * az - dz * ax }; };
+  // nothing of the map stands where the hall is (with a little room around it)
+  earth.cuts = earth.cuts || [];
+  earth.cuts.push((lat, lon) => {
+    const h = S.hangar; if (!h.on) return false;
+    const x = (lon - h.lon) * 111320 * Math.cos(h.lat * D2R), z = -(lat - h.lat) * 110540, b = h.bearing * D2R, u = x * Math.sin(b) - z * Math.cos(b), v = -x * Math.cos(b) - z * Math.sin(b);
+    return Math.abs(u) < LEN / 2 + 40 && Math.abs(v) < WID / 2 + 30;   // the hall, the apron at the doors and the door rails
+  });
+
+  /* ---------- the building ---------- */
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const ribTex = tex(64, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const k = 0.5 + 0.5 * Math.sin(x / w * Math.PI * 8); g.fillStyle = `rgb(${172 + 40 * k | 0},${176 + 40 * k | 0},${180 + 38 * k | 0})`; g.fillRect(x, 0, 1, h); } });
+  ribTex.repeat.set(0.25, 0.25);
+  const shellMat = new THREE.MeshStandardMaterial({ map: ribTex, color: 0xd4d8dc, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x5c636b, metalness: 0.6, roughness: 0.45 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x9c9d98, roughness: 0.92 });
+  const glow = new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false });
+  const winMat = new THREE.MeshStandardMaterial({ color: 0x1c2630, emissive: 0xffe0a0, emissiveIntensity: 0, metalness: 0.5, roughness: 0.25 });
+  function crescent(ro, ho, ri, hi) {   // a band in the shape of the arch: outer half ellipse (ro × ho), inner (ri × hi)
+    const s = new THREE.Shape(), N = 56;
+    for (let i = 0; i <= N; i++) { const a = Math.PI - i / N * Math.PI; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * ro, Math.sin(a) * ho); }
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI; s.lineTo(Math.cos(a) * ri, Math.sin(a) * hi); }
+    s.closePath(); return s;
+  }
+  const grp = new THREE.Group(); grp.name = 'hangar'; earth.group.add(grp);
+  const hall = new THREE.Group(); grp.add(hall);
+  {
+    const shell = new THREE.Mesh(new THREE.ExtrudeGeometry(crescent(WID / 2, HGT, WID / 2 - TH, HGT - TH), { depth: LEN, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -LEN / 2), shellMat);
+    shell.castShadow = shell.receiveShadow = true; hall.add(shell);
+    // steel arches every 12.5 m, a little proud of the skin
+    const ribG = new THREE.ExtrudeGeometry(crescent(WID / 2 + 0.7, HGT + 0.7, WID / 2 - 0.2, HGT - 0.2), { depth: 1.1, bevelEnabled: false, curveSegments: 1 });
+    const n = Math.floor(LEN / 12.5) + 1, ribs = new THREE.InstancedMesh(ribG, steel, n), m = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) ribs.setMatrixAt(i, m.makeTranslation(0, 0, -LEN / 2 + i * 12.5 - 0.55));
+    ribs.castShadow = true; hall.add(ribs);
+    // the back wall, with a band of windows near the top
+    const back = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 57 }, (_, i) => { const a = Math.PI - i / 56 * Math.PI; return new THREE.Vector2(Math.cos(a) * (WID / 2 - TH), Math.sin(a) * (HGT - TH)); })), 1), shellMat);
+    back.position.z = LEN / 2 - 0.6; back.rotation.y = Math.PI; hall.add(back);
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(WID * 0.55, 5), winMat); band.position.set(0, HGT * 0.62, LEN / 2 - 0.8); band.rotation.y = Math.PI; hall.add(band);
+    // floor, apron and the rails the doors run on
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(WID + 8, 2, LEN + 6), concrete); floor.position.set(0, -0.95, 0); floor.receiveShadow = true; hall.add(floor);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(WID + 56, 2, 60), concrete); apron.position.set(0, -0.97, -LEN / 2 - 30); apron.receiveShadow = true; hall.add(apron);
+    for (const sx of [-1, 1]) {
+      // door leaves, slid open beside the hall
+      const door = new THREE.Mesh(new THREE.BoxGeometry(WID / 2, HGT * 0.78, 3.2), shellMat); door.position.set(sx * (WID * 0.78), HGT * 0.39, -LEN / 2 - 2.4); door.castShadow = true; hall.add(door);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(WID / 2 + 1, 1.2, 3.6), steel); frame.position.set(sx * (WID * 0.78), HGT * 0.78, -LEN / 2 - 2.4); hall.add(frame);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(WID * 1.1, 0.3, 0.5), steel); rail.position.set(sx * WID * 0.55, 0.15, -LEN / 2 - 1.2); hall.add(rail);
+    }
+    // name over the doors
+    const sign = tex(1024, 128, (g, w, h) => { g.fillStyle = '#1d2a36'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f1e6'; g.font = '800 84px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LUFTSCHIFFHALLE', w / 2, h / 2 + 4); });
+    sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
+    const signM = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.25), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, side: THREE.DoubleSide })); signM.position.set(0, HGT * 0.86, -LEN / 2 - 0.9); signM.rotation.y = Math.PI; hall.add(signM);
+    // lights along the ridge inside
+    for (let z = -LEN / 2 + 10; z < LEN / 2; z += 20) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 6), glow); l.position.set(0, HGT - 2.4, z); hall.add(l); l.userData.lamp = true; }
+  }
+  // the zeppelin, parked inside
+  const zep = new THREE.Group(); grp.add(zep);
+  {
+    const ZL = 196, R = 15.5, pts = [];
+    for (let i = 0; i <= 48; i++) { const t = i / 48, r = R * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.62); pts.push(new THREE.Vector2(Math.max(0.01, r), t * ZL - ZL / 2)); }
+    const skin = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, metalness: 0.5, roughness: 0.38 });
+    const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), skin); body.rotation.x = Math.PI / 2; body.castShadow = true; zep.add(body);   // nose towards the doors
+    const finMat = new THREE.MeshStandardMaterial({ color: 0xb0b4b9, metalness: 0.45, roughness: 0.45 });
+    for (let k = 0; k < 4; k++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 11, 26), finMat); const a = k * Math.PI / 2; fin.position.set(Math.cos(a) * 9.5, Math.sin(a) * 9.5, ZL / 2 - 22); fin.rotation.z = a + Math.PI / 2; zep.add(fin); }
+    const gond = new THREE.Mesh(new THREE.BoxGeometry(5, 3.6, 22), new THREE.MeshStandardMaterial({ color: 0x3b4148, metalness: 0.3, roughness: 0.5 })); gond.position.set(0, -R - 1.2, -ZL / 2 + 52); zep.add(gond);
+    const gwin = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1, 18), winMat); gwin.position.set(0, -R - 0.9, -ZL / 2 + 52); zep.add(gwin);
+    const name = tex(1024, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#20262d'; g.font = '900 120px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GRAF ZEPPELIN', w / 2, h / 2 + 6); });
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(60, 9.4), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); p.position.set(sx * (R + 0.25), 2, -18); p.rotation.y = sx * Math.PI / 2; zep.add(p); }
+    zep.userData = { R, ZL };
+  }
+
+  /* ---------- where it stands ---------- */
+  const C = { x: 0, z: 0, y: 0, ok: false };
+  let placedFor = '';
+  function place() {
+    const w = earth.where(), h = S.hangar;
+    grp.visible = !!(h.on && w.ready); if (!grp.visible) { C.ok = false; return; }
+    const key = [w.center.join(), h.lat, h.lon, h.bearing, w.ready, w.tiles ? w.tiles.filter(t => t.s === 'ok').length : 0].join('|');
+    C.x = (h.lon - w.center[1]) * w.mLon; C.z = -(h.lat - w.center[0]) * 110540;
+    if (key !== placedFor) {   // ground height: the lowest point under the hall, so the floor never floats
+      placedFor = key; st.drone = st.walk = null; let lo = Infinity; const [ax, az] = axis();
+      for (let u = -LEN / 2; u <= LEN / 2; u += 25) for (let v = -WID / 2; v <= WID / 2; v += 16) lo = Math.min(lo, earth.ground(C.x + ax * u + az * v, C.z + az * u - ax * v));
+      C.y = isFinite(lo) ? lo : 0;
+    }
+    C.ok = true;
+    grp.position.set(C.x, C.y, C.z); grp.rotation.y = Math.atan2(...axis());
+    zep.visible = !!h.zeppelin; zep.position.set(0, 6 + zep.userData.R, 12);
+  }
+
+  /* ---------- you can fly in through the doors, not through the walls ---------- */
+  const inside = (p, y) => { const q = local(p.x, p.z, C); return Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2 && y - C.y < archY(q.v); };
+  const st = { drone: null, walk: null }, prev = { drone: null, walk: null };
+  const col = earth.collide;
+  earth.collide = (p, y) => {
+    let hit = col(p, y);
+    if (!C.ok || !S.hangar.on) return hit;
+    const who = y != null ? 'drone' : 'walk', yy = y != null ? y : earth.ground(p.x, p.z) + 1;
+    const nowIn = inside(p, yy), was = st[who], pp = prev[who];
+    if (pp && Math.hypot(p.x - pp.x, p.z - pp.z) > 15) { st[who] = null; }   // a jump (teleport, new world): no wall in between
+    if (st[who] != null && nowIn !== was && pp) {
+      const q = local(p.x, p.z, C), q0 = local(pp.x, pp.z, C);
+      const viaDoor = (q.u < -LEN / 2 + 3 || q0.u < -LEN / 2 + 3) && Math.abs(q.v) < WID / 2 - 1.5 && yy - C.y < archY(q.v) - 1.5;
+      if (!viaDoor) {   // through the skin: stay on your side of it
+        if (who === 'drone' && !was && pp.y != null && pp.y - C.y >= archY(local(pp.x, pp.z, C).v) - 0.5) { p.y = Math.max(p.y, C.y + archY(q.v) + 0.6); }   // on the roof
+        else { p.x = pp.x; p.z = pp.z; }
+        hit = true;
+      }
+    }
+    // the zeppelin itself is solid too
+    if (zep.visible && who === 'drone') {
+      const q = local(p.x, p.z, C), zu = q.u - 12, zr = zep.userData.R, zl = zep.userData.ZL / 2, dy = yy - (C.y + 6 + zr), k = 1 - (zu / zl) ** 2;
+      if (k > 0) { const rr = zr * Math.sqrt(k) * 1.02, d = Math.hypot(q.v, dy); if (d < rr) { const s2 = (rr + 0.4) / Math.max(0.01, d); const nv = q.v * s2, ndy = dy * s2, [ax, az] = axis(); const nu = q.u; p.x = C.x + ax * nu + az * nv; p.z = C.z + az * nu - ax * nv; if (y != null) p.y = Math.max(p.y, C.y + 6 + zr + ndy - 0.1 + 0.1); hit = true; } }
+    }
+    st[who] = inside(p, y != null ? p.y : yy); prev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
+    return hit;
+  };
+  // the roof counts as a roof: you can land on it
+  const roofAt = earth.roofAt;
+  earth.roofAt = (x, z, y) => {   // asked with a height (the drone): above the hall its roof is a floor
+    const r = roofAt ? roofAt(x, z) : null; if (y == null || !C.ok || !S.hangar.on) return r;
+    const q = local(x, z, C); if (Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2) { const t = C.y + archY(q.v) + 0.3; if (y >= t - 1) return Math.max(r ?? -Infinity, t); }
+    return r;
+  };
+  const osh = earth.onShift; earth.onShift = (sx, sz) => { osh && osh(sx, sz); st.drone = st.walk = null; prev.drone = prev.walk = null; placedFor = ''; };
+
+  const upd = earth.update;
+  earth.update = (dt, now) => {
+    upd(dt, now); place();
+    if (!grp.visible) return;
+    const sy = earth.sunDir().y, night = Math.max(0, Math.min(1, 1 - (sy + 0.02) / 0.12));
+    winMat.emissiveIntensity = S.hangar.lights !== false ? 1.4 * night : 0;
+    glow.color.setScalar(S.hangar.lights !== false ? 0.3 + 1.6 * night : 0.25);
+  };
+
+  earth.hangar = {
+    state: () => ({ ...S.hangar, ok: C.ok, x: C.x, z: C.z, y: C.y }),
+    moveTo(lat, lon) {   // put it here (keeps its direction); the map is rebuilt so trees and houses make room
+      Object.assign(S.hangar, { lat, lon, on: true }); save(); placedFor = '';
+      const w = earth.where(); if (w.ready) earth.load({ lat: w.center[0], lon: w.center[1], name: w.place }, true);
+      toast('Zeppelin hangar placed here', 2600);
+    },
+    set(k, v) { S.hangar[k] = v; save(); placedFor = ''; if (k === 'on' || k === 'bearing') { const w = earth.where(); if (w.ready) earth.load({ lat: w.center[0], lon: w.center[1], name: w.place }, true); } },
+    inside: () => C.ok && inside(D.on ? D.pos : camera.position, D.on ? D.pos.y : camera.position.y)
   };
 }
 
@@ -4374,7 +4774,7 @@ const api = {
     },
     gps(lat, lon, acc, speed, heading) {   // your real position: on the map, and (if you like) where you walk
       fix = { lat, lon, acc, at: performance.now(), speed: speed >= 0 ? speed : null, heading: heading >= 0 && speed > 0.5 ? heading : null };
-      if (!S.phone.follow || !E.ready || E.loading || (earth.D && earth.D.on) || !(acc < 60)) { follow.x = null; return; }
+      if (!(S.phone.follow || S.voyage) || !E.ready || (S.voyage ? E.inner : E.loading) || (earth.D && earth.D.on) || !(acc < 60)) { follow.x = null; return; }   // voyage mode: you travel, the world comes along
       const w = earth.where(), x = (lon - w.center[1]) * w.mLon, z = -(lat - w.center[0]) * 110540;
       if (Math.max(Math.abs(x), Math.abs(z)) > w.rOut - 60) {
         follow.x = null;
@@ -4393,7 +4793,7 @@ const api = {
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now);
-    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on)) return;
+    if (follow.x == null || !(S.phone.follow || S.voyage) || (earth.D && earth.D.on)) return;
     const dx = follow.x - player.pos.x, dz = follow.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > 40) { player.pos.x = follow.x; player.pos.z = follow.z; return; }
     if (d < 0.6) return;

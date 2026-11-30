@@ -77,7 +77,13 @@ public/                 the website
                         3D map (realworld_map3d.js): the map window can show the scene from above, rendered to a target,
                         ACES tone mapped and read back async. The world streams with the drone: recentres ahead of it,
                         keeps the old far ring ("ghost") until the new one is built, Overpass results cached per cell.
-                        Safety: separate battery / distance / height limits. GYRO / TOUCH camera button in the top bar. Generated files: built from
+                        Safety: separate battery / distance / height limits. GYRO / TOUCH camera button in the top bar.
+                        Later: every screen element and glasses-display part can be switched off (HUD tab) or auto-hidden
+                        after a few seconds; both maps follow you or pan freely; waypoints (tap the map) shown as pins in
+                        the camera view with "fly there"; Fly here / Jump here also outside the loaded world; camera
+                        recentre button; FPV flight mode (acro rates or angle, thrust + gravity, uptilt camera); roofs
+                        textured from the satellite photo; Voyage mode for long trips; a zeppelin hangar
+                        (realworld_hangar.js) that can be flown into, movable from the map. Generated files: built from
                         the XREAL "Real World" project (build_realworld.py + flight/build_flight.py), so a change there
                         and a rebuild replaces them
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
