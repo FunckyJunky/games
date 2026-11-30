@@ -193,7 +193,7 @@ function usePitched(P, part, take) {
   T.snapChord = snap;
   T.notes = mergeNotes(T.notes, fitNotes(heard, G.grid, P, part), from, len, L);
   T.snapChord = keep;
-  T.made = keys.length ? 'KEYS' : 'HEARD';
+  T.made = keys.length ? 'KEYS' : 'HEARD'; T.varied = 0;
   update(P);
   return { msg: `${T.notes.length} NOTES · ${keyShort(P.key)} · ${G.how}${noChords ? ' · CHORDS FITTED' : ''}` };
 }

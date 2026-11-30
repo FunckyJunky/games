@@ -140,6 +140,8 @@ input.name { font: inherit; font-size: 22px; width: 100%; background: var(--pane
 
 #toast { position: fixed; left: 50%; bottom: max(84px, calc(env(safe-area-inset-bottom) + 84px)); transform: translate(-50%, 20px); max-width: min(92vw, 520px); z-index: 40; background: var(--fg); color: var(--bg); padding: 8px 14px; font-size: 19px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.act.on { pointer-events: auto; }
+.tact { margin-left: 12px; padding: 2px 10px; border: 1px solid var(--bg); font-size: 19px; }
 </style>
 </head>
 <body>
@@ -1280,6 +1282,7 @@ function fitPattern(p, spb, beats) {
 }
 // the drums from the style, from what was heard, or both
 function buildBeat(P) {
+  P.beat.varied = 0;
   const B = P.beat, a = fitPattern(stylePattern(B.style, 0), P.spb, P.meter), b = fitPattern(stylePattern(B.style, 1), P.spb, P.meter), f = fitPattern(stylePattern(B.style, 2), P.spb, P.meter);
   if (B.src === 'STYLE' || !B.heard) { B.pattern = a; B.varPat = b; B.fillPat = f; return; }
   const h = fitPattern(B.heard, P.spb, P.meter), n = P.spb * P.meter, half = Math.floor(n / 2);
@@ -1442,6 +1445,161 @@ function revive(o) {
   for (const t of TRACKS) Object.assign(P[t], o[t] || {});
   if (!P.beat.pattern) buildBeat(P);
   update(P); return P;
+}
+
+// ===== vary: change about a fifth of a part, the way a player would (double tap a track) =====
+// Everything stays on the grid, in the key's scale; notes on the beat stay notes of the chord; the drums keep the
+// kick on the one and the backbeat; chords are swapped for ones that do the same job and lead on the same way.
+const R = () => Math.random();
+function wpick(items, w) { let s = 0; for (const x of w) s += x; if (s <= 0) return null; let r = R() * s; for (let i = 0; i < items.length; i++) { r -= w[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------------------------------------------------------------------------------------- drums
+function varyPattern(P, pat, amt) {
+  const spb = P.spb, n = spb * P.meter, v = pat.v, off = spb === 3 ? 2 : spb / 2;
+  // the backbeat: the snare, clap or rim row with the most hits on beats (2 and 4, or 3 in a one-drop), and where
+  const onBeats = r => v[r].filter((x, j) => x && j > 0 && j % spb === 0).length;
+  const bRow = [1, 3, 2].reduce((a, r) => onBeats(r) > onBeats(a) ? r : a, 1);
+  const bset = new Set(); v[bRow].forEach((x, j) => { if (x && j > 0 && j % spb === 0) bset.add(j); });
+  const back = bset.size ? j => bset.has(j) : j => j % spb === 0 && ((P.meter === 4 && (j / spb) % 2 === 1) || (P.meter === 3 && j > 0));
+  const hRow = v[4].some(x => x) ? 4 : v[9].some(x => x) ? 9 : 4;
+  const hits = v.reduce((a, r) => a + r.filter(x => x).length, 0);
+  let todo = clamp(Math.round(hits * amt), 2, 9), tries = 0;
+  const free = (r, j) => !v[r][j];
+  const where = (r, f) => { const out = []; for (let j = 0; j < n; j++) if (f(j)) out.push(j); return out; };
+  // how likely a new hit is on each step: 8th off-beats, then the 16th before a beat, then the rest
+  const pos = j => j % spb === off ? 3 : j % spb === spb - 1 ? 2 : j % spb === 0 ? 1.2 : 0.8;
+  const ops = {
+    kickAdd() { const c = where(0, j => free(0, j) && !back(j) && !v[bRow][j] && j > 0); const j = wpick(c, c.map(pos)); if (j === null) return false; v[0][j] = j % spb === off || j % spb === 0 ? 2 : 1; return true; },
+    kickMove() { const c = where(0, j => v[0][j] && j > 0); if (!c.length) return false; const j = c[Math.floor(R() * c.length)], d = shuffle([-off, off, -1, 1]).find(d => { const k = j + d; return k > 0 && k < n && free(0, k) && !back(k) && !v[bRow][k]; }); if (d === undefined) return false; v[0][j + d] = v[0][j]; v[0][j] = 0; return true; },
+    kickDrop() { const c = where(0, j => v[0][j] && j > 0 && j !== n / 2); if (c.length < 1 || where(0, j => v[0][j]).length < 3) return false; v[0][c[Math.floor(R() * c.length)]] = 0; return true; },
+    ghost() { const c = where(bRow, j => free(bRow, j) && !back(j) && j % spb !== 0 && (back(j - 1) || back(j + 1) || j >= n - spb)); const j = wpick(c, c.map(j => j >= n - spb ? 2 : 1)); if (j === null) return false; v[bRow][j] = 1; return true; },
+    snareEnd() { const c = where(bRow, j => free(bRow, j) && j >= n - spb && j % spb !== 0); if (!c.length) return false; v[bRow][c[Math.floor(R() * c.length)]] = 2; return true; },
+    accent() { const c = where(hRow, j => v[hRow][j]); if (c.length < 2) return false; const j = c[Math.floor(R() * c.length)]; v[hRow][j] = v[hRow][j] === 3 ? 1 : v[hRow][j] === 1 ? 2 : (j % spb === 0 ? 3 : 1); return true; },
+    hatAdd() { const c = where(hRow, j => free(hRow, j) && (v[hRow][j - 1] || v[hRow][j + 1])); const j = wpick(c, c.map(j => j % spb === off ? 2 : 1)); if (j === null) return false; v[hRow][j] = 1; return true; },
+    hatDrop() { const c = where(hRow, j => v[hRow][j] && j % spb !== 0); if (c.length < 3) return false; v[hRow][c[Math.floor(R() * c.length)]] = 0; return true; },
+    openHat() { if (v[5].filter(x => x).length >= 2) return false; const c = where(5, j => j % spb === off && free(5, j)); const j = wpick(c, c.map(j => j >= n - spb ? 3 : 1)); if (j === null) return false; v[5][j] = 2; v[4][j] = 0; return true; },
+    perc() { const r = v[9].some(x => x) || R() < 0.5 ? 9 : R() < 0.5 ? 6 : 7; const c = where(r, j => free(r, j) && !v[0][j] && !v[bRow][j] && j % spb !== 0); const j = wpick(c, c.map(j => j >= n / 2 ? 2 : 1)); if (j === null) return false; v[r][j] = 1; return true; },
+  };
+  const names = Object.keys(ops), w = [3, 2, 1.2, 2.5, 1, 2.5, 2, 1, 1.2, 0.8];
+  while (todo > 0 && tries++ < 60) if (ops[wpick(names, w)]()) todo--;
+  return pat;
+}
+function varyBeat(P, amt) {
+  const B = P.beat;
+  varyPattern(P, B.pattern, amt);
+  if (B.varPat) { B.varPat = clonePat(B.pattern); varyPattern(P, B.varPat, amt * 0.6); }     // the 2nd bar: a little more again
+  if (B.fillPat) { const half = Math.floor(P.spb * P.meter / 2); for (let r = 0; r < 10; r++) for (let j = 0; j < half; j++) B.fillPat.v[r][j] = B.pattern.v[r][j]; }
+  B.varied = (B.varied || 0) + 1;
+  return 'BEAT VARIED';
+}
+
+// ---------------------------------------------------------------------------------------- notes (bass, melody)
+// a note's chord, and whether its step is strong (on a beat)
+const isStrong = (P, s) => s % P.spb === 0;
+function chordTonesNear(P, s, m, lo, hi, span) { const pcs = chordPcs(P.key, chordAt(P, s)), out = []; for (let q = Math.max(lo, m - span); q <= Math.min(hi, m + span); q++) if (pcs.includes(mod12(q))) out.push(q); return out; }
+function scaleTonesNear(P, m, lo, hi, span) { const pcs = scalePcs(P.key), out = []; for (let q = Math.max(lo, m - span); q <= Math.min(hi, m + span); q++) if (pcs.includes(mod12(q))) out.push(q); return out; }
+// a note that sounds right at step s, close to where the line is (prev) and where it goes (next)
+function goodNote(P, s, prev, next, cur, lo, hi, bass) {
+  const strong = isStrong(P, s) || bass && s % P.spb === (P.spb === 3 ? 2 : P.spb / 2) && R() < 0.5;
+  const c = strong ? chordTonesNear(P, s, cur, lo, hi, bass ? 12 : 7) : scaleTonesNear(P, cur, lo, hi, 4);
+  const cand = c.filter(q => q !== cur); if (!cand.length) return cur;
+  // close to the line, not the same note again, the root likes the bass on the beat
+  const sc = q => Math.abs(q - (prev ?? cur)) * 0.5 + (next != null ? Math.abs(q - next) * 0.3 : 0) + (bass && strong && mod12(q - chordRoot(P.key, chordAt(P, s))) === 0 ? -1.5 : 0) + (q === prev ? 2 : 0) + (q === next ? 1 : 0) + R() * 3;
+  return cand.reduce((a, q) => sc(q) < sc(a) ? q : a);
+}
+function tidyNotes(P, notes, lo, hi) {
+  const L = loopSteps(P);
+  notes = notes.filter(x => x.s >= 0 && x.s < L && x.l > 0).map(x => ({ ...x, m: Math.max(lo, Math.min(hi, x.m)), l: Math.min(x.l, L - x.s) }));
+  notes = dedupe(notes);
+  for (let i = 0; i + 1 < notes.length; i++) if (notes[i].s + notes[i].l > notes[i + 1].s) notes[i].l = Math.max(1, notes[i + 1].s - notes[i].s);
+  // every note in the scale
+  return notes.map(x => ({ ...x, m: scalePcs(P.key).includes(mod12(x.m)) ? x.m : snapScale(x.m, P.key) }));
+}
+function varyNotes(P, part, amt) {
+  const T = P[part], bass = part === 'bass', lo = bass ? 28 : 55, hi = bass ? 55 : 88, spb = P.spb, off = spb === 3 ? 2 : spb / 2, bs = P.meter * spb;
+  if (!P.chords.list.length) { P.chords.list = genProgression(P.key, P.beat.style, P.bars, P.chords.per); P.chords.made = 'THEORY'; update(P); }
+  if (!T.notes.length) { rngS = (Date.now() & 0xffffff) + 1; T.notes = bass ? genBass(P) : genMelody(P); T.made = 'THEORY'; update(P); return (bass ? 'BASS' : 'MELODY') + ' MADE FROM THE CHORDS'; }
+  let ns = T.notes.map(x => ({ ...x })).sort((a, b) => a.s - b.s);
+  // which notes change: a fifth of them, the ones on the bar's first step less often
+  const want = clamp(Math.round(ns.length * amt), 1, ns.length), idx = [];
+  const w = ns.map(x => x.s % bs === 0 ? 0.3 : isStrong(P, x.s) ? 1 : 1.4);
+  while (idx.length < want) { const i = wpick(ns.map((_, i) => i).filter(i => !idx.includes(i)), ns.map((_, i) => i).filter(i => !idx.includes(i)).map(i => w[i])); if (i === null) break; idx.push(i); }
+  const add = [], drop = new Set();
+  for (const i of idx) {
+    const x = ns[i], prev = ns[i - 1]?.m, nx = ns[i + 1], next = nx?.m;
+    const op = wpick(bass ? ['pitch', 'split', 'approach', 'octave', 'shift'] : ['pitch', 'split', 'passing', 'merge', 'early'], bass ? [4.5, 2, 1.5, 1, 1] : [4.5, 2, 1.5, 1, 1]);
+    if (op === 'pitch') x.m = goodNote(P, x.s, prev, next, x.m, lo, hi, bass);
+    else if (op === 'octave') { const o = x.m + (x.m + 12 <= hi && (R() < 0.6 || x.m - 12 < lo) ? 12 : -12); if (o >= lo && o <= hi && !isStrong(P, x.s)) x.m = o; else x.m = goodNote(P, x.s, prev, next, x.m, lo, hi, bass); }
+    else if (op === 'split' && x.l >= 2) {
+      // the second half: on the grid (8th if it can), a chord or passing note on the way to the next one
+      const a = x.l >= 2 * off && (x.s + off) % off === 0 ? off * Math.max(1, Math.floor(x.l / off / 2)) : Math.floor(x.l / 2), s2 = x.s + a;
+      const m2 = bass ? (R() < 0.5 ? x.m + (x.m + 12 <= hi ? 12 : 7 <= hi - x.m ? 7 : -5) : goodNote(P, s2, x.m, next, x.m, lo, hi, true)) : goodNote(P, s2, x.m, next, next != null ? Math.round((x.m + next) / 2) : x.m, lo, hi, false);
+      add.push({ s: s2, l: x.l - a, m: m2, v: x.v * 0.9 }); x.l = a;
+    }
+    else if ((op === 'approach' || op === 'passing') && nx) {
+      // a note just before the next one, a step of the scale away from it (leads into it)
+      const gap = nx.s - (x.s + x.l), len = gap >= off ? off : x.l > off ? off : x.l > 1 ? 1 : 0;
+      const s2 = nx.s - len;
+      if (len && s2 > x.s) { if (gap < len) x.l = s2 - x.s; const dir = nx.m > x.m ? -1 : 1, m2 = snapScale(nx.m + dir * 2, P.key, -dir); add.push({ s: s2, l: len, m: Math.max(lo, Math.min(hi, m2)), v: x.v * 0.85 }); }
+      else x.m = goodNote(P, x.s, prev, next, x.m, lo, hi, bass);
+    }
+    else if (op === 'merge' && nx && x.s + x.l === nx.s && !isStrong(P, nx.s) && nx.l <= off) { x.l += nx.l; drop.add(i + 1); }
+    else if (op === 'early' && isStrong(P, x.s) && x.s % bs !== 0) {
+      // an anticipation: the note comes an 8th early (a push)
+      const s2 = x.s - off, pe = ns[i - 1]; if (s2 >= 0 && (!pe || pe.s + Math.min(pe.l, 1) <= s2)) { if (pe && pe.s + pe.l > s2) pe.l = s2 - pe.s; x.l += off; x.s = s2; }
+    }
+    else if (op === 'shift' && !isStrong(P, x.s)) { const d = R() < 0.5 ? 1 : -1, s2 = x.s + d; if (s2 > 0 && !ns.some(q => q !== x && q.s === s2)) x.s = s2; }
+    else x.m = goodNote(P, x.s, prev, next, x.m, lo, hi, bass);
+  }
+  ns = ns.filter((_, i) => !drop.has(i)).concat(add);
+  T.notes = tidyNotes(P, ns, lo, hi);
+  // the steps on the beat stay on the chord (a note a half step off moves onto it)
+  T.notes.forEach(x => { if (isStrong(P, x.s)) { const c = nearestPc(x.m, chordPcs(P.key, chordAt(P, x.s))); if (Math.abs(c - x.m) === 1 || (bass && x.s % bs === 0 && c !== x.m && Math.abs(c - x.m) <= 2)) x.m = c; } if (x.m > hi) x.m -= 12; if (x.m < lo) x.m += 12; });
+  T.varied = (T.varied || 0) + 1;
+  return (bass ? 'BASS' : 'MELODY') + ' VARIED';
+}
+
+// ---------------------------------------------------------------------------------------- chords
+// chords that do the same job: home (I iii vi), away (ii IV), tension (V vii)
+const FUNC = { maj: [0, 1, 0, 1, 2, 0, 2], min: [0, 1, 0, 1, 2, 0, 2] };
+function varyChords(P, amt) {
+  const C = P.chords, key = P.key;
+  if (!C.list.length) { rngS = (Date.now() & 0xffffff) + 1; C.list = genProgression(key, P.beat.style, P.bars, C.per); C.made = 'THEORY'; update(P); return 'CHORDS MADE (' + C.list.map(c => chordName(key, c)).join(' ') + ')'; }
+  const n = C.list.length, old = C.list.map(c => ({ ...c })), k = Math.max(1, Math.round(n * amt));
+  const can = n === 1 ? [0] : shuffle([...Array(n).keys()].filter(i => i > 0)), changed = [];
+  for (const i of can.slice(0, k)) {
+    const cur = C.list[i], prev = C.list[(i - 1 + n) % n], next = C.list[(i + 1) % n], q = chordQual(key, cur), Tm = TRANS[key.mode];
+    // colour (a 7th, a sus) now and then; else another chord that leads in and out as well
+    if (R() < 0.3 && q !== 'dim') {
+      const opts = q === 'maj' || q === '7' || q === 'maj7' || q === 'sus2' || q === 'sus4' ? (cur.d === 4 ? ['7', 'sus4'] : ['maj7', 'sus2', 'sus4']) : ['m7', 'sus2'];
+      const nq = opts.filter(o => o !== cur.q); C.list[i] = { d: cur.d, q: nq[Math.floor(R() * nq.length)] };
+    } else {
+      const ds = [0, 1, 2, 3, 4, 5, 6].filter(d => d !== cur.d && !(QUAL[key.mode][d] === 'dim'));
+      const ws = ds.map(d => Tm[prev.d][d] * Tm[d][next.d] * (FUNC[key.mode][d] === FUNC[key.mode][cur.d] ? 2.5 : 1) + 0.002);
+      C.list[i] = { d: wpick(ds, ws), q: null };
+    }
+    changed.push(i);
+  }
+  // the bass and the melody follow: a chord note becomes the same note of the new chord; clashes on the beat resolve
+  const L = loopSteps(P), slot = L / n;
+  for (const part of ['bass', 'melody']) {
+    const bass = part === 'bass', lo = bass ? 28 : 55, hi = bass ? 55 : 88;
+    P[part].notes.forEach(x => {
+      const i = Math.floor(x.s / slot); if (!changed.includes(i)) return;
+      const op = chordPcs(key, old[i]), np = chordPcs(key, C.list[i]), mi = op.indexOf(mod12(x.m));
+      if (bass && mi >= 0) { const pc = np[Math.min(mi, np.length - 1)]; let m = x.m - mod12(x.m - pc); if (m - x.m < -6) m += 12; if (m - x.m > 6) m -= 12; x.m = Math.max(lo, Math.min(hi, m)); }
+      else if (isStrong(P, x.s) && !np.includes(mod12(x.m))) { const c = nearestPc(x.m, np); if (Math.abs(c - x.m) <= 2) x.m = c; }
+    });
+  }
+  C.made = C.made === 'HEARD' || C.made === 'HEARD+EDIT' ? 'HEARD+VARIED' : 'VARIED';
+  update(P);
+  return 'CHORDS: ' + C.list.map((c, i) => changed.includes(i) ? '[' + chordName(key, c) + ']' : chordName(key, c)).join(' ');
+}
+
+function varyTrack(P, t, amt) {
+  const msg = t === 'beat' ? varyBeat(P, amt) : t === 'chords' ? varyChords(P, amt) : varyNotes(P, t, amt);
+  update(P); return msg;
 }
 
 // ===== listen: the microphone, the pads, and turning a take into a part =====
@@ -1639,7 +1797,7 @@ function usePitched(P, part, take) {
   T.snapChord = snap;
   T.notes = mergeNotes(T.notes, fitNotes(heard, G.grid, P, part), from, len, L);
   T.snapChord = keep;
-  T.made = keys.length ? 'KEYS' : 'HEARD';
+  T.made = keys.length ? 'KEYS' : 'HEARD'; T.varied = 0;
   update(P);
   return { msg: `${T.notes.length} NOTES · ${keyShort(P.key)} · ${G.how}${noChords ? ' · CHORDS FITTED' : ''}` };
 }
@@ -1734,7 +1892,11 @@ function h(tag, at, ...kids) {
 const TNAME = { beat: 'BEAT', bass: 'BASS', chords: 'CHORDS', melody: 'MELODY' };
 let COL = {};
 function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['bg', 'panel', 'line', 'fg', 'dim', 'beat', 'bass', 'chords', 'melody']) COL[k] = cs.getPropertyValue('--' + k).trim(); }
-function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 2600, act) {
+  const t = $('#toast'); t.textContent = ''; t.append(h('span', {}, msg));
+  if (act) t.append(h('button', { class: 'tact', onclick: e => { e.stopPropagation(); t.classList.remove('on'); act[1](); } }, act[0]));
+  t.classList.toggle('act', !!act); t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), ms);
+}
 const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 let saveT = 0; function autosave() { clearTimeout(saveT); saveT = setTimeout(() => store.set('current', serialize(A.P)), 400); }
 function changed() { update(A.P); renderTop(); renderCards(); autosave(); }
@@ -1750,10 +1912,10 @@ function renderTop() {
 }
 function cardSub(t) {
   const P = A.P, T = P[t];
-  if (t === 'beat') return `${P.beat.styleAuto ? 'AUTO ' : ''}${STYLES[P.beat.style].name} · ${KITS[P.beat.kit]} KIT · ${P.beat.src === 'STYLE' ? 'STYLE' : P.beat.info || 'HEARD'}${P.beat.src === 'MIX' ? '+STYLE' : ''}`;
-  if (t === 'bass') return `${T.sound === 'AUTO' ? 'AUTO ' : ''}${T.soundNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}`;
+  if (t === 'beat') return `${P.beat.styleAuto ? 'AUTO ' : ''}${STYLES[P.beat.style].name} · ${KITS[P.beat.kit]} KIT · ${P.beat.src === 'STYLE' ? 'STYLE' : P.beat.info || 'HEARD'}${P.beat.src === 'MIX' ? '+STYLE' : ''}${P.beat.varied ? ' · VARIED' : ''}`;
+  if (t === 'bass') return `${T.sound === 'AUTO' ? 'AUTO ' : ''}${T.soundNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}${T.varied ? '+VARIED' : ''}`;
   if (t === 'chords') return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.list.length ? ' · ' + T.made : ''}`;
-  return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}`;
+  return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}${T.varied ? '+VARIED' : ''}`;
 }
 function renderCards() {
   for (const t of TRACKS) {
@@ -1773,25 +1935,39 @@ function buildCards() {
       h('div', { class: 'tb' },
         h('div', { class: 'th' }, h('span', { class: 'name' }, TNAME[t]), h('span', { class: 'sub' }), h('button', { class: 'mute', 'aria-label': 'mute ' + TNAME[t] }, 'M')),
         h('div', { class: 'tvw' }, h('canvas', { class: 'tv' })),
-        h('div', { class: 'hint' }, h('span', {}, 'HOLD: LISTEN'), h('span', {}, 'TAP: EDIT'))));
+        h('div', { class: 'hint' }, h('span', {}, 'HOLD: LISTEN'), h('span', {}, '2× TAP: VARY'), h('span', {}, 'TAP: EDIT'))));
     box.append(c);
-    pressable(c, () => openEditor(t), () => beginListen(t));
+    pressable(c, () => openEditor(t), () => beginListen(t), () => varyNow(t));
     c.querySelector('.mute').addEventListener('click', e => { e.stopPropagation(); A.P[t].mute = !A.P[t].mute; changed(); });
   });
 }
 // tap = edit, hold = listen
-function pressable(el, onTap, onHold) {
-  let tm = 0, x0 = 0, y0 = 0, held = false, down = false;
+function pressable(el, onTap, onHold, onDouble) {
+  let tm = 0, x0 = 0, y0 = 0, held = false, down = false, last = 0, wait = 0;
+  // a tap waits a moment: a second one makes it a double tap
+  const tapped = () => { const now = performance.now(); if (onDouble && now - last < 320) { clearTimeout(wait); last = 0; onDouble(); return; } last = now; if (!onDouble) return onTap(); wait = setTimeout(() => { last = 0; onTap(); }, 300); };
   el.addEventListener('pointerdown', e => {
     if (e.target.closest('.mute') || e.button > 0) return;
     ensureAudio();
     down = true; held = false; x0 = e.clientX; y0 = e.clientY; el.classList.add('pressing');
     tm = setTimeout(() => { held = true; down = false; el.classList.remove('pressing'); vibrate(30); onHold(); }, 450);
   });
-  const end = (tap) => e => { if (!down) return; down = false; clearTimeout(tm); el.classList.remove('pressing'); if (tap && !held) onTap(); };
+  const end = (tap) => e => { if (!down) return; down = false; clearTimeout(tm); el.classList.remove('pressing'); if (tap && !held) tapped(); };
   el.addEventListener('pointerup', end(true)); el.addEventListener('pointercancel', end(false)); el.addEventListener('pointerleave', end(false));
   el.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) end(false)(e); });
   el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// ---------------------------------------------------------------------------------------- vary (double tap) and undo
+const undos = [];
+function remember() { undos.push(JSON.stringify(serialize(A.P))); if (undos.length > 30) undos.shift(); }
+function undo() { const s = undos.pop(); if (!s) return toast('NOTHING TO UNDO'); const keep = !!A.sheetBuild; A.P = revive(JSON.parse(s)); changed(); if (keep) rebuildSheet(); toast('UNDONE'); }
+function varyNow(t) {
+  ensureAudio(); remember();
+  const amt = A.set.vary || 0.2, msg = varyTrack(A.P, t, amt);
+  changed(); if (A.sheetBuild) rebuildSheet(); flashCard(t); vibrate([15, 40, 15]);
+  if (!E.playing) startIfStopped();
+  toast(msg + ' · ' + Math.round(amt * 100) + '%', 4500, ['UNDO', undo]);
 }
 
 // ---------------------------------------------------------------------------------------- drawing
@@ -1907,7 +2083,7 @@ function editBeat(body) {
     }
   });
   body.append(sect('PATTERN', chips(['pattern', 'varPat', 'fillPat'], which, o => { A.ed.beatBar = o; rebuildSheet(); }, o => ({ pattern: 'MAIN BAR', varPat: 'VARIATION', fillPat: 'FILL' })[o]), grid,
-    h('div', { class: 'row' }, btn('CLEAR BAR', () => { B[which] = emptyPattern(P.spb, P.meter); redo(); }), btn('BACK TO STYLE', () => { B.src = 'STYLE'; buildBeat(P); redo(); }), btn(B.fills ? 'FILLS: ON' : 'FILLS: OFF', () => { B.fills = !B.fills; redo(); }, B.fills ? 'on' : ''))));
+    h('div', { class: 'row' }, btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow('beat'), 'go'), btn('CLEAR BAR', () => { B[which] = emptyPattern(P.spb, P.meter); redo(); }), btn('BACK TO STYLE', () => { B.src = 'STYLE'; buildBeat(P); redo(); }), btn(B.fills ? 'FILLS: ON' : 'FILLS: OFF', () => { B.fills = !B.fills; redo(); }, B.fills ? 'on' : ''))));
   const sw = sect('SWING ' + Math.round(P.swing * 100) + '%', slider(P.swing, 0, 0.8, 0.05, v => { P.swing = v; changed(); sw.firstChild.textContent = 'SWING ' + Math.round(v * 100) + '%'; }));
   body.append(sw);
   volMute(body, 'beat');
@@ -1969,10 +2145,11 @@ function editNotes(body, part) {
   body.append(sect('MAKE', h('div', { class: 'row' },
     btn(isB ? 'BASS FROM THE CHORDS' : 'MELODY FROM THE CHORDS', () => {
       if (!P.chords.list.length) { P.chords.list = genProgression(P.key, P.beat.style, P.bars, P.chords.per); P.chords.made = 'THEORY'; update(P); }
-      rngS = (Date.now() & 0xffffff) + 1; T.notes = isB ? genBass(P) : genMelody(P); T.made = 'THEORY'; startIfStopped(); redo();
+      rngS = (Date.now() & 0xffffff) + 1; T.notes = isB ? genBass(P) : genMelody(P); T.made = 'THEORY'; T.varied = 0; startIfStopped(); redo();
     }, 'go'),
+    btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow(part)),
     btn('ON THE CHORDS NOW', () => { snapToChords(P, part); toast('STRONG BEATS MOVED ONTO CHORD NOTES'); redo(); }),
-    btn('CLEAR', () => { T.notes = []; T.made = ''; redo(); }))),
+    btn('CLEAR', () => { T.notes = []; T.made = ''; T.varied = 0; redo(); }))),
     sect('OCTAVE', h('div', { class: 'row' }, chips([-2, -1, 0, 1, 2], T.oct || 0, o => { T.oct = o; redo(); }, o => (o > 0 ? '+' : '') + o))),
     sect('WHEN LISTENING', h('div', { class: 'row' }, btn(T.snapChord ? 'SNAP TO CHORD: ON' : 'SNAP TO CHORD: OFF', () => { T.snapChord = !T.snapChord; redo(); }, T.snapChord ? 'on' : ''))));
   volMute(body, part);
@@ -2009,6 +2186,7 @@ function editChords(body) {
   } else body.append(h('p', { class: 'note warn' }, 'NO CHORDS YET. HOLD THE CARD TO LISTEN, OR MAKE SOME BELOW.'));
   body.append(sect('MAKE', h('div', { class: 'row' },
     btn('FROM MUSIC THEORY', () => { rngS = (Date.now() & 0xffffff) + 1; C.list = genProgression(key, P.beat.style, P.bars, C.per); C.made = 'THEORY'; startIfStopped(); redo(); }, 'go'),
+    btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow('chords')),
     btn('FIT TO THE MELODY + BASS', () => { if (!P.melody.notes.length && !P.bass.notes.length) return toast('NO MELODY OR BASS YET'); C.list = harmonize(P); C.made = 'FIT'; redo(); }),
     btn('CLEAR', () => { C.list = []; C.made = ''; redo(); }))),
     sect('PROGRESSIONS', chips(PROG_NAMES[key.mode], null, o => { const p = PROGS[key.mode][PROG_NAMES[key.mode].indexOf(o)], n = P.bars * C.per; C.list = Array.from({ length: n }, (_, i) => ({ d: n === 1 ? p[0] : n === 2 ? p[i * 2] : p[Math.floor(i * 4 / n) % 4], q: null })); C.made = 'THEORY'; startIfStopped(); redo(); })),
@@ -2032,6 +2210,8 @@ function editSettings(body) {
   body.append(sect('BAR', chips(['AUTO', '3', '4'], S.meter, o => { S.meter = o; saveSet(); if (o !== 'AUTO') setGrid(P, P.spb, +o); redo(); }, o => o === 'AUTO' ? 'AUTO 3/4 OR 4/4' : o + '/4'),
     chips([4, 3], P.spb, o => { setGrid(P, o, P.meter); buildBeat(P); redo(); }, o => o === 4 ? '16THS' : 'TRIPLETS'),
     chips([1, 2, 4, 8], P.bars, o => { setBars(P, o); redo(); }, o => o + (o === 1 ? ' BAR' : ' BARS'))));
+  body.append(sect('DOUBLE TAP A TRACK: VARY IT BY', chips([0.1, 0.2, 0.35, 0.5], A.set.vary || 0.2, o => { A.set.vary = o; saveSet(); rebuildSheet(); }, o => Math.round(o * 100) + '%'),
+    h('p', { class: 'mini' }, 'IN TIME, IN THE KEY, ON THE CHORDS. THE MESSAGE THAT COMES UP HAS UNDO.')));
   body.append(sect('WHILE LISTENING, PLAY', chips(['CLICK', 'ALL', 'NONE'], S.guide, o => { S.guide = o; saveSet(); rebuildSheet(); }, o => ({ CLICK: 'A CLICK', ALL: 'EVERYTHING (HEADPHONES)', NONE: 'NOTHING' })[o]),
     h('p', { class: 'mini' }, 'THE CLICK KEEPS YOU IN TIME AND IS EASY FOR THE APP TO TELL APART FROM YOUR NOTES. WITH HEADPHONES YOU CAN HEAR EVERYTHING.')));
   body.append(sect('SOUND DELAY (SPEAKER → MIC)', h('div', { class: 'row' },
@@ -2227,7 +2407,7 @@ function drawLive(tk) {
 // ---------------------------------------------------------------------------------------- start
 function boot() {
   E.onCreate = () => { for (const t of TRACKS) E.G.bus[t].gain.value = A.P[t].vol ?? 1; };
-  A.set = Object.assign({ guide: 'CLICK', lat: 0.1, latTested: false, theme: 'auto', meter: 'AUTO' }, store.get('settings', {}));
+  A.set = Object.assign({ vary: 0.2, guide: 'CLICK', lat: 0.1, latTested: false, theme: 'auto', meter: 'AUTO' }, store.get('settings', {}));
   applyTheme(); matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
   // on error.blue: a way back to the ERROR-DOS menu
   if (/(^|\.)error\.blue$|workers\.dev$/.test(location.hostname) || (/^https?:$/.test(location.protocol) && location.pathname.startsWith('/beat'))) $('#back').classList.remove('hidden');
@@ -2251,7 +2431,7 @@ function boot() {
   try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { A.dl = d; }).catch(() => {}); } catch (e) {}
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderCards());
   requestAnimationFrame(frame);
-  if (!saved) setTimeout(() => toast('HOLD A TRACK TO LISTEN · TAP IT TO EDIT · DEMO TO HEAR ONE', 6000), 600);
+  if (!saved) setTimeout(() => toast('HOLD A TRACK TO LISTEN · DOUBLE TAP TO VARY · TAP TO EDIT · DEMO TO HEAR ONE', 7000), 600);
 }
 boot();
 

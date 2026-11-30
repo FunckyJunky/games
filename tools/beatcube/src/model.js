@@ -47,6 +47,7 @@ function fitPattern(p, spb, beats) {
 }
 // the drums from the style, from what was heard, or both
 function buildBeat(P) {
+  P.beat.varied = 0;
   const B = P.beat, a = fitPattern(stylePattern(B.style, 0), P.spb, P.meter), b = fitPattern(stylePattern(B.style, 1), P.spb, P.meter), f = fitPattern(stylePattern(B.style, 2), P.spb, P.meter);
   if (B.src === 'STYLE' || !B.heard) { B.pattern = a; B.varPat = b; B.fillPat = f; return; }
   const h = fitPattern(B.heard, P.spb, P.meter), n = P.spb * P.meter, half = Math.floor(n / 2);

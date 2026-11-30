@@ -10,7 +10,11 @@ function h(tag, at, ...kids) {
 const TNAME = { beat: 'BEAT', bass: 'BASS', chords: 'CHORDS', melody: 'MELODY' };
 let COL = {};
 function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['bg', 'panel', 'line', 'fg', 'dim', 'beat', 'bass', 'chords', 'melody']) COL[k] = cs.getPropertyValue('--' + k).trim(); }
-function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 2600, act) {
+  const t = $('#toast'); t.textContent = ''; t.append(h('span', {}, msg));
+  if (act) t.append(h('button', { class: 'tact', onclick: e => { e.stopPropagation(); t.classList.remove('on'); act[1](); } }, act[0]));
+  t.classList.toggle('act', !!act); t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), ms);
+}
 const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 let saveT = 0; function autosave() { clearTimeout(saveT); saveT = setTimeout(() => store.set('current', serialize(A.P)), 400); }
 function changed() { update(A.P); renderTop(); renderCards(); autosave(); }
@@ -26,10 +30,10 @@ function renderTop() {
 }
 function cardSub(t) {
   const P = A.P, T = P[t];
-  if (t === 'beat') return `${P.beat.styleAuto ? 'AUTO ' : ''}${STYLES[P.beat.style].name} · ${KITS[P.beat.kit]} KIT · ${P.beat.src === 'STYLE' ? 'STYLE' : P.beat.info || 'HEARD'}${P.beat.src === 'MIX' ? '+STYLE' : ''}`;
-  if (t === 'bass') return `${T.sound === 'AUTO' ? 'AUTO ' : ''}${T.soundNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}`;
+  if (t === 'beat') return `${P.beat.styleAuto ? 'AUTO ' : ''}${STYLES[P.beat.style].name} · ${KITS[P.beat.kit]} KIT · ${P.beat.src === 'STYLE' ? 'STYLE' : P.beat.info || 'HEARD'}${P.beat.src === 'MIX' ? '+STYLE' : ''}${P.beat.varied ? ' · VARIED' : ''}`;
+  if (t === 'bass') return `${T.sound === 'AUTO' ? 'AUTO ' : ''}${T.soundNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}${T.varied ? '+VARIED' : ''}`;
   if (t === 'chords') return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.list.length ? ' · ' + T.made : ''}`;
-  return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}`;
+  return `${T.inst === 'AUTO' ? 'AUTO ' : ''}${T.instNow}${T.notes.length ? ' · ' + T.notes.length + ' NOTES' : ''}${T.made ? ' · ' + T.made : ''}${T.varied ? '+VARIED' : ''}`;
 }
 function renderCards() {
   for (const t of TRACKS) {
@@ -49,25 +53,39 @@ function buildCards() {
       h('div', { class: 'tb' },
         h('div', { class: 'th' }, h('span', { class: 'name' }, TNAME[t]), h('span', { class: 'sub' }), h('button', { class: 'mute', 'aria-label': 'mute ' + TNAME[t] }, 'M')),
         h('div', { class: 'tvw' }, h('canvas', { class: 'tv' })),
-        h('div', { class: 'hint' }, h('span', {}, 'HOLD: LISTEN'), h('span', {}, 'TAP: EDIT'))));
+        h('div', { class: 'hint' }, h('span', {}, 'HOLD: LISTEN'), h('span', {}, '2× TAP: VARY'), h('span', {}, 'TAP: EDIT'))));
     box.append(c);
-    pressable(c, () => openEditor(t), () => beginListen(t));
+    pressable(c, () => openEditor(t), () => beginListen(t), () => varyNow(t));
     c.querySelector('.mute').addEventListener('click', e => { e.stopPropagation(); A.P[t].mute = !A.P[t].mute; changed(); });
   });
 }
 // tap = edit, hold = listen
-function pressable(el, onTap, onHold) {
-  let tm = 0, x0 = 0, y0 = 0, held = false, down = false;
+function pressable(el, onTap, onHold, onDouble) {
+  let tm = 0, x0 = 0, y0 = 0, held = false, down = false, last = 0, wait = 0;
+  // a tap waits a moment: a second one makes it a double tap
+  const tapped = () => { const now = performance.now(); if (onDouble && now - last < 320) { clearTimeout(wait); last = 0; onDouble(); return; } last = now; if (!onDouble) return onTap(); wait = setTimeout(() => { last = 0; onTap(); }, 300); };
   el.addEventListener('pointerdown', e => {
     if (e.target.closest('.mute') || e.button > 0) return;
     ensureAudio();
     down = true; held = false; x0 = e.clientX; y0 = e.clientY; el.classList.add('pressing');
     tm = setTimeout(() => { held = true; down = false; el.classList.remove('pressing'); vibrate(30); onHold(); }, 450);
   });
-  const end = (tap) => e => { if (!down) return; down = false; clearTimeout(tm); el.classList.remove('pressing'); if (tap && !held) onTap(); };
+  const end = (tap) => e => { if (!down) return; down = false; clearTimeout(tm); el.classList.remove('pressing'); if (tap && !held) tapped(); };
   el.addEventListener('pointerup', end(true)); el.addEventListener('pointercancel', end(false)); el.addEventListener('pointerleave', end(false));
   el.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) end(false)(e); });
   el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// ---------------------------------------------------------------------------------------- vary (double tap) and undo
+const undos = [];
+function remember() { undos.push(JSON.stringify(serialize(A.P))); if (undos.length > 30) undos.shift(); }
+function undo() { const s = undos.pop(); if (!s) return toast('NOTHING TO UNDO'); const keep = !!A.sheetBuild; A.P = revive(JSON.parse(s)); changed(); if (keep) rebuildSheet(); toast('UNDONE'); }
+function varyNow(t) {
+  ensureAudio(); remember();
+  const amt = A.set.vary || 0.2, msg = varyTrack(A.P, t, amt);
+  changed(); if (A.sheetBuild) rebuildSheet(); flashCard(t); vibrate([15, 40, 15]);
+  if (!E.playing) startIfStopped();
+  toast(msg + ' · ' + Math.round(amt * 100) + '%', 4500, ['UNDO', undo]);
 }
 
 // ---------------------------------------------------------------------------------------- drawing
@@ -183,7 +201,7 @@ function editBeat(body) {
     }
   });
   body.append(sect('PATTERN', chips(['pattern', 'varPat', 'fillPat'], which, o => { A.ed.beatBar = o; rebuildSheet(); }, o => ({ pattern: 'MAIN BAR', varPat: 'VARIATION', fillPat: 'FILL' })[o]), grid,
-    h('div', { class: 'row' }, btn('CLEAR BAR', () => { B[which] = emptyPattern(P.spb, P.meter); redo(); }), btn('BACK TO STYLE', () => { B.src = 'STYLE'; buildBeat(P); redo(); }), btn(B.fills ? 'FILLS: ON' : 'FILLS: OFF', () => { B.fills = !B.fills; redo(); }, B.fills ? 'on' : ''))));
+    h('div', { class: 'row' }, btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow('beat'), 'go'), btn('CLEAR BAR', () => { B[which] = emptyPattern(P.spb, P.meter); redo(); }), btn('BACK TO STYLE', () => { B.src = 'STYLE'; buildBeat(P); redo(); }), btn(B.fills ? 'FILLS: ON' : 'FILLS: OFF', () => { B.fills = !B.fills; redo(); }, B.fills ? 'on' : ''))));
   const sw = sect('SWING ' + Math.round(P.swing * 100) + '%', slider(P.swing, 0, 0.8, 0.05, v => { P.swing = v; changed(); sw.firstChild.textContent = 'SWING ' + Math.round(v * 100) + '%'; }));
   body.append(sw);
   volMute(body, 'beat');
@@ -245,10 +263,11 @@ function editNotes(body, part) {
   body.append(sect('MAKE', h('div', { class: 'row' },
     btn(isB ? 'BASS FROM THE CHORDS' : 'MELODY FROM THE CHORDS', () => {
       if (!P.chords.list.length) { P.chords.list = genProgression(P.key, P.beat.style, P.bars, P.chords.per); P.chords.made = 'THEORY'; update(P); }
-      rngS = (Date.now() & 0xffffff) + 1; T.notes = isB ? genBass(P) : genMelody(P); T.made = 'THEORY'; startIfStopped(); redo();
+      rngS = (Date.now() & 0xffffff) + 1; T.notes = isB ? genBass(P) : genMelody(P); T.made = 'THEORY'; T.varied = 0; startIfStopped(); redo();
     }, 'go'),
+    btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow(part)),
     btn('ON THE CHORDS NOW', () => { snapToChords(P, part); toast('STRONG BEATS MOVED ONTO CHORD NOTES'); redo(); }),
-    btn('CLEAR', () => { T.notes = []; T.made = ''; redo(); }))),
+    btn('CLEAR', () => { T.notes = []; T.made = ''; T.varied = 0; redo(); }))),
     sect('OCTAVE', h('div', { class: 'row' }, chips([-2, -1, 0, 1, 2], T.oct || 0, o => { T.oct = o; redo(); }, o => (o > 0 ? '+' : '') + o))),
     sect('WHEN LISTENING', h('div', { class: 'row' }, btn(T.snapChord ? 'SNAP TO CHORD: ON' : 'SNAP TO CHORD: OFF', () => { T.snapChord = !T.snapChord; redo(); }, T.snapChord ? 'on' : ''))));
   volMute(body, part);
@@ -285,6 +304,7 @@ function editChords(body) {
   } else body.append(h('p', { class: 'note warn' }, 'NO CHORDS YET. HOLD THE CARD TO LISTEN, OR MAKE SOME BELOW.'));
   body.append(sect('MAKE', h('div', { class: 'row' },
     btn('FROM MUSIC THEORY', () => { rngS = (Date.now() & 0xffffff) + 1; C.list = genProgression(key, P.beat.style, P.bars, C.per); C.made = 'THEORY'; startIfStopped(); redo(); }, 'go'),
+    btn('VARY ' + Math.round((A.set.vary || 0.2) * 100) + '%', () => varyNow('chords')),
     btn('FIT TO THE MELODY + BASS', () => { if (!P.melody.notes.length && !P.bass.notes.length) return toast('NO MELODY OR BASS YET'); C.list = harmonize(P); C.made = 'FIT'; redo(); }),
     btn('CLEAR', () => { C.list = []; C.made = ''; redo(); }))),
     sect('PROGRESSIONS', chips(PROG_NAMES[key.mode], null, o => { const p = PROGS[key.mode][PROG_NAMES[key.mode].indexOf(o)], n = P.bars * C.per; C.list = Array.from({ length: n }, (_, i) => ({ d: n === 1 ? p[0] : n === 2 ? p[i * 2] : p[Math.floor(i * 4 / n) % 4], q: null })); C.made = 'THEORY'; startIfStopped(); redo(); })),
@@ -308,6 +328,8 @@ function editSettings(body) {
   body.append(sect('BAR', chips(['AUTO', '3', '4'], S.meter, o => { S.meter = o; saveSet(); if (o !== 'AUTO') setGrid(P, P.spb, +o); redo(); }, o => o === 'AUTO' ? 'AUTO 3/4 OR 4/4' : o + '/4'),
     chips([4, 3], P.spb, o => { setGrid(P, o, P.meter); buildBeat(P); redo(); }, o => o === 4 ? '16THS' : 'TRIPLETS'),
     chips([1, 2, 4, 8], P.bars, o => { setBars(P, o); redo(); }, o => o + (o === 1 ? ' BAR' : ' BARS'))));
+  body.append(sect('DOUBLE TAP A TRACK: VARY IT BY', chips([0.1, 0.2, 0.35, 0.5], A.set.vary || 0.2, o => { A.set.vary = o; saveSet(); rebuildSheet(); }, o => Math.round(o * 100) + '%'),
+    h('p', { class: 'mini' }, 'IN TIME, IN THE KEY, ON THE CHORDS. THE MESSAGE THAT COMES UP HAS UNDO.')));
   body.append(sect('WHILE LISTENING, PLAY', chips(['CLICK', 'ALL', 'NONE'], S.guide, o => { S.guide = o; saveSet(); rebuildSheet(); }, o => ({ CLICK: 'A CLICK', ALL: 'EVERYTHING (HEADPHONES)', NONE: 'NOTHING' })[o]),
     h('p', { class: 'mini' }, 'THE CLICK KEEPS YOU IN TIME AND IS EASY FOR THE APP TO TELL APART FROM YOUR NOTES. WITH HEADPHONES YOU CAN HEAR EVERYTHING.')));
   body.append(sect('SOUND DELAY (SPEAKER → MIC)', h('div', { class: 'row' },
@@ -503,7 +525,7 @@ function drawLive(tk) {
 // ---------------------------------------------------------------------------------------- start
 function boot() {
   E.onCreate = () => { for (const t of TRACKS) E.G.bus[t].gain.value = A.P[t].vol ?? 1; };
-  A.set = Object.assign({ guide: 'CLICK', lat: 0.1, latTested: false, theme: 'auto', meter: 'AUTO' }, store.get('settings', {}));
+  A.set = Object.assign({ vary: 0.2, guide: 'CLICK', lat: 0.1, latTested: false, theme: 'auto', meter: 'AUTO' }, store.get('settings', {}));
   applyTheme(); matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
   // on error.blue: a way back to the ERROR-DOS menu
   if (/(^|\.)error\.blue$|workers\.dev$/.test(location.hostname) || (/^https?:$/.test(location.protocol) && location.pathname.startsWith('/beat'))) $('#back').classList.remove('hidden');
@@ -527,6 +549,6 @@ function boot() {
   try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { A.dl = d; }).catch(() => {}); } catch (e) {}
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderCards());
   requestAnimationFrame(frame);
-  if (!saved) setTimeout(() => toast('HOLD A TRACK TO LISTEN · TAP IT TO EDIT · DEMO TO HEAR ONE', 6000), 600);
+  if (!saved) setTimeout(() => toast('HOLD A TRACK TO LISTEN · DOUBLE TAP TO VARY · TAP TO EDIT · DEMO TO HEAR ONE', 7000), 600);
 }
 boot();

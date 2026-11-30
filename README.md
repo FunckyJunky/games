@@ -180,7 +180,8 @@ public/                 the website
   beat/                 BEAT-CUBE (error.blue/beat, APPS tab, logo `beat`): four tracks that listen. Hold BEAT: the music around
                         you or finger drumming -> BPM, bar, style, drums in the bars (the loop starts in time with the music).
                         Hold BASS / CHORDS / MELODY: notes on the beat, in the key, on the chords; AUTO sounds closest to what
-                        was heard. Pads and keys stand in where there is no microphone. Export WAV + MIDI (.zip).
+                        was heard. Double tap a track: it varies by 20% (setting: 10-50%), in time, in the key, on the chords
+                        (vary.js), with UNDO. Pads and keys stand in where there is no microphone. Export WAV + MIDI (.zip).
                         One built file: edit tools/beatcube/src and run `python3 tools/beatcube/build.py` (see its README)
   pocket/               pocket.DOS (error.blue/pocket): the menu.js and apps the ESP32-S3 1.47" LCD board downloads and runs
                         (Duktape), played the same way in the browser; listed in apps.json (bump v to make boards fetch again).
