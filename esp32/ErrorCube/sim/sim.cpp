@@ -37,7 +37,15 @@ static void rec(int ms) {
 void step(uint32_t ms) {
   uint32_t end = simNow + ms;
   extern void simAudioTick(int);
-  while (simNow < end) { simNow += 16; simAudioTick(16); for (int k = 0; k < 12; k++) if (!mediaPumpWork()) break; btnPoll(); uiLoop(); uiFrame(); }
+#ifdef NEWS_SIM
+  extern void newsLoop();
+#endif
+  while (simNow < end) {
+    simNow += 16; simAudioTick(16); for (int k = 0; k < 12; k++) if (!mediaPumpWork()) break; btnPoll(); uiLoop(); uiFrame();
+#ifdef NEWS_SIM
+    newsLoop();
+#endif
+  }
 }
 static void shot(const char* name) {
   uiDirty(); uiFrame();
@@ -64,6 +72,7 @@ int main(int argc, char** argv) {
   S.net = NET_UP; strcpy(S.ssid, "HOME-WIFI"); strcpy(S.ip, "192.168.1.42"); S.rssi = -54; strcpy(S.mac, "34:85:18:4F:2A:10"); strcpy(S.host, "CUBE-4F2A");
   S.link = true; S.panels = 1; S.timeOk = true;
   if (getenv("SIM_NOWIFI")) { S.net = NET_NOSAVED; S.link = false; }
+  if (getenv("SIM_AWAY")) { S.net = NET_FAIL; S.link = false; S.ssid[0] = 0; }   // WiFi saved, but not here (outside)
   strcpy(cfg.code, "QX7K2M"); strcpy(cfg.name, "ALEX");
   appsRegister();
   uiInit();

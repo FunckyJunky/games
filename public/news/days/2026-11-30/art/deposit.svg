@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#f2f2f2"/>
+  <rect x="0" y="128" width="440" height="22" fill="#bdbdbd"/>
+  <line x1="0" y1="128" x2="440" y2="128" stroke="#000" stroke-width="2"/>
+  <!-- a milk bottle -->
+  <path d="M110 128 V60 Q110 44 124 38 V24 H150 V38 Q164 44 164 60 V128 Z" fill="#fff" stroke="#000" stroke-width="3"/>
+  <rect x="120" y="14" width="34" height="12" rx="2" fill="#555" stroke="#000" stroke-width="2"/>
+  <rect x="114" y="74" width="46" height="34" fill="#bbb" stroke="#000" stroke-width="2"/>
+  <path d="M126 92 q5 -9 11 0 q5 -9 11 0" fill="none" stroke="#000" stroke-width="2"/>
+  <!-- a juice bottle -->
+  <path d="M190 128 V70 Q190 54 204 48 V30 H226 V48 Q240 54 240 70 V128 Z" fill="#8a8a8a" stroke="#000" stroke-width="3"/>
+  <rect x="200" y="18" width="30" height="13" rx="2" fill="#333" stroke="#000" stroke-width="2"/>
+  <circle cx="215" cy="94" r="16" fill="#e0e0e0" stroke="#000" stroke-width="2"/>
+  <path d="M215 80 q8 -8 12 -2" fill="none" stroke="#000" stroke-width="2"/>
+  <!-- an arrow into the return machine -->
+  <path d="M256 84 H290 V72 L314 92 L290 112 V100 H256 Z" fill="#444" stroke="#000" stroke-width="2"/>
+  <!-- the machine -->
+  <rect x="326" y="22" width="92" height="106" fill="#d0d0d0" stroke="#000" stroke-width="3"/>
+  <circle cx="372" cy="62" r="20" fill="#333" stroke="#000" stroke-width="2"/>
+  <circle cx="372" cy="62" r="10" fill="#111"/>
+  <rect x="340" y="92" width="64" height="16" fill="#fff" stroke="#000" stroke-width="2"/>
+  <!-- coins -->
+  <g stroke="#000" stroke-width="2"><ellipse cx="44" cy="120" rx="22" ry="7" fill="#777"/><ellipse cx="44" cy="112" rx="22" ry="7" fill="#999"/><ellipse cx="44" cy="104" rx="22" ry="7" fill="#bbb"/><circle cx="60" cy="66" r="20" fill="#aaa"/></g>
+  <text x="60" y="73" font-family="serif" font-weight="bold" font-size="20" text-anchor="middle" fill="#000">€</text>
+</svg>

@@ -26,7 +26,20 @@
         "answer": 176,
         "unit": "seats",
         "step": 1
-      }
+      },
+      "map": {
+        "focus": [
+          "ESP"
+        ],
+        "mark": [
+          [
+            40.42,
+            -3.7,
+            "Madrid"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-11-30/spain-vote.pic"
     },
     {
       "id": "duterte-icc",
@@ -54,7 +67,8 @@
             "why": "He denies the charges."
           }
         ]
-      }
+      },
+      "pic": "/news/days/2026-11-30/duterte-icc.pic"
     },
     {
       "id": "nl-fog",
@@ -85,7 +99,8 @@
           "BEACH"
         ],
         "secs": 22
-      }
+      },
+      "pic": "/news/days/2026-11-30/nl-fog.pic"
     },
     {
       "id": "light-festival",
@@ -99,7 +114,8 @@
         "type": "scramble",
         "q": "Which edition of the Light Festival is this? Spell the number.",
         "word": "FIFTEEN"
-      }
+      },
+      "pic": "/news/days/2026-11-30/light-festival.pic"
     },
     {
       "id": "deposit",
@@ -119,7 +135,8 @@
           "Glass jam jars"
         ],
         "answer": 1
-      }
+      },
+      "pic": "/news/days/2026-11-30/deposit.pic"
     },
     {
       "id": "sport",
@@ -137,7 +154,8 @@
           "FC Twente",
           "Ajax"
         ]
-      }
+      },
+      "pic": "/news/days/2026-11-30/sport.pic"
     }
   ],
   "learn": [
@@ -158,7 +176,8 @@
           "Dust in the air"
         ],
         "answer": 1
-      }
+      },
+      "pic": "/news/days/2026-11-30/why-fog.pic"
     },
     {
       "id": "octopus",
@@ -184,7 +203,8 @@
             "t": true
           }
         ]
-      }
+      },
+      "pic": "/news/days/2026-11-30/octopus.pic"
     },
     {
       "id": "below-sea",
@@ -201,13 +221,15 @@
         "answer": 26,
         "unit": "percent",
         "step": 1
-      }
+      },
+      "pic": "/news/days/2026-11-30/below-sea.pic"
     }
   ],
   "game": {
     "name": "Fog Landing",
     "icon": "plane",
     "how": "Tilt the cube to steer. Fly over the runway lights, dodge birds and planes.",
-    "file": "/news/days/2026-11-30.js"
+    "file": "/news/days/2026-11-30.js",
+    "pic": "/news/days/2026-11-30/game.pic"
   }
 }

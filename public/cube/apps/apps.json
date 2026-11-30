@@ -6,9 +6,9 @@
       "id": "news",
       "name": "NEWS",
       "file": "news.js",
-      "v": "1",
+      "v": "3",
       "color": "#ffd23a",
-      "info": "paper + weather"
+      "info": "the daily paper"
     },
     {
       "id": "hello",

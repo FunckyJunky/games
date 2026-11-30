@@ -141,7 +141,11 @@ void uiTouch(bool down, int x, int y) {
     tDown = true; tDrag = false; tLongDone = false;
     tx0 = tx = x; ty0 = ty = y; tAt = now;
     tSwallow = !awake;
+#ifdef NEWS_CUBE
+    if (!awake) { if (cfg.tapWake) uiWake(); else tSwallow = true; return; }   // TAP WAKES off: touch is off with the screen
+#else
     if (!awake) { if (cfg.tapWake || aodOn) uiWake(); else tSwallow = true; return; }
+#endif
     uiActivity();
     pressHit = hitAt(x, y);
     Ev e; e.t = EV_DOWN; e.x = x; e.y = y; e.x0 = x; e.y0 = y;

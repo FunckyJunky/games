@@ -15,6 +15,7 @@
 
 // new firmware has to prove it works: if it crashes before cloudMarkGood(), the cube goes back to the old one
 bool verifyRollbackLater() { return true; }
+void newsLoop();
 
 // the interface runs in loop(): web apps (JavaScript) need room
 SET_LOOP_TASK_STACK_SIZE(24 * 1024);
@@ -53,6 +54,7 @@ void loop() {
   static uint32_t asleepAt = 0;
   boardPoll();
   uiLoop();
+  newsLoop();                                    // the morning paper onto the cube (src/news/news.cpp)
   if (crtWant < 0) { crtWant = 0; boardCrt(-1); }           // going to sleep: fold the picture away first
   int b = uiBrightNow();
   if (b != lastBright) { sysBrightness(b); lastBright = b; }

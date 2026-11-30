@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d4d4"/><stop offset="1" stop-color="#8e8e8e"/></linearGradient></defs>
+  <rect width="440" height="150" fill="url(#w)"/>
+  <!-- bubbles -->
+  <g fill="#fff" stroke="#000" stroke-width="1.5"><circle cx="290" cy="20" r="5"/><circle cx="300" cy="36" r="3.5"/><circle cx="284" cy="46" r="2.5"/></g>
+  <!-- seaweed and rocks -->
+  <path d="M30 150 Q20 110 36 80 Q46 110 40 150 Z M56 150 Q60 100 48 70 Q70 100 66 150 Z" fill="#555" stroke="#000" stroke-width="2"/>
+  <path d="M380 150 Q370 116 392 90 Q398 120 394 150 Z M404 150 Q414 112 400 84 Q426 112 418 150 Z" fill="#555" stroke="#000" stroke-width="2"/>
+  <path d="M0 140 Q60 128 120 140 Q200 130 260 142 Q330 128 440 140 V150 H0 Z" fill="#444" stroke="#000" stroke-width="2"/>
+  <!-- the arms -->
+  <g fill="none" stroke="#000" stroke-width="14" stroke-linecap="round">
+    <path d="M190 92 Q150 110 140 136"/><path d="M204 98 Q186 126 200 142"/><path d="M236 98 Q256 126 244 142"/><path d="M250 92 Q292 106 304 132"/>
+    <path d="M182 84 Q136 84 116 108"/><path d="M258 84 Q306 80 326 104"/>
+  </g>
+  <g fill="none" stroke="#9a9a9a" stroke-width="9" stroke-linecap="round">
+    <path d="M190 92 Q150 110 140 136"/><path d="M204 98 Q186 126 200 142"/><path d="M236 98 Q256 126 244 142"/><path d="M250 92 Q292 106 304 132"/>
+    <path d="M182 84 Q136 84 116 108"/><path d="M258 84 Q306 80 326 104"/>
+  </g>
+  <g fill="#fff" stroke="#000" stroke-width="1"><circle cx="150" cy="118" r="2.5"/><circle cx="196" cy="124" r="2.5"/><circle cx="252" cy="122" r="2.5"/><circle cx="288" cy="112" r="2.5"/><circle cx="132" cy="96" r="2.5"/><circle cx="310" cy="92" r="2.5"/></g>
+  <!-- the head -->
+  <path d="M220 14 Q272 16 270 66 Q268 96 220 98 Q172 96 170 66 Q168 16 220 14 Z" fill="#7a7a7a" stroke="#000" stroke-width="3"/>
+  <ellipse cx="206" cy="36" rx="12" ry="8" fill="#a8a8a8"/>
+  <!-- eyes -->
+  <circle cx="202" cy="66" r="11" fill="#fff" stroke="#000" stroke-width="2.5"/><circle cx="238" cy="66" r="11" fill="#fff" stroke="#000" stroke-width="2.5"/>
+  <circle cx="205" cy="68" r="5" fill="#000"/><circle cx="235" cy="68" r="5" fill="#000"/>
+  <path d="M210 84 Q220 90 230 84" fill="none" stroke="#000" stroke-width="2.5"/>
+  <!-- three little hearts -->
+  <g fill="#000"><path d="M356 34 q-6 -8 -12 -2 q-6 6 12 18 q18 -12 12 -18 q-6 -6 -12 2 Z"/><path d="M380 56 q-4 -6 -9 -1 q-4 5 9 13 q13 -8 9 -13 q-5 -5 -9 1 Z"/><path d="M340 64 q-4 -6 -9 -1 q-4 5 9 13 q13 -8 9 -13 q-5 -5 -9 1 Z"/></g>
+</svg>

@@ -7,6 +7,7 @@
 bool jsStart(const char* id, const char* src, size_t n, char* err, size_t errLen);   // false = didn't start (err says why)
 void jsStop();
 bool jsRunning();
+const char* jsAppId();                                  // the app that runs ("" = none)
 bool jsFrame(uint32_t dtMs, char* err, size_t errLen);   // update + draw into fb; false = the app crashed
 void jsTouch(const char* type, int x, int y);
 void jsSwipe(const char* dir);

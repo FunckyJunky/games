@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.0.1",
+  "ver": "1.1",
   "path": "/news/flash/news.bin",
-  "size": 2686048,
-  "md5": "55924cac049b2ae2d9ce69e8fd2775f2",
-  "notes": "1.0.1: fix: the cube froze and restarted (TASK WDT IN https) while downloading the paper, the weather or today's game. Web apps' downloads now use a read loop that always sleeps.",
-  "date": "2026-11-30T21:47Z"
+  "size": 2938784,
+  "md5": "9255ef4c0bfce6cd8e60571da8b73bf7",
+  "notes": "1.1: a real newspaper (newspaper type, halftone pictures, a front page with all the headlines and topics), buttons: - / + pages, PWR screen off (touch off too), PWR twice SETUP; the whole day's paper is downloaded every morning (06:05), so it works all day without WiFi; with an SD card every paper is kept on it",
+  "date": "2026-11-30T22:46Z"
 }

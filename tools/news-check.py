@@ -172,8 +172,9 @@ def sim(date, d):
     web = os.path.join(OUT, 'web')
     os.makedirs(os.path.join(web, 'news/days'))
     shutil.copy(os.path.join(ROOT, 'public/news/days', date + '.json'), os.path.join(web, 'news/today.json'))
-    gf = d['game']['file']
-    shutil.copy(os.path.join(ROOT, 'public', gf.lstrip('/')), os.path.join(web, gf.lstrip('/')))
+    shutil.copytree(os.path.join(ROOT, 'public/news/days', date), os.path.join(web, 'news/days', date))   # pictures
+    gf = d['game']['file'].lstrip('/')
+    if not os.path.exists(os.path.join(web, gf)): shutil.copy(os.path.join(ROOT, 'public', gf), os.path.join(web, gf))
     # the test weather, moved to this date
     wx = json.load(open(os.path.join(ROOT, 'esp32/NewsCube/test/wx.json')))
     base = datetime.date.fromisoformat(wx['h0'][:10]); day = datetime.date.fromisoformat(date)
@@ -182,7 +183,14 @@ def sim(date, d):
     json.dump(wx, open(os.path.join(OUT, 'wx.json'), 'w'))
     epoch = calendar.timegm(datetime.datetime(day.year, day.month, day.day, 5, 30).timetuple())   # 06:30 in Berlin (winter)
     rng = random.Random(date)
-    S = ['wait 17000', 'shot 00-cover', 'key next', 'wait 600', 'shot 01-weather']
+    S = ['wait 17000', 'shot 00-cover', 'msg {"cmd":"scroll","y":330}', 'wait 300', 'shot 00b-cover-down', 'msg {"cmd":"scroll","y":2000}', 'wait 300', 'shot 00c-cover-end',
+         'msg {"cmd":"scroll","y":0}', 'key next', 'wait 600', 'shot 01-weather']
+    secs = []
+    for it in d['news'] + d['learn']:
+        c = 'LEARN' if it in d['learn'] else (it.get('cat') or 'NEWS').upper()
+        if c not in secs: secs.append(c)
+    for k, c in enumerate(secs): S += ['msg {"cmd":"topic","s":"%s"}' % c, 'wait 500', f'shot 00t{k}-topic-{c.lower()}']
+    S += ['msg {"cmd":"topic","s":"ALL"}', 'wait 300']
     n = len(d['news']) + len(d['learn'])
     for i in range(n):
         S += ['msg {"cmd":"page","n":%d}' % (i + 2), 'wait 600', f'shot {i + 2:02d}-a-intro', 'key ok', 'wait 700', f'shot {i + 2:02d}-b-game']
@@ -196,7 +204,7 @@ def sim(date, d):
     S += ['key next', 'key prev', 'wait 1000', 'shot 94-game', 'key back', 'wait 500', 'msg {"cmd":"page","n":%d}' % (n + 3), 'wait 800', 'shot 95-score',
           'msg {"cmd":"page","n":0}', 'wait 800', 'shot 96-cover']
     env = dict(os.environ, SIM_EPOCH=str(epoch), SIM_WEB=web, SIM_WX=os.path.join(OUT, 'wx.json'), SIM_FETCHLOG='1')
-    subprocess.run(['rm', '-f', '/tmp/cubesim/c/appdata/news.json'])
+    subprocess.run(['rm', '-rf', '/tmp/cubesim/c/appdata/news.json', '/tmp/cubesim/c/appdata/news', '/tmp/cubesim/sd/NEWS'])
     try:
         r = subprocess.run([exe, '--out', OUT, '--apps', os.path.join(ROOT, 'public/cube/apps')], input='\n'.join(S) + '\n',
                            capture_output=True, text=True, timeout=240, env=env)
@@ -207,7 +215,32 @@ def sim(date, d):
     for l in log.splitlines():
         if '[news]' in l: err('JavaScript: ' + l.strip())
         if l.startswith('GET') and not l.endswith('200'): err('download failed in the simulator: ' + l)
+        if l.startswith('DL') and l.endswith('FAILED'): err('the cube\'s morning download failed: ' + l)
     if r.returncode != 0: err(f'simulator exit code {r.returncode}')
+    # the morning download: the whole day on the cube (C:\appdata\news), so it works without WiFi
+    cdir = '/tmp/cubesim/c/appdata/news'
+    def cname(p): return re.sub(r'^news/days/', '', p.split('?')[0].lstrip('/')).replace('/', '_')
+    need = ['day.json', 'wx.json', cname(d['game']['file'])] + [cname(it['pic']) for it in d['news'] + d['learn'] + [d['game']] if it.get('pic')]
+    for f in need:
+        if not os.path.exists(os.path.join(cdir, f)): err(f'not on the cube after the morning download: {f}')
+    if os.path.exists(os.path.join(cdir, 'day.json')) and json.load(open(os.path.join(cdir, 'day.json'))).get('date') != date:
+        err('the paper on the cube is not the paper of ' + date)
+    # then the same day without WiFi (outside, 14:00): it must still open the paper, the pictures, the game
+    S2 = ['wait 17000', 'shot 97-offline-cover', 'msg {"cmd":"page","n":1}', 'wait 800', 'shot 98-offline-weather',
+          'msg {"cmd":"page","n":2}', 'wait 800', 'shot 99-offline-story', 'key ok', 'wait 900', 'shot 99b-offline-game',
+          'msg {"cmd":"page","n":%d}' % (n + 2), 'wait 800', 'shot 99c-offline-gameday']
+    env2 = dict(os.environ, SIM_EPOCH=str(epoch + int(7.5 * 3600)), SIM_AWAY='1', SIM_FETCHLOG='1')
+    try:
+        r2 = subprocess.run([exe, '--out', OUT, '--apps', os.path.join(ROOT, 'public/cube/apps')], input='\n'.join(S2) + '\n',
+                            capture_output=True, text=True, timeout=120, env=env2)
+        log2 = r2.stdout + r2.stderr
+        open(os.path.join(OUT, 'sim-offline.log'), 'w').write(log2)
+        for l in log2.splitlines():
+            if '[news]' in l: err('JavaScript (no WiFi): ' + l.strip())
+            if l.startswith('GET') and '/news/today.json' in l: err('without WiFi it still wanted the paper from error.blue: ' + l)
+            if l.startswith('GET') and ('.pic' in l or (d['game']['file'] in l)): err('without WiFi a file was missing on the cube: ' + l)
+    except subprocess.TimeoutExpired:
+        err('the simulator hung without WiFi')
     # PNGs + a contact sheet
     try:
         from PIL import Image, ImageDraw

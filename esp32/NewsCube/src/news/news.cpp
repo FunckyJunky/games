@@ -8,6 +8,9 @@
 #include <string.h>
 #include <stdio.h>
 #include <string>
+#include <vector>
+#include "../js/jsapp.h"
+#include "../net/net.h"
 
 Screen* makeWebApp(const char* id, const char* name);     // apps_media.cpp
 
@@ -133,7 +136,215 @@ struct NewsGate : Screen {
   }
 };
 
+// NEWS-CUBE's buttons, set once (1.1; afterwards SETUP > BUTTONS can change them):
+//   - / +          the previous / next page of the paper (round and round)
+//   PWR            screen off / on.  PWR twice: SETUP.  hold PWR: the power menu
+//   TAP WAKES off  while the screen is off the touch screen is too: only a button turns it on
+static void newsButtons() {
+  if (cfg.newsSetup >= 1) return;
+  cfg.tapWake = 0;
+  cfg.btnAct[0][0] = BA_PREV; cfg.btnAct[1][0] = BA_NEXT;
+  cfg.btnAct[2][0] = BA_SCREEN; cfg.btnAct[2][1] = BA_SETUP; cfg.btnAct[2][2] = BA_POWER;
+  if (!cfg.btnDouble) cfg.btnDouble = 30;              // 300 ms for a double press (only buttons with a double action wait)
+  cfg.newsSetup = 1;
+  cfgSave();
+}
+
+// Starting: with a WiFi saved and the app on the cube it opens the paper straight away, also without WiFi (the paper
+// of the morning is on the cube). Only a new cube (nothing saved) waits on the WiFi screen.
 Screen* newsStart() {
-  if (S.net == NET_UP) return makeWebApp(NEWS_APP, "NEWS");
+  newsButtons();
+  char ss[1][33];
+  if (S.net == NET_UP || (netSaved(ss, 1) > 0 && fsSize("/c/apps/" NEWS_APP ".js") > 0)) return makeWebApp(NEWS_APP, "NEWS");
   return new NewsGate();
+}
+
+// ------------------------------------------------------------------ the day's paper, kept on the cube (1.1)
+// Every morning from 06:05, and whenever there's WiFi while the paper on the cube is older than it should be, it
+// downloads the whole day into C:\appdata\news\: the paper (day.json), the weather for 7 days (wx.json, hour by hour),
+// the game of the day and the pictures (2026-11-30_<name>). The NEWS app reads them from there: after the morning the
+// cube works the whole day without WiFi. It runs with the screen off too; with "WiFi while the screen is off: OFF"
+// (SETUP > POWER) it turns WiFi on for it and off again. The weather again every 2 hours while there's WiFi.
+// With an SD card in, every paper is also kept on it: A:\NEWS\2026-11-30\ (C: keeps only the last one).
+#define NDIR "/c/appdata/" NEWS_APP
+static char haveDate[11] = "", gotDate[11] = "";
+static char lat[12] = "52.149", lon[12] = "12.846";
+static bool started = false, dlMine = false, wokeWifi = false;
+static int phase = 0;                           // 0 waiting, 1 the paper, 2 its files, 3 the weather
+static bool dayRun = false;
+static std::vector<std::string> files, arch;    // still to download; still to copy to the SD card
+static size_t fi = 0; static int tries = 0;
+static uint32_t nextTry = 0, wxAt = 0, wxNext = 0, wakeAt = 0, tickAt = 0;
+
+// "/news/days/2026-11-30/sport.pic" -> "2026-11-30_sport.pic" (the NEWS app makes the same names)
+static bool cacheName(const char* path, char* out, size_t n) {
+  while (*path == '/') path++;
+  if (!strncmp(path, "news/days/", 10)) path += 10;
+  size_t k = strlen(path); if (!k || k >= n || k > 48 || path[0] == '.') return false;
+  for (size_t i = 0; i <= k; i++) {
+    char ch = path[i] == '/' ? '_' : path[i];
+    if (ch && !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_' || ch == '-')) return false;
+    out[i] = ch;
+  }
+  return true;
+}
+// the next "key": "value" (a string) after s; nullptr = no more
+static const char* jstr(const char* s, const char* key, std::string& out) {
+  char k[24]; snprintf(k, sizeof(k), "\"%s\"", key);
+  for (const char* p = strstr(s, k); p; p = strstr(p + 1, k)) {
+    const char* q = p + strlen(k); while (*q == ' ' || *q == '\n' || *q == '\r' || *q == '\t') q++;
+    if (*q != ':') continue;
+    q++; while (*q == ' ' || *q == '\n' || *q == '\r' || *q == '\t') q++;
+    if (*q != '"') continue;
+    const char* e = strchr(q + 1, '"'); if (!e) return nullptr;
+    out.assign(q + 1, e - q - 1);
+    return e + 1;
+  }
+  return nullptr;
+}
+static void jnum(const char* s, const char* key, char* out, size_t n) {
+  char k[24]; snprintf(k, sizeof(k), "\"%s\"", key);
+  const char* p = strstr(s, k); if (!p) return;
+  p += strlen(k); while (*p == ' ' || *p == ':') p++;
+  size_t i = 0; while (i + 1 < n && ((*p >= '0' && *p <= '9') || *p == '.' || *p == '-')) out[i++] = *p++;
+  if (i) out[i] = 0;
+}
+// read a paper: its date, the place for the weather and the files it uses (pictures, the game)
+static bool readPaper(const char* path, char* date, std::vector<std::string>* need) {
+  long sz = fsSize(path); if (sz <= 0 || sz > 400000) return false;
+  char* b = (char*)malloc(sz + 1); if (!b) return false;
+  size_t n = 0; bool ok = fsRead(path, (uint8_t*)b, sz, n); b[ok ? n : 0] = 0;
+  std::string v;
+  ok = ok && jstr(b, "date", v) && v.size() == 10;
+  if (ok) {
+    snprintf(date, 11, "%s", v.c_str());
+    if (const char* pl = strstr(b, "\"place\"")) { jnum(pl, "lat", lat, sizeof(lat)); jnum(pl, "lon", lon, sizeof(lon)); }
+    if (need) {
+      need->clear();
+      for (const char* k : {"pic", "file"})
+        for (const char* p = jstr(b, k, v); p; p = jstr(p, k, v)) if (v.size() > 1 && v[0] == '/') need->push_back(v);
+    }
+  }
+  free(b);
+  return ok;
+}
+static bool startDl(const std::string& path, const char* name) {
+  if (S.dlState == 1) return false;              // somebody else's download: after that
+  char f[96]; snprintf(f, sizeof(f), NDIR "/%s", name);
+  fsMkdir("/c/appdata"); fsMkdir(NDIR);
+  S.dlState = 0;
+  netDownload(path.c_str(), f);
+  if (S.dlState == 0) return false;               // the download line is busy
+  dlMine = true;
+  return true;
+}
+static void tellApp() { if (jsRunning() && !strcmp(jsAppId(), NEWS_APP)) jsMsg("{\"cmd\":\"synced\"}"); }
+static void wifiBack() {                          // WiFi off again if it was off (screen off, WiFi OFF then)
+  if (!wokeWifi) return;
+  wokeWifi = false;
+  if (!uiAwake()) netSleepMode(cfg.aodWifi);
+}
+static void finished(bool ok) {
+  uint32_t now = msNow();
+  if (dayRun) {
+    if (ok) {
+      fsRemove(NDIR "/day.json");
+      ok = fsRename(NDIR "/day.new", NDIR "/day.json");
+    }
+    if (ok) {
+      snprintf(haveDate, sizeof(haveDate), "%s", gotDate);
+      printf("[paper] the paper of %s is on the cube\n", haveDate);
+      // C: keeps the newest paper only. SD card in: every paper goes to A:\NEWS\<date>\ too
+      FileEnt* e = (FileEnt*)malloc(sizeof(FileEnt) * 96);
+      int k = e ? fsList(NDIR, e, 96) : 0;
+      arch.clear();
+      for (int i = 0; i < k; i++) {
+        const char* n = e[i].name;
+        bool dated = strlen(n) > 11 && n[4] == '-' && n[7] == '-' && (n[10] == '_' || n[10] == '.');   // 2026-11-30_x.pic, 2026-11-30.js
+        if (dated && strncmp(n, haveDate, 10)) { char p[96]; snprintf(p, sizeof(p), NDIR "/%s", n); fsRemove(p); }
+        else if (dated) arch.push_back(n);
+      }
+      if (e) free(e);
+      arch.push_back("day.json"); arch.push_back("wx.json");
+      if (!S.sd && !sdMount()) arch.clear();
+      // (not today's paper yet, e.g. 05:30: nextTry stays at 10 minutes after the start)
+    } else nextTry = now + 5 * 60000;
+  } else if (!ok) wxNext = now + 10 * 60000;
+  if (ok) tellApp();
+  phase = 0; dayRun = false; files.clear(); fi = 0;
+  wifiBack();
+}
+static void stepDone(bool ok) {
+  if (phase == 1) {
+    if (!ok || !readPaper(NDIR "/day.new", gotDate, &files)) { finished(false); return; }
+    phase = 2; fi = 0; tries = 0;
+  } else if (phase == 2) {
+    if (ok || ++tries >= 3) { fi++; tries = 0; }       // a picture that won't come: the paper without it
+  } else if (phase == 3) {
+    if (ok) wxAt = msNow();
+    finished(dayRun ? true : ok);                       // no weather: the paper still counts (the weather comes later)
+  }
+}
+static void stepNext() {
+  if (phase == 2) {
+    for (; fi < files.size(); fi++) {
+      char nm[56];
+      if (!cacheName(files[fi].c_str(), nm, sizeof(nm))) continue;
+      char f[120]; snprintf(f, sizeof(f), NDIR "/%s", nm);
+      if (fsSize(f) > 0) continue;                       // already here
+      startDl(files[fi] + "?d=" + gotDate, nm);
+      return;
+    }
+    phase = 3;
+  }
+  if (phase == 3) startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.json");
+}
+
+// from loop() (NewsCube.ino), also with the screen off
+void newsLoop() {
+  uint32_t now = msNow();
+  if (!started) { started = true; readPaper(NDIR "/day.json", haveDate, nullptr); }
+  if (dlMine) {
+    if (S.dlState == 1) return;
+    dlMine = false; stepDone(S.dlState == 2);
+    return;
+  }
+  if (phase) { stepNext(); return; }
+  if (!arch.empty()) {                                   // one file at a time onto the SD card
+    char d[48], f[120], t[120];
+    snprintf(d, sizeof(d), "/sd/NEWS/%s", haveDate);
+    fsMkdir("/sd/NEWS"); fsMkdir(d);
+    snprintf(f, sizeof(f), NDIR "/%s", arch.back().c_str());
+    snprintf(t, sizeof(t), "%s/%s", d, arch.back().c_str());
+    if (fsSize(f) > 0 && fsSize(t) != fsSize(f)) fsCopy(f, t);
+    arch.pop_back();
+    return;
+  }
+  if (now - tickAt < 1000) return;
+  tickAt = now;
+  struct tm t;
+  if (!sysLocalTime(t)) return;                          // no clock yet (it comes with WiFi)
+  char want[11];
+  if (t.tm_hour * 60 + t.tm_min >= 6 * 60 + 5) strftime(want, sizeof(want), "%Y-%m-%d", &t);   // from 06:05: today's
+  else { struct tm y = t; y.tm_mday -= 1; y.tm_isdst = -1; mktime(&y); strftime(want, sizeof(want), "%Y-%m-%d", &y); }
+  bool dayDue = strcmp(haveDate, want) < 0 && (int32_t)(now - nextTry) >= 0;
+  bool wxDue = (!wxAt || now - wxAt > 2 * 3600000UL) && (int32_t)(now - wxNext) >= 0;
+  if (!dayDue && !wxDue) { wifiBack(); return; }
+  if (!cfg.wifiOn || cfg.offline) return;
+  if (S.net != NET_UP) {
+    // screen off and its WiFi OFF: on for the paper (not for the weather alone)
+    if (dayDue && !uiAwake() && cfg.aodWifi == 2 && !wokeWifi) { wokeWifi = true; wakeAt = now; netSleepMode(1); }
+    if (wokeWifi && now - wakeAt > 90000) { nextTry = now + 15 * 60000; wifiBack(); }   // no WiFi here: later again
+    return;
+  }
+  if (S.dlState == 1) return;
+  if (dayDue) {
+    dayRun = true; phase = 1;
+    if (!startDl(std::string("/news/today.json?t=") + std::to_string(now), "day.new")) { phase = 0; dayRun = false; }
+    else nextTry = now + 10 * 60000;                     // if this isn't today's paper yet: again in 10 minutes
+  } else {
+    dayRun = false; phase = 3;
+    if (!startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.json")) phase = 0;
+    else wxNext = now + 10 * 60000;
+  }
 }

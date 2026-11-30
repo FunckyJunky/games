@@ -1,6 +1,7 @@
 // jsapp.cpp: see jsapp.h. One app at a time, its JavaScript heap in PSRAM.
 #include "jsapp.h"
 #include "duktape.h"
+#include "paperfont.h"
 #include "../ui/ui.h"
 #include <string.h>
 #include <stdio.h>
@@ -76,6 +77,111 @@ static duk_ret_t j_button(duk_context* c) {
 }
 static duk_ret_t j_bar(duk_context* c) { meter(I(c, 0, 0), I(c, 1, 0), I(c, 2, 100), I(c, 3, 30), I(c, 4, 0), true); return 0; }
 
+// ------------------------------------------------------------------ newspaper letters, pictures, clip (NEWS-CUBE 1.1)
+// ptext(s, x, y, c, font, align): proportional letters (paperfont.h: 0 BODY, 1 ITAL, 2 BOLD, 3 HEAD, 4 MAST, 5 BIG),
+// y = the top of the line, align 0 left / 1 centre / 2 right. Returns the width. ptextw(s, font). pfont(font) ->
+// [line height, ascent, size]. Letters a font doesn't have are drawn as '?'.
+static uint32_t pNext(const char*& s) {
+  uint8_t c = (uint8_t)*s++;
+  if (c < 0x80) return c;
+  int n = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+  uint32_t cp = c & (0x3F >> n);
+  for (int i = 0; i < n && (*s & 0xC0) == 0x80; i++) cp = (cp << 6) | (*s++ & 0x3F);
+  return cp;
+}
+static const PaperGlyph* pglyph(const PaperFont* f, uint32_t cp) {
+  int lo = 0, hi = f->n - 1;
+  while (lo <= hi) { int m = (lo + hi) / 2; if (f->g[m].cp == cp) return &f->g[m]; if (f->g[m].cp < cp) lo = m + 1; else hi = m - 1; }
+  return cp == '?' ? nullptr : pglyph(f, '?');
+}
+static int pwidth(const PaperFont* f, const char* s) {
+  int w = 0;
+  while (*s) { const PaperGlyph* g = pglyph(f, pNext(s)); if (g) w += g->adv; }
+  return w;
+}
+static void pdraw(const PaperFont* f, int x, int y, const char* s, uint16_t c) {
+  int base = y + f->asc;
+  while (*s) {
+    const PaperGlyph* g = pglyph(f, pNext(s));
+    if (!g) continue;
+    const uint8_t* d = f->data + g->off;
+    int gx = x + g->x, gy = base + g->y;
+    if (g->w && gx < SCR_W && gx + g->w > 0 && gy < SCR_H && gy + g->h > 0)
+      for (int j = 0, k = 0; j < g->h; j++)
+        for (int i = 0; i < g->w; i++, k++) {
+          int a = (k & 1) ? (d[k >> 1] & 15) : (d[k >> 1] >> 4);
+          if (a) pblend(gx + i, gy + j, c, a >= 15 ? 32 : a * 2 + 1);
+        }
+    x += g->adv;
+  }
+}
+static const PaperFont* PFn(duk_context* c, int i) { int f = I(c, i, 0); return PAPER_FONTS[f < 0 ? 0 : f >= N_PAPER_FONTS ? N_PAPER_FONTS - 1 : f]; }
+static duk_ret_t j_ptext(duk_context* c) {
+  const char* s = duk_safe_to_string(c, 0);
+  const PaperFont* f = PFn(c, 4);
+  int x = I(c, 1, 0), y = I(c, 2, 0), align = I(c, 5, 0), w = pwidth(f, s);
+  if (align == 1) x -= w / 2; else if (align == 2) x -= w;
+  pdraw(f, x, y, s, C(c, 3));
+  duk_push_int(c, w);
+  return 1;
+}
+static duk_ret_t j_ptextw(duk_context* c) { duk_push_int(c, pwidth(PFn(c, 1), duk_safe_to_string(c, 0))); return 1; }
+static duk_ret_t j_pfont(duk_context* c) {
+  const PaperFont* f = PFn(c, 0);
+  duk_idx_t a = duk_push_array(c);
+  duk_push_int(c, f->lh); duk_put_prop_index(c, a, 0);
+  duk_push_int(c, f->asc); duk_put_prop_index(c, a, 1);
+  duk_push_int(c, f->size); duk_put_prop_index(c, a, 2);
+  return 1;
+}
+// picture(x, y, w, h, bpp, scale, data, colours): a picture packed as base64: w x h pixels, bpp 1 / 2 / 4 bits each
+// (rows from the top, the first pixel in the high bits), each pixel drawn scale x scale. colours = [0xRRGGBB, ...] for
+// the values 0, 1, 2...; -1 = see-through. Returns false when the data is too short.
+static int b64v(char ch) {
+  if (ch >= 'A' && ch <= 'Z') return ch - 'A';
+  if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
+  if (ch >= '0' && ch <= '9') return ch - '0' + 52;
+  if (ch == '+' || ch == '-') return 62;
+  if (ch == '/' || ch == '_') return 63;
+  return -1;
+}
+static duk_ret_t j_picture(duk_context* c) {
+  int x = I(c, 0, 0), y = I(c, 1, 0), w = I(c, 2, 0), h = I(c, 3, 0), bpp = I(c, 4, 1), sc = I(c, 5, 1);
+  duk_size_t n = 0;
+  const char* d = duk_is_string(c, 6) ? duk_get_lstring(c, 6, &n) : "";
+  if (bpp != 1 && bpp != 2 && bpp != 4) bpp = 1;
+  if (sc < 1) sc = 1; if (sc > 8) sc = 8;
+  if (w <= 0 || h <= 0 || w > 960 || h > 960) { duk_push_false(c); return 1; }
+  int32_t pal[16]; int np = 1 << bpp;
+  for (int i = 0; i < 16; i++) pal[i] = i == 0 ? -1 : 0;
+  if (duk_is_array(c, 7)) for (int i = 0; i < np; i++) {
+    duk_get_prop_index(c, 7, i);
+    pal[i] = duk_is_number(c, -1) ? (int32_t)duk_get_number(c, -1) : -1;
+    duk_pop(c);
+  }
+  uint16_t col[16]; for (int i = 0; i < np; i++) col[i] = pal[i] < 0 ? 0 : rgb((uint32_t)pal[i]);
+  uint32_t acc = 0; int bits = 0; duk_size_t k = 0; int px = 0, py = 0;
+  long total = (long)w * h;
+  for (long p = 0; p < total; p++) {
+    while (bits < bpp) {
+      int v = -1;
+      while (k < n && (v = b64v(d[k++])) < 0) {}
+      if (v < 0) { duk_push_false(c); return 1; }
+      acc = (acc << 6) | v; bits += 6;
+    }
+    int idx = (acc >> (bits - bpp)) & (np - 1); bits -= bpp; acc &= (1u << bits) - 1;   // pixels packed on, no row padding
+    if (pal[idx] >= 0) { if (sc == 1) pset(x + px, y + py, col[idx]); else fillRect(x + px * sc, y + py * sc, sc, sc, col[idx]); }
+    if (++px == w) { px = 0; py++; }
+  }
+  duk_push_true(c);
+  return 1;
+}
+// clip(x, y, w, h): drawing stays inside; clip() = the whole screen again (reset after every frame too)
+static duk_ret_t j_clip(duk_context* c) {
+  if (duk_get_top(c) >= 4) clipSet(I(c, 0, 0), I(c, 1, 0), I(c, 2, SCR_W), I(c, 3, SCR_H)); else clipReset();
+  return 0;
+}
+
 // ------------------------------------------------------------------ sensors, sound, time, system
 static duk_ret_t j_tilt(duk_context* c) {
   float a[3] = {0, 0, 9.81f}, g[3];
@@ -133,6 +239,37 @@ static duk_ret_t j_save(duk_context* c) {
   duk_push_boolean(c, n <= 8192 && fsWrite(p, (const uint8_t*)s, n));
   return 1;
 }
+// fsave(name, text) / fload(name): bigger files for an app (C:\appdata\<app>\<name>, up to 1 MB each), e.g. what it
+// downloaded, so it works offline. name: letters, digits, . _ - (no folders). fload: the text, or null.
+static bool fname(const char* n, char* out, size_t len) {
+  size_t k = strlen(n);
+  if (!k || k > 48 || n[0] == '.') return false;
+  for (size_t i = 0; i < k; i++) { char ch = n[i]; if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_' || ch == '-')) return false; }
+  snprintf(out, len, "/c/appdata/%s/%s", appId, n);
+  return true;
+}
+static duk_ret_t j_fsave(duk_context* c) {
+  char p[96]; duk_size_t n = 0;
+  const char* s = duk_safe_to_lstring(c, 1, &n);
+  bool ok = false;
+  if (fname(duk_safe_to_string(c, 0), p, sizeof(p)) && n <= (1u << 20)) {
+    char d[64]; snprintf(d, sizeof(d), "/c/appdata/%s", appId); fsMkdir(d);
+    char t[100]; snprintf(t, sizeof(t), "%s.part", p);
+    ok = fsWrite(t, (const uint8_t*)s, n);
+    if (ok) { fsRemove(p); ok = fsRename(t, p); } else fsRemove(t);
+  }
+  duk_push_boolean(c, ok);
+  return 1;
+}
+static duk_ret_t j_fload(duk_context* c) {
+  char p[96];
+  long sz = fname(duk_safe_to_string(c, 0), p, sizeof(p)) ? fsSize(p) : -1;
+  if (sz < 0 || sz > (1 << 20)) { duk_push_null(c); return 1; }
+  char* buf = (char*)jsA(nullptr, sz + 1); size_t n = 0;
+  if (buf && fsRead(p, (uint8_t*)buf, sz, n)) duk_push_lstring(c, buf, n); else duk_push_null(c);
+  if (buf) jsF(nullptr, buf);
+  return 1;
+}
 static duk_ret_t j_get(duk_context* c) { netFetch(I(c, 0, 0), duk_safe_to_string(c, 1)); return 0; }
 static duk_ret_t j_send(duk_context* c) { netAppSend(appId, duk_safe_to_string(c, 0)); return 0; }
 
@@ -141,9 +278,10 @@ static const duk_function_list_entry FUNCS[] = {
   {"thick", j_thick, DUK_VARARGS}, {"circ", j_circ, DUK_VARARGS}, {"ring", j_ring, DUK_VARARGS}, {"pset", j_pset, DUK_VARARGS},
   {"fade", j_fade, DUK_VARARGS}, {"text", j_text, DUK_VARARGS}, {"textw", j_textw, DUK_VARARGS}, {"box", j_box, DUK_VARARGS},
   {"button", j_button, DUK_VARARGS}, {"bar", j_bar, DUK_VARARGS},
+  {"ptext", j_ptext, DUK_VARARGS}, {"ptextw", j_ptextw, DUK_VARARGS}, {"pfont", j_pfont, 1}, {"picture", j_picture, DUK_VARARGS}, {"clip", j_clip, DUK_VARARGS},
   {"tilt", j_tilt, 0}, {"gyro", j_gyro, 0}, {"tone", j_tone, DUK_VARARGS}, {"beep", j_beep, DUK_VARARGS},
   {"ms", j_ms, 0}, {"clock", j_clock, 0}, {"battery", j_battery, 0}, {"exit", j_exit, 0}, {"fps", j_fps, 1}, {"keep", j_keep, DUK_VARARGS}, {"stayAwake", j_awake, DUK_VARARGS}, {"print", j_print, 1},
-  {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
+  {"fsave", j_fsave, 2}, {"fload", j_fload, 1}, {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
   {nullptr, nullptr, 0}};
 
 // what every app gets before its own code: storage, get(), send(), 3D lines (as in pocket.DOS)
@@ -233,13 +371,16 @@ bool jsStart(const char* id, const char* src, size_t n, char* err, size_t errLen
 }
 void jsStop() { if (ctx) { duk_destroy_heap(ctx); ctx = nullptr; } }
 bool jsRunning() { return ctx != nullptr; }
+const char* jsAppId() { return ctx ? appId : ""; }
 bool jsWantsExit() { return wantExit; }
 bool jsWantsAwake() { return awakeOn; }
 int jsFps() { return fpsWant; }
 bool jsKeep() { return ctx && keepOn; }
 bool jsOverlay(char* err, size_t errLen) {
   if (!ctx) return false;
-  if (!call("overlay", 0, err, errLen)) return false;
+  bool ok = call("overlay", 0, err, errLen);
+  clipReset();
+  if (!ok) return false;
   if (crash[0]) { setErr(err, errLen, crash); return false; }
   return true;
 }
@@ -247,8 +388,10 @@ bool jsOverlay(char* err, size_t errLen) {
 bool jsFrame(uint32_t dt, char* err, size_t errLen) {
   if (!ctx) return false;
   duk_push_number(ctx, dt);
-  if (!call("update", 1, err, errLen)) return false;
-  if (!call("draw", 0, err, errLen)) return false;
+  if (!call("update", 1, err, errLen)) { clipReset(); return false; }
+  bool ok = call("draw", 0, err, errLen);
+  clipReset();
+  if (!ok) return false;
   if (crash[0]) { setErr(err, errLen, crash); return false; }
   return true;
 }

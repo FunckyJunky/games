@@ -83,6 +83,23 @@ Then also:
 - copy it: `cp public/news/days/DATE.json public/news/today.json`
 - add today at the top of `public/news/days/index.json`: `{"date", "hello", "game", "news": [headlines]}`
 
+## 3b. Pictures for the headlines (newspaper halftone): `python3 tools/news-pics.py DATE`
+
+Every story (and the game) gets a 440 x 150 picture, printed as a halftone like an old paper. For each one, either:
+- a **map**: add `"map": {"focus": ["ESP"], "mark": [[40.42, -3.70, "Madrid"]]}` to the story (ISO-3 country codes to
+  shade, places to mark; Natural Earth, public domain). Best for anything that happens in a place.
+- or a **drawing**: `public/news/days/DATE/art/<id>.svg` (viewBox `0 0 440 150`, black outlines, grey fills for tones,
+  white = paper; `art/game.svg` for the game). Simple and bold: things, places, symbols, a scene.
+
+**Never** use photos or images from the news or the web, and **never draw real people** (no faces, no politicians,
+no athletes): draw places, buildings, objects, symbols, animals, maps. Then run the tool: it writes
+`public/news/days/DATE/<id>.pic` (+ a .png to look at) and adds `"pic"` to the stories in DATE.json and today.json.
+Look at the PNGs (Read them); a story without a picture still works (the app draws its icon).
+
+**The front page** shows the first news story big (with its picture), then all the others in two columns, and a bar
+of topics (each story's `cat`; LEARN for the things to learn). So: put the most important story first, and use the
+same `cat` for stories of the same topic.
+
 ## 4. Make today's game: `public/news/days/DATE.js`
 
 A new, fun, *finished-feeling* mini game for the cube's 480 x 480 touch screen, different from the last 14 days
@@ -109,7 +126,10 @@ Rules (the checker tests them):
 
 It checks every field and text length, the game's ES5, then runs the real NEWS app in the cube simulator on your paper
 (every story's game, today's game played for a minute) and fails on any JavaScript error. **It must say OK.**
-Then **look at `/tmp/news-check/sheet.png`** (Read it): the cover, weather, each story and the game. Fix anything that
+It also tests the cube's morning download (everything must end up on the cube, so it works all day without WiFi)
+and then the same day without WiFi.
+Then **look at `/tmp/news-check/sheet.png`** (Read it): the front page (also scrolled and per topic), the weather,
+each story with its picture, the game, and the pages without WiFi. Fix anything that
 looks wrong (overlaps, an empty or broken-looking game, text cut off) and run the check again.
 
 ## 6. Publish (before 06:00)

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <defs>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d8d8"/><stop offset="0.6" stop-color="#ececec"/><stop offset="1" stop-color="#c4c4c4"/></linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.2"/><stop offset="1" stop-color="#fff" stop-opacity="0.85"/></linearGradient>
+  </defs>
+  <rect width="440" height="150" fill="url(#fog)"/>
+  <!-- control tower -->
+  <rect x="62" y="40" width="22" height="92" fill="#8a8a8a" stroke="#000" stroke-width="2"/>
+  <polygon points="44,40 102,40 96,22 50,22" fill="#555" stroke="#000" stroke-width="2"/>
+  <rect x="52" y="26" width="42" height="9" fill="#ddd" stroke="#000" stroke-width="1.5"/>
+  <rect x="48" y="16" width="50" height="7" fill="#333" stroke="#000" stroke-width="1.5"/>
+  <line x1="73" y1="16" x2="73" y2="4" stroke="#000" stroke-width="2"/>
+  <!-- a plane on the ground, half gone in the fog -->
+  <g stroke="#000" stroke-width="2.5">
+    <path d="M150 104 L360 98 Q384 98 392 104 Q384 110 360 110 L150 112 Z" fill="#9c9c9c"/>
+    <path d="M250 104 L300 104 L262 70 L246 70 Z" fill="#777"/>
+    <path d="M250 110 L300 108 L270 132 L256 132 Z" fill="#666"/>
+    <path d="M154 104 L176 104 L162 78 L150 78 Z" fill="#666"/>
+  </g>
+  <g fill="#fff" stroke="#000" stroke-width="1"><circle cx="330" cy="103" r="2.5"/><circle cx="318" cy="103" r="2.5"/><circle cx="306" cy="103" r="2.5"/><circle cx="222" cy="104" r="2.5"/><circle cx="210" cy="104" r="2.5"/></g>
+  <!-- runway with lights -->
+  <rect x="0" y="132" width="440" height="18" fill="#6e6e6e"/>
+  <g fill="#000"><rect x="20" y="139" width="30" height="4"/><rect x="90" y="139" width="30" height="4"/><rect x="160" y="139" width="30" height="4"/><rect x="230" y="139" width="30" height="4"/><rect x="300" y="139" width="30" height="4"/><rect x="370" y="139" width="30" height="4"/></g>
+  <!-- the fog over it all, thickest on both sides -->
+  <rect width="440" height="150" fill="url(#haze)"/>
+  <g fill="#fff" opacity="0.4"><ellipse cx="120" cy="60" rx="140" ry="22"/><ellipse cx="380" cy="80" rx="120" ry="18"/><ellipse cx="250" cy="40" rx="160" ry="14"/></g>
+</svg>

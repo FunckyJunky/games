@@ -124,6 +124,8 @@ struct Cfg {
   uint8_t alarmSnooze = 5;  // minutes
   // MUSIC (1.5): which picture of the sound (tap it to change)
   uint8_t musVis = 0;
+  // NEWS-CUBE 1.1: its buttons were set once (PWR screen, PWR twice SETUP, no tap wake)
+  uint8_t newsSetup = 0;
   // new settings go here, at the end
 };
 extern Cfg cfg;

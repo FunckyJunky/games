@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset="1" stop-color="#e8e8e8"/></linearGradient></defs>
+  <rect width="440" height="150" fill="url(#s)"/>
+  <!-- a low sun -->
+  <circle cx="350" cy="44" r="22" fill="#fff" stroke="#000" stroke-width="2.5"/>
+  <g stroke="#000" stroke-width="2.5"><line x1="350" y1="8" x2="350" y2="16"/><line x1="386" y1="44" x2="394" y2="44"/><line x1="306" y1="44" x2="314" y2="44"/><line x1="376" y1="18" x2="382" y2="12"/><line x1="324" y1="18" x2="318" y2="12"/></g>
+  <!-- hills and trees -->
+  <path d="M0 112 Q70 70 150 100 Q230 128 300 92 Q370 60 440 96 V150 H0 Z" fill="#6c6c6c" stroke="#000" stroke-width="2.5"/>
+  <g fill="#333" stroke="#000" stroke-width="1.5"><polygon points="60,96 70,70 80,96"/><polygon points="84,94 92,74 100,94"/><polygon points="318,90 328,64 338,90"/><polygon points="342,86 350,66 358,86"/><polygon points="250,106 258,86 266,106"/></g>
+  <!-- the cloud lying on the ground -->
+  <g fill="#fff" opacity="0.92">
+    <ellipse cx="70" cy="118" rx="110" ry="22"/><ellipse cx="210" cy="122" rx="120" ry="24"/><ellipse cx="370" cy="116" rx="110" ry="22"/>
+    <ellipse cx="140" cy="108" rx="70" ry="16"/><ellipse cx="300" cy="106" rx="70" ry="16"/>
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.5"><path d="M10 104 Q60 92 110 104 Q160 94 210 106"/><path d="M230 102 Q280 90 330 102 Q380 92 430 104"/></g>
+  <!-- little water droplets -->
+  <g fill="#555"><circle cx="40" cy="134" r="2"/><circle cx="96" cy="138" r="2"/><circle cx="150" cy="132" r="2"/><circle cx="220" cy="140" r="2"/><circle cx="290" cy="134" r="2"/><circle cx="360" cy="140" r="2"/><circle cx="410" cy="132" r="2"/></g>
+</svg>

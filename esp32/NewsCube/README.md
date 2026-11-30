@@ -13,6 +13,27 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.1
+
+- **Like an old newspaper:** paper-coloured pages, real newspaper type (Old Standard TT and a blackletter masthead,
+  both SIL Open Font License, built into the firmware: `ptext()`), and a halftone picture for every headline (maps
+  and drawings made for the paper, no press photos: `picture()`).
+- **A real front page:** the masthead with the weather and the time in its "ears", then a bar of topics (ALL, WORLD,
+  NL, SPORT, LEARN, ...). ALL: the lead story with its picture, every other headline in two columns, the weather and
+  the game of the day; scroll with your finger. A topic: just its stories, bigger, with their pictures and teasers.
+  Tap a story to open it. The topic you picked is remembered.
+- **Buttons:** - / + = the previous / next page (round and round). PWR = screen off / on; while it's off the touch
+  screen is off too (only a button wakes it). PWR twice = SETUP. Hold PWR = the power menu. (Set once; SETUP >
+  BUTTONS can change them.)
+- **Works all day without WiFi:** every morning from 06:05 the cube downloads the whole day by itself, also with the
+  screen off: the paper, every picture, the game of the day and the weather for 7 days hour by hour, into
+  C:\appdata\news\. Away from WiFi it opens straight in that paper; the weather shows the forecast for the hour
+  you're in. (With "WiFi while the screen is off: OFF" it turns WiFi on for the download and off again.) Weather
+  again every 2 hours while there's WiFi.
+- **SD card:** with a card in, every paper is kept on it: A:\NEWS\2026-11-30\ (C: keeps only the newest).
+- Web apps: `fsave(name, text)` / `fload(name)` (files up to 1 MB in the app's folder), `ptext ptextw pfont picture
+  clip` (public/cube/apps/README.md).
+
 ## New in 1.0.1
 
 - **Fix: "FROZE (TASK WDT) IN https"** right after the paper opened. Web apps' downloads (the app file itself, and
@@ -25,7 +46,7 @@ game of the day. NEWS-CUBE starts straight in it.
 
 | page | |
 |---|---|
-| COVER | good morning, the date, the weather now (big), rain / frost in words, today's line, how far you are |
+| FRONT PAGE | the masthead (weather, time, points), the date, topics; all the headlines (or one topic's), the weather and today's game |
 | WEATHER | a 48-hour timeline you drag: temperature curve, rain (chance + mm), day and night, icons every 3 hours; the next 5 days |
 | NEWS x 6 | the story's picture and teaser, ► PLAY its game (or JUST READ), then the headline, how you did, the story, the source |
 | LEARN x 3 | the same, with a surprising fact |
@@ -33,10 +54,10 @@ game of the day. NEWS-CUBE starts straight in it.
 | SCORE | today's points, a box per item, your streak, when the next paper comes |
 
 The weather (time, icon, temperature, chance of rain) is at the top of every page. Swipe left / right or - / + to turn
-pages; hold + = OK / PLAY; hold - = back to the cover (in a game: stop it). Story games: quiz, true or false (swipe,
+pages; hold + = OK / PLAY; hold - = back to the front page (in a game: stop it). Story games: quiz, true or false (swipe,
 tilt or - / +), guess the number (slider), put in order, word scramble, catch (tilt the basket). Points and the streak
-are kept on the cube (`save`). A new paper is fetched by itself once the date changes (every 20 minutes until it's
-there), the weather every 30 minutes. While you read, the screen may go to sleep as usual (`stayAwake(false)`); during
+are kept on the cube (`save`). The app reads the paper from the cube (C:\appdata\news, `fload`) and only asks error.blue
+when that isn't today's; what it downloads it keeps there too (`fsave`), so it also works offline on an ERROR-CUBE. While you read, the screen may go to sleep as usual (`stayAwake(false)`); during
 a game it stays on.
 
 ## How it's made
@@ -44,7 +65,8 @@ a game it stays on.
 ```
 NewsCube.ino          ERROR-CUBE's start-up, + no phone hotspot
 src/news/news_config.h  name, version, update address, NEWS_APP ("news")
-src/news/news.cpp     the start: the WiFi screen (scan, pick, password), then the NEWS web app
+src/news/news.cpp     the start: the WiFi screen (scan, pick, password; skipped with a saved WiFi), then the NEWS web
+                      app; the buttons (once); newsLoop(): the morning download (+ SD archive), from loop()
 src/apps, board, core, js, lib, net, ui   symlinks to ../ErrorCube/src (all of ERROR-CUBE)
 flash/                flash.bat + README.txt (go into NEWS-CUBE-flash.zip)
 test/wx.json          a saved weather answer for the simulator and tools/news-check.py

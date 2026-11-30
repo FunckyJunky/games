@@ -19,11 +19,13 @@ void cfgSave() {}
 void cfgFlushNow() {}
 void sndForceVolume(int) {}
 static std::string real(const char* p);
-void netDownload(const char* path, const char* file) {   // the site's files are in ../../public
-  std::string src = std::string("../../public") + path, dst = real(file);
-  if (src.find('?') != std::string::npos) src = src.substr(0, src.find('?'));   // "?v=2": a version for the cache
-  std::string cmd = "mkdir -p \"$(dirname '" + dst + "')\" && cp '" + src + "' '" + dst + "'";
-  S.dlState = system(cmd.c_str()) == 0 ? 2 : -1;
+void netDownload(const char* path, const char* file) {   // the site's files are in ../../public (or SIM_WEB)
+  std::string p = path; if (p.find('?') != std::string::npos) p = p.substr(0, p.find('?'));   // "?v=2": a version for the cache
+  std::string src = (getenv("SIM_WEB") ? std::string(getenv("SIM_WEB")) : std::string("../../public")) + p, dst = real(file);
+  if (p == "/api/news/weather" && getenv("SIM_WX")) src = getenv("SIM_WX");
+  std::string cmd = "mkdir -p \"$(dirname '" + dst + "')\" && cp '" + src + "' '" + dst + "' 2>/dev/null";
+  S.dlState = S.net == NET_UP && system(cmd.c_str()) == 0 ? 2 : -1;       // (no WiFi: fails, as on the cube)
+  if (getenv("SIM_FETCHLOG")) printf("DL %s -> %s %s\n", path, file, S.dlState == 2 ? "ok" : "FAILED");
 }
 void cfgReset() { cfg = Cfg(); }
 std::string root = "/tmp/cubesim", appsDir = "";
@@ -209,12 +211,15 @@ int netApps(AppInfo* out, int max) {
   return k;
 }
 void netAppsRefresh() {}
+void netSleepMode(int m) { if (getenv("SIM_FETCHLOG")) printf("WIFI SLEEP MODE %d\n", m); }
 int netAppGet(const char*) { return 2; }
 char* netAppSource(const char* id, size_t* n) {
   AppInfo a[32]; int k = netApps(a, 32);
   for (int i = 0; i < k; i++) if (!strcmp(a[i].id, id)) {
     std::string p = appsDir + "/" + a[i].file; FILE* f = fopen(p.c_str(), "rb"); if (!f) return nullptr;
-    fseek(f, 0, SEEK_END); long l = ftell(f); fseek(f, 0, SEEK_SET); char* b = (char*)malloc(l + 1); fread(b, 1, l, f); fclose(f); b[l] = 0; *n = l; return b;
+    fseek(f, 0, SEEK_END); long l = ftell(f); fseek(f, 0, SEEK_SET); char* b = (char*)malloc(l + 1); fread(b, 1, l, f); fclose(f); b[l] = 0; *n = l;
+    std::string c = std::string("/c/apps/") + id + ".js"; fsMkdir("/c/apps"); fsWrite(c.c_str(), (const uint8_t*)b, l);   // the cube keeps a copy
+    return b;
   }
   return nullptr;
 }
@@ -239,6 +244,7 @@ void netFetch(int id, const char* path) {
   else if (getenv("SIM_WEB") && p.find("..") == std::string::npos) f = std::string(getenv("SIM_WEB")) + p;
   FILE* fp = f.empty() ? nullptr : fopen(f.c_str(), "rb");
   SimFetch r = {id, 404, strdup("")};
+  if (S.net != NET_UP) { if (fp) fclose(fp); fp = nullptr; r.status = 0; }   // no WiFi: 0, as on the cube
   if (fp) {
     fseek(fp, 0, SEEK_END); long l = ftell(fp); fseek(fp, 0, SEEK_SET);
     free(r.body); r.body = (char*)malloc(l + 1); l = fread(r.body, 1, l, fp); r.body[l] = 0; fclose(fp); r.status = 200;
