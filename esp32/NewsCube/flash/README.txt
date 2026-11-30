@@ -9,8 +9,12 @@ INSTALL
 FIRST START
   No WiFi yet? The cube shows the WiFi networks it finds: tap yours, type the
   password on the cube. The paper opens as soon as it's connected.
-  Swipe left / right (or - / +) through the pages. Hold - : back to the cover;
-  on the cover: the ERROR-DOS menu (everything ERROR-CUBE has; NEWS is in WEB).
+  The front page: all headlines, topics at the top (tap one), THE NEWSREEL.
+  - / + or swipe: the previous / next page. Hold - : back to the front page;
+  on the front page: the ERROR-DOS menu (everything ERROR-CUBE has).
+  PWR: screen off / on (touch is off while the screen is off). PWR twice: SETUP.
+  Every morning from 06:05 it downloads the whole day: works all day without WiFi.
+  With an SD card in, every paper is kept on it (A:\NEWS\).
 
 FILES (offsets)
   bootloader.bin  0x0
