@@ -13,7 +13,7 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
-## New in 1.2
+## New in 1.2 (1.2.1)
 
 - **Only the paper.** No ERROR-DOS at all: no boot text, no menu, no apps, no glitches, scanlines or 3D effects, no
   chat or messages. It starts with the masthead and opens the paper; the only other screens are its own, in the
@@ -25,6 +25,7 @@ game of the day. NEWS-CUBE starts straight in it.
   error.blue makes the voices each morning (/api/news/say, Workers AI) and the cube downloads them with the paper
   (C:\appdata\news\DATE_<id>.mp3, ~40 s each), so they work offline too.
 - Web apps: `aplay(name)`, `apause(on)`, `astate()`, `fsize(name)`.
+- 1.2.1: right after the start it fetches what the paper on the cube is missing (e.g. the voices, the first time).
 
 ## New in 1.1.1
 

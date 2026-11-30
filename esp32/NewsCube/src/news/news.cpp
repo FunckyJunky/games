@@ -314,6 +314,7 @@ Screen* newsStart() { newsDefaults(); return new NewsHome(); }
 // With an SD card in, every paper is also kept on it: A:\NEWS\2026-11-30\ (C: keeps only the last one).
 #define NDIR "/c/appdata/" NEWS_APP
 static char haveDate[11] = "", gotDate[11] = "";
+static bool fillDue = false;                    // the paper on the cube misses some of its files (e.g. the voices)
 static char lat[12] = "52.149", lon[12] = "12.846";
 static bool started = false, dlMine = false, wokeWifi = false;
 static int phase = 0;                           // 0 waiting, 1 the paper, 2 its files, 3 the weather
@@ -488,7 +489,12 @@ static void newsApp(uint32_t now) {
 // from loop() (NewsCube.ino), also with the screen off
 void newsLoop() {
   uint32_t now = msNow();
-  if (!started) { started = true; readPaper(NDIR "/day.json", haveDate, nullptr); }
+  if (!started) {
+    started = true;
+    std::vector<std::string> need;
+    if (readPaper(NDIR "/day.json", haveDate, &need))
+      for (auto& f : need) { char nm[56], pth[120]; if (cacheName(f.c_str(), nm, sizeof(nm))) { snprintf(pth, sizeof(pth), NDIR "/%s", nm); if (fsSize(pth) <= 0) fillDue = true; } }
+  }
   newsApp(now);
   if (dlMine) {
     if (S.dlState == 1) return;
@@ -513,7 +519,7 @@ void newsLoop() {
   char want[11];
   if (t.tm_hour * 60 + t.tm_min >= 6 * 60 + 5) strftime(want, sizeof(want), "%Y-%m-%d", &t);   // from 06:05: today's
   else { struct tm y = t; y.tm_mday -= 1; y.tm_isdst = -1; mktime(&y); strftime(want, sizeof(want), "%Y-%m-%d", &y); }
-  bool dayDue = strcmp(haveDate, want) < 0 && (int32_t)(now - nextTry) >= 0;
+  bool dayDue = (strcmp(haveDate, want) < 0 || fillDue) && (int32_t)(now - nextTry) >= 0;
   bool wxDue = (!wxAt || now - wxAt > 2 * 3600000UL) && (int32_t)(now - wxNext) >= 0;
   if (!dayDue && !wxDue) { wifiBack(); return; }
   if (!cfg.wifiOn || cfg.offline) return;
@@ -525,7 +531,7 @@ void newsLoop() {
   }
   if (S.dlState == 1) return;
   if (dayDue) {
-    dayRun = true; phase = 1;
+    dayRun = true; phase = 1; fillDue = false;
     if (!startDl(std::string("/news/today.json?t=") + std::to_string(now), "day.new")) { phase = 0; dayRun = false; }
     else nextTry = now + 10 * 60000;                     // if this isn't today's paper yet: again in 10 minutes
   } else {
