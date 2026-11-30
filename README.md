@@ -59,6 +59,15 @@ public/                 the website
                         SPOT: point at a player you can see and the compass fixes their direction (mutual spots averaged,
                         fades after 3 min). Steps + compass move you between GPS fixes (dead reckoning)
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
+  flight/               FLIGHT (error.blue/flight, ONLINE tab, logo `flight`): the Real World drone game on one screen.
+                        index.html = the remote (DJI Fly style: telemetry, map window, rails, settings, album) with the
+                        3D view (3d.html?ctl&single, three.js) in an iframe behind it; touch sticks are a virtual gamepad
+                        ("Touch sticks") so stick modes, flips and expo apply. Phone sensors are read on the top page and
+                        passed to 3d.html (earth.phone.orient / motion / gps): LOOK AROUND (gyro), TILT TO FLY, MATCH REAL
+                        NORTH (deviceorientationabsolute / webkitCompassHeading), step walking (accelerometer), GPS dot on
+                        the map + WALK WITH YOUR REAL POSITION. Live weather from Open-Meteo. Generated files: built from
+                        the XREAL "Real World" project (build_realworld.py + flight/build_flight.py), so a change there
+                        and a rebuild replaces them
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
                         (manifest.webmanifest, icons, /sw.js; SET → FULL SCREEN / INSTALL APP, iPhone: Add to Home Screen): the 150 m around you, rebuilt from OpenStreetMap as a glitchy low-poly neon
                         city. GPS = where you are, phone sensors = where you look (or drag), FREE = walk with the stick/WASD.

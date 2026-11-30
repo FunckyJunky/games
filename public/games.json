@@ -50,6 +50,16 @@
     "logo": "zone"
   },
   {
+    "id": "flight",
+    "title": "Flight",
+    "dos": "FLIGHT",
+    "description": "Fly a DJI-style drone anywhere on Earth, built in 3D from real map data, with live local weather. Touch sticks like a DJI remote, tilt the phone to fly or turn it to look around, compass north and GPS (walk with your real position). Photos, videos, QuickShots, FPV filters. Best as a full screen app, held sideways.",
+    "path": "flight/",
+    "folder": "online",
+    "added": "2026-11-30T07:45",
+    "logo": "flight"
+  },
+  {
     "id": "mistwalkers",
     "title": "Mistwalkers",
     "dos": "MISTWALK",
