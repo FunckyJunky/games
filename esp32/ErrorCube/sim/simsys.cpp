@@ -213,6 +213,8 @@ int netApps(AppInfo* out, int max) {
 void netAppsRefresh() {}
 void netSleepMode(int m) { if (getenv("SIM_FETCHLOG")) printf("WIFI SLEEP MODE %d\n", m); }
 int netAppGet(const char*) { return 2; }
+int netAppNewer(const char*) { return getenv("SIM_APPNEW") ? 1 : 0; }
+void netAppRefetch(const char*) { if (getenv("SIM_FETCHLOG")) printf("APP REFETCH\n"); unsetenv("SIM_APPNEW"); }
 char* netAppSource(const char* id, size_t* n) {
   AppInfo a[32]; int k = netApps(a, 32);
   for (int i = 0; i < k; i++) if (!strcmp(a[i].id, id)) {

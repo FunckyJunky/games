@@ -300,10 +300,37 @@ static void stepNext() {
   if (phase == 3) startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.json");
 }
 
+// The app itself (public/cube/apps/news.js) is kept on the cube too (C:\apps\news.js) and opens before WiFi is
+// up. So once apps.json is here: a newer version on error.blue is downloaded, and the paper restarts with it, at
+// once in the first 3 minutes after the start, else the next time the screen goes off. apps.json again every 6 hours.
+static int appSt = 0;                 // 0 check, 1 downloading, 2 restart the paper with it
+static uint32_t appAt = 0, appsAskAt = 0;
+static void newsApp(uint32_t now) {
+  if (appSt == 1) {
+    int st = netAppGet(NEWS_APP);
+    if (st == 2) { appSt = 2; printf("[paper] the new NEWS app is on the cube\n"); }
+    else if (st < 0) { appSt = 0; appAt = now + 10 * 60000; }
+    return;
+  }
+  if (appSt == 2) {
+    if (now > 180000 && uiAwake()) return;               // not in the middle of reading: at the next screen-off
+    appSt = 0;
+    if (jsRunning() && !strcmp(jsAppId(), NEWS_APP)) { uiBack(); uiOpen(makeWebApp(NEWS_APP, "NEWS")); }
+    return;
+  }
+  if (S.net != NET_UP || (int32_t)(now - appAt) < 0) return;
+  appAt = now + 5000;
+  if (!appsAskAt || now - appsAskAt > 6 * 3600000UL) { appsAskAt = now | 1; netAppsRefresh(); }
+  int k = netAppNewer(NEWS_APP);
+  if (k < 0) netAppsRefresh();                             // (at most once a minute)
+  else if (k == 1) { netAppRefetch(NEWS_APP); appSt = 1; }
+}
+
 // from loop() (NewsCube.ino), also with the screen off
 void newsLoop() {
   uint32_t now = msNow();
   if (!started) { started = true; readPaper(NDIR "/day.json", haveDate, nullptr); }
+  newsApp(now);
   if (dlMine) {
     if (S.dlState == 1) return;
     dlMine = false; stepDone(S.dlState == 2);

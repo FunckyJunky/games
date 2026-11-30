@@ -13,6 +13,14 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.1.1
+
+- **Always the newest NEWS app.** The cube keeps the app (C:\apps\news.js) and opens it before WiFi is up, so a cube
+  that had the old app kept showing it. Now, once WiFi is up, it compares its copy with error.blue's apps.json and
+  downloads a newer one, then restarts the paper with it (straight away in the first 3 minutes, otherwise the next
+  time the screen goes off). It checks again every 6 hours.
+- After SETUP (PWR twice) the paper starts again (it showed THE APP STOPPED).
+
 ## New in 1.1
 
 - **Like an old newspaper:** paper-coloured pages, real newspaper type (Old Standard TT and a blackletter masthead,

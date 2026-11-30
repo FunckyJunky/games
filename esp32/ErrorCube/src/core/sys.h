@@ -323,6 +323,8 @@ struct AppInfo { char id[24], name[24], info[48], file[64], v[8]; uint32_t color
 int netApps(AppInfo* out, int max);           // the list; -1 = still loading, -2 = can't get it (no WiFi)
 void netAppsRefresh();
 int netAppGet(const char* id);                // 2 = ready on the cube, 1 = downloading, 0 = started, -1 = failed
+int netAppNewer(const char* id);              // 1 = error.blue has another version, 0 = same, -1 = apps.json not here yet
+void netAppRefetch(const char* id);           // download it again (netAppGet: 1, then 2 / -1)
 char* netAppSource(const char* id, size_t* n);   // the downloaded JavaScript (malloc'd: free it)
 void netAppSend(const char* id, const char* json);   // an app talks to the control page
 bool netAppMsg(char* out, size_t n);          // a message for the running app from the control page

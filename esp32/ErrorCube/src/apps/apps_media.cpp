@@ -17,7 +17,8 @@ struct WebApp : Screen {
   bool fullScreen() override { return state == 1; }
   bool noSwipeBack() override { return state == 1; }
   bool keepAwake() override { return state == 1 && jsWantsAwake(); }
-  void enter() override { startAt = msNow(); netReportProg(title); }
+  // back from a screen on top (SETUP, ...): leave() stopped the app, so it starts again (1.1.1)
+  void enter() override { startAt = msNow(); netReportProg(title); if (state == 1 && !jsRunning()) state = 0; }
   void leave() override { jsStop(); free(canvas); canvas = nullptr; }
   void start() {
     size_t n = 0;

@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.1",
+  "ver": "1.1.1",
   "path": "/news/flash/news.bin",
-  "size": 2938784,
-  "md5": "9255ef4c0bfce6cd8e60571da8b73bf7",
-  "notes": "1.1: a real newspaper (newspaper type, halftone pictures, a front page with all the headlines and topics), buttons: - / + pages, PWR screen off (touch off too), PWR twice SETUP; the whole day's paper is downloaded every morning (06:05), so it works all day without WiFi; with an SD card every paper is kept on it",
-  "date": "2026-11-30T22:59Z"
+  "size": 2939408,
+  "md5": "1c025334aa928f3a76dbb1140efa3fb9",
+  "notes": "1.1.1: always the newest NEWS app (the cube got the new newspaper app only if it asked error.blue first; now it checks after the start and restarts the paper with it); the paper starts again after SETUP (PWR twice)",
+  "date": "2026-11-30T23:07Z"
 }

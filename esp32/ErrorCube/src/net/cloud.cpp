@@ -552,6 +552,23 @@ int netAppGet(const char* id) {
   post(J_APPGET, 0, id);
   return 1;
 }
+// the cube's copy of an app against apps.json: 1 = error.blue has another version, 0 = the same (or not listed),
+// -1 = apps.json isn't here yet (netAppsRefresh). NEWS-CUBE opens its app before apps.json arrives (also offline),
+// so it asks this afterwards and gets the new one (1.1.1)
+int netAppNewer(const char* id) {
+  if (nApps < 0) return -1;
+  AppInfo a; if (!appInfo(id, a)) return 0;
+  char vf[64], v[8] = ""; size_t n = 0;
+  snprintf(vf, sizeof(vf), "/c/apps/%s.v", id);
+  if (fsRead(vf, (uint8_t*)v, 7, n)) v[n] = 0;
+  return strcmp(v, a.v) ? 1 : 0;
+}
+// download it again: netAppGet() says 1 until it's on the cube (2) or failed (-1)
+void netAppRefetch(const char* id) {
+  if (nApps < 0) return;
+  LOCK(); AppDl* d = dl(id, true); bool busy = d->st == 1; if (!busy) d->st = 1; UNLOCK();
+  if (!busy) post(J_APPGET, 0, id);
+}
 char* netAppSource(const char* id, size_t* n) {
   char f[64]; snprintf(f, sizeof(f), "/c/apps/%s.js", id);
   FILE* fp = fopen(f, "rb"); if (!fp) return nullptr;
