@@ -214,5 +214,15 @@
     "folder": "apps",
     "logo": "lamp",
     "added": "2026-11-26T20:30"
+  },
+  {
+    "id": "beat-cube",
+    "title": "Beat-Cube",
+    "dos": "BEATCUBE",
+    "description": "Four tracks that listen. Hold BEAT: it hears the music around you or your finger drumming, finds the BPM and the style and puts the drums in the bars. Hold BASS, CHORDS or MELODY: the notes go on the beat, in the key and on the chords. Pick styles, kits and instruments, or leave them on AUTO. Export WAV + MIDI.",
+    "path": "beat/",
+    "folder": "apps",
+    "logo": "beat",
+    "added": "2026-11-30T22:45"
   }
 ]

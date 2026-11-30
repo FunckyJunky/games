@@ -173,6 +173,11 @@ public/                 the website
                         share link = #base64(settings). Tests: node tools/lamp-show-test.mjs
   lamp/lamp.css         the shared look of the lamp games; lamp.js also has LampDriver (sends one step at a time, waits for
                         the board's "sent") and LampKit (link + driver + the HUD lamp pill / SYNC / code box)
+  beat/                 BEAT-CUBE (error.blue/beat, APPS tab, logo `beat`): four tracks that listen. Hold BEAT: the music around
+                        you or finger drumming -> BPM, bar, style, drums in the bars (the loop starts in time with the music).
+                        Hold BASS / CHORDS / MELODY: notes on the beat, in the key, on the chords; AUTO sounds closest to what
+                        was heard. Pads and keys stand in where there is no microphone. Export WAV + MIDI (.zip).
+                        One built file: edit tools/beatcube/src and run `python3 tools/beatcube/build.py` (see its README)
   pocket/               pocket.DOS (error.blue/pocket): the menu.js and apps the ESP32-S3 1.47" LCD board downloads and runs
                         (Duktape), played the same way in the browser; listed in apps.json (bump v to make boards fetch again).
                         apps/walk.js = DOT WALK: a 3D night walk through a little town drawn as a dot matrix (53 x 28 dots:
@@ -204,6 +209,7 @@ src/funda.js            FUNDA WATCH: reads funda.nl (app API, website as fallbac
 src/news.js             NEWS: /api/news/weather (Open-Meteo, compact, cached 20 min) for the cube's morning paper
 src/buren.js            FUNDA WATCH neighbours: houses within 150 m, building outlines, WOZ values
 tools/soundrooms.mjs    makes the radio track lists (runs before every deploy)
+tools/beatcube/         the source of BEAT-CUBE (error.blue/beat): build.py puts it together into public/beat/index.html
 wrangler.jsonc          Cloudflare settings (database, rooms)
 ```
 
@@ -225,7 +231,7 @@ wrangler.jsonc          Cloudflare settings (database, rooms)
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

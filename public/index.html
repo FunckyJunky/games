@@ -858,7 +858,36 @@ function sceneFlight(t, seg) {
   seg.push([[gx - 0.9, 0.02, gz - 0.6], [gx + 0.9, 0.02, gz - 0.6]], [[gx + 0.9, 0.02, gz - 0.6], [gx + 0.9, 0.02, gz + 0.6]], [[gx + 0.9, 0.02, gz + 0.6], [gx - 0.9, 0.02, gz + 0.6]], [[gx - 0.9, 0.02, gz + 0.6], [gx - 0.9, 0.02, gz - 0.6]]);
   return { yaw: t * 0.1, pitch: 0.42, dist: 11.5, ty: 1.7 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp };
+function sceneBeat(t, seg, quads) {
+  // BEAT-CUBE: sound comes in from the left, the cube pumps on the beat with its four tracks stepping along on top,
+  // and a wave goes out on the right
+  for (let i = -2; i <= 2; i++) seg.push([[-4.5, 0, i * 1.1], [4.5, 0, i * 1.1]]);
+  for (let i = -4; i <= 4; i++) seg.push([[i * 1.125, 0, -2.2], [i * 1.125, 0, 2.2]]);
+  const bt = t * 1.9, ph = bt % 1, s = 2.1 * (1 + 0.1 * Math.exp(-ph * 7)), cy = 0.05 + s / 2, ry = 0.5;
+  cubeEdges(0, cy, 0, s, s, s, ry, seg);
+  const T = (x, y, z) => { const q = rotY([x, y, z], ry); return [q[0], q[1], q[2]]; };
+  // the four tracks on the top face: beat, bass, chords, melody; the lit step runs across
+  const PAT = [[1, 0, 1, 1], [1, 1, 0, 1], [1, 0, 0, 0], [0, 1, 1, 0]], col = Math.floor(bt) % 4, top = cy + s / 2 + 0.01, c = s / 4;
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+    const x0 = -s / 2 + k * c + 0.06, z0 = -s / 2 + r * c + 0.06, w = c - 0.12;
+    const p = [T(x0, top, z0), T(x0 + w, top, z0), T(x0 + w, top, z0 + w), T(x0, top, z0 + w)];
+    seg.push([p[0], p[1]], [p[1], p[2]], [p[2], p[3]], [p[3], p[0]]);
+    if (k === col && PAT[r][k]) quads.push({ p, alpha: 1 }); else if (k === col) quads.push({ p, alpha: 0.3 }); else if (PAT[r][k]) quads.push({ p, alpha: 0.2 });
+  }
+  // sound in: rings of a wave travelling to the cube
+  for (let k = 0; k < 4; k++) {
+    const x = -4.4 + ((t * 0.9 + k / 4) % 1) * 2.8, R = 0.25 + (x + 4.4) * 0.2, N = 14;
+    for (let j = 0; j < N; j++) { const a0 = j / N * 6.2832, a1 = (j + 1) / N * 6.2832; seg.push([[x, cy + Math.cos(a0) * R, Math.sin(a0) * R], [x, cy + Math.cos(a1) * R, Math.sin(a1) * R]]); }
+  }
+  // the beat out: a wave that jumps on each beat
+  let prev = null;
+  for (let j = 0; j <= 28; j++) {
+    const x = 1.75 + j * 0.095, a = (0.25 + 0.55 * Math.exp(-ph * 4)) * Math.exp(-j / 30), y = cy + Math.sin(j * 0.9 - t * 9) * a, q = [x, y, 0];
+    if (prev) seg.push([prev, q]); prev = q;
+  }
+  return { yaw: -0.12 + Math.sin(t * 0.3) * 0.12, pitch: 0.45, dist: 9.2, ty: 1.1 };
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
