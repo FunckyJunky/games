@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.4';
+var APPV = '3.5';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -217,7 +217,7 @@ function loadPic(path, first) {
 function pic(path) { var o = path && PICS[path]; return o && typeof o == 'object' ? o : null; }
 
 // ------------------------------------------------------------------ the pages
-var CATC = { WORLD: 0x2c4a78, NETHERLANDS: 0xb4561b, NL: 0xb4561b, EUROPE: 0x2c4a78, TECH: 0x2f6b3a, SCIENCE: 0x2f6b3a, SPACE: 0x7d2c5a,
+var CATC = { WORLD: 0x2c4a78, UKRAINE: 0x1d5fa0, NETHERLANDS: 0xb4561b, NL: 0xb4561b, EUROPE: 0x2c4a78, TECH: 0x2f6b3a, SCIENCE: 0x2f6b3a, SPACE: 0x7d2c5a,
   SPORT: 0x2f6b3a, CLIMATE: 0x2f6b3a, MONEY: 0xa8740f, CULTURE: 0x7d2c5a, LEARN: 0x7d2c5a, HEALTH: 0xa3281f };
 var GSHORT = { quiz: 'QUIZ', truefalse: 'TRUE OR FALSE', guess: 'GUESS', order: 'IN ORDER', scramble: 'SCRAMBLE', catch: 'CATCH' };
 function prepItem(it, kind, n, of) {
@@ -451,7 +451,7 @@ function mkTrueFalse(g) {
     var lf = dx < -30 || (res && !res.v), rt = dx > 30 || (res && res.v);
     btn('← FALSE', 40, 344, 190, 50, lf, RED);
     btn('TRUE →', 250, 344, 190, 50, rt, GR);
-    PT('swipe, tilt, or press − / +', 240, 402, INK2, ITAL, 1);
+    PT('swipe, tilt, or press - / +', 240, 402, INK2, ITAL, 1);
   };
   o.touch = function (t, x, y) {
     if (res) return;
@@ -614,7 +614,7 @@ function mkCatch(g) {
       var w = words[k]; w.y += w.v * dt / 1000;
       if (w.y + 28 >= 388 && w.y < 410 && w.x + w.w > bx - 70 && w.x < bx + 70) {
         if (w.ok) { score += 15; caught++; tone(990, 50, 70); } else { score -= 10; wrong++; tone(180, 120, 80); }
-        flash.push({ x: w.x + w.w / 2, y: 362, s: w.ok ? '+15' : '−10', c: w.ok ? GR : RED, at: T }); words.splice(k, 1);
+        flash.push({ x: w.x + w.w / 2, y: 362, s: w.ok ? '+15' : '-10', c: w.ok ? GR : RED, at: T }); words.splice(k, 1);
       } else if (w.y > 440) words.splice(k, 1);
     }
     for (var f = flash.length - 1; f >= 0; f--) if (T - flash[f].at > 700) flash.splice(f, 1);
@@ -870,7 +870,7 @@ function reelTouch(type, x, y) {
 // columns, then the weather and the game of the day. A topic = only its stories, bigger, each with a bit of its
 // picture and its teaser. Tap a story: its page (play or read). - / +: page by page as always; BACK: here again.
 var fpSec = 'ALL', fpOff = 0, FP = null, chips = [], chipOff = 0, FPT = 131, FPB = 452;
-var CHIP = { NETHERLANDS: 'NL', SCIENCE: 'SCIENCE', CULTURE: 'CULTURE' };
+var CHIP = { NETHERLANDS: 'NL', UKRAINE: 'UA', SCIENCE: 'SCIENCE', CULTURE: 'CULTURE' };
 function secOf(it) { return it.kind == 'learn' ? 'LEARN' : it.cat; }
 function sections() {
   var s = ['ALL'], its = items();
@@ -941,7 +941,10 @@ function kicker(it, x, y, w) {
 function drawChips(y) {
   var sc = sections(), x = 0, i;
   chips = [];
-  for (i = 0; i < sc.length; i++) { var l = CHIP[sc[i]] || sc[i], w = PW(l, BOLD) + 18; chips.push({ s: sc[i], l: l, x: x, w: w }); x += w + 4; }
+  var pad = 18, lw = 0;                          // narrower chips when there are many topics
+  for (i = 0; i < sc.length; i++) lw += PW(CHIP[sc[i]] || sc[i], BOLD) + 4;
+  if (lw + pad * sc.length > 424) pad = Math.max(8, Math.floor((424 - lw) / sc.length));
+  for (i = 0; i < sc.length; i++) { var l = CHIP[sc[i]] || sc[i], w = PW(l, BOLD) + pad; chips.push({ s: sc[i], l: l, x: x, w: w }); x += w + 4; }
   var tw = x - 4, sel = 0;
   for (i = 0; i < chips.length; i++) if (chips[i].s == fpSec) sel = i;
   if (tw <= 420) chipOff = (420 - tw) / 2 * -1;
@@ -1194,7 +1197,7 @@ function drawGamePage() {
   for (var i = 0; i < how.length; i++) PT(how[i], 30, y + i * STEP[ITAL], INK, ITAL, 0);
   var by = Math.max(394, Math.min(408, y + how.length * STEP[ITAL] + 4));
   dgBtn[1] = by;
-  if (DG) { btn('» PLAY', dgBtn[0], by, 140, 40, (T / 600 | 0) % 2, RED); PT('hold − or tap × to stop', 452, by + 8, INK2, ITAL, 2); }
+  if (DG) { btn('» PLAY', dgBtn[0], by, 140, 40, (T / 600 | 0) % 2, RED); PT('hold - or tap × to stop', 452, by + 8, INK2, ITAL, 2); }
   else PT(dgErr ? 'It didn\'t load: ' + cut(dgErr, 30) : (dgBusy ? 'Loading the game…' : 'No game today'), 30, by + 8, dgErr ? RED : INK2, ITAL, 0);
 }
 function dgCall(fn, a, b, c) {
@@ -1269,7 +1272,7 @@ function draw() {
       PT('Game over', 240, 156, INK, HEAD, 1);
       PT('' + dgResult, 240, 194, INK, BIG, 1);
       PT(dgResult >= prog.game ? 'your best today!' : 'best today: ' + prog.game, 240, 274, RED, ITAL, 1);
-      PT('tap: play again · hold − to stop', 240, 310, INK2, ITAL, 1);
+      PT('tap: play again · hold - to stop', 240, 310, INK2, ITAL, 1);
     }
     return;
   }

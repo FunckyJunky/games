@@ -144,6 +144,13 @@ def check_pack(date):
     if len(set(ids)) != len(ids): err('ids must be unique')
     for i, it in enumerate(news): check_item(f'news[{i}] {it.get("id")}', it, 'news')
     for i, it in enumerate(learn): check_item(f'learn[{i}] {it.get("id")}', it, 'learn')
+    # the mix (DAILY.md): the war in Ukraine, world, the Netherlands, tech; never sport
+    cats = [str(x.get('cat', '')).upper() for x in news]
+    if any(c == 'SPORT' or x.get('icon') == 'sport' for c, x in zip(cats, news)): err('no sport stories (the paper has TECH instead)')
+    if 'UKRAINE' not in cats: err('no story about the war in Ukraine ("cat": "UKRAINE")')
+    if 'TECH' not in cats: err('no tech story ("cat": "TECH")')
+    for c in ('WORLD', 'NETHERLANDS'):
+        if c not in cats: warn(f'no {c} story')
     types = [x.get('game', {}).get('type') for x in news]
     if len(news) >= 4 and len(set(types)) < 3: warn('the stories use fewer than 3 kinds of game: mix them')
     g = d.get('game')

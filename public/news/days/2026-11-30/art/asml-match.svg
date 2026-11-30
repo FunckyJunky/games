@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#f2f2f2"/>
+  <!-- a silicon wafer full of chips -->
+  <circle cx="96" cy="76" r="60" fill="#c8c8c8" stroke="#000" stroke-width="3"/>
+  <g stroke="#555" stroke-width="1.5">
+    <line x1="48" y1="40" x2="144" y2="40"/><line x1="40" y1="58" x2="152" y2="58"/><line x1="37" y1="76" x2="155" y2="76"/>
+    <line x1="40" y1="94" x2="152" y2="94"/><line x1="48" y1="112" x2="144" y2="112"/>
+    <line x1="60" y1="24" x2="60" y2="128"/><line x1="78" y1="18" x2="78" y2="134"/><line x1="96" y1="16" x2="96" y2="136"/>
+    <line x1="114" y1="18" x2="114" y2="134"/><line x1="132" y1="24" x2="132" y2="128"/>
+  </g>
+  <path d="M86 135 h20" stroke="#000" stroke-width="4"/>
+  <!-- a light beam through a lens onto the wafer: how the machines print chips -->
+  <path d="M250 6 L300 6 L282 60 L268 60 Z" fill="#e6e6e6" stroke="#000" stroke-width="2"/>
+  <ellipse cx="275" cy="64" rx="28" ry="7" fill="#9a9a9a" stroke="#000" stroke-width="2"/>
+  <path d="M262 70 L288 70 L278 104 L272 104 Z" fill="#ffffff" stroke="#000" stroke-width="2"/>
+  <!-- the machine -->
+  <rect x="200" y="104" width="150" height="34" fill="#7a7a7a" stroke="#000" stroke-width="3"/>
+  <rect x="214" y="112" width="122" height="8" fill="#c8c8c8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="226" cy="129" r="3" fill="#000"/><circle cx="238" cy="129" r="3" fill="#000"/>
+  <!-- a chip with its pins -->
+  <rect x="362" y="44" width="56" height="56" fill="#333" stroke="#000" stroke-width="3"/>
+  <rect x="374" y="56" width="32" height="32" fill="#9a9a9a" stroke="#000" stroke-width="2"/>
+  <g stroke="#000" stroke-width="3">
+    <line x1="370" y1="36" x2="370" y2="44"/><line x1="384" y1="36" x2="384" y2="44"/><line x1="398" y1="36" x2="398" y2="44"/><line x1="412" y1="36" x2="412" y2="44"/>
+    <line x1="370" y1="100" x2="370" y2="108"/><line x1="384" y1="100" x2="384" y2="108"/><line x1="398" y1="100" x2="398" y2="108"/><line x1="412" y1="100" x2="412" y2="108"/>
+    <line x1="354" y1="52" x2="362" y2="52"/><line x1="354" y1="66" x2="362" y2="66"/><line x1="354" y1="80" x2="362" y2="80"/><line x1="354" y1="94" x2="362" y2="94"/>
+    <line x1="418" y1="52" x2="426" y2="52"/><line x1="418" y1="66" x2="426" y2="66"/><line x1="418" y1="80" x2="426" y2="80"/><line x1="418" y1="94" x2="426" y2="94"/>
+  </g>
+</svg>

@@ -7,8 +7,15 @@ Everything happens in the games repo (github.com/FunckyJunky/games, error.blue d
 ## Settings (change these to change the paper)
 
 - **Language:** English. Plain, friendly, clear sentences for an adult who likes games. No jargon.
-- **News mix:** 6 stories: **3 world + 3 Netherlands** (one Dutch story may be sport or culture). At least one story
-  that is light or good news. Only things that happened or were reported in the **last 24-36 hours**.
+- **News mix:** 7 stories, in this order of topics (the first story is the lead: the most important one of the day):
+  - **1 about the war in Ukraine** (`"cat": "UKRAINE"`): the most important development of the last day (diplomacy,
+    the front, attacks, aid). Factual and neutral, no graphic detail; its game is about facts (places, who said
+    what, dates), never about casualties.
+  - **2 world** (`WORLD`), **3 Netherlands** (`NETHERLANDS`: news, society, culture, weather, money).
+  - **1 tech** (`TECH`): technology, AI, internet, phones, chips (ASML!), space tech, gadgets; Dutch or world.
+  - **No sport.** Never a sport story (the checker refuses `SPORT`).
+  At least one story that is light or good news. Only things that happened or were reported in the **last 24-36
+  hours**.
 - **Weather place:** Mühlenfließ, Brandenburg, Germany: `"place": {"name": "Mühlenfließ", "lat": 52.149, "lon": 12.846}`
   (the cube gets the weather itself from /api/news/weather; you only write the place).
 - **Things to learn:** 3 surprising, true, checkable facts (science, nature, space, history, the human body, Dutch or
@@ -35,6 +42,9 @@ Read the last 14 papers' names and game names so you don't repeat them:
   for details of the stories you pick.
 - World: WebFetch `https://www.aljazeera.com/news/`, WebSearch (Reuters, BBC, RTÉ, AP, Euronews...). Some sites are
   blocked (apnews.com, theguardian.com): use search results instead.
+- Ukraine: WebSearch "Ukraine war news <date>" (Kyiv Independent, Kyiv Post, Al Jazeera, Reuters, BBC); numbers (drones,
+  attacks) only when two sources agree.
+- Tech: nltimes.nl (Tech / Business tags), tweakers.net, The Verge, Ars Technica, Techmeme, WebSearch "tech news <date>".
 - For each story get at least the basic facts from one solid source; check numbers you use in a game against a
   second source when you can. If sources disagree on a number, don't build a game on it.
 - Pick a good mix: not 6 heavy stories. Avoid gore and graphic detail; be neutral on politics (what happened, who
@@ -51,7 +61,7 @@ example. The fields:
   "place": {"name": "Mühlenfließ", "lat": 52.149, "lon": 12.846},
   "hello": "one line about today, at most 2 lines of 28 letters",
   "news": [ {
-      "id": "short-id", "cat": "WORLD | NETHERLANDS | SPORT | TECH | SCIENCE | CLIMATE | MONEY | CULTURE | EUROPE | SPACE",
+      "id": "short-id", "cat": "UKRAINE | WORLD | NETHERLANDS | TECH (exactly the mix above; never SPORT)",
       "icon": "see the list below",
       "teaser": "makes you want to play, without giving the answer away (max 3 lines of 28)",
       "headline": "max 3 lines of 21 letters, plain letters",

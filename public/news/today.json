@@ -1,7 +1,7 @@
 {
   "v": 1,
   "date": "2026-11-30",
-  "made": "2026-11-30T22:40+01:00",
+  "made": "2026-12-01T01:00+01:00",
   "lang": "en",
   "place": {
     "name": "Mühlenfließ",
@@ -40,6 +40,63 @@
         ]
       },
       "pic": "/news/days/2026-11-30/spain-vote.pic"
+    },
+    {
+      "id": "ukraine-sea",
+      "cat": "UKRAINE",
+      "icon": "ship",
+      "teaser": "Ukraine hit Russian ships far from the front. True or false?",
+      "headline": "Germany and Italy warn about war at sea",
+      "summary": "German Chancellor Friedrich Merz and Italian Prime Minister Giorgia Meloni met in Rome on Monday. Both said they worry the war could spread, after Ukraine attacked Russian ships near Libya and in the Gulf of Finland on 22 November. Ukraine says the ships helped Russia's army. Merz said Germany will keep supporting Ukraine. Overnight, Russia sent 139 drones at Ukraine, and most were stopped.",
+      "source": "Al Jazeera; UA Air Force",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Merz and Meloni met in Rome on Monday.",
+            "t": true
+          },
+          {
+            "s": "Ukraine hit a Russian ship near Libya, in the Mediterranean Sea.",
+            "t": true,
+            "why": "Near the city of Benghazi, on 22 November."
+          },
+          {
+            "s": "Germany and Italy asked Ukraine to attack more ships.",
+            "t": false,
+            "why": "No: they don't want the war to spread to the seas."
+          },
+          {
+            "s": "Germany is now Ukraine's most important source of military aid.",
+            "t": true,
+            "why": "Since the US cut back its support."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "UKR"
+        ],
+        "mark": [
+          [
+            41.9,
+            12.5,
+            "Rome"
+          ],
+          [
+            32.12,
+            20.07,
+            "Benghazi"
+          ],
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ]
+        ],
+        "pad": 1.15
+      },
+      "pic": "/news/days/2026-11-30/ukraine-sea.pic"
     },
     {
       "id": "duterte-icc",
@@ -139,23 +196,23 @@
       "pic": "/news/days/2026-11-30/deposit.pic"
     },
     {
-      "id": "sport",
-      "cat": "SPORT",
-      "icon": "sport",
-      "teaser": "Big weekend for Dutch sport. Who's on top of the Eredivisie?",
-      "headline": "PSV lead, Twente pass Ajax, Max second",
-      "summary": "PSV are still top of the Eredivisie after the weekend, and FC Twente moved past Ajax into second place. In Formula 1, Max Verstappen made sure of second place in the world championship, even after a difficult Qatar Grand Prix.",
+      "id": "asml-match",
+      "cat": "TECH",
+      "icon": "chip",
+      "teaser": "The Dutch maker of chip machines sells a lot to China. How much? Guess!",
+      "headline": "US chip bill could hit ASML hard",
+      "summary": "ASML in Veldhoven builds the machines that make microchips. A proposed US law, the Match Act, would push the Netherlands and other allies to sell even less chip equipment to China. Analysts at JPMorgan said on Monday that ASML's sales in 2028 could be about 10 percent lower if it passes. About a fifth of ASML's sales come from China. The Dutch government calls the law unacceptable in its current form.",
       "source": "NL Times",
       "game": {
-        "type": "order",
-        "q": "Put the Eredivisie top 3 in order. First place first!",
-        "items": [
-          "PSV",
-          "FC Twente",
-          "Ajax"
-        ]
+        "type": "guess",
+        "q": "About what share of ASML's sales comes from China?",
+        "min": 0,
+        "max": 60,
+        "answer": 20,
+        "unit": "%",
+        "step": 5
       },
-      "pic": "/news/days/2026-11-30/sport.pic"
+      "pic": "/news/days/2026-11-30/asml-match.pic"
     }
   ],
   "learn": [
