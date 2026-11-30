@@ -229,7 +229,7 @@
     "id": "jambox",
     "title": "Jam Box",
     "dos": "JAMBOX",
-    "description": "Load a song: it finds the BPM and bars, samples the kick, snare and hat from the song and rebuilds its drum tracks as loops. Switch loops and the next one starts on the bar. Open the 8x8 pads for melodic chops of the song (drums removed) that start on the beat.",
+    "description": "Load a song: it finds the BPM and bars, loops the bars where the drums play alone (or pulls the drums out of a groove) and chains them into a sampled beat. It also samples the kick, snare and hat and rebuilds the drum tracks. Switch and the next one starts on the bar. Open the 8x8 pads for melodic chops of the song (drums removed) that start on the beat.",
     "path": "jambox/",
     "folder": "apps",
     "logo": "jam",

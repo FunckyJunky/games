@@ -16,8 +16,9 @@ public/                 the website
     pixel-party/
   apps/
     error-chat/         ERROR-CHAT: text chat by channel code; with 2+ people in a channel: CAM / MIC (/cam /mic /hangup)
-  jambox/               JAM BOX (error.blue/jambox): load a song, it finds BPM/bars, samples the drums from it and
-                        rebuilds the drum track as loops; an 8x8 pad of melodic chops (drums removed) plays on the beat.
+  jambox/               JAM BOX (error.blue/jambox): load a song, it finds BPM/bars, loops its drum breaks (or pulls the
+                        drums out of a groove), samples the drums and rebuilds the drum track as loops; an 8x8 pad of
+                        melodic chops (drums removed) plays on the beat.
                         One self-contained index.html, see "Jam Box" below
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
@@ -228,6 +229,13 @@ A jam box for any song, all in the browser (nothing is uploaded; the song never 
   don't count as kicks.
 - **Drum kit**: the cleanest ~10 kick, snare and hat hits are aligned and averaged (the rest of the music
   cancels out), then filtered. Synth kit or both layered as an option.
+- **Sampled from the song** (`findLoops`): every bar gets a "drums alone" score (how much of the 150 Hz-6 kHz
+  energy is sustained, median over ~190 ms vs the mean: chords, bass and vocals sustain, drums don't). Runs of
+  bars well under the song's median are drum breaks: the best 1, 2 or 4 bars of each run become loops L1, L2...
+  (the song's own audio). Not enough breaks: the 2 bars of each big drum pattern with the least other music,
+  with the drums pulled out (percussive half of the median filter, `hpss(..., 'p')`, in the worker). "Beat"
+  chains them (L1 L2 L1 L3, or L1 L1 L2 L1). They play in time like the other tracks (next bar, or next beat
+  from the matching spot in the loop), varispeed with the tempo; Kit on top layers the kit pattern over them.
 - **Drum tracks**: 2-bar chunks are clustered into loops A, B, C... (up to 8, 1-bar when both bars match) plus
   "Song", the whole recreated drum track. A new track starts on the next bar (or beat). Steps are editable.
 - **8x8 pads**: rows 1-2 one-bar phrases, 3-4 half bars, 5-6 single beats (spread over the song, picked for
