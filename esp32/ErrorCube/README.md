@@ -43,6 +43,9 @@ Swipe right: back. Buttons (default, SETUP > BUTTONS to change): - / + move, hol
   menu under NEWS_CUBE; the boot text says FW_NAME; web apps get **`stayAwake(on)`** (`stayAwake(false)`: the screen may
   sleep while the app runs) and their errors go to the serial port; UPDATE > **FW Other** offers NEWS-CUBE (its CANCEL
   button is gone: five don't fit; each one asks again with CANCEL, hold - closes).
+- **Fix (in NEWS-CUBE 1.0.1, ERROR-CUBE's next build):** web apps' downloads and `get()` froze the cube ("FROZE (TASK WDT)
+  IN https") on bigger answers: HTTPClient's getString() waits for TLS data without sleeping. cloud.cpp's readBody()
+  (a read loop that always sleeps) now reads every answer that has a length, and HTTP/1.0 is used for apps' files and get().
 - Simulator: `sh sim/build-news.sh` (sim/newssim); web apps' `get()` reads files from SIM_WEB (and SIM_WX for the
   weather); `msg {json}` sends the running app a message; SIM_EPOCH sets the clock, SIM_NOWIFI starts without WiFi.
 

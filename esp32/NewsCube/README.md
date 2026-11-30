@@ -13,6 +13,14 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.0.1
+
+- **Fix: "FROZE (TASK WDT) IN https"** right after the paper opened. Web apps' downloads (the app file itself, and
+  `get()`: the paper, the weather, today's game) used HTTPClient's getString(), whose read (Stream::readBytes) waits
+  for slow TLS data without ever sleeping, up to the request's timeout (9-15 s): longer than the 5 s watchdog. They now
+  use HTTP/1.0 and cloud.cpp's own read loop (readBody) that always sleeps, like downloads since ERROR-CUBE 1.5.1;
+  other answers with a Content-Length use it too.
+
 ## The paper (public/cube/apps/news.js)
 
 | page | |

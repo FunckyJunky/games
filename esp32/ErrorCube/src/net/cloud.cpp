@@ -79,11 +79,46 @@ static void tlsSetup() {
   lastTls = cfg.tls;
 }
 // one request; body (malloc'd) in *out
-static int requestRaw(const char* method, const String& path, const char* body, char** out, size_t* outLen, int timeout) {
+// The answer, read with our own loop that sleeps. HTTPClient's getString() (writeToStream) can spin without ever
+// sleeping when the TLS client says bytes are there but gives none: the idle task starves and the watchdog restarts
+// the cube ("FROZE (TASK WDT) IN https", NEWS-CUBE 1.0 with the paper's bigger answers; 1.5.1 fixed the same in
+// downloads). len < 0 (no Content-Length): only with HTTP/1.0 (no chunks; the server closes at the end).
+static char* readBody(size_t* outLen, int timeout) {
+  int len = http.getSize();
+  WiFiClient* st = http.getStreamPtr();
+  if (!st || len > 1500000) return nullptr;
+  size_t cap = len >= 0 ? (size_t)len + 1 : 16384, n = 0;
+  char* b = (char*)psram(cap);
+  if (!b) return nullptr;
+  uint32_t last = millis();
+  while (len < 0 || n < (size_t)len) {
+    int a = st->available();
+    if (a > 0) {
+      if (n + a + 1 > cap) {
+        if (len >= 0) a = cap - 1 - n;
+        else {
+          size_t nc = cap * 2; char* nb = nc <= 1500000 ? (char*)heap_caps_realloc(b, nc, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : nullptr;
+          if (!nb) break;
+          b = nb; cap = nc;
+        }
+      }
+      int r = a > 0 ? st->read((uint8_t*)b + n, a) : 0;
+      if (r > 0) { n += r; last = millis(); vTaskDelay(1); continue; }
+    }
+    if (!st->connected() && st->available() <= 0) break;           // the end (or it broke off)
+    if (millis() - last > (uint32_t)timeout) break;                 // nothing for a while
+    vTaskDelay(pdMS_TO_TICKS(5));                                  // always sleep: the idle task must run
+  }
+  if (len >= 0 && n < (size_t)len) { free(b); return nullptr; }     // cut short
+  b[n] = 0; if (outLen) *outLen = n;
+  return b;
+}
+static int requestRaw(const char* method, const String& path, const char* body, char** out, size_t* outLen, int timeout, bool h10 = false) {
   tlsSetup();
   String url = String("https://") + CUBE_HOST + path;
   if (!http.begin(tls, url)) return -1;
   http.setReuse(true);
+  if (h10) http.useHTTP10(true);                      // web apps' get() and app files: no chunks, our read loop
   http.setConnectTimeout(8000);
   http.setTimeout(timeout);
   http.setUserAgent(FW_NAME "/" CUBE_VERSION);
@@ -91,9 +126,12 @@ static int requestRaw(const char* method, const String& path, const char* body, 
   if (!strcmp(method, "POST")) { http.addHeader("Content-Type", "application/json"); code = http.POST((uint8_t*)body, strlen(body)); }
   else code = http.GET();
   if (code > 0 && out) {
-    String s = http.getString();
-    *out = (char*)psram(s.length() + 1);
-    if (*out) { memcpy(*out, s.c_str(), s.length() + 1); if (outLen) *outLen = s.length(); }
+    if (h10 || http.getSize() >= 0) *out = readBody(outLen, timeout);   // our loop that sleeps
+    else {                                            // HTTP/1.1 without a length (chunks): small answers only
+      String s = http.getString();
+      *out = (char*)psram(s.length() + 1);
+      if (*out) { memcpy(*out, s.c_str(), s.length() + 1); if (outLen) *outLen = s.length(); }
+    }
   }
   if (code <= 0) {
     char e[64] = "";
@@ -105,17 +143,18 @@ static int requestRaw(const char* method, const String& path, const char* body, 
     tls.stop();
   } else if (code == 200) S.netErr[0] = 0;
   http.end();
+  if (h10) http.useHTTP10(false);
   return code;
 }
 // must: updates, apps, what you asked for. Background ones (I'm online, chat in the background) wait for a
 // better moment instead of pushing the link aside.
-static int request(const char* method, const String& path, const char* body, char** out, size_t* outLen, int timeout = 9000, bool must = true) {
+static int request(const char* method, const String& path, const char* body, char** out, size_t* outLen, int timeout = 9000, bool must = true, bool h10 = false) {
   xSemaphoreTake(tlsMx, portMAX_DELAY);
   if (!tls.connected() && !tlsRoom()) {
     if (!must && wsUp) { xSemaphoreGive(tlsMx); return -2; }
     linkStepAside();
   }
-  int code = requestRaw(method, path, body, out, outLen, timeout);
+  int code = requestRaw(method, path, body, out, outLen, timeout, h10);
   // keep the connection for the next request only while there's room for the link's next to it
   if (tls.connected() && (ramFree() < 70000 || ramBig() < 20000)) { http.end(); tls.stop(); }
   linkYield = false;
@@ -446,7 +485,7 @@ static void worker(void*) {
         AppInfo a; int st = -1;
         if (appInfo(j.a, a) && a.file[0]) {
           String p = String("/cube/apps/") + a.file + "?v=" + a.v;
-          if (request("GET", p, nullptr, &body, &n, 15000) == 200 && body) {
+          if (request("GET", p, nullptr, &body, &n, 15000, true, true) == 200 && body) {
             char f[64]; snprintf(f, sizeof(f), "/c/apps/%s.js", a.id);
             char vf[64]; snprintf(vf, sizeof(vf), "/c/apps/%s.v", a.id);
             if (fsWrite(f, (uint8_t*)body, n) && fsWrite(vf, (uint8_t*)a.v, strlen(a.v))) st = 2;
@@ -457,7 +496,8 @@ static void worker(void*) {
       }
       case J_FETCH: {
         String p = j.a; if (!p.startsWith("/")) p = "/" + p;
-        code = request("GET", p, nullptr, &body, &n);
+        code = request("GET", p, nullptr, &body, &n, 15000, true, true);
+        if (code == 200 && !body) code = -3;                 // the answer broke off
         Fetched r = {j.id, code, body ? strdup(body) : strdup("")};
         if (xQueueSend(fetched, &r, 0) != pdTRUE) free(r.body);
         break;
