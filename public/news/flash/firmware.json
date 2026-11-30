@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.2.1",
+  "ver": "1.2.2",
   "path": "/news/flash/news.bin",
-  "size": 2933104,
-  "md5": "357deb6c7add86b95f93abff04addf1a",
-  "notes": "1.2.1: only the paper (no ERROR-DOS menu, apps, boot text or effects; its own WiFi page and SETTINGS in the paper's look: PWR twice); every story read aloud (LISTEN; the newsreel speaks too)",
-  "date": "2026-11-30T23:34Z"
+  "size": 2933504,
+  "md5": "2dbdc167bcb1e5bcbadd5ae5683d899e",
+  "notes": "1.2.2: volume in SETTINGS (0-100%) and game sounds on/off; - / + volume while a story is read aloud, swipe up / down in the newsreel",
+  "date": "2026-11-30T23:42Z"
 }

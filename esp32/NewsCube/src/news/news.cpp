@@ -2,7 +2,8 @@
 //   NewsHome     the screen at the bottom: the masthead while it starts, then the paper on top of it. Only a cube
 //                without a saved WiFi (or without the app yet and no WiFi) shows the WiFi page first.
 //   NewsWifi     the WiFi page: the networks it finds (saved first, then the strongest); tap one, type the password.
-//   NewsSettings PWR twice (or hold PWR): WiFi, brightness, sound, screen off after, updates, restart, turn off.
+//   NewsSettings PWR twice (or hold PWR): WiFi, brightness, volume, game sounds, screen off after, updates,
+//                restart, turn off.
 //   newsLoop()   the morning download (the paper on the cube all day), the newest NEWS app, below.
 // The paper itself is the NEWS web app (public/cube/apps/news.js); firmware updates come from
 // /news/flash/firmware.json and install by themselves while the screen is off.
@@ -178,24 +179,31 @@ struct NewsWifi : Screen {
 int netAppNewer(const char* id);
 struct NewsSettings : Screen {
   int sel = 0;
-  static const int N = 8;          // WiFi, brightness, sound, screen off, updates, restart, turn off, back
+  static const int N = 9;          // WiFi, brightness, volume, game sounds, screen off, updates, restart, turn off, back
   const char* name() override { return "SETTINGS"; }
   bool fullScreen() override { return true; }
   bool plain() override { return true; }
   bool keepAwake() override { return S.upd == UPD_LOADING; }
   void enter() override { pcol(); }
   void tick() override { redrawIn(S.upd == UPD_LOADING || S.upd == UPD_CHECKING ? 200 : 1000); }
-  int rowY(int i) { return 122 + i * 40; }
+  int rowY(int i) { return 112 + i * 36; }
+  bool wrapKey = false;            // hold +: brightness / volume go up and round
   void act(int i, int dir) {
     if (i == 0) { uiOpen(new NewsWifi(false)); return; }
-    if (i == 1) { int b = cfg.bright + dir * 10; cfg.bright = b < 10 ? 10 : b > 100 ? 100 : b; sysBrightness(uiBrightNow()); cfgSave(); }
-    if (i == 2) { int v = cfg.vol + dir * 20; cfg.vol = v < 0 ? 0 : v > 100 ? 100 : v; cfgSave(); snd(SND_KEY); }
-    if (i == 3) { int n = 8, k = (cfg.offIdx + dir + n) % n; cfg.offIdx = k; cfgSave(); }
-    if (i == 4) { if (S.upd == UPD_NEW) netUpdateInstall(); else if (S.upd != UPD_LOADING) netUpdateCheck(); }
-    if (i == 5) { toast("RESTARTING..."); sysRestart(); }
-    if (i == 6) sysPowerOff();
-    if (i == 7) uiBack();
+    if (i == 1) { int b = cfg.bright + dir * 10; if (wrapKey && b > 100) b = 10; cfg.bright = b < 10 ? 10 : b > 100 ? 100 : b; sysBrightness(uiBrightNow()); cfgSave(); }
+    if (i == 2) { int v = cfg.vol + dir * 10; if (wrapKey && v > 100) v = 0; cfg.vol = v < 0 ? 0 : v > 100 ? 100 : v; cfgSave(); tone(660, 90); }
+    if (i == 3) { cfg.sounds = !cfg.sounds; cfgSave(); if (cfg.sounds) snd(SND_BEEP); }
+    if (i == 4) { int n = 8, k = (cfg.offIdx + dir + n) % n; cfg.offIdx = k; cfgSave(); }
+    if (i == 5) { if (S.upd == UPD_NEW) netUpdateInstall(); else if (S.upd != UPD_LOADING) netUpdateCheck(); }
+    if (i == 6) { toast("RESTARTING..."); sysRestart(); }
+    if (i == 7) sysPowerOff();
+    if (i == 8) uiBack();
     uiDirty();
+  }
+  void level(int y, int pct) {     // - ▮▮▮▮▮▯▯▯▯▯ + and the %
+    for (int k = 0; k < 10; k++) { int x = 296 + k * 12; if (k < (pct + 5) / 10) fillRect(x, y + 8, 8, 14, P_INK); else rect(x, y + 8, 8, 14, P_INK3); }
+    pt("-", 282, y, P_INK2, F_BOLD, 1); pt("+", 425, y, P_INK2, F_BOLD, 1);
+    char b[8]; snprintf(b, sizeof(b), "%d%%", pct); pt(b, 270, y + 1, P_INK2, F_ITAL, 2);
   }
   void draw() override {
     gfxClearTo(P_PAPER);
@@ -204,15 +212,16 @@ struct NewsSettings : Screen {
     char v[64];
     for (int i = 0; i < N; i++) {
       int y = rowY(i); bool on = i == sel;
-      if (on) fillRect(24, y - 4, 432, 36, P_PAPER2);
-      static const char* L[N] = {"WiFi", "Brightness", "Sound", "Screen off after", "Updates", "Restart", "Turn off", "« Back to the paper"};
-      pt(L[i], 34, y + 2, i >= 5 ? (i == 6 ? P_RED : P_INK) : P_INK, i == 7 ? F_ITAL : F_BOLD);
+      if (on) fillRect(24, y - 3, 432, 33, P_PAPER2);
+      static const char* L[N] = {"WiFi", "Brightness", "Volume", "Game sounds", "Screen off after", "Updates", "Restart", "Turn off", "« Back to the paper"};
+      pt(L[i], 34, y + 2, i == 7 ? P_RED : P_INK, i == 8 ? F_ITAL : F_BOLD);
       v[0] = 0;
       if (i == 0) snprintf(v, sizeof(v), "%s »", S.net == NET_UP ? S.ssid : "not connected");
-      if (i == 1) { for (int k = 0; k < 10; k++) { int x = 300 + k * 13; if (k < cfg.bright / 10) fillRect(x, y + 8, 9, 14, P_INK); else rect(x, y + 8, 9, 14, P_INK3); } pt("-", 284, y, P_INK2, F_BOLD, 1); pt("+", 440, y, P_INK2, F_BOLD, 1); }
-      if (i == 2) snprintf(v, sizeof(v), "« %s »", cfg.vol ? (cfg.vol <= 40 ? "soft" : cfg.vol <= 80 ? "on" : "loud") : "off");
-      if (i == 3) { int sx = OFF_SECS[cfg.offIdx]; if (!sx) snprintf(v, sizeof(v), "« never »"); else if (sx < 60) snprintf(v, sizeof(v), "« %d seconds »", sx); else snprintf(v, sizeof(v), "« %d min »", sx / 60); }
-      if (i == 4) {
+      if (i == 1) level(y, cfg.bright);
+      if (i == 2) { if (cfg.vol) level(y, cfg.vol); else { pt("-", 282, y, P_INK2, F_BOLD, 1); pt("silent", 360, y + 1, P_RED, F_ITAL, 1); pt("+", 425, y, P_INK2, F_BOLD, 1); } }
+      if (i == 3) snprintf(v, sizeof(v), "« %s »", cfg.sounds ? "on" : "off");
+      if (i == 4) { int sx = OFF_SECS[cfg.offIdx]; if (!sx) snprintf(v, sizeof(v), "« never »"); else if (sx < 60) snprintf(v, sizeof(v), "« %d seconds »", sx); else snprintf(v, sizeof(v), "« %d min »", sx / 60); }
+      if (i == 5) {
         if (S.upd == UPD_NEW) snprintf(v, sizeof(v), "install %s »", S.updVer);
         else if (S.upd == UPD_LOADING) snprintf(v, sizeof(v), "installing %d%%", S.updPct);
         else if (S.upd == UPD_CHECKING) snprintf(v, sizeof(v), "checking…");
@@ -220,8 +229,8 @@ struct NewsSettings : Screen {
         else if (S.upd == UPD_LATEST) snprintf(v, sizeof(v), "up to date »");
         else snprintf(v, sizeof(v), "check now »");
       }
-      if (v[0]) { pfit(v, F_ITAL, 230); pt(v, 446, y + 1, i == 4 && S.upd == UPD_NEW ? P_RED : P_INK2, F_ITAL, 2); }
-      prule(30, y + 34, 420, 1, P_INK3);
+      if (v[0]) { pfit(v, F_ITAL, 230); pt(v, 446, y + 1, i == 5 && S.upd == UPD_NEW ? P_RED : P_INK2, F_ITAL, 2); }
+      prule(30, y + 31, 420, 1, P_INK3);
     }
     pt("- / + choose · hold + change · hold - back", 240, 446, P_INK3, F_ITAL, 1);
   }
@@ -229,9 +238,9 @@ struct NewsSettings : Screen {
     if (e.t == EV_TAP) {
       for (int i = 0; i < N; i++) {
         int y = rowY(i);
-        if (e.y >= y - 4 && e.y < y + 32) {
-          sel = i;
-          int dir = e.x < 240 && (i == 1 || i == 2 || i == 3) ? -1 : 1;
+        if (e.y >= y - 3 && e.y < y + 30) {
+          sel = i; wrapKey = false;
+          int dir = (i == 1 || i == 2) ? (e.x < 360 ? -1 : 1) : (i == 4 && e.x < 240 ? -1 : 1);
           act(i, dir); return true;
         }
       }
@@ -240,7 +249,7 @@ struct NewsSettings : Screen {
     if (e.t == EV_KEY) {
       if (e.key == K_NEXT) sel = (sel + 1) % N;
       else if (e.key == K_PREV) sel = (sel + N - 1) % N;
-      else if (e.key == K_OK) act(sel, 1);
+      else if (e.key == K_OK) { wrapKey = true; act(sel, 1); wrapKey = false; }
       else if (e.key == K_BACK) uiBack();
       uiDirty(); return true;
     }

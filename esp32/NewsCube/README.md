@@ -13,6 +13,12 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.2.2
+
+- **Volume:** SETTINGS > Volume (0-100 %, tap the left / right half, or hold + to go up and round) and Game sounds
+  on / off (the voices still speak). While a story is read aloud: - / + next to STOP; in the newsreel: swipe up / down.
+  Web apps: `volume()` / `volume(v)`.
+
 ## New in 1.2 (1.2.1)
 
 - **Only the paper.** No ERROR-DOS at all: no boot text, no menu, no apps, no glitches, scanlines or 3D effects, no

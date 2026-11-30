@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.2';
+var APPV = '3.3';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -699,12 +699,23 @@ function speaker(x, y, col) {         // a little loudspeaker
   for (var i = 0; i < 7; i++) R(x + 5 + i, y + 5 - i * 0.7, 1, 8 + i * 1.4, col);
   if ((T / 400 | 0) % 2 || !talk) { R(x + 15, y + 6, 2, 6, col); R(x + 19, y + 3, 2, 12, col); }
 }
+// the volume (volume(): the cube's, kept): - / + next to STOP while a story is read, swipe up / down in the newsreel
+var HAS_V = typeof volume == 'function', volAt = -1e9, volDn = null, volUp = null;
+function volStep(d) { if (!HAS_V) return; volume(clamp(volume() + d, 0, 100)); volAt = T; }
+function volNote() { return HAS_V && T - volAt < 1600 ? (volume() ? 'volume ' + volume() + '%' : 'silent') : ''; }
 // the LISTEN / STOP label (on a story's picture, and on the read page)
 var listenBtn = null;
 function drawListen(it, x, y) {
-  if (!hasVoice(it)) { listenBtn = null; return; }
+  if (!hasVoice(it)) { listenBtn = null; volDn = volUp = null; return; }
   var on = talk && talk.it === it, a = on ? talkState() : null, w = 118;
   listenBtn = [x, y, w, 32];
+  volDn = volUp = null;
+  if (on && HAS_V) {
+    volDn = [x - 78, y, 34, 32]; volUp = [x - 40, y, 34, 32];
+    R(x - 82, y - 4, 82, 40, PAPER);
+    for (var b = 0; b < 2; b++) { var bx = x - 78 + b * 38; R(bx, y, 34, 32, PAPER); F(bx, y, 34, 32, INK); F(bx + 1, y + 1, 32, 30, INK); PT(b ? '+' : '-', bx + 17, y + 3, INK, BOLD, 1); }
+    var vn = volNote(); if (vn) { R(x - 82, y - 30, 200, 26, PAPER); PT(vn, x + w, y - 28, INK2, ITAL, 2); }
+  }
   R(x, y, w, 32, on ? RED : INK);
   if (on) {
     R(x + 10, y + 10, 12, 12, PAPER);
@@ -828,12 +839,14 @@ function drawReel() {
 function reelHead(it) {
   ring(36, 25, 15, CAP2, 2); line(30, 19, 42, 31, CAP2); line(42, 19, 30, 31, CAP2);
   PT('NEWSREEL', 64, 12, CAP, BOLD, 0);
-  PT(it.kind == 'learn' ? 'LEARN' : it.cat, 450, 12, CAP2, BOLD, 2);
   var n = reel.its.length, w = 180 / n;
   for (var i = 0; i < n; i++) {
     var x = 190 + i * w, f = i < reel.i ? 1 : i > reel.i ? 0 : clamp(reel.t / reel.R.len, 0, 1);
     rect(x, 22, w - 3, 3, 0x4a3f30); if (f > 0) rect(x, 22, (w - 3) * f, 3, CAP);
   }
+  var vn = volNote();
+  if (vn) rect(300, 4, 170, 36, FILM);
+  PT(vn || (it.kind == 'learn' ? 'LEARN' : it.cat), 450, vn ? 11 : 12, vn ? CAP : CAP2, vn ? ITAL : BOLD, 2);
 }
 function filmDust(bg) {
   var k = (Math.random() * 3) | 0;
@@ -1150,7 +1163,7 @@ function drawRead(it) {
     var th = Math.max(24, view * view / R0.H), tt = top + (view - th) * readOff / Math.max(1, R0.H - view);
     R(458, top, 2, view, INK3); R(456, tt, 6, th, INK2);
   }
-  if (hasVoice(it)) { R(326, 410, 126, 40, PAPER); drawListen(it, 330, 414); } else listenBtn = null;
+  if (hasVoice(it)) { R(326, 410, 126, 40, PAPER); drawListen(it, 330, 414); } else { listenBtn = null; volDn = volUp = null; }
 }
 function startPlay(it) {
   stopTalk();
@@ -1295,6 +1308,8 @@ function touch(type, x, y) {
     if (p.k == 'cover' && drag.y0 > FPT) fpOff = Math.max(0, drag.fo - (y - drag.y0));
   } else if (type == 'up') drag = null;
   else if (type == 'tap') {
+    if (p.k == 'item' && talk && volDn && hit(x, y, volDn)) { volStep(-10); return; }
+    if (p.k == 'item' && talk && volUp && hit(x, y, volUp)) { volStep(10); return; }
     if (p.k == 'item' && itemPhase(p.it) == 'read' && listenBtn && hit(x, y, listenBtn)) { listen(p.it); return; }
     if (p.k == 'item' && itemPhase(p.it) == 'intro') {
       if (hit(x, y, watchBtn)) startReel([p.it]);
@@ -1307,7 +1322,7 @@ function touch(type, x, y) {
 }
 
 function swipe(dir) {
-  if (mode == 'reel' && reel) { if (dir == 'left') reelSkip(1); else if (dir == 'right') reelSkip(-1); return; }
+  if (mode == 'reel' && reel) { if (dir == 'left') reelSkip(1); else if (dir == 'right') reelSkip(-1); else if (dir == 'up') volStep(10); else if (dir == 'down') volStep(-10); return; }
   if (mode == 'play' && play) { if (play.swipe) play.swipe(dir); return; }
   if (mode == 'dg') { dgCall('swipe', dir); return; }
   var p = pages[cur];

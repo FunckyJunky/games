@@ -13,7 +13,8 @@ FIRST START
   Each story: PLAY its game, WATCH its newsreel, LISTEN (read aloud), or read it.
   - / + or swipe: the previous / next page. Hold - : back to the front page.
   PWR: screen off / on (touch is off while the screen is off).
-  PWR twice (or hold PWR): SETTINGS: WiFi, brightness, sound, screen off, updates, restart, turn off.
+  PWR twice (or hold PWR): SETTINGS: WiFi, brightness, volume, game sounds, screen off,
+  updates, restart, turn off. While a story is read aloud: - / + for the volume.
   Every morning from 06:05 it downloads the whole day: works all day without WiFi.
   With an SD card in, every paper is kept on it (A:\NEWS\).
 

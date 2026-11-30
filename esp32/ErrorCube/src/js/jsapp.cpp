@@ -206,8 +206,22 @@ static duk_ret_t j_gyro(duk_context* c) {
   for (int i = 0; i < 3; i++) { duk_push_number(c, g[i]); duk_put_prop_index(c, arr, i); }
   return 1;
 }
-static duk_ret_t j_tone(duk_context* c) { tone(I(c, 0, 440), I(c, 1, 100), I(c, 2, 100)); return 0; }
+static duk_ret_t j_tone(duk_context* c) {
+#ifdef NEWS_CUBE
+  if (!cfg.sounds) return 0;                     // SETTINGS > Game sounds off (the voices still speak)
+#endif
+  tone(I(c, 0, 440), I(c, 1, 100), I(c, 2, 100)); return 0;
+}
+// volume() = the cube's volume 0..100 (voices, music and sounds); volume(v) sets it (kept)
+static duk_ret_t j_volume(duk_context* c) {
+  if (duk_is_number(c, 0)) { int v = duk_get_int(c, 0); cfg.vol = v < 0 ? 0 : v > 100 ? 100 : v; cfgSave(); }
+  duk_push_int(c, cfg.vol);
+  return 1;
+}
 static duk_ret_t j_beep(duk_context* c) {
+#ifdef NEWS_CUBE
+  if (!cfg.sounds) return 0;
+#endif
   const char* n = duk_is_string(c, 0) ? duk_get_string(c, 0) : "beep";
   static const char* N[] = {"key", "move", "beep", "thud", "crackle", "disk", "ok", "err", "msg", "alarm"};
   for (int i = 0; i < 10; i++) if (!strcmp(n, N[i])) { snd(i); return 0; }
@@ -310,7 +324,7 @@ static const duk_function_list_entry FUNCS[] = {
   {"ptext", j_ptext, DUK_VARARGS}, {"ptextw", j_ptextw, DUK_VARARGS}, {"pfont", j_pfont, 1}, {"picture", j_picture, DUK_VARARGS}, {"clip", j_clip, DUK_VARARGS},
   {"tilt", j_tilt, 0}, {"gyro", j_gyro, 0}, {"tone", j_tone, DUK_VARARGS}, {"beep", j_beep, DUK_VARARGS},
   {"ms", j_ms, 0}, {"clock", j_clock, 0}, {"battery", j_battery, 0}, {"exit", j_exit, 0}, {"fps", j_fps, 1}, {"keep", j_keep, DUK_VARARGS}, {"stayAwake", j_awake, DUK_VARARGS}, {"print", j_print, 1},
-  {"fsave", j_fsave, 2}, {"fload", j_fload, 1}, {"aplay", j_aplay, 1}, {"fsize", j_fsize, 1}, {"apause", j_apause, 1}, {"astate", j_astate, 0}, {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
+  {"fsave", j_fsave, 2}, {"fload", j_fload, 1}, {"aplay", j_aplay, 1}, {"volume", j_volume, DUK_VARARGS}, {"fsize", j_fsize, 1}, {"apause", j_apause, 1}, {"astate", j_astate, 0}, {"__load", j_load, 0}, {"__save", j_save, 1}, {"__get", j_get, 2}, {"__send", j_send, 1},
   {nullptr, nullptr, 0}};
 
 // what every app gets before its own code: storage, get(), send(), 3D lines (as in pocket.DOS)

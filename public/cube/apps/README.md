@@ -55,6 +55,7 @@ Colours are numbers `0xRRGGBB`. `FG`, `DIM`, `BG` follow the cube's colour schem
 | `fps(n)`, `exit()`, `print(s)` | frames per second (1-60); back to the menu; a line on the USB serial port |
 | `stayAwake(on)` | NEWS-CUBE / ERROR-CUBE after 1.5.5: `stayAwake(false)` lets the screen go to sleep as usual while the app runs (default: it stays on). Test `typeof stayAwake == 'function'` |
 | `fsave(name, text)`, `fload(name)` | NEWS-CUBE 1.1+: bigger files (up to 1 MB) in the app's own folder (C:\appdata\APP\name; name: letters, digits, `. _ -`). `fload`: the text, or `null`. E.g. keep what you downloaded so the app works without WiFi. Test `typeof fload == 'function'` |
+| `volume()`, `volume(v)` | NEWS-CUBE 1.2.2+: the cube's volume 0..100 (voices, music and sounds), kept |
 | `aplay(name)`, `apause(on)`, `astate()`, `fsize(name)` | NEWS-CUBE 1.2+: play an MP3 / WAV from the app's folder in the background (`aplay('')` stops); `astate()` = `[0 stopped / 1 playing / 2 paused / 3 ended / 4 failed, ms played, ms long]`; `fsize` = bytes, -1 = no such file |
 | `ptext(s, x, y, c, font, align)`, `ptextw(s, font)`, `pfont(font)` | NEWS-CUBE 1.1+: newspaper type (Old Standard TT, OFL): font 0 regular, 1 italic, 2 bold, 3 headline, 4 blackletter masthead (A-Z a-z only), 5 big digits. `pfont` = `[line height, ascent, size]` |
 | `picture(x, y, w, h, bpp, scale, base64, palette)` | NEWS-CUBE 1.1+: a packed picture (1, 2 or 4 bits a pixel, rows packed one after another), each pixel `scale` x `scale`; `palette` = colours, -1 = see-through |
