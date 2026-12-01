@@ -5,7 +5,7 @@
 #define TOLK_CUBE 1
 #define FW_NAME "TOLK-CUBE"
 #define FW_ID "tolk"                                 // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
-#define CUBE_VERSION "1.1"
+#define CUBE_VERSION "1.2"
 #define FW_INFO_PATH "/tolk/flash/firmware.json"      // newest TOLK-CUBE: {ver, path, size, md5, notes}
 #define TOLK_DATA_PATH "/tolk/data/"                  // the dictionary on error.blue (manifest.json + its files)
 #define TOLK_DIR "/sd/TOLK"                           // ... and on the SD card (A:\TOLK)

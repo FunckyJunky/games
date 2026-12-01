@@ -1,41 +1,41 @@
 {
- "ver": "2026.12.01",
+ "ver": "2026.12.02",
  "files": [
   {
    "name": "ent0.dat",
-   "size": 16776248,
-   "md5": "829db6ca8d9dde28da66933c718afaa5"
+   "size": 16775439,
+   "md5": "411eb598e1c7049668ba6fbe77cd25c1"
   },
   {
    "name": "ent1.dat",
-   "size": 16188966,
-   "md5": "d26cd8460e39d8a98417ac56733a2818"
+   "size": 16205063,
+   "md5": "df8743aa69789b27eafcf92b3448671f"
   },
   {
    "name": "ent.chk",
-   "size": 132636,
-   "md5": "968459f1307abc37970c3d6705f70fe7"
+   "size": 132696,
+   "md5": "decd0d42adae0434e16b794e668fdc65"
   },
   {
    "name": "idx0.dat",
-   "size": 6505799,
-   "md5": "20f4c5d7dc09573f2f11115b7401991c"
+   "size": 6509028,
+   "md5": "c48c792872e1de80ced7c14b353367ad"
   },
   {
    "name": "idx.dir",
-   "size": 131250,
-   "md5": "4014b57de759a90a02e85c85e766ef62"
+   "size": 131508,
+   "md5": "556efc168a2ec36056959581ad492f3f"
   },
   {
    "name": "topics.txt",
-   "size": 6028,
-   "md5": "00063e1bdebebee492a64131c0fa3edf"
+   "size": 6746,
+   "md5": "57e6e5a16b0a04a84ef79383fba90d82"
   },
   {
    "name": "info.json",
-   "size": 569,
-   "md5": "bfc1371038262841a2d9f3b8fb70edd9"
+   "size": 598,
+   "md5": "5f03a99f78740c6ed80702b26afa1698"
   }
  ],
- "total": 39741496
+ "total": 39761078
 }

@@ -6,7 +6,7 @@
 #include <vector>
 #include <stdint.h>
 
-enum { K_NL, K_UK, K_EN, K_MIL, K_PHR, K_N };      // kinds of entries (build_tolk.py: K_*)
+enum { K_NL, K_UK, K_EN, K_MIL, K_PHR, K_SWR, K_N };   // kinds of entries (build_tolk.py: K_*); K_SWR: swear words
 
 // ------------------------------------------------------------------ the dictionary (A:\TOLK, made by tools/tolk/build_tolk.py)
 struct Hit {

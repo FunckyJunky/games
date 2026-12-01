@@ -24,9 +24,10 @@ static constexpr uint16_t rgb(int r, int g, int b) { return (uint16_t)(((r & 0xF
 #define C_EN rgb(0x6b, 0x63, 0x55)
 #define C_MIL rgb(0x2f, 0x6b, 0x3a)               // the glossary: green ink
 #define C_PHR rgb(0x7d, 0x2c, 0x5a)               // phrases: plum
+#define C_SWR rgb(0x6e, 0x1f, 0x10)               // swear words: oxblood
 #define C_LINE M_FAINT                            // hairlines between rows
 #define PAPER3 rgb(0xd6, 0xcb, 0xae)              // the darkest paper (pressed keys, the selected row)
-static uint16_t kindCol(int k) { return k == K_NL ? C_NL : k == K_UK ? C_UA : k == K_EN ? C_EN : k == K_MIL ? C_MIL : C_PHR; }
+static uint16_t kindCol(int k) { return k == K_NL ? C_NL : k == K_UK ? C_UA : k == K_EN ? C_EN : k == K_MIL ? C_MIL : k == K_SWR ? C_SWR : C_PHR; }
 static uint16_t tint(uint16_t c, int k) { return mMix(M_BG, c, k); }       // a coloured ink, thinned on the paper
 static int clampi(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 // Ukrainian is always printed upright: italic Cyrillic letters look too different for a learner (т, и, п, д, г)
@@ -88,7 +89,7 @@ static void badge(int cx, int cy, int kind, int r = 17) {
   if (kind == K_PHR) { mText("\xC2\xB6", cx, cy - mLineH(MF_TITLE) / 2 + 2, c, MF_TITLE, 1); return; }     // ¶
   int w = r * 2 - 2, h = r + 6;
   rect(cx - w / 2, cy - h / 2, w, h, c); rect(cx - w / 2 + 2, cy - h / 2 + 2, w - 4, h - 4, tint(c, 60));
-  mText(kind == K_NL ? "NL" : kind == K_UK ? "UA" : "EN", cx, cy - mLineH(MF_CAPS) / 2 + 1, c, MF_CAPS, 1);
+  mText(kind == K_NL ? "NL" : kind == K_UK ? "UA" : kind == K_SWR ? "#!" : "EN", cx, cy - mLineH(MF_CAPS) / 2 + 1, c, MF_CAPS, 1);
 }
 static void sectionTitle(const char* t, int x, int y, uint16_t c) { mText(t, x, y, c, MF_CAPS); }
 // a heading in the middle of the column: ——— TEXT ———
@@ -296,15 +297,16 @@ struct MainPage : TScreen {
   }
   // ---- home (nothing typed)
   struct Tile { const char* nl; const char* uk; int icon; uint16_t col; };
-  static constexpr int NT = 6;
+  static constexpr int NT = 8;
   Tile tile(int i) {
-    static const Tile T[NT] = {{"Militair", "Військове", 0, C_MIL}, {"Zinnen", "Фрази", 1, C_PHR}, {"Bewaard", "Збережене", 2, C_UAY},
-                               {"Geschiedenis", "Історія", 3, C_UA}, {"Telegram", "Онлайн-переклад", 4, C_NL}, {"Instellingen", "Налаштування", 5, C_EN}};
+    static const Tile T[NT] = {{"Militair", "Військове", 0, C_MIL}, {"Zinnen", "Фрази", 1, C_PHR}, {"Scheldwoorden", "Лайка", 6, C_SWR},
+                               {"Telegram", "Онлайн-переклад", 4, C_NL}, {"Bewaard", "Збережене", 2, C_UAY}, {"Geschiedenis", "Історія", 3, C_UA},
+                               {"Instellingen", "Налаштування", 5, C_EN}, {"Over De Tolk", "Про програму", 7, M_DIM}};
     return T[i];
   }
   static const int HOME_BOX = 128;                                          // the search box on the front page
   bool home() { return q.empty() && !kbOn; }
-  void tileBox(int i, int& x, int& y, int& w, int& h) { w = 222; h = 82; x = 14 + (i % 2) * 230; y = 200 + (i / 2) * 90; }
+  void tileBox(int i, int& x, int& y, int& w, int& h) { w = 222; h = 62; x = 14 + (i % 2) * 230; y = 198 + (i / 2) * 69; }
   void drawHome() {
     // the masthead
     char ed[40]; snprintf(ed, sizeof(ed), "%s", dbReady() ? dbVersion() : "—");
@@ -335,21 +337,25 @@ struct MainPage : TScreen {
         case 2: icHeart(cx, cy, t.col); break;
         case 3: icClock(cx, cy, t.col); break;
         case 4: icGlobe(cx, cy, t.col); break;
+        case 6: mText("#!", cx, cy - mLineH(MF_TITLE) / 2 + 2, t.col, MF_TITLE, 1); break;
+        case 7: mCircle(cx, cy, 12, 2, t.col); mText("i", cx, cy - mLineH(MF_SEMI) / 2 + 1, t.col, MF_SEMI, 1); break;
         default: icGear(cx, cy, t.col); break;
       }
-      vline(tx + 56, ty + 12, th - 24, M_FAINT);
+      vline(tx + 56, ty + 8, th - 16, M_FAINT);
       char a[40]; snprintf(a, sizeof(a), "%s", t.nl); mFit(a, MF_SEMI, 150);
-      mText(a, tx + 66, ty + 18, M_FG, MF_SEMI);
-      mText(t.uk, tx + 66, ty + 46, t.col, MF_SMALLR);
+      mText(a, tx + 66, ty + 8, M_FG, MF_SEMI);
+      mText(t.uk, tx + 66, ty + 35, t.col, MF_SMALLR);
     }
   }
   void openTile(int i) {
     if (i == 0) uiOpen(topicsScreen(K_MIL));
     else if (i == 1) uiOpen(topicsScreen(K_PHR));
-    else if (i == 2) uiOpen(savedScreen(false));
-    else if (i == 3) uiOpen(savedScreen(true));
-    else if (i == 4) openOnline("");
-    else tolkSettingsOpen();
+    else if (i == 2) uiOpen(topicsScreen(K_SWR));
+    else if (i == 3) openOnline("");
+    else if (i == 4) uiOpen(savedScreen(false));
+    else if (i == 5) uiOpen(savedScreen(true));
+    else if (i == 6) tolkSettingsOpen();
+    else uiOpen(aboutScreen());
   }
   // ---- results
   void drawResults() {
@@ -383,7 +389,7 @@ struct MainPage : TScreen {
         if (w + mWidth(f, ff) < 370) mText(f, 66 + w + 10, y + 12, M_DIM, ff);
       }
       char s[160]; snprintf(s, sizeof(s), "%s", r.shortA.c_str()); int sf = fSmall(s); mFit(s, sf, 390);
-      mText(s, 66, y + 35, r.kind == K_NL ? C_UA : r.kind == K_UK ? C_NL : M_DIM, sf);
+      mText(s, 66, y + 35, r.kind == K_NL ? C_UA : r.kind == K_UK ? C_NL : r.kind == K_SWR ? (isCyrillic(s) ? C_UA : C_NL) : M_DIM, sf);
       hline(66, y + L.rh - 1, 394, C_LINE);
     });
   }
@@ -517,7 +523,7 @@ struct EntryPage : TScreen {
     int other = kind == K_NL ? K_UK : K_NL;
     std::string disp = head, sub;
     for (auto& l : lines) if (!l.empty() && l[0] == 'h') disp = l.substr(1);
-    bool card = kind == K_MIL || kind == K_PHR;
+    bool card = kind == K_MIL || kind == K_PHR || kind == K_SWR;
     if (!card) {
       int f = mWidth(disp.c_str(), MF_HEAD) <= 432 ? MF_HEAD : MF_TITLE;
       textLines(disp, f, M_FG, 24, 432);
@@ -529,7 +535,7 @@ struct EntryPage : TScreen {
       if (!sub.empty()) { gap(2); textLines(sub, MF_SMALL, M_DIM, 24, 432); }
       gap(6); items.push_back({I_LINE, 24, y, 432, 1, "", "", 0, M_FG, -1}); gap(2);
     }
-    bool firstT = true, secM = false, secQ = false, secS = false; int defN = 0; bool enLab = false, nlLab = false;
+    bool firstT = true, secM = false, secQ = false, secS = false, secW = false; int defN = 0; bool enLab = false, nlLab = false;
     int bodyF = tc.big ? MF_SEMI : MF_BODY;
     std::vector<std::string> cardWordsNL, cardWordsUK;
     for (size_t li = 1; li < lines.size(); li++) {
@@ -593,6 +599,7 @@ struct EntryPage : TScreen {
         }
         case 'q': {                                                        // a phrase (or a glossary line) with this word
           int qk = f.size() >= 4 ? atoi(f[3].c_str()) : K_PHR;
+          if (qk == K_SWR && !secW) { section("SCHELDWOORD  ·  ЛАЙКА", C_SWR); secW = true; }
           if (qk == K_PHR && !secQ) { section("ZINNEN  ·  ФРАЗИ", C_PHR); secQ = true; }
           if (qk == K_MIL && !secS) { section("★  ZIE OOK  ·  ДИВ. ТАКОЖ", C_MIL); secS = true; }
           if (f.size() >= 3) box(f[1], f[2], strtoul(f[0].c_str(), nullptr, 10), kindCol(qk));
@@ -602,11 +609,36 @@ struct EntryPage : TScreen {
         // a card
         case 'c': {
           if (f.size() < 2) break;
-          std::string c = f[1]; char t2[80]; snprintf(t2, sizeof(t2), "%s  %s", kind == K_MIL ? "★" : "¶", c.c_str());
+          std::string c = f[1]; char t2[80]; snprintf(t2, sizeof(t2), "%s  %s", kind == K_MIL ? "★" : kind == K_SWR ? "#!" : "¶", c.c_str());
           int w = mWidth(t2, MF_SMALL) + 24;
           items.push_back({I_CHIP, 24, y, w, 30, t2, "", MF_SMALL, kindCol(kind), -1}); y += 42;
           break;
         }
+        case 'W': {                                                        // a swear word: the word itself
+          if (f.size() < 2) break;
+          bool uk = f[0] == "uk"; std::string w = f[1];
+          textLines(uk ? "Українська" : "Nederlands", uk ? MF_SMALLR : MF_SMALL, uk ? C_UA : C_NL, 24, 432); gap(2);
+          textLines(w, mWidth(w.c_str(), MF_HEAD) <= 432 ? MF_HEAD : MF_TITLE, M_FG, 24, 432, 2);
+          if (uk) { std::string tr = tolkTranslit(w.c_str()); gap(2); textLines(tr, MF_SMALL, M_DIM, 24, 432); }
+          for (auto& l2 : lines) if (l2.size() > 1 && l2[0] == 'S') {   // how coarse it is
+            static const char* LV[5] = {"", "MILD  ·  М'ЯКО", "GROF  ·  ГРУБО", "ZEER GROF  ·  ДУЖЕ ГРУБО", "KWETSEND  ·  ОБРАЗЛИВО"};
+            int lv = clampi(atoi(l2.c_str() + 1), 1, 4); gap(6);
+            items.push_back({I_CHIP, 24, y, mWidth(LV[lv], MF_CAPS) + 24, 26, LV[lv], "", MF_CAPS, lv >= 3 ? C_NL : C_SWR, -1}); y += 34;
+          }
+          (uk ? cardWordsUK : cardWordsNL) = split(w, '/');
+          for (auto& x : (uk ? cardWordsUK : cardWordsNL)) { while (!x.empty() && x[0] == ' ') x.erase(0, 1); while (!x.empty() && x.back() == ' ') x.pop_back(); }
+          break;
+        }
+        case 'L': if (f.size() >= 2) { section("LETTERLIJK  ·  ДОСЛІВНО", M_DIM); textLines(f[1], MF_TITLE, f[0] == "uk" ? C_UA : C_NL, 24, 432, 2); } break;
+        case 'R': {
+          if (f.size() < 2) break;
+          section("ZO ZEG JE HET ECHT  ·  ЯК КАЖУТЬ НАСПРАВДІ", C_SWR);
+          std::vector<std::string> ws = split(f[1], '/');
+          for (auto& x : ws) { while (!x.empty() && x[0] == ' ') x.erase(0, 1); while (!x.empty() && x.back() == ' ') x.pop_back(); }
+          chips(ws, K_SWR, f[0] == "uk" ? C_UA : C_NL);
+          gap(8); break;
+        }
+        case 'S': break;
         case 'N': textLines("Nederlands", MF_SMALL, C_NL, 24, 432); gap(2); textLines(v, MF_TITLE, M_FG, 24, 432, 2); gap(14); cardWordsNL = wordsOf(v); break;
         case 'U': {
           textLines("Українська", MF_SMALLR, C_UA, 24, 432); gap(2); textLines(v, MF_TITLE, M_FG, 24, 432, 2);
@@ -627,6 +659,7 @@ struct EntryPage : TScreen {
       section("WOORDEN  ·  СЛОВА", M_DIM);
       if (!cardWordsNL.empty()) chips(cardWordsNL, K_NL, C_NL);
       if (!cardWordsUK.empty()) chips(cardWordsUK, K_UK, C_UA);
+      if (kind == K_SWR) { gap(8); textLines("Om te begrijpen wat je hoort, niet om te gebruiken.", MF_SMALL, M_DIM, 24, 432); }
     }
     contentH = y + 30;
     for (int i = 0; i < (int)items.size(); i++) if (items[i].link >= 0) foc.push_back(i);
@@ -688,7 +721,7 @@ struct EntryPage : TScreen {
     icBack(26, 26, M_FG);
     badge(72, 26, kind, 15);
     const char* what = kind == K_NL ? "NEDERLANDS → УКРАЇНСЬКА" : kind == K_UK ? "УКРАЇНСЬКА → NEDERLANDS" : kind == K_EN ? "ENGLISH → NL · UA" :
-                       kind == K_MIL ? "MILITAIR · ВІЙСЬКОВЕ" : "ZIN · ФРАЗА";
+                       kind == K_MIL ? "MILITAIR · ВІЙСЬКОВЕ" : kind == K_SWR ? "SCHELDWOORD · ЛАЙКА" : "ZIN · ФРАЗА";
     if (off > 60) { char h[90]; snprintf(h, sizeof(h), "%s", head.c_str()); mFit(h, MF_SEMI, 300); mText(h, 98, 12, M_FG, MF_SEMI); }
     else mText(what, 98, 18, M_DIM, MF_CAPS);
     bool fv = favHas(kind, head);
@@ -753,6 +786,11 @@ static std::string firstVariant(const std::string& s) {
 static void openWord(int kind, const std::string& w) {
   uint32_t id;
   std::string v = kind >= K_MIL ? firstVariant(w) : w;
+  if (kind == K_SWR) {                                // a swear word: its card, else the word in the dictionary
+    while (!v.empty() && (v.back() == '!' || v.back() == ' ')) v.pop_back();
+    if (dbFind(K_SWR, v.c_str(), id)) { openEntry(id); return; }
+    kind = isCyrillic(v.c_str()) ? K_UK : K_NL;
+  }
   if (dbFind(kind, v.c_str(), id)) { openEntry(id); return; }
   std::vector<Hit> h;                                 // not that very word: the closest one that starts like it
   if (dbSearch(v.c_str(), h, 1, kind) > 0) { openEntry(h[0].id); return; }
@@ -776,7 +814,7 @@ struct TopicPage : TScreen {
       fillRect(26, y + 14, 3, L.rh - 28, kindCol(t.kind));
       char a[160], b[160]; snprintf(a, sizeof(a), "%s", r.head.c_str()); snprintf(b, sizeof(b), "%s", r.shortA.c_str());
       int bf = fItal(b); mFit(a, MF_SEMI, 410); mFit(b, bf, 410);
-      mText(a, 40, y + 8, M_FG, MF_SEMI); mText(b, 40, y + 35, C_UA, bf);
+      mText(a, 40, y + 8, M_FG, MF_SEMI); mText(b, 40, y + 35, isCyrillic(b) ? C_UA : C_NL, bf);
       hline(40, y + L.rh - 1, 418, C_LINE);
     });
     drawToast();
@@ -794,7 +832,8 @@ struct TopicsPage : TScreen {
   void enter() override { idx.clear(); for (int i = 0; i < (int)topics.size(); i++) if (topics[i].kind == kind) idx.push_back(i); L.n = idx.size(); L.rh = 66; }
   void draw() override {
     gfxClearTo(M_BG);
-    header(kind == K_MIL ? "Militair" : "Zinnen", kind == K_MIL ? "Військовий словник · military glossary" : "Розмовник · phrasebook", kindCol(kind));
+    header(kind == K_MIL ? "Militair" : kind == K_SWR ? "Scheldwoorden" : "Zinnen",
+           kind == K_MIL ? "Військовий словник · military glossary" : kind == K_SWR ? "Лайка · om te begrijpen, niet om te gebruiken" : "Розмовник · phrasebook", kindCol(kind));
     if (!dbReady()) { mText("Nog geen woordenboek op de kaart", 240, 200, C_NL, MF_SEMI, 1); return; }
     L.draw([&](int i, int y, bool sel) {
       Topic& t = topics[idx[i]];
@@ -1064,6 +1103,7 @@ struct AboutPage : TScreen {
       "Buttons: - / + the previous / next row or link. Hold +: open it. Hold -: back. PWR: screen off / on; twice: settings.",
       "#How good is it?",
       "★ The military glossary and the phrasebook are made for TOLK-CUBE by hand (ranks: the closest equivalent, ≈). Check them before you rely on them.",
+      "#! Scheldwoorden: Dutch and Ukrainian swear words, each with its word-for-word translation, what you'd really say in the other language, and how coarse it is (mild, coarse, very coarse, hurtful). To understand what you hear, not to use.",
       "Most Dutch ↔ Ukrainian translations are found through the English meaning both words share (soldaat = soldier = солдат). That works well for most words, but can bring in a wrong one: the English meanings are always shown too.",
       "Online translation (error.blue) is a machine translation.",
       "#Where it comes from",

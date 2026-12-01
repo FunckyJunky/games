@@ -27,7 +27,7 @@ The files
   manifest.json  {ver, files: [{name, size, md5}], total}; manifest.txt the same for the cube
 Keys are normalised like the cube does it (norm()): lower case, no stress marks or accents, apostrophes as ',
 only letters, digits, space, - and '.
-flags: bits 0-2 the kind (0 Dutch, 1 Ukrainian, 2 English, 3 glossary card, 4 phrase card), bit 3 a word form
+flags: bits 0-2 the kind (0 Dutch, 1 Ukrainian, 2 English, 3 glossary card, 4 phrase card, 5 swear word), bit 3 a word form
 (not the headword), bit 4 has a translation. score: higher = more common / more useful (results are ranked by it).
 
 Entry text: lines. The first: "<kind>\t<headword>\t<short answer>" (what a list row shows). Then, by first char:
@@ -38,6 +38,8 @@ Entry text: lines. The first: "<kind>\t<headword>\t<short answer>" (what a list 
   f forms: "<label>\t<text>"   s synonyms: "w1|w2|..."   x example: "<sentence>\t<translation>"
   m glossary card: "<id>\t<NL>\t<UA>"   q a card with this word in it: "<id>\t<NL>\t<UA>\t<kind>"
   Cards (kind 3/4): c "<topic code>\t<topic title>", N Dutch, U Ukrainian, G English, o note
+  Swear words (kind 5, swear.tsv): c topic, W "<nl|uk>\t<the word>", L "<lang>\t<word for word>",
+    R "<lang>\t<what you'd really say>", G English, S coarseness (1 mild .. 4 hurtful slur), o note
 """
 import os, re, sys, json, gzip, zlib, math, struct, sqlite3, hashlib, unicodedata, collections, html, time
 
@@ -46,8 +48,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAMES = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.environ.get('TOLK_OUT', os.path.join(GAMES, 'public', 'tolk', 'data'))
 VERSION = time.strftime('%Y.%m.%d')
-K_NL, K_UK, K_EN, K_MIL, K_PHR = 0, 1, 2, 3, 4
-KIND_NAME = {K_NL: 'nl', K_UK: 'uk', K_EN: 'en', K_MIL: 'mil', K_PHR: 'phr'}
+K_NL, K_UK, K_EN, K_MIL, K_PHR, K_SWR = 0, 1, 2, 3, 4, 5
+KIND_NAME = {K_NL: 'nl', K_UK: 'uk', K_EN: 'en', K_MIL: 'mil', K_PHR: 'phr', K_SWR: 'swear'}
 PART = 1 << 24
 CHUNK = 8192                  # an entry chunk's size before compression (the cube's buffer)
 ENT_MAX = 8000
@@ -444,6 +446,21 @@ def load_cards(path, kind):
         add_card(cur, dict(kind=kind, topic=cur[0], ttl=cur[1], nl=f[1].strip(), uk=f[2].strip(), en=f[3].strip(),
                            note=f[4].strip() if len(f) > 4 else ''))
 
+def load_swear(path):
+    cur = None; lang = 'nl'
+    for line in open(path, encoding='utf-8'):
+        line = line.rstrip('\n')
+        if not line.strip() or line.startswith('# '): continue
+        f = line.split('\t')
+        if line.startswith('#') and len(f) >= 5:
+            cur = (f[0][1:], f[1], f[2], f[3], K_SWR, []); TOPICS.append(cur); lang = f[4].strip(); continue
+        if line.startswith('#') or len(f) < 6 or not cur: continue
+        word, lit, real, en, st = (x.strip() for x in f[1:6])
+        c = dict(kind=K_SWR, topic=cur[0], ttl=cur[1], lang=lang, word=word, lit=lit, real=real, en=en,
+                 strength=int(st or 2), note=f[6].strip() if len(f) > 6 else '',
+                 nl=word if lang == 'nl' else lit, uk=lit if lang == 'nl' else word)
+        CARDS.append(c); cur[5].append(len(CARDS) - 1)
+
 def load_game_phrases():
     p = os.path.join(GAMES, 'public', 'games', 'tussen-de-linies', 'index.html')
     if not os.path.exists(p): return
@@ -492,6 +509,9 @@ def stress_cards():
         return ''.join(out)
     for c in CARDS:
         c['uk'] = re.sub(r"[\u0400-\u04ff'’ʼ]+", fix, c['uk'])
+        if c['kind'] == K_SWR:
+            if c['lang'] == 'uk': c['word'] = c['uk']
+            else: c['lit'] = c['uk']; c['real'] = re.sub(r"[\u0400-\u04ff'’ʼ]+", fix, c['real'])
     log('stress marks put in the cards', n)
 
 # ---------------------------------------------------------------------------------------------- examples
@@ -639,8 +659,10 @@ def entry_text(w, other, cards_of):
             if txt: L.append('f%s\t%s' % (lab, txt))
         for x in b['ex'][:2]: L.append('x%s\t' % x)
     for a, b in w.ex[:3]: L.append('x%s\t%s' % (a, b))
-    for ci in sorted(w.phr, key=lambda ci: CARDS[ci]['kind'] != K_PHR)[:5]:
-        c = CARDS[ci]; L.append('q%d\t%s\t%s\t%d' % (c['id'], c['nl'], c['uk'], c['kind']))
+    for ci in sorted(w.phr, key=lambda ci: (CARDS[ci]['kind'] != K_SWR, CARDS[ci]['kind'] != K_PHR))[:5]:
+        c = CARDS[ci]
+        if c['kind'] == K_SWR: L.append('q%d\t%s\t%s\t%d' % (c['id'], c['word'], c['real'], c['kind']))   # the swear word, what you'd really say
+        else: L.append('q%d\t%s\t%s\t%d' % (c['id'], c['nl'], c['uk'], c['kind']))
     if w.syn: L.append('s' + joinw(w.syn[:16]))
     return '\n'.join(L)
 
@@ -650,6 +672,19 @@ def card_text(c):
     L.append('c%s\t%s' % (c['topic'], c['ttl']))
     L.append('N' + c['nl']); L.append('U' + c['uk'])
     if c['en']: L.append('G' + c['en'])
+    if c['note']: L.append('o' + c['note'])
+    return '\n'.join(L)
+
+def swear_text(c):
+    other = 'uk' if c['lang'] == 'nl' else 'nl'
+    short = c['lit'] + ' · ' + c['real']
+    L = ['%d\t%s\t%s' % (K_SWR, c['word'], short[:90])]
+    L.append('c%s\t%s' % (c['topic'], c['ttl']))
+    L.append('W%s\t%s' % (c['lang'], c['word']))
+    L.append('L%s\t%s' % (other, c['lit']))
+    L.append('R%s\t%s' % (other, c['real']))
+    if c['en']: L.append('G' + c['en'])
+    L.append('S%d' % c['strength'])
     if c['note']: L.append('o' + c['note'])
     return '\n'.join(L)
 
@@ -697,6 +732,7 @@ def main():
     load_cards(os.path.join(HERE, 'military.tsv'), K_MIL)
     load_cards(os.path.join(HERE, 'phrases.tsv'), K_PHR)
     load_game_phrases()
+    load_swear(os.path.join(HERE, 'swear.tsv'))
     kn = {w.key: w for w in NL.values()}; ku = {w.key: w for w in UK.values()}
     def plain(v): return re.match(r"^[^\W\d_][\w'’ʼ-]*$", v) and v == v.lower()
     for i, c in enumerate(CARDS):
@@ -711,6 +747,16 @@ def main():
             if w is not None and i not in w.cards: w.cards.append(i); w.mil = True
     for i, c in enumerate(CARDS):
         # words inside a phrase (or a longer glossary line) point to it
+        if c['kind'] == K_SWR:                         # a swear word: only from its own word (not the word for word)
+            fm, D = (fm_nl, NL) if c['lang'] == 'nl' else (fm_uk, UK)
+            for v in variants(c['word']):
+                ts = tokens(v)
+                for t in set(ts):
+                    if len(t) < 3 or (len(ts) > 1 and len(t) < 4): continue
+                    for lem in fm.get(t, ())[:1]:
+                        w = D.get(lem)
+                        if w and i not in w.phr and len(w.phr) < 8: w.phr.append(i)
+            continue
         for v in variants(c['nl']):
             for t in set(tokens(v)):
                 if len(t) < 4: continue
@@ -771,7 +817,7 @@ def main():
     for w in order_nl + order_uk: w.id = len(texts); texts.append(None)
     en_ids = {}
     for t in sorted(en): en_ids[t] = len(texts); texts.append(None)
-    for c in CARDS: texts[c['id']] = card_text(c)
+    for c in CARDS: texts[c['id']] = swear_text(c) if c['kind'] == K_SWR else card_text(c)
     for w in order_nl + order_uk: texts[w.id] = entry_text(w, None, None)
     for t, (a, b, s) in en.items(): texts[en_ids[t]] = en_text(t, a, b)
 
@@ -781,6 +827,9 @@ def main():
         k = k[:60]
         if k: keys.append((k.encode('utf-8')[:120], i, flags, score))
     for c in CARDS:
+        if c['kind'] == K_SWR:                         # by its word, in its own language
+            for v in variants(c['word']): addk(norm(v), c['id'], K_SWR | 16, 185)
+            continue
         sc = 190 if c['kind'] == K_MIL else 170
         for v in variants(c['nl']): addk(norm(v), c['id'], c['kind'] | 16, sc)
         for v in variants(c['uk']): addk(norm(v), c['id'], c['kind'] | 16, sc)
@@ -847,12 +896,12 @@ def main():
         tl.append(' '.join(str(CARDS[i]['id']) for i in ids))
     files.append(('topics.txt', ('\n'.join(tl) + '\n').encode('utf-8')))
     info = dict(name='TOLK-CUBE dictionary', ver=VERSION, entries=len(texts), keys=len(keys), dutch=len(NL),
-                ukrainian=len(UK), english=len(en), cards=len(CARDS),
+                ukrainian=len(UK), english=len(en), cards=len(CARDS), swear=sum(1 for c in CARDS if c['kind'] == K_SWR),
                 translated_nl=sum(1 for w in NL.values() if w.tr), translated_uk=sum(1 for w in UK.values() if w.tr),
                 sources=['Wiktionary (CC BY-SA) via kaikki.org/wiktextract and xxyzz/Proficiency',
                          'dmklinger/ukrainian (Wiktionary + DBnary, CC BY-SA)', 'FreeDict nld-eng, eng-nld (GPL)',
                          'Open Dutch WordNet (CC BY-SA 4.0)', 'mythes-uk thesaurus (LibreOffice)',
-                         'Tatoeba sentences (CC BY 2.0 FR)', 'TOLK-CUBE military glossary and phrasebook'])
+                         'Tatoeba sentences (CC BY 2.0 FR)', 'TOLK-CUBE military glossary, phrasebook and swear words'])
     files.append(('info.json', json.dumps(info, ensure_ascii=False, indent=1).encode('utf-8')))
     man = dict(ver=VERSION, files=[], total=0)
     for name, data in files:

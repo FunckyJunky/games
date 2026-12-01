@@ -1,10 +1,10 @@
 {
   "name": "TOLK-CUBE",
-  "ver": "1.1",
+  "ver": "1.2",
   "path": "/tolk/flash/tolk.bin",
-  "size": 3568672,
-  "md5": "07fed4dd20782b8a64a9c61dbaa8b205",
-  "notes": "1.1: printed like an old newspaper (paper, ink, Old Standard TT, the De Tolk masthead, ruled sections, typewriter keys); Ukrainian always upright",
-  "date": "2026-12-01T22:14Z",
+  "size": 3571040,
+  "md5": "4a80a3647c2244e8c5618b1c4b5fed7d",
+  "notes": "1.2: #! Scheldwoorden: Dutch and Ukrainian swear words both ways (word for word, what you'd really say, how coarse)",
+  "date": "2026-12-01T23:34Z",
   "bios": true
 }

@@ -7,7 +7,7 @@ import os, sys, struct, bisect
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_tolk import norm, OUT
 D = os.environ.get('TOLK_OUT', OUT)
-KIND = 'NL UA EN MIL PHR'.split()
+KIND = 'NL UA EN MIL PHR SWR'.split()
 
 import zlib
 def read_dir():

@@ -1,0 +1,143 @@
+# TOLK-CUBE swear words: to understand what you hear, not to use. Dutch -> Ukrainian and Ukrainian -> Dutch.
+# Lines: TOPIC <tab> word <tab> literal translation <tab> what you'd really say <tab> English <tab> coarseness <tab> note
+#   coarseness: 1 mild (still fine with friends), 2 coarse, 3 very coarse, 4 hurtful (a slur against a group)
+#   several forms: " / ". The literal translation is word for word, so it often sounds strange: that's the point.
+# Topic headers: #code <tab> Dutch title <tab> Ukrainian title <tab> English title <tab> nl|uk (the language of the words)
+# Dutch curses with illnesses (kanker, tering, tyfus); Ukrainians mostly use "мат" (sex and mothers, much of it
+# Russian-born, written here the Ukrainian way) and old folk curses (трясця, холера, грець: illnesses too).
+# Compiled for TOLK-CUBE (Claude, Dec 2026). Check before you rely on it.
+
+#scheldnl	Nederlandse scheldwoorden	Нідерландська лайка	Dutch swear words	nl
+scheldnl	kanker	рак	бля! / сука! / пиздець!	cancer (as a curse: fuck!)	3	The worst common Dutch curse: a disease. Also as a prefix: kankerweer (= хуйова погода). Hurts people who lost someone to cancer.
+scheldnl	kankerlijer	хворий на рак	мудак / сука / підор	cancer sufferer (= bastard)	3	Very coarse insult for a person.
+scheldnl	kanker- (voorvoegsel)	ракове- / ракова-	хуйовий / їбучий / охуєнний	fucking (intensifier)	3	kankerweer, kankerhard, kankergoed: both bad and very good, like Ukrainian хуйовий / охуєнний.
+scheldnl	krijg de kanker	щоб ти захворів на рак	щоб ти здох / пішов на хуй	get cancer (= drop dead)	3	A curse wished on someone.
+scheldnl	tering	сухоти (туберкульоз)	бля! / чорт!	tuberculosis (as a curse: damn!)	2	Old disease curse. Tering! = damn! Also: teringweer, teringherrie.
+scheldnl	teringlijer	хворий на сухоти	мудак / покидьок	consumptive (= bastard)	3	Insult for a person.
+scheldnl	krijg de tering	щоб ти захворів на сухоти	трясця твоїй матері / щоб ти здох	get tuberculosis (= go to hell)	3	A curse like the Ukrainian folk curses with illnesses (трясця = fever).
+scheldnl	tyfus	тиф	бля! / чорт!	typhus (as a curse: damn!)	2	Disease curse. Also: tyfuslijer, tyfusweer.
+scheldnl	tyfuslijer	хворий на тиф	мудак / покидьок	typhus sufferer (= bastard)	3	Insult for a person.
+scheldnl	krijg de tyfus	щоб ти захворів на тиф	щоб тебе грець побив / пішов на хуй	get typhus (= go to hell)	3
+scheldnl	pokken	віспа	холера / чорт	smallpox (as a curse)	2	pokkenweer = rotten weather; krijg de pokken = go to hell.
+scheldnl	klere / kolere	холера	холера! / чорт!	cholera (as a curse: damn!)	2	Exactly the same curse exists in Ukrainian: холера! (west Ukraine: холера ясна!). klerelijer = bastard.
+scheldnl	krijg de klere	щоб тебе холера взяла	холера б тебе взяла / трясця твоїй матері	may cholera take you	2	Old-fashioned but still heard.
+scheldnl	pleuris	плеврит	холера / чорт	pleurisy (as a curse)	2	Krijg de pleuris! / de pleuris breekt uit = all hell breaks loose. Pleur op! = get lost.
+scheldnl	pest	чума	чума / холера	plague	1	Krijg de pest! / pestweer / de pest in hebben = to be very annoyed.
+scheldnl	godverdomme / godverdorie / gvd	Боже, прокляни (мене)	бля! / твою мать! / чорт забирай!	goddamn it	2	Religious curse; offends believers. Shortened in texts: gvd.
+scheldnl	verdomme / verdorie	проклятий / хай буде проклято	чорт! / бляха-муха!	damn it	1	Everyday curse. verdorie and potverdorie are milder.
+scheldnl	potverdomme / potverdorie	горщику, прокляни	бляха-муха! / трясця!	damn (mild)	1	Mild, old-fashioned.
+scheldnl	godsamme / jezus / jezus christus	Боже мій / Ісусе / Ісусе Христе	Господи! / бля!	Jesus Christ!	1	Surprise or irritation; offends some believers.
+scheldnl	gadverdamme / getverderrie / bah	Боже, прокляни	фу! / тьфу! / гидота!	yuck	1	Disgust, not anger.
+scheldnl	allemachtig	всемогутній (Боже)	ого! / Господи!	good heavens	1	Mild surprise.
+scheldnl	kut	пизда	пизда / бля! (вигук)	cunt (as an exclamation: shit!)	3	Very common: Kut! = shit! kut- as a prefix: kutweer, kutding (= хуйова погода, хуйня).
+scheldnl	kutwijf	пизда-баба	сука / стерво	cunt of a woman	3	Insult for a woman.
+scheldnl	kutzooi	пиздовий мотлох	хуйня / пиздець	crap, shit (things)	2	About things, a situation.
+scheldnl	lul	хуй	хуй / мудак / придурок	dick (also: idiot)	2	Je bent de lul = you're screwed (тобі пиздець). Lullen = to talk nonsense (пиздіти).
+scheldnl	lul de behanger	хуй-шпалерник	пиздабол / базікало	"dick the wallpaperer" (= blabbermouth)	2	Someone who talks rubbish.
+scheldnl	gelul	хуйове базікання	хуйня / пиздьож	bullshit (talk)	2	Gelul! = nonsense! (хуйня!)
+scheldnl	pik	член	хуй	dick	2
+scheldnl	klootzak	мошонка	мудак	scrotum (= asshole)	3	Exact parallel: мудак also comes from муди (testicles).
+scheldnl	kloten / klote	яйця	хуйня / хуйовий	balls (= crap, rotten)	2	Klote! = shit! Het is naar de kloten = it's fucked (пішло по пизді).
+scheldnl	eikel	жолудь (головка члена)	придурок / мудак / залупа	acorn, glans (= jerk)	2	Exact parallel: залупа (glans) is also a Ukrainian insult.
+scheldnl	zak / lamzak	мішок / кволий мішок	козел / ледащо	sack (= jerk; lazybones)	2	Zak! = jerk! Lamzak = lazy person.
+scheldnl	rot op / rot toch op	згний (звідси)	відвали / пішов на хуй	rot off (= piss off)	2
+scheldnl	sodemieter op / sodeju	содомізуй звідси	пішов на хуй / іди в сраку	piss off	2	From sodomiet. Sodemieter! can also mean "hit".
+scheldnl	flikker op / pleur op / donder op	кинься геть / вали з громом	пішов на хуй / вали звідси	fuck off / get lost	2	flikkeren, pleuren = to throw; donder = thunder.
+scheldnl	val dood	впади мертвим	щоб ти здох / здохни	drop dead	2
+scheldnl	hou je bek / hou je kop	тримай свою пащу / тримай свою голову	стули пельку / заткнись / завали їбало	shut your trap	2	bek = beak (an animal's mouth). Hou je mond = shut up (milder).
+scheldnl	neuken	трахати	їбати / трахати	to fuck	3	Plain sex word. Naaien = to sew, also to fuck and to cheat someone (наїбати).
+scheldnl	naaier / vuile naaier	той, хто шиє / брудний швець	сволота / шахрай	sewer (= fucker, cheat)	3	Someone who cheats you.
+scheldnl	fuck / fucking	(з англійської) їбати	бля / нахуй / їбучий	fuck	2	English loan, very common with young people.
+scheldnl	shit	(з англійської) лайно	лайно / бля	shit	1	English loan, mild in Dutch.
+scheldnl	stront / schijt / kak	лайно / гівно / кака	гівно / лайно	shit	2	Schijt hebben aan = to not give a shit (похуй).
+scheldnl	het kan me geen reet schelen	мені не шкода ні дупи	мені похуй / мені по барабану	I don't give a damn	2	reet = arse.
+scheldnl	reet / kont	зад / дупа	срака / дупа	arse	2	Je kan me de reet likken = kiss my arse.
+scheldnl	zeikerd / zeur	сцикун / нудьга	нитик / зануда	whiner	1	zeiken = to piss; also to whine (нити).
+scheldnl	pislink	сечово злий	злий як чорт / охуївший від злості	pissed off	2
+scheldnl	hoer	повія / шльондра	блядь / шльондра	whore	3	Exact parallel: Ukrainian блядь (бля) also means whore.
+scheldnl	hoerenzoon	син повії	сучий син / сука	son of a whore	3
+scheldnl	teef	сука (самиця собаки)	сука	bitch	3	Exact parallel: сука.
+scheldnl	trut	дурна баба	дурепа / коза	silly cow	2	Insult for a woman.
+scheldnl	slet	шльондра	шльондра / хвойда	slut	3
+scheldnl	wijf	баба	баба	broad (woman)	2	Rude word for a woman.
+scheldnl	smeerlap / schoft	брудна ганчірка / негідник	покидьок / сволота / гнида	scumbag	2
+scheldnl	klojo / sukkel / oen	дурень / бідолаха / дурник	лох / йолоп / бовдур	idiot, loser	1	Mild.
+scheldnl	mafkees / malloot	дивак / дурень	придурок / дивак	weirdo	1	Mild.
+scheldnl	idioot / debiel	ідіот / дебіл	ідіот / дебіл / довбойоб	idiot, moron	2
+scheldnl	mongool / spast	монгол / спастик	дебіл / даун	(ableist) moron	4	Hurtful to people with a disability: never use.
+scheldnl	aap / rund / varken	мавпа / корова / свиня	мавпа / корова / свиня	monkey / cow / pig	2	Aap can be a racist insult: never use it for a person.
+scheldnl	flikker	педик	підор	faggot	4	Hurtful to gay people (homophobic): never use. Flikker op! (= get lost) is a different word.
+scheldnl	homo (als scheldwoord)	гомосексуаліст	підор / гомік	gay (as an insult)	4	Homophobic when used as an insult.
+scheldnl	krijg wat	отримай що-небудь	щоб тобі…!	get something (= go to hell)	1	An unfinished curse (it leaves out the disease).
+
+#scheldua	Oekraïense scheldwoorden	Українська лайка	Ukrainian swear words	uk
+scheldua	бля / блядь	hoer	verdomme! / kut! / godverdomme!	whore (as an exclamation: fuck!)	3	The most common curse. Бляха-муха and бляха are mild versions.
+scheldua	бляха-муха	plaatje-vlieg	verdikkeme / potverdorie	(mild) damn	1	A polite way to say бля.
+scheldua	сука	teef	kut! / klootzak / kutwijf	bitch (also: fuck!)	3	As an exclamation: Сука! = Kut! For a person: very coarse.
+scheldua	сучий син	zoon van een teef	hoerenzoon / klootzak	son of a bitch	3
+scheldua	пиздець	kut-einde	kut! / het is naar de kloten / kanker!	(it's) fucked; disaster	3	Very common: a disaster, or how bad / how great something is. Капець is the mild version.
+scheldua	капець	einde	verdorie / het is gedaan	(mild) it's over	1	Mild version of пиздець.
+scheldua	пизда	kut	kut	cunt	3	Also: тобі пизда = you're done for (je bent de lul).
+scheldua	пиздіти	kutten	lullen / liegen	to talk crap, to lie	3	Не пизди! = Lul niet! (Exact parallel: Dutch lullen.)
+scheldua	пиздабол	kut-kletser	lulhannes / kletsmajoor / leugenaar	bullshitter	3
+scheldua	спиздити	wegkutten	jatten / pikken	to nick (steal)	3
+scheldua	пиздюлі	kut-klappen	een pak slaag / op je donder	a beating	3	Отримати пиздюлів = een pak slaag krijgen.
+scheldua	розпиздяй	uitgekut persoon	sloddervos / nietsnut	slob, slacker	3
+scheldua	пиздатий	kutterig	vet / geweldig / kankergoed	(very) cool	3	Positive!
+scheldua	хуй	lul	lul / pik	dick	3	Also in many expressions: ні хуя = niks, хуй знає = geen idee.
+scheldua	хуйло	lul-ding	lul / eikel / klootzak	dickhead	3	Known from the chant «Путін — хуйло!»
+scheldua	пішов на хуй / іди на хуй / нахуй	ga op de lul	rot op / flikker op / sodemieter op	fuck off	3	Very common. Нахуй also: weg ermee.
+scheldua	нахуя / на хріна	waarvoor de lul / waarvoor de mierikswortel	waarom godverdomme	why the fuck	3	На хріна (хрін = horseradish) is milder.
+scheldua	хуйня	lul-gedoe	gelul / onzin / kutzooi	bullshit	3
+scheldua	похуй / по барабану	op de lul / op de trommel	kan me geen reet schelen / boeit me niet	don't give a fuck	3	По барабану (op de trommel) is the mild way.
+scheldua	ні хуя / ніхуя	geen lul	helemaal niks / geen ene moer	fuck all	3	Also amazed: Ніхуя собі! = Niet te geloven!
+scheldua	хуйовий	lullig	klote / kut- / waardeloos	shitty	3
+scheldua	охуїти / охуєти	ver-lul-len	stomverbaasd zijn / gek worden	to be stunned	3	Я охуїв = Ik was stomverbaasd.
+scheldua	охуєнний / охуєнно	verlullend	vet / geweldig / kankergoed	fucking great	3	Positive!
+scheldua	їбати / єбати	neuken	neuken	to fuck	3	Мені не їбе = kan me geen reet schelen.
+scheldua	йобаний	geneukt	verdomde / kut- / klote-	fucking (damned)	3
+scheldua	йоб твою мать / твою мать	(ik) neukte je moeder / je moeder	godverdomme! / kanker!	motherfucker (exclamation)	3	As an exclamation, not aimed at someone's mother. Твою мать on its own is milder.
+scheldua	заїбав / заїбало	heeft (me) doodgeneukt	ik ben het spuugzat / je maakt me gek	I'm fed up (with you)	3	Ти мене заїбав = je gaat me op de zenuwen.
+scheldua	заїбись	om vast te neuken	top! / geweldig!	fucking great	3	Positive!
+scheldua	наїбати	beneuken	naaien / oplichten	to cheat, to screw over	3	Exact parallel: Dutch naaien.
+scheldua	довбойоб / долбойоб	beitel-neuker	debiel / kutkop / idioot	dumbass	3
+scheldua	уйобок / уйобище	uit-geneukte	klootzak / misbaksel	asshole, freak	3
+scheldua	мудак / мудило	zakdrager (муди = ballen)	klootzak / eikel	asshole	3	Exact parallel: klootzak.
+scheldua	гандон	condoom	klootzak / eikel	condom (= jerk)	3
+scheldua	залупа	eikel (van de penis)	eikel	glans (= jerk)	3	Exact parallel: eikel.
+scheldua	підор / підар	pederast	flikker	faggot	4	Homophobic slur, also thrown at anyone as a general insult. Never use.
+scheldua	чмо	vernederde persoon	loser / sukkel / nul	loser, scum	3	From prison slang.
+scheldua	лох	sul	sukkel / loser	sucker, mug	2
+scheldua	бидло	vee	tokkie / hufter / plebs	boor, rabble	2
+scheldua	дебіл / придурок	debiel / halve gek	debiel / idioot	moron, idiot	2
+scheldua	йолоп / бовдур / телепень	blok / kluns / sukkel	oen / domkop	fool, dolt	1	Old Ukrainian words, mild.
+scheldua	дурень / дурепа	dwaas / dwaze vrouw	sukkel / trut	fool	1
+scheldua	козел	bok	klootzak / eikel	goat (= jerk)	2
+scheldua	свиня / скотина	varken / vee	zwijn / smeerlap / beest	pig / beast	2
+scheldua	покидьок / виродок	afval / ontaard schepsel	tuig / schoft / monster	scum, degenerate	2
+scheldua	падлюка / падло	kreng (aas)	kreng / smeerlap	carrion (= scum)	2	Exact parallel: kreng.
+scheldua	гнида	neet (luizenei)	luis / smeerlap	nit (= scum)	2
+scheldua	мерзота / мразь	walgelijkheid	tuig / smeerlap	scum	3
+scheldua	стерво	kreng (aas)	kreng / bitch	carrion (= bitch)	2	Also exact: kreng.
+scheldua	шльондра / хвойда	slet / lichtekooi	slet / hoer	slut, whore	3
+scheldua	курва	hoer (uit het Pools)	kut! / hoer	whore (as an exclamation: damn!)	3	Mostly west Ukraine: курва мать!
+scheldua	байстрюк / вилупок	bastaard / uitgebroed jong	bastaard / rotjong	bastard, brat	2
+scheldua	гівно / лайно	stront	stront / kak / shit	shit	2	Лайно is a little milder.
+scheldua	срака / дупа	reet / kont	reet / kont	arse	2	Іди в сраку = rot op.
+scheldua	сцикун	piesert	lafaard / schijterd	coward	2	Exact parallel: schijterd.
+scheldua	засранець	bescheten kerel	snotaap / klootzak	little shit	2
+scheldua	холера / холера ясна	cholera	klere! / krijg de klere!	cholera (damn!)	1	Exact parallel: Dutch klere / kolere.
+scheldua	трясця / трясця твоїй матері	koorts / koorts voor je moeder	verdorie / krijg de tering	fever (to your mother)	1	Old folk curse with an illness, like krijg de tering.
+scheldua	бий тебе грець / хай йому грець	moge de beroerte je slaan	krijg de pest / krijg de tering	may apoplexy strike you	1	Old folk curse.
+scheldua	щоб ти здох / щоб ти сказився	dat je crepeert / dat je hondsdol wordt	val dood / krijg de klere	drop dead / go mad	2
+scheldua	дідько / до дідька	duivel / naar de duivel	verdomme / naar de hel	devil / to hell	1	Дідько лисий = de kale duivel.
+scheldua	чорт / до біса / к чорту	duivel / naar de demon	verdorie / naar de hel	damn / to hell	1	Mild.
+scheldua	відвали / відчепись	val af / haak je los	rot op / laat me met rust	get lost	1
+scheldua	заткнись / стули пельку / завали їбало	prop je dicht / sluit je bek / sluit je neuk-snoet	hou je kop / hou je bek	shut up	2	Завали їбало is very coarse (3).
+scheldua	кацап	geitenbaard	Rus (scheldwoord)	Russian (slur)	4	Ukrainian slur for Russians, very common at the front.
+scheldua	москаль	Moskoviet	Rus (scheldwoord)	Russian (slur)	4	Old slur for Russians (once also: soldier).
+scheldua	русня	Russengespuis	Russen (scheldwoord)	Russians (slur)	4
+scheldua	рашист	ras-fascist (Rusland + fascist)	Russische fascist	Russian fascist	3	Used in Ukraine (also officially) for the invaders.
+scheldua	орк	ork	Russische soldaat (scheldwoord)	orc (Russian soldier)	3	Front slang from Tolkien.
+scheldua	ватник / вата	gewatteerde jas / watten	Poetin-aanhanger / sovjet-nostalgicus	"quilted jacket" (pro-Kremlin person)	3
+scheldua	хохол	kuif (van de kozakken)	Oekraïner (Russisch scheldwoord)	Ukrainian (Russian slur)	4	What Russians call Ukrainians: hurtful.

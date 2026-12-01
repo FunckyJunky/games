@@ -1,12 +1,13 @@
 {
  "name": "TOLK-CUBE dictionary",
- "ver": "2026.12.01",
- "entries": 252517,
- "keys": 1080901,
+ "ver": "2026.12.02",
+ "entries": 252648,
+ "keys": 1081100,
  "dutch": 196759,
  "ukrainian": 36176,
  "english": 18705,
- "cards": 877,
+ "cards": 1008,
+ "swear": 131,
  "translated_nl": 29221,
  "translated_uk": 25123,
  "sources": [
@@ -16,6 +17,6 @@
   "Open Dutch WordNet (CC BY-SA 4.0)",
   "mythes-uk thesaurus (LibreOffice)",
   "Tatoeba sentences (CC BY 2.0 FR)",
-  "TOLK-CUBE military glossary and phrasebook"
+  "TOLK-CUBE military glossary, phrasebook and swear words"
  ]
 }

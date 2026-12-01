@@ -18,7 +18,9 @@ ERROR-BIOS only (like MUSIC-CUBE): at 3.4 MB it goes into ERROR-BIOS's 4 MB slot
   translation), phrases and glossary lines with the word, synonyms. ☆ keeps it (Saved).
 - **Front page:** the masthead, the search box, then ★ Militair (the glossary in 22 topics: ranks, units, weapons, range commands, drill, tactics, terrain,
   navigation, radio, first aid / TCCC, vehicles, kit, drones / air defence / EW, artillery, CBRN, mines, camp life,
-  abbreviations, front slang, the NATO alphabet), ¶ Zinnen (the phrasebook), Bewaard, Geschiedenis, Telegram (online translation), Instellingen.
+  abbreviations, front slang, the NATO alphabet), ¶ Zinnen (the phrasebook), #! Scheldwoorden (Dutch and Ukrainian
+  swear words: word for word, what you'd really say in the other language, how coarse it is), Telegram (online
+  translation), Bewaard, Geschiedenis, Instellingen, Over.
 - **Buttons:** - / + the previous / next row or link; hold +: open it; hold -: back. PWR: screen off / on; twice: the
   settings; held: off.
 
@@ -34,8 +36,8 @@ src/* (others)           symlinks to ../ErrorCube/src (board, WiFi, downloads, u
 ```
 
 The dictionary: `tools/tolk/` in the repo (fetch_sources.sh gets the open sources, build_tolk.py makes
-public/tolk/data, lookup.py searches the result like the cube does). military.tsv and phrases.tsv are the curated
-glossary and phrasebook: plain tables, fix and add lines there, then build again.
+public/tolk/data, lookup.py searches the result like the cube does). military.tsv, phrases.tsv and swear.tsv are the
+curated glossary, phrasebook and swear words: plain tables, fix and add lines there, then build again.
 Online translation: src/tolk.js (`GET /api/tolk/tr?q=&from=nl|uk|en&to=`).
 
 Simulator: `sh esp32/ErrorCube/sim/build-tolk.sh` (dictionary: copy public/tolk/data to /tmp/cubesim/sd/TOLK, or run
