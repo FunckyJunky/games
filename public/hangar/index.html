@@ -90,7 +90,8 @@ for (const [k, v] of Object.entries({ mode: 'walk', night: false, hall: true, cu
 S.hangar = Object.assign({ bearing: 0 }, S.hangar || {}); S.voyage = true;   // the model shows itself in "voyage" mode
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 /* ---------- the way back ---------- */
-$('#back').href = /\/flight\//.test(location.pathname) ? './' : location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'realworld.html' : '/flight/';
+{ let to = '/flight/'; try { const r = new URL(document.referrer); if (/^(localhost|127\.0\.0\.1)$/.test(r.hostname) && !/\/hangar/.test(r.pathname)) to = r.origin + '/realworld.html'; } catch (e) { }   // came from the GPD app: back to it
+  $('#back').href = to; }
 
 /* ---------- renderer, sky, light ---------- */
 const canvas = $('#view');

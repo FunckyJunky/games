@@ -1034,7 +1034,7 @@ function wpUi(a) {
 }
 if ($('#wpList')) $('#wpList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); const W = a.earth.wp;
   if (b.dataset.go) { const p = W.list().find(q => q.id === b.dataset.go); if (p && p.going) W.stop(); else W.go(b.dataset.go); } else if (b.dataset.rm) W.remove(b.dataset.rm); wpSig = ''; $('#wpList').dataset.h = ''; };
-$('#bHangar').onclick = () => { location.href = 'hangar.html'; };   // the airship and its hangar live on their own page now
+$('#bHangar').onclick = () => { location.href = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'https://error.blue/hangar/' : '/hangar/'; };   // the Hangar is its own project, at error.blue/hangar
 if ($('#bWpClear')) $('#bWpClear').onclick = () => { const a = api(); if (!a) return needView(); a.earth.wp.clear(); wpSig = ''; };
 
 /* ---------------- the map follows you, or you move it around ---------------- */
