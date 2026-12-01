@@ -6,7 +6,7 @@
 #include <string>
 
 // ------------------------------------------------------------------ letters (tolkfont.h, Inter)
-enum { MF_SMALL, MF_BODY, MF_SEMI, MF_TITLE, MF_HEAD, MF_KEY, MF_CAPS, MF_N };
+enum { MF_SMALL, MF_BODY, MF_SEMI, MF_TITLE, MF_HEAD, MF_KEY, MF_CAPS, MF_MAST, MF_ITAL, MF_SMALLR, MF_N };
 int mText(const char* s, int x, int y, uint16_t c, int font, int align = 0, int alpha = 32);   // y = top of the line; align 0 left, 1 centre, 2 right; returns the width
 int mWidth(const char* s, int font);
 int mLineH(int font);
@@ -44,13 +44,13 @@ enum { TH_AURORA, TH_SUNSET, TH_NEON, TH_FIRE, TH_ICE, TH_MONO, TH_N };
 extern const char* const THEME_NAMES[TH_N];
 void mPalette(int theme, uint16_t* pal256);          // black -> the theme's colours -> white
 uint16_t mThemeCol(int theme, int k256);             // one colour along it
-// the interface's own colours
-#define M_BG 0x0000
-#define M_FG 0xF79E                                   // #f2f2f2
-#define M_DIM 0x8C71                                  // #8e8e8e
-#define M_FAINT 0x39C7                                // #3a3a3a
-#define M_CARD 0x18C3                                 // #1c1c1c
-#define M_RED 0xFA69                                  // #ff4d4d
+// the interface's own colours: an old newspaper (as NEWS-CUBE): paper and ink
+#define M_BG 0xEF39                                   // #efe6cf the paper
+#define M_FG 0x18C2                                   // #1c1a16 ink
+#define M_DIM 0x6B0A                                  // #6b6355 grey ink
+#define M_FAINT 0xB552                                // #b3a993 pale ink (rules)
+#define M_CARD 0xE6B7                                 // #e0d5b9 darker paper (boxes)
+#define M_RED 0xA143                                  // #a3281f red ink
 
 // ------------------------------------------------------------------ the glow buffer: 240 x 240 brightness, shown 2x with a palette
 #define INK_W 240

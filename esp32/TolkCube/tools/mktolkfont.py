@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """mktolkfont.py: TOLK-CUBE's letters -> src/tolk/tolkfont.h
 
-Inter (SIL OFL 1.1, tools/fonts) with all of Ukrainian (ґ є і ї ʼ), Dutch, and in the small sizes IPA (for the
-pronunciations). Letters Inter doesn't have (some IPA) come from DejaVu Sans (free licence, Bitstream Vera).
-The stress mark (U+0301) isn't a letter here: tgfx.cpp draws it over the vowel before it.
-Proportional, anti-aliased (4-bit alpha, two pixels a byte), for mText() in src/tolk/tgfx.cpp.
-  0 SMALL  Inter Medium 15        labels, IPA, the status line
-  1 BODY   Inter Regular 19       meanings, examples
-  2 SEMI   Inter SemiBold 21      list rows, translations
-  3 TITLE  Inter Bold 26          what you type, the cards' sentences
-  4 HEAD   Inter Bold 36          the word of an entry
-  5 KEY    Inter Medium 24        the keyboard
-  6 NUM    Inter Medium 21        (the same as SEMI's sizes, Medium: section headings in capitals)
-Run: python3 tools/mktolkfont.py
+TOLK-CUBE is printed like an old newspaper (as NEWS-CUBE): Old Standard TT (SIL OFL 1.1) for the text, with all of
+Ukrainian (ґ є і ї ʼ) and Dutch, UnifrakturMaguntia (SIL OFL 1.1) for the masthead. The IPA letters (pronunciations)
+come from DejaVu Serif (free licence, Bitstream Vera). The stress mark (U+0301) isn't a letter here: tgfx.cpp draws
+it over the vowel before it. Proportional, anti-aliased (4-bit alpha, two pixels a byte), for mText() in tgfx.cpp.
+  0 SMALL  Old Standard Italic 17    captions, labels, the short answer in lists, IPA
+  1 BODY   Old Standard Regular 20   meanings
+  2 SEMI   Old Standard Bold 21      list rows, translations
+  3 TITLE  Old Standard Bold 27      what you type, the cards' sentences, page headlines
+  4 HEAD   Old Standard Bold 40      the word of an entry
+  5 KEY    Old Standard Bold 24      the keyboard
+  6 CAPS   Old Standard Bold 14      section headings (in capitals)
+  7 MAST   UnifrakturMaguntia 54     the masthead "De Tolk"
+  8 ITAL   Old Standard Italic 20    examples
+  9 SMALLR Old Standard Regular 17   small Ukrainian (italic Cyrillic letters look too different: т, и, п, д)
+Symbols neither has (★ ☆ ✓ ⇄): DejaVu Sans.
+Fonts: ../../ErrorCube/tools/fonts (NEWS-CUBE's). Run: python3 tools/mktolkfont.py
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -20,7 +24,7 @@ import numpy as np
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-F = os.path.join(HERE, 'fonts')
+F = os.path.join(HERE, '..', '..', 'ErrorCube', 'tools', 'fonts')
 DJ = '/usr/share/fonts/truetype/dejavu/'
 OUT = os.path.join(HERE, '..', 'src', 'tolk', 'tolkfont.h')
 
@@ -32,25 +36,31 @@ LAT = rng(0x20, 0x7E) + rng(0xA0, 0xFF) + rng(0x100, 0x17F)
 CYR = rng(0x400, 0x45F) + [0x490, 0x491]
 IPA = rng(0x250, 0x2AF) + rng(0x2B0, 0x2FF) + [0x3B8, 0x3B2, 0x3C7, 0x1D7B, 0x1D4A, 0x2C71]
 TEXT = LAT + CYR + SYMS
+MASTC = [ord(c) for c in ' DeTolkTOLK-'] + rng(0x41, 0x5A) + rng(0x61, 0x7A)
 FONTS = [
-    dict(n='SMALL', f='Inter-Medium.otf', fb='DejaVuSans.ttf', size=15, chars=TEXT + IPA),
-    dict(n='BODY', f='Inter-Regular.otf', fb='DejaVuSans.ttf', size=19, chars=TEXT + IPA),
-    dict(n='SEMI', f='Inter-SemiBold.otf', fb='DejaVuSans-Bold.ttf', size=21, chars=TEXT),
-    dict(n='TITLE', f='Inter-Bold.otf', fb='DejaVuSans-Bold.ttf', size=26, chars=TEXT),
-    dict(n='HEAD', f='Inter-Bold.otf', fb='DejaVuSans-Bold.ttf', size=36, chars=TEXT),
-    dict(n='KEY', f='Inter-Medium.otf', fb='DejaVuSans.ttf', size=24, chars=rng(0x20, 0x7E) + CYR + [0x2019, 0x02BC, 0x2190, 0x2192, 0x21C4, 0x00D7, 0x2713]),
-    dict(n='CAPS', f='Inter-SemiBold.otf', fb='DejaVuSans-Bold.ttf', size=13, chars=TEXT),
+    dict(n='SMALL', f='OldStandard-Italic.ttf', fb='DejaVuSerif-Italic.ttf', size=17, chars=TEXT + IPA),
+    dict(n='BODY', f='OldStandard-Regular.ttf', fb='DejaVuSerif.ttf', size=20, chars=TEXT + IPA),
+    dict(n='SEMI', f='OldStandard-Bold.ttf', fb='DejaVuSerif-Bold.ttf', size=21, chars=TEXT),
+    dict(n='TITLE', f='OldStandard-Bold.ttf', fb='DejaVuSerif-Bold.ttf', size=27, chars=TEXT),
+    dict(n='HEAD', f='OldStandard-Bold.ttf', fb='DejaVuSerif-Bold.ttf', size=40, chars=TEXT),
+    dict(n='KEY', f='OldStandard-Bold.ttf', fb='DejaVuSerif-Bold.ttf', size=24, chars=rng(0x20, 0x7E) + CYR + [0x2019, 0x02BC, 0x2190, 0x2192, 0x00D7]),
+    dict(n='CAPS', f='OldStandard-Bold.ttf', fb='DejaVuSerif-Bold.ttf', size=14, chars=TEXT),
+    dict(n='MAST', f='UnifrakturMaguntia-Book.ttf', fb='DejaVuSerif-Bold.ttf', size=54, chars=MASTC),
+    dict(n='ITAL', f='OldStandard-Italic.ttf', fb='DejaVuSerif-Italic.ttf', size=20, chars=TEXT + IPA),
+    dict(n='SMALLR', f='OldStandard-Regular.ttf', fb='DejaVuSerif.ttf', size=17, chars=TEXT),
 ]
 
 def make(D):
     main = os.path.join(F, D['f']); fb = os.path.join(DJ, D['fb'])
     font = ImageFont.truetype(main, D['size']); cmap = set(TTFont(main).getBestCmap())
     ffont = ImageFont.truetype(fb, D['size'] - 1); fcmap = set(TTFont(fb).getBestCmap())
+    sym = os.path.join(DJ, 'DejaVuSans.ttf'); sfont = ImageFont.truetype(sym, D['size'] - 2); scmap = set(TTFont(sym).getBestCmap())
     asc, desc = font.getmetrics()
     glyphs = []; nfb = 0
     for cp in sorted(set(D['chars'])):
         if cp in cmap or cp == 0x20: fo = font
         elif cp in fcmap: fo = ffont; nfb += 1
+        elif cp in scmap: fo = sfont; nfb += 1
         else: continue
         ch = chr(cp)
         adv = int(round(fo.getlength(ch)))
@@ -65,7 +75,7 @@ def make(D):
         glyphs.append((cp, x0, y0, w, h, adv, ((a[0::2] << 4) | a[1::2]).astype(np.uint8).tobytes()))
     return asc, desc, glyphs, nfb
 
-out = ['// tolkfont.h: made by tools/mktolkfont.py (Inter: SIL OFL 1.1; a few IPA letters: DejaVu Sans). Do not edit.',
+out = ['// tolkfont.h: made by tools/mktolkfont.py (Old Standard TT, UnifrakturMaguntia: SIL OFL 1.1; IPA: DejaVu Serif). Do not edit.',
        '// 4-bit alpha, two pixels a byte (high nibble first), rows of w pixels. x / y = where the box starts from the pen',
        '// on the baseline; adv = how far the pen moves.',
        '#pragma once', '#include <stdint.h>',
@@ -85,7 +95,7 @@ for D in FONTS:
     out.append('static const MGlyph TF_%s_GLYPHS[%d] = {' % (n, len(recs)))
     for i in range(0, len(recs), 6): out.append(','.join(recs[i:i + 6]) + ',')
     out.append('};')
-    out.append('static const MFont TFN_%s = {%d, %d, %d, %d, %d, TF_%s_GLYPHS, TF_%s_DATA};' % (n, D['size'], asc, desc, int(round(D['size'] * 1.3)), len(recs), n, n))
+    out.append('static const MFont TFN_%s = {%d, %d, %d, %d, %d, TF_%s_GLYPHS, TF_%s_DATA};' % (n, D['size'], asc, desc, int(round(D['size'] * 1.28)), len(recs), n, n))
     out.append('')
     print('%s: %d glyphs (%d from DejaVu), %d bytes' % (n, len(recs), nfb, len(data)))
 out.append('static const MFont* const TOLK_FONTS[] = {%s};' % ', '.join('&TFN_' + D['n'] for D in FONTS))

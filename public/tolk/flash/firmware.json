@@ -1,10 +1,10 @@
 {
   "name": "TOLK-CUBE",
-  "ver": "1.0",
+  "ver": "1.1",
   "path": "/tolk/flash/tolk.bin",
-  "size": 3405072,
-  "md5": "5bbde878696b0fc4a5bb1cd469b4f93a",
-  "notes": "1.0: Dutch <-> Ukrainian dictionary: search with an NL / UA keyboard, words with stress, forms, examples, synonyms; military glossary (22 topics) and phrasebook; online translation",
-  "date": "2026-12-01T21:34Z",
+  "size": 3568672,
+  "md5": "07fed4dd20782b8a64a9c61dbaa8b205",
+  "notes": "1.1: printed like an old newspaper (paper, ink, Old Standard TT, the De Tolk masthead, ruled sections, typewriter keys); Ukrainian always upright",
+  "date": "2026-12-01T22:14Z",
   "bios": true
 }

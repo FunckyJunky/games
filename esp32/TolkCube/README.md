@@ -3,6 +3,8 @@
 A Dutch ↔ Ukrainian dictionary firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.16 cube, for interpreters: words,
 translations, Ukrainian stress and Latin letters, pronunciation (IPA), meanings in English and Dutch, word forms,
 example sentences, synonyms, a military glossary and a phrasebook. ERROR-BIOS lists it (id `tolk`).
+Printed like an old newspaper (as NEWS-CUBE): cream paper, ink, Old Standard TT, the masthead "De Tolk" in blackletter,
+ruled sections, typewriter keys; Ukrainian always upright (italic Cyrillic letters look too different for a learner).
 ERROR-BIOS only (like MUSIC-CUBE): at 3.4 MB it goes into ERROR-BIOS's 4 MB slot.
 
 - **The dictionary is on the SD card** (`A:\TOLK`, about 40 MB). The first start with WiFi downloads it from
@@ -14,9 +16,9 @@ ERROR-BIOS only (like MUSIC-CUBE): at 3.4 MB it goes into ERROR-BIOS's 4 MB slot
 - **A word:** the glossary's cards, the translations grouped by meaning (tap one: that word), meanings, forms (Dutch
   plural / past tense / participle, the Ukrainian cases and verb forms with stress), examples (Tatoeba, with the
   translation), phrases and glossary lines with the word, synonyms. ☆ keeps it (Saved).
-- **Home:** ★ Militair (the glossary in 22 topics: ranks, units, weapons, range commands, drill, tactics, terrain,
+- **Front page:** the masthead, the search box, then ★ Militair (the glossary in 22 topics: ranks, units, weapons, range commands, drill, tactics, terrain,
   navigation, radio, first aid / TCCC, vehicles, kit, drones / air defence / EW, artillery, CBRN, mines, camp life,
-  abbreviations, front slang, the NATO alphabet), ¶ Zinnen (the phrasebook), Bewaard, Geschiedenis, Online, Settings.
+  abbreviations, front slang, the NATO alphabet), ¶ Zinnen (the phrasebook), Bewaard, Geschiedenis, Telegram (online translation), Instellingen.
 - **Buttons:** - / + the previous / next row or link; hold +: open it; hold -: back. PWR: screen off / on; twice: the
   settings; held: off.
 
@@ -25,8 +27,9 @@ TolkCube.ino             setup / loop (as MusicCube.ino: ERROR-BIOS hook, watchd
 src/tolk/tolk_config.h   name, version, FW_ID, where the dictionary is
 src/tolk/tolk.cpp        the screens: search + keyboard, a word / card, topics, saved, online, dictionary, WiFi, settings
 src/tolk/tolkdb.cpp      the dictionary on the card: search, entries (zlib: the ROM's inflate), the download, saved words
-src/tolk/tgfx.cpp/.h     the drawing kit (MUSIC-CUBE's mgfx with these letters; draws the Ukrainian stress mark)
-src/tolk/tolkfont.h      made by tools/mktolkfont.py (Inter, SIL OFL; a few IPA letters from DejaVu Sans)
+src/tolk/tgfx.cpp/.h     the drawing kit (MUSIC-CUBE's mgfx with these letters and the paper's colours; draws the stress mark)
+src/tolk/tolkfont.h      made by tools/mktolkfont.py (Old Standard TT + UnifrakturMaguntia, SIL OFL, NEWS-CUBE's: ErrorCube/tools/fonts;
+                         IPA from DejaVu Serif)
 src/* (others)           symlinks to ../ErrorCube/src (board, WiFi, downloads, updates, the shared interface)
 ```
 

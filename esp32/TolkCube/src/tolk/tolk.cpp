@@ -17,17 +17,21 @@
 #include <time.h>
 
 static constexpr uint16_t rgb(int r, int g, int b) { return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)); }
-#define C_NL rgb(255, 140, 50)                    // Dutch: orange
-#define C_UA rgb(80, 150, 255)                    // Ukrainian: blue ...
-#define C_UAY rgb(255, 214, 0)                    // ... and yellow
-#define C_EN rgb(170, 170, 182)
-#define C_MIL rgb(130, 205, 95)                   // the glossary: green
-#define C_PHR rgb(190, 145, 255)                  // phrases: purple
-#define C_KEY rgb(38, 38, 42)
-#define C_KEYHI rgb(80, 80, 88)
-#define C_LINE rgb(44, 44, 48)
+// printed like an old newspaper (NEWS-CUBE's paper and inks): the paper M_BG, ink M_FG (tgfx.h) and coloured inks
+#define C_NL rgb(0xa3, 0x28, 0x1f)                // Dutch: red ink
+#define C_UA rgb(0x2c, 0x4a, 0x78)                // Ukrainian: blue ink ...
+#define C_UAY rgb(0xa8, 0x74, 0x0f)               // ... and ochre (the yellow)
+#define C_EN rgb(0x6b, 0x63, 0x55)
+#define C_MIL rgb(0x2f, 0x6b, 0x3a)               // the glossary: green ink
+#define C_PHR rgb(0x7d, 0x2c, 0x5a)               // phrases: plum
+#define C_LINE M_FAINT                            // hairlines between rows
+#define PAPER3 rgb(0xd6, 0xcb, 0xae)              // the darkest paper (pressed keys, the selected row)
 static uint16_t kindCol(int k) { return k == K_NL ? C_NL : k == K_UK ? C_UA : k == K_EN ? C_EN : k == K_MIL ? C_MIL : C_PHR; }
+static uint16_t tint(uint16_t c, int k) { return mMix(M_BG, c, k); }       // a coloured ink, thinned on the paper
 static int clampi(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
+// Ukrainian is always printed upright: italic Cyrillic letters look too different for a learner (т, и, п, д, г)
+static int fSmall(const char* s) { return isCyrillic(s) ? MF_SMALLR : MF_SMALL; }
+static int fItal(const char* s) { return isCyrillic(s) ? MF_BODY : MF_ITAL; }
 
 // ================================================================== settings, toast, shared drawing
 static uint32_t tcDirtyAt = 0;
@@ -37,25 +41,32 @@ static void tcLoad() { TolkCfg c; size_t n = 0; if (fsRead("/c/tolk.cfg", (uint8
 
 static char toastT[96] = ""; static uint32_t toastAt = 0;
 void tToast(const char* m) { snprintf(toastT, sizeof(toastT), "%s", m); toastAt = msNow() | 1; uiDirty(); }
-static void drawToast() {
+static void drawToast() {                              // a stamp in ink
   if (!toastAt || msNow() - toastAt > 2200) return;
   char t[96]; snprintf(t, sizeof(t), "%s", toastT); mFit(t, MF_SEMI, 400);
   int w = mWidth(t, MF_SEMI) + 40, x = 240 - w / 2, y = 396;
-  mRound(x, y, w, 46, 23, rgb(52, 52, 58)); mText(t, 240, y + 11, M_FG, MF_SEMI, 1);
+  fillRect(x + 4, y + 4, w, 46, PAPER3); fillRect(x, y, w, 46, M_FG); rect(x + 3, y + 3, w - 6, 40, M_BG);
+  mText(t, 240, y + 11, M_BG, MF_SEMI, 1);
 }
 static bool inBox(const Ev& e, int x, int y, int w, int h) { return e.x >= x - 6 && e.x < x + w + 6 && e.y >= y - 6 && e.y < y + h + 6; }
-static void pill(int x, int y, int w, int h, const char* t, bool on, uint16_t c) {
-  if (on) mRound(x, y, w, h, h / 2, c); else mRound(x, y, w, h, h / 2, M_CARD);
-  mText(t, x + w / 2, y + (h - mLineH(MF_SMALL)) / 2 + 1, on ? M_BG : M_FG, MF_SMALL, 1);
+// rules, boxes and buttons as a printer sets them
+static void rule2(int x, int y, int w) { fillRect(x, y, w, 3, M_FG); hline(x, y + 5, w, M_FG); }         // thick + thin
+static void ruleT(int x, int y, int w) { hline(x, y, w, M_FG); fillRect(x, y + 2, w, 3, M_FG); }         // thin + thick
+static void box2(int x, int y, int w, int h, uint16_t c) { rect(x, y, w, h, c); rect(x + 3, y + 3, w - 6, h - 6, c); }   // a double frame
+static void pill(int x, int y, int w, int h, const char* t, bool on, uint16_t c) {   // a button: a printed box
+  if (on) { fillRect(x, y, w, h, c); rect(x + 3, y + 3, w - 6, h - 6, M_BG); }
+  else { fillRect(x, y, w, h, M_CARD); rect(x, y, w, h, c == M_RED ? M_RED : M_FG); }
+  mText(t, x + w / 2, y + (h - mLineH(MF_SEMI)) / 2 + 2, on ? M_BG : (c == M_RED ? M_RED : M_FG), MF_SEMI, 1);
 }
-// little drawn icons
+static void selRow(int y, int h) { fillRect(14, y + 1, 452, h - 2, M_CARD); fillRect(14, y + 1, 4, h - 2, M_FG); }
+// little drawn icons, in ink
 static void icStar(float cx, float cy, float r, uint16_t c, bool filled) {
   float px[10], py[10];
   for (int i = 0; i < 10; i++) { float a = -1.5708f + i * 0.6283f, rr = i & 1 ? r * 0.45f : r; px[i] = cx + cosf(a) * rr; py[i] = cy + sinf(a) * rr; }
   if (filled) for (int i = 0; i < 10; i += 2) { mTri(cx, cy, px[i], py[i], px[(i + 1) % 10], py[(i + 1) % 10], c); mTri(cx, cy, px[i], py[i], px[(i + 9) % 10], py[(i + 9) % 10], c); }
   else for (int i = 0; i < 10; i++) mThick(px[i], py[i], px[(i + 1) % 10], py[(i + 1) % 10], 1.8f, c);
 }
-static void icSearch(int cx, int cy, uint16_t c) { mCircle(cx - 3, cy - 3, 9, 2.4f, c); mThick(cx + 4, cy + 4, cx + 11, cy + 11, 2.8f, c); }
+static void icSearch(int cx, int cy, uint16_t c) { mCircle(cx - 3, cy - 3, 9, 2.4f, c); mThick(cx + 4, cy + 4, cx + 11, cy + 11, 3, c); }
 static void icBack(int cx, int cy, uint16_t c) { mThick(cx + 6, cy - 12, cx - 5, cy, 3, c); mThick(cx - 5, cy, cx + 6, cy + 12, 3, c); }
 static void icQuote(int cx, int cy, uint16_t c) { mDisc(cx - 6, cy, 4.5f, c); mDisc(cx + 6, cy, 4.5f, c); mThick(cx - 4, cy + 2, cx - 9, cy + 9, 2.4f, c); mThick(cx + 8, cy + 2, cx + 3, cy + 9, 2.4f, c); }
 static void icClock(int cx, int cy, uint16_t c) { mCircle(cx, cy, 12, 2.2f, c); mThick(cx, cy, cx, cy - 7, 2.2f, c); mThick(cx, cy, cx + 5, cy + 3, 2.2f, c); }
@@ -70,19 +81,28 @@ static void icWifi(int cx, int cy, uint16_t c, bool on) {
   for (int k = 1; k <= 3; k++) { float r = k * 5.5f; for (int i = 0; i < 8; i++) { float a0 = -2.36f + i * 0.196f, a1 = a0 + 0.196f; mThick(cx + cosf(a0) * r, cy + 6 + sinf(a0) * r, cx + cosf(a1) * r, cy + 6 + sinf(a1) * r, 2, on ? c : M_FAINT); } }
   mDisc(cx, cy + 6, 2.2f, on ? c : M_FAINT);
 }
-// the kind of an entry, in a small round badge
+// the kind of an entry: a small stamp (NL / UA / EN in a frame, ★, ¶)
 static void badge(int cx, int cy, int kind, int r = 17) {
   uint16_t c = kindCol(kind);
-  mDisc(cx, cy, r, mDim(c, 60));
-  if (kind == K_MIL) icStar(cx, cy, r * 0.62f, c, true);
-  else if (kind == K_PHR) icQuote(cx, cy + 1, c);
-  else mText(kind == K_NL ? "NL" : kind == K_UK ? "UA" : "EN", cx, cy - mLineH(MF_CAPS) / 2 + 1, c, MF_CAPS, 1);
+  if (kind == K_MIL) { icStar(cx, cy, r * 0.78f, c, true); return; }
+  if (kind == K_PHR) { mText("\xC2\xB6", cx, cy - mLineH(MF_TITLE) / 2 + 2, c, MF_TITLE, 1); return; }     // ¶
+  int w = r * 2 - 2, h = r + 6;
+  rect(cx - w / 2, cy - h / 2, w, h, c); rect(cx - w / 2 + 2, cy - h / 2 + 2, w - 4, h - 4, tint(c, 60));
+  mText(kind == K_NL ? "NL" : kind == K_UK ? "UA" : "EN", cx, cy - mLineH(MF_CAPS) / 2 + 1, c, MF_CAPS, 1);
 }
 static void sectionTitle(const char* t, int x, int y, uint16_t c) { mText(t, x, y, c, MF_CAPS); }
-static void thinBar(const Scroll& sc) {                // where on the page (TOLK's quiet look, not ERROR-DOS's slider)
+// a heading in the middle of the column: ——— TEXT ———
+static void headRule(const char* t, int y, uint16_t c) {
+  int w = mWidth(t, MF_CAPS), x = 240 - w / 2;
+  mText(t, 240, y, c, MF_CAPS, 1);
+  int ly = y + mLineH(MF_CAPS) / 2 - 1;
+  hline(24, ly, x - 36, c); hline(24, ly + 3, x - 36, c);
+  hline(x + w + 12, ly, 444 - x - w, c); hline(x + w + 12, ly + 3, 444 - x - w, c);
+}
+static void thinBar(const Scroll& sc) {                // where on the page: a thin ink line at the edge
   if (!sc.hasBar()) return;
   int h = sc.h - 16, th = clampi((int)(h * sc.view / sc.total), 28, h), ty = sc.y + 8 + (int)((h - th) * sc.pos / sc.maxPos());
-  mRound(SCR_W - 9, ty, 4, th, 2, M_FAINT);
+  vline(SCR_W - 7, sc.y + 8, h, M_FAINT); fillRect(SCR_W - 9, ty, 5, th, M_DIM);
 }
 
 // a screen of TOLK-CUBE: its own look, the buttons as keys
@@ -92,6 +112,35 @@ struct TScreen : Screen {
   bool noSwipeBack() override { return true; }
   void tick() override { if (toastAt && msNow() - toastAt < 2300) redrawIn(80); }
 };
+struct AskPage : TScreen {
+  std::string title, text, yes; std::function<void()> cb; int sel = 1;
+  AskPage(const char* t, const char* x, const char* y, std::function<void()> c) : title(t), text(x), yes(y), cb(c) {}
+  const char* name() override { return "ASK"; }
+  void draw() override {
+    gfxClearTo(M_BG);
+    fillRect(34, 124, 416, 236, M_CARD); box2(30, 120, 420, 240, M_FG);
+    mText(title.c_str(), 240, 146, M_FG, MF_TITLE, 1);
+    hline(60, 186, 360, M_FG);
+    int tf = fItal(text.c_str()); std::vector<std::string> L; mWrap(text.c_str(), tf, 360, L);
+    int y = 198; for (auto& l : L) { mText(l.c_str(), 240, y, M_DIM, tf, 1); y += mLineH(tf); }
+    pill(56, 290, 170, 48, yes.c_str(), sel == 0, M_RED);
+    pill(254, 290, 170, 48, "Annuleren", sel == 1, M_FG);
+  }
+  bool ev(const Ev& e) override {
+    if (e.t == EV_KEY) {
+      if (e.key == K_PREV || e.key == K_NEXT) { sel ^= 1; uiDirty(); }
+      else if (e.key == K_OK) { auto c = cb; bool y = sel == 0; uiBack(); if (y && c) c(); }
+      else if (e.key == K_BACK) uiBack();
+      return true;
+    }
+    if (e.t == EV_TAP) {
+      if (inBox(e, 56, 290, 170, 48)) { auto c = cb; uiBack(); if (c) c(); }
+      else if (inBox(e, 254, 290, 170, 48) || e.y < 120 || e.y > 360) uiBack();
+    }
+    return true;
+  }
+};
+static void askPaper(const char* title, const char* text, const char* yes, std::function<void()> cb) { uiOpen(new AskPage(title, text, yes, cb)); }
 static void openEntry(uint32_t id);
 static void openWord(int kind, const std::string& w);
 static void openOnline(const std::string& text);
@@ -110,7 +159,7 @@ struct RowList {
     clipSet(0, y0, SCR_W, y1 - y0);
     for (int i = (int)top / rh; i < n && i * rh - top < y1 - y0; i++) row(i, y0 + i * rh - (int)top, i == sel);
     clipReset();
-    if (maxTop() > 0) { int h = y1 - y0, th = clampi(h * h / (n * rh), 24, h), ty = y0 + (int)((h - th) * top / maxTop()); mRound(462, ty, 4, th, 2, M_FAINT); }
+    if (maxTop() > 0) { int h = y1 - y0, th = clampi(h * h / (n * rh), 24, h), ty = y0 + (int)((h - th) * top / maxTop()); vline(470, y0, h, M_FAINT); fillRect(468, ty, 5, th, M_DIM); }
   }
   // returns the row tapped (or -1); keys move the selection
   int ev(const Ev& e) {
@@ -127,9 +176,11 @@ struct RowList {
   }
 };
 static void header(const char* t, const char* sub = nullptr, uint16_t subc = M_DIM) {
-  icBack(30, 40, M_DIM);
-  mText(t, 56, 20, M_FG, MF_TITLE);
-  if (sub) { char s[96]; snprintf(s, sizeof(s), "%s", sub); mFit(s, MF_SMALL, 400); mText(s, 56, 56, subc, MF_SMALL); }
+  icBack(28, 34, M_FG);
+  char h[80]; snprintf(h, sizeof(h), "%s", t); mFit(h, MF_TITLE, 400);
+  mText(h, 52, 14, M_FG, MF_TITLE);
+  if (sub) { char s2[110]; snprintf(s2, sizeof(s2), "%s", sub); int f = fSmall(s2); mFit(s2, f, 410); mText(s2, 52, 52, subc, f); }
+  rule2(14, 80, 452);
 }
 static bool backTap(const Ev& e) { return e.t == EV_TAP && e.y < 80 && e.x < 100; }
 static bool backEv(const Ev& e) { return backTap(e) || (e.t == EV_SWIPE && e.dir == SW_RIGHT) || (e.t == EV_KEY && e.key == K_BACK); }
@@ -164,17 +215,19 @@ struct Kb {
     keys.push_back({382, y, 90, RH, "OK", 4});
   }
   void draw() {
-    fillRect(0, Y - 8, SCR_W, SCR_H - Y + 8, rgb(14, 14, 16));
+    fillRect(0, Y - 10, SCR_W, SCR_H - Y + 10, M_BG);
+    ruleT(0, Y - 10, SCR_W);
     for (int i = 0; i < (int)keys.size(); i++) {
       Key& k = keys[i];
       bool hi = i == pressed && msNow() - pressAt < 160;
-      uint16_t bg = hi ? C_KEYHI : k.act ? rgb(28, 28, 32) : C_KEY;
-      if (k.act == 2) bg = hi ? C_KEYHI : mDim(lang ? C_NL : C_UA, 70);
-      mRound(k.x, k.y, k.w, k.h, 10, bg);
+      uint16_t bg = hi ? M_FG : k.act ? M_CARD : rgb(0xf7, 0xf1, 0xe1);
+      if (k.act == 2 && !hi) bg = tint(lang ? C_NL : C_UA, 40);
+      fillRect(k.x + 1, k.y + 2, k.w, k.h, PAPER3);                 // the key's shadow
+      fillRect(k.x, k.y, k.w - 1, k.h - 2, bg); rect(k.x, k.y, k.w - 1, k.h - 2, hi ? M_FG : M_DIM);
       const char* s = k.act == 3 ? (lang ? "пробіл" : "spatie") : k.s.c_str();
-      int f = k.act == 3 || k.act == 4 || k.act == 2 ? MF_SMALL : MF_KEY;
-      uint16_t c = k.act == 2 ? (lang ? C_NL : C_UA) : k.act == 4 ? C_MIL : M_FG;
-      mText(s, k.x + k.w / 2, k.y + (k.h - mLineH(f)) / 2 + (f == MF_KEY ? 0 : 1), c, f, 1);
+      int f = k.act == 3 ? fSmall(s) : k.act == 4 || k.act == 2 ? MF_SEMI : MF_KEY;
+      uint16_t c = hi ? M_BG : k.act == 2 ? (lang ? C_NL : C_UA) : k.act == 4 ? C_MIL : M_FG;
+      mText(s, k.x + k.w / 2, k.y + (k.h - mLineH(f)) / 2 + (f == MF_KEY ? 1 : 2), c, f, 1);
     }
     if (pressed >= 0 && msNow() - pressAt < 170) redrawIn(40);
   }
@@ -193,18 +246,18 @@ struct Kb {
 static void backspace(std::string& s) { if (s.empty()) return; size_t n = s.size() - 1; while (n > 0 && (s[n] & 0xC0) == 0x80) n--; s.erase(n); }
 
 // ================================================================== the search box
-static void searchBox(const std::string& q, bool active, int lang) {
-  mRound(14, 12, 452, 58, 18, active ? rgb(34, 34, 38) : M_CARD);
-  if (active) mRoundLine(14, 12, 452, 58, 18, mDim(lang ? C_UA : C_NL, 150));
-  icSearch(42, 41, M_DIM);
-  if (q.empty()) mText(active ? (lang ? "Пошук…" : "Zoek een woord…") : "Zoek · Пошук · Search", 66, 27, M_DIM, MF_SEMI);
+static void searchBox(const std::string& q, bool active, int lang, int y = 12) {
+  fillRect(14, y, 452, 58, active ? rgb(0xf7, 0xf1, 0xe1) : M_CARD);
+  box2(14, y, 452, 58, active ? (lang ? C_UA : C_NL) : M_FG);
+  icSearch(42, y + 29, M_FG);
+  if (q.empty()) { const char* ph = active ? (lang ? "Пошук…" : "Zoek een woord…") : "Zoek · Пошук · Search"; mText(ph, 66, y + 16, M_DIM, active && lang ? MF_BODY : MF_ITAL); }
   else {
     char t[200]; snprintf(t, sizeof(t), "%s", q.c_str());
     int w = mWidth(t, MF_TITLE);
     const char* s = t; while (w > 330 && *s) { utf8Next(s); w = mWidth(s, MF_TITLE); }   // the end of a long text
-    mText(s, 66, 24, M_FG, MF_TITLE);
-    if (active && (msNow() / 500) % 2 == 0) mRound(68 + w, 24, 3, 30, 1, lang ? C_UAY : C_NL);
-    icX(436, 41, M_DIM);
+    mText(s, 66, y + 12, M_FG, MF_TITLE);
+    if (active && (msNow() / 500) % 2 == 0) fillRect(68 + w, y + 13, 3, 32, lang ? C_UA : C_NL);
+    icX(436, y + 29, M_FG);
   }
   if (active) redrawIn(250);
 }
@@ -246,36 +299,48 @@ struct MainPage : TScreen {
   static constexpr int NT = 6;
   Tile tile(int i) {
     static const Tile T[NT] = {{"Militair", "Військове", 0, C_MIL}, {"Zinnen", "Фрази", 1, C_PHR}, {"Bewaard", "Збережене", 2, C_UAY},
-                               {"Geschiedenis", "Історія", 3, C_UA}, {"Online vertalen", "Онлайн-переклад", 4, C_NL}, {"Instellingen", "Налаштування", 5, C_EN}};
+                               {"Geschiedenis", "Історія", 3, C_UA}, {"Telegram", "Онлайн-переклад", 4, C_NL}, {"Instellingen", "Налаштування", 5, C_EN}};
     return T[i];
   }
-  void tileBox(int i, int& x, int& y, int& w, int& h) { w = 220; h = 92; x = 16 + (i % 2) * 228; y = 182 + (i / 2) * 98; }
+  static const int HOME_BOX = 128;                                          // the search box on the front page
+  bool home() { return q.empty() && !kbOn; }
+  void tileBox(int i, int& x, int& y, int& w, int& h) { w = 222; h = 82; x = 14 + (i % 2) * 230; y = 200 + (i / 2) * 90; }
   void drawHome() {
-    mText("TOLK", 22, 88, M_FG, MF_HEAD);
-    int x = 22 + mWidth("TOLK", MF_HEAD) + 12;
-    mText("Nederlands", x, 92, C_NL, MF_SMALL); mText("Українська", x, 110, C_UAY, MF_SMALL);
-    char st[96];
-    if (!S.sd) snprintf(st, sizeof(st), "No SD card · Немає SD-картки");
-    else if (!dbReady()) snprintf(st, sizeof(st), ds.st == DS_LOADING ? "Downloading the dictionary…" : "Dictionary not on the card yet · tap");
-    else snprintf(st, sizeof(st), "%u entries · %s%s", (unsigned)dbEntries(), dbVersion(), ds.newer ? " · new version ↓" : "");
-    mText(st, 22, 138, !dbReady() || ds.newer ? C_UAY : M_DIM, MF_SMALL);
-    icWifi(448, 140, M_DIM, S.net == NET_UP);
+    // the masthead
+    char ed[40]; snprintf(ed, sizeof(ed), "%s", dbReady() ? dbVersion() : "—");
+    mText("NEDERLANDS · УКРАЇНСЬКА", 16, 8, M_DIM, MF_CAPS);
+    char no[40]; snprintf(no, sizeof(no), "EDITIE %s", ed); mText(no, 430, 8, M_DIM, MF_CAPS, 2);
+    icWifi(452, 14, M_FG, S.net == NET_UP);
+    hline(14, 28, 452, M_FG);
+    mText("De Tolk", 240, 30, M_FG, MF_MAST, 1);
+    rule2(14, 98, 452);
+    char st[110]; uint16_t sc = M_DIM;
+    if (!S.sd) { snprintf(st, sizeof(st), "Geen SD-kaart · Немає SD-картки · no SD card"); sc = C_NL; }
+    else if (!dbReady()) { snprintf(st, sizeof(st), ds.st == DS_LOADING ? "Het woordenboek wordt gedrukt… · downloading" : "Woordenboek nog niet op de kaart · tik hier"); sc = C_NL; }
+    else if (ds.newer) { snprintf(st, sizeof(st), "Nieuwe editie verschenen · tik om te halen"); sc = C_NL; }
+    else snprintf(st, sizeof(st), "Woordenboek · Словник · %u woorden", (unsigned)dbEntries());
+    mText(st, 240, 104, sc, fSmall(st), 1);
+    searchBox(q, false, lang(), HOME_BOX);
+    // the sections, as boxed headlines
     for (int i = 0; i < NT; i++) {
       int tx, ty, tw, th; tileBox(i, tx, ty, tw, th);
       Tile t = tile(i);
-      mRound(tx, ty, tw, th, 18, i == tileSel ? rgb(40, 40, 46) : M_CARD);
-      if (i == tileSel) mRoundLine(tx, ty, tw, th, 18, t.col);
+      bool sel = i == tileSel;
+      fillRect(tx, ty, tw, th, sel ? M_CARD : M_BG);
+      if (sel) box2(tx, ty, tw, th, M_FG); else rect(tx, ty, tw, th, M_FG);
       int cx = tx + 30, cy = ty + th / 2;
       switch (t.icon) {
-        case 0: icStar(cx, cy, 14, t.col, true); break;
-        case 1: icQuote(cx, cy, t.col); break;
+        case 0: icStar(cx, cy, 15, t.col, true); break;
+        case 1: mText("\xC2\xB6", cx, cy - mLineH(MF_HEAD) / 2 + 3, t.col, MF_HEAD, 1); break;
         case 2: icHeart(cx, cy, t.col); break;
         case 3: icClock(cx, cy, t.col); break;
         case 4: icGlobe(cx, cy, t.col); break;
         default: icGear(cx, cy, t.col); break;
       }
-      mText(t.nl, tx + 58, ty + 24, M_FG, MF_SEMI);
-      mText(t.uk, tx + 58, ty + 52, M_DIM, MF_SMALL);
+      vline(tx + 56, ty + 12, th - 24, M_FAINT);
+      char a[40]; snprintf(a, sizeof(a), "%s", t.nl); mFit(a, MF_SEMI, 150);
+      mText(a, tx + 66, ty + 18, M_FG, MF_SEMI);
+      mText(t.uk, tx + 66, ty + 46, t.col, MF_SMALLR);
     }
   }
   void openTile(int i) {
@@ -290,46 +355,47 @@ struct MainPage : TScreen {
   void drawResults() {
     if (!searched) { mText("…", 240, 150, M_DIM, MF_TITLE, 1); return; }
     if (!dbReady()) {
-      mText(S.sd ? "The dictionary isn't on the card yet" : "Put the SD card in", 240, 120, C_UAY, MF_SEMI, 1);
-      mText(S.sd ? "Settings › Dictionary › Download" : "Вставте SD-картку", 240, 152, M_DIM, MF_SMALL, 1);
+      mText(S.sd ? "Het woordenboek staat nog niet op de kaart" : "Steek de SD-kaart in", 240, 120, C_NL, MF_SEMI, 1);
+      mText(S.sd ? "Instellingen › Woordenboek › Download" : "Вставте SD-картку", 240, 152, M_DIM, MF_SMALL, 1);
     }
     if (L.n == 0) {
       mText("Niets gevonden · Нічого не знайдено", 240, 110, M_DIM, MF_SEMI, 1);
-      if (S.net != NET_UP) mText("(online translation needs WiFi)", 240, 142, M_FAINT, MF_SMALL, 1);
+      if (S.net != NET_UP) mText("(online vertalen kan alleen met WiFi)", 240, 142, M_DIM, MF_SMALL, 1);
       return;
     }
     L.draw([&](int i, int y, bool sel) {
-      if (sel) mRound(10, y + 2, 460, L.rh - 4, 14, rgb(36, 36, 40));
+      if (sel) selRow(y, L.rh);
       if (online && i == 0) {
-        icGlobe(36, y + L.rh / 2, C_NL);
-        mText(isCyrillic(q.c_str()) ? "Translate online: UA → NL" : "Translate online: NL → UA", 66, y + 10, C_NL, MF_SEMI);
-        char t[120]; snprintf(t, sizeof(t), "“%s”", q.c_str()); mFit(t, MF_SMALL, 380);
-        mText(t, 66, y + 38, M_DIM, MF_SMALL);
+        icGlobe(38, y + L.rh / 2, C_NL);
+        mText(isCyrillic(q.c_str()) ? "Telegram: online vertalen UA → NL" : "Telegram: online vertalen NL → UA", 66, y + 8, C_NL, MF_SEMI);
+        char t[120]; snprintf(t, sizeof(t), "“%s”", q.c_str()); int tf = fSmall(t); mFit(t, tf, 380);
+        mText(t, 66, y + 37, M_DIM, tf);
         hline(66, y + L.rh - 1, 394, C_LINE);
         return;
       }
       int k = i - (online ? 1 : 0);
       RRow& r = row(k); const Hit& h = res[k];
-      badge(36, y + L.rh / 2, r.kind);
+      badge(38, y + L.rh / 2, r.kind);
       char hd[120]; snprintf(hd, sizeof(hd), "%s", r.head.c_str()); mFit(hd, MF_SEMI, 380);
       int w = mText(hd, 66, y + 8, M_FG, MF_SEMI);
       if (h.form && !h.key.empty() && tolkNorm(r.head.c_str()) != h.key) {          // found by a word form
-        char f[64]; snprintf(f, sizeof(f), "← %s", h.key.c_str());
-        if (w + mWidth(f, MF_SMALL) < 370) mText(f, 66 + w + 10, y + 13, M_DIM, MF_SMALL);
+        char f[64]; snprintf(f, sizeof(f), "← %s", h.key.c_str()); int ff = fSmall(f);
+        if (w + mWidth(f, ff) < 370) mText(f, 66 + w + 10, y + 12, M_DIM, ff);
       }
-      char s[160]; snprintf(s, sizeof(s), "%s", r.shortA.c_str()); mFit(s, MF_SMALL, 390);
-      mText(s, 66, y + 37, r.kind == K_NL ? mMix(M_DIM, C_UA, 110) : r.kind == K_UK ? mMix(M_DIM, C_NL, 110) : M_DIM, MF_SMALL);
+      char s[160]; snprintf(s, sizeof(s), "%s", r.shortA.c_str()); int sf = fSmall(s); mFit(s, sf, 390);
+      mText(s, 66, y + 35, r.kind == K_NL ? C_UA : r.kind == K_UK ? C_NL : M_DIM, sf);
       hline(66, y + L.rh - 1, 394, C_LINE);
     });
   }
   void draw() override {
     gfxClearTo(M_BG);
-    searchBox(q, kbOn, lang());
-    if (q.empty() && !kbOn) drawHome();
+    if (home()) drawHome();
+    else searchBox(q, kbOn, lang());
+    if (home()) {}
     else if (q.empty()) {                                                    // typing, nothing yet: the last words
-      sectionTitle(lang() ? "ОСТАННІ" : "LAATST GEZOCHT", 24, 86, M_DIM);
+      headRule(lang() ? "ОСТАННІ ПОШУКИ" : "LAATST GEZOCHT", 84, M_DIM);
       for (int i = 0; i < (int)hist.size() && i < 3; i++) {
-        int y = 108 + i * 48; badge(36, y + 20, hist[i].kind, 14);
+        int y = 108 + i * 48; badge(38, y + 20, hist[i].kind, 14);
         char t[100]; snprintf(t, sizeof(t), "%s", hist[i].head.c_str()); mFit(t, MF_SEMI, 380);
         mText(t, 62, y + 8, M_FG, MF_SEMI);
       }
@@ -343,7 +409,7 @@ struct MainPage : TScreen {
     if (k >= 0 && k < (int)res.size()) openEntry(res[k].id);
   }
   bool ev(const Ev& e) override {
-    if (e.t == EV_TAP && e.y < 76) {                                           // the search box
+    if (e.t == EV_TAP && (home() ? e.y >= HOME_BOX - 4 && e.y < HOME_BOX + 62 : e.y < 76)) {   // the search box
       if (!q.empty() && e.x > 400) { q.clear(); res.clear(); rows.clear(); L.n = 0; searched = false; setKb(true); return true; }
       setKb(true); return true;
     }
@@ -370,8 +436,7 @@ struct MainPage : TScreen {
     }
     if (q.empty() && !kbOn) {
       if (e.t == EV_TAP) {
-        if (e.y > 80 && e.y < 160 && !dbReady()) { uiOpen(dataScreen()); return true; }
-        if (e.y > 80 && e.y < 160 && ds.newer) { uiOpen(dataScreen()); return true; }
+        if (e.y > 90 && e.y < 126 && (!dbReady() || ds.newer)) { uiOpen(dataScreen()); return true; }
         for (int i = 0; i < NT; i++) { int x, y, w, h; tileBox(i, x, y, w, h); if (inBox(e, x, y, w, h)) { openTile(i); return true; } }
       }
       return true;
@@ -396,7 +461,7 @@ struct EntryPage : TScreen {
   uint32_t id; int kind = 0; std::string head, shortA, text;
   std::vector<It> items; std::vector<Link> links; std::vector<int> foc; int focus = -1;
   int contentH = 0; Scroll sc; bool ok = false;
-  static const int TOP = 58;
+  static const int TOP = 56;
   explicit EntryPage(uint32_t i) : id(i) {}
   const char* name() override { return "WORD"; }
   // ---- building the page
@@ -407,19 +472,19 @@ struct EntryPage : TScreen {
     std::vector<std::string> L; mWrap(s.c_str(), font, w, L);
     for (auto& l : L) { items.push_back({I_TEXT, x, y, w, mLineH(font), l, "", (uint8_t)font, col, -1}); y += mLineH(font) + lineGap; }
   }
-  void section(const char* t, uint16_t c) { gap(14); items.push_back({I_SEC, 24, y, 432, 18, t, "", MF_CAPS, c, -1}); y += 24; }
+  void section(const char* t, uint16_t c) { gap(16); items.push_back({I_SEC, 24, y, 432, 18, t, "", MF_CAPS, c, -1}); y += 28; }
   // words as tappable chips, flowing over lines
   void chips(const std::vector<std::string>& ws, int k, uint16_t c, int x0 = 24) {
-    int x = x0, h = 40;
+    int x = x0, h = 36;
     for (auto& w : ws) {
       if (w.empty()) continue;
       char t[100]; snprintf(t, sizeof(t), "%s", w.c_str()); mFit(t, MF_SEMI, 400);
-      int cw = mWidth(t, MF_SEMI) + 28;
-      if (x + cw > 456 && x > x0) { x = x0; y += h + 8; }
+      int cw = mWidth(t, MF_SEMI) + 20;
+      if (x + cw > 456 && x > x0) { x = x0; y += h + 2; }
       items.push_back({I_CHIP, x, y, cw, h, t, "", MF_SEMI, c, addLink(false, 0, k, w)});
-      x += cw + 8;
+      x += cw + 6;
     }
-    y += h + 6;
+    y += h + 4;
   }
   void box(const std::string& a, const std::string& b, uint32_t eid, uint16_t c) {
     items.push_back({I_BOX, 24, y, 432, 64, a, b, MF_SEMI, c, addLink(true, eid, 0, "")});
@@ -446,7 +511,7 @@ struct EntryPage : TScreen {
     items.clear(); links.clear(); foc.clear(); focus = -1;
     ok = dbEntry(id, text);
     y = TOP + 8;
-    if (!ok) { textLines("This entry couldn't be read from the card.", MF_SEMI, C_UAY, 24, 432); contentH = y; return; }
+    if (!ok) { textLines("This entry couldn't be read from the card.", MF_SEMI, C_NL, 24, 432); contentH = y; return; }
     std::vector<std::string> lines = split(text, '\n');
     { auto f = split(lines[0], '\t'); kind = atoi(f[0].c_str()); head = f.size() > 1 ? f[1] : ""; shortA = f.size() > 2 ? f[2] : ""; }
     int other = kind == K_NL ? K_UK : K_NL;
@@ -462,6 +527,7 @@ struct EntryPage : TScreen {
         if (l[0] == 'i' && tc.ipa) sub += (sub.empty() ? "" : "  ·  ") + l.substr(1);
       }
       if (!sub.empty()) { gap(2); textLines(sub, MF_SMALL, M_DIM, 24, 432); }
+      gap(6); items.push_back({I_LINE, 24, y, 432, 1, "", "", 0, M_FG, -1}); gap(2);
     }
     bool firstT = true, secM = false, secQ = false, secS = false; int defN = 0; bool enLab = false, nlLab = false;
     int bodyF = tc.big ? MF_SEMI : MF_BODY;
@@ -486,7 +552,7 @@ struct EntryPage : TScreen {
           int k = other; uint16_t c = kindCol(other);
           if (kind == K_EN) { k = f[0] == "UA" ? K_UK : K_NL; c = kindCol(k); }
           std::string lab = kind == K_EN ? (k == K_UK ? "Українська" : "Nederlands") : f[0];
-          textLines(lab, MF_SMALL, M_DIM, 26, 430); gap(2);
+          textLines(lab, fSmall(lab.c_str()), M_DIM, 26, 430); gap(2);
           chips(split(f[1], '|'), k, c);
           break;
         }
@@ -508,7 +574,7 @@ struct EntryPage : TScreen {
           if (!nlLab) { gap(4); textLines("Nederlands", MF_SMALL, C_NL, 24, 432); gap(2); nlLab = true; defN = 0; }
           char n[8]; snprintf(n, sizeof(n), "%d.", ++defN);
           items.push_back({I_TEXT, 24, y, 24, mLineH(bodyF), n, "", (uint8_t)bodyF, M_DIM, -1});
-          textLines(v, bodyF, rgb(230, 222, 212), 52, 404, 1); gap(4);
+          textLines(v, bodyF, rgb(0x3a, 0x30, 0x26), 52, 404, 1); gap(4);
           break;
         }
         case 'f': {                                                        // forms
@@ -521,8 +587,8 @@ struct EntryPage : TScreen {
         case 'x': {                                                        // an example
           gap(6);
           items.push_back({I_TEXT, 24, y, 20, mLineH(bodyF), "›", "", (uint8_t)bodyF, kindCol(kind), -1});
-          textLines(f[0], bodyF, M_FG, 44, 412, 1);
-          if (f.size() > 1 && !f[1].empty()) textLines(f[1], bodyF, kind == K_NL ? mMix(M_DIM, C_UA, 90) : mMix(M_DIM, C_NL, 90), 44, 412, 1);
+          textLines(f[0], fItal(f[0].c_str()), M_FG, 44, 412, 1);
+          if (f.size() > 1 && !f[1].empty()) textLines(f[1], fItal(f[1].c_str()), kind == K_NL ? C_UA : C_NL, 44, 412, 1);
           break;
         }
         case 'q': {                                                        // a phrase (or a glossary line) with this word
@@ -543,11 +609,11 @@ struct EntryPage : TScreen {
         }
         case 'N': textLines("Nederlands", MF_SMALL, C_NL, 24, 432); gap(2); textLines(v, MF_TITLE, M_FG, 24, 432, 2); gap(14); cardWordsNL = wordsOf(v); break;
         case 'U': {
-          textLines("Українська", MF_SMALL, C_UAY, 24, 432); gap(2); textLines(v, MF_TITLE, M_FG, 24, 432, 2);
+          textLines("Українська", MF_SMALLR, C_UA, 24, 432); gap(2); textLines(v, MF_TITLE, M_FG, 24, 432, 2);
           std::string tr = tolkTranslit(v.c_str()); if (tr != v) { gap(2); textLines(tr, MF_SMALL, M_DIM, 24, 432); }
           gap(14); cardWordsUK = wordsOf(v); break;
         }
-        case 'G': textLines("English", MF_SMALL, C_EN, 24, 432); gap(2); textLines(v, bodyF, rgb(200, 200, 210), 24, 432); gap(12); break;
+        case 'G': textLines("English", MF_SMALL, C_EN, 24, 432); gap(2); textLines(v, MF_ITAL, M_DIM, 24, 432); gap(12); break;
         case 'o': {
           std::vector<std::string> L; mWrap(v.c_str(), MF_SMALL, 400, L);
           int h = L.size() * mLineH(MF_SMALL) + 18;
@@ -584,26 +650,32 @@ struct EntryPage : TScreen {
       bool f = focus >= 0 && foc[focus] == i;
       switch (it.t) {
         case I_TEXT: mText(it.s.c_str(), it.x, yy, it.col, it.font); break;
-        case I_SEC: mText(it.s.c_str(), it.x, yy, it.col, it.font); break;
+        case I_SEC: headRule(it.s.c_str(), yy, it.col); break;
         case I_LINE: hline(it.x, yy, it.w, it.col); break;
         case I_CHIP:
-          mRound(it.x, yy, it.w, it.h, it.h / 2, f ? mDim(it.col, 120) : mDim(it.col, 46));
-          if (f) mRoundLine(it.x, yy, it.w, it.h, it.h / 2, it.col);
-          mText(it.s.c_str(), it.x + it.w / 2, yy + (it.h - mLineH(it.font)) / 2, f ? M_FG : mMix(M_FG, it.col, 90), it.font, 1);
+          if (it.link < 0) {                                             // a label (the card's topic): a small frame
+            rect(it.x, yy, it.w, it.h, it.col);
+            mText(it.s.c_str(), it.x + it.w / 2, yy + (it.h - mLineH(it.font)) / 2 + 1, it.col, it.font, 1);
+            break;
+          }
+          if (f) fillRect(it.x, yy + 2, it.w, it.h - 4, it.col);          // the chosen one: printed in reverse
+          mText(it.s.c_str(), it.x + it.w / 2, yy + (it.h - mLineH(it.font)) / 2 + 1, f ? M_BG : it.col, it.font, 1);
+          if (!f) for (int dx = it.x + 10; dx < it.x + it.w - 10; dx += 4) hline(dx, yy + it.h - 7, 2, tint(it.col, 150));   // dotted: tap me
           break;
         case I_BOX: {
-          mRound(it.x, yy, it.w, it.h, 14, f ? mDim(it.col, 70) : M_CARD);
-          mRound(it.x, yy + 10, 4, it.h - 20, 2, it.col);
-          if (f) mRoundLine(it.x, yy, it.w, it.h, 14, it.col);
+          fillRect(it.x, yy, it.w, it.h, M_CARD);
+          if (f) box2(it.x, yy, it.w, it.h, it.col); else rect(it.x, yy, it.w, it.h, M_FAINT);
+          fillRect(it.x + 8, yy + 10, 4, it.h - 20, it.col);
           char a[160], b[160]; snprintf(a, sizeof(a), "%s", it.s.c_str()); snprintf(b, sizeof(b), "%s", it.s2.c_str());
-          mFit(a, MF_SEMI, 400); mFit(b, MF_BODY, 400);
-          mText(a, it.x + 18, yy + 8, M_FG, MF_SEMI); mText(b, it.x + 18, yy + 36, mMix(M_DIM, C_UA, 120), MF_BODY);
+          int bf = fItal(b); mFit(a, MF_SEMI, 396); mFit(b, bf, 396);
+          mText(a, it.x + 22, yy + 8, M_FG, MF_SEMI); mText(b, it.x + 22, yy + 35, C_UA, bf);
           break;
         }
         case I_NOTE: {
-          mRound(it.x, yy, it.w, it.h, 12, rgb(24, 24, 22));
-          std::vector<std::string> L; mWrap(it.s.c_str(), MF_SMALL, 400, L);
-          for (size_t k = 0; k < L.size(); k++) mText(L[k].c_str(), it.x + 16, yy + 9 + k * mLineH(MF_SMALL), rgb(210, 200, 160), MF_SMALL);
+          fillRect(it.x, yy, it.w, it.h, M_CARD); rect(it.x, yy, it.w, it.h, M_FAINT);
+          int nf = fSmall(it.s.c_str()); std::vector<std::string> L; mWrap(it.s.c_str(), nf, 380, L);
+          mText("N.B.", it.x + 12, yy + 9, C_NL, MF_CAPS);
+          for (size_t k = 0; k < L.size(); k++) mText(L[k].c_str(), it.x + 50, yy + 7 + k * mLineH(nf), M_FG, nf);
           break;
         }
       }
@@ -612,15 +684,15 @@ struct EntryPage : TScreen {
     thinBar(sc);
     // the bar at the top: back, the kind, ☆
     fillRect(0, 0, SCR_W, TOP, M_BG);
-    if (off > 4) hline(0, TOP - 1, SCR_W, C_LINE);
-    icBack(28, 30, M_FG);
-    badge(74, 30, kind, 15);
-    const char* what = kind == K_NL ? "Nederlands → Українська" : kind == K_UK ? "Українська → Nederlands" : kind == K_EN ? "English → NL · UA" :
-                       kind == K_MIL ? "Militair · Військове" : "Zin · Фраза";
-    if (off > 60) { char h[90]; snprintf(h, sizeof(h), "%s", head.c_str()); mFit(h, MF_SEMI, 290); mText(h, 100, 18, M_FG, MF_SEMI); }
-    else mText(what, 100, 21, M_DIM, MF_SMALL);
+    rule2(14, TOP - 8, 452);
+    icBack(26, 26, M_FG);
+    badge(72, 26, kind, 15);
+    const char* what = kind == K_NL ? "NEDERLANDS → УКРАЇНСЬКА" : kind == K_UK ? "УКРАЇНСЬКА → NEDERLANDS" : kind == K_EN ? "ENGLISH → NL · UA" :
+                       kind == K_MIL ? "MILITAIR · ВІЙСЬКОВЕ" : "ZIN · ФРАЗА";
+    if (off > 60) { char h[90]; snprintf(h, sizeof(h), "%s", head.c_str()); mFit(h, MF_SEMI, 300); mText(h, 98, 12, M_FG, MF_SEMI); }
+    else mText(what, 98, 18, M_DIM, MF_CAPS);
     bool fv = favHas(kind, head);
-    icStar(448, 30, 15, fv ? C_UAY : M_DIM, fv);
+    icStar(448, 26, 15, fv ? C_UAY : M_FG, fv);
     drawToast();
   }
   void openLink(int li) {
@@ -700,12 +772,12 @@ struct TopicPage : TScreen {
     L.draw([&](int i, int y, bool sel) {
       RRow& r = rows[i];
       if (!r.loaded) { r.loaded = true; dbHead(t.ids[i], r.kind, r.head, r.shortA); }
-      if (sel) mRound(10, y + 2, 460, L.rh - 4, 14, rgb(36, 36, 40));
-      mRound(20, y + 14, 4, L.rh - 28, 2, kindCol(t.kind));
+      if (sel) selRow(y, L.rh);
+      fillRect(26, y + 14, 3, L.rh - 28, kindCol(t.kind));
       char a[160], b[160]; snprintf(a, sizeof(a), "%s", r.head.c_str()); snprintf(b, sizeof(b), "%s", r.shortA.c_str());
-      mFit(a, MF_SEMI, 420); mFit(b, MF_BODY, 420);
-      mText(a, 36, y + 8, M_FG, MF_SEMI); mText(b, 36, y + 36, mMix(M_DIM, C_UA, 120), MF_BODY);
-      hline(36, y + L.rh - 1, 420, C_LINE);
+      int bf = fItal(b); mFit(a, MF_SEMI, 410); mFit(b, bf, 410);
+      mText(a, 40, y + 8, M_FG, MF_SEMI); mText(b, 40, y + 35, C_UA, bf);
+      hline(40, y + L.rh - 1, 418, C_LINE);
     });
     drawToast();
   }
@@ -723,17 +795,19 @@ struct TopicsPage : TScreen {
   void draw() override {
     gfxClearTo(M_BG);
     header(kind == K_MIL ? "Militair" : "Zinnen", kind == K_MIL ? "Військовий словник · military glossary" : "Розмовник · phrasebook", kindCol(kind));
-    if (!dbReady()) { mText("No dictionary on the card yet", 240, 200, C_UAY, MF_SEMI, 1); return; }
+    if (!dbReady()) { mText("Nog geen woordenboek op de kaart", 240, 200, C_NL, MF_SEMI, 1); return; }
     L.draw([&](int i, int y, bool sel) {
       Topic& t = topics[idx[i]];
-      if (sel) mRound(10, y + 2, 460, L.rh - 4, 14, rgb(36, 36, 40));
-      if (kind == K_MIL) icStar(36, y + L.rh / 2, 11, kindCol(kind), true); else icQuote(36, y + L.rh / 2, kindCol(kind));
-      char a[100]; snprintf(a, sizeof(a), "%s", t.nl.c_str()); mFit(a, MF_SEMI, 330);
-      mText(a, 62, y + 9, M_FG, MF_SEMI);
-      char b[100]; snprintf(b, sizeof(b), "%s · %s", t.uk.c_str(), t.en.c_str()); mFit(b, MF_SMALL, 330);
-      mText(b, 62, y + 38, M_DIM, MF_SMALL);
-      char n[12]; snprintf(n, sizeof(n), "%d", (int)t.ids.size()); mText(n, 450, y + 22, M_DIM, MF_SMALL, 2);
-      hline(62, y + L.rh - 1, 394, C_LINE);
+      if (sel) selRow(y, L.rh);
+      char num[8]; snprintf(num, sizeof(num), "%d.", i + 1); mText(num, 44, y + 9, kindCol(kind), MF_SEMI, 2);
+      char a[100]; snprintf(a, sizeof(a), "%s", t.nl.c_str()); mFit(a, MF_SEMI, 300);
+      int w = mText(a, 54, y + 9, M_FG, MF_SEMI);
+      char n[12]; snprintf(n, sizeof(n), "%d", (int)t.ids.size());
+      int nw = mText(n, 452, y + 9, M_FG, MF_SEMI, 2);
+      for (int dx = 54 + w + 8; dx < 452 - nw - 8; dx += 7) fillRect(dx, y + 9 + mAsc(MF_SEMI) - 2, 2, 2, M_DIM);   // leader dots
+      char b[100]; snprintf(b, sizeof(b), "%s · %s", t.uk.c_str(), t.en.c_str()); mFit(b, MF_SMALLR, 396);
+      mText(b, 54, y + 37, kindCol(kind), MF_SMALLR);
+      hline(54, y + L.rh - 1, 404, C_LINE);
     });
   }
   bool ev(const Ev& e) override {
@@ -754,23 +828,23 @@ struct SavedPage : TScreen {
   void draw() override {
     gfxClearTo(M_BG);
     header(history ? "Geschiedenis" : "Bewaard", history ? "Історія · what you looked up" : "Збережене · ☆ on a word keeps it");
-    if (!v().empty()) pill(372, 22, 92, 36, "Wissen", false, M_RED);
-    if (v().empty()) mText(history ? "Nothing yet" : "Nothing saved yet", 240, 220, M_DIM, MF_SEMI, 1);
+    if (!v().empty()) pill(372, 20, 92, 40, "Wissen", false, M_RED);
+    if (v().empty()) mText(history ? "Nog niets · Ще нічого" : "Nog niets bewaard · ☆ bij een woord", 240, 220, M_DIM, MF_BODY, 1);
     L.draw([&](int i, int y, bool sel) {
       Saved& s = v()[i];
-      if (sel) mRound(10, y + 2, 460, L.rh - 4, 14, rgb(36, 36, 40));
-      badge(36, y + L.rh / 2, s.kind);
+      if (sel) selRow(y, L.rh);
+      badge(38, y + L.rh / 2, s.kind);
       char a[120], b[160]; snprintf(a, sizeof(a), "%s", s.head.c_str()); snprintf(b, sizeof(b), "%s", s.shortA.c_str());
-      mFit(a, MF_SEMI, 380); mFit(b, MF_SMALL, 380);
-      mText(a, 66, y + 8, M_FG, MF_SEMI); mText(b, 66, y + 37, M_DIM, MF_SMALL);
+      int bf = fSmall(b); mFit(a, MF_SEMI, 380); mFit(b, bf, 380);
+      mText(a, 66, y + 8, M_FG, MF_SEMI); mText(b, 66, y + 35, s.kind == K_NL ? C_UA : s.kind == K_UK ? C_NL : M_DIM, bf);
       hline(66, y + L.rh - 1, 394, C_LINE);
     });
     drawToast();
   }
   bool ev(const Ev& e) override {
     if (backEv(e)) { uiBack(); return true; }
-    if (e.t == EV_TAP && !v().empty() && inBox(e, 372, 22, 92, 36)) {
-      ask(history ? "CLEAR HISTORY?" : "CLEAR SAVED WORDS?", "This can't be undone.", {"CLEAR", "CANCEL"}, [this](int i) { if (i == 0) { savedClear(history); L.n = 0; uiDirty(); } });
+    if (e.t == EV_TAP && !v().empty() && inBox(e, 372, 20, 92, 40)) {
+      askPaper(history ? "Geschiedenis wissen?" : "Bewaarde woorden wissen?", "Dit kan niet ongedaan worden. · Це не можна скасувати.", "Wissen", [this]() { savedClear(history); L.n = 0; uiDirty(); });
       return true;
     }
     int i = L.ev(e);
@@ -792,26 +866,32 @@ struct OnlinePage : TScreen {
   void tick() override { TScreen::tick(); if (onlineState() == 1) redrawIn(200); }
   void draw() override {
     gfxClearTo(M_BG);
-    icBack(30, 30, M_DIM);
+    icBack(26, 30, M_FG);
+    mText("TELEGRAM", 52, 10, M_FG, MF_TITLE);
+    mText("ТЕЛЕГРАМА · online", 52, 40, M_DIM, MF_SMALLR);
     static const char* D[4] = {"NL → UA", "UA → NL", "EN → UA", "UA → EN"};
-    pill(66, 12, 120, 38, D[dir], true, C_NL);
-    mText("online · machine translation", 200, 22, M_DIM, MF_SMALL);
-    // the text
-    mRound(14, 60, 452, kbOn ? 186 : 150, 16, kbOn ? rgb(34, 34, 38) : M_CARD);
+    pill(330, 14, 136, 42, D[dir], true, C_NL);
+    // the form: the text to send
+    int fh = kbOn ? 176 : 140;
+    fillRect(14, 66, 452, fh, rgb(0xf7, 0xf1, 0xe1)); box2(14, 66, 452, fh, M_FG);
+    mText("TE VERTALEN · ДЛЯ ПЕРЕКЛАДУ", 28, 74, M_DIM, MF_CAPS);
+    for (int ly = 92 + mLineH(MF_SEMI) - 4; ly < 66 + fh - 6; ly += mLineH(MF_SEMI)) hline(28, ly, 424, M_FAINT);
     std::vector<std::string> L; mWrap(q.empty() ? (kbOn ? "Typ een zin · Введіть речення" : "") : q.c_str(), MF_SEMI, 420, L);
-    int y = 72; for (size_t i = 0; i < L.size() && i < (kbOn ? 5u : 4u); i++) { mText(L[i].c_str(), 30, y, q.empty() ? M_DIM : M_FG, MF_SEMI); y += mLineH(MF_SEMI); }
+    int y = 92; for (size_t i = 0; i < L.size() && y + mLineH(MF_SEMI) < 66 + fh; i++) { mText(L[i].c_str(), 30, y, q.empty() ? M_DIM : M_FG, q.empty() ? MF_BODY : MF_SEMI); y += mLineH(MF_SEMI); }
     if (kbOn) { kb.draw(); return; }
-    // the answer
+    // the answer, as the telegram that came back
     int st = onlineState();
-    if (st == 1) { int k = (msNow() / 200) % 8; for (int i = 0; i < 8; i++) mDisc(184 + i * 16, 300, 4, i == k ? C_NL : M_FAINT); }
+    if (st == 1) { mText("Het telegram wordt verstuurd…", 240, 290, M_DIM, MF_ITAL, 1); int k = (msNow() / 200) % 8; for (int i = 0; i < 8; i++) mDisc(184 + i * 16, 330, 4, i == k ? C_NL : M_FAINT); }
     else if (st == 2 || st == -1) {
-      std::vector<std::string> A; mWrap(onlineResult(), st == 2 ? MF_TITLE : MF_SEMI, 430, A);
-      int yy = 226; for (size_t i = 0; i < A.size() && yy < 420; i++) { mText(A[i].c_str(), 26, yy, st == 2 ? M_FG : M_RED, st == 2 ? MF_TITLE : MF_SEMI); yy += mLineH(st == 2 ? MF_TITLE : MF_SEMI) + 2; }
-      if (st == 2 && dir != 3 && to(dir)[0] == 'u') { std::string tr = tolkTranslit(onlineResult()); char t[200]; snprintf(t, sizeof(t), "%s", tr.c_str()); mFit(t, MF_SMALL, 430); mText(t, 26, yy + 4, M_DIM, MF_SMALL); }
+      mText(st == 2 ? "ANTWOORD · ВІДПОВІДЬ" : "NIET GELUKT · НЕ ВДАЛОСЯ", 28, 218, st == 2 ? C_UA : M_RED, MF_CAPS);
+      hline(28, 236, 424, M_FG);
+      std::vector<std::string> A; mWrap(onlineResult(), st == 2 ? MF_TITLE : MF_SEMI, 424, A);
+      int yy = 244; for (size_t i = 0; i < A.size() && yy < 380; i++) { mText(A[i].c_str(), 28, yy, st == 2 ? M_FG : M_RED, st == 2 ? MF_TITLE : MF_SEMI); yy += mLineH(st == 2 ? MF_TITLE : MF_SEMI); }
+      if (st == 2 && dir != 3 && to(dir)[0] == 'u') { std::string tr = tolkTranslit(onlineResult()); char t[200]; snprintf(t, sizeof(t), "%s", tr.c_str()); mFit(t, MF_SMALL, 424); mText(t, 28, yy + 2, M_DIM, MF_SMALL); }
     }
-    pill(20, 426, 140, 40, "Typen", false, C_NL);
-    if (st == 2) pill(320, 426, 140, 40, "Look up words", false, C_NL);
-    mText("Check it: machines get things wrong", 240, 404, M_FAINT, MF_SMALL, 1);
+    mText("Machinevertaling: controleer het · check it", 240, 398, M_DIM, MF_SMALL, 1);
+    pill(14, 426, 150, 44, "Typen", false, C_NL);
+    if (st == 2) pill(316, 426, 150, 44, "Opzoeken", false, C_NL);
     drawToast();
   }
   bool ev(const Ev& e) override {
@@ -820,17 +900,17 @@ struct OnlinePage : TScreen {
     if (e.t == EV_KEY) { dir = (dir + (e.key == K_NEXT ? 1 : 3)) % 4; go(); uiDirty(); return true; }
     if (e.t == EV_SWIPE && e.dir == SW_RIGHT && !kbOn) { uiBack(); return true; }
     if (e.t != EV_TAP) return true;
-    if (e.y < 56 && e.x < 60) { uiBack(); return true; }
-    if (inBox(e, 66, 12, 120, 38)) { dir = (dir + 1) % 4; go(); uiDirty(); return true; }
+    if (e.y < 60 && e.x < 60) { uiBack(); return true; }
+    if (inBox(e, 330, 14, 136, 42)) { dir = (dir + 1) % 4; go(); uiDirty(); return true; }
     if (kbOn && e.y >= Kb::Y - 6) {
       std::string letter; int a = kb.tap(e.x, e.y, letter);
       if (a == 0) q += letter; else if (a == 1) backspace(q); else if (a == 2) { kb.build(kb.lang ? 0 : 1); }
       else if (a == 3) { if (!q.empty() && q.back() != ' ') q += ' '; } else if (a == 4) { dir = isCyrillic(q.c_str()) ? (dir == 3 ? 3 : 1) : (dir == 2 ? 2 : 0); go(); }
       uiDirty(); return true;
     }
-    if (!kbOn && e.y >= 60 && e.y < 210) { kbOn = true; uiDirty(); return true; }
-    if (!kbOn && inBox(e, 20, 426, 140, 40)) { kbOn = true; uiDirty(); return true; }
-    if (!kbOn && onlineState() == 2 && inBox(e, 320, 426, 140, 40)) {
+    if (!kbOn && e.y >= 66 && e.y < 206) { kbOn = true; uiDirty(); return true; }
+    if (!kbOn && inBox(e, 14, 426, 150, 44)) { kbOn = true; uiDirty(); return true; }
+    if (!kbOn && onlineState() == 2 && inBox(e, 316, 426, 150, 44)) {
       if (mainPage) { mainPage->q = q; mainPage->setKb(false); mainPage->doSearch(); }
       uiBack(); return true;
     }
@@ -852,14 +932,14 @@ struct DataPage : TScreen {
     int y = 100;
     if (dbReady()) { fmtMB(a, sizeof(a), dbBytes()); snprintf(t, sizeof(t), "On the card: %s · %s", dbVersion(), a); }
     else snprintf(t, sizeof(t), S.sd ? "Not on the card yet" : "No SD card in the cube");
-    mText(t, 28, y, dbReady() ? M_FG : C_UAY, MF_SEMI); y += 34;
+    mText(t, 28, y, dbReady() ? M_FG : C_NL, MF_SEMI); y += 34;
     if (dbReady()) { snprintf(t, sizeof(t), "%u entries · %d topics", (unsigned)dbEntries(), (int)topics.size()); mText(t, 28, y, M_DIM, MF_SMALL); y += 26; }
     if (ds.remote[0]) { fmtMB(a, sizeof(a), ds.remoteBytes); snprintf(t, sizeof(t), "On error.blue: %s · %s", ds.remote, a); mText(t, 28, y, M_DIM, MF_SMALL); y += 26; }
     y += 10;
     if (ds.st == DS_LOADING) {
       uint64_t tot = ds.need ? ds.need : 1;
       int pct = (int)(ds.got * 100 / tot);
-      mRound(28, y, 424, 14, 7, M_FAINT); mRound(28, y, 424 * clampi(pct, 0, 100) / 100, 14, 7, C_UA);
+      rect(28, y, 424, 16, M_FG); fillRect(30, y + 2, 420 * clampi(pct, 0, 100) / 100, 12, M_FG);   // the press, filling up
       fmtMB(a, sizeof(a), ds.got); fmtMB(b, sizeof(b), ds.need);
       snprintf(t, sizeof(t), "%d%%  ·  %s of %s", pct, a, b); mText(t, 28, y + 24, M_FG, MF_SEMI); y += 60;
     }
@@ -871,7 +951,8 @@ struct DataPage : TScreen {
     if (dbReady() && !loading) pill(252, 330, 200, 48, "Delete", false, M_RED);
     std::vector<std::string> L;
     mWrap("Downloads once (about 40 MB, WiFi), then everything works without internet. Needs the SD card.", MF_SMALL, 424, L);
-    int yy = 398; for (auto& l : L) { mText(l.c_str(), 28, yy, M_FAINT, MF_SMALL); yy += 20; }
+    hline(28, 390, 424, M_FAINT);
+    int yy = 398; for (auto& l : L) { mText(l.c_str(), 28, yy, M_DIM, MF_SMALL); yy += 20; }
     if (S.net != NET_UP) { pill(28, 270, 200, 44, "WiFi…", false, C_UA); }
     drawToast();
   }
@@ -881,7 +962,7 @@ struct DataPage : TScreen {
     if (e.t != EV_TAP) return true;
     if (inBox(e, 28, 330, 200, 48)) { goMain(); return true; }
     if (dbReady() && ds.st != DS_LOADING && inBox(e, 252, 330, 200, 48)) {
-      ask("DELETE THE DICTIONARY?", "It's removed from the SD card. Saved words stay.", {"DELETE", "CANCEL"}, [](int i) { if (i == 0) dataDelete(); uiDirty(); });
+      askPaper("Woordenboek weghalen?", "Het gaat van de SD-kaart af. Bewaarde woorden blijven.", "Weghalen", []() { dataDelete(); uiDirty(); });
       return true;
     }
     if (S.net != NET_UP && inBox(e, 28, 270, 200, 44)) { uiOpen(wifiScreen()); return true; }
@@ -941,7 +1022,7 @@ struct WifiPage : TScreen {
     if (mode == 1) {
       char t[64]; snprintf(t, sizeof(t), "Connecting to %s", joining); mFit(t, MF_SEMI, 400);
       mText(t, 240, 220, M_FG, MF_SEMI, 1);
-      int k = (msNow() / 250) % 8; for (int i = 0; i < 8; i++) mDisc(184 + i * 16, 270, 4, i == k ? C_UA : M_FAINT);
+      int k = (msNow() / 250) % 8; for (int i = 0; i < 8; i++) mDisc(184 + i * 16, 270, 4, i == k ? M_FG : M_FAINT);
       return;
     }
     if (fail[0]) { char f[64]; snprintf(f, sizeof(f), "%s", fail); mFit(f, MF_SMALL, 400); mText(f, 28, 84, M_RED, MF_SMALL); }
@@ -953,7 +1034,7 @@ struct WifiPage : TScreen {
       mText(s, 28, y + 14, M_FG, MF_SEMI);
       if (nets[i].saved) mText("saved", 28 + mWidth(s, MF_SEMI) + 10, y + 18, M_DIM, MF_SMALL);
       int bars = nets[i].rssi > -55 ? 4 : nets[i].rssi > -67 ? 3 : nets[i].rssi > -78 ? 2 : 1;
-      for (int b = 0; b < 4; b++) mRound(408 + b * 9, y + 38 - (6 + b * 5), 6, 6 + b * 5, 2, b < bars ? M_FG : M_FAINT);
+      for (int b = 0; b < 4; b++) fillRect(408 + b * 9, y + 38 - (6 + b * 5), 6, 6 + b * 5, b < bars ? M_FG : M_FAINT);
       if (!nets[i].open) mText("•", 390, y + 14, M_DIM, MF_SEMI, 1);
       hline(28, y + 57, 424, C_LINE);
     }
@@ -992,9 +1073,9 @@ struct AboutPage : TScreen {
       "Open Dutch WordNet (CC BY-SA 4.0): Dutch synonyms. mythes-uk thesaurus (LibreOffice): Ukrainian synonyms.",
       "Tatoeba (CC BY 2.0 FR): Dutch-Ukrainian example sentences.",
       "The game Tussen de Linies (error.blue): instructor phrases.",
-      "Letters: Inter (SIL OFL 1.1), a few IPA letters from DejaVu Sans.",
+      "Printed like an old newspaper. Letters: Old Standard TT and UnifrakturMaguntia (SIL OFL 1.1), IPA from DejaVu Serif.",
     };
-    L.clear(); int y = 70;
+    L.clear(); int y = 100;
     for (const char* t : T) {
       bool h = t[0] == '#'; std::vector<std::string> w; mWrap(h ? t + 1 : t, h ? MF_SEMI : MF_BODY, 424, w);
       if (h) y += 12;
@@ -1002,20 +1083,20 @@ struct AboutPage : TScreen {
       y += 6;
     }
     contentH = y + 20;
-    sc.x = 0; sc.y = 60; sc.w = SCR_W; sc.h = SCR_H - 60; sc.view = sc.h; sc.total = contentH - 60;
+    sc.x = 0; sc.y = 88; sc.w = SCR_W; sc.h = SCR_H - 88; sc.view = sc.h; sc.total = contentH - 88;
   }
   void tick() override { TScreen::tick(); if (sc.gliding()) { sc.tick(); uiDirty(); } }
   void draw() override {
     gfxClearTo(M_BG);
-    clipSet(0, 60, SCR_W, SCR_H - 60);
+    clipSet(0, 88, SCR_W, SCR_H - 88);
     for (auto& l : L) {
       int y = (l.second >> 1) - (int)sc.pos;
-      if (y < 40 || y > SCR_H) continue;
-      mText(l.first.c_str(), 28, y, l.second & 1 ? C_UAY : M_FG, l.second & 1 ? MF_SEMI : MF_BODY);
+      if (y < 60 || y > SCR_H) continue;
+      mText(l.first.c_str(), 28, y, l.second & 1 ? C_NL : M_FG, l.second & 1 ? MF_SEMI : MF_BODY);
     }
     clipReset(); thinBar(sc);
-    fillRect(0, 0, SCR_W, 60, M_BG);
-    header("Over · Про програму");
+    fillRect(0, 0, SCR_W, 88, M_BG);
+    header("Over De Tolk", "Про програму · about");
   }
   bool ev(const Ev& e) override {
     if (backEv(e)) { uiBack(); return true; }
@@ -1053,7 +1134,7 @@ struct SettingsPage : TScreen {
     add("ERROR-BIOS menu (other firmwares)", "", A_BIOS);
     add("Restart", "", A_RESTART);
     add("Power off", "", A_POWER);
-    L.n = lab.size(); L.rh = 58; L.y0 = 86;
+    L.n = lab.size(); L.rh = 58; L.y0 = 92;
   }
   void enter() override { fill(); }
   void tick() override { TScreen::tick(); static uint32_t at = 0; if (msNow() - at > 1000) { at = msNow(); fill(); uiDirty(); } }
@@ -1061,11 +1142,11 @@ struct SettingsPage : TScreen {
     gfxClearTo(M_BG);
     header("Instellingen", "Налаштування · settings");
     L.draw([&](int i, int y, bool sel) {
-      if (sel) mRound(10, y + 2, 460, L.rh - 4, 14, rgb(36, 36, 40));
+      if (sel) selRow(y, L.rh);
       int a = act[i];
       uint16_t c = a == A_POWER || a == A_RESTART ? M_RED : M_FG;
       mText(lab[i].c_str(), 28, y + (val[i].empty() ? 17 : 7), c, MF_SEMI);
-      if (!val[i].empty()) { char v[90]; snprintf(v, sizeof(v), "%s", val[i].c_str()); mFit(v, MF_SMALL, 400); mText(v, 28, y + 34, a == A_DATA && !dbReady() ? C_UAY : M_DIM, MF_SMALL); }
+      if (!val[i].empty()) { char v[90]; snprintf(v, sizeof(v), "%s", val[i].c_str()); int vf = fSmall(v); mFit(v, vf, 400); mText(v, 28, y + 34, a == A_DATA && !dbReady() ? C_NL : M_DIM, vf); }
       hline(28, y + L.rh - 1, 424, C_LINE);
     });
     drawToast();
@@ -1087,8 +1168,8 @@ struct SettingsPage : TScreen {
         else { netUpdateCheck(); tToast("Looking for an update…"); }
         break;
       case A_BIOS: if (!biosMenu()) tToast("ERROR-BIOS isn't on this cube"); return;
-      case A_RESTART: ask("RESTART?", "TOLK-CUBE starts again.", {"RESTART", "CANCEL"}, [](int i) { if (i == 0) sysRestart(); }); return;
-      case A_POWER: ask("POWER OFF?", "PWR switches it on again.", {"POWER OFF", "CANCEL"}, [](int i) { if (i == 0) sysPowerOff(); }); return;
+      case A_RESTART: askPaper("Opnieuw starten?", "TOLK-CUBE start opnieuw.", "Herstart", []() { sysRestart(); }); return;
+      case A_POWER: askPaper("Uitzetten?", "PWR zet hem weer aan.", "Uit", []() { sysPowerOff(); }); return;
     }
     fill(); uiDirty();
   }

@@ -5,20 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOLK-CUBE · Nederlands ↔ Українська</title>
 <style>
-  body { margin: 0; background: #000; color: #f2f2f2; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 42px; margin: 0; letter-spacing: 1px; }
-  .sub span { font-weight: 600; } .nl { color: #ff8c32; } .ua { color: #ffd600; }
-  h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #82cd5f; margin: 32px 0 8px; }
-  p, li { color: #cfcfcf; } a { color: #5096ff; }
-  .card { background: #1c1c1c; border-radius: 16px; padding: 16px 20px; margin: 12px 0; }
-  code { background: #222; padding: 1px 6px; border-radius: 6px; }
-  #stats { color: #8e8e8e; font-size: 14px; }
+  @font-face { font-family: "Old Standard"; src: url(fonts/OldStandard-Regular.ttf); }
+  @font-face { font-family: "Old Standard"; font-weight: bold; src: url(fonts/OldStandard-Bold.ttf); }
+  @font-face { font-family: "Fraktur"; src: url(fonts/UnifrakturMaguntia-Book.ttf); }
+  body { margin: 0; background: #efe6cf; color: #1c1a16; font: 18px/1.5 "Old Standard", Georgia, serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 18px 20px 60px; }
+  .top { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+         font-weight: bold; color: #6b6355; border-bottom: 1px solid #1c1a16; padding-bottom: 4px; }
+  h1 { font: 76px/1.1 "Fraktur", serif; text-align: center; margin: 6px 0 4px; }
+  .rule { border-top: 4px solid #1c1a16; border-bottom: 1px solid #1c1a16; height: 2px; }
+  .sub { text-align: center; font-style: italic; color: #6b6355; margin: 6px 0 10px; }
+  .nl { color: #a3281f; } .ua { color: #2c4a78; }
+  h2 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; text-align: center; margin: 30px 0 10px;
+       display: flex; align-items: center; gap: 12px; color: #2f6b3a; }
+  h2::before, h2::after { content: ""; flex: 1; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; height: 2px; }
+  p, li { color: #1c1a16; } a { color: #2c4a78; }
+  .card { background: #e0d5b9; border: 3px double #1c1a16; padding: 14px 18px; margin: 14px 0; }
+  code { background: #e0d5b9; padding: 0 5px; }
+  #stats { text-align: center; color: #6b6355; font-style: italic; font-size: 15px; border-bottom: 1px solid #1c1a16; padding-bottom: 8px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>TOLK</h1>
+  <div class="top"><span>Nederlands · Українська</span><span>TOLK-CUBE</span></div>
+  <h1>De Tolk</h1>
+  <div class="rule"></div>
   <div class="sub"><span class="nl">Nederlands</span> ↔ <span class="ua">Українська</span> · a dictionary firmware for the ERROR-CUBE</div>
   <p id="stats">…</p>
 
