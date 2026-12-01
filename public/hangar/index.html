@@ -1016,19 +1016,19 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         for (const f of pbtn) f();
         for (const g of press) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; } };
     }
-    /* ----- the helm console (the drawings): a cabinet on the end of the walkway, its top sloping forward and down to the glass and widening to
-             fill the nose between the glass's sides; on top a radar and a map screen, the throttles (they work), a joystick, buttons, a compass;
+    /* ----- the helm console (the drawings): a cabinet on the end of the walkway, its top rising forward toward the glass (so it faces whoever
+             stands at it) and widening to fill the nose between the glass's sides; on top a radar and a map screen, the throttles (they work), a joystick, buttons, a compass;
              legs down into the chin under its wings ----- */
-    { const zN = TZT + 0.25, yN = D2 + 0.75, SL = 25 * D2R, cs = Math.cos(SL), sn = Math.sin(SL), wN = 0.5, KF = 2.2;
+    { const zN = TZT + 0.25, yN = D2 + 0.75, SL = 24 * D2R, cs = Math.cos(SL), sn = Math.sin(SL), wN = 0.5, KF = 2.2;
       const conM = new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.45, roughness: 0.45 }), topM = new THREE.MeshStandardMaterial({ color: 0x2c3036, metalness: 0.15, roughness: 0.75 });
       const word = (text, w, h, col = '#e9e6dc') => { const t = tex(512, Math.round(512 * h / w), (g, W, H) => { g.fillStyle = col; g.font = `800 ${Math.round(H * 0.62)}px system-ui, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2); });
         t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false })); };
-      const ptS = s => [zN - s * cs, yN - s * sn];   // z, y of the top at s along it
+      const ptS = s => [zN - s * cs, yN + s * sn];   // z, y of the top at s along it (rising toward the nose)
       const hwS = s => { const [z, y] = ptS(s), g = noseX(z, y); return Math.min(wN + KF * (zN - z), g > 0 ? g - 0.07 : 0); };
-      let sEnd = 0; while (sEnd < 3 && ptS(sEnd + 0.01)[1] > NY0 + 0.06 && hwS(sEnd + 0.01) > 0.08) sEnd += 0.01;
+      let sEnd = 0; while (sEnd < 3 && hwS(sEnd + 0.01) > 0.08) sEnd += 0.01;   // until it meets the glass
       const N = 48, ol = []; for (let i = 0; i <= N; i++) { const s = sEnd * i / N; ol.push([hwS(s), s]); }
       const sh = new THREE.Shape(); ol.forEach(([x, s], i) => i ? sh.lineTo(x, s) : sh.moveTo(x, s)); for (let i = N; i >= 0; i--) sh.lineTo(-ol[i][0], ol[i][1]); sh.closePath();
-      const dk = new THREE.Group(); dk.position.set(0, yN, zN); dk.rotation.x = -SL; zep.add(dk);   // local: x across, -z forward down the slope, y off its face
+      const dk = new THREE.Group(); dk.position.set(0, yN, zN); dk.rotation.x = SL; zep.add(dk);   // local: x across, -z forward up the slope, y off its face (tilted back toward the helmsman)
       { const g = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.01, bevelSegments: 2, curveSegments: 4 }).rotateX(-Math.PI / 2).translate(0, -0.053, 0);
         const m = new THREE.Mesh(g, conM); m.castShadow = m.receiveShadow = true; dk.add(m);
         const f = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), topM); f.position.y = 0.0015; f.scale.set(0.97, 1, 0.97); f.position.z = -0.015; dk.add(f); }
@@ -1036,7 +1036,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       const onTop = (m, x, s, dy = 0.002) => { m.position.set(x, dy, -s); dk.add(m); return m; };
       const flat = m => { m.rotation.x = -Math.PI / 2; return m; };
       // the cabinet it stands on, on the walkway's end
-      { const yt = ptS(0.27)[1] - 0.05, zb = zN - 0.02, zf = TZT + 0.02, w = 0.58;
+      { const yt = yN - 0.065, zb = zN - 0.02, zf = TZT + 0.02, w = 0.58;
         box(w, yt - D2, zb - zf, conM, 0, (D2 + yt) / 2, (zb + zf) / 2, true);
         const door = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.14, yt - D2 - 0.2), topM); door.position.set(0, (D2 + yt) / 2 - 0.02, zb + 0.002); zep.add(door);
         for (let k = 0; k < 5; k++) box(0.3, 0.012, 0.01, blackM, 0, yt - 0.1 - k * 0.03, zb + 0.006);   // a vent
@@ -1065,7 +1065,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.09, 12), blackM); gr.position.y = 0.17; g.add(gr);
         const tb = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), new THREE.MeshBasicMaterial({ color: 0xe02a20, toneMapped: false })); tb.position.set(0, 0.215, -0.008); g.add(tb); g.rotation.x = 0.12; }
       // two screens, tilted up to whoever stands at the helm: a radar whose sweep turns with the one on the roof, and a map
-      const screen = (x, s, map) => { const g = new THREE.Group(); onTop(g, x, s, 0.012); g.rotation.x = 1.0;
+      const screen = (x, s, map) => { const g = new THREE.Group(); onTop(g, x, s, 0.012); g.rotation.x = 0.38;
         const bz = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.03, 0.27), blackM); bz.position.y = -0.012; g.add(bz);
         const sc = flat(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshBasicMaterial({ map, toneMapped: false }))); sc.position.y = 0.004; g.add(sc); return sc; };
       const radarT = tex(512, 362, (g, W, H) => { g.fillStyle = '#020a05'; g.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = H * 0.46; g.strokeStyle = 'rgba(70,255,120,.55)'; g.lineWidth = 2;
