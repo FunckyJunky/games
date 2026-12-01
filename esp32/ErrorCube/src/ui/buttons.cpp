@@ -77,8 +77,8 @@ void btnDo(int a) {
     case BA_GLITCH: uiGlitch(-1, 0); break;
     case BA_CLOCK: uiWake(); openProg("CLOCK"); break;
     case BA_FILES: uiWake(); openProg("FILES"); break;
-#ifdef NEWS_CUBE
-    case BA_SETUP: uiWake(); powerMenu(); break;      // NEWS-CUBE: its own settings
+#ifdef OWN_UI
+    case BA_SETUP: uiWake(); powerMenu(); break;      // NEWS-CUBE, MUSIC-CUBE: their own settings
 #else
     case BA_SETUP: uiWake(); openProg("SETUP"); break;
 #endif

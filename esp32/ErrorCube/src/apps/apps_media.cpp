@@ -164,8 +164,8 @@ Screen* makeLive() { return new Live(); }
 // ================================================================== what the control page asks for
 void appsLoop() {
   musicTick();
-#ifdef NEWS_CUBE
-  return;                                         // NEWS-CUBE 1.2: only the paper (no popups, no opening things from afar)
+#ifdef OWN_UI
+  return;                                         // NEWS-CUBE 1.2, MUSIC-CUBE: only their own screens (no popups, no opening things from afar)
 #endif
   static uint32_t seenApp = 0, seenVid = 0, seenAud = 0, seenHome = 0, seenFile = 0;
   // a new firmware is ready: say so (once per version), UPDATE NOW or LATER

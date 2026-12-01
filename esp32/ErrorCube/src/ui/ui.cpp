@@ -971,9 +971,15 @@ void ask(const char* title, const char* text, std::vector<const char*> buttons, 
 #ifdef NEWS_CUBE
 void newsSettingsOpen();                             // NewsCube/src/news/news.cpp
 #endif
+#ifdef MUSIC_CUBE
+void musicSettingsOpen();                            // MusicCube/src/music/music.cpp
+#endif
 void powerMenu() {
 #ifdef NEWS_CUBE
   newsSettingsOpen(); return;                        // NEWS-CUBE 1.2: its own settings (restart, turn off are there)
+#endif
+#ifdef MUSIC_CUBE
+  musicSettingsOpen(); return;
 #endif
   ask("POWER", "What now?", {"SCREEN OFF", "RESTART", "POWER OFF", "CANCEL"}, [](int i) {
     if (i == 0) uiSleep();
@@ -1222,7 +1228,7 @@ void uiLoop() {
   if (S.msgAt && S.msgAt != seenMsg) {
     seenMsg = S.msgAt;
     uiWake();
-#ifndef NEWS_CUBE
+#ifndef OWN_UI
     ask("MESSAGE", S.msgText, {"OK"}, nullptr);
 #endif
     snd(SND_MSG);
@@ -1297,7 +1303,8 @@ bool uiFrame() {
       drawTextC(FT, SCR_W / 2, y + 4, toastMsg, C_BG, TX_FLAT);
       if (age < 160) redrawIn(16);
     }
-    // a ring where you tapped
+    // a ring where you tapped (not in MUSIC-CUBE: its own quiet look)
+#ifndef MUSIC_CUBE
     if (ripAt && now - ripAt < 340) {
       float p = (now - ripAt) / 340.0f, r = 10 + 70 * p;
       int a = (int)(26 * (1 - p)), n = 40;
@@ -1307,6 +1314,7 @@ bool uiFrame() {
       }
       redrawIn(16);
     }
+#endif
   }
   gfxOffset(0, 0);
   if (fx) {

@@ -237,6 +237,7 @@ uint32_t sndMediaPlayed();                            // frames played since the
 int sndMediaQueued();
 void sndMediaPause(bool p);
 void sndMediaWave(int16_t* out, int n);               // the last n samples played (mono), to draw the sound
+void sndMediaWaveLR(int16_t* l, int16_t* r, int n);   // the same, left and right (n <= 512)
 
 // music and video (media.cpp): MP3 / WAV, MJPEG AVI with sound; they play in the background
 enum { MED_STOP, MED_PLAY, MED_PAUSE, MED_END, MED_ERR };

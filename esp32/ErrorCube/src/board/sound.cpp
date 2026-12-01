@@ -103,6 +103,8 @@ void sndMediaPut(const int16_t* lr, int frames, int rate) {
   mPhase -= (uint32_t)frames << 16;
 }
 void sndMediaWave(int16_t* out, int n) { uint32_t p = wpos; for (int i = 0; i < n; i++) out[i] = wave[(p - n + i) & 511]; }
+static int16_t waveL[512], waveR[512];
+void sndMediaWaveLR(int16_t* l, int16_t* r, int n) { uint32_t p = wpos; for (int i = 0; i < n; i++) { l[i] = waveL[(p - n + i) & 511]; r[i] = waveR[(p - n + i) & 511]; } }
 
 void sndFeed(const int16_t* s, int n) {
   if (!ring) return;
@@ -174,7 +176,7 @@ static void task(void*) {
       if (media && mr != mw) {
         uint32_t k = (mr % MRING) * 2;
         ml += mring[k] / 32768.0f; mrr += mring[k + 1] / 32768.0f;
-        wave[wpos & 511] = (mring[k] + mring[k + 1]) / 2; wpos++;
+        wave[wpos & 511] = (mring[k] + mring[k + 1]) / 2; waveL[wpos & 511] = mring[k]; waveR[wpos & 511] = mring[k + 1]; wpos++;
         mr++; mplayed++; any = true;
       }
       if (ml > 1) ml = 1; if (ml < -1) ml = -1; if (mrr > 1) mrr = 1; if (mrr < -1) mrr = -1;

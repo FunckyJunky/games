@@ -122,6 +122,10 @@ void sndMediaWave(int16_t* o, int n) {   // something like music: a kick every 0
   }
   simPh = simNow / 1000.0f;
 }
+void sndMediaWaveLR(int16_t* l, int16_t* r, int n) {   // the same, a little wider on one side
+  static int16_t m[512]; sndMediaWave(m, n);
+  for (int i = 0; i < n; i++) { l[i] = m[i]; r[i] = (int16_t)(m[(i + 37) % n] * 0.8f); }
+}
 void simAudioTick(int ms) { if (simPause) return; int k = 44100 * ms / 1000; if (k > simQ) k = simQ; simQ -= k; simPlayed += k; }
 bool simSdIn = true;
 bool sdMount() { S.sd = simSdIn; if (S.sd) strcpy(S.sdInfo, "29.7 GB SDHC"); else S.sdInfo[0] = 0; return S.sd; }
@@ -158,7 +162,7 @@ int netScanResults(WifiNet* out, int max) {
   for (int i = 0; i < 4 && i < max; i++) { snprintf(out[i].ssid, 33, "%s", N[i]); out[i].rssi = R[i]; out[i].open = i == 2; out[i].saved = i == 0; }
   return 4;
 }
-#if defined(NEWS_SIM)
+#if defined(NEWS_SIM) || defined(MUSIC_SIM)
 void netJoin(const char* ssid, const char*) { S.net = NET_UP; snprintf(S.ssid, sizeof(S.ssid), "%s", ssid); }
 #elif defined(DREAM_SIM)
 uint32_t simJoinAt = 0;                       // simdream.cpp: connected 2.5 s later (SIM_BADPASS: it fails)

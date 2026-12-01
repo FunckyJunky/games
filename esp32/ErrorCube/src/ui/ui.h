@@ -174,6 +174,10 @@ Screen* bootScreen();
 #ifdef NEWS_CUBE
 Screen* newsStart();                      // src/news/news.cpp
 #endif
+#ifdef MUSIC_CUBE
+Screen* musicStart();                     // src/music/music.cpp
+void musicLoop();
+#endif
 Screen* introScreen();
 Screen* makeHome3D();
 Screen* homeScreen();

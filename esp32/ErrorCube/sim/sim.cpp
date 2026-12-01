@@ -40,10 +40,16 @@ void step(uint32_t ms) {
 #ifdef NEWS_SIM
   extern void newsLoop();
 #endif
+#ifdef MUSIC_SIM
+  extern void musicLoop();
+#endif
   while (simNow < end) {
     simNow += 16; simAudioTick(16); for (int k = 0; k < 12; k++) if (!mediaPumpWork()) break; btnPoll(); uiLoop(); uiFrame();
 #ifdef NEWS_SIM
     newsLoop();
+#endif
+#ifdef MUSIC_SIM
+    musicLoop();
 #endif
   }
 }
@@ -78,6 +84,8 @@ int main(int argc, char** argv) {
   uiInit();
 #ifdef NEWS_SIM
   uiOpen(newsStart());
+#elif defined(MUSIC_SIM)
+  uiOpen(musicStart());
 #else
   uiOpen(cfg.boot == 0 && cfg.intro ? introScreen() : bootScreen());
 #endif

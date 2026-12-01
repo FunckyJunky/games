@@ -6,6 +6,7 @@
     {"id": "error", "name": "ERROR-CUBE", "about": "ERROR-DOS: apps, games, the phone link", "info": "/cube/flash/firmware.json"},
     {"id": "pico", "name": "PICO-CUBE", "about": "PICO-8 games: tilt to play", "info": "/pico8/flash/firmware.json"},
     {"id": "ear", "name": "EAR-CUBE", "about": "it listens and writes it down", "info": "/ear/flash/firmware.json"},
-    {"id": "dream", "name": "DREAM-CUBE", "about": "what it hears, as little 3D worlds", "info": "/dream/flash/firmware.json"}
+    {"id": "dream", "name": "DREAM-CUBE", "about": "what it hears, as little 3D worlds", "info": "/dream/flash/firmware.json"},
+    {"id": "music", "name": "MUSIC-CUBE", "about": "MP3s: visualizers, tilt for volume", "info": "/music/flash/firmware.json"}
   ]
 }
