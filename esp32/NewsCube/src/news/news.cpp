@@ -175,18 +175,106 @@ struct NewsWifi : Screen {
   }
 };
 
+// ------------------------------------------------------------------ SETTINGS → SD card: make it FAT32 (1.3.1)
+// The cube reads FAT32 cards only; most cards of 64 GB and more come as exFAT. This erases the card and formats it
+// (sdFormat(), in a task of its own: about half a minute on 128 GB), then today's paper goes onto it.
+static void archAgain();                 // below
+struct NewsSdFormat : Screen {
+  int fmtRes = 0;                        // 0 asking, 1 formatting, 2 done, 3 failed
+  int sel = 1;                           // 0 FORMAT / TRY AGAIN, 1 CANCEL / BACK (CANCEL first: it erases)
+  uint32_t t0 = 0, took = 0;
+  const char* name() override { return "SDCARD"; }
+  bool fullScreen() override { return true; }
+  bool plain() override { return true; }
+  bool keepAwake() override { return fmtRes == 1; }
+  bool noSwipeBack() override { return true; }
+  void enter() override { pcol(); if (sdFormatState() == 1) fmtRes = 1; }
+  void tick() override {
+    if (fmtRes != 1) return;
+    int k = sdFormatState();
+    if (k == 1) { redrawIn(200); return; }
+    fmtRes = k == 2 ? 2 : 3; took = (msNow() - t0) / 1000 + 1;
+    if (fmtRes == 2) archAgain();
+    sel = fmtRes == 2 ? 1 : 0; uiDirty();
+  }
+  void go() {
+    if (fmtRes == 1) return;
+    t0 = msNow(); took = 0;
+    fmtRes = sdFormatStart() ? 1 : 3;
+    uiDirty();
+  }
+  static const int BY = 316, BH = 56;
+  void draw() override {
+    gfxClearTo(P_PAPER);
+    masthead();
+    section("SD CARD", 74, fmtRes == 1 ? nullptr : S.sd ? S.sdInfo : "can't read it");
+    if (fmtRes == 0) {
+      pt("Format it as FAT32?", 240, 122, P_INK, F_HEAD, 1);
+      pt("The cube can only read FAT32 cards.", 240, 180, P_INK2, F_BODY, 1);
+      pt("Big cards often come as exFAT.", 240, 208, P_INK2, F_BODY, 1);
+      pt("Everything on the card is erased.", 240, 252, P_RED, F_BOLD, 1);
+      pbtn(60, BY, 170, BH, "FORMAT", sel == 0, P_RED);
+      pbtn(250, BY, 170, BH, "CANCEL", sel == 1);
+    } else if (fmtRes == 1) {
+      uint32_t ms = msNow() - t0;
+      int k = (ms / 300) % 4; char d[24] = "Formatting"; for (int i = 0; i < k; i++) strcat(d, ".");
+      pt(d, 240, 140, P_INK, F_HEAD, 1);
+      pt("about half a minute", 240, 200, P_INK2, F_ITAL, 1);
+      pt("leave the card in", 240, 228, P_INK2, F_ITAL, 1);
+      rect(60, 280, 360, 16, P_INK);
+      int x = (int)(ms / 6 % 560); if (x > 280) x = 560 - x;                  // a block going to and fro
+      fillRect(62 + x, 282, 76, 12, P_INK);
+      char t[16]; snprintf(t, sizeof(t), "%u s", (unsigned)(ms / 1000)); pt(t, 240, 310, P_INK3, F_ITAL, 1);
+    } else if (fmtRes == 2) {
+      pt("Done", 240, 122, P_INK, F_HEAD, 1);
+      char t[48]; snprintf(t, sizeof(t), "%s · FAT32", S.sdInfo); pt(t, 240, 180, P_INK, F_BODY, 1);
+      pt("Every morning's paper is kept on it now.", 240, 220, P_INK2, F_ITAL, 1);
+      char w[24]; snprintf(w, sizeof(w), "took %u s", (unsigned)took); pt(w, 240, 250, P_INK3, F_ITAL, 1);
+      pbtn(150, BY, 180, BH, "« BACK", true);
+    } else {
+      pt("That didn't work", 240, 122, P_RED, F_HEAD, 1);
+      pt("Is the card in all the way?", 240, 180, P_INK, F_BODY, 1);
+      pt("Take it out, put it back, try again.", 240, 210, P_INK2, F_BODY, 1);
+      pbtn(60, BY, 170, BH, "TRY AGAIN", sel == 0, P_RED);
+      pbtn(250, BY, 170, BH, "« BACK", sel == 1);
+    }
+    if (fmtRes != 1) pt(fmtRes == 2 ? "hold + back" : "- / + choose · hold + press", 240, 446, P_INK3, F_ITAL, 1);
+  }
+  void press(int which) {
+    if (fmtRes == 2 || which == 1) { uiBack(); return; }
+    go();
+  }
+  bool ev(const Ev& e) override {
+    if (fmtRes == 1) return true;                        // nothing until it's done
+    if (e.t == EV_TAP) {
+      if (fmtRes == 2) { if (inBox(e, 150, BY, 180, BH)) press(1); return true; }
+      if (inBox(e, 60, BY, 170, BH)) { sel = 0; press(0); }
+      else if (inBox(e, 250, BY, 170, BH)) { sel = 1; press(1); }
+      return true;
+    }
+    if (e.t == EV_KEY) {
+      if (e.key == K_NEXT || e.key == K_PREV) { if (fmtRes != 2) sel = !sel; }
+      else if (e.key == K_OK) press(fmtRes == 2 ? 1 : sel);
+      else if (e.key == K_BACK) uiBack();
+      uiDirty(); return true;
+    }
+    if (e.t == EV_SWIPE && e.dir == SW_RIGHT) { uiBack(); return true; }
+    return true;
+  }
+};
+
 // ------------------------------------------------------------------ the settings (PWR twice, or hold PWR)
 int netAppNewer(const char* id);
 struct NewsSettings : Screen {
   int sel = 0;
-  static const int N = 9;          // WiFi, brightness, volume, game sounds, screen off, updates, restart, turn off, back
+  static const int N = 10;         // WiFi, brightness, volume, game sounds, screen off, updates, SD card, restart, turn off, back
   const char* name() override { return "SETTINGS"; }
   bool fullScreen() override { return true; }
   bool plain() override { return true; }
   bool keepAwake() override { return S.upd == UPD_LOADING; }
-  void enter() override { pcol(); }
+  void enter() override { pcol(); if (!S.sd) sdMount(); }
   void tick() override { redrawIn(S.upd == UPD_LOADING || S.upd == UPD_CHECKING ? 200 : 1000); }
-  int rowY(int i) { return 112 + i * 36; }
+  int rowY(int i) { return 108 + i * 33; }
   bool wrapKey = false;            // hold +: brightness / volume go up and round
   void act(int i, int dir) {
     if (i == 0) { uiOpen(new NewsWifi(false)); return; }
@@ -195,9 +283,10 @@ struct NewsSettings : Screen {
     if (i == 3) { cfg.sounds = !cfg.sounds; cfgSave(); if (cfg.sounds) snd(SND_BEEP); }
     if (i == 4) { int n = 8, k = (cfg.offIdx + dir + n) % n; cfg.offIdx = k; cfgSave(); }
     if (i == 5) { if (S.upd == UPD_NEW) netUpdateInstall(); else if (S.upd != UPD_LOADING) netUpdateCheck(); }
-    if (i == 6) { toast("RESTARTING..."); sysRestart(); }
-    if (i == 7) sysPowerOff();
-    if (i == 8) uiBack();
+    if (i == 6) { uiOpen(new NewsSdFormat()); return; }
+    if (i == 7) { toast("RESTARTING..."); sysRestart(); }
+    if (i == 8) sysPowerOff();
+    if (i == 9) uiBack();
     uiDirty();
   }
   void level(int y, int pct) {     // - ▮▮▮▮▮▯▯▯▯▯ + and the %
@@ -212,9 +301,9 @@ struct NewsSettings : Screen {
     char v[64];
     for (int i = 0; i < N; i++) {
       int y = rowY(i); bool on = i == sel;
-      if (on) fillRect(24, y - 3, 432, 33, P_PAPER2);
-      static const char* L[N] = {"WiFi", "Brightness", "Volume", "Game sounds", "Screen off after", "Updates", "Restart", "Turn off", "« Back to the paper"};
-      pt(L[i], 34, y + 2, i == 7 ? P_RED : P_INK, i == 8 ? F_ITAL : F_BOLD);
+      if (on) fillRect(24, y - 3, 432, 31, P_PAPER2);
+      static const char* L[N] = {"WiFi", "Brightness", "Volume", "Game sounds", "Screen off after", "Updates", "SD card", "Restart", "Turn off", "« Back to the paper"};
+      pt(L[i], 34, y + 1, i == 8 ? P_RED : P_INK, i == 9 ? F_ITAL : F_BOLD);
       v[0] = 0;
       if (i == 0) snprintf(v, sizeof(v), "%s »", S.net == NET_UP ? S.ssid : "not connected");
       if (i == 1) level(y, cfg.bright);
@@ -229,8 +318,9 @@ struct NewsSettings : Screen {
         else if (S.upd == UPD_LATEST) snprintf(v, sizeof(v), "up to date »");
         else snprintf(v, sizeof(v), "check now »");
       }
+      if (i == 6) snprintf(v, sizeof(v), S.sd ? "%s »" : "can't read it · format »", S.sdInfo);
       if (v[0]) { pfit(v, F_ITAL, 230); pt(v, 446, y + 1, i == 5 && S.upd == UPD_NEW ? P_RED : P_INK2, F_ITAL, 2); }
-      prule(30, y + 31, 420, 1, P_INK3);
+      prule(30, y + 29, 420, 1, P_INK3);
     }
     pt("- / + choose · hold + change · hold - back", 240, 446, P_INK3, F_ITAL, 1);
   }
@@ -413,6 +503,15 @@ static void wifiBack() {                          // WiFi off again if it was of
   wokeWifi = false;
   if (!uiAwake()) netSleepMode(cfg.aodWifi);
 }
+static void archAgain() {               // a card just formatted (or put in): today's paper onto it too
+  if (!haveDate[0] || !S.sd) return;
+  FileEnt* e = (FileEnt*)malloc(sizeof(FileEnt) * 96);
+  int k = e ? fsList(NDIR, e, 96) : 0;
+  arch.clear();
+  for (int i = 0; i < k; i++) if (!strncmp(e[i].name, haveDate, 10) && (e[i].name[10] == '_' || e[i].name[10] == '.')) arch.push_back(e[i].name);
+  if (e) free(e);
+  arch.push_back("day.json"); arch.push_back("wx.json");
+}
 static void finished(bool ok) {
   uint32_t now = msNow();
   if (dayRun) {
@@ -511,6 +610,7 @@ void newsLoop() {
     return;
   }
   if (phase) { stepNext(); return; }
+  if (!arch.empty() && !S.sd) arch.clear();             // the card went (taken out, being formatted)
   if (!arch.empty()) {                                   // one file at a time onto the SD card
     char d[48], f[120], t[120];
     snprintf(d, sizeof(d), "/sd/NEWS/%s", haveDate);

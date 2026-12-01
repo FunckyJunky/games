@@ -14,6 +14,9 @@
 #include <esp_timer.h>
 #include <esp_mac.h>
 #include <esp_core_dump.h>
+#include <esp_vfs_fat.h>
+#include <driver/sdmmc_host.h>
+#include <sdmmc_cmd.h>
 #include "Arduino_GFX_Library.h"
 #define XPOWERS_CHIP_AXP2101
 #include "XPowersLib.h"
@@ -389,7 +392,9 @@ void mediaStart() {
 }
 
 // ------------------------------------------------------------------ the SD card: in at the start, or put in later
+static volatile bool sdFmtBusy = false;                // sdFormat() has the card: nobody else mounts it
 bool sdMount() {
+  if (sdFmtBusy) return false;
   if (S.sd) {                                         // still there?
     DIR* d = opendir("/sd");
     if (d) { closedir(d); return true; }
@@ -419,6 +424,42 @@ void sdEject() {
   if (sdSpi) SD.end(); else SD_MMC.end();
   S.sd = false; sdSpi = false; S.sdInfo[0] = 0;
 }
+// Erases the card and makes it FAT32 (one partition, 32 KB clusters): what the cube reads. exFAT cards (most cards
+// of 64 GB and more come like that) can't be read until then. Arduino's SD_MMC can format too, but with 512-byte
+// clusters: far too slow on a big card. Takes about half a minute on 128 GB. Then mounts it as A:.
+// 0 = done, -1 = no card / it failed. Runs in a task of its own (it blocks): S.sd is false until it's done.
+static int sdFormat() {
+  if (sdFmtBusy) return -1;
+  bool was = sdMount();                                  // a card it can read: mount() keeps it, so format it after
+  sdEject();
+  sdFmtBusy = true;
+  pinMode(PIN_SD_CS, OUTPUT); digitalWrite(PIN_SD_CS, HIGH);       // D3 high = SD mode
+  sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+  host.flags = SDMMC_HOST_FLAG_1BIT; host.max_freq_khz = SDMMC_FREQ_DEFAULT;
+  sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
+  slot.width = 1; slot.clk = (gpio_num_t)PIN_SD_SCK; slot.cmd = (gpio_num_t)PIN_SD_MOSI; slot.d0 = (gpio_num_t)PIN_SD_MISO;
+  slot.d1 = slot.d2 = slot.d3 = GPIO_NUM_NC; slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
+  esp_vfs_fat_mount_config_t mc = {};
+  mc.format_if_mount_failed = true; mc.max_files = 4; mc.allocation_unit_size = 32 * 1024;
+  sdmmc_card_t* card = nullptr;
+  esp_err_t e = esp_vfs_fat_sdmmc_mount("/sd", &host, &slot, &mc, &card);   // can't read it: formats it here
+  printf("[sd] format: mount %s\n", esp_err_to_name(e));
+  if (e == ESP_OK && was) { e = esp_vfs_fat_sdcard_format_cfg("/sd", card, &mc); printf("[sd] format: %s\n", esp_err_to_name(e)); }
+  if (card) esp_vfs_fat_sdcard_unmount("/sd", card);
+  sdFmtBusy = false;
+  bool ok = sdMount();
+  if (ok) cfgSave();                                     // the settings' copy on the card again
+  return e == ESP_OK && ok ? 0 : -1;
+}
+static volatile int sdFmtState = 0;                    // 0 idle, 1 formatting, 2 done, 3 failed
+static void sdFmtTask(void*) { sdFmtState = sdFormat() == 0 ? 2 : 3; vTaskDelete(nullptr); }
+bool sdFormatStart() {
+  if (sdFmtState == 1) return false;
+  sdFmtState = 1;
+  if (xTaskCreatePinnedToCore(sdFmtTask, "sdfmt", 8192, nullptr, 1, nullptr, 0) == pdPASS) return true;
+  sdFmtState = 3; return false;
+}
+int sdFormatState() { return sdFmtState; }
 
 // ------------------------------------------------------------------ JPEG (the ROM's TJpgDec)
 struct JpgOut { const uint8_t* d; size_t n, pos; uint16_t* out; int ow, oh, ox, oy, dw, dh, sw, sh; };

@@ -126,6 +126,9 @@ void simAudioTick(int ms) { if (simPause) return; int k = 44100 * ms / 1000; if 
 bool simSdIn = true;
 bool sdMount() { S.sd = simSdIn; if (S.sd) strcpy(S.sdInfo, "29.7 GB SDHC"); else S.sdInfo[0] = 0; return S.sd; }
 void sdEject() { S.sd = false; S.sdInfo[0] = 0; }
+static uint32_t simFmtAt = 0; static int simFmt = 0;
+bool sdFormatStart() { if (simFmt == 1) return false; sdEject(); simFmt = 1; simFmtAt = msNow(); return true; }
+int sdFormatState() { if (simFmt == 1 && msNow() - simFmtAt > 3000) simFmt = sdMount() ? 2 : 3; return simFmt; }
 void sysApplyButtons() {}
 void sysLowPower(bool) {}
 void netOffline(bool on) { S.net = on ? NET_OFF : NET_UP; S.link = !on; }

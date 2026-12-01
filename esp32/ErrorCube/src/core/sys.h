@@ -280,6 +280,8 @@ long fsTellF(void* f);
 void fsClose(void* f);
 bool sdMount();                       // the SD card in now (a card put in after the start); updates S.sd, S.sdInfo
 void sdEject();                       // safe to take out
+bool sdFormatStart();                 // erases the card: FAT32, 32 KB clusters (in a task of its own: ~30 s on 128 GB)
+int sdFormatState();                  // 0 idle, 1 formatting, 2 done, 3 failed (no card, or it went wrong)
 
 // ------------------------------------------------------------------ network
 struct WifiNet { char ssid[33]; int rssi; bool open; bool saved; };

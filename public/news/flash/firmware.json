@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.3",
+  "ver": "1.3.1",
   "path": "/news/flash/news.bin",
-  "size": 2934384,
-  "md5": "ba519b4c681b785d3b00645c39533add",
-  "notes": "1.3: works with ERROR-BIOS, the cube's new base system (hold + while switching on: the firmware menu; updates are loaded by ERROR-BIOS)",
-  "date": "2026-12-01T00:40Z"
+  "size": 2938272,
+  "md5": "ae12f6a186e4f5728eae579134f27e80",
+  "notes": "1.3.1: SETTINGS > SD card > Format as FAT32 (for exFAT cards the cube can't read)",
+  "date": "2026-12-01T01:10Z"
 }
