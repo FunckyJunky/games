@@ -1,0 +1,21 @@
+{
+ "name": "TOLK-CUBE dictionary",
+ "ver": "2026.12.01",
+ "entries": 252517,
+ "keys": 1080901,
+ "dutch": 196759,
+ "ukrainian": 36176,
+ "english": 18705,
+ "cards": 877,
+ "translated_nl": 29221,
+ "translated_uk": 25123,
+ "sources": [
+  "Wiktionary (CC BY-SA) via kaikki.org/wiktextract and xxyzz/Proficiency",
+  "dmklinger/ukrainian (Wiktionary + DBnary, CC BY-SA)",
+  "FreeDict nld-eng, eng-nld (GPL)",
+  "Open Dutch WordNet (CC BY-SA 4.0)",
+  "mythes-uk thesaurus (LibreOffice)",
+  "Tatoeba sentences (CC BY 2.0 FR)",
+  "TOLK-CUBE military glossary and phrasebook"
+ ]
+}

@@ -197,6 +197,11 @@ public/                 the website
                         DATE.js (each day's paper + its game of the day), days/index.json, index.html (read it on a phone),
                         flash/ = NEWS-CUBE's USB installer + firmware.json. Made every morning by a scheduled task:
                         esp32/NewsCube/DAILY.md. The cube app itself: cube/apps/news.js
+  tolk/                 TOLK-CUBE (error.blue/tolk): the cube's Dutch <-> Ukrainian dictionary firmware (esp32/TolkCube).
+                        data/ = the dictionary the cube downloads onto its SD card (made by tools/tolk/build_tolk.py:
+                        Wiktionary, FreeDict, WordNet, Tatoeba + the curated military glossary tools/tolk/military.tsv
+                        and phrasebook phrases.tsv), flash/ = tolk.bin + firmware.json (ERROR-BIOS loads it).
+                        Online translation: GET /api/tolk/tr?q=&from=nl|uk|en&to= (src/tolk.js, Workers AI)
   thuisfront/           HOME FRONT (error.blue/thuisfront): screens at home, controlled from a phone (see "Home Front" below).
                         index.html = the phone side (3D carousel of screens, then the COMM web app), text.js = text to
                         picture, dev/ = the screen itself (dev/index.html runs in any browser, dev/render.js draws for

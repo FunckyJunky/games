@@ -1,0 +1,730 @@
+# TOLK-CUBE military glossary: Dutch / Ukrainian / English, by topic.
+# Lines: TOPIC <tab> Dutch <tab> Ukrainian <tab> English <tab> note (optional)
+# Topic headers: #code <tab> Dutch title <tab> Ukrainian title <tab> English title
+# Several words: separate with " / ". "≈" = the closest equivalent, not the same thing (rank systems differ).
+# Compiled for TOLK-CUBE (Claude, Dec 2026) from general military usage (Defensie, ЗСУ, NATO). Check before you rely on it.
+
+#rang	Rangen	Військові звання	Ranks
+rang	rang	звання	rank
+rang	soldaat	солдат	private
+rang	soldaat der eerste klasse	старший солдат	private first class	≈
+rang	korporaal	молодший сержант	corporal	≈ Ukraine has no corporal rank
+rang	korporaal der eerste klasse	молодший сержант	lance sergeant / senior corporal	≈
+rang	sergeant	сержант	sergeant
+rang	sergeant-majoor	старший сержант	sergeant major	≈ in the Netherlands a rank, not a function
+rang	opperwachtmeester	старший сержант	staff sergeant (cavalry, artillery, Marechaussee)	≈
+rang	wachtmeester	сержант	sergeant (cavalry, artillery, Marechaussee)	≈
+rang	adjudant-onderofficier / adjudant	майстер-сержант	warrant officer	≈ highest NCO rank in the Netherlands
+rang	tweede luitenant	лейтенант	second lieutenant	≈
+rang	eerste luitenant	старший лейтенант	first lieutenant	≈
+rang	kapitein	капітан	captain
+rang	ritmeester	капітан	captain (cavalry)	cavalry and Marechaussee name for kapitein
+rang	majoor	майор	major
+rang	luitenant-kolonel	підполковник	lieutenant colonel
+rang	kolonel	полковник	colonel
+rang	brigadegeneraal	бригадний генерал	brigadier general
+rang	generaal-majoor	генерал-майор	major general
+rang	luitenant-generaal	генерал-лейтенант	lieutenant general
+rang	generaal	генерал	general
+rang	(Oekraïense rang)	головний сержант	chief sergeant	Ukrainian rank between старший сержант and штаб-сержант; no Dutch rank
+rang	(Oekraïense rang)	штаб-сержант	staff sergeant	Ukrainian rank; no Dutch rank
+rang	(Oekraïense rang)	старший майстер-сержант	senior master sergeant	≈ adjudant
+rang	(Oekraïense rang)	головний майстер-сержант	chief master sergeant	≈ adjudant; the highest Ukrainian NCO rank
+rang	(Oekraïense rang)	молодший лейтенант	junior lieutenant	≈ tweede luitenant; below лейтенант
+rang	matroos	матрос	seaman
+rang	luitenant ter zee der derde klasse	лейтенант	ensign / sub-lieutenant (navy)	≈
+rang	luitenant ter zee der tweede klasse	старший лейтенант	lieutenant junior grade (navy)	≈
+rang	(Oekraïense rang)	капітан-лейтенант	lieutenant (navy)	≈ luitenant ter zee der tweede klasse oudste categorie
+rang	luitenant ter zee der eerste klasse	капітан 3 рангу	lieutenant commander	≈
+rang	kapitein-luitenant ter zee	капітан 2 рангу	commander (navy)	≈
+rang	kapitein ter zee	капітан 1 рангу	captain (navy)	≈
+rang	commandeur	коммодор	commodore
+rang	schout-bij-nacht	контрадмірал	rear admiral
+rang	vice-admiraal	віце-адмірал	vice admiral
+rang	luitenant-admiraal	адмірал	admiral
+rang	officier	офіцер	officer
+rang	onderofficier	сержант / сержантський склад	non-commissioned officer (NCO)
+rang	manschappen	рядовий склад	enlisted ranks / soldiers
+rang	rekruut	новобранець	recruit
+rang	dienstplichtige	призовник	conscript
+rang	gemobiliseerde	мобілізований	mobilised soldier
+rang	beroepsmilitair	військовослужбовець за контрактом / контрактник	professional soldier
+rang	vrijwilliger	доброволець	volunteer
+rang	reservist	резервіст	reservist
+rang	cadet	курсант	cadet
+rang	militair	військовий / військовослужбовець	soldier, service member
+rang	veteraan	ветеран	veteran
+rang	bevelhebber	командувач	commander-in-chief (of a force)
+
+#eenh	Eenheden en organisatie	Підрозділи та структура	Units and organisation
+eenh	eenheid	підрозділ	unit
+eenh	onderdeel	військова частина	military unit (formation)
+eenh	vuurteam / buddyteam	вогнева група / двійка	fire team / buddy pair	≈
+eenh	groep	відділення	squad / section	a Dutch groep is about 8 soldiers
+eenh	peloton	взвод	platoon
+eenh	compagnie	рота	company
+eenh	batterij	батарея	battery (artillery)
+eenh	eskadron	ескадрон	squadron (cavalry)
+eenh	bataljon	батальйон	battalion
+eenh	afdeling	дивізіон	battalion (artillery)	≈
+eenh	regiment	полк	regiment
+eenh	brigade	бригада	brigade
+eenh	divisie	дивізія	division
+eenh	legerkorps	корпус	corps
+eenh	krijgsmacht	збройні сили	armed forces
+eenh	Defensie	Міністерство оборони / оборона	Ministry of Defence / defence
+eenh	landmacht	сухопутні війська	army / land forces
+eenh	luchtmacht	повітряні сили	air force
+eenh	marine	військово-морські сили	navy
+eenh	mariniers	морська піхота	marines
+eenh	Koninklijke Marechaussee	Королівська жандармерія Нідерландів (марешосе)	Royal Netherlands Marechaussee (gendarmerie)
+eenh	luchtmobiele brigade	аеромобільна бригада	air assault brigade	≈ ДШВ in Ukraine
+eenh	commando's	сили спеціальних операцій / спецпризначенці	special forces (commandos)	≈ ССО
+eenh	infanterie	піхота	infantry
+eenh	pantsertroepen / cavalerie	танкові війська	armoured troops / cavalry
+eenh	artillerie	артилерія	artillery
+eenh	genie	інженерні війська	engineers
+eenh	verbindingsdienst	війська зв'язку	signals
+eenh	geneeskundige dienst	медична служба	medical service
+eenh	logistiek	логістика / тил	logistics
+eenh	territoriale verdediging	територіальна оборона	territorial defence	ТрО
+eenh	staf	штаб	staff / headquarters
+eenh	hoofdkwartier	штаб / ставка	headquarters
+eenh	kazerne	казарма / військова частина	barracks
+eenh	legerplaats	військове містечко / база	army camp, base
+eenh	oefenterrein	полігон	training area
+eenh	schietbaan	стрільбище	shooting range
+eenh	garnizoen	гарнізон	garrison
+eenh	reserve	резерв	reserve
+eenh	versterking	підкріплення	reinforcements
+eenh	bondgenoot	союзник	ally
+eenh	NAVO	НАТО	NATO
+
+#pers	Functies en personen	Посади та особи	Roles and people
+pers	commandant	командир	commander
+pers	plaatsvervangend commandant	заступник командира	deputy commander
+pers	groepscommandant	командир відділення	squad leader
+pers	pelotonscommandant	командир взводу	platoon commander
+pers	compagniescommandant	командир роти	company commander
+pers	bataljonscommandant	командир батальйону	battalion commander
+pers	compagnies-sergeant-majoor	старшина роти	company sergeant major
+pers	instructeur	інструктор	instructor
+pers	tolk	перекладач	interpreter
+pers	schutter	стрілець	rifleman
+pers	mitrailleurschutter	кулеметник	machine gunner
+pers	scherpschutter	влучний стрілець	designated marksman
+pers	sluipschutter	снайпер	sniper
+pers	waarnemer	спостерігач	observer, spotter
+pers	voorwaartse waarnemer	коригувальник	forward observer
+pers	verkenner	розвідник	scout
+pers	pionier / geniesoldaat	сапер	engineer, sapper
+pers	verbindelaar / radist	зв'язківець / радист	signaller, radio operator
+pers	gewondenverzorger	бойовий медик / санінструктор	combat medic
+pers	arts	лікар	doctor
+pers	chauffeur	водій	driver
+pers	boordschutter	навідник-оператор	vehicle gunner
+pers	richter	навідник	gunner (aiming the gun)
+pers	lader	заряджаючий	loader
+pers	dronepiloot	оператор дрона / оператор БпЛА	drone operator
+pers	kok	кухар	cook
+pers	monteur	механік / технік	mechanic
+pers	aalmoezenier / geestelijk verzorger	капелан	chaplain
+pers	wachtcommandant	начальник варти	guard commander
+pers	schildwacht	вартовий	sentry
+pers	vijand	противник / ворог	enemy
+pers	eigen troepen	свої війська	friendly forces
+pers	krijgsgevangene	військовополонений	prisoner of war
+pers	burger	цивільний	civilian
+pers	gewonde	поранений	wounded (person)
+pers	gesneuvelde	загиблий	killed in action
+pers	vermiste	зниклий безвісти	missing in action
+pers	stormtroeper	штурмовик	assault infantryman
+
+#wap	Wapens	Зброя	Weapons
+wap	wapen	зброя	weapon
+wap	vuurwapen	вогнепальна зброя	firearm
+wap	handvuurwapen	стрілецька зброя	small arm
+wap	geweer	гвинтівка	rifle
+wap	aanvalsgeweer	автомат / штурмова гвинтівка	assault rifle
+wap	karabijn	карабін	carbine	Dutch C7 / C8 (Colt Canada)
+wap	pistool	пістолет	pistol	Dutch army: Glock 17
+wap	machinegeweer / mitrailleur	кулемет	machine gun
+wap	lichte mitrailleur	ручний кулемет	light machine gun	FN Minimi
+wap	middelzware mitrailleur	єдиний кулемет	general-purpose machine gun	FN MAG
+wap	zware mitrailleur	великокаліберний кулемет	heavy machine gun	.50 / 12,7 mm
+wap	sluipschuttersgeweer	снайперська гвинтівка	sniper rifle
+wap	jachtgeweer / hagelgeweer	рушниця	shotgun
+wap	granaatwerper	гранатомет	grenade launcher
+wap	onderloopsgranaatwerper	підствольний гранатомет	underbarrel grenade launcher
+wap	antitankwapen	протитанкова зброя	anti-tank weapon
+wap	pantserfaust	ручний протитанковий гранатомет	anti-tank rocket launcher	Panzerfaust 3; РПГ
+wap	antitankraket	протитанкова керована ракета	anti-tank guided missile	ПТКР
+wap	antitankraketsysteem	протитанковий ракетний комплекс	anti-tank missile system	ПТРК (Javelin, Stugna)
+wap	mortier	міномет	mortar
+wap	houwitser	гаубиця	howitzer
+wap	pantserhouwitser	самохідна гаубиця	self-propelled howitzer	PzH 2000; САУ
+wap	kanon	гармата	gun, cannon
+wap	raketartillerie	реактивна артилерія	rocket artillery
+wap	meervoudige raketwerper	реактивна система залпового вогню	multiple rocket launcher	РСЗВ
+wap	luchtdoelraket	зенітна ракета	surface-to-air missile
+wap	luchtdoelgeschut	зенітна установка	anti-aircraft gun
+wap	handgranaat	ручна граната	hand grenade
+wap	rookgranaat	димова граната	smoke grenade
+wap	flitsgranaat	світлошумова граната	stun grenade
+wap	bajonet	багнет	bayonet
+wap	gevechtsmes	бойовий ніж	combat knife
+wap	loop	ствол	barrel
+wap	kolf	приклад	stock (rifle butt)
+wap	handgreep / pistoolgreep	пістолетне руків'я	pistol grip
+wap	trekker	спусковий гачок	trigger
+wap	trekkerbeugel	спускова скоба	trigger guard
+wap	veiligheidspal / veiligheid	запобіжник	safety (catch)
+wap	vuurregelaar	перемикач режимів вогню	fire selector
+wap	magazijn	магазин	magazine
+wap	magazijnhouder	засувка магазина	magazine catch
+wap	grendel	затвор	bolt
+wap	grendeldrager	затворна рама	bolt carrier
+wap	spanhendel	рукоятка заряджання	charging handle
+wap	kamer	патронник	chamber
+wap	uitwerpopening	вікно викидання гільз	ejection port
+wap	vizier	приціл	sight
+wap	korrel	мушка	front sight
+wap	diopter / vizierkeep	цілик	rear sight
+wap	richtkijker	оптичний приціл	telescopic sight, scope
+wap	reflexvizier / red dot	коліматорний приціл	red dot sight
+wap	nachtzichtapparatuur	прилад нічного бачення	night vision device	ПНБ
+wap	warmtebeeldcamera / warmtezicht	тепловізор	thermal imager
+wap	laserrichtmiddel	лазерний цілевказівник	laser aiming device
+wap	geluiddemper	глушник	suppressor, silencer
+wap	vlamdemper	полум'ягасник	flash hider
+wap	draagriem	ремінь	sling
+wap	tweepoot	сошки	bipod
+wap	wapenrek	піраміда для зброї	weapon rack
+wap	wapenkamer	кімната зберігання зброї	armoury
+wap	poetsset	набір для чищення	cleaning kit
+wap	wapen schoonmaken	чистити зброю	to clean the weapon
+
+#mun	Munitie	Боєприпаси	Ammunition
+mun	munitie	боєприпаси / набої	ammunition
+mun	patroon	патрон / набій	cartridge, round
+mun	kogel	куля	bullet
+mun	huls	гільза	cartridge case
+mun	scherpe munitie	бойові набої	live ammunition
+mun	losse flodders / losse munitie	холості набої	blank ammunition
+mun	oefenmunitie	навчальні боєприпаси	practice ammunition
+mun	lichtspoormunitie	трасуючі набої	tracer ammunition
+mun	pantserbrekend	бронебійний	armour-piercing
+mun	kaliber	калібр	calibre
+mun	granaat	снаряд	shell (artillery)
+mun	mortiergranaat	міна	mortar round
+mun	raket	ракета	rocket, missile
+mun	ontsteker	підривник	fuze
+mun	slagpijpje	капсуль	primer
+mun	springlading	вибуховий заряд	explosive charge
+mun	clusterbom	касетний боєприпас	cluster munition
+mun	blindganger	нерозірваний боєприпас	unexploded ordnance (dud)	НРБ
+mun	patroongordel	кулеметна стрічка	ammunition belt
+mun	munitiekist	ящик з боєприпасами	ammunition box
+mun	munitievoorraad	запас боєприпасів	ammunition supply
+mun	munitiedepot	склад боєприпасів	ammunition depot
+
+#schiet	Wapenhandelingen en schietbaan	Поводження зі зброєю та стрільбище	Weapon handling and the range
+schiet	Laden!	Заряджай!	Load!
+schiet	Doorladen!	Дослати патрон!	Chamber a round! (make ready)
+schiet	Ontladen!	Розряджай!	Unload!
+schiet	Wapen tonen!	Зброю до огляду!	Show clear!	the instructor checks the chamber is empty
+schiet	Wapen veilig!	Зброю на запобіжник!	Weapon safe!
+schiet	Van veilig!	Зняти із запобіжника!	Safety off!
+schiet	Vuur!	Вогонь!	Fire!
+schiet	Vuur openen!	Відкрити вогонь!	Open fire!
+schiet	Staakt het vuren!	Припинити вогонь!	Cease fire!
+schiet	Stop! Stop! Stop!	Стоп! Стоп! Стоп!	Stop! (range emergency)	anyone may call it when something is unsafe
+schiet	Storing!	Затримка!	Stoppage!
+schiet	storing verhelpen	усунути затримку	clear a stoppage
+schiet	enkel vuur / enkelschot	одиночний вогонь	single shot
+schiet	automatisch vuur	автоматичний вогонь / чергами	automatic fire
+schiet	vuurstoot	черга	burst
+schiet	schot	постріл	shot
+schiet	schieten / vuren	стріляти / вести вогонь	to shoot, to fire
+schiet	richten	прицілюватися	to aim
+schiet	raken / treffen	влучити	to hit
+schiet	missen	промахнутися	to miss
+schiet	doel	ціль	target
+schiet	schijf / doelwit	мішень	target (paper/board)
+schiet	schietpositie / houding	положення для стрільби	firing position
+schiet	liggend	лежачи	prone
+schiet	knielend	з коліна	kneeling
+schiet	staand	стоячи	standing
+schiet	afstand	відстань / дистанція	distance, range
+schiet	inschieten	пристрілювати	to zero (a weapon)
+schiet	trefpuntligging	групування влучань	shot group
+schiet	ademhaling	дихання	breathing
+schiet	trekkerbediening	натискання на спуск	trigger control
+schiet	schietlijn / vuurlijn	вогневий рубіж	firing line
+schiet	schietleider	керівник стрільб	range officer
+schiet	veiligheidsinstructie	інструктаж з безпеки	safety briefing
+schiet	gehoorbescherming	засоби захисту слуху	hearing protection
+schiet	schietbril	захисні окуляри	shooting glasses
+schiet	loop in veilige richting	ствол у безпечному напрямку	muzzle in a safe direction
+schiet	vinger langs de trekkerbeugel	палець уздовж спускової скоби	finger along the trigger guard
+
+#bevel	Commando's en exercitie	Команди та стройова	Commands and drill
+bevel	bevel	наказ	order, command
+bevel	opdracht	завдання	task, mission
+bevel	Geef acht! / In de houding!	Струнко!	Attention!
+bevel	Op de plaats rust!	Вільно!	Stand at ease!
+bevel	Rust!	Вільно!	At ease!
+bevel	Aantreden!	Шикуйсь!	Fall in!
+bevel	Inrukken!	Розійдись!	Dismissed! / Fall out!
+bevel	Voorwaarts, mars!	Кроком руш!	Forward, march!
+bevel	Halt!	Стій!	Halt!
+bevel	Rechts om!	Праворуч!	Right face!
+bevel	Links om!	Ліворуч!	Left face!
+bevel	Rechtsomkeert!	Кругом!	About face!
+bevel	Op een rij!	В одну шеренгу — шикуйсь!	In one line — fall in!
+bevel	Tel af!	По порядку — розрахуйсь!	Count off!
+bevel	Volg mij!	За мною!	Follow me!
+bevel	Verzamelen!	Збір!	Assemble!
+bevel	Opschieten!	Швидше!	Hurry up!
+bevel	Rennen!	Бігом!	Run! (at the double)
+bevel	Stil!	Тихо!	Quiet!
+bevel	Sta! Wie daar?	Стій! Хто йде?	Halt! Who goes there?
+bevel	Handen omhoog!	Руки вгору!	Hands up!
+bevel	Liggen!	Лягай!	Get down!
+bevel	Opstaan!	Встати!	Get up!
+bevel	Alarm!	Тривога!	Alarm!
+bevel	appèl	шикування / перевірка особового складу	roll call, parade
+bevel	salueren	віддавати честь	to salute
+bevel	reveille	підйом	reveille
+bevel	taptoe	відбій	lights out
+bevel	wachtwoord	пароль	password (challenge)
+bevel	wacht	варта	guard (duty)
+bevel	wachtdienst	вартова служба	guard duty
+bevel	piket / dienst	чергування	duty (on call)
+bevel	paraat / gereed	готовий	ready
+bevel	Begrepen!	Зрозумів!	Understood!
+bevel	Uitvoeren!	Виконувати!	Carry on! / Execute!
+bevel	Tot uw orders!	Слухаюсь!	Yes, sir! (I obey)
+bevel	Ik meld me	Прибув за вашим наказом / доповідаю	reporting (for duty)
+
+#tact	Tactiek en beweging	Тактика та пересування	Tactics and movement
+tact	aanval	наступ / атака	attack, offensive
+tact	tegenaanval	контратака	counterattack
+tact	verdediging	оборона	defence
+tact	terugtrekking	відхід / відступ	withdrawal, retreat
+tact	hinderlaag	засідка	ambush
+tact	patrouille	патруль	patrol
+tact	verkenning	розвідка	reconnaissance
+tact	infiltratie	інфільтрація / просочування	infiltration
+tact	omsingeling	оточення	encirclement
+tact	doorbraak	прорив	breakthrough
+tact	flank	фланг	flank
+tact	flankeren	обходити з флангу	to flank
+tact	front	фронт	front
+tact	frontlinie	лінія фронту / лінія бойового зіткнення	front line	ЛБЗ
+tact	achterland	тил	rear area
+tact	stelling	позиція	position
+tact	steunpunt	опорний пункт	strongpoint	ВОП / РОП
+tact	vuursteun	вогнева підтримка	fire support
+tact	dekking	укриття	cover (from fire)
+tact	dekking geven	прикривати	to give covering fire
+tact	vuur en beweging	вогонь і маневр	fire and movement
+tact	sprongsgewijs verplaatsen	переміщатися перебіжками	to move in bounds (rushes)
+tact	kruipen	повзти	to crawl
+tact	sluipen	підкрадатися	to sneak
+tact	verplaatsen	переміщатися	to move
+tact	camouflage	маскування	camouflage
+tact	camoufleren	маскувати	to camouflage
+tact	observatiepost	спостережний пункт	observation post	НП
+tact	commandopost	командний пункт	command post	КП
+tact	verzamelpunt	пункт збору	rally point, assembly point
+tact	uitgangsstelling	вихідна позиція	start position, line of departure
+tact	vuursector	сектор обстрілу	sector of fire
+tact	formatie	бойовий порядок	formation
+tact	colonne	колона	column
+tact	linie	лінія	line (formation)
+tact	wig	клин	wedge (formation)
+tact	tussenafstand	інтервал / дистанція	spacing
+tact	optreden in bebouwd gebied	бої в населеному пункті	urban operations (OBGS / FIBUA)
+tact	kamer zuiveren	зачистити кімнату	to clear a room
+tact	zuiveren	зачищати	to clear (an area)
+tact	controlepost / checkpoint	блокпост	checkpoint
+tact	konvooi	колона / конвой	convoy
+tact	evacuatie	евакуація	evacuation
+tact	rotatie / aflossing	ротація	rotation, relief in place
+tact	gevechtsopdracht	бойове завдання	combat mission
+tact	inzet	бойове застосування / виїзд на завдання	deployment, mission
+tact	eigen vuur	вогонь по своїх / дружній вогонь	friendly fire
+tact	vuurgevecht	перестрілка / вогневий контакт	firefight
+tact	contact!	контакт!	contact! (enemy encountered)
+tact	luchtalarm	повітряна тривога	air raid alert
+
+#terr	Terrein en versterkingen	Місцевість та фортифікація	Terrain and fortifications
+terr	terrein	місцевість	terrain
+terr	loopgraaf	окоп / траншея	trench
+terr	schuttersput	стрілецький окоп	fighting position, foxhole
+terr	bunker / schuilplaats onder de grond	бліндаж	dugout, bunker
+terr	schuilplaats	укриття / сховище	shelter
+terr	zandzak	мішок з піском	sandbag
+terr	prikkeldraad	колючий дріт	barbed wire
+terr	versperring	загородження	obstacle, barrier
+terr	tankgracht	протитанковий рів	anti-tank ditch
+terr	drakentanden	протитанкові надовби / "зуби дракона"	dragon's teeth
+terr	bomenrij / houtwal	лісосмуга / посадка	tree line	very important word on the Ukrainian front
+terr	bosrand	узлісся	forest edge
+terr	bos	ліс	forest
+terr	struiken / begroeiing	кущі / зеленка	bushes, vegetation
+terr	heuvel	пагорб / висота	hill (height)
+terr	dal	долина	valley
+terr	veld / akker	поле	field
+terr	moeras	болото	swamp
+terr	rivier	річка	river
+terr	brug	міст	bridge
+terr	weg	дорога	road
+terr	zandweg	ґрунтова дорога	dirt road
+terr	kruispunt	перехрестя	crossroads
+terr	dorp	село	village
+terr	gebouw	будівля	building
+terr	kelder	підвал	basement, cellar
+terr	ruïne	руїни	ruins
+terr	open terrein	відкрита місцевість	open ground
+terr	dode hoek	мертва зона	dead ground, blind spot
+terr	hoogte / hoogteverschil	висота / перепад висот	elevation
+
+#nav	Navigatie en kaartlezen	Навігація та читання карти	Navigation and map reading
+nav	kaart	карта	map
+nav	kompas	компас	compass
+nav	coördinaten	координати	coordinates
+nav	raster / kaartraster	кілометрова сітка	grid
+nav	rastercoördinaat	координати по сітці	grid reference
+nav	MGRS	MGRS (система координат НАТО)	MGRS
+nav	hoogtelijn	горизонталь	contour line
+nav	schaal	масштаб	scale
+nav	legenda	умовні позначення	map legend
+nav	azimut / kompasrichting	азимут	azimuth, bearing
+nav	streep (mil)	тисячна	mil	6400 mils in a circle
+nav	noorden	північ	north
+nav	zuiden	південь	south
+nav	oosten	схід	east
+nav	westen	захід	west
+nav	links	ліворуч	left
+nav	rechts	праворуч	right
+nav	vooruit / naar voren	вперед	forward
+nav	achteruit / terug	назад	back
+nav	oriëntatiepunt	орієнтир	reference point, landmark
+nav	route	маршрут	route
+nav	tussenpunt	контрольна точка	waypoint
+nav	afstand schatten	визначати відстань	to estimate distance
+nav	positie	позиція / місцезнаходження	position, location
+nav	waar zijn we?	де ми?	where are we?
+
+#rad	Verbindingen en radio	Зв'язок та рація	Communications and radio
+rad	radio / portofoon	рація / радіостанція	radio
+rad	verbinding	зв'язок	communication, signal
+rad	kanaal	канал	channel
+rad	frequentie	частота	frequency
+rad	roepnaam	позивний	call sign
+rad	over	прийом	over
+rad	sluiten	кінець зв'язку	out
+rad	ontvangen	прийняв	received (roger)
+rad	begrepen	зрозумів	understood (wilco)
+rad	herhaal	повторіть	say again
+rad	wacht	чекайте	wait (stand by)
+rad	Hoe ontvangt u mij?	Як мене чуєте?	How do you read me?
+rad	luid en duidelijk	чую добре	loud and clear
+rad	slecht verstaanbaar	чую погано	weak / unreadable
+rad	radiostilte	радіомовчання / тиша в ефірі	radio silence
+rad	versleuteld	зашифрований	encrypted
+rad	storing (jammen)	радіоперешкоди / глушіння	jamming
+rad	antenne	антена	antenna
+rad	accu / batterij	акумулятор / батарея	battery
+rad	bericht	повідомлення	message
+rad	melding / rapport	доповідь	report
+rad	situatierapport	доповідь про обстановку	situation report (SITREP)
+rad	contactrapport	доповідь про контакт	contact report
+rad	gewondenrapport / 9-liner	запит на евакуацію поранених (9 пунктів)	MEDEVAC 9-line request
+rad	codewoord	кодове слово	code word
+rad	veldtelefoon	польовий телефон	field telephone
+rad	satelliettelefoon	супутниковий телефон	satellite phone
+
+#med	Eerste hulp en TCCC	Медицина та TCCC	First aid and TCCC
+med	eerste hulp	перша допомога / домедична допомога	first aid
+med	tourniquet	турнікет / джгут	tourniquet
+med	tourniquet aanleggen	накласти турнікет	to apply a tourniquet
+med	drukverband	тиснуча пов'язка	pressure bandage
+med	Israëlisch verband	ізраїльський бандаж	Israeli bandage
+med	wondpakking	тампонування рани	wound packing
+med	hemostatisch gaas	гемостатичний бинт	hemostatic gauze
+med	verbandgaas	бинт / марля	gauze
+med	borstzegel	оклюзійна пов'язка	chest seal
+med	nasofaryngeale tube	назофарингеальний повітровод	nasopharyngeal airway (NPA)
+med	persoonlijke EHBO-set (IFAK)	індивідуальна аптечка (IFAK)	individual first aid kit
+med	verbandtrommel / EHBO-doos	аптечка	first aid kit
+med	bloeding	кровотеча	bleeding
+med	slagaderlijke bloeding	артеріальна кровотеча	arterial bleeding
+med	ademweg	дихальні шляхи	airway
+med	ademhaling	дихання	breathing
+med	circulatie	кровообіг	circulation
+med	onderkoeling	переохолодження	hypothermia
+med	hoofdletsel	травма голови	head injury
+med	shock	шок	shock
+med	bewusteloos	непритомний	unconscious
+med	bij bewustzijn	при свідомості	conscious
+med	wond	рана	wound
+med	schotwond	вогнепальне поранення	gunshot wound
+med	scherfwond	осколкове поранення	shrapnel wound
+med	brandwond	опік	burn
+med	breuk	перелом	fracture
+med	spalk	шина	splint
+med	brancard	ноші	stretcher
+med	pijnstiller	знеболювальне	painkiller
+med	infuus	крапельниця	IV drip
+med	stabiele zijligging	стабільне положення на боці	recovery position
+med	reanimatie	серцево-легенева реанімація	CPR
+med	hartmassage	непрямий масаж серця	chest compressions
+med	gewondennest	пункт збору поранених	casualty collection point
+med	gewondenafvoer	евакуація поранених	casualty evacuation (CASEVAC)
+med	medische evacuatie	медична евакуація	medical evacuation (MEDEVAC)
+med	triage	сортування поранених	triage
+med	MARCH	MARCH (масивна кровотеча, дихальні шляхи, дихання, кровообіг, гіпотермія)	MARCH algorithm
+med	zorg onder vuur	допомога під вогнем	care under fire
+med	handschoenen	рукавички	gloves
+med	schaar	ножиці	shears
+med	pijn	біль	pain
+med	ziek	хворий	sick, ill
+med	allergie	алергія	allergy
+med	bloedgroep	група крові	blood type
+
+#voer	Voertuigen	Техніка	Vehicles
+voer	voertuig	машина / транспортний засіб	vehicle
+voer	pantservoertuig	броньована машина	armoured vehicle
+voer	tank	танк	tank	Leopard 2
+voer	pantserinfanterievoertuig	бойова машина піхоти	infantry fighting vehicle	CV90; БМП
+voer	pantserwagen	бронетранспортер	armoured personnel carrier	Boxer; БТР
+voer	verkenningsvoertuig	розвідувальна машина	reconnaissance vehicle	Fennek
+voer	vrachtwagen	вантажівка	truck
+voer	terreinwagen	позашляховик	off-road vehicle, jeep
+voer	ambulance / gewondentransport	санітарна машина	ambulance
+voer	bergingsvoertuig	ремонтно-евакуаційна машина	recovery vehicle
+voer	brugleggend voertuig	танковий мостоукладач	bridge layer
+voer	helikopter	гелікоптер / вертоліт	helicopter
+voer	gevechtsvliegtuig	винищувач	fighter jet
+voer	transportvliegtuig	транспортний літак	transport aircraft
+voer	rupsband	гусениця	track
+voer	band	шина	tyre
+voer	motor	двигун	engine
+voer	brandstof	пальне	fuel
+voer	diesel	дизель	diesel
+voer	olie	олива / мастило	oil
+voer	luik	люк	hatch
+voer	koepel	башта	turret
+voer	opstijgen	по машинах / сідати в машину	mount up
+voer	uitstijgen	вийти з машини / спішитися	dismount
+voer	rijden	їхати	to drive
+voer	pech	поломка	breakdown
+voer	aanhanger	причіп	trailer
+
+#uitr	Uitrusting en kleding	Спорядження та одяг	Equipment and clothing
+uitr	uitrusting	спорядження	equipment, kit
+uitr	helm	шолом / каска	helmet
+uitr	scherfvest / kogelwerend vest	бронежилет	body armour
+uitr	plate carrier	плитоноска	plate carrier
+uitr	kogelwerende plaat	бронеплита	armour plate
+uitr	gevechtsvest	розвантажувальний жилет / розгрузка	chest rig, load-bearing vest
+uitr	koppel	розвантажувальна система (РПС)	load-carrying belt
+uitr	rugzak	рюкзак	backpack, rucksack
+uitr	slaapzak	спальник	sleeping bag
+uitr	poncho	пончо / накидка	poncho
+uitr	uniform	форма / однострій	uniform
+uitr	gevechtspak	польова форма	combat uniform
+uitr	legerkistjes	берці	combat boots
+uitr	handschoenen	рукавички	gloves
+uitr	muts	шапка	beanie, hat
+uitr	regenjas	дощовик	rain jacket
+uitr	zaklamp	ліхтарик	torch, flashlight
+uitr	hoofdlamp	налобний ліхтар	head torch
+uitr	veldfles	фляга	water bottle, canteen
+uitr	gasmasker	протигаз	gas mask
+uitr	camouflagenet	маскувальна сітка	camouflage net
+uitr	verrekijker	бінокль	binoculars
+uitr	schep / schop	лопата	shovel
+uitr	klapschep	саперна лопатка	entrenching tool
+uitr	identiteitsplaatje	жетон	identity tag (dog tag)
+uitr	militaire ID-kaart	військовий квиток	military ID
+uitr	powerbank	павербанк	power bank
+
+#drone	Drones, luchtverdediging en EOV	Дрони, ППО та РЕБ	Drones, air defence and EW
+drone	drone	дрон	drone
+drone	onbemand luchtvaartuig	безпілотний літальний апарат (БпЛА)	unmanned aerial vehicle (UAV)
+drone	verkenningsdrone	розвідувальний дрон	reconnaissance drone
+drone	FPV-drone	FPV-дрон	FPV drone
+drone	kamikazedrone	дрон-камікадзе / ударний дрон	kamikaze drone
+drone	rondhangende munitie	баражуючий боєприпас	loitering munition
+drone	bommendrone	дрон-бомбер	bomber drone
+drone	quadcopter	квадрокоптер	quadcopter
+drone	dronepiloot	оператор дрона	drone pilot
+drone	afwerpen	скид	drop (from a drone)
+drone	luchtverdediging	протиповітряна оборона (ППО)	air defence
+drone	luchtdoelraketsysteem	зенітний ракетний комплекс (ЗРК)	surface-to-air missile system	Patriot, NASAMS
+drone	draagbaar luchtdoelwapen	переносний зенітний ракетний комплекс (ПЗРК)	MANPADS	Stinger
+drone	elektronische oorlogvoering	радіоелектронна боротьба (РЕБ)	electronic warfare
+drone	stoorzender	засіб РЕБ / глушилка	jammer
+drone	storen	глушити / подавляти	to jam
+drone	detectie	виявлення	detection
+drone	luchtaanval	авіаудар / повітряна атака	air strike
+drone	kruisvluchtwapen	крилата ракета	cruise missile
+drone	ballistische raket	балістична ракета	ballistic missile
+drone	geleide glijbom	керована авіабомба (КАБ)	guided glide bomb
+drone	Shahed	Шахед / "мопед"	Shahed drone	Ukrainians call them "мопед" for the sound
+
+#art	Artillerie en vuursteun	Артилерія та вогнева підтримка	Artillery and fire support
+art	vuuraanvraag	заявка на вогонь	call for fire
+art	beschieting	обстріл	shelling
+art	inslag	розрив / влучання / приліт	impact
+art	uitgaand vuur	виліт	outgoing fire
+art	spervuur	загороджувальний вогонь	barrage
+art	trefferkans	імовірність влучання	hit probability
+art	corrigeren	коригувати	to adjust (fire)
+art	te kort	недоліт	short (round fell short)
+art	te ver	переліт	over (round went over)
+art	doel vernietigd	ціль знищено	target destroyed
+art	vuurstelling	вогнева позиція	firing position (battery)
+art	contrabatterijvuur	контрбатарейна боротьба	counter-battery fire
+
+#cbrn	CBRN	ХБРЯ захист	CBRN
+cbrn	CBRN	ХБРЯ (хімічний, біологічний, радіаційний, ядерний)	CBRN
+cbrn	gasalarm	хімічна тривога	gas alarm
+cbrn	Gas! Gas! Gas!	Гази! Гази! Гази!	Gas! Gas! Gas!
+cbrn	beschermend pak	захисний костюм	protective suit
+cbrn	ontsmetting	дегазація / знезараження	decontamination
+cbrn	besmet	заражений	contaminated
+cbrn	straling	радіація	radiation
+
+#mijn	Mijnen en explosieven	Міни та вибухові предмети	Mines and explosives
+mijn	mijn	міна	mine
+mijn	antipersoneelsmijn	протипіхотна міна	anti-personnel mine
+mijn	antitankmijn	протитанкова міна	anti-tank mine
+mijn	mijnenveld	мінне поле	minefield
+mijn	struikeldraad	розтяжка	tripwire
+mijn	bermbom	саморобний вибуховий пристрій (СВП)	improvised explosive device (IED)
+mijn	explosieven	вибухівка / вибухові речовини	explosives
+mijn	ontmijnen	розміновувати	to demine
+mijn	explosievenopruiming (EOD)	знешкодження вибухонебезпечних предметів	explosive ordnance disposal
+mijn	mijndetector	міношукач	mine detector
+mijn	niet aanraken!	не чіпати!	don't touch!
+mijn	verdacht voorwerp	підозрілий предмет	suspicious object
+mijn	markeren	позначити	to mark
+
+#kamp	Kamp en dagelijks leven	Побут та табір	Camp and daily life
+kamp	kamp	табір	camp
+kamp	legering	розміщення	accommodation
+kamp	slaapzaal	казарма / спальне приміщення	dormitory
+kamp	kantine / eetzaal	їдальня	canteen, mess
+kamp	gevechtsrantsoen	сухий пайок / сухпай	combat ration (MRE)
+kamp	drinkwater	питна вода	drinking water
+kamp	douche	душ	shower
+kamp	wc / toilet	туалет	toilet
+kamp	wasserij	пральня	laundry
+kamp	verlof	відпустка	leave
+kamp	vrije dag	вихідний	day off
+kamp	dienst	служба	service, duty
+kamp	opleiding	навчання / підготовка	training
+kamp	les	заняття	lesson
+kamp	oefening	навчання / вправа	exercise
+kamp	briefing	інструктаж / брифінг	briefing
+kamp	nabespreking	розбір	debriefing (after action review)
+kamp	rooster	розклад	schedule, roster
+kamp	pauze	перерва / перекур	break
+kamp	bus	автобус	bus
+kamp	paspoort	паспорт	passport
+kamp	telefoon	телефон	phone
+kamp	wifi	вайфай	Wi-Fi
+
+#afk	Afkortingen	Скорочення	Abbreviations
+afk	KL (Koninklijke Landmacht)	Сухопутні війська Нідерландів	Royal Netherlands Army
+afk	KLu (Koninklijke Luchtmacht)	Повітряні сили Нідерландів	Royal Netherlands Air Force
+afk	KM (Koninklijke Marine)	ВМС Нідерландів	Royal Netherlands Navy
+afk	KMar (Koninklijke Marechaussee)	Королівська жандармерія Нідерландів (марешосе)	Royal Marechaussee
+afk	KCT (Korps Commandotroepen)	нідерландський спецназ	Dutch commando corps
+afk	OBGS (optreden in bebouwd gebied)	бої в населеному пункті	urban operations
+afk	EOD (explosievenopruiming)	знешкодження вибухонебезпечних предметів	explosive ordnance disposal
+afk	ZSU / Oekraïense strijdkrachten	ЗСУ (Збройні сили України)	Armed Forces of Ukraine
+afk	territoriale verdediging	ТрО (Сили територіальної оборони)	Territorial Defence Forces
+afk	Nationale Garde van Oekraïne	НГУ (Національна гвардія України)	National Guard of Ukraine
+afk	luchtlandingstroepen (Oekraïne)	ДШВ (Десантно-штурмові війська)	Air Assault Forces
+afk	speciale eenheden (Oekraïne)	ССО (Сили спеціальних операцій)	Special Operations Forces
+afk	luchtverdediging	ППО (протиповітряна оборона)	air defence
+afk	elektronische oorlogvoering	РЕБ (радіоелектронна боротьба)	electronic warfare
+afk	onbemand luchtvaartuig	БпЛА (безпілотний літальний апарат)	UAV
+afk	pantserinfanterievoertuig	БМП (бойова машина піхоти)	infantry fighting vehicle
+afk	pantserwagen	БТР (бронетранспортер)	armoured personnel carrier
+afk	antitankraketsysteem	ПТРК (протитанковий ракетний комплекс)	anti-tank missile system
+afk	antitankgranaatwerper	РПГ (ручний протитанковий гранатомет)	RPG
+afk	pantserhouwitser	САУ (самохідна артилерійська установка)	self-propelled gun
+afk	meervoudige raketwerper	РСЗВ (реактивна система залпового вогню)	multiple rocket launcher
+afk	luchtdoelraketsysteem	ЗРК (зенітний ракетний комплекс)	SAM system
+afk	nachtzicht	ПНБ (прилад нічного бачення)	night vision
+afk	frontlinie	ЛБЗ (лінія бойового зіткнення)	line of contact
+afk	commandopost	КП (командний пункт)	command post
+afk	observatiepost	НП (спостережний пункт)	observation post
+afk	steunpunt van een peloton	ВОП (взводний опорний пункт)	platoon strongpoint
+afk	steunpunt van een compagnie	РОП (ротний опорний пункт)	company strongpoint
+afk	vaste legerplaats	ППД (пункт постійної дислокації)	permanent base
+afk	keuringscommissie	ВЛК (військово-лікарська комісія)	military medical board
+afk	rekruteringsbureau	ТЦК (територіальний центр комплектування)	recruitment office
+afk	deserteren / ongeoorloofd afwezig	СЗЧ (самовільне залишення частини)	AWOL
+afk	militaire inlichtingendienst (Oekraïne)	ГУР (Головне управління розвідки)	Defence Intelligence of Ukraine
+afk	gewonde (WIA)	поранений	wounded in action (WIA)
+afk	gesneuvelde (KIA)	загиблий	killed in action (KIA)
+afk	snelle reactiemacht (QRF)	група швидкого реагування	quick reaction force
+afk	geweldsinstructie (ROE)	правила застосування сили	rules of engagement
+afk	vooruitgeschoven basis (FOB)	передова оперативна база	forward operating base
+
+#slang	Frontslang (Oekraïens)	Фронтовий сленг	Frontline slang (Ukrainian)
+slang	gesneuvelde (KIA)	двохсотий / "200"	killed in action	slang, from cargo code 200
+slang	gewonde (WIA)	трьохсотий / "300"	wounded in action	slang, from code 300
+slang	inslag (inkomend vuur)	приліт	incoming (impact)	slang
+slang	uitgaand vuur / lancering	виліт	outgoing (launch)	slang
+slang	de voorste lijn	нуль	the zero line (the very front)	slang
+slang	scherfvest	броник	body armour	slang
+slang	gevechtsvest	розгрузка	chest rig	slang
+slang	drone ("vogeltje")	пташка	drone ("little bird")	slang
+slang	DJI Mavic verkenningsdrone	мавік	Mavic drone	slang
+slang	zware bommendrone	Баба-Яга	heavy bomber drone	slang
+slang	pantservoertuig	коробочка / броня	armoured vehicle ("little box")	slang
+slang	ontploffing	бавовна	explosion ("cotton")	ironic euphemism
+slang	evacuatie	евак	evacuation	slang
+slang	gemobiliseerde soldaat	мобік	mobilised soldier	slang
+slang	beroepsmilitair op contract	контрактник	contract soldier	colloquial
+slang	Russische soldaten (scheldwoord)	орки	Russian soldiers	pejorative slang
+slang	begroeiing als dekking	зеленка	vegetation cover	slang
+slang	vuurgevecht	стрілкотня	exchange of fire	slang
+slang	opdracht	задача	mission	colloquial for завдання
+
+#alfa	NAVO-spellingsalfabet	Фонетичний алфавіт НАТО	NATO phonetic alphabet
+alfa	A — Alfa	A — Альфа	A — Alfa
+alfa	B — Bravo	B — Браво	B — Bravo
+alfa	C — Charlie	C — Чарлі	C — Charlie
+alfa	D — Delta	D — Дельта	D — Delta
+alfa	E — Echo	E — Ехо	E — Echo
+alfa	F — Foxtrot	F — Фокстрот	F — Foxtrot
+alfa	G — Golf	G — Гольф	G — Golf
+alfa	H — Hotel	H — Готел	H — Hotel
+alfa	I — India	I — Індія	I — India
+alfa	J — Juliett	J — Джульєтт	J — Juliett
+alfa	K — Kilo	K — Кіло	K — Kilo
+alfa	L — Lima	L — Ліма	L — Lima
+alfa	M — Mike	M — Майк	M — Mike
+alfa	N — November	N — Новембер	N — November
+alfa	O — Oscar	O — Оскар	O — Oscar
+alfa	P — Papa	P — Папа	P — Papa
+alfa	Q — Quebec	Q — Квебек	Q — Quebec
+alfa	R — Romeo	R — Ромео	R — Romeo
+alfa	S — Sierra	S — Сьєрра	S — Sierra
+alfa	T — Tango	T — Танго	T — Tango
+alfa	U — Uniform	U — Юніформ	U — Uniform
+alfa	V — Victor	V — Віктор	V — Victor
+alfa	W — Whiskey	W — Віскі	W — Whiskey
+alfa	X — X-ray	X — Ікс-рей	X — X-ray
+alfa	Y — Yankee	Y — Янкі	Y — Yankee
+alfa	Z — Zulu	Z — Зулу	Z — Zulu

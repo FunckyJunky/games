@@ -34,6 +34,7 @@ std::string root = "/tmp/cubesim", appsDir = "";
 void sysBrightness(int) {}
 void sysPowerOff() { printf("POWER OFF\n"); }
 void sysRestart() { printf("RESTART\n"); }
+bool biosMenu() { printf("BIOS MENU\n"); return true; }   // (TOLK-CUBE settings: back to ERROR-BIOS)
 static time_t base = getenv("SIM_EPOCH") ? (time_t)atoll(getenv("SIM_EPOCH")) : 1795628520;   // 2026-11-25 17:42 UTC = 18:42 in Amsterdam
 static int64_t setOff = 0;
 void sysSetTime(int y, int mo, int d, int h, int mi, int s) { struct tm t = {}; t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d; t.tm_hour = h; t.tm_min = mi; t.tm_sec = s; setOff = mktime(&t) - (base + simNow / 1000); }
@@ -162,7 +163,7 @@ int netScanResults(WifiNet* out, int max) {
   for (int i = 0; i < 4 && i < max; i++) { snprintf(out[i].ssid, 33, "%s", N[i]); out[i].rssi = R[i]; out[i].open = i == 2; out[i].saved = i == 0; }
   return 4;
 }
-#if defined(NEWS_SIM) || defined(MUSIC_SIM)
+#if defined(NEWS_SIM) || defined(MUSIC_SIM) || defined(TOLK_SIM)
 void netJoin(const char* ssid, const char*) { S.net = NET_UP; snprintf(S.ssid, sizeof(S.ssid), "%s", ssid); }
 #elif defined(DREAM_SIM)
 uint32_t simJoinAt = 0;                       // simdream.cpp: connected 2.5 s later (SIM_BADPASS: it fails)

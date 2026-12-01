@@ -191,7 +191,9 @@ void uiTouch(bool down, int x, int y) {
   if (fast && abs(dx) > 70 && abs(dx) > abs(dy) * 1.4) dir = dx > 0 ? SW_RIGHT : SW_LEFT;
   else if (fast && abs(dy) > 70 && abs(dy) > abs(dx) * 1.4) dir = dy > 0 ? SW_DOWN : SW_UP;
   if (dir) {
+#ifndef TOLK_CUBE                                    // (TOLK-CUBE: its search box is up there)
     if (dir == SW_DOWN && ty0 < 70 && ovl.empty()) { quickOpen(); return; }
+#endif
     Ev e; e.t = EV_SWIPE; e.dir = dir; e.x = tx; e.y = ty; e.x0 = tx0; e.y0 = ty0; e.ms = dt;
     if (deliver(e)) return;
     Screen* s = uiCurrent();
@@ -974,12 +976,18 @@ void newsSettingsOpen();                             // NewsCube/src/news/news.c
 #ifdef MUSIC_CUBE
 void musicSettingsOpen();                            // MusicCube/src/music/music.cpp
 #endif
+#ifdef TOLK_CUBE
+void tolkSettingsOpen();                             // TolkCube/src/tolk/tolk.cpp
+#endif
 void powerMenu() {
 #ifdef NEWS_CUBE
   newsSettingsOpen(); return;                        // NEWS-CUBE 1.2: its own settings (restart, turn off are there)
 #endif
 #ifdef MUSIC_CUBE
   musicSettingsOpen(); return;
+#endif
+#ifdef TOLK_CUBE
+  tolkSettingsOpen(); return;
 #endif
   ask("POWER", "What now?", {"SCREEN OFF", "RESTART", "POWER OFF", "CANCEL"}, [](int i) {
     if (i == 0) uiSleep();
@@ -1303,8 +1311,8 @@ bool uiFrame() {
       drawTextC(FT, SCR_W / 2, y + 4, toastMsg, C_BG, TX_FLAT);
       if (age < 160) redrawIn(16);
     }
-    // a ring where you tapped (not in MUSIC-CUBE: its own quiet look)
-#ifndef MUSIC_CUBE
+    // a ring where you tapped (not in MUSIC-CUBE or TOLK-CUBE: their own quiet look)
+#if !defined(MUSIC_CUBE) && !defined(TOLK_CUBE)
     if (ripAt && now - ripAt < 340) {
       float p = (now - ripAt) / 340.0f, r = 10 + 70 * p;
       int a = (int)(26 * (1 - p)), n = 40;

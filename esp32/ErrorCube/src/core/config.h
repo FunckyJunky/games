@@ -24,10 +24,14 @@
 #if !defined(MUSIC_CUBE) && __has_include("../music/music_config.h")
 #include "../music/music_config.h"
 #endif
-#if defined(NEWS_CUBE) || defined(MUSIC_CUBE)
+// TOLK-CUBE (esp32/TolkCube): src/tolk/tolk_config.h. A Dutch <-> Ukrainian dictionary, its own screens only
+#if !defined(TOLK_CUBE) && __has_include("../tolk/tolk_config.h")
+#include "../tolk/tolk_config.h"
+#endif
+#if defined(NEWS_CUBE) || defined(MUSIC_CUBE) || defined(TOLK_CUBE)
 #define OWN_UI 1                                    // only its own screens: no ERROR-DOS menu, popups or opening things from afar
 #endif
-#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE) && !defined(MUSIC_CUBE)
+#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE) && !defined(MUSIC_CUBE) && !defined(TOLK_CUBE)
 #define FW_NAME "ERROR-CUBE"
 #define FW_ID "error"                               // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
 #define CUBE_VERSION "1.5.7"

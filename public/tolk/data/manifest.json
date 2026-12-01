@@ -1,0 +1,41 @@
+{
+ "ver": "2026.12.01",
+ "files": [
+  {
+   "name": "ent0.dat",
+   "size": 16776248,
+   "md5": "829db6ca8d9dde28da66933c718afaa5"
+  },
+  {
+   "name": "ent1.dat",
+   "size": 16188966,
+   "md5": "d26cd8460e39d8a98417ac56733a2818"
+  },
+  {
+   "name": "ent.chk",
+   "size": 132636,
+   "md5": "968459f1307abc37970c3d6705f70fe7"
+  },
+  {
+   "name": "idx0.dat",
+   "size": 6505799,
+   "md5": "20f4c5d7dc09573f2f11115b7401991c"
+  },
+  {
+   "name": "idx.dir",
+   "size": 131250,
+   "md5": "4014b57de759a90a02e85c85e766ef62"
+  },
+  {
+   "name": "topics.txt",
+   "size": 6028,
+   "md5": "00063e1bdebebee492a64131c0fa3edf"
+  },
+  {
+   "name": "info.json",
+   "size": 569,
+   "md5": "bfc1371038262841a2d9f3b8fb70edd9"
+  }
+ ],
+ "total": 39741496
+}

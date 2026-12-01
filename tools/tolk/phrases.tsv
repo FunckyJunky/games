@@ -1,0 +1,142 @@
+# TOLK-CUBE phrasebook: Dutch / Ukrainian / English, by topic. Same layout as military.tsv.
+# The phrases of the game Tussen de Linies (public/games/tussen-de-linies, PHR) are added by build_tolk.py too.
+# Compiled for TOLK-CUBE (Claude, Dec 2026). Check before you rely on it.
+
+#kennis	Kennismaken	Знайомство	Getting to know each other
+kennis	Goedemorgen!	Доброго ранку!	Good morning!
+kennis	Goedendag!	Добрий день!	Good afternoon! / Hello!
+kennis	Goedenavond!	Добрий вечір!	Good evening!
+kennis	Hallo!	Привіт!	Hi!
+kennis	Tot ziens!	До побачення!	Goodbye!
+kennis	Tot morgen!	До завтра!	See you tomorrow!
+kennis	Welkom!	Ласкаво просимо!	Welcome!
+kennis	Ik ben uw tolk.	Я ваш перекладач.	I am your interpreter.
+kennis	Ik ben uw instructeur.	Я ваш інструктор.	I am your instructor.
+kennis	Mijn naam is …	Мене звати …	My name is …
+kennis	Hoe heet u?	Як вас звати?	What is your name?
+kennis	Waar komt u vandaan?	Звідки ви?	Where are you from?
+kennis	Ik kom uit Nederland.	Я з Нідерландів.	I am from the Netherlands.
+kennis	Spreekt u Engels?	Ви говорите англійською?	Do you speak English?
+kennis	Ik spreek een beetje Oekraïens.	Я трохи розмовляю українською.	I speak a little Ukrainian.
+kennis	Dank u wel!	Щиро дякую!	Thank you very much!
+kennis	Graag gedaan.	Будь ласка.	You're welcome.
+kennis	Sorry! / Excuseer!	Вибачте!	Sorry! / Excuse me!
+kennis	Geen probleem.	Без проблем.	No problem.
+kennis	Ja.	Так.	Yes.
+kennis	Nee.	Ні.	No.
+kennis	Misschien.	Можливо.	Maybe.
+kennis	Hoe gaat het?	Як справи?	How are you?
+kennis	Goed, dank u.	Добре, дякую.	Fine, thank you.
+kennis	Slava Oekraïni!	Слава Україні!	Glory to Ukraine!	the answer is: Героям слава!
+
+#les	Les en instructie	Заняття та інструктаж	Lessons and instruction
+les	Luister goed.	Слухайте уважно.	Listen carefully.
+les	Kijk naar mij.	Дивіться на мене.	Look at me.
+les	Doe mij na.	Робіть як я.	Do as I do.
+les	Nog een keer.	Ще раз.	Once more.
+les	Langzaam.	Повільно.	Slowly.
+les	Sneller!	Швидше!	Faster!
+les	Goed zo!	Добре! / Молодець!	Well done!
+les	Fout. Probeer het opnieuw.	Неправильно. Спробуйте ще раз.	Wrong. Try again.
+les	Heeft iemand een vraag?	Є питання?	Any questions?
+les	Begrepen?	Зрозуміло?	Understood?
+les	Ja, begrepen.	Так, зрозуміло.	Yes, understood.
+les	Nee, niet begrepen.	Ні, не зрозуміло.	No, not understood.
+les	Wie is er nog niet geweest?	Хто ще не виконував?	Who hasn't had a turn yet?
+les	U bent aan de beurt.	Ваша черга.	It's your turn.
+les	Iedereen aanwezig?	Всі на місці?	Is everyone here?
+les	We beginnen om acht uur.	Починаємо о восьмій.	We start at eight o'clock.
+les	Verzamelen bij het voertuig.	Збір біля машини.	Assemble at the vehicle.
+les	Neem uw wapen en helm mee.	Візьміть зброю та шолом.	Bring your weapon and helmet.
+les	Vandaag oefenen we …	Сьогодні ми тренуємо …	Today we practise …
+les	Eerst kijken, dan doen.	Спочатку дивимось, потім робимо.	First watch, then do.
+les	Stop. Iedereen naar mij.	Стоп. Всі до мене.	Stop. Everyone to me.
+les	In tweetallen.	По двоє.	In pairs.
+les	Wissel van rol.	Поміняйтеся ролями.	Switch roles.
+les	Dat was goed, maar …	Це було добре, але …	That was good, but …
+les	Wat ging er goed? Wat kan beter?	Що вийшло добре? Що можна покращити?	What went well? What can be better?
+les	Ik vertaal wat de instructeur zegt.	Я перекладаю те, що каже інструктор.	I translate what the instructor says.
+les	Een moment, ik vraag het na.	Хвилинку, я уточню.	One moment, I'll check.
+
+#veilig	Veiligheid	Безпека	Safety
+veilig	Veiligheid eerst!	Безпека понад усе!	Safety first!
+veilig	Richt nooit op mensen.	Ніколи не цільтеся в людей.	Never point at people.
+veilig	Behandel elk wapen als geladen.	Поводьтеся з кожною зброєю як із зарядженою.	Treat every weapon as loaded.
+veilig	Vinger van de trekker tot je wilt schieten.	Палець не на спуску, поки не готові стріляти.	Finger off the trigger until you want to shoot.
+veilig	Weet wat er achter je doel is.	Знайте, що знаходиться за ціллю.	Know what is behind your target.
+veilig	Iedereen mag stop roepen.	Кожен може крикнути «Стоп».	Anyone may call stop.
+veilig	Niet aanraken, dat kan ontploffen!	Не чіпайте, це може вибухнути!	Don't touch, it can explode!
+veilig	Blijf op het pad.	Тримайтеся стежки.	Stay on the path.
+veilig	Meld het meteen.	Негайно доповідайте.	Report it immediately.
+veilig	Wie is er gewond?	Хто поранений?	Who is wounded?
+veilig	Alles in orde?	Все гаразд?	Everything OK?
+
+#medisch	Medische vragen	Медичні питання	Medical questions
+medisch	Waar heeft u pijn?	Де болить?	Where does it hurt?
+medisch	Kunt u mij horen?	Ви мене чуєте?	Can you hear me?
+medisch	Blijf bij mij! Niet in slaap vallen!	Залишайтеся зі мною! Не засинайте!	Stay with me! Don't fall asleep!
+medisch	Kunt u uw benen bewegen?	Можете поворушити ногами?	Can you move your legs?
+medisch	Kunt u uw handen bewegen?	Можете поворушити руками?	Can you move your hands?
+medisch	Bent u ergens allergisch voor?	У вас є на щось алергія?	Are you allergic to anything?
+medisch	Gebruikt u medicijnen?	Ви приймаєте ліки?	Do you take medication?
+medisch	Wat is uw bloedgroep?	Яка у вас група крові?	What is your blood type?
+medisch	Adem rustig.	Дихайте спокійно.	Breathe calmly.
+medisch	De hulp komt eraan.	Допомога вже їде.	Help is on the way.
+medisch	Ik ga u helpen.	Я вам допоможу.	I am going to help you.
+medisch	Ik ben ziek.	Я захворів.	I am ill.
+medisch	Ik moet naar de dokter.	Мені треба до лікаря.	I need to see a doctor.
+medisch	Ik heb hoofdpijn.	У мене болить голова.	I have a headache.
+medisch	Ik ben duizelig.	У мене паморочиться голова.	I am dizzy.
+medisch	Bel een ambulance!	Викличте швидку!	Call an ambulance!
+
+#dag	Dagelijks leven	Повсякдення	Daily life
+dag	Hoe laat is het?	Котра година?	What time is it?
+dag	Waar is de kantine?	Де їдальня?	Where is the canteen?
+dag	Waar is de wc?	Де туалет?	Where is the toilet?
+dag	Wanneer eten we?	Коли ми їмо?	When do we eat?
+dag	Ik heb honger.	Я голодний.	I am hungry.
+dag	Ik heb dorst.	Я хочу пити.	I am thirsty.
+dag	Ik heb het koud.	Мені холодно.	I am cold.
+dag	Ik ben moe.	Я втомився.	I am tired.
+dag	Mag ik even bellen?	Можна мені зателефонувати?	May I make a call?
+dag	Wat is het wifi-wachtwoord?	Який пароль від вайфаю?	What is the Wi-Fi password?
+dag	Waar kan ik mijn telefoon opladen?	Де можна зарядити телефон?	Where can I charge my phone?
+dag	Hoeveel kost dit?	Скільки це коштує?	How much is this?
+dag	Ik begrijp het niet.	Я не розумію.	I don't understand.
+dag	Kunt u het opschrijven?	Можете записати?	Can you write it down?
+dag	Wat betekent dit woord?	Що означає це слово?	What does this word mean?
+dag	Hoe zeg je dat in het Nederlands?	Як це сказати нідерландською?	How do you say that in Dutch?
+dag	Hoe zeg je dat in het Oekraïens?	Як це сказати українською?	How do you say that in Ukrainian?
+dag	Morgen is het vrij.	Завтра вихідний.	Tomorrow is a day off.
+dag	De bus vertrekt om zeven uur.	Автобус відправляється о сьомій.	The bus leaves at seven.
+dag	Fijn weekend!	Гарних вихідних!	Have a nice weekend!
+
+#radio	Radio-procedure	Радіообмін	Radio procedure
+radio	Hier …, over.	Тут …, прийом.	This is …, over.
+radio	Ontvangen, sluiten.	Прийняв, кінець зв'язку.	Roger, out.
+radio	Herhaal uw laatste bericht, over.	Повторіть останнє повідомлення, прийом.	Say again your last message, over.
+radio	Hoe ontvangt u mij, over?	Як мене чуєте, прийом?	How do you read me, over?
+radio	Luid en duidelijk, over.	Чую добре, прийом.	Loud and clear, over.
+radio	Wacht, over.	Чекайте, прийом.	Wait, over.
+radio	Contact! Vijand op driehonderd meter, richting noord.	Контакт! Противник на трьохстах метрах, напрямок північ.	Contact! Enemy at three hundred metres, direction north.
+radio	Ik heb een gewonde, verzoek evacuatie.	У мене поранений, прошу евакуацію.	I have a casualty, request evacuation.
+radio	Positie bereikt.	Позицію зайняв.	Position reached.
+radio	Klaar voor vertrek.	Готові до руху.	Ready to move.
+
+#gevecht	In het veld	У полі	In the field
+gevecht	Vijand gezien!	Бачу противника!	Enemy spotted!
+gevecht	Waar is de vijand?	Де противник?	Where is the enemy?
+gevecht	Drone boven ons!	Дрон над нами!	Drone above us!
+gevecht	Verstoppen onder de bomen!	Сховатися під деревами!	Hide under the trees!
+gevecht	Niet bewegen!	Не рухатися!	Don't move!
+gevecht	Ik dek je!	Я прикриваю!	I've got you covered!
+gevecht	Herladen!	Перезаряджаю!	Reloading!
+gevecht	Munitie!	Боєприпаси!	Ammo!
+gevecht	Gewonde!	Поранений!	Casualty!
+gevecht	Ik ben geraakt!	Мене поранено!	I'm hit!
+gevecht	Terugtrekken!	Відходимо!	Fall back!
+gevecht	Vooruit!	Вперед!	Forward! / Move!
+gevecht	Wacht op mijn bevel.	Чекайте мого наказу.	Wait for my order.
+gevecht	Hoeveel man?	Скільки людей?	How many men?
+gevecht	Afstand?	Відстань?	Distance?
+gevecht	Iedereen in orde?	Всі цілі?	Is everyone OK?

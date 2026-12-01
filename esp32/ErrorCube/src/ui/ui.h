@@ -178,6 +178,10 @@ Screen* newsStart();                      // src/news/news.cpp
 Screen* musicStart();                     // src/music/music.cpp
 void musicLoop();
 #endif
+#ifdef TOLK_CUBE
+Screen* tolkStart();                      // src/tolk/tolk.cpp
+void tolkLoop();
+#endif
 Screen* introScreen();
 Screen* makeHome3D();
 Screen* homeScreen();

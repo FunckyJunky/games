@@ -1,0 +1,10 @@
+{
+  "name": "TOLK-CUBE",
+  "ver": "1.0",
+  "path": "/tolk/flash/tolk.bin",
+  "size": 3405072,
+  "md5": "5bbde878696b0fc4a5bb1cd469b4f93a",
+  "notes": "1.0: Dutch <-> Ukrainian dictionary: search with an NL / UA keyboard, words with stress, forms, examples, synonyms; military glossary (22 topics) and phrasebook; online translation",
+  "date": "2026-12-01T21:34Z",
+  "bios": true
+}

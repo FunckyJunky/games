@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOLK-CUBE · Nederlands ↔ Українська</title>
+<style>
+  body { margin: 0; background: #000; color: #f2f2f2; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 42px; margin: 0; letter-spacing: 1px; }
+  .sub span { font-weight: 600; } .nl { color: #ff8c32; } .ua { color: #ffd600; }
+  h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #82cd5f; margin: 32px 0 8px; }
+  p, li { color: #cfcfcf; } a { color: #5096ff; }
+  .card { background: #1c1c1c; border-radius: 16px; padding: 16px 20px; margin: 12px 0; }
+  code { background: #222; padding: 1px 6px; border-radius: 6px; }
+  #stats { color: #8e8e8e; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TOLK</h1>
+  <div class="sub"><span class="nl">Nederlands</span> ↔ <span class="ua">Українська</span> · a dictionary firmware for the ERROR-CUBE</div>
+  <p id="stats">…</p>
+
+  <div class="card">
+    For interpreters: Dutch, Ukrainian and English words with translations, Ukrainian stress and Latin letters,
+    pronunciation, meanings, word forms, example sentences, synonyms, a ★ military glossary (22 topics) and a ¶ phrasebook.
+    Everything lives on the cube's SD card and works without internet.
+  </div>
+
+  <h2>Install</h2>
+  <p>Hold <b>+</b> while switching the cube on: ERROR-BIOS opens. Pick <b>TOLK-CUBE</b>, then LOAD+START.
+  The first start with WiFi puts the dictionary (about 40 MB) on the SD card: <code>A:\TOLK</code>.</p>
+
+  <h2>Use</h2>
+  <ul>
+    <li>Type on the keyboard; <b>УКР</b> / <b>NL</b> switches the letters. Results come as you type.</li>
+    <li>Tap a translation or synonym to open that word. ☆ keeps it.</li>
+    <li>Buttons: <b>-</b> / <b>+</b> previous / next; hold <b>+</b> open; hold <b>-</b> back. <b>PWR</b>: screen off; twice: settings.</li>
+    <li>A sentence, or a word that isn't in it: <b>Translate online</b> (machine translation, check it).</li>
+  </ul>
+
+  <h2>How good is it?</h2>
+  <p>The military glossary and phrasebook are curated (rank equivalents are approximate, ≈). Most other Dutch ↔ Ukrainian
+  pairs are matched through the English meaning both words share, so the English meanings are always shown too.</p>
+
+  <h2>Sources</h2>
+  <p>Wiktionary (CC BY-SA, via kaikki.org / wiktextract and xxyzz/Proficiency), dmklinger/ukrainian (CC BY-SA),
+  FreeDict (GPL), Open Dutch WordNet (CC BY-SA 4.0), mythes-uk (LibreOffice), Tatoeba (CC BY 2.0 FR),
+  the game <a href="/games/tussen-de-linies/">Tussen de Linies</a>.</p>
+</main>
+<script>
+fetch('data/info.json').then(r => r.json()).then(i => {
+  document.getElementById('stats').textContent =
+    `Dictionary ${i.ver} · ${i.entries.toLocaleString()} entries · ${i.dutch.toLocaleString()} Dutch, ` +
+    `${i.ukrainian.toLocaleString()} Ukrainian, ${i.english.toLocaleString()} English words · ${i.cards} glossary cards and phrases`;
+}).catch(() => {});
+</script>
+</body>
+</html>
