@@ -17,6 +17,7 @@ in that firmware, which has the whole cube to itself. ERROR-DOS look (VT323, gre
 - **Updates of a firmware:** it can't write itself (there's one slot), so it sets NVS `bios`/`do` = `update` and
   restarts into ERROR-BIOS, which loads the newer version (screen dim) and starts it again. A firmware tells
   ERROR-BIOS who it is at every start: NVS `bios`/`cur` (id), `ver`.
+- **SD card:** FAT32 only (Arduino-ESP32's FatFs is built without exFAT, `FF_FS_EXFAT 0`); any size.
 - **WiFi:** the same saved networks as ERROR-CUBE and its firmwares (NVS `wifi`: s0..s5 / p0..p5).
 
 ## Flash (partitions.csv)

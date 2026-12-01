@@ -9,6 +9,11 @@ INSTALL (once)
   The cube's WiFi, settings and files stay (drive C:\ and the SD card).
   It restarts in NEWS-CUBE.
 
+THE SD CARD
+  FAT32 (exFAT doesn't work: the cube's file system can't read it). Cards over 32 GB
+  come as exFAT: format them as FAT32 with a tool like "FAT32 Format" (guiformat) or
+  Rufus (Windows' own format window only offers exFAT for big cards). Any size works.
+
 THE FIRMWARE MENU
   Hold + while switching the cube on (keep holding until ERROR-BIOS appears).
   (Not -: that's the chip's BOOT button; held at switch-on it starts the USB flasher.)

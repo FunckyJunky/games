@@ -641,7 +641,7 @@ struct Files : Screen {
   void openDrive(bool sd) {
     if (sd) {
       if (!sdMount()) {
-        ask("NO SD CARD", "Put a card in (FAT32 or exFAT) and try again.", {"TRY AGAIN", "OK"}, [this](int i) { if (i == 0) openDrive(true); });
+        ask("NO SD CARD", "Put a card in (FAT32; exFAT cards don't work) and try again.", {"TRY AGAIN", "OK"}, [this](int i) { if (i == 0) openDrive(true); });
         return;
       }
       toast(S.sdInfo, 1400);
