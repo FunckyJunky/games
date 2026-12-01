@@ -2218,12 +2218,16 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   let job = 0, ghosts = [];
   // when the world moves along with you, the old far ring stays until the new one is built ("ghost"), minus what the new world already covers
   const _gm = new THREE.Matrix4(), _gi = new THREE.Matrix4(), _gim = new THREE.Matrix4();
-  function hideIn(g, r) {   // r = [x0, z0, x1, z1] in world coordinates
+  function hideIn(g, r, bb) {   // r = [x0, z0, x1, z1] in world coordinates, or a test (x, z) => true to hide there (bb: a box round it, to skip far meshes fast)
     g.updateMatrixWorld(true); _gi.copy(g.matrixWorld).invert();
-    const ox = g.position.x, oz = g.position.z, x0 = r[0] - ox, z0 = r[1] - oz, x1 = r[2] - ox, z1 = r[3] - oz, inR = (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+    const ox = g.position.x, oz = g.position.z, fn = typeof r === 'function';
+    const inR = fn ? (x, z) => r(x + ox, z + oz) : ((x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1)(r[0] - ox, r[1] - oz, r[2] - ox, r[3] - oz);
     g.traverse(o => {
       if (!o.isMesh || o === g) return;
+      if (fn && o.userData.ground) return;   // never the ground itself
       _gm.multiplyMatrices(_gi, o.matrixWorld); const e = _gm.elements;
+      if (bb && !o.isInstancedMesh && o.geometry) { const gs = o.geometry; if (!gs.boundingSphere) gs.computeBoundingSphere(); const c = gs.boundingSphere.center, rr = gs.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]);
+        const cx = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12] + ox, cz = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14] + oz; if (cx + rr < bb[0] || cx - rr > bb[2] || cz + rr < bb[1] || cz - rr > bb[3]) return; }
       if (o.isInstancedMesh) {
         const A = o.instanceMatrix.array; let ch = false;
         for (let i = 0; i < o.count; i++) { const k = i * 16, x = A[k + 12], y = A[k + 13], z = A[k + 14]; if (inR(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14])) { A.fill(0, k, k + 16); ch = true; } }
@@ -2231,7 +2235,9 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       }
       const geo = o.geometry; if (!geo || SHARED.has(geo) || !geo.attributes.position) return;
       const P = geo.attributes.position, idx = geo.index, X = i => P.getX(i), Y = i => P.getY(i), Z = i => P.getZ(i);
-      const cin = (a, b, c) => { const x = (X(a) + X(b) + X(c)) / 3, y = (Y(a) + Y(b) + Y(c)) / 3, z = (Z(a) + Z(b) + Z(c)) / 3; return inR(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]); };
+      const vin = i => inR(e[0] * X(i) + e[4] * Y(i) + e[8] * Z(i) + e[12], e[2] * X(i) + e[6] * Y(i) + e[10] * Z(i) + e[14]);
+      const cin = fn ? (a, b, c) => vin(a) || vin(b) || vin(c)   // a test: anything that reaches in goes
+        : (a, b, c) => { const x = (X(a) + X(b) + X(c)) / 3, y = (Y(a) + Y(b) + Y(c)) / 3, z = (Z(a) + Z(b) + Z(c)) / 3; return inR(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]); };
       let ch = false;
       if (idx) { const A = idx.array; for (let t = 0; t + 2 < A.length; t += 3) if (A[t + 1] !== A[t] && cin(A[t], A[t + 1], A[t + 2])) { A[t + 1] = A[t + 2] = A[t]; ch = true; } if (ch) idx.needsUpdate = true; }
       else { for (let t = 0; t + 2 < P.count; t += 3) if (cin(t, t + 1, t + 2)) { P.setXYZ(t + 1, X(t), Y(t), Z(t)); P.setXYZ(t + 2, X(t), Y(t), Z(t)); ch = true; } if (ch) P.needsUpdate = true; }
@@ -2239,6 +2245,9 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   }
   const dropGhost = gh => { earth.group.remove(gh); disposeGroup(gh); ghosts = ghosts.filter(x => x !== gh); };
   earth.ghosts = () => ghosts.length;
+  // clear what stands somewhere in the world that is already built (a hangar that appeared after the world was made)
+  earth.hideWhere = (test, bb) => { if (!cur) return; for (const g of [cur.N.inner, cur.N.outer, ...ghosts]) hideIn(g, test, bb); };
+  earth.worldKey = () => (E.wid || 0) + (E.loading ? 'l' : 'd');
   const disposeGroup = g => g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose(); if (o.material?.userData?.own) { o.material.map?.dispose(); o.material.dispose(); } });
   earth.load = async (where, recenter) => {
     const my = ++job, alive = () => my === job; E.loading = true; E.inner = true;
@@ -2274,7 +2283,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
           for (const gh of ghosts) { if (gh !== g) { gh.position.x -= shift[0]; gh.position.z -= shift[1]; } hideIn(gh, [-R_IN, -R_IN, R_IN, R_IN]); }
         } else if (!shift) for (const gh of ghosts.slice()) dropGhost(gh);
         if (cur) for (const g of Object.values(cur.N)) { earth.group.remove(g); disposeGroup(g); }
-        cur = L; for (const g of Object.values(L.N)) earth.group.add(g); act = { lat0: E.lat0, lon0: E.lon0, mLon }; E.tiles = []; earth.roofSat(L);
+        cur = L; E.wid = (E.wid || 0) + 1; for (const g of Object.values(L.N)) earth.group.add(g); act = { lat0: E.lat0, lon0: E.lon0, mLon }; E.tiles = []; earth.roofSat(L);
         if (shift) { player.pos.x -= shift[0]; player.pos.z -= shift[1]; player.gy = earth.ground(player.pos.x, player.pos.z); if (E.pp) { E.pp[0] -= shift[0]; E.pp[1] -= shift[1]; } earth.onShift?.(shift[0], shift[1]); }
         E.ready = true;
       };
@@ -4159,8 +4168,15 @@ const api = {
 
   /* ---------- the agents ---------- */
   const cars = [], bikes = [], onLine = new Map();
-  const carOk = L => L.kind === 'road' && !L.under && L.len > 12 && L.hw !== 'service' || (L.kind === 'road' && L.hw === 'service' && L.len > 60 && !L.under);
-  const bikeOk = L => !L.under && L.len > 10 && (L.kind === 'bike' || (L.kind === 'road' && L.cyc));
+  // roads through a place that was cleared later (the hangar in voyage mode) are closed: nobody drives or turns onto them
+  let cutNow = '';
+  const cutSig = () => (earth.cuts || []).map(c => c.sig ? c.sig() : '').join('|');
+  const lineCut = L => { if (!cutNow.replace(/\|/g, '')) return false; if (L._cs !== cutNow) { L._cs = cutNow; L._cut = false; const k = 111320 * Math.cos(NET.ref[0] * D2R), P = L.pts;
+      for (let i = 0; i < P.length && !L._cut; i++) { const a = P[i], b = P[Math.min(P.length - 1, i + 1)], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10));
+        for (let j = 0; j < n && !L._cut; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; if (earth.cuts.some(c => c(NET.ref[0] - z / 110540, NET.ref[1] + x / k))) L._cut = true; } } }
+    return L._cut; };
+  const carOk = L => (L.kind === 'road' && !L.under && L.len > 12 && L.hw !== 'service' || (L.kind === 'road' && L.hw === 'service' && L.len > 60 && !L.under)) && !lineCut(L);
+  const bikeOk = L => !L.under && L.len > 10 && (L.kind === 'bike' || (L.kind === 'road' && L.cyc)) && !lineCut(L);
   const segLen = (L, s) => Math.hypot(L.pts[s + 1][0] - L.pts[s][0], L.pts[s + 1][1] - L.pts[s][1]) || 0.01;
   function laneOff(L, bike) {
     if (bike) return L.kind === 'bike' ? (L.ow ? 0.2 : 0.65) : clamp((WIDTH[L.hw] || 6) / 2 - 0.7, 1.2, 6);
@@ -4282,11 +4298,12 @@ const api = {
     // global ↔ world for this frame
     const kx = w.mLon / (111320 * Math.cos(NET.ref[0] * D2R)), ox = (NET.ref[1] - w.center[1]) * w.mLon, oz = -(NET.ref[0] - w.center[0]) * 110540;
     const fx = (camera.position.x - ox) / kx, fz = camera.position.z - oz; tf = [kx, ox, oz];
+    { const sg = cutSig(); if (sg !== cutNow) { cutNow = sg; polesAt = null; } }   // a cut came or went: close its roads, place the street lights again
     const nCar = NCAR[S.traffic.cars] ?? 32, nBike = NBIKE[S.traffic.bikes] ?? 20;
     const me = earth.home && earth.home.pos ? earth.home.pos() : null, meG = me && (me[2] === 'car' || me[2] === 'bus') ? [(me[0] - ox) / kx, me[1] - oz] : null;
     onLine.clear(); for (const a of cars) onLine.set(a.L, (onLine.get(a.L) || 0) + 1); for (const a of bikes) onLine.set(a.L, (onLine.get(a.L) || 0) + 1);
     for (const [list, n, bike] of [[cars, nCar, false], [bikes, nBike, true]]) {
-      for (let i = list.length - 1; i >= 0; i--) { const a = list[i]; if (Math.hypot(a.x - fx, a.z - fz) > R_KEEP || list.length > n || a.stuck > 14) list.splice(i, 1); }
+      for (let i = list.length - 1; i >= 0; i--) { const a = list[i]; if (Math.hypot(a.x - fx, a.z - fz) > R_KEEP || list.length > n || a.stuck > 14 || lineCut(a.L)) list.splice(i, 1); }
       for (let k = 0; list.length < n && k < (list.length < n * 0.5 ? 6 : 2); k++) { const a = spawn(bike, fx, fz, list.length < n * 0.3 ? 30 : 220, R_SIM); if (a) list.push(a); }
       // drive: keep a gap to whoever is in front, then move along
       for (const a of list) {
@@ -4640,11 +4657,13 @@ const api = {
   const local = (x, z, c) => { const [ax, az] = axis(), dx = x - c.x, dz = z - c.z; return { u: dx * ax + dz * az, v: dx * az - dz * ax }; };
   // nothing of the map stands where the hall is (with a little room around it)
   earth.cuts = earth.cuts || [];
-  earth.cuts.push((lat, lon) => {
+  const cutHall = (lat, lon) => {
     const h = S.hangar; if (!h.on || !S.voyage) return false;   // only in voyage mode
     const x = (lon - h.lon) * 111320 * Math.cos(h.lat * D2R), z = -(lat - h.lat) * 110540, b = h.bearing * D2R, u = x * Math.sin(b) - z * Math.cos(b), v = -x * Math.cos(b) - z * Math.sin(b);
     return Math.abs(u) < LEN / 2 + 40 && Math.abs(v) < WID / 2 + 30;   // the hall, the apron at the doors and the door rails
-  });
+  };
+  cutHall.sig = () => S.hangar.on && S.voyage ? [S.hangar.lat, S.hangar.lon, S.hangar.bearing].join() : '';   // changes when the cut appears, moves or goes
+  earth.cuts.push(cutHall);
 
   /* ---------- the building ---------- */
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
@@ -5136,10 +5155,15 @@ const api = {
   };
   const osh = earth.onShift; earth.onShift = (sx, sz) => { osh && osh(sx, sz); st.drone = st.walk = gst.drone = gst.walk = null; prev.drone = prev.walk = gprev.drone = gprev.walk = null; placedFor = ''; };
 
-  let voyBegun = false;
+  let voyBegun = false, clearKey = '';
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now); place();
+    if (C.ok && grp.visible && earth.hideWhere) {   // nothing of the map stands inside the hall, even in a world built before voyage mode was on
+      const key = earth.worldKey() + '|' + Math.round(C.x) + ',' + Math.round(C.z) + ',' + S.hangar.bearing;
+      if (key !== clearKey) { clearKey = key; const m = 3, R0 = Math.hypot(LEN, WID) / 2 + 10;
+        earth.hideWhere((x, z) => { const q = local(x, z, C); return Math.abs(q.u) < LEN / 2 + m && Math.abs(q.v) < WID / 2 + m; }, [C.x - R0, C.z - R0, C.x + R0, C.z + R0]); }
+    }
     if (S.voyage && !voyBegun && earth.where().ready && !earth.E.inner) { voyBegun = true; earth.hangar.voyageStart(); }
     if (!S.voyage) voyBegun = false;
     earth.shelter = grp.visible && C.ok ? (() => { const [ax, az] = axis(); return { x: C.x, z: C.z, ax, az, hu: LEN / 2, hv: WID / 2, y0: C.y, h: HGT }; })() : null;
