@@ -1,0 +1,323 @@
+{
+  "v": 1,
+  "date": "2026-12-01",
+  "made": "2026-12-01T05:40+01:00",
+  "lang": "en",
+  "place": {
+    "name": "Mühlenfließ",
+    "lat": 52.149,
+    "lon": 12.846
+  },
+  "hello": "Talks in Kyiv, a closed border, and winter begins.",
+  "news": [
+    {
+      "id": "ua-guarantees",
+      "cat": "UKRAINE",
+      "icon": "peace",
+      "teaser": "Big talks in Kyiv about keeping Ukraine safe after the war. True or false?",
+      "headline": "Zelensky: security guarantees take shape",
+      "summary": "President Volodymyr Zelensky held talks in Kyiv on Monday about keeping Ukraine safe after the war. He met NATO's top commander in Europe, American General Alexus Grynkewich, and a team from the European Union. Zelensky called the talks very substantive and said the security guarantees are taking a much more concrete form. A plan for safety and rebuilding should be ready in the coming weeks.",
+      "source": "Kyiv Independent",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The talks about Ukraine's safety took place in Kyiv.",
+            "t": true
+          },
+          {
+            "s": "NATO's top commander in Europe joined the talks.",
+            "t": true,
+            "why": "American General Alexus Grynkewich was there."
+          },
+          {
+            "s": "Zelensky said the talks were a waste of time.",
+            "t": false,
+            "why": "He called them very substantive."
+          },
+          {
+            "s": "The plan for safety and rebuilding is already finished.",
+            "t": false,
+            "why": "It should be ready in the coming weeks."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "UKR"
+        ],
+        "mark": [
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-01/ua-guarantees.pic"
+    },
+    {
+      "id": "estonia-border",
+      "cat": "WORLD",
+      "icon": "globe",
+      "teaser": "From today you can't drive from Estonia into Russia. Spell the border city!",
+      "headline": "Estonia shuts its border with Russia",
+      "summary": "From today, 1 December, Estonia has closed its border crossings with Russia. The government says Russia's security services were behind a plot to set fire to an Estonian company that makes drones. Moscow denies this and has criticised the closure. The best-known crossing is in Narva, a city on a river with the Russian town of Ivangorod on the other bank.",
+      "source": "Al Jazeera, Kyiv Independent",
+      "game": {
+        "type": "scramble",
+        "q": "The Estonian border city that looks across a river at Ivangorod",
+        "word": "NARVA"
+      },
+      "map": {
+        "focus": [
+          "EST"
+        ],
+        "mark": [
+          [
+            59.38,
+            28.19,
+            "Narva"
+          ],
+          [
+            59.44,
+            24.75,
+            "Tallinn"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-01/estonia-border.pic"
+    },
+    {
+      "id": "sweden-pm",
+      "cat": "WORLD",
+      "icon": "vote",
+      "teaser": "Sweden waited a long time for its new government. How long? Guess!",
+      "headline": "Sweden's Kristersson wins a second term",
+      "summary": "Sweden's parliament voted on Monday to give Ulf Kristersson a second term as prime minister. It ends a deadlock of 78 days after the election in September, in which other candidates were turned down. Kristersson can now form a centre-right minority government. In Sweden a candidate wins unless more than half of the 349 members of parliament vote against.",
+      "source": "OpenChronicle, Riksdag",
+      "game": {
+        "type": "guess",
+        "q": "How many days did Sweden's deadlock after the election last?",
+        "min": 0,
+        "max": 150,
+        "answer": 78,
+        "unit": "days",
+        "step": 1
+      },
+      "map": {
+        "focus": [
+          "SWE"
+        ],
+        "mark": [
+          [
+            59.33,
+            18.07,
+            "Stockholm"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-01/sweden-pm.pic"
+    },
+    {
+      "id": "eemshaven-nuclear",
+      "cat": "NETHERLANDS",
+      "icon": "energy",
+      "teaser": "Groningen and its German neighbours unite. Catch the right words!",
+      "headline": "Groningen says no to a nuclear plant",
+      "summary": "The province of Groningen and all ten of its municipalities want the government to drop Eemshaven from its shortlist for a new nuclear power plant. Nature groups, the German town of Emden and the island of Borkum back them. They say there is no public support, and the port already has wind and hydrogen projects. Terneuzen in Zeeland is still on the list too.",
+      "source": "NL Times, ANP",
+      "game": {
+        "type": "catch",
+        "q": "Catch the Eemshaven words. Tilt the cube!",
+        "good": [
+          "GRONINGEN",
+          "EEMSHAVEN",
+          "NUCLEAR",
+          "EMDEN",
+          "BORKUM",
+          "WADDEN SEA",
+          "WIND",
+          "HYDROGEN"
+        ],
+        "bad": [
+          "VOLCANO",
+          "DESERT",
+          "JUNGLE",
+          "PIZZA",
+          "TORNADO"
+        ],
+        "secs": 22
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            53.44,
+            6.83,
+            "Eemshaven"
+          ],
+          [
+            53.37,
+            7.21,
+            "Emden"
+          ],
+          [
+            53.59,
+            6.68,
+            "Borkum"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-01/eemshaven-nuclear.pic"
+    },
+    {
+      "id": "carbon-border",
+      "cat": "NETHERLANDS",
+      "icon": "money",
+      "teaser": "Steel, aluminium, cement... which import pays the most? Put them in order!",
+      "headline": "Dutch importers pay new EU carbon tax",
+      "summary": "Dutch importers will pay about 121 million euros this year for the European Union's new carbon border tax. That is the estimate of Statistics Netherlands. Since January, the EU taxes imports from outside Europe whose making causes a lot of CO2, like steel and aluminium. Only firms that import more than 50 tonnes pay. The idea: factories in the EU, which already pay for their CO2, should not lose out.",
+      "source": "NL Times, CBS",
+      "game": {
+        "type": "order",
+        "q": "Order the taxed imports: biggest share first",
+        "items": [
+          "Iron and steel",
+          "Aluminium",
+          "Fertilisers",
+          "Cement"
+        ]
+      },
+      "pic": "/news/days/2026-12-01/carbon-border.pic"
+    },
+    {
+      "id": "transavia",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "The holiday airline is changing its planes. Which maker wins?",
+      "headline": "Transavia cuts 50 jobs to save money",
+      "summary": "The Dutch budget airline Transavia plans to cut 50 jobs and save 200 million euros by 2029. It points to high fuel prices and strong competition in Europe. Some departments will merge with Transavia France. At the same time it keeps swapping its Boeing planes for Airbus ones: it wants 50 Airbus jets by 2032, up from 21 now. The boss hopes to avoid forced layoffs.",
+      "source": "NL Times, NRC, FD",
+      "game": {
+        "type": "quiz",
+        "q": "Which maker's jets is Transavia switching to?",
+        "options": [
+          "Boeing",
+          "Airbus",
+          "Embraer",
+          "Fokker"
+        ],
+        "answer": 1
+      },
+      "pic": "/news/days/2026-12-01/transavia.pic"
+    },
+    {
+      "id": "google-ai-switch",
+      "cat": "TECH",
+      "icon": "tech",
+      "teaser": "Good news if you don't want your searches to teach an AI. True or false?",
+      "headline": "New Google switch: no AI training",
+      "summary": "Google says it will add a separate switch that stops your future searches from being used to train its AI models. Until now, the only way to keep your searches out was to turn off your whole search history. The rule had drawn criticism since the summer. The new setting will reach users around the world over the coming months.",
+      "source": "Google, TechCrunch",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The new switch is about your future searches.",
+            "t": true
+          },
+          {
+            "s": "Before, you had to turn off your whole search history to stay out.",
+            "t": true,
+            "why": "Now there is a separate switch just for AI training."
+          },
+          {
+            "s": "Everybody gets the new setting tomorrow.",
+            "t": false,
+            "why": "It rolls out over the coming months."
+          }
+        ]
+      },
+      "pic": "/news/days/2026-12-01/google-ai-switch.pic"
+    }
+  ],
+  "learn": [
+    {
+      "id": "fuel-pellet",
+      "cat": "LEARN",
+      "icon": "energy",
+      "title": "A pellet full of power",
+      "teaser": "Groningen is arguing about nuclear power. How strong is its fuel?",
+      "fact": "Nuclear power stations run on small pellets of uranium, each about the size of a fingertip. One pellet holds about as much energy as a tonne of coal, or nearly 500 cubic metres of natural gas. The pellets are stacked in long metal tubes, and one big reactor holds millions of them.",
+      "game": {
+        "type": "quiz",
+        "q": "One uranium fuel pellet gives about as much energy as...",
+        "options": [
+          "One candle",
+          "A bag of coal",
+          "A tonne of coal",
+          "A car battery"
+        ],
+        "answer": 2
+      },
+      "pic": "/news/days/2026-12-01/fuel-pellet.pic"
+    },
+    {
+      "id": "venus-spin",
+      "cat": "LEARN",
+      "icon": "space",
+      "title": "A spin longer than a year",
+      "teaser": "On this planet one turn takes longer than a whole year. True or false?",
+      "fact": "Venus spins very slowly: one full turn takes 243 Earth days. But it goes around the Sun in only 225 days, so one spin lasts longer than its whole year. It also spins the other way from most planets, so on Venus the Sun rises in the west.",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "One spin of Venus takes longer than its trip around the Sun.",
+            "t": true
+          },
+          {
+            "s": "Venus spins the same way as Earth.",
+            "t": false,
+            "why": "It spins backwards: the Sun rises in the west."
+          },
+          {
+            "s": "A year on Venus is shorter than a year on Earth.",
+            "t": true,
+            "why": "225 days instead of 365."
+          }
+        ]
+      },
+      "pic": "/news/days/2026-12-01/venus-spin.pic"
+    },
+    {
+      "id": "winter-sun",
+      "cat": "LEARN",
+      "icon": "snow",
+      "title": "Cold, but close to the Sun",
+      "teaser": "For weather experts winter starts today. Are we far away from the Sun?",
+      "fact": "Earth is closest to the Sun in early January, about 147 million kilometres away, and farthest in early July, about 152 million. So winter is not about distance. It comes from the tilt of Earth's axis, about 23.5 degrees: in December our half of the planet leans away from the Sun, so days are short and the sunlight comes in low.",
+      "game": {
+        "type": "guess",
+        "q": "By how many degrees is Earth's axis tilted?",
+        "min": 0,
+        "max": 90,
+        "answer": 23.5,
+        "unit": "degrees",
+        "step": 0.5,
+        "decimals": 1
+      },
+      "pic": "/news/days/2026-12-01/winter-sun.pic"
+    }
+  ],
+  "game": {
+    "name": "Chimney Drop",
+    "icon": "house",
+    "how": "Tap to drop a present, tilt to steer it into a chimney. 3 misses and you're out.",
+    "file": "/news/days/2026-12-01.js",
+    "pic": "/news/days/2026-12-01/game.pic"
+  }
+}

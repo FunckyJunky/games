@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <rect y="112" width="440" height="38" fill="#888"/>
+  <g fill="#fff"><rect x="20" y="128" width="40" height="5"/><rect x="100" y="128" width="40" height="5"/><rect x="180" y="128" width="40" height="5"/><rect x="260" y="128" width="40" height="5"/><rect x="340" y="128" width="40" height="5"/></g>
+  <!-- airliner, side view -->
+  <path d="M60 78 Q60 62 84 62 L330 62 Q372 62 388 78 Q372 94 330 94 L84 94 Q60 94 60 78 Z" fill="#ddd" stroke="#000" stroke-width="3"/>
+  <path d="M96 62 L72 18 L102 18 L140 62 Z" fill="#666" stroke="#000" stroke-width="3"/>
+  <path d="M180 84 L240 84 L210 120 L186 120 Z" fill="#999" stroke="#000" stroke-width="3"/>
+  <ellipse cx="226" cy="100" rx="22" ry="9" fill="#555" stroke="#000" stroke-width="2.5"/>
+  <path d="M356 70 L376 70 L384 78 L356 78 Z" fill="#333"/>
+  <g fill="#333"><circle cx="150" cy="74" r="4"/><circle cx="168" cy="74" r="4"/><circle cx="186" cy="74" r="4"/><circle cx="252" cy="74" r="4"/><circle cx="270" cy="74" r="4"/><circle cx="288" cy="74" r="4"/><circle cx="306" cy="74" r="4"/><circle cx="324" cy="74" r="4"/></g>
+  <line x1="120" y1="94" x2="120" y2="112" stroke="#000" stroke-width="4"/><circle cx="120" cy="112" r="6" fill="#000"/>
+  <line x1="350" y1="94" x2="350" y2="112" stroke="#000" stroke-width="4"/><circle cx="350" cy="112" r="6" fill="#000"/>
+  <!-- euro coins -->
+  <g stroke="#000" stroke-width="2.5" font-family="Arial, sans-serif" font-weight="bold" font-size="18" text-anchor="middle">
+    <circle cx="404" cy="30" r="16" fill="#bbb"/><text x="404" y="37" stroke="none">€</text>
+    <circle cx="372" cy="22" r="12" fill="#999"/>
+  </g>
+</svg>

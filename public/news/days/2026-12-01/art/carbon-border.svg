@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <rect y="118" width="440" height="32" fill="#9a9a9a"/>
+  <path d="M0 118 Q40 110 80 118 T160 118 T240 118 T320 118 T400 118 T480 118" fill="none" stroke="#000" stroke-width="2"/>
+  <!-- container ship -->
+  <path d="M30 96 L250 96 L232 126 L48 126 Z" fill="#555" stroke="#000" stroke-width="3"/>
+  <rect x="200" y="58" width="34" height="38" fill="#ddd" stroke="#000" stroke-width="3"/>
+  <rect x="207" y="66" width="8" height="8" fill="#000"/><rect x="219" y="66" width="8" height="8" fill="#000"/>
+  <rect x="56" y="74" width="40" height="22" fill="#bbb" stroke="#000" stroke-width="2.5"/>
+  <rect x="96" y="74" width="40" height="22" fill="#777" stroke="#000" stroke-width="2.5"/>
+  <rect x="136" y="74" width="40" height="22" fill="#bbb" stroke="#000" stroke-width="2.5"/>
+  <rect x="76" y="52" width="40" height="22" fill="#888" stroke="#000" stroke-width="2.5"/>
+  <rect x="116" y="52" width="40" height="22" fill="#ccc" stroke="#000" stroke-width="2.5"/>
+  <!-- steel beams on the quay -->
+  <path d="M290 112 L420 112 L420 100 L290 100 Z" fill="#666" stroke="#000" stroke-width="3"/>
+  <path d="M300 100 L410 100 L410 88 L300 88 Z" fill="#999" stroke="#000" stroke-width="3"/>
+  <path d="M312 88 L398 88 L398 76 L312 76 Z" fill="#666" stroke="#000" stroke-width="3"/>
+  <!-- CO2 cloud with a euro sign -->
+  <path d="M300 54 Q296 30 322 32 Q330 10 356 20 Q378 6 392 28 Q418 26 414 50 Q420 66 398 66 L316 66 Q292 66 300 54 Z" fill="#ddd" stroke="#000" stroke-width="3"/>
+  <text x="357" y="56" font-family="Arial, sans-serif" font-weight="bold" font-size="26" text-anchor="middle">CO2 €</text>
+</svg>

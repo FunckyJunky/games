@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a fingertip-sized pellet -->
+  <ellipse cx="90" cy="54" rx="26" ry="9" fill="#bbb" stroke="#000" stroke-width="3"/>
+  <path d="M64 54 L64 100 Q90 112 116 100 L116 54" fill="#777" stroke="#000" stroke-width="3"/>
+  <ellipse cx="90" cy="54" rx="26" ry="9" fill="#bbb" stroke="#000" stroke-width="3"/>
+  <text x="90" y="136" font-family="Arial, sans-serif" font-weight="bold" font-size="18" text-anchor="middle">1 PELLET</text>
+  <text x="178" y="92" font-family="Arial, sans-serif" font-weight="bold" font-size="44" text-anchor="middle">=</text>
+  <!-- a big heap of coal -->
+  <path d="M220 118 Q250 40 318 34 Q392 40 424 118 Z" fill="#333" stroke="#000" stroke-width="3"/>
+  <g fill="#666"><circle cx="270" cy="84" r="9"/><circle cx="312" cy="62" r="10"/><circle cx="352" cy="88" r="11"/><circle cx="392" cy="104" r="8"/><circle cx="248" cy="108" r="8"/><circle cx="330" cy="104" r="7"/></g>
+  <text x="322" y="140" font-family="Arial, sans-serif" font-weight="bold" font-size="18" text-anchor="middle">1 TONNE OF COAL</text>
+</svg>

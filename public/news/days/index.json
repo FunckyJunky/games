@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-01",
+    "hello": "Talks in Kyiv, a closed border, and winter begins.",
+    "game": "Chimney Drop",
+    "news": [
+      "Zelensky: security guarantees take shape",
+      "Estonia shuts its border with Russia",
+      "Sweden's Kristersson wins a second term",
+      "Groningen says no to a nuclear plant",
+      "Dutch importers pay new EU carbon tax",
+      "Transavia cuts 50 jobs to save money",
+      "New Google switch: no AI training"
+    ]
+  },
+  {
     "date": "2026-11-30",
     "hello": "Fog at Schiphol, Spain turns right, a trial in The Hague.",
     "game": "Fog Landing",
