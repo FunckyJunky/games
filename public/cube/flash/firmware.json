@@ -1,8 +1,8 @@
 {
-  "ver": "1.5.6",
+  "ver": "1.5.7",
   "path": "/cube/flash/cube.bin",
-  "size": 2917856,
-  "md5": "baab123943bb951929683a7007329719",
-  "notes": "1.5.6: works with ERROR-BIOS (hold + at switch-on); its own settings",
-  "date": "2026-12-01T01:51Z"
+  "size": 2920176,
+  "md5": "a0e8db3076058d4a9fae35c571f22824",
+  "notes": "1.5.7: installs a newer ERROR-BIOS by itself (screen off)",
+  "date": "2026-12-01T02:18Z"
 }

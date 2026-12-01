@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.3.3",
+  "ver": "1.3.4",
   "path": "/news/flash/news.bin",
-  "size": 2939488,
-  "md5": "d0b5186eba19b00f23acb7b11b2884a3",
-  "notes": "1.3.3: its own settings (ERROR-BIOS runs other firmwares too)",
-  "date": "2026-12-01T02:05Z"
+  "size": 2941696,
+  "md5": "0ce13d6bf0c1b83c1b45674f76192d22",
+  "notes": "1.3.4: installs a newer ERROR-BIOS by itself (screen off)",
+  "date": "2026-12-01T02:17Z"
 }

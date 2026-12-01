@@ -14,6 +14,12 @@ in that firmware, which has the whole cube to itself. ERROR-DOS look (VT323, gre
   (A:\FIRMWARE\catalog.json, <id>.json), with the downloads: A:\FIRMWARE\<id>.bin + <id>.sd ("ver md5").
 - **LOAD+START:** onto the SD card (when there is one, checked with md5), then into the slot (Update, md5 again),
   then it starts. Without an SD card: straight from error.blue into the slot. Offline: from the SD card.
+- **ALL TO SD (1.1):** the button at the bottom right (when there's WiFi and a card; otherwise WIFI). Every
+  firmware on error.blue onto the SD card, the ones it doesn't have or has older; none is loaded. The WiFi page:
+  tap the WIFI line at the top.
+- **ERROR-BIOS's own update:** it can't write the factory part it runs from, so ERROR-CUBE 1.5.7+ and NEWS-CUBE
+  1.3.4+ do (net/cloud.cpp `doBios()`): screen off, /cube/bios/firmware.json newer than NVS `bios`/`bver` (1.1+
+  writes it at its start; none = 1.0) -> straight into the factory part, md5 checked twice. No USB needed.
 - **Updates of a firmware:** it can't write itself (there's one slot), so it sets NVS `bios`/`do` = `update` and
   restarts into ERROR-BIOS, which loads the newer version (screen dim) and starts it again. A firmware tells
   ERROR-BIOS who it is at every start: NVS `bios`/`cur` (id), `ver`.

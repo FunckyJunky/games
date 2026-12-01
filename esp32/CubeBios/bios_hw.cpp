@@ -328,6 +328,8 @@ void setup() {
   memset(fb, 0, SCR * SCR * 2); hwShow();
   // a firmware asked for its update (often at night, with its screen off): ERROR-BIOS stays dim while it works
   { Preferences b; b.begin("bios", true); bool asked = b.getString("do", "").length() > 0; b.end(); bright(asked ? 8 : 70); }
+  // its own version, for the firmwares: they install a newer ERROR-BIOS (it can't write the part it runs from)
+  { Preferences b; b.begin("bios", false); if (b.getString("bver", "") != BIOS_VERSION) b.putString("bver", BIOS_VERSION); b.end(); }
   uiBegin();
   bright(70);
 }

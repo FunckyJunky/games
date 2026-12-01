@@ -1,9 +1,9 @@
 {
   "name": "ERROR-BIOS",
-  "ver": "1.0",
+  "ver": "1.1",
   "path": "/cube/bios/bios.bin",
-  "size": 1604032,
-  "md5": "de4b5ec8e4bc23d9e2c9926cbeec839c",
-  "notes": "",
-  "date": "2026-12-01T02:05Z"
+  "size": 1605136,
+  "md5": "f780b8fd321ee9ac79e5c4823daca195",
+  "notes": "1.1: ALL TO SD (every firmware onto the SD card); WIFI at the top",
+  "date": "2026-12-01T02:19Z"
 }

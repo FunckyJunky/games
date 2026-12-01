@@ -256,6 +256,32 @@ static bool load(Fw& f) {
   return true;
 }
 
+// ALL TO SD (1.1): every firmware on error.blue onto the SD card (the ones it doesn't have, or has older); none is
+// loaded. Then each starts from the card, also without WiFi.
+static bool allReady() { return hwSd() && hwOnline() && nfw > 0; }
+static void allToSd() {
+  if (!hwSd()) { message("NO SD CARD", "Put a FAT32 card in first.", S_LIST); return; }
+  if (!hwOnline()) { message("NO WIFI", "Connect to WiFi first: tap WIFI at the top.", S_LIST); return; }
+  int need = 0;
+  for (int i = 0; i < nfw; i++) if (fws[i].ver[0] && fws[i].path[0] && strcmp(fws[i].sdVer, fws[i].ver)) need++;
+  if (!need) { message("ALL ON THE SD CARD", "Every firmware is on the card already, the newest of each.", S_LIST); return; }
+  int k = 0, bad = 0;
+  for (int i = 0; i < nfw; i++) {
+    Fw& f = fws[i];
+    if (!f.ver[0] || !f.path[0] || !strcmp(f.sdVer, f.ver)) continue;
+    k++;
+    snprintf(busyT, sizeof(busyT), "%d/%d %s", k, need, f.name);
+    busy(0, "TO THE SD CARD");
+    char bin[64]; snprintf(bin, sizeof(bin), FW_DIR "/%s.bin", f.id);
+    if (!hwDownload(f.path, bin, f.size, f.md5, busy)) { bad++; continue; }
+    char p[64], b[64]; snprintf(p, sizeof(p), FW_DIR "/%s.sd", f.id); int n = snprintf(b, sizeof(b), "%s %s", f.ver, f.md5);
+    hwWriteFile(p, b, n); snprintf(f.sdVer, sizeof(f.sdVer), "%s", f.ver); snprintf(f.sdMd5, sizeof(f.sdMd5), "%s", f.md5);
+  }
+  lastAct = hwMs();
+  if (bad) { char m[64]; snprintf(m, sizeof(m), "%d of %d didn't come. Check the WiFi and try again.", bad, need); message("NOT ALL OF THEM", m, S_LIST); }
+  else message("ALL ON THE SD CARD", "Each one starts from the card now, also without WiFi.", S_LIST);
+}
+
 // ------------------------------------------------------------------ the start
 static int bootY = 86;
 static void bootLine(const char* l, const char* r, uint16_t c) {
@@ -335,9 +361,12 @@ static void drawList() {
     cut(s, 26);
     text(58, y + 34, s, loaded && f.ver[0] && strcmp(f.ver, slotVer) ? (on ? BG : WARN) : d);
   }
-  if (nfw > 4) { char m[16]; snprintf(m, sizeof(m), "%d/%d", sel + 1, nfw); textR(436, y0 + 4 * ROW - 2, m, DIM); }
+  if (nfw > 4) {                                     // where in the list (a bar at the right)
+    int h = 4 * ROW - 4; fill(455, y0, 2, h, DIM);
+    fill(453, y0 + h * top / nfw, 6, h * 4 / nfw, FG);
+  }
   if (slotOk) { char l[32]; Fw* f = slotFw(); snprintf(l, sizeof(l), "START %s", f ? f->name : slotId); cut(l, 16); button(B_LEFT, l, true); }
-  button(B_RIGHT, "WIFI", false);
+  button(B_RIGHT, allReady() ? "ALL TO SD" : "WIFI", false);
 }
 static int rowAt(int y) { int y0 = LY + 40; if (y < y0 || y >= y0 + 4 * ROW) return -1; int i = top + (y - y0) / ROW; return i < nfw ? i : -1; }
 
@@ -474,7 +503,8 @@ void uiTap(int x, int y) {
     int i = rowAt(y);
     if (i >= 0) { sel = i; info = i; scr = S_INFO; return; }
     if (slotOk && inside(B_LEFT, x, y)) { snprintf(busyT, sizeof(busyT), "STARTING"); busy(100, slotId); hwBoot(); return; }
-    if (inside(B_RIGHT, x, y)) { scr = S_WIFI; scan(); return; }
+    if (inside(B_RIGHT, x, y)) { if (allReady()) allToSd(); else { scr = S_WIFI; scan(); } return; }
+    if (y >= LY - 10 && y < LY + 34) { scr = S_WIFI; scan(); return; }      // the WIFI line at the top
   } else if (scr == S_INFO) {
     if (inside(B_LEFT, x, y)) infoGo();
     else if (inside(B_RIGHT, x, y)) scr = S_LIST;

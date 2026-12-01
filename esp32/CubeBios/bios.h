@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define BIOS_VERSION "1.0"
+#define BIOS_VERSION "1.1"
 #define BIOS_HOST "error.blue"
 #define CATALOG_PATH "/cube/bios/catalog.json"
 #define FW_DIR "/sd/FIRMWARE"

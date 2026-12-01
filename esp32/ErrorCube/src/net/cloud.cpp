@@ -16,6 +16,7 @@
 #include <Preferences.h>
 #include <esp_heap_caps.h>
 #include <mbedtls/base64.h>
+#include <MD5Builder.h>
 #include "../ui/ui.h"
 #include "../board/sound.h"
 #include "net.h"
@@ -46,7 +47,7 @@ static String urlEnc(const char* s) {
 }
 
 // ================================================================== the HTTPS worker
-enum { J_ONLINE, J_WHO, J_CHAT, J_SAY, J_FW, J_APPS, J_APPGET, J_FETCH, J_OTA, J_OTAFILE, J_DL, J_OTHER, J_N };
+enum { J_ONLINE, J_WHO, J_CHAT, J_SAY, J_FW, J_APPS, J_APPGET, J_FETCH, J_OTA, J_OTAFILE, J_DL, J_OTHER, J_BIOS, J_N };
 struct Job { uint8_t kind; int id; char* a; char* b; };
 static QueueHandle_t jobs;
 static volatile uint32_t busy = 0;
@@ -394,6 +395,87 @@ static void doOta(const FwInfo& f, const char* what) {
   }
   S.upd = UPD_FAIL; snprintf(S.updMsg, sizeof(S.updMsg), "%s", err); otaFailedAt = millis();
 }
+// ERROR-BIOS's own update (ERROR-CUBE 1.5.7, NEWS-CUBE 1.3.4): ERROR-BIOS runs from the "factory" part and can't
+// write it, so the firmware in its slot does, with the screen off: /cube/bios/firmware.json newer than NVS
+// "bios"/"bver" (ERROR-BIOS 1.1+ writes it; none = 1.0) -> the new one straight into the factory part, 4 KB at a
+// time, checked twice (md5 of the download and of what's in the flash after). A write that goes wrong only costs
+// the menu (hold +): the cube still starts this firmware, and it tries again 6 hours later.
+static void doBios() {
+  const esp_partition_t* fac = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, nullptr);
+  if (!fac || !biosOn()) return;
+  char* body = nullptr; size_t n = 0;
+  int code = request("GET", "/cube/bios/firmware.json", nullptr, &body, &n, 9000, false);
+  FwInfo b = {};
+  if (code == 200 && body) {
+    JsonDocument d;
+    if (!deserializeJson(d, body)) {
+      snprintf(b.ver, sizeof(b.ver), "%s", d["ver"] | ""); snprintf(b.path, sizeof(b.path), "%s", d["path"] | "");
+      snprintf(b.md5, sizeof(b.md5), "%s", d["md5"] | ""); b.size = d["size"] | 0;
+    }
+  }
+  free(body);
+  Preferences p; p.begin("bios", true); String have = p.getString("bver", "1.0"); p.end();
+  if (!b.ver[0] || verCmp(b.ver, have.c_str()) <= 0 || b.path[0] != '/' || b.size < 100000 || b.size > fac->size || strlen(b.md5) != 32) return;
+  printf("[bios] ERROR-BIOS %s -> %s\n", have.c_str(), b.ver);
+  xSemaphoreTake(tlsMx, portMAX_DELAY);
+  linkStepAside();
+  const char* err = nullptr;
+  tlsSetup();
+  http.end();
+  http.useHTTP10(true);
+  String url = String("https://") + CUBE_HOST + b.path;
+  uint8_t* buf = (uint8_t*)malloc(4096);
+  if (!buf) err = "no memory";
+  else if (!http.begin(tls, url)) err = "no connection";
+  else {
+    http.setTimeout(20000);
+    int c = http.GET();
+    if (c != 200) err = "the server said no";
+    else if ((uint32_t)http.getSize() != b.size) err = "wrong size";
+    else {
+      WiFiClient* st = http.getStreamPtr();
+      MD5Builder md; md.begin();
+      uint32_t done = 0, erased = 0, last = millis(); int fill = 0;
+      while (!err && done < b.size) {
+        int a = st->available();
+        int k = a > 0 ? st->read(buf + fill, (4096 - fill) < a ? (4096 - fill) : a) : 0;
+        if (k > 0) {
+          fill += k; last = millis();
+          if (fill == 4096 || done + fill == b.size) {
+            if (done + fill > erased) {                // erase as it goes, a 4 KB sector at a time (as Update does)
+              if (esp_partition_erase_range(fac, erased, 4096) != ESP_OK) { err = "erase failed"; break; }
+              erased += 4096;
+            }
+            if (esp_partition_write(fac, done, buf, fill) != ESP_OK) { err = "write failed"; break; }
+            md.add(buf, fill); done += fill; fill = 0;
+          }
+          vTaskDelay(1); continue;
+        }
+        if (!st->connected() && st->available() <= 0) { err = "broke off"; break; }
+        if (millis() - last > 20000) { err = "too slow"; break; }
+        vTaskDelay(pdMS_TO_TICKS(5));
+      }
+      if (!err) { md.calculate(); if (strcasecmp(md.toString().c_str(), b.md5)) err = "md5 (download)"; }
+      if (!err) {                                      // and what's in the flash now
+        MD5Builder m2; m2.begin();
+        for (uint32_t o = 0; o < b.size && !err; o += 4096) {
+          uint32_t k = b.size - o > 4096 ? 4096 : b.size - o;
+          if (esp_partition_read(fac, o, buf, k) != ESP_OK) err = "read failed"; else m2.add(buf, k);
+        }
+        if (!err) { m2.calculate(); if (strcasecmp(m2.toString().c_str(), b.md5)) err = "md5 (flash)"; }
+      }
+    }
+    http.end();
+  }
+  http.useHTTP10(false);
+  free(buf);
+  if (err) tls.stop();
+  linkYield = false;
+  xSemaphoreGive(tlsMx);
+  if (err) { printf("[bios] ERROR-BIOS %s: %s\n", b.ver, err); return; }
+  Preferences w; w.begin("bios", false); w.putString("bver", b.ver); w.end();
+  printf("[bios] ERROR-BIOS %s is in\n", b.ver);
+}
 static void doOtaFile(const char* path) {
   FILE* f = fopen(path, "rb");
   if (!f) { S.upd = UPD_FAIL; snprintf(S.updMsg, sizeof(S.updMsg), "CAN'T OPEN THE FILE"); return; }
@@ -511,6 +593,7 @@ static void worker(void*) {
       case J_OTA: doOta(fw, nullptr); break;
       case J_OTAFILE: doOtaFile(j.a); break;
       case J_DL: doDownload(j.a, j.b); break;
+      case J_BIOS: doBios(); break;
     }
     if (body) free(body);
     busy &= ~(1u << j.kind);
@@ -1088,6 +1171,11 @@ void cloudStep() {
   if (S.upd == UPD_NEW && cfg.autoUpd && want(J_OTA) && (!otaFailedAt || now - otaFailedAt > 3600000)) {
     // on its own: when nobody is using the cube (screen asleep), or right away from the control page
     if (!uiAwake()) post(J_OTA);
+  }
+  // a newer ERROR-BIOS (when it's on the cube): with the screen off, a minute after WiFi came, then every 6 hours
+  static uint32_t biosAt = 0;
+  if (!uiAwake() && S.upd != UPD_LOADING && now - upAt > 60000 && (!biosAt || now - biosAt > 6 * 3600000u) && want(J_BIOS) && biosOn()) {
+    biosAt = now | 1; post(J_BIOS);
   }
   // the live link
   if (!cfg.link) { if (wsUp) linkDrop(); return; }
