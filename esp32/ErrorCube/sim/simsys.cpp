@@ -163,7 +163,7 @@ int netScanResults(WifiNet* out, int max) {
   for (int i = 0; i < 4 && i < max; i++) { snprintf(out[i].ssid, 33, "%s", N[i]); out[i].rssi = R[i]; out[i].open = i == 2; out[i].saved = i == 0; }
   return 4;
 }
-#if defined(NEWS_SIM) || defined(MUSIC_SIM) || defined(TOLK_SIM)
+#if defined(NEWS_SIM) || defined(MUSIC_SIM) || defined(TOLK_SIM) || defined(LOG_SIM)
 void netJoin(const char* ssid, const char*) { S.net = NET_UP; snprintf(S.ssid, sizeof(S.ssid), "%s", ssid); }
 #elif defined(DREAM_SIM)
 uint32_t simJoinAt = 0;                       // simdream.cpp: connected 2.5 s later (SIM_BADPASS: it fails)

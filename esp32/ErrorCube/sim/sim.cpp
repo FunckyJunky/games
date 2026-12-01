@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string>
 #include <deque>
+#include <vector>
 
 extern uint32_t simNow;
 extern std::string root, appsDir;
@@ -46,6 +47,10 @@ void step(uint32_t ms) {
 #ifdef TOLK_SIM
   extern void tolkLoop();
 #endif
+#ifdef LOG_SIM
+  extern void logLoop(); extern void simMicTick(); extern void fireSimTick();
+  static uint32_t micAt = 0;
+#endif
   while (simNow < end) {
     simNow += 16; simAudioTick(16); for (int k = 0; k < 12; k++) if (!mediaPumpWork()) break; btnPoll(); uiLoop(); uiFrame();
 #ifdef NEWS_SIM
@@ -56,6 +61,11 @@ void step(uint32_t ms) {
 #endif
 #ifdef TOLK_SIM
     tolkLoop();
+#endif
+#ifdef LOG_SIM
+    while (simNow - micAt >= 20) { micAt += 20; simMicTick(); }   // the microphones: a frame every 20 ms
+    fireSimTick();
+    logLoop();
 #endif
   }
 }
@@ -94,6 +104,9 @@ int main(int argc, char** argv) {
   uiOpen(musicStart());
 #elif defined(TOLK_SIM)
   uiOpen(tolkStart());
+#elif defined(LOG_SIM)
+  extern Screen* logStart();
+  uiOpen(logStart());
 #else
   uiOpen(cfg.boot == 0 && cfg.intro ? introScreen() : bootScreen());
 #endif
@@ -125,6 +138,13 @@ int main(int argc, char** argv) {
     else if (!strcmp(cmd, "tilt")) { float x, z; sscanf(line, "%*s %f %f", &x, &z); simTilt[0] = x; simTilt[2] = z; }
     else if (!strcmp(cmd, "accel")) { float x, y, z; sscanf(line, "%*s %f %f %f", &x, &y, &z); simTilt[0] = x; simTilt[1] = y; simTilt[2] = z; }
     else if (!strcmp(cmd, "gyro")) { extern float simGyro[3]; sscanf(line, "%*s %f %f %f", &simGyro[0], &simGyro[1], &simGyro[2]); }
+#ifdef LOG_SIM
+    else if (!strcmp(cmd, "mic")) { extern float simMicDb, simMicDeep, simMicLR; simMicLR = 0; sscanf(line, "%*s %f %f %f", &simMicDb, &simMicDeep, &simMicLR); }   // mic DB DEEP [LR -1..1] (what it hears)
+    else if (!strcmp(cmd, "fire")) { extern bool simFireLit; sscanf(line, "%*s %63s", s); simFireLit = !strcmp(s, "lit"); }
+    else if (!strcmp(cmd, "touch")) { sscanf(line, "%*s %d %d %d", &a, &b, &c); uiTouch(c != 0, a, b); step(20); }   // touch X Y 1|0
+    else if (!strcmp(cmd, "awake")) { printf("awake %d screen %s\n", uiAwake(), uiCurrent() ? uiCurrent()->name() : "-"); }
+    else if (!strcmp(cmd, "sent")) { extern std::vector<std::string> simSent; for (auto& x : simSent) printf("sent %s\n", x.c_str()); }
+#endif
     else if (!strcmp(cmd, "glitch")) { sscanf(line, "%*s %d %d", &a, &b); uiGlitch(a, b); }
     else if (!strcmp(cmd, "dragrec")) {   // a slow drag, recorded
       sscanf(line, "%*s %d %d %d %d", &a, &b, &c, &d);

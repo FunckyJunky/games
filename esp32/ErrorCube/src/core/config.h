@@ -28,10 +28,14 @@
 #if !defined(TOLK_CUBE) && __has_include("../tolk/tolk_config.h")
 #include "../tolk/tolk_config.h"
 #endif
-#if defined(NEWS_CUBE) || defined(MUSIC_CUBE) || defined(TOLK_CUBE)
+// LOG-CUBE (esp32/LogCube): src/log/log_config.h. A piece of wood for the LED matrix's fireplace, its own screens only
+#if !defined(LOG_CUBE) && __has_include("../log/log_config.h")
+#include "../log/log_config.h"
+#endif
+#if defined(NEWS_CUBE) || defined(MUSIC_CUBE) || defined(TOLK_CUBE) || defined(LOG_CUBE)
 #define OWN_UI 1                                    // only its own screens: no ERROR-DOS menu, popups or opening things from afar
 #endif
-#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE) && !defined(MUSIC_CUBE) && !defined(TOLK_CUBE)
+#if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE) && !defined(MUSIC_CUBE) && !defined(TOLK_CUBE) && !defined(LOG_CUBE)
 #define FW_NAME "ERROR-CUBE"
 #define FW_ID "error"                               // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
 #define CUBE_VERSION "1.5.7"

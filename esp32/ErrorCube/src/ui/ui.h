@@ -21,6 +21,9 @@ void uiKey(int key);                     // a button
 // locked (EAR-CUBE, from ERROR-CHAT): the touch screen and all buttons do nothing (only a toast says so).
 // The power chip's own hard off (PWR held 6+ s) still works. Always false in ERROR-CUBE and PICO-CUBE.
 extern volatile bool uiLocked;
+// a touch on the dark screen (no tap-to-wake, no always-on clock): the firmware decides; true = wake up
+// (LOG-CUBE: a double tap). nullptr in the others.
+extern bool (*uiSleepTouch)(int x, int y);
 extern const char* uiLockMsg;
 
 // ------------------------------------------------------------------ layout: a text grid of 30 x 14 cells of 15 x 32

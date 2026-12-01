@@ -1,0 +1,10 @@
+{
+  "name": "LOG-CUBE",
+  "ver": "1.0",
+  "path": "/log/flash/log.bin",
+  "size": 3241360,
+  "md5": "ab146281807a0eabe50a59ac35e915f3",
+  "notes": "LOG-CUBE 1.0: the cube as a piece of wood for the LED matrix's fireplace. Double tap to wake, hold 5 s to throw the wood on, shake to poke, blow softly for glowing embers and harder for roaring flames (left / right mic: the flames bend), fire sounds.",
+  "date": "2026-12-01T23:55Z",
+  "bios": true
+}

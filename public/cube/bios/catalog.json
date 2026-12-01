@@ -8,6 +8,7 @@
     {"id": "ear", "name": "EAR-CUBE", "about": "it listens and writes it down", "info": "/ear/flash/firmware.json"},
     {"id": "dream", "name": "DREAM-CUBE", "about": "what it hears, as little 3D worlds", "info": "/dream/flash/firmware.json"},
     {"id": "music", "name": "MUSIC-CUBE", "about": "MP3s: visualizers, tilt for volume", "info": "/music/flash/firmware.json"},
-    {"id": "tolk", "name": "TOLK-CUBE", "about": "Dutch <-> Ukrainian dictionary, military words", "info": "/tolk/flash/firmware.json"}
+    {"id": "tolk", "name": "TOLK-CUBE", "about": "Dutch <-> Ukrainian dictionary, military words", "info": "/tolk/flash/firmware.json"},
+    {"id": "log", "name": "LOG-CUBE", "about": "wood for the LED matrix's fireplace", "info": "/log/flash/firmware.json"}
   ]
 }

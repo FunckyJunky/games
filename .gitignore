@@ -8,5 +8,7 @@ esp32/CubeBios/build
 esp32/ErrorCube/sim/musicsim
 esp32/MusicCube/build
 esp32/ErrorCube/sim/tolksim
+esp32/ErrorCube/sim/logsim
 tools/tolk/__pycache__
 esp32/TolkCube/build
+esp32/LogCube/build

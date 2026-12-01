@@ -1,0 +1,36 @@
+# LOG-CUBE
+
+The cube (Waveshare ESP32-S3-Touch-AMOLED-2.16) as a piece of wood for the LED matrix's fireplace
+(the matrix's FIREPLACE app, `matrix3d.local/fire`), on the same WiFi. ERROR-BIOS lists it (id `log`); at 3.2 MB it
+goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ERROR-BIOS + LOG-CUBE, keeps WiFi and C:).
+
+- **The screen** is off most of the time (the battery). **Double tap** wakes it (SETTINGS: or one tap).
+- **Hold** a finger on the screen: a ring burns down round it (5 s, SETTINGS 2-10 s), then the wood flies off the
+  cube and falls into the fire on the LEDs (`GET /fw?w=K`; it lights the fire if it was out).
+- **The woodpile:** swipe left / right or - / +: KINDLING, LOG, BIG LOG, PINE CONE, BIRCH, DRIFTWOOD, PAPER, XMAS TREE
+  (the matrix's 8 kinds; each burns its own way).
+- **Shake** = POKE (`/fx?poke=1`): two jolts within 0.7 s (QMI8658), SHAKE 1-5. Also with the screen off.
+- **Blow** into the microphones (`/fx?blow=1&s=S&d=D` every 0.25 s): the ES7210's two mics, deep wind rumble
+  (under ~250 Hz) for most of 160 ms, over the background it learns; BLOW 1-5 sets where a soft breath starts.
+  `s` 1-100 = how hard (24 dB over that = 100): softly the embers glow, harder the flames rise, brighten and
+  flicker. `d` -100..100 = left mic .. right mic: the flames bend away from it (SETTINGS > Microphones: swap).
+  The cube's own low sounds are ignored for a moment; its crackles are high, so they don't count. Screen off too.
+- **Fire sounds** on the cube's speaker: the wood landing (whoosh, thud), pokes, and a crackling fire while it burns
+  on the matrix (screen on, or all the time; livelier with more fuel). SETTINGS > Fire sounds, Volume.
+- **PWR:** screen on / off; twice: SETTINGS; held: off. **SETTINGS** (swipe down / the gear): the matrix's address
+  (`matrix3d.local` by mDNS, or an IP), hold time, shake / blow sensitivity with live meters, wake with one or two
+  taps, screen-off time, light up when used, sounds, brightness, WiFi (picked on the cube), ERROR-BIOS, off.
+- While the screen is on it asks the matrix how the fire is (`/fs`, every 2 s): degrees, minutes left, pieces.
+
+```
+LogCube.ino            setup / loop (as MusicCube.ino: ERROR-BIOS hook, watchdog, low power with the screen off)
+src/log/log_config.h   name, version, FW_ID
+src/log/log.cpp        the screens (the wood, the countdown ring, SETTINGS, WiFi), the buttons, the dark screen's taps
+src/log/sense.cpp      shake (motion sensor) and blow (microphones, its own task)
+src/log/fire_link.cpp  the matrix: mDNS / IP, a queue of requests in a task of its own, /fs
+src/log/mgfx.*, musicfont.h   symlinks to MUSIC-CUBE's drawing kit (Inter)
+src/log/es7210.*       symlinks to EAR-CUBE's microphone chip driver (Apache-2.0)
+src/* (others)         symlinks to ../ErrorCube/src
+```
+Simulator: `sh esp32/ErrorCube/sim/build-log.sh` (extra commands: `mic DB DEEP`, `fire lit|out`, `touch X Y 1|0`,
+`sent`, `awake`; a shake: two `accel` jolts). Build + publish: `tools/log-fwpub.sh "notes"`.

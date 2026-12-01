@@ -128,6 +128,7 @@ static bool deliver(const Ev& e) {
 }
 
 volatile bool uiLocked = false;
+bool (*uiSleepTouch)(int x, int y) = nullptr;
 const char* uiLockMsg = "LOCKED";
 void uiTouch(bool down, int x, int y) {
   uint32_t now = msNow();
@@ -144,6 +145,7 @@ void uiTouch(bool down, int x, int y) {
 #ifdef NEWS_CUBE
     if (!awake) { if (cfg.tapWake) uiWake(); else tSwallow = true; return; }   // TAP WAKES off: touch is off with the screen
 #else
+    if (!awake && uiSleepTouch) { tSwallow = true; if (uiSleepTouch(x, y)) uiWake(); return; }
     if (!awake) { if (cfg.tapWake || aodOn) uiWake(); else tSwallow = true; return; }
 #endif
     uiActivity();
