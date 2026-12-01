@@ -509,7 +509,10 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           for (const k of [0.34, 0.67, 1]) for (const [z, y] of out) pos.push(...at(cz[0] + (z - cz[0]) * k, cz[1] + (y - cz[1]) * k, false, -0.05).toArray());
           for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n);
           for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = 1 + j * n + i, b = 1 + j * n + (i + 1) % n; idx.push(a, a + n, b, b, a + n, b + n); }
-          mesh(pos, idx, noseGlass).renderOrder = 4; } }
+          mesh(pos, idx, noseGlass).renderOrder = 4;
+          { const zm = -GL / 2 + FP, ys = []; for (let i = 0; i < n; i++) { const [z1, y1] = out[i], [z2, y2] = out[(i + 1) % n]; if ((z1 - zm) * (z2 - zm) <= 0 && z1 !== z2) ys.push(y1 + (y2 - y1) * (zm - z1) / (z2 - z1)); }   // the mullion, where the frame used to cross
+            if (ys.length >= 2) { const yb = Math.min(...ys) + 0.01, yt = Math.max(...ys) - 0.01, A = V(sx * (skinX(zm, yb, false) - 0.1), yb, zm), B = V(sx * (skinX(zm, yt, false) - 0.1), yt, zm);
+              beam(A, B, 0.045, 0.035, trim); for (const q of [A, B]) box(0.04, 0.03, 0.16, trim, q.x, q.y + (q === A ? 0.012 : -0.012), zm); } } } }
       { const pts = []; for (let j = 0; j <= 40; j++) pts.push(P(j / 40, TC)); tube(pts, 0.055, darkHull); }   // the ring where the glass ends: every meridian lands on it
       { const capM = trim.clone(); capM.side = THREE.DoubleSide; const R = 8, pos = [], idx = [];   // the nose cap: metal from the ring to the tip, closing the dome
         for (let i = 0; i <= R; i++) { const t = TC + (1 - TC) * Math.sin(i / R * Math.PI / 2); for (let j = 0; j <= NA; j++) { const q = P(j / NA, t); pos.push(q.x, q.y, q.z); } }
@@ -608,9 +611,20 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       const z = -GL / 2 + k * FP, r = MAINK.includes(k) || k === ENGK ? 0.075 : 0.04;
       const a0 = thAt(z, D1 + 0.02, true), a1 = thAt(z, D2 - 0.3, true);
       for (const sx of [-1, 1]) { const pts = []; for (let j = 0; j <= 8; j++) { const [x, y] = sec(z, a0 + (a1 - a0) * j / 8, true, -0.05); pts.push(V(sx * x, y, z)); } tube(pts, r, trim); }
-      const b0 = thAt(z, D2 + 0.02, true), pts = [];
-      for (let j = 0; j <= 12; j++) { const [x, y] = sec(z, b0 + (Math.PI / 2 - b0) * j / 12, true, -0.05); pts.push(V(x, y, z)); }
-      for (let j = 11; j >= 0; j--) { const [x, y] = sec(z, b0 + (Math.PI / 2 - b0) * j / 12, true, -0.05); pts.push(V(-x, y, z)); }
+      const b0 = thAt(z, D2 + 0.02, true), hp = [], up = (ya, n) => { const t0 = thAt(z, ya, true); for (let j = 0; j <= n; j++) { const [x, y] = sec(z, t0 + (Math.PI / 2 - t0) * j / n, true, -0.05); hp.push(V(x, y, z)); } };
+      if (z > SWQ[3][0] - SWR - 0.1 && z < SWQ[1][0] + SWR + 0.1) {   // a side window is in the way: up to it, round its front edge, on up (the drawing)
+        const R2 = SWR + 0.09, K = 6, G = [];   // the window's outline grown by a hand's width, counter-clockwise in (z, y): four corner arcs
+        for (let i = 0; i < 4; i++) { const pv = SWQ[(i + 3) % 4], c = SWQ[i], nx = SWQ[(i + 1) % 4];
+          let a0 = Math.atan2(-(c[0] - pv[0]), c[1] - pv[1]), a1 = Math.atan2(-(nx[0] - c[0]), nx[1] - c[1]); while (a1 < a0) a1 += 2 * Math.PI;
+          for (let k2 = 0; k2 <= K; k2++) { const a = a0 + (a1 - a0) * k2 / K; G.push([c[0] + R2 * Math.cos(a), c[1] + R2 * Math.sin(a)]); } }
+        const at = (q0, q1) => q0[1] + (q1[1] - q0[1]) * (z - q0[0]) / (q1[0] - q0[0]), n1 = K + 1;
+        const yB = at(G[n1 - 1], G[n1]), yT = at(G[3 * n1 - 1], G[3 * n1]);   // where it meets the bottom and the top edge
+        const onWall = ([zz, y]) => V(skinX(zz, y, true) - 0.05, y, zz);
+        for (let j = 0; j <= 4; j++) { const y = D2 + 0.02 + (yB - 0.06 - D2 - 0.02) * j / 4, [x] = sec(z, thAt(z, y, true), true, -0.05); hp.push(V(x, y, z)); }
+        hp.push(onWall([z, yB])); for (let i = n1 - 1; i >= 0; i--) hp.push(onWall(G[i])); for (let i = 4 * n1 - 1; i >= 3 * n1; i--) hp.push(onWall(G[i])); hp.push(onWall([z, yT]));
+        up(yT + 0.06, 9);
+      } else up(D2 + 0.02, 12);
+      const pts = hp.concat(hp.slice(0, -1).reverse().map(q => V(-q.x, q.y, q.z)));   // up the right, over, down the left
       tube(pts, r, trim);
     }
     // a metal edge where each floor meets the wall, and a handrail along both walls of both decks
