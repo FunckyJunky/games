@@ -189,24 +189,27 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     // lights along the ridge inside
     for (let z = -LEN / 2 + 10; z < LEN / 2; z += 20) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 6), glow); l.position.set(0, HGT - 2.4, z); hall.add(l); l.userData.lamp = true; }
   }
-  // the zeppelin's gondola, laid out the way a real airship car is built:
-  //  · semi-monocoque: a riveted duralumin skin on transverse frames every 1.6 m; the windows sit between the frames
-  //  · two decks: the lower one (crew hatch in front, cargo ramp at the back) and the upper one (bridge windscreen,
-  //    lounge windows) at the widest point of the section, where its floor beams also tie the frames together
+  // the zeppelin's gondola, an expedition vessel of the air (painted like a polar research ship: red hull, white top,
+  // a black rubbing strake at the widest point), laid out the way a real airship car is built:
+  //  · semi-monocoque: a riveted duralumin skin on transverse frames every 1.6 m
+  //  · two decks: the lower one (crew hatch in the belly, cargo ramp at the back) and the upper one (the glazed bridge
+  //    in the nose) at the widest point of the section, where its floor beams also tie the frames together
+  //  · expedition kit on the roof: a rack with cases, fuel cans and recovery boards, searchlights, a mast with radar,
+  //    a rigid inflatable boat in its cradle and the crane that launches it
   //  · two main frames take every big load: the excavator legs below and, on top, the suspension fittings
   //    that would bolt the car to the airship's keel. They show outside as belts.
   //  · every opening is framed: a ring round the hatch, jambs and a header (under the floor beams) at the cargo door,
   //    trimmer beams round the stairwell
   // Local: x across, y up from the hangar floor, z along (nose -z, ramp +z).
-  const GZ = -40, GL = 32, GA = 3.2, GB = 2.85, GN = 4, T = 0.18;   // where, length, half width, half height, roundness, wall thickness
+  const GZ = -40, GL = 22.4, GA = 3.2, GB = 2.85, GN = 4, T = 0.18;   // where, length, half width, half height, roundness, wall thickness
   const HB = 4.4, D1 = HB + 0.4, D2 = HB + GB;   // the keel high up on its legs; lower deck (over 0.4 m of floor beams); upper deck at the widest point
-  const FP = 1.6, MAINK = [4, 16], MAIN = MAINK.map(k => -GL / 2 + k * FP), ENGK = 18, ENG = -GL / 2 + ENGK * FP;   // frame pitch; the two main frames; the engine frame
+  const FP = 1.6, MAINK = [3, 11], MAIN = MAINK.map(k => -GL / 2 + k * FP), ENGK = 12, ENG = -GL / 2 + ENGK * FP;   // frame pitch; the two main frames; the engine frame
   const OW = 2.8, OH = 2.05, RUN = 9.0;          // the cargo door at the back (its header sits under the floor beams) and how far the ramp reaches
   const HR = 0.62, HZ = -GL / 2 + 1.25;          // the round crew hatch in the belly, just behind the nose (like a B-17's)
   const SW = { x0: -2.2, x1: -1.15, zt: 1.6, zb: 5.2 };   // the stair: along the left side, rising toward the nose
   const LR = 1.3, LZ0 = HZ + HR + 0.06;          // the boarding ladder hangs from the hatch's back edge and lands this far ahead of it
-  const gA = z => { const t = (z + GL / 2) / 7; if (t < 1) return GA * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))); const r = (GL / 2 - z) / 5; return r < 1 ? GA * (0.84 + 0.16 * r) : GA; };   // round nose, slight boat tail
-  const gB = z => { const t = (z + GL / 2) / 7; return t < 1 ? GB * (0.88 + 0.12 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))) : GB; };   // the roof dips a little at the nose
+  const gA = z => { const t = (z + GL / 2) / 5.5; if (t < 1) return GA * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))); const r = (GL / 2 - z) / 4; return r < 1 ? GA * (0.84 + 0.16 * r) : GA; };   // round nose, slight boat tail
+  const gB = z => { const t = (z + GL / 2) / 5.5; return t < 1 ? GB * (0.88 + 0.12 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))) : GB; };   // the roof dips a little at the nose
   const se = th => { const c = Math.cos(th), s = Math.sin(th); return [Math.sign(c) * Math.abs(c) ** (2 / GN), Math.sign(s) * Math.abs(s) ** (2 / GN)]; };
   const sec = (z, th, inner, grow = 0) => { const [c, sn] = se(th), d = inner ? T : 0, a = gA(z) - d + grow, b = gB(z) - d + grow; return [a * c, HB + d - grow + b * (1 + sn)]; };   // a point on the outer or inner skin
   const thAt = (z, y, inner) => { const d = inner ? T : 0, b = gB(z) - d, s = Math.max(-1, Math.min(1, (y - HB - d) / b - 1)), sn = Math.sign(s) * Math.abs(s) ** (GN / 2); return Math.asin(sn); };   // angle on the section for a height
@@ -234,8 +237,19 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const glassMat = new THREE.MeshStandardMaterial({ map: panes, transparent: true, metalness: 0.4, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
     const pane = new THREE.MeshStandardMaterial({ color: 0x2a4152, transparent: true, opacity: 0.34, metalness: 0.4, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
     // the belly in black heat-shield tiles, like the shuttle: a grid of slightly different tiles
-    const tiles = tex(256, 256, (g, w, h) => { const n = 16, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = 22 + Math.random() * 14 | 0; g.fillStyle = `rgb(${k},${k + 1},${k + 3})`; g.fillRect(i * s, j * s, s, s); } g.strokeStyle = 'rgba(120,126,134,.45)'; g.lineWidth = 1.2; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); } });
-    const tileM = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.82, metalness: 0.05, side: THREE.DoubleSide });
+    // the belly in dark armour plate (ice, rocks, landings), bolted in big panels
+    const tiles = tex(256, 256, (g, w, h) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = 40 + Math.random() * 8 | 0; g.fillStyle = `rgb(${k},${k + 3},${k + 7})`; g.fillRect(i * s, j * s, s, s); }
+      g.strokeStyle = 'rgba(14,16,18,.8)'; g.lineWidth = 3; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
+      g.fillStyle = 'rgba(150,156,162,.55)'; for (let i = 0; i <= n; i++) for (let k = 6; k < w; k += 16) { g.fillRect(i * s - 6, k, 3, 3); g.fillRect(k, i * s - 6, 3, 3); } });
+    const tileM = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide });
+    // the livery: expedition red below the strake, white above, both on riveted panels
+    const paint = (base, line, rivet) => tex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      g.fillStyle = rivet; for (let x = 0; x <= w; x += 64) for (let y = 6; y < h; y += 12) { g.fillRect(x - 5, y, 2, 2); g.fillRect(x + 3, y, 2, 2); } });
+    const redM = new THREE.MeshStandardMaterial({ map: paint('#b3241c', 'rgba(70,10,8,.38)', 'rgba(60,8,6,.4)'), metalness: 0.18, roughness: 0.42, side: THREE.DoubleSide });
+    const whiteM = new THREE.MeshStandardMaterial({ map: paint('#eceeec', 'rgba(110,116,122,.3)', 'rgba(110,116,122,.35)'), metalness: 0.12, roughness: 0.38, side: THREE.DoubleSide });
+    const rubber = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.05, roughness: 0.85 });
+    const orange = new THREE.MeshStandardMaterial({ color: 0xf0611f, metalness: 0.05, roughness: 0.55 });
+    const lensM = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }); zep.userData.lensM = lensM;   // searchlights and headlamps; brighter at night
     const holed = m => { const c = m.clone(); c.customProgramCacheKey = () => 'belly-hatch';   // the same, with the hatch cut out of the belly (outer skin and lining)
       c.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHL = position;');
         sh.fragmentShader = 'varying vec3 vHL;\n' + sh.fragmentShader.replace('void main() {', `void main() { if (vHL.y < ${(HB + 0.3).toFixed(3)} && length(vec2(vHL.x, vHL.z - (${HZ.toFixed(3)}))) < ${HR.toFixed(3)}) discard;`); };
@@ -281,18 +295,25 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         base += (NZ + 1) * (nth + 1);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      return add(new THREE.Mesh(g, mat), [skin, inMat, tileM, inMatH, tileH].includes(mat));
+      return add(new THREE.Mesh(g, mat), [skin, inMat, tileM, inMatH, tileH, redM, whiteM].includes(mat));
     }
-    const TB = z => thAt(z, HB + 0.62 + 0.55 * Math.max(0, 1 - (z + GL / 2) / 5) ** 2, false);   // where the black tiles end: higher round the nose, like the shuttle's
+    const THS = z => thAt(z, D2, false);   // the sheer line: red below, white above
+    const TB = z => thAt(z, HB + 0.62 + 0.55 * Math.max(0, 1 - (z + GL / 2) / 4) ** 2, false);   // where the dark belly armour ends: higher round the nose
     const SEGS = [[-Math.PI / 2, WIN[0][0], 10], [WIN[0][1], WIN[1][0], 6], [WIN[1][1], Math.PI / 2, 12]];
     for (const inner of [false, true]) {
       const zr = inner ? [-GL / 2 + T, GL / 2 - T] : [-GL / 2, GL / 2];
       if (inner) blockers.push(band(-Math.PI / 2, Math.PI / 2, 28, inMatH, 2 * FP, true, 0, ...zr));   // no windows: the lining all round, joints on the frames
-      else blockers.push(band(-Math.PI / 2, TB, 10, tileH, 3.2, false, 0, ...zr), band(TB, Math.PI / 2, 24, skin, 4 * FP, false, 0, ...zr));   // tiles under, riveted skin above
+      else blockers.push(band(-Math.PI / 2, TB, 10, tileH, 3.2, false, 0, ...zr), band(TB, THS, 12, redM, 4 * FP, false, 0, ...zr), band(THS, Math.PI / 2, 16, whiteM, 4 * FP, false, 0, ...zr));   // armour, red, white
     }
-    // outside: trim above and below each window band, a red line where the upper floor is, the main frames as belts, a rubbing strip on the keel
-    band(thAt(0, D2 - 0.05), thAt(0, D2 + 0.05), 1, red, 4, false, 0.012);
-    for (const zm of [...MAIN, ENG]) band(-Math.PI / 2, Math.PI / 2, 28, trim, 4, false, 0.03, zm - 0.24, zm + 0.24);
+    // outside: a heavy rubber rubbing strake round the widest point (along the sides, across the stern; round the nose it is the glass's floor line),
+    // the main frames and the engine frame as gunmetal belts, a rubbing strip on the keel
+    { const pts = [], N = 40, at = (sx, z) => V(sx * (skinX(z, D2) + 0.05), D2, z);
+      for (let i = 0; i <= N; i++) pts.push(at(-1, -GL / 2 + 0.02 + (GL - 0.12) * i / N));
+      for (let i = 1; i < 8; i++) { const x = skinX(GL / 2, D2) + 0.05, a = Math.PI * i / 8; pts.push(V(-x * Math.cos(a), D2, GL / 2 + 0.05 + 0.04 * Math.sin(a))); }
+      for (let i = N; i >= 0; i--) pts.push(at(1, -GL / 2 + 0.02 + (GL - 0.12) * i / N));
+      add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), 160, 0.085, 8), rubber), true); }
+    const gun = new THREE.MeshStandardMaterial({ color: 0x4a5056, metalness: 0.7, roughness: 0.38 });
+    for (const zm of [...MAIN, ENG]) { const g = 0.028, a = zm - 0.16, b = zm + 0.16; band(-Math.PI / 2, TB, 8, tileM, 3.2, false, g, a, b); band(TB, THS, 10, redM, 4 * FP, false, g, a, b); band(THS, Math.PI / 2, 14, whiteM, 4 * FP, false, g, a, b); }   // the frames as raised belts, in the livery
     { const pts = []; for (let i = 0; i <= 30; i++) pts.push(V(0, HB + 0.02, -GL / 2 + 2.2 + (GL - 2.8) * i / 30)); add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.11, 8), blackM), true); }
 
     /* ----- the end walls: front (hatch below, windscreen above) and back (cargo door below, window above) ----- */
@@ -300,13 +321,15 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const rr = ([x0, y0, x1, y1], r) => { const p = new THREE.Path(); p.moveTo(x0 + r, y0); p.lineTo(x1 - r, y0); p.quadraticCurveTo(x1, y0, x1, y0 + r); p.lineTo(x1, y1 - r); p.quadraticCurveTo(x1, y1, x1 - r, y1); p.lineTo(x0 + r, y1); p.quadraticCurveTo(x0, y1, x0, y1 - r); p.lineTo(x0, y0 + r); p.quadraticCurveTo(x0, y0, x0 + r, y0); return p; };
     const polyPath = (pts, P = THREE.Path) => { const p = new P(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
     const AW = [-1.5, D2 + 0.7, 1.5, D2 + 1.7], CG = [-OW / 2, D1, OW / 2, D1 + OH];
-    const lowOutline = (z, inner) => { const o = [], a1 = thAt(z, NY0, inner), N = 30; for (let j = 0; j <= N; j++) { const [x, y] = sec(z, -Math.PI / 2 + (a1 + Math.PI / 2) * j / N, inner); o.push(new THREE.Vector2(x, y)); } for (let j = N; j >= 0; j--) { const [x, y] = sec(z, -Math.PI / 2 + (a1 + Math.PI / 2) * j / N, inner); o.push(new THREE.Vector2(-x, y)); } return o; };   // the front wall below the nose
+    const cutOutline = (z, inner, ya, yb) => { const o = [], a0 = ya == null ? -Math.PI / 2 : thAt(z, ya, inner), a1 = yb == null ? Math.PI / 2 : thAt(z, yb, inner), N = 30;   // the section between two heights
+      for (let j = 0; j <= N; j++) { const [x, y] = sec(z, a0 + (a1 - a0) * j / N, inner); o.push(new THREE.Vector2(x, y)); } for (let j = N; j >= 0; j--) { const [x, y] = sec(z, a0 + (a1 - a0) * j / N, inner); o.push(new THREE.Vector2(-x, y)); } return o; };
+    const lowOutline = (z, inner) => cutOutline(z, inner, null, NY0);   // the front wall below the nose
     const endSkin = skin.clone(); endSkin.metalness = 0.32; endSkin.roughness = 0.42;
-    for (const [z, inner, front] of [[-GL / 2 + T, true, true], [GL / 2, false, false], [GL / 2 - T, true, false]]) {   // (in front, the nose body closes the outside)
-      const sh = new THREE.Shape(front ? lowOutline(z, inner) : outlineAt(z, inner));
-      if (!front) sh.holes.push(rr(CG, 0.02), rr(AW, 0.16));
+    for (const [z, inner, part] of [[-GL / 2 + T, true, 'front'], [GL / 2, false, 'low'], [GL / 2, false, 'high'], [GL / 2 - T, true, 'all']]) {   // (in front, the nose body closes the outside; the stern is red below the strake, white above)
+      const sh = new THREE.Shape(part === 'front' ? lowOutline(z, inner) : part === 'low' ? cutOutline(z, inner, null, D2) : part === 'high' ? cutOutline(z, inner, D2, null) : outlineAt(z, inner));
+      if (part !== 'front' && part !== 'high') sh.holes.push(rr(CG, 0.02)); if (part === 'all' || part === 'high') sh.holes.push(rr(AW, 0.16));
       const g = new THREE.ShapeGeometry(sh, 24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (inner ? 2 * FP : 4 * FP), uv.getY(i) / 4);
-      const m = add(new THREE.Mesh(g, inner ? inMat : endSkin), true); m.position.z = z; blockers.push(m);
+      const m = add(new THREE.Mesh(g, inner ? inMat : part === 'low' ? redM : whiteM), true); m.position.z = z; blockers.push(m);
     }
     for (const z of [-GL / 2, GL / 2]) { const ring = []; for (let j = 0; j <= 32; j++) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 32, false, 0.01); ring.push(V(x, y, z)); } for (let j = 31; j > 0; j--) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 32, false, 0.01); ring.push(V(-x, y, z)); } tube(ring, 0.05, trim, true); }
     // the openings are framed right through the wall
@@ -330,12 +353,18 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           for (let i = 0; i < NT; i++) for (let j = 0; j < nth; j++) { const a = k + i * (nth + 1) + j, b = a + nth + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
           k += (NT + 1) * (nth + 1); }
         return mesh(pos, idx, mat, true); };
-      const aTB = TB(z0); body(-Math.PI / 2, aTB, 10, tileM, 3.2); body(aTB, a1, 8, skin, 4 * FP);
+      const aTB = TB(z0); body(-Math.PI / 2, aTB, 10, tileM, 3.2); body(aTB, a1, 8, redM, 4 * FP);
       for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= NT; i++) { const t = tq(i), c = nc(t), [x, y] = sec(z0, aTB, false); pts.push(V(sx * x * c, NY0 - (NY0 - y) * c, z0 - NL * t)); } tube(pts, 0.02, trim); }   // the edge of the tiles
-      for (let k = 0; k <= 10; k++) { const f = k / 10, pts = []; for (let i = 0; i <= 16; i++) pts.push(P(f, 0.985 * Math.sin(i / 16 * Math.PI / 2))); tube(pts, k % 10 === 0 ? 0.06 : 0.032, k % 10 === 0 ? red : trim); }   // meridians; the two outer ones carry on the red floor line
+      for (let k = 0; k <= 10; k++) { const f = k / 10, pts = []; for (let i = 0; i <= 16; i++) pts.push(P(f, 0.985 * Math.sin(i / 16 * Math.PI / 2))); tube(pts, k % 10 === 0 ? 0.085 : 0.032, k % 10 === 0 ? rubber : trim); }   // meridians; the two outer ones carry the rubbing strake round to the tip
       for (const t of [0.34, 0.62, 0.84]) { const pts = []; for (let j = 0; j <= 40; j++) pts.push(P(j / 40, t)); tube(pts, 0.03, trim); }   // rings
       { const pts = []; for (let j = 0; j <= 48; j++) pts.push(P(j / 48, 0.004)); tube(pts, 0.075, darkHull); }                                 // the heavy frame where the glass meets the car
-      { const tip = add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), darkHull)); tip.position.set(0, NY0, z0 - NL + 0.04); }        // the tip, where the frames meet
+      { const tip = add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), rubber)); tip.position.set(0, NY0, z0 - NL + 0.06); }        // the tip, where the frames meet
+      // two headlamps in the red chin, where a ship has its hawse pipes
+      const chinP = (a, t) => { const [x, y] = sec(z0, a, false), c = nc(t); return V(x * c, NY0 - (NY0 - y) * c, z0 - NL * t); };
+      for (const sx of [-1, 1]) { const a = thAt(z0, NY0 - 0.75, false), t = 0.42, p = chinP(a, t), n = chinP(a + 0.02, t).sub(p).cross(chinP(a, t + 0.02).sub(p)).normalize(); if (n.x < 0) n.negate();
+        p.x *= sx; n.x *= sx; const L = new THREE.Group(); L.position.copy(p).addScaledVector(n, 0.02); L.lookAt(p.clone().addScaledVector(n, 2)); zep.add(L);
+        const bez = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24), chrome); L.add(bez);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.15, 24), lensM); lens.position.z = 0.005; L.add(lens); }
       { const sh = new THREE.Shape(), o = [], N = 30, ao = thAt(z0, NY0, false), ai = thAt(z0, NY0, true);   // the wall's thickness closed where the nose opens into the bridge
         for (let j = 0; j <= N; j++) { const [x, y] = sec(z0, ao + (Math.PI / 2 - ao) * j / N, false); o.push([x, y]); } for (let j = N; j >= 0; j--) { const [x, y] = sec(z0, ao + (Math.PI / 2 - ao) * j / N, false); o.push([-x, y]); }
         for (let j = 0; j <= N; j++) { const [x, y] = sec(z0, ai + (Math.PI / 2 - ai) * j / N, true); o.push([-x, y]); } for (let j = N; j >= 0; j--) { const [x, y] = sec(z0, ai + (Math.PI / 2 - ai) * j / N, true); o.push([x, y]); }
@@ -422,7 +451,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     // lights: downlights between the beams below, a light strip and downlights in the ceiling above
     for (let k = 1; k < GL / FP - 1; k += 2) { const z = -GL / 2 + (k + 0.5) * FP; for (const sx of [-1, 1]) { if (sx < 0 && z > SW.zt - 0.3 && z < SW.zb + 0.3) continue; const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), glow)); dl.position.set(sx * 1.0, D2 - 0.06, z); } }
     const ceil = HB + 2 * GB - T - 0.04;
-    box(0.22, 0.03, GL - 9, glow, 0, ceil, 1.5);
+    box(0.22, 0.03, GL - 7, glow, 0, ceil, 1.0);
     for (let z = -GL / 2 + 8; z < GL / 2 - 1.5; z += 3.2) for (const sx of [-1, 1]) { const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), glow)); dl.position.set(sx * 1.3, ceil - 0.03, z); }
     // the stair: 14 steps against a partition on the left, rising toward the nose; railings round the well upstairs
     { const n = 14, rise = (D2 - D1) / n, run = (SW.zb - SW.zt) / n, w = SW.x1 - SW.x0, cx = (SW.x0 + SW.x1) / 2;
@@ -442,34 +471,118 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
 
     /* ----- on top: the keel fairing and the suspension struts on the main frames (and one between them); nav lights; name ----- */
     const topY = HB + 2 * GB;
-    { // the sail, like a submarine's: the pylon that carries the car under the airship between the main frames, with its masts and planes
-      const zf = -5.8, zr = 0.8, w = 0.46, hS = 1.7, pl = new THREE.Shape(), N = 16;
+    const roofY = (z, x) => { const c = Math.min(1, (Math.abs(x) / gA(z)) ** 2), sn = Math.sqrt(Math.max(0, 1 - c * c)); return HB + gB(z) * (1 + Math.sqrt(sn)); };   // the top of the outer skin at a point
+    const whiteP = new THREE.MeshStandardMaterial({ color: 0xeceeec, metalness: 0.12, roughness: 0.38 }), redP = new THREE.MeshStandardMaterial({ color: 0xb3241c, metalness: 0.18, roughness: 0.42 });
+    const emblem = (field, ring) => tex(256, 256, (g, w, h) => { const c = w / 2; g.clearRect(0, 0, w, h);   // a compass star: the expedition's mark
+      if (field) { g.fillStyle = field; g.fillRect(0, 0, w, h); } else { g.fillStyle = '#1f3a5f'; g.beginPath(); g.arc(c, c, 118, 0, Math.PI * 2); g.fill(); g.strokeStyle = ring; g.lineWidth = 14; g.beginPath(); g.arc(c, c, 110, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = '#ffffff'; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 - Math.PI / 2, r = k % 4 === 0 ? 92 : k % 2 === 0 ? 52 : 20; g[k ? 'lineTo' : 'moveTo'](c + Math.cos(a) * r, c + Math.sin(a) * r); } g.closePath(); g.fill();
+      g.fillStyle = field ? field : '#1f3a5f'; g.beginPath(); g.arc(c, c, 9, 0, Math.PI * 2); g.fill(); });
+    const emblemT = emblem(null, '#b3241c');
+    const searchlight = (x, y, z, s = 1) => {   // a ship's searchlight: drum on a yoke, on a pedestal, looking ahead
+      const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); zep.add(g);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.2, 10), gun); ped.position.y = 0.1; g.add(ped);
+      const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.08), gun); yoke.position.y = 0.2; g.add(yoke);
+      for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.08), gun); arm.position.set(sx * 0.21, 0.32, 0); g.add(arm); }
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.36, 20).rotateX(Math.PI / 2), gun); drum.position.y = 0.4; drum.castShadow = true; g.add(drum);
+      const bz = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.025, 8, 24), chrome); bz.position.set(0, 0.4, -0.18); g.add(bz);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.155, 24), lensM); lens.position.set(0, 0.4, -0.185); lens.rotation.y = Math.PI; g.add(lens);
+      return g; };
+    { // the sail, like a submarine's: the pylon that carries the car under the airship between the main frames. Painted like a ship's funnel
+      // (white, a red band, a black top, the expedition's mark) and carrying the mast: radar, searchlights, satellite dome, antennas
+      const zf = -4.4, zr = 0.4, w = 0.46, hS = 1.7, pl = new THREE.Shape(), N = 16;
       for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + Math.PI * i / N; const x = Math.sin(a) * w, z = zf + 1.3 - Math.cos(a) * 1.3; i ? pl.lineTo(x, -z) : pl.moveTo(x, -z); }
       pl.quadraticCurveTo(w * 0.95, -(zr - 2.2), 0.04, -zr); pl.lineTo(-0.04, -zr); pl.quadraticCurveTo(-w * 0.95, -(zr - 2.2), -w, -(zf + 1.3));
-      const sail = add(new THREE.Mesh(new THREE.ExtrudeGeometry(pl, { depth: hS, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 12 }).rotateX(-Math.PI / 2), darkHull), true); sail.position.y = topY - 0.12;
-      for (const sx of [-1, 1]) { const pln = add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.07, 0.7), darkHull), true); pln.position.set(sx * (w + 0.5), topY + 1.0, zf + 1.6); }   // fairwater planes
-      const topS = topY - 0.12 + hS + 0.06;
-      for (const [x, z, r, hh] of [[0, zf + 1.2, 0.07, 1.3], [0.12, zf + 2.3, 0.05, 1.8], [-0.1, zf + 3.4, 0.09, 0.9]]) { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, hh, 10), trim)); m.position.set(x, topS + hh / 2, z); }
-      const rad = add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.5 }))); rad.position.set(-0.1, topS + 0.95, zf + 3.4);
-      const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.9, 10), trim)); st.position.set(0, topS + 0.45, (zf + zr) / 2);
+      const y0 = topY - 0.12, ex = (d, mat, yb) => { const m = add(new THREE.Mesh(new THREE.ExtrudeGeometry(pl, { depth: d, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2, curveSegments: 12 }).rotateX(-Math.PI / 2), mat), true); m.position.y = yb; return m; };
+      ex(0.92, whiteP, y0); ex(0.36, redP, y0 + 0.99); ex(hS - 1.42, blackM, y0 + 1.42);
+      for (const sx of [-1, 1]) { const pln = add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.62), gun), true); pln.position.set(sx * (w + 0.5), y0 + 0.62, zf + 1.6);   // fairwater planes
+        const em = add(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshStandardMaterial({ map: emblemT, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }))); em.position.set(sx * (w + 0.045), y0 + 0.36, zf + 2.35); em.rotation.y = sx * Math.PI / 2; }
+      const topS = y0 + hS + 0.035;
+      { const ped = add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.42, 12), gun)); ped.position.set(0, topS + 0.21, zf + 0.6);   // the radar: a scanner bar turning on its pedestal
+        const rad = new THREE.Group(); rad.position.set(0, topS + 0.5, zf + 0.6); zep.add(rad); zep.userData.radar = rad;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.16), whiteP); bar.castShadow = true; rad.add(bar); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), gun); hub.position.y = -0.06; rad.add(hub); }
+      for (const sx of [-1, 1]) searchlight(sx * 0.27, topS, zf + 1.35);
+      { const mz = zf + 2.05, mt = topS + 2.3; const mast = add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 2.3, 10), gun), true); mast.position.set(0, topS + 1.15, mz);   // the mast and its yard
+        const yard = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.06), gun)); yard.position.set(0, topS + 1.7, mz);
+        for (const sx of [-1, 1]) { const wp = add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 1.2, 6), blackM)); wp.position.set(sx * 0.7, topS + 2.3, mz); }   // whips
+        const an = new THREE.Group(); an.position.set(0, mt + 0.06, mz); zep.add(an); zep.userData.anemo = an;   // the anemometer
+        an.add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6), gun));
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3, arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 5).rotateZ(Math.PI / 2), gun); arm.position.set(Math.cos(a) * 0.1, 0.05, Math.sin(a) * 0.1); arm.rotation.y = -a; an.add(arm);
+          const cup = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6, 0, Math.PI), whiteP); cup.position.set(Math.cos(a) * 0.2, 0.05, Math.sin(a) * 0.2); cup.rotation.y = -a; an.add(cup); } }
+      { const pd = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.22, 12), gun)); pd.position.set(0, topS + 0.11, zf + 3.05);   // the satellite dome
+        const dome = add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), whiteP), true); dome.position.set(0, topS + 0.47, zf + 3.05); }
+      for (const sx of [-1, 1]) { const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), gun)); st.position.set(sx * 0.12, topS + 0.1, zf + 3.75); const mu = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), whiteP)); mu.position.set(sx * 0.12, topS + 0.2, zf + 3.75); }   // GPS
     }
     for (const z of MAIN) { const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.6, 10), trim)); st.position.set(0, topY + 0.8, z); const lug = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 10).rotateZ(Math.PI / 2), blackM)); lug.position.set(0, topY + 1.6, z); }   // suspension struts on the main frames
-    // a walkway on the roof, rig style: grating and rails, fore and aft of the sail
-    for (const [z0, z1] of [[-GL / 2 + 4.5, -6.3], [1.3, GL / 2 - 0.6]]) {
-      const gm = grateM.clone(); gm.map = grate.clone(); gm.map.repeat.set(1.5, (z1 - z0) / 0.8); gm.map.needsUpdate = true; const gw = add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, z1 - z0), gm), true); gw.position.set(0, topY + 0.03, (z0 + z1) / 2);
-      for (const sx of [-1, 1]) { for (const hh of [1.0, 0.5]) tube([V(sx * 0.62, topY + hh, z0), V(sx * 0.62, topY + hh, z1)], hh > 0.9 ? 0.028 : 0.02, yellow);
-        for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / Math.max(1, Math.round((z1 - z0) / FP))) { const p = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 8), yellow)); p.position.set(sx * 0.62, topY + 0.5, z); } }
+    { // the expedition roof rack, forward: hard cases, fuel cans, a coil of rope, recovery boards on its side and a light bar across its front
+      const z0 = -8.5, z1 = -4.75, xw = 1.05, yr = topY + 0.34, yf = topY + 0.1;
+      for (const x of [-xw, xw]) for (const z of [z0, (z0 + z1) / 2, z1]) { const y = roofY(z, x); rod(V(x, y, z), V(x, yr, z), 0.03, blackM); }
+      for (const [a, b] of [[V(-xw, yr, z0), V(xw, yr, z0)], [V(xw, yr, z0), V(xw, yr, z1)], [V(xw, yr, z1), V(-xw, yr, z1)], [V(-xw, yr, z1), V(-xw, yr, z0)]]) rod(a, b, 0.03, blackM);
+      for (let z = z0 + 0.3; z < z1; z += 0.62) box(2 * xw, 0.04, 0.07, blackM, 0, yf - 0.02, z);   // crossbars the load sits on
+      const caseM = c => new THREE.MeshStandardMaterial({ color: c, metalness: 0.08, roughness: 0.6 });
+      const cs = (x, z, w, h, d, m) => { box(w, h, d, m, x, yf + h / 2, z, true); box(w + 0.02, 0.03, d + 0.02, blackM, x, yf + h * 0.78, z); for (const sx of [-0.25, 0.25]) box(0.06, 0.07, 0.02, chrome, x + sx * w, yf + h * 0.78, z - d / 2 - 0.01); };   // a hard case: lid line, latches
+      const oC = caseM(0xf0611f), gC = caseM(0x5b6168), lC = caseM(0x5a6236);
+      cs(-0.58, -8.05, 0.72, 0.42, 0.55, oC); cs(-0.58, -7.4, 0.72, 0.42, 0.55, oC); cs(-0.58, -6.75, 0.72, 0.36, 0.5, gC);
+      cs(0.58, -8.05, 0.72, 0.48, 0.6, gC); cs(0.58, -7.35, 0.72, 0.48, 0.6, gC); cs(0.58, -6.6, 0.72, 0.36, 0.55, lC);
+      for (const [x, m] of [[-0.55, lC], [0.55, redP]]) for (let k = 0; k < (x < 0 ? 4 : 2); k++) { const z = -6.1 + k * 0.22; box(0.34, 0.46, 0.17, m, x, yf + 0.23, z, true); box(0.06, 0.06, 0.05, gun, x + 0.1, yf + 0.49, z); }   // jerrycans
+      { const rope = add(new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.065, 8, 24).rotateX(Math.PI / 2), caseM(0xc9a76a)), true); rope.position.set(0.58, yf + 0.07, -5.2);
+        const r2 = add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 24).rotateX(Math.PI / 2), caseM(0xb89559))); r2.position.set(0.58, yf + 0.19, -5.2); }
+      const boards = tex(256, 64, (g, w, h) => { g.fillStyle = '#f07a1a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c55a0c'; for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x + (y % 32 ? 8 : 0), y, 4, 0, Math.PI * 2); g.fill(); } });
+      for (const [z, dy] of [[-7.55, 0], [-5.8, 0]]) { const b = add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 1.15), new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7 })), true); b.position.set(-(xw + 0.05), yr - 0.13 + dy, z); }   // recovery boards
+      for (const z of [-7.7, -6.2]) for (const sx of [-1, 1]) box(0.03, 0.03, 0.03, chrome, sx * (xw + 0.04), yr - 0.02, z);
+      // the light bar
+      const yl = yr + 0.42; for (const sx of [-1, 1]) rod(V(sx * xw, yr, z0), V(sx * xw, yl, z0 - 0.05), 0.028, blackM); rod(V(-xw, yl, z0 - 0.05), V(xw, yl, z0 - 0.05), 0.035, blackM);
+      for (const x of [-0.72, -0.24, 0.24, 0.72]) { box(0.26, 0.17, 0.13, blackM, x, yl + 0.1, z0 - 0.06); const l = add(new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.13), lensM)); l.position.set(x, yl + 0.1, z0 - 0.13); l.rotation.y = Math.PI; }
     }
-    { // a pedestal crane aft, to lift cargo up the ramp
-      const cx = -1.5, cz = GL / 2 - 2.2, base = topY - 0.05;
-      const ped = add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 1.1, 14), yellow), true); ped.position.set(cx, base + 0.55, cz);
+    // the walkway aft, rig style (grating, rails), along the left of the boat
+    { const z0 = 0.9, z1 = GL / 2 - 0.5, xc = -1.05;
+      const gm = grateM.clone(); gm.map = grate.clone(); gm.map.repeat.set(1, (z1 - z0) / 0.8); gm.map.needsUpdate = true; const gw = add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, z1 - z0), gm), true); gw.position.set(xc, topY + 0.02, (z0 + z1) / 2);
+      for (const [x, hs, e] of [[xc - 0.45, [1.0, 0.5], z1 - 0.5], [xc + 0.45, [1.0], z1]]) { for (const hh of hs) tube([V(x, topY + hh, z0), V(x, topY + hh, e)], hh > 0.9 ? 0.028 : 0.02, yellow);
+        const n = Math.max(1, Math.round((e - z0) / FP)); for (let i = 0; i <= n; i++) { const z = z0 + (e - z0) * i / n, y = roofY(z, x), p = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, topY + 1.0 - y, 8), yellow)); p.position.set(x, (y + topY + 1.0) / 2, z); } }
+    }
+    { // a rigid inflatable boat in its cradle on the roof: orange tubes, a grey deep-V hull, a console, an outboard; lashed down
+      const bx = 0.95, bz = 3.45, by = topY + 0.24, b = new THREE.Group(); b.position.set(bx, by, bz); zep.add(b);
+      const hullG = new THREE.BoxGeometry(1.16, 0.36, 3.7, 2, 1, 8), hp = hullG.attributes.position;
+      for (let i = 0; i < hp.count; i++) { let x = hp.getX(i), y = hp.getY(i); const z = hp.getZ(i), f = Math.max(0, Math.min(1, (-0.5 - z) / 1.35));
+        if (y < 0 && Math.abs(x) > 0.1) y += 0.16; x *= 1 - 0.88 * f * f; if (y < 0) y += 0.24 * f; hp.setXYZ(i, x, y + 0.18, z); }
+      hullG.computeVertexNormals(); const hull = new THREE.Mesh(hullG, gun); hull.castShadow = true; b.add(hull);
+      const path = [[-0.62, 1.86], [-0.63, 0.4], [-0.6, -0.9], [-0.45, -1.55], [-0.22, -1.93], [0, -2.03], [0.22, -1.93], [0.45, -1.55], [0.6, -0.9], [0.63, 0.4], [0.62, 1.86]].map(([x, z]) => V(x, 0.46, z));
+      const tubeM = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 64, 0.24, 14), orange); tubeM.castShadow = true; b.add(tubeM);
+      for (const sx of [-1, 1]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), orange); cap.scale.z = 0.7; cap.position.set(sx * 0.62, 0.46, 1.86); b.add(cap);
+        const rub = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.slice(sx < 0 ? 0 : 6, sx < 0 ? 5 : 11).map(p => p.clone().add(V(Math.sign(p.x) * 0.235, -0.04, 0)))), 24, 0.035, 6), blackM); b.add(rub); }
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.04, 3.3), new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.8 })); fl.position.set(0, 0.34, 0.15); b.add(fl);
+      const con = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.42), whiteP); con.position.set(0, 0.62, 0.15); b.add(con);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.26), pane); scr.position.set(0, 1.0, -0.02); scr.rotation.x = -0.35; b.add(scr);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.5), blackM); seat.position.set(0, 0.54, 0.85); b.add(seat);
+      const om = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.42), blackM); om.position.set(0, 0.62, 2.05); b.add(om);   // the outboard
+      const omc = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.12, 0.43), whiteP); omc.position.set(0, 0.92, 2.05); b.add(omc);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.14), blackM); sh.position.set(0, 0.2, 2.12); b.add(sh);
+      for (const z of [-0.9, 1.1]) for (const sx of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.4), blackM)); c.position.set(bx + sx * 0.38, by - 0.06, bz + z); }   // the cradle's chocks
+      for (const z of [-0.6, 1.0]) { const pts = [[-0.98, -0.2], [-0.86, 0.5], [-0.5, 0.74], [0, 0.78], [0.5, 0.74], [0.86, 0.5], [0.98, -0.2]].map(([x, y]) => V(x, y, z)); const st = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 5), yellow); b.add(st); }   // lashings
+      zep.userData.boat = { g: b, x: bx, y: by, z: bz };
+    }
+    { // the deck crane aft, on the right: boom lowered forward over the boat, its hook in the boat's lifting sling, ready to swing it out
+      const cx = 1.3, cz = GL / 2 - 2.3, base = topY - 0.05, B = zep.userData.boat;
+      const ped = add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 1.1, 14), yellow), true); ped.position.set(cx, base + 0.55, cz);
       const cab = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 1.2), yellow), true); cab.position.set(cx, base + 1.48, cz);
-      const win = add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.5), pane)); win.position.set(cx, base + 1.58, cz + 0.36);
-      const root = V(cx + 0.15, base + 1.6, cz + 0.4), tip = V(cx + 1.2, base + 4.6, cz + 5.6);
+      const win = add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.5), pane)); win.position.set(cx, base + 1.58, cz - 0.36);
+      const root = V(cx - 0.05, base + 1.65, cz - 0.4), tip = V(B.x, base + 3.1, B.z - 0.2);
       for (const dx of [-0.16, 0.16]) beam(V(root.x + dx, root.y, root.z), V(tip.x + dx * 0.4, tip.y, tip.z), 0.08, 0.08, yellow);   // a lattice boom: two chords, braced
       for (let t = 0.08; t < 0.95; t += 0.14) { const a = root.clone().lerp(tip, t), b = root.clone().lerp(tip, t + 0.07); beam(V(a.x - 0.16 * (1 - t * 0.6), a.y, a.z), V(b.x + 0.16 * (1 - t * 0.6), b.y, b.z), 0.035, 0.035, yellow); }
-      rod(V(cx, base + 1.9, cz - 0.4), tip, 0.015, blackM);   // the luffing wire
-      rod(tip, V(tip.x, tip.y - 2.6, tip.z), 0.012, blackM); const hook = add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.16), hazardM)); hook.position.set(tip.x, tip.y - 2.75, tip.z);
+      rod(V(cx, base + 2.0, cz + 0.45), tip, 0.015, blackM);   // the luffing wire
+      const hy = B.y + 1.55; rod(tip, V(tip.x, hy + 0.15, tip.z), 0.012, blackM); const hook = add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.16), hazardM)); hook.position.set(tip.x, hy, tip.z);
+      for (const [dx, dz] of [[-0.5, -1.2], [0.5, -1.2], [-0.5, 1.4], [0.5, 1.4]]) rod(V(tip.x, hy - 0.14, tip.z), V(B.x + dx, B.y + 0.6, B.z + dz), 0.008, blackM);   // the sling
+    }
+    { // a ladder up the left side, aft, from the strake to the walkway; standing off the skin on brackets
+      const zl = GL / 2 - 0.62, N = 28, a0 = thAt(zl, HB + 1.1, false), a1 = thAt(zl, roofY(zl, 1.6), false), rail = [[], []], P = [];
+      for (let j = 0; j <= N; j++) { const a = a0 + (a1 - a0) * j / N, [x, y] = sec(zl, a, false, 0.2); P.push([-x, y]); rail[0].push(V(-x, y, zl - 0.22)); rail[1].push(V(-x, y, zl + 0.22)); }
+      for (const r of rail) tube(r, 0.025, chrome);
+      let acc = 0; for (let j = 1; j <= N; j++) { const d = Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); acc += d; if (acc >= 0.3) { acc = 0; const rg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 6).rotateX(Math.PI / 2), chrome)); rg.position.set(P[j][0], P[j][1], zl); } }
+      for (const j of [0, 9, 18, N]) { const a = a0 + (a1 - a0) * j / N, [x0, y0] = sec(zl, a, false), [x1, y1] = sec(zl, a, false, 0.2); for (const dz of [-0.22, 0.22]) rod(V(-x0, y0, zl + dz), V(-x1, y1, zl + dz), 0.02, gun); }
+    }
+    { // the ensign staff at the stern, with the expedition's flag
+      const fz = GL / 2 - 0.35, y = roofY(fz, 0); rod(V(0, y, fz), V(0, y + 2.0, fz + 0.12), 0.025, gun);
+      const flagT = emblem('#b3241c'); const fg = new THREE.PlaneGeometry(0.9, 0.6, 8, 1), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) fp.setZ(i, 0.06 * Math.sin((fp.getX(i) + 0.45) * 5));
+      const flag = add(new THREE.Mesh(fg.translate(0.45, 0, 0).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: flagT, roughness: 0.8, side: THREE.DoubleSide }))); flag.position.set(0, y + 1.65, fz + 0.1); zep.userData.flag = flag;
     }
     { // propulsion, airship style: two ducted propellers on outriggers from the engine frame, at the upper floor beams
       const props = []; zep.userData.props = props;
@@ -490,9 +603,14 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     for (const [m, sx] of [[navR, -1], [navG, 1]]) { const z = -GL / 2 + 1.2, y = HB + gB(z) * 1.9, n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), m)); n.position.set(sx * (skinX(z, y) + 0.05), y, z); }
     { const n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), navW)); n.position.set(0, topY - 0.1, GL / 2 + 0.06); }
     zep.userData.nav = [navR, navG, navW];
-    const name = tex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#20262d'; g.font = '900 64px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LZ 130', w / 2, h / 2 + 4); });
-    name.wrapS = name.wrapT = THREE.ClampToEdgeWrapping;
-    for (const sx of [-1, 1]) { const z = -5.6, y = D2 + 0.42, a = skinTilt(z, y), p = add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.46), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); p.position.set(sx * (skinX(z, y) + 0.04 * Math.cos(a)), y - 0.04 * Math.sin(a), z); p.rotation.order = 'YXZ'; p.rotation.set(a, sx * Math.PI / 2, 0); }
+    const lettering = (text, color, font, w = 1024, h = 128) => { const t = tex(w, h, (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = color; g.letterSpacing = '4px'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        let px = H * 0.86; g.font = font.replace('#', px + 'px'); const m = g.measureText(text).width; if (m > W * 0.94) { px *= W * 0.94 / m; g.font = font.replace('#', px + 'px'); } g.fillText(text, W / 2, H / 2 + 3); });   // as big as fits
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+    const decal = (t, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const onSide = (m, sx, z, y) => { const a = skinTilt(z, y); m.position.set(sx * (skinX(z, y) + 0.03 * Math.cos(a)), y - 0.03 * Math.sin(a), z); m.rotation.order = 'YXZ'; m.rotation.set(a, sx * Math.PI / 2, 0); add(m); };
+    const nameT = lettering('PATHFINDER', '#ffffff', '900 # "Arial Black", Impact, system-ui, sans-serif', 1024, 164), regT = lettering('LZ 130', '#20262d', '800 # system-ui, "Segoe UI", sans-serif', 512, 128);
+    for (const sx of [-1, 1]) { onSide(decal(nameT, 5.6, 0.9), sx, -1.2, D2 - 0.95); onSide(decal(regT, 1.9, 0.48), sx, -4.8, D2 + 0.66); }   // the name on the red, the registration up front on the white
+    { const st = decal(lettering('PATHFINDER', '#b3241c', '900 # "Arial Black", Impact, system-ui, sans-serif'), 2.6, 0.32); st.position.set(0, D2 + 2.05, GL / 2 + 0.015); add(st); }   // and on the stern, over the window
 
     /* ----- four excavator legs on the main frames: boom on a hip pin at the lower floor beams (they tie left and right together),
              boom cylinder from a bracket under the bilge, stick on the knee with a crank above it, stick cylinder from the top of the boom ----- */
@@ -688,6 +806,10 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     winMat.emissiveIntensity = S.hangar.lights !== false ? 1.4 * night : 0;
     if (zep.visible) {
       for (const [i, pr] of (zep.userData.props || []).entries()) pr.rotation.z += (i ? -1 : 1) * dt * 2.2;   // idling
+      if (zep.userData.radar) zep.userData.radar.rotation.y -= dt * 2.6;   // the radar sweeps, the anemometer turns, the flag stirs
+      if (zep.userData.anemo) zep.userData.anemo.rotation.y += dt * 5.5;
+      if (zep.userData.flag) zep.userData.flag.rotation.y = 0.12 * Math.sin(now / 900);
+      zep.userData.lensM.color.setHex(0xfff4dc).multiplyScalar(S.hangar.lights !== false ? 0.55 + 1.5 * night : 0.3);
       hatch.open += (hatch.want - hatch.open) * Math.min(1, dt * 1.6); if (Math.abs(hatch.want - hatch.open) < 0.002) hatch.open = hatch.want;
       const e = hatch.open * hatch.open * (3 - 2 * hatch.open); zep.userData.hinge.rotation.z = 1.62 * e; zep.userData.hatchWheel.rotation.y = e * Math.PI * 1.5;   // the door swings down on its hinge
       const lad = zep.userData.ladder, le = Math.max(0, Math.min(1, (hatch.open - 0.25) / 0.75)); lad.g.rotation.x = lad.out * le * le * (3 - 2 * le);   // the ladder follows the door
