@@ -253,12 +253,6 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   const RD_GL = `float gS(float u) { return pow(sin(clamp(u, 0.0, 1.0) * 1.5707963), 1.25); }\nfloat gRD(float t) { return (t <= ${GTA.toFixed(5)} || t >= ${GTF.toFixed(5)}) ? 0.0 : ${GDM.toFixed(5)} * gS((t - (${GTA.toFixed(5)})) / ${(GT1 - GTA).toFixed(5)}) * gS((${GTF.toFixed(5)} - t) / ${(GTF - GT2).toFixed(5)}); }\n`;
   // the windows in the upper deck's sides (the drawing): this quad in (z, y), grown by SWR to round it; its front edge leans like the glass's edge
   const SWR = 0.1, SWQ = [[-9.87, 8.55], [-8.52, 8.55], [-8.52, 9.11], [-10.0, 8.98]];
-  // the spiral stair down from the front of the bridge (the drawing): its column, the well's radius, the treads' reach; a landing at deck height
-  // over SPLA, then 13 treads, SPD each, turning inward as they go down; SPA0 is where the landing starts (it faces aft, to the bridge)
-  const SPX = 1.55, SPZ = -10.0, SPW = 0.78, SPR = 0.72, SPRISE = (D2 - D1) / 14, SPA0 = -20 * D2R, SPLA = 40 * D2R, SPD = 220 / 13 * D2R;
-  const spRel = (gz, gx) => { const a = Math.atan2(gx - SPX, gz - SPZ) - SPA0, t = 2 * Math.PI; return ((a % t) + t) % t; };   // the angle round it from the landing's start
-  const inSpiral = (gz, gx) => Math.hypot(gx - SPX, gz - SPZ) < SPW;
-  const spiralH = (gz, gx) => { const rel = spRel(gz, gx); if (rel < SPLA) return D2; const k = 1 + Math.floor((rel - SPLA) / SPD); return k <= 13 ? D2 - k * SPRISE : null; };   // the tread under you (null: over the open part)
   const tongueW = gz => TW1 + (TW0 - TW1) * Math.min(1, Math.max(0, (gz - TZT) / (TZE - TZT)));   // its half width along it (straight taper)
   // the nose body is hollow and open to the lower deck: its half width at a height (outer skin; -1: outside it), and the inner lining's
   const chinX = (gz, y) => { const t = (-GL / 2 - gz) / NL; if (t < 0 || t > 1) return -1; const c = nc(t); if (c < 1e-3) return -1; const ys = NY0 - (NY0 - y) / c; if (ys < HB) return -1; return skinX(-GL / 2, Math.min(ys, NY0)) * nwf(t); };
@@ -612,35 +606,12 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     { const N = 12, pts = []; for (let i = 0; i <= N; i++) { const t = CHT * i / N, w = chinIn(t, D1 + 0.02) - 0.03; pts.push([Math.max(0.02, w), -(-GL / 2 + T + 0.03 - CNL * t)]); }   // the lower deck runs on into the nose body
       const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); for (let i = pts.length - 1; i >= 0; i--) sh.lineTo(-pts[i][0], pts[i][1]);
       const cf = add(new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), deckM)); cf.position.y = D1 + 0.003; cf.receiveShadow = true; }
-    { const sh = outline(D2 + 0.02, true); sh.holes.push(well(true)); { const c = new THREE.Path(); c.absarc(SPX, -SPZ, SPW, 0, Math.PI * 2, true); sh.holes.push(c); } const d2 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2), deckM)); d2.position.y = D2; d2.receiveShadow = true; }
-    { const sh = outline(D2 - 0.04, false); sh.holes.push(well(false)); { const c = new THREE.Path(); c.absarc(SPX, SPZ, SPW, 0, Math.PI * 2, true); sh.holes.push(c); } const c = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(Math.PI / 2), inMat)); c.position.y = D2 - 0.04; }   // the lower deck's ceiling
-    /* ----- the spiral stair down from the front of the bridge (the drawing): on the right, a landing at deck height, then 13 treads round a
-             central column, turning inward as it goes down (aft-outer at the top, past the wall side and the nose, to the inner side at the
-             foot); a helical handrail on its outside, a railing round the well upstairs ----- */
-    { const sector = (a0, a1, r0, r1, n = 10) => { const s = new THREE.Shape(); for (let i = 0; i <= n; i++) { const a = SPA0 + a0 + (a1 - a0) * i / n; s[i ? 'lineTo' : 'moveTo'](r1 * Math.sin(a), -r1 * Math.cos(a)); }
-        for (let i = n; i >= 0; i--) { const a = SPA0 + a0 + (a1 - a0) * i / n; s.lineTo(r0 * Math.sin(a), -r0 * Math.cos(a)); } s.closePath(); return s; };   // (x, -z) about the column
-      const slab = (shape, top, mat, th = 0.045) => { const g = new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2); const m = add(new THREE.Mesh(g, mat), true); m.position.set(SPX, top - th, SPZ); return m; };
-      slab(sector(0, SPLA, 0.07, SPW), D2 + 0.002, deckM);   // the landing
-      for (let k = 1; k <= 13; k++) { const a0 = SPLA + (k - 1) * SPD - 0.02, a1 = SPLA + k * SPD + 0.02; slab(sector(a0, a1, 0.07, SPR), D2 - k * SPRISE, deckM);
-        slab(sector(a1 - 0.05, a1 + 0.01, 0.07, SPR, 2), D2 - k * SPRISE + 0.004, trim, 0.008); }   // treads, a metal nosing on each
-      { const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, D2 + 1.05 - D1, 16), chrome), true); c.position.set(SPX, (D1 + D2 + 1.05) / 2, SPZ);
-        const k = add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), chrome)); k.position.set(SPX, D2 + 1.07, SPZ); }   // the column
-      const P = (rel, r, y) => V(SPX + r * Math.sin(SPA0 + rel), y, SPZ + r * Math.cos(SPA0 + rel)), hAt = rel => D2 - ((rel - SPLA) / SPD + 0.5) * SPRISE;
-      { const pts = []; for (let i = 0; i <= 40; i++) { const rel = SPLA + 0.05 + (13 * SPD - 0.1) * i / 40; pts.push(P(rel, SPR - 0.02, hAt(rel) + 0.92)); } tube(pts, 0.025, chrome);   // the handrail, a helix
-        for (let k = 1; k <= 13; k++) { const rel = SPLA + (k - 0.5) * SPD, b = add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.92, 6), chrome)); const q = P(rel, SPR - 0.02, 0); b.position.set(q.x, D2 - k * SPRISE + 0.46, q.z); }
-        const st = []; for (let i = 0; i <= 40; i++) { const rel = SPLA + 13 * SPD * i / 40; st.push(P(rel, SPR - 0.01, hAt(rel) - 0.07)); } tube(st, 0.03, gun); }   // and a stringer under the treads' outer ends
-      // round the well upstairs: a trim on the edge, a ring beam under it, a railing everywhere but the landing; a short railing across the landing's open side
-      { const ring = []; for (let i = 0; i < 48; i++) ring.push(P(i / 48 * 2 * Math.PI, SPW, 0)); tube(ring.map(q => q.clone().setY(D2 + 0.01)), 0.025, trim, true); tube(ring.map(q => q.clone().setY(D2 - 0.1).add(V(0, 0, 0))), 0.06, beamM, true);
-        for (const h of [1.0, 0.5]) { const rl = []; for (let i = 0; i <= 36; i++) rl.push(P(SPLA + (2 * Math.PI - SPLA) * i / 36, SPW + 0.03, D2 + h)); tube(rl, h > 0.9 ? 0.028 : 0.02, chrome);
-          tube([P(0, 0.1, D2 + h), P(0, SPW + 0.03, D2 + h)], h > 0.9 ? 0.028 : 0.02, chrome); }
-        for (let i = 0; i <= 7; i++) { const q = P(SPLA + (2 * Math.PI - SPLA) * i / 7, SPW + 0.03, 0), c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 8), chrome)); c.position.set(q.x, D2 + 0.5, q.z); }
-        { const q = P(0, SPW * 0.55, 0), c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 8), chrome)); c.position.set(q.x, D2 + 0.5, q.z); } }
-    }
+    { const sh = outline(D2 + 0.02, true); sh.holes.push(well(true)); const d2 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2), deckM)); d2.position.y = D2; d2.receiveShadow = true; }
+    { const sh = outline(D2 - 0.04, false); sh.holes.push(well(false)); const c = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(Math.PI / 2), inMat)); c.position.y = D2 - 0.04; }   // the lower deck's ceiling
     // the upper deck's floor beams, one on every frame, cut at the stairwell and carried by trimmers round it
     for (let k = 1; k < GL / FP; k++) {
       const z = -GL / 2 + k * FP, w = half(z, D2 - 0.17) - 0.02, cut = z > SW.zt + 0.05 && z < SW.zb - 0.05, x0 = cut ? SW.x1 : -w;
-      const bd = MAINK.includes(k) ? 0.22 : 0.11, dz = Math.abs(z - SPZ); if (dz < SPW + 0.08) { const hc = Math.sqrt((SPW + 0.08) ** 2 - dz * dz), xa = SPX - hc, xb = SPX + hc; box(xa - x0, 0.26, bd, beamM, (xa + x0) / 2, D2 - 0.17, z); if (xb < w) box(w - xb, 0.26, bd, beamM, (w + xb) / 2, D2 - 0.17, z); }   // (cut round the spiral stair's well)
-      else box(w - x0, 0.26, bd, beamM, (w + x0) / 2, D2 - 0.17, z);
+      box(w - x0, 0.26, MAINK.includes(k) ? 0.22 : 0.11, beamM, (w + x0) / 2, D2 - 0.17, z);
     }
     { const w = half(SW.zb, D2 - 0.17) - 0.02; box(2 * w, 0.26, 0.14, beamM, 0, D2 - 0.17, SW.zb); }
     for (const x of [SW.x1 + 0.06, SW.x0 - 0.06]) box(0.12, 0.26, SW.zb - SW.zt, beamM, x, D2 - 0.17, (SW.zt + SW.zb) / 2);
@@ -1424,7 +1395,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     if (gz < -GL / 2 + T + 0.05 && gz > CHZ && ax < chinIn((-GL / 2 + T - Math.min(gz, -GL / 2 + T)) / CNL, D1 + 0.02)) t(D1);   // the lower deck, on into the nose body (overlapping the deck, no gap at the seam)
     if (Math.abs(gz) < GL / 2 && ax < gA(gz)) {
       if (Math.hypot(gx, gz - HZ) > HR - 0.05) t(D1); else if (hatch.open < 0.85) t(HB + 0.08);   // over the hatch: down in its trunk on the door, or the ladder once it is open
-      if (inStair(gz, gx)) t(stairH(gz)); else if (!inSpiral(gz, gx)) t(D2); else { const h = spiralH(gz, gx); if (h != null) t(h); } if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
+      if (inStair(gz, gx)) t(stairH(gz)); else t(D2); if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
     if (gz <= -GL / 2 && gz > TZT && ax < tongueW(gz)) t(D2);   // the walkway out into the nose
     if (gz >= GL / 2 - T - 0.05 && gz < GL / 2 + TL * 0.97 && ax < skinX(GL / 2, D2 + 0.02, true) * TCW(Math.max(0, gz - GL / 2) / TL) - 0.02) t(D2);   // the upper deck, on into the tail
     if (cargo.open > 0.97 && gz >= GL / 2 && gz < GL / 2 + RUN && ax < OW / 2) t(D1 * (1 - (gz - GL / 2) / RUN));                                        // the ramp
@@ -1510,12 +1481,6 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       // the crane's crate: walkers go round it (in the hold, at the door, on the ramp's top)
       if (who === 'walk' && zep.userData.crane) { const cr = zep.userData.crane, q = local(p.x, p.z, C), dz = q.u - GZ - cr.z, dx = q.v, r = Math.hypot(dx, dz), lv = player.gy - C.y - 0.05;
         if (r < 0.55 && lv + 1.8 > cr.crateY - 0.25 && lv < cr.crateY + 0.2) { const f = 0.55 / Math.max(r, 1e-3); setLocal(p, GZ + cr.z + dz * f, dx * f); hit = true; } }
-      // the spiral stair: on at its landing (from the bridge) or its foot (from the lower deck), round on its treads, not over its rail or under its low treads
-      if (who === 'walk' && gp) { const lv = player.gy - C.y - 0.05, bad = (z, x) => { const r = Math.hypot(x - SPX, z - SPZ), rel = spRel(z, x); if (r < 0.15) return true;
-          if (lv > D2 - 0.09) return r < SPW + 0.2 && rel >= SPLA + SPD;                                   // upstairs: only through the landing (and onto the first tread)
-          if (lv > D1 + 0.09) return r > SPR - 0.06 || (rel >= SPLA + 13 * SPD && lv > D1 + 0.3);           // on the stair: inside its rail; off its foot only near the bottom
-          return r < SPW && rel < SPLA + 10 * SPD; };                                                       // downstairs: only at its foot
-        const qa = local(p.x, p.z, C), qb = local(gp.x, gp.z, C); if (bad(qa.u - GZ, qa.v) && !bad(qb.u - GZ, qb.v)) { p.x = gp.x; p.z = gp.z; hit = true; } }
       gst[who] = inG(local(p.x, p.z, C).u - GZ, local(p.x, p.z, C).v, (y != null ? p.y : yy) - C.y - 0.05); gprev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
       // the feet are solid (standing ones)
       for (const L of zep.userData.legs) { if (L.k < 0.9) continue; const d2 = local(p.x, p.z, C), lu = d2.u - GZ - L.foot.z, lv2 = d2.v - L.foot.x, r = Math.hypot(lu, lv2); if (r < 0.8 && gy < L.foot.y + 2.2) { const f = (0.8 - r) / Math.max(r, 1e-3); setLocal(p, d2.u + lu * f, d2.v + lv2 * f); hit = true; } }
