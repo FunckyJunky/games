@@ -1454,6 +1454,29 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     grain(g, 256, 256, 22); return mkTex(c); })();
   const gravelTex = (() => { const c = canvas(256, 256), g = c.getContext('2d'); g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, 256, 256); grain(g, 256, 256, 60); return mkTex(c); })();
   const detailTex = (() => { const c = canvas(256, 256), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); grain(g, 256, 256, 90); return mkTex(c, true, false); })();
+  // grass seen from above: thousands of short blades in every direction, darker clumps and lighter patches, a little soil and clover.
+  // Seamless, 4 m across; mixed into the green parts of the ground near you so a lawn looks like a lawn, not a blurry photo
+  const grassTex = (() => {
+    const S = 512, c = canvas(S, S), g = c.getContext('2d'), rnd = Math.random, wrap = (x, y, r, f) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (x + dx > -r && x + dx < S + r && y + dy > -r && y + dy < S + r) f(x + dx, y + dy); };
+    g.fillStyle = '#4b6a2b'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 80; i++) { const x = rnd() * S, y = rnd() * S, r = 18 + rnd() * 80, col = rnd() < 0.55 ? 'rgba(34,54,18,0.3)' : 'rgba(118,146,62,0.24)';
+      wrap(x, y, r, (px, py) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(px - r, py - r, 2 * r, 2 * r); }); }
+    const pal = ['#2a4416', '#33521b', '#3f6423', '#4b7329', '#5a8231', '#6b913a', '#82a44a', '#9bb35c'];
+    g.lineCap = 'round';
+    for (let i = 0; i < 12000; i++) {
+      const x = rnd() * S, y = rnd() * S, a = rnd() * Math.PI * 2, l = 3 + rnd() * 10, bend = (rnd() - 0.5) * l * 0.6, k = Math.pow(rnd(), 1.15);
+      g.strokeStyle = pal[Math.min(pal.length - 1, k * pal.length | 0)]; g.lineWidth = 0.6 + rnd() * 1.2; g.globalAlpha = 0.45 + rnd() * 0.45;
+      const ex = Math.cos(a) * l, ey = Math.sin(a) * l, mx = ex / 2 - Math.sin(a) * bend, my = ey / 2 + Math.cos(a) * bend;
+      wrap(x, y, 14, (px, py) => { g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + mx, py + my, px + ex, py + ey); g.stroke(); });
+    }
+    for (let i = 0; i < 220; i++) { const x = rnd() * S, y = rnd() * S, t = rnd(), r = t < 0.7 ? 1.2 + rnd() * 2.2 : 1 + rnd() * 1.2;
+      g.fillStyle = t < 0.7 ? 'rgba(66,50,28,0.45)' : t < 0.9 ? 'rgba(120,160,70,0.8)' : rnd() < 0.5 ? 'rgba(240,236,200,0.85)' : 'rgba(236,206,70,0.85)'; g.globalAlpha = 1;
+      wrap(x, y, 4, (px, py) => { g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill(); }); }
+    g.globalAlpha = 1; grain(g, S, S, 16, 0.85);
+    const d = g.getImageData(0, 0, S, S).data, lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, avg = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 16) { avg[0] += lin(d[i]); avg[1] += lin(d[i + 1]); avg[2] += lin(d[i + 2]); }
+    const n = d.length / 16, t = mkTex(c, true, true); t.userData.avg = new THREE.Vector3(avg[0] / n, avg[1] / n, avg[2] / n); return t;
+  })();
   const roadCanvas = draw => { const c = canvas(256, 256), g = c.getContext('2d'); draw(g); return mkTex(c); };
   const roadTex = {
     major: roadCanvas(g => { g.fillStyle = '#3c3e41'; g.fillRect(0, 0, 256, 256); grain(g, 256, 256, 22); g.fillStyle = '#e8e8e0'; g.fillRect(124, 0, 8, 110); g.fillRect(12, 0, 6, 256); g.fillRect(238, 0, 6, 256); }),
@@ -1531,14 +1554,25 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.97, metalness: 0 }), 'glow'), base = m.onBeforeCompile;
     m.userData.own = true;
     m.onBeforeCompile = sh => {   // fine grain up close breaks up the blurry satellite pixels; grass gets more texture
-      base(sh); sh.uniforms.uDetail = { value: detailTex }; sh.uniforms.uRep = { value: rep };
-      sh.fragmentShader = sh.fragmentShader.replace('varying float vScanD;', 'varying float vScanD; uniform sampler2D uDetail; uniform float uRep;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
+      base(sh); sh.uniforms.uDetail = { value: detailTex }; sh.uniforms.uRep = { value: rep }; sh.uniforms.uGrass = { value: grassTex }; sh.uniforms.uGrassAvg = { value: grassTex.userData.avg };
+      sh.fragmentShader = sh.fragmentShader.replace('varying float vScanD;', 'varying float vScanD; uniform sampler2D uDetail; uniform float uRep; uniform sampler2D uGrass; uniform vec3 uGrassAvg;')
+        .replace('#include <map_fragment>', `float grassK = 0.0;
+#include <map_fragment>
 #ifdef USE_MAP
-  float gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 8.0, 0.0, 1.0);
+  float gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 9.0, 0.0, 1.0);
   float dt = texture2D(uDetail, vMapUv * uRep).r * 0.6 + texture2D(uDetail, vMapUv * uRep * 0.13).r * 0.4;
-  diffuseColor.rgb *= mix(0.86 + 0.28 * dt, 0.68 + 0.64 * dt, gn);
-#endif`);
+  vec3 plain = diffuseColor.rgb * (0.86 + 0.28 * dt);
+  // grass: blades at 4 m and clumps at 16 m (turned, so they never line up), strong close by, fading out by a few hundred metres
+  float vd = length(vViewPosition), nearK = 1.0 - smoothstep(35.0, 320.0, vd);
+  vec3 g1 = texture2D(uGrass, vWXZ * 0.25).rgb, g2 = texture2D(uGrass, mat2(0.8, -0.6, 0.6, 0.8) * vWXZ * 0.061).rgb;
+  vec3 gd = (g1 * 0.62 + g2 * 0.38) / uGrassAvg;
+  float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), glum = dot(uGrassAvg, vec3(0.3, 0.55, 0.15));
+  vec3 lawn = mix(diffuseColor.rgb, uGrassAvg * (lum / glum), 0.35) * mix(vec3(1.0), gd, 0.75 * nearK + 0.2);
+  diffuseColor.rgb = mix(plain, lawn, gn); grassK = gn;
+#endif`)
+        .replace('roughnessFactor = mix(roughnessFactor, 0.2, wxW);', 'roughnessFactor = mix(roughnessFactor, mix(0.3, 0.8, grassK), wxW);')   // rain darkens grass but it does not turn into a mirror
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  material.specularColor *= mix(0.5, 0.18, grassK); material.specularF90 = mix(0.55, 0.15, grassK);   // soil and grass hardly shine, even at a low angle`);
     };
     m.customProgramCacheKey = () => 'earth-ground'; return m;
   }
@@ -3028,38 +3062,43 @@ const api = {
 
   /* ---------- rain streaks and snow flakes in a box that travels with the camera ---------- */
   const RN = 9000, SN = 7000;
-  const rainU = { uTime: { value: 0 }, uBox: { value: 34 }, uLen: { value: 0.5 }, uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3(0, -9, 0) }, uRel: { value: new THREE.Vector3(0, -9, 0) }, uCol: { value: new THREE.Color(0.6, 0.64, 0.7) }, uAlpha: { value: 0.35 } };
+  // no rain or snow under a roof (earth.shelter: a hall with a half-round roof, set by the hangar)
+  const shU = { uShA: { value: new THREE.Vector4() }, uShB: { value: new THREE.Vector4() } };
+  const SHELTER = `uniform vec4 uShA, uShB;
+    float dry(vec3 w) { if (uShB.x <= 0.0) return 1.0; vec2 d = w.xz - uShA.xy; float u = dot(d, uShA.zw), v = d.x * uShA.w - d.y * uShA.z;
+      if (abs(u) > uShB.x || abs(v) > uShB.y) return 1.0; float t = v / uShB.y; return w.y > uShB.z + uShB.w * sqrt(max(0.0, 1.0 - t * t)) + 0.6 ? 1.0 : 0.0; }`;
+  const rainU = { ...shU, uTime: { value: 0 }, uBox: { value: 34 }, uLen: { value: 0.5 }, uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3(0, -9, 0) }, uRel: { value: new THREE.Vector3(0, -9, 0) }, uCol: { value: new THREE.Color(0.6, 0.64, 0.7) }, uAlpha: { value: 0.35 } };
   const rain = (() => {
     const pos = new Float32Array(RN * 6), end = new Float32Array(RN * 2);
     for (let i = 0; i < RN; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); pos.set([x, y, z, x, y, z], i * 6); end[i * 2 + 1] = 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({
       uniforms: rainU, transparent: true, depthWrite: false, fog: false, toneMapped: false,
-      vertexShader: `uniform float uTime, uBox, uLen; uniform vec3 uCam, uVel, uRel; attribute float aEnd; varying float vA;
+      vertexShader: `uniform float uTime, uBox, uLen; uniform vec3 uCam, uVel, uRel; attribute float aEnd; varying float vA; ${SHELTER}
         void main() {
           vec3 p = position * uBox + uVel * uTime;
           vec3 r = mod(p - uCam, uBox) - 0.5 * uBox;
           vec3 w = uCam + r - normalize(uRel) * uLen * aEnd * (0.6 + 0.8 * fract(position.x * 97.0));
-          vA = (1.0 - smoothstep(0.22 * uBox, 0.5 * uBox, length(r))) * (1.0 - 0.7 * aEnd);
+          vA = (1.0 - smoothstep(0.22 * uBox, 0.5 * uBox, length(r))) * (1.0 - 0.7 * aEnd) * dry(w);
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
         }`,
       fragmentShader: `uniform vec3 uCol; uniform float uAlpha; varying float vA; void main() { gl_FragColor = vec4(uCol, uAlpha * vA); }`
     }));
     m.frustumCulled = false; m.renderOrder = 10; m.visible = false; return m;
   })();
-  const snowU = { uTime: { value: 0 }, uBox: { value: 28 }, uSize: { value: 0.02 }, uPx: { value: 1000 }, uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3(0, -1.1, 0) }, uCol: { value: new THREE.Color(0.92, 0.94, 0.98) }, uAlpha: { value: 0.9 } };
+  const snowU = { ...shU, uTime: { value: 0 }, uBox: { value: 28 }, uSize: { value: 0.02 }, uPx: { value: 1000 }, uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3(0, -1.1, 0) }, uCol: { value: new THREE.Color(0.92, 0.94, 0.98) }, uAlpha: { value: 0.9 } };
   const snow = (() => {
     const pos = new Float32Array(SN * 3); for (let i = 0; i < pos.length; i++) pos[i] = Math.random();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: snowU, transparent: true, depthWrite: false, fog: false, toneMapped: false,
-      vertexShader: `uniform float uTime, uBox, uSize, uPx; uniform vec3 uCam, uVel; varying float vA;
+      vertexShader: `uniform float uTime, uBox, uSize, uPx; uniform vec3 uCam, uVel; varying float vA; ${SHELTER}
         void main() {
           vec3 p = position * uBox + uVel * uTime;
           p.x += sin(uTime * 0.9 + position.y * 40.0) * 0.6; p.z += cos(uTime * 0.7 + position.x * 40.0) * 0.6;
           vec3 r = mod(p - uCam, uBox) - 0.5 * uBox;
           vec4 mv = viewMatrix * vec4(uCam + r, 1.0);
-          vA = 1.0 - smoothstep(0.3 * uBox, 0.5 * uBox, length(r));
+          vA = (1.0 - smoothstep(0.3 * uBox, 0.5 * uBox, length(r))) * dry(uCam + r);
           gl_PointSize = max(1.5, uSize * uPx / max(0.3, -mv.z));
           gl_Position = projectionMatrix * mv;
         }`,
@@ -3115,6 +3154,7 @@ const api = {
     camVel.lerp(tmp.copy(camera.position).sub(lastCam).divideScalar(Math.max(dt, 1e-3)), Math.min(1, dt * 6)); lastCam.copy(camera.position);
     if (camVel.length() > 80) camVel.set(0, 0, 0);   // teleported
     const wx = Math.sin(to) * W.wind, wz = -Math.cos(to) * W.wind, fx = S.wx.fx !== false;
+    const sh = earth.shelter; if (sh) { shU.uShA.value.set(sh.x, sh.z, sh.ax, sh.az); shU.uShB.value.set(sh.hu, sh.hv, sh.y0, sh.h); } else shU.uShB.value.x = 0;
     rain.visible = fx && W.rain > 0.01;
     if (rain.visible) {
       rain.geometry.setDrawRange(0, Math.round(RN * Math.min(1, 0.15 + W.rain)) * 2);
@@ -4317,7 +4357,7 @@ const api = {
 // own target, tone mapped like the real view, read back without stalling into earth.map3d.canvas; the remote shows that.
 {
   const D = earth.D, MAP_LAYER = 6;
-  const M = { on: false, w: 480, h: 270, span: 600, tilt: 40, north: true, fps: 12, ver: 0, canvas: document.createElement('canvas'), last: 0, err: '', free: null };
+  const M = { on: false, w: 480, h: 270, span: 600, tilt: 40, north: true, fps: 12, style: 'arrow', size: 1, ver: 0, canvas: document.createElement('canvas'), last: 0, err: '', free: null };
   earth.map3d = M;
   const ctx = M.canvas.getContext('2d');
   const cam = new THREE.PerspectiveCamera(36, 16 / 9, 2, 30000); cam.layers.set(0); cam.layers.enable(MAP_LAYER);
@@ -4328,8 +4368,25 @@ const api = {
   const sh = new THREE.Shape(); sh.moveTo(0, 1); sh.lineTo(0.66, -0.78); sh.lineTo(0, -0.4); sh.lineTo(-0.66, -0.78); sh.closePath();
   const arrowGeo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);   // tip towards -z = forward at yaw 0
   const top = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false });
-  const arrow = new THREE.Group(), aFill = new THREE.Mesh(arrowGeo, top(0xffffff)), aEdge = new THREE.Mesh(arrowGeo, top(0x0b0f16));
-  aEdge.scale.setScalar(1.28); aEdge.position.z = 0.06; arrow.add(aEdge, aFill); onMap(aEdge, 61); onMap(aFill, 62);
+  // you on the map, in one of a few styles (M.style), all drawn flat, forward = -z at yaw 0
+  const me = new THREE.Group(), STY = {};
+  const flat = (shape, color, order, op = 1) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 32).rotateX(-Math.PI / 2), top(color)); m.material.opacity = op; return onMap(m, order); };
+  const circ = r => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); return s; };
+  const poly = pts => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
+  const ringS = (r0, r1) => { const s = circ(r1), h = new THREE.Path(); h.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(h); return s; };
+  const fan = (r, a) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.absarc(0, 0, r, Math.PI / 2 - a, Math.PI / 2 + a, false); s.closePath(); return s; };
+  const seg = (ax, ay, bx, by, w) => { const l = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / l * w, ny = (bx - ax) / l * w; return poly([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]); };
+  { const g = new THREE.Group(), e = flat(sh, 0x0b0f16, 61), f = flat(sh, 0xffffff, 62); e.scale.setScalar(1.28); e.position.z = 0.06; g.add(e, f); STY.arrow = g; }   // the classic white arrow
+  { const g = new THREE.Group(); g.add(flat(circ(1), 0x0b0f16, 60), flat(circ(0.86), 0xffffff, 61), flat(poly([[0, 0.62], [0.44, -0.44], [0, -0.2], [-0.44, -0.44]]), 0x1a73e8, 62)); STY.puck = g; }   // a navigation puck
+  { const g = new THREE.Group(); g.add(flat(fan(2.6, 0.42), 0x2ea8ff, 59, 0.28), flat(circ(0.74), 0xffffff, 60), flat(circ(0.56), 0x1a8cff, 61)); STY.dot = g; }   // a blue dot with a view cone
+  { const g = new THREE.Group(), R = 0.62;                                                                                    // a little quadcopter, nose in red
+    for (const [w, c, o] of [[0.13, 0x0b0f16, 60], [0.07, 0xffffff, 62]]) { g.add(flat(seg(-R, -R, R, R, w), c, o), flat(seg(-R, R, R, -R, w), c, o)); }
+    const at = (m, x, y) => { m.position.set(x, 0, -y); return m; };
+    for (const [x, y] of [[-R, -R], [R, -R], [R, R], [-R, R]]) g.add(at(flat(ringS(0.2, 0.44), 0x0b0f16, 60), x, y), at(flat(ringS(0.26, 0.37), 0xffffff, 62), x, y));
+    g.add(flat(circ(0.3), 0x0b0f16, 61), flat(circ(0.23), 0xffffff, 63), flat(poly([[0, 0.66], [0.17, 0.36], [-0.17, 0.36]]), 0xff3b3b, 64));
+    STY.drone = g; }
+  for (const k in STY) me.add(STY[k]);
+  const arrow = me;
   const stemG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
   const stem = onMap(new THREE.Line(stemG, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthTest: false, toneMapped: false, fog: false })), 58);
   const ring = onMap(new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), top(0xffffff)), 59); ring.material.opacity = 0.8;
@@ -4378,7 +4435,7 @@ const api = {
     const cw = Math.max(16, Math.min(1600, Math.round(M.w))), ch = Math.max(16, Math.min(1000, Math.round(M.h)));
     void W; void H;
     const px = D.on ? D.pos.x : player.pos.x, pz = D.on ? D.pos.z : player.pos.z, gy = earth.ground(px, pz), py = D.on ? D.pos.y : gy + 1.7;
-    const yaw = D.on ? D.yaw : player.yaw, head = M.north ? 0 : yaw;
+    const yaw = D.on ? D.yaw : player.yaw, head = (M.north ? 0 : yaw) + (M.bear || 0); M.headNow = head;   // north up or your heading up, plus however far you turned it by hand
     // what the map looks at: you, or a spot you dragged it to
     const w = earth.where(); let tx = px, tz = pz;
     if (M.free) { tx = (M.free[1] - w.center[1]) * w.mLon; tz = -(M.free[0] - w.center[0]) * 110540; }
@@ -4389,9 +4446,10 @@ const api = {
     if (tilt > 0.03) cam.up.set(0, 1, 0); else cam.up.set(-Math.sin(head), 0, -Math.cos(head));
     cam.lookAt(tx, tgy, tz); cam.aspect = aspect; cam.near = Math.max(1, dist * 0.05); cam.far = dist * 5 + 8000; cam.updateProjectionMatrix();
     // markers, sized for the zoom
-    const s = M.span / 26;
+    const s = M.span / 48 * (M.size || 1), sty = STY[M.style] ? M.style : 'arrow';
+    for (const k in STY) STY[k].visible = k === sty;
     arrow.position.set(px, py, pz); arrow.rotation.set(0, yaw, 0); arrow.scale.setScalar(s);
-    ring.position.set(px, gy + 0.3, pz); ring.scale.setScalar(s * 0.55); ring.visible = D.on && py - gy > 2;
+    ring.position.set(px, gy + 0.3, pz); ring.scale.setScalar(s); ring.visible = D.on && py - gy > 2;
     const sp = stemG.attributes.position.array; sp[0] = px; sp[1] = gy; sp[2] = pz; sp[3] = px; sp[4] = py; sp[5] = pz; stemG.attributes.position.needsUpdate = true; stem.visible = ring.visible;
     trail.visible = tn > 1;
     // clear air for the map: thin fog, no rain or clouds in the way, and the shadows of the real view are reused
@@ -4583,7 +4641,7 @@ const api = {
   // nothing of the map stands where the hall is (with a little room around it)
   earth.cuts = earth.cuts || [];
   earth.cuts.push((lat, lon) => {
-    const h = S.hangar; if (!h.on) return false;
+    const h = S.hangar; if (!h.on || !S.voyage) return false;   // only in voyage mode
     const x = (lon - h.lon) * 111320 * Math.cos(h.lat * D2R), z = -(lat - h.lat) * 110540, b = h.bearing * D2R, u = x * Math.sin(b) - z * Math.cos(b), v = -x * Math.cos(b) - z * Math.sin(b);
     return Math.abs(u) < LEN / 2 + 40 && Math.abs(v) < WID / 2 + 30;   // the hall, the apron at the doors and the door rails
   });
@@ -4629,82 +4687,345 @@ const api = {
     // lights along the ridge inside
     for (let z = -LEN / 2 + 10; z < LEN / 2; z += 20) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 6), glow); l.position.set(0, HGT - 2.4, z); hall.add(l); l.userData.lamp = true; }
   }
-  // the zeppelin's gondola: one deck for now, shaped like a real zeppelin control car, on four excavator-style legs,
-  // with a ramp at the back that always reaches the ground. Local: x across, y up from the hangar floor, z along (nose -z, ramp +z).
-  const GZ = -40, GL = 30, GA = 3.0, GB = 1.8, GN = 4, DECK = 2.0, FL = 0.35, HB = DECK - FL;   // where, length, half width, half height, roundness, deck height, floor above the keel, keel height
-  const OW = 2.6, OH = 2.45, RUN = 4.8;   // the opening at the back and how far the ramp reaches
-  const gA = z => { const t = (z + GL / 2) / 6.5; if (t < 1) return GA * Math.max(0.05, Math.sqrt(1 - (1 - t) ** 2)); const r = (GL / 2 - z) / 4; return r < 1 ? GA * (0.84 + 0.16 * r) : GA; };   // round nose, slight taper aft
-  const gB = z => { const t = (z + GL / 2) / 6.5; return t < 1 ? GB * (0.7 + 0.3 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))) : GB; };
+  // the zeppelin's gondola, laid out the way a real airship car is built:
+  //  · semi-monocoque: a riveted duralumin skin on transverse frames every 1.6 m; the windows sit between the frames
+  //  · two decks: the lower one (crew hatch in front, cargo ramp at the back) and the upper one (bridge windscreen,
+  //    lounge windows) at the widest point of the section, where its floor beams also tie the frames together
+  //  · two main frames take every big load: the excavator legs below and, on top, the suspension fittings
+  //    that would bolt the car to the airship's keel. They show outside as belts.
+  //  · every opening is framed: a ring round the hatch, jambs and a header (under the floor beams) at the cargo door,
+  //    trimmer beams round the stairwell
+  // Local: x across, y up from the hangar floor, z along (nose -z, ramp +z).
+  const GZ = -40, GL = 32, GA = 3.2, GB = 2.85, GN = 4, T = 0.18;   // where, length, half width, half height, roundness, wall thickness
+  const HB = 4.4, D1 = HB + 0.4, D2 = HB + GB;   // the keel high up on its legs; lower deck (over 0.4 m of floor beams); upper deck at the widest point
+  const FP = 1.6, MAINK = [4, 16], MAIN = MAINK.map(k => -GL / 2 + k * FP), ENGK = 18, ENG = -GL / 2 + ENGK * FP;   // frame pitch; the two main frames; the engine frame
+  const OW = 2.8, OH = 2.05, RUN = 9.0;          // the cargo door at the back (its header sits under the floor beams) and how far the ramp reaches
+  const HR = 0.8, HC = D1 + 1.08;                // the round crew hatch in the front of the lower deck
+  const SW = { x0: -2.2, x1: -1.15, zt: 1.6, zb: 5.2 };   // the stair: along the left side, rising toward the nose
+  const LR = 1.8;                                // how far in front of the nose the boarding ladder lands
+  const gA = z => { const t = (z + GL / 2) / 7; if (t < 1) return GA * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))); const r = (GL / 2 - z) / 5; return r < 1 ? GA * (0.84 + 0.16 * r) : GA; };   // round nose, slight boat tail
+  const gB = z => { const t = (z + GL / 2) / 7; return t < 1 ? GB * (0.88 + 0.12 * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2))) : GB; };   // the roof dips a little at the nose
   const se = th => { const c = Math.cos(th), s = Math.sin(th); return [Math.sign(c) * Math.abs(c) ** (2 / GN), Math.sign(s) * Math.abs(s) ** (2 / GN)]; };
-  const sec = (z, th) => { const [c, sn] = se(th), a = gA(z), b = gB(z); return [a * c, HB + b * (1 + sn)]; };   // a point on the skin
+  const sec = (z, th, inner, grow = 0) => { const [c, sn] = se(th), d = inner ? T : 0, a = gA(z) - d + grow, b = gB(z) - d + grow; return [a * c, HB + d - grow + b * (1 + sn)]; };   // a point on the outer or inner skin
+  const thAt = (z, y, inner) => { const d = inner ? T : 0, b = gB(z) - d, s = Math.max(-1, Math.min(1, (y - HB - d) / b - 1)), sn = Math.sign(s) * Math.abs(s) ** (GN / 2); return Math.asin(sn); };   // angle on the section for a height
+  const skinX = (z, y, inner) => (gA(z) - (inner ? T : 0)) * se(thAt(z, y, inner))[0];   // half width at a height
+  const skinTilt = (z, y) => Math.atan((skinX(z, y + 0.03) - skinX(z, y - 0.03)) / 0.06);   // how far the outer skin leans out from vertical there
+  const WIN = [[thAt(0, D1 + 0.85), thAt(0, D1 + 1.9)], [thAt(0, D2 + 0.8), thAt(0, D2 + 1.85)]];   // the window bands, lower and upper deck
+  const inStair = (gz, gx) => gx > SW.x0 && gx < SW.x1 && gz > SW.zt && gz < SW.zb;
+  const stairH = gz => D1 + (D2 - D1) * Math.max(0, Math.min(1, (SW.zb - gz) / (SW.zb - SW.zt)));
+  const hatch = { open: 0, want: 0 };
+  const pickables = [], blockers = [];
   const zep = new THREE.Group(); grp.add(zep);
   {
-    const alu = tex(256, 256, (g, w, h) => { g.fillStyle = '#c9cdd0'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,96,102,.35)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.strokeStyle = 'rgba(90,96,102,.2)'; for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.fillStyle = 'rgba(70,76,82,.35)'; for (let x = 8; x < w; x += 16) for (let y = 6; y < h; y += 64) g.fillRect(x, y, 2, 2); });
-    const skin = new THREE.MeshStandardMaterial({ map: alu, metalness: 0.55, roughness: 0.38, side: THREE.DoubleSide });
-    const panes = tex(256, 128, (g, w, h) => { g.fillStyle = '#d2d6d9'; g.fillRect(0, 0, w, h); g.clearRect(34, 12, w - 68, h - 22); g.fillStyle = 'rgba(40,58,72,.38)'; g.fillRect(34, 12, w - 68, h - 22); g.fillStyle = 'rgba(210,214,217,1)'; g.fillRect(w / 2 - 3, 12, 6, h - 22); });
-    const glassMat = new THREE.MeshStandardMaterial({ map: panes, transparent: true, metalness: 0.4, roughness: 0.18, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
-    zep.userData.winSide = glassMat;
-    const yellow = new THREE.MeshStandardMaterial({ color: 0xe7ac16, metalness: 0.25, roughness: 0.5 });
+    const alu = tex(256, 256, (g, w, h) => { g.fillStyle = '#ccd0d3'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(86,92,98,.4)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.strokeStyle = 'rgba(86,92,98,.22)'; for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.fillStyle = 'rgba(70,76,82,.4)'; for (let x = 0; x <= w; x += 64) for (let y = 6; y < h; y += 12) { g.fillRect(x - 5, y, 2, 2); g.fillRect(x + 3, y, 2, 2); } });
+    const skin = new THREE.MeshStandardMaterial({ map: alu, metalness: 0.6, roughness: 0.34, side: THREE.DoubleSide });
+    const lining = tex(256, 256, (g, w, h) => { g.fillStyle = '#ebe5d8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(150,138,118,.35)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
+    const inMat = new THREE.MeshStandardMaterial({ map: lining, roughness: 0.75, side: THREE.DoubleSide });
+    const panes = tex(256, 128, (g, w, h) => { g.fillStyle = '#d2d6d9'; g.fillRect(0, 0, w, h); g.clearRect(40, 16, w - 80, h - 30); g.fillStyle = 'rgba(38,56,70,.34)'; g.fillRect(40, 16, w - 80, h - 30); g.fillStyle = '#d2d6d9'; g.fillRect(w / 2 - 4, 16, 8, h - 30); g.strokeStyle = 'rgba(90,96,102,.6)'; g.lineWidth = 3; g.strokeRect(40, 16, w - 80, h - 30); });
+    const glassMat = new THREE.MeshStandardMaterial({ map: panes, transparent: true, metalness: 0.4, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
+    const pane = new THREE.MeshStandardMaterial({ color: 0x2a4152, transparent: true, opacity: 0.34, metalness: 0.4, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
+    // the belly in black heat-shield tiles, like the shuttle: a grid of slightly different tiles
+    const tiles = tex(256, 256, (g, w, h) => { const n = 16, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = 22 + Math.random() * 14 | 0; g.fillStyle = `rgb(${k},${k + 1},${k + 3})`; g.fillRect(i * s, j * s, s, s); } g.strokeStyle = 'rgba(120,126,134,.45)'; g.lineWidth = 1.2; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); } });
+    const tileM = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.82, metalness: 0.05, side: THREE.DoubleSide });
+    // the lower deck looks out through round portholes, like a submarine: one per bay, in a bolted ring
+    const ports = (bg, rim) => tex(256, 128, (g, w, h) => { const cx = w / 2, cy = h / 2 + 2, rx = 58, ry = 43;
+      g.fillStyle = bg; g.fillRect(0, 0, w, h); g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.clip(); g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(38,56,70,.32)'; g.fillRect(0, 0, w, h); g.restore();
+      g.strokeStyle = rim; g.lineWidth = 9; g.beginPath(); g.ellipse(cx, cy, rx + 4, ry + 3, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = 'rgba(40,44,48,.85)'; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.beginPath(); g.arc(cx + Math.cos(a) * (rx + 4), cy + Math.sin(a) * (ry + 3), 2.2, 0, Math.PI * 2); g.fill(); } });
+    const portOut = new THREE.MeshStandardMaterial({ map: ports('#d2d6d9', '#8d949b'), transparent: true, metalness: 0.4, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
+    const portIn = new THREE.MeshStandardMaterial({ map: ports('#ebe5d8', '#a39a88'), transparent: true, roughness: 0.6, side: THREE.DoubleSide, depthWrite: false, emissive: 0x000000 });
+    zep.userData.winSide = [glassMat, pane, portOut, portIn];
+    const grate = tex(128, 128, (g, w, h) => { g.fillStyle = '#2c3036'; g.fillRect(0, 0, w, h); g.fillStyle = '#6b737c'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 4, h); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2); });
+    const grateM = new THREE.MeshStandardMaterial({ map: grate, metalness: 0.6, roughness: 0.55 });
+    const hazard = tex(128, 128, (g, w, h) => { g.fillStyle = '#e7ac16'; g.fillRect(0, 0, w, h); g.fillStyle = '#16181b'; for (let k = -2; k < 4; k++) { g.beginPath(); g.moveTo(k * 48, 0); g.lineTo(k * 48 + 24, 0); g.lineTo(k * 48 + 24 + h, h); g.lineTo(k * 48 + h, h); g.closePath(); g.fill(); } });
+    const hazardM = new THREE.MeshStandardMaterial({ map: hazard, metalness: 0.25, roughness: 0.5 });
+    const darkHull = new THREE.MeshStandardMaterial({ color: 0x2c3036, metalness: 0.35, roughness: 0.6 });
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xe7ac16, metalness: 0.25, roughness: 0.48 });
     const chrome = new THREE.MeshStandardMaterial({ color: 0xe8ecef, metalness: 1, roughness: 0.12 });
     const blackM = new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.3, roughness: 0.7 });
-    const deckM = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.8 });
-    // the skin, in three bands: below the windows, the windows (all round, also the nose), above them
-    function band(th0, th1, nth, mat, rep) {
-      const NZ = 72, pos = [], uv = [], idx = []; let base = 0;
+    const trim = new THREE.MeshStandardMaterial({ color: 0x9aa1a7, metalness: 0.85, roughness: 0.3 });
+    const red = new THREE.MeshStandardMaterial({ color: 0x8e1a1f, metalness: 0.3, roughness: 0.45 });
+    const beamM = new THREE.MeshStandardMaterial({ color: 0xd6d1c4, metalness: 0.2, roughness: 0.6 });
+    const planks = tex(256, 256, (g, w, h) => { for (let x = 0; x < w; x += 32) { const k = 0.85 + 0.15 * Math.sin(x * 1.7); g.fillStyle = `rgb(${150 * k | 0},${112 * k | 0},${76 * k | 0})`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(40,28,18,.55)'; g.fillRect(x, 0, 2, h); const j = (x * 37) % h; g.fillRect(x, j, 32, 2); } });
+    planks.repeat.set(0.5, 0.25);
+    const deckM = new THREE.MeshStandardMaterial({ map: planks, roughness: 0.62 });
+    const add = (m, shadow) => { if (shadow) m.castShadow = m.receiveShadow = true; zep.add(m); return m; };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const box = (w, h, d, mat, x, y, z, shadow) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), shadow); m.position.set(x, y, z); return m; };
+    const tube = (pts, r, mat, closed = false) => add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(8, pts.length * 3), r, 6, closed), mat));
+    const beam = (a, b, w, h, mat, k = 1) => { const d = b.distanceTo(a), g = new THREE.BoxGeometry(w, h, d); if (k !== 1) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) { p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } g.computeVertexNormals(); }
+      const m = new THREE.Mesh(g, mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); return add(m, true); };   // (built while the gondola sits at the origin: local = world)
+    const rod = (a, b, r, mat) => { const d = b.distanceTo(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 12).rotateX(Math.PI / 2), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); return add(m, true); };
+    const pin = (p, r, len) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14).rotateX(Math.PI / 2), blackM); m.position.copy(p); return add(m); };
+
+    /* ----- the shell: outer skin and inner lining, a wall's thickness apart, with two bands of windows ----- */
+    function band(th0, th1, nth, mat, rep, inner, grow = 0, z0 = -GL / 2, z1 = GL / 2) {   // a band round the section between two angles, along the length
+      const NZ = 80, pos = [], uv = [], idx = []; let base = 0, A = typeof th0 === 'function' ? th0 : () => th0, B = typeof th1 === 'function' ? th1 : () => th1;
       for (const sx of [-1, 1]) {
-        for (let i = 0; i <= NZ; i++) { const z = -GL / 2 + GL * i / NZ; for (let j = 0; j <= nth; j++) { const [x, y] = sec(z, th0 + (th1 - th0) * j / nth); pos.push(sx * x, y, z); uv.push((z + GL / 2) / rep, j / nth); } }
+        for (let i = 0; i <= NZ; i++) { const z = z0 + (z1 - z0) * i / NZ, a0 = A(z), a1 = B(z); for (let j = 0; j <= nth; j++) { const [x, y] = sec(z, a0 + (a1 - a0) * j / nth, inner, grow); pos.push(sx * x, y, z); uv.push((z + GL / 2) / rep, j / nth); } }
         for (let i = 0; i < NZ; i++) for (let j = 0; j < nth; j++) { const a = base + i * (nth + 1) + j, b = a + nth + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
         base += (NZ + 1) * (nth + 1);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mat); m.castShadow = mat !== glassMat; m.receiveShadow = true; zep.add(m); return m;
+      return add(new THREE.Mesh(g, mat), mat === skin || mat === inMat || mat === tileM);
     }
-    band(-Math.PI / 2, -0.2, 10, skin, 4); band(-0.2, 0.62, 6, glassMat, 1.7).renderOrder = 3; band(0.62, Math.PI / 2, 10, skin, 4);
-    // the back wall with the opening for the ramp
-    const outline = [], zb = GL / 2; for (let j = 0; j <= 40; j++) { const [x, y] = sec(zb, -Math.PI / 2 + Math.PI * j / 40); outline.push(new THREE.Vector2(x, y)); } for (let j = 40; j >= 0; j--) { const [x, y] = sec(zb, -Math.PI / 2 + Math.PI * j / 40); outline.push(new THREE.Vector2(-x, y)); }
-    const wallS = new THREE.Shape(outline), hole = new THREE.Path(); hole.moveTo(-OW / 2, DECK); hole.lineTo(OW / 2, DECK); hole.lineTo(OW / 2, DECK + OH); hole.lineTo(-OW / 2, DECK + OH); hole.closePath(); wallS.holes.push(hole);
-    const wall = new THREE.Mesh(new THREE.ShapeGeometry(wallS), skin); wall.position.z = zb; zep.add(wall);
-    // the deck you walk on
-    const fo = []; for (let i = 0; i <= 50; i++) { const z = -GL / 2 + 0.25 + (GL - 0.25) * i / 50; fo.push(new THREE.Vector2(gA(z) * 0.97, z)); } for (let i = 50; i >= 0; i--) { const z = -GL / 2 + 0.25 + (GL - 0.25) * i / 50; fo.push(new THREE.Vector2(-gA(z) * 0.97, z)); }
-    const deck = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(fo)).rotateX(Math.PI / 2), deckM); deck.position.y = DECK; deck.receiveShadow = true; zep.add(deck);
-    // inside: the helm and its console under the nose windows, benches along the windows, lamps on the ceiling
-    const helm = new THREE.Group(); helm.position.set(0, DECK, -GL / 2 + 5.2); zep.add(helm);
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.0, 0.35).translate(0, 0.5, 0), blackM); helm.add(ped);
-    const wheel = new THREE.Group(); wheel.position.set(0, 1.15, -0.25); helm.add(wheel);
-    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 32), deckM));
-    for (let k = 0; k < 8; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6), deckM); sp.rotation.z = k * Math.PI / 8; wheel.add(sp); }
-    const con = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 0.7).translate(0, 0.45, 0), blackM); con.position.set(0, DECK, -GL / 2 + 3.4); zep.add(con);
-    for (let z = -6; z <= 10; z += 2.4) for (const sx of [-1, 1]) { const bn = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 1.6).translate(0, 0.225, 0), deckM); bn.position.set(sx * (GA - 0.9), DECK, z); zep.add(bn); }
-    for (let z = -10; z <= 12; z += 5.5) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 2.2), glow); l.position.set(0, HB + 2 * GB - 0.12, z); zep.add(l); }
-    // four excavator-style legs: arm, knee, arm, a big pad, and the hydraulic ram that holds it
-    const beam = (a, b, w, h, mat) => { const d = b.distanceTo(a), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); m.castShadow = true; zep.add(m); return m; };
-    const rod = (a, b, r, mat) => { const d = b.distanceTo(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 12).rotateX(Math.PI / 2), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); m.castShadow = true; zep.add(m); return m; };
-    const V = (x, y, z) => new THREE.Vector3(x, y, z);
-    for (const z of [-8.5, 9]) for (const sx of [-1, 1]) {
-      const a = gA(z), hip = V(sx * a * 0.92, HB + 0.55, z), knee = V(sx * (a + 2.1), HB + 1.55, z), foot = V(sx * (a + 3.0), 0.42, z);
-      const mount = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 1.0), blackM); mount.position.copy(hip); zep.add(mount);
-      beam(hip, knee, 0.5, 0.62, yellow); beam(knee, foot, 0.46, 0.56, yellow);
-      const kj = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 14).rotateX(Math.PI / 2), blackM); kj.position.copy(knee); kj.lookAt(V(knee.x, knee.y, knee.z + 1)); zep.add(kj);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), blackM); ball.position.copy(foot); zep.add(ball);
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.24, 1.8), blackM); pad.position.set(foot.x, 0.12, z); pad.castShadow = pad.receiveShadow = true; zep.add(pad);
-      const top = V(sx * a * 0.88, HB + 1.85, z + 0.05), low = knee.clone().lerp(foot, 0.42);   // the ram: barrel from the hull, chrome rod into the lower arm
-      const mid = top.clone().lerp(low, 0.58); rod(top, mid, 0.17, yellow); rod(mid.clone().lerp(top, 0.1), low, 0.08, chrome);
+    const TB = z => thAt(z, HB + 0.62 + 0.55 * Math.max(0, 1 - (z + GL / 2) / 5) ** 2, false);   // where the black tiles end: higher round the nose, like the shuttle's
+    const SEGS = [[-Math.PI / 2, WIN[0][0], 10], [WIN[0][1], WIN[1][0], 6], [WIN[1][1], Math.PI / 2, 12]];
+    for (const inner of [false, true]) {
+      const zr = inner ? [-GL / 2 + T, GL / 2 - T] : [-GL / 2, GL / 2];
+      if (inner) for (const [a, b, n] of SEGS) blockers.push(band(a, b, n, inMat, 2 * FP, true, 0, ...zr));   // lining joints fall on the frames
+      else { blockers.push(band(-Math.PI / 2, TB, 10, tileM, 3.2, false, 0, ...zr), band(TB, WIN[0][0], 4, skin, 4 * FP, false, 0, ...zr)); for (const [a, b, n] of SEGS.slice(1)) blockers.push(band(a, b, n, skin, 4 * FP, false, 0, ...zr)); }   // rivet lines on the frames
+      band(WIN[0][0], WIN[0][1], 4, inner ? portIn : portOut, FP, inner, 0, ...zr).renderOrder = 3;   // a porthole in every bay, the frames between them
+      band(WIN[1][0], WIN[1][1], 4, glassMat, FP, inner, 0, ...zr).renderOrder = 3;
     }
-    // the ramp, hinged at the opening; zep.userData.setRamp tilts it so it always touches the ground
-    const ramp = new THREE.Group(); ramp.position.set(0, DECK, GL / 2); zep.add(ramp);
-    const rampLen = Math.hypot(DECK, RUN);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(OW - 0.1, 0.14, rampLen).translate(0, -0.07, rampLen / 2), blackM); plate.castShadow = plate.receiveShadow = true; ramp.add(plate);
-    for (let k = 0.5; k < rampLen; k += 0.6) { const rib = new THREE.Mesh(new THREE.BoxGeometry(OW - 0.3, 0.05, 0.08), chrome); rib.position.set(0, 0.02, k); ramp.add(rib); }
-    for (const sx of [-1, 1]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, rampLen).translate(0, 0.1, rampLen / 2), yellow); rail.position.x = sx * (OW / 2 - 0.05); ramp.add(rail); }
-    zep.userData.setRamp = drop => { const a = Math.atan2(drop, RUN), l = Math.hypot(drop, RUN); ramp.rotation.x = a; ramp.scale.z = l / rampLen; };
+    // window reveals: the wall thickness closed off above and below the glass
+    const revealM = new THREE.MeshStandardMaterial({ color: 0xb9bec2, metalness: 0.5, roughness: 0.35, side: THREE.DoubleSide });
+    for (const th of WIN.flat()) { const NZ = 60, pos = [], idx = [], z0 = -GL / 2 + T, z1 = GL / 2 - T;
+      for (const sx of [-1, 1]) { const b0 = pos.length / 3; for (let i = 0; i <= NZ; i++) { const z = z0 + (z1 - z0) * i / NZ, [xo, yo] = sec(z, th, false), [xi, yi] = sec(z, th, true); pos.push(sx * xo, yo, z, sx * xi, yi, z); }
+        for (let i = 0; i < NZ; i++) { const a = b0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(new THREE.Mesh(g, revealM)); }
+    // outside: trim above and below each window band, a red line where the upper floor is, the main frames as belts, a rubbing strip on the keel
+    for (const [a, b] of WIN) { band(b, b + 0.035, 1, trim, 4, false, 0.015); band(a - 0.035, a, 1, trim, 4, false, 0.015); }
+    band(thAt(0, D2 - 0.05), thAt(0, D2 + 0.05), 1, red, 4, false, 0.012);
+    for (const zm of [...MAIN, ENG]) band(-Math.PI / 2, Math.PI / 2, 28, trim, 4, false, 0.03, zm - 0.24, zm + 0.24);
+    { const pts = []; for (let i = 0; i <= 30; i++) pts.push(V(0, HB + 0.02, -GL / 2 + 1 + (GL - 1.6) * i / 30)); add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.11, 8), blackM), true); }
+
+    /* ----- the end walls: front (hatch below, windscreen above) and back (cargo door below, window above) ----- */
+    const outlineAt = (z, inner) => { const o = []; for (let j = 0; j <= 40; j++) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 40, inner); o.push(new THREE.Vector2(x, y)); } for (let j = 40; j >= 0; j--) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 40, inner); o.push(new THREE.Vector2(-x, y)); } return o; };
+    const rr = ([x0, y0, x1, y1], r) => { const p = new THREE.Path(); p.moveTo(x0 + r, y0); p.lineTo(x1 - r, y0); p.quadraticCurveTo(x1, y0, x1, y0 + r); p.lineTo(x1, y1 - r); p.quadraticCurveTo(x1, y1, x1 - r, y1); p.lineTo(x0 + r, y1); p.quadraticCurveTo(x0, y1, x0, y1 - r); p.lineTo(x0, y0 + r); p.quadraticCurveTo(x0, y0, x0 + r, y0); return p; };
+    const WSP = [[-1.25, D2 + 0.78], [1.25, D2 + 0.78], [1.12, D2 + 1.62], [0.6, D2 + 1.86], [-0.6, D2 + 1.86], [-1.12, D2 + 1.62]];
+    const polyPath = (pts, P = THREE.Path) => { const p = new P(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+    const AW = [-1.5, D2 + 0.7, 1.5, D2 + 1.7], CG = [-OW / 2, D1, OW / 2, D1 + OH];
+    const endSkin = skin.clone(); endSkin.metalness = 0.32; endSkin.roughness = 0.42;
+    for (const [z, inner, front] of [[-GL / 2, false, true], [-GL / 2 + T, true, true], [GL / 2, false, false], [GL / 2 - T, true, false]]) {
+      const sh = new THREE.Shape(outlineAt(z, inner));
+      if (front) { const c = new THREE.Path(); c.absarc(0, HC, HR, 0, Math.PI * 2, true); sh.holes.push(c, polyPath(WSP)); } else sh.holes.push(rr(CG, 0.02), rr(AW, 0.16));
+      const g = new THREE.ShapeGeometry(sh, 24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (inner ? 2 * FP : 4 * FP), uv.getY(i) / 4);
+      const m = add(new THREE.Mesh(g, inner ? inMat : endSkin), true); m.position.z = z; blockers.push(m);
+    }
+    for (const z of [-GL / 2, GL / 2]) { const ring = []; for (let j = 0; j <= 32; j++) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 32, false, 0.01); ring.push(V(x, y, z)); } for (let j = 31; j > 0; j--) { const [x, y] = sec(z, -Math.PI / 2 + Math.PI * j / 32, false, 0.01); ring.push(V(-x, y, z)); } tube(ring, 0.05, trim, true); }
+    // the openings are framed right through the wall
+    const frameRect = ([x0, y0, x1, y1], zc, sill = true) => { const d = T + 0.05, f = 0.07;
+      box(f, y1 - y0 + f, d, trim, x0 - f / 2, (y0 + y1) / 2, zc); box(f, y1 - y0 + f, d, trim, x1 + f / 2, (y0 + y1) / 2, zc); box(x1 - x0 + 2 * f, f, d, trim, (x0 + x1) / 2, y1 + f / 2, zc); if (sill) box(x1 - x0 + 2 * f, f, d, trim, (x0 + x1) / 2, y0 - f / 2, zc); };
+    { const ring = WSP.map(([x, y]) => V(x * 1.02, y + Math.sign(y - D2 - 1.3) * 0.02, -GL / 2 + T / 2)); tube(ring.concat([ring[0]]), 0.05, trim);   // the windscreen frame through the wall
+      const out = WSP.map(([x, y]) => [x + Math.sign(x) * 0.2, y < D2 + 1 ? y - 0.2 : y + 0.16]), sh = polyPath(out, THREE.Shape); sh.holes.push(polyPath(WSP));
+      const blk = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))); blk.position.z = -GL / 2 - 0.004;   // the black surround
+      const gl = add(new THREE.Mesh(new THREE.ShapeGeometry(polyPath(WSP, THREE.Shape)), pane)); gl.position.z = -GL / 2 + 0.05; gl.renderOrder = 3;
+      for (const x of [-0.6, 0, 0.6]) box(0.07, 1.0, 0.08, darkHull, x, D2 + 1.32, -GL / 2 + 0.05); }
+    frameRect(AW, GL / 2 - T / 2); frameRect(CG, GL / 2 - T / 2, false);
+    box(OW + 0.14, 0.05, T + 0.05, trim, 0, D1 + 0.025, GL / 2 - T / 2);   // the threshold
+    // windscreen and aft window: glass in three panes with two posts each
+    for (const [r, z, posts] of [[AW, GL / 2 - 0.05, [-0.5, 0.5]]]) {
+      const gl = add(new THREE.Mesh(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), pane)); gl.position.set(0, (r[1] + r[3]) / 2, z); gl.renderOrder = 3;
+      for (const x of posts) box(0.06, r[3] - r[1], 0.08, trim, x, (r[1] + r[3]) / 2, z);
+    }
+    // the round crew hatch: a heavy ring through the wall, and the door on a hinge on its right
+    const hframe = add(new THREE.Mesh(new THREE.CylinderGeometry(HR + 0.01, HR + 0.01, T, 40, 1, true).rotateX(Math.PI / 2), trim.clone())); hframe.material.side = THREE.DoubleSide; hframe.position.set(0, HC, -GL / 2 + T / 2);
+    for (const z of [-GL / 2 - 0.02, -GL / 2 + T + 0.02]) { const ring = add(new THREE.Mesh(new THREE.TorusGeometry(HR + 0.07, 0.06, 10, 48), trim)); ring.position.set(0, HC, z); }
+    const hinge = new THREE.Group(); hinge.position.set(HR + 0.02, HC, -GL / 2 - 0.08); zep.add(hinge);
+    { const door = new THREE.Group(); door.position.x = -(HR + 0.02); hinge.add(door);
+      const disk = new THREE.Mesh(new THREE.CylinderGeometry(HR - 0.03, HR - 0.03, 0.12, 48).rotateX(Math.PI / 2), skin); disk.castShadow = true; door.add(disk);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(HR - 0.08, 0.045, 8, 48), trim); rim.position.z = -0.07; door.add(rim);
+      const port = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), pane); port.position.set(0, 0.36, -0.065); port.rotation.y = Math.PI; door.add(port);
+      const wheel = new THREE.Group(); wheel.position.set(0, -0.08, -0.1); door.add(wheel); wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 8, 28), chrome));
+      for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 6), chrome); sp.rotation.z = k * Math.PI / 4; wheel.add(sp); }
+      for (const sy of [-1, 1]) { const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), chrome); hg.position.set(HR + 0.02, sy * 0.45, 0); door.add(hg); }
+      zep.userData.hatchWheel = wheel; }
+    zep.userData.hinge = hinge;
+    // a step and grab handles under and beside the hatch
+    box(0.6, 0.04, 0.24, trim, 0, HB + 0.34, -GL / 2 - 0.12);
+    for (const x of [-(HR + 0.85), HR + 0.32]) { const pts = [V(x, HC - 0.42, -GL / 2 - 0.02), V(x, HC - 0.42, -GL / 2 - 0.12), V(x, HC + 0.42, -GL / 2 - 0.12), V(x, HC + 0.42, -GL / 2 - 0.02)]; add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.1), 16, 0.022, 6), chrome)); }
+    // the boarding ladder, folded under the nose; it swings down to the floor when the hatch opens
+    { const py = HB - 0.2, L = Math.hypot(py, LR), lad = new THREE.Group(); lad.position.set(0, py, -GL / 2 + 0.12); zep.add(lad);
+      for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, L + 0.1).translate(0, 0, L / 2), trim); r.position.x = sx * 0.3; r.castShadow = true; lad.add(r);
+        const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), blackM); ft.position.set(sx * 0.3, 0, L + 0.07); lad.add(ft); }
+      for (let k = 0.28; k < L - 0.05; k += 0.3) { const rg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8).rotateZ(Math.PI / 2), chrome); rg.position.z = k; lad.add(rg); }
+      lad.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 10).rotateZ(Math.PI / 2), blackM));
+      zep.userData.ladder = { g: lad, out: Math.PI - Math.asin(py / L) }; }
+    // the touch buttons beside the hatch, outside and inside
+    const btnMats = [];
+    for (const [z, face] of [[-GL / 2 - 0.03, -1], [-GL / 2 + T + 0.03, 1]]) {
+      const g = new THREE.Group(); g.position.set(-(HR + 0.48), HC, z); zep.add(g);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.4, 0.04), blackM); g.add(plate);
+      const bm = new THREE.MeshBasicMaterial({ color: 0x31d158, toneMapped: false }); btnMats.push(bm);
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 24).rotateX(Math.PI / 2), bm); btn.position.set(0, 0.05, face * 0.035); g.add(btn);
+      const lbl = tex(128, 48, (c, w, h) => { c.fillStyle = '#1d2024'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e8e8'; c.font = '800 26px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HATCH', w / 2, h / 2 + 1); }); lbl.wrapS = lbl.wrapT = THREE.ClampToEdgeWrapping;
+      const lp = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.08), new THREE.MeshBasicMaterial({ map: lbl, toneMapped: false })); lp.position.set(0, -0.12, face * 0.022); if (face < 0) lp.rotation.y = Math.PI; g.add(lp);
+      for (const m of [plate, btn]) { m.userData.pick = 'hatch'; pickables.push(m); }
+      g.userData.btn = btn; (zep.userData.buttons = zep.userData.buttons || []).push(g);
+    }
+    zep.userData.btnMats = btnMats;
+
+    /* ----- inside: two decks, empty but finished ----- */
+    const half = (z, y) => skinX(z, y, true), za = -GL / 2 + T, zb = GL / 2 - T;
+    const outline = (y, flip) => { const o = [], NZ = 64; for (let i = 0; i <= NZ; i++) { const z = za + (zb - za) * i / NZ; o.push(new THREE.Vector2(half(z, y), flip ? -z : z)); } for (let i = NZ; i >= 0; i--) { const z = za + (zb - za) * i / NZ; o.push(new THREE.Vector2(-half(z, y), flip ? -z : z)); } return new THREE.Shape(o); };
+    const well = flip => { const f = flip ? -1 : 1, p = new THREE.Path(); p.moveTo(SW.x0, f * SW.zt); p.lineTo(SW.x1, f * SW.zt); p.lineTo(SW.x1, f * SW.zb); p.lineTo(SW.x0, f * SW.zb); p.closePath(); return p; };
+    { const d1 = add(new THREE.Mesh(new THREE.ShapeGeometry(outline(D1 + 0.02, true), 1).rotateX(-Math.PI / 2), deckM)); d1.position.y = D1; d1.receiveShadow = true; }
+    { const sh = outline(D2 + 0.02, true); sh.holes.push(well(true)); const d2 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2), deckM)); d2.position.y = D2; d2.receiveShadow = true; }
+    { const sh = outline(D2 - 0.04, false); sh.holes.push(well(false)); const c = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(Math.PI / 2), inMat)); c.position.y = D2 - 0.04; }   // the lower deck's ceiling
+    // the upper deck's floor beams, one on every frame, cut at the stairwell and carried by trimmers round it
+    for (let k = 1; k < GL / FP; k++) {
+      const z = -GL / 2 + k * FP, w = half(z, D2 - 0.17) - 0.02, cut = z > SW.zt + 0.05 && z < SW.zb - 0.05, x0 = cut ? SW.x1 : -w;
+      box(w - x0, 0.26, MAINK.includes(k) ? 0.22 : 0.11, beamM, (w + x0) / 2, D2 - 0.17, z);
+    }
+    { const w = half(SW.zb, D2 - 0.17) - 0.02; box(2 * w, 0.26, 0.14, beamM, 0, D2 - 0.17, SW.zb); }
+    for (const x of [SW.x1 + 0.06, SW.x0 - 0.06]) box(0.12, 0.26, SW.zb - SW.zt, beamM, x, D2 - 0.17, (SW.zt + SW.zb) / 2);
+    // frames: on the lower deck up each wall to the floor beams, on the upper deck up and over the ceiling
+    for (let k = 1; k < GL / FP; k++) {
+      const z = -GL / 2 + k * FP, r = MAINK.includes(k) || k === ENGK ? 0.075 : 0.04;
+      const a0 = thAt(z, D1 + 0.02, true), a1 = thAt(z, D2 - 0.3, true);
+      for (const sx of [-1, 1]) { const pts = []; for (let j = 0; j <= 8; j++) { const [x, y] = sec(z, a0 + (a1 - a0) * j / 8, true, -0.05); pts.push(V(sx * x, y, z)); } tube(pts, r, trim); }
+      const b0 = thAt(z, D2 + 0.02, true), pts = [];
+      for (let j = 0; j <= 12; j++) { const [x, y] = sec(z, b0 + (Math.PI / 2 - b0) * j / 12, true, -0.05); pts.push(V(x, y, z)); }
+      for (let j = 11; j >= 0; j--) { const [x, y] = sec(z, b0 + (Math.PI / 2 - b0) * j / 12, true, -0.05); pts.push(V(-x, y, z)); }
+      tube(pts, r, trim);
+    }
+    // a metal edge where each floor meets the wall, and a handrail along both walls of both decks
+    for (const y0 of [D1, D2]) for (const sx of [-1, 1]) {
+      const edge = [], rail = [], N = 40; for (let i = 0; i <= N; i++) { const z = za + 0.2 + (zb - za - 0.4) * i / N; edge.push(V(sx * (half(z, y0 + 0.02) - 0.06), y0 + 0.03, z)); const zr = -GL / 2 + 1.3 + (GL - 2.6) * i / N; rail.push(V(sx * (half(zr, y0 + 1.0) - 0.1), y0 + 1.0, zr)); }
+      tube(edge, 0.035, trim); tube(rail, 0.03, chrome);
+      for (let k = 1; k < GL / FP; k += 2) { const z = -GL / 2 + k * FP; const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6).rotateZ(Math.PI / 2), chrome)); post.position.set(sx * (half(z, y0 + 1.0) - 0.05), y0 + 1.0, z); }
+    }
+    // lights: downlights between the beams below, a light strip and downlights in the ceiling above
+    for (let k = 1; k < GL / FP - 1; k += 2) { const z = -GL / 2 + (k + 0.5) * FP; for (const sx of [-1, 1]) { if (sx < 0 && z > SW.zt - 0.3 && z < SW.zb + 0.3) continue; const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), glow)); dl.position.set(sx * 1.0, D2 - 0.06, z); } }
+    const ceil = HB + 2 * GB - T - 0.04;
+    box(0.22, 0.03, GL - 9, glow, 0, ceil, 1.5);
+    for (let z = -GL / 2 + 8; z < GL / 2 - 1.5; z += 3.2) for (const sx of [-1, 1]) { const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), glow)); dl.position.set(sx * 1.3, ceil - 0.03, z); }
+    // the stair: 14 steps against a partition on the left, rising toward the nose; railings round the well upstairs
+    { const n = 14, rise = (D2 - D1) / n, run = (SW.zb - SW.zt) / n, w = SW.x1 - SW.x0, cx = (SW.x0 + SW.x1) / 2;
+      for (let i = 0; i < n; i++) { const top = D1 + (i + 1) * rise, z = SW.zb - (i + 0.5) * run;
+        box(w, top - D1 - 0.03, run, inMat, cx, D1 + (top - D1 - 0.03) / 2, z);
+        box(w, 0.03, run + 0.02, deckM, cx, top - 0.015, z);
+        box(w, 0.025, 0.035, trim, cx, top - 0.01, z + run / 2); }
+      box(0.05, D2 - 0.04 - D1, SW.zb - SW.zt, inMat, SW.x0 - 0.025, (D1 + D2 - 0.04) / 2, (SW.zt + SW.zb) / 2);   // the partition
+      const slope = (x, h) => [V(x, D1 + h, SW.zb + 0.15), V(x, D2 + h, SW.zt)];
+      tube(slope(SW.x1 + 0.03, 0.92), 0.028, chrome); tube(slope(SW.x1 + 0.03, 0.48), 0.02, chrome); tube(slope(SW.x0 + 0.07, 0.9), 0.025, chrome);
+      for (let i = 0; i <= n; i += 3) { const z = SW.zb - (i + 0.5) * run, t = D1 + (i + 1) * rise, p = add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.92, 8), chrome)); p.position.set(SW.x1 + 0.03, Math.min(t, D2) + 0.46, Math.max(z, SW.zt)); }
+      for (const [a, b] of [[V(SW.x1 + 0.03, 0, SW.zt), V(SW.x1 + 0.03, 0, SW.zb + 0.03)], [V(SW.x1 + 0.03, 0, SW.zb + 0.03), V(SW.x0 - 0.03, 0, SW.zb + 0.03)], [V(SW.x0 - 0.03, 0, SW.zb + 0.03), V(SW.x0 - 0.03, 0, SW.zt)]]) {
+        for (const h of [1.0, 0.5]) tube([a.clone().setY(D2 + h), b.clone().setY(D2 + h)], h > 0.9 ? 0.028 : 0.02, chrome);
+        for (const p of [a, b]) { const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 8), chrome)); c.position.set(p.x, D2 + 0.5, p.z); }
+      }
+    }
+
+    /* ----- on top: the keel fairing and the suspension struts on the main frames (and one between them); nav lights; name ----- */
+    const topY = HB + 2 * GB;
+    { // the sail, like a submarine's: the pylon that carries the car under the airship between the main frames, with its masts and planes
+      const zf = -5.8, zr = 0.8, w = 0.46, hS = 1.7, pl = new THREE.Shape(), N = 16;
+      for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + Math.PI * i / N; const x = Math.sin(a) * w, z = zf + 1.3 - Math.cos(a) * 1.3; i ? pl.lineTo(x, -z) : pl.moveTo(x, -z); }
+      pl.quadraticCurveTo(w * 0.95, -(zr - 2.2), 0.04, -zr); pl.lineTo(-0.04, -zr); pl.quadraticCurveTo(-w * 0.95, -(zr - 2.2), -w, -(zf + 1.3));
+      const sail = add(new THREE.Mesh(new THREE.ExtrudeGeometry(pl, { depth: hS, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 12 }).rotateX(-Math.PI / 2), darkHull), true); sail.position.y = topY - 0.12;
+      for (const sx of [-1, 1]) { const pln = add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.07, 0.7), darkHull), true); pln.position.set(sx * (w + 0.5), topY + 1.0, zf + 1.6); }   // fairwater planes
+      const topS = topY - 0.12 + hS + 0.06;
+      for (const [x, z, r, hh] of [[0, zf + 1.2, 0.07, 1.3], [0.12, zf + 2.3, 0.05, 1.8], [-0.1, zf + 3.4, 0.09, 0.9]]) { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, hh, 10), trim)); m.position.set(x, topS + hh / 2, z); }
+      const rad = add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.5 }))); rad.position.set(-0.1, topS + 0.95, zf + 3.4);
+      const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.9, 10), trim)); st.position.set(0, topS + 0.45, (zf + zr) / 2);
+    }
+    for (const z of MAIN) { const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.6, 10), trim)); st.position.set(0, topY + 0.8, z); const lug = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 10).rotateZ(Math.PI / 2), blackM)); lug.position.set(0, topY + 1.6, z); }   // suspension struts on the main frames
+    // a walkway on the roof, rig style: grating and rails, fore and aft of the sail
+    for (const [z0, z1] of [[-GL / 2 + 4.5, -6.3], [1.3, GL / 2 - 0.6]]) {
+      const gm = grateM.clone(); gm.map = grate.clone(); gm.map.repeat.set(1.5, (z1 - z0) / 0.8); gm.map.needsUpdate = true; const gw = add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, z1 - z0), gm), true); gw.position.set(0, topY + 0.03, (z0 + z1) / 2);
+      for (const sx of [-1, 1]) { for (const hh of [1.0, 0.5]) tube([V(sx * 0.62, topY + hh, z0), V(sx * 0.62, topY + hh, z1)], hh > 0.9 ? 0.028 : 0.02, yellow);
+        for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / Math.max(1, Math.round((z1 - z0) / FP))) { const p = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 8), yellow)); p.position.set(sx * 0.62, topY + 0.5, z); } }
+    }
+    { // a pedestal crane aft, to lift cargo up the ramp
+      const cx = -1.5, cz = GL / 2 - 2.2, base = topY - 0.05;
+      const ped = add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 1.1, 14), yellow), true); ped.position.set(cx, base + 0.55, cz);
+      const cab = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 1.2), yellow), true); cab.position.set(cx, base + 1.48, cz);
+      const win = add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.5), pane)); win.position.set(cx, base + 1.58, cz + 0.36);
+      const root = V(cx + 0.15, base + 1.6, cz + 0.4), tip = V(cx + 1.2, base + 4.6, cz + 5.6);
+      for (const dx of [-0.16, 0.16]) beam(V(root.x + dx, root.y, root.z), V(tip.x + dx * 0.4, tip.y, tip.z), 0.08, 0.08, yellow);   // a lattice boom: two chords, braced
+      for (let t = 0.08; t < 0.95; t += 0.14) { const a = root.clone().lerp(tip, t), b = root.clone().lerp(tip, t + 0.07); beam(V(a.x - 0.16 * (1 - t * 0.6), a.y, a.z), V(b.x + 0.16 * (1 - t * 0.6), b.y, b.z), 0.035, 0.035, yellow); }
+      rod(V(cx, base + 1.9, cz - 0.4), tip, 0.015, blackM);   // the luffing wire
+      rod(tip, V(tip.x, tip.y - 2.6, tip.z), 0.012, blackM); const hook = add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.16), hazardM)); hook.position.set(tip.x, tip.y - 2.75, tip.z);
+    }
+    { // propulsion, airship style: two ducted propellers on outriggers from the engine frame, at the upper floor beams
+      const props = []; zep.userData.props = props;
+      for (const sx of [-1, 1]) {
+        const y = D2 + 0.25, xs = skinX(ENG, y), c = V(sx * (xs + 2.05), y + 0.15, ENG);
+        beam(V(sx * (xs - 0.05), y, ENG), V(c.x - sx * 0.95, c.y, ENG), 0.3, 0.42, darkHull);                                    // outrigger
+        beam(V(sx * (skinX(ENG, D2 - 0.85) - 0.05), D2 - 0.85, ENG), V(c.x - sx * 0.95, c.y - 0.1, ENG), 0.16, 0.16, trim);      // its strut
+        const duct = add(new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.08, 0.7, 36, 1, true).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.5, roughness: 0.35, side: THREE.DoubleSide })), true); duct.position.copy(c);
+        for (const dz of [-0.35, 0.35]) { const lip = add(new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.06, 8, 40), dz < 0 ? red : trim)); lip.position.set(c.x, c.y, c.z + dz); }
+        const nac = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.2, 16).rotateX(Math.PI / 2), darkHull), true); nac.position.set(c.x, c.y, c.z + 0.45);
+        for (let k = 0; k < 4; k++) { const vane = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.85, 0.3), darkHull)); vane.position.set(c.x, c.y, c.z + 0.25); vane.rotation.z = k * Math.PI / 2; vane.translateY(0.55); }
+        const rot = new THREE.Group(); rot.position.set(c.x, c.y, c.z - 0.12); zep.add(rot); props.push(rot);
+        rot.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1, 1.5), red));
+        for (let k = 0; k < 5; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.95, 0.03), blackM); bl.rotation.z = k * Math.PI * 2 / 5; bl.translateY(0.5); bl.rotateY(0.35); rot.add(bl); }
+      }
+    }
+    { // reaction-control ports round the nose, shuttle style
+      for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const z = -GL / 2 + 1.1 + i * 0.32, y = D2 + 0.25 + j * 0.3, a = skinTilt(z, y), m = add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.17, 0.2), blackM)); m.position.set(sx * (skinX(z, y) + 0.01), y, z); m.rotation.z = -sx * a; }
+    }
+    const navR = new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false }), navG = new THREE.MeshBasicMaterial({ color: 0x1dff5a, toneMapped: false }), navW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    for (const [m, sx] of [[navR, -1], [navG, 1]]) { const z = -GL / 2 + 1.2, y = HB + gB(z) * 1.9, n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), m)); n.position.set(sx * (skinX(z, y) + 0.05), y, z); }
+    { const n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), navW)); n.position.set(0, topY - 0.1, GL / 2 + 0.06); }
+    zep.userData.nav = [navR, navG, navW];
+    const name = tex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#20262d'; g.font = '900 64px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LZ 130', w / 2, h / 2 + 4); });
+    name.wrapS = name.wrapT = THREE.ClampToEdgeWrapping;
+    for (const sx of [-1, 1]) { const z = -5.6, y = D2 + 0.42, a = skinTilt(z, y), p = add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.46), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); p.position.set(sx * (skinX(z, y) + 0.04 * Math.cos(a)), y - 0.04 * Math.sin(a), z); p.rotation.order = 'YXZ'; p.rotation.set(a, sx * Math.PI / 2, 0); }
+
+    /* ----- four excavator legs on the main frames: boom on a hip pin at the lower floor beams (they tie left and right together),
+             boom cylinder from a bracket under the bilge, stick on the knee with a crank above it, stick cylinder from the top of the boom ----- */
+    const mount = (p, y, z, sx, cz, ph) => {   // a doubler plate flush on the skin, bolted, and a clevis (two cheeks) out to the pin: nothing goes through the skin
+      const xs = skinX(z, y), a = skinTilt(z, y), nx = sx * Math.cos(a), ny = -Math.sin(a);
+      const pl = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, ph, 2 * cz + 0.4), blackM), true); pl.position.set(sx * xs + nx * 0.03, y + ny * 0.03, z); pl.rotation.z = -sx * a;
+      for (const dy of [-ph / 2 + 0.1, ph / 2 - 0.1]) for (const dz of [-cz - 0.12, cz + 0.12]) { const bt = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8).rotateZ(Math.PI / 2), trim)); bt.position.set(sx * xs + nx * 0.06 + sx * Math.sin(a) * dy, y + ny * 0.06 + Math.cos(a) * dy, z + dz); bt.rotation.z = -sx * a; }
+      const from = V(sx * xs + nx * 0.05, y + ny * 0.05, 0), dir = V(p.x - from.x, p.y - from.y, 0).normalize();
+      for (const c of [-cz, cz]) beam(V(from.x, from.y, z + c), V(p.x + dir.x * 0.2, p.y + dir.y * 0.2, z + c), 0.06, 0.4, blackM);
+    };
+    for (const z of MAIN) for (const sx of [-1, 1]) {
+      const yh = D1 + 0.1, hip = V(sx * (skinX(z, yh) + 0.55), yh, z);
+      const knee = V(sx * (GA + 3.2), HB + 2.6, z), foot = V(sx * (GA + 4.8), 0.5, z);
+      const bl = knee.distanceTo(hip), bd = knee.clone().sub(hip).normalize(), nd = V(bd.y, -bd.x, 0); if (nd.y > 0) nd.negate();   // along the boom, and its underside
+      const sd = foot.clone().sub(knee).normalize(), crank = knee.clone().addScaledVector(sd, -0.95);
+      mount(hip, yh, z, sx, 0.32, 0.7); pin(hip, 0.13, 0.84);
+      const yb = HB + 0.18, base = V(sx * (skinX(z, yb) + 0.38), HB - 0.14, z); mount(base, yb, z, sx, 0.2, 0.5); pin(base, 0.08, 0.52);
+      beam(hip, knee, 0.56, 0.72, yellow, 0.82);                 // boom
+      beam(crank, foot, 0.5, 0.62, yellow, 0.7);                 // stick
+      pin(knee, 0.2, 0.76); pin(crank, 0.1, 0.62);
+      const bp = hip.clone().addScaledVector(bd, 0.5 * bl).addScaledVector(nd, 0.42), tp = hip.clone().addScaledVector(bd, 0.24 * bl).addScaledVector(nd, -0.46);
+      beam(hip.clone().addScaledVector(bd, 0.5 * bl).addScaledVector(nd, 0.2), bp, 0.34, 0.24, yellow); pin(bp, 0.08, 0.5);   // lugs on the boom for the cylinders
+      beam(hip.clone().addScaledVector(bd, 0.24 * bl).addScaledVector(nd, -0.24), tp, 0.34, 0.24, yellow); pin(tp, 0.08, 0.5);
+      rod(base, base.clone().lerp(bp, 0.6), 0.15, yellow); rod(base.clone().lerp(bp, 0.5), bp, 0.065, chrome);   // boom cylinder
+      rod(tp, tp.clone().lerp(crank, 0.58), 0.13, yellow); rod(tp.clone().lerp(crank, 0.5), crank, 0.06, chrome);  // stick cylinder
+      const ball = add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), blackM)); ball.position.copy(foot);
+      const can = add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [1.22, 0.02], [1.3, 0.16], [1.02, 0.42], [0.46, 0.66], [0.3, 0.7], [0, 0.72]].map(([x, y]) => new THREE.Vector2(x, y)), 16), trim), true); can.position.set(foot.x, 0, z);   // a spud can, like a jack-up rig's foot
+      beam(knee.clone().lerp(foot, 0.72), knee.clone().lerp(foot, 0.84), 0.42, 0.52, hazardM, 0.97);                       // hazard sleeves where people walk
+      beam(hip.clone().addScaledVector(bd, 0.08 * bl), hip.clone().addScaledVector(bd, 0.2 * bl), 0.58, 0.75, hazardM, 0.98);
+    }
+
+    /* ----- the cargo ramp: two box beams with a deck plate and treads, hinged at the lower floor, held by two cables ----- */
+    const ramp = new THREE.Group(); ramp.position.set(0, D1, GL / 2); zep.add(ramp);
+    const rampLen = Math.hypot(D1, RUN);
+    const rgM = grateM.clone(); rgM.map = grate.clone(); rgM.map.repeat.set(3, rampLen / 0.8); rgM.map.needsUpdate = true; const rp = new THREE.Mesh(new THREE.BoxGeometry(OW - 0.24, 0.12, rampLen).translate(0, -0.06, rampLen / 2), rgM); rp.castShadow = rp.receiveShadow = true; ramp.add(rp);
+    for (let k = 0.5; k < rampLen; k += 0.9) { const rib = new THREE.Mesh(new THREE.BoxGeometry(OW - 0.4, 0.04, 0.06), hazardM); rib.position.set(0, 0.02, k); ramp.add(rib); }
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, rampLen).translate(0, 0.05, rampLen / 2), yellow); b.position.x = sx * (OW / 2 - 0.1); b.castShadow = true; ramp.add(b); }
+    for (const x of [-0.9, 0, 0.9]) { const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 12).rotateZ(Math.PI / 2), blackM); kn.position.set(x, -0.05, 0); ramp.add(kn); }
+    const cables = [-1, 1].map(sx => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6).rotateX(Math.PI / 2), blackM)); m.userData.sx = sx; return m; });
+    const _a = V(0, 0, 0), _b = V(0, 0, 0), _q = new THREE.Vector3(0, 0, 1);
+    zep.userData.setRamp = drop => {
+      const a = Math.atan2(drop, RUN), l = Math.hypot(drop, RUN); ramp.rotation.x = a; ramp.scale.z = l / rampLen; ramp.updateMatrix();
+      for (const c of cables) { const sx = c.userData.sx; _a.set(sx * (OW / 2 + 0.12), D1 + OH - 0.12, GL / 2 + 0.04); _b.set(sx * (OW / 2 - 0.1), 0.22, rampLen * 0.42).applyMatrix4(ramp.matrix);
+        c.position.copy(_a).add(_b).multiplyScalar(0.5); c.scale.z = _a.distanceTo(_b); c.quaternion.setFromUnitVectors(_q, _b.clone().sub(_a).normalize()); }
+    };
   }
+  const toggleHatch = () => { hatch.want = hatch.want ? 0 : 1; blip(hatch.want ? 520 : 380); toast(hatch.want ? 'Hatch opening' : 'Hatch closing', 1200); for (const g of zep.userData.buttons || []) g.userData.press = performance.now(); };
+  // touch (or click) the button in the 3D view
+  { const cvs = renderer.domElement, ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let down = null;
+    cvs.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    cvs.addEventListener('pointerup', e => {
+      const d = down; down = null; if (!d || !zep.visible || !grp.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 700) return;
+      const r = cvs.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(nd, camera);
+      const hit = ray.intersectObjects(pickables.concat(blockers), false)[0];
+      if (hit && hit.object.userData.pick === 'hatch' && hit.distance < 40) toggleHatch();
+    }); }
 
   /* ---------- where it stands ---------- */
   const C = { x: 0, z: 0, y: 0, ok: false };
   let placedFor = '';
   function place() {
     const w = earth.where(), h = S.hangar;
-    grp.visible = !!(h.on && w.ready); if (!grp.visible) { C.ok = false; return; }
+    grp.visible = !!(h.on && S.voyage && w.ready); if (!grp.visible) { C.ok = false; return; }   // the hangar and the gondola belong to voyage mode
     const key = [w.center.join(), h.lat, h.lon, h.bearing, w.ready, w.tiles ? w.tiles.filter(t => t.s === 'ok').length : 0].join('|');
     C.x = (h.lon - w.center[1]) * w.mLon; C.z = -(h.lat - w.center[0]) * 110540;
     if (key !== placedFor) {   // ground height: the lowest point under the hall, so the floor never floats
@@ -4715,18 +5036,22 @@ const api = {
     }
     C.ok = true;
     grp.position.set(C.x, C.y, C.z); grp.rotation.y = Math.atan2(...axis());
-    zep.visible = !!h.zeppelin; zep.position.set(0, 0.05, GZ); zep.userData.setRamp(DECK - 0.05);   // the floor is level: the ramp drops the full deck height
+    zep.visible = !!h.zeppelin; zep.position.set(0, 0.05, GZ); zep.userData.setRamp(D1 - 0.05);   // the floor is level: the ramp drops the full deck height
   }
 
+  // what you can stand on in and around the gondola: the highest surface here that is no more than `lim` up (heights from the hangar floor)
+  const surf = (gz, gx, lim, roof) => {
+    let best = null; const t = h => { if (h <= lim && (best == null || h > best)) best = h; }, ax = Math.abs(gx);
+    if (Math.abs(gz) < GL / 2 && ax < gA(gz)) { t(D1); if (inStair(gz, gx)) t(stairH(gz)); else t(D2); if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
+    if (gz >= GL / 2 && gz < GL / 2 + RUN && ax < OW / 2) t(D1 * (1 - (gz - GL / 2) / RUN));                                        // the ramp
+    if (hatch.open > 0.85 && gz < -GL / 2 && gz > -GL / 2 - LR + 0.12 && ax < 0.62) t(D1 * (1 - (-GL / 2 - gz) / (LR - 0.12)));    // the ladder
+    return best;
+  };
   const gRaw = earth.ground;
   earth.ground = (x, z) => {
-    const g = gRaw(x, z); if (!C.ok || !S.hangar.on) return g; const q = local(x, z, C);
+    const g = gRaw(x, z); if (!C.ok || !S.hangar.on || !S.voyage) return g; const q = local(x, z, C);
     if (!(Math.abs(q.u) < LEN / 2 + 2 && Math.abs(q.v) < WID / 2 + 2)) return g;
-    if (zep.visible) {   // in the gondola you stand on its deck; on the ramp, on the ramp
-      const gz = q.u - GZ, gx = Math.abs(q.v);
-      if (Math.abs(gz) < GL / 2 && gx < gA(gz) + 0.4) return C.y + 0.05 + DECK;
-      if (gz >= GL / 2 && gz < GL / 2 + RUN && gx < OW / 2) return C.y + 0.05 + DECK * (1 - (gz - GL / 2) / RUN);
-    }
+    if (zep.visible && !D.on) { const s = surf(q.u - GZ, q.v, player.gy - C.y - 0.05 + 1.0); if (s != null) return C.y + 0.05 + s; }   // walking: up a step at most, so the deck you are on is the one you get
     return Math.max(g, C.y + 0.05);
   };
 
@@ -4734,9 +5059,10 @@ const api = {
   const inside = (p, y) => { const q = local(p.x, p.z, C); return Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2 && y - C.y < archY(q.v); };
   const st = { drone: null, walk: null }, prev = { drone: null, walk: null }, gst = { drone: null, walk: null }, gprev = { drone: null, walk: null };
   const col = earth.collide;
+  const setLocal = (p, u, v) => { const [ax, az] = axis(); p.x = C.x + ax * u + az * v; p.z = C.z + az * u - ax * v; };
   earth.collide = (p, y) => {
     let hit = col(p, y);
-    if (!C.ok || !S.hangar.on) return hit;
+    if (!C.ok || !S.hangar.on || !S.voyage) return hit;
     const who = y != null ? 'drone' : 'walk', yy = y != null ? y : earth.ground(p.x, p.z) + 1;
     const nowIn = inside(p, yy), was = st[who], pp = prev[who];
     if (pp && Math.hypot(p.x - pp.x, p.z - pp.z) > 15) { st[who] = null; }   // a jump (teleport, new world): no wall in between
@@ -4749,40 +5075,63 @@ const api = {
         hit = true;
       }
     }
-    // the gondola: you get in and out only through the opening at the back (up the ramp)
+    // the gondola: in and out only through the cargo door at the back (up the ramp) or the hatch in front when it is open
     if (zep.visible) {
       const q = local(p.x, p.z, C), gz = q.u - GZ, gx = q.v, gy = (y != null ? p.y : yy) - C.y - 0.05;
-      const inG = (gz2, gx2, gy2) => Math.abs(gz2) < GL / 2 && Math.abs(gx2) < gA(gz2) + 0.25 && gy2 < HB + 2 * gB(gz2) + 0.3 && (who !== 'drone' || gy2 > HB - 0.3);
+      const inG = (gz2, gx2, gy2) => Math.abs(gz2) < GL / 2 && Math.abs(gx2) < gA(gz2) + 0.25 && gy2 > HB - 0.3 && gy2 < HB + 2 * gB(gz2) + 0.3;
       const nowG = inG(gz, gx, gy), wasG = gst[who], gp = gprev[who];
       if (gp && Math.hypot(p.x - gp.x, p.z - gp.z) > 15) gst[who] = null;
       if (gst[who] != null && nowG !== wasG && gp) {
-        const q0 = local(gp.x, gp.z, C), gz0 = q0.u - GZ;
-        const viaRamp = (gz > GL / 2 - 1.2 || gz0 > GL / 2 - 1.2) && Math.abs(gx) < OW / 2 - 0.1 && gy > DECK - 0.9 && gy < DECK + OH;
-        if (!viaRamp) {
-          if (who === 'drone' && !wasG && gp.y != null && gp.y - C.y - 0.05 >= HB + 2 * gB(gz0) - 0.2) p.y = Math.max(p.y, C.y + 0.05 + HB + 2 * gB(gz) + 0.35);   // landed on its roof
+        const q0 = local(gp.x, gp.z, C), gz0 = q0.u - GZ, gy0 = gp.y != null ? gp.y - C.y - 0.05 : null;
+        const viaRamp = (gz > GL / 2 - 1.2 || gz0 > GL / 2 - 1.2) && Math.abs(gx) < OW / 2 - 0.1 && gy > D1 - 0.9 && gy < D1 + OH;
+        const gyB = who === 'walk' ? player.gy - C.y - 0.05 + 1 : gy;   // walking: your body height from where you stood
+        const viaHatch = hatch.open > 0.85 && (gz < -GL / 2 + 1.2 || gz0 < -GL / 2 + 1.2) && Math.abs(gx) < HR - 0.12 && Math.abs(gyB - HC) < HR - 0.1;
+        if (!viaRamp && !viaHatch) {
+          if (who === 'drone' && !wasG && gy0 != null && gy0 >= HB + 2 * gB(gz0) - 0.2) p.y = Math.max(p.y, C.y + 0.05 + HB + 2 * gB(gz) + 0.35);   // landed on its roof
+          else if (who === 'drone' && !wasG && gy0 != null && gy0 <= HB - 0.2) p.y = Math.min(p.y, C.y + 0.05 + HB - 0.32);                      // under its keel
           else { p.x = gp.x; p.z = gp.z; }
           hit = true;
         }
       }
-      // inside: keep a little room from the skin (and from the nose), but let you out of the opening at the back
-      { const q2 = local(p.x, p.z, C), gz2 = q2.u - GZ, m = who === 'drone' ? 0.35 : 0.5;
-        if (inG(gz2, q2.v, (y != null ? p.y : yy) - C.y - 0.05) && (who !== 'drone' || (p.y - C.y) > HB)) {
-          const lim = Math.max(0.3, gA(gz2) * 0.97 - m), back = Math.abs(q2.v) < OW / 2 - 0.1;
-          const nv = Math.max(-lim, Math.min(lim, q2.v)), nu = GZ + Math.max(-GL / 2 + 1.2, Math.min(back ? gz2 : GL / 2 - m, gz2));
-          if (nv !== q2.v || nu !== q2.u) { const [ax, az] = axis(); p.x = C.x + ax * nu + az * nv; p.z = C.z + az * nu - ax * nv; }
+      // inside: keep a little room from the skin and the end walls, but let you out of the cargo door and the open hatch
+      { const q2 = local(p.x, p.z, C), gz2 = q2.u - GZ, g2 = (y != null ? p.y : yy) - C.y - 0.05;
+        if (inG(gz2, q2.v, g2)) {
+          const m = who === 'drone' ? 0.35 : 0.5, up = who === 'drone' ? g2 > D2 - 0.15 : g2 - 1 > (D1 + D2) / 2;
+          const yb = who === 'drone' ? Math.max(D1 + 0.2, Math.min(HB + 2 * gB(gz2) - T - 0.2, g2)) : (up ? D2 : D1) + 1.0;
+          const lim = Math.max(0.3, skinX(gz2, yb, true) - m), back = !up && Math.abs(q2.v) < OW / 2 - 0.1, front = !up && hatch.open > 0.85 && Math.abs(q2.v) < HR - 0.2;
+          const nv = Math.max(-lim, Math.min(lim, q2.v)), nu = GZ + Math.max(front ? -GL / 2 - 3 : -GL / 2 + T + m, Math.min(back ? gz2 : GL / 2 - T - m, gz2));
+          if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
+          if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
+            const top = HB + 2 * gB(gz2) - T - 0.2; if (g2 > top) { p.y = C.y + 0.05 + top; hit = true; }
+            const py0 = gp && gp.y != null ? gp.y - C.y - 0.05 : g2; if (!inStair(gz2, q2.v) && py0 < D2 - 0.15 && g2 > D2 - 0.4) { p.y = C.y + 0.05 + D2 - 0.4; hit = true; }
+          }
         } }
+      // the stair: on at its foot (lower deck) or its head (upper deck), not over the side; the space behind its partition is closed
+      if (who === 'walk' && gp) {
+        const q2 = local(p.x, p.z, C), gz2 = q2.u - GZ, gx2 = q2.v, q0 = local(gp.x, gp.z, C), gz0 = q0.u - GZ, gx0 = q0.v, lv = player.gy - C.y - 0.05, upper = lv > (D1 + D2) / 2;
+        const zone = (z, x) => z > SW.zt && z < SW.zb && (upper ? x > SW.x0 && x < SW.x1 : x < SW.x1) && Math.abs(z) < GL / 2;
+        const was0 = zone(gz0, gx0) || inStair(gz0, gx0), now0 = zone(gz2, gx2);
+        let blocked = false;
+        if (!was0 && now0 && !(upper ? gz0 <= SW.zt + 0.05 : gz0 >= SW.zb - 0.05)) { p.x = gp.x; p.z = gp.z; hit = blocked = true; }   // over the railing or into the side of the stair: no
+        const q3 = local(p.x, p.z, C), gz3 = q3.u - GZ;
+        if (!blocked && (was0 || now0) && gz3 > SW.zt && gz3 < SW.zb && inG(gz3, q3.v, lv + 1)) { const nv = Math.max(SW.x0 + 0.12, Math.min(SW.x1 - 0.12, q3.v)); if (nv !== q3.v) setLocal(p, q3.u, nv); }   // on the stair: stay between its sides
+      }
       gst[who] = inG(local(p.x, p.z, C).u - GZ, local(p.x, p.z, C).v, (y != null ? p.y : yy) - C.y - 0.05); gprev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
-      // the legs and pads are solid too
-      for (const lz of [-8.5, 9]) { const d2 = local(p.x, p.z, C), lu = d2.u - GZ - lz, lv = Math.abs(d2.v) - (gA(lz) + 2.6); if (Math.abs(lu) < 1.0 && Math.abs(lv) < 1.1 && gy < HB + 1.7) { const [ax, az] = axis(), nu = d2.u + Math.sign(lu || 1) * (1.0 - Math.abs(lu)); p.x = C.x + ax * nu + az * d2.v; p.z = C.z + az * nu - ax * d2.v; hit = true; } }
+      // the leg pads (and the stick above them) are solid too
+      for (const lz of MAIN) { const d2 = local(p.x, p.z, C), lu = d2.u - GZ - lz, lv2 = Math.abs(d2.v) - (GA + 4.8); if (Math.abs(lu) < 1.3 && Math.abs(lv2) < 1.3 && gy < 2.6) { setLocal(p, d2.u + Math.sign(lu || 1) * (1.3 - Math.abs(lu)), d2.v); hit = true; } }
     }
     st[who] = inside(p, y != null ? p.y : yy); prev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
     return hit;
   };
-  // the roof counts as a roof: you can land on it
+  // the hall roof counts as a roof, and so do the gondola's decks, stair, ramp and roof: the drone can land on them
   const roofAt = earth.roofAt;
-  earth.roofAt = (x, z, y) => {   // asked with a height (the drone): above the hall its roof is a floor
-    const r = roofAt ? roofAt(x, z) : null; if (y == null || !C.ok || !S.hangar.on) return r;
-    const q = local(x, z, C); if (Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2) { const t = C.y + archY(q.v) + 0.3; if (y >= t - 1) return Math.max(r ?? -Infinity, t); }
+  earth.roofAt = (x, z, y) => {   // asked with a height (the drone)
+    const r = roofAt ? roofAt(x, z) : null; if (y == null || !C.ok || !S.hangar.on || !S.voyage) return r;
+    const q = local(x, z, C);
+    if (Math.abs(q.u) < LEN / 2 && Math.abs(q.v) < WID / 2) {
+      const t = C.y + archY(q.v) + 0.3; if (y >= t - 1) return Math.max(r ?? -Infinity, t);
+      if (zep.visible) { const s = surf(q.u - GZ, q.v, y - C.y - 0.05 + 0.6, true); if (s != null) return Math.max(r ?? -Infinity, C.y + 0.05 + s); }
+    }
     return r;
   };
   const osh = earth.onShift; earth.onShift = (sx, sz) => { osh && osh(sx, sz); st.drone = st.walk = gst.drone = gst.walk = null; prev.drone = prev.walk = gprev.drone = gprev.walk = null; placedFor = ''; };
@@ -4793,10 +5142,20 @@ const api = {
     upd(dt, now); place();
     if (S.voyage && !voyBegun && earth.where().ready && !earth.E.inner) { voyBegun = true; earth.hangar.voyageStart(); }
     if (!S.voyage) voyBegun = false;
+    earth.shelter = grp.visible && C.ok ? (() => { const [ax, az] = axis(); return { x: C.x, z: C.z, ax, az, hu: LEN / 2, hv: WID / 2, y0: C.y, h: HGT }; })() : null;
     if (!grp.visible) return;
     const sy = earth.sunDir().y, night = Math.max(0, Math.min(1, 1 - (sy + 0.02) / 0.12));
     winMat.emissiveIntensity = S.hangar.lights !== false ? 1.4 * night : 0;
-    const ws = zep.userData.winSide; if (ws) { ws.emissive.setRGB(1, 0.86, 0.6); ws.emissiveIntensity = S.hangar.lights !== false ? 0.9 * night : 0; }
+    if (zep.visible) {
+      for (const [i, pr] of (zep.userData.props || []).entries()) pr.rotation.z += (i ? -1 : 1) * dt * 2.2;   // idling
+      hatch.open += (hatch.want - hatch.open) * Math.min(1, dt * 1.6); if (Math.abs(hatch.want - hatch.open) < 0.002) hatch.open = hatch.want;
+      const e = hatch.open * hatch.open * (3 - 2 * hatch.open); zep.userData.hinge.rotation.y = -1.75 * e; zep.userData.hatchWheel.rotation.z = e * Math.PI * 1.5;
+      const lad = zep.userData.ladder, le = Math.max(0, Math.min(1, (hatch.open - 0.25) / 0.75)); lad.g.rotation.x = lad.out * le * le * (3 - 2 * le);   // the ladder follows the door
+      for (const m of zep.userData.btnMats) m.color.setHex(hatch.want ? 0xffb020 : 0x31d158);
+      for (const g of zep.userData.buttons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
+      const nl = 0.5 + 1.6 * night; zep.userData.nav.forEach((m, i) => m.color.setHex([0xff2a20, 0x1dff5a, 0xffffff][i]).multiplyScalar(nl));
+    }
+    for (const ws of zep.userData.winSide || []) { ws.emissive.setRGB(1, 0.86, 0.6); ws.emissiveIntensity = S.hangar.lights !== false ? 0.9 * night : 0; }
     glow.color.setScalar(S.hangar.lights !== false ? 0.3 + 1.6 * night : 0.25);
   };
 
@@ -4809,6 +5168,9 @@ const api = {
     },
     set(k, v) { S.hangar[k] = v; save(); placedFor = ''; if (k === 'on' || k === 'bearing') { const w = earth.where(); if (w.ready) earth.load({ lat: w.center[0], lon: w.center[1], name: w.place }, true); } },
     inside: () => C.ok && inside(D.on ? D.pos : camera.position, D.on ? D.pos.y : camera.position.y),
+    hatch: () => { toggleHatch(); return hatch.want; },
+    hatchState: () => hatch.open,
+    dims: () => ({ GZ, GL, HB, D1, D2, SW, RUN, LR, MAIN, HC }),
     voyageStart() {   // voyage mode: you start on foot in the hangar, looking at the gondola
       voyBegun = true; const h = S.hangar; if (!h.on) { h.on = true; save(); }
       if (D.on) { D.on = false; D.state = 'landed'; D.vel.set(0, 0, 0); earth.E.drone = false; }
