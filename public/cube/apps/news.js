@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.5';
+var APPV = '3.6';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -759,7 +759,14 @@ function reelLoad() {
   reel.t = -(1300 + (reel.i == 0 ? 3000 : 0));            // the countdown (first story), the topic card
   if (it.pic && !PICS[it.pic]) loadPic(it.pic, true);
 }
-function stopReel() { if (reel && reel.voice) aplay(''); reel = null; mode = 'browse'; fps(20); beep('thud'); if (newPack) usePack(newPack); }
+function stopReel(quiet) {
+  if (reel && reel.voice) aplay('');
+  var inShow = reel && reel.inShow;
+  reel = null; mode = 'browse'; fps(20);
+  if (quiet) return;
+  if (inShow && show) { showNext(1); return; }           // the slideshow goes on
+  beep('thud'); if (newPack) usePack(newPack);
+}
 function reelSkip(d) {
   var n = reel.i + d;
   if (n >= reel.its.length) { stopReel(); return; }
@@ -834,11 +841,11 @@ function drawReel() {
     else PT('That was the news. » play it in the paper', 30, ty + 36, CAP2, ITAL, 0);
   }
   reelHead(it);
-  if (r.pause) { rect(120, 142, 240, 126, FILM); frame(120, 142, 240, 126, CAP2); rect(214, 158, 20, 62, CAP); rect(246, 158, 20, 62, CAP); PT('paused · tap to go on', 240, 230, CAP, ITAL, 1); }
+  if (r.pause && !show) { rect(120, 142, 240, 126, FILM); frame(120, 142, 240, 126, CAP2); rect(214, 158, 20, 62, CAP); rect(246, 158, 20, 62, CAP); PT('paused · tap to go on', 240, 230, CAP, ITAL, 1); }
 }
 function reelHead(it) {
   ring(46, 27, 14, CAP2, 2); line(40, 21, 52, 33, CAP2); line(52, 21, 40, 33, CAP2);
-  PT('NEWSREEL', 70, 14, CAP, BOLD, 0);
+  PT(show ? 'SLIDESHOW' : 'NEWSREEL', 70, 14, CAP, BOLD, 0);
   var n = reel.its.length, w = 180 / n;
   for (var i = 0; i < n; i++) {
     var x = 190 + i * w, f = i < reel.i ? 1 : i > reel.i ? 0 : clamp(reel.t / reel.R.len, 0, 1);
@@ -859,9 +866,83 @@ function tri(x, yc, h, col) {        // a "play" triangle (the newspaper type ha
 }
 function reelTouch(type, x, y) {
   if (type != 'tap') return;
-  if (x < 86 && y < 64) { stopReel(); return; }
+  if (x < 86 && y < 64) { if (show) stopShow(); else stopReel(); return; }
+  if (show) { showPause(); return; }
   reel.pause = !reel.pause; beep('key');
   if (reel.voice) apause(reel.pause);
+}
+
+// ------------------------------------------------------------------ THE SLIDESHOW: the whole paper, hands-free
+// Every page and every newsreel one after another, like the news on TV: the front page (scrolling through all the
+// headlines), the weather (the timeline moving on), then each story: its page, then its newsreel (read aloud), the
+// things to learn the same way, today's game and the score. SLIDESHOW on the front page, or hold + there.
+// Tap / hold +: pause; - / + or swipe: back / on; swipe up / down: volume; hold - or the X: stop.
+var show = null;                     // {seg: [{k: 'page', p, d} | {k: 'reel', it}], i, t, pause}
+function showSegs(its) {
+  var s = [], all = its.length == items().length, i;
+  if (all) { s.push({ k: 'page', p: 0, d: 10000, scroll: true }); s.push({ k: 'page', p: 1, d: 9000, wx: true }); }
+  for (i = 0; i < its.length; i++) { var pg = pageOf(its[i]); if (pg > 0) s.push({ k: 'page', p: pg, d: 3500 }); s.push({ k: 'reel', it: its[i] }); }
+  if (all) { var gp = gamePage(); if (gp > 0) s.push({ k: 'page', p: gp, d: 7000 }); s.push({ k: 'page', p: pages.length - 1, d: 7000 }); }
+  return s;
+}
+function startShow(its) {
+  its = its || items();
+  if (!its.length) return;
+  stopTalk();
+  show = { seg: showSegs(its), i: -1, t: 0, pause: false, reels: 0 };
+  beep('ok');
+  showNext(1);
+}
+function showNext(d) {
+  if (!show) return;
+  if (reel) stopReel(true);
+  show.i += d; show.t = 0; show.pause = false;
+  if (show.i < 0) show.i = 0;
+  if (show.i >= show.seg.length) { stopShow(); return; }
+  var g = show.seg[show.i];
+  if (g.k == 'reel') {
+    startReel([g.it]);
+    if (reel) { reel.inShow = true; if (show.reels++) reel.t = -1300; }      // the 3-2-1 countdown only the first time
+    return;
+  }
+  mode = 'browse'; fps(20);
+  if (g.p != cur) go(g.p, d >= 0 ? 1 : -1);
+  if (g.scroll) fpOff = 0;
+  if (g.wx) { g.v0 = wxView; }
+}
+function stopShow() {
+  if (!show) return;
+  if (reel) stopReel(true);
+  show = null; mode = 'browse'; fps(20); beep('thud');
+  if (newPack) usePack(newPack);
+  if (cur != 0) go(0, -1);
+  fpOff = 0;
+}
+function showPause() {
+  if (!show) return;
+  show.pause = !show.pause; beep('key');
+  if (reel) { reel.pause = show.pause; if (reel.voice) apause(show.pause); }
+}
+function showUpdate(dt) {
+  var g = show.seg[show.i];
+  if (!g || g.k != 'page' || show.pause || mode != 'browse') return;
+  show.t += dt;
+  var f = clamp((show.t - 2000) / Math.max(1, g.d - 3500), 0, 1), e = f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) * (1 - f);
+  if (g.scroll && FP) fpOff = Math.max(0, FP.H - (FPB - FPT)) * e;
+  if (g.wx) wxView = clamp((g.v0 || 0) + 18 * e, -1, 44);
+  if (show.t > g.d) showNext(1);
+}
+function drawShowBar(dark) {           // how far the slideshow is, at the bottom; "paused"
+  var n = show.seg.length, w = 300 / n;
+  for (var i = 0; i < n; i++) rect(90 + i * w, 474, Math.max(1, w - 1), 3, i < show.i ? (dark ? CAP : INK) : i == show.i ? RED : (dark ? 0x4a3f30 : INK3));
+  var vn = volNote();
+  if (vn && mode == 'browse') { rect(170, 432, 140, 26, PAPER); PT(vn, 240, 434, INK2, ITAL, 1); }
+  if (show.pause) {
+    var bg = dark ? FILM : INK, fg = dark ? CAP : PAPER;
+    rect(140, 190, 200, 96, bg); if (dark) frame(140, 190, 200, 96, CAP2);
+    rect(214, 206, 16, 44, fg); rect(250, 206, 16, 44, fg);
+    PT('paused · tap to go on', 240, 254, fg, ITAL, 1);
+  }
 }
 
 // ------------------------------------------------------------------ FRONT PAGE
@@ -1012,10 +1093,14 @@ function drawCover() {
       rule(30, by + b.h - 8, 420, 1);
     } else if (b.k == 'more') drawMore(by);
     else if (b.k == 'reel') {
-      var lab = 'THE NEWSREEL', lw2 = PW(lab, BOLD) + 50;
-      R(30, by + 4, lw2, 32, INK); tri(44, by + 20, 16, PAPER); PT(lab, 64, by + 9, PAPER, BOLD, 0);
-      if (!b.lab) { var ms2 = 3000; for (k = 0; k < b.its.length; k++) ms2 += reelCards(b.its[k]).len + 1300; b.lab = (b.its.length == 1 ? 'one story · ' : b.its.length + ' stories · ') + Math.max(1, Math.round(ms2 / 60000)) + ' min'; }
-      PT(b.lab, 450, by + 8, INK2, ITAL, 2);
+      var lab = 'NEWSREEL', lw2 = PW(lab, BOLD) + 46;
+      b.b1 = [30, b.y + 4, lw2, 32];
+      R(30, by + 4, lw2, 32, INK); tri(42, by + 20, 14, PAPER); PT(lab, 60, by + 9, PAPER, BOLD, 0);
+      var lab2 = 'SLIDESHOW', x2 = 30 + lw2 + 10, lw3 = PW(lab2, BOLD) + 46;
+      b.b2 = [x2, b.y + 4, lw3, 32];
+      R(x2, by + 4, lw3, 32, RED); tri(x2 + 12, by + 20, 14, PAPER); PT(lab2, x2 + 30, by + 9, PAPER, BOLD, 0);
+      var sl = b.its.length == 1 ? '1 story' : b.its.length + ' stories';
+      if (x2 + lw3 + 10 + PW(sl, ITAL) <= 450) PT(sl, 450, by + 8, INK2, ITAL, 2);
     }
   }
   if (HAS_CLIP) clip();
@@ -1058,7 +1143,7 @@ function coverTap(x, y) {
   for (var j = 0; j < FP.B.length; j++) {
     var b = FP.B[j];
     if (ly < b.y || ly >= b.y + b.h || x < b.x - 8 || x >= b.x + b.w + 8) continue;
-    if (b.k == 'reel') { startReel(b.its); return; }
+    if (b.k == 'reel') { if (b.b2 && x >= b.b2[0] - 4) startShow(b.its); else startReel(b.its); return; }
     if (b.it) { var pg = pageOf(b.it); if (pg > 0) go(pg, 1); return; }
     if (b.k == 'more') { var gp = gamePage(); go(x < 240 || gp < 0 ? 1 : gp, 1); return; }
   }
@@ -1245,11 +1330,12 @@ function update(dt) {
   T += dt;
   if (mode == 'play' && play) { play.update(dt); if (play.done) endPlay(); }
   if (mode == 'reel' && reel) reelUpdate(dt);
+  if (show) showUpdate(dt);
   if (mode == 'dg' && DG) {
     dgCall('update', dt);
     if (DG && DG.over && !dgOver) { dgOver = T; dgResult = Math.round(+DG.score || 0); if (dgResult > prog.game) prog.game = dgResult; if (prog.game < 0) prog.game = 0; save('p', prog); markDay(); beep('alarm'); }
   }
-  if (typeof stayAwake == 'function') stayAwake(mode != 'browse');
+  if (typeof stayAwake == 'function') stayAwake(mode != 'browse' || !!show);
   if (qBusy && T - qAt > 45000) { qBusy = false; pump(); }        // an answer that never came
   if (T - checkAt > 15000) {
     checkAt = T;
@@ -1262,7 +1348,7 @@ function update(dt) {
 }
 
 function draw() {
-  if (mode == 'reel' && reel) { drawReel(); return; }
+  if (mode == 'reel' && reel) { drawReel(); if (show) drawShowBar(true); return; }
   if (mode == 'dg' && DG) {
     dgCall('draw');
     if (!DG) return;
@@ -1287,6 +1373,7 @@ function draw() {
   } else { OX = 0; drawPage(p); }
   OX = 0;
   dots();
+  if (show) drawShowBar(false);
 }
 function drawPage(p) {
   if (!p) return;
@@ -1299,6 +1386,7 @@ function drawPage(p) {
 
 function touch(type, x, y) {
   if (mode == 'reel' && reel) { reelTouch(type, x, y); return; }
+  if (show) { if (type == 'tap') showPause(); return; }             // the slideshow: a tap pauses it
   if (mode == 'play' && play) { if (play.touch) play.touch(type, x, y); return; }
   if (mode == 'dg') {
     if (type == 'tap' && x < 76 && y < 76) { stopDG(); return; }
@@ -1328,6 +1416,7 @@ function touch(type, x, y) {
 }
 
 function swipe(dir) {
+  if (show) { if (dir == 'left') showNext(1); else if (dir == 'right') showNext(-1); else if (dir == 'up') volStep(10); else if (dir == 'down') volStep(-10); return; }
   if (mode == 'reel' && reel) { if (dir == 'left') reelSkip(1); else if (dir == 'right') reelSkip(-1); else if (dir == 'up') volStep(10); else if (dir == 'down') volStep(-10); return; }
   if (mode == 'play' && play) { if (play.swipe) play.swipe(dir); return; }
   if (mode == 'dg') { dgCall('swipe', dir); return; }
@@ -1339,6 +1428,13 @@ function swipe(dir) {
 }
 
 function key(k) {
+  if (show) {                                                         // the slideshow
+    if (k == 'back') stopShow();
+    else if (k == 'next') showNext(1);
+    else if (k == 'prev') showNext(-1);
+    else if (k == 'ok') showPause();
+    return true;
+  }
   if (mode == 'reel' && reel) {
     if (k == 'back') stopReel();
     else if (k == 'next') reelSkip(1);
@@ -1362,10 +1458,10 @@ function key(k) {
   if (k == 'ok') {
     if (p.k == 'item' && itemPhase(p.it) == 'intro') startPlay(p.it);
     else if (p.k == 'game' && DG) startDG();
-    else if (p.k == 'cover') {            // OK on the front page: the first story of the topic
-      var its = items();
-      for (var i = 0; i < its.length; i++) if (fpSec == 'ALL' || secOf(its[i]) == fpSec) { go(pageOf(its[i]), 1); return true; }
-      go(cur + 1, 1);
+    else if (p.k == 'cover' && pack) {    // hold + on the front page: the slideshow (of the topic you picked)
+      var its = items(), l = [];
+      for (var i = 0; i < its.length; i++) if (fpSec == 'ALL' || secOf(its[i]) == fpSec) l.push(its[i]);
+      startShow(l);
     }
     return true;
   }
@@ -1378,6 +1474,7 @@ function onmsg(m) {
   if (m && m.cmd == 'synced') { loadPack(); wxCache(); if (pack && !DG && !dgBusy) { dgErr = ''; loadGame(); } for (var k in PICS) if (PICS[k] == 'fail') delete PICS[k]; loadPics(); }
   if (m && m.cmd == 'topic' && m.s) { setSec(String(m.s).toUpperCase()); if (cur) go(0, -1); }     // (the control page, tests)
   if (m && m.cmd == 'scroll' && m.y !== undefined) fpOff = +m.y || 0;
+  if (m && m.cmd == 'show') { if (cur) go(0, -1); startShow(); }
   if (m && m.cmd == 'reel') { var its = items(), l = []; for (var i = 0; i < its.length; i++) if (m.n === undefined || i == m.n) l.push(its[i]); startReel(l); if (m.t) reel.t = +m.t; }
   if (m && m.cmd == 'page' && m.n !== undefined) {
     if (mode == 'play') { play = null; mode = 'browse'; fps(20); }

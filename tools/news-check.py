@@ -215,6 +215,10 @@ def sim(date, d):
           'wait 4000', 'shot 83-reel-fact', 'wait 9000', 'shot 84-reel-end', 'wait 6000', 'msg {"cmd":"reel"}', 'wait 5000']
     for k in range(n): S += ['wait 1500', 'key next']
     S += ['wait 1000', 'msg {"cmd":"reel","n":%d}' % (n - 1), 'wait 12000', 'shot 85-reel-last', 'tap 240 240', 'wait 400', 'shot 86-reel-paused', 'key back', 'wait 500', 'shot 87-after-reel']
+    # the slideshow: the whole paper, hands-free (front page, weather, each story's page and newsreel, ...)
+    S += ['msg {"cmd":"show"}', 'wait 6000', 'shot 70-show-front', 'wait 9000', 'shot 71-show-weather', 'wait 6000', 'shot 72-show-story',
+          'wait 5000', 'shot 73-show-reel', 'tap 240 240', 'wait 400', 'shot 74-show-paused', 'tap 240 240', 'key next', 'key next', 'wait 1500',
+          'shot 75-show-next', 'key back', 'wait 800', 'shot 76-show-stopped']
     # a stand-in for error.blue's read-aloud (/api/news/say): 6 seconds of a tone
     say = os.path.join(OUT, 'say.mp3')
     subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=6', '-ar', '24000', '-ac', '1', '-b:a', '48k', say])

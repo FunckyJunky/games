@@ -13,6 +13,14 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## The slideshow (NEWS app 3.6, no firmware update needed)
+
+- **SLIDESHOW** on the front page (next to NEWSREEL), or hold + there: the whole paper hands-free, like the news on
+  TV: the front page scrolling through all the headlines, the weather (the timeline moving on), then every story:
+  its page, then its newsreel read aloud; the things to learn the same way; today's game and the score; then back
+  to the front page. With a topic picked: only that topic's stories. Tap / hold +: pause; - / + or swipe: back /
+  on; swipe up / down: volume; hold - or the X: stop. The screen stays on while it runs.
+
 ## New in 1.2.2
 
 - **Volume:** SETTINGS > Volume (0-100 %, tap the left / right half, or hold + to go up and round) and Game sounds

@@ -9,7 +9,8 @@ INSTALL
 FIRST START
   No WiFi yet? The cube shows the WiFi networks it finds: tap yours, type the
   password on the cube. The paper opens as soon as it's connected.
-  The front page: all headlines, topics at the top (tap one), THE NEWSREEL.
+  The front page: all headlines, topics at the top (tap one), NEWSREEL, SLIDESHOW
+  (the whole paper hands-free: every page and every newsreel; also hold + there).
   Each story: PLAY its game, WATCH its newsreel, LISTEN (read aloud), or read it.
   - / + or swipe: the previous / next page. Hold - : back to the front page.
   PWR: screen off / on (touch is off while the screen is off).
