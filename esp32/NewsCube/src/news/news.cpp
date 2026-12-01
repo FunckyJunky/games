@@ -188,8 +188,10 @@ struct NewsSdFormat : Screen {
   bool plain() override { return true; }
   bool keepAwake() override { return fmtRes == 1; }
   bool noSwipeBack() override { return true; }
+  bool looked = false;
   void enter() override { pcol(); if (sdFormatState() == 1) fmtRes = 1; }
   void tick() override {
+    if (!looked && fmtRes == 0) { looked = true; if (!S.sd) { sdMount(); uiDirty(); } }   // a card put in since the start
     if (fmtRes != 1) return;
     int k = sdFormatState();
     if (k == 1) { redrawIn(200); return; }
@@ -272,7 +274,7 @@ struct NewsSettings : Screen {
   bool fullScreen() override { return true; }
   bool plain() override { return true; }
   bool keepAwake() override { return S.upd == UPD_LOADING; }
-  void enter() override { pcol(); if (!S.sd) sdMount(); }
+  void enter() override { pcol(); }
   void tick() override { redrawIn(S.upd == UPD_LOADING || S.upd == UPD_CHECKING ? 200 : 1000); }
   int rowY(int i) { return 108 + i * 33; }
   bool wrapKey = false;            // hold +: brightness / volume go up and round

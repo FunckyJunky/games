@@ -15,6 +15,7 @@
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
 #include <Preferences.h>
+#include <esp_task_wdt.h>
 
 // new firmware has to prove it works: if it crashes before cloudMarkGood(), the cube goes back to the old one
 bool verifyRollbackLater() { return true; }
@@ -66,6 +67,11 @@ void setup() {
   if (S.portal) netPortal(false);                // no phone-setup hotspot: WiFi is picked on the cube itself
   cloudBegin();
   xTaskCreatePinnedToCore(netTask, "net", 16384, nullptr, 1, nullptr, 0);
+  // 1.3.2: if the screen ever stops (loop() stuck for 30 s), the cube restarts by itself and the paper is back
+  esp_task_wdt_config_t wd = {};
+  wd.timeout_ms = 30000; wd.idle_core_mask = 1; wd.trigger_panic = true;
+  esp_task_wdt_reconfigure(&wd);
+  enableLoopWDT();
 }
 
 void loop() {

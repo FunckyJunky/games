@@ -44,6 +44,7 @@ static uint16_t* phys = nullptr;       // fb turned for cfg.rot
 static bool forceFull = true;
 static int rotNow = 0, autoRot = 0;
 static bool sdSpi = false;
+static SPIClass sdSpiBus(HSPI);                         // the SD card in SPI mode (when SD mode can't read it)
 
 // ------------------------------------------------------------------ settings in flash
 // Kept in NVS ("cube"/"cfg"), and as a file too: C:\cube.cfg and, with a TF card, A:\ERRORCUBE\cube.cfg (the
@@ -405,12 +406,15 @@ bool sdMount() {
   S.sd = SD_MMC.begin("/sd", true, false, 20000);
   sdSpi = false;
   if (!S.sd) {
+    // SPI mode. The bus starts afresh each time and lets go of the pins again when the card can't be read: the
+    // next SD_MMC.begin() takes the pins and stops a bus left on them, and SD.begin() on a stopped bus waits for
+    // ever (NEWS-CUBE 1.3.1 froze opening SETTINGS with an exFAT card in: its second try)
     SD_MMC.end();
-    static SPIClass spi(HSPI);
-    static bool spiOn = false;
-    if (!spiOn) { spi.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS); spiOn = true; }
-    S.sd = SD.begin(PIN_SD_CS, spi, 20000000, "/sd");
+    sdSpiBus.end();
+    sdSpiBus.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
+    S.sd = SD.begin(PIN_SD_CS, sdSpiBus, 20000000, "/sd");
     sdSpi = S.sd;
+    if (!S.sd) { SD.end(); sdSpiBus.end(); }
   }
   S.sdInfo[0] = 0;
   if (S.sd) {
@@ -421,7 +425,7 @@ bool sdMount() {
   return S.sd;
 }
 void sdEject() {
-  if (sdSpi) SD.end(); else SD_MMC.end();
+  if (sdSpi) { SD.end(); sdSpiBus.end(); } else SD_MMC.end();
   S.sd = false; sdSpi = false; S.sdInfo[0] = 0;
 }
 // Erases the card and makes it FAT32 (one partition, 32 KB clusters): what the cube reads. exFAT cards (most cards
