@@ -644,13 +644,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
         <div class="btns"><button class="btn" id="bLive">Live sun</button></div>
         <div class="row"><span>Scan effect<small>the blue ring while the map loads · off = the map just appears</small></span><button class="tog" data-k="scanFx"></button></div>
         <div class="row"><span>Roofs from the satellite photo<small>every roof shows what the satellite sees there</small></span><button class="tog" data-k="roofSat"></button></div>
-        <div class="row"><span>Voyage mode<small>you start on foot in the zeppelin hangar · the world keeps loading ahead of you as you travel, lighter far away, no distance limit</small></span><button class="tog" data-k="voyage"></button></div>
-        <div id="hgBox">
-        <div class="sec">Voyage · zeppelin hangar</div>
-        <div class="row"><span>Zeppelin gondola inside</span><button class="tog" data-k="hangar.zeppelin"></button></div>
-        <div class="row"><span>Lights after dark</span><button class="tog" data-k="hangar.lights"></button></div>
-        <div class="btns"><button class="btn" id="bHgGo">Back to the hangar</button><button class="btn" id="bHatch">Open / close the gondola hatch</button></div>
-        </div>
+        <div class="btns"><button class="btn" id="bHangar">Open the Hangar · airship design bay</button></div>
         <div class="sec">Traffic</div>
         <div class="row"><span>Cars and buses<small>on the real roads, headlights after dark</small></span><div class="seg" data-k="traffic.cars"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
         <div class="row"><span>Street lights<small>along the streets, on after dark</small></span><button class="tog" data-k="traffic.lights"></button></div>
@@ -1038,17 +1032,9 @@ function wpUi(a) {
     if ($('#wpList').dataset.h !== html) { $('#wpList').dataset.h = html; $('#wpList').innerHTML = html; }
   }
 }
-const hgLayer = L.layerGroup().addTo(map); let hgSig = '';
-function hangarUi(a) {
-  const h = a && a.S && a.S.hangar; if (!h) return; const vy = !!a.S.voyage, sig = [h.on, vy, h.lat, h.lon, h.bearing].join(); if (sig === hgSig) return; hgSig = sig; hgLayer.clearLayers(); if (!h.on || !vy) return;
-  const b = h.bearing * Math.PI / 180, ml = 111320 * Math.cos(h.lat * Math.PI / 180), P = (u, v) => [h.lat + (Math.cos(b) * u + Math.sin(b) * v) / 110540, h.lon + (Math.sin(b) * u - Math.cos(b) * v) / ml];
-  const pts = [P(-125, -32), P(125, -32), P(125, 32), P(-125, 32)];
-  L.polygon(pts, { color: '#d8dde3', weight: 2, fillColor: '#c9ced4', fillOpacity: 0.55, interactive: false }).addTo(hgLayer);
-}
 if ($('#wpList')) $('#wpList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); const W = a.earth.wp;
   if (b.dataset.go) { const p = W.list().find(q => q.id === b.dataset.go); if (p && p.going) W.stop(); else W.go(b.dataset.go); } else if (b.dataset.rm) W.remove(b.dataset.rm); wpSig = ''; $('#wpList').dataset.h = ''; };
-{   $('#bHatch').onclick = () => { const a = api(); if (!a) return needView(); a.earth.hangar.hatch(); };
-  $('#bHgGo').onclick = () => { const a = api(); if (!a) return needView(); const h = a.S.hangar; closeDrawers(); const b = h.bearing * Math.PI / 180, u = -190; a.earth.teleport(h.lat + Math.cos(b) * u / 110540, h.lon + Math.sin(b) * u / (111320 * Math.cos(h.lat * Math.PI / 180)), 'Zeppelin hangar'); }; }
+$('#bHangar').onclick = () => { location.href = 'hangar.html'; };   // the airship and its hangar live on their own page now
 if ($('#bWpClear')) $('#bWpClear').onclick = () => { const a = api(); if (!a) return needView(); a.earth.wp.clear(); wpSig = ''; };
 
 /* ---------------- the map follows you, or you move it around ---------------- */
@@ -1067,9 +1053,7 @@ function setK(k, v) {
   if (k === 'fov') a.layoutHud(); if (['fov', 'ipd', 'pred', 'walkSpeed', 'stepSens'].includes(k)) a.syncInputs();
   if (k === 'tod') a.earth.updateSun(); if (k === 'stepWalk') a.toast('Step walking ' + (v ? 'on' : 'off'));
   if (k === 'drone.battery') a.toast(v ? 'Battery on: about 18 minutes of flight' : 'Endless battery', 3000);
-  if (k === 'hangar.on' && a.earth.hangar) a.earth.hangar.set('on', v);
   if (k === 'roofSat' && a.earth.roofSat) a.earth.roofSat();
-  if (k === 'voyage') { if (v && a.earth.hangar) { closeDrawers(); a.earth.hangar.voyageStart(); } else a.toast('Voyage mode off', 2000); }
   if (k === 'drone.distLim') a.toast(v ? 'Distance limit on: max ' + a.S.drone.maxDist + ' m from home' : 'No distance limit: fly as far as you like', 3000);
   if (k === 'drone.altLim') a.toast(v ? 'Height limit on: max ' + a.S.drone.maxAlt + ' m' : 'No height limit', 3000);
 }
@@ -1384,7 +1368,6 @@ function setVal(el, v) { if (document.activeElement !== el && String(el.value) !
 function syncUi() {
   const a = api();
   $$('.seg[data-u]').forEach(el => segOn(`.seg[data-u="${el.dataset.u}"]`, U[el.dataset.u]));
-  { const hb = $('#hgBox'); if (hb && a) hb.hidden = !a.S.voyage; }
   $$('.tog[data-u]').forEach(el => el.classList.toggle('on', !!U[el.dataset.u]));
   $$('.tog[data-ui]').forEach(el => el.classList.toggle('on', uiShown(el.dataset.ui)));
   { const f = $('#mFollow'); if (f) { f.classList.toggle('on', !!U.follow); f.querySelector('span').textContent = U.follow ? 'Following' : 'Follow'; } }
@@ -1458,7 +1441,7 @@ function tick() {
   if (w.ready) {
     const ll = [w.lat, w.lon]; me.setLatLng(ll);
     const el = me.getElement(); if (el) { el.querySelector('svg').style.transform = `rotate(${w.heading}deg)`; el.querySelector('.cone').style.transform = `rotate(${w.heading}deg)`; }
-    homeUi(a, d); wpUi(a); hangarUi(a);
+    homeUi(a, d); wpUi(a);
     drawAreas(w);
     if (U.trail && (!lastTrail || map.distance(lastTrail, ll) > 4)) { if (lastTrail && map.distance(lastTrail, ll) > 400) trail.setLatLngs([]); trail.addLatLng(ll); lastTrail = ll; const p = trail.getLatLngs(); if (p.length > 8000) trail.setLatLngs(p.slice(-6000)); }
     if (U.follow) {
