@@ -18,11 +18,12 @@
   ],
 
   // Website files. /api/*, /games/* and /voyage (Leviathan) go to src/index.js first.
+  // So do the NEWS paper's two files that change every morning (src/news.js newsFile: never from a cache).
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/games/*", "/voyage", "/voyage/*", "/music3d", "/music3d/*", "/thuisfront/dev/ws"]
+    "run_worker_first": ["/api/*", "/games/*", "/voyage", "/voyage/*", "/music3d", "/music3d/*", "/thuisfront/dev/ws", "/news/today.json", "/news/days/index.json"]
   },
 
   // Database for scores and saved progress.

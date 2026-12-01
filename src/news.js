@@ -137,6 +137,19 @@ async function say(env, url, ctx) {
   return out;
 }
 
+// GET /news/today.json and /news/days/index.json: the same files, but through the Worker and never kept in a cache.
+// They change every morning under the same address, and a cached copy (it ignored ?t=) kept the cubes on an old
+// paper (1 Dec 2026: error.blue still gave 30 November's at 06:40).
+export async function newsFile(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return json({ ok: false, error: "use GET" }, 405);
+  const r = await env.ASSETS.fetch(new Request(new URL(url.pathname, url), { method: request.method }));
+  const h = new Headers(r.headers);
+  h.set("cache-control", "no-store");
+  h.set("access-control-allow-origin", "*");
+  h.delete("etag"); h.delete("last-modified");
+  return new Response(request.method === "HEAD" ? null : r.body, { status: r.status, headers: h });
+}
+
 export async function handleNews(request, env, url, ctx) {
   if (url.pathname === "/api/news/weather") return weather(url, ctx);
   if (url.pathname === "/api/news/say") return say(env, url, ctx);
