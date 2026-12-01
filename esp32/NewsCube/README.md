@@ -13,6 +13,14 @@ game of the day. NEWS-CUBE starts straight in it.
   WEB folder too). Updates: NEWS-CUBE checks public/news/flash/firmware.json. Back to ERROR-CUBE: SYSTEM > UPDATE >
   FW Other > ERROR-CUBE.
 
+## New in 1.3: ERROR-BIOS
+
+- NEWS-CUBE works with **ERROR-BIOS** (esp32/CubeBios), the cube's new base system: install both once with
+  error.blue/cube/bios/ERROR-BIOS-flash.zip (WiFi, settings and drive C: stay). Then **hold + while switching on**
+  for the firmware menu. NEWS-CUBE's updates are loaded by ERROR-BIOS (it sets NVS `bios`/`do` and restarts into
+  it; ERROR-BIOS downloads, loads and starts it again, screen dim). Without ERROR-BIOS on the cube (the old
+  NEWS-CUBE-flash.zip) nothing changes: it updates itself as before.
+
 ## The slideshow (NEWS app 3.6, no firmware update needed)
 
 - **SLIDESHOW** on the front page (next to NEWSREEL), or hold + there: the whole paper hands-free, like the news on

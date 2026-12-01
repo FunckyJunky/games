@@ -12,6 +12,8 @@
 #include <Update.h>
 #include <ArduinoJson.h>
 #include <esp_ota_ops.h>
+#include <esp_partition.h>
+#include <Preferences.h>
 #include <esp_heap_caps.h>
 #include <mbedtls/base64.h>
 #include "../ui/ui.h"
@@ -337,8 +339,23 @@ class OtaSink : public Stream {
 };
 static void linkDrop();
 // install a firmware from error.blue: this one's update (fw), or another firmware for the cube (PICO-CUBE, EAR-CUBE)
+// ERROR-BIOS (esp32/CubeBios) on the cube: there's a "factory" part (the base system) and one slot, the one this
+// firmware runs in, so it can't write its update itself. It asks ERROR-BIOS instead (NVS "bios"/"do" = "update")
+// and restarts into it: ERROR-BIOS downloads the update (onto the SD card too), loads it and starts it again.
+static bool biosUpdate() {
+  const esp_partition_t* fac = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, nullptr);
+  if (!fac || esp_ota_get_running_partition() == fac) return false;
+  Preferences b; b.begin("bios", false); b.putString("do", "update"); b.end();
+  S.upd = UPD_LOADING; S.updPct = 0; snprintf(S.updMsg, sizeof(S.updMsg), "ERROR-BIOS LOADS IT");
+  cfgFlushNow();
+  delay(400);
+  esp_ota_set_boot_partition(fac);
+  esp_restart();
+  return true;
+}
 static void doOta(const FwInfo& f, const char* what) {
   if (!f.ver[0] || f.path[0] != '/' || f.size < 100000) { S.upd = UPD_FAIL; snprintf(S.updMsg, sizeof(S.updMsg), "NOTHING TO INSTALL"); return; }
+  if (!what && biosUpdate()) return;                 // its own update, with ERROR-BIOS on the cube
   S.upd = UPD_LOADING; S.updPct = 0;
   if (what) snprintf(S.updMsg, sizeof(S.updMsg), "%s %s", what, f.ver); else snprintf(S.updMsg, sizeof(S.updMsg), "%s > %s", CUBE_VERSION, f.ver);
   xSemaphoreTake(tlsMx, portMAX_DELAY);

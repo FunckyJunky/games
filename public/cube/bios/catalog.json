@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "about": "ERROR-BIOS's list of firmwares for the cube (esp32/CubeBios). Each info file is that firmware's own firmware.json (ver, path, size, md5, notes).",
+  "firmwares": [
+    {"id": "news", "name": "NEWS-CUBE", "about": "the morning paper", "info": "/news/flash/firmware.json"}
+  ]
+}

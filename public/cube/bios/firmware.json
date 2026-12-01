@@ -1,0 +1,9 @@
+{
+  "name": "ERROR-BIOS",
+  "ver": "1.0",
+  "path": "/cube/bios/bios.bin",
+  "size": 1604032,
+  "md5": "de4b5ec8e4bc23d9e2c9926cbeec839c",
+  "notes": "1.0: the cube's base system: WiFi, the firmware list from error.blue, downloads onto the SD card, load + start; hold + at switch-on",
+  "date": "2026-12-01T00:42Z"
+}

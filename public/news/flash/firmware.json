@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.2.2",
+  "ver": "1.3",
   "path": "/news/flash/news.bin",
-  "size": 2933504,
-  "md5": "2dbdc167bcb1e5bcbadd5ae5683d899e",
-  "notes": "1.2.2: volume in SETTINGS (0-100%) and game sounds on/off; - / + volume while a story is read aloud, swipe up / down in the newsreel",
-  "date": "2026-12-01T00:08Z"
+  "size": 2934384,
+  "md5": "ba519b4c681b785d3b00645c39533add",
+  "notes": "1.3: works with ERROR-BIOS, the cube's new base system (hold + while switching on: the firmware menu; updates are loaded by ERROR-BIOS)",
+  "date": "2026-12-01T00:40Z"
 }

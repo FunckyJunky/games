@@ -3,3 +3,5 @@ node_modules/
 .dev.vars
 esp32/NewsCube/build
 tools/__pycache__
+esp32/CubeBios/sim/biossim
+esp32/CubeBios/build

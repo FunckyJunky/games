@@ -12,6 +12,9 @@
 #include "src/board/board.h"
 #include "src/net/net.h"
 #include <esp_heap_caps.h>
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
+#include <Preferences.h>
 
 // new firmware has to prove it works: if it crashes before cloudMarkGood(), the cube goes back to the old one
 bool verifyRollbackLater() { return true; }
@@ -28,7 +31,25 @@ static void netTask(void*) {
   }
 }
 
+// ERROR-BIOS (esp32/CubeBios), when it's on the cube (a "factory" part in the flash): hold + while switching on ->
+// back to it (the firmware menu). And it's told who is in the slot (NVS "bios": cur, ver), for its list and updates.
+// (- can't be used: it's the chip's BOOT pin, held at switch-on it starts the USB flasher.)
+static void biosStart() {
+  const esp_partition_t* fac = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, nullptr);
+  if (!fac || esp_ota_get_running_partition() == fac) return;
+  pinMode(PIN_KEY_PLUS, INPUT_PULLUP);
+  delay(20);
+  bool held = true;
+  for (int i = 0; i < 15 && held; i++) { held = digitalRead(PIN_KEY_PLUS) == LOW; delay(20); }
+  if (held) { esp_ota_set_boot_partition(fac); esp_restart(); }
+  Preferences b; b.begin("bios", false);
+  if (b.getString("cur", "") != "news") b.putString("cur", "news");
+  if (b.getString("ver", "") != CUBE_VERSION) b.putString("ver", CUBE_VERSION);
+  b.end();
+}
+
 void setup() {
+  biosStart();
   // 1.5: allocations of 512 bytes and more go to the 8 MB PSRAM first (it was 4 KB): the interface's lists,
   // strings and screens stop eating the fast internal RAM that WiFi and TLS (the phone link) need
   heap_caps_malloc_extmem_enable(512);
