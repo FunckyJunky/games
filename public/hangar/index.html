@@ -245,7 +245,14 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   // the glass flows: back over the bridge, to an edge that sweeps from the roof down and aft to the floor line, and along the nose
   // down under the floor line into the chin and up again to the tip (the drawing)
   const GAF = y => -GL / 2 + 0.95 - 0.55 * Math.min(1, Math.max(0, (y - D2) / 2.1)) ** 2;   // where the glass ends on the body, for a height
-  const GDA = 0.62, GDT = 0.8, GDIP = t => t > 0 && t < GDT ? GDA * Math.sin(Math.PI * t / GDT) ** 1.5 : 0;   // how far its lower edge dips under the floor line along the nose (in the section at the joint; the chin's curve squeezes it)
+  // ...and its lower edge dips under the floor line along the nose and on a little past the joint (the drawing's blue line):
+  // RD is how far below the floor line, in metres, for t along the nose (0 at the joint, 1 at the tip, negative aft of the joint)
+  const GTA = -0.245, GT1 = 0.25, GT2 = 0.42, GTF = 0.78, GDM = 0.5;
+  const gS = u => Math.sin(Math.min(1, Math.max(0, u)) * Math.PI / 2) ** 1.25, RD = t => t <= GTA || t >= GTF ? 0 : GDM * gS((t - GTA) / (GT1 - GTA)) * gS((GTF - t) / (GTF - GT2));
+  const tO = z => (-GL / 2 - z) / NL, ZS0 = -GL / 2 - NL * GTA;   // t for a z; where the dip comes back up to the strake, aft of the joint
+  const RD_GL = `float gS(float u) { return pow(sin(clamp(u, 0.0, 1.0) * 1.5707963), 1.25); }\nfloat gRD(float t) { return (t <= ${GTA.toFixed(5)} || t >= ${GTF.toFixed(5)}) ? 0.0 : ${GDM.toFixed(5)} * gS((t - (${GTA.toFixed(5)})) / ${(GT1 - GTA).toFixed(5)}) * gS((${GTF.toFixed(5)} - t) / ${(GTF - GT2).toFixed(5)}); }\n`;
+  // the windows in the upper deck's sides (the drawing): this quad in (z, y), grown by SWR to round it; its front edge leans like the glass's edge
+  const SWR = 0.1, SWQ = [[-9.87, 8.55], [-8.52, 8.55], [-8.52, 9.11], [-10.0, 8.98]];
   const tongueW = gz => TW1 + (TW0 - TW1) * Math.min(1, Math.max(0, (gz - TZT) / (TZE - TZT)));   // its half width along it (straight taper)
   // the nose body is hollow and open to the lower deck: its half width at a height (outer skin; -1: outside it), and the inner lining's
   const chinX = (gz, y) => { const t = (-GL / 2 - gz) / NL; if (t < 0 || t > 1) return -1; const c = nc(t); if (c < 1e-3) return -1; const ys = NY0 - (NY0 - y) / c; if (ys < HB) return -1; return skinX(-GL / 2, Math.min(ys, NY0)) * nwf(t); };
@@ -285,15 +292,22 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const rubber = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.05, roughness: 0.85 });
     const orange = new THREE.MeshStandardMaterial({ color: 0xf0611f, metalness: 0.05, roughness: 0.55 });
     const lensM = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }); zep.userData.lensM = lensM;   // searchlights and headlamps; brighter at night
-    const holed = (m, extra = '', key = '') => { const c = m.clone(); c.customProgramCacheKey = () => 'belly-hatch' + key;   // the same, with the hatch cut out of the belly (outer skin and lining)
+    const holed = (m, extra = '', key = '', pre = '') => { const c = m.clone(); c.customProgramCacheKey = () => 'belly-hatch' + key;   // the same, with the hatch cut out of the belly (outer skin and lining)
       c.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHL = position;');
-        sh.fragmentShader = 'varying vec3 vHL;\n' + sh.fragmentShader.replace('void main() {', `void main() { if (vHL.y < ${(HB + 0.3).toFixed(3)} && length(vec2(vHL.x, vHL.z - (${HZ.toFixed(3)}))) < ${HR.toFixed(3)}) discard; ${extra}`); };
+        sh.fragmentShader = 'varying vec3 vHL;\n' + pre + sh.fragmentShader.replace('void main() {', `void main() { if (vHL.y < ${(HB + 0.3).toFixed(3)} && length(vec2(vHL.x, vHL.z - (${HZ.toFixed(3)}))) < ${HR.toFixed(3)}) discard; ${extra}`); };
       return c; };
     // forward of the glass's aft edge and above the floor line, the white skin and the lining give way to the glass
-    const AFT = `if (vHL.y > ${(D2 + 0.004).toFixed(4)} && vHL.z < ${(-GL / 2 + 0.95).toFixed(4)} - 0.55 * pow(clamp((vHL.y - ${D2.toFixed(4)}) / 2.1, 0.0, 1.0), 2.0)) discard;`;
-    const whiteG = holed(whiteM, AFT, '-glass'), inMatHG = holed(inMat, AFT, '-glass');
+    const v2 = ([z, y]) => `vec2(${z.toFixed(4)}, ${y.toFixed(4)})`;
+    const PRE = RD_GL + 'float gSeg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, w = p - a; vec2 q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0); return dot(q, q); }\n'
+      + 'float gCr(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }\n'
+      + `float gWin(vec2 p) { vec2 v0 = ${v2(SWQ[0])}, v1 = ${v2(SWQ[1])}, v2 = ${v2(SWQ[2])}, v3 = ${v2(SWQ[3])};\n`
+      + ' if (gCr(v1 - v0, p - v0) >= 0.0 && gCr(v2 - v1, p - v1) >= 0.0 && gCr(v3 - v2, p - v2) >= 0.0 && gCr(v0 - v3, p - v3) >= 0.0) return 0.0;\n'
+      + ' return sqrt(min(min(gSeg(p, v0, v1), gSeg(p, v1, v2)), min(gSeg(p, v2, v3), gSeg(p, v3, v0)))); }\n';
+    const AFT = `{ float yl = ${(D2 + 0.004).toFixed(4)} - gRD((${(-GL / 2).toFixed(4)} - vHL.z) / ${NL.toFixed(4)}); if (vHL.y > yl && vHL.z < ${(-GL / 2 + 0.95).toFixed(4)} - 0.55 * pow(clamp((vHL.y - ${D2.toFixed(4)}) / 2.1, 0.0, 1.0), 2.0)) discard; }`
+      + ` if (abs(vHL.x) > 1.0 && gWin(vec2(vHL.z, vHL.y)) < ${SWR.toFixed(4)}) discard;`;
+    const whiteG = holed(whiteM, AFT, '-glass', PRE), inMatHG = holed(inMat, AFT, '-glass', PRE), redG = holed(redM, AFT, '-glass', PRE);
     const aftDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); aftDepth.customProgramCacheKey = () => 'aft-glass-depth';   // so the sun comes in through it
-    aftDepth.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHL = position;'); sh.fragmentShader = 'varying vec3 vHL;\n' + sh.fragmentShader.replace('void main() {', 'void main() { ' + AFT); };
+    aftDepth.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHL = position;'); sh.fragmentShader = 'varying vec3 vHL;\n' + PRE + sh.fragmentShader.replace('void main() {', 'void main() { ' + AFT); };
     const tileH = holed(tileM), inMatH = holed(inMat);
     // the lower deck looks out through round portholes, like a submarine: one per bay, in a bolted ring
     const ports = (bg, rim) => tex(256, 128, (g, w, h) => { const cx = w / 2, cy = h / 2 + 2, rx = 58, ry = 43;
@@ -335,7 +349,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         base += (NZ + 1) * (nth + 1);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      return add(new THREE.Mesh(g, mat), [skin, inMat, tileM, inMatH, tileH, redM, whiteM, whiteG, inMatHG].includes(mat));
+      return add(new THREE.Mesh(g, mat), [skin, inMat, tileM, inMatH, tileH, redM, whiteM, whiteG, inMatHG, redG].includes(mat));
     }
     const THS = z => thAt(z, D2, false);   // the sheer line: red below, white above
     const TB = z => thAt(z, HB + 0.62 + 0.55 * Math.max(0, 1 - (z + GL / 2) / 4) ** 2, false);   // where the dark belly armour ends: higher round the nose
@@ -343,15 +357,15 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     for (const inner of [false, true]) {
       const zr = inner ? [-GL / 2 + T, GL / 2 - T] : [-GL / 2, GL / 2];
       if (inner) { const m = band(-Math.PI / 2, Math.PI / 2, 28, inMatHG, 2 * FP, true, 0, ...zr); m.customDepthMaterial = aftDepth; blockers.push(m); }   // the lining all round, joints on the frames (open where the glass runs back)
-      else { const w = band(THS, Math.PI / 2, 16, whiteG, 4 * FP, false, 0, ...zr); w.customDepthMaterial = aftDepth; blockers.push(band(-Math.PI / 2, TB, 10, tileH, 3.2, false, 0, ...zr), band(TB, THS, 12, redM, 4 * FP, false, 0, ...zr), w); }   // armour, red, white
+      else { const w = band(THS, Math.PI / 2, 16, whiteG, 4 * FP, false, 0, ...zr); w.customDepthMaterial = aftDepth; const r = band(TB, THS, 12, redG, 4 * FP, false, 0, ...zr); r.customDepthMaterial = aftDepth; blockers.push(band(-Math.PI / 2, TB, 10, tileH, 3.2, false, 0, ...zr), r, w); }   // armour, red, white
     }
     // outside: a heavy rubber rubbing strake round the widest point (along the sides, across the stern; round the nose it is the glass's floor line),
     // the main frames and the engine frame as gunmetal belts, a rubbing strip on the keel
     { const pts = [], N = 40, at = (sx, z) => V(sx * (skinX(z, D2) + 0.05), D2, z);
-      for (let i = 0; i <= N; i++) pts.push(at(-1, -GL / 2 + 0.02 + (GL - 0.12) * i / N));
+      for (let i = 0; i <= N; i++) pts.push(at(-1, ZS0 + (GL / 2 - 0.1 - ZS0) * i / N));
       const X = skinX(GL / 2, D2), tw = t => X * TCW(t) + 0.05, tail = []; for (let i = 1; i <= 14; i++) { const t = Math.sin(i / 14 * Math.PI / 2); tail.push([tw(t), GL / 2 + TL * t]); }   // on along the tail, round its end
       tail.forEach(([x, z]) => pts.push(V(-x, D2, z))); for (let i = 1; i < 6; i++) { const a = Math.PI * i / 6, x = tw(1); pts.push(V(-x * Math.cos(a), D2, GL / 2 + TL + 0.05 * Math.sin(a))); } tail.reverse().forEach(([x, z]) => pts.push(V(x, D2, z)));
-      for (let i = N; i >= 0; i--) pts.push(at(1, -GL / 2 + 0.02 + (GL - 0.12) * i / N));
+      for (let i = N; i >= 0; i--) pts.push(at(1, ZS0 + (GL / 2 - 0.1 - ZS0) * i / N));
       add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), 220, 0.085, 8), rubber), true); }
     const gun = new THREE.MeshStandardMaterial({ color: 0x4a5056, metalness: 0.7, roughness: 0.38 });
     for (const zm of [...MAIN, ENG]) { const g = 0.028, a = zm - 0.16, b = zm + 0.16; band(-Math.PI / 2, TB, 8, tileM, 3.2, false, g, a, b); band(TB, THS, 10, redM, 4 * FP, false, g, a, b); band(THS, Math.PI / 2, 14, whiteM, 4 * FP, false, g, a, b); }   // the frames as raised belts, in the livery
@@ -406,7 +420,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         return { p: NBp(t, a, inner), t, a, s }; };
       const rrect = (hu, hv, r, K = 10) => { const o = []; for (const [qx, qy, a0] of [[1, 1, 0], [-1, 1, 0.5], [-1, -1, 1], [1, -1, 1.5]]) for (let k = 0; k < K; k++) { const an = (a0 + 0.5 * k / K) * Math.PI; o.push([qx * (hu - r) + r * Math.cos(an), qy * (hv - r) + r * Math.sin(an)]); } return o; };   // the outline, round the corners
       const NWIN = [];
-      for (const [t, yb, hu, hv, r, port] of [[0.53, NY0 - 1.12, 0.27, 0.27, 0.27, true], [0.83, HB + 0.11, 0.42, 0.4, 0.09, false]]) {   // t along the nose, height on the section; half sizes, corner radius
+      for (const [t, yb, hu, hv, r, port] of [[0.53, NY0 - 1.05, 0.27, 0.27, 0.27, true], [0.83, HB + 0.11, 0.42, 0.4, 0.09, false]]) {   // t along the nose, height on the section; half sizes, corner radius
         const a = thAt(z0, yb, false), C = NBp(t, a, false), e = 1e-3;
         const N = NBp(t, a + e, false).sub(NBp(t, a - e, false)).cross(NBp(t + e, a, false).sub(NBp(t - e, a, false))).normalize();
         if (N.dot(C.clone().sub(V(0, NY0 - 0.6, z0 - 0.6))) < 0) N.negate();   // outward
@@ -416,9 +430,9 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       const g3 = v => `vec3(${v.x.toFixed(5)}, ${v.y.toFixed(5)}, ${v.z.toFixed(5)})`;
       const WGL = NWIN.map(w => `{ vec3 d = vNW - ${g3(w.C)}; if (abs(dot(d, ${g3(w.N)})) < 0.45) { vec2 q = abs(vec2(dot(d, ${g3(w.U)}), dot(d, ${g3(w.Vv)}))) - vec2(${(w.hu - w.r).toFixed(4)}, ${(w.hv - w.r).toFixed(4)}); if (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) < ${w.r.toFixed(4)}) discard; } }`).join('\n');
       // and above the glass's lower edge, where it dips into the chin, the chin's skin and lining give way to it (t along the nose from the skin's or the lining's own start)
-      const dipGL = (z00, len) => `{ float tt = (${z00.toFixed(4)} - vNW.z) / ${len.toFixed(4)}; if (tt > 0.0 && tt < ${GDT.toFixed(3)} && vNW.y > ${NY0.toFixed(4)} - ${GDA.toFixed(4)} * pow(sin(3.14159265 * tt / ${GDT.toFixed(3)}), 1.5) * sqrt(1.0 - tt * tt)) discard; }`;
-      const DIPO = dipGL(z0, NL), DIPI = dipGL(z0 + T, CNL);
-      const cutWin = (extra = '') => sh => { sh.vertexShader = 'varying vec3 vNW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNW = position;'); sh.fragmentShader = 'varying vec3 vNW;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + WGL + '\n' + extra); };
+      const dipGL = `{ float tt = (${z0.toFixed(4)} - vNW.z) / ${NL.toFixed(4)}; if (vNW.y > ${NY0.toFixed(4)} - gRD(tt)) discard; }`;   // (the lining is cut by the skin's t, so the edge is level through the wall)
+      const DIPO = dipGL, DIPI = dipGL;
+      const cutWin = (extra = '') => sh => { sh.vertexShader = 'varying vec3 vNW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNW = position;'); sh.fragmentShader = 'varying vec3 vNW;\n' + RD_GL + sh.fragmentShader.replace('void main() {', 'void main() {\n' + WGL + '\n' + extra); };
       const winCut = (m, key, extra) => { const c = m.clone(); c.customProgramCacheKey = () => 'nose-win-' + key; c.onBeforeCompile = cutWin(extra); return c; };
       const winDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); winDepth.customProgramCacheKey = () => 'nose-win-depth'; winDepth.onBeforeCompile = cutWin(DIPO);   // so the sun shines in through them
       const tileW = winCut(tileM, 'tile'), redW = winCut(redM, 'red', DIPO), inW = winCut(inMat, 'lining', DIPI);
@@ -454,18 +468,20 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         return mesh(pos, idx, mat, true); };
       const aTB = TB(z0); for (const m of [body(-Math.PI / 2, aTB, 10, tileW, 3.2), body(aTB, a1, 8, redW, 4 * FP)]) m.customDepthMaterial = winDepth;   // (with the windows cut out)
       for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= NT; i++) { const t = tq(i), c = nc(t), [x, y] = sec(z0, aTB, false); pts.push(V(sx * x * nwf(t), NY0 - (NY0 - y) * c, z0 - NL * t)); } tube(pts, 0.02, trim); }   // the edge of the tiles
-      const chinO = (t, yb, sx, inner) => { const [x, y] = sec(z0, thAt(z0, yb, !!inner), !!inner); return V(sx * x * nwf(t), NY0 - (NY0 - y) * nc(t), inner ? z0 + T - CNL * t : z0 - NL * t); };   // on the chin's skin (or lining) at a height in the joint's section
       for (let k = 1; k < 10; k++) { const f = k / 10, pts = []; for (let i = 0; i <= 16; i++) pts.push(P(f, TC * Math.sin(i / 16 * Math.PI / 2))); tube(pts, 0.032, trim); }   // meridians, into the ring at the tip
-      for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= 48; i++) { const t = Math.sin(i / 48 * Math.PI / 2); pts.push(chinO(t, NY0 - GDIP(t), sx)); } tube(pts, 0.085, rubber);   // the rubbing strake follows the glass's lower edge round to the tip
-        const fl = []; for (let i = 0; i <= 24; i++) fl.push(P(sx > 0 ? 0 : 1, GDT * i / 24)); tube(fl, 0.03, trim);   // a light frame at the floor line, over the glass below it
-        for (const t of [0.34, 0.62]) { const pts = []; for (let j = 0; j <= 6; j++) pts.push(chinO(t, NY0 - GDIP(t) * j / 6, sx)); tube(pts, 0.03, trim); } }   // the rings run on down to the edge
-      for (const sx of [-1, 1]) { const R = 32, Cn = 4, pos = [], idx = [];   // the glass below the floor line, in the chin
-        for (let i = 0; i <= R; i++) { const t = GDT * i / R; for (let j = 0; j <= Cn; j++) { const q = chinO(t, NY0 - GDIP(t) * (1 - j / Cn), sx); pos.push(q.x, q.y, q.z); } }
-        for (let i = 0; i < R; i++) for (let j = 0; j < Cn; j++) { const a = i * (Cn + 1) + j, b = a + Cn + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-        mesh(pos, idx, noseGlass).renderOrder = 4;
-        const O = [], I = []; for (let i = 0; i <= R; i++) { const t = GDT * i / R; O.push(chinO(t, NY0 - GDIP(t), sx)); I.push(chinO(t, NY0 - GDIP(t), sx, true)); }   // the wall's thickness along that edge
-        const sp = [], si = []; O.forEach((q, i) => sp.push(q.x, q.y, q.z, I[i].x, I[i].y, I[i].z)); for (let i = 0; i < R; i++) { const a = 2 * i, b = a + 2; si.push(a, b, a + 1, b, b + 1, a + 1); }
-        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); add(new THREE.Mesh(sg, revealM)); tube(I, 0.025, trim); }
+      // the glass's lower edge (the drawing's blue line): along the nose under the floor line, on past the joint till it meets the strake
+      const sealM = new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0.1, roughness: 0.8, side: THREE.DoubleSide });
+      const skinAt = (z, y, inner) => { if (z < (inner ? z0 + T : z0)) { const t = inner ? (z0 + T - z) / CNL : (z0 - z) / NL, c = Math.max(nc(t), 1e-3), yb = Math.min(NY0, NY0 - (NY0 - y) / c); return sec(z0, thAt(z0, yb, !!inner), !!inner)[0] * nwf(t); } return skinX(z, y, !!inner); };   // half width of skin or lining at a height, nose or body
+      const yF = z => z < z0 ? NY0 : D2 + 0.004, yE = z => yF(z) - RD(tO(z));   // the floor line, and the glass's edge under it
+      const NZ = 56, zz = i => z0 - NL * (GTA + (GTF - GTA) * i / NZ);
+      for (const sx of [-1, 1]) {
+        { const pos = [], idx = [], Cn = 4; for (let i = 0; i <= NZ; i++) { const z = zz(i), a = yE(z), b = yF(z); for (let j = 0; j <= Cn; j++) { const y = a + (b - a) * j / Cn; pos.push(sx * skinAt(z, y), y, z); } }   // the glass under the floor line
+          for (let i = 0; i < NZ; i++) for (let j = 0; j < Cn; j++) { const a = i * (Cn + 1) + j, b = a + Cn + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } mesh(pos, idx, noseGlass).renderOrder = 4; }
+        const O = [], I = []; for (let i = 0; i <= NZ; i++) { const z = zz(i), y = yE(z); O.push(V(sx * skinAt(z, y), y, z)); I.push(V(sx * skinAt(z, y, true), y, z)); }   // the sill through the wall: a dark seal, a trim on the lining's edge
+        const sp = [], si = []; O.forEach((q, i) => sp.push(q.x, q.y, q.z, I[i].x, I[i].y, I[i].z)); for (let i = 0; i < NZ; i++) { const a = 2 * i, b = a + 2; si.push(a, b, a + 1, b, b + 1, a + 1); }
+        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); add(new THREE.Mesh(sg, sealM)); tube(I.map(q => q.clone().add(V(-sx * 0.012, 0, 0))), 0.02, trim);
+        const pts = []; for (let i = 0; i <= 80; i++) { const t = 1 - (1 - GTA) * (1 - Math.cos(i / 80 * Math.PI / 2)), z = z0 - NL * t, y = yE(z); pts.push(V(sx * (skinAt(z, y) + 0.05), y, z)); }
+        tube(pts, 0.085, rubber); }   // the rubbing strake: from the tip along the edge, past the joint, on into the strake along the body
       { // back over the bridge: the glass carries on along the body's own section to its aft edge; rows from the floor line (s 0) to the top (s 1)
         const rowTh = (z, s, inner) => { const b = thAt(z, D2 + 0.004, !!inner); return b + (Math.PI / 2 - b) * s; };
         const zEnd = (s, inner) => { let z = -GL / 2 + 0.6; for (let k = 0; k < 6; k++) z = GAF(sec(z, rowTh(z, s, inner), !!inner)[1]); return z; };
@@ -478,6 +494,22 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); add(new THREE.Mesh(sg, revealM));
         tube(O.map(q => q.clone().add(V(Math.sign(q.x) * 0.02, 0.02, 0))), 0.05, darkHull); tube(I, 0.03, trim);   // its frame, outside and in
         for (let k = 1; k < 10; k++) { const f = k / 10, sv = f < 0.5 ? 2 * f : 2 - 2 * f, sx = f < 0.5 ? 1 : -1, pts = []; for (let i = 0; i <= 6; i++) pts.push(aftP(sv, i / 6, sx)); tube(pts, 0.032, trim); } }   // the meridians carry on back to it
+      { // the side windows in the upper deck (the drawing): the quad SWQ grown by SWR, cut through skin and lining in the shader; a dark seal, a gasket outside, a trim inside, the glass
+        const out = [], K = 6;
+        for (let i = 0; i < 4; i++) { const p = SWQ[(i + 3) % 4], c = SWQ[i], n = SWQ[(i + 1) % 4];
+          let a0 = Math.atan2(-(c[0] - p[0]), c[1] - p[1]), a1 = Math.atan2(-(n[0] - c[0]), n[1] - c[1]); while (a1 < a0) a1 += 2 * Math.PI;   // the corner's arc, between the two edges' outward normals
+          for (let k = 0; k <= K; k++) { const a = a0 + (a1 - a0) * k / K; out.push([c[0] + SWR * Math.cos(a), c[1] + SWR * Math.sin(a)]); } }
+        const cz = SWQ.reduce((q, v) => [q[0] + v[0] / 4, q[1] + v[1] / 4], [0, 0]), n = out.length;
+        for (const sx of [-1, 1]) { const at = (z, y, inner, dx = 0) => V(sx * (skinX(z, y, inner) + dx), y, z);
+          const O = out.map(([z, y]) => at(z, y, false)), I = out.map(([z, y]) => at(z, y, true));
+          const sp = [], si = []; O.forEach((q, i) => sp.push(q.x, q.y, q.z, I[i].x, I[i].y, I[i].z)); for (let i = 0; i < n; i++) { const a = 2 * i, b = 2 * ((i + 1) % n); si.push(a, b, a + 1, b, b + 1, a + 1); }
+          const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); add(new THREE.Mesh(sg, sealM));
+          tube(out.map(([z, y]) => at(z, y, false, 0.012)), 0.035, rubber, true); tube(out.map(([z, y]) => at(z, y, true, -0.012)), 0.022, trim, true);
+          const pos = [...at(cz[0], cz[1], false, -0.05).toArray()], idx = [];
+          for (const k of [0.34, 0.67, 1]) for (const [z, y] of out) pos.push(...at(cz[0] + (z - cz[0]) * k, cz[1] + (y - cz[1]) * k, false, -0.05).toArray());
+          for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n);
+          for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = 1 + j * n + i, b = 1 + j * n + (i + 1) % n; idx.push(a, a + n, b, b, a + n, b + n); }
+          mesh(pos, idx, noseGlass).renderOrder = 4; } }
       { const pts = []; for (let j = 0; j <= 40; j++) pts.push(P(j / 40, TC)); tube(pts, 0.055, darkHull); }   // the ring where the glass ends: every meridian lands on it
       { const capM = trim.clone(); capM.side = THREE.DoubleSide; const R = 8, pos = [], idx = [];   // the nose cap: metal from the ring to the tip, closing the dome
         for (let i = 0; i <= R; i++) { const t = TC + (1 - TC) * Math.sin(i / R * Math.PI / 2); for (let j = 0; j <= NA; j++) { const q = P(j / NA, t); pos.push(q.x, q.y, q.z); } }
@@ -492,7 +524,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         const bez = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24), chrome); L.add(bez);
         const lens = new THREE.Mesh(new THREE.CircleGeometry(0.15, 24), lensM); lens.position.z = 0.005; L.add(lens); }
       {
-        box(2 * skinX(z0, NY0) + 0.02, 0.05, T + 0.04, trim, 0, D2 + 0.005, z0 + T / 2); }   // the threshold at the edge of the bridge floor
+        box(2 * skinX(z0, NY0) - 0.5, 0.01, T + 0.04, trim, 0, D2 + 0.006, z0 + T / 2); }   // a flat strip over the floor's joint
       { // inside the nose body: lined like the cabin, open to the lower deck below and, through the opening in the bridge floor, to the glass above
         const a0 = -Math.PI / 2, a1 = thAt(z0, NY0, true), nth = 14, pos = [], uv = [], idx = []; let k = 0;
         for (const sx of [-1, 1]) { for (let i = 0; i <= NT; i++) { const t = tq(i), c = nc(t), w = nwf(t), z = z0 + T - CNL * t;
@@ -502,7 +534,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
         { const m = add(new THREE.Mesh(g, inW), true); m.customDepthMaterial = winDepth; blockers.push(m); }   // (the windows cut out of it)
         box(2 * skinX(z0, D2 - 0.15, true), 0.3, T + 0.06, beamM, 0, D2 - 0.16, z0 + T / 2);   // the header beam over the opening, carrying the bridge floor's edge
-        for (let i = 2; i <= 10; i += 4) { const t = i / 24, c = nc(t), w = nwf(t), z = z0 + T - CNL * t, pts = [], a1 = thAt(z0, NY0 - GDIP(t), true);   // a few frames round the inside of the nose, up to the glass
+        for (let i = 2; i <= 10; i += 4) { const t = i / 24, c = nc(t), w = nwf(t), z = z0 + T - CNL * t, pts = [], a1 = thAt(z0, NY0 - RD(tO(z)) / c, true);   // a few frames round the inside of the nose, up to the glass
           for (let j = 16; j >= 0; j--) { const [x, y] = sec(z0, a0 + (a1 - a0) * j / 16, true, -0.04); pts.push(V(-x * w, NY0 - (NY0 - y) * c, z)); }   // (up the left, under, up the right)
           for (let j = 1; j <= 16; j++) { const [x, y] = sec(z0, a0 + (a1 - a0) * j / 16, true, -0.04); pts.push(V(x * w, NY0 - (NY0 - y) * c, z)); } tube(pts, 0.04, trim); }
       }
@@ -743,7 +775,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       }
     }
     const navR = new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false }), navG = new THREE.MeshBasicMaterial({ color: 0x1dff5a, toneMapped: false }), navW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-    for (const [m, sx] of [[navR, -1], [navG, 1]]) { const z = -GL / 2 + 1.2, y = HB + gB(z) * 1.9, n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), m)); n.position.set(sx * (skinX(z, y) + 0.05), y, z); }
+    for (const [m, sx] of [[navR, -1], [navG, 1]]) { const z = -GL / 2 + 3.6, y = HB + gB(z) * 1.9, n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), m)); n.position.set(sx * (skinX(z, y) + 0.05), y, z); }
     { const n = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), navW)); n.position.set(0, D2 + 0.28, GL / 2 + TL + 0.07); }   // the stern light, on the end of the tail
     zep.userData.nav = [navR, navG, navW];
     const lettering = (text, color, font, w = 1024, h = 128) => { const t = tex(w, h, (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = color; g.letterSpacing = '4px'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -896,6 +928,87 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         for (const m of [plate, btn]) { m.userData.pick = 'doors'; pickables.push(m); } g.userData.btn = btn; (zep.userData.doorButtons = zep.userData.doorButtons || []).push(g); };
       { const z = GL / 2 - 1.0, y = D1 + 0.55, a = skinTilt(z, y); mk(V(-(skinX(z, y) + 0.03 * Math.cos(a)), y - 0.03 * Math.sin(a), z), a, -Math.PI / 2, 0); }
       mk(V(-(OW / 2 + 0.45), D1 + 1.05, GL / 2 - T - 0.03), 0, Math.PI, 0); }
+    /* ----- the overhead panel on the bridge (the drawing): a console under the top of the glass with switches, knobs and buttons on
+             its underside, and at its front end, hung from the glass just aft of the first ring, an instrument panel tilted toward the bridge ----- */
+    { const yTop = t => NY0 + (HB + 2 * gB(-GL / 2) - NY0) * nwf(t), topP = (t, dy) => V(0, yTop(t) + dy, -GL / 2 - NL * t);
+      const bodyM = new THREE.MeshStandardMaterial({ color: 0x2b2f35, metalness: 0.4, roughness: 0.5 }), plateM = new THREE.MeshStandardMaterial({ color: 0x1b1e22, metalness: 0.2, roughness: 0.75 });
+      const word = (text, w, h, col = '#e9e6dc', bg = null) => { const t = tex(512, Math.round(512 * h / w), (g, W, H) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } g.fillStyle = col; g.font = `800 ${Math.round(H * 0.62)}px system-ui, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2); });
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: !bg, toneMapped: false, depthWrite: !!bg })); };
+      const press = [], pbtn = []; zep.userData.panelPress = press; zep.userData.panelBtns = pbtn;
+      // the console: from just inside the glass joint forward to the instrument panel, 10 cm under the glass (local: x across, y off the glass, +z aft)
+      const A = topP(0.045, -0.105), B = topP(0.285, -0.105), d = B.clone().sub(A), L = d.length();
+      const con = new THREE.Group(); con.position.copy(A).add(B).multiplyScalar(0.5); con.rotation.x = Math.atan2(d.y, -d.z); zep.add(con);
+      { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, L), bodyM); b.castShadow = true; con.add(b);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.004, L - 0.03), plateM); p.position.y = -0.037; con.add(p);   // the switch plate
+        for (const z of [-L / 2 + 0.06, L / 2 - 0.06]) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.075, 6), chrome); r.position.set(sx * 0.13, 0.07, z); con.add(r); } }   // hangers up to the frame
+      const under = (m, x, z, dy = 0) => { m.rotation.x = Math.PI / 2; m.position.set(x, -0.0395 - dy, z); con.add(m); return m; };   // a flat thing on the underside, read from the bridge
+      // flip switches, two rows, aft
+      for (const [z, row] of [[L / 2 - 0.08, 0], [L / 2 - 0.16, 1]]) for (let i = 0; i < 6; i++) { const x = -0.125 + i * 0.05;
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 10), chrome); base.position.set(x, -0.043, z); con.add(base);
+        const lev = new THREE.Group(); lev.position.set(x, -0.046, z); lev.rotation.x = (i + row) % 3 ? 0.45 : -0.45; con.add(lev);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.005, 0.032, 6).translate(0, -0.016, 0), chrome); lev.add(st);
+        for (const m of [base, st]) { m.userData.pick = 'toggle'; m.userData.lever = lev; pickables.push(m); } }
+      under(word('PUMPS   VENT   HEAT   RADIO   NAV   AUX', 0.3, 0.016), 0, L / 2 - 0.035);
+      // three knobs and a small readout, in the middle
+      for (const x of [-0.11, 0.11]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.022, 18), blackM); k.position.set(x, -0.05, 0.0); con.add(k);
+        const mk = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.002, 0.014), chrome); mk.position.set(x, -0.0615, -0.006); con.add(mk); }
+      { const scr = tex(256, 96, (g, W, H) => { g.fillStyle = '#06120a'; g.fillRect(0, 0, W, H); g.fillStyle = '#4dff7c'; g.font = '700 30px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.fillText('HDG ' + String(Math.round(S.hangar.bearing || 0)).padStart(3, '0'), W / 2, 40); g.font = '700 24px ui-monospace, Menlo, monospace'; g.fillText('GND  ENG IDLE', W / 2, 78); });
+        under(new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.05), new THREE.MeshBasicMaterial({ map: scr, toneMapped: false })), 0, 0.0, 0.001);
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.006, 0.064), blackM); fr.position.set(0, -0.039, 0.0); con.add(fr); }
+      // four lit push buttons, forward: they work (hatch, cargo doors, legs, lights), each with its name aft of it
+      for (const [x, z, kind, name] of [[-0.075, -L / 2 + 0.17, 'hatch', 'HATCH'], [0.075, -L / 2 + 0.17, 'doors', 'DOORS'], [-0.075, -L / 2 + 0.07, 'legs', 'LEGS'], [0.075, -L / 2 + 0.07, 'lights', 'LIGHTS']]) {
+        const g = new THREE.Group(); g.position.set(x, -0.04, z); con.add(g);
+        const bez = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.012, 0.064), blackM); bez.position.y = -0.006; g.add(bez);
+        const m = new THREE.MeshBasicMaterial({ color: 0x31d158, toneMapped: false }), cap = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.016), m); cap.rotation.x = Math.PI / 2; cap.position.y = -0.019; g.add(cap);
+        g.userData.btn = cap; for (const o of [bez, cap]) { o.userData.pick = kind; pickables.push(o); }
+        under(word(name, 0.07, 0.016), x, z + 0.043);
+        if (kind === 'hatch') { zep.userData.btnMats.push(m); zep.userData.buttons.push(g); }
+        else if (kind === 'doors') { zep.userData.doorBtnMats.push(m); zep.userData.doorButtons.push(g); }
+        else { press.push(g); g.userData.kind = kind; pbtn.push(() => m.color.setHex(kind === 'legs' ? (legK.want ? 0x31d158 : 0xffb020) : S.hangar.lights !== false ? 0xfff0c0 : 0x3a3d42)); } }
+      // the instrument panel: its top edge under the glass just aft of the ring, leaning back toward the bridge (local: x across, -y down its face, +z out of it)
+      const zT = -GL / 2 - 0.8, yT = yTop(0.8 / NL) - 0.07, beta = 0.42, IW = 0.86, IH = 0.22;
+      const ip = new THREE.Group(); ip.position.set(0, yT, zT); ip.rotation.x = beta; zep.add(ip);
+      { const b = new THREE.Mesh(new THREE.BoxGeometry(IW, IH, 0.04), bodyM); b.position.set(0, -IH / 2, -0.02); b.castShadow = true; ip.add(b);
+        const f = new THREE.Mesh(new THREE.BoxGeometry(IW - 0.03, IH - 0.03, 0.004), plateM); f.position.set(0, -IH / 2, 0.001); ip.add(f);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(IW + 0.02, 0.012, 0.07), bodyM); cap.position.set(0, 0.004, -0.01); ip.add(cap); }   // a lip along the top
+      for (const sx of [-1, 1]) rod(V(sx * 0.36, yT - 0.005, zT - 0.01), V(sx * 0.36, yT + 0.062, zT - 0.01), 0.009, chrome);   // hung from the glass's frame
+      const onFace = (m, u, v, dz = 0.004) => { m.position.set(u, v, dz); ip.add(m); return m; };
+      onFace(word('PATHFINDER  ·  BRIDGE', 0.3, 0.02), 0, -0.022);
+      // the gauges: a dark face with its scale, a chrome bezel, a needle that moves
+      const dial = draw => tex(256, 256, (g, W, H) => { g.fillStyle = '#121417'; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#ece8dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g); });
+      const ticks = (g, a0, a1, n, len, w, every = 0) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, big = every && i % every === 0; g.lineWidth = big ? w * 2 : w; g.beginPath(); g.moveTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); const l = big ? len * 1.7 : len; g.lineTo(128 + Math.cos(a) * (118 - l), 128 + Math.sin(a) * (118 - l)); g.stroke(); } };
+      const nums = (g, a0, a1, list, r = 82, px = 26) => { g.font = `700 ${px}px system-ui, sans-serif`; list.forEach((s, i) => { const a = a0 + (a1 - a0) * i / (list.length - 1); g.fillText(s, 128 + Math.cos(a) * r, 128 + Math.sin(a) * r); }); };
+      const faces = []; zep.userData.gaugeFaces = faces;
+      const gauge = (u, r, map, needle) => { const fm = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.45 }); faces.push(fm);
+        const face = onFace(new THREE.Mesh(new THREE.CircleGeometry(r, 40), fm), u, -0.105, 0.005);
+        onFace(new THREE.Mesh(new THREE.TorusGeometry(r + 0.004, 0.0055, 8, 40), chrome), u, -0.105, 0.007);
+        let nd = null; if (needle) { nd = new THREE.Group(); onFace(nd, u, -0.105, 0.009); const n = new THREE.Mesh(new THREE.BoxGeometry(r * 0.82, 0.0035, 0.002).translate(r * 0.33, 0, 0), new THREE.MeshBasicMaterial({ color: needle, toneMapped: false })); nd.add(n);
+          const hub = new THREE.Mesh(new THREE.CircleGeometry(0.006, 12), blackM); hub.position.z = 0.002; nd.add(hub); }
+        return { face, nd }; };
+      const P2 = Math.PI * 2, ALT = gauge(-0.33, 0.046, dial(g => { ticks(g, -Math.PI / 2, 1.5 * Math.PI, 50, 10, 2, 5); nums(g, -Math.PI / 2, 1.3 * Math.PI, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']); g.font = '700 20px system-ui'; g.fillText('ALT', 128, 168); }), 0xffffff);
+      const SPD = gauge(-0.165, 0.046, dial(g => { g.lineWidth = 12; g.strokeStyle = '#2fb34a'; g.beginPath(); g.arc(128, 128, 108, 0.75 * Math.PI + 0.35, 1.6 * Math.PI); g.stroke(); g.strokeStyle = '#ece8dc'; ticks(g, 0.75 * Math.PI, 2.25 * Math.PI, 32, 10, 2, 8); nums(g, 0.75 * Math.PI, 2.25 * Math.PI, ['0', '40', '80', '120', '160'], 78, 24); g.font = '700 20px system-ui'; g.fillText('KM/H', 128, 176); }), 0xffffff);
+      const HOR = gauge(0, 0.058, tex(256, 256, (g, W, H) => { g.fillStyle = '#3d8fd6'; g.fillRect(0, 0, W, H / 2); g.fillStyle = '#7a4a24'; g.fillRect(0, H / 2, W, H / 2); g.fillStyle = '#fff'; g.fillRect(0, H / 2 - 2, W, 4); for (const k of [-2, -1, 1, 2]) g.fillRect(W / 2 - (k % 2 ? 26 : 44), H / 2 + k * 26 - 1, k % 2 ? 52 : 88, 3); }), null);
+      onFace(new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.03), new THREE.MeshBasicMaterial({ map: tex(256, 110, (g, W, H) => { g.strokeStyle = '#ff9a1f'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(16, 50); g.lineTo(92, 50); g.lineTo(112, 74); g.moveTo(240, 50); g.lineTo(164, 50); g.lineTo(144, 74); g.stroke(); g.fillStyle = '#ff9a1f'; g.beginPath(); g.arc(128, 50, 9, 0, 7); g.fill(); }), transparent: true, toneMapped: false })), 0, -0.105, 0.011);   // the little airship, fixed
+      const HDG = gauge(0.165, 0.046, dial(g => { ticks(g, 0, P2, 72, 9, 2, 3); g.font = '800 30px system-ui'; [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]].forEach(([s, a]) => { g.fillStyle = s === 'N' ? '#ff6a4d' : '#ece8dc'; g.fillText(s, 128 + Math.cos(a) * 78, 128 + Math.sin(a) * 78); }); }), null);
+      onFace(new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.016, 0.002), new THREE.MeshBasicMaterial({ color: 0xff9a1f, toneMapped: false })), 0.165, -0.105 + 0.036, 0.011);   // the lubber line
+      const RPM = gauge(0.33, 0.046, dial(g => { g.lineWidth = 12; g.strokeStyle = '#d23a2a'; g.beginPath(); g.arc(128, 128, 108, 2.0 * Math.PI, 2.25 * Math.PI); g.stroke(); g.strokeStyle = '#ece8dc'; ticks(g, 0.75 * Math.PI, 2.25 * Math.PI, 30, 10, 2, 5); nums(g, 0.75 * Math.PI, 2.25 * Math.PI, ['0', '5', '10', '15', '20', '25', '30'], 80, 22); g.font = '700 18px system-ui'; g.fillText('RPM ×100', 128, 178); }), 0xffffff);
+      // a row of warning lamps under the gauges, with their names
+      const lamps = []; zep.userData.panelLamps = lamps;
+      [['GEN', 0x31d158], ['OIL', 0x31d158], ['GAS', 0x31d158], ['DOOR', 0xffb020], ['HATCH', 0xffb020], ['FIRE', 0xff3b30]].forEach(([n, c], i) => { const u = -0.25 + i * 0.1, m = new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+        onFace(new THREE.Mesh(new THREE.CircleGeometry(0.008, 16), m), u - 0.022, -0.188, 0.006); onFace(word(n, 0.04, 0.012), u + 0.01, -0.188); lamps.push({ n, m, c }); });
+      // moving: the altimeter breathes, the speed sits at zero, the engines idle, the horizon is level, the compass card shows the ship's heading
+      zep.userData.panelTick = (now, night) => {
+        const ang = (a0, a1, f) => -(a0 + (a1 - a0) * f);
+        ALT.nd.rotation.z = ang(-Math.PI / 2, 1.5 * Math.PI, (0.12 + 0.004 * Math.sin(now / 2600)) % 1);
+        SPD.nd.rotation.z = ang(0.75 * Math.PI, 2.25 * Math.PI, 0.004 * (1 + Math.sin(now / 370)));
+        RPM.nd.rotation.z = ang(0.75 * Math.PI, 2.25 * Math.PI, 0.27 + 0.006 * Math.sin(now / 90) + 0.004 * Math.sin(now / 53));
+        HOR.face.rotation.z = 0.02 * Math.sin(now / 3100);
+        HDG.face.rotation.z = (S.hangar.bearing || 0) * D2R + 0.01 * Math.sin(now / 1900);
+        for (const f of faces) f.emissiveIntensity = S.hangar.lights !== false ? 0.3 + 0.7 * night : 0.22;
+        for (const L of lamps) { const on = L.n === 'DOOR' ? cargo.open > 0.02 : L.n === 'HATCH' ? hatch.open > 0.02 : L.n === 'FIRE' ? false : true; L.m.color.setHex(on ? L.c : 0x24272b); }
+        for (const f of pbtn) f();
+        for (const g of press) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; } };
+    }
 
     /* ----- the cargo ramp: four telescoping sections (grating, treads, box beams), hinged at the lower floor, held by two cables;
              closing, it draws in and swings up into the tail, and the doors close round it ----- */
@@ -1106,6 +1219,9 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       const hit = ray.intersectObjects(pickables.concat(blockers), false)[0];
       if (hit && hit.object.userData.pick === 'hatch' && hit.distance < 40) toggleHatch();
       if (hit && hit.object.userData.pick === 'doors' && hit.distance < 40) toggleDoors();
+      const pk = hit && hit.distance < 40 ? hit.object.userData.pick : null, pg = hit && hit.object.parent;   // the overhead panel's buttons and switches
+      if (pk === 'legs' || pk === 'lights') { if (pg) pg.userData.press = performance.now(); if (pk === 'legs') earth.hangar.legs(); else $('#tLights').click(); }
+      if (pk === 'toggle') { const lv = hit.object.userData.lever; lv.rotation.x = -lv.rotation.x; blip(lv.rotation.x > 0 ? 760 : 640); }
     }); }
 
   /* ---------- where it stands ---------- */
@@ -1198,7 +1314,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           const lad = who === 'walk' && hatch.open > 0.85 && Math.abs(q2.v) < 0.7 && g2 - 1 < D1 - 0.2;   // on the ladder or in the trunk: no wall ahead
           let nv = Math.max(-lim, Math.min(lim, q2.v)), nu = GZ + Math.max(lad ? LZ0 - LR - 1 : inNose ? nz : upW ? TZT : -GL / 2 + T + m, Math.min(back ? gz2 : upW ? GL / 2 + TL * 0.55 : GL / 2 - T - m, gz2));   // (upstairs as far into the tail as you can stand up)
           if (upW && nu - GZ < TZE + 0.15) {   // past the opening's edge: stop there, or stay on the walkway, whichever is nearer
-            const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
+            const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, -GL / 2 - 0.55, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
             if (TZE + 0.15 - z <= Math.hypot(tx - nv, tz - z)) nu = GZ + TZE + 0.15; else { nu = GZ + tz; nv = tx; } }
           if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
           if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
@@ -1271,6 +1387,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       zep.userData.setDoors(smst(0, 0.45, cargo.open) * 1.85);   // up and out on their hinges
       for (const m of zep.userData.doorBtnMats) m.color.setHex(cargo.want ? 0x31d158 : 0xffb020);
       for (const g of zep.userData.doorButtons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
+      if (zep.userData.panelTick) zep.userData.panelTick(now, night);
       for (const g of zep.userData.buttons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
       const nl = 0.5 + 1.6 * night; zep.userData.nav.forEach((m, i) => m.color.setHex([0xff2a20, 0x1dff5a, 0xffffff][i]).multiplyScalar(nl));
     }
