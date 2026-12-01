@@ -15,7 +15,7 @@
 // Newspaper letters and pictures: ptext() / picture() (NEWS-CUBE 1.1+); older firmware draws the DOS letters.
 // Runs in Duktape (ES5): no let / const / arrow functions / template strings.
 
-var APPV = '3.6';
+var APPV = '3.7';
 var PLACE = { name: 'Mühlenfließ', lat: 52.149, lon: 12.846 };     // the paper can say another place
 
 // ------------------------------------------------------------------ the paper and its inks
@@ -281,6 +281,15 @@ function wxCur() {               // the weather now: the download's "now" if it'
   var i = Math.floor(nowIdx()), t = hourVal(wx.t, i);
   if (t == null) return wx.now || null;
   return { t: t, c: hourVal(wx.c, i), d: hourVal(wx.d, i), w: hourVal(wx.w, i), p: hourVal(wx.p, i) };
+}
+// the forecast on the cube is the one from the morning (or the last time there was WiFi): say from when, once it's
+// older than 2 hours (no WiFi: it all still works from it, hour by hour, for days)
+function wxFrom() {
+  var m = wx && /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(wx.at || ''), c = now();
+  if (!m || !c) return '';
+  var age = (dayNum(ymd(c)) - dayNum(m[1])) * 24 + c.h + c.m / 60 - (+m[2] + +m[3] / 60);
+  if (age < 2) return '';
+  return ' · from ' + (age >= 20 ? cap(DAYS[wday(m[1])].substr(0, 3)) + ' ' : '') + m[2] + ':' + m[3];
 }
 function hourVal(arr, i) { i = Math.floor(i); return arr && i >= 0 && i < arr.length ? arr[i] : null; }
 function deg(v) { return v == null ? '--' : Math.round(v) + '°'; }
@@ -1152,7 +1161,7 @@ function coverTap(x, y) {
 // ------------------------------------------------------------------ THE WEATHER
 var PXH = 30;
 function drawWx() {
-  section('THE WEATHER', INK, PLACE.name);
+  section('THE WEATHER', INK, PLACE.name + wxFrom());
   if (!wx) { PT(wxBusy ? 'Looking outside…' : (wxErr || 'No weather yet'), 240, 200, INK2, ITAL, 1); return; }
   var ni = nowIdx(), mid = ni + wxView, n = wx.t.length, i, x;
   var a = Math.max(0, Math.floor(ni - 2)), b = Math.min(n - 1, Math.ceil(ni + 50)), tmin = 99, tmax = -99;

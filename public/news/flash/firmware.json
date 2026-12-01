@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.3.4",
+  "ver": "1.3.5",
   "path": "/news/flash/news.bin",
-  "size": 2941696,
-  "md5": "0ce13d6bf0c1b83c1b45674f76192d22",
-  "notes": "1.3.4: installs a newer ERROR-BIOS by itself (screen off)",
-  "date": "2026-12-01T02:17Z"
+  "size": 2942352,
+  "md5": "f4da86956022d1ed95142930419f06dd",
+  "notes": "1.3.5: the weather on the cube is only replaced by a real forecast; files missing from C: come back from the SD card",
+  "date": "2026-12-01T02:33Z"
 }

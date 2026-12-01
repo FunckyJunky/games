@@ -5,6 +5,6 @@
 #define NEWS_CUBE 1
 #define FW_NAME "NEWS-CUBE"
 #define FW_ID "news"                                 // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
-#define CUBE_VERSION "1.3.4"
+#define CUBE_VERSION "1.3.5"
 #define FW_INFO_PATH "/news/flash/firmware.json"      // newest NEWS-CUBE: {ver, path, size, md5, notes}
 #define NEWS_APP "news"                               // the web app it starts in (public/cube/apps/apps.json)

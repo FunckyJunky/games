@@ -544,6 +544,29 @@ static void finished(bool ok) {
   phase = 0; dayRun = false; files.clear(); fi = 0;
   wifiBack();
 }
+// the weather that came (wx.new): only a real forecast replaces the one on the cube (it's what shows without WiFi)
+static bool wxKeep() {
+  long sz = fsSize(NDIR "/wx.new");
+  bool ok = false;
+  if (sz > 200 && sz < 200000) {
+    char* b = (char*)malloc(sz + 1);
+    size_t n = 0;
+    if (b && fsRead(NDIR "/wx.new", (uint8_t*)b, sz, n)) { b[n] = 0; ok = strstr(b, "\"ok\":true") && strstr(b, "\"t\":[") && strstr(b, "\"at\""); }
+    free(b);
+  }
+  if (ok) { fsRemove(NDIR "/wx.json"); ok = fsRename(NDIR "/wx.new", NDIR "/wx.json"); }
+  else { fsRemove(NDIR "/wx.new"); printf("[paper] the weather that came isn't a forecast: kept the one on the cube\n"); }
+  return ok;
+}
+// a file of today's paper gone from C: (or never there) while the SD card has the day's copy: back from the card
+static void fromCard(const char* name) {
+  if (!haveDate[0] || !S.sd) return;
+  char f[120], t[120];
+  snprintf(t, sizeof(t), NDIR "/%s", name);
+  if (fsSize(t) > 0) return;
+  snprintf(f, sizeof(f), "/sd/NEWS/%s/%s", haveDate, name);
+  if (fsSize(f) > 0 && fsCopy(f, t)) printf("[paper] %s back from the SD card\n", name);
+}
 static void stepDone(bool ok) {
   if (phase == 1) {
     if (!ok || !readPaper(NDIR "/day.new", gotDate, &files)) { finished(false); return; }
@@ -551,6 +574,7 @@ static void stepDone(bool ok) {
   } else if (phase == 2) {
     if (ok || ++tries >= 3) { fi++; tries = 0; }       // a picture that won't come: the paper without it
   } else if (phase == 3) {
+    ok = ok && wxKeep();
     if (ok) wxAt = msNow();
     finished(dayRun ? true : ok);                       // no weather: the paper still counts (the weather comes later)
   }
@@ -567,7 +591,7 @@ static void stepNext() {
     }
     phase = 3;
   }
-  if (phase == 3) startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.json");
+  if (phase == 3) startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.new");
 }
 
 // The app itself (public/cube/apps/news.js) is kept on the cube too (C:\apps\news.js) and opens before WiFi is
@@ -602,8 +626,15 @@ void newsLoop() {
   if (!started) {
     started = true;
     std::vector<std::string> need;
-    if (readPaper(NDIR "/day.json", haveDate, &need))
-      for (auto& f : need) { char nm[56], pth[120]; if (cacheName(f.c_str(), nm, sizeof(nm))) { snprintf(pth, sizeof(pth), NDIR "/%s", nm); if (fsSize(pth) <= 0) fillDue = true; } }
+    if (readPaper(NDIR "/day.json", haveDate, &need)) {
+      fromCard("wx.json");                               // 1.3.5: whatever the card has (no WiFi needed), then the rest later
+      for (auto& f : need) {
+        char nm[56], pth[120];
+        if (!cacheName(f.c_str(), nm, sizeof(nm))) continue;
+        fromCard(nm);
+        snprintf(pth, sizeof(pth), NDIR "/%s", nm); if (fsSize(pth) <= 0) fillDue = true;
+      }
+    }
   }
   newsApp(now);
   if (dlMine) {
@@ -647,7 +678,7 @@ void newsLoop() {
     else nextTry = now + 10 * 60000;                     // if this isn't today's paper yet: again in 10 minutes
   } else {
     dayRun = false; phase = 3;
-    if (!startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.json")) phase = 0;
+    if (!startDl(std::string("/api/news/weather?lat=") + lat + "&lon=" + lon, "wx.new")) phase = 0;
     else wxNext = now + 10 * 60000;
   }
 }
