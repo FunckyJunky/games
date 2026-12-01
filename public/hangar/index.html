@@ -510,7 +510,8 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           const O = out.map(([z, y]) => at(z, y, false)), I = out.map(([z, y]) => at(z, y, true));
           const sp = [], si = []; O.forEach((q, i) => sp.push(q.x, q.y, q.z, I[i].x, I[i].y, I[i].z)); for (let i = 0; i < n; i++) { const a = 2 * i, b = 2 * ((i + 1) % n); si.push(a, b, a + 1, b, b + 1, a + 1); }
           const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); add(new THREE.Mesh(sg, sealM));
-          tube(out.map(([z, y]) => at(z, y, false, 0.012)), 0.035, rubber, true); tube(out.map(([z, y]) => at(z, y, true, -0.012)), 0.022, trim, true);
+          const hullP = new THREE.MeshStandardMaterial({ color: 0xeceeec, metalness: 0.12, roughness: 0.38 });   // the bay's frames are the hull's: white, heavy
+          tube(out.map(([z, y]) => at(z, y, false, 0.02)), 0.065, hullP, true); tube(out.map(([z, y]) => at(z, y, true, -0.012)), 0.022, trim, true);
           // a bay (the drawing): the window stands out from the hull, its pane a little further away from the body, and round it small panes
           // that make a little cupola: a glass floor to look down through, glass ends to look fore and aft along the ship, a glass roof
           const BO = 0.4, BK = 0.86, xs = skinX(cz[0], cz[1], false) + BO, K1 = K + 1;
@@ -518,12 +519,12 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           { const pos = [], idx = []; for (let i = 0; i < n; i++) pos.push(hP[i].x, hP[i].y, hP[i].z, oP[i].x, oP[i].y, oP[i].z);   // its sides
             for (let i = 0; i < n; i++) { const a = 2 * i, b = 2 * ((i + 1) % n); idx.push(a, b, a + 1, b, b + 1, a + 1); } mesh(pos, idx, noseGlass).renderOrder = 4; }
           { const c0 = V(sx * xs, cz[1] - 0.04, cz[0]), pos = [c0.x, c0.y, c0.z], idx = []; oP.forEach(q => pos.push(q.x, q.y, q.z)); for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n); mesh(pos, idx, noseGlass).renderOrder = 4; }   // its outer pane
-          tube(oP, 0.04, rubber, true);   // a heavy frame round the outer pane
+          tube(oP, 0.08, hullP, true);   // a heavy frame round the outer pane
           const lerpI = (A, i, j, f) => A[i].clone().lerp(A[j], f);   // a point part way along an edge between two outline points
           const struts = [];   // struts from the hull to the outer frame: at the corners, and two along the floor and the roof, so the sides are small panes
           for (let c = 0; c < 4; c++) struts.push([hP[c * K1 + (K >> 1)], oP[c * K1 + (K >> 1)]]);
           for (const [i, j] of [[K1 - 1, K1], [3 * K1 - 1, 3 * K1]]) for (const f of [1 / 3, 2 / 3]) struts.push([lerpI(hP, i, j, f), lerpI(oP, i, j, f)]);
-          for (const [a, b] of struts) tube([a, b], 0.026, gun);
+          for (const [a, b] of struts) tube([a, b], 0.055, hullP);
           { const zm = -GL / 2 + FP, ys = []; for (let i = 0; i < n; i++) { const [z1, y1] = out[i], [z2, y2] = out[(i + 1) % n]; if ((z1 - zm) * (z2 - zm) <= 0 && z1 !== z2) ys.push(y1 + (y2 - y1) * (zm - z1) / (z2 - z1)); }   // the mullion, where the frame used to cross
             if (ys.length >= 2) { const yb = Math.min(...ys) + 0.01, yt = Math.max(...ys) - 0.01, A = V(sx * (skinX(zm, yb, false) - 0.1), yb, zm), B = V(sx * (skinX(zm, yt, false) - 0.1), yt, zm);
               beam(A, B, 0.045, 0.035, trim); for (const q of [A, B]) box(0.04, 0.03, 0.16, trim, q.x, q.y + (q === A ? 0.012 : -0.012), zm); } } } }
@@ -984,21 +985,25 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: !bg, toneMapped: false, depthWrite: !!bg })); };
       const press = [], pbtn = []; zep.userData.panelPress = press; zep.userData.panelBtns = pbtn;
       // the console: from just inside the glass joint forward to the instrument panel, 10 cm under the glass (local: x across, y off the glass, +z aft)
-      const A = topP(0.045, -0.105), B = topP(0.285, -0.105), d = B.clone().sub(A), L = d.length();
+      // (it starts aft, under the glass that runs back over the bridge, and stops short of the instrument panel so it never hides the gauges)
+      const roofY = z => z < -GL / 2 + 0.4 ? yTop((-GL / 2 - z) / NL) - 0.004 : HB + 2 * gB(z) - T + 0.02;   // the glass, or aft of its edge the ceiling
+      const hang = P => { for (const sx of [-1, 1]) rod(V(sx * 0.13, P.y + 0.03, P.z), V(sx * 0.13, roofY(P.z), P.z), 0.008, chrome); };
+      const zA0 = -GL / 2 + 0.9, P0 = V(0, HB + 2 * gB(zA0) - T - 0.065, zA0);
+      const A = V(0, 9.235, -GL / 2 + 0.3), B = topP(0.11, -0.105), d = B.clone().sub(A), L = d.length();
       const con = new THREE.Group(); con.position.copy(A).add(B).multiplyScalar(0.5); con.rotation.x = Math.atan2(d.y, -d.z); zep.add(con);
-      { // and aft of the glass's joint it runs on under the ceiling, nearly level: a section of circuit breakers
-        const zA0 = -GL / 2 + 0.9, P0 = V(0, HB + 2 * gB(zA0) - T - 0.065, zA0), d2 = A.clone().sub(P0), L2 = d2.length();
+      { // and aft of the glass's edge it runs on under the ceiling, nearly level: a section of circuit breakers
+        const d2 = A.clone().sub(P0), L2 = d2.length();
         const c2 = new THREE.Group(); c2.position.copy(P0).add(A).multiplyScalar(0.5); c2.rotation.x = Math.atan2(d2.y, -d2.z); zep.add(c2);
         const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, L2 + 0.04), bodyM); b.castShadow = true; c2.add(b);
         const p = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.004, L2 - 0.03), plateM); p.position.y = -0.037; c2.add(p);
-        for (const z of [-L2 / 2 + 0.08, L2 / 2 - 0.06]) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 6), chrome); r.position.set(sx * 0.13, 0.075, z); c2.add(r); }
+        hang(P0.clone().lerp(A, 0.08 / L2)); hang(P0.clone().lerp(A, 1 - 0.06 / L2));
         const bkW = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.6 });
         for (let z = -L2 / 2 + 0.1; z < L2 / 2 - 0.12; z += 0.075) for (let i = 0; i < 6; i++) { const x = -0.125 + i * 0.05, k = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.018, 10), blackM); k.position.set(x, -0.047, z); c2.add(k);
           const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 10), bkW); w.position.set(x, -0.054, z); c2.add(w); }
         const lb = word('CIRCUIT  BREAKERS', 0.22, 0.02); lb.rotation.x = Math.PI / 2; lb.position.set(0, -0.0395, L2 / 2 - 0.05); c2.add(lb); }
       { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, L), bodyM); b.castShadow = true; con.add(b);
         const p = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.004, L - 0.03), plateM); p.position.y = -0.037; con.add(p);   // the switch plate
-        for (const z of [-L / 2 + 0.06, L / 2 - 0.06]) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.075, 6), chrome); r.position.set(sx * 0.13, 0.07, z); con.add(r); } }   // hangers up to the frame
+        hang(A.clone().lerp(B, 0.06 / L)); hang(A.clone().lerp(B, 1 - 0.06 / L)); }   // hangers up to the glass
       const under = (m, x, z, dy = 0) => { m.rotation.x = Math.PI / 2; m.position.set(x, -0.0395 - dy, z); con.add(m); return m; };   // a flat thing on the underside, read from the bridge
       // flip switches, two rows, aft
       for (const [z, row] of [[L / 2 - 0.08, 0], [L / 2 - 0.16, 1]]) for (let i = 0; i < 6; i++) { const x = -0.125 + i * 0.05;
@@ -1024,12 +1029,12 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         else if (kind === 'doors') { zep.userData.doorBtnMats.push(m); zep.userData.doorButtons.push(g); }
         else { press.push(g); g.userData.kind = kind; pbtn.push(() => m.color.setHex(kind === 'legs' ? (legK.want ? 0x31d158 : 0xffb020) : S.hangar.lights !== false ? 0xfff0c0 : 0x3a3d42)); } }
       // the instrument panel: its top edge under the glass just aft of the ring, leaning back toward the bridge (local: x across, -y down its face, +z out of it)
-      const zT = -GL / 2 - 0.8, yT = yTop(0.8 / NL) - 0.07, beta = 0.42, IW = 0.86, IH = 0.22;
+      const zT = -GL / 2 - 0.58, yT = yTop(0.58 / NL) - 0.04, beta = 0.42, IW = 0.86, IH = 0.22;
       const ip = new THREE.Group(); ip.position.set(0, yT, zT); ip.rotation.x = beta; zep.add(ip);
       { const b = new THREE.Mesh(new THREE.BoxGeometry(IW, IH, 0.04), bodyM); b.position.set(0, -IH / 2, -0.02); b.castShadow = true; ip.add(b);
         const f = new THREE.Mesh(new THREE.BoxGeometry(IW - 0.03, IH - 0.03, 0.004), plateM); f.position.set(0, -IH / 2, 0.001); ip.add(f);
         const cap = new THREE.Mesh(new THREE.BoxGeometry(IW + 0.02, 0.012, 0.07), bodyM); cap.position.set(0, 0.004, -0.01); ip.add(cap); }   // a lip along the top
-      for (const sx of [-1, 1]) rod(V(sx * 0.36, yT - 0.005, zT - 0.01), V(sx * 0.36, yT + 0.062, zT - 0.01), 0.009, chrome);   // hung from the glass's frame
+      for (const sx of [-1, 1]) rod(V(sx * 0.36, yT - 0.005, zT - 0.01), V(sx * 0.36, roofY(zT - 0.01), zT - 0.01), 0.009, chrome);   // hung from the glass's frame
       const onFace = (m, u, v, dz = 0.004) => { m.position.set(u, v, dz); ip.add(m); return m; };
       onFace(word('PATHFINDER  ·  BRIDGE', 0.3, 0.02), 0, -0.022);
       // the gauges: a dark face with its scale, a chrome bezel, a needle that moves
@@ -1147,6 +1152,34 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       zep.userData.helmTick = dt => { const u = zep.userData; u.thrK += (u.thr - u.thrK) * Math.min(1, dt * 1.2);
         for (const pv of levers) pv.rotation.x = 0.45 - 0.9 * u.thrK;
         sweep.rotation.z = u.radar ? -u.radar.rotation.y : sweep.rotation.z - dt * 2.6; };
+    }
+    /* ----- the rail crane (the drawings): a monorail on the centreline under the ceiling, from over the cargo ramp in the tail (A) through the top of
+             the cargo door into the lower deck (B); a trolley with a chain hoist and a crate on its hook runs along it. Tap it: it goes to the other end ----- */
+    { const zA = GL / 2 + 2.9, zB = -2.0, yR = D1 + OH - 0.07, L = zA - zB;   // (the rail just clears the cargo door's head)
+      const rail = new THREE.Group(); rail.position.set(0, yR, (zA + zB) / 2); zep.add(rail);
+      for (const [w, h, y] of [[0.11, 0.016, 0.06], [0.11, 0.016, -0.06], [0.018, 0.12, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, L), yellow); m.position.y = y; m.castShadow = true; rail.add(m); }   // an I-beam
+      for (const z of [zA, zB]) box(0.14, 0.1, 0.06, red, 0, yR - 0.02, z + (z === zA ? -0.03 : 0.03));   // end stops
+      const hang = (z, top) => { if (top - yR - 0.068 > 0.02) rod(V(0, yR + 0.068, z), V(0, top, z), 0.014, gun); box(0.16, 0.012, 0.08, gun, 0, top - 0.006, z); };
+      for (let k = 1; k < GL / FP; k++) { const z = -GL / 2 + k * FP; if (z > zB + 0.1 && z < GL / 2 - 0.3) hang(z, D2 - 0.17 - 0.13); }   // from the floor beams in the hold
+      for (let z = GL / 2 + 0.4; z < zA; z += 0.9) hang(z, D2 - 0.04);                                                                    // and from the tail's floor over the ramp
+      // the trolley: wheels on the lower flange, the hoist under it, a chain to the hook block, a crate in slings
+      const tr = new THREE.Group(); tr.position.set(0, yR, zB + 0.6); zep.add(tr); const parts = [];
+      for (const sz of [-0.12, 0.12]) for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.025, 12).rotateZ(Math.PI / 2), gun); w.position.set(sx * 0.03, -0.045, sz); tr.add(w); }
+      for (const sx of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.34), yellow); pl.position.set(sx * 0.07, -0.08, 0); tr.add(pl); }
+      const hoist = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x3a3f46, metalness: 0.4, roughness: 0.5 })); hoist.position.y = -0.22; tr.add(hoist); parts.push(hoist);
+      { const lb = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.05, 0.31), yellow); lb.position.y = -0.14; tr.add(lb); }
+      const sw = new THREE.Group(); sw.position.y = -0.32; tr.add(sw);   // what hangs from the hoist, swinging a little
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6).translate(0, -0.15, 0), chrome); sw.add(chain);
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.06), yellow); blk.position.y = -0.33; sw.add(blk); parts.push(blk);
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 16, Math.PI * 1.5), chrome); hook.position.y = -0.42; hook.rotation.z = Math.PI / 4; sw.add(hook);
+      const crateM = new THREE.MeshStandardMaterial({ map: tex(128, 128, (g, W, H) => { g.fillStyle = '#b0874f'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(70,45,20,.55)'; for (let y = 0; y < H; y += 32) g.fillRect(0, y, W, 3); g.fillRect(0, 0, 8, H); g.fillRect(W - 8, 0, 8, H); g.fillStyle = 'rgba(60,40,18,.5)'; g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI / 4); g.fillRect(-W * 0.72, -4, W * 1.44, 8); g.restore(); }), roughness: 0.85 });
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.5), crateM); crate.position.y = -0.86; crate.castShadow = true; sw.add(crate); parts.push(crate);
+      for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { const a = V(0, -0.44, 0), b = V(sx * 0.22, -0.65, sz * 0.22), m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, a.distanceTo(b), 4), orange); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); sw.add(m); }
+      for (const m of parts) { m.userData.pick = 'crane'; pickables.push(m); }
+      const cr = { z: tr.position.z, want: tr.position.z, v: 0, zA: zA - 0.35, zB: zB + 0.35, crateY: yR - 0.32 - 0.86 }; zep.userData.crane = cr;
+      cr.go = () => { cr.want = cr.want > (cr.zA + cr.zB) / 2 ? cr.zB : cr.zA; return cr.want === cr.zA; };
+      zep.userData.craneTick = (dt, now) => { const d = cr.want - cr.z, a = Math.sign(d) * Math.min(0.6, Math.abs(d) * 1.5); cr.v += (a - cr.v) * Math.min(1, dt * 2); cr.z += cr.v * dt; tr.position.z = cr.z;
+        sw.rotation.x = -cr.v * 0.18 + 0.015 * Math.sin(now / 700); };   // the load lags as it starts and stops
     }
 
     /* ----- the cargo ramp: four telescoping sections (grating, treads, box beams), hinged at the lower floor, held by two cables;
@@ -1362,6 +1395,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       if (pk === 'legs' || pk === 'lights') { if (pg) pg.userData.press = performance.now(); if (pk === 'legs') earth.hangar.legs(); else $('#tLights').click(); }
       if (pk === 'throttle') { const u = zep.userData; u.thr = u.thr >= 1 ? 0 : u.thr + 0.5; blip(380 + 320 * u.thr); toast(u.thr ? (u.thr < 1 ? 'Engines: half' : 'Engines: full') : 'Engines: idle', 1400); }
       if (pk === 'stop') { zep.userData.thr = 0; if (pg) pg.userData.press = performance.now(); blip(300); toast('Stop: engines back to idle', 1400); }
+      if (pk === 'crane') { const toA = zep.userData.crane.go(); blip(toA ? 520 : 420); toast(toA ? 'Crane: out over the ramp' : 'Crane: into the hold', 1400); }
       if (pk === 'toggle') { const lv = hit.object.userData.lever; lv.rotation.x = -lv.rotation.x; blip(lv.rotation.x > 0 ? 760 : 640); }
     }); }
 
@@ -1455,7 +1489,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           const lad = who === 'walk' && hatch.open > 0.85 && Math.abs(q2.v) < 0.7 && g2 - 1 < D1 - 0.2;   // on the ladder or in the trunk: no wall ahead
           let nv = Math.max(-lim, Math.min(lim, q2.v)), nu = GZ + Math.max(lad ? LZ0 - LR - 1 : inNose ? nz : upW ? TZT : -GL / 2 + T + m, Math.min(back ? gz2 : upW ? GL / 2 + TL * 0.55 : GL / 2 - T - m, gz2));   // (upstairs as far into the tail as you can stand up)
           if (upW && nu - GZ < TZE + 0.15) {   // past the opening's edge: stop there, or stay on the walkway, whichever is nearer
-            const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, -GL / 2 - 0.55, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
+            const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, -GL / 2 - 0.4, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
             if (TZE + 0.15 - z <= Math.hypot(tx - nv, tz - z)) nu = GZ + TZE + 0.15; else { nu = GZ + tz; nv = tx; } }
           if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
           if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
@@ -1473,6 +1507,9 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         const q3 = local(p.x, p.z, C), gz3 = q3.u - GZ;
         if (!blocked && (was0 || now0) && gz3 > SW.zt && gz3 < SW.zb && inG(gz3, q3.v, lv + 1)) { const nv = Math.max(SW.x0 + 0.12, Math.min(SW.x1 - 0.12, q3.v)); if (nv !== q3.v) setLocal(p, q3.u, nv); }   // on the stair: stay between its sides
       }
+      // the crane's crate: walkers go round it (in the hold, at the door, on the ramp's top)
+      if (who === 'walk' && zep.userData.crane) { const cr = zep.userData.crane, q = local(p.x, p.z, C), dz = q.u - GZ - cr.z, dx = q.v, r = Math.hypot(dx, dz), lv = player.gy - C.y - 0.05;
+        if (r < 0.55 && lv + 1.8 > cr.crateY - 0.25 && lv < cr.crateY + 0.2) { const f = 0.55 / Math.max(r, 1e-3); setLocal(p, GZ + cr.z + dz * f, dx * f); hit = true; } }
       // the spiral stair: on at its landing (from the bridge) or its foot (from the lower deck), round on its treads, not over its rail or under its low treads
       if (who === 'walk' && gp) { const lv = player.gy - C.y - 0.05, bad = (z, x) => { const r = Math.hypot(x - SPX, z - SPZ), rel = spRel(z, x); if (r < 0.15) return true;
           if (lv > D2 - 0.09) return r < SPW + 0.2 && rel >= SPLA + SPD;                                   // upstairs: only through the landing (and onto the first tread)
@@ -1536,6 +1573,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       for (const g of zep.userData.doorButtons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
       if (zep.userData.panelTick) zep.userData.panelTick(now, night);
       if (zep.userData.helmTick) zep.userData.helmTick(dt, now);
+      if (zep.userData.craneTick) zep.userData.craneTick(dt, now);
       for (const g of zep.userData.buttons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
       const nl = 0.5 + 1.6 * night; zep.userData.nav.forEach((m, i) => m.color.setHex([0xff2a20, 0x1dff5a, 0xffffff][i]).multiplyScalar(nl));
     }
