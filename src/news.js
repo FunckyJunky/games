@@ -153,5 +153,7 @@ export async function newsFile(request, env, url) {
 export async function handleNews(request, env, url, ctx) {
   if (url.pathname === "/api/news/weather") return weather(url, ctx);
   if (url.pathname === "/api/news/say") return say(env, url, ctx);
+  // the paper of the day at an /api/ address: no cache in front of it (the NEWS app reads it from here)
+  if (url.pathname === "/api/news/today") return newsFile(request, env, new URL("/news/today.json", url));
   return json({ ok: false, error: "no such thing" }, 404);
 }
