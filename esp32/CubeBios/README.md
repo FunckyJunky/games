@@ -39,8 +39,12 @@ Any firmware for the cube runs in the slot. To work well with ERROR-BIOS it need
 2. its update: NVS `bios`/`do` = `update`, then start factory (instead of writing itself);
 3. mark itself valid only once it really runs (Arduino: `verifyRollbackLater()` -> true, then
    `esp_ota_mark_app_valid_cancel_rollback()`), so a broken one goes back to ERROR-BIOS;
-4. fit in 4 MB, and be in catalog.json with its firmware.json.
-Done: NEWS-CUBE 1.3. To do: ERROR-CUBE, PICO-CUBE, EAR-CUBE, DREAM-CUBE, BEAT-CUBE.
+4. fit in 4 MB, and be in catalog.json with its firmware.json (id = its FW_ID).
+All cube firmwares do 1-3 in ErrorCube/src/board/bios_link.cpp (`biosStart()`, `biosUpdate()`, `biosMenu()`):
+NEWS-CUBE 1.3.3, ERROR-CUBE 1.5.6, PICO-CUBE 1.1, EAR-CUBE 1.3, DREAM-CUBE 1.5. Installing another firmware from
+inside one (ERROR-CUBE's FW Other, PICO-CUBE's back to ERROR-CUBE...) restarts into the ERROR-BIOS menu instead.
+Each keeps its own settings (NVS "cube"/"cfg_<id>" + A:\ERRORCUBE\<id>.cfg; ERROR-CUBE: "cfg" + cube.cfg); the first
+time it starts from ERROR-CUBE's. BEAT-CUBE is a web page (error.blue/beat), not a firmware.
 
 ## Files
 

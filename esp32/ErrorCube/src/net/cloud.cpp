@@ -339,23 +339,11 @@ class OtaSink : public Stream {
 };
 static void linkDrop();
 // install a firmware from error.blue: this one's update (fw), or another firmware for the cube (PICO-CUBE, EAR-CUBE)
-// ERROR-BIOS (esp32/CubeBios) on the cube: there's a "factory" part (the base system) and one slot, the one this
-// firmware runs in, so it can't write its update itself. It asks ERROR-BIOS instead (NVS "bios"/"do" = "update")
-// and restarts into it: ERROR-BIOS downloads the update (onto the SD card too), loads it and starts it again.
-static bool biosUpdate() {
-  const esp_partition_t* fac = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, nullptr);
-  if (!fac || esp_ota_get_running_partition() == fac) return false;
-  Preferences b; b.begin("bios", false); b.putString("do", "update"); b.end();
-  S.upd = UPD_LOADING; S.updPct = 0; snprintf(S.updMsg, sizeof(S.updMsg), "ERROR-BIOS LOADS IT");
-  cfgFlushNow();
-  delay(400);
-  esp_ota_set_boot_partition(fac);
-  esp_restart();
-  return true;
-}
+// ERROR-BIOS on the cube (board/bios_link.cpp): this firmware can't write the slot it runs in. Its own update goes
+// through ERROR-BIOS; another firmware is picked in the ERROR-BIOS menu.
 static void doOta(const FwInfo& f, const char* what) {
   if (!f.ver[0] || f.path[0] != '/' || f.size < 100000) { S.upd = UPD_FAIL; snprintf(S.updMsg, sizeof(S.updMsg), "NOTHING TO INSTALL"); return; }
-  if (!what && biosUpdate()) return;                 // its own update, with ERROR-BIOS on the cube
+  if (what ? biosMenu() : biosUpdate()) return;    // ERROR-BIOS on the cube: it does it
   S.upd = UPD_LOADING; S.updPct = 0;
   if (what) snprintf(S.updMsg, sizeof(S.updMsg), "%s %s", what, f.ver); else snprintf(S.updMsg, sizeof(S.updMsg), "%s > %s", CUBE_VERSION, f.ver);
   xSemaphoreTake(tlsMx, portMAX_DELAY);
@@ -413,7 +401,8 @@ static void doOtaFile(const char* path) {
   S.upd = UPD_LOADING; S.updPct = 0; snprintf(S.updMsg, sizeof(S.updMsg), "FROM THE TF CARD");
   linkStepAside(); linkYield = false;
   const char* err = nullptr;
-  if (!Update.begin(n)) err = "TOO BIG";
+  if (biosOn()) err = "ERROR-BIOS: HOLD + AT START";
+  else if (!Update.begin(n)) err = "TOO BIG";
   else {
     uint8_t* buf = (uint8_t*)psram(4096);
     long done = 0;

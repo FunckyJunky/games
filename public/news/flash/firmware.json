@@ -1,9 +1,9 @@
 {
   "name": "NEWS-CUBE",
-  "ver": "1.3.2",
+  "ver": "1.3.3",
   "path": "/news/flash/news.bin",
-  "size": 2939168,
-  "md5": "9e0035c70bbc8f99dce9dbc9fe145fd4",
-  "notes": "1.3.2: no more freeze opening SETTINGS with a card the cube can't read; a stuck screen restarts by itself",
-  "date": "2026-12-01T01:29Z"
+  "size": 2939488,
+  "md5": "d0b5186eba19b00f23acb7b11b2884a3",
+  "notes": "1.3.3: its own settings (ERROR-BIOS runs other firmwares too)",
+  "date": "2026-12-01T02:05Z"
 }

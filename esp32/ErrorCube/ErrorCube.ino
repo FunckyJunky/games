@@ -28,6 +28,7 @@ static void netTask(void*) {
 }
 
 void setup() {
+  biosStart();                                   // ERROR-BIOS on the cube: + held -> its menu (board/bios_link.cpp)
   // 1.5: allocations of 512 bytes and more go to the 8 MB PSRAM first (it was 4 KB): the interface's lists,
   // strings and screens stop eating the fast internal RAM that WiFi and TLS (the phone link) need
   heap_caps_malloc_extmem_enable(512);

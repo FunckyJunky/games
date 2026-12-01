@@ -1,8 +1,8 @@
 {
-  "ver": "1.5.5",
+  "ver": "1.5.6",
   "path": "/cube/flash/cube.bin",
-  "size": 2679168,
-  "md5": "2927405ced345a86205607a5014a262c",
-  "notes": "FW Other: DREAM-CUBE (speech becomes little 3D worlds)",
-  "date": "2026-11-27T18:07Z"
+  "size": 2917856,
+  "md5": "baab123943bb951929683a7007329719",
+  "notes": "1.5.6: works with ERROR-BIOS (hold + at switch-on); its own settings",
+  "date": "2026-12-01T01:51Z"
 }

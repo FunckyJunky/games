@@ -1,9 +1,9 @@
 {
   "name": "DREAM-CUBE",
-  "ver": "1.4",
+  "ver": "1.5",
   "path": "/dream/flash/dream.bin",
-  "size": 2464512,
-  "md5": "d731dcffa8dc11b77058acdb9e664eec",
-  "notes": "Music visuals: the scene becomes a 3D light show when the cube hears music; words heard meanwhile float as 3D line art",
-  "date": "2026-11-27T22:00Z"
+  "size": 2464848,
+  "md5": "b55fe5c7c6728ab116d674ad1ef32206",
+  "notes": "1.5: works with ERROR-BIOS (hold + at switch-on); its own settings",
+  "date": "2026-12-01T02:01Z"
 }

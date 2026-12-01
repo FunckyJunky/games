@@ -1,7 +1,11 @@
 {
   "v": 1,
-  "about": "ERROR-BIOS's list of firmwares for the cube (esp32/CubeBios). Each info file is that firmware's own firmware.json (ver, path, size, md5, notes).",
+  "about": "ERROR-BIOS's list of firmwares for the cube (esp32/CubeBios). Each info file is that firmware's own firmware.json (ver, path, size, md5, notes). id = the firmware's FW_ID.",
   "firmwares": [
-    {"id": "news", "name": "NEWS-CUBE", "about": "the morning paper", "info": "/news/flash/firmware.json"}
+    {"id": "news", "name": "NEWS-CUBE", "about": "the morning paper", "info": "/news/flash/firmware.json"},
+    {"id": "error", "name": "ERROR-CUBE", "about": "ERROR-DOS: apps, games, the phone link", "info": "/cube/flash/firmware.json"},
+    {"id": "pico", "name": "PICO-CUBE", "about": "PICO-8 games: tilt to play", "info": "/pico8/flash/firmware.json"},
+    {"id": "ear", "name": "EAR-CUBE", "about": "it listens and writes it down", "info": "/ear/flash/firmware.json"},
+    {"id": "dream", "name": "DREAM-CUBE", "about": "what it hears, as little 3D worlds", "info": "/dream/flash/firmware.json"}
   ]
 }

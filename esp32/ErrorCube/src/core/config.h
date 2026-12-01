@@ -22,7 +22,8 @@
 #endif
 #if !defined(PICO_CUBE) && !defined(EAR_CUBE) && !defined(DREAM_CUBE) && !defined(NEWS_CUBE)
 #define FW_NAME "ERROR-CUBE"
-#define CUBE_VERSION "1.5.5"
+#define FW_ID "error"                               // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
+#define CUBE_VERSION "1.5.6"
 #define FW_INFO_PATH "/cube/flash/firmware.json"     // newest firmware: {ver, path, size, md5, notes}
 #endif
 #define PICO_CUBE_INFO "/pico8/flash/firmware.json"  // the firmwares for this cube: each can install the others

@@ -63,14 +63,44 @@ static bool cfgFromBytes(const uint8_t* b, size_t n) {
   cfg = c; cfg.magic = Cfg().magic;
   return true;
 }
-static void cfgLoad() {
-  prefs.begin("cube", false);
-  size_t n = prefs.getBytesLength("cfg");
+// Each firmware has its own settings (ERROR-BIOS loads them one after the other): ERROR-CUBE in NVS "cube"/"cfg"
+// and cube.cfg, as always; NEWS-CUBE in "cfg_news" and news.cfg, PICO-CUBE "cfg_pico" + pico.cfg, and so on. The
+// first time, a firmware starts from ERROR-CUBE's (brightness, volume, clock...). The WiFi is shared (NVS "wifi").
+static bool cfgMain() { return !strcmp(FW_ID, "error"); }
+static const char* cfgKey() { return cfgMain() ? "cfg" : "cfg_" FW_ID; }
+static const char* cfgFileC() { return cfgMain() ? "/c/cube.cfg" : "/c/" FW_ID ".cfg"; }
+static const char* cfgFileSd() { return cfgMain() ? "/sd/ERRORCUBE/cube.cfg" : "/sd/ERRORCUBE/" FW_ID ".cfg"; }
+static bool cfgGet(const char* key) {
+  size_t n = prefs.getBytesLength(key);
+  bool ok = false;
   if (n >= 8 && n < 8192) {
     uint8_t* b = (uint8_t*)malloc(n);
-    if (b && prefs.getBytes("cfg", b, n) == n) cfgFromNvs = cfgFromBytes(b, n);
+    if (b && prefs.getBytes(key, b, n) == n) ok = cfgFromBytes(b, n);
     free(b);
   }
+  return ok;
+}
+void cfgSave();
+// NEWS-CUBE turns ERROR-DOS's look off (its newsDefaults()); settings it saved (before 1.3.3 they were shared)
+// get this firmware's look back
+static void cfgOwnLook() {
+#ifndef NEWS_CUBE
+  if (!cfg.newsSetup) return;
+  Cfg d;
+  cfg.tapWake = d.tapWake; memcpy(cfg.btnAct, d.btnAct, sizeof(cfg.btnAct)); cfg.btnDouble = d.btnDouble;
+  cfg.glow = d.glow; cfg.scan = d.scan; cfg.glitch = d.glitch; cfg.boot = d.boot; cfg.crt = d.crt; cfg.aod = d.aod;
+  cfg.intro = d.intro; cfg.holo = d.holo; cfg.lens = d.lens; cfg.fringe = d.fringe; cfg.anim = d.anim;
+  cfg.parallax = d.parallax; memcpy(cfg.wallPic, d.wallPic, sizeof(cfg.wallPic)); cfg.clicks = d.clicks;
+  cfg.chatBeep = d.chatBeep; cfg.online = d.online; cfg.link = d.link; cfg.updAsk = d.updAsk; cfg.autoUpd = d.autoUpd;
+  cfg.newsSetup = 0;
+  cfgSave();
+#endif
+}
+static void cfgLoad() {
+  prefs.begin("cube", false);
+  cfgFromNvs = cfgGet(cfgKey());
+  if (!cfgFromNvs && !cfgMain() && cfgGet("cfg")) { cfgFromNvs = true; cfgSave(); }   // ERROR-CUBE's, as a start
+  if (cfgFromNvs) cfgOwnLook();
 }
 static uint32_t crc32(const uint8_t* p, size_t n) {
   uint32_t c = 0xFFFFFFFFu;
@@ -99,8 +129,8 @@ static void cfgBackup() {
   memcpy(b + sizeof(h) + sizeof(Cfg), wifi, wn);
   h.crc = crc32(b + sizeof(h), sizeof(Cfg) + wn);
   memcpy(b, &h, sizeof(h));
-  cfgWriteFile("/c/cube.cfg", b, n);
-  if (S.sd) { mkdir("/sd/ERRORCUBE", 0777); cfgWriteFile("/sd/ERRORCUBE/cube.cfg", b, n); }
+  cfgWriteFile(cfgFileC(), b, n);
+  if (S.sd) { mkdir("/sd/ERRORCUBE", 0777); cfgWriteFile(cfgFileSd(), b, n); }
   free(b);
 }
 static bool cfgRestore(const char* path) {
@@ -113,21 +143,21 @@ static bool cfgRestore(const char* path) {
   CfgFile h;
   if (ok) { memcpy(&h, b, sizeof(h)); ok = !memcmp(h.magic, "ECFG", 4) && sizeof(h) + h.cfgLen + h.wifiLen == (size_t)n && crc32(b + sizeof(h), h.cfgLen + h.wifiLen) == h.crc; }
   if (ok) ok = cfgFromBytes(b + sizeof(h), h.cfgLen);
-  if (ok) { netSavedSet(b + sizeof(h) + h.cfgLen, h.wifiLen); prefs.putBytes("cfg", &cfg, sizeof(cfg)); }
+  if (ok) { netSavedSet(b + sizeof(h) + h.cfgLen, h.wifiLen); cfgOwnLook(); prefs.putBytes(cfgKey(), &cfg, sizeof(cfg)); }
   free(b);
   return ok;
 }
 void cfgSave() { cfgDirtyAt = millis() | 1; }
 static void cfgFlush(bool now = false) {
   if (cfgDirtyAt && (now || millis() - cfgDirtyAt > 600)) {
-    prefs.putBytes("cfg", &cfg, sizeof(cfg));
+    prefs.putBytes(cfgKey(), &cfg, sizeof(cfg));
     cfgDirtyAt = 0;
     cfgBackup();
   }
 }
 void cfgFlushNow() { cfgFlush(true); }
 void netForgetAll();
-void cfgReset() { prefs.clear(); remove("/c/cube.cfg"); remove("/sd/ERRORCUBE/cube.cfg"); netForgetAll(); cfg = Cfg(); cfgSave(); }
+void cfgReset() { prefs.remove(cfgKey()); remove(cfgFileC()); remove(cfgFileSd()); netForgetAll(); cfg = Cfg(); cfgSave(); }
 
 // ------------------------------------------------------------------ time
 static void applyTz() {
@@ -630,8 +660,9 @@ void boardDrives() {
   mkdir("/c/apps", 0777); mkdir("/c/appdata", 0777);
   sdMount();
   // no settings in NVS (a reinstall that erased the flash...): the file on the TF card, or on C:
-  if (!cfgFromNvs && (cfgRestore("/sd/ERRORCUBE/cube.cfg") || cfgRestore("/c/cube.cfg"))) { S.cfgRestored = 1; cfgDirtyAt = 0; }
-  else if (fsSize("/c/cube.cfg") <= 0 || (S.sd && fsSize("/sd/ERRORCUBE/cube.cfg") <= 0)) cfgBackup();
+  if (!cfgFromNvs && (cfgRestore(cfgFileSd()) || cfgRestore(cfgFileC()) ||
+                      (!cfgMain() && (cfgRestore("/sd/ERRORCUBE/cube.cfg") || cfgRestore("/c/cube.cfg"))))) { S.cfgRestored = 1; cfgDirtyAt = 0; }
+  else if (fsSize(cfgFileC()) <= 0 || (S.sd && fsSize(cfgFileSd()) <= 0)) cfgBackup();
   crashCheck();
   // sound, and the task that plays music and video
   S.codec = sndBegin();

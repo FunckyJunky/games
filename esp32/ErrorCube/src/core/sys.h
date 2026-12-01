@@ -195,6 +195,11 @@ extern SysState S;
 void sysBrightness(int pct);           // 0 = panel off
 void sysPowerOff();
 void sysRestart();
+// ERROR-BIOS (esp32/CubeBios) on the cube: board/bios_link.cpp
+void biosStart();                     // first thing in setup(): + held -> the ERROR-BIOS menu; tells it who is in the slot
+bool biosOn();                        // this firmware runs in ERROR-BIOS's slot
+bool biosUpdate();                    // its own update through ERROR-BIOS (restarts): false = no ERROR-BIOS
+bool biosMenu();                      // another firmware: restart into the ERROR-BIOS menu: false = no ERROR-BIOS
 void sysSetTime(int y, int mo, int d, int h, int mi, int s);
 bool sysLocalTime(struct tm& t);       // false = the clock was never set
 bool imuRead(float a[3], float g[3]);  // g in m/s^2 (a) and deg/s (g), in screen directions: x right, y down, z out

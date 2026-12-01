@@ -28,6 +28,7 @@ static void netTask(void*) {
 }
 
 void setup() {
+  biosStart();                                   // ERROR-BIOS on the cube: + held -> its menu (board/bios_link.cpp)
   heap_caps_malloc_extmem_enable(512);           // big allocations to PSRAM: internal RAM for WiFi, TLS, the cart task
   Serial.begin(115200);
   boardBegin();

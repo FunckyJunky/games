@@ -324,6 +324,7 @@ static bool readFw(const char* infoPath, FwInfo& f, bool notes) {
 }
 static void install(const FwInfo& f, const char* what) {
   if (!f.ver[0] || f.path[0] != '/' || f.size < 100000) { S.upd = UPD_FAIL; snprintf(S.updMsg, sizeof(S.updMsg), "NOTHING TO INSTALL"); return; }
+  if (strcmp(what, FW_NAME) ? biosMenu() : biosUpdate()) return;   // ERROR-BIOS on the cube: it does it
   stls.stop();
   S.upd = UPD_LOADING; S.updPct = 0; snprintf(S.updMsg, sizeof(S.updMsg), "%s %s", what, f.ver);
   const char* err = nullptr;
@@ -355,6 +356,7 @@ static void doOtaFile(const char* path) {
   const char* err = nullptr;
   uint8_t* buf = (uint8_t*)malloc(4096);
   if (!buf) err = "NO MEMORY";
+  else if (biosOn()) err = "ERROR-BIOS: HOLD + AT START";
   else if (!Update.begin(n)) err = "TOO BIG";
   else {
     long done = 0;
