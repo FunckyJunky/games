@@ -1,9 +1,9 @@
 {
-  "name": "C3LINK",
-  "elf": "e361613e21aa2adab4dfa9d900fd4b0ca38e0b17cf18a9a0e938e6ddc64064c6",
-  "path": "/c3/ch/main/app.bin",
-  "size": 1221504,
-  "md5": "3065e6b0340eaf56a89d99b5ffb58d5b",
-  "notes": "ERROR-LINK base: phone WiFi setup + updates from error.blue",
-  "date": "2026-12-02T16:52Z"
+  "name": "BIRD.EXE",
+  "elf": "c9bbb78a1ced3e882f85edbbbe792cdd4ea62569b35de1e8b266a73cdd18f11e",
+  "path": "/c3/ch/main/app.bin?v=70c7fb4b",
+  "size": 1232512,
+  "md5": "70c7fb4b14b1c9ec52a6baad9f888d75",
+  "notes": "BIRD.EXE: tap BOOT to flap",
+  "date": "2026-12-02T18:25Z"
 }

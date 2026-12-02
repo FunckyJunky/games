@@ -32,7 +32,7 @@ print(b[32 + 144:32 + 176].hex())   # esp_app_desc_t.app_elf_sha256
 PY
 )
 mkdir -p /tmp/c3elf && cp "$B/$NAME.ino.elf" "/tmp/c3elf/${ELF:0:8}.elf"
-python3 - "$OUT/firmware.json" "$NAME" "$ELF" "/c3/ch/$CH/app.bin" "$SIZE" "$MD5" "$NOTES" "$DATE" <<'PY'
+python3 - "$OUT/firmware.json" "$NAME" "$ELF" "/c3/ch/$CH/app.bin?v=${MD5:0:8}" "$SIZE" "$MD5" "$NOTES" "$DATE" <<'PY'
 import json, sys
 f, name, elf, path, size, md5, notes, date = sys.argv[1:]
 json.dump({"name": name.upper()[:32], "elf": elf, "path": path, "size": int(size), "md5": md5, "notes": notes, "date": date},
