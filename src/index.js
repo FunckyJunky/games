@@ -1027,6 +1027,9 @@ export default {
       if (path.startsWith("/api/tolk/")) return await handleTolk(request, env, url, ctx);
       // NEWS: the paper of the day and the list of days, fresh from the deploy every time (src/news.js)
       if (path === "/news/today.json" || path === "/news/days/index.json") return await newsFile(request, env, url);
+      // C3 boards (ERROR-LINK, esp32/C3Link): what each board runs, and the USB installer's files, fresh from the
+      // deploy every time. The edge cache once handed out an old firmware.json / app.bin, and a board missed its update.
+      if (path.startsWith("/c3/ch/") || (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
 
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
