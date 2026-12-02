@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERROR-LINK · install with USB</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  body { margin: 0; min-height: 100vh; background: #000; color: #9fe6ff; font: 24px/1.25 'VT323', ui-monospace, monospace; text-shadow: 0 0 5px rgba(159,230,255,.45); }
+  main { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+  h1 { background: #9fe6ff; color: #000; text-shadow: none; font-weight: normal; font-size: 28px; margin: 0 -16px 16px; padding: 6px 16px; }
+  h2 { font-weight: normal; font-size: 24px; margin: 26px 0 6px; border-bottom: 3px double #2a6a80; }
+  a { color: #d6f6ff; }
+  b { color: #fff; font-weight: normal; }
+  .dim { color: #4f9fb8; text-shadow: none; }
+  ol li { margin: 6px 0; }
+  .btn { font: inherit; font-size: 28px; background: #000; color: #9fe6ff; border: 2px solid #9fe6ff; padding: 8px 22px; cursor: pointer;
+    box-shadow: 0 0 8px rgba(159,230,255,.5), inset 0 0 8px rgba(159,230,255,.35); }
+  .box { border: 3px double #2a6a80; padding: 10px 14px; margin: 16px 0; }
+  code { color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ERROR-LINK · INSTALL WITH USB</h1>
+  <p>For the small <b>ESP32-C3</b> boards with the built-in <b>0.42" OLED</b>. Use Chrome or Edge on a computer.
+  You only need this once: after that the board gets new code from error.blue by itself, over WiFi.</p>
+  <ol>
+    <li>Plug the board into this computer with a USB-C cable that carries data (not a charge-only cable).</li>
+    <li>Press INSTALL and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx).</li>
+    <li>Choose to erase the board when asked. It restarts and the screen says <b>PHONE SETUP</b>.</li>
+    <li>On your phone, join the WiFi <b>ERROR-LINK-XXXX</b> (the name is on the little screen). The setup page opens by itself,
+      or open <b>192.168.4.1</b>.</li>
+    <li>Tap your WiFi, type the password, SAVE. The screen shows <b>WIFI OK</b>, then <b>READY FOR CODE</b>.</li>
+  </ol>
+  <p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="btn">INSTALL ERROR-LINK</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </p>
+  <div class="box dim">
+    It doesn't connect? Hold <b>BOOT</b>, press and let go of <b>RST</b>, let go of BOOT, then press INSTALL again.
+    After installing, press RST once to start it.
+  </div>
+  <h2>AFTER THAT</h2>
+  <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (channel <b>main</b> unless you
+  change it). When new code is there, it restarts, shows UPDATING with a progress bar, and runs the new code.</p>
+  <p>New code that crashes, or can't reach error.blue, goes back to the code before it at the next restart. Code that crashes
+  3 times in a row starts in SAFE MODE and waits for a fix. Hold <b>BOOT for 3 seconds</b> any time to change the WiFi.</p>
+</main>
+</body>
+</html>
