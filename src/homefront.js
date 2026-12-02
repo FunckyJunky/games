@@ -13,8 +13,10 @@
 //   device -> server   {t:"hi", id, name, kind, ver, wifi, ip, rssi, home, tb, rev}   once, after connecting
 //                      {t:"ping", rssi, fps, heap, psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
+//                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
 //   server -> device   {t:"state", state}                                           whenever it changes
 //                      {t:"ota", ver, url, size, md5}   new firmware: get it over WiFi (boards that said ota:1)
+//                      {t:"req", r, p}   one of its own pages asks (GET p, e.g. "/fs" or "/fx?poke=1"; LED MATRIX)
 //                      binary "HFT1..."  the text picture (sent before the state that names it)
 //                      binary "HFP1..."  the photo (a JPEG, sent before the state that names it)
 //                      binary "HFA1..."  or an animated photo (a GIF made into JPEG frames), in its place
@@ -22,9 +24,11 @@
 //   controller -> server  {t:"auth", key} or {t:"auth", pw}  first, always (ignored when there is no password)
 //                         {t:"setpw", pw, old}  set / change / remove ("") the password    {t:"nopw"}  "no password, thanks"
 //                         {t:"set", p:{...}}  change the state     {t:"name", name}  rename the device
+//                         {t:"req", r, p}  the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART at
+//                                          /thuisfront/matrix) ask the matrix; answered with {t:"res", r, s, j}
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
 //                         binary "HFV1..." / "HFV2..."  video frame
-//   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}
+//   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}   {t:"res", r, s, j}
 //                         {t:"authok", key}   {t:"locked", dev}   {t:"authfail", wait}   {t:"pwset", key}   {t:"pwfail", msg, wait}
 //
 // HFT1 (text): "HFT1" u16 w, u16 h, i16 x, i16 y, u16 n, u16 flags, n x (u16 x,y,w,h) letter boxes,
@@ -70,6 +74,10 @@ const ONLINE_MS = 45000;           // no ping for this long = offline
 const FLOW_MS = 1500;              // a frame the device never "got" is given up after this
 const PW_ITER = 10000;             // PBKDF2 rounds for device passwords
 const KEYS_MAX = 30;               // browsers that know the password, per device
+const REQ_RE = /^\/[a-z]{1,6}(\?[A-Za-z0-9_.~%&=+-]{0,200})?$/;   // an LED MATRIX page's request (its matrix3d.local path)
+const REQ_OPEN = 8;                // a phone's requests on their way at once, at most
+const REQ_MS = 10000;              // an unanswered request is given up after this
+const REQ_MAX = 8000;              // bytes of one answer
 
 const APPS = ["", "comm", "clock", "eta", "fox"];
 const TZ_RE = /^[A-Za-z0-9_+\-\/]{1,40}$/;                     // an IANA time zone, for browsers
@@ -229,6 +237,8 @@ export class HomeFront extends DurableObject {
     this.flow = new Map();     // id -> { busy, at, pending }   video frames on their way
     this.tries = new Map();    // id -> { n, until }   wrong passwords (in memory)
     this.otaAt = new Map();    // id -> when it was last told to update (in memory)
+    this.reqs = new Map();     // n -> { ws, r, id, at }   a matrix page's request on its way (in memory)
+    this.reqN = 0;
   }
 
   // ---------- storage ----------
@@ -319,7 +329,7 @@ export class HomeFront extends DurableObject {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
       fps: a.fps || 0, psram: a.psram || 0, anim: a.anim || 0, lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
-      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, fwNew: d.kind === "esp" && newer(FIRMWARE.ver, d.ver) ? FIRMWARE.ver : "",
+      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, fwNew: d.kind === "esp" && newer(FIRMWARE.ver, d.ver) ? FIRMWARE.ver : "",
     };
   }
   async pushState(id, alsoText, alsoPhoto) {
@@ -437,6 +447,7 @@ export class HomeFront extends DurableObject {
       d.home = cleanHome(m.home); d.seen = now;
       d.ota = m.ota ? 1 : 0;
       d.imu = m.imu ? 1 : 0;                    // a board with a motion sensor (CLOCK: on when moved)
+      d.mx = m.mx ? 1 : 0;                      // an LED MATRIX: its own pages work through here (req / res)
       await this.saveDev(d);
       ws.serializeAttachment({ ...a, seen: now, rssi: d.rssi, fps: 0 });
       this.flow.delete(id);
@@ -469,6 +480,14 @@ export class HomeFront extends DurableObject {
       const s = JSON.stringify({ t: "fox", p, r, u });
       for (const o of this.ctlSocks(id)) if ((o.deserializeAttachment() || {}).watch) this.send(o, s);
       return;
+    }
+    if (m.t === "res") {                         // the answer to a page's request: to the phone that asked
+      const q = this.reqs.get(Number(m.r));
+      if (!q || q.id !== id) return;
+      this.reqs.delete(Number(m.r));
+      const j = m.j && typeof m.j === "object" ? JSON.stringify(m.j) : "null";
+      if (j.length > REQ_MAX) return this.send(q.ws, { t: "res", r: q.r, s: 502, j: null });
+      return this.send(q.ws, `{"t":"res","r":${q.r},"s":${int(m.s, 100, 599, 500)},"j":${j}}`);
     }
     if (m.t === "got") {
       const f = this.flow.get(id);
@@ -586,6 +605,20 @@ export class HomeFront extends DurableObject {
       const a = ws.deserializeAttachment() || {};
       a.watch = m.fox ? 1 : 0; ws.serializeAttachment(a);
       return this.watchTell(id);
+    }
+    if (m.t === "req") {                        // a matrix page on this phone asks its matrix (GET p), see the top
+      const r = int(m.r, 0, 2 ** 31, 0), p = String(m.p || ""), now = Date.now();
+      const no = (s) => this.send(ws, { t: "res", r, s, j: null });
+      if (!REQ_RE.test(p)) return no(400);
+      const d = await this.dev(id), dws = this.devSock(id);
+      if (!d || !d.mx) return no(404);
+      if (!dws) return no(503);
+      let mine = 0;
+      for (const [k, q] of this.reqs) { if (now - q.at > REQ_MS) this.reqs.delete(k); else if (q.ws === ws) mine++; }
+      if (mine >= REQ_OPEN) return no(429);
+      const n = ++this.reqN;
+      this.reqs.set(n, { ws, r, id, at: now });
+      return this.send(dws, { t: "req", r: n, p });
     }
     if (m.t === "foxgo") {                      // a tap on the phone's FOX preview: the fox goes to that spot on its floor
       const x = Number(m.x), z = Number(m.z), d = this.devSock(id);

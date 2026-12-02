@@ -1,0 +1,374 @@
+<!doctype html>
+<html><head>
+<!-- Made by tools/hf-matrixpages.py from the LED MATRIX sketch (apps.h): change it there, then run that. -->
+<meta name="robots" content="noindex">
+<script src="mx.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LED MATRIX apps</title>
+<style>
+body{margin:0;background:#000a14;color:#9fdcff;font:15px/1.5 ui-monospace,Consolas,Menlo,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:0 auto;padding:14px}
+h1{font-size:22px;color:#fff;letter-spacing:3px;margin:6px 0 0}
+.sub{color:#4d7d9c;font-size:13px}
+.box{border:1px solid #17405c;border-radius:10px;padding:12px;margin:12px 0;background:#03111d}
+b{color:#fff}
+button{background:#0b3552;color:#dff4ff;border:1px solid #2a77a8;border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer;touch-action:manipulation}
+button.on{background:#28a8f0;color:#001321;border-color:#28a8f0;font-weight:bold}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs button{flex:1;padding:10px 2px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{padding:14px 6px;font-weight:bold;letter-spacing:1px}
+.tile small{display:block;font-weight:normal;color:#7fb4d4;font-size:11px;letter-spacing:0}
+.tile.on small{color:#00334f}
+.row{display:flex;gap:10px;align-items:center;margin:10px 0}
+.row label{width:70px;color:#7fb4d4;font-size:13px}
+input[type=range]{flex:1;accent-color:#28a8f0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{padding:7px 9px;font-size:12px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,72px);gap:10px;margin:12px 0;touch-action:none}
+.pad button{font-size:26px;padding:0}
+.pad .a{border-radius:50%;background:#7a1d2e;border-color:#e0566e;color:#fff;font-weight:bold;font-size:24px}
+.swipe{height:110px;border:1px dashed #255f84;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#4d7d9c;touch-action:none}
+.score{display:flex;justify-content:space-between;align-items:baseline;color:#fff;font-size:22px}
+.score small{font-size:13px;color:#7fb4d4}
+.bar{height:12px;border:1px solid #17405c;border-radius:6px;overflow:hidden;flex:1}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a01,#f60,#fd4)}
+.big{width:100%;padding:14px;font-weight:bold;letter-spacing:1px}
+.two{display:flex;gap:8px}.two button{flex:1}
+.stop{width:100%;margin-top:6px}
+a{color:#4fc3f7}
+.np{color:#fff;font-size:18px;font-weight:bold;margin-top:4px;word-break:break-word}
+.row small{color:#7fb4d4;font-size:12px;min-width:38px;text-align:center}
+.ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ctl button{font-size:20px;padding:12px 0}
+.bar.m i{background:linear-gradient(90deg,#28a8f0,#a066ff,#ff5fa8)}
+#mtap{background:#2a1450;border-color:#a066ff;padding:22px;margin-top:8px}#mtap.hit{background:#a066ff;color:#000}
+</style></head><body><main>
+<h1>LED MATRIX</h1><div class="sub">APPS &middot; games, art, a fireplace and your music on the LEDs</div>
+<div class="box"><div class="row" style="margin:0"><span style="flex:1">ON THE LEDS: <b id="now">...</b></span></div>
+<button class="stop" id="stop">BACK TO HOME FRONT</button></div>
+<div class="tabs"><button data-t="games" class="on">GAMES</button><button data-t="art">ART</button><button data-t="fire">FIRE</button><button data-t="music">MUSIC</button><button data-t="set">SETTINGS</button></div>
+
+<section id="games">
+  <div class="grid" id="gameTiles"></div>
+  <div id="ctl" hidden>
+    <div class="box">
+      <div class="score"><span id="gname">-</span><span><span id="sc">0</span> <small id="lv"></small></span></div>
+      <div class="sub" id="gmsg">&nbsp;</div>
+    </div>
+    <div class="swipe" id="swipe">SWIPE OR TAP HERE</div>
+    <div class="pad">
+      <span></span><button data-k="U">&#9650;</button><span></span>
+      <button data-k="L">&#9664;</button><button data-k="A" class="a">A</button><button data-k="R">&#9654;</button>
+      <span></span><button data-k="D">&#9660;</button><span></span>
+    </div>
+    <div class="sub" id="ghelp"></div>
+  </div>
+</section>
+
+<section id="art" hidden>
+  <div class="grid" id="genTiles"></div>
+  <div class="box">
+    <div class="sub">PALETTE</div><div class="chips" id="pals"></div>
+    <div class="row"><label>SPEED</label><input type="range" min="1" max="10" id="speed"></div>
+    <div class="row"><label>SIZE</label><input type="range" min="1" max="10" id="size"></div>
+  </div>
+</section>
+
+<section id="fire" hidden>
+  <button class="big" id="fstart">LIGHT THE FIRE</button>
+  <button class="big" id="fpage" style="margin-top:8px;background:linear-gradient(135deg,#ffb347,#ff6a1f);color:#200800;border-color:#ffc27a">FIREPLACE: THE WOODPILE, MARSHMALLOWS, ALL SETTINGS &rarr;</button>
+  <div class="box">
+    <div class="row"><label>FUEL</label><div class="bar"><i id="fuel"></i></div></div>
+    <div class="two"><button id="addlog">ADD A LOG</button><button id="poke">POKE IT</button></div>
+    <div class="row"><label>FLAMES</label><input type="range" min="1" max="10" id="flame"></div>
+    <div class="row"><label>EMBERS</label><input type="range" min="0" max="10" id="embers"></div>
+    <div class="sub">FLAME COLOUR</div><div class="chips" id="fcols"></div>
+    <div class="chips"><button id="logs">LOGS</button><button id="keep">KEEP IT BURNING</button><button id="snd">CRACKLE SOUND</button></div>
+    <div class="sub">KEEP IT BURNING off: it burns down to embers in about 25 minutes, unless you add logs.
+    The crackle plays on this phone.</div>
+  </div>
+</section>
+
+<section id="music" hidden>
+  <div class="box"><b id="mlink">...</b><div class="sub" id="mhelp"></div></div>
+  <div class="box">
+    <div class="np" id="mtitle">&nbsp;</div>
+    <div class="sub" id="martist">&nbsp;</div>
+    <div class="row"><small id="mpos">0:00</small><div class="bar m"><i id="mbar"></i></div><small id="mdur">0:00</small></div>
+    <div class="ctl"><button data-c="4">&#9198;</button><button data-c="2">&#9199;</button><button data-c="3">&#9197;</button></div>
+    <div class="two"><button data-c="6">VOLUME &minus;</button><button data-c="5">VOLUME +</button></div>
+  </div>
+  <button class="big" id="mshow">SHOW IT ON THE LEDS</button>
+  <button class="big" id="studio" style="margin-top:8px;background:linear-gradient(135deg,#ff5fa8,#a066ff);color:#0b0018;border-color:#ff8fc4">MUSIC STUDIO: ALL SETTINGS + LIVE PICTURE &rarr;</button>
+  <div class="box">
+    <div class="sub">SCENE</div><div class="chips" id="scenes"></div>
+    <div class="sub">COLOURS</div><div class="chips" id="mpals"></div>
+    <div class="chips"><button id="mauto">COMES ON BY ITSELF WHEN MUSIC PLAYS</button><button id="mann">ANNOUNCES A NEW SONG</button><button id="mrnd">RANDOM LOOK EVERY SONG</button></div>
+  </div>
+  <div class="box">
+    <div class="score"><span>TEMPO</span><span><span id="mbpm">-</span> <small>BPM</small></span></div>
+    <div class="sub" id="msrc">&nbsp;</div>
+    <button class="big" id="mtap">TAP ALONG ON THE BEAT</button>
+    <div class="two" style="margin-top:8px"><button id="mhalf">&divide; 2</button><button id="mdbl">&times; 2</button><button id="mre">LOOK IT UP</button></div>
+    <div class="sub">Tap at least 4 times on the beat: the matrix takes the tempo and where the beat falls.</div>
+  </div>
+</section>
+
+<section id="set" hidden>
+  <div class="box">
+    <div class="sub">PICTURE (for all screens, Home Front too)</div>
+    <div class="chips"><button id="o1">MIRROR &#8646;</button><button id="o2">UPSIDE DOWN &#8645;</button><button id="o4">TURN 90&deg;</button></div>
+    <div class="sub">A test text scrolls by after each change. Saved on the matrix.</div>
+  </div>
+  <div class="box"><a href="/thuisfront/" data-mx="back">&larr; HOME FRONT</a><div class="sub" id="ipl"></div></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = ['HOME FRONT', 'SNAKE', 'BLOCKS', 'SKY HOP', 'ART', 'FIREPLACE', 'MUSIC'];
+const GENS = ['PLASMA', 'RAIN', 'STARS', 'LIFE', 'RIPPLES', 'AURORA', 'SPIRAL', 'BLOBS'];
+const GEN_SUB = ['flowing colour', 'digital rain', 'warp speed', 'game of life', 'drops on water', 'northern lights', 'hypno swirl', 'lava blobs'];
+const PALS = ['RAINBOW', 'FIRE', 'OCEAN', 'NEON', 'FOREST', 'SUNSET', 'DOS', 'ICE'];
+const FCOLS = ['CLASSIC', 'BLUE GAS', 'GREEN', 'MAGIC', 'CRIMSON', 'COPPER'];
+const HELP = ['', 'Arrows or swipe to steer. Eat the red dots, don\'t hit the edge or yourself.',
+  'Left / right to move, A turns, down goes faster, up drops it. Hold a button to repeat.',
+  'Any button or a tap flaps. Fly through the gaps.'];
+let st = {}, busy = 0, game = 0, sliding = '';
+
+function show(s) {
+  st = s;
+  $('now').textContent = s.app == 4 ? 'ART: ' + GENS[s.gen] : (NAMES[s.app] || '?');
+  document.querySelectorAll('#gameTiles .tile').forEach((b, i) => {
+    b.classList.toggle('on', s.app == i + 1);
+    b.querySelector('small').textContent = 'best ' + s.best[i + 1];
+  });
+  document.querySelectorAll('#genTiles .tile').forEach((b, i) => b.classList.toggle('on', s.app == 4 && s.gen == i));
+  document.querySelectorAll('#pals button').forEach((b, i) => b.classList.toggle('on', s.pal == i));
+  document.querySelectorAll('#fcols button').forEach((b, i) => b.classList.toggle('on', s.fcolor == i));
+  for (const k of ['speed', 'size', 'flame', 'embers']) if (sliding != k) $(k).value = s[k];
+  $('logs').classList.toggle('on', s.logs);
+  $('keep').classList.toggle('on', s.keep);
+  $('fuel').style.width = Math.min(100, s.fuel / 1.6) + '%';
+  $('fstart').classList.toggle('on', s.app == 5);
+  $('fstart').textContent = s.app == 5 ? 'THE FIRE IS BURNING' : 'LIGHT THE FIRE';
+  $('o1').classList.toggle('on', !!(s.orient & 1));
+  $('o2').classList.toggle('on', !!(s.orient & 2));
+  $('o4').classList.toggle('on', !!(s.orient & 4));
+  $('ipl').textContent = s.ip ? 'This page: http://' + s.ip + '/apps (or matrix3d.local/apps)' : '';
+  musicChips(s);
+  if (game && s.app == game) {
+    $('sc').textContent = s.score;
+    $('lv').textContent = game == 2 ? 'LEVEL ' + s.level : game == 1 ? 'LENGTH ' + s.level : '';
+    $('gmsg').textContent = s.phase == 0 ? 'PRESS A (or any arrow) TO START' : s.phase == 2 ? 'GAME OVER. PRESS A TO PLAY AGAIN. BEST: ' + s.best[game] : 'BEST: ' + s.best[game];
+  } else if (game) {
+    $('gmsg').textContent = 'NOT ON THE LEDS NOW: TAP ' + NAMES[game] + ' ABOVE TO PLAY';
+  }
+}
+function get(p) { return fetch(p, {cache: 'no-store'}).then(r => r.json()).then(show).catch(() => {}); }
+function mget(p) { return fetch(p, {cache: 'no-store'}).then(r => r.json()).then(showMusic).catch(() => {}); }
+let tab = 'games';
+function poll() { if (busy) return; if (tab == 'music') mget('/ms'); else get('/as'); }
+setInterval(poll, 700);
+poll();
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x == b));
+  document.querySelectorAll('section').forEach(x => x.hidden = x.id != b.dataset.t);
+  tab = b.dataset.t;
+  poll();
+});
+$('stop').onclick = () => get('/stop');
+
+// games
+['SNAKE', 'BLOCKS', 'SKY HOP'].forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'tile';
+  b.innerHTML = n + '<small>best 0</small>';
+  b.onclick = () => { game = i + 1; $('ctl').hidden = false; $('gname').textContent = n; $('ghelp').textContent = HELP[game]; get('/a?app=' + game); };
+  $('gameTiles').appendChild(b);
+});
+function key(k) {
+  fetch('/k?b=' + k, {cache: 'no-store'}).catch(() => {});
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+let rep = null;
+document.querySelectorAll('.pad button').forEach(b => {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const k = b.dataset.k;
+    key(k);
+    clearTimeout(rep);
+    if (game == 2 && 'LRD'.includes(k)) {           // BLOCKS: hold to repeat
+      const again = () => { key(k); rep = setTimeout(again, k == 'D' ? 55 : 90); };
+      rep = setTimeout(again, 200);
+    }
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => clearTimeout(rep));
+});
+let sx = 0, sy = 0;
+$('swipe').addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+$('swipe').addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) key('A');
+  else if (Math.abs(dx) > Math.abs(dy)) key(dx > 0 ? 'R' : 'L');
+  else key(dy > 0 ? 'D' : 'U');
+});
+document.addEventListener('keydown', e => {
+  const k = {ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', ' ': 'A', Enter: 'A'}[e.key];
+  if (k && game) { e.preventDefault(); key(k); }
+});
+
+// art
+GENS.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'tile';
+  b.innerHTML = n + '<small>' + GEN_SUB[i] + '</small>';
+  b.onclick = () => get('/a?app=4&g=' + i);
+  $('genTiles').appendChild(b);
+});
+PALS.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.textContent = n;
+  b.onclick = () => get('/p?pal=' + i);
+  $('pals').appendChild(b);
+});
+let tmr = null;
+for (const k of ['speed', 'size', 'flame', 'embers']) {
+  const el = $(k);
+  el.addEventListener('input', () => {
+    sliding = k;
+    clearTimeout(tmr);
+    tmr = setTimeout(() => get('/p?' + k + '=' + el.value), 120);
+  });
+  el.addEventListener('change', () => { get('/p?' + k + '=' + el.value); setTimeout(() => sliding = '', 800); });
+}
+
+// fireplace
+FCOLS.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.textContent = n;
+  b.onclick = () => get('/p?fcolor=' + i);
+  $('fcols').appendChild(b);
+});
+$('fstart').onclick = () => get('/a?app=5');
+$('fpage').onclick = () => { location.href = 'fire.html'; };
+$('addlog').onclick = () => { get('/p?log=1'); crackBurst(6); };
+$('poke').onclick = () => { get('/p?poke=1'); crackBurst(10); };
+$('logs').onclick = () => get('/p?logs=' + (st.logs ? 0 : 1));
+$('keep').onclick = () => get('/p?keep=' + (st.keep ? 0 : 1));
+
+// the crackle, made on this phone
+let ac = null, snd = false, rumble = null;
+function crack(v) {
+  const n = Math.floor(ac.sampleRate * (0.003 + Math.random() * 0.02)), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 4000; f.Q.value = 0.7;
+  g.gain.value = (0.1 + Math.random() * 0.5) * (v || 1);
+  s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+}
+function crackBurst(n) { if (!snd || !ac) return; for (let i = 0; i < n; i++) setTimeout(() => crack(1.3), i * 25 + Math.random() * 60); }
+function crackLoop() {
+  if (snd && ac && st.app == 5) {
+    const fuel = (st.fuel || 50) / 100;
+    if (Math.random() < 0.3 * fuel + 0.04) crack();
+    if (Math.random() < 0.04 * fuel) for (let i = 0; i < 3; i++) setTimeout(crack, i * 30 + Math.random() * 40);
+    if (rumble) rumble.gain.setTargetAtTime(0.12 + 0.25 * Math.min(1, fuel), ac.currentTime, 0.5);
+  } else if (rumble && ac) rumble.gain.setTargetAtTime(0, ac.currentTime, 0.3);
+  setTimeout(crackLoop, 50 + Math.random() * 110);
+}
+$('snd').onclick = () => {
+  snd = !snd;
+  $('snd').classList.toggle('on', snd);
+  if (snd && !ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const len = ac.sampleRate * 3, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    const src = ac.createBufferSource(), lp = ac.createBiquadFilter();
+    src.buffer = b; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 380;
+    rumble = ac.createGain(); rumble.gain.value = 0;
+    src.connect(lp); lp.connect(rumble); rumble.connect(ac.destination); src.start();
+    crackLoop();
+  }
+  if (ac) { if (snd) ac.resume(); else rumble.gain.setTargetAtTime(0, ac.currentTime, 0.2); }
+};
+
+// settings
+for (const bit of [1, 2, 4]) $('o' + bit).onclick = () => get('/p?orient=' + ((st.orient || 0) ^ bit));
+
+// music
+const SCENES = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR'];
+const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED TO YOUR IPHONE'];
+const MHELP = ['Build it with the <b>esp32</b> board package and the <b>NimBLE-Arduino</b> library to get the music from your iPhone.',
+  'On your iPhone: <b>Settings &rarr; Bluetooth</b>, tap <b>LED MATRIX</b> (under Other Devices), then <b>Pair</b>. ' +
+  'After that it connects by itself when it is near. Paired before a firmware update and it won\'t connect? Tap &#9432; next to ' +
+  'LED MATRIX, <b>Forget This Device</b>, and pair again.',
+  'If your iPhone asks to pair with LED MATRIX: tap <b>Pair</b>.',
+  'Play something: Apple Music, Spotify, YouTube, a podcast... It shows on the LEDs by itself (or tap SHOW IT ON THE LEDS).'];
+const SRC = ['not known for this song: guessed. Tap along to set it.', 'looked up for this song', 'set by you'];
+let ms = {}, msAt = 0;
+function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function musicChips(s) {
+  document.querySelectorAll('#scenes button').forEach((b, i) => b.classList.toggle('on', s.scene == i));
+  document.querySelectorAll('#mpals button').forEach((b, i) => b.classList.toggle('on', s.mpal == i));
+  $('mauto').classList.toggle('on', !!s.mauto);
+  $('mshow').classList.toggle('on', s.app == 6);
+  $('mshow').textContent = s.app == 6 ? 'IT IS ON THE LEDS' : 'SHOW IT ON THE LEDS';
+}
+function showMusic(m) {
+  ms = m; msAt = Date.now();
+  st.mauto = m.mauto; st.app = m.app;
+  $('now').textContent = NAMES[m.app] || '?';
+  $('mlink').textContent = LINK[m.link] + (m.link == 3 && m.player ? ' \u00b7 ' + m.player.toUpperCase() : '');
+  $('mhelp').innerHTML = MHELP[m.link];
+  $('mtitle').textContent = m.title || (m.link == 3 ? 'Nothing playing' : '\u00a0');
+  $('martist').textContent = [m.artist, m.album].filter(x => x).join(' \u00b7 ') || '\u00a0';
+  $('mbpm').textContent = Math.round(m.bpm);
+  $('msrc').textContent = SRC[m.src] || '';
+  musicChips(m);
+  if (m.set) {
+    st.mset = m.set;
+    $('mann').classList.toggle('on', m.set.banner > 0);
+    $('mann').textContent = m.set.banner ? 'ANNOUNCES A NEW SONG' : 'NO SONG ANNOUNCEMENT';
+    $('mrnd').classList.toggle('on', !!m.set.rnd);
+  }
+  tick();
+}
+function tick() {
+  if (!ms.link) return;
+  let p = ms.pos + (ms.st == 1 ? (Date.now() - msAt) / 1000 * (ms.rate || 1) : 0);
+  if (ms.dur) p = Math.min(p, ms.dur);
+  $('mbar').style.width = (ms.dur ? p / ms.dur * 100 : 0) + '%';
+  $('mpos').textContent = fmt(p);
+  $('mdur').textContent = ms.dur ? fmt(ms.dur) : '-';
+}
+setInterval(tick, 250);
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { mget('/mc?c=' + b.dataset.c); if (navigator.vibrate) navigator.vibrate(8); });
+SCENES.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.textContent = n;
+  b.onclick = () => get('/p?scene=' + i);
+  $('scenes').appendChild(b);
+});
+['SONG\'S OWN'].concat(PALS).forEach((n, i) => {
+  const b = document.createElement('button');
+  b.textContent = n;
+  b.onclick = () => get('/p?mpal=' + i);
+  $('mpals').appendChild(b);
+});
+$('mauto').onclick = () => get('/p?mauto=' + (st.mauto ? 0 : 1));
+$('mann').onclick = () => mget('/mset?banner=' + (st.mset && st.mset.banner ? 0 : 1));
+$('mrnd').onclick = () => mget('/mset?rnd=' + (st.mset && st.mset.rnd ? 0 : 1));
+$('mshow').onclick = () => get('/a?app=6').then(() => mget('/ms'));
+$('studio').onclick = () => { location.href = 'music.html'; };
+$('mtap').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  mget('/mt?tap=1');
+  $('mtap').classList.add('hit');
+  setTimeout(() => $('mtap').classList.remove('hit'), 110);
+  if (navigator.vibrate) navigator.vibrate(15);
+});
+$('mhalf').onclick = () => mget('/mt?x=h');
+$('mdbl').onclick = () => mget('/mt?x=2');
+$('mre').onclick = () => mget('/mt?re=1');
+</script>
+</body></html>

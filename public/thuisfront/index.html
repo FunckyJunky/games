@@ -121,6 +121,10 @@
   #modal .box { background: var(--bg); border: 2px solid var(--fg); box-shadow: 0 0 24px var(--glow); padding: 12px; width: min(560px, 100%); max-height: 86dvh; overflow: auto; }
   #modal .box h2 { margin: -12px -12px 10px; background: var(--fg); color: var(--bg); text-shadow: none; font-weight: normal; font-size: 24px; padding: 4px 12px; }
   #modal p { margin: 6px 0; }
+  /* the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART), in a frame */
+  #vMx { display: flex; flex-direction: column; height: 100dvh; }
+  #vMx .bar { flex: none; }
+  #mxF { flex: 1; width: 100%; border: 0; background: #000a14; display: block; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -132,6 +136,12 @@
     <div id="strip"></div>
     <div id="dots"></div>
     <div class="sec" id="panel"></div>
+  </section>
+
+  <!-- ======================= the LED MATRIX's own pages ======================= -->
+  <section id="vMx" hidden>
+    <div class="bar"><button id="mxBack">&lt; SCREENS</button><span class="t" id="mxName">LED MATRIX</span><span class="live"><i class="dot" id="mxDot"></i><span id="mxLive">OFFLINE</span></span></div>
+    <iframe id="mxF" title="LED MATRIX" src="about:blank"></iframe>
   </section>
 
   <!-- ======================= COMM ======================= -->
@@ -286,6 +296,13 @@ const APPS = [
   { id: 'eta', name: 'ETA', what: "When I'll be there: a countdown to your arrival, a description and a progress bar that fills up." },
   { id: 'fox', name: 'FOX', what: 'A little 3D fox living in the screen. Tilt, turn, knock or shake the screen and it reacts; this phone shows the same fox, live.' },
 ];
+// an LED MATRIX (dev.mx) has its own pages too: the ones it serves at home (http://matrix3d.local), here in a frame
+// (matrix/*.html, made by tools/hf-matrixpages.py from its sketch); their requests go to it through this connection
+const MXPAGES = [
+  { id: 'fire', name: 'FIREPLACE', what: 'A whole fire simulator on the LEDs: throw wood on (8 kinds, each burns its own way), poke it, blow on it, roast a marshmallow. Wind, flicker, glow, colours, a sleep timer.' },
+  { id: 'music', name: 'MUSIC STUDIO', what: "The song playing on your iPhone as an effect extravaganza: 14 scenes driven by its words, progress, volume and tempo. Looks, pulse on the beat, surprise me." },
+  { id: 'apps', name: 'GAMES & ART', what: 'SNAKE, BLOCKS and SKY HOP with this phone as the controller, eight art generators, and which way round the panel hangs.' },
+];
 // this phone's time zone, for the CLOCK (IANA name for browsers, POSIX string for the board)
 function tzHere() { let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* old browser */ } return { tz, ptz: tz ? posixTZ(tz) : '' }; }
 
@@ -313,6 +330,7 @@ class Ctl {
       else if (m.t === 'dev') { this.dev = m.dev; this.emit('dev', m.dev); }
       else if (m.t === 'got') this.emit('got', m.s);
       else if (m.t === 'fox') this.emit('fox', m);
+      else if (m.t === 'res') this.emit('res', m);
       else if (m.t === 'err') this.emit('err', m.msg);
       else if (m.t === 'authok') { this.auth = 'ok'; if (m.key) keySet(this.id, m.key); this.emit('auth'); }
       else if (m.t === 'locked') { this.auth = 'locked'; this.state = null; this.photo = null; keySet(this.id, ''); if (m.dev) this.dev = m.dev; this.emit('locked', m.dev); }
@@ -408,14 +426,16 @@ function openCtl(id) {
   if (ctl) ctl.close();
   ctl = id ? new Ctl(id) : null;
   if (ctl) {
-    ctl.onx('dev', (d) => { const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; if (view === 'list') drawStrip(); else commDev(d); });
+    ctl.onx('dev', (d) => { const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; if (view === 'list') drawStrip(); else if (view === 'mx') mxDev(d); else commDev(d); });
+    ctl.onx('res', (m) => mxAnswer(m));
+    ctl.onx('state', () => { if (mxWait.length) mxFlush(); });
     ctl.onx('state', (s) => { if (view === 'comm') commState(s); foxWatchSync(); });
     ctl.onx('got', (s) => camGot(s));
     ctl.onx('fox', (m) => foxIn(m));
     ctl.onx('photo', (u8) => { if (view === 'comm') photoIn(u8); });
     ctl.onx('err', (m) => toast(m.toUpperCase()));
-    ctl.onx('open', () => { if (view === 'comm') { commDev(ctl.dev || {}); if (unsent && liveSend && loadedFromServer) sendText(); } });
-    ctl.onx('close', () => { if (view === 'comm') commDev({ online: false }); });
+    ctl.onx('open', () => { if (view === 'mx') mxDev(ctl.dev || {}); if (view === 'comm') { commDev(ctl.dev || {}); if (unsent && liveSend && loadedFromServer) sendText(); } });
+    ctl.onx('close', () => { if (view === 'comm') commDev({ online: false }); if (view === 'mx') mxDev({ online: false }); });
     const devIn = (d) => { if (!d) return; const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; };
     ctl.onx('auth', () => { if (ulOpen) { unmodal(); toast('OPEN'); } if (view === 'list') drawStrip(); });
     ctl.onx('locked', (d) => { devIn(d); if (view === 'list') { if (!ulOpen) drawStrip(); } else if (!ulOpen) unlockModal(); });
@@ -438,7 +458,7 @@ function drawPanel() {
     return;
   }
   openCtl(d.id);
-  const kind = d.kind === 'web' ? 'BROWSER SCREEN' : 'ESP32-S3 BOARD';
+  const kind = d.mx ? 'LED MATRIX' : d.kind === 'web' ? 'BROWSER SCREEN' : 'ESP32-S3 BOARD';
   const info = [d.id, kind, d.ver && (/^\d/.test(d.ver) ? 'v' + d.ver : d.ver), d.wifi && 'WIFI ' + d.wifi, d.rssi ? d.rssi + ' dBm' : '', d.ip].filter(Boolean).map(esc).join(' · ');
   if (d.locked && ctl.auth !== 'ok') {           // it has a password, and this browser doesn't know it (yet)
     const wait = ctl.auth === 'wait';
@@ -455,6 +475,9 @@ function drawPanel() {
     <div class="h">WEB APPS FOR THIS SCREEN</div>
     ${APPS.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
       <div class="row"><button class="btn big" data-send="${a.id}" ${d.online ? '' : 'disabled'}>${d.app === a.id ? 'OPEN ' + a.name + ' &gt;' : 'SEND TO SCREEN &gt;'}</button></div>`).join('')}
+    ${d.mx ? `<div class="h">ON THE MATRIX ITSELF</div>
+    ${MXPAGES.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="mx-${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
+      <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}` : ''}
     ${d.online ? '' : '<p class="dimt small">THE SCREEN IS OFFLINE. IT GETS NEW ORDERS WHEN IT IS BACK.</p>'}
     <div class="row">${d.online ? `<button class="btn" id="pwB">${d.screen ? 'SCREEN OFF' : 'SCREEN ON'}</button>` : ''}
       <button class="btn${d.fx === 0 ? '' : ' on'}" id="fxB">${d.fx === 0 ? 'EFFECTS: OFF' : 'EFFECTS: ON'}</button>
@@ -473,6 +496,7 @@ function drawPanel() {
     if (d.app !== id) ctl.set({ app: id, screen: 1, ...((id === 'clock' || id === 'eta') && !(st.clock && st.clock.tz) ? { clock: tzHere() } : {}) });
     location.hash = id + '=' + d.id;
   };
+  for (const b of p.querySelectorAll('[data-mx]')) b.onclick = () => { location.hash = 'mx.' + b.dataset.mx + '=' + d.id; };
   if ($('pwB')) $('pwB').onclick = () => { ctl.set({ screen: d.screen ? 0 : 1 }); d.screen = d.screen ? 0 : 1; drawStrip(); };
   $('fxB').onclick = () => { d.fx = d.fx === 0 ? 1 : 0; ctl.set({ fx: d.fx }); toast(d.fx ? 'EFFECTS ON' : 'EFFECTS OFF'); drawStrip(); };
   if ($('clB')) $('clB').onclick = () => { ctl.set({ app: '' }); d.app = ''; drawStrip(); };
@@ -630,6 +654,7 @@ function drawCards(now) {
   }
   // the app icons in the panel: a tiny live screen
   for (const cv of document.querySelectorAll('canvas[data-icon]')) {
+    if (cv.dataset.icon.startsWith('mx-')) { mxIcon(cv, now); continue; }
     const s = iconCache[cv.dataset.icon] || (iconCache[cv.dataset.icon] = { scr: new Screen(document.createElement('canvas')), t: null });
     if (!s.t && cv.dataset.icon === 'eta') {
       s.t = true;
@@ -652,6 +677,93 @@ function drawCards(now) {
     cv.getContext('2d').drawImage(s.scr.cv, 0, 0, cv.width, cv.height);
   }
 }
+
+// the LED MATRIX's pages in the panel: a tiny 16x16 LED panel each (a fire, music bars, a snake)
+function mxIcon(cv, now) {
+  const N = 16, g = cv.getContext('2d'), s = cv.height / N, x0 = (cv.width - N * s) / 2, t = now / 1000, k = cv.dataset.icon;
+  const px = cv.px || (cv.px = new Float32Array(N * N * 3));
+  const set = (x, y, r, gr, b) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 3; px[i] = r; px[i + 1] = gr; px[i + 2] = b; };
+  px.fill(0);
+  if (k === 'mx-fire') {
+    const h = cv.heat || (cv.heat = new Float32Array(N * (N + 1)));
+    if (!cv.ft || now - cv.ft > 60) {
+      cv.ft = now;
+      for (let x = 0; x < N; x++) h[N * N + x] = (0.55 + Math.random() * 0.45) * (1 - Math.abs(x - 7.5) / 11);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const sx = Math.min(N - 1, Math.max(0, x + Math.floor(Math.random() * 3) - 1));
+        h[y * N + x] = Math.max(0, h[(y + 1) * N + sx] - Math.random() * 0.11);
+      }
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = h[y * N + x]; set(x, y, Math.min(1, v * 1.7), Math.max(0, Math.min(1, v * 1.5 - 0.45)), Math.max(0, v * 2.2 - 1.7)); }
+  } else if (k === 'mx-music') {
+    for (let x = 0; x < N; x++) {
+      const lv = 2 + 12 * (0.5 + 0.5 * Math.sin(t * 5.3 + x * 0.8) * Math.sin(t * 1.7 + x * 0.35)) * (0.75 + 0.25 * Math.sin(t * 9));
+      for (let y = 0; y < lv; y++) { const q = y / 13; set(x, N - 1 - y, 0.2 + q * 0.8, 0.9 - q * 0.7, 1 - q * 0.4); }
+    }
+  } else {
+    const path = [];
+    for (let x = 2; x < 13; x++) path.push([x, 3]);
+    for (let y = 3; y < 12; y++) path.push([13, y]);
+    for (let x = 13; x > 2; x--) path.push([x, 12]);
+    for (let y = 12; y > 3; y--) path.push([2, y]);
+    const head = Math.floor(t * 8) % path.length;
+    for (let i = 0; i < 9; i++) { const [x, y] = path[(head - i + path.length) % path.length]; const q = 1 - i / 10; set(x, y, 0.15 * q, q, 0.3 * q); }
+    if (Math.floor(t * 3) % 2) set(8, 7, 1, 0.15, 0.1);
+    set(7, 8, 0.2, 0.25, 1); set(8, 8, 0.2, 0.25, 1);
+  }
+  g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 3, r = px[i], gr = px[i + 1], b = px[i + 2], lit = r + gr + b > 0.05;
+    g.fillStyle = lit ? `rgb(${Math.round(r * 255)},${Math.round(gr * 255)},${Math.round(b * 255)})` : '#0b1a10';
+    g.beginPath(); g.arc(x0 + (x + 0.5) * s, (y + 0.5) * s, s * 0.42, 0, 6.3); g.fill();
+  }
+}
+
+// =====================================================================
+// the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART): the frame asks, the matrix answers
+// =====================================================================
+const MXNAMES = { fire: 'FIREPLACE', music: 'MUSIC STUDIO', apps: 'GAMES & ART' };
+function mxDev(d) {
+  const on = !!(d && d.online) && ctl && ctl.ready();
+  $('mxDot').classList.toggle('on', on);
+  $('mxLive').textContent = on ? '' : 'OFFLINE';      // the dot says it; the page's name needs the room
+}
+function mxAnswer(m) {
+  const f = $('mxF');
+  if (view === 'mx' && f.contentWindow) f.contentWindow.postMessage({ mx: 'res', r: m.r, s: m.s, j: m.j }, location.origin);
+}
+// requests while the connection isn't in yet wait for it (a few seconds)
+let mxWait = [];
+function mxSend(r, p) {
+  if (ctl && ctl.auth === 'ok' && ctl.send({ t: 'req', r, p })) return;
+  mxWait.push({ r, p, at: Date.now() });
+  setTimeout(mxFlush, 4100);
+}
+function mxFlush() {
+  const now = Date.now(), w = mxWait;
+  mxWait = [];
+  for (const q of w) {
+    if (ctl && ctl.auth === 'ok' && ctl.send({ t: 'req', r: q.r, p: q.p })) continue;
+    if (now - q.at < 4000 && view === 'mx') mxWait.push(q); else mxAnswer({ r: q.r, s: 503, j: null });
+  }
+}
+addEventListener('message', (e) => {
+  const f = $('mxF'), m = e.data;
+  if (e.origin !== location.origin || !m || !f.contentWindow || e.source !== f.contentWindow) return;
+  if (m.mx === 'back') { location.hash = ''; return; }
+  if (m.mx === 'req' && view === 'mx') mxSend(m.r, String(m.p || ''));
+});
+$('mxBack').onclick = () => { location.hash = ''; };
+// a link inside the frame went to another of its pages: its name on the bar
+$('mxF').addEventListener('load', () => {
+  let page = '';
+  try { page = ($('mxF').contentWindow.location.pathname.match(/\/matrix\/(\w+)\.html$/) || [])[1] || ''; } catch { /* not ours */ }
+  if (page && MXNAMES[page]) {
+    $('mxName').textContent = MXNAMES[page];
+    const id = ctl && ctl.id;
+    if (id && location.hash !== '#mx.' + page + '=' + id) history.replaceState(null, '', '#mx.' + page + '=' + id);
+  }
+});
 
 // =====================================================================
 // COMM: the communication web app
@@ -1323,7 +1435,20 @@ async function wake() { try { if ('wakeLock' in navigator && document.visibility
 document.addEventListener('visibilitychange', () => { if (view === 'comm') wake(); });
 function route() {
   const m = location.hash.match(/^#(comm|clock|eta|fox)=([A-Z0-9-]+)$/);
-  if (m) {
+  const x = location.hash.match(/^#mx\.(fire|music|apps)=([A-Z0-9-]+)$/);
+  if (!x && $('mxF').getAttribute('src') !== 'about:blank') $('mxF').setAttribute('src', 'about:blank');   // its page stops asking
+  $('vMx').hidden = !x;
+  if (x) {
+    view = 'mx'; camStop(); $('vList').hidden = true; $('vComm').hidden = true; foxWatchSync();
+    clearInterval(listTimer);
+    openCtl(x[2]);
+    $('mxName').textContent = MXNAMES[x[1]];
+    const src = 'matrix/' + x[1] + '.html';
+    if (!($('mxF').getAttribute('src') || '').endsWith(src)) $('mxF').setAttribute('src', src);
+    mxDev(ctl.dev || devices.find((d) => d.id === x[2]) || {});
+    if (ctl.auth === 'locked') unlockModal();
+    scrollTo(0, 0);
+  } else if (m) {
     view = 'comm'; curApp = m[1]; $('vList').hidden = true; $('vComm').hidden = false;
     if (curApp !== 'comm') camStop();
     openCtl(m[2]); loadedFromServer = false;
@@ -1345,7 +1470,7 @@ let lastPv = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (view === 'list') drawCards(now);
-  else {
+  else if (view === 'comm') {
     camTick(now);
     if (now - lastPv > 30) { lastPv = now; pv.render(now); }
     if (Math.floor(now / 500) !== Math.floor(lastPv / 500) || !loop.n || now - loop.n > 500) {

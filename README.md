@@ -960,6 +960,13 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   picture in PSRAM (as many as fit with 700 KB to spare, else every n-th) and plays them by time (also with effects off);
   flash (128 KB) keeps the whole HFA1 only when it fits, else its first frame ("pb*" in photo.pb), and then error.blue
   sends it again after a restart. Ping reports psram (KB free) and anim (frames playing).
+- **LED MATRIX** (an ESP32 with 16x16 WS2812B LEDs, its own sketch "matrix3d", not in this repo): a screen that says
+  `kind:"web", ver:"LED-16x16", mx:1` in its hello. Besides the web apps it has its own pages (it serves them itself at
+  http://matrix3d.local): FIREPLACE, MUSIC STUDIO and GAMES & ART. Home Front shows the same pages under ON THE MATRIX
+  ITSELF, in a frame (#mx.fire=HF-XXXXXX): public/thuisfront/matrix/{fire,music,apps}.html, made from the sketch by
+  `python3 tools/hf-matrixpages.py <sketch folder>`, with matrix/mx.js in front. Their requests (/fs, /fx?poke=1, ...)
+  go frame -> postMessage -> the phone's connection {t:"req", r, p} -> server -> matrix, which runs the same handler as
+  its web server and answers {t:"res", r, s, j} (JSON) the same way back (at most 8 on their way per phone, 10 s).
 - The board's screen chip takes its colours little-endian (RAMCTRL B0h = 00 E8), so lcdColor() does not swap bytes.
 - **Updates over WiFi (OTA)**, from firmware 1.4: the board has two app slots (Arduino IDE: Tools > Partition Scheme >
   Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS); arduino-cli: PartitionScheme=min_spiffs) and says `ota:1` in its hello. When src/hf_firmware.js names a
