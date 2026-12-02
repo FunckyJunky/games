@@ -57,6 +57,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f16;color:#fff;fon
   <div id="tools" class="glass">
     <button class="tb" id="tNight" title="Day or night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Night</span></button>
     <button class="tb" id="tLights" title="Lights in the hall and the gondola"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Lights</span></button>
+    <button class="tb" id="tShut" title="Shut the hall's doors and put its lights out: only the airship's own lights"><svg viewBox="0 0 24 24"><path d="M3 20V11a9 9 0 0 1 18 0v9"/><path d="M12 6v14M3 20h18"/></svg><span>Open</span></button>
     <button class="tb" id="tHall" title="Show or hide the hall"><svg viewBox="0 0 24 24"><path d="M3 20V11a9 9 0 0 1 18 0v9"/><path d="M8 20v-6h8v6"/></svg><span>Hall</span></button>
     <button class="tb" id="tCut" title="Cut the gondola open lengthwise"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M12 3v18" stroke-dasharray="2 2.5"/></svg><span>Section</span></button>
     <button class="tb" id="tHatch" title="Open or close the hatch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5"/></svg><span>Hatch</span></button>
@@ -150,7 +151,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   const cutHall = (lat, lon) => {
     const h = S.hangar; if (!h.on || !S.voyage) return false;   // only in voyage mode
     const x = (lon - h.lon) * 111320 * Math.cos(h.lat * D2R), z = -(lat - h.lat) * 110540, b = h.bearing * D2R, u = x * Math.sin(b) - z * Math.cos(b), v = -x * Math.cos(b) - z * Math.sin(b);
-    return Math.abs(u) < LEN / 2 + 40 && Math.abs(v) < WID / 2 + 30;   // the hall, the apron at the doors and the door rails
+    return Math.abs(u) < LEN / 2 + 40 && Math.abs(v) < WID / 2 + 38;   // the hall, the apron at the doors and the door rails
   };
   cutHall.sig = () => S.hangar.on && S.voyage ? [S.hangar.lat, S.hangar.lon, S.hangar.bearing].join() : '';   // changes when the cut appears, moves or goes
   earth.cuts.push(cutHall);
@@ -188,14 +189,31 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const floor = new THREE.Mesh(new THREE.BoxGeometry(WID + 8, 1, LEN + 6).translate(0, -0.5, 0), concrete); floor.position.set(0, 0.05, 0); floor.receiveShadow = true; hall.add(floor); hall.userData.floor = floor;
     // a plinth under the walls, down to the lowest ground, so the hall never floats on a slope
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(WID + 1.2, 1, LEN + 1.2).translate(0, -0.5, 0), concrete); plinth.position.y = 0.02; hall.add(plinth); hall.userData.plinth = plinth;
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(WID + 30, 2, 60), concrete); apron.position.set(0, -0.97, -LEN / 2 - 30); apron.receiveShadow = true; hall.add(apron);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(WID + 76, 2, 60), concrete); apron.position.set(0, -0.97, -LEN / 2 - 30); apron.receiveShadow = true; hall.add(apron);
     // name over the opening
     const sign = tex(1024, 128, (g, w, h) => { g.fillStyle = '#1d2a36'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f1e6'; g.font = '800 84px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LUFTSCHIFFHALLE', w / 2, h / 2 + 4); });
     sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
-    const signM = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.25), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, side: THREE.DoubleSide })); signM.position.set(0, HGT * 0.86, -LEN / 2 - 0.9); signM.rotation.y = Math.PI; hall.add(signM);
+    const signM = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.25), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, side: THREE.DoubleSide })); signM.position.set(0, HGT * 0.86, -LEN / 2 - 1.45); signM.rotation.y = Math.PI; hall.add(signM);
     // lights along the ridge inside
     for (let z = -LEN / 2 + 10; z < LEN / 2; z += 20) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 6), glow); l.position.set(0, HGT - 2.4, z); hall.add(l); l.userData.lamp = true; }
   }
+  // the doors over the open end: two halves, each a quarter of the arch, that slide out sideways on rails across the apron (open), or meet in the middle (shut)
+  const hallDoor = { k: 0, want: 0, halves: [] };
+  { const RO = WID / 2 + 0.75, HO = HGT + 0.75, D = 0.5, z0 = -LEN / 2 - 0.65 - D;
+    const doorMat = shellMat.clone(); doorMat.color.set(0xa9b3ba);
+    const hz = tex(256, 32, (g, w, h) => { for (let i = -2; i < 12; i++) { g.fillStyle = i % 2 ? '#1b1b1b' : '#e7b416'; g.beginPath(); g.moveTo(i * 32, h); g.lineTo(i * 32 + 32, h); g.lineTo(i * 32 + 64, 0); g.lineTo(i * 32 + 32, 0); g.fill(); } });
+    hz.wrapS = THREE.RepeatWrapping; hz.repeat.set(RO / 8, 1); const hzM = new THREE.MeshStandardMaterial({ map: hz, roughness: 0.6 });
+    const ye = y => RO * Math.sqrt(Math.max(0, 1 - (y / HO) ** 2));   // the half's width at a height
+    for (const sx of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, HO); for (let i = 1; i <= 40; i++) { const a = Math.PI / 2 * (1 - i / 40); sh.lineTo(sx * Math.cos(a) * RO, Math.sin(a) * HO); } sh.lineTo(0, 0);
+      const g = new THREE.Group(); hall.add(g); hallDoor.halves.push({ g, sx, off: RO + 0.6 });
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 1 }), doorMat); slab.position.z = z0; slab.castShadow = slab.receiveShadow = true; g.add(slab);
+      for (let y = 6; y < HO - 3; y += 6) { const w = ye(y) - 1.2; if (w < 2) continue; const st = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.35), steel); st.position.set(sx * (0.6 + w / 2), y, z0 - 0.17); g.add(st); }   // stiffeners outside
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, HO - 0.2, 0.7), steel); post.position.set(sx * 0.3, (HO - 0.2) / 2, z0 + D / 2); g.add(post);   // the meeting edge
+      const band = new THREE.Mesh(new THREE.BoxGeometry(RO - 0.3, 1.0, 0.04), hzM); band.position.set(sx * (RO / 2 + 0.15), 1.0, z0 - 0.03); g.add(band);   // hazard stripes along the bottom
+      const bogie = new THREE.Mesh(new THREE.BoxGeometry(RO, 0.5, D + 0.3), steel); bogie.position.set(sx * RO / 2, 0.25, z0 + D / 2); g.add(bogie); }
+    for (const dz of [0.05, D - 0.05]) { const rl = new THREE.Mesh(new THREE.BoxGeometry(2 * (2 * RO + 1.5), 0.12, 0.16), steel); rl.position.set(0, 0.06, z0 + dz); hall.add(rl); } }   // the rails
+  const placeHallDoor = () => { const e = hallDoor.k * hallDoor.k * (3 - 2 * hallDoor.k); for (const h of hallDoor.halves) h.g.position.x = h.sx * h.off * (1 - e); };
+  const hallGlow = glow.clone(); const useHallGlow = () => hall.traverse(o => { if (o.material === glow) o.material = hallGlow; });
   // the zeppelin's gondola, an expedition vessel of the air (painted like a polar research ship: red hull, white top,
   // a black rubbing strake at the widest point), laid out the way a real airship car is built:
   //  · semi-monocoque: a riveted duralumin skin on transverse frames every 1.6 m
@@ -305,7 +323,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const whiteM = new THREE.MeshStandardMaterial({ map: paint('#eceeec', 'rgba(110,116,122,.3)', 'rgba(110,116,122,.35)'), metalness: 0.12, roughness: 0.38, side: THREE.DoubleSide });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.05, roughness: 0.85 });
     const orange = new THREE.MeshStandardMaterial({ color: 0xf0611f, metalness: 0.05, roughness: 0.55 });
-    const lensM = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }); zep.userData.lensM = lensM;   // searchlights and headlamps; brighter at night
+    const lensM = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }); zep.userData.lensM = lensM; zep.userData.lining = lining;   // searchlights and headlamps; brighter at night
     const holed = (m, extra = '', key = '', pre = '') => { const c = m.clone(); c.customProgramCacheKey = () => 'belly-hatch' + key;   // the same, with the hatch cut out of the belly (outer skin and lining)
       c.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHL = position;');
         sh.fragmentShader = 'varying vec3 vHL;\n' + pre + sh.fragmentShader.replace('void main() {', `void main() { if (vHL.y < ${(HB + 0.3).toFixed(3)} && length(vec2(vHL.x, vHL.z - (${HZ.toFixed(3)}))) < ${HR.toFixed(3)}) discard; ${extra}`); };
@@ -750,7 +768,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     }
     /* ----- the upper deck's partitions (the drawing, PW above): bulkheads that fill the hull's section above the floor, with framed doorways and a header
              over each; walls along; skirting; hinged doors with a round window that swing open as you come near ----- */
-    { const wallM = new THREE.MeshStandardMaterial({ color: 0xd9d5ca, roughness: 0.82, metalness: 0.02 }), skM = new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.6, metalness: 0.3 });
+    { const wallM = new THREE.MeshStandardMaterial({ color: 0xd9d5ca, roughness: 0.82, metalness: 0.02 }); wallM.userData.interior = true; const skM = new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.6, metalness: 0.3 });
       const doorM = new THREE.MeshStandardMaterial({ color: 0xb9bec3, roughness: 0.45, metalness: 0.35 }), TH = PW.TH, DH = PW.DH;
       const pGlass = new THREE.MeshStandardMaterial({ color: 0xa9cddd, transparent: true, opacity: 0.3, metalness: 0.1, roughness: 0.05, depthWrite: false });
       const secPoly = z => { const t0 = thAt(z, D2, true), P = []; for (let i = 0; i <= 48; i++) { const [x, y] = sec(z, t0 + (Math.PI - 2 * t0) * i / 48, true); P.push([x, Math.max(D2, y)]); } return P; };   // the section above the floor, right to left
@@ -1614,7 +1632,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     if (pp && Math.hypot(p.x - pp.x, p.z - pp.z) > 15) { st[who] = null; }   // a jump (teleport, new world): no wall in between
     if (st[who] != null && nowIn !== was && pp) {
       const q = local(p.x, p.z, C), q0 = local(pp.x, pp.z, C);
-      const viaDoor = (q.u < -LEN / 2 + 3 || q0.u < -LEN / 2 + 3) && Math.abs(q.v) < WID / 2 - 1.5 && yy - C.y < archY(q.v) - 1.5;
+      const viaDoor = hallDoor.k < 0.4 && (q.u < -LEN / 2 + 3 || q0.u < -LEN / 2 + 3) && Math.abs(q.v) < WID / 2 - 1.5 && yy - C.y < archY(q.v) - 1.5;
       if (!viaDoor) {   // through the skin: stay on your side of it
         if (who === 'drone' && !was && pp.y != null && pp.y - C.y >= archY(local(pp.x, pp.z, C).v) - 0.5) { p.y = Math.max(p.y, C.y + archY(q.v) + 0.6); }   // on the roof
         else { p.x = pp.x; p.z = pp.z; }
@@ -1713,8 +1731,10 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     if (!S.voyage) voyBegun = false;
     earth.shelter = grp.visible && C.ok ? (() => { const [ax, az] = axis(); return { x: C.x, z: C.z, ax, az, hu: LEN / 2, hv: WID / 2, y0: C.y, h: HGT }; })() : null;
     if (!grp.visible) return;
-    const sy = earth.sunDir().y, night = Math.max(0, Math.min(1, 1 - (sy + 0.02) / 0.12));
-    winMat.emissiveIntensity = S.hangar.lights !== false ? 1.4 * night : 0;
+    if (hallDoor.k !== hallDoor.want) { hallDoor.k += Math.sign(hallDoor.want - hallDoor.k) * Math.min(Math.abs(hallDoor.want - hallDoor.k), dt * 0.11); placeHallDoor(); }   // about nine seconds to roll across
+    const shut = !!S.hangar.closed, sy = earth.sunDir().y, night = Math.max(0, Math.min(1, 1 - (sy + 0.02) / 0.12));
+    winMat.emissiveIntensity = S.hangar.lights !== false && !shut ? 1.4 * night : 0;
+    hallGlow.color.setScalar(shut ? 0.02 : S.hangar.lights !== false ? 0.3 + 1.6 * night : 0.25); if (hall.userData.sky) hall.userData.sky.material.color.set(shut ? 0x07090c : 0xdfeaf2);
     if (zep.visible) {
       for (const [i, pr] of (zep.userData.props || []).entries()) pr.rotation.z += (i ? -1 : 1) * dt * (2.2 + 36 * (zep.userData.thrK || 0));   // idling, or as the throttles say
       if (zep.userData.radar) zep.userData.radar.rotation.y -= dt * 2.6;   // the radar sweeps, the anemometer turns, the flag stirs
@@ -1742,6 +1762,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     glow.color.setScalar(S.hangar.lights !== false ? 0.3 + 1.6 * night : 0.25);
   };
 
+  useHallGlow();
   earth.hangar = {
     state: () => ({ ...S.hangar, ok: C.ok, x: C.x, z: C.z, y: C.y }),
     moveTo(lat, lon) {   // put it here (keeps its direction); the map is rebuilt so trees and houses make room
@@ -1753,6 +1774,8 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     inside: () => C.ok && inside(D.on ? D.pos : camera.position, D.on ? D.pos.y : camera.position.y),
     hatch: () => { toggleHatch(); return hatch.want; },
     hatchState: () => hatch.open,
+    hallDoors(shut, now) { hallDoor.want = shut ? 1 : 0; if (now) { hallDoor.k = hallDoor.want; placeHallDoor(); } },   // the hall's big doors
+    hallDoorsState: () => hallDoor.k,
     doors: () => { toggleDoors(); return cargo.want; },
     doorsState: () => cargo.open,
     legs: () => { legK.want = legK.want ? 0 : 1; S.hangar.legsUp = !legK.want; save(); blip(legK.want ? 520 : 380); toast(legK.want ? 'Legs coming down: each foot finds the ground' : 'Legs folding into their pods: the airship holds the gondola', 2200); return legK.want; },
@@ -1782,15 +1805,22 @@ const gondola = () => { const [ax, az] = axis(); return new THREE.Vector3(P.C.x 
 // light inside, when the lights are on: over the hall floor, and on both decks of the gondola
 const lamps = [];
 for (let k = -2; k <= 2; k++) { const l = new THREE.PointLight(0xffe2b0, 0, 110, 0); lamps.push({ l, hall: true, k }); scene.add(l); }
-for (const lv of ['D1', 'D2']) { const l = new THREE.PointLight(0xfff0d8, 0, 20, 0); lamps.push({ l, deck: lv }); scene.add(l); }
+// the airship's own lights: one in the ceiling of each room on both decks, the bridge and the tail (they go with it)
+for (const [x, y, z] of [[0, G.D2 + 1.6, -12.1], [0, G.D2 + 2.2, -9.0], [0.2, G.D2 + 2.2, -3.3], [0.4, G.D2 + 2.2, 0.3], [0.6, G.D2 + 2.2, 3.5], [0, G.D2 + 2.1, 8.2], [0, G.D2 + 1.6, 12.4],
+                         [0, G.D1 + 2.0, -10.5], [0, G.D1 + 2.0, -5.5], [0, G.D1 + 2.0, 0], [0, G.D1 + 2.0, 5.5], [0, G.D1 + 1.9, 11.5]]) {
+  const low = y < G.D2, l = new THREE.SpotLight(0xffefd6, 0, 8, low ? 0.95 : 1.32, 0.6, 2); l.position.set(x, y, z); l.target.position.set(x, y - 1, z); P.zep.add(l, l.target); lamps.push({ l, ship: true }); }   // ceiling lights, shining down (so nothing outside the hull is lit by them)
+let interiorMats = null;
 function placeLamps() {
   const [ax, az] = axis(), g = gondola();
   for (const L of lamps) {
     if (L.hall) L.l.position.set(P.C.x + ax * L.k * 45, 34, P.C.z + az * L.k * 45);
-    else L.l.position.set(g.x, G[L.deck] + 1.9, g.z);
-    const on = S.hangar.lights !== false;
-    L.l.intensity = L.hall ? (on && P.hall.visible ? (S.night ? 0.55 : 0.12) : 0) : on ? (S.night ? 0.9 : 0.35) : 0;
+    const on = S.hangar.lights !== false, shut = !!S.hangar.closed;
+    if (L.hall) { L.l.visible = !shut; L.l.intensity = on && !shut && P.hall.visible ? (S.night ? 0.55 : 0.12) : 0; }
+    else { L.l.visible = on; L.l.intensity = shut || S.night ? 9 : 3; }
   }
+  if (!interiorMats) { interiorMats = new Set(); P.zep.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && (m.map === P.zep.userData.lining || m.userData.interior)) interiorMats.add(m); }); }
+  const fill = S.hangar.lights !== false && (S.hangar.closed || S.night) ? 0.1 : 0;   // the light in the cabins bouncing off their walls and ceilings
+  for (const m of interiorMats) { m.emissive.setHex(0xe9dfcc); m.emissiveIntensity = fill; }
 }
 // the section: everything of the gondola on one side of its middle is cut away
 const cutPlane = new THREE.Plane();
@@ -1800,15 +1830,16 @@ function applyCut() {
   P.zep.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) { if (seen.has(m)) continue; seen.add(m); m.clippingPlanes = S.cut ? [cutPlane] : null; m.clipShadows = true; m.needsUpdate = true; } });
 }
 function setSky() {
-  const elev = S.night ? -9 : 36, az = 218;
+  const shut = !!S.hangar.closed, dark = S.night || shut, elev = dark ? -9 : 36, az = 218;   // (shut: the hall's doors closed and its lights out, no daylight at all)
   sunDir.setFromSphericalCoords(1, (90 - elev) * D2R, az * D2R); sky.material.uniforms.sunPosition.value.copy(sunDir);
-  sunL.intensity = S.night ? 0 : 2.6; sunL.castShadow = !S.night;
-  hemi.intensity = S.night ? 0.06 : 1.0; hemi.color.set(S.night ? 0x8fa3c8 : 0xdfeaff); scene.environmentIntensity = S.night ? 0.06 : 0.5;
-  renderer.toneMappingExposure = S.night ? 1.15 : 0.85; scene.fog.color.set(S.night ? 0x0b111c : 0xcdd6df);
+  sunL.intensity = dark ? 0 : 2.6; sunL.castShadow = !dark;
+  hemi.intensity = shut ? 0 : S.night ? 0.06 : 1.0; hemi.color.set(dark ? 0x8fa3c8 : 0xdfeaff); scene.environmentIntensity = shut ? 0 : S.night ? 0.06 : 0.5;
+  renderer.toneMappingExposure = dark ? 1.15 : 0.85; scene.fog.color.set(shut ? 0x020304 : S.night ? 0x0b111c : 0xcdd6df);
 }
 function ui() {
   for (const b of document.querySelectorAll('#mode button')) b.classList.toggle('on', b.dataset.v === S.mode);
   $('#tNight').classList.toggle('on', !!S.night); $('#tNight span').textContent = S.night ? 'Night' : 'Day';
+  $('#tShut').classList.toggle('on', !!S.hangar.closed); $('#tShut span').textContent = S.hangar.closed ? 'Closed' : 'Open';
   $('#tLights').classList.toggle('on', S.hangar.lights !== false); $('#tHall').classList.toggle('on', !!S.hall); $('#tCut').classList.toggle('on', !!S.cut);
   $('#tHatch').classList.toggle('on', H.hatchState() > 0.5); $('#tDoors').classList.toggle('on', H.doorsState() > 0.5); $('#tLegs').classList.toggle('on', H.legsState() > 0.5); $('#tGround').classList.toggle('on', !!S.hangar.uneven);
 }
@@ -1887,6 +1918,8 @@ const tool = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation
 for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => setMode(b.dataset.v));
 tool('#tNight', () => { S.night = !S.night; save(); setSky(); placeLamps(); });
 tool('#tLights', () => { S.hangar.lights = S.hangar.lights === false; save(); placeLamps(); toast(S.hangar.lights !== false ? 'Lights on' : 'Lights off', 1200); });
+tool('#tShut', () => { S.hangar.closed = !S.hangar.closed; save(); H.hallDoors(S.hangar.closed); setSky(); placeLamps();
+  toast(S.hangar.closed ? 'Hall shut and dark: only the airship\'s own lights (Lights turns them on and off)' : 'Hall open', 2600); });
 tool('#tHall', () => { S.hall = !S.hall; save(); P.hall.visible = S.hall; placeLamps(); });
 tool('#tCut', () => { S.cut = !S.cut; save(); applyCut(); toast(S.cut ? 'Section: the gondola cut open down the middle' : 'Section off', 1600); });
 tool('#tHatch', () => H.hatch());
@@ -1900,7 +1933,7 @@ $('#helpOk').onclick = () => { $('#help').hidden = true; S.seen = true; save(); 
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 /* ---------- go ---------- */
-setSky(); P.hall.visible = S.hall;
+H.hallDoors(!!S.hangar.closed, true); setSky(); P.hall.visible = S.hall;
 let last = performance.now(), infoT = 0, started = false;
 function frame(now) {
   requestAnimationFrame(frame);
