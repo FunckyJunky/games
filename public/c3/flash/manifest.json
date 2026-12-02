@@ -1,6 +1,6 @@
 {
-  "name": "ERROR-LINK (ESP32-C3 OLED)",
-  "version": "e361613e",
+  "name": "ERROR-LINK (ESP32-C3 OLED, board 1)",
+  "version": "de3e6b15",
   "new_install_prompt_erase": true,
   "builds": [
     {

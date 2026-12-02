@@ -1,29 +1,126 @@
 // C3 boards (ERROR-LINK, esp32/C3Link): what each board says about itself, so it can be seen from afar (by Claude in
 // a chat, which can't look at the boards): its app and build, WiFi, radio channel, signal, and a line of its own.
-//   POST /api/c3/status  {id, name, app, build, chan, ssid, bssid, wch, rssi, ip, up, heap, diag}   every 30 s per board
+//   POST /api/c3/status  {id, name, app, build, chan, ssid, bssid, wch, rssi, ip, up, heap, diag,
+//                         inst, pct, err, fail, bad}   every 30 s per board, and during an install (inst + pct)
 //   GET  /api/c3/status  the boards heard from in the last day, newest first
 // The WiFi's name and the router's address are kept only as a short hash: enough to see whether two boards are on
 // the same WiFi, nothing more.
+//
+// Sending an app to a board from the page (error.blue/c3/):
+//   GET  /api/c3/select  {lock: true|false, chans: {main: {app, at}, ...}}
+//   POST /api/c3/select  {chan, app, code}  that board (its update channel) gets that app (one of /c3/apps.json).
+//        A lock code guards it: the first send chooses it (4+ characters), every send after needs it. Kept as a salted
+//        hash. Wrong codes: 8 per 15 minutes per address. Claude resets a forgotten code by raising LOCK_EPOCH.
+//   GET  /c3/ch/<chan>/firmware.json  what a board reads every 20 s: the app chosen last, from the page (D1) or from
+//        the repo (public/c3/ch/<chan>/firmware.json, tools/c3-fwpub.sh --select), whichever is newer; always the
+//        app's current build (public/c3/apps/<app>/firmware.json), so a rebuilt app reaches every board that runs it.
+const LOCK_EPOCH = 1;
+const FAIL_MAX = 8, FAIL_WINDOW = 15 * 60000;
+
 let ready = null;
 function tables(env) {
   if (!ready) {
-    ready = env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_status (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`).run()
-      .catch((e) => { ready = null; throw e; });
+    ready = env.DB.batch([
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_status (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_select (chan TEXT PRIMARY KEY, app TEXT NOT NULL, at INTEGER NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_lock (k TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, epoch INTEGER NOT NULL, at INTEGER NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_fail (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`),
+    ]).catch((e) => { ready = null; throw e; });
   }
   return ready;
 }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" } });
 const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, "").slice(0, n);
 const num = (v, lo, hi) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : null; };
-async function short(s) {
-  if (!s) return "";
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("c3:" + s)));
-  return [...h.slice(0, 3)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sha = async (s) => hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+async function short(s) { return s ? (await sha("c3:" + s)).slice(0, 6) : ""; }
+const CHAN_RE = /^(main|board[2-9])$/;
+
+async function asset(env, url, path) {
+  const r = await env.ASSETS.fetch(new Request(new URL(path, url)));
+  if (!r.ok) return null;
+  try { return await r.json(); } catch { return null; }
+}
+
+// what a board's channel runs now: {fw, app, sel, from}
+async function resolveChan(env, url, chan) {
+  const repo = await asset(env, url, `/c3/ch/${chan}/firmware.json`);
+  const row = await env.DB.prepare(`SELECT app, at FROM c3_select WHERE chan = ?1`).bind(chan).first();
+  const repoAt = repo ? Date.parse(repo.sel || repo.date || "") || 0 : 0;
+  let app = repo && repo.app, at = repoAt, from = "repo";
+  if (row && row.at > repoAt) { app = row.app; at = row.at; from = "page"; }
+  if (app && /^[a-z0-9_-]{1,24}$/.test(app)) {
+    const fw = await asset(env, url, `/c3/apps/${app}/firmware.json`);
+    if (fw && fw.elf) return { fw: { ...fw, app, sel: new Date(at).toISOString(), from }, app, at, from };
+  }
+  return repo ? { fw: repo, app: repo.app || null, at: repoAt, from: "repo" } : null;
+}
+
+export async function c3Channel(request, env, url, chan) {
+  if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "use GET" }, 405);
+  if (!/^[a-z0-9_-]{1,16}$/.test(chan)) return json({ error: "bad channel" }, 400);
+  await tables(env);
+  const r = await resolveChan(env, url, chan);
+  if (!r) return json({ error: "nothing on this channel" }, 404);
+  return json(r.fw);
+}
+
+async function lockRow(env) {
+  const row = await env.DB.prepare(`SELECT salt, hash, epoch FROM c3_lock WHERE k = 'boards'`).first();
+  return row && row.epoch === LOCK_EPOCH ? row : null;
+}
+
+async function select(request, env, url) {
+  const now = Date.now();
+  if (request.method === "GET") {
+    const chans = {};
+    for (const ch of ["main", "board2"]) {
+      const r = await resolveChan(env, url, ch);
+      if (r) chans[ch] = { app: r.app, name: r.fw.name, elf: r.fw.elf, size: r.fw.size, at: r.at, from: r.from };
+    }
+    return json({ lock: !!(await lockRow(env)), chans });
+  }
+  if (request.method !== "POST") return json({ error: "use GET or POST" }, 405);
+  let b = {};
+  try { b = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+  const chan = str(b.chan, 16), app = str(b.app, 24), code = String(b.code ?? "").slice(0, 64);
+  if (!CHAN_RE.test(chan)) return json({ error: "no such board" }, 400);
+  const cat = await asset(env, url, "/c3/apps.json");
+  const entry = cat && (cat.apps || []).find((a) => a.id === app);
+  if (!entry) return json({ error: "no such app" }, 400);
+
+  const ip = (await sha("c3ip:" + (request.headers.get("CF-Connecting-IP") || "local"))).slice(0, 24);
+  const f = await env.DB.prepare(`SELECT n, at FROM c3_fail WHERE ip = ?1`).bind(ip).first();
+  const fails = f && now - f.at < FAIL_WINDOW ? f.n : 0;
+  if (fails >= FAIL_MAX) return json({ error: "too many wrong codes: try again in 15 minutes" }, 429);
+
+  const lock = await lockRow(env);
+  let newLock = false;
+  if (!lock) {
+    if (code.trim().length < 4) return json({ error: "choose a lock code of 4 or more characters", needCode: true }, 400);
+    const salt = hexOf(crypto.getRandomValues(new Uint8Array(16)));
+    await env.DB.prepare(`INSERT INTO c3_lock (k, salt, hash, epoch, at) VALUES ('boards', ?1, ?2, ?3, ?4)
+                          ON CONFLICT(k) DO UPDATE SET salt = ?1, hash = ?2, epoch = ?3, at = ?4`)
+      .bind(salt, await sha(salt + ":" + code), LOCK_EPOCH, now).run();
+    newLock = true;
+  } else if (!code || (await sha(lock.salt + ":" + code)) !== lock.hash) {
+    await env.DB.prepare(`INSERT INTO c3_fail (ip, n, at) VALUES (?1, 1, ?2)
+                          ON CONFLICT(ip) DO UPDATE SET n = CASE WHEN ?2 - at < ?3 THEN n + 1 ELSE 1 END, at = ?2`)
+      .bind(ip, now, FAIL_WINDOW).run();
+    return json({ error: code ? "wrong lock code" : "lock code needed", needCode: true }, 403);
+  }
+  if (fails) await env.DB.prepare(`DELETE FROM c3_fail WHERE ip = ?1`).bind(ip).run();
+  await env.DB.prepare(`INSERT INTO c3_select (chan, app, at) VALUES (?1, ?2, ?3) ON CONFLICT(chan) DO UPDATE SET app = ?2, at = ?3`)
+    .bind(chan, app, now).run();
+  const r = await resolveChan(env, url, chan);
+  return json({ ok: true, chan, app, name: entry.name, elf: r && r.fw.elf, size: r && r.fw.size, newLock });
 }
 
 export async function handleC3(request, env, url) {
-  if (url.pathname !== "/api/c3/status") return json({ error: "not found" }, 404);
   await tables(env);
+  if (url.pathname === "/api/c3/select") return select(request, env, url);
+  if (url.pathname !== "/api/c3/status") return json({ error: "not found" }, 404);
   const now = Date.now();
   if (request.method === "POST") {
     let b = {};
@@ -35,6 +132,10 @@ export async function handleC3(request, env, url) {
       wifi: await short(b.ssid), router: await short(b.bssid), wch: num(b.wch, 0, 14), rssi: num(b.rssi, -127, 0),
       ip: str(b.ip, 40), up: num(b.up, 0, 1e9), heap: num(b.heap, 0, 1e7), diag: str(b.diag, 240),
     };
+    if (b.inst) { d.inst = str(b.inst, 32); d.pct = num(b.pct, -1, 100); }   // installing an app right now
+    if (b.err) d.err = str(b.err, 48);                                        // ... and why it failed
+    if (b.fail) d.fail = str(b.fail, 80);                                     // the last install that failed
+    if (b.bad) d.bad = str(b.bad, 16);                                        // a build that was rolled back
     await env.DB.prepare(`INSERT INTO c3_status (id, at, data) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET at = ?2, data = ?3`)
       .bind(id, now, JSON.stringify(d)).run();
     if (Math.random() < 0.01) await env.DB.prepare(`DELETE FROM c3_status WHERE at < ?1`).bind(now - 7 * 86400000).run();

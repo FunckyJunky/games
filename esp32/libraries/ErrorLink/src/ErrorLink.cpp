@@ -52,7 +52,7 @@
 #endif
 
 // ------------------------------------------------------------------ state kept over a restart (not a power cut)
-#define RTC_MAGIC 0xE77C3A01u
+#define RTC_MAGIC 0xE77C3A02u
 enum { M_NONE = 0, M_UPDATE = 1, M_SETUP = 2 };
 struct LinkRtc {
   uint32_t magic;
@@ -63,6 +63,7 @@ struct LinkRtc {
   char md5[33];
   char name[33];
   char elf[65];
+  char err[64];                           // the last install that failed: "NAME: WHY" (shown on error.blue/c3)
 };
 static RTC_NOINIT_ATTR LinkRtc R;
 
@@ -195,13 +196,19 @@ static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
   return 1;
 }
 
-// how the board is, to error.blue (POST /api/c3/status, src/c3.js): seen from afar, e.g. by Claude in a chat
-static void postStatus(WiFiClientSecure& tls, HTTPClient& http) {
+// how the board is, to error.blue (POST /api/c3/status, src/c3.js): seen from afar, e.g. by Claude in a chat,
+// and on error.blue/c3 (which app runs, an install's progress: inst + pct, why one failed: err / fail, a build that
+// was rolled back: bad)
+static void postStatus(WiFiClientSecure& tls, HTTPClient& http, const char* inst = nullptr, int pct = -1, const char* err = nullptr) {
   if (ESP.getMaxAllocHeap() < 20000) return;
   JsonDocument d;
   d["id"] = sId; d["name"] = sName; d["app"] = sApp; d["build"] = sBuild; d["chan"] = sChan;
   d["ssid"] = WiFi.SSID(); d["bssid"] = WiFi.BSSIDstr(); d["wch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI();
   d["ip"] = sIp; d["up"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["diag"] = sDiag[sDiagCur];
+  if (inst) { d["inst"] = inst; d["pct"] = pct; }
+  if (err && err[0]) d["err"] = err;
+  if (R.err[0]) d["fail"] = R.err;
+  if (sBad[0]) d["bad"] = sBad;
   String body;
   serializeJson(d, body);
   if (!http.begin(tls, "https://" LINK_HOST "/api/c3/status")) return;
@@ -223,6 +230,11 @@ static void markValid() {
 
 // ------------------------------------------------------------------ install (runs in begin(), before the app)
 static uint8_t dlBuf[1024];
+static WiFiClientSecure* gStls = nullptr;          // a second HTTPS connection, for the progress (the app isn't
+static HTTPClient* gShttp = nullptr;               // running yet: the memory is there)
+static void progress(int pct, const char* err = nullptr) {
+  if (gStls && gShttp && WiFi.status() == WL_CONNECTED) postStatus(*gStls, *gShttp, R.name, pct, err);
+}
 static bool install(const char* path, uint32_t size, const char* md5, const char* name, char* err, size_t en) {
   WiFiClientSecure tls;
   tls.setCACert(LINK_ROOT_CAS);
@@ -240,7 +252,7 @@ static bool install(const char* path, uint32_t size, const char* md5, const char
   if (md5[0]) Update.setMD5(md5);
   NetworkClient* s = http.getStreamPtr();
   uint32_t got = 0, lastData = millis();
-  int lastPct = -1;
+  int lastPct = -1, posted = 0;
   char l2[20];
   while (got < size) {
     size_t avail = s->available();
@@ -260,6 +272,7 @@ static bool install(const char* path, uint32_t size, const char* md5, const char
         draw("UPDATING", name, l2, "", "", pct);
         led(pct & 2);
       }
+      if (pct >= posted + 20 && pct < 100) { posted = pct - pct % 20; progress(posted); }
     } else {
       if (!s->connected() && !s->available()) { snprintf(err, en, "CUT OFF AT %u%%", (unsigned)(got * 100 / size)); Update.abort(); http.end(); return false; }
       if (millis() - lastData > 15000) { snprintf(err, en, "TIMEOUT"); Update.abort(); http.end(); return false; }
@@ -566,10 +579,18 @@ void begin(const char* appName) {
     wifiStart();
     bool ok = wifiWait(20000);
     if (ok) {
+      strlcpy(sIp, WiFi.localIP().toString().c_str(), sizeof(sIp));
+      gStls = new WiFiClientSecure;
+      gStls->setCACert(LINK_ROOT_CAS);
+      gShttp = new HTTPClient;
+      gShttp->setReuse(true);
       draw("UPDATING", R.name, "CONNECTING...", "", "", 0);
+      progress(0);
       ok = install(R.path, R.size, R.md5, R.name, err, sizeof(err));
     }
     if (ok) {
+      R.err[0] = 0;
+      progress(100);
       putStr("inst", R.name);
       R.failN = 0;
       draw("UPDATE", "INSTALLED:", R.name, "", "STARTING...");
@@ -580,6 +601,10 @@ void begin(const char* appName) {
     }
     if (strncmp(R.failElf, R.elf, 16)) { strlcpy(R.failElf, R.elf, sizeof(R.failElf)); R.failN = 0; }
     R.failN++;
+    snprintf(R.err, sizeof(R.err), "%s: %s (%dx)", R.name, err, R.failN);
+    progress(-1, err);
+    if (gShttp) { gShttp->end(); delete gShttp; gShttp = nullptr; }
+    if (gStls) { gStls->stop(); delete gStls; gStls = nullptr; }
     Serial.printf("[link] update failed (%d): %s\n", R.failN, err);
     draw("UPDATE FAILED", R.name, err, "", "STARTING OLD APP");
     led(false);

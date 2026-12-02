@@ -15,27 +15,46 @@
   .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
   .card { border: 3px double #2a6a80; padding: 10px 12px; }
   .card h3 { margin: 0 0 4px; font-weight: normal; font-size: 24px; color: #fff; }
-  .row { display: flex; justify-content: space-between; gap: 8px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .tag { display: inline-block; background: #9fe6ff; color: #000; text-shadow: none; padding: 0 6px; margin-left: 6px; font-size: 18px; }
   .tag.off { background: #2a6a80; color: #9fe6ff; }
-  .tag.wait { background: #ffd27a; }
+  .state { margin: 6px 0; padding: 4px 8px; border-left: 4px solid #9fe6ff; }
+  .state.go { border-color: #ffd27a; color: #ffe6b0; }
+  .state.bad { border-color: #ff6f6f; color: #ffb3b3; }
+  .state.ok { border-color: #7dff9e; color: #c9ffd6; }
+  .bar { height: 10px; border: 1px solid #ffd27a; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: #ffd27a; transition: width .5s; }
   .diag { font-size: 17px; color: #6cc3e0; word-break: break-word; }
-  .app { border-bottom: 1px solid #123; padding: 10px 0; }
+  .app { border-bottom: 1px solid #123; padding: 12px 0; }
   .app b { color: #fff; font-weight: normal; font-size: 24px; }
   .app small { color: #4f9fb8; font-size: 17px; }
+  .send { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  button { font: inherit; font-size: 20px; background: #000; color: #9fe6ff; border: 2px solid #9fe6ff; padding: 4px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #9fe6ff; color: #000; }
+  button:disabled { border-color: #2a6a80; color: #2a6a80; cursor: default; }
+  .lock { border: 3px double #2a6a80; padding: 10px 12px; margin-bottom: 6px; }
+  .lock input { font: inherit; font-size: 22px; background: #001018; color: #fff; border: 2px solid #2a6a80; padding: 2px 8px; width: 12em; max-width: 60%; }
+  #msg { min-height: 1.3em; margin: 8px 0 0; }
+  #msg.bad { color: #ffb3b3; }
 </style>
 </head>
 <body>
 <main>
   <h1>C3 BOARDS · APPS</h1>
-  <p>The small ESP32-C3 OLED boards get their code from here, over WiFi. Each board follows its own channel:
-  <b>BOARD 1</b> = <code>main</code>, <b>BOARD 2</b> = <code>board2</code>. To change what a board runs, ask Claude in the chat
-  (for example: <i>"put BIRD.EXE on board 2"</i>); the board installs it within about 20 seconds.</p>
+  <p>The small ESP32-C3 OLED boards get their code from here, over WiFi. Pick an app below and <b>SEND</b> it to a
+  board: the board looks every 20 seconds, installs it (about a minute) and starts it. You can also just ask Claude
+  in the chat (for example <i>"put BIRD.EXE on board 2"</i>).</p>
 
   <h2>THE BOARDS NOW</h2>
   <div class="boards" id="boards"><div class="dim">...</div></div>
 
   <h2>THE APPS</h2>
+  <div class="lock">
+    <div id="lockLabel">LOCK CODE</div>
+    <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="code">
+    <span id="lockSaved" class="dim"></span>
+    <div id="msg"></div>
+  </div>
   <div id="apps"><div class="dim">...</div></div>
 
   <h2>A NEW BOARD</h2>
@@ -47,33 +66,104 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const get = u => fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
 const ago = s => s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h';
-const kb = n => (n / 1048576).toFixed(2) + ' MB';
-async function load() {
-  const [cat, st, ...chs] = await Promise.all([get('/c3/apps.json'), get('/api/c3/status'), ...BOARDS.map(b => get('/c3/ch/' + b[1] + '/firmware.json'))]);
-  const apps = (cat && cat.apps) || [], live = (st && st.boards) || [];
-  const onBoard = {};
-  $('boards').innerHTML = BOARDS.map(([name, ch], i) => {
-    const fw = chs[i], app = fw && apps.find(a => a.id === fw.app);
-    if (fw && fw.app) (onBoard[fw.app] = onBoard[fw.app] || []).push(name);
-    const b = live.find(x => x.chan === ch);
-    const running = b && fw && fw.elf && fw.elf.startsWith(b.build);
+const mb = n => (n / 1048576).toFixed(2) + ' MB';
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+                set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+let S = { apps: [], live: [], sel: { lock: false, chans: {} } }, busy = false, fastUntil = 0, timer = 0;
+
+$('code').value = store.get('c3code');
+function msg(t, bad) { $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
+function lockUi() {
+  const saved = !!store.get('c3code');
+  $('lockLabel').textContent = S.sel.lock ? 'LOCK CODE (asked once per phone or computer)' :
+    'CHOOSE A LOCK CODE (4 or more characters). The first send sets it: only who knows it can change your boards.';
+  $('lockSaved').innerHTML = saved ? ' SAVED HERE · <a href="#" id="forget">FORGET</a>' : '';
+  if (saved) $('forget').onclick = e => { e.preventDefault(); store.set('c3code', ''); $('code').value = ''; lockUi(); };
+}
+
+// what a board is doing, from what it says (/api/c3/status) and what it should run (/api/c3/select)
+function boardState(b, pick) {
+  const want = pick && pick.name, elf = (pick && pick.elf) || '';
+  const fresh = b && b.ago < 75;
+  const running = b && elf && elf.startsWith(b.build);
+  if (b && b.inst && b.ago < 60) {
+    if (b.pct >= 0 && b.pct < 100) return { cls: 'go', html: 'INSTALLING <b>' + esc(b.inst) + '</b> ' + b.pct + '%<div class="bar"><i style="width:' + b.pct + '%"></i></div>' };
+    if (b.pct === 100) return { cls: 'go', html: 'INSTALLED <b>' + esc(b.inst) + '</b>, STARTING IT...' };
+    if (b.err) return { cls: 'bad', html: 'INSTALL OF ' + esc(b.inst) + ' FAILED: ' + esc(b.err) + '. THE OLD APP STARTS AGAIN.' };
+  }
+  if (running) return { cls: 'ok', html: 'RUNS <b>' + esc(want) + '</b> ✓' };
+  if (!want) return { cls: '', html: 'NO APP CHOSEN' };
+  if (b && b.bad && elf.startsWith(b.bad))
+    return { cls: 'bad', html: esc(want) + ' WAS INSTALLED BUT FAILED TO START, SO THE BOARD WENT BACK TO ' + esc(b.app) + '. IT WON\'T TRY THIS BUILD AGAIN.' };
+  if (b && b.fail && b.fail.startsWith(want + ':')) return { cls: 'bad', html: 'COULD NOT INSTALL ' + esc(b.fail) + '. SEND IT AGAIN TO RETRY.' };
+  if (!fresh) return { cls: 'go', html: 'WILL INSTALL <b>' + esc(want) + '</b> WHEN THE BOARD IS ON AND ONLINE' };
+  return { cls: 'go', html: 'SENT <b>' + esc(want) + '</b>: WAITING FOR THE BOARD (IT LOOKS EVERY 20 s)<div class="bar"><i style="width:0"></i></div>' };
+}
+
+function render() {
+  const { apps, live, sel } = S;
+  let active = false;
+  $('boards').innerHTML = BOARDS.map(([name, ch]) => {
+    const pick = sel.chans[ch], b = live.find(x => x.chan === ch);
+    const st = boardState(b, pick);
+    if (st.cls === 'go' && b && b.ago < 75) active = true;
+    const app = pick && apps.find(a => a.id === pick.app);
     const seen = b ? (b.ago < 75 ? '<span class="tag">ONLINE</span>' : '<span class="tag off">SEEN ' + ago(b.ago) + ' AGO</span>') : '<span class="tag off">NOT SEEN</span>';
-    const inst = b && fw && !running && b.ago < 600 ? '<span class="tag wait">INSTALLING ' + esc(fw.name) + '</span>' : '';
     return '<div class="card"><div class="row"><h3>' + name + '</h3><div>' + seen + '</div></div>' +
-      '<div>RUNS <b>' + esc(b ? b.app : (fw ? fw.name : '-')) + '</b> ' + inst + '</div>' +
+      '<div class="state ' + st.cls + '">' + st.html + '</div>' +
+      (b && !st.html.startsWith('RUNS') ? '<div class="dim">NOW RUNNING: ' + esc(b.app) + '</div>' : '') +
       (app && app.page ? '<div>ITS PAGE: <a href="' + esc(app.page) + '">' + esc(app.page.replace(/^https?:\/\//, '')) + '</a> <span class="dim">(on your WiFi)</span></div>' : '') +
       (b ? '<div class="dim">' + esc(b.name) + ' · WiFi ch ' + b.wch + ' · ' + b.rssi + ' dBm · up ' + ago(b.up) + ' · ' + esc(b.ip) + '</div>' +
            (b.diag ? '<div class="diag">' + esc(b.diag) + '</div>' : '') : '<div class="dim">channel ' + ch + '</div>') + '</div>';
   }).join('');
   $('apps').innerHTML = apps.map(a => '<div class="app"><b>' + esc(a.name) + '</b>' +
-    (onBoard[a.id] || []).map(n => '<span class="tag">ON ' + n + '</span>').join('') +
+    BOARDS.filter(([, ch]) => sel.chans[ch] && sel.chans[ch].app === a.id).map(([n]) => '<span class="tag">ON ' + n + '</span>').join('') +
     '<div>' + esc(a.desc) + '</div>' +
     (a.page ? '<div>Its page: <a href="' + esc(a.page) + '">' + esc(a.page.replace(/^https?:\/\//, '')) + '</a></div>' : '') +
-    '<small>' + esc(a.id) + ' · ' + kb(a.size) + ' · build ' + esc(a.build) + ' · ' + esc((a.date || '').replace('T', ' ')) + ' · ' + esc(a.sketch) + '</small></div>').join('') ||
-    '<div class="dim">no apps yet</div>';
+    '<small>' + esc(a.id) + ' · ' + mb(a.size) + ' · build ' + esc(a.build) + ' · ' + esc((a.date || '').replace('T', ' ')) + '</small>' +
+    '<div class="send">' + BOARDS.map(([n, ch]) => {
+      const on = sel.chans[ch] && sel.chans[ch].app === a.id;
+      return '<button data-app="' + esc(a.id) + '" data-ch="' + ch + '"' + (on || busy ? ' disabled' : '') + '>' + (on ? 'ON ' : 'SEND TO ') + n + '</button>';
+    }).join('') + '</div></div>').join('') || '<div class="dim">no apps yet</div>';
+  lockUi();
+  return active;
 }
+
+async function load() {
+  const [cat, st, sel] = await Promise.all([get('/c3/apps.json'), get('/api/c3/status'), get('/api/c3/select')]);
+  if (cat) S.apps = cat.apps || [];
+  if (st) S.live = st.boards || [];
+  if (sel) S.sel = sel;
+  const active = render();
+  clearTimeout(timer);
+  timer = setTimeout(load, active || Date.now() < fastUntil ? 3000 : 10000);
+}
+
+$('apps').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-app]');
+  if (!btn || busy) return;
+  const app = S.apps.find(a => a.id === btn.dataset.app), board = BOARDS.find(b => b[1] === btn.dataset.ch);
+  const code = $('code').value.trim();
+  if (!code) { msg(S.sel.lock ? 'TYPE THE LOCK CODE FIRST.' : 'CHOOSE A LOCK CODE FIRST (4 OR MORE CHARACTERS).', true); $('code').focus(); return; }
+  if (!S.sel.lock && !confirm('Your lock code will be "' + code + '". Keep it: every send needs it.')) return;
+  busy = true; render(); msg('SENDING ' + app.name + ' TO ' + board[0] + '...');
+  try {
+    const r = await fetch('/api/c3/select', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chan: board[1], app: app.id, code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) {
+      if (j.needCode && S.sel.lock) store.set('c3code', '');
+      msg((j.error || 'could not send (' + r.status + ')').toUpperCase(), true);
+    } else {
+      store.set('c3code', code);
+      msg('SENT ' + j.name + ' TO ' + board[0] + (j.newLock ? '. YOUR LOCK CODE IS SET.' : '.'));
+      fastUntil = Date.now() + 180000;
+    }
+  } catch { msg('NO CONNECTION. TRY AGAIN.', true); }
+  busy = false;
+  load();
+});
 load();
-setInterval(load, 10000);
 </script>
 </body>
 </html>

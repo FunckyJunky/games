@@ -1,9 +1,9 @@
 {
   "name": "C3-LINK",
-  "elf": "66e50b426384fb0102f5b097c0701949d30be36a8c9ca0fc8294aed902fe9220",
-  "path": "/c3/apps/link/app.bin?v=f9703f6f",
-  "size": 1224096,
-  "md5": "f9703f6f08966a52ea6a6fbbadcff745",
+  "elf": "de3e6b15a8e4232c434ed101ff07832eb2dc81e14e3ce8ae1e13911271e4078b",
+  "path": "/c3/apps/link/app.bin?v=27d926c3",
+  "size": 1225072,
+  "md5": "27d926c3e63ad0cf9481109547d36b26",
   "notes": "",
-  "date": "2026-12-02T20:53Z"
+  "date": "2026-12-02T21:18Z"
 }

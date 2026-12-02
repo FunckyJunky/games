@@ -7,7 +7,9 @@
 #   tools/c3-fwpub.sh --board 2 --usb esp32/C3Link  the second board's installer (link2.bin, manifest2.json): starts on "board2"
 # An app: public/c3/apps/<id>/app.bin + firmware.json {name, elf, path, size, md5, notes, date}; the catalog
 # public/c3/apps.json (error.blue/c3/ shows it). A board's channel: public/c3/ch/<channel>/firmware.json, a copy of its
-# app's (the boards read that every 20 s; "elf" tells them which build it is). The id is the sketch folder's name
+# app's (the boards read that every 20 s; "elf" tells them which build it is). The page error.blue/c3/ can send an
+# app to a board too (with the lock code): src/c3.js serves a channel's firmware.json as the app chosen last, the
+# page's pick (D1) or this repo's ("sel" time), always with the app's newest build. The id is the sketch folder's name
 # without "C3", in small letters; the sketch says its name and what it is in a "// C3APP: NAME | what it is" line
 # (and "// C3PAGE: http://..." for its own page). Builds without ErrorLink are refused.
 # Keeps each build's ELF in /tmp/c3elf/<build>.elf to decode crash dumps (addr2line).
@@ -22,7 +24,9 @@ select_app() {                     # select_app <id> <channel>: that board runs 
   python3 - "$A/$id/firmware.json" "$G/public/c3/ch/$ch/firmware.json" "$id" <<'PY'
 import json, sys
 src, dst, app = sys.argv[1:]
+import datetime
 j = json.load(open(src)); j["app"] = app
+j["sel"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")   # chosen now: newer than a pick on the page
 json.dump(j, open(dst, "w"), indent=2)
 PY
   rm -f "$G/public/c3/ch/$ch/app.bin"

@@ -43,7 +43,7 @@ import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleTolk } from "./tolk.js";
-import { handleC3 } from "./c3.js";
+import { handleC3, c3Channel } from "./c3.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1030,6 +1030,9 @@ export default {
       if (path === "/news/today.json" || path === "/news/days/index.json") return await newsFile(request, env, url);
       // C3 boards (ERROR-LINK, esp32/C3Link): what each board runs, and the USB installer's files, fresh from the
       // deploy every time. The edge cache once handed out an old firmware.json / app.bin, and a board missed its update.
+      // A board's channel: the app chosen last, from the page or from the repo (src/c3.js c3Channel).
+      m = path.match(/^\/c3\/ch\/([a-z0-9_-]{1,16})\/firmware\.json$/);
+      if (m) return await c3Channel(request, env, url, m[1]);
       if (path.startsWith("/c3/ch/") || path.startsWith("/c3/apps/") || path === "/c3/apps.json" ||
           (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
 

@@ -7,9 +7,12 @@ Claude builds it, publishes it on error.blue, and the board installs it by itsel
 ```
 esp32/libraries/ErrorLink/   the part every C3 sketch carries: phone WiFi setup, updates, rollback, SAFE MODE
 esp32/C3Link/                the base app: shows the board name, IP, channel, build and READY FOR CODE
-tools/c3-fwpub.sh            build a sketch + publish it on a channel
+tools/c3-fwpub.sh            build a sketch as an app (public/c3/apps/<id>/), put an app on a channel
+public/c3/apps.json          the apps (error.blue/c3 lists them and can send one to a board)
 public/c3/flash/             the USB installer (error.blue/c3/flash), only needed once per board
-public/c3/ch/<channel>/      what boards on that channel run: app.bin + firmware.json
+public/c3/ch/<channel>/      which app boards on that channel run (firmware.json, "app" + "sel" time)
+src/c3.js                    /api/c3/status (what the boards say), /api/c3/select (send an app from the page),
+                             /c3/ch/<channel>/firmware.json (the page's pick or the repo's, whichever is newer)
 ```
 
 ## The first time (USB, once per board)
@@ -34,6 +37,15 @@ during PHONE SETUP skips it (the app runs without WiFi).
 - 3 crashes in a row of a build that was already kept: SAFE MODE (WiFi + updates only) until a fix is published
   or the power is cut.
 
+## Sending an app from the page
+
+error.blue/c3 lists the apps and the boards (live, from /api/c3/status). **SEND TO BOARD 1 / 2** under an app puts
+it on that board: the board picks it up at its next check (20 s) and the page follows the install (the board posts
+INSTALLING x% while it downloads, why an install failed, a build that was rolled back). A lock code guards it: the
+first send chooses it, kept as a salted hash in D1 (c3_lock); 8 wrong codes per 15 min per address. To reset a
+forgotten code: raise `LOCK_EPOCH` in src/c3.js, then the next send chooses a new one. The repo's pick
+(`c3-fwpub.sh --select`, stamped "sel") wins over the page's when it is newer, and the other way round.
+
 ## Writing a sketch for it (notes for Claude)
 
 ```cpp
@@ -57,6 +69,7 @@ void setup() {
 
 ```
 tools/c3-fwpub.sh path/to/Sketch [channel] "what's new"      # channel main = board 1, board2 = board 2
+tools/c3-fwpub.sh --select <app id> <channel>                 # an app that's built already onto a board
 git add public/c3 path/to/Sketch && git commit && git push      # Cloudflare deploys, boards install within ~20 s
 ```
 
