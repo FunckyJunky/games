@@ -254,6 +254,11 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   // the windows in the upper deck's sides (the drawing): this quad in (z, y), grown by SWR to round it; its front edge leans like the glass's edge
   const SWR = 0.1, SWQ = [[-9.87, 8.55], [-8.52, 8.55], [-8.52, 9.11], [-10.0, 8.98]];
   const tongueW = gz => TW1 + (TW0 - TW1) * Math.min(1, Math.max(0, (gz - TZT) / (TZE - TZT)));   // its half width along it (straight taper)
+  // the bridge floor's front edge (the drawing): it meets each wall where the glass comes down to the floor, bows a little aft toward the middle,
+  // and turns round a fillet into the walkway's side, which runs on straight to the old edge; between the walls and the walkway the floor is open
+  const ZWE = -GL / 2 + 0.98, FR = 0.35, FCX = TW0 + FR, FCZ = -GL / 2 + 1.16 - FR;
+  const edgeZ = ax => ax <= TW0 ? FCZ : ax <= FCX ? FCZ + Math.sqrt(Math.max(0, FR * FR - (ax - FCX) ** 2)) : FCZ + FR - (FCZ + FR - ZWE) * Math.min(1, (ax - FCX) / 1.52) ** 1.3;
+  const inCut = (gz, ax) => ax > TW0 && gz < edgeZ(ax) && gz > -GL / 2 - 0.5;
   // the nose body is hollow and open to the lower deck: its half width at a height (outer skin; -1: outside it), and the inner lining's
   const chinX = (gz, y) => { const t = (-GL / 2 - gz) / NL; if (t < 0 || t > 1) return -1; const c = nc(t); if (c < 1e-3) return -1; const ys = NY0 - (NY0 - y) / c; if (ys < HB) return -1; return skinX(-GL / 2, Math.min(ys, NY0)) * nwf(t); };
   const CNL = NL - 0.05, chinIn = (t, y) => { const c = nc(t), ys = NY0 - (NY0 - y) / Math.max(c, 1e-3); return ys < HB + T ? 0 : skinX(-GL / 2, Math.min(ys, NY0), true) * nwf(t); };   // (t along the nose, from the wall at -GL/2 + T)
@@ -547,7 +552,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           k += (NT + 1) * (nth + 1); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
         { const m = add(new THREE.Mesh(g, inW), true); m.customDepthMaterial = winDepth; blockers.push(m); }   // (the windows cut out of it)
-        box(2 * skinX(z0 + T, D2 - 0.15, true), 0.3, 0.2, beamM, 0, D2 - 0.16, -GL / 2 + T + 0.11);   // the header beam over the opening, carrying the bridge floor's edge
+        box(2 * TW0, 0.3, 0.2, beamM, 0, D2 - 0.16, -GL / 2 + T + 0.11);   // the header beam over the opening, under the walkway
         for (let i = 2; i <= 10; i += 4) { const t = i / 24, c = nc(t), w = nwf(t), z = z0 + T - CNL * t, pts = [], a1 = thAt(z0, NY0 - RD(tO(z)) / c, true);   // a few frames round the inside of the nose, up to the glass
           for (let j = 16; j >= 0; j--) { const [x, y] = sec(z0, a0 + (a1 - a0) * j / 16, true, -0.04); pts.push(V(-x * w, NY0 - (NY0 - y) * c, z)); }   // (up the left, under, up the right)
           for (let j = 1; j <= 16; j++) { const [x, y] = sec(z0, a0 + (a1 - a0) * j / 16, true, -0.04); pts.push(V(x * w, NY0 - (NY0 - y) * c, z)); } tube(pts, 0.04, trim); }
@@ -593,23 +598,30 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     /* ----- inside: two decks, empty but finished ----- */
     const half = (z, y) => skinX(z, y, true), za = -GL / 2 + T, zb = GL / 2 - T;
     const outline = (y, flip) => { const o = [], NZ = 64; for (let i = 0; i <= NZ; i++) { const z = za + (zb - za) * i / NZ; o.push(new THREE.Vector2(half(z, y), flip ? -z : z)); } for (let i = NZ; i >= 0; i--) { const z = za + (zb - za) * i / NZ; o.push(new THREE.Vector2(-half(z, y), flip ? -z : z)); } return new THREE.Shape(o); };
+    const frontEdge = (sx, y) => { const pts = [], xw = half(ZWE, y); for (let i = 1; i <= 14; i++) { const ax = xw + (FCX - xw) * i / 14; pts.push([sx * ax, edgeZ(ax)]); }   // from the wall in to the walkway, then along it to the old edge
+      for (let i = 1; i <= 10; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 10; pts.push([sx * (FCX + FR * Math.cos(a)), FCZ + FR * Math.sin(a)]); } pts.push([sx * TW0, TZE]); return pts; };
+    const outlineF = (y, flip) => { const o = [], NZ = 64; for (let i = 0; i <= NZ; i++) { const z = ZWE + (zb - ZWE) * i / NZ; o.push([half(z, y), z]); } for (let i = NZ; i >= 0; i--) { const z = ZWE + (zb - ZWE) * i / NZ; o.push([-half(z, y), z]); }
+      o.push(...frontEdge(-1, y)); o.push(...frontEdge(1, y).reverse()); return new THREE.Shape(o.map(([x, z]) => new THREE.Vector2(x, flip ? -z : z))); };   // (the bridge floor and the lower deck's ceiling under it: open in front, round the walkway)
     const well = flip => { const f = flip ? -1 : 1, p = new THREE.Path(); p.moveTo(SW.x0, f * SW.zt); p.lineTo(SW.x1, f * SW.zt); p.lineTo(SW.x1, f * SW.zb); p.lineTo(SW.x0, f * SW.zb); p.closePath(); return p; };
     { const sh = outline(D1 + 0.02, true), c = new THREE.Path(); c.absarc(0, -HZ, HR + 0.01, 0, Math.PI * 2, true); sh.holes.push(c);   // the lower deck, open over the hatch trunk
       const d1 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 24).rotateX(-Math.PI / 2), deckM)); d1.position.y = D1; d1.receiveShadow = true; }
     { // in the nose the bridge floor is only the walkway (no ledges along the glass): from the deck's front edge out over the chin
       const arc = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, k) => { const a = a0 + (a1 - a0) * k / n; return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; });
-      const walk = [...arc(-(TW0 + TRF), TZE - TRF, TRF, Math.PI / 2, 0), ...arc(-(TW1 - TRE), TZT + TRE, TRE, Math.PI, 1.5 * Math.PI), ...arc(TW1 - TRE, TZT + TRE, TRE, 1.5 * Math.PI, 2 * Math.PI), ...arc(TW0 + TRF, TZE - TRF, TRF, Math.PI, Math.PI / 2)];   // (x, z)
+      const walk = [[-TW0, TZE], ...arc(-(TW1 - TRE), TZT + TRE, TRE, Math.PI, 1.5 * Math.PI), ...arc(TW1 - TRE, TZT + TRE, TRE, 1.5 * Math.PI, 2 * Math.PI), [TW0, TZE]];   // (x, z)
       const sh = new THREE.Shape(); walk.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();   // (closed straight across along the deck's edge)
       const lm = deckM.clone(); lm.side = THREE.DoubleSide; const nf = add(new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), lm)); nf.position.y = D2 + 0.002; nf.receiveShadow = true;
       tube(walk.map(([x, z]) => V(x, D2 + 0.01, z)), 0.03, trim);   // a metal edge round the walkway
-      for (const sx of [-1, 1]) tube([V(sx * (TW0 + TRF), D2 + 0.01, TZE), V(sx * (half(TZE, D2 + 0.02) - 0.03), D2 + 0.01, TZE)], 0.03, trim);   // and along the deck's edge either side of it
+      for (const sx of [-1, 1]) { const fe = frontEdge(sx, D2 + 0.02); fe.unshift([sx * (half(ZWE, D2 + 0.02) - 0.02), ZWE]);   // and along the deck's new edge either side of it: a trim, and a deep edge beam under it
+        tube(fe.map(([x, z]) => V(x, D2 + 0.01, z)), 0.03, trim);
+        const pos = [], idx = []; fe.forEach(([x, z], i) => { pos.push(x, D2 + 0.015, z, x, D2 - 0.29, z); if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i, 2 * i + 1, 2 * i - 1); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const bm = beamM.clone(); bm.side = THREE.DoubleSide; add(new THREE.Mesh(g, bm), true); }
       for (const sx of [-1, 1]) beam(V(sx * (TW0 - 0.14), D2 - 0.13, -GL / 2 + T / 2), V(sx * (TW1 - 0.12), D2 - 0.13, TZT + 0.1), 0.1, 0.22, beamM);   // the walkway's two beams, off the header
       box(2 * (TW1 - 0.12) + 0.1, 0.18, 0.1, beamM, 0, D2 - 0.11, TZT + 0.12); }   // and the one across its end
     { const N = 12, pts = []; for (let i = 0; i <= N; i++) { const t = CHT * i / N, w = chinIn(t, D1 + 0.02) - 0.03; pts.push([Math.max(0.02, w), -(-GL / 2 + T + 0.03 - CNL * t)]); }   // the lower deck runs on into the nose body
       const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); for (let i = pts.length - 1; i >= 0; i--) sh.lineTo(-pts[i][0], pts[i][1]);
       const cf = add(new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), deckM)); cf.position.y = D1 + 0.003; cf.receiveShadow = true; }
-    { const sh = outline(D2 + 0.02, true); sh.holes.push(well(true)); const d2 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2), deckM)); d2.position.y = D2; d2.receiveShadow = true; }
-    { const sh = outline(D2 - 0.04, false); sh.holes.push(well(false)); const c = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(Math.PI / 2), inMat)); c.position.y = D2 - 0.04; }   // the lower deck's ceiling
+    { const sh = outlineF(D2 + 0.02, true); sh.holes.push(well(true)); const d2 = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2), deckM)); d2.position.y = D2; d2.receiveShadow = true; }
+    { const sh = outlineF(D2 - 0.04, false); sh.holes.push(well(false)); const c = add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 1).rotateX(Math.PI / 2), inMat)); c.position.y = D2 - 0.04; }   // the lower deck's ceiling
     // the upper deck's floor beams, one on every frame, cut at the stairwell and carried by trimmers round it
     for (let k = 1; k < GL / FP; k++) {
       const z = -GL / 2 + k * FP, w = half(z, D2 - 0.17) - 0.02, cut = z > SW.zt + 0.05 && z < SW.zb - 0.05, x0 = cut ? SW.x1 : -w;
@@ -640,7 +652,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     }
     // a metal edge where each floor meets the wall, and a handrail along both walls of both decks
     for (const y0 of [D1, D2]) for (const sx of [-1, 1]) {
-      const edge = [], rail = [], N = 40; for (let i = 0; i <= N; i++) { const z = za + 0.2 + (zb - za - 0.4) * i / N; edge.push(V(sx * (half(z, y0 + 0.02) - 0.06), y0 + 0.03, z)); const zr = -GL / 2 + 1.3 + (GL - 2.6) * i / N; rail.push(V(sx * (half(zr, y0 + 1.0) - 0.1), y0 + 1.0, zr)); }
+      const edge = [], rail = [], N = 40; for (let i = 0; i <= N; i++) { const z = za + 0.2 + (zb - za - 0.4) * i / N; if (y0 === D1 || z > ZWE + 0.06) edge.push(V(sx * (half(z, y0 + 0.02) - 0.06), y0 + 0.03, z)); const zr = -GL / 2 + 1.3 + (GL - 2.6) * i / N; rail.push(V(sx * (half(zr, y0 + 1.0) - 0.1), y0 + 1.0, zr)); }
       tube(edge, 0.035, trim); tube(rail, 0.03, chrome);
       for (let k = 1; k < GL / FP; k += 2) { const z = -GL / 2 + k * FP; const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6).rotateZ(Math.PI / 2), chrome)); post.position.set(sx * (half(z, y0 + 1.0) - 0.05), y0 + 1.0, z); }
     }
@@ -649,6 +661,62 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const ceil = HB + 2 * GB - T - 0.04;
     box(0.22, 0.03, zA - zF - 0.6, glow, 0, ceil, (zA + zF) / 2);
     for (let z = -GL / 2 + 8; z < GL / 2 - 1.5; z += 3.2) for (const sx of [-1, 1]) { const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), glow)); dl.position.set(sx * 1.3, HB + 2 * gB(z) - T - 0.07, z); }
+    /* ----- services along the upper deck (the drawing): on each wall a loom of cables clipped every half frame, with junction boxes and conduits
+             up from them; above the walls, where they curve into the ceiling, three pipes (lagged, green, copper) on hangers, flanged at the frames,
+             a valve and a gauge, coming out of the wall at the front and going down into the deck at the back; a cable tray each side of the
+             ceiling's light strip; at the main frames the green pipe crosses over the ceiling ----- */
+    { const z0 = -GL / 2 + 3.05, zW1 = GL / 2 - 2.6, thY = y => thAt(0, y, true), ceilY = z => HB + 2 * gB(z) - T;
+      const onL = (z, th, d, sx) => { const [x, y] = sec(z, th, true, -d); return V(sx * x, y, z); };   // d in from the lining, at the section's angle th
+      const M = (c, m, r) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
+      const lagM = M(0xcfd0ca, 0.02, 0.92), greenM = M(0x3f6e4c, 0.3, 0.5), copperM = M(0xb87333, 0.85, 0.32), brkM = M(0x41464c, 0.55, 0.5), boxM = M(0x8c939a, 0.4, 0.5), redV = M(0xc22a1e, 0.3, 0.45), yelM = M(0xe0b52a, 0.2, 0.6);
+      const cabM = [0x1c1c1c, 0xb3241c, 0xe0b52a, 0x2f5f9e, 0x262626, 0xd8d8d4, 0xd8722a].map(c => M(c, 0.05, 0.6));
+      const pt = (pts, r, mat, rs = 12) => add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(12, pts.length * 2), r, rs), mat));
+      const frames = []; for (let k = 1; k < GL / FP; k++) frames.push(-GL / 2 + k * FP);
+      const disc = (P, r, len, mat) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16).rotateX(Math.PI / 2), mat)); m.position.copy(P); return m; };
+      for (const sx of [-1, 1]) {
+        // the pipes above the wall: [height amidships, d in from the lining, radius, material, where it goes down at the back]
+        const PIPES = [[D2 + 2.02, 0.17, 0.055, lagM, GL / 2 - 2.2], [D2 + 2.26, 0.15, 0.032, greenM, GL / 2 - 1.95], [D2 + 2.42, 0.125, 0.02, copperM, GL / 2 - 1.75]];
+        for (const [y0, d, r, mat, zd] of PIPES) { const th = thY(y0), pts = [onL(z0 - 0.3, th, -0.02, sx), onL(z0 - 0.18, th, d * 0.7, sx)];
+          for (let z = z0; z <= zd - 0.35; z += 0.4) pts.push(onL(z, th, d, sx));
+          const dd = d + 0.09, top = onL(zd, th, dd, sx); pts.push(onL(zd - 0.18, th, d + 0.03, sx), top);   // the bend down, stood off the wall to clear the handrail
+          for (let j = 1; j <= 8; j++) { const y = top.y - (top.y - D2 + 0.05) * j / 8; pts.push(V(sx * (skinX(zd, Math.max(D2 + 0.02, y), true) - dd), y, zd)); }
+          pt(pts, r, mat);
+          const fl = add(new THREE.Mesh(new THREE.CylinderGeometry(r + 0.03, r + 0.035, 0.03, 16), brkM)); fl.position.set(sx * (skinX(zd, D2 + 0.02, true) - dd), D2 + 0.015, zd);   // its flange on the deck
+          disc(onL(z0 - 0.2, th, 0.005, sx), r + 0.03, 0.02, brkM).rotation.y = sx * 1.4;   // and the one where it leaves the wall
+          for (const zf of frames) { if (zf < z0 || zf > zd - 0.4) continue; const zc = zf + 0.14, P = onL(zc, th, d, sx);
+            rod(onL(zc, th, 0.0, sx), P, 0.011, brkM); const ring = add(new THREE.Mesh(new THREE.TorusGeometry(r + 0.008, 0.008, 6, 18), brkM)); ring.position.copy(P);   // a hanger beside each frame
+            if (mat === lagM) disc(onL(zf - 0.25, th, d, sx), r + 0.005, 0.04, trim);   // bands on the lagging
+            else if (Math.round((zf + GL / 2) / FP) % 2 === 0) { disc(onL(zf - 0.3, th, d, sx), r + 0.022, 0.025, mat === greenM ? redV : brkM); disc(onL(zf - 0.33, th, d, sx), r + 0.022, 0.025, mat === greenM ? redV : brkM); } } }   // flanged joints
+        // a valve on the green pipe and a gauge on the lagged one
+        { const zv = sx > 0 ? 2.4 : -2.4, th = thY(D2 + 2.26), P = onL(zv, th, 0.15, sx), Q = onL(zv, th, 0.33, sx); Q.y -= 0.1;
+          const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), greenM)); b.position.copy(P); rod(P, Q, 0.012, chrome);
+          const w = add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 8, 24), redV)); w.position.copy(Q); w.lookAt(P); for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.008, 0.008), redV); sp.rotation.z = i * Math.PI / 3; w.add(sp); }
+          const tg = onL(zv + 0.6, thY(D2 + 2.02), 0.17, sx), tq = onL(zv + 0.6, thY(D2 + 1.9), 0.3, sx); rod(tg, tq, 0.008, copperM);
+          const gg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.022, 20), brkM)); gg.position.copy(tq); gg.lookAt(V(0, tq.y - 0.4, zv + 0.6)); gg.rotateX(Math.PI / 2);
+          const face = new THREE.Mesh(new THREE.CircleGeometry(0.035, 20), new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.6 })); face.position.y = 0.012; face.rotation.x = -Math.PI / 2; gg.add(face);
+          const nd = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.002, 0.028), blackM); nd.position.set(0.006, 0.014, -0.006); nd.rotation.y = 0.8; gg.add(nd); }
+        // the loom on the wall: two layers of cables, sagging a little between their clips
+        const yW = D2 + 1.5, zc0 = z0 + 0.15, sag = z => { const f = (((z - zc0) / 0.8) % 1 + 1) % 1; return 0.012 * Math.sin(Math.PI * f); };
+        const CAB = [[-0.045, 0.115, 0], [-0.015, 0.115, 1], [0.015, 0.115, 2], [0.045, 0.115, 3], [-0.03, 0.145, 4], [0, 0.145, 5], [0.03, 0.145, 6]];
+        for (const [dy, d, c] of CAB) { const th = thY(yW + dy), pts = []; for (let z = zc0; z <= zW1 + 0.001; z += 0.1) { const q = onL(z, th, d, sx); q.y -= sag(z); pts.push(q); } pt(pts, 0.011, cabM[c], 6); }
+        for (let z = zc0; z <= zW1 + 0.001; z += 0.8) { const q = onL(z, thY(yW), 0.0, sx); box(0.19, 0.13, 0.026, brkM, sx * (Math.abs(q.x) - 0.095), yW, z); }   // the clips
+        const JB = sx > 0 ? [zc0, -1.3, 4.9, zW1] : [zc0, -4.7, 7.7, zW1];   // junction boxes, at the ends and two along it; a conduit up from each into the ceiling
+        for (const zj of JB) { const q = onL(zj, thY(yW), 0, sx); box(0.22, 0.34, 0.38, boxM, sx * (Math.abs(q.x) - 0.11), yW + 0.02, zj, true); box(0.012, 0.28, 0.32, brkM, sx * (Math.abs(q.x) - 0.226), yW + 0.02, zj);
+          box(0.01, 0.06, 0.09, yelM, sx * (Math.abs(q.x) - 0.233), yW + 0.12, zj);
+          const cp = []; for (let j = 0; j <= 10; j++) cp.push(onL(zj, thY(yW + 0.19) + (Math.PI / 2 - 0.06 - thY(yW + 0.19)) * j / 10, 0.078, sx)); cp.push(onL(zj, Math.PI / 2 - 0.03, -0.02, sx)); pt(cp, 0.017, brkM, 8);
+          for (const j of [3, 6]) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12), chrome)); c.position.copy(cp[j]); c.lookAt(cp[j + 1]); } }
+        // a cable tray under the ceiling, beside the light strip
+        { const xt = sx * 0.72, yT = z => ceilY(z) - 0.18, zt0 = z0, zt1 = GL / 2 - 1.2, N = 40, at = (x, dy) => { const p = []; for (let i = 0; i <= N; i++) { const z = zt0 + (zt1 - zt0) * i / N; p.push(V(x, yT(z) + dy, z)); } return p; };
+          for (const ex of [-0.11, 0.11]) pt(at(xt + ex, 0.02), 0.011, brkM, 6);
+          for (let z = zt0; z <= zt1; z += 0.3) box(0.24, 0.012, 0.025, brkM, xt, yT(z), z);
+          [[-0.06, 1], [-0.025, 0], [0.01, 3], [0.045, 5], [0.075, 0]].forEach(([ex, c]) => pt(at(xt + ex, 0.018), 0.012, cabM[c], 6));
+          for (const zf of frames) { if (zf < zt0 || zf > zt1) continue; const z = zf + 0.16; for (const ex of [-0.12, 0.12]) rod(V(xt + ex, yT(z) - 0.01, z), V(xt + ex, ceilY(z) + 0.02, z), 0.007, brkM); box(0.3, 0.018, 0.035, brkM, xt, yT(z) - 0.02, z); } }
+      }
+      // over the top at each main frame, the green pipe crosses from one wall to the other (a tee on each run)
+      for (const zm of MAIN) { const z = zm + 0.32, t2 = thY(D2 + 2.26), pts = []; for (let j = 0; j <= 24; j++) { const u = j / 24, th = t2 + (Math.PI - 2 * t2) * u, d = 0.15 - 0.055 * Math.sin(Math.PI * u); const [x, y] = sec(z, th, true, -d); pts.push(V(x, y, z)); }
+        pt(pts, 0.03, greenM); for (const q of [pts[0], pts[24]]) { const te = add(new THREE.Mesh(new THREE.SphereGeometry(0.046, 14, 10), greenM)); te.position.copy(q); }
+        for (const j of [6, 12, 18]) rod(pts[j], (() => { const th = t2 + (Math.PI - 2 * t2) * j / 24, [x, y] = sec(z, th, true, 0); return V(x, y, z); })(), 0.009, brkM); }
+    }
     // the stair: 14 steps against a partition on the left, rising toward the nose; railings round the well upstairs
     { const n = 14, rise = (D2 - D1) / n, run = (SW.zb - SW.zt) / n, w = SW.x1 - SW.x0, cx = (SW.x0 + SW.x1) / 2;
       for (let i = 0; i < n; i++) { const top = D1 + (i + 1) * rise, z = SW.zb - (i + 0.5) * run;
@@ -1441,7 +1509,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     if (gz < -GL / 2 + T + 0.05 && gz > CHZ && ax < chinIn((-GL / 2 + T - Math.min(gz, -GL / 2 + T)) / CNL, D1 + 0.02)) t(D1);   // the lower deck, on into the nose body (overlapping the deck, no gap at the seam)
     if (Math.abs(gz) < GL / 2 && ax < gA(gz)) {
       if (Math.hypot(gx, gz - HZ) > HR - 0.05) t(D1); else if (hatch.open < 0.85) t(HB + 0.08);   // over the hatch: down in its trunk on the door, or the ladder once it is open
-      if (inStair(gz, gx)) t(stairH(gz)); else t(D2); if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
+      if (inStair(gz, gx)) t(stairH(gz)); else if (!inCut(gz, ax)) t(D2); if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
     if (gz <= -GL / 2 && gz > TZT && ax < tongueW(gz)) t(D2);   // the walkway out into the nose
     if (gz >= GL / 2 - T - 0.05 && gz < GL / 2 + TL * 0.97 && ax < skinX(GL / 2, D2 + 0.02, true) * TCW(Math.max(0, gz - GL / 2) / TL) - 0.02) t(D2);   // the upper deck, on into the tail
     if (cargo.open > 0.97 && gz >= GL / 2 && gz < GL / 2 + RUN && ax < OW / 2) t(D1 * (1 - (gz - GL / 2) / RUN));                                        // the ramp
@@ -1505,9 +1573,10 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           const lim = gz2 < -GL / 2 + T && inNose ? Math.min(Math.max(0.3, skinX(-GL / 2 + T, yb, true) - m), cl) : Math.max(0.3, skinX(gz2, yb, true) - m), back = !up && cargo.open > 0.97 && Math.abs(q2.v) < OW / 2 - 0.1;
           const lad = who === 'walk' && hatch.open > 0.85 && Math.abs(q2.v) < 0.7 && g2 - 1 < D1 - 0.2;   // on the ladder or in the trunk: no wall ahead
           let nv = Math.max(-lim, Math.min(lim, q2.v)), nu = GZ + Math.max(lad ? LZ0 - LR - 1 : inNose ? nz : upW ? TZT : -GL / 2 + T + m, Math.min(back ? gz2 : upW ? GL / 2 + TL * 0.55 : GL / 2 - T - m, gz2));   // (upstairs as far into the tail as you can stand up)
-          if (upW && nu - GZ < TZE + 0.15) {   // past the opening's edge: stop there, or stay on the walkway, whichever is nearer
+          const ez = edgeZ(Math.abs(nv)) + 0.15;
+          if (upW && nu - GZ < ez) {   // past the floor's front edge: stop there, or stay on the walkway, whichever is nearer
             const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, -GL / 2 + 0.05, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
-            if (TZE + 0.15 - z <= Math.hypot(tx - nv, tz - z)) nu = GZ + TZE + 0.15; else { nu = GZ + tz; nv = tx; } }
+            if (ez - z <= Math.hypot(tx - nv, tz - z)) nu = GZ + ez; else { nu = GZ + tz; nv = tx; } }
           if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
           if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
             const top = HB + 2 * gB(gz2) - T - 0.2; if (g2 > top) { p.y = C.y + 0.05 + top; hit = true; }
