@@ -277,6 +277,9 @@ class MusServerCallbacks : public NimBLEServerCallbacks {
     amsSetupAt = millis() + 800;
     musSetLink(2);
     NimBLEDevice::startSecurity(ci.getConnHandle());  // the iPhone asks "Pair?" the first time
+    // a slower beat for the link (45-75 ms, not the iPhone's 15-30): the song's words need little, and on the C3 one
+    // radio does both Bluetooth and WiFi: a busy Bluetooth link left the WiFi (updates, this page) without air
+    s->updateConnParams(ci.getConnHandle(), 36, 60, 0, 500);
     Serial.printf("Music: the iPhone connected (%s)\n", ci.getAddress().toString().c_str());
   }
   void onDisconnect(NimBLEServer *s, NimBLEConnInfo &ci, int reason) override {
@@ -287,7 +290,7 @@ class MusServerCallbacks : public NimBLEServerCallbacks {
     Serial.printf("Music: the iPhone left (reason %d)\n", reason);
   }
   void onAuthenticationComplete(NimBLEConnInfo &ci) override {
-    Serial.printf("Music: pairing %s\n", ci.isEncrypted() ? "done" : "failed: forget LED MATRIX on the iPhone and pair again");
+    Serial.printf("Music: pairing %s\n", ci.isEncrypted() ? "done" : "failed: forget C3 MUSIC on the iPhone and pair again");
   }
 };
 MusServerCallbacks musServerCallbacks;
