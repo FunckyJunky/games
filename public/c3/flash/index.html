@@ -28,17 +28,29 @@
   You only need this once: after that the board gets new code from error.blue by itself, over WiFi.</p>
   <ol>
     <li>Plug the board into this computer with a USB-C cable that carries data (not a charge-only cable).</li>
-    <li>Press INSTALL and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx).</li>
+    <li>Press the INSTALL button for this board (<b>BOARD 1</b> or <b>BOARD 2</b>, below) and pick its port
+      (<i>USB JTAG/serial debug unit</i>, or COMx).</li>
     <li>Choose to erase the board when asked. It restarts and the screen says <b>PHONE SETUP</b>.</li>
     <li>On your phone, join the WiFi <b>ERROR-LINK-XXXX</b> (the name is on the little screen). The setup page opens by itself,
       or open <b>192.168.4.1</b>.</li>
     <li>Tap your WiFi, type the password, SAVE. The screen shows <b>WIFI OK</b>, then <b>READY FOR CODE</b>.</li>
   </ol>
+  <div class="box">
+    <b>Which board is this?</b> Each board gets its own code from error.blue: BOARD 1 listens on channel <b>main</b>,
+    BOARD 2 on channel <b>board2</b>. Install each board once with its own button.
+  </div>
   <p>
     <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="btn">INSTALL ERROR-LINK</button>
+      <button slot="activate" class="btn">INSTALL AS BOARD 1</button>
       <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </p>
+  <p>
+    <esp-web-install-button manifest="manifest2.json">
+      <button slot="activate" class="btn">INSTALL AS BOARD 2</button>
+      <span slot="unsupported">&nbsp;</span>
+      <span slot="not-allowed">&nbsp;</span>
     </esp-web-install-button>
   </p>
   <div class="box dim">
@@ -46,8 +58,8 @@
     After installing, press RST once to start it.
   </div>
   <h2>AFTER THAT</h2>
-  <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (channel <b>main</b> unless you
-  change it). When new code is there, it restarts, shows UPDATING with a progress bar, and runs the new code.</p>
+  <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (BOARD 1: <b>main</b>,
+  BOARD 2: <b>board2</b>; the setup page shows it and can change it). When new code is there, it restarts, shows UPDATING with a progress bar, and runs the new code.</p>
   <p>New code that crashes, or can't reach error.blue, goes back to the code before it at the next restart. Code that crashes
   3 times in a row starts in SAFE MODE and waits for a fix. Hold <b>BOOT for 3 seconds</b> any time to change the WiFi.</p>
 </main>

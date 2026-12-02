@@ -4,6 +4,10 @@
 //    The same requests as the matrix (/fs /fw /fx /fset /mf /a /stop), so LOG-CUBE can feed it too (its IP).
 //  - BOOT: click = a log on the fire (or light it), double-click = poke. Hold 3 s = WiFi setup (ErrorLink).
 //  - the OLED: the fire in small, fuel, heat, wood, the page's address.
+//  - the same page at https://error.blue/c3/fire/ (USE THE MICROPHONE on the board's page goes there): blow on the
+//    phone's microphone. Its requests reach the board through error.blue's Home Front relay (relay.h).
+//  - campfire types (SC_...: campfire, teepee, log cabin, stone ring, fire bowl, hearth, bonfire, candle, torch,
+//    gas stove) and 14 flame types (fire_sim.h).
 // Carries ErrorLink: new code comes from error.blue (esp32/C3Link/README.md). Libraries: FastLED, U8g2.
 #include <ErrorLink.h>
 #include <FastLED.h>
@@ -11,8 +15,13 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
+#include <WiFi.h>                // these before fire_sim.h: its W / H would clash with their templates
+#include <WiFiClientSecure.h>
+#include <ArduinoJson.h>
+#include "esp_mac.h"
 #include "fire_sim.h"
 #include "fire_page.h"
+#include "relay.h"
 
 #define LED_PIN     3          // the panel's DIN
 #define BTN         9          // BOOT, pressed = LOW
@@ -29,6 +38,7 @@ uint8_t orient = 1;            // bits: 1 mirrored left-right (the matrix's pane
 bool lit = true;
 float fps = 0.f;
 uint32_t stepUs = 0;           // how long a frame's fire takes (us), for /fs and the serial log
+char homeCode[13] = "";        // the relay's home code (made up once, kept): only who knows it reaches this fire
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5);
 WebServer web(80);
@@ -69,14 +79,24 @@ void loadCfg() {
   cfg.logs = prefs.getBool("logs", true);
   cfg.keep = prefs.getBool("keep", true);
   orient = prefs.getUChar("orient", 1);
+  cfg.scene = prefs.getUChar("scene", 0);
+  if (cfg.scene >= SC_N) cfg.scene = 0;
+  if (cfg.fcolor >= FIRE_COLS) cfg.fcolor = 0;
+  if (!prefs.getString("home", homeCode, sizeof(homeCode))) homeCode[0] = 0;
   prefs.end();
+  if (strlen(homeCode) < 6) {                     // the first start: a home code of its own
+    static const char A[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    for (int i = 0; i < 8; i++) homeCode[i] = A[esp_random() % (sizeof(A) - 1)];
+    homeCode[8] = 0;
+    prefs.begin("campfire", false); prefs.putString("home", homeCode); prefs.end();
+  }
 }
 void saveCfg() {
   prefs.begin("campfire", false);
   prefs.putUChar("flame", cfg.flame); prefs.putUChar("embers", cfg.embers); prefs.putUChar("wind", cfg.wind);
   prefs.putUChar("flicker", cfg.flicker); prefs.putUChar("glow", cfg.glow); prefs.putUChar("fbright", cfg.fbright);
   prefs.putUChar("burn", cfg.burn); prefs.putUChar("fcolor", cfg.fcolor); prefs.putBool("logs", cfg.logs);
-  prefs.putBool("keep", cfg.keep); prefs.putUChar("orient", orient);
+  prefs.putBool("keep", cfg.keep); prefs.putUChar("orient", orient); prefs.putUChar("scene", cfg.scene);
   prefs.end();
 }
 
@@ -103,11 +123,27 @@ void throwOn(uint8_t k) {                       // as webFireWood on the matrix:
 }
 
 // ------------------------------------------------------------------ the page's requests (as the matrix's)
-int argInt(const char *k, int lo, int hi, int d) {
-  if (!web.hasArg(k)) return d;
-  int v = web.arg(k).toInt();
-  return v < lo ? lo : (v > hi ? hi : v);
-}
+// One dispatcher for both ways in: the board's web server and error.blue's relay. q is the query ("a=1&b=2").
+struct Q {
+  String q;
+  bool has(const char *k) const { return find(k) >= 0; }
+  int find(const char *k) const {
+    int kl = strlen(k), at = 0;
+    while (at <= (int)q.length()) {
+      int amp = q.indexOf('&', at);
+      if (amp < 0) amp = q.length();
+      if (amp - at >= kl && q.substring(at, at + kl) == k && (amp - at == kl || q[at + kl] == '=')) return at + kl + 1;
+      at = amp + 1;
+    }
+    return -1;
+  }
+  int i(const char *k, int lo, int hi, int d) const {
+    int at = find(k);
+    if (at < 0 || at > (int)q.length()) return d;
+    int v = q.substring(at).toInt();
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+};
 String fireJson() {
   uint32_t now = millis();
   long sleep = cfg.sleepAt ? (long)((int32_t)(cfg.sleepAt - now) / 1000) : -1;
@@ -115,60 +151,21 @@ String fireJson() {
   float burnMin = BURN_MIN[(cfg.burn < 1 ? 5 : cfg.burn > 10 ? 10 : cfg.burn) - 1];
   int left = cfg.keep && !fire.dying ? -1 : (int)(fmaxf(0.f, fire.fuel + fire.pend - 0.12f) * burnMin + 0.5f);
   unsigned heat = (unsigned)(fire.dying && fire.fuel < 0.05f ? 60 + fire.fuel * 2000.f : 180 + fminf(fire.fuel, 1.3f) * 480.f + fire.flare * 200.f);
-  char b[600];
+  char b[700];
   snprintf(b, sizeof(b),
            "{\"app\":%u,\"fuel\":%u,\"heat\":%u,\"left\":%d,\"on\":%lu,\"sleep\":%ld,\"sleepMin\":%u,\"dying\":%s,\"flame\":%u,"
            "\"embers\":%u,\"wind\":%u,\"flicker\":%u,\"glow\":%u,\"fbright\":%u,\"burn\":%u,\"fcolor\":%u,\"logs\":%s,\"keep\":%s,"
-           "\"wood\":%u,\"mm\":%u,\"toast\":%u,\"mmlast\":%u,\"mmn\":%u,\"perfect\":%u,\"orient\":%u,\"fps\":%.1f,\"us\":%lu}",
+           "\"wood\":%u,\"mm\":%u,\"toast\":%u,\"mmlast\":%u,\"mmn\":%u,\"perfect\":%u,\"orient\":%u,\"scene\":%u,"
+           "\"rid\":\"%s\",\"home\":\"%s\",\"relay\":%s,\"fps\":%.1f,\"us\":%lu}",
            lit ? 5u : 0u, lit ? (unsigned)(fire.fuel * 100.f + 0.5f) : 0u, lit ? heat : 0u, left,
            lit ? (unsigned long)((now - fire.litAt) / 1000) : 0ul, sleep, cfg.sleepMin, fire.dying ? "true" : "false",
            cfg.flame, cfg.embers, cfg.wind, cfg.flicker, cfg.glow, cfg.fbright, cfg.burn, cfg.fcolor,
            cfg.logs ? "true" : "false", cfg.keep ? "true" : "false", fire.woodTotal, fire.mm,
-           (unsigned)(fminf(fire.toast, 1.5f) * 100.f), fire.mmLast, fire.mmCount, fire.mmPerfect, orient, fps, (unsigned long)stepUs);
+           (unsigned)(fminf(fire.toast, 1.5f) * 100.f), fire.mmLast, fire.mmCount, fire.mmPerfect, orient, cfg.scene,
+           relayId, homeCode, relayUp ? "true" : "false", fps, (unsigned long)stepUs);
   return String(b);
 }
-void sendJson(const String &s) {
-  web.sendHeader("Cache-Control", "no-store");
-  web.send(200, "application/json", s);
-}
-void webPage() { web.sendHeader("Cache-Control", "no-store"); web.send_P(200, "text/html; charset=utf-8", FIRE_PAGE); }
-void webState() { sendJson(fireJson()); }
-void webWood() {                                // /fw?w=0-7
-  int k = argInt("w", 0, WOOD_N - 1, -1);
-  if (k >= 0) throwOn((uint8_t)k);
-  sendJson(fireJson());
-}
-void webAction() {                              // /fx?poke=1 | blow=1[&s=1-100&d=-100..100] | mm=1
-  if (web.hasArg("poke")) cfg.pokes++;
-  if (web.hasArg("blow")) {
-    cfg.blowUntil = millis() + 450;
-    cfg.blowStr = (uint8_t)argInt("s", 1, 100, 75);
-    cfg.blowDir = (int8_t)argInt("d", -100, 100, 0);
-  }
-  if (web.hasArg("mm") && lit) cfg.mmRev++;
-  sendJson(fireJson());
-}
-void webSet() {                                 // /fset?flame=&embers=&...&sleep=(minutes)&orient=0-7
-  cfg.flame = (uint8_t)argInt("flame", 1, 10, cfg.flame);
-  cfg.embers = (uint8_t)argInt("embers", 0, 10, cfg.embers);
-  cfg.wind = (uint8_t)argInt("wind", 0, 10, cfg.wind);
-  cfg.flicker = (uint8_t)argInt("flicker", 0, 10, cfg.flicker);
-  cfg.glow = (uint8_t)argInt("glow", 0, 10, cfg.glow);
-  cfg.fbright = (uint8_t)argInt("fbright", 1, 10, cfg.fbright);
-  cfg.burn = (uint8_t)argInt("burn", 1, 10, cfg.burn);
-  cfg.fcolor = (uint8_t)argInt("fcolor", 0, FIRE_COLS - 1, cfg.fcolor);
-  cfg.logs = argInt("logs", 0, 1, cfg.logs ? 1 : 0) != 0;
-  cfg.keep = argInt("keep", 0, 1, cfg.keep ? 1 : 0) != 0;
-  orient = (uint8_t)argInt("orient", 0, 7, orient);
-  if (web.hasArg("sleep")) {
-    int m = argInt("sleep", 0, 240, 0);
-    cfg.sleepMin = (uint8_t)m;
-    cfg.sleepAt = m ? (millis() + (uint32_t)m * 60000u) | 1u : 0;
-  }
-  saveCfg();
-  sendJson(fireJson());
-}
-void webFrame() {                               // /mf: the LEDs now, 6 hex digits each, as the matrix's
+String frameJson() {                            // /mf: the LEDs now, 6 hex digits each, as the matrix's
   static const char HX[] = "0123456789abcdef";
   String s;
   s.reserve(W * H * 6 + 40);
@@ -180,28 +177,92 @@ void webFrame() {                               // /mf: the LEDs now, 6 hex digi
     s += buf;
   }
   s += "\"}";
-  sendJson(s);
+  return s;
 }
-void webApp() {                                 // /a?app=5 lights it, app=0 puts it out
-  if (argInt("app", 0, 99, 5) == 5) lightFire(); else putOut();
-  sendJson(fireJson());
+// path "/fx?poke=1": the answer's JSON, status 200 (or 404 and "")
+String handleReq(const String &path, int &status) {
+  int qm = path.indexOf('?');
+  String p = qm < 0 ? path : path.substring(0, qm);
+  Q q{qm < 0 ? String("") : path.substring(qm + 1)};
+  status = 200;
+  if (p == "/fs") return fireJson();
+  if (p == "/mf") return frameJson();
+  if (p == "/fw") {                             // /fw?w=0-7: throw a piece of wood on
+    int k = q.i("w", 0, WOOD_N - 1, -1);
+    if (k >= 0) throwOn((uint8_t)k);
+    return fireJson();
+  }
+  if (p == "/fx") {                             // /fx?poke=1 | blow=1[&s=1-100 hard &d=-100..100 side &f=0-100 pitch &h=ms &p=1 new breath] | mm=1
+    if (q.has("poke")) { lightFire(); cfg.pokes++; }
+    if (q.has("blow")) {
+      cfg.blowUntil = millis() + (uint32_t)q.i("h", 100, 1000, 450);
+      cfg.blowStr = (uint8_t)q.i("s", 1, 100, 75);
+      cfg.blowDir = (int8_t)q.i("d", -100, 100, 0);
+      cfg.blowHiss = (uint8_t)q.i("f", 0, 100, 50);
+      if (q.i("p", 0, 1, 0)) cfg.puffs++;
+    }
+    if (q.has("mm") && lit) cfg.mmRev++;
+    return fireJson();
+  }
+  if (p == "/fset") {                           // /fset?flame=&embers=&...&scene=0-9&orient=0-7&sleep=(minutes)
+    cfg.flame = (uint8_t)q.i("flame", 1, 10, cfg.flame);
+    cfg.embers = (uint8_t)q.i("embers", 0, 10, cfg.embers);
+    cfg.wind = (uint8_t)q.i("wind", 0, 10, cfg.wind);
+    cfg.flicker = (uint8_t)q.i("flicker", 0, 10, cfg.flicker);
+    cfg.glow = (uint8_t)q.i("glow", 0, 10, cfg.glow);
+    cfg.fbright = (uint8_t)q.i("fbright", 1, 10, cfg.fbright);
+    cfg.burn = (uint8_t)q.i("burn", 1, 10, cfg.burn);
+    cfg.fcolor = (uint8_t)q.i("fcolor", 0, FIRE_COLS - 1, cfg.fcolor);
+    cfg.logs = q.i("logs", 0, 1, cfg.logs ? 1 : 0) != 0;
+    cfg.keep = q.i("keep", 0, 1, cfg.keep ? 1 : 0) != 0;
+    cfg.scene = (uint8_t)q.i("scene", 0, SC_N - 1, cfg.scene);
+    orient = (uint8_t)q.i("orient", 0, 7, orient);
+    if (q.has("sleep")) {
+      int m = q.i("sleep", 0, 240, 0);
+      cfg.sleepMin = (uint8_t)m;
+      cfg.sleepAt = m ? (millis() + (uint32_t)m * 60000u) | 1u : 0;
+    }
+    saveCfg();
+    return fireJson();
+  }
+  if (p == "/a") { if (q.i("app", 0, 99, 5) == 5) lightFire(); else putOut(); return fireJson(); }
+  if (p == "/stop") { putOut(); return fireJson(); }
+  status = 404;
+  return "";
 }
-void webStop() { putOut(); sendJson(fireJson()); }
+void webAny() {
+  String u = web.uri();
+  if (u == "/" || u == "/fire") { web.sendHeader("Cache-Control", "no-store"); web.send_P(200, "text/html; charset=utf-8", FIRE_PAGE); return; }
+  String path = u;
+  for (int i = 0; i < web.args(); i++) {
+    if (web.argName(i) == "plain") continue;
+    path += (path.indexOf('?') < 0 ? '?' : '&');
+    path += web.argName(i) + "=" + web.arg(i);
+  }
+  int st;
+  String j = handleReq(path, st);
+  web.sendHeader("Cache-Control", "no-store");
+  if (st == 200) web.send(200, "application/json", j);
+  else web.send(404, "text/plain", "not here: try /");
+}
 void webStart() {
-  web.on("/", webPage);
-  web.on("/fire", webPage);
-  web.on("/fs", webState);
-  web.on("/fw", webWood);
-  web.on("/fx", webAction);
-  web.on("/fset", webSet);
-  web.on("/mf", webFrame);
-  web.on("/a", webApp);
-  web.on("/stop", webStop);
-  web.onNotFound([] { web.send(404, "text/plain", "not here: try /"); });
+  web.onNotFound(webAny);
   web.begin();
 }
+// requests that came through error.blue (relay task -> here -> back)
+void relayServe() {
+  RelayReq q;
+  for (int n = 0; n < 4 && relayIn && xQueueReceive(relayIn, &q, 0) == pdTRUE; n++) {
+    int st;
+    String j = handleReq(String(q.p), st);
+    RelayRes r = { q.r, (uint16_t)st, nullptr };
+    if (st == 200) { r.j = (char *)malloc(j.length() + 1); if (r.j) memcpy(r.j, j.c_str(), j.length() + 1); }
+    if (xQueueSend(relayOut, &r, 0) != pdTRUE) free(r.j);
+  }
+}
 
-// ------------------------------------------------------------------ BOOT: click = a log (or light it), double-click = poke
+// ------------------------------------------------------------------ BOOT: click = a log (or light it), double-click = poke,
+// triple-click = the next flame type, hold 1-2.5 s = the next campfire type (3 s = WiFi setup, ErrorLink)
 void button(uint32_t now) {
   static bool was = false;
   static uint32_t downAt = 0, upAt = 0;
@@ -209,10 +270,14 @@ void button(uint32_t now) {
   bool down = digitalRead(BTN) == LOW;
   if (down && !was) downAt = now;
   if (!down && was && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
+  if (!down && was && now - downAt >= 1000 && now - downAt < 2500) {   // held: the next campfire type
+    cfg.scene = (cfg.scene + 1) % SC_N; lightFire(); saveCfg();
+  }
   was = down;
   if (clicks && !down && now - upAt > 320) {
     if (clicks == 1) { if (!lit) lightFire(); else throwOn(WOOD_LOG); }
-    else { lightFire(); cfg.pokes++; }
+    else if (clicks == 2) { lightFire(); cfg.pokes++; }
+    else { cfg.fcolor = (cfg.fcolor + 1) % FIRE_COLS; saveCfg(); }
     clicks = 0;
   }
 }
@@ -233,7 +298,7 @@ void drawOled() {
       }
     oled.drawBox(35, 0, 37, 7);
     oled.setDrawColor(0);
-    oled.drawStr(37, 6, fire.dying ? "DYING" : "FIRE");
+    oled.drawStr(37, 6, fire.dying ? "DYING" : SCENE_SHORT[cfg.scene < SC_N ? cfg.scene : 0]);
     oled.setDrawColor(1);
     snprintf(l, sizeof(l), "FUEL%3u%%", (unsigned)(fire.fuel * 100.f + 0.5f));
     oled.drawStr(35, 14, l);
@@ -243,6 +308,7 @@ void drawOled() {
     snprintf(l, sizeof(l), "WOOD %u", fire.woodTotal);
     oled.drawStr(35, 28, l);
     if (fire.mm) oled.drawStr(35, 35, fire.mm == 2 ? "MM FIRE!" : "MM...");
+    else if (relayUp) oled.drawStr(35, 35, (cfg.blowUntil && (int32_t)(cfg.blowUntil - millis()) > 0) ? "BLOW!" : "MIC OK");
   } else {
     oled.drawStr(0, 8, "THE FIRE IS OUT");
     oled.drawStr(0, 18, "CLICK BOOT");
@@ -268,6 +334,11 @@ void setup() {
   oled.setBusClock(400000);
   fireStart();
   webStart();
+  uint8_t mac[6];
+  esp_efuse_mac_get_default(mac);
+  char rid[16];
+  snprintf(rid, sizeof(rid), "HF-C3%02X%02X", mac[4], mac[5]);
+  relayBegin(rid, homeCode);
   Serial.println("[fire] CAMPFIRE: panel on GPIO3, page at http://<IP>/");
 }
 
@@ -276,6 +347,7 @@ void loop() {
   static bool mdnsOn = false;
   uint32_t now = millis();
   web.handleClient();
+  relayServe();
   button(now);
   if (!mdnsOn && ErrorLink::online() && MDNS.begin("campfire")) { MDNS.addService("http", "tcp", 80); mdnsOn = true; }
   if (now - last < FRAME_MS) { delay(1); return; }

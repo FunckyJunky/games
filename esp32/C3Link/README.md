@@ -24,8 +24,9 @@ during PHONE SETUP skips it (the app runs without WiFi).
 
 ## New code from the chat
 
-- Every 20 s the board reads `https://error.blue/c3/ch/<channel>/firmware.json` (channel `main` unless changed on
-  the setup page; give two boards different channels to send them different code).
+- Every 20 s the board reads `https://error.blue/c3/ch/<channel>/firmware.json`. Each board has its own channel,
+  set the first time it starts and kept: **BOARD 1 = `main`**, **BOARD 2 = `board2`** (INSTALL AS BOARD 2 on the USB
+  page, built with `tools/c3-fwpub.sh --board 2`). The setup page shows the channel and can change it.
 - A different build there: the board restarts, shows UPDATING with a progress bar, checks the MD5 and starts it.
 - A new build is on trial: it's kept once it has reached error.blue and run 10 s (or run 10 minutes without WiFi).
   A restart before that (a crash, a hang the watchdog catches, a power cut) puts the old build back, which remembers
@@ -55,7 +56,7 @@ void setup() {
   before you use them.
 
 ```
-tools/c3-fwpub.sh path/to/Sketch [channel] "what's new"
+tools/c3-fwpub.sh path/to/Sketch [channel] "what's new"      # channel main = board 1, board2 = board 2
 git add public/c3 path/to/Sketch && git commit && git push      # Cloudflare deploys, boards install within ~20 s
 ```
 

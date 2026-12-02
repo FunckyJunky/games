@@ -22,6 +22,7 @@ button.on{background:linear-gradient(135deg,#ffb347,#ff6a1f);color:#200800;borde
 input[type=range]{flex:1;accent-color:#ff7a2b}
 .big{width:100%;padding:13px;font-weight:bold;letter-spacing:1px}
 .two{display:flex;gap:8px}.two button{flex:1}
+#micl{transition:width .08s}#mico{min-width:7em;text-align:right}.mic{margin-top:10px;padding-top:8px;border-top:1px dashed #4a2612}
 .hint{color:#a7805e;font-size:12px;margin:4px 0}
 #led{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#000;touch-action:none}
 .pv{position:relative}.pv .off[hidden]{display:none}
@@ -57,6 +58,13 @@ a{color:#ffb347}
   <div class="row"><label>FUEL</label><div class="bar"><i id="fuel"></i></div><output id="fuelo"></output></div>
   <div class="two"><button id="poke">POKE IT</button><button id="blow">HOLD TO BLOW</button></div>
   <div class="hint">Blowing: softly the embers glow up, hold on and it blows harder: the flames rise and dance.</div>
+  <div class="mic">
+    <button class="big" id="mic" style="width:100%">BLOW INTO THE MICROPHONE</button>
+    <div class="row"><label>BREATH</label><div class="bar"><i id="micl"></i></div><output id="mico"></output></div>
+    <div class="row"><label>SENSITIVE</label><input type="range" min="1" max="10" id="msens"><output id="msens_o"></output></div>
+    <div class="hint" id="mich">Blow on the phone's microphone like on a real fire. Softly: the embers glow. Harder: the flames roar.
+      Every new puff is a whoosh, so puff fast for a lively fire. A hissy breath makes the flames dance and spark, a deep one lifts them.</div>
+  </div>
 </div>
 
 <div class="box">
@@ -74,6 +82,12 @@ a{color:#ffb347}
 </div>
 
 <div class="box">
+  <h2>CAMPFIRE TYPE</h2>
+  <div class="chips" id="scene"></div>
+  <div class="hint">LOGS (below) takes the wood away and leaves the bare fire, for the types built of wood.</div>
+</div>
+
+<div class="box">
   <h2>THE FIRE</h2>
   <div class="row"><label>FLAMES</label><input type="range" min="1" max="10" id="flame"><output id="flame_o"></output></div>
   <div class="row"><label>SPARKS</label><input type="range" min="0" max="10" id="embers"><output id="embers_o"></output></div>
@@ -82,7 +96,7 @@ a{color:#ffb347}
   <div class="row"><label>GLOW</label><input type="range" min="0" max="10" id="glow"><output id="glow_o"></output></div>
   <div class="row"><label>BRIGHTNESS</label><input type="range" min="1" max="10" id="fbright"><output id="fbright_o"></output></div>
   <div class="row"><label>BURN TIME</label><input type="range" min="1" max="10" id="burn"><output id="burn_o"></output></div>
-  <h2 style="margin-top:10px">FLAME COLOUR</h2>
+  <h2 style="margin-top:10px">FLAME TYPE</h2>
   <div class="chips" id="fcol"></div>
   <div class="chips"><button id="logs">LOGS</button><button id="keep">KEEP IT BURNING</button></div>
   <div class="hint">KEEP IT BURNING off: a load of wood lasts the BURN TIME, then it is glowing embers, unless you feed it.</div>
@@ -107,14 +121,16 @@ a{color:#ffb347}
   <div class="chips"><button id="turn">TURNED 90&deg;</button></div>
   <div class="hint">If the fire burns upside down or the logs look mirrored, pick how the panel is wired.</div>
 </div>
-<p class="sub">BOOT button on the board: click = a log on the fire, double-click = poke it. Hold it 3 s for the WiFi setup.</p>
+<p class="sub">BOOT button on the board: click = a log on the fire, double-click = poke it, triple-click = next flame type,
+hold 1-2 s = next campfire type. Hold it 3 s for the WiFi setup.</p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const WOOD = [['KINDLING', 'sticks', 'catches at once'], ['LOG', 'log', 'a good log'], ['BIG LOG', 'log bigl', 'burns for ages'],
   ['PINE CONE', 'cone', 'pops and sparks'], ['BIRCH', 'log birch', 'bright flames'], ['DRIFTWOOD', 'log drift', 'colourful flames'],
   ['PAPER', 'paper', 'one big whoosh'], ['XMAS TREE', 'xmas', 'crackles, sparks']];
-const FCOL = ['CLASSIC', 'BLUE GAS', 'GREEN', 'MAGIC', 'CRIMSON', 'COPPER'];
+const FCOL = ['CLASSIC', 'BLUE GAS', 'GREEN', 'MAGIC', 'CRIMSON', 'COPPER', 'GOLD', 'WHITE HOT', 'LAVA', 'ICE', 'TOXIC', 'PLASMA', 'SPIRIT', 'RAINBOW'];
+const SCENES = ['CAMPFIRE', 'TEEPEE', 'LOG CABIN', 'STONE RING', 'FIRE BOWL', 'HEARTH', 'BONFIRE', 'CANDLE', 'TORCH', 'GAS STOVE'];
 const BURN = [8, 12, 16, 20, 25, 35, 45, 60, 90, 120], SLEEP = [0, 15, 30, 60, 90, 120];
 const MMR = ['STILL RAW. Back in it goes?', 'JUST WARM', 'GOLDEN! PERFECT!', 'TOASTY BROWN, nice', 'VERY DARK... crunchy', 'BURNT TO A CRISP!'];
 let s = {}, sAt = 0, sliding = '', timers = {}, mmSeen = -1;
@@ -125,6 +141,7 @@ function chips(id, names, f) { names.forEach((n, i) => { const b = document.crea
 function mark(id, f) { $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!f(i))); }
 chips('fcol', FCOL, i => get('/fset?fcolor=' + i));
 chips('sleep', SLEEP.map(m => m ? m + ' MIN' : 'OFF'), i => get('/fset?sleep=' + SLEEP[i]));
+chips('scene', SCENES, i => get('/fset?scene=' + i));
 chips('orient', ['NORMAL', 'MIRRORED', 'UPSIDE DOWN', 'BOTH'], i => get('/fset?orient=' + (((s.orient || 0) & 4) | i)));
 const OUT = {flame: v => v, embers: v => v, wind: v => v, flicker: v => v, glow: v => v, fbright: v => v, burn: v => BURN[v - 1] + ' min'};
 for (const k in OUT) {
@@ -148,6 +165,7 @@ function show(j) {
   for (const k in OUT) if (sliding != k) { $(k).value = j[k]; $(k + '_o').textContent = OUT[k](j[k]); }
   mark('fcol', i => j.fcolor == i);
   mark('orient', i => (j.orient & 3) == i);
+  mark('scene', i => j.scene == i);
   $('turn').classList.toggle('on', !!(j.orient & 4));
   mark('sleep', i => SLEEP[i] == j.sleepMin && (j.sleep >= 0 || SLEEP[i] == 0));
   $('logs').classList.toggle('on', j.logs);
@@ -255,6 +273,77 @@ $('logs').onclick = () => get('/fset?logs=' + (s.logs ? 0 : 1));
 $('keep').onclick = () => get('/fset?keep=' + (s.keep ? 0 : 1));
 $('turn').onclick = () => get('/fset?orient=' + ((s.orient || 0) ^ 4));
 
+// THE MICROPHONE: blowing on the phone. It needs https: on the board's own page (http) the button opens the same
+// page on error.blue, which reaches the board through error.blue (its id and home code come in /fs).
+// Each 40 ms: loudness over the room's own noise (strength), the spectrum's centre (a hissy or a deep breath),
+// and whether it is wind (much low rumble, or noise-like) rather than a voice. A new puff (after a pause) is a whoosh.
+let mic = null, micOn = false;
+$('msens').value = +(store('msens') || 6); $('msens_o').textContent = $('msens').value;
+$('msens').oninput = () => { $('msens_o').textContent = $('msens').value; store('msens', $('msens').value); };
+async function micStart() {
+  if (location.protocol !== 'https:') {
+    if (!s.rid || !s.home) { $('mich').textContent = 'The board is not on error.blue yet: wait a moment and try again.'; return; }
+    location.href = 'https://error.blue/c3/fire/?id=' + encodeURIComponent(s.rid) + '&home=' + encodeURIComponent(s.home);
+    return;
+  }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const mac = new (window.AudioContext || window.webkitAudioContext)();
+    await mac.resume();
+    const an = mac.createAnalyser();
+    an.fftSize = 1024; an.smoothingTimeConstant = 0;
+    mac.createMediaStreamSource(st).connect(an);
+    mic = { st, mac, an, td: new Float32Array(an.fftSize), fd: new Float32Array(an.frequencyBinCount), floor: -55, loud: 0, quiet: 99, sent: 0, puff: false, hiss: 50 };
+    mic.timer = setInterval(micTick, 40);
+    micOn = true;
+    if (rumble && ac) rumble.gain.setTargetAtTime(0, ac.currentTime, 0.1);   // the phone's own fire sound would blow too
+    $('mic').textContent = 'LISTENING... (tap to stop)'; $('mic').classList.add('on');
+  } catch (e) { $('mich').textContent = 'No microphone: ' + (e && e.message || e) + '. Allow the microphone for error.blue in the settings.'; }
+}
+function micStop() {
+  if (!mic) return;
+  clearInterval(mic.timer); mic.st.getTracks().forEach(t => t.stop()); mic.mac.close();
+  mic = null; micOn = false;
+  $('mic').textContent = 'BLOW INTO THE MICROPHONE'; $('mic').classList.remove('on');
+  $('micl').style.width = '0%'; $('mico').textContent = '';
+}
+$('mic').onclick = () => { if (mic) micStop(); else micStart(); };
+function micTick() {
+  const m = mic;
+  m.an.getFloatTimeDomainData(m.td); m.an.getFloatFrequencyData(m.fd);
+  let sum = 0;
+  for (let i = 0; i < m.td.length; i++) sum += m.td[i] * m.td[i];
+  const db = 10 * Math.log10(sum / m.td.length + 1e-12);
+  const hz = m.mac.sampleRate / m.an.fftSize;
+  let tot = 0, lo = 0, cen = 0, lg = 0, am = 0, n = 0;
+  for (let i = 1; i < m.fd.length; i++) {
+    const f = i * hz;
+    if (f > 8000) break;
+    const p = Math.pow(10, m.fd[i] / 10);
+    tot += p; cen += p * f;
+    if (f < 500) lo += p;
+    if (f > 150 && f < 4000) { lg += Math.log(p + 1e-20); am += p; n++; }
+  }
+  const flat = n ? Math.exp(lg / n) / (am / n + 1e-20) : 0;
+  const sens = +$('msens').value;
+  if (db < m.floor) m.floor = db; else if (!m.loud) m.floor += (db - m.floor) * 0.01;   // the room's own noise
+  const over = db - m.floor - (24 - sens * 1.8);
+  const wind = tot > 0 && (lo / tot > 0.35 || flat > 0.25);
+  const on = over > 0 && wind;
+  if (on) m.loud++; else { if (m.loud) m.quiet = 0; m.loud = 0; m.quiet++; }
+  const k = Math.max(0, Math.min(1, over / 25));
+  const centre = tot > 0 ? cen / tot : 300;
+  m.hiss += (Math.max(0, Math.min(100, (Math.log2(centre) - Math.log2(250)) / 4 * 100)) - m.hiss) * 0.3;   // 250 Hz deep .. 4 kHz hissy
+  $('micl').style.width = Math.round(k * 100) + '%';
+  $('mico').textContent = m.loud >= 2 ? (k > 0.6 ? 'STRONG' : k > 0.25 ? 'BLOWING' : 'SOFT') + (m.hiss > 60 ? ' HISS' : m.hiss < 35 ? ' DEEP' : '') : '';
+  if (m.loud == 2 && m.quiet >= 4) m.puff = true;       // a new breath (2 ticks on, after 160 ms off): a whoosh
+  if (m.loud >= 2 && (m.puff || Date.now() - m.sent > 120)) {
+    const sv = Math.max(1, Math.round(Math.pow(k, 0.8) * 100));
+    fetch('/fx?blow=1&s=' + sv + '&f=' + Math.round(m.hiss) + '&h=300' + (m.puff ? '&p=1' : ''), { cache: 'no-store' }).catch(() => {});
+    m.puff = false; m.sent = Date.now();
+  }
+}
+
 // the sound, made on this phone
 let ac = null, snd = false, rumble = null, master = null, vol = +(store('fvol') || 6);
 $('vol').value = vol; $('vol_o').textContent = vol;
@@ -270,10 +359,10 @@ function play(buf, type, freq, q, gain, when) {
   s0.connect(f); f.connect(g); g.connect(master); s0.start(ac.currentTime + (when || 0));
   return f;
 }
-function crack(v) { if (!ac) return; play(noiseBuf(0.003 + Math.random() * 0.02, x => Math.pow(1 - x, 3)), 'bandpass', 1200 + Math.random() * 4000, 0.7, (0.1 + Math.random() * 0.5) * (v || 1)); }
+function crack(v) { if (!ac || micOn) return; play(noiseBuf(0.003 + Math.random() * 0.02, x => Math.pow(1 - x, 3)), 'bandpass', 1200 + Math.random() * 4000, 0.7, (0.1 + Math.random() * 0.5) * (v || 1)); }
 function crackBurst(n, v) { if (!snd || !ac) return; for (let i = 0; i < n; i++) setTimeout(() => crack(v || 1.3), i * 25 + Math.random() * 60); }
 function whoosh(v) {
-  if (!snd || !ac) return;
+  if (!snd || !ac || micOn) return;
   const f = play(noiseBuf(1.2, x => Math.sin(Math.PI * x)), 'lowpass', 300, 1, v || 0.8);
   f.frequency.setValueAtTime(300, ac.currentTime); f.frequency.exponentialRampToValueAtTime(2500, ac.currentTime + 0.5);
 }
@@ -298,7 +387,7 @@ function crackLoop() {
     if (Math.random() < 0.3 * fuel + 0.04) crack();
     if (Math.random() < 0.04 * fuel) for (let i = 0; i < 3; i++) setTimeout(crack, i * 30 + Math.random() * 40);
     if (pops > 0 && Math.random() < 0.06) crack(2.2);
-    if (rumble) rumble.gain.setTargetAtTime((0.12 + 0.25 * fuel) * (s.dying ? 0.4 : 1), ac.currentTime, 0.5);
+    if (rumble) rumble.gain.setTargetAtTime(micOn ? 0 : (0.12 + 0.25 * fuel) * (s.dying ? 0.4 : 1), ac.currentTime, 0.5);
   } else if (rumble && ac) rumble.gain.setTargetAtTime(0, ac.currentTime, 0.3);
   setTimeout(crackLoop, 50 + Math.random() * 110);
 }

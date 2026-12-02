@@ -22,6 +22,9 @@ struct FireCfg {
   uint32_t blowUntil = 0, sleepAt = 0;                   // millis(): blown on until; goes out at (0 never)
   uint8_t blowStr = 75, sleepMin = 0;
   int8_t blowDir = 0;
+  uint8_t scene = 0;                                     // CAMPFIRE TYPE (SC_...)
+  uint32_t puffs = 0;                                    // a new breath started (the phone's microphone): a whoosh each
+  uint8_t blowHiss = 50;                                 // the breath's pitch 0-100: rumbly (taller flames) .. hissy (dancing, sparks)
 };
 FireCfg cfg;
 
@@ -87,8 +90,11 @@ static inline float heatLevel(float T) {
 // ============================================================================
 //  From matrix3d fire.h
 // ============================================================================
-#define FIRE_COLS 6
-const char *const FIRE_COL_NAMES[FIRE_COLS] = { "CLASSIC", "BLUE GAS", "GREEN", "MAGIC", "CRIMSON", "COPPER" };
+#define FIRE_COLS 14
+const char *const FIRE_COL_NAMES[FIRE_COLS] = { "CLASSIC", "BLUE GAS", "GREEN", "MAGIC", "CRIMSON", "COPPER",
+  "GOLD", "WHITE HOT", "LAVA", "ICE", "TOXIC", "PLASMA", "SPIRIT", "RAINBOW" };
+#define FC_RAINBOW 13
+float rbHue = 0.f;                                       // RAINBOW: where the colours are now (moves with time)
 // the woodpile
 enum { WOOD_KINDLING, WOOD_LOG, WOOD_BIG, WOOD_CONE, WOOD_BIRCH, WOOD_DRIFT, WOOD_PAPER, WOOD_XMAS, WOOD_N };
 struct WoodKind {
@@ -108,6 +114,35 @@ const WoodKind WOOD[WOOD_N] = {
 };
 const uint8_t BURN_MIN[10] = { 8, 12, 16, 20, 25, 35, 45, 60, 90, 120 };   // BURN TIME 1-10: minutes a full load lasts
 
+// CAMPFIRE TYPES: what burns, and how the fire sits on it (drawn in drawScene)
+enum { SC_CAMP, SC_TEEPEE, SC_CABIN, SC_STONES, SC_BOWL, SC_HEARTH, SC_BONFIRE, SC_CANDLE, SC_TORCH, SC_GAS, SC_N };
+const char *const SCENE_NAMES[SC_N] = { "CAMPFIRE", "TEEPEE", "LOG CABIN", "STONE RING", "FIRE BOWL", "HEARTH", "BONFIRE",
+  "CANDLE", "TORCH", "GAS STOVE" };
+const char *const SCENE_SHORT[SC_N] = { "CAMPFIRE", "TEEPEE", "CABIN", "STONES", "BOWL", "HEARTH", "BONFIRE", "CANDLE", "TORCH", "GAS" };
+struct SceneDef {
+  int8_t a, b, bedTop, mask, landY;   // the bed: columns a..b, fed from row bedTop down; rows from mask on are behind the scene (-1 none); wood lands on
+  float cx, width, power, rise, calm, sparks;   // centre; how fast the bed fades to the sides; strength; height; 1 = as wild as the matrix; sparks
+  bool wood;                          // pieces of wood fall onto it (else wood only feeds the flame)
+};
+const SceneDef SCENES[SC_N] = {
+  //  a   b  bed mask land    cx  width  power  rise   calm  sparks wood
+  {  2, 13, 12, -1, 11, 7.5f,  9.f, 1.0f,  1.0f,  1.0f,  1.0f, true },    // CAMPFIRE: the matrix's (LOGS off: 1..14 from row 14)
+  {  4, 11, 11, -1, 10, 7.5f,  5.f, 1.05f, 1.12f, 1.0f,  1.0f, true },    // TEEPEE: sticks leaning together, a tall flame in the middle
+  {  4, 11, 10, -1,  8, 7.5f,  7.f, 1.1f,  1.05f, 1.0f,  1.0f, true },    // LOG CABIN: a square crib of logs, fire inside and above
+  {  3, 12, 13, -1, 12, 7.5f,  7.f, 0.95f, 0.95f, 1.0f,  0.9f, true },    // STONE RING: a pit of stones, low and wide
+  {  3, 12, 10, 11,  9, 7.5f,  8.f, 1.0f,  1.0f,  0.9f,  1.0f, true },    // FIRE BOWL: an iron brazier on legs
+  {  3, 12, 12, -1, 11, 7.5f,  8.f, 1.0f,  1.0f,  0.9f,  0.8f, true },    // HEARTH: logs in a brick fireplace
+  {  0, 15, 11, -1, 10, 7.5f, 13.f, 1.12f, 1.2f,  1.1f,  2.2f, true },    // BONFIRE: a big pile, tall flames, showers of sparks
+  {  7,  8,  9, 10,  9, 7.5f,  1.f, 1.0f,  1.3f,  0.3f,  0.f,  false },   // CANDLE: one calm flame on a wick
+  {  6,  9,  8,  9,  8, 7.5f,  2.5f,1.25f, 1.3f,  0.8f,  0.6f, false },   // TORCH: a burning head on a stick
+  {  2, 13, 12, 13, 12, 7.5f, 20.f, 1.0f,  0.85f, 0.3f,  0.f,  false },   // GAS STOVE: a row of steady jets (blue)
+};
+SceneDef SC = SCENES[0];                                 // this frame's (sceneNow)
+void sceneNow() {
+  SC = SCENES[cfg.scene < SC_N ? cfg.scene : 0];
+  if (cfg.scene == SC_CAMP && !cfg.logs) { SC.a = 1; SC.b = 14; SC.bedTop = 14; SC.landY = 13; }
+}
+
 #define FH (H + 4)                                       // the flames' grid: the picture + 4 rows of burning bed under it
 struct FireState {
   float heat[FH][W], heat2[FH][W];                       // how hot the gas is (0..~1.3): it rises, swirls and cools
@@ -126,6 +161,8 @@ struct FireState {
   uint8_t queue[8], qHead, qCount;                       // thrown on, waiting to fall in
   float lean, gust;                                      // wind
   float blow, blowDir, glowUp;                           // blowing on it now (0-1, smoothed); from where (-1..1); the embers' glow
+  float hiss;                                            // the breath's pitch now (0 rumbly .. 1 hissy, smoothed)
+  uint32_t puffsSeen;
   uint8_t mm;                                            // the marshmallow: 0 none, 1 roasting, 2 on fire
   float toast;
   bool dying, gone;                                      // the sleep timer ran out; it went out
@@ -150,9 +187,21 @@ const float FIRE_PTS[FIRE_COLS][5][3] = {
   { { 0.25f, 0, 0.35f }, { 0.6f, 0.05f, 0.8f }, { 0.95f, 0.3f, 0.9f }, { 1, 0.7f, 1 }, { 1, 1, 1 } },          // magic
   { { 0.35f, 0, 0.05f }, { 0.85f, 0.02f, 0.12f }, { 1, 0.15f, 0.25f }, { 1, 0.55f, 0.55f }, { 1, 0.9f, 0.85f } }, // crimson
   { { 0, 0.2f, 0.18f }, { 0.02f, 0.6f, 0.5f }, { 0.15f, 0.9f, 0.75f }, { 0.6f, 1, 0.9f }, { 1, 1, 1 } },       // copper
+  { { 0.4f, 0.15f, 0 }, { 0.9f, 0.5f, 0.02f }, { 1, 0.8f, 0.15f }, { 1, 0.95f, 0.5f }, { 1, 1, 0.85f } },     // gold
+  { { 0.35f, 0.05f, 0 }, { 0.9f, 0.4f, 0.1f }, { 1, 0.8f, 0.55f }, { 1, 0.95f, 0.85f }, { 1, 1, 1 } },        // white hot
+  { { 0.3f, 0, 0 }, { 0.75f, 0.05f, 0 }, { 1, 0.25f, 0 }, { 1, 0.5f, 0.05f }, { 1, 0.75f, 0.3f } },            // lava
+  { { 0, 0.05f, 0.15f }, { 0.3f, 0.5f, 0.9f }, { 0.6f, 0.85f, 1 }, { 0.85f, 0.95f, 1 }, { 1, 1, 1 } },         // ice
+  { { 0.1f, 0.2f, 0 }, { 0.45f, 0.75f, 0 }, { 0.75f, 1, 0.05f }, { 0.9f, 1, 0.5f }, { 1, 1, 0.9f } },          // toxic
+  { { 0.15f, 0, 0.35f }, { 0.55f, 0.1f, 1 }, { 0.85f, 0.3f, 1 }, { 1, 0.6f, 1 }, { 1, 0.95f, 1 } },            // plasma
+  { { 0, 0.05f, 0.08f }, { 0.05f, 0.35f, 0.45f }, { 0.3f, 0.8f, 0.9f }, { 0.7f, 1, 1 }, { 1, 1, 1 } },         // spirit
+  { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } },                                       // rainbow (fireCol)
 };
 Col fireCol(int c, float v) {
   c = (c < 0 || c >= FIRE_COLS) ? 0 : c;
+  if (c == FC_RAINBOW) {                                 // the colours run through the flames (hotter = further along), white at the tips
+    Col k = hsvc(rbHue + (1.f - clamp01(v)) * 0.5f, 1.f - 0.7f * clamp01((v - 0.7f) / 0.4f), 1.f);
+    return cmul(k, v <= 0.2f ? 0.45f * (v / 0.2f) * (v / 0.2f) : 0.45f + 0.55f * clamp01((v - 0.2f) / 0.7f));
+  }
   if (v <= 0.2f) return cmul(col(FIRE_PTS[c][0][0], FIRE_PTS[c][0][1], FIRE_PTS[c][0][2]), clamp01(v / 0.2f) * clamp01(v / 0.2f));
   return grad5(FIRE_PTS[c], (v - 0.2f) / 0.85f);
 }
@@ -165,12 +214,16 @@ void fireStart() {
   fire.logsSeen = cfg.logAdds;
   fire.pokesSeen = cfg.pokes;
   fire.mmSeen = cfg.mmRev;
+  fire.puffsSeen = cfg.puffs;
+  fire.hiss = 0.5f;
 }
 void fireSpark(float x, float boost, uint8_t hue = 0) {
+  if (SC.sparks <= 0.f) return;                          // a candle, a gas flame: no sparks
+  if (cfg.scene != SC_CAMP) x = SC.cx + (x - 7.5f) * ((SC.b - SC.a + 1) / 12.f);   // the matrix's spots, on this bed
   for (int i = 0; i < 24; i++)
     if (fire.elife[i] <= 0.f) {
       fire.ex[i] = x;
-      fire.ey[i] = 12.f + frand();
+      fire.ey[i] = (cfg.scene == SC_CAMP ? 12.f : SC.bedTop - 0.5f) + frand();
       fire.evx[i] = (frand() - 0.5f) * 2.f;
       fire.evy[i] = -(3.f + frand() * 4.f) * boost;
       fire.emax[i] = fire.elife[i] = 0.8f + frand() * 1.8f;
@@ -202,8 +255,9 @@ void topSpan(int &x0, int &len, int &y) {
   float burnt = 1.f - clamp01(fire.topT / fire.topMax);
   len = (int)lroundf(WOOD[k].len * (1.f - 0.5f * burnt));
   if (len < 2) len = 2;
-  x0 = 8 - len / 2;
-  y = (cfg.logs ? 11 : 13) - (k == WOOD_BIG ? 1 : 0);
+  if (len > SC.b - SC.a + 3) len = SC.b - SC.a + 3;
+  x0 = (int)(SC.cx + 0.5f) - len / 2;
+  y = SC.landY - (k == WOOD_BIG ? 1 : 0);
 }
 // how hard it's blown on now: 0 (a soft breath: only the embers glow up) .. 1 (as hard as it gets)
 static inline float fireHard() { return fire.blow > 0.3f ? fminf(1.f, (fire.blow - 0.3f) / 0.5f) : 0.f; }
@@ -222,15 +276,17 @@ void fireStep(bool blowing) {
   if (blowing) fire.blowDir += (cfg.blowDir / 100.f - fire.blowDir) * 0.25f;
   fire.glowUp += (fminf(1.f, fire.blow * 2.5f) - fire.glowUp) * (fire.blow > fire.glowUp ? 0.25f : 0.03f);
   float hard = fireHard();
+  fire.hiss += (cfg.blowHiss / 100.f - fire.hiss) * 0.2f;
+  float hiss = fire.hiss;
   float src = 0.3f + 0.8f * f1 + fire.flare + (fire.fuel > 1.f ? 0.2f * (fire.fuel - 1.f) : 0.f);
   src += 0.3f * fire.glowUp + 0.6f * hard;
   if (fire.fxT[WOOD_BIRCH] > 0.f) src += 0.15f;
   if (fire.dying) src *= fminf(1.f, 0.05f + fire.fuel * 3.f);
-  src *= 1.f + (frand() - 0.5f) * (0.06f * cfg.flicker + 0.5f * hard);   // FLICKER: it dances (more in the draught)
+  src *= 1.f + (frand() - 0.5f) * (0.06f * cfg.flicker * SC.calm + 0.5f * hard);   // FLICKER: it dances (more in the draught)
   const float dt = 1.f / 30.f;
   fire.clock += dt;
   // the burning bed: every part of it wanders (a spot blazes up, another dies down), flames lick up now and then
-  int a = cfg.logs ? 2 : 1, b = cfg.logs ? 13 : 14;
+  int a = SC.a, b = SC.b;
   for (int x = 0; x < W; x++) {
     fire.bedV[x] += ((frand() - 0.5f) * 9.f - fire.bedV[x] * 1.8f) * dt;
     fire.bed[x] += fire.bedV[x] * dt;
@@ -255,7 +311,9 @@ void fireStep(bool blowing) {
   if (fire.lean > 0.95f) fire.lean = 0.95f;
   if (fire.lean < -0.95f) fire.lean = -0.95f;
   // the hot gas rises (hotter = faster) and swirls; sampled from where it came from (semi-Lagrangian)
-  float rise = (0.8f + 0.06f * cfg.flame) * (1.f + 0.8f * hard), swirl = 1.6f + 0.28f * cfg.flicker + 5.f * hard, t = fire.clock;
+  // a rumbly breath (low pitch) lifts the flames, a hissy one (high pitch) makes them dance
+  float rise = (0.8f + 0.06f * cfg.flame) * (1.f + 0.8f * hard) * SC.rise * (1.f + 0.35f * (1.f - hiss) * hard);
+  float swirl = (1.6f + 0.28f * cfg.flicker) * SC.calm + 5.f * hard * (0.5f + 0.5f * SC.calm) * (0.6f + 0.8f * hiss), t = fire.clock;
   for (int y = 0; y < FH; y++)
     for (int x = 0; x < W; x++) {
       float T = fire.heat[y][x];
@@ -272,7 +330,7 @@ void fireStep(bool blowing) {
                 (fire.heat[iy + 1][ix] * (1 - fx) + fire.heat[iy + 1][ix + 1] * fx) * fy;
       // it cools as it rises, in blobs that travel with it: that is what tears the flames into tongues
       float cn = noise2(x * 0.62f + 7.f, (y + t * 10.f) * 0.5f), cn2 = noise2(x * 1.3f + 1.f, (y + t * 13.f) * 1.1f);
-      float tear = cn * cn * cn * (3.f + 0.3f * cfg.flicker) + cn2 * cn2 * 1.4f;
+      float tear = (cn * cn * cn * (3.f + 0.3f * cfg.flicker) + cn2 * cn2 * 1.4f) * (0.4f + 0.6f * SC.calm);
       float cool = (0.85f + 0.055f * (6 - cfg.flame)) * (1.15f - 0.15f * f1) * (1.f - 0.35f * hard) + tear * (1.f + 0.7f * hard);   // blown: taller, more torn
       v -= cool * dt;
       fire.heat2[y][x] = v > 0.f ? v : 0.f;
@@ -282,12 +340,17 @@ void fireStep(bool blowing) {
       fire.heat[y][x] = fire.heat2[y][x] * 0.94f + (fire.heat2[y][x > 0 ? x - 1 : x] + fire.heat2[y][x < W - 1 ? x + 1 : x]) * 0.03f;
   // fuel burning in the bed (and between the logs: rows 12-15 are behind them)
   for (int x = 0; x < W; x++) {
-    float w = 1.f - fabsf(x - 7.5f) / 9.f;
+    float w = fmaxf(0.f, 1.f - fabsf(x - SC.cx) / SC.width);
     bool on = x >= a && x <= b;
+    if (cfg.scene == SC_GAS && ((x - a) & 1)) on = false;   // GAS STOVE: jets with gaps between them
     float bd = fire.bed[x] > 0.3f ? (fire.bed[x] - 0.3f) / 1.05f : 0.f;   // some spots blaze, some only glow
-    float v = on ? srcC * 1.45f * bd * (0.5f + 0.5f * w) + fire.tongue[x] * srcC * 1.2f : srcC * 0.06f * frand();
-    for (int y = cfg.logs ? 12 : 14; y < FH; y++) {
-      float k = y >= 15 ? 1.f : y == 14 ? 0.9f : y == 13 ? 0.75f : 0.5f;
+    if (cfg.scene == SC_CANDLE || cfg.scene == SC_GAS) bd = 0.75f + 0.1f * bd;   // steady
+    float v = on ? (srcC * 1.45f * bd * (0.5f + 0.5f * w) + fire.tongue[x] * srcC * 1.2f * SC.calm) * SC.power
+                 : (SC.wood ? srcC * 0.06f * frand() : 0.f);
+    for (int y = SC.bedTop; y < FH; y++) {
+      int d = y - SC.bedTop;
+      float k = cfg.scene == SC_CAMP ? (y >= 15 ? 1.f : y == 14 ? 0.9f : y == 13 ? 0.75f : 0.5f)
+                                     : (d >= 3 ? 1.f : d == 2 ? 0.9f : d == 1 ? 0.75f : 0.5f);
       float want = v * k * (0.8f + 0.4f * frand());
       if (want > fire.heat[y][x]) fire.heat[y][x] = want;
     }
@@ -321,10 +384,11 @@ void fireStep(bool blowing) {
     else if (fire.fuel < SETTLE[i] && !(fire.settled & (1 << i))) {
       fire.settled |= (uint8_t)(1 << i);
       fire.flare += 0.25f;
-      for (int k = 0; k < 10; k++) fireSpark(4.f + frand() * 8.f, 1.4f);
+      for (int k = 0; k < (int)(10.f * SC.sparks); k++) fireSpark(4.f + frand() * 8.f, 1.4f);
     }
   }
   float rate = (cfg.embers * 0.6f * (0.3f + fire.fuel) / 30.f * (1.f + 8.f * hard) + 0.25f * fire.glowUp) * (fire.dying ? fire.fuel : 1.f);
+  rate *= SC.sparks * (1.f + 2.f * hiss * hard);           // a hissy breath throws more sparks
   if (frand() < rate) fireSpark(3.f + frand() * 10.f, 1.f + 1.2f * hard);
   if (fire.fxT[WOOD_CONE] > 0.f && frand() < 0.12f) fireSpark(6.f + frand() * 4.f, 1.5f);                  // pop!
   if (fire.fxT[WOOD_XMAS] > 0.f && frand() < 0.15f) fireSpark(4.f + frand() * 8.f, 1.3f, (uint8_t)(1 + frand() * 254.f));
@@ -349,12 +413,187 @@ void woodDraw(uint8_t k, int x0, int y, float burnt, float glow, float t, int fc
       setPx(x, y + r, c);
     }
 }
+// ============================================================================
+//  CAMPFIRE TYPES: what the fire burns on (drawn over the flames, like the matrix's logs)
+// ============================================================================
+// lit by the fire: a warm tint, more the brighter the flames and the closer to them (k 0..1)
+Col firelit(Col base, int fc, float k) { return cadd(base, cmul(fireCol(fc, 0.55f), k * clamp01(fire.light * 0.8f) * 0.35f)); }
+// a stick from (x0,y0) to (x1,y1): bark, burning where it is low in the fire
+void stick(int x0, int y0, int x1, int y1, int fc, float t, float glow, float charred) {
+  int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy, i = 0;
+  for (;;) {
+    Col c = cmix(col(0.42f, 0.22f, 0.08f), col(0.1f, 0.04f, 0.02f), charred * 0.7f);
+    if ((i % 3 == 1) || y0 >= 13) c = cmix(c, fireCol(fc, 0.75f), fmaxf(glow, charred * 0.6f) * (0.35f + 0.35f * sinf(t * 3.f + x0 * 1.7f + y0)));
+    setPx(x0, y0, firelit(c, fc, 0.6f));
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+    i++;
+  }
+}
+// a row of logs from a template: L log, b bark end, e glowing crack, o a log's round end, . nothing
+void logRow(const char *row, int y, int fc, float t, float glow, float charred) {
+  for (int x = 0; x < W && row[x]; x++) {
+    char ch = row[x];
+    if (ch == '.') continue;
+    Col c = ch == 'b' ? col(0.55f, 0.3f, 0.12f) : ch == 'o' ? col(0.62f, 0.42f, 0.2f) : col(0.33f, 0.14f, 0.05f);
+    c = cmix(c, col(0.1f, 0.04f, 0.02f), charred * 0.7f);
+    if (ch == 'o' && ((x + y) & 1)) c = cmul(c, 0.7f);  // the rings of a cut end
+    if (ch == 'e' || (charred > 0.5f && ((x + y) % 3 == 0)) || (fire.glowUp > 0.3f && ((x * 7 + y * 3) % 5 == 0)))
+      c = cmix(c, fireCol(fc, 0.75f + 0.25f * fire.glowUp), fmaxf(glow, charred * 0.6f) * (0.55f + 0.45f * sinf(t * 3.f + x * 1.7f + y)));
+    setPx(x, y, firelit(c, fc, 0.5f));
+  }
+}
+void drawScene(int fc, float t, float glow) {
+  float charred = clamp01(1.f - fire.fuel * 2.5f);
+  float lit = clamp01(fire.light * 0.8f);
+  switch (cfg.scene) {
+    case SC_TEEPEE: {                                    // sticks leaning together; embers glowing at their feet
+      for (int x = 3; x <= 12; x++) setPx(x, 15, cadd(outBuf[15][x], cmul(fireCol(fc, 0.6f), 0.35f + 0.25f * sinf(t * 2.f + x * 2.1f))));
+      if (!cfg.logs) break;
+      stick(1, 15, 7, 6, fc, t, glow, charred);
+      stick(14, 15, 8, 6, fc, t, glow, charred);
+      stick(4, 15, 7, 7, fc, t, glow, charred);
+      stick(11, 15, 8, 7, fc, t, glow, charred);
+      setPx(6, 5, firelit(col(0.42f, 0.22f, 0.08f), fc, 0.5f));
+      setPx(9, 5, firelit(col(0.42f, 0.22f, 0.08f), fc, 0.5f));
+      break;
+    }
+    case SC_CABIN: {                                     // a square crib: logs across, the cross logs end-on between them
+      if (!cfg.logs) break;
+      static const char *const CAB[7] = {
+        "...bLLeLLLLLb...",                              // row 9
+        "...oo......oo...",
+        "...bLLLLeLLLb...",
+        "...oo......oo...",
+        "...bLeLLLLeLb...",
+        "...oo......oo...",
+        "..bLLLeLLLLeLb..",                              // row 15
+      };
+      for (int r = 0; r < 7; r++) logRow(CAB[r], 9 + r, fc, t, glow, charred);
+      break;
+    }
+    case SC_STONES: {                                    // a ring of stones; small logs inside
+      if (cfg.logs) logRow("....bLLeLLeLb...", 13, fc, t, glow, charred);
+      static const char *const ST[4] = {                 // rows 12-15: s stone, d its dark side, . nothing
+        ".ss..........ss.",
+        "sdds........sdds",
+        ".ssdsdssdssdsdd.",
+        "sddsddsddsddsdds",
+      };
+      for (int r = 0; r < 4; r++)
+        for (int x = 0; x < W; x++) {
+          char ch = ST[r][x];
+          if (ch == '.') continue;
+          float g = ch == 's' ? 0.32f + 0.05f * ((x * 7 + r * 3) % 3) : 0.16f;
+          Col c = col(g, g * 0.95f, g * 0.9f);
+          setPx(x, 12 + r, firelit(c, fc, r < 2 ? 1.f : 0.7f));   // their tops catch the firelight
+        }
+      break;
+    }
+    case SC_BOWL: {                                      // an iron brazier on three legs, coals glowing in it
+      static const char *const BW[5] = {                 // rows 11-15: r rim, i iron, l leg, . nothing
+        ".rrrrrrrrrrrrrr.",
+        "..iiiiiiiiiiii..",
+        "....iiiiiiii....",
+        "....l......l....",
+        "...l...ll...l...",
+      };
+      for (int r = 0; r < 5; r++)
+        for (int x = 0; x < W; x++) {
+          char ch = BW[r][x];
+          if (ch == '.') continue;
+          Col c = ch == 'r' ? col(0.3f, 0.28f, 0.26f) : ch == 'i' ? col(0.16f, 0.15f, 0.14f) : col(0.12f, 0.11f, 0.1f);
+          if (ch == 'i' && ((x + r) % 4 == 0)) c = col(0.25f, 0.23f, 0.21f);   // rivets
+          setPx(x, 11 + r, firelit(c, fc, ch == 'r' ? 1.f : 0.4f));
+        }
+      for (int x = 2; x <= 13; x++)                      // the coals on top
+        outBuf[10][x] = cadd(outBuf[10][x], cmul(fireCol(fc, 0.6f + 0.3f * fire.glowUp), (0.3f + 0.25f * sinf(t * 2.3f + x * 1.9f)) * (0.5f + glow)));
+      break;
+    }
+    case SC_HEARTH: {                                    // a brick fireplace with logs in it
+      if (cfg.logs)
+        for (int r = 0; r < 4; r++) {
+          char row[17];
+          memcpy(row, LOGS[r], 17);
+          row[0] = row[1] = row[14] = row[15] = '.';
+          logRow(row, 12 + r, fc, t, glow, charred);
+        }
+      for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+          bool wall = x < 2 || x > 13 || y < 2 || (y == 2 && (x == 2 || x == 13));
+          if (!wall) continue;
+          bool mortar = (y % 2 == 1) || (((x + (y / 2 % 2) * 2) % 4) == 0);
+          Col c = mortar ? col(0.09f, 0.07f, 0.06f) : col(0.36f, 0.12f, 0.06f) ;
+          float near = (x == 1 || x == 14 || y == 1 || y == 2) ? 1.f : 0.45f;   // the inner edge is lit most
+          setPx(x, y, firelit(c, fc, near));
+        }
+      for (int x = 2; x <= 13; x++) if (!cfg.logs) outBuf[15][x] = firelit(col(0.08f, 0.07f, 0.06f), fc, 0.6f);   // the hearth stone
+      break;
+    }
+    case SC_BONFIRE: {                                   // a big pile of logs, sticks poking out
+      if (!cfg.logs) break;
+      static const char *const BF[4] = {
+        "....bLeLLeLb....",                              // row 12
+        "..bLLeLLLeLLLb..",
+        ".bLeLLLbLLLeLLb.",
+        "bLLLeLLLLeLLLeLb",                              // row 15
+      };
+      for (int r = 0; r < 4; r++) logRow(BF[r], 12 + r, fc, t, glow, charred);
+      stick(2, 13, 4, 10, fc, t, glow, charred);
+      stick(13, 13, 11, 10, fc, t, glow, charred);
+      break;
+    }
+    case SC_CANDLE: {                                    // wax on a brass dish, the wick, the flame does the rest
+      for (int y = 10; y <= 14; y++)
+        for (int x = 6; x <= 9; x++) {
+          float k = (x == 6 || x == 9) ? 0.7f : 1.f;
+          Col c = col(0.85f * k, 0.8f * k, 0.68f * k);
+          if (y == 10) c = col(0.95f, 0.9f, 0.75f);      // the melted pool at the top
+          float near = clamp01(1.f - (y - 10) * 0.18f);
+          setPx(x, y, cadd(cmul(c, 0.55f + 0.35f * near * (0.6f + 0.4f * lit)), cmul(fireCol(fc, 0.6f), 0.18f * near * lit)));
+        }
+      setPx(9, 11, col(0.8f, 0.75f, 0.62f));             // a drip
+      setPx(10, 12, col(0.7f, 0.65f, 0.55f));
+      for (int x = 4; x <= 11; x++) setPx(x, 15, firelit(col(0.55f, 0.4f, 0.12f), fc, 0.5f));   // the dish
+      setPx(7, 10, cmix(col(0.1f, 0.06f, 0.04f), fireCol(fc, 0.7f), 0.5f + 0.3f * sinf(t * 5.f)));   // the wick
+      break;
+    }
+    case SC_TORCH: {                                     // a wrapped head on a wooden handle
+      for (int x = 6; x <= 9; x++) {
+        setPx(x, 9, cmix(col(0.12f, 0.08f, 0.05f), fireCol(fc, 0.75f), (0.5f + 0.4f * sinf(t * 4.f + x * 2.f)) * (0.4f + glow * 0.6f)));
+        setPx(x, 10, cmix(col(0.15f, 0.1f, 0.06f), fireCol(fc, 0.65f), (0.25f + 0.2f * sinf(t * 3.f + x)) * (0.3f + glow * 0.5f)));
+      }
+      for (int x = 6; x <= 9; x++) setPx(x, 11, firelit(col(0.3f, 0.28f, 0.25f), fc, 0.8f));   // the iron band
+      for (int y = 12; y <= 15; y++) { setPx(7, y, firelit(col(0.4f, 0.22f, 0.09f), fc, 0.4f)); setPx(8, y, firelit(col(0.32f, 0.17f, 0.07f), fc, 0.3f)); }
+      break;
+    }
+    case SC_GAS: {                                       // a burner ring with jets, pan supports, the stove top
+      for (int x = 2; x <= 13; x++) setPx(x, 13, ((x - 2) & 1) ? col(0.2f, 0.2f, 0.22f) : col(0.06f, 0.06f, 0.07f));
+      for (int x = 1; x <= 14; x++) setPx(x, 14, col(0.12f, 0.12f, 0.13f));
+      for (int x = 0; x < W; x++) setPx(x, 15, col(0.22f, 0.22f, 0.24f));
+      setPx(1, 12, col(0.1f, 0.1f, 0.11f)); setPx(14, 12, col(0.1f, 0.1f, 0.11f));   // pan supports
+      setPx(1, 11, col(0.1f, 0.1f, 0.11f)); setPx(14, 11, col(0.1f, 0.1f, 0.11f));
+      break;
+    }
+  }
+}
 // the end of a marshmallow: 0 RAW 1 WARM 2 GOLDEN 3 TOASTY 4 DARK 5 BURNT
 uint8_t mmResult() {
   if (fire.mm == 2) return 5;
   return fire.toast < 0.2f ? 0 : fire.toast < 0.4f ? 1 : fire.toast < 0.65f ? 2 : fire.toast < 0.9f ? 3 : 4;
 }
 void fireDraw(float t, float dt, uint32_t now) {
+  sceneNow();
+  rbHue = t * 0.08f;
+  if (cfg.puffs != fire.puffsSeen) {                     // a new breath into the phone's microphone: a whoosh, every time
+    fire.puffsSeen = cfg.puffs;
+    float k = cfg.blowStr / 100.f;
+    fire.flare = fminf(1.2f, fire.flare + 0.1f + 0.25f * k);
+    fire.glowUp = fminf(1.f, fire.glowUp + 0.2f + 0.3f * k);
+    for (int i = 0; i < 2 + (int)(5.f * k * (0.5f + fire.hiss)); i++) fireSpark(3.f + frand() * 10.f, 1.1f + k);
+  }
   if (cfg.logAdds != fire.logsSeen) { fire.logsSeen = cfg.logAdds; fireQueue(WOOD_LOG); }   // ADD A LOG (apps page)
   if (cfg.pokes != fire.pokesSeen) {                     // POKE: a burst of sparks
     fire.pokesSeen = cfg.pokes;
@@ -376,14 +615,13 @@ void fireDraw(float t, float dt, uint32_t now) {
     fire.fk = (int8_t)fire.queue[fire.qHead];
     fire.qHead = (fire.qHead + 1) & 7;
     fire.qCount--;
-    fire.falling = true;
-    fire.fy = -2.f;
-    fire.fvy = 0.f;
+    if (SC.wood) { fire.falling = true; fire.fy = -2.f; fire.fvy = 0.f; }
+    else { fireLand((uint8_t)fire.fk); fire.topK = -1; }   // a candle, a torch, the gas: it only feeds the flame
   }
   if (fire.falling) {
     fire.fvy += 40.f * dt;
     fire.fy += fire.fvy * dt;
-    if (fire.fy >= (cfg.logs ? 11.f : 13.f)) fireLand((uint8_t)fire.fk);
+    if (fire.fy >= SC.landY) fireLand((uint8_t)fire.fk);
   }
   for (int k = 0; k < WOOD_N; k++) if (fire.fxT[k] > 0.f) fire.fxT[k] -= dt;
   if (fire.topK >= 0 && (fire.topT -= dt) <= 0.f) fire.topK = -1;
@@ -393,13 +631,15 @@ void fireDraw(float t, float dt, uint32_t now) {
   for (int n = 0; n < 2 && fire.acc >= 1.f / 30.f; n++) { fire.acc -= 1.f / 30.f; fireStep(blowing); }
   if (fire.acc >= 1.f / 30.f) fire.acc = 0.f;
   int fc = cfg.fcolor;
+  if (cfg.scene == SC_GAS && fc == 0) fc = 1;            // a gas flame burns blue (unless another colour is picked)
+  int r0 = cfg.scene == SC_CAMP ? 10 : SC.bedTop - 2;    // where the flames' blue roots are
   float drift = fire.fxT[WOOD_DRIFT] > 0.f ? fminf(1.f, fire.fxT[WOOD_DRIFT] / 10.f) : 0.f;
   for (int y = 0; y < H; y++)
     for (int x = 0; x < W; x++) {
       float v = heatLevel(fire.heat[y][x]);              // 1.1 (1 - e^-1.25T): hotter and hotter towards white, never a white wall
       Col c = fireCol(fc, fire.fxT[WOOD_BIRCH] > 0.f ? v * 1.12f : v);
-      if (fc == 0 && y >= 10 && y <= 13 && v > 0.55f)    // the flames' blue roots, right at the wood
-        c = cmix(c, col(0.25f, 0.4f, 1.f), clamp01((v - 0.55f) * 0.6f) * (y >= 12 ? 0.5f : 0.25f));
+      if (fc == 0 && y >= r0 && y <= r0 + 3 && v > 0.55f)   // the flames' blue roots, right at the wood
+        c = cmix(c, col(0.25f, 0.4f, 1.f), clamp01((v - 0.55f) * 0.6f) * (y >= r0 + 2 ? 0.5f : 0.25f));
       if (drift > 0.f && v > 0.25f) {                    // DRIFTWOOD: blue, green and purple tongues
         int alt = ((int)(t * 0.7f + x * 0.15f) % 3 == 0) ? 1 : ((int)(t * 0.7f + x * 0.15f) % 3 == 1) ? 5 : 3;
         c = cmix(c, fireCol(alt, v), drift * 0.55f * clamp01((0.9f - v) * 2.f));
@@ -415,6 +655,9 @@ void fireDraw(float t, float dt, uint32_t now) {
       for (int x = 0; x < W; x++) outBuf[y][x] = cadd(outBuf[y][x], cmul(c, k * (1.f - fabsf(x - 7.5f) / 12.f)));
     }
   }
+  if (SC.mask >= 0)                                      // below the bowl's rim, the wick, the torch's head, the burner: nothing
+    for (int y = SC.mask; y < H; y++)
+      for (int x = 0; x < W; x++) outBuf[y][x] = col(0, 0, 0);
   for (int i = 0; i < 24; i++) {                         // embers
     if (fire.elife[i] <= 0.f) continue;
     fire.elife[i] -= dt;
@@ -435,7 +678,8 @@ void fireDraw(float t, float dt, uint32_t now) {
     if (ix >= 0 && ix < W && iy < H) outBuf[iy][ix] = cadd(outBuf[iy][ix], cmul(c, k));
   }
   float glow = clamp01(f1 * 0.8f + fire.flare + 1.2f * fire.glowUp);   // blown on: the embers glow up
-  if (cfg.logs) {
+  if (cfg.scene != SC_CAMP) drawScene(fc, t, glow);      // the other campfire types
+  else if (cfg.logs) {
     float charred = clamp01(1.f - fire.fuel * 2.5f);     // burnt down: the logs go dark and glow
     for (int r = 0; r < 4; r++)
       for (int x = 0; x < W; x++) {

@@ -1,9 +1,9 @@
 {
-  "name": "CAMPFIRE",
-  "elf": "7dc07c3066724793bec70bf51d781bdb63c68c5a7745010b6012ba05008de680",
-  "path": "/c3/ch/main/app.bin?v=332c4223",
-  "size": 1385936,
-  "md5": "332c4223d28fea1262a2fe0c21a4a616",
-  "notes": "CAMPFIRE: the matrix's fireplace on a 16x16 panel (GPIO3)",
-  "date": "2026-12-02T18:45Z"
+  "name": "C3FIRE",
+  "elf": "1825d2eb14fb48743b04ee06f7db43d44e64dac2549290082c226908088422cd",
+  "path": "/c3/ch/main/app.bin?v=b9e51320",
+  "size": 1416688,
+  "md5": "b9e513207b3015b76b7077775cf6a999",
+  "notes": "CAMPFIRE 2: campfire types, flame types, blow into the phone's microphone",
+  "date": "2026-12-02T19:21Z"
 }

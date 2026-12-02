@@ -41,6 +41,11 @@
 #define STABLE_MS       30000             // running this long clears the crash counter
 #define SAFE_CRASHES    3                 // crashes in a row → SAFE MODE
 #define HOLD_SETUP_MS   3000              // hold BOOT this long → PHONE SETUP
+// which board this is, for its first update channel: built with -DLINK_BOARD=2 (tools/c3-fwpub.sh --board 2) a
+// board starts on channel "board2", else on "main". Kept in NVS from the first start: later apps keep the channel.
+#ifndef LINK_BOARD
+#define LINK_BOARD 1
+#endif
 
 // ------------------------------------------------------------------ state kept over a restart (not a power cut)
 #define RTC_MAGIC 0xE77C3A01u
@@ -73,12 +78,16 @@ static void loadCfg() {
   P.getString("ssid", sSsid, sizeof(sSsid));
   P.getString("pass", sPass, sizeof(sPass));
   if (!P.getString("name", sName, sizeof(sName))) sName[0] = 0;
-  if (!P.getString("chan", sChan, sizeof(sChan))) sChan[0] = 0;
+  bool chanKept = P.getString("chan", sChan, sizeof(sChan)) > 0;
+  if (!chanKept) sChan[0] = 0;
   if (!P.getString("bad", sBad, sizeof(sBad))) sBad[0] = 0;
   sBootChk = P.getBool("bootchk", false);
   P.end();
   if (!sName[0]) snprintf(sName, sizeof(sName), "ERROR-LINK-%s", sId);
-  if (!sChan[0]) strcpy(sChan, "main");
+  if (!sChan[0]) {
+    if (LINK_BOARD > 1) snprintf(sChan, sizeof(sChan), "board%d", LINK_BOARD); else strcpy(sChan, "main");
+  }
+  if (!chanKept) { P.begin("elink", false); P.putString("chan", sChan); P.end(); }
 }
 static void saveCfg() {
   P.begin("elink", false);
