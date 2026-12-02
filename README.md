@@ -286,6 +286,19 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   per-note wobble: a tempo-synced filter LFO (cycles per beat) restarted on every note.
 - **Melody mix** (`S.mel {x, mode}`, `melG`): FADE (equal-power crossfade), CALL (swap every bar), CHOP (every
   beat), RANDOM (per bar, x = odds). The MELO macro is `S.mel.x`. The global engine rolls it when `S.rnd.mel`.
+- **Genres** (`GENRES`, 15 + auto): per genre a tempo range `GBPM`, swing `GSW`, scales `GSC`, drum styles `GDR` → `DST`,
+  bass styles `GBASS`, chord rhythms `GCHR` → `RHY`, progressions `GPRO`, sound pools `GSND` and melody density `GLD`.
+  New: drum & bass, UK garage, amapiano (log drum bass via `LOGP`), afrobeats, trance, synthwave, lo-fi, disco.
+- **Style mix** (`eng_c` part of the script): `S.sty` gives each part (drums, bass, chords, melodies, groove) its own
+  genre; generators read `gOf(part)`. `restyleNow` re-rolls a part, slides its knobs and blends the old pattern out over
+  a few bars (`BL[]`, mixed note by note in `step()`); new chords re-fit bass and melodies (`refit`). MORPH (`S.mo`)
+  switches the four parts one after another while tempo and swing glide (`S.glide`); DRIFT (`S.drift`) restyles one
+  random part every N bars. All of it runs from `styleTick` in `barTick`.
+- **Melody lab** (`S.ml`, `mlBuild`/`mlEv`, cached per source track): pattern (reverse, mirror, bar-1 loop, shuffle),
+  diatonic transpose, rhythm templates (`RTM`: 8ths, offbeat, 3-3-2, clave, dotted, triplet, 16ths, gallop), density
+  (thin out / ratchet), note length (short → legato) and arps in 3rds, 4ths, 5ths, octaves or chord tones at 1/8, 1/16,
+  1/16T, 1/32. Events have fractional positions and are scheduled inside the 16th step. COMMIT bakes it into the notes.
+- **New synth controls**: pitch drop `pd`/`pdt` (log drum, kalimba, marimba). New presets and kits per genre.
 - **Dubstep**: genre in `GENRES`; `GBPM` moves big rolls into each genre's tempo range (dubstep 136-150, default
   140) and dubstep rolls pick minor, phrygian or harmonic minor. Half-time drum styles (`DST` dubstep, riddim,
   2-step), wobble/riddim/halfstep bass lines with a wobble rate per note (`genBass`), `PDUB` progressions,
@@ -297,7 +310,7 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 - **Random engines**: `S.rnd` is the global engine (CHANGE, BUSY, SLIDE, GENRE, KEY SHIFT, MELODY MIX); each track
   has `tr.rnd` (CHANGE linked or own, DENSITY, SLIDE, ROLLS pattern/sound/both, LOCK). Sound rolls glide the knobs
   from their old to their new values (`slideTo`, `SL[]`) over 1 bar, the pattern, 32 bars or a random length.
-- **Perform**: nine macros (`S.perf`), XY pad, 24 punch-in FX (`live`, handled in `step()`; new: wobble 1/8 and
+- **Perform**: nine macros (`S.perf`), XY pad, MELODY LAB, STYLE MIX, 24 punch-in FX (`live`, handled in `step()`; new: wobble 1/8 and
   1/16T on the master filter, loop bar, octave down, dub throw, dub siren, sub drop, rise + cut), harmony override
   (`live.ov`), key moves on the next bar, scenes, and NEXT SECTION transitions (`armTrans`, `trn`) that land a
   section rolled by the global engine. Landed sections are kept in `S.hist` and can be recalled.
