@@ -82,6 +82,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const $ = s => document.querySelector(s), D2R = Math.PI / 180, EYE = 1.65;
 /* ---------- settings ---------- */
@@ -281,8 +282,11 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   const inCut = (gz, ax) => ax > TW0 && gz < edgeZ(ax) && gz > -GL / 2 - 0.5;
   // the upper deck divided (the drawing): bulkheads across (at z, from x0 to x1; 9 = to the hull) with doorways [centre, width, door?], and walls along (at x, from z0 to z1).
   // The bridge stays open with a passage down the left to a lobby; a room forward on the right; the stair on the left beside a middle room; a big room aft; then the tail
-  const PW = { across: [{ z: -5.6, x0: -0.77, x1: 9 }, { z: -0.96, x0: -9, x1: 9, gaps: [[-1.54, 1.54, false], [1.2, 0.86, true]] }, { z: 1.66, x0: -0.92, x1: 9, gaps: [[1.4, 0.86, true]] },
-    { z: 5.35, x0: -9, x1: 9, gaps: [[0.95, 0.86, true]] }, { z: 10.57, x0: -9, x1: 9, gaps: [[1.0, 0.86, true]] }], along: [{ x: -0.77, z0: -5.6, z1: -0.96 }, { x: -0.92, z0: 1.66, z1: 5.35 }], DH: 2.05, TH: 0.08, SILL: 0.2, DOH: 1.8, DCR: 0.3 };   // (doors: ship's doors, over a sill)
+  const PW = { across: [{ z: -5.6, x0: -0.77, x1: 9 }, { z: -0.96, x0: -9, x1: 9, gaps: [[-1.54, 1.54, false], [1.2, 0.86, true]] }, { z: 1.66, x0: -0.92, x1: 9, gaps: [[1.2, 0.86, true]] },
+    { z: 5.35, x0: -9, x1: 9, gaps: [[1.2, 0.86, true]] }, { z: 10.57, x0: -9, x1: 9, gaps: [[1.0, 0.86, true]] }], along: [{ x: -0.77, z0: -5.6, z1: -0.96 }, { x: -0.92, z0: 1.66, z1: 5.35 }], DH: 2.05, TH: 0.08, SILL: 0.2, DOH: 1.8, DCR: 0.3 };   // (doors: ship's doors, over a sill)
+  const PFURN = [[-0.3, -5.6, 2.62, -3.0], [-0.77, -3.3, -0.1, -1.4], [1.78, -2.6, 3.1, -1.4],   // the cabin: bed, wardrobe, desk
+    [2.28, 1.95, 3.1, 4.95], [-0.9, 1.75, -0.2, 3.25], [-0.9, 3.6, 0.75, 4.95],   // the galley: counter, fridge and larder, the table
+    [2.28, -0.7, 3.1, 0.9], [-0.85, 1.2, 0.55, 1.7], [2.05, 1.2, 2.45, 1.62]];   // the lobby: lockers, bench, plant
   const PDOORS = []; PW.across.forEach(w => (w.gaps || []).forEach(([c, wd, d]) => { if (d) PDOORS.push({ z: w.z, x: c, w: wd, open: 0 }); }));
   const pwSegs = () => { const sg = []; for (const w of PW.across) { let a = w.x0; for (const [c, wd, d] of (w.gaps || []).slice().sort((p, q) => p[0] - q[0])) { sg.push([a, w.z, c - wd / 2, w.z]); a = c + wd / 2; if (d && PDOORS.find(o => o.z === w.z && o.x === c).open < 0.7) sg.push([c - wd / 2, w.z, c + wd / 2, w.z]); } sg.push([a, w.z, w.x1, w.z]); }
     for (const w of PW.along) sg.push([w.x, w.z0, w.x, w.z1]); return sg; };   // the solid lines in plan (x, z): walls, and doors not yet open enough to pass
@@ -811,6 +815,104 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       const eyeL = new THREE.Vector3();
       zep.userData.doorTick = (dt, cam) => { zep.updateMatrixWorld(); zep.worldToLocal(eyeL.copy(cam)); const up = eyeL.y > D2 + 0.4 && eyeL.y < D2 + 2.6;
         for (const d of PDOORS) { const want = up && Math.hypot(eyeL.x - d.x, eyeL.z - d.z) < 1.9 ? 1 : 0; d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.2); d.g.rotation.y = 1.45 * d.open * d.open * (3 - 2 * d.open); d.wheels.forEach(wh => wh.rotation.z = d.open * 5); } };
+    }
+    /* ----- furnishing the upper deck (the request): room 1 the owner's cabin, room 2 the galley, and the lobby between them set out as a proper hall:
+             its doors on one line, a sign over every way out, lockers, a bench and coat hooks, a plan of the deck, a clock ----- */
+    { const M = (c, r = 0.7, m = 0.05) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), F = D2;
+      const put = (g, mat, x, y, z, ry = 0, sh = true) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = sh; m.receiveShadow = true; zep.add(m); return m; };
+      const B = (w, h, d, mat, x, y0, z, ry = 0, sh = true) => put(new THREE.BoxGeometry(w, h, d), mat, x, y0 + h / 2, z, ry, sh);   // standing on y0
+      const RB = (w, h, d, r, mat, x, y0, z, ry = 0) => put(new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y0 + h / 2, z, ry);
+      const CY = (r0, r1, h, mat, x, y0, z, n = 20) => put(new THREE.CylinderGeometry(r0, r1, h, n), mat, x, y0 + h / 2, z);
+      const plate = (w, h, draw, x, y, z, ry = 0, lit = false) => { const t = tex(Math.round(w * 420), Math.round(h * 420), draw);
+        return put(new THREE.PlaneGeometry(w, h), lit ? new THREE.MeshBasicMaterial({ map: t, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), x, y, z, ry, false); };
+      const sign = (text, w, x, y, z, ry) => plate(w, 0.17, (g, W, H) => { g.fillStyle = '#1d2a36'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c9a24a'; g.lineWidth = 5; g.strokeRect(6, 6, W - 12, H - 12);
+        g.fillStyle = '#f2ead8'; g.font = `700 ${Math.round(H * 0.5)}px system-ui, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2); }, x, y, z, ry);
+      const wood = M(0x6e4528, 0.55), woodL = M(0xa8794d, 0.6), linen = M(0xf2eee6, 0.9), duvet = M(0x37556e, 0.88), pad = M(0x2b3138, 0.85), brass = M(0xc9a24a, 0.35, 0.8),
+        steelL = M(0xc3c8cc, 0.3, 0.75), dark = M(0x202327, 0.55, 0.2), stone = M(0x2c2f33, 0.3, 0.1), white = M(0xeceae4, 0.5), red = M(0xb8362a, 0.5, 0.2), rust = M(0x9a4632, 0.9);
+      const lampM = new THREE.MeshBasicMaterial({ color: 0xffdca6, toneMapped: false });
+      // --- the owner's cabin (room 1): a double bed against the front wall, a nightstand and lamp each side, a bench at its foot, a picture over it;
+      //     a wardrobe on the left wall, a desk under the pipes on the right, a rug
+      { const bx = 1.15, bz = -4.5;
+        B(1.72, 0.3, 2.12, wood, bx, F, bz); RB(1.62, 0.22, 2.02, 0.07, linen, bx, F + 0.27, bz);
+        RB(1.7, 0.1, 1.42, 0.05, duvet, bx, F + 0.45, bz + 0.31); RB(1.7, 0.07, 0.22, 0.035, linen, bx, F + 0.47, bz - 0.47);   // the duvet, turned down
+        RB(1.7, 0.035, 0.46, 0.017, rust, bx, F + 0.545, bz + 0.78);   // a throw across its foot
+        for (const dx of [-0.36, 0.36]) RB(0.62, 0.15, 0.4, 0.07, linen, bx + dx, F + 0.47, bz - 0.78);
+        RB(0.42, 0.13, 0.26, 0.06, M(0xc9a24a, 0.9), bx, F + 0.5, bz - 0.55);   // a cushion
+        RB(1.82, 1.05, 0.1, 0.045, pad, bx, F + 0.28, -5.51); B(1.94, 1.14, 0.03, wood, bx, F + 0.24, -5.545);   // padded headboard on a wood panel
+        for (const nx of [bx - 1.22, bx + 1.22]) { B(0.46, 0.52, 0.4, wood, nx, F, -5.33); B(0.4, 0.004, 0.005, dark, nx, F + 0.3, -5.128); CY(0.014, 0.014, 0.02, brass, nx, F + 0.4, -5.125, 8).rotation.x = Math.PI / 2;
+          CY(0.045, 0.06, 0.2, brass, nx, F + 0.52, -5.36); CY(0.085, 0.13, 0.17, lampM, nx, F + 0.72, -5.36).castShadow = false; }   // nightstands and their lamps
+        B(0.16, 0.035, 0.22, red, bx - 1.15, F + 0.52, -5.25, 0.3); B(0.15, 0.025, 0.21, M(0x2e4a3a), bx - 1.15, F + 0.555, -5.24, 0.1);   // books
+        B(1.36, 0.4, 0.38, woodL, bx, F, -3.2); RB(1.36, 0.06, 0.38, 0.025, pad, bx, F + 0.4, -3.2);   // the bench at the foot
+        B(2.1, 0.012, 1.4, rust, bx, F, -2.45, 0, false); B(1.9, 0.014, 1.2, M(0xc07a52, 0.95), bx, F, -2.45, 0, false); B(1.5, 0.016, 0.8, rust, bx, F, -2.45, 0, false);   // a rug
+        B(1.08, 0.68, 0.03, wood, bx, F + 1.42, -5.545); plate(1.0, 0.6, (g, W, H) => {   // over the bed: an airship over the clouds at dusk
+          const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#24305a'); gr.addColorStop(0.55, '#b0637a'); gr.addColorStop(1, '#f2b276'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(255,236,200,.9)'; g.beginPath(); g.arc(W * 0.72, H * 0.7, H * 0.1, 0, 7); g.fill();
+          g.fillStyle = 'rgba(255,245,235,.55)'; for (const [x, y, rx, ry] of [[0.2, 0.86, 0.3, 0.07], [0.6, 0.92, 0.35, 0.06], [0.9, 0.82, 0.2, 0.05], [0.4, 0.78, 0.18, 0.04]]) { g.beginPath(); g.ellipse(W * x, H * y, W * rx, H * ry, 0, 0, 7); g.fill(); }
+          g.fillStyle = '#1b1d2a'; g.beginPath(); g.ellipse(W * 0.4, H * 0.36, W * 0.2, H * 0.075, -0.04, 0, 7); g.fill(); g.fillRect(W * 0.37, H * 0.42, W * 0.07, H * 0.03);
+          g.beginPath(); g.moveTo(W * 0.58, H * 0.34); g.lineTo(W * 0.65, H * 0.28); g.lineTo(W * 0.64, H * 0.36); g.lineTo(W * 0.65, H * 0.44); g.lineTo(W * 0.58, H * 0.38); g.fill(); }, bx, F + 1.76, -5.528);
+        B(0.6, 2.1, 1.8, woodL, -0.43, F, -2.35); B(0.62, 0.05, 1.84, wood, -0.43, F + 2.1, -2.35); B(0.004, 1.98, 0.006, dark, -0.128, F + 0.06, -2.35);   // the wardrobe
+        for (const dz of [-0.07, 0.07]) B(0.025, 0.32, 0.022, brass, -0.115, F + 0.9, -2.35 + dz);
+        B(0.56, 0.04, 1.12, woodL, 2.62, F + 0.72, -2.0); B(0.48, 0.72, 0.42, wood, 2.64, F, -1.68); for (const lz of [-2.5]) for (const lx of [2.4, 2.86]) CY(0.018, 0.018, 0.72, steelL, lx, F, lz, 8);   // the desk
+        B(0.004, 0.003, 0.36, dark, 2.4, F + 0.5, -1.68);
+        B(0.32, 0.014, 0.22, dark, 2.56, F + 0.76, -1.98, 0.12); const scr = plate(0.3, 0.19, (g, W, H) => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1d3b5a'); gr.addColorStop(1, '#3c7aa8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 ${H * 0.13}px system-ui`; g.fillText('LZ 130', W * 0.08, H * 0.2); g.fillRect(W * 0.08, H * 0.32, W * 0.5, 4); g.fillRect(W * 0.08, H * 0.42, W * 0.35, 4); }, 2.7, F + 0.87, -1.98, -Math.PI / 2 + 0.12, true);
+        scr.rotation.order = 'YXZ'; scr.rotation.x = -0.25;   // a laptop, open
+        CY(0.05, 0.06, 0.02, brass, 2.78, F + 0.76, -2.42); const arm = B(0.016, 0.38, 0.016, brass, 2.78, F + 0.78, -2.42); arm.rotation.z = 0.35; CY(0.05, 0.08, 0.1, lampM, 2.7, F + 1.08, -2.42).castShadow = false;   // a desk lamp
+        B(0.13, 0.17, 0.02, wood, 2.8, F + 0.76, -1.66, -1.3);   // a photo frame
+        RB(0.46, 0.07, 0.46, 0.03, pad, 2.05, F + 0.44, -2.0); RB(0.07, 0.5, 0.46, 0.03, pad, 1.8, F + 0.5, -2.0); for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) CY(0.015, 0.015, 0.44, steelL, 2.05 + dx, F, -2.0 + dz, 8);   // its chair
+      }
+      // --- the galley (room 2): a counter along the hull with a sink, a stove (fiddle rails round it, a hood over it), the kettle and a pot on, a coffee machine;
+      //     a shelf of jars; a fridge and a larder on the left wall; a table in a corner with a bench and two stools, a lamp over it
+      { B(0.62, 0.08, 2.94, dark, 2.63, F, 3.45); B(0.62, 0.78, 2.94, white, 2.62, F + 0.08, 3.45); B(0.66, 0.04, 2.98, stone, 2.6, F + 0.86, 3.45);
+        for (let z = 2.0 + 0.49; z < 4.93; z += 0.49) B(0.004, 0.74, 0.006, dark, 2.308, F + 0.1, z); for (let z = 2.0 + 0.245; z < 4.93; z += 0.49) B(0.02, 0.02, 0.18, steelL, 2.3, F + 0.74, z);
+        B(0.44, 0.006, 0.52, M(0x9aa1a7, 0.25, 0.8), 2.57, F + 0.9, 2.65); CY(0.016, 0.016, 0.26, steelL, 2.83, F + 0.9, 2.65, 10); B(0.17, 0.02, 0.02, steelL, 2.75, F + 1.14, 2.65);   // the sink and its tap
+        B(0.52, 0.008, 0.6, M(0x0f1012, 0.12, 0.3), 2.57, F + 0.9, 4.25);   // the stove: black glass, four rings (one on)
+        for (const [dx, dz, on] of [[-0.12, -0.14, true], [0.12, -0.14, false], [-0.12, 0.14, false], [0.12, 0.14, false]]) { const r = put(new THREE.TorusGeometry(0.08, 0.006, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: on ? 0xff5a1f : 0x3a1410, toneMapped: false }), 2.57 + dx, F + 0.909, 4.25 + dz, 0, false); }
+        for (const [a, b] of [[[2.3, 4.55], [2.3, 3.95]], [[2.3, 3.95], [2.86, 3.95]], [[2.3, 4.55], [2.86, 4.55]]]) { const p0 = V(a[0], F + 0.99, a[1]), p1 = V(b[0], F + 0.99, b[1]); rod(p0, p1, 0.008, steelL); rod(V(a[0], F + 0.9, a[1]), p0, 0.008, steelL); }   // fiddle rails
+        CY(0.11, 0.1, 0.13, steelL, 2.45, F + 0.91, 4.11); CY(0.115, 0.115, 0.015, steelL, 2.45, F + 1.04, 4.11); CY(0.07, 0.09, 0.17, red, 2.69, F + 0.91, 4.39);   // a pot, a kettle
+        B(0.56, 0.22, 0.66, steelL, 2.6, F + 1.62, 4.25); B(0.25, 0.32, 0.3, steelL, 2.75, F + 1.84, 4.25);   // the hood
+        B(0.24, 0.36, 0.3, dark, 2.76, F + 0.88, 3.45); CY(0.035, 0.03, 0.08, white, 2.6, F + 0.88, 3.45, 12);   // the coffee machine, a cup
+        B(0.34, 0.02, 0.42, woodL, 2.55, F + 0.88, 3.0);   // a board
+        B(0.2, 0.025, 1.7, woodL, 2.8, F + 1.27, 3.05); for (let i = 0; i < 9; i++) CY(0.04, 0.04, 0.12 + 0.03 * (i % 3), [white, M(0x8e6b3a), M(0x5b7a4a)][i % 3], 2.8, F + 1.295, 2.33 + i * 0.18, 12);   // a shelf of jars
+        B(0.66, 1.86, 0.7, steelL, -0.55, F, 2.13); B(0.004, 0.004, 0.68, dark, -0.218, F + 1.24, 2.13); B(0.03, 0.55, 0.03, dark, -0.2, F + 0.6, 2.42); B(0.03, 0.3, 0.03, dark, -0.2, F + 1.35, 2.42);   // the fridge
+        B(0.62, 2.02, 0.7, white, -0.57, F, 2.86); B(0.004, 1.98, 0.006, dark, -0.258, F + 0.02, 2.86); for (const dz of [-0.05, 0.05]) B(0.02, 0.22, 0.02, steelL, -0.25, F + 1.0, 2.86 + dz);   // the larder
+        B(0.4, 0.42, 1.3, woodL, -0.68, F, 4.3); RB(0.4, 0.07, 1.3, 0.03, rust, -0.68, F + 0.42, 4.3); RB(0.08, 0.42, 1.3, 0.035, rust, -0.84, F + 0.52, 4.3);   // the bench
+        RB(0.72, 0.04, 1.0, 0.015, woodL, -0.08, F + 0.72, 4.3); CY(0.04, 0.04, 0.7, steelL, -0.08, F + 0.02, 4.3, 12); CY(0.22, 0.24, 0.02, steelL, -0.08, F, 4.3, 24);   // the table
+        CY(0.13, 0.08, 0.06, white, -0.08, F + 0.76, 4.3, 16); for (const [dx, dz, c] of [[-0.03, -0.02, 0xe8892b], [0.04, 0.01, 0xc23b2e], [0, 0.05, 0x7aa83a]]) put(new THREE.SphereGeometry(0.04, 12, 8), M(c, 0.5), -0.08 + dx, F + 0.83, 4.3 + dz);   // fruit
+        for (const sz of [3.95, 4.65]) { CY(0.17, 0.17, 0.05, rust, 0.55, F + 0.62, sz); CY(0.025, 0.025, 0.6, steelL, 0.55, F + 0.02, sz, 8); CY(0.16, 0.18, 0.02, steelL, 0.55, F, sz, 16); }   // stools
+        rod(V(-0.08, F + 2.6, 4.3), V(-0.08, F + 1.95, 4.3), 0.006, dark); CY(0.06, 0.18, 0.16, dark, -0.08, F + 1.8, 4.3); CY(0.15, 0.15, 0.01, lampM, -0.08, F + 1.79, 4.3).castShadow = false;   // its lamp
+      }
+      // --- the lobby: lockers on the hull side, a bench and coat hooks on the galley wall, the deck's plan and a fire extinguisher by the way to the bridge,
+      //     a clock, signs over the doors and the stair, a runner on the floor, a plant
+      { const LZ = [-0.4, 0.1, 0.6];
+        B(0.45, 1.75, 1.52, M(0x5c6b78, 0.45, 0.4), 2.525, F, 0.1); B(0.47, 0.03, 1.54, dark, 2.52, F + 1.75, 0.1);
+        LZ.forEach((z, i) => plate(0.47, 1.68, (g, W, H) => { g.fillStyle = '#617281'; g.fillRect(0, 0, W, H); g.strokeStyle = '#3b4650'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
+          g.fillStyle = '#39434c'; for (const y0 of [0.06, 0.86]) for (let k = 0; k < 5; k++) g.fillRect(W * 0.25, H * (y0 + k * 0.018), W * 0.5, H * 0.008);
+          g.fillStyle = '#e8e2d2'; g.fillRect(W * 0.32, H * 0.2, W * 0.36, H * 0.06); g.fillStyle = '#1d2a36'; g.font = `700 ${H * 0.045}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), W / 2, H * 0.232);
+          g.fillStyle = '#c9cdd1'; g.fillRect(W * 0.78, H * 0.42, W * 0.06, H * 0.14); }, 2.297, F + 0.875, z, -Math.PI / 2));
+        B(1.32, 0.42, 0.36, woodL, -0.15, F, 1.42); B(1.36, 0.08, 0.025, wood, -0.15, F + 1.58, 1.608);   // the bench, and the hooks over it
+        for (let i = 0; i < 5; i++) CY(0.012, 0.012, 0.08, brass, -0.7 + i * 0.27, F + 1.6, 1.565, 8).rotation.x = Math.PI / 2;
+        RB(0.42, 0.78, 0.12, 0.05, M(0x3c4b3a, 0.9), 0.11, F + 0.82, 1.52); RB(0.36, 0.5, 0.1, 0.04, M(0x7a2e28, 0.9), -0.43, F + 1.08, 1.53);   // a coat and a jacket on them
+        B(0.66, 1.02, 0.03, wood, 0.0, F + 0.92, -0.905); plate(0.6, 0.96, (g, W, H) => {   // the deck's plan: where you are, where everything is
+          g.fillStyle = '#f3eee2'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d2a36'; g.font = `800 ${W * 0.075}px system-ui`; g.textAlign = 'center'; g.fillText('UPPER DECK', W / 2, H * 0.06);
+          const z0 = -13.7, z1 = 13.9, X = x => W / 2 + x / 3.2 * W * 0.4, Y = z => H * 0.1 + (z - z0) / (z1 - z0) * H * 0.86;
+          g.strokeStyle = '#1d2a36'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(0), Y(z0)); g.quadraticCurveTo(X(3.1), Y(z0), X(3.0), Y(-6)); g.lineTo(X(3.0), Y(8)); g.quadraticCurveTo(X(2.8), Y(13), X(0.4), Y(z1)); g.lineTo(X(-0.4), Y(z1));
+          g.quadraticCurveTo(X(-2.8), Y(13), X(-3.0), Y(8)); g.lineTo(X(-3.0), Y(-6)); g.quadraticCurveTo(X(-3.1), Y(z0), X(0), Y(z0)); g.stroke();
+          g.lineWidth = 4; for (const w of PW.across) { const gs = (w.gaps || []).slice().sort((a, b) => a[0] - b[0]); let a = Math.max(-3, w.x0); for (const [c, wd] of gs) { g.beginPath(); g.moveTo(X(a), Y(w.z)); g.lineTo(X(c - wd / 2), Y(w.z)); g.stroke(); a = c + wd / 2; } g.beginPath(); g.moveTo(X(a), Y(w.z)); g.lineTo(X(Math.min(3, w.x1)), Y(w.z)); g.stroke(); }
+          for (const w of PW.along) { g.beginPath(); g.moveTo(X(w.x), Y(w.z0)); g.lineTo(X(w.x), Y(w.z1)); g.stroke(); }
+          g.fillStyle = 'rgba(29,42,54,.25)'; g.fillRect(X(-2.2), Y(1.6), X(-1.15) - X(-2.2), Y(5.2) - Y(1.6)); g.strokeStyle = 'rgba(29,42,54,.6)'; g.lineWidth = 2; for (let z = 1.8; z < 5.2; z += 0.26) { g.beginPath(); g.moveTo(X(-2.2), Y(z)); g.lineTo(X(-1.15), Y(z)); g.stroke(); }
+          g.fillStyle = '#1d2a36'; g.font = `700 ${W * 0.05}px system-ui`; for (const [t, x, z] of [['BRIDGE', 0, -9.2], ['CABIN', 1.1, -3.3], ['GALLEY', 1.1, 3.6], ['ROOM 3', 0, 8.0], ['TAIL', 0, 12.3], ['STAIRS', -1.67, 6.0]]) g.fillText(t, X(x), Y(z));
+          g.fillStyle = '#c0392b'; g.beginPath(); g.arc(X(0.4), Y(0.35), W * 0.025, 0, 7); g.fill(); g.font = `800 ${W * 0.042}px system-ui`; g.fillText('YOU ARE HERE', X(0.4), Y(0.35) + W * 0.075); }, 0.0, F + 1.43, -0.888);
+        CY(0.075, 0.075, 0.46, red, -0.55, F + 0.32, -0.84); CY(0.03, 0.03, 0.08, dark, -0.55, F + 0.78, -0.84); B(0.1, 0.04, 0.06, dark, -0.55, F + 0.55, -0.895);   // a fire extinguisher, on its bracket
+        put(new THREE.TorusGeometry(0.2, 0.018, 8, 32), brass, -0.15, F + 2.05, 1.6, 0, false).rotation.y = Math.PI;   // the clock
+        plate(0.38, 0.38, (g, W, H) => { g.fillStyle = '#f4f0e6'; g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, 7); g.fill(); g.strokeStyle = '#1d2a36'; g.lineCap = 'round';
+          for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.lineWidth = i % 3 ? 3 : 7; g.beginPath(); g.moveTo(W / 2 + Math.sin(a) * W * 0.4, H / 2 - Math.cos(a) * H * 0.4); g.lineTo(W / 2 + Math.sin(a) * W * 0.46, H / 2 - Math.cos(a) * H * 0.46); g.stroke(); }
+          for (const [a, l, lw] of [[-0.95, 0.25, 8], [Math.PI * 0.33, 0.37, 5]]) { g.lineWidth = lw; g.beginPath(); g.moveTo(W / 2, H / 2); g.lineTo(W / 2 + Math.sin(a) * W * l, H / 2 - Math.cos(a) * H * l); g.stroke(); } }, -0.15, F + 2.05, 1.613, Math.PI);
+        sign("OWNER'S CABIN", 0.9, 1.2, F + 2.27, -0.903, 0); sign('GALLEY', 0.6, 1.2, F + 2.27, 1.603, Math.PI); sign('BRIDGE', 0.62, -1.54, F + 2.2, -0.903, 0);
+        sign('STAIRS  ↓  LOWER DECK', 1.0, -1.67, F + 2.12, 1.5, Math.PI); for (const dx of [-0.4, 0.4]) rod(V(-1.67 + dx, F + 2.2, 1.5), V(-1.67 + dx, F + 2.66, 1.5), 0.006, dark);
+        B(2.5, 0.012, 1.5, M(0xc9a24a, 0.9), 0.35, F, 0.35, 0, false); B(2.36, 0.014, 1.36, M(0x2f4a5e, 0.95), 0.35, F, 0.35, 0, false);   // a runner
+        CY(0.14, 0.11, 0.3, M(0x8a5a3a, 0.8), 2.25, F, 1.4, 16); for (let i = 0; i < 9; i++) { const a = i * 2.4, l = put(new THREE.SphereGeometry(0.13, 10, 8), M(0x3f7a3a, 0.8), 2.25 + Math.cos(a) * 0.08, F + 0.42 + (i % 3) * 0.12, 1.4 + Math.sin(a) * 0.08); l.scale.set(1, 1.4, 0.7); }   // a plant
+      }
     }
     // the stair: 14 steps against a partition on the left, rising toward the nose; railings round the well upstairs
     { const n = 14, rise = (D2 - D1) / n, run = (SW.zb - SW.zt) / n, w = SW.x1 - SW.x0, cx = (SW.x0 + SW.x1) / 2;
@@ -1675,6 +1777,10 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           if (upW) for (let it = 0; it < 2; it++) for (const [x1, z1, x2, z2] of pwSegs()) {   // the partitions: keep a body's width off them (round their ends)
             const dx = x2 - x1, dz = z2 - z1, L2 = dx * dx + dz * dz, t = L2 ? Math.max(0, Math.min(1, ((nv - x1) * dx + (nu - GZ - z1) * dz) / L2)) : 0, cx = x1 + dx * t, cz = z1 + dz * t;
             let ex = nv - cx, ez = nu - GZ - cz; const dd = Math.hypot(ex, ez), RR = 0.25 + PW.TH / 2; if (dd < RR) { if (dd < 1e-6) { ex = -dz; ez = dx; } const k = RR / Math.hypot(ex, ez); nv = cx + ex * k; nu = GZ + cz + ez * k; } }
+          if (upW) for (const [x0, z0, x1, z1] of PFURN) {   // and the furniture
+            const z = nu - GZ, cx = Math.max(x0, Math.min(x1, nv)), cz = Math.max(z0, Math.min(z1, z)), ex = nv - cx, ez = z - cz, dd = Math.hypot(ex, ez), RR = 0.25;
+            if (dd < RR) { if (dd < 1e-6) { const m = Math.min(nv - x0, x1 - nv, z - z0, z1 - z); if (m === nv - x0) nv = x0 - RR; else if (m === x1 - nv) nv = x1 + RR; else if (m === z - z0) nu = GZ + z0 - RR; else nu = GZ + z1 + RR; }
+              else { const k = RR / dd; nv = cx + ex * k; nu = GZ + cz + ez * k; } } }
           if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
           if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
             const top = HB + 2 * gB(gz2) - T - 0.2; if (g2 > top) { p.y = C.y + 0.05 + top; hit = true; }
@@ -1806,7 +1912,7 @@ const gondola = () => { const [ax, az] = axis(); return new THREE.Vector3(P.C.x 
 const lamps = [];
 for (let k = -2; k <= 2; k++) { const l = new THREE.PointLight(0xffe2b0, 0, 110, 0); lamps.push({ l, hall: true, k }); scene.add(l); }
 // the airship's own lights: one in the ceiling of each room on both decks, the bridge and the tail (they go with it)
-for (const [x, y, z] of [[0, G.D2 + 1.6, -12.1], [0, G.D2 + 2.2, -9.0], [0.2, G.D2 + 2.2, -3.3], [0.4, G.D2 + 2.2, 0.3], [0.6, G.D2 + 2.2, 3.5], [0, G.D2 + 2.1, 8.2], [0, G.D2 + 1.6, 12.4],
+for (const [x, y, z] of [[0, G.D2 + 1.6, -12.1], [0, G.D2 + 2.2, -9.0], [1.0, G.D2 + 2.2, -3.3], [0.4, G.D2 + 2.2, 0.3], [1.0, G.D2 + 2.2, 3.5], [0, G.D2 + 2.1, 8.2], [0, G.D2 + 1.6, 12.4],
                          [0, G.D1 + 2.0, -10.5], [0, G.D1 + 2.0, -5.5], [0, G.D1 + 2.0, 0], [0, G.D1 + 2.0, 5.5], [0, G.D1 + 1.9, 11.5]]) {
   const low = y < G.D2, l = new THREE.SpotLight(0xffefd6, 0, 8, low ? 0.95 : 1.32, 0.6, 2); l.position.set(x, y, z); l.target.position.set(x, y - 1, z); P.zep.add(l, l.target); lamps.push({ l, ship: true }); }   // ceiling lights, shining down (so nothing outside the hull is lit by them)
 let interiorMats = null;
