@@ -261,6 +261,13 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   const ZWE = -GL / 2 + 0.98, FR = 0.35, FCX = TW0 + FR, FCZ = -GL / 2 + 1.16 - FR;
   const edgeZ = ax => ax <= TW0 ? FCZ : ax <= FCX ? FCZ + Math.sqrt(Math.max(0, FR * FR - (ax - FCX) ** 2)) : FCZ + FR - (FCZ + FR - ZWE) * Math.min(1, (ax - FCX) / 1.52) ** 1.3;
   const inCut = (gz, ax) => ax > TW0 && gz < edgeZ(ax) && gz > -GL / 2 - 0.5;
+  // the upper deck divided (the drawing): bulkheads across (at z, from x0 to x1; 9 = to the hull) with doorways [centre, width, door?], and walls along (at x, from z0 to z1).
+  // The bridge stays open with a passage down the left to a lobby; a room forward on the right; the stair on the left beside a middle room; a big room aft; then the tail
+  const PW = { across: [{ z: -5.6, x0: -0.77, x1: 9 }, { z: -0.96, x0: -9, x1: 9, gaps: [[-1.54, 1.54, false], [1.2, 0.86, true]] }, { z: 1.66, x0: -0.92, x1: 9, gaps: [[1.4, 0.86, true]] },
+    { z: 5.35, x0: -9, x1: 9, gaps: [[0.95, 0.86, true]] }, { z: 10.57, x0: -9, x1: 9, gaps: [[1.0, 0.86, true]] }], along: [{ x: -0.77, z0: -5.6, z1: -0.96 }, { x: -0.92, z0: 1.66, z1: 5.35 }], DH: 2.05, TH: 0.08, SILL: 0.2, DOH: 1.8, DCR: 0.3 };   // (doors: ship's doors, over a sill)
+  const PDOORS = []; PW.across.forEach(w => (w.gaps || []).forEach(([c, wd, d]) => { if (d) PDOORS.push({ z: w.z, x: c, w: wd, open: 0 }); }));
+  const pwSegs = () => { const sg = []; for (const w of PW.across) { let a = w.x0; for (const [c, wd, d] of (w.gaps || []).slice().sort((p, q) => p[0] - q[0])) { sg.push([a, w.z, c - wd / 2, w.z]); a = c + wd / 2; if (d && PDOORS.find(o => o.z === w.z && o.x === c).open < 0.7) sg.push([c - wd / 2, w.z, c + wd / 2, w.z]); } sg.push([a, w.z, w.x1, w.z]); }
+    for (const w of PW.along) sg.push([w.x, w.z0, w.x, w.z1]); return sg; };   // the solid lines in plan (x, z): walls, and doors not yet open enough to pass
   // the nose body is hollow and open to the lower deck: its half width at a height (outer skin; -1: outside it), and the inner lining's
   const chinX = (gz, y) => { const t = (-GL / 2 - gz) / NL; if (t < 0 || t > 1) return -1; const c = nc(t); if (c < 1e-3) return -1; const ys = NY0 - (NY0 - y) / c; if (ys < HB) return -1; return skinX(-GL / 2, Math.min(ys, NY0)) * nwf(t); };
   const CNL = NL - 0.05, chinIn = (t, y) => { const c = nc(t), ys = NY0 - (NY0 - y) / Math.max(c, 1e-3); return ys < HB + T ? 0 : skinX(-GL / 2, Math.min(ys, NY0), true) * nwf(t); };   // (t along the nose, from the wall at -GL/2 + T)
@@ -730,7 +737,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           const cp = []; for (let j = 0; j <= 10; j++) cp.push(onL(zj, thY(yW + 0.19) + (Math.PI / 2 - 0.06 - thY(yW + 0.19)) * j / 10, 0.078, sx)); cp.push(onL(zj, Math.PI / 2 - 0.03, -0.02, sx)); pt(cp, 0.017, brkM, 8);
           for (const j of [3, 6]) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12), chrome)); c.position.copy(cp[j]); c.lookAt(cp[j + 1]); } }
         // a cable tray under the ceiling, beside the light strip
-        { const xt = sx * 0.72, yT = z => ceilY(z) - 0.18, zt0 = z0, zt1 = GL / 2 - 1.2, N = 40, at = (x, dy) => { const p = []; for (let i = 0; i <= N; i++) { const z = zt0 + (zt1 - zt0) * i / N; p.push(V(x, yT(z) + dy, z)); } return p; };
+        { const xt = sx * 0.45, yT = z => ceilY(z) - 0.18, zt0 = z0, zt1 = GL / 2 - 1.2, N = 40, at = (x, dy) => { const p = []; for (let i = 0; i <= N; i++) { const z = zt0 + (zt1 - zt0) * i / N; p.push(V(x, yT(z) + dy, z)); } return p; };
           for (const ex of [-0.11, 0.11]) pt(at(xt + ex, 0.02), 0.011, brkM, 6);
           for (let z = zt0; z <= zt1; z += 0.3) box(0.24, 0.012, 0.025, brkM, xt, yT(z), z);
           [[-0.06, 1], [-0.025, 0], [0.01, 3], [0.045, 5], [0.075, 0]].forEach(([ex, c]) => pt(at(xt + ex, 0.018), 0.012, cabM[c], 6));
@@ -740,6 +747,52 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       for (const zm of MAIN) { const z = zm + 0.32, t2 = thY(D2 + 2.26), pts = []; for (let j = 0; j <= 24; j++) { const u = j / 24, th = t2 + (Math.PI - 2 * t2) * u, d = 0.15 - 0.055 * Math.sin(Math.PI * u); const [x, y] = sec(z, th, true, -d); pts.push(V(x, y, z)); }
         pt(pts, 0.03, greenM); for (const q of [pts[0], pts[24]]) { const te = add(new THREE.Mesh(new THREE.SphereGeometry(0.046, 14, 10), greenM)); te.position.copy(q); }
         for (const j of [6, 12, 18]) rod(pts[j], (() => { const th = t2 + (Math.PI - 2 * t2) * j / 24, [x, y] = sec(z, th, true, 0); return V(x, y, z); })(), 0.009, brkM); }
+    }
+    /* ----- the upper deck's partitions (the drawing, PW above): bulkheads that fill the hull's section above the floor, with framed doorways and a header
+             over each; walls along; skirting; hinged doors with a round window that swing open as you come near ----- */
+    { const wallM = new THREE.MeshStandardMaterial({ color: 0xd9d5ca, roughness: 0.82, metalness: 0.02 }), skM = new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.6, metalness: 0.3 });
+      const doorM = new THREE.MeshStandardMaterial({ color: 0xb9bec3, roughness: 0.45, metalness: 0.35 }), TH = PW.TH, DH = PW.DH;
+      const pGlass = new THREE.MeshStandardMaterial({ color: 0xa9cddd, transparent: true, opacity: 0.3, metalness: 0.1, roughness: 0.05, depthWrite: false });
+      const secPoly = z => { const t0 = thAt(z, D2, true), P = []; for (let i = 0; i <= 48; i++) { const [x, y] = sec(z, t0 + (Math.PI - 2 * t0) * i / 48, true); P.push([x, Math.max(D2, y)]); } return P; };   // the section above the floor, right to left
+      const clip = (P, f) => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], fa = f(a), fb = f(b); if (fa >= 0) o.push(a); if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
+      const piece = (z, P, a, b, y0) => { let Q = clip(clip(P, q => q[0] - a), q => b - q[0]); if (y0 != null) Q = clip(Q, q => q[1] - y0); if (Q.length < 3) return;
+        const g = new THREE.ExtrudeGeometry(new THREE.Shape(Q.map(([x, y]) => new THREE.Vector2(x, y))), { depth: TH, bevelEnabled: false }); const m = new THREE.Mesh(g, wallM); m.position.z = z - TH / 2; m.receiveShadow = true; zep.add(m); };
+      const SILL = PW.SILL, DOH = PW.DOH, DCR = PW.DCR;
+      const wheelM = new THREE.MeshStandardMaterial({ color: 0xc22a1e, metalness: 0.3, roughness: 0.45 });
+      const rr = (cx, cy, w, h, r, P = new THREE.Shape()) => { const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;   // a rounded rectangle, as a path
+        P.moveTo(x0 + r, y0); P.lineTo(x1 - r, y0); P.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0); P.lineTo(x1, y1 - r); P.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2);
+        P.lineTo(x0 + r, y1); P.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI); P.lineTo(x0, y0 + r); P.absarc(x0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI); return P; };
+      const rrPts = (cx, cy, w, h, r, n = 6) => { const o = [], c = [[cx + w / 2 - r, cy - h / 2 + r, -Math.PI / 2], [cx + w / 2 - r, cy + h / 2 - r, 0], [cx - w / 2 + r, cy + h / 2 - r, Math.PI / 2], [cx - w / 2 + r, cy - h / 2 + r, Math.PI]];
+        for (const [x, y, a0] of c) for (let i = 0; i <= n; i++) { const a = a0 + Math.PI / 2 * i / n; o.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } return o; };
+      for (const w of PW.across) { const P = secPoly(w.z), gs = (w.gaps || []).slice().sort((p, q) => p[0] - q[0]), doors = gs.filter(g => g[2]); let a = w.x0;
+        const wall = (a, b, y0) => { let Q = clip(clip(P, q => q[0] - a), q => b - q[0]); if (y0 != null) Q = clip(Q, q => q[1] - y0); if (Q.length < 3) return; const sh = new THREE.Shape(Q.map(([x, y]) => new THREE.Vector2(x, y)));
+          if (y0 == null) for (const [c, wd] of doors) if (c > a && c < b) sh.holes.push(rr(c, D2 + SILL + DOH / 2, wd, DOH, DCR, new THREE.Path()));   // a ship's doorway: rounded, over a sill
+          const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: TH, bevelEnabled: false, curveSegments: 8 }), wallM); m.position.z = w.z - TH / 2; m.receiveShadow = true; zep.add(m); };
+        for (const [c, wd, d] of gs) if (!d) { wall(a, c - wd / 2); wall(c - wd / 2, c + wd / 2, D2 + DH); a = c + wd / 2;   // an open passage, framed, with a header
+          const l = c - wd / 2, r = c + wd / 2; for (const x of [l, r]) box(0.05, DH, TH + 0.05, skM, x + (x === l ? 0.025 : -0.025), D2 + DH / 2, w.z); box(wd, 0.05, TH + 0.05, skM, c, D2 + DH - 0.025, w.z); }
+        wall(a, w.x1);
+        for (const [c, wd] of doors) { const ring = rrPts(c, D2 + SILL + DOH / 2, wd + 0.07, DOH + 0.07, DCR + 0.035);   // the doorway's heavy frame both sides, and the sill's cap
+          for (const sz of [-1, 1]) tube(ring.map(([x, y]) => V(x, y, w.z + sz * (TH / 2 + 0.012))), 0.032, skM, true);
+          box(wd + 0.1, 0.03, TH + 0.1, skM, c, D2 + SILL - 0.01, w.z); box(wd + 0.1, SILL - 0.02, TH + 0.04, wallM, c, D2 + (SILL - 0.02) / 2, w.z); }
+        const xl = Math.max(w.x0, -half(w.z, D2 + 0.05) + 0.02), xr = Math.min(w.x1, half(w.z, D2 + 0.05) - 0.02); let s0 = xl;   // skirting both sides, broken at the openings
+        for (const [c, wd] of gs.concat([[xr + 9, 0]])) { const e = Math.min(xr, c - wd / 2); if (e > s0 + 0.02) box(e - s0, 0.1, TH + 0.03, skM, (s0 + e) / 2, D2 + 0.05, w.z); s0 = c + wd / 2; } }
+      for (const w of PW.along) { const yt = (() => { let lo = 0, hi = Math.PI / 2; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (sec(w.z0, m, true)[0] > Math.abs(w.x)) lo = m; else hi = m; } return sec(w.z0, lo, true)[1]; })();
+        const L = w.z1 - w.z0 + TH; box(TH, yt - D2, L, wallM, w.x, (yt + D2) / 2, (w.z0 + w.z1) / 2, true); box(TH + 0.03, 0.1, L, skM, w.x, D2 + 0.05, (w.z0 + w.z1) / 2); }
+      // the doors: ship's doors, steel, rounded, hinged on the left and opening forward; a handwheel in the middle (it turns as the door opens), clamps round the edge
+      for (const d of PDOORS) { const lw = d.w + 0.08, lh = DOH + 0.08, hg = new THREE.Group(); hg.position.set(d.x - lw / 2, D2 + SILL + DOH / 2, d.z - TH / 2 - 0.07); zep.add(hg); d.g = hg;
+        const lg = new THREE.ExtrudeGeometry(rr(lw / 2, 0, lw, lh, DCR + 0.04), { depth: 0.04, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -0.02);
+        const leaf = new THREE.Mesh(lg, doorM); leaf.castShadow = leaf.receiveShadow = true; hg.add(leaf);
+        const rib = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(lw / 2, 0, lw - 0.16, lh - 0.16, DCR - 0.04), { depth: 0.012, bevelEnabled: false, curveSegments: 8 }), doorM); for (const sz of [-1, 1]) { const rb = rib.clone(); rb.position.z = sz > 0 ? 0.028 : -0.04; hg.add(rb); }   // a raised panel each side
+        d.wheels = []; for (const sz of [-1, 1]) { const wh = new THREE.Group(); wh.position.set(lw / 2, 0.02, sz * 0.075); hg.add(wh); d.wheels.push(wh);
+          wh.add(new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.014, 8, 28), wheelM)); for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.016, 0.016), chrome); sp.rotation.z = i * Math.PI / 3; wh.add(sp); }
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12).rotateX(Math.PI / 2), chrome); wh.add(hub);
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.06, 8).rotateX(Math.PI / 2), chrome); st.position.z = -sz * 0.035; wh.add(st); }
+        for (const [x, y] of [[lw - 0.07, 0.58], [lw - 0.07, 0], [lw - 0.07, -0.58], [lw / 2, lh / 2 - 0.07], [lw / 2, -lh / 2 + 0.07], [0.07, 0.45], [0.07, -0.45]]) for (const sz of [-1, 1]) {   // the clamps (dogs)
+          const dg = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.11, 0.03), chrome); dg.position.set(x, y, sz * 0.045); dg.rotation.z = (x > lw / 2 ? 1 : x < lw / 2 ? -1 : 0) * 0.5 + (y > 0.8 ? Math.PI / 2 : 0); hg.add(dg); }
+        for (const y of [0.55, -0.55]) { const hn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 10), chrome); hn.position.set(-0.02, y, 0); hg.add(hn); } }   // and its hinges
+      const eyeL = new THREE.Vector3();
+      zep.userData.doorTick = (dt, cam) => { zep.updateMatrixWorld(); zep.worldToLocal(eyeL.copy(cam)); const up = eyeL.y > D2 + 0.4 && eyeL.y < D2 + 2.6;
+        for (const d of PDOORS) { const want = up && Math.hypot(eyeL.x - d.x, eyeL.z - d.z) < 1.9 ? 1 : 0; d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.2); d.g.rotation.y = 1.45 * d.open * d.open * (3 - 2 * d.open); d.wheels.forEach(wh => wh.rotation.z = d.open * 5); } };
     }
     // the stair: 14 steps against a partition on the left, rising toward the nose; railings round the well upstairs
     { const n = 14, rise = (D2 - D1) / n, run = (SW.zb - SW.zt) / n, w = SW.x1 - SW.x0, cx = (SW.x0 + SW.x1) / 2;
@@ -1601,6 +1654,9 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
           if (upW && nu - GZ < ez) {   // past the floor's front edge: stop there, or stay on the walkway, whichever is nearer
             const z = nu - GZ, mt = 0.2, tz = Math.max(TZT + mt, -GL / 2 + 0.05, z), tw = Math.max(0, tongueW(tz) - mt), tx = Math.max(-tw, Math.min(tw, nv));
             if (ez - z <= Math.hypot(tx - nv, tz - z)) nu = GZ + ez; else { nu = GZ + tz; nv = tx; } }
+          if (upW) for (let it = 0; it < 2; it++) for (const [x1, z1, x2, z2] of pwSegs()) {   // the partitions: keep a body's width off them (round their ends)
+            const dx = x2 - x1, dz = z2 - z1, L2 = dx * dx + dz * dz, t = L2 ? Math.max(0, Math.min(1, ((nv - x1) * dx + (nu - GZ - z1) * dz) / L2)) : 0, cx = x1 + dx * t, cz = z1 + dz * t;
+            let ex = nv - cx, ez = nu - GZ - cz; const dd = Math.hypot(ex, ez), RR = 0.25 + PW.TH / 2; if (dd < RR) { if (dd < 1e-6) { ex = -dz; ez = dx; } const k = RR / Math.hypot(ex, ez); nv = cx + ex * k; nu = GZ + cz + ez * k; } }
           if (nv !== q2.v || nu !== q2.u) setLocal(p, nu, nv);
           if (who === 'drone') {   // the cabin roof, and the upper floor between the decks (open only over the stair)
             const top = HB + 2 * gB(gz2) - T - 0.2; if (g2 > top) { p.y = C.y + 0.05 + top; hit = true; }
@@ -1678,6 +1734,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       if (zep.userData.panelTick) zep.userData.panelTick(now, night);
       if (zep.userData.helmTick) zep.userData.helmTick(dt, now);
       if (zep.userData.craneTick) zep.userData.craneTick(dt, now);
+      if (zep.userData.doorTick) zep.userData.doorTick(dt, camera.position);
       for (const g of zep.userData.buttons) { const k = Math.max(0, 1 - (performance.now() - (g.userData.press || 0)) / 250); g.userData.btn.scale.z = 1 - 0.6 * k; }
       const nl = 0.5 + 1.6 * night; zep.userData.nav.forEach((m, i) => m.color.setHex([0xff2a20, 0x1dff5a, 0xffffff][i]).multiplyScalar(nl));
     }
