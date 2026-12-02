@@ -5,9 +5,9 @@
       "name": "CAMPFIRE",
       "desc": "The LED matrix's fireplace on a 16x16 panel (GPIO3): 10 campfire types, 14 flame types, wood, poke, blow into the phone's microphone; board 2's signal drives it.",
       "page": "http://campfire.local/",
-      "build": "487a8b6a",
-      "size": 1432128,
-      "date": "2026-12-02T21:37Z",
+      "build": "dd4c8167",
+      "size": 1432768,
+      "date": "2026-12-02T22:08Z",
       "sketch": "esp32/C3Fire"
     },
     {
@@ -15,9 +15,9 @@
       "name": "SIGNAL",
       "desc": "Radio remote for the CAMPFIRE (board to board): signal bars and dBm on the OLED, BOOT = a log / a poke.",
       "page": "",
-      "build": "53fa7ae7",
-      "size": 1245824,
-      "date": "2026-12-02T21:39Z",
+      "build": "f3749696",
+      "size": 1246432,
+      "date": "2026-12-02T22:10Z",
       "sketch": "esp32/C3Signal"
     },
     {
@@ -25,9 +25,9 @@
       "name": "BIRD.EXE",
       "desc": "A tiny flappy bird on the OLED: tap BOOT to flap, the best score is kept.",
       "page": "",
-      "build": "4258802e",
-      "size": 1237840,
-      "date": "2026-12-02T21:39Z",
+      "build": "cc886d56",
+      "size": 1238448,
+      "date": "2026-12-02T22:10Z",
       "sketch": "esp32/C3Bird"
     },
     {
@@ -35,9 +35,9 @@
       "name": "C3-LINK",
       "desc": "The empty base: the board's name, WiFi, update channel and READY FOR CODE.",
       "page": "",
-      "build": "cb39f291",
-      "size": 1226832,
-      "date": "2026-12-02T21:40Z",
+      "build": "d5309d2d",
+      "size": 1227456,
+      "date": "2026-12-02T22:10Z",
       "sketch": "esp32/C3Link"
     },
     {
@@ -45,9 +45,9 @@
       "name": "MUSIC STUDIO",
       "desc": "The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 25 scenes on the beat, filters, a randomizer.",
       "page": "http://music.local/",
-      "build": "827efaa4",
-      "size": 1730320,
-      "date": "2026-12-02T21:40Z",
+      "build": "3a07ac24",
+      "size": 1731824,
+      "date": "2026-12-02T22:08Z",
       "sketch": "esp32/C3Music"
     }
   ]

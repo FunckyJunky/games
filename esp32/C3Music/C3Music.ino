@@ -27,7 +27,8 @@
 #define LED_PIN   3                      // the panel's DIN
 #define BTN       9                      // BOOT, pressed = LOW
 #define BRIGHT    102                    // FastLED brightness, as the matrix (128 x 80 %)
-#define MAX_MA    1200                   // power limit for the panel (mA at 5 V)
+#define MAX_MA    700                    // power limit for the panel (mA at 5 V): the music flashes the whole panel
+                                         // on the beat, and Bluetooth + WiFi draw on top: more dipped the USB power
 #define GAMMA     2.2f
 #define FRAME_MS  33
 const bool SERPENTINE = true;

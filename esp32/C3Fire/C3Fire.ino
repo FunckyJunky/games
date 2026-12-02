@@ -396,6 +396,7 @@ void drawOled() {
 // ------------------------------------------------------------------ setup / loop
 void setup() {
   ErrorLink::begin("CAMPFIRE");                 // first: WiFi + updates from error.blue
+  ErrorLink::keepConnection(false);             // its relay needs the memory back between checks
   pinMode(BTN, INPUT_PULLUP);
   for (int i = 0; i < 1024; i++) gammaLut[i] = (uint8_t)(powf(i / 1023.f, GAMMA) * 255.f + 0.5f);
   heatLutInit();

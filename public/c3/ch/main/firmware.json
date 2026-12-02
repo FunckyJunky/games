@@ -1,11 +1,11 @@
 {
   "name": "MUSIC STUDIO",
-  "elf": "827efaa4953812ee3c42377a4be75b5d9e4f9852ae5a06f2e477c46177a55927",
-  "path": "/c3/apps/music/app.bin?v=046f4fb4",
-  "size": 1730320,
-  "md5": "046f4fb4d3f962f17bf48d3f6768279e",
+  "elf": "3a07ac245660a16fd629920151d6e3a42d798c71f29abed8bd0c2f7dedcdecbb",
+  "path": "/c3/apps/music/app.bin?v=4ce14636",
+  "size": 1731824,
+  "md5": "4ce146365d484defc7914030760336b6",
   "notes": "",
-  "date": "2026-12-02T21:40Z",
+  "date": "2026-12-02T22:08Z",
   "app": "music",
-  "sel": "2026-12-02T21:44:59Z"
+  "sel": "2026-12-02T22:12:08Z"
 }

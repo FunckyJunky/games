@@ -2034,6 +2034,8 @@ void musicSetup() {
 #if HAVE_BLE
   mus.link = 1;
   NimBLEDevice::init(HF_NAME);
+  NimBLEDevice::setPower(3);                          // +3 dBm, not +9: the phone is near, and the small C3 boards
+                                                      // dip (and restart) on full-power radio bursts
   NimBLEDevice::setSecurityAuth(true, false, true);   // bonded, "Just Works": the iPhone asks Pair? once
   NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
   NimBLEDevice::setMTU(185);

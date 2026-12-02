@@ -1,9 +1,9 @@
 {
   "name": "BIRD.EXE",
-  "elf": "4258802ef79dfce0f8db8eb129e6fd1d89064c36814d3d79fabd0fd5194e9574",
-  "path": "/c3/apps/bird/app.bin?v=8b2ba36a",
-  "size": 1237840,
-  "md5": "8b2ba36af0ea9bd831afe748bc888e69",
+  "elf": "cc886d5620598dd5a1df81942c9f92d471996f4e172c0f73661696a7be075127",
+  "path": "/c3/apps/bird/app.bin?v=07a9a2cd",
+  "size": 1238448,
+  "md5": "07a9a2cda76b10d2736ccbb90c2d48c2",
   "notes": "",
-  "date": "2026-12-02T21:39Z"
+  "date": "2026-12-02T22:10Z"
 }

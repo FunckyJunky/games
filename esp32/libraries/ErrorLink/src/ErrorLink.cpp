@@ -45,9 +45,12 @@
 #define SAFE_CRASHES    3                 // crashes in a row → SAFE MODE
 #define HOLD_SETUP_MS   3000              // hold BOOT this long → PHONE SETUP
 #define STATUS_MS       30000             // how often the board tells error.blue how it is (/api/c3/status)
-#define KEEP_HEAP       100000            // less free memory than this: close the HTTPS connection after each check
-                                          // (an open one holds ~35 KB; an app with its own TLS, like CAMPFIRE's relay,
-                                          // left too little to open it again once error.blue had closed it)
+#define KEEP_HEAP       100000            // keepConnection(false): less free memory than this, close the HTTPS
+                                          // connection after each check (an open one holds ~50 KB; an app with its own
+                                          // TLS, like CAMPFIRE's relay, left too little to open it again once error.blue
+                                          // had closed it). By default the connection made before the app starts stays
+                                          // open: an app that takes most of the memory (MUSIC STUDIO's Bluetooth) could
+                                          // not make a new one, so it never reached error.blue (no updates, no trial).
 // which board this is, for its first update channel: built with -DLINK_BOARD=2 (tools/c3-fwpub.sh --board 2) a
 // board starts on channel "board2", else on "main". Kept in NVS from the first start: later apps keep the channel.
 #ifndef LINK_BOARD
@@ -85,7 +88,10 @@ static Preferences P;
 static char sSsid[33], sPass[65], sName[25], sChan[17], sBad[17];
 static char sApp[33] = "", sElf[65] = "", sBuild[9] = "", sId[5] = "", sAp[20] = "", sHost[33] = "";
 static char sIp[16] = "", sStatus[24] = "STARTING";
-static volatile bool sOnline = false, sHold = false;
+static volatile bool sOnline = false, sHold = false, sKeep = true;
+static bool sPreOk = false;                       // reached error.blue before the app started (this build's update path works)
+static WiFiClientSecure* gTls = nullptr;          // the link's HTTPS connection: made before the app, kept for the link task
+static HTTPClient* gHttp = nullptr;
 static char sDiag[2][200] = { "", "" };           // the app's line (two buffers: the task reads the one not being written)
 static volatile uint8_t sDiagCur = 0;
 static bool sValidated = true, sBootChk = false;
@@ -226,6 +232,7 @@ static void postStatus(WiFiClientSecure& tls, HTTPClient& http, const char* inst
   if (sBad[0]) d["bad"] = sBad;
   if (sCrash[0]) d["crash"] = sCrash;
   d["rst"] = sRst;
+  d["link"] = sStatus;
   String body;
   serializeJson(d, body);
   if (!http.begin(tls, "https://" LINK_HOST "/api/c3/status")) return;
@@ -473,11 +480,17 @@ static bool wanted(const Fw& fw) {
   return true;
 }
 
+static void linkMake() {
+  if (gTls) return;
+  gTls = new WiFiClientSecure;
+  gTls->setCACert(LINK_ROOT_CAS);
+  gHttp = new HTTPClient;
+  gHttp->setReuse(true);                  // keep the HTTPS connection: no new handshake every 20 s
+}
 static void linkTask(void*) {
-  WiFiClientSecure tls;
-  tls.setCACert(LINK_ROOT_CAS);
-  HTTPClient http;
-  http.setReuse(true);                    // keep the HTTPS connection: no new handshake every 20 s
+  linkMake();
+  WiFiClientSecure& tls = *gTls;
+  HTTPClient& http = *gHttp;
   uint32_t nextPoll = 0, heldAt = 0, joinTry = millis(), statusAt = 8000;
   int memFails = 0;
   bool retried = false;
@@ -488,7 +501,8 @@ static void linkTask(void*) {
       sOnline = true;
       strlcpy(sIp, WiFi.localIP().toString().c_str(), sizeof(sIp));
       Serial.printf("[link] online: %s  (channel %s)\n", sIp, sChan);
-      nextPoll = now + 1500;
+      if (!sPreOk || now > 20000) nextPoll = now + 1500;    // checked just before the app: the next one in 20 s
+      else nextPoll = now + POLL_MS;
     } else if (!up && sOnline) { sOnline = false; sIp[0] = 0; }
     if (!up && sSsid[0] && now - joinTry > 30000) { joinTry = now; WiFi.disconnect(false); wifiJoin(sSsid, sPass); }
     if (!sSsid[0]) setStatus("NO WIFI SET");
@@ -496,6 +510,7 @@ static void linkTask(void*) {
     if (R.crashes && now > STABLE_MS) R.crashes = 0;
     R.tUp = now;
     if (!sValidated && now > TRUST_AFTER_MS) markValid();
+    if (!sValidated && sPreOk && now > VALID_AFTER_MS) markValid();   // reached error.blue before the app, ran 10 s
 
     if (!bootOutput()) {                  // hold BOOT 3 s → PHONE SETUP
       if (gpio_get_level((gpio_num_t)BOOT_PIN) == 0) {
@@ -535,7 +550,7 @@ static void linkTask(void*) {
     if (up && (int32_t)(now - statusAt) >= 0 && (int32_t)(nextPoll - now) > 3000) { statusAt = now + STATUS_MS; postStatus(tls, http); }
     static bool wasOpen = false;
     bool open = tls.connected();
-    if (open && ESP.getFreeHeap() < KEEP_HEAP && (int32_t)(nextPoll - now) > 1000 && (int32_t)(statusAt - now) > 1000) {
+    if (open && !sKeep && ESP.getFreeHeap() < KEEP_HEAP && (int32_t)(nextPoll - now) > 1000 && (int32_t)(statusAt - now) > 1000) {
       http.end();
       tls.stop();                         // short of memory: give the ~35 KB back until the next check
       open = false;
@@ -596,8 +611,10 @@ static void noteCrash(esp_reset_reason_t rr, bool rolledBack, const char *badBui
                      R.cTask, R.cUp / 1000.f);
     for (int i = 0; i < 8 && R.cStack[i] && n < (int)sizeof(c) - 10; i++) n += snprintf(c + n, sizeof(c) - n, " %08lx", (unsigned long)R.cStack[i]);
   } else if (rolledBack || rr == ESP_RST_BROWNOUT || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT) {
-    snprintf(c, sizeof(c), "%s %s: %s after %.1f s", rolledBack ? "TRIAL BUILD" : "BUILD",
-             rolledBack ? badBuild : (rtcOk && R.tBuild[0] && !R.tBuild[8] ? R.tBuild : "?"), rstName(rr), rtcOk ? R.tUp / 1000.f : 0.f);
+    int n = snprintf(c, sizeof(c), "%s %s: %s", rolledBack ? "TRIAL BUILD" : "BUILD",
+                     rolledBack ? badBuild : (rtcOk && R.tBuild[0] && !R.tBuild[8] ? R.tBuild : "?"), rstName(rr));
+    if (rtcOk && rr != ESP_RST_POWERON) snprintf(c + n, sizeof(c) - n, " after %.1f s", R.tUp / 1000.f);
+    else if (rr == ESP_RST_POWERON) snprintf(c + n, sizeof(c) - n, " (unplugged, RST, or the power dipped)");
   }
   if (rolledBack) { size_t l = strlen(c); snprintf(c + l, sizeof(c) - l, " (rolled back)"); }
   if (!c[0]) return;
@@ -734,15 +751,24 @@ void begin(const char* appName) {
   }
   if (last != sElf) putStr("elf", sElf);
 
-  // 5. the HTTPS check didn't fit in memory next to the app last time: do one check now, before the app
+  // 5. reach error.blue once before the app: with all the memory still free the HTTPS connection always fits, and
+  // it stays open for the link task. A new build that got this far keeps its update path, so it is kept after 10 s.
   wifiStart();
-  if (sBootChk && sSsid[0] && wifiWait(10000)) {
-    WiFiClientSecure tls;
-    tls.setCACert(LINK_ROOT_CAS);
-    HTTPClient http;
-    Fw fw;
-    int r = fetchFw(tls, http, fw);
-    if (r == 1 && wanted(fw)) { markValid(); requestUpdate(fw); }
+  if (sSsid[0]) {
+    if (WiFi.status() != WL_CONNECTED) draw("STARTING", sApp, "WIFI...");
+    if (wifiWait(sBootChk ? 12000 : 8000)) {
+      strlcpy(sIp, WiFi.localIP().toString().c_str(), sizeof(sIp));
+      linkMake();
+      Fw fw;
+      int r = fetchFw(*gTls, *gHttp, fw);
+      if (r == 1 || r == 2) {
+        sPreOk = true;
+        if (sBootChk) { sBootChk = false; putBool("bootchk", false); }
+        setStatus(r == 2 ? "ONLINE (NO FW)" : "ONLINE");
+      }
+      if (r == 1 && wanted(fw)) { markValid(); requestUpdate(fw); }
+      Serial.printf("[link] before the app: error.blue %s, %u bytes free\n", sPreOk ? "OK" : "not reached", (unsigned)ESP.getFreeHeap());
+    }
   }
 
   xTaskCreate(linkTask, "elink", 9216, nullptr, 1, nullptr);
@@ -756,6 +782,7 @@ const char* appName() { return sApp; }
 const char* buildId() { return sBuild; }
 const char* status() { return sStatus; }
 void holdUpdates(bool hold) { sHold = hold; }
+void keepConnection(bool keep) { sKeep = keep; }
 void diag(const char *line) {
   uint8_t n = sDiagCur ^ 1;
   strlcpy(sDiag[n], line ? line : "", sizeof(sDiag[n]));
