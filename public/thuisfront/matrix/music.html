@@ -103,11 +103,29 @@ a{color:#28c8f0}
 </div>
 
 <div class="box">
-  <h2>SURPRISE ME</h2>
-  <div class="hint">RANDOM LOOK FOR EVERY SONG: each new song gets its own scene (or AUTO with a random set), colours, energy,
-  punch, speed, pulse, ring, words, letter pace and filters. The song name announcement, coming on by itself and the extremes
-  of brightness are left as you set them.</div>
+  <h2>SURPRISE ME: THE RANDOMIZER</h2>
   <div class="two"><button id="rnd2">RANDOM FOR EVERY SONG</button><button id="shake">RANDOM NOW</button></div>
+  <button class="big" id="undo" style="margin-top:8px">&#8630; BACK TO THE LOOK BEFORE</button>
+  <h2 style="margin-top:12px">DURING A SONG TOO</h2>
+  <div class="chips" id="revery"></div>
+  <div class="row"><label>HOW WILD</label><input type="range" min="1" max="10" id="rwild"><output id="rwild_o"></output></div>
+  <div class="hint">1: it only nudges your own settings a little. 10: anything goes.</div>
+  <h2 style="margin-top:10px">HOW IT CHOOSES</h2>
+  <div class="chips" id="rmood"></div>
+  <div class="hint">FOLLOW THE SONG: fast, loud songs get wild scenes, filters and colours, slow, soft ones calm ones.
+  SAME SONG, SAME LOOK: a song always gets its own look back.</div>
+  <h2 style="margin-top:10px">WHAT IT MAY CHANGE</h2>
+  <div class="chips" id="rwhat"></div>
+  <h2 style="margin-top:10px">SCENES IT PICKS FROM</h2>
+  <div class="chips" id="rsc"></div>
+  <div class="chips"><button id="rscall">ALL</button><button id="rsccalm">THE CALM ONES</button><button id="rscwild">THE WILD ONES</button><button id="rscauto">SAME AS AUTO</button></div>
+  <h2 style="margin-top:10px">FILTERS IT PICKS FROM</h2>
+  <div class="chips" id="rfx"></div>
+  <div class="chips"><button id="rfxall">ALL</button></div>
+  <div class="row"><label>SONGS WITH FILTERS</label><input type="range" min="0" max="10" id="rfxch"><output id="rfxch_o"></output></div>
+  <div class="row"><label>FILTERS AT ONCE</label><input type="range" min="1" max="4" id="rfxmax"><output id="rfxmax_o"></output></div>
+  <div class="hint">SONGS WITH FILTERS: 0 none, 10 every song. ROULETTE (under FILTERS) picks from these filters too.
+  The song name announcement, coming on by itself and the randomizer's own settings are never changed.</div>
 </div>
 
 <div class="box">
@@ -159,6 +177,10 @@ const SD = ['a new scene every few bars', 'particles fly into the letters', '3D 
 const FXN = ['HUE DRIFT', 'NEON', 'DUOTONE', 'THERMAL', 'INVERT', 'MIRROR', 'QUAD', 'PIXELS', 'GLITCH', 'SCANLINES',
   'TRAILS', 'ZOOM', 'SPIN', 'WOBBLE', 'FEEDBACK'];
 const ROUL = [0, 4, 8, 16];
+const RWN = ['SCENE', 'AUTO SET', 'COLOURS', 'ENERGY', 'PUNCH', 'SPEED', 'PULSE', 'RING', 'WORDS', 'LETTER PACE', 'FILTERS', 'BRIGHTNESS', 'REACTS TO'];
+const REV = [0, 8, 16, 32, 64];
+const SCL = [1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0, 2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2];   // 0 calm, 1 lively, 2 wild
+const scMask = f => { let b = 0; for (let i = 1; i < SC.length; i++) if (f(SCL[i])) b |= 1 << i; return b; };
 const PALS = ['SONG\'S OWN', 'RAINBOW', 'FIRE', 'OCEAN', 'NEON', 'FOREST', 'SUNSET', 'DOS', 'ICE'];
 const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED'];
 const HELP = ['Build it with the esp32 board package and the NimBLE-Arduino library.',
@@ -194,7 +216,18 @@ chips('react', ['VOLUME', 'SONG PROGRESS', 'FLASH EVERY BAR'], i => get('/mset?r
 [0, 1, 2].forEach(g => chips('fx' + g, FXN.slice(g * 5, g * 5 + 5), i => get('/mset?froul=0&fx=' + ((m.set.fx || 0) ^ (1 << (g * 5 + i))))));
 chips('froul', ['OFF', 'EVERY 4 BARS', 'EVERY 8 BARS', 'EVERY 16 BARS'], i => get('/mset?froul=' + ROUL[i]));
 $('fxoff').onclick = () => get('/mset?fx=0&froul=0');
-const SLIDERS = ['bars', 'bright', 'energy', 'punch', 'speed', 'back', 'depth', 'famt', 'freact'];
+chips('revery', ['NO', 'EVERY 8 BARS', 'EVERY 16 BARS', 'EVERY 32 BARS', 'EVERY 64 BARS'], i => get('/mset?revery=' + REV[i]));
+chips('rmood', ['FOLLOW THE SONG', 'SAME SONG, SAME LOOK'], i => get('/mset?rmood=' + ((m.set.rmood || 0) ^ (1 << i))));
+chips('rwhat', RWN, i => get('/mset?rwhat=' + ((m.set.rwhat || 0) ^ (1 << i))));
+chips('rsc', SC.slice(1), i => get('/mset?rsc=' + (((m.set.rsc || 0) ^ (2 << i)) || (2 << i))));
+chips('rfx', FXN, i => get('/mset?rfx=' + (((m.set.rfx || 0) ^ (1 << i)) || (1 << i))));
+$('rscall').onclick = () => get('/mset?rsc=' + scMask(l => true));
+$('rsccalm').onclick = () => get('/mset?rsc=' + scMask(l => l == 0));
+$('rscwild').onclick = () => get('/mset?rsc=' + scMask(l => l == 2));
+$('rscauto').onclick = () => get('/mset?rsc=' + (m.set.mask || scMask(l => true)));
+$('rfxall').onclick = () => get('/mset?rfx=' + ((1 << FXN.length) - 1));
+$('undo').onclick = () => get('/mset?undo=1');
+const SLIDERS = ['bars', 'bright', 'energy', 'punch', 'speed', 'back', 'depth', 'famt', 'freact', 'rwild', 'rfxch', 'rfxmax'];
 for (const k of SLIDERS) {
   const r = $(k);
   r.oninput = () => {
@@ -235,6 +268,12 @@ function show(j) {
     b.classList.toggle('live', !!s.froul && !!(j.fxl & bit));
   }));
   mark('froul', i => (s.froul || 0) == ROUL[i]);
+  mark('revery', i => (s.revery || 0) == REV[i]);
+  mark('rmood', i => s.rmood & (1 << i));
+  mark('rwhat', i => s.rwhat & (1 << i));
+  mark('rsc', i => s.rsc & (2 << i));
+  mark('rfx', i => s.rfx & (1 << i));
+  $('undo').style.opacity = j.undo ? 1 : 0.4;
   mark('pulse', i => s.pulse & (1 << i));
   $('announce').classList.toggle('on', s.banner > 0);
   $('announce').textContent = s.banner ? 'NEW SONG IS ANNOUNCED IN BIG LETTERS' : 'NO SONG NAME ANNOUNCEMENT';
