@@ -69,7 +69,7 @@ void drawFlame(int x, int y, float k, uint32_t now) {   // a tiny flickering fla
 
 void draw(uint32_t now) {
   bool link = pAt && now - pAt < 1500;
-  float rssi = pRssi, p = sigPower(rssi);
+  float rssi = pRssi, p = pPower / 100.f;        // board 1's own reading (its range calibrates itself)
   char t[24];
   oled.clearBuffer();
   oled.setFont(u8g2_font_4x6_tf);
@@ -155,7 +155,7 @@ void loop() {
   }
   // the LED beats faster the stronger the signal
   bool link = pAt && now - pAt < 1500;
-  uint32_t every = link ? 1100 - (uint32_t)(900.f * sigPower(pRssi)) : 2500;
+  uint32_t every = link ? 1100 - (uint32_t)(9.f * pPower) : 2500;
   if (now - blinkAt >= every) { blinkAt = now; digitalWrite(LED, LOW); }
   if (now - blinkAt > 30) digitalWrite(LED, HIGH);
   if (now - drawAt >= 66) { drawAt = now; draw(now); }

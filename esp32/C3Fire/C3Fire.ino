@@ -45,6 +45,7 @@ uint32_t stepUs = 0;           // how long a frame's fire takes (us), for /fs an
 char homeCode[13] = "";        // the relay's home code (made up once, kept): only who knows it reaches this fire
 bool sigEnabled = true;        // SIGNAL DRIVES THE FIRE (the page)
 float sigRssi = -100.f;        // board 2's signal here, dBm (smoothed); -100 = never heard
+float sigNear = -60.f;         // the strongest it has been lately (dBm): that is a full fire, 28 dB less is embers
 uint32_t sigLastMs = 0;        // when board 2 was last heard
 volatile uint32_t sigN = 0;    // pings heard from board 2 (radio callback)
 bool sigRadioOn = false;       // ESP-NOW is on
@@ -309,6 +310,9 @@ void sigStep(uint32_t now) {
     seen = sigN;
     sigLastMs = sigAtMs;
     sigRssi = sigRssi < -99.f ? (float)sigRaw : sigRssi + ((float)sigRaw - sigRssi) * 0.12f;
+    // the range calibrates itself: as close as board 2 has come = everything; that relaxes back towards -60 dBm
+    // over a few minutes, so a board that stays far away is never taken for close
+    if (sigRssi > sigNear) sigNear = sigRssi; else sigNear += (-60.f - sigNear) * 0.0003f;
     if (!cmdKnown) { cmdDone = sigCmdSeq; cmdKnown = true; }
     else if (sigCmdSeq != cmdDone) {              // its BOOT button
       cmdDone = sigCmdSeq;
@@ -320,7 +324,7 @@ void sigStep(uint32_t now) {
   bool recent = sigLastMs && now - sigLastMs < 60000;   // gone out of reach: only embers (switched off a minute: as before)
   if (!recent) cmdKnown = false;
   cfg.sigOn = sigEnabled && recent && lit;
-  cfg.sig = here ? sigPower(sigRssi) : 0.f;
+  cfg.sig = here ? clamp01((sigRssi - (sigNear - 28.f)) / 28.f) : 0.f;
   if (here && now - pongAt >= 100) {
     pongAt = now;
     SigPong q = { SIG_PONG_MAGIC, sigSeq, (int8_t)lroundf(sigRssi), (uint8_t)(cfg.sig * 100.f + 0.5f),
@@ -438,9 +442,9 @@ void loop() {
   if (now - diagAt >= 2000) {                     // for error.blue/api/c3/status
     diagAt = now;
     char d[200];
-    snprintf(d, sizeof(d), "radio %s, wifi ch %u, pings heard %lu (last %lds ago), board2 at %d dBm, sigOn %d, relay %s, %.1f fps, fire %lu us",
+    snprintf(d, sizeof(d), "radio %s, wifi ch %u, pings heard %lu (last %lds ago), board2 at %d dBm (near %d), fire power %d%%, sigOn %d, relay %s, %.1f fps, fire %lu us",
              sigRadioOn ? "on" : "OFF", sigChannel(), (unsigned long)sigN, sigLastMs ? (long)((now - sigLastMs) / 1000) : -1L,
-             (int)lroundf(sigRssi), cfg.sigOn ? 1 : 0, relayUp ? "up" : "down", fps, (unsigned long)stepUs);
+             (int)lroundf(sigRssi), (int)lroundf(sigNear), (int)(cfg.sig * 100.f), cfg.sigOn ? 1 : 0, relayUp ? "up" : "down", fps, (unsigned long)stepUs);
     ErrorLink::diag(d);
   }
   if (now - logAt >= 10000) {

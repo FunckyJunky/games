@@ -1,9 +1,9 @@
 {
   "name": "C3FIRE",
-  "elf": "42316826482497abab2975e27864df65e7fe739e927a32723ccb286717365049",
-  "path": "/c3/ch/main/app.bin?v=dde7b61b",
-  "size": 1429136,
-  "md5": "dde7b61ba6a64c96c176b0ea51a404cc",
-  "notes": "CAMPFIRE 5: reports its radio to error.blue",
-  "date": "2026-12-02T20:18Z"
+  "elf": "28edf4f13c8c227251fb1d200abd7fbfd8284bb3d35cb087a7212cda02527f72",
+  "path": "/c3/ch/main/app.bin?v=e1cb6181",
+  "size": 1429296,
+  "md5": "e1cb6181b3d2d39eefd1984c027e4bf0",
+  "notes": "CAMPFIRE 6: the signal range calibrates itself",
+  "date": "2026-12-02T20:23Z"
 }

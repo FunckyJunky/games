@@ -1,9 +1,9 @@
 {
   "name": "C3SIGNAL",
-  "elf": "ea833b18a2242f36496298b7eaaeb4fb8023097530efe8019ff5b60a875157a9",
-  "path": "/c3/ch/board2/app.bin?v=5260e779",
-  "size": 1243152,
-  "md5": "5260e7794c6aaf3cd1f7db04f9d15b79",
-  "notes": "SIGNAL 3: reports its radio to error.blue",
-  "date": "2026-12-02T20:17Z"
+  "elf": "820c6890c454cb318b7745d70688d479cf6a682d1b7ac4cce9666ad06b6faa58",
+  "path": "/c3/ch/board2/app.bin?v=61f08cd2",
+  "size": 1242992,
+  "md5": "61f08cd207f6cbbc6d1db7e1b272bb35",
+  "notes": "SIGNAL 4: bars follow the campfire's own reading",
+  "date": "2026-12-02T20:22Z"
 }
