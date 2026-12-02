@@ -477,7 +477,10 @@ function drawPanel() {
       <div class="row"><button class="btn big" data-send="${a.id}" ${d.online ? '' : 'disabled'}>${d.app === a.id ? 'OPEN ' + a.name + ' &gt;' : 'SEND TO SCREEN &gt;'}</button></div>`).join('')}
     ${d.mx ? `<div class="h">ON THE MATRIX ITSELF</div>
     ${MXPAGES.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="mx-${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
-      <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}`
+      <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}
+    <div class="h">NEW FIRMWARE</div>
+    <div class="panel"><p class="small dimt">On a computer with Chrome or Edge: plug the matrix in with USB and flash it there, no Arduino IDE upload.</p>
+      <div class="row"><a class="btn" href="/thuisfront/matrix/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>`
     : d.ver === 'LED-16x16' ? `<div class="h">ON THE MATRIX ITSELF</div><div class="panel"><p>FIREPLACE, MUSIC STUDIO AND GAMES &amp; ART COME HERE.</p>
       <p class="small dimt">The matrix needs its new firmware for that (upload the sketch once more with the Arduino IDE).</p></div>` : ''}
     ${d.online ? '' : '<p class="dimt small">THE SCREEN IS OFFLINE. IT GETS NEW ORDERS WHEN IT IS BACK.</p>'}

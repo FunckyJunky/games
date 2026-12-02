@@ -967,6 +967,12 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   `python3 tools/hf-matrixpages.py <sketch folder>`, with matrix/mx.js in front. Their requests (/fs, /fx?poke=1, ...)
   go frame -> postMessage -> the phone's connection {t:"req", r, p} -> server -> matrix, which runs the same handler as
   its web server and answers {t:"res", r, s, j} (JSON) the same way back (at most 8 on their way per phone, 10 s).
+  **Flash with Chrome**: error.blue/thuisfront/matrix/flash (also NEW FIRMWARE in its panel), Web Serial + esptool-js
+  from /cube/flash. ALLOW USB once (CP210x/CH340), load the .bins from Arduino's Sketch > Export Compiled Binary
+  (matrix3d/build/esp32.esp32.esp32: bootloader 0x1000, partitions 0x8000, boot_app0 0xe000, app 0x10000; FQBN
+  esp32:esp32:esp32:PartitionScheme=huge_app, core 3.3.12), FLASH. Only an ESP32, asks first for another one than last time,
+  never erases. The page keeps the last firmware in the browser (IndexedDB). No firmware on the site: the sketch has
+  WiFi details in it (Claude loads the .bins into the page with its Chrome extension's file upload).
 - The board's screen chip takes its colours little-endian (RAMCTRL B0h = 00 E8), so lcdColor() does not swap bytes.
 - **Updates over WiFi (OTA)**, from firmware 1.4: the board has two app slots (Arduino IDE: Tools > Partition Scheme >
   Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS); arduino-cli: PartitionScheme=min_spiffs) and says `ota:1` in its hello. When src/hf_firmware.js names a
