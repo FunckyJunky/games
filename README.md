@@ -20,6 +20,9 @@ public/                 the website
                         drums out of a groove), samples the drums and rebuilds the drum track as loops; an 8x8 pad of
                         melodic chops (drums removed) plays on the beat.
                         One self-contained index.html, see "Jam Box" below
+  jam/                  JAM BOX 4-TRACK (error.blue/jam): drums, bass, chords, notes; sing/beatbox into the sequencer,
+                        a global random engine over four track engines, PERFORM mode, five skins.
+                        One self-contained index.html, see "Jam Box 4-Track" below
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -269,6 +272,26 @@ A jam box for any song, all in the browser (nothing is uploaded; the song never 
   `S`, B's in `S.B` with the same fields). The A-B slider is a crossfader (both full in the middle); kick, snare and
   hat of the kit-rebuilt tracks can each come from A, B or both. B's drums start Off. `window.__jam` is for tests.
 
+## Jam Box 4-Track (error.blue/jam)
+
+A separate app from the song-loading Jam Box above. One self-contained `public/jam/index.html` (Web Audio, no files).
+
+- **Tracks**: Drums (6 synth voices), Bass, Chords, Notes. Notes are stored as scale degrees (`degMidi`), so key and
+  scale changes re-tune everything. The chord track's progression (`chordAt`) is the harmony the others follow.
+- **Mic**: SING / BEATBOX records the track length after a 1-bar count-in (ScriptProcessor capture, YIN pitch on a
+  12 kHz copy). `notesFrom` cuts notes, `fitMelody` snaps them to the scale and pulls strong ones onto chord tones;
+  chords are picked per bar from the sung notes; `hitsFrom` sorts beatbox hits into kick/snare/hat by zero crossings
+  and low-band energy. LOAD AUDIO does the same from a file (first sound = beat 1).
+- **Random engines**: `S.rnd` is the global engine (CHANGE, BUSY, SLIDE, GENRE, KEY SHIFT); each track has
+  `tr.rnd` (CHANGE linked or own, DENSITY, SLIDE, ROLLS pattern/sound/both, LOCK). Sound rolls glide the knobs from
+  their old to their new values (`slideTo`, `SL[]`) over 1 bar, the pattern, 32 bars or a random length.
+- **Perform**: macros (`S.perf`), XY pad, 16 punch-in FX (`live`, handled in `step()`), harmony override with
+  bass/melody following (`live.ov`), key moves on the next bar, scenes, and NEXT SECTION transitions (`armTrans`,
+  `trn`: build, drop, filter, note mix, strip, echo, stutter) that land a section rolled by the global engine.
+  Landed sections are kept in `S.hist` and can be recalled.
+- **Skins**: `SKINS` in the script plus `[data-skin=...]` CSS blocks: opz, dos, cyber, news, retro.
+- Saved in localStorage `jambox.dos.v1`.
+
 ## Adding a game
 
 1. Put the game in its own folder: `public/games/<game-name>/index.html`
@@ -287,7 +310,7 @@ A jam box for any song, all in the browser (nothing is uploaded; the song never 
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

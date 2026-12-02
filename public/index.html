@@ -920,7 +920,47 @@ function sceneJam(t, seg, quads) {
   for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
   return { yaw: Math.sin(t * 0.25) * 0.3, pitch: -0.72, dist: 9.8, ty: -0.15 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam };
+function sceneJam4(t, seg, quads) {
+  // JAM BOX 4-TRACK: a flat OP-Z style slab with four big dials turning, 16 step keys with the lit step running along
+  // and four tracks of notes scrolling on its screen
+  for (let i = -3; i <= 3; i++) seg.push([[i * 1.4, 0, -2.4], [i * 1.4, 0, 2.4]]);
+  for (let k = 0; k <= 4; k++) seg.push([[-4.2, 0, -2.4 + k * 1.2], [4.2, 0, -2.4 + k * 1.2]]);
+  cubeEdges(0, 0.22, 0, 5.2, 0.44, 3.0, 0, seg);                                   // the slab
+  const y = 0.45, N = 18;
+  const ring = (cx, cz, R, yy) => { for (let k = 0; k < N; k++) { const a0 = k / N * 6.2832, a1 = (k + 1) / N * 6.2832; seg.push([[cx + Math.cos(a0) * R, yy, cz + Math.sin(a0) * R], [cx + Math.cos(a1) * R, yy, cz + Math.sin(a1) * R]]); } };
+  for (let d = 0; d < 4; d++) {                                                     // four dials, each turning its own way
+    const cx = -1.8 + d * 1.2, cz = 0.05, a = Math.sin(t * (0.7 + d * 0.23) + d * 1.7) * 2.2 - 1.5708;
+    ring(cx, cz, 0.46, y); ring(cx, cz, 0.3, y + 0.16);
+    for (let k = 0; k < 3; k++) { const b = k / 3 * 6.2832; seg.push([[cx + Math.cos(b) * 0.3, y + 0.16, cz + Math.sin(b) * 0.3], [cx + Math.cos(b) * 0.3, y, cz + Math.sin(b) * 0.3]]); }
+    seg.push([[cx, y + 0.17, cz], [cx + Math.cos(a) * 0.28, y + 0.17, cz + Math.sin(a) * 0.28]]);   // the pointer
+    const n = 10, lit = Math.round((Math.sin(a + 1.5708) / 2 + 0.5) * n);             // the value arc
+    for (let k = 0; k < n; k++) { const b0 = 2.36 + k / n * 4.71, b1 = 2.36 + (k + 0.6) / n * 4.71, R = 0.58;
+      const p = [[cx + Math.cos(b0) * R, y, cz + Math.sin(b0) * R], [cx + Math.cos(b1) * R, y, cz + Math.sin(b1) * R], [cx + Math.cos(b1) * (R + 0.08), y, cz + Math.sin(b1) * (R + 0.08)], [cx + Math.cos(b0) * (R + 0.08), y, cz + Math.sin(b0) * (R + 0.08)]];
+      if (k < lit) quads.push({ p, alpha: 0.75 }); else seg.push([p[0], p[1]]); }
+  }
+  const st = Math.floor(t * 3.6) % 16, PAT = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0];
+  for (let k = 0; k < 16; k++) {                                                    // 16 step keys
+    const x0 = -2.4 + k * 0.3, z0 = 1.05, w = 0.22, dd = 0.26;
+    const p = [[x0, y, z0], [x0 + w, y, z0], [x0 + w, y, z0 + dd], [x0, y, z0 + dd]];
+    seg.push([p[0], p[1]], [p[1], p[2]], [p[2], p[3]], [p[3], p[0]]);
+    if (k === st) quads.push({ p, alpha: 1 }); else if (PAT[k]) quads.push({ p, alpha: 0.25 });
+  }
+  const S = (u, v) => [-2.3 + u * 4.6, 0.45 + v * 1.1, -1.05 - v * 0.38];            // the screen, tilted back
+  seg.push([S(0, 0), S(1, 0)], [S(1, 0), S(1, 1)], [S(1, 1), S(0, 1)], [S(0, 1), S(0, 0)]);
+  seg.push([S(0, 0), [-2.3, 0.45, -1.42]], [S(1, 0), [2.3, 0.45, -1.42]], [S(0, 1), [-2.3, 0.45, -1.42]], [S(1, 1), [2.3, 0.45, -1.42]]);
+  const off = (t * 0.12) % 1;
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) {                         // four tracks of notes scrolling left
+    const h = ((k * 7 + r * 3) * 2654435761 >>> 0) % 5, u0 = ((k / 9 - off) % 1 + 1) % 1, len = 0.05 + (h % 3) * 0.03;
+    if (u0 + len > 0.97 || u0 < 0.03) continue;
+    const v = 0.12 + r * 0.21 + h * 0.025;
+    quads.push({ p: [S(u0, v), S(u0 + len, v), S(u0 + len, v + 0.05), S(u0, v + 0.05)], alpha: 0.35 + r * 0.15 });
+  }
+  /* built with the player's side at +z; the logo camera looks from -z, so mirror it front to back */
+  for (const sg of seg) for (const q of sg) q[2] = -q[2];
+  for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
+  return { yaw: Math.sin(t * 0.25) * 0.3, pitch: -0.72, dist: 9.4, ty: -0.1 };
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4 };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

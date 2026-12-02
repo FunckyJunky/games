@@ -234,5 +234,15 @@
     "folder": "apps",
     "logo": "jam",
     "added": "2026-11-30T22:50"
+  },
+  {
+    "id": "jam4",
+    "title": "Jam Box 4-Track",
+    "dos": "JAM4TRK",
+    "description": "Four tracks: drums, bass, chords and notes. Sing, hum or beatbox into the mic and it lands on the beat, in the key and on the chords. A global random engine drives four track engines, and the knobs slide to their new sounds. PERFORM: XY pad, eight macros, 16 punch-in FX, transitions to new sections and the song so far. Five skins: OP-Z, DOS, Cyberpunk, Newspaper and Retro Synth.",
+    "path": "jam/",
+    "folder": "apps",
+    "logo": "jam4",
+    "added": "2026-12-02T23:00"
   }
 ]
