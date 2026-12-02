@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED MATRIX · flash with Chrome</title>
+<style>
+  /* LED MATRIX FLASH: put firmware on the matrix's ESP32 over USB, from Chrome or Edge on a computer.
+     No firmware is kept on error.blue (the sketch has your WiFi in it): it comes from your own build
+     (Arduino IDE: Sketch > Export Compiled Binary) or from Claude, and this browser remembers it for next time. */
+  :root { --bg: #120b2b; --card: #1b1240; --line: #3b2a86; --ink: #ece8ff; --dim: #a99fd6; --on1: #ff4fb0; --on2: #9a5cff; --ok: #4ef2a8; --err: #ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 20px; letter-spacing: .08em; margin: 4px 0 2px; }
+  .sub { color: var(--dim); font-size: 13px; margin: 0 0 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-top: 14px; }
+  h2 { font-size: 14px; letter-spacing: .12em; color: #c17bff; margin: 0 0 8px; }
+  button { font: inherit; font-weight: 700; letter-spacing: .06em; color: var(--ink); background: #150d35; border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 16px; cursor: pointer; min-height: 44px; }
+  button.big { width: 100%; font-size: 17px; padding: 16px; background: linear-gradient(135deg, var(--on1), var(--on2)); border-color: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, label.drop:focus-within { outline: 2px solid var(--ok); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .dim { color: var(--dim); font-size: 13px; }
+  label.drop { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center; color: var(--dim); cursor: pointer; }
+  label.drop.over { border-color: var(--on1); color: var(--ink); }
+  label.drop input { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td.r { text-align: right; white-space: nowrap; color: var(--dim); }
+  #state { margin: 10px 2px 0; min-height: 1.5em; font-weight: 700; }
+  #state.ok { color: var(--ok); } #state.err { color: var(--err); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--on1), var(--on2)); }
+  #log { white-space: pre-wrap; font-size: 12px; color: var(--dim); max-height: 180px; overflow: auto; margin-top: 8px; }
+  ol { padding-left: 20px; margin: 6px 0; } li { margin: 4px 0; }
+  a { color: #d7b8ff; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>LED MATRIX · FLASH WITH CHROME</h1>
+  <p class="sub">New firmware on the matrix's ESP32 over USB, with Chrome or Edge on a computer. No Arduino IDE upload needed.
+    Your WiFi, settings and pairings stay on the matrix.</p>
+
+  <section class="card">
+    <h2>1 · USB</h2>
+    <div class="row">
+      <button id="allow">ALLOW USB</button>
+      <span id="allowed" class="dim">…</span>
+    </div>
+    <p class="dim" style="margin:8px 0 0">The first time: plug the matrix's ESP32 into this computer, press ALLOW USB and pick its port
+      (<i>CP210x</i> or <i>USB-SERIAL CH340</i>, COMx). After that this page finds it by itself.
+      Close the Arduino IDE's Serial Monitor first: only one program can use the port.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · FIRMWARE</h2>
+    <label class="drop" id="drop">Drop the .bin files here, or tap to choose them
+      <input type="file" id="file" accept=".bin" multiple>
+    </label>
+    <p class="dim" style="margin:8px 0 0">From the Arduino IDE: <b>Sketch &gt; Export Compiled Binary</b>, then take the files from
+      <i>matrix3d\build\esp32-bluepad32.esp32.esp32</i>. <b>matrix3d.ino.bin</b> alone is enough for an update; add the bootloader
+      and partitions files for a fresh ESP32. This browser keeps the last firmware for next time.</p>
+    <table id="parts"></table>
+    <div id="fwinfo" class="dim" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · FLASH</h2>
+    <button class="big" id="flash" disabled>FLASH THE MATRIX</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state"></div>
+    <div id="log"></div>
+    <p class="dim">It doesn't connect? Hold the BOOT button on the ESP32, press FLASH, and let go when it starts writing.</p>
+  </section>
+
+  <p class="dim">Only an ESP32 (the matrix's chip) is flashed: the cube and the C3 boards are left alone, and a different ESP32 than
+    last time asks first. Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> 0.7.1 by Espressif.
+    <a href="/thuisfront/">&lt; HOME FRONT</a></p>
+</main>
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// USB-to-serial chips on ESP32 boards: Silicon Labs CP210x, WCH CH34x, FTDI, Espressif's own
+const FILTERS = [{ usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }, { usbVendorId: 0x303a }];
+const VIDS = FILTERS.map(f => f.usbVendorId);
+// where each part goes on an ESP32 (classic): Arduino's names
+const ADDR = [[/merged/i, 0x0], [/bootloader/i, 0x1000], [/partitions/i, 0x8000], [/boot_app0/i, 0xe000], [/\.bin$/i, 0x10000]];
+let parts = [], fwDate = '', fwNote = '', busy = false, askedOther = '';
+
+function log(s) { const l = $('log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; }
+function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
+function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
+const kb = n => (n / 1024).toFixed(0) + ' KB';
+const hex = n => '0x' + n.toString(16);
+
+// ---------- the firmware, kept in this browser (IndexedDB) ----------
+function db() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('ledmatrix-flash', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fw');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+async function keep() {
+  try {
+    const d = await db();
+    const t = d.transaction('fw', 'readwrite');
+    t.objectStore('fw').put({ parts: parts.map(p => ({ name: p.name, address: p.address, data: p.data })), date: fwDate, note: fwNote }, 'last');
+    await new Promise(r => { t.oncomplete = r; t.onerror = r; });
+  } catch (_) {}
+}
+async function restore() {
+  try {
+    const d = await db();
+    const v = await new Promise(r => { const q = d.transaction('fw').objectStore('fw').get('last'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
+    if (v && v.parts && v.parts.length) { parts = v.parts.map(p => ({ ...p, md5: md5(new Uint8Array(p.data)) })); fwDate = v.date || ''; fwNote = v.note || ''; }
+  } catch (_) {}
+  show();
+}
+
+function show() {
+  const tb = $('parts');
+  tb.innerHTML = '';
+  for (const p of parts) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = p.name;
+    const b = document.createElement('td'); b.className = 'r'; b.textContent = hex(p.address) + ' · ' + kb(p.data.byteLength);
+    tr.append(a, b); tb.append(tr);
+  }
+  const app = parts.find(p => p.address === 0x10000) || parts[0];
+  $('fwinfo').textContent = parts.length
+    ? 'Loaded' + (fwDate ? ' ' + fwDate : '') + (fwNote ? ' · ' + fwNote : '') + (app ? ' · md5 ' + app.md5.slice(0, 8) : '')
+    : 'No firmware loaded yet.';
+  $('flash').disabled = busy || !parts.length;
+}
+
+async function load(files) {
+  const list = [...files].filter(f => /\.bin$/i.test(f.name));
+  if (!list.length) { state('Those are not .bin files.', 'err'); return; }
+  const got = [];
+  for (const f of list) {
+    const address = ADDR.find(([re]) => re.test(f.name))[1];
+    const data = await f.arrayBuffer();
+    if (address === 0x10000 && new Uint8Array(data)[0] !== 0xE9) { state(f.name + " doesn't look like ESP32 firmware.", 'err'); return; }
+    got.push({ name: f.name, address, data, md5: md5(new Uint8Array(data)) });
+  }
+  // a merged image already holds everything: only when it comes alone
+  const merged = got.filter(p => p.address === 0), rest = got.filter(p => p.address !== 0);
+  parts = rest.length ? rest : merged.slice(0, 1);
+  parts.sort((a, b) => a.address - b.address);
+  const when = new Date(Math.max(...list.map(f => f.lastModified || Date.now())));
+  fwDate = when.toLocaleString();
+  fwNote = '';
+  await keep();
+  show();
+  state('Firmware loaded. Press FLASH THE MATRIX.', 'ok');
+}
+$('file').onchange = e => { if (e.target.files.length) load(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); load(e.dataTransfer.files); });
+
+// ---------- USB ----------
+async function ports() {
+  if (!('serial' in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter(p => VIDS.includes(p.getInfo().usbVendorId));
+}
+async function showAllowed() {
+  const ps = await ports();
+  $('allowed').textContent = ps.length ? 'USB OK · this page may use ' + ps.length + ' port' + (ps.length > 1 ? 's' : '') : 'Not allowed yet.';
+  $('allow').textContent = ps.length ? 'ALLOW ANOTHER PORT' : 'ALLOW USB';
+}
+if (!('serial' in navigator)) {
+  state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
+  $('allow').disabled = true;
+} else {
+  navigator.serial.addEventListener('connect', showAllowed);
+  navigator.serial.addEventListener('disconnect', showAllowed);
+}
+showAllowed();
+$('allow').onclick = async () => {
+  try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the matrix (COMx).' : String(e.message || e), 'err'); }
+  showAllowed();
+};
+async function pickPort() {
+  const ps = await ports();
+  if (!ps.length) return navigator.serial.requestPort({ filters: FILTERS });
+  let want = null;
+  try { want = JSON.parse(localStorage.getItem('mxPort') || 'null'); } catch (_) {}
+  const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
+  return same || ps[ps.length - 1];
+}
+
+// ---------- FLASH ----------
+$('flash').onclick = async () => {
+  if (busy || !parts.length) return;
+  busy = true; show(); $('log').textContent = ''; bar(0);
+  let transport = null, loader = null;
+  try {
+    const port = await pickPort();
+    transport = new Transport(port, false);
+    loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+    state('Connecting…');
+    try { await loader.main(); }
+    catch (e) {
+      throw new Error(/open|busy|access|lock/i.test(String(e))
+        ? 'The port is busy. Close the Arduino IDE Serial Monitor (or anything else using the ESP32) and try again.'
+        : "Can't reach the ESP32: " + (e.message || e) + '. Hold BOOT on the ESP32, press FLASH again, let go when it writes.');
+    }
+    const chip = loader.chip.CHIP_NAME || '';
+    let mac = '';
+    try { mac = await loader.chip.readMac(loader); } catch (_) {}
+    log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+    if (chip !== 'ESP32') throw new Error('That is an ' + chip + ', not the matrix (an ESP32). Nothing was written.');
+    const known = localStorage.getItem('mxMac');
+    if (known && mac && known !== mac && askedOther !== mac) {
+      askedOther = mac;
+      throw new Error('This is a different ESP32 (' + mac + ') than the matrix flashed last time (' + known + '). Nothing was written. ' +
+        'Press FLASH again to flash this one anyway.');
+    }
+    const sum = parts.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    await loader.writeFlash({
+      fileArray: parts.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => {
+        const before = parts.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + parts[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (parts.length > 1 ? ' (part ' + (i + 1) + '/' + parts.length + ')' : ''));
+      },
+      calculateMD5Hash: data => md5(data),
+    });
+    bar(1);
+    if (mac) localStorage.setItem('mxMac', mac);
+    const info = port.getInfo();
+    localStorage.setItem('mxPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The matrix restarts now.', 'ok');
+    document.body.dataset.flashed = String(Date.now());
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the matrix (COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    if (loader) { try { await loader.after('hard_reset'); } catch (_) {} }
+    if (transport) { try { await transport.disconnect(); } catch (_) {} }
+    busy = false; show();
+  }
+};
+
+restore();
+</script>
+</body>
+</html>
