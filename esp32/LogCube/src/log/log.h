@@ -17,7 +17,7 @@ struct LogCfg {
   uint8_t lightUp = 0;                       // 1: shaking / blowing lights the screen for a moment (to see it work)
   uint8_t fireSnd = 2;                       // the fire's sounds on the cube: 0 off, 1 effects (wood, poke), 2 + crackling
                                              // while the screen is on, 3 + crackling all the time
-  uint8_t swapLR = 0;                        // the microphones the other way round (blowing from the left / right)
+  uint8_t leanAway = 0;                      // 0: the flames bend toward the mic you blow into; 1: away from it
 };
 extern LogCfg lc;
 extern const uint8_t OFF_S[5];

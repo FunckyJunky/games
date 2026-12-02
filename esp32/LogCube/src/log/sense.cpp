@@ -45,7 +45,8 @@ static volatile uint32_t quietUntil = 0;
 void senseQuiet(uint32_t ms) { uint32_t u = msNow() + ms; if ((int32_t)(u - quietUntil) > 0) quietUntil = u; }
 bool senseBlowing() { return blowing; }
 int senseBlowStrength() { return strength < 1 ? 1 : strength; }
-int senseBlowDir() { return lc.swapLR ? -dir : dir; }
+// the matrix bends its flames away from d (+ = blown at from the right), so by default send the other side
+int senseBlowDir() { return lc.leanAway ? dir : -dir; }
 int senseMicLevel() { return level; }
 int senseMicGate() { return gateLvl; }
 static int pct(float db) { int p = (int)((db + 70) * 100 / 70); return p < 0 ? 0 : p > 100 ? 100 : p; }

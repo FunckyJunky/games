@@ -455,7 +455,7 @@ struct WifiPage : LScreen {
 // ================================================================== SETTINGS
 enum { R_HOST, R_STATUS, R_HOLD, R_SHAKE, R_BLOW, R_SWAP, R_FIRESND, R_VOL, R_WAKE, R_OFF, R_LIGHT, R_SOUND, R_BRIGHT, R_WIFI, R_BIOS,
        R_POWER, R_ABOUT, N_ROWS };
-static const char* const ROW_NAME[N_ROWS] = {"Fireplace", "Status", "Hold time", "Shake to poke", "Blow to fan", "Microphones",
+static const char* const ROW_NAME[N_ROWS] = {"Fireplace", "Status", "Hold time", "Shake to poke", "Blow to fan", "Flames bend",
   "Fire sounds", "Volume", "Wake with", "Screen off after", "Light up when used", "Button sounds", "Brightness", "WiFi",
   "Firmware menu", "Turn off", "LOG-CUBE"};
 static const char* const FIRESND[4] = {"Off", "Effects", "Crackle · screen on", "Crackle · always"};
@@ -472,7 +472,7 @@ struct SettingsPage : LScreen {
       case R_HOLD: snprintf(o, 16, "%d s", lc.holdSecs); break;
       case R_SHAKE: snprintf(o, 16, "%s", SENS[lc.shake]); break;
       case R_BLOW: snprintf(o, 16, "%s", SENS[lc.blow]); break;
-      case R_SWAP: snprintf(o, 24, "%s", lc.swapLR ? "Left / right swapped" : "Normal"); break;
+      case R_SWAP: snprintf(o, 24, "%s", lc.leanAway ? "Away from the mic" : "Toward the mic"); break;
       case R_FIRESND: snprintf(o, 24, "%s", FIRESND[lc.fireSnd & 3]); break;
       case R_VOL: snprintf(o, 16, "%d %%", cfg.vol); break;
       case R_WAKE: snprintf(o, 16, "%s", lc.dtap ? "Double tap" : "One tap"); break;
@@ -494,7 +494,7 @@ struct SettingsPage : LScreen {
       case R_HOLD: lc.holdSecs = (uint8_t)clampi(lc.holdSecs + (d ? d : 1), 2, 10); if (!d && lc.holdSecs == 10) lc.holdSecs = 2; break;
       case R_SHAKE: lc.shake = (uint8_t)((lc.shake + (d < 0 ? 5 : 1)) % 6); break;
       case R_BLOW: lc.blow = (uint8_t)((lc.blow + (d < 0 ? 5 : 1)) % 6); break;
-      case R_SWAP: lc.swapLR ^= 1; break;
+      case R_SWAP: lc.leanAway ^= 1; break;
       case R_FIRESND: lc.fireSnd = (uint8_t)((lc.fireSnd + (d < 0 ? 3 : 1)) % 4); if (lc.fireSnd) snd(SND_CRACKLE); break;
       case R_VOL: cfg.vol = (uint8_t)clampi(cfg.vol + (d < 0 ? -10 : 10), 0, 100); if (!d && cfg.vol == 100) cfg.vol = 0; cfgSave(); senseQuiet(400); snd(SND_CRACKLE); break;
       case R_WAKE: lc.dtap ^= 1; break;

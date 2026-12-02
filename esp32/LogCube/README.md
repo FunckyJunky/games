@@ -13,7 +13,8 @@ goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ER
 - **Blow** into the microphones (`/fx?blow=1&s=S&d=D` every 0.25 s): the ES7210's two mics, deep wind rumble
   (under ~250 Hz) for most of 160 ms, over the background it learns; BLOW 1-5 sets where a soft breath starts.
   `s` 1-100 = how hard (24 dB over that = 100): softly the embers glow, harder the flames rise, brighten and
-  flicker. `d` -100..100 = left mic .. right mic: the flames bend away from it (SETTINGS > Microphones: swap).
+  flicker. `d` -100..100 = blown at from the left .. right; the matrix bends its flames away from that side. By default the
+  cube sends the other side, so the flames bend toward the mic you blow into (SETTINGS > Flames bend: away from it).
   The cube's own low sounds are ignored for a moment; its crackles are high, so they don't count. Screen off too.
 - **Fire sounds** on the cube's speaker: the wood landing (whoosh, thud), pokes, and a crackling fire while it burns
   on the matrix (screen on, or all the time; livelier with more fuel). SETTINGS > Fire sounds, Volume.
