@@ -477,7 +477,9 @@ function drawPanel() {
       <div class="row"><button class="btn big" data-send="${a.id}" ${d.online ? '' : 'disabled'}>${d.app === a.id ? 'OPEN ' + a.name + ' &gt;' : 'SEND TO SCREEN &gt;'}</button></div>`).join('')}
     ${d.mx ? `<div class="h">ON THE MATRIX ITSELF</div>
     ${MXPAGES.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="mx-${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
-      <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}` : ''}
+      <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}`
+    : d.ver === 'LED-16x16' ? `<div class="h">ON THE MATRIX ITSELF</div><div class="panel"><p>FIREPLACE, MUSIC STUDIO AND GAMES &amp; ART COME HERE.</p>
+      <p class="small dimt">The matrix needs its new firmware for that (upload the sketch once more with the Arduino IDE).</p></div>` : ''}
     ${d.online ? '' : '<p class="dimt small">THE SCREEN IS OFFLINE. IT GETS NEW ORDERS WHEN IT IS BACK.</p>'}
     <div class="row">${d.online ? `<button class="btn" id="pwB">${d.screen ? 'SCREEN OFF' : 'SCREEN ON'}</button>` : ''}
       <button class="btn${d.fx === 0 ? '' : ' on'}" id="fxB">${d.fx === 0 ? 'EFFECTS: OFF' : 'EFFECTS: ON'}</button>
