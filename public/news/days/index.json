@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-02",
+    "hello": "Kyiv hit by day, Cyprus nears Schengen, buses roll.",
+    "game": "Drone Show",
+    "news": [
+      "Rare daytime attack hits Kyiv",
+      "Cyprus gets green light for Schengen",
+      "Ebola vaccine trial starts in DR Congo",
+      "Dutch inflation eases to 3.4 percent",
+      "Bus strikes off: unions make a deal",
+      "First New Year's Eve without fireworks",
+      "SpaceX wants to fly chips into space"
+    ]
+  },
+  {
     "date": "2026-12-01",
     "hello": "Talks in Kyiv, a closed border, and winter begins.",
     "game": "Chimney Drop",

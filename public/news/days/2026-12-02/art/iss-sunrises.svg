@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#333"/>
+  <!-- the Earth with a bright edge where the Sun rises -->
+  <circle cx="220" cy="300" r="220" fill="#888" stroke="#000" stroke-width="3"/>
+  <path d="M10 236 C80 100, 360 100, 430 236" fill="none" stroke="#eee" stroke-width="5"/>
+  <circle cx="40" cy="128" r="12" fill="#fff"/>
+  <!-- the orbit and a space station -->
+  <ellipse cx="220" cy="90" rx="200" ry="40" fill="none" stroke="#bbb" stroke-width="2" stroke-dasharray="8 8"/>
+  <g stroke="#000" stroke-width="3">
+    <rect x="180" y="22" width="16" height="44" fill="#ccc"/>
+    <rect x="244" y="22" width="16" height="44" fill="#ccc"/>
+    <rect x="196" y="38" width="48" height="12" fill="#999"/>
+    <rect x="212" y="30" width="16" height="28" fill="#bbb"/>
+  </g>
+  <g fill="#fff"><circle cx="40" cy="30" r="2"/><circle cx="120" cy="20" r="1.5"/><circle cx="360" cy="24" r="2"/><circle cx="410" cy="60" r="1.5"/></g>
+</svg>

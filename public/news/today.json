@@ -1,46 +1,33 @@
 {
   "v": 1,
-  "date": "2026-12-01",
-  "made": "2026-12-01T05:40+01:00",
+  "date": "2026-12-02",
+  "made": "2026-12-02T05:40+01:00",
   "lang": "en",
   "place": {
     "name": "Mühlenfließ",
     "lat": 52.149,
     "lon": 12.846
   },
-  "hello": "Talks in Kyiv, a closed border, and winter begins.",
+  "hello": "Kyiv hit by day, Cyprus nears Schengen, buses roll.",
   "news": [
     {
-      "id": "ua-guarantees",
+      "id": "ua-daytime-attack",
       "cat": "UKRAINE",
       "icon": "peace",
-      "teaser": "Big talks in Kyiv about keeping Ukraine safe after the war. True or false?",
-      "headline": "Zelensky: security guarantees take shape",
-      "summary": "President Volodymyr Zelensky held talks in Kyiv on Monday about keeping Ukraine safe after the war. He met NATO's top commander in Europe, American General Alexus Grynkewich, and a team from the European Union. Zelensky called the talks very substantive and said the security guarantees are taking a much more concrete form. A plan for safety and rebuilding should be ready in the coming weeks.",
-      "source": "Kyiv Independent",
+      "teaser": "A rare attack in daylight touched a diplomat's home. Which country?",
+      "headline": "Rare daytime attack hits Kyiv",
+      "summary": "Russia attacked Kyiv and the region around it in broad daylight, which is rare in this war. Ukrainian officials said several people were killed and dozens were hurt across the country. The home of the British ambassador in Kyiv was damaged, and Britain called in a Russian diplomat to protest. A bridge over the Dnipro River was also targeted, and the city of Cherkasy was hit too.",
+      "source": "Kyiv Independent, Al Jazeera",
       "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "The talks about Ukraine's safety took place in Kyiv.",
-            "t": true
-          },
-          {
-            "s": "NATO's top commander in Europe joined the talks.",
-            "t": true,
-            "why": "American General Alexus Grynkewich was there."
-          },
-          {
-            "s": "Zelensky said the talks were a waste of time.",
-            "t": false,
-            "why": "He called them very substantive."
-          },
-          {
-            "s": "The plan for safety and rebuilding is already finished.",
-            "t": false,
-            "why": "It should be ready in the coming weeks."
-          }
-        ]
+        "type": "quiz",
+        "q": "Whose ambassador's home in Kyiv was damaged?",
+        "options": [
+          "Britain",
+          "France",
+          "Japan",
+          "Canada"
+        ],
+        "answer": 0
       },
       "map": {
         "focus": [
@@ -51,273 +38,259 @@
             50.45,
             30.52,
             "Kyiv"
+          ],
+          [
+            49.44,
+            32.06,
+            "Cherkasy"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-01/ua-guarantees.pic"
+      "pic": "/news/days/2026-12-02/ua-daytime-attack.pic"
     },
     {
-      "id": "estonia-border",
+      "id": "cyprus-schengen",
       "cat": "WORLD",
       "icon": "globe",
-      "teaser": "From today you can't drive from Estonia into Russia. Spell the border city!",
-      "headline": "Estonia shuts its border with Russia",
-      "summary": "From today, 1 December, Estonia has closed its border crossings with Russia. The government says Russia's security services were behind a plot to set fire to an Estonian company that makes drones. Moscow denies this and has criticised the closure. The best-known crossing is in Narva, a city on a river with the Russian town of Ivangorod on the other bank.",
-      "source": "Al Jazeera, Kyiv Independent",
-      "game": {
-        "type": "scramble",
-        "q": "The Estonian border city that looks across a river at Ivangorod",
-        "word": "NARVA"
-      },
-      "map": {
-        "focus": [
-          "EST"
-        ],
-        "mark": [
-          [
-            59.38,
-            28.19,
-            "Narva"
-          ],
-          [
-            59.44,
-            24.75,
-            "Tallinn"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-01/estonia-border.pic"
-    },
-    {
-      "id": "sweden-pm",
-      "cat": "WORLD",
-      "icon": "vote",
-      "teaser": "Sweden waited a long time for its new government. How long? Guess!",
-      "headline": "Sweden's Kristersson wins a second term",
-      "summary": "Sweden's parliament voted on Monday to give Ulf Kristersson a second term as prime minister. It ends a deadlock of 78 days after the election in September, in which other candidates were turned down. Kristersson can now form a centre-right minority government. In Sweden a candidate wins unless more than half of the 349 members of parliament vote against.",
-      "source": "OpenChronicle, Riksdag",
-      "game": {
-        "type": "guess",
-        "q": "How many days did Sweden's deadlock after the election last?",
-        "min": 0,
-        "max": 150,
-        "answer": 78,
-        "unit": "days",
-        "step": 1
-      },
-      "map": {
-        "focus": [
-          "SWE"
-        ],
-        "mark": [
-          [
-            59.33,
-            18.07,
-            "Stockholm"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-01/sweden-pm.pic"
-    },
-    {
-      "id": "eemshaven-nuclear",
-      "cat": "NETHERLANDS",
-      "icon": "energy",
-      "teaser": "Groningen and its German neighbours unite. Catch the right words!",
-      "headline": "Groningen says no to a nuclear plant",
-      "summary": "The province of Groningen and all ten of its municipalities want the government to drop Eemshaven from its shortlist for a new nuclear power plant. Nature groups, the German town of Emden and the island of Borkum back them. They say there is no public support, and the port already has wind and hydrogen projects. Terneuzen in Zeeland is still on the list too.",
-      "source": "NL Times, ANP",
-      "game": {
-        "type": "catch",
-        "q": "Catch the Eemshaven words. Tilt the cube!",
-        "good": [
-          "GRONINGEN",
-          "EEMSHAVEN",
-          "NUCLEAR",
-          "EMDEN",
-          "BORKUM",
-          "WADDEN SEA",
-          "WIND",
-          "HYDROGEN"
-        ],
-        "bad": [
-          "VOLCANO",
-          "DESERT",
-          "JUNGLE",
-          "PIZZA",
-          "TORNADO"
-        ],
-        "secs": 22
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            53.44,
-            6.83,
-            "Eemshaven"
-          ],
-          [
-            53.37,
-            7.21,
-            "Emden"
-          ],
-          [
-            53.59,
-            6.68,
-            "Borkum"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-01/eemshaven-nuclear.pic"
-    },
-    {
-      "id": "carbon-border",
-      "cat": "NETHERLANDS",
-      "icon": "money",
-      "teaser": "Steel, aluminium, cement... which import pays the most? Put them in order!",
-      "headline": "Dutch importers pay new EU carbon tax",
-      "summary": "Dutch importers will pay about 121 million euros this year for the European Union's new carbon border tax. That is the estimate of Statistics Netherlands. Since January, the EU taxes imports from outside Europe whose making causes a lot of CO2, like steel and aluminium. Only firms that import more than 50 tonnes pay. The idea: factories in the EU, which already pay for their CO2, should not lose out.",
-      "source": "NL Times, CBS",
-      "game": {
-        "type": "order",
-        "q": "Order the taxed imports: biggest share first",
-        "items": [
-          "Iron and steel",
-          "Aluminium",
-          "Fertilisers",
-          "Cement"
-        ]
-      },
-      "pic": "/news/days/2026-12-01/carbon-border.pic"
-    },
-    {
-      "id": "transavia",
-      "cat": "NETHERLANDS",
-      "icon": "plane",
-      "teaser": "The holiday airline is changing its planes. Which maker wins?",
-      "headline": "Transavia cuts 50 jobs to save money",
-      "summary": "The Dutch budget airline Transavia plans to cut 50 jobs and save 200 million euros by 2029. It points to high fuel prices and strong competition in Europe. Some departments will merge with Transavia France. At the same time it keeps swapping its Boeing planes for Airbus ones: it wants 50 Airbus jets by 2032, up from 21 now. The boss hopes to avoid forced layoffs.",
-      "source": "NL Times, NRC, FD",
-      "game": {
-        "type": "quiz",
-        "q": "Which maker's jets is Transavia switching to?",
-        "options": [
-          "Boeing",
-          "Airbus",
-          "Embraer",
-          "Fokker"
-        ],
-        "answer": 1
-      },
-      "pic": "/news/days/2026-12-01/transavia.pic"
-    },
-    {
-      "id": "google-ai-switch",
-      "cat": "TECH",
-      "icon": "tech",
-      "teaser": "Good news if you don't want your searches to teach an AI. True or false?",
-      "headline": "New Google switch: no AI training",
-      "summary": "Google says it will add a separate switch that stops your future searches from being used to train its AI models. Until now, the only way to keep your searches out was to turn off your whole search history. The rule had drawn criticism since the summer. The new setting will reach users around the world over the coming months.",
-      "source": "Google, TechCrunch",
+      "teaser": "One more country could drop its passport checks. True or false?",
+      "headline": "Cyprus gets green light for Schengen",
+      "summary": "The European Commission says Cyprus is ready to join the Schengen area. Inside Schengen, people travel between countries without passport checks at the borders. Cyprus would become the thirtieth Schengen country, but the European Union's member states still have the final say. The island has been divided since 1974, and a United Nations buffer zone, the Green Line, runs across it.",
+      "source": "Euronews, EU Commission",
       "game": {
         "type": "truefalse",
         "statements": [
           {
-            "s": "The new switch is about your future searches.",
+            "s": "Cyprus would be the 30th country in the Schengen area.",
             "t": true
           },
           {
-            "s": "Before, you had to turn off your whole search history to stay out.",
-            "t": true,
-            "why": "Now there is a separate switch just for AI training."
+            "s": "The European Commission alone makes the final decision.",
+            "t": false,
+            "why": "The EU's member states have the final say."
           },
           {
-            "s": "Everybody gets the new setting tomorrow.",
-            "t": false,
-            "why": "It rolls out over the coming months."
+            "s": "Schengen is the name of a small village in Luxembourg.",
+            "t": true,
+            "why": "The first Schengen agreement was signed there in 1985."
           }
         ]
       },
-      "pic": "/news/days/2026-12-01/google-ai-switch.pic"
+      "map": {
+        "focus": [
+          "CYP"
+        ],
+        "mark": [
+          [
+            35.17,
+            33.36,
+            "Nicosia"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-02/cyprus-schengen.pic"
+    },
+    {
+      "id": "ebola-vaccine",
+      "cat": "WORLD",
+      "icon": "health",
+      "teaser": "A hopeful start in Congo. Spell the tricky name of the Ebola strain!",
+      "headline": "Ebola vaccine trial starts in DR Congo",
+      "summary": "Volunteers in the Democratic Republic of the Congo have received the first doses of a test vaccine against Ebola. It targets the Bundibugyo strain, which is behind the country's worst Ebola outbreak so far. There is no approved vaccine for this strain yet. The Ebola vaccine already in use protects against a different strain, called Zaire.",
+      "source": "Euronews, RTE",
+      "game": {
+        "type": "scramble",
+        "q": "The Ebola strain the vaccine is for, named after a place in Uganda",
+        "word": "BUNDIBUGYO"
+      },
+      "map": {
+        "focus": [
+          "COD"
+        ],
+        "mark": [
+          [
+            -4.32,
+            15.31,
+            "Kinshasa"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-02/ebola-vaccine.pic"
+    },
+    {
+      "id": "nl-inflation",
+      "cat": "NETHERLANDS",
+      "icon": "money",
+      "teaser": "Prices in the shops are still going up, but a bit slower. By how much?",
+      "headline": "Dutch inflation eases to 3.4 percent",
+      "summary": "Prices in the Netherlands were 3.4 percent higher in November than a year earlier, says a first estimate by Statistics Netherlands. That is a little slower than the month before. Prices for services went up faster than before. Prices are likely to rise again in January, DutchNews reports.",
+      "source": "CBS, NL Times, DutchNews",
+      "game": {
+        "type": "guess",
+        "q": "How much higher were Dutch prices in November than a year before?",
+        "min": 0,
+        "max": 10,
+        "answer": 3.4,
+        "unit": "%",
+        "step": 0.1,
+        "decimals": 1
+      },
+      "pic": "/news/days/2026-12-02/nl-inflation.pic"
+    },
+    {
+      "id": "transport-deal",
+      "cat": "NETHERLANDS",
+      "icon": "train",
+      "teaser": "Good news for anyone who takes the bus. Catch what's running again!",
+      "headline": "Bus strikes off: unions make a deal",
+      "summary": "Unions and employers in Dutch regional public transport have agreed on a new collective labour agreement. The strikes that were planned on buses and regional trains are called off. There had been strikes on and off since October. Travellers can count on their regional bus and train again.",
+      "source": "NL Times, DutchNews",
+      "game": {
+        "type": "catch",
+        "q": "The strike is off! Catch what runs again.",
+        "good": [
+          "BUS",
+          "REGIONAL TRAIN",
+          "DRIVER",
+          "BUS STOP",
+          "TIMETABLE",
+          "TICKET"
+        ],
+        "bad": [
+          "VOLCANO",
+          "CAMEL",
+          "SUBMARINE",
+          "ROCKET",
+          "IGLOO"
+        ],
+        "secs": 22
+      },
+      "pic": "/news/days/2026-12-02/transport-deal.pic"
+    },
+    {
+      "id": "nye-fireworks",
+      "cat": "NETHERLANDS",
+      "icon": "fire",
+      "teaser": "This New Year's Eve will sound very different. Who may still light up the sky?",
+      "headline": "First New Year's Eve without fireworks",
+      "summary": "This New Year's Eve will be the first in the Netherlands without fireworks for the public. Minister David van Weel says the police are prepared for the night. Under a new national ban, people may no longer set off their own fireworks, and earlier this autumn they could hand in what they had at home. Shows run by professionals are still allowed.",
+      "source": "DutchNews, NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "Who may still set off fireworks this New Year's Eve?",
+        "options": [
+          "Everyone",
+          "Only children",
+          "Professional shows",
+          "Nobody at all"
+        ],
+        "answer": 2
+      },
+      "pic": "/news/days/2026-12-02/nye-fireworks.pic"
+    },
+    {
+      "id": "spacex-chips",
+      "cat": "TECH",
+      "icon": "space",
+      "teaser": "Computers in orbit? SpaceX has a very big plan. Guess the price tag!",
+      "headline": "SpaceX wants to fly chips into space",
+      "summary": "SpaceX plans to launch computer chips worth about 19 billion dollars into space every year, TechCrunch reports. The chips would run computers on satellites, as a kind of data centre in orbit. Artificial intelligence needs more and more computing power, and data centres on Earth use a lot of electricity. In orbit, solar panels can catch sunlight for most of the day.",
+      "source": "TechCrunch",
+      "game": {
+        "type": "guess",
+        "q": "Chips worth how many billion dollars would SpaceX launch each year?",
+        "min": 1,
+        "max": 100,
+        "answer": 19,
+        "unit": "billion $",
+        "step": 1
+      },
+      "pic": "/news/days/2026-12-02/spacex-chips.pic"
     }
   ],
   "learn": [
     {
-      "id": "fuel-pellet",
+      "id": "ebola-river",
       "cat": "LEARN",
-      "icon": "energy",
-      "title": "A pellet full of power",
-      "teaser": "Groningen is arguing about nuclear power. How strong is its fuel?",
-      "fact": "Nuclear power stations run on small pellets of uranium, each about the size of a fingertip. One pellet holds about as much energy as a tonne of coal, or nearly 500 cubic metres of natural gas. The pellets are stacked in long metal tubes, and one big reactor holds millions of them.",
-      "game": {
-        "type": "quiz",
-        "q": "One uranium fuel pellet gives about as much energy as...",
-        "options": [
-          "One candle",
-          "A bag of coal",
-          "A tonne of coal",
-          "A car battery"
-        ],
-        "answer": 2
-      },
-      "pic": "/news/days/2026-12-01/fuel-pellet.pic"
-    },
-    {
-      "id": "venus-spin",
-      "cat": "LEARN",
-      "icon": "space",
-      "title": "A spin longer than a year",
-      "teaser": "On this planet one turn takes longer than a whole year. True or false?",
-      "fact": "Venus spins very slowly: one full turn takes 243 Earth days. But it goes around the Sun in only 225 days, so one spin lasts longer than its whole year. It also spins the other way from most planets, so on Venus the Sun rises in the west.",
+      "icon": "water",
+      "title": "A virus named after a river",
+      "teaser": "Ebola is in today's news. Where does the name come from?",
+      "fact": "The Ebola virus is named after the Ebola River in the north of the Democratic Republic of the Congo. Scientists found the virus in 1976 in a village near that river. They chose the river's name so that the village would not be linked to the disease forever.",
       "game": {
         "type": "truefalse",
         "statements": [
           {
-            "s": "One spin of Venus takes longer than its trip around the Sun.",
+            "s": "Ebola is named after a river.",
             "t": true
           },
           {
-            "s": "Venus spins the same way as Earth.",
-            "t": false,
-            "why": "It spins backwards: the Sun rises in the west."
+            "s": "The virus was first found in 1976.",
+            "t": true
           },
           {
-            "s": "A year on Venus is shorter than a year on Earth.",
-            "t": true,
-            "why": "225 days instead of 365."
+            "s": "Ebola is named after the scientist who found it.",
+            "t": false,
+            "why": "The name comes from the Ebola River."
           }
         ]
       },
-      "pic": "/news/days/2026-12-01/venus-spin.pic"
+      "map": {
+        "focus": [
+          "COD"
+        ],
+        "mark": [
+          [
+            2.82,
+            22.22,
+            "Ebola River"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-02/ebola-river.pic"
     },
     {
-      "id": "winter-sun",
+      "id": "early-sunset",
       "cat": "LEARN",
-      "icon": "snow",
-      "title": "Cold, but close to the Sun",
-      "teaser": "For weather experts winter starts today. Are we far away from the Sun?",
-      "fact": "Earth is closest to the Sun in early January, about 147 million kilometres away, and farthest in early July, about 152 million. So winter is not about distance. It comes from the tilt of Earth's axis, about 23.5 degrees: in December our half of the planet leans away from the Sun, so days are short and the sunlight comes in low.",
+      "icon": "climate",
+      "title": "The earliest sunset is not on the shortest day",
+      "teaser": "The shortest day is 21 December. But when is the earliest sunset?",
+      "fact": "In Germany and the Netherlands the shortest day is around 21 December, but the earliest sunset comes about a week before that, around 12 December. The latest sunrise comes in early January. This happens because Earth's orbit is an oval and its axis is tilted, so the Sun's noon moves a little later each day in December.",
+      "game": {
+        "type": "quiz",
+        "q": "Around when is the earliest sunset of the year here?",
+        "options": [
+          "30 November",
+          "12 December",
+          "21 December",
+          "1 January"
+        ],
+        "answer": 1
+      },
+      "pic": "/news/days/2026-12-02/early-sunset.pic"
+    },
+    {
+      "id": "iss-sunrises",
+      "cat": "LEARN",
+      "icon": "rocket",
+      "title": "Sixteen sunrises a day",
+      "teaser": "Satellites race around the Earth. How often do astronauts see the Sun rise?",
+      "fact": "The International Space Station flies around the Earth about once every 92 minutes, at roughly 28 thousand kilometres an hour. That means the astronauts on board see about 16 sunrises and 16 sunsets every day. They keep to a normal clock, set to universal time, to sleep and work.",
       "game": {
         "type": "guess",
-        "q": "By how many degrees is Earth's axis tilted?",
-        "min": 0,
-        "max": 90,
-        "answer": 23.5,
-        "unit": "degrees",
-        "step": 0.5,
-        "decimals": 1
+        "q": "How many sunrises do astronauts on the space station see in one day?",
+        "min": 1,
+        "max": 40,
+        "answer": 16,
+        "unit": "sunrises",
+        "step": 1
       },
-      "pic": "/news/days/2026-12-01/winter-sun.pic"
+      "pic": "/news/days/2026-12-02/iss-sunrises.pic"
     }
   ],
   "game": {
-    "name": "Chimney Drop",
-    "icon": "house",
-    "how": "Tap to drop a present, tilt to steer it into a chimney. 3 misses and you're out.",
-    "file": "/news/days/2026-12-01.js",
-    "pic": "/news/days/2026-12-01/game.pic"
+    "name": "Drone Show",
+    "icon": "game",
+    "how": "Watch the drones light up, then tap them in order. 3 mistakes: show over.",
+    "file": "/news/days/2026-12-02.js",
+    "pic": "/news/days/2026-12-02/game.pic"
   }
 }

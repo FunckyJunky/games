@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#333"/>
+  <g fill="#fff"><circle cx="20" cy="20" r="2"/><circle cx="70" cy="120" r="1.5"/><circle cx="180" cy="14" r="2"/><circle cx="410" cy="20" r="2"/><circle cx="420" cy="130" r="1.5"/><circle cx="300" cy="136" r="1.5"/></g>
+  <!-- the curve of the Earth -->
+  <path d="M0 150 C120 112, 320 112, 440 150 Z" fill="#888" stroke="#000" stroke-width="3"/>
+  <!-- a satellite with solar wings -->
+  <g stroke="#000" stroke-width="3">
+    <rect x="70" y="40" width="90" height="34" fill="#bbb"/>
+    <line x1="160" y1="57" x2="180" y2="57"/>
+    <rect x="180" y="36" width="56" height="42" fill="#ddd"/>
+    <line x1="236" y1="57" x2="256" y2="57"/>
+    <rect x="256" y="40" width="90" height="34" fill="#bbb"/>
+  </g>
+  <g stroke="#555" stroke-width="2"><line x1="100" y1="40" x2="100" y2="74"/><line x1="130" y1="40" x2="130" y2="74"/><line x1="286" y1="40" x2="286" y2="74"/><line x1="316" y1="40" x2="316" y2="74"/></g>
+  <!-- a computer chip inside -->
+  <g stroke="#000" stroke-width="2">
+    <rect x="194" y="44" width="28" height="26" fill="#555"/>
+    <line x1="200" y1="40" x2="200" y2="44"/><line x1="208" y1="40" x2="208" y2="44"/><line x1="216" y1="40" x2="216" y2="44"/>
+    <line x1="200" y1="70" x2="200" y2="74"/><line x1="208" y1="70" x2="208" y2="74"/><line x1="216" y1="70" x2="216" y2="74"/>
+  </g>
+  <!-- the Sun's rays on the panels -->
+  <circle cx="400" cy="40" r="18" fill="#eee" stroke="#000" stroke-width="3"/>
+  <g stroke="#eee" stroke-width="3" stroke-dasharray="6 6"><line x1="380" y1="48" x2="350" y2="58"/><line x1="384" y1="58" x2="352" y2="72"/></g>
+</svg>

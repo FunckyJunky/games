@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <rect x="0" y="128" width="440" height="22" fill="#bbb"/>
+  <line x1="0" y1="138" x2="440" y2="138" stroke="#fff" stroke-width="3" stroke-dasharray="24 16"/>
+  <!-- a bus stop sign -->
+  <g stroke="#000" stroke-width="3">
+    <line x1="40" y1="40" x2="40" y2="130"/>
+    <circle cx="40" cy="36" r="20" fill="#eee"/>
+  </g>
+  <text x="40" y="43" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle">H</text>
+  <!-- a regional bus -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <rect x="90" y="46" width="250" height="78" rx="12" fill="#999"/>
+    <rect x="100" y="56" width="34" height="30" fill="#eee"/><rect x="142" y="56" width="34" height="30" fill="#eee"/>
+    <rect x="184" y="56" width="34" height="30" fill="#eee"/><rect x="226" y="56" width="34" height="30" fill="#eee"/>
+    <rect x="270" y="56" width="26" height="58" fill="#ddd"/>
+    <rect x="304" y="56" width="30" height="34" fill="#eee"/>
+    <rect x="120" y="96" width="140" height="8" fill="#666" stroke="none"/>
+    <circle cx="140" cy="126" r="14" fill="#444"/><circle cx="300" cy="126" r="14" fill="#444"/>
+    <circle cx="140" cy="126" r="5" fill="#ccc"/><circle cx="300" cy="126" r="5" fill="#ccc"/>
+  </g>
+  <!-- a handshake of two arrows = a deal -->
+  <g stroke="#000" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M360 50 C380 30, 410 30, 420 50"/>
+    <path d="M360 50 L372 46 M360 50 L364 38"/>
+    <path d="M420 70 C400 90, 370 90, 360 70"/>
+    <path d="M420 70 L408 74 M420 70 L416 82"/>
+  </g>
+</svg>

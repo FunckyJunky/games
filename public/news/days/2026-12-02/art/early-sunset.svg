@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#ddd"/>
+  <rect y="0" width="440" height="60" fill="#bbb"/>
+  <!-- the Sun going down early over flat land -->
+  <circle cx="300" cy="104" r="34" fill="#fff" stroke="#000" stroke-width="3"/>
+  <rect x="0" y="104" width="440" height="46" fill="#777" stroke="#000" stroke-width="3"/>
+  <g stroke="#555" stroke-width="2"><line x1="0" y1="118" x2="440" y2="118"/><line x1="0" y1="134" x2="440" y2="134"/></g>
+  <!-- a windmill -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <path d="M70 104 L80 50 L100 50 L110 104 Z" fill="#999"/>
+    <circle cx="90" cy="48" r="5" fill="#333"/>
+    <line x1="90" y1="48" x2="64" y2="14"/><line x1="90" y1="48" x2="124" y2="24"/><line x1="90" y1="48" x2="116" y2="82"/><line x1="90" y1="48" x2="56" y2="72"/>
+  </g>
+  <!-- a clock showing a quarter to four -->
+  <g stroke="#000" stroke-width="3">
+    <circle cx="190" cy="56" r="34" fill="#fff"/>
+    <line x1="190" y1="56" x2="174" y2="44"/>
+    <line x1="190" y1="56" x2="164" y2="56"/>
+  </g>
+  <g fill="#000"><circle cx="190" cy="28" r="3"/><circle cx="218" cy="56" r="3"/><circle cx="190" cy="84" r="3"/><circle cx="162" cy="56" r="3"/></g>
+</svg>
