@@ -1,9 +1,9 @@
 {
   "name": "C3SIGNAL",
-  "elf": "820c6890c454cb318b7745d70688d479cf6a682d1b7ac4cce9666ad06b6faa58",
-  "path": "/c3/ch/board2/app.bin?v=61f08cd2",
-  "size": 1242992,
-  "md5": "61f08cd207f6cbbc6d1db7e1b272bb35",
-  "notes": "SIGNAL 4: bars follow the campfire's own reading",
-  "date": "2026-12-02T20:22Z"
+  "elf": "6840312010bc06e3fbee3aa2dab86eac90eecf3294faf8b8d83c0c0893512fe6",
+  "path": "/c3/ch/board2/app.bin?v=5aab30dd",
+  "size": 1243088,
+  "md5": "5aab30dd54249480378ac16e9c482542",
+  "notes": "SIGNAL 5: same update link as board 1",
+  "date": "2026-12-02T20:30Z"
 }

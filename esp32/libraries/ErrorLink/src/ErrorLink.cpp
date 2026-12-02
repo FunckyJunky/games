@@ -42,6 +42,9 @@
 #define SAFE_CRASHES    3                 // crashes in a row → SAFE MODE
 #define HOLD_SETUP_MS   3000              // hold BOOT this long → PHONE SETUP
 #define STATUS_MS       30000             // how often the board tells error.blue how it is (/api/c3/status)
+#define KEEP_HEAP       100000            // less free memory than this: close the HTTPS connection after each check
+                                          // (an open one holds ~35 KB; an app with its own TLS, like CAMPFIRE's relay,
+                                          // left too little to open it again once error.blue had closed it)
 // which board this is, for its first update channel: built with -DLINK_BOARD=2 (tools/c3-fwpub.sh --board 2) a
 // board starts on channel "board2", else on "main". Kept in NVS from the first start: later apps keep the channel.
 #ifndef LINK_BOARD
@@ -499,6 +502,14 @@ static void linkTask(void*) {
       }
     }
     if (up && (int32_t)(now - statusAt) >= 0 && (int32_t)(nextPoll - now) > 3000) { statusAt = now + STATUS_MS; postStatus(tls, http); }
+    static bool wasOpen = false;
+    bool open = tls.connected();
+    if (open && ESP.getFreeHeap() < KEEP_HEAP && (int32_t)(nextPoll - now) > 1000 && (int32_t)(statusAt - now) > 1000) {
+      http.end();
+      tls.stop();                         // short of memory: give the ~35 KB back until the next check
+      open = false;
+    }
+    if (open != wasOpen) wasOpen = open;
     vTaskDelay(pdMS_TO_TICKS(100));
   }
 }
