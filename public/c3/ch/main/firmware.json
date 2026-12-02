@@ -1,9 +1,9 @@
 {
   "name": "C3FIRE",
-  "elf": "8a1d6a81e0b2424e41df332bb0938d6c1892bd1700dcdc17f6f6f016f6852535",
-  "path": "/c3/ch/main/app.bin?v=a1bfc6d7",
-  "size": 1426752,
-  "md5": "a1bfc6d776473af365bec4148b5b67af",
-  "notes": "CAMPFIRE 4: radio stays awake for board 2's pings",
-  "date": "2026-12-02T20:04Z"
+  "elf": "42316826482497abab2975e27864df65e7fe739e927a32723ccb286717365049",
+  "path": "/c3/ch/main/app.bin?v=dde7b61b",
+  "size": 1429136,
+  "md5": "dde7b61ba6a64c96c176b0ea51a404cc",
+  "notes": "CAMPFIRE 5: reports its radio to error.blue",
+  "date": "2026-12-02T20:18Z"
 }

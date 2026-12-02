@@ -47,6 +47,7 @@ bool sigEnabled = true;        // SIGNAL DRIVES THE FIRE (the page)
 float sigRssi = -100.f;        // board 2's signal here, dBm (smoothed); -100 = never heard
 uint32_t sigLastMs = 0;        // when board 2 was last heard
 volatile uint32_t sigN = 0;    // pings heard from board 2 (radio callback)
+bool sigRadioOn = false;       // ESP-NOW is on
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5);
 WebServer web(80);
@@ -291,7 +292,8 @@ void onSigRecv(const esp_now_recv_info_t *info, const uint8_t *d, int n) {
   sigN++;
 }
 void sigStep(uint32_t now) {
-  static bool radio = false, cmdKnown = false;
+  static bool cmdKnown = false;
+  bool &radio = sigRadioOn;
   static uint32_t tryAt = 0, seen = 0, pongAt = 0;
   static uint8_t cmdDone = 0;
   if (!radio) {
@@ -432,6 +434,15 @@ void loop() {
   frames++;
   if (now - fpsAt >= 1000) { fps = frames * 1000.f / (now - fpsAt); frames = 0; fpsAt = now; }
   if (now - oledAt >= 100) { oledAt = now; drawOled(); }
+  static uint32_t diagAt = 0;
+  if (now - diagAt >= 2000) {                     // for error.blue/api/c3/status
+    diagAt = now;
+    char d[200];
+    snprintf(d, sizeof(d), "radio %s, wifi ch %u, pings heard %lu (last %lds ago), board2 at %d dBm, sigOn %d, relay %s, %.1f fps, fire %lu us",
+             sigRadioOn ? "on" : "OFF", sigChannel(), (unsigned long)sigN, sigLastMs ? (long)((now - sigLastMs) / 1000) : -1L,
+             (int)lroundf(sigRssi), cfg.sigOn ? 1 : 0, relayUp ? "up" : "down", fps, (unsigned long)stepUs);
+    ErrorLink::diag(d);
+  }
   if (now - logAt >= 10000) {
     logAt = now;
     Serial.printf("[fire] %s  %.1f fps  fire %lu us/frame  fuel %u%%  heap %u\n", lit ? "lit" : "out", fps,

@@ -41,6 +41,7 @@
 #define STABLE_MS       30000             // running this long clears the crash counter
 #define SAFE_CRASHES    3                 // crashes in a row → SAFE MODE
 #define HOLD_SETUP_MS   3000              // hold BOOT this long → PHONE SETUP
+#define STATUS_MS       30000             // how often the board tells error.blue how it is (/api/c3/status)
 // which board this is, for its first update channel: built with -DLINK_BOARD=2 (tools/c3-fwpub.sh --board 2) a
 // board starts on channel "board2", else on "main". Kept in NVS from the first start: later apps keep the channel.
 #ifndef LINK_BOARD
@@ -68,6 +69,8 @@ static char sSsid[33], sPass[65], sName[25], sChan[17], sBad[17];
 static char sApp[33] = "", sElf[65] = "", sBuild[9] = "", sId[5] = "", sAp[20] = "", sHost[33] = "";
 static char sIp[16] = "", sStatus[24] = "STARTING";
 static volatile bool sOnline = false, sHold = false;
+static char sDiag[2][200] = { "", "" };           // the app's line (two buffers: the task reads the one not being written)
+static volatile uint8_t sDiagCur = 0;
 static bool sValidated = true, sBootChk = false;
 
 static U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
@@ -187,6 +190,25 @@ static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
   strlcpy(fw.md5, d["md5"] | "", sizeof(fw.md5));
   fw.size = d["size"] | 0;
   return 1;
+}
+
+// how the board is, to error.blue (POST /api/c3/status, src/c3.js): seen from afar, e.g. by Claude in a chat
+static void postStatus(WiFiClientSecure& tls, HTTPClient& http) {
+  if (ESP.getMaxAllocHeap() < 20000) return;
+  JsonDocument d;
+  d["id"] = sId; d["name"] = sName; d["app"] = sApp; d["build"] = sBuild; d["chan"] = sChan;
+  d["ssid"] = WiFi.SSID(); d["bssid"] = WiFi.BSSIDstr(); d["wch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI();
+  d["ip"] = sIp; d["up"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["diag"] = sDiag[sDiagCur];
+  String body;
+  serializeJson(d, body);
+  if (!http.begin(tls, "https://" LINK_HOST "/api/c3/status")) return;
+  http.setUserAgent(LINK_UA);
+  http.setConnectTimeout(8000);
+  http.setTimeout(8000);
+  http.addHeader("Content-Type", "application/json");
+  int code = http.POST(body);
+  if (code > 0) http.getString(); else tls.stop();
+  http.end();
 }
 
 static void markValid() {
@@ -423,7 +445,7 @@ static void linkTask(void*) {
   tls.setCACert(LINK_ROOT_CAS);
   HTTPClient http;
   http.setReuse(true);                    // keep the HTTPS connection: no new handshake every 20 s
-  uint32_t nextPoll = 0, heldAt = 0, joinTry = millis();
+  uint32_t nextPoll = 0, heldAt = 0, joinTry = millis(), statusAt = 8000;
   int memFails = 0;
   bool retried = false;
   for (;;) {
@@ -476,6 +498,7 @@ static void linkTask(void*) {
         else { markValid(); requestUpdate(fw); }
       }
     }
+    if (up && (int32_t)(now - statusAt) >= 0 && (int32_t)(nextPoll - now) > 3000) { statusAt = now + STATUS_MS; postStatus(tls, http); }
     vTaskDelay(pdMS_TO_TICKS(100));
   }
 }
@@ -607,5 +630,10 @@ const char* appName() { return sApp; }
 const char* buildId() { return sBuild; }
 const char* status() { return sStatus; }
 void holdUpdates(bool hold) { sHold = hold; }
+void diag(const char *line) {
+  uint8_t n = sDiagCur ^ 1;
+  strlcpy(sDiag[n], line ? line : "", sizeof(sDiag[n]));
+  sDiagCur = n;
+}
 
 }  // namespace ErrorLink

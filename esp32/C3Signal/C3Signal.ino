@@ -129,6 +129,15 @@ void loop() {
   if (!radio && now - tryAt > 5000) { tryAt = now; radio = sigRadioBegin(onRecv); }
   static uint32_t awakeAt = 0, logAt = 0;
   if (now - awakeAt > 3000) { awakeAt = now; sigAwake(); }   // the core may have put power save back
+  static uint32_t diagAt = 0;
+  if (now - diagAt > 2000) {                     // for error.blue/api/c3/status: what the radio does
+    diagAt = now;
+    char d[200];
+    snprintf(d, sizeof(d), "radio %s, wifi ch %u, pings sent %lu, answers %lu (last %lds ago), board1 hears me %d dBm, I hear it %d dBm",
+             radio ? "on" : "OFF", sigChannel(), (unsigned long)sent, (unsigned long)pN, pAt ? (long)((now - pAt) / 1000) : -1L,
+             (int)pRssi, (int)lroundf(hear));
+    ErrorLink::diag(d);
+  }
   if (now - logAt > 10000) {
     logAt = now;
     Serial.printf("[sig] radio %s  channel %u  pings sent %lu  answers %lu  board 1 hears me at %d dBm\n", radio ? "on" : "OFF",

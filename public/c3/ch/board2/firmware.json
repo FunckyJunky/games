@@ -1,9 +1,9 @@
 {
   "name": "C3SIGNAL",
-  "elf": "b44a5d0f77f7e9263528f7ed8240ddb429ffdb7d19b1e109a9d0526312ba9938",
-  "path": "/c3/ch/board2/app.bin?v=7b6aec00",
-  "size": 1240384,
-  "md5": "7b6aec008cc0c898e78ce5274c0fd5a0",
-  "notes": "SIGNAL 2: radio stays awake (no power save), channel + pings on screen",
-  "date": "2026-12-02T20:03Z"
+  "elf": "ea833b18a2242f36496298b7eaaeb4fb8023097530efe8019ff5b60a875157a9",
+  "path": "/c3/ch/board2/app.bin?v=5260e779",
+  "size": 1243152,
+  "md5": "5260e7794c6aaf3cd1f7db04f9d15b79",
+  "notes": "SIGNAL 3: reports its radio to error.blue",
+  "date": "2026-12-02T20:17Z"
 }

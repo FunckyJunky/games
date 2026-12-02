@@ -28,4 +28,5 @@ namespace ErrorLink {
   const char* buildId();             // first 8 hex chars of this build's ELF SHA-256
   const char* status();              // short status line for your own screen: "WIFI ...", "ONLINE", ...
   void holdUpdates(bool hold);       // true: don't restart for an update right now (e.g. mid-move); false: go on
+  void diag(const char *line);       // a line about how the app is doing: sent to error.blue/api/c3/status every 30 s
 }
