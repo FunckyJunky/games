@@ -202,6 +202,8 @@ public/                 the website
                         Wiktionary, FreeDict, WordNet, Tatoeba + the curated military glossary tools/tolk/military.tsv,
                         phrasebook phrases.tsv and swear words swear.tsv), flash/ = tolk.bin + firmware.json (ERROR-BIOS loads it).
                         Online translation: GET /api/tolk/tr?q=&from=nl|uk|en&to= (src/tolk.js, Workers AI)
+  log/                  LOG-CUBE: the cube as wood for the LED matrix's fireplace (esp32/LogCube). flash/ = log.bin +
+                        firmware.json (ERROR-BIOS loads it; tools/log-fwpub.sh)
   thuisfront/           HOME FRONT (error.blue/thuisfront): screens at home, controlled from a phone (see "Home Front" below).
                         index.html = the phone side (3D carousel of screens, then the COMM web app), text.js = text to
                         picture, dev/ = the screen itself (dev/index.html runs in any browser, dev/render.js draws for
@@ -213,6 +215,7 @@ esp32/                  ERROR-OLED: ESP32-C3 + OLED box that shows who's online 
 esp32/HomeFront/        HOME FRONT firmware for the ESP32-S3 1.47" LCD board (see esp32/HomeFront/README.md)
 esp32/IrLamp/           IR-LAMP firmware: ESP32 + IR receiver + IR LED, learns remotes, links to error.blue/lamp (see its README)
 esp32/ErrorCube/        ERROR-CUBE firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.16 (see esp32/ErrorCube/README.md)
+esp32/LogCube/          LOG-CUBE: double tap, hold 5 s = a log on the matrix's fire; shake = poke, blow = fan (see its README)
 esp32/NewsCube/         NEWS-CUBE: ERROR-CUBE that starts in the morning paper (see esp32/NewsCube/README.md, DAILY.md)
 src/index.js            server: scores, saves and multiplayer rooms (/api/*)
 src/funda.js            FUNDA WATCH: reads funda.nl (app API, website as fallback) and keeps every reading in the database
