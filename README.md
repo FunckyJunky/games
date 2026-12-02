@@ -20,9 +20,10 @@ public/                 the website
                         drums out of a groove), samples the drums and rebuilds the drum track as loops; an 8x8 pad of
                         melodic chops (drums removed) plays on the beat.
                         One self-contained index.html, see "Jam Box" below
-  jam/                  JAM BOX 4-TRACK (error.blue/jam): drums, bass, chords, notes; sing/beatbox into the sequencer,
-                        a global random engine over four track engines, PERFORM mode, five skins.
-                        One self-contained index.html, see "Jam Box 4-Track" below
+  jam/                  JAM BOX 5-TRACK (error.blue/jam): drums, bass, chords, melody 1 + 2; sing/beatbox into the
+                        sequencer, a global random engine over five track engines, dubstep genre, PERFORM mode,
+                        saved setups with a live A/B setup deck, five skins.
+                        One self-contained index.html, see "Jam Box 5-Track" below
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -272,25 +273,43 @@ A jam box for any song, all in the browser (nothing is uploaded; the song never 
   `S`, B's in `S.B` with the same fields). The A-B slider is a crossfader (both full in the middle); kick, snare and
   hat of the kit-rebuilt tracks can each come from A, B or both. B's drums start Off. `window.__jam` is for tests.
 
-## Jam Box 4-Track (error.blue/jam)
+## Jam Box 5-Track (error.blue/jam)
 
 A separate app from the song-loading Jam Box above. One self-contained `public/jam/index.html` (Web Audio, no files).
+Its source is built from parts (engine, specs, UI) into this one file; edit the file directly for small fixes.
 
-- **Tracks**: Drums (6 synth voices), Bass, Chords, Notes. Notes are stored as scale degrees (`degMidi`), so key and
-  scale changes re-tune everything. The chord track's progression (`chordAt`) is the harmony the others follow.
+- **Tracks** (`TR`, `NT=5`): Drums (8 synth voices: kick, snare, clap, hat, open hat, perc, rim, shaker), Bass,
+  Chords, Melody 1, Melody 2. Notes are stored as scale degrees (`degMidi`), so key and scale changes re-tune
+  everything. The chord track's progression (`chordAt`) is the harmony the others follow.
+- **Synth** (`synth(i,midi,t,dur,vel,from,o)`): 2 oscillators + sub, LP/BP/HP filter (`ft`), FM (`fm`), unison
+  supersaw (`uni`), noise (`nz`), ADSR, LFO. `o.p` plays a track's sound from another setup (deck B); `o.w` is a
+  per-note wobble: a tempo-synced filter LFO (cycles per beat) restarted on every note.
+- **Melody mix** (`S.mel {x, mode}`, `melG`): FADE (equal-power crossfade), CALL (swap every bar), CHOP (every
+  beat), RANDOM (per bar, x = odds). The MELO macro is `S.mel.x`. The global engine rolls it when `S.rnd.mel`.
+- **Dubstep**: genre in `GENRES`; `GBPM` moves big rolls into each genre's tempo range (dubstep 136-150, default
+  140) and dubstep rolls pick minor, phrygian or harmonic minor. Half-time drum styles (`DST` dubstep, riddim,
+  2-step), wobble/riddim/halfstep bass lines with a wobble rate per note (`genBass`), `PDUB` progressions,
+  skank/whole/half chord rhythms, sound pools in `GSND`. Auto sections in dubstep cycle strip → build → drop.
 - **Mic**: SING / BEATBOX records the track length after a 1-bar count-in (ScriptProcessor capture, YIN pitch on a
   12 kHz copy). `notesFrom` cuts notes, `fitMelody` snaps them to the scale and pulls strong ones onto chord tones;
   chords are picked per bar from the sung notes; `hitsFrom` sorts beatbox hits into kick/snare/hat by zero crossings
   and low-band energy. LOAD AUDIO does the same from a file (first sound = beat 1).
-- **Random engines**: `S.rnd` is the global engine (CHANGE, BUSY, SLIDE, GENRE, KEY SHIFT); each track has
-  `tr.rnd` (CHANGE linked or own, DENSITY, SLIDE, ROLLS pattern/sound/both, LOCK). Sound rolls glide the knobs from
-  their old to their new values (`slideTo`, `SL[]`) over 1 bar, the pattern, 32 bars or a random length.
-- **Perform**: macros (`S.perf`), XY pad, 16 punch-in FX (`live`, handled in `step()`), harmony override with
-  bass/melody following (`live.ov`), key moves on the next bar, scenes, and NEXT SECTION transitions (`armTrans`,
-  `trn`: build, drop, filter, note mix, strip, echo, stutter) that land a section rolled by the global engine.
-  Landed sections are kept in `S.hist` and can be recalled.
+- **Random engines**: `S.rnd` is the global engine (CHANGE, BUSY, SLIDE, GENRE, KEY SHIFT, MELODY MIX); each track
+  has `tr.rnd` (CHANGE linked or own, DENSITY, SLIDE, ROLLS pattern/sound/both, LOCK). Sound rolls glide the knobs
+  from their old to their new values (`slideTo`, `SL[]`) over 1 bar, the pattern, 32 bars or a random length.
+- **Perform**: nine macros (`S.perf`), XY pad, 24 punch-in FX (`live`, handled in `step()`; new: wobble 1/8 and
+  1/16T on the master filter, loop bar, octave down, dub throw, dub siren, sub drop, rise + cut), harmony override
+  (`live.ov`), key moves on the next bar, scenes, and NEXT SECTION transitions (`armTrans`, `trn`) that land a
+  section rolled by the global engine. Landed sections are kept in `S.hist` and can be recalled.
+- **Setups** (`S.setups`, max 24): the whole jam (tracks, key, scale, BPM, swing, melody mix, macros, genre).
+  SUMMON arms a transition into it (`summonSetup`, transition type `S.perf.sumTr`) and glides the macros.
+  **Deck B** (`deck`, not saved): a setup loaded next to the playing jam. The crossfader `deck.x` brings tracks over
+  at thresholds `DTH` (drums first, melody 2 last), or pin each track to A/B (`deck.force`). `srcT(i)` gives the
+  track that plays; switches land on bar lines (`deckSync` in `barTick`). Melodic tracks from the other deck are
+  shifted diatonically to the chord that is playing. KEEP MIX commits the blend, SUMMON B plays B with its key/BPM.
+- **Output**: compressor → limiter → soft ceiling (`outN`), so stacked FX don't clip.
 - **Skins**: `SKINS` in the script plus `[data-skin=...]` CSS blocks: opz, dos, cyber, news, retro.
-- Saved in localStorage `jambox.dos.v1`.
+- Saved in localStorage `jambox.dos.v1` (old 4-track saves are upgraded on load by `normTracks`).
 
 ## Adding a game
 

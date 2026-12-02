@@ -921,8 +921,8 @@ function sceneJam(t, seg, quads) {
   return { yaw: Math.sin(t * 0.25) * 0.3, pitch: -0.72, dist: 9.8, ty: -0.15 };
 }
 function sceneJam4(t, seg, quads) {
-  // JAM BOX 4-TRACK: a flat OP-Z style slab with four big dials turning, 16 step keys with the lit step running along
-  // and four tracks of notes scrolling on its screen
+  // JAM BOX 5-TRACK: a flat OP-Z style slab with four big dials turning, 16 step keys with the lit step running along
+  // and five tracks of notes scrolling on its screen
   for (let i = -3; i <= 3; i++) seg.push([[i * 1.4, 0, -2.4], [i * 1.4, 0, 2.4]]);
   for (let k = 0; k <= 4; k++) seg.push([[-4.2, 0, -2.4 + k * 1.2], [4.2, 0, -2.4 + k * 1.2]]);
   cubeEdges(0, 0.22, 0, 5.2, 0.44, 3.0, 0, seg);                                   // the slab
@@ -949,11 +949,11 @@ function sceneJam4(t, seg, quads) {
   seg.push([S(0, 0), S(1, 0)], [S(1, 0), S(1, 1)], [S(1, 1), S(0, 1)], [S(0, 1), S(0, 0)]);
   seg.push([S(0, 0), [-2.3, 0.45, -1.42]], [S(1, 0), [2.3, 0.45, -1.42]], [S(0, 1), [-2.3, 0.45, -1.42]], [S(1, 1), [2.3, 0.45, -1.42]]);
   const off = (t * 0.12) % 1;
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) {                         // four tracks of notes scrolling left
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) {                         // five tracks of notes scrolling left
     const h = ((k * 7 + r * 3) * 2654435761 >>> 0) % 5, u0 = ((k / 9 - off) % 1 + 1) % 1, len = 0.05 + (h % 3) * 0.03;
     if (u0 + len > 0.97 || u0 < 0.03) continue;
-    const v = 0.12 + r * 0.21 + h * 0.025;
-    quads.push({ p: [S(u0, v), S(u0 + len, v), S(u0 + len, v + 0.05), S(u0, v + 0.05)], alpha: 0.35 + r * 0.15 });
+    const v = 0.1 + r * 0.17 + h * 0.02;
+    quads.push({ p: [S(u0, v), S(u0 + len, v), S(u0 + len, v + 0.045), S(u0, v + 0.045)], alpha: 0.35 + r * 0.12 });
   }
   /* built with the player's side at +z; the logo camera looks from -z, so mirror it front to back */
   for (const sg of seg) for (const q of sg) q[2] = -q[2];

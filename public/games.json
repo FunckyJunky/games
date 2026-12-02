@@ -237,9 +237,9 @@
   },
   {
     "id": "jam4",
-    "title": "Jam Box 4-Track",
-    "dos": "JAM4TRK",
-    "description": "Four tracks: drums, bass, chords and notes. Sing, hum or beatbox into the mic and it lands on the beat, in the key and on the chords. A global random engine drives four track engines, and the knobs slide to their new sounds. PERFORM: XY pad, eight macros, 16 punch-in FX, transitions to new sections and the song so far. Five skins: OP-Z, DOS, Cyberpunk, Newspaper and Retro Synth.",
+    "title": "Jam Box 5-Track",
+    "dos": "JAM5TRK",
+    "description": "Five tracks: drums, bass, chords and two melodies you can crossfade. Sing, hum or beatbox into the mic and it lands on the beat, in the key and on the chords. A global random engine drives five track engines, now with a DUBSTEP genre (half-time drums at 140, wobble bass, dub chords). PERFORM: XY pad, nine macros, 24 punch-in FX, transitions, and SETUP DECKS: save whole jams, summon them, or mix a saved setup in live track by track. Five skins.",
     "path": "jam/",
     "folder": "apps",
     "logo": "jam4",
