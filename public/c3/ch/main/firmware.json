@@ -1,9 +1,9 @@
 {
-  "name": "BIRD.EXE",
-  "elf": "c9bbb78a1ced3e882f85edbbbe792cdd4ea62569b35de1e8b266a73cdd18f11e",
-  "path": "/c3/ch/main/app.bin?v=70c7fb4b",
-  "size": 1232512,
-  "md5": "70c7fb4b14b1c9ec52a6baad9f888d75",
-  "notes": "BIRD.EXE: tap BOOT to flap",
-  "date": "2026-12-02T18:25Z"
+  "name": "CAMPFIRE",
+  "elf": "7dc07c3066724793bec70bf51d781bdb63c68c5a7745010b6012ba05008de680",
+  "path": "/c3/ch/main/app.bin?v=332c4223",
+  "size": 1385936,
+  "md5": "332c4223d28fea1262a2fe0c21a4a616",
+  "notes": "CAMPFIRE: the matrix's fireplace on a 16x16 panel (GPIO3)",
+  "date": "2026-12-02T18:45Z"
 }
