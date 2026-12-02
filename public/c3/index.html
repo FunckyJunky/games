@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C3 BOARDS · APPS</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; min-height: 100vh; background: #000; color: #9fe6ff; font: 22px/1.25 'VT323', ui-monospace, monospace; text-shadow: 0 0 5px rgba(159,230,255,.4); }
+  main { max-width: 760px; margin: 0 auto; padding: 0 14px 40px; }
+  h1 { background: #9fe6ff; color: #000; text-shadow: none; font-weight: normal; font-size: 28px; margin: 0 -14px 14px; padding: 6px 14px; }
+  h2 { font-weight: normal; font-size: 24px; margin: 24px 0 8px; border-bottom: 3px double #2a6a80; }
+  a { color: #d6f6ff; }
+  .dim { color: #4f9fb8; text-shadow: none; }
+  .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { border: 3px double #2a6a80; padding: 10px 12px; }
+  .card h3 { margin: 0 0 4px; font-weight: normal; font-size: 24px; color: #fff; }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  .tag { display: inline-block; background: #9fe6ff; color: #000; text-shadow: none; padding: 0 6px; margin-left: 6px; font-size: 18px; }
+  .tag.off { background: #2a6a80; color: #9fe6ff; }
+  .tag.wait { background: #ffd27a; }
+  .diag { font-size: 17px; color: #6cc3e0; word-break: break-word; }
+  .app { border-bottom: 1px solid #123; padding: 10px 0; }
+  .app b { color: #fff; font-weight: normal; font-size: 24px; }
+  .app small { color: #4f9fb8; font-size: 17px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>C3 BOARDS · APPS</h1>
+  <p>The small ESP32-C3 OLED boards get their code from here, over WiFi. Each board follows its own channel:
+  <b>BOARD 1</b> = <code>main</code>, <b>BOARD 2</b> = <code>board2</code>. To change what a board runs, ask Claude in the chat
+  (for example: <i>"put BIRD.EXE on board 2"</i>); the board installs it within about 20 seconds.</p>
+
+  <h2>THE BOARDS NOW</h2>
+  <div class="boards" id="boards"><div class="dim">...</div></div>
+
+  <h2>THE APPS</h2>
+  <div id="apps"><div class="dim">...</div></div>
+
+  <h2>A NEW BOARD</h2>
+  <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (INSTALL AS BOARD 1 or BOARD 2), then the WiFi from your phone.</p>
+</main>
+<script>
+const BOARDS = [['BOARD 1', 'main'], ['BOARD 2', 'board2']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const get = u => fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+const ago = s => s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h';
+const kb = n => (n / 1048576).toFixed(2) + ' MB';
+async function load() {
+  const [cat, st, ...chs] = await Promise.all([get('/c3/apps.json'), get('/api/c3/status'), ...BOARDS.map(b => get('/c3/ch/' + b[1] + '/firmware.json'))]);
+  const apps = (cat && cat.apps) || [], live = (st && st.boards) || [];
+  const onBoard = {};
+  $('boards').innerHTML = BOARDS.map(([name, ch], i) => {
+    const fw = chs[i], app = fw && apps.find(a => a.id === fw.app);
+    if (fw && fw.app) (onBoard[fw.app] = onBoard[fw.app] || []).push(name);
+    const b = live.find(x => x.chan === ch);
+    const running = b && fw && fw.elf && fw.elf.startsWith(b.build);
+    const seen = b ? (b.ago < 75 ? '<span class="tag">ONLINE</span>' : '<span class="tag off">SEEN ' + ago(b.ago) + ' AGO</span>') : '<span class="tag off">NOT SEEN</span>';
+    const inst = b && fw && !running && b.ago < 600 ? '<span class="tag wait">INSTALLING ' + esc(fw.name) + '</span>' : '';
+    return '<div class="card"><div class="row"><h3>' + name + '</h3><div>' + seen + '</div></div>' +
+      '<div>RUNS <b>' + esc(b ? b.app : (fw ? fw.name : '-')) + '</b> ' + inst + '</div>' +
+      (app && app.page ? '<div>ITS PAGE: <a href="' + esc(app.page) + '">' + esc(app.page.replace(/^https?:\/\//, '')) + '</a> <span class="dim">(on your WiFi)</span></div>' : '') +
+      (b ? '<div class="dim">' + esc(b.name) + ' · WiFi ch ' + b.wch + ' · ' + b.rssi + ' dBm · up ' + ago(b.up) + ' · ' + esc(b.ip) + '</div>' +
+           (b.diag ? '<div class="diag">' + esc(b.diag) + '</div>' : '') : '<div class="dim">channel ' + ch + '</div>') + '</div>';
+  }).join('');
+  $('apps').innerHTML = apps.map(a => '<div class="app"><b>' + esc(a.name) + '</b>' +
+    (onBoard[a.id] || []).map(n => '<span class="tag">ON ' + n + '</span>').join('') +
+    '<div>' + esc(a.desc) + '</div>' +
+    (a.page ? '<div>Its page: <a href="' + esc(a.page) + '">' + esc(a.page.replace(/^https?:\/\//, '')) + '</a></div>' : '') +
+    '<small>' + esc(a.id) + ' · ' + kb(a.size) + ' · build ' + esc(a.build) + ' · ' + esc((a.date || '').replace('T', ' ')) + ' · ' + esc(a.sketch) + '</small></div>').join('') ||
+    '<div class="dim">no apps yet</div>';
+}
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

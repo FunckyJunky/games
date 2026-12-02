@@ -1030,7 +1030,8 @@ export default {
       if (path === "/news/today.json" || path === "/news/days/index.json") return await newsFile(request, env, url);
       // C3 boards (ERROR-LINK, esp32/C3Link): what each board runs, and the USB installer's files, fresh from the
       // deploy every time. The edge cache once handed out an old firmware.json / app.bin, and a board missed its update.
-      if (path.startsWith("/c3/ch/") || (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
+      if (path.startsWith("/c3/ch/") || path.startsWith("/c3/apps/") || path === "/c3/apps.json" ||
+          (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
 
       // C3 boards (ERROR-LINK): what each board says about itself (src/c3.js)
       if (path.startsWith("/api/c3/")) return await handleC3(request, env, url);

@@ -1,3 +1,4 @@
+// C3APP: SIGNAL | Radio remote for the CAMPFIRE (board to board): signal bars and dBm on the OLED, BOOT = a log / a poke.
 // SIGNAL (board 2): a radio remote for the CAMPFIRE on board 1 (esp32/C3Fire).
 // Straight board to board (ESP-NOW, C3Sig.h): every 50 ms it pings; board 1 measures how strong each ping arrives
 // and its fire burns with that (close: roaring, far: embers), then answers with what it measured.

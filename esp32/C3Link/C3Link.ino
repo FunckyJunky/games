@@ -1,3 +1,4 @@
+// C3APP: C3-LINK | The empty base: the board's name, WiFi, update channel and READY FOR CODE.
 // C3-LINK: the base app for the ESP32-C3 boards with the built-in 0.42" OLED.
 // It does nothing but wait: ErrorLink (esp32/libraries/ErrorLink) sets up the WiFi from your phone and installs
 // whatever is published on the board's channel at error.blue/c3/ch/<channel>/. See README.md.

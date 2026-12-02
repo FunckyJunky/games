@@ -1,0 +1,54 @@
+{
+  "apps": [
+    {
+      "id": "fire",
+      "name": "CAMPFIRE",
+      "desc": "The LED matrix's fireplace on a 16x16 panel (GPIO3): 10 campfire types, 14 flame types, wood, poke, blow into the phone's microphone; board 2's signal drives it.",
+      "page": "http://campfire.local/",
+      "build": "dc941133",
+      "size": 1429392,
+      "date": "2026-12-02T20:30Z",
+      "sketch": "esp32/C3Fire"
+    },
+    {
+      "id": "signal",
+      "name": "SIGNAL",
+      "desc": "Radio remote for the CAMPFIRE (board to board): signal bars and dBm on the OLED, BOOT = a log / a poke.",
+      "page": "",
+      "build": "68403120",
+      "size": 1243088,
+      "date": "2026-12-02T20:30Z",
+      "sketch": "esp32/C3Signal"
+    },
+    {
+      "id": "bird",
+      "name": "BIRD.EXE",
+      "desc": "A tiny flappy bird on the OLED: tap BOOT to flap, the best score is kept.",
+      "page": "",
+      "build": "51ee63bb",
+      "size": 1235104,
+      "date": "2026-12-02T20:51Z",
+      "sketch": "esp32/C3Bird"
+    },
+    {
+      "id": "link",
+      "name": "C3-LINK",
+      "desc": "The empty base: the board's name, WiFi, update channel and READY FOR CODE.",
+      "page": "",
+      "build": "66e50b42",
+      "size": 1224096,
+      "date": "2026-12-02T20:53Z",
+      "sketch": "esp32/C3Link"
+    },
+    {
+      "id": "music",
+      "name": "MUSIC STUDIO",
+      "desc": "The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 25 scenes on the beat, filters, a randomizer.",
+      "page": "http://music.local/",
+      "build": "6961149a",
+      "size": 1727552,
+      "date": "2026-12-02T20:53Z",
+      "sketch": "esp32/C3Music"
+    }
+  ]
+}

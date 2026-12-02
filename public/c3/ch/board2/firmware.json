@@ -1,9 +1,10 @@
 {
-  "name": "C3SIGNAL",
+  "name": "SIGNAL",
   "elf": "6840312010bc06e3fbee3aa2dab86eac90eecf3294faf8b8d83c0c0893512fe6",
-  "path": "/c3/ch/board2/app.bin?v=5aab30dd",
+  "path": "/c3/apps/signal/app.bin?v=5aab30dd",
   "size": 1243088,
   "md5": "5aab30dd54249480378ac16e9c482542",
   "notes": "SIGNAL 5: same update link as board 1",
-  "date": "2026-12-02T20:30Z"
+  "date": "2026-12-02T20:30Z",
+  "app": "signal"
 }

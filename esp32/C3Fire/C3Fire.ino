@@ -1,3 +1,5 @@
+// C3APP: CAMPFIRE | The LED matrix's fireplace on a 16x16 panel (GPIO3): 10 campfire types, 14 flame types, wood, poke, blow into the phone's microphone; board 2's signal drives it.
+// C3PAGE: http://campfire.local/
 // CAMPFIRE: the LED matrix's fireplace on the ESP32-C3 OLED board, on a 16x16 WS2812B panel (DIN on GPIO3).
 //  - the fire itself: fire_sim.h (the matrix's fire.h simulation: wood, poke, blow, marshmallow, sparks...)
 //  - its page, served by the board: http://<its IP>/ or http://campfire.local/ (fire_page.h, the matrix's page)

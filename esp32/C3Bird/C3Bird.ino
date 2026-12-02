@@ -1,3 +1,4 @@
+// C3APP: BIRD.EXE | A tiny flappy bird on the OLED: tap BOOT to flap, the best score is kept.
 // BIRD.EXE: a tiny flappy-bird game for the ESP32-C3 0.42" OLED board (72x40). Tap BOOT to flap.
 // Carries ErrorLink, so the board keeps getting new code from error.blue (see esp32/C3Link/README.md).
 #include <ErrorLink.h>

@@ -1,9 +1,10 @@
 {
-  "name": "C3FIRE",
-  "elf": "dc9411334aecbdd612232f6a09de058ccc252cd3eea83e81ef01b0cd942eae78",
-  "path": "/c3/ch/main/app.bin?v=7c590e5f",
-  "size": 1429392,
-  "md5": "7c590e5fa9f277750bbc6b5b4e9546b1",
-  "notes": "CAMPFIRE 7: keeps memory free for its update checks",
-  "date": "2026-12-02T20:30Z"
+  "name": "MUSIC STUDIO",
+  "elf": "6961149a067b5d0076585abbe66f46eb742e84eca9cada334b9864fa75b756d6",
+  "path": "/c3/apps/music/app.bin?v=e6aac6ba",
+  "size": 1727552,
+  "md5": "e6aac6bacae94e8e6cacccf3e15737b4",
+  "notes": "",
+  "date": "2026-12-02T20:53Z",
+  "app": "music"
 }
