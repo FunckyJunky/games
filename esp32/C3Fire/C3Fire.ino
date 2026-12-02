@@ -6,6 +6,9 @@
 //  - the OLED: the fire in small, fuel, heat, wood, the page's address.
 //  - the same page at https://error.blue/c3/fire/ (USE THE MICROPHONE on the board's page goes there): blow on the
 //    phone's microphone. Its requests reach the board through error.blue's Home Front relay (relay.h).
+//  - BOARD 2 (esp32/C3Signal) talks to this board by radio (ESP-NOW, C3Sig.h): how strong its signal arrives here
+//    sets how hard the fire burns (close: roaring, far: embers); it sees the signal on its screen, its BOOT button
+//    throws a log on (click) or pokes (double-click). SIGNAL DRIVES THE FIRE on the page turns that off.
 //  - campfire types (SC_...: campfire, teepee, log cabin, stone ring, fire bowl, hearth, bonfire, candle, torch,
 //    gas stove) and 14 flame types (fire_sim.h).
 // Carries ErrorLink: new code comes from error.blue (esp32/C3Link/README.md). Libraries: FastLED, U8g2.
@@ -19,6 +22,7 @@
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include "esp_mac.h"
+#include <C3Sig.h>
 #include "fire_sim.h"
 #include "fire_page.h"
 #include "relay.h"
@@ -39,6 +43,9 @@ bool lit = true;
 float fps = 0.f;
 uint32_t stepUs = 0;           // how long a frame's fire takes (us), for /fs and the serial log
 char homeCode[13] = "";        // the relay's home code (made up once, kept): only who knows it reaches this fire
+bool sigEnabled = true;        // SIGNAL DRIVES THE FIRE (the page)
+float sigRssi = -100.f;        // board 2's signal here, dBm (smoothed); -100 = never heard
+uint32_t sigLastMs = 0;        // when board 2 was last heard
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5);
 WebServer web(80);
@@ -80,6 +87,7 @@ void loadCfg() {
   cfg.keep = prefs.getBool("keep", true);
   orient = prefs.getUChar("orient", 1);
   cfg.scene = prefs.getUChar("scene", 0);
+  sigEnabled = prefs.getBool("sig", true);
   if (cfg.scene >= SC_N) cfg.scene = 0;
   if (cfg.fcolor >= FIRE_COLS) cfg.fcolor = 0;
   if (!prefs.getString("home", homeCode, sizeof(homeCode))) homeCode[0] = 0;
@@ -96,7 +104,7 @@ void saveCfg() {
   prefs.putUChar("flame", cfg.flame); prefs.putUChar("embers", cfg.embers); prefs.putUChar("wind", cfg.wind);
   prefs.putUChar("flicker", cfg.flicker); prefs.putUChar("glow", cfg.glow); prefs.putUChar("fbright", cfg.fbright);
   prefs.putUChar("burn", cfg.burn); prefs.putUChar("fcolor", cfg.fcolor); prefs.putBool("logs", cfg.logs);
-  prefs.putBool("keep", cfg.keep); prefs.putUChar("orient", orient); prefs.putUChar("scene", cfg.scene);
+  prefs.putBool("keep", cfg.keep); prefs.putUChar("orient", orient); prefs.putUChar("scene", cfg.scene); prefs.putBool("sig", sigEnabled);
   prefs.end();
 }
 
@@ -156,13 +164,16 @@ String fireJson() {
            "{\"app\":%u,\"fuel\":%u,\"heat\":%u,\"left\":%d,\"on\":%lu,\"sleep\":%ld,\"sleepMin\":%u,\"dying\":%s,\"flame\":%u,"
            "\"embers\":%u,\"wind\":%u,\"flicker\":%u,\"glow\":%u,\"fbright\":%u,\"burn\":%u,\"fcolor\":%u,\"logs\":%s,\"keep\":%s,"
            "\"wood\":%u,\"mm\":%u,\"toast\":%u,\"mmlast\":%u,\"mmn\":%u,\"perfect\":%u,\"orient\":%u,\"scene\":%u,"
-           "\"rid\":\"%s\",\"home\":\"%s\",\"relay\":%s,\"fps\":%.1f,\"us\":%lu}",
+           "\"rid\":\"%s\",\"home\":\"%s\",\"relay\":%s,\"fps\":%.1f,\"us\":%lu,"
+           "\"sigEn\":%s,\"sigOn\":%s,\"sigHere\":%s,\"rssi\":%d,\"sigp\":%u}",
            lit ? 5u : 0u, lit ? (unsigned)(fire.fuel * 100.f + 0.5f) : 0u, lit ? heat : 0u, left,
            lit ? (unsigned long)((now - fire.litAt) / 1000) : 0ul, sleep, cfg.sleepMin, fire.dying ? "true" : "false",
            cfg.flame, cfg.embers, cfg.wind, cfg.flicker, cfg.glow, cfg.fbright, cfg.burn, cfg.fcolor,
            cfg.logs ? "true" : "false", cfg.keep ? "true" : "false", fire.woodTotal, fire.mm,
            (unsigned)(fminf(fire.toast, 1.5f) * 100.f), fire.mmLast, fire.mmCount, fire.mmPerfect, orient, cfg.scene,
-           relayId, homeCode, relayUp ? "true" : "false", fps, (unsigned long)stepUs);
+           relayId, homeCode, relayUp ? "true" : "false", fps, (unsigned long)stepUs,
+           sigEnabled ? "true" : "false", cfg.sigOn ? "true" : "false", (sigLastMs && now - sigLastMs < 2000) ? "true" : "false",
+           (int)lroundf(sigRssi), (unsigned)(cfg.sig * 100.f + 0.5f));
   return String(b);
 }
 String frameJson() {                            // /mf: the LEDs now, 6 hex digits each, as the matrix's
@@ -217,6 +228,7 @@ String handleReq(const String &path, int &status) {
     cfg.keep = q.i("keep", 0, 1, cfg.keep ? 1 : 0) != 0;
     cfg.scene = (uint8_t)q.i("scene", 0, SC_N - 1, cfg.scene);
     orient = (uint8_t)q.i("orient", 0, 7, orient);
+    sigEnabled = q.i("sig", 0, 1, sigEnabled ? 1 : 0) != 0;
     if (q.has("sleep")) {
       int m = q.i("sleep", 0, 240, 0);
       cfg.sleepMin = (uint8_t)m;
@@ -258,6 +270,57 @@ void relayServe() {
     RelayRes r = { q.r, (uint16_t)st, nullptr };
     if (st == 200) { r.j = (char *)malloc(j.length() + 1); if (r.j) memcpy(r.j, j.c_str(), j.length() + 1); }
     if (xQueueSend(relayOut, &r, 0) != pdTRUE) free(r.j);
+  }
+}
+
+// ------------------------------------------------------------------ BOARD 2: its signal strength drives the fire (C3Sig)
+// The radio callback (WiFi task) only notes the ping; sigStep() in loop() does the rest.
+volatile int8_t sigRaw = 0;
+volatile uint32_t sigAtMs = 0, sigN = 0;
+volatile uint16_t sigSeq = 0;
+volatile uint8_t sigCmdSeq = 0, sigCmd = 0;
+void onSigRecv(const esp_now_recv_info_t *info, const uint8_t *d, int n) {
+  if (n < (int)sizeof(SigPing)) return;
+  SigPing p;
+  memcpy(&p, d, sizeof(p));
+  if (p.magic != SIG_PING_MAGIC) return;
+  sigRaw = info->rx_ctrl->rssi;
+  sigSeq = p.seq; sigCmdSeq = p.cmdSeq; sigCmd = p.cmd;
+  sigAtMs = millis();
+  sigN++;
+}
+void sigStep(uint32_t now) {
+  static bool radio = false, cmdKnown = false;
+  static uint32_t tryAt = 0, seen = 0, pongAt = 0;
+  static uint8_t cmdDone = 0;
+  if (!radio) {
+    if (now < tryAt) return;
+    tryAt = now + 5000;
+    radio = sigRadioBegin(onSigRecv);
+    Serial.println(radio ? "[sig] radio on: listening for board 2" : "[sig] radio not ready yet");
+    if (!radio) return;
+  }
+  if (sigN != seen) {                             // a ping from board 2
+    seen = sigN;
+    sigLastMs = sigAtMs;
+    sigRssi = sigRssi < -99.f ? (float)sigRaw : sigRssi + ((float)sigRaw - sigRssi) * 0.12f;
+    if (!cmdKnown) { cmdDone = sigCmdSeq; cmdKnown = true; }
+    else if (sigCmdSeq != cmdDone) {              // its BOOT button
+      cmdDone = sigCmdSeq;
+      if (sigCmd == SIG_CMD_LOG) throwOn(WOOD_LOG);
+      else if (sigCmd == SIG_CMD_POKE) { lightFire(); cfg.pokes++; }
+    }
+  }
+  bool here = sigLastMs && now - sigLastMs < 2000;
+  bool recent = sigLastMs && now - sigLastMs < 60000;   // gone out of reach: only embers (switched off a minute: as before)
+  if (!recent) cmdKnown = false;
+  cfg.sigOn = sigEnabled && recent && lit;
+  cfg.sig = here ? sigPower(sigRssi) : 0.f;
+  if (here && now - pongAt >= 100) {
+    pongAt = now;
+    SigPong q = { SIG_PONG_MAGIC, sigSeq, (int8_t)lroundf(sigRssi), (uint8_t)(cfg.sig * 100.f + 0.5f),
+                  (uint8_t)fminf(255.f, fire.fuel * 100.f), (uint8_t)(lit ? 1 : 0), cfg.scene };
+    sigSend(&q, sizeof(q));
   }
 }
 
@@ -305,7 +368,8 @@ void drawOled() {
     unsigned heat = (unsigned)(180 + fminf(fire.fuel, 1.3f) * 480.f + fire.flare * 200.f);
     snprintf(l, sizeof(l), "%u\xb0", heat);
     oled.drawStr(35, 21, l);
-    snprintf(l, sizeof(l), "WOOD %u", fire.woodTotal);
+    if (cfg.sigOn) snprintf(l, sizeof(l), "SIG%4d", (int)lroundf(sigRssi));
+    else snprintf(l, sizeof(l), "WOOD %u", fire.woodTotal);
     oled.drawStr(35, 28, l);
     if (fire.mm) oled.drawStr(35, 35, fire.mm == 2 ? "MM FIRE!" : "MM...");
     else if (relayUp) oled.drawStr(35, 35, (cfg.blowUntil && (int32_t)(cfg.blowUntil - millis()) > 0) ? "BLOW!" : "MIC OK");
@@ -348,6 +412,7 @@ void loop() {
   uint32_t now = millis();
   web.handleClient();
   relayServe();
+  sigStep(now);
   button(now);
   if (!mdnsOn && ErrorLink::online() && MDNS.begin("campfire")) { MDNS.addService("http", "tcp", 80); mdnsOn = true; }
   if (now - last < FRAME_MS) { delay(1); return; }

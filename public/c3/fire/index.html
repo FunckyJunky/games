@@ -53,6 +53,7 @@ a{color:#ffb347}
     <div class="off" id="off" hidden><div>The fire is out.</div><button class="on" id="light">LIGHT THE FIRE</button></div></div>
   <div class="stats"><div><b id="temp">-</b><small>DEGREES</small></div><div><b id="left">-</b><small id="leftl">BURNS ON</small></div><div><b id="since">-</b><small>BURNING FOR</small></div></div>
   <div class="row"><label>FUEL</label><div class="bar"><i id="fuel"></i></div><output id="fuelo"></output></div>
+  <div class="row" id="sigrow" hidden><label>BOARD 2</label><div class="bar"><i id="sigb"></i></div><output id="sigo"></output></div>
   <div class="two"><button id="poke">POKE IT</button><button id="blow">HOLD TO BLOW</button></div>
   <div class="hint">Blowing: softly the embers glow up, hold on and it blows harder: the flames rise and dance.</div>
   <div class="mic">
@@ -95,7 +96,8 @@ a{color:#ffb347}
   <div class="row"><label>BURN TIME</label><input type="range" min="1" max="10" id="burn"><output id="burn_o"></output></div>
   <h2 style="margin-top:10px">FLAME TYPE</h2>
   <div class="chips" id="fcol"></div>
-  <div class="chips"><button id="logs">LOGS</button><button id="keep">KEEP IT BURNING</button></div>
+  <div class="chips"><button id="logs">LOGS</button><button id="keep">KEEP IT BURNING</button><button id="sigen">SIGNAL DRIVES THE FIRE</button></div>
+  <div class="hint">SIGNAL DRIVES THE FIRE: board 2 near the campfire, it roars; far away, only embers glow.</div>
   <div class="hint">KEEP IT BURNING off: a load of wood lasts the BURN TIME, then it is glowing embers, unless you feed it.</div>
 </div>
 
@@ -163,6 +165,10 @@ function show(j) {
   mark('fcol', i => j.fcolor == i);
   mark('orient', i => (j.orient & 3) == i);
   mark('scene', i => j.scene == i);
+  $('sigen').classList.toggle('on', !!j.sigEn);
+  $('sigrow').hidden = !(j.sigHere || j.sigOn);
+  $('sigb').style.width = (j.sigHere ? j.sigp : 0) + '%';
+  $('sigo').textContent = j.sigHere ? j.rssi + ' dBm' : 'OUT OF REACH';
   $('turn').classList.toggle('on', !!(j.orient & 4));
   mark('sleep', i => SLEEP[i] == j.sleepMin && (j.sleep >= 0 || SLEEP[i] == 0));
   $('logs').classList.toggle('on', j.logs);
@@ -268,6 +274,7 @@ $('blow').addEventListener('pointerdown', blowOn);
 $('mm').onclick = () => get('/fx?mm=1');
 $('logs').onclick = () => get('/fset?logs=' + (s.logs ? 0 : 1));
 $('keep').onclick = () => get('/fset?keep=' + (s.keep ? 0 : 1));
+$('sigen').onclick = () => get('/fset?sig=' + (s.sigEn ? 0 : 1));
 $('turn').onclick = () => get('/fset?orient=' + ((s.orient || 0) ^ 4));
 
 // THE MICROPHONE: blowing on the phone. It needs https: on the board's own page (http) the button opens the same

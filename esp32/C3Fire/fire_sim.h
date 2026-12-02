@@ -25,6 +25,8 @@ struct FireCfg {
   uint8_t scene = 0;                                     // CAMPFIRE TYPE (SC_...)
   uint32_t puffs = 0;                                    // a new breath started (the phone's microphone): a whoosh each
   uint8_t blowHiss = 50;                                 // the breath's pitch 0-100: rumbly (taller flames) .. hissy (dancing, sparks)
+  bool sigOn = false;                                    // board 2 is there (C3Sig): the fire burns with its signal
+  float sig = 1.f;                                       // that signal, 0 (far: embers) .. 1 (close: roaring)
 };
 FireCfg cfg;
 
@@ -162,6 +164,7 @@ struct FireState {
   float lean, gust;                                      // wind
   float blow, blowDir, glowUp;                           // blowing on it now (0-1, smoothed); from where (-1..1); the embers' glow
   float hiss;                                            // the breath's pitch now (0 rumbly .. 1 hissy, smoothed)
+  float sigK;                                            // the signal's hold on the fire now (1 = none, smoothed)
   uint32_t puffsSeen;
   uint8_t mm;                                            // the marshmallow: 0 none, 1 roasting, 2 on fire
   float toast;
@@ -216,6 +219,7 @@ void fireStart() {
   fire.mmSeen = cfg.mmRev;
   fire.puffsSeen = cfg.puffs;
   fire.hiss = 0.5f;
+  fire.sigK = 1.f;
 }
 void fireSpark(float x, float boost, uint8_t hue = 0) {
   if (SC.sparks <= 0.f) return;                          // a candle, a gas flame: no sparks
@@ -283,6 +287,9 @@ void fireStep(bool blowing) {
   if (fire.fxT[WOOD_BIRCH] > 0.f) src += 0.15f;
   if (fire.dying) src *= fminf(1.f, 0.05f + fire.fuel * 3.f);
   src *= 1.f + (frand() - 0.5f) * (0.06f * cfg.flicker * SC.calm + 0.5f * hard);   // FLICKER: it dances (more in the draught)
+  // BOARD 2's SIGNAL: far away only embers glow, close by it roars (it eases in and out: no jumps)
+  fire.sigK += ((cfg.sigOn ? 0.12f + 1.55f * cfg.sig : 1.f) - fire.sigK) * 0.06f;
+  src *= fire.sigK;
   const float dt = 1.f / 30.f;
   fire.clock += dt;
   // the burning bed: every part of it wanders (a spot blazes up, another dies down), flames lick up now and then
@@ -312,7 +319,7 @@ void fireStep(bool blowing) {
   if (fire.lean < -0.95f) fire.lean = -0.95f;
   // the hot gas rises (hotter = faster) and swirls; sampled from where it came from (semi-Lagrangian)
   // a rumbly breath (low pitch) lifts the flames, a hissy one (high pitch) makes them dance
-  float rise = (0.8f + 0.06f * cfg.flame) * (1.f + 0.8f * hard) * SC.rise * (1.f + 0.35f * (1.f - hiss) * hard);
+  float rise = (0.8f + 0.06f * cfg.flame) * (1.f + 0.8f * hard) * SC.rise * (1.f + 0.35f * (1.f - hiss) * hard) * (0.7f + 0.3f * fminf(fire.sigK, 1.4f));
   float swirl = (1.6f + 0.28f * cfg.flicker) * SC.calm + 5.f * hard * (0.5f + 0.5f * SC.calm) * (0.6f + 0.8f * hiss), t = fire.clock;
   for (int y = 0; y < FH; y++)
     for (int x = 0; x < W; x++) {
@@ -388,7 +395,7 @@ void fireStep(bool blowing) {
     }
   }
   float rate = (cfg.embers * 0.6f * (0.3f + fire.fuel) / 30.f * (1.f + 8.f * hard) + 0.25f * fire.glowUp) * (fire.dying ? fire.fuel : 1.f);
-  rate *= SC.sparks * (1.f + 2.f * hiss * hard);           // a hissy breath throws more sparks
+  rate *= SC.sparks * (1.f + 2.f * hiss * hard) * fminf(fire.sigK, 1.4f);   // a hissy breath throws more sparks
   if (frand() < rate) fireSpark(3.f + frand() * 10.f, 1.f + 1.2f * hard);
   if (fire.fxT[WOOD_CONE] > 0.f && frand() < 0.12f) fireSpark(6.f + frand() * 4.f, 1.5f);                  // pop!
   if (fire.fxT[WOOD_XMAS] > 0.f && frand() < 0.15f) fireSpark(4.f + frand() * 8.f, 1.3f, (uint8_t)(1 + frand() * 254.f));

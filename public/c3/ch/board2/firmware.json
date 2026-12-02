@@ -1,9 +1,9 @@
 {
-  "name": "C3LINK",
-  "elf": "9705c3970ba49b00dd07536c3fb242c1557da4b41d1c93b0d8964c1ebe764bd5",
-  "path": "/c3/ch/board2/app.bin?v=4169bf5a",
-  "size": 1221584,
-  "md5": "4169bf5a3a4c99b01fb24a3cf8887e70",
-  "notes": "ERROR-LINK base for board 2: READY FOR CODE",
-  "date": "2026-12-02T19:19Z"
+  "name": "C3SIGNAL",
+  "elf": "13682d699443225f26610e42ae225520d01d2448216f2cc14c0ecaac3fa05ddb",
+  "path": "/c3/ch/board2/app.bin?v=e9115e43",
+  "size": 1239616,
+  "md5": "e9115e43373e364a51734d37ceb6ffb8",
+  "notes": "SIGNAL: radio remote for the campfire; shows board 1's signal",
+  "date": "2026-12-02T19:41Z"
 }

@@ -1,9 +1,9 @@
 {
   "name": "C3FIRE",
-  "elf": "1825d2eb14fb48743b04ee06f7db43d44e64dac2549290082c226908088422cd",
-  "path": "/c3/ch/main/app.bin?v=b9e51320",
-  "size": 1416688,
-  "md5": "b9e513207b3015b76b7077775cf6a999",
-  "notes": "CAMPFIRE 2: campfire types, flame types, blow into the phone's microphone",
-  "date": "2026-12-02T19:21Z"
+  "elf": "fda97db790b59f1f4843c298346b19194f63b8333d69a2c9025d93fa245ab8b5",
+  "path": "/c3/ch/main/app.bin?v=bfda93ce",
+  "size": 1426192,
+  "md5": "bfda93ce8da0df258b7c487e444d8703",
+  "notes": "CAMPFIRE 3: board 2's radio signal drives the fire",
+  "date": "2026-12-02T19:44Z"
 }
