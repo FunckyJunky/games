@@ -671,6 +671,12 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     // a metal edge where each floor meets the wall, and a handrail along both walls of both decks
     for (const y0 of [D1, D2]) for (const sx of [-1, 1]) {
       const edge = [], rail = [], N = 40; for (let i = 0; i <= N; i++) { const z = za + 0.2 + (zb - za - 0.4) * i / N; if (y0 === D1 || z > ZWE + 0.06) edge.push(V(sx * (half(z, y0 + 0.02) - 0.06), y0 + 0.03, z)); const zr = -GL / 2 + 1.3 + (GL - 2.6) * i / N; rail.push(V(sx * (half(zr, y0 + 1.0) - 0.1), y0 + 1.0, zr)); }
+      if (y0 === D2 && sx > 0) {   // on the right, the rail doesn't cross the cupola: from aft it rises round the outside of its ring and ends on the frame over it (the drawing)
+        const Rr = CUR + 0.15, a0 = Math.acos((-GL / 2 + FP - CUZ) / Rr) - 0.03, arc = [];
+        for (let i = 0; i <= 14; i++) { const a = a0 + (0.26 - a0) * i / 14, z = CUZ + Rr * Math.cos(a), y = CUY + Rr * Math.sin(a); arc.push(V(half(z, y) - 0.1, y, z)); }
+        rail.splice(0, rail.length, ...arc, ...rail.filter(q => q.z > CUZ + Rr + 0.18));
+        const cap = add(new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 8), chrome)); cap.position.copy(arc[0]);
+        for (const a of [1.75, 1.15, 0.6]) { const z = CUZ + Rr * Math.cos(a), y = CUY + Rr * Math.sin(a), x = half(z, y); const pst = add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6).rotateZ(Math.PI / 2), chrome)); pst.position.set(x - 0.05, y, z); } }
       tube(edge, 0.035, trim); tube(rail, 0.03, chrome);
       for (let k = 1; k < GL / FP; k += 2) { const z = -GL / 2 + k * FP; if (y0 === D2 && sx > 0 && Math.abs(z - CUZ) < CUR) continue; const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6).rotateZ(Math.PI / 2), chrome)); post.position.set(sx * (half(z, y0 + 1.0) - 0.05), y0 + 1.0, z); }
     }
