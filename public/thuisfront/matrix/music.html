@@ -20,7 +20,7 @@ button.on{background:linear-gradient(135deg,#ff5fa8,#a066ff);color:#0b0018;borde
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .tile{padding:10px 4px;font-weight:bold;font-size:12px;letter-spacing:1px}
 .tile small{display:block;font-weight:normal;color:#9d92d0;font-size:10px;letter-spacing:0;line-height:1.3;margin-top:3px}
-.tile.on small{color:#2a0a40}.tile.live{box-shadow:0 0 0 2px #5fffb0}
+.tile.on small{color:#2a0a40}.tile.live,.chips button.live{box-shadow:0 0 0 2px #5fffb0}
 .row{display:flex;gap:10px;align-items:center;margin:8px 0}
 .row label{width:96px;color:#9d92d0;font-size:12px}
 .row output{width:30px;text-align:right;color:#fff;font-size:13px}
@@ -70,6 +70,20 @@ a{color:#28c8f0}
 </div>
 
 <div class="box">
+  <h2>FILTERS</h2>
+  <div class="hint">Over every scene, as many as you like. AMOUNT: how strong. REACT: 0 keeps them steady, 10 moves them only with the music (the beat and how wild it is).</div>
+  <h2 style="margin-top:8px">COLOUR</h2><div class="chips" id="fx0"></div>
+  <h2>GRAPHIC</h2><div class="chips" id="fx1"></div>
+  <h2>ANIMATION</h2><div class="chips" id="fx2"></div>
+  <div class="row"><label>AMOUNT</label><input type="range" min="1" max="10" id="famt"><output id="famt_o"></output></div>
+  <div class="row"><label>REACT</label><input type="range" min="0" max="10" id="freact"><output id="freact_o"></output></div>
+  <h2 style="margin-top:10px">ROULETTE</h2>
+  <div class="chips" id="froul"></div>
+  <div class="hint">ROULETTE picks other filters every few bars; the ones on now light up green.</div>
+  <button class="big" id="fxoff">NO FILTERS</button>
+</div>
+
+<div class="box">
   <h2>LOOK</h2>
   <div class="chips" id="mpal"></div>
   <div class="row"><label>BRIGHTNESS</label><input type="range" min="1" max="10" id="bright"><output id="bright_o"></output></div>
@@ -91,7 +105,7 @@ a{color:#28c8f0}
 <div class="box">
   <h2>SURPRISE ME</h2>
   <div class="hint">RANDOM LOOK FOR EVERY SONG: each new song gets its own scene (or AUTO with a random set), colours, energy,
-  punch, speed, pulse, ring, words and letter pace. The song name announcement, coming on by itself and the extremes
+  punch, speed, pulse, ring, words, letter pace and filters. The song name announcement, coming on by itself and the extremes
   of brightness are left as you set them.</div>
   <div class="two"><button id="rnd2">RANDOM FOR EVERY SONG</button><button id="shake">RANDOM NOW</button></div>
 </div>
@@ -133,11 +147,18 @@ a{color:#28c8f0}
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const SC = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR'];
+const SC = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR',
+  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES'];
 const SD = ['a new scene every few bars', 'particles fly into the letters', '3D letters turn on the beat', 'a 3D solid for each word',
   'letters fly at you', 'the names scroll, letters hop', 'rockets burst into letters', 'bars shaped by the letters',
   'mirrors: one per letter', 'an arm for every letter', 'the letters set the curves', 'the word rolls in: jackpot',
-  'the letters burn', 'game of life, seeded by letters', 'a sweep a bar shows the letter'];
+  'the letters burn', 'game of life, seeded by letters', 'a sweep a bar shows the letter',
+  'neon hills, the letters raise them', 'a 4D cube folds on the beat', 'a DNA twist, a rung per letter', 'the word wraps a planet',
+  'an electron for every letter', 'the tape runs as the song plays', 'the arm follows the song', 'spirographs that never repeat',
+  'quasicrystal waves, never the same', 'polygons whirl inward', 'a new automaton rule every bar'];
+const FXN = ['HUE DRIFT', 'NEON', 'DUOTONE', 'THERMAL', 'INVERT', 'MIRROR', 'QUAD', 'PIXELS', 'GLITCH', 'SCANLINES',
+  'TRAILS', 'ZOOM', 'SPIN', 'WOBBLE', 'FEEDBACK'];
+const ROUL = [0, 4, 8, 16];
 const PALS = ['SONG\'S OWN', 'RAINBOW', 'FIRE', 'OCEAN', 'NEON', 'FOREST', 'SUNSET', 'DOS', 'ICE'];
 const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED'];
 const HELP = ['Build it with the esp32 board package and the NimBLE-Arduino library.',
@@ -170,7 +191,11 @@ chips('pace', ['BY THE TEMPO', 'EVERY BEAT', 'EVERY 2 BEATS', 'EVERY BAR'], i =>
 chips('banner', ['NEVER', 'WHEN A SONG STARTS', 'EVERY MINUTE'], i => get('/mset?banner=' + i));
 chips('pulse', ['BRIGHTNESS', 'SPEED', 'PUNCH ACCENTS'], i => get('/mset?pulse=' + (m.set.pulse ^ (1 << i))));
 chips('react', ['VOLUME', 'SONG PROGRESS', 'FLASH EVERY BAR'], i => get('/mset?react=' + (m.set.react ^ (1 << i))));
-for (const k of ['bars', 'bright', 'energy', 'punch', 'speed', 'back', 'depth']) {
+[0, 1, 2].forEach(g => chips('fx' + g, FXN.slice(g * 5, g * 5 + 5), i => get('/mset?froul=0&fx=' + ((m.set.fx || 0) ^ (1 << (g * 5 + i))))));
+chips('froul', ['OFF', 'EVERY 4 BARS', 'EVERY 8 BARS', 'EVERY 16 BARS'], i => get('/mset?froul=' + ROUL[i]));
+$('fxoff').onclick = () => get('/mset?fx=0&froul=0');
+const SLIDERS = ['bars', 'bright', 'energy', 'punch', 'speed', 'back', 'depth', 'famt', 'freact'];
+for (const k of SLIDERS) {
   const r = $(k);
   r.oninput = () => {
     sliding = k; $(k + '_o').textContent = r.value;
@@ -203,7 +228,13 @@ function show(j) {
   mark('pace', i => s.pace == PACE[i]);
   mark('banner', i => s.banner == i);
   mark('react', i => s.react & (1 << i));
-  for (const k of ['bars', 'bright', 'energy', 'punch', 'speed', 'back', 'depth']) if (sliding != k) { $(k).value = s[k]; $(k + '_o').textContent = s[k]; }
+  for (const k of SLIDERS) if (sliding != k && s[k] !== undefined) { $(k).value = s[k]; $(k + '_o').textContent = s[k]; }
+  [0, 1, 2].forEach(g => $('fx' + g).querySelectorAll('button').forEach((b, i) => {
+    const bit = 1 << (g * 5 + i);
+    b.classList.toggle('on', !s.froul && !!(s.fx & bit));
+    b.classList.toggle('live', !!s.froul && !!(j.fxl & bit));
+  }));
+  mark('froul', i => (s.froul || 0) == ROUL[i]);
   mark('pulse', i => s.pulse & (1 << i));
   $('announce').classList.toggle('on', s.banner > 0);
   $('announce').textContent = s.banner ? 'NEW SONG IS ANNOUNCED IN BIG LETTERS' : 'NO SONG NAME ANNOUNCEMENT';

@@ -296,7 +296,8 @@ $('snd').onclick = () => {
 for (const bit of [1, 2, 4]) $('o' + bit).onclick = () => get('/p?orient=' + ((st.orient || 0) ^ bit));
 
 // music
-const SCENES = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR'];
+const SCENES = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR',
+  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES'];
 const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED TO YOUR IPHONE'];
 const MHELP = ['Build it with the <b>esp32</b> board package and the <b>NimBLE-Arduino</b> library to get the music from your iPhone.',
   'On your iPhone: <b>Settings &rarr; Bluetooth</b>, tap <b>LED MATRIX</b> (under Other Devices), then <b>Pair</b>. ' +
