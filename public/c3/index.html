@@ -94,7 +94,8 @@ function boardState(b, pick) {
   if (running) return { cls: 'ok', html: 'RUNS <b>' + esc(want) + '</b> ✓' };
   if (!want) return { cls: '', html: 'NO APP CHOSEN' };
   if (b && b.bad && elf.startsWith(b.bad))
-    return { cls: 'bad', html: esc(want) + ' WAS INSTALLED BUT FAILED TO START, SO THE BOARD WENT BACK TO ' + esc(b.app) + '. IT WON\'T TRY THIS BUILD AGAIN.' };
+    return { cls: 'bad', html: esc(want) + ' WAS INSTALLED BUT FAILED TO START, SO THE BOARD WENT BACK TO ' + esc(b.app) + '. IT WON\'T TRY THIS BUILD AGAIN.' +
+      (b.crash ? '<div class="diag">WHY: ' + esc(b.crash) + '</div>' : '') };
   if (b && b.fail && b.fail.startsWith(want + ':')) return { cls: 'bad', html: 'COULD NOT INSTALL ' + esc(b.fail) + '. SEND IT AGAIN TO RETRY.' };
   if (!fresh) return { cls: 'go', html: 'WILL INSTALL <b>' + esc(want) + '</b> WHEN THE BOARD IS ON AND ONLINE' };
   return { cls: 'go', html: 'SENT <b>' + esc(want) + '</b>: WAITING FOR THE BOARD (IT LOOKS EVERY 20 s)<div class="bar"><i style="width:0"></i></div>' };

@@ -1,9 +1,9 @@
 {
   "name": "CAMPFIRE",
-  "elf": "235a58544d29cb5a4a409414f6dc8560c2f97e863c9433893279e6f379664543",
-  "path": "/c3/apps/fire/app.bin?v=8af488aa",
-  "size": 1430352,
-  "md5": "8af488aaea7b70ce35552443b2023020",
+  "elf": "487a8b6acfc82370e0945c4bb68e7dfa769e0f97f3b5196c03651cec34d0cbdb",
+  "path": "/c3/apps/fire/app.bin?v=44fa58db",
+  "size": 1432128,
+  "md5": "44fa58db330441a4ef6a316e908fc9ff",
   "notes": "",
-  "date": "2026-12-02T21:18Z"
+  "date": "2026-12-02T21:37Z"
 }

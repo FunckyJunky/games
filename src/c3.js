@@ -1,7 +1,7 @@
 // C3 boards (ERROR-LINK, esp32/C3Link): what each board says about itself, so it can be seen from afar (by Claude in
 // a chat, which can't look at the boards): its app and build, WiFi, radio channel, signal, and a line of its own.
 //   POST /api/c3/status  {id, name, app, build, chan, ssid, bssid, wch, rssi, ip, up, heap, diag,
-//                         inst, pct, err, fail, bad}   every 30 s per board, and during an install (inst + pct)
+//                         inst, pct, err, fail, bad, crash, rst}   every 30 s per board, and during an install
 //   GET  /api/c3/status  the boards heard from in the last day, newest first
 // The WiFi's name and the router's address are kept only as a short hash: enough to see whether two boards are on
 // the same WiFi, nothing more.
@@ -136,6 +136,8 @@ export async function handleC3(request, env, url) {
     if (b.err) d.err = str(b.err, 48);                                        // ... and why it failed
     if (b.fail) d.fail = str(b.fail, 80);                                     // the last install that failed
     if (b.bad) d.bad = str(b.bad, 16);                                        // a build that was rolled back
+    if (b.crash) d.crash = str(b.crash, 240);                                 // the last crash: app, why, where
+    if (b.rst) d.rst = str(b.rst, 12);                                        // why this start happened
     await env.DB.prepare(`INSERT INTO c3_status (id, at, data) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET at = ?2, data = ?3`)
       .bind(id, now, JSON.stringify(d)).run();
     if (Math.random() < 0.01) await env.DB.prepare(`DELETE FROM c3_status WHERE at < ?1`).bind(now - 7 * 86400000).run();

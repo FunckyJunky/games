@@ -1,11 +1,11 @@
 {
-  "name": "MUSIC STUDIO",
-  "elf": "ec79da7499256c599277cee26dd97a166dc44a9f3958090a55281f196460c95d",
-  "path": "/c3/apps/music/app.bin?v=a744d18e",
-  "size": 1728528,
-  "md5": "a744d18ee9438ff036b601135549a5cb",
+  "name": "CAMPFIRE",
+  "elf": "487a8b6acfc82370e0945c4bb68e7dfa769e0f97f3b5196c03651cec34d0cbdb",
+  "path": "/c3/apps/fire/app.bin?v=44fa58db",
+  "size": 1432128,
+  "md5": "44fa58db330441a4ef6a316e908fc9ff",
   "notes": "",
-  "date": "2026-12-02T21:18Z",
-  "app": "music",
-  "sel": "2026-12-02T21:20:13Z"
+  "date": "2026-12-02T21:37Z",
+  "app": "fire",
+  "sel": "2026-12-02T21:41:48Z"
 }

@@ -24,6 +24,9 @@
 #include "esp_app_desc.h"
 #include "esp_system.h"
 #include "esp_mac.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "soc/gpio_reg.h"
 #include "driver/gpio.h"
 #include "link_certs.h"
@@ -52,7 +55,8 @@
 #endif
 
 // ------------------------------------------------------------------ state kept over a restart (not a power cut)
-#define RTC_MAGIC 0xE77C3A02u
+#define RTC_MAGIC 0xE77C3A03u
+#define CRASH_MAGIC 0xC4A5C3D1u
 enum { M_NONE = 0, M_UPDATE = 1, M_SETUP = 2 };
 struct LinkRtc {
   uint32_t magic;
@@ -64,6 +68,15 @@ struct LinkRtc {
   char name[33];
   char elf[65];
   char err[64];                           // the last install that failed: "NAME: WHY" (shown on error.blue/c3)
+  // how long the build before this start ran (the link task keeps noting it): a crash at once, or after a while
+  char tBuild[9];
+  uint32_t tUp;                           // ms
+  // the last crash, written by the panic hook (onPanic) and read at the next start, maybe by another app: every C3
+  // app has this record at the same place (0x50000000)
+  uint32_t cMagic;
+  char cBuild[9], cApp[17], cTask[12], cWhy[64];
+  uint32_t cPc, cUp;
+  uint32_t cStack[8];                     // code addresses found on the crashed task's stack (a rough backtrace)
 };
 static RTC_NOINIT_ATTR LinkRtc R;
 
@@ -77,6 +90,8 @@ static char sDiag[2][200] = { "", "" };           // the app's line (two buffers
 static volatile uint8_t sDiagCur = 0;
 static bool sValidated = true, sBootChk = false;
 
+static char sCrash[232] = "";                     // the last crash (NVS "crash"), for /api/c3/status
+static char sRst[12] = "";                        // why this start happened
 static U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
 static bool oledOk = false;
 
@@ -209,6 +224,8 @@ static void postStatus(WiFiClientSecure& tls, HTTPClient& http, const char* inst
   if (err && err[0]) d["err"] = err;
   if (R.err[0]) d["fail"] = R.err;
   if (sBad[0]) d["bad"] = sBad;
+  if (sCrash[0]) d["crash"] = sCrash;
+  d["rst"] = sRst;
   String body;
   serializeJson(d, body);
   if (!http.begin(tls, "https://" LINK_HOST "/api/c3/status")) return;
@@ -477,6 +494,7 @@ static void linkTask(void*) {
     if (!sSsid[0]) setStatus("NO WIFI SET");
     else if (!up) setStatus("WIFI JOINING");
     if (R.crashes && now > STABLE_MS) R.crashes = 0;
+    R.tUp = now;
     if (!sValidated && now > TRUST_AFTER_MS) markValid();
 
     if (!bootOutput()) {                  // hold BOOT 3 s → PHONE SETUP
@@ -527,6 +545,67 @@ static void linkTask(void*) {
   }
 }
 
+// ------------------------------------------------------------------ crashes: what, where, which app
+// The Arduino core's panic hook (a crash, abort(), a stack overflow, a watchdog) runs this first: a few words for
+// the next start, in RTC memory. No flash writes, no locks.
+static void rtcCopy(char *dst, const char *src, int n) {
+  int i = 0;
+  uint32_t a = (uint32_t)src;                      // flash text constants or RAM, nothing else
+  bool ok = (a >= 0x3C000000u && a < 0x3C800000u) || (a >= 0x3FC80000u && a < 0x3FCE0000u);
+  if (ok) for (; i < n - 1 && src[i]; i++) dst[i] = src[i];
+  dst[i] = 0;
+}
+static void onPanic(arduino_panic_info_t *info, void *) {
+  if (R.cMagic == CRASH_MAGIC || !info) return;
+  rtcCopy(R.cBuild, sBuild, sizeof(R.cBuild));
+  rtcCopy(R.cApp, sApp, sizeof(R.cApp));
+  rtcCopy(R.cWhy, info->reason, sizeof(R.cWhy));
+  TaskHandle_t t = xTaskGetCurrentTaskHandle();
+  rtcCopy(R.cTask, t ? pcTaskGetName(t) : "?", sizeof(R.cTask));
+  R.cPc = (uint32_t)info->pc;
+  R.cUp = (uint32_t)(esp_timer_get_time() / 1000);
+  memset(R.cStack, 0, sizeof(R.cStack));
+  int n = 0;
+  for (int i = 1; i < (int)info->backtrace_len && n < 8; i++) R.cStack[n++] = info->backtrace[i];   // [0] is the stack pointer
+  R.cMagic = CRASH_MAGIC;
+}
+static const char *rstName(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON: return "POWER ON";
+    case ESP_RST_EXT: return "RST PIN";
+    case ESP_RST_SW: return "RESTART";
+    case ESP_RST_PANIC: return "CRASH";
+    case ESP_RST_INT_WDT: return "INT WDT";
+    case ESP_RST_TASK_WDT: return "TASK WDT";
+    case ESP_RST_WDT: return "WDT";
+    case ESP_RST_DEEPSLEEP: return "DEEP SLEEP";
+    case ESP_RST_BROWNOUT: return "BROWNOUT";
+    case ESP_RST_USB: return "USB";
+    case ESP_RST_JTAG: return "JTAG";
+    default: return "OTHER";
+  }
+}
+// at a start: what the crash record (or the reset reason) says about the start before, kept in NVS "crash"
+static void noteCrash(esp_reset_reason_t rr, bool rolledBack, const char *badBuild, bool rtcOk) {
+  char c[sizeof(sCrash)];
+  c[0] = 0;
+  bool rec = rtcOk && R.cMagic == CRASH_MAGIC && R.cBuild[8] == 0 && R.cWhy[sizeof(R.cWhy) - 1] == 0;
+  if (rec) {
+    int n = snprintf(c, sizeof(c), "%s %s: %s pc %08lx in %s after %.1f s; stack",
+                     R.cApp[0] ? R.cApp : "?", R.cBuild, R.cWhy[0] ? R.cWhy : "?", (unsigned long)R.cPc,
+                     R.cTask, R.cUp / 1000.f);
+    for (int i = 0; i < 8 && R.cStack[i] && n < (int)sizeof(c) - 10; i++) n += snprintf(c + n, sizeof(c) - n, " %08lx", (unsigned long)R.cStack[i]);
+  } else if (rolledBack || rr == ESP_RST_BROWNOUT || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT) {
+    snprintf(c, sizeof(c), "%s %s: %s after %.1f s", rolledBack ? "TRIAL BUILD" : "BUILD",
+             rolledBack ? badBuild : (rtcOk && R.tBuild[0] && !R.tBuild[8] ? R.tBuild : "?"), rstName(rr), rtcOk ? R.tUp / 1000.f : 0.f);
+  }
+  if (rolledBack) { size_t l = strlen(c); snprintf(c + l, sizeof(c) - l, " (rolled back)"); }
+  if (!c[0]) return;
+  strlcpy(sCrash, c, sizeof(sCrash));
+  putStr("crash", sCrash);
+  Serial.printf("[link] last crash: %s\n", sCrash);
+}
+
 // The Arduino core asks this when a new build boots "pending": true = we decide later (markValid above).
 extern "C" bool verifyRollbackLater() { return true; }
 
@@ -538,10 +617,8 @@ void begin(const char* appName) {
   strlcpy(sApp, appName ? appName : "?", sizeof(sApp));
 
   esp_reset_reason_t rr = esp_reset_reason();
-  if (rr == ESP_RST_POWERON || rr == ESP_RST_EXT || R.magic != RTC_MAGIC) { memset(&R, 0, sizeof(R)); R.magic = RTC_MAGIC; }
-  bool crashed = rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT;
-  if (crashed) R.crashes++;
-  else if (rr != ESP_RST_SW) R.crashes = 0;
+  strlcpy(sRst, rstName(rr), sizeof(sRst));
+  bool rtcOk = R.magic == RTC_MAGIC;
 
   uint8_t mac[6];
   esp_efuse_mac_get_default(mac);
@@ -550,6 +627,7 @@ void begin(const char* appName) {
   hex(esp_app_get_description()->app_elf_sha256, 32, sElf);
   memcpy(sBuild, sElf, 8); sBuild[8] = 0;
   loadCfg();
+  { String c = getStr("crash"); strlcpy(sCrash, c.c_str(), sizeof(sCrash)); }
   hostFromName();
   pinMode(BOOT_PIN, INPUT_PULLUP);
   pinMode(LED_PIN, OUTPUT);
@@ -566,8 +644,20 @@ void begin(const char* appName) {
   if (inv && esp_ota_get_partition_description(inv, &bd) == ESP_OK) {
     char b[17];
     hex(bd.app_elf_sha256, 8, b);
-    if (strcmp(b, sBad)) { strcpy(sBad, b); putStr("bad", sBad); rolledBack = true; R.crashes = 0; }
+    if (strcmp(b, sBad)) { strcpy(sBad, b); putStr("bad", sBad); rolledBack = true; }
   }
+  // what happened to the start before (a crash, a rollback): read before a power-on or RST start clears the record
+  if (rtcOk || rolledBack) { char bb[9]; memcpy(bb, sBad, 8); bb[8] = 0; noteCrash(rr, rolledBack, bb, rtcOk); }
+
+  if (rr == ESP_RST_POWERON || rr == ESP_RST_EXT || !rtcOk) { memset(&R, 0, sizeof(R)); R.magic = RTC_MAGIC; }
+  bool crashed = rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT;
+  if (crashed) R.crashes++;
+  else if (rr != ESP_RST_SW) R.crashes = 0;
+  if (rolledBack) R.crashes = 0;
+  R.cMagic = 0;
+  set_arduino_panic_handler(onPanic, nullptr);
+  memcpy(R.tBuild, sBuild, sizeof(R.tBuild));
+  R.tUp = 0;
   Serial.printf("\n[link] %s  build %s  board %s  channel %s  reset %d%s%s\n", sApp, sBuild, sId, sChan, (int)rr,
                 sValidated ? "" : "  (new build, on trial)", rolledBack ? "  (ROLLED BACK)" : "");
 

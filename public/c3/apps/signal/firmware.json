@@ -1,9 +1,9 @@
 {
   "name": "SIGNAL",
-  "elf": "a0423bd3dec71fce36389a35ecf2523a71f5bcbbfd209539b16d8cbddd84ff44",
-  "path": "/c3/apps/signal/app.bin?v=df8db906",
-  "size": 1244048,
-  "md5": "df8db906053e361fdd2de8493bc7bb30",
+  "elf": "53fa7ae74e109b900786ee305c72d412b802f2375b48c42ce37ed66547c2e744",
+  "path": "/c3/apps/signal/app.bin?v=3838a8be",
+  "size": 1245824,
+  "md5": "3838a8beb5747d8a7d56195d2ff0855d",
   "notes": "",
-  "date": "2026-12-02T21:17Z"
+  "date": "2026-12-02T21:39Z"
 }

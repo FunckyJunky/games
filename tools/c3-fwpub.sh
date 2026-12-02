@@ -12,7 +12,8 @@
 # page's pick (D1) or this repo's ("sel" time), always with the app's newest build. The id is the sketch folder's name
 # without "C3", in small letters; the sketch says its name and what it is in a "// C3APP: NAME | what it is" line
 # (and "// C3PAGE: http://..." for its own page). Builds without ErrorLink are refused.
-# Keeps each build's ELF in /tmp/c3elf/<build>.elf to decode crash dumps (addr2line).
+# Keeps each build's ELF in /tmp/c3elf/<build>.elf to decode crash dumps (addr2line): a board tells its last crash
+# in /api/c3/status "crash" (ErrorLink's panic hook): decode its pc and stack addresses with that build's ELF.
 set -e -o pipefail                 # a failed compile must stop here (not publish the build before it)
 G=$(cd "$(dirname "$0")/.." && pwd)
 A=$G/public/c3/apps
