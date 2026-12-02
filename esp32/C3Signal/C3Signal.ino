@@ -14,6 +14,7 @@ U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5
 #define LED 8                                  // blue LED, lit when LOW
 
 bool radio = false;
+uint32_t sent = 0;                             // pings sent (shown while looking, to see the radio works)
 uint16_t seq = 0;
 uint8_t cmdSeq = 0, cmd = SIG_CMD_NONE, cmdLeft = 0;   // a button press goes out in the next 5 pings
 float hear = -100.f;                           // how strong board 1's answers arrive here (dBm, smoothed)
@@ -90,7 +91,8 @@ void draw(uint32_t now) {
     oled.drawStr(28, 15, t);
     oled.drawStr(28, 23, "FOR THE");
     oled.drawStr(28, 31, "CAMPFIRE");
-    oled.drawStr(28, 39, ErrorLink::online() ? "" : "NO WIFI!");
+    if (!ErrorLink::online()) oled.drawStr(28, 39, "NO WIFI!");
+    else { snprintf(t, sizeof(t), "CH%u TX%lu", sigChannel(), (unsigned long)(sent % 100000)); oled.drawStr(28, 39, t); }
   } else if (msg[0] && (int32_t)(msgUntil - now) > 0) {
     oled.setFont(u8g2_font_6x10_tf);
     oled.drawStr(30, 25, msg);
@@ -125,6 +127,13 @@ void loop() {
   uint32_t now = millis();
   button(now);
   if (!radio && now - tryAt > 5000) { tryAt = now; radio = sigRadioBegin(onRecv); }
+  static uint32_t awakeAt = 0, logAt = 0;
+  if (now - awakeAt > 3000) { awakeAt = now; sigAwake(); }   // the core may have put power save back
+  if (now - logAt > 10000) {
+    logAt = now;
+    Serial.printf("[sig] radio %s  channel %u  pings sent %lu  answers %lu  board 1 hears me at %d dBm\n", radio ? "on" : "OFF",
+                  sigChannel(), (unsigned long)sent, (unsigned long)pN, (int)pRssi);
+  }
   if (pN != seen) {                              // an answer: how strong it arrives here
     seen = pN;
     hear = hear < -99.f ? (float)pRaw : hear + ((float)pRaw - hear) * 0.15f;
@@ -132,7 +141,7 @@ void loop() {
   if (radio && now - pingAt >= 50) {
     pingAt = now;
     SigPing m = { SIG_PING_MAGIC, ++seq, cmdSeq, (uint8_t)(cmdLeft ? cmd : SIG_CMD_NONE), (int8_t)(pAt && now - pAt < 1500 ? lroundf(hear) : 0) };
-    sigSend(&m, sizeof(m));
+    if (sigSend(&m, sizeof(m))) sent++;
     if (cmdLeft) cmdLeft--;
   }
   // the LED beats faster the stronger the signal

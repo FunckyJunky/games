@@ -1,9 +1,9 @@
 {
   "name": "C3SIGNAL",
-  "elf": "13682d699443225f26610e42ae225520d01d2448216f2cc14c0ecaac3fa05ddb",
-  "path": "/c3/ch/board2/app.bin?v=e9115e43",
-  "size": 1239616,
-  "md5": "e9115e43373e364a51734d37ceb6ffb8",
-  "notes": "SIGNAL: radio remote for the campfire; shows board 1's signal",
-  "date": "2026-12-02T19:41Z"
+  "elf": "b44a5d0f77f7e9263528f7ed8240ddb429ffdb7d19b1e109a9d0526312ba9938",
+  "path": "/c3/ch/board2/app.bin?v=7b6aec00",
+  "size": 1240384,
+  "md5": "7b6aec008cc0c898e78ce5274c0fd5a0",
+  "notes": "SIGNAL 2: radio stays awake (no power save), channel + pings on screen",
+  "date": "2026-12-02T20:03Z"
 }

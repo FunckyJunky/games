@@ -1,9 +1,9 @@
 {
   "name": "C3FIRE",
-  "elf": "fda97db790b59f1f4843c298346b19194f63b8333d69a2c9025d93fa245ab8b5",
-  "path": "/c3/ch/main/app.bin?v=bfda93ce",
-  "size": 1426192,
-  "md5": "bfda93ce8da0df258b7c487e444d8703",
-  "notes": "CAMPFIRE 3: board 2's radio signal drives the fire",
-  "date": "2026-12-02T19:44Z"
+  "elf": "8a1d6a81e0b2424e41df332bb0938d6c1892bd1700dcdc17f6f6f016f6852535",
+  "path": "/c3/ch/main/app.bin?v=a1bfc6d7",
+  "size": 1426752,
+  "md5": "a1bfc6d776473af365bec4148b5b67af",
+  "notes": "CAMPFIRE 4: radio stays awake for board 2's pings",
+  "date": "2026-12-02T20:04Z"
 }

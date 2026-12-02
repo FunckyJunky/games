@@ -5,6 +5,7 @@
 //                               and answers with a SigPong: that signal strength and how the fire burns
 #pragma once
 #include <Arduino.h>
+#include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
 
@@ -33,9 +34,23 @@ static inline float sigPower(float rssi) {
 }
 
 static const uint8_t SIG_BCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
-// ESP-NOW on: after ErrorLink::begin() (the WiFi is started). The radio stays awake, or pings get lost.
+// The radio must stay awake: in power save it only listens at the router's beacons and misses nearly every ping.
+// WiFi.setSleep(false), not only esp_wifi_set_ps(): the core puts its own setting back when the WiFi (re)starts.
+static inline void sigAwake() {
+  if (WiFi.getSleep() != WIFI_PS_NONE) WiFi.setSleep(false);
+  wifi_ps_type_t ps;
+  if (esp_wifi_get_ps(&ps) == ESP_OK && ps != WIFI_PS_NONE) esp_wifi_set_ps(WIFI_PS_NONE);
+}
+// the radio channel now (both boards must be on the same one: the same WiFi)
+static inline uint8_t sigChannel() {
+  uint8_t ch = 0;
+  wifi_second_chan_t sc;
+  esp_wifi_get_channel(&ch, &sc);
+  return ch;
+}
+// ESP-NOW on: after ErrorLink::begin() (the WiFi is started).
 static inline bool sigRadioBegin(esp_now_recv_cb_t onRecv) {
-  esp_wifi_set_ps(WIFI_PS_NONE);
+  sigAwake();
   if (esp_now_init() != ESP_OK) return false;
   esp_now_register_recv_cb(onRecv);
   esp_now_peer_info_t p = {};

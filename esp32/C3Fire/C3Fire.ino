@@ -46,6 +46,7 @@ char homeCode[13] = "";        // the relay's home code (made up once, kept): on
 bool sigEnabled = true;        // SIGNAL DRIVES THE FIRE (the page)
 float sigRssi = -100.f;        // board 2's signal here, dBm (smoothed); -100 = never heard
 uint32_t sigLastMs = 0;        // when board 2 was last heard
+volatile uint32_t sigN = 0;    // pings heard from board 2 (radio callback)
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5);
 WebServer web(80);
@@ -165,7 +166,7 @@ String fireJson() {
            "\"embers\":%u,\"wind\":%u,\"flicker\":%u,\"glow\":%u,\"fbright\":%u,\"burn\":%u,\"fcolor\":%u,\"logs\":%s,\"keep\":%s,"
            "\"wood\":%u,\"mm\":%u,\"toast\":%u,\"mmlast\":%u,\"mmn\":%u,\"perfect\":%u,\"orient\":%u,\"scene\":%u,"
            "\"rid\":\"%s\",\"home\":\"%s\",\"relay\":%s,\"fps\":%.1f,\"us\":%lu,"
-           "\"sigEn\":%s,\"sigOn\":%s,\"sigHere\":%s,\"rssi\":%d,\"sigp\":%u}",
+           "\"sigEn\":%s,\"sigOn\":%s,\"sigHere\":%s,\"rssi\":%d,\"sigp\":%u,\"sigN\":%lu,\"wch\":%u}",
            lit ? 5u : 0u, lit ? (unsigned)(fire.fuel * 100.f + 0.5f) : 0u, lit ? heat : 0u, left,
            lit ? (unsigned long)((now - fire.litAt) / 1000) : 0ul, sleep, cfg.sleepMin, fire.dying ? "true" : "false",
            cfg.flame, cfg.embers, cfg.wind, cfg.flicker, cfg.glow, cfg.fbright, cfg.burn, cfg.fcolor,
@@ -173,7 +174,7 @@ String fireJson() {
            (unsigned)(fminf(fire.toast, 1.5f) * 100.f), fire.mmLast, fire.mmCount, fire.mmPerfect, orient, cfg.scene,
            relayId, homeCode, relayUp ? "true" : "false", fps, (unsigned long)stepUs,
            sigEnabled ? "true" : "false", cfg.sigOn ? "true" : "false", (sigLastMs && now - sigLastMs < 2000) ? "true" : "false",
-           (int)lroundf(sigRssi), (unsigned)(cfg.sig * 100.f + 0.5f));
+           (int)lroundf(sigRssi), (unsigned)(cfg.sig * 100.f + 0.5f), (unsigned long)sigN, sigChannel());
   return String(b);
 }
 String frameJson() {                            // /mf: the LEDs now, 6 hex digits each, as the matrix's
@@ -276,7 +277,7 @@ void relayServe() {
 // ------------------------------------------------------------------ BOARD 2: its signal strength drives the fire (C3Sig)
 // The radio callback (WiFi task) only notes the ping; sigStep() in loop() does the rest.
 volatile int8_t sigRaw = 0;
-volatile uint32_t sigAtMs = 0, sigN = 0;
+volatile uint32_t sigAtMs = 0;
 volatile uint16_t sigSeq = 0;
 volatile uint8_t sigCmdSeq = 0, sigCmd = 0;
 void onSigRecv(const esp_now_recv_info_t *info, const uint8_t *d, int n) {
@@ -300,6 +301,8 @@ void sigStep(uint32_t now) {
     Serial.println(radio ? "[sig] radio on: listening for board 2" : "[sig] radio not ready yet");
     if (!radio) return;
   }
+  static uint32_t awakeAt = 0;
+  if (now - awakeAt > 3000) { awakeAt = now; sigAwake(); }   // the core may have put power save back
   if (sigN != seen) {                             // a ping from board 2
     seen = sigN;
     sigLastMs = sigAtMs;

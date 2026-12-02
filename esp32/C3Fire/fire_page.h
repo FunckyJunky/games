@@ -169,9 +169,9 @@ function show(j) {
   mark('orient', i => (j.orient & 3) == i);
   mark('scene', i => j.scene == i);
   $('sigen').classList.toggle('on', !!j.sigEn);
-  $('sigrow').hidden = !(j.sigHere || j.sigOn);
+  $('sigrow').hidden = !j.sigEn;
   $('sigb').style.width = (j.sigHere ? j.sigp : 0) + '%';
-  $('sigo').textContent = j.sigHere ? j.rssi + ' dBm' : 'OUT OF REACH';
+  $('sigo').textContent = j.sigHere ? j.rssi + ' dBm' : j.sigN ? 'OUT OF REACH' : 'NOT HEARD (WiFi ch ' + j.wch + ')';
   $('turn').classList.toggle('on', !!(j.orient & 4));
   mark('sleep', i => SLEEP[i] == j.sleepMin && (j.sleep >= 0 || SLEEP[i] == 0));
   $('logs').classList.toggle('on', j.logs);
