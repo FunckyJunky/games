@@ -1,10 +1,10 @@
 {
   "name": "LOG-CUBE",
-  "ver": "1.1",
+  "ver": "1.2",
   "path": "/log/flash/log.bin",
-  "size": 3241360,
-  "md5": "a265bd55071d74d022da4f16d47bd0e3",
-  "notes": "The flames bend toward the mic you blow into (SETTINGS > Flames bend: away from it)",
-  "date": "2026-12-02T00:09Z",
+  "size": 3241632,
+  "md5": "06d738cdd54165cab181dca51d18a697",
+  "notes": "Pokes and breaths reach the matrix reliably: WiFi stays awake with the screen off, the matrix's address is kept when mDNS can't find it, a failed request is tried again",
+  "date": "2026-12-02T06:26Z",
   "bios": true
 }

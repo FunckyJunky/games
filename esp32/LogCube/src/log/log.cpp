@@ -604,6 +604,7 @@ static bool sleepTouch(int x, int y) {                   // a touch on the dark 
 // ================================================================== start, loop
 Screen* logStart() {
   cfg.tapWake = 0;                                       // the dark screen: sleepTouch decides (one or two taps)
+  cfg.aodWifi = 0;                                       // WiFi as normal with the screen off: pokes and breaths go at once
   uiSleepTouch = sleepTouch;
   btnHook = hook;
   lastAct = msNow();

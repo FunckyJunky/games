@@ -3,8 +3,10 @@
 //   GET http://<matrix>/fx?poke=1  POKE: sparks
 //   GET http://<matrix>/fx?blow=1  blowing on it (each one: 0.45 s of higher flames)
 //   GET http://<matrix>/fs         how it is: {app, fuel, heat, left, on, dying, wood, ...}
-// The matrix is found by its name (matrix3d.local, mDNS) or an IP typed in SETTINGS. Requests go through a queue to
-// a task of their own, so the screen and the senses never wait for the network.
+// The matrix is found by its name (matrix3d.local, mDNS) or an IP typed in SETTINGS. Once it answered, its address is
+// kept: when mDNS can't find it for a while (that happens, e.g. on a phone's hotspot or after the matrix restarts),
+// the cube keeps sending there and looks again every 10 s. A request that fails is tried once more. Requests go
+// through a queue to a task of their own, so the screen and the senses never wait for the network.
 #include "log.h"
 #include <string.h>
 #include <stdio.h>
@@ -42,8 +44,8 @@ void fireSimTick() {
 static QueueHandle_t q = nullptr;
 struct Req { char path[40]; };
 static IPAddress ip;
-static volatile bool relook = true;
-void fireRelookup() { relook = true; fn.link = FL_LOOKING; }
+static volatile bool relook = true, known = false;          // known: fn.ip answered before (or was typed in)
+void fireRelookup() { relook = true; known = false; fn.link = FL_LOOKING; }
 
 static bool lookup() {
   const char* h = lc.host;
@@ -95,29 +97,41 @@ static void readState(const String& b) {
   fn.wood = d["wood"] | 0;
   fn.at = millis() | 1;
 }
+static void answered(bool ok, int code) {
+  if (ok) { fn.link = FL_OK; fn.err[0] = 0; known = true; return; }
+  snprintf(fn.err, sizeof(fn.err), "the matrix didn't answer (%d)", code);
+  fn.link = FL_FAIL;                                         // the loop looks for it again within 10 s (a new address?)
+}
 static void task(void*) {
   for (;;) {
     Req r;
     bool have = xQueueReceive(q, &r, pdMS_TO_TICKS(100)) == pdTRUE;
     uint32_t now = millis();
     if (WiFi.status() != WL_CONNECTED) { if (fn.link == FL_OK) fn.link = FL_LOOKING; continue; }
-    if ((relook || fn.link != FL_OK) && (relook || now - lookAt > 10000 || have)) {
+    // find it: at the start, when asked, and every 10 s while it doesn't answer. Not found (mDNS can miss it):
+    // the address that answered before is kept
+    if (relook || (fn.link != FL_OK && (now - lookAt > 10000 || (have && !known)))) {
       relook = false; lookAt = now;
-      fn.link = FL_LOOKING;
-      lookup();
+      IPAddress before = ip;
+      if (!known) fn.link = FL_LOOKING;
+      if (lookup()) known = true;
+      else if (known) { ip = before; snprintf(fn.ip, sizeof(fn.ip), "%s", ip.toString().c_str()); }
     }
-    if (fn.link != FL_OK) continue;
+    if (!known && fn.link != FL_OK) continue;
     if (have) {
       int code = get(r.path, nullptr);
+      if (code != 200 && code != 204) { vTaskDelay(pdMS_TO_TICKS(200)); code = get(r.path, nullptr); }   // once more
       fn.sent++;
-      if (code != 200) { fn.failed++; snprintf(fn.err, sizeof(fn.err), "the matrix didn't answer (%d)", code); fn.link = FL_FAIL; lookAt = now; }
-      else { fn.err[0] = 0; pollAt = 0; }                   // ask how it is now (the next round)
+      bool ok = code == 200 || code == 204;
+      if (!ok) fn.failed++;
+      answered(ok, code);
+      if (ok) pollAt = 0;                                    // ask how it is now (the next round)
     } else if ((watching || lc.fireSnd == 3) && now - pollAt > pollEvery()) {
       pollAt = now;
       String b;
       int code = get("/fs", &b);
       if (code == 200) readState(b);
-      else { snprintf(fn.err, sizeof(fn.err), "the matrix didn't answer (%d)", code); fn.link = FL_FAIL; lookAt = now; }
+      answered(code == 200, code);
     }
   }
 }
