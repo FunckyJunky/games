@@ -108,7 +108,8 @@ function render() {
     const pick = sel.chans[ch], b = live.find(x => x.chan === ch);
     const st = boardState(b, pick);
     if (st.cls === 'go' && b && b.ago < 75) active = true;
-    const app = pick && apps.find(a => a.id === pick.app);
+    const running = b && pick && pick.elf && pick.elf.startsWith(b.build);
+    const app = running || !b ? pick && apps.find(a => a.id === pick.app) : apps.find(a => a.name === b.app);   // the page of what runs
     const seen = b ? (b.ago < 75 ? '<span class="tag">ONLINE</span>' : '<span class="tag off">SEEN ' + ago(b.ago) + ' AGO</span>') : '<span class="tag off">NOT SEEN</span>';
     return '<div class="card"><div class="row"><h3>' + name + '</h3><div>' + seen + '</div></div>' +
       '<div class="state ' + st.cls + '">' + st.html + '</div>' +
