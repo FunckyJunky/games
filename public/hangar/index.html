@@ -528,6 +528,8 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
         for (let i = 0; i < R; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
         mesh(pos, idx, capM, true); }
       for (const t of [0.34, 0.62, 0.84]) { const pts = []; for (let j = 0; j <= 40; j++) pts.push(P(j / 40, t)); tube(pts, 0.03, trim); }   // rings
+      for (const t of [0.34, 0.62, 0.84]) { const z = z0 - NL * t, ye = yE(z) + 0.015; if (NY0 - ye < 0.03) continue;   // and where the glass dips into the chin, each ring carries on down it to the sill
+        for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= 10; i++) { const y = NY0 + (ye - NY0) * i / 10; pts.push(V(sx * skinAt(z, y), y, z)); } tube(pts, 0.03, trim); } }
       { const tip = add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), rubber)); tip.position.set(0, NY0, z0 - NL + 0.06); }        // the tip, where the frames meet
       // two headlamps in the red chin, at its front corners ahead of the round windows, looking forward
       const chinP = (a, t) => { const [x, y] = sec(z0, a, false), c = nc(t); return V(x * nwf(t), NY0 - (NY0 - y) * c, z0 - NL * t); };
