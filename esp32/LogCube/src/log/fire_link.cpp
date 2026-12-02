@@ -142,6 +142,8 @@ void fireBegin() {
 }
 void fireSend(const char* path) {
   if (!q) return;
+  // a breath is only worth sending now: when the matrix is slow and requests wait, skip it (the next one comes in 0.25 s)
+  if (!strncmp(path, "/fx?blow", 8) && uxQueueMessagesWaiting(q) >= 2) return;
   Req r;
   snprintf(r.path, sizeof(r.path), "%s", path);
   xQueueSend(q, &r, 0);

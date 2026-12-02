@@ -139,7 +139,7 @@ int main(int argc, char** argv) {
     else if (!strcmp(cmd, "accel")) { float x, y, z; sscanf(line, "%*s %f %f %f", &x, &y, &z); simTilt[0] = x; simTilt[1] = y; simTilt[2] = z; }
     else if (!strcmp(cmd, "gyro")) { extern float simGyro[3]; sscanf(line, "%*s %f %f %f", &simGyro[0], &simGyro[1], &simGyro[2]); }
 #ifdef LOG_SIM
-    else if (!strcmp(cmd, "mic")) { extern float simMicDb, simMicDeep, simMicLR; simMicLR = 0; sscanf(line, "%*s %f %f %f", &simMicDb, &simMicDeep, &simMicLR); }   // mic DB DEEP [LR -1..1] (what it hears)
+    else if (!strcmp(cmd, "mic")) { extern float simMicDb, simMicDeep, simMicLR, simMicCoh; simMicLR = 0; simMicCoh = 2; sscanf(line, "%*s %f %f %f %f", &simMicDb, &simMicDeep, &simMicLR, &simMicCoh); }   // mic DB DEEP [LR -1..1 [COH 0..1, 2 = can't tell]] (what it hears)
     else if (!strcmp(cmd, "fire")) { extern bool simFireLit; sscanf(line, "%*s %63s", s); simFireLit = !strcmp(s, "lit"); }
     else if (!strcmp(cmd, "touch")) { sscanf(line, "%*s %d %d %d", &a, &b, &c); uiTouch(c != 0, a, b); step(20); }   // touch X Y 1|0
     else if (!strcmp(cmd, "awake")) { printf("awake %d screen %s\n", uiAwake(), uiCurrent() ? uiCurrent()->name() : "-"); }

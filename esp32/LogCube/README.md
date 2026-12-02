@@ -11,7 +11,13 @@ goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ER
   (the matrix's 8 kinds; each burns its own way).
 - **Shake** = POKE (`/fx?poke=1`): two jolts within 0.7 s (QMI8658), SHAKE 1-5. Also with the screen off.
 - **Blow** into the microphones (`/fx?blow=1&s=S&d=D` every 0.25 s): the ES7210's two mics, deep wind rumble
-  (under ~250 Hz) for most of 160 ms, over the background it learns; BLOW 1-5 sets where a soft breath starts.
+  (under ~250 Hz) for half of 160 ms, over the background it learns (not while blowing: a long breath keeps
+  counting); BLOW 1-5 sets where a soft breath starts. Wind is turbulence at each mic's own hole, so the two mics
+  don't hear the same thing: then less of it has to be deep. One sound wave at both (music, a voice, the cube's
+  speaker) has to be deeper. Blowing for a moment (two breaths in a row) brings the fireplace up on the LEDs when
+  they show something else (MUSIC, a clock); so does a shake. `http://<cube>/mic`: what the mics hear now (dB,
+  floor, gate, deep, need, coh, blowing) and the link to the matrix (sent, failed); the matrix's `/fs` counts the
+  breaths that came in (`blows`, `from`).
   `s` 1-100 = how hard (24 dB over that = 100): softly the embers glow, harder the flames rise, brighten and
   flicker. `d` -100..100 = blown at from the left .. right; the matrix bends its flames away from that side. By default the
   cube sends the other side, so the flames bend toward the mic you blow into (SETTINGS > Flames bend: away from it).

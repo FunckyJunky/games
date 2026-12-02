@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the PC simulator for LOG-CUBE (sim/logsim): all of ERROR-CUBE + esp32/LogCube/src/log (it starts with the wood).
-# Extra commands: mic DB DEEP (what the microphones hear: dBFS, how deep 0..1), fire lit|out, touch X Y 1|0, sent,
+# Extra commands: mic DB DEEP [LR [COH]] (what the microphones hear: dBFS, how deep 0..1, left/right, how alike), fire lit|out, touch X Y 1|0, sent,
 # accel X Y Z (a shake: two jolts). printf 'wait 1000\nshot log\n' | ./sim/logsim --out /tmp/l
 cd "$(dirname "$0")/.."
 L=../LogCube/src/log

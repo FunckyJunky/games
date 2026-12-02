@@ -5,5 +5,5 @@
 #define LOG_CUBE 1
 #define FW_NAME "LOG-CUBE"
 #define FW_ID "log"                                  // its id in ERROR-BIOS's list (public/cube/bios/catalog.json)
-#define CUBE_VERSION "1.2"
+#define CUBE_VERSION "1.3"
 #define FW_INFO_PATH "/log/flash/firmware.json"       // newest LOG-CUBE: {ver, path, size, md5, notes}
