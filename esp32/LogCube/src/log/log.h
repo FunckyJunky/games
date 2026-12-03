@@ -45,6 +45,10 @@ struct FireNow {
   char hfName[24] = "";                      // the matrix's name and id on Home Front
   char hfErr[48] = "";
   int app = -1;                              // what the matrix shows (5 = the fireplace; -1 = not known yet)
+  bool unlit = false;                        // laid and cold: it waits for a match
+  // its FIREPLACE page's settings (BLOWING, MATCHES): a breath / poke may put the fireplace on; how a match catches
+  bool bwake = true, mneed = false;
+  int mstrikes = 3, mluck = 7;               // strikes before a match can catch; then the chance a strike catches (x10 %)
   bool lit = false, dying = false;           // the fire burns on the LEDs; it is going out (sleep timer)
   int fuel = 0, heat = 0, left = -1, wood = 0, on = 0;   // %, degrees, minutes left (-1 kept burning), pieces, seconds
   char ip[16] = "";

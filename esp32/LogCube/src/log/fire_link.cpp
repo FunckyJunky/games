@@ -14,7 +14,8 @@
 //   /fx?poke=1  POKE: sparks            /fx?blow=1&s=S&d=D  blowing on it (each one: 0.45 s of higher flames)
 //   /fs         how it is: {app, fuel, heat, left, on, dying, wood, ...} (/fw and /fx answer the same)
 //   /a?app=5    the fireplace on the LEDs (they showed MUSIC, a clock...): sent before a poke or the second breath
-//               in a row when the matrix said it shows something else (a matrix from 1.x on does it by itself too)
+//               in a row when the matrix said it shows something else (unless its page's WAKES THE FIREPLACE is off)
+//   /fx?light=1 a match struck on the cube (left button): lights the fire (it starts small and grows)
 // At home: once the matrix answered, its address is kept: when mDNS can't find it for a while (that happens, e.g.
 // on a phone's hotspot or after the matrix restarts), the cube keeps sending there and looks again every 10 s.
 // Requests go through a queue to a task of their own, so the screen and the senses never wait for the network.
@@ -47,6 +48,7 @@ void fireHfPassword(const char* pw) { if (pw && pw[0]) { snprintf(lc.hfKey, size
 void fireSend(const char* path) {
   simSent.push_back(path); fn.sent++;
   if (!strncmp(path, "/fw", 3)) { simFireLit = true; fn.wood++; fn.fuel += 30; }
+  if (!strncmp(path, "/fx?light", 9)) simFireLit = true;
 }
 void fireSimTick() {
   fn.app = simFireLit ? 5 : 6;
@@ -71,8 +73,12 @@ struct Req { char path[40]; };
 static uint32_t appAt = 0;                                   // when fn.app came in
 static void readAnswer(JsonVariantConst d) {
   if (!d.is<JsonObjectConst>()) return;
-  if (!d["app"].isNull()) { fn.app = d["app"] | -1; fn.lit = fn.app == 5; appAt = millis() | 1; }
+  if (!d["app"].isNull()) { fn.app = d["app"] | -1; fn.unlit = d["unlit"] | false; fn.lit = fn.app == 5 && !fn.unlit; appAt = millis() | 1; }
   if (d["fuel"].isNull()) return;                            // /a answers with its apps: only what it shows
+  if (!d["bwake"].isNull()) fn.bwake = d["bwake"] | true;    // the page's settings (a matrix from 1.x on)
+  if (!d["mneed"].isNull()) fn.mneed = d["mneed"] | false;
+  if (!d["mstrikes"].isNull()) { int v = d["mstrikes"] | 3; fn.mstrikes = v < 1 ? 1 : v > 6 ? 6 : v; }
+  if (!d["mluck"].isNull()) { int v = d["mluck"] | 7; fn.mluck = v < 1 ? 1 : v > 10 ? 10 : v; }
   fn.fuel = d["fuel"] | 0;
   fn.heat = d["heat"] | 0;
   fn.left = d["left"] | -1;
@@ -392,7 +398,7 @@ static void task(void*) {
       // a poke, or the second breath in a row, while the matrix shows something else: the fireplace first
       bool blow = !strncmp(r.path, "/fx?blow", 8), poke = !strncmp(r.path, "/fx?poke", 8);
       if (blow) { blowRun = now - blowLast < 700 ? blowRun + 1 : 1; blowLast = now; }
-      if ((poke || (blow && blowRun >= 2)) && fn.app >= 0 && fn.app != 5 && appAt && now - appAt < 15000 && now - startAt > 4000) {
+      if (fn.bwake && (poke || (blow && blowRun >= 2)) && fn.app >= 0 && fn.app != 5 && appAt && now - appAt < 15000 && now - startAt > 4000) {
         startAt = now;
         if (sendOne("/a?app=5", now)) { fn.app = 5; fn.lit = true; }
       }

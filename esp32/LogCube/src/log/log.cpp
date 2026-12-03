@@ -208,6 +208,27 @@ static void woodSound(bool fly) {
   snd(SND_CRACKLE);
 }
 static void woodStep(int d) { lc.wood = (uint8_t)((lc.wood + WOOD_N + d) % WOOD_N); lcSave(); if (lc.sounds) { senseQuiet(400); snd(SND_MOVE); } }
+// MATCHES: the left button strikes one, like on the side of a matchbox. It takes the matrix's STRIKES before one can
+// catch, then each strike catches with its CATCHES chance (the FIREPLACE page). Lit: /fx?light=1 (the fire starts)
+static uint32_t strikeAt = 0, matchAt = 0;
+static int strikes = 0;
+static void strike() {
+  uint32_t now = msNow();
+  if (matchAt && now - matchAt < 1600) return;           // one is burning (on its way to the fire)
+  if (!strikeAt || now - strikeAt > 1800) strikes = 0;   // a pause: start again
+  strikes++; strikeAt = now | 1;
+  senseQuiet(700);                                       // the speaker isn't a breath
+  if (lc.fireSnd || lc.sounds) { tone(2600, 25, 35); tone(1700, 35, 30); tone(3100, 20, 20); }   // scratch
+  burst(150, 330, 6 + strikes * 2, 220);
+  bool lit = strikes >= fn.mstrikes && rand() % 100 < fn.mluck * 10;
+  if (lit) {
+    strikes = 0; matchAt = now | 1;
+    if (lc.fireSnd || lc.sounds) { tone(500, 60, 50); tone(1100, 140, 35); }   // fsst: it catches
+    burst(240, 300, 20, 300);
+    fireSend("/fx?light=1");
+  }
+  uiDirty();
+}
 struct LScreen : Screen {
   bool fullScreen() override { return true; }
   bool plain() override { return true; }
@@ -219,6 +240,7 @@ void logSettingsOpen();
 // ================================================================== the main screen: the wood in your hand
 struct LogPage : LScreen {
   bool holding = false; uint32_t holdAt = 0; int hx = 240, hy = 260, hx0 = 0, hy0 = 0;
+  float wind = 0; int windTo = 0;                    // the WIND gauge: how hard (0..1, smoothed), where the flames lean
   float fly = 0;                                     // the thrown piece: 0 .. 1 on its way up
   int thrownK = 1;
   const char* name() override { return "LOG"; }
@@ -250,6 +272,10 @@ struct LogPage : LScreen {
     if (thrownAt && now - thrownAt < 1600) anim = true;
     if (pokeAt && now - pokeAt < 900) anim = true;
     if (blowAt && now - blowAt < 600) anim = true;
+    if ((strikeAt && now - strikeAt < 2000) || (matchAt && now - matchAt < 2400)) anim = true;
+    wind += ((senseBlowing() ? senseBlowStrength() / 100.0f : 0.0f) - wind) * (senseBlowing() ? 0.35f : 0.12f);
+    if (senseBlowing()) windTo = senseBlowDir() > 15 ? -1 : senseBlowDir() < -15 ? 1 : 0;   // the flames lean away from d
+    if (wind > 0.01f) anim = true;
     if (toastAt && now - toastAt < 1900) anim = true;
     redrawIn(anim ? 30 : 500);
   }
@@ -274,7 +300,8 @@ struct LogPage : LScreen {
       else snprintf(line, sizeof(line), "looking for %s…", lc.host);
     }
     else if (!fn.at) { if (fn.viaHf) snprintf(line, sizeof(line), "linked: %s", fn.hfName); else snprintf(line, sizeof(line), "found it: %s", fn.ip); }
-    else if (!fn.lit) snprintf(line, sizeof(line), "the fire is out · hold to light it");
+    else if (fn.unlit) snprintf(line, sizeof(line), "laid and ready · left button: strike a match");
+    else if (!fn.lit) snprintf(line, sizeof(line), fn.mneed ? "the fire is out · left button: strike a match" : "the fire is out · hold, or strike a match");
     else {
       char pcs[24];
       snprintf(pcs, sizeof(pcs), fn.wood == 1 ? "1 piece" : "%d pieces", fn.wood);
@@ -289,13 +316,64 @@ struct LogPage : LScreen {
       int w = clampi(fn.fuel * 300 / 160, 0, 300);
       if (w > 4) mRound(54, 78, w, 6, 3, fireCol(200));
     }
+    // WIND: how hard you blow now, and which way the flames lean (the matrix bends them that way)
+    if (lc.blow) {
+      int y = 104, x0 = 130, x1 = 426, cx = (x0 + x1) / 2;
+      mText("WIND", 54, y - 10, wind > 0.05f ? C_WARM : M_DIM, MF_SMALL);
+      mRound(x0, y - 2, x1 - x0, 4, 2, M_FAINT);
+      mRound(cx - 1, y - 7, 3, 14, 1, M_DIM);         // the middle: calm
+      if (wind > 0.02f) {
+        int len = (int)(wind * (x1 - x0 - 30) / 2);
+        uint16_t c = mMix(rgb(0xcfe6ff), C_EMBER, (int)(wind * 255));
+        if (windTo >= 0) mRound(cx, y - 3, len, 6, 3, c);
+        if (windTo <= 0) mRound(cx - len, y - 3, len, 6, 3, c);
+        if (windTo) { int tip = cx + windTo * len; mTri(tip + windTo * 14, y, tip, y - 9, tip, y + 9, c); }
+        else { mTri(cx + len + 12, y, cx + len, y - 8, cx + len, y + 8, c); mTri(cx - len - 12, y, cx - len, y - 8, cx - len, y + 8, c); }
+      }
+    }
     // the gear: SETTINGS
     mCircle(436, 40, 13, 4, M_DIM); mDisc(436, 40, 5, M_BG);
     for (int i = 0; i < 6; i++) { float a = i * 1.0472f; mThick(436 + cosf(a) * 13, 40 + sinf(a) * 13, 436 + cosf(a) * 19, 40 + sinf(a) * 19, 5, M_DIM, 32); }
     // the piece of wood (flying off when thrown)
     float cy = 236, s = 1, heat = hp;
     int k = lc.wood;
-    if (thrownAt && now - thrownAt < 1600) {
+    bool lit = matchAt && now - matchAt < 2400, striking = !lit && strikeAt && now - strikeAt < 1500;
+    if (lit || striking) {                           // MATCHES: the box, the match scraping along it; lit, it flies to the fire
+      float t = lit ? (now - matchAt) / 1000.0f : (now - strikeAt) / 1000.0f;
+      if (!lit || t < 0.5f) {                        // the matchbox: a red box, its brown striker along the bottom
+        mRound(130, 196, 220, 84, 10, rgb(0x9c2f1c));
+        mRound(146, 206, 188, 46, 6, rgb(0xe8d6a8));
+        mText("MATCHES", 240, 214, rgb(0x9c2f1c), MF_SEMI, 1);
+        mRound(130, 266, 220, 14, 5, rgb(0x5a3a22));
+        for (int i = 0; i < 20; i++) mDisc(138 + i * 11, 273, 2, rgb(0x3a2412));
+      }
+      if (!lit) {                                    // the match, its head scraping right along the striker
+        float u = t < 0.15f ? t / 0.15f : 1;
+        int hxm = 150 + (int)(170 * u), hym = 288;
+        mThick(hxm - 150, hym + 16, hxm - 8, hym + 2, 7, rgb(0xd9b27a), 32);
+        mDisc(hxm, hym, 10, rgb(0xb3261a));
+        if (t < 0.25f) for (int i = 0; i < 4; i++) mDisc(hxm + 6 + rand() % 24, hym - 6 - rand() % 18, 2 + rand() % 3, fireCol(200 + rand() % 55));
+        char c[24];
+        if (strikes < fn.mstrikes) snprintf(c, sizeof(c), "STRIKE! %d / %d", strikes, fn.mstrikes);
+        else snprintf(c, sizeof(c), "again!");
+        mText(c, 240, 330, C_GOLD, MF_TITLE, 1);
+        mText("left button: strike the match", 240, 372, C_DIMW, MF_SMALL, 1);
+      } else {                                       // lit: a little flame grows, then the match flies off to the fire
+        float fly = t < 0.9f ? 0 : (t - 0.9f) / 0.7f;
+        if (fly < 1) {
+          float mx = 240, my = 300 - 420 * fly * fly, sc = 1 - 0.6f * fly, grow = t < 0.4f ? t / 0.4f : 1;
+          mThick(mx, my + 10 * sc, mx, my + 120 * sc, 7 * sc, rgb(0xd9b27a), 32);
+          mDisc(mx, my + 6 * sc, 9 * sc, rgb(0x3a1a10));
+          for (int i = 0; i < 5; i++) {              // the flame: discs that rise and narrow, flickering
+            float fy = my - (6 + i * 11) * sc * grow, r = (22 - i * 4) * sc * grow * (0.9f + 0.1f * sinf(now / 45.0f + i));
+            mDisc(mx + sinf(now / 70.0f + i * 1.3f) * 3 * i * sc, fy, r, i < 2 ? fireCol(150 + i * 40) : fireCol(230 + i * 5), 30);
+          }
+          mDisc(mx, my - 8 * sc * grow, 7 * sc * grow, rgb(0xfff4c0));
+        }
+        int a = clampi((int)((now - matchAt) * 255 / 400), 0, 255);
+        mText(fn.lit || !fn.at ? "IT'S LIT!" : "IT'S LIT! ON THE FIRE", 240, 360, mMix(M_BG, C_GOLD, a), MF_HEAD, 1);
+      }
+    } else if (thrownAt && now - thrownAt < 1600) {
       float t = (now - thrownAt) / 900.0f;
       if (t < 1) { k = thrownK; cy = 236 - 420 * t * t; s = 1 - 0.55f * t; heat = 1; drawWood(k, 240, cy, s, heat); }
       float a = clampi((int)((now - thrownAt) * 255 / 400), 0, 255);
@@ -310,7 +388,7 @@ struct LogPage : LScreen {
         mText("\xE2\x86\x92", 440, 222, M_DIM, MF_TITLE, 1);
         for (int i = 0; i < WOOD_N; i++) mDisc(240 - (WOOD_N - 1) * 9 + i * 18, 390, i == k ? 5 : 3, i == k ? C_WARM : M_FAINT);
         char hint[80];
-        snprintf(hint, sizeof(hint), "hold %d s: on the fire", lc.holdSecs);
+        snprintf(hint, sizeof(hint), "hold %d s: on the fire  ·  left button: a match", lc.holdSecs);
         mText(hint, 240, 414, C_DIMW, MF_SMALL, 1);
         snprintf(hint, sizeof(hint), "%s%s%s", lc.shake ? "shake: poke" : "", lc.shake && lc.blow ? "  ·  " : "", lc.blow ? "blow: fan the flames" : "");
         mText(hint, 240, 438, M_FAINT, MF_SMALL, 1);
@@ -625,9 +703,16 @@ static bool hook(int id, bool down) {
   if (down && !b.down) { b.down = true; b.at = now; }
   else if (!down && b.down) {
     b.down = false;
+    if (id == 0) {                                       // the left button: strike a match (also with the screen off)
+      if (!uiAwake()) uiWake();
+      activity();
+      for (int i = 0; i < 6 && uiCurrent() && uiCurrent() != page; i++) uiBack();
+      strike();
+      return true;
+    }
     if (!uiAwake()) { uiWake(); activity(); return true; }
     activity();
-    if (uiCurrent() == page) woodStep(id ? 1 : -1);
+    if (uiCurrent() == page) woodStep(1);                // the right one: the next piece of wood (swipe: either way)
   }
   return true;
 }

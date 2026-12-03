@@ -11,6 +11,12 @@ goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ER
 - **The woodpile:** swipe left / right or - / +: KINDLING, LOG, BIG LOG, PINE CONE, BIRCH, DRIFTWOOD, PAPER, XMAS TREE
   (the matrix's 8 kinds; each burns its own way).
 - **Shake** = POKE (`/fx?poke=1`): two jolts within 0.7 s (QMI8658), SHAKE 1-5. Also with the screen off.
+- **Matches** (1.5): the **left button** strikes a match on the matchbox (also with the screen off). It takes the
+  matrix's STRIKES (its FIREPLACE page > MATCHES, 1-6) before one can catch; from then on each strike catches with
+  its CATCHES chance. Lit, it flies to the fire: `/fx?light=1` (a cold fire starts small and grows; a burning one
+  flares). With ONLY A MATCH LIGHTS IT, wood on a cold fire just lies there until then. The right button: the next
+  piece of wood (swipe: either way).
+- **WIND** (1.5): a gauge under the fireplace line: how hard you blow now and which way the flames lean.
 - **Blow** into the microphones (`/fx?blow=1&s=S&d=D` every 0.25 s): the ES7210's two mics, deep wind rumble
   (under ~250 Hz) for half of 160 ms, over the background it learns (not while blowing: a long breath keeps
   counting); BLOW 1-5 sets where a soft breath starts. Wind is turbulence at each mic's own hole, so the two mics
