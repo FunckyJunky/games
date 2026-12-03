@@ -1,9 +1,9 @@
 {
   "name": "MUSIC STUDIO",
-  "elf": "156f631aced144c49ab0d7aad2909696e70f7b2b291ab890dd26f42153f1c42e",
-  "path": "/c3/apps/music/app.bin?v=8f5708ab",
-  "size": 1731920,
-  "md5": "8f5708ab67383da4b2dcbc98ba066bd8",
-  "notes": "",
-  "date": "2026-12-02T22:18Z"
+  "elf": "e8cc7d568fcde5de80e840e463c1e65d5acae1dd2fc772b425dbc79e927628ab",
+  "path": "/c3/apps/music/app.bin?v=f20ca207",
+  "size": 1741568,
+  "md5": "f20ca20708351bafff96fa8a82fba281",
+  "notes": "3D ONLY mode + the shape GENERATOR",
+  "date": "2026-12-03T16:12Z"
 }

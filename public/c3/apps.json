@@ -43,12 +43,13 @@
     {
       "id": "music",
       "name": "MUSIC STUDIO",
-      "desc": "The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 25 scenes on the beat, filters, a randomizer.",
+      "desc": "The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 3D ONLY mode with a shape GENERATOR (new 3D shapes from the song's name, on the beat), 26 scenes, filters, a randomizer.",
       "page": "http://music.local/",
-      "build": "156f631a",
-      "size": 1731920,
-      "date": "2026-12-02T22:18Z",
-      "sketch": "esp32/C3Music"
+      "build": "e8cc7d56",
+      "size": 1741568,
+      "date": "2026-12-03T16:12Z",
+      "sketch": "esp32/C3Music",
+      "notes": "3D ONLY mode + the shape GENERATOR"
     }
   ]
 }

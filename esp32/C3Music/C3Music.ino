@@ -1,4 +1,4 @@
-// C3APP: MUSIC STUDIO | The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 25 scenes on the beat, filters, a randomizer.
+// C3APP: MUSIC STUDIO | The LED matrix's music visualizer on a 16x16 panel (GPIO3): your iPhone's music over Bluetooth, 3D ONLY mode with a shape GENERATOR (new 3D shapes from the song's name, on the beat), 26 scenes, filters, a randomizer.
 // C3PAGE: http://music.local/
 // MUSIC STUDIO on the ESP32-C3 OLED board: the LED matrix's MUSIC (music.h, scenes3d.h, fx.h from the matrix3d sketch)
 // on a 16x16 WS2812B panel (DIN on GPIO3). What plays on your iPhone, as an effect extravaganza: pair the board once
@@ -67,7 +67,9 @@ void button(uint32_t now) {
   was = down;
   if (clicks && !down && now - upAt > 320) {
     if (clicks == 1) {
-      netLockTake(); apps.scene = (apps.scene + 1) % SC_N; uint8_t sc = apps.scene; netLockGive();
+      netLockTake(); uint8_t cur = apps.scene; netLockGive();
+      uint8_t sc = musNextScene(cur);                 // 3D ONLY: only the 3D scenes
+      netLockTake(); apps.scene = sc; netLockGive();
       appsSave();
       char m[32];
       snprintf(m, sizeof(m), "%s", SCENE_NAMES[sc]);
@@ -108,8 +110,8 @@ void drawOled(uint32_t now) {
     oled.drawStr(tx, 15, title[0] ? title : "(NO SONG)");
     if (tw > 72) oled.drawStr(tx + tw + 24, 15, title);
     oled.drawStr(0, 22, artist);
-    uint8_t sc = cfg.scene;
-    snprintf(l, sizeof(l), "%s", sc ? SCENE_NAMES[sc] : "AUTO");
+    uint8_t sc = mv.scene;                         // what's on the LEDs: the GENERATOR's shape by name
+    snprintf(l, sizeof(l), "%s", sc == SC_GEN || sc == 254 ? musGenName : sc < SC_N ? SCENE_NAMES[sc] : cfg.scene ? SCENE_NAMES[cfg.scene] : "AUTO");
     oled.drawStr(0, 29, l);
     if (bpm > 0.f) snprintf(l, sizeof(l), "%d BPM", (int)lroundf(bpm)); else strcpy(l, "TEMPO ?");
     oled.drawStr(44, 29, l);

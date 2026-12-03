@@ -62,6 +62,8 @@ a{color:#28c8f0}
 
 <div class="box">
   <h2>SCENE</h2>
+  <div class="chips" id="only3d"></div>
+  <div class="hint">3D ONLY: AUTO, the RANDOMIZER and the BOOT button only go through the 3D scenes, and AUTO comes back to the GENERATOR every other turn.</div>
   <div class="grid" id="scenes"></div>
   <div id="autobox">
     <h2 style="margin-top:12px">AUTO GOES THROUGH</h2>
@@ -168,20 +170,22 @@ a{color:#28c8f0}
 <script>
 const $ = id => document.getElementById(id);
 const SC = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR',
-  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES'];
+  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES', 'GENERATOR'];
+const SC3D = [2, 3, 4, 15, 16, 17, 18, 19, 26];   // 3D ONLY
 const SD = ['a new scene every few bars', 'particles fly into the letters', '3D letters turn on the beat', 'a 3D solid for each word',
   'letters fly at you', 'the names scroll, letters hop', 'rockets burst into letters', 'bars shaped by the letters',
   'mirrors: one per letter', 'an arm for every letter', 'the letters set the curves', 'the word rolls in: jackpot',
   'the letters burn', 'game of life, seeded by letters', 'a sweep a bar shows the letter',
   'neon hills, the letters raise them', 'a 4D cube folds on the beat', 'a DNA twist, a rung per letter', 'the word wraps a planet',
   'an electron for every letter', 'the tape runs as the song plays', 'the arm follows the song', 'spirographs that never repeat',
-  'quasicrystal waves, never the same', 'polygons whirl inward', 'a new automaton rule every bar'];
+  'quasicrystal waves, never the same', 'polygons whirl inward', 'a new automaton rule every bar',
+  'new 3D shapes from the song\'s name, morphing on the beat'];
 const FXN = ['HUE DRIFT', 'NEON', 'DUOTONE', 'THERMAL', 'INVERT', 'MIRROR', 'QUAD', 'PIXELS', 'GLITCH', 'SCANLINES',
   'TRAILS', 'ZOOM', 'SPIN', 'WOBBLE', 'FEEDBACK'];
 const ROUL = [0, 4, 8, 16];
 const RWN = ['SCENE', 'AUTO SET', 'COLOURS', 'ENERGY', 'PUNCH', 'SPEED', 'PULSE', 'RING', 'WORDS', 'LETTER PACE', 'FILTERS', 'BRIGHTNESS', 'REACTS TO'];
 const REV = [0, 8, 16, 32, 64];
-const SCL = [1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0, 2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2];   // 0 calm, 1 lively, 2 wild
+const SCL = [1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0, 2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1];   // 0 calm, 1 lively, 2 wild
 const scMask = f => { let b = 0; for (let i = 1; i < SC.length; i++) if (f(SCL[i])) b |= 1 << i; return b; };
 const PALS = ['SONG\'S OWN', 'RAINBOW', 'FIRE', 'OCEAN', 'NEON', 'FOREST', 'SUNSET', 'DOS', 'ICE'];
 const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED'];
@@ -205,6 +209,7 @@ SC.forEach((n, i) => {
   b.onclick = () => get('/mset?scene=' + i);
   $('scenes').appendChild(b);
 });
+chips('only3d', ['ALL SCENES', '3D ONLY'], i => get('/mset?only3d=' + i));
 chips('mask', SC.slice(1), i => get('/mset?mask=' + ((m.set.mask ^ (2 << i)) || (2 << i))));
 chips('shuffle', ['IN ORDER', 'SHUFFLED'], i => get('/mset?shuffle=' + i));
 chips('mpal', PALS, i => get('/mset?mpal=' + i));
@@ -252,8 +257,11 @@ function show(j) {
   $('vtxt').textContent = j.vol >= 0 ? Math.round(j.vol * 100) + '%' : '-';
   $('bpmt').textContent = Math.round(j.bpm);
   $('src').textContent = SRC[j.src] || '';
-  document.querySelectorAll('#scenes .tile').forEach((b, i) => { b.classList.toggle('on', j.scene == i); b.classList.toggle('live', j.now == i && j.scene == 0); });
-  $('nowsc').textContent = j.now >= 0 ? (j.scene == 0 ? 'AUTO · ' : '') + SC[j.now] : (j.app == 6 ? '...' : 'NOT ON THE LEDS');
+  const o3 = !!s.only3d;
+  document.querySelectorAll('#scenes .tile').forEach((b, i) => { b.classList.toggle('on', j.scene == i); b.classList.toggle('live', j.now == i && j.scene == 0);
+    b.style.opacity = o3 && i && !SC3D.includes(i) ? '.35' : ''; });
+  mark('only3d', i => (o3 ? 1 : 0) == i);
+  $('nowsc').textContent = j.now >= 0 ? (j.scene == 0 ? 'AUTO · ' : '') + SC[j.now] + (j.now == 26 && j.gen ? ' · ' + j.gen : '') : (j.app == 6 ? '...' : 'NOT ON THE LEDS');
   $('autobox').style.display = j.scene == 0 ? '' : 'none';
   mark('mask', i => s.mask & (2 << i));
   mark('shuffle', i => s.shuffle == i);

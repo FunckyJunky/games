@@ -30,6 +30,9 @@
 //    QUASI      waves from many directions add up to a quasicrystal that never repeats
 //    WHIRL      polygons inside polygons, each turned a little: spirals that keep changing
 //    RULES      a cellular automaton; the rule changes every bar, the letters seed it
+//    GENERATOR  new 3D shapes grown from the song's name, a new one every bar, morphing and pulsing on the beat
+//  3D ONLY (on by default): AUTO, the RANDOMIZER and the BOOT button only go through the 3D scenes (SPIN SHAPES
+//  TUNNEL SYNTHWAVE HYPERCUBE HELIX GLOBE ATOM GENERATOR), and AUTO comes back to the GENERATOR every other turn.
 //  FILTERS over every scene, stacked, on the music (fx.h): HUE DRIFT NEON DUOTONE THERMAL INVERT, MIRROR QUAD
 //  PIXELS GLITCH SCANLINES, TRAILS ZOOM SPIN WOBBLE FEEDBACK; ROULETTE picks other ones every few bars
 //  The RANDOMIZER: a new look for every song (and every few bars if wanted): what it may change, how wild, the
@@ -48,15 +51,18 @@
 enum { SC_AUTO, SC_SWARM, SC_SPIN, SC_SHAPES, SC_TUNNEL, SC_MARQUEE, SC_FIREWORKS, SC_EQ, SC_KALEIDO, SC_GALAXY,
        SC_WAVES, SC_SLOT, SC_FIRE, SC_LIFE, SC_RADAR,
        SC_SYNTH, SC_HYPER, SC_HELIX, SC_GLOBE, SC_ATOM, SC_CASSETTE, SC_VINYL, SC_SPIRO, SC_QUASI, SC_WHIRL, SC_RULES,   // scenes3d.h
+       SC_GEN,
        SC_N };
 const char *const SCENE_NAMES[SC_N] = { "AUTO", "SWARM", "SPIN", "SHAPES", "TUNNEL", "MARQUEE", "FIREWORKS", "EQUALIZER",
                                         "KALEIDO", "GALAXY", "WAVES", "SLOT", "FIRE TEXT", "LIFE", "RADAR",
                                         "SYNTHWAVE", "HYPERCUBE", "HELIX", "GLOBE", "ATOM", "CASSETTE", "VINYL", "SPIRO",
-                                        "QUASI", "WHIRL", "RULES" };
+                                        "QUASI", "WHIRL", "RULES", "GENERATOR" };
 static_assert(SC_RULES - SC_SYNTH + 1 == S3D_COUNT, "scenes3d.h: one scene each");
-static_assert(SC_N - 1 == 25, "apps.h keeps scene numbers up to 25 (argInt, appsSave)");
+static_assert(SC_N - 1 == 26, "scene numbers up to 26 (argInt, appsSave)");
 #define MUS_ALLMASK ((1u << SC_N) - 2u)                                 // every scene (not AUTO)
 #define MUS_NEWMASK (MUS_ALLMASK & ~((1u << SC_SYNTH) - 1u))            // the scenes that came with version 4
+#define MUS_3DMASK ((1u << SC_SPIN) | (1u << SC_SHAPES) | (1u << SC_TUNNEL) | (1u << SC_SYNTH) | (1u << SC_HYPER) | \
+                    (1u << SC_HELIX) | (1u << SC_GLOBE) | (1u << SC_ATOM) | (1u << SC_GEN))   // 3D ONLY
 
 struct MusicShared {
   uint8_t link;                         // 0 no Bluetooth in this build, 1 waiting for the iPhone, 2 connected (pairing), 3 ready
@@ -106,16 +112,19 @@ struct MusicSettings {
   uint8_t rmood;                        // 1 follow the song (its tempo and loudness), 2 the same song gets the same look
   uint8_t rfxch;                        // how many songs get filters (0 none - 10 all)
   uint8_t rfxmax;                       // filters at once, at most (1-4)
+  // (version 6)
+  uint8_t only3d;                       // 3D ONLY: AUTO, the RANDOMIZER and BOOT only pick the 3D scenes
 };
 // what the RANDOMIZER may change (rwhat)
 enum { RW_SCENE = 1, RW_AUTO = 2, RW_COLOURS = 4, RW_ENERGY = 8, RW_PUNCH = 16, RW_SPEED = 32, RW_PULSE = 64, RW_RING = 128,
        RW_WORDS = 256, RW_PACE = 512, RW_FILTERS = 1024, RW_BRIGHT = 2048, RW_REACT = 4096, RW_ALL = 8191 };
-#define MSET_VER 5
+#define MSET_VER 6
 #define MSET_V2_SIZE 20                 // version 2 had everything up to mask
 #define MSET_V3_SIZE 24                 // version 3 up to rnd (and a spare byte)
 #define MSET_V4_SIZE 28                 // version 4 up to fx
 const MusicSettings MSET_DEFAULT = { MSET_VER, 8, 0, 5, 6, 6, 5, 2, 1, 7, 0, 7, 30, MUS_ALLMASK, 0, 5, 0, 7, 6, 0, 0,
-                                     MUS_ALLMASK, RW_ALL & ~RW_BRIGHT, 0x7FFF, 0, 6, 1, 5, 2 };
+                                     MUS_ALLMASK, RW_ALL & ~RW_BRIGHT, 0x7FFF, 0, 6, 1, 5, 2, 1 };
+static_assert(sizeof(MusicSettings) == 44, "version 5 was 44 bytes: only3d fits in its padding (musLoadSets)");
 static_assert(offsetof(MusicSettings, pulse) == MSET_V2_SIZE, "version 2 settings must stay the first part");
 static_assert(offsetof(MusicSettings, famt) == MSET_V3_SIZE - 1 && offsetof(MusicSettings, freact) == MSET_V3_SIZE,
               "version 3 settings must stay the first part");
@@ -485,6 +494,9 @@ void musNudge(int dir) {
 #define MUS_NP 56                                     // SWARM's particles
 #define MUS_PP 64                                     // sparks, embers, the letters of the fireworks
 #define MUS_WMAX 12                                   // words at most
+#define GEN_U 12                                      // GENERATOR: a grid of 12 round x 6 along, or a curve of 72
+#define GEN_V 6
+#define GEN_N (GEN_U * GEN_V)
 struct MPt { float x, y, vx, vy, life, max; uint8_t kind, hue; };   // kind 0 a spark, 1 an ember (falls), 2 part of a letter (hangs)
 struct MusicView {
   MusicShared m;                                      // this frame's copies
@@ -524,6 +536,7 @@ struct MusicView {
     struct { uint8_t c[H][W], age[H][W], fade[H][W]; float acc; int seedStep; } life;
     struct { uint8_t blip[H][W]; float ang; } radar;
     S3DState s3;                                      // SYNTHWAVE ... RULES (scenes3d.h)
+    struct { float a[GEN_N][3], b[GEN_N][3]; float morph, ax, axT, ay; int32_t gen; uint8_t topoA, topoB, fam, styleA, styleB; } gen;
   } u;
 };
 MusicView &mv = *(MusicView *)appMem;                 // takes turns with ART and FIREPLACE (apps.h)
@@ -906,6 +919,226 @@ void drawShapes(float dt, float bright, bool wave) {
   for (int i = 0; i < SHP_NV[s]; i++) {
     float lum = (0.4f + 0.6f * clamp01((1.75f - vz[i]) / 3.5f)) * bright * (1.f + 0.6f * mv.kick);
     splat(vx[i], vy[i], cmix(mtone(i * 0.08f, lum), cmul(col(1, 1, 1), lum), 0.35f));
+  }
+}
+
+
+// ---------- GENERATOR: new 3D shapes from the song's name, on the beat ----------
+// Every bar (every 2 beats when it's loud) a new shape grows: the song's name and the word now seed it (the same song
+// always grows the same shapes), the word's length sets its symmetry, the loudness makes it spikier, the song's
+// progress more intricate. It morphs into the next one in 3/4 of a beat, pulses and flares on every beat, bursts
+// out every 4th shape. 8 kinds: SUPR (superformula), TORUS, KNOT (torus knot), LISA (3D Lissajous), URCHIN, SHELL,
+// BLOB, TWIST. Its name (e.g. KNOT 3:5) is on the OLED and the MUSIC STUDIO page.
+enum { GT_SPHERE, GT_TUBE, GT_LOOP, GT_LINE };        // a grid closed round and open along, closed both ways, a closed curve, an open one
+char musGenName[12] = "";
+static float genSf(float a, float m, float n1, float n2, float n3) {   // Gielis' superformula
+  float c = fabsf(cosf(m * a * 0.25f)), s = fabsf(sinf(m * a * 0.25f));
+  float t = powf(c + 1e-4f, n2) + powf(s + 1e-4f, n3);
+  return powf(t, -1.f / n1);
+}
+static int genGcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+// one shape: GEN_N points (the furthest 1 from the middle), how they join (GT_), its name
+static uint8_t genMake(uint32_t seed, int fam, int wlen, float wild, float grow, float (*p)[3], char *name) {
+  uint32_t h = seed;
+  auto rnd = [&h](int n) { h = hash32(h + 0x6D2B79F5u); return (int)(h % (uint32_t)n); };
+  auto rf = [&h]() { h = hash32(h + 0x6D2B79F5u); return (h & 0xFFFF) / 65536.f; };
+  const float GPI = 3.1415927f, GPI2 = 6.2831853f;
+  int sym = 2 + (wlen + rnd(3)) % 5;                  // the word's length: the symmetry (2-6)
+  uint8_t topo = GT_SPHERE;                           // grids: u round (th), v from pole to pole (ph); curves: i along
+  switch (fam) {
+    case 0: {                                         // SUPR: a superformula solid, spikier when loud
+      float m1 = sym + (grow > 0.6f ? 1.f : 0.f), m2 = 1 + rnd(4);
+      float n1 = 0.3f + (1.f - wild) * 1.1f + rf() * 0.4f, n2 = 0.5f + rf() * 1.5f, n3 = 0.5f + rf() * 1.5f;
+      for (int u = 0; u < GEN_U; u++) {
+        float th = u * GPI2 / GEN_U - GPI, r1 = genSf(th, m1, n1, n2, n3);
+        for (int v = 0; v < GEN_V; v++) {
+          float ph = ((v + 0.5f) / GEN_V - 0.5f) * GPI, r2 = genSf(ph, m2, n1, n2, n3);
+          float *q = p[u * GEN_V + v];
+          q[0] = r1 * cosf(th) * r2 * cosf(ph); q[1] = r1 * sinf(th) * r2 * cosf(ph); q[2] = r2 * sinf(ph);
+        }
+      }
+      snprintf(name, 12, "SUPR %d/%d", (int)m1, (int)m2);
+      break;
+    }
+    case 1: {                                         // TORUS: a ring with ripples, twisted
+      topo = GT_TUBE;
+      float rip = 0.15f + 0.35f * wild, tw = (float)rnd(3), lift = 0.6f * grow * (rf() - 0.5f);
+      for (int u = 0; u < GEN_U; u++)
+        for (int v = 0; v < GEN_V; v++) {
+          float th = u * GPI2 / GEN_U, ps = v * GPI2 / GEN_V + tw * th;
+          float r = 0.42f * (1.f + rip * sinf(sym * th));
+          float *q = p[u * GEN_V + v];
+          q[0] = (1.f + r * cosf(ps)) * cosf(th); q[1] = (1.f + r * cosf(ps)) * sinf(th); q[2] = r * sinf(ps) + lift * sinf(sym * th);
+        }
+      snprintf(name, 12, "TORUS %d", sym);
+      break;
+    }
+    case 2: {                                         // KNOT: a (p,q) torus knot
+      topo = GT_LOOP;
+      int a = 2 + rnd(3), b = 3 + 2 * rnd(3) + (grow > 0.5f ? 2 : 0);
+      while (genGcd(a, b) != 1) b++;
+      float dz = 0.6f + 0.8f * wild;
+      for (int i = 0; i < GEN_N; i++) {
+        float t = i * GPI2 / GEN_N, r = 2.f + cosf(b * t);
+        p[i][0] = r * cosf(a * t); p[i][1] = r * sinf(a * t); p[i][2] = -dz * sinf(b * t);
+      }
+      snprintf(name, 12, "KNOT %d:%d", a, b);
+      break;
+    }
+    case 3: {                                         // LISA: a 3D Lissajous figure
+      topo = GT_LOOP;
+      int a = 1 + rnd(4), b = 1 + rnd(5), c = 1 + (sym + rnd(4)) % 5;
+      if (a == b && b == c) c = c % 5 + 1;
+      float d1 = rf() * GPI, d2 = rf() * GPI;
+      for (int i = 0; i < GEN_N; i++) {
+        float t = i * GPI2 / GEN_N;
+        p[i][0] = sinf(a * t + d1); p[i][1] = sinf(b * t); p[i][2] = sinf(c * t + d2);
+      }
+      snprintf(name, 12, "LISA %d%d%d", a, b, c);
+      break;
+    }
+    case 4: {                                         // URCHIN: a ball with spikes, longer when loud
+      int n = 1 + rnd(3);
+      float sp = 0.45f + 0.6f * wild, sh = 2.f + rnd(3);
+      for (int u = 0; u < GEN_U; u++)
+        for (int v = 0; v < GEN_V; v++) {
+          float th = u * GPI2 / GEN_U, ph = ((v + 0.5f) / GEN_V - 0.5f) * GPI;
+          float r = 0.6f + sp * powf(fabsf(sinf(sym * th * 0.5f) * cosf(n * ph)), sh);
+          float *q = p[u * GEN_V + v];
+          q[0] = r * cosf(th) * cosf(ph); q[1] = r * sinf(th) * cosf(ph); q[2] = r * sinf(ph);
+        }
+      snprintf(name, 12, "URCHIN %d", sym);
+      break;
+    }
+    case 5: {                                         // SHELL: a conical spiral, growing out
+      topo = GT_LINE;
+      float turns = 2.f + rnd(3) + grow * 2.f, hz = 0.8f + rf() * 1.2f;
+      for (int i = 0; i < GEN_N; i++) {
+        float f = (float)i / (GEN_N - 1), t = f * turns * GPI2, r = (0.35f + 0.65f * f) * (1.f + 0.12f * sinf(sym * t));
+        p[i][0] = r * cosf(t); p[i][1] = r * sinf(t); p[i][2] = hz * (f - 0.5f) * (1.f + wild) + 0.3f * sinf(sym * t);
+      }
+      snprintf(name, 12, "SHELL %d", (int)turns);
+      break;
+    }
+    case 6: {                                         // BLOB: a ball with standing waves on it
+      int l = 1 + rnd(4);
+      float amp = 0.25f + 0.4f * wild, d = rf() * GPI2;
+      for (int u = 0; u < GEN_U; u++)
+        for (int v = 0; v < GEN_V; v++) {
+          float th = u * GPI2 / GEN_U, ph = ((v + 0.5f) / GEN_V - 0.5f) * GPI;
+          float r = 1.f + amp * cosf(l * ph * 2.f) * cosf(sym * th + d);
+          float *q = p[u * GEN_V + v];
+          q[0] = r * cosf(th) * cosf(ph); q[1] = r * sinf(th) * cosf(ph); q[2] = r * sinf(ph);
+        }
+      snprintf(name, 12, "BLOB %d/%d", l, sym);
+      break;
+    }
+    default: {                                        // TWIST: a twisted prism (a star when loud), tapering
+      int n = 3 + (sym + 1) % 4;
+      bool star = wild > 0.55f;
+      float tw = (0.5f + rf() * 1.5f) * GPI * (rnd(2) ? 1.f : -1.f), tap = 0.5f * grow;
+      for (int u = 0; u < GEN_U; u++)
+        for (int v = 0; v < GEN_V; v++) {
+          float th = u * GPI2 / GEN_U, z = (float)v / (GEN_V - 1) * 2.f - 1.f;
+          float seg = GPI2 / n, a = fmodf(th, seg) - seg * 0.5f, r = cosf(seg * 0.5f) / cosf(a);
+          if (star && (u & 1)) r *= 0.5f;
+          r *= 1.f - tap * z;
+          float t2 = th + tw * z * 0.5f;
+          float *q = p[u * GEN_V + v];
+          q[0] = r * cosf(t2); q[1] = r * sinf(t2); q[2] = z * 1.1f;
+        }
+      snprintf(name, 12, "TWIST %d", n);
+      break;
+    }
+  }
+  float mx = 1e-4f, c[3] = { 0, 0, 0 };
+  for (int i = 0; i < GEN_N; i++) for (int k = 0; k < 3; k++) c[k] += p[i][k] / GEN_N;   // in the middle
+  for (int i = 0; i < GEN_N; i++) {
+    float d = 0.f;
+    for (int k = 0; k < 3; k++) { p[i][k] -= c[k]; d += p[i][k] * p[i][k]; }
+    if (d > mx) mx = d;
+  }
+  float k = 1.f / sqrtf(mx);
+  for (int i = 0; i < GEN_N; i++) for (int j = 0; j < 3; j++) p[i][j] *= k;
+  return topo;
+}
+// the lines of a shape: style 1 the rings, 2 the lines along (both is too much on 16 x 16); curves: their line
+static void genLines(uint8_t topo, uint8_t style, const float *px, const float *py, const float *pz, float lum, float hue) {
+  auto line = [&](int i, int j) {
+    float dx = px[j] - px[i], dy = py[j] - py[i], len = sqrtf(dx * dx + dy * dy);
+    if (len < 1.f) return;
+    float fz = clamp01((1.f - (pz[i] + pz[j]) * 0.5f) * 0.5f), l = lum * (0.04f + 0.96f * fz * fz * sqrtf(fz));   // the back: dark
+    if (l < 0.01f) return;
+    int n = 1 + (int)(len * 0.8f);
+    Col c = mtone(hue + i * 0.006f, l);
+    for (int s = 1; s < n; s++) { float f = (float)s / n; splat(px[i] + dx * f, py[i] + dy * f, c); }
+  };
+  if (topo == GT_LOOP || topo == GT_LINE) {
+    for (int i = 0; i < GEN_N - 1; i++) line(i, i + 1);
+    if (topo == GT_LOOP) line(GEN_N - 1, 0);
+    return;
+  }
+  if (style & 1)
+    for (int u = 0; u < GEN_U; u++) for (int v = 0; v < GEN_V; v++) line(u * GEN_V + v, ((u + 1) % GEN_U) * GEN_V + v);
+  if (style & 2)
+    for (int u = 0; u < GEN_U; u++) {
+      for (int v = 0; v < GEN_V - 1; v++) line(u * GEN_V + v, u * GEN_V + v + 1);
+      if (topo == GT_TUBE) line(u * GEN_V + GEN_V - 1, u * GEN_V);
+    }
+}
+void drawGen(float dt, bool idle) {
+  auto &G = mv.u.gen;
+  float bpg = idle ? 1.f : (mv.energy > 1.35f ? 2.f : 4.f);   // beats a shape
+  double bf = idle ? mv.mt * 0.12 : mv.beatF;          // no song: a slow clock
+  int32_t g = (int32_t)floor(bf / bpg);
+  float wild = clamp01((mv.energy - 0.4f) / 1.4f), grow = idle ? 0.3f : mv.prog;
+  if (g != G.gen) {
+    bool first = G.gen == INT32_MIN;
+    for (int i = 0; i < GEN_N; i++)                   // from where it is now (also in the middle of a morph)
+      for (int k = 0; k < 3; k++) G.a[i][k] += (G.b[i][k] - G.a[i][k]) * G.morph;
+    if (G.morph > 0.5f) { G.topoA = G.topoB; G.styleA = G.styleB; }
+    uint32_t seed = hash32(mv.songHash ^ ((uint32_t)g * 2654435761u)) ^ (mv.nW && !idle ? mv.wHash[mv.wi] : 0u);
+    G.fam = (uint8_t)((G.fam + 1 + seed % 7u) % 8u);  // never the same kind twice in a row
+    G.topoB = genMake(seed, G.fam, mv.nW ? mv.wLen[mv.wi] : 5, wild, grow, G.b, musGenName);
+    G.styleB = (uint8_t)(1 + (seed >> 9) % 2u);
+    G.axT = 0.25f + ((seed >> 13) & 255) / 255.f * 0.9f;
+    if (first) { memcpy(G.a, G.b, sizeof(G.a)); G.topoA = G.topoB; G.styleA = G.styleB; G.ax = G.axT; }
+    G.gen = g;
+    G.morph = first ? 1.f : 0.f;
+    if (!idle && !first) musBurst(7.5f, 7.5f, 3 + (int)(4.f * mv.energy) + ((g & 3) == 0 ? 6 : 0), (g & 3) == 0 ? 7.f : 4.f, 0.5f, 0);
+  }
+  float into = (float)(bf - (double)g * bpg);         // beats into this shape
+  float mt = clamp01(into / (idle ? 0.6f : 0.75f));
+  if (G.morph < 1.f) G.morph = mt * mt * (3.f - 2.f * mt);
+  float kick = idle ? 0.f : fminf(mv.kick, 1.5f);
+  float burst = !idle && (g & 3) == 0 ? expf(-into * 2.5f) * 0.45f * fminf(mv.energy, 1.5f) : 0.f;   // every 4th: out
+  G.ay += dt * (idle ? 0.35f : 0.4f + mv.bpm / 60.f * 0.5f * mv.speedF * (0.5f + 0.4f * mv.energy + 1.4f * kick));
+  G.ax += (G.axT - G.ax) * fminf(1.f, dt * 1.5f);
+  float az = 0.3f * sinf(mv.mt * 0.27f);
+  float ca = cosf(G.ax), sa = sinf(G.ax), cb = cosf(G.ay), sb = sinf(G.ay), cc = cosf(az), scz = sinf(az);
+  float sc = 6.1f * (1.f + 0.17f * kick) * (1.f + burst);
+  float px[GEN_N], py[GEN_N], pz[GEN_N];
+  for (int i = 0; i < GEN_N; i++) {
+    float b = 1.f + 0.09f * kick * sinf(i * 1.7f + mv.mt * 4.f);   // it breathes on the beat
+    float x = (G.a[i][0] + (G.b[i][0] - G.a[i][0]) * G.morph) * b;
+    float y = (G.a[i][1] + (G.b[i][1] - G.a[i][1]) * G.morph) * b;
+    float z = (G.a[i][2] + (G.b[i][2] - G.a[i][2]) * G.morph) * b;
+    float x1 = x * cb + z * sb, z1 = -x * sb + z * cb;     // turn round y, then x, then z
+    float y1 = y * ca - z1 * sa, z2 = y * sa + z1 * ca;
+    float x2 = x1 * cc - y1 * scz, y2 = x1 * scz + y1 * cc;
+    float pp = 3.6f / (3.6f + z2);
+    px[i] = 7.5f + x2 * pp * sc;
+    py[i] = 7.5f + y2 * pp * sc;
+    pz[i] = z2;
+  }
+  float br = idle ? 0.45f : 1.f, hue = G.gen * 0.13f + mv.mt * 0.02f;
+  bool b2 = G.morph > 0.5f;
+  uint8_t tp = b2 ? G.topoB : G.topoA;
+  genLines(tp, b2 ? G.styleB : G.styleA, px, py, pz, (tp >= GT_LOOP ? 0.55f : 0.3f) * br, hue);
+  for (int i = 0; i < GEN_N; i++) {
+    float fz = clamp01((1.f - pz[i]) * 0.5f), l = (0.05f + 0.95f * fz * fz * sqrtf(fz)) * br * (0.8f + 0.7f * kick);
+    Col c = mtone(hue + i * 0.007f, l);
+    splat(px[i], py[i], cmix(c, cmul(col(1, 1, 1), l), 0.4f * fminf(kick, 1.f)));
   }
 }
 
@@ -1454,11 +1687,30 @@ void musFinish(float br, uint32_t now) {
 
 // ---------- the music app ----------
 // which scene AUTO shows now: a new one every few bars, each song starts on another one
+// the scenes to pick from: 3D ONLY keeps the 3D ones (all of them if none is left)
+uint32_t musPool(uint32_t m, bool only3d) {
+  m &= MUS_ALLMASK;
+  if (only3d) { m &= MUS_3DMASK; return m ? m : MUS_3DMASK; }
+  return m ? m : MUS_ALLMASK;
+}
+// the BOOT button's next scene: AUTO, then the scenes (3D ONLY: the 3D ones)
+uint8_t musNextScene(uint8_t cur) {
+  musLockTake();
+  bool o = msets.only3d;
+  musLockGive();
+  for (int k = 1; k <= SC_N; k++) {
+    uint8_t s = (uint8_t)((cur + k) % SC_N);
+    if (s == 0 || !o || (MUS_3DMASK >> s & 1u)) return s;
+  }
+  return 0;
+}
 uint8_t musAutoScene() {
   uint8_t list[SC_N];
   int n = 0;
-  for (int i = 1; i < SC_N; i++) if (mv.s.mask & (1u << i)) list[n++] = (uint8_t)i;
-  if (!n) for (int i = 1; i < SC_N; i++) list[n++] = (uint8_t)i;
+  uint32_t pool = musPool(mv.s.mask, mv.s.only3d);
+  bool gen = mv.s.only3d && (pool & (1u << SC_GEN)) && (pool & ~(1u << SC_GEN));
+  if (gen) pool &= ~(1u << SC_GEN);                   // 3D ONLY: the GENERATOR every other turn, the others between
+  for (int i = 1; i < SC_N; i++) if (pool & (1u << i)) list[n++] = (uint8_t)i;
   if (mv.s.shuffle) {                                 // this song's own order
     uint32_t h = mv.songHash;
     for (int i = n - 1; i > 0; i--) {
@@ -1468,6 +1720,7 @@ uint8_t musAutoScene() {
     }
   }
   int bars = mv.s.bars < 1 ? 1 : mv.s.bars, slot = mv.beatIdx / (4 * bars);
+  if (gen) { if (!(slot & 1)) return SC_GEN; slot >>= 1; }
   return list[(uint32_t)(slot + mv.songHash % (uint32_t)n) % (uint32_t)n];
 }
 void musSceneInit(uint8_t sc) {
@@ -1479,6 +1732,7 @@ void musSceneInit(uint8_t sc) {
   }
   if (sc == SC_LIFE) mv.u.life.seedStep = INT32_MIN;
   if (sc == SC_SLOT) mv.u.slot.stepWas = INT32_MIN;
+  if (sc == SC_GEN) mv.u.gen.gen = INT32_MIN;
   for (int i = 0; i < 20; i++) {
     if (sc == SC_GALAXY) { mv.sx[i] = 1.5f + frand() * 6.5f; mv.sy[i] = frand() * 6.2831853f; mv.sz[i] = 0.6f + frand() * 0.8f; }
     else mv.sz[i] = 0.f;                              // flying stars: from the start
@@ -1559,17 +1813,19 @@ void musicDraw(float t, float dt, uint32_t now) {
   if (mv.s.react & 2) hw += mv.prog * 0.2f;           // and the colours drift through the song
   mv.hueW += (hw - mv.hueW) * fminf(1.f, dt * 2.f);
 
-  if (!song) {                                        // linked, nothing playing: a slow shape
+  if (!song) {                                        // linked, nothing playing: the GENERATOR, slowly
     mv.beatF = 0.0;
     mv.beatIdx = 0;
     mv.kick = 0.f;
-    drawShapes(dt, 0.4f, false);
+    if (mv.scene != 254) { mv.scene = 254; musSceneInit(SC_GEN); }
+    drawGen(dt, true);
     musFxNow = 0;
     if (!note.on && (int32_t)(now - mv.idleNoteAt) >= 0) { mv.idleNoteAt = now + 60000; noteShow("PLAY SOME MUSIC ON YOUR iPhone"); }
     musFinish(br, now);
     return;
   }
-  uint8_t sc = cfg.scene && cfg.scene < SC_N ? cfg.scene : musAutoScene();
+  bool fixed = cfg.scene && cfg.scene < SC_N && (!mv.s.only3d || (MUS_3DMASK >> cfg.scene & 1u));
+  uint8_t sc = fixed ? cfg.scene : musAutoScene();
   if (sc != mv.scene) { mv.scene = sc; musSceneInit(sc); }
   mv.fade = clamp01(mv.fade + dt * 3.f);
   switch (sc) {
@@ -1587,6 +1843,7 @@ void musicDraw(float t, float dt, uint32_t now) {
     case SC_FIRE: drawFireText(dt); break;
     case SC_LIFE: drawLife(dt); break;
     case SC_RADAR: drawRadar(dt); break;
+    case SC_GEN: drawGen(dt, false); break;
     default: drawS3D(sc - SC_SYNTH, dt); break;
   }
   if (mv.prog > 0.93f && mv.m.duration > 30.f && mv.playing) {   // the finale: it sparkles
@@ -1634,7 +1891,7 @@ void musicDraw(float t, float dt, uint32_t now) {
 // The look before is kept for BACK (/mset?undo=1). Never changes the song announcement, coming on by itself, the
 // randomizer's own settings or (unless allowed) the brightness.
 static const uint8_t SC_LEVEL[SC_N] = { 1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0,   // 0 calm, 1 lively, 2 wild
-                                        2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2 };
+                                        2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1 };
 static const uint8_t FX_LEVEL[FX_COUNT] = { 0, 1, 0, 1, 2, 1, 1, 1, 2, 0, 0, 2, 2, 1, 1 };
 static const uint8_t PAL_LEVEL[9] = { 1, 2, 2, 0, 2, 0, 1, 1, 0 };   // SONG'S OWN RAINBOW FIRE OCEAN NEON FOREST SUNSET DOS ICE
 MusicSettings musUndoSets;                            // the look before the last random one (musLock)
@@ -1670,8 +1927,7 @@ void musRandomize(uint32_t seed) {
     int iv = (int)lroundf(v);
     return (uint8_t)(iv < lo ? lo : iv > hi ? hi : iv);
   };
-  uint32_t pool = s.rsc & MUS_ALLMASK;
-  if (!pool) pool = MUS_ALLMASK;
+  uint32_t pool = musPool(s.rsc, s.only3d);
   auto pickScene = [&]() -> uint8_t {
     float tot = 0.f;
     for (int i = 1; i < SC_N; i++) if (pool & (1u << i)) tot += fit(SC_LEVEL[i] * 0.5f);
@@ -1840,7 +2096,7 @@ void musClampSets(MusicSettings &s) {
   s.fx &= (1u << FX_COUNT) - 1u;
   s.rsc &= MUS_ALLMASK; s.rwhat &= RW_ALL; s.rfx &= (1u << FX_COUNT) - 1u;
   if (s.revery != 0 && s.revery != 8 && s.revery != 16 && s.revery != 32 && s.revery != 64) s.revery = 0;
-  lim(s.rwild, 1, 10); s.rmood &= 3; lim(s.rfxch, 0, 10); lim(s.rfxmax, 1, 4);
+  lim(s.rwild, 1, 10); s.rmood &= 3; lim(s.rfxch, 0, 10); lim(s.rfxmax, 1, 4); lim(s.only3d, 0, 1);
 }
 String musicJson() {
   MusicShared m;
@@ -1858,19 +2114,21 @@ String musicJson() {
   app = apps.app; scene = apps.scene; mpal = apps.mpal; mauto = apps.mauto;
   netLockGive();
   float bpm = musBpmKnown(m);
-  char b[900];
+  char b[1000];
   snprintf(b, sizeof(b),
            "{\"link\":%u,\"st\":%u,\"dur\":%.1f,\"pos\":%.1f,\"rate\":%.2f,\"bpm\":%.1f,\"src\":%u,\"vol\":%.2f,\"app\":%u,\"scene\":%u,"
            "\"now\":%d,\"mpal\":%u,\"mauto\":%s,\"fxl\":%u,\"set\":{\"bars\":%u,\"shuffle\":%u,\"bright\":%u,\"energy\":%u,\"punch\":%u,"
            "\"speed\":%u,\"ring\":%u,\"banner\":%u,\"words\":%u,\"pace\":%u,\"react\":%u,\"back\":%u,\"mask\":%lu,"
            "\"pulse\":%u,\"depth\":%u,\"rnd\":%u,\"fx\":%u,\"famt\":%u,\"freact\":%u,\"froul\":%u,"
-           "\"rsc\":%lu,\"rwhat\":%u,\"rfx\":%u,\"revery\":%u,\"rwild\":%u,\"rmood\":%u,\"rfxch\":%u,\"rfxmax\":%u},\"undo\":%s,",
+           "\"rsc\":%lu,\"rwhat\":%u,\"rfx\":%u,\"revery\":%u,\"rwild\":%u,\"rmood\":%u,\"rfxch\":%u,\"rfxmax\":%u,\"only3d\":%u},"
+           "\"undo\":%s,\"gen\":\"%s\",",
            m.link, m.state, m.duration, musPosAt(m, millis()), m.rate, bpm > 0.f ? bpm : 120.f, bpm > 0.f ? m.bpmSrc : 0,
            m.volume, app, scene, live && app == APP_MUSIC ? (int)nowSc : -1, mpal, mauto ? "true" : "false",
            live && app == APP_MUSIC ? (unsigned)musFxNow : 0u, s.bars, s.shuffle,
            s.bright, s.energy, s.punch, s.speed, s.ring, s.banner, s.words, s.pace, s.react, s.back, (unsigned long)s.mask,
            s.pulse, s.depth, s.rnd, (unsigned)s.fx, s.famt, s.freact, s.froul,
-           (unsigned long)s.rsc, (unsigned)s.rwhat, (unsigned)s.rfx, s.revery, s.rwild, s.rmood, s.rfxch, s.rfxmax, undo ? "true" : "false");
+           (unsigned long)s.rsc, (unsigned)s.rwhat, (unsigned)s.rfx, s.revery, s.rwild, s.rmood, s.rfxch, s.rfxmax, s.only3d,
+           undo ? "true" : "false", musGenName);
   String j = b;
   j += String("\"title\":\"") + jsonEscape(m.title) + "\",\"artist\":\"" + jsonEscape(m.artist) + "\",\"album\":\"" +
        jsonEscape(m.album) + "\",\"player\":\"" + jsonEscape(m.player) + "\"}";
@@ -1900,12 +2158,13 @@ void webMusicTempo() {                                // /mt?tap=1 | x=2 | x=h |
 // /mset?bars=&shuffle=&bright=&energy=&punch=&speed=&ring=&banner=&words=&pace=&react=&back=&mask=&pulse=&depth=&rnd=
 //       &fx=&famt=&freact=&froul= (the FILTERS)
 //       &rsc=&rwhat=&rfx=&revery=&rwild=&rmood=&rfxch=&rfxmax= (the RANDOMIZER) &undo=1 (BACK to the look before)
+//       &only3d=0|1 (3D ONLY)
 //       &reset=1 (all back to normal) &shake=1 (random settings now)
 //       &scene=&mpal=&mauto= (kept with the other apps' settings)
 void webMusicSet() {
   const char *const K[] = { "bars", "shuffle", "bright", "energy", "punch", "speed", "ring", "banner", "words", "pace", "react", "back",
                             "mask", "pulse", "depth", "rnd", "reset", "shake", "fx", "famt", "freact", "froul",
-                            "rsc", "rwhat", "rfx", "revery", "rwild", "rmood", "rfxch", "rfxmax" };
+                            "rsc", "rwhat", "rfx", "revery", "rwild", "rmood", "rfxch", "rfxmax", "only3d" };
   static uint32_t shakes = 0;
   if (reqHas("undo")) musUndo();
   if (reqHas("shake")) musRandomize(millis() ^ hash32(++shakes * 7919u + mus.trackRev));
@@ -1943,6 +2202,7 @@ void webMusicSet() {
     s.rmood = (uint8_t)argInt("rmood", 0, 3, s.rmood);
     s.rfxch = (uint8_t)argInt("rfxch", 0, 10, s.rfxch);
     s.rfxmax = (uint8_t)argInt("rfxmax", 1, 4, s.rfxmax);
+    s.only3d = (uint8_t)argInt("only3d", 0, 1, s.only3d);
     musClampSets(s);
     MusicSettings c = s;
     musLockGive();
@@ -1997,7 +2257,7 @@ void musLoadSets() {
     if (n == sizeof(MusicSettings) || n == MSET_V4_SIZE || n == MSET_V3_SIZE || n == MSET_V2_SIZE) {
       MusicSettings s = MSET_DEFAULT;
       prefs.getBytes("musx", &s, n);
-      bool ok = (s.ver == MSET_VER && n == sizeof(MusicSettings)) || (s.ver == 4 && n == MSET_V4_SIZE) ||
+      bool ok = ((s.ver == MSET_VER || s.ver == 5) && n == sizeof(MusicSettings)) || (s.ver == 4 && n == MSET_V4_SIZE) ||
                 (s.ver == 3 && n == MSET_V3_SIZE) || (s.ver == 2 && n == MSET_V2_SIZE);
       if (ok) {
         if (s.ver < 4) {
@@ -2008,6 +2268,7 @@ void musLoadSets() {
           s.rsc = MSET_DEFAULT.rsc; s.rwhat = MSET_DEFAULT.rwhat; s.rfx = MSET_DEFAULT.rfx; s.revery = MSET_DEFAULT.revery;
           s.rwild = MSET_DEFAULT.rwild; s.rmood = MSET_DEFAULT.rmood; s.rfxch = MSET_DEFAULT.rfxch; s.rfxmax = MSET_DEFAULT.rfxmax;
         }
+        if (s.ver < 6) s.only3d = MSET_DEFAULT.only3d;  // 3D ONLY starts on
         msets = s;
         msets.ver = MSET_VER;
       }
