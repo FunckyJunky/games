@@ -321,6 +321,17 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   track that plays; switches land on bar lines (`deckSync` in `barTick`). Melodic tracks from the other deck are
   shifted diatonically to the chord that is playing. KEEP MIX commits the blend, SUMMON B plays B with its key/BPM.
 - **Output**: compressor → limiter → soft ceiling (`outN`), so stacked FX don't clip.
+- **Screen saver** (`ss_*` parts of the script, settings `S.ss`): after `S.ss.wait` seconds with no touch (or START NOW
+  in PERFORM, or V) one show mixes every saver and visualizer of the site: the 16 ERROR-CUBE savers
+  (`public/cube/apps/savers.js`, run as-is through a canvas version of the cube API, one instance per layer), the
+  MUSIC-CUBE's 12 visualizers and 5 savers (ported from `esp32/MusicCube/src/music/vis.cpp`, with the ink buffer and
+  themes), the 11 LED-matrix scenes (ported from `esp32/C3Music/scenes3d.h`, drawn as a 16x16 LED panel), the 18
+  ERROR-DOS menu logos (the scene functions of `public/index.html`), the glasses SPECTRUM 3D view, the Sensor Deck
+  radar, the Jam Box neon floor and cube, and the 15 LED filters of `esp32/C3Music/fx.h` (canvas transforms, CSS
+  filters and a thermal map). MIX ALL: a background, an object layer and a filter change in turns on the bar line
+  (crossfades, a flash on new sections); ONE BY ONE: one piece at a time. Sound: an AnalyserNode on `outN` (32 log
+  bands, wave, VU) and the beat from the sequencer. The touch that wakes it is swallowed. If those sources change,
+  the copies here have to be regenerated (the build reads `savers.js` and the menu scenes straight from the repo).
 - **Skins**: `SKINS` in the script plus `[data-skin=...]` CSS blocks: opz, dos, cyber, news, retro.
 - Saved in localStorage `jambox.dos.v1` (old 4-track saves are upgraded on load by `normTracks`).
 
