@@ -277,7 +277,7 @@ setInterval(frame, 130);
 setInterval(() => { if (!document.hidden && !sliding) get('/fs'); }, 1000);
 get('/fs');
 
-$('light').onclick = () => { if (navigator.vibrate) navigator.vibrate([8, 60, 8, 60, 20]); get('/fx?light=1'); };
+$('light').onclick = () => { if (navigator.vibrate) navigator.vibrate([8, 60, 8, 60, 20]); get(s.ftype === undefined ? '/a?app=5' : '/fx?light=1').then(() => get('/fs')); };
 $('out').onclick = () => fetch('/stop', {cache: 'no-store'}).then(() => get('/fs'));
 $('poke').onclick = () => { get('/fx?poke=1'); crackBurst(10); if (navigator.vibrate) navigator.vibrate(20); };
 let blowT = null, blowAt = 0;
