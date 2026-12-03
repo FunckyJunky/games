@@ -16,7 +16,8 @@ goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ER
   its CATCHES chance. Lit, it flies to the fire: `/fx?light=1` (a cold fire starts small and grows; a burning one
   flares). With ONLY A MATCH LIGHTS IT, wood on a cold fire just lies there until then. The right button: the next
   piece of wood (swipe: either way).
-- **WIND** (1.5): a gauge under the fireplace line: how hard you blow now and which way the flames lean.
+- **BLOW** (1.5, named so from 1.6): a gauge under the fireplace line: how hard you blow now and which way the flames
+  lean; red text when it does not reach the fire (the matrix offline, no WiFi).
 - **Blow** into the microphones (`/fx?blow=1&s=S&d=D` every 0.25 s): the ES7210's two mics, deep wind rumble
   (under ~250 Hz) for half of 160 ms, over the background it learns (not while blowing: a long breath keeps
   counting); BLOW 1-5 sets where a soft breath starts. Wind is turbulence at each mic's own hole, so the two mics

@@ -9,7 +9,7 @@ struct LogCfg {
   char host[40] = "matrix3d.local";          // the fireplace: the matrix's name (.local) or its IP
   uint8_t holdSecs = 5;                      // hold a finger on the screen this long: the wood goes on (2..10)
   uint8_t shake = 3;                         // shake to poke: 0 off, 1 (hard shakes only) .. 5 (a little shake)
-  uint8_t blow = 3;                          // blow to fan the flames: 0 off, 1 (blow hard) .. 5 (a soft breath)
+  uint8_t blow = 3;                          // blow to flare up the fire: 0 off, 1 (blow hard) .. 5 (a soft breath)
   uint8_t offIdx = 1;                        // the screen goes off after OFF_S[offIdx] seconds
   uint8_t wood = 1;                          // the piece in your hand: 0..7, the fireplace's woodpile
   uint8_t sounds = 1;                        // crackle and whoosh on the cube

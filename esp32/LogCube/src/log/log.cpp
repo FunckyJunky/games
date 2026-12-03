@@ -316,10 +316,13 @@ struct LogPage : LScreen {
       int w = clampi(fn.fuel * 300 / 160, 0, 300);
       if (w > 4) mRound(54, 78, w, 6, 3, fireCol(200));
     }
-    // WIND: how hard you blow now, and which way the flames lean (the matrix bends them that way)
+    // BLOW: how hard you blow now, which way the flames lean (the matrix bends them that way), and whether it gets there
     if (lc.blow) {
       int y = 104, x0 = 130, x1 = 426, cx = (x0 + x1) / 2;
-      mText("WIND", 54, y - 10, wind > 0.05f ? C_WARM : M_DIM, MF_SMALL);
+      mText("BLOW", 54, y - 10, wind > 0.05f ? C_WARM : M_DIM, MF_SMALL);
+      bool reach = fn.link == FL_OK && (!fn.viaHf || fn.hfOnline);
+      if (wind > 0.05f && !reach)
+        mText(S.net != NET_UP ? "no WiFi: it doesn't reach the fire" : "the matrix is offline: it doesn't reach the fire", 240, y + 12, M_RED, MF_SMALL, 1);
       mRound(x0, y - 2, x1 - x0, 4, 2, M_FAINT);
       mRound(cx - 1, y - 7, 3, 14, 1, M_DIM);         // the middle: calm
       if (wind > 0.02f) {
@@ -390,7 +393,7 @@ struct LogPage : LScreen {
         char hint[80];
         snprintf(hint, sizeof(hint), "hold %d s: on the fire  ·  left button: a match", lc.holdSecs);
         mText(hint, 240, 414, C_DIMW, MF_SMALL, 1);
-        snprintf(hint, sizeof(hint), "%s%s%s", lc.shake ? "shake: poke" : "", lc.shake && lc.blow ? "  ·  " : "", lc.blow ? "blow: fan the flames" : "");
+        snprintf(hint, sizeof(hint), "%s%s%s", lc.shake ? "shake: poke" : "", lc.shake && lc.blow ? "  ·  " : "", lc.blow ? "blow into it: the fire flares up" : "");
         mText(hint, 240, 438, M_FAINT, MF_SMALL, 1);
       }
     }
@@ -549,7 +552,7 @@ struct WifiPage : LScreen {
 enum { R_VIA, R_STATUS, R_HFCODE, R_HFPW, R_HOST, R_HOLD, R_SHAKE, R_BLOW, R_SWAP, R_FIRESND, R_VOL, R_WAKE, R_OFF, R_LIGHT, R_SOUND,
        R_BRIGHT, R_WIFI, R_BIOS, R_POWER, R_ABOUT, N_ROWS };
 static const char* const ROW_NAME[N_ROWS] = {"Fireplace via", "Status", "Home Front code", "Home Front password",
-  "Matrix at home", "Hold time", "Shake to poke", "Blow to fan", "Flames bend",
+  "Matrix at home", "Hold time", "Shake to poke", "Blow sensitivity", "Flames bend",
   "Fire sounds", "Volume", "Wake with", "Screen off after", "Light up when used", "Button sounds", "Brightness", "WiFi",
   "Firmware menu", "Turn off", "LOG-CUBE"};
 static const char* const FIRESND[4] = {"Off", "Effects", "Crackle · screen on", "Crackle · always"};
