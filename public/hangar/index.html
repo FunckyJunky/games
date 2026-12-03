@@ -163,7 +163,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
   ribTex.repeat.set(0.25, 0.25);
   const shellMat = new THREE.MeshStandardMaterial({ map: ribTex, color: 0xd4d8dc, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
   const steel = new THREE.MeshStandardMaterial({ color: 0x5c636b, metalness: 0.6, roughness: 0.45 });
-  const concrete = new THREE.MeshStandardMaterial({ color: 0x9c9d98, roughness: 0.92 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x9c9d98, roughness: 0.92 }); concrete.userData.grime = [1.0, 0.9, 0.12, 0.003];
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false });
   const winMat = new THREE.MeshStandardMaterial({ color: 0x1c2630, emissive: 0xffe0a0, emissiveIntensity: 0, metalness: 0.5, roughness: 0.25 });
   function crescent(ro, ho, ri, hi) {   // a band in the shape of the arch: outer half ellipse (ro × ho), inner (ri × hi)
@@ -321,9 +321,13 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       g.fillStyle = 'rgba(150,156,162,.55)'; for (let i = 0; i <= n; i++) for (let k = 6; k < w; k += 16) { g.fillRect(i * s - 6, k, 3, 3); g.fillRect(k, i * s - 6, 3, 3); } });
     const tileM = new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide });
     // the livery: expedition red below the strake, white above, both on riveted panels
-    const paint = (base, line, rivet) => tex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      g.fillStyle = rivet; for (let x = 0; x <= w; x += 64) for (let y = 6; y < h; y += 12) { g.fillRect(x - 5, y, 2, 2); g.fillRect(x + 3, y, 2, 2); } });
-    const redM = new THREE.MeshStandardMaterial({ map: paint('#b3241c', 'rgba(70,10,8,.38)', 'rgba(60,8,6,.4)'), metalness: 0.18, roughness: 0.42, side: THREE.DoubleSide });
+    const paint = (base, line, rivet, drip = [60, 46, 30]) => tex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      g.fillStyle = rivet; for (let x = 0; x <= w; x += 64) for (let y = 6; y < h; y += 12) { g.fillRect(x - 5, y, 2, 2); g.fillRect(x + 3, y, 2, 2); }
+      const [r0, g0, b0] = drip; for (let x = 0; x <= w; x += 64) for (const sd of [-1, 1]) { const gr = g.createLinearGradient(x, 0, x + sd * 9, 0); gr.addColorStop(0, `rgba(${r0},${g0},${b0},.28)`); gr.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); g.fillStyle = gr; g.fillRect(Math.min(x, x + sd * 9), 0, 9, h); }   // grime in the seams
+      for (let k = 0; k < 70; k++) { const x = Math.random() * w, y0 = (Math.random() * 2 | 0) * 128 + Math.random() * 14, l = 16 + Math.random() * 100, a = 0.12 + Math.random() * 0.3;   // drips running down from them
+        const gr = g.createLinearGradient(0, y0, 0, y0 + l); gr.addColorStop(0, `rgba(${r0},${g0},${b0},${a})`); gr.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); g.fillStyle = gr; g.fillRect(x, y0, 1 + Math.random() * 2.5, l); }
+      for (let k = 0; k < 500; k++) { const d = Math.random() < 0.5; g.fillStyle = d ? `rgba(${r0},${g0},${b0},${0.1 + Math.random() * 0.25})` : 'rgba(255,255,255,.12)'; const sz = Math.random() < 0.9 ? 1.5 : 3 + Math.random() * 3; g.fillRect(Math.random() * w, Math.random() * h, sz, sz * (0.6 + Math.random())); } });   // specks and chips
+    const redM = new THREE.MeshStandardMaterial({ map: paint('#b3241c', 'rgba(70,10,8,.38)', 'rgba(60,8,6,.4)', [52, 18, 8]), metalness: 0.18, roughness: 0.42, side: THREE.DoubleSide });
     const whiteM = new THREE.MeshStandardMaterial({ map: paint('#eceeec', 'rgba(110,116,122,.3)', 'rgba(110,116,122,.35)'), metalness: 0.12, roughness: 0.38, side: THREE.DoubleSide });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.05, roughness: 0.85 });
     const orange = new THREE.MeshStandardMaterial({ color: 0xf0611f, metalness: 0.05, roughness: 0.55 });
@@ -366,7 +370,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     const beamM = new THREE.MeshStandardMaterial({ color: 0xd6d1c4, metalness: 0.2, roughness: 0.6 });
     const planks = tex(256, 256, (g, w, h) => { for (let x = 0; x < w; x += 32) { const k = 0.85 + 0.15 * Math.sin(x * 1.7); g.fillStyle = `rgb(${150 * k | 0},${112 * k | 0},${76 * k | 0})`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(40,28,18,.55)'; g.fillRect(x, 0, 2, h); const j = (x * 37) % h; g.fillRect(x, j, 32, 2); } });
     planks.repeat.set(0.5, 0.25);
-    const deckM = new THREE.MeshStandardMaterial({ map: planks, roughness: 0.62 });
+    const deckM = new THREE.MeshStandardMaterial({ map: planks, roughness: 0.62 }); deckM.userData.grime = [0.75, 1.0, 0.0, 0.003];
     const add = (m, shadow) => { if (shadow) m.castShadow = m.receiveShadow = true; zep.add(m); return m; };
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     const box = (w, h, d, mat, x, y, z, shadow) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), shadow); m.position.set(x, y, z); return m; };
@@ -818,7 +822,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     }
     /* ----- furnishing the upper deck (the request): room 1 the owner's cabin, room 2 the galley, and the lobby between them set out as a proper hall:
              its doors on one line, a sign over every way out, lockers, a bench and coat hooks, a plan of the deck, a clock ----- */
-    { const M = (c, r = 0.7, m = 0.05) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), F = D2;
+    { const M = (c, r = 0.7, m = 0.05) => { const t = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); t.userData.grime = [0.3, 0.8, 0.0, 0.0015]; return t; }, F = D2;   // (lived in, not rusty)
       const put = (g, mat, x, y, z, ry = 0, sh = true) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = sh; m.receiveShadow = true; zep.add(m); return m; };
       const B = (w, h, d, mat, x, y0, z, ry = 0, sh = true) => put(new THREE.BoxGeometry(w, h, d), mat, x, y0 + h / 2, z, ry, sh);   // standing on y0
       const RB = (w, h, d, r, mat, x, y0, z, ry = 0) => put(new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y0 + h / 2, z, ry);
@@ -1905,6 +1909,55 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
 
 /* ---------- the parts, for the tools ---------- */
 const H = earth.hangar, P = H.parts(), G = H.dims();
+/* ---------- weathering (the request: textured, weathered, gritty): every solid standard material on the airship and in the hall gets dirt in blotches,
+   streaks running down, rust where the streaks gather, grit, and a fine pitted surface, all worked out from where the fragment is (in the airship's own
+   frame, or the hall's), so it's different everywhere and doesn't depend on how a part was mapped; fine detail fades with distance ---------- */
+const GRIME = `
+float gHs(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+const mat3 gRot = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6);
+float gN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(mix(gHs(i), gHs(i + vec3(1, 0, 0)), f.x), mix(gHs(i + vec3(0, 1, 0)), gHs(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(gHs(i + vec3(0, 0, 1)), gHs(i + vec3(1, 0, 1)), f.x), mix(gHs(i + vec3(0, 1, 1)), gHs(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+void gCalc(vec3 p, out float dirt, out float fine, out float ht, out float rust) {
+  float big = gN(p * 0.35) * 0.65 + gN(gRot * p * 0.9 + 11.3) * 0.35, mid = gN(gRot * p * 2.3 + 3.7);
+  vec3 sp = vec3(p.x * 3.1, p.y * 0.22, p.z * 3.1); float st = gN(sp + 7.1) * 0.7 + gN(sp * 2.3 + 1.9) * 0.3;
+  float ff = 1.0 - smoothstep(0.008, 0.035, length(fwidth(p)));
+  fine = mix(0.5, gN(gRot * p * 31.0) * 0.6 + gN(gRot * (p * 67.0) + 5.3) * 0.4, ff);
+  dirt = clamp(smoothstep(0.42, 0.78, big) * 0.6 + smoothstep(0.55, 0.85, st) * 0.55 + (mid - 0.5) * 0.25, 0.0, 1.0);
+  rust = smoothstep(0.74, 0.88, st) * smoothstep(0.5, 0.7, big);
+  ht = (fine * 0.65 + mid * 0.35) * ff; }
+vec3 gBump(vec3 n, float h, float fd) { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1) * fd; vec3 gr = sign(det) * (hx * r1 + hy * r2); return normalize(abs(det) * n - gr); }
+`;
+const grimeFrame = { zep: { value: new THREE.Matrix4() }, hall: { value: new THREE.Matrix4() } };
+function weather(root, frame, dflt) {
+  const seen = new Set();
+  root.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) {
+    if (!m || seen.has(m) || !m.isMeshStandardMaterial || m.transparent || m.userData.noGrime) continue; seen.add(m);
+    const a = m.userData.grime || (m.map && m.map === P.zep.userData.lining || m.userData.interior ? [0.5, 0.9, 0.0, 0.003] : m.metalness >= 0.8 ? [0.7, 0.9, 0.4, 0.002] : dflt);
+    const amt = { value: new THREE.Vector4(...a) }, k0 = m.customProgramCacheKey(), obc = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { obc.call(m, sh, r); sh.uniforms.uGM = frame; sh.uniforms.uGA = amt;
+      sh.vertexShader = 'uniform mat4 uGM;\nvarying vec3 vGP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+  { vec4 gp = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    gp = instanceMatrix * gp;
+  #endif
+    vGP = (uGM * modelMatrix * gp).xyz; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uGA;\nvarying vec3 vGP;\n' + GRIME + 'void main() {')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  float gD, gF, gHt, gR; gCalc(vGP, gD, gF, gHt, gR);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.7, 0.63, 0.52), gD * uGA.x);
+  diffuseColor.rgb *= 1.0 + (gF - 0.5) * 0.3 * uGA.y;
+  float gBl = smoothstep(0.55, 0.85, gN(vGP * 0.5 + 21.7)) * uGA.x; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.45, 0.25))) * 1.15, gBl * 0.3);   // paint faded in patches
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.17, 0.07) * (0.7 + 0.6 * gF), gR * uGA.z * 0.75);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + gD * 0.3 * uGA.x + gR * 0.3 * uGA.z + (gF - 0.5) * 0.12 * uGA.y, 0.04, 1.0);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - gR * uGA.z * 0.8;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = gBump(normal, gHt * uGA.w, faceDirection);'); };
+    m.customProgramCacheKey = () => k0 + '|grime'; m.needsUpdate = true; } });
+}
+weather(P.zep, grimeFrame.zep, [1.0, 1.0, 0.7, 0.005]); weather(P.hall, grimeFrame.hall, [1.0, 1.0, 1.0, 0.004]);
+const grimeTick = () => { P.zep.updateMatrixWorld(); grimeFrame.zep.value.copy(P.zep.matrixWorld).invert(); P.hall.updateMatrixWorld(); grimeFrame.hall.value.copy(P.hall.matrixWorld).invert(); };
+grimeTick();
 P.hall.traverse(o => { if (o.isMesh) o.castShadow = false; });   // daylight reaches the airship: easier to see what you design
 const axis = () => { const b = S.hangar.bearing * D2R; return [Math.sin(b), -Math.cos(b)]; };
 const gondola = () => { const [ax, az] = axis(); return new THREE.Vector3(P.C.x + ax * G.GZ, G.D2 - 0.4, P.C.z + az * G.GZ); };
@@ -2049,7 +2102,7 @@ function frame(now) {
   if (S.mode === 'walk') walk(dt); else orbit.update();
   const t = gondola(); sunL.target.position.copy(t); sunL.position.copy(t).addScaledVector(sunDir, 200);
   if (now - infoT > 250) { infoT = now; $('#infoT').textContent = where(); ui(); }
-  renderer.render(scene, camera);
+  grimeTick(); renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 window.hangar = { S, H, P, G, player, camera, setMode, scene, renderer, earth, orbit };
