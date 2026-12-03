@@ -7,15 +7,19 @@ Everything happens in the games repo (github.com/FunckyJunky/games, error.blue d
 ## Settings (change these to change the paper)
 
 - **Language:** English. Plain, friendly, clear sentences for an adult who likes games. No jargon.
-- **News mix:** 7 stories, in this order of topics (the first story is the lead: the most important one of the day):
-  - **1 about the war in Ukraine** (`"cat": "UKRAINE"`): the most important development of the last day (diplomacy,
-    the front, attacks, aid). Factual and neutral, no graphic detail; its game is about facts (places, who said
-    what, dates), never about casualties.
-  - **2 world** (`WORLD`), **3 Netherlands** (`NETHERLANDS`: news, society, culture, weather, money).
-  - **1 tech** (`TECH`): technology, AI, internet, phones, chips (ASML!), space tech, gadgets; Dutch or world.
+- **News mix:** 18 stories, in this order of topics (the first story is the lead: the most important one of the day):
+  - **2 about the war in Ukraine** (`"cat": "UKRAINE"`): the most important development of the last day first
+    (diplomacy, the front, attacks, aid), then a second, different one (e.g. talks or aid when the first is an
+    attack). Factual and neutral, no graphic detail; their games are about facts (places, who said what, dates),
+    never about casualties.
+  - **5 world** (`WORLD`), **8 Netherlands** (`NETHERLANDS`: news, society, culture, weather, money, transport).
+  - **3 tech** (`TECH`): technology, AI, internet, phones, chips (ASML!), space tech, gadgets; Dutch or world.
   - **No sport.** Never a sport story (the checker refuses `SPORT`).
-  At least one story that is light or good news. Only things that happened or were reported in the **last 24-36
-  hours**.
+  At least three stories that are light or good news. Only things that happened or were reported in the **last
+  24-36 hours**. Every story is its own news item: don't split one event into several stories.
+  **18 is the most the cube can hold:** NEWS-CUBE saves every story's voice (mp3) and picture on its drive C: (9.9 MB),
+  and during the morning download yesterday's files are still there. Don't go above 18 (the checker refuses more)
+  unless the firmware first deletes yesterday's files before downloading.
 - **Weather place:** Mühlenfließ, Brandenburg, Germany: `"place": {"name": "Mühlenfließ", "lat": 52.149, "lon": 12.846}`
   (the cube gets the weather itself from /api/news/weather; you only write the place).
 - **Things to learn:** 3 surprising, true, checkable facts (science, nature, space, history, the human body, Dutch or
@@ -36,7 +40,10 @@ DATE=$(TZ=Europe/Berlin date +%F)                 # today's paper
 Read the last 14 papers' names and game names so you don't repeat them:
 `python3 -c "import json;[print(x['date'],x['game'],'|',x['hello']) for x in json.load(open('public/news/days/index.json'))[:14]]"`
 
-## 2. Find today's news (10 min)
+## 2. Find today's news (15-20 min)
+
+18 stories is a lot to find before 06:00: search and fetch in parallel (several searches at once, or helpers for
+Ukraine, world, the Netherlands and tech at the same time), and start writing while the last checks come in.
 
 - Netherlands: WebFetch `https://nltimes.nl/` (it lists headlines with times) and `https://www.dutchnews.nl/`; search
   for details of the stories you pick.
@@ -78,7 +85,8 @@ example. The fields:
 train car house building people music food animal book energy bolt law ship plane fire water peace ice snow game question.
 `nl` is a waving Dutch flag.
 
-**The 6 kinds of story game** (use at least 4 different kinds for the 6 stories; the answer must come from the story):
+**The 6 kinds of story game** (use at least 5 different kinds for the 18 stories, no kind more than 5 times; the answer
+must come from the story):
 
 | type | data | the player |
 |---|---|---|
@@ -166,5 +174,5 @@ Wait for the Cloudflare check to be `completed success` (poll every 30 s, up to 
 
 ## At the end
 
-Finish with a short message: the date, the 6 headlines, the 3 things to learn, the game's name, whether it's live on
+Finish with a short message: the date, the 18 headlines, the 3 things to learn, the game's name, whether it's live on
 error.blue (and the Cloudflare result).

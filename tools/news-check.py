@@ -138,7 +138,9 @@ def check_pack(date):
     if not isinstance(pl.get('lat'), (int, float)) or not isinstance(pl.get('lon'), (int, float)): err('place needs lat and lon')
     lines('hello', d.get('hello'), 28, 2)
     news, learn = d.get('news') or [], d.get('learn') or []
-    if not 4 <= len(news) <= 8: err(f'{len(news)} news stories (4-8)')
+    # 18 at most: NEWS-CUBE keeps every story's voice (mp3) and picture on its drive C: (9.9 MB), two days at once
+    # during the morning download. More needs a firmware change first (delete yesterday's files before downloading).
+    if not 4 <= len(news) <= 18: err(f'{len(news)} news stories (4-18)')
     if not 1 <= len(learn) <= 4: err(f'{len(learn)} things to learn (1-4)')
     ids = [x.get('id') for x in news + learn]
     if len(set(ids)) != len(ids): err('ids must be unique')
@@ -153,6 +155,7 @@ def check_pack(date):
         if c not in cats: warn(f'no {c} story')
     types = [x.get('game', {}).get('type') for x in news]
     if len(news) >= 4 and len(set(types)) < 3: warn('the stories use fewer than 3 kinds of game: mix them')
+    elif len(news) >= 12 and len(set(types)) < 5: warn('the stories use fewer than 5 kinds of game: mix them')
     g = d.get('game')
     if not g: err('no game of the day')
     else:
