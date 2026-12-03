@@ -321,6 +321,13 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   track that plays; switches land on bar lines (`deckSync` in `barTick`). Melodic tracks from the other deck are
   shifted diatonically to the chord that is playing. KEEP MIX commits the blend, SUMMON B plays B with its key/BPM.
 - **Output**: compressor → limiter → soft ceiling (`outN`), so stacked FX don't clip.
+- **Portrait phone** (`ui5` part, `M3`, class `m3d` on `<html>` when `(max-width:760px) and (orientation:portrait)`):
+  the header and the workflow bar hide and six panels (SONG, PATTERN, SOUND, ENGINE, PERFORM, SETUPS) sit on a
+  turning 3D cube. Swipe sideways to turn it (the old panel is cloned onto the face that turns away), scroll each
+  panel up and down. A thumb bar at the bottom has the six panels and, on PATTERN and SOUND, the five tracks. SONG
+  holds tempo, swing, key, scale, skin, the header screen (moved in by `vzIn`/`vzHome`) and every track with mute.
+  Swipes are ignored on controls that drag or scroll sideways (`NOSWIPE`). The page carries its own
+  `[data-errordos-back]` link, so `/lib/appback.js` adds no floating button over the thumb bar.
 - **Screen saver** (`ss_*` parts of the script, settings `S.ss`): after `S.ss.wait` seconds with no touch (or START NOW
   in PERFORM, or V) one show mixes every saver and visualizer of the site: the 16 ERROR-CUBE savers
   (`public/cube/apps/savers.js`, run as-is through a canvas version of the cube API, one instance per layer), the

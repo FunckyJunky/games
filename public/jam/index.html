@@ -227,6 +227,49 @@ input[type=range]{width:100%;accent-color:var(--tc);height:30px;margin:0}
  .dw{width:58px;height:58px}.mini .dw{width:48px;height:48px}.cpick{grid-template-columns:repeat(4,minmax(0,1fr))}
  .tec{grid-template-columns:minmax(0,1fr)}.fds{gap:3px}.fdt{height:150px}.fd span{font-size:9.5px}.fd em{font-size:10px}.pads16,.tp8{gap:7px}.pad{min-height:62px;padding:8px 7px}.pad b{font-size:10px;letter-spacing:0}#stat{display:none}
  .trow{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.trow .jam{grid-column:1/-1}.trow .k{font-size:12px;padding:8px 4px}.legend{grid-template-columns:minmax(0,1fr)}.prw{grid-template-columns:minmax(0,1fr)}}
+/* ---------- portrait phone: the 3D panel cube ---------- */
+#m3b{display:none}
+html.m3d,html.m3d body{height:100%;overflow:hidden;overscroll-behavior:none}
+.m3d body{padding:0}
+html.m3d .dev{max-width:none;height:100vh;height:100dvh;padding:0;margin:0;display:flex;flex-direction:column;overflow:hidden}html.m3d[data-skin=retro] .dev{padding:0 12px}html.m3d[data-skin=retro] .k{font-size:11px}
+.m3d .sb{position:relative;flex:none;margin:0;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
+.m3d .pk{width:48px;height:48px}.m3d .pk svg{width:20px;height:20px}
+.m3d .ts{min-height:48px;padding:5px 10px;gap:2px;min-width:0}.m3d .ts .l1{font-size:11px;gap:8px}.m3d #stat{display:none}.m3d .ts .l2{font-size:12px;line-height:1.25}
+.m3d .sb>.k.sm{padding:6px 9px;font-size:11px;min-height:40px;letter-spacing:.04em}
+.m3d .hd,.m3d #flow,.m3d .foot{display:none}
+.m3d #stage{position:relative;flex:1;min-height:0;perspective:1000px;perspective-origin:50% 40%;overflow:hidden}
+.m3d #main,.m3d .m3g{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px calc(10px + env(safe-area-inset-right)) 28px calc(10px + env(safe-area-inset-left));touch-action:pan-y;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+.m3d .m3g{pointer-events:none;z-index:1}
+.m3d #main>.panel{border-radius:22px;padding:16px 14px 20px}
+.m3d .pnh h2{font-size:24px}.m3d .pnh .sub{font-size:14px}
+.m3d .k{min-height:44px}.m3d .k.sm{min-height:40px}.m3d .seg button{min-height:38px;padding:4px 12px}
+.m3d .pnav{position:sticky;top:-10px;z-index:6;margin:-4px -14px 6px;padding:12px 14px 10px;background:var(--panel);box-shadow:0 10px 14px -12px rgba(0,0,0,.5)}
+.m3d .pgrid>.mod,.m3d .mod{scroll-margin-top:72px}
+.m3d .toast{bottom:calc(132px + env(safe-area-inset-bottom))}
+.m3d #m3b{display:grid;gap:6px;flex:none;padding:6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));background:var(--dev);box-shadow:0 -1px 0 var(--line),0 -10px 24px -16px rgba(0,0,0,.6);position:relative;z-index:20}
+.m3k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.m3k.hide{display:none}
+.m3k .m3c{min-height:40px;padding:4px 4px;font-size:11px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-transform:uppercase}
+.m3c i{width:9px;height:9px;border-radius:50%;background:var(--tc);flex:none;opacity:.45}.m3c.on i{background:currentColor}.m3c.mu{opacity:.45;text-decoration:line-through}
+.m3tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.m3tab{border:0;background:none;color:var(--mute);display:grid;justify-items:center;gap:3px;padding:6px 0 4px;border-radius:12px;min-height:54px;font:700 9.5px var(--f);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.m3tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.m3tab svg .f{fill:currentColor}
+.m3tab span{max-width:100%;overflow:hidden;text-overflow:clip}
+.m3tab.on{color:var(--ink);background:color-mix(in srgb,var(--tc) 24%,transparent);box-shadow:inset 0 -3px 0 var(--tc)}
+/* the SONG panel */
+.vzslot{margin:14px 0 6px}.vzslot .vz{height:96px;width:100%}
+.m3top{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;justify-content:flex-start;margin:10px 0 18px}.m3top .sel{flex:1 1 130px}.m3top .sel select{width:100%;min-height:46px}
+.m3rows{display:grid;gap:8px}
+.m3r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--dev);border-radius:16px;padding:8px}
+.m3rn{border:0;background:none;color:var(--ink);text-align:left;display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:10px;align-items:center;padding:4px 2px;min-height:48px;font:inherit}
+.m3rn i{grid-row:span 2;width:14px;height:36px;border-radius:7px;background:var(--tc)}.m3rn b{font:800 17px var(--f)}.m3rn small{font:600 11.5px var(--m);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3r.mu{opacity:.55}.m3mu.on{background:var(--tc);color:#111}
+.m3home{margin-top:14px;width:100%;text-decoration:none;font-size:13px}
+.m3q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.m3q .k{font-size:12px;padding:8px 6px;gap:6px}.m3q .k svg{width:18px;height:18px}
+[data-skin=dos] .m3c{font-size:15px;font-weight:400;border-radius:0}[data-skin=dos] .m3tab{font-size:13px;letter-spacing:0;font-weight:400;border-radius:0}
+.edb{display:inline-block;margin-top:6px;font:600 13px var(--m);color:var(--mute);text-decoration:none;letter-spacing:.06em}.edb[hidden]{display:none}[data-skin=dos] .m3tab.on{background:#00aaaa;color:#000}[data-skin=dos] .m3r,[data-skin=dos] .m3c{border-radius:0}
+[data-skin=retro] .m3tab{font-family:'Inter Tight',sans-serif}[data-skin=retro] .m3c{font-family:'Inter Tight',sans-serif}
+[data-skin=news] .m3tab{font-style:italic;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.m3d #main,.m3d .m3g{will-change:auto}}
 /* screen saver */
 #ss{position:fixed;inset:0;z-index:300;background:#000;opacity:0;transition:opacity .7s;cursor:none;touch-action:none}#ss.on{opacity:1}#ss[hidden]{display:none}
 #ss canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ssc{image-rendering:auto}
@@ -490,11 +533,12 @@ input[type=range]{width:100%;accent-color:var(--tc);height:30px;margin:0}
  <div class="sb"><button class="pk" id="playb" data-act="play" aria-label="Play" data-h="PLAY / STOP: start or stop the jam. The space bar works too."></button>
   <div class="scr ts"><div class="l1"><span id="where">DRUMS › PATTERN</span><span id="stat"></span><span id="pos">STOPPED</span></div><div class="l2" id="help">Pick a track, build its pattern, shape its sound, then perform. Touch any control and this screen explains it.</div></div>
   <button class="k sm" data-act="qsave" data-h="SAVE: store the whole jam as a setup you can summon or mix in later. S on a keyboard.">SAVE</button><button class="k sm" data-act="undo" data-h="UNDO: step back. Z on a keyboard does the same.">UNDO</button></div>
- <header class="hd"><div class="brand"><h1>JAM<span>–</span>BOX</h1><p>5-track groove station · sing it, roll it, mix it live</p></div>
+ <header class="hd"><div class="brand"><h1>JAM<span>–</span>BOX</h1><p>5-track groove station · sing it, roll it, mix it live</p><a class="edb" href="/" data-errordos-back hidden>‹ ERROR-DOS</a></div>
   <div class="scr vz" data-h="SCREEN: the 16 step lights, live track levels and the 3D cube, which pulses with the kick."><canvas id="viz"></canvas></div>
   <div class="top" id="top"></div></header>
  <nav class="flow" id="flow" aria-label="Workflow"></nav>
- <main id="main"></main>
+ <div id="stage"><main id="main"></main></div>
+ <nav id="m3b" aria-label="Panels"></nav>
  <p class="foot">Every note is stored as a step of the scale, so changing the key or scale re-tunes the whole jam. Everything is saved in this browser.</p>
 </div>
 <div class="ov" id="ov" hidden><div class="ovd"><h3>MIC INPUT</h3>
@@ -1391,24 +1435,26 @@ const TIPS={lead2:'Melody 2 is a second voice that answers, harmonises or pads u
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
 function help(t){const el=$('#help');if(el&&t)el.textContent=t}
 function updStat(){const s=$('#stat');if(s)s.textContent=`${KEYS[S.key]} ${SCN[S.scale].toUpperCase()} · ${S.bpm} BPM`}
-function updWhere(){const w=$('#where');if(w)w.textContent=U.view==='track'?`${TR[U.t].name.toUpperCase()} › ${U.mode==='seq'?'PATTERN':'SOUND'}`:U.view==='engine'?'ENGINE':U.view==='setups'?'SETUPS':'PERFORM'}
+function updWhere(){const w=$('#where');if(w)w.textContent=U.view==='song'?'SONG':U.view==='track'&&M3.on?TR[U.t].name.toUpperCase():U.view==='track'?`${TR[U.t].name.toUpperCase()} › ${U.mode==='seq'?'PATTERN':'SOUND'}`:U.view==='engine'?'ENGINE':U.view==='setups'?'SETUPS':'PERFORM'}
 function updPlay(){const b=$('#playb');if(b){b.classList.toggle('on',playing);b.innerHTML=playing?ICON.stop:ICON.play;b.setAttribute('aria-label',playing?'Stop':'Play')}}
 const curCol=()=>U.view==='perform'?PCOL:U.view==='engine'?ECOL:U.view==='setups'?DCOL[2]:COL[U.t];
 function renderAll(){document.documentElement.style.setProperty('--tc',curCol());updStat();updWhere();updPlay();renderTop();renderNav();renderMain()}
-function renderTop(){$('#top').innerHTML=`${dial('g:bpm',0)}${dial('g:swing',1)}
+function renderTop(){$('#top').innerHTML=topHTML();$$('#top .dl').forEach(el=>drawKnob(el))}
+function topHTML(){return`${dial('g:bpm',0)}${dial('g:swing',1)}
  <label class="sel" data-h="KEY: the root note of the whole jam. Every track follows it.">KEY<select data-in="key">${KEYS.map((k,i)=>`<option value="${i}"${S.key===i?' selected':''}>${k}</option>`).join('')}</select></label>
  <label class="sel" data-h="SCALE: the set of notes everything snaps to. Minor is moody, Major is happy, and Dorian or Mixolydian sit in between.">SCALE<select data-in="scale">${Object.keys(SCALES).map(k=>`<option value="${k}"${S.scale===k?' selected':''}>${SCN[k]}</option>`).join('')}</select></label>
- <label class="sel" data-h="SKIN: the whole look of the instrument. OP-Z, DOS, Cyberpunk, Newspaper or Retro Synth. K cycles through them.">SKIN<select data-in="skin">${Object.entries(SKINS).map(([k,v])=>`<option value="${k}"${skin()===k?' selected':''}>${v.n}</option>`).join('')}</select></label>`;$$('#top .dl').forEach(el=>drawKnob(el))}
-function renderNav(){const tv=U.view==='track';
+ <label class="sel" data-h="SKIN: the whole look of the instrument. OP-Z, DOS, Cyberpunk, Newspaper or Retro Synth. K cycles through them.">SKIN<select data-in="skin">${Object.entries(SKINS).map(([k,v])=>`<option value="${k}"${skin()===k?' selected':''}>${v.n}</option>`).join('')}</select></label>`}
+function renderNav(){if(M3.on){m3Bar();leds=$$('#m3b .m3c i');return}const tv=U.view==='track';
  $('#flow').innerHTML=`<div class="fg"><span class="fn"><b>1</b>PICK A TRACK</span><div class="ks4">${TR.map((t,i)=>`<div class="k trk${tv&&U.t===i?' on':''}${S.tracks[i].mute?' mu':''}" style="--tc:${COL[i]}" data-act="track" data-v="${i}" role="button" tabindex="0" data-h="${t.name.toUpperCase()}: tap to edit this track. M mutes it."><span class="led"></span><b><span class="nl">${t.name}</span><span class="ns">${t.name.replace('Melody','Mel')}</span></b><button class="mb${S.tracks[i].mute?' on':''}" data-act="mute" data-v="${i}" aria-label="Mute ${t.name}">M</button></div>`).join('')}</div></div>
  <i class="arr" aria-hidden="true"></i>
  <div class="fg"><span class="fn"><b>2</b>BUILD IT</span><div class="ks2"><button class="k${tv&&U.mode==='seq'?' on':''}" data-act="mode" data-v="seq" data-h="PATTERN: draw, sing or roll the notes of the selected track.">PATTERN</button><button class="k${tv&&U.mode==='snd'?' on':''}" data-act="mode" data-v="snd" data-h="SOUND: shape the synth or drum kit, one page of four dials at a time.">SOUND</button></div></div>
  <i class="arr" aria-hidden="true"></i>
  <div class="fg"><span class="fn"><b>3</b>RUN THE SHOW</span><div class="ks3"><button class="k${U.view==='engine'?' on':''}" style="--tc:${ECOL}" data-act="view" data-v="engine" data-h="ENGINE: the global random engine that conducts all five track engines.">ENGINE</button><button class="k${U.view==='perform'?' on':''}" style="--tc:${PCOL}" data-act="view" data-v="perform" data-h="PERFORM: XY pad, nine macros, 24 punch-in effects, transitions, setup decks, melody mix and harmony.">PERFORM</button><button class="k${U.view==='setups'?' on':''}" style="--tc:${DCOL[2]}" data-act="view" data-v="setups" data-h="SETUPS: save the whole jam, summon saved setups or load them onto deck B to mix live.">SETUPS</button></div></div>`;
  leds=$$('#flow .trk .led')}
-function renderMain(){const m=$('#main');m.classList.remove('anim');if(anim){void m.offsetWidth;m.classList.add('anim');anim=false}
- U.view==='perform'?renderPerf():U.view==='engine'?renderEngine():U.view==='setups'?renderSetups():renderTrack()}
-function go(view,t,mode){U.view=view;if(t!=null){U.t=t;U.bar=0}if(mode)U.mode=mode;anim=true;document.documentElement.style.setProperty('--tc',curCol());updWhere();renderNav();renderMain();window.scrollTo({top:Math.min(window.scrollY,$('#flow').offsetTop-80),behavior:'smooth'})}
+function renderMain(){const m=$('#main');vzHome();if(!M3.on&&U.view==='song')U.view='track';m.classList.remove('anim');if(anim&&!M3.on){void m.offsetWidth;m.classList.add('anim')}anim=false;
+ U.view==='song'?renderSong():U.view==='perform'?renderPerf():U.view==='engine'?renderEngine():U.view==='setups'?renderSetups():renderTrack()}
+function go(view,t,mode){if(M3.on&&!M3.busy){if(t!=null){U.t=t;U.bar=0}const f=faceFor(view,mode||(view==='track'?U.mode:null));if(f!==M3.face){m3Go(f);return}}
+ U.view=view;if(t!=null){U.t=t;U.bar=0}if(mode)U.mode=mode;anim=true;document.documentElement.style.setProperty('--tc',curCol());updWhere();renderNav();renderMain();if(!M3.on)window.scrollTo({top:Math.min(window.scrollY,$('#flow').offsetTop-80),behavior:'smooth'})}
 
 /* track view */
 function engStrip(i){const r=S.tracks[i].rnd;return`<div class="es"><div class="esh"><h3>${ICON.dice} RANDOM ENGINE</h3><span class="sub">${r.lock?'Locked: the global engine and transitions skip this track.':r.link?'CHANGE is linked to the global engine.':'This track uses its own CHANGE.'}</span></div>
@@ -1673,6 +1719,63 @@ function drawNP(){const cv=$('#np');if(!cv)return;const f=fitCv(cv);if(!f)return
  c.strokeStyle=npd.on?SKC.xcube:PCOL;c.lineWidth=3*d;c.beginPath();c.arc(px,py,(npd.on?15:11)*d,0,7);c.stroke();c.fillStyle=npd.on?SKC.xcube:PCOL;c.beginPath();c.arc(px,py,4*d,0,7);c.fill();
  c.font=SKC.font.replace(/(\d+)px/,(_,n)=>(n*d)+'px');c.fillStyle=`rgba(${SKC.xline},.8)`;c.textAlign='left';c.fillText('↑ DENSITY · '+denTxt(m.den),8*d,16*d);c.textAlign='right';c.fillText('LENGTH · '+lenTxt(m.len)+' →',W-8*d,H-6*d);
  c.textAlign='left';c.fillStyle=COL[i];c.fillText(TR[i].name.toUpperCase(),8*d,H-6*d)}
+
+/* ---------- portrait phone: the 3D panel cube. Six main panels sit on a turning cube: swipe sideways to turn it,
+   scroll each panel up and down. A thumb bar at the bottom reaches every panel and track ---------- */
+const ONEB=/(^|\.)error\.blue$/.test(location.hostname);
+const M3={on:false,face:1,busy:false,drag:null,scroll:{},vz:null,swallowT:0};
+const FACES=[['song','SONG'],['pat','PATTERN'],['snd','SOUND'],['eng','ENGINE'],['perf','PERFORM'],['set','SETUPS']];
+const ICO3={song:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3"/>',pat:'<rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5" height="5" rx="1" class="f"/><rect x="17" y="4" width="4" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1" class="f"/><rect x="10" y="12" width="5" height="5" rx="1"/><rect x="17" y="12" width="4" height="5" rx="1" class="f"/>',
+ snd:'<path d="M2 12c2.5-7 4.5-7 7 0s4.5 7 7 0 3.5-5 6-2"/>',eng:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3" class="f"/><circle cx="15" cy="15" r="1.3" class="f"/><circle cx="15" cy="9" r="1.3" class="f"/><circle cx="9" cy="15" r="1.3" class="f"/>',
+ perf:'<path d="M6 3v18M12 3v18M18 3v18"/><rect x="3.5" y="13" width="5" height="3" rx="1" class="f"/><rect x="9.5" y="6" width="5" height="3" rx="1" class="f"/><rect x="15.5" y="10" width="5" height="3" rx="1" class="f"/>',
+ set:'<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7" y="13" width="10" height="5" rx="1"/>'};
+const faceFor=(view,mode)=>view==='song'?0:view==='track'?(mode==='snd'?2:1):view==='engine'?3:view==='perform'?4:view==='setups'?5:1;
+function setFace(f){const id=FACES[f][0];if(id==='song')U.view='song';else if(id==='pat'){U.view='track';U.mode='seq'}else if(id==='snd'){U.view='track';U.mode='snd'}else U.view=id==='eng'?'engine':id==='perf'?'perform':'setups'}
+/* the header screen (step lights, levels, cube) moves into the SONG panel and back */
+function vzHome(){const v=M3.vz,hd=$('.hd');if(v&&hd&&!hd.contains(v))hd.insertBefore(v,$('#top'))}
+function vzIn(){const s=$('#vzslot');if(!s)return;const v=M3.vz||$('.hd .vz');if(v){M3.vz=v;s.appendChild(v)}}
+const trInfo=j=>{const tr=S.tracks[j];return(tr.preset||(j===0?tr.kit:'')||'custom').toString()+' · '+(j===0?tr.pat.reduce((a,r)=>a+r.filter(x=>x).length,0)+' hits':j===2?tr.chords.slice(0,tr.bars).map(chordName).join(' '):tr.notes.length+' notes')};
+function renderSong(){
+ $('#main').innerHTML=`<section class="panel song" style="--tc:${PCOL}"><div class="pnh"><h2><span class="dot"></span>Song</h2><p class="sub">The whole jam on one page. Swipe sideways to turn to the next panel, or tap one in the bar at the bottom.</p></div>
+ <div class="vzslot" id="vzslot"></div>
+ <div class="top m3top">${topHTML()}</div>
+ <div class="m3rows">${TR.map((t,j)=>{const tr=S.tracks[j];return`<div class="m3r${tr.mute?' mu':''}" style="--tc:${COL[j]}"><button class="m3rn" data-act="m3pat" data-v="${j}" data-h="${t.name.toUpperCase()}: open its pattern."><i></i><b>${t.name}</b><small>${esc(trInfo(j))}</small></button>
+  <button class="k sm" data-act="m3snd" data-v="${j}" data-h="SOUND: shape how ${t.name} sounds.">SOUND</button><button class="k sm m3mu${tr.mute?'':' on'}" data-act="mute" data-v="${j}" data-h="ON / OFF: mute or unmute ${t.name}.">${tr.mute?'OFF':'ON'}</button></div>`}).join('')}</div>
+ <div class="m3q"><button class="k on" style="--tc:${PCOL};--to:#111" data-act="jam" data-h="JAM ALL: the global engine rolls a new section for every track.">${ICON.dice} JAM ALL</button><button class="k" data-act="qsave" data-h="SAVE SETUP: keep this jam to summon or mix in later.">SAVE SETUP</button><button class="k" data-act="ssgo" data-h="SCREEN SAVER: start the show now. Touch to come back.">SCREEN SAVER</button></div>${ONEB?'<a class="k m3home" href="/">‹ ERROR-DOS</a>':''}</section>`;
+ vzIn();$$('#main .dl').forEach(el=>drawKnob(el))}
+/* bottom thumb bar: track chips (on PATTERN and SOUND) and the six panels */
+function m3Bar(){const b=$('#m3b');if(!b)return;const f=M3.face,showT=f===1||f===2;
+ b.innerHTML=`<div class="m3k${showT?'':' hide'}">${TR.map((t,i)=>`<button class="k m3c${U.t===i?' on':''}${S.tracks[i].mute?' mu':''}" style="--tc:${COL[i]}" data-act="m3t" data-v="${i}" aria-label="${t.name}"><i></i>${t.name.replace('Melody ','MEL ')}</button>`).join('')}</div>
+ <div class="m3tabs" role="tablist">${FACES.map(([id,l],k)=>`<button class="m3tab${f===k?' on':''}" role="tab" aria-selected="${f===k}" data-act="m3f" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO3[id]}</svg><span>${l}</span></button>`).join('')}</div>`}
+/* turning: the old panel is copied onto the face that turns away, the new one is drawn on the face that turns in */
+function m3Begin(target,dir){const m=$('#main'),st=$('#stage');M3.scroll[M3.face]=m.scrollTop;vzHome();
+ const g=m.cloneNode(true);g.removeAttribute('id');g.classList.add('m3g');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+ const oc=m.querySelectorAll('canvas'),gc=g.querySelectorAll('canvas');oc.forEach((c,i)=>{const d=gc[i];if(!d||!c.width)return;d.width=c.width;d.height=c.height;try{d.getContext('2d').drawImage(c,0,0)}catch(e){}});
+ st.appendChild(g);g.scrollTop=m.scrollTop;const from=M3.face;setFace(target);M3.face=target;anim=false;
+ document.documentElement.style.setProperty('--tc',curCol());renderMain();m.scrollTop=M3.scroll[target]||0;m3Bar();updWhere();return{g,from,target,dir}}
+function m3Set(T,u){const m=$('#main'),g=T.g,d=T.dir;
+ g.style.transformOrigin=d>0?'100% 50%':'0% 50%';g.style.transform=`translateX(${(-d*u*100).toFixed(2)}%) rotateY(${(-d*u*90).toFixed(2)}deg)`;g.style.opacity=(1-u*.65).toFixed(3);
+ m.style.transformOrigin=d>0?'0% 50%':'100% 50%';m.style.transform=`translateX(${(d*(1-u)*100).toFixed(2)}%) rotateY(${(d*(1-u)*90).toFixed(2)}deg)`;m.style.opacity=(.35+u*.65).toFixed(3)}
+function m3Anim(T,u0,u1,ms,done){const t0=performance.now(),step=now=>{const k=ms<=1?1:Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);m3Set(T,u0+(u1-u0)*e);if(k<1)requestAnimationFrame(step);else done()};requestAnimationFrame(step)}
+function m3End(T,commit){const m=$('#main');T.g.remove();m.style.transform=m.style.transformOrigin=m.style.opacity='';
+ if(!commit){M3.scroll[T.target]=m.scrollTop;vzHome();setFace(T.from);M3.face=T.from;anim=false;document.documentElement.style.setProperty('--tc',curCol());renderMain();m.scrollTop=M3.scroll[T.from]||0;m3Bar();updWhere()}
+ M3.busy=false;save()}
+function m3Go(target,dir){if(M3.busy||target===M3.face)return;M3.busy=true;if(dir==null){const n=FACES.length,fw=mod(target-M3.face,n);dir=fw<=n/2?1:-1}
+ const T=m3Begin(target,dir);m3Set(T,0);m3Anim(T,0,1,RM?1:430,()=>m3End(T,true))}
+/* swipe sideways anywhere on a panel, except on controls that drag or scroll sideways themselves */
+const NOSWIPE='.dl,#grid,#xy,#np,.fdt,.xft,input,select,textarea,[data-pad],[data-scene],.cf,.dkr,.pnav,.prs,.mm';
+function m3Down(e){if(!M3.on||M3.busy||e.button>0||!e.isPrimary)return;if(e.target.closest(NOSWIPE))return;M3.drag={x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now(),T:null,u:0}}
+function m3Move(e){const D=M3.drag;if(!D||e.pointerId!==D.id)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;
+ if(!D.T){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){M3.drag=null;return}if(Math.abs(dx)<18||Math.abs(dx)<Math.abs(dy)*1.4)return;
+  const dir=dx<0?1:-1;M3.busy=true;D.T=m3Begin(mod(M3.face+dir,FACES.length),dir);D.x=e.clientX;D.t=performance.now()}
+ const W=$('#stage').clientWidth||1;D.u=clamp(-(e.clientX-D.x)*D.T.dir/W,0,1);m3Set(D.T,D.u);e.preventDefault()}
+function m3Up(e){const D=M3.drag;if(!D||e.pointerId!==D.id)return;M3.drag=null;if(!D.T)return;M3.swallowT=performance.now();
+ const v=Math.abs(e.clientX-D.x)/Math.max(1,performance.now()-D.t),commit=e.type!=='pointercancel'&&(D.u>.3||(v>.45&&D.u>.06));m3Anim(D.T,D.u,commit?1:0,RM?1:commit?240:200,()=>m3End(D.T,commit))}
+function m3Apply(on){if(on===M3.on)return;M3.on=on;document.documentElement.classList.toggle('m3d',on);vzHome();
+ if(on){M3.face=faceFor(U.view,U.mode);if(U.view==='song')M3.face=0}else if(U.view==='song')U.view='track';renderAll();m3Bar()}
+function m3Init(){const mq=matchMedia('(max-width: 760px) and (orientation: portrait)');const f=()=>m3Apply(mq.matches);mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f);
+ const st=$('#stage');st.addEventListener('pointerdown',m3Down);addEventListener('pointermove',m3Move,{passive:false});addEventListener('pointerup',m3Up);addEventListener('pointercancel',m3Up);
+ addEventListener('click',e=>{if(M3.on&&performance.now()-M3.swallowT<350){e.preventDefault();e.stopPropagation()}},true);f()}
 
 /* ---------- screen saver part 1: the 16 ERROR-CUBE SAVERS (public/cube/apps/savers.js), run on a canvas ---------- */
 const CUBESAVF=function(){
@@ -3572,7 +3675,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'track':selTrack(+v);break;
   case 'view':go(v);break;
   case 'mode':go('track',null,v);break;
-  case 'mute':case 'pmute':{const i=+v,tr=S.tracks[i];tr.mute=!tr.mute;initAudio();applyCh(i);renderNav();if(a==='pmute')b.classList.toggle('on',!tr.mute);toast(TR[i].name+(tr.mute?' muted':' on'));save();break}
+  case 'mute':case 'pmute':{const i=+v,tr=S.tracks[i];tr.mute=!tr.mute;initAudio();applyCh(i);renderNav();if(a==='pmute')b.classList.toggle('on',!tr.mute);toast(TR[i].name+(tr.mute?' muted':' on'));if(M3.on&&U.view==='song'){const sc=$('#main').scrollTop;renderMain();$('#main').scrollTop=sc}save();break}
   case 'bar':U.bar=+v;renderSeqHead();renderGrid();break;
   case 'len':snap();setBars(U.t,+v);renderMain();save();break;
   case 'follow':U.follow=!U.follow;b.classList.toggle('on',U.follow);break;
@@ -3643,6 +3746,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'sschg':S.ss.chg=+v;rss();save();break;
   case 'ssgrp':S.ss.grp[v]=!S.ss.grp[v];rss();save();break;
   case 'sshud':S.ss.hud=!S.ss.hud;rss();save();break;
+  case 'm3f':m3Go(+v);break;
+  case 'm3t':U.t=+v;U.bar=0;anim=true;document.documentElement.style.setProperty('--tc',curCol());updWhere();renderMain();m3Bar();leds=$$('#m3b .m3c i');$('#main').scrollTop=0;break;
+  case 'm3pat':U.t=+v;U.bar=0;m3Go(1,1);break;
+  case 'm3snd':U.t=+v;U.bar=0;m3Go(2,1);break;
   case 'trcancel':cancelTrans();toast('Transition cancelled');break;
   case 'hrec':{const en=S.hist[+v];if(!en)break;if(S.curSec===en.n&&!trn){toast('Section '+en.n+' is already playing');break}armTrans(S.perf.lastTr||'filter',false,{tracks:normTracks(en.tracks),key:en.key,scale:en.scale,bpm:en.bpm,swing:en.swing,mel:en.mel,msg:'back to section '+en.n,recall:en.n});if(!playing)renderHist();break}}});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-in]');if(!el)return;const k=el.dataset.in,v=el.value;
@@ -3702,7 +3809,7 @@ try{const raw=localStorage.getItem(SK);if(raw){const s=JSON.parse(raw);if(s&&s.t
 if(S){S.perf={...clone(PERF0),...(S.perf||{})};if(!Array.isArray(S.perf.scenes))S.perf.scenes=[null,null,null,null];S.rnd={amt:.8,busy:.5,genre:'auto',key:false,slide:'pat',...(S.rnd||{})};S.tracks.forEach(t=>{t.rnd={...RND0,...(t.rnd||{})};if(!(S.v>=2))t.rnd.snd=true});S.sing=S.sing||{fit:'chord',grid:16,click:true,lat:0};if(S.rnd.mel==null)S.rnd.mel=true;S.mel={x:.35,mode:'fade',...(S.mel||{})};if(!Array.isArray(S.setups))S.setups=[];S.sty={d:null,b:null,c:null,m:null,g:null,...(S.sty||{})};S.ml={...ML0,...(S.ml||{})};if(!Array.isArray(S.ml.tg))S.ml.tg=[3];if(S.drift==null)S.drift=0;S.ss={...clone(SS0),...(S.ss||{})};S.ss.grp={...SS0.grp,...(S.ss.grp||{})};S.mo=null;S.glide=null;
  const fresh2=S.tracks.length<NT;S.tracks=normTracks(S.tracks);if(fresh2)genLead2(S.tracks[4]);S.v=3;if(!Array.isArray(S.hist))S.hist=[];S.hist.forEach(h=>{h.tracks=normTracks(h.tracks)});S.setups.forEach(u=>{u.tracks=normTracks(u.tracks)})}
 else{S=newState();S.hist=[];R=seeded(21);genChords(S.tracks[2],1,true);genDrums(S.tracks[0],1,true);genBass(S.tracks[1]);genLead(S.tracks[3]);genLead2(S.tracks[4]);R=Math.random}
-S.ui=S.ui||{skin:'opz'};applySkin(S.ui.skin,true);renderAll();requestAnimationFrame(tick);
+S.ui=S.ui||{skin:'opz'};applySkin(S.ui.skin,true);renderAll();m3Init();if(ONEB){const a=$('.edb');if(a)a.hidden=false}document.addEventListener('click',e=>{if(e.target.closest('.edb,.m3home'))try{sessionStorage.setItem('errordos-ran',document.title||'JAM BOX')}catch(x){}});requestAnimationFrame(tick);
 }
 
 </script>
