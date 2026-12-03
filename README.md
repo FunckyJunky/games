@@ -320,6 +320,9 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   at thresholds `DTH` (drums first, melody 2 last), or pin each track to A/B (`deck.force`). `srcT(i)` gives the
   track that plays; switches land on bar lines (`deckSync` in `barTick`). Melodic tracks from the other deck are
   shifted diatonically to the chord that is playing. KEEP MIX commits the blend, SUMMON B plays B with its key/BPM.
+- **Start clean** (SETUPS view, `cleanJam(all)`): stops playback and resets the jam to `newState()` with empty tracks
+  (tonic-only chords), releasing pads, slides, blends, deck B and style changes; keeps skin, screen saver and mic
+  settings. CLEAN EVERYTHING also deletes the saved setups. Both need two taps; the undo snapshot includes the setups.
 - **Output**: compressor → limiter → soft ceiling (`outN`), so stacked FX don't clip.
 - **Portrait phone** (`ui5` part, `M3`, class `m3d` on `<html>` when `(max-width:760px) and (orientation:portrait)`):
   the header and the workflow bar hide and six panels (SONG, PATTERN, SOUND, ENGINE, PERFORM, SETUPS) sit on a

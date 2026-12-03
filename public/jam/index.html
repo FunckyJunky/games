@@ -270,6 +270,11 @@ html.m3d .dev{max-width:none;height:100vh;height:100dvh;padding:0;margin:0;displ
 [data-skin=retro] .m3tab{font-family:'Inter Tight',sans-serif}[data-skin=retro] .m3c{font-family:'Inter Tight',sans-serif}
 [data-skin=news] .m3tab{font-style:italic;letter-spacing:.08em}
 @media(prefers-reduced-motion:reduce){.m3d #main,.m3d .m3g{will-change:auto}}
+/* start clean (setups view) */
+.cln{margin-top:22px;border-radius:20px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;align-items:center;box-shadow:inset 0 0 0 2px var(--line)}
+.clt h3{margin:0 0 4px;font:800 13px var(--f);letter-spacing:.12em}.clt p{margin:0;color:var(--mute);font-size:14px;line-height:1.4}
+.clb{display:flex;flex-wrap:wrap;gap:10px}.clb .k{min-height:48px}.cln .clb .k.warn{background:#e5484d;color:#fff;box-shadow:0 4px 0 #8f1d21}
+@media(max-width:700px){.cln{grid-template-columns:minmax(0,1fr)}.clb .k{flex:1 1 140px}}
 /* screen saver */
 #ss{position:fixed;inset:0;z-index:300;background:#000;opacity:0;transition:opacity .7s;cursor:none;touch-action:none}#ss.on{opacity:1}#ss[hidden]{display:none}
 #ss canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ssc{image-rendering:auto}
@@ -743,7 +748,7 @@ const U={t:0,mode:'seq',view:'track',bar:0,follow:true,pg:{}};
 const cur=()=>S.tracks[U.t];
 let svT=null;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}},300)}
 const UN=[];function snap(){const{setups,...o}=S;UN.push(JSON.stringify(o));if(UN.length>40)UN.shift()}
-function undo(){if(!UN.length){toast('Nothing to undo');return}stopSlides();deck.B=null;deck.id=null;deck.use.fill(0);const o=JSON.parse(UN.pop());o.setups=S.setups;S=o;applyAllCh();applyMaster();renderAll();save();toast('Undone')}
+function undo(){if(!UN.length){toast('Nothing to undo');return}stopSlides();deck.B=null;deck.id=null;deck.use.fill(0);const o=JSON.parse(UN.pop());if(!o.setups)o.setups=S.setups;S=o;applyAllCh();applyMaster();renderAll();save();toast('Undone')}
 
 /* ---------- theory helpers ---------- */
 const nn=()=>[1,3,5,8,10].includes(S.key)?NF:NS;
@@ -1317,6 +1322,18 @@ function cycleForce(i){const o=['auto','B','A'],f=deck.force[i];deck.force[i]=o[
 /* KEEP MIX: the blend you hear becomes the main jam, deck B empties */
 function keepMix(){if(!deck.B){toast('Load a setup into deck B first');return}snap();const T=IDX.map(i=>clone(srcT(i)));T.forEach((t,i)=>t.mute=S.tracks[i].mute);S.tracks=T;stopSlides();ejectB();deck.x=0;deck.force.fill('auto');applyAllCh();pushSection();save();toast('Kept the mix as the main jam');dirty=true}
 
+/* CLEAN: unload everything and start from an empty jam. Skin, screen saver and mic settings stay.
+   all=true also deletes every saved setup. UNDO brings it all back (this snapshot keeps the setups too) */
+function cleanJam(all){if(playing)stopT();if(rec)cancelRec();
+ UN.push(JSON.stringify(S));if(UN.length>40)UN.shift();
+ try{PADS.forEach(p=>{if(padOn(p[1]))padUp(p[1])})}catch(e){}live.ov=null;pend.chord=undefined;pend.key=null;pend.scale=null;
+ stopSlides();BL.fill(null);pendSty.length=0;deck.B=null;deck.id=null;deck.name='';deck.x=0;deck.force.fill('auto');deck.use.fill(0);
+ const keep={ui:S.ui,ss:S.ss,sing:S.sing,setups:all?[]:S.setups,setupN:all?0:(S.setupN||0)};
+ S=Object.assign(newState(),keep);S.hist=[];S.curSec=null;S.curSetup=null;
+ S.tracks[2].chords=S.tracks[2].chords.map(()=>0);
+ applyAllCh();applyMaster();setDly();save();dirty=true;
+ toast(all?'Everything unloaded and all setups deleted. UNDO brings it back':'Clean jam: every track is empty. Your setups are kept. UNDO brings it back')}
+
 /* ---------- style mix: every part can follow its own genre. MORPH and DRIFT change them a part at a time ---------- */
 const EL=[['d','DRUMS',[0]],['b','BASS',[1]],['c','CHORDS',[2]],['m','MELODIES',[3,4]],['g','GROOVE',[]]];
 const ENAME={d:'Drums',b:'Bass',c:'Chords',m:'Melodies',g:'Groove'};
@@ -1668,7 +1685,9 @@ function renderSetups(){const L=S.setups,P=S.perf;
  <div class="sgrid">${L.length?L.slice().reverse().map(u=>`<div class="su${S.curSetup===u.id?' on':''}${deck.id===u.id?' b':''}" data-su="${u.id}">
   <div class="suh"><input class="sun" data-in="sname" data-v="${u.id}" value="${esc(u.name)}" maxlength="24" aria-label="Setup name"><span class="sut">${S.curSetup===u.id?'<em>A</em>':''}${deck.id===u.id?'<em class="eb">B</em>':''}</span></div>
   <div class="scr sum">${miniMap(u.tracks)}<span>${esc(KEYS[u.key]+' '+SCN[u.scale].toUpperCase())} · ${u.bpm} BPM · ${esc((u.genre||'auto').toUpperCase())}</span><small>${esc(u.ch)}</small></div>
-  <div class="sua"><button class="k sm on" style="--tc:${PCOL}" data-act="ssum" data-v="${u.id}" data-h="SUMMON: play this setup next, through the transition you picked above.">SUMMON</button><button class="k sm" data-act="sdeck" data-v="${u.id}" data-h="DECK B: load it to mix in live from PERFORM › SETUP DECKS.">DECK B</button><button class="k sm" data-act="sover" data-v="${u.id}" data-h="SAVE OVER: replace this setup with what you hear now.">SAVE OVER</button><button class="k sm" data-act="sdel" data-v="${u.id}" data-h="DELETE: tap twice to remove this setup.">DELETE</button></div></div>`).join(''):`<div class="su empty"><b>Nothing saved yet</b><p>Roll or build something you like, then tap SAVE CURRENT. Save a few and you can switch between them live.</p></div>`}</div></section>`}
+  <div class="sua"><button class="k sm on" style="--tc:${PCOL}" data-act="ssum" data-v="${u.id}" data-h="SUMMON: play this setup next, through the transition you picked above.">SUMMON</button><button class="k sm" data-act="sdeck" data-v="${u.id}" data-h="DECK B: load it to mix in live from PERFORM › SETUP DECKS.">DECK B</button><button class="k sm" data-act="sover" data-v="${u.id}" data-h="SAVE OVER: replace this setup with what you hear now.">SAVE OVER</button><button class="k sm" data-act="sdel" data-v="${u.id}" data-h="DELETE: tap twice to remove this setup.">DELETE</button></div></div>`).join(''):`<div class="su empty"><b>Nothing saved yet</b><p>Roll or build something you like, then tap SAVE CURRENT. Save a few and you can switch between them live.</p></div>`}</div>
+ <div class="cln"><div class="clt"><h3>START CLEAN</h3><p>Unload everything and start from an empty jam: every pattern, sound, chord, section, macro, scene, style mix, melody lab and deck goes back to blank, and playback stops. Your skin, screen saver and mic settings stay. Tap twice to confirm. UNDO brings it all back.</p></div>
+  <div class="clb"><button class="k" data-act="clean" data-v="jam" data-h="CLEAN JAM: empty every track and reset every setting of the jam. Your saved setups stay.">CLEAN JAM</button><button class="k" data-act="clean" data-v="all" data-h="CLEAN EVERYTHING: the same, and every saved setup is deleted too.">CLEAN EVERYTHING</button></div></div></section>`}
 function updSetups(){$$('.su[data-su]').forEach(el=>{const id=el.dataset.su;el.classList.toggle('on',S.curSetup===id);el.classList.toggle('b',deck.id===id);const t=el.querySelector('.sut');if(t)t.innerHTML=(S.curSetup===id?'<em>A</em>':'')+(deck.id===id?'<em class="eb">B</em>':'')})}
 
 /* ---------- style mix module (engine view + perform) ---------- */
@@ -3750,6 +3769,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'm3t':U.t=+v;U.bar=0;anim=true;document.documentElement.style.setProperty('--tc',curCol());updWhere();renderMain();m3Bar();leds=$$('#m3b .m3c i');$('#main').scrollTop=0;break;
   case 'm3pat':U.t=+v;U.bar=0;m3Go(1,1);break;
   case 'm3snd':U.t=+v;U.bar=0;m3Go(2,1);break;
+  case 'clean':if(b.dataset.arm&&Date.now()-b.dataset.arm<3000){cleanJam(v==='all');renderAll();if(M3.on)m3Bar()}else{const t0=b.textContent;b.dataset.arm=Date.now();b.textContent=v==='all'?'SURE? SETUPS GO TOO':'SURE?';b.classList.add('on','warn');setTimeout(()=>{if(b.isConnected){b.textContent=t0;delete b.dataset.arm;b.classList.remove('on','warn')}},3000)}break;
   case 'trcancel':cancelTrans();toast('Transition cancelled');break;
   case 'hrec':{const en=S.hist[+v];if(!en)break;if(S.curSec===en.n&&!trn){toast('Section '+en.n+' is already playing');break}armTrans(S.perf.lastTr||'filter',false,{tracks:normTracks(en.tracks),key:en.key,scale:en.scale,bpm:en.bpm,swing:en.swing,mel:en.mel,msg:'back to section '+en.n,recall:en.n});if(!playing)renderHist();break}}});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-in]');if(!el)return;const k=el.dataset.in,v=el.value;
