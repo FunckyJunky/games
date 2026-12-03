@@ -1,10 +1,10 @@
 {
   "name": "LOG-CUBE",
-  "ver": "1.3",
+  "ver": "1.4",
   "path": "/log/flash/log.bin",
-  "size": 3250512,
-  "md5": "da4524e8fe560c1cfb49dcdd71c3daea",
-  "notes": "Blowing into the mics counts more easily (wind at each mic vs one sound at both), long breaths keep counting, and a breath or a shake brings the matrix's fireplace up. http://<cube>/mic shows what the mics hear",
-  "date": "2026-12-02T22:15Z",
+  "size": 3269632,
+  "md5": "b5d8c983ac2053e9a35fb27ba2a5d5fe",
+  "notes": "LOG-CUBE links to the fireplace through Home Front (error.blue): blow on the fire, shake to poke, hold to add wood, from anywhere. A matrix with a password: tap LET LOG-CUBE IN in Home Front (or type the password once on the cube). A poke or a breath brings the fireplace up when the LEDs show something else.",
+  "date": "2026-12-03T19:32Z",
   "bios": true
 }
