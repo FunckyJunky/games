@@ -225,7 +225,7 @@ static void strike() {
     strikes = 0; matchAt = now | 1;
     if (lc.fireSnd || lc.sounds) { tone(500, 60, 50); tone(1100, 140, 35); }   // fsst: it catches
     burst(240, 300, 20, 300);
-    fireSend("/fx?light=1");
+    fireSend(fn.matches ? "/fx?light=1" : "/fw?w=0");      // an older matrix: kindling lights it
   }
   uiDirty();
 }

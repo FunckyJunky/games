@@ -77,7 +77,7 @@ static void readAnswer(JsonVariantConst d) {
   if (d["fuel"].isNull()) return;                            // /a answers with its apps: only what it shows
   if (!d["bwake"].isNull()) fn.bwake = d["bwake"] | true;    // the page's settings (a matrix from 1.x on)
   if (!d["mneed"].isNull()) fn.mneed = d["mneed"] | false;
-  if (!d["mstrikes"].isNull()) { int v = d["mstrikes"] | 3; fn.mstrikes = v < 1 ? 1 : v > 6 ? 6 : v; }
+  if (!d["mstrikes"].isNull()) { int v = d["mstrikes"] | 3; fn.mstrikes = v < 1 ? 1 : v > 6 ? 6 : v; fn.matches = true; }
   if (!d["mluck"].isNull()) { int v = d["mluck"] | 7; fn.mluck = v < 1 ? 1 : v > 10 ? 10 : v; }
   fn.fuel = d["fuel"] | 0;
   fn.heat = d["heat"] | 0;

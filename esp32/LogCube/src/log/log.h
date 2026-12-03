@@ -49,6 +49,7 @@ struct FireNow {
   // its FIREPLACE page's settings (BLOWING, MATCHES): a breath / poke may put the fireplace on; how a match catches
   bool bwake = true, mneed = false;
   int mstrikes = 3, mluck = 7;               // strikes before a match can catch; then the chance a strike catches (x10 %)
+  bool matches = false;                      // the matrix knows matches (/fx?light=1; it said mstrikes)
   bool lit = false, dying = false;           // the fire burns on the LEDs; it is going out (sleep timer)
   int fuel = 0, heat = 0, left = -1, wood = 0, on = 0;   // %, degrees, minutes left (-1 kept burning), pieces, seconds
   char ip[16] = "";
