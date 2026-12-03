@@ -1722,6 +1722,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
     if (Math.abs(gz) < GL / 2 && ax < gA(gz)) {
       if (Math.hypot(gx, gz - HZ) > HR - 0.05) t(D1); else if (hatch.open < 0.85) t(HB + 0.08);   // over the hatch: down in its trunk on the door, or the ladder once it is open
       if (inStair(gz, gx)) t(stairH(gz)); else if (!inCut(gz, ax)) t(D2); if (roof && ax < gA(gz) * 0.7) t(HB + 2 * gB(gz)); }
+    if (gx > 0 && Math.abs(gz - CUZ) < CUR && gx < skinX(gz, D2, false) + cupDepth(gz, D2 + 0.02) - 0.05 && Math.abs(gz) < GL / 2) t(D2);   // the floor out into the cupola
     if (gz <= -GL / 2 && gz > TZT && ax < tongueW(gz)) t(D2);   // the walkway out into the nose
     if (gz >= GL / 2 - T - 0.05 && gz < GL / 2 + TL * 0.97 && ax < skinX(GL / 2, D2 + 0.02, true) * TCW(Math.max(0, gz - GL / 2) / TL) - 0.02) t(D2);   // the upper deck, on into the tail
     if (cargo.open > 0.97 && gz >= GL / 2 && gz < GL / 2 + RUN && ax < OW / 2) t(D1 * (1 - (gz - GL / 2) / RUN));                                        // the ramp
@@ -1816,7 +1817,7 @@ const blip = f => { try { actx = actx || new AudioContext(); const o = actx.crea
       // the crane's crate: walkers go round it (in the hold, at the door, on the ramp's top)
       if (who === 'walk' && zep.userData.crane) { const cr = zep.userData.crane, q = local(p.x, p.z, C), dz = q.u - GZ - cr.z, dx = q.v, r = Math.hypot(dx, dz), lv = player.gy - C.y - 0.05;
         if (r < 0.55 && lv + 1.8 > cr.crateY - 0.25 && lv < cr.crateY + 0.2) { const f = 0.55 / Math.max(r, 1e-3); setLocal(p, GZ + cr.z + dz * f, dx * f); hit = true; } }
-      gst[who] = inG(local(p.x, p.z, C).u - GZ, local(p.x, p.z, C).v, (y != null ? p.y : yy) - C.y - 0.05); gprev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
+      gst[who] = inG(local(p.x, p.z, C).u - GZ, local(p.x, p.z, C).v, (y != null ? p.y : earth.ground(p.x, p.z) + 1) - C.y - 0.05);   // (judged where you ended up) gprev[who] = { x: p.x, z: p.z, y: y != null ? p.y : null };
       // the feet are solid (standing ones)
       for (const L of zep.userData.legs) { if (L.k < 0.9) continue; const d2 = local(p.x, p.z, C), lu = d2.u - GZ - L.foot.z, lv2 = d2.v - L.foot.x, r = Math.hypot(lu, lv2); if (r < 0.8 && gy < L.foot.y + 2.2) { const f = (0.8 - r) / Math.max(r, 1e-3); setLocal(p, d2.u + lu * f, d2.v + lv2 * f); hit = true; } }
     }
@@ -2056,8 +2057,8 @@ function walk(dt) {
   want.copy(fwd).multiplyScalar(f).addScaledVector(side, sd); const l = want.length(); if (l > 1) want.multiplyScalar(1 / l);
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || (gp && gp.run) || Math.hypot(joy.dx, joy.dy) > 0.97;
   want.multiplyScalar(run ? 3.2 : 1.5);
-  player.vel.lerp(want, 1 - Math.exp(-dt * 8)); player.pos.addScaledVector(player.vel, dt);
-  earth.collide(player.pos);
+  player.vel.lerp(want, 1 - Math.exp(-dt * 8));
+  { const n = Math.min(8, Math.ceil(player.vel.length() * dt / 0.05)); for (let i = 0; i < n; i++) { player.pos.addScaledVector(player.vel, dt / n); earth.collide(player.pos); } if (!n) earth.collide(player.pos); }   // in short steps, so a slow frame can't carry you through a wall
   const g = earth.ground(player.pos.x, player.pos.z); player.gy += (g - player.gy) * Math.min(1, dt * 10);
   camera.position.set(player.pos.x, player.gy + EYE, player.pos.z); camera.rotation.set(pitch, player.yaw, 0);
   if (seat && seat.rise) { const r = seat.rise; r.k = Math.min(1, r.k + dt / 0.45); camera.position.lerpVectors(r.from, camera.position, r.k * r.k * (3 - 2 * r.k)); if (r.k >= 1) seat.rise = null; }   // getting up out of it
