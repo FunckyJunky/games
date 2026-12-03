@@ -18,6 +18,12 @@ struct LogCfg {
   uint8_t fireSnd = 2;                       // the fire's sounds on the cube: 0 off, 1 effects (wood, poke), 2 + crackling
                                              // while the screen is on, 3 + crackling all the time
   uint8_t leanAway = 0;                      // 0: the flames bend toward the mic you blow into; 1: away from it
+  // ---- 1.4: the way to the fireplace (older C:\log.cfg files end above: these start as below)
+  uint8_t via = 0;                           // 0: HOME FRONT (error.blue; the WiFi at home while it isn't there yet),
+                                             // 1: only at home (the matrix on the same WiFi, by name or IP)
+  char hfHome[13] = "";                      // Home Front's home code ("" = the devices without one)
+  char hfId[16] = "";                        // the LED MATRIX on Home Front ("" = the first one there)
+  char hfKey[80] = "";                       // what Home Front gave for its password (the password itself isn't kept)
 };
 extern LogCfg lc;
 extern const uint8_t OFF_S[5];
@@ -30,8 +36,15 @@ const char* woodAbout(int k);                 // "a good log", "pops and sparks"
 
 // ------------------------------------------------------------------ the fireplace (fire_link.cpp)
 enum { FL_NONE, FL_LOOKING, FL_OK, FL_FAIL };
+enum { HF_OFF, HF_LOOKING, HF_UP, HF_LOCKED, HF_FAIL };
 struct FireNow {
   uint8_t link = FL_NONE;                    // found the matrix?
+  uint8_t hf = HF_OFF;                       // Home Front: linked (HF_UP), needs the password (HF_LOCKED), ...
+  bool hfOnline = false;                     // ... and the matrix is online there
+  bool viaHf = false;                        // the last request went through Home Front (else the WiFi at home)
+  char hfName[24] = "";                      // the matrix's name and id on Home Front
+  char hfErr[48] = "";
+  int app = -1;                              // what the matrix shows (5 = the fireplace; -1 = not known yet)
   bool lit = false, dying = false;           // the fire burns on the LEDs; it is going out (sleep timer)
   int fuel = 0, heat = 0, left = -1, wood = 0, on = 0;   // %, degrees, minutes left (-1 kept burning), pieces, seconds
   char ip[16] = "";
@@ -44,6 +57,9 @@ void fireBegin();
 void fireSend(const char* path);              // "/fx?poke=1", "/fx?blow=1", "/fw?w=1" (queued; a task sends them)
 void fireWatch(bool on);                      // ask the fireplace how it is (every 2 s) while the screen is on
 void fireRelookup();                          // the address changed: look for it again
+void fireHfRelink();                          // Home Front: the code / the way changed: link again
+void fireHfPassword(const char* pw);          // Home Front: the matrix's password (once: then a key is kept)
+bool fireLinked();                            // the fireplace answers (through Home Front or at home)
 
 // ------------------------------------------------------------------ the senses (sense.cpp)
 bool senseBegin();                            // the motion sensor is the board's; the microphones need the ES7210

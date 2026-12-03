@@ -154,12 +154,13 @@ static void micTask(void*) {
 void netWebExtra(WebServer& w) {
   WebServer* ws = &w;
   w.on("/mic", [ws] {
-    char b[420];
-    int k = senseMicJson(b, sizeof(b) - 140);
-    if (k <= 0 || k >= (int)sizeof(b) - 140) k = snprintf(b, sizeof(b), "{\"mic\":null");
+    char b[480];
+    int k = senseMicJson(b, sizeof(b) - 200);
+    if (k <= 0 || k >= (int)sizeof(b) - 200) k = snprintf(b, sizeof(b), "{\"mic\":null");
     else if (b[k - 1] == '}') k--;
-    snprintf(b + k, sizeof(b) - k, ",\"link\":%d,\"matrix\":\"%s\",\"sent\":%lu,\"failed\":%lu,\"err\":\"%s\"}",
-             fn.link, fn.ip, (unsigned long)fn.sent, (unsigned long)fn.failed, fn.err);
+    snprintf(b + k, sizeof(b) - k, ",\"link\":%d,\"via\":\"%s\",\"hf\":%d,\"matrix\":\"%s\",\"sent\":%lu,\"failed\":%lu,\"err\":\"%s\"}",
+             fn.link, fn.viaHf ? "home front" : "wifi", fn.hf, fn.viaHf ? fn.hfName : fn.ip, (unsigned long)fn.sent,
+             (unsigned long)fn.failed, fn.viaHf && fn.hfErr[0] ? fn.hfErr : fn.err);
     ws->sendHeader("Access-Control-Allow-Origin", "*");
     ws->sendHeader("Cache-Control", "no-store");
     ws->send(200, "application/json", b);

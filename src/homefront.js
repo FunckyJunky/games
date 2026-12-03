@@ -3,6 +3,9 @@
 //
 //   GET  /thuisfront/dev/ws?id=HF-XXXXXX&...   a device (WebSocket). Also at /api/hf/dev/ws.
 //   GET  /api/hf/ws?id=HF-XXXXXX&home=CODE     a controller for one device (WebSocket)
+//        ...&lite=1&who=LOG-CUBE                 a small one (a LOG-CUBE feeding the LED MATRIX's fire): it gets no
+//                                                photo and no state, only {t:"dev"}, the password answers and {t:"res"};
+//                                                the phones see how many are there (dev.cubes)
 //   GET  /api/hf/list?home=CODE                the devices with that home code ("" = no code)
 //   POST /api/hf/forget {id, home, key}        take an offline device off the list
 //
@@ -297,7 +300,12 @@ export class HomeFront extends DurableObject {
   send(ws, msg) { try { ws.send(typeof msg === "string" || msg instanceof ArrayBuffer || ArrayBuffer.isView(msg) ? msg : JSON.stringify(msg)); } catch { /* gone */ } }
   // controllers that may see this device (no password, or they gave it)
   ctlSocks(id) { return this.socks("ctl", id).filter((ws) => (ws.deserializeAttachment() || {}).ok); }
-  toCtl(id, msg) { const s = JSON.stringify(msg); for (const ws of this.ctlSocks(id)) this.send(ws, s); }
+  toCtl(id, msg) {
+    const s = JSON.stringify(msg), all = msg.t !== "state";      // a lite controller (LOG-CUBE) needs no state
+    for (const ws of this.ctlSocks(id)) if (all || !(ws.deserializeAttachment() || {}).lite) this.send(ws, s);
+  }
+  // LOG-CUBEs (lite controllers) linked to this device right now
+  cubes(id) { return this.ctlSocks(id).filter((ws) => (ws.deserializeAttachment() || {}).lite).length; }
   // passwords: the device record has pw {salt, hash} and keys (SHA-256 of the keys handed out to browsers)
   async keyOk(d, key) { return !d.pw || (typeof key === "string" && key.length > 10 && key.length < 80 && (d.keys || []).includes(await sha(key))); }
   async newKey(d) {
@@ -316,6 +324,10 @@ export class HomeFront extends DurableObject {
     return false;
   }
   async sendAll(ws, id) {                       // a controller that may see it: the photo (for its preview), then the state
+    if ((ws.deserializeAttachment() || {}).lite) {     // a LOG-CUBE: only how the device is; the phones see it came
+      this.send(ws, { t: "dev", dev: await this.devInfo(id) });
+      return this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
+    }
     const s = await this.state(id), d = await this.dev(id);
     if (s.comm.pb) { const p = await this.loadPhoto(id); if (p && p.tb === s.comm.pb) this.send(ws, p.data); }
     this.send(ws, { t: "state", state: { ...s, name: d ? d.name : "" }, dev: await this.devInfo(id) });
@@ -329,7 +341,7 @@ export class HomeFront extends DurableObject {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
       fps: a.fps || 0, psram: a.psram || 0, anim: a.anim || 0, lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
-      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, fwNew: d.kind === "esp" && newer(FIRMWARE.ver, d.ver) ? FIRMWARE.ver : "",
+      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, fwNew: d.kind === "esp" && newer(FIRMWARE.ver, d.ver) ? FIRMWARE.ver : "",
     };
   }
   async pushState(id, alsoText, alsoPhoto) {
@@ -341,7 +353,7 @@ export class HomeFront extends DurableObject {
       if (p && p.tb === s.comm.pb) this.send(ws, p.data);
       this.send(ws, { t: "state", state: out });
     }
-    if (p && p.tb === s.comm.pb) for (const ws of this.ctlSocks(id)) this.send(ws, p.data);   // other phones see the new photo too
+    if (p && p.tb === s.comm.pb) for (const ws of this.ctlSocks(id)) if (!(ws.deserializeAttachment() || {}).lite) this.send(ws, p.data);   // other phones see the new photo too
     this.toCtl(id, { t: "state", state: out, dev: await this.devInfo(id) });
   }
 
@@ -396,8 +408,9 @@ export class HomeFront extends DurableObject {
       const pair = new WebSocketPair();
       const role = isDev ? "dev" : "ctl";
       const ok = isDev || !d.pw;                // a phone for a device with a password: first {t:"auth"}
+      const lite = !isDev && url.searchParams.get("lite") === "1" ? 1 : 0;   // a LOG-CUBE (see the top)
       this.ctx.acceptWebSocket(pair[1], [role + ":" + id]);
-      pair[1].serializeAttachment({ role, id, seen: Date.now(), ok });
+      pair[1].serializeAttachment({ role, id, seen: Date.now(), ok, lite, who: lite ? cleanName(url.searchParams.get("who")) || "LOG-CUBE" : "" });
       if (!isDev && ok) await this.sendAll(pair[1], id);
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
@@ -641,6 +654,10 @@ export class HomeFront extends DurableObject {
   async webSocketError(ws) { await this.gone(ws); }
   async gone(ws) {
     const a = ws.deserializeAttachment() || {};
+    if (a.role === "ctl" && a.id && a.lite && a.ok) {    // a LOG-CUBE left: the phones see it
+      a.ok = false; ws.serializeAttachment(a);
+      return this.toCtl(a.id, { t: "dev", dev: await this.devInfo(a.id) });
+    }
     if (a.role === "ctl" && a.id && a.watch) { a.watch = 0; ws.serializeAttachment(a); return this.watchTell(a.id); }
     if (a.role !== "dev" || !a.id) return;
     ws.serializeAttachment({ ...a, seen: 0 });

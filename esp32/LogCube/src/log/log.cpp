@@ -19,6 +19,8 @@
 #include <math.h>
 #include <string>
 #include <algorithm>
+#include <stddef.h>
+#include <ctype.h>
 
 LogCfg lc;
 const uint8_t OFF_S[5] = {10, 20, 30, 60, 120};
@@ -31,7 +33,13 @@ static void lcFlush(bool now = false) {
 }
 static void lcLoad() {
   LogCfg t; size_t n = 0;
-  if (fsRead("/c/log.cfg", (uint8_t*)&t, sizeof(t), n) && n == sizeof(t) && t.magic == lc.magic) lc = t;
+  const size_t OLD = offsetof(LogCfg, via);                // LOG-CUBE 1.0-1.3 saved this much
+  if (fsRead("/c/log.cfg", (uint8_t*)&t, sizeof(t), n) && n >= OLD && t.magic == lc.magic) {
+    if (n == sizeof(t)) lc = t;
+    else memcpy((void*)&lc, &t, OLD);                        // an older file: its settings, the new ones as they start
+  }
+  lc.hfHome[sizeof(lc.hfHome) - 1] = 0; lc.hfId[sizeof(lc.hfId) - 1] = 0; lc.hfKey[sizeof(lc.hfKey) - 1] = 0;
+  if (lc.via > 1) lc.via = 0;
   lc.host[sizeof(lc.host) - 1] = 0;
   if (!lc.host[0]) strcpy(lc.host, "matrix3d.local");
   if (lc.holdSecs < 2 || lc.holdSecs > 10) lc.holdSecs = 5;
@@ -252,13 +260,20 @@ struct LogPage : LScreen {
     float hp = holding ? (now - holdAt) / (lc.holdSecs * 1000.0f) : 0;
     for (int i = 0; i < 6; i++) mDisc(240, 560, 220 + i * 40, fireCol(60 + (int)(60 * hp)), 3 + (int)(4 * hp));
     // the fireplace: how it is
-    uint16_t dot = fn.link == FL_OK ? C_GREEN : fn.link == FL_FAIL ? M_RED : C_GOLD;
+    bool hf = lc.via == 0, locked = hf && fn.hf == HF_LOCKED && !(fn.link == FL_OK && !fn.viaHf);
+    bool bad = fn.link == FL_FAIL || locked;
+    uint16_t dot = fn.link == FL_OK && !locked ? C_GREEN : bad ? M_RED : C_GOLD;
     mDisc(36, 36, 7, dot);
-    mText("FIREPLACE", 54, 24, C_WARM, MF_SEMI);
+    mText(fn.link == FL_OK && fn.viaHf ? "FIREPLACE · HOME FRONT" : "FIREPLACE", 54, 24, C_WARM, MF_SEMI);
     char line[80];
-    if (fn.link == FL_FAIL) snprintf(line, sizeof(line), "%s", fn.err[0] ? fn.err : "can't find the matrix");
-    else if (fn.link != FL_OK) snprintf(line, sizeof(line), S.net == NET_UP ? "looking for %s…" : "no WiFi: SETTINGS > WiFi", lc.host);
-    else if (!fn.at) snprintf(line, sizeof(line), "found it: %s", fn.ip);
+    if (S.net != NET_UP) snprintf(line, sizeof(line), "no WiFi: SETTINGS > WiFi");
+    else if (locked) snprintf(line, sizeof(line), "Home Front: type the matrix's password in SETTINGS");
+    else if (fn.link == FL_FAIL) snprintf(line, sizeof(line), "%s", hf && fn.hfErr[0] ? fn.hfErr : fn.err[0] ? fn.err : "can't find the matrix");
+    else if (fn.link != FL_OK) {
+      if (hf) snprintf(line, sizeof(line), "%s", fn.hfErr[0] ? fn.hfErr : "linking with Home Front…");
+      else snprintf(line, sizeof(line), "looking for %s…", lc.host);
+    }
+    else if (!fn.at) { if (fn.viaHf) snprintf(line, sizeof(line), "linked: %s", fn.hfName); else snprintf(line, sizeof(line), "found it: %s", fn.ip); }
     else if (!fn.lit) snprintf(line, sizeof(line), "the fire is out · hold to light it");
     else {
       char pcs[24];
@@ -453,9 +468,10 @@ struct WifiPage : LScreen {
 };
 
 // ================================================================== SETTINGS
-enum { R_HOST, R_STATUS, R_HOLD, R_SHAKE, R_BLOW, R_SWAP, R_FIRESND, R_VOL, R_WAKE, R_OFF, R_LIGHT, R_SOUND, R_BRIGHT, R_WIFI, R_BIOS,
-       R_POWER, R_ABOUT, N_ROWS };
-static const char* const ROW_NAME[N_ROWS] = {"Fireplace", "Status", "Hold time", "Shake to poke", "Blow to fan", "Flames bend",
+enum { R_VIA, R_STATUS, R_HFCODE, R_HFPW, R_HOST, R_HOLD, R_SHAKE, R_BLOW, R_SWAP, R_FIRESND, R_VOL, R_WAKE, R_OFF, R_LIGHT, R_SOUND,
+       R_BRIGHT, R_WIFI, R_BIOS, R_POWER, R_ABOUT, N_ROWS };
+static const char* const ROW_NAME[N_ROWS] = {"Fireplace via", "Status", "Home Front code", "Home Front password",
+  "Matrix at home", "Hold time", "Shake to poke", "Blow to fan", "Flames bend",
   "Fire sounds", "Volume", "Wake with", "Screen off after", "Light up when used", "Button sounds", "Brightness", "WiFi",
   "Firmware menu", "Turn off", "LOG-CUBE"};
 static const char* const FIRESND[4] = {"Off", "Effects", "Crackle · screen on", "Crackle · always"};
@@ -467,8 +483,17 @@ struct SettingsPage : LScreen {
   void val(int r, char* o) {
     o[0] = 0;
     switch (r) {
+      case R_VIA: snprintf(o, 24, "%s", lc.via ? "WiFi at home" : "Home Front"); break;
+      case R_STATUS:
+        if (lc.via == 0 && fn.hf == HF_UP) snprintf(o, 48, fn.hfOnline ? "%s · linked" : "%s · offline", fn.hfName);
+        else if (lc.via == 0 && fn.hf == HF_LOCKED) snprintf(o, 48, "needs the password");
+        else if (fn.link == FL_OK && !fn.viaHf) snprintf(o, 48, "at home: %s", fn.ip);
+        else if (lc.via == 0) snprintf(o, 48, "%s", fn.hf == HF_FAIL ? "not linked" : "linking…");
+        else snprintf(o, 48, "%s", fn.link == FL_FAIL ? "not found" : "looking…");
+        break;
+      case R_HFCODE: snprintf(o, 16, "%s", lc.hfHome[0] ? lc.hfHome : "none"); break;
+      case R_HFPW: snprintf(o, 16, "%s", fn.hf == HF_LOCKED ? "type it" : lc.hfKey[0] ? "kept" : "not needed"); break;
       case R_HOST: snprintf(o, 40, "%s", lc.host); break;
-      case R_STATUS: snprintf(o, 48, "%s", fn.link == FL_OK ? fn.ip : fn.link == FL_FAIL ? "not found" : "looking…"); break;
       case R_HOLD: snprintf(o, 16, "%d s", lc.holdSecs); break;
       case R_SHAKE: snprintf(o, 16, "%s", SENS[lc.shake]); break;
       case R_BLOW: snprintf(o, 16, "%s", SENS[lc.blow]); break;
@@ -487,10 +512,24 @@ struct SettingsPage : LScreen {
   }
   void change(int r, int d) {
     switch (r) {
+      case R_VIA: lc.via ^= 1; lcSave(); fireHfRelink(); fireRelookup(); return;
+      case R_HFCODE:
+        kbOpen("HOME FRONT CODE (EMPTY: NONE)", lc.hfHome, 12, [](const char* s) {
+          char c[13]; int k = 0;
+          for (; *s && k < 12; s++) if (isalnum((unsigned char)*s)) c[k++] = (char)toupper((unsigned char)*s);
+          c[k] = 0;
+          snprintf(lc.hfHome, sizeof(lc.hfHome), "%s", c); lc.hfId[0] = 0; lc.hfKey[0] = 0; lcSave(); fireHfRelink();
+        });
+        return;
+      case R_HFPW:
+        kbOpen("THE MATRIX'S HOME FRONT PASSWORD", "", 63, [](const char* s) {
+          if (s[0]) { fireHfPassword(s); lToast("Linking with Home Front"); }
+        }, true);
+        return;
       case R_HOST:
         kbOpen("THE MATRIX (NAME.local OR IP)", lc.host, 39, [](const char* s) { if (s[0]) { snprintf(lc.host, sizeof(lc.host), "%s", s); lcSave(); fireRelookup(); } });
         return;
-      case R_STATUS: fireRelookup(); lToast("Looking again"); return;
+      case R_STATUS: fireHfRelink(); fireRelookup(); lToast(lc.via ? "Looking again" : "Linking again"); return;
       case R_HOLD: lc.holdSecs = (uint8_t)clampi(lc.holdSecs + (d ? d : 1), 2, 10); if (!d && lc.holdSecs == 10) lc.holdSecs = 2; break;
       case R_SHAKE: lc.shake = (uint8_t)((lc.shake + (d < 0 ? 5 : 1)) % 6); break;
       case R_BLOW: lc.blow = (uint8_t)((lc.blow + (d < 0 ? 5 : 1)) % 6); break;
@@ -519,7 +558,8 @@ struct SettingsPage : LScreen {
       if (y < Y0 - 24 || y > Y1) continue;              // a row half under the title: not at all
       mText(ROW_NAME[r], 44, y + 10, r == R_ABOUT ? M_DIM : M_FG, MF_SEMI);
       char v[64]; val(r, v);
-      if (v[0]) { mFit(v, MF_BODY, 200); mText(v, 436, y + 12, r == R_STATUS && fn.link != FL_OK ? M_RED : C_WARM, MF_BODY, 2); }
+      bool red = (r == R_STATUS && fn.link != FL_OK && !(lc.via == 0 && fn.hf == HF_UP && fn.hfOnline)) || (r == R_HFPW && fn.hf == HF_LOCKED);
+      if (v[0]) { mFit(v, MF_BODY, 200); mText(v, 436, y + 12, red ? M_RED : C_WARM, MF_BODY, 2); }
       if (r == R_SHAKE || r == R_BLOW) {             // try it: the meter, and where it starts to count
         bool sh = r == R_SHAKE;
         int lvl = sh ? clampi((int)(senseJolt() * 100 / 20), 0, 100) : senseMicLevel();
@@ -560,7 +600,7 @@ struct SettingsPage : LScreen {
     int r = (int)((e.y - Y0 + top) / RH);
     if (r < 0 || r >= N_ROWS) return true;
     int d = e.x < 240 ? -1 : e.x > 330 ? 1 : 0;
-    if (r == R_HOST || r == R_WIFI || r == R_BIOS || r == R_POWER || r == R_STATUS) d = 0;
+    if (r == R_HOST || r == R_HFCODE || r == R_HFPW || r == R_WIFI || r == R_BIOS || r == R_POWER || r == R_STATUS) d = 0;
     change(r, d);
     uiDirty();
     return true;
@@ -605,6 +645,8 @@ static bool sleepTouch(int x, int y) {                   // a touch on the dark 
 Screen* logStart() {
   cfg.tapWake = 0;                                       // the dark screen: sleepTouch decides (one or two taps)
   cfg.aodWifi = 0;                                       // WiFi as normal with the screen off: pokes and breaths go at once
+  cfg.link = 0;                                          // no error.blue/cube control page: Home Front's link to the
+  cfg.online = 0;                                        //   fireplace is the one TLS connection kept open (RAM, battery)
   uiSleepTouch = sleepTouch;
   btnHook = hook;
   lastAct = msNow();

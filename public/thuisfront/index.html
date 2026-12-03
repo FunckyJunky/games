@@ -125,6 +125,8 @@
   #vMx { display: flex; flex-direction: column; height: 100dvh; }
   #vMx .bar { flex: none; }
   #mxF { flex: 1; width: 100%; border: 0; background: #000a14; display: block; }
+  /* a LOG-CUBE is linked to this matrix (feeds and fans its fire) */
+  #mxLog { background: var(--bg); color: #ff8a2a; padding: 0 6px; letter-spacing: .04em; box-shadow: inset 0 0 0 1px #ff8a2a; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -140,7 +142,7 @@
 
   <!-- ======================= the LED MATRIX's own pages ======================= -->
   <section id="vMx" hidden>
-    <div class="bar"><button id="mxBack">&lt; SCREENS</button><span class="t" id="mxName">LED MATRIX</span><span class="live"><i class="dot" id="mxDot"></i><span id="mxLive">OFFLINE</span></span></div>
+    <div class="bar"><button id="mxBack">&lt; SCREENS</button><span class="t" id="mxName">LED MATRIX</span><span id="mxLog" hidden title="a LOG-CUBE is linked: it feeds and fans this fire">LOG-CUBE</span><span class="live"><i class="dot" id="mxDot"></i><span id="mxLive">OFFLINE</span></span></div>
     <iframe id="mxF" title="LED MATRIX" src="about:blank"></iframe>
   </section>
 
@@ -732,6 +734,9 @@ function mxDev(d) {
   const on = !!(d && d.online) && ctl && ctl.ready();
   $('mxDot').classList.toggle('on', on);
   $('mxLive').textContent = on ? '' : 'OFFLINE';      // the dot says it; the page's name needs the room
+  const n = (d && d.cubes) || 0;                       // LOG-CUBEs linked to it through Home Front
+  $('mxLog').hidden = !n;
+  $('mxLog').textContent = n > 1 ? n + ' LOG-CUBES' : 'LOG-CUBE';
 }
 function mxAnswer(m) {
   const f = $('mxF');
