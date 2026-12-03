@@ -5,7 +5,9 @@
 //   GET  /api/hf/ws?id=HF-XXXXXX&home=CODE     a controller for one device (WebSocket)
 //        ...&lite=1&who=LOG-CUBE                 a small one (a LOG-CUBE feeding the LED MATRIX's fire): it gets no
 //                                                photo and no state, only {t:"dev"}, the password answers and {t:"res"};
-//                                                the phones see how many are there (dev.cubes)
+//                                                the phones see how many are there (dev.cubes). One without the key for
+//                                                a password-protected device waits (dev.cubeAsks): a phone that is in
+//                                                lets it in with {t:"cubein"} (it gets a key), or it sends {t:"auth", pw}
 //   GET  /api/hf/list?home=CODE                the devices with that home code ("" = no code)
 //   POST /api/hf/forget {id, home, key}        take an offline device off the list
 //
@@ -29,6 +31,7 @@
 //   controller -> server  {t:"auth", key} or {t:"auth", pw}  first, always (ignored when there is no password)
 //                         {t:"setpw", pw, old}  set / change / remove ("") the password    {t:"nopw"}  "no password, thanks"
 //                         {t:"set", p:{...}}  change the state     {t:"name", name}  rename the device
+//                         {t:"cubein"}  let the waiting LOG-CUBE(s) in (an LED MATRIX with a password)
 //                         {t:"req", r, p}  the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART at
 //                                          /thuisfront/matrix) ask the matrix; answered with {t:"res", r, s, j}
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
@@ -316,8 +319,9 @@ export class HomeFront extends DurableObject {
     const s = JSON.stringify(msg), all = msg.t !== "state";      // a lite controller (LOG-CUBE) needs no state
     for (const ws of this.ctlSocks(id)) if (all || !(ws.deserializeAttachment() || {}).lite) this.send(ws, s);
   }
-  // LOG-CUBEs (lite controllers) linked to this device right now
+  // LOG-CUBEs (lite controllers) linked to this device right now, and the ones waiting to be let in
   cubes(id) { return this.ctlSocks(id).filter((ws) => (ws.deserializeAttachment() || {}).lite).length; }
+  cubesWaiting(id) { return this.socks("ctl", id).filter((ws) => { const a = ws.deserializeAttachment() || {}; return a.lite && a.wants && !a.ok; }); }
   // passwords: the device record has pw {salt, hash} and keys (SHA-256 of the keys handed out to browsers)
   async keyOk(d, key) { return !d.pw || (typeof key === "string" && key.length > 10 && key.length < 80 && (d.keys || []).includes(await sha(key))); }
   async newKey(d) {
@@ -353,7 +357,7 @@ export class HomeFront extends DurableObject {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
       fps: a.fps || 0, psram: a.psram || 0, heap: a.heap || 0, minheap: a.minheap || 0, anim: a.anim || 0, hw: d.hw || "", lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
-      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, touch: !!d.touch,
+      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, cubeAsks: d.mx ? this.cubesWaiting(id).length : 0, touch: !!d.touch,
       fwNew: fwFor(d) && newer(fwFor(d).ver, d.ver) ? fwFor(d).ver : "",
     };
   }
@@ -452,10 +456,16 @@ export class HomeFront extends DurableObject {
     const letIn = async (key) => { a.ok = true; ws.serializeAttachment(a); this.send(ws, { t: "authok", key: key || "" }); await this.sendAll(ws, id); };
     if (await this.keyOk(d, m.key)) return letIn("");
     const pw = cleanPw(m.pw);
-    if (!pw) return this.send(ws, { t: "locked", dev: await this.devInfo(id) });
+    if (!pw) {
+      if (a.lite && !a.wants) {                 // a LOG-CUBE without the key: it waits, the phones may let it in
+        a.wants = 1; ws.serializeAttachment(a);
+        this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
+      }
+      return this.send(ws, { t: "locked", dev: await this.devInfo(id) });
+    }
     const wait = this.waitFor(id);
     if (wait) return this.send(ws, { t: "authfail", wait });
-    if (await this.pwOk(id, d, pw)) { const key = await this.newKey(d); await this.saveDev(d); return letIn(key); }
+    if (await this.pwOk(id, d, pw)) { a.wants = 0; const key = await this.newKey(d); await this.saveDev(d); return letIn(key); }
     this.send(ws, { t: "authfail", wait: this.waitFor(id) });
   }
 
@@ -650,6 +660,19 @@ export class HomeFront extends DurableObject {
       this.reqs.set(n, { ws, r, id, at: now });
       return this.send(dws, { t: "req", r: n, p });
     }
+    if (m.t === "cubein") {                     // this phone lets the waiting LOG-CUBE(s) in: each gets a key of its own
+      const d = await this.dev(id);
+      if (!d) return;
+      for (const c of this.cubesWaiting(id)) {
+        const a = c.deserializeAttachment() || {};
+        a.ok = true; a.wants = 0; c.serializeAttachment(a);
+        const key = d.pw ? await this.newKey(d) : "";
+        this.send(c, { t: "authok", key });
+        this.send(c, { t: "dev", dev: await this.devInfo(id) });
+      }
+      await this.saveDev(d);
+      return this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
+    }
     if (m.t === "foxgo") {                      // a tap on the phone's FOX preview: the fox goes to that spot on its floor
       const x = Number(m.x), z = Number(m.z), d = this.devSock(id);
       if (!d || !Number.isFinite(x) || !Number.isFinite(z)) return;
@@ -671,8 +694,8 @@ export class HomeFront extends DurableObject {
   async webSocketError(ws) { await this.gone(ws); }
   async gone(ws) {
     const a = ws.deserializeAttachment() || {};
-    if (a.role === "ctl" && a.id && a.lite && a.ok) {    // a LOG-CUBE left: the phones see it
-      a.ok = false; ws.serializeAttachment(a);
+    if (a.role === "ctl" && a.id && a.lite && (a.ok || a.wants)) {    // a LOG-CUBE left (or stopped waiting): the phones see it
+      a.ok = false; a.wants = 0; ws.serializeAttachment(a);
       return this.toCtl(a.id, { t: "dev", dev: await this.devInfo(a.id) });
     }
     if (a.role === "ctl" && a.id && a.watch) { a.watch = 0; ws.serializeAttachment(a); return this.watchTell(a.id); }

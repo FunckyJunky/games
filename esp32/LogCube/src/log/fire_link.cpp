@@ -3,8 +3,9 @@
 //    Home Front (error.blue/thuisfront) reaches the matrix: wss://error.blue/api/hf/ws?id=HF-XXXXXX&home=CODE&lite=1
 //    &who=LOG-CUBE (src/homefront.js: a "lite" controller gets no photos or states, only {t:"dev"} and the
 //    answers). The matrix is the first LED MATRIX on Home Front with that home code (or the one picked in SETTINGS),
-//    found with GET /api/hf/list?home=CODE. A matrix with a password: typed once on the cube, then Home Front's key
-//    for it is kept (C:\log.cfg), not the password. Requests go as {t:"req", r, p:"/fx?blow=1..."}, the matrix
+//    found with GET /api/hf/list?home=CODE. A matrix with a password: the cube waits until a phone in Home Front
+//    taps LET LOG-CUBE IN (or the password is typed on the cube, SETTINGS); then Home Front's key for it is kept
+//    (C:\log.cfg), not the password. Requests go as {t:"req", r, p:"/fx?blow=1..."}, the matrix
 //    answers through Home Front ({t:"res", r, s, j}). Home Front's FIREPLACE page shows LOG-CUBE when one is linked.
 //    While Home Front isn't there (no internet yet, no password yet), the WiFi at home does it (below).
 //  - AT HOME: on the same WiFi, straight to the matrix (matrix3d.local by mDNS, or an IP typed in SETTINGS).
@@ -287,16 +288,17 @@ static void hfMessage(const char* m, size_t n) {
     const char* k = d["key"] | "";
     if (k[0]) { snprintf(lc.hfKey, sizeof(lc.hfKey), "%s", k); lcSave(); }
     hfPw[0] = 0;
-  } else if (!strcmp(t, "locked")) {                        // it has a password, and we have none (or an old key)
-    if (lc.hfKey[0]) { lc.hfKey[0] = 0; lcSave(); }
-    hfDrop(); fn.hf = HF_LOCKED;
-    snprintf(fn.hfErr, sizeof(fn.hfErr), "Home Front: type the matrix's password");
+  } else if (!strcmp(t, "locked")) {                        // it has a password, and we have no key (or an old one):
+    if (lc.hfKey[0]) { lc.hfKey[0] = 0; lcSave(); }          // we wait here; a phone in Home Front lets us in
+    fn.hf = HF_LOCKED;                                       // (LET LOG-CUBE IN), or the password is typed
+    snprintf(fn.hfErr, sizeof(fn.hfErr), "Home Front: tap LET LOG-CUBE IN there");
   } else if (!strcmp(t, "authfail")) {
     int w = d["wait"] | 0;
     hfPw[0] = 0;
-    hfDrop(); fn.hf = HF_LOCKED;
+    fn.hf = HF_LOCKED;
     if (w > 0) snprintf(fn.hfErr, sizeof(fn.hfErr), "Home Front: wrong password (wait %d s)", w);
     else snprintf(fn.hfErr, sizeof(fn.hfErr), "Home Front: wrong password");
+    JsonDocument a; a["t"] = "auth"; wsJson(a);              // and wait to be let in
   } else if (!strcmp(t, "res")) {
     hfAnsAt = millis() | 1;
     int st = d["s"] | 0;
@@ -350,7 +352,6 @@ static void hfStep(uint32_t now) {
     fn.hf = HF_LOOKING;
   }
   if (!hfOpen) {
-    if (fn.hf == HF_LOCKED && !hfPw[0]) return;             // waits for the password (SETTINGS)
     if ((int32_t)(now - hfNext) < 0) return;
     fn.hf = HF_LOOKING;
     if (!hfConnect()) hfBackoff = hfBackoff * 2 > 60000 ? 60000 : hfBackoff * 2;

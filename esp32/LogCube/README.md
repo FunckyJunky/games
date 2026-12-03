@@ -31,8 +31,9 @@ goes into ERROR-BIOS's 4 MB slot. USB: `LOG-CUBE-flash.zip` (flash.bat writes ER
 - While the screen is on it asks the matrix how the fire is (`/fs`, every 2 s): degrees, minutes left, pieces.
 - **Home Front** (1.4, the default): a WebSocket to `wss://error.blue/api/hf/ws?id=HF-XXXXXX&home=CODE&lite=1&who=LOG-CUBE`
   (a "lite" controller: no photos or states, only the device and the answers; src/homefront.js). The matrix is the
-  first LED MATRIX on Home Front with SETTINGS > Home Front code (none by default). A matrix with a password: type
-  it once in SETTINGS > Home Front password; the cube keeps the key Home Front gives for it, not the password.
+  first LED MATRIX on Home Front with SETTINGS > Home Front code (none by default). A matrix with a password: the
+  cube waits, and Home Front (on a phone that is in) shows LET LOG-CUBE IN on the matrix's pages; tap it. Or type
+  the password once in SETTINGS > Home Front password. The cube keeps the key Home Front gives it, not the password.
   Every poke, breath and piece of wood goes as `{t:"req", p:"/fx?blow=1..."}` and the matrix answers through Home
   Front. Home Front's FIREPLACE page shows LOG-CUBE in its bar while one is linked. Until Home Front is there (no
   internet, no password yet) the WiFi at home does it. A poke, or the second breath in a row, while the LEDs show

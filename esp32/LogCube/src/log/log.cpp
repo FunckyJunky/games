@@ -267,7 +267,7 @@ struct LogPage : LScreen {
     mText(fn.link == FL_OK && fn.viaHf ? "FIREPLACE · HOME FRONT" : "FIREPLACE", 54, 24, C_WARM, MF_SEMI);
     char line[80];
     if (S.net != NET_UP) snprintf(line, sizeof(line), "no WiFi: SETTINGS > WiFi");
-    else if (locked) snprintf(line, sizeof(line), "Home Front: type the matrix's password in SETTINGS");
+    else if (locked) snprintf(line, sizeof(line), "Home Front: open the matrix there, tap LET LOG-CUBE IN");
     else if (fn.link == FL_FAIL) snprintf(line, sizeof(line), "%s", hf && fn.hfErr[0] ? fn.hfErr : fn.err[0] ? fn.err : "can't find the matrix");
     else if (fn.link != FL_OK) {
       if (hf) snprintf(line, sizeof(line), "%s", fn.hfErr[0] ? fn.hfErr : "linking with Home Front…");
@@ -486,13 +486,13 @@ struct SettingsPage : LScreen {
       case R_VIA: snprintf(o, 24, "%s", lc.via ? "WiFi at home" : "Home Front"); break;
       case R_STATUS:
         if (lc.via == 0 && fn.hf == HF_UP) snprintf(o, 48, fn.hfOnline ? "%s · linked" : "%s · offline", fn.hfName);
-        else if (lc.via == 0 && fn.hf == HF_LOCKED) snprintf(o, 48, "needs the password");
+        else if (lc.via == 0 && fn.hf == HF_LOCKED) snprintf(o, 48, "waits: LET LOG-CUBE IN");
         else if (fn.link == FL_OK && !fn.viaHf) snprintf(o, 48, "at home: %s", fn.ip);
         else if (lc.via == 0) snprintf(o, 48, "%s", fn.hf == HF_FAIL ? "not linked" : "linking…");
         else snprintf(o, 48, "%s", fn.link == FL_FAIL ? "not found" : "looking…");
         break;
       case R_HFCODE: snprintf(o, 16, "%s", lc.hfHome[0] ? lc.hfHome : "none"); break;
-      case R_HFPW: snprintf(o, 16, "%s", fn.hf == HF_LOCKED ? "type it" : lc.hfKey[0] ? "kept" : "not needed"); break;
+      case R_HFPW: snprintf(o, 24, "%s", fn.hf == HF_LOCKED ? "type it · or let in" : lc.hfKey[0] ? "kept" : "not needed"); break;
       case R_HOST: snprintf(o, 40, "%s", lc.host); break;
       case R_HOLD: snprintf(o, 16, "%d s", lc.holdSecs); break;
       case R_SHAKE: snprintf(o, 16, "%s", SENS[lc.shake]); break;
