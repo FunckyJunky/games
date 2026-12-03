@@ -46,6 +46,7 @@
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
 //                         binary "HFV1..." / "HFV2..."  video frame
 //   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}   {t:"res", r, s, j}
+//                         {t:"cube", a, s, d, on}   a LOG-CUBE blew / poked / struck a match / threw wood (see cubeTell)
 //                         {t:"chatlog", list} (all CHAT_KEEP, when it may see the screen)   {t:"chat", m}
 //                         {t:"authok", key}   {t:"locked", dev}   {t:"authfail", wait}   {t:"pwset", key}   {t:"pwfail", msg, wait}
 //
@@ -386,6 +387,21 @@ export class HomeFront extends DurableObject {
   toCtl(id, msg) {
     const s = JSON.stringify(msg), all = msg.t !== "state";      // a lite controller (LOG-CUBE) needs no state
     for (const ws of this.ctlSocks(id)) if (all || !(ws.deserializeAttachment() || {}).lite) this.send(ws, s);
+  }
+  // what a LOG-CUBE just did, for the phones (the FIREPLACE page's BLOW indicator): {t:"cube", a, s, d, on}
+  // a: "blow" (s 1-100 how hard, d -100..100 from where), "poke", "light" (a match), "wood" (k), "start";
+  // on: the matrix is online to get it
+  cubeTell(id, p, on) {
+    const q = new URLSearchParams(p.split("?")[1] || ""), path = p.split("?")[0];
+    let m = null;
+    if (path === "/fx" && q.has("blow")) m = { a: "blow", s: int(q.get("s"), 1, 100, 75), d: int(q.get("d"), -100, 100, 0) };
+    else if (path === "/fx" && q.has("poke")) m = { a: "poke" };
+    else if (path === "/fx" && q.has("light")) m = { a: "light" };
+    else if (path === "/fw") m = { a: "wood", k: int(q.get("w"), 0, 7, 0) };
+    else if (path === "/a") m = { a: "start" };
+    if (!m) return;
+    const s = JSON.stringify({ t: "cube", ...m, on: on ? 1 : 0 });
+    for (const o of this.ctlSocks(id)) if (!(o.deserializeAttachment() || {}).lite) this.send(o, s);
   }
   // LOG-CUBEs (lite controllers) linked to this device right now, and the ones waiting to be let in
   cubes(id) { return this.ctlSocks(id).filter((ws) => (ws.deserializeAttachment() || {}).lite).length; }
@@ -769,6 +785,7 @@ export class HomeFront extends DurableObject {
       if (!REQ_RE.test(p)) return no(400);
       const d = await this.dev(id), dws = this.devSock(id);
       if (!d || !d.mx) return no(404);
+      if ((ws.deserializeAttachment() || {}).lite) this.cubeTell(id, p, !!dws);   // the phones see what the LOG-CUBE does
       if (!dws) return no(503);
       let mine = 0;
       for (const [k, q] of this.reqs) { if (now - q.at > REQ_MS) this.reqs.delete(k); else if (q.ws === ws) mine++; }

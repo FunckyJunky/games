@@ -31,6 +31,9 @@ input[type=range]{flex:1;accent-color:#ff7a2b}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
 .stats div{background:#2b140a88;border-radius:8px;padding:6px 2px}.stats b{display:block;font-size:20px;color:#ffd27a}.stats small{color:#a7805e;font-size:10px;letter-spacing:1px}
 .bar{height:12px;border:1px solid #4a2612;border-radius:6px;overflow:hidden;flex:1}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a1405,#e8401c,#ffb347,#ffe27a);transition:width .5s}
+.bm{position:relative;height:14px;border:1px solid #4a2612;border-radius:7px;overflow:hidden;flex:1;background:#120703}
+.bm:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#4a2612}
+.bm i{position:absolute;top:0;bottom:0;left:50%;width:0;background:linear-gradient(90deg,#cfe6ff,#ffb347,#ff6a1f);border-radius:7px}
 .pile{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .wd{padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px;letter-spacing:1px;touch-action:none}
 .wd small{color:#a7805e;font-size:9px;letter-spacing:0;line-height:1.2}
@@ -56,6 +59,8 @@ a{color:#ffb347}
     <div class="off" id="off" hidden><div id="offt">The fire is out.</div><button class="on" id="light">STRIKE A MATCH</button></div></div>
   <div class="stats"><div><b id="temp">-</b><small>DEGREES</small></div><div><b id="left">-</b><small id="leftl">BURNS ON</small></div><div><b id="since">-</b><small>BURNING FOR</small></div></div>
   <div class="row"><label>FUEL</label><div class="bar"><i id="fuel"></i></div><output id="fuelo"></output></div>
+  <div class="row"><label>BLOW</label><div class="bm" id="bm"><i id="bfill"></i></div><output id="bout">-</output></div>
+  <div class="hint" id="bsrc">Blow into the LOG-CUBE's microphones (or HOLD TO BLOW): it shows here.</div>
   <div class="two"><button id="poke">POKE IT</button><button id="blow">HOLD TO BLOW</button></div>
   <div class="hint">Blowing: softly the embers glow up, hold on and it blows harder: the flames rise and dance.</div>
 </div>
@@ -84,7 +89,7 @@ a{color:#ffb347}
   <h2>THE FIRE</h2>
   <div class="row"><label>FLAMES</label><input type="range" min="1" max="10" id="flame"><output id="flame_o"></output></div>
   <div class="row"><label>SPARKS</label><input type="range" min="0" max="10" id="embers"><output id="embers_o"></output></div>
-  <div class="row"><label>WIND</label><input type="range" min="0" max="10" id="wind"><output id="wind_o"></output></div>
+  <div class="row"><label>DRAUGHT</label><input type="range" min="0" max="10" id="wind"><output id="wind_o"></output></div>
   <div class="row"><label>FLICKER</label><input type="range" min="0" max="10" id="flicker"><output id="flicker_o"></output></div>
   <div class="row"><label>GLOW</label><input type="range" min="0" max="10" id="glow"><output id="glow_o"></output></div>
   <div class="row"><label>BRIGHTNESS</label><input type="range" min="1" max="10" id="fbright"><output id="fbright_o"></output></div>
@@ -96,15 +101,15 @@ a{color:#ffb347}
 </div>
 
 <div class="box" data-nf hidden>
-  <h2>BLOWING</h2>
-  <div class="hint">How a breath works the fire: the LOG-CUBE's microphones, or HOLD TO BLOW above.</div>
+  <h2>BLOW</h2>
+  <div class="hint">How your breath works the fire: blowing into the LOG-CUBE's microphones, or HOLD TO BLOW above. (DRAUGHT in THE FIRE is the room's air: the flames sway by themselves.)</div>
   <div class="row"><label>STRENGTH</label><input type="range" min="1" max="10" id="bpow"><output id="bpow_o"></output></div>
   <div class="row"><label>FLAMES BEND</label><input type="range" min="0" max="10" id="bbend"><output id="bbend_o"></output></div>
   <div class="row"><label>SPARKS</label><input type="range" min="0" max="10" id="bspark"><output id="bspark_o"></output></div>
   <div class="row"><label>AFTERGLOW</label><input type="range" min="1" max="10" id="blast"><output id="blast_o"></output></div>
   <div class="row"><label>BURNS FASTER</label><input type="range" min="0" max="10" id="bfuel"><output id="bfuel_o"></output></div>
   <div class="chips"><button id="bwake">WAKES THE FIREPLACE</button></div>
-  <div class="hint">STRENGTH: how hard a breath fans the flames. AFTERGLOW: how long the fire keeps going after it. BURNS FASTER: blowing feeds it air, the wood goes quicker. WAKES THE FIREPLACE: a breath or a poke puts the fire on the LEDs when they show something else. CANDLES: blow hard and they go out.</div>
+  <div class="hint">STRENGTH: how much a breath makes the flames flare up. AFTERGLOW: how long the fire keeps going after it. BURNS FASTER: blowing feeds it air, the wood goes quicker. WAKES THE FIREPLACE: a breath or a poke puts the fire on the LEDs when they show something else. CANDLES: blow hard and they go out.</div>
 </div>
 
 <div class="box" data-nf hidden>
@@ -181,6 +186,7 @@ function show(j) {
   mark('fcol', i => j.fcolor == i);
   mark('sleep', i => SLEEP[i] == j.sleepMin && (j.sleep >= 0 || SLEEP[i] == 0));
   $('logs').classList.toggle('on', j.logs);
+  if (j.bnow > 0 && Date.now() - bLast > 400) blowShow(j.bnow, j.bdir || 0, j.from == 'HOME FRONT' ? 'through Home Front' : 'from ' + (j.from || '?'), true);
   if (j.ftype !== undefined) {                          // a matrix that has them (older ones: these boxes stay hidden)
     document.querySelectorAll('[data-nf]').forEach(b => b.hidden = false);
     mark('ftype', i => j.ftype == i);
@@ -283,7 +289,30 @@ $('poke').onclick = () => { get('/fx?poke=1'); crackBurst(10); if (navigator.vib
 let blowT = null, blowAt = 0;
 // held: it starts as a soft breath (the embers glow) and gets harder (the flames go up)
 const blowS = () => Math.min(100, 20 + Math.floor((Date.now() - blowAt) / 18));
-const blowOn = e => { e.preventDefault(); blowAt = Date.now(); $('blow').classList.add('on'); fetch('/fx?blow=1&s=' + blowS()); blowT = setInterval(() => fetch('/fx?blow=1&s=' + blowS()), 250); whoosh(0.6); };
+const blowOn = e => { e.preventDefault(); blowAt = Date.now(); $('blow').classList.add('on'); fetch('/fx?blow=1&s=' + blowS()); blowShow(blowS(), 0, 'HOLD TO BLOW', true);
+  blowT = setInterval(() => { fetch('/fx?blow=1&s=' + blowS()); blowShow(blowS(), 0, 'HOLD TO BLOW', true); }, 250); whoosh(0.6); };
+// BLOW: how hard the fire is blown on right now, and which way the flames lean (away from where it comes from)
+let bLvl = 0, bDir = 0, bLast = 0, bN = 0;
+function blowShow(st, d, src, on) {
+  bLvl = Math.max(bLvl, st); bDir = d; bLast = Date.now(); bN++;
+  $('bsrc').textContent = src + (on ? ' · breath ' + bN + ' reaches the fire' : ' · the matrix is OFFLINE: it doesn\'t get it');
+  $('bsrc').style.color = on ? '#ffd27a' : '#ff6a4a';
+}
+(function bTick() {
+  if (Date.now() - bLast > 300) bLvl *= 0.88;
+  if (bLvl < 1) bLvl = 0;
+  const w = bLvl / 2, lean = bDir > 15 ? -1 : bDir < -15 ? 1 : 0, f = $('bfill');
+  f.style.width = (lean ? w : w * 2) + '%';
+  f.style.left = (lean > 0 ? 50 : lean < 0 ? 50 - w : 50 - w) + '%';
+  $('bout').textContent = bLvl ? Math.round(bLvl) + '%' + (lean > 0 ? ' \u2192' : lean < 0 ? ' \u2190' : '') : '-';
+  requestAnimationFrame(bTick);
+})();
+// the LOG-CUBE, through Home Front: each breath as it comes (mx.js)
+addEventListener('mxcube', e => {
+  const m = e.detail || {};
+  if (m.a === 'blow') blowShow(m.s || 50, m.d || 0, 'LOG-CUBE', !!m.on);
+  else if (!m.on) { $('bsrc').textContent = 'LOG-CUBE: ' + m.a + ' · the matrix is OFFLINE'; $('bsrc').style.color = '#ff6a4a'; }
+});
 const blowOff = () => { $('blow').classList.remove('on'); clearInterval(blowT); blowT = null; };
 $('blow').addEventListener('pointerdown', blowOn);
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('blow').addEventListener(ev, blowOff));

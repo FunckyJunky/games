@@ -329,7 +329,7 @@ const APPS = [
 // an LED MATRIX (dev.mx) has its own pages too: the ones it serves at home (http://matrix3d.local), here in a frame
 // (matrix/*.html, made by tools/hf-matrixpages.py from its sketch); their requests go to it through this connection
 const MXPAGES = [
-  { id: 'fire', name: 'FIREPLACE', what: 'A whole fire simulator on the LEDs: throw wood on (8 kinds, each burns its own way), poke it, blow on it, roast a marshmallow. Wind, flicker, glow, colours, a sleep timer.' },
+  { id: 'fire', name: 'FIREPLACE', what: 'A whole fire simulator on the LEDs: throw wood on (8 kinds, each burns its own way), poke it, blow on it, roast a marshmallow. Fire types, matches, draught, flicker, glow, colours, a sleep timer.' },
   { id: 'music', name: 'MUSIC STUDIO', what: "The song playing on your iPhone as an effect extravaganza: 14 scenes driven by its words, progress, volume and tempo. Looks, pulse on the beat, surprise me." },
   { id: 'apps', name: 'GAMES & ART', what: 'SNAKE, BLOCKS and SKY HOP with this phone as the controller, eight art generators, and which way round the panel hangs.' },
 ];
@@ -361,6 +361,7 @@ class Ctl {
       else if (m.t === 'got') this.emit('got', m.s);
       else if (m.t === 'fox') this.emit('fox', m);
       else if (m.t === 'res') this.emit('res', m);
+      else if (m.t === 'cube') this.emit('cube', m);
       else if (m.t === 'err') this.emit('err', m.msg);
       else if (m.t === 'chatlog') { this.chat = Array.isArray(m.list) ? m.list : []; this.emit('chatlog', this.chat); }
       else if (m.t === 'chat' && m.m) { (this.chat = this.chat || []).push(m.m); this.emit('chat', m.m); }
@@ -461,6 +462,7 @@ function openCtl(id) {
   if (ctl) {
     ctl.onx('dev', (d) => { const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; if (view === 'list') drawStrip(); else if (view === 'mx') mxDev(d); else commDev(d); });
     ctl.onx('res', (m) => mxAnswer(m));
+    ctl.onx('cube', (m) => mxCube(m));
     ctl.onx('state', () => { if (mxWait.length) mxFlush(); });
     ctl.onx('state', (s) => { if (view === 'comm') commState(s); foxWatchSync(); });
     ctl.onx('got', (s) => camGot(s));
@@ -788,6 +790,18 @@ function mxDev(d) {
   $('mxLogIn').hidden = !(d && d.cubeAsks > 0 && on);  // one waits (no key for the password yet): let it in from here
 }
 $('mxLogIn').onclick = () => { if (ctl && ctl.send({ t: 'cubein' })) $('mxLogIn').hidden = true; };
+// what the LOG-CUBE just did (a breath, a poke, a match, wood): to the matrix's page (its BLOW indicator), and the chip blinks
+let mxLogT = 0;
+function mxCube(m) {
+  const f = $('mxF');
+  if (view === 'mx' && f.contentWindow) f.contentWindow.postMessage({ mx: 'cube', a: m.a, s: m.s, d: m.d, k: m.k, on: m.on }, location.origin);
+  if (view !== 'mx') return;
+  const n = $('mxLog');
+  n.hidden = false;
+  n.textContent = m.a === 'blow' ? 'LOG-CUBE · BLOW ' + m.s + '%' : m.a === 'poke' ? 'LOG-CUBE · POKE' : m.a === 'light' ? 'LOG-CUBE · MATCH' : m.a === 'wood' ? 'LOG-CUBE · WOOD' : 'LOG-CUBE';
+  clearTimeout(mxLogT);
+  mxLogT = setTimeout(() => { n.textContent = 'LOG-CUBE'; }, 900);
+}
 function mxAnswer(m) {
   const f = $('mxF');
   if (view === 'mx' && f.contentWindow) f.contentWindow.postMessage({ mx: 'res', r: m.r, s: m.s, j: m.j }, location.origin);

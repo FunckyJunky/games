@@ -10,6 +10,11 @@
 
   addEventListener('message', function (e) {
     var m = e.data;
+    // what the LOG-CUBE just did (Home Front tells): the page's BLOW indicator listens for 'mxcube'
+    if (e.origin === O && e.source === window.parent && m && m.mx === 'cube') {
+      window.dispatchEvent(new CustomEvent('mxcube', { detail: m }));
+      return;
+    }
     if (e.origin !== O || e.source !== window.parent || !m || m.mx !== 'res') return;
     var w = wait[m.r];
     if (!w) return;
