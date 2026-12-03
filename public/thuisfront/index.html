@@ -100,6 +100,15 @@
 
   /* comm app */
   #cTop { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+  #chLog { border: 2px solid var(--dim); padding: 6px 8px; height: 38vh; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #chLog .m { max-width: 85%; align-self: flex-start; overflow-wrap: anywhere; }
+  #chLog .m b { color: var(--fg); font-weight: normal; }
+  #chLog .m .tx { color: #b8ffd0; }
+  #chLog .m.me { align-self: flex-end; text-align: right; border-right: 3px solid var(--fg); padding-right: 6px; }
+  #chLog .m.scr { border-left: 3px solid var(--dim); padding-left: 6px; }
+  #chLog .m .tm { color: var(--dim); font-size: .8em; margin-left: 6px; }
+  #chLog .none { color: var(--dim); margin: auto; }
+  #chRow { display: flex; gap: 6px; margin-top: 6px; } #chRow input { flex: 1; min-width: 0; }
   #cTop .bar { position: static; }
   #pvBox { background: var(--bg); padding: 10px 12px 6px; }
   @media (max-height: 640px) { #pv { width: auto; height: 34dvh; margin: 0 auto; } }
@@ -109,7 +118,7 @@
   #pvInfo { display: flex; justify-content: space-between; font-size: 17px; color: var(--dim); text-shadow: none; padding-top: 4px; }
   #pvInfo b { color: var(--fg); font-weight: normal; }
   .tabs { display: flex; border-bottom: 2px solid var(--fg); margin: 4px 12px 0; }
-  .tabs button { flex: 1; text-align: center; padding: 6px 0; border: 2px solid var(--dim); border-bottom: 0; margin-right: -2px; color: var(--dim); text-shadow: none; }
+  .tabs button { flex: 1 1 auto; min-width: 0; text-align: center; padding: 6px 2px; white-space: nowrap; border: 2px solid var(--dim); border-bottom: 0; margin-right: -2px; color: var(--dim); text-shadow: none; }
   .tabs button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .live { display: inline-flex; align-items: center; gap: 8px; }
   .dot { width: 10px; height: 10px; background: var(--red); display: inline-block; }
@@ -158,7 +167,7 @@
     </div>
     </div>
     <div id="commUI">
-    <div class="tabs" id="modeTabs"><button data-m="text">TEXT</button><button data-m="photo">PHOTO</button><button data-m="video">VIDEO</button><button data-m="both">VIDEO+TEXT</button></div>
+    <div class="tabs" id="modeTabs"><button data-m="text">TEXT</button><button data-m="photo">PHOTO</button><button data-m="video">VIDEO</button><button data-m="both">VID+TEXT</button><button data-m="chat">CHAT</button></div>
 
     <div class="sec" id="pPhoto">
       <div class="h">PHOTO <span id="phStat" class="small"></span></div>
@@ -174,6 +183,19 @@
         <div class="row"><button class="btn" id="pCentre">CENTRE</button></div>
         <p class="dimt small">Drag the preview to move the photo, pinch it (or use ZOOM) to make it bigger.</p>
       </div>
+    </div>
+
+    <div class="sec" id="pChat" hidden>
+      <div class="h">CHAT <span id="chStat" class="small"></span></div>
+      <div id="chLog"></div>
+      <div id="chRow"><input type="text" id="chIn" maxlength="160" placeholder="WRITE TO THE SCREEN" autocomplete="off" enterkeyhint="send"><button class="btn" id="chSend">SEND &gt;</button></div>
+      <p class="dimt small" id="chNote">The screen shows the newest messages. A touch screen (the AMOLED, or a tablet as a browser screen) can answer: tap it, type on its keyboard, SEND.</p>
+      <div class="h">YOUR NAME</div>
+      <input type="text" id="chName" maxlength="20" placeholder="PHONE" style="text-transform:uppercase" autocomplete="off">
+      <div class="h">LETTERS ON THE SCREEN</div><div class="chips" id="chSizes"></div>
+      <div class="h">COLOUR</div><div class="chips" id="chPals"></div>
+      <div class="h">BACKGROUND</div><div class="chips" id="chBgs"></div>
+      <div class="row"><button class="btn red" id="chClear">CLEAR THE CHAT</button></div>
     </div>
 
     <div class="sec" id="pText">
@@ -336,6 +358,8 @@ class Ctl {
       else if (m.t === 'fox') this.emit('fox', m);
       else if (m.t === 'res') this.emit('res', m);
       else if (m.t === 'err') this.emit('err', m.msg);
+      else if (m.t === 'chatlog') { this.chat = Array.isArray(m.list) ? m.list : []; this.emit('chatlog', this.chat); }
+      else if (m.t === 'chat' && m.m) { (this.chat = this.chat || []).push(m.m); this.emit('chat', m.m); }
       else if (m.t === 'authok') { this.auth = 'ok'; if (m.key) keySet(this.id, m.key); this.emit('auth'); }
       else if (m.t === 'locked') { this.auth = 'locked'; this.state = null; this.photo = null; keySet(this.id, ''); if (m.dev) this.dev = m.dev; this.emit('locked', m.dev); }
       else if (m.t === 'authfail') this.emit('authfail', m.wait || 0);
@@ -438,6 +462,11 @@ function openCtl(id) {
     ctl.onx('fox', (m) => foxIn(m));
     ctl.onx('photo', (u8) => { if (view === 'comm') photoIn(u8); });
     ctl.onx('err', (m) => toast(m.toUpperCase()));
+    ctl.onx('chatlog', (list) => { pv.setChat(list); chatDraw(); });
+    ctl.onx('chat', (m) => {
+      pv.addChat(m); chatDraw();
+      if (m.s && !(view === 'comm' && C.mode === 'chat')) toast(String(m.f) + ': ' + String(m.x));   // the screen wrote something
+    });
     ctl.onx('open', () => { if (view === 'mx') mxDev(ctl.dev || {}); if (view === 'comm') { commDev(ctl.dev || {}); if (unsent && liveSend && loadedFromServer) sendText(); } });
     ctl.onx('close', () => { if (view === 'comm') commDev({ online: false }); if (view === 'mx') mxDev({ online: false }); });
     const devIn = (d) => { if (!d) return; const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; };
@@ -795,7 +824,7 @@ $('mxF').addEventListener('load', () => {
 // =====================================================================
 const pv = new Screen($('pv'));
 pv.setPhase('run');
-const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100 };
+const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1 };
 let C = { ...DEF }, S = { app: 'comm', screen: 1, bright: 80, scan: 0, fx: 1 };
 const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60 };
 const MTIMES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800];   // TIME ON steps (seconds)
@@ -822,6 +851,9 @@ chips('vpals', FILTERS, 'vpal', (it) => `<i class="sw" style="background:${it.bg
 chips('ppals', FILTERS, 'ppal', (it) => `<i class="sw" style="background:${it.bg}"></i>${it.name}`);
 chips('pfits', [['fill', 'FILL THE SCREEN'], ['fit', 'WHOLE PHOTO']].map(([v, n]) => ({ v, n })), 'pfit', (it) => it.n);
 chips('bgs', [[0, 'BLACK'], [1, 'DARK TINT'], [2, 'INVERTED']].map(([v, n]) => ({ v, n })), 'bg', (it) => it.n);
+chips('chSizes', [[1, 'SMALL (39 A LINE)'], [2, 'BIG (19 A LINE)']].map(([v, n]) => ({ v, n })), 'csize', (it) => it.n);
+chips('chPals', PALS.map((p, i) => ({ v: i, p })), 'tpal', (it) => `<i class="sw" style="background:${swatch(it.p)}"></i>${it.p.name}`);
+chips('chBgs', [[0, 'BLACK'], [1, 'DARK TINT'], [2, 'INVERTED']].map(([v, n]) => ({ v, n })), 'bg', (it) => it.n);
 chips('aligns', [['l', 'LEFT'], ['c', 'CENTRE'], ['r', 'RIGHT']].map(([v, n]) => ({ v, n })), 'align', (it) => it.n);
 $('aligns').insertAdjacentHTML('beforeend', '<i style="flex:none;width:10px"></i>');
 for (const [v, n] of [['t', 'TOP'], ['m', 'MIDDLE'], ['b', 'BOTTOM']]) {
@@ -1003,7 +1035,7 @@ let scrTimer = 0;
 function sendScreenSoon(key) { pv.state.bright = S.bright; clearTimeout(scrTimer); scrTimer = setTimeout(() => ctl && ctl.set({ [key]: S[key] }), 150); }
 
 function syncUI() {
-  for (const [el, key] of [['fonts', 'font'], ['anims', 'anim'], ['tpals', 'tpal'], ['vpals', 'vpal'], ['ppals', 'ppal'], ['pfits', 'pfit'], ['bgs', 'bg'], ['aligns', 'align'], ['styles', 'style'], ['vqs', 'vq'], ['looks', 'look'], ['cmotions', 'motion']]) {
+  for (const [el, key] of [['fonts', 'font'], ['anims', 'anim'], ['tpals', 'tpal'], ['vpals', 'vpal'], ['ppals', 'ppal'], ['pfits', 'pfit'], ['bgs', 'bg'], ['aligns', 'align'], ['styles', 'style'], ['vqs', 'vq'], ['looks', 'look'], ['cmotions', 'motion'], ['chSizes', 'csize'], ['chPals', 'tpal'], ['chBgs', 'bg']]) {
     for (const b of $(el).children) if (b.dataset.v != null) b.classList.toggle('on', String(C[key]) === b.dataset.v);
   }
   for (const b of $('aligns').querySelectorAll('[data-va]')) b.classList.toggle('on', C.valign === b.dataset.va);
@@ -1061,9 +1093,10 @@ function syncUI() {
   if (document.activeElement !== $('tIn')) $('tIn').value = C.text;
   $('tCount').textContent = C.text.length ? C.text.length + '/2000' : '';
   for (const b of $('modeTabs').children) b.classList.toggle('on', b.dataset.m === C.mode);
-  $('pText').hidden = C.mode === 'video';
-  $('pVideo').hidden = C.mode === 'text' || C.mode === 'photo';
+  $('pText').hidden = C.mode === 'video' || C.mode === 'chat';
+  $('pVideo').hidden = C.mode === 'text' || C.mode === 'photo' || C.mode === 'chat';
   $('pPhoto').hidden = C.mode !== 'photo';
+  $('pChat').hidden = C.mode !== 'chat';
   $('bgRow').hidden = C.mode !== 'text';
   $('looks').hidden = C.vpal === NOFILTER;
   $('phEdit').classList.toggle('dim', !ph.src); for (const el of $('phEdit').querySelectorAll('input,button')) el.disabled = !ph.src;
@@ -1126,8 +1159,39 @@ for (const b of $('modeTabs').children) b.onclick = () => {
   const m = b.dataset.m;
   change('mode', m);
   if ((m === 'video' || m === 'both') && !cam.on) camStart();
-  if (m === 'photo' && cam.on) camStop();
+  if ((m === 'photo' || m === 'chat') && cam.on) camStop();
+  if (m === 'chat') chatDraw();
   if (m === 'photo' && !ph.src && !ph.have) $('phFile').click();
+};
+
+// --- CHAT: the messages of this screen (error.blue keeps the newest 60), written here or on the screen ---
+$('chName').value = store.get('chatname', '');
+$('chName').addEventListener('input', () => store.set('chatname', $('chName').value.toUpperCase().trim().slice(0, 20)));
+const chatTime = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function chatDraw() {
+  const box = $('chLog'), list = (ctl && ctl.chat) || [], me = store.get('chatname', '') || 'PHONE';
+  if (!box) return;
+  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.innerHTML = list.length ? list.map((m) => `<div class="m${m.s ? ' scr' : m.f === me ? ' me' : ''}"><b>${esc(m.f)}</b>${m.s ? ' <span class="tm">(SCREEN)</span>' : ''}<span class="tm">${chatTime(m.t)}</span><br><span class="tx">${esc(m.x)}</span></div>`).join('')
+    : '<div class="none">NO MESSAGES YET</div>';
+  if (atEnd || chatDraw.first) box.scrollTop = box.scrollHeight;
+  chatDraw.first = false;
+  $('chStat').textContent = list.length ? '· ' + list.length + ' MESSAGE' + (list.length === 1 ? '' : 'S') : '';
+}
+chatDraw.first = true;
+function chatSend() {
+  const text = $('chIn').value.trim();
+  if (!text) { $('chIn').focus(); return; }
+  if (C.mode !== 'chat') change('mode', 'chat');
+  if (ctl && ctl.send({ t: 'chat', text, from: store.get('chatname', '') || 'PHONE' })) { $('chIn').value = ''; chatDraw.first = true; }
+  else toast('NOT CONNECTED: TRY AGAIN');
+}
+$('chSend').onclick = chatSend;
+$('chIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
+$('chClear').onclick = () => {
+  if ($('chClear').dataset.sure) { delete $('chClear').dataset.sure; $('chClear').textContent = 'CLEAR THE CHAT'; ctl && ctl.send({ t: 'chatclear' }); return; }
+  $('chClear').dataset.sure = '1'; $('chClear').textContent = 'SURE? TAP AGAIN';
+  setTimeout(() => { if ($('chClear').dataset.sure) { delete $('chClear').dataset.sure; $('chClear').textContent = 'CLEAR THE CHAT'; } }, 4000);
 };
 
 // --- the photo: picked here, made 320x172 here (shape, brightness, contrast), the screen puts the filter on ---
@@ -1370,6 +1434,7 @@ function commState(s) {
 }
 function commDev(d) {
   const on = !!(d && d.online) && ctl && ctl.ready();
+  pv.keys = !!(d && d.touch);                    // the preview says TAP TO WRITE like a touch screen does
   $('cDot').classList.toggle('on', on);
   $('cLive').textContent = on ? 'ONLINE' : 'OFFLINE';
 }

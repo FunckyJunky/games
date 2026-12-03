@@ -763,3 +763,167 @@ void scrBanner(const char* s) {
   scrText(s, 4, H - 10, 1, IX_U + 0);
 }
 void scrOfflineDot(uint32_t nowMs) { if (!scrEffects || (nowMs / 600) % 2 == 0) scrFill(W - 7, 2, 5, 5, IX_RED); }
+
+// ---------------- CHAT (the same as drawChat in render.js) ----------------
+void scrChat(const ChatMsg* list, int n, int k, uint32_t now, bool fx, bool keys, int scroll) {
+  memset(FB, IX_T, W * H);
+  k = k == 2 ? 2 : 1;
+  const int cw = 8 * k, lh = 8 * k + 2, cols = (W - 6) / cw, bottom = keys ? H - 12 : H - 1;
+  if (n <= 0) scrCenter("NO MESSAGES YET", (bottom - 8) / 2, 1, IX_T + 6);
+  else {
+    int y = bottom + max(0, scroll) * lh;
+    static uint16_t g[CHAT_LEN + 32];
+    static GLine lines[16];
+    for (int mi = n - 1; mi >= 0 && y > 0; mi--) {
+      const ChatMsg& m = list[mi];
+      const bool mine = m.s;
+      int gl = 0, nameN = 0;
+      if (!mine) {
+        for (const char* q = m.f; gl < 24;) { int c = nextChar(q); if (!c) break; g[gl++] = c; }
+        nameN = gl + 1;
+        g[gl++] = ':'; g[gl++] = ' ';
+      }
+      for (const char* q = m.x; gl < (int)(sizeof(g) / 2);) { int c = nextChar(q); if (!c) break; g[gl++] = c; }
+      const int nl = min(wrapWords(g, gl, mine ? cols - 1 : cols, lines, 16), 16);
+      int shown = 1000000;
+      if (fx && mi == n - 1 && m.at) shown = nameN + (int)((uint32_t)(now - m.at) * 0.06f);
+      const int top = y - nl * lh;
+      int cnt = 0;
+      for (int li = 0; li < nl; li++) {
+        const GLine& L = lines[li];
+        const int ly = top + li * lh + 1, x0 = mine ? W - 5 - L.n * cw : 3;
+        for (int i = 0; i < L.n; i++, cnt++) {
+          if (cnt >= shown) break;
+          drawGlyph(L.g[i], x0 + i * cw, ly, k, IX_T + (mine || cnt < nameN ? 15 : 11));
+        }
+      }
+      if (mine) scrFill(W - 3, top + 1, 2, nl * lh - 2, IX_T + 7);
+      y = top - 3;
+    }
+  }
+  if (keys) { scrFill(0, H - 11, W, 11, IX_T); scrCenter("TAP TO WRITE", H - 9, 1, IX_T + 6); }
+}
+
+// ---------------- the keyboard (the same as kbKeys / kbAct / drawKeys in render.js) ----------------
+// a key: a letter (code point, lower case) or KB_*, and its width in half keys
+struct KbDef { uint16_t c; uint8_t w; };
+#define L2(c) { c, 2 }
+static const KbDef KB_ROW3[] = { { KB_NUM, 3 }, { KB_LANG, 3 }, L2(','), { KB_SPACE, 6 }, L2('.'), { KB_SEND, 4 } };
+static const KbDef EN0[] = { L2('q'), L2('w'), L2('e'), L2('r'), L2('t'), L2('y'), L2('u'), L2('i'), L2('o'), L2('p') };
+static const KbDef EN1[] = { { KB_PAD, 1 }, L2('a'), L2('s'), L2('d'), L2('f'), L2('g'), L2('h'), L2('j'), L2('k'), L2('l'), { KB_PAD, 1 } };
+static const KbDef EN2[] = { { KB_SHIFT, 3 }, L2('z'), L2('x'), L2('c'), L2('v'), L2('b'), L2('n'), L2('m'), { KB_DEL, 3 } };
+static const KbDef UA0[] = { L2(0x439), L2(0x446), L2(0x443), L2(0x43A), L2(0x435), L2(0x43D), L2(0x433), L2(0x448), L2(0x449), L2(0x437), L2(0x445), L2(0x457) };   // йцукенгшщзхї
+static const KbDef UA1[] = { L2(0x444), L2(0x456), L2(0x432), L2(0x430), L2(0x43F), L2(0x440), L2(0x43E), L2(0x43B), L2(0x434), L2(0x436), L2(0x454), L2(0x491) };   // фівапролджєґ
+static const KbDef UA2[] = { { KB_SHIFT, 3 }, L2(0x44F), L2(0x447), L2(0x441), L2(0x43C), L2(0x438), L2(0x442), L2(0x44C), L2(0x431), L2(0x44E), L2('\''), { KB_DEL, 3 } };   // ячсмитьбю'
+static const KbDef NU0[] = { L2('1'), L2('2'), L2('3'), L2('4'), L2('5'), L2('6'), L2('7'), L2('8'), L2('9'), L2('0') };
+static const KbDef NU1[] = { L2('-'), L2('/'), L2(':'), L2(';'), L2('('), L2(')'), L2('!'), L2('?'), L2('@'), L2('"') };
+static const KbDef NU2[] = { { '#', 3 }, L2('\''), L2('&'), L2('%'), L2('+'), L2('='), L2('*'), L2('_'), { KB_DEL, 3 } };
+struct KbRow { const KbDef* k; int n; };
+#define R(a) { a, (int)(sizeof(a) / sizeof(a[0])) }
+static const KbRow KB_LAYOUTS[3][4] = { { R(EN0), R(EN1), R(EN2), R(KB_ROW3) }, { R(UA0), R(UA1), R(UA2), R(KB_ROW3) }, { R(NU0), R(NU1), R(NU2), R(KB_ROW3) } };
+#define KB_TOP 28
+#define KB_Y0 29
+#define KB_RH 36
+int kbKeys(const Kb& kb, KbKey* out) {
+  int n = 0;
+  out[n++] = { KB_CLOSE, 296, 0, 24, KB_TOP };
+  const KbRow* rows = KB_LAYOUTS[kb.num ? 2 : kb.lang ? 1 : 0];
+  for (int r = 0; r < 4; r++) {
+    int total = 0, cum = 0;
+    for (int i = 0; i < rows[r].n; i++) total += rows[r].k[i].w;
+    for (int i = 0; i < rows[r].n; i++) {
+      const KbDef& d = rows[r].k[i];
+      int x0 = cum * W / total, x1 = (cum + d.w) * W / total;
+      cum += d.w;
+      if (d.c != KB_PAD) out[n++] = { d.c, (int16_t)x0, (int16_t)(KB_Y0 + r * KB_RH), (int16_t)(x1 - x0), (int16_t)(KB_RH - 1) };
+    }
+  }
+  return n;
+}
+int kbKeyAt(const Kb& kb, int x, int y) {
+  KbKey k[48];
+  int n = kbKeys(kb, k);
+  for (int i = 0; i < n; i++) if (x >= k[i].x && x < k[i].x + k[i].w && y >= k[i].y && y < k[i].y + k[i].h) return i;
+  return -1;
+}
+static uint32_t upperCp(uint32_t c) {
+  if (c >= 'a' && c <= 'z') return c - 32;
+  if (c >= 0x430 && c <= 0x44F) return c - 0x20;
+  if (c >= 0x450 && c <= 0x45F) return c - 0x50;
+  if (c == 0x491) return 0x490;
+  return c;
+}
+static bool kbAuto(const Kb& kb) {             // a capital next: at the start, after . ! ? and a space
+  if (!kb.n) return true;
+  return kb.n >= 2 && kb.d[kb.n - 1] == ' ' && (kb.d[kb.n - 2] == '.' || kb.d[kb.n - 2] == '!' || kb.d[kb.n - 2] == '?');
+}
+bool kbAct(Kb& kb, uint32_t c, char* out, int max) {
+  if (c >= 32 && c != KB_PAD) {                  // (KB_* are all below 32)
+    if (kb.n < CHAT_LEN) kb.d[kb.n++] = kb.shift ? upperCp(c) : c;
+    kb.shift = kbAuto(kb);
+  } else if (c == KB_SHIFT) kb.shift = !kb.shift;
+  else if (c == KB_DEL) { if (kb.n) kb.n--; kb.shift = kbAuto(kb); }
+  else if (c == KB_NUM) kb.num = !kb.num;
+  else if (c == KB_LANG) { kb.lang = kb.lang ? 0 : 1; kb.num = false; }
+  else if (c == KB_SPACE) { if (kb.n && kb.d[kb.n - 1] != ' ' && kb.n < CHAT_LEN) kb.d[kb.n++] = ' '; kb.shift = kbAuto(kb); }
+  else if (c == KB_CLOSE) kb.open = false;
+  else if (c == KB_SEND) {
+    int a = 0, b = kb.n;
+    while (a < b && kb.d[a] == ' ') a++;
+    while (b > a && kb.d[b - 1] == ' ') b--;
+    if (a == b) return false;
+    int o = 0;
+    for (int i = a; i < b; i++) {                // UTF-8
+      uint32_t u = kb.d[i];
+      if (u < 0x80) { if (o + 1 >= max) break; out[o++] = (char)u; }
+      else { if (o + 2 >= max) break; out[o++] = (char)(0xC0 | (u >> 6)); out[o++] = (char)(0x80 | (u & 0x3F)); }
+    }
+    out[o] = 0;
+    kb.n = 0; kb.shift = true; kb.open = false;
+    return true;
+  }
+  return false;
+}
+static int kbLabel(const Kb& kb, uint32_t c, char* b) {   // -> the label as glyphs in b (UTF-8 for the specials)
+  const char* s = c == KB_SHIFT ? "^" : c == KB_DEL ? "DEL" : c == KB_NUM ? (kb.num ? "ABC" : "123") : c == KB_LANG ? (kb.lang ? "EN" : "UA")
+                : c == KB_SPACE ? "SPACE" : c == KB_SEND ? "SEND" : c == KB_CLOSE ? "X" : nullptr;
+  if (s) { strcpy(b, s); return 0; }
+  int g = glyphOf(upperCp(c));
+  return g;
+}
+void scrKeys(const Kb& kb, uint32_t now, bool fx) {
+  memset(FB, IX_T, W * H);
+  scrFill(0, 0, W, KB_TOP, IX_T + 1);
+  const int per = 36, nl = max(1, (kb.n + 1 + per - 1) / per), first = max(0, nl - 2) * per;
+  if (!kb.n) scrText("TYPE A MESSAGE", 4, 4, 1, IX_T + 5);
+  for (int i = first; i < kb.n; i++) drawGlyph(glyphOf(kb.d[i]), 4 + ((i - first) % per) * 8, 4 + ((i - first) / per) * 11, 1, IX_T + 14);
+  const int ci = kb.n - first;
+  if (!fx || (now / 500) % 2 == 0) scrFill(4 + (ci % per) * 8, 4 + (ci / per) * 11 + 7, 7, 2, IX_T + 15);
+  KbKey keys[48];
+  const int n = kbKeys(kb, keys);
+  int bubble = -1;
+  for (int i = 0; i < n; i++) {
+    const KbKey& k = keys[i];
+    const bool pressed = kb.press == i, on = k.c == KB_SHIFT && kb.shift && !kb.num;
+    scrFill(k.x + 1, k.y + 1, k.w - 2, k.h - 2, IX_T + (pressed ? 12 : on ? 8 : 3));
+    char lb[12];
+    const int g = kbLabel(kb, k.c, lb);
+    const bool big = k.c >= 32 || k.c == KB_SHIFT;
+    const int kk = big && k.w >= 18 ? 2 : 1;
+    const uint8_t col = IX_T + (pressed ? 0 : 14);
+    if (g) drawGlyph(g, k.x + ((k.w - 8 * kk) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, col);
+    else scrText(lb, k.x + ((k.w - scrTextW(lb, kk)) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, col);
+    if (pressed && k.c >= 32) bubble = i;
+  }
+  if (bubble >= 0) {                             // what you are on, big, above your finger
+    const KbKey& k = keys[bubble];
+    const int bx = max(0, min(W - 34, k.x + (k.w >> 1) - 17)), by = max(0, k.y - 36);
+    scrFill(bx, by, 34, 34, IX_T + 15); scrFill(bx + 2, by + 2, 30, 30, IX_T + 1);
+    drawGlyph(glyphOf(upperCp(k.c)), bx + 5, by + 5, 3, IX_T + 15);
+  }
+}
+void scrCommChat(const CommSet& c, const ChatMsg* list, int n, const Kb* kb, uint32_t now, bool fx, bool keys, int scroll) {
+  if (kb && kb->open) scrKeys(*kb, now, fx);
+  else scrChat(list, n, c.csize, now, fx, keys, scroll);
+  setTextRamp(c.tpal, c.bg, 1);
+}

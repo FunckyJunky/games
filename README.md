@@ -981,6 +981,18 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   or VIDEO+TEXT, and SCREEN ON/OFF, EFFECTS ON/OFF (also in the screen's panel: off = still text, no scanlines,
   no glitches, no blinking, no moving noise; state `fx`), light, scanlines, CLOSE WEB APP. The preview on the phone is drawn with the
   screen's own code.
+- **COMM CHAT** (mode "chat", firmware 1.15): a chat per screen. Phones write in the CHAT tab (YOUR NAME is kept in the
+  browser), the screen shows the newest messages in the 8x8 letters (drawChat in render.js = scrChat in screen.cpp,
+  pixel-equal): a phone's message on the left with its name, the screen's own on the right with a bar; the newest one
+  types itself in; comm.csize 1 / 2 = small / big letters, colour and background as TEXT. A touch screen answers with an
+  **on-screen keyboard** (kbKeys / kbAct / drawKeys in render.js = the same in screen.cpp): EN, UA (ЙЦУКЕН) and 123
+  layers, auto capital, touch and slide to the key (it shows big above the finger), SEND. On the C6 AMOLED: tap the chat
+  to open it (60 s untouched closes it, the draft stays), drag the chat to scroll back. A browser screen with touch does
+  the same, and any browser screen takes a real keyboard (Enter = send). The S3 board only shows the chat.
+  Server: storage `chat:<id>` (newest 60; CHAT_LEN 160 letters, ASCII + Cyrillic, a few emoji become :) :( <3 (Y) ...);
+  `{t:"chat", text, from}` / `{t:"chatclear"}` from a phone, `{t:"chat", text}` from a screen; everyone gets
+  `{t:"chat", m:{i, f, s, x, t}}`; `{t:"chatlog", list}` goes to a phone when it may see the screen (all 60) and to the
+  screen after its state (newest 14). A new message wakes a sleeping COMM (SCREEN ON: WHEN MOVED) and blinks the LED.
 - **CLOCK**, the second web app: the time in big dot-matrix digits (5x7, unlit dots dimly visible), DOS colours,
   black or dark background, 24 h or 12 h (AM/PM), seconds as a row of 60 dots / big HH:MM:SS / off, date on/off,
   time zone from the phone (IANA name for browser screens; turned into a POSIX TZ string for the board, which keeps

@@ -82,7 +82,7 @@ static uint8_t* loadFile(const char* path, size_t& n) {
 }
 
 static const char* const APPS[] = { "", "comm", "clock", "eta", "fox" };
-static const char* const MODES[] = { "text", "video", "both", "photo" };
+static const char* const MODES[] = { "text", "video", "both", "photo", "chat" };
 static const char* const ANIMS[] = { "static", "scroll", "rise", "type", "blink", "wave", "glitch", "pulse" };
 static uint8_t pickIdx(const char* v, const char* const* list, int n) { for (int i = 0; i < n; i++) if (v && !strcmp(v, list[i])) return i; return 0; }
 
@@ -100,7 +100,8 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   o.fx = (s["fx"] | 1) != 0;
   strlcpy(o.name, s["name"] | "", sizeof(o.name));
   JsonObjectConst c = s["comm"];
-  o.comm.mode = pickIdx(c["mode"] | "text", MODES, 4);
+  o.comm.mode = pickIdx(c["mode"] | "text", MODES, 5);
+  o.comm.csize = constrain((int)(c["csize"] | 1), 1, 2);
   o.comm.anim = pickIdx(c["anim"] | "static", ANIMS, 8);
   o.comm.speed = constrain((int)(c["speed"] | 5), 1, 10);
   o.comm.tpal = constrain((int)(c["tpal"] | 0), 0, 3);
@@ -666,8 +667,44 @@ static void handleState(const uint8_t* d, size_t n) {
   saveAt = millis() + 2000;                    // to flash when it stops changing
 }
 
+// CHAT: {"t":"chat","m":{...}} one new message, {"t":"chatlog","list":[...]} the newest ones (see src/homefront.js)
+static void chatPut(JsonObjectConst m, uint32_t at) {   // under the lock
+  if (m.isNull()) return;
+  if (G.chatN == CHAT_DEV_KEEP) { memmove(G.chat, G.chat + 1, sizeof(ChatMsg) * (CHAT_DEV_KEEP - 1)); G.chatN--; }
+  ChatMsg& c = G.chat[G.chatN++];
+  strlcpy(c.f, m["f"] | "", sizeof(c.f)); strlcpy(c.x, m["x"] | "", sizeof(c.x));
+  c.s = (m["s"] | 0) ? 1 : 0; c.at = at;
+}
+static void handleChat(const uint8_t* d, size_t n) {
+  JsonDocument doc;
+  if (deserializeJson(doc, (const char*)d, n)) return;
+  const char* t = doc["t"] | "";
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  if (!strcmp(t, "chat")) { chatPut(doc["m"], millis()); G.chatAt = millis(); G.chatScroll = 0; }
+  else if (!strcmp(t, "chatlog")) {
+    G.chatN = 0; G.chatScroll = 0;
+    JsonArrayConst a = doc["list"];
+    for (JsonObjectConst m : a) chatPut(m, 0);
+  }
+  xSemaphoreGive(G.lock);
+}
+// a message typed on this screen goes to error.blue (it comes back as {"t":"chat"} like any other)
+static void chatSend() {
+  char text[CHAT_LEN * 2 + 4];
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  bool have = G.chatOutN > 0;
+  if (have) { strlcpy(text, G.chatOut[0], sizeof(text)); G.chatOutN--; memmove(G.chatOut[0], G.chatOut[1], sizeof(G.chatOut[0]) * G.chatOutN); }
+  xSemaphoreGive(G.lock);
+  if (!have) return;
+  JsonDocument d;
+  d["t"] = "chat"; d["text"] = text;
+  String s; serializeJson(d, s);
+  wsText(s);
+}
+
 static void handleMessage() {
   if (msgOp == 1) {
+    if (msgLen > 12 && !memcmp(msg, "{\"t\":\"chat", 10)) { handleChat(msg, msgLen); return; }
     if (msgLen < 64 && memmem(msg, msgLen, "\"foxgo\"", 7)) {   // {"t":"foxgo","x":..,"z":..}: a tap on a phone's FOX preview
       JsonDocument doc;
       if (!deserializeJson(doc, (const char*)msg, msgLen)) {
@@ -921,6 +958,7 @@ void linkStep() {
     lastRx = millis();
   }
   if (!tls.connected()) { Serial.println("LINK: closed"); linkDrop(); nextTry = millis() + 1000; return; }
+  if (G.chatOutN) chatSend();
   if (millis() - lastPing > 15000) {
     lastPing = millis();
     char b[240], lt[8] = "", tz[64] = "";

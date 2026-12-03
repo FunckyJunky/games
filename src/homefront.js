@@ -21,9 +21,13 @@
 //                      {t:"ping", rssi, fps, heap, minheap (bytes free now / lowest), psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
+//                      {t:"chat", text}     typed on the screen itself (COMM CHAT, the AMOLED's keyboard, a browser screen)
 //   server -> device   {t:"state", state}                                           whenever it changes
 //                      {t:"ota", ver, url, size, md5}   new firmware: get it over WiFi (boards that said ota:1)
 //                      {t:"req", r, p}   one of its own pages asks (GET p, e.g. "/fs" or "/fx?poke=1"; LED MATRIX)
+//                      {t:"chatlog", list}  the newest CHAT_DEV messages, after the state;  {t:"chat", m}  a new one
+//                                           m = {i (number), f (who: a phone's name or the screen's), s (1 = typed on
+//                                           the screen), x (the text: ASCII and Cyrillic, max CHAT_LEN), t (ms)}
 //                      binary "HFT1..."  the text picture (sent before the state that names it)
 //                      binary "HFP1..."  the photo (a JPEG, sent before the state that names it)
 //                      binary "HFA1..."  or an animated photo (a GIF made into JPEG frames), in its place
@@ -32,11 +36,13 @@
 //                         {t:"setpw", pw, old}  set / change / remove ("") the password    {t:"nopw"}  "no password, thanks"
 //                         {t:"set", p:{...}}  change the state     {t:"name", name}  rename the device
 //                         {t:"cubein"}  let the waiting LOG-CUBE(s) in (an LED MATRIX with a password)
+//                         {t:"chat", text, from}  a chat message (from = the phone's name)   {t:"chatclear"}  empty the chat
 //                         {t:"req", r, p}  the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART at
 //                                          /thuisfront/matrix) ask the matrix; answered with {t:"res", r, s, j}
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
 //                         binary "HFV1..." / "HFV2..."  video frame
 //   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}   {t:"res", r, s, j}
+//                         {t:"chatlog", list} (all CHAT_KEEP, when it may see the screen)   {t:"chat", m}
 //                         {t:"authok", key}   {t:"locked", dev}   {t:"authfail", wait}   {t:"pwset", key}   {t:"pwfail", msg, wait}
 //
 // HFT1 (text): "HFT1" u16 w, u16 h, i16 x, i16 y, u16 n, u16 flags, n x (u16 x,y,w,h) letter boxes,
@@ -100,7 +106,10 @@ const REQ_MAX = 8000;              // bytes of one answer
 const APPS = ["", "comm", "clock", "eta", "fox"];
 const TZ_RE = /^[A-Za-z0-9_+\-\/]{1,40}$/;                     // an IANA time zone, for browsers
 const PTZ_RE = /^[A-Z]{3}[-+]?\d{1,2}(:\d\d)?([A-Z]{3}([-+]?\d{1,2}(:\d\d)?)?(,M\d{1,2}\.\d\.\d(\/\d{1,2}(:\d\d)?)?){2})?$/;   // the same as a POSIX TZ, for the board
-const MODES = ["text", "video", "both", "photo"];
+const MODES = ["text", "video", "both", "photo", "chat"];
+const CHAT_LEN = 160;              // letters in one chat message
+const CHAT_KEEP = 60;              // messages kept per screen (phones get them all)
+const CHAT_DEV = 14;               // ... the screen gets the newest this many (its memory is small)
 const ANIMS = ["static", "scroll", "rise", "type", "blink", "wave", "glitch", "pulse"];
 const STYLES = ["plain", "shadow", "outline", "bold"];
 
@@ -126,7 +135,8 @@ async function pwHash(pw, salt) {
 const sha = async (s) => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", enc(s))));
 const cleanPw = (v) => (typeof v === "string" ? v.slice(0, 64) : "");
 // an ETA description: ASCII and Cyrillic (the screens have both), a few signs made plain, accents off Latin letters, max 60
-function cleanEtaText(v) {
+function cleanEtaText(v) { return cleanScreenText(v, 60); }
+function cleanScreenText(v, max) {
   let out = "";
   for (const ch of String(v == null ? "" : v).normalize("NFC")) {
     const cp = ch.codePointAt(0);
@@ -137,7 +147,18 @@ function cleanEtaText(v) {
     else if (cp >= 0xc0 && cp <= 0x24f) out += ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "?");
     else out += "?";
   }
-  return Array.from(out).slice(0, 60).join("");
+  return Array.from(out).slice(0, max).join("");
+}
+// a few emoji the screens can't draw, as the text faces they come from
+const EMOJI = [[/[\u{1F600}-\u{1F607}\u{1F60A}\u{1F642}\u{263A}]/gu, ":)"], [/[\u{1F602}\u{1F923}\u{1F606}]/gu, ":D"], [/\u{1F609}/gu, ";)"],
+  [/[\u{1F61B}\u{1F61C}\u{1F61D}]/gu, ":P"], [/[\u{1F622}\u{1F62D}\u{1F641}\u{2639}\u{1F61E}]/gu, ":("], [/[\u{1F618}\u{1F617}\u{1F619}\u{1F61A}]/gu, ":*"],
+  [/[\u{1F62E}\u{1F632}\u{1F631}]/gu, ":O"], [/[\u{2764}\u{2665}\u{1F496}\u{1F497}\u{1F49C}\u{1F499}\u{1F49A}\u{1F49B}\u{1F9E1}\u{1F90D}\u{1F5A4}]/gu, "<3"],
+  [/\u{1F44D}/gu, "(Y)"], [/\u{1F44E}/gu, "(N)"], [/[\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, ""]];
+// a chat message: one line of ASCII and Cyrillic (what the screens can draw), max CHAT_LEN letters, "" = nothing
+function cleanChat(v) {
+  let t = String(v == null ? "" : v).slice(0, CHAT_LEN * 4).replace(/[\r\n\t]+/g, " ");
+  for (const [re, to] of EMOJI) t = t.replace(re, to);
+  return cleanScreenText(t, CHAT_LEN).trim();
 }
 const cleanHome = (v) => { const h = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); return HOME_RE.test(h) ? h : ""; };
 
@@ -149,6 +170,7 @@ export function defaultState() {
       ppal: 4, pfit: "fill", pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100,
       text: "", font: "vt323", size: 0, align: "c", valign: "m", style: "plain", caps: 0,
       vq: "hi", look: "smooth", vbri: 0, vcon: 0, mirror: 1, fps: 12,
+      csize: 1,                    // CHAT: the 8x8 letters at 1x or 2x
     },
     // CLOCK: the time in big dot-matrix digits. sec 0 = no seconds, 1 = a row of 60 dots, 2 = HH:MM:SS
     clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60 },
@@ -236,6 +258,7 @@ function mergeState(s, p) {
     if ("vcon" in c) set(o, "vcon", int(c.vcon, -50, 50, o.vcon));
     if ("mirror" in c) set(o, "mirror", c.mirror ? 1 : 0);
     if ("fps" in c) set(o, "fps", int(c.fps, 1, 30, o.fps));
+    if ("csize" in c) set(o, "csize", int(c.csize, 1, 2, o.csize || 1));
   }
   return changed;
 }
@@ -252,6 +275,7 @@ export class HomeFront extends DurableObject {
     super(ctx, env);
     this.devs = new Map();     // id -> device record (cache of storage "dev:<id>")
     this.states = new Map();   // id -> state (cache of storage "st:<id>")
+    this.chats = new Map();    // id -> chat messages (cache of storage "chat:<id>")
     this.flow = new Map();     // id -> { busy, at, pending }   video frames on their way
     this.tries = new Map();    // id -> { n, until }   wrong passwords (in memory)
     this.otaAt = new Map();    // id -> when it was last told to update (in memory)
@@ -277,6 +301,21 @@ export class HomeFront extends DurableObject {
     return this.states.get(id);
   }
   async saveState(id, s) { this.states.set(id, s); await this.ctx.storage.put("st:" + id, s); }
+  // CHAT: the messages of one screen, oldest first (in memory too)
+  async chat(id) {
+    if (!this.chats.has(id)) this.chats.set(id, (await this.ctx.storage.get("chat:" + id)) || []);
+    return this.chats.get(id);
+  }
+  async chatAdd(id, from, screen, text) {
+    const list = await this.chat(id), last = list[list.length - 1];
+    const m = { i: last ? last.i + 1 : 1, f: cleanName(from).slice(0, 20) || (screen ? "SCREEN" : "PHONE"), s: screen ? 1 : 0, x: text, t: Date.now() };
+    list.push(m);
+    if (list.length > CHAT_KEEP) list.splice(0, list.length - CHAT_KEEP);
+    await this.ctx.storage.put("chat:" + id, list);
+    for (const ws of this.socks("dev", id)) this.send(ws, { t: "chat", m });
+    this.toPhones(id, { t: "chat", m });
+  }
+  async chatLog(ws, id, n) { const list = await this.chat(id); this.send(ws, { t: "chatlog", list: list.slice(-n) }); }
   async loadText(id) { return this.loadBlob("tb", id); }
   async saveText(id, tb, data) { return this.saveBlob("tb", id, tb, data); }
   async loadPhoto(id) { return this.loadBlob("pb", id); }
@@ -315,6 +354,10 @@ export class HomeFront extends DurableObject {
   send(ws, msg) { try { ws.send(typeof msg === "string" || msg instanceof ArrayBuffer || ArrayBuffer.isView(msg) ? msg : JSON.stringify(msg)); } catch { /* gone */ } }
   // controllers that may see this device (no password, or they gave it)
   ctlSocks(id) { return this.socks("ctl", id).filter((ws) => (ws.deserializeAttachment() || {}).ok); }
+  toPhones(id, msg) {                          // controllers but not the LOG-CUBEs (they only feed a fire)
+    const s = JSON.stringify(msg);
+    for (const ws of this.ctlSocks(id)) if (!(ws.deserializeAttachment() || {}).lite) this.send(ws, s);
+  }
   toCtl(id, msg) {
     const s = JSON.stringify(msg), all = msg.t !== "state";      // a lite controller (LOG-CUBE) needs no state
     for (const ws of this.ctlSocks(id)) if (all || !(ws.deserializeAttachment() || {}).lite) this.send(ws, s);
@@ -347,6 +390,7 @@ export class HomeFront extends DurableObject {
     const s = await this.state(id), d = await this.dev(id);
     if (s.comm.pb) { const p = await this.loadPhoto(id); if (p && p.tb === s.comm.pb) this.send(ws, p.data); }
     this.send(ws, { t: "state", state: { ...s, name: d ? d.name : "" }, dev: await this.devInfo(id) });
+    await this.chatLog(ws, id, CHAT_KEEP);
   }
   async devInfo(id) {
     const d = await this.dev(id);
@@ -400,7 +444,8 @@ export class HomeFront extends DurableObject {
       if ((d.home || "") !== cleanHome(b.home)) return json({ error: "wrong home code" }, 403);
       if (!(await this.keyOk(d, b.key))) return json({ error: "it has a password: open it with the password first" }, 403);
       if (this.online(id)) return json({ error: "it is online" }, 409);
-      const del = ["dev:" + id, "st:" + id];
+      const del = ["dev:" + id, "st:" + id, "chat:" + id];
+      this.chats.delete(id);
       for (const kind of ["tb", "pb"]) {
         const meta = await this.ctx.storage.get(kind + "m:" + id);
         del.push(kind + "m:" + id);
@@ -495,6 +540,7 @@ export class HomeFront extends DurableObject {
       if (s.comm.tb && m.tb !== s.comm.tb) { const t = await this.loadText(id); if (t && t.tb === s.comm.tb) this.send(ws, t.data); }
       if (s.comm.pb && m.pb !== s.comm.pb) { const p = await this.loadPhoto(id); if (p && p.tb === s.comm.pb) this.send(ws, p.data); }
       this.send(ws, { t: "state", state: { ...s, name: d.name } });
+      await this.chatLog(ws, id, CHAT_DEV);
       if (m.ota) { const fw = fwFor(d); this.offerFirmware(id, ws, fw && m.otafail === fw.ver ? 60 * 60000 : 10 * 60000); }
       this.watchTell(id);
       this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
@@ -527,6 +573,11 @@ export class HomeFront extends DurableObject {
       const j = m.j && typeof m.j === "object" ? JSON.stringify(m.j) : "null";
       if (j.length > REQ_MAX) return this.send(q.ws, { t: "res", r: q.r, s: 502, j: null });
       return this.send(q.ws, `{"t":"res","r":${q.r},"s":${int(m.s, 100, 599, 500)},"j":${j}}`);
+    }
+    if (m.t === "chat") {                       // typed on the screen itself
+      const text = cleanChat(m.text), d = await this.dev(id);
+      if (text && d) await this.chatAdd(id, d.name || id, true, text);
+      return;
     }
     if (m.t === "got") {
       const f = this.flow.get(id);
@@ -591,6 +642,18 @@ export class HomeFront extends DurableObject {
   }
 
   async ctlMessage(ws, id, m) {
+    if (m.t === "chat") {                       // COMM CHAT: a message from a phone
+      if ((ws.deserializeAttachment() || {}).lite) return;
+      const text = cleanChat(m.text);
+      if (text && (await this.dev(id))) await this.chatAdd(id, m.from, false, text);
+      return;
+    }
+    if (m.t === "chatclear") {
+      if ((ws.deserializeAttachment() || {}).lite) return;
+      this.chats.set(id, []); await this.ctx.storage.delete("chat:" + id);
+      for (const o of this.socks("dev", id)) this.send(o, { t: "chatlog", list: [] });
+      return this.toPhones(id, { t: "chatlog", list: [] });
+    }
     if (m.t === "setpw") {                      // set, change or remove ("") the password; changing needs the old one
       const d = await this.dev(id);
       if (!d) return;

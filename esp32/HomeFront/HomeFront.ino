@@ -67,8 +67,17 @@ static void button(uint32_t now) {
 // ---------------- the touch screen ----------------
 static uint32_t tapAt = 0;
 static int tapX = 0, tapY = 0;
+static bool hasTouch = false;
+static bool chatShown(int* csize = nullptr) {    // COMM CHAT is on the screen: a tap opens the keyboard there
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  bool on = G.haveState && G.st.app == APP_COMM && G.st.comm.mode == M_CHAT && G.st.screen;
+  if (csize) *csize = G.st.comm.csize;
+  xSemaphoreGive(G.lock);
+  return on;
+}
 static void singleTap(uint32_t now) {
   if (lastBl == 0) return;                       // the screen was dark: the touch only woke it
+  if (chatShown()) { G.kb.open = true; G.kb.press = -1; infoUntil = 0; return; }   // CHAT: write something
   int fx, fy;
   bool fox = false;
   xSemaphoreTake(G.lock, portMAX_DELAY);
@@ -79,13 +88,41 @@ static void singleTap(uint32_t now) {
   if (!fox) infoUntil = infoUntil > now ? 0 : now + 6000;
 }
 static void touch(uint32_t now) {
-  static bool was = false, held = false, moved = false;
+  static bool was = false, held = false, moved = false, onKeys = false;
   static uint32_t downAt = 0;
-  static int sx = 0, sy = 0;
-  int x, y;
+  static int sx = 0, sy = 0, scroll0 = 0, fy0 = -1;
+  int x, y, fx, fy, csize = 1;
   bool d = touchRead(&x, &y);
   if (d) G.touchAt = now;
-  if (d && !was) { downAt = now; sx = x; sy = y; held = moved = false; }
+  const bool chat = chatShown(&csize);
+  if (!chat && G.kb.open) { G.kb.open = false; G.kb.press = -1; }
+  // the keyboard: touch, slide to the right key (it shows big above the finger), let go
+  if (G.kb.open || onKeys) {
+    if (d) { onKeys = true; G.kb.press = lcdToFb(x, y, &fx, &fy) ? kbKeyAt(G.kb, fx, fy) : -1; }
+    else if (was) {
+      const int p = G.kb.press;
+      G.kb.press = -1; onKeys = false;
+      if (p >= 0) {
+        KbKey keys[48];
+        kbKeys(G.kb, keys);
+        char text[CHAT_LEN * 2 + 4];
+        if (kbAct(G.kb, keys[p].c, text, sizeof(text))) {   // SEND
+          xSemaphoreTake(G.lock, portMAX_DELAY);
+          if (G.chatOutN < 2) strlcpy(G.chatOut[G.chatOutN++], text, sizeof(G.chatOut[0]));
+          xSemaphoreGive(G.lock);
+          Serial.printf("CHAT: sending %s\n", text);
+        }
+      }
+    }
+    was = d; tapAt = 0;
+    return;
+  }
+  if (d && !was) {
+    downAt = now; sx = x; sy = y; held = moved = false;
+    scroll0 = G.chatScroll; fy0 = lcdToFb(x, y, &fx, &fy) ? fy : -1;
+  }
+  if (d && moved && chat && fy0 >= 0 && lcdToFb(x, y, &fx, &fy))   // CHAT: drag down for older messages
+    G.chatScroll = constrain(scroll0 + (fy - fy0) / (csize == 2 ? 18 : 10), 0, 300);
   if (d) {
     if (abs(x - sx) > 30 || abs(y - sy) > 30) moved = true;
     if (!held && !moved && now - downAt > 3000) {
@@ -183,6 +220,7 @@ void setup() {
   lcdBegin(prefTurn());                          // (starts I2C: touch, motion sensor, IO expander)
   G.imu = motionBegin();
   bool tp = touchBegin();
+  hasTouch = tp;
   scrBegin();
   G.big = (uint8_t*)malloc(LCD_W * LCD_H);       // early, while the memory is in one piece
   if (!G.big) Serial.println("MEM: no room for photos, video and the FOX");
@@ -339,9 +377,21 @@ void loop() {
     bl = st.bright;
     if (!G.wsUp && G.everStaUp) scrOfflineDot(now);
   } else if (appOn && st.app == APP_COMM && st.comm.motion &&
-             moveAsleep(st.rev, st.comm.msens, st.comm.mtime, now, (st.comm.mode == M_VIDEO || st.comm.mode == M_BOTH) &&
-                        ((G.frameAt && now - G.frameAt < 1500) || (G.colorAt && now - G.colorAt < 1500)))) {
+             moveAsleep(st.rev, st.comm.msens, st.comm.mtime, now, ((st.comm.mode == M_VIDEO || st.comm.mode == M_BOTH) &&
+                        ((G.frameAt && now - G.frameAt < 1500) || (G.colorAt && now - G.colorAt < 1500))) ||
+                        (st.comm.mode == M_CHAT && ((G.chatAt && now - G.chatAt < 1500) || G.kb.open)))) {   // (a new message, typing)
     memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0;
+  } else if (appOn && st.app == APP_COMM && st.comm.mode == M_CHAT) {   // COMM CHAT: the messages, or the keyboard (C6 touch screen)
+    if (G.chatAt && now - G.chatAt < 300) lg = 60;  // a new message: a green blink
+#if HF_C6
+    if (G.kb.open && now - G.touchAt > 60000) G.kb.open = false;   // left alone: the message waits for next time
+    scrCommChat(st.comm, G.chat, G.chatN, &G.kb, now, scrEffects, hasTouch, G.chatScroll);
+#else
+    scrCommChat(st.comm, G.chat, G.chatN, nullptr, now, scrEffects, false, 0);
+#endif
+    scan = st.scan && st.fx;
+    bl = st.bright;
+    if (!G.wsUp && G.everStaUp) scrOfflineDot(now);
   } else if (appOn) {
     String key = String(st.tb) + "|" + st.comm.anim + "|" + st.comm.speed;
     if (key != textKey) { textKey = key; t0Text = now; }

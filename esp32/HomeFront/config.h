@@ -5,7 +5,7 @@
 #pragma once
 #include "sdkconfig.h"
 
-#define HF_VERSION      "1.14"
+#define HF_VERSION      "1.15"
 
 #if CONFIG_IDF_TARGET_ESP32C6
 #define HF_C6           1

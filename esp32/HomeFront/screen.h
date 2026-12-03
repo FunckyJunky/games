@@ -9,7 +9,7 @@ enum { IX_T = 0, IX_V = 16, IX_U = 32, IX_BLACK = 48, IX_RED = 49, IX_WHITE = 50
 // the ETA train scene (real colours): yellow and blue train, glass, rails, dark grey, brick, lamps, platform
 enum { IX_NSY = 51, IX_NSB, IX_GLASS, IX_RAIL, IX_DARK, IX_BRICK, IX_LAMP, IX_PLAT, IX_ROOF, IX_LEAF, IX_LEAFD, IX_TRUNK, IX_CREAM };   // 51-63
 enum Anim : uint8_t { A_STATIC, A_SCROLL, A_RISE, A_TYPE, A_BLINK, A_WAVE, A_GLITCH, A_PULSE };
-enum Mode : uint8_t { M_TEXT, M_VIDEO, M_BOTH, M_PHOTO };
+enum Mode : uint8_t { M_TEXT, M_VIDEO, M_BOTH, M_PHOTO, M_CHAT };
 #define NOFILTER 4                // vpal / ppal 4 = no filter, real colours
 
 struct TextPic {                 // HFT1, unpacked: one byte per pixel (level 0-15), in PSRAM (C6: memory or flash)
@@ -28,7 +28,18 @@ enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX };
 struct FoxSet { uint8_t pal = 0; int8_t ax[3] = { 0, 1, 2 }, sg[3] = { 1, 1, 1 }; bool hasZero = false; float zero[6] = { 0, 1, 0, 0, 0, 0 }; };   // zero: CENTRE (up xyz, resting gyro xyz)
 struct ClockSet { uint8_t pal = 0, bg = 0, h24 = 1, sec = 1, date = 1, motion = 0, msens = 5; uint16_t mtime = 60; };   // motion 1 = dark until moved, then on mtime s   // sec 0 = none, 1 = row of 60 dots, 2 = HH:MM:SS
 struct EtaSet { uint32_t from = 0, to = 0; uint8_t pal = 0, done = 0, lang = 0; char text[128] = ""; };   // lang 0 = English, 1 = Ukrainian   // text: UTF-8, up to 60 letters   // ETA: unix seconds, description
-struct CommSet { uint8_t mode = M_TEXT, anim = A_STATIC, speed = 5, tpal = 0, vpal = 0, bg = 0, ppal = NOFILTER, motion = 0, msens = 5; uint16_t mtime = 60; };   // motion: as ClockSet
+struct CommSet { uint8_t mode = M_TEXT, anim = A_STATIC, speed = 5, tpal = 0, vpal = 0, bg = 0, ppal = NOFILTER, motion = 0, msens = 5, csize = 1; uint16_t mtime = 60; };   // motion: as ClockSet; csize: CHAT letters 1x / 2x
+
+// CHAT (COMM mode "chat"): a message as error.blue sends it (f = who, s = typed on this screen, x = the text, UTF-8)
+#define CHAT_LEN 160                 // letters
+struct ChatMsg { char f[44]; char x[CHAT_LEN * 2 + 4]; uint8_t s; uint32_t at; };   // at: millis() when it came (0 = old)
+// the on-screen keyboard (touch screens): the same keys and behaviour as kbKeys / kbAct in render.js
+enum { KB_SHIFT = 1, KB_DEL, KB_NUM, KB_LANG, KB_SPACE, KB_SEND, KB_CLOSE, KB_PAD };
+struct KbKey { uint32_t c; int16_t x, y, w, h; };   // c: a letter (code point) or KB_*
+struct Kb { bool open = false, num = false, shift = true; uint8_t lang = 0; uint16_t d[CHAT_LEN]; int n = 0; int press = -1; };   // press: index in kbKeys
+int kbKeys(const Kb& kb, KbKey* out);   // -> how many (max 48)
+int kbKeyAt(const Kb& kb, int x, int y);   // -> index, -1 = none
+bool kbAct(Kb& kb, uint32_t c, char* sendUtf8, int max);   // a key let go; true = SEND: the text is in sendUtf8
 
 struct Media {                   // what there is to show besides the text
   const uint8_t* gray = nullptr; int fw = 0, fh = 0; uint32_t grayAt = 0;   // grey video frame (4-bit), for the DOS filters
@@ -59,6 +70,10 @@ void scrLine(int x0, int y0, int x1, int y1, uint8_t c);
 // returns the colour picture to show under the text (or nullptr)
 const uint16_t* scrComm(const CommSet& c, const TextPic* t, const Media& m, float tA, uint32_t nowMs);
 void scrClock(const ClockSet& c, const struct tm* t, int ms);   // t = nullptr: no time yet
+void scrChat(const ChatMsg* list, int n, int k, uint32_t nowMs, bool fx, bool keys, int scroll);   // list oldest first
+void scrKeys(const Kb& kb, uint32_t nowMs, bool fx);
+// COMM in CHAT mode: the keyboard when it is open, else the messages; and the colours (as drawComm in render.js)
+void scrCommChat(const CommSet& c, const ChatMsg* list, int n, const Kb* kb, uint32_t nowMs, bool fx, bool keys, int scroll);
 void scrEta(const EtaSet& e, int64_t nowMs, bool known, const struct tm* toTm, const struct tm* fromTm);
 void scrUpdate(float t, int pct, const char* msg);              // new firmware coming in over WiFi
 void scrIdle(float t, const ScreenInfo& in);

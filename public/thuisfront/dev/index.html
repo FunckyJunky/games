@@ -40,9 +40,9 @@
   <div class="row"><button type="submit">SAVE</button><button type="button" id="fs">FULL SCREEN</button><button type="button" id="cl">CLOSE</button></div>
 </form></div>
 <script type="module">
-import { Screen, decodeText, decodeFrame, animParse } from './render.js';
+import { Screen, decodeText, decodeFrame, animParse, kbKeyAt, kbAct, KB_DEL, KB_SEND, KB_SPACE, KB_CLOSE } from './render.js';
 
-const VER = 'web-1.1';
+const VER = 'web-1.2';
 const store = {
   get(k, d) { try { const v = localStorage.getItem('hfdev.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('hfdev.' + k, JSON.stringify(v)); } catch { /* full or private */ } },
@@ -123,6 +123,38 @@ cv.addEventListener('pointerdown', (e) => {
   const r = cv.getBoundingClientRect();
   if (r.width > 0) scr.foxTap(((e.clientX - r.left) * 320) / r.width, ((e.clientY - r.top) * 172) / r.height);
 });
+// COMM CHAT: tap the screen to write (the on-screen keyboard: touch, slide to the key, let go), or just type
+const chatOn = () => scr.state && scr.state.app === 'comm' && scr.state.screen && (scr.state.comm || {}).mode === 'chat';
+scr.keys = matchMedia('(pointer: coarse)').matches;   // a touch screen: the chat says TAP TO WRITE
+const fbAt = (e) => { const r = cv.getBoundingClientRect(); return r.width > 0 ? [((e.clientX - r.left) * 320) / r.width, ((e.clientY - r.top) * 172) / r.height] : [-1, -1]; };
+function chatSend(text) { if (text && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'chat', text })); }
+let kbDown = false;
+cv.addEventListener('pointerdown', (e) => {
+  if (!chatOn()) return;
+  if (!scr.kb.open) { scr.kb.open = true; scr.kb.press = null; return; }
+  kbDown = true; cv.setPointerCapture(e.pointerId); scr.kb.press = kbKeyAt(scr.kb, ...fbAt(e));
+});
+cv.addEventListener('pointermove', (e) => { if (kbDown) scr.kb.press = kbKeyAt(scr.kb, ...fbAt(e)); });
+cv.addEventListener('pointerup', (e) => {
+  if (!kbDown) return;
+  kbDown = false;
+  const k = kbKeyAt(scr.kb, ...fbAt(e)) || scr.kb.press;
+  scr.kb.press = null;
+  if (k) chatSend(kbAct(scr.kb, k.c));
+});
+addEventListener('keydown', (e) => {
+  if (!chatOn() || e.ctrlKey || e.metaKey || e.altKey || set.classList.contains('on')) return;
+  const kb = scr.kb;
+  if (e.key === 'Escape') { if (kb.open) kbAct(kb, KB_CLOSE); return; }
+  let c = null;
+  if (e.key === 'Enter') c = KB_SEND; else if (e.key === 'Backspace') c = KB_DEL; else if (e.key === ' ') c = KB_SPACE;
+  else if (e.key.length === 1 || (Array.from(e.key).length === 1 && e.key.codePointAt(0) > 127)) c = e.key;
+  if (c == null) return;
+  e.preventDefault();
+  kb.open = true;
+  if (typeof c === 'string') { kb.shift = false; kbAct(kb, c); }   // a real keyboard: as typed
+  else chatSend(kbAct(kb, c));
+});
 document.addEventListener('pointerdown', () => {
   if (!askedMotion && typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {   // iPhone / iPad ask first
     askedMotion = true; DeviceMotionEvent.requestPermission().catch(() => {});
@@ -164,6 +196,8 @@ function connect() {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.t === 'watch') { foxWatch = m.fox | 0; return; }
     if (m.t === 'foxgo') { scr.foxGo(+m.x || 0, +m.z || 0); return; }   // a tap on a phone's FOX preview
+    if (m.t === 'chatlog') { scr.setChat(m.list); return; }          // COMM CHAT: the newest messages
+    if (m.t === 'chat') { if (m.m) scr.addChat(m.m); return; }        // a new one
     if (m.t !== 'state') return;
     const s = m.state;
     if (pendingText && s.comm && s.comm.tb) {

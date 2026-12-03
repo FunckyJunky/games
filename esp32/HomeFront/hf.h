@@ -24,6 +24,7 @@ struct HfState {                   // the web app's state, as error.blue sends i
   char ptz[64] = "";               // the clock's time zone, POSIX style (STD-1DST-2,M3.5.0/2,M10.5.0/3)
 };
 
+#define CHAT_DEV_KEEP 14            // the screen keeps the newest 14 (error.blue sends that many)
 struct Shared {
   SemaphoreHandle_t lock;
   // device
@@ -69,6 +70,15 @@ struct Shared {
   volatile int otaPct = -1;
   volatile uint32_t otaAt = 0;
   char otaMsg[40] = "";
+  // CHAT (COMM): the newest messages from error.blue (oldest first), the on-screen keyboard (C6 touch screen), and
+  // messages typed here that wait to go (the network task sends them)
+  ChatMsg chat[CHAT_DEV_KEEP];
+  int chatN = 0;
+  uint32_t chatAt = 0;             // when the last one came (wakes the screen, blinks the LED)
+  int chatScroll = 0;              // lines up from the newest (dragging on the touch screen)
+  Kb kb;
+  char chatOut[2][CHAT_LEN * 2 + 4];
+  int chatOutN = 0;
 #if HF_C6
   // The C6 board has no PSRAM, so one 320x172 byte buffer ("big") does what PSRAM does on the S3, one thing at a time:
   //   BIG_PIC   the photo / the GIF's frame now, 8-bit: colours from planePal (a 252-colour cube with dithering, or

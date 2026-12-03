@@ -62,6 +62,9 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   decoded by the network task straight from the WebSocket (no copy), with `bigBusy` set so the screen waits; "got" goes
   right after. Text pictures up to 8 KB of pixels stay in memory, bigger ones are unpacked into PX0/PX1. They are there
   again after a restart (/photo.slot, /text.slot). No mDNS on this board (memory): use its IP.
+- **CHAT** (COMM, 1.15): the board keeps the newest 14 messages (G.chat, from `{t:"chatlog"}` / `{t:"chat"}`) and draws
+  them with scrChat. On the C6 a tap opens the keyboard (G.kb, scrKeys); SEND puts the text in G.chatOut and the network
+  task sends `{t:"chat", text}`; it comes back from error.blue like any other message. Drag the chat to scroll back.
 - Pings report `heap` / `minheap` (free / lowest free, bytes): see them in /api/hf/list.
 
 ## Files

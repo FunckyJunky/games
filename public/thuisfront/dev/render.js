@@ -309,6 +309,117 @@ export function glitchRows(fb, seed, chance, maxShift) {
   }
 }
 
+// ---------------- CHAT (COMM mode "chat"; the same as scrChat in screen.cpp) ----------------
+// The newest messages at the bottom, in the 8x8 letters at k = 1 or 2 (comm.csize). A phone's message: its name and ":"
+// (level 15), then the text (level 11), on the left. The screen's own (m.s): right-aligned, level 15, a bar at the right
+// edge. 3 px between messages. With effects on, the newest message types itself in (60 letters a second, m.at = when it
+// came). keys: the screen has a keyboard: the bottom line says TAP TO WRITE. scroll: lines up from the bottom.
+export const CHAT_LEN = 160, CHAT_KEEP = 60;
+export function drawChat(fb, list, k, now, fx, keys, scroll = 0) {
+  fb.fill(T);
+  k = k === 2 ? 2 : 1;
+  const cw = 8 * k, lh = 8 * k + 2, cols = Math.floor((W - 6) / cw), bottom = keys ? H - 12 : H - 1;
+  if (!list || !list.length) { center8(fb, 'NO MESSAGES YET', ((bottom - 8) / 2) | 0, 1, T + 6); }
+  else {
+    let y = bottom + Math.max(0, scroll | 0) * lh;
+    for (let mi = list.length - 1; mi >= 0 && y > 0; mi--) {
+      const m = list[mi], mine = !!m.s, name = mine ? '' : String(m.f || '') + ': ';
+      const lines = wrapWords(name + String(m.x || ''), mine ? cols - 1 : cols);
+      const nameN = mine ? 0 : Array.from(String(m.f || '')).length + 1;
+      let shown = 1e9;
+      if (fx && mi === list.length - 1 && m.at) shown = nameN + Math.floor(Math.max(0, now - m.at) * 0.06);
+      const top = y - lines.length * lh;
+      let n = 0;
+      lines.forEach((ln, li) => {
+        const g = Array.from(ln), ly = top + li * lh + 1, x0 = mine ? W - 5 - g.length * cw : 3;
+        for (let i = 0; i < g.length; i++, n++) {
+          if (n >= shown) break;
+          text8(fb, g[i], x0 + i * cw, ly, k, T + (mine || n < nameN ? 15 : 11));
+        }
+      });
+      if (mine) fill(fb, W - 3, top + 1, 2, lines.length * lh - 2, T + 7);
+      y = top - 3;
+    }
+  }
+  if (keys) { fill(fb, 0, H - 11, W, 11, T); center8(fb, 'TAP TO WRITE', H - 9, 1, T + 6); }
+}
+
+// ---------------- the keyboard (a touch screen: the C6 AMOLED, or a browser screen; the same as screen.cpp) ----------------
+// 320x172: the message at the top (0-27, X closes), 4 rows of keys (36 apart, 35 high, from 29). A key: a letter (as a
+// string, lower case) or a special one (KB_*), and its width in half keys. Touch, slide to the right key, let go.
+export const KB_SHIFT = 1, KB_DEL = 2, KB_NUM = 3, KB_LANG = 4, KB_SPACE = 5, KB_SEND = 6, KB_CLOSE = 7, KB_PAD = 8;
+const kr = (s) => Array.from(s).map((c) => [c, 2]);
+const KB_ROW3 = [[KB_NUM, 3], [KB_LANG, 3], [',', 2], [KB_SPACE, 6], ['.', 2], [KB_SEND, 4]];
+export const KB_LAYOUTS = [
+  [kr('qwertyuiop'), [[KB_PAD, 1], ...kr('asdfghjkl'), [KB_PAD, 1]], [[KB_SHIFT, 3], ...kr('zxcvbnm'), [KB_DEL, 3]], KB_ROW3],          // EN
+  [kr('йцукенгшщзхї'), kr('фівапролджєґ'), [[KB_SHIFT, 3], ...kr("ячсмитьбю'"), [KB_DEL, 3]], KB_ROW3],                               // УКР
+  [kr('1234567890'), kr('-/:;()!?@"'), [['#', 3], ...kr("'&%+=*_"), [KB_DEL, 3]], KB_ROW3],                                           // 123
+];
+export const KB_TOP = 28, KB_Y0 = 29, KB_RH = 36;
+// the keys as they sit now: [{c, x, y, w, h}], plus X (close) in the message bar
+export function kbKeys(kb) {
+  const rows = KB_LAYOUTS[kb.num ? 2 : kb.lang ? 1 : 0], out = [{ c: KB_CLOSE, x: 296, y: 0, w: 24, h: KB_TOP }];
+  rows.forEach((row, r) => {
+    const total = row.reduce((a, k) => a + k[1], 0);
+    let cum = 0;
+    for (const [c, wt] of row) {
+      const x0 = Math.floor((cum * W) / total), x1 = Math.floor(((cum + wt) * W) / total);
+      cum += wt;
+      if (c !== KB_PAD) out.push({ c, x: x0, y: KB_Y0 + r * KB_RH, w: x1 - x0, h: KB_RH - 1 });
+    }
+  });
+  return out;
+}
+export function kbKeyAt(kb, x, y) { for (const k of kbKeys(kb)) if (x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) return k; return null; }
+const kbAuto = (d) => !d.length || /[.!?] $/.test(d.slice(-2).join(''));   // a capital next: at the start, after . ! ?
+export function kbNew() { return { open: false, lang: 0, num: false, shift: true, draft: [], press: null, at: 0 }; }
+// a key was let go: what it does. Returns the text to send for SEND (then the keyboard closes), else null.
+export function kbAct(kb, c) {
+  const d = kb.draft;
+  if (typeof c === 'string') {
+    if (d.length < CHAT_LEN) d.push(kb.shift ? c.toUpperCase() : c);
+    kb.shift = kbAuto(d);
+  } else if (c === KB_SHIFT) kb.shift = !kb.shift;
+  else if (c === KB_DEL) { d.pop(); kb.shift = kbAuto(d); }
+  else if (c === KB_NUM) kb.num = !kb.num;
+  else if (c === KB_LANG) { kb.lang = kb.lang ? 0 : 1; kb.num = false; }
+  else if (c === KB_SPACE) { if (d.length && d[d.length - 1] !== ' ' && d.length < CHAT_LEN) d.push(' '); kb.shift = kbAuto(d); }
+  else if (c === KB_CLOSE) kb.open = false;
+  else if (c === KB_SEND) {
+    const t = d.join('').trim();
+    if (!t) return null;
+    kb.draft = []; kb.shift = true; kb.open = false;
+    return t;
+  }
+  return null;
+}
+const kbLabel = (kb, c) => (c === KB_SHIFT ? '^' : c === KB_DEL ? 'DEL' : c === KB_NUM ? (kb.num ? 'ABC' : '123') : c === KB_LANG ? (kb.lang ? 'EN' : 'UA')
+  : c === KB_SPACE ? 'SPACE' : c === KB_SEND ? 'SEND' : c === KB_CLOSE ? 'X' : c.toUpperCase());
+export function drawKeys(fb, kb, now, fx) {
+  fb.fill(T);
+  fill(fb, 0, 0, W, KB_TOP, T + 1);
+  const d = kb.draft, per = 36, nl = Math.max(1, Math.ceil((d.length + 1) / per)), first = Math.max(0, nl - 2) * per;
+  if (!d.length) text8(fb, 'TYPE A MESSAGE', 4, 4, 1, T + 5);
+  for (let i = first; i < d.length; i++) text8(fb, d[i], 4 + ((i - first) % per) * 8, 4 + Math.floor((i - first) / per) * 11, 1, T + 14);
+  const ci = d.length - first;
+  if (!fx || Math.floor(now / 500) % 2 === 0) fill(fb, 4 + (ci % per) * 8, 4 + Math.floor(ci / per) * 11 + 7, 7, 2, T + 15);
+  let bubble = null;
+  for (const k of kbKeys(kb)) {
+    const pressed = kb.press && kb.press.c === k.c && kb.press.x === k.x && kb.press.y === k.y;
+    const on = (k.c === KB_SHIFT && kb.shift && !kb.num);
+    fill(fb, k.x + 1, k.y + 1, k.w - 2, k.h - 2, T + (pressed ? 12 : on ? 8 : 3));
+    const lb = kbLabel(kb, k.c), big = typeof k.c === 'string' || k.c === KB_SHIFT, kk = big && k.w >= 18 ? 2 : 1;
+    text8(fb, lb, k.x + ((k.w - textw(lb, kk)) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, T + (pressed ? 0 : 14));
+    if (pressed && typeof k.c === 'string') bubble = k;
+  }
+  if (bubble) {                                    // what you are on, big, above your finger
+    const bx = Math.max(0, Math.min(W - 34, bubble.x + (bubble.w >> 1) - 17)), by = Math.max(0, bubble.y - 36);
+    fill(fb, bx, by, 34, 34, T + 15); fill(fb, bx + 2, by + 2, 30, 30, T + 1);
+    const lb = kbLabel(kb, bubble.c);
+    text8(fb, lb, bx + 5, by + 5, 3, T + 15);
+  }
+}
+
 // ---------------- the screen ----------------
 export class Screen {
   constructor(canvas) {
@@ -329,6 +440,8 @@ export class Screen {
     this.foxS = foxNew(); this.foxAt = 0; this.foxIn = null;           // FOX: its own fox (with this device's sensor, if any)
     this.foxA = null; this.foxB = null; this.foxBAt = 0; this.foxGap = 83;   // or the screen's, from its poses (phone)
     this.lastPal = '';
+    this.chat = []; this.chatAt = 0; this.chatScroll = 0;   // CHAT: the messages (m.at = when it came, for typing it in)
+    this.kb = kbNew(); this.keys = false;              // the on-screen keyboard (open on a touch screen); keys: say TAP TO WRITE
     this.setLut(U, uiRamp());
     this.lutSet(BLACK, [0, 0, 0]); this.lutSet(RED, [255, 40, 40]); this.lutSet(WHITE, [255, 255, 255]);
     SCENE.forEach((c, i) => this.lutSet(NSY + i, c));
@@ -355,7 +468,8 @@ export class Screen {
   asleep(s, now) {
     const k = (s.app === 'clock' ? s.clock : s.app === 'comm' ? s.comm : null) || {};
     if (!k.motion || !this.moveSeen || now - this.moveSeen > 5000) return false;
-    const video = s.app === 'comm' && (k.mode === 'video' || k.mode === 'both') && ((this.frame && now - this.frameAt < 1500) || (this.color && now - this.colorAt < 1500));
+    const video = s.app === 'comm' && ((k.mode === 'video' || k.mode === 'both') && ((this.frame && now - this.frameAt < 1500) || (this.color && now - this.colorAt < 1500))
+      || (k.mode === 'chat' && ((this.chatAt && now - this.chatAt < 1500) || this.kb.open)));   // a new message, or typing
     if (s.rev !== this.movedRev) { this.movedRev = s.rev; this.movedAt = now; }
     if (video || (this.movePeak || 0) >= motionThreshold(k.msens) || !this.movedAt) this.movedAt = now;
     this.movePeak = 0;
@@ -392,6 +506,8 @@ export class Screen {
   foxPacket() { return foxPack(foxPose(this.foxS)); }   // what a screen sends to the phones
   foxLevel() { return this.foxLevelLp ? this.foxLevelLp.map((v) => Math.round(v * 1000) / 1000) : null; }
   setPhoto(p) { this.photo = p; this.photoKey = ''; this.photoPlanes = []; this.photoT0 = performance.now(); }   // p = {w, h, data, frames?: [{data, delay}]} or null
+  setChat(list) { this.chat = (Array.isArray(list) ? list : []).map((m) => ({ ...m, at: 0 })); this.chatScroll = 0; }
+  addChat(m) { this.chat.push({ ...m, at: performance.now() }); if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP); this.chatAt = performance.now(); this.chatScroll = 0; }
   setColorFrame(f) { this.color = filterPlane(f.data, f.w, f.h, NOFILTER); this.colorAt = performance.now(); }
   restart() { this.t0 = performance.now(); }
 
@@ -443,6 +559,12 @@ export class Screen {
     const vpal = c.vpal === NOFILTER ? 0 : c.vpal, vkey = 'v' + vpal;
     if (this.lastPal !== vkey) { this.setLut(V, videoRamp(vpal)); this.lastPal = vkey; }
     this.plane = null;
+    if (c.mode === 'chat') {
+      if (this.kb.open) drawKeys(fb, this.kb, now, fx);
+      else drawChat(fb, this.chat, c.csize, now, fx, this.keys, this.chatScroll);
+      this.setLut(T, textRamp(c.tpal, c.bg || 0, 1));
+      return;
+    }
     if (c.mode === 'photo') {
       const pal = c.ppal == null ? NOFILTER : c.ppal, P = this.photo;
       if (P) {                                // a photo, or an animation: the frame for now (it keeps playing, also with effects off)
