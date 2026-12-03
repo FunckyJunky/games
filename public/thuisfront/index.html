@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>HOME FRONT</title>
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/thuisfront/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ERROR-DOS">
+<meta name="apple-mobile-web-app-title" content="HOME FRONT">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%23031208%27/%3E%3Cpath d=%27M3 8l5-4 5 4v5H3z%27 fill=%27none%27 stroke=%27%2339ff7a%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -191,6 +191,8 @@
       <div class="row" id="chScrRow"><button class="btn" id="chScr">SHOW THE CHAT ON THE SCREEN</button></div>
       <div id="chRow"><input type="text" id="chIn" maxlength="160" placeholder="WRITE TO THE SCREEN" autocomplete="off" enterkeyhint="send"><button class="btn" id="chSend">SEND &gt;</button></div>
       <p class="dimt small" id="chNote">A message for a screen that shows something else waits behind a little envelope in its corner; opening the chat (on the AMOLED: the left button) brings it up big. A touch screen (the AMOLED, or a tablet as a browser screen) can answer: tap the chat, type on its keyboard, SEND.</p>
+      <div class="row"><button class="btn" id="chNotify">NOTIFY ME WHEN IT WRITES</button></div>
+      <p class="dimt small" id="chNotifyNote" hidden></p>
       <div class="h">YOUR NAME</div>
       <input type="text" id="chName" maxlength="20" placeholder="PHONE" style="text-transform:uppercase" autocomplete="off">
       <div class="h">LOOK</div><div class="chips" id="chSkins"></div>
@@ -362,6 +364,7 @@ class Ctl {
       else if (m.t === 'err') this.emit('err', m.msg);
       else if (m.t === 'chatlog') { this.chat = Array.isArray(m.list) ? m.list : []; this.emit('chatlog', this.chat); }
       else if (m.t === 'chat' && m.m) { (this.chat = this.chat || []).push(m.m); this.emit('chat', m.m); }
+      else if (m.t === 'push') this.emit('push', m);
       else if (m.t === 'authok') { this.auth = 'ok'; if (m.key) keySet(this.id, m.key); this.emit('auth'); }
       else if (m.t === 'locked') { this.auth = 'locked'; this.state = null; this.photo = null; keySet(this.id, ''); if (m.dev) this.dev = m.dev; this.emit('locked', m.dev); }
       else if (m.t === 'authfail') this.emit('authfail', m.wait || 0);
@@ -465,6 +468,7 @@ function openCtl(id) {
     ctl.onx('photo', (u8) => { if (view === 'comm') photoIn(u8); });
     ctl.onx('err', (m) => toast(m.toUpperCase()));
     ctl.onx('chatlog', (list) => { pv.setChat(list); chatDraw(); });
+    ctl.onx('push', (m) => { if (!m.on && m.err) { store.set('push:' + ctl.id, 0); toast('NOTIFICATIONS: ' + String(m.err).toUpperCase()); } notifySync(); });
     ctl.onx('chat', (m) => {
       pv.addChat(m); chatDraw();
       if (m.s && !(view === 'comm' && C.mode === 'chat')) toast(String(m.f) + ': ' + String(m.x));   // the screen wrote something
@@ -827,6 +831,7 @@ $('mxF').addEventListener('load', () => {
 const pv = new Screen($('pv'));
 pv.setPhase('run');
 let chatView = false;                          // the CHAT tab is open here (the screen may show something else)
+let openChat = new URLSearchParams(location.search).get('chat') || '';   // opened from a chat notification
 const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1, cskin: 1 };
 let C = { ...DEF }, S = { app: 'comm', screen: 1, bright: 80, scan: 0, fx: 1 };
 const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60 };
@@ -1165,7 +1170,7 @@ $('tSend').onclick = () => { if (!lastBlob) remakeText(0); else sendText(); };
 $('tLive').onclick = () => { liveSend = liveSend ? 0 : 1; store.set('live', liveSend); syncUI(); if (liveSend && unsent) sendText(); };
 for (const b of $('modeTabs').children) b.onclick = () => {
   const m = b.dataset.m;
-  if (m === 'chat') { chatView = true; chatDraw.first = true; chatDraw(); syncUI(); return; }   // only here: the screen shows what it shows
+  if (m === 'chat') { chatView = true; chatDraw.first = true; chatDraw(); notifySync(); syncUI(); return; }   // only here: the screen shows what it shows
   chatView = false;
   change('mode', m);
   if ((m === 'video' || m === 'both') && !cam.on) camStart();
@@ -1196,6 +1201,52 @@ function chatSend() {
 }
 $('chSend').onclick = chatSend;
 $('chScr').onclick = () => change('mode', $('chScr').dataset.go || 'chat');
+
+// --- CHAT notifications: Web Push to this phone when the screen writes (an installed app on iPhone: iOS 16.4+) ---
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushOn = () => !!(ctl && store.get('push:' + ctl.id, 0) === 1);
+function b64uBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+function notifySync() {
+  const on = pushOn();
+  $('chNotify').textContent = on ? 'NOTIFICATIONS: ON' : 'NOTIFY ME WHEN IT WRITES';
+  $('chNotify').classList.toggle('on', on);
+  const note = $('chNotifyNote');
+  note.hidden = on || pushCan();
+  if (!note.hidden) note.textContent = isIOS && !standalone()
+    ? 'On iPhone: tap Share, then Add to Home Screen, open HOME FRONT from your home screen, and tap NOTIFY ME there.'
+    : 'This browser can\'t do notifications.';
+}
+async function pushSub() {
+  const reg = await navigator.serviceWorker.register('/thuisfront/sw.js', { scope: '/thuisfront/' });
+  await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const { key } = await fetch('/api/push', { cache: 'no-store' }).then((r) => r.json());
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+  }
+  return sub;
+}
+$('chNotify').onclick = async () => {
+  if (!ctl || !ctl.ready()) { toast('NOT CONNECTED: TRY AGAIN'); return; }
+  const id = ctl.id;
+  try {
+    if (pushOn()) {
+      const reg = await navigator.serviceWorker.getRegistration('/thuisfront/'), sub = reg && (await reg.pushManager.getSubscription());
+      if (sub) ctl.send({ t: 'push', on: 0, sub: sub.toJSON() });
+      store.set('push:' + id, 0); notifySync(); toast('NOTIFICATIONS OFF');
+      return;
+    }
+    if (!pushCan()) { notifySync(); $('chNotifyNote').hidden = false; return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('NOTIFICATIONS ARE NOT ALLOWED (PHONE SETTINGS)'); return; }
+    const sub = await pushSub();
+    if (ctl && ctl.id === id && ctl.send({ t: 'push', on: 1, sub: sub.toJSON() })) { store.set('push:' + id, 1); toast('NOTIFICATIONS ON: A TEST ONE IS ON ITS WAY'); }
+  } catch (e) { toast('NOTIFICATIONS: ' + String(e.message || e).toUpperCase().slice(0, 60)); }
+  notifySync();
+};
+if (pushCan()) navigator.serviceWorker.register('/thuisfront/sw.js', { scope: '/thuisfront/' }).catch(() => {});
 $('chIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chClear').onclick = () => {
   if ($('chClear').dataset.sure) { delete $('chClear').dataset.sure; $('chClear').textContent = 'CLEAR THE CHAT'; ctl && ctl.send({ t: 'chatclear' }); return; }
@@ -1417,7 +1468,9 @@ function commState(s) {
     loadedFromServer = true;
     C = { ...DEF, ...(s.comm || {}) };
     delete C.tb; delete C.prev;
-    chatView = C.mode === 'chat';
+    chatView = C.mode === 'chat' || openChat === ctl.id;   // (a notification opens the CHAT tab)
+    openChat = '';
+    notifySync(); chatDraw.first = true; chatDraw();
     if (s.app !== curApp && ctl) {
       const extra = (curApp === 'clock' || curApp === 'eta') && !K.tz ? { clock: tzHere() } : {};
       if (extra.clock) Object.assign(K, extra.clock);

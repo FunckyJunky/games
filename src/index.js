@@ -38,6 +38,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 export { HomeFront } from "./homefront.js";
+import { setHfPush } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
 import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
@@ -805,6 +806,8 @@ async function handlePush(request, env, url) {
 }
 // FUNDA WATCH sends its notifications with the same Web Push code (src/funda.js)
 const fundaPush = (env) => ({ send: sendPush, ok: (endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
+// and so does HOME FRONT (a screen wrote in its CHAT: src/homefront.js)
+setHfPush({ send: sendPush, ok: pushEndpointOk });
 // someone typed their name in TUSA: tell every other phone that asked for it
 // (at most once every 10 minutes per friend, so reconnecting doesn't spam)
 const TUSA_HELLO = {

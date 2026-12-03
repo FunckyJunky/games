@@ -39,6 +39,8 @@
 //                         {t:"set", p:{...}}  change the state     {t:"name", name}  rename the device
 //                         {t:"cubein"}  let the waiting LOG-CUBE(s) in (an LED MATRIX with a password)
 //                         {t:"chat", text, from}  a chat message (from = the phone's name)   {t:"chatclear"}  empty the chat
+//                         {t:"push", on, sub}  this phone wants (on 1, sub = its Web Push subscription) or no longer
+//                                          wants (on 0) a notification when the screen writes in the CHAT; -> {t:"push", on}
 //                         {t:"req", r, p}  the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART at
 //                                          /thuisfront/matrix) ask the matrix; answered with {t:"res", r, s, j}
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
@@ -71,6 +73,10 @@ function animOk(u8) {
   return o === u8.length;
 }
 import { FIRMWARE } from "./hf_firmware.js";
+// Web Push (src/index.js hands its sender over: the same VAPID keys as TUSA and FUNDA EYE)
+let PUSH = null;
+export function setHfPush(p) { PUSH = p; }
+const PUSH_MAX = 20;               // phones that get a screen's chat notifications
 import { FIRMWARE_C6 } from "./hf_firmware_c6.js";
 
 // the firmware for this board (null = none from here): the S3 1.47" (no hw: older firmware) or the C6 AMOLED
@@ -322,6 +328,18 @@ export class HomeFront extends DurableObject {
     for (const ws of this.socks("dev", id)) this.send(ws, { t: "chat", m });
     this.toPhones(id, { t: "chat", m });
   }
+  // a screen wrote in the CHAT: a notification on every phone that asked for one (dead ones are forgotten)
+  async chatNotify(id, name, text) {
+    if (!PUSH) return;
+    const subs = (await this.ctx.storage.get("push:" + id)) || [];
+    if (!subs.length) return;
+    const msg = { title: name || id, body: text, tag: "hf-chat-" + id, url: "/thuisfront/?chat=" + encodeURIComponent(id) + "#comm=" + id };
+    const dead = [];
+    await Promise.all(subs.map(async (s) => {
+      try { const st = await PUSH.send(this.env, s, msg); if (st === 404 || st === 410) dead.push(s.endpoint); } catch { /* try again next time */ }
+    }));
+    if (dead.length) await this.ctx.storage.put("push:" + id, subs.filter((s) => !dead.includes(s.endpoint)));
+  }
   async chatLog(ws, id, n) { const list = await this.chat(id); this.send(ws, { t: "chatlog", list: list.slice(-n) }); }
   async loadText(id) { return this.loadBlob("tb", id); }
   async saveText(id, tb, data) { return this.saveBlob("tb", id, tb, data); }
@@ -451,7 +469,7 @@ export class HomeFront extends DurableObject {
       if ((d.home || "") !== cleanHome(b.home)) return json({ error: "wrong home code" }, 403);
       if (!(await this.keyOk(d, b.key))) return json({ error: "it has a password: open it with the password first" }, 403);
       if (this.online(id)) return json({ error: "it is online" }, 409);
-      const del = ["dev:" + id, "st:" + id, "chat:" + id];
+      const del = ["dev:" + id, "st:" + id, "chat:" + id, "push:" + id];
       this.chats.delete(id);
       for (const kind of ["tb", "pb"]) {
         const meta = await this.ctx.storage.get(kind + "m:" + id);
@@ -592,7 +610,10 @@ export class HomeFront extends DurableObject {
     }
     if (m.t === "chat") {                       // typed on the screen itself
       const text = cleanChat(m.text), d = await this.dev(id);
-      if (text && d) await this.chatAdd(id, d.name || id, true, text);
+      if (text && d) {
+        await this.chatAdd(id, d.name || id, true, text);
+        this.ctx.waitUntil(this.chatNotify(id, d.name || id, text));   // the phones that asked: a notification
+      }
       return;
     }
     if (m.t === "got") {
@@ -662,6 +683,23 @@ export class HomeFront extends DurableObject {
       if ((ws.deserializeAttachment() || {}).lite) return;
       const text = cleanChat(m.text);
       if (text && (await this.dev(id))) await this.chatAdd(id, m.from, false, text);
+      return;
+    }
+    if (m.t === "push") {                       // CHAT notifications for this phone (see the top)
+      if ((ws.deserializeAttachment() || {}).lite) return;
+      const sub = m.sub || {}, keys = sub.keys || {}, endpoint = String(sub.endpoint || m.endpoint || "");
+      if (!PUSH || !PUSH.ok(endpoint, this.env.PUSH_LOCAL_TEST === "1")) return this.send(ws, { t: "push", on: 0, err: "not a push address" });
+      let subs = ((await this.ctx.storage.get("push:" + id)) || []).filter((s) => s.endpoint !== endpoint);
+      if (m.on) {
+        if (!/^[A-Za-z0-9_-]{80,100}$/.test(keys.p256dh || "") || !/^[A-Za-z0-9_-]{16,32}$/.test(keys.auth || "")) return this.send(ws, { t: "push", on: 0, err: "bad keys" });
+        subs = [...subs, { endpoint, p256dh: keys.p256dh, auth: keys.auth, at: Date.now() }].slice(-PUSH_MAX);
+      }
+      await this.ctx.storage.put("push:" + id, subs);
+      this.send(ws, { t: "push", on: m.on ? 1 : 0 });
+      if (m.on) {                               // the first one at once, so you see it works
+        const d = await this.dev(id), name = (d && d.name) || id;
+        try { await PUSH.send(this.env, { endpoint, p256dh: keys.p256dh, auth: keys.auth }, { title: name, body: "Notifications are on: you get one when " + name + " writes in the chat.", tag: "hf-chat-" + id, url: "/thuisfront/?chat=" + encodeURIComponent(id) + "#comm=" + id }); } catch { /* no test then */ }
+      }
       return;
     }
     if (m.t === "chatclear") {

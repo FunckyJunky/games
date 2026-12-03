@@ -1002,6 +1002,11 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   there. The screens' buttons: the AMOLED's left = CHAT, right = back to the photo or text from before (`{t:"mode",
   m:"chat"|"back"}` from the screen; the server keeps comm.prev); the S3 board's button: CHAT when a message waits, back
   from the chat, else the info box.
+  **Notifications**: NOTIFY ME in the phone's CHAT tab subscribes that phone (Web Push, the same VAPID keys as TUSA:
+  `{t:"push", on, sub}` -> storage `push:<id>`, newest 20 phones per screen; a test notification comes at once). When
+  the screen writes in the chat (its keyboard), every subscribed phone gets "<screen name>: <text>"; a tap opens
+  /thuisfront/?chat=<id> (sw.js, scope /thuisfront/; manifest.webmanifest makes it a home-screen app). On an iPhone it
+  only works from the home-screen app (Share > Add to Home Screen, iOS 16.4+), the page says so.
 - **CLOCK**, the second web app: the time in big dot-matrix digits (5x7, unlit dots dimly visible), DOS colours,
   black or dark background, 24 h or 12 h (AM/PM), seconds as a row of 60 dots / big HH:MM:SS / off, date on/off,
   time zone from the phone (IANA name for browser screens; turned into a POSIX TZ string for the board, which keeps
