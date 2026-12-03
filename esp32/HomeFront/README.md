@@ -47,14 +47,16 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   --build-path /tmp/hfbuild-c6 .` then `tools/hf-c6-fwpub.sh` (copies the .bins to public/thuisfront/amoled/flash and writes
   src/hf_firmware_c6.js). Arduino IDE: ESP32C6 Dev Module, USB CDC On Boot Enabled, Flash Size **16MB**, Partition Scheme
   Minimal SPIFFS. FlashSize 16M matters: photos and texts live in the flash after the 4 MB the partitions use.
-- **Screen:** the same 320x172 picture as the S3 board (screen.cpp, so the phone's preview still matches), made bigger:
-  1.4x sideways (448x240), 1.15x upright (368x198), turned any of 4 ways (`turn` in Preferences; setup page PICTURE, or tap
-  twice). The rest of the panel stays black (off). Every 3 minutes the picture moves a few pixels (AMOLED burn-in).
-  CO5300 over QSPI, 40 MHz, columns start at 16; the first board version (SH8601 + FT3168 touch at 0x38) is found by its
-  touch chip. Screen and touch reset through the TCA9554 IO expander (0x20, pins 4 and 5).
+- **Screen:** its own picture size, from the panel's specs: **224x184** (LCD_W x LCD_H in lcd.h), shown at 2x sideways,
+  so it fills the whole 448x368 panel; upright it is 368x302 (1.64x) with black above and below. Turned any of 4 ways
+  (`turn` in Preferences; setup page PICTURE, or tap twice). The board says `w`/`h` in its hello, the server keeps it
+  (devInfo w, h, panel; SPECS in src/homefront.js), and the phone makes the preview, text, photos and video that size.
+  Every 3 minutes the picture moves a few pixels (AMOLED burn-in): into the free space, or, filling the panel, sliding
+  inside it. CO5300 over QSPI, 40 MHz, columns start at 16; the first board version (SH8601 + FT3168 touch at 0x38) is
+  found by its touch chip. Screen and touch reset through the TCA9554 IO expander (0x20, pins 4 and 5).
 - **Touch:** tap = info box (in FOX: the fox goes to the spot, foxFloorAt), tap twice = turn a quarter, hold 3 s = setup
   WiFi. A touch wakes a sleeping CLOCK / COMM. The BOOT button (GPIO 9) does what it does on the S3.
-- **Memory (no PSRAM, ~290 KB heap):** one 320x172 byte buffer `G.big` does what PSRAM does on the S3, one at a time:
+- **Memory (no PSRAM, ~290 KB heap):** one 224x184 byte buffer `G.big` does what PSRAM does on the S3, one at a time:
   COMM's photo / GIF frame / colour video in 8-bit (a 6x7x6 colour cube with 4x4 ordered dithering, or the photo
   filter's 256 steps: `G.planePal`), a grey video frame, or the FOX's triangle lists. Photos, GIFs and text pictures go
   from the connection straight into flash regions (media.h: PHOTO0/1 1 MB, TEXTIN 1 MB, PX0/1 1.6 MB, from 4 MB on),

@@ -299,9 +299,12 @@
 <script src="/lib/appback.js" defer></script>
 <script src="/lib/online.js" defer></script>
 <script type="module">
-import { Screen, PALS, W, H, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES } from './dev/render.js';
+import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES } from './dev/render.js';
 import { gifParse, gifDecode } from './gif.js';
 import { FONTS, fontOf, makeText } from './text.js';
+// the open screen's size: the picture its board draws (w x h in its dev info, from its specs: 320x172, the C6 AMOLED
+// 224x184). The preview, the text, the photo and the video are made this size (devSize).
+let W = 320, H = 172;
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -885,7 +888,9 @@ for (const [v, n] of [['t', 'TOP'], ['m', 'MIDDLE'], ['b', 'BOTTOM']]) {
 chips('styles', [['plain', 'PLAIN'], ['shadow', 'SHADOW'], ['outline', 'OUTLINE'], ['bold', 'BOLD']].map(([v, n]) => ({ v, n })), 'style', (it) => it.n);
 $('styles').insertAdjacentHTML('beforeend', '<button class="chip" id="capsB">ABC CAPS</button>');
 $('capsB').onclick = () => change('caps', C.caps ? 0 : 1);
-chips('vqs', [['hi', 'SHARP 320x172'], ['lo', 'FAST 160x86']].map(([v, n]) => ({ v, n })), 'vq', (it) => it.n);
+const vqName = (v) => (v === 'lo' ? 'FAST ' + (W >> 1) + 'x' + (H >> 1) : 'SHARP ' + W + 'x' + H);
+const vqChips = () => chips('vqs', [{ v: 'hi' }, { v: 'lo' }], 'vq', (it) => vqName(it.v));
+vqChips();
 chips('looks', [['smooth', 'SMOOTH 16 SHADES'], ['dither', 'DITHER 4 SHADES']].map(([v, n]) => ({ v, n })), 'look', (it) => it.n);
 
 // ETA: when I arrive
@@ -1164,7 +1169,7 @@ function remakeText(wait) {
     if (textBusy) { textAgain = true; return; }
     textBusy = true;
     try {
-      const t = await makeText(C);
+      const t = await makeText(C, W, H);
       pv.setText(t);
       lastBlob = encodeText(t);
       unsent = true;
@@ -1175,7 +1180,7 @@ function remakeText(wait) {
 }
 function sendText() {
   if (!lastBlob || !ctl) return;
-  const p = {}; for (const k of TEXT_KEYS) p[k] = C[k];
+  const p = { tsz: W + 'x' + H }; for (const k of TEXT_KEYS) p[k] = C[k];
   if (ctl.send(lastBlob) && ctl.set({ comm: p })) unsent = false; else toast('NOT CONNECTED: TRY AGAIN');
   syncUI();
 }
@@ -1268,7 +1273,7 @@ $('chClear').onclick = () => {
   setTimeout(() => { if ($('chClear').dataset.sure) { delete $('chClear').dataset.sure; $('chClear').textContent = 'CLEAR THE CHAT'; } }, 4000);
 };
 
-// --- the photo: picked here, made 320x172 here (shape, brightness, contrast), the screen puts the filter on ---
+// --- the photo: picked here, made the screen's size here (shape, brightness, contrast), the screen puts the filter on ---
 const PHOTO_KEYS = ['pfit', 'pbri', 'pcon', 'pzm'], PHOTO_ALL = [...PHOTO_KEYS, 'ppx', 'ppy'];
 const ph = { src: null, anim: null, frames: 0, name: '', have: false, unsent: false, busy: false, timer: 0, again: false, cv: document.createElement('canvas'), sentLen: 0, sentAt: 0 };
 ph.cv.width = W; ph.cv.height = H;
@@ -1376,7 +1381,7 @@ pvEl.addEventListener('wheel', (e) => {
   clearTimeout(drag.wt); drag.wt = setTimeout(photoMoved, 350);
 }, { passive: false });
 $('pCentre').onclick = () => { C.ppx = 0; C.ppy = 0; C.pzm = 100; for (const k of ['ppx', 'ppy', 'pzm']) touched[k] = performance.now(); syncUI(); remakePhoto(60); };
-// draw a picture into the 320x172 canvas: fill (cut the edges) or whole (black bars), then brightness and contrast
+// draw a picture into the W x H canvas: fill (cut the edges) or whole (black bars), then brightness and contrast
 // its size on the screen: SHAPE (fill / whole) times ZOOM; ppx, ppy = where its middle is, from the screen's middle
 function photoBox(s = ph.src) {
   const sw = s.width, sh = s.height, k = (C.pfit === 'fit' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh)) * (C.pzm || 100) / 100;
@@ -1468,6 +1473,7 @@ $('cBack').onclick = () => { location.hash = ''; };
 
 // state from the server: the screen's current settings
 function commState(s) {
+  devSize(ctl && ctl.dev);
   S = { app: s.app, screen: s.screen, bright: s.bright, scan: s.scan, fx: s.fx === 0 ? 0 : 1 };
   $('cName').textContent = curApp.toUpperCase() + ' · ' + (s.name || (ctl && ctl.id) || '');
   const nowK = performance.now();
@@ -1494,7 +1500,9 @@ function commState(s) {
     if (ctl && ctl.photo) photoIn(ctl.photo);
     unsent = false;
     syncUI();
-    makeText(C).then((t) => { pv.setText(t); lastBlob = encodeText(t); });
+    // the text on the screen was made for another size (its firmware drew 320x172 before): make it again and send it
+    const sz = W + 'x' + H, refit = !!C.text.trim() && !!(ctl.dev && ctl.dev.w) && ((s.comm && s.comm.tsz) || '320x172') !== sz;
+    makeText(C, W, H).then((t) => { pv.setText(t); lastBlob = encodeText(t); if (refit && ctl && ctl.ready()) sendText(); });
   } else {
     // someone else (another phone) changed it: follow, but don't fight the text box you're typing in,
     // text settings that are not sent yet, or something changed here a moment ago (its echo is still on the way)
@@ -1503,13 +1511,29 @@ function commState(s) {
       || (PHOTO_ALL.includes(k) && (ph.unsent || ph.busy || ph.again)) || now - (touched[k] || -1e9) < 3000;
     for (const k of Object.keys(DEF)) if (!mine(k) && s.comm && k in s.comm && s.comm[k] !== C[k]) {
       C[k] = s.comm[k];
-      if (TEXT_KEYS.includes(k)) makeText(C).then((t) => { pv.setText(t); lastBlob = encodeText(t); });
+      if (TEXT_KEYS.includes(k)) makeText(C, W, H).then((t) => { pv.setText(t); lastBlob = encodeText(t); });
     }
     syncUI();
   }
   if (s.app !== curApp && view === 'comm') { $('pvR').textContent = 'WEB APP CLOSED ON THE SCREEN'; }
 }
+// the open screen's size (dev info w x h): the preview, its text and photo, the video, the SIZE slider follow it
+function devSize(d) {
+  if (!d || !d.w || !d.h || (d.w === W && d.h === H)) return;
+  W = d.w; H = d.h;
+  pv.resize(W, H);
+  $('pv').style.aspectRatio = W + ' / ' + H;
+  ph.cv.width = W; ph.cv.height = H;
+  $('tSize').max = H;
+  vqChips();
+  if (!loadedFromServer) return;              // (commState makes the text next)
+  makeText(C, W, H).then((t) => { pv.setText(t); lastBlob = encodeText(t); });
+  if (ph.anim) { const frames = ph.anim.map((a) => ({ data: photoPixels(a.bm).data, delay: a.delay })); pv.setPhoto({ w: W, h: H, data: frames[0].data, frames }); }
+  else if (ph.src) pv.setPhoto({ w: W, h: H, data: photoPixels().data });
+  syncUI();
+}
 function commDev(d) {
+  devSize(d);
   const on = !!(d && d.online) && ctl && ctl.ready();
   pv.keys = !!(d && d.touch);                    // the preview says TAP TO WRITE like a touch screen does
   $('cDot').classList.toggle('on', on);
@@ -1543,7 +1567,7 @@ function camTick(now) {
   if (!cam.on || cam.video.readyState < 2 || curApp !== 'comm' || C.mode === 'text' || C.mode === 'photo') return;
   if (now - cam.lastGrab < 1000 / C.fps) return;
   cam.lastGrab = now;
-  const w = C.vq === 'lo' ? 160 : 320, h = C.vq === 'lo' ? 86 : 172, g = cam.g;
+  const w = C.vq === 'lo' ? W >> 1 : W, h = C.vq === 'lo' ? H >> 1 : H, g = cam.g;
   if (g.width !== w || g.height !== h) { g.width = w; g.height = h; }
   const ctx = g.getContext('2d', { willReadFrequently: true });
   const vw = cam.video.videoWidth, vh = cam.video.videoHeight;
@@ -1644,7 +1668,7 @@ function loop(now) {
       loop.n = now;
       cam.sent = cam.sent.filter((x) => now - x < 2000); cam.got = cam.got.filter((x) => now - x < 2000);
       $('pvR').textContent = cam.on && curApp === 'comm' && (C.mode === 'video' || C.mode === 'both') ? `SENT ${(cam.sent.length / 2).toFixed(0)}/S · SCREEN ${(cam.got.length / 2).toFixed(0)}/S` : (S.screen ? '' : 'SCREEN IS OFF');
-      $('vStat').textContent = cam.on ? (cam.facing === 'user' ? 'FRONT' : 'BACK') + ' · ' + (C.vq === 'lo' ? '160x86' : '320x172') : '';
+      $('vStat').textContent = cam.on ? (cam.facing === 'user' ? 'FRONT' : 'BACK') + ' · ' + vqName(C.vq).replace(/^\S+ /, '') : '';
     }
   }
 }

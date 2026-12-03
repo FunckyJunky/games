@@ -1,8 +1,9 @@
 // The C6 board's 1.8" AMOLED: 368x448, a CO5300 chip (an SH8601 on the board's first version) over QSPI with DMA
-// (ESP-IDF esp_lcd). It shows the same 320x172 picture as the S3 board's LCD, made bigger (nearest pixel: 1.4x
-// sideways, 1.15x upright) and turned any of 4 ways. Only the picture's rectangle is sent each frame; the rest of the
-// panel stays black (on an AMOLED that is off). Every 3 minutes the picture moves a few pixels into the free space,
-// so a clock left on for days doesn't burn into the panel.
+// (ESP-IDF esp_lcd). It shows the LCD_W x LCD_H picture (224x184: the panel's 448x368 halved) made as big as it fits
+// (nearest pixel: 2x sideways, the whole panel; 1.64x upright, 368x302) and turned any of 4 ways. Only the picture's
+// rectangle is sent each frame; the rest of the panel stays black (on an AMOLED that is off). Every 3 minutes the
+// picture moves a few pixels into the free space (or, filling the panel, slides inside it), so a clock left on for days
+// doesn't burn into the panel.
 #include "config.h"
 #if HF_C6
 #include <Arduino.h>
@@ -21,7 +22,7 @@ static bool dispOn = true, needClear = true;
 static int turnNow = 1, nudge = 0, nudgeStep = 0;
 static uint32_t nudgeAt = 0;
 // where the picture sits on the panel (upright panel coordinates), and which picture pixel each panel pixel shows:
-// index into the 320x172 picture = A[u] + B[v] (u across the rectangle, v down it); dA / dB: an odd picture line
+// index into the picture = A[u] + B[v] (u across the rectangle, v down it); dA / dB: an odd picture line
 static int cx = 0, cy = 0, cw = 0, ch = 0;
 static uint16_t A[AMOLED_W], B[AMOLED_H];
 static uint8_t dA[AMOLED_W], dB[AMOLED_H];
@@ -72,24 +73,32 @@ static void resetChips() {
 static inline int samp(int i, int dst, int src) { return (2 * i + 1) * src / (2 * dst); }   // nearest picture pixel
 static void layout() {
   const int k = turnNow & 3;
-  if (k & 1) { cw = 240; ch = AMOLED_H; } else { cw = AMOLED_W; ch = 198; }   // 172 x 1.4 = 240, 172 x 1.15 = 198
+  // as big as it fits: the picture's size across and down the upright panel (sideways its width runs down the 448)
+  const int pw = (k & 1) ? LCD_H : LCD_W, ph = (k & 1) ? LCD_W : LCD_H;
+  if (AMOLED_W * ph <= AMOLED_H * pw) { cw = AMOLED_W; ch = (AMOLED_W * ph + pw / 2) / pw; }
+  else { ch = AMOLED_H; cw = (AMOLED_H * pw + ph / 2) / ph; }
+  cw &= ~1; ch &= ~1;
   cx = ((AMOLED_W - cw) / 2) & ~1; cy = ((AMOLED_H - ch) / 2) & ~1;
-  if (k & 1) cx += nudge * 2; else cy += nudge * 2;          // into the free space (never off the panel)
-  for (int u = 0; u < cw; u++) {
+  int su = 0, sv = 0;                                        // burn-in: into the free space (never off the panel) ...
+  if (cw < AMOLED_W - 4) cx += nudge * 2; else if (ch < AMOLED_H - 4) cy += nudge * 2;
+  else { su = nudge; sv = nudge; }                           // ... or, filling the panel, sliding inside it
+  for (int u0 = 0; u0 < cw; u0++) {
+    const int u = constrain(u0 + su, 0, cw - 1);
     int fx = 0, fy = 0;
     if (k == 0) fx = samp(u, cw, LCD_W);
     else if (k == 1) fy = samp(cw - 1 - u, cw, LCD_H);
     else if (k == 2) fx = samp(cw - 1 - u, cw, LCD_W);
     else fy = samp(u, cw, LCD_H);
-    A[u] = (uint16_t)(fx + fy * LCD_W); dA[u] = (k & 1) ? (fy & 1) : 0;
+    A[u0] = (uint16_t)(fx + fy * LCD_W); dA[u0] = (k & 1) ? (fy & 1) : 0;
   }
-  for (int v = 0; v < ch; v++) {
+  for (int v0 = 0; v0 < ch; v0++) {
+    const int v = constrain(v0 + sv, 0, ch - 1);
     int fx = 0, fy = 0;
     if (k == 0) fy = samp(v, ch, LCD_H);
     else if (k == 1) fx = samp(v, ch, LCD_W);
     else if (k == 2) fy = samp(ch - 1 - v, ch, LCD_H);
     else fx = samp(ch - 1 - v, ch, LCD_W);
-    B[v] = (uint16_t)(fx + fy * LCD_W); dB[v] = (k & 1) ? 0 : (fy & 1);
+    B[v0] = (uint16_t)(fx + fy * LCD_W); dB[v0] = (k & 1) ? 0 : (fy & 1);
   }
   needClear = true;
 }

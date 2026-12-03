@@ -1,11 +1,11 @@
 // HOME FRONT firmware settings. One sketch, two boards (the build picks by chip):
 //  - ESP32-S3: Waveshare / diymore ESP32-S3-LCD-1.47 (or 1.47B), 172x320 ST7789, used sideways (320x172).
 //  - ESP32-C6: Waveshare ESP32-C6-Touch-AMOLED-1.8, 368x448 AMOLED (CO5300, or SH8601 on the first version) with
-//    touch, no PSRAM. It draws the same 320x172 picture, made bigger to fill the screen (lcd_amoled.cpp).
+//    touch, no PSRAM. It draws a 224x184 picture, shown at 2x on the 448x368 panel (lcd.h, lcd_amoled.cpp).
 #pragma once
 #include "sdkconfig.h"
 
-#define HF_VERSION      "1.16"
+#define HF_VERSION      "1.17"
 
 #if CONFIG_IDF_TARGET_ESP32C6
 #define HF_C6           1

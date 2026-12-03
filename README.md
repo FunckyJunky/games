@@ -963,10 +963,19 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   **error.blue/thuisfront/amoled/flash** (Web Serial + esptool-js from /cube/flash; the firmware is hosted in that folder,
   written by tools/hf-c6-fwpub.sh; it can also send the WiFi over USB and show the serial log). The server offers each
   board only its own firmware: `fwFor(dev)` = src/hf_firmware.js for the S3 (no hw = an older S3), src/hf_firmware_c6.js
-  for the C6. It shows the same 320x172 picture bigger on its 368x448 AMOLED, turned any of 4 ways (tap twice), with a
-  burn-in nudge; tap = info, in FOX the fox goes where you tap. No PSRAM: photos / GIFs / texts live in its flash. Details
+  for the C6. From 1.17 it draws a 224x184 picture (its 448x368 AMOLED at 2x, the whole panel), turned any of 4 ways
+  (tap twice), with a burn-in nudge; tap = info, in FOX the fox goes where you tap. No PSRAM: photos / GIFs / texts live in its flash. Details
   in esp32/HomeFront/README.md. In the phone app it is an "ESP32-C6 AMOLED" with its own 3D case and a FLASH WITH CHROME
   button.
+- **Screen sizes** (1.17): every screen draws its board's own picture size, from its specs: the S3's 1.47" LCD 320x172,
+  the C6 AMOLED 224x184, a browser screen 320x172 (LCD_W x LCD_H in esp32/HomeFront/lcd.h). A screen says `w`, `h` in
+  its hello (older firmware doesn't: 320x172); devInfo has w, h and panel (SPECS in src/homefront.js). render.js draws
+  for any size (`setSize(w, h)`, which every Screen calls before it draws; `new Screen(canvas, w, h)`, `resize`), and
+  screen.cpp does the same with its compile-time size, pixel-equal: 320x172 exactly as before; narrower screens get
+  smaller clock dots, shorter ETA lines and bar, a train / car scene with its right end kept, wrapped chat cards, a
+  keyboard as wide as the screen, compact menu screens. The phone (devSize) sizes the preview, makes text (makeText(c,
+  w, h)), photos, GIFs and video (SHARP w x h / FAST half) for the open screen, and sends the text again when it was
+  made for another size (comm.tsz). A photo made for another size is stretched (on the board and in the preview).
 - **error.blue/thuisfront**: the screens in a 3D carousel (swipe sideways), pick one, send it a web app.
   An optional HOME CODE (set on the screen) hides screens from phones without the same code.
 - **Password per screen**: a new screen asks "SET PASSWORD / NO PASSWORD" in its panel (later: PASSWORD: ON/OFF).
@@ -977,7 +986,7 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
 - **COMM**, the first web app: TEXT (14 fonts, size or FIT, still / scroll / rise / type / blink / wave / glitch / pulse,
   speed, colour, background, align, style), PHOTO with the text on top (take or pick one; fill the screen or the
   whole photo, brightness, contrast, filter), VIDEO from the phone's camera (NONE = real colours, or DOS GREEN /
-  YELLOW / BLUE / GRAY; sharp 320x172 or fast 160x86, smooth or dithered, brightness, contrast, frames per second)
+  YELLOW / BLUE / GRAY; sharp W x H (320x172) or fast half that, smooth or dithered, brightness, contrast, frames per second)
   or VIDEO+TEXT, and SCREEN ON/OFF, EFFECTS ON/OFF (also in the screen's panel: off = still text, no scanlines,
   no glitches, no blinking, no moving noise; state `fx`), light, scanlines, CLOSE WEB APP. The preview on the phone is drawn with the
   screen's own code.
@@ -1070,7 +1079,7 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   `/thuisfront/dev/ws?id=` for screens, `/api/hf/ws?id=&home=` for phones; `GET /api/hf/list?home=`, `POST /api/hf/forget`.
   The protocol is at the top of src/homefront.js. Video frames (HFV1 4-bit grey, or HFV2 a colour JPEG for NONE)
   go to a screen only after it said it showed the last one, so a slow screen gets fewer frames instead of a delay.
-  A photo (HFP1) is a 320x172 JPEG made on the phone; the screen puts the filter on itself and keeps it in flash.
+  A photo (HFP1) is a JPEG the screen's size (320x172, the AMOLED 224x184) made on the phone; the screen puts the filter on itself and keeps it in flash.
   Position: in PHOTO mode with a picked photo / GIF, drag the phone's preview to move it, pinch (or ZOOM slider,
   mouse wheel) to zoom 1-5x, CENTRE to reset. comm.ppx / ppy (where its middle is, from the screen's middle, in
   screen pixels) and pzm (zoom x100); baked into the JPEG(s) by photoPixels(), so screens and firmware need nothing.

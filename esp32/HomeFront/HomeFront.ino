@@ -35,8 +35,8 @@ static ScreenInfo info;
 static uint32_t bootUntil = 0, infoUntil = 0, lastFrame = 0, t0Text = 0, frames = 0, fpsAt = 0, setupForcedAt = 0;
 static int lastBl = -1, lastLed = -1;
 static String textKey;
-static char bootLines[10][40];
-static const char* bootPtr[10];
+static char bootLines[12][40];
+static const char* bootPtr[12];
 static int bootN = 0;
 
 static void led(uint8_t r, uint8_t g, uint8_t b) {
@@ -277,12 +277,14 @@ void setup() {
   snprintf(bootLines[bootN++], 40, "HOME FRONT BIOS %s", HF_VERSION);
 #if HF_C6
   snprintf(bootLines[bootN++], 40, "CPU   ESP32-C6 %d MHZ", (int)getCpuFrequencyMhz());
-  snprintf(bootLines[bootN++], 40, "RAM   %d KB FREE%s", (int)(ESP.getFreeHeap() / 1024), med ? ", FLASH MEDIA OK" : "");
-  snprintf(bootLines[bootN++], 40, "SCREEN AMOLED %s, TOUCH %s", lcdIsSh8601() ? "SH8601" : "CO5300", tp ? touchName() : "NONE");
+  snprintf(bootLines[bootN++], 40, "RAM   %d KB FREE", (int)(ESP.getFreeHeap() / 1024));   // (27 letters fit 224)
+  snprintf(bootLines[bootN++], 40, "MEDIA %s", med ? "IN FLASH, OK" : "NO ROOM IN FLASH!");
+  snprintf(bootLines[bootN++], 40, "LCD   AMOLED %s %dx%d", lcdIsSh8601() ? "SH8601" : "CO5300", LCD_W, LCD_H);
+  snprintf(bootLines[bootN++], 40, "TOUCH %s", tp ? touchName() : "NONE");
 #else
   snprintf(bootLines[bootN++], 40, "CPU   ESP32-S3 %d MHZ", (int)getCpuFrequencyMhz());
   snprintf(bootLines[bootN++], 40, "PSRAM %d KB %s", (int)(ESP.getPsramSize() / 1024), ESP.getPsramSize() ? "OK" : "MISSING!");
-  snprintf(bootLines[bootN++], 40, "LCD   320x172 (BACKLIGHT %d)", lcdBacklightPin());
+  snprintf(bootLines[bootN++], 40, "LCD   %dx%d (BACKLIGHT %d)", LCD_W, LCD_H, lcdBacklightPin());
 #endif
   snprintf(bootLines[bootN++], 40, "ID    %s", G.id);
   snprintf(bootLines[bootN++], 40, "WIFI  %d SAVED NETWORK%s", nn, nn == 1 ? "" : "S");
@@ -465,9 +467,9 @@ void loop() {
   G.pushing = plane;
   xSemaphoreGive(G.lock);
   if (G.apOn && !setupScreen && (now / 1000) % 20 < 4) {
-    char b[60]; snprintf(b, sizeof(b), "NO WIFI. SETUP: JOIN %s", G.ap); scrBanner(b);
+    char b[60]; snprintf(b, sizeof(b), LCD_W >= 320 ? "NO WIFI. SETUP: JOIN %s" : "SETUP: JOIN %s", G.ap); scrBanner(b);
   }
-  if (infoUntil > now) { scrInfoBox(info, HF_C6 ? "HOLD 3 S: SETUP  2 TAPS: TURN" : "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
+  if (infoUntil > now) { scrInfoBox(info, HF_C6 ? "HOLD:SETUP 2 TAPS:TURN" : "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
   scrFlush(scan, plane);
   G.pushing = nullptr;
   if (bl != lastBl) { lcdBacklight(bl); lastBl = bl; }

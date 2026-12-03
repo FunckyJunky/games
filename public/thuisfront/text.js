@@ -1,6 +1,5 @@
 // HOME FRONT: turns the text, font, size and style into the HFT1 picture the screen animates.
 // The phone draws the letters (any web font works), the screen only moves the picture around.
-import { W, H } from './dev/render.js';
 
 export const FONTS = [
   { id: 'vt323',     name: 'DOS',        css: '"VT323"',          wt: 400, lh: 0.95 },
@@ -48,7 +47,7 @@ function wrapLines(ctx, para, maxW) {
   return out;
 }
 
-function layout(ctx, text, F, size, mode) {
+function layout(ctx, text, F, size, mode, W) {
   ctx.font = fontSpec(F, size);
   const lh = Math.max(1, Math.ceil(size * F.lh));
   const maxW = W - 2 * M;
@@ -60,8 +59,8 @@ function layout(ctx, text, F, size, mode) {
 }
 
 // c = {text, font, size (0 = fit), align l/c/r, valign t/m/b, style, caps, anim}
-// returns {w, h, x, y, boxes, px} for encodeText()
-export async function makeText(c) {
+// W x H: the screen it is for (its board's size, 320x172 on most). Returns {w, h, x, y, boxes, px} for encodeText()
+export async function makeText(c, W = 320, H = 172) {
   const F = fontOf(c.font);
   let text = String(c.text || '');
   if (c.caps) text = text.toUpperCase();
@@ -77,16 +76,16 @@ export async function makeText(c) {
     if (mode === 'line') size = Math.floor((H - 2 * M) / F.lh);
     else if (mode === 'tall') size = 34;
     else {                                  // the biggest size that fits the screen
-      let lo = 8, hi = 172;
+      let lo = 8, hi = H;
       while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1, t = layout(ctx, text, F, mid, mode);
+        const mid = (lo + hi + 1) >> 1, t = layout(ctx, text, F, mid, mode, W);
         if (t.ch <= H - 2 * M && t.cw <= W - 2 * M + 1) lo = mid; else hi = mid - 1;
       }
       size = lo;
     }
   }
   for (;;) {
-    L = layout(ctx, text, F, size, mode);
+    L = layout(ctx, text, F, size, mode, W);
     const padX = Math.ceil(size * 0.12), padY = Math.ceil(size * 0.18);
     const bw = L.cw + 2 * padX, bh = (mode === 'block' ? Math.min(L.ch, H * 3) : L.ch) + 2 * padY;
     if ((bw * bh <= MAX_PX && bw <= MAX_W) || size <= 8) { L.padX = padX; L.padY = padY; L.bw = Math.min(bw, MAX_W); L.bh = bh; break; }

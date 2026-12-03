@@ -74,7 +74,9 @@ void scrPhotoRamp(int pal, uint16_t* out256) {
 }
 
 // ---------------- parts ----------------
+static int fillOX = 0;                           // the ETA scenes: drawn as for 320 wide, moved by fillOX (OX in render.js)
 void scrFill(int x, int y, int w, int h, uint8_t c) {
+  x += fillOX;
   int x0 = max(0, x), y0 = max(0, y), x1 = min(W, x + w), y1 = min(H, y + h);
   if (x1 <= x0) return;
   for (int yy = y0; yy < y1; yy++) memset(FB + yy * W + x0, c, x1 - x0);
@@ -315,8 +317,9 @@ static void drawNoSignal(uint32_t now) {
     int o = y * W + x;
     FB[o] = FB[o + 1] = FB[o + W] = FB[o + W + 1] = v;
   }
-  scrFill(80, 70, 160, 32, IX_BLACK);
-  scrCenter("NO SIGNAL", 78, 2, IX_U + 15);
+  const int by = (H - 32) >> 1;
+  scrFill((W - 160) >> 1, by, 160, 32, IX_BLACK);
+  scrCenter("NO SIGNAL", by + 8, 2, IX_U + 15);
 }
 
 const uint16_t* scrComm(const CommSet& c, const TextPic* t, const Media& m, float tA, uint32_t nowMs) {
@@ -336,7 +339,7 @@ const uint16_t* scrComm(const CommSet& c, const TextPic* t, const Media& m, floa
   float k = 1;
   if (c.mode != M_VIDEO) {
     if (t) k = drawText(t, scrEffects ? c.anim : (uint8_t)A_STATIC, c.speed, tA);
-    else if (c.mode == M_TEXT) scrCenter("NO TEXT YET", 82, 1, IX_U + 5);
+    else if (c.mode == M_TEXT) scrCenter("NO TEXT YET", (H >> 1) - 4, 1, IX_U + 5);
   }
   setTextRamp(c.tpal, c.mode == M_TEXT ? c.bg : 0, k);
   return plane;
@@ -386,19 +389,23 @@ void scrClock(const ClockSet& k, const struct tm* t, int ms) {
     if (k.date) snprintf(line, sizeof(line), "%s %d %s %d", WDAY[t->tm_wday % 7], t->tm_mday, MONTH[t->tm_mon % 12], t->tm_year + 1900);
     if (!h24) { size_t n = strlen(line); snprintf(line + n, sizeof(line) - n, "%s%s", n ? "  " : "", t->tm_hour < 12 ? "AM" : "PM"); }
   }
-  int p = big ? 8 : 12, d = p - 2, cols = big ? 39 : 25;
+  // the dots: as big as fit across (320 wide: 12, or 8 with seconds); the row of seconds and the date the same
+  int cols = big ? 39 : 25, p = big ? min(8, (W - 6) / 39) : min(12, (W - 8) / 25), d = p - 2;
   int tw = cols * p - (p - d), th = 7 * p - (p - d);
+  int ds = min(5, (W - 8) / 60), dd = max(2, ds - 2), rw = 59 * ds + dd;
+  int lk = scrTextW(line, 2) <= W - 4 ? 2 : 1;
   bool row = !big && k.sec != 0;
-  int total = th + (row ? 13 : 0) + (line[0] ? 28 : 0);
+  int total = th + (row ? 10 + dd : 0) + (line[0] ? 12 + 8 * lk : 0);
   int y = rnd((H - total) / 2.0f), x = rnd((W - tw) / 2.0f);
   matrix(str, x, y, p, d, IX_T + 15, IX_T + 2, !scrEffects || !t || ms < 500);
   y += th;
   if (row) {
     y += 10;
-    for (int i = 0; i < 60; i++) dot(x + i * 5, y, 3, t && i <= t->tm_sec ? IX_T + 15 : IX_T + 2);
-    y += 3;
+    int rx = rnd((W - rw) / 2.0f);
+    for (int i = 0; i < 60; i++) dot(rx + i * ds, y, dd, t && i <= t->tm_sec ? IX_T + 15 : IX_T + 2);
+    y += dd;
   }
-  if (line[0]) { y += 12; scrText(line, (W - scrTextW(line, 2)) / 2, y, 2, IX_T + 11); }
+  if (line[0]) { y += 12; scrText(line, (W - scrTextW(line, lk)) / 2, y, lk, IX_T + 11); }
   setTextRamp(k.pal, k.bg ? 1 : 0, 1);
 }
 
@@ -477,14 +484,16 @@ static void trainCar(int x, int y, int len, bool cab, int wheel) {
 // overhead wire, a platform under a canopy with a clock and a sign, the station with its clock tower, a buffer stop,
 // and the train: at p = 0 on the left, at p = 1 at the buffer stop (as drawTrainScene in render.js)
 static void trainScene(int y, double p, int wheel) {
+  const int SW = 320, ox = W - SW;               // drawn for 320 wide; a narrower screen shows its right end
+  fillOX = ox;
   scrFill(0, y, 196, 1, IX_RAIL);
   for (int mx : { 40, 104, 168 }) { scrFill(mx, y, 1, 22, IX_PLAT); scrFill(mx - 3, y + 1, 7, 1, IX_PLAT); }
   scrFill(190, y + 20, 94, 3, IX_PLAT);
   for (int cx : { 198, 230, 262 }) scrFill(cx, y + 4, 2, 16, IX_PLAT);
   const int bx = 284;
-  scrFill(bx, y + 8, W - bx, 16, IX_BRICK);
-  scrFill(bx + 1, y + 5, W - bx - 1, 1, IX_DARK); scrFill(bx - 1, y + 6, W - bx + 1, 2, IX_DARK);
-  scrFill(bx, y + 8, W - bx, 1, IX_CREAM);
+  scrFill(bx, y + 8, SW - bx, 16, IX_BRICK);
+  scrFill(bx + 1, y + 5, SW - bx - 1, 1, IX_DARK); scrFill(bx - 1, y + 6, SW - bx + 1, 2, IX_DARK);
+  scrFill(bx, y + 8, SW - bx, 1, IX_CREAM);
   scrFill(bx + 4, y + 10, 28, 3, IX_NSB);
   for (int x = bx + 6; x < bx + 30; x += 4) scrFill(x, y + 11, 3, 1, IX_WHITE);
   for (int wx : { bx + 3, bx + 9, bx + 23, bx + 29 }) { scrFill(wx + 1, y + 14, 1, 1, IX_LAMP); scrFill(wx, y + 15, 3, 6, IX_LAMP); }
@@ -498,7 +507,7 @@ static void trainScene(int y, double p, int wheel) {
   scrFill(280, y + 19, 2, 5, IX_DARK);
   scrFill(0, y + 24, bx, 1, IX_RAIL);
   for (int x = 2; x < bx; x += 6) scrFill(x, y + 25, 3, 2, IX_DARK);
-  const int L = 66, front = 4 + L + (int)floor(p * (278 - 4 - L));
+  const int L = 66, front = 4 + L + (int)floor(p * (278 + ox - 4 - L)) - ox;   // from x 4 on the screen to the buffer stop
   trainCar(front - L, y, 30, false, wheel);
   scrFill(front - L + 30, y + 15, 2, 2, IX_DARK);
   trainCar(front - 34, y, 34, true, wheel);
@@ -507,6 +516,7 @@ static void trainScene(int y, double p, int wheel) {
   scrFill(213, y + 5, 3, 1, IX_WHITE); scrFill(212, y + 6, 5, 2, IX_WHITE); scrFill(213, y + 8, 3, 1, IX_WHITE);
   scrFill(214, y + 6, 1, 2, IX_BLACK);
   scrFill(244, y + 4, 1, 1, IX_RAIL); scrFill(239, y + 5, 11, 3, IX_NSB); scrFill(241, y + 6, 7, 1, IX_WHITE);
+  fillOX = 0;
 }
 // a car (or a taxi) from the side, x = its left end, 32 long, driving right; phase -1 = standing still (as car() in render.js)
 static void carDraw(int x, int y, bool taxi, int phase) {
@@ -536,6 +546,8 @@ static void carDraw(int x, int y, bool taxi, int phase) {
 }
 // a road with lamp posts and a tree, a house with lit windows, and the car: p = 0 on the left, 1 at the house
 static void carScene(int y, double p, int phase, bool taxi) {
+  const int SW = 320, ox = W - SW;               // drawn for 320 wide; a narrower screen shows its right end
+  fillOX = ox;
   for (int lx : { 66, 186 }) { scrFill(lx, y + 4, 1, 18, IX_PLAT); scrFill(lx, y + 3, 4, 1, IX_PLAT); scrFill(lx + 2, y + 4, 3, 1, IX_LAMP); }
   scrFill(125, y + 12, 3, 10, IX_TRUNK);
   scrFill(122, y + 1, 9, 1, IX_LEAF); scrFill(120, y + 2, 13, 2, IX_LEAF); scrFill(119, y + 4, 15, 6, IX_LEAF);
@@ -548,10 +560,11 @@ static void carScene(int y, double p, int phase, bool taxi) {
   scrFill(hx + 15, y + 4, 4, 3, IX_LAMP); scrFill(hx + 17, y + 4, 1, 3, IX_DARK);
   for (int wx : { hx + 3, hx + 24 }) { scrFill(wx, y + 12, 7, 5, IX_LAMP); scrFill(wx + 3, y + 12, 1, 5, IX_DARK); scrFill(wx, y + 14, 7, 1, IX_DARK); scrFill(wx, y + 17, 7, 1, IX_CREAM); }
   scrFill(hx + 14, y + 13, 6, 9, IX_LEAFD); scrFill(hx + 18, y + 17, 1, 1, IX_LAMP);
-  scrFill(0, y + 22, W, 1, IX_PLAT);
-  scrFill(0, y + 23, W, 4, IX_DARK);
-  for (int x = 4; x < W; x += 14) scrFill(x, y + 24, 7, 1, IX_CREAM);
-  carDraw(4 + (int)floor(p * (279 - 4 - 32)), y + 1, taxi, phase);
+  scrFill(0, y + 22, SW, 1, IX_PLAT);
+  scrFill(0, y + 23, SW, 4, IX_DARK);
+  for (int x = 4; x < SW; x += 14) scrFill(x, y + 24, 7, 1, IX_CREAM);
+  carDraw(4 + (int)floor(p * (279 + ox - 4 - 32)) - ox, y + 1, taxi, phase);   // from x 4 on the screen to the house
+  fillOX = 0;
 }
 // the words on the ETA screen: 0 = English, 1 = Ukrainian (the same as ETA_TXT in render.js)
 static const char* const ETA_TXT[2][11] = {
@@ -570,13 +583,13 @@ void scrEta(const EtaSet& e, int64_t now, bool known, const struct tm* toT, cons
   uint16_t txt[64]; int tl = 0;
   for (const char* q = e.text; tl < 64;) { int g = nextChar(q); if (!g) break; txt[tl++] = g; }
   GLine lines[3];
-  int k = 2, n = wrapWords(txt, tl, 19, lines, 3);
-  if (n > 2) { k = 1; n = wrapWords(txt, tl, 38, lines, 3); if (n > 3) n = 3; }
+  int k = 2, n = wrapWords(txt, tl, (W - 16) >> 4, lines, 3);           // 19 letters (or 38 small ones) on 320
+  if (n > 2) { k = 1; n = wrapWords(txt, tl, (W - 16) >> 3, lines, 3); if (n > 3) n = 3; }
   int lh = k == 2 ? 18 : 11, descH = n * lh, gap = n ? 6 : 0;
   int scene = sceneOf(txt, tl);
   int barH = scene ? 28 : 12;
   int total = descH + gap + 54 + 10 + barH + 12 + 8;
-  int y = 12 + max(4, rnd((160 - total) / 2.0f));
+  int y = 12 + max(4, rnd((H - 12 - total) / 2.0f));
   for (int i = 0; i < n; i++) {
     int x0 = (W - lines[i].n * 8 * k) / 2;
     for (int j = 0; j < lines[i].n; j++) drawGlyph(lines[i].g[j], x0 + j * 8 * k, y + i * lh, k, IX_T + 15);
@@ -606,20 +619,21 @@ void scrEta(const EtaSet& e, int64_t now, bool known, const struct tm* toT, cons
       if (late < 60) { strcpy(str, "00:00"); strlcpy(bottom, L[7], sizeof(bottom)); } else { fmt(str, sizeof(str), "+", late); strlcpy(bottom, L[8], sizeof(bottom)); }
     }
   }
-  if (str[0]) {
+  if (str[0]) {                                  // dots of 8 (smaller on a narrow screen, in the middle of the same 54)
     int cols = -1;
     for (const char* c = str; *c; c++) cols += (*c == ':' ? 1 : 5) + 1;
-    matrix(str, rnd((W - (cols * 8 - 2)) / 2.0f), y, 8, 6, IX_T + 15, IX_T + 2, colon ? blink : true);
-  } else scrText(L[3], (W - scrTextW(L[3], 4)) / 2, y + 11, 4, IX_T + 15);
+    const int dp = min(8, (W - 4) / cols);
+    matrix(str, rnd((W - (cols * dp - 2)) / 2.0f), y + ((54 - (7 * dp - 2)) >> 1), dp, dp - 2, IX_T + 15, IX_T + 2, colon ? blink : true);
+  } else { const int ak = scrTextW(L[3], 4) <= W ? 4 : 3; scrText(L[3], (W - scrTextW(L[3], ak)) / 2, y + 11 + (4 - ak) * 4, ak, IX_T + 15); }
   y += 54 + 10;
   int phase = running && scrEffects ? (int)((ms / 250) % 2) : -1;
   if (scene == 1) trainScene(y, e.to ? p : 0, phase < 0 ? 0 : phase);
   else if (scene) carScene(y, e.to ? p : 0, phase, scene == 3);
   else {
-    int filled = (int)floor(p * 50);
-    for (int i = 0; i < 50; i++) {
+    const int nb = min(50, (W - 20) / 6), bx = (W - nb * 6) >> 1, filled = (int)floor(p * nb);
+    for (int i = 0; i < nb; i++) {
       uint8_t c = i < filled ? IX_T + 15 : (i == filled && running && scrEffects) ? (ms < 500 ? IX_T + 15 : IX_T + 6) : IX_T + 2;
-      scrFill(10 + i * 6, y, 5, 12, c);
+      scrFill(bx + i * 6, y, 5, 12, c);
     }
   }
   y += barH + 12;
@@ -632,7 +646,13 @@ void scrEta(const EtaSet& e, int64_t now, bool known, const struct tm* toT, cons
 static void bars(const char* left, const char* right) {
   scrFill(0, 0, W, 12, IX_U + 12);
   scrText(left, 4, 2, 1, IX_U + 0);
-  if (right && *right) scrText(right, W - 4 - scrTextW(right, 1), 2, 1, IX_U + 0);
+  if (!right || !*right) return;
+  char r[48];                                    // what fits next to it (whole letters)
+  const char* q = right;
+  for (int i = 0, fit = max(0, (W - 16 - scrTextW(left, 1)) >> 3); i < fit && *q; i++) nextChar(q);
+  const int bytes = min((int)(q - right), (int)sizeof(r) - 1);
+  memcpy(r, right, bytes); r[bytes] = 0;
+  scrText(r, W - 4 - scrTextW(r, 1), 2, 1, IX_U + 0);
 }
 static const float HV[20][3] = { { -1, 0, -0.8f }, { 1, 0, -0.8f }, { 1, 1.2f, -0.8f }, { -1, 1.2f, -0.8f }, { -1, 0, 0.8f }, { 1, 0, 0.8f }, { 1, 1.2f, 0.8f }, { -1, 1.2f, 0.8f },
   { -1, 2.05f, 0 }, { 1, 2.05f, 0 }, { -0.25f, 0, -0.8f }, { -0.25f, 0.7f, -0.8f }, { 0.25f, 0.7f, -0.8f }, { 0.25f, 0, -0.8f },
@@ -658,62 +678,82 @@ static void drawHouse(float t, float cx, float cy, float f, uint8_t c) {
     }
   }
 }
+// 320 wide: the house on the left, the words next to it; narrower: the house above the words, all in the middle
 void scrIdle(float t, const ScreenInfo& in) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", in.name[0] ? in.name : in.id);
-  drawHouse(t, 66, 92, 150, IX_U + 12);
-  scrText("HOME FRONT", 128, 40, 2, IX_U + 15);
-  scrText("WAITING FOR A WEB APP", 128, 66, 1, IX_U + 12);
-  if (((int)floorf(t * 1.9f)) % 2 == 0) scrFill(128 + scrTextW("WAITING FOR A WEB APP", 1) + 2, 66, 7, 8, IX_U + 12);
-  scrText("CONTROL IT FROM", 128, 92, 1, IX_U + 6);
-  scrText("error.blue/thuisfront", 128, 104, 1, IX_U + 13);
-  scrFill(0, 158, W, 1, IX_U + 4);
-  char left[64];
-  if (in.wifi[0]) snprintf(left, sizeof(left), "%s %s", in.wifi, in.ip); else snprintf(left, sizeof(left), "%s", in.ip);
-  left[26] = 0;
-  scrText(left, 4, 162, 1, IX_U + 7);
+  static const char* WAIT = "WAITING FOR A WEB APP";
+  if (W >= 320) {
+    drawHouse(t, 66, 92, 150, IX_U + 12);
+    scrText("HOME FRONT", 128, 40, 2, IX_U + 15);
+    scrText(WAIT, 128, 66, 1, IX_U + 12);
+    if (((int)floorf(t * 1.9f)) % 2 == 0) scrFill(128 + scrTextW(WAIT, 1) + 2, 66, 7, 8, IX_U + 12);
+    scrText("CONTROL IT FROM", 128, 92, 1, IX_U + 6);
+    scrText("error.blue/thuisfront", 128, 104, 1, IX_U + 13);
+  } else {
+    const int y0 = (H - 172) >> 1, wx = (W - scrTextW(WAIT, 1)) >> 1;
+    drawHouse(t, W >> 1, y0 + 62, 110, IX_U + 12);
+    scrCenter("HOME FRONT", y0 + 92, 2, IX_U + 15);
+    scrText(WAIT, wx, y0 + 114, 1, IX_U + 12);
+    if (((int)floorf(t * 1.9f)) % 2 == 0) scrFill(wx + scrTextW(WAIT, 1) + 2, y0 + 114, 7, 8, IX_U + 12);
+    scrCenter("CONTROL IT FROM", y0 + 130, 1, IX_U + 6);
+    scrCenter("error.blue/thuisfront", y0 + 142, 1, IX_U + 13);
+  }
+  scrFill(0, H - 14, W, 1, IX_U + 4);
   const char* st = in.online ? "ONLINE" : "OFFLINE";
-  scrText(st, W - 4 - scrTextW(st, 1), 162, 1, in.online ? IX_U + 11 : IX_RED);
+  char left[64];
+  const int fit = min(26, (W - 16 - scrTextW(st, 1)) >> 3);   // the WiFi and the IP, or only the IP if both don't fit
+  if (in.wifi[0]) snprintf(left, sizeof(left), "%s %s", in.wifi, in.ip); else snprintf(left, sizeof(left), "%s", in.ip);
+  if ((int)strlen(left) > fit && in.wifi[0]) snprintf(left, sizeof(left), "%s", in.ip);
+  left[fit] = 0;
+  scrText(left, 4, H - 10, 1, IX_U + 7);
+  scrText(st, W - 4 - scrTextW(st, 1), H - 10, 1, in.online ? IX_U + 11 : IX_RED);
   if (((int)floorf(t / 4)) % 3 == 0 && fmodf(t, 4) < 0.12f) glitchRows((uint32_t)floorf(t * 30), 1, 14);
 }
-void scrUpdate(float t, int pct, const char* msg) {
+void scrUpdate(float t, int pct, const char* msg) {   // 320 wide: the house on the right; narrower: below
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", "UPDATE");
-  drawHouse(t, 268, 100, 90, IX_U + 9);
-  scrText("NEW FIRMWARE", 14, 34, 2, IX_U + 15);
-  scrText(msg, 14, 60, 1, pct == -2 ? IX_RED : IX_U + 12);
+  const bool wide = W >= 320;
+  const int x = wide ? 14 : 8, bw = wide ? 200 : W - 56;
+  if (wide) drawHouse(t, 268, 100, 90, IX_U + 9); else drawHouse(t, W - 34, H - 34, 60, IX_U + 9);
+  scrText("NEW FIRMWARE", x, 34, 2, IX_U + 15);
+  scrText(msg, x, 60, 1, pct == -2 ? IX_RED : IX_U + 12);
   if (pct >= 0) {
-    scrFill(14, 82, 200, 14, IX_U + 6); scrFill(16, 84, 196, 10, IX_U + 0);
-    scrFill(16, 84, 196 * pct / 100, 10, IX_U + 13);
-    char b[8]; snprintf(b, sizeof(b), "%d%%", pct); scrText(b, 220, 85, 1, IX_U + 13);
-    scrText("OVER WIFI, NO CABLE NEEDED", 14, 112, 1, IX_U + 7);
-    scrText("DON'T TURN IT OFF", 14, 126, 1, IX_U + 10);
-  } else scrText("IT GOES ON WITH THE OLD ONE", 14, 112, 1, IX_U + 7);
+    scrFill(x, 82, bw, 14, IX_U + 6); scrFill(x + 2, 84, bw - 4, 10, IX_U + 0);
+    scrFill(x + 2, 84, (bw - 4) * pct / 100, 10, IX_U + 13);
+    char b[8]; snprintf(b, sizeof(b), "%d%%", pct); scrText(b, x + bw + 6, 85, 1, IX_U + 13);
+    scrText(wide ? "OVER WIFI, NO CABLE NEEDED" : "OVER WIFI, NO CABLE", x, 112, 1, IX_U + 7);
+    scrText("DON'T TURN IT OFF", x, 126, 1, IX_U + 10);
+  } else scrText(wide ? "IT GOES ON WITH THE OLD ONE" : "IT GOES ON WITH THE OLD", x, 112, 1, IX_U + 7);
 }
 void scrConnected(float t, const ScreenInfo& in) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", in.name);
-  const int k = 3;
+  const int k = scrTextW("CONNECTED", 3) + 34 <= W - 8 ? 3 : 2, y0 = (H - 172) >> 1;
   int w = scrTextW("CONNECTED", k) + 34, x = (W - w) / 2;
-  scrFill(x, 44, 26, 26, IX_U + 12); scrFill(x + 3, 47, 20, 20, IX_U + 0);
-  scrLine(x + 7, 57, x + 11, 62, IX_U + 15); scrLine(x + 8, 57, x + 12, 62, IX_U + 15);
-  scrLine(x + 11, 62, x + 19, 50, IX_U + 15); scrLine(x + 12, 62, x + 20, 50, IX_U + 15);
-  scrText("CONNECTED", x + 34, 45, k, IX_U + 15);
+  scrFill(x, y0 + 44, 26, 26, IX_U + 12); scrFill(x + 3, y0 + 47, 20, 20, IX_U + 0);
+  scrLine(x + 7, y0 + 57, x + 11, y0 + 62, IX_U + 15); scrLine(x + 8, y0 + 57, x + 12, y0 + 62, IX_U + 15);
+  scrLine(x + 11, y0 + 62, x + 19, y0 + 50, IX_U + 15); scrLine(x + 12, y0 + 62, x + 20, y0 + 50, IX_U + 15);
+  scrText("CONNECTED", x + 34, y0 + 45 + (3 - k) * 4, k, IX_U + 15);
   char b[64];
-  if (in.wifi[0]) { snprintf(b, sizeof(b), "WIFI %s", in.wifi); scrCenter(b, 90, 1, IX_U + 12); }
-  if (in.ip[0]) { snprintf(b, sizeof(b), "IP %s", in.ip); scrCenter(b, 104, 1, IX_U + 8); }
-  scrCenter("LOADING error.blue/thuisfront/dev", 124, 1, IX_U + 7);
+  if (in.wifi[0]) { snprintf(b, sizeof(b), "WIFI %s", in.wifi); scrCenter(b, y0 + 90, 1, IX_U + 12); }
+  if (in.ip[0]) { snprintf(b, sizeof(b), "IP %s", in.ip); scrCenter(b, y0 + 104, 1, IX_U + 8); }
+  static const char* LD = "LOADING error.blue/thuisfront/dev";
+  if (scrTextW(LD, 1) <= W - 8) scrCenter(LD, y0 + 124, 1, IX_U + 7);
+  else { scrCenter("LOADING", y0 + 118, 1, IX_U + 7); scrCenter("error.blue/thuisfront/dev", y0 + 129, 1, IX_U + 7); }
   float left = max(0.0f, 1 - t / 3);
-  scrFill(40, 142, 240, 6, IX_U + 3); scrFill(40, 142, rnd(240 * left), 6, IX_U + 12);
+  const int bw = W - 80;
+  scrFill(40, y0 + 142, bw, 6, IX_U + 3); scrFill(40, y0 + 142, rnd(bw * left), 6, IX_U + 12);
 }
 void scrConnecting(float t, const ScreenInfo& in) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", in.name);
-  drawHouse(t, 160, 70, 120, IX_U + 10);
+  const int y0 = (H - 172) >> 1;
+  drawHouse(t, W >> 1, y0 + 70, 120, IX_U + 10);
   char b[24];
   snprintf(b, sizeof(b), "CONNECTING%.*s", ((int)floorf(t * 3)) % 4, "...");
-  scrCenter(b, 120, 2, IX_U + 14);
-  scrCenter("error.blue", 146, 1, IX_U + 7);
+  scrCenter(b, y0 + 120, 2, IX_U + 14);
+  scrCenter("error.blue", y0 + 146, 1, IX_U + 7);
 }
 void scrBoot(float t, const char* const* lines, int n) {
   memset(FB, IX_U, W * H);
@@ -721,39 +761,41 @@ void scrBoot(float t, const char* const* lines, int n) {
   int shown = min(n, (int)(t / 0.09f) + 1);
   for (int i = 0; i < shown; i++) scrText(lines[i], 6, 20 + i * 12, 1, i == shown - 1 ? IX_U + 14 : IX_U + 9);
   if (((int)floorf(t * 3)) % 2 == 0) scrFill(6 + scrTextW(lines[shown - 1], 1) + 2, 20 + (shown - 1) * 12, 7, 8, IX_U + 12);
-  drawHouse(t, 268, 130, 90, IX_U + 8);
+  if (W >= 320) drawHouse(t, W - 52, H - 42, 90, IX_U + 8); else drawHouse(t, W - 22, H - 22, 44, IX_U + 8);   // (below the lines)
 }
 void scrJoining(float t, const ScreenInfo& in, const char* ssid, bool lowPower) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", in.name);
-  drawHouse(t, 160, 66, 110, IX_U + 10);
+  const int y0 = (H - 172) >> 1;
+  drawHouse(t, W >> 1, y0 + 66, 110, IX_U + 10);
   char b[24];
   snprintf(b, sizeof(b), "JOINING%.*s", ((int)floorf(t * 3)) % 4, "...");
-  scrCenter(b, 112, 2, IX_U + 14);
-  scrCenter(ssid, 134, 1, IX_U + 12);
-  if (lowPower) scrCenter("(LOW POWER)", 148, 1, IX_U + 6);
+  scrCenter(b, y0 + 112, 2, IX_U + 14);
+  scrCenter(ssid, y0 + 134, 1, IX_U + 12);
+  if (lowPower) scrCenter("(LOW POWER)", y0 + 148, 1, IX_U + 6);
 }
 void scrSetup(float t, const ScreenInfo& in, const char* status) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", "WIFI SETUP");
-  scrText("1. ON YOUR PHONE, JOIN WIFI", 8, 22, 1, IX_U + 7);
-  scrText(in.ap, 8, 34, 2, IX_U + 15);
+  scrText(W >= 320 ? "1. ON YOUR PHONE, JOIN WIFI" : "1. ON A PHONE, JOIN WIFI", 8, 22, 1, IX_U + 7);
+  scrText(in.ap, scrTextW(in.ap, 2) <= W - 16 ? 8 : max(0, (W - scrTextW(in.ap, 2)) / 2), 34, 2, IX_U + 15);
   scrText("2. OPEN THIS PAGE", 8, 60, 1, IX_U + 7);
   scrText("192.168.4.1", 8, 72, 2, IX_U + 15);
   scrText("3. PICK YOUR WIFI", 8, 98, 1, IX_U + 7);
   scrText("   AND TYPE ITS PASSWORD", 8, 110, 1, IX_U + 7);
-  drawHouse(t, 272, 96, 80, IX_U + 9);
-  scrFill(0, 158, W, 1, IX_U + 4);
-  scrText(status, 4, 162, 1, IX_U + 10);
+  if (W >= 320) drawHouse(t, 272, 96, 80, IX_U + 9); else drawHouse(t, W - 30, H - 34, 48, IX_U + 9);
+  scrFill(0, H - 14, W, 1, IX_U + 4);
+  scrText(status, 4, H - 10, 1, IX_U + 10);
 }
-void scrInfoBox(const ScreenInfo& in, const char* extra) {
-  int x = 26, y = 22, w = 268, h = 128;
+void scrInfoBox(const ScreenInfo& in, const char* extra) {   // 268x128 in the middle (on 320x172: at 26, 22)
+  int w = min(268, W - 8), h = 128, x = (W - w) / 2, y = (H - h) / 2;
   scrFill(x, y, w, h, IX_U + 12); scrFill(x + 2, y + 2, w - 4, h - 4, IX_U + 0);
   scrFill(x + 2, y + 2, w - 4, 12, IX_U + 12);
   scrText("HOME FRONT", x + 6, y + 4, 1, IX_U + 0);
   char b[64];
   int yy = y + 22;
-  auto ln = [&](const char* k, const char* v) { snprintf(b, sizeof(b), "%-6s%s", k, v); b[32] = 0; scrText(b, x + 8, yy, 1, IX_U + 13); yy += 12; };
+  const int cut = min(32, (w - 12) >> 3);
+  auto ln = [&](const char* k, const char* v) { snprintf(b, sizeof(b), "%-6s%s", k, v); b[cut] = 0; scrText(b, x + 8, yy, 1, IX_U + 13); yy += 12; };
   ln("NAME", in.name); ln("ID", in.id); ln("WIFI", in.wifi[0] ? in.wifi : "-"); ln("IP", in.ip[0] ? in.ip : "-");
   ln("VER", HF_VERSION); ln("NET", in.online ? "ONLINE" : "OFFLINE");
   scrText(extra, x + 8, yy + 4, 1, IX_U + 7);
@@ -782,7 +824,7 @@ static int utf8Len(const char* s) { int n = 0; while (nextChar(s)) n++; return n
 uint32_t chatCardMs(const ChatMsg& m) { return 250 + utf8Len(m.x) * 25 + 1500 + 300; }
 static inline int lerpI(int a, int b, int f) { return a + (b - a) * f / 1000; }
 static void chatCard(const ChatMsg& m, uint32_t age, int skin, int bottom) {
-  const int L = utf8Len(m.x), T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = 288, CH = 144;
+  const int L = utf8Len(m.x), T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = W - 32, CH = H - 28;   // 288x144 on 320x172
   int x = CX, y = CY, w = CW, h = CH;
   bool full = true;
   if (age < 250) { int f = age * 1000 / 250; x = lerpI(3, CX, f); y = lerpI(3, CY, f); w = lerpI(19, CW, f); h = lerpI(13, CH, f); full = false; }
@@ -791,13 +833,14 @@ static void chatCard(const ChatMsg& m, uint32_t age, int skin, int bottom) {
   else { scrFill(x, y, w, h, IX_T + 12); scrFill(x + 1, y + 1, w - 2, h - 2, IX_T + 1); scrFill(x + 3, y + 3, w - 6, h - 6, IX_T + 12); scrFill(x + 4, y + 4, w - 8, h - 8, IX_T + 1); }
   if (!full) return;
   static uint16_t g[CHAT_LEN + 8];
-  int n = toGlyphs(m.f, g, 24);
+  int n = toGlyphs(m.f, g, min(24, (CW - 20) >> 3));
   for (int i = 0; i < n; i++) (skin ? glyphPen : drawGlyph)(g[i], x + 10 + i * 8, y + 8, 1, skin ? P_RED : IX_T + 15);
   n = toGlyphs(m.x, g, CHAT_LEN + 8);
   static GLine lines[10];
-  int k = 2, nl = wrapWords(g, n, 17, lines, 10);
-  if (nl > 5) { k = 1; nl = wrapWords(g, n, 34, lines, 10); }
-  nl = min(nl, 10);
+  const int c2 = (CW - 12) >> 4, c1 = (CW - 12) >> 3, n2 = (CH - 30) / 22, n1 = min(10, (CH - 30) / 11);   // 17 / 34 letters, 5 / 10 lines
+  int k = 2, nl = wrapWords(g, n, c2, lines, 10);
+  if (nl > n2) { k = 1; nl = wrapWords(g, n, c1, lines, 10); }
+  nl = min(nl, k == 2 ? n2 : n1);
   const int lh = k == 2 ? 22 : 11, shown = (int)(age > 250 ? (age - 250) / 25 : 0);
   int cnt = 0;
   for (int li = 0; li < nl; li++) {
@@ -894,10 +937,10 @@ struct KbRow { const KbDef* k; int n; };
 static const KbRow KB_LAYOUTS[3][4] = { { R(EN0), R(EN1), R(EN2), R(KB_ROW3) }, { R(UA0), R(UA1), R(UA2), R(KB_ROW3) }, { R(NU0), R(NU1), R(NU2), R(KB_ROW3) } };
 #define KB_TOP 28
 #define KB_Y0 29
-#define KB_RH 36
+#define KB_RH ((H - KB_Y0 + 1) >> 2)              // a row of keys: 36 on a 172 high screen
 int kbKeys(const Kb& kb, KbKey* out) {
   int n = 0;
-  out[n++] = { KB_CLOSE, 296, 0, 24, KB_TOP };
+  out[n++] = { KB_CLOSE, W - 24, 0, 24, KB_TOP };
   const KbRow* rows = KB_LAYOUTS[kb.num ? 2 : kb.lang ? 1 : 0];
   for (int r = 0; r < 4; r++) {
     int total = 0, cum = 0;
@@ -965,7 +1008,7 @@ static int kbLabel(const Kb& kb, uint32_t c, char* b) {   // -> the label as gly
 void scrKeys(const Kb& kb, uint32_t now, bool fx) {
   memset(FB, IX_T, W * H);
   scrFill(0, 0, W, KB_TOP, IX_T + 1);
-  const int per = 36, nl = max(1, (kb.n + 1 + per - 1) / per), first = max(0, nl - 2) * per;
+  const int per = (W - 32) >> 3, nl = max(1, (kb.n + 1 + per - 1) / per), first = max(0, nl - 2) * per;
   if (!kb.n) scrText("TYPE A MESSAGE", 4, 4, 1, IX_T + 5);
   for (int i = first; i < kb.n; i++) drawGlyph(glyphOf(kb.d[i]), 4 + ((i - first) % per) * 8, 4 + ((i - first) / per) * 11, 1, IX_T + 14);
   const int ci = kb.n - first;
@@ -973,6 +1016,8 @@ void scrKeys(const Kb& kb, uint32_t now, bool fx) {
   KbKey keys[48];
   const int n = kbKeys(kb, keys);
   int bubble = -1;
+  int minW[5] = { 999, 999, 999, 999, 999 };     // a row's letters all big (2x) or all small: its narrowest letter key
+  for (int i = 0; i < n; i++) if (keys[i].c >= 32 && keys[i].y >= KB_Y0) { int r = min(4, (keys[i].y - KB_Y0) / KB_RH); minW[r] = min(minW[r], (int)keys[i].w); }
   for (int i = 0; i < n; i++) {
     const KbKey& k = keys[i];
     const bool pressed = kb.press == i, on = k.c == KB_SHIFT && kb.shift && !kb.num;
@@ -980,7 +1025,7 @@ void scrKeys(const Kb& kb, uint32_t now, bool fx) {
     char lb[12];
     const int g = kbLabel(kb, k.c, lb);
     const bool big = k.c >= 32 || k.c == KB_SHIFT;
-    const int kk = big && k.w >= 18 ? 2 : 1;
+    const int kk = big && k.w >= 18 && (k.y < KB_Y0 || minW[min(4, (k.y - KB_Y0) / KB_RH)] >= 18) ? 2 : 1;
     const uint8_t col = IX_T + (pressed ? 0 : 14);
     if (g) drawGlyph(g, k.x + ((k.w - 8 * kk) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, col);
     else scrText(lb, k.x + ((k.w - scrTextW(lb, kk)) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, col);

@@ -4,7 +4,7 @@
 // The board's fox.cpp does the same (its mesh tables are made from this file by tools/hf-foxmesh.mjs).
 import { T, fill, line, text8, textw } from './render.js';
 
-const SW = 320, SH = 172;
+let SW = 320, SH = 172;                       // the screen's size (foxView; render.js setSize)
 
 // ---------------- the fox's shape: parts made of rings (lofts), in the part's own coordinates ----------------
 // x = forward (nose), y = up, z = the fox's left. Each triangle: [a, b, c, edges (bit 0 = a-b, 1 = b-c, 2 = c-a), shade]
@@ -104,7 +104,8 @@ function mMul(a, b) {
 const mAp = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3], m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7], m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11]];
 
 // ---------------- the camera: in front of the box, a bit from above ----------------
-const CAM = [0, 1.5, 5.6], LOOK = [0, 0.62, -0.15], FOC = 330, CX = 160, CY = 94;   // the whole box in view
+const CAM = [0, 1.5, 5.6], LOOK = [0, 0.62, -0.15];
+let FOC = 330, CX = 160, CY = 94;                   // the whole box in view (at 320x172; foxView for other screens)
 const CF = (() => { const f = sub(LOOK, CAM), l = Math.hypot(...f); return f.map((x) => x / l); })();
 const CR = (() => { const r = cross(CF, [0, 1, 0]), l = Math.hypot(...r); return r.map((x) => x / l); })();
 const CU = cross(CR, CF);
@@ -114,7 +115,9 @@ function proj(p) {                                  // world -> [screen x, scree
   return [CX + (FOC * dot(d, CR)) / z, CY - (FOC * dot(d, CU)) / z, z];
 }
 export const BOX = { x: 2.15, zb: -1.35, zf: 1.05, h: 1.75 };   // the box: x -2.15..2.15, z -1.35 (back) .. 1.05 (front), 1.75 high
-export const FOX_CAM = { CAM, CF, CR, CU, LIGHT, FOC, CX, CY, BOX };   // for tools/hf-foxmesh.mjs
+export const FOX_CAM = { CAM, CF, CR, CU, LIGHT, FOC, CX, CY, BOX };   // for tools/hf-foxmesh.mjs (the 320x172 view)
+// another screen size: the same view made smaller or bigger to fit, in the middle (fox.cpp: FOX_VS)
+export function foxView(w, h) { SW = w; SH = h; const s = Math.min(w / 320, h / 172); FOC = 330 * s; CX = w / 2; CY = h / 2 + 8 * s; }
 
 // ---------------- filling ----------------
 function tri(fb, a, b, c, col) {
@@ -298,7 +301,7 @@ function actStep(S, dt, rnd) {
   }
   return t < 1.6;                                   // 9: the yawn's stretch
 }
-// the floor spot under a point on the screen (x 0-320, y 0-172), kept inside the box
+// the floor spot under a point on the screen (x 0-W, y 0-H), kept inside the box
 export function foxFloorAt(sx, sy) {
   const d = [0, 1, 2].map((i) => CF[i] + ((sx - CX) / FOC) * CR[i] - ((sy - CY) / FOC) * CU[i]);
   let x, z;

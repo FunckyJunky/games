@@ -50,12 +50,12 @@ struct Shared {
   bool haveState = false;
   HfState st;
   TextPic* text = nullptr;
-  uint8_t* frame = nullptr;        // grey video frame: 4-bit packed, up to 320x172
+  uint8_t* frame = nullptr;        // grey video frame: 4-bit packed, up to LCD_W x LCD_H
   int fw = 0, fh = 0;
   uint32_t frameAt = 0;
-  uint16_t* color = nullptr;       // colour video frame, 320x172 RGB565
+  uint16_t* color = nullptr;       // colour video frame, LCD_W x LCD_H RGB565
   uint32_t colorAt = 0;
-  uint16_t* photo = nullptr;       // the photo, 320x172 RGB565, filter already applied
+  uint16_t* photo = nullptr;       // the photo, LCD_W x LCD_H RGB565, filter already applied
   // an animated photo (a GIF): animN > 1 frames like photo, each shown animDelay ms, looping from animT0
   uint16_t* anim[64] = {};
   uint16_t animDelay[64] = {};
@@ -83,7 +83,7 @@ struct Shared {
   int chatOutN = 0;
   char modeReq[8] = "";            // C6 side buttons: "chat" / "back" for error.blue (the network task sends it)
 #if HF_C6
-  // The C6 board has no PSRAM, so one 320x172 byte buffer ("big") does what PSRAM does on the S3, one thing at a time:
+  // The C6 board has no PSRAM, so one LCD_W x LCD_H byte buffer ("big") does what PSRAM does on the S3, one thing at a time:
   //   BIG_PIC   the photo / the GIF's frame now, 8-bit: colours from planePal (a 252-colour cube with dithering, or
   //             the photo filter's 256 steps). The screen side decodes it (under the lock) from the flash (media.h).
   //   BIG_VIDEO a colour video frame (the same 8-bit form), decoded by the network task straight from the connection
@@ -125,6 +125,6 @@ void linkStep();                   // keep the WebSocket to error.blue going (ne
 void linkDrop();
 #if HF_C6
 enum { BIG_NONE, BIG_PIC, BIG_VIDEO, BIG_GREY, BIG_FOX };
-// JPEG -> G.big (8-bit, 320x172 stretched) and G.planePal, through a DOS filter (pal 0-3) or none (NOFILTER)
+// JPEG -> G.big (8-bit, LCD_W x LCD_H stretched) and G.planePal, through a DOS filter (pal 0-3) or none (NOFILTER)
 bool jpegToBig(const uint8_t* d, size_t n, int pal);
 #endif

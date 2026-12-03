@@ -2,12 +2,17 @@
 // (error.blue/thuisfront) both draw with this, and the ESP32 firmware (esp32/HomeFront/screen.cpp) does
 // the same things the same way, so the preview shows what the board shows.
 //
-// The screen is 320x172. Every pixel is an index into a 64-colour table:
+// The screen is W x H (320x172 on most). Every pixel is an index into a 64-colour table:
 //   0-15 text levels, 16-31 video levels, 32-47 ERROR-DOS green (menus), 48 black, 49 red, 50 white,
 //   255 = "see the colour picture underneath" (a photo, or colour video).
-import { foxNew, foxStep, foxPose, foxPack, foxUnpack, foxLerp, drawFox, foxZero, foxZeroApply, foxGo, foxFloorAt } from './fox.js';
+import { foxNew, foxStep, foxPose, foxPack, foxUnpack, foxLerp, drawFox, foxZero, foxZeroApply, foxGo, foxFloorAt, foxView } from './fox.js';
 
-export const W = 320, H = 172;
+// The size of the screen being drawn: each screen has its own (its board's specs, see SPECS in src/homefront.js):
+// the ESP32-S3 1.47" 320x172, the C6 AMOLED 224x184 (its 448x368 panel at 2x), a browser screen 320x172. Every
+// drawing reads W and H when it runs; a Screen sets them (setSize) before it draws. The layouts fit 320x172 exactly as
+// they always did, and narrower screens get the compact ones (the same in screen.cpp).
+export let W = 320, H = 172;
+export function setSize(w, h) { if (w === W && h === H) return; W = w; H = h; foxView(w, h); }
 export const T = 0, V = 16, U = 32, BLACK = 48, RED = 49, WHITE = 50, PLANE = 255;
 // the ETA train scene (real colours, whatever the DOS look): yellow and blue train, glass, rails, dark grey, brick, lamps, platform
 export const NSY = 51, NSB = 52, GLASS = 53, RAIL = 54, DARK = 55, BRICK = 56, LAMP = 57, PLAT = 58, ROOF = 59, LEAF = 60, LEAFD = 61, TRUNK = 62, CREAM = 63;
@@ -49,7 +54,7 @@ export function photoRamp(pal) {
   }
   return out;
 }
-// RGBA pixels (w x h, any size) -> a 320x172 plane of colours, through a filter (NOFILTER = as they are)
+// RGBA pixels (w x h, any size) -> a W x H plane of colours (stretched, as the board does), through a filter (NOFILTER = as they are)
 export function filterPlane(rgba, w, h, pal) {
   const out = new Uint32Array(W * H), ramp = pal === NOFILTER ? null : photoRamp(pal);
   for (let y = 0; y < H; y++) {
@@ -61,7 +66,7 @@ export function filterPlane(rgba, w, h, pal) {
   }
   return out;
 }
-// HFA1, an animated photo (a GIF made 320x172 on the phone): "HFA1", u16 n frames, u16 0,
+// HFA1, an animated photo (a GIF made W x H on the phone): "HFA1", u16 n frames, u16 0,
 // n x (u16 delay in ms, u32 bytes), then the n JPEGs one after the other. All numbers little-endian.
 export const ANIM_FRAMES = 48, ANIM_BYTES = 1000000;
 export function animParse(u8) {
@@ -106,8 +111,10 @@ const FONT_HEX = '0000000000000000183c3c1818001800363600000000000036367f367f3636
 const FONT = new Uint8Array(FONT_HEX.length / 2);
 for (let i = 0; i < FONT.length; i++) FONT[i] = parseInt(FONT_HEX.substr(i * 2, 2), 16);
 
-// ---------------- small drawing tools on a 320x172 index buffer ----------------
+// ---------------- small drawing tools on a W x H index buffer ----------------
+let OX = 0;                                  // the ETA scenes: drawn as for 320 wide, moved by OX
 export function fill(fb, x, y, w, h, c) {
+  x += OX;
   const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(W, (x + w) | 0), y1 = Math.min(H, (y + h) | 0);
   for (let yy = y0; yy < y1; yy++) fb.fill(c, yy * W + x0, yy * W + x1);
 }
@@ -341,20 +348,21 @@ const chatTyping = (m, now) => Math.floor((Math.max(0, now - m.at) * 6) / 100);
 export const chatCardMs = (m) => 250 + Array.from(String(m.x || '')).length * 25 + 1500 + 300;
 const lerpI = (a, b, f) => a + Math.trunc(((b - a) * f) / 1000);
 function chatCard(fb, m, age, skin, bottom) {
-  const L = Array.from(String(m.x || '')).length, T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = 288, CH = 144;
+  const L = Array.from(String(m.x || '')).length, T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = W - 32, CH = H - 28;   // 288x144 on 320x172
   let x = CX, y = CY, w = CW, h = CH, full = true;
   if (age < 250) { const f = Math.trunc((age * 1000) / 250); x = lerpI(3, CX, f); y = lerpI(3, CY, f); w = lerpI(19, CW, f); h = lerpI(13, CH, f); full = false; }
   else if (age >= T1) { const f = Math.min(1000, Math.trunc(((age - T1) * 1000) / 300)); x = lerpI(CX, 8, f); y = lerpI(CY, bottom - 24, f); w = lerpI(CW, W - 16, f); h = lerpI(CH, 24, f); full = false; }
   if (skin) { fill(fb, x + 3, y + 3, w, h, P_SHADOW); fill(fb, x, y, w, h, P_EDGE); fill(fb, x + 1, y + 1, w - 2, h - 2, P_CARD); }
   else { fill(fb, x, y, w, h, T + 12); fill(fb, x + 1, y + 1, w - 2, h - 2, T + 1); fill(fb, x + 3, y + 3, w - 6, h - 6, T + 12); fill(fb, x + 4, y + 4, w - 8, h - 8, T + 1); }
   if (!full) return;
-  const name = Array.from(String(m.f || '')).slice(0, 24);
+  const name = Array.from(String(m.f || '')).slice(0, Math.min(24, (CW - 20) >> 3));
   name.forEach((ch, i) => (skin ? glyphPen : glyphAt)(fb, gOf(ch), x + 10 + i * 8, y + 8, 1, skin ? P_RED : T + 15));
-  let k = 2, lines = wrapWords(m.x, 17);
-  if (lines.length > 5) { k = 1; lines = wrapWords(m.x, 34); }
+  const c2 = (CW - 12) >> 4, c1 = (CW - 12) >> 3, n2 = Math.trunc((CH - 30) / 22), n1 = Math.min(10, Math.trunc((CH - 30) / 11));   // 17 / 34 letters, 5 / 10 lines
+  let k = 2, lines = wrapWords(m.x, c2);
+  if (lines.length > n2) { k = 1; lines = wrapWords(m.x, c1); }
   const lh = k === 2 ? 22 : 11, shown = Math.trunc(Math.max(0, age - 250) / 25);
   let n = 0;
-  lines.slice(0, 10).forEach((ln, li) => {
+  lines.slice(0, k === 2 ? n2 : n1).forEach((ln, li) => {
     const g = Array.from(ln), ly = y + 26 + li * lh;
     if (skin) fill(fb, x + 8, ly + 8 * k + 2, w - 16, 1, P_RULE);
     for (let i = 0; i < g.length; i++, n++) { if (n >= shown) break; (skin ? glyphPen : glyphAt)(fb, gOf(g[i]), x + 10 + i * 8 * k, ly, k, skin ? P_BLUE : T + 14); }
@@ -422,8 +430,8 @@ export function drawChatIcon(fb, n, now, fx) {
 }
 
 // ---------------- the keyboard (a touch screen: the C6 AMOLED, or a browser screen; the same as screen.cpp) ----------------
-// 320x172: the message at the top (0-27, X closes), 4 rows of keys (36 apart, 35 high, from 29). A key: a letter (as a
-// string, lower case) or a special one (KB_*), and its width in half keys. Touch, slide to the right key, let go.
+// The message at the top (0-27, X closes), 4 rows of keys from 29 to the bottom (320x172: 36 apart, 35 high). A key: a
+// letter (as a string, lower case) or a special one (KB_*), and its width in half keys. Touch, slide to the right key, let go.
 export const KB_SHIFT = 1, KB_DEL = 2, KB_NUM = 3, KB_LANG = 4, KB_SPACE = 5, KB_SEND = 6, KB_CLOSE = 7, KB_PAD = 8;
 const kr = (s) => Array.from(s).map((c) => [c, 2]);
 const KB_ROW3 = [[KB_NUM, 3], [KB_LANG, 3], [',', 2], [KB_SPACE, 6], ['.', 2], [KB_SEND, 4]];
@@ -432,10 +440,11 @@ export const KB_LAYOUTS = [
   [kr('йцукенгшщзхї'), kr('фівапролджєґ'), [[KB_SHIFT, 3], ...kr("ячсмитьбю'"), [KB_DEL, 3]], KB_ROW3],                               // УКР
   [kr('1234567890'), kr('-/:;()!?@"'), [['#', 3], ...kr("'&%+=*_"), [KB_DEL, 3]], KB_ROW3],                                           // 123
 ];
-export const KB_TOP = 28, KB_Y0 = 29, KB_RH = 36;
+export const KB_TOP = 28, KB_Y0 = 29;
+const kbRH = () => (H - KB_Y0 + 1) >> 2;          // a row of keys: 36 on a 172 high screen
 // the keys as they sit now: [{c, x, y, w, h}], plus X (close) in the message bar
 export function kbKeys(kb) {
-  const rows = KB_LAYOUTS[kb.num ? 2 : kb.lang ? 1 : 0], out = [{ c: KB_CLOSE, x: 296, y: 0, w: 24, h: KB_TOP }];
+  const KB_RH = kbRH(), rows = KB_LAYOUTS[kb.num ? 2 : kb.lang ? 1 : 0], out = [{ c: KB_CLOSE, x: W - 24, y: 0, w: 24, h: KB_TOP }];
   rows.forEach((row, r) => {
     const total = row.reduce((a, k) => a + k[1], 0);
     let cum = 0;
@@ -475,17 +484,19 @@ const kbLabel = (kb, c) => (c === KB_SHIFT ? '^' : c === KB_DEL ? 'DEL' : c === 
 export function drawKeys(fb, kb, now, fx) {
   fb.fill(T);
   fill(fb, 0, 0, W, KB_TOP, T + 1);
-  const d = kb.draft, per = 36, nl = Math.max(1, Math.ceil((d.length + 1) / per)), first = Math.max(0, nl - 2) * per;
+  const d = kb.draft, per = (W - 32) >> 3, nl = Math.max(1, Math.ceil((d.length + 1) / per)), first = Math.max(0, nl - 2) * per;
   if (!d.length) text8(fb, 'TYPE A MESSAGE', 4, 4, 1, T + 5);
   for (let i = first; i < d.length; i++) text8(fb, d[i], 4 + ((i - first) % per) * 8, 4 + Math.floor((i - first) / per) * 11, 1, T + 14);
   const ci = d.length - first;
   if (!fx || Math.floor(now / 500) % 2 === 0) fill(fb, 4 + (ci % per) * 8, 4 + Math.floor(ci / per) * 11 + 7, 7, 2, T + 15);
   let bubble = null;
-  for (const k of kbKeys(kb)) {
+  const keys = kbKeys(kb), minW = {};               // a row's letters all big (2x) or all small: its narrowest letter key
+  for (const k of keys) if (typeof k.c === 'string') minW[k.y] = Math.min(minW[k.y] ?? 999, k.w);
+  for (const k of keys) {
     const pressed = kb.press && kb.press.c === k.c && kb.press.x === k.x && kb.press.y === k.y;
     const on = (k.c === KB_SHIFT && kb.shift && !kb.num);
     fill(fb, k.x + 1, k.y + 1, k.w - 2, k.h - 2, T + (pressed ? 12 : on ? 8 : 3));
-    const lb = kbLabel(kb, k.c), big = typeof k.c === 'string' || k.c === KB_SHIFT, kk = big && k.w >= 18 ? 2 : 1;
+    const lb = kbLabel(kb, k.c), big = typeof k.c === 'string' || k.c === KB_SHIFT, kk = big && k.w >= 18 && (minW[k.y] ?? 999) >= 18 ? 2 : 1;
     text8(fb, lb, k.x + ((k.w - textw(lb, kk)) >> 1), k.y + ((k.h - 8 * kk) >> 1), kk, T + (pressed ? 0 : 14));
     if (pressed && typeof k.c === 'string') bubble = k;
   }
@@ -499,12 +510,10 @@ export function drawKeys(fb, kb, now, fx) {
 
 // ---------------- the screen ----------------
 export class Screen {
-  constructor(canvas) {
-    this.cv = canvas; canvas.width = W; canvas.height = H;
+  constructor(canvas, w = 320, h = 172) {
+    this.cv = canvas;
     this.cx = canvas.getContext('2d');
-    this.img = this.cx.createImageData(W, H);
-    this.out = new Uint32Array(this.img.data.buffer);
-    this.fb = new Uint8Array(W * H);
+    this.resize(w, h);
     this.lut = new Uint32Array(64); this.dim = new Uint32Array(64);
     this.state = null; this.text = null; this.frame = null; this.frameAt = 0;
     this.photo = null; this.photoPlane = null; this.photoKey = '';     // photo: {w, h, data RGBA}
@@ -523,6 +532,17 @@ export class Screen {
     this.setLut(U, uiRamp());
     this.lutSet(BLACK, [0, 0, 0]); this.lutSet(RED, [255, 40, 40]); this.lutSet(WHITE, [255, 255, 255]);
     SCENE.forEach((c, i) => this.lutSet(NSY + i, c));
+  }
+  // this screen's size (its board's: the phone takes it from the screen's dev info); the canvas follows
+  resize(w, h) {
+    w = Math.max(64, Math.min(640, w | 0)); h = Math.max(64, Math.min(640, h | 0));
+    if (this.fb && w === this.w && h === this.h) return false;
+    this.w = w; this.h = h; this.cv.width = w; this.cv.height = h;
+    this.img = this.cx.createImageData(w, h);
+    this.out = new Uint32Array(this.img.data.buffer);
+    this.fb = new Uint8Array(w * h);
+    this.plane = null; this.photoPlanes = []; this.photoKey = ''; this.color = null;
+    return true;
   }
   lutSet(i, c) {
     const r = Math.round(c[0]), g = Math.round(c[1]), b = Math.round(c[2]);
@@ -556,7 +576,7 @@ export class Screen {
   // FOX: this device's motion (f in g, w in rad/s, screen directions); a pose from the screen (phones)
   foxSensor(f, w) { this.foxIn = { f, w, at: performance.now() }; }
   foxGo(x, z) { foxGo(this.foxS, x, z); }          // a tap: its own fox goes to that spot on the floor
-  foxTap(sx, sy) { const [x, z] = foxFloorAt(sx, sy); this.foxGo(x, z); return [x, z]; }   // a tap at screen pixel sx, sy
+  foxTap(sx, sy) { setSize(this.w, this.h); const [x, z] = foxFloorAt(sx, sy); this.foxGo(x, z); return [x, z]; }   // a tap at screen pixel sx, sy
   foxRemote(arr) {
     const p = foxUnpack(arr), now = performance.now();
     if (!p) return;
@@ -591,10 +611,11 @@ export class Screen {
     this.chatAt = performance.now(); this.chatScroll = 0;
     if (!m.s && !this.chatShown) this.unread++;      // the envelope shows until the chat is opened
   }
-  setColorFrame(f) { this.color = filterPlane(f.data, f.w, f.h, NOFILTER); this.colorAt = performance.now(); }
+  setColorFrame(f) { setSize(this.w, this.h); this.color = filterPlane(f.data, f.w, f.h, NOFILTER); this.colorAt = performance.now(); }
   restart() { this.t0 = performance.now(); }
 
   render(now = performance.now()) {
+    setSize(this.w, this.h);                    // every drawing below is for this screen's size
     const fb = this.fb, s = this.state;
     const t = (now - this.phaseAt) / 1000;
     let scan = false;
@@ -673,7 +694,7 @@ export class Screen {
     let k = 1;
     if (c.mode !== 'video') {
       if (this.text) k = drawText(fb, this.text, fx ? c.anim : 'static', c.speed, tA);
-      else if (c.mode === 'text') center8(fb, 'NO TEXT YET', 82, 1, U + 5);
+      else if (c.mode === 'text') center8(fb, 'NO TEXT YET', (H >> 1) - 4, 1, U + 5);
     }
     this.setLut(T, textRamp(c.tpal, c.mode === 'text' ? c.bg : 0, k));
   }
@@ -724,19 +745,23 @@ export function drawClock(fb, t, k, fx) {
     if (k.date !== 0) line = WDAY[t.wd] + ' ' + t.d + ' ' + MONTH[t.mo] + ' ' + t.y;
     if (!h24) line += (line ? '  ' : '') + (t.h < 12 ? 'AM' : 'PM');
   }
-  const p = big ? 8 : 12, d = p - 2, cols = big ? 39 : 25;
+  // the dots: as big as fit across (320 wide: 12, or 8 with seconds); the row of seconds and the date the same
+  const cols = big ? 39 : 25, p = big ? Math.min(8, Math.trunc((W - 6) / 39)) : Math.min(12, Math.trunc((W - 8) / 25)), d = p - 2;
   const tw = cols * p - (p - d), th = 7 * p - (p - d);
-  const row = !big && k.sec !== 0, total = th + (row ? 13 : 0) + (line ? 28 : 0);
+  const ds = Math.min(5, Math.trunc((W - 8) / 60)), dd = Math.max(2, ds - 2), rw = 59 * ds + dd;
+  const lk = textw(line, 2) <= W - 4 ? 2 : 1;
+  const row = !big && k.sec !== 0, total = th + (row ? 10 + dd : 0) + (line ? 12 + 8 * lk : 0);
   let y = Math.round((H - total) / 2);
   const x = Math.round((W - tw) / 2);
   matrix(fb, str, x, y, p, d, T + 15, T + 2, !fx || !t || t.ms < 500);
   y += th;
   if (row) {                                   // the seconds: a row of 60 dots filling up
     y += 10;
-    for (let i = 0; i < 60; i++) dot(fb, x + i * 5, y, 3, t && i <= t.s ? T + 15 : T + 2);
-    y += 3;
+    const rx = Math.round((W - rw) / 2);
+    for (let i = 0; i < 60; i++) dot(fb, rx + i * ds, y, dd, t && i <= t.s ? T + 15 : T + 2);
+    y += dd;
   }
-  if (line) { y += 12; text8(fb, line, ((W - textw(line, 2)) / 2) | 0, y, 2, T + 11); }
+  if (line) { y += 12; text8(fb, line, ((W - textw(line, lk)) / 2) | 0, y, lk, T + 11); }
 }
 // ---------------- ETA: when I arrive, with a description and a progress bar (the same as scrEta in screen.cpp) ----------------
 // word wrap for the 8x8 font: lines of at most max letters; a word longer than that is cut
@@ -806,14 +831,16 @@ function trainCar(fb, x, y, len, cab, wheel) {
 // overhead wire, a platform under a canopy with a clock and a sign, the station with its clock tower, a buffer stop,
 // and the train: at p = 0 on the left, at p = 1 at the buffer stop (28 pixels high)
 export function drawTrainScene(fb, y, p, wheel) {
+  const SW = 320, ox = W - SW;                 // drawn for 320 wide; a narrower screen shows its right end (OX)
+  OX = ox;
   fill(fb, 0, y, 196, 1, RAIL);                                   // overhead wire and its masts
   for (const mx of [40, 104, 168]) { fill(fb, mx, y, 1, 22, PLAT); fill(fb, mx - 3, y + 1, 7, 1, PLAT); }
   fill(fb, 190, y + 20, 94, 3, PLAT);                             // the platform
   for (const cx of [198, 230, 262]) fill(fb, cx, y + 4, 2, 16, PLAT);   // canopy columns
   const bx = 284;                                                  // the station building
-  fill(fb, bx, y + 8, W - bx, 16, BRICK);
-  fill(fb, bx + 1, y + 5, W - bx - 1, 1, DARK); fill(fb, bx - 1, y + 6, W - bx + 1, 2, DARK);
-  fill(fb, bx, y + 8, W - bx, 1, CREAM);
+  fill(fb, bx, y + 8, SW - bx, 16, BRICK);
+  fill(fb, bx + 1, y + 5, SW - bx - 1, 1, DARK); fill(fb, bx - 1, y + 6, SW - bx + 1, 2, DARK);
+  fill(fb, bx, y + 8, SW - bx, 1, CREAM);
   fill(fb, bx + 4, y + 10, 28, 3, NSB);                           // the blue name board
   for (let x = bx + 6; x < bx + 30; x += 4) fill(fb, x, y + 11, 3, 1, WHITE);
   for (const wx of [bx + 3, bx + 9, bx + 23, bx + 29]) { fill(fb, wx + 1, y + 14, 1, 1, LAMP); fill(fb, wx, y + 15, 3, 6, LAMP); }
@@ -827,7 +854,7 @@ export function drawTrainScene(fb, y, p, wheel) {
   fill(fb, 280, y + 19, 2, 5, DARK);
   fill(fb, 0, y + 24, bx, 1, RAIL);                               // rails and sleepers
   for (let x = 2; x < bx; x += 6) fill(fb, x, y + 25, 3, 2, DARK);
-  const L = 66, front = 4 + L + Math.floor(p * (278 - 4 - L));
+  const L = 66, front = 4 + L + Math.floor(p * (278 + ox - 4 - L)) - ox;   // from x 4 on the screen to the buffer stop
   trainCar(fb, front - L, y, 30, false, wheel);
   fill(fb, front - L + 30, y + 15, 2, 2, DARK);                   // the coupling
   trainCar(fb, front - 34, y, 34, true, wheel);
@@ -836,6 +863,7 @@ export function drawTrainScene(fb, y, p, wheel) {
   fill(fb, 213, y + 5, 3, 1, WHITE); fill(fb, 212, y + 6, 5, 2, WHITE); fill(fb, 213, y + 8, 3, 1, WHITE);
   fill(fb, 214, y + 6, 1, 2, BLACK);
   fill(fb, 244, y + 4, 1, 1, RAIL); fill(fb, 239, y + 5, 11, 3, NSB); fill(fb, 241, y + 6, 7, 1, WHITE);   // platform sign
+  OX = 0;
 }
 // a car (or a taxi) seen from the side, x = its left end, 32 long, driving to the right; phase -1 = standing still
 function car(fb, x, y, taxi, phase) {
@@ -866,6 +894,8 @@ function car(fb, x, y, taxi, phase) {
 // a road with lamp posts and a tree, a house with lit windows on the right, and the car: at p = 0 on the left,
 // at p = 1 in front of the house (28 pixels high)
 export function drawCarScene(fb, y, p, phase, taxi) {
+  const SW = 320, ox = W - SW;                 // drawn for 320 wide; a narrower screen shows its right end (OX)
+  OX = ox;
   for (const lx of [66, 186]) {                                   // lamp posts
     fill(fb, lx, y + 4, 1, 18, PLAT); fill(fb, lx, y + 3, 4, 1, PLAT); fill(fb, lx + 2, y + 4, 3, 1, LAMP);
   }
@@ -880,10 +910,11 @@ export function drawCarScene(fb, y, p, phase, taxi) {
   fill(fb, hx + 15, y + 4, 4, 3, LAMP); fill(fb, hx + 17, y + 4, 1, 3, DARK);   // attic window
   for (const wx of [hx + 3, hx + 24]) { fill(fb, wx, y + 12, 7, 5, LAMP); fill(fb, wx + 3, y + 12, 1, 5, DARK); fill(fb, wx, y + 14, 7, 1, DARK); fill(fb, wx, y + 17, 7, 1, CREAM); }
   fill(fb, hx + 14, y + 13, 6, 9, LEAFD); fill(fb, hx + 18, y + 17, 1, 1, LAMP);   // the green door
-  fill(fb, 0, y + 22, W, 1, PLAT);                                // the road
-  fill(fb, 0, y + 23, W, 4, DARK);
-  for (let x = 4; x < W; x += 14) fill(fb, x, y + 24, 7, 1, CREAM);
-  car(fb, 4 + Math.floor(p * (279 - 4 - 32)), y + 1, taxi, phase);
+  fill(fb, 0, y + 22, SW, 1, PLAT);                               // the road
+  fill(fb, 0, y + 23, SW, 4, DARK);
+  for (let x = 4; x < SW; x += 14) fill(fb, x, y + 24, 7, 1, CREAM);
+  car(fb, 4 + Math.floor(p * (279 + ox - 4 - 32)) - ox, y + 1, taxi, phase);   // from x 4 on the screen to the house
+  OX = 0;
 }
 // the words on the ETA screen: 0 = English, 1 = Ukrainian (the same as ETA_TXT in screen.cpp)
 export const ETA_TXT = [
@@ -899,12 +930,12 @@ export function drawEta(fb, e, now, known, toT, fromT, fx) {
   text8(fb, L[0], 4, 2, 1, T + 0);
   const top = !e.to || !known || !toT ? '' : (e.done ? L[2] : L[1]) + hm(toT);
   if (top) text8(fb, top, W - 4 - textw(top, 1), 2, 1, T + 0);
-  let k = 2, lines = wrapWords(e.text, 19);
-  if (lines.length > 2) { k = 1; lines = wrapWords(e.text, 38).slice(0, 3); }
+  let k = 2, lines = wrapWords(e.text, (W - 16) >> 4);                  // 19 letters (or 38 small ones) on 320
+  if (lines.length > 2) { k = 1; lines = wrapWords(e.text, (W - 16) >> 3).slice(0, 3); }
   const lh = k === 2 ? 18 : 11, descH = lines.length * lh, gap = lines.length ? 6 : 0;
   const scene = sceneOf(e.text), barH = scene ? 28 : 12;
   const total = descH + gap + 54 + 10 + barH + 12 + 8;
-  let y = 12 + Math.max(4, Math.round((160 - total) / 2));
+  let y = 12 + Math.max(4, Math.round((H - 12 - total) / 2));
   lines.forEach((l, i) => text8(fb, l, ((W - textw(l, k)) / 2) | 0, y + i * lh, k, T + 15));
   y += descH + gap;
   // the big digits (or ARRIVED)
@@ -922,21 +953,22 @@ export function drawEta(fb, e, now, known, toT, fromT, fx) {
       if (late < 60) { str = '00:00'; bottom = L[7]; } else { str = '+' + fmt(late); bottom = L[8]; }
     }
   }
-  if (str) {
+  if (str) {                                   // dots of 8 (smaller on a narrow screen, in the middle of the same 54)
     let cols = -1;
     for (const ch of str) cols += (ch === ':' ? 1 : 5) + 1;
-    matrix(fb, str, Math.round((W - (cols * 8 - 2)) / 2), y, 8, 6, T + 15, T + 2, colon ? blink : true);
-  } else text8(fb, L[3], ((W - textw(L[3], 4)) / 2) | 0, y + 11, 4, T + 15);
+    const dp = Math.min(8, Math.trunc((W - 4) / cols));
+    matrix(fb, str, Math.round((W - (cols * dp - 2)) / 2), y + ((54 - (7 * dp - 2)) >> 1), dp, dp - 2, T + 15, T + 2, colon ? blink : true);
+  } else { const ak = textw(L[3], 4) <= W ? 4 : 3; text8(fb, L[3], ((W - textw(L[3], ak)) / 2) | 0, y + 11 + (4 - ak) * 4, ak, T + 15); }
   y += 54 + 10;
   // the progress bar: 50 blocks, or a train on its way to the station, or a car (taxi) on its way home
   const phase = running && fx ? Math.floor(ms / 250) % 2 : -1;
   if (scene === 1) drawTrainScene(fb, y, e.to ? p : 0, phase < 0 ? 0 : phase);
   else if (scene) drawCarScene(fb, y, e.to ? p : 0, phase, scene === 3);
   else {
-    const filled = Math.floor(p * 50);
-    for (let i = 0; i < 50; i++) {
+    const nb = Math.min(50, Math.trunc((W - 20) / 6)), bx = (W - nb * 6) >> 1, filled = Math.floor(p * nb);
+    for (let i = 0; i < nb; i++) {
       const c = i < filled ? T + 15 : i === filled && running && fx ? (ms < 500 ? T + 15 : T + 6) : T + 2;
-      fill(fb, 10 + i * 6, y, 5, 12, c);
+      fill(fb, bx + i * 6, y, 5, 12, c);
     }
   }
   y += barH + 12;
@@ -1007,14 +1039,16 @@ export function drawNoSignal(fb, now) {
     const v = V + Math.floor(r() * 7), o = y * W + x;
     fb[o] = fb[o + 1] = fb[o + W] = fb[o + W + 1] = v;
   }
-  fill(fb, 80, 70, 160, 32, BLACK);
-  center8(fb, 'NO SIGNAL', 78, 2, U + 15);
+  const by = (H - 32) >> 1;
+  fill(fb, (W - 160) >> 1, by, 160, 32, BLACK);
+  center8(fb, 'NO SIGNAL', by + 8, 2, U + 15);
 }
 
 // ---------------- the menu screens ----------------
 function bars(fb, left, right) {
   fill(fb, 0, 0, W, 12, U + 12);
   text8(fb, left, 4, 2, 1, U + 0);
+  right = Array.from(String(right || '')).slice(0, Math.max(0, (W - 16 - textw(left)) >> 3)).join('');   // what fits next to it
   if (right) text8(fb, right, W - 4 - textw(right), 2, 1, U + 0);
 }
 // a little 3D house, Home Front's logo
@@ -1038,41 +1072,59 @@ export function drawHouse(fb, t, cx, cy, f, c) {
     for (let a = -0.9; a < 0.9; a += 0.15) { const x = ax + Math.cos(a - Math.PI / 2) * r, y = ay + Math.sin(a - Math.PI / 2) * r; if (x >= 0 && y >= 0 && x < W && y < H) fb[(y | 0) * W + (x | 0)] = U + 9; }
   }
 }
+// 320 wide: the house on the left, the words next to it; narrower: the house above the words, all in the middle
 export function drawIdle(fb, t, info) {
   fb.fill(U);
   bars(fb, 'HOME FRONT', info.name || info.id || '');
-  drawHouse(fb, t, 66, 92, 150, U + 12);
-  text8(fb, 'HOME FRONT', 128, 40, 2, U + 15);
-  text8(fb, 'WAITING FOR A WEB APP', 128, 66, 1, U + 12);
-  if (Math.floor(t * 1.9) % 2 === 0) fill(fb, 128 + textw('WAITING FOR A WEB APP') + 2, 66, 7, 8, U + 12);
-  text8(fb, 'CONTROL IT FROM', 128, 92, 1, U + 6);
-  text8(fb, 'error.blue/thuisfront', 128, 104, 1, U + 13);
-  fill(fb, 0, 158, W, 1, U + 4);
-  const left = info.wifi ? info.wifi + ' ' + (info.ip || '') : (info.ip || '');
-  text8(fb, left.slice(0, 26), 4, 162, 1, U + 7);
+  const wait = 'WAITING FOR A WEB APP';
+  if (W >= 320) {
+    drawHouse(fb, t, 66, 92, 150, U + 12);
+    text8(fb, 'HOME FRONT', 128, 40, 2, U + 15);
+    text8(fb, wait, 128, 66, 1, U + 12);
+    if (Math.floor(t * 1.9) % 2 === 0) fill(fb, 128 + textw(wait) + 2, 66, 7, 8, U + 12);
+    text8(fb, 'CONTROL IT FROM', 128, 92, 1, U + 6);
+    text8(fb, 'error.blue/thuisfront', 128, 104, 1, U + 13);
+  } else {
+    const y0 = (H - 172) >> 1;
+    drawHouse(fb, t, W >> 1, y0 + 62, 110, U + 12);
+    center8(fb, 'HOME FRONT', y0 + 92, 2, U + 15);
+    const wx = (W - textw(wait)) >> 1;
+    text8(fb, wait, wx, y0 + 114, 1, U + 12);
+    if (Math.floor(t * 1.9) % 2 === 0) fill(fb, wx + textw(wait) + 2, y0 + 114, 7, 8, U + 12);
+    center8(fb, 'CONTROL IT FROM', y0 + 130, 1, U + 6);
+    center8(fb, 'error.blue/thuisfront', y0 + 142, 1, U + 13);
+  }
+  fill(fb, 0, H - 14, W, 1, U + 4);
   const st = info.online ? 'ONLINE' : 'OFFLINE';
-  text8(fb, st, W - 4 - textw(st), 162, 1, info.online ? U + 11 : RED);
+  const fit = Math.min(26, (W - 16 - textw(st)) >> 3);   // the WiFi and the IP, or only the IP if both don't fit
+  let left = info.wifi ? info.wifi + ' ' + (info.ip || '') : (info.ip || '');
+  if (left.length > fit && info.wifi) left = info.ip || '';
+  text8(fb, left.slice(0, fit), 4, H - 10, 1, U + 7);
+  text8(fb, st, W - 4 - textw(st), H - 10, 1, info.online ? U + 11 : RED);
   if (Math.floor(t / 4) % 3 === 0 && (t % 4) < 0.12) glitchRows(fb, Math.floor(t * 30), 1, 14);
 }
 export function drawConnected(fb, t, info) {
   fb.fill(U);
   bars(fb, 'HOME FRONT', info.name || '');
-  const k = 3, s = 'CONNECTED', w = textw(s, k) + 34, x = ((W - w) / 2) | 0;
+  const s = 'CONNECTED', k = textw(s, 3) + 34 <= W - 8 ? 3 : 2, w = textw(s, k) + 34, x = ((W - w) / 2) | 0, y0 = (H - 172) >> 1;
   // a tick in a box
-  fill(fb, x, 44, 26, 26, U + 12); fill(fb, x + 3, 47, 20, 20, U + 0);
-  line(fb, x + 7, 57, x + 11, 62, U + 15); line(fb, x + 8, 57, x + 12, 62, U + 15);
-  line(fb, x + 11, 62, x + 19, 50, U + 15); line(fb, x + 12, 62, x + 20, 50, U + 15);
-  text8(fb, s, x + 34, 45, k, U + 15);
-  if (info.wifi) center8(fb, 'WIFI ' + info.wifi, 90, 1, U + 12);
-  if (info.ip) center8(fb, 'IP ' + info.ip, 104, 1, U + 8);
-  center8(fb, 'LOADING error.blue/thuisfront/dev', 124, 1, U + 7);
-  const left = Math.max(0, 1 - t / 3);
-  fill(fb, 40, 142, 240, 6, U + 3); fill(fb, 40, 142, Math.round(240 * left), 6, U + 12);
+  fill(fb, x, y0 + 44, 26, 26, U + 12); fill(fb, x + 3, y0 + 47, 20, 20, U + 0);
+  line(fb, x + 7, y0 + 57, x + 11, y0 + 62, U + 15); line(fb, x + 8, y0 + 57, x + 12, y0 + 62, U + 15);
+  line(fb, x + 11, y0 + 62, x + 19, y0 + 50, U + 15); line(fb, x + 12, y0 + 62, x + 20, y0 + 50, U + 15);
+  text8(fb, s, x + 34, y0 + 45 + (3 - k) * 4, k, U + 15);
+  if (info.wifi) center8(fb, 'WIFI ' + info.wifi, y0 + 90, 1, U + 12);
+  if (info.ip) center8(fb, 'IP ' + info.ip, y0 + 104, 1, U + 8);
+  const ld = 'LOADING error.blue/thuisfront/dev';
+  if (textw(ld) <= W - 8) center8(fb, ld, y0 + 124, 1, U + 7);
+  else { center8(fb, 'LOADING', y0 + 118, 1, U + 7); center8(fb, 'error.blue/thuisfront/dev', y0 + 129, 1, U + 7); }
+  const left = Math.max(0, 1 - t / 3), bw = W - 80;
+  fill(fb, 40, y0 + 142, bw, 6, U + 3); fill(fb, 40, y0 + 142, Math.round(bw * left), 6, U + 12);
 }
 export function drawConnecting(fb, t, info) {
   fb.fill(U);
   bars(fb, 'HOME FRONT', info.name || '');
-  drawHouse(fb, t, 160, 70, 120, U + 10);
-  center8(fb, 'CONNECTING' + '...'.slice(0, Math.floor(t * 3) % 4), 120, 2, U + 14);
-  center8(fb, 'error.blue', 146, 1, U + 7);
+  const y0 = (H - 172) >> 1;
+  drawHouse(fb, t, W >> 1, y0 + 70, 120, U + 10);
+  center8(fb, 'CONNECTING' + '...'.slice(0, Math.floor(t * 3) % 4), y0 + 120, 2, U + 14);
+  center8(fb, 'error.blue', y0 + 146, 1, U + 7);
 }

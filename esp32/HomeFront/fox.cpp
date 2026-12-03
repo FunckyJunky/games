@@ -6,6 +6,14 @@
 #include "fox.h"
 #include "fox_mesh.h"
 #include "mem.h"
+// the view for this screen's size (fox.js foxView): fox_mesh.h's 320x172 view made smaller or bigger to fit, in the middle
+#undef FOX_FOC
+#undef FOX_CX
+#undef FOX_CY
+#define FOX_VS (LCD_W * 172 < LCD_H * 320 ? LCD_W / 320.0f : LCD_H / 172.0f)
+#define FOX_FOC (330.0f * FOX_VS)
+#define FOX_CX (LCD_W / 2.0f)
+#define FOX_CY (LCD_H / 2.0f + 8.0f * FOX_VS)
 #if HF_C6
 uint8_t* foxScratch(size_t n);   // HomeFront.ino
 #endif
@@ -31,7 +39,7 @@ static inline int jround(float x) { return (int)floorf(x + 0.5f); }   // as Math
 static const float FOX_CEIL = FOX_BOX_H - 1.24f;     // its height when it hangs from the ceiling (upside down)
 static const float XL = FOX_BOX_X - 0.55f, ZB = FOX_BOX_ZB + 0.45f, ZF = FOX_BOX_ZF - 0.45f;
 
-// the floor spot under a point on the screen (x 0-320, y 0-172), kept inside the box (as foxFloorAt in fox.js)
+// the floor spot under a point on the screen (x 0-LCD_W, y 0-LCD_H), kept inside the box (as foxFloorAt in fox.js)
 void foxFloorAt(float sx, float sy, float* ox, float* oz) {
   float d[3];
   for (int i = 0; i < 3; i++) d[i] = FOX_CF[i] + ((sx - FOX_CX) / FOX_FOC) * FOX_CR[i] - ((sy - FOX_CY) / FOX_FOC) * FOX_CU[i];

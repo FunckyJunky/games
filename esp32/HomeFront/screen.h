@@ -43,8 +43,8 @@ bool kbAct(Kb& kb, uint32_t c, char* sendUtf8, int max);   // a key let go; true
 
 struct Media {                   // what there is to show besides the text
   const uint8_t* gray = nullptr; int fw = 0, fh = 0; uint32_t grayAt = 0;   // grey video frame (4-bit), for the DOS filters
-  const uint16_t* color = nullptr; uint32_t colorAt = 0;                    // colour video frame, 320x172 RGB565
-  const uint16_t* photo = nullptr;                                          // the photo, 320x172 RGB565 (filter already in)
+  const uint16_t* color = nullptr; uint32_t colorAt = 0;                    // colour video frame, LCD_W x LCD_H RGB565
+  const uint16_t* photo = nullptr;                                          // the photo, LCD_W x LCD_H RGB565 (filter already in)
 };
 
 struct ScreenInfo {
@@ -52,7 +52,7 @@ struct ScreenInfo {
   bool online = false;
 };
 
-extern uint8_t* FB;              // 320 x 172 colour numbers
+extern uint8_t* FB;              // LCD_W x LCD_H colour numbers
 extern bool scrEffects;          // false: all effects off (still text, no glitches, no blinking, no noise)
 #define STILL_T 5.3f             // effects off: the idle screen stands still at this moment
 

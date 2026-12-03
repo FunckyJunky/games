@@ -222,7 +222,7 @@ static void doOta() {
   nextTry = millis() + 1000;
 }
 
-// ---------------- JPEG -> 320x172 RGB565 (stretched to fit), through a filter ----------------
+// ---------------- JPEG -> LCD_W x LCD_H RGB565 (stretched to fit), through a filter ----------------
 #if !HF_C6
 struct JpgJob { const uint8_t* d; size_t n, pos; uint16_t* out; int w, h; const uint16_t* ramp; };
 static UINT jpgRead(JDEC* jd, BYTE* buf, UINT len) {
@@ -538,6 +538,7 @@ static void sendHi() {
   JsonDocument d;
   d["t"] = "hi"; d["id"] = G.id; d["kind"] = "esp"; d["ver"] = HF_VERSION; d["ota"] = 1; d["imu"] = G.imu ? 1 : 0;
   d["hw"] = HF_HW;                               // which board: error.blue offers only its own firmware
+  d["w"] = LCD_W; d["h"] = LCD_H;                // the picture it draws: the phone makes text, photos, video this size
 #if HF_C6
   d["touch"] = 1;
 #endif

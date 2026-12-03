@@ -88,6 +88,18 @@ function fwFor(d) {
   if (d.hw === "c6-amoled-1.8") return FIRMWARE_C6;
   return null;
 }
+// each board's screen (its specs): the panel, and the picture Home Front draws on it, w x h (LCD_W x LCD_H in the
+// firmware: the S3's LCD as it is, the C6 AMOLED's 448x368 at 2x). A screen says its size in "hi" (firmware 1.17 and
+// later, browser screens); before that every screen drew 320x172. The phone makes text, photos and video that size.
+const SPECS = {
+  "s3-lcd-1.47": { panel: '1.47" LCD 320x172', w: 320, h: 172 },
+  "c6-amoled-1.8": { panel: '1.8" AMOLED 448x368', w: 224, h: 184 },
+};
+const SIZE_OK = (v) => (v ? int(v, 64, 640, 0) : 0);
+function screenOf(d) {
+  const spec = SPECS[d.hw] || {};
+  return { w: d.w && d.h ? d.w : 320, h: d.w && d.h ? d.h : 172, panel: d.kind === "web" ? "BROWSER" : spec.panel || '1.47" LCD 320x172' };
+}
 
 // "1.10" > "1.9": compare version numbers part by part
 function newer(a, b) {
@@ -180,6 +192,7 @@ export function defaultState() {
       text: "", font: "vt323", size: 0, align: "c", valign: "m", style: "plain", caps: 0,
       vq: "hi", look: "smooth", vbri: 0, vcon: 0, mirror: 1, fps: 12,
       csize: 1, cskin: 1,          // CHAT: the 8x8 letters at 1x or 2x; skin 0 = DOS, 1 = PAPER (a notebook, a pen)
+      tsz: "",                     // the screen size the text picture was made for ("224x184"): the phone makes it again if it changed
     },
     // CLOCK: the time in big dot-matrix digits. sec 0 = no seconds, 1 = a row of 60 dots, 2 = HH:MM:SS
     clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60 },
@@ -260,7 +273,7 @@ function mergeState(s, p) {
     if ("bg" in c) set(o, "bg", int(c.bg, 0, 2, o.bg));
     if ("text" in c) set(o, "text", str(c.text, 2000));
     if ("font" in c) set(o, "font", str(c.font, 24).replace(/[^a-z0-9-]/g, ""));
-    if ("size" in c) set(o, "size", int(c.size, 0, 172, o.size));
+    if ("size" in c) set(o, "size", int(c.size, 0, 640, o.size));
     if ("align" in c) set(o, "align", pick(c.align, ["l", "c", "r"], o.align));
     if ("valign" in c) set(o, "valign", pick(c.valign, ["t", "m", "b"], o.valign));
     if ("style" in c) set(o, "style", pick(c.style, STYLES, o.style));
@@ -273,6 +286,7 @@ function mergeState(s, p) {
     if ("fps" in c) set(o, "fps", int(c.fps, 1, 30, o.fps));
     if ("csize" in c) set(o, "csize", int(c.csize, 1, 2, o.csize || 1));
     if ("cskin" in c) set(o, "cskin", int(c.cskin, 0, 1, o.cskin ?? 1));
+    if ("tsz" in c) set(o, "tsz", /^[0-9]{2,3}x[0-9]{2,3}$/.test(String(c.tsz)) ? String(c.tsz) : "");
   }
   return changed;
 }
@@ -443,6 +457,7 @@ export class HomeFront extends DurableObject {
       fps: a.fps || 0, psram: a.psram || 0, heap: a.heap || 0, minheap: a.minheap || 0, anim: a.anim || 0, hw: d.hw || "", lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
       ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, cubeAsks: d.mx ? this.cubesWaiting(id).length : 0, touch: !!d.touch,
+      ...screenOf(d),                         // w, h: the picture it draws; panel: its screen
       fwNew: fwFor(d) && newer(fwFor(d).ver, d.ver) ? fwFor(d).ver : "",
     };
   }
@@ -572,6 +587,7 @@ export class HomeFront extends DurableObject {
       d.mx = m.mx ? 1 : 0;                      // an LED MATRIX: its own pages work through here (req / res)
       d.hw = HW_RE.test(String(m.hw || "")) ? String(m.hw) : "";   // which board (firmware updates pick by it)
       d.touch = m.touch ? 1 : 0;                // a touch screen (the C6 AMOLED)
+      d.w = SIZE_OK(m.w); d.h = SIZE_OK(m.h);   // the picture it draws (0 = older firmware: 320x172), see SPECS
       await this.saveDev(d);
       ws.serializeAttachment({ ...a, seen: now, rssi: d.rssi, fps: 0 });
       this.flow.delete(id);
