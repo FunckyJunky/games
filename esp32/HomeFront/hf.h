@@ -75,10 +75,13 @@ struct Shared {
   ChatMsg chat[CHAT_DEV_KEEP];
   int chatN = 0;
   uint32_t chatAt = 0;             // when the last one came (wakes the screen, blinks the LED)
+  int chatUnread = 0;              // from phones, while the chat wasn't on the screen (the envelope in the corner)
+  bool chatShown = false;          // COMM CHAT is on the screen now
   int chatScroll = 0;              // lines up from the newest (dragging on the touch screen)
   Kb kb;
   char chatOut[2][CHAT_LEN * 2 + 4];
   int chatOutN = 0;
+  char modeReq[8] = "";            // C6 side buttons: "chat" / "back" for error.blue (the network task sends it)
 #if HF_C6
   // The C6 board has no PSRAM, so one 320x172 byte buffer ("big") does what PSRAM does on the S3, one thing at a time:
   //   BIG_PIC   the photo / the GIF's frame now, 8-bit: colours from planePal (a 252-colour cube with dithering, or

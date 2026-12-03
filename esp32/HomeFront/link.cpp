@@ -102,6 +102,7 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   JsonObjectConst c = s["comm"];
   o.comm.mode = pickIdx(c["mode"] | "text", MODES, 5);
   o.comm.csize = constrain((int)(c["csize"] | 1), 1, 2);
+  o.comm.cskin = constrain((int)(c["cskin"] | 1), 0, 1);
   o.comm.anim = pickIdx(c["anim"] | "static", ANIMS, 8);
   o.comm.speed = constrain((int)(c["speed"] | 5), 1, 10);
   o.comm.tpal = constrain((int)(c["tpal"] | 0), 0, 3);
@@ -680,9 +681,12 @@ static void handleChat(const uint8_t* d, size_t n) {
   if (deserializeJson(doc, (const char*)d, n)) return;
   const char* t = doc["t"] | "";
   xSemaphoreTake(G.lock, portMAX_DELAY);
-  if (!strcmp(t, "chat")) { chatPut(doc["m"], millis()); G.chatAt = millis(); G.chatScroll = 0; }
+  if (!strcmp(t, "chat")) {
+    chatPut(doc["m"], millis()); G.chatAt = millis(); G.chatScroll = 0;
+    if (!(doc["m"]["s"] | 0) && !G.chatShown) G.chatUnread++;   // from a phone, while the chat isn't on: the envelope
+  }
   else if (!strcmp(t, "chatlog")) {
-    G.chatN = 0; G.chatScroll = 0;
+    G.chatN = 0; G.chatScroll = 0; G.chatUnread = 0;
     JsonArrayConst a = doc["list"];
     for (JsonObjectConst m : a) chatPut(m, 0);
   }
@@ -959,6 +963,13 @@ void linkStep() {
   }
   if (!tls.connected()) { Serial.println("LINK: closed"); linkDrop(); nextTry = millis() + 1000; return; }
   if (G.chatOutN) chatSend();
+  if (G.modeReq[0]) {                            // a side button: CHAT, or back to the photo / text ({"t":"mode"})
+    char b[40];
+    xSemaphoreTake(G.lock, portMAX_DELAY);
+    snprintf(b, sizeof(b), "{\"t\":\"mode\",\"m\":\"%s\"}", G.modeReq); G.modeReq[0] = 0;
+    xSemaphoreGive(G.lock);
+    wsText(b);
+  }
   if (millis() - lastPing > 15000) {
     lastPing = millis();
     char b[240], lt[8] = "", tz[64] = "";

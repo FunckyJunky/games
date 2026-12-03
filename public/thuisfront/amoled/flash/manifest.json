@@ -1,9 +1,9 @@
 {
   "name": "HOME FRONT for the ESP32-C6-Touch-AMOLED-1.8",
-  "version": "1.15",
+  "version": "1.16",
   "built": "2026-12-03",
   "chip": "ESP32-C6",
-  "md5": "ffe68b57fc420e7124edab7400d73b6f",
+  "md5": "d8856aca3c11600a8579940494b9738a",
   "parts": [
     { "path": "bootloader.bin", "offset": 0 },
     { "path": "partitions.bin", "offset": 32768 },

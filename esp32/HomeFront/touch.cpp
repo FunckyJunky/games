@@ -25,6 +25,36 @@ bool touchBegin() {
 }
 const char* touchName() { return addr == TOUCH_CST820 ? "CST820" : addr == TOUCH_FT3168 ? "FT3168" : "NONE"; }
 
+// ---------------- the PWR button, through the AXP2101 ----------------
+// IRQ enable 2 (0x41) / IRQ status 2 (0x49): bit 3 = a short press of PWRON (write 1 to clear)
+#define PMU_ADDR 0x34
+static bool pmuOk = false;
+static uint32_t pmuAt = 0;
+static int pmuRead(uint8_t r) {
+  Wire.beginTransmission(PMU_ADDR); Wire.write(r);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom((int)PMU_ADDR, 1) != 1) return -1;
+  return Wire.read();
+}
+static void pmuWrite(uint8_t r, uint8_t v) { Wire.beginTransmission(PMU_ADDR); Wire.write(r); Wire.write(v); Wire.endTransmission(); }
+bool pwrKeyBegin() {
+  int en = pmuRead(0x41);
+  if (en < 0) { Serial.println("PWR: no AXP2101"); return false; }
+  pmuWrite(0x41, en | 0x08);                     // short press IRQ on
+  pmuWrite(0x48, 0xFF); pmuWrite(0x49, 0xFF); pmuWrite(0x4A, 0xFF);   // clear old ones
+  pmuOk = true;
+  return true;
+}
+bool pwrKeyShort() {
+  if (!pmuOk) return false;
+  uint32_t now = millis();
+  if (now - pmuAt < 60) return false;
+  pmuAt = now;
+  int st = pmuRead(0x49);
+  if (st <= 0) return false;
+  pmuWrite(0x49, st);                            // clear what was there
+  return st & 0x08;
+}
+
 bool touchRead(int* x, int* y) {
   if (!addr) return false;
   uint32_t now = millis();

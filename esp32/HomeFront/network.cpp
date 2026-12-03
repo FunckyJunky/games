@@ -250,7 +250,7 @@ static DNSServer* dns = nullptr;
 #if HF_C6   // the AMOLED board turns its picture any of 4 ways (also: tap the screen twice)
 #define HF_TURN_HTML "PICTURE <select id=fl style='font:inherit;background:#000;color:#39ff7a;border:2px solid #1b7a3c;padding:6px'>" \
   "<option value=1>SIDEWAYS</option><option value=3>SIDEWAYS, TURNED ROUND</option><option value=0>UPRIGHT</option>" \
-  "<option value=2>UPRIGHT, TURNED ROUND</option></select>"
+  "<option value=2>UPRIGHT, TURNED ROUND</option></select><br><label><input type=checkbox id=sw> SWAP THE LEFT AND RIGHT BUTTON</label>"
 #else
 #define HF_TURN_HTML "<input type=checkbox id=fl> TURN THE PICTURE ROUND"
 #endif
@@ -279,14 +279,14 @@ $('st').innerHTML=`<b>${esc(j.name)}</b> &middot; ${j.id} &middot; v${j.ver}<br>
 $('saved').innerHTML=j.nets.length?j.nets.map(n=>`<div class=net><span>${esc(n.s)}${n.low?' <span class=dim>(LOW POWER)</span>':''}</span><button data-f="${esc(n.s)}">FORGET</button></div>`).join(''):'NONE YET';
 for(const b of $('saved').querySelectorAll('[data-f]'))b.onclick=()=>post('/forget',{s:b.dataset.f}).then(st);
 if(want&&j.sta&&j.ssid===want){msg('CONNECTED! THE SCREEN SAYS CONNECTED. YOU CAN CLOSE THIS PAGE.');want=''}
-if(first){first=0;$('nm').value=j.name;$('hm').value=j.home;if(j.turn!=null)$('fl').value=j.turn;else $('fl').checked=!!j.flip}}
+if(first){first=0;$('nm').value=j.name;$('hm').value=j.home;if(j.turn!=null)$('fl').value=j.turn;else $('fl').checked=!!j.flip;if($('sw'))$('sw').checked=!!j.swap}}
 async function scan(){$('nets').textContent='SEARCHING...';await fetch('/scan?new=1').catch(()=>0);setTimeout(nets,2500)}
 async function nets(){const j=await fetch('/scan').then(r=>r.json()).catch(()=>null);if(!j||j.busy){setTimeout(nets,1500);return}
 const bars=r=>r>-55?'||||':r>-67?'|||':r>-77?'||':'|';
 $('nets').innerHTML=j.nets.length?j.nets.sort((a,b)=>b.r-a.r).map(n=>`<div class=net data-s="${esc(n.s)}"><span>${esc(n.s)}${n.l?'':' (OPEN)'}</span><span>${bars(n.r)}</span></div>`).join(''):'NOTHING FOUND';
 for(const d of $('nets').querySelectorAll('[data-s]'))d.onclick=()=>{$('s').value=d.dataset.s;$('p').focus()}}
 function join(){const s=$('s').value.trim();if(!s)return msg('TYPE OR TAP A WIFI NAME');want=s;post('/join',{s,p:$('p').value});msg('JOINING '+s+'... (UP TO HALF A MINUTE)')}
-function scr(){const f=$('fl');post('/screen',{name:$('nm').value,home:$('hm').value,flip:f.type=='checkbox'?(f.checked?1:0):0,turn:f.value}).then(()=>msg('SAVED'))}
+function scr(){const f=$('fl');post('/screen',{name:$('nm').value,home:$('hm').value,flip:f.type=='checkbox'?(f.checked?1:0):0,turn:f.value,swap:$('sw')&&$('sw').checked?1:0}).then(()=>msg('SAVED'))}
 st();setInterval(st,2000);scan();
 </script></body></html>)HTML";
 
@@ -295,7 +295,7 @@ static void hStatus() {
   JsonDocument d;
   d["id"] = G.id; d["ver"] = HF_VERSION; d["name"] = prefGet("name", G.id); d["home"] = prefGet("home"); d["flip"] = prefFlip() ? 1 : 0;
 #if HF_C6
-  d["turn"] = prefTurn();
+  d["turn"] = prefTurn(); d["swap"] = prefGet("swapbtn", "0") == "1" ? 1 : 0;
 #endif
   d["sta"] = (bool)G.staUp; d["ssid"] = G.wifi; d["ip"] = G.ip; d["joining"] = (bool)G.joining; d["join"] = G.joinSsid; d["msg"] = G.setupMsg;
   d["online"] = (bool)G.wsUp;
@@ -334,6 +334,7 @@ static void hScreen() {
     int t = web->arg("turn").toInt() & 3;
     if (t != prefTurn()) { prefSet("turn", String(t)); G.flipChanged = true; }
   }
+  prefSet("swapbtn", web->arg("swap") == "1" ? "1" : "0");
 #else
   bool fl = web->arg("flip") == "1";
   if (fl != prefFlip()) { prefSet("flip", fl ? "1" : "0"); G.flipChanged = true; }

@@ -310,38 +310,115 @@ export function glitchRows(fb, seed, chance, maxShift) {
 }
 
 // ---------------- CHAT (COMM mode "chat"; the same as scrChat in screen.cpp) ----------------
-// The newest messages at the bottom, in the 8x8 letters at k = 1 or 2 (comm.csize). A phone's message: its name and ":"
-// (level 15), then the text (level 11), on the left. The screen's own (m.s): right-aligned, level 15, a bar at the right
-// edge. 3 px between messages. With effects on, the newest message types itself in (60 letters a second, m.at = when it
-// came). keys: the screen has a keyboard: the bottom line says TAP TO WRITE. scroll: lines up from the bottom.
+// The newest messages at the bottom, in the 8x8 letters at k = 1 or 2 (comm.csize). Two skins (comm.cskin):
+//  0 DOS:   a phone's message: its name and ":" (level 15), then the text (level 11), on the left; the screen's own
+//           (m.s): right-aligned, level 15, a bar at the right edge; 3 px between messages.
+//  1 PAPER: a page of a notebook (ruled lines, a red margin, paper specks), written with a pen: slanted letters, a
+//           phone's name in red ink and its text in blue ink on the left, the screen's own in black ink on the right,
+//           an empty line where the writer changes. Colours: the PAPER table in the video entries (V + n).
+// A new message from a phone (m.at = when it was shown first) comes up big on a card (chatCard), types itself in,
+// then goes to its place. The screen's own newest message types itself in (60 letters a second). Effects off: none of
+// that. keys: the screen has a keyboard: the bottom line says TAP TO WRITE. scroll: lines up from the bottom.
 export const CHAT_LEN = 160, CHAT_KEEP = 60;
-export function drawChat(fb, list, k, now, fx, keys, scroll = 0) {
-  fb.fill(T);
+export const PAPER = [[248, 242, 226], [178, 200, 232], [226, 120, 120], [28, 52, 140], [176, 40, 40], [32, 32, 40],
+  [150, 140, 120], [255, 252, 240], [200, 186, 150], [236, 228, 206], [120, 120, 130]];
+export const P_PAPER = V, P_RULE = V + 1, P_MARGIN = V + 2, P_BLUE = V + 3, P_RED = V + 4, P_BLACK = V + 5, P_SHADOW = V + 6, P_CARD = V + 7,
+  P_EDGE = V + 8, P_SPECK = V + 9, P_PENCIL = V + 10;
+export const INK_RAMP = Array.from({ length: 16 }, (_, v) => lerp([248, 242, 226], [20, 35, 110], v / 15));   // the keyboard on paper
+// one letter written with a pen: the 8x8 glyph, its top rows pushed right
+function glyphPen(fb, g, x, y, k, c) {
+  for (let r = 0; r < 8; r++) {
+    const bits = g >= 0x100 ? CYR[(g - 0x100) * 8 + r] : FONT[(g - 32) * 8 + r];
+    if (!bits) continue;
+    const sh = ((7 - r) * k) >> 2;
+    for (let b = 0; b < 8; b++) if (bits & (1 << b)) fill(fb, x + sh + b * k, y + r * k, k, k, c);
+  }
+}
+const gOf = (ch) => glyphOf(ch.codePointAt(0));
+const chatTyping = (m, now) => Math.floor((Math.max(0, now - m.at) * 6) / 100);
+// the card a new message comes up on: grows from the message icon (0.25 s), types in (40 letters a second), stays
+// 1.5 s, shrinks to the bottom (0.3 s). -> its length in ms
+export const chatCardMs = (m) => 250 + Array.from(String(m.x || '')).length * 25 + 1500 + 300;
+const lerpI = (a, b, f) => a + Math.trunc(((b - a) * f) / 1000);
+function chatCard(fb, m, age, skin, bottom) {
+  const L = Array.from(String(m.x || '')).length, T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = 288, CH = 144;
+  let x = CX, y = CY, w = CW, h = CH, full = true;
+  if (age < 250) { const f = Math.trunc((age * 1000) / 250); x = lerpI(3, CX, f); y = lerpI(3, CY, f); w = lerpI(19, CW, f); h = lerpI(13, CH, f); full = false; }
+  else if (age >= T1) { const f = Math.min(1000, Math.trunc(((age - T1) * 1000) / 300)); x = lerpI(CX, 8, f); y = lerpI(CY, bottom - 24, f); w = lerpI(CW, W - 16, f); h = lerpI(CH, 24, f); full = false; }
+  if (skin) { fill(fb, x + 3, y + 3, w, h, P_SHADOW); fill(fb, x, y, w, h, P_EDGE); fill(fb, x + 1, y + 1, w - 2, h - 2, P_CARD); }
+  else { fill(fb, x, y, w, h, T + 12); fill(fb, x + 1, y + 1, w - 2, h - 2, T + 1); fill(fb, x + 3, y + 3, w - 6, h - 6, T + 12); fill(fb, x + 4, y + 4, w - 8, h - 8, T + 1); }
+  if (!full) return;
+  const name = Array.from(String(m.f || '')).slice(0, 24);
+  name.forEach((ch, i) => (skin ? glyphPen : glyphAt)(fb, gOf(ch), x + 10 + i * 8, y + 8, 1, skin ? P_RED : T + 15));
+  let k = 2, lines = wrapWords(m.x, 17);
+  if (lines.length > 5) { k = 1; lines = wrapWords(m.x, 34); }
+  const lh = k === 2 ? 22 : 11, shown = Math.trunc(Math.max(0, age - 250) / 25);
+  let n = 0;
+  lines.slice(0, 10).forEach((ln, li) => {
+    const g = Array.from(ln), ly = y + 26 + li * lh;
+    if (skin) fill(fb, x + 8, ly + 8 * k + 2, w - 16, 1, P_RULE);
+    for (let i = 0; i < g.length; i++, n++) { if (n >= shown) break; (skin ? glyphPen : glyphAt)(fb, gOf(g[i]), x + 10 + i * 8 * k, ly, k, skin ? P_BLUE : T + 14); }
+  });
+}
+function glyphAt(fb, g, x, y, k, c) {
+  for (let r = 0; r < 8; r++) {
+    const bits = g >= 0x100 ? CYR[(g - 0x100) * 8 + r] : FONT[(g - 32) * 8 + r];
+    if (bits) for (let b = 0; b < 8; b++) if (bits & (1 << b)) fill(fb, x + b * k, y + r * k, k, k, c);
+  }
+}
+export function drawChat(fb, list, k, now, fx, keys, scroll = 0, skin = 0) {
   k = k === 2 ? 2 : 1;
-  const cw = 8 * k, lh = 8 * k + 2, cols = Math.floor((W - 6) / cw), bottom = keys ? H - 12 : H - 1;
-  if (!list || !list.length) { center8(fb, 'NO MESSAGES YET', ((bottom - 8) / 2) | 0, 1, T + 6); }
+  skin = skin ? 1 : 0;
+  const cw = 8 * k, bottom = keys ? H - 12 : H - 1;
+  const lh = skin ? 8 * k + 4 : 8 * k + 2, left = skin ? 26 : 3, cols = Math.floor((W - left - (skin ? 6 : 3)) / cw);
+  if (skin) {
+    fb.fill(P_PAPER);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x * 37 + y * 91) % 97 === 0) fb[y * W + x] = P_SPECK;
+    for (let y = bottom; y > 0; y -= lh) fill(fb, 0, y, W, 1, P_RULE);
+    fill(fb, 22, 0, 1, H, P_MARGIN);
+  } else fb.fill(T);
+  const ink = (mine, nameN, n) => (skin ? (mine ? P_BLACK : n < nameN ? P_RED : P_BLUE) : T + (mine || n < nameN ? 15 : 11));
+  const draw = skin ? glyphPen : glyphAt;
+  let card = null;
+  if (!list || !list.length) center8(fb, 'NO MESSAGES YET', ((bottom - 8) / 2) | 0, 1, skin ? P_PENCIL : T + 6);
   else {
+    const last = list[list.length - 1];
+    if (fx && last.at && !last.s && now - last.at < chatCardMs(last)) card = last;
     let y = bottom + Math.max(0, scroll | 0) * lh;
     for (let mi = list.length - 1; mi >= 0 && y > 0; mi--) {
       const m = list[mi], mine = !!m.s, name = mine ? '' : String(m.f || '') + ': ';
       const lines = wrapWords(name + String(m.x || ''), mine ? cols - 1 : cols);
       const nameN = mine ? 0 : Array.from(String(m.f || '')).length + 1;
       let shown = 1e9;
-      if (fx && mi === list.length - 1 && m.at) shown = nameN + Math.floor(Math.max(0, now - m.at) * 0.06);
+      if (fx && mi === list.length - 1 && m.at && mine) shown = chatTyping(m, now);
       const top = y - lines.length * lh;
       let n = 0;
       lines.forEach((ln, li) => {
-        const g = Array.from(ln), ly = top + li * lh + 1, x0 = mine ? W - 5 - g.length * cw : 3;
+        const g = Array.from(ln), ly = top + li * lh + (skin ? lh - 8 * k - 2 : 1), x0 = mine ? W - (skin ? 6 : 5) - g.length * cw : left;
         for (let i = 0; i < g.length; i++, n++) {
           if (n >= shown) break;
-          text8(fb, g[i], x0 + i * cw, ly, k, T + (mine || n < nameN ? 15 : 11));
+          draw(fb, gOf(g[i]), x0 + i * cw, ly, k, ink(mine, nameN, n));
         }
       });
-      if (mine) fill(fb, W - 3, top + 1, 2, lines.length * lh - 2, T + 7);
-      y = top - 3;
+      if (mine && !skin) fill(fb, W - 3, top + 1, 2, lines.length * lh - 2, T + 7);
+      y = top - (skin ? (mi > 0 && !!list[mi - 1].s !== mine ? lh : 0) : 3);
     }
   }
-  if (keys) { fill(fb, 0, H - 11, W, 11, T); center8(fb, 'TAP TO WRITE', H - 9, 1, T + 6); }
+  if (keys) {
+    if (skin) { fill(fb, 0, H - 11, W, 11, P_PAPER); fill(fb, 22, H - 11, 1, 11, P_MARGIN); center8(fb, 'TAP TO WRITE', H - 9, 1, P_PENCIL); }
+    else { fill(fb, 0, H - 11, W, 11, T); center8(fb, 'TAP TO WRITE', H - 9, 1, T + 6); }
+  }
+  if (card) chatCard(fb, card, now - card.at, skin, bottom);
+}
+// a new message waits (not on the screen yet): a small envelope in the top left corner, the count next to it
+export function drawChatIcon(fb, n, now, fx) {
+  const ns = String(Math.min(n, 99)), wide = n > 1 ? textw(ns) + 6 : 0;
+  fill(fb, 1, 1, 22 + wide, 16, BLACK);
+  const x = 4, y = 4, on = !fx || Math.floor(now / 700) % 2 === 0;
+  fill(fb, x, y, 15, 1, WHITE); fill(fb, x, y + 9, 15, 1, WHITE); fill(fb, x, y, 1, 10, WHITE); fill(fb, x + 14, y, 1, 10, WHITE);
+  line(fb, x, y, x + 7, y + 5, WHITE); line(fb, x + 14, y, x + 7, y + 5, WHITE);
+  if (on) fill(fb, x + 16, y - 2, 3, 3, RED);
+  if (n > 1) { fill(fb, 22, 3, wide, 12, RED); text8(fb, ns, 25, 5, 1, WHITE); }
 }
 
 // ---------------- the keyboard (a touch screen: the C6 AMOLED, or a browser screen; the same as screen.cpp) ----------------
@@ -441,6 +518,7 @@ export class Screen {
     this.foxA = null; this.foxB = null; this.foxBAt = 0; this.foxGap = 83;   // or the screen's, from its poses (phone)
     this.lastPal = '';
     this.chat = []; this.chatAt = 0; this.chatScroll = 0;   // CHAT: the messages (m.at = when it came, for typing it in)
+    this.unread = 0;                                   // messages from phones that came while the chat wasn't on the screen
     this.kb = kbNew(); this.keys = false;              // the on-screen keyboard (open on a touch screen); keys: say TAP TO WRITE
     this.setLut(U, uiRamp());
     this.lutSet(BLACK, [0, 0, 0]); this.lutSet(RED, [255, 40, 40]); this.lutSet(WHITE, [255, 255, 255]);
@@ -507,7 +585,12 @@ export class Screen {
   foxLevel() { return this.foxLevelLp ? this.foxLevelLp.map((v) => Math.round(v * 1000) / 1000) : null; }
   setPhoto(p) { this.photo = p; this.photoKey = ''; this.photoPlanes = []; this.photoT0 = performance.now(); }   // p = {w, h, data, frames?: [{data, delay}]} or null
   setChat(list) { this.chat = (Array.isArray(list) ? list : []).map((m) => ({ ...m, at: 0 })); this.chatScroll = 0; }
-  addChat(m) { this.chat.push({ ...m, at: performance.now() }); if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP); this.chatAt = performance.now(); this.chatScroll = 0; }
+  addChat(m) {
+    this.chat.push({ ...m, at: performance.now() });
+    if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP);
+    this.chatAt = performance.now(); this.chatScroll = 0;
+    if (!m.s && !this.chatShown) this.unread++;      // the envelope shows until the chat is opened
+  }
   setColorFrame(f) { this.color = filterPlane(f.data, f.w, f.h, NOFILTER); this.colorAt = performance.now(); }
   restart() { this.t0 = performance.now(); }
 
@@ -539,6 +622,8 @@ export class Screen {
       scan = fx && !!s.scan;
     }
     else drawIdle(fb, fx ? now / 1000 : STILL_T, this.info);
+    this.chatShown = !!(s && s.screen && s.app === 'comm' && (s.comm || {}).mode === 'chat' && this.phase === 'run');
+    if (this.unread && s && s.screen && this.phase === 'run' && !this.chatShown) drawChatIcon(fb, this.unread, now, fx);
     if (this.offline && s && s.screen && this.phase === 'run' && (!fx || Math.floor(now / 600) % 2 === 0)) fill(fb, W - 7, 2, 5, 5, RED);
     const out = this.out, fbl = this.fb, P = s && s.app === 'comm' && s.screen && this.phase === 'run' ? this.plane : null;
     for (let y = 0; y < H; y++) {
@@ -560,9 +645,12 @@ export class Screen {
     if (this.lastPal !== vkey) { this.setLut(V, videoRamp(vpal)); this.lastPal = vkey; }
     this.plane = null;
     if (c.mode === 'chat') {
+      const paper = c.cskin !== 0;
+      if (this.unread && this.chat.length) { this.chat[this.chat.length - 1].at = now; this.unread = 0; }   // opened: the newest comes up big
       if (this.kb.open) drawKeys(fb, this.kb, now, fx);
-      else drawChat(fb, this.chat, c.csize, now, fx, this.keys, this.chatScroll);
-      this.setLut(T, textRamp(c.tpal, c.bg || 0, 1));
+      else drawChat(fb, this.chat, c.csize, now, fx, this.keys, this.chatScroll, paper ? 1 : 0);
+      if (paper) { PAPER.forEach((col, i) => this.lutSet(V + i, col)); this.lastPal = ''; this.setLut(T, INK_RAMP); }
+      else this.setLut(T, textRamp(c.tpal, c.bg || 0, 1));
       return;
     }
     if (c.mode === 'photo') {

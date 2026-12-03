@@ -28,7 +28,7 @@ enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX };
 struct FoxSet { uint8_t pal = 0; int8_t ax[3] = { 0, 1, 2 }, sg[3] = { 1, 1, 1 }; bool hasZero = false; float zero[6] = { 0, 1, 0, 0, 0, 0 }; };   // zero: CENTRE (up xyz, resting gyro xyz)
 struct ClockSet { uint8_t pal = 0, bg = 0, h24 = 1, sec = 1, date = 1, motion = 0, msens = 5; uint16_t mtime = 60; };   // motion 1 = dark until moved, then on mtime s   // sec 0 = none, 1 = row of 60 dots, 2 = HH:MM:SS
 struct EtaSet { uint32_t from = 0, to = 0; uint8_t pal = 0, done = 0, lang = 0; char text[128] = ""; };   // lang 0 = English, 1 = Ukrainian   // text: UTF-8, up to 60 letters   // ETA: unix seconds, description
-struct CommSet { uint8_t mode = M_TEXT, anim = A_STATIC, speed = 5, tpal = 0, vpal = 0, bg = 0, ppal = NOFILTER, motion = 0, msens = 5, csize = 1; uint16_t mtime = 60; };   // motion: as ClockSet; csize: CHAT letters 1x / 2x
+struct CommSet { uint8_t mode = M_TEXT, anim = A_STATIC, speed = 5, tpal = 0, vpal = 0, bg = 0, ppal = NOFILTER, motion = 0, msens = 5, csize = 1, cskin = 1; uint16_t mtime = 60; };   // motion: as ClockSet; csize: CHAT letters 1x / 2x
 
 // CHAT (COMM mode "chat"): a message as error.blue sends it (f = who, s = typed on this screen, x = the text, UTF-8)
 #define CHAT_LEN 160                 // letters
@@ -70,7 +70,9 @@ void scrLine(int x0, int y0, int x1, int y1, uint8_t c);
 // returns the colour picture to show under the text (or nullptr)
 const uint16_t* scrComm(const CommSet& c, const TextPic* t, const Media& m, float tA, uint32_t nowMs);
 void scrClock(const ClockSet& c, const struct tm* t, int ms);   // t = nullptr: no time yet
-void scrChat(const ChatMsg* list, int n, int k, uint32_t nowMs, bool fx, bool keys, int scroll);   // list oldest first
+void scrChat(const ChatMsg* list, int n, int k, uint32_t nowMs, bool fx, bool keys, int scroll, int skin);   // list oldest first; skin 0 DOS, 1 PAPER
+void scrChatIcon(int n, uint32_t nowMs, bool fx);   // n new messages wait: the envelope in the corner
+uint32_t chatCardMs(const ChatMsg& m);              // how long a new message's big card takes
 void scrKeys(const Kb& kb, uint32_t nowMs, bool fx);
 // COMM in CHAT mode: the keyboard when it is open, else the messages; and the colours (as drawComm in render.js)
 void scrCommChat(const CommSet& c, const ChatMsg* list, int n, const Kb* kb, uint32_t nowMs, bool fx, bool keys, int scroll);

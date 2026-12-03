@@ -765,12 +765,67 @@ void scrBanner(const char* s) {
 void scrOfflineDot(uint32_t nowMs) { if (!scrEffects || (nowMs / 600) % 2 == 0) scrFill(W - 7, 2, 5, 5, IX_RED); }
 
 // ---------------- CHAT (the same as drawChat in render.js) ----------------
-void scrChat(const ChatMsg* list, int n, int k, uint32_t now, bool fx, bool keys, int scroll) {
-  memset(FB, IX_T, W * H);
+// skins: 0 DOS, 1 PAPER (a notebook page written with a pen; its colours in the video entries, see PAPER in render.js)
+static const float PAPER[11][3] = { { 248, 242, 226 }, { 178, 200, 232 }, { 226, 120, 120 }, { 28, 52, 140 }, { 176, 40, 40 }, { 32, 32, 40 },
+  { 150, 140, 120 }, { 255, 252, 240 }, { 200, 186, 150 }, { 236, 228, 206 }, { 120, 120, 130 } };
+enum { P_PAPER = IX_V, P_RULE, P_MARGIN, P_BLUE, P_RED, P_BLACK, P_SHADOW, P_CARD, P_EDGE, P_SPECK, P_PENCIL };
+static void glyphPen(int g, int x, int y, int k, uint8_t c) {   // a letter written with a pen: its top rows pushed right
+  const uint8_t* bits = glyphBits(g);
+  for (int r = 0; r < 8; r++) {
+    if (!bits[r]) continue;
+    const int sh = ((7 - r) * k) >> 2;
+    for (int b = 0; b < 8; b++) if (bits[r] & (1 << b)) scrFill(x + sh + b * k, y + r * k, k, k, c);
+  }
+}
+static int toGlyphs(const char* s, uint16_t* g, int max) { int n = 0; while (n < max) { int c = nextChar(s); if (!c) break; g[n++] = c; } return n; }
+static int utf8Len(const char* s) { int n = 0; while (nextChar(s)) n++; return n; }
+uint32_t chatCardMs(const ChatMsg& m) { return 250 + utf8Len(m.x) * 25 + 1500 + 300; }
+static inline int lerpI(int a, int b, int f) { return a + (b - a) * f / 1000; }
+static void chatCard(const ChatMsg& m, uint32_t age, int skin, int bottom) {
+  const int L = utf8Len(m.x), T1 = 250 + L * 25 + 1500, CX = 16, CY = 14, CW = 288, CH = 144;
+  int x = CX, y = CY, w = CW, h = CH;
+  bool full = true;
+  if (age < 250) { int f = age * 1000 / 250; x = lerpI(3, CX, f); y = lerpI(3, CY, f); w = lerpI(19, CW, f); h = lerpI(13, CH, f); full = false; }
+  else if ((int)age >= T1) { int f = min(1000, (int)((age - T1) * 1000 / 300)); x = lerpI(CX, 8, f); y = lerpI(CY, bottom - 24, f); w = lerpI(CW, W - 16, f); h = lerpI(CH, 24, f); full = false; }
+  if (skin) { scrFill(x + 3, y + 3, w, h, P_SHADOW); scrFill(x, y, w, h, P_EDGE); scrFill(x + 1, y + 1, w - 2, h - 2, P_CARD); }
+  else { scrFill(x, y, w, h, IX_T + 12); scrFill(x + 1, y + 1, w - 2, h - 2, IX_T + 1); scrFill(x + 3, y + 3, w - 6, h - 6, IX_T + 12); scrFill(x + 4, y + 4, w - 8, h - 8, IX_T + 1); }
+  if (!full) return;
+  static uint16_t g[CHAT_LEN + 8];
+  int n = toGlyphs(m.f, g, 24);
+  for (int i = 0; i < n; i++) (skin ? glyphPen : drawGlyph)(g[i], x + 10 + i * 8, y + 8, 1, skin ? P_RED : IX_T + 15);
+  n = toGlyphs(m.x, g, CHAT_LEN + 8);
+  static GLine lines[10];
+  int k = 2, nl = wrapWords(g, n, 17, lines, 10);
+  if (nl > 5) { k = 1; nl = wrapWords(g, n, 34, lines, 10); }
+  nl = min(nl, 10);
+  const int lh = k == 2 ? 22 : 11, shown = (int)(age > 250 ? (age - 250) / 25 : 0);
+  int cnt = 0;
+  for (int li = 0; li < nl; li++) {
+    const int ly = y + 26 + li * lh;
+    if (skin) scrFill(x + 8, ly + 8 * k + 2, w - 16, 1, P_RULE);
+    for (int i = 0; i < lines[li].n; i++, cnt++) {
+      if (cnt >= shown) break;
+      (skin ? glyphPen : drawGlyph)(lines[li].g[i], x + 10 + i * 8 * k, ly, k, skin ? P_BLUE : IX_T + 14);
+    }
+  }
+}
+void scrChat(const ChatMsg* list, int n, int k, uint32_t now, bool fx, bool keys, int scroll, int skin) {
   k = k == 2 ? 2 : 1;
-  const int cw = 8 * k, lh = 8 * k + 2, cols = (W - 6) / cw, bottom = keys ? H - 12 : H - 1;
-  if (n <= 0) scrCenter("NO MESSAGES YET", (bottom - 8) / 2, 1, IX_T + 6);
+  skin = skin ? 1 : 0;
+  const int cw = 8 * k, bottom = keys ? H - 12 : H - 1;
+  const int lh = skin ? 8 * k + 4 : 8 * k + 2, left = skin ? 26 : 3, cols = (W - left - (skin ? 6 : 3)) / cw;
+  if (skin) {
+    memset(FB, P_PAPER, W * H);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if ((x * 37 + y * 91) % 97 == 0) FB[y * W + x] = P_SPECK;
+    for (int y = bottom; y > 0; y -= lh) scrFill(0, y, W, 1, P_RULE);
+    scrFill(22, 0, 1, H, P_MARGIN);
+  } else memset(FB, IX_T, W * H);
+  void (*draw)(int, int, int, int, uint8_t) = skin ? glyphPen : drawGlyph;
+  const ChatMsg* card = nullptr;
+  if (n <= 0) scrCenter("NO MESSAGES YET", (bottom - 8) / 2, 1, skin ? P_PENCIL : IX_T + 6);
   else {
+    const ChatMsg& last = list[n - 1];
+    if (fx && last.at && !last.s && (uint32_t)(now - last.at) < chatCardMs(last)) card = &last;
     int y = bottom + max(0, scroll) * lh;
     static uint16_t g[CHAT_LEN + 32];
     static GLine lines[16];
@@ -786,22 +841,38 @@ void scrChat(const ChatMsg* list, int n, int k, uint32_t now, bool fx, bool keys
       for (const char* q = m.x; gl < (int)(sizeof(g) / 2);) { int c = nextChar(q); if (!c) break; g[gl++] = c; }
       const int nl = min(wrapWords(g, gl, mine ? cols - 1 : cols, lines, 16), 16);
       int shown = 1000000;
-      if (fx && mi == n - 1 && m.at) shown = nameN + (int)((uint32_t)(now - m.at) * 0.06f);
+      if (fx && mi == n - 1 && m.at && mine) shown = (int)((uint32_t)(now - m.at) * 6 / 100);
       const int top = y - nl * lh;
       int cnt = 0;
       for (int li = 0; li < nl; li++) {
-        const GLine& L = lines[li];
-        const int ly = top + li * lh + 1, x0 = mine ? W - 5 - L.n * cw : 3;
-        for (int i = 0; i < L.n; i++, cnt++) {
+        const GLine& Ln = lines[li];
+        const int ly = top + li * lh + (skin ? lh - 8 * k - 2 : 1), x0 = mine ? W - (skin ? 6 : 5) - Ln.n * cw : left;
+        for (int i = 0; i < Ln.n; i++, cnt++) {
           if (cnt >= shown) break;
-          drawGlyph(L.g[i], x0 + i * cw, ly, k, IX_T + (mine || cnt < nameN ? 15 : 11));
+          draw(Ln.g[i], x0 + i * cw, ly, k, skin ? (mine ? P_BLACK : cnt < nameN ? P_RED : P_BLUE) : IX_T + (mine || cnt < nameN ? 15 : 11));
         }
       }
-      if (mine) scrFill(W - 3, top + 1, 2, nl * lh - 2, IX_T + 7);
-      y = top - 3;
+      if (mine && !skin) scrFill(W - 3, top + 1, 2, nl * lh - 2, IX_T + 7);
+      y = top - (skin ? (mi > 0 && (bool)list[mi - 1].s != mine ? lh : 0) : 3);
     }
   }
-  if (keys) { scrFill(0, H - 11, W, 11, IX_T); scrCenter("TAP TO WRITE", H - 9, 1, IX_T + 6); }
+  if (keys) {
+    if (skin) { scrFill(0, H - 11, W, 11, P_PAPER); scrFill(22, H - 11, 1, 11, P_MARGIN); scrCenter("TAP TO WRITE", H - 9, 1, P_PENCIL); }
+    else { scrFill(0, H - 11, W, 11, IX_T); scrCenter("TAP TO WRITE", H - 9, 1, IX_T + 6); }
+  }
+  if (card) chatCard(*card, now - card->at, skin, bottom);
+}
+// a new message waits (not on the screen yet): a small envelope in the top left corner, the count next to it
+void scrChatIcon(int n, uint32_t now, bool fx) {
+  char ns[4]; snprintf(ns, sizeof(ns), "%d", min(n, 99));
+  const int wide = n > 1 ? scrTextW(ns, 1) + 6 : 0;
+  scrFill(1, 1, 22 + wide, 16, IX_BLACK);
+  const int x = 4, y = 4;
+  const bool on = !fx || (now / 700) % 2 == 0;
+  scrFill(x, y, 15, 1, IX_WHITE); scrFill(x, y + 9, 15, 1, IX_WHITE); scrFill(x, y, 1, 10, IX_WHITE); scrFill(x + 14, y, 1, 10, IX_WHITE);
+  scrLine(x, y, x + 7, y + 5, IX_WHITE); scrLine(x + 14, y, x + 7, y + 5, IX_WHITE);
+  if (on) scrFill(x + 16, y - 2, 3, 3, IX_RED);
+  if (n > 1) { scrFill(22, 3, wide, 12, IX_RED); scrText(ns, 25, 5, 1, IX_WHITE); }
 }
 
 // ---------------- the keyboard (the same as kbKeys / kbAct / drawKeys in render.js) ----------------
@@ -923,7 +994,14 @@ void scrKeys(const Kb& kb, uint32_t now, bool fx) {
   }
 }
 void scrCommChat(const CommSet& c, const ChatMsg* list, int n, const Kb* kb, uint32_t now, bool fx, bool keys, int scroll) {
+  const bool paper = c.cskin != 0;
   if (kb && kb->open) scrKeys(*kb, now, fx);
-  else scrChat(list, n, c.csize, now, fx, keys, scroll);
-  setTextRamp(c.tpal, c.bg, 1);
+  else scrChat(list, n, c.csize, now, fx, keys, scroll, paper ? 1 : 0);
+  if (paper) {                                   // the paper's colours where video's are, the keyboard in ink on paper
+    for (int i = 0; i < 11; i++) lutSet(IX_V + i, PAPER[i]);
+    vidPal = -1;
+    const float a[3] = { 248, 242, 226 }, b[3] = { 20, 35, 110 };
+    float c3[3];
+    for (int v = 0; v < 16; v++) { lerp3(a, b, v / 15.0f, c3); lutSet(IX_T + v, c3); }
+  } else setTextRamp(c.tpal, c.bg, 1);
 }

@@ -188,13 +188,15 @@
     <div class="sec" id="pChat" hidden>
       <div class="h">CHAT <span id="chStat" class="small"></span></div>
       <div id="chLog"></div>
+      <div class="row" id="chScrRow"><button class="btn" id="chScr">SHOW THE CHAT ON THE SCREEN</button></div>
       <div id="chRow"><input type="text" id="chIn" maxlength="160" placeholder="WRITE TO THE SCREEN" autocomplete="off" enterkeyhint="send"><button class="btn" id="chSend">SEND &gt;</button></div>
-      <p class="dimt small" id="chNote">The screen shows the newest messages. A touch screen (the AMOLED, or a tablet as a browser screen) can answer: tap it, type on its keyboard, SEND.</p>
+      <p class="dimt small" id="chNote">A message for a screen that shows something else waits behind a little envelope in its corner; opening the chat (on the AMOLED: the left button) brings it up big. A touch screen (the AMOLED, or a tablet as a browser screen) can answer: tap the chat, type on its keyboard, SEND.</p>
       <div class="h">YOUR NAME</div>
       <input type="text" id="chName" maxlength="20" placeholder="PHONE" style="text-transform:uppercase" autocomplete="off">
+      <div class="h">LOOK</div><div class="chips" id="chSkins"></div>
       <div class="h">LETTERS ON THE SCREEN</div><div class="chips" id="chSizes"></div>
-      <div class="h">COLOUR</div><div class="chips" id="chPals"></div>
-      <div class="h">BACKGROUND</div><div class="chips" id="chBgs"></div>
+      <div id="chDos"><div class="h">COLOUR</div><div class="chips" id="chPals"></div>
+      <div class="h">BACKGROUND</div><div class="chips" id="chBgs"></div></div>
       <div class="row"><button class="btn red" id="chClear">CLEAR THE CHAT</button></div>
     </div>
 
@@ -518,7 +520,7 @@ function drawPanel() {
     : d.ver === 'LED-16x16' ? `<div class="h">ON THE MATRIX ITSELF</div><div class="panel"><p>FIREPLACE, MUSIC STUDIO AND GAMES &amp; ART COME HERE.</p>
       <p class="small dimt">The matrix needs its new firmware for that (upload the sketch once more with the Arduino IDE).</p></div>`
     : amoled ? `<div class="h">ON THE SCREEN ITSELF</div>
-    <div class="panel"><p class="small dimt">TAP = info (FOX: the fox goes where you tap) · TAP TWICE = turn the picture a quarter · HOLD 3 S = WiFi setup.</p></div>
+    <div class="panel"><p class="small dimt">LEFT BUTTON = CHAT · RIGHT BUTTON = back to the photo or text · TAP = info (in CHAT: the keyboard; in FOX: the fox goes there) · TAP TWICE = turn the picture a quarter · HOLD 3 S = WiFi setup.</p></div>
     <div class="h">NEW FIRMWARE</div>
     <div class="panel"><p class="small dimt">It updates itself over WiFi. With a cable: Chrome or Edge on a computer, plug it in with USB-C.</p>
       <div class="row"><a class="btn" href="/thuisfront/amoled/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>` : ''}
@@ -824,7 +826,8 @@ $('mxF').addEventListener('load', () => {
 // =====================================================================
 const pv = new Screen($('pv'));
 pv.setPhase('run');
-const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1 };
+let chatView = false;                          // the CHAT tab is open here (the screen may show something else)
+const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1, cskin: 1 };
 let C = { ...DEF }, S = { app: 'comm', screen: 1, bright: 80, scan: 0, fx: 1 };
 const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60 };
 const MTIMES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800];   // TIME ON steps (seconds)
@@ -851,7 +854,8 @@ chips('vpals', FILTERS, 'vpal', (it) => `<i class="sw" style="background:${it.bg
 chips('ppals', FILTERS, 'ppal', (it) => `<i class="sw" style="background:${it.bg}"></i>${it.name}`);
 chips('pfits', [['fill', 'FILL THE SCREEN'], ['fit', 'WHOLE PHOTO']].map(([v, n]) => ({ v, n })), 'pfit', (it) => it.n);
 chips('bgs', [[0, 'BLACK'], [1, 'DARK TINT'], [2, 'INVERTED']].map(([v, n]) => ({ v, n })), 'bg', (it) => it.n);
-chips('chSizes', [[1, 'SMALL (39 A LINE)'], [2, 'BIG (19 A LINE)']].map(([v, n]) => ({ v, n })), 'csize', (it) => it.n);
+chips('chSkins', [[1, 'PAPER &amp; PEN'], [0, 'DOS']].map(([v, n]) => ({ v, n })), 'cskin', (it) => it.n);
+chips('chSizes', [[1, 'SMALL'], [2, 'BIG']].map(([v, n]) => ({ v, n })), 'csize', (it) => it.n);
 chips('chPals', PALS.map((p, i) => ({ v: i, p })), 'tpal', (it) => `<i class="sw" style="background:${swatch(it.p)}"></i>${it.p.name}`);
 chips('chBgs', [[0, 'BLACK'], [1, 'DARK TINT'], [2, 'INVERTED']].map(([v, n]) => ({ v, n })), 'bg', (it) => it.n);
 chips('aligns', [['l', 'LEFT'], ['c', 'CENTRE'], ['r', 'RIGHT']].map(([v, n]) => ({ v, n })), 'align', (it) => it.n);
@@ -1035,7 +1039,7 @@ let scrTimer = 0;
 function sendScreenSoon(key) { pv.state.bright = S.bright; clearTimeout(scrTimer); scrTimer = setTimeout(() => ctl && ctl.set({ [key]: S[key] }), 150); }
 
 function syncUI() {
-  for (const [el, key] of [['fonts', 'font'], ['anims', 'anim'], ['tpals', 'tpal'], ['vpals', 'vpal'], ['ppals', 'ppal'], ['pfits', 'pfit'], ['bgs', 'bg'], ['aligns', 'align'], ['styles', 'style'], ['vqs', 'vq'], ['looks', 'look'], ['cmotions', 'motion'], ['chSizes', 'csize'], ['chPals', 'tpal'], ['chBgs', 'bg']]) {
+  for (const [el, key] of [['fonts', 'font'], ['anims', 'anim'], ['tpals', 'tpal'], ['vpals', 'vpal'], ['ppals', 'ppal'], ['pfits', 'pfit'], ['bgs', 'bg'], ['aligns', 'align'], ['styles', 'style'], ['vqs', 'vq'], ['looks', 'look'], ['cmotions', 'motion'], ['chSizes', 'csize'], ['chSkins', 'cskin'], ['chPals', 'tpal'], ['chBgs', 'bg']]) {
     for (const b of $(el).children) if (b.dataset.v != null) b.classList.toggle('on', String(C[key]) === b.dataset.v);
   }
   for (const b of $('aligns').querySelectorAll('[data-va]')) b.classList.toggle('on', C.valign === b.dataset.va);
@@ -1092,11 +1096,15 @@ function syncUI() {
   set('sBri', S.bright, (v) => v + '%');
   if (document.activeElement !== $('tIn')) $('tIn').value = C.text;
   $('tCount').textContent = C.text.length ? C.text.length + '/2000' : '';
-  for (const b of $('modeTabs').children) b.classList.toggle('on', b.dataset.m === C.mode);
-  $('pText').hidden = C.mode === 'video' || C.mode === 'chat';
-  $('pVideo').hidden = C.mode === 'text' || C.mode === 'photo' || C.mode === 'chat';
-  $('pPhoto').hidden = C.mode !== 'photo';
-  $('pChat').hidden = C.mode !== 'chat';
+  for (const b of $('modeTabs').children) b.classList.toggle('on', chatView ? b.dataset.m === 'chat' : b.dataset.m === C.mode);
+  $('pText').hidden = chatView || C.mode === 'video' || C.mode === 'chat';
+  $('pVideo').hidden = chatView || C.mode === 'text' || C.mode === 'photo' || C.mode === 'chat';
+  $('pPhoto').hidden = chatView || C.mode !== 'photo';
+  $('pChat').hidden = !chatView;
+  const prevMode = ((ctl && ctl.state && ctl.state.comm) || {}).prev === 'photo' ? 'photo' : 'text';
+  $('chScr').textContent = C.mode === 'chat' ? 'ON THE SCREEN NOW · BACK TO THE ' + prevMode.toUpperCase() : 'SHOW THE CHAT ON THE SCREEN';
+  $('chScr').dataset.go = C.mode === 'chat' ? prevMode : 'chat';
+  $('chDos').hidden = C.cskin !== 0;
   $('bgRow').hidden = C.mode !== 'text';
   $('looks').hidden = C.vpal === NOFILTER;
   $('phEdit').classList.toggle('dim', !ph.src); for (const el of $('phEdit').querySelectorAll('input,button')) el.disabled = !ph.src;
@@ -1157,10 +1165,11 @@ $('tSend').onclick = () => { if (!lastBlob) remakeText(0); else sendText(); };
 $('tLive').onclick = () => { liveSend = liveSend ? 0 : 1; store.set('live', liveSend); syncUI(); if (liveSend && unsent) sendText(); };
 for (const b of $('modeTabs').children) b.onclick = () => {
   const m = b.dataset.m;
+  if (m === 'chat') { chatView = true; chatDraw.first = true; chatDraw(); syncUI(); return; }   // only here: the screen shows what it shows
+  chatView = false;
   change('mode', m);
   if ((m === 'video' || m === 'both') && !cam.on) camStart();
-  if ((m === 'photo' || m === 'chat') && cam.on) camStop();
-  if (m === 'chat') chatDraw();
+  if (m === 'photo' && cam.on) camStop();
   if (m === 'photo' && !ph.src && !ph.have) $('phFile').click();
 };
 
@@ -1182,11 +1191,11 @@ chatDraw.first = true;
 function chatSend() {
   const text = $('chIn').value.trim();
   if (!text) { $('chIn').focus(); return; }
-  if (C.mode !== 'chat') change('mode', 'chat');
   if (ctl && ctl.send({ t: 'chat', text, from: store.get('chatname', '') || 'PHONE' })) { $('chIn').value = ''; chatDraw.first = true; }
   else toast('NOT CONNECTED: TRY AGAIN');
 }
 $('chSend').onclick = chatSend;
+$('chScr').onclick = () => change('mode', $('chScr').dataset.go || 'chat');
 $('chIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('chClear').onclick = () => {
   if ($('chClear').dataset.sure) { delete $('chClear').dataset.sure; $('chClear').textContent = 'CLEAR THE CHAT'; ctl && ctl.send({ t: 'chatclear' }); return; }
@@ -1407,7 +1416,8 @@ function commState(s) {
   if (!loadedFromServer) {                   // the first time: take the screen's settings and redraw its text
     loadedFromServer = true;
     C = { ...DEF, ...(s.comm || {}) };
-    delete C.tb;
+    delete C.tb; delete C.prev;
+    chatView = C.mode === 'chat';
     if (s.app !== curApp && ctl) {
       const extra = (curApp === 'clock' || curApp === 'eta') && !K.tz ? { clock: tzHere() } : {};
       if (extra.clock) Object.assign(K, extra.clock);

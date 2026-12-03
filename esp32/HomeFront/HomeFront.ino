@@ -48,6 +48,29 @@ static void led(uint8_t r, uint8_t g, uint8_t b) {
 #endif
 }
 
+// CHAT and back. C6 AMOLED: two buttons on the side: LEFT = COMM CHAT, RIGHT = back to the photo or text that was
+// on before it. Which one is left depends on how the picture is turned: with the picture sideways and the buttons on
+// top, BOOT is the left one (the setup page can swap them: "swapbtn"). S3 board: its one button opens the chat when a
+// message waits, and goes back from the chat. On the screen at once; error.blue does it too and tells the phones.
+static uint8_t lastPicMode = M_TEXT;           // COMM's photo or text, before CHAT
+#if HF_C6
+static bool bootIsLeft() { bool l = lcdTurnNow() <= 1; return prefGet("swapbtn", "0") == "1" ? !l : l; }
+#endif
+static void sideButton(bool left, uint32_t now) {
+  Serial.printf("BUTTON: %s\n", left ? "left: chat" : "right: back to the photo / text");
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  if (G.haveState) {
+    G.st.app = APP_COMM; G.st.screen = true;
+    G.st.comm.mode = left ? M_CHAT : lastPicMode;
+  }
+  strlcpy(G.modeReq, left ? "chat" : "back", sizeof(G.modeReq));
+  xSemaphoreGive(G.lock);
+  G.kb.open = false; G.kb.press = -1; infoUntil = 0;
+#if HF_C6
+  G.touchAt = now;                               // (wakes a dark COMM)
+#endif
+}
+
 static void button(uint32_t now) {
   static uint32_t downAt = 0;
   static bool held = false;
@@ -58,9 +81,20 @@ static void button(uint32_t now) {
     Serial.println("BUTTON: setup WiFi");
   }
   if (!down && downAt) {
-    if (!held && now - downAt > 30) infoUntil = infoUntil > now ? 0 : now + 6000;
+#if HF_C6
+    if (!held && now - downAt > 30) sideButton(bootIsLeft(), now);   // BOOT: one of the two side buttons
+#else
+    if (!held && now - downAt > 30) {            // the one button: CHAT when a message waits, back from the chat, else info
+      if (G.chatShown) sideButton(false, now);
+      else if (G.chatUnread) sideButton(true, now);
+      else infoUntil = infoUntil > now ? 0 : now + 6000;
+    }
+#endif
     downAt = 0;
   }
+#if HF_C6
+  if (pwrKeyShort()) sideButton(!bootIsLeft(), now);                  // PWR: the other one
+#endif
 }
 
 #if HF_C6
@@ -221,6 +255,7 @@ void setup() {
   G.imu = motionBegin();
   bool tp = touchBegin();
   hasTouch = tp;
+  pwrKeyBegin();
   scrBegin();
   G.big = (uint8_t*)malloc(LCD_W * LCD_H);       // early, while the memory is in one piece
   if (!G.big) Serial.println("MEM: no room for photos, video and the FOX");
@@ -305,6 +340,7 @@ void loop() {
   int bl = 80;
   uint8_t lr = 0, lg = 0, lb = 0;
   float tNow = now / 1000.0f;
+  bool chatNow = false;
   xSemaphoreTake(G.lock, portMAX_DELAY);
 #if HF_C6
   // a video frame is going into G.big right now: COMM's picture stays as it is on the screen until it's done
@@ -383,6 +419,8 @@ void loop() {
     memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0;
   } else if (appOn && st.app == APP_COMM && st.comm.mode == M_CHAT) {   // COMM CHAT: the messages, or the keyboard (C6 touch screen)
     if (G.chatAt && now - G.chatAt < 300) lg = 60;  // a new message: a green blink
+    chatNow = true;
+    if (G.chatUnread && G.chatN) { G.chat[G.chatN - 1].at = now; G.chatUnread = 0; }   // opened: the newest comes up big
 #if HF_C6
     if (G.kb.open && now - G.touchAt > 60000) G.kb.open = false;   // left alone: the message waits for next time
     scrCommChat(st.comm, G.chat, G.chatN, &G.kb, now, scrEffects, hasTouch, G.chatScroll);
@@ -393,6 +431,7 @@ void loop() {
     bl = st.bright;
     if (!G.wsUp && G.everStaUp) scrOfflineDot(now);
   } else if (appOn) {
+    lastPicMode = st.comm.mode == M_PHOTO ? M_PHOTO : M_TEXT;   // what "back" from the chat goes back to
     String key = String(st.tb) + "|" + st.comm.anim + "|" + st.comm.speed;
     if (key != textKey) { textKey = key; t0Text = now; }
     if (G.textAt && now - G.textAt < 300) lg = 60;   // new text: a green blink
@@ -417,6 +456,11 @@ void loop() {
     if (G.haveState && !st.screen) { memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0; }
     else scrIdle(scrEffects ? tNow : STILL_T, info);
     if (G.haveState) bl = st.bright;
+  }
+  G.chatShown = chatNow;
+  if (G.chatUnread && !chatNow && appOn && st.screen && !otaShow && !setupScreen && (int32_t)(bootUntil - now) <= 0) {   // a message waits: the envelope
+    scrChatIcon(G.chatUnread, now, scrEffects);
+    if ((now / 700) % 2 == 0) lb = 50;           // and the LED blinks blue (S3)
   }
   G.pushing = plane;
   xSemaphoreGive(G.lock);

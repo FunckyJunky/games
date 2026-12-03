@@ -993,6 +993,15 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   `{t:"chat", text, from}` / `{t:"chatclear"}` from a phone, `{t:"chat", text}` from a screen; everyone gets
   `{t:"chat", m:{i, f, s, x, t}}`; `{t:"chatlog", list}` goes to a phone when it may see the screen (all 60) and to the
   screen after its state (newest 14). A new message wakes a sleeping COMM (SCREEN ON: WHEN MOVED) and blinks the LED.
+  From 1.16: a message from a phone does not take over the screen: whatever it shows gets a small envelope in the top
+  left corner (drawChatIcon = scrChatIcon; the count when there are more) until the chat is opened; then the newest one
+  comes up big on a card (chatCard: grows from the envelope, types itself in, goes to its place). Skins (comm.cskin):
+  1 PAPER (default: a notebook page, ruled lines, red margin, slanted pen letters, red names, blue ink for phones, black
+  for the screen; its colours sit in the video entries V..V+10, the keyboard in ink on paper) or 0 DOS. The phone's
+  CHAT tab is a view of its own (it doesn't change the screen); SHOW THE CHAT ON THE SCREEN / BACK TO THE PHOTO|TEXT
+  there. The screens' buttons: the AMOLED's left = CHAT, right = back to the photo or text from before (`{t:"mode",
+  m:"chat"|"back"}` from the screen; the server keeps comm.prev); the S3 board's button: CHAT when a message waits, back
+  from the chat, else the info box.
 - **CLOCK**, the second web app: the time in big dot-matrix digits (5x7, unlit dots dimly visible), DOS colours,
   black or dark background, 24 h or 12 h (AM/PM), seconds as a row of 60 dots / big HH:MM:SS / off, date on/off,
   time zone from the phone (IANA name for browser screens; turned into a POSIX TZ string for the board, which keeps

@@ -62,6 +62,10 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   decoded by the network task straight from the WebSocket (no copy), with `bigBusy` set so the screen waits; "got" goes
   right after. Text pictures up to 8 KB of pixels stay in memory, bigger ones are unpacked into PX0/PX1. They are there
   again after a restart (/photo.slot, /text.slot). No mDNS on this board (memory): use its IP.
+- **Buttons** (1.16): left = COMM CHAT, right = back to the photo / text from before (`{t:"mode"}` to error.blue). BOOT
+  is left when the picture is sideways with the buttons on top (turn 0 / 1), else right; the setup page can swap them.
+  PWR is read through the AXP2101 (I2C 0x34, IRQ status 2 bit 3 = a short press); holding it 6 s still switches off.
+  A message that comes while the chat isn't on the screen shows the envelope (scrChatIcon) until the chat opens.
 - **CHAT** (COMM, 1.15): the board keeps the newest 14 messages (G.chat, from `{t:"chatlog"}` / `{t:"chat"}`) and draws
   them with scrChat. On the C6 a tap opens the keyboard (G.kb, scrKeys); SEND puts the text in G.chatOut and the network
   task sends `{t:"chat", text}`; it comes back from error.blue like any other message. Drag the chat to scroll back.

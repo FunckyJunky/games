@@ -22,6 +22,8 @@
 //                      {t:"got", s}                                                 a video frame is on screen
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
 //                      {t:"chat", text}     typed on the screen itself (COMM CHAT, the AMOLED's keyboard, a browser screen)
+//                      {t:"mode", m}        the AMOLED's side buttons: m "chat" = COMM CHAT, "back" = COMM's photo or
+//                                           text from before CHAT (comm.prev)
 //   server -> device   {t:"state", state}                                           whenever it changes
 //                      {t:"ota", ver, url, size, md5}   new firmware: get it over WiFi (boards that said ota:1)
 //                      {t:"req", r, p}   one of its own pages asks (GET p, e.g. "/fs" or "/fx?poke=1"; LED MATRIX)
@@ -170,7 +172,7 @@ export function defaultState() {
       ppal: 4, pfit: "fill", pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100,
       text: "", font: "vt323", size: 0, align: "c", valign: "m", style: "plain", caps: 0,
       vq: "hi", look: "smooth", vbri: 0, vcon: 0, mirror: 1, fps: 12,
-      csize: 1,                    // CHAT: the 8x8 letters at 1x or 2x
+      csize: 1, cskin: 1,          // CHAT: the 8x8 letters at 1x or 2x; skin 0 = DOS, 1 = PAPER (a notebook, a pen)
     },
     // CLOCK: the time in big dot-matrix digits. sec 0 = no seconds, 1 = a row of 60 dots, 2 = HH:MM:SS
     clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60 },
@@ -229,7 +231,11 @@ function mergeState(s, p) {
   }
   const c = p.comm, o = s.comm;
   if (c && typeof c === "object") {
-    if ("mode" in c) set(o, "mode", pick(c.mode, MODES, o.mode));
+    if ("mode" in c) {
+      const nm = pick(c.mode, MODES, o.mode);
+      if (nm === "chat" && o.mode !== "chat") o.prev = o.mode;               // what a screen's "back" button returns to
+      set(o, "mode", nm);
+    }
     if ("anim" in c) set(o, "anim", pick(c.anim, ANIMS, o.anim));
     if ("speed" in c) set(o, "speed", int(c.speed, 1, 10, o.speed));
     if ("tpal" in c) set(o, "tpal", int(c.tpal, 0, 3, o.tpal));
@@ -259,6 +265,7 @@ function mergeState(s, p) {
     if ("mirror" in c) set(o, "mirror", c.mirror ? 1 : 0);
     if ("fps" in c) set(o, "fps", int(c.fps, 1, 30, o.fps));
     if ("csize" in c) set(o, "csize", int(c.csize, 1, 2, o.csize || 1));
+    if ("cskin" in c) set(o, "cskin", int(c.cskin, 0, 1, o.cskin ?? 1));
   }
   return changed;
 }
@@ -573,6 +580,15 @@ export class HomeFront extends DurableObject {
       const j = m.j && typeof m.j === "object" ? JSON.stringify(m.j) : "null";
       if (j.length > REQ_MAX) return this.send(q.ws, { t: "res", r: q.r, s: 502, j: null });
       return this.send(q.ws, `{"t":"res","r":${q.r},"s":${int(m.s, 100, 599, 500)},"j":${j}}`);
+    }
+    if (m.t === "mode") {                       // a side button on the screen: CHAT, or back to the photo / text
+      const s = await this.state(id), c = s.comm;
+      if (m.m === "chat") { if (c.mode !== "chat") c.prev = c.mode; c.mode = "chat"; }
+      else if (m.m === "back") c.mode = c.prev === "photo" ? "photo" : "text";
+      else return;
+      s.app = "comm"; s.screen = 1; s.rev++;
+      await this.saveState(id, s);
+      return this.pushState(id, false, false);
     }
     if (m.t === "chat") {                       // typed on the screen itself
       const text = cleanChat(m.text), d = await this.dev(id);
