@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-03",
+    "hello": "Strikes on Kharkiv, Buffett dies, Kim in Beijing.",
+    "game": "Shoe Night",
+    "news": [
+      "Missile hits Kharkiv bus station",
+      "Warren Buffett dies at 96",
+      "Kim Jong Un makes first state visit to China",
+      "Rijksmuseum buys a book by a child artist",
+      "More young Dutch workers build a pension",
+      "Blood bank throws away blood over Ozempic",
+      "Dutch data firm sues OpenAI"
+    ]
+  },
+  {
     "date": "2026-12-02",
     "hello": "Kyiv hit by day, Cyprus nears Schengen, buses roll.",
     "game": "Drone Show",

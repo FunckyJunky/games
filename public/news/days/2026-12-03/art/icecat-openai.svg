@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- product boxes with data cards flowing into a chat bubble; a court gavel -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <rect x="20" y="70" width="56" height="56" fill="#bbb"/><rect x="84" y="90" width="40" height="36" fill="#999"/><rect x="40" y="30" width="44" height="40" fill="#ddd"/>
+    <rect x="140" y="40" width="40" height="50" fill="#eee"/><line x1="148" y1="54" x2="172" y2="54"/><line x1="148" y1="64" x2="172" y2="64"/><line x1="148" y1="74" x2="166" y2="74"/>
+    <path d="M196 64 L236 64" fill="none" stroke-width="5"/><path d="M232 54 L250 64 L232 74 Z" fill="#000"/>
+    <path d="M262 24 L380 24 Q400 24 400 44 L400 90 Q400 110 380 110 L300 110 L276 134 L280 110 L262 110 Q242 110 242 90 L242 44 Q242 24 262 24 Z" fill="#ccc"/>
+  </g>
+  <g fill="#000"><circle cx="290" cy="67" r="7"/><circle cx="321" cy="67" r="7"/><circle cx="352" cy="67" r="7"/></g>
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round" transform="rotate(-30 410 120)">
+    <rect x="388" y="108" width="44" height="20" fill="#666"/><rect x="406" y="128" width="8" height="22" fill="#999"/>
+  </g>
+</svg>

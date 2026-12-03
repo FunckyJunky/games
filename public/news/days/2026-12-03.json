@@ -1,0 +1,305 @@
+{
+  "v": 1,
+  "date": "2026-12-03",
+  "made": "2026-12-03T05:40+01:00",
+  "lang": "en",
+  "place": {
+    "name": "Mühlenfließ",
+    "lat": 52.149,
+    "lon": 12.846
+  },
+  "hello": "Strikes on Kharkiv, Buffett dies, Kim in Beijing.",
+  "news": [
+    {
+      "id": "ua-kharkiv-strike",
+      "cat": "UKRAINE",
+      "icon": "peace",
+      "teaser": "Two big cities hit, and NATO ministers meet. Sort true from false!",
+      "headline": "Missile hits Kharkiv bus station",
+      "summary": "A Russian missile hit a bus station in central Kharkiv on Wednesday morning. Ukrainian officials said at least six people were killed. Later that day, a daytime drone attack hit Kyiv, and President Zelensky said the German embassy there was damaged. NATO foreign ministers are meeting in Brussels this week to discuss how to respond.",
+      "source": "Kyiv Independent, Al Jazeera",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The missile hit a bus station in Kharkiv.",
+            "t": true
+          },
+          {
+            "s": "Kharkiv is the capital of Ukraine.",
+            "t": false,
+            "why": "Kyiv is the capital. Kharkiv is the second-biggest city."
+          },
+          {
+            "s": "NATO's foreign ministers are meeting in Brussels.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "UKR"
+        ],
+        "mark": [
+          [
+            49.99,
+            36.23,
+            "Kharkiv"
+          ],
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-03/ua-kharkiv-strike.pic"
+    },
+    {
+      "id": "buffett",
+      "cat": "WORLD",
+      "icon": "money",
+      "teaser": "The world's most famous investor has died. How old was he?",
+      "headline": "Warren Buffett dies at 96",
+      "summary": "Warren Buffett, one of the most famous investors in history, has died, his company Berkshire Hathaway announced. For about sixty years he built Berkshire, once a struggling textile firm, into one of the biggest companies in the world. He was called the Oracle of Omaha, after his hometown in Nebraska, and lived simply for a billionaire. He promised to give almost all of his fortune to charity.",
+      "source": "Berkshire Hathaway, CNBC",
+      "game": {
+        "type": "guess",
+        "q": "How old was Warren Buffett when he died?",
+        "min": 50,
+        "max": 110,
+        "answer": 96,
+        "unit": "years"
+      },
+      "map": {
+        "focus": [
+          "USA"
+        ],
+        "mark": [
+          [
+            41.26,
+            -95.94,
+            "Omaha"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-03/buffett.pic"
+    },
+    {
+      "id": "kim-beijing",
+      "cat": "WORLD",
+      "icon": "flag",
+      "teaser": "North Korea's leader gets a welcome with all the honours. Spell the city!",
+      "headline": "Kim Jong Un makes first state visit to China",
+      "summary": "North Korean leader Kim Jong Un met China's President Xi Jinping in Beijing, on his first official state visit to China. Kim called ties with China the top priority of his foreign policy, and Xi promised closer cooperation on the economy and trade. China is by far North Korea's biggest trading partner. Kim has travelled to China several times before, but never on a state visit.",
+      "source": "Al Jazeera, CNBC, ABC",
+      "game": {
+        "type": "scramble",
+        "q": "The capital city where Kim and Xi met",
+        "word": "BEIJING"
+      },
+      "map": {
+        "focus": [
+          "CHN",
+          "PRK"
+        ],
+        "mark": [
+          [
+            39.9,
+            116.4,
+            "Beijing"
+          ],
+          [
+            39.04,
+            125.76,
+            "Pyongyang"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-03/kim-beijing.pic"
+    },
+    {
+      "id": "rijks-book",
+      "cat": "NETHERLANDS",
+      "icon": "book",
+      "teaser": "A tiny book, more than 400 years old, made by a very young artist. How young?",
+      "headline": "Rijksmuseum buys a book by a child artist",
+      "summary": "The Rijksmuseum in Amsterdam has bought a rare little picture book from the seventeenth century. Its engravings of nine female saints were made by Magdalena de Passe when she was only 11 or 12 years old. It is the only copy known to survive. The museum found it at an art fair in Paris, and visitors can now see it in the gallery of the Middle Ages and Renaissance.",
+      "source": "NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "How old was Magdalena de Passe when she made the engravings?",
+        "options": [
+          "11 or 12",
+          "16",
+          "25",
+          "40"
+        ],
+        "answer": 0
+      },
+      "pic": "/news/days/2026-12-03/rijks-book.pic"
+    },
+    {
+      "id": "young-pension",
+      "cat": "NETHERLANDS",
+      "icon": "money",
+      "teaser": "Young workers now save for later sooner. From what age?",
+      "headline": "More young Dutch workers build a pension",
+      "summary": "Almost 1.4 million young people in the Netherlands built up a pension through their job in 2025, up from about 960 thousand in 2023, says Statistics Netherlands. The reason is the new pension law of 2024: workers now start building a pension at 18 instead of 21. All pension funds must move to the new system by 2028.",
+      "source": "CBS, NL Times",
+      "game": {
+        "type": "guess",
+        "q": "From what age do Dutch workers now start building a pension?",
+        "min": 14,
+        "max": 30,
+        "answer": 18,
+        "unit": "years"
+      },
+      "pic": "/news/days/2026-12-03/young-pension.pic"
+    },
+    {
+      "id": "sanquin-blood",
+      "cat": "NETHERLANDS",
+      "icon": "health",
+      "teaser": "Why would a blood bank throw away good blood? Sort true from false.",
+      "headline": "Blood bank throws away blood over Ozempic",
+      "summary": "The Dutch blood bank Sanquin has to throw away donated blood more often because of drugs like Ozempic, which are used for diabetes and weight loss. It happens when donors say only after giving blood that they use such a drug, about three times a month. Nobody knows yet whether the drug could harm an unborn baby, so the blood is not used. Sanquin may add a question about these drugs to its donor form.",
+      "source": "NL Times, NOS",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Sanquin is the blood bank of the Netherlands.",
+            "t": true
+          },
+          {
+            "s": "Blood from donors who use Ozempic is always fine to use.",
+            "t": false,
+            "why": "It is thrown away: the risk for an unborn baby is not known."
+          },
+          {
+            "s": "Sanquin may ask donors about these drugs on its form.",
+            "t": true
+          }
+        ]
+      },
+      "pic": "/news/days/2026-12-03/sanquin-blood.pic"
+    },
+    {
+      "id": "icecat-openai",
+      "cat": "TECH",
+      "icon": "chip",
+      "teaser": "A Dutch firm says ChatGPT used its data. Catch the product facts!",
+      "headline": "Dutch data firm sues OpenAI",
+      "summary": "Icecat, an Amsterdam company with a huge online catalogue of product information, is taking OpenAI to court. It says the maker of ChatGPT copied its product data without permission to train the chatbot. Icecat wants 155 million euros. It is one of many cases around the world about which data AI companies are allowed to use.",
+      "source": "NL Times, DutchNews",
+      "game": {
+        "type": "catch",
+        "q": "Catch what a product catalogue is full of!",
+        "good": [
+          "PHOTOS",
+          "BRAND",
+          "WEIGHT",
+          "SIZE",
+          "COLOUR",
+          "BARCODE",
+          "SPECS"
+        ],
+        "bad": [
+          "DREAMS",
+          "POEMS",
+          "WEATHER",
+          "JOKES",
+          "LULLABY"
+        ],
+        "secs": 22
+      },
+      "pic": "/news/days/2026-12-03/icecat-openai.pic"
+    }
+  ],
+  "learn": [
+    {
+      "id": "blood-cells",
+      "cat": "LEARN",
+      "icon": "health",
+      "title": "A blood cell's long journey",
+      "teaser": "Blood is in today's news. How long does one red blood cell live?",
+      "fact": "A red blood cell lives for about 120 days. In that time it goes round your body again and again, carrying oxygen from your lungs to every part of you. To replace the old ones, your bone marrow makes around two million new red blood cells every second.",
+      "game": {
+        "type": "guess",
+        "q": "How many days does a red blood cell live?",
+        "min": 1,
+        "max": 365,
+        "answer": 120,
+        "unit": "days"
+      },
+      "pic": "/news/days/2026-12-03/blood-cells.pic"
+    },
+    {
+      "id": "night-watch",
+      "cat": "LEARN",
+      "icon": "book",
+      "title": "The Night Watch got a trim",
+      "teaser": "The Rijksmuseum's most famous painting is smaller than it used to be. Why?",
+      "fact": "Rembrandt's Night Watch, the star of the Rijksmuseum, is smaller than when he painted it in 1642. In 1715 it was moved to Amsterdam's town hall, and strips were cut off on all sides so it would fit on the wall. The cut-off pieces were lost and have never been found.",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The Night Watch was painted by Rembrandt.",
+            "t": true
+          },
+          {
+            "s": "Strips were cut off so it would fit on a wall.",
+            "t": true
+          },
+          {
+            "s": "The cut-off pieces hang in the Louvre in Paris.",
+            "t": false,
+            "why": "They were lost and have never been found."
+          }
+        ]
+      },
+      "pic": "/news/days/2026-12-03/night-watch.pic"
+    },
+    {
+      "id": "saint-nicholas",
+      "cat": "LEARN",
+      "icon": "ship",
+      "title": "Sinterklaas came from Turkey",
+      "teaser": "Sinterklaas arrives from Spain, the story says. But where did he really live?",
+      "fact": "Sinterklaas, who brings Dutch children presents this Saturday evening, is based on Saint Nicholas, a bishop who lived about 1,700 years ago in the town of Myra. Myra lies in today's Turkey, not in Spain. The idea that he sails in by steamboat from Spain comes from a Dutch children's book of 1850.",
+      "game": {
+        "type": "quiz",
+        "q": "In which of today's countries was the town of Myra?",
+        "options": [
+          "Turkey",
+          "Spain",
+          "Greece",
+          "Italy"
+        ],
+        "answer": 0
+      },
+      "map": {
+        "focus": [
+          "TUR"
+        ],
+        "mark": [
+          [
+            36.26,
+            29.98,
+            "Myra"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-03/saint-nicholas.pic"
+    }
+  ],
+  "game": {
+    "name": "Shoe Night",
+    "icon": "game",
+    "how": "Tap the shoes to fill them before time runs out. Never tap a sleeping cat!",
+    "file": "/news/days/2026-12-03.js",
+    "pic": "/news/days/2026-12-03/game.pic"
+  }
+}

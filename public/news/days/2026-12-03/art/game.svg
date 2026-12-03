@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a fireplace with wooden shoes in front of it, one with a carrot -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <rect x="130" y="10" width="180" height="16" fill="#888"/>
+    <rect x="145" y="26" width="150" height="100" fill="#ccc"/>
+    <path d="M175 126 L175 70 Q220 40 265 70 L265 126 Z" fill="#333"/>
+    <path d="M205 126 Q200 100 215 88 Q212 104 225 96 Q236 110 230 126 Z" fill="#999"/>
+    <rect x="0" y="126" width="440" height="24" fill="#bbb"/>
+  </g>
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <path d="M30 128 L30 108 Q30 98 44 98 L80 98 Q92 86 108 92 L120 104 Q126 128 104 128 Z" fill="#999"/>
+    <ellipse cx="58" cy="100" rx="16" ry="5" fill="#222"/>
+    <path d="M320 128 L320 108 Q320 98 334 98 L370 98 Q382 86 398 92 L410 104 Q416 128 394 128 Z" fill="#999"/>
+    <ellipse cx="348" cy="100" rx="16" ry="5" fill="#222"/>
+    <path d="M342 100 L356 52 L364 56 L354 100 Z" fill="#777"/>
+    <path d="M356 52 L346 36 M359 53 L362 34 M361 54 L374 40" fill="none" stroke-width="3"/>
+    <rect x="40" y="62" width="34" height="30" fill="#666"/>
+    <rect x="53" y="62" width="8" height="30" fill="#eee"/>
+    <rect x="40" y="73" width="34" height="8" fill="#eee"/>
+  </g>
+  <g fill="#000"><circle cx="100" cy="30" r="3"/><circle cx="70" cy="18" r="2"/><circle cx="380" cy="22" r="3"/><circle cx="350" cy="12" r="2"/><circle cx="410" cy="50" r="2"/></g>
+</svg>

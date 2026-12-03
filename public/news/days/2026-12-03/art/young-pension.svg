@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a piggy bank and coins going in, with a growing stack -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <ellipse cx="170" cy="88" rx="80" ry="48" fill="#bbb"/>
+    <rect x="236" y="74" width="24" height="28" rx="8" fill="#999"/>
+    <path d="M130 50 L140 26 L158 44 Z" fill="#999"/>
+    <rect x="118" y="124" width="20" height="20" fill="#999"/><rect x="196" y="124" width="20" height="20" fill="#999"/>
+    <line x1="150" y1="44" x2="190" y2="44" stroke-width="6"/>
+    <circle cx="214" cy="72" r="5" fill="#000"/>
+    <ellipse cx="170" cy="16" rx="18" ry="7" fill="#777"/>
+  </g>
+  <g stroke="#000" stroke-width="3">
+    <g fill="#999">
+      <rect x="300" y="124" width="40" height="12"/><rect x="300" y="112" width="40" height="12"/>
+      <rect x="350" y="124" width="40" height="12"/><rect x="350" y="112" width="40" height="12"/><rect x="350" y="100" width="40" height="12"/><rect x="350" y="88" width="40" height="12"/>
+      <rect x="400" y="124" width="30" height="12"/><rect x="400" y="112" width="30" height="12"/><rect x="400" y="100" width="30" height="12"/><rect x="400" y="88" width="30" height="12"/><rect x="400" y="76" width="30" height="12"/><rect x="400" y="64" width="30" height="12"/>
+    </g>
+    <path d="M300 60 L400 30" fill="none" stroke-width="5"/><path d="M386 22 L408 28 L394 44 Z" fill="#000"/>
+  </g>
+  <text x="330" y="80" font-family="Georgia, serif" font-size="30" font-weight="bold" fill="#555" text-anchor="middle">18</text>
+</svg>

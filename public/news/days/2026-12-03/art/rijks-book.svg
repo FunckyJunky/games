@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- the museum's roofline and an open little book with an engraved picture -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <path d="M20 140 L20 70 L60 40 L60 20 L80 20 L80 40 L120 70 L120 140 Z" fill="#ccc"/>
+    <path d="M320 140 L320 70 L360 40 L360 20 L380 20 L380 40 L420 70 L420 140 Z" fill="#ccc"/>
+    <rect x="45" y="85" width="20" height="30" fill="#777"/><rect x="75" y="85" width="20" height="30" fill="#777"/>
+    <rect x="345" y="85" width="20" height="30" fill="#777"/><rect x="375" y="85" width="20" height="30" fill="#777"/>
+    <path d="M140 130 L220 140 L300 130 L300 30 L220 40 L140 30 Z" fill="#eee"/>
+    <line x1="220" y1="40" x2="220" y2="140"/>
+    <rect x="160" y="52" width="46" height="62" fill="#bbb"/>
+    <rect x="234" y="52" width="46" height="62" fill="#bbb"/>
+  </g>
+  <g stroke="#000" stroke-width="2" fill="none">
+    <path d="M183 62 L183 104 M170 76 Q183 64 196 76 M172 104 L194 104"/>
+    <circle cx="257" cy="72" r="10"/><path d="M244 108 Q257 80 270 108 Z"/>
+    <path d="M165 108 L200 108 M239 58 L275 58"/>
+  </g>
+</svg>

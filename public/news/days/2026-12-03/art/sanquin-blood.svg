@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a blood bag, a drop, a medicine pen and a question mark -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <path d="M60 30 L160 30 Q170 30 170 40 L170 120 Q170 136 154 136 L66 136 Q50 136 50 120 L50 40 Q50 30 60 30 Z" fill="#ddd"/>
+    <path d="M52 70 L168 70 L168 120 Q168 134 154 134 L66 134 Q52 134 52 120 Z" fill="#555"/>
+    <rect x="96" y="12" width="28" height="18" fill="#999"/>
+    <line x1="110" y1="12" x2="110" y2="2"/>
+    <path d="M220 40 Q244 74 244 96 A24 24 0 0 1 196 96 Q196 74 220 40 Z" fill="#666"/>
+    <rect x="280" y="66" width="120" height="28" rx="8" fill="#bbb"/>
+    <rect x="360" y="66" width="40" height="28" rx="8" fill="#777"/>
+    <line x1="280" y1="80" x2="262" y2="80" stroke-width="4"/>
+  </g>
+  <text x="340" y="50" font-family="Georgia, serif" font-size="44" font-weight="bold" fill="#000" text-anchor="middle">?</text>
+</svg>

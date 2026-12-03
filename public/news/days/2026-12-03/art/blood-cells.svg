@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- red blood cells (round discs with a dimple) floating along a vessel -->
+  <path d="M0 30 Q220 0 440 30 L440 130 Q220 160 0 130 Z" fill="#eee" stroke="#000" stroke-width="3"/>
+  <g stroke="#000" stroke-width="3">
+    <g fill="#777"><ellipse cx="70" cy="80" rx="34" ry="30"/><ellipse cx="190" cy="60" rx="34" ry="30"/><ellipse cx="300" cy="96" rx="34" ry="30"/><ellipse cx="390" cy="58" rx="26" ry="24"/></g>
+    <g fill="#bbb"><ellipse cx="70" cy="80" rx="14" ry="12"/><ellipse cx="190" cy="60" rx="14" ry="12"/><ellipse cx="300" cy="96" rx="14" ry="12"/><ellipse cx="390" cy="58" rx="10" ry="9"/></g>
+    <rect x="130" y="96" width="60" height="18" rx="9" fill="#555" transform="rotate(-15 160 105)"/>
+  </g>
+  <g fill="none" stroke="#000" stroke-width="2"><path d="M110 120 L140 120 M230 40 L260 40 M340 132 L370 132"/></g>
+</svg>
