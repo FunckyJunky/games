@@ -299,8 +299,8 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   (thin out / ratchet), note length (short → legato) and arps in 3rds, 4ths, 5ths, octaves or chord tones at 1/8, 1/16,
   1/16T, 1/32. Events have fractional positions and are scheduled inside the 16th step. COMMIT bakes it into the notes.
 - **New synth controls**: pitch drop `pd`/`pdt` (log drum, kalimba, marimba). New presets and kits per genre.
-- **Dubstep**: genre in `GENRES`; `GBPM` moves big rolls into each genre's tempo range (dubstep 136-150, default
-  140) and dubstep rolls pick minor, phrygian or harmonic minor. Half-time drum styles (`DST` dubstep, riddim,
+- **Dubstep**: genre in `GENRES`; `GBPM` is each genre's tempo range (dubstep 136-150, default 140), used only when
+  a mode loads; dubstep rolls pick minor, phrygian or harmonic minor. Half-time drum styles (`DST` dubstep, riddim,
   2-step), wobble/riddim/halfstep bass lines with a wobble rate per note (`genBass`), `PDUB` progressions,
   skank/whole/half chord rhythms, sound pools in `GSND`. Auto sections in dubstep cycle strip → build → drop.
 - **Mic**: SING / BEATBOX records the track length after a 1-bar count-in (ScriptProcessor capture, YIN pitch on a
@@ -320,6 +320,16 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
   at thresholds `DTH` (drums first, melody 2 last), or pin each track to A/B (`deck.force`). `srcT(i)` gives the
   track that plays; switches land on bar lines (`deckSync` in `barTick`). Melodic tracks from the other deck are
   shifted diatonically to the chord that is playing. KEEP MIX commits the blend, SUMMON B plays B with its key/BPM.
+- **Tempo lock**: no roll, morph, drift or genre change moves `S.bpm` (`makeNext`, `grooveTo`). Only the user, a
+  summoned setup and a mode load set the tempo.
+- **Modes** (SETUPS view, `MODES`, `loadMode(id)`, `S.mode`): LO-FI MODE and DUBSTEP MODE re-roll the whole jam in that
+  genre's logic (`buildMode`: tempo, swing, scale, key, kits, bass style, chord voicing, presets per track, macros,
+  auto sections, melody mix, lo-fi FX). Stopped: applied at once. Playing: lands through a transition (filter / drop)
+  with the macros gliding. Undoable. Dubstep gives every bass note a wobble speed (long notes slow, short notes fast).
+- **Lo-fi FX** (`S.lofi`, `LF0`, `LF` nodes, `applyLofi`): master → tape wow/flutter (delay with two LFOs) → warm low
+  shelf → low-pass → dust (quantizer waveshaper) and a vinyl crackle loop that plays only while the jam plays. In the
+  lo-fi mode card and in PERFORM › LO-FI FX, for any genre. New lo-fi instruments: Lo-fi Bass, Dusty Piano, Wurli,
+  Nylon Gtr, Tape Choir, Vibes, Music Box, Jazz Gtr, Muted Horn; kits Dusty and Brushes.
 - **Start clean** (SETUPS view, `cleanJam(all)`): stops playback and resets the jam to `newState()` with empty tracks
   (tonic-only chords), releasing pads, slides, blends, deck B and style changes; keeps skin, screen saver and mic
   settings. CLEAN EVERYTHING also deletes the saved setups. Both need two taps; the undo snapshot includes the setups.
