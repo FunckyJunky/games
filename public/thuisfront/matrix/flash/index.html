@@ -210,7 +210,8 @@ $('flash').onclick = async () => {
   try {
     const port = await pickPort();
     transport = new Transport(port, false);
-    loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+    // 460800: the matrix's USB chip lost the ESP32 at 921600 (it synced, then went quiet after the baud change)
+    loader = new ESPLoader({ transport, baudrate: 460800, romBaudrate: 115200, terminal });
     state('Connecting…');
     try { await loader.main(); }
     catch (e) {
