@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMOLED SCREEN · flash with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%23031208%27/%3E%3Cpath d=%27M3 8l5-4 5 4v5H3z%27 fill=%27none%27 stroke=%27%2339ff7a%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* AMOLED SCREEN · FLASH WITH CHROME: puts HOME FRONT on the Waveshare ESP32-C6-Touch-AMOLED-1.8 over USB, from Chrome
+     or Edge on a computer (Web Serial + esptool-js). The firmware is on error.blue (this folder: manifest.json + .bins,
+     written by tools/hf-c6-fwpub.sh); own builds can be dropped in instead. After flashing it can send your WiFi to the
+     board over the same cable, and show what the board prints (SERIAL LOG). */
+  :root { --bg: #031208; --card: #04170b; --line: #1b7a3c; --ink: #39ff7a; --hi: #b8ffd0; --dim: #1f9a4c; --err: #ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(57,255,122,.4); }
+  main { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+  h1 { background: var(--ink); color: var(--bg); text-shadow: none; font-weight: normal; font-size: 28px; margin: 0 -16px 12px; padding: 6px 16px; letter-spacing: .04em; }
+  .sub { color: var(--dim); margin: 0 0 10px; }
+  .card { border: 2px solid var(--line); padding: 10px 14px; margin-top: 14px; background: var(--card); }
+  h2 { font-weight: normal; font-size: 24px; margin: 0 0 6px; color: var(--hi); }
+  button, .btn { font: inherit; font-size: 24px; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); padding: 6px 16px; cursor: pointer;
+    box-shadow: 0 0 8px rgba(57,255,122,.35), inset 0 0 8px rgba(57,255,122,.3); min-height: 44px; }
+  button.big { width: 100%; font-size: 30px; padding: 10px; background: var(--ink); color: var(--bg); text-shadow: none; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible, input:focus-visible, label.drop:focus-within { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  .dim { color: var(--dim); text-shadow: none; }
+  input[type=text], input[type=password] { font: inherit; width: 100%; background: #000; color: var(--ink); border: 2px solid var(--line); padding: 6px 8px; margin: 4px 0; }
+  label.chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  label.chk input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: #39ff7a; }
+  label.drop { display: block; border: 2px dashed var(--line); padding: 10px; text-align: center; color: var(--dim); cursor: pointer; margin-top: 8px; }
+  label.drop.over { border-color: var(--ink); color: var(--ink); }
+  label.drop input { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
+  td { padding: 2px 0; border-top: 1px solid var(--line); }
+  td.r { text-align: right; white-space: nowrap; color: var(--dim); }
+  #state { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state.ok { color: var(--ink); } #state.err { color: var(--err); }
+  .bar { height: 10px; border: 1px solid var(--line); margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--dim); max-height: 260px; overflow: auto; margin-top: 8px; text-shadow: none; }
+  ol { padding-left: 22px; margin: 4px 0; } li { margin: 2px 0; }
+  a { color: var(--hi); }
+</style>
+</head>
+<body>
+<main>
+  <h1>AMOLED SCREEN · FLASH WITH CHROME</h1>
+  <p class="sub">HOME FRONT on the Waveshare <b>ESP32-C6-Touch-AMOLED-1.8</b>, over USB-C, with Chrome or Edge on a computer.
+    After this it updates itself over WiFi.</p>
+
+  <section class="card">
+    <h2>1 · USB</h2>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim" style="margin:6px 0 0">Plug the screen into this computer with a USB-C data cable, press ALLOW USB and pick
+      <i>USB JTAG/serial debug unit</i> (COMx). After the first time this page finds it by itself.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · FIRMWARE</h2>
+    <div id="fwinfo">Loading the firmware from error.blue…</div>
+    <table id="parts"></table>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="erase"> <span>ERASE EVERYTHING FIRST <span class="dim">(only for a first install or when
+      something is badly wrong: forgets its WiFi, name, photos and text)</span></span></label>
+    <label class="drop" id="drop">Own build? Drop the .bin files here
+      <input type="file" id="file" accept=".bin" multiple>
+    </label>
+    <div class="row"><button id="site" style="display:none">USE THE ONE FROM ERROR.BLUE</button></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · FLASH</h2>
+    <button class="big" id="flash" disabled>FLASH THE SCREEN</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state"></div>
+    <p class="dim">It doesn't connect? Hold BOOT on the side, press and let go of PWR (or plug the cable in while holding BOOT),
+      let go of BOOT, then FLASH again. Close the Arduino IDE's Serial Monitor first: only one program can use the port.</p>
+  </section>
+
+  <section class="card">
+    <h2>4 · WIFI <span class="dim">(optional, over the cable)</span></h2>
+    <p class="dim" style="margin:0">Saves your WiFi on the screen and joins it, no phone setup needed. Or skip this: with no WiFi
+      it makes its own WiFi <b>HOMEFRONT-XXXX</b>; join that with your phone and pick your WiFi there.</p>
+    <input type="text" id="ssid" placeholder="WIFI NAME" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="wifi">SEND WIFI TO THE SCREEN</button><button id="mon">SERIAL LOG</button><button id="info">INFO</button></div>
+    <div id="log"></div>
+  </section>
+
+  <p class="dim">Then it shows up at <a href="/thuisfront/">error.blue/thuisfront</a>. On the screen: tap = info, tap twice = turn the
+    picture, hold 3 s = WiFi setup. Only an ESP32-C6 is flashed (a different one than last time asks first).
+    Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif. The firmware is in the games repo at esp32/HomeFront.</p>
+</main>
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the C6 board's USB-C goes straight to the chip (Espressif's own USB, 0x303a); the others in case of an adapter
+const FILTERS = [{ usbVendorId: 0x303a }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }];
+const VIDS = FILTERS.map(f => f.usbVendorId);
+// where each part goes on an ESP32-C6 (Arduino's names)
+const ADDR = [[/merged/i, 0x0], [/bootloader/i, 0x0], [/partitions/i, 0x8000], [/boot_app0/i, 0xe000], [/\.bin$/i, 0x10000]];
+let parts = [], fwNote = '', fromSite = true, busy = false, askedOther = '', mon = null;
+
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
+function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
+function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
+const kb = n => (n / 1024).toFixed(0) + ' KB';
+const hex = n => '0x' + n.toString(16);
+
+function show() {
+  const tb = $('parts');
+  tb.innerHTML = '';
+  for (const p of parts) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = p.name;
+    const b = document.createElement('td'); b.className = 'r'; b.textContent = hex(p.address) + ' · ' + kb(p.data.byteLength);
+    tr.append(a, b); tb.append(tr);
+  }
+  $('fwinfo').textContent = parts.length ? fwNote : 'No firmware loaded.';
+  $('site').style.display = fromSite ? 'none' : '';
+  $('flash').disabled = busy || !parts.length;
+  document.body.dataset.fw = parts.length ? fwNote : '';
+}
+
+// ---------- the firmware on error.blue ----------
+async function loadSite() {
+  try {
+    const m = await (await fetch('manifest.json', { cache: 'no-store' })).json();
+    const got = [];
+    for (const p of m.parts) {
+      const r = await fetch(p.path + '?v=' + encodeURIComponent(m.version), { cache: 'no-store' });
+      if (!r.ok) throw new Error(p.path + ': ' + r.status);
+      got.push({ name: p.path, address: p.offset, data: await r.arrayBuffer() });
+    }
+    const app = got.find(p => p.address === 0x10000);
+    if (!app || new Uint8Array(app.data)[0] !== 0xE9) throw new Error('the firmware looks broken');
+    if (m.md5 && md5(new Uint8Array(app.data)) !== m.md5) throw new Error('the firmware did not arrive whole (md5)');
+    parts = got; fromSite = true;
+    fwNote = 'HOME FRONT v' + m.version + ' for the ESP32-C6 AMOLED (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
+    $('flash').textContent = 'FLASH HOME FRONT v' + m.version;
+    document.body.dataset.version = m.version;
+  } catch (e) {
+    parts = []; fwNote = '';
+    $('fwinfo').textContent = "Couldn't load the firmware from error.blue: " + (e.message || e);
+  }
+  show();
+}
+$('site').onclick = loadSite;
+
+async function load(files) {
+  const list = [...files].filter(f => /\.bin$/i.test(f.name));
+  if (!list.length) { state('Those are not .bin files.', 'err'); return; }
+  const got = [];
+  for (const f of list) {
+    const address = ADDR.find(([re]) => re.test(f.name))[1];
+    const data = await f.arrayBuffer();
+    if (address === 0x10000 && new Uint8Array(data)[0] !== 0xE9) { state(f.name + " doesn't look like ESP32 firmware.", 'err'); return; }
+    got.push({ name: f.name, address, data });
+  }
+  const merged = got.filter(p => /merged/i.test(p.name)), rest = got.filter(p => !/merged/i.test(p.name));
+  parts = (rest.length ? rest : merged.slice(0, 1)).sort((a, b) => a.address - b.address);
+  fromSite = false;
+  fwNote = 'Own build: ' + parts.map(p => p.name).join(', ');
+  $('flash').textContent = 'FLASH THE SCREEN';
+  show();
+  state('Firmware loaded. Press FLASH.', 'ok');
+}
+$('file').onchange = e => { if (e.target.files.length) load(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); load(e.dataTransfer.files); });
+
+// ---------- USB ----------
+async function ports() {
+  if (!('serial' in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter(p => VIDS.includes(p.getInfo().usbVendorId));
+}
+async function showAllowed() {
+  const ps = await ports();
+  $('allowed').textContent = ps.length ? 'USB OK · this page may use ' + ps.length + ' port' + (ps.length > 1 ? 's' : '') : 'Not allowed yet.';
+  $('allow').textContent = ps.length ? 'ALLOW ANOTHER PORT' : 'ALLOW USB';
+}
+if (!('serial' in navigator)) {
+  state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
+  for (const b of ['allow', 'wifi', 'mon', 'info']) $(b).disabled = true;
+} else {
+  navigator.serial.addEventListener('connect', showAllowed);
+  navigator.serial.addEventListener('disconnect', showAllowed);
+}
+showAllowed();
+$('allow').onclick = async () => {
+  try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the screen (USB JTAG/serial, COMx).' : String(e.message || e), 'err'); }
+  showAllowed();
+};
+async function pickPort() {
+  const ps = await ports();
+  if (!ps.length) return navigator.serial.requestPort({ filters: FILTERS });
+  let want = null;
+  try { want = JSON.parse(localStorage.getItem('c6Port') || 'null'); } catch (_) {}
+  const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
+  return same || ps.find(p => p.getInfo().usbVendorId === 0x303a) || ps[ps.length - 1];
+}
+
+// ---------- SERIAL: what the board prints, and lines to it ----------
+async function monStop() {
+  if (!mon) return;
+  const m = mon; mon = null;
+  try { await m.reader.cancel(); } catch (_) {}
+  try { m.reader.releaseLock(); } catch (_) {}
+  try { await m.port.close(); } catch (_) {}
+  $('mon').textContent = 'SERIAL LOG';
+}
+async function monStart() {
+  if (mon) return mon;
+  const port = await pickPort();
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (_) {}   // (don't reset the chip)
+  const reader = port.readable.getReader();
+  mon = { port, reader };
+  $('mon').textContent = 'STOP LOG';
+  (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const l of lines) log(l.replace(/\r$/, ''));
+      }
+    } catch (_) {}
+  })();
+  return mon;
+}
+async function sendLine(s) {
+  const m = await monStart();
+  const w = m.port.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(s + '\n')); } finally { w.releaseLock(); }
+}
+$('mon').onclick = async () => {
+  if (busy) return;
+  try { if (mon) await monStop(); else { await monStart(); log('--- serial log (115200) ---'); } }
+  catch (e) { state(/open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close the Arduino IDE Serial Monitor.' : String(e.message || e), 'err'); }
+};
+$('info').onclick = async () => { if (busy) return; try { await sendLine('INFO'); } catch (e) { state(String(e.message || e), 'err'); } };
+$('wifi').onclick = async () => {
+  if (busy) return;
+  const s = $('ssid').value.trim(), p = $('pass').value;
+  if (!s) { state('Type the WiFi name first.', 'err'); $('ssid').focus(); return; }
+  if (/[\t\n]/.test(s + p)) { state('No tabs or new lines in the name or password, please.', 'err'); return; }
+  try {
+    await sendLine('WIFI ' + s + '\t' + p);
+    state('WiFi sent. The screen joins it now and says CONNECTED (the log below shows it).', 'ok');
+  } catch (e) { state(String(e.message || e), 'err'); }
+};
+
+// ---------- FLASH ----------
+$('flash').onclick = async () => {
+  if (busy || !parts.length) return;
+  busy = true; show(); $('log').textContent = ''; bar(0);
+  await monStop();
+  let transport = null, loader = null, ok = false;
+  try {
+    const port = await pickPort();
+    transport = new Transport(port, false);
+    loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+    state('Connecting…');
+    try { await loader.main(); }
+    catch (e) {
+      throw new Error(/open|busy|access|lock/i.test(String(e))
+        ? 'The port is busy. Close the Arduino IDE Serial Monitor (or anything else using the screen) and try again.'
+        : "Can't reach the screen: " + (e.message || e) + '. Hold BOOT, press and let go of PWR, let go of BOOT, then FLASH again.');
+    }
+    const chip = loader.chip.CHIP_NAME || '';
+    let mac = '';
+    try { mac = await loader.chip.readMac(loader); } catch (_) {}
+    log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+    if (chip !== 'ESP32-C6') throw new Error('That is an ' + (chip || 'unknown chip') + ', not the AMOLED screen (an ESP32-C6). Nothing was written.');
+    const known = localStorage.getItem('c6Mac');
+    if (known && mac && known !== mac && askedOther !== mac) {
+      askedOther = mac;
+      throw new Error('This is a different ESP32-C6 (' + mac + ') than the one flashed last time (' + known + '). Nothing was written. ' +
+        'Press FLASH again to flash this one anyway.');
+    }
+    const sum = parts.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    if ($('erase').checked) { state('Erasing everything (about 30 s)…'); await loader.eraseFlash(); log('Erased.'); }
+    await loader.writeFlash({
+      fileArray: parts.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => {
+        const before = parts.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + parts[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (parts.length > 1 ? ' (part ' + (i + 1) + '/' + parts.length + ')' : ''));
+      },
+      calculateMD5Hash: data => md5(data),
+    });
+    bar(1);
+    if (mac) localStorage.setItem('c6Mac', mac);
+    const info = port.getInfo();
+    localStorage.setItem('c6Port', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+    $('erase').checked = false;
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The screen restarts now.', 'ok');
+    document.body.dataset.flashed = String(Date.now());
+    ok = true;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the screen (USB JTAG/serial, COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    if (loader) { try { await loader.after('hard_reset'); } catch (_) {} }
+    if (transport) { try { await transport.disconnect(); } catch (_) {} }
+    busy = false; show();
+  }
+  if (ok) {                                       // show what it says while it starts (the USB port comes back after the restart)
+    await sleep(2500);
+    try { await monStart(); log('--- the screen starts ---'); } catch (_) {}
+  }
+};
+
+loadSite();
+</script>
+</body>
+</html>

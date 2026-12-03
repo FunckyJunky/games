@@ -393,7 +393,7 @@ function drawStrip() {
   for (const c of strip.children) {
     const d = devices.find((x) => x.id === c.dataset.id);
     c.querySelector('.lk').hidden = !(d && d.locked);
-    if (!d) { c.querySelector('.nm').textContent = '+ ADD SCREEN'; c.querySelector('.st').textContent = 'ESP32-S3 OR ANY BROWSER'; continue; }
+    if (!d) { c.querySelector('.nm').textContent = '+ ADD SCREEN'; c.querySelector('.st').textContent = 'ESP32 BOARD OR ANY BROWSER'; continue; }
     c.querySelector('.nm').textContent = d.name || d.id;
     c.querySelector('.st').innerHTML = d.online
       ? `<span class="on">&#9679; ONLINE</span> · ${d.screen ? (d.app ? esc(d.app.toUpperCase()) : 'IDLE') : 'SCREEN OFF'}`
@@ -460,7 +460,8 @@ function drawPanel() {
     return;
   }
   openCtl(d.id);
-  const kind = d.mx ? 'LED MATRIX' : d.kind === 'web' ? 'BROWSER SCREEN' : 'ESP32-S3 BOARD';
+  const amoled = d.hw === 'c6-amoled-1.8';
+  const kind = d.mx ? 'LED MATRIX' : d.kind === 'web' ? 'BROWSER SCREEN' : amoled ? 'ESP32-C6 AMOLED' : 'ESP32-S3 BOARD';
   const info = [d.id, kind, d.ver && (/^\d/.test(d.ver) ? 'v' + d.ver : d.ver), d.wifi && 'WIFI ' + d.wifi, d.rssi ? d.rssi + ' dBm' : '', d.ip].filter(Boolean).map(esc).join(' · ');
   if (d.locked && ctl.auth !== 'ok') {           // it has a password, and this browser doesn't know it (yet)
     const wait = ctl.auth === 'wait';
@@ -484,7 +485,12 @@ function drawPanel() {
     <div class="panel"><p class="small dimt">On a computer with Chrome or Edge: plug the matrix in with USB and flash it there, no Arduino IDE upload.</p>
       <div class="row"><a class="btn" href="/thuisfront/matrix/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>`
     : d.ver === 'LED-16x16' ? `<div class="h">ON THE MATRIX ITSELF</div><div class="panel"><p>FIREPLACE, MUSIC STUDIO AND GAMES &amp; ART COME HERE.</p>
-      <p class="small dimt">The matrix needs its new firmware for that (upload the sketch once more with the Arduino IDE).</p></div>` : ''}
+      <p class="small dimt">The matrix needs its new firmware for that (upload the sketch once more with the Arduino IDE).</p></div>`
+    : amoled ? `<div class="h">ON THE SCREEN ITSELF</div>
+    <div class="panel"><p class="small dimt">TAP = info (FOX: the fox goes where you tap) · TAP TWICE = turn the picture a quarter · HOLD 3 S = WiFi setup.</p></div>
+    <div class="h">NEW FIRMWARE</div>
+    <div class="panel"><p class="small dimt">It updates itself over WiFi. With a cable: Chrome or Edge on a computer, plug it in with USB-C.</p>
+      <div class="row"><a class="btn" href="/thuisfront/amoled/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>` : ''}
     ${d.online ? '' : '<p class="dimt small">THE SCREEN IS OFFLINE. IT GETS NEW ORDERS WHEN IT IS BACK.</p>'}
     <div class="row">${d.online ? `<button class="btn" id="pwB">${d.screen ? 'SCREEN OFF' : 'SCREEN ON'}</button>` : ''}
       <button class="btn${d.fx === 0 ? '' : ' on'}" id="fxB">${d.fx === 0 ? 'EFFECTS: OFF' : 'EFFECTS: ON'}</button>
@@ -493,7 +499,7 @@ function drawPanel() {
     <div class="row"><button class="btn${d.locked ? ' on' : ''}" id="pwdB">${d.locked ? 'PASSWORD: ON' : 'PASSWORD: OFF'}</button></div>
     ${d.kind === 'esp' && d.fwNew ? (d.ota
       ? `<div class="row"><button class="btn" id="otaB" ${d.online ? '' : 'disabled'}>UPDATE FIRMWARE TO v${esc(d.fwNew)}</button></div><p class="dimt small">Over WiFi, no cable. It also does this by itself when it connects.</p>`
-      : `<p class="dimt small">FIRMWARE v${esc(d.ver)} CAN'T UPDATE OVER WIFI YET. Put v${esc(d.fwNew)} on it once with a cable (error.blue/thuisfront/flash); after that it updates itself.</p>`) : ''}`;
+      : `<p class="dimt small">FIRMWARE v${esc(d.ver)} CAN'T UPDATE OVER WIFI YET. Put v${esc(d.fwNew)} on it once with a cable (error.blue/thuisfront/${amoled ? 'amoled/' : ''}flash); after that it updates itself.</p>`) : ''}`;
   if ($('otaB')) $('otaB').onclick = () => { ctl.send({ t: 'ota' }); $('otaB').disabled = true; $('otaB').textContent = 'UPDATING...'; };
   $('pwdB').onclick = () => pwModal(d);
   if ($('npSet')) $('npSet').onclick = () => pwModal(d);
@@ -562,7 +568,9 @@ function pwModal(d) {
 function addInfo() {
   modal(`<h2>ADD A SCREEN</h2>
     <p><b>ESP32-S3 BOARD</b> (the 1.47" screen board, like pocket.DOS)</p>
-    <p class="small">1. Put the HomeFront firmware on it (esp32/HomeFront in the games repo).<br>2. On first start it makes its own WiFi <b>HOMEFRONT-XXXX</b>. Join it with your phone, a setup page opens (or go to 192.168.4.1), pick your WiFi.<br>3. It says CONNECTED for 3 seconds, then shows up here.</p>
+    <p class="small">1. Put the HomeFront firmware on it: Chrome or Edge on a computer, <b>error.blue/thuisfront/flash</b>.<br>2. On first start it makes its own WiFi <b>HOMEFRONT-XXXX</b>. Join it with your phone, a setup page opens (or go to 192.168.4.1), pick your WiFi.<br>3. It says CONNECTED for 3 seconds, then shows up here.</p>
+    <p><b>ESP32-C6 AMOLED</b> (Waveshare ESP32-C6-Touch-AMOLED-1.8, the touch screen)</p>
+    <p class="small">The same, with its own flasher: <b>error.blue/thuisfront/amoled/flash</b>. Tap it for info, tap twice to turn the picture.</p>
     <p><b>ANY BROWSER</b> (computer, tablet, old phone)</p>
     <p class="small">Open <b>error.blue/thuisfront/dev</b> and leave it open. Tap it for the name and home code.</p>
     <div class="row"><a class="btn big" href="/thuisfront/dev/" target="_blank" style="text-decoration:none;color:inherit">OPEN A SCREEN HERE</a><button class="btn" id="adX">CLOSE</button></div>`);
@@ -583,11 +591,14 @@ function boxE(cx, cy, cz, sx, sy, sz, out) {
 }
 function model(d, t) {
   const seg = [], scr = [];              // scr: lines on the screen, in screen units 0-1
-  const web = d && d.kind === 'web';
+  const web = d && d.kind === 'web', amoled = d && d.hw === 'c6-amoled-1.8';
   let S;                                 // the screen rectangle in 3D: x0, y0, x1, y1, z
   if (web) {
     boxE(0, 1.5, 0, 4.6, 2.9, 0.22, seg); boxE(0, -0.25, 0.2, 0.5, 0.8, 0.2, seg); boxE(0, -0.7, 0.2, 2.2, 0.12, 1.2, seg);
     S = [-2.05, 0.3, 2.05, 2.7, -0.12];
+  } else if (amoled) {                   // the C6 AMOLED: a thick little case, the screen almost edge to edge
+    boxE(0, 1.3, 0, 3.9, 3.1, 0.7, seg); boxE(2.0, 1.95, 0, 0.12, 0.45, 0.3, seg);
+    S = [-1.7, 0.0, 1.7, 2.6, -0.36];
   } else {
     boxE(0, 1.2, 0, 4.4, 2.4, 0.3, seg); boxE(-2.55, 1.2, 0, 0.8, 1.1, 0.4, seg); boxE(1.95, 0.35, -0.2, 0.22, 0.22, 0.12, seg);
     S = [-1.85, 0.3, 1.6, 2.1, -0.16];

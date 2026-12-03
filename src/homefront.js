@@ -13,8 +13,10 @@
 // until it sends {t:"auth", key} with a key it got before, or {t:"auth", pw} with the password.
 //
 // Everything lives in one Durable Object ("main"). Protocol (all numbers little-endian):
-//   device -> server   {t:"hi", id, name, kind, ver, wifi, ip, rssi, home, tb, rev}   once, after connecting
-//                      {t:"ping", rssi, fps, heap, psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
+//   device -> server   {t:"hi", id, name, kind, ver, wifi, ip, rssi, home, tb, rev, hw}   once, after connecting
+//                      (hw = which board: "s3-lcd-1.47" or none = the ESP32-S3 1.47", "c6-amoled-1.8" = the ESP32-C6
+//                      AMOLED with touch; each gets only its own firmware over WiFi)
+//                      {t:"ping", rssi, fps, heap, minheap (bytes free now / lowest), psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
 //   server -> device   {t:"state", state}                                           whenever it changes
@@ -58,6 +60,16 @@ function animOk(u8) {
   return o === u8.length;
 }
 import { FIRMWARE } from "./hf_firmware.js";
+import { FIRMWARE_C6 } from "./hf_firmware_c6.js";
+
+// the firmware for this board (null = none from here): the S3 1.47" (no hw: older firmware) or the C6 AMOLED
+const HW_RE = /^[a-z0-9.-]{1,24}$/;
+function fwFor(d) {
+  if (!d || d.kind !== "esp") return null;
+  if (!d.hw || d.hw === "s3-lcd-1.47") return FIRMWARE;
+  if (d.hw === "c6-amoled-1.8") return FIRMWARE_C6;
+  return null;
+}
 
 // "1.10" > "1.9": compare version numbers part by part
 function newer(a, b) {
@@ -339,9 +351,10 @@ export class HomeFront extends DurableObject {
     const s = await this.state(id);
     return {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
-      fps: a.fps || 0, psram: a.psram || 0, anim: a.anim || 0, lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
+      fps: a.fps || 0, psram: a.psram || 0, heap: a.heap || 0, minheap: a.minheap || 0, anim: a.anim || 0, hw: d.hw || "", lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
-      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, fwNew: d.kind === "esp" && newer(FIRMWARE.ver, d.ver) ? FIRMWARE.ver : "",
+      ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, touch: !!d.touch,
+      fwNew: fwFor(d) && newer(fwFor(d).ver, d.ver) ? fwFor(d).ver : "",
     };
   }
   async pushState(id, alsoText, alsoPhoto) {
@@ -461,6 +474,8 @@ export class HomeFront extends DurableObject {
       d.ota = m.ota ? 1 : 0;
       d.imu = m.imu ? 1 : 0;                    // a board with a motion sensor (CLOCK: on when moved)
       d.mx = m.mx ? 1 : 0;                      // an LED MATRIX: its own pages work through here (req / res)
+      d.hw = HW_RE.test(String(m.hw || "")) ? String(m.hw) : "";   // which board (firmware updates pick by it)
+      d.touch = m.touch ? 1 : 0;                // a touch screen (the C6 AMOLED)
       await this.saveDev(d);
       ws.serializeAttachment({ ...a, seen: now, rssi: d.rssi, fps: 0 });
       this.flow.delete(id);
@@ -470,7 +485,7 @@ export class HomeFront extends DurableObject {
       if (s.comm.tb && m.tb !== s.comm.tb) { const t = await this.loadText(id); if (t && t.tb === s.comm.tb) this.send(ws, t.data); }
       if (s.comm.pb && m.pb !== s.comm.pb) { const p = await this.loadPhoto(id); if (p && p.tb === s.comm.pb) this.send(ws, p.data); }
       this.send(ws, { t: "state", state: { ...s, name: d.name } });
-      if (m.ota) this.offerFirmware(id, ws, m.otafail === FIRMWARE.ver ? 60 * 60000 : 10 * 60000);
+      if (m.ota) { const fw = fwFor(d); this.offerFirmware(id, ws, fw && m.otafail === fw.ver ? 60 * 60000 : 10 * 60000); }
       this.watchTell(id);
       this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
       return;
@@ -478,6 +493,7 @@ export class HomeFront extends DurableObject {
     if (m.t === "ping") {
       const wasOn = this.online(id);
       ws.serializeAttachment({ ...a, seen: now, rssi: int(m.rssi, -120, 0, a.rssi || 0), fps: int(m.fps, 0, 99, 0), psram: int(m.psram, 0, 65535, 0), anim: int(m.anim, 0, 64, 0),
+        heap: int(m.heap, 0, 99999999, 0), minheap: int(m.minheap, 0, 99999999, 0),
         lt: /^\d\d:\d\d$/.test(String(m.lt || "")) ? m.lt : "", tz: /^[A-Za-z0-9,.:\/+<>-]{0,60}$/.test(String(m.tz || "")) ? String(m.tz || "") : "" });
       const d = await this.dev(id);
       if (d && now - (d.seen || 0) > 5 * 60 * 1000) { d.seen = now; await this.saveDev(d); }   // "last seen", now and then
@@ -515,11 +531,12 @@ export class HomeFront extends DurableObject {
   // a board with older firmware that can update over WiFi: tell it where the new one is (not more often than "every" ms)
   offerFirmware(id, ws, every) {
     const d = this.devs.get(id);
-    if (!ws || !d || d.kind !== "esp" || !d.ota || !newer(FIRMWARE.ver, d.ver)) return false;
+    const fw = fwFor(d);
+    if (!ws || !d || !fw || !fw.size || !d.ota || !newer(fw.ver, d.ver)) return false;
     const now = Date.now();
     if (now - (this.otaAt.get(id) || 0) < every) return false;
     this.otaAt.set(id, now);
-    this.send(ws, { t: "ota", ver: FIRMWARE.ver, url: FIRMWARE.path, size: FIRMWARE.size, md5: FIRMWARE.md5 });
+    this.send(ws, { t: "ota", ver: fw.ver, url: fw.path, size: fw.size, md5: fw.md5 });
     return true;
   }
 

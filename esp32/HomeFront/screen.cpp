@@ -3,6 +3,7 @@
 #include "screen.h"
 #include "font8x8.h"
 #include "config.h"
+#include "mem.h"
 #include <math.h>
 
 #define W LCD_W
@@ -53,7 +54,7 @@ static void setVideoRamp(int pal) {
 
 void scrBegin() {
   FB = (uint8_t*)heap_caps_malloc(W * H, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  if (!FB) FB = (uint8_t*)ps_malloc(W * H);
+  if (!FB) FB = (uint8_t*)hfMalloc(W * H);
   rowTmp = (uint8_t*)malloc(W);
   memset(FB, IX_BLACK, W * H);
   float c[3];
@@ -175,6 +176,7 @@ struct Rng {                      // mulberry32, the same numbers as the web pag
 };
 
 // ---------------- text pictures ----------------
+#if !HF_C6                        // (the C6 board keeps big ones in the flash: media_c6.cpp)
 TextPic* textDecode(const uint8_t* d, size_t len) {
   if (len < 16 || memcmp(d, "HFT1", 4)) return nullptr;
   auto u16 = [&](size_t o) { return (uint16_t)(d[o] | (d[o + 1] << 8)); };
@@ -184,12 +186,12 @@ TextPic* textDecode(const uint8_t* d, size_t len) {
   size_t o = 16;
   if (t->n) {
     if (o + (size_t)t->n * 8 > len) t->n = (len - o) / 8;
-    t->boxes = (uint16_t*)ps_malloc(t->n * 8);
+    t->boxes = (uint16_t*)hfMalloc(t->n * 8);
     for (int i = 0; i < t->n * 4; i++) t->boxes[i] = u16(o + i * 2);
     o += t->n * 8;
   }
   size_t total = (size_t)t->w * t->h, p = 0;
-  t->px = (uint8_t*)ps_malloc(total);
+  t->px = (uint8_t*)hfMalloc(total);
   if (!t->px) { textFree(t); return nullptr; }
   while (o < len && p < total) {
     uint8_t b = d[o++], v = b & 15;
@@ -207,6 +209,7 @@ void textFree(TextPic* t) {
   free(t->boxes); free(t->px);
   delete t;
 }
+#endif
 static void blit(const TextPic* t, int dx, int dy, int sx = 0, int sy = 0, int sw = -1, int sh = -1) {
   if (sw < 0) sw = t->w;
   if (sh < 0) sh = t->h;

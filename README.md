@@ -956,8 +956,17 @@ ERROR-CHAT shows `[WATCH NAME]` in its TAP list and draws the pictures with `img
 ## Home Front (error.blue/thuisfront)
 
 Screens at home that show one web app, controlled from a phone. In ERROR-DOS under APPS.
-- **A screen** is an ESP32-S3 1.47" board with the HomeFront firmware (esp32/HomeFront), or any browser at
-  error.blue/thuisfront/dev (tap it for name and home code). Its id is `HF-XXXXXX` (board) or `WEB-XXXXXX` (browser).
+- **A screen** is an ESP32-S3 1.47" board or a Waveshare ESP32-C6-Touch-AMOLED-1.8 with the HomeFront firmware
+  (esp32/HomeFront), or any browser at error.blue/thuisfront/dev (tap it for name and home code). Its id is `HF-XXXXXX`
+  (board) or `WEB-XXXXXX` (browser).
+- **The C6 AMOLED** (from firmware 1.14, `hw:"c6-amoled-1.8"` in its hello, `touch:1`): flash it with Chrome at
+  **error.blue/thuisfront/amoled/flash** (Web Serial + esptool-js from /cube/flash; the firmware is hosted in that folder,
+  written by tools/hf-c6-fwpub.sh; it can also send the WiFi over USB and show the serial log). The server offers each
+  board only its own firmware: `fwFor(dev)` = src/hf_firmware.js for the S3 (no hw = an older S3), src/hf_firmware_c6.js
+  for the C6. It shows the same 320x172 picture bigger on its 368x448 AMOLED, turned any of 4 ways (tap twice), with a
+  burn-in nudge; tap = info, in FOX the fox goes where you tap. No PSRAM: photos / GIFs / texts live in its flash. Details
+  in esp32/HomeFront/README.md. In the phone app it is an "ESP32-C6 AMOLED" with its own 3D case and a FLASH WITH CHROME
+  button.
 - **error.blue/thuisfront**: the screens in a 3D carousel (swipe sideways), pick one, send it a web app.
   An optional HOME CODE (set on the screen) hides screens from phones without the same code.
 - **Password per screen**: a new screen asks "SET PASSWORD / NO PASSWORD" in its panel (later: PASSWORD: ON/OFF).

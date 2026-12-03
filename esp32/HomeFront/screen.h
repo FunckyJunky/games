@@ -12,14 +12,15 @@ enum Anim : uint8_t { A_STATIC, A_SCROLL, A_RISE, A_TYPE, A_BLINK, A_WAVE, A_GLI
 enum Mode : uint8_t { M_TEXT, M_VIDEO, M_BOTH, M_PHOTO };
 #define NOFILTER 4                // vpal / ppal 4 = no filter, real colours
 
-struct TextPic {                 // HFT1, unpacked: one byte per pixel (level 0-15), in PSRAM
+struct TextPic {                 // HFT1, unpacked: one byte per pixel (level 0-15), in PSRAM (C6: memory or flash)
   uint16_t w = 0, h = 0;
   int16_t x = 0, y = 0;
   uint16_t n = 0;
   uint16_t* boxes = nullptr;     // n x (x, y, w, h)
   uint8_t* px = nullptr;
+  uint8_t where = 0;             // C6: 0 = px in memory, 1 / 2 = in the flash region PX0 / PX1 (media.h)
 };
-TextPic* textDecode(const uint8_t* d, size_t len);   // nullptr if broken
+TextPic* textDecode(const uint8_t* d, size_t len);   // nullptr if broken (C6: in media_c6.cpp)
 void textFree(TextPic* t);
 
 enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX };

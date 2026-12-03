@@ -44,6 +44,7 @@ struct FoxSim {                   // as foxNew() in fox.js
 void foxStep(FoxSim& S, const float* f, const float* w, float dt);
 // TAP: go to that spot on the floor (style 1-4, 0 = pick one); IDLE: do a trick now (1-9, 0 = pick one)
 void foxGo(FoxSim& S, float x, float z, int style = 0);
+void foxFloorAt(float sx, float sy, float* x, float* z);   // a tap on the screen (320x172) -> that spot on the floor
 void foxAct(FoxSim& S, int force = 0);
 extern float (*foxRnd)();         // tests: a random 0..1 of their own (nullptr: the hardware's)
 // CENTRE (as foxZero in fox.js): turn the "up" felt then to straight up, and take the resting gyro off

@@ -1,15 +1,20 @@
 // HOME FRONT: a screen at home that shows one web app from error.blue, controlled from a phone at
-// error.blue/thuisfront. Board: ESP32-S3-LCD-1.47 (or 1.47B), the same board as pocket.DOS.
+// error.blue/thuisfront. Boards: ESP32-S3-LCD-1.47 (or 1.47B), the same board as pocket.DOS; or the
+// ESP32-C6-Touch-AMOLED-1.8 (the build picks by chip: config.h).
 //
 //  - No WiFi yet (or none of the saved ones found): it makes the open WiFi HOMEFRONT-XXXX with a setup page
 //    at http://192.168.4.1 where you pick your WiFi. It remembers up to 8 networks.
 //  - Connected: it says CONNECTED for 3 seconds, then loads its web app from error.blue/thuisfront/dev.
 //  - It remembers the last web app and its settings, and shows them again after a restart, also offline.
 //  - BOOT button: press = info (name, WiFi, IP), hold 3 s = open the setup WiFi.
+//  - C6 AMOLED: tap the screen = info (FOX: the fox goes there), tap twice = turn the picture a quarter,
+//    hold 3 s = open the setup WiFi.
 //
 // Arduino IDE: board "ESP32S3 Dev Module", USB CDC On Boot: Enabled,
 // Partition Scheme: Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS) (two app slots: from 1.4 it updates itself over WiFi),
 // PSRAM: OPI PSRAM. Libraries: ArduinoJson 7. Or put it on from the browser: error.blue/thuisfront/flash
+// C6 AMOLED: board "ESP32C6 Dev Module", USB CDC On Boot: Enabled, Flash Size: 16MB, Partition Scheme: Minimal SPIFFS
+// (photos and texts use the flash after the partitions: media.h). Or from the browser: error.blue/thuisfront/amoled/flash
 #include <Arduino.h>
 #include <WiFi.h>
 #include <LittleFS.h>
@@ -21,6 +26,10 @@
 #include "screen.h"
 #include "hf.h"
 #include "motion.h"
+#if HF_C6
+#include "touch.h"
+#include "media.h"
+#endif
 
 static ScreenInfo info;
 static uint32_t bootUntil = 0, infoUntil = 0, lastFrame = 0, t0Text = 0, frames = 0, fpsAt = 0, setupForcedAt = 0;
@@ -34,7 +43,9 @@ static void led(uint8_t r, uint8_t g, uint8_t b) {
   int v = r << 16 | g << 8 | b;
   if (v == lastLed) return;
   lastLed = v;
+#if PIN_RGB >= 0
   rgbLedWrite(PIN_RGB, r, g, b);
+#endif
 }
 
 static void button(uint32_t now) {
@@ -52,8 +63,110 @@ static void button(uint32_t now) {
   }
 }
 
+#if HF_C6
+// ---------------- the touch screen ----------------
+static uint32_t tapAt = 0;
+static int tapX = 0, tapY = 0;
+static void singleTap(uint32_t now) {
+  if (lastBl == 0) return;                       // the screen was dark: the touch only woke it
+  int fx, fy;
+  bool fox = false;
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  if (G.haveState && G.st.app == APP_FOX && G.st.screen && lcdToFb(tapX, tapY, &fx, &fy)) {   // FOX: go there
+    foxFloorAt(fx, fy, &G.foxGoX, &G.foxGoZ); G.foxGoNew = true; fox = true;
+  }
+  xSemaphoreGive(G.lock);
+  if (!fox) infoUntil = infoUntil > now ? 0 : now + 6000;
+}
+static void touch(uint32_t now) {
+  static bool was = false, held = false, moved = false;
+  static uint32_t downAt = 0;
+  static int sx = 0, sy = 0;
+  int x, y;
+  bool d = touchRead(&x, &y);
+  if (d) G.touchAt = now;
+  if (d && !was) { downAt = now; sx = x; sy = y; held = moved = false; }
+  if (d) {
+    if (abs(x - sx) > 30 || abs(y - sy) > 30) moved = true;
+    if (!held && !moved && now - downAt > 3000) {
+      held = true; G.wantSetup = true; setupForcedAt = now; infoUntil = 0; tapAt = 0;
+      Serial.println("TOUCH: setup WiFi");
+    }
+  }
+  if (!d && was && !held && !moved && now - downAt < 600) {
+    if (tapAt && now - tapAt < 350) {            // a second tap: turn the picture a quarter
+      tapAt = 0; infoUntil = 0;
+      int t = (lcdTurnNow() + 1) & 3;
+      prefSet("turn", String(t)); lcdTurn(t);
+    } else { tapAt = now; tapX = sx; tapY = sy; }
+  }
+  if (tapAt && now - tapAt >= 350) { tapAt = 0; singleTap(now); }   // no second tap came
+  was = d;
+}
+
+// COMM's colour picture: the photo, or the GIF's frame for this moment, decoded into G.big when it isn't there yet
+// (under the lock: the network task doesn't change the photo meanwhile); video frames the network task put there.
+static uint32_t planeVer = 0;
+static int planeFrame = -1, planePal = -1;
+static bool planeOk = false;
+static void c6Media(const CommSet& c, uint32_t now, Media& md) {
+  md = Media();
+  if (!G.big) return;
+  if (c.mode == M_PHOTO) {
+    if (!G.pfN) return;
+    int i = 0;
+    if (G.pfN > 1 && G.pfTotal) {                // a GIF: the frame for now (it plays also with effects off)
+      uint32_t t = (now - G.pfT0) % G.pfTotal;
+      while (i < G.pfN - 1 && t >= G.pf[i].delay) { t -= G.pf[i].delay; i++; }
+    }
+    if (G.bigUse != BIG_PIC || planeVer != G.pfVer || planeFrame != i || planePal != c.ppal) {
+      planeVer = G.pfVer; planeFrame = i; planePal = c.ppal;
+      planeOk = jpegToBig(G.pf[i].jpg, G.pf[i].len, c.ppal);
+      G.bigUse = BIG_PIC;
+    }
+    if (planeOk) md.photo = (const uint16_t*)G.big;
+  } else if (c.mode == M_VIDEO || c.mode == M_BOTH) {
+    if (G.bigUse == BIG_GREY) { md.gray = G.big; md.fw = G.fw; md.fh = G.fh; md.grayAt = G.frameAt; }
+    else if (G.bigUse == BIG_VIDEO) { md.color = (const uint16_t*)G.big; md.colorAt = G.colorAt; }
+  }
+}
+// the FOX draws its triangles in G.big (COMM's picture isn't needed meanwhile)
+uint8_t* foxScratch(size_t n) {
+  if (!G.big || n > (size_t)LCD_W * LCD_H) return nullptr;
+  G.bigUse = BIG_FOX;
+  return G.big;
+}
+#endif
+
+// USB: a line "WIFI name<TAB>password" saves that WiFi and joins it (the Chrome flasher sends it after flashing);
+// "INFO" prints how the board is doing
+static void serialCmd() {
+  static char line[160];
+  static int n = 0;
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') { if (n < (int)sizeof(line) - 1) line[n++] = (char)c; continue; }
+    line[n] = 0; n = 0;
+    if (!strncmp(line, "WIFI ", 5)) {
+      char* ss = line + 5;
+      char* pw = strchr(ss, '\t');
+      if (pw) *pw++ = 0; else pw = (char*)"";
+      if (*ss && strlen(ss) <= 32 && strlen(pw) <= 64) { netJoin(ss, pw); Serial.printf("WIFI: saved %s, joining it\n", ss); }
+      else Serial.println("WIFI: that name or password is too long");
+    } else if (!strcmp(line, "INFO")) {
+      Serial.printf("INFO: %s v%s %s, WiFi %s %s, error.blue %s, heap %u KB (lowest %u KB), %d fps\n", G.id, HF_VERSION, HF_HW,
+                    G.staUp ? G.wifi : "-", G.staUp ? G.ip : "", G.wsUp ? "online" : "offline", (unsigned)(ESP.getFreeHeap() >> 10),
+                    (unsigned)(ESP.getMinFreeHeap() >> 10), G.renderFps);
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
+#if HF_C6
+  Serial.setTxTimeoutMs(0);                      // USB plugged in but nobody reading: don't wait (one core only)
+#endif
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   G.lock = xSemaphoreCreateMutex();
   uint8_t mac[6];
@@ -66,19 +179,38 @@ void setup() {
   const char* whyS = why >= 0 && why < 16 ? WHY[why] : "UNKNOWN";
   Serial.printf("\nHOME FRONT %s  %s  (start: %s, flash %u MB)\n", HF_VERSION, G.id, whyS, (unsigned)(ESP.getFlashChipSize() >> 20));
 
+#if HF_C6
+  lcdBegin(prefTurn());                          // (starts I2C: touch, motion sensor, IO expander)
+  G.imu = motionBegin();
+  bool tp = touchBegin();
+  scrBegin();
+  G.big = (uint8_t*)malloc(LCD_W * LCD_H);       // early, while the memory is in one piece
+  if (!G.big) Serial.println("MEM: no room for photos, video and the FOX");
+  lcdPlanePal(G.planePal);
+  lcdBacklight(80);
+  if (!LittleFS.begin(true)) Serial.println("FS: no flash file system");
+  bool med = mediaBegin();
+#else
   lcdBegin(prefFlip());
   G.imu = motionBegin();
   scrBegin();
   lcdBacklight(80);
   if (!LittleFS.begin(true)) Serial.println("FS: no flash file system");
+#endif
   linkLoadSaved();
 
   Net nets[MAX_NETS];
   int nn = netsLoad(nets);
   snprintf(bootLines[bootN++], 40, "HOME FRONT BIOS %s", HF_VERSION);
+#if HF_C6
+  snprintf(bootLines[bootN++], 40, "CPU   ESP32-C6 %d MHZ", (int)getCpuFrequencyMhz());
+  snprintf(bootLines[bootN++], 40, "RAM   %d KB FREE%s", (int)(ESP.getFreeHeap() / 1024), med ? ", FLASH MEDIA OK" : "");
+  snprintf(bootLines[bootN++], 40, "SCREEN AMOLED %s, TOUCH %s", lcdIsSh8601() ? "SH8601" : "CO5300", tp ? touchName() : "NONE");
+#else
   snprintf(bootLines[bootN++], 40, "CPU   ESP32-S3 %d MHZ", (int)getCpuFrequencyMhz());
   snprintf(bootLines[bootN++], 40, "PSRAM %d KB %s", (int)(ESP.getPsramSize() / 1024), ESP.getPsramSize() ? "OK" : "MISSING!");
   snprintf(bootLines[bootN++], 40, "LCD   320x172 (BACKLIGHT %d)", lcdBacklightPin());
+#endif
   snprintf(bootLines[bootN++], 40, "ID    %s", G.id);
   snprintf(bootLines[bootN++], 40, "WIFI  %d SAVED NETWORK%s", nn, nn == 1 ? "" : "S");
   snprintf(bootLines[bootN++], 40, "APP   %s", !G.haveState || !G.st.app ? "NONE YET" : G.st.app == APP_CLOCK ? "CLOCK (SAVED)" : G.st.app == APP_ETA ? "ETA (SAVED)" : "COMM (SAVED)");
@@ -99,15 +231,26 @@ static bool moveAsleep(uint32_t rev, int msens, int mtime, uint32_t now, bool bu
   if (moveNow < 0) return false;
   if (rev != movedRev) { movedRev = rev; movedAt = now; }
   if (busy || moveNow >= motionThreshold(msens) || infoUntil > now || !movedAt) movedAt = now;
+#if HF_C6
+  if (now - G.touchAt < 500) movedAt = now;     // a touch wakes it too
+#endif
   return now - movedAt >= (uint32_t)mtime * 1000UL;
 }
 
 void loop() {
   uint32_t now = millis();
   button(now);
+  serialCmd();
+#if HF_C6
+  touch(now);
+#endif
   webLoop();
   { float m = motionPoll(); if (m < 0) moveNow = -1; else if (m > moveNow) moveNow = m; }   // the biggest since the last frame
+#if HF_C6
+  if (G.flipChanged) { G.flipChanged = false; lcdTurn(prefTurn()); }
+#else
   if (G.flipChanged) { G.flipChanged = false; lcdFlip(prefFlip()); }
+#endif
   if (now - lastFrame < 33) { delay(1); return; }   // about 30 frames a second
   lastFrame = now;
 
@@ -125,6 +268,10 @@ void loop() {
   uint8_t lr = 0, lg = 0, lb = 0;
   float tNow = now / 1000.0f;
   xSemaphoreTake(G.lock, portMAX_DELAY);
+#if HF_C6
+  // a video frame is going into G.big right now: COMM's picture stays as it is on the screen until it's done
+  if (G.bigBusy && G.haveState && G.st.app == APP_COMM && G.st.comm.mode != M_TEXT && G.otaPct < 0) { xSemaphoreGive(G.lock); return; }
+#endif
   const HfState& st = G.st;
   bool appOn = G.haveState && st.app;
   scrEffects = !G.haveState || st.fx;
@@ -199,6 +346,10 @@ void loop() {
     String key = String(st.tb) + "|" + st.comm.anim + "|" + st.comm.speed;
     if (key != textKey) { textKey = key; t0Text = now; }
     if (G.textAt && now - G.textAt < 300) lg = 60;   // new text: a green blink
+#if HF_C6
+    Media md;
+    c6Media(st.comm, now, md);
+#else
     const uint16_t* pic = G.photo;
     if (G.animN > 1 && G.animTotal) {             // an animated photo: the frame for now (it plays also with effects off)
       uint32_t t = (now - G.animT0) % G.animTotal;
@@ -207,6 +358,7 @@ void loop() {
       pic = G.anim[i];
     }
     Media md = { G.frame, G.fw, G.fh, G.frameAt, G.color, G.colorAt, pic };
+#endif
     plane = scrComm(st.comm, G.text, md, (now - t0Text) / 1000.0f, now);
     scan = st.scan && st.fx;
     bl = st.bright;
@@ -221,7 +373,7 @@ void loop() {
   if (G.apOn && !setupScreen && (now / 1000) % 20 < 4) {
     char b[60]; snprintf(b, sizeof(b), "NO WIFI. SETUP: JOIN %s", G.ap); scrBanner(b);
   }
-  if (infoUntil > now) { scrInfoBox(info, "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
+  if (infoUntil > now) { scrInfoBox(info, HF_C6 ? "HOLD 3 S: SETUP  2 TAPS: TURN" : "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
   scrFlush(scan, plane);
   G.pushing = nullptr;
   if (bl != lastBl) { lcdBacklight(bl); lastBl = bl; }

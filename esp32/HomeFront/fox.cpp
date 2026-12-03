@@ -5,6 +5,10 @@
 #include "screen.h"
 #include "fox.h"
 #include "fox_mesh.h"
+#include "mem.h"
+#if HF_C6
+uint8_t* foxScratch(size_t n);   // HomeFront.ino
+#endif
 
 static const float PI2 = 6.2831853f, PIf = 3.14159265f;
 static const char* const MOODS[] = { "CHILLING", "CURIOUS", "WALKING", "SITTING", "ZZZ...", "HUH?", "EEK!", "WHOA!", "HOLD ON!", "HELP!", "DIZZY...",
@@ -26,6 +30,16 @@ static inline int jround(float x) { return (int)floorf(x + 0.5f); }   // as Math
 // ---------------- what the fox does (as fox.js: keep them in step) ----------------
 static const float FOX_CEIL = FOX_BOX_H - 1.24f;     // its height when it hangs from the ceiling (upside down)
 static const float XL = FOX_BOX_X - 0.55f, ZB = FOX_BOX_ZB + 0.45f, ZF = FOX_BOX_ZF - 0.45f;
+
+// the floor spot under a point on the screen (x 0-320, y 0-172), kept inside the box (as foxFloorAt in fox.js)
+void foxFloorAt(float sx, float sy, float* ox, float* oz) {
+  float d[3];
+  for (int i = 0; i < 3; i++) d[i] = FOX_CF[i] + ((sx - FOX_CX) / FOX_FOC) * FOX_CR[i] - ((sy - FOX_CY) / FOX_FOC) * FOX_CU[i];
+  float x, z;
+  if (d[1] < -1e-3f) { float t = -FOX_CAM[1] / d[1]; x = FOX_CAM[0] + d[0] * t; z = FOX_CAM[2] + d[2] * t; }
+  else { x = ((sx - FOX_CX) / FOX_FOC) * 6; z = FOX_BOX_ZB; }   // above the floor: the back of the box
+  *ox = clampf(x, -XL, XL); *oz = clampf(z, ZB, ZF);
+}
 
 void foxGo(FoxSim& S, float x, float z, int style) {
   S.gx = clampf(x, -XL, XL); S.gz = clampf(z, ZB, ZF); S.gm = 1;
@@ -505,9 +519,14 @@ static void G(float x, float y, float z, float* o) { float p[3] = { x, y, z }; p
 struct DTri { float z, a[2], b[2], c[2]; uint8_t e, lvl; };
 
 void scrFox(const FoxPose& P, float t, int pal) {
-  if (!tris) tris = (WTri*)ps_malloc(sizeof(WTri) * MAXT);
   static DTri* list = nullptr;
-  if (!list) list = (DTri*)ps_malloc(sizeof(DTri) * MAXT);
+#if HF_C6                                      // no PSRAM: in the C6 board's big buffer (COMM's picture isn't needed now)
+  tris = (WTri*)foxScratch(sizeof(WTri) * MAXT + sizeof(DTri) * MAXT);
+  list = tris ? (DTri*)((uint8_t*)tris + sizeof(WTri) * MAXT) : nullptr;
+#else
+  if (!tris) tris = (WTri*)hfMalloc(sizeof(WTri) * MAXT);
+  if (!list) list = (DTri*)hfMalloc(sizeof(DTri) * MAXT);
+#endif
   scrTextRamp(pal);
   memset(FB, IX_T, LCD_W * LCD_H);
   if (!tris || !list) return;

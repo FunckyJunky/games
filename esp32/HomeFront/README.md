@@ -1,8 +1,12 @@
 # HOME FRONT firmware
 
-For the ESP32-S3 board with the 1.47" 172x320 screen (Waveshare / diymore ESP32-S3-LCD-1.47 or 1.47B, the same
-board as pocket.DOS). The board shows one web app from error.blue; you control it from your phone at
-error.blue/thuisfront. More in the main README ("Home Front").
+One sketch for two boards (the build picks by chip, config.h):
+- the ESP32-S3 board with the 1.47" 172x320 screen (Waveshare / diymore ESP32-S3-LCD-1.47 or 1.47B, the same board
+  as pocket.DOS);
+- the **Waveshare ESP32-C6-Touch-AMOLED-1.8** (368x448 AMOLED with touch, motion sensor, no PSRAM). See "C6 AMOLED" below.
+
+The board shows one web app from error.blue; you control it from your phone at error.blue/thuisfront. More in the main
+README ("Home Front").
 
 ## What it does
 
@@ -33,12 +37,43 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   public/thuisfront/flash/homefront.bin (and bootloader/partitions if they changed) and bump the version in
   manifest.json and config.h.
 
+## C6 AMOLED (Waveshare ESP32-C6-Touch-AMOLED-1.8)
+
+- **Putting it on:** Chrome or Edge on a computer, **error.blue/thuisfront/amoled/flash**: ALLOW USB once (USB JTAG/serial),
+  FLASH. The firmware comes from error.blue. Step 4 there sends your WiFi over the cable (the board takes a line
+  `WIFI name<TAB>password` on USB; `INFO` prints its state), SERIAL LOG shows what it prints. After that it updates itself
+  over WiFi (it says `hw:"c6-amoled-1.8"`, so error.blue only offers it src/hf_firmware_c6.js).
+- **Build:** `arduino-cli compile --fqbn espressif:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=16M
+  --build-path /tmp/hfbuild-c6 .` then `tools/hf-c6-fwpub.sh` (copies the .bins to public/thuisfront/amoled/flash and writes
+  src/hf_firmware_c6.js). Arduino IDE: ESP32C6 Dev Module, USB CDC On Boot Enabled, Flash Size **16MB**, Partition Scheme
+  Minimal SPIFFS. FlashSize 16M matters: photos and texts live in the flash after the 4 MB the partitions use.
+- **Screen:** the same 320x172 picture as the S3 board (screen.cpp, so the phone's preview still matches), made bigger:
+  1.4x sideways (448x240), 1.15x upright (368x198), turned any of 4 ways (`turn` in Preferences; setup page PICTURE, or tap
+  twice). The rest of the panel stays black (off). Every 3 minutes the picture moves a few pixels (AMOLED burn-in).
+  CO5300 over QSPI, 40 MHz, columns start at 16; the first board version (SH8601 + FT3168 touch at 0x38) is found by its
+  touch chip. Screen and touch reset through the TCA9554 IO expander (0x20, pins 4 and 5).
+- **Touch:** tap = info box (in FOX: the fox goes to the spot, foxFloorAt), tap twice = turn a quarter, hold 3 s = setup
+  WiFi. A touch wakes a sleeping CLOCK / COMM. The BOOT button (GPIO 9) does what it does on the S3.
+- **Memory (no PSRAM, ~290 KB heap):** one 320x172 byte buffer `G.big` does what PSRAM does on the S3, one at a time:
+  COMM's photo / GIF frame / colour video in 8-bit (a 6x7x6 colour cube with 4x4 ordered dithering, or the photo
+  filter's 256 steps: `G.planePal`), a grey video frame, or the FOX's triangle lists. Photos, GIFs and text pictures go
+  from the connection straight into flash regions (media.h: PHOTO0/1 1 MB, TEXTIN 1 MB, PX0/1 1.6 MB, from 4 MB on),
+  mapped into memory; the screen side decodes the photo / the GIF's frame for now when it needs it. Colour video is
+  decoded by the network task straight from the WebSocket (no copy), with `bigBusy` set so the screen waits; "got" goes
+  right after. Text pictures up to 8 KB of pixels stay in memory, bigger ones are unpacked into PX0/PX1. They are there
+  again after a restart (/photo.slot, /text.slot). No mDNS on this board (memory): use its IP.
+- Pings report `heap` / `minheap` (free / lowest free, bytes): see them in /api/hf/list.
+
 ## Files
 
 ```
 HomeFront.ino   start-up, which screen to show, button, LED, backlight
 config.h        pins, version, error.blue address
 lcd.*           ST7789 over SPI with DMA (esp_lcd), sideways 320x172; finds the backlight pin (46 on the 1.47B, 48 on the 1.47)
+lcd_amoled.cpp  C6: the AMOLED (CO5300 / SH8601 over QSPI), scaling, turning, burn-in nudge
+touch.*         C6: CST820 / FT3168 touch
+media.h, media_c6.cpp  C6: the flash regions for photos / texts, and text pictures with their pixels in the flash
+mem.h           hfMalloc: PSRAM on the S3, internal memory on the C6
 screen.*        all drawing: the same as public/thuisfront/dev/render.js (keep them in step)
 network.cpp     saved WiFi, setup WiFi + page + captive DNS, the network task (core 0)
 link.cpp        the WebSocket to error.blue, state, text pictures, video frames, saving to flash

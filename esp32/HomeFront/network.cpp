@@ -22,6 +22,7 @@ String prefGet(const char* key, const char* def) {
 }
 void prefSet(const char* key, const String& v) { plock(); Preferences p; p.begin("hf", false); p.putString(key, v); p.end(); punlock(); }
 bool prefFlip() { return prefGet("flip", "0") == "1"; }
+int prefTurn() { return prefGet("turn", "1").toInt() & 3; }   // C6: sideways (1) to start with
 int netsLoad(Net* out) {
   plock();
   Preferences p; p.begin("hf", true);
@@ -128,10 +129,12 @@ static void onUp() {
   snprintf(G.setupMsg, sizeof(G.setupMsg), "CONNECTED TO %s", G.wifi);
   Serial.printf("WIFI: connected to %s, IP %s, %d dBm\n", G.wifi, G.ip, WiFi.RSSI());
   if (G.apOn) apOffAt = millis() + 30000;
+#if !HF_C6                                      // (the C6 board keeps that memory for pictures: use its IP)
   if (!mdnsOn) {
     String h = String(G.ap); h.toLowerCase();
     if (MDNS.begin(h.c_str())) { MDNS.addService("http", "tcp", 80); mdnsOn = true; }
   }
+#endif
   downSince = 0;
   wstate = W_UP;
 }
@@ -244,6 +247,13 @@ static void netLoop(void*) {
 // ---------------- the setup page (runs on core 1, from loop()) ----------------
 static WebServer* web = nullptr;
 static DNSServer* dns = nullptr;
+#if HF_C6   // the AMOLED board turns its picture any of 4 ways (also: tap the screen twice)
+#define HF_TURN_HTML "PICTURE <select id=fl style='font:inherit;background:#000;color:#39ff7a;border:2px solid #1b7a3c;padding:6px'>" \
+  "<option value=1>SIDEWAYS</option><option value=3>SIDEWAYS, TURNED ROUND</option><option value=0>UPRIGHT</option>" \
+  "<option value=2>UPRIGHT, TURNED ROUND</option></select>"
+#else
+#define HF_TURN_HTML "<input type=checkbox id=fl> TURN THE PICTURE ROUND"
+#endif
 static const char PAGE[] PROGMEM = R"HTML(<!DOCTYPE html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>HOME FRONT SETUP</title><style>
 body{margin:0;background:#031208;color:#39ff7a;font:18px ui-monospace,Menlo,Consolas,monospace;padding:12px;max-width:560px}
@@ -258,7 +268,7 @@ button{background:#031208;color:#39ff7a;border:2px solid #39ff7a;padding:8px 14p
 <h2>JOIN A WIFI</h2><input type=text id=s placeholder="WIFI NAME" autocomplete=off autocapitalize=off><input type=password id=p placeholder="PASSWORD"><button onclick=join()>JOIN</button><div id=msg></div>
 <h2>SAVED WIFI</h2><div id=saved class=dim></div>
 <h2>THIS SCREEN</h2><input type=text id=nm placeholder="NAME" maxlength=20><input type=text id=hm placeholder="HOME CODE (EMPTY = NONE)" maxlength=12>
-<label class=dim><input type=checkbox id=fl> TURN THE PICTURE ROUND</label><br><button onclick=scr()>SAVE</button><button onclick="post('/reboot');msg('RESTARTING...')">RESTART</button>
+<label class=dim>)HTML" HF_TURN_HTML R"HTML(</label><br><button onclick=scr()>SAVE</button><button onclick="post('/reboot');msg('RESTARTING...')">RESTART</button>
 <p class=dim>Control it from <b>error.blue/thuisfront</b></p>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -269,14 +279,14 @@ $('st').innerHTML=`<b>${esc(j.name)}</b> &middot; ${j.id} &middot; v${j.ver}<br>
 $('saved').innerHTML=j.nets.length?j.nets.map(n=>`<div class=net><span>${esc(n.s)}${n.low?' <span class=dim>(LOW POWER)</span>':''}</span><button data-f="${esc(n.s)}">FORGET</button></div>`).join(''):'NONE YET';
 for(const b of $('saved').querySelectorAll('[data-f]'))b.onclick=()=>post('/forget',{s:b.dataset.f}).then(st);
 if(want&&j.sta&&j.ssid===want){msg('CONNECTED! THE SCREEN SAYS CONNECTED. YOU CAN CLOSE THIS PAGE.');want=''}
-if(first){first=0;$('nm').value=j.name;$('hm').value=j.home;$('fl').checked=!!j.flip}}
+if(first){first=0;$('nm').value=j.name;$('hm').value=j.home;if(j.turn!=null)$('fl').value=j.turn;else $('fl').checked=!!j.flip}}
 async function scan(){$('nets').textContent='SEARCHING...';await fetch('/scan?new=1').catch(()=>0);setTimeout(nets,2500)}
 async function nets(){const j=await fetch('/scan').then(r=>r.json()).catch(()=>null);if(!j||j.busy){setTimeout(nets,1500);return}
 const bars=r=>r>-55?'||||':r>-67?'|||':r>-77?'||':'|';
 $('nets').innerHTML=j.nets.length?j.nets.sort((a,b)=>b.r-a.r).map(n=>`<div class=net data-s="${esc(n.s)}"><span>${esc(n.s)}${n.l?'':' (OPEN)'}</span><span>${bars(n.r)}</span></div>`).join(''):'NOTHING FOUND';
 for(const d of $('nets').querySelectorAll('[data-s]'))d.onclick=()=>{$('s').value=d.dataset.s;$('p').focus()}}
 function join(){const s=$('s').value.trim();if(!s)return msg('TYPE OR TAP A WIFI NAME');want=s;post('/join',{s,p:$('p').value});msg('JOINING '+s+'... (UP TO HALF A MINUTE)')}
-function scr(){post('/screen',{name:$('nm').value,home:$('hm').value,flip:$('fl').checked?1:0}).then(()=>msg('SAVED'))}
+function scr(){const f=$('fl');post('/screen',{name:$('nm').value,home:$('hm').value,flip:f.type=='checkbox'?(f.checked?1:0):0,turn:f.value}).then(()=>msg('SAVED'))}
 st();setInterval(st,2000);scan();
 </script></body></html>)HTML";
 
@@ -284,6 +294,9 @@ static void sendJson(JsonDocument& d) { String s; serializeJson(d, s); web->send
 static void hStatus() {
   JsonDocument d;
   d["id"] = G.id; d["ver"] = HF_VERSION; d["name"] = prefGet("name", G.id); d["home"] = prefGet("home"); d["flip"] = prefFlip() ? 1 : 0;
+#if HF_C6
+  d["turn"] = prefTurn();
+#endif
   d["sta"] = (bool)G.staUp; d["ssid"] = G.wifi; d["ip"] = G.ip; d["joining"] = (bool)G.joining; d["join"] = G.joinSsid; d["msg"] = G.setupMsg;
   d["online"] = (bool)G.wsUp;
   JsonArray a = d["nets"].to<JsonArray>();
@@ -297,13 +310,16 @@ static void hScan() {
   if (web->hasArg("new") || !s.length()) { scanReq = true; plock(); scanJson = ""; punlock(); web->send(200, "application/json", "{\"busy\":1}"); return; }
   web->send(200, "application/json", s);
 }
+void netJoin(const char* s, const char* p) {      // save this WiFi and join it now (setup page, or USB: "WIFI ...")
+  netsAdd(s, p);
+  plock(); strlcpy(joinS, s, sizeof(joinS)); strlcpy(joinP, p, sizeof(joinP)); punlock();
+  joinReq = true;
+}
 static void hJoin() {
   String s = web->arg("s"), p = web->arg("p");
   s.trim();
   if (!s.length()) { web->send(400, "application/json", "{\"error\":\"no name\"}"); return; }
-  netsAdd(s.c_str(), p.c_str());
-  plock(); strlcpy(joinS, s.c_str(), sizeof(joinS)); strlcpy(joinP, p.c_str(), sizeof(joinP)); punlock();
-  joinReq = true;
+  netJoin(s.c_str(), p.c_str());
   web->send(200, "application/json", "{\"ok\":1}");
 }
 static void hForget() { netsForget(web->arg("s").c_str()); web->send(200, "application/json", "{\"ok\":1}"); }
@@ -313,8 +329,15 @@ static void hScreen() {
   String h2; for (char c : hm) if (isalnum((unsigned char)c) && h2.length() < 12) h2 += c;
   if (nm.length() && nm != prefGet("name", G.id)) { prefSet("name", nm.substring(0, 20)); prefSet("renamed", "1"); }
   prefSet("home", h2);
+#if HF_C6
+  if (web->hasArg("turn")) {
+    int t = web->arg("turn").toInt() & 3;
+    if (t != prefTurn()) { prefSet("turn", String(t)); G.flipChanged = true; }
+  }
+#else
   bool fl = web->arg("flip") == "1";
   if (fl != prefFlip()) { prefSet("flip", fl ? "1" : "0"); G.flipChanged = true; }
+#endif
   G.wantRelink = true;                          // tell error.blue the new name / home code
   web->send(200, "application/json", "{\"ok\":1}");
 }
@@ -350,5 +373,5 @@ void netBegin() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  xTaskCreatePinnedToCore(netLoop, "net", 20480, nullptr, 2, nullptr, 0);   // TLS + JSON + flash need room
+  xTaskCreatePinnedToCore(netLoop, "net", HF_C6 ? 16384 : 20480, nullptr, 2, nullptr, 0);   // TLS + JSON + flash need room
 }

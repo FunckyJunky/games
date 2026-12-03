@@ -2,6 +2,8 @@
 #pragma once
 #include <Arduino.h>
 #include "freertos/semphr.h"
+#include "config.h"
+#include "mem.h"
 #include "screen.h"
 #include "fox.h"
 
@@ -67,6 +69,24 @@ struct Shared {
   volatile int otaPct = -1;
   volatile uint32_t otaAt = 0;
   char otaMsg[40] = "";
+#if HF_C6
+  // The C6 board has no PSRAM, so one 320x172 byte buffer ("big") does what PSRAM does on the S3, one thing at a time:
+  //   BIG_PIC   the photo / the GIF's frame now, 8-bit: colours from planePal (a 252-colour cube with dithering, or
+  //             the photo filter's 256 steps). The screen side decodes it (under the lock) from the flash (media.h).
+  //   BIG_VIDEO a colour video frame (the same 8-bit form), decoded by the network task straight from the connection
+  //   BIG_GREY  a grey video frame (HFV1, 4-bit), written by the network task
+  //   BIG_FOX   the FOX's triangle lists
+  // While the network task writes a video frame into it, bigBusy is set and the screen side doesn't redraw COMM.
+  uint8_t* big = nullptr;
+  uint8_t bigUse = 0;
+  volatile bool bigBusy = false;
+  uint16_t planePal[256];
+  struct PicFrame { const uint8_t* jpg; uint32_t len; uint16_t delay; };
+  PicFrame pf[64];                 // the photo (1 frame) or GIF frames, JPEGs in the flash
+  int pfN = 0;
+  uint32_t pfVer = 0, pfTotal = 0, pfT0 = 0;
+  volatile uint32_t touchAt = 0;   // last time the screen was touched (wakes a sleeping CLOCK / COMM)
+#endif
 };
 extern Shared G;
 
@@ -80,11 +100,18 @@ void netsForget(const char* ssid);
 String prefGet(const char* key, const char* def = "");
 void prefSet(const char* key, const String& v);
 bool prefFlip();
+int prefTurn();                    // C6: the picture's quarter turns, 0-3 (0 = upright)
 
 // network.cpp
 void netBegin();
+void netJoin(const char* ssid, const char* pass);   // save this WiFi and join it now
 void webLoop();                    // call often from loop(): setup page + captive DNS
 // link.cpp
 void linkLoadSaved();              // the last web app from flash
 void linkStep();                   // keep the WebSocket to error.blue going (network task)
 void linkDrop();
+#if HF_C6
+enum { BIG_NONE, BIG_PIC, BIG_VIDEO, BIG_GREY, BIG_FOX };
+// JPEG -> G.big (8-bit, 320x172 stretched) and G.planePal, through a DOS filter (pal 0-3) or none (NOFILTER)
+bool jpegToBig(const uint8_t* d, size_t n, int pal);
+#endif

@@ -1,8 +1,10 @@
-// The 1.47B board's QMI8658 motion sensor on I2C (SDA 48 / SCL 47): accelerometer and gyroscope. For waking a screen
+// The QMI8658 motion sensor: on the 1.47B board on I2C SDA 48 / SCL 47, on the C6 AMOLED board on the shared I2C
+// (SDA 8 / SCL 7, started by lcdBegin). Accelerometer and gyroscope. For waking a screen
 // the movement is how far the acceleration is from its slow average (gravity), so tilting, picking up, shaking and
 // tapping all count; the FOX gets the raw readings (motionRead).
 #include <Arduino.h>
 #include <Wire.h>
+#include "config.h"
 #include "lcd.h"
 #include "motion.h"
 
@@ -22,8 +24,10 @@ static int rd(uint8_t r, uint8_t* b, int n) {
 }
 
 bool motionBegin() {
+#if !HF_C6
   if (lcdBacklightPin() != 46) return false;     // the plain 1.47: no sensor, and GPIO 48 is its backlight
   Wire.begin(48, 47, 400000);
+#endif
   for (uint8_t a : { 0x6B, 0x6A }) {
     addr = a;
     uint8_t who = 0;

@@ -1,5 +1,7 @@
 // The connection to error.blue: a WebSocket to wss://error.blue/thuisfront/dev/ws?id=HF-XXXXXX
 // It brings the web app's state, the text picture (HFT1) and video frames (HFV1). See src/homefront.js.
+// C6 board (no PSRAM): photos, GIFs and text pictures go straight from the connection into the flash (media.h), and
+// the photo / GIF frame / colour video are decoded into its one big buffer (G.big, 8-bit colour) when shown.
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <LittleFS.h>
@@ -11,8 +13,15 @@
 #include "certs.h"
 #include "hf.h"
 extern "C" {
-#include "esp32s3/rom/tjpgd.h"     // the JPEG decoder in the chip's ROM
+#if HF_C6
+#include "esp32c6/rom/tjpgd.h"     // the JPEG decoder in the chip's ROM
+#else
+#include "esp32s3/rom/tjpgd.h"
+#endif
 }
+#if HF_C6
+#include "media.h"
+#endif
 
 Shared G;
 
@@ -22,10 +31,11 @@ static uint32_t nextTry = 0, backoff = 1000, lastPing = 0, lastRx = 0, saveAt = 
 static uint8_t* msg = nullptr;                 // the message being read
 static size_t msgCap = 0, msgLen = 0;
 static uint8_t msgOp = 0;
-static uint8_t* pendingText = nullptr;         // an HFT1 waiting for the state that names it
-static size_t pendingLen = 0;
 static uint8_t* rawState = nullptr;            // the last state message, saved to flash a bit later
 static size_t rawStateLen = 0;
+#if !HF_C6
+static uint8_t* pendingText = nullptr;         // an HFT1 waiting for the state that names it
+static size_t pendingLen = 0;
 static uint8_t* pendingPhoto = nullptr;        // an HFP1 waiting for the state that names it
 static size_t pendingPhotoLen = 0;
 static uint8_t* photoJpg = nullptr;            // the photo as it came (to put a new filter on it)
@@ -36,6 +46,16 @@ static uint16_t* colorBack = nullptr;          // the same for colour video
 static bool photoFull = false;                 // the photo (or the whole animation) that st.pb names is here
 static uint16_t* owned[64];                    // the frames of the animation (G.anim shows them)
 static int ownedN = 0;
+#else
+// C6: pictures in the flash. photoSlot = the region with the shown photo / GIF; one coming in goes to the other.
+static RegWriter sw;                           // a picture being written as it comes in
+static bool streaming = false, streamText = false;
+static int photoSlot = -1, pendSlot = -1;      // R_PHOTO0 / R_PHOTO1, -1 = none
+static size_t photoLen = 0, pendLen = 0;
+static bool textPend = false;                  // an HFT1 in R_TEXTIN waiting for the state that names it
+static size_t textPendLen = 0;
+static bool photoFull = false;                 // the photo st.pb names is here
+#endif
 // new firmware over WiFi (error.blue says {t:"ota", ver, url, size, md5})
 static char otaVer[16] = "", otaUrl[96] = "", otaMd5[40] = "", otaFailedVer[16] = "";
 static size_t otaSize = 0;
@@ -55,7 +75,7 @@ static uint8_t* loadFile(const char* path, size_t& n) {
   File f = LittleFS.open(path, "r");
   if (!f) return nullptr;
   n = f.size();
-  uint8_t* d = (uint8_t*)ps_malloc(n + 1);
+  uint8_t* d = (uint8_t*)hfMalloc(n + 1);
   if (d) { f.read(d, n); d[n] = 0; }
   f.close();
   return d;
@@ -201,6 +221,7 @@ static void doOta() {
 }
 
 // ---------------- JPEG -> 320x172 RGB565 (stretched to fit), through a filter ----------------
+#if !HF_C6
 struct JpgJob { const uint8_t* d; size_t n, pos; uint16_t* out; int w, h; const uint16_t* ramp; };
 static UINT jpgRead(JDEC* jd, BYTE* buf, UINT len) {
   JpgJob* j = (JpgJob*)jd->device;
@@ -222,7 +243,7 @@ static UINT jpgWrite(JDEC* jd, void* bitmap, JRECT* r) {
   }
   return 1;
 }
-static bool jpegToPlane(const uint8_t* d, size_t n, uint16_t* out, int pal) {
+bool jpegToPlane(const uint8_t* d, size_t n, uint16_t* out, int pal) {
   for (int i = 0; i < 50 && G.pushing == out; i++) vTaskDelay(1);   // the screen is still reading this one
   static uint8_t* work = nullptr;
   static uint16_t ramp[256];
@@ -239,6 +260,68 @@ static bool jpegToPlane(const uint8_t* d, size_t n, uint16_t* out, int pal) {
   if (r != JDR_OK) { Serial.printf("JPEG: broken (%d)\n", (int)r); return false; }
   return true;
 }
+#else
+// C6: JPEG -> G.big, 8-bit (stretched to fit). A filter: the brightness (0-255), colours = the filter's 256 steps.
+// No filter: a 6x7x6 colour cube (252 colours) with 4x4 ordered dithering, which at 1.4x on the AMOLED looks smooth.
+// The JPEG comes from memory (the flash: photos, GIFs) or straight from the connection (colour video: src = nullptr).
+static const uint8_t BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+struct BigJob { const uint8_t* d; size_t n, pos; bool stream; size_t left; int w, h; bool filt; };
+static bool readExact(uint8_t* p, size_t n, uint32_t ms);
+static UINT bigRead(JDEC* jd, BYTE* buf, UINT len) {
+  BigJob* j = (BigJob*)jd->device;
+  if (j->stream) {                               // from the connection (its frame has j->left bytes still to come)
+    if (len > j->left) len = j->left;
+    if (!len) return 0;
+    if (buf) { if (!readExact(buf, len, 8000)) { j->left = 0; return 0; } }
+    else { uint8_t tmp[64]; UINT k = len; while (k) { UINT c = k > sizeof(tmp) ? sizeof(tmp) : k; if (!readExact(tmp, c, 8000)) { j->left = 0; return 0; } k -= c; } }
+    j->left -= len;
+    return len;
+  }
+  if (j->pos + len > j->n) len = j->n - j->pos;
+  if (buf) memcpy(buf, j->d + j->pos, len);
+  j->pos += len;
+  return len;
+}
+static UINT bigWrite(JDEC* jd, void* bitmap, JRECT* r) {
+  BigJob* j = (BigJob*)jd->device;
+  const uint8_t* px = (const uint8_t*)bitmap;            // RGB888
+  uint8_t* out = G.big;
+  for (int y = r->top; y <= r->bottom; y++) {
+    int y0 = y * LCD_H / j->h, y1 = (y + 1) * LCD_H / j->h;
+    for (int x = r->left; x <= r->right; x++, px += 3) {
+      int x0 = x * LCD_W / j->w, x1 = (x + 1) * LCD_W / j->w;
+      if (j->filt) {
+        uint8_t v = (px[0] * 77 + px[1] * 150 + px[2] * 29) >> 8;
+        for (int yy = y0; yy < y1 && yy < LCD_H; yy++) for (int xx = x0; xx < x1 && xx < LCD_W; xx++) out[yy * LCD_W + xx] = v;
+      } else {
+        for (int yy = y0; yy < y1 && yy < LCD_H; yy++) for (int xx = x0; xx < x1 && xx < LCD_W; xx++) {
+          int d = BAYER[yy & 3][xx & 3] * 16 + 8;
+          out[yy * LCD_W + xx] = (uint8_t)((px[0] * 5 + d) / 255 * 42 + (px[1] * 6 + d) / 255 * 6 + (px[2] * 5 + d) / 255);
+        }
+      }
+    }
+  }
+  return 1;
+}
+static bool bigDecode(BigJob& j, int pal) {
+  static uint8_t* work = nullptr;
+  if (!work) work = (uint8_t*)heap_caps_malloc(4096, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!work || !G.big) return false;
+  j.filt = pal >= 0 && pal < NOFILTER;
+  JDEC jd;
+  JRESULT r = jd_prepare(&jd, bigRead, work, 4096, &j);
+  if (r != JDR_OK) { Serial.printf("JPEG: can't read it (%d)\n", (int)r); return false; }
+  j.w = jd.width; j.h = jd.height;
+  if (!j.w || !j.h) return false;
+  r = jd_decomp(&jd, bigWrite, 0);
+  if (r != JDR_OK) { Serial.printf("JPEG: broken (%d)\n", (int)r); return false; }
+  if (j.filt) scrPhotoRamp(pal, G.planePal);
+  else for (int i = 0; i < 256; i++) { int k = i < 252 ? i : 251; G.planePal[i] = lcdColor(k / 42 * 51, (k / 6 % 7) * 255 / 6, k % 6 * 51); }
+  return true;
+}
+bool jpegToBig(const uint8_t* d, size_t n, int pal) { BigJob j = { d, n, 0, false, 0, 0, 0, false }; return bigDecode(j, pal); }
+#endif
+
 // the clock's time zone (POSIX TZ); "" = UTC. Under the lock: the screen side reads the time with it.
 // Compared with the TZ that is really set, not with the last one asked for: configTime() (the internet time)
 // sets TZ to UTC behind our back, and then the clock showed UTC (an hour early in Amsterdam) until the next change.
@@ -252,6 +335,7 @@ static void applyTz(const char* ptz) {
   if (same) return;
   Serial.printf("CLOCK: time zone %s\n", ptz[0] ? ptz : "UTC");
 }
+#if !HF_C6
 // show the photo (a JPEG) with this filter; keeps the JPEG to change the filter later
 static void showPhoto(const uint8_t* jpg, size_t n, int pal) {
   if (!photoBack) photoBack = (uint16_t*)ps_malloc(LCD_W * LCD_H * 2);
@@ -327,6 +411,55 @@ static void showPicture(int pal) {
   G.animN = ownedN; G.animTotal = total; G.animT0 = millis();
   xSemaphoreGive(G.lock);
 }
+#else
+// C6: the photo / GIF in region "slot" becomes the shown one: its frames go to G.pf (the screen side decodes them).
+// HFP1 = "HFP1" + one JPEG; HFA1 = "HFA1" u16 n, u16 0, n x (u16 delay ms, u32 bytes), then the n JPEGs.
+static bool setPhoto(int slot, size_t len) {
+  const uint8_t* d = regPtr(slot);
+  if (!d || len < 8) return false;
+  Shared::PicFrame fr[64];
+  int n = 0;
+  uint32_t total = 0;
+  if (!memcmp(d, "HFP1", 4)) { fr[0] = { d + 4, (uint32_t)(len - 4), 0 }; n = 1; }
+  else if (!memcmp(d, "HFA1", 4)) {
+    int cnt = d[4] | d[5] << 8;
+    size_t o = 8 + 6 * (size_t)cnt;
+    if (cnt < 1 || cnt > 64 || o > len) return false;
+    for (int i = 0; i < cnt; i++) {
+      const uint8_t* t = d + 8 + 6 * i;
+      uint32_t l = t[2] | t[3] << 8 | t[4] << 16 | (uint32_t)t[5] << 24;
+      if (l > len - o) return false;
+      fr[i] = { d + o, l, (uint16_t)constrain((int)(t[0] | t[1] << 8), 20, 10000) };
+      total += fr[i].delay; o += l;
+    }
+    n = cnt;
+  } else return false;
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  memcpy(G.pf, fr, sizeof(fr[0]) * n);
+  G.pfN = n; G.pfTotal = n > 1 ? total : 0; G.pfT0 = millis(); G.pfVer++;
+  G.animN = n > 1 ? n : 0;
+  xSemaphoreGive(G.lock);
+  photoSlot = slot; photoLen = len;
+  Serial.printf("PHOTO: %s, %d frame%s, %u KB\n", n > 1 ? "animation" : "photo", n, n == 1 ? "" : "s", (unsigned)(len >> 10));
+  return true;
+}
+// "slot len name" in a small file, so the picture is there again after a restart
+static void saveSlot(const char* path, int slot, size_t len, const char* name) {
+  char b[64]; int n = snprintf(b, sizeof(b), "%d %u %s", slot, (unsigned)len, name);
+  saveFile(path, (const uint8_t*)b, n + 1);
+}
+static bool loadSlot(const char* path, int& slot, size_t& len, char* name, size_t nameMax) {
+  size_t n = 0;
+  uint8_t* d = loadFile(path, n);
+  bool ok = false;
+  if (d) {
+    unsigned l = 0; int sl = -1, off = 0;
+    if (sscanf((char*)d, "%d %u %n", &sl, &l, &off) >= 2 && off > 0) { slot = sl; len = l; strlcpy(name, (char*)d + off, nameMax); ok = true; }
+  }
+  free(d);
+  return ok;
+}
+#endif
 
 void linkLoadSaved() {
   size_t n;
@@ -336,6 +469,13 @@ void linkLoadSaved() {
     G.st = st; G.haveState = true;
     Serial.printf("FS: last web app: %s, rev %u\n", st.app == APP_COMM ? "COMM" : st.app == APP_CLOCK ? "CLOCK" : st.app == APP_ETA ? "ETA" : "none", (unsigned)st.rev);
     applyTz(st.ptz);
+#if HF_C6
+    int slot = -1; size_t len = 0; char nm[24];
+    if (loadSlot("/text.slot", slot, len, nm, sizeof(nm)) && slot == R_TEXTIN && !strcmp(nm, st.tb) && regPtr(R_TEXTIN))
+      G.text = textDecode(regPtr(R_TEXTIN), len);
+    if (st.pb[0] && loadSlot("/photo.slot", slot, len, nm, sizeof(nm)) && (slot == R_PHOTO0 || slot == R_PHOTO1) && !strcmp(nm, st.pb))
+      photoFull = setPhoto(slot, len);
+#else
     size_t bn = 0, tn = 0;
     uint8_t* tbn = loadFile("/text.tb", bn);
     uint8_t* tx = loadFile("/text.bin", tn);
@@ -351,6 +491,7 @@ void linkLoadSaved() {
       photoFull = !strcmp((char*)pbn, st.pb);    // not whole: error.blue sends it again when the board says hi
     }
     free(pbn); free(jpg);
+#endif
   }
   free(d);
 }
@@ -394,13 +535,21 @@ static bool wsText(const String& s) { return wsSend(1, (const uint8_t*)s.c_str()
 static void sendHi() {
   JsonDocument d;
   d["t"] = "hi"; d["id"] = G.id; d["kind"] = "esp"; d["ver"] = HF_VERSION; d["ota"] = 1; d["imu"] = G.imu ? 1 : 0;
+  d["hw"] = HF_HW;                               // which board: error.blue offers only its own firmware
+#if HF_C6
+  d["touch"] = 1;
+#endif
   d["flash"] = (int)(ESP.getFlashChipSize() >> 20);
   if (otaFailedVer[0]) d["otafail"] = otaFailedVer;
   d["name"] = prefGet("name", G.id); d["rename"] = prefGet("renamed", "0") == "1" ? 1 : 0;
   d["home"] = prefGet("home"); d["wifi"] = G.wifi; d["ip"] = G.ip; d["rssi"] = WiFi.RSSI();
   xSemaphoreTake(G.lock, portMAX_DELAY);
   d["tb"] = G.text ? G.st.tb : ""; d["rev"] = G.st.rev;
+#if HF_C6
+  d["pb"] = G.pfN && photoFull ? G.st.pb : "";
+#else
   d["pb"] = G.photo && photoFull ? G.st.pb : "";
+#endif
   xSemaphoreGive(G.lock);
   String s; serializeJson(d, s);
   wsText(s);
@@ -455,6 +604,9 @@ static bool wsOpen() {
 void linkDrop() {
   if (G.wsUp || tls.connected()) { tls.stop(); }
   G.wsUp = false;
+#if HF_C6
+  if (streaming) { regClose(sw); streaming = false; }
+#endif
   G.foxWatch = 0;                                // error.blue tells again who watches when it says hi
 }
 
@@ -462,6 +614,19 @@ static void handleState(const uint8_t* d, size_t n) {
   HfState st;
   if (!parseState(d, n, st)) return;
   TextPic* nt = nullptr;
+#if HF_C6
+  if (textPend) {
+    if (st.tb[0]) {
+      nt = textDecode(regPtr(R_TEXTIN), textPendLen);
+      if (nt) saveSlot("/text.slot", R_TEXTIN, textPendLen, st.tb);
+    }
+    textPend = false;
+  }
+  if (pendSlot >= 0) {                           // a new photo / GIF
+    if (st.pb[0] && setPhoto(pendSlot, pendLen)) { photoFull = true; saveSlot("/photo.slot", photoSlot, photoLen, st.pb); }
+    pendSlot = -1;
+  }                                              // (another filter: the screen side decodes again by itself)
+#else
   if (pendingText) {
     if (st.tb[0]) {
       nt = textDecode(pendingText, pendingLen);
@@ -485,6 +650,7 @@ static void handleState(const uint8_t* d, size_t n) {
     }
     free(pendingPhoto); pendingPhoto = nullptr;
   } else if (photoJpg && st.comm.ppal != photoPal) showPicture(st.comm.ppal);   // another filter
+#endif
   applyTz(st.ptz);
   xSemaphoreTake(G.lock, portMAX_DELAY);
   G.st = st; G.haveState = true;
@@ -495,7 +661,8 @@ static void handleState(const uint8_t* d, size_t n) {
   if (st.name[0] && prefGet("name") != st.name) prefSet("name", st.name);
   if (prefGet("renamed", "0") != "0") prefSet("renamed", "0");
   free(rawState);
-  rawState = (uint8_t*)ps_malloc(n); memcpy(rawState, d, n); rawStateLen = n;
+  rawState = (uint8_t*)hfMalloc(n);
+  if (rawState) { memcpy(rawState, d, n); rawStateLen = n; }
   saveAt = millis() + 2000;                    // to flash when it stops changing
 }
 
@@ -519,13 +686,14 @@ static void handleMessage() {
     return;
   }
   if (msgOp != 2 || msgLen < 12) return;
+#if !HF_C6                                       // (the C6 board reads video frames straight into G.big: readFrame)
   if (!memcmp(msg, "HFV1", 4)) {
     int w = msg[4] | msg[5] << 8, h = msg[6] | msg[7] << 8;
     uint32_t seq = msg[8] | msg[9] << 8 | msg[10] << 16 | (uint32_t)msg[11] << 24;
     size_t bytes = ((size_t)w * h + 1) / 2;
     if (w > 0 && h > 0 && w <= LCD_W && h <= LCD_H && 12 + bytes <= msgLen) {
       xSemaphoreTake(G.lock, portMAX_DELAY);
-      if (!G.frame) G.frame = (uint8_t*)ps_malloc(LCD_W * LCD_H / 2 + 2);
+      if (!G.frame) G.frame = (uint8_t*)hfMalloc(LCD_W * LCD_H / 2 + 2);
       if (G.frame) { memcpy(G.frame, msg + 12, bytes); G.fw = w; G.fh = h; G.frameAt = millis(); }
       xSemaphoreGive(G.lock);
       char b[40]; snprintf(b, sizeof(b), "{\"t\":\"got\",\"s\":%u}", (unsigned)seq);
@@ -554,7 +722,53 @@ static void handleMessage() {
     pendingText = (uint8_t*)ps_malloc(msgLen);
     if (pendingText) { memcpy(pendingText, msg, msgLen); pendingLen = msgLen; }
   }
+#endif
 }
+
+#if HF_C6
+// C6: a picture message goes into the flash as it comes in (sw); other messages into memory, up to RAM_MSG
+#define RAM_MSG 16384                            // (state messages are a few KB)
+static void sendGot(uint32_t seq) { char b[40]; snprintf(b, sizeof(b), "{\"t\":\"got\",\"s\":%u}", (unsigned)seq); wsText(b); }
+static bool streamIn(size_t n, const uint8_t* mk, size_t off, bool masked) {
+  static uint8_t buf[2048];
+  while (n) {
+    size_t k = min(n, sizeof(buf));
+    if (!readExact(buf, k, 15000)) { regClose(sw); streaming = false; return false; }
+    if (masked) for (size_t i = 0; i < k; i++) buf[i] ^= mk[(off + i) & 3];
+    regWrite(sw, buf, k);                        // (too big: it stays !ok, the rest is only read)
+    off += k; n -= k;
+  }
+  return true;
+}
+static void streamDone() {
+  regClose(sw); streaming = false;
+  if (!sw.ok || sw.pos < 16) { Serial.println("LINK: a picture didn't fit in the flash"); return; }
+  if (streamText) { textPend = true; textPendLen = sw.pos; }
+  else { pendSlot = sw.r; pendLen = sw.pos; }
+}
+static bool skipIn(size_t n) {
+  uint8_t b[256];
+  while (n) { size_t k = min(n, sizeof(b)); if (!readExact(b, k, 15000)) return false; n -= k; }
+  return true;
+}
+// a video frame goes into G.big: only while COMM is open (else G.big may be the FOX's), and not while it is being sent
+static bool bigClaim() {
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  bool ok = G.big && G.haveState && G.st.app == APP_COMM && !G.bigBusy;
+  if (ok) G.bigBusy = true;                      // the screen side doesn't redraw COMM meanwhile
+  xSemaphoreGive(G.lock);
+  if (ok) for (int i = 0; i < 200 && G.pushing == (const uint16_t*)G.big; i++) vTaskDelay(1);
+  return ok;
+}
+static void bigDone(uint8_t use, int w, int h) {
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  G.bigUse = use;
+  if (use == BIG_GREY) { G.frame = G.big; G.fw = w; G.fh = h; G.frameAt = millis(); }
+  if (use == BIG_VIDEO) G.colorAt = millis();
+  G.bigBusy = false;
+  xSemaphoreGive(G.lock);
+}
+#endif
 
 // read one WebSocket frame (and its continuation frames); false = connection broken
 static bool readFrame() {
@@ -575,6 +789,89 @@ static bool readFrame() {
     if (op == 9) wsSend(10, c, n);
     return true;
   }
+#if HF_C6
+  static bool tooBig = false;                    // the message in memory didn't fit: the rest is skipped
+  if (op == 0 && streaming) {                    // more of a picture
+    if (!streamIn(n, mk, 0, masked)) return false;
+    if (fin) streamDone();
+    return true;
+  }
+  if (op == 2 && n >= 4) {
+    uint8_t m4[4];
+    if (!readExact(m4, 4)) return false;
+    for (int i = 0; i < 4; i++) m4[i] ^= mk[i];
+    bool photo = !memcmp(m4, "HFP1", 4) || !memcmp(m4, "HFA1", 4), text = !memcmp(m4, "HFT1", 4);
+    if (photo || text) {
+      if (streaming) regClose(sw);
+      int r = text ? R_TEXTIN : photoSlot == R_PHOTO0 ? R_PHOTO1 : R_PHOTO0;   // never the photo on the screen
+      if (text) { textPend = false; LittleFS.remove("/text.slot"); }          // the saved text is written over now
+      else pendSlot = -1;
+      regOpen(sw, r);
+      regWrite(sw, m4, 4);
+      streaming = true; streamText = text;
+      if (!streamIn(n - 4, mk, 4, masked)) return false;
+      if (fin) streamDone();
+      return true;
+    }
+    if ((!memcmp(m4, "HFV1", 4) || !memcmp(m4, "HFV2", 4)) && n >= 12) {   // a video frame: straight into G.big
+      const bool grey = m4[3] == '1';
+      uint8_t h8[8];
+      if (!readExact(h8, 8)) return false;
+      for (int i = 0; i < 8; i++) h8[i] ^= mk[i & 3];
+      const int w = h8[0] | h8[1] << 8, h = h8[2] | h8[3] << 8;
+      const uint32_t seq = h8[4] | h8[5] << 8 | h8[6] << 16 | (uint32_t)h8[7] << 24;
+      size_t left = n - 12;
+      if (fin && !masked && bigClaim()) {
+        bool ok = false;
+        if (grey) {                              // 4-bit grey, two pixels a byte
+          size_t bytes = ((size_t)w * h + 1) / 2;
+          if (w > 0 && h > 0 && w <= LCD_W && h <= LCD_H && bytes <= left) {
+            if (!readExact(G.big, bytes, 15000)) { bigDone(BIG_NONE, 0, 0); return false; }
+            left -= bytes; ok = true;
+          }
+        } else {                                 // a JPEG, decoded as it comes in
+          BigJob j = { nullptr, 0, 0, true, left, 0, 0, false };
+          ok = bigDecode(j, NOFILTER);
+          left = j.left;                         // (the decoder may stop before the end)
+        }
+        bigDone(ok ? (grey ? BIG_GREY : BIG_VIDEO) : BIG_NONE, w, h);
+      }
+      if (left && !skipIn(left)) return false;
+      sendGot(seq);                              // shown (or not wanted now): the phone may send the next one
+      return true;
+    }
+    msgOp = op; msgLen = 0; tooBig = false;
+    if (n > RAM_MSG) {                           // too big for memory
+      if (!skipIn(n - 4)) return false;
+      tooBig = !fin;
+      Serial.printf("LINK: a %u byte message is too big, skipped\n", (unsigned)n);
+      return true;
+    }
+    if (msgCap < n) {
+      size_t cap = (n + 4095) & ~(size_t)4095;
+      uint8_t* nb = (uint8_t*)realloc(msg, cap);
+      if (!nb) return false;
+      msg = nb; msgCap = cap;
+    }
+    memcpy(msg, m4, 4); msgLen = 4;
+    if (!readExact(msg + 4, n - 4, 15000)) return false;
+    if (masked) for (uint64_t i = 4; i < n; i++) msg[i] ^= mk[i & 3];
+    msgLen = n;
+    if (fin) { handleMessage(); if (msgCap > RAM_MSG) { free(msg); msg = nullptr; msgCap = 0; } }
+    return true;
+  }
+  if (op) { msgOp = op; msgLen = 0; tooBig = false; }
+  if (tooBig || msgLen + n > RAM_MSG) {
+    tooBig = !fin;
+    return skipIn(n);
+  }
+  if (msgLen + n > msgCap) {
+    size_t cap = (msgLen + n + 4095) & ~(size_t)4095;
+    uint8_t* nb = (uint8_t*)realloc(msg, cap);
+    if (!nb) return false;
+    msg = nb; msgCap = cap;
+  }
+#else
   if (op) { msgOp = op; msgLen = 0; }            // a new message (op 0 = more of the last one)
   if (msgLen + n > msgCap) {
     size_t cap = max((size_t)(msgLen + n), (size_t)32768);
@@ -582,6 +879,7 @@ static bool readFrame() {
     if (!nb) return false;
     msg = nb; msgCap = cap;
   }
+#endif
   if (!readExact(msg + msgLen, n, 15000)) return false;
   if (masked) for (uint64_t i = 0; i < n; i++) msg[msgLen + i] ^= mk[i & 3];
   msgLen += n;
@@ -625,14 +923,14 @@ void linkStep() {
   if (!tls.connected()) { Serial.println("LINK: closed"); linkDrop(); nextTry = millis() + 1000; return; }
   if (millis() - lastPing > 15000) {
     lastPing = millis();
-    char b[200], lt[8] = "", tz[64] = "";
+    char b[240], lt[8] = "", tz[64] = "";
     xSemaphoreTake(G.lock, portMAX_DELAY);       // the time as the screen shows it (and the TZ it uses), to check from afar
     time_t tt = time(nullptr); struct tm tmv;
     if (tt > 1600000000) { localtime_r(&tt, &tmv); strftime(lt, sizeof(lt), "%H:%M", &tmv); }
     const char* e = getenv("TZ"); if (e) strlcpy(tz, e, sizeof(tz));
     xSemaphoreGive(G.lock);
-    snprintf(b, sizeof(b), "{\"t\":\"ping\",\"rssi\":%d,\"fps\":%d,\"heap\":%u,\"psram\":%u,\"anim\":%d,\"lt\":\"%s\",\"tz\":\"%s\"}", WiFi.RSSI(), G.renderFps,
-             (unsigned)ESP.getFreeHeap(), (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >> 10), G.animN, lt, tz);
+    snprintf(b, sizeof(b), "{\"t\":\"ping\",\"rssi\":%d,\"fps\":%d,\"heap\":%u,\"minheap\":%u,\"psram\":%u,\"anim\":%d,\"lt\":\"%s\",\"tz\":\"%s\"}", WiFi.RSSI(), G.renderFps,
+             (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >> 10), G.animN, lt, tz);
     if (!wsText(b)) { Serial.println("LINK: ping failed"); linkDrop(); nextTry = millis() + 1000; }
   }
   // FOX: while a phone watches, its pose 12 times a second (and the raw sensor, for SET UP MOTION)
