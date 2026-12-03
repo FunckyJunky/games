@@ -53,11 +53,17 @@ a{color:#ffb347}
 
 <div class="box">
   <div class="pv" id="pv"><canvas id="led" width="320" height="320"></canvas>
-    <div class="off" id="off" hidden><div>The fire is out.</div><button class="on" id="light">LIGHT THE FIRE</button></div></div>
+    <div class="off" id="off" hidden><div id="offt">The fire is out.</div><button class="on" id="light">STRIKE A MATCH</button></div></div>
   <div class="stats"><div><b id="temp">-</b><small>DEGREES</small></div><div><b id="left">-</b><small id="leftl">BURNS ON</small></div><div><b id="since">-</b><small>BURNING FOR</small></div></div>
   <div class="row"><label>FUEL</label><div class="bar"><i id="fuel"></i></div><output id="fuelo"></output></div>
   <div class="two"><button id="poke">POKE IT</button><button id="blow">HOLD TO BLOW</button></div>
   <div class="hint">Blowing: softly the embers glow up, hold on and it blows harder: the flames rise and dance.</div>
+</div>
+
+<div class="box" data-nf hidden>
+  <h2>FIRE TYPE</h2>
+  <div class="chips" id="ftype"></div>
+  <div class="hint" id="ftypet">&nbsp;</div>
 </div>
 
 <div class="box">
@@ -87,6 +93,27 @@ a{color:#ffb347}
   <div class="chips" id="fcol"></div>
   <div class="chips"><button id="logs">LOGS</button><button id="keep">KEEP IT BURNING</button></div>
   <div class="hint">KEEP IT BURNING off: a load of wood lasts the BURN TIME, then it is glowing embers, unless you feed it.</div>
+</div>
+
+<div class="box" data-nf hidden>
+  <h2>BLOWING</h2>
+  <div class="hint">How a breath works the fire: the LOG-CUBE's microphones, or HOLD TO BLOW above.</div>
+  <div class="row"><label>STRENGTH</label><input type="range" min="1" max="10" id="bpow"><output id="bpow_o"></output></div>
+  <div class="row"><label>FLAMES BEND</label><input type="range" min="0" max="10" id="bbend"><output id="bbend_o"></output></div>
+  <div class="row"><label>SPARKS</label><input type="range" min="0" max="10" id="bspark"><output id="bspark_o"></output></div>
+  <div class="row"><label>AFTERGLOW</label><input type="range" min="1" max="10" id="blast"><output id="blast_o"></output></div>
+  <div class="row"><label>BURNS FASTER</label><input type="range" min="0" max="10" id="bfuel"><output id="bfuel_o"></output></div>
+  <div class="chips"><button id="bwake">WAKES THE FIREPLACE</button></div>
+  <div class="hint">STRENGTH: how hard a breath fans the flames. AFTERGLOW: how long the fire keeps going after it. BURNS FASTER: blowing feeds it air, the wood goes quicker. WAKES THE FIREPLACE: a breath or a poke puts the fire on the LEDs when they show something else. CANDLES: blow hard and they go out.</div>
+</div>
+
+<div class="box" data-nf hidden>
+  <h2>MATCHES</h2>
+  <div class="hint">The LOG-CUBE's left button strikes a match, like on a matchbox.</div>
+  <div class="row"><label>STRIKES</label><input type="range" min="1" max="6" id="mstrikes"><output id="mstrikes_o"></output></div>
+  <div class="row"><label>CATCHES</label><input type="range" min="1" max="10" id="mluck"><output id="mluck_o"></output></div>
+  <div class="chips"><button id="mneed">ONLY A MATCH LIGHTS IT</button></div>
+  <div class="hint">STRIKES: how many it takes before a match can catch. CATCHES: how often a strike lights it from then on. ONLY A MATCH LIGHTS IT: wood thrown on a cold fire just lies there until you strike one.</div>
 </div>
 
 <div class="box">
@@ -120,7 +147,17 @@ function chips(id, names, f) { names.forEach((n, i) => { const b = document.crea
 function mark(id, f) { $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!f(i))); }
 chips('fcol', FCOL, i => get('/fset?fcolor=' + i));
 chips('sleep', SLEEP.map(m => m ? m + ' MIN' : 'OFF'), i => get('/fset?sleep=' + SLEEP[i]));
-const OUT = {flame: v => v, embers: v => v, wind: v => v, flicker: v => v, glow: v => v, fbright: v => v, burn: v => BURN[v - 1] + ' min'};
+const FTYPE = [['FIREPLACE', 'Logs in the hearth.'], ['CAMPFIRE', 'A tent of sticks in a ring of stones, under the stars.'],
+  ['BONFIRE', 'A big pile: tall flames, showers of sparks.'], ['CANDLES', 'Three candles. Blow hard and they go out; wood (or a match) lights them again.'],
+  ['GAS FIRE', 'A row of blue jets over pebbles: steady, it never runs out. Wood turns it up.'], ['WOOD STOVE', 'Behind the glass of an iron stove.'],
+  ['BRAZIER', 'An iron bowl of coals on legs.']];
+chips('ftype', FTYPE.map(f => f[0]), i => get('/fset?ftype=' + i));
+const PCT = v => (v * 20) + '%';
+const OUT = {flame: v => v, embers: v => v, wind: v => v, flicker: v => v, glow: v => v, fbright: v => v, burn: v => BURN[v - 1] + ' min',
+  bpow: PCT, bbend: PCT, bspark: PCT, blast: v => (Math.pow(2, (v - 5) / 2.5)).toFixed(1) + 'x', bfuel: v => v ? '+' + (v * 30) + '%' : 'NO',
+  mstrikes: v => v + (v > 1 ? ' strikes' : ' strike'), mluck: v => (v * 10) + '%'};
+$('bwake').onclick = () => get('/fset?bwake=' + (s.bwake ? 0 : 1));
+$('mneed').onclick = () => get('/fset?mneed=' + (s.mneed ? 0 : 1));
 for (const k in OUT) {
   $(k).oninput = () => {
     sliding = k; $(k + '_o').textContent = OUT[k](+$(k).value);
@@ -131,18 +168,26 @@ for (const k in OUT) {
 function show(j) {
   if (!j || j.app === undefined) return;
   s = j; sAt = Date.now();
-  const lit = j.app == 5;
+  const lit = j.app == 5 && !j.unlit;
   $('off').hidden = lit;
+  $('offt').textContent = j.unlit ? 'Laid and ready. Strike a match!' : 'The fire is out.';
   $('temp').textContent = lit ? j.heat + '°' : '-';
   $('left').textContent = !lit ? '-' : j.left < 0 ? '∞' : j.left >= 60 ? Math.floor(j.left / 60) + 'h' + String(j.left % 60).padStart(2, '0') : j.left + ' min';
   $('leftl').textContent = j.dying ? 'GOING OUT' : 'BURNS ON';
   $('fuel').style.width = Math.min(100, j.fuel / 1.6) + '%';
   $('fuelo').textContent = lit ? j.fuel + '%' : '';
   $('woodn').textContent = lit ? (j.wood ? j.wood + ' piece' + (j.wood > 1 ? 's' : '') + ' of wood on this fire' : 'Nothing added yet: throw something on!') : ' ';
-  for (const k in OUT) if (sliding != k) { $(k).value = j[k]; $(k + '_o').textContent = OUT[k](j[k]); }
+  for (const k in OUT) if (sliding != k && j[k] !== undefined) { $(k).value = j[k]; $(k + '_o').textContent = OUT[k](j[k]); }
   mark('fcol', i => j.fcolor == i);
   mark('sleep', i => SLEEP[i] == j.sleepMin && (j.sleep >= 0 || SLEEP[i] == 0));
   $('logs').classList.toggle('on', j.logs);
+  if (j.ftype !== undefined) {                          // a matrix that has them (older ones: these boxes stay hidden)
+    document.querySelectorAll('[data-nf]').forEach(b => b.hidden = false);
+    mark('ftype', i => j.ftype == i);
+    $('ftypet').textContent = (FTYPE[j.ftype] || FTYPE[0])[1];
+    $('bwake').classList.toggle('on', !!j.bwake);
+    $('mneed').classList.toggle('on', !!j.mneed);
+  }
   $('keep').classList.toggle('on', j.keep);
   $('mm').textContent = j.mm ? (j.mm == 2 ? 'IT\'S ON FIRE! PULL IT OUT!' : 'PULL IT OUT') : 'ROAST A MARSHMALLOW';
   $('mm').classList.toggle('on', !!j.mm);
@@ -232,7 +277,7 @@ setInterval(frame, 130);
 setInterval(() => { if (!document.hidden && !sliding) get('/fs'); }, 1000);
 get('/fs');
 
-$('light').onclick = () => fetch('/a?app=5', {cache: 'no-store'}).then(() => get('/fs'));
+$('light').onclick = () => { if (navigator.vibrate) navigator.vibrate([8, 60, 8, 60, 20]); get('/fx?light=1'); };
 $('out').onclick = () => fetch('/stop', {cache: 'no-store'}).then(() => get('/fs'));
 $('poke').onclick = () => { get('/fx?poke=1'); crackBurst(10); if (navigator.vibrate) navigator.vibrate(20); };
 let blowT = null, blowAt = 0;
