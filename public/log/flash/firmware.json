@@ -1,10 +1,10 @@
 {
   "name": "LOG-CUBE",
-  "ver": "1.4",
+  "ver": "1.5",
   "path": "/log/flash/log.bin",
-  "size": 3269632,
-  "md5": "b5d8c983ac2053e9a35fb27ba2a5d5fe",
-  "notes": "LOG-CUBE links to the fireplace through Home Front (error.blue): blow on the fire, shake to poke, hold to add wood, from anywhere. A matrix with a password: tap LET LOG-CUBE IN in Home Front (or type the password once on the cube). A poke or a breath brings the fireplace up when the LEDs show something else.",
-  "date": "2026-12-03T19:32Z",
+  "size": 3272400,
+  "md5": "661f116adb94807a6ab2d17754e4bee2",
+  "notes": "Strike a match with the left button to light the fire (the strikes it takes and how often one catches are set on the FIREPLACE page in Home Front). A WIND gauge shows how hard you blow and which way the flames lean. Follows the page's BLOWING settings.",
+  "date": "2026-12-03T20:10Z",
   "bios": true
 }
