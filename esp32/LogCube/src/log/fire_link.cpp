@@ -129,7 +129,7 @@ static int get(const char* path) {
 static bool lanReady(uint32_t now, bool have) {
   // find it: at the start, when asked, and every 10 s while it doesn't answer. Not found (mDNS can miss it):
   // the address that answered before is kept
-  if (relook || (!known && (now - lookAt > 10000 || have))) {
+  if (relook || (!known && now - lookAt > (have ? 3000u : 10000u))) {   // (mDNS takes up to 2.5 s: not for every breath)
     relook = false; lookAt = now;
     IPAddress before = ip;
     if (lookup()) known = true;
