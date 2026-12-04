@@ -77,6 +77,7 @@ svg{display:block}
 .rbtn.on{background:rgba(47,140,255,.85)}
 .rbtn small{position:absolute;top:62px;font-size:11px;color:var(--dim);white-space:nowrap;text-shadow:0 0 4px #000}
 .rail .gap{height:8px}
+body.aboard #bTake,body.aboard #bTake+.gap,body.aboard #bRth,body.aboard #bQs,body.aboard #bTrack,body.aboard #bRth+.gap,body.aboard #bQs+.gap,body.aboard #bTrack+.gap,body.aboard #gimbal,body.aboard #zoom{display:none!important}
 #shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
 #shutter i{display:block;width:56px;height:56px;border-radius:50%;background:#fff;transition:all .2s}
 #shutter.video i{background:#ff3b3b}
@@ -344,6 +345,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
   body.noPip #left{top:96px}
   body.mapFly #mBottom{bottom:max(14px,env(safe-area-inset-bottom))}
   .rbtn{width:44px;height:44px}.rbtn svg{width:22px;height:22px}.rbtn small{display:none}.rail .gap{display:none}
+  #bShip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:52px;height:52px}#bShip svg{width:28px;height:28px}   /* the airship: between the sticks */
   #shutter{width:56px;height:56px;border-width:3px}#shutter i{width:42px;height:42px}#shutter.rec i{width:20px;height:20px}
   #pvSwitch button{width:36px;height:28px}
   #albumBtn{width:38px;height:38px}
@@ -411,6 +413,8 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
     <button class="rbtn" id="bQs" title="QuickShot (X, D-pad ← → to choose)"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg><small id="qsLbl">Dronie</small></button>
     <div class="gap"></div>
     <button class="rbtn" id="bTrack" title="Track me: off · lock on · follow · circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="#fff" stroke-width="2"/></svg><small id="trackLbl">Track</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bShip" title="Airship: she appears 100 m over you · step in and out (Y · D-pad ↑)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8.2" rx="9.6" ry="4.2"/><path d="M19.6 7.2l3.2-3.4v8.6l-3.2-2.6z"/><path d="M9 12.6h6l-.8 3.4H9.8z"/><path d="M10 12.2l-.6.6M14 12.2l.6.6" stroke="#fff" stroke-width="1.2"/><path d="M8 18.5l1.6-2.5M16 18.5l-1.6-2.5" stroke="#fff" stroke-width="1.3" fill="none"/></svg><small id="shipLbl">Airship</small></button>
   </nav>
 
   <nav class="rail" id="right">
@@ -987,7 +991,7 @@ $('#bCenter').onclick = () => { const a = api(); if (!a) return needView(); a.ea
 const UIEL = [
   ['Top bar', [['bar', '#bar', 'Whole top bar', 'settings then float in the corner'], ['logo', '#bar .logo', 'Logo'], ['status', '#status', 'Flight status'], ['mode', '#modeBtn', 'Flight mode (C · N · S)'], ['center', '#bCenter', 'Centre camera button'], ['gyro', '#bGyro', 'Gyro / touch camera button'],
     ['wx', '#sWx', 'Weather'], ['gps', '#sGps', 'GPS'], ['sig', '#sSig', 'Signal'], ['pad', '#sPad', 'Controller'], ['gl', '#sGl', 'Glasses'], ['batt', '#sBatt', 'Battery and flight time'], ['search', '#bSearch', 'Search'], ['full', '#bFull', 'Fullscreen button']]],
-  ['Left side', [['take', '#bTake', 'Take off / land'], ['rth', '#bRth', 'Return home'], ['qs', '#bQs', 'QuickShot'], ['track', '#bTrack', 'Track me']]],
+  ['Left side', [['take', '#bTake', 'Take off / land'], ['rth', '#bRth', 'Return home'], ['qs', '#bQs', 'QuickShot'], ['track', '#bTrack', 'Track me'], ['ship', '#bShip', 'Airship']]],
   ['Right side', [['pv', '#pvSwitch', 'Photo / video switch'], ['shutter', '#shutter', 'Shutter button'], ['album', '#albumBtn', 'Photo counter'], ['gimbal', '#gimbal', 'Gimbal slider'], ['zoom', '#zoom', 'Zoom buttons']]],
   ['Over the view', [['tele', null, 'Telemetry and radar'], ['pip', null, 'Small window (map or camera)'], ['mapbtns', '.mapBtn,.pipX,#mTools,#mBottom', 'Buttons on the map'], ['sticks', '#sticks', 'Touch sticks'], ['warn', '#warn', 'Warnings'], ['toast', '#toast', 'Messages']]]
 ];
@@ -1095,7 +1099,8 @@ $('#bAir').onclick = async () => {
 
 /* ---------------- flight buttons ---------------- */
 const dr = () => api()?.drone;
-$('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); d.state().on ? d.land() : d.takeoff(); };
+$('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); const a = api(); if (a.earth.ship && a.earth.ship.on) return a.earth.ship.leave(); d.state().on ? d.land() : d.takeoff(); };
+$('#bShip').onclick = () => { const a = api(); if (!a) return needView(); if (!a.earth.ship) return a.toast('Reload: the 3D view is older than this screen'); a.earth.ship.toggle(); };
 $('#bRth').onclick = () => { const d = dr(); if (!d) return needView(); if (!d.state().on) return toast('Take off first'); d.rth(); };
 $('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs(); };
 $('#bTrack').onclick = () => { const a = api(); if (!a) return needView(); a.earth.home.cycleTrack(); syncUi(); };
@@ -1397,9 +1402,9 @@ function tick() {
   const imp = a && a.S.hud && a.S.hud.units === 'imperial';
   if (!a) { $('#status').textContent = view && !view.closed ? 'Starting the 3D view…' : 'Not connected'; $('#status').className = 'pill idle'; padStat(null); if (updateReady && !$('#launch').hidden) location.reload(); return; }
   let st; try { st = a.status(); } catch (e) { return; }
-  const w = st.where, d = st.drone || {}; lastWhere = w;
+  const w = st.where, sh = st.ship || {}, d = sh.on ? sh : st.drone || {}; lastWhere = w;
   // status pill
-  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)' }[d.state] || 'In Flight') : 'Ready to Take Off (GPS)';
+  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed' }[d.state] || 'In Flight') : 'Ready to Take Off (GPS)';
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
   $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
   // battery
@@ -1412,7 +1417,7 @@ function tick() {
   padStat(st.pad);
   if (now - wxT > 1000) { wxT = now; wxUi(a); }
   // take-off button
-  $('#takeLbl').textContent = d.on ? 'Land' : 'Take off'; $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
+  $('#takeLbl').textContent = sh.on ? 'Step out' : d.on ? 'Land' : 'Take off'; $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; document.body.classList.toggle('aboard', !!sh.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
   $('#bRth').classList.toggle('on', d.state === 'rth'); $('#bQs').classList.toggle('on', !!d.qs); $('#qsLbl').textContent = d.qs ? d.qs.name + ' ' + Math.round(d.qs.t * 100) + '%' : d.qsSel;
   $('#shutter').className = (U.capture === 'video' ? 'video' : '') + (d.rec ? ' rec' : '');
   setVal($('#gRange'), Math.round(d.gimbal ?? 0)); $('#gVal').textContent = Math.round(d.gimbal ?? 0) + '°';
