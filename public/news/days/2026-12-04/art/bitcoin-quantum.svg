@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a coin with a B, and a price line that falls and climbs back a little -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="90" cy="75" r="56" fill="#bbb"/>
+    <circle cx="90" cy="75" r="44" fill="none" stroke-width="2"/>
+    <rect x="190" y="14" width="236" height="122" fill="#eee" stroke-width="2"/>
+    <polyline points="200,40 230,36 255,48 280,44 305,96 325,120 345,104 370,92 395,98 418,90" fill="none" stroke-width="5"/>
+    <path d="M300 110 L312 126 L318 106 Z" fill="#000"/>
+  </g>
+  <text x="90" y="96" font-family="Georgia, serif" font-size="60" font-weight="bold" fill="#000" text-anchor="middle">B</text>
+  <g stroke="#555" stroke-width="1"><line x1="190" y1="54" x2="426" y2="54"/><line x1="190" y1="94" x2="426" y2="94"/></g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a rocket hopping up through lanes of satellites -->
+  <g stroke="#ccc" stroke-width="2" stroke-dasharray="8 6"><line x1="10" y1="40" x2="430" y2="40"/><line x1="10" y1="80" x2="430" y2="80"/><line x1="10" y1="120" x2="430" y2="120"/></g>
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <g fill="#777"><rect x="60" y="22" width="22" height="16"/><rect x="104" y="22" width="22" height="16"/></g><rect x="82" y="20" width="22" height="20" fill="#ddd"/>
+    <g fill="#777"><rect x="290" y="62" width="22" height="16"/><rect x="334" y="62" width="22" height="16"/></g><rect x="312" y="60" width="22" height="20" fill="#ddd"/>
+    <g fill="#777"><rect x="40" y="102" width="22" height="16"/><rect x="84" y="102" width="22" height="16"/></g><rect x="62" y="100" width="22" height="20" fill="#ddd"/>
+    <circle cx="380" cy="30" r="10" fill="#555"/>
+    <path d="M200 56 L200 112 L230 112 L230 56 L215 30 Z" fill="#ddd"/>
+    <path d="M200 96 L186 118 L200 112 Z" fill="#555"/><path d="M230 96 L244 118 L230 112 Z" fill="#555"/>
+    <circle cx="215" cy="74" r="7" fill="#fff"/>
+    <path d="M204 114 L215 146 L226 114 Z" fill="#999"/>
+  </g>
+</svg>

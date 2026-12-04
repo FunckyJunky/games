@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a hot sun over warm ocean waves, with a thermometer -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="150" cy="58" r="34" fill="#bbb"/>
+    <g stroke-width="5">
+      <line x1="150" y1="6" x2="150" y2="16"/><line x1="98" y1="58" x2="108" y2="58"/><line x1="192" y1="58" x2="202" y2="58"/>
+      <line x1="113" y1="21" x2="120" y2="28"/><line x1="187" y1="21" x2="180" y2="28"/>
+    </g>
+    <path d="M10 110 Q40 92 70 110 T130 110 T190 110 T250 110 T310 110 T370 110 T430 110 L430 150 L10 150 Z" fill="#888"/>
+    <path d="M10 130 Q40 116 70 130 T130 130 T190 130 T250 130 T310 130 T370 130 T430 130" fill="none"/>
+    <rect x="330" y="14" width="22" height="70" rx="11" fill="#fff"/>
+    <circle cx="341" cy="90" r="16" fill="#555"/>
+    <rect x="336" y="30" width="10" height="56" fill="#555" stroke="none"/>
+    <line x1="356" y1="30" x2="364" y2="30"/><line x1="356" y1="46" x2="364" y2="46"/><line x1="356" y1="62" x2="364" y2="62"/>
+  </g>
+</svg>

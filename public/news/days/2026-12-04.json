@@ -1,0 +1,687 @@
+{
+  "v": 1,
+  "date": "2026-12-04",
+  "made": "2026-12-04T05:40+01:00",
+  "lang": "en",
+  "place": {
+    "name": "Mühlenfließ",
+    "lat": 52.149,
+    "lon": 12.846
+  },
+  "hello": "Kyiv embassy row, a record El Nino and KLM's new name.",
+  "news": [
+    {
+      "id": "ua-kyiv-envoy",
+      "cat": "UKRAINE",
+      "icon": "peace",
+      "teaser": "An embassy and an opera house were hit. Where did Germany react?",
+      "headline": "Germany summons Russian envoy after Kyiv attacks",
+      "summary": "A drone struck near a shopping centre in Kyiv on Thursday, the second daytime attack on the capital in two days. On Wednesday, an attack on central Kyiv damaged the German embassy and the National Opera. Germany's foreign minister Johann Wadephul said Berlin is summoning Russia's ambassador and called the attack unacceptable. He spoke at a security meeting in Lugano, Switzerland.",
+      "source": "Politico, Kyiv Independent",
+      "game": {
+        "type": "quiz",
+        "q": "In which Swiss city did Germany's foreign minister speak?",
+        "options": [
+          "Geneva",
+          "Lugano",
+          "Zurich",
+          "Bern"
+        ],
+        "answer": 1
+      },
+      "map": {
+        "focus": [
+          "UKR",
+          "DEU"
+        ],
+        "mark": [
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ],
+          [
+            52.52,
+            13.4,
+            "Berlin"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/ua-kyiv-envoy.pic"
+    },
+    {
+      "id": "ua-nato-intercept",
+      "cat": "UKRAINE",
+      "icon": "flag",
+      "teaser": "One ally has a bold plan for the skies over Ukraine. Sort fact from fiction!",
+      "headline": "NATO split over plan to shoot down missiles",
+      "summary": "Poland wants NATO allies to shoot down Russian missiles and drones over Ukraine before they reach NATO airspace. At a meeting in Brussels, US Secretary of State Marco Rubio said he did not see why the idea would be controversial, as long as it is coordinated with Kyiv. NATO chief Mark Rutte said the 32 members do not agree on it yet. Finland and Iceland said they are open to talks.",
+      "source": "Kyiv Independent, RFE/RL",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The plan to shoot down missiles over Ukraine comes from Poland.",
+            "t": true
+          },
+          {
+            "s": "NATO has 50 member countries.",
+            "t": false,
+            "why": "NATO has 32 members."
+          },
+          {
+            "s": "The foreign ministers met in Brussels.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "POL",
+          "UKR"
+        ],
+        "mark": [
+          [
+            52.23,
+            21.01,
+            "Warsaw"
+          ],
+          [
+            50.85,
+            4.35,
+            "Brussels"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/ua-nato-intercept.pic"
+    },
+    {
+      "id": "el-nino",
+      "cat": "WORLD",
+      "icon": "climate",
+      "teaser": "Warm ocean water could shake up the weather until 2027!",
+      "headline": "Record El Nino could last into 2027",
+      "summary": "The World Meteorological Organization warned on Thursday that the strongest El Nino since records began in 1950 could bring extreme heat, droughts and floods well into 2027. El Nino is a warming of the Pacific Ocean that shifts weather around the world. It is expected to peak around the turn of the year. The agency's chief, Celeste Saulo, said 2026 will be one of the warmest years on record.",
+      "source": "UN News, WMO",
+      "game": {
+        "type": "guess",
+        "q": "El Nino records began in which year?",
+        "min": 1900,
+        "max": 2000,
+        "answer": 1950,
+        "unit": ""
+      },
+      "pic": "/news/days/2026-12-04/el-nino.pic"
+    },
+    {
+      "id": "un-disability",
+      "cat": "WORLD",
+      "icon": "people",
+      "teaser": "A new UN plan for people with disabilities. How many need aid?",
+      "headline": "UN plan to help disabled people in crises",
+      "summary": "On the International Day of Persons with Disabilities, the United Nations aid office launched a plan so that disabled people are not left behind in wars and disasters. More than 38 million of them need humanitarian help. The office is giving 10 million dollars to a dozen crises that get too little money. It is also 20 years since a key treaty on disability rights.",
+      "source": "UN News",
+      "game": {
+        "type": "quiz",
+        "q": "How many people with disabilities need humanitarian help?",
+        "options": [
+          "About 3 million",
+          "Over 38 million",
+          "About 380 million"
+        ],
+        "answer": 1
+      },
+      "map": {
+        "focus": [
+          "USA"
+        ],
+        "mark": [
+          [
+            40.75,
+            -73.97,
+            "New York"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/un-disability.pic"
+    },
+    {
+      "id": "joking-kinship",
+      "cat": "WORLD",
+      "icon": "people",
+      "teaser": "In West Africa, teasing can keep the peace. Now it is world heritage!",
+      "headline": "UNESCO honours the art of friendly teasing",
+      "summary": "UNESCO has added joking kinship, a tradition shared by Burkina Faso, Mali and Niger, to its list of the world's living cultural heritage. In this custom, linked families and peoples are allowed to tease and mock each other. The jokes are a way to build friendship and to calm conflicts before they grow. The decision was made at a UNESCO meeting in Xiamen, China.",
+      "source": "AFREEQUE",
+      "game": {
+        "type": "scramble",
+        "q": "What linked groups use to tease each other and keep the peace",
+        "word": "HUMOUR"
+      },
+      "map": {
+        "focus": [
+          "BFA",
+          "MLI",
+          "NER"
+        ],
+        "mark": [
+          [
+            12.37,
+            -1.52,
+            "Ouagadougou"
+          ],
+          [
+            12.64,
+            -8.0,
+            "Bamako"
+          ],
+          [
+            13.51,
+            2.11,
+            "Niamey"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/joking-kinship.pic"
+    },
+    {
+      "id": "nepal-flood",
+      "cat": "WORLD",
+      "icon": "water",
+      "teaser": "Months after a mountain flood, Nepal makes a hard decision.",
+      "headline": "Nepal declares flood's missing people dead",
+      "summary": "Nepal's disaster agency has officially declared 3,915 people dead who went missing in a glacial flood at the end of August. The step means their families can now claim compensation and other support. Glacial floods happen when water from melting ice breaks out of a mountain lake. They are becoming a bigger risk in the Himalayas as the climate warms.",
+      "source": "Morning Star, news digests",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The flood happened at the end of August.",
+            "t": true
+          },
+          {
+            "s": "Nepal lies in the Alps.",
+            "t": false,
+            "why": "Nepal is in the Himalayas, between India and China."
+          },
+          {
+            "s": "The decision lets families claim compensation.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NPL"
+        ],
+        "mark": [
+          [
+            27.7,
+            85.32,
+            "Kathmandu"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/nepal-flood.pic"
+    },
+    {
+      "id": "bitcoin-quantum",
+      "cat": "WORLD",
+      "icon": "money",
+      "teaser": "A code-breaking warning sent bitcoin tumbling. Put it in order!",
+      "headline": "Bitcoin hits two-year low after code warning",
+      "summary": "Bitcoin fell to its lowest price in two years on Thursday, from about 59,000 to about 51,000 dollars, before climbing back above 54,000. A day earlier, the American security agency NSA warned that new AI discoveries, together with quantum computers, could one day break the codes that protect secret data. It urged a quick switch to safer encryption.",
+      "source": "CBS News, Yahoo Finance",
+      "game": {
+        "type": "order",
+        "q": "Put what happened in the right order",
+        "items": [
+          "The NSA warns",
+          "Bitcoin drops sharply",
+          "The price climbs back"
+        ]
+      },
+      "pic": "/news/days/2026-12-04/bitcoin-quantum.pic"
+    },
+    {
+      "id": "aravel",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "KLM's parent company picks a brand-new name. Can you spell it?",
+      "headline": "Air France-KLM gets a new name",
+      "summary": "The airline group Air France-KLM will rename itself Aravel Group, a mix of the words art and travel. The new name comes as the group takes over the Scandinavian airline SAS, in which it already owns about a fifth. KLM, Air France, Transavia and SAS will keep their own names on their planes. Shareholders still have to approve the change next spring.",
+      "source": "NL Times",
+      "game": {
+        "type": "scramble",
+        "q": "The new name of the Air France-KLM group",
+        "word": "ARAVEL"
+      },
+      "map": {
+        "focus": [
+          "NLD",
+          "FRA"
+        ],
+        "mark": [
+          [
+            52.31,
+            4.76,
+            "Schiphol"
+          ],
+          [
+            49.01,
+            2.55,
+            "Paris CDG"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/aravel.pic"
+    },
+    {
+      "id": "road-deaths",
+      "cat": "NETHERLANDS",
+      "icon": "car",
+      "teaser": "Dutch roads got more dangerous. What is the plan now? True or false!",
+      "headline": "Road deaths at 20-year high, new goal set",
+      "summary": "759 people died on Dutch roads last year, 12 percent more than the year before and the highest number in 20 years. Cyclists were the biggest group. The government now wants at least 5 percent fewer deaths and serious injuries by 2035, compared with 2024. Plans include more speed cameras and a helmet rule for teenagers on electric bikes.",
+      "source": "NL Times, DutchNews",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Cyclists were the biggest group of road deaths.",
+            "t": true
+          },
+          {
+            "s": "The goal is half as many road deaths by 2035.",
+            "t": false,
+            "why": "The goal is at least 5 percent fewer, compared with 2024."
+          },
+          {
+            "s": "Teenagers on electric bikes will have to wear a helmet.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.09,
+            5.12,
+            "Utrecht"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/road-deaths.pic"
+    },
+    {
+      "id": "gift-cards",
+      "cat": "NETHERLANDS",
+      "icon": "money",
+      "teaser": "Just before Sinterklaas, many gift cards stopped working!",
+      "headline": "Hack makes Dutch gift cards unusable",
+      "summary": "A cyberattack has hit Intersolve, the company behind most Dutch gift cards, right in the busy holiday season. The firm took its systems offline after the break-in on Tuesday evening, so many cards, such as those for bol and VVV, cannot be used for now. It is not clear when they will work again or whether customer data was stolen.",
+      "source": "NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "What share of Dutch gift-card payments runs through Intersolve?",
+        "options": [
+          "About 10 percent",
+          "About 30 percent",
+          "Over 80 percent"
+        ],
+        "answer": 2
+      },
+      "pic": "/news/days/2026-12-04/gift-cards.pic"
+    },
+    {
+      "id": "solar-lawsuit",
+      "cat": "NETHERLANDS",
+      "icon": "energy",
+      "teaser": "Solar panel owners take the state to court. How many homes have panels?",
+      "headline": "Solar owners sue state over end of netting",
+      "summary": "A group of solar panel owners is suing the Dutch state over the end of net metering on 1 January 2027. Net metering lets households subtract the power their panels deliver from what they use. The group, with 170,000 members, says the scheme should have been phased out over six years instead of stopping at once. More than 3.2 million Dutch households have solar panels.",
+      "source": "NL Times",
+      "game": {
+        "type": "guess",
+        "q": "How many Dutch households have solar panels?",
+        "min": 0.5,
+        "max": 8,
+        "answer": 3.2,
+        "unit": "million",
+        "step": 0.1,
+        "decimals": 1
+      },
+      "pic": "/news/days/2026-12-04/solar-lawsuit.pic"
+    },
+    {
+      "id": "social-housing",
+      "cat": "NETHERLANDS",
+      "icon": "house",
+      "teaser": "A couple in a cheap social flat turns out to own a lot of houses. How many?",
+      "headline": "Couple with 22 homes must leave social flat",
+      "summary": "A court in Noord-Holland has ruled that a couple must leave their social housing flat in Zaandam, because they own 22 homes and business property worth about 3.5 million euros. The housing corporation Rochdale took them to court. Social rent homes are meant for people with low incomes, and waiting lists are very long.",
+      "source": "NL Times",
+      "game": {
+        "type": "guess",
+        "q": "How many homes does the couple own?",
+        "min": 1,
+        "max": 60,
+        "answer": 22,
+        "unit": "homes"
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.44,
+            4.83,
+            "Zaandam"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/social-housing.pic"
+    },
+    {
+      "id": "klm-belgrade",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "KLM drops a city from its map. Do you know why?",
+      "headline": "KLM stops flying to Belgrade",
+      "summary": "KLM will stop its flights between Amsterdam and Belgrade, the capital of Serbia, from the end of March. The reason is American sanctions on the Serbian oil company NIS, which is mostly owned by the Russian gas giant Gazprom. That makes refuelling in Serbia a problem. KLM has flown the route twice a day since 2021.",
+      "source": "DutchNews",
+      "game": {
+        "type": "quiz",
+        "q": "Why is KLM stopping its Belgrade flights?",
+        "options": [
+          "Sanctions hit fuel",
+          "Too few passengers",
+          "A pilots' strike",
+          "Bad weather"
+        ],
+        "answer": 0
+      },
+      "map": {
+        "focus": [
+          "NLD",
+          "SRB"
+        ],
+        "mark": [
+          [
+            52.31,
+            4.76,
+            "Amsterdam"
+          ],
+          [
+            44.79,
+            20.45,
+            "Belgrade"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/klm-belgrade.pic"
+    },
+    {
+      "id": "icc-sanctions",
+      "cat": "NETHERLANDS",
+      "icon": "law",
+      "teaser": "The Netherlands takes a stand for the court in The Hague. True or false?",
+      "headline": "Dutch vow to fight US sanctions on ICC",
+      "summary": "Foreign minister Tom Berendsen told a meeting of the International Criminal Court's member countries that the Netherlands will work to reverse American sanctions on the court. The United States has put sanctions on 13 of its staff, including the court's president. The court is based in The Hague. Opposition politicians said the government should speak out more strongly.",
+      "source": "DutchNews",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The International Criminal Court is based in The Hague.",
+            "t": true
+          },
+          {
+            "s": "The Netherlands supports the US sanctions.",
+            "t": false,
+            "why": "It says it will work to reverse them."
+          },
+          {
+            "s": "The US has put sanctions on 13 people who work for the court.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.08,
+            4.31,
+            "The Hague"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/icc-sanctions.pic"
+    },
+    {
+      "id": "schiermonnikoog",
+      "cat": "NETHERLANDS",
+      "icon": "leaf",
+      "teaser": "Black flags over a nature plan. Catch the Wadden islands!",
+      "headline": "Schiermonnikoog angry over nature plan",
+      "summary": "About 160 people packed a meeting on the Wadden island of Schiermonnikoog on Wednesday to protest against a nature protection plan. The plan from the national water agency Rijkswaterstaat could close parts of the island to the public. Islanders have hung black flags, and the local council is unanimously against closing areas in advance. A final plan is due in 2028.",
+      "source": "DutchNews",
+      "game": {
+        "type": "catch",
+        "q": "Catch the Wadden islands, like Schiermonnikoog!",
+        "good": [
+          "TEXEL",
+          "VLIELAND",
+          "TERSCHELLING",
+          "AMELAND",
+          "ROTTUMEROOG"
+        ],
+        "bad": [
+          "URK",
+          "MARKEN",
+          "CURACAO",
+          "MALLORCA",
+          "SICILY"
+        ],
+        "secs": 25
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            53.48,
+            6.17,
+            "Schiermonnikoog"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/schiermonnikoog.pic"
+    },
+    {
+      "id": "asml-letter",
+      "cat": "TECH",
+      "icon": "chip",
+      "teaser": "Dutch MPs write to Washington to protect a chip giant. Where is it based?",
+      "headline": "Dutch MPs ask US to drop law that hurts ASML",
+      "summary": "Members of the Dutch parliament have sent a letter to the American Congress, asking it not to pass a law called the Match Act. The law would tighten limits on selling chipmaking machines to China, and also apply them to companies in allied countries. Analysts think it could cut the sales of the Dutch chip machine maker ASML by about a tenth in 2028.",
+      "source": "NL Times, RTL",
+      "game": {
+        "type": "quiz",
+        "q": "In which town is ASML based?",
+        "options": [
+          "Delft",
+          "Veldhoven",
+          "Groningen",
+          "Arnhem"
+        ],
+        "answer": 1
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            51.42,
+            5.4,
+            "Veldhoven"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/asml-letter.pic"
+    },
+    {
+      "id": "amazon-rockets",
+      "cat": "TECH",
+      "icon": "rocket",
+      "teaser": "Amazon goes shopping for rockets. How many launches did it buy?",
+      "headline": "Amazon books 120 rocket launches",
+      "summary": "Amazon has bought 120 launches on Blue Origin's New Glenn rockets for its satellite internet network, Amazon Leo, which used to be called Project Kuiper. Together they should carry about 5,000 satellites into space, starting in 2029. The rockets will fly from Cape Canaveral in Florida. Amazon Leo is a rival to SpaceX's Starlink.",
+      "source": "Space.com, CNBC",
+      "game": {
+        "type": "guess",
+        "q": "How many New Glenn launches did Amazon book?",
+        "min": 10,
+        "max": 300,
+        "answer": 120,
+        "unit": "launches"
+      },
+      "map": {
+        "focus": [
+          "USA"
+        ],
+        "mark": [
+          [
+            28.47,
+            -80.54,
+            "Cape Canaveral"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/amazon-rockets.pic"
+    },
+    {
+      "id": "mistral-crash",
+      "cat": "TECH",
+      "icon": "car",
+      "teaser": "A French AI crashes cars without breaking a single one. Spell its science!",
+      "headline": "French AI crashes cars in seconds",
+      "summary": "The French AI company Mistral has shown its first model that works with physics instead of language. It predicts how a car crumples in a head-on crash in seconds, while a normal computer simulation can take hours. It learned from more than 40,000 simulated crashes. Carmaker Stellantis is testing it, but it does not replace real crash tests.",
+      "source": "The Decoder, Semafor",
+      "game": {
+        "type": "scramble",
+        "q": "Mistral's new model works with this science, not language",
+        "word": "PHYSICS"
+      },
+      "pic": "/news/days/2026-12-04/mistral-crash.pic"
+    }
+  ],
+  "learn": [
+    {
+      "id": "iss-orbit",
+      "cat": "LEARN",
+      "icon": "space",
+      "title": "Sixteen sunrises a day",
+      "teaser": "Rockets are in the news. How fast does the space station go round the Earth?",
+      "fact": "The International Space Station flies about 400 kilometres above us at around 28,000 kilometres an hour. It goes once round the whole Earth in about 90 minutes, so the astronauts on board see about 16 sunrises and 16 sunsets every day.",
+      "game": {
+        "type": "guess",
+        "q": "How many minutes does one trip round the Earth take?",
+        "min": 10,
+        "max": 300,
+        "answer": 90,
+        "unit": "minutes"
+      },
+      "pic": "/news/days/2026-12-04/iss-orbit.pic"
+    },
+    {
+      "id": "el-nino-name",
+      "cat": "LEARN",
+      "icon": "water",
+      "title": "Why it's called El Nino",
+      "teaser": "Today's big weather pattern has a surprising name!",
+      "fact": "El Nino is Spanish for the little boy, meaning the Christ child. Fishermen in Peru gave it that name centuries ago, because the warm water that spoiled their fishing often arrived around Christmas. Its cool opposite is called La Nina, the little girl.",
+      "game": {
+        "type": "quiz",
+        "q": "What does El Nino mean?",
+        "options": [
+          "The big wave",
+          "The little boy",
+          "The warm wind",
+          "The red sea"
+        ],
+        "answer": 1
+      },
+      "map": {
+        "focus": [
+          "PER",
+          "ECU"
+        ],
+        "mark": [
+          [
+            -12.05,
+            -77.04,
+            "Lima"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/el-nino-name.pic"
+    },
+    {
+      "id": "schier-name",
+      "cat": "LEARN",
+      "icon": "book",
+      "title": "The island of grey monks",
+      "teaser": "Schiermonnikoog is in the news. Its long name tells a story!",
+      "fact": "Schiermonnikoog means island of the grey monks. Schier is an old Dutch word for grey, monnik means monk, and oog means island. Monks from a monastery in Friesland, who wore grey robes, once owned the island. Today visitors may not bring their own car: only islanders can drive there.",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Schier is an old Dutch word for grey.",
+            "t": true
+          },
+          {
+            "s": "Oog means mountain.",
+            "t": false,
+            "why": "Here oog means island."
+          },
+          {
+            "s": "Visitors can bring their own car to the island.",
+            "t": false,
+            "why": "Only islanders may drive cars there."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            53.48,
+            6.17,
+            "Schiermonnikoog"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-04/schier-name.pic"
+    }
+  ],
+  "game": {
+    "name": "Launch Window",
+    "icon": "rocket",
+    "how": "Tap to hop your rocket up through the satellite lanes. Tilt to dodge. Reach orbit!",
+    "file": "/news/days/2026-12-04.js",
+    "pic": "/news/days/2026-12-04/game.pic"
+  }
+}

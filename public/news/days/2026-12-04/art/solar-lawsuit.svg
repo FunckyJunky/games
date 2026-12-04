@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a Dutch house with solar panels on the roof, the sun, and a court gavel -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <circle cx="60" cy="40" r="22" fill="#ddd"/>
+    <rect x="110" y="80" width="170" height="62" fill="#ddd"/>
+    <path d="M100 82 L195 20 L290 82 Z" fill="#999"/>
+    <g fill="#444" stroke-width="2">
+      <path d="M140 66 L170 46 L200 46 L170 66 Z"/><path d="M175 66 L205 46 L235 46 L205 66 Z"/>
+      <path d="M210 66 L240 46 L260 46 L245 66 Z" transform="translate(-4 0)"/>
+    </g>
+    <rect x="130" y="96" width="28" height="28" fill="#fff"/><rect x="230" y="96" width="28" height="28" fill="#fff"/>
+    <rect x="182" y="100" width="26" height="42" fill="#777"/>
+    <rect x="330" y="40" width="70" height="30" rx="6" fill="#777" transform="rotate(-30 365 55)"/>
+    <line x1="352" y1="78" x2="400" y2="140" stroke-width="10"/>
+    <rect x="310" y="132" width="110" height="12" fill="#555"/>
+  </g>
+</svg>

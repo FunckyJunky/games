@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- the Earth with an orbit line, a space station and a small rising sun -->
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <circle cx="220" cy="190" r="130" fill="#bbb"/>
+    <path d="M150 90 Q170 70 200 80 Q215 100 190 110 Q160 112 150 90 Z" fill="#777"/>
+    <path d="M250 70 Q280 64 300 84 Q290 100 266 96 Q248 88 250 70 Z" fill="#777"/>
+    <ellipse cx="220" cy="150" rx="210" ry="120" fill="none" stroke-dasharray="10 8" stroke-width="2"/>
+    <circle cx="70" cy="90" r="14" fill="#ddd"/>
+    <g transform="translate(345 40)">
+      <rect x="-40" y="-14" width="28" height="12" fill="#555"/><rect x="-40" y="2" width="28" height="12" fill="#555"/>
+      <rect x="12" y="-14" width="28" height="12" fill="#555"/><rect x="12" y="2" width="28" height="12" fill="#555"/>
+      <line x1="-12" y1="0" x2="12" y2="0" stroke-width="4"/>
+      <rect x="-10" y="-7" width="20" height="14" fill="#fff"/>
+    </g>
+  </g>
+</svg>

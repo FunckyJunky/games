@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- a test car with a crumpled nose against a crash wall, and a grid of computer lines -->
+  <g stroke="#bbb" stroke-width="1">
+    <line x1="10" y1="30" x2="300" y2="30"/><line x1="10" y1="60" x2="300" y2="60"/><line x1="10" y1="90" x2="300" y2="90"/>
+    <line x1="60" y1="10" x2="60" y2="128"/><line x1="130" y1="10" x2="130" y2="128"/><line x1="200" y1="10" x2="200" y2="128"/><line x1="270" y1="10" x2="270" y2="128"/>
+  </g>
+  <g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <rect x="360" y="10" width="40" height="122" fill="#555"/>
+    <path d="M60 110 L60 80 L110 76 L150 46 L250 46 L290 72 L330 70 L345 84 L338 96 L352 104 L340 110 Z" fill="#bbb"/>
+    <path d="M160 52 L200 52 L200 74 L140 74 Z" fill="#fff"/><path d="M210 52 L246 52 L276 74 L210 74 Z" fill="#fff"/>
+    <circle cx="110" cy="112" r="18" fill="#444"/><circle cx="290" cy="112" r="18" fill="#444"/>
+    <circle cx="110" cy="112" r="6" fill="#fff"/><circle cx="290" cy="112" r="6" fill="#fff"/>
+    <line x1="10" y1="132" x2="430" y2="132"/>
+  </g>
+  <g stroke="#000" stroke-width="3" stroke-linecap="round"><line x1="352" y1="40" x2="340" y2="30"/><line x1="352" y1="60" x2="336" y2="58"/></g>
+</svg>
