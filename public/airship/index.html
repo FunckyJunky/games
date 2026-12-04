@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Airship · fly a zeppelin over the real world</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Fly the airship Pathfinder over the real world, built in 3D from map data round where you are. She starts 100 m over the ground. Touch sticks or a controller, GPS and live weather.">
+<meta name="theme-color" content="#05070b">
+<link rel="manifest" href="/airship/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/airship/icon-192.png">
+<link rel="apple-touch-icon" href="/airship/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Airship">
+<script src="/lib/nozoom.js"></script>
+<script src="/lib/fullscreen.js"></script>
+<script src="/lib/online.js" defer data-detail="AIRSHIP"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#fff;--dim:rgba(255,255,255,.62);--glass:rgba(10,12,16,.55);--glass2:rgba(16,19,26,.86);--line:rgba(255,255,255,.14);--ok:#2ee07f;--warn:#ffb020;--bad:#ff4d4d;--acc:#2f8cff;--cy:#5ef0ff;--home:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg{display:block}
+#stage{position:fixed;inset:0;overflow:hidden;background:#05070b}
+.box{position:absolute;overflow:hidden;transition:all .25s ease}
+.box.main{left:0;top:0;width:100%;height:100%;z-index:1;border-radius:0}
+.box.pip{left:14px;bottom:14px;width:var(--pipw,300px);height:calc(var(--pipw,300px) * .5625);z-index:30;border-radius:12px;border:2px solid rgba(255,255,255,.55);box-shadow:0 6px 24px rgba(0,0,0,.6);cursor:pointer}
+.box.pip::after{content:'⇄';position:absolute;right:8px;top:6px;z-index:500;font-size:16px;text-shadow:0 0 4px #000;pointer-events:none}
+#vidBox{background:radial-gradient(#141a24,#05070b)}
+#fpv{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000}
+#vidBox.sbs #fpv{width:200%;object-fit:fill}
+#noVid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--dim);text-align:center;padding:20px}
+#noVid b{color:var(--ink);font-size:18px}
+#map{position:absolute;inset:0;background:#0b0f16}
+.leaflet-container{font:inherit;background:#0b0f16}
+.leaflet-control-attribution{background:rgba(0,0,0,.55)!important;color:var(--dim)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--cy)!important}
+.pip .leaflet-control-container{display:none}
+/* top status bar */
+#bar{position:absolute;left:0;right:0;top:0;height:52px;z-index:40;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));pointer-events:none}
+#bar>*{pointer-events:auto}
+.logo{font-weight:800;letter-spacing:.08em;font-size:15px;white-space:nowrap}
+.logo b{color:var(--cy)}
+.pill{padding:5px 12px;border-radius:16px;font-weight:700;font-size:13px;white-space:nowrap;background:rgba(46,224,127,.18);color:var(--ok);border:1px solid rgba(46,224,127,.45)}
+.pill.warn{background:rgba(255,176,32,.18);color:var(--warn);border-color:rgba(255,176,32,.5)}
+.pill.bad{background:rgba(255,77,77,.2);color:var(--bad);border-color:rgba(255,77,77,.55)}
+.pill.idle{background:rgba(255,255,255,.1);color:var(--ink);border-color:var(--line)}
+#modeBtn{width:34px;height:30px;border:2px solid #fff;border-radius:6px;font-weight:900;font-size:16px}
+.spacer{flex:1}
+.stat{display:flex;align-items:center;gap:5px;font-weight:600;font-size:13px;white-space:nowrap;opacity:.95}
+.stat svg{width:20px;height:20px;fill:currentColor}
+.stat.off{color:var(--warn)}
+.stat.ok{color:var(--ok)}
+.ibtn{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08)}
+.ibtn:hover{background:rgba(255,255,255,.18)}
+.ibtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.batt{display:flex;align-items:center;gap:6px;font-weight:700}
+.batt i{display:block;width:30px;height:14px;border:2px solid currentColor;border-radius:3px;position:relative}
+.batt i::after{content:'';position:absolute;right:-5px;top:3px;width:3px;height:5px;background:currentColor;border-radius:1px}
+.batt i b{position:absolute;left:1px;top:1px;bottom:1px;background:currentColor;border-radius:1px}
+/* warning banner */
+#warn{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:41;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#warn div{padding:7px 16px;border-radius:10px;font-weight:700;background:rgba(220,40,40,.85);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#warn div.amber{background:rgba(200,130,0,.88)}
+#warn div.info{background:rgba(20,24,32,.85);font-weight:600}
+#warn div.act{pointer-events:auto;cursor:pointer;background:rgba(47,140,255,.9)}
+/* rails */
+.rail{position:absolute;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:14px;align-items:center}
+#left{left:14px}
+#right{right:14px}
+.rbtn{width:58px;height:58px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);position:relative}
+.rbtn:hover{background:rgba(40,46,58,.8)}
+.rbtn svg{width:28px;height:28px;fill:#fff}
+.rbtn.on{background:rgba(47,140,255,.85)}
+.rbtn small{position:absolute;top:62px;font-size:11px;color:var(--dim);white-space:nowrap;text-shadow:0 0 4px #000}
+.rail .gap{height:8px}
+body.aboard #bTake,body.aboard #bTake+.gap,body.aboard #bRth,body.aboard #bQs,body.aboard #bTrack,body.aboard #bRth+.gap,body.aboard #bQs+.gap,body.aboard #bTrack+.gap,body.aboard #gimbal,body.aboard #zoom{display:none!important}
+#shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+#shutter i{display:block;width:56px;height:56px;border-radius:50%;background:#fff;transition:all .2s}
+#shutter.video i{background:#ff3b3b}
+#shutter.rec i{width:28px;height:28px;border-radius:6px;background:#ff3b3b}
+#pvSwitch{display:flex;flex-direction:column;background:var(--glass);border-radius:18px;border:1px solid var(--line);overflow:hidden}
+#pvSwitch button{width:42px;height:36px;display:flex;align-items:center;justify-content:center;opacity:.55}
+#pvSwitch button.on{opacity:1;background:rgba(255,255,255,.14)}
+#pvSwitch svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2}
+#albumBtn{width:46px;height:46px;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:#111 center/cover;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim)}
+#gimbal{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 6px}
+#gimbal input{writing-mode:vertical-lr;direction:rtl;height:120px;width:24px;accent-color:#fff}
+#gimbal span{font:600 12px ui-monospace,Consolas,monospace}
+#zoom{display:flex;gap:4px}
+#zoom button{width:30px;height:26px;border-radius:13px;background:var(--glass);border:1px solid var(--line);font-size:12px;font-weight:700}
+#zoom button.on{background:#fff;color:#000}
+/* telemetry */
+#tele{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:16px;padding:8px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px)}
+#tele .col{display:flex;flex-direction:column;gap:4px;min-width:110px}
+#tele .v{font:700 20px ui-monospace,Consolas,monospace;white-space:nowrap}
+#tele .v small{font:600 12px system-ui;color:var(--dim);margin-right:6px}
+#tele .v em{font-style:normal;font-size:13px;color:var(--dim);margin-left:3px}
+#radar{width:128px;height:128px}
+#tele .place{position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:12px;color:var(--dim);text-shadow:0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.noTele #tele{display:none}
+/* drawers */
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(420px,92vw);z-index:60;background:var(--glass2);backdrop-filter:blur(14px);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dhead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dhead h2{margin:0;font-size:17px;flex:1}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:8px 6px 0}
+.tabs button{padding:8px 7px;border-radius:10px 10px 0 0;color:var(--dim);font-weight:600;font-size:13px;white-space:nowrap}
+.tabs button.on{color:#fff;background:rgba(255,255,255,.1)}
+.dbody{flex:1;overflow-y:auto;padding:10px 14px 30px;background:rgba(255,255,255,.04)}
+.panel{display:none}.panel.on{display:block}
+.sec{margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.row>span{color:#fff}
+.row>span small{display:block;color:var(--dim);font-size:11px}
+.row output{font:600 12px ui-monospace,Consolas,monospace;color:var(--dim);min-width:52px;text-align:right}
+.row input[type=range]{flex:1;max-width:190px;accent-color:#fff}
+.row.off{opacity:.35;pointer-events:none}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:9px;padding:2px;flex-wrap:wrap}
+.seg button{padding:6px 10px;border-radius:7px;font-weight:600;font-size:13px;color:var(--dim)}
+.seg button.on{background:#fff;color:#000}
+.tog{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);position:relative;flex:none}
+.tog::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--ok)}.tog.on::after{left:23px}
+.btn{padding:8px 12px;border-radius:9px;background:rgba(255,255,255,.12);font-weight:600}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.pri{background:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+select{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:8px;padding:6px}
+select option{background:#1a1e26}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.grid4 div{background:rgba(255,255,255,.06);border-radius:8px;padding:6px}
+.grid4 span{display:block;font-size:10px;color:var(--dim)}
+.grid4 output{font:600 13px ui-monospace,Consolas,monospace;color:#fff}
+.map2{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;color:var(--dim)}
+.map2 b{color:#fff;font-weight:600;white-space:nowrap}
+#padViz{width:100%;height:150px;background:rgba(255,255,255,.05);border-radius:10px;margin:6px 0}
+.raw{font:11px/1.35 ui-monospace,Consolas,monospace;color:var(--dim);white-space:pre-wrap;word-break:break-all;margin:2px 0 6px;min-height:15px}
+.padlist{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.padlist div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px}
+.padlist div.use{background:rgba(46,224,127,.16);outline:1px solid rgba(46,224,127,.5)}
+.padlist b{font-weight:600;color:#fff}
+.padlist em{font-style:normal;color:var(--dim);white-space:nowrap}
+.sticks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;font-size:12px;color:var(--dim)}
+.sticks div{background:rgba(255,255,255,.06);border-radius:8px;padding:7px 9px}
+.sticks b{display:block;color:#fff;font-size:12px;margin-bottom:2px}
+.bind{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.bind>span{flex:1;color:#fff;font-size:13px}
+.bind>span small{display:block;color:var(--dim);font-size:11px}
+.bind kbd{font:600 12px ui-monospace,Consolas,monospace;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.12);min-width:104px;text-align:center}
+.bind.custom kbd{background:rgba(47,140,255,.38)}
+.bind.dup kbd{outline:1px solid var(--warn)}
+.bind.cap kbd{background:var(--warn);color:#000;animation:blink 1s infinite}
+.bind button{padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.12);font-weight:600;font-size:12px}
+.bind button:hover{background:rgba(255,255,255,.22)}
+.bindhead{margin:10px 0 2px;font-size:11px;font-weight:700;color:var(--cy);letter-spacing:.06em;text-transform:uppercase}
+@keyframes blink{50%{opacity:.55}}
+#sWx{gap:6px;cursor:pointer}
+#sWx .ic{font-size:17px;line-height:1}
+.wxcard{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;margin:6px 0}
+.wxcard .big{font-size:40px;line-height:1;grid-row:span 2}
+.wxcard .t{font-size:19px;font-weight:700}
+.wxcard .s{font-size:12px;color:var(--dim)}
+.wxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.wxgrid div{background:rgba(255,255,255,.06);border-radius:8px;padding:6px}
+.wxgrid span{display:block;font-size:10px;color:var(--dim)}
+.wxgrid output{font:600 13px ui-monospace,Consolas,monospace;color:#fff}
+.note{font-size:12px;color:var(--dim);margin:6px 0}
+.note b{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.1);font-size:13px;font-weight:600}
+.chips button.on{background:#fff;color:#000}
+/* album */
+#albumGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#albumGrid figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#111;aspect-ratio:16/9}
+#albumGrid img,#albumGrid video{width:100%;height:100%;object-fit:cover;display:block}
+#albumGrid figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:4px 6px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:11px}
+#albumGrid a{color:#fff;font-weight:700;text-decoration:none;background:rgba(255,255,255,.2);padding:2px 6px;border-radius:5px}
+/* search */
+#search{position:absolute;inset:0;z-index:70;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding-top:9vh}
+#search.open{display:flex}
+#search .in{width:min(760px,92vw);background:var(--glass2);border:1px solid var(--line);border-radius:18px;padding:16px}
+#q{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;padding:0 16px;font-size:18px;outline:none}
+#q:focus{border-color:#fff}
+#placeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#placeGrid button{padding:10px;border-radius:12px;background:rgba(255,255,255,.08);text-align:left;font-weight:600}
+#placeGrid button small{display:block;color:var(--dim);font-weight:500;font-size:11px}
+#placeGrid button:hover{background:rgba(255,255,255,.18)}
+/* launch */
+#launch{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1a2433,#030508 70%)}
+#launch[hidden]{display:none}
+#launch .in{text-align:center;max-width:640px;padding:20px}
+#launch h1{font-size:42px;margin:10px 0 4px;letter-spacing:.12em}
+#launch h1 b{color:var(--cy)}
+#launch p{color:var(--dim);margin:8px 0;font-size:15px}
+#launch .go{margin-top:18px;padding:16px 28px;border-radius:30px;background:#fff;color:#000;font-size:18px;font-weight:800}
+#launch .small{font-size:12px}
+#drone{width:220px;height:110px;margin:0 auto;opacity:.95}
+#toast{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);z-index:80;padding:10px 18px;border-radius:12px;background:rgba(10,12,16,.88);border:1px solid var(--line);font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+.me{pointer-events:none}
+.me .cone{position:absolute;border-radius:50%;background:conic-gradient(from -30deg,rgba(255,255,255,.4),rgba(255,255,255,0) 60deg,transparent 0)}
+.me .cone.blue{background:conic-gradient(from -26deg,rgba(46,168,255,.45),rgba(46,168,255,0) 52deg,transparent 0)}
+.me svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 2px rgba(0,0,0,.8));overflow:visible}
+.homeIcon{width:26px;height:26px;border-radius:50%;background:var(--home);color:#000;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #000;font-size:14px}
+.homeIcon.av{width:30px;height:30px;background:#fff;font-size:18px;box-shadow:0 0 0 3px var(--home)}
+.stLab{display:inline-block;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#003082;color:#fff;font:700 11px system-ui,sans-serif;border:1px solid #fff}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--glass2);color:#fff;border:1px solid var(--line)}
+.pop b{display:block;margin-bottom:6px}
+.pop button{display:block;width:100%;margin-top:6px;padding:8px;border-radius:8px;background:rgba(255,255,255,.12);text-align:left;font-weight:600}
+.pop button small{display:block;color:var(--dim);font-weight:500}
+.pop button:disabled{opacity:.4}
+.pipX{display:none}
+.box.pip .pipX{display:flex;position:absolute;left:5px;top:5px;z-index:700;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;align-items:center;justify-content:center;font:700 16px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.5);cursor:pointer;padding:0}
+body.noPip .box.pip{display:none}
+#pipOpen{display:none;position:absolute;left:14px;bottom:14px;z-index:30;width:44px;height:44px;border-radius:12px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.35);align-items:center;justify-content:center;cursor:pointer}
+#pipOpen svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+body.noPip #pipOpen{display:flex}
+.mapBtn{position:absolute;right:5px;bottom:5px;z-index:650;min-width:30px;height:24px;padding:0 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:800 11px/1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.5);cursor:pointer}
+body.m3d .mapBtn{background:#fff;color:#000}
+#mapBox.main .mapBtn{display:none}
+.leaflet-control-zoom{display:none}
+.leaflet-control-attribution{font-size:9px!important;opacity:.55;background:rgba(0,0,0,.35)!important;color:#ddd!important}.leaflet-control-attribution a{color:#ddd!important}
+/* the big map: a clean set of map tools on the right, follow + map/controls at the bottom, one card for every choice */
+#mTools,#mBottom{display:none}
+#mapBox.main #mTools,#mapBox.main #mBottom{display:flex}
+body.mapFly #mapBox.main #mTools{display:none}
+#mTools{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(50% + 24px);transform:translateY(-50%);z-index:660;flex-direction:column;gap:8px}
+.mg{display:flex;flex-direction:column;background:rgba(16,20,28,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.13);border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.mg button{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#fff;background:transparent;border:0;border-radius:0;cursor:pointer;font:800 13px/1 system-ui,sans-serif;letter-spacing:.02em;padding:0}
+.mg button+button{border-top:1px solid rgba(255,255,255,.09)}
+.mg button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mg button:active{background:rgba(255,255,255,.14)}
+.mg button.on{color:#59c3ff}
+.mg button i{position:absolute;right:3px;top:3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ffd34d;color:#0b0f16;font:900 10px/16px system-ui,sans-serif;font-style:normal;text-align:center}
+.mg button i:empty,.mg button i[data-n="0"]{display:none}
+body:not(.m3d) #mtNorth{display:none}
+@media (hover:none) and (pointer:coarse){#mgZoom{display:none}}   /* on touch screens you pinch; the + and − are for a mouse */
+#mtNorth svg{transition:transform .25s}
+#mBottom{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:660;gap:8px;align-items:center}
+body.mapFly #mBottom{bottom:104px}
+#mFollow,#mMode{height:40px;display:flex;align-items:center;background:rgba(16,20,28,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.13);border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.35);color:#fff;font:700 13px/1 system-ui,sans-serif}
+#mFollow{gap:7px;padding:0 15px 0 12px;cursor:pointer;white-space:nowrap}
+#mFollow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+#mFollow.on{background:#1a8cff;border-color:#1a8cff}
+#mFollow.on svg{fill:currentColor}
+#mMode{padding:3px;gap:2px}
+#mMode button{height:32px;padding:0 13px;border-radius:16px;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.72);font:700 13px/1 system-ui,sans-serif;background:transparent;border:0;cursor:pointer;white-space:nowrap}
+#mMode button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mMode button.on{background:#fff;color:#0b0f16}
+body.mapClean #left,body.mapClean #right,body.mapClean #sticks,body.mapClean #holdPad,body.mapClean #tele,body.mapClean #zoom,body.mapClean #gimbal{display:none!important}
+#mSheet{position:fixed;z-index:900;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 24px));overflow:auto;background:rgba(16,20,28,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.5);padding:6px;color:#fff;font:500 13px/1.25 system-ui,sans-serif;overscroll-behavior:contain}
+#mSheet[hidden],#mTap[hidden]{display:none}
+#mSheet .hd{display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 10px}
+#mSheet .hd div{flex:1;min-width:0}
+#mSheet .hd b{display:block;font:800 14px/1.2 system-ui,sans-serif}
+#mSheet .hd small{display:block;margin-top:3px;color:rgba(255,255,255,.6);font-size:12px}
+#mSheet .x{flex:none;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);color:#fff;border:0;cursor:pointer;font:700 15px/1 system-ui;padding:0}
+#mSheet .act{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border-radius:11px;background:transparent;border:0;color:#fff;text-align:left;cursor:pointer;font:650 14px/1.2 system-ui,sans-serif}
+#mSheet .act:hover,#mSheet .act:active{background:rgba(255,255,255,.1)}
+#mSheet .act svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#59c3ff}
+#mSheet .act span{display:block}
+#mSheet .act small{display:block;margin-top:2px;color:rgba(255,255,255,.55);font:500 11.5px/1.25 system-ui,sans-serif}
+#mSheet .act.red,#mSheet .act.red svg{color:#ff6b6b}
+#mSheet .sep{height:1px;margin:4px 8px;background:rgba(255,255,255,.1)}
+#mSheet .lab{padding:4px 10px 6px;color:rgba(255,255,255,.55);font:700 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#mSheet .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px}
+#mSheet .chips button{height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#fff;font:700 12.5px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+#mSheet .chips button.on{background:#fff;color:#0b0f16;border-color:#fff}
+#mSheet .chips button svg{width:22px;height:22px}
+#mSheet .wpr{display:flex;align-items:center;gap:9px;padding:6px 6px 6px 10px}
+#mSheet .wpr i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b0f16;font:900 12px/24px system-ui;font-style:normal;text-align:center}
+#mSheet .wpr span{flex:1;white-space:nowrap}
+#mSheet .wpr button{height:30px;padding:0 11px;border-radius:15px;background:rgba(255,255,255,.1);border:0;color:#fff;font:700 12px/1 system-ui;cursor:pointer}
+#mSheet .wpr button.rm{width:30px;padding:0;color:#ff6b6b}
+#mSheet .empty{padding:4px 10px 10px;color:rgba(255,255,255,.6);font-size:12.5px;max-width:240px}
+#mTap{position:fixed;z-index:899;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #1a8cff;box-shadow:0 0 0 6px rgba(26,140,255,.25);pointer-events:none}
+@media (max-height:420px){#mSheet .act small{display:none}#mSheet .chips button{height:30px;padding:0 10px}#mSheet .chips button svg{width:19px;height:19px}#mSheet .hd{padding:6px 6px 4px 10px}#mSheet .act{padding:8px 10px}.mg button{width:40px;height:40px}#mTools{gap:6px}#mFollow,#mMode{height:38px}#mMode button{height:30px}}
+#map3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:400;background:#0b0f14;object-fit:fill;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;touch-action:none}
+body.m3d #map3d{display:block}
+body.m3d #map{visibility:hidden}
+#m3wait{display:none;position:absolute;inset:0;z-index:401;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:12px;color:var(--dim);background:#0b0f14}
+body.m3d.m3wait #m3wait{display:flex}
+#modeBtn.fpvMode{width:auto;padding:0 6px;font-size:13px;color:#ffb020;border-color:#ffb020}
+#bCenter{width:34px;height:30px;border:2px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;margin-left:6px;color:#fff}
+#bCenter svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+#setFloat{display:none;position:absolute;top:10px;right:12px;z-index:60;background:rgba(10,14,20,.6);border-radius:12px}
+body.h-bar #setFloat{display:flex}
+.wpPin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #0b0f16;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.wpPin b{transform:rotate(45deg);font:900 13px/1 system-ui,sans-serif;color:#0b0f16}
+.wpPin.go{outline:3px solid #fff}
+.wpRow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.wpRow i{width:22px;height:22px;border-radius:50%;background:var(--c);color:#0b0f16;font:900 12px/22px system-ui;text-align:center;font-style:normal}
+.wpRow span{flex:1;color:var(--fg,#fff)}
+.wpRow button{padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;font-size:12px}
+#bar,.rail,#tele,.box.pip,#sticks .stick,#holdPad,#pipOpen,#setFloat,#toast,#warn,#zoom,#gimbal,#right,#mTools,#mBottom{transition:opacity .45s}
+body.autoHid #bar,body.autoHid .rail,body.autoHid #tele,body.autoHid .box.pip,body.autoHid #pipOpen,body.autoHid #setFloat,body.autoHid #toast,body.autoHid #warn,body.autoHid #zoom,body.autoHid #gimbal,body.autoHid #right,body.autoHid .mapBtn,body.autoHid #mTools,body.autoHid #mBottom,body.autoHid #rotate{opacity:0!important;pointer-events:none!important}
+body.autoHid #sticks .stick,body.autoHid #holdPad{opacity:0!important}
+/* ---- FLIGHT: one screen ---- */
+html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05070b}
+#vidHit{position:absolute;inset:0;z-index:2;display:none;cursor:pointer}
+.box.pip #vidHit{display:block}
+#fpv,#noVid{display:none!important}
+#sticks{position:absolute;inset:0;z-index:34;pointer-events:none}
+.stick{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));width:var(--stick,132px);height:var(--stick,132px);border-radius:50%;pointer-events:auto;touch-action:none;
+  background:radial-gradient(circle,rgba(255,255,255,.04) 0,rgba(255,255,255,.1) 62%,rgba(255,255,255,.2) 100%);border:1.5px solid rgba(255,255,255,.32);backdrop-filter:blur(2px)}
+.stick::before,.stick::after{content:'';position:absolute;left:50%;top:50%;background:rgba(255,255,255,.22);transform:translate(-50%,-50%)}
+.stick::before{width:70%;height:1px}.stick::after{width:1px;height:70%}
+#stL{left:calc(max(14px,env(safe-area-inset-left)) + 78px)}
+#stR{right:calc(max(14px,env(safe-area-inset-right)) + 78px)}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;z-index:1;background:radial-gradient(circle at 40% 35%,#fff,rgba(220,228,240,.75));box-shadow:0 3px 12px rgba(0,0,0,.45);transition:transform .08s}
+.stick.on{border-color:#fff}.stick.on i{transition:none}
+body:not(.touchUi) #sticks{display:none}
+body.motion #stR{display:none}
+#holdPad{display:none;position:absolute;z-index:34;bottom:max(16px,env(safe-area-inset-bottom));right:calc(max(14px,env(safe-area-inset-right)) + 78px);width:var(--stick,132px);height:var(--stick,132px);border-radius:50%;
+  flex-direction:column;align-items:center;justify-content:center;touch-action:none;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);backdrop-filter:blur(2px)}
+#holdPad b{font-size:22px;letter-spacing:.1em}#holdPad small{color:var(--dim)}
+#holdPad.on{background:rgba(46,224,127,.45);border-color:#fff}
+body.motion.hold #holdPad{display:flex}
+body:not(.motion) #motionSet{opacity:.4}
+#vrExit{display:none}
+body.vr #bar,body.vr #warn,body.vr .rail,body.vr #tele,body.vr #sticks,body.vr #mapBox,body.vr #pipOpen,body.vr #toast{display:none!important}
+body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:95;width:120px;height:34px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.6);font-size:12px}
+#rotate{display:none}
+/* phones: everything smaller, the map up in the corner, sticks at the bottom */
+@media (max-height:520px),(max-width:600px){
+  #bar{height:42px;gap:6px;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+  .logo{font-size:12px}
+  .pill{font-size:11px;padding:3px 8px}
+  #modeBtn{width:28px;height:24px;font-size:13px}
+  #bCenter{width:28px;height:24px;margin-left:4px}#bCenter svg{width:15px;height:15px}
+  #setFloat{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+  .stat{font-size:11px;gap:3px}.stat svg{width:15px;height:15px}
+  #sSig,#sGl{display:none}
+  .batt i{width:22px;height:11px}.batt{font-size:12px}
+  .ibtn{width:32px;height:32px}.ibtn svg{width:18px;height:18px}
+  .box.pip{left:max(8px,env(safe-area-inset-left));top:46px;bottom:auto;width:min(var(--pipw,300px),30vw);height:calc(min(var(--pipw,300px),30vw) * .5625);border-radius:10px}
+  #left{left:max(8px,env(safe-area-inset-left));top:calc(54px + min(var(--pipw,300px),30vw) * .5625);transform:none;gap:8px}
+  #right{right:max(8px,env(safe-area-inset-right));top:46px;transform:none;gap:7px}
+  #pipOpen{left:max(8px,env(safe-area-inset-left));top:46px;bottom:auto;width:40px;height:40px;border-radius:10px}
+  body.noPip #left{top:96px}
+  body.mapFly #mBottom{bottom:max(14px,env(safe-area-inset-bottom))}
+  .rbtn{width:44px;height:44px}.rbtn svg{width:22px;height:22px}.rbtn small{display:none}.rail .gap{display:none}
+  #bShip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:52px;height:52px}#bShip svg{width:28px;height:28px}   /* the airship: between the sticks */
+  #shutter{width:56px;height:56px;border-width:3px}#shutter i{width:42px;height:42px}#shutter.rec i{width:20px;height:20px}
+  #pvSwitch button{width:36px;height:28px}
+  #albumBtn{width:38px;height:38px}
+  #gimbal{padding:5px 4px}#gimbal input{height:64px}
+  #zoom button{width:26px;height:22px;font-size:11px}
+  #tele{top:46px;bottom:auto;padding:4px 10px;gap:10px;border-radius:12px}
+  #tele .col{min-width:64px;gap:1px}#tele .v{font-size:13px}#tele .v small{font-size:10px;margin-right:3px}#tele .v em{font-size:10px}
+  #radar,#tele .place{display:none}
+  #warn{top:92px}#warn div{padding:4px 10px;font-size:12px}
+  #toast{bottom:150px;font-size:13px}
+  .stick,#holdPad{--stick:118px}
+  #holdPad{right:calc(max(10px,env(safe-area-inset-right)) + 62px)}
+  #stL{left:calc(max(10px,env(safe-area-inset-left)) + 62px)}#stR{right:calc(max(10px,env(safe-area-inset-right)) + 62px)}
+  .drawer{width:min(420px,100vw)}
+  #placeGrid{grid-template-columns:repeat(3,1fr)}#search{padding-top:3vh}
+  #launch h1{font-size:30px}#launch p{font-size:13px;margin:4px 0}#drone{width:150px;height:75px}#launch .go{margin-top:10px;padding:12px 24px}
+}
+@media (orientation:portrait) and (max-width:600px){
+  #rotate{display:block;position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:36;padding:7px 12px;border-radius:12px;background:rgba(10,12,16,.8);border:1px solid var(--line);font-size:12px;white-space:nowrap;pointer-events:none}
+  #sPad,#sWx .tx,#bFull,.logo{display:none}
+  #tele{top:46px;left:8px;transform:none}
+  .box.pip{left:8px;top:100px;width:min(var(--pipw,300px),44vw);height:calc(min(var(--pipw,300px),44vw) * .5625)}
+  #left{top:calc(110px + min(var(--pipw,300px),44vw) * .5625)}
+  #pipOpen{left:8px;top:100px}
+  body.noPip #left{top:150px}
+  #right{top:100px}
+  .stick,#holdPad{--stick:124px}#stL{left:16px}#stR,#holdPad{right:16px}
+}
+
+#bGyro{display:flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:9px;border:1.5px solid rgba(255,255,255,.75);font:800 11px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.25)}
+#bGyro svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#bGyro.off{border-color:rgba(255,255,255,.4);color:#ffb020}
+@media (max-height:520px),(max-width:600px){#bGyro{height:24px;padding:0 6px;font-size:10px}#bGyro svg{width:13px;height:13px}}
+body #bTake,body #bTake+.gap,body #bRth,body #bRth+.gap,body #bQs,body #bQs+.gap,body #bTrack,body #bTrack+.gap,body #gimbal,body #zoom,body #modeBtn{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="vidBox" class="box main"><iframe id="scene" src="3d.html?ctl&amp;single&amp;ship" title="3D view" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer; geolocation; autoplay; xr-spatial-tracking"></iframe><div id="vidHit"></div><video id="fpv" muted playsinline hidden></video><div id="noVid"><b>No camera feed yet</b><span>Open the 3D view on the glasses to see the live camera here.</span></div><button class="pipX" title="Close the small window">×</button></div>
+  <div id="mapBox" class="box pip"><div id="map"></div><img id="map3d" alt="" draggable="false"><div id="m3wait">3D map: open the 3D view first</div><button class="pipX" title="Close the small window">×</button><div id="mTools"><div class="mg" id="mgZoom"><button id="mtIn" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mtOut" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div><div class="mg"><button id="mt3d" title="2D map or 3D world map">3D</button><button id="mtNorth" title="North up, or turn with your heading"><svg viewBox="0 0 24 24"><path d="M12 3l4.5 11L12 12l-4.5 2z" fill="currentColor" stroke="none"/><path d="M12 21l-4.5-7L12 12l4.5 2z" opacity=".45" fill="currentColor" stroke="none"/></svg></button></div><div class="mg"><button id="mtLayers" title="Map style and your marker"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button id="mtWp" title="Waypoints"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><i id="mtWpN"></i></button></div></div><div id="mBottom"><button id="mFollow" title="Follow me, or move the map around freely"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>Follow</span></button><div id="mMode" title="Big map: map tools only, or the flight controls too"><button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button><button data-v="fly"><svg viewBox="0 0 24 24"><path d="M6.5 8.5h11a4 4 0 0 1 3.9 4.8l-.7 3.4a2.3 2.3 0 0 1-3.9 1.1L14.8 16H9.2l-2 1.8a2.3 2.3 0 0 1-3.9-1.1l-.7-3.4a4 4 0 0 1 3.9-4.8z"/><path d="M8 11.3v3M6.5 12.8h3M15.6 12.2h.01M17.4 13.9h.01"/></svg>Controls</button></div></div></div>
+  <div id="mSheet" hidden></div><div id="mTap" hidden></div><button id="pipOpen" title="Show the small window"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+
+  <header id="bar">
+    <div class="logo">AIR<b>SHIP</b></div>
+    <div id="status" class="pill idle">Starting…</div>
+    <button id="modeBtn" title="Flight mode (LB / RB)">N</button><button id="bGyro" title="Camera: turn the phone (gyro) or drag the screen with your finger"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M3.5 8.5a9 9 0 0 0 0 7M20.5 8.5a9 9 0 0 1 0 7"/></svg><span>GYRO</span></button><button id="bCenter" title="Centre the camera: look straight ahead again"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4"/></svg></button>
+    <div class="spacer"></div>
+    <button class="stat" id="sWx" title="Local weather (tap for details)"><span class="ic">·</span><span class="tx">weather</span></button>
+    <div class="stat" id="sGps" title="Position"><svg viewBox="0 0 24 24"><path d="M12 2l3 3-3 3-3-3zM2 12l3-3 3 3-3 3zM16 12l3-3 3 3-3 3zM12 16l3 3-3 3-3-3zM9.5 9.5h5v5h-5z"/></svg><span>18</span></div>
+    <div class="stat" id="sSig" title="Signal"><svg viewBox="0 0 24 24"><rect x="2" y="16" width="3" height="5"/><rect x="7" y="12" width="3" height="9"/><rect x="12" y="8" width="3" height="13"/><rect x="17" y="4" width="3" height="17"/></svg></div>
+    <div class="stat" id="sPad" title="Controller"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.6 1.1L15 16H9l-1.5 2.1A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm0 3v2H5v1.5h2v2h1.5v-2h2V12h-2v-2zm9 .5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span>–</span></div>
+    <div class="stat" id="sGl" title="Glasses"><svg viewBox="0 0 24 24"><path d="M2 9h20v3a4 4 0 0 1-4 4h-2.5a3 3 0 0 1-2.7-1.7L12 13l-.8 1.3A3 3 0 0 1 8.5 16H6a4 4 0 0 1-4-4z"/></svg><span>–</span></div>
+    <div class="batt" id="sBatt" title="Drone battery"><i><b style="width:100%"></b></i><span>100%</span><small id="sFly" style="color:var(--dim)"></small></div>
+    <button class="ibtn" id="bSearch" title="Go to a place (Enter)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg></button>
+    <button class="ibtn" id="bSet" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ibtn" id="bFull" title="Fullscreen on this screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </header>
+  <div id="warn"></div>
+  <button class="ibtn" id="setFloat" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+
+  <nav class="rail" id="left">
+    <button class="rbtn" id="bTake" title="Take off / Land (Y)"><svg id="takeIcon" viewBox="0 0 24 24"><path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/></svg><small id="takeLbl">Take off</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bRth" title="Return to home (B)"><svg viewBox="0 0 24 24"><path d="M12 3.5 3 11h2.5v9h5v-5.5h3V20h5v-9H21z"/><text x="12" y="17.3" font-size="7" font-weight="900" text-anchor="middle" fill="#000">H</text></svg><small>RTH</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bQs" title="QuickShot (X, D-pad ← → to choose)"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg><small id="qsLbl">Dronie</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bTrack" title="Track me: off · lock on · follow · circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="#fff" stroke-width="2"/></svg><small id="trackLbl">Track</small></button>
+    <div class="gap"></div>
+    <button class="rbtn" id="bShip" title="Airship: she appears 100 m over you · step in and out (Y · D-pad ↑)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8.2" rx="9.6" ry="4.2"/><path d="M19.6 7.2l3.2-3.4v8.6l-3.2-2.6z"/><path d="M9 12.6h6l-.8 3.4H9.8z"/><path d="M10 12.2l-.6.6M14 12.2l.6.6" stroke="#fff" stroke-width="1.2"/><path d="M8 18.5l1.6-2.5M16 18.5l-1.6-2.5" stroke="#fff" stroke-width="1.3" fill="none"/></svg><small id="shipLbl">Airship</small></button>
+  </nav>
+
+  <nav class="rail" id="right">
+    <div id="pvSwitch"><button id="mPhoto" class="on" title="Photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="mVideo" title="Video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></button></div>
+    <button id="shutter" title="Photo (A) / record (Menu)"><i></i></button>
+    <button id="albumBtn" title="Album">0</button>
+    <div id="gimbal" title="Gimbal tilt (LT / RT)"><span id="gVal">0°</span><input id="gRange" type="range" min="-90" max="20" step="1" value="0"><span>⟂</span></div>
+    <div id="zoom"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div>
+  </nav>
+
+  <div id="tele">
+    <div class="place" id="tPlace"></div>
+    <div class="col"><div class="v"><small>H</small><span id="tH">0.0</span><em id="uH">m</em></div><div class="v"><small>D</small><span id="tD">0</span><em id="uD">m</em></div></div>
+    <canvas id="radar" width="256" height="256"></canvas>
+    <div class="col"><div class="v"><small>H.S</small><span id="tHS">0.0</span><em id="uHS">m/s</em></div><div class="v"><small>V.S</small><span id="tVS">0.0</span><em id="uVS">m/s</em></div></div>
+  </div>
+  <div id="sticks"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <button id="vrExit">leave VR</button>
+  <div id="holdPad"><b>HOLD</b><small>to fly</small></div>
+  <div id="rotate">Turn your phone sideways ⟲</div>
+  <div id="toast"></div>
+
+  <!-- settings -->
+  <aside class="drawer" id="set">
+    <div class="dhead"><h2>Settings</h2><button class="ibtn" data-close="set"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="tabs" id="tabs">
+      <button data-t="control" class="on">Control</button><button data-t="camera">Camera</button><button data-t="map">Map</button><button data-t="hud">HUD</button><button data-t="phone">Phone</button><button data-t="home">Home</button><button data-t="world">World</button><button data-t="safety">Safety</button>
+    </div>
+    <div class="dbody">
+      <section class="panel on" data-p="control">
+        <div class="sec">Control scheme</div>
+        <div class="seg" id="schemeSeg"><button data-v="sticks">🕹 Sticks</button><button data-v="motion">📱 Phone motion</button><button data-v="look">👁 Look and fly</button></div>
+        <p class="note" id="schemeNote"></p>
+        <div id="motionSet">
+          <div class="sec">Phone motion</div>
+          <div class="row"><span>Tilt sideways</span><div class="seg" data-k="motion.side"><button data-v="roll">Slides sideways</button><button data-v="yaw">Turns</button></div></div>
+          <div class="row"><span>Turn by pointing<small>point the phone left or right to turn</small></span><button class="tog" data-k="motion.point"></button></div>
+          <div class="row"><span>Hold to fly<small>a HOLD button: it only flies while you hold it, let go and it hovers</small></span><button class="tog" data-k="motion.hold"></button></div>
+          <div class="row"><span>Sensitivity<small>how far you tilt for full speed</small></span><input type="range" min="8" max="45" step="1" data-k="motion.maxTilt"><output></output></div>
+          <div class="row"><span>Dead zone<small>small wobbles are ignored</small></span><input type="range" min="0" max="12" step="0.5" data-k="motion.dead"><output></output></div>
+          <div class="row"><span>Smoothing</span><input type="range" min="0" max="0.9" step="0.05" data-k="motion.smooth"><output></output></div>
+          <div class="row"><span>Flip forward / back</span><button class="tog" data-k="motion.invF"></button></div>
+          <div class="row"><span>Flip sideways</span><button class="tog" data-k="motion.invS"></button></div>
+          <div class="row"><span>Also on foot<small>tilt to walk</small></span><button class="tog" data-k="motion.foot"></button></div>
+          <div class="btns"><button class="btn pri" id="bNeutral">Set how I hold it now as the middle</button></div>
+        </div>
+        <div class="sec">Controller</div>
+        <div class="row"><span id="padName">No controller yet<small id="padHint">Press any button on it</small></span><span id="padState" class="pill warn">not found</span></div>
+        <canvas id="padViz" width="640" height="240"></canvas>
+        <div class="raw" id="padRaw"></div>
+        <div class="row"><span>Use this controller<small>Auto = the one you touched last</small></span><select id="padPick"><option value="">Auto</option></select></div>
+        <div class="padlist" id="padList"></div>
+        <p class="note" id="padHelp"></p>
+
+        <div class="sec">Stick mode</div>
+        <div class="seg" id="stickMode"><button data-v="1">Mode 1</button><button data-v="2">Mode 2 (DJI)</button><button data-v="3">Mode 3</button><button data-v="4">Mode 4</button></div>
+        <div class="sticks" id="stickPic"></div>
+
+        <div class="sec">Flip controls</div>
+        <div class="row"><span>Climb / descend</span><button class="tog" data-k="ctrl.inv.throttle"></button></div>
+        <div class="row"><span>Rotate left / right</span><button class="tog" data-k="ctrl.inv.yaw"></button></div>
+        <div class="row"><span>Fly forward / back</span><button class="tog" data-k="ctrl.inv.pitch"></button></div>
+        <div class="row"><span>Fly left / right</span><button class="tog" data-k="ctrl.inv.roll"></button></div>
+        <div class="row"><span>Gimbal up / down</span><button class="tog" data-k="ctrl.inv.gimbal"></button></div>
+        <div class="row"><span>Walk forward / back<small>on foot</small></span><button class="tog" data-k="ctrl.inv.walkF"></button></div>
+        <div class="row"><span>Walk sideways<small>on foot</small></span><button class="tog" data-k="ctrl.inv.walkS"></button></div>
+        <div class="row"><span>Turn left / right<small>on foot</small></span><button class="tog" data-k="ctrl.inv.turn"></button></div>
+        <div class="row"><span>Look up / down<small>on foot, without glasses</small></span><button class="tog" data-k="ctrl.inv.look"></button></div>
+        <div class="row"><span>Swap sticks on foot<small>right stick walks, left stick turns</small></span><button class="tog" data-k="ctrl.footSwap"></button></div>
+        <div class="row"><span>Stick dead zone<small>higher if it drifts by itself</small></span><input type="range" min="0.02" max="0.4" step="0.01" data-k="ctrl.dead"><output></output></div>
+
+        <div class="sec">Set up your controls</div>
+        <p class="note">Press <b>Set</b>, then the button on the controller, or push the stick the way the action goes (up to climb, right to rotate right). <b>Esc</b> cancels. <b>✕</b> leaves it empty. Blue = your own choice. Saved for this controller.</p>
+        <div class="seg" id="bindTabs"><button data-v="sticks" class="on">Sticks and triggers</button><button data-v="air">Buttons in the air</button><button data-v="foot">Buttons on foot</button></div>
+        <div id="bindList"></div>
+        <div class="btns"><button class="btn" id="bBindReset">Reset this controller to the defaults</button></div>
+
+        <div class="sec">Feel</div>
+        <div class="row"><span>Flight mode<small>Cine 4 m/s · Normal 10 m/s · Sport 18 m/s · FPV: flies like a real FPV quad</small></span><div class="seg" data-k="drone.mode"><button data-v="C">C</button><button data-v="N">N</button><button data-v="S">S</button><button data-v="F">FPV</button></div></div>
+        <div class="sec">FPV mode</div>
+        <div class="row"><span>Handling<small>Acro: the sticks spin the quad and it stays where you leave it (real FPV) · Angle: it levels itself</small></span><div class="seg" data-k="drone.fpv.style"><button data-v="acro">Acro</button><button data-v="angle">Angle</button></div></div>
+        <div class="row"><span>Rates<small>how fast it flips and rolls (°/s)</small></span><input type="range" min="200" max="1000" step="10" data-k="drone.fpv.rate"><output></output></div>
+        <div class="row"><span>Yaw rate (°/s)</span><input type="range" min="150" max="800" step="10" data-k="drone.fpv.yawRate"><output></output></div>
+        <div class="row"><span>Stick expo<small>softer around the middle</small></span><input type="range" min="0" max="0.8" step="0.05" data-k="drone.fpv.expo"><output></output></div>
+        <div class="row"><span>Power<small>thrust for its weight; centre throttle always hovers</small></span><input type="range" min="1.8" max="6" step="0.1" data-k="drone.fpv.power"><output></output></div>
+        <div class="row"><span>Camera uptilt<small>tilt it up to fly fast and level</small></span><input type="range" min="0" max="50" step="1" data-k="drone.fpv.uptilt"><output></output></div>
+        <div class="row"><span>Stick expo<small>softer around the centre</small></span><input type="range" min="0" max="0.8" step="0.05" data-k="drone.expo"><output></output></div>
+        <div class="row"><span>Fly where you look<small>with the glasses</small></span><button class="tog" data-k="fpv.headFly"></button></div>
+        <div class="row"><span>Walk speed</span><input type="range" min="0.5" max="4" step="0.1" data-k="walkSpeed"><output></output></div>
+        <div class="row"><span>Step walking<small>march on the spot to walk</small></span><button class="tog" data-k="stepWalk"></button></div>
+      </section>
+
+      <section class="panel" data-p="camera">
+        <div class="sec">Presets</div>
+        <div class="chips" id="camPresets"><button data-cp="neo">DJI Neo</button><button data-cp="clean">Clean</button><button data-cp="cine">Cinematic</button><button data-cp="analog">Analog FPV</button><button data-cp="night">Night vision</button><button data-cp="thermal">Thermal</button><button data-cp="fish">Fisheye</button></div>
+        <div class="sec">Lens</div>
+        <div class="row"><span>Lens<small>Glasses = 1:1 with your head</small></span><div class="seg" data-k="fpv.lens"><button data-v="glasses">Glasses</button><button data-v="wide">Wide</button><button data-v="ultra">Ultra-wide</button><button data-v="fisheye">Fisheye</button></div></div>
+        <div class="row"><span>Lens distortion</span><input type="range" min="-0.3" max="0.8" step="0.01" data-k="fpv.distortion"><output></output></div>
+        <div class="row"><span>Chromatic aberration</span><input type="range" min="0" max="1" step="0.01" data-k="fpv.ca"><output></output></div>
+        <div class="row"><span>Vignette</span><input type="range" min="0" max="1" step="0.01" data-k="fpv.vignette"><output></output></div>
+        <div class="sec">Colour</div>
+        <div class="row"><span>Look</span><select data-k="fpv.look"><option value="natural">Natural</option><option value="vivid">Vivid</option><option value="dlog">D-Log M (flat)</option><option value="cinematic">Cinematic</option><option value="night">Night vision</option><option value="thermal">Thermal</option><option value="mono">Black &amp; white</option></select></div>
+        <div class="row"><span>Exposure (EV)</span><input type="range" min="-2" max="2" step="0.1" data-k="fpv.ev"><output></output></div>
+        <div class="row"><span>Contrast</span><input type="range" min="-0.5" max="0.5" step="0.01" data-k="fpv.contrast"><output></output></div>
+        <div class="row"><span>Saturation</span><input type="range" min="-1" max="1" step="0.01" data-k="fpv.saturation"><output></output></div>
+        <div class="row"><span>White balance<small>cool ← → warm</small></span><input type="range" min="-1" max="1" step="0.01" data-k="fpv.warmth"><output></output></div>
+        <div class="sec">Sensor</div>
+        <div class="row"><span>Sharpness</span><input type="range" min="0" max="1" step="0.01" data-k="fpv.sharpen"><output></output></div>
+        <div class="row"><span>Film grain</span><input type="range" min="0" max="1" step="0.01" data-k="fpv.grain"><output></output></div>
+        <div class="row"><span>Analog FPV<small>scan lines, static far away</small></span><input type="range" min="0" max="1" step="0.01" data-k="fpv.analog"><output></output></div>
+        <div class="row"><span>Haze<small>air in the distance</small></span><input type="range" min="0" max="3" step="0.05" data-k="fpv.haze"><output></output></div>
+        <div class="sec">Gimbal</div>
+        <div class="row"><span>Gimbal<small>FPV = horizon tilts with the drone</small></span><div class="seg" data-k="fpv.gimbalMode"><button data-v="stab">Stabilised</button><button data-v="fpv">FPV</button></div></div>
+        <div class="row"><span>Record QuickShots<small>videos go to the album</small></span><button class="tog" data-k="drone.qsRecord"></button></div>
+      </section>
+
+      <section class="panel" data-p="map">
+        <p class="note">Map style, 2D or 3D, your marker and waypoints are on the big map's own buttons. Tap the small window to make the map big.</p>
+        <div class="row"><span>Small window size<small>× on the window closes it, the map button brings it back</small></span><div class="seg" data-u="pip"><button data-v="0">Off</button><button data-v="150">XS</button><button data-v="220">S</button><button data-v="300">M</button><button data-v="420">L</button></div></div>
+        <div class="row"><span>Zoom with height<small>the 2D map sees further when you climb</small></span><button class="tog" data-u="autoZoom"></button></div>
+        <div class="row"><span>Flight path</span><button class="tog" data-u="trail"></button></div>
+        <div class="row"><span>World area and map tiles</span><button class="tog" data-u="areas"></button></div>
+        <div class="btns"><button class="btn" id="bClearTrail">Clear flight path</button></div>
+      </section>
+
+      <section class="panel" data-p="hud">
+        <div class="sec">Flight display in the glasses</div>
+        <div class="row"><span>Show it</span><button class="tog" data-k="hud.osd"></button></div>
+        <div class="row"><span>Style</span><div class="seg" data-k="hud.style"><button data-v="dji">Full</button><button data-v="minimal">Minimal</button></div></div>
+        <div class="row"><span>Colour</span><div class="seg" data-k="hud.color"><button data-v="#ffffff">White</button><button data-v="#7dff9a">Green</button><button data-v="#5ef0ff">Cyan</button><button data-v="#ffd34d">Amber</button></div></div>
+        <div class="row"><span>Horizon line</span><button class="tog" data-k="hud.horizon"></button></div>
+        <div class="row"><span>Compass</span><button class="tog" data-k="hud.compass"></button></div>
+        <div class="row"><span>Weather and wind<small>with an arrow where the wind blows</small></span><button class="tog" data-k="hud.weather"></button></div>
+        <div class="row"><span>Flight mode and status</span><button class="tog" data-k="hud.status"></button></div>
+        <div class="row"><span>Battery and flight time</span><button class="tog" data-k="hud.battery"></button></div>
+        <div class="row"><span>GPS</span><button class="tog" data-k="hud.gps"></button></div>
+        <div class="row"><span>Height, distance and speed</span><button class="tog" data-k="hud.tele"></button></div>
+        <div class="row"><span>Gimbal and zoom</span><button class="tog" data-k="hud.gimbal"></button></div>
+        <div class="row"><span>Crosshair</span><button class="tog" data-k="hud.cross"></button></div>
+        <div class="row"><span>Recording</span><button class="tog" data-k="hud.rec"></button></div>
+        <div class="row"><span>Warnings</span><button class="tog" data-k="hud.warn"></button></div>
+        <div class="row"><span>“No limits” notice</span><button class="tog" data-k="hud.limits"></button></div>
+        <div class="row"><span>Place name (on foot)</span><button class="tog" data-k="hud.place"></button></div>
+        <div class="sec">In the 3D view</div>
+        <div class="row"><span>Waypoint pins<small>numbered pins with the distance</small></span><button class="tog" data-k="hud.wp"></button></div>
+        <div class="row"><span>Units</span><div class="seg" data-k="hud.units"><button data-v="metric">Metric</button><button data-v="imperial">Imperial</button></div></div>
+        <div class="sec">This screen</div>
+        <div class="row"><span>Live camera here<small>off saves a little power</small></span><button class="tog" data-u="live"></button></div>
+        <div class="sec">What this screen shows</div>
+        <div class="btns"><button class="btn" id="bUiClean">Clean screen</button><button class="btn" id="bUiAll">Show everything</button></div>
+        <div class="row"><span>Hide everything after a while<small>touch the screen (or press a key) and it all comes back · the sticks keep working</small></span><button class="tog" data-u="autoHide"></button></div>
+        <div class="row"><span>After</span><div class="seg" data-u="autoHideS"><button data-v="3">3 s</button><button data-v="5">5 s</button><button data-v="10">10 s</button><button data-v="30">30 s</button></div></div>
+        <div id="uiList"></div>
+        <div class="row"><span>Save photos and videos<small>to Downloads automatically</small></span><button class="tog" data-u="autoSave"></button></div>
+        <div class="btns"><button class="btn" id="bFull2">Fullscreen this screen</button></div>
+      </section>
+
+      <section class="panel" data-p="phone">
+        <div class="sec">Phone motion</div>
+        <div class="row"><span>Look around with the phone<small>with the Sticks scheme; Phone motion and Look and fly are in Control</small></span><button class="tog" data-k="phone.lookAround"></button></div>
+        <p class="note" id="phNote"></p>
+        <div class="btns"><button class="btn pri" id="bLevel">Level and centre</button><button class="btn" id="bSensors">Allow motion and GPS</button></div>
+        <div class="grid4"><div><span>Gyro</span><output id="phRate">–</output></div><div><span>Compass</span><output id="phHdg">–</output></div><div><span>GPS</span><output id="phGps">–</output></div><div><span>Steps</span><output id="phSteps">–</output></div></div>
+        <div class="row"><span>Match real north<small>with the compass: north in real life is north in the game</small></span><button class="tog" data-k="phone.north"></button></div>
+        <div class="sec">GPS</div>
+        <div class="row"><span>Use GPS<small>shows where you are on the map</small></span><button class="tog" data-u="gps"></button></div>
+        <div class="row"><span>Walk with your real position<small>on foot you go where your phone is</small></span><button class="tog" data-k="phone.follow"></button></div>
+        <div class="btns"><button class="btn" id="bGpsGo">Build the world where I am</button></div>
+        <div class="sec">Walking</div>
+        <div class="row"><span>Step walking<small>walk (or march on the spot) to walk forward</small></span><button class="tog" data-k="stepWalk"></button></div>
+        <div class="row"><span>Step sensitivity</span><input type="range" min="1" max="5" step="1" data-k="stepSens"><output></output></div>
+        <div class="sec">Screen</div>
+        <div class="row"><span>Touch sticks</span><button class="tog" data-u="touch"></button></div>
+        <div class="row"><span>Field of view</span><input type="range" min="25" max="90" step="1" data-k="fov"><output></output></div>
+        <div class="btns"><button class="btn" id="bVr">Phone in a VR headset</button><button class="btn" id="bFull3">Full screen</button></div>
+        <div class="row"><span>Eye distance (mm)<small>for the VR headset</small></span><input type="range" min="54" max="74" step="0.5" data-k="ipd"><output></output></div>
+        <p class="note">Install it: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). Then it opens full screen.</p>
+      </section>
+
+      <section class="panel" data-p="glasses">
+        <div class="sec">3D view</div>
+        <div class="row"><span id="vState">closed</span><span id="vFps"></span></div>
+        <div class="btns"><button class="btn pri" id="bOpen">Show on glasses</button><button class="btn" id="bFs">Fullscreen 3D</button><button class="btn" id="bStereo">Stereo: <span id="sStereo">auto</span></button><button class="btn" id="bClose">Close 3D</button></div>
+        <p class="note" id="vNote"></p>
+        <div class="sec">Glasses</div>
+        <div class="row"><span id="gBadge">–</span></div>
+        <div class="grid4"><div><span>Gyro</span><output id="oRate">–</output></div><div><span>Yaw</span><output id="oYaw">–</output></div><div><span>Pitch</span><output id="oPitch">–</output></div><div><span>Tilt</span><output id="oRoll">–</output></div></div>
+        <div class="btns"><button class="btn" id="bOne">Connect One (bridge)</button><button class="btn" id="bAir">Connect Air (USB)</button><button class="btn" id="bMouse">No glasses</button><button class="btn" id="bReset">Reset view</button><button class="btn" id="bFlip">Upside down?</button></div>
+        <div class="row"><span>Model</span><select id="iModel"></select></div>
+        <div class="row"><span>Field of view</span><input type="range" min="15" max="45" step="0.1" data-k="fov"><output></output></div>
+        <div class="row"><span>Eye distance (mm)</span><input type="range" min="54" max="74" step="0.5" data-k="ipd"><output></output></div>
+        <div class="row"><span>Prediction (ms)</span><input type="range" min="0" max="40" step="1" data-k="pred"><output></output></div>
+        <div class="row"><span>Step sensitivity</span><input type="range" min="1" max="5" step="1" data-k="stepSens"><output></output></div>
+      </section>
+
+      <section class="panel" data-p="home">
+        <div class="sec">Home point</div>
+        <div class="row"><span>Home moves with me<small>your phone's GPS position, updated as you go; off = the take-off spot</small></span><button class="tog" data-k="home.moving"></button></div>
+        <p class="note" id="homeInfo">–</p>
+        <div class="sec">Keep me in the picture</div>
+        <div class="seg" id="trackSeg"><button data-v="off">Off</button><button data-v="lock">Lock on</button><button data-v="follow">Follow</button><button data-v="circle">Circle</button></div>
+        <p class="note">Lock on: you fly, the camera keeps looking at you. Follow: the drone comes along behind you. Circle: it flies around you. While tracking, the right stick changes distance and direction, the left stick the height. The ⌖ button on the left switches it.</p>
+        <div class="row"><span>Follow distance</span><input type="range" min="4" max="80" step="1" data-k="home.followDist"><output></output></div>
+        <div class="row"><span>Follow height</span><input type="range" min="2" max="60" step="1" data-k="home.followHeight"><output></output></div>
+        <div class="row"><span>Circle radius</span><input type="range" min="5" max="120" step="1" data-k="home.circleRadius"><output></output></div>
+        <div class="row"><span>Circle height</span><input type="range" min="2" max="80" step="1" data-k="home.circleHeight"><output></output></div>
+        <div class="row"><span>Circle speed</span><input type="range" min="1" max="15" step="0.5" data-k="home.circleSpeed"><output></output></div>
+        <div class="row"><span>Circle direction</span><div class="seg" data-k="home.circleDir"><button data-v="1">↺ Left</button><button data-v="-1">↻ Right</button></div></div>
+        <div class="sec">Me in the world</div>
+        <div class="seg" data-k="home.avatar"><button data-v="marker">◆ Marker</button><button data-v="person">🧍 Person</button><button data-v="car">🚗 Car</button><button data-v="bus">🚌 Bus</button><button data-v="train">🚆 Train</button></div>
+        <p class="note">The person always looks at the drone. Car and bus stay on the roads, the train on the rails.</p>
+        <div class="row"><span>Train</span><div class="seg" data-k="home.train"><button data-v="nl">NS · Dutch</button><button data-v="de">DB · German</button></div></div>
+        <div class="row"><span>Stations<small>platforms, canopy, name signs and the name above it (with the train)</small></span><button class="tog" data-k="home.stations"></button></div>
+      </section>
+
+      <section class="panel" data-p="world">
+        <div class="sec">Weather</div>
+        <div class="wxcard"><div class="big" id="wxIcon">·</div><div class="t" id="wxTemp">–</div><div class="s" id="wxDesc">Start the 3D view to get the local weather</div></div>
+        <div class="wxgrid"><div><span>Wind</span><output id="wxWind">–</output></div><div><span>Gusts</span><output id="wxGust">–</output></div><div><span>At the drone</span><output id="wxHere">–</output></div><div><span>Clouds</span><output id="wxCloud">–</output></div><div><span>Visibility</span><output id="wxVis">–</output></div><div><span>Humidity</span><output id="wxHum">–</output></div></div>
+        <div class="chips" id="wxModes"><button data-w="live">📡 Live</button><button data-w="clear">☀ Clear</button><button data-w="cloudy">⛅ Cloudy</button><button data-w="overcast">☁ Overcast</button><button data-w="rain">🌧 Rain</button><button data-w="storm">⛈ Storm</button><button data-w="snow">🌨 Snow</button><button data-w="fog">🌫 Fog</button><button data-w="wind">💨 Windy</button></div>
+        <div class="row"><span>Wind pushes the drone<small>holds 6 · 8 · 10.7 m/s in C · N · S, above that it drifts</small></span><button class="tog" data-k="wx.droneWind"></button></div>
+        <div class="row"><span>Rain, snow and lightning</span><button class="tog" data-k="wx.fx"></button></div>
+        <div class="row"><span>Weather sounds<small>rain and thunder from this computer</small></span><button class="tog" data-k="wx.sound"></button></div>
+        <div class="btns"><button class="btn" id="bWxRefresh">Refresh live weather</button></div>
+        <p class="note">Live weather comes from Open-Meteo for the middle of the world you are in, and updates every 10 minutes or when you move 2 km.</p>
+        <div class="sec">World</div>
+        <div class="btns"><button class="btn pri" id="bPlaces">Go to a place…</button><button class="btn" id="bHere">My location</button></div>
+        <div class="row"><span>World size</span><select data-k="earthR" data-reload="1"><option value="2000">2 km around you (fast)</option><option value="3000">3 km around you</option><option value="5000">5 km around you (slow)</option></select></div>
+        <div class="row"><span>Ground</span><select data-k="sat" data-reload="1"><option value="true">Satellite photo</option><option value="false">Map colours</option></select></div>
+        <div class="row"><span>Time of day<small id="todNote">live sun</small></span><input type="range" min="0" max="24" step="0.25" data-k="tod"><output></output></div>
+        <div class="btns"><button class="btn" id="bLive">Live sun</button></div>
+        <div class="row"><span>Scan effect<small>the blue ring while the map loads · off = the map just appears</small></span><button class="tog" data-k="scanFx"></button></div>
+        <div class="row"><span>Roofs from the satellite photo<small>every roof shows what the satellite sees there</small></span><button class="tog" data-k="roofSat"></button></div>
+        <div class="btns"><button class="btn" id="bHangar">Open the Hangar · airship design bay</button></div>
+        <div class="sec">Traffic</div>
+        <div class="row"><span>Cars and buses<small>on the real roads, headlights after dark</small></span><div class="seg" data-k="traffic.cars"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
+        <div class="row"><span>Street lights<small>along the streets, on after dark</small></span><button class="tog" data-k="traffic.lights"></button></div>
+        <div class="row"><span>Cyclists<small>on bike paths and bike lanes</small></span><div class="seg" data-k="traffic.bikes"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="normal">Normal</button><button data-v="busy">Busy</button></div></div>
+      </section>
+
+      <section class="panel" data-p="safety">
+        <div class="btns"><button class="btn pri" id="bNoLim">No limits</button><button class="btn" id="bRealLim">Real drone limits</button></div>
+        <div class="sec">Battery</div>
+        <div class="row"><span>Battery runs out<small>about 18 minutes of flight · off = endless battery</small></span><button class="tog" data-k="drone.battery"></button></div>
+        <div class="row bat"><span>Fly home at 10% battery</span><button class="tog" data-k="drone.lowBattRth"></button></div>
+        <div class="sec">Distance</div>
+        <div class="row"><span>Distance limit<small>off = fly as far as you like, the world loads ahead of you</small></span><button class="tog" data-k="drone.distLim"></button></div>
+        <div class="row dlim"><span>Max distance from home</span><input type="range" min="100" max="5000" step="100" data-k="drone.maxDist"><output></output></div>
+        <div class="sec">Height</div>
+        <div class="row"><span>Height limit<small>off = fly as high as you like</small></span><button class="tog" data-k="drone.altLim"></button></div>
+        <div class="row alim"><span>Max altitude</span><input type="range" min="20" max="500" step="10" data-k="drone.maxAlt"><output></output></div>
+        <div class="row"><span>Return-to-home altitude</span><input type="range" min="20" max="120" step="5" data-k="drone.rthAlt"><output></output></div>
+        <p class="note">Wind can be switched off in World → Weather. Real drone rules: keep it under 120 m and in sight.</p>
+      </section>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="album">
+    <div class="dhead"><h2>Album</h2><button class="btn" id="bSaveAll">Save all</button><button class="ibtn" data-close="album"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="dbody"><div id="albumGrid"></div><p class="note" id="albumNote">Photos (A) and videos (Menu) appear here.</p></div>
+  </aside>
+
+  <div id="search"><div class="in"><input id="q" type="text" spellcheck="false" placeholder="Fly anywhere: a city, address or landmark… (Enter)"><div id="placeGrid"></div></div></div>
+
+  <div id="launch">
+    <div class="in">
+      <svg id="drone" viewBox="0 0 220 110" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c0-14 30-24 78-24s82 10 92 24c-10 14-44 24-92 24s-78-10-78-24z"/><path d="M182 30l22-18v40l-22-12M184 48l14 14"/><path d="M48 20v40M100 16v48M150 22v36" stroke-opacity=".35"/><path d="M70 64v10M120 64v10"/><path d="M60 74h70l-8 16H70z"/><path d="M68 90l-8 12M124 90l8 12"/></svg>
+      <h1>AIR<b>SHIP</b></h1>
+      <p>Fly the airship Pathfinder over the real world, built in 3D from map data round where you are, with live weather.</p>
+      <p>She starts 100 m over the ground. Left stick: speed and turning. Right stick: climb, sink and slide. A controller works too.</p>
+      <button class="go" id="bLaunch">Go aboard</button>
+      <p class="small" id="launchNote">Allow motion and location when asked. Best held sideways, full screen.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const PLACES = [['Amsterdam', 'Dam Square', 52.3731, 4.8926], ['New York', 'Times Square', 40.758, -73.9855], ['Paris', 'Eiffel Tower', 48.8584, 2.2945], ['Zermatt', 'Alps · Matterhorn', 46.0207, 7.7491],
+  ['Venice', 'St Mark\'s Square', 45.4341, 12.3388], ['Tokyo', 'Shibuya Crossing', 35.6595, 139.7005], ['San Francisco', 'Golden Gate', 37.808, -122.475], ['London', 'Big Ben', 51.5007, -0.1246],
+  ['Rome', 'Colosseum', 41.8902, 12.4922], ['Dubai', 'Burj Khalifa', 25.1972, 55.2744], ['Sydney', 'Opera House', -33.8568, 151.2153], ['Rio', 'Copacabana', -22.9711, -43.1822],
+  ['Grand Canyon', 'Mather Point', 36.0617, -112.1078], ['Hong Kong', 'Central', 22.2819, 114.158], ['Barcelona', 'Sagrada Família', 41.4036, 2.1744], ['Berlin', 'Brandenburg Gate', 52.5163, 13.3777]];
+const SINGLE = true, SHIPAPP = true;
+const UI0 = { touch: matchMedia('(pointer: coarse)').matches, gps: true, layer: 'sat', main: 'cam', pip: matchMedia('(max-height: 520px)').matches ? '220' : '300', follow: true, autoZoom: true, trail: true, areas: true, live: true, tele: true, autoSave: false, capture: 'photo', autoHide: false, autoHideS: '5', mapUi: 'map', mstyle: 'arrow', msize: '1', m3bear: 0 };
+const U = Object.assign({}, UI0, JSON.parse(localStorage.getItem('airship.ui') || '{}'));
+const saveU = () => localStorage.setItem('airship.ui', JSON.stringify(U));
+let toastT = 0;
+function toast(t, ms = 2500) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), ms); }
+
+/* ---------------- the 3D window ---------------- */
+let view = null;
+const api = () => { try { return view && !view.closed && view.xgv && view.xgv.api ? view.xgv.api : null; } catch { return null; } };
+setInterval(() => { if ((!view || view.closed) && window.__rw3d && !window.__rw3d.closed) view = window.__rw3d; }, 500);   // the 3D window checks in (also after this page reloads)
+const vnote = (t, cls = '') => { const n = $('#vNote'); n.textContent = t; n.style.color = cls === 'bad' ? 'var(--bad)' : cls === 'warn' ? 'var(--warn)' : ''; };
+async function openView() {
+  if (api()) { try { view.focus(); } catch { } sendFullscreen(); return; }
+  let feat = 'popup,width=1280,height=720', where = '';
+  try {
+    if (window.xgvHost) { feat = 'popup,width=1280,height=720'; where = window.xgvHost.glasses || ''; }   // the Real World program puts it on the glasses itself
+    else if ('getScreenDetails' in window) {
+      const sd = await window.getScreenDetails(), others = sd.screens.filter(x => x !== sd.currentScreen), isG = x => /xreal|nreal|\bair\b|\bone\b|beam/i.test(x.label);
+      const g = sd.screens.find(isG) || others[0];   // the glasses, even when this window sits on them too
+      if (g) { feat = `popup,left=${g.availLeft},top=${g.availTop},width=${g.availWidth},height=${g.availHeight}`; where = g.label || 'the glasses'; }
+      if (g && g === sd.currentScreen && others.length) setTimeout(() => toast('This remote is on the glasses too: press Win + Shift + ← (or →) to move it to the laptop screen', 9000), 1500);
+    }
+  } catch (e) { console.debug('screens', e.message); }
+  view = window.open('realworld-3d.html?ctl', 'realworld3d', feat);
+  if (!view) { $('#launchNote').textContent = 'The browser blocked the window. Click again, or allow pop-ups for localhost.'; return; }
+  vnote(where ? '3D view on ' + where : window.xgvHost ? 'No glasses found, so the 3D view opened in a window. Plug in the glasses: it moves to them by itself.' : 'Only one screen found, so the 3D view opened on this screen. For the glasses: Win + P → Extend, then Show on glasses.', where ? '' : 'warn');
+  const t0 = performance.now(), wait = () => { if (api()) { sendFullscreen(); hookView(); } else if (performance.now() - t0 < 9000) setTimeout(wait, 120); }; wait();
+}
+function sendFullscreen() {   // hands this click to the 3D window so it may go fullscreen
+  if (!view || view.closed || window.xgvHost) return;   // in the program the 3D window already fills the glasses
+  try { view.postMessage({ cmd: 'fullscreen' }, { targetOrigin: location.origin, delegate: 'fullscreen' }); }
+  catch (e) { try { view.postMessage({ cmd: 'fullscreen' }, location.origin); } catch { } }
+}
+let hooked = null;
+function hookView() {   // camera feed + album + weather sounds, once per 3D window
+  const a = api(); if (!a || hooked === view) return; hooked = view;
+  a.onMedia = m => addMedia(m);
+  a.onSound = (k, o) => { if (k === 'thunder') thunder(o || {}); };
+  setLive();
+}
+function setLive() {
+  if (SINGLE) return;   // the 3D view is right here
+  const a = api(), v = $('#fpv');
+  if (!a || !U.live) { v.srcObject = null; $('#noVid').hidden = false; return; }
+  try { const s = a.stream(); if (v.srcObject !== s) v.srcObject = s; v.play().catch(() => { }); $('#noVid').hidden = true; } catch (e) { console.debug('stream', e); }
+}
+$('#bLaunch').onclick = openView; $('#bOpen').onclick = openView;
+$('#bFs').onclick = () => { const a = api(); if (!a) return openView(); if (view.document.fullscreenElement) a.exitFullscreen(); else sendFullscreen(); };
+$('#bClose').onclick = () => { if (view && !view.closed) view.close(); view = null; hooked = null; };
+const fullscreenHere = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Press F11 for fullscreen'));
+$('#bFull').onclick = fullscreenHere; $('#bFull2').onclick = fullscreenHere;
+
+/* ---------------- main view + small window ---------------- */
+function layout() {
+  const camMain = U.main !== 'map';
+  $('#vidBox').className = 'box ' + (camMain ? 'main' : 'pip') + ($('#vidBox').classList.contains('sbs') ? ' sbs' : '');
+  $('#mapBox').className = 'box ' + (camMain ? 'pip' : 'main');
+  const pipOff = String(U.pip) === '0'; document.body.classList.toggle('noPip', pipOff); if (!pipOff) U.pipLast = U.pip;
+  document.documentElement.style.setProperty('--pipw', (pipOff ? U.pipLast || 300 : U.pip) + 'px');
+  document.body.classList.toggle('noTele', !U.tele);
+  if (camMain) { map.closePopup(); closeSheet(); }
+  document.body.classList.toggle('mapMain', !camMain); document.body.classList.toggle('mapClean', !camMain && U.mapUi !== 'fly'); document.body.classList.toggle('mapFly', !camMain && U.mapUi === 'fly');
+  setTimeout(() => map.invalidateSize(), 300);
+}
+const swap = () => { U.main = U.main === 'map' ? 'cam' : 'map'; saveU(); layout(); syncUi(); };
+$('#vidHit').addEventListener('click', e => { if ($('#vidBox').classList.contains('pip')) swap(); });
+$('#mapBox').addEventListener('click', e => { if (e.target.closest('.pipX,.mapBtn,#mTools,#mBottom')) return; if ($('#mapBox').classList.contains('pip')) { e.stopPropagation(); swap(); } }, true);
+$$('.pipX').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); U.pip = '0'; saveU(); layout(); syncUi(); }));
+/* ---------------- 3D map: the real world from above (drawn by the 3D view, copied here) ---------------- */
+const m3c = $('#map3d'); let m3ver = -1;
+const m3Set = (k, v) => { U[k] = v; saveU(); m3Ui(); };
+function m3Ui() { const n = $('#mtNorth'); n.classList.toggle('on', U.m3north === false || Math.abs(U.m3bear || 0) > 0.5); n.title = Math.abs(U.m3bear || 0) > 0.5 ? 'Turned by hand · tap for north (or your heading) up again' : U.m3north === false ? 'Turning with your heading · tap for north up' : 'North up · tap to turn with your heading'; $('#mt3d').classList.toggle('on', !!U.map3d); }
+const toggle3d = () => { U.map3d = !U.map3d; saveU(); closeSheet(); if (typeof toast === 'function') toast(U.map3d ? '3D map: the real world from above' : '2D map', 1400); syncUi(); };
+const tool = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(e); });
+tool('#mtIn', () => { closeSheet(); if (U.map3d) m3Set('m3span', Math.max(60, (U.m3span || 600) / 1.5)); else map.zoomIn(); });
+tool('#mtOut', () => { closeSheet(); if (U.map3d) m3Set('m3span', Math.min(12000, (U.m3span || 600) * 1.5)); else map.zoomOut(); });
+tool('#mt3d', toggle3d);
+tool('#mtNorth', () => { if (Math.abs(U.m3bear || 0) > 0.5) { U.m3bear = 0; saveU(); toast(U.m3north === false ? 'Turning with you again' : 'North up', 1200); return m3Ui(); } m3Set('m3north', U.m3north === false); toast(U.m3north === false ? 'The map turns with you' : 'North up', 1200); });
+tool('#mtLayers', () => { if (!$('#mSheet').hidden && $('#mSheet').dataset.kind === 'layers') closeSheet(); else layerSheet(); });
+tool('#mtWp', () => { if (!$('#mSheet').hidden && $('#mSheet').dataset.kind === 'wps') closeSheet(); else wpListSheet(); });
+$('#mMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (U.mapUi === b.dataset.v) return; U.mapUi = b.dataset.v; saveU(); closeSheet(); layout(); syncUi(); toast(U.mapUi === 'fly' ? 'Flight controls on the map' : 'Map tools only', 1400); });
+m3c.addEventListener('wheel', e => { if (!$('#mapBox').classList.contains('main')) return; e.preventDefault(); m3Set('m3span', Math.max(60, Math.min(12000, (U.m3span || 600) * Math.pow(1.0015, e.deltaY)))); }, { passive: false });
+{ let g = null; const two = t => { const a = t[0], b = t[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), y: (a.clientY + b.clientY) / 2, y0: a.clientY, y1: b.clientY, h: Math.abs(b.clientY - a.clientY) < Math.abs(b.clientX - a.clientX) }; };
+  const wrapD = x => ((x + 540) % 360) - 180;
+  m3c.addEventListener('touchstart', e => { if (e.touches.length === 2 && $('#mapBox').classList.contains('main')) { const t = two(e.touches); g = { t0: t, s: U.m3span || 600, b: U.m3bear || 0, tl: U.m3tilt ?? 40, mode: null, rot: false }; m3c._pinch = true; m3c._gest = performance.now(); closeSheet(); } }, { passive: true });
+  m3c.addEventListener('touchmove', e => {
+    if (!g || e.touches.length !== 2) return; e.preventDefault(); m3c._gest = performance.now();
+    const t = two(e.touches), t0 = g.t0, da = wrapD((t.a - t0.a) * 180 / Math.PI), dy0 = t.y0 - t0.y0, dy1 = t.y1 - t0.y1;
+    if (!g.mode) {   // which gesture is it?
+      if (t0.h && Math.sign(dy0) === Math.sign(dy1) && Math.min(Math.abs(dy0), Math.abs(dy1)) > 10 && Math.abs(t.d - t0.d) < 30 && Math.abs(da) < 8) g.mode = 'tilt';
+      else if (Math.abs(da) > 9 || Math.abs(Math.log(t.d / t0.d)) > 0.06) g.mode = 'zr';
+    }
+    if (g.mode === 'tilt') U.m3tilt = Math.max(0, Math.min(70, g.tl + (t0.y - t.y) * 0.28));
+    if (g.mode === 'zr') {
+      U.m3span = Math.max(60, Math.min(12000, g.s * t0.d / Math.max(10, t.d)));
+      if (!g.rot && Math.abs(da) > 12) { g.rot = true; g.b -= da; }   // turning starts once you really twist (no wobble while you pinch)
+      if (g.rot) U.m3bear = wrapD(g.b + da);
+    }
+  }, { passive: false });
+  m3c.addEventListener('touchend', e => { if (g && e.touches.length < 2) { g = null; saveU(); m3Ui(); } if (!e.touches.length) setTimeout(() => { m3c._pinch = false; }, 50); }, { passive: true });
+  // a mouse: right button (or Ctrl + drag) turns sideways and tilts up and down
+  m3c.addEventListener('contextmenu', e => { if ($('#mapBox').classList.contains('main')) e.preventDefault(); });
+  let rd = null;
+  m3c.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || !$('#mapBox').classList.contains('main') || !(e.button === 2 || e.ctrlKey)) return; rd = { x: e.clientX, y: e.clientY, b: U.m3bear || 0, tl: U.m3tilt ?? 40 }; m3c.setPointerCapture?.(e.pointerId); closeSheet(); });
+  m3c.addEventListener('pointermove', e => { if (!rd) return; m3c._gest = performance.now(); U.m3bear = wrapD(rd.b + (e.clientX - rd.x) * 0.35); U.m3tilt = Math.max(0, Math.min(70, rd.tl - (e.clientY - rd.y) * 0.3)); });
+  const rup = () => { if (rd) { rd = null; saveU(); m3Ui(); } }; m3c.addEventListener('pointerup', rup); m3c.addEventListener('pointercancel', rup); }
+{ let pd = null; const pinching = () => !!m3c._pinch;
+  m3c.addEventListener('pointerdown', e => { if (!$('#mapBox').classList.contains('main') || e.button > 0 || e.ctrlKey) return; pd = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, id: e.pointerId, had: !$('#mSheet').hidden }; closeSheet(); });
+  m3c.addEventListener('pointermove', e => {
+    if (!pd || e.pointerId !== pd.id || pinching()) return;
+    if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 8) return;
+    const dx = e.clientX - pd.lx, dy = e.clientY - pd.ly; pd.moved = true; pd.lx = e.clientX; pd.ly = e.clientY;
+    const a = api(), M = a && a.earth.map3d; if (!M) return; M.pan(dx, dy, m3c.clientWidth); if (U.follow) { U.follow = false; saveU(); syncUi(); }
+  });
+  const end = e => {
+    if (!pd || e.pointerId !== pd.id) return; const t = pd; pd = null; if (t.moved || pinching() || e.type === 'pointercancel') return;
+    const a = api(), M = a && a.earth.map3d; if (!M) return; const r = m3c.getBoundingClientRect(), ll = M.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (!ll) return;
+    if (t.had) return;   // that tap closed the card
+    const W = a.earth.wp, tol = (U.m3span || 600) / 22, near = W && W.list().map(p => ({ p, d: map.distance([p.lat, p.lon], ll) })).filter(o => o.d < tol).sort((x, y) => x.d - y.d)[0];
+    if (near) wpSheet(near.p.id, e.clientX, e.clientY); else tapSheet(ll[0], ll[1], e.clientX, e.clientY);
+  };
+  m3c.addEventListener('pointerup', end); m3c.addEventListener('pointercancel', end);
+}
+function m3Loop() {
+  requestAnimationFrame(m3Loop);
+  let a = null; try { a = api(); } catch (e) { a = null; }
+  const M = a && a.earth && a.earth.map3d, box = $('#mapBox'), want = !!U.map3d;
+  document.body.classList.toggle('m3d', want); document.body.classList.toggle('m3wait', want && !M);
+  if (!M) return;
+  const r = box.getBoundingClientRect(), vis = want && r.width > 10 && getComputedStyle(box).display !== 'none';
+  M.on = vis; if (!vis) return;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), main = box.classList.contains('main');
+  M.w = Math.min(main ? 1600 : 900, Math.round(r.width * dpr)); M.h = Math.min(main ? 1000 : 560, Math.round(r.height * dpr));
+  M.span = U.m3span || 600; M.tilt = U.m3tilt ?? 40; M.north = U.m3north !== false; M.style = U.mstyle || 'arrow'; M.size = +U.msize || 1; M.bear = (U.m3bear || 0) * Math.PI / 180;
+  { const nd = $('#mtNorth svg'), hd = Math.round((M.headNow || 0) * 180 / Math.PI); if (nd && nd._h !== hd) { nd._h = hd; nd.style.transform = `rotate(${hd}deg)`; } }
+  M.fps = main ? (performance.now() - (m3c._gest || 0) < 600 ? 24 : 15) : 8;   // smoother while you turn or tilt it
+  if (U.follow && M.free) M.recenter(); else if (!U.follow && !M.free && M.hold) M.hold();
+  if (M.ver !== m3ver && M.url) { m3ver = M.ver; m3c.src = M.url; }   // a picture, not a canvas: smooth on every browser
+}
+m3Ui(); requestAnimationFrame(m3Loop);
+$('#pipOpen').onclick = () => { U.pip = U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220'; saveU(); layout(); syncUi(); };
+
+/* ---------------- map ---------------- */
+const S0 = JSON.parse(localStorage.getItem('xgv.settings') || '{}');
+const start = S0.place && S0.place.lat ? [S0.place.lat, S0.place.lon] : [52.3731, 4.8926];
+const map = L.map('map', { zoomControl: false, keyboard: false, worldCopyJump: true, maxZoom: 19, attributionControl: true }).setView(start, 16);
+const ATTR_SAT = 'Imagery © Esri, Maxar, Earthstar Geographics', ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © CARTO';
+const LAYERS = {
+  sat: L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: ATTR_SAT }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })]),
+  map: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: ATTR_OSM }),
+  dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: ATTR_OSM })
+};
+let layerNow = null;
+function setLayer(k) { if (layerNow) map.removeLayer(layerNow); layerNow = LAYERS[k] || LAYERS.sat; layerNow.addTo(map); }
+setLayer(U.layer);
+new ResizeObserver(() => map.invalidateSize({ pan: false })).observe($('#mapBox'));
+const areas = L.layerGroup().addTo(map), trail = L.polyline([], { color: '#ff3b6b', weight: 3, opacity: 0.9 }).addTo(map);
+// you on the map: a few styles and sizes (Map settings, or the layers button on the big map); the 3D map draws the same
+const meSvg = st => ({
+  arrow: '<path d="M0,-16 L11,13 L0,6 L-11,13 Z" fill="#fff" stroke="#0b0f16" stroke-width="1.6" stroke-linejoin="round"/>',
+  puck: '<circle r="14" fill="#fff" stroke="#0b0f16" stroke-width="2"/><path d="M0,-9 L7,8 L0,4 L-7,8 Z" fill="#1a73e8"/>',
+  dot: '<circle r="9.5" fill="#1a8cff" stroke="#fff" stroke-width="3.5"/>',
+  drone: '<g fill="none" stroke-linecap="round"><path d="M-10,-10 L10,10 M10,-10 L-10,10" stroke="#0b0f16" stroke-width="5.5"/><path d="M-10,-10 L10,10 M10,-10 L-10,10" stroke="#fff" stroke-width="2.6"/><g stroke="#0b0f16" stroke-width="4.5"><circle cx="-10" cy="-10" r="5.5"/><circle cx="10" cy="-10" r="5.5"/><circle cx="10" cy="10" r="5.5"/><circle cx="-10" cy="10" r="5.5"/></g><g stroke="#fff" stroke-width="2"><circle cx="-10" cy="-10" r="5.5"/><circle cx="10" cy="-10" r="5.5"/><circle cx="10" cy="10" r="5.5"/><circle cx="-10" cy="10" r="5.5"/></g></g><circle r="4.6" fill="#fff" stroke="#0b0f16" stroke-width="1.8"/><path d="M0,-13.5 L3.6,-7 L-3.6,-7 Z" fill="#ff3b3b" stroke="#0b0f16" stroke-width="1"/>'
+}[st] || '');
+const meIcon = () => { const st = ['arrow', 'puck', 'dot', 'drone'].includes(U.mstyle) ? U.mstyle : 'arrow', k = +U.msize || 1, S = Math.round(34 * k), C = Math.round(140 * k);
+  return L.divIcon({ className: 'me', html: `<div class="cone${st === 'dot' ? ' blue' : ''}" style="left:${(S - C) / 2}px;top:${(S - C) / 2}px;width:${C}px;height:${C}px;transform-origin:${C / 2}px ${C / 2}px"></div><svg viewBox="-20 -20 40 40">${meSvg(st)}</svg>`, iconSize: [S, S], iconAnchor: [S / 2, S / 2] }); };
+const me = L.marker(start, { icon: meIcon(), interactive: false, zIndexOffset: 1000 }).addTo(map);
+let meSig = (U.mstyle || 'arrow') + (U.msize || 1); const meApply = () => { const sg = (U.mstyle || 'arrow') + (U.msize || 1); if (sg !== meSig) { meSig = sg; me.setIcon(meIcon()); } };
+const homeMk = L.marker(start, { icon: L.divIcon({ className: '', html: '<div class="homeIcon">H</div>', iconSize: [26, 26], iconAnchor: [13, 13] }), interactive: false });
+let areaSig = '', lastWhere = null, lastTrail = null;
+map.on('dragstart', () => { if (U.follow) { U.follow = false; saveU(); syncUi(); } });
+const llOf = (w, x, z) => [w.center[0] - z / 110540, w.center[1] + x / w.mLon];
+function drawAreas(w) {
+  const sig = U.areas + w.center.join() + w.rOut + w.tiles.map(t => t.s).join('') + w.ready;
+  if (sig === areaSig) return; areaSig = sig; areas.clearLayers();
+  if (!w.ready || !U.areas) return;
+  const C = { wait: '#9aa4b4', load: '#ffb020', ok: '#ffffff', fail: '#ff4d4d' };
+  for (const t of w.tiles) { const [x0, z0, x1, z1] = t.r; L.rectangle([llOf(w, x0, z1), llOf(w, x1, z0)], { color: C[t.s], weight: 1, opacity: 0.6, fillColor: C[t.s], fillOpacity: t.s === 'ok' ? 0.02 : 0.12, dashArray: t.s === 'wait' ? '4 6' : null, interactive: false }).addTo(areas); }
+  L.rectangle([llOf(w, -w.rOut, w.rOut), llOf(w, w.rOut, -w.rOut)], { color: '#fff', weight: 2, fill: false, interactive: false }).addTo(areas);
+  L.rectangle([llOf(w, -w.rIn, w.rIn), llOf(w, w.rIn, -w.rIn)], { color: '#5ef0ff', weight: 2, dashArray: '8 6', fillColor: '#5ef0ff', fillOpacity: 0.05, interactive: false }).addTo(areas);
+}
+map.on('click', e => {
+  if ($('#mapBox').classList.contains('pip')) return;
+  if (!$('#mSheet').hidden) return closeSheet();   // a tap away from an open card just closes it
+  const r = map.getContainer().getBoundingClientRect(); tapSheet(e.latlng.lat, e.latlng.lng, r.left + e.containerPoint.x, r.top + e.containerPoint.y);
+});
+map.on('dragstart zoomstart', () => closeSheet());
+
+/* ---------------- one card for every map choice: next to what you tapped, always fully on the screen ---------------- */
+const SV = {
+  fly: '<svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  wp: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7.2v5.6M9.2 10h5.6"/></svg>',
+  tp: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  bin: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>'
+};
+const hd = (t, sub) => `<div class="hd"><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="x" title="Close">✕</button></div>`;
+const act = (a, ic, label, sub, cls) => `<button class="act ${cls || ''}" data-a="${a}">${ic}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+function closeSheet() { const sh = document.getElementById('mSheet'), td = document.getElementById('mTap'); if (!sh) return; sh.hidden = true; td.hidden = true; sh.onclick = null; sh.dataset.kind = ''; }
+function safeRect() {   // where a card may go: inside the big map, below the top bar, clear of the map tools
+  const vis = el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+  const mb = $('#mapBox').getBoundingClientRect(), bar = $('#bar'), tb = vis(bar) ? bar.getBoundingClientRect().bottom : 0;
+  const tl = $('#mTools'), tr = vis(tl) ? tl.getBoundingClientRect() : null, bt = $('#mBottom'), br = vis(bt) ? bt.getBoundingClientRect() : null;
+  return { l: Math.max(8, mb.left + 8), t: Math.max(tb + 8, mb.top + 8), r: Math.min(innerWidth - 8, (tr ? tr.left : mb.right) - 8), b: Math.min(innerHeight - 8, (br ? br.top : mb.bottom) - 8) };
+}
+function openSheet(html, onAct, at, kind) {
+  const sh = $('#mSheet'), td = $('#mTap'), R = safeRect();
+  sh.dataset.kind = kind || ''; sh.style.maxWidth = Math.max(190, Math.min(kind === 'layers' ? 400 : 300, R.r - R.l)) + 'px'; sh.style.maxHeight = Math.max(140, R.b - R.t) + 'px';
+  sh.innerHTML = html; sh.hidden = false; sh.style.left = '0px'; sh.style.top = '0px';
+  const w = sh.offsetWidth, h = sh.offsetHeight; let x, y;
+  if (at.rect) { x = at.rect.left - 10 - w; y = at.rect.top + at.rect.height / 2 - h / 2; td.hidden = true; }
+  else {
+    x = at.x - w / 2; y = at.y - 20 - h;                                         // above the spot,
+    if (y < R.t) { y = at.y + 20; if (y + h > R.b) { y = (R.t + R.b - h) / 2; x = at.x + 24 + w <= R.r ? at.x + 24 : at.x - 24 - w; } }   // else below it, else beside it
+    td.style.left = at.x + 'px'; td.style.top = at.y + 'px'; td.hidden = false;
+  }
+  sh.style.left = Math.max(R.l, Math.min(R.r - w, x)) + 'px'; sh.style.top = Math.max(R.t, Math.min(R.b - h, y)) + 'px';
+  sh.onclick = ev => { ev.stopPropagation(); if (ev.target.closest('.x')) return closeSheet(); const b = ev.target.closest('[data-a]'); if (!b) return; if (!onAct(b.dataset.a, b)) closeSheet(); };
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#mSheet').hidden) closeSheet(); });
+addEventListener('resize', () => closeSheet());
+function tapSheet(lat, lon, x, y) {   // a spot on the map
+  const a = api(), w = lastWhere, on = !!a?.drone?.state().on;
+  const inside = w && w.ready && Math.abs((lon - w.center[1]) * w.mLon) < w.rOut - 50 && Math.abs((lat - w.center[0]) * 110540) < w.rOut - 50;
+  const far = lastWhere ? fmtDist(map.distance(me.getLatLng(), [lat, lon])) : '';
+  openSheet(hd(`${lat.toFixed(5)}, ${lon.toFixed(5)}`, far ? far + ' from you' : '') +
+    (on ? act('fly', SV.fly, 'Fly here', 'the drone flies there · a stick takes over') : '') +
+    act('wp', SV.wp, 'Add waypoint', 'a numbered pin in the camera view') +
+    act('tp', SV.tp, on ? 'Jump here' : 'Teleport here', inside ? 'inside this world' : 'the world is built around you there') +
+    act('new', SV.globe, 'Build a new world here', `${((+(a?.S.earthR) || 3000) / 1000).toFixed(0)} km around this spot`),
+  k => {
+    const a2 = api(); if (!a2) { needView(); return; }
+    if (k === 'wp') { a2.earth.wp.add(lat, lon); wpSig = ''; return; }
+    if (k === 'fly') { a2.earth.wp.flyTo(lat, lon); U.follow = true; syncUi(); return; }
+    if (k === 'tp') { a2.earth.teleport(lat, lon); U.follow = true; syncUi(); return; }
+    if (k === 'new') { (async () => { let name = 'Here';
+      try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${lat}&lon=${lon}`).then(r => r.json()); const ad = r.address || {}; name = (r.name || ad.road || ad.suburb || ad.city || ad.town || ad.village || 'Here') + (ad.city || ad.town ? ', ' + (ad.city || ad.town) : ''); } catch { }
+      trail.setLatLngs([]); a2.earth.go({ lat, lon, name }); U.follow = true; syncUi(); })(); }
+  }, { x, y }, 'tap');
+}
+function wpSheet(id, x, y) {   // one waypoint: fly there, or remove it
+  const a = api(); if (!a) return; const W = a.earth.wp, list = W.list(), p = list.find(q => q.id === id); if (!p) return;
+  openSheet(hd(`<i style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${p.col};color:#0b0f16;font:900 11px/18px system-ui;text-align:center;font-style:normal;margin-right:6px;vertical-align:-3px">${p.n}</i>Waypoint ${p.n}`, fmtDist(p.dist) + (p.going ? ' · flying there' : '')) +
+    (p.going ? act('stop', SV.stop, 'Stop flying there', 'you have the controls again') : act('go', SV.fly, 'Fly there', 'the drone flies to it · a stick takes over')) +
+    act('rm', SV.bin, 'Remove this waypoint', '', 'red') + (list.length > 1 ? act('clear', SV.bin, 'Remove all waypoints', list.length + ' on the map', 'red') : ''),
+  k => { const W2 = api()?.earth.wp; if (!W2) return; if (k === 'go') W2.go(id); else if (k === 'stop') W2.stop(); else if (k === 'rm') { W2.remove(id); toast('Waypoint removed', 1200); } else if (k === 'clear') { W2.clear(); toast('All waypoints removed', 1400); } wpSig = ''; }, { x, y }, 'wp');
+}
+function wpListSheet() {   // all waypoints, each with fly and remove
+  const a = api(); if (!a) return needView(); const list = a.earth.wp.list();
+  openSheet(hd('Waypoints', list.length ? list.length + ' on the map' : '') + (list.length
+    ? list.map(p => `<div class="wpr"><i style="--c:${p.col}">${p.n}</i><span>${fmtDist(p.dist)}${p.going ? ' · flying' : ''}</span><button data-a="go:${p.id}">${p.going ? 'Stop' : 'Fly'}</button><button class="rm" data-a="rm:${p.id}" title="Remove waypoint ${p.n}">✕</button></div>`).join('') + '<div class="sep"></div>' + act('clear', SV.bin, 'Remove all waypoints', '', 'red')
+    : '<div class="empty">No waypoints yet. Tap the map and choose “Add waypoint”.</div>'),
+  k => { const W = api()?.earth.wp; if (!W) return; const [c, id] = k.split(':');
+    if (c === 'go') { const p = W.list().find(q => q.id === id); if (p && p.going) W.stop(); else W.go(id); wpSig = ''; return; }
+    if (c === 'rm') W.remove(id); else if (c === 'clear') W.clear(); wpSig = ''; wpListSheet(); return true; }, { rect: $('#mtWp').getBoundingClientRect() }, 'wps');
+}
+function layerSheet() {   // map style, 2D or 3D, and your marker
+  const chip = (a, on, inner) => `<button data-a="${a}" class="${on ? 'on' : ''}">${inner}</button>`;
+  openSheet(hd('Map') +
+    '<div class="lab">Style</div><div class="chips">' + [['sat', 'Satellite'], ['map', 'Street'], ['dark', 'Dark']].map(([v, n]) => chip('layer:' + v, U.layer === v, n)).join('') + '</div>' +
+    '<div class="lab">Your marker</div><div class="chips">' + [['arrow', 'Arrow'], ['puck', 'Puck'], ['dot', 'Dot'], ['drone', 'Drone']].map(([v, n]) => chip('ms:' + v, (U.mstyle || 'arrow') === v, `<svg viewBox="-20 -20 40 40" style="filter:drop-shadow(0 0 1px #000)">${meSvg(v)}</svg>${n}`)).join('') + '</div>' +
+    '<div class="lab">Marker size</div><div class="chips">' + [['0.7', 'XS'], ['0.85', 'S'], ['1', 'M'], ['1.25', 'L'], ['1.6', 'XL']].map(([v, n]) => chip('sz:' + v, String(U.msize || '1') === v, n)).join('') + '</div>',
+  k => { const [c, v] = k.split(':');
+    if (c === 'layer') { U.layer = v; setLayer(v); } else if (c === 'view') { U.map3d = v === '3d'; } else if (c === 'ms') U.mstyle = v; else if (c === 'sz') U.msize = v;
+    saveU(); syncUi(); layerSheet(); return true; }, { rect: $('#mtLayers').getBoundingClientRect() }, 'layers');
+}
+function needView() { $('#launch').hidden = false; }
+
+/* ---------------- search ---------------- */
+$('#placeGrid').innerHTML = `<button data-i="-1">◎ My location<small>where you are now</small></button>` + PLACES.map(([n, d], i) => `<button data-i="${i}">${n}<small>${d}</small></button>`).join('');
+const openSearch = () => { $('#search').classList.add('open'); setTimeout(() => $('#q').focus(), 50); };
+const closeSearch = () => { $('#search').classList.remove('open'); $('#q').blur(); };
+$('#bSearch').onclick = openSearch; $('#bPlaces').onclick = () => { closeDrawers(); openSearch(); };
+$('#search').onclick = e => { if (e.target.id === 'search') closeSearch(); };
+$('#placeGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); trail.setLatLngs([]);
+  if (+b.dataset.i < 0) a.earth.goHome(); else { const [n, d, lat, lon] = PLACES[+b.dataset.i]; a.earth.go({ lat, lon, name: n + ' · ' + d }); map.setView([lat, lon], 16); } U.follow = true; closeSearch(); };
+$('#q').onkeydown = e => { if (e.key === 'Escape') return closeSearch(); if (e.key !== 'Enter') return; const q = e.target.value.trim(), a = api(); if (!a) return needView(); trail.setLatLngs([]); if (q) a.earth.go(q); else a.earth.goHome(); U.follow = true; closeSearch(); };
+$('#bHere').onclick = () => { const a = api(); if (!a) return needView(); trail.setLatLngs([]); a.earth.goHome(); };
+
+/* ---------------- drawers + settings ---------------- */
+const closeDrawers = () => $$('.drawer').forEach(d => d.classList.remove('open'));
+$('#bSet').onclick = () => { const o = $('#set').classList.contains('open'); closeDrawers(); if (!o) $('#set').classList.add('open'); };
+$('#setFloat').onclick = () => $('#bSet').onclick();
+$('#bCenter').onclick = () => { const a = api(); if (!a) return needView(); a.earth.centerCam(); };
+
+/* ---------------- what the screen shows: every part can be switched off ---------------- */
+const UIEL = [
+  ['Top bar', [['bar', '#bar', 'Whole top bar', 'settings then float in the corner'], ['logo', '#bar .logo', 'Logo'], ['status', '#status', 'Flight status'], ['mode', '#modeBtn', 'Flight mode (C · N · S)'], ['center', '#bCenter', 'Centre camera button'], ['gyro', '#bGyro', 'Gyro / touch camera button'],
+    ['wx', '#sWx', 'Weather'], ['gps', '#sGps', 'GPS'], ['sig', '#sSig', 'Signal'], ['pad', '#sPad', 'Controller'], ['gl', '#sGl', 'Glasses'], ['batt', '#sBatt', 'Battery and flight time'], ['search', '#bSearch', 'Search'], ['full', '#bFull', 'Fullscreen button']]],
+  ['Left side', [['take', '#bTake', 'Take off / land'], ['rth', '#bRth', 'Return home'], ['qs', '#bQs', 'QuickShot'], ['track', '#bTrack', 'Track me'], ['ship', '#bShip', 'Airship']]],
+  ['Right side', [['pv', '#pvSwitch', 'Photo / video switch'], ['shutter', '#shutter', 'Shutter button'], ['album', '#albumBtn', 'Photo counter'], ['gimbal', '#gimbal', 'Gimbal slider'], ['zoom', '#zoom', 'Zoom buttons']]],
+  ['Over the view', [['tele', null, 'Telemetry and radar'], ['pip', null, 'Small window (map or camera)'], ['mapbtns', '.mapBtn,.pipX,#mTools,#mBottom', 'Buttons on the map'], ['sticks', '#sticks', 'Touch sticks'], ['warn', '#warn', 'Warnings'], ['toast', '#toast', 'Messages']]]
+];
+U.hide = U.hide && typeof U.hide === 'object' ? U.hide : {};
+{ const st = document.createElement('style'); st.textContent = UIEL.flatMap(g => g[1]).filter(e => e[1]).map(([k, sel]) => sel.split(',').map(x => 'body.h-' + k + ' ' + x.trim()).join(',') + '{display:none!important}').join('\n'); document.head.append(st); }
+const uiShown = k => k === 'tele' ? U.tele !== false : k === 'pip' ? String(U.pip) !== '0' : !U.hide[k];
+const uiSet = (k, on) => { if (k === 'tele') U.tele = on; else if (k === 'pip') U.pip = on ? (U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220') : '0'; else if (on) delete U.hide[k]; else U.hide[k] = true; };
+function applyHide() { for (const [, list] of UIEL) for (const [k, sel] of list) if (sel) document.body.classList.toggle('h-' + k, !!U.hide[k]); }
+$('#uiList').innerHTML = UIEL.map(([g, list]) => `<div class="sec" style="opacity:.7">${g}</div>` + list.filter(([k, sel]) => !sel || !sel.startsWith('#') || sel.includes(',') || document.querySelector(sel)).map(([k, , label, note]) => `<div class="row"><span>${label}${note ? `<small>${note}</small>` : ''}</span><button class="tog" data-ui="${k}"></button></div>`).join('')).join('');
+$$('.tog[data-ui]').forEach(el => el.onclick = () => { const k = el.dataset.ui; uiSet(k, !uiShown(k)); saveU(); applyHide(); layout(); syncUi(); });
+$('#bUiClean').onclick = () => { for (const k of ['logo', 'status', 'mode', 'center', 'gyro', 'wx', 'gps', 'sig', 'pad', 'gl', 'search', 'full', 'rth', 'qs', 'track', 'pv', 'album', 'zoom', 'gimbal', 'mapbtns', 'toast']) U.hide[k] = true; U.hide.bar = true; U.tele = false; saveU(); applyHide(); layout(); syncUi(); };
+$('#bUiAll').onclick = () => { U.hide = {}; U.tele = true; if (String(U.pip) === '0') U.pip = U.pipLast && String(U.pipLast) !== '0' ? U.pipLast : '220'; saveU(); applyHide(); layout(); syncUi(); };
+applyHide();
+/* ---------------- hide everything after a while; a touch brings it back ---------------- */
+{ let lastAct = performance.now();
+  const poke = () => { lastAct = performance.now(); document.body.classList.remove('autoHid'); };
+  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, poke, { capture: true, passive: true });
+  setInterval(() => {
+    try { const vw = typeof view !== 'undefined' && view && !view.closed ? view : null; if (vw && vw.document && !vw.__poked) { vw.__poked = true; for (const t of ['pointerdown', 'keydown', 'touchstart']) vw.addEventListener(t, poke, { capture: true, passive: true }); } } catch (e) { /* another window */ }
+    const busy = $('#set').classList.contains('open') || !$('#mSheet').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
+    if (U.autoHide && !busy && performance.now() - lastAct > (+U.autoHideS || 5) * 1000) document.body.classList.add('autoHid'); else if (!U.autoHide || busy) document.body.classList.remove('autoHid');
+  }, 400); }
+
+/* ---------------- waypoints: pins on the map, list in the Map settings ---------------- */
+const wpLayer = L.layerGroup().addTo(map); let wpSig = '', wpSheetSig = '';
+const fmtDist = m => m == null ? '' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km';
+function wpUi(a) {
+  const W = a && a.earth && a.earth.wp; if (!W) return;
+  const list = W.list(), sig = W.ver + '|' + list.map(p => p.id + (p.going ? 'g' : '')).join();
+  if (sig !== wpSig) {
+    wpSig = sig; wpLayer.clearLayers();
+    if (list.length > 1) L.polyline(list.map(p => [p.lat, p.lon]), { color: '#ffd34d', weight: 2, dashArray: '6 8', opacity: 0.8, interactive: false }).addTo(wpLayer);
+    for (const p of list) {
+      const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="wpPin${p.going ? ' go' : ''}" style="--c:${p.col}"><b>${p.n}</b></div>`, iconSize: [28, 28], iconAnchor: [3, 33] }), zIndexOffset: 900 }).addTo(wpLayer);
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); if ($('#mapBox').classList.contains('pip')) return; const pt = map.latLngToContainerPoint([p.lat, p.lon]), r = map.getContainer().getBoundingClientRect(); wpSheet(p.id, r.left + pt.x, r.top + pt.y - 20); });
+    }
+  }
+  { const n = $('#mtWpN'); if (n.dataset.n !== String(list.length)) { n.dataset.n = list.length; n.textContent = list.length || ''; } }
+  if (sig !== wpSheetSig) { wpSheetSig = sig; if (!$('#mSheet').hidden && $('#mSheet').dataset.kind === 'wps') wpListSheet(); }
+  if ($('#wpList') && $('#set').classList.contains('open')) {
+    const html = list.length ? list.map(p => `<div class="wpRow"><i style="--c:${p.col}">${p.n}</i><span>${fmtDist(p.dist)}${p.going ? ' · flying there' : ''}</span><button data-go="${p.id}">${p.going ? 'Stop' : 'Fly there'}</button><button data-rm="${p.id}">✕</button></div>`).join('') : 'Tap the map (2D or 3D, as the big view) and choose “Add waypoint”. You see it as a numbered pin in the camera view.';
+    if ($('#wpList').dataset.h !== html) { $('#wpList').dataset.h = html; $('#wpList').innerHTML = html; }
+  }
+}
+if ($('#wpList')) $('#wpList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); const W = a.earth.wp;
+  if (b.dataset.go) { const p = W.list().find(q => q.id === b.dataset.go); if (p && p.going) W.stop(); else W.go(b.dataset.go); } else if (b.dataset.rm) W.remove(b.dataset.rm); wpSig = ''; $('#wpList').dataset.h = ''; };
+$('#bHangar').onclick = () => { location.href = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'https://error.blue/hangar/' : '/hangar/'; };   // the Hangar is its own project, at error.blue/hangar
+if ($('#bWpClear')) $('#bWpClear').onclick = () => { const a = api(); if (!a) return needView(); a.earth.wp.clear(); wpSig = ''; };
+
+/* ---------------- the map follows you, or you move it around ---------------- */
+$('#mFollow').addEventListener('click', e => { e.stopPropagation(); U.follow = !U.follow; saveU();
+  const a = api(), M = a && a.earth.map3d;
+  if (U.follow) { if (M) M.recenter(); if (lastWhere) { const ll = me.getLatLng(); map.setView(ll, map.getZoom(), { animate: true }); } toast('The map follows you', 1400); }
+  else { if (M && U.map3d) M.hold(); toast('Map stays put: drag it around, tap Follow to come back', 2200); }
+  syncUi(); });
+$('#albumBtn').onclick = () => { const o = $('#album').classList.contains('open'); closeDrawers(); if (!o) $('#album').classList.add('open'); };
+$$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('open'));
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.p === b.dataset.t)); };
+const getK = (S, k) => k.split('.').reduce((o, p) => o == null ? o : o[p], S);
+function setK(k, v) {
+  const a = api(); if (!a) return needView();
+  const parts = k.split('.'), last = parts.pop(); let o = a.S; for (const p of parts) o = o[p] || (o[p] = {}); o[last] = v; a.save();
+  if (k === 'fov') a.layoutHud(); if (['fov', 'ipd', 'pred', 'walkSpeed', 'stepSens'].includes(k)) a.syncInputs();
+  if (k === 'tod') a.earth.updateSun(); if (k === 'stepWalk') a.toast('Step walking ' + (v ? 'on' : 'off'));
+  if (k === 'drone.battery') a.toast(v ? 'Battery on: about 18 minutes of flight' : 'Endless battery', 3000);
+  if (k === 'roofSat' && a.earth.roofSat) a.earth.roofSat();
+  if (k === 'drone.distLim') a.toast(v ? 'Distance limit on: max ' + a.S.drone.maxDist + ' m from home' : 'No distance limit: fly as far as you like', 3000);
+  if (k === 'drone.altLim') a.toast(v ? 'Height limit on: max ' + a.S.drone.maxAlt + ' m' : 'No height limit', 3000);
+}
+const FMT = { 'drone.expo': v => Math.round(v * 100) + '%', 'drone.fpv.rate': v => v + '°/s', 'drone.fpv.yawRate': v => v + '°/s', 'drone.fpv.expo': v => Math.round(v * 100) + '%', 'drone.fpv.power': v => (+v).toFixed(1) + ' : 1', 'drone.fpv.uptilt': v => v + '°', walkSpeed: v => (+v).toFixed(1) + ' m/s', fov: v => (+v).toFixed(1) + '°', ipd: v => v + '', pred: v => v + '', stepSens: v => ['', 'low', 'lower', 'normal', 'higher', 'high'][v],
+  'fpv.ev': v => (v > 0 ? '+' : '') + (+v).toFixed(1), 'fpv.haze': v => (+v).toFixed(2) + '×', tod: v => v == null ? 'live' : Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0'),
+  'ctrl.dead': v => Math.round(v * 100) + '%', 'motion.maxTilt': v => v + '°', 'motion.dead': v => v + '°', 'motion.smooth': v => Math.round(v * 100) + '%', 'home.followDist': v => v + ' m', 'home.followHeight': v => v + ' m', 'home.circleRadius': v => v + ' m', 'home.circleHeight': v => v + ' m', 'home.circleSpeed': v => (+v).toFixed(1) + ' m/s', 'drone.maxAlt': v => v + ' m', 'drone.maxDist': v => +v ? v + ' m' : 'off', 'drone.rthAlt': v => v + ' m' };
+const fmt = (k, v) => (FMT[k] || (x => (+x).toFixed(2)))(v);
+$$('input[type=range][data-k]').forEach(el => el.oninput = () => { setK(el.dataset.k, +el.value); el.nextElementSibling.textContent = fmt(el.dataset.k, +el.value); });
+$$('select[data-k]').forEach(el => el.onchange = () => { const k = el.dataset.k, v = k === 'sat' ? el.value === 'true' : k === 'earthR' ? +el.value : el.value; setK(k, v); const a = api(); if (a && el.dataset.reload) a.earth.go(a.S.place && a.S.place.lat ? a.S.place : null); });
+$$('.seg[data-k]').forEach(el => el.onclick = e => { const b = e.target.closest('button'); if (b) { setK(el.dataset.k, b.dataset.v); syncUi(); } });
+const setLims = on => { const a = api(); if (!a) return needView(); Object.assign(a.S.drone, { battery: on, distLim: on, altLim: on }); a.save(); syncUi(); a.toast(on ? 'Real drone limits: 18 minutes of battery, max ' + a.S.drone.maxAlt + ' m high and ' + a.S.drone.maxDist + ' m away' : 'No limits: endless battery, fly as far and as high as you like', 4000); };
+$('#bNoLim').onclick = () => setLims(false); $('#bRealLim').onclick = () => setLims(true);
+const openSettings = t => { closeDrawers(); $('#set').classList.add('open'); $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.p === t)); const b = $(`#tabs button[data-t="${t}"]`); b && b.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+$('#sBatt').style.cursor = 'pointer'; $('#sBatt').title = 'Battery and limits'; $('#sBatt').onclick = () => openSettings('safety');
+$$('.tog[data-k]').forEach(el => el.onclick = () => { const a = api(); if (!a) return needView(); setK(el.dataset.k, !getK(a.S, el.dataset.k)); syncUi(); });
+$$('.seg[data-u]').forEach(el => el.onclick = e => { const b = e.target.closest('button'); if (!b) return; U[el.dataset.u] = b.dataset.v; saveU(); if (el.dataset.u === 'layer') setLayer(U.layer); layout(); syncUi(); });
+$$('.tog[data-u]').forEach(el => el.onclick = () => { const k = el.dataset.u; U[k] = !U[k]; saveU(); if (k === 'trail') trail.setStyle({ opacity: U.trail ? 0.9 : 0 }); if (k === 'live') setLive(); layout(); areaSig = ''; syncUi(); });
+$('#bClearTrail').onclick = () => { trail.setLatLngs([]); lastTrail = null; };
+$('#bLive').onclick = () => { const a = api(); if (!a) return needView(); a.S.tod = null; a.save(); a.earth.updateSun(); syncUi(); };
+const CAM_PRESETS = {
+  neo: { lens: 'ultra', look: 'natural', ev: 0, contrast: 0.05, saturation: 0.1, warmth: 0, sharpen: 0.25, grain: 0.08, vignette: 0.25, distortion: 0.04, ca: 0.15, analog: 0 },
+  clean: { lens: 'glasses', look: 'natural', ev: 0, contrast: 0, saturation: 0, warmth: 0, sharpen: 0, grain: 0, vignette: 0, distortion: 0, ca: 0, analog: 0 },
+  cine: { lens: 'wide', look: 'cinematic', ev: -0.2, contrast: 0.12, saturation: -0.05, warmth: 0.25, sharpen: 0.1, grain: 0.25, vignette: 0.55, distortion: 0.03, ca: 0.35, analog: 0 },
+  analog: { lens: 'wide', look: 'natural', ev: 0.1, contrast: 0.15, saturation: -0.2, warmth: 0, sharpen: 0, grain: 0.45, vignette: 0.5, distortion: 0.2, ca: 0.5, analog: 0.7 },
+  night: { lens: 'wide', look: 'night', ev: 0.5, contrast: 0.1, saturation: 0, warmth: 0, sharpen: 0.1, grain: 0.5, vignette: 0.6, distortion: 0.05, ca: 0, analog: 0.15 },
+  thermal: { lens: 'ultra', look: 'thermal', ev: 0, contrast: 0.05, saturation: 0, warmth: 0, sharpen: 0.2, grain: 0.15, vignette: 0.2, distortion: 0, ca: 0, analog: 0 },
+  fish: { lens: 'fisheye', look: 'vivid', ev: 0, contrast: 0.05, saturation: 0.1, warmth: 0, sharpen: 0.2, grain: 0.1, vignette: 0.2, distortion: 0, ca: 0.3, analog: 0 }
+};
+$('#camPresets').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); Object.assign(a.S.fpv, CAM_PRESETS[b.dataset.cp]); a.save(); syncUi(); toast('Camera: ' + b.textContent); };
+$('#iModel').onchange = e => { const a = api(); if (a) a.setModel(e.target.value); };
+const call = f => () => { const a = api(); if (!a) return needView(); a[f](); };
+$('#bOne').onclick = call('connectBridge'); $('#bMouse').onclick = call('startMouse'); $('#bReset').onclick = call('resetView'); $('#bFlip').onclick = () => { const a = api(); a ? a.flipUpDown() : needView(); };
+$('#bStereo').onclick = call('cycleStereo');
+$('#bAir').onclick = async () => {
+  const a = api(); if (!a) return needView(); if (!('hid' in navigator)) return vnote('USB glasses need Chrome, Edge or Opera.', 'bad');
+  try { await navigator.hid.requestDevice({ filters: [{ vendorId: 0x3318 }] }); } catch (e) { return vnote(e.message, 'bad'); }
+  a.connectAir(false);
+};
+
+/* ---------------- flight buttons ---------------- */
+const dr = () => api()?.drone;
+$('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); const a = api(); if (a.earth.ship && a.earth.ship.on) return a.earth.ship.leave(); d.state().on ? d.land() : d.takeoff(); };
+$('#bShip').onclick = () => { const a = api(); if (!a) return needView(); if (!a.earth.ship) return a.toast('Reload: the 3D view is older than this screen'); a.earth.ship.toggle(); };
+$('#bRth').onclick = () => { const d = dr(); if (!d) return needView(); if (!d.state().on) return toast('Take off first'); d.rth(); };
+$('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs(); };
+$('#bTrack').onclick = () => { const a = api(); if (!a) return needView(); a.earth.home.cycleTrack(); syncUi(); };
+$('#trackSeg').onclick = e => { const b = e.target.closest('button'), a = api(); if (!b) return; if (!a) return needView(); a.earth.home.setTrack(b.dataset.v); syncUi(); };
+$('#qsLbl').onclick = e => { e.stopPropagation(); const d = dr(); if (!d) return; const st = d.state(); d.selectQs(d.QS.indexOf(st.qsSel) + 1); };
+$('#modeBtn').onclick = () => { const a = api(); if (!a) return needView(); const k = ['C', 'N', 'S', 'F']; a.drone.setMode(k[(k.indexOf(a.S.drone.mode) + 1) % 4] === 'C' ? -3 : 1); };
+$('#mPhoto').onclick = () => { U.capture = 'photo'; saveU(); syncUi(); }; $('#mVideo').onclick = () => { U.capture = 'video'; saveU(); syncUi(); };
+$('#shutter').onclick = () => { const d = dr(); if (!d) return needView(); if (U.capture === 'photo') d.photo(); else d.state().rec ? d.recStop() : d.recStart(); };
+$('#gRange').oninput = e => { const d = dr(); if (d) d.setGimbal(+e.target.value); };
+$('#zoom').onclick = e => { const b = e.target.closest('button'); const d = dr(); if (b && d) d.setZoom(+b.dataset.z); };
+
+/* ---------------- album ---------------- */
+const albumItems = [];
+function addMedia(m) {
+  const url = URL.createObjectURL(m.blob), name = `RealWorld_${new Date(m.at).toISOString().replace(/[:T]/g, '-').slice(0, 19)}.${m.kind === 'photo' ? 'jpg' : 'webm'}`;
+  albumItems.unshift({ ...m, url, name });
+  const fig = document.createElement('figure');
+  fig.innerHTML = (m.kind === 'photo' ? `<img src="${url}">` : `<video src="${url}" muted loop onmouseenter="this.play()" onmouseleave="this.pause()"></video>`) + `<figcaption><span>${m.kind === 'photo' ? '📷' : '🎬 ' + Math.round(m.secs || 0) + 's'} ${(m.place || '').split(',')[0]}</span><a href="${url}" download="${name}">Save</a></figcaption>`;
+  $('#albumGrid').prepend(fig); $('#albumNote').hidden = true;
+  const ab = $('#albumBtn'); ab.textContent = ''; if (m.kind === 'photo') ab.style.backgroundImage = `url(${url})`; else { ab.style.backgroundImage = ''; ab.textContent = '🎬'; }
+  toast(m.kind === 'photo' ? 'Photo saved to the album' : 'Video saved to the album');
+  if (U.autoSave) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); }
+}
+$('#bSaveAll').onclick = () => albumItems.forEach((m, i) => setTimeout(() => { const a = document.createElement('a'); a.href = m.url; a.download = m.name; document.body.append(a); a.click(); a.remove(); }, i * 300));
+
+/* ---------------- keyboard: keys typed here fly / walk in 3D ---------------- */
+const FWD = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyC', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input[type=text],select')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = api(), k = e.key.toLowerCase();
+  if (k === 'escape') { if (cap) { endCap(null); toast('Cancelled'); return; } closeDrawers(); closeSearch(); return; }
+  if (k === 'tab') { e.preventDefault(); swap(); return; }
+  if (!a) return;
+  if (k === 'f' && !window.xgvHost) { e.preventDefault(); view.document.fullscreenElement ? a.exitFullscreen() : sendFullscreen(); return; }
+  if (k === 'h' || k === 'b' || k === 'v') return;
+  if (FWD.has(e.code) || e.key === 'Enter' || e.key === '/' || e.key === 'Backspace') e.preventDefault();
+  a.key('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, repeat: e.repeat });
+});
+addEventListener('keyup', e => { const a = api(); if (a) a.key('keyup', { key: e.key, code: e.code }); });
+addEventListener('blur', () => { const a = api(); if (a) a.keysClear(); });
+
+/* ---------------- controller: read here too, and handed to the 3D window ---------------- */
+const pv = $('#padViz'), pg = pv.getContext('2d');
+let padSeen = null, padAll = [];
+const padMem = new Map();
+function pickPad(list) {   // the one you touched last; when nothing is touched: standard layout, then XInput (the GPD built-in pad)
+  const now = performance.now(); let best = null, bs = -Infinity;
+  for (const g of list) {
+    if (!g || !g.connected || (g.axes.length < 2 && g.buttons.length < 4)) continue;
+    const k = g.index + '|' + g.id, m = padMem.get(k) || { a: [...g.axes], b: g.buttons.map(x => x.pressed), t: 0 };
+    if (g.buttons.some((x, i) => x.pressed && !m.b[i]) || g.axes.some((v, i) => Math.abs(v - (m.a[i] ?? v)) > 0.35)) m.t = now;
+    m.a = [...g.axes]; m.b = g.buttons.map(x => x.pressed); padMem.set(k, m);
+    const sc = m.t + (g.mapping === 'standard' ? 2 : 0) + (/xinput|xbox|game for windows/i.test(g.id) ? 1 : 0);
+    if (sc > bs) { bs = sc; best = g; }
+  }
+  return best;
+}
+const rawPads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+const padName = id => { const n = String(id || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim() || 'Controller'; return /xinput/i.test(id) ? n + ' (XInput)' : n; };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function snapPad() {
+  const list = rawPads(); padAll = list;
+  const auto = pickPad(list), g = (U.padPick && list.find(x => x.id === U.padPick)) || auto; if (!g) return null;
+  return { id: g.id, index: g.index, mapping: g.mapping, connected: true, timestamp: g.timestamp, axes: [...g.axes], buttons: g.buttons.map(b => ({ pressed: b.pressed, value: b.value, touched: b.touched })), vibrationActuator: g.vibrationActuator };
+}
+addEventListener('gamepadconnected', e => { toast('Controller connected: ' + padName(e.gamepad.id)); padListSig = ''; });
+addEventListener('gamepaddisconnected', e => { toast('Controller disconnected: ' + padName(e.gamepad.id)); padListSig = ''; });
+$('#padPick').onchange = e => { U.padPick = e.target.value; saveU(); padListSig = ''; toast(U.padPick ? 'Using ' + padName(U.padPick) : 'Controller: automatic'); };
+let padListSig = '';
+function drawPadList(g) {
+  const sig = padAll.map(x => x.index + x.id).join('|') + '#' + (g ? g.index : -1) + '#' + (U.padPick || ''); if (sig === padListSig) return; padListSig = sig;
+  $('#padList').innerHTML = padAll.length ? padAll.map(x => { const use = g && x.index === g.index;
+    return `<div class="${use ? 'use' : ''}"><b>${esc(padName(x.id))}</b><em>${x.mapping === 'standard' ? 'standard layout' : 'own layout'} · ${x.buttons.length} buttons${use ? ' · in use' : ''}</em></div>`; }).join('')
+    : '<div><b>No controller seen yet</b><em>press a button on it</em></div>';
+  const sel = $('#padPick');
+  sel.innerHTML = '<option value="">Auto (last one you touched)</option>' + padAll.map(x => `<option value="${esc(x.id)}">${esc(padName(x.id))}</option>`).join('')
+    + (U.padPick && !padAll.some(x => x.id === U.padPick) ? `<option value="${esc(U.padPick)}">${esc(padName(U.padPick))} (not connected)</option>` : '');
+  sel.value = U.padPick || '';
+  const xin = padAll.some(x => /xinput|xbox/i.test(x.id));
+  $('#padHelp').innerHTML = !padAll.length
+    ? '<b>GPD WIN Mini:</b> slide the switch on the left side to the <b>controller</b> icon (not the mouse), click this window, then press A. Browsers only show a controller after a button press, and only to the window you clicked last.'
+    : padAll.length > 1 ? 'More than one controller: the one you touched last flies the drone. Pick one above to lock it.' + (xin ? ' The GPD built-in controller is the <b>Xbox 360 Controller (XInput)</b>.' : '')
+    : xin ? 'This is the GPD built-in controller (XInput, standard layout).' : 'Not the GPD built-in one? Slide the GPD switch to the controller icon and press a button.';
+}
+function drawPad(g) {
+  const W = pv.width, H = pv.height; pg.clearRect(0, 0, W, H);
+  pg.font = '600 22px system-ui'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+  if (!g) { pg.fillStyle = 'rgba(255,255,255,.6)'; pg.fillText('Press any button on the controller', W / 2, H / 2 - 16); pg.font = '18px system-ui'; pg.fillText('GPD WIN: set the switch to controller mode (not mouse)', W / 2, H / 2 + 18); return; }
+  const b = i => g.buttons[i] || { pressed: false, value: 0 }, on = i => b(i).pressed;
+  const stick = (cx, cy, x, y, p) => { pg.strokeStyle = 'rgba(255,255,255,.35)'; pg.lineWidth = 3; pg.beginPath(); pg.arc(cx, cy, 44, 0, 7); pg.stroke(); pg.fillStyle = p ? '#ff3b6b' : '#fff'; pg.beginPath(); pg.arc(cx + x * 34, cy + y * 34, 13, 0, 7); pg.fill(); };
+  const btn = (x, y, t, p, c = '#2f8cff') => { pg.fillStyle = p ? c : 'rgba(255,255,255,.1)'; pg.beginPath(); pg.arc(x, y, 17, 0, 7); pg.fill(); pg.fillStyle = p ? '#fff' : 'rgba(255,255,255,.6)'; pg.fillText(t, x, y + 1); };
+  const bar = (x, y, v, t) => { pg.fillStyle = 'rgba(255,255,255,.1)'; pg.fillRect(x, y, 90, 16); pg.fillStyle = '#fff'; pg.fillRect(x, y, 90 * v, 16); pg.fillStyle = v > 0.5 ? '#000' : '#fff'; pg.font = '600 14px system-ui'; pg.fillText(t, x + 45, y + 9); pg.font = '600 22px system-ui'; };
+  bar(40, 10, b(6).value, 'LT'); bar(510, 10, b(7).value, 'RT'); btn(150, 18, 'LB', on(4)); btn(490, 18, 'RB', on(5));
+  stick(110, 120, g.axes[0] || 0, g.axes[1] || 0, on(10)); stick(420, 175, g.axes[2] || 0, g.axes[3] || 0, on(11));
+  const dx = 230, dy = 178; [[0, -1, 12], [0, 1, 13], [-1, 0, 14], [1, 0, 15]].forEach(([x, y, i]) => { pg.fillStyle = on(i) ? '#2f8cff' : 'rgba(255,255,255,.12)'; pg.fillRect(dx + x * 26 - 12, dy + y * 26 - 12, 24, 24); });
+  btn(275, 82, '⧉', on(8), '#5ef0ff'); btn(365, 82, '≡', on(9), '#5ef0ff');
+  btn(540, 150, 'Y', on(3), '#e0b21f'); btn(540, 214, 'A', on(0), '#25b35c'); btn(508, 182, 'X', on(2), '#2f7bff'); btn(572, 182, 'B', on(1), '#d43b4b');
+}
+/* ---------------- your own controls: press Set, then the button or the stick ---------------- */
+const BTN_N = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →', 'Guide'];
+const POS = { throttle: 'climb', yaw: 'rotate right', pitch: 'fly forward', roll: 'fly right', gUp: 'tilt up', gDn: 'tilt down', walkF: 'walk forward', walkS: 'step right', turn: 'turn right', look: 'look up', run: 'run' };
+const AIR_A = ['throttle', 'yaw', 'pitch', 'roll', 'gUp', 'gDn'];
+const MODE_TXT = { 1: ['forward · back  +  rotate', 'climb · descend  +  left · right'], 2: ['climb · descend  +  rotate', 'forward · back  +  left · right'], 3: ['forward · back  +  left · right', 'climb · descend  +  rotate'], 4: ['climb · descend  +  left · right', 'forward · back  +  rotate'] };
+function bindLabel(b, std) {
+  if (!b) return '—';
+  if (b.t === 'b') return std && BTN_N[b.i] ? BTN_N[b.i] : 'Button ' + b.i;
+  if (b.r != null && Math.abs(b.r) > 0.5) return 'Axis ' + b.i + ' (trigger)';
+  if (std && b.i < 4) return (b.i < 2 ? 'Left stick ' : 'Right stick ') + (b.i % 2 === 0 ? (b.s > 0 ? '→' : '←') : (b.s > 0 ? '↓' : '↑'));
+  return 'Axis ' + b.i + (b.s > 0 ? ' +' : ' −');
+}
+let bindTab = 'sticks', cap = null, bindSig = '';
+const bindKey = b => b ? b.t + b.i + (b.t === 'a' ? (b.s > 0 ? '+' : '-') : '') : '';
+function renderBinds(force) {
+  const a = api(), el = $('#bindList'), g = padSeen, C = a && a.earth && a.earth.ctrl;
+  if (!C) { if (bindSig !== 'none') { bindSig = 'none'; el.innerHTML = '<p class="note">Start the 3D view first.</p>'; } return; }
+  if (!g) { if (bindSig !== 'nopad') { bindSig = 'nopad'; el.innerHTML = '<p class="note">Press a button on the controller you want to set up.</p>'; } return; }
+  const B = C.bindsFor(g.id), custom = (a.S.ctrl.maps || {})[g.id] || {}, std = g.mapping === 'standard';
+  const groups = bindTab === 'sticks' ? [['Flying', C.ANALOG.filter(r => AIR_A.includes(r[0]))], ['On foot', C.ANALOG.filter(r => !AIR_A.includes(r[0]))]]
+    : [[bindTab === 'air' ? 'Flying' : 'On foot', bindTab === 'air' ? C.DRONE_ACTIONS : C.FOOT_ACTIONS]];
+  const sig = JSON.stringify([bindTab, g.id, B, custom, cap && cap.k, std]); if (!force && sig === bindSig) return; bindSig = sig;
+  el.innerHTML = groups.map(([title, rows]) => {
+    const cnt = {}; for (const [k] of rows) { const l = bindKey(B[k]); if (l) (cnt[l] ||= []).push(k); }
+    return `<div class="bindhead">${title}</div>` + rows.map(([k, n]) => {
+      const l = bindKey(B[k]), dup = l && cnt[l].length > 1 ? cnt[l].filter(x => x !== k).map(x => rows.find(r => r[0] === x)[1]) : null, pos = POS[k], on = cap && cap.k === k;
+      return `<div class="bind${custom[k] !== undefined ? ' custom' : ''}${dup ? ' dup' : ''}${on ? ' cap' : ''}" data-b="${k}"><span>${esc(n)}${pos ? `<small>press, or push the way that should ${pos}</small>` : ''}${dup ? `<small style="color:var(--warn)">same as: ${esc(dup.join(', '))}</small>` : ''}</span>`
+        + `<kbd>${on ? (pos ? 'Push / press…' : 'Press a button…') : esc(bindLabel(B[k], std))}</kbd><button data-act="set">Set</button><button data-act="clr" title="Leave empty">✕</button></div>`;
+    }).join('');
+  }).join('');
+}
+$('#bindTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; bindTab = b.dataset.v; segOn('#bindTabs', bindTab); renderBinds(true); };
+$('#bindList').onclick = e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return; const k = b.closest('.bind').dataset.b, a = api(), g = padSeen;
+  if (!a) return needView(); if (!g) return toast('Press a button on the controller first');
+  if (b.dataset.act === 'clr') { a.earth.ctrl.setBind(g.id, k, null); renderBinds(true); return; }
+  if (cap) endCap(null);
+  const raw = rawPads().find(x => x.id === g.id) || g;
+  cap = { k, id: g.id, base: { a: [...raw.axes], b: raw.buttons.map(x => x.value || (x.pressed ? 1 : 0)) }, t: performance.now(), analog: a.earth.ctrl.ANALOG.some(r => r[0] === k) };
+  a.earth.ctrl.capturing(true); renderBinds(true);
+};
+function endCap(bind) {
+  const a = api(), c = cap; cap = null;
+  if (a && a.earth.ctrl && c) { if (bind) a.earth.ctrl.setBind(c.id, c.k, bind); a.earth.ctrl.capturing(false); }
+  if (c && bind) { const g = rawPads().find(x => x.id === c.id); toast('Set: ' + bindLabel(bind, g ? g.mapping === 'standard' : true)); }
+  renderBinds(true);
+}
+function capStep() {   // waits for a button or a stick that moves away from where it rested
+  if (!cap) return;
+  const g = rawPads().find(x => x.id === cap.id);
+  if (!g) return endCap(null), toast('That controller went away');
+  if (performance.now() - cap.t > 10000) return endCap(null), toast('Nothing pressed: cancelled');
+  let btn = null, ax = null, axd = 0.6;
+  g.buttons.forEach((x, i) => { const v = x.value || (x.pressed ? 1 : 0); if (!btn && v > 0.6 && (cap.base.b[i] || 0) < 0.3) btn = { t: 'b', i }; });
+  g.axes.forEach((v, i) => { const d = v - (cap.base.a[i] || 0); if (Math.abs(d) > axd) { axd = Math.abs(d); const r = cap.base.a[i] || 0; ax = Math.abs(r) > 0.5 ? { t: 'a', i, s: Math.sign(d), r: Math.sign(r) } : { t: 'a', i, s: Math.sign(d) }; } });
+  const pick = cap.analog ? ax || btn : btn || ax;
+  if (pick) endCap(pick);
+}
+$('#bBindReset').onclick = () => { const a = api(), g = padSeen; if (!a) return needView(); if (!g) return toast('Press a button on the controller first'); a.earth.ctrl.resetPad(g.id); renderBinds(true); toast('Default controls for ' + padName(g.id)); };
+$('#stickMode').onclick = e => { const b = e.target.closest('button'); const a = api(); if (!b) return; if (!a) return needView(); a.earth.ctrl.setMode(+b.dataset.v); syncUi(); renderBinds(true); };
+function rawText(g) {
+  const r = rawPads().find(x => x.id === g.id) || g;
+  const ax = r.axes.map((v, i) => i + ':' + (v >= 0 ? '+' : '') + v.toFixed(2)).join(' '), pr = r.buttons.map((b, i) => b.pressed || b.value > 0.15 ? (b.value > 0 && b.value < 0.99 ? i + '(' + b.value.toFixed(1) + ')' : i) : null).filter(x => x != null).join(' ');
+  return 'axes ' + ax + '\nbuttons pressed: ' + (pr || '–');
+}
+let padUiT = 0;
+function padLoop() {
+  requestAnimationFrame(padLoop);
+  const g = snapPad(); padSeen = g;
+  capStep();
+  const open = $('#set').classList.contains('open'), ctl = open && $('.panel[data-p="control"]').classList.contains('on');
+  if (ctl) { drawPad(g); $('#padRaw').textContent = g ? rawText(g) : ''; }
+  const now = performance.now(); if (ctl && now - padUiT > 250) { padUiT = now; drawPadList(g); renderBinds(false); }
+  try { if (view && !view.closed) { view.xgvPadPick = U.padPick || ''; if (g) view.xgvExtPad = { at: view.performance.now(), gp: g }; } } catch { }
+}
+requestAnimationFrame(padLoop);
+
+/* ---------------- weather: chip, card, buttons, rain and thunder sounds ---------------- */
+$('#sWx').onclick = () => { closeDrawers(); $('#set').classList.add('open'); $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'world')); $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.p === 'world')); };
+$('#wxModes').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = api(); if (!a) return needView(); a.earth.weather.setMode(b.dataset.w); wxT = 0; };
+$('#bWxRefresh').onclick = () => { const a = api(); if (!a) return needView(); a.earth.weather.refresh(); toast('Getting the live weather…'); };
+let ac = null, noiseB = null, rainG = null;
+const wakeAudio = () => { try { ac ||= new AudioContext(); if (ac.state !== 'running') ac.resume(); } catch { } };
+addEventListener('pointerdown', wakeAudio); addEventListener('keydown', wakeAudio);
+function noise(sec, brown) {
+  const b = ac.createBuffer(1, Math.round(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0); let l = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
+  return b;
+}
+function thunder(o) {   // far = a low rumble, close = a crack first
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime, near = Math.max(0, 1 - (o.dist || 1000) / 1600), p = o.power || 0.7, dur = 3.5 + 2 * (1 - near);
+  const src = ac.createBufferSource(); src.buffer = noise(dur + 0.5, true);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160 + 650 * near;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 + 0.55 * p * (0.45 + 0.55 * near), t + 0.06 + 0.35 * (1 - near));
+  g.gain.exponentialRampToValueAtTime(0.03 + 0.25 * p, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(lp).connect(g).connect(ac.destination); src.start(t); src.stop(t + dur + 0.4);
+  if (near > 0.45) { const c = ac.createBufferSource(); c.buffer = noise(0.5); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700; const cg = ac.createGain();
+    cg.gain.setValueAtTime(0.35 * p * near, t); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); c.connect(hp).connect(cg).connect(ac.destination); c.start(t); c.stop(t + 0.5); }
+}
+function rainSound(level) {
+  if (!ac || ac.state !== 'running') return;
+  if (!rainG) { const src = ac.createBufferSource(); src.buffer = noise(4); src.loop = true; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 450;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4800; rainG = ac.createGain(); rainG.gain.value = 0; src.connect(hp).connect(lp).connect(rainG).connect(ac.destination); src.start(); }
+  rainG.gain.setTargetAtTime(level, ac.currentTime, 0.8);
+}
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m + ' min ago'; };
+const DIR8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+let wxT = 0;
+function wxUi(a) {
+  let w; try { w = a.earth.weather && a.earth.weather.state(); } catch { } if (!w) return;
+  const imp = a.S.hud && a.S.hud.units === 'imperial', S = a.S;
+  const T = v => v == null ? '–' : imp ? Math.round(v * 9 / 5 + 32) + '°F' : Math.round(v) + '°C';
+  const V = v => imp ? (v * 2.237).toFixed(0) + ' mph' : (+v).toFixed(1) + ' m/s';
+  const res = ({ C: 6, N: 8, S: 10.7 })[S.drone && S.drone.mode] || 8, strong = w.windHere > res * 0.85;
+  $('#sWx .ic').textContent = w.icon; $('#sWx .tx').textContent = (w.temp != null ? T(w.temp) + ' · ' : '') + V(w.windHere);
+  $('#sWx').className = 'stat' + (strong ? ' off' : ''); $('#sWx').title = w.label + ' · wind ' + V(w.wind) + ' from ' + DIR8[Math.round(w.dir / 45) % 8] + (strong ? ' · STRONG for this flight mode' : '');
+  $('#wxIcon').textContent = w.icon; $('#wxTemp').textContent = T(w.temp) + '  ' + w.label;
+  $('#wxDesc').textContent = (w.mode === 'live' ? (w.hasLive ? 'Live · ' + (w.place || '').split(',')[0] + ' · ' + ago(w.at) : w.err ? 'Live weather not reachable (' + w.err + '), trying again' : 'Getting the live weather…') : 'Chosen by you · tap Live for the real weather')
+    + (w.feels != null ? ' · feels like ' + T(w.feels) : '');
+  $('#wxWind').textContent = V(w.wind) + ' ' + DIR8[Math.round(w.dir / 45) % 8]; $('#wxGust').textContent = V(w.gust); $('#wxHere').textContent = V(w.windHere);
+  $('#wxHere').style.color = strong ? 'var(--warn)' : ''; $('#wxCloud').textContent = Math.round(w.cloud * 100) + '%';
+  $('#wxVis').textContent = w.vis >= 10000 ? (imp ? '>6 mi' : '>10 km') : imp ? (w.vis / 1609).toFixed(1) + ' mi' : (w.vis / 1000).toFixed(1) + ' km'; $('#wxHum').textContent = w.hum == null ? '–' : Math.round(w.hum) + '%';
+  $$('#wxModes button').forEach(b => b.classList.toggle('on', b.dataset.w === w.mode));
+  const wx = S.wx || {}; rainSound(wx.sound !== false && wx.fx !== false && w.rain > 0.01 ? 0.025 + 0.06 * w.rain + (w.storm ? 0.02 : 0) : 0);
+}
+
+/* ---------------- home point on the map: your avatar, and the stations when you go by train ---------------- */
+const AV_ICON = { marker: 'H', person: '🧍', car: '🚗', bus: '🚌', train: '🚆', trainde: '🚄' };
+const stLayer = L.layerGroup().addTo(map); let avIcon = '', stT2 = 0, stSig2 = '';
+function homeUi(a, d) {
+  const hs = a.earth.home && a.earth.home.state();
+  if (!hs) { if (map.hasLayer(homeMk)) map.removeLayer(homeMk); return; }
+  const k = hs.avatar === 'train' && hs.train === 'de' ? 'trainde' : hs.avatar;
+  if (k !== avIcon) { avIcon = k; homeMk.setIcon(L.divIcon({ className: '', html: `<div class="homeIcon${k === 'marker' ? '' : ' av'}">${AV_ICON[k] || 'H'}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] })); }
+  homeMk.setLatLng([hs.lat, hs.lon]); if (!map.hasLayer(homeMk)) homeMk.addTo(map);
+  $('#homeInfo').textContent = (hs.src === 'gps' ? 'Home is your GPS position' : hs.src === 'takeoff' ? 'Home is the take-off spot' : 'Home is where you stand')
+    + (hs.avatar === 'train' ? (hs.onWay ? ' · on the rails' : ' · no rails nearby') + (hs.station ? ' · near ' + hs.station : '') : hs.avatar === 'car' || hs.avatar === 'bus' ? (hs.onWay ? ' · on ' + (hs.way || 'the road') : ' · no road nearby') : '')
+    + (d.on ? ' · drone ' + Math.round(hs.dist) + ' m away' : '');
+  const now = performance.now();
+  if (now - stT2 > 3000) {
+    stT2 = now; const list = hs.avatar === 'train' ? a.earth.home.stations() : [], sig = list.length + hs.avatar;
+    if (sig !== stSig2) { stSig2 = sig; stLayer.clearLayers(); for (const s2 of list) L.marker([s2.lat, s2.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="stLab">🚉 ${esc(s2.name)}</div>`, iconSize: null, iconAnchor: [-14, -16] }) }).addTo(stLayer); }
+  }
+  $('#bTrack').classList.toggle('on', hs.track !== 'off'); $('#trackLbl').textContent = ({ off: 'Track', lock: 'Lock on', follow: 'Follow', circle: 'Circle' })[hs.track] || 'Track';
+}
+
+/* ---------------- radar ---------------- */
+const rc = $('#radar'), rg = rc.getContext('2d');
+function drawRadar(w, d) {
+  const W = rc.width, c = W / 2, R = c - 10; rg.clearRect(0, 0, W, W);
+  rg.fillStyle = 'rgba(0,0,0,.35)'; rg.beginPath(); rg.arc(c, c, R, 0, 7); rg.fill();
+  rg.strokeStyle = 'rgba(255,255,255,.35)'; rg.lineWidth = 2; for (const r of [R, R * 0.5]) { rg.beginPath(); rg.arc(c, c, r, 0, 7); rg.stroke(); }
+  const hd = (w ? w.heading : 0) * Math.PI / 180;
+  rg.save(); rg.translate(c, c); rg.rotate(-hd);   // the radar turns with you: up = where the drone points
+  rg.fillStyle = '#fff'; rg.font = '800 26px system-ui'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
+  for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) { const r = a * Math.PI / 180; rg.save(); rg.translate(Math.sin(r) * (R - 20), -Math.cos(r) * (R - 20)); rg.rotate(hd); rg.fillStyle = t === 'N' ? '#ff4d4d' : 'rgba(255,255,255,.75)'; rg.fillText(t, 0, 0); rg.restore(); }
+  if (d && d.on && d.home && d.d > 1) {   // home point
+    const dx = d.home.x - (w.lon - w.center[1]) * w.mLon, dz = d.home.z + (w.lat - w.center[0]) * 110540, dist = Math.hypot(dx, dz), k = Math.min(1, dist / 500) * (R - 18) / (dist || 1);
+    rg.save(); rg.translate(dx * k, dz * k); rg.rotate(hd); rg.fillStyle = '#ffd34d'; rg.beginPath(); rg.arc(0, 0, 13, 0, 7); rg.fill(); rg.fillStyle = '#000'; rg.font = '900 16px system-ui'; rg.fillText('H', 0, 1); rg.restore();
+  }
+  rg.restore();
+  rg.fillStyle = 'rgba(255,255,255,.18)'; rg.beginPath(); rg.moveTo(c, c); rg.arc(c, c, R, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); rg.fill();
+  rg.fillStyle = '#fff'; rg.beginPath(); rg.moveTo(c, c - 18); rg.lineTo(c + 12, c + 14); rg.lineTo(c, c + 7); rg.lineTo(c - 12, c + 14); rg.closePath(); rg.fill();
+  if (d && d.on) { rg.save(); rg.translate(c, c); rg.rotate(-d.tiltR * 2); rg.strokeStyle = 'rgba(94,240,255,.8)'; rg.lineWidth = 3; rg.beginPath(); rg.moveTo(-R * 0.75, d.tiltP * 120); rg.lineTo(R * 0.75, d.tiltP * 120); rg.stroke(); rg.restore(); }
+}
+
+/* ---------------- live status ---------------- */
+const segOn = (sel, v) => $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+function setVal(el, v) { if (document.activeElement !== el && String(el.value) !== String(v)) el.value = v; }
+function syncUi() {
+  const a = api();
+  $$('.seg[data-u]').forEach(el => segOn(`.seg[data-u="${el.dataset.u}"]`, U[el.dataset.u]));
+  $$('.tog[data-u]').forEach(el => el.classList.toggle('on', !!U[el.dataset.u]));
+  $$('.tog[data-ui]').forEach(el => el.classList.toggle('on', uiShown(el.dataset.ui)));
+  { const f = $('#mFollow'); if (f) { f.classList.toggle('on', !!U.follow); f.querySelector('span').textContent = U.follow ? 'Following' : 'Follow'; } }
+  $$('#mMode button').forEach(b => b.classList.toggle('on', b.dataset.v === (U.mapUi === 'fly' ? 'fly' : 'map')));
+  m3Ui(); meApply();
+  $('#mPhoto').classList.toggle('on', U.capture === 'photo'); $('#mVideo').classList.toggle('on', U.capture === 'video');
+  if (!a) return;
+  const S = a.S;
+  $$('input[type=range][data-k]').forEach(el => { const v = getK(S, el.dataset.k); setVal(el, v ?? (el.dataset.k === 'tod' ? 12 : 0)); el.nextElementSibling.textContent = fmt(el.dataset.k, v); });
+  $$('select[data-k]').forEach(el => setVal(el, String(getK(S, el.dataset.k) ?? (el.dataset.k === 'sat' ? true : el.dataset.k === 'earthR' ? 3000 : ''))));
+  $$('.seg[data-k]').forEach(el => segOn(`.seg[data-k="${el.dataset.k}"]`, getK(S, el.dataset.k)));
+  $$('.tog[data-k]').forEach(el => el.classList.toggle('on', !!getK(S, el.dataset.k)));
+  if (!$('#iModel').options.length) $('#iModel').innerHTML = Object.entries(a.MODELS).map(([k, [n, d]]) => `<option value="${k}">${n} · ${d}°</option>`).join('');
+  setVal($('#iModel'), S.model); $('#todNote').textContent = S.tod == null ? 'live sun' : 'fixed';
+  $$('.row.dlim').forEach(r => r.classList.toggle('off', S.drone && S.drone.distLim === false)); $$('.row.alim').forEach(r => r.classList.toggle('off', S.drone && S.drone.altLim === false)); $$('.row.bat').forEach(r => r.classList.toggle('off', S.drone && !S.drone.battery));
+  if (S.home) segOn('#trackSeg', S.home.track);
+  const md = (S.ctrl && S.ctrl.mode) || 2, mt = MODE_TXT[md] || MODE_TXT[2]; segOn('#stickMode', md);
+  const pic = `<div><b>Left stick</b>${mt[0]}</div><div><b>Right stick</b>${mt[1]}</div>`; if ($('#stickPic').innerHTML !== pic) $('#stickPic').innerHTML = pic;
+}
+const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let syncT = 0, warnSig = '';
+function tick() {
+  const a = api();
+  $('#launch').hidden = started;
+  if (a && hooked !== view) hookView();
+  const now = performance.now(); if (now - syncT > 700) { syncT = now; syncUi(); }
+  const imp = a && a.S.hud && a.S.hud.units === 'imperial';
+  if (!a) { $('#status').textContent = view && !view.closed ? 'Starting the 3D view…' : 'Not connected'; $('#status').className = 'pill idle'; padStat(null); if (updateReady && !$('#launch').hidden) location.reload(); return; }
+  let st; try { st = a.status(); } catch (e) { return; }
+  const w = st.where, sh = st.ship || {}, d = sh.on ? sh : st.drone || {}; lastWhere = w;
+  // status pill
+  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed' }[d.state] || 'In Flight') : 'On foot · the airship button takes you aboard';
+  $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
+  $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
+  // battery
+  const b = Math.round(d.battery ?? 100); $('#sBatt').style.color = d.endless ? '' : b < 20 ? 'var(--bad)' : b < 35 ? 'var(--warn)' : ''; $('#sBatt b').style.width = b + '%'; $('#sBatt span').textContent = d.endless ? '∞' : b + '%';
+  $('#sFly').textContent = d.on ? fmtTime(d.flightTime) : '';
+  // signal falls off far from home
+  const sig = d.on && d.distLim !== false ? Math.max(1, 4 - Math.floor(d.d / 900)) : 4; $$('#sSig rect').forEach((r, i) => r.style.opacity = i < sig ? 1 : 0.25);
+  // glasses
+  const glOk = st.src === 'one' || st.src === 'air'; $('#sGl').className = 'stat ' + (glOk && st.rate && st.rate !== '…' ? 'ok' : 'off'); $('#sGl span').textContent = glOk ? st.rate : 'off';
+  padStat(st.pad);
+  if (now - wxT > 1000) { wxT = now; wxUi(a); }
+  // take-off button
+  $('#takeLbl').textContent = sh.on ? 'Step out' : d.on ? 'Land' : 'Take off'; $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; document.body.classList.toggle('aboard', !!sh.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
+  $('#bRth').classList.toggle('on', d.state === 'rth'); $('#bQs').classList.toggle('on', !!d.qs); $('#qsLbl').textContent = d.qs ? d.qs.name + ' ' + Math.round(d.qs.t * 100) + '%' : d.qsSel;
+  $('#shutter').className = (U.capture === 'video' ? 'video' : '') + (d.rec ? ' rec' : '');
+  setVal($('#gRange'), Math.round(d.gimbal ?? 0)); $('#gVal').textContent = Math.round(d.gimbal ?? 0) + '°';
+  $$('#zoom button').forEach(x => x.classList.toggle('on', +x.dataset.z === (d.zoom || 1)));
+  // telemetry
+  const m = v => imp ? v * 3.281 : v, sp = v => imp ? v * 2.237 : v;
+  $('#tH').textContent = m(d.h || 0).toFixed(1); $('#tD').textContent = Math.round(m(d.d || 0)); $('#tHS').textContent = sp(d.hs || 0).toFixed(1); $('#tVS').textContent = sp(d.vs || 0).toFixed(1);
+  $('#uH').textContent = $('#uD').textContent = imp ? 'ft' : 'm'; $('#uHS').textContent = $('#uVS').textContent = imp ? 'mph' : 'm/s';
+  $('#tPlace').textContent = (w.place || '') + (w.ready ? '  ·  ' + w.lat.toFixed(5) + ', ' + w.lon.toFixed(5) : '');
+  drawRadar(w, d);
+  // warnings
+  const W = [];
+  if (updateReady) W.push(['act upd', '⟳  New version ready: tap to reload']);
+  if (d.warn) W.push(['', d.warn]);
+  if (!SINGLE && !st.pad && !padSeen) W.push(['amber', 'Controller not found: press any button on it (GPD: controller mode, not mouse)']);
+  if (w.loading) { const ok = w.tiles.filter(t => t.s === 'ok').length, n = w.tiles.length; W.push(['info', w.status || (n ? `Scanning the map out to ${(w.rOut / 1000).toFixed(0)} km: ${ok} of ${n} tiles` : 'Loading…')]); }
+  if (!st.fs && view && !view.closed) W.push(['act', '⛶  Tap here to make the 3D view fullscreen on the glasses (or press F)']);
+  const sig2 = JSON.stringify(W); if (sig2 !== warnSig) { warnSig = sig2; $('#warn').innerHTML = W.map(([c, t]) => `<div class="${c}">${t}</div>`).join(''); $$('#warn .act').forEach(el => el.onclick = el.classList.contains('upd') ? reloadAll : () => { sendFullscreen(); try { view.focus(); } catch { } }); }
+  // 3D view
+  $('#vState').textContent = (st.fs ? 'Fullscreen' : 'Window') + ' · ' + st.w + '×' + st.h + (st.stereoOn ? ' · stereo' : ''); $('#vFps').textContent = st.fps + ' fps';
+  $('#sStereo').textContent = st.stereo + (st.stereo === 'auto' ? (st.stereoOn ? ' (on)' : ' (off)') : '');
+  $('#vidBox').classList.toggle('sbs', !!st.stereoOn);
+  if (U.live && !$('#fpv').srcObject) setLive();
+  $('#gBadge').textContent = st.badge; $('#oRate').textContent = st.rate; $('#oYaw').textContent = st.yaw; $('#oPitch').textContent = st.pitch; $('#oRoll').textContent = st.roll;
+  // map
+  if (w.ready) {
+    const ll = [w.lat, w.lon]; me.setLatLng(ll);
+    const el = me.getElement(); if (el) { el.querySelector('svg').style.transform = `rotate(${w.heading}deg)`; el.querySelector('.cone').style.transform = `rotate(${w.heading}deg)`; }
+    homeUi(a, d); wpUi(a);
+    drawAreas(w);
+    if (U.trail && (!lastTrail || map.distance(lastTrail, ll) > 4)) { if (lastTrail && map.distance(lastTrail, ll) > 400) trail.setLatLngs([]); trail.addLatLng(ll); lastTrail = ll; const p = trail.getLatLngs(); if (p.length > 8000) trail.setLatLngs(p.slice(-6000)); }
+    if (U.follow) {
+      const want = U.autoZoom && d.on ? Math.max(13, Math.min(18, Math.round(18 - Math.log2(Math.max(1, (d.h || 0) + 20) / 20)))) : map.getZoom();
+      const c = map.getCenter(), far = map.distance(c, ll) > 2000;
+      if (want !== map.getZoom() || far) map.setView(ll, want, { animate: false });
+      else { const px = map.latLngToContainerPoint(ll), sz = map.getSize(); if (px.x < sz.x * 0.35 || px.x > sz.x * 0.65 || px.y < sz.y * 0.35 || px.y > sz.y * 0.65) map.panTo(ll, { animate: true, duration: 0.4 }); }
+    }
+  }
+}
+function padStat(p) {
+  const g = p || padSeen, el = $('#sPad');
+  el.className = 'stat ' + (g ? 'ok' : 'off'); el.querySelector('span').textContent = g ? 'RC' : 'none';
+  $('#padName').firstChild.textContent = g ? padName(g.id).slice(0, 44) : 'No controller yet';
+  $('#padHint').textContent = g ? (g.mapping === 'standard' ? 'standard layout · set up your controls below' : 'own layout · set up your controls below') : 'Press any button on it';
+  $('#padState').textContent = g ? 'connected' : 'not found'; $('#padState').className = 'pill ' + (g ? '' : 'warn');
+}
+/* ---------------- a newer version on disk? offer a one-tap reload ---------------- */
+let verSig = null, updateReady = false;
+const sigOf = t => { let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
+async function checkUpdate() {
+  try { const t = await Promise.all(['realworld.html', 'realworld-3d.html'].map(f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.text() : ''))); const sg = t.map(sigOf).join('|');
+    if (verSig && sg !== verSig) updateReady = true; else if (!verSig) verSig = sg; } catch { }
+}
+function reloadAll() { try { if (view && !view.closed) view.location.reload(); } catch { } location.reload(); }
+
+/* ================= FLIGHT (error.blue/flight): one screen, touch sticks, phone sensors ================= */
+const D2R = Math.PI / 180;
+// the 3D view lives in the iframe behind this page
+view = $('#scene').contentWindow;
+needView = () => toast('One moment: the 3D world is still starting', 2000);
+
+/* ---------- touch sticks (spring back to the middle, like a DJI remote) ---------- */
+const touch = { ax: [0, 0, 0, 0], on: [false, false] };
+function bindStick(el, i) {
+  const knob = el.querySelector('i'); let id = null, cx = 0, cy = 0, R = 1;
+  const set = (x, y) => { touch.ax[i * 2] = x; touch.ax[i * 2 + 1] = y; knob.style.transform = `translate(${x * R}px,${y * R}px)`; };
+  const move = e => { if (e.pointerId !== id) return; let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } set(x, y); };
+  el.addEventListener('pointerdown', e => {
+    id = e.pointerId; try { el.setPointerCapture(id); } catch { }
+    const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width / 2 - 16;
+    touch.on[i] = true; el.classList.add('on'); move(e); e.preventDefault(); wakeAudio();
+  });
+  el.addEventListener('pointermove', move);
+  const up = e => { if (e.pointerId !== id) return; id = null; touch.on[i] = false; el.classList.remove('on'); set(0, 0); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
+bindStick($('#stL'), 0); bindStick($('#stR'), 1);
+
+/* ---------- control schemes: Sticks, Phone motion (tilt to fly), Look and fly ---------- */
+const scheme = () => { const a = api(); return (a && a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; };
+const MS = () => { const a = api(); return (a && a.S.motion) || { side: 'roll', point: false, hold: false, maxTilt: 25, dead: 3, smooth: 0.3, invF: false, invS: false, foot: true }; };
+const tilt = { ok: false, p0: null, r0: null, a0: null, pitch: 0, roll: 0, turn: 0, hold: false };
+const wrapD = d => ((d % 360) + 540) % 360 - 180;
+function tiltFrom(o) {   // how the phone is held compared to "the middle": forward/back, sideways, and where it points
+  const b = o.beta * D2R, g = o.gamma * D2R, th = (o.angle || 0) * D2R, m = MS();
+  const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);   // "up" in phone coordinates
+  const sx = ux * Math.cos(th) - uy * Math.sin(th), sy = ux * Math.sin(th) + uy * Math.cos(th);   // ... in screen coordinates
+  const pA = Math.atan2(sy, uz), rA = Math.atan2(sx, Math.hypot(sy, uz)), al = o.alpha || 0;
+  if (tilt.p0 == null) { tilt.p0 = pA; tilt.r0 = rA; tilt.a0 = al; }
+  const max = Math.max(5, m.maxTilt || 25) * D2R, dz = (m.dead ?? 3) * D2R, f = v => Math.abs(v) < dz ? 0 : Math.max(-1, Math.min(1, (v - Math.sign(v) * dz) / Math.max(0.05, max - dz)));
+  const k = 1 - Math.min(0.95, m.smooth || 0);
+  tilt.pitch += (f(-(pA - tilt.p0)) * (m.invF ? -1 : 1) - tilt.pitch) * k;
+  tilt.roll += (f(-(rA - tilt.r0)) * (m.invS ? -1 : 1) - tilt.roll) * k;
+  tilt.turn += (Math.max(-1, Math.min(1, -wrapD(al - tilt.a0) / 35)) - tilt.turn) * k;
+  tilt.ok = true;
+}
+const tiltNeutral = () => { tilt.p0 = null; tilt.r0 = null; tilt.a0 = null; tilt.pitch = tilt.roll = tilt.turn = 0; };
+// HOLD to fly: only while the finger is on it, and "the middle" is how you hold the phone when you press
+(() => { const el = $('#holdPad'); let id = null;
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch { } tilt.hold = true; tiltNeutral(); el.classList.add('on'); e.preventDefault(); });
+  const up = e => { if (e.pointerId !== id) return; id = null; tilt.hold = false; el.classList.remove('on'); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); })();
+
+/* ---------- a virtual controller from the sticks (and the phone), handed to the 3D view like a real one ---------- */
+const BTN0 = Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false }));
+// which axis carries what, for stick modes 1-4 (standard layout: 0 1 left stick, 2 3 right stick)
+const AXES = { 1: { thr: 3, yaw: 0, pitch: 1, roll: 2 }, 2: { thr: 1, yaw: 0, pitch: 3, roll: 2 }, 3: { thr: 3, yaw: 2, pitch: 1, roll: 0 }, 4: { thr: 1, yaw: 2, pitch: 3, roll: 0 } };
+function touchPad() {
+  let ax = touch.ax.slice();
+  const a = api(), S = a && a.S;
+  if (S && scheme() === 'motion') {
+    const m = MS(), air = a.drone && a.drone.state().on, live = tilt.ok && (!m.hold || tilt.hold);
+    const p = live ? tilt.pitch : 0, r = live ? tilt.roll : 0, t = live && m.point ? tilt.turn : 0;
+    if (air) {   // left touch stick: climb and turn; the phone: forward, back, sideways (or turning)
+      const A = AXES[(S.ctrl && S.ctrl.mode) || 2] || AXES[2]; ax = [0, 0, 0, 0];
+      ax[A.thr] = touch.ax[1]; ax[A.pitch] = -p;
+      const yaw = Math.max(-1, Math.min(1, touch.ax[0] + t + (m.side === 'yaw' ? r : 0)));
+      ax[A.yaw] = yaw; ax[A.roll] = m.side === 'yaw' ? 0 : r;
+    } else if (m.foot) {   // on foot: tilt to walk, the left stick still works
+      const sw = S.ctrl && S.ctrl.footSwap, wf = sw ? 3 : 1, ws = sw ? 2 : 0, tn = sw ? 0 : 2;
+      if (!touch.on[wf > 1 ? 1 : 0]) ax[wf] = -p;
+      if (m.side === 'yaw') ax[tn] = Math.max(-1, Math.min(1, ax[tn] + r + t)); else { if (!touch.on[ws > 1 ? 1 : 0]) ax[ws] = r; ax[tn] = Math.max(-1, Math.min(1, ax[tn] + t)); }
+    }
+  }
+  return { id: 'Touch sticks', index: 99, mapping: 'standard', connected: true, timestamp: performance.now(), axes: ax, buttons: BTN0, vibrationActuator: null };
+}
+const snapPadReal = snapPad;
+snapPad = function () {
+  const g = snapPadReal(), motion = scheme() === 'motion';
+  if (!g) return U.touch !== false || motion ? touchPad() : null;
+  return touch.on[0] || touch.on[1] || motion ? touchPad() : g;
+};
+$('#schemeSeg').onclick = e => {
+  const b = e.target.closest('button'), a = api(); if (!b) return; if (!a) return needView();
+  a.S.ctrl.scheme = b.dataset.v; a.save(); tiltNeutral(); syncUi();
+  toast({ sticks: 'Sticks: like a DJI remote', motion: 'Phone motion: tilt the phone to fly, the left stick climbs and turns', look: 'Look and fly: turn the phone to look, the drone flies where you look' }[b.dataset.v], 3500);
+};
+$('#bNeutral').onclick = () => { tiltNeutral(); toast('This is the middle now', 1500); };
+
+/* ---------- motion sensors and compass ---------- */
+const sens = { ori: false, abs: false, mot: false, perm: '', heading: null, lastO: null };
+const north = () => { const a = api(); return !!(a && a.S.phone && a.S.phone.north); };
+function sendOri(e, abs) {
+  if (e.beta == null) return;
+  sens.ori = true;
+  const o = { alpha: e.alpha ?? 0, beta: e.beta, gamma: e.gamma ?? 0, abs: !!abs, compass: typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : null,
+    angle: (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0) };
+  sens.lastO = o;
+  if (o.compass != null) sens.heading = o.compass; else if (abs) sens.heading = (360 - o.alpha) % 360;
+  const a = api();
+  if (scheme() === 'motion') tiltFrom(o);
+  if (a && a.earth.phone && started) a.earth.phone.orient(o);
+}
+addEventListener('deviceorientationabsolute', e => { sens.abs = true; if (north()) sendOri(e, true); });
+addEventListener('deviceorientation', e => { if (sens.abs && north() && e.webkitCompassHeading == null && !e.absolute) return; sendOri(e, !!e.absolute); });
+let motT = 0;
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  sens.mot = true;
+  const now = performance.now(), dt = motT ? Math.min(0.1, (now - motT) / 1000) : (e.interval || 16) / 1000; motT = now;
+  const a = api(); if (a && a.earth.phone) a.earth.phone.motion(g.x, g.y, g.z, dt);
+});
+async function askSensors() {   // iPhone asks once, after a tap
+  const ask = async C => { if (C && typeof C.requestPermission === 'function') { try { return await C.requestPermission(); } catch (e) { return 'error'; } } return 'granted'; };
+  const r1 = await ask(window.DeviceOrientationEvent), r2 = await ask(window.DeviceMotionEvent);
+  sens.perm = r1 === 'granted' && r2 === 'granted' ? 'granted' : 'denied';
+  if (sens.perm !== 'granted') setTimeout(() => { if (!sens.ori) toast('Motion sensors not allowed: look around by dragging instead', 4000); }, 1500);
+}
+
+/* ---------- GPS: you on the map, the world where you are, and walking with your real position ---------- */
+const gps = { watch: null, fix: null, err: '', mk: null, circ: null };
+function startGps() {
+  if (gps.watch != null || !navigator.geolocation) return;
+  gps.watch = navigator.geolocation.watchPosition(p => {
+    const c = p.coords; gps.fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, at: Date.now() }; gps.err = '';
+    const ll = [c.latitude, c.longitude];
+    if (!gps.mk) { gps.circ = L.circle(ll, { radius: c.accuracy, color: '#2f8cff', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map); gps.mk = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(map); }
+    gps.mk.setLatLng(ll); gps.circ.setLatLng(ll).setRadius(c.accuracy);
+    const a = api(); if (a && a.earth.phone) a.earth.phone.gps(c.latitude, c.longitude, c.accuracy, c.speed ?? -1, c.heading ?? -1);
+  }, e => { gps.err = e.code === 1 ? 'not allowed' : 'no fix'; }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 25000 });
+}
+function stopGps() { if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch); gps.watch = null; if (gps.mk) { map.removeLayer(gps.mk); map.removeLayer(gps.circ); gps.mk = gps.circ = null; } gps.fix = null; }
+
+/* ---------- start screen: one tap for motion, sound, GPS and full screen ---------- */
+let started = false;
+async function startAll() {
+  wakeAudio();
+  await askSensors();
+  if (U.gps !== false) startGps();
+  try { if (window.ErrorFS && ErrorFS.supported()) ErrorFS.enter(); else if (document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { }
+  try { await screen.orientation.lock('landscape'); } catch { }
+  started = true; $('#launch').hidden = true; tiltNeutral();
+  const a = api(); if (a) { if (effLook(a) !== 'look') a.startMouse(); }
+  setTimeout(() => { if (!sens.ori && api() && effLook(api()) !== 'off') toast('No motion data from this device: drag the view to look around', 4000); }, 2500);
+}
+$('#bLaunch').onclick = startAll;
+$('#bSensors').onclick = async () => { await askSensors(); startGps(); tiltNeutral(); toast('Sensors on', 1500); };
+$('#bLevel').onclick = () => { const a = api(); if (!a) return needView(); tiltNeutral(); a.earth.phone.level(); toast('Level and centred', 1500); };
+const effLook = a => { const sc = (a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; return sc === 'look' ? 'look' : sc === 'motion' ? 'off' : a.S.phone.lookAround === false ? 'off' : 'look'; };
+$('#bGpsGo').onclick = () => { const a = api(); if (!a) return needView(); if (!gps.fix) { startGps(); return toast('Waiting for GPS…', 2500); } trail.setLatLngs([]); a.earth.go({ lat: gps.fix.lat, lon: gps.fix.lon, name: 'Where I am' }); U.follow = true; closeDrawers(); };
+$('#bFull3').onclick = fullscreenHere;
+// camera: gyro (turn the phone) or touch (drag the screen; double-tap to look straight ahead again)
+$('#bGyro').onclick = () => {
+  const a = api(); if (!a) return needView();
+  const gyroNow = effLook(a) === 'look';
+  if (gyroNow) { a.S.phone.lookAround = false; if (a.S.ctrl.scheme === 'look') a.S.ctrl.scheme = 'sticks'; }
+  else { a.S.phone.lookAround = true; if (a.S.ctrl.scheme === 'motion') a.S.ctrl.scheme = 'sticks'; askSensors(); }
+  a.save(); a.S.phone.look = effLook(a); if (a.S.phone.look !== 'look') a.startMouse(); else a.earth.phone.level && a.earth.phone.level();
+  toast(a.S.phone.look === 'look' ? 'Gyro camera: turn the phone to look around' : 'Touch camera: drag the screen to look around, double-tap to look ahead', 3200); syncUi();
+};
+
+/* ---------- phone in a VR headset: two eyes, no buttons, look by turning your head ---------- */
+const vrMode = on => {
+  const a = api(); if (!a) return needView();
+  document.body.classList.toggle('vr', on);
+  if (on) { U.main = 'cam'; layout(); a.S.stereo = 'on'; a.S.phone.lookAround = true; if (a.S.ctrl.scheme === 'motion') a.S.ctrl.scheme = 'sticks'; a.save(); closeDrawers(); toast('VR: put the phone in the headset. Tap the top of the screen to leave.', 4000); try { screen.orientation.lock('landscape'); } catch { } }
+  else { a.S.stereo = 'auto'; a.save(); }
+  syncUi();
+};
+$('#bVr').onclick = () => vrMode(true); $('#vrExit').onclick = () => vrMode(false);
+
+/* ---------- photos and videos: share to the phone's gallery ---------- */
+const addMediaBase = addMedia;
+addMedia = function (m) {
+  addMediaBase(m);
+  const fig = $('#albumGrid figure'); if (!fig || !navigator.canShare) return;
+  const it = albumItems[0], file = new File([m.blob], it.name, { type: m.blob.type || (m.kind === 'photo' ? 'image/jpeg' : 'video/webm') });
+  if (!navigator.canShare({ files: [file] })) return;
+  const b = document.createElement('a'); b.href = '#'; b.textContent = 'Share'; b.onclick = e => { e.preventDefault(); navigator.share({ files: [file], title: 'Flight' }).catch(() => { }); };
+  fig.querySelector('figcaption').append(b);
+};
+
+/* ---------- status of the sensors (Phone tab, top bar) ---------- */
+setInterval(() => {
+  const a = api(), st = a && a.earth.phone ? a.earth.phone.state() : null;
+  document.body.classList.toggle('touchUi', U.touch !== false && !document.body.classList.contains('vr'));
+  if (U.gps !== false && started) startGps(); else if (U.gps === false && gps.watch != null) stopGps();
+  const g = $('#sGps'); g.className = 'stat ' + (gps.fix ? (gps.fix.acc < 25 ? 'ok' : '') : 'off'); g.querySelector('span').textContent = gps.fix ? '±' + Math.round(gps.fix.acc) + ' m' : gps.err || (U.gps === false ? 'off' : '…');
+  $('#phGps').textContent = gps.fix ? '±' + Math.round(gps.fix.acc) + ' m' : gps.err || (U.gps === false ? 'off' : 'waiting');
+  $('#phHdg').textContent = sens.heading != null ? Math.round(sens.heading) + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(sens.heading / 45) % 8] : sens.ori ? 'no compass' : '–';
+  $('#phRate').textContent = !sens.ori ? (sens.perm === 'denied' ? 'not allowed' : started ? 'none' : 'tap Start') : st && st.src === 'phone' ? st.rate + '/s' : 'on';
+  $('#phSteps').textContent = st ? (a.S.stepWalk ? st.steps + (st.stepping ? ' ●' : '') : 'off') : '–';
+  const sc = scheme(), mode = a && a.S.phone ? effLook(a) : 'look';
+  if (a && a.S.phone && a.S.phone.look !== mode) { a.S.phone.look = mode; a.save(); }
+  document.body.classList.toggle('motion', sc === 'motion'); document.body.classList.toggle('hold', !!MS().hold);
+  $('#phNote').textContent = mode === 'look' ? 'Turn the phone to look around, like a window into the world. Level and centre makes where you point "straight ahead".' : sc === 'motion' ? 'The phone flies the drone (Phone motion in Control). Drag the view to look around.' : 'Drag the view with a finger to look around.';
+  $('#schemeNote').textContent = sc === 'motion' ? 'Hold the phone like a remote and tilt it: forward and back flies forward and back, sideways slides or turns. The left stick climbs, descends and turns.' + (MS().hold ? ' Hold the HOLD button to fly; let go and it hovers.' : '')
+    : sc === 'look' ? 'Turn the phone to look around; the right stick flies where you look, the left stick climbs and turns.' : 'Two sticks like a DJI remote (stick mode below). Turn the phone to look around (Phone tab).';
+  if (mode !== sens.mode) { sens.mode = mode; tiltNeutral(); if (a && mode !== 'look') a.startMouse(); }
+  const gb = $('#bGyro'); if (gb) { gb.classList.toggle('off', mode !== 'look'); gb.querySelector('span').textContent = mode === 'look' ? 'GYRO' : 'TOUCH'; }
+  if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
+}, 500);
+document.body.classList.add('single');
+
+/* ---------------- inside the Real World program (RealWorld.exe) ---------------- */
+if (window.xgvHost) {
+  document.documentElement.classList.add('apphost');
+  $('#launchNote').textContent = window.xgvHost.glasses ? 'Glasses: ' + window.xgvHost.glasses : 'Plug in your XREAL glasses: the 3D view opens on them by itself.';
+  const autoOpen = () => { if (!api() && !(view && !view.closed) && window.xgvHost.glasses) openView(); };
+  setTimeout(autoOpen, 300);
+  try { window.chrome.webview.addEventListener('message', e => {
+    const m = e.data || {};
+    if ('glasses' in m) {
+      window.xgvHost.glasses = m.glasses;
+      $('#launchNote').textContent = m.glasses ? 'Glasses: ' + m.glasses : 'Plug in your XREAL glasses: the 3D view opens on them by itself.';
+      if (m.glasses) { toast('Glasses found: ' + m.glasses, 3500); setTimeout(autoOpen, 600); } else toast('Glasses unplugged', 3500);
+    }
+  }); } catch { }
+  addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); fullscreenHere(); } });
+  wakeAudio();
+}
+layout(); syncUi(); setInterval(tick, 100); tick();
+</script>
+</body>
+</html>

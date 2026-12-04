@@ -60,6 +60,16 @@
     "logo": "flight"
   },
   {
+    "id": "airship",
+    "title": "Airship",
+    "dos": "AIRSHIP",
+    "description": "Fly the airship Pathfinder over the real world, built in 3D from map data round where you are, with live weather. She starts 100 m over the ground: left stick for speed and turning, right stick to climb, sink and slide (or a controller). Legs that stand on uneven ground, cargo doors, chase camera or the pilot's seat. Best as a full screen app, held sideways.",
+    "path": "airship/",
+    "folder": "online",
+    "added": "2026-12-04T19:55",
+    "logo": "ship"
+  },
+  {
     "id": "mistwalkers",
     "title": "Mistwalkers",
     "dos": "MISTWALK",

@@ -6960,6 +6960,8 @@ const api = {
     let pr = ''; if (st.landed && st.doors > 0.5) pr = 'Close the cargo doors before you lift off'; else if (st.landed) pr = 'Climb to lift her off'; else if (st.agl < 30 && st.legs < 0.5 && st.vs < 0) pr = 'Legs down to land';
     if (pr) { g.save(); g.fillStyle = 'rgba(0,0,0,.45)'; g.shadowBlur = 0; const tw = pr.length * 14 + 50; g.beginPath(); g.roundRect(W / 2 - tw / 2, H - 205, tw, 42, 10); g.fill(); g.restore(); txt(pr, W / 2, H - 184, 24, 'center', 600); }
   };
+  // error.blue/airship (3d.html?ship): you start aboard, 100 m over the ground where you are, as soon as the world stands
+  if (new URLSearchParams(location.search).has('ship')) { const t = setInterval(() => { if (E.ready && !E.loading && earth.where().ready && !E.inner) { clearInterval(t); if (!A.on) board(); } }, 400); }
   // for tests: fly on with the hands held, without drawing
   A.sim = (sec, c = {}) => { let t = performance.now(); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) { Object.assign(ctl, { thr: 0, turn: 0, lift: 0, slide: 0 }, c); step(1 / 30, t += 33);
       const lk = HG.legsState(); if (lk !== legWant) HG.settle(HG.doorsState(), clamp(lk + Math.sign(legWant - lk) * 0.18 / 30, 0, 1)); }   // (the legs move as they do frame by frame: about 5 s)
