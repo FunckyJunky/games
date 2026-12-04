@@ -581,6 +581,8 @@ async function handleSm(request, env, url) {
 // A right code sets a cookie for 30 days; the game's files need that cookie.
 // ---------------------------------------------------------------------------
 const LOCKED = { "leviathan-voyage": "lv_key" };
+// menu entries that open with another program's code (Leviathan Voyage: Real World, at /voyage/realworld/, is Voyage's)
+const LOCK_ALIAS = { "leviathan-voyage-rw": "leviathan-voyage" };
 // games that live at their own short address instead of /games/<id>/
 const SHORT_PATHS = { "leviathan-voyage": "/voyage", studio3d: "/music3d" };
 // added to every game page: app mode, no zoom on double-tap or pinch
@@ -642,7 +644,7 @@ async function triesLeft(env, ip) {
 async function handleUnlock(request, env, url) {
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   if (request.method === "GET") {
-    const game = url.searchParams.get("game") || "";
+    const game0 = url.searchParams.get("game") || "", game = LOCK_ALIAS[game0] || game0;
     if (!LOCKED[game]) return json({ unlocked: true });
     const rec = await lockRecord(env, game);
     return json({ unlocked: rec ? await isUnlocked(request, env, game) : false, setup: !rec, fixed: !!(rec && rec.fixed) });
@@ -650,7 +652,7 @@ async function handleUnlock(request, env, url) {
   if (request.method !== "POST") return json({ error: "use GET or POST" }, 405);
   let body;
   try { body = await request.json(); } catch { return json({ error: "bad request" }, 400); }
-  const game = String(body.game || ""), code = String(body.code || "");
+  const game0 = String(body.game || ""), game = LOCK_ALIAS[game0] || game0, code = String(body.code || "");
   if (!LOCKED[game]) return json({ error: "unknown program" }, 400);
   if (!/^\d{5}$/.test(code)) return json({ error: "the code is 5 digits" }, 400);
   const t = await triesLeft(env, ip);
