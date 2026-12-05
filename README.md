@@ -24,6 +24,14 @@ public/                 the website
                         sequencer, a global random engine over five track engines, dubstep genre, PERFORM mode,
                         saved setups with a live A/B setup deck, five skins.
                         One self-contained index.html, see "Jam Box 5-Track" below
+  mind/                 MIND MAP DAILY (error.blue/mind, APPS tab, logo `mind`): a one-minute daily check-in with a buddy
+                        whose face follows your mood: 6 faces (mood, energy, calm, sleep, connection, focus), 4 statements
+                        a day from 54 (Big Five + six thinking styles), an optional note. Draws a cognitive map of 11
+                        qualities, "lately vs your normal", a 4-week face calendar, what moves together and patterns.
+                        Base profile (name, buddy, age group, sleep, movement, rhythm, normal day, goals) on first use.
+                        Answers stay in localStorage (mindmap.v1, mindmap.profile.v1); Me > Copy / Restore moves them.
+                        One self-contained index.html + manifest and icons, its own home-screen app (scope /mind/).
+                        The same page also runs as a Claude artifact: <meta name="mm-site"> switches texts and storage
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -373,7 +381,7 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

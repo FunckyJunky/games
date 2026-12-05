@@ -264,5 +264,15 @@
     "folder": "apps",
     "logo": "jam4",
     "added": "2026-12-02T23:00"
+  },
+  {
+    "id": "mind-map",
+    "title": "Mind Map Daily",
+    "dos": "MINDMAP",
+    "description": "A one-minute daily check-in with a little buddy. Tap a face for how you feel, rate four short statements about yourself, and bit by bit it draws a star-shaped map of how your mind works: 11 qualities, how you think and who you are. Plus your mood patterns and how you compare to your normal day. Starts with your base profile. Answers stay on your device. A mirror for reflection, not a diagnosis.",
+    "path": "mind/",
+    "folder": "apps",
+    "logo": "mind",
+    "added": "2026-12-05T23:55"
   }
 ]

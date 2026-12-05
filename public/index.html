@@ -841,6 +841,35 @@ function sceneLamp(t, seg) {
   }
   return { yaw: -0.35 + Math.sin(t * 0.3) * 0.3, pitch: 0.2, dist: 8.6, ty: 1.4 };
 }
+function sceneMind(t, seg) {
+  // MIND MAP DAILY: the star-shaped map of the mind on the floor, its shape breathing as answers come in,
+  // and the little round buddy bobbing above it, blinking and smiling
+  const N = 11, R = 3.2, C = 32;
+  for (const f of [0.45, 0.72, 1]) for (let k = 0; k < C; k++) {                      // the rings
+    const a0 = k / C * 6.2832, a1 = (k + 1) / C * 6.2832;
+    seg.push([[Math.cos(a0) * R * f, 0, Math.sin(a0) * R * f], [Math.cos(a1) * R * f, 0, Math.sin(a1) * R * f]]);
+  }
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 6.2832, v = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 2.1));
+    seg.push([[0, 0, 0], [Math.cos(a) * R, 0, Math.sin(a) * R]]);                        // a spoke
+    pts.push([Math.cos(a) * R * v, 0.04, Math.sin(a) * R * v]);
+  }
+  for (let i = 0; i < N; i++) { const p = pts[i], q = pts[(i + 1) % N]; seg.push([p, q], [p, [p[0], 0.4, p[2]]]); }   // the shape, a pin on each point
+  const by = 3.4 + Math.sin(t * 2) * 0.2, BR = 0.95, M = 20;                           // the buddy
+  for (let k = 0; k < M; k++) {
+    const a0 = k / M * 6.2832, a1 = (k + 1) / M * 6.2832;
+    seg.push([[Math.cos(a0) * BR, by + Math.sin(a0) * BR, 0], [Math.cos(a1) * BR, by + Math.sin(a1) * BR, 0]]);
+    seg.push([[Math.cos(a0) * BR, by, Math.sin(a0) * BR], [Math.cos(a1) * BR, by, Math.sin(a1) * BR]]);
+  }
+  const e = (t % 4) < 0.15 ? 0.02 : 0.15, z = BR * 0.85;                                // eyes that blink
+  seg.push([[-0.32, by + 0.18 - e, z], [-0.32, by + 0.18 + e, z]], [[0.32, by + 0.18 - e, z], [0.32, by + 0.18 + e, z]]);
+  for (let k = 0; k < 6; k++) {                                                        // the smile
+    const a0 = 3.7 + k * 0.34, a1 = a0 + 0.34;
+    seg.push([[Math.cos(a0) * 0.42, by + 0.08 + Math.sin(a0) * 0.42, z], [Math.cos(a1) * 0.42, by + 0.08 + Math.sin(a1) * 0.42, z]]);
+  }
+  return { yaw: Math.sin(t * 0.35) * 0.6, pitch: 0.5, dist: 10.4, ty: 1.9 };
+}
 function sceneFlight(t, seg) {
   // FLIGHT: a drone hovering over a little city, rotors spinning, its camera looking down at the street
   for (let i = -5; i <= 5; i++) { seg.push([[-5, 0, i], [5, 0, i]]); seg.push([[i, 0, -5], [i, 0, 5]]); }
@@ -960,7 +989,7 @@ function sceneJam4(t, seg, quads) {
   for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
   return { yaw: Math.sin(t * 0.25) * 0.3, pitch: -0.72, dist: 9.4, ty: -0.1 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4 };
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

@@ -1,0 +1,18 @@
+{
+  "id": "/mind/",
+  "name": "Mind Map Daily",
+  "short_name": "Mind Map",
+  "description": "A one-minute daily check-in with a little buddy that slowly draws a map of how your mind works.",
+  "start_url": "/mind/",
+  "scope": "/mind/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf9ff",
+  "theme_color": "#7c5cff",
+  "categories": ["lifestyle", "health"],
+  "icons": [
+    { "src": "/mind/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/mind/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/mind/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
