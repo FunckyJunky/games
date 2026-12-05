@@ -24,8 +24,9 @@ public/                 the website
                         sequencer, a global random engine over five track engines, dubstep genre, PERFORM mode,
                         saved setups with a live A/B setup deck, five skins.
                         One self-contained index.html, see "Jam Box 5-Track" below
-  mind/                 MIND MAP DAILY (error.blue/mind, APPS tab, logo `mind`): a one-minute daily check-in with a buddy
-                        whose face follows your mood: 6 faces (mood, energy, calm, sleep, connection, focus), 4 statements
+  mind/                 MIND MAP DAILY (error.blue/mind, APPS tab, logo `mind`): a one-minute daily check-in in ERROR-DOS style
+                        (VT323, CRT scanlines, boot screen, SETUP.EXE, F1-F4 keys; the five ERROR-DOS colours, following
+                        errordos-settings until you pick one) with a pixel buddy whose face follows your mood: 6 faces (mood, energy, calm, sleep, connection, focus), 4 statements
                         a day from 54 (Big Five + six thinking styles), an optional note. Draws a cognitive map of 11
                         qualities, "lately vs your normal", a 4-week face calendar, what moves together and patterns.
                         Base profile (name, buddy, age group, sleep, movement, rhythm, normal day, goals) on first use.

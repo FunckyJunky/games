@@ -7,8 +7,8 @@
   "scope": "/mind/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fbf9ff",
-  "theme_color": "#7c5cff",
+  "background_color": "#031208",
+  "theme_color": "#031208",
   "categories": ["lifestyle", "health"],
   "icons": [
     { "src": "/mind/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
