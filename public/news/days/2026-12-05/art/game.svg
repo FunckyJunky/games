@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+<rect width="440" height="150" fill="#fff"/>
+<circle cx="380" cy="34" r="20" fill="#ddd" stroke="#000" stroke-width="3"/>
+<rect x="0" y="128" width="440" height="22" fill="#888" stroke="#000" stroke-width="3"/>
+<rect x="150" y="104" width="140" height="24" fill="#666" stroke="#000" stroke-width="3"/>
+<rect x="160" y="80" width="120" height="24" fill="#bbb" stroke="#000" stroke-width="3"/>
+<rect x="214" y="80" width="10" height="24" fill="#fff" stroke="#000" stroke-width="2"/>
+<rect x="175" y="56" width="96" height="24" fill="#999" stroke="#000" stroke-width="3"/>
+<rect x="218" y="56" width="10" height="24" fill="#fff" stroke="#000" stroke-width="2"/>
+<rect x="184" y="32" width="80" height="24" fill="#ccc" stroke="#000" stroke-width="3"/>
+<rect x="219" y="32" width="10" height="24" fill="#555" stroke="#000" stroke-width="2"/>
+<rect x="300" y="6" width="64" height="24" fill="#777" stroke="#000" stroke-width="3"/>
+<line x1="332" y1="0" x2="332" y2="6" stroke="#000" stroke-width="3"/>
+<path d="M300 40 l-14 14 M304 46 l-10 22" stroke="#000" stroke-width="3" fill="none"/>
+<rect x="110" y="100" width="22" height="14" fill="#aaa" stroke="#000" stroke-width="2" transform="rotate(30 121 107)"/>
+<circle cx="40" cy="30" r="3" fill="#000"/><circle cx="80" cy="60" r="3" fill="#000"/><circle cx="60" cy="100" r="3" fill="#000"/>
+<circle cx="400" cy="90" r="3" fill="#000"/><circle cx="350" cy="110" r="3" fill="#000"/><circle cx="120" cy="20" r="3" fill="#000"/>
+</svg>

@@ -1,38 +1,37 @@
 {
   "v": 1,
-  "date": "2026-12-04",
-  "made": "2026-12-04T05:40+01:00",
+  "date": "2026-12-05",
+  "made": "2026-12-05T05:40+01:00",
   "lang": "en",
   "place": {
     "name": "Mühlenfließ",
     "lat": 52.149,
     "lon": 12.846
   },
-  "hello": "Kyiv embassy row, a record El Nino and KLM's new name.",
+  "hello": "Air shield for Ukraine, KLM cuts and Sinterklaas!",
   "news": [
     {
-      "id": "ua-kyiv-envoy",
+      "id": "ua-air-shield",
       "cat": "UKRAINE",
-      "icon": "peace",
-      "teaser": "An embassy and an opera house were hit. Where did Germany react?",
-      "headline": "Germany summons Russian envoy after Kyiv attacks",
-      "summary": "A drone struck near a shopping centre in Kyiv on Thursday, the second daytime attack on the capital in two days. On Wednesday, an attack on central Kyiv damaged the German embassy and the National Opera. Germany's foreign minister Johann Wadephul said Berlin is summoning Russia's ambassador and called the attack unacceptable. He spoke at a security meeting in Lugano, Switzerland.",
-      "source": "Politico, Kyiv Independent",
+      "icon": "money",
+      "teaser": "Europe is paying for a new shield over Ukraine's skies. Who builds it?",
+      "headline": "EU pays for new air defence for Ukraine",
+      "summary": "The European Commission announced 1.8 billion euros for Ukraine to buy air defence systems. The money goes to the SAMP/T system, which was developed by France and Italy, including a newer version made to stop ballistic missiles. It comes from a large European Union loan to Ukraine agreed earlier this year. The news came as Russian missiles again struck Kyiv on Friday evening.",
+      "source": "Kyiv Independent",
       "game": {
         "type": "quiz",
-        "q": "In which Swiss city did Germany's foreign minister speak?",
+        "q": "Which two countries developed the SAMP/T system?",
         "options": [
-          "Geneva",
-          "Lugano",
-          "Zurich",
-          "Bern"
+          "France and Italy",
+          "Germany and Poland",
+          "Spain and Sweden",
+          "Norway and Finland"
         ],
-        "answer": 1
+        "answer": 0
       },
       "map": {
         "focus": [
-          "UKR",
-          "DEU"
+          "UKR"
         ],
         "mark": [
           [
@@ -41,415 +40,291 @@
             "Kyiv"
           ],
           [
-            52.52,
-            13.4,
-            "Berlin"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/ua-kyiv-envoy.pic"
-    },
-    {
-      "id": "ua-nato-intercept",
-      "cat": "UKRAINE",
-      "icon": "flag",
-      "teaser": "One ally has a bold plan for the skies over Ukraine. Sort fact from fiction!",
-      "headline": "NATO split over plan to shoot down missiles",
-      "summary": "Poland wants NATO allies to shoot down Russian missiles and drones over Ukraine before they reach NATO airspace. At a meeting in Brussels, US Secretary of State Marco Rubio said he did not see why the idea would be controversial, as long as it is coordinated with Kyiv. NATO chief Mark Rutte said the 32 members do not agree on it yet. Finland and Iceland said they are open to talks.",
-      "source": "Kyiv Independent, RFE/RL",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "The plan to shoot down missiles over Ukraine comes from Poland.",
-            "t": true
-          },
-          {
-            "s": "NATO has 50 member countries.",
-            "t": false,
-            "why": "NATO has 32 members."
-          },
-          {
-            "s": "The foreign ministers met in Brussels.",
-            "t": true
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "POL",
-          "UKR"
-        ],
-        "mark": [
-          [
-            52.23,
-            21.01,
-            "Warsaw"
-          ],
-          [
             50.85,
             4.35,
             "Brussels"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/ua-nato-intercept.pic"
+      "pic": "/news/days/2026-12-05/ua-air-shield.pic"
     },
     {
-      "id": "el-nino",
-      "cat": "WORLD",
-      "icon": "climate",
-      "teaser": "Warm ocean water could shake up the weather until 2027!",
-      "headline": "Record El Nino could last into 2027",
-      "summary": "The World Meteorological Organization warned on Thursday that the strongest El Nino since records began in 1950 could bring extreme heat, droughts and floods well into 2027. El Nino is a warming of the Pacific Ocean that shifts weather around the world. It is expected to peak around the turn of the year. The agency's chief, Celeste Saulo, said 2026 will be one of the warmest years on record.",
-      "source": "UN News, WMO",
-      "game": {
-        "type": "guess",
-        "q": "El Nino records began in which year?",
-        "min": 1900,
-        "max": 2000,
-        "answer": 1950,
-        "unit": ""
-      },
-      "pic": "/news/days/2026-12-04/el-nino.pic"
-    },
-    {
-      "id": "un-disability",
-      "cat": "WORLD",
-      "icon": "people",
-      "teaser": "A new UN plan for people with disabilities. How many need aid?",
-      "headline": "UN plan to help disabled people in crises",
-      "summary": "On the International Day of Persons with Disabilities, the United Nations aid office launched a plan so that disabled people are not left behind in wars and disasters. More than 38 million of them need humanitarian help. The office is giving 10 million dollars to a dozen crises that get too little money. It is also 20 years since a key treaty on disability rights.",
-      "source": "UN News",
-      "game": {
-        "type": "quiz",
-        "q": "How many people with disabilities need humanitarian help?",
-        "options": [
-          "About 3 million",
-          "Over 38 million",
-          "About 380 million"
-        ],
-        "answer": 1
-      },
-      "map": {
-        "focus": [
-          "USA"
-        ],
-        "mark": [
-          [
-            40.75,
-            -73.97,
-            "New York"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/un-disability.pic"
-    },
-    {
-      "id": "joking-kinship",
-      "cat": "WORLD",
-      "icon": "people",
-      "teaser": "In West Africa, teasing can keep the peace. Now it is world heritage!",
-      "headline": "UNESCO honours the art of friendly teasing",
-      "summary": "UNESCO has added joking kinship, a tradition shared by Burkina Faso, Mali and Niger, to its list of the world's living cultural heritage. In this custom, linked families and peoples are allowed to tease and mock each other. The jokes are a way to build friendship and to calm conflicts before they grow. The decision was made at a UNESCO meeting in Xiamen, China.",
-      "source": "AFREEQUE",
-      "game": {
-        "type": "scramble",
-        "q": "What linked groups use to tease each other and keep the peace",
-        "word": "HUMOUR"
-      },
-      "map": {
-        "focus": [
-          "BFA",
-          "MLI",
-          "NER"
-        ],
-        "mark": [
-          [
-            12.37,
-            -1.52,
-            "Ouagadougou"
-          ],
-          [
-            12.64,
-            -8.0,
-            "Bamako"
-          ],
-          [
-            13.51,
-            2.11,
-            "Niamey"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/joking-kinship.pic"
-    },
-    {
-      "id": "nepal-flood",
-      "cat": "WORLD",
-      "icon": "water",
-      "teaser": "Months after a mountain flood, Nepal makes a hard decision.",
-      "headline": "Nepal declares flood's missing people dead",
-      "summary": "Nepal's disaster agency has officially declared 3,915 people dead who went missing in a glacial flood at the end of August. The step means their families can now claim compensation and other support. Glacial floods happen when water from melting ice breaks out of a mountain lake. They are becoming a bigger risk in the Himalayas as the climate warms.",
-      "source": "Morning Star, news digests",
+      "id": "ua-shadow-fleet",
+      "cat": "UKRAINE",
+      "icon": "ship",
+      "teaser": "Old tankers, secret cargo, and a meeting in Paris. Sort fact from fiction!",
+      "headline": "Allies plan more checks on Russia's tanker fleet",
+      "summary": "France and more than a dozen partner countries agreed in Paris to step up checks on Russia's so-called shadow fleet. These are older tankers that carry Russian oil around Western sanctions. The countries want more boardings, inspections and insurance checks at sea. France also proposed new limits on services that help Russian fuel reach Europe.",
+      "source": "Monitor the Situation",
       "game": {
         "type": "truefalse",
         "statements": [
           {
-            "s": "The flood happened at the end of August.",
+            "s": "The meeting about the shadow fleet was held in Paris.",
             "t": true
           },
           {
-            "s": "Nepal lies in the Alps.",
+            "s": "The shadow fleet is made up of fishing boats.",
             "t": false,
-            "why": "Nepal is in the Himalayas, between India and China."
+            "why": "It is mostly older oil tankers."
           },
           {
-            "s": "The decision lets families claim compensation.",
+            "s": "The countries want more inspections of ships at sea.",
             "t": true
           }
         ]
       },
       "map": {
         "focus": [
-          "NPL"
+          "FRA",
+          "RUS"
         ],
         "mark": [
           [
-            27.7,
-            85.32,
-            "Kathmandu"
+            48.86,
+            2.35,
+            "Paris"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/nepal-flood.pic"
+      "pic": "/news/days/2026-12-05/ua-shadow-fleet.pic"
     },
     {
-      "id": "bitcoin-quantum",
+      "id": "mercosur-red-line",
       "cat": "WORLD",
-      "icon": "money",
-      "teaser": "A code-breaking warning sent bitcoin tumbling. Put it in order!",
-      "headline": "Bitcoin hits two-year low after code warning",
-      "summary": "Bitcoin fell to its lowest price in two years on Thursday, from about 59,000 to about 51,000 dollars, before climbing back above 54,000. A day earlier, the American security agency NSA warned that new AI discoveries, together with quantum computers, could one day break the codes that protect secret data. It urged a quick switch to safer encryption.",
-      "source": "CBS News, Yahoo Finance",
+      "icon": "globe",
+      "teaser": "A trade club in South America is arguing. Where did they meet?",
+      "headline": "Lula warns trade partners of a red line",
+      "summary": "At a summit of the South American trade group Mercosur, Brazil's president Lula said a red line is being crossed. He was upset that Argentina and Uruguay are making their own trade deals with other countries, while the group's rules say members negotiate together. Lula said Brazil would then go its own way too. Argentina now takes over the group's rotating presidency.",
+      "source": "Euronews",
       "game": {
-        "type": "order",
-        "q": "Put what happened in the right order",
-        "items": [
-          "The NSA warns",
-          "Bitcoin drops sharply",
-          "The price climbs back"
-        ]
-      },
-      "pic": "/news/days/2026-12-04/bitcoin-quantum.pic"
-    },
-    {
-      "id": "aravel",
-      "cat": "NETHERLANDS",
-      "icon": "plane",
-      "teaser": "KLM's parent company picks a brand-new name. Can you spell it?",
-      "headline": "Air France-KLM gets a new name",
-      "summary": "The airline group Air France-KLM will rename itself Aravel Group, a mix of the words art and travel. The new name comes as the group takes over the Scandinavian airline SAS, in which it already owns about a fifth. KLM, Air France, Transavia and SAS will keep their own names on their planes. Shareholders still have to approve the change next spring.",
-      "source": "NL Times",
-      "game": {
-        "type": "scramble",
-        "q": "The new name of the Air France-KLM group",
-        "word": "ARAVEL"
+        "type": "quiz",
+        "q": "In which city was the Mercosur summit held?",
+        "options": [
+          "Buenos Aires",
+          "Montevideo",
+          "Brasilia",
+          "Asuncion"
+        ],
+        "answer": 1
       },
       "map": {
         "focus": [
-          "NLD",
-          "FRA"
+          "URY",
+          "BRA",
+          "ARG",
+          "PRY"
+        ],
+        "mark": [
+          [
+            -34.9,
+            -56.16,
+            "Montevideo"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/mercosur-red-line.pic"
+    },
+    {
+      "id": "gaza-winter",
+      "cat": "WORLD",
+      "icon": "water",
+      "teaser": "Storms and rain are hitting tent camps. What is the UN asking for?",
+      "headline": "Winter storms hit Gaza's tent camps",
+      "summary": "United Nations chief Antonio Guterres urged Israel to ease limits on aid going into Gaza. Winter storms and heavy rain have flooded thousands of tents where people who lost their homes now live. Israeli officials say rebuilding is stuck because Hamas refuses to give up its weapons.",
+      "source": "Euronews, RTE",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The UN chief asked for fewer limits on aid to Gaza.",
+            "t": true
+          },
+          {
+            "s": "The tent camps are suffering from a heatwave.",
+            "t": false,
+            "why": "Winter storms and heavy rain are flooding them."
+          },
+          {
+            "s": "Many people in Gaza live in tents.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "PSX",
+          "ISR"
+        ],
+        "mark": [
+          [
+            31.34,
+            34.3,
+            "Khan Younis"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/gaza-winter.pic"
+    },
+    {
+      "id": "venezuela-return",
+      "cat": "WORLD",
+      "icon": "plane",
+      "teaser": "Two years away, now heading home. Put his story in order!",
+      "headline": "Venezuelan opposition figure returns home",
+      "summary": "Edmundo Gonzalez, who ran against Nicolas Maduro in the 2024 election, is returning to Venezuela after about two years in exile in Spain. He left after a warrant for his arrest was issued. He plans to join a Catholic pilgrimage in the town of Guanare. He says freeing political prisoners must be part of any change in the country.",
+      "source": "RTE, Latin Times",
+      "game": {
+        "type": "order",
+        "q": "Put his story in the right order.",
+        "items": [
+          "Arrest warrant issued",
+          "Leaves for Spain",
+          "Announces his return",
+          "Flies home"
+        ]
+      },
+      "map": {
+        "focus": [
+          "VEN",
+          "ESP"
+        ],
+        "mark": [
+          [
+            9.04,
+            -69.74,
+            "Guanare"
+          ],
+          [
+            40.42,
+            -3.7,
+            "Madrid"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/venezuela-return.pic"
+    },
+    {
+      "id": "rome-drones",
+      "cat": "WORLD",
+      "icon": "health",
+      "teaser": "A night flight over Rome with a very special cargo. Can you spell it?",
+      "headline": "Drones fly a cornea between Rome hospitals",
+      "summary": "For the first time, drones carried medicines, blood samples and a cornea between two big hospitals in Rome. The test flights took place at night, while hospital staff watched from a control room. The region of Lazio says faster and more predictable deliveries help transplant teams. It will study the results before using drones more often.",
+      "source": "Euronews",
+      "game": {
+        "type": "scramble",
+        "q": "Which clear part of the eye did a drone carry?",
+        "word": "CORNEA"
+      },
+      "map": {
+        "focus": [
+          "ITA"
+        ],
+        "mark": [
+          [
+            41.9,
+            12.5,
+            "Rome"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/rome-drones.pic"
+    },
+    {
+      "id": "renewables-coal",
+      "cat": "WORLD",
+      "icon": "energy",
+      "teaser": "Something happened to the world's power for the first time in over a century!",
+      "headline": "Clean power overtakes coal worldwide",
+      "summary": "Renewable energy made more of the world's electricity than coal in 2025, for the first time in more than a century. New figures from the energy think tank Ember show renewables at nearly 34 percent and coal at about 33 percent. Almost nine in ten new power plants built last year were renewable. China and India are leading the growth.",
+      "source": "Euronews, Ember",
+      "game": {
+        "type": "catch",
+        "q": "Catch the renewable energy! Let the rest fall.",
+        "good": [
+          "SUN",
+          "WIND",
+          "WATER",
+          "WAVES",
+          "TIDES",
+          "SOLAR"
+        ],
+        "bad": [
+          "COAL",
+          "OIL",
+          "GAS",
+          "PEAT"
+        ],
+        "secs": 20
+      },
+      "map": {
+        "focus": [
+          "CHN",
+          "IND"
+        ],
+        "mark": [
+          [
+            39.9,
+            116.4,
+            "Beijing"
+          ],
+          [
+            28.61,
+            77.21,
+            "New Delhi"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/renewables-coal.pic"
+    },
+    {
+      "id": "klm-cancels",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "Some Christmas trips just got harder. How many flights are gone?",
+      "headline": "KLM cancels long flights before Christmas",
+      "summary": "KLM is cancelling 92 long-distance flights in the second half of December: 46 departures and 46 arrivals. The airline does not have enough planes, because some are damaged and spare parts are scarce. KLM says passengers have been contacted and rebooked. It picked routes with several flights a day, so travellers can switch more easily.",
+      "source": "NL Times, ANP",
+      "game": {
+        "type": "guess",
+        "q": "How many long-distance flights did KLM cancel?",
+        "min": 0,
+        "max": 200,
+        "answer": 92,
+        "unit": "flights",
+        "step": 1
+      },
+      "map": {
+        "focus": [
+          "NLD"
         ],
         "mark": [
           [
             52.31,
             4.76,
             "Schiphol"
-          ],
-          [
-            49.01,
-            2.55,
-            "Paris CDG"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/aravel.pic"
+      "pic": "/news/days/2026-12-05/klm-cancels.pic"
     },
     {
-      "id": "road-deaths",
+      "id": "dutch-ai",
       "cat": "NETHERLANDS",
-      "icon": "car",
-      "teaser": "Dutch roads got more dangerous. What is the plan now? True or false!",
-      "headline": "Road deaths at 20-year high, new goal set",
-      "summary": "759 people died on Dutch roads last year, 12 percent more than the year before and the highest number in 20 years. Cyclists were the biggest group. The government now wants at least 5 percent fewer deaths and serious injuries by 2035, compared with 2024. Plans include more speed cameras and a helmet rule for teenagers on electric bikes.",
-      "source": "NL Times, DutchNews",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "Cyclists were the biggest group of road deaths.",
-            "t": true
-          },
-          {
-            "s": "The goal is half as many road deaths by 2035.",
-            "t": false,
-            "why": "The goal is at least 5 percent fewer, compared with 2024."
-          },
-          {
-            "s": "Teenagers on electric bikes will have to wear a helmet.",
-            "t": true
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.09,
-            5.12,
-            "Utrecht"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/road-deaths.pic"
-    },
-    {
-      "id": "gift-cards",
-      "cat": "NETHERLANDS",
-      "icon": "money",
-      "teaser": "Just before Sinterklaas, many gift cards stopped working!",
-      "headline": "Hack makes Dutch gift cards unusable",
-      "summary": "A cyberattack has hit Intersolve, the company behind most Dutch gift cards, right in the busy holiday season. The firm took its systems offline after the break-in on Tuesday evening, so many cards, such as those for bol and VVV, cannot be used for now. It is not clear when they will work again or whether customer data was stolen.",
-      "source": "NL Times",
-      "game": {
-        "type": "quiz",
-        "q": "What share of Dutch gift-card payments runs through Intersolve?",
-        "options": [
-          "About 10 percent",
-          "About 30 percent",
-          "Over 80 percent"
-        ],
-        "answer": 2
-      },
-      "pic": "/news/days/2026-12-04/gift-cards.pic"
-    },
-    {
-      "id": "solar-lawsuit",
-      "cat": "NETHERLANDS",
-      "icon": "energy",
-      "teaser": "Solar panel owners take the state to court. How many homes have panels?",
-      "headline": "Solar owners sue state over end of netting",
-      "summary": "A group of solar panel owners is suing the Dutch state over the end of net metering on 1 January 2027. Net metering lets households subtract the power their panels deliver from what they use. The group, with 170,000 members, says the scheme should have been phased out over six years instead of stopping at once. More than 3.2 million Dutch households have solar panels.",
-      "source": "NL Times",
+      "icon": "chip",
+      "teaser": "Do you chat with a computer? So do lots of Dutch people. How many?",
+      "headline": "More than half of the Dutch now use AI",
+      "summary": "More than half of all Dutch people aged 12 and over used artificial intelligence in the past three months, Statistics Netherlands says. That is 54 percent, up from 41 percent a year ago. Young adults use it most: about eight in ten. Use among people over 65 more than doubled, and most people who don't use it say they simply don't need it.",
+      "source": "NL Times, CBS",
       "game": {
         "type": "guess",
-        "q": "How many Dutch households have solar panels?",
-        "min": 0.5,
-        "max": 8,
-        "answer": 3.2,
-        "unit": "million",
-        "step": 0.1,
-        "decimals": 1
-      },
-      "pic": "/news/days/2026-12-04/solar-lawsuit.pic"
-    },
-    {
-      "id": "social-housing",
-      "cat": "NETHERLANDS",
-      "icon": "house",
-      "teaser": "A couple in a cheap social flat turns out to own a lot of houses. How many?",
-      "headline": "Couple with 22 homes must leave social flat",
-      "summary": "A court in Noord-Holland has ruled that a couple must leave their social housing flat in Zaandam, because they own 22 homes and business property worth about 3.5 million euros. The housing corporation Rochdale took them to court. Social rent homes are meant for people with low incomes, and waiting lists are very long.",
-      "source": "NL Times",
-      "game": {
-        "type": "guess",
-        "q": "How many homes does the couple own?",
-        "min": 1,
-        "max": 60,
-        "answer": 22,
-        "unit": "homes"
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.44,
-            4.83,
-            "Zaandam"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/social-housing.pic"
-    },
-    {
-      "id": "klm-belgrade",
-      "cat": "NETHERLANDS",
-      "icon": "plane",
-      "teaser": "KLM drops a city from its map. Do you know why?",
-      "headline": "KLM stops flying to Belgrade",
-      "summary": "KLM will stop its flights between Amsterdam and Belgrade, the capital of Serbia, from the end of March. The reason is American sanctions on the Serbian oil company NIS, which is mostly owned by the Russian gas giant Gazprom. That makes refuelling in Serbia a problem. KLM has flown the route twice a day since 2021.",
-      "source": "DutchNews",
-      "game": {
-        "type": "quiz",
-        "q": "Why is KLM stopping its Belgrade flights?",
-        "options": [
-          "Sanctions hit fuel",
-          "Too few passengers",
-          "A pilots' strike",
-          "Bad weather"
-        ],
-        "answer": 0
-      },
-      "map": {
-        "focus": [
-          "NLD",
-          "SRB"
-        ],
-        "mark": [
-          [
-            52.31,
-            4.76,
-            "Amsterdam"
-          ],
-          [
-            44.79,
-            20.45,
-            "Belgrade"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/klm-belgrade.pic"
-    },
-    {
-      "id": "icc-sanctions",
-      "cat": "NETHERLANDS",
-      "icon": "law",
-      "teaser": "The Netherlands takes a stand for the court in The Hague. True or false?",
-      "headline": "Dutch vow to fight US sanctions on ICC",
-      "summary": "Foreign minister Tom Berendsen told a meeting of the International Criminal Court's member countries that the Netherlands will work to reverse American sanctions on the court. The United States has put sanctions on 13 of its staff, including the court's president. The court is based in The Hague. Opposition politicians said the government should speak out more strongly.",
-      "source": "DutchNews",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "The International Criminal Court is based in The Hague.",
-            "t": true
-          },
-          {
-            "s": "The Netherlands supports the US sanctions.",
-            "t": false,
-            "why": "It says it will work to reverse them."
-          },
-          {
-            "s": "The US has put sanctions on 13 people who work for the court.",
-            "t": true
-          }
-        ]
+        "q": "What share of Dutch people (12+) used AI recently?",
+        "min": 0,
+        "max": 100,
+        "answer": 54,
+        "unit": "%",
+        "step": 1
       },
       "map": {
         "focus": [
@@ -463,34 +338,20 @@
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/icc-sanctions.pic"
+      "pic": "/news/days/2026-12-05/dutch-ai.pic"
     },
     {
-      "id": "schiermonnikoog",
+      "id": "sint-weather",
       "cat": "NETHERLANDS",
-      "icon": "leaf",
-      "teaser": "Black flags over a nature plan. Catch the Wadden islands!",
-      "headline": "Schiermonnikoog angry over nature plan",
-      "summary": "About 160 people packed a meeting on the Wadden island of Schiermonnikoog on Wednesday to protest against a nature protection plan. The plan from the national water agency Rijkswaterstaat could close parts of the island to the public. Islanders have hung black flags, and the local council is unanimously against closing areas in advance. A final plan is due in 2028.",
-      "source": "DutchNews",
+      "icon": "snow",
+      "teaser": "Tonight is a big night for Dutch children. What will they unwrap?",
+      "headline": "Dry and cold for Sinterklaas evening",
+      "summary": "Tonight is Sinterklaas evening in the Netherlands, when many families swap presents and funny poems. The weather should stay dry, but it will be cold, so put on a warm coat to look for the mysterious gift sack at the door. This weekend is also the start of Hanukkah, the Jewish festival of lights, which began on Friday evening.",
+      "source": "NL Times",
       "game": {
-        "type": "catch",
-        "q": "Catch the Wadden islands, like Schiermonnikoog!",
-        "good": [
-          "TEXEL",
-          "VLIELAND",
-          "TERSCHELLING",
-          "AMELAND",
-          "ROTTUMEROOG"
-        ],
-        "bad": [
-          "URK",
-          "MARKEN",
-          "CURACAO",
-          "MALLORCA",
-          "SICILY"
-        ],
-        "secs": 25
+        "type": "scramble",
+        "q": "What do families swap on Sinterklaas evening?",
+        "word": "PRESENTS"
       },
       "map": {
         "focus": [
@@ -498,30 +359,243 @@
         ],
         "mark": [
           [
-            53.48,
-            6.17,
-            "Schiermonnikoog"
+            52.1,
+            5.18,
+            "De Bilt"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/schiermonnikoog.pic"
+      "pic": "/news/days/2026-12-05/sint-weather.pic"
     },
     {
-      "id": "asml-letter",
-      "cat": "TECH",
-      "icon": "chip",
-      "teaser": "Dutch MPs write to Washington to protect a chip giant. Where is it based?",
-      "headline": "Dutch MPs ask US to drop law that hurts ASML",
-      "summary": "Members of the Dutch parliament have sent a letter to the American Congress, asking it not to pass a law called the Match Act. The law would tighten limits on selling chipmaking machines to China, and also apply them to companies in allied countries. Analysts think it could cut the sales of the Dutch chip machine maker ASML by about a tenth in 2028.",
-      "source": "NL Times, RTL",
+      "id": "district-heating",
+      "cat": "NETHERLANDS",
+      "icon": "house",
+      "teaser": "Heat from pipes under the street is getting pricier. How many homes are affected?",
+      "headline": "District heating may cost far more in 2027",
+      "summary": "The energy watchdog ACM set the highest prices that district heating companies may charge in 2027. An average home could pay up to 534 euros more, nearly 29 percent extra. About 700,000 households use this kind of heating and cannot switch supplier. The main reason is higher gas prices. Companies are allowed to charge less than the maximum.",
+      "source": "NL Times, ANP",
       "game": {
         "type": "quiz",
-        "q": "In which town is ASML based?",
+        "q": "About how many Dutch homes use district heating?",
         "options": [
-          "Delft",
+          "7,000",
+          "70,000",
+          "700,000",
+          "7 million"
+        ],
+        "answer": 2
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.08,
+            4.31,
+            "The Hague"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/district-heating.pic"
+    },
+    {
+      "id": "amsterdam-bnb",
+      "cat": "NETHERLANDS",
+      "icon": "building",
+      "teaser": "A judge has a surprise for Amsterdam's bed and breakfasts. True or false?",
+      "headline": "Court says Amsterdam must allow more B&Bs",
+      "summary": "A court in Amsterdam overturned the city's decision to cut the number of bed and breakfast permits per neighbourhood by 30 percent. The judges said the city had not shown that its older rules were failing. A study that was supposed to prove it was never done. The city now has to go back to the old limits, but it plans a new attempt in 2028.",
+      "source": "NL Times, AT5",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Amsterdam wanted 30 percent fewer B&B permits per area.",
+            "t": true
+          },
+          {
+            "s": "The court agreed with the city's cut.",
+            "t": false,
+            "why": "The court overturned it."
+          },
+          {
+            "s": "A planned study on B&Bs was never done.",
+            "t": true
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.37,
+            4.9,
+            "Amsterdam"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/amsterdam-bnb.pic"
+    },
+    {
+      "id": "defence-industry",
+      "cat": "NETHERLANDS",
+      "icon": "chart",
+      "teaser": "One Dutch industry could more than double. How big could it get?",
+      "headline": "Dutch defence industry set to double",
+      "summary": "The bank ING expects the Dutch defence industry to grow from about 5.3 billion euros in sales this year to about 12 billion by 2035. Military exports rose by 30 percent in the first eight months of this year. The main reason is the NATO deal to spend much more on defence. ING warns of risks, such as a shortage of workers.",
+      "source": "NL Times, ANP",
+      "game": {
+        "type": "quiz",
+        "q": "How big could the industry be by 2035, says ING?",
+        "options": [
+          "2 billion euros",
+          "5 billion euros",
+          "12 billion euros",
+          "50 billion euros"
+        ],
+        "answer": 2
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.37,
+            4.9,
+            "Amsterdam"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/defence-industry.pic"
+    },
+    {
+      "id": "rail-sabotage",
+      "cat": "NETHERLANDS",
+      "icon": "train",
+      "teaser": "Police are untangling a railway mystery. Put the events in order!",
+      "headline": "Third suspect in rail sabotage case",
+      "summary": "Prosecutors say a couple from De Wolden in Drenthe told others how to disrupt railway lines with iron bars. The sabotage hit dozens of places, mostly in the east of the country, on Budget Day in September. The couple were arrested in November and released, but remain suspects. A third suspect, a man from Deurne, was arrested this week.",
+      "source": "NL Times, De Stentor",
+      "game": {
+        "type": "order",
+        "q": "Put the events in the right order.",
+        "items": [
+          "Sabotage on Budget Day",
+          "Couple arrested",
+          "Third suspect arrested"
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.67,
+            6.4,
+            "De Wolden"
+          ],
+          [
+            51.46,
+            5.79,
+            "Deurne"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/rail-sabotage.pic"
+    },
+    {
+      "id": "tilburg-fires",
+      "cat": "NETHERLANDS",
+      "icon": "fire",
+      "teaser": "A night of fires in a Brabant city ends with an arrest. True or false?",
+      "headline": "Arrest after fires at Tilburg station",
+      "summary": "Police in Tilburg arrested a 36 year old man from the city after a series of fires. A supermarket at the central station was badly damaged, and bins were set alight. Early in the morning, cars were set on fire in Javastraat. Police say they stopped him before he could damage the city's slavery memorial. Nobody has been convicted yet.",
+      "source": "NL Times, Omroep Brabant",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "The fires were in the city of Tilburg.",
+            "t": true
+          },
+          {
+            "s": "A shop at the central station was damaged.",
+            "t": true
+          },
+          {
+            "s": "The man was arrested in Rotterdam.",
+            "t": false,
+            "why": "He was arrested in Tilburg."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            51.56,
+            5.08,
+            "Tilburg"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/tilburg-fires.pic"
+    },
+    {
+      "id": "nvidia-delay",
+      "cat": "TECH",
+      "icon": "chip",
+      "teaser": "The world's best-known chip company missed a deadline. How far did its shares fall?",
+      "headline": "Nvidia misses deadline, shares fall",
+      "summary": "Chip giant Nvidia said it could not hand in its quarterly report to the American market watchdog on time and asked for more time. It said it had found serious weaknesses in how it checks its own accounts. Its board is also looking into matters involving top managers. Nvidia's shares fell about 8 percent on Friday.",
+      "source": "CNBC, Bloomberg, Reuters",
+      "game": {
+        "type": "guess",
+        "q": "About how much did Nvidia's shares fall on Friday?",
+        "min": 0,
+        "max": 30,
+        "answer": 8,
+        "unit": "%",
+        "step": 1
+      },
+      "map": {
+        "focus": [
+          "USA"
+        ],
+        "mark": [
+          [
+            37.37,
+            -121.96,
+            "Santa Clara"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-05/nvidia-delay.pic"
+    },
+    {
+      "id": "asml-jobs",
+      "cat": "TECH",
+      "icon": "chip",
+      "teaser": "A chip-machine champion cuts fewer jobs than feared. Where is it?",
+      "headline": "ASML cuts fewer jobs than feared",
+      "summary": "Chip-machine maker ASML says 441 jobs will go in its technology department, fewer than many had expected. Early this year the company announced it would cut about 1,700 jobs, mostly managers, in the Netherlands and the United States. ASML makes the machines that print the tiniest chips in the world. Unions stopped their talks with the company in November.",
+      "source": "NL Times, Bloomberg",
+      "game": {
+        "type": "quiz",
+        "q": "In which Dutch town is ASML based?",
+        "options": [
+          "Eindhoven",
           "Veldhoven",
-          "Groningen",
-          "Arnhem"
+          "Delft",
+          "Enschede"
         ],
         "answer": 1
       },
@@ -537,23 +611,33 @@
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/asml-letter.pic"
+      "pic": "/news/days/2026-12-05/asml-jobs.pic"
     },
     {
-      "id": "amazon-rockets",
+      "id": "youtube-ai-music",
       "cat": "TECH",
-      "icon": "rocket",
-      "teaser": "Amazon goes shopping for rockets. How many launches did it buy?",
-      "headline": "Amazon books 120 rocket launches",
-      "summary": "Amazon has bought 120 launches on Blue Origin's New Glenn rockets for its satellite internet network, Amazon Leo, which used to be called Project Kuiper. Together they should carry about 5,000 satellites into space, starting in 2029. The rockets will fly from Cape Canaveral in Florida. Amazon Leo is a rival to SpaceX's Starlink.",
-      "source": "Space.com, CNBC",
+      "icon": "music",
+      "teaser": "Robot singers are losing out on YouTube. Do you know why?",
+      "headline": "YouTube stops paying for fully AI songs",
+      "summary": "YouTube will stop paying subscription money for songs made entirely by artificial intelligence. It says a flood of low-effort AI music was taking money away from human artists. YouTube is also starting a tool that helps artists find AI songs that copy their voice and ask for them to be taken down. The boss of YouTube, Neal Mohan, announced the change.",
+      "source": "FT, Variety, Billboard",
       "game": {
-        "type": "guess",
-        "q": "How many New Glenn launches did Amazon book?",
-        "min": 10,
-        "max": 300,
-        "answer": 120,
-        "unit": "launches"
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "YouTube will stop paying subscription money for fully AI songs.",
+            "t": true
+          },
+          {
+            "s": "Artists get a tool to find AI copies of their voice.",
+            "t": true
+          },
+          {
+            "s": "YouTube banned all music made with computers.",
+            "t": false,
+            "why": "Only songs made entirely by AI lose subscription pay."
+          }
+        ]
       },
       "map": {
         "focus": [
@@ -561,127 +645,75 @@
         ],
         "mark": [
           [
-            28.47,
-            -80.54,
-            "Cape Canaveral"
+            37.63,
+            -122.43,
+            "San Bruno"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-04/amazon-rockets.pic"
-    },
-    {
-      "id": "mistral-crash",
-      "cat": "TECH",
-      "icon": "car",
-      "teaser": "A French AI crashes cars without breaking a single one. Spell its science!",
-      "headline": "French AI crashes cars in seconds",
-      "summary": "The French AI company Mistral has shown its first model that works with physics instead of language. It predicts how a car crumples in a head-on crash in seconds, while a normal computer simulation can take hours. It learned from more than 40,000 simulated crashes. Carmaker Stellantis is testing it, but it does not replace real crash tests.",
-      "source": "The Decoder, Semafor",
-      "game": {
-        "type": "scramble",
-        "q": "Mistral's new model works with this science, not language",
-        "word": "PHYSICS"
-      },
-      "pic": "/news/days/2026-12-04/mistral-crash.pic"
+      "pic": "/news/days/2026-12-05/youtube-ai-music.pic"
     }
   ],
   "learn": [
     {
-      "id": "iss-orbit",
-      "cat": "LEARN",
-      "icon": "space",
-      "title": "Sixteen sunrises a day",
-      "teaser": "Rockets are in the news. How fast does the space station go round the Earth?",
-      "fact": "The International Space Station flies about 400 kilometres above us at around 28,000 kilometres an hour. It goes once round the whole Earth in about 90 minutes, so the astronauts on board see about 16 sunrises and 16 sunsets every day.",
-      "game": {
-        "type": "guess",
-        "q": "How many minutes does one trip round the Earth take?",
-        "min": 10,
-        "max": 300,
-        "answer": 90,
-        "unit": "minutes"
-      },
-      "pic": "/news/days/2026-12-04/iss-orbit.pic"
-    },
-    {
-      "id": "el-nino-name",
-      "cat": "LEARN",
-      "icon": "water",
-      "title": "Why it's called El Nino",
-      "teaser": "Today's big weather pattern has a surprising name!",
-      "fact": "El Nino is Spanish for the little boy, meaning the Christ child. Fishermen in Peru gave it that name centuries ago, because the warm water that spoiled their fishing often arrived around Christmas. Its cool opposite is called La Nina, the little girl.",
-      "game": {
-        "type": "quiz",
-        "q": "What does El Nino mean?",
-        "options": [
-          "The big wave",
-          "The little boy",
-          "The warm wind",
-          "The red sea"
-        ],
-        "answer": 1
-      },
-      "map": {
-        "focus": [
-          "PER",
-          "ECU"
-        ],
-        "mark": [
-          [
-            -12.05,
-            -77.04,
-            "Lima"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/el-nino-name.pic"
-    },
-    {
-      "id": "schier-name",
+      "id": "learn-santa",
       "cat": "LEARN",
       "icon": "book",
-      "title": "The island of grey monks",
-      "teaser": "Schiermonnikoog is in the news. Its long name tells a story!",
-      "fact": "Schiermonnikoog means island of the grey monks. Schier is an old Dutch word for grey, monnik means monk, and oog means island. Monks from a monastery in Friesland, who wore grey robes, once owned the island. Today visitors may not bring their own car: only islanders can drive there.",
+      "title": "Santa came from Holland",
+      "teaser": "Where does the name Santa Claus come from?",
+      "fact": "The name Santa Claus comes from the Dutch Sinterklaas. Dutch settlers brought the feast of Saint Nicholas to New Amsterdam, the city we now call New York. Over time, Sinterklaas turned into the American Santa Claus, who arrives at Christmas instead of on the fifth of December.",
       "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "Schier is an old Dutch word for grey.",
-            "t": true
-          },
-          {
-            "s": "Oog means mountain.",
-            "t": false,
-            "why": "Here oog means island."
-          },
-          {
-            "s": "Visitors can bring their own car to the island.",
-            "t": false,
-            "why": "Only islanders may drive cars there."
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "NLD"
+        "type": "quiz",
+        "q": "New Amsterdam is now called...",
+        "options": [
+          "Boston",
+          "New York",
+          "Amsterdam North",
+          "New Orleans"
         ],
-        "mark": [
-          [
-            53.48,
-            6.17,
-            "Schiermonnikoog"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-04/schier-name.pic"
+        "answer": 1
+      }
+    },
+    {
+      "id": "learn-snowflake",
+      "cat": "LEARN",
+      "icon": "snow",
+      "title": "Every snowflake has six sides",
+      "teaser": "Look closely at a snowflake. How many arms does it have?",
+      "fact": "Snowflakes almost always have six arms or six sides. That is because water molecules link up in a six-sided pattern when they freeze. Every flake still looks a little different, because each one takes its own path through the cloud, through different temperatures and amounts of moisture.",
+      "game": {
+        "type": "guess",
+        "q": "How many arms does a snowflake have?",
+        "min": 2,
+        "max": 12,
+        "answer": 6,
+        "unit": "arms",
+        "step": 1
+      }
+    },
+    {
+      "id": "learn-venus",
+      "cat": "LEARN",
+      "icon": "space",
+      "title": "A day on Venus outlasts its year",
+      "teaser": "On one planet, a day is longer than a year. Which one?",
+      "fact": "Venus spins very slowly. One turn takes about 243 Earth days, while one trip around the Sun takes only about 225 Earth days. So a day on Venus is longer than its year. It also spins backwards compared with most planets, so there the Sun rises in the west.",
+      "game": {
+        "type": "guess",
+        "q": "How many Earth days does one spin of Venus take?",
+        "min": 1,
+        "max": 400,
+        "answer": 243,
+        "unit": "days",
+        "step": 1
+      }
     }
   ],
   "game": {
-    "name": "Launch Window",
-    "icon": "rocket",
-    "how": "Tap to hop your rocket up through the satellite lanes. Tilt to dodge. Reach orbit!",
-    "file": "/news/days/2026-12-04.js",
-    "pic": "/news/days/2026-12-04/game.pic"
+    "name": "Gift Tower",
+    "icon": "game",
+    "how": "Tap to drop each present on the pile. Overhang falls off: aim well!",
+    "file": "/news/days/2026-12-05.js",
+    "pic": "/news/days/2026-12-05/game.pic"
   }
 }
