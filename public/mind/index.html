@@ -315,12 +315,13 @@ try{const p=JSON.parse(localStorage.getItem(LP)||'null');if(p)PRO=cleanP(p)}catc
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(E))}catch(e){}};
 const status=t=>{$('#st').textContent=t};
 const SITE=!!document.querySelector('meta[name=mm-site]');
-const storeNote=()=>SITE?'Saved on this device only, never sent to a server. Copy your answers now and then as a backup.':inAccount?'Saved privately to your Claude account. Only you can read it.':'Saved in this browser only.';
+const UA=navigator.userAgent,DEV=/iPhone|iPod|Android.*Mobile|Mobile/i.test(UA)?'your phone':/iPad|Android/i.test(UA)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?'your tablet':'this computer';
+const storeNote=()=>SITE?`Your answers stay on ${DEV}, never sent to a server. Copy them now and then as a backup.`:inAccount?'Saved privately to your Claude account. Only you can read it.':'Saved in this browser only.';
 if(SITE){
  $('#h-ios1').innerHTML='Open <b>error.blue/mind</b> in <b>Safari</b>.';
  $('#h-and1').innerHTML='Open <b>error.blue/mind</b> in <b>Chrome</b>.';
  $('#h-pc1').remove();$('#h-or').textContent='In';
- $('#h-priv').textContent='Your answers stay on this device. They are never sent to the error.blue server.';
+ $('#h-priv').textContent=`Your answers stay on ${DEV}. They are never sent to the error.blue server.`;
  $('#h-home').hidden=false}
 function cleanDay(d){if(!d||!isKey(String(d.date)))return null;const o={date:String(d.date),t:{},note:String(d.note||'').slice(0,280),ts:Number(d.ts)||0};
  S.forEach(m=>{const v=num(d[m.k]);if(v)o[m.k]=v});for(const i in (d.t||{})){if(I[i]){const v=num(d.t[i]);if(v)o.t[i]=v}}return o}
@@ -502,7 +503,7 @@ const WEL=[
  {h:'Hi! I’m your mind buddy.',p:'Every day I ask you a few easy questions. Bit by bit, we draw a map of how your mind works.',art:()=>buddySVG(OB.p.color,OB.p.shape,5)},
  {h:'One minute a day',p:'Tap a face for how you feel, rate 4 short statements about yourself, and you’re done.',art:facesArt},
  {h:'Watch your map grow',p:'Every answer adds a point. After about two weeks you’ll see how you think, what lifts you up and what drains you.',art:()=>miniMap([.8,.55,.3,.75,.45,.35,.7,.85,.6,.4,.3])},
- {h:'Just for you',p:(SITE?'Your answers stay on this device.':'Your answers stay private to your Claude account.')+' Think of it as a mirror for reflection, not a medical diagnosis.',art:lockArt}];
+ {h:'Just for you',p:(SITE?`Your answers stay on ${DEV}.`:'Your answers stay private to your Claude account.')+' Think of it as a mirror for reflection, not a medical diagnosis.',art:lockArt}];
 const SET=['name','buddy','age','sleep','act','rhythm','base','goals'];
 function screens(){const w=WEL.map((_,i)=>({t:'wel',i}));if(OB.mode==='tour')return w;const s=SET.map(k=>({t:'set',k}));return OB.mode==='edit'?s:[...w,...s,{t:'done'}]}
 function setStep(k){const p=OB.p,b=lv=>`<div class="art sm" id="obbud">${buddySVG(p.color,p.shape,lv)}</div>`;
