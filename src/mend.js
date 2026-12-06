@@ -18,6 +18,9 @@
 //   GET    /api/mend/reminder.ics?t=HH:MM          the same reminder as a daily calendar event
 //   mendCron (the cron in wrangler.jsonc, :07 and :37): sends once a day when the phone's local time has passed t,
 //   unless the check-up is done (told by /done, or in the cloud copy of the phone's code). The text is neutral.
+//   POST   /api/mend/train   {data, day, tz, scores} -> {ok, training: {focus, drills: [{area, title, why, steps, min, tool}]}}
+//          today's training (Workers AI): three drills for the weakest life areas, progressing from earlier drills.
+//          3 a day per code.
 // D1: mend_user (k, at, data), mend_use (day, k, n), mend_push (endpoint, k, p256dh, auth, t, tz, last, created).
 
 const SMART = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -131,6 +134,10 @@ function context(d, day, tz, letters) {
     return `${k}: "${one(r.title, 90)}". Tips: ${arr(r.tips).map((t) => one(t && t.t, 70)).join("; ")}. Asked: ${arr(r.questions).map((q) => one(q, 200)).join(" | ")}`;
   }).join("\n") : "(none: this is the first report)");
 
+  const tr = obj(d.train);
+  const tk = days.filter((k) => tr[k]).slice(0, 7);
+  L.push("", "TRAINING DRILLS, LAST 7 DAYS (newest first):", tk.length ? tk.map((k) => `${k}: ` + arr(obj(tr[k]).drills).map((x) => `[${x && x.done ? "done" : "not done"}] ${one(x && x.area, 12)}: ${one(x && x.title, 70)}${x && x.note ? ` (their note: "${one(x.note, 200)}")` : ""}`).join("; ")).join("\n") : "(none yet)");
+
   if (letters) {
     const j = arr(d.journal).filter((x) => x && x.text).slice(0, 4);
     if (j.length) L.push("", "THEIR MOST RECENT UNSENT LETTERS AND MESSAGES TO THE EX (private, never sent):", j.map((x) => `${dayOf(x.t)}: "${one(x.text, 700)}"`).join("\n"));
@@ -196,6 +203,48 @@ async function aiReport(env, text, model) {
   const parsed = out && typeof out === "object" ? out : firstJson(String(out || ""));
   if (!parsed || typeof parsed.reflection !== "string" || !parsed.reflection.trim()) throw new Error("no report in the answer");
   return cleanReport(parsed);
+}
+
+// ------------------------------------------------------------------ the daily training
+const AREAS = ["sleep", "body", "people", "letgo", "mind", "growth"];
+const TOOLS = ["breathe", "write", "wait", "reach"];
+const TRAIN_SYSTEM = `You are the coach in Mend, a private app for one person going through heartbreak and loneliness. You make today's training: three short exercises ("drills") that train the life skills they most need right now, based on their check-ups, feelings, urges, scores and how their earlier drills went.
+
+Areas: sleep, body (food, moving, basic care), people (connection, loneliness), letgo (letting go of the ex: not checking, not texting, grieving), mind (thoughts and feelings), growth (their own life, meaning, plans).
+
+Rules:
+- At least one drill for their weakest area, never more than two in the same area.
+- Every drill is concrete, doable today, small enough to really do, and a little challenging. Use their own situation and words.
+- Progress like a good trainer: look at the earlier drills. Done and went well: the next step is a bit harder. Skipped: make it easier or try a different angle. Don't repeat a drill from the last 3 days.
+- "why" is one sentence that points to their own data (a day, a number, something they wrote).
+- Never suggest contacting the ex or checking on them. No medical advice.
+- "tool" is "breathe", "write", "wait" or "reach" when the drill uses that part of the app (breathing exercise, unsent letter or remember-why list, urge timer, message to a friend), otherwise "".
+- If anything suggests they might harm themselves, the first drill is about reaching a person or a helpline today.
+- Speak to them as "you", plain warm English (another language only if their entries clearly are).
+
+Answer with one JSON object only, no other text:
+{"focus":"one sentence: today's main focus","drills":[{"area":"sleep","title":"at most 6 words","why":"one sentence","steps":["2 to 4 short steps"],"min":10,"tool":""}]}`;
+function cleanTrain(p) {
+  const drills = arr(p.drills).slice(0, 4).map((x) => ({
+    area: AREAS.includes(x && x.area) ? x.area : "mind",
+    title: one(x && x.title, 70) || "One small step",
+    why: one(x && x.why, 280),
+    steps: arr(x && x.steps).map((q) => one(q, 200)).filter(Boolean).slice(0, 5),
+    min: Math.max(1, Math.min(60, Math.round(Number(x && x.min) || 10))),
+    tool: TOOLS.includes(x && x.tool) ? x.tool : "",
+  })).filter((x) => x.steps.length);
+  if (!drills.length) throw new Error("no drills in the answer");
+  return { focus: one(p.focus, 240), drills };
+}
+async function aiTrain(env, text, model) {
+  const r = await env.AI.run(model, {
+    messages: [{ role: "system", content: TRAIN_SYSTEM }, { role: "user", content: text + "\n\nMake today's training now, as the JSON object." }],
+    max_tokens: 1200, temperature: 0.7,
+  });
+  const out = r?.response;
+  const parsed = out && typeof out === "object" ? out : firstJson(String(out || ""));
+  if (!parsed) throw new Error("no training in the answer");
+  return cleanTrain(parsed);
 }
 
 // ------------------------------------------------------------------ the daily reminder
@@ -362,6 +411,32 @@ export async function handleMend(request, env, url, push) {
     if (res.profile.length) { data.profile = res.profile; data.profileAt = now; }
     await store(env, k, data);
     return json({ ok: true, report, profile: data.profile || [], profileAt: data.profileAt || 0, left: PER_CODE - mine - 1 });
+  }
+  if (path === "/api/mend/train") {
+    if (method !== "POST") return json({ error: "use POST" }, 405);
+    const b = await readBody();
+    if (b.tooBig) return json({ error: "Too much to store in one go." }, 413);
+    const data = obj(b.data);
+    const day = DAY_RE.test(String(b.day || "")) ? String(b.day) : new Date().toISOString().slice(0, 10);
+    const tz = Math.max(-840, Math.min(840, Number(b.tz) || 0));
+    await store(env, k, data);
+    if (!env.AI) return json({ error: "There's no AI on this site." }, 503);
+    const today = new Date().toISOString().slice(0, 10), me = "t:" + k.slice(0, 16);
+    let all = 0, mine = 0;
+    const rows = await env.DB.prepare(`SELECT k, n FROM mend_use WHERE day = ? AND k IN ('tall', ?)`).bind(today, me).all();
+    for (const r of rows.results || []) { if (r.k === "tall") all = r.n; else mine = r.n; }
+    if (mine >= PER_CODE) return json({ error: "That's today's 3 trainings. A new one tomorrow." }, 429);
+    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mend has made all its trainings for today. Try tomorrow." }, 429);
+    const sc = obj(b.scores);
+    const scl = AREAS.map((a) => `${a}: ${sc[a] === null || sc[a] === undefined || !Number.isFinite(Number(sc[a])) ? "no data" : Math.round(Number(sc[a]))}`).join(", ");
+    const text = context(data, day, tz, false) + `\n\nSCORES THIS WEEK (0-100, from their check-ups and logs; lower = needs more training): ${scl}`;
+    let res = null, why = "";
+    try { res = await aiTrain(env, text, env.MEND_MODEL || SMART); } catch (e) { why = String(e?.message || e); }
+    if (!res) { try { res = await aiTrain(env, text, QUICK); } catch (e) { why = String(e?.message || e); } }
+    if (!res) return json({ error: "The training couldn't be made just now. Here's one from Mend's own drills instead.", why: why.slice(0, 120) }, 502);
+    const add = env.DB.prepare(`INSERT INTO mend_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1`);
+    await env.DB.batch([add.bind(today, "tall"), add.bind(today, me)]);
+    return json({ ok: true, training: res, left: PER_CODE - mine - 1 });
   }
   return json({ error: "not found" }, 404);
 }

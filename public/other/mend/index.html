@@ -186,7 +186,7 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
     </div>
     <div class="card" id="actsCard">
       <h3>Small kind things today</h3>
-      <p class="sub">Each one fills a crack with gold, like kintsugi: pottery mended so the breaks become part of its beauty. The check-up, breathing, writing, waiting out an urge and reaching out count too.</p>
+      <p class="sub">Each one fills a crack with gold, like kintsugi: pottery mended so the breaks become part of its beauty. The check-up, training drills, breathing, writing, waiting out an urge and reaching out count too.</p>
       <ul class="acts" id="acts" style="margin-top:8px"></ul>
     </div>
     <div class="card">
@@ -293,29 +293,63 @@ input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
 </div>
 </section>
 
-<section class="view" id="v-breathe">
+<section class="view" id="v-train">
 <style>
-.orbbox{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:min(400px,82vw);margin:0 auto;width:100%}
+.orbbox{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:min(300px,70vw);margin:8px auto 0;width:100%}
 .orbbox::before{content:"";position:absolute;inset:4%;border-radius:50%;border:1.5px dashed var(--line)}
 .orb{position:absolute;inset:4%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#d1566d,#8e2137 55%,#4f0e1b);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--seam) 70%,transparent);transform:scale(.55);transition:transform 1.2s ease-in-out}
+html.blue .orb{background:radial-gradient(circle at 38% 32%,#6f9bff,#1d47b8 55%,#0b1d5c)}
 .otx{position:relative;text-align:center;color:#fff7f3;display:grid;gap:2px}
-.otx b{font:400 30px/1.1 "Instrument Serif",Georgia,serif}
+.otx b{font:400 28px/1.1 "Instrument Serif",Georgia,serif}
 .otx span{font-size:22px;font-variant-numeric:tabular-nums;min-height:1.4em}
 .five li{display:grid;grid-template-columns:2.2ch minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
 .five li:last-child{border-bottom:0}
 .five b{font:400 34px/1 "Instrument Serif",Georgia,serif;color:var(--acc)}
+.wheel{position:relative;height:clamp(270px,72vw,340px);margin-top:4px}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wheel text{font:600 13px Figtree,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.wheel text.v{font-weight:500;fill:var(--mute)}
+.ar{display:grid;grid-template-columns:6.2em minmax(0,1fr) 2.2em auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.ar .bar{height:10px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.ar .bar i{display:block;height:100%;border-radius:6px;background:var(--seam)}
+.ar b{text-align:right;font-variant-numeric:tabular-nums}
+.ar .lv{font-size:13px;color:var(--mute);white-space:nowrap}
+.focus{font:400 22px/1.3 "Instrument Serif",Georgia,serif;margin-top:6px}
+.dr{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.dr.done{opacity:.72}
+.dr .tag{font-size:13px;font-weight:600;color:var(--acc)}
+.dr h4{font:400 24px/1.15 "Instrument Serif",Georgia,serif;margin:0}
+.dr .why{font-size:15px;color:var(--mute)}
+.dr ol{list-style:decimal;padding-left:1.3em;display:grid;gap:4px}
+.dn{display:grid;gap:8px}
 </style>
 <div class="wrap">
-  <div class="head"><h2>Breathe</h2><p class="sub">Slow breathing with a longer out-breath helps your body calm down. Follow the circle.</p></div>
+  <div class="head"><h2>Training</h2><p class="sub">Small daily drills that train what you need most right now, picked from your check-ups and logs. A little stronger every day.</p></div>
   <div class="two">
     <div class="sv">
-      <div class="orbbox"><div class="orb" id="orb"></div><div class="otx"><b id="ph">Ready when you are</b><span id="phc"></span></div></div>
+      <div class="card">
+        <h3>Your life this week</h3>
+        <p class="sub">From your check-ups and logs, 0 to 100. The dashed line is the week before.</p>
+        <div class="wheel" id="wheelBox"><svg id="wheel" role="img" aria-label="Your six life areas this week"></svg></div>
+        <div id="areas"></div>
+        <p class="sub" style="margin-top:6px">Each drill you finish earns points in its area. A new level every 60 points.</p>
+      </div>
+      <div class="card" id="trCard">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><h3>Today's training</h3><span class="sub" id="trStreak"></span></div>
+        <p class="focus" id="trFocus"></p>
+        <div class="sv" id="trList" style="gap:12px;margin-top:12px"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" id="trAI" hidden>Make it personal</button><button class="lnk" type="button" id="trNew">New drills</button></div>
+        <p class="sub" id="trMsg" aria-live="polite"></p>
+      </div>
     </div>
     <div class="sv">
-      <div class="card sv">
-        <div><h3>Rhythm</h3><div class="chips" id="pat" style="margin-top:8px"></div><p class="sub" id="patD" style="margin-top:8px"></p></div>
-        <div><h3>How long</h3><div class="chips" id="dur" style="margin-top:8px"></div></div>
-        <div class="row"><button class="btn pri" type="button" id="bGo">Start</button><span class="sub" id="bLeft"></span></div>
+      <div class="card" id="breathing">
+        <h3>Breathing</h3>
+        <p class="sub">A longer out-breath calms your body. Follow the circle.</p>
+        <div class="orbbox"><div class="orb" id="orb"></div><div class="otx"><b id="ph">Ready</b><span id="phc"></span></div></div>
+        <div class="chips" id="pat" style="margin-top:10px"></div><p class="sub" id="patD" style="margin-top:8px"></p>
+        <div class="chips" id="dur" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:12px"><button class="btn pri" type="button" id="bGo">Start</button><span class="sub" id="bLeft"></span></div>
       </div>
       <div class="card">
         <h3>When thoughts spiral</h3>
@@ -541,7 +575,7 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 </style>
 <nav class="tabs" aria-label="Sections"><div class="in">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/><path d="M12 7.3l-1.4 4 2.2 2-1.2 3"/></svg>Today</a>
-  <a href="#breathe" data-v="breathe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg>Breathe</a>
+  <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M15 5h3v3"/></svg>Train</a>
   <a href="#write" data-v="write"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L18.5 8.5l-3-3L5 16l-1 4z"/><path d="M13.5 7.5l3 3"/></svg>Write</a>
   <a href="#wait" data-v="wait"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/></svg>Wait</a>
   <a href="#reach" data-v="reach"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.6 14.2A5 5 0 0 1 21 19"/></svg>Reach out</a>
@@ -555,7 +589,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const K='mend.v1',API='/api/mend';
 const ONSITE=/(^|\.)error\.blue$|workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 let S={};
-const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||'';S.moodLog=S.moodLog||[];S.urgeLog=S.urgeLog||[];S.lastBackup=S.lastBackup||0;S.checkups=S.checkups||{};S.answers=S.answers||[];S.reports=S.reports||{};S.profile=S.profile||[];S.profileAt=S.profileAt||0;S.cloud=Object.assign({on:false,code:'',letters:true,at:0},S.cloud||{});S.remind=Object.assign({on:false,t:'21:00'},S.remind||{})};
+const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||'';S.moodLog=S.moodLog||[];S.urgeLog=S.urgeLog||[];S.lastBackup=S.lastBackup||0;S.checkups=S.checkups||{};S.answers=S.answers||[];S.reports=S.reports||{};S.profile=S.profile||[];S.profileAt=S.profileAt||0;S.cloud=Object.assign({on:false,code:'',letters:true,at:0},S.cloud||{});S.remind=Object.assign({on:false,t:'21:00'},S.remind||{});S.train=S.train||{};S.xp=S.xp||{}};
 try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
 fresh();
 const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -678,7 +712,7 @@ const H3=(()=>{
  theme();
  return{set(n){n=Math.max(0,Math.min(8,n));if(n===nOn)return;const first=nOn<0;for(let i=0;i<8;i++){const want=i<n;if(want&&!on[i])ign[i]=first?-99:t;on[i]=want}if(!first&&n>nOn)throb(.025);nOn=n;wake()},wake}
 })();
-const mended=()=>{const t=T();return Math.min(8,t.acts.length+(t.breath?1:0)+(t.wrote?1:0)+(t.urge?1:0)+(t.reach?1:0)+(S.checkups[today()]?1:0))};
+const mended=()=>{const t=T();return Math.min(8,t.acts.length+(t.breath?1:0)+(t.train?1:0)+(t.wrote?1:0)+(t.urge?1:0)+(t.reach?1:0)+(S.checkups[today()]?1:0))};
 function drawHeart(){const n=mended();H3.set(n);$('#seamN').textContent=n+' of 8';$('#seamL').textContent=n>=8?'Fully mended today. Well done.':'cracks turned gold today'}
 
 /* days since */
@@ -822,7 +856,7 @@ const orb=$('#orb');
 chipset($('#pat'),Object.entries(PATS).map(([k,v])=>[k,v.l]),pat,v=>{pat=v;$('#patD').textContent=PATS[v].d});
 $('#patD').textContent=PATS[pat].d;
 chipset($('#dur'),[[1,'1 min'],[2,'2 min'],[5,'5 min']],mins,v=>{mins=+v});
-function bStop(done){clearTimeout(bt);clearInterval(bi);bt=null;orb.style.transitionDuration='1.2s';orb.style.transform='scale(.55)';$('#ph').textContent=done?'Well done':'Ready when you are';$('#phc').textContent=done?'A little calmer':'';$('#bGo').textContent=done?'Again':'Start';$('#bLeft').textContent='';if(done){T().breath++;save();drawHeart();drawJ()}}
+function bStop(done){clearTimeout(bt);clearInterval(bi);bt=null;orb.style.transitionDuration='1.2s';orb.style.transform='scale(.55)';$('#ph').textContent=done?'Well done':'Ready';$('#phc').textContent=done?'A little calmer':'';$('#bGo').textContent=done?'Again':'Start';$('#bLeft').textContent='';if(done){T().breath++;save();drawHeart();drawJ();markTool('breathe')}}
 function step(i){const seq=PATS[pat].s,n=seq.length;if(i%n===0&&i>0&&Date.now()>=bEnd){bStop(true);return}
  const ph=seq[i%n],k=ph[0],sec=ph[1];orb.style.transitionDuration=sec+'s';if(k==='in')orb.style.transform='scale(1)';if(k==='out')orb.style.transform='scale(.55)';
  $('#ph').textContent=k==='in'?'Breathe in':k==='out'?'Breathe out':'Hold';
@@ -836,8 +870,8 @@ $('#prompts').innerHTML=PROMPTS.map((p,i)=>`<button type="button" class="chip" d
 const letter=$('#letter');
 letter.oninput=()=>{S.draft=letter.value;saveLocal()};
 $('#prompts').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PROMPTS[+b.dataset.p];letter.value=(letter.value.trim()?letter.value.replace(/\s*$/,'\n\n'):'')+p+'…\n';letter.dispatchEvent(new Event('input'));letter.focus();letter.setSelectionRange(letter.value.length,letter.value.length)};
-function release(el,label){const txt=el.value.trim();if(!txt){el.focus();return}el.classList.add('go');setTimeout(()=>{el.classList.remove('go');el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();drawHeart();drawJ();toast(label,()=>{el.value=txt;el.dispatchEvent(new Event('input'))})},1400)}
-function keep(el,tag,k){const txt=el.value.trim();if(!txt){el.focus();return}S.journal.unshift({t:Date.now(),tag,k,text:txt});el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();cat=k;drawJ();drawHeart();toast('Kept in your logs')}
+function release(el,label){const txt=el.value.trim();if(!txt){el.focus();return}el.classList.add('go');setTimeout(()=>{el.classList.remove('go');el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();drawHeart();drawJ();markTool('write');toast(label,()=>{el.value=txt;el.dispatchEvent(new Event('input'))})},1400)}
+function keep(el,tag,k){const txt=el.value.trim();if(!txt){el.focus();return}S.journal.unshift({t:Date.now(),tag,k,text:txt});el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();cat=k;drawJ();drawHeart();markTool('write');toast('Kept in your logs')}
 $('#letGo').onclick=()=>release(letter,'Let go. It’s gone.');
 $('#letKeep').onclick=()=>keep(letter,'Letter','letter');
 
@@ -850,12 +884,12 @@ $('#rl').onclick=e=>{const b=e.target.closest('[data-rx]');if(!b)return;const i=
 
 /* logs, sorted by kind */
 const kOf=x=>x.k==='letter'||x.k==='unsent'?x.k:(x.tag==='Letter'?'letter':'unsent');
-const CATS=[['cu','Check-ups'],['rep','Reports'],['ans','Answers'],['letter','Letters'],['unsent','Unsent messages'],['why','Remember why'],['mood','Feelings'],['urge','Urges'],['days','Kind things']];
+const CATS=[['cu','Check-ups'],['rep','Reports'],['ans','Answers'],['letter','Letters'],['unsent','Unsent messages'],['why','Remember why'],['mood','Feelings'],['urge','Urges'],['days','Kind things'],['train','Training']];
 let cat='cu';
-const daySum=t=>[...(t.acts||[]).slice().sort((a,b)=>a-b).map(i=>ACTS[i]),t.breath?`Breathing${t.breath>1?' ('+t.breath+'x)':''}`:'',t.wrote?'Writing':'',t.urge?'Waited out an urge':'',t.reach?'Reached out':''].filter(Boolean);
+const daySum=t=>[...(t.acts||[]).slice().sort((a,b)=>a-b).map(i=>ACTS[i]),t.train?'Training':'',t.breath?`Breathing${t.breath>1?' ('+t.breath+'x)':''}`:'',t.wrote?'Writing':'',t.urge?'Waited out an urge':'',t.reach?'Reached out':''].filter(Boolean);
 const dayKeys=()=>Object.keys(S.days).filter(k=>daySum(S.days[k]).length).sort().reverse();
 const cuKeys=()=>Object.keys(S.checkups).sort().reverse();
-const cnt=c=>c==='letter'||c==='unsent'?S.journal.filter(x=>kOf(x)===c).length:c==='why'?S.reasons.length:c==='mood'?S.moodLog.length:c==='urge'?S.urgeLog.length:c==='cu'?cuKeys().length:c==='rep'?Object.keys(S.reports).length:c==='ans'?S.answers.length:dayKeys().length;
+const cnt=c=>c==='letter'||c==='unsent'?S.journal.filter(x=>kOf(x)===c).length:c==='why'?S.reasons.length:c==='mood'?S.moodLog.length:c==='urge'?S.urgeLog.length:c==='cu'?cuKeys().length:c==='rep'?Object.keys(S.reports).length:c==='ans'?S.answers.length:c==='train'?trKeys().length:dayKeys().length;
 const LV=['#5a1222','var(--glaze)','color-mix(in srgb,var(--glaze),var(--seam))','var(--seam)'];
 const empty=t=>`<p class="sub" style="padding:10px 0">${t}</p>`;
 const cuText=c=>[c.sl&&'Sleep: '+cuLabel('sl',c.sl),c.eat&&'Ate: '+cuLabel('eat',c.eat),c.mv&&'Moved: '+cuLabel('mv',c.mv),c.tk&&'Talked: '+cuLabel('tk',c.tk),(c.ex||[]).length&&'Them: '+c.ex.map(v=>cuLabel('ex',v)).join(', '),c.hard&&'Hardest: '+c.hard,c.good&&'Good: '+c.good,c.note&&'On my mind: '+c.note].filter(Boolean);
@@ -870,6 +904,7 @@ function drawJ(){
  else if(cat==='cu'){const L=cuKeys();more=L.length-MAX;h=L.slice(0,MAX).map(k=>{const c=S.checkups[k];return`<details><summary><span class="jd">${esc(dayShort(k))}</span><span class="st">${c.o} out of 10</span></summary><p style="white-space:pre-wrap;padding:4px 0 8px">${esc(cuText(c).join('\n'))}</p></details>`}).join('')||empty('Your daily check-ups show up here.')}
  else if(cat==='rep'){const L=Object.keys(S.reports).sort().reverse();h=L.map(k=>`<a class="lr d2" href="#report" data-rp="${k}"><span class="jd">${esc(dayShort(k))}</span><span>${esc(S.reports[k].title)}</span></a>`).join('')||empty('Your daily reports show up here.')}
  else if(cat==='ans'){const L=S.answers.slice().reverse();h=L.map(x=>`<details><summary><span class="jd">${esc(fmt(x.t))}</span><span class="st">${esc(x.q)}</span></summary><p class="sub" style="padding-top:4px">${esc(x.q)}</p><p class="jt">${esc(x.a)}</p></details>`).join('')||empty('Your answers to the report’s questions show up here.')}
+ else if(cat==='train'){const L=trKeys();h=L.map(k=>{const tr=S.train[k],dn=tr.drills.filter(d=>d.done).length;return`<details><summary><span class="jd">${esc(dayShort(k))}</span><span class="st">${dn} of ${tr.drills.length} drills done</span></summary><p style="white-space:pre-wrap;padding:4px 0 8px">${esc(trText(tr))}</p></details>`}).join('')||empty('Your daily training shows up here.')}
  if(more>0)h+=empty(`Showing the latest ${MAX}. The backup has all of them.`);
  $('#ll').innerHTML=h;
  $('#lastBk').textContent=S.lastBackup?'Last file '+ago(S.lastBackup):'No backup file yet'}
@@ -890,6 +925,7 @@ function asText(){const o=[`Mend logs, saved ${dt(Date.now())}`];if(S.since)o.pu
  sec('Feelings',S.moodLog.slice().reverse().map(x=>`${dt(x.t)}  ${moodName(x.id)}`));
  sec('Urges waited out',S.urgeLog.slice().reverse().map(x=>`${dt(x.t)}  ${pullName(x.p)}  ${x.b} to ${x.a}`));
  sec('Kind things',dayKeys().map(k=>`${dayShort(k)}: ${daySum(S.days[k]).join(', ')}`));
+ sec('Training',trKeys().map(k=>`\n${dayLong(k)}\n${trText(S.train[k])}`));
  return o.join('\n')}
 const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 async function saveFile(name,type,text){const blob=new Blob([text],{type});
@@ -913,6 +949,8 @@ function merge(b){const n={j:0,r:0,m:0,u:0,c:0},A=v=>Array.isArray(v)?v:[],D=/^\
  for(const [k,v] of Object.entries(O(b.reports))){if(!D.test(k)||!v||typeof v.title!=='string')continue;const mine=S.reports[k];if(!mine||(+v.at||0)>(+mine.at||0))S.reports[k]=v}
  A(b.answers).forEach(x=>{if(!x||typeof x.q!=='string'||typeof x.a!=='string')return;const i=S.answers.findIndex(y=>y.q===x.q);if(i<0)S.answers.push({t:+x.t||0,q:x.q,a:x.a});else if((+x.t||0)>(+S.answers[i].t||0))S.answers[i]={t:+x.t,q:x.q,a:x.a}});S.answers.sort((p,q)=>p.t-q.t);
  if(A(b.profile).length&&(+b.profileAt||0)>(+S.profileAt||0)){S.profile=A(b.profile).map(String);S.profileAt=+b.profileAt||0}
+ for(const [k,v] of Object.entries(O(b.train))){if(!D.test(k)||!v||!Array.isArray(v.drills))continue;const mine=S.train[k],dn=x=>x.drills.filter(z=>z&&z.done).length;if(!mine||dn(v)>dn(mine)||(dn(v)===dn(mine)&&(+v.at||0)>(+mine.at||0)))S.train[k]=v}
+ for(const [a,v] of Object.entries(O(b.xp)))if(AREAS.some(x=>x[0]===a))S.xp[a]=Math.max(S.xp[a]||0,+v||0);
  if(!S.since&&typeof b.since==='string'&&D.test(b.since))S.since=b.since;
  S.urges=Math.max(S.urges,+b.urges||0,S.urgeLog.length);
  return n}
@@ -931,7 +969,7 @@ function wStop(){clearInterval(wi);wi=null;$('#wGo').textContent='Start waiting'
 function wTick(){const tot=wMins*60000,left=Math.max(0,wEnd-Date.now()),s=Math.ceil(left/1000);$('#ring').style.strokeDashoffset=String(1-left/tot);$('#wt').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
  if(left<=0){wStop();$('#wl').textContent='You did it';$('#wDone').hidden=false;$('#wLog').disabled=false;$('#wRes').textContent='';$('#wDone').scrollIntoView({behavior:'smooth',block:'center'})}}
 $('#wGo').onclick=()=>{if(wi){wStop();wReset();return}wEnd=Date.now()+wMins*60000;$('#wGo').textContent='Stop';$('#wl').textContent='Breathe. Read. Write.';$('#wDone').hidden=true;wTick();wi=setInterval(wTick,500)};
-$('#wLog').onclick=()=>{const a=+$('#ua').value,b=+$('#ub').value;S.urges++;S.urgeLog.push({t:Date.now(),p:pullSel,b,a});T().urge=1;save();drawHeart();drawJ();$('#wLog').disabled=true;
+$('#wLog').onclick=()=>{const a=+$('#ua').value,b=+$('#ub').value;S.urges++;S.urgeLog.push({t:Date.now(),p:pullSel,b,a});T().urge=1;save();drawHeart();drawJ();markTool('wait');$('#wLog').disabled=true;
  $('#wRes').textContent=(a<b?`It went from ${b} to ${a}. Urges pass, and you just proved it.`:`Still strong, and you didn’t act on it. That counts. Try another round, or message a friend.`)+` Urges waited out so far: ${S.urges}.`};
 $('#wDel').onclick=()=>release($('#wDraft'),'Deleted. It never reached them.');
 $('#wKeep').onclick=()=>keep($('#wDraft'),'Message I didn’t send','unsent');
@@ -939,25 +977,101 @@ $('#wKeep').onclick=()=>keep($('#wDraft'),'Message I didn’t send','unsent');
 /* reach out */
 const TPL=["Hey, I’m having a rough few days. Up for a call or a walk sometime this week?","Not looking for advice, I could just use some company. Free tonight or tomorrow?","I’ve been feeling a bit lonely lately. Want to grab food soon?","Was thinking about you today. How have you been? Would love to catch up."];
 $('#tpl').innerHTML=TPL.map((t,i)=>`<li><p>${esc(t)}</p><button type="button" class="btn" data-c="${i}">Copy</button></li>`).join('');
-$('#tpl').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(TPL[+b.dataset.c]);b.textContent='Copied'}catch(err){b.textContent='Tap the text to select'}setTimeout(()=>{b.textContent='Copy'},2000);T().reach=1;save();drawHeart();drawJ()};
+$('#tpl').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(TPL[+b.dataset.c]);b.textContent='Copied'}catch(err){b.textContent='Tap the text to select'}setTimeout(()=>{b.textContent='Copy'},2000);T().reach=1;save();drawHeart();drawJ();markTool('reach')};
 
 $('#erase').onclick=()=>{$('#eraseC').hidden=false};
 $('#eraseN').onclick=()=>{$('#eraseC').hidden=true};
 $('#eraseY').onclick=()=>{const c=S.cloud,rm=S.remind;try{localStorage.removeItem(K)}catch(e){}S={};fresh();S.cloud=Object.assign(c,{on:false});S.remind=rm;saveLocal();letter.value='';$('#eraseC').hidden=true;all();toast('Everything on this phone is erased')};
 
 /* routing */
-const VIEWS=['today','breathe','write','wait','reach','checkup','report'];
+const VIEWS=['today','train','write','wait','reach','checkup','report'];
 const TAB={checkup:'today',report:'today'};
-function route(){const h=location.hash.slice(1);let v=h==='help'?'reach':h==='logs'?'write':h;if(!VIEWS.includes(v))v='today';
+const JUMP={help:['reach','#help'],logs:['write','#logs'],breathe:['train','#breathing']};
+function route(){const h=location.hash.slice(1);let v=JUMP[h]?JUMP[h][0]:h;if(!VIEWS.includes(v))v='today';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  const tab=TAB[v]||v;$$('nav.tabs a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='today')H3.wake();if(v==='checkup')drawCU();if(v==='report'&&!rpBusy)drawReport();if(v==='write'){drawJ();drawCloud()}
- if(h==='help'||h==='logs')$('#'+h).scrollIntoView();else window.scrollTo(0,0)}
+ if(v==='today')H3.wake();if(v==='train')drawTrain();if(v==='checkup')drawCU();if(v==='report'&&!rpBusy)drawReport();if(v==='write'){drawJ();drawCloud()}
+ if(JUMP[h])$(JUMP[h][1]).scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 function all(){if(typeof drawInst==='function')drawInst();if(typeof drawRem==='function')drawRem();drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();drawCuCard();drawCloud();letter.value=S.draft;
  const m=S.moods[today()];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}
- const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU()}
+ const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU();if(v==='train'||v==='breathe')drawTrain()}
+/* training: six life areas scored from the last 7 days, and three daily drills for the weakest ones
+   (written by the AI from all the logs when the cloud is on, otherwise picked from Mend's own drills) */
+const AREAS=[['sleep','Sleep'],['body','Body'],['people','People'],['letgo','Letting go'],['mind','Mind'],['growth','Growth']];
+const AL=Object.fromEntries(AREAS);
+const FOCUS={sleep:'Rest is the ground everything else stands on.',body:'Your body carries the feelings. Look after it first.',people:'Loneliness eases with contact, one small step at a time.',letgo:'Every time you don\u2019t reach for them, the pull gets weaker.',mind:'Notice your thoughts without believing all of them.',growth:'Build a life that\u2019s yours, one small step at a time.'};
+const LIB={
+ sleep:[{t:'Phone out of the bedroom',min:2,steps:['Pick a spot outside your bedroom to charge your phone','Put it there 30 minutes before bed','Use an alarm clock if you need one']},{t:'Same wake-up time',min:2,steps:['Choose a wake-up time for tomorrow','Get up at that time, even after a bad night','Get daylight within 30 minutes: curtains open or a step outside']},{t:'Empty your head on paper',min:10,steps:['Before bed, write down every thought that keeps looping','Next to each, write the next small step, or \u201cnot tonight\u201d','Close the notebook and leave it outside the bed']},{t:'Wind down for 30 minutes',min:30,tool:'breathe',steps:['Dim the lights 30 minutes before bed','No screens: read, stretch or take a warm shower','In bed, do the Sleep breathing rhythm']},{t:'No caffeine after 2 pm',min:1,steps:['Have your last coffee, tea or cola before 2 pm','Swap the afternoon one for water or herbal tea','Notice tonight whether sleep comes easier']}],
+ body:[{t:'Ten-minute walk',min:10,steps:['Go outside, no destination needed','Walk at a pace where you could still talk','Notice five things you hadn\u2019t noticed before']},{t:'One real meal',min:30,steps:['Make or buy one meal with something green, some protein and something warm','Eat it sitting down, phone away','Notice how you feel an hour later']},{t:'Water before coffee',min:2,steps:['Drink a full glass of water now','Fill a bottle and keep it where you can see it','Empty it twice before evening']},{t:'One song, all moving',min:5,steps:['Put on one song you like','Move, stretch or shake your arms and legs until it ends','Breathe out slowly when it stops']},{t:'Fresh start shower',min:10,steps:['Shower and change into clean clothes','Open a window for fresh air','Tidy one surface or make your bed']}],
+ people:[{t:'One honest message',min:5,tool:'reach',steps:['Pick one person you trust','Send them one true sentence about how you\u2019re doing','You don\u2019t have to explain everything']},{t:'Call instead of text',min:10,steps:['Call someone instead of texting: family counts','Ask them one question about their life','Really listen to the answer']},{t:'Be among people',min:30,steps:['Spend 30 minutes somewhere with people: a caf\u00e9, library, gym or market','You don\u2019t have to talk to anyone','Notice what it\u2019s like to not be alone in a room']},{t:'Make a real plan',min:5,steps:['Message a friend with a concrete plan: a day, a time, a place','If it doesn\u2019t work, suggest another day','Put it in your calendar']},{t:'A small kindness',min:5,steps:['Do one kind thing for someone today','A compliment, a hand, a message, a coffee','Notice how it feels afterwards']}],
+ letgo:[{t:'Mute, don\u2019t look',min:3,steps:['Mute or archive their chat and profiles (blocking isn\u2019t needed)','Move their photos into one hidden album','Notice the urge to look, and let it pass']},{t:'Remember why',min:10,tool:'write',steps:['Write three honest reasons it wasn\u2019t right, under Remember why','Be specific: moments, not labels','Read them back slowly']},{t:'Ride out one urge',min:10,tool:'wait',steps:['The next time you want to check or text them, open Wait','Rate the urge and start the timer','Rate it again when the timer ends']},{t:'Write it, don\u2019t send it',min:15,tool:'write',steps:['Write them a letter you\u2019ll never send','Say everything, the angry parts too','Then let it go']},{t:'Make your space yours',min:15,steps:['Find one thing at home that reminds you of them','Store it away or give it a new place','Put something there that\u2019s only yours']}],
+ mind:[{t:'Breathe slower',min:3,tool:'breathe',steps:['Start the breathing circle on this page','Follow it for a few minutes','Notice one thing that feels different afterwards']},{t:'5-4-3-2-1',min:3,steps:['Name 5 things you see, 4 you can touch, 3 you hear','Then 2 you can smell and 1 you can taste','Say them out loud, slowly']},{t:'Name it to tame it',min:5,steps:['Write the feeling in one word','Write where you feel it in your body','Rate it 0 to 10 now, and again in ten minutes']},{t:'A kinder voice',min:5,steps:['Write the harshest thing you told yourself today','Rewrite it the way a good friend would say it','Read the new version out loud']},{t:'Three good things',min:5,steps:['Tonight, write down three things that went OK today','Small is fine: a coffee, a message, a moment of sun','Write why each one happened']}],
+ growth:[{t:'The first 15 minutes',min:15,steps:['Pick something you\u2019ve been putting off','Do only the first 15 minutes','Stop or keep going: both count']},{t:'Who you are on your own',min:10,steps:['Write five things you loved doing before or outside the relationship','Circle one','Plan when you\u2019ll do it this week']},{t:'Learn something new',min:20,steps:['Pick one thing you\u2019re curious about','Read, watch or practise it for 20 minutes','Tell someone one thing you learned']},{t:'Letter from next year',min:15,steps:['Write a letter from yourself, one year from now','Where are you, what did you learn, what are you glad you did','Keep it where you\u2019ll find it again']},{t:'Tidy one corner',min:15,steps:['Pick one small area: a desk, a shelf, a drawer','Clear it completely','Keep only what you use or love']}]};
+const HREF={write:'#write',wait:'#wait',reach:'#reach'};
+const trKeys=()=>Object.keys(S.train).filter(k=>S.train[k]&&Array.isArray(S.train[k].drills)).sort().reverse();
+const trText=tr=>(tr.focus?tr.focus+'\n':'')+tr.drills.map(d=>`${d.done?'Done':'Not done'}: ${AL[d.area]||''}, ${d.title}${d.note?' (note: '+d.note+')':''}`).join('\n');
+function scores(off=0){const now=new Date(),keys=new Set();for(let i=off;i<off+7;i++)keys.add(key(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i)));
+ const acc={},add=(a,v)=>{(acc[a]=acc[a]||[]).push(v)},SL={'<5':20,'5-7':60,'7+':100},EAT={barely:20,some:60,well:100},MV={no:10,little:55,yes:100},TK={no:10,brief:55,yes:100};
+ let grow=0,any=false;
+ for(const k of keys){const c=S.checkups[k],t=S.days[k]||{},acts=t.acts||[],tr=S.train[k];
+  if(c){any=true;grow+=6;if(SL[c.sl]!=null)add('sleep',SL[c.sl]);if(EAT[c.eat]!=null)add('body',EAT[c.eat]);if(MV[c.mv]!=null)add('body',MV[c.mv]);if(TK[c.tk]!=null)add('people',TK[c.tk]);
+   const ex=c.ex||[];if(ex.length){let v=ex.includes('hardly')?90:70;if(ex.includes('lot'))v-=30;if(ex.includes('looked'))v-=35;if(ex.includes('texted'))v-=50;add('letgo',Math.max(0,v))}add('mind',(+c.o||0)*10)}
+  if(acts.includes(6))add('sleep',85);const bd=[0,1,2,3,4].filter(i=>acts.includes(i)).length;if(bd)add('body',Math.min(100,30+bd*14));
+  if(acts.includes(5)||t.reach)add('people',80);if(t.breath)add('mind',75);if(t.wrote){grow+=8;any=true}
+  if(tr){const dn=tr.drills.filter(d=>d.done).length;if(dn){grow+=dn*12;any=true}}}
+ for(const x of S.urgeLog)if(keys.has(key(new Date(x.t))))add('letgo',85);
+ for(const x of S.moodLog)if(keys.has(key(new Date(x.t)))){if(x.id==='miss'||x.id==='urge')add('letgo',45);if(x.id==='better')add('mind',85);if(x.id==='heavy'||x.id==='numb')add('mind',30);if(x.id==='lonely')add('people',30)}
+ for(const x of S.answers)if(keys.has(key(new Date(x.t)))){grow+=15;any=true}
+ const o={};for(const [a] of AREAS)o[a]=a==='growth'?(any?Math.min(100,grow):null):acc[a]?Math.round(acc[a].reduce((p,q)=>p+q,0)/acc[a].length):null;return o}
+const lvl=a=>1+Math.floor((S.xp[a]||0)/60);
+function drawWheel(){const sv=$('#wheel'),W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;const now=scores(),prev=scores(7);
+ const cx=W/2,cy=H/2+2,R=Math.min(W*.31,H*.36),ang=i=>-Math.PI/2+i*Math.PI/3,pt=(i,r)=>[cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))];
+ const poly=sc=>AREAS.map(([a],i)=>pt(i,R*(sc[a]??0)/100).map(n=>n.toFixed(1)).join(',')).join(' ');
+ let h='';for(const f of [.25,.5,.75,1])h+=`<polygon points="${AREAS.map((_,i)=>pt(i,R*f).map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+ AREAS.forEach((_,i)=>{const[x,y]=pt(i,R);h+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`});
+ if(AREAS.some(([a])=>prev[a]!=null))h+=`<polygon points="${poly(prev)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+ h+=`<polygon points="${poly(now)}" fill="color-mix(in srgb,var(--seam) 28%,transparent)" stroke="var(--seam)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ AREAS.forEach(([a],i)=>{const v=now[a];if(v==null)return;const[x,y]=pt(i,R*v/100);h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="var(--seam)"/>`});
+ AREAS.forEach(([a,l],i)=>{const[x,y]=pt(i,R+16),c=Math.cos(ang(i)),anc=c>.3?'start':c<-.3?'end':'middle',dy=i===0?-14:i===3?14:0;h+=`<text x="${x.toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${anc}">${l}</text><text class="v" x="${x.toFixed(1)}" y="${(y+dy+16).toFixed(1)}" text-anchor="${anc}">${now[a]==null?'no data':now[a]}</text>`});
+ sv.innerHTML=h}
+const wheelRO=new ResizeObserver(()=>drawWheel());wheelRO.observe($('#wheelBox'));
+function drawAreas(){const sc=scores();$('#areas').innerHTML=AREAS.map(([a,l])=>`<div class="ar"><span>${l}</span><span class="bar"><i style="width:${sc[a]??0}%"></i></span><b>${sc[a]??'\u2013'}</b><span class="lv">Level ${lvl(a)}</span></div>`).join('')}
+function lwhy(a,v){return v==null?`You haven\u2019t logged much about ${AL[a].toLowerCase()} yet, so this is a gentle start.`:`${AL[a]} is at ${v} out of 100 this week${v<50?', one of your lowest areas':''}.`}
+function pickDrill(a,avoid){const L=LIB[a].filter(d=>!avoid.has(d.t)),d=(L.length?L:LIB[a])[Math.floor(Math.random()*(L.length||LIB[a].length))];avoid.add(d.t);
+ return{id:Math.random().toString(36).slice(2,9),area:a,title:d.t,why:lwhy(a,scores()[a]),steps:d.steps,min:d.min,tool:d.tool||'',done:false,note:''}}
+function recentTitles(){const s=new Set(),d=new Date();for(let i=1;i<=3;i++){const tr=S.train[key(new Date(d.getFullYear(),d.getMonth(),d.getDate()-i))];if(tr)tr.drills.forEach(x=>s.add(x.title))}return s}
+function localTraining(keep=[]){const sc=scores(),order=AREAS.map(a=>a[0]).sort((a,b)=>(sc[a]??50)-(sc[b]??50)),avoid=recentTitles();keep.forEach(d=>avoid.add(d.title));
+ const drills=[...keep];for(let i=0;drills.length<keep.length+3;i++)drills.push(pickDrill(order[i%3],avoid));
+ return{focus:`Today\u2019s focus: ${AL[order[0]].toLowerCase()}. ${FOCUS[order[0]]}`,drills,src:'local',at:Date.now()}}
+let trBusy=false;
+async function genTrain(keep=[]){if(trBusy)return;trBusy=true;const k=today();$('#trMsg').textContent='';drawTrain();
+ try{const j=await api('POST','/train',{data:payload(),day:k,tz:new Date().getTimezoneOffset(),scores:scores()});
+  S.train[k]={focus:j.training.focus,drills:[...keep,...j.training.drills.map(d=>({id:Math.random().toString(36).slice(2,9),area:d.area,title:d.title,why:d.why,steps:d.steps,min:d.min,tool:d.tool||'',done:false,note:''}))],src:'ai',at:Date.now()}}
+ catch(e){if(!S.train[k]||keep.length)S.train[k]=localTraining(keep);$('#trMsg').textContent=e.message}
+ trBusy=false;save();drawTrain()}
+function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++){const tr=S.train[key(new Date(d.getFullYear(),d.getMonth(),d.getDate()-i))],ok=tr&&tr.drills.some(x=>x.done);if(ok)n++;else if(i>0)break}return n}
+function drawTrain(){const k=today();drawWheel();drawAreas();
+ if(!S.train[k]&&!trBusy){if(cloudOK()){genTrain();return}S.train[k]=localTraining();saveLocal()}
+ if(trBusy&&!S.train[k]){$('#trFocus').textContent='Making today\u2019s training from your check-ups and logs\u2026';$('#trList').innerHTML='<div class="wait"><i></i><i></i><i></i></div>';$('#trAI').hidden=true;return}
+ const tr=S.train[k],n=streak();
+ $('#trStreak').textContent=n?`${n} day${n>1?'s':''} in a row`:'';$('#trFocus').textContent=tr.focus;
+ $('#trList').innerHTML=tr.drills.map((d,i)=>`<div class="dr${d.done?' done':''}" data-i="${i}"><span class="tag">${esc(AL[d.area]||'')}, ${d.min} min${d.done?', done':''}</span><h4>${esc(d.title)}</h4>${d.why?`<p class="why">${esc(d.why)}</p>`:''}<ol>${d.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`+
+  (d.done?(d.note?`<p class="sub">Your note: ${esc(d.note)}</p>`:'')+'<button class="lnk" type="button" data-a="undo" style="justify-self:start">Not done after all</button>':
+  `<div class="row">${d.tool==='breathe'?'<button class="btn" type="button" data-a="breathe">Start breathing</button>':HREF[d.tool]?`<a class="btn" href="${HREF[d.tool]}">Open</a>`:''}<button class="btn pri" type="button" data-a="done">Done</button><button class="lnk" type="button" data-a="swap">Swap</button></div><div class="dn" hidden><label class="sub" for="dn${i}">How did it go? Optional, it helps the next training.</label><textarea class="ans" id="dn${i}" style="min-height:70px"></textarea><div class="row"><button class="btn pri" type="button" data-a="save">Save</button></div></div>`)+'</div>').join('');
+ $('#trAI').hidden=!(cloudOK()&&tr.src!=='ai'&&!tr.drills.some(d=>d.done));$('#trNew').hidden=trBusy}
+function finishDrill(d,note){if(d.done)return;d.done=true;d.note=note||'';d.at=Date.now();S.xp[d.area]=(S.xp[d.area]||0)+20+(note?5:0);T().train=1;save();drawHeart();drawJ();if($('#v-train').classList.contains('on'))drawTrain();toast(`Done. ${AL[d.area]} +${20+(note?5:0)} points`)}
+function markTool(tool){const tr=S.train[today()];if(!tr)return;const d=tr.drills.find(x=>!x.done&&x.tool===tool);if(d)finishDrill(d,'')}
+$('#trList').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const card=b.closest('.dr'),tr=S.train[today()],d=tr&&tr.drills[+card.dataset.i];if(!d)return;const a=b.dataset.a;
+ if(a==='done'){const dn=card.querySelector('.dn');dn.hidden=false;b.hidden=true;dn.querySelector('textarea').focus()}
+ else if(a==='save')finishDrill(d,card.querySelector('textarea').value.trim());
+ else if(a==='undo'){d.done=false;S.xp[d.area]=Math.max(0,(S.xp[d.area]||0)-20-(d.note?5:0));d.note='';if(!tr.drills.some(x=>x.done))T().train=0;save();drawHeart();drawTrain()}
+ else if(a==='swap'){const avoid=new Set(tr.drills.map(x=>x.title));tr.drills[+card.dataset.i]=pickDrill(d.area,avoid);save();drawTrain()}
+ else if(a==='breathe'){$('#breathing').scrollIntoView({behavior:'smooth',block:'start'});if(!bt)$('#bGo').click()}};
+$('#trAI').onclick=()=>genTrain();
+$('#trNew').onclick=()=>{const k=today(),keep=(S.train[k]?S.train[k].drills.filter(d=>d.done):[]);if(cloudOK())genTrain(keep);else{S.train[k]=localTraining(keep);save();drawTrain()}};
+
 /* background music: Almost Blue in Green (Miles Davis ft. Chet Baker). Browsers only allow sound after a tap,
    so it starts on the first tap anywhere, unless it was switched off with the button. Pauses while the app is hidden. */
 const bgm=$('#bgm'),mus=$('#mus'),VOL=.55;

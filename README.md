@@ -275,6 +275,11 @@ public/                 the website
                         jagged seams round it are dark when open, gold when mended (one per kind thing today); glow inside.
                         Daily reminder: Web Push via /api/push keys, /api/mend/remind + mendCron in the 30-minute cron (skips
                         days with a check-up), or /api/mend/reminder.ics. iPhone: only in the installed app
+                        Train tab (#train, replaced Breathe; #breathe still jumps to the breathing card there): six life areas
+                        (sleep, body, people, letting go, mind, growth) scored 0-100 from the last 7 days (scores()), a life
+                        wheel vs the week before, XP and levels per area, and three daily drills for the weakest areas:
+                        /api/mend/train (Workers AI, progresses from earlier drills and notes) or Mend's own drills (LIB).
+                        Drills with a tool (breathe, write, wait, reach) finish themselves when that tool is used
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
