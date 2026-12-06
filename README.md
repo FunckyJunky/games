@@ -43,6 +43,9 @@ public/                 the website
                         its results page, unplayable videos dropped via oEmbed, 12 h edge cache). Results / Favorites / Recent
                         panel, star a song, arrows + Enter. One self-contained index.html; localStorage crossfade-v1 (settings),
                         crossfade-favs, crossfade-recent, crossfade-blocked (videos that refused to play here)
+                        Look: green ERROR-DOS (VT323, double-line windows, 3D keys, decks angled in like a booth), a live 3D
+                        wireframe of the booth in the mixer (same drawing as the menu logo `mix`, driven by the fader and the
+                        decks) and a spinning record on empty decks; VIDEO GREEN tints the YouTube player and thumbnails.
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
