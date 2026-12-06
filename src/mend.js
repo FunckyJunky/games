@@ -1,4 +1,4 @@
-// mend.js: the cloud side of Mend (error.blue/other/mend), the app for a broken heart and loneliness.
+// mend.js: the cloud side of Mind (was Mend; error.blue/other/mend, also error.blue/other/mind), the app for a broken heart and loneliness.
 // The page is not in games.json or the ERROR-DOS menu on purpose: it's reachable by its link only.
 //
 // Each phone makes its own private code (24 letters and digits) and sends it in the X-Mend-Code header.
@@ -149,7 +149,7 @@ function context(d, day, tz, letters) {
   return L.join("\n").slice(0, 16000);
 }
 
-const SYSTEM = `You write the daily report in Mend, a private app for one person going through heartbreak and loneliness. Each day they do a short check-up; the app also logs feelings, urges about their ex, small kind things they did and their answers to your questions.
+const SYSTEM = `You write the daily report in Mind, a private app for one person going through heartbreak and loneliness. Each day they do a short check-up; the app also logs feelings, urges about their ex, small kind things they did and their answers to your questions.
 
 How to write:
 - Speak to them as "you", in plain warm English, like a wise friend who is also a good therapist. Write in another language only if their own entries are clearly in that language.
@@ -212,7 +212,7 @@ async function aiReport(env, text, model) {
 // ------------------------------------------------------------------ the daily training
 const AREAS = ["sleep", "body", "people", "letgo", "mind", "growth"];
 const TOOLS = ["breathe", "write", "wait", "reach"];
-const TRAIN_SYSTEM = `You are the coach in Mend, a private app for one person going through heartbreak and loneliness. You make today's training: three short exercises ("drills") that train the life skills they most need right now, based on their check-ups, feelings, urges, scores and how their earlier drills went.
+const TRAIN_SYSTEM = `You are the coach in Mind, a private app for one person going through heartbreak and loneliness. You make today's training: three short exercises ("drills") that train the life skills they most need right now, based on their check-ups, feelings, urges, scores and how their earlier drills went.
 
 Areas: sleep, body (food, moving, basic care), people (connection, loneliness), letgo (letting go of the ex: not checking, not texting, grieving), mind (thoughts and feelings), growth (their own life, meaning, plans).
 
@@ -273,10 +273,10 @@ function calendar(url) {
   const t = TIME_RE.exec(url.searchParams.get("t") || "") || [null, "21", "00"];
   const now = new Date(), day = now.toISOString().slice(0, 10).replace(/-/g, "");
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//error.blue//Mend//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//error.blue//Mind//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:mend-checkup-${t[1]}${t[2]}@error.blue`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${t[1]}${t[2]}00`, "DURATION:PT5M",
-    "RRULE:FREQ=DAILY", "SUMMARY:Mend check-up", "DESCRIPTION:Two minutes for you: https://error.blue/other/mend/#checkup",
-    "URL:https://error.blue/other/mend/#checkup", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mend check-up", "TRIGGER:PT0M", "END:VALARM",
+    "RRULE:FREQ=DAILY", "SUMMARY:Mind check-up", "DESCRIPTION:Two minutes for you: https://error.blue/other/mend/#checkup",
+    "URL:https://error.blue/other/mend/#checkup", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mind check-up", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mend-reminder.ics"', "Cache-Control": "no-store" } });
 }
@@ -308,7 +308,7 @@ async function remind(request, env, path, push) {
   const have = await env.DB.prepare(`SELECT endpoint FROM mend_push WHERE endpoint = ?`).bind(endpoint).first();
   if (!have) {
     const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM mend_push`).first();
-    if (n && n.n >= 2000) return json({ error: "Mend has too many reminders right now." }, 429);
+    if (n && n.n >= 2000) return json({ error: "Mind has too many reminders right now." }, 429);
   }
   const done = DAY_RE.test(String(b.done || "")) ? String(b.done) : "";
   await env.DB.prepare(`INSERT INTO mend_push (endpoint, k, p256dh, auth, t, tz, last, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -338,7 +338,7 @@ export async function mendCron(env, push, now = Date.now()) {
     await env.DB.prepare(`UPDATE mend_push SET last = ? WHERE endpoint = ?`).bind(ln.day, r.endpoint).run();
     if (done || !push.ok(r.endpoint)) continue;
     try {
-      const st = await push.send(env, r, { title: "Mend", body: NUDGES[Number(ln.day.slice(8)) % NUDGES.length], tag: "mend-checkup", url: "/other/mend/#checkup" });
+      const st = await push.send(env, r, { title: "Mind", body: NUDGES[Number(ln.day.slice(8)) % NUDGES.length], tag: "mend-checkup", url: "/other/mend/#checkup" });
       if (st === 404 || st === 410) await env.DB.prepare(`DELETE FROM mend_push WHERE endpoint = ?`).bind(r.endpoint).run();
       else sent++;
     } catch (e) {}
@@ -397,7 +397,7 @@ export async function handleMend(request, env, url, push) {
     const rows = await env.DB.prepare(`SELECT k, n FROM mend_use WHERE day = ? AND k IN ('all', ?)`).bind(today, me).all();
     for (const r of rows.results || []) { if (r.k === "all") all = r.n; else mine = r.n; }
     if (mine >= PER_CODE) return json({ error: "That's today's 3 reports. Your check-up is saved; a new report tomorrow." }, 429);
-    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mend has written all its reports for today. Your check-up is saved; try tomorrow." }, 429);
+    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mind has written all its reports for today. Your check-up is saved; try tomorrow." }, 429);
 
     const text = context(data, day, tz, b.letters === true);
     let res = null, why = "";
@@ -462,14 +462,14 @@ export async function handleMend(request, env, url, push) {
     const rows = await env.DB.prepare(`SELECT k, n FROM mend_use WHERE day = ? AND k IN ('tall', ?)`).bind(today, me).all();
     for (const r of rows.results || []) { if (r.k === "tall") all = r.n; else mine = r.n; }
     if (mine >= PER_CODE) return json({ error: "That's today's 3 trainings. A new one tomorrow." }, 429);
-    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mend has made all its trainings for today. Try tomorrow." }, 429);
+    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mind has made all its trainings for today. Try tomorrow." }, 429);
     const sc = obj(b.scores);
     const scl = AREAS.map((a) => `${a}: ${sc[a] === null || sc[a] === undefined || !Number.isFinite(Number(sc[a])) ? "no data" : Math.round(Number(sc[a]))}`).join(", ");
     const text = context(data, day, tz, false) + `\n\nSCORES THIS WEEK (0-100, from their check-ups and logs; lower = needs more training): ${scl}`;
     let res = null, why = "";
     try { res = await aiTrain(env, text, env.MEND_MODEL || SMART); } catch (e) { why = String(e?.message || e); }
     if (!res) { try { res = await aiTrain(env, text, QUICK); } catch (e) { why = String(e?.message || e); } }
-    if (!res) return json({ error: "The training couldn't be made just now. Here's one from Mend's own drills instead.", why: why.slice(0, 120) }, 502);
+    if (!res) return json({ error: "The training couldn't be made just now. Here's one from Mind's own drills instead.", why: why.slice(0, 120) }, 502);
     const add = env.DB.prepare(`INSERT INTO mend_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1`);
     await env.DB.batch([add.bind(today, "tall"), add.bind(today, me)]);
     return json({ ok: true, training: res, left: PER_CODE - mine - 1 });

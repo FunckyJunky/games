@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Mend</title>
+<title>Mind</title>
 <meta name="theme-color" content="#031208" id="tcol">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mend">
+<meta name="apple-mobile-web-app-title" content="Mind">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/other/mend/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/other/mend/icon-192.png">
@@ -115,7 +115,7 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
 </style>
 <div class="wrap today">
   <div class="l">
-    <header class="top"><h1 class="brand">Mend.exe</h1><span class="sub">C:\MEND&gt; a quiet place for a hurting heart</span></header>
+    <header class="top"><h1 class="brand">Mind.exe</h1><span class="sub">C:\MIND&gt; a quiet place for a hurting heart</span></header>
     <div class="hb">
       <canvas id="h3" role="img" aria-label="A heart made of points of light. Gold seams light up for each kind thing you do today. Touch it, or drag to turn it."></canvas>
     </div>
@@ -149,12 +149,12 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
       </div>
     </div>
     <div class="card" id="moved" hidden>
-      <h3>Used Mend in Safari before?</h3>
+      <h3>Used Mind in Safari before?</h3>
       <p class="sub">On iPhone the home-screen app keeps its own storage. Link your cloud code once to bring everything over.</p>
       <a class="btn pri" href="#logs" style="margin-top:12px">Link my code</a>
     </div>
     <div class="card" id="inst" hidden>
-      <h3>Put Mend on your home screen</h3>
+      <h3>Put Mind on your home screen</h3>
       <p class="sub">It opens full screen like an app, and works without a connection.</p>
       <ol class="five" id="instIOS" style="margin-top:6px" hidden>
         <li><b>1</b><span>Tap the Share button in Safari</span></li>
@@ -162,7 +162,7 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
         <li><b>3</b><span>Tap Add</span></li>
       </ol>
       <p class="sub" id="instNote" style="margin-top:8px" hidden>The home-screen app has its own storage. Turn on the cloud first (Write, Your logs), then link the same code in the app.</p>
-      <div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="instGo" hidden>Install Mend</button><button class="lnk" type="button" id="instNo">Not now</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="instGo" hidden>Install Mind</button><button class="lnk" type="button" id="instNo">Not now</button></div>
     </div>
     <div class="card">
       <h3>How's your heart right now?</h3>
@@ -218,11 +218,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
     </div>
     <div class="card qs" id="cuQsCard" hidden>
       <h3>Questions from your last report</h3>
-      <p class="sub">Answer the ones you want to. They help Mend understand you.</p>
+      <p class="sub">Answer the ones you want to. They help Mind understand you.</p>
       <div id="cuQs"></div>
     </div>
     <div id="cuCons" class="card" hidden>
-      <label class="tg"><input type="checkbox" id="cuCloud" checked><span>Send my check-ups and logs to Mend's cloud on error.blue, so an AI can write my daily report and keep a backup. Stored under a private code only this phone knows.</span></label>
+      <label class="tg"><input type="checkbox" id="cuCloud" checked><span>Send my check-ups and logs to Mind's cloud on error.blue, so an AI can write my daily report and keep a backup. Stored under a private code only this phone knows.</span></label>
     </div>
     <div class="row"><button class="btn pri" type="submit" id="cuGo">Save and get my report</button><a class="btn" href="#today">Cancel</a></div>
     <p class="sub" id="cuMsg"></p>
@@ -287,7 +287,7 @@ html.blue .vplay{background:linear-gradient(135deg,#ffc04f,#ff8a3d);color:#1d120
       <div class="card help" id="rpCare" hidden><h3>You deserve support today</h3><p class="sub" style="margin-top:6px">Please talk to someone you trust, or call a helpline. The numbers are on the Reach out tab.</p><a class="btn" href="#help" style="margin-top:12px;background:var(--on);color:#5a1222;border-color:var(--on)">See helplines</a></div>
       <div class="card" id="rpTipC" hidden><h3>For tomorrow</h3><ol class="tips" id="rpTips"></ol></div>
       <div class="card qs" id="rpQC" hidden><h3>Questions for you</h3><p class="sub">Your answers help the next report know you better. Take your time.</p><div id="rpQs"></div><div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="rpSave">Save answers</button></div></div>
-      <div class="card" id="rpProfC" hidden><h3>What Mend knows about you</h3><p class="sub">Built from your check-ups and answers. Each report updates it.</p><ul class="prof" id="rpProf" style="margin-top:6px"></ul><button class="lnk" type="button" id="profClear">Clear this</button></div>
+      <div class="card" id="rpProfC" hidden><h3>What Mind knows about you</h3><p class="sub">Built from your check-ups and answers. Each report updates it.</p><ul class="prof" id="rpProf" style="margin-top:6px"></ul><button class="lnk" type="button" id="profClear">Clear this</button></div>
       <div class="card" id="rpOldC" hidden><h3>All reports</h3><div class="old" id="rpOld"></div></div>
     </div>
   </div>
@@ -425,14 +425,14 @@ a.lr{color:inherit;text-decoration:none}
         <p class="sub" id="clInfo"></p>
         <div id="clOn" class="sv" style="gap:10px" hidden>
           <div><p class="sub" style="margin-bottom:6px">Your private code</p><p class="code" id="clCode"></p></div>
-          <p class="sub">Write it down somewhere safe. It's the only key to your cloud copy: with it you can restore Mend on a new phone, and anyone who has it can read your logs.</p>
+          <p class="sub">Write it down somewhere safe. It's the only key to your cloud copy: with it you can restore Mind on a new phone, and anyone who has it can read your logs.</p>
           <label class="tg"><input type="checkbox" id="clLet"><span>Let the daily report read my letters and unsent messages</span></label>
           <div class="row"><button class="btn" type="button" id="clSync">Sync now</button><button class="btn" type="button" id="clCopy">Copy code</button></div>
           <div class="row"><button class="lnk" type="button" id="clOff">Turn off on this phone</button><button class="lnk" type="button" id="clDel">Delete cloud copy</button></div>
         </div>
         <div id="clOffBox" class="sv" style="gap:10px">
           <button class="btn pri" type="button" id="clEnable" style="justify-self:start">Turn on cloud</button>
-          <form class="addf" id="clLink" style="margin:0"><input type="text" id="clIn" placeholder="Have a code? Enter it here" aria-label="Your Mend code" autocomplete="off" autocapitalize="characters"><button class="btn" type="submit">Link</button></form>
+          <form class="addf" id="clLink" style="margin:0"><input type="text" id="clIn" placeholder="Have a code? Enter it here" aria-label="Your Mind code" autocomplete="off" autocapitalize="characters"><button class="btn" type="submit">Link</button></form>
         </div>
         <p class="sub" id="clMsg" aria-live="polite"></p>
       </div>
@@ -846,7 +846,7 @@ function drawCU(){const c=S.checkups[today()];cuv=c?JSON.parse(JSON.stringify(c)
  $('#cuHard').value=cuv.hard||'';$('#cuGood').value=cuv.good||'';$('#cuNote').value=cuv.note||'';
  cuQ=openQs();$('#cuQsCard').hidden=!cuQ.length;$('#cuQs').innerHTML=cuQ.map((q,i)=>`<div class="q"><div class="rqh"><label for="cq${i}">${esc(q)}</label><button type="button" class="say1" data-say aria-label="Read this question aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div><textarea id="cq${i}" data-q="${i}"></textarea></div>`).join('');
  $('#cuCons').hidden=!ONSITE||S.cloud.on;
- $('#cuMsg').textContent=ONSITE?'':'Reports need Mend’s own page: error.blue/other/mend. Your check-up is still saved here.';
+ $('#cuMsg').textContent=ONSITE?'':'Reports need Mind’s own page: error.blue/other/mend. Your check-up is still saved here.';
  setCuBtn()}
 const setCuBtn=()=>{$('#cuGo').textContent=ONSITE&&(S.cloud.on||$('#cuCloud').checked)?'Save and get my report':'Save check-up'};
 $('#cuCloud').onchange=setCuBtn;
@@ -878,7 +878,7 @@ function drawReport(state,err){drawBars();
  if(state==='error'){showSide(false);$('#rpTitle').textContent='No report just now';$('#rpDate').textContent=dayLong(today());body.innerHTML=`<p>${esc(err)}</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpRetry">Try again</button></div>`;$('#rpRetry').onclick=()=>{unlockVox();getReport()};return}
  if(!d){showSide(false);$('#rpTitle').textContent='Your daily report';$('#rpDate').textContent='';
   const c=S.checkups[today()];
-  body.innerHTML=!ONSITE?'<p>Daily reports are written on Mend’s own page, error.blue/other/mend, where the cloud works. Your check-ups are saved here either way.</p>':!S.cloud.on?(c?'<p>Your check-up is saved. To get a report, turn on the cloud: your check-ups and logs go to error.blue under a private code, and an AI writes the reflection.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpOn">Turn on and get my report</button></div>':'<p>Do your first check-up and turn on the cloud to get a report.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>'):(c?'<p>Your check-up is saved.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpGet">Get today’s report</button></div>':'<p>Do today’s check-up and your first report will appear here.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>');
+  body.innerHTML=!ONSITE?'<p>Daily reports are written on Mind’s own page, error.blue/other/mend, where the cloud works. Your check-ups are saved here either way.</p>':!S.cloud.on?(c?'<p>Your check-up is saved. To get a report, turn on the cloud: your check-ups and logs go to error.blue under a private code, and an AI writes the reflection.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpOn">Turn on and get my report</button></div>':'<p>Do your first check-up and turn on the cloud to get a report.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>'):(c?'<p>Your check-up is saved.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpGet">Get today’s report</button></div>':'<p>Do today’s check-up and your first report will appear here.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>');
   const on=$('#rpOn');if(on)on.onclick=()=>{unlockVox();enableCloud();getReport()};const g=$('#rpGet');if(g)g.onclick=()=>{unlockVox();getReport()};return}
  const r=S.reports[d];
  $('#rpTitle').textContent=r.title;$('#rpDate').textContent=dayLong(d)+(d===today()?', today':'');
@@ -913,7 +913,7 @@ async function push(){clearTimeout(pt);if(!cloudOK())return;try{await api('PUT',
 async function pull(){if(!cloudOK())return;try{const j=await api('GET','/data');if(j.data)merge(j.data);saveLocal();all();await push()}catch(e){$('#clMsg').textContent=e.message}}
 function enableCloud(){if(!S.cloud.code)S.cloud.code=newCode();S.cloud.on=true;saveLocal();drawCloud();drawCuCard();if(S.remind.on&&pushOK)remSync().catch(()=>{})}
 function drawCloud(){const on=S.cloud.on&&!!S.cloud.code;
- if(!ONSITE){$('#clInfo').textContent='Cloud backup and daily reports work on Mend’s own page: error.blue/other/mend.';$('#clOn').hidden=true;$('#clOffBox').hidden=true;$('#clSt').textContent='';return}
+ if(!ONSITE){$('#clInfo').textContent='Cloud backup and daily reports work on Mind’s own page: error.blue/other/mend.';$('#clOn').hidden=true;$('#clOffBox').hidden=true;$('#clSt').textContent='';return}
  $('#clOn').hidden=!on;$('#clOffBox').hidden=on;
  $('#clInfo').textContent=on?'Your logs, check-ups and reports are copied to error.blue a few seconds after each change. The daily report is written there by an AI (Llama, on Cloudflare).':'Keep a copy on error.blue and get a daily report written by an AI. Turn it on, or link a code from another phone.';
  $('#clSt').textContent=on?(S.cloud.at?'Synced '+ago(S.cloud.at):'Not synced yet'):'Off';
@@ -995,12 +995,12 @@ $('#ll').onclick=e=>{const r=e.target.closest('[data-rp]');if(r){rpDay=r.dataset
 
 /* export and restore */
 const dt=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
-function asText(){const o=[`Mend logs, saved ${dt(Date.now())}`];if(S.since)o.push(`It ended on ${dayLong(S.since)}`);
+function asText(){const o=[`Mind logs, saved ${dt(Date.now())}`];if(S.since)o.push(`It ended on ${dayLong(S.since)}`);
  const sec=(title,lines)=>{o.push('','== '+title+' ('+lines.length+') ==');if(!lines.length)o.push('(none)');o.push(...lines)};
  sec('Daily check-ups',cuKeys().map(k=>`\n${dayLong(k)}: ${S.checkups[k].o} out of 10\n`+cuText(S.checkups[k]).join('\n')));
  sec('Daily reports',Object.keys(S.reports).sort().reverse().map(k=>{const r=S.reports[k];return`\n${dayLong(k)}: ${r.title}\n\n${r.reflection}`+((r.patterns||[]).length?'\n\nWhat’s moving:\n'+r.patterns.map(x=>'- '+x).join('\n'):'')+((r.tips||[]).length?'\n\nTips:\n'+r.tips.map((x,i)=>`${i+1}. ${x.t}${x.d?': '+x.d:''}`).join('\n'):'')+((r.questions||[]).length?'\n\nQuestions:\n'+r.questions.map(x=>'- '+x).join('\n'):'')}));
  sec('Answers to the questions',S.answers.map(x=>`\n${dt(x.t)}\nQ: ${x.q}\nA: ${x.a}`));
- sec('What Mend knows about me',S.profile.map(x=>'- '+x));
+ sec('What Mind knows about me',S.profile.map(x=>'- '+x));
  const J=k=>S.journal.filter(x=>kOf(x)===k).map(x=>`\n${dt(x.t)}\n${x.text}`);
  sec('Letters',J('letter'));sec('Unsent messages',J('unsent'));
  sec('Remember why',S.reasons.map(r=>'- '+r));
@@ -1014,9 +1014,9 @@ async function saveFile(name,type,text){const blob=new Blob([text],{type});
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const f=new File([blob],name,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return false}}
  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){return false}}
 const xMsg=t=>{$('#xMsg').textContent=t};
-const hint=()=>inFrame?' If no file appeared, use Copy as text, or open Mend on error.blue.':'';
-$('#xJson').onclick=async()=>{const name=`mend-backup-${today()}.json`,o=payload();o.app='mend';o.v=2;o.saved=Date.now();if(await saveFile(name,'application/json',JSON.stringify(o))){S.lastBackup=Date.now();saveLocal();drawJ();xMsg(`Backup made: ${name}.`+hint())}};
-$('#xTxt').onclick=async()=>{const name=`mend-logs-${today()}.txt`;if(await saveFile(name,'text/plain',asText()))xMsg(`Text file made: ${name}.`+hint())};
+const hint=()=>inFrame?' If no file appeared, use Copy as text, or open Mind on error.blue.':'';
+$('#xJson').onclick=async()=>{const name=`mind-backup-${today()}.json`,o=payload();o.app='mend';o.v=2;o.saved=Date.now();if(await saveFile(name,'application/json',JSON.stringify(o))){S.lastBackup=Date.now();saveLocal();drawJ();xMsg(`Backup made: ${name}.`+hint())}};
+$('#xTxt').onclick=async()=>{const name=`mind-logs-${today()}.txt`;if(await saveFile(name,'text/plain',asText()))xMsg(`Text file made: ${name}.`+hint())};
 $('#xCopy').onclick=async()=>{const t=asText(),o=$('#xOut');try{await navigator.clipboard.writeText(t);o.hidden=true;xMsg('Copied. Paste it into a note or an email to yourself.')}catch(e){o.hidden=false;o.value=t;o.focus();o.select();xMsg('Select all the text below and copy it.')}};
 function merge(b){const n={j:0,r:0,m:0,u:0,c:0},A=v=>Array.isArray(v)?v:[],D=/^\d{4}-\d\d-\d\d$/,O=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
  const have=new Set(S.journal.map(x=>x.t+'|'+x.text));
@@ -1037,7 +1037,7 @@ function merge(b){const n={j:0,r:0,m:0,u:0,c:0},A=v=>Array.isArray(v)?v:[],D=/^\
  S.urges=Math.max(S.urges,+b.urges||0,S.urgeLog.length);
  return n}
 $('#xIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let b=null;try{b=JSON.parse(await f.text())}catch(err){}
- if(!b||b.app!=='mend'){xMsg('That file isn’t a Mend backup.');return}
+ if(!b||b.app!=='mend'){xMsg('That file isn’t a Mind backup.');return}
  const n=merge(b);save();all();xMsg(`Restored ${n.c} check-ups, ${n.j} letters and messages, ${n.r} reasons, ${n.m} feelings and ${n.u} urges. Nothing already here was replaced.`)};
 
 /* wait out the urge */
@@ -1080,7 +1080,7 @@ function all(){if(typeof drawInst==='function')drawInst();if(typeof drawRem==='f
  const m=S.moods[today()];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}
  const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU();if(v==='train'||v==='breathe')drawTrain()}
 /* training: six life areas scored from the last 7 days, and three daily drills for the weakest ones
-   (written by the AI from all the logs when the cloud is on, otherwise picked from Mend's own drills) */
+   (written by the AI from all the logs when the cloud is on, otherwise picked from Mind's own drills) */
 const AREAS=[['sleep','Sleep'],['body','Body'],['people','People'],['letgo','Letting go'],['mind','Mind'],['growth','Growth']];
 const AL=Object.fromEntries(AREAS);
 const FOCUS={sleep:'Rest is the ground everything else stands on.',body:'Your body carries the feelings. Look after it first.',people:'Loneliness eases with contact, one small step at a time.',letgo:'Every time you don\u2019t reach for them, the pull gets weaker.',mind:'Notice your thoughts without believing all of them.',growth:'Build a life that\u2019s yours, one small step at a time.'};
@@ -1168,7 +1168,7 @@ if(ONSITE){mus.hidden=false;
  const first=e=>{if(e.target.closest&&e.target.closest('#mus'))return;['click','touchend','keydown'].forEach(t=>removeEventListener(t,first,true));if(S.music!==false&&!playing)musPlay()};
  ['click','touchend','keydown'].forEach(t=>addEventListener(t,first,true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden){wasPlaying=playing;if(playing){playing=false;clearInterval(fadeT);bgm.pause();musUI()}}else if(wasPlaying){wasPlaying=false;musPlay()}});
- try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Almost Blue in Green',artist:'Miles Davis ft. Chet Baker',album:'Mend',artwork:[{src:'/other/mend/icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.setActionHandler('play',()=>musPlay());navigator.mediaSession.setActionHandler('pause',()=>musPause())}}catch(e){}}
+ try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Almost Blue in Green',artist:'Miles Davis ft. Chet Baker',album:'Mind',artwork:[{src:'/other/mend/icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.setActionHandler('play',()=>musPlay());navigator.mediaSession.setActionHandler('pause',()=>musPause())}}catch(e){}}
 
 /* the spoken report: a woman's voice (Deepgram Aura on error.blue) reads the report and tells what to do tomorrow.
    The text goes in pieces (a short first one, so it starts quickly); the next piece loads while one plays.
@@ -1249,7 +1249,7 @@ function drawRem(){$('#rem').hidden=!ONSITE;if(!ONSITE)return;const r=S.remind,i
  $('#remSt').textContent=r.on?`Daily reminder: ${r.t}`:'Daily reminder: off';$('#remEdit').textContent=r.on?'Change':'Set reminder';
  if(document.activeElement!==$('#remT'))$('#remT').value=r.t;$('#remCal').href=calHref();
  $('#remOn').hidden=!pushOK||ios;$('#remOn').textContent=r.on?'Save':'Turn on';$('#remOff').hidden=!r.on;
- $('#remHint').textContent=ios?'On iPhone, notifications only work in the installed app. Add Mend to your home screen, open it from there and turn the reminder on. Or add a daily event to your calendar.':!pushOK?'This browser can\u2019t show notifications. Add a daily event to your calendar instead.':'It comes within a few minutes of that time, only on days you haven\u2019t done your check-up yet. It just says it\u2019s check-up time, nothing private.'}
+ $('#remHint').textContent=ios?'On iPhone, notifications only work in the installed app. Add Mind to your home screen, open it from there and turn the reminder on. Or add a daily event to your calendar.':!pushOK?'This browser can\u2019t show notifications. Add a daily event to your calendar instead.':'It comes within a few minutes of that time, only on days you haven\u2019t done your check-up yet. It just says it\u2019s check-up time, nothing private.'}
 async function remSub(){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
  if(!sub){const k=await fetch('/api/push').then(r=>r.json());sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})}return sub}
 async function remSync(){const j=(await remSub()).toJSON();
@@ -1259,7 +1259,7 @@ function remDone(){if(!pushOK||!S.remind.on)return;navigator.serviceWorker.ready
 $('#remEdit').onclick=()=>{const b=$('#remBox');b.hidden=!b.hidden;$('#remEdit').setAttribute('aria-expanded',String(!b.hidden))};
 $('#remT').onchange=()=>{$('#remCal').href=calHref()};
 $('#remOn').onclick=async()=>{const m=$('#remMsg');
- try{const perm=await Notification.requestPermission();if(perm!=='granted'){m.textContent='Notifications are blocked for Mend. Allow them in your phone\u2019s settings, then try again.';return}
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){m.textContent='Notifications are blocked for Mind. Allow them in your phone\u2019s settings, then try again.';return}
   m.textContent='Setting it up\u2026';S.remind={on:true,t:$('#remT').value};await remSync();saveLocal();drawRem();m.textContent=`Reminder on: every day at ${S.remind.t}.`}
  catch(e){S.remind.on=false;saveLocal();drawRem();m.textContent=e.message||'That didn\u2019t work. Try again in a moment.'}};
 $('#remOff').onclick=async()=>{S.remind.on=false;saveLocal();drawRem();$('#remMsg').textContent='Reminder off.';

@@ -1,8 +1,8 @@
-/* Mend (error.blue/other/mend) as an installed web app.
+/* Mind, was Mend (error.blue/other/mend) as an installed web app.
    - opens without a connection: the page, icons and fonts are kept (never /api/mend: the cloud is always live)
    - the page always comes from the network first, so updates show straight away
    - shows the daily check-up reminder (src/mend.js mendCron) */
-const CACHE = "mend-v4";
+const CACHE = "mend-v5";
 const SHELL = ["/other/mend/", "/other/mend/manifest.webmanifest", "/other/mend/icon-192.png", "/other/mend/icon-512.png", "/other/mend/icon-maskable-512.png", "/other/mend/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Mend", {
+  e.waitUntil(self.registration.showNotification(d.title || "Mind", {
     body: d.body || "Time for your check-up.",
     tag: d.tag || "mend-checkup",
     renotify: true,
