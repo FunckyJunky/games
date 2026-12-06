@@ -2888,20 +2888,35 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
 
   /* ------------------------------------------------------------ GLOVIA's voice (glovia.c): the browser's own speech,
    * a young woman's English voice where it has one (quick and bright: mission control); her lines (in capitals, the game's abbreviations) read as words */
+  /* The browser lets a page speak only after a real gesture (a click, a tap's END, a key: not a tap's start, not a
+   * game pad); an iPhone wants the first speech started inside that gesture. So: every real gesture, until her
+   * voice has been heard once, tries it (with the line that was stopped, if there was one); a voice that fails
+   * is dropped for the browser's default; a line refused says so on the page (tap once for her voice). */
   const tts = {
     ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
-    voice: null, unlocked: false, speaking: false, until: 0,
+    voice: null, badVoice: false, ready: false, blocked: '', tried: -1e9, speaking: false, until: 0, cur: null, cancelAt: 0, noted: 0,
     pick() {
-      if (!this.ok) return null;
+      if (!this.ok || this.badVoice) return null;
       const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
       const pref = [/ava.*(premium|enhanced|natural)/i, /jenny.*natural/i, /aria.*natural/i, /zoe/i, /nicky/i, /samantha/i, /ava/i, /allison/i, /susan/i, /zira/i, /aria/i, /jenny/i, /serena/i, /karen/i, /moira/i, /tessa/i, /fiona/i, /victoria/i, /google uk english female/i, /google us english/i, /female/i, /woman/i];
+      for (const re of pref) { const v = vs.find((x) => re.test(x.name) && x.localService !== false); if (v) return v; }
       for (const re of pref) { const v = vs.find((x) => re.test(x.name)); if (v) return v; }
       return vs.find((v) => /en-(US|GB)/i.test(v.lang)) || vs[0] || null;
     },
-    unlock() {                                         /* (iPhone: speech starts only from a touch the first time) */
-      if (!this.ok || this.unlocked) return;
-      this.unlocked = true;
-      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    gesture() { return !navigator.userActivation || navigator.userActivation.isActive; },
+    /* from a real gesture: her voice tried (the refused line again, or a silent one) until it is heard */
+    unlock() {
+      if (!this.ok || this.ready || !this.gesture()) return;
+      const now = performance.now();
+      if (now - this.tried < 400) return;                           /* (one tap is several events: one try) */
+      this.tried = now;
+      try { speechSynthesis.resume(); } catch (e) {}
+      if (this.blocked) { this.speak(this.blocked, true); return; }  /* (the refused line: kept till it starts) */
+      try {
+        const u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.rate = 4;
+        u.onstart = u.onend = () => { this.ready = true; };
+        this.cur = u; speechSynthesis.speak(u);
+      } catch (e) {}
     },
     words(s) {
       return String(s)
@@ -2916,26 +2931,51 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       const est = 600 + text.length * 70;
       this.speaking = true; this.until = performance.now() + est;
       if (!this.ok || !audio.on) return;
+      if (performance.now() - this.cancelAt < 200) setTimeout(() => this.speak(text, false), 200);   /* (Chrome: a line right after a cancel is lost) */
+      else this.speak(text, false);
+    },
+    speak(text, now) {
       try {
         if (!this.voice) this.voice = this.pick();
+        try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(this.words(text));
         if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = 'en-GB';
         u.rate = 1.08; u.pitch = 1.15; u.volume = 1;
-        u.onstart = () => { this.speaking = true; this.until = performance.now() + 60000; };
-        u.onend = u.onerror = () => { this.speaking = false; this.until = 0; };
+        let started = false;
+        u.onstart = () => { started = true; this.ready = true; this.blocked = ''; this.speaking = true; this.until = performance.now() + 60000; };
+        u.onend = () => { this.speaking = false; this.until = 0; };
+        u.onerror = (e) => {
+          this.speaking = false; this.until = 0;
+          const er = e && e.error;
+          if (er === 'interrupted' || er === 'canceled') return;
+          console.warn('[glovia] speech: ' + er + (this.voice ? ' (' + this.voice.name + ')' : ''));
+          if (er === 'not-allowed') this.refused(text);
+          else if (this.voice && !started && !now) { this.badVoice = true; this.voice = null; this.speak(text, true); }   /* that voice failed: the default one */
+        };
+        this.cur = u;                                    /* (kept: some browsers drop the events of a line nobody holds) */
         speechSynthesis.speak(u);
+        /* an iPhone that was not unlocked says nothing and tells nothing: no start in 2 s, refused */
+        if (!this.ready) setTimeout(() => { if (!started && !this.ready && this.cur === u) this.refused(text); }, 2000);
       } catch (e) { console.warn('[glovia] speech', e); }
     },
-    busy() { if (this.speaking && performance.now() > this.until) this.speaking = false; return this.speaking || (this.ok && speechSynthesis.speaking) ? 1 : 0; },
+    refused(text) {
+      this.blocked = text;
+      if (performance.now() - this.noted > 12000) { this.noted = performance.now(); note('GLOVIA is talking: tap or click once to hear her voice'); }
+    },
+    stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) {} this.cancelAt = performance.now(); this.speaking = false; this.until = 0; this.cur = null; },
+    busy() { if (this.speaking && performance.now() > this.until) this.speaking = false; return this.speaking || (this.ok && this.ready && speechSynthesis.speaking) ? 1 : 0; },
   };
   if (tts.ok && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { tts.voice = tts.pick(); });
+  if (tts.ok) {
+    for (const t of ['touchend', 'click', 'keydown', 'mousedown']) window.addEventListener(t, () => tts.unlock(), { passive: true, capture: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) try { speechSynthesis.resume(); } catch (e) {} });
+  }
 
   /* ------------------------------------------------------------ sound */
   const audio = {
     ctx: null, node: null, gain: null, freq: 22050, on: true, paused: false, pos: 0, buf: new Float32Array(0), unlocked: false,
     open(freq) { this.freq = freq; return true; },
     unlock() {
-      tts.unlock();
       if (this.unlocked && this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
       if (this.unlocked || !rt || !rt.ex) return;
       this.unlocked = true;
@@ -4725,7 +4765,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     }, imports: Object.assign(RWAPI.imports(), {
       web_tts_say(p) { tts.say(rt.cstr(p)); },          /* GLOVIA speaks */
       web_tts_busy() { return tts.busy(); },
-      web_tts_stop() { try { if (tts.ok) speechSynthesis.cancel(); } catch (e) {} tts.speaking = false; tts.until = 0; },
+      web_tts_stop() { tts.stop(); },
     }) });
     RWAPI.attach(rt);
     return rt.instantiate(module).then(() => {
