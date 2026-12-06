@@ -7,8 +7,8 @@
   "scope": "/other/mend/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6ded7",
-  "theme_color": "#8c2135",
+  "background_color": "#031208",
+  "theme_color": "#031208",
   "icons": [
     { "src": "/other/mend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/other/mend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

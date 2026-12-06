@@ -2,7 +2,7 @@
    - opens without a connection: the page, icons and fonts are kept (never /api/mend: the cloud is always live)
    - the page always comes from the network first, so updates show straight away
    - shows the daily check-up reminder (src/mend.js mendCron) */
-const CACHE = "mend-v3";
+const CACHE = "mend-v4";
 const SHELL = ["/other/mend/", "/other/mend/manifest.webmanifest", "/other/mend/icon-192.png", "/other/mend/icon-512.png", "/other/mend/icon-maskable-512.png", "/other/mend/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

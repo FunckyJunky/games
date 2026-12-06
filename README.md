@@ -290,6 +290,8 @@ public/                 the website
                         read by a woman's voice (/api/mend/voice: Deepgram Aura asteria / luna / athena / stella, cached 30
                         days). Plays by itself after a new report (the check-up tap unlocks audio on iPhone), music ducks;
                         falls back to the phone's own voice
+                        Look: ERROR-DOS green phosphor on black (VT323, #39ff7a on #031208, scanlines, [ BUTTONS ], double
+                        borders); while the music plays it turns DOS blue (#0010a0) with an amber glow. Icon: green pixel heart
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
