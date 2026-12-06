@@ -86,6 +86,19 @@ public/                 the website
                         in localStorage feed.prof, saved to PUT /api/feed/user 15 s after a change and when the page hides
                         (newest wins); feed.sess = this feed's videos, feed.pool = candidates, feed.set = settings (video
                         green/colour, length any/short/long, end auto/loop/next). USER.EXE (tap the name) shows the taste.
+                        TV (phone sideways, or T / ▣ TV on a laptop, with full screen; Esc = off): no buttons, no bars, the whole
+                        screen is an old tube TV (#tv). Swipe up/down = channel (the picture rolls, with static), sideways = the
+                        16-wall (8 x 2 on a short screen), tap = pause, double tap = like; the VCR's on-screen text (PLAY, CH, SP
+                        timecode, camcorder date, title on each channel) takes over the messages. Layers in .tube: .bend (Chrome:
+                        backdrop-filter: url(#crtBend), an feDisplacementMap fisheye on what's behind it, i.e. the YouTube frame,
+                        red bent 4.5% more for colour fringes; the map comes from tvLayout. A filter on the frame itself is
+                        ignored for other sites' frames, and Safari can't use url() in backdrop-filter, so on iPhone it is a soft
+                        lens edge + overscan + fringe instead), .bloom, oscilloscope graticule (green) or aperture grille
+                        (colour), scanlines, #snow (canvas: grain, VHS head-switching band at the bottom, tracking bands, static
+                        while switching), hum bar, vignette, glass, flicker, power-on line. tvLoop also jitters and now and then
+                        tears the picture. SETUP.EXE: Turned sideways Heavy / Light / Plain, Fisheye bend On / Off. The tube's
+                        box-shadow is the bezel; ERROR·VISION + LED and two knobs sit in the side margins when there is room
+                        (the iPhone's notch areas).
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d

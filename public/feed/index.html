@@ -18,7 +18,7 @@
    turning 3D cube; swipe sideways for a 3D wall of the next 16 the feed picked for you.
    #39ff7a on near-black, dim #1b7a3c for depth, VT323 throughout. */
 :root{color-scheme:dark;--fg:#39ff7a;--dim:#1b7a3c;--deep:#0b3a1c;--bg:#020a05;--panel:#04140a;--glow:rgba(57,255,122,.55);--bad:#ff6b5b;
-  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 body{color:var(--fg);font:20px/1.2 VT323,ui-monospace,Menlo,monospace;text-shadow:0 0 5px var(--glow);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -160,6 +160,11 @@ input{-webkit-user-select:text;user-select:text}
 .tile.empty{display:grid;place-items:center;opacity:.35;font-size:22px}
 .gfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:17px;opacity:.95}
 @media (orientation:landscape) and (min-width:700px){#gw{max-width:1100px;margin:0 auto;padding-left:40px;padding-right:40px}#wall{transform:rotateY(-5deg) rotateX(3deg)}.tile .tt{font-size:17px}}
+@media (orientation:landscape) and (max-height:520px){
+  #gw{max-width:none;padding:6px max(14px,var(--sl),var(--sr)) calc(6px + var(--sb))}
+  #wall{grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(2,1fr);gap:7px;transform:rotateY(-4deg) rotateX(3deg)}
+  .ghead{margin-bottom:4px}.ghead h2{font-size:30px}.ghead .key{min-height:36px}
+  .tile .tt{font-size:14px}.gfoot{margin-top:4px;font-size:15px}}
 
 /* profile */
 #me{position:fixed;inset:0;z-index:70;display:none;background:var(--bg)}
@@ -181,6 +186,86 @@ input{-webkit-user-select:text;user-select:text}
 .hl span{overflow:hidden;text-overflow:ellipsis}
 .hl .neg{color:var(--bad)}
 .acts{display:flex;flex-wrap:wrap;gap:12px}
+/* ===== TV: the phone turned sideways (or T on a laptop). No buttons, the whole screen is an old tube TV.
+   Layers in the tube, back to front: the bend (Chrome: an SVG fisheye on what's behind it), bloom, oscilloscope
+   graticule (green) or aperture grille (colour), scanlines, VHS snow/tracking (canvas), hum bar, vignette,
+   colour fringe, the VCR's on-screen text, glass reflections, flicker. The tube's shadow is the bezel. */
+#tvBtn{color:var(--bg)}
+@media (pointer:coarse){#tvBtn{display:none}}
+#tv{position:absolute;inset:0;z-index:15;pointer-events:none;display:none}
+.tv #tv{display:block}
+.tv #feed>.bar,.tv #keys,.tv #info,.tv #hint,.tv .face .ttl,.tv .face .ov{display:none!important}
+.tv #bg,.tv::after{display:none}
+body.tv:not(.fxH):not(.fxL) .vig,body.tv:not(.fxH):not(.fxL) .glass,body.tv:not(.fxH):not(.fxL) .osd{display:none}
+body.tv{background:#000}
+.tv .face{border:0;box-shadow:none;background:#000}
+.tv .face .sc{background:#000}
+.tube{position:absolute;overflow:hidden;border-radius:7%/11%;
+  box-shadow:0 0 0 2px #000,0 0 0 5px #1d211e,0 0 0 6px #050605,0 0 18px 8px rgba(0,0,0,.9),0 0 0 100vmax #0d100e}
+.tube>*{position:absolute;inset:0;border-radius:inherit}
+.bend{display:none}
+.bendOn .bend{display:block;-webkit-backdrop-filter:url(#crtBend);backdrop-filter:url(#crtBend)}
+.fxH:not(.bendOn) .bend{display:block;-webkit-backdrop-filter:blur(2.2px);backdrop-filter:blur(2.2px);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 58%,#000 100%);mask-image:radial-gradient(ellipse at 50% 50%,transparent 58%,#000 100%)}
+.bloom{display:none}
+.fxH .bloom{display:block;-webkit-backdrop-filter:blur(9px) contrast(2.4) brightness(.6);backdrop-filter:blur(9px) contrast(2.4) brightness(.6);mix-blend-mode:screen;opacity:.6}
+.grat,.mask{display:none}
+.green.fxH .grat,.green.fxL .grat{display:block;opacity:.5;
+  background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(57,255,122,.35) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+    linear-gradient(transparent calc(50% - 1px),rgba(57,255,122,.35) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+    linear-gradient(90deg,rgba(57,255,122,.16) 1px,transparent 1px) 0 0/10% 100%,linear-gradient(rgba(57,255,122,.16) 1px,transparent 1px) 0 0/100% 12.5%,
+    repeating-linear-gradient(90deg,rgba(57,255,122,.3) 0 1px,transparent 1px 2%) 0 calc(50% - 5px)/100% 10px no-repeat,
+    repeating-linear-gradient(rgba(57,255,122,.3) 0 1px,transparent 1px 2.5%) calc(50% - 5px) 0/10px 100% no-repeat}
+body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mode:multiply;opacity:.55;
+  background:repeating-linear-gradient(90deg,#ff5a5a 0 1px,#5aff5a 1px 2px,#5a7aff 2px 3px)}
+.fxL .mask{opacity:.3}
+.scan{display:none}
+.fxH .scan,.fxL .scan{display:block;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.55) 0 1px,transparent 1px 3px)}
+.fxL .scan{opacity:.55}
+#snow{width:100%;height:100%;display:none}
+.fxH #snow,.fxL #snow{display:block}
+.roll{display:none}
+.fxH .roll{display:block;inset:auto 0 auto 0;top:-25%;height:22%;border-radius:0;animation:roll 7.5s linear infinite;
+  background:linear-gradient(transparent,rgba(255,255,255,.05) 40%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.05) 60%,transparent)}
+@keyframes roll{to{transform:translateY(690%)}}
+.vig{background:radial-gradient(ellipse at 50% 50%,transparent 52%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.92) 100%);box-shadow:inset 0 0 5vmin 1vmin rgba(0,0,0,.85)}
+.fringe{display:none}
+.fxH:not(.bendOn) .fringe{display:block;box-shadow:inset 5px 0 7px -3px rgba(255,30,70,.55),inset -5px 0 7px -3px rgba(30,170,255,.55),inset 0 4px 6px -3px rgba(255,30,70,.3),inset 0 -4px 6px -3px rgba(30,170,255,.3)}
+.glass{background:radial-gradient(ellipse 55% 38% at 28% 16%,rgba(255,255,255,.14),transparent 70%),
+  radial-gradient(ellipse 30% 20% at 80% 88%,rgba(255,255,255,.05),transparent 70%),
+  linear-gradient(168deg,rgba(255,255,255,.07),transparent 28%,transparent 78%,rgba(255,255,255,.03))}
+.flick{display:none}
+.fxH .flick{display:block;background:#000;opacity:0;animation:flick 2.3s steps(1) infinite}
+@keyframes flick{0%{opacity:.05}7%{opacity:0}13%{opacity:.08}17%{opacity:.02}31%{opacity:0}42%{opacity:.06}45%{opacity:0}61%{opacity:.04}66%{opacity:.1}69%{opacity:0}83%{opacity:.03}91%{opacity:0}}
+.power{background:#e8fff0;opacity:0;transform:scale(0,.004)}
+.green .power{background:var(--fg)}
+.power.go{animation:pwr .8s ease-out forwards}
+@keyframes pwr{0%{opacity:1;transform:scale(0,.004)}35%{opacity:1;transform:scale(1,.004)}65%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1,1)}}
+.osd{font-size:clamp(18px,5.2vmin,36px);line-height:1;color:#f4f4f4;text-shadow:-1.5px 0 rgba(255,40,60,.75),1.5px 0 rgba(40,200,255,.75),2px 3px 0 rgba(0,0,0,.6);letter-spacing:.04em}
+.green .osd{color:var(--fg);text-shadow:0 0 6px var(--glow),2px 3px 0 rgba(0,0,0,.6)}
+.osd>div{position:absolute;white-space:pre;transition:opacity .4s}
+.osd .tl{left:7%;top:9%}.osd .tr{right:7%;top:9%;text-align:right}.osd .bl{left:7%;bottom:10%}.osd .br{right:7%;bottom:10%;text-align:right}
+.osd .tt{left:7%;right:7%;bottom:22%;white-space:normal;font-size:1.05em;opacity:0}
+.osd .tt.on{opacity:1}
+.osd .mid{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;white-space:pre-line;font-size:1.3em;opacity:0}
+.osd .mid.on{opacity:1}
+.osd .rec{animation:blink 1s steps(1) infinite}
+.fxL .osd .bl,.fxL .osd .br{opacity:.85}
+.deco{position:absolute;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#5d665f;text-shadow:none;font-size:14px;letter-spacing:.2em}
+.deco.on{display:flex}
+.deco .brand{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;color:#7d8a80;text-shadow:0 1px 0 #000}
+.deco .led{width:8px;height:8px;border-radius:50%;background:#39ff7a;box-shadow:0 0 8px 2px rgba(57,255,122,.8)}
+.deco .led.off{background:#ff5b4b;box-shadow:0 0 8px 2px rgba(255,91,75,.7)}
+.deco .knob{width:30px;height:30px;border-radius:50%;background:repeating-conic-gradient(#2a2f2b 0 8deg,#161a17 8deg 16deg);box-shadow:0 2px 0 #000,inset 0 0 0 3px #0c0e0d,0 0 0 1px #303631;position:relative}
+.deco .knob::after{content:"";position:absolute;left:50%;top:3px;width:2px;height:9px;margin-left:-1px;background:#8a958d}
+.deco small{font-size:11px;margin-top:-8px}
+.tv #banner{background:transparent;color:#fff;box-shadow:none;text-shadow:0 0 8px #000,-1.5px 0 rgba(255,40,60,.75),1.5px 0 rgba(40,200,255,.75);font-size:clamp(20px,5.5vmin,34px);animation:blink 1.2s steps(1) infinite}
+.tv.green #banner{color:var(--fg);text-shadow:0 0 8px var(--glow)}
+/* the picture itself: VHS colour or green phosphor */
+.tv.fxH #pw iframe,.tv.fxH .face .th{filter:saturate(1.55) contrast(1.22) brightness(1.06) blur(.55px)}
+.tv.fxL #pw iframe,.tv.fxL .face .th{filter:saturate(1.3) contrast(1.12) blur(.3px)}
+.tv.green.fxH #pw iframe,.tv.green.fxH .face .th{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(5) contrast(1.35) brightness(1.15) blur(.45px)}
+.tv.green.fxL #pw iframe,.tv.green.fxL .face .th{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4.5) contrast(1.2) brightness(1.05) blur(.25px)}
 #toast{position:fixed;left:50%;top:calc(46px + var(--st));transform:translateX(-50%);z-index:90;padding:4px 12px;background:#000;border:2px solid var(--fg);box-shadow:0 0 10px var(--glow),5px 5px 0 var(--deep);font-size:19px;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -225,13 +310,31 @@ input{-webkit-user-select:text;user-select:text}
 
 <!-- ============ 3. THE FEED ============ -->
 <section id="feed" class="scr">
-  <div class="bar feedbar"><button id="toFind" type="button">⌕ FEED.EXE</button><span class="mid num" id="fNum"></span><button class="who meBtn" type="button"></button></div>
+  <div class="bar feedbar"><button id="toFind" type="button">⌕ FEED.EXE</button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
   <div id="view"><div id="cube">
     <div class="face" data-k="prev"></div>
     <div class="face" data-k="cur"></div>
     <div class="face" data-k="next"></div>
   </div></div>
   <div id="pw"><div id="yt"></div></div>
+  <div id="tv" aria-hidden="true">
+    <div class="tube" id="tube">
+      <div class="bend"></div><div class="bloom"></div><div class="grat"></div><div class="mask"></div><div class="scan"></div>
+      <canvas id="snow" width="320" height="150"></canvas><div class="roll"></div><div class="vig"></div><div class="fringe"></div>
+      <div class="osd"><div class="tl" id="oPlay">PLAY ►</div><div class="tr" id="oCh">CH 01</div><div class="bl" id="oTime">SP 0:00:00</div><div class="br" id="oDate"></div><div class="tt" id="oTitle"></div><div class="mid" id="oMid"></div></div>
+      <div class="glass"></div><div class="flick"></div><div class="power" id="power"></div>
+    </div>
+    <div class="deco l" id="decoL"><span class="brand">ERROR·VISION</span><i class="led" id="led"></i></div>
+    <div class="deco r" id="decoR"><b class="knob"></b><small>CH</small><b class="knob" style="transform:rotate(130deg)"></b><small>VOL</small></div>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crtBend" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <feImage id="bendMap" result="map" preserveAspectRatio="none" x="0" y="0" width="100" height="100"/>
+    <feDisplacementMap id="bendG" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="g"/>
+    <feDisplacementMap id="bendR" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="r0"/>
+    <feColorMatrix in="r0" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/>
+    <feBlend in="r" in2="gb" mode="screen"/>
+  </filter></svg>
   <div id="touch" aria-label="Video. Swipe up for the next one, down for the one before, sideways for the next 16. Tap to pause."></div>
   <div id="info">
     <div class="why" id="iWhy"></div>
@@ -279,7 +382,7 @@ const DAY=()=>Math.floor(Date.now()/864e5);
 
 // ---------------------------------------------------------------- state
 let acct=readL(LS.acct,null);                      // {name, pin}
-const S=Object.assign({tint:'green',len:'any',end:'auto',muted:false,hinted:0},readL(LS.set,{}));
+const S=Object.assign({tint:'green',len:'any',end:'auto',muted:false,hinted:0,tvfx:'heavy',bend:'on',tvHint:0},readL(LS.set,{}));
 const newProf=name=>({v:1,name,updated:0,terms:{},chans:{},lenb:[0,0,0,0,0],seen:{},likes:{},nope:{},hist:[],stats:{n:0,secs:0}});
 let P=readL(LS.prof,null);
 if(!P||!acct||(P.name||'').toLowerCase()!==acct.name.toLowerCase())P=acct?newProf(acct.name):null;
@@ -288,7 +391,7 @@ const bad=new Set(readL(LS.bad,[]));                // videos that refuse to pla
 const saveSet=()=>writeL(LS.set,S);
 const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut)})};
 
-function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
+function toast(t,ms){if(tv&&S.tvfx!=='off'){osdMsg(t,ms);return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
 function dur(v){if(!v)return 0;if(v.d)return v.d;const m=String(v.dur||'').split(':').map(Number);if(!m[0]&&m.length<2)return v.short?40:0;return m.reduce((a,b)=>a*60+(b||0),0)}
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const fmtV=n=>!n?'':n>=1e9?(n/1e9).toFixed(1)+'B views':n>=1e6?(n/1e6).toFixed(1)+'M views':n>=1e3?Math.round(n/1e3)+'K views':n+' views';
@@ -520,6 +623,7 @@ function logout(){
 let mode='none';
 function go(m){
   if(m!=='feed'&&mode==='feed'){pauseV();A.frozen=false}
+  if(m!=='feed'&&tv){tv=false;tvClass();tvLeave()}
   mode=m;document.body.dataset.mode=m;
   if(m!=='feed')$('#pw').classList.remove('on');
   $$('.meBtn').forEach(b=>b.textContent=acct?'☺ '+acct.name+' ▾':'');
@@ -604,21 +708,27 @@ function renderInfo(){
 // layout: R = the window of the current video, V = its picture part (under the title strip)
 let R={x:0,y:0,w:0,h:0},V={x:0,y:0,w:0,h:0};
 function layout(){
-  const w=innerWidth,h=innerHeight,top=32+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))||0);
-  const port=w/h<0.85,cv=curV();
-  if(port)R={x:0,y:top,w,h:h-top};
+  const w=innerWidth,h=innerHeight,cs=getComputedStyle(document.documentElement),ev=k=>parseFloat(cs.getPropertyValue(k))||0;
+  const st=ev('--st'),sb=ev('--sb'),sl=ev('--sl'),sr=ev('--sr'),top=32+st;
+  const port=w/h<0.85,cv=curV(),wasTV=tv;
+  tv=mode==='feed'&&((coarse.matches&&w>h)||deskTV);tvClass();
+  if(tv){const b=Math.round(Math.max(8,Math.min(w,h)*(coarse.matches?0.03:0.045)));R={x:sl+b,y:st+b,w:w-sl-sr-2*b,h:h-st-sb-2*b}}
+  else if(port)R={x:0,y:top,w,h:h-top};
   else{
     const ar=cv&&cv.short?9/16:16/9,room=h-top-16;
     let vw=Math.min(w-200,(room-32)*ar),vh=vw/ar;
     R={w:Math.round(vw+6),h:Math.round(vh+32)};R.x=Math.round((w-R.w)/2);R.y=Math.round(top+8+(room-R.h)/2);
   }
-  V={x:R.x+3,y:R.y+29,w:R.w-6,h:R.h-32};
-  const px=(el,b)=>Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
-  px($('#view'),R);px($('#touch'),{x:V.x,y:V.y,w:V.w,h:V.h-46});
-  $('#view').style.perspective=Math.round(R.h*2.4)+'px';
-  for(const f of $$('.face')){const k=f.dataset.k,d=R.h/2;f.style.transform=(k==='cur'?'':k==='next'?'rotateX(-90deg) ':'rotateX(90deg) ')+'translateZ('+d+'px)'}
+  V=tv?{...R}:{x:R.x+3,y:R.y+29,w:R.w-6,h:R.h-32};
+  px($('#view'),R);px($('#touch'),tv?V:{x:V.x,y:V.y,w:V.w,h:V.h-46});
+  $('#view').style.perspective=tv?'none':Math.round(R.h*2.4)+'px';
+  const gap=R.h*0.12;
+  for(const f of $$('.face')){const k=f.dataset.k,d=R.h/2;
+    f.style.transform=tv?(k==='cur'?'none':'translateY('+(k==='next'?1:-1)*(R.h+gap)+'px)'):(k==='cur'?'':k==='next'?'rotateX(-90deg) ':'rotateX(90deg) ')+'translateZ('+d+'px)'}
   setCube(0,false);
   px($('#pw'),V);
+  if(tv)tvLayout(w,h,sl,sr,st,sb);
+  if(tv&&!wasTV)tvEnter();else if(!tv&&wasTV)tvLeave();
   const info=$('#info'),outside=w-(R.x+R.w)>96;
   Object.assign(info.style,{left:V.x+'px',width:(outside?V.w:V.w-70)+'px',bottom:(h-(V.y+V.h))+'px'});
   const k=$('#keys');
@@ -627,11 +737,13 @@ function layout(){
   const b=$('#banner');b.style.top=(V.y+Math.min(80,V.h*0.12))+'px';
   const hi=$('#hint');Object.assign(hi.style,{left:V.x+'px',width:V.w+'px',top:(V.y+V.h*0.36)+'px'});
 }
+const px=(el,b)=>Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
 addEventListener('resize',()=>{if(mode==='feed')layout()});
 let angle=0;
 function setCube(a,anim){
   angle=a;const c=$('#cube');
   c.style.transition=anim?'transform .36s cubic-bezier(.3,.7,.25,1)':'none';
+  if(tv){c.style.transform='translateY('+(-a/90*R.h*1.12)+'px)';tvSnow=Math.max(tvSnow,Math.min(1,Math.abs(a)/70));return}
   const sh=Math.sin(Math.abs(a)*Math.PI/180*2)*0.07;
   c.style.transform='translateZ('+(-R.h/2)+'px) scale('+(1-sh)+') rotateX('+a+'deg)';
 }
@@ -724,6 +836,7 @@ setInterval(()=>{
     W.lastT=t;
   }
   $('#pT').textContent=fmt(t);$('#pD').textContent=fmt(d);$('#pF').style.width=(d?clamp(t/d,0,1)*100:0)+'%';
+  if(tv)osdTick(t);
 },250);
 $('#prog').addEventListener('click',e=>{
   const b=$('#prog .pb').getBoundingClientRect();if(!ytReady)return;
@@ -733,7 +846,7 @@ $('#prog').addEventListener('click',e=>{
 
 function playCur(resume,from){
   const v=curV();if(!v)return;
-  renderInfo();
+  renderInfo();if(tv)osdChannel();
   if(resume&&W&&W.v.id===v.id&&ytReady&&wantId===v.id){$('#pw').classList.add('on');userPaused=false;try{YTP.playVideo()}catch(e){}return}
   W={v,watched:0,dur:0,loops:0,from:from||'',lastT:null};
   P.seen[v.id]=DAY();
@@ -774,6 +887,7 @@ function go1(dir,auto){
     target=lockNext||nextV();
     if(!target){toast('FINDING MORE FOR YOU…');refill(true);bounce(1);return}
   }
+  if(tv)tvHold=true;
   busyGo=true;$('#pw').classList.remove('on');$('#info').style.opacity=0;$('#feed').classList.add('turning');
   setCube(dir>0?90:-90,true);
   const done=()=>{
@@ -789,7 +903,7 @@ function go1(dir,auto){
     computeQueue();
     if(mode==='feed')layout();
     renderFaces();setCube(0,false);$('#info').style.opacity=1;$('#feed').classList.remove('turning');
-    busyGo=false;
+    busyGo=false;tvHold=false;tvSnow=1;
     playCur(false,from);
     refill();
     hideHint();
@@ -857,7 +971,7 @@ addEventListener('wheel',e=>{
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input'))return;
   const gOpen=$('#grid').classList.contains('on'),me=$('#me').classList.contains('on');
-  if(e.key==='Escape'){if(gOpen)closeGrid();else if(me)$('#me').classList.remove('on');return}
+  if(e.key==='Escape'){if(gOpen)closeGrid();else if(me)$('#me').classList.remove('on');else if(deskTV)setDeskTV(false);return}
   if(mode!=='feed'||me)return;
   if(gOpen){if(e.key==='ArrowLeft'||e.key==='ArrowRight')closeGrid();else if(/^[1-9]$/.test(e.key)){const t=$$('.tile')[+e.key-1];if(t)t.click()}return}
   const k=e.key.toLowerCase();
@@ -869,6 +983,8 @@ addEventListener('keydown',e=>{
   else if(k==='n'||k==='x'){nope()}
   else if(k==='m'){$('#kSnd').click()}
   else if(k==='/'||k==='s'){e.preventDefault();go('find')}
+  else if(k==='t'){setDeskTV(!deskTV)}
+  else if(k==='f'&&tv){fullScreen(!document.fullscreenElement)}
 });
 
 function like(){
@@ -957,6 +1073,115 @@ gridEl.addEventListener('pointerup',e=>{
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3&&dt<900)closeGrid();
 });
 
+// ---------------------------------------------------------------- TV (sideways)
+let tv=false,deskTV=false,tvSnow=0,tvHold=false,tvRun=false,tvLast=0,tvImg=null,tvBuf=null,tvTrack=null,tearUntil=0,tearSk=0,tearX=0,bendKey='';
+const coarse=matchMedia('(pointer:coarse)');
+const UA=navigator.userAgent;
+// Chrome can bend what lies behind an element with an SVG filter (backdrop-filter: url()), and that includes the YouTube frame.
+// Safari can't (and a filter on the frame itself is ignored for other sites' frames), so there the tube is faked.
+const bendOK=/Chrome\/\d/.test(UA)&&!/iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(UA)&&!!(window.CSS&&CSS.supports&&CSS.supports('backdrop-filter','url(#a)'));
+function tvClass(){
+  const b=document.body.classList,on=tv&&S.tvfx!=='off';
+  b.toggle('tv',tv);b.toggle('fxH',on&&S.tvfx==='heavy');b.toggle('fxL',on&&S.tvfx==='light');b.toggle('bendOn',on&&bendOK&&S.bend!=='off');
+}
+function tvLayout(w,h,sl,sr,st,sb){
+  px($('#tube'),V);
+  const cv=$('#snow'),H=Math.max(60,Math.round(320*V.h/V.w));if(cv.height!==H){cv.width=320;cv.height=H}
+  const ml=V.x,mr=w-(V.x+V.w);
+  const dl=$('#decoL'),dr=$('#decoR');
+  dl.classList.toggle('on',ml>=34);dr.classList.toggle('on',mr>=34);
+  Object.assign(dl.style,{left:Math.max(0,ml-sl)/2+sl-17+'px',width:'34px',top:V.y+'px',height:V.h+'px'});
+  Object.assign(dr.style,{left:V.x+V.w+Math.max(0,mr-sr)/2-17+'px',width:'34px',top:V.y+'px',height:V.h+'px'});
+  // the fisheye map: every pixel says where to look in the picture behind (R = across, G = down)
+  const k=S.tvfx==='light'?0.1:0.22,key=V.w+'x'+V.h+'x'+k;
+  if(bendOK&&bendKey!==key){
+    bendKey=key;
+    const W=256,Hm=Math.max(64,Math.round(256*V.h/V.w)),c=document.createElement('canvas');c.width=W;c.height=Hm;
+    const g=c.getContext('2d'),im=g.createImageData(W,Hm),d=im.data,Sc=k*Math.max(V.w,V.h)*1.05;
+    for(let y=0;y<Hm;y++)for(let x=0;x<W;x++){
+      const px_=(x+.5)/W*2-1,py=(y+.5)/Hm*2-1,f=(1-k)+k*(px_*px_+py*py),i=(y*W+x)*4;
+      const sx=clamp(px_*f,-0.985,0.985),sy=clamp(py*f,-0.985,0.985);   // never look past the picture's edge
+      d[i]=clamp(Math.round(128+(sx-px_)*V.w/2/Sc*255),0,255);d[i+1]=clamp(Math.round(128+(sy-py)*V.h/2/Sc*255),0,255);d[i+2]=128;d[i+3]=255;
+    }
+    g.putImageData(im,0,0);
+    const fi=$('#bendMap'),url=c.toDataURL();
+    fi.setAttribute('href',url);fi.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url);
+    fi.setAttribute('width',V.w);fi.setAttribute('height',V.h);
+    $('#bendG').setAttribute('scale',Sc.toFixed(1));$('#bendR').setAttribute('scale',(Sc*1.045).toFixed(1));
+  }
+}
+function tvEnter(){
+  const p=$('#power');p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
+  tvSnow=0.6;osdChannel();
+  if(S.tvHint<2){S.tvHint++;saveSet();setTimeout(()=>osdMsg(coarse.matches?'▲▼ SWIPE = CHANNEL\n◄► = NEXT 16\nTAP = PAUSE · 2× TAP = ♥':'↑↓ CHANNEL · → NEXT 16\nSPACE PAUSE · L ♥\nF FULL SCREEN · T TV OFF',4500),900)}
+  if(!tvRun){tvRun=true;requestAnimationFrame(tvLoop)}
+}
+function tvLeave(){for(const el of [$('#pw'),$('#view')])el.style.transform='';$('#oTitle').classList.remove('on');$('#oMid').classList.remove('on')}
+function setDeskTV(on){
+  if(mode!=='feed'&&on)return;
+  deskTV=on;
+  if(on&&!coarse.matches)fullScreen(true);
+  else if(!on&&document.fullscreenElement)fullScreen(false);
+  layout();
+}
+function fullScreen(on){try{if(on)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{})}catch(e){}}
+$('#tvBtn').addEventListener('click',()=>setDeskTV(true));
+addEventListener('orientationchange',()=>setTimeout(()=>{if(mode==='feed')layout()},250));
+// the VCR's on-screen text
+function osdMsg(t,ms){const m=$('#oMid');m.textContent=t;m.classList.add('on');clearTimeout(osdMsg.h);osdMsg.h=setTimeout(()=>m.classList.remove('on'),ms||1600)}
+function osdChannel(){
+  const v=curV();if(!v)return;
+  $('#oCh').textContent='CH '+String(sess.pos+1).padStart(2,'0');
+  const el=$('#oTitle'),txt=v.title+(v.channel?'\n'+v.channel:'');let i=0;
+  el.style.whiteSpace='pre-line';el.textContent='';el.classList.add('on');clearInterval(osdChannel.h);clearTimeout(osdChannel.t);
+  osdChannel.h=setInterval(()=>{i+=2;el.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(osdChannel.h)},30);
+  osdChannel.t=setTimeout(()=>el.classList.remove('on'),4500);
+}
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function osdTick(t){
+  const s=ytState,pl=$('#oPlay');
+  pl.innerHTML=s===1?'PLAY ►':s===2?'PAUSE ❚❚':s===0?'STOP ■':'<span class="rec">TRACKING</span>';
+  const x=Math.max(0,Math.floor(t||0));
+  $('#oTime').textContent=(S.muted||S.needSound?'MUTE  ':'SP  ')+Math.floor(x/3600)+':'+String(Math.floor(x%3600/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+  const d=new Date(),hh=d.getHours();
+  $('#oDate').textContent=(hh<12?'AM ':'PM ')+((hh%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')+'\n'+MON[d.getMonth()]+'. '+d.getDate()+' '+d.getFullYear();
+  $('#led').classList.toggle('off',s!==1);
+}
+// snow, VHS tracking noise, picture jitter and tears: 30 times a second
+function tvLoop(now){
+  if(!tv||mode!=='feed'){tvRun=false;tvLeave();return}
+  requestAnimationFrame(tvLoop);
+  if(document.hidden||now-tvLast<33)return;
+  tvLast=now;
+  const fx=S.tvfx,heavy=fx==='heavy';
+  if(fx==='off'){$('#pw').style.transform='';$('#view').style.transform='';return}
+  if(!tvHold&&!(g&&g.axis==='y'))tvSnow=Math.max(0,tvSnow-0.07);
+  const cv=$('#snow'),c=cv.getContext('2d'),W=cv.width,H=cv.height;
+  if(!tvImg||tvImg.width!==W||tvImg.height!==H){tvImg=c.createImageData(W,H);tvBuf=new Uint32Array(tvImg.data.buffer)}
+  const green=S.tint!=='color',base=heavy?34:16,sn=tvSnow,band=H-Math.max(2,Math.round(H*(heavy?0.05:0.03)));
+  if(heavy&&!tvTrack&&Math.random()<0.006)tvTrack={y:H+4,spd:0.8+Math.random()*2.2,h:1.5+Math.random()*4};
+  for(let y=0;y<H;y++){
+    const line=y>=band||(tvTrack&&Math.abs(y-tvTrack.y)<tvTrack.h),row=y*W,a0=Math.min(255,base+sn*230)|0,shift=line?(Math.random()*40|0):0;
+    for(let x=0;x<W;x++){
+      const v=Math.random()*255|0;let a=a0;
+      if(line&&((x+shift)%23<11||Math.random()<0.3))a=Math.min(255,a+130+(Math.random()*110|0));
+      tvBuf[row+x]=green?(a<<24)|((v*0.45|0)<<16)|(v<<8)|(v*0.2|0):(a<<24)|(v<<16)|(v<<8)|v;
+    }
+  }
+  c.putImageData(tvImg,0,0);
+  if(tvTrack){tvTrack.y-=tvTrack.spd;if(tvTrack.y<-8)tvTrack=null}
+  // the picture: a little vertical jitter, now and then a horizontal tear; overscan where nothing bends it
+  let jx=0,jy=0,sk=0;
+  if(heavy){
+    if(Math.random()<0.35)jy=(Math.random()-0.5)*1.4;
+    if(now>tearUntil&&Math.random()<0.004){tearUntil=now+70+Math.random()*160;tearSk=(Math.random()-0.5)*9;tearX=(Math.random()-0.5)*14}
+    if(now<tearUntil){sk=tearSk;jx=tearX}
+  }
+  const os=document.body.classList.contains('bendOn')?1:heavy?1.06:1.03;
+  const tf='translate('+jx.toFixed(1)+'px,'+jy.toFixed(1)+'px) skewX('+sk.toFixed(1)+'deg) scale('+os+')';
+  $('#pw').style.transform=tf;$('#view').style.transform=tf;
+}
+
 // ---------------------------------------------------------------- hint
 function showHint(){
   const h=$('#hint');
@@ -990,6 +1215,11 @@ function renderMe(){
       opt('Length','len',[['any','Any'],['short','Under 4 min'],['long','Longer']])+
       opt('At the end','end',[['auto','Auto'],['loop','Loop'],['next','Next']])+
       '<p class="note">Auto loops videos up to 1:30 (like Shorts) and goes on to the next one after longer ones.</p>'+
+      opt('Turned sideways (TV)','tvfx',[['heavy','Heavy'],['light','Light'],['off','Plain']])+
+      opt('Fisheye bend','bend',[['on','On'],['off','Off']])+
+      '<p class="note">Turn your phone sideways and the feed becomes an old tube TV: no buttons, swipe up/down = next channel. '+
+      (bendOK?'The fisheye really bends the video in this browser.':'This browser can\'t bend a YouTube video, so the tube is shaped with overscan, soft lens edges and glass instead.')+
+      ' On a laptop: T or ▣ TV.</p>'+
     '</div>'+
     '<div class="win"><div class="ttl"><span>DANGER ZONE</span><span>■</span></div><div class="acts">'+
       '<button type="button" class="key" id="meReset">Forget my taste</button><button type="button" class="key" id="meOut">Log out</button><a class="key" href="/" data-errordos-back style="text-decoration:none">&lt; ERROR-DOS</a></div></div>';
@@ -1001,6 +1231,7 @@ $('#meBody').addEventListener('click',e=>{
   if(b.dataset.k){
     S[b.dataset.k]=b.dataset.v;saveSet();
     if(b.dataset.k==='tint')document.body.classList.toggle('green',S.tint!=='color');
+    if(b.dataset.k==='tvfx'||b.dataset.k==='bend'){bendKey='';tvClass()}
     if(b.dataset.k==='len'){A.qDone.clear();refresh();refill(true)}
     renderMe();return;
   }
@@ -1074,7 +1305,7 @@ document.body.classList.toggle('green',S.tint!=='color');
 sndUI();loadPool();
 if(acct&&P){go('find');pull.t=Date.now();pull();computeQueue()}
 else go('boot');
-window.__feed={A,S,get P(){return P},sess,go1,openGrid,closeGrid,startFeed,engagement,get W(){return W},computeQueue,layout,get R(){return R}};
+window.__feed={get tv(){return tv},setDeskTV,A,S,get P(){return P},sess,go1,openGrid,closeGrid,startFeed,engagement,get W(){return W},computeQueue,layout,get R(){return R}};
 </script>
 <script src="/lib/appback.js" defer></script>
 </body>
