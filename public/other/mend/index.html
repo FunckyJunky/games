@@ -651,6 +651,10 @@ html.blue nav.tabs a[aria-current=page]{background:var(--glaze);color:var(--on)}
 #toast button{color:var(--bg);text-decoration:underline}
 .wheel text{font:20px VT323,ui-monospace,monospace;stroke:var(--panel)}
 .focus{font-size:26px}.truth{font-size:32px}
+.rqh{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.say1{flex:none;width:46px;height:46px;display:grid;place-items:center;border:2px solid var(--line);background:transparent;color:var(--ink);padding:0;border-radius:0}
+.say1:active{background:var(--ink);color:var(--bg)}
+.say1 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 details{border-bottom:1px dashed var(--line)}
 summary{font-size:21px}
 html.blue h1,html.blue h2{text-shadow:0 0 22px rgba(255,170,0,.6)}
@@ -840,7 +844,7 @@ function drawCU(){const c=S.checkups[today()];cuv=c?JSON.parse(JSON.stringify(c)
  $('#cuO').value=cuv.o;$('#cuOo').textContent=cuv.o;
  $('#cuGroups').innerHTML=CU.map(([f,l,opts,multi])=>`<div class="q"><span class="ql" id="ql-${f}">${l}</span><div class="chips" role="group" aria-labelledby="ql-${f}" data-f="${f}">${opts.map(([v,lab])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${multi?cuv[f].includes(v):cuv[f]===v}">${lab}</button>`).join('')}</div></div>`).join('');
  $('#cuHard').value=cuv.hard||'';$('#cuGood').value=cuv.good||'';$('#cuNote').value=cuv.note||'';
- cuQ=openQs();$('#cuQsCard').hidden=!cuQ.length;$('#cuQs').innerHTML=cuQ.map((q,i)=>`<div class="q"><label for="cq${i}">${esc(q)}</label><textarea id="cq${i}" data-q="${i}"></textarea></div>`).join('');
+ cuQ=openQs();$('#cuQsCard').hidden=!cuQ.length;$('#cuQs').innerHTML=cuQ.map((q,i)=>`<div class="q"><div class="rqh"><label for="cq${i}">${esc(q)}</label><button type="button" class="say1" data-say aria-label="Read this question aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div><textarea id="cq${i}" data-q="${i}"></textarea></div>`).join('');
  $('#cuCons').hidden=!ONSITE||S.cloud.on;
  $('#cuMsg').textContent=ONSITE?'':'Reports need Mend’s own page: error.blue/other/mend. Your check-up is still saved here.';
  setCuBtn()}
@@ -884,7 +888,7 @@ function drawReport(state,err){drawBars();
  $('#rpTipC').hidden=!(r.tips||[]).length;$('#rpTips').innerHTML=(r.tips||[]).map((x,i)=>`<li><b class="n">${i+1}</b><span><strong>${esc(x.t)}</strong>${esc(x.d)}</span></li>`).join('');
  $('#rpCare').hidden=!r.care;
  const qs=r.questions||[];$('#rpQC').hidden=!qs.length;
- $('#rpQs').innerHTML=qs.map((q,i)=>{const a=S.answers.find(x=>x.q===q);return`<div class="rq"><label for="rq${i}">${esc(q)}</label><textarea class="ans" id="rq${i}" data-q="${i}" placeholder="Your answer">${a?esc(a.a):''}</textarea></div>`}).join('');
+ $('#rpQs').innerHTML=qs.map((q,i)=>{const a=S.answers.find(x=>x.q===q);return`<div class="rq"><div class="rqh"><label for="rq${i}">${esc(q)}</label><button type="button" class="say1" data-say aria-label="Read this question aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div><textarea class="ans" id="rq${i}" data-q="${i}" placeholder="Your answer">${a?esc(a.a):''}</textarea></div>`}).join('');
  $('#rpSave').onclick=()=>{let n=0;$$('#rpQs textarea').forEach(ta=>{const v=ta.value.trim();if(v){addAnswer(qs[+ta.dataset.q],v);n++}});save();drawJ();toast(n?'Saved. Your next report will take them in.':'Nothing to save yet')}}
 $('#rpOld').onclick=e=>{const a=e.target.closest('[data-rp]');if(!a)return;e.preventDefault();rpDay=a.dataset.rp;drawReport();window.scrollTo(0,0)};
 $('#profClear').onclick=()=>{const old=S.profile;S.profile=[];S.profileAt=Date.now();save();drawReport();toast('Cleared',()=>{S.profile=old;save();drawReport()})};
@@ -1183,7 +1187,9 @@ function vxScript(d){const r=S.reports[d];if(!r)return'';const dot=x=>String(x||
  const ord=['First','Second','Third','And fourth'];
  if((r.tips||[]).length){P.push(isT?'Now, here is what I want you to do tomorrow.':'Here is what I asked you to do.');r.tips.forEach((t,i)=>P.push(`${ord[i]||'Next'}: ${dot(t.t)} ${t.d||''}`.trim()))}
  const tr=S.train[d],open=tr?tr.drills.filter(x=>!x.done):[];if(isT&&open.length)P.push(`Your training is waiting for you too: ${open.map(x=>x.title).join(', ')}.`);
- if((r.questions||[]).length)P.push('And one question to sit with. '+r.questions[0]);
+ const qs=r.questions||[],qo=['First question','Second question','Third question'];
+ if(qs.length===1)P.push('And one question for you. Take your time with it. '+dot(qs[0]));
+ else if(qs.length)P.push(`And now ${qs.length} questions for you. You can answer them under the report, or in tomorrow\u2019s check-up.`+' '+qs.map((q,i)=>`${qo[i]||'Next question'}. ${dot(q)}`).join(' '));
  if(r.care)P.push('Please reach out to someone today. A friend, a doctor, or a helpline. You don’t have to carry this alone.');
  P.push(isT?'Be gentle with yourself tonight. I’ll be here tomorrow.':'Be gentle with yourself.');return P.join(' ')}
 function pieces(text){const ss=text.match(/[^.!?]+[.!?]+["”')\]]*\s*|[^.!?]+$/g)||[text],out=[];let cur='';
@@ -1197,8 +1203,11 @@ function vxUI(){const on=vx.on&&!vx.paused,b=$('#vxPlay');b.classList.toggle('on
  $$('#vxVoice .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===S.vox.voice)));$('#vxAuto').checked=!!S.vox.auto}
 async function vxPiece(i){vx.i=i;if(i>=vx.list.length){vxEnd();return}const b=$('#vxPlay');b.classList.add('busy');
  try{const u=await vxUrl(i);if(!vx.on||vx.i!==i)return;vox.dataset.n=String(i);vox.src=u;await vox.play();b.classList.remove('busy');vxUI();
-  $('#vxSt').textContent=`Part ${i+1} of ${vx.list.length}`;if(i+1<vx.list.length)vxUrl(i+1).catch(()=>{})}
+  $('#vxSt').textContent=vx.list.length>1?`Part ${i+1} of ${vx.list.length}`:'Reading aloud';if(i+1<vx.list.length)vxUrl(i+1).catch(()=>{})}
  catch(e){b.classList.remove('busy');if(i===0&&e&&e.name!=='NotAllowedError'&&phoneVoice(vx.list.join(' ')))return;vxEnd(e&&e.name==='NotAllowedError'?'Tap play to listen.':(e.message||'The voice stopped.'))}}
+function sayOne(text){if(!text)return;if(vx.on)vxEnd();unlockVox();if(!cloudOK()){phoneVoice(text);return}
+ const key='q|'+S.vox.voice+'|'+text,urls=vxCache.get(key)||[];vxCache.set(key,urls);vx={on:true,key,list:[text],urls,i:0,paused:false,day:''};duck(true);vxUI();vxPiece(0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;e.preventDefault();const q=b.closest('.rq,.q');const l=q&&q.querySelector('label');if(l)sayOne(l.textContent.trim())});
 function vxStart(d){if(!d||!S.reports[d])return;const text=vxScript(d),key=d+'|'+S.vox.voice+'|'+text.length;
  if(vx.on&&vx.key===key){if(vx.paused){vx.paused=false;duck(true);vox.play().catch(()=>{});vxUI()}else{vx.paused=true;vox.pause();duck(false);vxUI()}return}
  if(vx.on)vxEnd();$('#vxSt').dataset.err='';if(!cloudOK()){if(!phoneVoice(text))vxEnd('The voice needs the cloud. Turn it on under Write, Your logs.');return}
