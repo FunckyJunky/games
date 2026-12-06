@@ -328,7 +328,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #land{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 30%,#06200f,#000 75%)}
 #land[hidden]{display:none}
 #land3d{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
-#land2d{position:absolute;top:6px;left:calc(50% - 32px);width:64px;min-height:36px;padding:0;z-index:2}
 .land,.land body{overflow:hidden;overscroll-behavior:none}
 .land .rig{perspective:none}
 .land #decka,.land #deckb{transform:none}
@@ -339,7 +338,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .land .deck.open .finder{display:block;position:fixed;z-index:60;left:50%;top:8px;width:min(560px,64vw);transform:translateX(-50%)}
 .land .pick{max-height:calc(100vh - 84px)}
 </style>
-<div id="land" hidden><canvas id="land3d" aria-label="3D DJ deck"></canvas><button class="key" id="land2d" type="button">2D</button></div>
+<div id="land" hidden><canvas id="land3d" aria-label="3D DJ deck"></canvas></div>
 
 <style>
 .foot{max-width:1440px;margin:0 auto;padding:4px max(3vw,12px) 36px;color:var(--dim);text-shadow:none}
@@ -1098,9 +1097,10 @@ function paintLand(t){
     ALL.forEach((d,i)=>{
       const m=d.q('.msg').textContent,bad=d.q('.msg').classList.contains('bad');
       const line=m?d.k.toUpperCase()+' > '+m:d.el.classList.contains('has')?d.k.toUpperCase()+(d.playing?' ▶ ':' ‖ ')+(d.live?'LIVE':fmt(nowOf(d))+'/'+fmt(lenOf(d)))+(S.show.tempo&&d.fxv.tempo?' '+tempoPct(d):'')+'  '+d.q('.name').textContent:d.k.toUpperCase()+'  empty · tap LOAD';
-      c.fillStyle=bad?'#ff6b5b':G;c.fillText(fitText(c,line,hx1-hx0),hx0,(48+i*24)*dpr);
+      c.fillStyle=bad?'#ff6b5b':G;c.fillText(fitText(c,line,hx1-hx0),hx0,(14+i*26)*dpr);
     });
-    if(AM.on){c.fillStyle=G;c.fillText(fitText(c,'AUTO MIX ON · next fade near the end',hx1-hx0),hx0,96*dpr)}
+    if(AM.on){c.fillStyle=G;c.fillText(fitText(c,'AUTO MIX ON · next fade near the end',hx1-hx0),hx0,66*dpr)}
+    else if(force3d){c.fillStyle=DIM;c.fillText(fitText(c,'Esc: back to the normal page',hx1-hx0),hx0,66*dpr)}
   }
 }
 function lhit(w){
@@ -1172,7 +1172,7 @@ lcv.addEventListener('touchend',e=>e.preventDefault(),{passive:false});   // no 
 lcv.addEventListener('pointercancel',e=>lup(e,true));
 const onLM=()=>{no3d=false;force3d=false;setLand()};
 if(LM.addEventListener)LM.addEventListener('change',onLM);else LM.addListener(onLM);
-$('#land2d').addEventListener('click',()=>{force3d=false;no3d=true;setLand()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&force3d){force3d=false;setLand()}});   // laptop: Esc leaves the 3D deck; a phone leaves it by turning upright
 $('#go3d').addEventListener('click',()=>{force3d=true;setLand()});
 setLand();
 window.__deck3d={lay:()=>L.lay||layout(),at:(x,y,z)=>{const q=lp([x,y,z]),r=lcv.getBoundingClientRect();return[r.left+q[0]/L.dpr,r.top+q[1]/L.dpr]}};   // test hook: screen spot of a deck point
