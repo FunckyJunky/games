@@ -287,12 +287,12 @@
   },
   {
     "id": "feed",
-    "title": "Feed",
-    "dos": "FEED",
-    "description": "Endless YouTube, like TikTok or Shorts, made for you. Make a user name, search anything or EXPLORE a 3D tree of topics, and open a video: from there a feed starts that learns from you (how long you watch, what you skip, replay or like). Swipe up and down on a turning 3D cube, sideways for a 3D wall of the next 16. Turn the phone sideways and it becomes an old tube TV with VHS effects. Same name + PIN on your phone and laptop = the same feed.",
-    "path": "feed/",
+    "title": "ERROR-TUBE",
+    "dos": "TUBE",
+    "description": "Endless YouTube, like TikTok or Shorts, made for you, as its own app (install it to your home screen). Make a user name, then HOME: search, EXPLORE a 3D tree of topics, continue where you were, your faves, what you watched and what's recommended. Swipe up and down on a turning 3D cube, right for the next 16, left for the EXP map over the playing video. Sideways it becomes an old tube TV with VHS effects. SETUP: view, filters, controls, HUD and colours, saved to your profile.",
+    "path": "tube/",
     "folder": "apps",
-    "logo": "feed",
+    "logo": "tube",
     "added": "2026-12-06T20:00"
   }
 ]

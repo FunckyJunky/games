@@ -1027,7 +1027,7 @@ function sceneMix(t, seg, quads) {
   return { yaw: Math.sin(t * 0.25) * 0.22, pitch: -0.88, dist: 9.6, ty: 0.15 };
 }
 function sceneFeed(t,seg,quads){
-  // FEED: the feed cube turns up one face every 1.8 s (a swipe), its front face with a play mark;
+  // ERROR-TUBE (was FEED): the feed cube turns up one face every 1.8 s (a swipe), its front face with a play mark;
   // beside it the wall of the next 16, one tile lit after the other
   for(let i=-5;i<=5;i++)seg.push([[i*0.9,0,-2.6],[i*0.9,0,2.6]]);
   const off=(t*0.8)%1;
@@ -1060,7 +1060,7 @@ function sceneFeed(t,seg,quads){
   }
   return {yaw:Math.sin(t*0.3)*0.22-0.05,pitch:-0.3,dist:10.5,ty:1.5};
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed };
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

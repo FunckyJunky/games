@@ -67,7 +67,19 @@ public/                 the website
                         adds it to that deck's playlist. Bottom bar Play/Next = auto mix (AM): plays A, crossfades to B's next
                         song S.fade+1 s before the end, then cues A's next, and so on; playlists alternate, then fall back to
                         the other list. Typing on the My songs tab filters it instead of searching YouTube.
-  feed/                 FEED (error.blue/feed, APPS tab, logo `feed`): endless YouTube like TikTok / Shorts, learned per user.
+  tube/                 ERROR-TUBE (error.blue/tube, was FEED at error.blue/feed which now forwards here; APPS tab, logo `tube`):
+                        endless YouTube like TikTok / Shorts, learned per user. Its own home-screen app: manifest.webmanifest
+                        (scope /tube/, any orientation), sw.js (network first, shell cached, /api/ never), icons/ (made with PIL).
+                        Install: Chrome's beforeinstallprompt (⇩ INSTALL on HOME and in USER.EXE) or the iPhone Share steps.
+                        Opens on the last video at the saved spot (sess.t, every 5 s). HOME (#home, renderHome): search bar,
+                        ◈ EXP, CONTINUE, ♥ FAVES (P.likes), ◷ WATCHED (P.hist with watched/duration), ★ RECOMMENDED (A.Q).
+                        SETUP.EXE (USER.EXE): VIEW (fit / fill screen, cube / slide, end, length), FILTERS (video tint / colour /
+                        B&W / VHS / sepia / neon, scanlines, TV look, fisheye), CONTROLS (swipe left / right = EXP map / next 16 /
+                        off, tap = pause / hide HUD, double tap = like / off, buttons left / right), HUD (top bar, title, why,
+                        match %, time bar, buttons, hints; text size), COLOURS (the five ERROR-DOS colours: THEMES, applyLook sets
+                        the CSS variables --fg --dim --deep --bg --panel --glow --rgb --vtint --vf, canvases use COL / fga / bga).
+                        The SYNC keys go into the profile (P.set) and come back with fromProf() on any device; mute and hints stay
+                        local. localStorage keys and /api/feed/* kept their old names, so nothing was lost in the rename.
                         1. NEW USER.EXE: a name + PIN (POST /api/feed/login, src/feed.js, table feed_users; a new name is claimed,
                         a known one needs its PIN, 8 wrong PINs lock it 15 min). 2. Only a search bar (/api/yt/search?n=20).
                         3. The video you open starts the feed: a turning 3D cube (#cube: prev / cur / next faces, drag up/down,
@@ -321,7 +333,7 @@ esp32/NewsCube/         NEWS-CUBE: ERROR-CUBE that starts in the morning paper (
 src/index.js            server: scores, saves and multiplayer rooms (/api/*)
 src/funda.js            FUNDA WATCH: reads funda.nl (app API, website as fallback) and keeps every reading in the database
 src/yt.js               YouTube without a key: /api/yt/search (CROSSFADE, FEED) and /api/yt/next (FEED: the videos next to one)
-src/feed.js             FEED: user name + PIN and the taste profile (/api/feed/login, /api/feed/user)
+src/feed.js             ERROR-TUBE (FEED): user name + PIN and the taste profile (/api/feed/login, /api/feed/user)
 src/news.js             NEWS: /api/news/weather (Open-Meteo, compact, cached 20 min) for the cube's morning paper
 src/buren.js            FUNDA WATCH neighbours: houses within 150 m, building outlines, WOZ values
 tools/soundrooms.mjs    makes the radio track lists (runs before every deploy)
