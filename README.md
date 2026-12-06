@@ -99,6 +99,15 @@ public/                 the website
                         tears the picture. SETUP.EXE: Turned sideways Heavy / Light / Plain, Fisheye bend On / Off. The tube's
                         box-shadow is the bezel; ERROR·VISION + LED and two knobs sit in the side margins when there is room
                         (the iPhone's notch areas).
+                        Time sliders (.prog: under the video, and #tvScrub along the bottom of the TV): drag = seek (seekTo every
+                        280 ms while dragging, then for real on release), time bubble; on the TV the OSD shows ◄◄ REW / ►► FF.
+                        EXPLORE (◈ EXP in the search bar, #exp): TOPICS = 17 subjects > topics > things (+ FOR YOU from your top
+                        words and channels), laid out as a 3D star (subjects on a sphere r 4.2, topics in a ring at 6.8, things
+                        at 8.9; exBuild/exRing) and drawn on #expCv round a wireframe globe. Drag = turn, pinch / wheel = zoom,
+                        tap = fly there (exFocus turns the tree so the node faces you; camera distance per level LVL_D). The
+                        panel shows the path, the topics inside as chips, ▲ UP, ⌕ LIST (search screen) and ▶ PLAY FEED (searches
+                        exQuery(node), starts the feed with the first unseen result, the rest go into the pool). ★ = matches
+                        your taste. Keys: arrows, Enter = play, Esc = up.
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d

@@ -289,7 +289,7 @@
     "id": "feed",
     "title": "Feed",
     "dos": "FEED",
-    "description": "Endless YouTube, like TikTok or Shorts, made for you. Make a user name, search anything and open a video: from that first video a feed starts that learns from you (how long you watch, what you skip, replay or like). Swipe up and down through it on a turning 3D cube, swipe sideways for a 3D wall of the next 16 and pick one. Same name + PIN on your phone and laptop = the same feed.",
+    "description": "Endless YouTube, like TikTok or Shorts, made for you. Make a user name, search anything or EXPLORE a 3D tree of topics, and open a video: from there a feed starts that learns from you (how long you watch, what you skip, replay or like). Swipe up and down on a turning 3D cube, sideways for a 3D wall of the next 16. Turn the phone sideways and it becomes an old tube TV with VHS effects. Same name + PIN on your phone and laptop = the same feed.",
     "path": "feed/",
     "folder": "apps",
     "logo": "feed",
