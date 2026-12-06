@@ -137,6 +137,12 @@ public/                 the website
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
   games/mistwalkers/    Mistwalkers (3D walk for three, built from the World Tester project)
+  games/post-mortem/    POST MORTEM (error.blue/games/post-mortem, short link error.blue/mortem; GAMES tab, logo `mortem`):
+                        crush a dying 1994 BIOS into liquid ink before the OS boots. Crimson 3-tone dot-matrix canvas
+                        (5x7 font drawn in code), PBD fluid ink, random anomalies, tentacles, skulls, the WATCHDOG eye,
+                        then the nine circles of hell in 3D (SDF dot-cloud monsters and bosses), a begging skeleton and
+                        unicorns. One self-contained index.html, also published as a Claude artifact; localStorage
+                        postmortem-v1 (hi-score, sound, cleared circles); test handle window.__pm
   games/tussen-de-linies/  Tussen de Linies (LINIES.HTM): you're the interpreter on a training field, between Dutch
                         instructors and Ukrainian trainees. Listen inside a speaker's circle, keep it (3 slots),
                         bring it to the arrow and pick the right translation (NL <-> UA quiz). Solo = 5 days with
@@ -512,7 +518,7 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, `mix`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, `mix`, `mortem`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

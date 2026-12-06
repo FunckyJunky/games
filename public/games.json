@@ -294,5 +294,15 @@
     "folder": "apps",
     "logo": "tube",
     "added": "2026-12-06T20:00"
+  },
+  {
+    "id": "post-mortem",
+    "title": "POST MORTEM",
+    "dos": "MORTEM",
+    "description": "Crush a dying 1994 BIOS into liquid ink before the OS boots. Crimson dot-matrix, fluid physics, anomalies, tentacles, skulls, a watching eye, then down through the nine circles of hell. Drag to crush, hold and release to slam.",
+    "path": "games/post-mortem/",
+    "folder": "games",
+    "logo": "mortem",
+    "added": "2026-12-07T00:30"
   }
 ]
