@@ -48,6 +48,7 @@ import { handleFunda, fundaCron } from "./funda.js";
 import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
+import { handleGlovia } from "./glovia.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
@@ -1038,6 +1039,8 @@ export default {
       // DREAM-CUBE: words -> a little 3D scene, and its control page (src/dream.js)
       if (path === "/api/dream" || path.startsWith("/api/dream/")) return await handleDream(request, env, ctx, path);
       if (path.startsWith("/api/news/")) return await handleNews(request, env, url, ctx);
+      // GLOVIA, Leviathan Voyage's AI: her line -> her voice (Workers AI), for a player with Voyage's code (src/glovia.js)
+      if (path.startsWith("/api/glovia/")) return await handleGlovia(request, env, url, ctx, () => isUnlocked(request, env, "leviathan-voyage"));
       // TOLK-CUBE: "Translate online" (Workers AI, src/tolk.js)
       if (path.startsWith("/api/tolk/")) return await handleTolk(request, env, url, ctx);
       // NEWS: the paper of the day and the list of days, fresh from the deploy every time (src/news.js)
