@@ -274,5 +274,15 @@
     "folder": "apps",
     "logo": "mind",
     "added": "2026-12-05T23:55"
+  },
+  {
+    "id": "crossfade",
+    "title": "Crossfade",
+    "dos": "XFADE",
+    "description": "Two YouTube songs, one crossfader. Paste a link on deck A and deck B, press play and slide between them, or let FADE TO A / B blend them over 4, 8 or 16 seconds. Smooth or sharp fader curve, level meters, seek and volume per deck, keyboard keys. Remembers your two songs.",
+    "path": "mix/",
+    "folder": "apps",
+    "logo": "mix",
+    "added": "2026-12-06T12:10"
   }
 ]

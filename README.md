@@ -35,6 +35,11 @@ public/                 the website
                         mindReminder in src/index.js) and shows the home-screen steps for the phone it runs on.
                         One self-contained index.html + manifest and icons, its own home-screen app (scope /mind/).
                         The same page also runs as a Claude artifact: <meta name="mm-site"> switches texts and storage
+  mix/                  CROSSFADE (error.blue/mix, APPS tab, logo `mix`): two YouTube decks (paste, drop or remember a link,
+                        youtu.be / watch / shorts / embed, ?t= start) with a crossfader between them. Smooth (equal power)
+                        or sharp curve, FADE TO A/B over 4/8/16 s, per-deck volume, seek, -10/+10, level meters, keys.
+                        YouTube IFrame API: volume via setVolume/mute; on iOS only mute works, so the fader switches there.
+                        One self-contained index.html; settings in localStorage crossfade-v1
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -384,7 +389,7 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, `mix`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

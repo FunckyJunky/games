@@ -989,7 +989,44 @@ function sceneJam4(t, seg, quads) {
   for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
   return { yaw: Math.sin(t * 0.25) * 0.3, pitch: -0.72, dist: 9.4, ty: -0.1 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind };
+function sceneMix(t, seg, quads) {
+  // CROSSFADE: two record decks spinning on a long console with the mixer between them. Its crossfader cap slides
+  // from A to B and back, and each deck's label and level meter follow how loud that side is
+  for (let i = -3; i <= 3; i++) seg.push([[i * 1.5, 0, -2.4], [i * 1.5, 0, 2.4]]);
+  for (let k = 0; k <= 4; k++) seg.push([[-4.5, 0, -2.4 + k * 1.2], [4.5, 0, -2.4 + k * 1.2]]);
+  cubeEdges(0, 0.2, 0, 8.6, 0.4, 3.0, 0, seg);                                       // the console
+  const y = 0.42, x = 0.5 + 0.5 * Math.sin(t * 0.8), g = [Math.cos(x * 1.5708), Math.sin(x * 1.5708)];
+  const ring = (cx, cz, R, yy, n) => { for (let k = 0; k < n; k++) { const a0 = k / n * 6.2832, a1 = (k + 1) / n * 6.2832; seg.push([[cx + Math.cos(a0) * R, yy, cz + Math.sin(a0) * R], [cx + Math.cos(a1) * R, yy, cz + Math.sin(a1) * R]]); } };
+  for (let d = 0; d < 2; d++) {                                                     // deck A on the left, deck B on the right
+    const s = d ? 1 : -1, cx = s * 2.7, cz = 0.05, a = t * 3.3;
+    ring(cx, cz, 1.15, y, 28); ring(cx, cz, 1.05, y + 0.06, 28); ring(cx, cz, 0.82, y + 0.06, 24); ring(cx, cz, 0.6, y + 0.06, 20);
+    const lab = [];
+    for (let k = 0; k < 16; k++) { const b = k / 16 * 6.2832; lab.push([cx + Math.cos(b) * 0.34, y + 0.07, cz + Math.sin(b) * 0.34]); }
+    quads.push({ p: lab, alpha: 0.15 + g[d] * 0.8 });                                // the label glows with the deck's level
+    for (let k = 0; k < 2; k++) { const b = a + k * 3.1416; seg.push([[cx + Math.cos(b) * 0.42, y + 0.07, cz + Math.sin(b) * 0.42], [cx + Math.cos(b) * 1.0, y + 0.07, cz + Math.sin(b) * 1.0]]); }   // marks turning with the record
+    const px = cx + s * 1.2, pz = cz - 1.0, ex = cx + s * 0.35, ez = cz + 0.5;      // the tone arm
+    seg.push([[px, y, pz], [px, y + 0.32, pz]], [[px, y + 0.32, pz], [ex, y + 0.2, ez]]);
+    cubeEdges(ex, y + 0.16, ez, 0.18, 0.08, 0.3, 0, seg);
+  }
+  const top = 0.75;
+  cubeEdges(0, 0.575, 0.05, 2.0, 0.35, 2.7, 0, seg);                                // the mixer
+  for (let d = 0; d < 2; d++) {                                                     // a level meter per side
+    const mx = d ? 0.42 : -0.42, on = Math.round(g[d] * (0.8 + 0.2 * Math.abs(Math.sin(t * 7 + d * 2))) * 8);
+    for (let k = 0; k < 8; k++) {
+      const z0 = 0.5 - k * 0.17, p = [[mx - 0.14, top, z0], [mx + 0.14, top, z0], [mx + 0.14, top, z0 - 0.11], [mx - 0.14, top, z0 - 0.11]];
+      if (k < on) quads.push({ p, alpha: 0.9 }); else seg.push([p[0], p[1]], [p[1], p[2]], [p[2], p[3]], [p[3], p[0]]);
+    }
+  }
+  seg.push([[-0.78, top, 0.94], [0.78, top, 0.94]], [[-0.78, top, 1.06], [0.78, top, 1.06]], [[-0.78, top, 0.94], [-0.78, top, 1.06]], [[0.78, top, 0.94], [0.78, top, 1.06]]);   // the crossfader slot
+  const fx = -0.66 + x * 1.32;                                                      // its cap
+  cubeEdges(fx, top + 0.12, 1.0, 0.26, 0.24, 0.44, 0, seg);
+  quads.push({ p: [[fx - 0.13, top + 0.24, 0.78], [fx + 0.13, top + 0.24, 0.78], [fx + 0.13, top + 0.24, 1.22], [fx - 0.13, top + 0.24, 1.22]], alpha: 0.85 });
+  /* built with the player's side at +z; the logo camera looks from -z, so mirror it front to back */
+  for (const sg of seg) for (const q of sg) q[2] = -q[2];
+  for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
+  return { yaw: Math.sin(t * 0.25) * 0.22, pitch: -0.88, dist: 9.6, ty: 0.15 };
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
