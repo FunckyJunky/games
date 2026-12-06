@@ -258,8 +258,12 @@ public/                 the website
                         Installable web app (manifest.webmanifest, sw.js, icons): opens offline, portrait, full screen
   other/mend/           Mend (error.blue/other/mend): for a broken heart and loneliness. Not in the ERROR-DOS menu or
                         games.json on purpose (noindex too), reachable by link only. Kintsugi heart that fills with gold
-                        per kind act today, days since it ended, mood check-in, breathing, unsent letters, "remember why",
-                        wait-out-the-urge timer, messages to friends, helplines. Single file; data in localStorage "mend.v1"
+                        per kind act today, days since it ended, feelings, breathing, unsent letters, "remember why",
+                        wait-out-the-urge timer, messages to friends, helplines. Daily check-up (#checkup) and daily report
+                        (#report): src/mend.js writes it with Workers AI (Llama 3.3 70B) from the last 14 days, earlier
+                        reports, answers to its questions and the profile it keeps. Logs sorted by kind, backup file / text
+                        / copy, restore. Cloud: private 24-letter code per phone (only its hash is the D1 key, mend_user),
+                        /api/mend/data GET PUT DELETE, /api/mend/report POST (3 a day per code). localStorage "mend.v1"
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other

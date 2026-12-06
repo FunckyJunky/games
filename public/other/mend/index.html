@@ -14,7 +14,7 @@
    PICTURE a glazed oxblood ceramic heart, cracked; each kind thing done today fills one crack with gold
    COLOUR blush ground, oxblood glaze, gold seams; wine-black at night
    TYPE Instrument Serif display + Figtree text
-   LAYOUT laptop: heart column left, tools right; phone: heart, tally, check-in stacked; tab bar at the bottom */
+   LAYOUT laptop: heart column left, tools right; phone: heart, tally, check-up stacked; tab bar at the bottom */
 :root{color-scheme:light dark;--bg:light-dark(#f6ded7,#160c0f);--ink:light-dark(#2b1317,#f6e6e1);--mute:light-dark(#6c4549,#c9aba7);--panel:light-dark(#fff5f2,#22141a);--line:light-dark(#e5c3ba,#3d262d);--glaze:light-dark(#8c2135,#a8334c);--acc:light-dark(#8c2135,#f29aac);--seam:light-dark(#d29c22,#e8b84e);--on:#fff7f3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -32,9 +32,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .card h3{margin-bottom:6px}
 .sv{display:grid;gap:16px;align-content:start}
 .sub{color:var(--mute);font-size:15px}
-.btn{min-height:46px;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn{display:inline-grid;place-items:center;min-height:46px;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;text-decoration:none;color:inherit;font-size:16px}
 .btn.pri{background:var(--glaze);border-color:var(--glaze);color:var(--on)}
-.btn:active{transform:translateY(1px)}
+.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px;font-weight:500}
@@ -67,6 +67,10 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .dayf{display:grid;gap:8px;margin-top:12px}
 .dayf label{font-weight:600}
 input[type=date],input[type=text]{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:16px;width:100%}
+.cuc{background:var(--glaze);border-color:var(--glaze);color:var(--on)}
+.cuc .sub{color:#f6d5d9;margin-top:4px}
+.cuc .btn{background:var(--on);color:#5a1222;border-color:var(--on)}
+.cuc .btn.ghost{background:transparent;color:var(--on);border-color:#ffffff66}
 .say{margin-top:14px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--glaze) 10%,transparent);display:grid;gap:12px;justify-items:start}
 .say p{font-size:17px}
 .acts li label{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -74,13 +78,13 @@ input[type=date],input[type=text]{min-height:46px;padding:8px 14px;border:1px so
 input[type=checkbox]{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--line);border-radius:9px;display:grid;place-items:center;background:var(--bg)}
 input[type=checkbox]:checked{background:var(--seam);border-color:var(--seam)}
 input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid #3b2400;border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
-input[type=checkbox]:checked+span{color:var(--mute)}
+.acts input[type=checkbox]:checked+span{color:var(--mute)}
 .strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin-top:10px}
 .dd{display:grid;gap:4px;justify-items:center;font-size:13px;color:var(--mute)}
 .dd i{display:block;width:100%;aspect-ratio:1;border-radius:6px;border:1.5px dashed var(--line)}
 .dd i.l0{background:#5a1222;border:0}.dd i.l1{background:var(--glaze);border:0}.dd i.l2{background:color-mix(in srgb,var(--glaze),var(--seam));border:0}.dd i.l3{background:var(--seam);border:0}
 .dd.now span{color:var(--ink);font-weight:700}
-.key{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+.key{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin-top:8px}
 .truth{font:400 clamp(26px,5vw,32px)/1.15 "Instrument Serif",Georgia,serif;margin:6px 0 12px;min-height:3.45em;text-wrap:balance}
 </style>
 <div class="wrap today">
@@ -120,6 +124,11 @@ input[type=checkbox]:checked+span{color:var(--mute)}
   </div>
 
   <div class="sv">
+    <div class="card cuc">
+      <h3>Daily check-up</h3>
+      <p class="sub" id="cuStat"></p>
+      <div class="row" style="margin-top:12px"><a class="btn" href="#checkup" id="cuBtn">Start check-up</a><a class="btn ghost" href="#report" id="rpBtn" hidden>Read today's report</a></div>
+    </div>
     <div class="card">
       <h3>How's your heart right now?</h3>
       <div class="chips" id="moods" style="margin-top:10px"></div>
@@ -127,7 +136,7 @@ input[type=checkbox]:checked+span{color:var(--mute)}
     </div>
     <div class="card" id="actsCard">
       <h3>Small kind things today</h3>
-      <p class="sub">Each one fills a crack with gold, like kintsugi: pottery mended so the breaks become part of its beauty. Breathing, writing, waiting out an urge and reaching out count too.</p>
+      <p class="sub">Each one fills a crack with gold, like kintsugi: pottery mended so the breaks become part of its beauty. The check-up, breathing, writing, waiting out an urge and reaching out count too.</p>
       <ul class="acts" id="acts" style="margin-top:8px"></ul>
     </div>
     <div class="card">
@@ -141,6 +150,95 @@ input[type=checkbox]:checked+span{color:var(--mute)}
       <button class="btn" type="button" id="tNext">Another one</button>
     </div>
     <a class="lnk" href="#help">If this feels like more than heartbreak, help is here</a>
+  </div>
+</div>
+</section>
+
+<section class="view" id="v-checkup">
+<style>
+.form{max-width:680px}
+.q{display:grid;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q label,.ql{font-weight:600;font-size:17px}
+.q textarea,.ans{width:100%;min-height:90px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:16px;line-height:1.5;resize:vertical}
+.big{display:flex;align-items:baseline;gap:4px}
+.big output{font:400 64px/1 "Instrument Serif",Georgia,serif;font-variant-numeric:tabular-nums}
+.big span{color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
+.tg{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:6px 0}
+.tg span{font-size:15px}
+.qs{background:color-mix(in srgb,var(--seam) 14%,var(--panel));border-color:color-mix(in srgb,var(--seam) 45%,var(--line))}
+</style>
+<div class="wrap form">
+  <div class="head"><h2>Daily check-up</h2><p class="sub">Two minutes, once a day, ideally in the evening. Honest answers make a better report.</p></div>
+  <form id="cu" class="sv">
+    <div class="card">
+      <div class="q"><label for="cuO">Overall, how was today?</label><div class="big"><output id="cuOo">5</output><span>out of 10</span></div><input type="range" id="cuO" min="0" max="10" value="5"><div class="key"><span>Awful</span><span>Really good</span></div></div>
+      <div id="cuGroups"></div>
+    </div>
+    <div class="card">
+      <div class="q"><label for="cuHard">The hardest moment today</label><textarea id="cuHard" placeholder="When, what happened, what you felt"></textarea></div>
+      <div class="q"><label for="cuGood">One good thing, however small</label><textarea id="cuGood" placeholder="A coffee, a message, a moment of quiet"></textarea></div>
+      <div class="q"><label for="cuNote">Anything else on your mind?</label><textarea id="cuNote" placeholder="Optional"></textarea></div>
+    </div>
+    <div class="card qs" id="cuQsCard" hidden>
+      <h3>Questions from your last report</h3>
+      <p class="sub">Answer the ones you want to. They help Mend understand you.</p>
+      <div id="cuQs"></div>
+    </div>
+    <div id="cuCons" class="card" hidden>
+      <label class="tg"><input type="checkbox" id="cuCloud" checked><span>Send my check-ups and logs to Mend's cloud on error.blue, so an AI can write my daily report and keep a backup. Stored under a private code only this phone knows.</span></label>
+    </div>
+    <div class="row"><button class="btn pri" type="submit" id="cuGo">Save and get my report</button><a class="btn" href="#today">Cancel</a></div>
+    <p class="sub" id="cuMsg"></p>
+  </form>
+</div>
+</section>
+
+<section class="view" id="v-report">
+<style>
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;height:190px;padding-top:22px;margin-top:8px}
+.bc{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;justify-items:center;height:100%}
+.bt{position:relative;width:100%;height:100%;display:flex;align-items:flex-end}
+.bt i{position:relative;display:block;width:100%;border-radius:6px 6px 2px 2px}
+.bt i::before{content:attr(data-v);position:absolute;bottom:100%;left:-4px;right:-4px;text-align:center;font-size:13px;font-weight:600;margin-bottom:2px;color:var(--ink)}
+.bt i.e{height:4px;background:var(--line);border-radius:2px}
+.bc span{font-size:13px;color:var(--mute)}.bc.now span{color:var(--ink);font-weight:700}
+.rp p{font-size:17px;line-height:1.6}.rp p+p{margin-top:12px}
+.pat li{padding:9px 0 9px 22px;border-bottom:1px solid var(--line);position:relative}
+.pat li:last-child{border-bottom:0}
+.pat li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:50%;background:var(--seam)}
+.tips li{display:grid;grid-template-columns:2.2ch minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tips li:last-child{border-bottom:0}
+.tips b.n{font:400 30px/1 "Instrument Serif",Georgia,serif;color:var(--acc)}
+.tips strong{display:block;font-weight:600}
+.rq{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rq:last-of-type{border-bottom:0}
+.rq label{font:400 21px/1.25 "Instrument Serif",Georgia,serif}
+.prof li{padding:7px 0;border-bottom:1px solid var(--line)}.prof li:last-child{border-bottom:0}
+.old a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;min-height:44px;align-items:baseline}
+.old a:last-child{border-bottom:0}
+.old a[aria-current=true]{color:var(--acc);font-weight:600}
+.wait{display:flex;gap:6px;margin-top:14px}
+.wait i{width:10px;height:10px;border-radius:50%;background:var(--seam);animation:pz 1.2s ease-in-out infinite}
+.wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
+@keyframes pz{50%{opacity:.25}}
+</style>
+<div class="wrap">
+  <div class="head"><h2 id="rpTitle">Your daily report</h2><p class="sub" id="rpDate"></p></div>
+  <div class="two">
+    <div class="sv">
+      <div class="card"><h3>Your days</h3><p class="sub">Overall score from each check-up, last 14 days</p><div class="bars" id="rpBars"></div></div>
+      <div class="card rp" id="rpBody"></div>
+      <div class="card" id="rpPatC" hidden><h3>What's moving</h3><ul class="pat" id="rpPat"></ul></div>
+    </div>
+    <div class="sv">
+      <div class="card help" id="rpCare" hidden><h3>You deserve support today</h3><p class="sub" style="margin-top:6px">Please talk to someone you trust, or call a helpline. The numbers are on the Reach out tab.</p><a class="btn" href="#help" style="margin-top:12px;background:var(--on);color:#5a1222;border-color:var(--on)">See helplines</a></div>
+      <div class="card" id="rpTipC" hidden><h3>For tomorrow</h3><ol class="tips" id="rpTips"></ol></div>
+      <div class="card qs" id="rpQC" hidden><h3>Questions for you</h3><p class="sub">Your answers help the next report know you better. Take your time.</p><div id="rpQs"></div><div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="rpSave">Save answers</button></div></div>
+      <div class="card" id="rpProfC" hidden><h3>What Mend knows about you</h3><p class="sub">Built from your check-ups and answers. Each report updates it.</p><ul class="prof" id="rpProf" style="margin-top:6px"></ul><button class="lnk" type="button" id="profClear">Clear this</button></div>
+      <div class="card" id="rpOldC" hidden><h3>All reports</h3><div class="old" id="rpOld"></div></div>
+    </div>
   </div>
 </div>
 </section>
@@ -197,19 +295,32 @@ input[type=checkbox]:checked+span{color:var(--mute)}
 details{border-bottom:1px solid var(--line);padding:4px 0}
 details:last-child{border-bottom:0}
 summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
+summary .st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jd{color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
 .jt{white-space:pre-wrap;font:400 19px/1.45 "Instrument Serif",Georgia,serif;padding:6px 0}
+.chip .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:2px}
+.lr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.lr.d2{grid-template-columns:auto minmax(0,1fr);align-items:baseline}
+.lr:last-child{border-bottom:0}
+.lr b{white-space:nowrap;font-variant-numeric:tabular-nums}
+a.lr{color:inherit;text-decoration:none}
+.sw{width:14px;height:14px;border-radius:4px}
+.bk{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.bk h4{font:400 24px/1.1 "Instrument Serif",Georgia,serif;margin:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.xout{width:100%;min-height:180px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:14px/1.5 ui-monospace,Menlo,monospace}
+.code{font:600 19px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.03em;overflow-wrap:anywhere;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px dashed var(--seam)}
 </style>
 <div class="wrap">
   <div class="head"><h2>Write it out</h2><p class="sub">Say everything to them here, where it can't hurt you. Then let it go, or keep it for yourself.</p></div>
   <div class="two">
-    <div class="card sv">
-      <div><h3>An unsent letter</h3><div class="chips" id="prompts" style="margin-top:8px"></div></div>
-      <label for="letter" class="sub">Dear you,</label>
-      <textarea id="letter" class="paper" placeholder="Write what you can't say to them…"></textarea>
-      <div class="row"><button class="btn pri" type="button" id="letGo">Let it go</button><button class="btn" type="button" id="letKeep">Keep it</button></div>
-    </div>
     <div class="sv">
+      <div class="card sv">
+        <div><h3>An unsent letter</h3><div class="chips" id="prompts" style="margin-top:8px"></div></div>
+        <label for="letter" class="sub">Dear you,</label>
+        <textarea id="letter" class="paper" placeholder="Write what you can't say to them…"></textarea>
+        <div class="row"><button class="btn pri" type="button" id="letGo">Let it go</button><button class="btn" type="button" id="letKeep">Keep it</button></div>
+      </div>
       <div class="card">
         <h3>Remember why</h3>
         <p class="sub">On a clear day, write down why it wasn't right. You'll read this when you miss them.</p>
@@ -217,9 +328,38 @@ summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;
         <form class="addf" id="rForm"><input type="text" id="rIn" placeholder="One honest reason" aria-label="A reason to remember"><button class="btn pri" type="submit">Add</button></form>
         <ul class="rl" id="rl" style="margin-top:8px"></ul>
       </div>
-      <div class="card">
-        <h3>Kept letters <span class="sub" id="jn"></span></h3>
-        <div id="jl"></div>
+    </div>
+    <div class="card" id="logs">
+      <h3>Your logs</h3>
+      <p class="sub">Everything you've written and logged, sorted by kind.</p>
+      <div class="chips" id="lcat" style="margin-top:10px"></div>
+      <div id="ll" style="margin-top:6px"></div>
+
+      <div class="bk" id="cloud">
+        <div class="row" style="justify-content:space-between"><h4>Cloud</h4><span class="sub" id="clSt"></span></div>
+        <p class="sub" id="clInfo"></p>
+        <div id="clOn" class="sv" style="gap:10px" hidden>
+          <div><p class="sub" style="margin-bottom:6px">Your private code</p><p class="code" id="clCode"></p></div>
+          <p class="sub">Write it down somewhere safe. It's the only key to your cloud copy: with it you can restore Mend on a new phone, and anyone who has it can read your logs.</p>
+          <label class="tg"><input type="checkbox" id="clLet"><span>Let the daily report read my letters and unsent messages</span></label>
+          <div class="row"><button class="btn" type="button" id="clSync">Sync now</button><button class="btn" type="button" id="clCopy">Copy code</button></div>
+          <div class="row"><button class="lnk" type="button" id="clOff">Turn off on this phone</button><button class="lnk" type="button" id="clDel">Delete cloud copy</button></div>
+        </div>
+        <div id="clOffBox" class="sv" style="gap:10px">
+          <button class="btn pri" type="button" id="clEnable" style="justify-self:start">Turn on cloud</button>
+          <form class="addf" id="clLink" style="margin:0"><input type="text" id="clIn" placeholder="Have a code? Enter it here" aria-label="Your Mend code" autocomplete="off" autocapitalize="characters"><button class="btn" type="submit">Link</button></form>
+        </div>
+        <p class="sub" id="clMsg" aria-live="polite"></p>
+      </div>
+
+      <div class="bk">
+        <div class="row" style="justify-content:space-between"><h4>Backup files</h4><span class="sub" id="lastBk"></span></div>
+        <div class="row"><button class="btn pri" type="button" id="xJson">Save backup file</button><button class="btn" type="button" id="xTxt">Save as text</button><button class="btn" type="button" id="xCopy">Copy as text</button></div>
+        <p class="sub">The backup file can be restored here later, on this phone or another. The text version is easy to read, sorted by category.</p>
+        <div class="row"><label class="btn" for="xIn">Restore from file</label><input class="vh" type="file" id="xIn" accept=".json,application/json"><button class="lnk" type="button" id="erase">Erase everything</button></div>
+        <div class="row" id="eraseC" hidden><span>Erase all letters, reasons and history on this phone? Your cloud copy stays.</span><button class="btn pri" type="button" id="eraseY">Yes, erase</button><button class="btn" type="button" id="eraseN">Cancel</button></div>
+        <p class="sub" id="xMsg" aria-live="polite"></p>
+        <textarea id="xOut" class="xout" readonly hidden aria-label="Your logs as text"></textarea>
       </div>
     </div>
   </div>
@@ -237,7 +377,6 @@ summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;
 .pull{margin-top:10px;font-size:17px}
 .slide{display:grid;gap:6px;margin-top:8px}
 .slide label{display:flex;justify-content:space-between;font-weight:600}
-input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
 .why li{padding:8px 0 8px 18px;border-bottom:1px solid var(--line);position:relative;font:400 20px/1.35 "Instrument Serif",Georgia,serif}
 .why li::before{content:"";position:absolute;left:0;top:18px;width:8px;height:8px;border-radius:50%;background:var(--seam)}
 .why li:last-child{border-bottom:0}
@@ -270,13 +409,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
       <div class="card sv">
         <div><h3>Write what you'd send</h3><p class="sub">It goes nowhere. Get it out of your head and onto the page.</p></div>
         <textarea id="wDraft" class="paper" style="min-height:180px" aria-label="The message you want to send them"></textarea>
-        <div class="row"><button class="btn pri" type="button" id="wDel">Delete it</button><button class="btn" type="button" id="wKeep">Keep in journal</button></div>
+        <div class="row"><button class="btn pri" type="button" id="wDel">Delete it</button><button class="btn" type="button" id="wKeep">Keep in logs</button></div>
       </div>
       <div class="card">
         <h3>Why it ended</h3>
         <ul class="why" id="why" style="margin-top:4px"></ul>
       </div>
-      <a class="btn" href="#reach" style="display:inline-grid;place-items:center;text-decoration:none;justify-self:start">Message a friend instead</a>
+      <a class="btn" href="#reach" style="justify-self:start">Message a friend instead</a>
     </div>
   </div>
 </div>
@@ -296,7 +435,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
 .lines li:last-child{border-bottom:0}
 .lines b{white-space:nowrap;font-size:18px;text-align:right}
 .lines a{color:inherit}
-.priv{margin-top:20px;display:grid;gap:8px;justify-items:start}
 </style>
 <div class="wrap">
   <div class="head"><h2>Reach out</h2><p class="sub">Loneliness eases with real contact, even small and awkward. One message is enough for today.</p></div>
@@ -333,11 +471,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--glaze)}
           <li><span>Anywhere else</span><b><a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a></b></li>
         </ul>
       </div>
-      <div class="priv">
-        <p class="sub">Everything you write stays in this browser, on this device. Nothing is sent anywhere.</p>
-        <button class="lnk" type="button" id="erase">Erase everything</button>
-        <div class="row" id="eraseC" hidden><span>Erase all letters, reasons and history?</span><button class="btn pri" type="button" id="eraseY">Yes, erase</button><button class="btn" type="button" id="eraseN">Cancel</button></div>
-      </div>
+      <p class="sub">What you write stays on this phone unless you turn on the cloud. Backups and the cloud are under <a class="lnk" href="#logs">Your logs</a>.</p>
     </div>
   </div>
 </div>
@@ -367,16 +501,19 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K='mend.v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K='mend.v1',API='/api/mend';
+const ONSITE=/(^|\.)error\.blue$|workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 let S={};
-const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||''};
+const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||'';S.moodLog=S.moodLog||[];S.urgeLog=S.urgeLog||[];S.lastBackup=S.lastBackup||0;S.checkups=S.checkups||{};S.answers=S.answers||[];S.reports=S.reports||{};S.profile=S.profile||[];S.profileAt=S.profileAt||0;S.cloud=Object.assign({on:false,code:'',letters:true,at:0},S.cloud||{})};
 try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
 fresh();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{saveLocal();pushSoon()};
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
-const T=()=>{const k=key(new Date());return S.days[k]||(S.days[k]={acts:[],breath:0,wrote:0,urge:0,reach:0})};
+const today=()=>key(new Date());
+const T=()=>{const k=today();return S.days[k]||(S.days[k]={acts:[],breath:0,wrote:0,urge:0,reach:0})};
 
 const MOODS=[
  {id:'heavy',l:'Heavy',lv:0,say:"Let it be heavy for a moment. Crying isn't weakness, it's pressure leaving. Try two minutes of slow breathing, then one small kind thing.",go:'breathe',btn:'Breathe with me'},
@@ -388,42 +525,65 @@ const MOODS=[
  {id:'okay',l:'Getting by',lv:2,say:"Getting by is enough. Keep doing the small things. They add up more than it feels like.",go:'acts',btn:'Small kind things'},
  {id:'better',l:'A bit better',lv:3,say:"Notice this moment. Better moments come back more often, even if hard ones still visit. You're mending.",go:null}
 ];
+const moodName=id=>(MOODS.find(m=>m.id===id)||{l:'?'}).l;
 const ACTS=['Drink a glass of water','Eat something real','Shower, or at least wash your face','Step outside for ten minutes','Move your body a little','Talk to one person, any person','Phone away before bed'];
 const TRUTHS=["Missing someone isn't a sign you should go back. It's a sign you loved.","You don't have to be over it today. You only have to get through today.","Loneliness is a signal, like hunger. It means you need people, not that something is wrong with you.","Someone not choosing you doesn't decide your worth. It only decides the fit.","You're allowed to grieve something that wasn't good for you.","Every time you don't check their profile, the next time gets a little easier.","Heartbreak lights up some of the same brain areas as physical pain. Treat yourself like you're hurt, because you are.","Nights make everything look worse. Decide nothing big after midnight.","Feelings are heavier on an empty stomach and no sleep. Look after the body first.","You were whole before them. You'll be whole again, maybe in a new shape.","Being alone tonight isn't being alone forever.","The ache is loud now. It gets quieter, not all at once, but it does."];
 const CR=["M100 36l-6 26 12 22-10 25 8 26-4 41","M6 74l32 5 22-11 34-6","M194 66l-32 8-20 14-36-4","M24 118l32-9 18 12 22-12","M176 114l-28-6-20 14-24 12","M40 8l12 26-6 16 14 18","M156 8l-10 24 12 18 4 24","M60 146l22-8 6 12 18-6 30 8"];
+const PULLS=[['text','Text or call them','A message sent in a weak moment rarely brings what you’re hoping for. Write it on the right instead, where it’s safe.'],['look','Check their profile','Each look restarts the ache. Close the app for now. You can always decide later.'],['photos','Look at old photos','Photos keep the best moments, not the whole story. Read why it ended instead.']];
+const pullName=p=>(PULLS.find(x=>x[0]===p)||[0,'An urge'])[1];
+const CU=[
+ ['sl','Sleep last night',[['<5','Under 5 hours'],['5-7','5 to 7 hours'],['7+','7 hours or more']],false],
+ ['eat','Did you eat properly?',[['barely','Barely'],['some','Some'],['well','Well']],false],
+ ['mv','Did you move your body?',[['no','No'],['little','A little'],['yes','Yes']],false],
+ ['tk','Did you really talk to someone?',[['no','No'],['brief','Briefly'],['yes','Yes']],false],
+ ['ex','Them, today. Pick any that fit.',[['lot','Thought about them a lot'],['looked','Looked at their profile'],['texted','Texted or called them'],['they','They contacted me'],['hardly','Hardly thought of them']],true]
+];
+const cuLabel=(f,v)=>{const g=CU.find(x=>x[0]===f);const o=g&&g[2].find(x=>x[0]===v);return o?o[1]:''};
 
 let tt=null;
 function toast(msg,undo){const t=$('#toast');$('#toastT').textContent=msg;const u=$('#toastU');u.hidden=!undo;u.onclick=()=>{if(undo)undo();t.classList.remove('on')};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)}
+const fmt=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const dayLong=k=>parse(k).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+const dayShort=k=>parse(k).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const ago=t=>{const n=Math.round((parse(today())-parse(key(new Date(t))))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
 
 /* heart */
 $('#cracks').innerHTML=CR.map(d=>`<path d="${d}"/>`).join('');
 $('#seams').innerHTML=CR.map(d=>`<path d="${d}" pathLength="1"/>`).join('');
-const mended=()=>{const t=T();return Math.min(8,t.acts.length+(t.breath?1:0)+(t.wrote?1:0)+(t.urge?1:0)+(t.reach?1:0))};
+const mended=()=>{const t=T();return Math.min(8,t.acts.length+(t.breath?1:0)+(t.wrote?1:0)+(t.urge?1:0)+(t.reach?1:0)+(S.checkups[today()]?1:0))};
 function drawHeart(){const n=mended();$$('#seams path').forEach((p,i)=>p.classList.toggle('on',i<n));$('#seamN').textContent=n+' of 8';$('#seamL').textContent=n>=8?'Fully mended today. Well done.':'cracks turned gold today'}
 
 /* days since */
 const dmsg=n=>n<3?"The first days are the sharpest. You only have to get through today.":n<14?"Missing them can feel physical, almost like withdrawal. It fades, slowly and then faster.":n<30?"Bad days still come. Notice they don't last as long.":n<90?"You've already lived through your hardest days.":"Look how far you've come. Be proud of that.";
 function drawDay(){const f=$('#dayf');
- if(!S.since){$('#dayN').textContent='–';$('#dayL').textContent='Set the day it ended';$('#dayMsg').textContent='';f.hidden=false;$('#dayEdit').hidden=true;$('#dayX').hidden=true;$('#since').value=key(new Date());return}
- const n=Math.max(0,Math.round((parse(key(new Date()))-parse(S.since))/864e5));
+ if(!S.since){$('#dayN').textContent='–';$('#dayL').textContent='Set the day it ended';$('#dayMsg').textContent='';f.hidden=false;$('#dayEdit').hidden=true;$('#dayX').hidden=true;$('#since').value=today();return}
+ const n=Math.max(0,Math.round((parse(today())-parse(S.since))/864e5));
  $('#dayN').textContent=n;$('#dayL').textContent=n===1?'day since it ended':'days since it ended';$('#dayMsg').textContent=dmsg(n);f.hidden=true;$('#dayEdit').hidden=false;$('#dayX').hidden=false}
-$('#since').max=key(new Date());
-$('#dayf').onsubmit=e=>{e.preventDefault();let v=$('#since').value;if(!v)return;const t=key(new Date());if(v>t)v=t;S.since=v;save();drawDay()};
-$('#dayEdit').onclick=()=>{$('#since').value=S.since||key(new Date());$('#dayf').hidden=false;$('#dayEdit').hidden=true;$('#since').focus()};
+$('#since').max=today();
+$('#dayf').onsubmit=e=>{e.preventDefault();let v=$('#since').value;if(!v)return;if(v>today())v=today();S.since=v;save();drawDay()};
+$('#dayEdit').onclick=()=>{$('#since').value=S.since||today();$('#dayf').hidden=false;$('#dayEdit').hidden=true;$('#since').focus()};
 $('#dayX').onclick=()=>drawDay();
+
+/* check-up card on Today */
+function drawCuCard(){const t=today(),c=S.checkups[t],r=S.reports[t];
+ $('#cuStat').textContent=c?(r?`Done today: ${c.o} out of 10. Today's report: “${r.title}”`:`Done today: ${c.o} out of 10.`):'Two minutes. Your report looks at today and the days before, and gets to know you better each time.';
+ $('#cuBtn').textContent=c?'Edit check-up':'Start check-up';
+ const rb=$('#rpBtn');rb.hidden=!(r||(c&&cloudOK()));rb.textContent=r?'Read today’s report':'Get today’s report'}
+$('#rpBtn').onclick=e=>{if(!S.reports[today()]){e.preventDefault();getReport()}};
 
 /* mood check-in */
 function showMood(m){$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.m===m.id)));$('#say').hidden=false;$('#sayT').textContent=m.say;const g=$('#sayGo');g.hidden=!m.go;if(m.go){g.textContent=m.btn;g.dataset.go=m.go}}
 $('#moods').innerHTML=MOODS.map(m=>`<button type="button" class="chip" data-m="${m.id}" aria-pressed="false">${m.l}</button>`).join('');
-$('#moods').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=MOODS.find(x=>x.id===b.dataset.m);S.moods[key(new Date())]={lv:m.lv,id:m.id};save();showMood(m);drawStrip()};
+$('#moods').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=MOODS.find(x=>x.id===b.dataset.m),now=Date.now(),L=S.moodLog,last=L[L.length-1];
+ if(last&&now-last.t<120000)L.pop();L.push({t:now,id:m.id});S.moods[today()]={lv:m.lv,id:m.id};save();showMood(m);drawStrip();drawJ()};
 $('#sayGo').onclick=e=>{const g=e.currentTarget.dataset.go;if(g==='acts')$('#actsCard').scrollIntoView({behavior:'smooth',block:'start'});else location.hash=g};
 
 /* kind acts */
 function drawActs(){const t=T();$('#acts').innerHTML=ACTS.map((a,i)=>`<li><label><input type="checkbox" id="act${i}" data-i="${i}"${t.acts.includes(i)?' checked':''}><span>${a}</span></label></li>`).join('')}
-$('#acts').onchange=e=>{const i=+e.target.dataset.i,t=T();t.acts=e.target.checked?[...new Set([...t.acts,i])]:t.acts.filter(x=>x!==i);save();drawHeart()};
+$('#acts').onchange=e=>{const i=+e.target.dataset.i,t=T();t.acts=e.target.checked?[...new Set([...t.acts,i])]:t.acts.filter(x=>x!==i);save();drawHeart();drawJ()};
 
 /* 14-day strip */
-function drawStrip(){const d=new Date(),out=[];for(let i=13;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i),m=S.moods[key(x)];const nm=m?MOODS.find(z=>z.id===m.id):null;out.push(`<div class="dd${i===0?' now':''}"><i class="${m?'l'+m.lv:''}" title="${x.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}${nm?': '+nm.l:''}"></i><span>${x.toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`)}$('#strip').innerHTML=out.join('')}
+function drawStrip(){const d=new Date(),out=[];for(let i=13;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i),m=S.moods[key(x)];out.push(`<div class="dd${i===0?' now':''}"><i class="${m?'l'+m.lv:''}" title="${esc(dayShort(key(x)))}${m?': '+esc(moodName(m.id)):''}"></i><span>${x.toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`)}$('#strip').innerHTML=out.join('')}
 
 /* truths */
 let ti=Math.floor(Math.random()*TRUTHS.length);
@@ -433,6 +593,100 @@ $('#tNext').onclick=()=>{ti=(ti+1)%TRUTHS.length;showT()};
 /* chip groups */
 function chipset(el,items,cur,fn){el.innerHTML=items.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));fn(b.dataset.v)}}
 
+/* daily check-up */
+let cuv={ex:[]},cuQ=[];
+const answered=q=>S.answers.some(a=>a.q===q);
+function openQs(){const ds=Object.keys(S.reports).sort();for(let i=ds.length-1;i>=0;i--){const qs=(S.reports[ds[i]].questions||[]).filter(q=>!answered(q));if(qs.length)return qs;if(i<ds.length-1)break}return[]}
+function addAnswer(q,a){const i=S.answers.findIndex(x=>x.q===q);const v={t:Date.now(),q,a};if(i>=0)S.answers[i]=v;else S.answers.push(v)}
+function drawCU(){const c=S.checkups[today()];cuv=c?JSON.parse(JSON.stringify(c)):{o:5,ex:[]};cuv.ex=cuv.ex||[];
+ $('#cuO').value=cuv.o;$('#cuOo').textContent=cuv.o;
+ $('#cuGroups').innerHTML=CU.map(([f,l,opts,multi])=>`<div class="q"><span class="ql" id="ql-${f}">${l}</span><div class="chips" role="group" aria-labelledby="ql-${f}" data-f="${f}">${opts.map(([v,lab])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${multi?cuv[f].includes(v):cuv[f]===v}">${lab}</button>`).join('')}</div></div>`).join('');
+ $('#cuHard').value=cuv.hard||'';$('#cuGood').value=cuv.good||'';$('#cuNote').value=cuv.note||'';
+ cuQ=openQs();$('#cuQsCard').hidden=!cuQ.length;$('#cuQs').innerHTML=cuQ.map((q,i)=>`<div class="q"><label for="cq${i}">${esc(q)}</label><textarea id="cq${i}" data-q="${i}"></textarea></div>`).join('');
+ $('#cuCons').hidden=!ONSITE||S.cloud.on;
+ $('#cuMsg').textContent=ONSITE?'':'Reports need Mend’s own page: error.blue/other/mend. Your check-up is still saved here.';
+ setCuBtn()}
+const setCuBtn=()=>{$('#cuGo').textContent=ONSITE&&(S.cloud.on||$('#cuCloud').checked)?'Save and get my report':'Save check-up'};
+$('#cuCloud').onchange=setCuBtn;
+$('#cuO').oninput=()=>{$('#cuOo').textContent=$('#cuO').value};
+$('#cuGroups').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const g=b.parentElement,f=g.dataset.f,multi=CU.find(x=>x[0]===f)[3],v=b.dataset.v;
+ if(multi)cuv[f]=cuv[f].includes(v)?cuv[f].filter(x=>x!==v):[...cuv[f],v];else cuv[f]=cuv[f]===v?undefined:v;
+ g.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(multi?cuv[f].includes(c.dataset.v):cuv[f]===c.dataset.v)))};
+$('#cu').onsubmit=e=>{e.preventDefault();
+ cuv.o=+$('#cuO').value;cuv.hard=$('#cuHard').value.trim();cuv.good=$('#cuGood').value.trim();cuv.note=$('#cuNote').value.trim();cuv.t=Date.now();
+ S.checkups[today()]=cuv;
+ $$('#cuQs textarea').forEach(ta=>{const v=ta.value.trim();if(v)addAnswer(cuQ[+ta.dataset.q],v)});
+ if(ONSITE&&!S.cloud.on&&$('#cuCloud').checked)enableCloud();
+ saveLocal();drawHeart();drawCuCard();drawJ();
+ if(cloudOK()){getReport()}else{saveLocal();toast('Check-up saved');location.hash='report'}};
+
+/* report */
+let rpDay=null,rpBusy=false;
+function drawBars(){const d=new Date(),out=[];for(let i=13;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i),k=key(x),c=S.checkups[k];
+ out.push(`<div class="bc${i===0?' now':''}" title="${esc(dayShort(k))}${c?': '+c.o+'/10':''}"><div class="bt">${c?`<i data-v="${c.o}" style="height:${Math.max(3,c.o*10)}%;background:color-mix(in srgb,var(--seam) ${c.o*10}%,var(--glaze))"></i>`:'<i class="e"></i>'}</div><span>${x.toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`)}
+ $('#rpBars').innerHTML=out.join('')}
+function showSide(on){['#rpPatC','#rpTipC','#rpQC','#rpCare'].forEach(s=>{if(!on)$(s).hidden=true})}
+function drawReport(state,err){drawBars();
+ const days=Object.keys(S.reports).sort().reverse(),d=rpDay&&S.reports[rpDay]?rpDay:days[0],body=$('#rpBody');
+ $('#rpProfC').hidden=!S.profile.length;$('#rpProf').innerHTML=S.profile.map(x=>`<li>${esc(x)}</li>`).join('');
+ $('#rpOldC').hidden=!days.length;$('#rpOld').innerHTML=days.map(k=>`<a href="#report" data-rp="${k}" aria-current="${k===d&&state!=='loading'}"><span class="jd">${esc(dayShort(k))}</span><span>${esc(S.reports[k].title)}</span></a>`).join('');
+ if(state==='loading'){showSide(false);$('#rpTitle').textContent='Writing your report';$('#rpDate').textContent=dayLong(today());body.innerHTML='<p>Looking at today and the days before. This takes about 10 to 30 seconds.</p><div class="wait"><i></i><i></i><i></i></div>';return}
+ if(state==='error'){showSide(false);$('#rpTitle').textContent='No report just now';$('#rpDate').textContent=dayLong(today());body.innerHTML=`<p>${esc(err)}</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpRetry">Try again</button></div>`;$('#rpRetry').onclick=()=>getReport();return}
+ if(!d){showSide(false);$('#rpTitle').textContent='Your daily report';$('#rpDate').textContent='';
+  const c=S.checkups[today()];
+  body.innerHTML=!ONSITE?'<p>Daily reports are written on Mend’s own page, error.blue/other/mend, where the cloud works. Your check-ups are saved here either way.</p>':!S.cloud.on?(c?'<p>Your check-up is saved. To get a report, turn on the cloud: your check-ups and logs go to error.blue under a private code, and an AI writes the reflection.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpOn">Turn on and get my report</button></div>':'<p>Do your first check-up and turn on the cloud to get a report.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>'):(c?'<p>Your check-up is saved.</p><div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="rpGet">Get today’s report</button></div>':'<p>Do today’s check-up and your first report will appear here.</p><div class="row" style="margin-top:14px"><a class="btn pri" href="#checkup">Start check-up</a></div>');
+  const on=$('#rpOn');if(on)on.onclick=()=>{enableCloud();getReport()};const g=$('#rpGet');if(g)g.onclick=()=>getReport();return}
+ const r=S.reports[d];
+ $('#rpTitle').textContent=r.title;$('#rpDate').textContent=dayLong(d)+(d===today()?', today':'');
+ const c=S.checkups[d];
+ body.innerHTML=(c?`<p class="sub" style="margin-bottom:12px">Check-up: ${c.o} out of 10${c.sl?', '+esc(cuLabel('sl',c.sl).toLowerCase())+' of sleep':''}</p>`:'')+String(r.reflection||'').split(/\n\s*\n/).map(p=>`<p>${esc(p.trim())}</p>`).join('');
+ $('#rpPatC').hidden=!(r.patterns||[]).length;$('#rpPat').innerHTML=(r.patterns||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+ $('#rpTipC').hidden=!(r.tips||[]).length;$('#rpTips').innerHTML=(r.tips||[]).map((x,i)=>`<li><b class="n">${i+1}</b><span><strong>${esc(x.t)}</strong>${esc(x.d)}</span></li>`).join('');
+ $('#rpCare').hidden=!r.care;
+ const qs=r.questions||[];$('#rpQC').hidden=!qs.length;
+ $('#rpQs').innerHTML=qs.map((q,i)=>{const a=S.answers.find(x=>x.q===q);return`<div class="rq"><label for="rq${i}">${esc(q)}</label><textarea class="ans" id="rq${i}" data-q="${i}" placeholder="Your answer">${a?esc(a.a):''}</textarea></div>`}).join('');
+ $('#rpSave').onclick=()=>{let n=0;$$('#rpQs textarea').forEach(ta=>{const v=ta.value.trim();if(v){addAnswer(qs[+ta.dataset.q],v);n++}});save();drawJ();toast(n?'Saved. Your next report will take them in.':'Nothing to save yet')}}
+$('#rpOld').onclick=e=>{const a=e.target.closest('[data-rp]');if(!a)return;e.preventDefault();rpDay=a.dataset.rp;drawReport();window.scrollTo(0,0)};
+$('#profClear').onclick=()=>{const old=S.profile;S.profile=[];S.profileAt=Date.now();save();drawReport();toast('Cleared',()=>{S.profile=old;save();drawReport()})};
+async function getReport(){if(rpBusy)return;if(!cloudOK()){location.hash='report';drawReport();return}
+ rpBusy=true;rpDay=today();if(location.hash!=='#report')location.hash='report';drawReport('loading');
+ try{const j=await api('POST','/report',{data:payload(),day:today(),tz:new Date().getTimezoneOffset(),letters:!!S.cloud.letters});
+  S.reports[today()]=j.report;if(j.profile&&j.profile.length){S.profile=j.profile;S.profileAt=j.profileAt||Date.now()}S.cloud.at=Date.now();saveLocal();rpBusy=false;rpDay=today();drawReport();drawCuCard();drawJ();drawCloud()}
+ catch(e){rpBusy=false;drawReport('error',e.message||'Something went wrong.')}}
+
+/* cloud */
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>ALPH[x%32]).join('');
+const showCode=c=>(c.match(/.{1,4}/g)||[]).join('-');
+const cloudOK=()=>ONSITE&&S.cloud.on&&!!S.cloud.code;
+const payload=()=>{const o={...S};delete o.cloud;delete o.draft;delete o.lastBackup;return o};
+async function api(method,path,body){const b=body?JSON.stringify(body):undefined;let r;
+ try{r=await fetch(API+path,{method,headers:{'content-type':'application/json','x-mend-code':S.cloud.code},body:b,keepalive:!!b&&b.length<60000&&method==='PUT'})}catch(e){throw new Error('No connection. Your data is safe on this phone; it will sync later.')}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('The cloud answered '+r.status+'.'));return j}
+let pt=null;
+function pushSoon(){if(!cloudOK())return;clearTimeout(pt);pt=setTimeout(push,4000)}
+async function push(){clearTimeout(pt);if(!cloudOK())return;try{await api('PUT','/data',{data:payload()});S.cloud.at=Date.now();saveLocal();drawCloud()}catch(e){$('#clMsg').textContent=e.message}}
+async function pull(){if(!cloudOK())return;try{const j=await api('GET','/data');if(j.data)merge(j.data);saveLocal();all();await push()}catch(e){$('#clMsg').textContent=e.message}}
+function enableCloud(){if(!S.cloud.code)S.cloud.code=newCode();S.cloud.on=true;saveLocal();drawCloud();drawCuCard()}
+function drawCloud(){const on=S.cloud.on&&!!S.cloud.code;
+ if(!ONSITE){$('#clInfo').textContent='Cloud backup and daily reports work on Mend’s own page: error.blue/other/mend.';$('#clOn').hidden=true;$('#clOffBox').hidden=true;$('#clSt').textContent='';return}
+ $('#clOn').hidden=!on;$('#clOffBox').hidden=on;
+ $('#clInfo').textContent=on?'Your logs, check-ups and reports are copied to error.blue a few seconds after each change. The daily report is written there by an AI (Llama, on Cloudflare).':'Keep a copy on error.blue and get a daily report written by an AI. Turn it on, or link a code from another phone.';
+ $('#clSt').textContent=on?(S.cloud.at?'Synced '+ago(S.cloud.at):'Not synced yet'):'Off';
+ $('#clCode').textContent=showCode(S.cloud.code);$('#clLet').checked=!!S.cloud.letters}
+$('#clEnable').onclick=async()=>{enableCloud();$('#clMsg').textContent='Cloud is on. Write down your code.';await push()};
+$('#clLink').onsubmit=async e=>{e.preventDefault();const c=$('#clIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{24}$/.test(c)){$('#clMsg').textContent='That code doesn’t look right. It has 24 letters and digits.';return}
+ const old=S.cloud.code;S.cloud.code=c;S.cloud.on=true;
+ try{const j=await api('GET','/data');if(!j.data){$('#clMsg').textContent='Nothing is stored under that code yet. It’s now linked; this phone’s logs will be stored there.'}else{merge(j.data);$('#clMsg').textContent='Linked. Your cloud copy is merged into this phone.'}$('#clIn').value='';saveLocal();all();await push()}
+ catch(err){S.cloud.code=old;S.cloud.on=false;saveLocal();$('#clMsg').textContent=err.message;drawCloud()}};
+$('#clSync').onclick=async()=>{$('#clMsg').textContent='Syncing…';await pull();if(!$('#clMsg').textContent.startsWith('No'))$('#clMsg').textContent='Synced.'};
+$('#clCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showCode(S.cloud.code));$('#clMsg').textContent='Code copied.'}catch(e){$('#clMsg').textContent='Select the code above and copy it.'}};
+$('#clLet').onchange=e=>{S.cloud.letters=e.target.checked;saveLocal()};
+$('#clOff').onclick=()=>{S.cloud.on=false;saveLocal();drawCloud();drawCuCard();$('#clMsg').textContent='Off on this phone. The cloud copy stays; link the code again to turn it back on.'};
+let delArm=0;
+$('#clDel').onclick=async()=>{if(Date.now()-delArm>5000){delArm=Date.now();$('#clDel').textContent='Tap again to delete';setTimeout(()=>{$('#clDel').textContent='Delete cloud copy'},5000);return}
+ delArm=0;$('#clDel').textContent='Delete cloud copy';try{await api('DELETE','/data');S.cloud.on=false;S.cloud.code='';S.cloud.at=0;saveLocal();drawCloud();drawCuCard();$('#clMsg').textContent='The cloud copy is deleted. Everything on this phone stays.'}catch(e){$('#clMsg').textContent=e.message}};
+
 /* breathe */
 const PATS={calm:{l:'Calm',d:'In for 4, out for 6. Good any time.',s:[['in',4],['out',6]]},box:{l:'Box',d:'In 4, hold 4, out 4, hold 4. Steadies a racing mind.',s:[['in',4],['hold',4],['out',4],['hold',4]]},sleep:{l:'Sleep',d:'In 4, hold 7, out 8. For nights you can’t switch off.',s:[['in',4],['hold',7],['out',8]]}};
 let pat='calm',mins=2,bt=null,bi=null,bEnd=0;
@@ -440,7 +694,7 @@ const orb=$('#orb');
 chipset($('#pat'),Object.entries(PATS).map(([k,v])=>[k,v.l]),pat,v=>{pat=v;$('#patD').textContent=PATS[v].d});
 $('#patD').textContent=PATS[pat].d;
 chipset($('#dur'),[[1,'1 min'],[2,'2 min'],[5,'5 min']],mins,v=>{mins=+v});
-function bStop(done){clearTimeout(bt);clearInterval(bi);bt=null;orb.style.transitionDuration='1.2s';orb.style.transform='scale(.55)';$('#ph').textContent=done?'Well done':'Ready when you are';$('#phc').textContent=done?'A little calmer':'';$('#bGo').textContent=done?'Again':'Start';$('#bLeft').textContent='';if(done){T().breath++;save();drawHeart()}}
+function bStop(done){clearTimeout(bt);clearInterval(bi);bt=null;orb.style.transitionDuration='1.2s';orb.style.transform='scale(.55)';$('#ph').textContent=done?'Well done':'Ready when you are';$('#phc').textContent=done?'A little calmer':'';$('#bGo').textContent=done?'Again':'Start';$('#bLeft').textContent='';if(done){T().breath++;save();drawHeart();drawJ()}}
 function step(i){const seq=PATS[pat].s,n=seq.length;if(i%n===0&&i>0&&Date.now()>=bEnd){bStop(true);return}
  const ph=seq[i%n],k=ph[0],sec=ph[1];orb.style.transitionDuration=sec+'s';if(k==='in')orb.style.transform='scale(1)';if(k==='out')orb.style.transform='scale(.55)';
  $('#ph').textContent=k==='in'?'Breathe in':k==='out'?'Breathe out':'Hold';
@@ -452,60 +706,132 @@ $('#bGo').onclick=()=>{if(bt){bStop(false);return}bEnd=Date.now()+mins*60000;$('
 const PROMPTS=['What I wish I had said','What I miss, and what I don’t','What I’m letting go of','What I deserve next time'];
 $('#prompts').innerHTML=PROMPTS.map((p,i)=>`<button type="button" class="chip" data-p="${i}">${p}</button>`).join('');
 const letter=$('#letter');
-letter.value=S.draft;
-letter.oninput=()=>{S.draft=letter.value;save()};
+letter.oninput=()=>{S.draft=letter.value;saveLocal()};
 $('#prompts').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PROMPTS[+b.dataset.p];letter.value=(letter.value.trim()?letter.value.replace(/\s*$/,'\n\n'):'')+p+'…\n';letter.dispatchEvent(new Event('input'));letter.focus();letter.setSelectionRange(letter.value.length,letter.value.length)};
-function release(el,label){const txt=el.value.trim();if(!txt){el.focus();return}el.classList.add('go');setTimeout(()=>{el.classList.remove('go');el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();drawHeart();toast(label,()=>{el.value=txt;el.dispatchEvent(new Event('input'))})},1400)}
-function keep(el,tag){const txt=el.value.trim();if(!txt){el.focus();return}S.journal.unshift({t:Date.now(),tag,text:txt});el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();drawJ();drawHeart();toast('Kept in your journal')}
+function release(el,label){const txt=el.value.trim();if(!txt){el.focus();return}el.classList.add('go');setTimeout(()=>{el.classList.remove('go');el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();drawHeart();drawJ();toast(label,()=>{el.value=txt;el.dispatchEvent(new Event('input'))})},1400)}
+function keep(el,tag,k){const txt=el.value.trim();if(!txt){el.focus();return}S.journal.unshift({t:Date.now(),tag,k,text:txt});el.value='';el.dispatchEvent(new Event('input'));T().wrote=1;save();cat=k;drawJ();drawHeart();toast('Kept in your logs')}
 $('#letGo').onclick=()=>release(letter,'Let go. It’s gone.');
-$('#letKeep').onclick=()=>keep(letter,'Letter');
-
-const fmt=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
-function drawJ(){const j=S.journal;$('#jn').textContent=j.length?'('+j.length+')':'';$('#jl').innerHTML=j.length?j.map((x,i)=>`<details><summary><span class="jd">${esc(fmt(x.t))}</span>${esc(x.tag)}</summary><p class="jt">${esc(x.text)}</p><button type="button" class="lnk" data-del="${i}">Delete</button></details>`).join(''):'<p class="sub" style="margin-top:6px">Letters you keep show up here, only on this device.</p>'}
-$('#jl').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,x=S.journal.splice(i,1)[0];save();drawJ();toast('Letter deleted',()=>{S.journal.splice(i,0,x);save();drawJ()})};
+$('#letKeep').onclick=()=>keep(letter,'Letter','letter');
 
 const RSUG=['I felt anxious when…','I kept making myself smaller by…','I want someone who…','I won’t miss…'];
 $('#rSug').innerHTML=RSUG.map((p,i)=>`<button type="button" class="chip" data-r="${i}">${p}</button>`).join('');
 $('#rSug').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const inp=$('#rIn');inp.value=RSUG[+b.dataset.r].replace('…',' ');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)};
 function drawR(){const r=S.reasons;$('#rl').innerHTML=r.length?r.map((x,i)=>`<li><span>${esc(x)}</span><button type="button" class="x" data-rx="${i}" aria-label="Remove this reason">×</button></li>`).join(''):'<li class="sub">Nothing yet. Write what you’d rather not forget.</li>';$('#why').innerHTML=r.length?r.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="sub">No reasons written yet. On a clearer day, add some under Write. They help in moments like this.</li>'}
-$('#rForm').onsubmit=e=>{e.preventDefault();const v=$('#rIn').value.trim();if(!v)return;S.reasons.push(v);$('#rIn').value='';T().wrote=1;save();drawR();drawHeart()};
-$('#rl').onclick=e=>{const b=e.target.closest('[data-rx]');if(!b)return;const i=+b.dataset.rx,x=S.reasons.splice(i,1)[0];save();drawR();toast('Reason removed',()=>{S.reasons.splice(i,0,x);save();drawR()})};
+$('#rForm').onsubmit=e=>{e.preventDefault();const v=$('#rIn').value.trim();if(!v)return;S.reasons.push(v);$('#rIn').value='';T().wrote=1;save();drawR();drawHeart();drawJ()};
+$('#rl').onclick=e=>{const b=e.target.closest('[data-rx]');if(!b)return;const i=+b.dataset.rx,x=S.reasons.splice(i,1)[0];save();drawR();drawJ();toast('Reason removed',()=>{S.reasons.splice(i,0,x);save();drawR();drawJ()})};
+
+/* logs, sorted by kind */
+const kOf=x=>x.k==='letter'||x.k==='unsent'?x.k:(x.tag==='Letter'?'letter':'unsent');
+const CATS=[['cu','Check-ups'],['rep','Reports'],['ans','Answers'],['letter','Letters'],['unsent','Unsent messages'],['why','Remember why'],['mood','Feelings'],['urge','Urges'],['days','Kind things']];
+let cat='cu';
+const daySum=t=>[...(t.acts||[]).slice().sort((a,b)=>a-b).map(i=>ACTS[i]),t.breath?`Breathing${t.breath>1?' ('+t.breath+'x)':''}`:'',t.wrote?'Writing':'',t.urge?'Waited out an urge':'',t.reach?'Reached out':''].filter(Boolean);
+const dayKeys=()=>Object.keys(S.days).filter(k=>daySum(S.days[k]).length).sort().reverse();
+const cuKeys=()=>Object.keys(S.checkups).sort().reverse();
+const cnt=c=>c==='letter'||c==='unsent'?S.journal.filter(x=>kOf(x)===c).length:c==='why'?S.reasons.length:c==='mood'?S.moodLog.length:c==='urge'?S.urgeLog.length:c==='cu'?cuKeys().length:c==='rep'?Object.keys(S.reports).length:c==='ans'?S.answers.length:dayKeys().length;
+const LV=['#5a1222','var(--glaze)','color-mix(in srgb,var(--glaze),var(--seam))','var(--seam)'];
+const empty=t=>`<p class="sub" style="padding:10px 0">${t}</p>`;
+const cuText=c=>[c.sl&&'Sleep: '+cuLabel('sl',c.sl),c.eat&&'Ate: '+cuLabel('eat',c.eat),c.mv&&'Moved: '+cuLabel('mv',c.mv),c.tk&&'Talked: '+cuLabel('tk',c.tk),(c.ex||[]).length&&'Them: '+c.ex.map(v=>cuLabel('ex',v)).join(', '),c.hard&&'Hardest: '+c.hard,c.good&&'Good: '+c.good,c.note&&'On my mind: '+c.note].filter(Boolean);
+function drawJ(){
+ $('#lcat').innerHTML=CATS.map(([c,l])=>`<button type="button" class="chip" data-c="${c}" aria-pressed="${c===cat}">${l} <span class="n">${cnt(c)}</span></button>`).join('');
+ const MAX=60;let h='',more=0;
+ if(cat==='letter'||cat==='unsent'){const L=S.journal.map((x,i)=>[x,i]).filter(([x])=>kOf(x)===cat);more=L.length-MAX;h=L.slice(0,MAX).map(([x,i])=>`<details><summary><span class="jd">${esc(fmt(x.t))}</span><span class="st">${esc(x.text.split('\n')[0])}</span></summary><p class="jt">${esc(x.text)}</p><button type="button" class="lnk" data-del="${i}">Delete</button></details>`).join('')||empty(cat==='letter'?'Letters you keep show up here.':'Messages you wrote on the Wait tab instead of sending show up here.')}
+ else if(cat==='why')h=S.reasons.length?`<ul class="why">${S.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:empty('Your reasons show up here once you add some.');
+ else if(cat==='mood'){const L=S.moodLog.slice().reverse();more=L.length-MAX;h=L.slice(0,MAX).map(x=>{const m=MOODS.find(z=>z.id===x.id)||MOODS[0];return`<div class="lr"><span class="jd">${esc(fmt(x.t))}</span><span>${esc(m.l)}</span><i class="sw" style="background:${LV[m.lv]}"></i></div>`}).join('')||empty('Feelings you tap on the Today tab show up here.')}
+ else if(cat==='urge'){const L=S.urgeLog.slice().reverse();more=L.length-MAX;h=L.slice(0,MAX).map(x=>`<div class="lr"><span class="jd">${esc(fmt(x.t))}</span><span>${esc(pullName(x.p))}</span><b>${x.b} → ${x.a}</b></div>`).join('')||empty('Urges you wait out show up here, with how strong they were before and after.')}
+ else if(cat==='days'){const L=dayKeys();more=L.length-MAX;h=L.slice(0,MAX).map(k=>`<div class="lr d2"><span class="jd">${esc(dayShort(k))}</span><span>${esc(daySum(S.days[k]).join(', '))}</span></div>`).join('')||empty('The small kind things you tick off show up here, day by day.')}
+ else if(cat==='cu'){const L=cuKeys();more=L.length-MAX;h=L.slice(0,MAX).map(k=>{const c=S.checkups[k];return`<details><summary><span class="jd">${esc(dayShort(k))}</span><span class="st">${c.o} out of 10</span></summary><p style="white-space:pre-wrap;padding:4px 0 8px">${esc(cuText(c).join('\n'))}</p></details>`}).join('')||empty('Your daily check-ups show up here.')}
+ else if(cat==='rep'){const L=Object.keys(S.reports).sort().reverse();h=L.map(k=>`<a class="lr d2" href="#report" data-rp="${k}"><span class="jd">${esc(dayShort(k))}</span><span>${esc(S.reports[k].title)}</span></a>`).join('')||empty('Your daily reports show up here.')}
+ else if(cat==='ans'){const L=S.answers.slice().reverse();h=L.map(x=>`<details><summary><span class="jd">${esc(fmt(x.t))}</span><span class="st">${esc(x.q)}</span></summary><p class="sub" style="padding-top:4px">${esc(x.q)}</p><p class="jt">${esc(x.a)}</p></details>`).join('')||empty('Your answers to the report’s questions show up here.')}
+ if(more>0)h+=empty(`Showing the latest ${MAX}. The backup has all of them.`);
+ $('#ll').innerHTML=h;
+ $('#lastBk').textContent=S.lastBackup?'Last file '+ago(S.lastBackup):'No backup file yet'}
+$('#lcat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawJ()};
+$('#ll').onclick=e=>{const r=e.target.closest('[data-rp]');if(r){rpDay=r.dataset.rp;return}const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,x=S.journal.splice(i,1)[0];save();drawJ();toast('Deleted',()=>{S.journal.splice(i,0,x);save();drawJ()})};
+
+/* export and restore */
+const dt=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+function asText(){const o=[`Mend logs, saved ${dt(Date.now())}`];if(S.since)o.push(`It ended on ${dayLong(S.since)}`);
+ const sec=(title,lines)=>{o.push('','== '+title+' ('+lines.length+') ==');if(!lines.length)o.push('(none)');o.push(...lines)};
+ sec('Daily check-ups',cuKeys().map(k=>`\n${dayLong(k)}: ${S.checkups[k].o} out of 10\n`+cuText(S.checkups[k]).join('\n')));
+ sec('Daily reports',Object.keys(S.reports).sort().reverse().map(k=>{const r=S.reports[k];return`\n${dayLong(k)}: ${r.title}\n\n${r.reflection}`+((r.patterns||[]).length?'\n\nWhat’s moving:\n'+r.patterns.map(x=>'- '+x).join('\n'):'')+((r.tips||[]).length?'\n\nTips:\n'+r.tips.map((x,i)=>`${i+1}. ${x.t}${x.d?': '+x.d:''}`).join('\n'):'')+((r.questions||[]).length?'\n\nQuestions:\n'+r.questions.map(x=>'- '+x).join('\n'):'')}));
+ sec('Answers to the questions',S.answers.map(x=>`\n${dt(x.t)}\nQ: ${x.q}\nA: ${x.a}`));
+ sec('What Mend knows about me',S.profile.map(x=>'- '+x));
+ const J=k=>S.journal.filter(x=>kOf(x)===k).map(x=>`\n${dt(x.t)}\n${x.text}`);
+ sec('Letters',J('letter'));sec('Unsent messages',J('unsent'));
+ sec('Remember why',S.reasons.map(r=>'- '+r));
+ sec('Feelings',S.moodLog.slice().reverse().map(x=>`${dt(x.t)}  ${moodName(x.id)}`));
+ sec('Urges waited out',S.urgeLog.slice().reverse().map(x=>`${dt(x.t)}  ${pullName(x.p)}  ${x.b} to ${x.a}`));
+ sec('Kind things',dayKeys().map(k=>`${dayShort(k)}: ${daySum(S.days[k]).join(', ')}`));
+ return o.join('\n')}
+const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+async function saveFile(name,type,text){const blob=new Blob([text],{type});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const f=new File([blob],name,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return false}}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){return false}}
+const xMsg=t=>{$('#xMsg').textContent=t};
+const hint=()=>inFrame?' If no file appeared, use Copy as text, or open Mend on error.blue.':'';
+$('#xJson').onclick=async()=>{const name=`mend-backup-${today()}.json`,o=payload();o.app='mend';o.v=2;o.saved=Date.now();if(await saveFile(name,'application/json',JSON.stringify(o))){S.lastBackup=Date.now();saveLocal();drawJ();xMsg(`Backup made: ${name}.`+hint())}};
+$('#xTxt').onclick=async()=>{const name=`mend-logs-${today()}.txt`;if(await saveFile(name,'text/plain',asText()))xMsg(`Text file made: ${name}.`+hint())};
+$('#xCopy').onclick=async()=>{const t=asText(),o=$('#xOut');try{await navigator.clipboard.writeText(t);o.hidden=true;xMsg('Copied. Paste it into a note or an email to yourself.')}catch(e){o.hidden=false;o.value=t;o.focus();o.select();xMsg('Select all the text below and copy it.')}};
+function merge(b){const n={j:0,r:0,m:0,u:0,c:0},A=v=>Array.isArray(v)?v:[],D=/^\d{4}-\d\d-\d\d$/,O=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+ const have=new Set(S.journal.map(x=>x.t+'|'+x.text));
+ A(b.journal).forEach(x=>{if(!x||typeof x.text!=='string'||!x.text)return;const t=+x.t||0;if(have.has(t+'|'+x.text))return;S.journal.push({t,tag:String(x.tag||''),k:kOf(x),text:x.text});n.j++});
+ S.journal.sort((p,q)=>q.t-p.t);
+ A(b.reasons).forEach(r=>{if(typeof r==='string'&&r&&!S.reasons.includes(r)){S.reasons.push(r);n.r++}});
+ const ml=new Set(S.moodLog.map(x=>x.t));A(b.moodLog).forEach(x=>{if(x&&+x.t&&!ml.has(+x.t)&&MOODS.some(m=>m.id===x.id)){S.moodLog.push({t:+x.t,id:x.id});n.m++}});S.moodLog.sort((p,q)=>p.t-q.t);
+ const ul=new Set(S.urgeLog.map(x=>x.t));A(b.urgeLog).forEach(x=>{if(x&&+x.t&&!ul.has(+x.t)){S.urgeLog.push({t:+x.t,p:String(x.p||''),b:+x.b||0,a:+x.a||0});n.u++}});S.urgeLog.sort((p,q)=>p.t-q.t);
+ for(const [k,v] of Object.entries(O(b.moods)))if(D.test(k)&&v&&!S.moods[k]&&MOODS.some(m=>m.id===v.id))S.moods[k]={lv:+v.lv||0,id:v.id};
+ for(const [k,v] of Object.entries(O(b.days))){if(!D.test(k)||!v)continue;const d=S.days[k]||(S.days[k]={acts:[],breath:0,wrote:0,urge:0,reach:0});d.acts=[...new Set([...d.acts,...A(v.acts).map(Number).filter(i=>i>=0&&i<ACTS.length)])];for(const f of ['breath','wrote','urge','reach'])d[f]=Math.max(d[f]||0,+v[f]||0)}
+ for(const [k,v] of Object.entries(O(b.checkups))){if(!D.test(k)||!v||typeof v!=='object')continue;const mine=S.checkups[k];if(!mine||(+v.t||0)>(+mine.t||0)){if(!mine)n.c++;S.checkups[k]={...v,o:Math.max(0,Math.min(10,+v.o||0)),ex:A(v.ex)}}}
+ for(const [k,v] of Object.entries(O(b.reports))){if(!D.test(k)||!v||typeof v.title!=='string')continue;const mine=S.reports[k];if(!mine||(+v.at||0)>(+mine.at||0))S.reports[k]=v}
+ A(b.answers).forEach(x=>{if(!x||typeof x.q!=='string'||typeof x.a!=='string')return;const i=S.answers.findIndex(y=>y.q===x.q);if(i<0)S.answers.push({t:+x.t||0,q:x.q,a:x.a});else if((+x.t||0)>(+S.answers[i].t||0))S.answers[i]={t:+x.t,q:x.q,a:x.a}});S.answers.sort((p,q)=>p.t-q.t);
+ if(A(b.profile).length&&(+b.profileAt||0)>(+S.profileAt||0)){S.profile=A(b.profile).map(String);S.profileAt=+b.profileAt||0}
+ if(!S.since&&typeof b.since==='string'&&D.test(b.since))S.since=b.since;
+ S.urges=Math.max(S.urges,+b.urges||0,S.urgeLog.length);
+ return n}
+$('#xIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let b=null;try{b=JSON.parse(await f.text())}catch(err){}
+ if(!b||b.app!=='mend'){xMsg('That file isn’t a Mend backup.');return}
+ const n=merge(b);save();all();xMsg(`Restored ${n.c} check-ups, ${n.j} letters and messages, ${n.r} reasons, ${n.m} feelings and ${n.u} urges. Nothing already here was replaced.`)};
 
 /* wait out the urge */
-const PULLS=[['text','Text or call them','A message sent in a weak moment rarely brings what you’re hoping for. Write it on the right instead, where it’s safe.'],['look','Check their profile','Each look restarts the ache. Close the app for now. You can always decide later.'],['photos','Look at old photos','Photos keep the best moments, not the whole story. Read why it ended instead.']];
-chipset($('#pulls'),PULLS.map(p=>[p[0],p[1]]),'',v=>{const p=PULLS.find(x=>x[0]===v);$('#pullT').hidden=false;$('#pullT').textContent=p[2]});
+let pullSel='';
+chipset($('#pulls'),PULLS.map(p=>[p[0],p[1]]),'',v=>{pullSel=v;const p=PULLS.find(x=>x[0]===v);$('#pullT').hidden=false;$('#pullT').textContent=p[2]});
 const bindR=(i,o)=>{$(i).oninput=()=>{$(o).textContent=$(i).value}};bindR('#ub','#ubo');bindR('#ua','#uao');
 let wMins=10,wi=null,wEnd=0;
 function wReset(){$('#wt').textContent=wMins+':00';$('#ring').style.strokeDashoffset='0';$('#wl').textContent='Let the wave pass'}
 chipset($('#wm'),[[5,'5'],[10,'10'],[20,'20 min']],wMins,v=>{if(wi)return;wMins=+v;wReset()});
 function wStop(){clearInterval(wi);wi=null;$('#wGo').textContent='Start waiting'}
 function wTick(){const tot=wMins*60000,left=Math.max(0,wEnd-Date.now()),s=Math.ceil(left/1000);$('#ring').style.strokeDashoffset=String(1-left/tot);$('#wt').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- if(left<=0){wStop();$('#wl').textContent='You did it';$('#wDone').hidden=false;$('#wRes').textContent='';$('#wDone').scrollIntoView({behavior:'smooth',block:'center'})}}
+ if(left<=0){wStop();$('#wl').textContent='You did it';$('#wDone').hidden=false;$('#wLog').disabled=false;$('#wRes').textContent='';$('#wDone').scrollIntoView({behavior:'smooth',block:'center'})}}
 $('#wGo').onclick=()=>{if(wi){wStop();wReset();return}wEnd=Date.now()+wMins*60000;$('#wGo').textContent='Stop';$('#wl').textContent='Breathe. Read. Write.';$('#wDone').hidden=true;wTick();wi=setInterval(wTick,500)};
-$('#wLog').onclick=()=>{const a=+$('#ua').value,b=+$('#ub').value;S.urges++;T().urge=1;save();drawHeart();$('#wRes').textContent=(a<b?`It went from ${b} to ${a}. Urges pass, and you just proved it.`:`Still strong, and you didn’t act on it. That counts. Try another round, or message a friend.`)+` Urges waited out so far: ${S.urges}.`};
+$('#wLog').onclick=()=>{const a=+$('#ua').value,b=+$('#ub').value;S.urges++;S.urgeLog.push({t:Date.now(),p:pullSel,b,a});T().urge=1;save();drawHeart();drawJ();$('#wLog').disabled=true;
+ $('#wRes').textContent=(a<b?`It went from ${b} to ${a}. Urges pass, and you just proved it.`:`Still strong, and you didn’t act on it. That counts. Try another round, or message a friend.`)+` Urges waited out so far: ${S.urges}.`};
 $('#wDel').onclick=()=>release($('#wDraft'),'Deleted. It never reached them.');
-$('#wKeep').onclick=()=>keep($('#wDraft'),'Message I didn’t send');
+$('#wKeep').onclick=()=>keep($('#wDraft'),'Message I didn’t send','unsent');
 
 /* reach out */
 const TPL=["Hey, I’m having a rough few days. Up for a call or a walk sometime this week?","Not looking for advice, I could just use some company. Free tonight or tomorrow?","I’ve been feeling a bit lonely lately. Want to grab food soon?","Was thinking about you today. How have you been? Would love to catch up."];
 $('#tpl').innerHTML=TPL.map((t,i)=>`<li><p>${esc(t)}</p><button type="button" class="btn" data-c="${i}">Copy</button></li>`).join('');
-$('#tpl').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(TPL[+b.dataset.c]);b.textContent='Copied'}catch(err){b.textContent='Tap the text to select'}setTimeout(()=>{b.textContent='Copy'},2000);T().reach=1;save();drawHeart()};
+$('#tpl').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(TPL[+b.dataset.c]);b.textContent='Copied'}catch(err){b.textContent='Tap the text to select'}setTimeout(()=>{b.textContent='Copy'},2000);T().reach=1;save();drawHeart();drawJ()};
 
 $('#erase').onclick=()=>{$('#eraseC').hidden=false};
 $('#eraseN').onclick=()=>{$('#eraseC').hidden=true};
-$('#eraseY').onclick=()=>{try{localStorage.removeItem(K)}catch(e){}S={};fresh();letter.value='';$('#eraseC').hidden=true;all();toast('Everything erased')};
+$('#eraseY').onclick=()=>{const c=S.cloud;try{localStorage.removeItem(K)}catch(e){}S={};fresh();S.cloud=Object.assign(c,{on:false});saveLocal();letter.value='';$('#eraseC').hidden=true;all();toast('Everything on this phone is erased')};
 
 /* routing */
-const VIEWS=['today','breathe','write','wait','reach'];
-function route(){const h=location.hash.slice(1);let v=h==='help'?'reach':h;if(!VIEWS.includes(v))v='today';
+const VIEWS=['today','breathe','write','wait','reach','checkup','report'];
+const TAB={checkup:'today',report:'today'};
+function route(){const h=location.hash.slice(1);let v=h==='help'?'reach':h==='logs'?'write':h;if(!VIEWS.includes(v))v='today';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
- $$('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(h==='help')$('#help').scrollIntoView();else window.scrollTo(0,0)}
+ const tab=TAB[v]||v;$$('nav.tabs a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='checkup')drawCU();if(v==='report'&&!rpBusy)drawReport();if(v==='write'){drawJ();drawCloud()}
+ if(h==='help'||h==='logs')$('#'+h).scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
-function all(){drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();
- const m=S.moods[key(new Date())];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}}
+function all(){drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();drawCuCard();drawCloud();letter.value=S.draft;
+ const m=S.moods[today()];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}
+ const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU()}
 all();route();
+if(cloudOK())pull();
 }
 </script>
 </body>

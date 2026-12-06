@@ -1,0 +1,262 @@
+// mend.js: the cloud side of Mend (error.blue/other/mend), the app for a broken heart and loneliness.
+// The page is not in games.json or the ERROR-DOS menu on purpose: it's reachable by its link only.
+//
+// Each phone makes its own private code (24 letters and digits) and sends it in the X-Mend-Code header.
+// Only a hash of the code is stored, as the key. Whoever has the code can read and change that person's data.
+//   GET    /api/mend/data                          -> {ok, data|null, at}
+//   PUT    /api/mend/data    {data}                -> {ok, at}   the phone's whole state (the page merges the cloud copy in first)
+//   DELETE /api/mend/data                          -> {ok}       erase the cloud copy
+//   POST   /api/mend/report  {data, day, tz, letters} -> {ok, report, profile, profileAt, left}
+//          stores data, then writes the daily report with Workers AI (Llama 3.3 70B). It looks at the last 14 days
+//          (check-ups, feelings, urges, kind things), the earlier reports, the answers to earlier questions and
+//          what it knew about the person (the profile, which it updates). Letters only when letters is true.
+//          3 reports a day per code, MEND_DAY_REPORTS (300) for everyone together.
+// D1: mend_user (k, at, data), mend_use (day, k, n).
+
+const SMART = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const QUICK = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
+const DAY_RE = /^\d{4}-\d\d-\d\d$/;
+const MAX_DATA = 900000;
+const PER_CODE = 3;
+const DAY_ALL = 300;
+
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const str = (x, n) => String(x ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, n);
+const one = (x, n) => str(x, n).replace(/\s+/g, " ");
+
+let ready = null;
+function tables(env) {
+  if (!ready) {
+    ready = env.DB.batch([
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS mend_user (k TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS mend_use (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))`),
+    ]).catch((e) => { ready = null; throw e; });
+  }
+  return ready;
+}
+async function keyOf(code) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mend:" + code));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function store(env, k, data) {
+  const at = Date.now();
+  await env.DB.prepare(`INSERT INTO mend_user (k, at, data) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET at = excluded.at, data = excluded.data`).bind(k, at, JSON.stringify(data)).run();
+  return at;
+}
+
+// ------------------------------------------------------------------ what the report is written from
+const MOOD = { heavy: "heavy", lonely: "lonely", miss: "missing them", urge: "wanting to text them", angry: "angry", numb: "numb", okay: "getting by", better: "a bit better" };
+const PULL = { text: "wanted to text or call them", look: "wanted to check their profile", photos: "wanted to look at old photos" };
+const ACTS = ["drank water", "ate something real", "showered", "went outside", "moved", "talked to someone", "phone away before bed"];
+const CU = {
+  sl: { "<5": "slept under 5 h", "5-7": "slept 5-7 h", "7+": "slept 7 h or more" },
+  eat: { barely: "barely ate", some: "ate some", well: "ate well" },
+  mv: { no: "didn't move", little: "moved a little", yes: "moved" },
+  tk: { no: "talked to no one", brief: "talked briefly", yes: "really talked to someone" },
+  ex: { lot: "thought about them a lot", looked: "looked at their profile", texted: "texted or called them", they: "they made contact", hardly: "hardly thought of them" },
+};
+const arr = (a) => (Array.isArray(a) ? a : []);
+const obj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+
+function context(d, day, tz, letters) {
+  const L = [];
+  const dayOf = (t) => new Date(Number(t) - tz * 60000).toISOString().slice(0, 10);
+  const [y, m, dd] = day.split("-").map(Number);
+  const base = Date.UTC(y, m - 1, dd);
+  const days = [];
+  for (let i = 0; i < 14; i++) days.push(new Date(base - i * 864e5).toISOString().slice(0, 10));
+  const inRange = new Set(days);
+  const wd = (k) => new Date(k + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  L.push(`Today is ${wd(day)} ${day}.`);
+  if (typeof d.since === "string" && DAY_RE.test(d.since)) {
+    const n = Math.round((base - Date.parse(d.since + "T00:00:00Z")) / 864e5);
+    L.push(`The relationship ended on ${d.since}, ${n} days ago.`);
+  } else L.push("They haven't said when it ended.");
+
+  const prof = arr(d.profile).map((x) => one(x, 180)).filter(Boolean).slice(0, 14);
+  L.push("", "WHAT YOU KNEW ABOUT THEM BEFORE TODAY:", prof.length ? prof.map((x) => "- " + x).join("\n") : "(nothing yet: this may be the first report)");
+
+  const ans = arr(d.answers).filter((a) => a && a.q && a.a).slice(-25);
+  L.push("", "THEIR ANSWERS TO YOUR EARLIER QUESTIONS (oldest first):", ans.length ? ans.map((a) => `Q (${dayOf(a.t || 0)}): ${one(a.q, 240)}\nA: ${one(a.a, 700)}`).join("\n") : "(none yet)");
+
+  const cus = obj(d.checkups);
+  const cuLines = days.filter((k) => cus[k]).map((k) => {
+    const c = obj(cus[k]);
+    const parts = [`${k}${k === day ? " (TODAY)" : ""}: overall ${Math.max(0, Math.min(10, Number(c.o) || 0))}/10`];
+    for (const f of ["sl", "eat", "mv", "tk"]) if (CU[f][c[f]]) parts.push(CU[f][c[f]]);
+    const ex = arr(c.ex).map((x) => CU.ex[x]).filter(Boolean);
+    if (ex.length) parts.push("about the ex: " + ex.join(", "));
+    if (c.hard) parts.push(`hardest moment: "${one(c.hard, 500)}"`);
+    if (c.good) parts.push(`good thing: "${one(c.good, 400)}"`);
+    if (c.note) parts.push(`on their mind: "${one(c.note, 700)}"`);
+    return parts.join("; ");
+  });
+  L.push("", "DAILY CHECK-UPS, LAST 14 DAYS (newest first):", cuLines.length ? cuLines.join("\n") : "(none)");
+
+  const moods = {};
+  for (const x of arr(d.moodLog)) { const k = dayOf(x && x.t); if (inRange.has(k) && MOOD[x.id]) (moods[k] = moods[k] || []).push(MOOD[x.id]); }
+  const mk = days.filter((k) => moods[k]);
+  L.push("", "FEELINGS THEY TAPPED DURING THE DAY:", mk.length ? mk.map((k) => `${k}: ${moods[k].join(", ")}`).join("\n") : "(none)");
+
+  const urges = arr(d.urgeLog).filter((x) => x && inRange.has(dayOf(x.t)));
+  L.push("", "URGES THEY WAITED OUT (strength before -> after, 0-10):", urges.length ? urges.map((x) => `${dayOf(x.t)}: ${PULL[x.p] || "urge about the ex"}, ${Number(x.b) || 0} -> ${Number(x.a) || 0}`).join("\n") : "(none)");
+
+  const dys = obj(d.days);
+  const kind = days.filter((k) => dys[k]).map((k) => {
+    const t = obj(dys[k]);
+    const a = arr(t.acts).map((i) => ACTS[i]).filter(Boolean);
+    if (t.breath) a.push(`breathing exercise x${Number(t.breath) || 1}`);
+    if (t.wrote) a.push("wrote");
+    if (t.reach) a.push("reached out to a friend");
+    return a.length ? `${k}: ${a.join(", ")}` : "";
+  }).filter(Boolean);
+  L.push("", "SMALL KIND THINGS THEY DID FOR THEMSELVES:", kind.length ? kind.join("\n") : "(none logged)");
+
+  const why = arr(d.reasons).map((x) => one(x, 200)).filter(Boolean).slice(-20);
+  L.push("", "THEIR OWN REASONS WHY THE RELATIONSHIP WASN'T RIGHT:", why.length ? why.map((x) => "- " + x).join("\n") : "(none written)");
+
+  const reps = obj(d.reports);
+  const prev = Object.keys(reps).filter((k) => DAY_RE.test(k) && k < day).sort().reverse().slice(0, 3);
+  L.push("", "YOUR EARLIER REPORTS (newest first):", prev.length ? prev.map((k) => {
+    const r = obj(reps[k]);
+    return `${k}: "${one(r.title, 90)}". Tips: ${arr(r.tips).map((t) => one(t && t.t, 70)).join("; ")}. Asked: ${arr(r.questions).map((q) => one(q, 200)).join(" | ")}`;
+  }).join("\n") : "(none: this is the first report)");
+
+  if (letters) {
+    const j = arr(d.journal).filter((x) => x && x.text).slice(0, 4);
+    if (j.length) L.push("", "THEIR MOST RECENT UNSENT LETTERS AND MESSAGES TO THE EX (private, never sent):", j.map((x) => `${dayOf(x.t)}: "${one(x.text, 700)}"`).join("\n"));
+  }
+  return L.join("\n").slice(0, 16000);
+}
+
+const SYSTEM = `You write the daily report in Mend, a private app for one person going through heartbreak and loneliness. Each day they do a short check-up; the app also logs feelings, urges about their ex, small kind things they did and their answers to your questions.
+
+How to write:
+- Speak to them as "you", in plain warm English, like a wise friend who is also a good therapist. Write in another language only if their own entries are clearly in that language.
+- Be specific: use their own words, days and numbers. Look across the days, not only today: sleep, food, moving, talking to people, contact with the ex, mood, what keeps coming back.
+- Be honest. Never flatter, never lecture, never diagnose. If something is unhealthy (no sleep, not eating, checking the ex all the time, total isolation), say so kindly and clearly.
+- Build on what you already knew and on their answers. Show them you remember.
+- Tips: 2 to 4, small, concrete, doable tomorrow, tied to what you saw. No generic advice lists.
+- Questions: 2 or 3 deeper questions that help you understand who they are over time: their history, family, friendships, earlier relationships, what love means to them, what they need, what they avoid, what they want their life to become. One question at a time per item, gentle but real. Never repeat a question they already answered; go deeper on what they told you.
+- Profile: what you now know about them, updated from the previous profile. Short lines, only things they said or clear patterns in their entries. No guesses about diagnoses. At most 12 lines.
+- Safety: if anything suggests hopelessness, self-harm or not wanting to live, set "care" to true and say clearly and warmly in the reflection that they deserve support today, from someone they trust, a doctor, or a helpline (113 or 0800-0113 in the Netherlands, 112 in an emergency). Otherwise "care" is false.
+
+Answer with one JSON object only, no other text, in exactly this shape:
+{"title":"a short title for today, at most 8 words","reflection":"2 or 3 short paragraphs, separated by a blank line","patterns":["1 to 4 short observations about how things are moving across the days"],"tips":[{"t":"short tip","d":"one or two sentences"}],"questions":["2 or 3 questions"],"profile":["short lines"],"care":false}`;
+
+// JSON from a model: the object in the answer, with raw line breaks inside strings repaired
+function firstJson(t) {
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  const s = t.slice(a, b + 1);
+  try { return JSON.parse(s); } catch (e) {}
+  let out = "", inStr = false, esc = false;
+  for (const ch of s) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === "\\") { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === "\r") continue;
+      if (ch === "\t") { out += "\\t"; continue; }
+      out += ch;
+    } else { if (ch === '"') inStr = true; out += ch; }
+  }
+  try { return JSON.parse(out); } catch (e) { return null; }
+}
+function cleanReport(p) {
+  const list = (a, k, n) => arr(a).map((x) => str(x, n)).filter(Boolean).slice(0, k);
+  return {
+    report: {
+      title: one(p.title, 90) || "Today",
+      reflection: str(p.reflection, 3200),
+      patterns: list(p.patterns, 4, 280),
+      tips: arr(p.tips).map((x) => typeof x === "string" ? { t: one(x, 90), d: "" } : { t: one(x && x.t, 90), d: str(x && x.d, 360) }).filter((x) => x.t || x.d).slice(0, 4),
+      questions: list(p.questions, 3, 260),
+      care: p.care === true || p.care === "true",
+    },
+    profile: list(p.profile, 14, 200),
+  };
+}
+async function aiReport(env, text, model) {
+  const r = await env.AI.run(model, {
+    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: text + "\n\nWrite today's report now, as the JSON object." }],
+    max_tokens: 1600, temperature: 0.6,
+  });
+  const out = r?.response;
+  const parsed = out && typeof out === "object" ? out : firstJson(String(out || ""));
+  if (!parsed || typeof parsed.reflection !== "string" || !parsed.reflection.trim()) throw new Error("no report in the answer");
+  return cleanReport(parsed);
+}
+
+// ------------------------------------------------------------------ the routes
+export async function handleMend(request, env, url) {
+  const code = String(request.headers.get("x-mend-code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!CODE_RE.test(code)) return json({ error: "That code doesn't look right." }, 400);
+  if (!env.DB) return json({ error: "No database on this site." }, 503);
+  await tables(env);
+  const k = await keyOf(code);
+  const path = url.pathname, method = request.method;
+  const readBody = async () => {
+    const t = await request.text();
+    if (t.length > MAX_DATA) return { tooBig: true };
+    try { return obj(JSON.parse(t)); } catch (e) { return {}; }
+  };
+
+  if (path === "/api/mend/data") {
+    if (method === "GET") {
+      const row = await env.DB.prepare(`SELECT at, data FROM mend_user WHERE k = ?`).bind(k).first();
+      let data = null;
+      if (row) { try { data = JSON.parse(row.data); } catch (e) {} }
+      return json({ ok: true, data, at: row ? row.at : 0 });
+    }
+    if (method === "PUT") {
+      const b = await readBody();
+      if (b.tooBig) return json({ error: "Too much to store in one go." }, 413);
+      if (!b.data || typeof b.data !== "object") return json({ error: "send {data}" }, 400);
+      return json({ ok: true, at: await store(env, k, b.data) });
+    }
+    if (method === "DELETE") {
+      await env.DB.prepare(`DELETE FROM mend_user WHERE k = ?`).bind(k).run();
+      return json({ ok: true });
+    }
+    return json({ error: "use GET, PUT or DELETE" }, 405);
+  }
+
+  if (path === "/api/mend/report") {
+    if (method !== "POST") return json({ error: "use POST" }, 405);
+    const b = await readBody();
+    if (b.tooBig) return json({ error: "Too much to store in one go." }, 413);
+    const data = obj(b.data);
+    const day = DAY_RE.test(String(b.day || "")) ? String(b.day) : new Date().toISOString().slice(0, 10);
+    const tz = Math.max(-840, Math.min(840, Number(b.tz) || 0));
+    await store(env, k, data);
+    if (!env.AI) return json({ error: "There's no AI on this site, so no report." }, 503);
+
+    const today = new Date().toISOString().slice(0, 10), me = "c:" + k.slice(0, 16);
+    let all = 0, mine = 0;
+    const rows = await env.DB.prepare(`SELECT k, n FROM mend_use WHERE day = ? AND k IN ('all', ?)`).bind(today, me).all();
+    for (const r of rows.results || []) { if (r.k === "all") all = r.n; else mine = r.n; }
+    if (mine >= PER_CODE) return json({ error: "That's today's 3 reports. Your check-up is saved; a new report tomorrow." }, 429);
+    if (all >= Math.max(10, Number(env.MEND_DAY_REPORTS) || DAY_ALL)) return json({ error: "Mend has written all its reports for today. Your check-up is saved; try tomorrow." }, 429);
+
+    const text = context(data, day, tz, b.letters === true);
+    let res = null, why = "";
+    try { res = await aiReport(env, text, env.MEND_MODEL || SMART); } catch (e) { why = String(e?.message || e); }
+    if (!res) { try { res = await aiReport(env, text, QUICK); } catch (e) { why = String(e?.message || e); } }
+    if (!res) return json({ error: "The report couldn't be written just now. Your check-up is saved; try again in a minute.", why: why.slice(0, 120) }, 502);
+
+    const add = env.DB.prepare(`INSERT INTO mend_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1`);
+    await env.DB.batch([add.bind(today, "all"), add.bind(today, me)]);
+
+    const now = Date.now();
+    const report = { ...res.report, at: now };
+    data.reports = obj(data.reports);
+    data.reports[day] = report;
+    if (res.profile.length) { data.profile = res.profile; data.profileAt = now; }
+    await store(env, k, data);
+    return json({ ok: true, report, profile: data.profile || [], profileAt: data.profileAt || 0, left: PER_CODE - mine - 1 });
+  }
+  return json({ error: "not found" }, 404);
+}
