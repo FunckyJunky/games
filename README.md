@@ -39,7 +39,10 @@ public/                 the website
                         youtu.be / watch / shorts / embed, ?t= start) with a crossfader between them. Smooth (equal power)
                         or sharp curve, FADE TO A/B over 4/8/16 s, per-deck volume, seek, -10/+10, level meters, keys.
                         YouTube IFrame API: volume via setVolume/mute; on iOS only mute works, so the fader switches there.
-                        One self-contained index.html; settings in localStorage crossfade-v1
+                        Search by song name in each deck's box (/api/yt/search, src/yt.js: keyless, YouTube's own search JSON or
+                        its results page, unplayable videos dropped via oEmbed, 12 h edge cache). Results / Favorites / Recent
+                        panel, star a song, arrows + Enter. One self-contained index.html; localStorage crossfade-v1 (settings),
+                        crossfade-favs, crossfade-recent, crossfade-blocked (videos that refused to play here)
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)

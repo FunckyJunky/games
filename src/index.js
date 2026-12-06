@@ -35,6 +35,7 @@
 //   POST /api/funda/<id>/check                 FUNDA WATCH: read Funda now (the cron reads it on its own schedule)
 //   PUT  /api/funda/<id>/settings {every}      FUNDA WATCH: how often to read Funda (minutes)
 //   POST /api/funda/<id>/notify {sub, prefs}   FUNDA WATCH: notifications for one phone (GET/DELETE too, /notify/test)
+//   GET  /api/yt/search?q=SONG                 CROSSFADE: find a song on YouTube by name, no API key (src/yt.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -46,6 +47,7 @@ import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
+import { handleYt } from "./yt.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1045,6 +1047,8 @@ export default {
 
       // C3 boards (ERROR-LINK): what each board says about itself (src/c3.js)
       if (path.startsWith("/api/c3/")) return await handleC3(request, env, url);
+      // CROSSFADE (error.blue/mix): search YouTube by song name (src/yt.js)
+      if (path.startsWith("/api/yt/")) return await handleYt(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)
