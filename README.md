@@ -266,6 +266,8 @@ public/                 the website
                         /api/mend/data GET PUT DELETE, /api/mend/report POST (3 a day per code). localStorage "mend.v1"
                         Installable web app (manifest.webmanifest, sw.js, icons): opens offline, portrait, full screen.
                         On iPhone the home-screen app has its own storage: link the cloud code there once
+                        Background music: almost-blue-in-green.m4a (AAC 128k, from the owner's file), starts on the first tap,
+                        music button top right (off is remembered, S.music), pauses when hidden; not cached by sw.js
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other

@@ -36,6 +36,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--seam);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:1080px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+.mus{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:6;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;color:var(--mute);padding:0}
+.mus svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mus .eq{display:none;gap:3px;align-items:flex-end;height:18px}
+.mus .eq i{width:3px;height:6px;background:var(--seam);border-radius:2px;animation:eq 1.1s ease-in-out infinite}
+.mus .eq i:nth-child(2){animation-delay:.35s}.mus .eq i:nth-child(3){animation-delay:.7s}
+@keyframes eq{0%,100%{height:5px}50%{height:17px}}
+.mus.on{color:var(--acc);border-color:var(--seam)}.mus.on .eq{display:flex}.mus.on svg{display:none}
+.head,.top{padding-right:54px}
 .sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--glaze);z-index:7}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
 .card h3{margin-bottom:6px}
@@ -57,6 +65,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </head>
 <body>
 <div class="sbar" aria-hidden="true"></div>
+<button class="mus" type="button" id="mus" aria-label="Play music" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
+<audio id="bgm" loop preload="none"></audio>
 <main>
 
 <section class="view on" id="v-today">
@@ -685,7 +695,7 @@ const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>ALPH[x%32]).join('');
 const showCode=c=>(c.match(/.{1,4}/g)||[]).join('-');
 const cloudOK=()=>ONSITE&&S.cloud.on&&!!S.cloud.code;
-const payload=()=>{const o={...S};delete o.cloud;delete o.draft;delete o.lastBackup;delete o.noInst;return o};
+const payload=()=>{const o={...S};delete o.cloud;delete o.draft;delete o.lastBackup;delete o.noInst;delete o.music;return o};
 async function api(method,path,body){const b=body?JSON.stringify(body):undefined;let r;
  try{r=await fetch(API+path,{method,headers:{'content-type':'application/json','x-mend-code':S.cloud.code},body:b,keepalive:!!b&&b.length<60000&&method==='PUT'})}catch(e){throw new Error('No connection. Your data is safe on this phone; it will sync later.')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('The cloud answered '+r.status+'.'));return j}
@@ -856,6 +866,22 @@ addEventListener('hashchange',route);
 function all(){if(typeof drawInst==='function')drawInst();drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();drawCuCard();drawCloud();letter.value=S.draft;
  const m=S.moods[today()];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}
  const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU()}
+/* background music: Almost Blue in Green (Miles Davis ft. Chet Baker). Browsers only allow sound after a tap,
+   so it starts on the first tap anywhere, unless it was switched off with the button. Pauses while the app is hidden. */
+const bgm=$('#bgm'),mus=$('#mus'),VOL=.55;
+let playing=false,fadeT=null,wasPlaying=false;
+function musUI(){mus.classList.toggle('on',playing);mus.setAttribute('aria-pressed',String(playing));mus.setAttribute('aria-label',playing?'Pause music':'Play music')}
+function fade(to,ms,done){clearInterval(fadeT);const from=bgm.volume,st=performance.now();fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/ms);try{bgm.volume=from+(to-from)*k}catch(e){}if(k>=1){clearInterval(fadeT);if(done)done()}},50)}
+async function musPlay(){if(!bgm.src)bgm.src='/other/mend/almost-blue-in-green.m4a';playing=true;musUI();try{bgm.volume=0}catch(e){}
+ try{await bgm.play()}catch(e){playing=false;musUI();return}fade(VOL,2500)}
+function musPause(){playing=false;musUI();fade(0,600,()=>{if(!playing)bgm.pause()})}
+if(ONSITE){mus.hidden=false;
+ mus.onclick=()=>{if(playing){musPause();S.music=false}else{musPlay();S.music=true}saveLocal()};
+ const first=e=>{if(e.target.closest&&e.target.closest('#mus'))return;['click','touchend','keydown'].forEach(t=>removeEventListener(t,first,true));if(S.music!==false&&!playing)musPlay()};
+ ['click','touchend','keydown'].forEach(t=>addEventListener(t,first,true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){wasPlaying=playing;if(playing){playing=false;clearInterval(fadeT);bgm.pause();musUI()}}else if(wasPlaying){wasPlaying=false;musPlay()}});
+ try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Almost Blue in Green',artist:'Miles Davis ft. Chet Baker',album:'Mend',artwork:[{src:'/other/mend/icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.setActionHandler('play',()=>musPlay());navigator.mediaSession.setActionHandler('pause',()=>musPause())}}catch(e){}}
+
 /* installed web app */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

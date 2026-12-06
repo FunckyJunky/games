@@ -1,7 +1,7 @@
 /* Mend (error.blue/other/mend) as an installed web app.
    - opens without a connection: the page, icons and fonts are kept (never /api/mend: the cloud is always live)
    - the page always comes from the network first, so updates show straight away */
-const CACHE = "mend-v1";
+const CACHE = "mend-v2";
 const SHELL = ["/other/mend/", "/other/mend/manifest.webmanifest", "/other/mend/icon-192.png", "/other/mend/icon-512.png", "/other/mend/icon-maskable-512.png", "/other/mend/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,6 +14,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   if (u.origin === location.origin) {
     if (!u.pathname.startsWith("/other/mend/")) return;
+    if (u.pathname.endsWith(".m4a")) return;   // the music streams in pieces (range requests): straight from the network
     const key = req.mode === "navigate" ? "/other/mend/" : req;
     e.respondWith(
       fetch(req).then((r) => {
