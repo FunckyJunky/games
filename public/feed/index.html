@@ -83,6 +83,18 @@ input{-webkit-user-select:text;user-select:text}
 .qbar .xb{font-size:21px;padding:0 10px;white-space:nowrap;background:var(--deep)}
 .qbar .xb:hover{background:var(--fg);color:var(--bg);text-shadow:none}
 [data-mode=exp] #exp{display:block}
+/* the map from the feed floats over the video, which plays on behind it: green, dark and pixelated
+   (Chrome: a pixelate SVG filter on what's behind #expVfx; elsewhere a blur under the pixel grid) */
+#exp{z-index:5}
+#expVfx{position:absolute;inset:0;display:none;pointer-events:none}
+.expOver #expVfx{display:block}
+.expOver:not(.noPix) #expVfx{-webkit-backdrop-filter:url(#pix);backdrop-filter:url(#pix)}
+#expVfx::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.5) 1px,transparent 1px) 0 0/10px 10px,linear-gradient(90deg,rgba(0,0,0,.5) 1px,transparent 1px) 0 0/10px 10px,radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.55))}
+.expOver #feed{visibility:visible}
+.expOver #feed>.bar,.expOver #view,.expOver #touch,.expOver #info,.expOver #keys,.expOver #banner,.expOver #hint,.expOver #tv,.expOver #tvScrub,.expOver #expPeek{display:none!important}
+.expOver #pw{opacity:1!important;transform:none!important}
+.expOver #pw iframe{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4.5) brightness(.6) contrast(1.3)!important}
+.expOver.noPix #pw iframe{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4.5) brightness(.6) contrast(1.3) blur(5px)!important}
 #expCv{position:absolute;inset:calc(32px + var(--st)) 0 0;width:100%;height:calc(100% - 32px - var(--st));touch-action:none;cursor:grab}
 #expCv.grab{cursor:grabbing}
 #expPath{position:absolute;left:max(12px,var(--sl));right:max(12px,var(--sr));top:calc(40px + var(--st));font-size:21px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;z-index:2}
@@ -359,6 +371,7 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 <!-- ============ EXPLORE: a 3D tree of topics ============ -->
 <section id="exp" class="scr" aria-label="Explore topics">
   <div class="bar"><button id="expBack" type="button">◄ FEED.EXE</button><span class="mid">EXPLORE.EXE</span><button class="who meBtn" type="button"></button></div>
+  <div id="expVfx" aria-hidden="true"></div>
   <canvas id="expCv" aria-hidden="true"></canvas>
   <div id="expPath"></div>
   <div id="expHint">drag = turn · pinch = zoom · tap a topic = open it</div>
@@ -395,6 +408,10 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
     <feColorMatrix in="r0" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
     <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/>
     <feBlend in="r" in2="gb" mode="screen"/>
+  </filter>
+  <filter id="pix" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox">
+    <feFlood x="4" y="4" height="2" width="2"/><feComposite width="10" height="10"/><feTile result="a"/>
+    <feComposite in="SourceGraphic" in2="a" operator="in"/><feMorphology operator="dilate" radius="5"/>
   </filter></svg>
   <div id="tvScrub" class="prog" role="slider" aria-label="Video position"><span class="pb"><span class="pf"></span><i class="ph"></i><b class="tip"></b></span></div>
   <div id="touch" aria-label="Video. Swipe up for the next one, down for the one before, sideways for the next 16. Tap to pause."></div>
@@ -689,6 +706,9 @@ function go(m){
   if(m!=='exp'&&m!=='feed'&&mode==='exp')pauseV();
   if(m!=='feed'&&tv){tv=false;tvClass();tvLeave()}
   mode=m;document.body.dataset.mode=m;
+  const over=m==='exp'&&EX.from==='feed'&&!!curV();
+  document.body.classList.toggle('expOver',over);document.body.classList.toggle('noPix',!bendOK);
+  if(over)placeOver();
   if(m!=='feed')$('#pw').classList.remove('on');
   $$('.meBtn').forEach(b=>b.textContent=acct?'☺ '+acct.name+' ▾':'');
   if(m==='boot')bootType();
@@ -804,7 +824,12 @@ function layout(){
   const hi=$('#hint');Object.assign(hi.style,{left:V.x+'px',width:V.w+'px',top:(V.y+V.h*0.36)+'px'});
 }
 const px=(el,b)=>Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
-addEventListener('resize',()=>{if(mode==='feed')layout()});
+addEventListener('resize',()=>{if(mode==='feed')layout();else if(document.body.classList.contains('expOver'))placeOver()});
+// under the map: the player covers the whole screen (Shorts are shown whole)
+function placeOver(){
+  const w=innerWidth,h=innerHeight,v=curV(),sh=v&&v.short,sc=sh?Math.min(w/9,h/16):Math.max(w/16,h/9),vw=Math.round((sh?9:16)*sc),vh=Math.round((sh?16:9)*sc);
+  px($('#pw'),{x:Math.round((w-vw)/2),y:Math.round((h-vh)/2),w:vw,h:vh});
+}
 let angle=0;
 function setCube(a,anim){
   angle=a;const c=$('#cube');
@@ -1560,7 +1585,9 @@ function exDraw(now){
   if(!W||!H)return;
   if(exCv.width!==W||exCv.height!==H){exCv.width=W;exCv.height=H}
   const c=exCv.getContext('2d');
-  c.setTransform(1,0,0,1,0,0);c.fillStyle='#020a05';c.fillRect(0,0,W,H);
+  c.setTransform(1,0,0,1,0,0);
+  if(document.body.classList.contains('expOver')){c.clearRect(0,0,W,H);c.fillStyle='rgba(2,10,5,.22)';c.fillRect(0,0,W,H)}
+  else{c.fillStyle='#020a05';c.fillRect(0,0,W,H)}
   const land=innerWidth>innerHeight&&innerHeight<520,fo=Math.min(W,H)*(land?1.05:0.95),cx=W*(land?0.4:0.5),cy=H*(land?0.5:0.43);
   const yaw=EX.yaw,pitch=EX.pitch,D=EX.D;
   const pr=p=>{const q=rotX(rotY(p,yaw),pitch),z=q[2]+D;return z>0.35?[cx+q[0]*fo/z,cy-q[1]*fo/z,z]:null};

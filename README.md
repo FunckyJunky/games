@@ -116,6 +116,10 @@ public/                 the website
                         stem), else the EXPLORE topic the feed came from (EX.origin), else the searched words, else beside
                         the globe. The card hangs beside its topic and the camera flies in to look between the two. Chips =
                         that topic and its neighbours; ◄ BACK TO VIDEO / ◄ VIDEO return to the feed.
+                        Opened from the feed the map floats over the video (body.expOver): #feed stays visible with its UI
+                        hidden, the player covers the whole screen (placeOver), the frame is tinted green and dark, and
+                        #expVfx pixelates it (Chrome: backdrop-filter: url(#pix), 10 px blocks; Safari: blur(5px) on the
+                        frame) under a 10 px pixel grid and vignette; #expCv is drawn see-through. #exp sits above #feed.
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
