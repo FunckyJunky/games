@@ -56,7 +56,17 @@ public/                 the website
                         deck's search/favorites/My songs box on top), channel faders, LED meters, crossfader, FADE A/B. The
                         decks' .screen boxes turn into fixed monitors in the top corners (YouTube must stay visible), so in this
                         mode nothing above them may create a containing block (no transform/perspective/z-index on .rig/.deck).
-                        window.__deck3d.at(x,y,z) gives the screen spot of a console point for tests.
+                        window.__deck3d.at(x,y,z) / .lay() give screen spots and the console layout for tests.
+                        SETTINGS (#setp; header key, or the Settings tab on a phone): which 3D controls show (S.show: eq, hp,
+                        lp, echo, trim, tempo, vol, meter, seek; layout() rebuilds the console from it, knobs in 1-3 columns),
+                        crossfader mode S.xmode vol/filter/both with S.xfilt lp/hp (filter = the xff biquad per deck), curve,
+                        fade time, echo time, tempo range, reset knobs, Add a folder (webkitdirectory, iOS 18.4+) / songs,
+                        remove all songs, video tint. Own-song chain: trim > HP > LP > crossfader filter > EQ lo/mid/hi > fader,
+                        echo as a send; tempo = playbackRate (position kept with o0/t0/rate). YouTube: volume only.
+                        PORTRAIT PHONE (html.port): both decks' lists plus a playlist per deck (crossfade-pl); tapping a song
+                        adds it to that deck's playlist. Bottom bar Play/Next = auto mix (AM): plays A, crossfades to B's next
+                        song S.fade+1 s before the end, then cues A's next, and so on; playlists alternate, then fall back to
+                        the other list. Typing on the My songs tab filters it instead of searching YouTube.
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
