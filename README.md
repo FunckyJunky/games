@@ -264,6 +264,8 @@ public/                 the website
                         reports, answers to its questions and the profile it keeps. Logs sorted by kind, backup file / text
                         / copy, restore. Cloud: private 24-letter code per phone (only its hash is the D1 key, mend_user),
                         /api/mend/data GET PUT DELETE, /api/mend/report POST (3 a day per code). localStorage "mend.v1"
+                        Installable web app (manifest.webmanifest, sw.js, icons): opens offline, portrait, full screen.
+                        On iPhone the home-screen app has its own storage: link the cloud code there once
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other

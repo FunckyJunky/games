@@ -1,0 +1,17 @@
+{
+  "id": "/other/mend/",
+  "name": "Mend",
+  "short_name": "Mend",
+  "description": "A quiet place for a hurting heart: daily check-up and report, breathing, unsent letters, waiting out the urge to text them, and reaching out.",
+  "start_url": "/other/mend/",
+  "scope": "/other/mend/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6ded7",
+  "theme_color": "#8c2135",
+  "icons": [
+    { "src": "/other/mend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/other/mend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/other/mend/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
