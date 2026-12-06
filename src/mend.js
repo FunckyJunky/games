@@ -11,7 +11,14 @@
 //          (check-ups, feelings, urges, kind things), the earlier reports, the answers to earlier questions and
 //          what it knew about the person (the profile, which it updates). Letters only when letters is true.
 //          3 reports a day per code, MEND_DAY_REPORTS (300) for everyone together.
-// D1: mend_user (k, at, data), mend_use (day, k, n).
+//   Daily check-up reminder (Web Push, the site's VAPID keys from /api/push; no code needed, the code is optional):
+//   POST   /api/mend/remind       {endpoint, keys, t: "HH:MM", tz: "Europe/Berlin", done?: day}  -> {ok}
+//   DELETE /api/mend/remind       {endpoint}
+//   POST   /api/mend/remind/done  {endpoint, day}   today's check-up is done: no reminder today
+//   GET    /api/mend/reminder.ics?t=HH:MM          the same reminder as a daily calendar event
+//   mendCron (the cron in wrangler.jsonc, :07 and :37): sends once a day when the phone's local time has passed t,
+//   unless the check-up is done (told by /done, or in the cloud copy of the phone's code). The text is neutral.
+// D1: mend_user (k, at, data), mend_use (day, k, n), mend_push (endpoint, k, p256dh, auth, t, tz, last, created).
 
 const SMART = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const QUICK = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
@@ -31,6 +38,7 @@ function tables(env) {
     ready = env.DB.batch([
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS mend_user (k TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS mend_use (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS mend_push (endpoint TEXT PRIMARY KEY, k TEXT NOT NULL DEFAULT '', p256dh TEXT NOT NULL, auth TEXT NOT NULL, t TEXT NOT NULL, tz TEXT NOT NULL, last TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL)`),
     ]).catch((e) => { ready = null; throw e; });
   }
   return ready;
@@ -190,8 +198,105 @@ async function aiReport(env, text, model) {
   return cleanReport(parsed);
 }
 
+// ------------------------------------------------------------------ the daily reminder
+const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const NUDGES = [
+  "Time for your check-up. Two minutes, just for you.",
+  "How was today? Your check-up is waiting.",
+  "A quiet moment for yourself: today's check-up.",
+  "Before the day ends: two minutes for you.",
+  "Check in with yourself. How are you, really?",
+];
+function localNow(tz, now) {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now))) p[x.type] = x.value;
+  return { day: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+}
+function tzOk(tz) {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (e) { return false; }
+}
+function calendar(url) {
+  const t = TIME_RE.exec(url.searchParams.get("t") || "") || [null, "21", "00"];
+  const now = new Date(), day = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//error.blue//Mend//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:mend-checkup-${t[1]}${t[2]}@error.blue`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${t[1]}${t[2]}00`, "DURATION:PT5M",
+    "RRULE:FREQ=DAILY", "SUMMARY:Mend check-up", "DESCRIPTION:Two minutes for you: https://error.blue/other/mend/#checkup",
+    "URL:https://error.blue/other/mend/#checkup", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mend check-up", "TRIGGER:PT0M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mend-reminder.ics"', "Cache-Control": "no-store" } });
+}
+async function remind(request, env, path, push) {
+  if (!env.DB) return json({ error: "No database on this site." }, 503);
+  if (!push) return json({ error: "Notifications aren't set up on this site." }, 503);
+  await tables(env);
+  let b = {};
+  try { b = obj(await request.json()); } catch (e) {}
+  const endpoint = String(b.endpoint || "");
+  if (!push.ok(endpoint)) return json({ error: "That isn't a notification address." }, 400);
+  if (path === "/api/mend/remind/done") {
+    if (request.method !== "POST") return json({ error: "use POST" }, 405);
+    if (DAY_RE.test(String(b.day || ""))) await env.DB.prepare(`UPDATE mend_push SET last = ? WHERE endpoint = ?`).bind(String(b.day), endpoint).run();
+    return json({ ok: true });
+  }
+  if (request.method === "DELETE") {
+    await env.DB.prepare(`DELETE FROM mend_push WHERE endpoint = ?`).bind(endpoint).run();
+    return json({ ok: true });
+  }
+  if (request.method !== "POST") return json({ error: "use POST or DELETE" }, 405);
+  const keys = obj(b.keys);
+  if (!/^[A-Za-z0-9_-]{80,100}$/.test(keys.p256dh || "") || !/^[A-Za-z0-9_-]{16,32}$/.test(keys.auth || "")) return json({ error: "bad keys" }, 400);
+  const t = String(b.t || "");
+  if (!TIME_RE.test(t)) return json({ error: "Pick a time." }, 400);
+  if (!tzOk(b.tz)) return json({ error: "Unknown time zone." }, 400);
+  const code = String(request.headers.get("x-mend-code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const k = CODE_RE.test(code) ? await keyOf(code) : "";
+  const have = await env.DB.prepare(`SELECT endpoint FROM mend_push WHERE endpoint = ?`).bind(endpoint).first();
+  if (!have) {
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM mend_push`).first();
+    if (n && n.n >= 2000) return json({ error: "Mend has too many reminders right now." }, 429);
+  }
+  const done = DAY_RE.test(String(b.done || "")) ? String(b.done) : "";
+  await env.DB.prepare(`INSERT INTO mend_push (endpoint, k, p256dh, auth, t, tz, last, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(endpoint) DO UPDATE SET k = excluded.k, p256dh = excluded.p256dh, auth = excluded.auth, t = excluded.t, tz = excluded.tz,
+    last = CASE WHEN excluded.last <> '' THEN excluded.last ELSE mend_push.last END`).bind(endpoint, k, keys.p256dh, keys.auth, t, b.tz, done, Date.now()).run();
+  return json({ ok: true });
+}
+// the cron (every 30 minutes): today's reminder for every phone whose time has come
+export async function mendCron(env, push, now = Date.now()) {
+  if (!env.DB || !push) return 0;
+  try { await tables(env); } catch (e) { return 0; }
+  const rows = (await env.DB.prepare(`SELECT endpoint, k, p256dh, auth, t, tz, last FROM mend_push`).all()).results || [];
+  let sent = 0;
+  for (const r of rows) {
+    let ln;
+    try { ln = localNow(r.tz, now); } catch (e) { continue; }
+    if (r.last === ln.day) continue;
+    const [h, m] = String(r.t).split(":").map(Number), due = h * 60 + m;
+    if (ln.min < due || ln.min - due > 50) continue;
+    let done = false;
+    if (r.k) {
+      try {
+        const u = await env.DB.prepare(`SELECT json_extract(data, ?) IS NOT NULL AS d FROM mend_user WHERE k = ?`).bind(`$.checkups."${ln.day}"`, r.k).first();
+        done = !!(u && u.d);
+      } catch (e) {}
+    }
+    await env.DB.prepare(`UPDATE mend_push SET last = ? WHERE endpoint = ?`).bind(ln.day, r.endpoint).run();
+    if (done || !push.ok(r.endpoint)) continue;
+    try {
+      const st = await push.send(env, r, { title: "Mend", body: NUDGES[Number(ln.day.slice(8)) % NUDGES.length], tag: "mend-checkup", url: "/other/mend/#checkup" });
+      if (st === 404 || st === 410) await env.DB.prepare(`DELETE FROM mend_push WHERE endpoint = ?`).bind(r.endpoint).run();
+      else sent++;
+    } catch (e) {}
+  }
+  return sent;
+}
+
 // ------------------------------------------------------------------ the routes
-export async function handleMend(request, env, url) {
+export async function handleMend(request, env, url, push) {
+  if (url.pathname === "/api/mend/reminder.ics") return calendar(url);
+  if (url.pathname === "/api/mend/remind" || url.pathname === "/api/mend/remind/done") return remind(request, env, url.pathname, push);
   const code = String(request.headers.get("x-mend-code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!CODE_RE.test(code)) return json({ error: "That code doesn't look right." }, 400);
   if (!env.DB) return json({ error: "No database on this site." }, 503);

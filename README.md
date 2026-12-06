@@ -268,6 +268,11 @@ public/                 the website
                         On iPhone the home-screen app has its own storage: link the cloud code there once
                         Background music: almost-blue-in-green.m4a (AAC 128k, from the owner's file), starts on the first tap,
                         music button top right (off is remembered, S.music), pauses when hidden; not cached by sw.js
+                        Heart: a 3D heart of ~2200 points on a canvas (#h3, H3 in the script): springs, heartbeat (calmer as
+                        more seams are mended), slow turn, drag to turn, points move away from a finger, tap = throb. Eight
+                        jagged seams round it are dark when open, gold when mended (one per kind thing today); glow inside.
+                        Daily reminder: Web Push via /api/push keys, /api/mend/remind + mendCron in the 30-minute cron (skips
+                        days with a check-up), or /api/mend/reminder.ics. iPhone: only in the installed app
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other

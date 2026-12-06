@@ -19,7 +19,8 @@
 <style>
 /* VOICE tender, quiet, everyday
    IDEA kintsugi: broken pottery mended with gold, so the cracks become part of its beauty
-   PICTURE a glazed oxblood ceramic heart, cracked; each kind thing done today fills one crack with gold
+   PICTURE a living 3D heart of points of light (the soul of the app): it beats, turns and answers touch; eight jagged
+   seams run round it, dark when open, gold when mended (one per kind thing done today); a soft glow of points inside
    COLOUR blush ground, oxblood glaze, gold seams; wine-black at night
    TYPE Instrument Serif display + Figtree text
    LAYOUT laptop: heart column left, tools right; phone: heart, tally, check-up stacked; tab bar at the bottom */
@@ -75,10 +76,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(min-width:880px){.today{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start}.today>.l{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}}
 .brand{font-size:44px}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}
-.hb{max-width:400px;margin:4px auto 0}
-.hb svg{display:block;width:100%;height:auto}
-#seams path{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s ease,opacity .3s}
-#seams path.on{opacity:1;stroke-dashoffset:0}
+.hb{position:relative;max-width:430px;margin:0 auto;aspect-ratio:1/.95}
+.hb canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .tally{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:12px}
 .tally b{display:block;font:400 clamp(46px,10vw,62px)/1 "Instrument Serif",Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tally span{color:var(--mute);font-size:14px}
@@ -86,11 +85,17 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .msg{margin-top:10px;font-size:16px}
 .dayf{display:grid;gap:8px;margin-top:12px}
 .dayf label{font-weight:600}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 input[type=date],input[type=text]{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:16px;width:100%}
 .cuc{background:var(--glaze);border-color:var(--glaze);color:var(--on)}
 .cuc .sub{color:#f6d5d9;margin-top:4px}
 .cuc .btn{background:var(--on);color:#5a1222;border-color:var(--on)}
 .cuc .btn.ghost{background:transparent;color:var(--on);border-color:#ffffff66}
+.cuc .lnk{color:var(--on)}
+.rem{margin-top:14px;padding-top:6px;border-top:1px solid #ffffff33}
+select{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font-size:16px;max-width:100%}
+.cuc select{background:var(--on);color:#2b1317;border-color:var(--on);justify-self:start;min-width:9em}
 .say{margin-top:14px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--glaze) 10%,transparent);display:grid;gap:12px;justify-items:start}
 .say p{font-size:17px}
 .acts li label{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -111,24 +116,7 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
   <div class="l">
     <header class="top"><h1 class="brand">Mend</h1><span class="sub">A quiet place for a hurting heart</span></header>
     <div class="hb">
-      <svg viewBox="0 0 200 190" role="img" aria-label="A cracked ceramic heart. Each kind thing you do today fills a crack with gold.">
-        <defs>
-          <path id="hp" d="M100 176C42 132 8 100 8 62 8 31 31 10 58 10c19 0 33 11 42 26 9-15 23-26 42-26 27 0 50 21 50 52 0 38-34 70-92 114z"/>
-          <clipPath id="hc"><use href="#hp"/></clipPath>
-          <radialGradient id="gz" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#c4475f"/><stop offset=".5" stop-color="#8e2137"/><stop offset="1" stop-color="#4f0e1b"/></radialGradient>
-          <linearGradient id="gd" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="180"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#e0a92c"/><stop offset="1" stop-color="#b07a10"/></linearGradient>
-        </defs>
-        <ellipse cx="100" cy="182" rx="54" ry="5.5" fill="#000" opacity=".16"/>
-        <use href="#hp" fill="url(#gz)"/>
-        <g clip-path="url(#hc)">
-          <path d="M196 58C190 120 142 162 100 192H200z" fill="#000" opacity=".2"/>
-          <ellipse cx="60" cy="42" rx="30" ry="13" fill="#fff" opacity=".2" transform="rotate(-32 60 42)"/>
-          <ellipse cx="146" cy="30" rx="12" ry="5" fill="#fff" opacity=".14" transform="rotate(28 146 30)"/>
-          <use href="#hp" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
-          <g id="cracks" fill="none" stroke="#2a0610" stroke-width="1.7" stroke-linejoin="round" opacity=".8"></g>
-          <g id="seams" fill="none" stroke="url(#gd)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"></g>
-        </g>
-      </svg>
+      <canvas id="h3" role="img" aria-label="A heart made of points of light. Gold seams light up for each kind thing you do today. Touch it, or drag to turn it."></canvas>
     </div>
     <div class="tally">
       <div><b id="dayN">–</b><span id="dayL">days since it ended</span></div>
@@ -148,6 +136,16 @@ input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:soli
       <h3>Daily check-up</h3>
       <p class="sub" id="cuStat"></p>
       <div class="row" style="margin-top:12px"><a class="btn" href="#checkup" id="cuBtn">Start check-up</a><a class="btn ghost" href="#report" id="rpBtn" hidden>Read today's report</a></div>
+      <div class="rem" id="rem" hidden>
+        <div class="row" style="justify-content:space-between"><span id="remSt">Daily reminder: off</span><button class="lnk" type="button" id="remEdit" aria-expanded="false" aria-controls="remBox">Set reminder</button></div>
+        <div id="remBox" class="sv" style="gap:10px;margin-top:6px" hidden>
+          <label for="remT" style="font-weight:600">Remind me at</label>
+          <select id="remT"></select>
+          <p class="sub" id="remHint"></p>
+          <div class="row"><button class="btn" type="button" id="remOn">Turn on</button><button class="btn ghost" type="button" id="remOff" hidden>Turn off</button><a class="btn ghost" id="remCal" target="_blank" rel="noopener" href="/api/mend/reminder.ics?t=21:00">Add to calendar instead</a></div>
+          <p class="sub" id="remMsg" aria-live="polite"></p>
+        </div>
+      </div>
     </div>
     <div class="card" id="moved" hidden>
       <h3>Used Mend in Safari before?</h3>
@@ -541,7 +539,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const K='mend.v1',API='/api/mend';
 const ONSITE=/(^|\.)error\.blue$|workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 let S={};
-const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||'';S.moodLog=S.moodLog||[];S.urgeLog=S.urgeLog||[];S.lastBackup=S.lastBackup||0;S.checkups=S.checkups||{};S.answers=S.answers||[];S.reports=S.reports||{};S.profile=S.profile||[];S.profileAt=S.profileAt||0;S.cloud=Object.assign({on:false,code:'',letters:true,at:0},S.cloud||{})};
+const fresh=()=>{S.journal=S.journal||[];S.reasons=S.reasons||[];S.moods=S.moods||{};S.days=S.days||{};S.urges=S.urges||0;S.since=S.since||null;S.draft=S.draft||'';S.moodLog=S.moodLog||[];S.urgeLog=S.urgeLog||[];S.lastBackup=S.lastBackup||0;S.checkups=S.checkups||{};S.answers=S.answers||[];S.reports=S.reports||{};S.profile=S.profile||[];S.profileAt=S.profileAt||0;S.cloud=Object.assign({on:false,code:'',letters:true,at:0},S.cloud||{});S.remind=Object.assign({on:false,t:'21:00'},S.remind||{})};
 try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
 fresh();
 const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -564,7 +562,6 @@ const MOODS=[
 const moodName=id=>(MOODS.find(m=>m.id===id)||{l:'?'}).l;
 const ACTS=['Drink a glass of water','Eat something real','Shower, or at least wash your face','Step outside for ten minutes','Move your body a little','Talk to one person, any person','Phone away before bed'];
 const TRUTHS=["Missing someone isn't a sign you should go back. It's a sign you loved.","You don't have to be over it today. You only have to get through today.","Loneliness is a signal, like hunger. It means you need people, not that something is wrong with you.","Someone not choosing you doesn't decide your worth. It only decides the fit.","You're allowed to grieve something that wasn't good for you.","Every time you don't check their profile, the next time gets a little easier.","Heartbreak lights up some of the same brain areas as physical pain. Treat yourself like you're hurt, because you are.","Nights make everything look worse. Decide nothing big after midnight.","Feelings are heavier on an empty stomach and no sleep. Look after the body first.","You were whole before them. You'll be whole again, maybe in a new shape.","Being alone tonight isn't being alone forever.","The ache is loud now. It gets quieter, not all at once, but it does."];
-const CR=["M100 36l-6 26 12 22-10 25 8 26-4 41","M6 74l32 5 22-11 34-6","M194 66l-32 8-20 14-36-4","M24 118l32-9 18 12 22-12","M176 114l-28-6-20 14-24 12","M40 8l12 26-6 16 14 18","M156 8l-10 24 12 18 4 24","M60 146l22-8 6 12 18-6 30 8"];
 const PULLS=[['text','Text or call them','A message sent in a weak moment rarely brings what you’re hoping for. Write it on the right instead, where it’s safe.'],['look','Check their profile','Each look restarts the ache. Close the app for now. You can always decide later.'],['photos','Look at old photos','Photos keep the best moments, not the whole story. Read why it ended instead.']];
 const pullName=p=>(PULLS.find(x=>x[0]===p)||[0,'An urge'])[1];
 const CU=[
@@ -583,11 +580,90 @@ const dayLong=k=>parse(k).toLocaleDateString(undefined,{weekday:'long',day:'nume
 const dayShort=k=>parse(k).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 const ago=t=>{const n=Math.round((parse(today())-parse(key(new Date(t))))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
 
-/* heart */
-$('#cracks').innerHTML=CR.map(d=>`<path d="${d}"/>`).join('');
-$('#seams').innerHTML=CR.map(d=>`<path d="${d}" pathLength="1"/>`).join('');
+/* heart: a 3D heart of points of light. Springs pull each point home; it beats (calmer as more seams are mended),
+   turns slowly, can be dragged round, and points move away from a finger. Tap: it throbs.
+   Eight jagged seams run round it (kintsugi): open = dark, mended = gold, lit one after another along the seam. */
+const H3=(()=>{
+ const cv=$('#h3'),g=cv.getContext('2d');
+ if(!g)return{set(){},wake(){}};
+ const RM=matchMedia('(prefers-reduced-motion: reduce)');
+ const F=(x,y,z)=>{const a=x*x+2.25*y*y+z*z-1;return a*a*a-x*x*z*z*z-.1125*y*y*z*z*z};   // x right, y depth, z up
+ const CZ=.1,fAt=(r,d)=>F(r*d[0],r*d[1],r*d[2]+CZ);
+ function surfR(d){const st=.015;let r=1.8;while(r>.02&&fAt(r,d)>0)r-=st;if(r<=.02)return 0;let lo=r,hi=r+st;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fAt(m,d)>0)hi=m;else lo=m}return(lo+hi)/2}
+ const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2]);return l>1e-12?[v[0]/l,v[1]/l,v[2]/l]:null};
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const tri=x=>2/Math.PI*Math.asin(Math.sin(x));
+ const SEAMS=[[1,0,.12,.02],[.15,0,1,.28],[-.2,.1,1,-.3],[.75,.15,.65,.38],[-.7,.2,.7,.34],[.8,-.2,-.55,.3],[-.8,-.1,-.5,.36],[.3,.2,-1,.58]].map((q,i)=>{const n=nrm(q),a=Math.abs(n[0])<.9?[1,0,0]:[0,1,0],u=nrm(cross(a,n));return{n,u,v:cross(n,u),o:q[3],p1:i*1.7,p2:i*2.9}});
+ const hOf=(q,th)=>q.o+.05*tri(6*th+q.p1)+.025*tri(15*th+q.p2);
+ const P=[];
+ function add(d,k,si,ph){const r=surfR(d);if(!r)return;const x=r*d[0],y=r*d[1],z=r*d[2]+CZ,e=1e-3;
+  const n=nrm([F(x+e,y,z)-F(x-e,y,z),F(x,y+e,z)-F(x,y-e,z),F(x,y,z+e)-F(x,y,z-e)])||d;P.push({x,y,z:z-CZ,n,k,si,ph})}
+ const NS=1050;
+ for(let i=0;i<NS;i++){const yv=1-2*(i+.5)/NS,rr=Math.sqrt(1-yv*yv),th=i*2.399963,d=[Math.cos(th)*rr,yv,Math.sin(th)*rr];
+  if(!SEAMS.some(q=>Math.abs(dot(d,q.n)-hOf(q,Math.atan2(dot(d,q.v),dot(d,q.u))))<.03))add(d,0,-1,0)}
+ SEAMS.forEach((q,si)=>{const K=120;for(let k=0;k<K;k++){const th=k/K*2*Math.PI,h=hOf(q,th),c=Math.sqrt(Math.max(0,1-h*h)),co=Math.cos(th),sn=Math.sin(th);
+  add(nrm([0,1,2].map(j=>h*q.n[j]+c*(co*q.u[j]+sn*q.v[j]))),1,si,k/K)}});
+ for(let soul=0,tries=0;soul<170&&tries<30000;tries++){const x=(Math.random()*2-1)*1.1,y=(Math.random()*2-1)*.6,z=Math.random()*2.2-1;
+  if(F(x/.72,y/.72,z/.72)<0){P.push({x,y,z:z-CZ,n:[0,0,1],k:2,si:-1,ph:Math.random()*6.283,w:[.3+Math.random()*.5,.3+Math.random()*.5,.3+Math.random()*.5]});soul++}}
+ const N=P.length,X=new Float32Array(N),Y=new Float32Array(N),Z=new Float32Array(N),VX=new Float32Array(N),VY=new Float32Array(N),VZ=new Float32Array(N),
+  NX=new Float32Array(N),NY=new Float32Array(N),NZ=new Float32Array(N),SX=new Float32Array(N),SY=new Float32Array(N),idx=Array.from({length:N},(_,i)=>i);
+ let rotY=-.5,rotV=0,tilt=.15,tiltT=.15,t=0,nOn=-1,raf=0,last=0,acc=0,dark=false,DPR=1,inView=true,settle=90,ptr=null,drag=null;
+ const on=Array(8).fill(false),ign=Array(8).fill(-99),L=nrm([-.45,-.6,.66]);
+ const beat=(tt,per)=>{const ph=(tt%per)/per;return 1+.045*(Math.exp(-(((ph-.06)/.045)**2))+.55*Math.exp(-(((ph-.24)/.05)**2)))};
+ function step(){t+=1/60;const rm=RM.matches;
+  rotY+=(rm?0:.0045)+rotV;rotV*=.94;if(!drag)tiltT+=(.15-tiltT)*.01;tilt+=(tiltT-tilt)*.08;
+  const cy=Math.cos(rotY),sy=Math.sin(rotY),ct=Math.cos(tilt),st=Math.sin(tilt),b=rm?1:beat(t,.78+.055*Math.max(0,nOn)),J=rm?0:(1-Math.max(0,nOn)/8)*.0035;
+  for(let i=0;i<N;i++){const p=P[i];let x=p.x*b,y=p.y*b,z=p.z*b;
+   if(p.k===2&&!rm){x+=.07*Math.sin(t*p.w[0]+p.ph);y+=.05*Math.sin(t*p.w[1]+p.ph*1.3);z+=.07*Math.sin(t*p.w[2]+p.ph*.7)}
+   const X1=x*cy+y*sy,Z1=-x*sy+y*cy,hx=X1,hy=-z*ct+Z1*st,hz=z*st+Z1*ct;
+   const n=p.n,nx1=n[0]*cy+n[1]*sy,nz1=-n[0]*sy+n[1]*cy;NX[i]=nx1;NY[i]=-n[2]*ct+nz1*st;NZ[i]=n[2]*st+nz1*ct;
+   VX[i]=(VX[i]+(hx-X[i])*.085+(Math.random()-.5)*J)*.84;VY[i]=(VY[i]+(hy-Y[i])*.085+(Math.random()-.5)*J)*.84;VZ[i]=(VZ[i]+(hz-Z[i])*.085)*.84;
+   X[i]+=VX[i];Y[i]+=VY[i];Z[i]+=VZ[i]}
+  if(ptr){const R=70*DPR,R2=R*R;for(let i=0;i<N;i++){const dx=SX[i]-ptr.x,dy=SY[i]-ptr.y,d2=dx*dx+dy*dy;if(d2<R2&&d2>1){const d=Math.sqrt(d2),f=((1-d/R)**2)*.035;VX[i]+=dx/d*f;VY[i]+=dy/d*f}}}}
+ function throb(k){for(let i=0;i<N;i++){VX[i]+=NX[i]*k;VY[i]+=NY[i]*k;VZ[i]+=NZ[i]*k}}
+ const SP={};
+ function spr(rgb,core,glow){const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),gr=x.createRadialGradient(24,24,0,24,24,24);
+  gr.addColorStop(0,`rgba(${rgb},1)`);gr.addColorStop(core,`rgba(${rgb},.95)`);gr.addColorStop(Math.min(.97,core+.14),`rgba(${rgb},${glow})`);gr.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=gr;x.fillRect(0,0,48,48);return c}
+ const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',');
+ function theme(){const m=/(\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(document.body).backgroundColor)||[0,255,255,255];dark=(.3*m[1]+.59*m[2]+.11*m[3])<110;
+  const lo=dark?[61,10,21]:[79,14,27],hi=dark?[240,122,146]:[222,92,118];
+  SP.rose=Array.from({length:8},(_,i)=>spr(mix(lo,hi,i/7),.42,.2));
+  SP.gold=(dark?[[168,116,15],[210,156,34],[240,192,74],[255,231,160]]:[[150,100,8],[190,135,20],[215,160,35],[235,185,60]]).map(c=>spr(c.join(','),dark?.36:.44,dark?.45:.2));
+  SP.flash=spr('255,246,216',.25,.6);SP.crack=spr(dark?'84,22,36':'110,40,56',.42,.15);SP.soul=spr(dark?'255,214,222':'255,250,246',.2,.4);if(!raf)draw()}
+ function draw(){const W=cv.width,H=cv.height;if(!W||!H||!SP.rose)return;g.clearRect(0,0,W,H);
+  const S=Math.min(W/2.6,H/2.6),cx=W/2,c0=H*.5,Fz=4.2,glow=[];
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=dark?'rgba(0,0,0,.4)':'rgba(90,15,30,.12)';g.beginPath();g.ellipse(cx,c0+S*1.24,S*.78,S*.07,0,0,6.2832);g.fill();
+  for(let i=0;i<N;i++){const pz=Fz/(Fz-Z[i]);SX[i]=cx+X[i]*S*pz;SY[i]=c0+Y[i]*S*pz}
+  idx.sort((a,b)=>Z[a]-Z[b]);
+  for(const i of idx){const p=P[i],pz=Fz/(Fz-Z[i]),depth=Math.min(1,Math.max(0,(Z[i]+1.2)/2.4)),sh=Math.max(0,NX[i]*L[0]+NY[i]*L[1]+NZ[i]*L[2]);let im,r,al,gl=false;
+   const back=dark?1:depth*depth;
+   if(p.k===0){im=SP.rose[Math.min(7,Math.floor((.15+.85*sh)*8))];r=S*.021*pz;al=(dark?.22:.08)+(dark?.78:.92)*back}
+   else if(p.k===1){const dt=t-ign[p.si]-p.ph*1.3;if(on[p.si]&&dt>0){const fl=dt<.45?1-dt/.45:0;im=fl>.05?SP.flash:SP.gold[Math.min(3,Math.floor((.3+.7*sh)*4))];r=S*(.024+.022*fl)*pz;al=.4+.6*depth;gl=true}else{im=SP.crack;r=S*.019*pz;al=dark?.25+.6*depth:.06+.5*back}}
+   else{im=SP.soul;r=S*.013*pz*(1+.35*Math.sin(t*2+p.ph));al=.12+.5*Math.max(0,nOn)/8+.08*depth;gl=true}
+   const R=r*2.2;if(gl&&dark){glow.push(i,im,R,al);continue}
+   g.globalAlpha=al;g.drawImage(im,SX[i]-R,SY[i]-R,R*2,R*2)}
+  if(glow.length){g.globalCompositeOperation='lighter';for(let j=0;j<glow.length;j+=4){const i=glow[j],R=glow[j+2];g.globalAlpha=glow[j+3];g.drawImage(glow[j+1],SX[i]-R,SY[i]-R,R*2,R*2)}}
+  g.globalCompositeOperation='source-over';g.globalAlpha=1}
+ const want=()=>!document.hidden&&inView&&$('#v-today').classList.contains('on')&&(!RM.matches||drag||settle>0);
+ function frame(ts){raf=0;if(!want())return;const dt=Math.min(.05,last?(ts-last)/1000:1/60);last=ts;acc+=dt;let n=0;while(acc>=1/60&&n<4){step();acc-=1/60;n++}if(settle>0)settle--;draw();raf=requestAnimationFrame(frame)}
+ function wake(){if(RM.matches)settle=Math.max(settle,90);if(!raf&&want()){last=0;raf=requestAnimationFrame(frame)}}
+ const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*DPR,y:(e.clientY-r.top)*DPR}};
+ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(err){}const q=pos(e);drag={x:q.x,y:q.y,m:0};ptr=q;wake()});
+ cv.addEventListener('pointermove',e=>{const q=pos(e);if(drag){const dx=q.x-drag.x,dy=q.y-drag.y;rotV+=dx/DPR*.0009;tiltT=Math.max(-.45,Math.min(.6,tiltT-dy/DPR*.004));drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=q.x;drag.y=q.y;ptr=q}else if(e.pointerType==='mouse')ptr=q;wake()});
+ const up=()=>{if(drag&&drag.m<10*DPR)throb(.05);drag=null;ptr=null;wake()};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{if(!drag)ptr=null});
+ const heartRO=new ResizeObserver(()=>{const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*DPR));cv.height=Math.max(1,Math.round(r.height*DPR));draw();wake()});heartRO.observe(cv);
+ const heartIO=new IntersectionObserver(es=>{inView=es[es.length-1].isIntersecting;wake()});heartIO.observe(cv);
+ const heartMO=new MutationObserver(()=>setTimeout(theme,30));heartMO.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(theme,30))}catch(e){}
+ document.addEventListener('visibilitychange',wake);
+ // start: points fly in from a scatter (still when motion is reduced)
+ {step();for(let i=0;i<N;i++){const hx=X[i],hy=Y[i],hz=Z[i];X[i]=RM.matches?hx:hx+(Math.random()-.5)*3.2;Y[i]=RM.matches?hy:hy+(Math.random()-.5)*3.2;Z[i]=RM.matches?hz:hz+(Math.random()-.5)*2;VX[i]=VY[i]=VZ[i]=0}}
+ theme();
+ return{set(n){n=Math.max(0,Math.min(8,n));if(n===nOn)return;const first=nOn<0;for(let i=0;i<8;i++){const want=i<n;if(want&&!on[i])ign[i]=first?-99:t;on[i]=want}if(!first&&n>nOn)throb(.025);nOn=n;wake()},wake}
+})();
 const mended=()=>{const t=T();return Math.min(8,t.acts.length+(t.breath?1:0)+(t.wrote?1:0)+(t.urge?1:0)+(t.reach?1:0)+(S.checkups[today()]?1:0))};
-function drawHeart(){const n=mended();$$('#seams path').forEach((p,i)=>p.classList.toggle('on',i<n));$('#seamN').textContent=n+' of 8';$('#seamL').textContent=n>=8?'Fully mended today. Well done.':'cracks turned gold today'}
+function drawHeart(){const n=mended();H3.set(n);$('#seamN').textContent=n+' of 8';$('#seamL').textContent=n>=8?'Fully mended today. Well done.':'cracks turned gold today'}
 
 /* days since */
 const dmsg=n=>n<3?"The first days are the sharpest. You only have to get through today.":n<14?"Missing them can feel physical, almost like withdrawal. It fades, slowly and then faster.":n<30?"Bad days still come. Notice they don't last as long.":n<90?"You've already lived through your hardest days.":"Look how far you've come. Be proud of that.";
@@ -653,7 +729,7 @@ $('#cu').onsubmit=e=>{e.preventDefault();
  S.checkups[today()]=cuv;
  $$('#cuQs textarea').forEach(ta=>{const v=ta.value.trim();if(v)addAnswer(cuQ[+ta.dataset.q],v)});
  if(ONSITE&&!S.cloud.on&&$('#cuCloud').checked)enableCloud();
- saveLocal();drawHeart();drawCuCard();drawJ();
+ saveLocal();drawHeart();drawCuCard();drawJ();remDone();
  if(cloudOK()){getReport()}else{saveLocal();toast('Check-up saved');location.hash='report'}};
 
 /* report */
@@ -695,7 +771,7 @@ const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>ALPH[x%32]).join('');
 const showCode=c=>(c.match(/.{1,4}/g)||[]).join('-');
 const cloudOK=()=>ONSITE&&S.cloud.on&&!!S.cloud.code;
-const payload=()=>{const o={...S};delete o.cloud;delete o.draft;delete o.lastBackup;delete o.noInst;delete o.music;return o};
+const payload=()=>{const o={...S};delete o.cloud;delete o.draft;delete o.lastBackup;delete o.noInst;delete o.music;delete o.remind;return o};
 async function api(method,path,body){const b=body?JSON.stringify(body):undefined;let r;
  try{r=await fetch(API+path,{method,headers:{'content-type':'application/json','x-mend-code':S.cloud.code},body:b,keepalive:!!b&&b.length<60000&&method==='PUT'})}catch(e){throw new Error('No connection. Your data is safe on this phone; it will sync later.')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('The cloud answered '+r.status+'.'));return j}
@@ -703,7 +779,7 @@ let pt=null;
 function pushSoon(){if(!cloudOK())return;clearTimeout(pt);pt=setTimeout(push,4000)}
 async function push(){clearTimeout(pt);if(!cloudOK())return;try{await api('PUT','/data',{data:payload()});S.cloud.at=Date.now();saveLocal();drawCloud()}catch(e){$('#clMsg').textContent=e.message}}
 async function pull(){if(!cloudOK())return;try{const j=await api('GET','/data');if(j.data)merge(j.data);saveLocal();all();await push()}catch(e){$('#clMsg').textContent=e.message}}
-function enableCloud(){if(!S.cloud.code)S.cloud.code=newCode();S.cloud.on=true;saveLocal();drawCloud();drawCuCard()}
+function enableCloud(){if(!S.cloud.code)S.cloud.code=newCode();S.cloud.on=true;saveLocal();drawCloud();drawCuCard();if(S.remind.on&&pushOK)remSync().catch(()=>{})}
 function drawCloud(){const on=S.cloud.on&&!!S.cloud.code;
  if(!ONSITE){$('#clInfo').textContent='Cloud backup and daily reports work on Mend’s own page: error.blue/other/mend.';$('#clOn').hidden=true;$('#clOffBox').hidden=true;$('#clSt').textContent='';return}
  $('#clOn').hidden=!on;$('#clOffBox').hidden=on;
@@ -851,7 +927,7 @@ $('#tpl').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;tr
 
 $('#erase').onclick=()=>{$('#eraseC').hidden=false};
 $('#eraseN').onclick=()=>{$('#eraseC').hidden=true};
-$('#eraseY').onclick=()=>{const c=S.cloud;try{localStorage.removeItem(K)}catch(e){}S={};fresh();S.cloud=Object.assign(c,{on:false});saveLocal();letter.value='';$('#eraseC').hidden=true;all();toast('Everything on this phone is erased')};
+$('#eraseY').onclick=()=>{const c=S.cloud,rm=S.remind;try{localStorage.removeItem(K)}catch(e){}S={};fresh();S.cloud=Object.assign(c,{on:false});S.remind=rm;saveLocal();letter.value='';$('#eraseC').hidden=true;all();toast('Everything on this phone is erased')};
 
 /* routing */
 const VIEWS=['today','breathe','write','wait','reach','checkup','report'];
@@ -859,11 +935,11 @@ const TAB={checkup:'today',report:'today'};
 function route(){const h=location.hash.slice(1);let v=h==='help'?'reach':h==='logs'?'write':h;if(!VIEWS.includes(v))v='today';
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  const tab=TAB[v]||v;$$('nav.tabs a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='checkup')drawCU();if(v==='report'&&!rpBusy)drawReport();if(v==='write'){drawJ();drawCloud()}
+ if(v==='today')H3.wake();if(v==='checkup')drawCU();if(v==='report'&&!rpBusy)drawReport();if(v==='write'){drawJ();drawCloud()}
  if(h==='help'||h==='logs')$('#'+h).scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
-function all(){if(typeof drawInst==='function')drawInst();drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();drawCuCard();drawCloud();letter.value=S.draft;
+function all(){if(typeof drawInst==='function')drawInst();if(typeof drawRem==='function')drawRem();drawHeart();drawDay();drawActs();drawStrip();showT();drawJ();drawR();drawCuCard();drawCloud();letter.value=S.draft;
  const m=S.moods[today()];if(m){const mm=MOODS.find(x=>x.id===m.id);if(mm)showMood(mm)}else{$('#say').hidden=true;$$('#moods .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}
  const v=location.hash.slice(1);if(v==='report'&&!rpBusy)drawReport();if(v==='checkup')drawCU()}
 /* background music: Almost Blue in Green (Miles Davis ft. Chet Baker). Browsers only allow sound after a tap,
@@ -896,6 +972,33 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;drawInst
 addEventListener('appinstalled',()=>{instEvt=null;drawInst()});
 $('#instGo').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;drawInst()};
 $('#instNo').onclick=()=>{S.noInst=Date.now();saveLocal();drawInst()};
+/* daily check-up reminder: a notification at the chosen time (Web Push from error.blue), or a calendar event */
+const pushOK=ONSITE&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const u8=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const tzName=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}};
+$('#remT').innerHTML=Array.from({length:48},(_,i)=>{const v=String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00');return`<option value="${v}">${v}</option>`}).join('');
+const calHref=()=>'/api/mend/reminder.ics?t='+encodeURIComponent($('#remT').value);
+function drawRem(){$('#rem').hidden=!ONSITE;if(!ONSITE)return;const r=S.remind,ios=isIOS&&!standalone;
+ $('#remSt').textContent=r.on?`Daily reminder: ${r.t}`:'Daily reminder: off';$('#remEdit').textContent=r.on?'Change':'Set reminder';
+ if(document.activeElement!==$('#remT'))$('#remT').value=r.t;$('#remCal').href=calHref();
+ $('#remOn').hidden=!pushOK||ios;$('#remOn').textContent=r.on?'Save':'Turn on';$('#remOff').hidden=!r.on;
+ $('#remHint').textContent=ios?'On iPhone, notifications only work in the installed app. Add Mend to your home screen, open it from there and turn the reminder on. Or add a daily event to your calendar.':!pushOK?'This browser can\u2019t show notifications. Add a daily event to your calendar instead.':'It comes within a few minutes of that time, only on days you haven\u2019t done your check-up yet. It just says it\u2019s check-up time, nothing private.'}
+async function remSub(){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub){const k=await fetch('/api/push').then(r=>r.json());sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})}return sub}
+async function remSync(){const j=(await remSub()).toJSON();
+ const r=await fetch(API+'/remind',{method:'POST',headers:{'content-type':'application/json','x-mend-code':cloudOK()?S.cloud.code:''},body:JSON.stringify({endpoint:j.endpoint,keys:j.keys,t:S.remind.t,tz:tzName(),done:S.checkups[today()]?today():''})});
+ const o=await r.json().catch(()=>({}));if(!r.ok||o.error)throw new Error(o.error||'The reminder couldn\u2019t be saved. Try again in a moment.')}
+function remDone(){if(!pushOK||!S.remind.on)return;navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>{if(sub)return fetch(API+'/remind/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,day:today()})})}).catch(()=>{})}
+$('#remEdit').onclick=()=>{const b=$('#remBox');b.hidden=!b.hidden;$('#remEdit').setAttribute('aria-expanded',String(!b.hidden))};
+$('#remT').onchange=()=>{$('#remCal').href=calHref()};
+$('#remOn').onclick=async()=>{const m=$('#remMsg');
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){m.textContent='Notifications are blocked for Mend. Allow them in your phone\u2019s settings, then try again.';return}
+  m.textContent='Setting it up\u2026';S.remind={on:true,t:$('#remT').value};await remSync();saveLocal();drawRem();m.textContent=`Reminder on: every day at ${S.remind.t}.`}
+ catch(e){S.remind.on=false;saveLocal();drawRem();m.textContent=e.message||'That didn\u2019t work. Try again in a moment.'}};
+$('#remOff').onclick=async()=>{S.remind.on=false;saveLocal();drawRem();$('#remMsg').textContent='Reminder off.';
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch(API+'/remind',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}};
+if(pushOK&&S.remind.on){if(Notification.permission==='granted')remSync().catch(()=>{});else if(Notification.permission==='denied'){S.remind.on=false;saveLocal()}}
+
 all();route();
 if(cloudOK())pull();
 }

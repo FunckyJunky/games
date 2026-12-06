@@ -53,7 +53,7 @@ import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
 import { handleFeed } from "./feed.js";
-import { handleMend } from "./mend.js";
+import { handleMend, mendCron } from "./mend.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1060,7 +1060,7 @@ export default {
       // FEED (error.blue/feed): user name + PIN and the taste profile (src/feed.js)
       if (path.startsWith("/api/feed/")) return await handleFeed(request, env, url);
       // Mend (error.blue/other/mend): cloud copy and daily reports (src/mend.js)
-      if (path.startsWith("/api/mend/")) return await handleMend(request, env, url);
+      if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)
@@ -1107,9 +1107,10 @@ export default {
     }
   },
 
-  // the cron in wrangler.jsonc (every 30 minutes): FUNDA WATCH reads funda.nl
+  // the cron in wrangler.jsonc (every 30 minutes): FUNDA WATCH reads funda.nl,
+  // and Mend sends the daily check-up reminders that are due (src/mend.js, same Web Push sender)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(fundaCron(env, fundaPush(env)));
+    ctx.waitUntil(Promise.allSettled([fundaCron(env, fundaPush(env)), mendCron(env, fundaPush(env))]));
   },
 };
 
