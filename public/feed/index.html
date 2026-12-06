@@ -167,6 +167,12 @@ input{-webkit-user-select:text;user-select:text}
 #banner{position:absolute;z-index:26;left:50%;transform:translateX(-50%);display:none;padding:8px 14px;background:var(--fg);color:var(--bg);text-shadow:none;font-size:22px;white-space:nowrap;box-shadow:6px 6px 0 var(--deep),0 0 14px var(--glow);animation:pulse 1.4s ease-in-out infinite}
 #banner.on{display:block}
 @keyframes pulse{50%{box-shadow:6px 6px 0 var(--deep),0 0 28px var(--glow)}}
+#expPeek{position:absolute;z-index:28;right:0;top:50%;display:none;padding:14px 10px 14px 14px;background:var(--panel);border:3px double var(--fg);border-right:0;text-align:center;font-size:20px;line-height:1.05;
+  box-shadow:0 0 14px var(--glow),-6px 6px 0 var(--deep);pointer-events:none;transform:translate(100%,-50%) perspective(400px) rotateY(-35deg);transform-origin:100% 50%}
+#expPeek b{display:block;font-weight:400;font-size:40px}
+#expPeek i{display:block;font-style:normal;margin-top:6px;animation:blink 1s steps(1) infinite}
+#expPeek.on{display:block}
+#expPeek.full{background:var(--fg);color:var(--bg);text-shadow:none}
 #hint{position:absolute;z-index:25;pointer-events:none;text-align:center;font-size:22px;opacity:0;transition:opacity .5s;white-space:pre-line;text-shadow:0 0 6px var(--glow),2px 2px 0 #000}
 #hint.on{opacity:1}
 #hint .ar{display:block;font-size:44px;animation:bob 1.2s ease-in-out infinite}
@@ -406,6 +412,7 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
   </div>
   <button id="banner" type="button"></button>
   <div id="hint"></div>
+  <div id="expPeek" aria-hidden="true"><b>◈</b>EXP<br>MAP<i>◄</i></div>
 </section>
 
 <!-- ============ THE NEXT 16 ============ -->
@@ -678,7 +685,8 @@ function logout(){
 // ---------------------------------------------------------------- screens
 let mode='none';
 function go(m){
-  if(m!=='feed'&&mode==='feed'){pauseV();A.frozen=false}
+  if(m!=='feed'&&mode==='feed'){if(!(m==='exp'&&EX.from==='feed'))pauseV();A.frozen=false}   // the map from the feed: the video plays on
+  if(m!=='exp'&&m!=='feed'&&mode==='exp')pauseV();
   if(m!=='feed'&&tv){tv=false;tvClass();tvLeave()}
   mode=m;document.body.dataset.mode=m;
   if(m!=='feed')$('#pw').classList.remove('on');
@@ -885,19 +893,26 @@ function togglePlay(){
 
 // what you watch, for how long: counted 4x a second while it plays
 setInterval(()=>{
-  if(mode!=='feed'||!ytReady)return;
-  checkBlocked();
+  if((mode!=='feed'&&mode!=='exp')||!ytReady)return;
   let t=0,d=0;try{t=YTP.getCurrentTime()||0;d=YTP.getDuration()||0}catch(e){}
+  if(mode==='exp'){
+    if(W&&ytState===1&&W.lastT!=null){const dt=t-W.lastT;if(dt>0&&dt<1.5)W.watched+=dt}
+    if(W)W.lastT=t;curT=t;curD=d;
+    if(EX.focus&&EX.focus.video){$('#expCount').textContent=fmt(t)+' / '+fmt(d);$('#expName').textContent=(ytState===1?'▶':'❚❚')+' NOW PLAYING'}
+    return;
+  }
+  checkBlocked();
   if(W){
     if(d)W.dur=d;
     if(ytState===1&&W.lastT!=null){const dt=t-W.lastT;if(dt>0&&dt<1.5)W.watched+=dt}
     W.lastT=t;
   }
+  curT=t;curD=d;
   if(!scrubbing){$('#pT').textContent=fmt(t);$('#pD').textContent=fmt(d);for(const el of $$('.prog'))setBar(el,d?t/d:0)}
   if(tv)osdTick(scrubbing?scrubbing.t:t);
 },250);
 // the time sliders (under the video, and along the bottom of the TV): drag to move through the video
-let scrubbing=null;
+let scrubbing=null,curT=0,curD=0;
 function setBar(el,f){f=clamp(f,0,1)*100+'%';el.querySelector('.pf').style.width=f;el.querySelector('.ph').style.left=f;el.querySelector('.tip').style.left=f}
 function scrubber(el){
   const bar=el.querySelector('.pb');
@@ -1020,18 +1035,18 @@ touchEl.addEventListener('pointermove',e=>{
   if(!g.axis&&Math.hypot(dx,dy)>10){
     g.axis=Math.abs(dx)>Math.abs(dy)*1.1?'x':'y';
     if(g.axis==='y'){$('#pw').classList.remove('on');$('#info').style.opacity=0;$('#feed').classList.add('turning');lockNext=nextV();renderFace('next')}
-    else gridDrag(0,dx>0?1:-1,true);
+    else{g.dir=dx>0?1:-1;if(g.dir>0)gridDrag(0,1,true);else peek(0)}
   }
   if(g.axis==='y'){
     let a=clamp(-dy/R.h*90,-90,90);
     if(a<0&&sess.pos<=0)a*=0.25;
     if(a>0&&!lockNext)a*=0.25;
     setCube(a,false);
-  }else if(g.axis==='x')gridDrag(dx,g.dir||(g.dir=dx>0?1:-1));
+  }else if(g.axis==='x'){if(g.dir>0)gridDrag(dx,1);else peek(dx)}
 });
 const endG=e=>{
   if(!g||e.pointerId!==g.id)return;
-  const dx=e.clientX-g.x,dy=e.clientY-g.y,dt=performance.now()-g.t,ax=g.axis;g=null;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y,dt=performance.now()-g.t,ax=g.axis,gdir=g.dir;g=null;
   if(ax==='y'){
     const v=-dy/Math.max(1,dt);
     if((-dy>R.h*0.16||v>0.55)&&lockNext)go1(1);
@@ -1043,7 +1058,7 @@ const endG=e=>{
     }
     return;
   }
-  if(ax==='x'){gridDrop(dx,dt);return}
+  if(ax==='x'){if(gdir>0)gridDrop(dx,dt);else peekDrop(dx,dt);return}
   if(e.type==='pointercancel')return;
   // a tap
   const now=performance.now();
@@ -1054,7 +1069,7 @@ touchEl.addEventListener('pointerup',endG);touchEl.addEventListener('pointercanc
 let wheelAcc=0,wheelT=0,wheelZ=0;
 addEventListener('wheel',e=>{
   if(mode!=='feed'||$('#grid').classList.contains('on')||$('#me').classList.contains('on'))return;
-  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>30){if(performance.now()-wheelT>700){wheelT=performance.now();openGrid(e.deltaX>0?-1:1)}return}
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>30){if(performance.now()-wheelT>700){wheelT=performance.now();if(e.deltaX>0)openExplore();else openGrid(1)}return}
   wheelAcc+=e.deltaY;
   if(Math.abs(wheelAcc)>50&&performance.now()-wheelT>650){wheelT=performance.now();go1(wheelAcc>0?1:-1);wheelAcc=0}
   clearTimeout(wheelZ);wheelZ=setTimeout(()=>wheelAcc=0,200);
@@ -1068,7 +1083,8 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k==='arrowdown'||k==='j'||k==='pagedown'){e.preventDefault();go1(1)}
   else if(k==='arrowup'||k==='k'||k==='pageup'){e.preventDefault();go1(-1)}
-  else if(k==='arrowright'||k==='arrowleft'||k==='g'){openGrid(k==='arrowleft'?-1:1)}
+  else if(k==='arrowright'||k==='g'){openGrid(1)}
+  else if(k==='arrowleft'||k==='e'){openExplore()}
   else if(k===' '){e.preventDefault();togglePlay()}
   else if(k==='l'){like()}
   else if(k==='n'||k==='x'){nope()}
@@ -1124,6 +1140,19 @@ function gridDrag(dx,dir,start){
   gw.style.transform='translateX('+((1-p)*(dir>0?-1:1)*W0*0.7)+'px) rotateY('+((1-p)*(dir>0?55:-55))+'deg)';
   gridEl.style.opacity=0.2+0.8*p;
 }
+function peek(dx){
+  const el=$('#expPeek'),p=clamp(-dx/(innerWidth*0.3),0,1);
+  el.classList.add('on');el.classList.toggle('full',p>=1);
+  el.style.transition='none';el.style.transform='translate('+(100-p*100)+'%,-50%) perspective(400px) rotateY('+(-35+p*35)+'deg)';
+}
+function peekDrop(dx,dt){
+  const el=$('#expPeek'),v=Math.abs(dx)/Math.max(1,dt);
+  el.style.transition='transform .25s';
+  if(-dx>70||v>0.5){el.style.transform='translate(0,-50%)';setTimeout(()=>{el.classList.remove('on','full');openExplore()},120)}
+  else{el.style.transform='translate(100%,-50%) perspective(400px) rotateY(-35deg)';setTimeout(()=>el.classList.remove('on','full'),260)}
+}
+// from the feed: the map opens on the video you are watching
+function openExplore(){if(mode!=='feed')return;EX.from='feed';go('exp')}
 function gridDrop(dx,dt){
   const v=Math.abs(dx)/Math.max(1,dt);
   if(Math.abs(dx)>70||v>0.5)openGrid(dx>0?1:-1,true);
@@ -1210,7 +1239,7 @@ function tvLayout(w,h,sl,sr,st,sb){
 function tvEnter(){
   const p=$('#power');p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
   tvSnow=0.6;osdChannel();
-  if(S.tvHint<2){S.tvHint++;saveSet();setTimeout(()=>osdMsg(coarse.matches?'▲▼ SWIPE = CHANNEL\n◄► = NEXT 16\nTAP = PAUSE · 2× TAP = ♥':'↑↓ CHANNEL · → NEXT 16\nSPACE PAUSE · L ♥\nF FULL SCREEN · T TV OFF',4500),900)}
+  if(S.tvHint<2){S.tvHint++;saveSet();setTimeout(()=>osdMsg(coarse.matches?'▲▼ SWIPE = CHANNEL\n► NEXT 16 · ◄ EXP MAP\nTAP = PAUSE · 2× TAP = ♥':'↑↓ CHANNEL · → NEXT 16 · ← MAP\nSPACE PAUSE · L ♥\nF FULL SCREEN · T TV OFF',4500),900)}
   if(!tvRun){tvRun=true;requestAnimationFrame(tvLoop)}
 }
 function tvLeave(){for(const el of [$('#pw'),$('#view')])el.style.transform='';$('#oTitle').classList.remove('on');$('#oMid').classList.remove('on')}
@@ -1360,12 +1389,53 @@ function exQuery(n){
   const ctx=n.ctx||'';
   return ctx&&!base.toLowerCase().includes(ctx.toLowerCase())?base+' '+ctx:base;
 }
+const stem=w=>w.length<4?w:/ies$/.test(w)?w.slice(0,-3)+'y':/[^s]s$/.test(w)?w.slice(0,-1):w;
+const ntoks=s=>tokens(s).map(stem);
+// which topic is this video about? the words of its title and channel against the topic names
+function exPlace(v){
+  const vt=new Set(ntoks(v.title)),vc=new Set(ntoks(v.channel||''));   // the title counts more than the channel's name
+  let best=null,bs=0;
+  for(const n of EX.all){
+    if(n.lvl<2||n.video)continue;
+    const nt=ntoks(n.name.replace(/^[#★ ]+/,''));if(!nt.length)continue;
+    let hit=0;for(const w of nt)hit+=vt.has(w)?1:vc.has(w)?0.6:0;
+    if(!hit)continue;
+    let sc=hit/nt.length*(n.lvl===3?1.2:1);
+    if(n.parent.lvl>=2)for(const w of ntoks(n.parent.name))if(vt.has(w))sc+=0.4;
+    const cat=exPathOf(n)[1];for(const w of ntoks(cat.name+' '+(cat.ctx||'')))if(vt.has(w))sc+=0.3;
+    if(n.mine)sc+=0.15;
+    if(sc>bs){bs=sc;best=n}
+  }
+  // nothing fits: the topic the feed was started from in EXPLORE, or the words that were searched
+  if(!best&&EX.origin){let f=EX.root;for(const nm of EX.origin.slice(1)){const k=f.kids.find(x=>x.name===nm);if(!k)break;f=k}if(f!==EX.root)best=f}
+  if(!best&&lastQuery){const qt=new Set(ntoks(lastQuery));for(const n of EX.all){if(n.lvl<1||n.video)continue;const nt=ntoks(n.name);const h=nt.filter(w=>qt.has(w)).length;if(h&&h/nt.length>bs){bs=h/nt.length;best=n}}}
+  return best;
+}
+function exAddVideo(v){
+  // the card hangs beside its topic (not in front of it), so both can be seen
+  const par=exPlace(v)||EX.root;
+  let pos;
+  if(par.lvl===0)pos=v3.mul(v3.norm([0.2,0.35,-1]),2.6);
+  else{const d=par.dir,u=v3.norm(v3.cross(Math.abs(d[1])<0.95?[0,1,0]:[1,0,0],d));pos=v3.add(v3.add(par.pos,v3.mul(u,3.2)),v3.mul(d,1.0))}
+  const node={name:v.title,lvl:par.lvl+1,parent:par,kids:[],dir:v3.norm(pos),pos,video:v,ctx:par.ctx,vis:2};
+  par.kids.unshift(node);EX.all.push(node);EX.vnode=node;EX.vpath=new Set(exPathOf(node));
+  if(!EX.vimg||EX.vimg.dataset.id!==v.id){EX.vimg=new Image();EX.vimg.dataset.id=v.id;EX.vimg.src=thumb(v.id,'mqdefault')}
+}
 function exOpen(){
-  const keep=EX.focus?exPathOf(EX.focus).map(x=>x.name):null;
+  const keep=EX.focus&&!EX.focus.video?exPathOf(EX.focus).map(x=>x.name):null;
   exBuild();
-  let f=EX.root;
-  if(keep)for(const nm of keep.slice(1)){const k=f.kids.find(x=>x.name===nm);if(!k)break;f=k}
-  exFocus(f,true);
+  EX.vnode=null;EX.vpath=new Set();
+  const v=sess.hist.length?curV():null;
+  if(v)exAddVideo(v);
+  $('#expBack').textContent=EX.from==='feed'?'◄ VIDEO':'◄ FEED.EXE';
+  if(EX.from==='feed'&&EX.vnode){
+    // fly in from far away to the video
+    exFocus(EX.vnode,true);EX.D=34;EX.yaw-=1.2;EX.ty=EX.yaw+1.2;EX.tp=EX.pitch;
+  }else{
+    let f=EX.root;
+    if(keep)for(const nm of keep.slice(1)){const k=f.kids.find(x=>x.name===nm&&!x.video);if(!k)break;f=k}
+    exFocus(f,true);
+  }
   EX.idle=performance.now();$('#expHint').style.opacity=S.expHint>2?0:.7;
   if(!EX.run){EX.run=true;EX.last=performance.now();requestAnimationFrame(exDraw)}
 }
@@ -1373,35 +1443,51 @@ const LVL_D=[14,12.8,12.9,13.9];   // camera distance when a node of that level 
 function exFocus(n,instant){
   EX.focus=n;
   if(n.lvl>0){
-    const [x,y,z]=n.pos,ro=Math.hypot(x,z),r=Math.hypot(x,y,z);
+    const tp=n.video&&n.parent.lvl>0?v3.mul(v3.add(n.pos,n.parent.pos),0.5):n.pos;   // the video: look between it and its topic
+    const [x,y,z]=tp,ro=Math.hypot(x,z);
     EX.ty=Math.atan2(x,-z);EX.tp=Math.atan2(-y,ro);
     if(instant){EX.yaw=EX.ty;EX.pitch=EX.tp}
   }else{EX.ty=null;EX.tp=null}
-  EX.tD=LVL_D[n.lvl];if(instant)EX.D=EX.tD;
+  EX.tD=n.video?(n.parent.lvl===0?v3.len(n.pos)+9:v3.len(v3.mul(v3.add(n.pos,n.parent.pos),0.5))+7):LVL_D[n.lvl];if(instant)EX.D=EX.tD;
   exPanel();
 }
 function exPanel(){
   const n=EX.focus,path=exPathOf(n);
-  $('#expPath').innerHTML='C:\\'+path.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.lvl===0?'EXPLORE':x.name.toUpperCase())+'</button>').join('\\')+'&gt;<span class="cur">_</span>';
+  $('#expPath').innerHTML='C:\\'+path.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.lvl===0?'EXPLORE':x.video?'▶ VIDEO':x.name.toUpperCase())+'</button>').join('\\')+'&gt;<span class="cur">_</span>';
+  if(n.video){
+    const where=path.slice(1,-1).map(x=>x.name);
+    $('#expName').textContent=(ytState===1?'▶':'❚❚')+' NOW PLAYING';$('#expCount').textContent=fmt(curT)+' / '+fmt(curD);
+    $('#expSub').textContent=n.video.title+(where.length?'  ·  in '+where.join(' › '):'  ·  no topic fits it yet');
+    const par=n.parent,sib=par.lvl===0?par.kids.filter(x=>x!==n):[par].concat(par.kids.filter(x=>x!==n),par.parent?par.parent.kids.filter(x=>x!==par):[]);
+    EX.chips=sib;
+    $('#expKids').innerHTML=sib.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine?' mine':'')+'" data-i="'+i+'">'+esc(k.name)+(k.taste?' ★':'')+'</button>').join('');
+    $('#expPlay').disabled=false;$('#expPlay').textContent='◄ Back to video';
+    $('#expList').disabled=n.parent.lvl===0;$('#expUp').disabled=false;
+    return;
+  }
+  $('#expPlay').textContent='▶ Play feed';
   $('#expName').textContent=(n.icon?n.icon+' ':'')+(n.lvl===0?'EXPLORE':n.name);
   $('#expCount').textContent=n.kids.length?n.kids.length+(n.lvl===0?' subjects':' topics'):'■';
   const q=exQuery(n);
   $('#expSub').textContent=n.lvl===0?'Turn the tree, tap a subject. Every topic can start a feed.':(n.taste?'★ matches your taste · ':'')+'plays: "'+q+'"';
-  const kids=n.kids.length?n.kids:n.parent?n.parent.kids.filter(x=>x!==n):[];
-  $('#expKids').innerHTML=kids.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine?' mine':'')+'" data-i="'+i+'">'+(k.icon?k.icon+' ':'')+esc(k.name)+(k.taste?' ★':'')+'</button>').join('');
+  const kids=n.kids.length?n.kids:n.parent?n.parent.kids.filter(x=>x!==n):[];EX.chips=kids;
+  $('#expKids').innerHTML=kids.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine||k.video?' mine':'')+'" data-i="'+i+'">'+(k.video?'▶ ':'')+(k.icon?k.icon+' ':'')+esc(k.video?short(k.name,26):k.name)+(k.taste?' ★':'')+'</button>').join('');
   $('#expKids').dataset.sib=n.kids.length?'':'1';
   $('#expPlay').disabled=!q;$('#expList').disabled=!q;$('#expUp').disabled=!n.parent;
 }
 $('#expPath').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;exFocus(exPathOf(EX.focus)[+b.dataset.i])});
 $('#expKids').addEventListener('click',e=>{
-  const b=e.target.closest('.chip');if(!b)return;const n=EX.focus,list=n.kids.length?n.kids:n.parent.kids.filter(x=>x!==n);exFocus(list[+b.dataset.i]);
+  const b=e.target.closest('.chip');if(!b)return;const t=(EX.chips||[])[+b.dataset.i];if(t)exFocus(t);
 });
 $('#expUp').addEventListener('click',()=>{if(EX.focus.parent)exFocus(EX.focus.parent)});
-$('#expBtn').addEventListener('click',()=>go('exp'));
-$('#expBack').addEventListener('click',()=>go('find'));
-$('#expList').addEventListener('click',()=>{const q=exQuery(EX.focus);if(!q)return;go('find');$('#q').value=q;$('#qF').requestSubmit()});
+$('#expBtn').addEventListener('click',()=>{EX.from='find';go('exp')});
+function exBack(){if(EX.from==='feed'&&sess.hist.length){go('feed');playCur(true)}else go('find')}
+$('#expBack').addEventListener('click',exBack);
+$('#expList').addEventListener('click',()=>{const n=EX.focus.video?EX.focus.parent:EX.focus,q=exQuery(n);if(!q)return;go('find');$('#q').value=q;$('#qF').requestSubmit()});
 $('#expPlay').addEventListener('click',async()=>{
+  if(EX.focus.video){EX.from='feed';exBack();return}
   const n=EX.focus,q=exQuery(n);if(!q)return;
+  EX.origin=exPathOf(n).map(x=>x.name);
   const b=$('#expPlay');b.disabled=true;b.textContent='TUNING IN…';
   try{
     const j=await getJ('/api/yt/search?n=20&q='+encodeURIComponent(q)+(S.len!=='any'?'&len='+S.len:''));
@@ -1445,7 +1531,7 @@ exCv.addEventListener('wheel',e=>{e.preventDefault();EX.tD=clamp(EX.tD*Math.exp(
 addEventListener('keydown',e=>{
   if(mode!=='exp'||(e.target.closest&&e.target.closest('input')))return;
   const n=EX.focus;
-  if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();if(n.parent)exFocus(n.parent);else go('find')}
+  if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();if(n.parent&&!n.video)exFocus(n.parent);else exBack()}
   else if(e.key==='Enter'){if(!$('#expPlay').disabled)$('#expPlay').click()}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const sib=n.parent?n.parent.kids:[n];const i=sib.indexOf(n);exFocus(sib[(i+(e.key==='ArrowRight'?1:sib.length-1))%sib.length])}
   else if(e.key==='ArrowDown'&&n.kids.length)exFocus(n.kids[0]);
@@ -1454,6 +1540,7 @@ addEventListener('keydown',e=>{
 const angTo=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
 function exInFocus(n){
   const F=EX.focus;
+  if(n.video||(EX.vpath&&EX.vpath.has(n)&&n.lvl>0))return 2;
   if(n===F||n.parent===F||n===F.parent)return 2;
   if(n.lvl===1)return F.lvl===0||exPathOf(F)[1]===n?2:1;
   if(F.parent&&n.parent===F.parent)return 2;
@@ -1493,6 +1580,7 @@ function exDraw(now){
   c.lineWidth=dpr;
   for(const n of list){
     if(!n.parent||!n.parent.s)continue;
+    if(n.video){c.setLineDash([5*dpr,4*dpr]);c.strokeStyle='rgba(57,255,122,.9)';c.lineWidth=2*dpr;c.beginPath();c.moveTo(n.parent.s[0],n.parent.s[1]);c.lineTo(n.s[0],n.s[1]);c.stroke();c.setLineDash([]);c.lineWidth=dpr;continue}
     const on=n.vis&&(n.parent.vis||n.parent.lvl===0),a=fade(n.s[2])*(on?(n.vis===2?0.6:0.3):0.1);
     c.strokeStyle='rgba(57,255,122,'+a.toFixed(3)+')';
     c.beginPath();c.moveTo(n.parent.s[0],n.parent.s[1]);c.lineTo(n.s[0],n.s[1]);c.stroke();
@@ -1504,6 +1592,23 @@ function exDraw(now){
   const base=[30,22,19,16];
   for(const n of list){
     const [x,y,z]=n.s,a=fade(z),sel=n===F;
+    if(n.video){
+      const sc=Math.sqrt((fo/z)/(fo/9)),cw=clamp(170*sc,90,300)*dpr,chh=cw*9/16,x0=x-cw/2,y0=y-chh/2,pulse=.5+.5*Math.sin(now/280);
+      c.globalAlpha=Math.max(.6,a);
+      c.shadowColor='#39ff7a';c.shadowBlur=(8+16*pulse)*dpr;c.fillStyle='#000';c.fillRect(x0,y0,cw,chh);c.shadowBlur=0;
+      const im=EX.vimg;
+      if(im&&im.complete&&im.naturalWidth){if(S.tint!=='color')c.filter='grayscale(1) sepia(1) hue-rotate(68deg) saturate(4) brightness(.9)';try{c.drawImage(im,x0,y0,cw,chh)}catch(err){}c.filter='none'}
+      c.fillStyle='rgba(0,0,0,.28)';for(let yy=y0;yy<y0+chh;yy+=3*dpr)c.fillRect(x0,yy,cw,dpr);
+      c.strokeStyle='#39ff7a';c.lineWidth=(sel?3:2)*dpr;c.strokeRect(x0,y0,cw,chh);
+      const fs=Math.round(clamp(17*sc,12,26)*dpr);c.font=fs+'px VT323,monospace';
+      const tag=(ytState===1?'▶ NOW PLAYING':'❚❚ NOW PLAYING'),tw=c.measureText(tag).width;
+      c.fillStyle='#39ff7a';c.fillRect(x0,y0-fs*1.1,tw+12*dpr,fs*1.1);c.fillStyle='#020a05';c.textAlign='left';c.fillText(tag,x0+6*dpr,y0-fs*0.52);
+      const t2=short(n.video.title,32),t2w=c.measureText(t2).width;
+      c.fillStyle='rgba(2,10,5,.88)';c.fillRect(x-t2w/2-6*dpr,y0+chh,t2w+12*dpr,fs*1.2);c.fillStyle='#39ff7a';c.textAlign='center';c.fillText(t2,x,y0+chh+fs*0.62);
+      c.globalAlpha=1;c.lineWidth=dpr;
+      EX.boxes.push([x0/dpr,(y0-fs*1.1)/dpr,(x0+cw)/dpr,(y0+chh+fs*1.2)/dpr,n,z]);
+      continue;
+    }
     if(n.lvl===0){
       EX.boxes.push([(x-60*dpr)/dpr,(y-16*dpr)/dpr,(x+60*dpr)/dpr,(y+16*dpr)/dpr,n,z]);continue;
     }
@@ -1528,8 +1633,8 @@ function exDraw(now){
 function showHint(){
   const h=$('#hint');
   if(S.hinted>=3){h.classList.remove('on');return}
-  h.innerHTML=matchMedia('(pointer:coarse)').matches?'<span class="ar">▲</span>swipe up = next\nswipe ► = the next 16\ntap = pause · double tap = ♥'
-    :'<span class="ar">▼</span>scroll or ↓ = next · ↑ = back\n→ = the next 16 · space = pause · L = ♥';
+  h.innerHTML=matchMedia('(pointer:coarse)').matches?'<span class="ar">▲</span>swipe up = next\nswipe ► = the next 16 · ◄ = EXP map\ntap = pause · double tap = ♥'
+    :'<span class="ar">▼</span>scroll or ↓ = next · ↑ = back\n→ = the next 16 · ← = EXP map\nspace = pause · L = ♥';
   h.classList.add('on');clearTimeout(showHint.t);showHint.t=setTimeout(hideHint,5000);
 }
 function hideHint(){if($('#hint').classList.contains('on')){$('#hint').classList.remove('on');S.hinted++;saveSet()}}
@@ -1647,7 +1752,7 @@ document.body.classList.toggle('green',S.tint!=='color');
 sndUI();loadPool();
 if(acct&&P){go('find');pull.t=Date.now();pull();computeQueue()}
 else go('boot');
-window.__feed={get tv(){return tv},setDeskTV,EX,exFocus,A,S,get P(){return P},sess,go1,openGrid,closeGrid,startFeed,engagement,get W(){return W},computeQueue,layout,get R(){return R}};
+window.__feed={get tv(){return tv},setDeskTV,EX,exFocus,openExplore,A,S,get P(){return P},sess,go1,openGrid,closeGrid,startFeed,engagement,get W(){return W},computeQueue,layout,get R(){return R}};
 </script>
 <script src="/lib/appback.js" defer></script>
 </body>

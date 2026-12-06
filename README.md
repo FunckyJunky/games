@@ -109,6 +109,13 @@ public/                 the website
                         panel shows the path, the topics inside as chips, ▲ UP, ⌕ LIST (search screen) and ▶ PLAY FEED (searches
                         exQuery(node), starts the feed with the first unseen result, the rest go into the pool). ★ = matches
                         your taste. Keys: arrows, Enter = play, Esc = up.
+                        From the feed: swipe LEFT (or ←, E, trackpad swipe) = the map, with an EXP MAP tab (#expPeek) sliding
+                        in as you drag (swipe right is still the 16-wall). The video you are watching keeps playing and is on
+                        the map as a NOW PLAYING card (EX.vnode, its thumbnail drawn on the canvas, dashed line to its topic):
+                        exPlace() finds its topic from the words of its title (channel words count 0.6, plurals folded by
+                        stem), else the EXPLORE topic the feed came from (EX.origin), else the searched words, else beside
+                        the globe. The card hangs beside its topic and the camera flies in to look between the two. Chips =
+                        that topic and its neighbours; ◄ BACK TO VIDEO / ◄ VIDEO return to the feed.
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
