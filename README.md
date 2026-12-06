@@ -256,6 +256,10 @@ public/                 the website
                         (on by default). Pronunciation line (English- or Dutch-style), English meaning, practice mode, 60 s
                         silence timer. The sentences are in the D array at the top of the script in index.html.
                         Installable web app (manifest.webmanifest, sw.js, icons): opens offline, portrait, full screen
+  other/mend/           Mend (error.blue/other/mend): for a broken heart and loneliness. Not in the ERROR-DOS menu or
+                        games.json on purpose (noindex too), reachable by link only. Kintsugi heart that fills with gold
+                        per kind act today, days since it ended, mood check-in, breathing, unsent letters, "remember why",
+                        wait-out-the-urge timer, messages to friends, helplines. Single file; data in localStorage "mend.v1"
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
