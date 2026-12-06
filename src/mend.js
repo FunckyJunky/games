@@ -21,9 +21,13 @@
 //   POST   /api/mend/train   {data, day, tz, scores} -> {ok, training: {focus, drills: [{area, title, why, steps, min, tool}]}}
 //          today's training (Workers AI): three drills for the weakest life areas, progressing from earlier drills.
 //          3 a day per code.
+//   POST   /api/mend/voice   {text, voice} -> audio/mpeg: a piece of the spoken report (at most 1900 letters), read by a
+//          woman's voice: Deepgram Aura on Workers AI (asteria, luna, athena or stella). Kept 30 days in Cloudflare's
+//          cache under a hash of voice + text, so listening again costs nothing. 150 new pieces a day per code.
 // D1: mend_user (k, at, data), mend_use (day, k, n), mend_push (endpoint, k, p256dh, auth, t, tz, last, created).
 
 const SMART = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const VOICES = ["asteria", "luna", "athena", "stella"];   // Deepgram Aura women's voices
 const QUICK = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
 const DAY_RE = /^\d{4}-\d\d-\d\d$/;
@@ -411,6 +415,38 @@ export async function handleMend(request, env, url, push) {
     if (res.profile.length) { data.profile = res.profile; data.profileAt = now; }
     await store(env, k, data);
     return json({ ok: true, report, profile: data.profile || [], profileAt: data.profileAt || 0, left: PER_CODE - mine - 1 });
+  }
+  if (path === "/api/mend/voice") {
+    if (method !== "POST") return json({ error: "use POST" }, 405);
+    const b = await readBody();
+    const text = one(b.text, 1900);
+    if (!text) return json({ error: "Nothing to read." }, 400);
+    const voice = VOICES.includes(b.voice) ? b.voice : "asteria";
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const ck = new Request("https://error.blue/api/mend/voice-cache/" + (await keyOf(voice + "|" + text)));
+    const head = { "content-type": "audio/mpeg", "cache-control": "private, max-age=86400", "x-voice": voice };
+    if (cache) { const hit = await cache.match(ck); if (hit) return new Response(hit.body, { headers: head }); }
+    if (!env.AI) return json({ error: "There's no voice on this site." }, 503);
+    const today = new Date().toISOString().slice(0, 10), me = "v:" + k.slice(0, 16);
+    let all = 0, mine = 0;
+    const rows = await env.DB.prepare(`SELECT k, n FROM mend_use WHERE day = ? AND k IN ('vall', ?)`).bind(today, me).all();
+    for (const r of rows.results || []) { if (r.k === "vall") all = r.n; else mine = r.n; }
+    if (mine >= 150 || all >= 4000) return json({ error: "The voice has read enough for today. Read the report instead; it speaks again tomorrow." }, 429);
+    let audio;
+    try {
+      const r = await env.AI.run("@cf/deepgram/aura-1", { text, speaker: voice, encoding: "mp3" }, { returnRawResponse: true });
+      if (r instanceof Response) {
+        if (!r.ok) return json({ error: "The voice isn't available right now." , why: (await r.text()).slice(0, 160) }, 502);
+        audio = await r.arrayBuffer();
+      } else if (r && typeof r.getReader === "function") audio = await new Response(r).arrayBuffer();
+      else if (r && r.audio) audio = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer;
+      else audio = r;
+    } catch (e) { return json({ error: "The voice isn't available right now.", why: String(e?.message || e).slice(0, 160) }, 502); }
+    if (!audio || !audio.byteLength) return json({ error: "The voice gave nothing back. Try again." }, 502);
+    await env.DB.prepare(`INSERT INTO mend_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1`).bind(today, me).run();
+    await env.DB.prepare(`INSERT INTO mend_use (day, k, n) VALUES (?, 'vall', 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1`).bind(today).run();
+    if (cache) { try { await cache.put(ck, new Response(audio.slice(0), { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=2592000" } })); } catch (e) {} }
+    return new Response(audio, { headers: head });
   }
   if (path === "/api/mend/train") {
     if (method !== "POST") return json({ error: "use POST" }, 405);

@@ -280,6 +280,10 @@ public/                 the website
                         wheel vs the week before, XP and levels per area, and three daily drills for the weakest areas:
                         /api/mend/train (Workers AI, progresses from earlier drills and notes) or Mend's own drills (LIB).
                         Drills with a tool (breathe, write, wait, reach) finish themselves when that tool is used
+                        Spoken report: the report as a script (what happened, what I notice, what to do tomorrow, one question),
+                        read by a woman's voice (/api/mend/voice: Deepgram Aura asteria / luna / athena / stella, cached 30
+                        days). Plays by itself after a new report (the check-up tap unlocks audio on iPhone), music ducks;
+                        falls back to the phone's own voice
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
