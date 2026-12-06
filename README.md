@@ -50,6 +50,13 @@ public/                 the website
                         localStorage crossfade-songs), decoded and played through Web Audio with a GainNode per deck, so they
                         blend on iPhone too (iOS only lets pages mute YouTube, not set its volume). Waveform with tap-to-seek;
                         navigator.audioSession = playback so the iPhone's silent switch doesn't mute them.
+                        3D DECK (#land, html.land): phone sideways (orientation landscape, height <= 560px) or the 3D DECK key.
+                        Full-screen canvas console drawn with lp() and hit-tested with unproj() on the same camera: turntables
+                        (drag to spin back/forward, 1 turn = 1.8 s; tap an empty one to load), PLAY, -10/+10, LOAD (opens the
+                        deck's search/favorites/My songs box on top), channel faders, LED meters, crossfader, FADE A/B. The
+                        decks' .screen boxes turn into fixed monitors in the top corners (YouTube must stay visible), so in this
+                        mode nothing above them may create a containing block (no transform/perspective/z-index on .rig/.deck).
+                        window.__deck3d.at(x,y,z) gives the screen spot of a console point for tests.
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)

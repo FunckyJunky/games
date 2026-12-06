@@ -45,7 +45,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 <div class="warn" id="fileWarn" hidden>You opened this as a local file. YouTube often refuses to play there: open it from error.blue/mix.</div>
 <header class="top">
   <div><h1>CROSSFADE</h1><p>C:\MIX&gt; search a song on each deck, press play, slide between them<span class="cur">_</span></p></div>
-  <button class="key" id="demo" type="button">Demo streams</button>
+  <div class="hk"><button class="key" id="go3d" type="button">3D deck</button><button class="key" id="demo" type="button">Demo streams</button></div>
 </header>
 
 <style>
@@ -220,6 +220,24 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </main>
 
 <style>
+.hk{display:flex;flex-wrap:wrap;gap:14px}
+#land{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 30%,#06200f,#000 75%)}
+#land[hidden]{display:none}
+#land3d{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+#land2d{position:absolute;top:6px;left:calc(50% - 32px);width:64px;min-height:36px;padding:0;z-index:2}
+.land,.land body{overflow:hidden;overscroll-behavior:none}
+.land .rig{perspective:none}
+.land #decka,.land #deckb{transform:none}
+.land .deck.open{z-index:auto}
+.land .screen{position:fixed;top:6px;width:min(21vw,300px);z-index:45}
+.land #decka .screen{left:8px}.land #deckb .screen{right:8px}
+.land .finder{display:none}
+.land .deck.open .finder{display:block;position:fixed;z-index:60;left:50%;top:8px;width:min(560px,64vw);transform:translateX(-50%)}
+.land .pick{max-height:calc(100vh - 84px)}
+</style>
+<div id="land" hidden><canvas id="land3d" aria-label="3D DJ deck"></canvas><button class="key" id="land2d" type="button">2D</button></div>
+
+<style>
 .foot{max-width:1440px;margin:0 auto;padding:4px max(3vw,12px) 36px;color:var(--dim);text-shadow:none}
 .foot p{margin:6px 0}
 kbd{font:inherit;padding:0 6px;border:1px solid var(--fg);color:var(--fg);box-shadow:0 3px 0 var(--dim);text-shadow:0 0 5px var(--glow)}
@@ -227,6 +245,7 @@ kbd{font:inherit;padding:0 6px;border:1px solid var(--fg);color:var(--fg);box-sh
 <footer class="foot">
   <p>Keys: <kbd>A</kbd> <kbd>B</kbd> play or pause a deck · <kbd>←</kbd> <kbd>→</kbd> move the fader · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> auto-fade · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> jump to A, middle, B · in a search list: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> · double-click the fader to centre it.</p>
   <p>Type a song name in a deck's box to search YouTube, or paste a link. Tap the star to keep a song in Favorites (saved in this browser).</p>
+  <p>Turn your phone sideways (or press 3D deck) for the full-screen 3D DJ deck: grab a turntable to spin the song back or forward.</p>
   <p>♪ plays your own MP3, M4A or WAV files. They stay in this browser under My songs and blend smoothly on iPhone too.</p>
   <p>Some owners block their videos from playing outside YouTube. Another upload of the same song (lyric or audio version) usually works.</p>
 </footer>
@@ -566,7 +585,7 @@ function autoFade(to){
   btn.classList.add('run');btn.querySelector('span').textContent='Stop fade';
   fade={to,btn,iv:setInterval(()=>{
     const p=Math.min(1,(performance.now()-t0)/len);
-    S.x=from+(to-from)*p;btn.style.setProperty('--p',(p*100)+'%');apply();
+    S.x=from+(to-from)*p;btn.style.setProperty('--p',(p*100)+'%');if(fade)fade.p=p;apply();
     if(p>=1){stopFade();save()}
   },30)};
 }
@@ -598,6 +617,7 @@ for(const d of ALL){
     }
   });
   d.pick.addEventListener('click',e=>{
+    if(d.openedAt&&performance.now()-d.openedAt<450)return;
     const tb=e.target.closest('[data-tab]');if(tb){d.tab=tb.dataset.tab;d.hi=-1;renderPick(d);return}
     if(e.target.closest('.x')){closePick(d);return}
     const fb=e.target.closest('[data-f]');if(fb){toggleFav(d.shown[+fb.dataset.f]);return}
@@ -752,12 +772,195 @@ function drawWave(d,t){
   for(let i=0;i<n;i++){const a=Math.max(1,f.peaks[i]*amp);c.fillStyle=i/n<=pos?'#39ff7a':'#1b7a3c';c.fillRect(i*bw,mid-a,Math.max(1,bw*.75),a*2)}
   c.fillStyle='#b4ffd0';c.shadowColor='#39ff7a';c.shadowBlur=w/60;c.fillRect(pos*w-1.5*dpr,h*.2,3*dpr,h*.72);c.shadowBlur=0;
 }
+/* ---- 3D DECK: a full-screen DJ console (phone turned sideways, or the 3D DECK key). Every control on it works:
+   grab a turntable to spin the song back or forward, PLAY, -10/+10, LOAD, channel faders, crossfader, FADE A/B.
+   Built with the player's side at +z; drawn and hit-tested through the same camera (unproj = lp inverted). ---- */
+const landEl=$('#land'),lcv=$('#land3d'),LM=matchMedia('(orientation: landscape) and (max-height: 560px)');
+let no3d=false,force3d=false;
+const isLand=()=>document.documentElement.classList.contains('land');
+function setLand(){
+  const on=force3d||(LM.matches&&!no3d);
+  document.documentElement.classList.toggle('land',on);landEl.hidden=!on;$('#go3d').hidden=on;
+  if(!on){L.ptr.clear();L.press.clear();L.jog=[0,0]}
+}
+const L={cam:{yaw:0,pitch:-1.0,dist:15,ty:0},f:1,cx:0,cy:0,w:0,h:0,dpr:1,ptr:new Map(),press:new Set(),jog:[0,0]};
+const DK=[{x:-3.75,s:-1},{x:3.75,s:1}],PZ=-.55,PR=1.95,TOPY=.15;
+const BTN=[
+  {id:'p0',i:0,act:'play',x:-5.4,z:2.35,w:1.0,d:.8},{id:'b0',i:0,act:'back',x:-4.35,z:2.35,w:.85,d:.8},{id:'f0',i:0,act:'fwd',x:-3.4,z:2.35,w:.85,d:.8},{id:'l0',i:0,act:'load',x:-2.35,z:2.35,w:.85,d:.8},
+  {id:'fa',act:'fadeA',x:-.6,z:2.3,w:1.05,d:.75},{id:'fb',act:'fadeB',x:.6,z:2.3,w:1.05,d:.75},
+  {id:'l1',i:1,act:'load',x:2.35,z:2.35,w:.85,d:.8},{id:'b1',i:1,act:'back',x:3.4,z:2.35,w:.85,d:.8},{id:'f1',i:1,act:'fwd',x:4.35,z:2.35,w:.85,d:.8},{id:'p1',i:1,act:'play',x:5.4,z:2.35,w:1.0,d:.8}
+];
+function lp(p){let q=[p[0],p[1]-L.cam.ty,-p[2]];q=rY(q,L.cam.yaw);q=rX(q,L.cam.pitch);const z=q[2]+L.cam.dist;return[L.cx+q[0]*L.f/z,L.cy-q[1]*L.f/z]}
+function unproj(sx,sy,py){
+  const inv=v=>rY(rX(v,-L.cam.pitch),-L.cam.yaw),A=inv([0,0,-L.cam.dist]),B=inv([(sx-L.cx)/L.f,-(sy-L.cy)/L.f,1]);
+  const t=(py-L.cam.ty-A[1])/B[1];
+  return{x:A[0]+B[0]*t,z:-(A[2]+B[2]*t)};
+}
+function fitLand(top){
+  L.f=1;L.cx=0;L.cy=0;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const p of [[-6.2,0,-3],[6.2,0,-3],[-6.2,0,3],[6.2,0,3],[-6.2,-.7,3],[6.2,-.7,3]]){const q=lp(p);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const tw=L.w*.97,th=L.h*.985-top;
+  L.f=Math.min(tw/(x1-x0),th/(y1-y0));L.cx=L.w/2-(x0+x1)/2*L.f;L.cy=top+th/2-(y0+y1)/2*L.f;
+}
+function pth(c,pts){c.beginPath();pts.forEach((p,i)=>{const q=lp(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.closePath()}
+function face(c,pts,fill,edge){pth(c,pts);if(fill){c.fillStyle=fill;c.fill()}if(edge){c.strokeStyle=edge;c.stroke()}}
+function solid(c,x,y0,z,sx,sy,sz,top,side,edge){
+  const a=x-sx/2,b=x+sx/2,n=z-sz/2,f=z+sz/2,y1=y0+sy;
+  if(x<-.01)face(c,[[b,y0,n],[b,y1,n],[b,y1,f],[b,y0,f]],side,edge);
+  else if(x>.01)face(c,[[a,y0,n],[a,y1,n],[a,y1,f],[a,y0,f]],side,edge);
+  face(c,[[a,y0,f],[b,y0,f],[b,y1,f],[a,y1,f]],side,edge);
+  face(c,[[a,y1,n],[b,y1,n],[b,y1,f],[a,y1,f]],top,edge);
+}
+const circ=(x,y,z,R,n)=>{const a=[];for(let k=0;k<n;k++){const b=k/n*6.2832;a.push([x+Math.cos(b)*R,y,z+Math.sin(b)*R])}return a};
+function seg3(c,a,b){const p=lp(a),q=lp(b);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1])}
+function txt(c,s,p,size,col,align){const q=lp(p);c.font=Math.round(size)+'px VT323,monospace';c.textAlign=align||'center';c.textBaseline='middle';c.fillStyle=col;c.fillText(s,q[0],q[1])}
+const span=(p,len)=>lp([p[0]+len/2,p[1],p[2]])[0]-lp([p[0]-len/2,p[1],p[2]])[0];   // on-screen size of len units at p
+function fitText(c,s,max){if(c.measureText(s).width<=max)return s;while(s.length>1&&c.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
+const G='#39ff7a',DIM='#1b7a3c';
+function paintLand(t){
+  const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(lcv.clientWidth*dpr),h=Math.round(lcv.clientHeight*dpr);
+  if(!w||!h)return;
+  if(lcv.width!==w||lcv.height!==h){lcv.width=w;lcv.height=h}
+  L.w=w;L.h=h;L.dpr=dpr;
+  const cr=lcv.getBoundingClientRect(),ra=decks.a.q('.screen').getBoundingClientRect(),rb=decks.b.q('.screen').getBoundingClientRect();
+  const top=Math.max(h*.16,(ra.bottom-cr.top+8)*dpr);
+  fitLand(top);
+  const c=lcv.getContext('2d');
+  c.clearRect(0,0,w,h);c.lineJoin='round';c.lineWidth=Math.max(1,dpr);c.shadowBlur=0;
+  c.strokeStyle='rgba(57,255,122,.12)';c.beginPath();
+  for(let x=-12;x<=12;x+=2)seg3(c,[x,-.7,-6],[x,-.7,6]);
+  for(let z=-6;z<=6;z+=2)seg3(c,[-12,-.7,z],[12,-.7,z]);
+  c.stroke();
+  solid(c,0,-.7,0,12.4,.7,6,'#03130a','#010904',G);                                   // the console
+  ALL.forEach((d,i)=>{                                                                  // turntables
+    const cx=DK[i].x,s=DK[i].s,has=d.el.classList.contains('has'),ang=spin[i]+L.jog[i];
+    face(c,[[cx-2.25,.001,-2.85],[cx+2.25,.001,-2.85],[cx+2.25,.001,1.75],[cx-2.25,.001,1.75]],'#020d07',DIM);
+    pth(c,circ(cx,0,PZ,PR,48));c.fillStyle='#000';c.fill();c.strokeStyle=DIM;c.stroke();
+    pth(c,circ(cx,TOPY,PZ,PR,48));c.fillStyle='#020a05';c.fill();c.strokeStyle=G;c.stroke();
+    c.strokeStyle='rgba(57,255,122,.22)';c.beginPath();
+    for(const r of [1.72,1.5,1.28,1.06,.84]){const pts=circ(cx,TOPY+.01,PZ,r,40);pts.forEach((p,k)=>seg3(c,p,pts[(k+1)%pts.length]))}
+    c.stroke();
+    const pr=has&&lenOf(d)&&!d.live?Math.min(1,nowOf(d)/lenOf(d)):0;                    // progress around the edge
+    c.lineWidth=Math.max(2,3*dpr);c.strokeStyle=G;c.shadowColor=G;c.shadowBlur=6*dpr;c.beginPath();
+    const n=Math.round(pr*64);for(let k=0;k<n;k++){const a0=-1.5708+k/64*6.2832,a1=-1.5708+(k+1)/64*6.2832;seg3(c,[cx+Math.cos(a0)*1.88,TOPY+.01,PZ+Math.sin(a0)*1.88],[cx+Math.cos(a1)*1.88,TOPY+.01,PZ+Math.sin(a1)*1.88])}
+    c.stroke();c.shadowBlur=0;c.lineWidth=Math.max(1,dpr);
+    pth(c,circ(cx,TOPY+.02,PZ,.58,28));c.globalAlpha=has?.18+d.g*.75:.08;c.fillStyle=G;c.fill();c.globalAlpha=1;
+    c.strokeStyle=G;c.lineWidth=Math.max(1.5,2*dpr);c.beginPath();
+    for(let k=0;k<3;k++){const b=ang+k*2.0944;seg3(c,[cx+Math.cos(b)*.66,TOPY+.02,PZ+Math.sin(b)*.66],[cx+Math.cos(b)*1.62,TOPY+.02,PZ+Math.sin(b)*1.62])}
+    c.stroke();c.lineWidth=Math.max(1,dpr);
+    const dp=[cx+Math.cos(ang)*1.4,TOPY+.03,PZ+Math.sin(ang)*1.4],dot=lp(dp);c.fillStyle='#b4ffd0';c.beginPath();c.arc(dot[0],dot[1],Math.max(2,span(dp,.16)/2),0,6.2832);c.fill();
+    const px=cx+s*2.0,pz=-2.45,ex=cx+s*.75,ez=.3;                                        // tone arm
+    solid(c,px,0,pz,.36,.42,.36,'#06200f','#020c06',G);
+    c.strokeStyle=G;c.lineWidth=Math.max(2,3*dpr);c.beginPath();seg3(c,[px,.42,pz],[ex,.3,ez]);c.stroke();c.lineWidth=Math.max(1,dpr);
+    solid(c,ex,TOPY+.06,ez,.24,.1,.38,'#0b3a1c','#020c06',G);
+    if(!has){const tp=[cx,TOPY+.03,PZ-1.05];txt(c,'TAP TO LOAD',tp,span(tp,.36),(t*2|0)%2?G:DIM)}
+  });
+  solid(c,0,0,.05,2.7,TOPY,5.7,'#04170c','#010904',G);                                   // mixer
+  ALL.forEach((d,i)=>{
+    const fx=i?.55:-.55,mx=i?1.02:-1.02,y=TOPY+.001;
+    const on=Math.round(d.g*(d.playing?.8+.2*Math.abs(Math.sin(t*7+i*2)):.55)*10);
+    for(let k=0;k<10;k++){const z0=-.45-k*.19;face(c,[[mx-.12,y,z0],[mx+.12,y,z0],[mx+.12,y,z0-.14],[mx-.12,y,z0-.14]],k<on?G:'#06200f',k<on?null:DIM)}
+    face(c,[[fx-.06,y,-.4],[fx+.06,y,-.4],[fx+.06,y,-2.4],[fx-.06,y,-2.4]],'#000',DIM);
+    c.strokeStyle=DIM;c.beginPath();for(let k=0;k<=10;k++){const z=-.4-k*.2;seg3(c,[fx-.28,y,z],[fx-.18,y,z]);seg3(c,[fx+.18,y,z],[fx+.28,y,z])}c.stroke();
+    const vz=-.4-d.vol*2;solid(c,fx,TOPY,vz,.5,.26,.32,'#9dffbf','#0f5c2c','#062a14');
+    c.strokeStyle='#031208';c.lineWidth=Math.max(1.5,2*dpr);c.beginPath();seg3(c,[fx-.25,TOPY+.27,vz],[fx+.25,TOPY+.27,vz]);c.stroke();c.lineWidth=Math.max(1,dpr);
+    const lp2=[fx,y,-.14];txt(c,i?'B':'A',lp2,span(lp2,.34),G);
+  });
+  face(c,[[-.95,TOPY+.001,.98],[.95,TOPY+.001,.98],[.95,TOPY+.001,1.12],[-.95,TOPY+.001,1.12]],'#000',DIM);   // crossfader
+  c.strokeStyle=DIM;c.beginPath();for(let k=0;k<=10;k++){const x=-.78+k*.156;seg3(c,[x,TOPY,1.28],[x,TOPY,1.4])}c.stroke();
+  const xx=-.78+S.x*1.56;solid(c,xx,TOPY,1.05,.38,.3,.6,'#b4ffd0','#0f5c2c','#062a14');
+  c.strokeStyle='#031208';c.lineWidth=Math.max(1.5,2*dpr);c.beginPath();seg3(c,[xx,TOPY+.31,.77],[xx,TOPY+.31,1.33]);c.stroke();c.lineWidth=Math.max(1,dpr);
+  const xa=[-1.15,TOPY,1.05],xb=[1.15,TOPY,1.05];txt(c,'A',xa,span(xa,.34),G);txt(c,'B',xb,span(xb,.34),G);
+  for(const b of BTN){                                                                  // keys
+    const d=b.i!=null?ALL[b.i]:null,down=L.press.has(b.id);
+    const lit=(b.act==='play'&&d.playing)||(b.act==='load'&&!d.el.classList.contains('has')&&(t*2|0)%2);
+    const fp=fade&&((b.act==='fadeA'&&fade.to===0)||(b.act==='fadeB'&&fade.to===1))?(fade.p||0):-1;
+    const y0=b.z>2?0:TOPY,hh=down?.07:.2,top=y0+hh;
+    solid(c,b.x,y0,b.z,b.w,hh,b.d,lit?G:'#05190d','#010904',G);
+    if(fp>=0){const a=b.x-b.w/2,e=a+b.w*fp;face(c,[[a,top+.001,b.z-b.d/2],[e,top+.001,b.z-b.d/2],[e,top+.001,b.z+b.d/2],[a,top+.001,b.z+b.d/2]],'rgba(57,255,122,.55)')}
+    const label=b.act==='play'?(d.playing?'PAUSE':'PLAY'):b.act==='back'?'-10':b.act==='fwd'?'+10':b.act==='load'?'LOAD':b.act==='fadeA'?(fp>=0?'STOP':'FADE A'):(fp>=0?'STOP':'FADE B');
+    const l=lp([b.x-b.w/2,top,b.z]),r=lp([b.x+b.w/2,top,b.z]);
+    txt(c,label,[b.x,top,b.z],Math.min((r[0]-l[0])*.3,(r[0]-l[0])/label.length*1.45),lit?'#031208':G);
+  }
+  const hx0=(ra.right-cr.left+14)*dpr,hx1=(rb.left-cr.left-14)*dpr;                    // HUD between the monitors
+  if(hx1-hx0>60*dpr){
+    c.font=Math.round(20*dpr)+'px VT323,monospace';c.textAlign='left';c.textBaseline='top';
+    ALL.forEach((d,i)=>{
+      const m=d.q('.msg').textContent,bad=d.q('.msg').classList.contains('bad');
+      const line=m?d.k.toUpperCase()+' > '+m:d.el.classList.contains('has')?d.k.toUpperCase()+(d.playing?' ▶ ':' ‖ ')+(d.live?'LIVE':fmt(nowOf(d))+'/'+fmt(lenOf(d)))+'  '+d.q('.name').textContent:d.k.toUpperCase()+'  empty · tap LOAD';
+      c.fillStyle=bad?'#ff6b5b':G;c.fillText(fitText(c,line,hx1-hx0),hx0,(48+i*24)*dpr);
+    });
+  }
+}
+function lhit(w){
+  for(const b of BTN)if(Math.abs(w.x-b.x)<=b.w/2+.06&&Math.abs(w.z-b.z)<=b.d/2+.1)return{k:'btn',b};
+  if(Math.abs(w.x)<=1.15&&w.z>=.55&&w.z<=1.6)return{k:'xf'};
+  for(let i=0;i<2;i++){const fx=i?.55:-.55;if(Math.abs(w.x-fx)<=.36&&w.z>=-2.8&&w.z<=-.05)return{k:'vol',i}}
+  for(let i=0;i<2;i++){const dx=w.x-DK[i].x,dz=w.z-PZ;if(dx*dx+dz*dz<=(PR+.25)**2)return{k:'jog',i}}
+  return null;
+}
+const jang=(i,w)=>Math.atan2(w.z-PZ,w.x-DK[i].x);
+function lpos(e){const r=lcv.getBoundingClientRect();return unproj((e.clientX-r.left)*L.dpr,(e.clientY-r.top)*L.dpr,TOPY)}
+function xfFrom(w){S.x=clamp((w.x+.78)/1.56);apply()}
+function volFrom(d,w){d.vol=clamp((-.4-w.z)/2);const v=d.q('.vol');v.value=Math.round(d.vol*100);setP(v);d.q('.vv').textContent=v.value;apply()}
+function openLoader(d){
+  for(const o of ALL)if(o!==d)closePick(o);
+  if(!d.query&&d.tab!=='mine')d.tab=favs.length?'favs':recent.length?'recent':songs.length?'mine':'favs';
+  d.openedAt=performance.now();openPick(d);
+}
+function landAct(b){
+  const d=b.i!=null?ALL[b.i]:null;
+  if(b.act==='play')toggle(d);
+  else if(b.act==='back'||b.act==='fwd'){if(rdy(d)&&!d.live)seekTo(d,Math.max(0,nowOf(d)+(b.act==='fwd'?10:-10)))}
+  else if(b.act==='load')openLoader(d);
+  else if(b.act==='fadeA')autoFade(0);
+  else if(b.act==='fadeB')autoFade(1);
+}
+lcv.addEventListener('pointerdown',e=>{
+  const w=lpos(e),h=lhit(w);if(!h)return;
+  e.preventDefault();try{lcv.setPointerCapture(e.pointerId)}catch(_){}
+  if(h.k==='btn')L.press.add(h.b.id);
+  else if(h.k==='xf'){stopFade();xfFrom(w)}
+  else if(h.k==='vol')volFrom(ALL[h.i],w);
+  else if(h.k==='jog'){const d=ALL[h.i];if(!rdy(d))h.k='empty';else{h.was=d.playing;h.a=jang(h.i,w);h.acc=0;h.held=false}}
+  L.ptr.set(e.pointerId,h);
+});
+lcv.addEventListener('pointermove',e=>{
+  const h=L.ptr.get(e.pointerId);if(!h)return;const w=lpos(e);
+  if(h.k==='xf')xfFrom(w);
+  else if(h.k==='vol')volFrom(ALL[h.i],w);
+  else if(h.k==='jog'){
+    const d=ALL[h.i],a=jang(h.i,w);let da=a-h.a;if(da>Math.PI)da-=6.2832;if(da<-Math.PI)da+=6.2832;h.a=a;h.acc+=da;
+    if(!h.held&&Math.abs(h.acc)>.05){h.held=true;h.base=nowOf(d);if(d.playing)pause(d)}
+    L.jog[h.i]=h.acc;
+  }
+});
+function lup(e,cancel){
+  const h=L.ptr.get(e.pointerId);if(!h)return;L.ptr.delete(e.pointerId);
+  if(h.k==='btn'){L.press.delete(h.b.id);if(!cancel){const h2=lhit(lpos(e));if(h2&&h2.k==='btn'&&h2.b===h.b)landAct(h.b)}}
+  else if(h.k==='jog'){
+    const d=ALL[h.i];spin[h.i]+=h.acc;L.jog[h.i]=0;
+    if(h.held){if(!d.live)seekTo(d,Math.max(0,Math.min(lenOf(d)-.5,h.base+h.acc/6.2832*1.8)));if(h.was)play(d)}
+  }
+  else if(h.k==='empty'&&!cancel)openLoader(ALL[h.i]);
+  else save();
+}
+lcv.addEventListener('pointerup',e=>lup(e,false));
+lcv.addEventListener('touchend',e=>e.preventDefault(),{passive:false});   // no ghost click on a loader that just opened under the finger
+lcv.addEventListener('pointercancel',e=>lup(e,true));
+const onLM=()=>{no3d=false;force3d=false;setLand()};
+if(LM.addEventListener)LM.addEventListener('change',onLM);else LM.addListener(onLM);
+$('#land2d').addEventListener('click',()=>{force3d=false;no3d=true;setLand()});
+$('#go3d').addEventListener('click',()=>{force3d=true;setLand()});
+setLand();
+window.__deck3d={at:(x,y,z)=>{const q=lp([x,y,z]),r=lcv.getBoundingClientRect();return[r.left+q[0]/L.dpr,r.top+q[1]/L.dpr]}};   // test hook: screen spot of a deck point
+
 const view=$('#view'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=performance.now();
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000),t=still?0:now/1000;last=now;
   if(!document.hidden){
     ALL.forEach((d,i)=>{if(d.playing&&!still)spin[i]+=dt*3.4});
-    paint(view,booth,t);
+    if(isLand())paintLand(t);else paint(view,booth,t);
     for(const d of ALL){if(!d.el.classList.contains('has'))paint(d.q('.rec'),record,t);else if(isF(d))drawWave(d,t)}
   }
   requestAnimationFrame(frame);
