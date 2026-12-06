@@ -12,6 +12,7 @@
 //   GET  /api/chat/<CODE>/log?after=ID&name=X  ERROR-CHAT without a WebSocket (ERROR-OLED): new messages + who
 //   POST /api/chat/<CODE>/say {name, text}     ERROR-CHAT without a WebSocket: say something
 //   GET  /api/chat/<CODE>/frame?id=X&name=N&s=2  ERROR-CHAT camera as a tiny 4-bit picture (pocket.DOS)
+//   GET  /api/mind/reminder.ics?t=20:00        MIND MAP DAILY: a daily reminder for the phone's calendar
 //   GET  /api/online                           who is online, in which game (ERROR-OLED's WHO screen)
 //   POST /api/online {sid, path, name, detail} "I'm in this game" from /lib/online.js every 25 s ({sid, bye} = gone)
 //   GET  /api/tusa?char=VITO                   Туса У Берліні: the shared Hoongy (WebSocket)
@@ -929,6 +930,7 @@ export default {
 
     try {
       if (path === "/api/health") return json({ ok: true });
+      if (path === "/api/mind/reminder.ics") return mindReminder(url);
 
       if (path === "/api/scores") return await handleScores(request, env, url);
 
@@ -2083,6 +2085,20 @@ async function vgDb(env) {
     vgTables = true;
   }
   return env.DB;
+}
+// MIND MAP DAILY (error.blue/mind): one event every day at the chosen time, in the phone's own time zone
+// (a floating time: no Z, no TZID), with an alert, that opens the app. Opening it on a phone offers "Add to Calendar".
+function mindReminder(url) {
+  const t = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(url.searchParams.get("t") || "") || [null, "20", "00"];
+  const now = new Date(), day = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//error.blue//Mind Map Daily//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:mindmap-daily-${t[1]}${t[2]}@error.blue`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${t[1]}${t[2]}00`, "DURATION:PT5M",
+    "RRULE:FREQ=DAILY", "SUMMARY:Mind Map Daily check-in", "DESCRIPTION:One minute: how are you today? https://error.blue/mind",
+    "URL:https://error.blue/mind", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mind Map Daily check-in", "TRIGGER:PT0M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8",
+    "Content-Disposition": 'inline; filename="mind-map-reminder.ics"', "Cache-Control": "no-store" } });
 }
 // the episodes that are on air right now (for the lobby)
 async function handleVgadai(request, env, url) {

@@ -31,6 +31,8 @@ public/                 the website
                         qualities, "lately vs your normal", a 4-week face calendar, what moves together and patterns.
                         Base profile (name, buddy, age group, sleep, movement, rhythm, normal day, goals) on first use.
                         Answers stay in localStorage (mindmap.v1, mindmap.profile.v1); Me > Copy / Restore moves them.
+                        SETUP.EXE also asks for a reminder time (a calendar event from /api/mind/reminder.ics?t=HH:MM, see
+                        mindReminder in src/index.js) and shows the home-screen steps for the phone it runs on.
                         One self-contained index.html + manifest and icons, its own home-screen app (scope /mind/).
                         The same page also runs as a Claude artifact: <meta name="mm-site"> switches texts and storage
   tusa/                 Туса У Берліні

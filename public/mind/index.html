@@ -33,10 +33,10 @@ button,input,textarea{font:inherit;color:inherit;text-shadow:inherit}button{curs
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:4px 16px;border:2px solid var(--fg);color:var(--fg);text-decoration:none;text-transform:uppercase;box-shadow:0 0 6px var(--glow)}
 .btn.pri,.btn:active{background:var(--fg);color:var(--bg);text-shadow:none}.btn.pri:active{background:var(--bg);color:var(--fg)}
 .lnk{border:0;min-height:44px;padding:0 6px;text-transform:uppercase;color:var(--fg)}@media(max-width:440px){.kb{display:none}}
-.win{border:3px double var(--fg);box-shadow:0 0 6px var(--glow),inset 0 0 6px var(--glow);padding:12px 14px 14px;margin-top:14px}
+.win{scroll-margin-top:84px;border:3px double var(--fg);box-shadow:0 0 6px var(--glow),inset 0 0 6px var(--glow);padding:12px 14px 14px;margin-top:14px}
 .ttl{margin:-12px -14px 10px;padding:1px 10px;background:var(--fg);color:var(--bg);text-shadow:none;display:flex;justify-content:space-between;gap:10px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 .blk{height:18px;border:1px solid var(--dim);padding:2px}.blk i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--fg) 0 9px,transparent 9px 11px);transition:width .4s steps(6)}
-.cur::after{content:"_";animation:cur 1s steps(1) infinite}@keyframes cur{50%{opacity:0}}
+.cur::after{content:"_";animation:cur 1s steps(1) infinite}.cur0{animation:cur 1s steps(1) infinite}@keyframes cur{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -90,6 +90,7 @@ textarea,.txt{width:100%;background:transparent;border:2px solid var(--dim);colo
 .tbl svg{width:24px;height:24px;vertical-align:-5px;margin-right:6px}
 .big{font-size:clamp(30px,7.6vw,40px);text-transform:uppercase}
 </style>
+<div id="tip"></div>
 <div class="win"><div class="ttl"><span>TODAY.EXE</span><span id="tdate"></span></div>
 <div class="tb" id="tbud"></div>
 <div id="flow"></div></div>
@@ -149,9 +150,9 @@ ol.how{margin:4px 0 0;padding-left:1.6em}.how li{margin:5px 0}
 kbd{font:inherit;border:1px solid var(--fg);padding:0 5px}
 .good{list-style:none;padding:0;margin:0}.good li{padding:4px 0 4px 1.3em;text-indent:-1.3em}.good li::before{content:"* "}
 </style>
-<div class="win"><div class="ttl"><span>README.TXT</span><span>1/4</span></div><div class="hero"><div class="hb" id="hbud"></div><div><h2>How Mind Map Daily works</h2><p>A one-minute daily check-in that slowly draws a map of how your mind works.</p></div></div></div>
+<div class="win"><div class="ttl"><span>README.TXT</span><span>1/5</span></div><div class="hero"><div class="hb" id="hbud"></div><div><h2>How Mind Map Daily works</h2><p>A one-minute daily check-in that slowly draws a map of how your mind works.</p></div></div></div>
 
-<div class="win"><div class="ttl"><span>STEP BY STEP</span><span>2/4</span></div>
+<div class="win"><div class="ttl"><span>STEP BY STEP</span><span>2/5</span></div>
  <div class="step"><div class="num">1</div><div><h3>Make your base profile</h3><p>Once, about a minute. Your name, your buddy, your screen colour, how you usually sleep and move, morning person or night owl, and how a normal day feels. That last part becomes your baseline.</p></div></div>
  <div class="step"><div class="num">2</div><div><h3>Check in every day</h3><p>Pick a face for 6 quick "how are you" questions, then rate 4 short statements about yourself. Add a note if you like. Tip: pick a fixed moment, like after dinner.</p></div></div>
  <div class="step"><div class="num">3</div><div><h3>Watch your map grow</h3><p>Each statement adds a point to your map of 11 qualities: how you think and who you are. After about 14 days every corner is covered, and it keeps sharpening.</p></div></div>
@@ -159,14 +160,14 @@ kbd{font:inherit;border:1px solid var(--fg);padding:0 5px}
  <p class="dim" style="margin:8px 0 0">Keyboard: F1-F4 switch screens. In a check-in, 1-5 picks an answer, ENTER goes on, ESC goes back.</p>
 </div>
 
-<div class="win"><div class="ttl"><span>READING YOUR MAP</span><span>3/4</span></div>
+<div class="win"><div class="ttl"><span>READING YOUR MAP</span><span>3/5</span></div>
  <div class="howmap"><div id="hmap"></div><ul>
   <li>Each spoke is one quality. Further out means more of it.</li>
   <li>Filled squares are personality, open squares are how you think.</li>
   <li>The dashed ring is the middle. Inside it you lean the other way, for example gut feeling instead of analysis.</li></ul></div>
 </div>
 
-<div class="win"><div class="ttl"><span>INSTALL.TXT</span><span>4/4</span></div><p style="margin:0">Put it on your home screen and it opens like a real app, full screen, with its own icon.</p>
+<div class="win" id="install"><div class="ttl"><span>INSTALL.TXT</span><span>4/5</span></div><p style="margin:0">Put it on your home screen and it opens like a real app, full screen, with its own icon.</p>
  <div class="dev"><h3>iPhone or iPad (Safari)</h3>
   <ol class="how"><li id="h-ios1">Open this app's link in <b>Safari</b> and sign in to Claude there. You can copy the link from this page's share menu in Claude.</li>
   <li>Tap <kbd>...</kbd> next to the address bar, then <b>Share</b>. On older iOS, tap the Share button directly.</li>
@@ -181,6 +182,9 @@ kbd{font:inherit;border:1px solid var(--fg);padding:0 5px}
   <li><span id="h-or">Or in</span> <b>Chrome</b>: <kbd>:</kbd> menu, <b>Cast, save and share</b>, <b>Install page as app</b>. In <b>Edge</b>: <kbd>...</kbd> menu, <b>Apps</b>, <b>Install this site as an app</b>.</li></ol>
   <button class="btn pri" id="instbtn" hidden style="margin-top:8px"></button></div>
 </div>
+
+<div class="win"><div class="ttl"><span>REMIND.TXT</span><span>5/5</span></div><p style="margin:0">Your phone's calendar can remind you every day. The reminder opens this app. Change the time under <b>ME</b>, <b>EDIT PROFILE</b>.</p>
+ <div class="tools"><a class="btn" id="h-cal" target="_blank" rel="noopener" href="/api/mind/reminder.ics?t=20:00">Add daily reminder to calendar</a></div><p class="dim" style="margin:8px 0 0">On an iPhone, tap <b>Add All</b> or <b>Add to Calendar</b> when the event shows. Allow Calendar notifications to get the alert.</p></div>
 
 <div class="win"><div class="ttl"><span>GOOD TO KNOW</span><span></span></div><ul class="good">
  <li id="h-priv">Your answers are saved privately to your own Claude account. Nobody else can read them.</li>
@@ -220,7 +224,7 @@ nav.fk a[aria-current=page]{background:var(--fg);color:var(--bg);text-shadow:non
 .shapes{display:flex;justify-content:center;gap:12px;margin-top:12px}.shapes button{width:66px;height:62px;border:2px solid var(--dim);padding:6px;color:var(--fg)}.shapes button[aria-pressed=true]{border-color:var(--fg);box-shadow:0 0 8px var(--glow)}
 .lab2{text-transform:uppercase;margin-top:14px;text-align:center}
 .stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}.stepper .n{font-size:66px;min-width:2.4ch;text-align:center;line-height:1}.stepper .btn{width:56px;font-size:30px}
-.obbody .sel{margin-top:14px}.base{display:grid;gap:10px;margin-top:12px}.base .lab{text-transform:uppercase;margin-bottom:4px}.base .face{min-height:52px;padding:6px 4px}
+.obbody .sel{margin-top:14px}.obbody ol{text-align:left;max-width:30em;margin:14px auto 0}.base{display:grid;gap:10px;margin-top:12px}.base .lab{text-transform:uppercase;margin-bottom:4px}.base .face{min-height:52px;padding:6px 4px}
 .obnav{display:flex;justify-content:space-between;align-items:center;gap:10px}.obnav .btn.pri{flex:1;max-width:340px;margin-left:auto}
 </style>
 <div class="obw" id="onbin"></div>
@@ -288,11 +292,11 @@ const AGES=['Under 25','25-34','35-44','45-54','55+'];
 const ACTS=[['Mostly sitting','Desk, couch, car'],['A bit of walking','Errands and short walks'],['Active some days','Sport or exercise 1 to 3 times a week'],['Very active','Moving most days']];
 const RHY=[['Early bird','Sharpest in the morning'],['In between','No strong preference'],['Night owl','Comes alive in the evening']];
 const GOALS=['How I think','What lifts my mood','My energy','Stress and calm','Sleep','Relationships','Focus'];
-const DEF={name:'',color:'',shape:'round',age:'',sleep:7.5,act:1,rhythm:1,base:{mood:3,energy:3,calm:3},goals:[],created:0};
+const DEF={name:'',color:'',shape:'round',age:'',sleep:7.5,act:1,rhythm:1,base:{mood:3,energy:3,calm:3},goals:[],created:0,remind:'20:00'};
 function cleanP(p){p=p&&typeof p==='object'?p:{};const b=p.base||{};
  return{name:String(p.name||'').slice(0,24),color:SCH.some(s=>s.name===p.color)?p.color:'',shape:SHAPES.includes(p.shape)?p.shape:'round',age:AGES.includes(p.age)?p.age:'',
   sleep:Math.min(11,Math.max(4,Number(p.sleep)||7.5)),act:[0,1,2,3].includes(+p.act)?+p.act:1,rhythm:[0,1,2].includes(+p.rhythm)?+p.rhythm:1,
-  base:{mood:num(b.mood)||3,energy:num(b.energy)||3,calm:num(b.calm)||3},goals:Array.isArray(p.goals)?p.goals.filter(g=>GOALS.includes(g)):[],created:Number(p.created)||0}}
+  base:{mood:num(b.mood)||3,energy:num(b.energy)||3,calm:num(b.calm)||3},goals:Array.isArray(p.goals)?p.goals.filter(g=>GOALS.includes(g)):[],created:Number(p.created)||0,remind:p.remind===''?'':/^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind)?p.remind:'20:00'}}
 
 const LS='mindmap.v1',LP='mindmap.profile.v1';
 let E={},PRO=null,demo=null,col=null,pdoc=null,inAccount=false,cur='today',F=null,OB=null,MAPTR=null,booted=false,animMap=false,dir=1,lastPct=0,typeT=0;
@@ -303,6 +307,14 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(E))}catch(e){}};
 const status=t=>{$('#st').textContent=t};
 const SITE=!!document.querySelector('meta[name=mm-site]');
 const UA=navigator.userAgent,DEV=/iPhone|iPod|Android.*Mobile|Mobile/i.test(UA)?'your phone':/iPad|Android/i.test(UA)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?'your tablet':'this computer';
+const PLAT=/iPhone|iPad|iPod/.test(UA)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?'ios':/Android/i.test(UA)?'android':'pc';
+const STANDALONE=!!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone);
+const icsURL=t=>(SITE?'':'https://error.blue')+'/api/mind/reminder.ics?t='+encodeURIComponent(t||'20:00');
+const RT=[['08:00','Morning'],['12:30','Lunch break'],['20:00','After dinner'],['22:00','Before bed'],['','No reminder']];
+function installOl(pl){
+ if(pl==='ios')return `<ol class="how">${SITE?'<li>Open <b>error.blue/mind</b> in <b>Safari</b>.</li>':"<li>Copy this app's link (share menu at the top in Claude) and open it in <b>Safari</b>. Sign in to Claude there.</li>"}<li>Tap <kbd>...</kbd> next to the address bar, then <b>Share</b>. On older iOS, tap the Share button.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Keep <b>Open as Web App</b> on and tap <b>Add</b>.</li></ol>`;
+ if(pl==='android')return `<ol class="how">${SITE?'<li>Open <b>error.blue/mind</b> in <b>Chrome</b>.</li>':"<li>Open this app's link in <b>Chrome</b> and sign in to Claude.</li>"}<li>Tap the <kbd>:</kbd> menu at the top right.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>`;
+ return `<ol class="how"><li>In <b>Chrome</b>: <kbd>:</kbd> menu, <b>Cast, save and share</b>, <b>Install page as app</b>.</li><li>In <b>Edge</b>: <kbd>...</kbd> menu, <b>Apps</b>, <b>Install this site as an app</b>.</li>${SITE?'':'<li>Or open it in the <b>Claude desktop app</b> and install it there.</li>'}</ol>`}
 const storeNote=()=>SITE?`Your answers stay on ${DEV}, never sent to a server. Copy them now and then as a backup.`:inAccount?'Saved privately to your Claude account. Only you can read it.':'Saved in this browser only.';
 if(SITE){
  $('#h-ios1').innerHTML='Open <b>error.blue/mind</b> in <b>Safari</b>.';
@@ -365,6 +377,8 @@ function setBuddy(lv,jump){const p=PRO||DEF,el=$('#tbud'),sig=p.shape+lv;if(el.d
 function renderToday(){
  const dk=today(),ex=E[dk],flow=$('#flow'),nm=esc(((PRO&&PRO.name)||'friend').toUpperCase());if(!F||F.dk!==dk)startFlow(false);
  $('#tdate').textContent=fmt(dk);
+ let tipOn=SITE&&!STANDALONE&&PLAT!=='pc';try{if(localStorage.getItem('mindmap.tip'))tipOn=false}catch(e){}
+ $('#tip').innerHTML=tipOn?'<div class="banner"><span>Tip: put me on your home screen</span><span><a class="btn" href="#help" data-goinst>How</a> <button class="btn" data-tipx aria-label="Hide this tip">X</button></span></div>':'';
  if(ex&&!F.editing){const lv=clamp(dayScore(ex));setBuddy(lv);
   flow.innerHTML=`<div class="in-r"><div class="big">Check-in saved.</div><p style="margin:2px 0 0">NICE ONE, ${nm}! TODAY'S VIBE: <b style="font-weight:normal;background:var(--fg);color:var(--bg);text-shadow:none;padding:0 4px">${VIBE[lv-1].toUpperCase()}</b></p>
   <div class="tbl">${S.map(m=>{const v=num(ex[m.k]);return `<span>${m.n}</span><span class="ld"></span><span>${v?faceSVG(v)+v:'-'}</span>`}).join('')}</div>
@@ -491,9 +505,9 @@ function renderMe(){
  const p=cleanP(PRO||DEF),ks=Object.keys(E).filter(isKey).sort().reverse(),row=(k,v)=>`<span>${k}</span><span class="ld"></span><span>${v}</span>`;
  const days=ks.slice(0,60).map(k=>{const e=E[k],lv=clamp(dayScore(e));return `<div class="day">${faceSVG(lv)}<div>${fmt(k)} <span class="dim">${VIBE[lv-1]}</span></div><div class="strip" aria-hidden="true">${S.map(m=>{const v=num(e[m.k])||0;return `<i style="height:${(3+v*5).toFixed(0)}px"></i>`}).join('')}</div>${e.note?`<div class="note">"${esc(e.note)}"</div>`:''}</div>`}).join('');
  $('#mein').innerHTML=W_('PROFILE.CFG',p.created?new Date(p.created).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'}):'',`<div class="meb">${buddySVG(p.shape,4)}</div>
- <div class="cfg">${row('Name',esc(p.name||'-'))}${row('Buddy',p.shape)}${row('Screen',schemeName(p))}${row('Age',p.age||'-')}${row('Sleep',p.sleep+' h')}${row('Moves',ACTS[p.act][0])}${row('Rhythm',RHY[p.rhythm][0])}
+ <div class="cfg">${row('Name',esc(p.name||'-'))}${row('Buddy',p.shape)}${row('Screen',schemeName(p))}${row('Age',p.age||'-')}${row('Sleep',p.sleep+' h')}${row('Moves',ACTS[p.act][0])}${row('Rhythm',RHY[p.rhythm][0])}${row('Reminder',p.remind||'Off')}
  ${row('Curious',p.goals.length?p.goals.length+' topics':'-')}</div><div class="dim" style="margin-top:8px">NORMAL DAY</div><div class="cfg">${['mood','energy','calm'].map(k=>row(k,faceSVG(p.base[k])+' '+p.base[k])).join('')}</div>
- ${p.goals.length?`<p class="dim" style="margin:6px 0 0">${p.goals.join(' / ')}</p>`:''}<div class="tools"><button class="btn" data-me="edit"><span class="kb">[E] </span>Edit profile</button></div>`)
+ ${p.goals.length?`<p class="dim" style="margin:6px 0 0">${p.goals.join(' / ')}</p>`:''}<div class="tools"><button class="btn" data-me="edit"><span class="kb">[E] </span>Edit profile</button>${p.remind?`<a class="btn" target="_blank" rel="noopener" href="${icsURL(p.remind)}">Add ${p.remind} reminder to calendar</a>`:''}</div>`)
  +W_('DAYS.LOG',ks.length+' DAYS',ks.length?`<p class="dim" style="margin:0 0 4px">Bars: mood, energy, calm, sleep, connection, focus.</p>${days}`:'<p style="margin:0">No check-ins yet.</p><a class="btn pri" href="#today" style="margin-top:10px">Do today\'s check-in</a>')
  +W_('DATA','',`<p style="margin:0" id="hmsg">${storeNote()}</p><div class="tools"><button class="btn" data-me="copy">Copy all my answers</button><button class="btn" data-me="del">Delete everything</button></div>
  <details style="margin-top:10px"><summary>&gt; Restore from a backup</summary><p class="dim" style="margin:4px 0 8px">Paste a backup made with "Copy all my answers", here or in the other version of this app. Days you already have are kept.</p><textarea id="rest" placeholder="Paste your backup here"></textarea><button class="btn" data-me="restore" style="margin-top:10px">Restore</button></details>`)}
@@ -504,8 +518,9 @@ const WEL=[
  {h:'One minute a day',p:"Pick a face for how you feel, rate 4 short statements about yourself, and you're done.",art:facesArt},
  {h:'Watch your map grow',p:"Every answer adds a point. After about two weeks you'll see how you think, what lifts you up and what drains you.",art:()=>miniMap([.8,.55,.3,.75,.45,.35,.7,.85,.6,.4,.3])},
  {h:'Just for you',p:(SITE?`Your answers stay on ${DEV}.`:'Your answers stay private to your Claude account.')+' Think of it as a mirror for reflection, not a medical diagnosis.',art:lockArt}];
-const SET=['name','buddy','age','sleep','act','rhythm','base','goals'];
-function screens(){const w=WEL.map((_,i)=>({t:'wel',i}));if(OB.mode==='tour')return w;const s=SET.map(k=>({t:'set',k}));return OB.mode==='edit'?s:[...w,...s,{t:'done'}]}
+const SET=['name','buddy','age','sleep','act','rhythm','base','goals','remind','install'];
+const sets=()=>SET.filter(k=>k!=='install'||(OB.mode==='new'&&!STANDALONE));
+function screens(){const w=WEL.map((_,i)=>({t:'wel',i}));if(OB.mode==='tour')return w;const s=sets().map(k=>({t:'set',k}));return OB.mode==='edit'?s:[...w,...s,{t:'done'}]}
 function setStep(k){const p=OB.p,b=lv=>`<div class="art sm" id="obbud">${buddySVG(p.shape,lv)}</div>`,opts=(arr,attr,curv)=>`<div class="sel">${arr.map((a,i)=>`<button class="opt" data-${attr}="${i}" aria-pressed="${curv===i}">${a[0]}<small>${a[1]}</small></button>`).join('')}</div>`;
  if(k==='name')return b(4)+`<h2 class="ty">What should I call you?</h2><label class="prompt">C:\\&gt;<input id="obname" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="YOUR NAME" value="${esc(p.name)}"></label>`;
  if(k==='buddy')return b(5)+`<h2 class="ty">Pick your buddy</h2><p>Its face shows how you feel each day.</p><div class="shapes">${SHAPES.map(s=>`<button data-shape="${s}" aria-label="${s} buddy" aria-pressed="${p.shape===s}">${shapeIcon(s)}</button>`).join('')}</div>
@@ -515,13 +530,18 @@ function setStep(k){const p=OB.p,b=lv=>`<div class="art sm" id="obbud">${buddySV
  if(k==='act')return b(4)+`<h2 class="ty">How much do you move in a normal week?</h2>`+opts(ACTS,'mv',p.act);
  if(k==='rhythm')return b(4)+`<h2 class="ty">Morning person or night owl?</h2>`+opts(RHY,'rh',p.rhythm);
  if(k==='base')return b(p.base.mood)+`<h2 class="ty">On a normal day, how do you feel?</h2><p>This becomes your baseline, so later you can see when you're above or below your normal.</p><div class="base">${S.slice(0,3).map(m=>`<div><div class="lab">${m.n} <span class="dim">(${m.lo} to ${m.hi.toLowerCase()})</span></div><div class="faces">${[1,2,3,4,5].map(v=>`<button class="face" data-b="${m.k}" data-v="${v}" aria-label="${m.n} ${v} of 5" aria-pressed="${p.base[m.k]===v}">${faceSVG(v)}</button>`).join('')}</div></div>`).join('')}</div>`;
+ if(k==='remind')return b(4)+`<h2 class="ty">When should I remind you?</h2><p>Pick a moment with one quiet minute, every day.</p>
+  <div class="stepper"><button class="btn" data-tm="-30" aria-label="Earlier">-</button><span class="n" id="obtm">${p.remind||'OFF'}</span><button class="btn" data-tm="30" aria-label="Later">+</button></div>
+  <div class="sel">${RT.map(([t,l])=>`<button class="opt" data-rt="${t||'off'}" aria-pressed="${p.remind===t}">${t||'Off'}<small>${l}</small></button>`).join('')}</div>
+  <div style="text-align:center;margin-top:14px"><a class="btn" id="obcal" target="_blank" rel="noopener" href="${icsURL(p.remind)}"${p.remind?'':' hidden'}>Add to my calendar</a></div><p class="dim">Your calendar then reminds you every day at that time, and the reminder opens the app.</p>`;
+ if(k==='install')return b(5)+`<h2 class="ty">Put me on your home screen</h2><p>Then I open like a real app: full screen, with my own icon.</p>${installOl(PLAT)}<p class="dim">You can find this again under HELP.</p>`;
  return b(5)+`<h2 class="ty">What are you curious about?</h2><p>Pick as many as you like.</p><div class="sel">${GOALS.map(g=>`<button class="opt ck" data-goal="${g}" aria-pressed="${p.goals.includes(g)}">${g}</button>`).join('')}</div>`}
 function renderOnb(){
  const sc=screens(),s=sc[OB.i],n=sc.length,last=OB.i===n-1,p=OB.p;let body,next='Next';
  if(s.t==='wel'){const w=WEL[s.i];body=`<div class="art">${w.art()}</div><h2 class="ty">${w.h}</h2><p>${w.p}</p>`;if(OB.mode==='new'&&s.i===WEL.length-1)next='Set up my profile';if(OB.mode==='tour'&&last)next='Got it'}
  else if(s.t==='set'){body=setStep(s.k);if(OB.mode==='edit'&&last)next='Save changes'}
  else{body=`<div class="art">${buddySVG(p.shape,5)}</div><h2 class="ty">Setup complete, ${esc((p.name||'friend'))}!</h2><p>Your base profile is ready. Now the fun part: your first check-in. It takes about a minute.</p>`;next='Start check-in'}
- const label=s.t==='set'?`Profile ${SET.indexOf(s.k)+1}/${SET.length}`:s.t==='wel'?`Welcome ${s.i+1}/${WEL.length}`:'Ready';
+ const label=s.t==='set'?`Profile ${sets().indexOf(s.k)+1}/${sets().length}`:s.t==='wel'?`Welcome ${s.i+1}/${WEL.length}`:'Ready';
  const back=OB.i>0?'<button class="lnk" data-ob="back"><span class="kb">[Esc] </span>Back</button>':OB.mode!=='new'?'<button class="lnk" data-ob="close"><span class="kb">[Esc] </span>Close</button>':'<span></span>';
  const skip=OB.mode==='new'&&s.t==='wel'?'<button class="lnk" data-ob="skip">Skip intro</button>':'';
  $('#onbin').innerHTML=`<div class="obbar"><span>${OB.mode==='tour'?'TOUR.EXE':'SETUP.EXE'}</span><span>${label}</span></div><div class="obp"><div class="blk"><i style="width:${(OB.i/n*100).toFixed(0)}%"></i></div>${skip}</div><div class="obbody ${OB.dir<0?'in-l':'in-r'}">${body}</div><div class="obnav">${back}<button class="btn pri" data-ob="next"><span class="kb">[Enter] </span>${next}</button></div>`;
@@ -545,23 +565,27 @@ $('#onb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  else if(d.mv){p.act=+d.mv;pick()}
  else if(d.rh){p.rhythm=+d.rh;pick()}
  else if(d.b){p.base[d.b]=+d.v;pick();lv=p.base.mood}
+ else if(d.tm){const[h,m]=(p.remind||'20:00').split(':').map(Number),v=(h*60+m+(+d.tm)+1440)%1440;p.remind=pad(Math.floor(v/60))+':'+pad(v%60);updRem()}
+ else if(d.rt){p.remind=d.rt==='off'?'':d.rt;updRem()}
  else if(d.goal){const i=p.goals.indexOf(d.goal);if(i<0)p.goals.push(d.goal);else p.goals.splice(i,1);b.setAttribute('aria-pressed',i<0);lv=5}
  else return;
  const bud=$('#obbud');if(bud){bud.innerHTML=buddySVG(p.shape,lv);hop(bud)}});
+function updRem(){const p=OB.p;$('#obtm').textContent=p.remind||'OFF';document.querySelectorAll('[data-rt]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.rt==='off'?'':x.dataset.rt)===p.remind));const c=$('#obcal');c.hidden=!p.remind;if(p.remind)c.href=icsURL(p.remind)}
 $('#onb').addEventListener('input',e=>{if(OB&&e.target.id==='obname')OB.p.name=e.target.value});
 
 /* ---------- shell ---------- */
 async function saveProfile(p){PRO=p;if(booted)render();if(pdoc){try{await pdoc.set(p);return}catch(e){}}try{localStorage.setItem(LP,JSON.stringify(p))}catch(e){}}
 function streak(){let n=0;const d=parse(today());if(!E[key(d)])d.setDate(d.getDate()-1);while(E[key(d)]){n++;d.setDate(d.getDate()-1)}return n}
-function renderHead(){applyScheme(schemeName(PRO));const n=streak();$('#stk').textContent=n>1?`STREAK ${n}`:'';
+function updDue(){const n=streak(),due=PRO&&PRO.remind&&!E[today()]&&new Date().toTimeString().slice(0,5)>=PRO.remind;$('#stk').innerHTML=due?'<span class="cur0">CHECK-IN DUE</span>':n>1?`STREAK ${n}`:''}
+function renderHead(){applyScheme(schemeName(PRO));updDue();
  $('#path').textContent=`C:\\MIND\\${((PRO&&PRO.name)||'GUEST').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8)||'USER'}\\${cur.toUpperCase()}>`}
-function render(){renderHead();if(cur==='today')renderToday();else if(cur==='map')renderMap();else if(cur==='me')renderMe();else{const p=PRO||DEF;$('#hbud').innerHTML=buddySVG(p.shape,5);$('#hmap').innerHTML=miniMap([.8,.55,.3,.75,.45,.35,.7,.85,.6,.4,.3])}}
+function render(){renderHead();if(cur==='today')renderToday();else if(cur==='map')renderMap();else if(cur==='me')renderMe();else{const p=PRO||DEF;$('#hbud').innerHTML=buddySVG(p.shape,5);const hc=$('#h-cal');hc.href=icsURL(p.remind||'20:00');hc.textContent=`Add ${p.remind||'20:00'} reminder to calendar`;$('#hmap').innerHTML=miniMap([.8,.55,.3,.75,.45,.35,.7,.85,.6,.4,.3])}}
 const views=['today','map','me','help'];
 function route(){let v=location.hash.slice(1);if(!views.includes(v))v='today';cur=v;
  views.forEach(x=>{$('#v-'+x).hidden=x!==v;const a=document.querySelector(`nav a[data-v="${x}"]`);if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- render();scrollTo(0,0)}
+ render();scrollTo(0,0);if(goInst&&v==='help'){goInst=false;requestAnimationFrame(()=>{const w=$('#install');if(w)w.scrollIntoView()})}}
 addEventListener('hashchange',()=>{if(booted&&!OB)route()});
-setInterval(()=>{$('#clk').textContent=new Date().toTimeString().slice(0,8)},1000);
+setInterval(()=>{const t=new Date().toTimeString();$('#clk').textContent=t.slice(0,8);if(t.slice(6,8)==='00')updDue()},1000);
 
 $('#flow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!F)return;const a=b.dataset.act;
  if(b.dataset.v){const v=+b.dataset.v,s=F.step;if(s<S.length)F.a[S[s].k]=v;else F.t[F.items[s-S.length]]=v;
@@ -573,6 +597,7 @@ $('#flow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='cancel'){F.editing=false;renderToday()}
  if(a==='edit'){startFlow(true);dir=1;renderToday()}
  if(a==='finish')finish()});
+$('#tip').addEventListener('click',e=>{if(e.target.closest('[data-tipx]')){try{localStorage.setItem('mindmap.tip','1')}catch(er){}$('#tip').innerHTML=''}if(e.target.closest('[data-goinst]'))goInst=true});
 $('#flow').addEventListener('input',e=>{if(e.target.id==='note'&&F)F.note=e.target.value});
 $('#mapin').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.mp==='demo'){demo=sample();renderMap();scrollTo(0,0)}
@@ -602,7 +627,7 @@ addEventListener('keydown',e=>{
  else if((e.key==='e'||e.key==='E')&&E[today()]&&!F.editing){const ed=document.querySelector('#flow [data-act=edit]');if(ed)ed.click()}});
 
 /* ---------- boot sequence ---------- */
-let skipBoot=false,readyRes;const ready=new Promise(r=>readyRes=r);
+let goInst=false,skipBoot=false,readyRes;const ready=new Promise(r=>readyRes=r);
 $('#boot').addEventListener('click',()=>skipBoot=true);
 function boot(){if(booted)return;booted=true;readyRes()}
 function start(){$('#boot').hidden=true;document.body.classList.add('pwr');setTimeout(()=>document.body.classList.remove('pwr'),700);route();if(!PRO)openOnb('new')}
