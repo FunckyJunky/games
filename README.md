@@ -67,6 +67,26 @@ public/                 the website
                         adds it to that deck's playlist. Bottom bar Play/Next = auto mix (AM): plays A, crossfades to B's next
                         song S.fade+1 s before the end, then cues A's next, and so on; playlists alternate, then fall back to
                         the other list. Typing on the My songs tab filters it instead of searching YouTube.
+  feed/                 FEED (error.blue/feed, APPS tab, logo `feed`): endless YouTube like TikTok / Shorts, learned per user.
+                        1. NEW USER.EXE: a name + PIN (POST /api/feed/login, src/feed.js, table feed_users; a new name is claimed,
+                        a known one needs its PIN, 8 wrong PINs lock it 15 min). 2. Only a search bar (/api/yt/search?n=20).
+                        3. The video you open starts the feed: a turning 3D cube (#cube: prev / cur / next faces, drag up/down,
+                        wheel, arrow keys) with one YouTube player (#pw, controls=0) over the front face; #touch takes the
+                        gestures (tap = pause, double tap = like). Swipe sideways (or ▦, →) = NEXT16.EXE, a 3D wall of the next 16
+                        (#wall; tap one = play it next, REROLL = more noise + new searches). Taste engine (top of the script):
+                        titles cut into words (tokens, STOP list); leaving a video gives a signal (engagement: watch time and
+                        share, loops, skips under 2.5 / 6 s, +picked from the wall), learn() adds it to the words, channel and
+                        length bucket (all fade 1% per video); like +2.5, ✕ nope -3. Candidates (A.pool) come from
+                        /api/yt/next of each video you watch or like and from searches built from your strongest words and
+                        channels (interestQuery); score() = words + channel + how the video they came from did + seen in
+                        several lists + views + length you like + noise, minus same channel in a row; computeQueue() keeps
+                        max 2 per channel in the 16. Autoplay with sound refused: plays muted with "SOUND OFF · TAP HERE",
+                        then "TAP THE VIDEO ONCE" (the touch layer lets taps through). Videos that refuse to play elsewhere
+                        are skipped and kept in feed.bad. Profile (P: terms, chans, lenb, seen, likes, nope, hist, stats)
+                        in localStorage feed.prof, saved to PUT /api/feed/user 15 s after a change and when the page hides
+                        (newest wins); feed.sess = this feed's videos, feed.pool = candidates, feed.set = settings (video
+                        green/colour, length any/short/long, end auto/loop/next). USER.EXE (tap the name) shows the taste.
+                        window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
@@ -266,6 +286,8 @@ esp32/LogCube/          LOG-CUBE: double tap, hold 5 s = a log on the matrix's f
 esp32/NewsCube/         NEWS-CUBE: ERROR-CUBE that starts in the morning paper (see esp32/NewsCube/README.md, DAILY.md)
 src/index.js            server: scores, saves and multiplayer rooms (/api/*)
 src/funda.js            FUNDA WATCH: reads funda.nl (app API, website as fallback) and keeps every reading in the database
+src/yt.js               YouTube without a key: /api/yt/search (CROSSFADE, FEED) and /api/yt/next (FEED: the videos next to one)
+src/feed.js             FEED: user name + PIN and the taste profile (/api/feed/login, /api/feed/user)
 src/news.js             NEWS: /api/news/weather (Open-Meteo, compact, cached 20 min) for the cube's morning paper
 src/buren.js            FUNDA WATCH neighbours: houses within 150 m, building outlines, WOZ values
 tools/soundrooms.mjs    makes the radio track lists (runs before every deploy)

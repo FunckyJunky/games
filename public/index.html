@@ -1026,7 +1026,41 @@ function sceneMix(t, seg, quads) {
   for (const qd of quads) for (const q of qd.p) q[2] = -q[2];
   return { yaw: Math.sin(t * 0.25) * 0.22, pitch: -0.88, dist: 9.6, ty: 0.15 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix };
+function sceneFeed(t,seg,quads){
+  // FEED: the feed cube turns up one face every 1.8 s (a swipe), its front face with a play mark;
+  // beside it the wall of the next 16, one tile lit after the other
+  for(let i=-5;i<=5;i++)seg.push([[i*0.9,0,-2.6],[i*0.9,0,2.6]]);
+  const off=(t*0.8)%1;
+  for(let k=0;k<6;k++){const z=-2.6+(k+off)*0.9;if(z<=2.6)seg.push([[-4.5,0,z],[4.5,0,z]])}
+  const st=t/1.8,n=Math.floor(st),f=st-n,e=f<0.55?0:(f-0.55)/0.45,a=(n+e*e*(3-2*e))*Math.PI/2;
+  const C=[-1.75,1.6,0],h=1.2,ca=Math.cos(a),sa=Math.sin(a);
+  const R=(x,y,z)=>[C[0]+x,C[1]+y*ca-z*sa,C[2]+y*sa+z*ca];
+  const v=[];for(let i=0;i<8;i++)v.push(R(i&1?h:-h,i&2?h:-h,i&4?h:-h));
+  for(const [p,q] of [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]])seg.push([v[p],v[q]]);
+  // the four faces it turns through: a screen and a play mark on each (u = x, w = up on that face)
+  const faces=[(u,w,d)=>[u,w,-h-d],(u,w,d)=>[u,-h-d,-w],(u,w,d)=>[u,-w,h+d],(u,w,d)=>[u,h+d,w]];
+  let front=0,best=1e9;
+  faces.forEach((F,i)=>{const p=R(...F(0,0,0));if(p[2]<best){best=p[2];front=i}});
+  faces.forEach((F,i)=>{
+    const P2=(u,w)=>R(...F(u,w,0.02));
+    const s=[P2(-0.95,-0.6),P2(0.95,-0.6),P2(0.95,0.6),P2(-0.95,0.6)];
+    for(let k=0;k<4;k++)seg.push([s[k],s[(k+1)%4]]);
+    const tri=[P2(-0.25,0.32),P2(-0.25,-0.32),P2(0.33,0)];
+    if(i===front)quads.push({p:tri,alpha:0.9});else for(let k=0;k<3;k++)seg.push([tri[k],tri[(k+1)%3]]);
+    if(i===front)seg.push([P2(-0.95,-0.85),P2(-0.95+((t*0.5)%1)*1.9,-0.85)]);   // its progress bar
+  });
+  // the wall of 16, swinging in a little
+  const sw=0.35+Math.sin(t*0.7)*0.12,lit=Math.floor(t*2.6)%16;
+  const Wp=(x,y)=>{const p=rotY([x,y,0],sw);return [0.35+p[0],0.35+y,p[2]]};
+  const s0=0.62,gap=0.1;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const x0=c*(s0+gap),y0=(3-r)*(s0+gap),q=[Wp(x0,y0),Wp(x0+s0,y0),Wp(x0+s0,y0+s0*0.75),Wp(x0,y0+s0*0.75)];
+    if(r*4+c===lit)quads.push({p:q,alpha:0.85});
+    else for(let k=0;k<4;k++)seg.push([q[k],q[(k+1)%4]]);
+  }
+  return {yaw:Math.sin(t*0.3)*0.22-0.05,pitch:-0.3,dist:10.5,ty:1.5};
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
