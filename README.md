@@ -97,8 +97,9 @@ public/                 the website
                         (colour), scanlines, #snow (canvas: grain, VHS head-switching band at the bottom, tracking bands, static
                         while switching), hum bar, vignette, glass, flicker, power-on line. tvLoop also jitters and now and then
                         tears the picture. SETUP.EXE: Turned sideways Heavy / Light / Plain, Fisheye bend On / Off. The tube's
-                        box-shadow is the bezel; ERROR·VISION + LED and two knobs sit in the side margins when there is room
-                        (the iPhone's notch areas).
+                        box-shadow is the bezel; ERROR·VISION + LED sit in the left margin when there is room (the iPhone's
+                        notch area). PLAIN (body.tvPlain): no tube, no bezel, the player is sized so a 16:9 video covers the
+                        whole screen (Shorts are shown whole), the time slider along the bottom edge.
                         Time sliders (.prog: under the video, and #tvScrub along the bottom of the TV): drag = seek (seekTo every
                         280 ms while dragging, then for real on release), time bubble; on the TV the OSD shows ◄◄ REW / ►► FF.
                         EXPLORE (◈ EXP in the search bar, #exp): TOPICS = 17 subjects > topics > things (+ FOR YOU from your top

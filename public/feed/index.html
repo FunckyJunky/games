@@ -295,9 +295,11 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 .deco .brand{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;color:#7d8a80;text-shadow:0 1px 0 #000}
 .deco .led{width:8px;height:8px;border-radius:50%;background:#39ff7a;box-shadow:0 0 8px 2px rgba(57,255,122,.8)}
 .deco .led.off{background:#ff5b4b;box-shadow:0 0 8px 2px rgba(255,91,75,.7)}
-.deco .knob{width:30px;height:30px;border-radius:50%;background:repeating-conic-gradient(#2a2f2b 0 8deg,#161a17 8deg 16deg);box-shadow:0 2px 0 #000,inset 0 0 0 3px #0c0e0d,0 0 0 1px #303631;position:relative}
-.deco .knob::after{content:"";position:absolute;left:50%;top:3px;width:2px;height:9px;margin-left:-1px;background:#8a958d}
-.deco small{font-size:11px;margin-top:-8px}
+/* PLAIN: the video fills the whole screen, no tube, no bezel */
+.tvPlain .tube{border-radius:0;box-shadow:none}
+.tvPlain .deco{display:none!important}
+.tvPlain .face .th{height:100%;aspect-ratio:auto;object-fit:cover}
+.tvPlain #pw{background:#000}
 .tv #banner{background:transparent;color:#fff;box-shadow:none;text-shadow:0 0 8px #000,-1.5px 0 rgba(255,40,60,.75),1.5px 0 rgba(40,200,255,.75);font-size:clamp(20px,5.5vmin,34px);animation:blink 1.2s steps(1) infinite}
 .tv.green #banner{color:var(--fg);text-shadow:0 0 8px var(--glow)}
 /* the picture itself: VHS colour or green phosphor */
@@ -379,7 +381,6 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
       <div class="glass"></div><div class="flick"></div><div class="power" id="power"></div>
     </div>
     <div class="deco l" id="decoL"><span class="brand">ERROR·VISION</span><i class="led" id="led"></i></div>
-    <div class="deco r" id="decoR"><b class="knob"></b><small>CH</small><b class="knob" style="transform:rotate(130deg)"></b><small>VOL</small></div>
   </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crtBend" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
     <feImage id="bendMap" result="map" preserveAspectRatio="none" x="0" y="0" width="100" height="100"/>
@@ -768,7 +769,8 @@ function layout(){
   const st=ev('--st'),sb=ev('--sb'),sl=ev('--sl'),sr=ev('--sr'),top=32+st;
   const port=w/h<0.85,cv=curV(),wasTV=tv;
   tv=mode==='feed'&&((coarse.matches&&w>h)||deskTV);tvClass();
-  if(tv){const b=Math.round(Math.max(8,Math.min(w,h)*(coarse.matches?0.03:0.045)));R={x:sl+b,y:st+b,w:w-sl-sr-2*b,h:h-st-sb-2*b}}
+  if(tv&&S.tvfx==='off')R={x:0,y:0,w,h};
+  else if(tv){const b=Math.round(Math.max(8,Math.min(w,h)*(coarse.matches?0.03:0.045)));R={x:sl+b,y:st+b,w:w-sl-sr-2*b,h:h-st-sb-2*b}}
   else if(port)R={x:0,y:top,w,h:h-top};
   else{
     const ar=cv&&cv.short?9/16:16/9,room=h-top-16;
@@ -1171,17 +1173,22 @@ const UA=navigator.userAgent;
 const bendOK=/Chrome\/\d/.test(UA)&&!/iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(UA)&&!!(window.CSS&&CSS.supports&&CSS.supports('backdrop-filter','url(#a)'));
 function tvClass(){
   const b=document.body.classList,on=tv&&S.tvfx!=='off';
-  b.toggle('tv',tv);b.toggle('fxH',on&&S.tvfx==='heavy');b.toggle('fxL',on&&S.tvfx==='light');b.toggle('bendOn',on&&bendOK&&S.bend!=='off');
+  b.toggle('tv',tv);b.toggle('tvPlain',tv&&S.tvfx==='off');b.toggle('fxH',on&&S.tvfx==='heavy');b.toggle('fxL',on&&S.tvfx==='light');b.toggle('bendOn',on&&bendOK&&S.bend!=='off');
 }
 function tvLayout(w,h,sl,sr,st,sb){
   px($('#tube'),V);
   const cv=$('#snow'),H=Math.max(60,Math.round(320*V.h/V.w));if(cv.height!==H){cv.width=320;cv.height=H}
   const ml=V.x,mr=w-(V.x+V.w);
   Object.assign($('#tvScrub').style,{left:Math.round(V.x+V.w*0.08)+'px',width:Math.round(V.w*0.84)+'px',bottom:Math.round(h-(V.y+V.h)+V.h*0.025)+'px'});
-  const dl=$('#decoL'),dr=$('#decoR');
-  dl.classList.toggle('on',ml>=34);dr.classList.toggle('on',mr>=34);
+  const dl=$('#decoL');
+  dl.classList.toggle('on',ml>=34);
   Object.assign(dl.style,{left:Math.max(0,ml-sl)/2+sl-17+'px',width:'34px',top:V.y+'px',height:V.h+'px'});
-  Object.assign(dr.style,{left:V.x+V.w+Math.max(0,mr-sr)/2-17+'px',width:'34px',top:V.y+'px',height:V.h+'px'});
+  if(S.tvfx==='off'){
+    // PLAIN: the player is made big enough that a 16:9 video covers the whole screen (Shorts are shown whole)
+    const cv2=curV(),sc=cv2&&cv2.short?Math.min(w/9,h/16):Math.max(w/16,h/9),vw=Math.round(cv2&&cv2.short?9*sc:16*sc),vh=Math.round(cv2&&cv2.short?16*sc:9*sc);
+    px($('#pw'),{x:Math.round((w-vw)/2),y:Math.round((h-vh)/2),w:vw,h:vh});
+    Object.assign($('#tvScrub').style,{left:Math.round(sl+20)+'px',width:Math.round(w-sl-sr-40)+'px',bottom:Math.round(sb+6)+'px'});
+  }
   // the fisheye map: every pixel says where to look in the picture behind (R = across, G = down)
   const k=S.tvfx==='light'?0.1:0.22,key=V.w+'x'+V.h+'x'+k;
   if(bendOK&&bendKey!==key){
@@ -1550,7 +1557,7 @@ function renderMe(){
       opt('Length','len',[['any','Any'],['short','Under 4 min'],['long','Longer']])+
       opt('At the end','end',[['auto','Auto'],['loop','Loop'],['next','Next']])+
       '<p class="note">Auto loops videos up to 1:30 (like Shorts) and goes on to the next one after longer ones.</p>'+
-      opt('Turned sideways (TV)','tvfx',[['heavy','Heavy'],['light','Light'],['off','Plain']])+
+      opt('Turned sideways (TV)','tvfx',[['heavy','Heavy'],['light','Light'],['off','Plain (full screen)']])+
       opt('Fisheye bend','bend',[['on','On'],['off','Off']])+
       '<p class="note">Turn your phone sideways and the feed becomes an old tube TV: no buttons, swipe up/down = next channel. '+
       (bendOK?'The fisheye really bends the video in this browser.':'This browser can\'t bend a YouTube video, so the tube is shaped with overscan, soft lens edges and glass instead.')+
@@ -1566,7 +1573,7 @@ $('#meBody').addEventListener('click',e=>{
   if(b.dataset.k){
     S[b.dataset.k]=b.dataset.v;saveSet();
     if(b.dataset.k==='tint')document.body.classList.toggle('green',S.tint!=='color');
-    if(b.dataset.k==='tvfx'||b.dataset.k==='bend'){bendKey='';tvClass()}
+    if(b.dataset.k==='tvfx'||b.dataset.k==='bend'){bendKey='';tvClass();if(mode==='feed')layout()}
     if(b.dataset.k==='len'){A.qDone.clear();refresh();refill(true)}
     renderMe();return;
   }
