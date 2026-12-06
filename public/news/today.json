@@ -1,33 +1,47 @@
 {
   "v": 1,
-  "date": "2026-12-05",
-  "made": "2026-12-05T05:40+01:00",
+  "date": "2026-12-06",
+  "made": "2026-12-06T05:40+01:00",
   "lang": "en",
   "place": {
     "name": "Mühlenfließ",
     "lat": 52.149,
     "lon": 12.846
   },
-  "hello": "Air shield for Ukraine, KLM cuts and Sinterklaas!",
+  "hello": "Strikes on Kaniv, Gambia votes, gift cards stuck.",
   "news": [
     {
-      "id": "ua-air-shield",
+      "id": "ua-kaniv",
       "cat": "UKRAINE",
-      "icon": "money",
-      "teaser": "Europe is paying for a new shield over Ukraine's skies. Who builds it?",
-      "headline": "EU pays for new air defence for Ukraine",
-      "summary": "The European Commission announced 1.8 billion euros for Ukraine to buy air defence systems. The money goes to the SAMP/T system, which was developed by France and Italy, including a newer version made to stop ballistic missiles. It comes from a large European Union loan to Ukraine agreed earlier this year. The news came as Russian missiles again struck Kyiv on Friday evening.",
-      "source": "Kyiv Independent",
+      "icon": "rocket",
+      "teaser": "A long night of drones and missiles. Can you tell what's true?",
+      "headline": "Russian strikes hit Kyiv and Kaniv dam",
+      "summary": "Russia attacked Ukraine overnight into Saturday with 123 drones and 25 cruise missiles. Ballistic missiles hit Kyiv and the dam at Kaniv, on the Dnipro river. At least four people were killed. Ukraine says it downed all cruise missiles, and President Zelensky asked allies for more Patriot missiles. Russia said it hit military and transport sites.",
+      "source": "Al Jazeera, Euronews",
       "game": {
-        "type": "quiz",
-        "q": "Which two countries developed the SAMP/T system?",
-        "options": [
-          "France and Italy",
-          "Germany and Poland",
-          "Spain and Sweden",
-          "Norway and Finland"
-        ],
-        "answer": 0
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Russia sent more drones than cruise missiles in this attack.",
+            "t": true,
+            "why": "123 drones and 25 cruise missiles."
+          },
+          {
+            "s": "Ukraine says some of the cruise missiles got through.",
+            "t": false,
+            "why": "Ukraine says it shot down all 25 cruise missiles."
+          },
+          {
+            "s": "Zelensky asked allies for more Patriot missiles.",
+            "t": true,
+            "why": "He wants them to stop ballistic missiles."
+          },
+          {
+            "s": "Russia said it was aiming at homes in Kyiv.",
+            "t": false,
+            "why": "Russia said it hit military and transport sites."
+          }
+        ]
       },
       "map": {
         "focus": [
@@ -40,154 +54,158 @@
             "Kyiv"
           ],
           [
-            50.85,
-            4.35,
-            "Brussels"
+            49.75,
+            31.46,
+            "Kaniv"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/ua-air-shield.pic"
+      "pic": "/news/days/2026-12-06/ua-kaniv.pic"
     },
     {
-      "id": "ua-shadow-fleet",
+      "id": "ua-talks",
       "cat": "UKRAINE",
-      "icon": "ship",
-      "teaser": "Old tankers, secret cargo, and a meeting in Paris. Sort fact from fiction!",
-      "headline": "Allies plan more checks on Russia's tanker fleet",
-      "summary": "France and more than a dozen partner countries agreed in Paris to step up checks on Russia's so-called shadow fleet. These are older tankers that carry Russian oil around Western sanctions. The countries want more boardings, inspections and insurance checks at sea. France also proposed new limits on services that help Russian fuel reach Europe.",
-      "source": "Monitor the Situation",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "The meeting about the shadow fleet was held in Paris.",
-            "t": true
-          },
-          {
-            "s": "The shadow fleet is made up of fishing boats.",
-            "t": false,
-            "why": "It is mostly older oil tankers."
-          },
-          {
-            "s": "The countries want more inspections of ships at sea.",
-            "t": true
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "FRA",
-          "RUS"
-        ],
-        "mark": [
-          [
-            48.86,
-            2.35,
-            "Paris"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/ua-shadow-fleet.pic"
-    },
-    {
-      "id": "mercosur-red-line",
-      "cat": "WORLD",
-      "icon": "globe",
-      "teaser": "A trade club in South America is arguing. Where did they meet?",
-      "headline": "Lula warns trade partners of a red line",
-      "summary": "At a summit of the South American trade group Mercosur, Brazil's president Lula said a red line is being crossed. He was upset that Argentina and Uruguay are making their own trade deals with other countries, while the group's rules say members negotiate together. Lula said Brazil would then go its own way too. Argentina now takes over the group's rotating presidency.",
-      "source": "Euronews",
+      "icon": "peace",
+      "teaser": "Ukraine and its friends want to talk peace with Russia. Who is on the team?",
+      "headline": "Allies urge Russia to set a date for talks",
+      "summary": "Ukraine and its European allies say they are ready for peace talks with Russia. After a video meeting on Friday, they asked Moscow to agree on a date. The group includes the European Union, NATO, France, Germany, Italy, Poland and the United Kingdom. American envoys Steve Witkoff and Jared Kushner joined too. No date has been set yet.",
+      "source": "Kyiv Independent, h.ua",
       "game": {
         "type": "quiz",
-        "q": "In which city was the Mercosur summit held?",
+        "q": "Which country was NOT named as part of Friday's meeting?",
         "options": [
-          "Buenos Aires",
-          "Montevideo",
-          "Brasilia",
-          "Asuncion"
+          "Poland",
+          "Spain",
+          "Italy",
+          "France"
         ],
         "answer": 1
       },
       "map": {
         "focus": [
-          "URY",
-          "BRA",
-          "ARG",
-          "PRY"
+          "UKR"
         ],
         "mark": [
           [
-            -34.9,
-            -56.16,
-            "Montevideo"
+            50.45,
+            30.52,
+            "Kyiv"
+          ],
+          [
+            55.76,
+            37.62,
+            "Moscow"
+          ],
+          [
+            50.85,
+            4.35,
+            "Brussels"
+          ]
+        ],
+        "pad": 1.15
+      },
+      "pic": "/news/days/2026-12-06/ua-talks.pic"
+    },
+    {
+      "id": "w-pakmine",
+      "cat": "WORLD",
+      "icon": "people",
+      "teaser": "Armed men stormed a camp at a giant mine. Do you know what it is for?",
+      "headline": "Eight hostages killed in Pakistan mine attack",
+      "summary": "Armed men attacked a camp at the Reko Diq copper and gold mine in south-west Pakistan on Saturday. Eight hostages died: five Pakistanis, two South Africans and one Australian. Pakistan says all seven attackers and one soldier were killed, and most foreign workers were rescued. A separatist group said it carried out the attack.",
+      "source": "AP, RTÉ, Al Jazeera",
+      "game": {
+        "type": "quiz",
+        "q": "What does the Reko Diq project in Pakistan want to dig up?",
+        "options": [
+          "Copper and gold",
+          "Coal and iron",
+          "Diamonds",
+          "Salt"
+        ],
+        "answer": 0
+      },
+      "map": {
+        "focus": [
+          "PAK"
+        ],
+        "mark": [
+          [
+            29.1,
+            62.1,
+            "Reko Diq"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/mercosur-red-line.pic"
+      "pic": "/news/days/2026-12-06/w-pakmine.pic"
     },
     {
-      "id": "gaza-winter",
+      "id": "w-gambia",
       "cat": "WORLD",
-      "icon": "water",
-      "teaser": "Storms and rain are hitting tent camps. What is the UN asking for?",
-      "headline": "Winter storms hit Gaza's tent camps",
-      "summary": "United Nations chief Antonio Guterres urged Israel to ease limits on aid going into Gaza. Winter storms and heavy rain have flooded thousands of tents where people who lost their homes now live. Israeli officials say rebuilding is stuck because Hamas refuses to give up its weapons.",
-      "source": "Euronews, RTE",
+      "icon": "vote",
+      "teaser": "The Gambia picked a president. How crowded was the ballot?",
+      "headline": "Gambia votes, Barrow ahead in early count",
+      "summary": "The Gambia held a presidential election on Saturday. Seven candidates took part, and President Adama Barrow is hoping for a third term. Early results from 4 of the 53 voting districts put him ahead of Ousainou Darboe. More than 1.14 million people were registered to vote. Official results are expected on Sunday.",
+      "source": "Al Jazeera, Gambiaj.com",
+      "game": {
+        "type": "guess",
+        "q": "How many candidates were on the ballot in The Gambia?",
+        "min": 2,
+        "max": 15,
+        "answer": 7,
+        "unit": "candidates",
+        "step": 1
+      },
+      "map": {
+        "focus": [
+          "GMB"
+        ],
+        "mark": [
+          [
+            13.45,
+            -16.58,
+            "Banjul"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-gambia.pic"
+    },
+    {
+      "id": "w-venezuela",
+      "cat": "WORLD",
+      "icon": "flag",
+      "teaser": "Stones flew at an opposition convoy on a church trip. Was anyone hurt?",
+      "headline": "Stones thrown at Machado convoy in Venezuela",
+      "summary": "Government supporters threw stones at the convoy of Venezuelan opposition leader María Corina Machado on Saturday. Nobody was hurt, but journalists' cars were damaged. Machado was leading hundreds of people on a pilgrimage to a church in Guanare. Interim President Delcy Rodríguez called for calm. Machado wants a presidential election in July 2027.",
+      "source": "RTÉ",
       "game": {
         "type": "truefalse",
         "statements": [
           {
-            "s": "The UN chief asked for fewer limits on aid to Gaza.",
-            "t": true
+            "s": "Machado's convoy was attacked on the way to a church.",
+            "t": true,
+            "why": "She led a pilgrimage to a basilica in the town of Guanare."
           },
           {
-            "s": "The tent camps are suffering from a heatwave.",
+            "s": "Several people were badly hurt in the attack.",
             "t": false,
-            "why": "Winter storms and heavy rain are flooding them."
+            "why": "Nobody was hurt, but cars of journalists were damaged."
           },
           {
-            "s": "Many people in Gaza live in tents.",
-            "t": true
+            "s": "Interim President Delcy Rodríguez called for calm.",
+            "t": true,
+            "why": "She asked both sides to stop political violence."
+          },
+          {
+            "s": "Machado wants a presidential election in July 2027.",
+            "t": true,
+            "why": "Rodríguez says there will be a vote, but has set no date."
           }
         ]
       },
       "map": {
         "focus": [
-          "PSX",
-          "ISR"
-        ],
-        "mark": [
-          [
-            31.34,
-            34.3,
-            "Khan Younis"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/gaza-winter.pic"
-    },
-    {
-      "id": "venezuela-return",
-      "cat": "WORLD",
-      "icon": "plane",
-      "teaser": "Two years away, now heading home. Put his story in order!",
-      "headline": "Venezuelan opposition figure returns home",
-      "summary": "Edmundo Gonzalez, who ran against Nicolas Maduro in the 2024 election, is returning to Venezuela after about two years in exile in Spain. He left after a warrant for his arrest was issued. He plans to join a Catholic pilgrimage in the town of Guanare. He says freeing political prisoners must be part of any change in the country.",
-      "source": "RTE, Latin Times",
-      "game": {
-        "type": "order",
-        "q": "Put his story in the right order.",
-        "items": [
-          "Arrest warrant issued",
-          "Leaves for Spain",
-          "Announces his return",
-          "Flies home"
-        ]
-      },
-      "map": {
-        "focus": [
-          "VEN",
-          "ESP"
+          "VEN"
         ],
         "mark": [
           [
@@ -196,104 +214,110 @@
             "Guanare"
           ],
           [
-            40.42,
-            -3.7,
-            "Madrid"
+            10.49,
+            -66.88,
+            "Caracas"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/venezuela-return.pic"
+      "pic": "/news/days/2026-12-06/w-venezuela.pic"
     },
     {
-      "id": "rome-drones",
+      "id": "w-azores",
       "cat": "WORLD",
-      "icon": "health",
-      "teaser": "A night flight over Rome with a very special cargo. Can you spell it?",
-      "headline": "Drones fly a cornea between Rome hospitals",
-      "summary": "For the first time, drones carried medicines, blood samples and a cornea between two big hospitals in Rome. The test flights took place at night, while hospital staff watched from a control room. The region of Lazio says faster and more predictable deliveries help transplant teams. It will study the results before using drones more often.",
-      "source": "Euronews",
+      "icon": "water",
+      "teaser": "Floodwater swept cars away on an Atlantic island. Which islands?",
+      "headline": "Flash floods hit Portugal's Azores islands",
+      "summary": "Heavy rain overnight caused flash floods on São Miguel, the biggest island of Portugal's Azores. At least five people were hurt and dozens had to leave their homes. The water swept away cars, which piled up and blocked the flow. About 20 more people needed help, mostly because they got too cold. The worst-hit area was Lagoa.",
+      "source": "Al Jazeera",
       "game": {
         "type": "scramble",
-        "q": "Which clear part of the eye did a drone carry?",
-        "word": "CORNEA"
+        "q": "Portuguese islands in the Atlantic Ocean, hit by floods",
+        "word": "AZORES"
       },
       "map": {
         "focus": [
-          "ITA"
+          "PRT"
         ],
         "mark": [
           [
-            41.9,
-            12.5,
-            "Rome"
+            37.745,
+            -25.575,
+            "Lagoa"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/rome-drones.pic"
+      "pic": "/news/days/2026-12-06/w-azores.pic"
     },
     {
-      "id": "renewables-coal",
+      "id": "w-unesco",
       "cat": "WORLD",
-      "icon": "energy",
-      "teaser": "Something happened to the world's power for the first time in over a century!",
-      "headline": "Clean power overtakes coal worldwide",
-      "summary": "Renewable energy made more of the world's electricity than coal in 2025, for the first time in more than a century. New figures from the energy think tank Ember show renewables at nearly 34 percent and coal at about 33 percent. Almost nine in ten new power plants built last year were renewable. China and India are leading the growth.",
-      "source": "Euronews, Ember",
+      "icon": "music",
+      "teaser": "A hat and a street game joined a famous world list. Sort the numbers!",
+      "headline": "UNESCO adds 60 traditions to world list",
+      "summary": "A UNESCO meeting in Xiamen, China, added 60 living traditions to its world heritage lists. New entries include Chinese cooking, road tennis from Barbados and the jota dance from Spain. They come from 48 countries, and 12 are from Africa. The lists now hold 903 traditions from 161 countries.",
+      "source": "Kazinform, Travel Tomorrow",
       "game": {
-        "type": "catch",
-        "q": "Catch the renewable energy! Let the rest fall.",
-        "good": [
-          "SUN",
-          "WIND",
-          "WATER",
-          "WAVES",
-          "TIDES",
-          "SOLAR"
-        ],
-        "bad": [
-          "COAL",
-          "OIL",
-          "GAS",
-          "PEAT"
-        ],
-        "secs": 20
+        "type": "order",
+        "q": "Sort these UNESCO numbers from biggest to smallest",
+        "items": [
+          "All traditions listed",
+          "Countries on the lists",
+          "New traditions",
+          "Countries adding new",
+          "New ones from Africa"
+        ]
       },
       "map": {
         "focus": [
-          "CHN",
-          "IND"
+          "CHN"
         ],
         "mark": [
           [
-            39.9,
-            116.4,
-            "Beijing"
-          ],
-          [
-            28.61,
-            77.21,
-            "New Delhi"
+            24.48,
+            118.09,
+            "Xiamen"
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/renewables-coal.pic"
+      "pic": "/news/days/2026-12-06/w-unesco.pic"
     },
     {
-      "id": "klm-cancels",
+      "id": "nl-greengas",
       "cat": "NETHERLANDS",
-      "icon": "plane",
-      "teaser": "Some Christmas trips just got harder. How many flights are gone?",
-      "headline": "KLM cancels long flights before Christmas",
-      "summary": "KLM is cancelling 92 long-distance flights in the second half of December: 46 departures and 46 arrivals. The airline does not have enough planes, because some are damaged and spare parts are scarce. KLM says passengers have been contacted and rebooked. It picked routes with several flights a day, so travellers can switch more easily.",
-      "source": "NL Times, ANP",
+      "icon": "energy",
+      "teaser": "A new law could change your gas bill. How much extra per year? Guess!",
+      "headline": "Fight over green gas law ahead of vote",
+      "summary": "Energy companies Essent and Greenchoice and the Consumers' Association want parliament to reject a new green gas law. From 2027 suppliers would have to buy a growing share of green gas, which costs more than normal gas. Essent says households could pay up to 150 euros more a year by 2031. A vote is due on Tuesday.",
+      "source": "NL Times",
       "game": {
         "type": "guess",
-        "q": "How many long-distance flights did KLM cancel?",
+        "q": "By 2031, how many euros more a year could a household pay, says Essent?",
         "min": 0,
-        "max": 200,
-        "answer": 92,
-        "unit": "flights",
-        "step": 1
+        "max": 500,
+        "answer": 150,
+        "unit": "euros",
+        "step": 10
+      },
+      "pic": "/news/days/2026-12-06/nl-greengas.pic"
+    },
+    {
+      "id": "nl-klm",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "Some holiday trips just got cancelled. Do you know why?",
+      "headline": "KLM scraps 92 long flights before Christmas",
+      "summary": "KLM is cancelling 92 long-distance flights in the second half of December. The airline has too few planes, because some are damaged and spare parts are hard to get. Half are departures and half are arrivals. KLM says it has contacted travellers and found them other flights. Some may get up to 600 euros in compensation.",
+      "source": "NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "Why is KLM cancelling the 92 flights?",
+        "options": [
+          "Not enough planes",
+          "A pilot strike",
+          "Snow at Schiphol"
+        ],
+        "answer": 0
       },
       "map": {
         "focus": [
@@ -307,84 +331,191 @@
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/klm-cancels.pic"
+      "pic": "/news/days/2026-12-06/nl-klm.pic"
     },
     {
-      "id": "dutch-ai",
-      "cat": "NETHERLANDS",
-      "icon": "chip",
-      "teaser": "Do you chat with a computer? So do lots of Dutch people. How many?",
-      "headline": "More than half of the Dutch now use AI",
-      "summary": "More than half of all Dutch people aged 12 and over used artificial intelligence in the past three months, Statistics Netherlands says. That is 54 percent, up from 41 percent a year ago. Young adults use it most: about eight in ten. Use among people over 65 more than doubled, and most people who don't use it say they simply don't need it.",
-      "source": "NL Times, CBS",
-      "game": {
-        "type": "guess",
-        "q": "What share of Dutch people (12+) used AI recently?",
-        "min": 0,
-        "max": 100,
-        "answer": 54,
-        "unit": "%",
-        "step": 1
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.08,
-            4.31,
-            "The Hague"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/dutch-ai.pic"
-    },
-    {
-      "id": "sint-weather",
-      "cat": "NETHERLANDS",
-      "icon": "snow",
-      "teaser": "Tonight is a big night for Dutch children. What will they unwrap?",
-      "headline": "Dry and cold for Sinterklaas evening",
-      "summary": "Tonight is Sinterklaas evening in the Netherlands, when many families swap presents and funny poems. The weather should stay dry, but it will be cold, so put on a warm coat to look for the mysterious gift sack at the door. This weekend is also the start of Hanukkah, the Jewish festival of lights, which began on Friday evening.",
-      "source": "NL Times",
-      "game": {
-        "type": "scramble",
-        "q": "What do families swap on Sinterklaas evening?",
-        "word": "PRESENTS"
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.1,
-            5.18,
-            "De Bilt"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/sint-weather.pic"
-    },
-    {
-      "id": "district-heating",
+      "id": "nl-bnb",
       "cat": "NETHERLANDS",
       "icon": "house",
-      "teaser": "Heat from pipes under the street is getting pricier. How many homes are affected?",
-      "headline": "District heating may cost far more in 2027",
-      "summary": "The energy watchdog ACM set the highest prices that district heating companies may charge in 2027. An average home could pay up to 534 euros more, nearly 29 percent extra. About 700,000 households use this kind of heating and cannot switch supplier. The main reason is higher gas prices. Companies are allowed to charge less than the maximum.",
-      "source": "NL Times, ANP",
+      "teaser": "Amsterdam wanted fewer B&Bs. Then a judge spoke. True or false?",
+      "headline": "Court overturns Amsterdam's limit on B&Bs",
+      "summary": "A court has told Amsterdam to drop its limit on homes used as B&Bs. In 2024 the city cut the number of B&B permits by 30 per cent, but the judge said it did not explain the cut well enough. For now, residents can apply for permits again. Stricter rules for each neighbourhood are still planned from July 2028.",
+      "source": "DutchNews",
       "game": {
-        "type": "quiz",
-        "q": "About how many Dutch homes use district heating?",
-        "options": [
-          "7,000",
-          "70,000",
-          "700,000",
-          "7 million"
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "A court told Amsterdam to lift its limit on B&Bs.",
+            "t": true,
+            "why": "The judge said the city did not explain the cap well enough."
+          },
+          {
+            "s": "In 2024 Amsterdam cut the number of B&B permits by 30 per cent.",
+            "t": true,
+            "why": "That cut is the one the court has now scrapped."
+          },
+          {
+            "s": "The court banned all B&Bs in Amsterdam.",
+            "t": false,
+            "why": "No: it removed a limit, so more B&Bs may open again."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
         ],
-        "answer": 2
+        "mark": [
+          [
+            52.37,
+            4.9,
+            "Amsterdam"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-bnb.pic"
+    },
+    {
+      "id": "nl-alert",
+      "cat": "NETHERLANDS",
+      "icon": "bolt",
+      "teaser": "On Monday at noon, millions of pockets will make noise. Why?",
+      "headline": "Phones will sound a test alarm on Monday",
+      "summary": "On Monday 7 December around noon, phones across the Netherlands will get a test NL-Alert. They will make a loud alarm sound, but nothing is wrong. The message says it is only a test, so you do not need to do anything. The system is tested twice a year, in June and December. Phones on silent or switched off stay quiet.",
+      "source": "Daily Dutch News, NL-Alert",
+      "game": {
+        "type": "scramble",
+        "q": "What will beep loudly on Monday at noon?",
+        "word": "PHONE"
+      },
+      "pic": "/news/days/2026-12-06/nl-alert.pic"
+    },
+    {
+      "id": "nl-bolsward",
+      "cat": "NETHERLANDS",
+      "icon": "law",
+      "teaser": "A tip led police to a house in Friesland. True or false?",
+      "headline": "Explosives found in a house in Bolsward",
+      "summary": "Police found heavy explosives in a house on the Nieuwmarkt in Bolsward, Friesland, after a tip. At first they thought it was heavy fireworks. People from eight nearby buildings had to leave for a few hours. Bomb experts took the material away to destroy it safely. No one has been arrested yet.",
+      "source": "NL Times, Omrop Fryslân",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Police went to the house after getting a tip.",
+            "t": true,
+            "why": "Someone said heavy fireworks were kept there."
+          },
+          {
+            "s": "People from eight nearby buildings had to leave.",
+            "t": true,
+            "why": "They waited in a cultural centre close by."
+          },
+          {
+            "s": "Several people were arrested on the spot.",
+            "t": false,
+            "why": "No arrests yet, but police say they may follow."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            53.06,
+            5.53,
+            "Bolsward"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-bolsward.pic"
+    },
+    {
+      "id": "nl-weather",
+      "cat": "NETHERLANDS",
+      "icon": "ice",
+      "teaser": "Sunny and warm? Or something else? Catch the right weather words!",
+      "headline": "Cold, dry Sinterklaas and a grey Sunday",
+      "summary": "Forecasters expected a cold and mostly dry pakjesavond on Saturday. Overnight it could freeze near the German border. Sunday stays cloudy and mostly dry, with highs of 3 to 6 degrees, and South Limburg is coldest. Monday and Tuesday may start with thick fog, and rain comes in from the North Sea on Wednesday.",
+      "source": "NL Times, Weeronline",
+      "game": {
+        "type": "catch",
+        "q": "Catch the words that fit this weekend's weather!",
+        "good": [
+          "COLD",
+          "CLOUDY",
+          "DRY",
+          "GREY",
+          "FOG",
+          "FROST",
+          "DRIZZLE",
+          "WINTER"
+        ],
+        "bad": [
+          "HEATWAVE",
+          "SUNBURN",
+          "TROPICAL",
+          "BEACH",
+          "DROUGHT"
+        ],
+        "secs": 22
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            50.85,
+            5.69,
+            "Maastricht"
+          ],
+          [
+            53.38,
+            5.3,
+            "Wadden Islands"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-weather.pic"
+    },
+    {
+      "id": "nl-sint",
+      "cat": "NETHERLANDS",
+      "icon": "people",
+      "teaser": "Did you get presents last night? Fewer Dutch people do. Guess how many!",
+      "headline": "Fewer Dutch people celebrate Sinterklaas",
+      "summary": "Saturday was pakjesavond, the evening when Sinterklaas brings presents. A survey by the bank ABN AMRO found that 44 per cent of Dutch people celebrate it this year, down from 52 per cent three years ago. It is still popular with young families. Christmas remains the biggest holiday, with about 78 per cent.",
+      "source": "DutchNews, NOS",
+      "game": {
+        "type": "guess",
+        "q": "What share of Dutch people celebrate Sinterklaas this year?",
+        "min": 0,
+        "max": 100,
+        "answer": 44,
+        "unit": "per cent",
+        "step": 1
+      },
+      "pic": "/news/days/2026-12-06/nl-sint.pic"
+    },
+    {
+      "id": "nl-royals",
+      "cat": "NETHERLANDS",
+      "icon": "nl",
+      "teaser": "The royals posed for new photos. Who is oldest? Put them in order!",
+      "headline": "New official photos of the Dutch royals",
+      "summary": "The Dutch royal family has released new official portraits. King Willem-Alexander, Queen Máxima and their three daughters posed at Noordeinde Palace in The Hague. Crown Princess Amalia turns 23 on Monday, Princess Alexia is 21 and Princess Ariane is 19. Princess Beatrix, who is 88, was not in the new photos.",
+      "source": "DutchNews, RVD",
+      "game": {
+        "type": "order",
+        "q": "Put the three princesses in order, from oldest to youngest.",
+        "items": [
+          "Amalia",
+          "Alexia",
+          "Ariane"
+        ]
       },
       "map": {
         "focus": [
@@ -398,296 +529,91 @@
           ]
         ]
       },
-      "pic": "/news/days/2026-12-05/district-heating.pic"
+      "pic": "/news/days/2026-12-06/nl-royals.pic"
     },
     {
-      "id": "amsterdam-bnb",
-      "cat": "NETHERLANDS",
-      "icon": "building",
-      "teaser": "A judge has a surprise for Amsterdam's bed and breakfasts. True or false?",
-      "headline": "Court says Amsterdam must allow more B&Bs",
-      "summary": "A court in Amsterdam overturned the city's decision to cut the number of bed and breakfast permits per neighbourhood by 30 percent. The judges said the city had not shown that its older rules were failing. A study that was supposed to prove it was never done. The city now has to go back to the old limits, but it plans a new attempt in 2028.",
-      "source": "NL Times, AT5",
+      "id": "t-quantum",
+      "cat": "TECH",
+      "icon": "tech",
+      "teaser": "Tomorrow's computers could crack today's secret codes. What's the fix?",
+      "headline": "AI firms race to quantum-safe codes",
+      "summary": "Anthropic and OpenAI plan to switch to quantum-safe encryption by June 2027, Bloomberg reported on Friday. Future quantum computers could crack many of the codes that guard the internet today. In the Netherlands, the national cyber security agency told organisations to start preparing now.",
+      "source": "Bloomberg, NL Times",
       "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "Amsterdam wanted 30 percent fewer B&B permits per area.",
-            "t": true
-          },
-          {
-            "s": "The court agreed with the city's cut.",
-            "t": false,
-            "why": "The court overturned it."
-          },
-          {
-            "s": "A planned study on B&Bs was never done.",
-            "t": true
-          }
-        ]
+        "type": "scramble",
+        "q": "Codes must stay safe from this new kind of computer.",
+        "word": "QUANTUM"
       },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.37,
-            4.9,
-            "Amsterdam"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/amsterdam-bnb.pic"
+      "pic": "/news/days/2026-12-06/t-quantum.pic"
     },
     {
-      "id": "defence-industry",
-      "cat": "NETHERLANDS",
-      "icon": "chart",
-      "teaser": "One Dutch industry could more than double. How big could it get?",
-      "headline": "Dutch defence industry set to double",
-      "summary": "The bank ING expects the Dutch defence industry to grow from about 5.3 billion euros in sales this year to about 12 billion by 2035. Military exports rose by 30 percent in the first eight months of this year. The main reason is the NATO deal to spend much more on defence. ING warns of risks, such as a shortage of workers.",
-      "source": "NL Times, ANP",
+      "id": "t-giftcards",
+      "cat": "TECH",
+      "icon": "money",
+      "teaser": "Got a gift card for Sinterklaas? You may have to wait to spend it.",
+      "headline": "Gift cards stuck after cyberattack",
+      "summary": "Many Dutch gift cards still do not work after a cyberattack on Intersolve, the company that handles most of them. Cards for shops like Albert Heijn, HEMA, bol and Coolblue are affected. Intersolve says the money on the cards is safe. It hopes a new, secure system will be running after the weekend.",
+      "source": "NL Times",
       "game": {
         "type": "quiz",
-        "q": "How big could the industry be by 2035, says ING?",
+        "q": "What does Intersolve say about the money on the gift cards?",
         "options": [
-          "2 billion euros",
-          "5 billion euros",
-          "12 billion euros",
-          "50 billion euros"
+          "It is safe",
+          "It is gone",
+          "It will double"
         ],
-        "answer": 2
+        "answer": 0
       },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.37,
-            4.9,
-            "Amsterdam"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/defence-industry.pic"
+      "pic": "/news/days/2026-12-06/t-giftcards.pic"
     },
     {
-      "id": "rail-sabotage",
-      "cat": "NETHERLANDS",
-      "icon": "train",
-      "teaser": "Police are untangling a railway mystery. Put the events in order!",
-      "headline": "Third suspect in rail sabotage case",
-      "summary": "Prosecutors say a couple from De Wolden in Drenthe told others how to disrupt railway lines with iron bars. The sabotage hit dozens of places, mostly in the east of the country, on Budget Day in September. The couple were arrested in November and released, but remain suspects. A third suspect, a man from Deurne, was arrested this week.",
-      "source": "NL Times, De Stentor",
-      "game": {
-        "type": "order",
-        "q": "Put the events in the right order.",
-        "items": [
-          "Sabotage on Budget Day",
-          "Couple arrested",
-          "Third suspect arrested"
-        ]
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            52.67,
-            6.4,
-            "De Wolden"
-          ],
-          [
-            51.46,
-            5.79,
-            "Deurne"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/rail-sabotage.pic"
-    },
-    {
-      "id": "tilburg-fires",
-      "cat": "NETHERLANDS",
-      "icon": "fire",
-      "teaser": "A night of fires in a Brabant city ends with an arrest. True or false?",
-      "headline": "Arrest after fires at Tilburg station",
-      "summary": "Police in Tilburg arrested a 36 year old man from the city after a series of fires. A supermarket at the central station was badly damaged, and bins were set alight. Early in the morning, cars were set on fire in Javastraat. Police say they stopped him before he could damage the city's slavery memorial. Nobody has been convicted yet.",
-      "source": "NL Times, Omroep Brabant",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "The fires were in the city of Tilburg.",
-            "t": true
-          },
-          {
-            "s": "A shop at the central station was damaged.",
-            "t": true
-          },
-          {
-            "s": "The man was arrested in Rotterdam.",
-            "t": false,
-            "why": "He was arrested in Tilburg."
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            51.56,
-            5.08,
-            "Tilburg"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/tilburg-fires.pic"
-    },
-    {
-      "id": "nvidia-delay",
+      "id": "t-ai-toys",
       "cat": "TECH",
-      "icon": "chip",
-      "teaser": "The world's best-known chip company missed a deadline. How far did its shares fall?",
-      "headline": "Nvidia misses deadline, shares fall",
-      "summary": "Chip giant Nvidia said it could not hand in its quarterly report to the American market watchdog on time and asked for more time. It said it had found serious weaknesses in how it checks its own accounts. Its board is also looking into matters involving top managers. Nvidia's shares fell about 8 percent on Friday.",
-      "source": "CNBC, Bloomberg, Reuters",
+      "icon": "tech",
+      "teaser": "Talking teddy bears said some very wrong things. Who stepped in?",
+      "headline": "Amazon pulls chatty A I toys",
+      "summary": "Amazon has taken many toys with a built-in A I chatbot off its store. Makers now need approval before they can sell them. Tests by a US consumer group found talking bears, bunnies and robots that told children where to find matches and knives. More than 155 child safety groups had asked shops to stop selling them.",
+      "source": "HotHardware, US PIRG",
       "game": {
-        "type": "guess",
-        "q": "About how much did Nvidia's shares fall on Friday?",
-        "min": 0,
-        "max": 30,
-        "answer": 8,
-        "unit": "%",
-        "step": 1
-      },
-      "map": {
-        "focus": [
-          "USA"
+        "type": "catch",
+        "q": "Catch the words that belong to the A I toy story!",
+        "good": [
+          "AMAZON",
+          "TOYS",
+          "CHATBOT",
+          "TEDDY",
+          "ROBOT",
+          "BUNNY",
+          "MATCHES",
+          "SAFETY"
         ],
-        "mark": [
-          [
-            37.37,
-            -121.96,
-            "Santa Clara"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/nvidia-delay.pic"
-    },
-    {
-      "id": "asml-jobs",
-      "cat": "TECH",
-      "icon": "chip",
-      "teaser": "A chip-machine champion cuts fewer jobs than feared. Where is it?",
-      "headline": "ASML cuts fewer jobs than feared",
-      "summary": "Chip-machine maker ASML says 441 jobs will go in its technology department, fewer than many had expected. Early this year the company announced it would cut about 1,700 jobs, mostly managers, in the Netherlands and the United States. ASML makes the machines that print the tiniest chips in the world. Unions stopped their talks with the company in November.",
-      "source": "NL Times, Bloomberg",
-      "game": {
-        "type": "quiz",
-        "q": "In which Dutch town is ASML based?",
-        "options": [
-          "Eindhoven",
-          "Veldhoven",
-          "Delft",
-          "Enschede"
+        "bad": [
+          "BICYCLE",
+          "PIZZA",
+          "VOLCANO",
+          "TRACTOR",
+          "DOLPHIN"
         ],
-        "answer": 1
+        "secs": 25
       },
-      "map": {
-        "focus": [
-          "NLD"
-        ],
-        "mark": [
-          [
-            51.42,
-            5.4,
-            "Veldhoven"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/asml-jobs.pic"
-    },
-    {
-      "id": "youtube-ai-music",
-      "cat": "TECH",
-      "icon": "music",
-      "teaser": "Robot singers are losing out on YouTube. Do you know why?",
-      "headline": "YouTube stops paying for fully AI songs",
-      "summary": "YouTube will stop paying subscription money for songs made entirely by artificial intelligence. It says a flood of low-effort AI music was taking money away from human artists. YouTube is also starting a tool that helps artists find AI songs that copy their voice and ask for them to be taken down. The boss of YouTube, Neal Mohan, announced the change.",
-      "source": "FT, Variety, Billboard",
-      "game": {
-        "type": "truefalse",
-        "statements": [
-          {
-            "s": "YouTube will stop paying subscription money for fully AI songs.",
-            "t": true
-          },
-          {
-            "s": "Artists get a tool to find AI copies of their voice.",
-            "t": true
-          },
-          {
-            "s": "YouTube banned all music made with computers.",
-            "t": false,
-            "why": "Only songs made entirely by AI lose subscription pay."
-          }
-        ]
-      },
-      "map": {
-        "focus": [
-          "USA"
-        ],
-        "mark": [
-          [
-            37.63,
-            -122.43,
-            "San Bruno"
-          ]
-        ]
-      },
-      "pic": "/news/days/2026-12-05/youtube-ai-music.pic"
+      "pic": "/news/days/2026-12-06/t-ai-toys.pic"
     }
   ],
   "learn": [
     {
-      "id": "learn-santa",
+      "id": "learn-ice",
       "cat": "LEARN",
-      "icon": "book",
-      "title": "Santa came from Holland",
-      "teaser": "Where does the name Santa Claus come from?",
-      "fact": "The name Santa Claus comes from the Dutch Sinterklaas. Dutch settlers brought the feast of Saint Nicholas to New Amsterdam, the city we now call New York. Over time, Sinterklaas turned into the American Santa Claus, who arrives at Christmas instead of on the fifth of December.",
-      "game": {
-        "type": "quiz",
-        "q": "New Amsterdam is now called...",
-        "options": [
-          "Boston",
-          "New York",
-          "Amsterdam North",
-          "New Orleans"
-        ],
-        "answer": 1
-      }
-    },
-    {
-      "id": "learn-snowflake",
-      "cat": "LEARN",
-      "icon": "snow",
-      "title": "Every snowflake has six sides",
-      "teaser": "Look closely at a snowflake. How many arms does it have?",
-      "fact": "Snowflakes almost always have six arms or six sides. That is because water molecules link up in a six-sided pattern when they freeze. Every flake still looks a little different, because each one takes its own path through the cloud, through different temperatures and amounts of moisture.",
+      "icon": "ice",
+      "title": "Why fish survive winter",
+      "teaser": "Lakes freeze, but the fish live on. How?",
+      "fact": "Water is heaviest at about 4 degrees Celsius. In winter, colder water floats to the top, so a lake freezes from the top down, and the ice floats too. Below the ice, the deepest water stays at about 4 degrees, so fish can survive until spring.",
       "game": {
         "type": "guess",
-        "q": "How many arms does a snowflake have?",
-        "min": 2,
-        "max": 12,
-        "answer": 6,
-        "unit": "arms",
+        "q": "At about how many degrees is water heaviest?",
+        "min": 0,
+        "max": 10,
+        "answer": 4,
+        "unit": "degrees",
         "step": 1
       }
     },
@@ -695,25 +621,49 @@
       "id": "learn-venus",
       "cat": "LEARN",
       "icon": "space",
-      "title": "A day on Venus outlasts its year",
-      "teaser": "On one planet, a day is longer than a year. Which one?",
-      "fact": "Venus spins very slowly. One turn takes about 243 Earth days, while one trip around the Sun takes only about 225 Earth days. So a day on Venus is longer than its year. It also spins backwards compared with most planets, so there the Sun rises in the west.",
+      "title": "A day longer than a year",
+      "teaser": "On one planet, a day lasts longer than a year!",
+      "fact": "Venus spins very slowly. One turn takes about 243 Earth days, but one trip around the Sun takes only about 225. So a day on Venus is longer than its year. Venus also spins the other way round, so there the Sun rises in the west.",
       "game": {
-        "type": "guess",
-        "q": "How many Earth days does one spin of Venus take?",
-        "min": 1,
-        "max": 400,
-        "answer": 243,
-        "unit": "days",
-        "step": 1
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "One turn of Venus takes longer than one trip around the Sun.",
+            "t": true,
+            "why": "About 243 Earth days against about 225."
+          },
+          {
+            "s": "On Venus the Sun rises in the east, like on Earth.",
+            "t": false,
+            "why": "Venus spins the other way, so it rises in the west."
+          }
+        ]
+      }
+    },
+    {
+      "id": "learn-berry",
+      "cat": "LEARN",
+      "icon": "food",
+      "title": "Bananas are berries",
+      "teaser": "Is a strawberry a berry? Botanists say...",
+      "fact": "To a botanist, a berry is a fruit that grows from one flower with one seed box, with the seeds inside. Bananas, grapes and tomatoes are berries. A strawberry is not: its little pips on the outside are its real fruits, and the red part is a swollen stem tip.",
+      "game": {
+        "type": "quiz",
+        "q": "Which one is a real berry, says a botanist?",
+        "options": [
+          "Strawberry",
+          "Banana",
+          "Raspberry"
+        ],
+        "answer": 1
       }
     }
   ],
   "game": {
-    "name": "Gift Tower",
-    "icon": "game",
-    "how": "Tap to drop each present on the pile. Overhang falls off: aim well!",
-    "file": "/news/days/2026-12-05.js",
-    "pic": "/news/days/2026-12-05/game.pic"
+    "name": "THIN ICE",
+    "icon": "ice",
+    "how": "Tilt to turn. Cracked ice breaks if you skate on it again!",
+    "file": "/news/days/2026-12-06.js",
+    "pic": "/news/days/2026-12-06/game.pic"
   }
 }

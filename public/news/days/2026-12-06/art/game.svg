@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+  <rect width="440" height="150" fill="#fff"/>
+  <!-- night sky with snowflakes -->
+  <rect x="0" y="0" width="440" height="62" fill="#555"/>
+  <g fill="#fff"><circle cx="40" cy="18" r="3"/><circle cx="110" cy="38" r="2.5"/><circle cx="170" cy="14" r="3"/><circle cx="250" cy="30" r="2"/><circle cx="320" cy="12" r="3"/><circle cx="395" cy="40" r="2.5"/><circle cx="420" cy="16" r="2"/><circle cx="75" cy="48" r="2"/></g>
+  <!-- trees on the far bank -->
+  <g fill="#222" stroke="#000" stroke-width="2"><path d="M20 66 L38 26 L56 66 Z"/><path d="M60 66 L74 38 L88 66 Z"/><path d="M370 66 L390 22 L410 66 Z"/><path d="M405 66 L420 40 L435 66 Z"/></g>
+  <!-- snow bank -->
+  <path d="M0 62 Q110 52 220 60 T440 58 L440 72 L0 72 Z" fill="#fff" stroke="#000" stroke-width="3"/>
+  <!-- the frozen pond -->
+  <rect x="0" y="72" width="440" height="78" fill="#cfcfcf" stroke="#000" stroke-width="3"/>
+  <!-- cracks -->
+  <g stroke="#000" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <path d="M60 90 L82 104 L76 122 M82 104 L104 98"/>
+    <path d="M300 96 L322 110 L318 132 M322 110 L346 104 L360 116"/>
+    <path d="M150 128 L172 120 L188 138"/>
+  </g>
+  <!-- a hole in the ice -->
+  <ellipse cx="250" cy="128" rx="34" ry="13" fill="#333" stroke="#000" stroke-width="3"/>
+  <path d="M232 128 Q250 122 268 128" stroke="#999" stroke-width="2" fill="none"/>
+  <!-- skate trail -->
+  <path d="M20 140 Q90 112 150 104 T260 96" stroke="#fff" stroke-width="3" fill="none"/>
+  <path d="M20 146 Q90 118 150 110 T262 102" stroke="#fff" stroke-width="2" fill="none"/>
+  <!-- pepernoten -->
+  <g stroke="#000" stroke-width="2"><circle cx="372" cy="128" r="9" fill="#777"/><circle cx="404" cy="104" r="9" fill="#777"/><circle cx="118" cy="132" r="9" fill="#777"/></g>
+  <!-- the penguin on skates -->
+  <g stroke="#000" stroke-width="3">
+    <ellipse cx="290" cy="70" rx="20" ry="28" fill="#222"/>
+    <ellipse cx="294" cy="76" rx="11" ry="18" fill="#fff"/>
+    <circle cx="292" cy="44" r="14" fill="#222"/>
+    <circle cx="298" cy="41" r="3" fill="#fff" stroke-width="1"/>
+    <path d="M305 46 L320 49 L305 52 Z" fill="#999" stroke-width="2"/>
+    <path d="M276 56 Q292 64 308 56 L308 63 Q292 70 276 63 Z" fill="#888"/>
+    <path d="M278 60 L266 80 L274 82 Z" fill="#888"/>
+    <path d="M272 66 L254 84" fill="none"/>
+    <path d="M310 64 L326 80" fill="none"/>
+    <path d="M280 96 L278 106 M300 96 L302 106" fill="none"/>
+    <path d="M266 108 L292 108 M290 108 L316 108" fill="none" stroke-width="3.5"/>
+  </g>
+</svg>

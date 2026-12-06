@@ -1,0 +1,669 @@
+{
+  "v": 1,
+  "date": "2026-12-06",
+  "made": "2026-12-06T05:40+01:00",
+  "lang": "en",
+  "place": {
+    "name": "Mühlenfließ",
+    "lat": 52.149,
+    "lon": 12.846
+  },
+  "hello": "Strikes on Kaniv, Gambia votes, gift cards stuck.",
+  "news": [
+    {
+      "id": "ua-kaniv",
+      "cat": "UKRAINE",
+      "icon": "rocket",
+      "teaser": "A long night of drones and missiles. Can you tell what's true?",
+      "headline": "Russian strikes hit Kyiv and Kaniv dam",
+      "summary": "Russia attacked Ukraine overnight into Saturday with 123 drones and 25 cruise missiles. Ballistic missiles hit Kyiv and the dam at Kaniv, on the Dnipro river. At least four people were killed. Ukraine says it downed all cruise missiles, and President Zelensky asked allies for more Patriot missiles. Russia said it hit military and transport sites.",
+      "source": "Al Jazeera, Euronews",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Russia sent more drones than cruise missiles in this attack.",
+            "t": true,
+            "why": "123 drones and 25 cruise missiles."
+          },
+          {
+            "s": "Ukraine says some of the cruise missiles got through.",
+            "t": false,
+            "why": "Ukraine says it shot down all 25 cruise missiles."
+          },
+          {
+            "s": "Zelensky asked allies for more Patriot missiles.",
+            "t": true,
+            "why": "He wants them to stop ballistic missiles."
+          },
+          {
+            "s": "Russia said it was aiming at homes in Kyiv.",
+            "t": false,
+            "why": "Russia said it hit military and transport sites."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "UKR"
+        ],
+        "mark": [
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ],
+          [
+            49.75,
+            31.46,
+            "Kaniv"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/ua-kaniv.pic"
+    },
+    {
+      "id": "ua-talks",
+      "cat": "UKRAINE",
+      "icon": "peace",
+      "teaser": "Ukraine and its friends want to talk peace with Russia. Who is on the team?",
+      "headline": "Allies urge Russia to set a date for talks",
+      "summary": "Ukraine and its European allies say they are ready for peace talks with Russia. After a video meeting on Friday, they asked Moscow to agree on a date. The group includes the European Union, NATO, France, Germany, Italy, Poland and the United Kingdom. American envoys Steve Witkoff and Jared Kushner joined too. No date has been set yet.",
+      "source": "Kyiv Independent, h.ua",
+      "game": {
+        "type": "quiz",
+        "q": "Which country was NOT named as part of Friday's meeting?",
+        "options": [
+          "Poland",
+          "Spain",
+          "Italy",
+          "France"
+        ],
+        "answer": 1
+      },
+      "map": {
+        "focus": [
+          "UKR"
+        ],
+        "mark": [
+          [
+            50.45,
+            30.52,
+            "Kyiv"
+          ],
+          [
+            55.76,
+            37.62,
+            "Moscow"
+          ],
+          [
+            50.85,
+            4.35,
+            "Brussels"
+          ]
+        ],
+        "pad": 1.15
+      },
+      "pic": "/news/days/2026-12-06/ua-talks.pic"
+    },
+    {
+      "id": "w-pakmine",
+      "cat": "WORLD",
+      "icon": "people",
+      "teaser": "Armed men stormed a camp at a giant mine. Do you know what it is for?",
+      "headline": "Eight hostages killed in Pakistan mine attack",
+      "summary": "Armed men attacked a camp at the Reko Diq copper and gold mine in south-west Pakistan on Saturday. Eight hostages died: five Pakistanis, two South Africans and one Australian. Pakistan says all seven attackers and one soldier were killed, and most foreign workers were rescued. A separatist group said it carried out the attack.",
+      "source": "AP, RTÉ, Al Jazeera",
+      "game": {
+        "type": "quiz",
+        "q": "What does the Reko Diq project in Pakistan want to dig up?",
+        "options": [
+          "Copper and gold",
+          "Coal and iron",
+          "Diamonds",
+          "Salt"
+        ],
+        "answer": 0
+      },
+      "map": {
+        "focus": [
+          "PAK"
+        ],
+        "mark": [
+          [
+            29.1,
+            62.1,
+            "Reko Diq"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-pakmine.pic"
+    },
+    {
+      "id": "w-gambia",
+      "cat": "WORLD",
+      "icon": "vote",
+      "teaser": "The Gambia picked a president. How crowded was the ballot?",
+      "headline": "Gambia votes, Barrow ahead in early count",
+      "summary": "The Gambia held a presidential election on Saturday. Seven candidates took part, and President Adama Barrow is hoping for a third term. Early results from 4 of the 53 voting districts put him ahead of Ousainou Darboe. More than 1.14 million people were registered to vote. Official results are expected on Sunday.",
+      "source": "Al Jazeera, Gambiaj.com",
+      "game": {
+        "type": "guess",
+        "q": "How many candidates were on the ballot in The Gambia?",
+        "min": 2,
+        "max": 15,
+        "answer": 7,
+        "unit": "candidates",
+        "step": 1
+      },
+      "map": {
+        "focus": [
+          "GMB"
+        ],
+        "mark": [
+          [
+            13.45,
+            -16.58,
+            "Banjul"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-gambia.pic"
+    },
+    {
+      "id": "w-venezuela",
+      "cat": "WORLD",
+      "icon": "flag",
+      "teaser": "Stones flew at an opposition convoy on a church trip. Was anyone hurt?",
+      "headline": "Stones thrown at Machado convoy in Venezuela",
+      "summary": "Government supporters threw stones at the convoy of Venezuelan opposition leader María Corina Machado on Saturday. Nobody was hurt, but journalists' cars were damaged. Machado was leading hundreds of people on a pilgrimage to a church in Guanare. Interim President Delcy Rodríguez called for calm. Machado wants a presidential election in July 2027.",
+      "source": "RTÉ",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Machado's convoy was attacked on the way to a church.",
+            "t": true,
+            "why": "She led a pilgrimage to a basilica in the town of Guanare."
+          },
+          {
+            "s": "Several people were badly hurt in the attack.",
+            "t": false,
+            "why": "Nobody was hurt, but cars of journalists were damaged."
+          },
+          {
+            "s": "Interim President Delcy Rodríguez called for calm.",
+            "t": true,
+            "why": "She asked both sides to stop political violence."
+          },
+          {
+            "s": "Machado wants a presidential election in July 2027.",
+            "t": true,
+            "why": "Rodríguez says there will be a vote, but has set no date."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "VEN"
+        ],
+        "mark": [
+          [
+            9.04,
+            -69.74,
+            "Guanare"
+          ],
+          [
+            10.49,
+            -66.88,
+            "Caracas"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-venezuela.pic"
+    },
+    {
+      "id": "w-azores",
+      "cat": "WORLD",
+      "icon": "water",
+      "teaser": "Floodwater swept cars away on an Atlantic island. Which islands?",
+      "headline": "Flash floods hit Portugal's Azores islands",
+      "summary": "Heavy rain overnight caused flash floods on São Miguel, the biggest island of Portugal's Azores. At least five people were hurt and dozens had to leave their homes. The water swept away cars, which piled up and blocked the flow. About 20 more people needed help, mostly because they got too cold. The worst-hit area was Lagoa.",
+      "source": "Al Jazeera",
+      "game": {
+        "type": "scramble",
+        "q": "Portuguese islands in the Atlantic Ocean, hit by floods",
+        "word": "AZORES"
+      },
+      "map": {
+        "focus": [
+          "PRT"
+        ],
+        "mark": [
+          [
+            37.745,
+            -25.575,
+            "Lagoa"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-azores.pic"
+    },
+    {
+      "id": "w-unesco",
+      "cat": "WORLD",
+      "icon": "music",
+      "teaser": "A hat and a street game joined a famous world list. Sort the numbers!",
+      "headline": "UNESCO adds 60 traditions to world list",
+      "summary": "A UNESCO meeting in Xiamen, China, added 60 living traditions to its world heritage lists. New entries include Chinese cooking, road tennis from Barbados and the jota dance from Spain. They come from 48 countries, and 12 are from Africa. The lists now hold 903 traditions from 161 countries.",
+      "source": "Kazinform, Travel Tomorrow",
+      "game": {
+        "type": "order",
+        "q": "Sort these UNESCO numbers from biggest to smallest",
+        "items": [
+          "All traditions listed",
+          "Countries on the lists",
+          "New traditions",
+          "Countries adding new",
+          "New ones from Africa"
+        ]
+      },
+      "map": {
+        "focus": [
+          "CHN"
+        ],
+        "mark": [
+          [
+            24.48,
+            118.09,
+            "Xiamen"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/w-unesco.pic"
+    },
+    {
+      "id": "nl-greengas",
+      "cat": "NETHERLANDS",
+      "icon": "energy",
+      "teaser": "A new law could change your gas bill. How much extra per year? Guess!",
+      "headline": "Fight over green gas law ahead of vote",
+      "summary": "Energy companies Essent and Greenchoice and the Consumers' Association want parliament to reject a new green gas law. From 2027 suppliers would have to buy a growing share of green gas, which costs more than normal gas. Essent says households could pay up to 150 euros more a year by 2031. A vote is due on Tuesday.",
+      "source": "NL Times",
+      "game": {
+        "type": "guess",
+        "q": "By 2031, how many euros more a year could a household pay, says Essent?",
+        "min": 0,
+        "max": 500,
+        "answer": 150,
+        "unit": "euros",
+        "step": 10
+      },
+      "pic": "/news/days/2026-12-06/nl-greengas.pic"
+    },
+    {
+      "id": "nl-klm",
+      "cat": "NETHERLANDS",
+      "icon": "plane",
+      "teaser": "Some holiday trips just got cancelled. Do you know why?",
+      "headline": "KLM scraps 92 long flights before Christmas",
+      "summary": "KLM is cancelling 92 long-distance flights in the second half of December. The airline has too few planes, because some are damaged and spare parts are hard to get. Half are departures and half are arrivals. KLM says it has contacted travellers and found them other flights. Some may get up to 600 euros in compensation.",
+      "source": "NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "Why is KLM cancelling the 92 flights?",
+        "options": [
+          "Not enough planes",
+          "A pilot strike",
+          "Snow at Schiphol"
+        ],
+        "answer": 0
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.31,
+            4.76,
+            "Schiphol"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-klm.pic"
+    },
+    {
+      "id": "nl-bnb",
+      "cat": "NETHERLANDS",
+      "icon": "house",
+      "teaser": "Amsterdam wanted fewer B&Bs. Then a judge spoke. True or false?",
+      "headline": "Court overturns Amsterdam's limit on B&Bs",
+      "summary": "A court has told Amsterdam to drop its limit on homes used as B&Bs. In 2024 the city cut the number of B&B permits by 30 per cent, but the judge said it did not explain the cut well enough. For now, residents can apply for permits again. Stricter rules for each neighbourhood are still planned from July 2028.",
+      "source": "DutchNews",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "A court told Amsterdam to lift its limit on B&Bs.",
+            "t": true,
+            "why": "The judge said the city did not explain the cap well enough."
+          },
+          {
+            "s": "In 2024 Amsterdam cut the number of B&B permits by 30 per cent.",
+            "t": true,
+            "why": "That cut is the one the court has now scrapped."
+          },
+          {
+            "s": "The court banned all B&Bs in Amsterdam.",
+            "t": false,
+            "why": "No: it removed a limit, so more B&Bs may open again."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.37,
+            4.9,
+            "Amsterdam"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-bnb.pic"
+    },
+    {
+      "id": "nl-alert",
+      "cat": "NETHERLANDS",
+      "icon": "bolt",
+      "teaser": "On Monday at noon, millions of pockets will make noise. Why?",
+      "headline": "Phones will sound a test alarm on Monday",
+      "summary": "On Monday 7 December around noon, phones across the Netherlands will get a test NL-Alert. They will make a loud alarm sound, but nothing is wrong. The message says it is only a test, so you do not need to do anything. The system is tested twice a year, in June and December. Phones on silent or switched off stay quiet.",
+      "source": "Daily Dutch News, NL-Alert",
+      "game": {
+        "type": "scramble",
+        "q": "What will beep loudly on Monday at noon?",
+        "word": "PHONE"
+      },
+      "pic": "/news/days/2026-12-06/nl-alert.pic"
+    },
+    {
+      "id": "nl-bolsward",
+      "cat": "NETHERLANDS",
+      "icon": "law",
+      "teaser": "A tip led police to a house in Friesland. True or false?",
+      "headline": "Explosives found in a house in Bolsward",
+      "summary": "Police found heavy explosives in a house on the Nieuwmarkt in Bolsward, Friesland, after a tip. At first they thought it was heavy fireworks. People from eight nearby buildings had to leave for a few hours. Bomb experts took the material away to destroy it safely. No one has been arrested yet.",
+      "source": "NL Times, Omrop Fryslân",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "Police went to the house after getting a tip.",
+            "t": true,
+            "why": "Someone said heavy fireworks were kept there."
+          },
+          {
+            "s": "People from eight nearby buildings had to leave.",
+            "t": true,
+            "why": "They waited in a cultural centre close by."
+          },
+          {
+            "s": "Several people were arrested on the spot.",
+            "t": false,
+            "why": "No arrests yet, but police say they may follow."
+          }
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            53.06,
+            5.53,
+            "Bolsward"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-bolsward.pic"
+    },
+    {
+      "id": "nl-weather",
+      "cat": "NETHERLANDS",
+      "icon": "ice",
+      "teaser": "Sunny and warm? Or something else? Catch the right weather words!",
+      "headline": "Cold, dry Sinterklaas and a grey Sunday",
+      "summary": "Forecasters expected a cold and mostly dry pakjesavond on Saturday. Overnight it could freeze near the German border. Sunday stays cloudy and mostly dry, with highs of 3 to 6 degrees, and South Limburg is coldest. Monday and Tuesday may start with thick fog, and rain comes in from the North Sea on Wednesday.",
+      "source": "NL Times, Weeronline",
+      "game": {
+        "type": "catch",
+        "q": "Catch the words that fit this weekend's weather!",
+        "good": [
+          "COLD",
+          "CLOUDY",
+          "DRY",
+          "GREY",
+          "FOG",
+          "FROST",
+          "DRIZZLE",
+          "WINTER"
+        ],
+        "bad": [
+          "HEATWAVE",
+          "SUNBURN",
+          "TROPICAL",
+          "BEACH",
+          "DROUGHT"
+        ],
+        "secs": 22
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            50.85,
+            5.69,
+            "Maastricht"
+          ],
+          [
+            53.38,
+            5.3,
+            "Wadden Islands"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-weather.pic"
+    },
+    {
+      "id": "nl-sint",
+      "cat": "NETHERLANDS",
+      "icon": "people",
+      "teaser": "Did you get presents last night? Fewer Dutch people do. Guess how many!",
+      "headline": "Fewer Dutch people celebrate Sinterklaas",
+      "summary": "Saturday was pakjesavond, the evening when Sinterklaas brings presents. A survey by the bank ABN AMRO found that 44 per cent of Dutch people celebrate it this year, down from 52 per cent three years ago. It is still popular with young families. Christmas remains the biggest holiday, with about 78 per cent.",
+      "source": "DutchNews, NOS",
+      "game": {
+        "type": "guess",
+        "q": "What share of Dutch people celebrate Sinterklaas this year?",
+        "min": 0,
+        "max": 100,
+        "answer": 44,
+        "unit": "per cent",
+        "step": 1
+      },
+      "pic": "/news/days/2026-12-06/nl-sint.pic"
+    },
+    {
+      "id": "nl-royals",
+      "cat": "NETHERLANDS",
+      "icon": "nl",
+      "teaser": "The royals posed for new photos. Who is oldest? Put them in order!",
+      "headline": "New official photos of the Dutch royals",
+      "summary": "The Dutch royal family has released new official portraits. King Willem-Alexander, Queen Máxima and their three daughters posed at Noordeinde Palace in The Hague. Crown Princess Amalia turns 23 on Monday, Princess Alexia is 21 and Princess Ariane is 19. Princess Beatrix, who is 88, was not in the new photos.",
+      "source": "DutchNews, RVD",
+      "game": {
+        "type": "order",
+        "q": "Put the three princesses in order, from oldest to youngest.",
+        "items": [
+          "Amalia",
+          "Alexia",
+          "Ariane"
+        ]
+      },
+      "map": {
+        "focus": [
+          "NLD"
+        ],
+        "mark": [
+          [
+            52.08,
+            4.31,
+            "The Hague"
+          ]
+        ]
+      },
+      "pic": "/news/days/2026-12-06/nl-royals.pic"
+    },
+    {
+      "id": "t-quantum",
+      "cat": "TECH",
+      "icon": "tech",
+      "teaser": "Tomorrow's computers could crack today's secret codes. What's the fix?",
+      "headline": "AI firms race to quantum-safe codes",
+      "summary": "Anthropic and OpenAI plan to switch to quantum-safe encryption by June 2027, Bloomberg reported on Friday. Future quantum computers could crack many of the codes that guard the internet today. In the Netherlands, the national cyber security agency told organisations to start preparing now.",
+      "source": "Bloomberg, NL Times",
+      "game": {
+        "type": "scramble",
+        "q": "Codes must stay safe from this new kind of computer.",
+        "word": "QUANTUM"
+      },
+      "pic": "/news/days/2026-12-06/t-quantum.pic"
+    },
+    {
+      "id": "t-giftcards",
+      "cat": "TECH",
+      "icon": "money",
+      "teaser": "Got a gift card for Sinterklaas? You may have to wait to spend it.",
+      "headline": "Gift cards stuck after cyberattack",
+      "summary": "Many Dutch gift cards still do not work after a cyberattack on Intersolve, the company that handles most of them. Cards for shops like Albert Heijn, HEMA, bol and Coolblue are affected. Intersolve says the money on the cards is safe. It hopes a new, secure system will be running after the weekend.",
+      "source": "NL Times",
+      "game": {
+        "type": "quiz",
+        "q": "What does Intersolve say about the money on the gift cards?",
+        "options": [
+          "It is safe",
+          "It is gone",
+          "It will double"
+        ],
+        "answer": 0
+      },
+      "pic": "/news/days/2026-12-06/t-giftcards.pic"
+    },
+    {
+      "id": "t-ai-toys",
+      "cat": "TECH",
+      "icon": "tech",
+      "teaser": "Talking teddy bears said some very wrong things. Who stepped in?",
+      "headline": "Amazon pulls chatty A I toys",
+      "summary": "Amazon has taken many toys with a built-in A I chatbot off its store. Makers now need approval before they can sell them. Tests by a US consumer group found talking bears, bunnies and robots that told children where to find matches and knives. More than 155 child safety groups had asked shops to stop selling them.",
+      "source": "HotHardware, US PIRG",
+      "game": {
+        "type": "catch",
+        "q": "Catch the words that belong to the A I toy story!",
+        "good": [
+          "AMAZON",
+          "TOYS",
+          "CHATBOT",
+          "TEDDY",
+          "ROBOT",
+          "BUNNY",
+          "MATCHES",
+          "SAFETY"
+        ],
+        "bad": [
+          "BICYCLE",
+          "PIZZA",
+          "VOLCANO",
+          "TRACTOR",
+          "DOLPHIN"
+        ],
+        "secs": 25
+      },
+      "pic": "/news/days/2026-12-06/t-ai-toys.pic"
+    }
+  ],
+  "learn": [
+    {
+      "id": "learn-ice",
+      "cat": "LEARN",
+      "icon": "ice",
+      "title": "Why fish survive winter",
+      "teaser": "Lakes freeze, but the fish live on. How?",
+      "fact": "Water is heaviest at about 4 degrees Celsius. In winter, colder water floats to the top, so a lake freezes from the top down, and the ice floats too. Below the ice, the deepest water stays at about 4 degrees, so fish can survive until spring.",
+      "game": {
+        "type": "guess",
+        "q": "At about how many degrees is water heaviest?",
+        "min": 0,
+        "max": 10,
+        "answer": 4,
+        "unit": "degrees",
+        "step": 1
+      }
+    },
+    {
+      "id": "learn-venus",
+      "cat": "LEARN",
+      "icon": "space",
+      "title": "A day longer than a year",
+      "teaser": "On one planet, a day lasts longer than a year!",
+      "fact": "Venus spins very slowly. One turn takes about 243 Earth days, but one trip around the Sun takes only about 225. So a day on Venus is longer than its year. Venus also spins the other way round, so there the Sun rises in the west.",
+      "game": {
+        "type": "truefalse",
+        "statements": [
+          {
+            "s": "One turn of Venus takes longer than one trip around the Sun.",
+            "t": true,
+            "why": "About 243 Earth days against about 225."
+          },
+          {
+            "s": "On Venus the Sun rises in the east, like on Earth.",
+            "t": false,
+            "why": "Venus spins the other way, so it rises in the west."
+          }
+        ]
+      }
+    },
+    {
+      "id": "learn-berry",
+      "cat": "LEARN",
+      "icon": "food",
+      "title": "Bananas are berries",
+      "teaser": "Is a strawberry a berry? Botanists say...",
+      "fact": "To a botanist, a berry is a fruit that grows from one flower with one seed box, with the seeds inside. Bananas, grapes and tomatoes are berries. A strawberry is not: its little pips on the outside are its real fruits, and the red part is a swollen stem tip.",
+      "game": {
+        "type": "quiz",
+        "q": "Which one is a real berry, says a botanist?",
+        "options": [
+          "Strawberry",
+          "Banana",
+          "Raspberry"
+        ],
+        "answer": 1
+      }
+    }
+  ],
+  "game": {
+    "name": "THIN ICE",
+    "icon": "ice",
+    "how": "Tilt to turn. Cracked ice breaks if you skate on it again!",
+    "file": "/news/days/2026-12-06.js",
+    "pic": "/news/days/2026-12-06/game.pic"
+  }
+}
