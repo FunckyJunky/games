@@ -46,6 +46,10 @@ public/                 the website
                         Look: green ERROR-DOS (VT323, double-line windows, 3D keys, decks angled in like a booth), a live 3D
                         wireframe of the booth in the mixer (same drawing as the menu logo `mix`, driven by the fader and the
                         decks) and a spinning record on empty decks; VIDEO GREEN tints the YouTube player and thumbnails.
+                        Own songs (♪, My songs tab): MP3/M4A/WAV files kept in IndexedDB `crossfade` (store songs, list in
+                        localStorage crossfade-songs), decoded and played through Web Audio with a GainNode per deck, so they
+                        blend on iPhone too (iOS only lets pages mute YouTube, not set its volume). Waveform with tap-to-seek;
+                        navigator.audioSession = playback so the iPhone's silent switch doesn't mute them.
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
   vgadai/               Вгадай що?! (quiz show)
