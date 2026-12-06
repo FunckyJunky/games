@@ -39,7 +39,7 @@ input{-webkit-user-select:text;user-select:text}
   text-shadow:1px 1px 0 var(--dim),2px 2px 0 var(--dim),3px 3px 0 var(--dim),4px 4px 0 var(--dim),5px 5px 0 var(--deep),6px 6px 0 var(--deep),7px 7px 0 var(--deep),8px 8px 0 #000,0 0 26px var(--glow)}
 .msg{min-height:1.2em;color:var(--fg);opacity:.85}
 .msg.bad{color:var(--bad);text-shadow:0 0 5px rgba(255,107,91,.5);opacity:1}
-.green .th,.green .tile img,.green .row img{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4) brightness(.9) contrast(1.1)}
+.green .th,.green .tile img,.green .row img,.green .rtile img,.green .cont img{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4) brightness(.9) contrast(1.1)}
 .green #pw iframe{filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(4.5) brightness(.92) contrast(1.15)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 
@@ -83,6 +83,35 @@ input{-webkit-user-select:text;user-select:text}
 .qbar .xb{font-size:21px;padding:0 10px;white-space:nowrap;background:var(--deep)}
 .qbar .xb:hover{background:var(--fg);color:var(--bg);text-shadow:none}
 [data-mode=exp] #exp{display:block}
+/* HOME: continue, faves, watched, recommended */
+.home{width:100%;display:grid;gap:22px;text-align:left;margin-top:6px}
+.cont{display:block;width:100%;padding:0 0 12px;text-align:left;color:var(--fg)}
+.cont>.ttl{margin:0}
+.cont .cb{display:grid;grid-template-columns:min(42%,190px) 1fr;gap:12px;padding:10px 12px 0;align-items:center}
+.cont .im{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--dim);background:#000}
+.cont img{width:100%;height:100%;object-fit:cover;display:block}
+.cont .im::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:44px;text-shadow:0 0 12px #000,0 0 6px var(--glow)}
+.cont .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:22px;line-height:1.02}
+.cont .c{display:block;font-size:17px;opacity:.7;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cont:active{transform:translateY(3px)}
+.pl{display:block;height:6px;margin-top:8px;border:1px solid var(--fg);position:relative}
+.pl i{position:absolute;inset:0 auto 0 0;background:var(--fg);box-shadow:0 0 6px var(--glow)}
+.rail{padding:0 0 4px}
+.rail>.ttl{margin:0}
+.rrow{display:flex;gap:12px;overflow-x:auto;padding:12px 12px 12px;scroll-snap-type:x proximity;perspective:900px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rrow::-webkit-scrollbar{display:none}
+.rtile{flex:none;width:156px;scroll-snap-align:start;border:2px solid var(--dim);background:#000;text-align:left;color:var(--fg);box-shadow:4px 4px 0 var(--deep);
+  transition:transform .14s,border-color .14s;animation:tileIn .4s backwards}
+.rtile:hover,.rtile:focus-visible{border-color:var(--fg);transform:translateZ(22px) rotateY(-8deg)}
+.rtile:active{transform:translateZ(-10px)}
+.rtile .im{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#041a0b}
+.rtile img{width:100%;height:100%;object-fit:cover;display:block}
+.rtile .m{position:absolute;right:2px;top:1px;font-size:15px;background:rgba(0,0,0,.75);padding:0 3px}
+.rtile .d{position:absolute;right:2px;bottom:3px;font-size:15px;background:#000;padding:0 3px}
+.rtile .w{position:absolute;left:0;bottom:0;height:3px;background:var(--fg);box-shadow:0 0 5px var(--glow)}
+.rtile .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.05;height:2.15em;margin:4px 6px 0}
+.rtile .c{display:block;font-size:14px;opacity:.65;margin:2px 6px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rempty{padding:14px 14px 10px;opacity:.75;font-size:18px}
 /* the map from the feed floats over the video, which plays on behind it: green, dark and pixelated
    (Chrome: a pixelate SVG filter on what's behind #expVfx; elsewhere a blur under the pixel grid) */
 #exp{z-index:5}
@@ -352,7 +381,7 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 
 <!-- ============ 2. ONLY A SEARCH BAR ============ -->
 <section id="find" class="scr">
-  <div class="bar"><span>ERROR-DOS · FEED.EXE</span><button class="who meBtn" type="button"></button></div>
+  <div class="bar"><span>ERROR-DOS · HOME.EXE</span><button class="who meBtn" type="button"></button></div>
   <div class="wrap"><div class="col">
     <canvas class="wire" aria-hidden="true"></canvas>
     <h1 class="big">FEED</h1>
@@ -364,13 +393,13 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
     </form>
     <div id="qMsg" class="msg" role="status"></div>
     <div id="res" class="res"></div>
-    <button id="back2feed" class="key" type="button" hidden>▶ Back to my feed</button>
+    <div id="home" class="home"></div>
   </div></div>
 </section>
 
 <!-- ============ EXPLORE: a 3D tree of topics ============ -->
 <section id="exp" class="scr" aria-label="Explore topics">
-  <div class="bar"><button id="expBack" type="button">◄ FEED.EXE</button><span class="mid">EXPLORE.EXE</span><button class="who meBtn" type="button"></button></div>
+  <div class="bar"><button id="expBack" type="button">◄ HOME</button><span class="mid">EXPLORE.EXE</span><button class="who meBtn" type="button"></button></div>
   <div id="expVfx" aria-hidden="true"></div>
   <canvas id="expCv" aria-hidden="true"></canvas>
   <div id="expPath"></div>
@@ -385,7 +414,7 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 
 <!-- ============ 3. THE FEED ============ -->
 <section id="feed" class="scr">
-  <div class="bar feedbar"><button id="toFind" type="button">⌕ FEED.EXE</button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
+  <div class="bar feedbar"><button id="toFind" type="button">⌂ HOME</button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
   <div id="view"><div id="cube">
     <div class="face" data-k="prev"></div>
     <div class="face" data-k="cur"></div>
@@ -469,7 +498,7 @@ if(!P||!acct||(P.name||'').toLowerCase()!==acct.name.toLowerCase())P=acct?newPro
 const sess=Object.assign({hist:[],pos:0},readL(LS.sess,{}));   // this feed: the videos in order, and where you are
 const bad=new Set(readL(LS.bad,[]));                // videos that refuse to play on other sites
 const saveSet=()=>writeL(LS.set,S);
-const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut)})};
+const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut),t:Math.floor(sess.t||0)})};
 
 function toast(t,ms){if(tv&&S.tvfx!=='off'){osdMsg(t,ms);return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
 function dur(v){if(!v)return 0;if(v.d)return v.d;const m=String(v.dur||'').split(':').map(Number);if(!m[0]&&m.length<2)return v.short?40:0;return m.reduce((a,b)=>a*60+(b||0),0)}
@@ -664,7 +693,7 @@ async function pull(){
   try{
     const r=await fetch(API+'/api/feed/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(acct)});
     const j=await r.json();
-    if(r.ok){if(j.profile&&j.updated>(P?P.updated:0)){P=fixProf(j.profile);writeL(LS.prof,P);push.last=P.updated;refresh();renderMe()}else if(P&&P.updated>j.updated)push()}
+    if(r.ok){if(j.profile&&j.updated>(P?P.updated:0)){P=fixProf(j.profile);writeL(LS.prof,P);push.last=P.updated;refresh();renderMe();if(mode==='find')renderHome()}else if(P&&P.updated>j.updated)push()}
     else if(r.status===403||r.status===404){toast(j.error||'Log in again');logout()}
   }catch(e){}
   pulling=false;
@@ -714,7 +743,7 @@ function go(m){
   if(m==='boot')bootType();
   if(m==='find'){
     $('#prompt').textContent=innerWidth<560?'C:\\>':'C:\\FEED\\'+(acct?acct.name.toUpperCase().slice(0,10):'')+'>';
-    $('#back2feed').hidden=!sess.hist.length;
+    renderHome();
     if(!('ontouchstart' in window))setTimeout(()=>$('#q').focus(),60);
   }
   if(m==='feed'){layout();renderFaces();showHint()}
@@ -745,7 +774,40 @@ $('#res').addEventListener('click',e=>{
   const b=e.target.closest('.row');if(!b)return;
   startFeed(lastRes[+b.dataset.i],lastQuery);
 });
-$('#back2feed').addEventListener('click',()=>{go('feed');playCur(true)});
+// HOME: the video you were watching, your faves, what you watched, and what the feed has lined up next
+function homeTile(rail,i,v,extra){
+  const d=v.dur||(v.d?fmt(v.d):'');
+  return '<button type="button" class="rtile" data-rail="'+rail+'" data-i="'+i+'" style="animation-delay:'+(i*30)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,'mqdefault')+'">'+
+    (extra&&extra.m?'<span class="m">'+extra.m+'</span>':'')+(d?'<span class="d">'+esc(d)+'</span>':'')+(extra&&extra.w!=null?'<span class="w" style="width:'+extra.w+'%"></span>':'')+
+    '</span><span class="tt">'+esc(v.title)+'</span><span class="c">'+esc(extra&&extra.c||v.channel||'')+'</span></button>';
+}
+let HOME={fav:[],seen:[],rec:[]};
+function renderHome(){
+  const el=$('#home');if(!P){el.innerHTML='';return}
+  const v=sess.hist.length?curV():null,h=[];
+  if(v){
+    const pct=curD&&v.id===(W&&W.v.id)?clamp(curT/curD,0,1)*100:0;
+    h.push('<button type="button" class="cont win" id="contBtn"><span class="ttl"><span>▶ CONTINUE</span><span>'+(sess.t?'at '+fmt(sess.t):'video '+String(sess.pos+1).padStart(3,'0'))+'</span></span>'+
+      '<span class="cb"><span class="im"><img alt="" src="'+thumb(v.id,'mqdefault')+'"></span><span><span class="t">'+esc(v.title)+'</span><span class="c">'+esc(v.channel||'')+'</span>'+
+      (pct?'<span class="pl"><i style="width:'+pct.toFixed(1)+'%"></i></span>':'')+'</span></span></button>');
+  }
+  HOME.fav=Object.entries(P.likes).reverse().slice(0,40).map(([id,x])=>({id,title:x.t,channel:x.c}));
+  const ids=new Set();HOME.seen=P.hist.filter(x=>!ids.has(x.id)&&ids.add(x.id)).slice(0,40).map(x=>({id:x.id,title:x.t,channel:x.c,d:x.d,w:x.w,e:x.e}));
+  computeQueue();HOME.rec=A.Q.slice(0,24);
+  const rail=(key,title,list,empty,tile)=>'<section class="rail win"><div class="ttl"><span>'+title+'</span><span>'+(list.length||'')+'</span></div>'+
+    (list.length?'<div class="rrow">'+list.map(tile).join('')+'</div>':'<div class="rempty">'+empty+'</div>')+'</section>';
+  h.push(rail('fav','♥ FAVES',HOME.fav,'Videos you like land here. Double tap a video or press ♥.',(x,i)=>homeTile('fav',i,x)));
+  h.push(rail('seen','◷ WATCHED',HOME.seen,'Nothing watched yet.',(x,i)=>homeTile('seen',i,x,{w:x.d?clamp(x.w/x.d,0,1)*100:null,c:(x.e>0?'+':'')+(x.e!=null?x.e.toFixed(1):'')+(x.w?' · watched '+fmt(x.w):'')})));
+  h.push(rail('rec','★ RECOMMENDED',HOME.rec,'Search something or open ◈ EXP, and the feed lines up videos for you here.',(c,i)=>homeTile('rec',i,c.v,{m:match(c)+'%',c:why(c)})));
+  el.innerHTML=h.join('');
+}
+$('#home').addEventListener('click',e=>{
+  if(e.target.closest('#contBtn')){go('feed');playCur(true);return}
+  const t=e.target.closest('.rtile');if(!t)return;
+  const it=HOME[t.dataset.rail][+t.dataset.i];if(!it)return;
+  const v=t.dataset.rail==='rec'?it.v:{id:it.id,title:it.title,channel:it.channel||''};
+  lastQuery='';startFeed(v,'');
+});
 $('#toFind').addEventListener('click',()=>go('find'));
 
 // ---------------------------------------------------------------- the feed
@@ -753,7 +815,7 @@ let W=null;   // the video being watched: {v, watched, dur, loops, from, c}
 function startFeed(v,q){
   if(!v)return;
   leave();
-  sess.hist=[vmin(v)];sess.pos=0;saveSess();
+  sess.hist=[vmin(v)];sess.pos=0;sess.t=0;saveSess();
   learn(v,1.0,tokens(q));P.seen[v.id]=DAY();
   A.parE.set(v.id,0.8);
   go('feed');playCur(true,'search');
@@ -845,16 +907,17 @@ window.onYouTubeIframeAPIReady=()=>{
   const vars={autoplay:0,playsinline:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,rel:0,cc_load_policy:0};
   if(/^https?:$/.test(location.protocol))vars.origin=location.origin;
   YTP=new YT.Player('yt',{width:'100%',height:'100%',playerVars:vars,events:{
-    onReady:()=>{ytReady=true;if(wantId)loadId(wantId)},
+    onReady:()=>{ytReady=true;if(wantId)loadId(wantId,wantAt)},
     onStateChange:e=>onState(e.data),
     onError:e=>onYtErr(e.data)
   }});
 };
 (function(){const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;document.head.appendChild(s)})();
-function loadId(id){
-  wantId=id;if(!ytReady)return;
+let wantAt=0;
+function loadId(id,at){
+  wantId=id;wantAt=at||0;if(!ytReady)return;
   loadAt=Date.now();blockTries=0;userPaused=false;
-  try{if(S.muted||S.needSound)YTP.mute();else{YTP.unMute();YTP.setVolume(100)}YTP.loadVideoById({videoId:id,startSeconds:0})}catch(e){}
+  try{if(S.muted||S.needSound)YTP.mute();else{YTP.unMute();YTP.setVolume(100)}YTP.loadVideoById({videoId:id,startSeconds:wantAt})}catch(e){}
 }
 function pauseV(){if(ytReady)try{YTP.pauseVideo()}catch(e){}}
 function onState(s){
@@ -933,6 +996,7 @@ setInterval(()=>{
     W.lastT=t;
   }
   curT=t;curD=d;
+  if(ytState===1&&W&&!scrubbing){sess.t=t;if(Date.now()-(saveSess.at||0)>5000){saveSess.at=Date.now();saveSess()}}
   if(!scrubbing){$('#pT').textContent=fmt(t);$('#pD').textContent=fmt(d);for(const el of $$('.prog'))setBar(el,d?t/d:0)}
   if(tv)osdTick(scrubbing?scrubbing.t:t);
 },250);
@@ -983,7 +1047,8 @@ function playCur(resume,from){
   P.seen[v.id]=DAY();
   if(!A.parE.has(v.id))A.parE.set(v.id,0.6);
   $('#pw').classList.remove('on');
-  loadId(v.id);
+  const at=resumeAt;resumeAt=0;
+  loadId(v.id,at);
   relFetch(v);
 }
 // leaving the video you watched: how much you liked it (the signal the feed learns from)
@@ -1003,7 +1068,7 @@ function leave(){
   const e=engagement(w);
   learn(w.v,e);
   A.parE.set(w.v.id,e);
-  P.hist.unshift({id:w.v.id,t:w.v.title,c:w.v.channel||'',w:Math.round(w.watched),e,ts:Date.now()});
+  P.hist.unshift({id:w.v.id,t:w.v.title,c:w.v.channel||'',w:Math.round(w.watched),d:Math.round(w.dur||dur(w.v)||0),e,ts:Date.now()});
   P.stats.n++;P.stats.secs+=Math.round(w.watched);
   trimProf();touch();
 }
@@ -1029,7 +1094,7 @@ function go1(dir,auto){
       sess.pos++;
     }else sess.pos--;
     if(sess.hist.length>200){const cut=sess.hist.length-200;sess.hist.splice(0,cut);sess.pos-=cut}
-    lockNext=null;saveSess();
+    lockNext=null;sess.t=0;saveSess();
     const from=target&&target.from;
     computeQueue();
     if(mode==='feed')layout();
@@ -1452,7 +1517,7 @@ function exOpen(){
   EX.vnode=null;EX.vpath=new Set();
   const v=sess.hist.length?curV():null;
   if(v)exAddVideo(v);
-  $('#expBack').textContent=EX.from==='feed'?'◄ VIDEO':'◄ FEED.EXE';
+  $('#expBack').textContent=EX.from==='feed'?'◄ VIDEO':'◄ HOME';
   if(EX.from==='feed'&&EX.vnode){
     // fly in from far away to the video
     exFocus(EX.vnode,true);EX.D=34;EX.yaw-=1.2;EX.ty=EX.yaw+1.2;EX.tp=EX.pitch;
@@ -1777,7 +1842,13 @@ function wireDraw(now){
 // ---------------------------------------------------------------- start
 document.body.classList.toggle('green',S.tint!=='color');
 sndUI();loadPool();
-if(acct&&P){go('find');pull.t=Date.now();pull();computeQueue()}
+// open on the video you were watching last, where you were in it
+var resumeAt=0;
+if(acct&&P){
+  pull.t=Date.now();pull();computeQueue();
+  if(sess.hist.length&&curV()){resumeAt=Math.max(0,(sess.t||0)-2);go('feed');playCur(false);refill()}
+  else go('find');
+}
 else go('boot');
 window.__feed={get tv(){return tv},setDeskTV,EX,exFocus,openExplore,A,S,get P(){return P},sess,go1,openGrid,closeGrid,startFeed,engagement,get W(){return W},computeQueue,layout,get R(){return R}};
 </script>
