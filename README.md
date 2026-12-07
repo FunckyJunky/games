@@ -143,6 +143,19 @@ public/                 the website
                         then the nine circles of hell in 3D (SDF dot-cloud monsters and bosses), a begging skeleton and
                         unicorns. One self-contained index.html, also published as a Claude artifact; localStorage
                         postmortem-v1 (hi-score, sound, cleared circles); test handle window.__pm
+  games/rubber-man/     THE RUBBER MAN (error.blue/games/rubber-man, short link error.blue/rubber; GAMES tab, logo `rubber`):
+                        spoken ink-noir story game, 1930s rubber-hose cartoon in black ink with eraser pink. Detective Jack
+                        Quill looks for a man rubbed out of a wedding photo; prologue + 5 chapters, each followed by a narrated
+                        history card (Stalin's retouchers and Geta, 10 May 1933, the Volksempfänger, the Amsterdam register
+                        and the 1943 attack, Reserve Police Battalion 101 / Nuremberg IV, Stolpersteine). 18 names to win back
+                        with the lens, 4 endings (strength() = names + broadcast 3 + mira 2 + negatives 2, good at 15).
+                        Files: story.js (all text, NAMES, CARDS, LOGIC per scene: hotspots, ghosts, actors, cutscenes as async
+                        functions), core.js (canvas, input incl. gamepad, dialogue, camera tilt, menus, save), art.js (wobbly
+                        boiling ink lines, characters, the Rubber Man, every scene: bg painted once, dyn/mid/front per frame,
+                        lights = holes in a darkness layer), audio.js (generative noir band, rain, sfx, Web Speech voices per
+                        character; Jack's voice can be picked in SETTINGS), games.js (page catching, chases with hiding,
+                        card catalogue, the say-their-names finale). Fonts bundled in fonts/ (OFL). localStorage rubberman.v1
+                        (run snapshot per chapter, cards, endings, settings); test handle window.__rm
   games/tussen-de-linies/  Tussen de Linies (LINIES.HTM): you're the interpreter on a training field, between Dutch
                         instructors and Ukrainian trainees. Listen inside a speaker's circle, keep it (3 slots),
                         bring it to the arrow and pick the right translation (NL <-> UA quiz). Solo = 5 days with

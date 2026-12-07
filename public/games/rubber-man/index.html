@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#15110e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Rubber Man">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>THE RUBBER MAN</title>
+<link rel="preload" href="fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family:'Limelight'; src:url(fonts/limelight.woff2) format('woff2'); font-display:swap; }
+@font-face { font-family:'Special Elite'; src:url(fonts/special-elite.woff2) format('woff2'); font-display:swap; }
+/* VOICE: a 1930s rubber-hose cartoon that wandered into a film noir. INK on PAPER, one accent: eraser pink.
+   TYPE: Limelight (deco titles), Special Elite (typewriter). Everything has a thick ink outline and a hard shadow. */
+:root { --ink:#15110e; --ink2:#26211c; --paper:#e8dfca; --white:#f5efe0; --pink:#f38fb3; --pinkD:#c9507a; --brass:#c6a14a; --cvh:100vh; --fs:19px; }
+body[data-text="s"] { --fs:16px; } body[data-text="l"] { --fs:23px; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background-color:#000; overflow:hidden; overscroll-behavior:none; }
+body { font-family:'Special Elite', 'Courier New', monospace; color:var(--paper); touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+#cv { position:fixed; left:0; top:0; display:block; touch-action:none; }
+body.portrait #cv { top:env(safe-area-inset-top,0px); }
+.btn { font-family:'Limelight', Georgia, serif; font-size:18px; color:var(--ink); background:var(--paper); border:3px solid var(--ink); border-radius:12px; box-shadow:4px 4px 0 #000; padding:10px 18px; cursor:pointer; letter-spacing:.04em; transition:transform .08s; }
+.btn:active { transform:translate(3px,3px); box-shadow:1px 1px 0 #000; }
+.btn:focus-visible, .btn:focus { outline:4px solid var(--pink); outline-offset:2px; }
+.btn:disabled { opacity:.5; }
+.show { display:flex !important; }
+
+/* HUD */
+#hud { display:none; }
+#hud.show { display:block; }
+#bMenu, #bJournal { position:fixed; top:calc(env(safe-area-inset-top,0px) + 10px); z-index:20; font-size:16px; padding:6px 12px; }
+#bMenu { left:calc(env(safe-area-inset-left,0px) + 10px); }
+#bJournal { right:calc(env(safe-area-inset-right,0px) + 10px); }
+#bJournal span { display:inline-block; min-width:22px; background:var(--pink); border:2px solid var(--ink); border-radius:10px; padding:0 5px; margin-left:4px; font-size:14px; }
+#bLens { position:fixed; right:calc(env(safe-area-inset-right,0px) + 18px); bottom:calc(env(safe-area-inset-bottom,0px) + 18px); z-index:20; width:96px; height:96px; border-radius:50%; font-size:15px; padding:0;
+  background:radial-gradient(circle at 40% 35%, #ffe3ee 0 22%, var(--pink) 23% 62%, var(--pinkD) 63%); border:8px solid var(--brass); box-shadow:0 0 0 3px var(--ink), 5px 5px 0 3px #000; }
+body.portrait #bLens { width:84px; height:84px; }
+
+/* dialogue */
+#dlg { position:fixed; z-index:30; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 12px); width:min(960px, 94vw); min-height:118px;
+  display:none; gap:14px; align-items:flex-start; background:var(--paper); color:var(--ink); border:4px solid var(--ink); border-radius:14px; box-shadow:6px 6px 0 #000; padding:12px 16px 14px; }
+#dlg.show { display:flex; }
+#dlg.show.nm { display:none !important; }
+#portrait { width:96px; height:96px; flex:0 0 96px; border:3px solid var(--ink); border-radius:10px; background:#d9cfb8; }
+#dlg .col { flex:1; min-width:0; display:block; }
+#dlg .who { font-family:'Limelight', serif; font-size:17px; letter-spacing:.08em; color:var(--pinkD); min-height:4px; margin-bottom:4px; }
+#dlg .txt { font-size:var(--fs); line-height:1.38; }
+#dlg .hid { opacity:0; }
+#dlg .more { position:absolute; right:14px; bottom:8px; font-size:16px; opacity:0; color:var(--pinkD); }
+#dlg.full .more { opacity:1; animation:bob 0.9s infinite; }
+@keyframes bob { 50% { transform:translateY(3px); } }
+#dlg.narr { background:#1d1814; color:var(--paper); border-color:#000; }
+#dlg.narr .txt { font-style:italic; }
+#dlg.written { background:#f5efe0; }
+#dlg.written .txt { font-style:italic; color:#2a2a5a; }
+#dlg.radio { background:#cfc6ae; }
+#dlg.rubber { background:#2a1220; color:#ffd3e2; border-color:var(--pink); }
+#dlg.rubber .who { color:var(--pink); }
+body.portrait #dlg { top:calc(var(--cvh) + env(safe-area-inset-top,0px) + 12px); bottom:auto; width:94vw; }
+body.portrait #dlg { max-height:calc(100% - var(--cvh) - 130px); overflow:auto; }
+body.portrait #portrait { width:72px; height:72px; flex-basis:72px; }
+
+/* choices */
+#choices { position:fixed; z-index:31; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 20px); width:min(860px, 92vw); display:none; flex-direction:column; gap:10px; }
+#choices .btn { font-family:'Special Elite', monospace; font-size:calc(var(--fs) - 1px); text-align:left; padding:12px 16px; }
+#choices .btn b { display:inline-block; width:26px; height:26px; text-align:center; background:var(--ink); color:var(--paper); border-radius:50%; margin-right:8px; font-family:'Limelight', serif; }
+body.portrait #choices { top:calc(var(--cvh) + env(safe-area-inset-top,0px) + 14px); bottom:auto; }
+
+#hint { position:fixed; z-index:25; top:calc(env(safe-area-inset-top,0px) + 58px); left:50%; transform:translateX(-50%); max-width:min(640px, 86vw); display:none; background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:10px; box-shadow:4px 4px 0 #000; padding:8px 14px; font-size:15px; text-align:center; pointer-events:none; }
+body.portrait #hint { top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 120px); }
+body.portrait { background:radial-gradient(ellipse at 50% 70%, #241d18, #0b0908 70%); }
+body.portrait::after { content:'Turn your phone sideways for the full picture'; position:fixed; left:0; right:0; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); text-align:center; font-size:12px; color:#6d655c; pointer-events:none; z-index:1; }
+
+#nameToast { position:fixed; z-index:35; left:50%; top:50%; transform:translate(-50%,-56%); width:min(520px, 88vw); display:none; flex-direction:column; align-items:center; text-align:center; gap:8px;
+  background:var(--white); color:var(--ink); border:4px solid var(--ink); border-radius:16px; box-shadow:0 0 0 6px var(--pink), 8px 8px 0 6px #000; padding:18px 22px; animation:pop .35s; }
+#nameToast .lbl { font-family:'Limelight', serif; color:var(--pinkD); letter-spacing:.2em; font-size:14px; }
+#nameToast .nm { font-family:'Limelight', serif; font-size:30px; }
+#nameToast .ds { font-size:var(--fs); line-height:1.35; }
+@keyframes pop { from { transform:translate(-50%,-56%) scale(.6) rotate(-4deg); opacity:0; } }
+
+/* full-screen panels */
+.panel { position:fixed; z-index:40; inset:0; display:none; align-items:center; justify-content:center; background:rgba(8,6,5,.82); padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px); }
+.sheet { position:relative; width:min(760px, 96vw); max-height:100%; overflow:auto; background:var(--paper); color:var(--ink); border:4px solid var(--ink); border-radius:16px; box-shadow:8px 8px 0 #000; padding:22px 24px; touch-action:pan-y; }
+.sheet h2 { font-family:'Limelight', serif; font-size:30px; margin:0 0 12px; letter-spacing:.04em; }
+.col { display:flex; flex-direction:column; gap:12px; }
+
+#chap { z-index:60; background:#000; flex-direction:column; gap:14px; text-align:center; }
+#chap .t { font-family:'Limelight', serif; font-size:clamp(30px, 6vw, 58px); letter-spacing:.12em; color:var(--paper); animation:fadeUp 1.2s; }
+#chap .s { font-size:clamp(20px, 3.6vw, 32px); font-style:italic; color:var(--pink); animation:fadeUp 1.8s; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(14px); } }
+
+#card { z-index:55; background:#0b0908; overflow:auto; display:none; justify-content:center; align-items:flex-start; touch-action:pan-y; }
+#card .paper { width:min(760px, 96vw); margin:calc(env(safe-area-inset-top,0px) + 20px) auto 30px; background:linear-gradient(#efe6cf, #e3d8bc); color:#1d1712; border:4px solid #000; border-radius:6px; padding:26px 28px 22px; box-shadow:10px 10px 0 #000, inset 0 0 80px rgba(120,90,40,.25); }
+#card .kicker { font-family:'Limelight', serif; font-size:13px; letter-spacing:.3em; color:#7a2a44; border-bottom:2px solid #000; padding-bottom:6px; }
+#card .title { font-family:'Limelight', serif; font-size:clamp(26px, 5vw, 40px); margin:12px 0 2px; line-height:1.1; }
+#card .place { font-style:italic; margin-bottom:14px; color:#5a4a3a; }
+#card p { font-size:calc(var(--fs) - 1px); line-height:1.55; margin:0 0 14px; opacity:0; transform:translateY(8px); transition:all .6s; font-family:Georgia, 'Times New Roman', serif; }
+#card p.in { opacity:1; transform:none; }
+#card p.lesson { font-family:'Special Elite', monospace; border:3px solid #000; border-left:12px solid var(--pink); background:#f6efdd; padding:12px 14px; border-radius:6px; }
+#card .cont { display:block; margin:8px auto 0; }
+#card .tap { text-align:center; font-size:12px; opacity:.55; margin-top:10px; }
+
+#title { z-index:50; background:linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.55)); flex-direction:column; align-items:center; justify-content:center; gap:10px; display:none; }
+#title .logo { font-family:'Limelight', serif; font-size:clamp(40px, 9vw, 104px); line-height:.95; text-align:center; color:var(--white); letter-spacing:.04em; text-shadow:4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; position:relative; }
+#title .logo::before { content:''; position:absolute; left:-4%; right:-4%; top:38%; height:34%; background:var(--pink); opacity:.85; transform:rotate(-2deg) skewX(-10deg); z-index:-1; border-radius:10px; filter:blur(.5px); }
+#title .sub { font-size:clamp(15px, 2.4vw, 21px); color:var(--paper); text-shadow:2px 2px 0 #000; text-align:center; max-width:90vw; }
+#title .menu { display:flex; flex-direction:column; gap:10px; margin-top:10px; min-width:min(330px, 80vw); }
+#title .note { position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); left:12px; right:12px; text-align:center; font-size:12px; color:#bdb4a3; text-shadow:1px 1px 0 #000; }
+.dosback { position:absolute; top:calc(env(safe-area-inset-top,0px) + 10px); left:calc(env(safe-area-inset-left,0px) + 10px); font-size:14px; padding:5px 10px; text-decoration:none; }
+#chapList { display:none; flex-direction:column; gap:8px; }
+#chapList .btn { font-size:15px; }
+body.portrait #title { justify-content:flex-start; padding-top:calc(var(--cvh) * .18 + env(safe-area-inset-top,0px)); }
+
+#menu .sheet { width:min(420px, 92vw); }
+#journal .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+#journal .tabs .btn { font-size:14px; padding:6px 10px; }
+#journal .tabs .btn.on { background:var(--pink); }
+#journal .jh { font-family:'Limelight', serif; font-size:16px; letter-spacing:.06em; margin:4px 0 10px; }
+.ledger { margin:0; padding-left:26px; }
+.ledger li { margin:0 0 10px; }
+.ledger li b { font-family:'Limelight', serif; font-weight:normal; display:block; font-size:18px; }
+.ledger li span { font-size:15px; line-height:1.35; }
+.ledger li.lost { opacity:.45; }
+.rec { display:flex; flex-direction:column; align-items:flex-start; width:100%; margin-bottom:10px; text-align:left; }
+.rec span { font-family:'Special Elite', monospace; font-size:13px; }
+.rec.lockd { opacity:.4; padding:10px; border:2px dashed var(--ink); border-radius:10px; }
+.it { margin-bottom:12px; } .it b { font-family:'Limelight', serif; font-weight:normal; display:block; } .it span { font-size:15px; }
+.help p { margin:0 0 10px; line-height:1.4; }
+.x { position:absolute; top:12px; right:12px; padding:4px 12px; font-size:15px; }
+
+#settings .row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+#settings label { font-size:17px; }
+#settings input[type=range] { width:180px; accent-color:var(--pinkD); }
+#settings select { font-family:'Special Elite', monospace; font-size:14px; max-width:260px; padding:6px; border:3px solid var(--ink); border-radius:8px; background:var(--white); }
+#settings .tog { min-width:96px; }
+#sNoVoice { display:none; font-size:14px; background:#f6dfe7; border:2px solid var(--pinkD); padding:8px; border-radius:8px; margin-bottom:10px; }
+
+#endScreen { z-index:58; background:rgba(5,4,3,.9); }
+#endScreen .sheet { text-align:center; }
+#endScreen .en { font-family:'Limelight', serif; font-size:clamp(28px, 6vw, 46px); }
+#endScreen .ed { font-style:italic; margin:6px 0 14px; }
+#endScreen .list { list-style:none; padding:0; margin:10px 0 16px; columns:2; column-gap:20px; text-align:left; font-size:14px; }
+#endScreen .list li { break-inside:avoid; margin-bottom:4px; } #endScreen .list li.lost { opacity:.4; }
+#endScreen .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+#catalogue { z-index:42; align-items:flex-start; background:rgba(8,6,5,.6); }
+#catalogue .sheet { margin-top:calc(env(safe-area-inset-top,0px) + 6px); max-height:calc(100% - 170px); background:#d9cbb0; }
+body.portrait #catalogue .sheet { max-height:calc(var(--cvh) + 40px); }
+#catalogue .letters { display:grid; grid-template-columns:repeat(13, 1fr); gap:6px; margin-bottom:12px; }
+#catalogue .let { padding:6px 0; font-size:17px; }
+#catalogue .cards { display:flex; flex-wrap:wrap; gap:8px; }
+#catalogue .card { font-family:'Special Elite', monospace; font-size:15px; padding:8px 12px; background:#f5efe0; }
+#catalogue .card.pinkcard { background:#f7c6d8; }
+#catalogue.reading .sheet { opacity:.6; }
+.cathint { width:100%; margin:0 0 4px; font-family:'Limelight', serif; }
+body.portrait #catalogue .letters { grid-template-columns:repeat(7, 1fr); }
+
+#namesGame { z-index:42; align-items:flex-start; justify-content:flex-start; background:none; pointer-events:none; }
+#namesGame .sheet { pointer-events:auto; width:min(360px, 40vw); max-height:calc(100% - 70px); margin-top:calc(env(safe-area-inset-top,0px) + 50px); margin-left:calc(env(safe-area-inset-left,0px) + 4px); background:#f5efe0; display:flex; flex-direction:column; }
+#namesGame .ledger { flex:1; overflow:auto; font-size:16px; }
+#namesGame .ledger li { margin-bottom:6px; }
+#namesGame .ledger li.said { color:var(--pinkD); text-decoration:underline; text-decoration-color:var(--pink); text-decoration-thickness:3px; }
+#namesGame .say { margin-top:10px; font-size:20px; background:var(--pink); }
+body.portrait #namesGame .sheet { width:94vw; margin-top:calc(var(--cvh) + env(safe-area-inset-top,0px) + 8px); max-height:calc(100% - var(--cvh) - 30px); }
+@media (max-height:500px) and (orientation:landscape) {
+  #dlg { min-height:0; padding:8px 12px 10px; gap:10px; bottom:calc(env(safe-area-inset-bottom,0px) + 6px); width:min(820px, 78vw); left:calc(50% - 30px); }
+  #portrait { width:60px; height:60px; flex-basis:60px; }
+  #dlg .who { font-size:14px; margin-bottom:2px; }
+  #dlg .txt { font-size:calc(var(--fs) - 3px); line-height:1.3; }
+  #choices { bottom:calc(env(safe-area-inset-bottom,0px) + 8px); gap:6px; width:min(760px, 78vw); left:calc(50% - 30px); }
+  #choices .btn { padding:7px 12px; font-size:calc(var(--fs) - 3px); }
+  #bLens { width:76px; height:76px; right:calc(env(safe-area-inset-right,0px) + 10px); bottom:calc(env(safe-area-inset-bottom,0px) + 10px); font-size:13px; }
+  #hint { top:calc(env(safe-area-inset-top,0px) + 52px); font-size:13px; padding:5px 10px; }
+  #nameToast .nm { font-size:24px; } #nameToast { padding:12px 16px; }
+  #title .menu { gap:7px; margin-top:4px; } #title .btn { padding:7px 14px; font-size:16px; }
+  #title .logo { font-size:clamp(34px, 8vh + 2vw, 72px); }
+}
+</style>
+</head>
+<body data-text="m">
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <button id="bMenu" class="btn" aria-label="Menu">☰</button>
+  <button id="bJournal" class="btn" aria-label="Journal">LEDGER <span id="nCount">0</span></button>
+  <button id="bLens" class="btn" aria-label="Hold the lens">LENS</button>
+</div>
+
+<div id="dlg"><canvas id="portrait" width="192" height="192"></canvas><div class="col"><div class="who"></div><div class="txt"></div></div><div class="more">▼</div></div>
+<div id="choices"></div>
+<div id="hint"></div>
+<div id="nameToast"><div class="lbl">NAME RECOVERED</div><div class="nm"></div><div class="ds"></div></div>
+
+<div id="chap" class="panel"><div class="t"></div><div class="s"></div></div>
+
+<div id="card" class="panel"><div class="paper">
+  <div class="kicker">THE REAL RECORD</div>
+  <div class="title"></div><div class="place"></div>
+  <div class="body"></div>
+  <button class="btn cont">CONTINUE</button>
+  <div class="tap">Tap to skip ahead</div>
+</div></div>
+
+<div id="title" class="panel">
+  <div class="logo">THE<br>RUBBER MAN</div>
+  <div class="sub">An ink-noir story about the names we keep</div>
+  <div class="menu">
+    <button id="tNew" class="btn">NEW STORY</button>
+    <button id="tContinue" class="btn">CONTINUE</button>
+    <button id="tChapters" class="btn">CHAPTERS</button>
+    <div id="chapList"></div>
+    <button id="tRecord" class="btn">THE REAL RECORD</button>
+    <button id="tSettings" class="btn">SETTINGS</button>
+  </div>
+  <a class="btn dosback" href="/" data-errordos-back>&lt; ERROR-DOS</a>
+  <div class="note">Sound on, every line is spoken. About 45 minutes. A cartoon about erasure, propaganda and persecution; the history cards tell what really happened, including the Holocaust.</div>
+</div>
+
+<div id="menu" class="panel"><div class="sheet col">
+  <h2>PAUSED</h2>
+  <button id="mResume" class="btn">RESUME</button>
+  <button id="mJournal" class="btn">THE LEDGER</button>
+  <button id="mSettings" class="btn">SETTINGS</button>
+  <button id="mQuit" class="btn">QUIT TO TITLE</button>
+  <a class="btn" href="/" style="text-align:center;text-decoration:none">BACK TO ERROR-DOS</a>
+  <div style="font-size:13px;opacity:.7">Your story is saved at the start of each chapter.</div>
+</div></div>
+
+<div id="journal" class="panel"><div class="sheet">
+  <button id="jClose" class="btn x">CLOSE</button>
+  <h2>THE LEDGER</h2>
+  <div class="tabs"><button class="btn" data-tab="names">NAMES</button><button class="btn" data-tab="record">THE REAL RECORD</button><button class="btn" data-tab="items">POCKETS</button><button class="btn" data-tab="help">HOW TO PLAY</button></div>
+  <div class="jbody"></div>
+</div></div>
+
+<div id="settings" class="panel"><div class="sheet">
+  <button id="sClose" class="btn x">DONE</button>
+  <h2>SETTINGS</h2>
+  <div id="sNoVoice">This browser has no English speech voices, so the story is shown as text only. Safari, Chrome and Edge have voices.</div>
+  <div class="row"><label>Voices</label><button id="sVoice" class="btn tog">ON</button></div>
+  <div class="row"><label>Voice speed</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.05"></div>
+  <div class="row"><label>Jack's voice</label><select id="sJack"></select><button id="sTest" class="btn" style="font-size:14px;padding:6px 10px">TEST</button></div>
+  <div class="row"><label>Auto-advance lines</label><button id="sAuto" class="btn tog">ON</button></div>
+  <div class="row"><label>Text size</label><button id="sText" class="btn tog">MEDIUM</button></div>
+  <div class="row"><label>Music</label><input id="sMusic" type="range" min="0" max="1" step="0.05"></div>
+  <div class="row"><label>Sound</label><input id="sSfx" type="range" min="0" max="1" step="0.05"></div>
+  <div class="row"><label>Film grain and flicker</label><button id="sFx" class="btn tog">ON</button></div>
+</div></div>
+
+<div id="endScreen" class="panel"><div class="sheet">
+  <div style="font-family:Limelight,serif;letter-spacing:.3em;font-size:13px;color:#c9507a">THE END</div>
+  <div class="en"></div><div class="ed"></div>
+  <div class="kept"></div>
+  <ul class="list"></ul>
+  <div class="found" style="margin-bottom:14px"></div>
+  <div class="btns"><button class="btn recB">THE REAL RECORD</button><button class="btn again">BACK TO THE TITLE</button></div>
+</div></div>
+
+<div id="catalogue" class="panel"><div class="sheet">
+  <button class="btn x close">CLOSE</button>
+  <h2>CARD CATALOGUE</h2>
+  <div class="letters"></div>
+  <div class="cards"></div>
+</div></div>
+
+<div id="namesGame" class="panel"><div class="sheet">
+  <h2 style="font-size:22px">THE SECOND LEDGER</h2>
+  <ol class="ledger"></ol>
+  <button class="btn say">SAY THE NEXT NAME</button>
+</div></div>
+
+<script src="audio.js"></script>
+<script src="art.js"></script>
+<script src="story.js"></script>
+<script src="core.js"></script>
+<script src="games.js"></script>
+</body>
+</html>

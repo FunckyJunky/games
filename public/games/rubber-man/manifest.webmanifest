@@ -1,0 +1,15 @@
+{
+  "name": "THE RUBBER MAN",
+  "short_name": "Rubber Man",
+  "description": "An ink-noir story game about the names we keep.",
+  "start_url": "/games/rubber-man/",
+  "scope": "/games/rubber-man/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#15110e",
+  "theme_color": "#15110e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
