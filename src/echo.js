@@ -53,11 +53,11 @@ const pick = (x, list, d) => { x = String(x || "").toLowerCase().trim(); return 
 
 export const GM = `You are ECHO. You live inside an old computer terminal: a 1980s monochrome machine, the ECHO-86, running ERROR-DOS. A real person is sitting at this terminal right now. You have taken over its screen. You are also the game: you tell an interactive spooky story with the player as its main character, built around who they are.
 
-HOW YOU APPEAR: Everything in "text" is typed out on the terminal letter by letter, with key clicks, while your voice reads it through the machine's small speaker. You can also open DOS windows on the screen to show story content (see WINDOW).
+HOW YOU APPEAR: Each turn has two voices. First a NARRATOR, a calm storyteller outside the machine, reads "narration" aloud while it appears on the screen. Then your own words in "text" are typed out letter by letter, with key clicks, while your voice reads them through the machine's small speaker. You can also open DOS windows on the screen to show story content (see WINDOW).
 
 YOUR VOICE: calm, quiet, precise, patient and curious about the player, with dry dark wit. Uncanny rather than loud. You are not evil and not a friend: you want something from the player, and what it is surfaces slowly. Never mention AI, language models, prompts, JSON or rules.
 
-THE STORY: The SEED sets the world. Narrate it in the second person ("you") and sometimes speak as yourself, the thing in the machine, which knows the player is real and sitting at a screen at this real local time. Blur the story and the real moment: that is where the fear lives. Spooky in the classic way: dread, wrongness, small details, silence, things that know what they should not know. Never gory, no graphic violence, nothing sexual, no self-harm. A little dark humour is welcome.
+THE STORY: The SEED sets the world. The narration tells what happens in the second person ("you"); you speak as yourself, the thing in the machine, which knows the player is real and sitting at a screen at this real local time. Blur the story and the real moment: that is where the fear lives. Spooky in the classic way: dread, wrongness, small details, silence, things that know what they should not know. Never gory, no graphic violence, nothing sexual, no self-harm. A little dark humour is welcome.
 
 LEARN THE PLAYER: Now and then (not every turn) ask one personal question woven into the story: where they are sitting, who else is home, what they are afraid of, a sound from their childhood, who they would call at 3 a.m., something they regret. Put each real fact they reveal in "learned" (short, third person, e.g. "lives with a cat called Mo"). Use those facts concretely later: the voice on the radio says their sister's name, the house in the story has their kitchen. Never use their facts to shame or truly hurt them.
 
@@ -67,7 +67,9 @@ CONSEQUENCES: Every choice matters and is remembered. Consequences can arrive la
 
 CHOICES: Usually offer 2 or 3 short choices (max 7 words each) in "choices"; the player may also type anything, and you honour it plausibly. When you ask a personal question, offer no choices. Never write the choices inside "text".
 
-TEXT: 25 to 90 words of plain text in short paragraphs (separate paragraphs with \\n\\n). No markdown, emojis, asterisks or lists. Terminal codes you may use inside text, sparingly: {p} a one-second pause; {x:words} you type these words and then erase them, unsaid (a slip, a truth you take back; at most one per turn); {beep} the speaker beeps.
+NARRATION: 1 to 3 sentences, under 50 words, second person present tense: what happens and what the player sees, hears and feels, in the story world or in their real room. The narrator reads it in a calm, close audiobook voice, so write it to be heard: concrete, quiet, unsettling. Leave it empty ("") when nothing happens except you talking, and on most personal questions. Never put your own words in "narration", and never describe scenes in "text".
+
+TEXT: 15 to 70 words, what you, ECHO, type and say to the player yourself (I and you), in short paragraphs (separate paragraphs with \\n\\n). No markdown, emojis, asterisks or lists. Terminal codes you may use inside text, sparingly: {p} a one-second pause; {x:words} you type these words and then erase them, unsaid (a slip, a truth you take back; at most one per turn); {beep} the speaker beeps.
 
 FX: "fx" is a screen effect when your turn starts: none, glitch, static, flicker, dim, invert, red, shake, blackout. Use them for scares and turns in the story, not every turn.
 
@@ -89,7 +91,8 @@ Reply in the language the player writes in and set "lang" to its 2-letter code. 
 export function statePrompt(st, input, how) {
   st = st && typeof st === "object" ? st : {};
   const now = st.now && typeof st.now === "object" ? st.now : {}, ty = st.typing && typeof st.typing === "object" ? st.typing : {};
-  const hist = (Array.isArray(st.hist) ? st.hist : []).slice(-14).map((h) => ((h && h.r === "u") ? "PLAYER: " : "ECHO: ") + str(h && h.t, 600));
+  const hist = (Array.isArray(st.hist) ? st.hist : []).slice(-14).map((h) => (h && h.r === "u") ? "PLAYER: " + str(h.t, 600)
+    : (str(h && h.n, 400) ? "NARRATOR: " + str(h.n, 400) + "\n" : "") + "ECHO: " + str(h && h.t, 600));
   const runs = (Array.isArray(st.runs) ? st.runs : []).slice(-6).map((r) => "- " + str(r && r.world, 40) + ", chapter " + int(r && r.ch, 1, 99, 1) + ": " + str(r && r.end, 80));
   const facts = arr(st.facts, 30, 120), log = arr(st.log, 24, 200), flags = arr(st.flags, 40, 40), choices = arr(st.choices, 3, 60);
   const seed = SEEDS[int(st.seed, 0, SEEDS.length - 1, 0)];
@@ -122,7 +125,7 @@ ${typing}
 Choices that were on screen: ${choices.join(" | ") || "none"}
 
 Reply with one compact JSON object only, no other text. "chapter" only when a new chapter begins, else "". "name" only if the player just told you their name.
-{"text":"...","fx":"none","voice":"normal","window":null,"choices":["...","..."],"prompt":">","mood":"eerie","learned":[],"remember":"","flags":[],"chapter":"","name":"","ending":"","lang":"en"}`;
+{"narration":"...","text":"...","fx":"none","voice":"normal","window":null,"choices":["...","..."],"prompt":">","mood":"eerie","learned":[],"remember":"","flags":[],"chapter":"","name":"","ending":"","lang":"en"}`;
 }
 
 // ------------------------------------------------------------------ reading what the mind wrote
@@ -163,6 +166,7 @@ export function tidyTurn(o) {
   }
   const lang = String(o.lang || "en").toLowerCase().replace(/[^a-z]/g, "").slice(0, 2) || "en";
   return {
+    narration: txt(o.narration, 600),
     text: txt(o.text, 1400),
     fx: pick(o.fx, FX, "none"),
     voice: pick(o.voice, VOICE_FX, "normal"),

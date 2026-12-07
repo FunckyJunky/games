@@ -84,7 +84,7 @@ function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const VOICES = ['zeus', 'orion', 'arcas', 'perseus', 'angus', 'orpheus', 'helios', 'asteria', 'luna', 'stella', 'athena', 'hera'];
 const PHOS = { green: [0.30, 1.0, 0.50], amber: [1.0, 0.64, 0.10], white: [0.86, 0.92, 1.0], blue: [0.35, 0.78, 1.0], red: [1.0, 0.24, 0.16] };
 const DEF = { color: 'green', curve: 5, scan: 6, glow: 6, ghost: 5, noise: 4, flicker: true, bezel: true, cols: 'auto', cursor: 'block',
-  voice: true, vname: 'zeus', vrate: 5, speaker: 'old', vfx: true, vvol: 8, keys: 6, amb: 5, speed: 5, kbd: 'dos', idle: true };
+  voice: true, vname: 'zeus', vrate: 5, speaker: 'old', vfx: true, vvol: 8, narr: true, nname: 'athena', readfiles: true, readchoices: false, keys: 6, amb: 5, speed: 5, kbd: 'dos', idle: true };
 const cfg = Object.assign({}, DEF, load('echo.cfg', {}));
 const saveCfg = () => store('echo.cfg', cfg);
 
@@ -117,6 +117,8 @@ const A = { ac: null };
 function audioInit() {
   if (A.ac) { if (A.ac.state === 'suspended') A.ac.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { const el = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); el.loop = true; el.volume = 0.01; el.setAttribute('playsinline', ''); const p = el.play(); p && p.catch && p.catch(() => {}); A.keep = el; } catch (e) {}
   const ac = A.ac = new AC();
   const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
   A.master = g(0.9, ac.destination);
@@ -157,6 +159,8 @@ function voiceFxInit() {
   const sr = ac.sampleRate, len = Math.floor(sr * 3.2), ir = ac.createBuffer(2, len, sr);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.35; d[i] = lp * Math.pow(1 - i / len, 3); } }
   const cv = ac.createConvolver(); cv.buffer = ir; A.vverb = g(0); A.vpost.connect(A.vverb); A.vverb.connect(cv); cv.connect(A.vout);
+  // the narrator: not in the machine. Clean, close, with only a little of the room on it
+  A.nar = g(1, A.vout); const nsend = g(0.1); A.nar.connect(nsend); nsend.connect(cv);
   A.ghost = g(0.5); A.ghost.connect(cv); const gd = g(0.25, A.vout); A.ghost.connect(gd);
   setVoiceStyle('normal');
 }
@@ -310,10 +314,10 @@ function sceneLoop(show) {
 let mind = '', siteVoice = true, voiceFails = 0;
 const vcache = new Map();
 function voiceRate() { return 0.82 + cfg.vrate * 0.024; }
-function fetchVoice(text) {
+function fetchVoice(text, who) {
   if (!SITE || !siteVoice || !A.ac) return Promise.resolve(null);
-  const k = cfg.vname + '|' + text; if (vcache.has(k)) return vcache.get(k);
-  const p = fetch('/api/echo/say?v=' + cfg.vname + '&t=' + encodeURIComponent(text.slice(0, 420)))
+  const vn = who === 'nar' ? cfg.nname : cfg.vname, k = vn + '|' + text; if (vcache.has(k)) return vcache.get(k);
+  const p = fetch('/api/echo/say?v=' + vn + '&t=' + encodeURIComponent(text.slice(0, 420)))
     .then(r => { if (!r.ok) throw new Error('voice ' + r.status); return r.arrayBuffer(); })
     .then(b => new Promise((ok, no) => A.ac.decodeAudioData(b, ok, no)))
     .then(buf => { voiceFails = 0; return buf; }, e => { if (++voiceFails >= 3) siteVoice = false; vcache.delete(k); return null; });
@@ -321,24 +325,25 @@ function fetchVoice(text) {
   return p;
 }
 let speaking = null;
-function playBuf(buf0, plain) {
-  const st = plain ? VST.normal : vstyle, h = plain ? { buf: buf0, marks: [] } : haunt(buf0, st), buf = h.buf, rate = voiceRate() * (st.rate || 1), t = A.ac.currentTime + 0.02;
+function playBuf(buf0, plain, who) {
+  const nar = who === 'nar', st = plain || nar ? VST.normal : vstyle, h = plain || nar ? { buf: buf0, marks: [] } : haunt(buf0, st), buf = h.buf;
+  const rate = nar ? 0.97 : voiceRate() * (st.rate || 1), t = A.ac.currentTime + 0.02;
   const srcs = [], timers = [];
   const add = (b, r, to, at, gain) => { const s = A.ac.createBufferSource(); s.buffer = b; s.playbackRate.value = r; let node = s; if (gain != null) { const g = A.ac.createGain(); g.gain.value = gain; s.connect(g); node = g; } node.connect(to); s.start(at); srcs.push(s); return s; };
-  const src = add(buf, rate, A.vsrc, t);
-  if (st.double) add(buf, rate * 0.93, A.vsrc, t + 0.05, 0.55);                       // a second one, lower, falling behind
-  if (st.back) { const rb = A.ac.createBuffer(1, buf.length, buf.sampleRate), d = rb.getChannelData(0); d.set(buf.getChannelData(0)); d.reverse(); add(rb, rate * 0.9, A.ghost, t + 0.1, 0.6); }
+  const src = add(buf, rate, nar ? A.nar : A.vsrc, t);
+  if (nar) { /* no tricks on the narrator */ } else if (st.double) add(buf, rate * 0.93, A.vsrc, t + 0.05, 0.55);                       // a second one, lower, falling behind
+  if (!nar && st.back) { const rb = A.ac.createBuffer(1, buf.length, buf.sampleRate), d = rb.getChannelData(0); d.set(buf.getChannelData(0)); d.reverse(); add(rb, rate * 0.9, A.ghost, t + 0.1, 0.6); }
   for (const m of h.marks) timers.push(setTimeout(textGlitch, (m / rate) * 1000 + 20));
   let done; const ended = new Promise(r => (done = r)); src.onended = () => { if (speaking && speaking.src === src) speaking = null; done(); };
   speaking = { src, stop() { for (const s of srcs) try { s.stop(); } catch (e) {} timers.forEach(clearTimeout); done(); } };
   return { dur: buf.duration / rate, ended };
 }
-function synthVoice(text, lang) {    // the phone's own voice, for languages the site voice can't speak
+function synthVoice(text, lang, who) {    // the phone's own voice, for languages the site voice can't speak
   if (!('speechSynthesis' in window)) return null;
   try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'en'; u.rate = 0.88; u.pitch = 0.6; u.volume = clamp(cfg.vvol / 10, 0, 1);
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang || 'en'; u.rate = who === 'nar' ? 0.95 : 0.88; u.pitch = who === 'nar' ? 1 : 0.6; u.volume = clamp(cfg.vvol / 10, 0, 1);
     const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith((lang || 'en').toLowerCase()));
-    if (vs.length) u.voice = vs.find(v => /male|daniel|xander|thomas|google/i.test(v.name)) || vs[0];
+    if (vs.length) u.voice = (who === 'nar' ? vs.find(v => /female|samantha|serena|karen|moira|claire|google/i.test(v.name)) : vs.find(v => /male|daniel|xander|thomas|google/i.test(v.name))) || vs[0];
     let done; const ended = new Promise(r => (done = r)); u.onend = u.onerror = () => done();
     speechSynthesis.cancel(); speechSynthesis.speak(u);
     speaking = { stop() { try { speechSynthesis.cancel(); } catch (e) {} done(); } };
@@ -862,6 +867,10 @@ function setupItems() {
     ['VOICE SPEED', () => bar(cfg.vrate), d => num('vrate', d)],
     ['SPEAKER', () => cfg.speaker === 'old' ? 'OLD' : 'CLEAN', d => { cyc('speaker', ['old', 'clean'], d); audioCfg(); }],
     ['VOICE EFFECTS', () => cfg.vfx === false ? 'OFF' : 'ON', () => { cfg.vfx = cfg.vfx === false; setVoiceStyle(vstyleName); }],
+    ['NARRATOR', () => cfg.narr ? 'ON' : 'OFF', () => { cfg.narr = !cfg.narr; if (!cfg.narr) hush(); }],
+    ['NARRATOR VOICE', () => cfg.nname.toUpperCase(), d => { cyc('nname', VOICES, d); siteVoice = true; voiceFails = 0; sampleVoice('nar'); }],
+    ['READ FILES', () => cfg.readfiles ? 'ON' : 'OFF', () => { cfg.readfiles = !cfg.readfiles; }],
+    ['READ CHOICES', () => cfg.readchoices ? 'ON' : 'OFF', () => { cfg.readchoices = !cfg.readchoices; }],
     ['VOICE VOLUME', () => bar(cfg.vvol), d => { num('vvol', d); audioCfg(); }],
     ['KEY CLICKS', () => bar(cfg.keys), d => { num('keys', d); audioCfg(); key('k'); }],
     ['ROOM HUM', () => bar(cfg.amb), d => { num('amb', d); audioCfg(); }],
@@ -874,7 +883,7 @@ function setupItems() {
 }
 function cyc(k, list, d) { const i = list.indexOf(String(cfg[k])); cfg[k] = list[(i + (d || 1) + list.length) % list.length]; }
 function num(k, d) { cfg[k] = clamp(cfg[k] + (d || 1), 0, 10); }
-function sampleVoice() { if (!cfg.voice) return; hush(); fetchVoice('I can hear you.').then(buf => { if (buf && dialog) playBuf(buf, true); }); }
+function sampleVoice(who) { if (!voiceOn(who)) return; hush(); fetchVoice(who === 'nar' ? 'The room is very quiet now.' : 'I can hear you.', who).then(buf => { if (buf && dialog) playBuf(buf, true, who); }); }
 function openSetup() {
   const items = setupItems(), btns = [['[ NEW STORY ]', () => { closeDialog(); if (live && lineDone && state === 'input') { setBuf('NEW'); submit(); } }], ['[ EXIT TO ERROR-DOS ]', () => { closeDialog(); exitToDos(); }], ['[ DONE ]', () => closeDialog()]];
   const lw = TOUCH && grid.cols <= 40 ? 15 : 19;
@@ -1077,13 +1086,21 @@ async function typeRun(str, lv, msPer) {   // type a string at a human typist's 
   for (let i = 0; i < str.length; i++) { typeChar(str[i], lv, str.slice(i)); if (!skipping) await sleep(msPer * weight(str[i]) * rnd(0.6, 1.4)); }
 }
 function baseMs() { return lerp(80, 14, cfg.speed / 10); }
-function prepVoice(text, lang) {   // cut ECHO's text into spoken stretches and start fetching their audio right away
+function voiceOn(who) { return who === 'nar' ? cfg.narr : cfg.voice; }
+function prepVoice(text, lang, who) {   // cut the text into spoken stretches and start fetching their audio right away
   const groups = groupOps(parseOps(text)), en = !lang || lang === 'en';
-  if (cfg.voice && en) for (const g of groups) if (g.speech) g.audio = fetchVoice(g.speech);
+  if (voiceOn(who) && en) for (const g of groups) if (g.speech) g.audio = fetchVoice(g.speech, who);
   return { groups };
 }
-async function typeEcho(text, lang, prep, lv, slow) {
-  const groups = (prep || prepVoice(text, lang)).groups, useVoice = cfg.voice && !skipping, en = !lang || lang === 'en';
+async function speakLine(text, lang, who) {   // say something without typing it (chapter titles, files, choices)
+  if (skipping || !text || !voiceOn(who)) return;
+  const en = !lang || lang === 'en'; let v = null;
+  if (en && SITE && siteVoice) { const buf = await Promise.race([fetchVoice(text, who), sleep(7000).then(() => null)]); if (buf && !skipping) v = playBuf(buf, true, who); }
+  else v = synthVoice(text, lang, who);
+  if (v) await Promise.race([v.ended, sleep(v.dur * 1000 + 1500)]);
+}
+async function typeEcho(text, lang, prep, lv, slow, who) {
+  const groups = (prep || prepVoice(text, lang, who)).groups, useVoice = voiceOn(who) && !skipping, en = !lang || lang === 'en', quiet = who === 'nar';
   echoCur = true;
   for (const g of groups) {
     if (!g.ops) {
@@ -1103,14 +1120,14 @@ async function typeEcho(text, lang, prep, lv, slow) {
     const W = evs.reduce((s, e) => s + weight(e.ch), 0) || 1;
     let voice = null;
     if (useVoice && !skipping && g.speech) {
-      if (en && g.audio) { const buf = await Promise.race([g.audio, sleep(7000).then(() => null)]); if (buf && !skipping) voice = playBuf(buf); }
-      else if (!en || !siteVoice) voice = synthVoice(g.speech, lang);
+      if (en && g.audio) { const buf = await Promise.race([g.audio, sleep(7000).then(() => null)]); if (buf && !skipping) voice = playBuf(buf, false, who); }
+      else if (!en || !siteVoice) voice = synthVoice(g.speech, lang, who);
     }
     const t0 = performance.now() + 60, per = voice ? voice.dur * 1000 * 0.95 / W : null;
     let acc = 0;
     for (const e of evs) {
       if (!skipping) { if (per) await waitTill(t0 + acc * per); else await sleep(baseMs() * (slow || 1) * weight(e.ch) * rnd(0.55, 1.45)); }
-      typeChar(e.ch, lv || 9, e.rest); acc += weight(e.ch);
+      typeChar(e.ch, lv || 9, e.rest, quiet); acc += weight(e.ch);
     }
     if (voice && !skipping) await Promise.race([voice.ended, sleep(Math.max(0, t0 + voice.dur * 1000 - performance.now()) + 1500)]);
   }
@@ -1159,7 +1176,7 @@ async function askEcho(input, how, extra) {
 function tidy(t) {
   t = t || {};
   const w = t.window && SHOWS.includes(t.window.show) ? { title: String(t.window.title || '').slice(0, 14), show: t.window.show, text: String(t.window.text || '').slice(0, 400) } : null;
-  return { text: String(t.text || '').slice(0, 1400), fx: String(t.fx || 'none'), voice: VST[t.voice] ? t.voice : 'normal', window: w, choices: (t.choices || []).slice(0, 3).map(c => String(c).slice(0, 60)).filter(Boolean),
+  return { narration: String(t.narration || '').slice(0, 600), text: String(t.text || '').slice(0, 1400), fx: String(t.fx || 'none'), voice: VST[t.voice] ? t.voice : 'normal', window: w, choices: (t.choices || []).slice(0, 3).map(c => String(c).slice(0, 60)).filter(Boolean),
     prompt: String(t.prompt || '>').slice(0, 16), mood: t.mood || 'eerie', learned: t.learned || [], remember: t.remember || '', flags: t.flags || [], chapter: t.chapter || '', name: t.name || '', ending: t.ending || '', lang: t.lang || 'en' };
 }
 let ledT = null;
@@ -1187,21 +1204,28 @@ async function performTurn(tn) {
   for (const f of tn.learned) if (f && !G.facts.includes(f)) G.facts.push(String(f).slice(0, 120)); G.facts = G.facts.slice(-30);
   if (tn.remember) { G.log.push(String(tn.remember).slice(0, 200)); G.log = G.log.slice(-24); }
   for (const f of tn.flags) if (f && !G.flags.includes(f)) G.flags.push(f); G.flags = G.flags.slice(-40);
-  G.hist.push({ r: 'e', t: plain(tn.text).slice(0, 600) }); G.hist = G.hist.slice(-30);
+  G.hist.push({ r: 'e', n: plain(tn.narration).slice(0, 400), t: plain(tn.text).slice(0, 600) }); G.hist = G.hist.slice(-30);
   G.choices = tn.choices; G.prompt = tn.prompt || '>'; G.lang = tn.lang || 'en'; G.mood = tn.mood;
   setMood(tn.mood); setVoiceStyle(tn.voice);
-  const prep = prepVoice(tn.text, G.lang);          // the voice starts loading while the screen does its thing
+  const prepN = tn.narration ? prepVoice(tn.narration, G.lang, 'nar') : null;   // both voices start loading while the screen does its thing
+  const prep = prepVoice(tn.text, G.lang);
   await doFx(tn.fx);
   if (tn.chapter && tn.chapter.toUpperCase() !== (G.title || '').toUpperCase()) {
     if (G.title) G.chapter++; G.title = tn.chapter; if (!G.title0) G.title0 = tn.chapter;
     const s = ' CHAPTER ' + G.chapter + ': ' + tn.chapter.toUpperCase() + ' ';
     if (curCol()) tNL(); tNL(); const pad = Math.max(0, Math.floor((grid.cols - s.length) / 2)); const L = tLast(); for (let i = 0; i < pad; i++) { L.c.push(' '); L.v.push(0); }
-    for (const ch of s.slice(0, grid.cols)) { L.c.push(ch); L.v.push(16 + 8); } tNL(); S.thunk(); dirty = true; await sleep(skipping ? 0 : 500);
+    for (const ch of s.slice(0, grid.cols)) { L.c.push(ch); L.v.push(16 + 8); } tNL(); S.thunk(); dirty = true;
+    await Promise.all([sleep(skipping ? 0 : 500), speakLine('Chapter ' + G.chapter + '. ' + tn.chapter + '.', G.lang, 'nar')]);
   }
   setOnline();
-  if (tn.window) { await closeWin(true); openWin(tn.window); await sleep(skipping ? 0 : tn.window.show === 'text' ? Math.min(2400, 400 + tn.window.text.length * 9) : 900); }
+  if (tn.window) {
+    await closeWin(true); openWin(tn.window);
+    const file = tn.window.show === 'text' && cfg.readfiles && cfg.narr ? tn.window.text.replace(/\s*\n\s*/g, '. ').replace(/\.\s*\./g, '.') : '';
+    await Promise.all([sleep(skipping ? 0 : tn.window.show === 'text' ? Math.min(2400, 400 + tn.window.text.length * 9) : 900), sleep(300).then(() => speakLine(file, G.lang, 'nar'))]);
+  }
   else if (win) await closeWin();
   if (curCol()) tNL(); if (T.lines.length > 1 && tLast().c.length === 0 && T.lines[T.lines.length - 2].c.length) tNL();
+  if (tn.narration) { await typeEcho(tn.narration, G.lang, prepN, 5, 1.4, 'nar'); if (gen !== turnGen) return; tNL(); tNL(); if (!skipping) await sleep(350); }
   await typeEcho(tn.text, G.lang, prep);
   if (gen !== turnGen) return;
   if (tn.choices.length) {
@@ -1212,6 +1236,7 @@ async function performTurn(tn) {
       const words = tn.choices[i]; for (let k = 0; k < words.length; k++) { typeChar(words[k], 7, words.slice(k)); if (!skipping) await sleep(14); }
       for (let j = Math.max(0, first); j < T.lines.length; j++) { T.lines[j].choice = i + 1; T.lines[j].gen = choiceGen; }
     }
+    if (cfg.readchoices) await speakLine(tn.choices.map((c, i) => (i + 1) + ': ' + c + '.').join(' '), G.lang, 'nar');
   }
   setVoiceStyle('normal');
   if (tn.ending) { G.ending = tn.ending; await endStory(); }
@@ -1435,7 +1460,7 @@ async function dosError(e) {
 async function help() {
   if (dialog) return;
   return openInfo('HELP', ['Type anything and press ENTER.', 'Tap a choice, or type its number.', 'Tap the screen (or ESC) to hurry it.', 'Drag up or down to read back.', '', 'SETUP  colours, screen, voice, keys', 'DIR    what ECHO knows about you', 'NEW    a new story', 'CLS    clear the screen', 'EXIT   back to ERROR-DOS', '',
-    'It sees everything you type.', 'Even what you erase.', '', 'MIND: ' + (mind === 'claude' ? 'CLAUDE' : mind === 'llama' ? 'LLAMA 3.3' : 'UNKNOWN') + '   VOICE: ' + cfg.vname.toUpperCase()]);
+    'It sees everything you type.', 'Even what you erase.', '', 'MIND: ' + (mind === 'claude' ? 'CLAUDE' : mind === 'llama' ? 'LLAMA 3.3' : 'UNKNOWN'), 'ECHO: ' + cfg.vname.toUpperCase() + '   NARRATOR: ' + (cfg.narr ? cfg.nname.toUpperCase() : 'OFF')]);
 }
 async function dir() {
   const f = G.facts.length ? G.facts : ['(nothing yet. It is still listening.)'];
@@ -1446,6 +1471,7 @@ async function dir() {
 async function endStory() {
   await sleep(skipping ? 0 : 1200);
   openWin({ title: 'THE END', show: 'text', text: G.ending.toUpperCase() + '\n\n' + 'Chapter ' + G.chapter + '. ' + G.turn + ' turns.\nECHO will remember you.' });
+  await speakLine('The end. ' + G.ending + '.', G.lang, 'nar');
   runs.push({ seed: G.seed, world: G.title0 || '', ch: G.chapter, end: G.ending, at: Date.now() }); runs = runs.slice(-12); store('echo.runs', runs);
   saveGame();
 }

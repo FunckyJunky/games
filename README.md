@@ -196,6 +196,10 @@ public/                 the website
                         of 26 animated character pictures (SCN: eye, face, figure, hand, door, cctv, board, radar, ...).
                         CRT is a WebGL pass over a 40/64/80-column text canvas (Unifont from /hud/vga.woff2): curve, scanlines,
                         glow, phosphor afterglow. SETUP.EXE on screen; DOS keyboard (lib/errorkbd.js) on touch, or the phone's.
+                        A second voice, the NARRATOR (turn field "narration", default Athena, clean, outside the machine, no
+                        effects), reads what happens before ECHO speaks, plus chapter titles, opened files and the ending
+                        (SETUP: NARRATOR, NARRATOR VOICE, READ FILES, READ CHOICES). iPhone: navigator.audioSession 'playback'
+                        and a looping silent clip so the voices play with the ring switch on silent.
                         Goes quiet for 80 s and ECHO speaks first. localStorage echo.save / echo.cfg / echo.runs / echo.name;
                         test handle window.__echo
   games/tussen-de-linies/  Tussen de Linies (LINIES.HTM): you're the interpreter on a training field, between Dutch
