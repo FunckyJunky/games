@@ -161,12 +161,18 @@ public/                 the website
                         calls Hounds, paper Hounds, the Card Wraith; the lens dissolves them; 3 ink drops, then you glitch
                         back to the scene start), neon/holograms/drones/cables, the Tabulator, a synth arpeggio in the band
   games/nova/           NOVA.EXE (error.blue/games/nova, short link error.blue/nova; GAMES tab, logo `nova`): a sci-fi story
-                        in a DOS terminal, told by NOVA, the Meridian's soft-voiced AI. Her lips are 3D particles that move
-                        with her voice; a dot-matrix viewscreen is a preloaded 3D particle engine (2400 points) that plays the
-                        scene data the story mind writes each turn (shapes, motion, camera). She learns the player (dossier),
-                        every choice changes hull / O2 / trust and is logged; runs are remembered across NEW. Flight sequences:
-                        the Meridian strafes sideways on lateral thrusters (asteroids, debris, mines, gates; FLY to practise).
-                        SETTINGS (SETUP.EXE): CLASSIC or PROMPT layout (floating DOS windows), colours, CRT, particles, voice.
+                        on a fully simulated monochrome CRT terminal, told by NOVA, the Meridian's soft-voiced AI. Power-on
+                        warm-up, BIOS POST (DEL = SETUP), ERROR-DOS boot, VGA 8x14 text mode drawn to a canvas, WebGL picture
+                        tube (curvature, scanlines, glow, afterglow, convergence, dot pitch, flicker, noise, rolling bar; 2D
+                        fallback, auto resolution), synthesized key clicks / drive seeks / CRT hum. Her lips are 3D particles
+                        drawn as ASCII art; the story visuals are a preloaded 3D particle engine (2400 points) rendered as
+                        ASCII art in a pop-up TUI window (MERIDIAN.VIS: drag, resize, minimise, close; VIEW reopens) that
+                        plays the scene data the story mind writes each turn (shapes, motion, camera). She learns the player
+                        (dossier), every choice changes hull / O2 / trust and is logged; runs are remembered across NEW.
+                        Flight sequences: the Meridian strafes sideways on lateral thrusters (asteroids, debris, mines,
+                        gates; FLY to practise). Commands: HELP, SETTINGS (SETUP.EXE, a BIOS-style CMOS screen: phosphor
+                        green/amber/crimson/cyan/white, CRT, layout, art style, voice, sound), DIR, TYPE, VER, MEM, CLS,
+                        history (up/down), Tab completion, Ctrl+C.
                         One self-contained index.html, also a Claude artifact (there it uses Claude's own mind and voice). On
                         the site: src/nova.js, /api/nova/turn (Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; daily
                         caps NOVA_DAY_TURNS / NOVA_DAY_LINES in D1 nova_use) and /api/nova/say (Deepgram Aura voices, lips
