@@ -3,9 +3,11 @@
 // voices (src/news.js). Only for a player who has Voyage's code (its cookie); each line is kept a month in the
 // edge cache, so the lines she says again and again cost nothing after the first time.
 //
-//   GET /api/glovia/say?t=Line%20to%20say[&v=asteria|luna|stella|athena]   ->  audio/mpeg
+//   GET /api/glovia/say?t=Line%20to%20say[&v=asteria|luna|stella|athena|orion|arcas|perseus|angus]   ->  audio/mpeg
+// (the men's voices read the bases' radio messages, COMS, through the page's radio static)
 
-const VOICES = ["asteria", "luna", "stella", "athena"];   // asteria: young, clear, confident (her own)
+const VOICES = ["asteria", "luna", "stella", "athena",      // asteria: young, clear, confident (her own)
+                "orion", "arcas", "perseus", "angus"];      // the men on the bases' radios (COMS, read out)
 
 function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
