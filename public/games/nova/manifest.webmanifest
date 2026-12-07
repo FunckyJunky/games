@@ -1,0 +1,40 @@
+{
+  "id": "/games/nova/",
+  "name": "NOVA.EXE",
+  "short_name": "NOVA.EXE",
+  "description": "A sci-fi story told by NOVA, the soft-voiced AI of the Meridian, on a fully simulated monochrome CRT terminal. Every choice is remembered.",
+  "start_url": "/games/nova/",
+  "scope": "/games/nova/",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0e0e0c",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/games/nova/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/games/nova/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/games/nova/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

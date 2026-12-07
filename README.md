@@ -178,6 +178,9 @@ public/                 the website
                         in progress skips the boot: the screen is restored from localStorage nova.scr and the story simply
                         continues: NOVA re-narrates her last line from the first tap or key (browsers need that gesture;
                         on the site her voice is prefetched, also the opening line during the BIOS boot, so it starts at once).
+                        A web app of its own: games/nova/manifest.webmanifest (id/scope /games/nova/, fullscreen), CRT-lips icons
+                        (icon-192/512, maskable, apple-touch-icon), the site's /sw.js; INSTALL prompts or explains Add to Home
+                        Screen. Installed, it hides the DOS link and EXIT just switches off.
                         One self-contained index.html, also a Claude artifact (there it uses Claude's own mind and voice). On
                         the site: src/nova.js, /api/nova/turn (Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; daily
                         caps NOVA_DAY_TURNS / NOVA_DAY_LINES in D1 nova_use) and /api/nova/say (Deepgram Aura voices, lips

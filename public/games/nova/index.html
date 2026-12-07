@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0e0c">
 <title>NOVA.EXE</title>
+<link rel="manifest" href="/games/nova/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/games/nova/icon-192.png">
+<link rel="apple-touch-icon" href="/games/nova/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOVA.EXE">
 <style>
 /* VOICE  : intimate, confident, a little dangerous - a ship's mind inside a real monochrome CRT terminal
    IDEA   : a 1989 phosphor terminal, glass and all, wired into a starship AI that writes and animates your story
@@ -57,6 +64,7 @@ const saveG=()=>LS.set('save',G);
 let sample=null,samplePending=null,ttsC=null,dict=null,micMode='',listening=false,dBase='',voices=[],woken=false,turnId=0,busy=false,choiceE=null,confirmCmd='',tapCD=0,state='STANDBY',mood='soft',moodHold=0,kissT=0,partT=0,nextPart=4,time=0,last=performance.now(),dY=0,dP=0,drag=null,sid=0,emitAcc=0,heartT=0,mAcc=0,trans=0,cap='',capT=0,title=null,SCN=null,mxInfo='',mxTitle='',pilotStat='',hudVox='',hudMind='',statsHit=0,blinkOn=true,blinkFast=false,spinT=0,spinK=0,vuN=0,hoverRow=-1,scrollOff=0,LN=null,LNw=0,frameDt=1/60;
 let LIP={active:false};
 const SITE=/(^|\.)error\.blue$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const APP=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 let siteVoice=false,mindName='CLAUDE',ac=null,an=null,gn=null;const SV=[['hera','HERA (smooth)'],['luna','LUNA (soft)'],['asteria','ASTERIA (confident)'],['athena','ATHENA (calm)'],['stella','STELLA (friendly)']];
 const cps={web:LS.get('cpsW',13.5),claude:LS.get('cpsC',13.5),none:13.5};
 const S={open:0,wide:0,round:0,press:0,smile:.15,smirk:0,pucker:0,scatter:3},T=Object.assign({},S),RT={open:20,wide:14,round:13,press:16,smile:4,smirk:4,pucker:8,scatter:2.2};
@@ -140,8 +148,9 @@ const A={me:.62,her:.92,sys:.62,note:.84,title:1};
 function wrapInto(out,pre,text,W,meta){
  text=normT(text);const ind=pre.length&&pre.length<=W/3?pre.length:0,sp=' '.repeat(ind),step=Math.max(1,W-ind);let cur=pre,first=true;
  const base=()=>first?pre.length:ind,push=()=>{out.push(Object.assign({s:cur,pl:first?pre.length:0},meta));first=false};
- const words=[];for(const w of text.split(' ')){if(!w)continue;for(let i=0;i<w.length;i+=step)words.push(w.slice(i,i+step))}
- for(const w of words){const lead=cur.length>base()?' ':'';if(cur.length+lead.length+w.length>W&&cur.length>base()){push();cur=sp+w}else cur+=lead+w}
+ for(const t of text.match(/\S+|\s+/g)||[]){
+  if(t[0]===' '){if(cur.length+t.length>W){push();cur=sp}else cur+=t;continue}
+  for(let i=0;i<t.length;i+=step){const w=t.slice(i,i+step);if(cur.length+w.length>W&&cur.length>base()){push();cur=sp+w}else cur+=w}}
  push()}
 function getLines(W){if(LN&&LNw===W)return LN;const out=[];
  for(const e of LOG){
@@ -195,7 +204,7 @@ function drawText(){
  dirty=false;tx.globalCompositeOperation='source-over';tx.globalAlpha=1;tx.clearRect(0,0,FW,FH);MASK=null;
  if(POST){POST.lines.forEach((l,i)=>put(0,i-Math.max(0,POST.lines.length-ROWS),normT(l.s).slice(0,COLS),l.a));if(blinkOn&&POST.lines.length){const k=POST.lines.length-1,r=Math.min(k,ROWS-1),c=Math.min(COLS-1,POST.lines[k].s.length);tx.globalAlpha=1;tx.fillStyle='#fff';tx.fillRect(OX+c*GW,OY+r*GH+GH-3,GW,2)}return}
  if(!L)return;
- const st=locked?(blinkOn?'● ':'  ')+(finePtr()?'CLICK':'TAP')+' FOR VOICE ':(state==='THINKING'&&blinkFast?'HDD▪ ':'')+'● '+state+' ',lt=(SITE?' ◄DOS │':'')+' C:\\NOVA.EXE';
+ const st=locked?(blinkOn?'● ':'  ')+(finePtr()?'CLICK':'TAP')+' FOR VOICE ':(state==='THINKING'&&blinkFast?'HDD▪ ':'')+'● '+state+' ',lt=(SITE&&!APP?' ◄DOS │':'')+' C:\\NOVA.EXE';
  put(0,0,' '.repeat(COLS),1,true);put(0,0,lt.slice(0,Math.max(0,COLS-st.length-1)),1,true);put(COLS-st.length,0,st,1,true);
  if(cfg.stats){const s=G.stats,t=` HULL ${s.hull}% O2 ${s.o2}% TRUST ${s.trust>0?'+':''}${s.trust} MEM ${G.log.length} CH ${G.chapter}`,hit=time<statsHit;put(0,1,t.padEnd(COLS).slice(0,COLS),hit?1:.6,hit&&blinkFast)}
  const showWin=L.mxWin&&!SETUP.open;if(showWin){const r=winAnimRect();MASK=WIN.min?{c:r.c,r:r.r,w:r.w,h:1}:{c:r.c,r:r.r,w:r.w,h:r.h}}
@@ -770,6 +779,17 @@ function bridgeTurn(){if(!ST.bridge)ST.bridge={scene:'signal',cap:'INCOMING',moo
  G.node='bridge';const m=ST.bridge;return{say:fill(m.say),mood:m.mood,scene:PRE[m.scene],caption:m.cap,choices:m.ch.slice(),learned:[],stats:{},flags:[],remember:'',lang:'en',chapter:'',ending:''}}
 glass.addEventListener('touchend',()=>unlockAudio(),{passive:true});
 
+/* ---------- NOVA.EXE as an app: installable from error.blue (manifest + the site's service worker) ---------- */
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+addEventListener('appinstalled',()=>{instEv=null;sys('NOVA.EXE is installed. Open it from your home screen.')});
+function install(){
+ if(APP){sys('You are already running the NOVA.EXE app.');return}
+ if(!SITE){sys('Open error.blue/nova in your browser to install NOVA.EXE as an app.');return}
+ if(instEv){const e=instEv;instEv=null;e.prompt();e.userChoice.then(r=>{if(r&&r.outcome!=='accepted')sys('Install cancelled.')}).catch(()=>{});return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){['INSTALL ON IPHONE / IPAD','  1  Tap Share in Safari (the square with the arrow)','  2  Add to Home Screen','  3  Open NOVA.EXE from your home screen:','     full screen, no browser bars'].forEach(x=>sys(x));return}
+ sys('Use your browser menu: Install app / Add to Home screen.')}
+if(SITE&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}}
+
 
 /* ---------- SETUP.EXE: a BIOS-style text screen ---------- */
 const SET=['DISPLAY',
@@ -872,7 +892,7 @@ function changed(){saveCfg();dirty=true;if(apPend)return;apPend=true;requestAnim
 function applyAll(){resize();humSet();if(sfxG)sfxG.gain.value=cfg.sfx;ledSet();hud();dirty=true}
 
 /* ---------- commands: NOVA's own and a little ERROR-DOS ---------- */
-const HELP=['NOVA.EXE COMMANDS','  1 2 3     pick a choice (or tap it)','  HELP      this list','  SETTINGS  SETUP.EXE: screen, layout,','            art, voice, sound','  DIR       list files','  TYPE f    show a file (TYPE LOG.TXT)','  DOSSIER   what NOVA knows about you','  LOG       choices she remembers','  STATUS    ship and story','  VIEW      open the visuals window','  CLOSE     close it','  FLY       practise flying (sideways)','  NEW       start a new run','  FORGET    erase her memory of you','  VOICE     voices (VOICE 3, C1, S1)','  RATE n    speed    PITCH n   pitch','  MUTE      text only (UNMUTE)','  MIC       talk instead of typing','  CLS VER MEM DATE TIME ECHO','  DEGAUSS   unwobble the tube','  KISS      ...you will see','  EXIT      switch off','Anything else you type goes to NOVA.'];
+const HELP=['NOVA.EXE COMMANDS','  1 2 3     pick a choice (or tap it)','  HELP      this list','  SETTINGS  SETUP.EXE: screen, layout,','            art, voice, sound','  DIR       list files','  TYPE f    show a file (TYPE LOG.TXT)','  DOSSIER   what NOVA knows about you','  LOG       choices she remembers','  STATUS    ship and story','  VIEW      open the visuals window','  CLOSE     close it','  FLY       practise flying (sideways)','  NEW       start a new run','  FORGET    erase her memory of you','  VOICE     voices (VOICE 3, C1, S1)','  RATE n    speed    PITCH n   pitch','  MUTE      text only (UNMUTE)','  MIC       talk instead of typing','  CLS VER MEM DATE TIME ECHO','  DEGAUSS   unwobble the tube','  INSTALL   NOVA.EXE as an app','  KISS      ...you will see','  EXIT      switch off','Anything else you type goes to NOVA.'];
 const dosDate=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getFullYear()).slice(2)};
 function dossierText(){return['DOSSIER: '+(G.name||'UNKNOWN'),...(G.facts.length?G.facts.map(f=>'  - '+f):["  NOVA hasn't learned anything about you yet. She will."]),'  (stored only in this browser. FORGET erases it)']}
 function statusText(){return[`HULL ${G.stats.hull}%  O2 ${G.stats.o2}%  TRUST ${G.stats.trust}`,`CHAPTER ${G.chapter}: ${G.title}  TURN ${G.turn}`,`FLAGS ${G.flags.length}  PAST RUNS ${G.runs.length}`,`MIND ${sample?(sample.site?mindName:'CLAUDE'):G.engine==='claude'?'LINKING':'OFFLINE STORY'}`]}
@@ -913,14 +933,15 @@ function command(t){
   case'degauss':if(!no)return false;wob=1.3;sDegauss();return true;
   case'beep':if(!no)return false;sBeep(880,.2);return true;
   case'reboot':if(!no)return false;powerOff(()=>setTimeout(powerOn,350));return true;
-  case'exit':case'quit':if(!no)return false;sys(SITE?'Back to ERROR-DOS...':'Goodbye.');setTimeout(()=>powerOff(SITE?()=>{location.href='/'}:null),350);return true;
+  case'exit':case'quit':if(!no)return false;sys(SITE&&!APP?'Back to ERROR-DOS...':'Goodbye.');setTimeout(()=>powerOff(SITE&&!APP?()=>{location.href='/'}:null),350);return true;
+  case'install':case'app':if(!no)return false;install();return true;
  }return false}
 let vlist=[];
 function listVoices(){vlist=ranked().slice(0,14);sys('VOICES (VOICE n, or SETTINGS)');vlist.forEach((v,i)=>sys(`${cfg.voice===v.voiceURI?'>':' '}${String(i+1).padStart(2)} ${v.name} [${v.lang}]`));if(ttsC)CV.forEach((n,i)=>sys(`${cfg.voice==='C:'+n?'>':' '}C${i+1} Claude ${n}`));if(siteVoice)SV.forEach(([v,t],i)=>sys(`${cfg.voice==='S:'+v?'>':' '}S${i+1} ${t}`));if(!vlist.length&&!ttsC&&!siteVoice)sys('No voices found on this device.')}
 function setVoice(a){if(/^s/i.test(a)){const v=SV[parseInt(a.slice(1),10)-1];if(!v||!siteVoice){sys('That voice is not available here.');return}cfg.voice='S:'+v[0]}else if(/^c/i.test(a)){const n=CV[parseInt(a.slice(1),10)-1];if(!n||!ttsC){sys('That voice is not available here.');return}cfg.voice='C:'+n}else{if(!vlist.length)vlist=ranked().slice(0,14);const v=vlist[parseInt(a,10)-1];if(!v){sys('No voice with that number. Type VOICE to list them.');return}cfg.voice=v.voiceURI}cfg.muted=false;saveCfg();hud();say(fill("Is this better, {name}? Tell me how I sound."),'smirk','en')}
 const HIST=LS.get('hist',[]);let hIdx=-1;
 function histNav(d){if(!HIST.length)return;if(hIdx<0)hIdx=HIST.length;hIdx=clamp(hIdx+d,0,HIST.length);kb.value=hIdx>=HIST.length?'':HIST[hIdx];try{kb.setSelectionRange(kb.value.length,kb.value.length)}catch(e){}dirty=true;needLayout=true}
-const CMDS=['HELP','SETTINGS','DIR','TYPE DOSSIER.TXT','TYPE LOG.TXT','TYPE STATUS.TXT','TYPE README.TXT','TYPE VOICES.TXT','VER','MEM','DATE','TIME','ECHO ','CLS','DOSSIER','LOG','STATUS','NEW','FORGET','VOICE','RATE ','PITCH ','MUTE','UNMUTE','KISS','FLY','VIEW','CLOSE','MIC','EXIT','REBOOT','DEGAUSS'];
+const CMDS=['HELP','SETTINGS','DIR','TYPE DOSSIER.TXT','TYPE LOG.TXT','TYPE STATUS.TXT','TYPE README.TXT','TYPE VOICES.TXT','VER','MEM','DATE','TIME','ECHO ','CLS','DOSSIER','LOG','STATUS','NEW','FORGET','VOICE','RATE ','PITCH ','MUTE','UNMUTE','KISS','FLY','VIEW','CLOSE','MIC','EXIT','REBOOT','DEGAUSS','INSTALL'];
 function complete(){const v=kb.value.toUpperCase();if(!v)return;const m=CMDS.filter(c=>c.startsWith(v));if(m.length===1)kb.value=m[0];else if(m.length>1)sys(m.join('  '));else sBeep(440,.06);dirty=true}
 function submit(){const t=kb.value.trim();kb.value='';dBase='';dirty=true;needLayout=true;scrollOff=0;
  if(PW!=='on'||POST||SETUP.open||PIL)return;
@@ -957,7 +978,7 @@ glass.addEventListener('pointerdown',e=>{
  if(L.mxWin){const m=winAnimRect(),hh=WIN.min?1:m.h;if(p.r===m.r&&p.c>=m.c&&p.c<m.c+m.w){if(p.c>=m.c+m.w-3){ptr.kind='wclose';return}if(p.c>=m.c+m.w-5){ptr.kind='wmin';return}ptr.kind='wmove';ptr.rc=Object.assign({},L.mx);return}
   if(!WIN.min&&p.r===m.r+hh-1&&p.c>=m.c+m.w-3&&p.c<m.c+m.w){ptr.kind='wsize';ptr.rc=Object.assign({},L.mx);return}
   if(inR(p,{c:m.c,r:m.r,w:m.w,h:hh})){ptr.kind='win';return}}
- if(SITE&&p.r===0&&p.c<7){ptr.kind='dos';return}
+ if(SITE&&!APP&&p.r===0&&p.c<7){ptr.kind='dos';return}
  if(cfg.lipsPos==='top'&&inR(p,L.lips)){ptr.kind='lips';drag={x:e.clientX,y:e.clientY,t:performance.now(),m:0,y0:dY,p0:dP};return}
  if(inR(p,L.log)){ptr.kind='log';ptr.so=scrollOff}});
 glass.addEventListener('pointermove',e=>{
@@ -1109,7 +1130,7 @@ async function postRun(){
  const pl={s:'C:\\>',a:.9};POST.lines.push(pl);await W(380);for(const ch of'NOVA.EXE'){pl.s+=ch;dirty=true;if(!postSkip){sClick();await sleep(60)}}await W(200);
  startRun()}
 function startRun(){POST=null;woken=true;needLayout=true;dirty=true;
- sys('NOVA.EXE  1.0   (C) MERIDIAN SYSTEMS');sys('Type HELP for help. SETTINGS for settings.');sys('');
+ sys('NOVA.EXE  1.0   (C) MERIDIAN SYSTEMS');sys('Type HELP for help. SETTINGS for settings.');if(SITE&&!APP&&!finePtr())sys('Type INSTALL to put NOVA.EXE on your home screen.');sys('');
  S.scatter=2.2;stats();hud();state='';setState('IDLE');begin();if(postSetup){postSetup=false;openSet()}else if(finePtr())kb.focus({preventScroll:true})}
 
 /* ---------- main loop ---------- */
