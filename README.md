@@ -156,6 +156,17 @@ public/                 the website
                         character; Jack's voice can be picked in SETTINGS), games.js (page catching, chases with hiding,
                         card catalogue, the say-their-names finale). Fonts bundled in fonts/ (OFL). localStorage rubberman.v1
                         (run snapshot per chapter, cards, endings, settings); test handle window.__rm
+  games/nova/           NOVA.EXE (error.blue/games/nova, short link error.blue/nova; GAMES tab, logo `nova`): a sci-fi story
+                        in a DOS terminal, told by NOVA, the Meridian's soft-voiced AI. Her lips are 3D particles that move
+                        with her voice; a dot-matrix viewscreen is a preloaded 3D particle engine (2400 points) that plays the
+                        scene data the story mind writes each turn (shapes, motion, camera). She learns the player (dossier),
+                        every choice changes hull / O2 / trust and is logged; runs are remembered across NEW. Flight sequences:
+                        the Meridian strafes sideways on lateral thrusters (asteroids, debris, mines, gates; FLY to practise).
+                        SETTINGS (SETUP.EXE): CLASSIC or PROMPT layout (floating DOS windows), colours, CRT, particles, voice.
+                        One self-contained index.html, also a Claude artifact (there it uses Claude's own mind and voice). On
+                        the site: src/nova.js, /api/nova/turn (Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; daily
+                        caps NOVA_DAY_TURNS / NOVA_DAY_LINES in D1 nova_use) and /api/nova/say (Deepgram Aura voices, lips
+                        follow the real audio). With no mind it plays a built-in offline story. localStorage nova.save / nova.cfg
   games/tussen-de-linies/  Tussen de Linies (LINIES.HTM): you're the interpreter on a training field, between Dutch
                         instructors and Ukrainian trainees. Listen inside a speaker's circle, keep it (3 slots),
                         bring it to the arrow and pick the right translation (NL <-> UA quiz). Solo = 5 days with

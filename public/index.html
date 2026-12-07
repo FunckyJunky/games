@@ -1128,7 +1128,37 @@ function sceneRubber(t, seg) {
   for (let i = 0; i < 6; i++) { const k = (t * 0.7 + i / 6) % 1, x = Math.sin(i * 2.3) * 0.8; seg.push([R([x, yl - k * 6, -0.2]), R([x + 0.06, yl - k * 6 - 0.06, -0.2])]); }   // eraser crumbs falling
   return { yaw: Math.sin(t * 0.3) * 0.3, pitch: 0.12, dist: 10.5, ty: 2.0 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber };
+function sceneNova(t, seg) {
+  // NOVA.EXE: her lips, talking, and under them the Meridian sliding sideways on its lateral thrusters
+  const K = 3.3, cy = 3.0, talk = Math.sin(t * 0.7) > -0.2, open = talk ? Math.pow(0.5 + 0.5 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1), 2) * 0.32 : 0.02;
+  const seam = u => -0.03 * Math.exp(-((u / 0.22) ** 2));
+  const up = u => { const b = Math.pow(Math.max(0, 1 - u * u), 0.6); return b * (0.2 - 0.012 * Math.exp(-((u / 0.09) ** 2)) + 0.03 * Math.exp(-(((Math.abs(u) - 0.27) / 0.13) ** 2))); };
+  const lo = u => 0.27 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.2), 0.75);
+  const ap = u => Math.pow(Math.max(0, 1 - u * u), 0.75), pz = u => 0.3 * Math.sqrt(Math.max(0, 1 - u * u));
+  const smile = 0.06 + 0.05 * Math.sin(t * 0.5);
+  const P = (u, y, bulge) => [u * K, cy + (y + smile * u * u) * K * 1.8, -(pz(u) * bulge - 0.42 * u * u) * K];
+  const curves = [u => [seam(u) + up(u) + open * 0.16 * ap(u), 0.35], u => [seam(u) + open * 0.32 * ap(u), 0.55], u => [seam(u) - open * 0.68 * ap(u), 0.55], u => [seam(u) - lo(u) - open * 0.52 * ap(u), 0.35]];
+  const N = 22;
+  for (const c of curves) for (let i = 0; i < N; i++) {
+    const u0 = -1 + 2 * i / N, u1 = -1 + 2 * (i + 1) / N, a = c(u0), b = c(u1);
+    seg.push([P(u0, a[0], a[1]), P(u1, b[0], b[1])]);
+  }
+  for (const u of [-0.7, -0.4, -0.12, 0.12, 0.4, 0.7]) {                                // the lips' fullness, across
+    const y0 = seam(u) + open * 0.32 * ap(u), y1 = seam(u) + up(u) + open * 0.16 * ap(u), y2 = seam(u) - open * 0.68 * ap(u), y3 = seam(u) - lo(u) - open * 0.52 * ap(u);
+    for (let k = 0; k < 3; k++) {
+      const f0 = k / 3, f1 = (k + 1) / 3, b0 = 0.35 + 0.65 * Math.sin(Math.PI * (0.1 + 0.8 * f0)), b1 = 0.35 + 0.65 * Math.sin(Math.PI * (0.1 + 0.8 * f1));
+      seg.push([P(u, y0 + (y1 - y0) * f0, b0), P(u, y0 + (y1 - y0) * f1, b1)], [P(u, y2 + (y3 - y2) * f0, b0), P(u, y2 + (y3 - y2) * f1, b1)]);
+    }
+  }
+  const sx = Math.sin(t * 1.1) * 1.7, vx = Math.cos(t * 1.1), roll = -vx * 0.35, sy = 0.2, s = 0.95;   // the ship, strafing
+  const SH = [[1,0,0,-.6,0,.55],[1,0,0,-.6,0,-.55],[-.6,0,.55,-.4,0,0],[-.6,0,-.55,-.4,0,0],[1,0,0,-.3,.2,0],[-.3,.2,0,-.4,0,0],[-.4,0,0,-.75,0,0]];
+  const W = (x, y, z) => { const q = rotZ([z * s, y * s, 0], roll); return [sx + q[0], sy + q[1], x * s * 1.4 + 0.9]; };
+  for (const g of SH) seg.push([W(g[0], g[1], g[2]), W(g[3], g[4], g[5])]);
+  const side = vx > 0 ? -1 : 1;                                                         // lateral thruster puffs
+  for (let k = 0; k < 3; k++) { const d = ((t * 3 + k / 3) % 1) * 0.7; seg.push([[sx + side * (0.55 + d), sy + (k - 1) * 0.08, 0.5], [sx + side * (0.72 + d), sy + (k - 1) * 0.08, 0.5]]); }
+  return { yaw: Math.sin(t * 0.35) * 0.45, pitch: 0.1, dist: 10.5, ty: 1.9 };
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber, nova: sceneNova };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

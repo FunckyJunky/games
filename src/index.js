@@ -39,6 +39,7 @@
 //   GET  /api/yt/next?v=VIDEO_ID               FEED: the videos YouTube puts next to that one (src/yt.js)
 //   POST /api/feed/login {name, pin}           FEED: claim or open a user name, get its taste profile (src/feed.js)
 //   PUT  /api/feed/user {name, pin, profile, updated}  FEED: save the taste profile (newest wins)
+//   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -54,6 +55,7 @@ import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
 import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
+import { handleNova } from "./nova.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1061,6 +1063,8 @@ export default {
       if (path.startsWith("/api/feed/")) return await handleFeed(request, env, url);
       // Mend (error.blue/other/mend): cloud copy and daily reports (src/mend.js)
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
+      // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
+      if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)

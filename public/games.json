@@ -314,5 +314,15 @@
     "folder": "games",
     "logo": "rubber",
     "added": "2026-12-07T01:35"
+  },
+  {
+    "id": "nova",
+    "title": "NOVA.EXE",
+    "dos": "NOVA",
+    "description": "A sci-fi story told by NOVA, the soft-voiced AI of the deep-range vessel Meridian, through a DOS terminal: her 3D particle lips talk, a dot-matrix viewscreen plays every scene in 3D particles. She learns who you are and writes it into the story; every choice has consequences and is remembered, even across runs. Take the controls when it gets tight: the Meridian flies sideways. Type SETTINGS for the PROMPT layout, colours and voice; FLY to practise. Best with sound on.",
+    "path": "games/nova/",
+    "folder": "games",
+    "logo": "nova",
+    "added": "2026-12-07T07:30"
   }
 ]
