@@ -371,20 +371,28 @@ function endLine(id,cut){
  const a=LIP.after;LIP.after=null;if(a)a();
 }
 function stopSpeech(){const src=LIP.src;LIP.src=null;if(LIP.active)endLine(LIP.id,true);if(src){try{src.onended=null;src.stop()}catch(e){}}try{if('speechSynthesis'in window)speechSynthesis.cancel()}catch(e){}if(ttsC){try{ttsC.stop()}catch(e){}}}
+function speakWeb(text,lang,id){
+ if(!('speechSynthesis'in window)){LIP.eng='none';LIP.started=true;LIP.t0=performance.now();return}
+ LIP.eng='web';LIP.rate=cfg.rate;LIP.t0=performance.now();
+ try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v){u.voice=v;u.lang=v.lang}else if(lang)u.lang=lang;u.rate=cfg.rate;u.pitch=cfg.pitch;u.volume=cfg.vol;
+  u.onstart=()=>{if(LIP.id===id&&!LIP.started){LIP.started=true;LIP.t0=performance.now()}};
+  u.onboundary=e=>{if(LIP.id!==id)return;if(!LIP.started){LIP.started=true;LIP.t0=performance.now()}LIP.gotB=true;LIP.bIdx=e.charIndex;if(e.charIndex>LIP.cur)LIP.cur=e.charIndex};
+  u.onend=()=>endLine(id);
+  u.onerror=()=>{if(LIP.id!==id)return;if(!LIP.started){LIP.eng='none';LIP.started=true;LIP.t0=performance.now()}else endLine(id)};
+  speechSynthesis.speak(u)}catch(e){LIP.eng='none';LIP.started=true}}
+let siteDef='hera';
+function speakSite(text,lang,id,v){
+ if(ac.state==='suspended')ac.resume().catch(()=>{});gn.gain.value=cfg.vol;
+ fetch('/api/nova/say?v='+v+'&t='+encodeURIComponent(text.slice(0,420))).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{if(LIP.id!==id||!LIP.active)return;const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=clamp(cfg.rate/.9,.8,1.25);src.connect(an);src.onended=()=>{if(LIP.src===src)LIP.src=null;endLine(id)};LIP.src=src;LIP.dur=buf.duration/src.playbackRate.value;LIP.amp=0;LIP.started=true;LIP.t0=performance.now();src.start()})
+ .catch(()=>{if(LIP.id!==id||!LIP.active)return;if(v!=='asteria'){if(v===siteDef)siteDef='asteria';speakSite(text,lang,id,'asteria');return}siteVoice=false;hud();speakWeb(text,lang,id)})}
 function say(text,md,lang,el,after){
  stopSpeech();const id=++sid,eng=engine();
  el=el||herLine();const span=el.querySelector('span');mood=MOODS[md]?md:'soft';
  LIP={active:true,started:false,t0:performance.now(),text,cur:0,eng,id,gotB:false,bIdx:0,pos:null,hold:0,span,el,shown:-1,rate:eng==='claude'?clamp(cfg.rate,.7,1.5):cfg.rate,mood,after};
  if(!cfg.typeSync){span.textContent=text;scroll()}
  setState('SPEAKING');
- if(eng==='web'){try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v){u.voice=v;u.lang=v.lang}else if(lang)u.lang=lang;u.rate=cfg.rate;u.pitch=cfg.pitch;u.volume=cfg.vol;
-  u.onstart=()=>{if(LIP.id===id&&!LIP.started){LIP.started=true;LIP.t0=performance.now()}};
-  u.onboundary=e=>{if(LIP.id!==id)return;if(!LIP.started){LIP.started=true;LIP.t0=performance.now()}LIP.gotB=true;LIP.bIdx=e.charIndex;if(e.charIndex>LIP.cur)LIP.cur=e.charIndex};
-  u.onend=()=>endLine(id);
-  u.onerror=()=>{if(LIP.id!==id)return;if(!LIP.started){LIP.eng='none';LIP.started=true;LIP.t0=performance.now()}else endLine(id)};
-  speechSynthesis.speak(u)}catch(e){LIP.eng='none';LIP.started=true}}
- else if(eng==='site'){const v=cfg.voice.startsWith('S:')?cfg.voice.slice(2):'hera';if(ac.state==='suspended')ac.resume().catch(()=>{});gn.gain.value=cfg.vol;
-  fetch('/api/nova/say?v='+v+'&t='+encodeURIComponent(text.slice(0,420))).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{if(LIP.id!==id||!LIP.active)return;const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=clamp(cfg.rate/.9,.8,1.25);src.connect(an);src.onended=()=>{if(LIP.src===src)LIP.src=null;endLine(id)};LIP.src=src;LIP.dur=buf.duration/src.playbackRate.value;LIP.amp=0;LIP.started=true;LIP.t0=performance.now();src.start()}).catch(()=>{if(LIP.id!==id)return;LIP.eng='none';LIP.started=true;LIP.t0=performance.now()})}
+ if(eng==='web')speakWeb(text,lang,id);
+ else if(eng==='site')speakSite(text,lang,id,cfg.voice.startsWith('S:')?cfg.voice.slice(2):siteDef);
  else if(eng==='claude'){ttsC.speak(text,{voice:cfg.voice.slice(2),rate:LIP.rate,language:String(lang||'en').slice(0,5)}).then(()=>endLine(id),e=>{if(LIP.id!==id)return;if(e&&e.code==='not_granted'){ttsC=null;hud()}if(!LIP.started||!(e&&e.code==='viewer_stopped')){LIP.eng='none';LIP.started=true;LIP.t0=performance.now()}else endLine(id)})}
  else LIP.started=true;
 }
