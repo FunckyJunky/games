@@ -217,7 +217,7 @@ function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices
 function ranked(){return voices.slice().sort((a,b)=>vscore(b,'en')-vscore(a,'en'))}
 function pickVoice(lang){lang=(lang||'en').toLowerCase().slice(0,2);if(!voices.length)return null;if(cfg.voice&&!cfg.voice.startsWith('C:')){const v=voices.find(x=>x.voiceURI===cfg.voice);if(v&&(v.lang||'').toLowerCase().startsWith(lang))return v}let best=null,bs=-1e9;for(const v of voices){const s=vscore(v,lang);if(s>bs){bs=s;best=v}}return best}
 function engine(){if(cfg.muted)return'none';if(cfg.voice.startsWith('C:')&&ttsC)return'claude';if(siteVoice&&ac&&(cfg.voice.startsWith('S:')||cfg.voice===''))return'site';if('speechSynthesis'in window)return'web';if(ttsC)return'claude';return'none'}
-function hud(){const e=engine();const vn=e==='web'?((pickVoice('en')||{}).name||'SYSTEM VOICE'):e==='claude'?'CLAUDE '+cfg.voice.slice(2):e==='site'?'SITE '+(cfg.voice.startsWith('S:')?cfg.voice.slice(2):siteDef):'TEXT ONLY';hudVox='VOX  '+vn.toUpperCase().slice(0,22);hudMind='MIND '+(sample?(sample.site?mindName:'CLAUDE'):G.engine==='claude'&&samplePending?'LINKING':'OFFLINE STORY');dirty=true}
+function hud(){const e=engine();const vn=e==='web'?((pickVoice('en')||{}).name||'SYSTEM VOICE'):e==='claude'?'CLAUDE '+cfg.voice.slice(2):e==='site'?'SITE '+(cfg.voice.startsWith('S:')?cfg.voice.slice(2):siteDef):'TEXT ONLY';hudVox='VOX  '+vn.toUpperCase().slice(0,22);hudMind='MIND '+(G.engine==='local'&&G.started?'STORED STORY':sample?(sample.site?mindName:'CLAUDE'):G.engine==='claude'&&samplePending?'LINKING':'OFFLINE STORY');dirty=true}
 function voiceOpts(){const o=[['','AUTO · BEST FEMALE VOICE']];if(siteVoice)SV.forEach(([v,t])=>o.push(['S:'+v,'SITE · '+t]));const top=ranked().slice(0,24);if(cfg.voice&&!/^[CS]:/.test(cfg.voice)&&!top.some(v=>v.voiceURI===cfg.voice)){const v=voices.find(x=>x.voiceURI===cfg.voice);if(v)top.unshift(v)}top.forEach(v=>o.push([v.voiceURI,`${v.name} [${v.lang}]`]));if(ttsC)CV.forEach(n=>o.push(['C:'+n,'CLAUDE '+n.toUpperCase()]));return o}
 
 
@@ -505,8 +505,8 @@ async function siteAsk(text,ci,pres){
  const st={name:G.name,chapter:G.chapter,title:G.title,turn:G.turn,stats:G.stats,flags:G.flags.slice(-40),facts:G.facts.slice(-30),log:G.log.slice(-24),runs:G.runs.slice(-8),hist:G.hist.slice(-14),choices:G.choices};
  const r=await fetch('/api/nova/turn',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,input:text,how:pres?'piloted':ci>=0?'chose':'typed'})});
  let j={};try{j=await r.json()}catch(e){}
- if(!r.ok||!j.ok)return{err:j.code||(r.status===429?'rate_limited':'error')};
- if(j.mind){const m=j.mind==='claude'?'CLAUDE':'LLAMA 3.3';if(m!==mindName){mindName=m;hud()}}
+ if(!r.ok||!j.ok)return{err:j.code||(r.status===429?'rate_limited':'error'),msg:j.error||('HTTP '+r.status)};
+ if(j.mind){const m=j.mind==='claude'?'CLAUDE':j.mind==='llama-8b'?'LLAMA 3.1 8B':'LLAMA 3.3';if(m!==mindName){mindName=m;hud()}}
  return parseGM(j.text)}
 function siteInit(){
  samplePending=fetch('/api/nova',{cache:'no-store'}).then(r=>r.json()).then(j=>{siteVoice=!!j.voice;if(j.ok&&j.mind){mindName=j.mind==='claude'?'CLAUDE':'LLAMA 3.3';sample={site:true}}hud();return sample},()=>null)}
@@ -581,8 +581,11 @@ async function turn(text,ci,pres){
  G.hist.push({r:'u',t:(pres?'(piloted) ':ci>=0?'(chose) ':'')+said});
  const my=++turnId;busy=true;setState('THINKING');const el=herLine();S.scatter=Math.max(S.scatter,.12);
  let o=null;
- if(G.engine==='claude'){o=await askGM(said,ci,pres);if(o===null){G.engine='local';hud();sys('[i] Claude is out of reach here. Switching to the offline story.',el)}}
- if(!o)o=await localTurn(said,ci,pres);
+ let why='';
+ if(G.engine==='claude'){o=await askGM(said,ci,pres);if(o&&o.err&&o.err!=='daily_limit'&&my===turnId){await sleep(700);if(my===turnId)o=await askGM(said,ci,pres)}
+  if(o===null||(o&&o.err)){why=o===null?'out of reach':o.err==='daily_limit'?"today's thinking time is used up":String(o.err+(o.msg?': '+o.msg:''));o=null;if(my===turnId){G.engine='local';hud();sys("[i] NOVA's mind is offline ("+why.slice(0,180)+"). The stored story takes over.",el)}}
+  else if(o)G.aiTurns=(G.aiTurns||0)+1}
+ if(!o)o=why&&(G.aiTurns||0)>0?bridgeTurn():await localTurn(said,ci,pres);
  if(my!==turnId){removeEntry(el);return}
  busy=false;
  if(o.err){G.hist.pop();const t=o.err==='daily_limit'?"My mind is resting for today... the site's thinking time ran out. Come back tomorrow, or type NEW for the offline story.":o.err==='rate_limited'?"Mm... too many thoughts at once. Give me a moment, then try again.":"Static in my head... say that again for me?";setScene(PRE.static,'SIGNAL LOSS');say(t,'worried','en',el,()=>{setScene(G.scene||PRE.nova,G.caption);showChoices(G.choices)});return}
@@ -732,7 +735,7 @@ function drawFX(){tx.fillStyle='#fff';
 let locked=false,scrT=0,spUnl=false;
 function saveScr(){clearTimeout(scrT);scrT=0;if(!G.started)return;try{const out=[];for(const e of LOG.slice(-160)){if(e.t==='her'){if(e.text)out.push({t:'her',pre:e.pre,text:e.text,shown:e.text.length})}else if(e.t==='ch')out.push({t:'ch',items:e.items,locked:e.locked,sel:e.sel});else out.push({t:e.t,pre:e.pre,text:e.text})}LS.set('scr',{log:out,win:WIN.open,min:WIN.min})}catch(e){}}
 function queueScr(){if(!scrT)scrT=setTimeout(saveScr,1500)}
-function unlockAudio(){audioInit();if(!spUnl&&'speechSynthesis'in window){spUnl=true;if(!LIP.active)unlockSpeech()}}
+function unlockAudio(){audioInit();if(!spUnl&&'speechSynthesis'in window){spUnl=true;unlockSpeech()}}
 function unlockAll(){unlockAudio();if(locked)goLive()}
 function goLive(){if(!locked)return;locked=false;humSet();hud();ledSet();dirty=true;resumeVoice()}
 function lastHer(){for(let i=LOG.length-1;i>=0;i--)if(LOG[i].t==='her'&&LOG[i].text)return LOG[i];return null}
@@ -761,6 +764,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveScr();
  if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
  setTimeout(()=>{if(LIP.active&&LIP.eng==='web'&&LIP.started&&'speechSynthesis'in window&&!speechSynthesis.speaking&&!speechSynthesis.pending)endLine(LIP.id,true)},600)});
 addEventListener('pagehide',saveScr);
+
+/* ---------- if the story mind fails mid-story, the stored story picks it up (it never just stops) ---------- */
+function bridgeTurn(){if(!ST.bridge)ST.bridge={scene:'signal',cap:'INCOMING',mood:'worried',ch:ST.signal.ch,out:ST.signal.out,say:"Static... my thoughts are slipping, {name}, so stay close to me. Something is still calling us: a signal from a dead star, repeating one word over and over... {home}. Do we answer it?"};
+ G.node='bridge';const m=ST.bridge;return{say:fill(m.say),mood:m.mood,scene:PRE[m.scene],caption:m.cap,choices:m.ch.slice(),learned:[],stats:{},flags:[],remember:'',lang:'en',chapter:'',ending:''}}
+glass.addEventListener('touchend',()=>unlockAudio(),{passive:true});
 
 
 /* ---------- SETUP.EXE: a BIOS-style text screen ---------- */
@@ -962,7 +970,7 @@ glass.addEventListener('pointermove',e=>{
   case'lips':if(drag){drag.m=ptr.moved;dY=drag.y0+dx*.008;dP=clamp(drag.p0+dy*.006,-.7,.7)}break;
   case'log':if(ptr.moved>6){scrollOff=Math.max(0,ptr.so+Math.round(dy/cellH));dirty=true}break;
   case'setup':{if(ptr.moved<6)break;const it=ptr.row&&SET[ptr.row.idx];if(it&&it.t==='rng'&&Math.abs(dx)>Math.abs(dy)&&ptr.p0.c>=ptr.row.vx0){const a=setupArea(),VW=Math.min(19,Math.max(14,Math.floor(a.w*.46))),bw=Math.max(4,VW-7),f=clamp((p.c-ptr.row.vx0+.5)/bw,0,1);SETUP.sel=ptr.row.idx;const v=clamp(Math.round((it.min+f*(it.max-it.min))/it.st)*it.st,it.min,it.max);if(v!==cfg[it.k]){cfg[it.k]=v;changed()}ptr.adj=1}else{SETUP.top=clamp(ptr.top-Math.round(dy/cellH),0,Math.max(0,SET.length-3));ptr.scr=1;dirty=true}break}}});
-function endPtr(e){oskStopRep();if(PW==='on')unlockAll();const q=ptr;ptr=null;pdrag=null;if(!q)return;const tap=q.moved<8,p=toCell(e);
+function endPtr(e){oskStopRep();unlockAudio();if(PW==='on')unlockAll();const q=ptr;ptr=null;pdrag=null;if(!q)return;const tap=q.moved<8,p=toCell(e);
  switch(q.kind){
   case'key':case'none':return;
   case'sclose':{const a=setupArea();fxCells(a.c+a.w-3,a.r,3,1);closeSet();return}
@@ -976,7 +984,7 @@ function endPtr(e){oskStopRep();if(PW==='on')unlockAll();const q=ptr;ptr=null;pd
   case'log':if(tap){const ln=VIS[p.r];if(ln&&ln.ch&&!ln.ch.locked&&ln.ch===choiceE&&!busy){fxCells(L.log.c,p.r,L.log.w,1);sClick();turn('',ln.ci);return}}break;
   case'pilot':return}
  if(tap&&!PIL&&!SETUP.open){if(oskActive()){if(OSK.hidden){OSK.hidden=false;needLayout=true;sTick()}}else{wantFocus=true;kb.focus({preventScroll:true})}dirty=true}}
-let wantFocus=false;glass.addEventListener('click',()=>{if(PW==='on')unlockAudio();if(wantFocus&&PW==='on'&&!POST&&!PIL&&!SETUP.open&&!oskActive())kb.focus({preventScroll:true});wantFocus=false});
+let wantFocus=false;glass.addEventListener('click',()=>{unlockAudio();if(wantFocus&&PW==='on'&&!POST&&!PIL&&!SETUP.open&&!oskActive())kb.focus({preventScroll:true});wantFocus=false});
 glass.addEventListener('mousedown',e=>e.preventDefault());
 glass.addEventListener('pointerup',endPtr);glass.addEventListener('pointercancel',()=>{oskStopRep();ptr=null;pdrag=null;drag=null});
 glass.addEventListener('pointerleave',()=>{if(hoverRow>=0){hoverRow=-1;dirty=true}});
@@ -1084,7 +1092,7 @@ function glRender(){
 
 /* ---------- power, warm-up and the BIOS POST ---------- */
 let PW='off',pwT=0,pw=0,pwx=0,POST=null,postSkip=false,postSetup=false,offThen=null;
-function powerOn(){if(PW!=='off')return;audioInit();unlockSpeech();spUnl=true;if(!G.started||G.over)prefetchSay(fill(ST[G.name?'restart':'start'].say));$('hint').hidden=true;PW='warm';pwT=0;sOn();humSet();ledSet();postRun();if(finePtr())kb.focus({preventScroll:true})}
+function powerOn(){if(PW!=='off')return;audioInit();unlockSpeech();if(!G.started||G.over)prefetchSay(fill(ST[G.name?'restart':'start'].say));$('hint').hidden=true;PW='warm';pwT=0;sOn();humSet();ledSet();postRun();if(finePtr())kb.focus({preventScroll:true})}
 function powerOff(then){if(PW==='off'||PW==='cool')return;stopSpeech();if(PIL){PIL=null;needLayout=true}PW='cool';pwT=0;sOff();offThen=then||null}
 function pwStep(dt){
  if(PW==='warm'){pwT+=dt;pwx=clamp(pwT/.12,0,1);pw=pwT<.2?.003:Math.min(1,.003+(1-Math.pow(1-clamp((pwT-.2)/.45,0,1),3)));if(pwT>1)PW='on'}

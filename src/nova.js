@@ -5,13 +5,14 @@
 //   POST /api/nova/turn {state, input, how}         -> {ok, text, mind}   NOVA's next turn, a JSON text the page reads
 //        how = typed | chose | piloted. The page sends only the game's state; the instructions (GM below, the same
 //        words as in public/games/nova/index.html) live here, so this is not an open door to the AI.
+//   GET  /api/nova/check                            -> {ok, mind, ms, say, error}   one tiny test turn (counted)
 //   GET  /api/nova/say?t=LINE&v=hera|luna|asteria|athena|stella   -> audio/mpeg   her voice (Deepgram Aura, Workers AI)
 //
 // The mind: Claude when the site has a key (wrangler secret put ANTHROPIC_API_KEY; model NOVA_MODEL, default
 // claude-sonnet-5-5), else Llama 3.3 70B on Workers AI. Today's limits, all players together (one address gets half):
 // NOVA_DAY_TURNS (300) and NOVA_DAY_LINES (600); counted in D1 nova_use. A line said before comes from the edge cache.
 
-const LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", SMALL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const VOICES = ["hera", "luna", "asteria", "athena", "stella"];
 const DAY_TURNS = 300, DAY_LINES = 600;
 
@@ -80,7 +81,30 @@ Choices that were on screen: ${choices.join(" | ") || "none"}
 Reply with compact JSON only, no other text. "chapter" is a title only when a new chapter begins, else "". "name" only if the player just told you their name.
 {"say":"...","mood":"soft|smile|smirk|pout|worried|kiss","caption":"...","scene":{"bg":"stars","cam":{"dist":4,"tilt":0.25,"spin":0.1,"shake":0},"objs":[{"shape":"sphere","pos":[0,0,0],"size":0.9,"n":700,"spin":[0,0.3,0],"b":0.8},{"shape":"ring","size":[1.6,1.6,1],"rot":[1.3,0,0.2],"n":350,"b":0.6}]},"choices":["...","..."],"learned":[],"remember":"","stats":{"hull":0,"o2":0,"trust":0},"flags":[],"pilot":null,"chapter":"","name":"","ending":"","lang":"en"}`;
 }
-function hasJson(t) { const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b <= a) return false; try { const o = JSON.parse(t.slice(a, b + 1)); return o && typeof o.say === "string"; } catch (e) { return false; } }
+// whatever the mind wrote -> a clean JSON text with at least "say", or "" (models sometimes add fences, prose or
+// trailing commas, or get cut off; the story must keep going, so salvage what is there)
+function salvage(t) {
+  if (!t) return "";
+  const s = String(t).replace(/```(?:json)?/gi, "");
+  const ok = (o) => o && typeof o === "object" && typeof o.say === "string" && o.say.trim();
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a >= 0 && b > a) {
+    const c = s.slice(a, b + 1);
+    for (const x of [c, c.replace(/,\s*([}\]])/g, "$1")]) { try { const o = JSON.parse(x); if (ok(o)) return JSON.stringify(o); } catch (e) { /* next */ } }
+  }
+  const m = s.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (m) {
+    let say = m[1]; try { say = JSON.parse('"' + m[1] + '"'); } catch (e) { /* keep raw */ }
+    if (!String(say).trim()) return "";
+    const choices = [], cm = s.match(/"choices"\s*:\s*\[([^\]]*)\]/);
+    if (cm) for (const x of cm[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)) choices.push(x[1]);
+    const mood = (s.match(/"mood"\s*:\s*"(\w+)"/) || [])[1] || "soft", caption = (s.match(/"caption"\s*:\s*"([^"]*)"/) || [])[1] || "";
+    return JSON.stringify({ say, mood, caption, choices: choices.slice(0, 3) });
+  }
+  const plain = s.replace(/\s+/g, " ").trim();
+  if (plain && plain.length < 420 && !/[{}\[\]]/.test(plain)) return JSON.stringify({ say: plain, mood: "soft", choices: [] });
+  return "";
+}
 
 async function claude(env, user) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -92,18 +116,25 @@ async function claude(env, user) {
   const j = await r.json();
   return (j.content || []).map((c) => (c && c.type === "text" ? c.text : "")).join("");
 }
-async function llama(env, user, temperature) {
-  const r = await env.AI.run(env.NOVA_LLAMA || LLAMA, { messages: [{ role: "system", content: GM }, { role: "user", content: user }], max_tokens: 1200, temperature });
-  return typeof r?.response === "string" ? r.response : r?.response ? JSON.stringify(r.response) : "";
+async function llama(env, model, user, temperature, jsonMode) {
+  const o = { messages: [{ role: "system", content: GM }, { role: "user", content: user }], max_tokens: 1200, temperature };
+  if (jsonMode) o.response_format = { type: "json_object" };
+  const r = await env.AI.run(model, o);
+  return typeof r?.response === "string" ? r.response : r?.response ? JSON.stringify(r.response) : typeof r === "string" ? r : "";
 }
+// Claude if the site has a key; else Llama 3.3 70B (JSON mode, then plain), then the small fast Llama as a last resort
 async function think(env, user) {
+  const errs = [];
   if (env.ANTHROPIC_API_KEY) {
-    try { const t = await claude(env, user); if (hasJson(t)) return { text: t, mind: "claude" }; } catch (e) { /* then Llama */ }
+    try { const t = salvage(await claude(env, user)); if (t) return { text: t, mind: "claude" }; errs.push("claude: no JSON"); } catch (e) { errs.push("claude: " + str(e && e.message, 140)); }
   }
-  if (!env.AI) return null;
-  let t = await llama(env, user, 0.8);
-  if (!hasJson(t)) t = await llama(env, user + "\n\nOnly the JSON object, nothing before or after it.", 0.4);
-  return hasJson(t) ? { text: t, mind: "llama" } : null;
+  if (!env.AI) return { errs };
+  const big = env.NOVA_LLAMA || LLAMA;
+  for (const [m, temp, js, mind] of [[big, 0.8, true, "llama"], [big, 0.5, false, "llama"], [SMALL, 0.6, true, "llama-8b"]]) {
+    try { const t = salvage(await llama(env, m, user, temp, js)); if (t) return { text: t, mind }; errs.push(m.split("/").pop() + ": no JSON"); }
+    catch (e) { errs.push(m.split("/").pop() + ": " + str(e && e.message, 160)); }
+  }
+  return { errs };
 }
 
 // ------------------------------------------------------------------ today's limits (D1)
@@ -150,10 +181,20 @@ export async function handleNova(request, env, url, ctx) {
     const a = await allowed(request, env, "turn", turns);
     if (!a.ok) return json({ ok: false, code: "daily_limit", error: "today's thinking time is used up" }, 429);
     let res = null;
-    try { res = await think(env, statePrompt(body.state, body.input, body.how)); } catch (e) { return json({ ok: false, code: "error", error: str(e && e.message, 120) }, 502); }
-    if (!res) return json({ ok: false, code: "format", error: "no answer" }, 502);
+    try { res = await think(env, statePrompt(body.state, body.input, body.how)); } catch (e) { return json({ ok: false, code: "error", error: str(e && e.message, 160) }, 502); }
+    if (!res.text) return json({ ok: false, code: "mind", error: res.errs.join(" | ").slice(0, 600) }, 502);
     count(env, ctx, a.keys);
     return json({ ok: true, text: res.text, mind: res.mind });
+  }
+  if (path === "/api/nova/check") { // one tiny test turn, counted like any other: is the mind answering, and if not, why
+    const a = await allowed(request, env, "turn", turns);
+    if (!a.ok) return json({ ok: false, code: "daily_limit" });
+    const t0 = Date.now();
+    let res;
+    try { res = await think(env, statePrompt({ hist: [{ r: "n", t: "Shh... easy. You're waking up. Tell me... what's your name?" }] }, "my name is Test", "typed")); } catch (e) { res = { errs: [str(e && e.message, 200)] }; }
+    if (res.text) count(env, ctx, a.keys);
+    let say = ""; try { say = JSON.parse(res.text || "{}").say || ""; } catch (e) { /* none */ }
+    return json({ ok: !!res.text, mind: res.mind || "", ms: Date.now() - t0, say: str(say, 200), error: (res.errs || []).join(" | ") });
   }
   if (path === "/api/nova/say") {
     if (request.method !== "GET") return json({ ok: false, error: "use GET" }, 405);
