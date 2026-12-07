@@ -176,7 +176,8 @@ public/                 the website
                         On touch screens an in-game keyboard (ERROR-KEYS, text-mode keys that flash, glitch and glow when hit;
                         physical keys light it too; SETTINGS: AUTO/ON/OFF) replaces the phone keyboard. Coming back to a game
                         in progress skips the boot: the screen is restored from localStorage nova.scr and the story simply
-                        continues; the first tap or key switches the voice on (browsers need that gesture).
+                        continues: NOVA re-narrates her last line from the first tap or key (browsers need that gesture;
+                        on the site her voice is prefetched, also the opening line during the BIOS boot, so it starts at once).
                         One self-contained index.html, also a Claude artifact (there it uses Claude's own mind and voice). On
                         the site: src/nova.js, /api/nova/turn (Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; daily
                         caps NOVA_DAY_TURNS / NOVA_DAY_LINES in D1 nova_use) and /api/nova/say (Deepgram Aura voices, lips

@@ -423,7 +423,7 @@ function speakWeb(text,lang,id){
 let siteDef='hera';
 function speakSite(text,lang,id,v){
  if(ac.state==='suspended')ac.resume().catch(()=>{});gn.gain.value=cfg.vol;
- fetch('/api/nova/say?v='+v+'&t='+encodeURIComponent(text.slice(0,420))).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{if(LIP.id!==id||!LIP.active)return;const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=clamp(cfg.rate/.9,.8,1.25);src.connect(an);src.onended=()=>{if(LIP.src===src)LIP.src=null;endLine(id)};LIP.src=src;LIP.dur=buf.duration/src.playbackRate.value;LIP.amp=0;LIP.eng='site';LIP.late='';LIP.cur=0;LIP.started=true;LIP.t0=performance.now();src.start()})
+ takeSay(v,text).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{if(LIP.id!==id||!LIP.active)return;const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=clamp(cfg.rate/.9,.8,1.25);src.connect(an);src.onended=()=>{if(LIP.src===src)LIP.src=null;endLine(id)};LIP.src=src;LIP.dur=buf.duration/src.playbackRate.value;LIP.amp=0;LIP.eng='site';LIP.late='';LIP.cur=0;LIP.started=true;LIP.t0=performance.now();src.start()})
  .catch(()=>{if(LIP.id!==id||!LIP.active)return;if(v!=='asteria'){if(v===siteDef)siteDef='asteria';speakSite(text,lang,id,'asteria');return}siteVoice=false;hud();speakWeb(text,lang,id)})}
 function say(text,md,lang,el,after){
  stopSpeech();const id=++sid,eng=engine();
@@ -733,7 +733,15 @@ let locked=false,scrT=0,spUnl=false;
 function saveScr(){clearTimeout(scrT);scrT=0;if(!G.started)return;try{const out=[];for(const e of LOG.slice(-160)){if(e.t==='her'){if(e.text)out.push({t:'her',pre:e.pre,text:e.text,shown:e.text.length})}else if(e.t==='ch')out.push({t:'ch',items:e.items,locked:e.locked,sel:e.sel});else out.push({t:e.t,pre:e.pre,text:e.text})}LS.set('scr',{log:out,win:WIN.open,min:WIN.min})}catch(e){}}
 function queueScr(){if(!scrT)scrT=setTimeout(saveScr,1500)}
 function unlockAudio(){audioInit();if(!spUnl&&'speechSynthesis'in window){spUnl=true;if(!LIP.active)unlockSpeech()}}
-function unlockAll(){unlockAudio();if(!locked)return;locked=false;humSet();hud();ledSet();dirty=true;if(G.pilot&&!G.over&&!PIL&&!busy)startPilot(G.pilot,'story')}
+function unlockAll(){unlockAudio();if(locked)goLive()}
+function goLive(){if(!locked)return;locked=false;humSet();hud();ledSet();dirty=true;resumeVoice()}
+function lastHer(){for(let i=LOG.length-1;i>=0;i--)if(LOG[i].t==='her'&&LOG[i].text)return LOG[i];return null}
+function resumeVoice(){const pil=()=>{if(G.pilot&&!G.over&&!PIL&&!busy)startPilot(G.pilot,'story')};const e=lastHer();if(!e||busy||LIP.active||cfg.muted){pil();return}say(e.text,'soft','en',e,pil)}
+const PREF=new Map();
+function sayKey(text){return(cfg.voice.startsWith('S:')?cfg.voice.slice(2):siteDef)+'|'+text.slice(0,420)}
+function fetchSay(k){const i=k.indexOf('|');return fetch('/api/nova/say?v='+k.slice(0,i)+'&t='+encodeURIComponent(k.slice(i+1))).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer()})}
+function prefetchSay(text){if(!SITE||!text)return;const go=()=>{if(!siteVoice||cfg.muted||cfg.voice.startsWith('C:')||(cfg.voice&&!cfg.voice.startsWith('S:')))return;const k=sayKey(text);if(PREF.has(k))return;const p=fetchSay(k);p.catch(()=>{PREF.delete(k)});PREF.set(k,p);if(PREF.size>6)PREF.delete(PREF.keys().next().value)};if(samplePending)samplePending.then(go,()=>{});else go()}
+function takeSay(v,text){const k=v+'|'+text.slice(0,420),p=PREF.get(k);if(p){PREF.delete(k);return p}return fetchSay(k)}
 function resumeRun(){
  PW='on';pw=pwx=1;$('hint').hidden=true;woken=true;locked=true;
  const sv=LS.get('scr',null);
@@ -745,7 +753,10 @@ function resumeRun(){
  if(G.choices.length&&!G.pilot){if(ce&&!ce.locked&&ce.items.join('|')===G.choices.join('|'))choiceE=ce;else{if(ce)ce.locked=true;showChoices(G.choices)}}else if(ce)ce.locked=true;
  if(G.pilot)sys('[i] Mid-flight. Tap or press a key to take the controls.');
  setScene(G.scene||PRE.nova,G.caption);if(sv&&sv.win===false&&cfg.mxPos==='window')WIN.open=false;if(sv&&sv.min)WIN.min=true;
- S.scatter=1.2;needLayout=true;markLog();stats();hud();state='';setState('IDLE');ledSet()}
+ S.scatter=1.2;needLayout=true;markLog();stats();hud();state='';setState('IDLE');ledSet();
+ const lh=lastHer();if(lh)prefetchSay(lh.text);
+ if(navigator.userActivation&&navigator.userActivation.hasBeenActive){unlockAudio();goLive();return}
+ if(SITE){audioInit();setTimeout(()=>{if(!locked||!ac||ac.state!=='running'||!samplePending)return;samplePending.then(()=>{if(locked&&siteVoice&&ac.state==='running')goLive()})},250)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveScr();return}last=performance.now();
  if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
  setTimeout(()=>{if(LIP.active&&LIP.eng==='web'&&LIP.started&&'speechSynthesis'in window&&!speechSynthesis.speaking&&!speechSynthesis.pending)endLine(LIP.id,true)},600)});
@@ -1073,7 +1084,7 @@ function glRender(){
 
 /* ---------- power, warm-up and the BIOS POST ---------- */
 let PW='off',pwT=0,pw=0,pwx=0,POST=null,postSkip=false,postSetup=false,offThen=null;
-function powerOn(){if(PW!=='off')return;audioInit();unlockSpeech();$('hint').hidden=true;PW='warm';pwT=0;sOn();humSet();ledSet();postRun();if(finePtr())kb.focus({preventScroll:true})}
+function powerOn(){if(PW!=='off')return;audioInit();unlockSpeech();spUnl=true;if(!G.started||G.over)prefetchSay(fill(ST[G.name?'restart':'start'].say));$('hint').hidden=true;PW='warm';pwT=0;sOn();humSet();ledSet();postRun();if(finePtr())kb.focus({preventScroll:true})}
 function powerOff(then){if(PW==='off'||PW==='cool')return;stopSpeech();if(PIL){PIL=null;needLayout=true}PW='cool';pwT=0;sOff();offThen=then||null}
 function pwStep(dt){
  if(PW==='warm'){pwT+=dt;pwx=clamp(pwT/.12,0,1);pw=pwT<.2?.003:Math.min(1,.003+(1-Math.pow(1-clamp((pwT-.2)/.45,0,1),3)));if(pwT>1)PW='on'}
@@ -1082,12 +1093,12 @@ function pwStep(dt){
  else pw=pwx=0}
 async function postRun(){
  postSkip=false;POST={lines:[]};dirty=true;const W=ms=>postSkip?Promise.resolve():sleep(ms),P_=(s,a)=>{POST.lines.push({s,a:a==null?.85:a});dirty=true};
- await W(700);P_('ERROR BIOS v4.51PG, An Energy Star Ally',1);P_('Copyright (C) 1984-98, Error Software',.55);P_('');P_('MERIDIAN CORE BOARD  REV 2.1',.8);P_('');P_('Main Processor : NOVA-486DX2 66MHz');await W(250);
- const m={s:'Memory Testing :     0K',a:.85};POST.lines.push(m);for(let k=0;k<=16384;k+=512){m.s='Memory Testing : '+String(k).padStart(5)+'K';dirty=true;if(!postSkip){if(k%2048===0)sTick();await sleep(26)}}m.s='Memory Testing : 16384K OK';dirty=true;sBeep(880,.14);
- P_('');await W(260);for(const d of['Primary Master   : CRYO-SYS 420MB','Primary Slave    : NOVA.AI CORE','Secondary Master : VOX-SYNTH','Secondary Slave  : MATRIX-DRV 2400']){P_(d);if(!postSkip)sSeek();await W(170)}
- P_('');P_('Press DEL or tap to enter SETUP',.5);await W(1100);
- POST.lines=[];dirty=true;await W(300);P_('Starting ERROR-DOS...');hddSet(true);await W(800);hddSet(false);P_('');P_('HIMEM is testing extended memory...done.',.7);await W(350);P_('');
- const pl={s:'C:\\>',a:.9};POST.lines.push(pl);await W(380);for(const ch of'NOVA.EXE'){pl.s+=ch;dirty=true;if(!postSkip){sClick();await sleep(85)}}await W(300);
+ await W(450);P_('ERROR BIOS v4.51PG, An Energy Star Ally',1);P_('Copyright (C) 1984-98, Error Software',.55);P_('');P_('MERIDIAN CORE BOARD  REV 2.1',.8);P_('');P_('Main Processor : NOVA-486DX2 66MHz');await W(250);
+ const m={s:'Memory Testing :     0K',a:.85};POST.lines.push(m);for(let k=0;k<=16384;k+=1024){m.s='Memory Testing : '+String(k).padStart(5)+'K';dirty=true;if(!postSkip){if(k%2048===0)sTick();await sleep(22)}}m.s='Memory Testing : 16384K OK';dirty=true;sBeep(880,.14);
+ P_('');await W(260);for(const d of['Primary Master   : CRYO-SYS 420MB','Primary Slave    : NOVA.AI CORE','Secondary Master : VOX-SYNTH','Secondary Slave  : MATRIX-DRV 2400']){P_(d);if(!postSkip)sSeek();await W(110)}
+ P_('');P_('Press DEL or tap to enter SETUP',.5);await W(750);
+ POST.lines=[];dirty=true;await W(200);P_('Starting ERROR-DOS...');hddSet(true);await W(500);hddSet(false);P_('');P_('HIMEM is testing extended memory...done.',.7);await W(220);P_('');
+ const pl={s:'C:\\>',a:.9};POST.lines.push(pl);await W(380);for(const ch of'NOVA.EXE'){pl.s+=ch;dirty=true;if(!postSkip){sClick();await sleep(60)}}await W(200);
  startRun()}
 function startRun(){POST=null;woken=true;needLayout=true;dirty=true;
  sys('NOVA.EXE  1.0   (C) MERIDIAN SYSTEMS');sys('Type HELP for help. SETTINGS for settings.');sys('');
