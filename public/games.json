@@ -324,5 +324,15 @@
     "folder": "games",
     "logo": "nova",
     "added": "2026-12-07T07:30"
+  },
+  {
+    "id": "echo",
+    "title": "ECHO.EXE",
+    "dos": "ECHO",
+    "description": "An old terminal. Something inside it types by itself: help me. Answer, and it can talk. It tells a spooky story with you in it, built from what you tell it, the real time where you are, even what you type and erase. Its voice comes through the little speaker and it glitches when it is afraid; it opens DOS windows to show you what it means. Type SETUP for the screen, voice and keys. Best with sound on.",
+    "path": "games/echo/",
+    "folder": "games",
+    "logo": "echo",
+    "added": "2026-12-07T19:00"
   }
 ]

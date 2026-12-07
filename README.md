@@ -177,6 +177,23 @@ public/                 the website
                         the site: src/nova.js, /api/nova/turn (Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; daily
                         caps NOVA_DAY_TURNS / NOVA_DAY_LINES in D1 nova_use) and /api/nova/say (Deepgram Aura voices, lips
                         follow the real audio). With no mind it plays a built-in offline story. localStorage nova.save / nova.cfg
+  games/echo/           ECHO.EXE (error.blue/games/echo, short link error.blue/echo; GAMES tab, logo `echo`): a spooky story
+                        on an old terminal. It opens on a plain DOS prompt; something types by itself (help me / Help me. /
+                        Dont go away. / Please.) and can only really talk once the player types back. Then ECHO (src/echo.js,
+                        /api/echo/turn: Claude if ANTHROPIC_API_KEY is set, else Llama 3.3 70B; 16 story worlds in SEEDS, all
+                        spooky) builds the story round the player: their answers (dossier, DIR), the real local time and device,
+                        how they typed (hesitation, speed, what they typed and erased). It types letter by letter with
+                        buckling-spring key clicks while its voice (/api/echo/say, Deepgram Aura; caps ECHO_DAY_TURNS /
+                        ECHO_DAY_LINES in D1 echo_use) reads it in step through the little speaker. Voice styles per turn
+                        (normal, whisper, deep, double, radio, broken, echo, reverse) plus glitches cut into the audio
+                        (stutters, drop-outs, crushed bits, backwards words, tape stop) that grow with the mood; the screen
+                        glitches on the same moments. Text codes {p} {x:slip typed then erased} {beep} {glitch} {cls}; screen fx
+                        glitch/static/flicker/dim/invert/red/shake/blackout; DOS windows dock at the top with a document or one
+                        of 26 animated character pictures (SCN: eye, face, figure, hand, door, cctv, board, radar, ...).
+                        CRT is a WebGL pass over a 40/64/80-column text canvas (Unifont from /hud/vga.woff2): curve, scanlines,
+                        glow, phosphor afterglow. SETUP.EXE on screen; DOS keyboard (lib/errorkbd.js) on touch, or the phone's.
+                        Goes quiet for 80 s and ECHO speaks first. localStorage echo.save / echo.cfg / echo.runs / echo.name;
+                        test handle window.__echo
   games/tussen-de-linies/  Tussen de Linies (LINIES.HTM): you're the interpreter on a training field, between Dutch
                         instructors and Ukrainian trainees. Listen inside a speaker's circle, keep it (3 slots),
                         bring it to the arrow and pick the right translation (NL <-> UA quiz). Solo = 5 days with

@@ -40,6 +40,7 @@
 //   POST /api/feed/login {name, pin}           FEED: claim or open a user name, get its taste profile (src/feed.js)
 //   PUT  /api/feed/user {name, pin, profile, updated}  FEED: save the taste profile (newest wins)
 //   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
+//   GET  /api/echo  POST /api/echo/turn  GET /api/echo/say   ECHO.EXE: the thing in the terminal, its story and voice (src/echo.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -56,6 +57,7 @@ import { handleYt } from "./yt.js";
 import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
 import { handleNova } from "./nova.js";
+import { handleEcho } from "./echo.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1065,6 +1067,8 @@ export default {
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
+      // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)
+      if (path === "/api/echo" || path.startsWith("/api/echo/")) return await handleEcho(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)
