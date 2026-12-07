@@ -175,7 +175,8 @@ function renderLine() {
   if (D.shown === D.lastShown) return;
   D.lastShown = D.shown;
   const n = Math.round(D.shown), t = D.text;
-  dlgTxt.innerHTML = esc(t.slice(0, n)) + '<span class="hid">' + esc(t.slice(n)) + '</span>';
+  const vis = window.CY ? CY.corrupt(t.slice(0, n)) : t.slice(0, n);
+  dlgTxt.innerHTML = esc(vis) + '<span class="hid">' + esc(t.slice(n)) + '</span>';
   dlg.classList.toggle('full', n >= t.length);
 }
 function updateDialog() {
@@ -186,6 +187,7 @@ function updateDialog() {
   else if (D.started) D.shown = Math.max(D.shown, Math.min(len, (now - D.started) / 1000 * D.cps));
   else if (D.spoken && !D.ok) D.shown = Math.min(len, (now - D.t0) / 1000 * 40);
   else if (!TTS.on || !TTS.ok) D.shown = Math.min(len, (now - D.t0) / 1000 * 40);
+  if (window.CY && CY.txtK() > 0 && Math.random() < 0.25) D.lastShown = -1;
   renderLine();
   if (pcv.style.display !== 'none' && fr(T * 12) < 0.25) drawPortrait(pctx, D.who === 'radio' || (D.opts.radio && D.who === 'felix') ? 'radio' : D.who, T, talkingNow === D.who);
   // auto-advance
@@ -640,6 +642,7 @@ function update(dt, pad) {
   const tilt = !portraitMode && (D.on || choiceResolve || overlayStack.includes('namesGame')) && !(D.opts && D.opts.nameCard) ? 66 : 0;
   camY += (tilt - camY) * Math.min(1, dt * 4);
   if (GAME.update) GAME.update(dt);
+  if (window.CY) { MON.update(dt); CY.update(dt); }
 }
 
 /* ---------- render ---------- */
@@ -679,6 +682,7 @@ function render() {
   if (GAME.drawBehind) GAME.drawBehind(c, T);
   if (mode !== 'title' && jack.visible && !jack.hidden) drawChar(c, LOOKS.jack, { x: jack.x, y: ground, face: jack.face, walk: jack.walk, moving: jack.moving, talk: talkingNow === 'jack', t: T, pose: jack.pose });
   if (GAME.draw) GAME.draw(c, T);
+  if (window.MON) MON.draw(c, T);
   if (A.front) A.front(c, T);
   c.restore();
   // safelight red
@@ -693,7 +697,9 @@ function render() {
   // rain
   if (A.outdoor && rainK > 0) drawRain(c, ground - camY);
   if (GAME.hud) GAME.hud(c, T);
-  // film
+  if (window.CY && mode === 'play') CY.hud(c);
+  // glitches, then film
+  if (window.CY) CY.draw(c);
   postFX(c);
   // overlays: scare, flash, white, iris
   if (FX.scareK > 0) drawScare(c, VW, VH, T, FX.scareK);
@@ -756,6 +762,7 @@ function drawLensFX(c, ground) {
   c.save(); c.lineWidth = 12; c.strokeStyle = P.brass; c.beginPath(); c.arc(lx, ly, R, 0, Math.PI * 2); c.stroke();
   c.lineWidth = 3; c.strokeStyle = P.ink; c.beginPath(); c.arc(lx, ly, R + 6, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(lx, ly, R - 6, 0, Math.PI * 2); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 6; c.beginPath(); c.arc(lx, ly, R - 22, 3.6, 4.4); c.stroke();
+  if (window.CY) CY.lensHud(c, lx, ly, R);
   if (lensHeat > 0.05 && scene.L.danger) { c.strokeStyle = 'rgba(243,143,179,' + (0.3 + lensHeat * 0.6) + ')'; c.lineWidth = 5; c.beginPath(); c.arc(lx, ly, R + 14, -Math.PI / 2, -Math.PI / 2 + lensHeat * Math.PI * 2); c.stroke(); }
   c.restore();
 }

@@ -77,13 +77,15 @@ const CARDS = {
       'The slogan was: all of Germany listens to the Führer. By 1941 about two thirds of German households owned one. Propaganda minister Joseph Goebbels saw radio as the most effective way to steer the masses.',
       'Its dial showed German cities, not frequencies. When the war began in 1939, listening to foreign stations became a crime. Punishments ran from fines and confiscation to prison, camps and, later in the war, death.',
       'Still, people listened in secret, volume low, ear against the cloth of the speaker. Some paid for it dearly.',
+      'The secret police were fewer than people imagined. Even at its peak in 1944, the Gestapo had about 16,000 officers for some 66 million people. Historians such as Robert Gellately found that much of what it knew came from ordinary people denouncing their neighbours.',
     ],
-    lesson: 'Propaganda doesn\'t need you to believe it. It works when you are too tired, too scared or too alone to check. Listening to more than one voice is a small act of freedom.',
+    lesson: 'Propaganda doesn\'t need you to believe it. It works when you are too tired, too scared or too alone to check. And a police state needs very few police when neighbours do the watching.',
   },
   ch4: {
     title: 'THE REGISTER', place: 'Amsterdam, 1941 – 1943',
     paras: [
       'The Netherlands kept one of the most thorough population registers in Europe. From 1941 every Dutch person aged 15 and over had to carry an identity card designed by a Dutch civil servant, Jacob Lentz, who was proud that it was almost impossible to forge. Jewish people\'s cards were stamped with a black J.',
+      'Counting people had become the work of machines. Hollerith punch-card machines, made by Dehomag, the German subsidiary of the American company IBM, processed the German censuses of 1933 and 1939. During the war the SS used them to manage the prisoners moved in and out of the concentration camps.',
       'For the occupiers and the Dutch police, the registers and cards became tools for hunting down Jews, resistance fighters and people hiding from forced labour. About three in four Dutch Jews were murdered, the highest share in Western Europe.',
       'On the night of 27 March 1943, resistance fighters dressed as policemen, among them the artist Willem Arondéus and the sculptor Gerrit van der Veen, set fire to the Amsterdam population register. Only part of the archive burned, far less than they had hoped. Van der Veen\'s forgers also made tens of thousands of false papers.',
       'The group was betrayed. Twelve of them were executed on 1 July 1943. Before he died, Arondéus asked his lawyer to tell the world that homosexuals are not cowards.',
@@ -223,7 +225,8 @@ LOGIC.office = {
     if (F.pro_intro) return;
     F.pro_intro = 1;
     music('noir');
-    await N('Inkwell City. The rain falls black here, and the gutters run like fountain pens.');
+    await N('Inkwell City. The rain falls black here, the gutters run like fountain pens, and the neon bleeds pink into all of it.');
+    await N('Last spring the Ministry wired the whole city. A cable to every lamp post, an eye on every corner, every eye plugged into the Hall of Records.');
     await N('My name is Jack Quill. Private eye. I find what people lose. Wallets. Cats. Their nerve.');
     await N('Lately the city had been losing something else. Nobody could say what. That was the trouble.');
     sfx('static'); await wait(300);
@@ -245,6 +248,7 @@ LOGIC.office = {
     await N('She laid a photograph on my desk. A wedding. Her, in white, laughing at something.');
     await N('And beside her, holding her arm, nothing. A pink smudge, in the shape of a man.');
     await say('rosa', 'Everyone says I was never married. The registry says so. The radio says so. But the cup, Mister Quill. The cup knows.');
+    await N('When they rub somebody out, the air skips. Like a bad frame at the picture house: a flicker, a stutter, a little static. Then the city closes over the gap.');
     await N('I\'d seen smudges like that before. On posters. On doorplates. In the eyes of people on the tram who stopped in the middle of a sentence and couldn\'t remember who they\'d been talking about.');
     await J('In this town, Mrs. Grey, people don\'t go missing. They get corrected.');
     await hint('Tap the floor to walk. Tap things, or walk up and press E or A, to look at them.');
@@ -330,6 +334,7 @@ LOGIC.street = {
     if (F.ch === 'ch1' && !F.street_intro) {
       F.street_intro = 1;
       await N('Canal Street. Wet cobbles, shut shops, and a wind that went through you looking for something to take.');
+      await N('Above the canal the Ministry\'s hologram smiled at nobody: Rubby, fifty feet of blue light, winking every nine seconds.');
       await N('Studio Lumen was at the far end, past the bridge. The street lamps made little islands of light, and I went from one to the next like a man crossing a river on stones.');
     }
   },
@@ -729,6 +734,15 @@ LOGIC.archive = {
         ? ['Your card? Yes, yes, I saw it. Finder, first class. Very distinguished. We all thought you\'d come back one day.', 'Memory corrected, at own request. Very sensible. Very tidy. I\'ve thought about it myself.']
         : ['Four minutes, detective. Anyone in the city, in four minutes. I\'ve done it in three.', 'The drawers are alphabetical. Of course they are. What else would they be?', 'I only make the cards. I don\'t decide anything. Deciding is upstairs.'];
       await say('tab', l[(F.tab_t = (F.tab_t || 0) + 1) % l.length]);
+    } },
+    { id: 'tabulator', x: 470, y: 300, r: 80, label: 'TABULATOR', icon: 'eye', run: async () => {
+      if (!F.tab_machine) {
+        F.tab_machine = 1;
+        await N('A machine the size of a tram, humming, blinking, eating punch cards and spitting them out sorted. Cables ran from its back up into the dark, toward every lamp post in Inkwell.');
+        await say('tab', 'The Tabulator! Isn\'t she lovely? Punch a card for every citizen, and she\'ll sort the whole city by any question you like.');
+        await say('tab', 'Bakers. Dreamers. People who ask why. People who hum old songs. Four minutes. She\'s done it in three.');
+        await N('A machine doesn\'t hate anybody. That was what made it so good at this.');
+      } else await N('The Tabulator hummed and sorted. Somewhere in that hum was everybody I knew.');
     } },
     { id: 'cat', x: 880, y: 300, r: 90, label: 'CARD CATALOGUE', icon: 'hand', run: async () => {
       await G_catalogue();

@@ -156,6 +156,10 @@ public/                 the website
                         character; Jack's voice can be picked in SETTINGS), games.js (page catching, chases with hiding,
                         card catalogue, the say-their-names finale). Fonts bundled in fonts/ (OFL). localStorage rubberman.v1
                         (run snapshot per chapter, cards, endings, settings); test handle window.__rm
+                        cyber.js (loaded last, wraps core/art/audio): glitch post-FX (RGB split, torn slices, corrupt
+                        blocks, glitching subtitles; glitch(amount, sec)), MONSTERS per scene (Watcher drones whose beam
+                        calls Hounds, paper Hounds, the Card Wraith; the lens dissolves them; 3 ink drops, then you glitch
+                        back to the scene start), neon/holograms/drones/cables, the Tabulator, a synth arpeggio in the band
   games/nova/           NOVA.EXE (error.blue/games/nova, short link error.blue/nova; GAMES tab, logo `nova`): a sci-fi story
                         in a DOS terminal, told by NOVA, the Meridian's soft-voiced AI. Her lips are 3D particles that move
                         with her voice; a dot-matrix viewscreen is a preloaded 3D particle engine (2400 points) that plays the

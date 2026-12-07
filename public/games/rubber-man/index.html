@@ -110,6 +110,11 @@ body.portrait::after { content:'Turn your phone sideways for the full picture'; 
 #title { z-index:50; background:linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.55)); flex-direction:column; align-items:center; justify-content:center; gap:10px; display:none; }
 #title .logo { font-family:'Limelight', serif; font-size:clamp(40px, 9vw, 104px); line-height:.95; text-align:center; color:var(--white); letter-spacing:.04em; text-shadow:4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; position:relative; }
 #title .logo::before { content:''; position:absolute; left:-4%; right:-4%; top:38%; height:34%; background:var(--pink); opacity:.85; transform:rotate(-2deg) skewX(-10deg); z-index:-1; border-radius:10px; filter:blur(.5px); }
+#title .logo { animation:gl 4s infinite steps(1); }
+@keyframes gl { 0%,86%,100% { text-shadow:4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; transform:none; }
+  88% { text-shadow:-6px 0 0 #4ff0ff, 6px 0 0 #f38fb3, 4px 4px 0 #000; transform:translateX(4px) skewX(-6deg); }
+  90% { text-shadow:7px 0 0 #4ff0ff, -7px 0 0 #f38fb3, 4px 4px 0 #000; transform:translateX(-5px); clip-path:inset(20% 0 35% 0); }
+  92% { text-shadow:-3px 0 0 #4ff0ff, 3px 0 0 #f38fb3, 4px 4px 0 #000; transform:none; clip-path:none; } }
 #title .sub { font-size:clamp(15px, 2.4vw, 21px); color:var(--paper); text-shadow:2px 2px 0 #000; text-align:center; max-width:90vw; }
 #title .menu { display:flex; flex-direction:column; gap:10px; margin-top:10px; min-width:min(330px, 80vw); }
 #title .note { position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); left:12px; right:12px; text-align:center; font-size:12px; color:#bdb4a3; text-shadow:1px 1px 0 #000; }
@@ -210,7 +215,7 @@ body.portrait #namesGame .sheet { width:94vw; margin-top:calc(var(--cvh) + env(s
 
 <div id="title" class="panel">
   <div class="logo">THE<br>RUBBER MAN</div>
-  <div class="sub">An ink-noir story about the names we keep</div>
+  <div class="sub">An ink-noir cyber cartoon about the names we keep</div>
   <div class="menu">
     <button id="tNew" class="btn">NEW STORY</button>
     <button id="tContinue" class="btn">CONTINUE</button>
@@ -281,5 +286,6 @@ body.portrait #namesGame .sheet { width:94vw; margin-top:calc(var(--cvh) + env(s
 <script src="story.js"></script>
 <script src="core.js"></script>
 <script src="games.js"></script>
+<script src="cyber.js"></script>
 </body>
 </html>

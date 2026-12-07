@@ -198,7 +198,8 @@ function head(c, look, st, hx, hy, R, t) {
   // neck + head
   if (look.faceless) {
     wellipse(c, hx, hy, R - 1, R + 2, 16); ink(c, GHOST ? 1 : '#f0c6d3', 3);
-    if (!GHOST) { c.fillStyle = 'rgba(201,80,122,0.25)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(hx - 10 + i * 5, hy - 4 + (i % 2) * 8, 8, 3, 0.4, 0, 7); c.fill(); } }
+    if (!GHOST) { c.fillStyle = 'rgba(201,80,122,0.25)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(hx - 10 + i * 5, hy - 4 + (i % 2) * 8, 8, 3, 0.4, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(79,240,255,0.75)'; for (let i = 0; i < 9; i++) c.fillRect(hx - 12 + i * 3, hy + 2, (i * 7) % 3 === 0 ? 2 : 1, 12); }
   } else {
     wellipse(c, hx - R + 4, hy + 4, 7, 9, 8); ink(c, P.paper, 2.5);                 // ear
     wellipse(c, hx, hy, R, R * (look.nose === 'long' ? 1.08 : 1), 16); ink(c, P.paper, 3);
@@ -253,7 +254,7 @@ function head(c, look, st, hx, hy, R, t) {
   } else if (look.hat === 'beret') {
     wellipse(c, hx - 2, hy - R + 2, R + 4, 11, 12, -0.15); ink(c, look.hatC, 3);
   } else if (look.hat === 'visor') {
-    wpoly(c, [hx - R + 2, hy - R + 12, hx + R + 18, hy - R + 18, hx + R + 14, hy - R + 24, hx - R + 4, hy - R + 20]); ink(c, GHOST ? 1 : 'rgba(120,150,120,0.85)', 2.5);
+    wpoly(c, [hx - R + 2, hy - R + 12, hx + R + 18, hy - R + 18, hx + R + 14, hy - R + 24, hx - R + 4, hy - R + 20]); ink(c, GHOST ? 1 : 'rgba(79,240,255,0.55)', 2.5);
   } else if (look.hat === 'cap') {
     wellipse(c, hx, hy - R + 6, R + 2, 12, 12); ink(c, P.dark, 3);
     wpoly(c, [hx + 8, hy - R + 10, hx + R + 18, hy - R + 12, hx + R + 10, hy - R + 18, hx + 6, hy - R + 16]); ink(c, P.ink2, 2.5);
@@ -297,7 +298,8 @@ function drawRubber(c, st) {
     // worn top shading + crumbs + label band
     c.fillStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.moveTo(-hw / 2 + 4, hb - hh + 18); c.lineTo(-hw / 2 + 12, hb - hh + 6); c.lineTo(hw / 2 - 6, hb - hh - 4); c.lineTo(hw / 2 - 8, hb - hh + 6); c.closePath(); c.fill();
     c.fillStyle = 'rgba(160,40,80,0.35)'; c.fillRect(-hw / 2 + 2, hb - 22, hw - 4, 12);
-    textC(c, 'TIDY', 0, hb - 16, 9, 'rgba(255,230,240,0.8)', 'Limelight');
+    textC(c, 'TIDY', -8, hb - 16, 9, 'rgba(255,230,240,0.8)', 'Limelight');
+    c.fillStyle = 'rgba(40,10,25,0.7)'; for (let i = 0; i < 8; i++) c.fillRect(8 + i * 2.6, hb - 21, (i % 3 ? 1 : 1.8), 10);
   }
   // faces pressed into the rubber
   if (st.faces && !GHOST) {
