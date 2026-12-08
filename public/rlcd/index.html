@@ -52,7 +52,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 1px 0; border-top: 1px dashed #444; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); }
-  #state, #cstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state, #cstate, #vstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
   .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
   .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #3a3d3c 0 6px, #2a2d2c 6px 8px); }
   .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -111,7 +111,7 @@
       again. Close the Arduino IDE's Serial Monitor first: only one program can use the port.</p>
   </fieldset>
 
-  <fieldset id="clockBox">
+  <fieldset id="clockBox" class="progbox" data-prog="clock">
     <legend>4 · CLOCK.EXE</legend>
     <p class="dim" style="margin-top:0">Talks to the clock over the same cable while it runs.</p>
     <div class="now" id="now">--:--:--</div>
@@ -129,6 +129,21 @@
     <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
     <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">SYNC NOW</button></div>
     <div id="cstate"></div>
+  </fieldset>
+
+  <fieldset id="visualBox" class="progbox" data-prog="visual">
+    <legend>4 · VISUAL.EXE</legend>
+    <p class="dim" style="margin-top:0">Talks to VISUAL.EXE over the same cable while it runs. Play some music near the board.</p>
+    <div class="row" id="vModes"></div>
+    <div class="row">
+      <button class="ghost" id="vAutoOn">AUTO ON</button><button class="ghost" id="vAutoOff">AUTO OFF</button>
+      <button class="ghost" id="vDos">DOS</button><button class="ghost" id="vPaper">PAPER</button>
+      <button class="ghost" id="vHudOn">TOP BAR ON</button><button class="ghost" id="vHudOff">TOP BAR OFF</button>
+    </div>
+    <label class="dim" for="vGain" style="display:block;margin-top:10px">MIC GAIN <span id="vGainVal">30</span> dB
+      <span class="dim">(higher = reacts to quieter sound)</span></label>
+    <input type="range" id="vGain" min="0" max="37" step="1" value="30" style="width:100%;accent-color:#cfd0c6">
+    <div id="vstate"></div>
   </fieldset>
 
   <fieldset>
@@ -150,8 +165,8 @@
       <span>TF CARD</span><span>SDMMC 1-bit · CLK 38 · CMD 21 · D0 39</span>
     </div>
     <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
-      PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. CLOCK.EXE's code is in the games repo,
-      <code>esp32/RlcdClock</code>.</p>
+      PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. The programs' code is in the games repo:
+      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>.</p>
   </fieldset>
   <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
     factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
@@ -222,6 +237,7 @@ function showParts() {
   }
   const isClock = !!(current && current.settime);
   $('settimeRow').style.display = isClock ? '' : 'none';
+  for (const b of document.querySelectorAll('.progbox')) b.hidden = !!(current && current.box !== b.dataset.prog);
   $('flash').disabled = busy || !parts.length;
   $('flash').textContent = !parts.length ? 'FLASH' : current ? 'FLASH ' + current.name + ' v' + current.version : 'FLASH OWN PROGRAM';
   document.body.dataset.fw = current ? current.id + '@' + current.version : (parts.length ? 'own' : '');
@@ -334,7 +350,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -462,6 +478,36 @@ async function sendCmd() {
 }
 $('send').onclick = sendCmd;
 $('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') sendCmd(); });
+
+// ---------- VISUAL.EXE ----------
+const VMODES = ['SPECTRUM', 'SCOPE', 'RADIAL', 'WATERFALL', 'VU METERS', 'STARFIELD', 'HYPERCUBE', 'PLASMA', 'TUNNEL', 'LIFE', 'CHAR RAIN', 'BLOBS'];
+function vstate(s, cls = '') { $('vstate').textContent = s; $('vstate').className = cls; }
+async function visualCmd(line, okText) {
+  if (busy) return;
+  try {
+    let found = false;
+    for (let i = 0; i < 3 && !found; i++) {
+      try { await ask('HELLO', /RLCD-VISUAL/, 1200); found = true; } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+    }
+    if (!found) throw new Error('no answer');
+    const r = await ask(line, /^(OK|ERR)/);
+    if (/^OK/.test(r)) vstate(okText || r.replace(/^OK /, ''), 'ok'); else vstate('VISUAL.EXE said: ' + r, 'err');
+  } catch (e) { vstate(/no answer/.test(e.message) ? "VISUAL.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+}
+VMODES.forEach((name, i) => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.textContent = String(i + 1).padStart(2, '0') + ' ' + name;
+  b.onclick = () => visualCmd('MODE ' + (i + 1), 'MODE ' + (i + 1) + ' · ' + name + ' (AUTO is still on if it was: turn it off to stay here)');
+  $('vModes').append(b);
+});
+$('vAutoOn').onclick = () => visualCmd('AUTO 1', 'AUTO: a new mode every 20 seconds');
+$('vAutoOff').onclick = () => visualCmd('AUTO 0', 'AUTO off: it stays on this mode');
+$('vDos').onclick = () => visualCmd('PAPER 0', 'DOS colours: light on dark');
+$('vPaper').onclick = () => visualCmd('PAPER 1', 'PAPER colours: dark on light');
+$('vHudOn').onclick = () => visualCmd('HUD 1', 'Top bar stays on');
+$('vHudOff').onclick = () => visualCmd('HUD 0', 'Top bar only shows when the mode changes');
+$('vGain').oninput = () => { $('vGainVal').textContent = $('vGain').value; };
+$('vGain').onchange = () => visualCmd('GAIN ' + $('vGain').value, 'MIC GAIN ' + $('vGain').value + ' dB');
 
 // ---------- FLASH ----------
 $('flash').onclick = async () => {

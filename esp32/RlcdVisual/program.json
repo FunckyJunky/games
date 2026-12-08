@@ -1,0 +1,8 @@
+{
+  "id": "visual",
+  "name": "VISUAL.EXE",
+  "versionDefine": "VISUAL_VERSION",
+  "box": "visual",
+  "shot": "sim/out/preview.gif",
+  "about": "Listens with the board's two microphones and draws the sound: spectrum, oscilloscope, radial, waterfall, VU meters. Plus demo animations that move to the beat: starfield, 4D hypercube, plasma, tunnel, Game of Life, character rain, blobs. KEY = next mode, hold KEY = AUTO, BOOT = paper colours, hold BOOT = top bar."
+}

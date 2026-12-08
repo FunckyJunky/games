@@ -240,7 +240,9 @@ public/                 the website
                         in the link's #part
   rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
                         screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
-                        program in programs/: CLOCK.EXE from esp32/RlcdClock via tools/rlcd-fwpub.sh, and Waveshare's FACTORY.BIN),
+                        program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), Waveshare's FACTORY.BIN;
+                        each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it), a control box per
+                        program (data-prog = its "box"),
                         own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
                         computer's zone as a POSIX rule, WiFi, 12/24h, DOS/PAPER) plus a serial console. esptool-js from /cube/flash.
   rifle/                SPACE RIFLE (error.blue/rifle): GPS + compass laser tag for phones. Join by QR (room space-rifle/<CODE>,

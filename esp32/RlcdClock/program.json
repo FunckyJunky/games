@@ -1,0 +1,9 @@
+{
+  "id": "clock",
+  "name": "CLOCK.EXE",
+  "versionDefine": "CLOCK_VERSION",
+  "settime": true,
+  "box": "clock",
+  "shot": "sim/out/clock.png",
+  "about": "ERROR-DOS clock: big block digits, seconds bar, date, week number, room temperature and humidity, battery. KEY = 12/24h, hold KEY = paper colours, BOOT = system info. Gets its time from this computer, or from the internet over WiFi."
+}

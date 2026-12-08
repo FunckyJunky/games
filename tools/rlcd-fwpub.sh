@@ -1,38 +1,49 @@
 #!/bin/bash
-# rlcd-fwpub.sh: put the last CLOCK.EXE build (/tmp/rlcdbuild) on the site for the Chrome flasher at error.blue/rlcd:
-# public/rlcd/programs/clock/ (+ the screen picture from esp32/RlcdClock/sim) and its entry in public/rlcd/programs.json.
-# Build first (from esp32/RlcdClock):
+# rlcd-fwpub.sh <sketch folder> <build folder>: put a build of one of the RLCD board's programs on the site, for the
+# Chrome flasher at error.blue/rlcd. Reads <sketch>/program.json (id, name, versionDefine, about, shot, settime, box),
+# copies the build's .bins and the picture to public/rlcd/programs/<id>/ and writes its entry in public/rlcd/programs.json
+# (new programs go before FACTORY.BIN, which stays last).
+#   tools/rlcd-fwpub.sh esp32/RlcdClock  /tmp/rlcdbuild
+#   tools/rlcd-fwpub.sh esp32/RlcdVisual /tmp/rlcdvisual
+# Build first (from the sketch folder), and draw its picture with sim/build.sh:
 #   arduino-cli compile --fqbn "espressif:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB" \
-#     --build-path /tmp/rlcdbuild .
-#   (cd sim && ./build.sh)
-# Other programs for the board get their own folder in public/rlcd/programs/ and their own entry in programs.json.
+#     --build-path <build folder> .
 set -e
-G=$(cd "$(dirname "$0")/.." && pwd); R=$G/public/rlcd; F=$R/programs/clock; B=/tmp/rlcdbuild; S=$G/esp32/RlcdClock
-VER=$(grep -o '#define CLOCK_VERSION *"[^"]*"' $S/RlcdClock.ino | grep -o '"[^"]*"' | tr -d '"')
-mkdir -p $F
-cp $B/RlcdClock.ino.bin $F/clock.bin
-cp $B/RlcdClock.ino.partitions.bin $F/partitions.bin
-cp $B/RlcdClock.ino.bootloader.bin $F/bootloader.bin
-cp $B/boot_app0.bin $F/boot_app0.bin
-[ -f $S/sim/out/clock.png ] && cp $S/sim/out/clock.png $F/screen.png
-MD5=$(md5sum $F/clock.bin | cut -d' ' -f1); BUILT=$(date -u +%Y-%m-%d)
-python3 - "$R/programs.json" "$VER" "$BUILT" "$MD5" <<'PY'
-import json, os, sys
-path, ver, built, md5 = sys.argv[1:]
+G=$(cd "$(dirname "$0")/.." && pwd)
+S=$(cd "$1" && pwd); B=$2; SK=$(basename "$S")
+python3 - "$G" "$S" "$B" "$SK" <<'PY'
+import hashlib, json, os, re, shutil, sys, datetime
+G, S, B, SK = sys.argv[1:]
+meta = json.load(open(os.path.join(S, 'program.json')))
+pid = meta['id']
+ino = open(os.path.join(S, SK + '.ino')).read()
+ver = re.search(r'#define\s+' + meta['versionDefine'] + r'\s+"([^"]+)"', ino).group(1)
+R = os.path.join(G, 'public', 'rlcd'); F = os.path.join(R, 'programs', pid)
+os.makedirs(F, exist_ok=True)
+for src, dst in [(SK + '.ino.bin', pid + '.bin'), (SK + '.ino.partitions.bin', 'partitions.bin'),
+                 (SK + '.ino.bootloader.bin', 'bootloader.bin'), ('boot_app0.bin', 'boot_app0.bin')]:
+    shutil.copy(os.path.join(B, src), os.path.join(F, dst))
+entry = {"id": pid, "name": meta['name'], "version": ver, "built": datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')}
+for k in ('settime', 'box', 'about'):
+    if k in meta: entry[k] = meta[k]
+shot = meta.get('shot')
+if shot and os.path.exists(os.path.join(S, shot)):
+    name = 'screen' + os.path.splitext(shot)[1]
+    shutil.copy(os.path.join(S, shot), os.path.join(F, name))
+    entry['shot'] = f'programs/{pid}/{name}'
+entry['md5'] = hashlib.md5(open(os.path.join(F, pid + '.bin'), 'rb').read()).hexdigest()
+entry['parts'] = [{"path": f"programs/{pid}/bootloader.bin", "offset": 0},
+                  {"path": f"programs/{pid}/partitions.bin", "offset": 0x8000},
+                  {"path": f"programs/{pid}/boot_app0.bin", "offset": 0xe000},
+                  {"path": f"programs/{pid}/{pid}.bin", "offset": 0x10000}]
+path = os.path.join(R, 'programs.json')
 d = json.load(open(path)) if os.path.exists(path) else {"device": "Waveshare ESP32-S3-RLCD-4.2", "chip": "ESP32-S3", "programs": []}
-entry = {
-  "id": "clock", "name": "CLOCK.EXE", "version": ver, "built": built, "settime": True,
-  "about": "ERROR-DOS clock: big block digits, seconds bar, date, week number, room temperature and humidity, battery. "
-           "KEY = 12/24h, hold KEY = paper colours, BOOT = system info. Gets its time from this computer, or from the internet over WiFi.",
-  "shot": "programs/clock/screen.png", "md5": md5,
-  "parts": [
-    {"path": "programs/clock/bootloader.bin", "offset": 0},
-    {"path": "programs/clock/partitions.bin", "offset": 32768},
-    {"path": "programs/clock/boot_app0.bin", "offset": 57344},
-    {"path": "programs/clock/clock.bin", "offset": 65536}]}
-progs = [p for p in d["programs"] if p.get("id") != "clock"]
-d["programs"] = [entry] + progs
-json.dump(d, open(path, "w"), indent=2)
-open(path, "a").write("\n")
+progs = d['programs']
+i = next((k for k, p in enumerate(progs) if p.get('id') == pid), None)
+if i is not None: progs[i] = entry
+else:
+    f = next((k for k, p in enumerate(progs) if p.get('id') == 'factory'), len(progs))
+    progs.insert(f, entry)
+json.dump(d, open(path, 'w'), indent=2); open(path, 'a').write('\n')
+print(f"published {meta['name']} {ver} (md5 {entry['md5']})")
 PY
-echo "published CLOCK.EXE $VER (md5 $MD5)"
