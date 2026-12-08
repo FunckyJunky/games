@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
   {                                                       // the game closed, REAL TIME: error.blue flies her on
     Ship keep = ship;
     ship.aw = true; ship.st = 0; ship.ap = 1;
-    strcpy(ship.doing, "GAME CLOSED. THE AUTOPILOT FLIES HER ON TO KOLN BONN, 12.4 KM.");
+    strcpy(ship.doing, "AUTOPILOT: SHE FLIES ON ALONE");
     ship.ntodo = 0;
     drawScreen(v); save("away", true);
     ship = keep;
