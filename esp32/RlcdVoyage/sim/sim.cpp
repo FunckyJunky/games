@@ -1,0 +1,74 @@
+// Draws VOYAGE.EXE's screens on a PC from what the game really sent (a state JSON and a map frame, as
+// rwt/fakedev.mjs saves them): ./build.sh [dir with state.json, map.bin] -> out/*.ppm / *.png.
+// The picture is made from the packed buffer that goes to the screen (Waveshare's layout), so it checks gfx::pack().
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../gfx.h"
+#include "../parse.h"
+#include "../ship.h"
+
+static uint8_t packed[gfx::PACKED];
+static MapFrame mapf;
+static Ship ship;
+static Trail trail;
+
+static void save(const char* name, bool paper) {
+  gfx::pack(packed, paper);
+  char path[160];
+  snprintf(path, sizeof path, "out/%s.ppm", name);
+  FILE* f = fopen(path, "wb");
+  fprintf(f, "P6\n%d %d\n255\n", gfx::W, gfx::H);
+  for (int y = 0; y < gfx::H; y++)
+    for (int x = 0; x < gfx::W; x++) {
+      int iy = gfx::H - 1 - y;
+      uint8_t b = packed[(x >> 1) * (gfx::H / 4) + (iy >> 2)];
+      bool white = b & (1 << (7 - (((iy & 3) << 1) | (x & 1))));
+      uint8_t c[3] = {28, 30, 30};
+      if (white) { c[0] = 206; c[1] = 208; c[2] = 198; }
+      fwrite(c, 1, 3, f);
+    }
+  fclose(f);
+}
+
+static char* slurp(const char* path, size_t* n) {
+  FILE* f = fopen(path, "rb");
+  if (!f) return nullptr;
+  fseek(f, 0, SEEK_END); *n = ftell(f); fseek(f, 0, SEEK_SET);
+  char* b = (char*)malloc(*n + 1);
+  if (fread(b, 1, *n, f) != *n) *n = 0;
+  b[*n] = 0; fclose(f);
+  return b;
+}
+
+int main(int argc, char** argv) {
+  const char* dir = argc > 1 ? argv[1] : "data";
+  char p[256];
+  size_t n;
+  snprintf(p, sizeof p, "%s/state.json", dir);
+  char* s = slurp(p, &n);
+  if (!s || !parseState(s, n, ship)) { fprintf(stderr, "no state in %s\n", p); return 1; }
+  snprintf(p, sizeof p, "%s/map.bin", dir);
+  char* m = slurp(p, &n);
+  if (m && parseMapHead((const uint8_t*)m, n, mapf)) { memcpy(mapf.bits, m + 32, mapf.w * mapf.h / 8); mapf.have = true; mapf.at = 0; }
+  // a trail behind her: back along her heading, a gentle curve
+  for (int i = 60; i >= 0; i--) {
+    double a = (ship.hdg - i * 0.9) * M_PI / 180, d = i * 14.0;
+    trailAdd(trail, ship.x - sin(a) * d, ship.y - cos(a) * d);
+  }
+  View v;
+  v.s = &ship; v.m = &mapf; v.tr = &trail;
+  v.link = LK_UP; v.game = true; v.code = "K7Q4XM"; v.wifi = "HOMENET"; v.ip = "192.168.1.42"; v.ver = "1.0";
+  v.rssi = -58; v.zoom = mapf.have ? mapf.zoom : 1; v.now = 1000; v.heapK = 212;
+  drawScreen(v); save("live", true);
+  save("live-dark", false);
+  v.toast = " ZOOM 3: 6.6 KM ACROSS "; drawScreen(v); save("zoom", true); v.toast = "";
+  v.info = true; drawScreen(v); save("info", true); v.info = false;
+  v.game = false; drawScreen(v); save("game-off", true); v.game = true;
+  Ship none;
+  v.s = &none; v.link = LK_UP; v.game = false; drawScreen(v); save("link", true);
+  v.link = LK_NOWIFI; drawScreen(v); save("link-nowifi", true);
+  printf("drew live, live-dark, zoom, info, game-off, link, link-nowifi\n");
+  return 0;
+}

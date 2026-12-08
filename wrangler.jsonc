@@ -47,7 +47,8 @@
       { "name": "TUSA", "class_name": "TusaRoom" },
       { "name": "VGADAI", "class_name": "VgadaiRoom" },
       { "name": "ONLINE", "class_name": "OnlineBoard" },
-      { "name": "HF", "class_name": "HomeFront" }
+      { "name": "HF", "class_name": "HomeFront" },
+      { "name": "VLINK", "class_name": "VoyageLink" }
     ]
   },
   "migrations": [
@@ -57,7 +58,8 @@
     { "tag": "v4", "new_sqlite_classes": ["TusaRoom"] },
     { "tag": "v5", "new_sqlite_classes": ["VgadaiRoom"] },
     { "tag": "v6", "new_sqlite_classes": ["OnlineBoard"] },
-    { "tag": "v7", "new_sqlite_classes": ["HomeFront"] }
+    { "tag": "v7", "new_sqlite_classes": ["HomeFront"] },
+    { "tag": "v8", "new_sqlite_classes": ["VoyageLink"] }
   ],
 
   // FUNDA WATCH (error.blue/other/funda): every 30 minutes, see if funda.nl is due to be read

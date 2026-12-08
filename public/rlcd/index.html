@@ -158,6 +158,20 @@
     <div id="hfstate"></div>
   </fieldset>
 
+  <fieldset id="voyageBox" class="progbox" data-prog="voyage">
+    <legend>4 · VOYAGE.EXE</legend>
+    <p class="dim" style="margin-top:0">A screen for <a href="/voyage/realworld/" target="_blank" rel="noopener">Leviathan Voyage's Real World</a>:
+      the map round the ship, where she is as she flies, and her state. Fill in your WiFi (2.4 GHz) before you press FLASH and it is
+      sent to the board right after. The board then shows a 6-letter <b>link code</b>: in the game, press <b>SCREEN</b> at the top of
+      the page, type the code, LINK.</p>
+    <input type="text" id="vySsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="vyPass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="vyWifi">SEND WIFI</button><button class="ghost" id="vyCode">SHOW CODE</button><button class="ghost" id="vyNew">NEW CODE</button><button class="ghost" id="vyInfo">INFO</button>
+      <a href="/voyage/realworld/" target="_blank" rel="noopener"><button class="ghost" tabindex="-1">OPEN THE GAME &gt;</button></a></div>
+    <div class="now" id="vyBig" hidden></div>
+    <div id="vystate"></div>
+  </fieldset>
+
   <fieldset>
     <legend>SERIAL · 115200</legend>
     <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
@@ -521,6 +535,36 @@ $('vHudOff').onclick = () => visualCmd('HUD 0', 'Top bar only shows when the mod
 $('vGain').oninput = () => { $('vGainVal').textContent = $('vGain').value; };
 $('vGain').onchange = () => visualCmd('GAIN ' + $('vGain').value, 'MIC GAIN ' + $('vGain').value + ' dB');
 
+// ---------- VOYAGE.EXE ----------
+function vystate(s, cls = '') { $('vystate').textContent = s; $('vystate').className = cls; }
+function vyShowCode(c) { $('vyBig').hidden = !c; $('vyBig').textContent = c || ''; }
+async function vyAskCode(line = 'CODE') {
+  let r = '';
+  for (let i = 0; i < 4 && !r; i++) { try { r = await ask(line, /^CODE:/, 2000); } catch (e) { if (!/no answer/.test(e.message)) throw e; } }
+  if (!r) throw new Error('no answer');
+  const c = r.replace(/^CODE:\s*/, '').trim();
+  vyShowCode(c);
+  return c;
+}
+async function vySendWifi(say = vystate) {
+  const s = $('vySsid').value.trim(), p = $('vyPass').value;
+  if (!s) { say('Type the WiFi name first.', 'err'); $('vySsid').focus(); return false; }
+  if (/[\t\n]/.test(s + p) || s.length > 32 || p.length > 64) { say('That WiFi name or password is too long, or has a tab in it.', 'err'); return false; }
+  let r = '';
+  for (let i = 0; i < 4 && !r; i++) { try { r = await ask('WIFI ' + s + '\t' + p, /^WIFI:/, 2000); } catch (e) { if (!/no answer/.test(e.message)) throw e; } }
+  if (!r) throw new Error('no answer');
+  if (!/saved/.test(r)) { say('The board said: ' + r, 'err'); return false; }
+  let c = '';
+  try { c = await vyAskCode(); } catch (e) {}
+  say('WIFI SENT: the board joins ' + s + ' now.' + (c ? ' Its link code is ' + c + ': in the game, SCREEN (top of the page), type it, LINK.' : ''), 'ok');
+  return true;
+}
+const vyNoAnswer = (e) => vystate(/no answer/.test(e.message) ? "VOYAGE.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err');
+$('vyWifi').onclick = async () => { if (busy) return; try { await vySendWifi(); } catch (e) { vyNoAnswer(e); } };
+$('vyCode').onclick = async () => { if (busy) return; try { const c = await vyAskCode(); vystate('Link code ' + c + ': in the game, SCREEN at the top of the page, type it, LINK.', 'ok'); } catch (e) { vyNoAnswer(e); } };
+$('vyNew').onclick = async () => { if (busy) return; try { const c = await vyAskCode('NEWCODE'); vystate('A new link code: ' + c + '. The old one no longer works.', 'ok'); } catch (e) { vyNoAnswer(e); } };
+$('vyInfo').onclick = async () => { if (busy) return; try { const r = await ask('INFO', /^INFO:/, 3000); vystate(r.replace(/^INFO:\s*/, ''), 'ok'); } catch (e) { vyNoAnswer(e); } };
+
 // ---------- HOMEFRONT.EXE ----------
 function hfstate(s, cls = '') { $('hfstate').textContent = s; $('hfstate').className = cls; }
 async function hfSendWifi(say = hfstate) {
@@ -614,6 +658,14 @@ $('flash').onclick = async () => {
     await sleep(2500);
     try { await hfSendWifi((s, cls) => state(done + ' ' + s, cls)); }
     catch (e) { state(done + ' Sending the WiFi didn\'t work (' + portError(e) + '): use SEND WIFI below.', 'err'); }
+  }
+  if (prog && prog.box === 'voyage') {                                    // VOYAGE.EXE: its WiFi, then its link code
+    const done = $('state').textContent;
+    await sleep(2500);
+    try {
+      if ($('vySsid').value.trim()) await vySendWifi((s, cls) => state(done + ' ' + s, cls));
+      else { const c = await vyAskCode(); state(done + ' Its link code is ' + c + '. Give it your WiFi below (SEND WIFI), then in the game: SCREEN, the code, LINK.', 'ok'); }
+    } catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SEND WIFI below.', 'err'); }
   }
   if (prog && prog.settime && $('settime').checked) {
     const done = $('state').textContent;

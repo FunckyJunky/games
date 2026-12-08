@@ -241,7 +241,8 @@ public/                 the website
   rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
                         screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
                         program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), HOMEFRONT.EXE
-                        (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), Waveshare's FACTORY.BIN;
+                        (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), VOYAGE.EXE (esp32/RlcdVoyage:
+                        Leviathan Voyage's map and ship, see "Voyage link"), Waveshare's FACTORY.BIN;
                         each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it), a control box per
                         program (data-prog = its "box"),
                         own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
@@ -1128,6 +1129,25 @@ To change the code: put a new salt and sha256(salt + ":" + code) in
 `LOCK_FIXED`, or set a Worker secret `LEVIATHAN_CODE`, which always wins.
 (A program with `"lock": true` but no fixed code asks the first visitor to
 choose one, and offers [C] CHANGE CODE.)
+
+## Voyage link (Leviathan Voyage on a screen at home)
+
+The Real World page (error.blue/voyage/realworld) streams the ship to a screen: the RLCD board with **VOYAGE.EXE**
+(esp32/RlcdVoyage, flashed at error.blue/rlcd). The board shows a 6-letter link code; in the game, **SCREEN** at the top of the
+page, the code, LINK (kept in the page's localStorage `lv-link-code`).
+
+- `src/voyage_link.js`: Durable Object `VoyageLink` (binding `VLINK`, migration v8), one per code. Route
+  `/api/voyage/link/ws?code=XXXXXX&role=dev|game` (WebSocket; the game role needs Voyage's code cookie, the screen only the
+  code), `/api/voyage/link/peek?code=` (what it holds). It keeps the newest state and map in memory, so a screen that
+  connects gets them at once, and tells the page how many screens listen (`{t:"devs", n, zoom, w, h}`): the page streams
+  only to n > 0. `ping` is answered with `pong` without waking it. The message format is at the top of the file.
+- The page (voyage repo, web/realworld.js `link`): the state once a second (heading, speed, height, cells, gas, hull, wind,
+  course + ETA, the run, GLOVIA and her to-do, bases and anomalies near enough), and the map: the world map's satellite tiles
+  (its tile cache) drawn north up round the ship at the screen's zoom (4 / 10 / 25 / 60 m a pixel), grey, stretched
+  (2nd-98th percentile, never more than 255/90), dithered (Atkinson), 1 bit, `LVM1` + 32 bytes of head. Sent again when she has
+  flown a quarter of it, on a new zoom or a new screen, every 45 s, every 2.5 s while tiles are missing.
+- Test locally: a wrangler with only this object (a config with `VLINK_OPEN` set lets the game role in without the cookie),
+  the voyage repo's rwt/fakedev.mjs as the screen, rwt/linktest.js as the player.
 
 ## App mode
 

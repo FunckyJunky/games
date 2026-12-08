@@ -41,10 +41,13 @@
 //   PUT  /api/feed/user {name, pin, profile, updated}  FEED: save the taste profile (newest wins)
 //   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
 //   GET  /api/echo  POST /api/echo/turn  GET /api/echo/say   ECHO.EXE: the thing in the terminal, its story and voice (src/echo.js)
+//   GET  /api/voyage/link/ws?code=X&role=dev|game  VOYAGE LINK: Leviathan Voyage streams its map and ship to a screen (src/voyage_link.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
 export { HomeFront } from "./homefront.js";
+export { VoyageLink } from "./voyage_link.js";
+import { handleVoyageLink } from "./voyage_link.js";
 import { setHfPush } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
 import { handleStt } from "./stt.js";
@@ -1045,6 +1048,8 @@ export default {
       if (path.startsWith("/api/news/")) return await handleNews(request, env, url, ctx);
       // GLOVIA, Leviathan Voyage's AI: her line -> her voice (Workers AI), for a player with Voyage's code (src/glovia.js)
       if (path.startsWith("/api/glovia/")) return await handleGlovia(request, env, url, ctx, () => isUnlocked(request, env, "leviathan-voyage"));
+      // VOYAGE LINK: the Real World page streams the ship's map and state to a screen (the RLCD board's VOYAGE.EXE)
+      if (path.startsWith("/api/voyage/link/")) return await handleVoyageLink(request, env, url, () => isUnlocked(request, env, "leviathan-voyage"));
       // TOLK-CUBE: "Translate online" (Workers AI, src/tolk.js)
       if (path.startsWith("/api/tolk/")) return await handleTolk(request, env, url, ctx);
       // NEWS: the paper of the day and the list of days, fresh from the deploy every time (src/news.js)

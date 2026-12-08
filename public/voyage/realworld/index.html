@@ -57,6 +57,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--amber)
 .gpanel .seg button[aria-checked="true"] { background: rgba(255,176,40,0.14); color: var(--amber); }
 .gpanel .seg button:hover { background: rgba(255,255,255,0.05); }
 .gpanel .gp-ctl { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 10px; }
+.gpanel .link-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.gpanel .link-row input { -webkit-user-select: text; user-select: text; min-width: 0; background: rgba(0,0,0,0.35); border: 1px solid var(--rim); border-radius: 6px; color: var(--amber); font: 700 18px var(--f-ui); font-size: max(16px, 18px); letter-spacing: 0.3em; text-transform: uppercase; padding: 6px 10px; }
+.gpanel .link-row button { background: transparent; border: 1px solid var(--rim); border-radius: 6px; color: var(--ink); padding: 6px 12px; font: 600 13px var(--f-ui); cursor: pointer; }
+.gpanel .link-row button:disabled { opacity: 0.4; cursor: default; }
+.gpanel .link-st { color: var(--amber); }
 .gpanel input[type=range] { width: 100%; accent-color: var(--amber); }
 .gpanel output { font: 600 13px var(--f-key); color: var(--ink); text-align: right; }
 .gpanel .gp-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--dim); }
@@ -316,6 +321,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       <button id="b-padset" type="button" hidden title="Press each of the controller's buttons as asked: for a controller whose buttons do nothing or the wrong thing"><span class="k">Controller</span><span class="v">Set up</span></button>
       <button id="b-rumble" type="button" hidden title="How hard the controller rumbles"><span class="k">Rumble</span><span class="v">Full</span></button>
       <button id="b-vr" type="button" aria-pressed="false" aria-expanded="false" aria-controls="vrpanel" title="XREAL One Pro glasses: VR mode (your head looks round), stereo 3D, calibration"><span class="k">XREAL · VR</span><span class="v">Off</span></button>
+      <button id="b-link" type="button" hidden aria-pressed="false" aria-expanded="false" aria-controls="linkpanel" title="A screen at home (the RLCD board's VOYAGE.EXE): the map round the ship, where she is, her state"><span class="k">Screen</span><span class="v">Off</span></button>
       <button id="b-full" type="button" title="Full screen (F)"><span class="k">View · F</span><span class="v">Full screen</span></button>
       <div id="gfxpanel" class="gpanel" role="dialog" aria-label="Picture settings" hidden>
         <div class="gp-row">
@@ -342,6 +348,14 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
           <span class="gp-ctl"><input id="gp-glow" type="range" min="0" max="100" step="5" value="5"><output id="gp-glow-v" for="gp-glow">5%</output></span>
         </label>
         <p class="gp-note">Light sources: how bright lamps, screens and the sun are. Glow: the haze of light round them (bloom), the lens's streaks, dirt and flare, the sun's halo and rays; 0% turns it off. Ultra and Enhanced. A new resolution saves and restarts the page. P saves a photo.</p>
+      </div>
+      <div id="linkpanel" class="gpanel" role="dialog" aria-label="Screen link" hidden>
+        <div class="gp-row">
+          <span class="gp-k">Screen link</span>
+          <div class="link-row"><input id="link-code" type="text" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="The screen's link code"><button id="link-go" type="button">Link</button><button id="link-off" type="button">Unlink</button></div>
+        </div>
+        <p id="link-st" class="gp-note link-st">NOT LINKED.</p>
+        <p class="gp-note">Shows the map round the ship, where she is as she flies, and her state (cells, gas, hull, height, speed, course, GLOVIA) on a screen at home: the Waveshare ESP32-S3-RLCD-4.2 with <b>VOYAGE.EXE</b> on it (flash it with Chrome at <a href="/rlcd/" target="_blank" rel="noopener">error.blue/rlcd</a>, with your WiFi). The board shows a 6-letter code: type it here. On the board KEY zooms the map (4 steps), hold KEY = dark or light, BOOT = info.</p>
       </div>
       <div id="vrpanel" class="gpanel off" role="dialog" aria-label="XREAL One Pro VR settings" hidden>
         <div class="gp-head">XREAL One Pro · VR</div>
@@ -2383,11 +2397,198 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     },
   };
 
+
+  /* ------------------------------------------------------------------ the screen link (VOYAGE LINK)
+   * A screen at home (the RLCD board's VOYAGE.EXE, error.blue/rlcd) shows a link code; typed in the page's SCREEN
+   * panel, the page streams to it over error.blue (src/voyage_link.js): the ship's state once a second, and the map
+   * round her (the satellite photos in black and white, dithered, north up) every so often. The screen draws the
+   * ship, her trail, the bases, the anomalies and the course on it itself */
+  const LINK_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const LINK_MPP = [4, 10, 25, 60];                  /* the screen's four zooms: metres a pixel */
+  const upAscii = (s, n) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'SS').replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, n);
+  const link = {
+    code: '', ws: null, st: 'off', devs: 0, zoom: 1, w: 264, h: 300, hw: '', tries: 0, nextTry: 0,
+    sentS: 0, sentM: 0, seq: 0, mapAt: null, mapMiss: 0, mapBusy: false, info: null, infoAt: 0, lastErr: '',
+    init() {
+      try { this.code = (localStorage.getItem('lv-link-code') || '').toUpperCase(); } catch (e) {}
+      const $ = (id) => document.getElementById(id), btn = $('b-link'), pan = $('linkpanel');
+      if (!btn || !pan) return;
+      btn.hidden = false;
+      const close = () => { pan.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+      btn.addEventListener('click', (e) => { e.stopPropagation(); if (pan.hidden) { pan.hidden = false; btn.setAttribute('aria-expanded', 'true'); this.ui(); } else close(); });
+      window.addEventListener('pointerdown', (e) => { if (!pan.hidden && !e.target.closest('#linkpanel') && !e.target.closest('#b-link')) close(); });
+      pan.addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); if (e.code === 'Enter' && e.target.id === 'link-code') $('link-go').click(); });
+      $('link-code').addEventListener('input', (e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; });
+      $('link-go').addEventListener('click', () => {
+        const v = $('link-code').value.toUpperCase();
+        if (v.length !== 6 || ![...v].every((c) => LINK_ABC.includes(c))) { this.lastErr = 'THE CODE IS 6 LETTERS AND DIGITS, AS THE SCREEN SHOWS IT'; this.ui(); return; }
+        this.set(v);
+      });
+      $('link-off').addEventListener('click', () => this.set(''));
+      $('link-code').value = this.code;
+      this.ui();
+    },
+    set(code) {
+      this.code = code; this.lastErr = '';
+      try { if (code) localStorage.setItem('lv-link-code', code); else localStorage.removeItem('lv-link-code'); } catch (e) {}
+      this.drop(); this.tries = 0; this.nextTry = 0; this.mapAt = null;
+      this.ui();
+    },
+    url() {
+      const base = G.LV_LINK_URL || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+      return base + '/api/voyage/link/ws?role=game&code=' + this.code;
+    },
+    drop() { if (this.ws) { try { this.ws.onclose = null; this.ws.close(); } catch (e) {} } this.ws = null; this.devs = 0; this.st = this.code ? 'wait' : 'off'; },
+    open() {
+      this.st = 'connecting'; this.ui();
+      let ws;
+      try { ws = new WebSocket(this.url()); } catch (e) { this.retry(); return; }
+      ws.binaryType = 'arraybuffer';
+      this.ws = ws;
+      ws.onopen = () => { this.st = 'open'; this.tries = 0; this.ui(); };
+      ws.onmessage = (ev) => {
+        if (typeof ev.data !== 'string') return;
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.t === 'devs') {
+          const was = this.devs;
+          this.devs = m.n | 0; this.hw = m.hw || '';
+          if (m.w >= 64 && m.w <= 400 && m.h >= 64 && m.h <= 300) { this.w = m.w & ~7; this.h = m.h; }
+          const z = Math.max(0, Math.min(3, m.zoom | 0));
+          if (z !== this.zoom || this.devs > was) { this.zoom = z; this.mapAt = null; this.sentS = 0; }   /* (a new screen, or a new zoom: all of it now) */
+          this.ui();
+        }
+      };
+      ws.onclose = (ev) => { this.ws = null; this.devs = 0; if (ev.code === 1008 || ev.code === 4003) this.lastErr = 'error.blue said no (Voyage\'s code?)'; this.retry(); };
+      ws.onerror = () => {};
+    },
+    retry() { this.st = 'wait'; this.tries++; this.nextTry = performance.now() + Math.min(30000, 1500 * this.tries); this.ui(); },
+    send(m) { if (this.ws && this.ws.readyState === 1) { try { this.ws.send(m); return true; } catch (e) {} } return false; },
+    ui() {
+      const $ = (id) => document.getElementById(id), btn = $('b-link');
+      if (!btn) return;
+      const v = btn.querySelector('.v'), st = $('link-st');
+      const live = this.ws && this.ws.readyState === 1;
+      v.textContent = !this.code ? 'Off' : live && this.devs ? 'Live' : 'Linked';
+      btn.setAttribute('aria-pressed', String(!!this.code));
+      if (!st) return;
+      let t;
+      if (!this.code) t = 'NOT LINKED.';
+      else if (!live) t = 'LINK ' + this.code + ': ' + (this.st === 'connecting' ? 'CONNECTING TO error.blue...' : 'NO CONNECTION, TRYING AGAIN...');
+      else if (!this.devs) t = 'LINK ' + this.code + ': WAITING FOR THE SCREEN (IS IT ON, ON WIFI, SHOWING THIS CODE?)';
+      else t = 'LINK ' + this.code + ': STREAMING TO ' + this.devs + ' SCREEN' + (this.devs > 1 ? 'S' : '') + ' · MAP ' + (LINK_MPP[this.zoom] * this.w / 1000).toFixed(1) + ' KM ACROSS' + (this.sentM ? ' · ' + this.seq + ' MAPS SENT' : '');
+      if (this.lastErr) t += ' ' + this.lastErr.toUpperCase();
+      st.textContent = t;
+      $('link-off').disabled = !this.code;
+    },
+    frame() {
+      if (!this.code || !R || !R.ex) return;
+      const now = performance.now();
+      if (!this.ws && now >= this.nextTry) this.open();
+      if (!this.ws || this.ws.readyState !== 1 || !this.devs) return;
+      if (now - this.infoAt > 900 && R.ex.web_rw_mapinfo) {
+        this.infoAt = now;
+        try { const p = R.ex.web_rw_mapinfo(), u8 = new Uint8Array(R.mem); let e = p; while (u8[e]) e++; this.info = JSON.parse(new TextDecoder().decode(u8.subarray(p, e))); } catch (e) { this.info = null; }
+        if (this.info) { this.send(JSON.stringify(this.state(this.info))); this.sentS++; }
+      }
+      const I = this.info;
+      if (!I || this.mapBusy) return;
+      const [x, y] = I.ship, mpp = LINK_MPP[this.zoom], M = this.mapAt;
+      const far = !M || Math.hypot(x - M.cx, y - M.cy) > Math.min(this.w, this.h) * mpp * 0.28;
+      if (far || M.z !== this.zoom || now - M.t > (M.miss ? 2500 : 45000)) this.map(x, y, mpp, now);
+    },
+    /* the state, for a small screen: numbers, short words in capitals */
+    state(I) {
+      const S = I.stats || {}, [x, y, hdg, alt, spd, landed, ap] = I.ship, la = latOf(y), lo = lonOf(x);
+      const apts = aptAll(), name = (id) => { const a = apts.find((q) => q.id === id); return a ? upAscii(a.name, 24) : id === -1 ? 'SCIENCE BASE' : ''; };
+      const atBase = landed && I.base && Math.hypot(I.base[0] - x, I.base[1] - y) < 80;
+      const h = Math.floor(S.clock || 0), mi = Math.floor(((S.clock || 0) - h) * 60);
+      const o = {
+        t: 's', x: +x.toFixed(1), y: +y.toFixed(1), h: Math.round(hdg), v: Math.round(spd), a: Math.round(landed ? 0 : S.agl != null ? S.agl : alt), vs: +(S.vs || 0).toFixed(1),
+        st: atBase ? 2 : landed ? 1 : 0, ap: ap ? 1 : 0, c: Math.round(S.cells || 0), g: Math.round(S.gas || 0), hl: Math.round(S.air || 0), ch: S.chg ? 1 : 0,
+        lk: S.leaks | 0, pw: S.power ? 1 : 0, w: [Math.round(S.wfrom || 0), Math.round(S.wind || 0)], wx: upAscii(S.wx, 12),
+        tm: 'D' + (S.day || 1) + ' ' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'), la: +la.toFixed(5), lo: +lo.toFixed(5),
+        base: atBase ? name(I.cur) : '',
+      };
+      if (I.course) { const d = Math.hypot(I.course[0] - x, I.course[1] - y); o.crs = [+I.course[0].toFixed(1), +I.course[1].toFixed(1), upAscii(I.course[2], 24), Math.round(d)]; o.eta = spd > 3 ? Math.round(d / (spd / 3.6)) : -1; }
+      const r = I.run || {}, fn = upAscii(r.fname, 20), tn = upAscii(r.tname, 20);
+      const RUNS = [() => 'FINDING THE NEXT BASE', () => 'TO ' + fn + ' FOR CRATES', () => 'LOADING ' + (r.aboard | 0) + ' OF ' + (r.n | 0) + ' AT ' + fn, () => (r.aboard | 0) + ' CRATES TO ' + tn, () => 'UNLOADING AT ' + tn];
+      if (r.step >= 0 && r.step < RUNS.length) { o.rk = (r.dir ? 'IMPORT ' : 'EXPORT ') + ((r.runs | 0) + 1); o.run = RUNS[r.step](); }
+      const Gv = I.glv;
+      if (Gv) {
+        o.gl = { on: Gv.on | 0, held: Gv.held | 0, d: upAscii(Gv.doing, 110), td: (Gv.todo || []).slice(0, 3).map((t) => [t[0], upAscii(t[2] || t[1], 22), +(+t[3]).toFixed(2)]) };
+        if (Gv.tgt) o.gt = [+Gv.tgt[0].toFixed(1), +Gv.tgt[1].toFixed(1), upAscii(Gv.tgt[2] + ' ' + Gv.tgt[3] + '/' + Gv.tgt[4], 16)];
+      }
+      /* the bases and anomalies near enough to be on the screen's map (or just off it), nearest first */
+      const reach = LINK_MPP[this.zoom] * Math.max(this.w, this.h) * 1.2, P = [];
+      for (const a of apts) { const ax = xOf(a.lon), ay = yOf(a.lat), d = Math.hypot(ax - x, ay - y); if (d < reach) P.push([d, Math.round(ax), Math.round(ay), a.id === I.cur ? 1 : a.harbor ? 2 : 0, upAscii(a.name, 18)]); }
+      if (I.sci && Math.hypot(I.sci[0] - x, I.sci[1] - y) < reach) P.push([Math.hypot(I.sci[0] - x, I.sci[1] - y), Math.round(I.sci[0]), Math.round(I.sci[1]), I.cur === -1 ? 1 : 0, 'SCIENCE BASE']);
+      for (const a of I.anom || []) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < reach) P.push([d, Math.round(a[0]), Math.round(a[1]), a[3] >= 4 ? 4 : 3, upAscii(a[2], 8)]); }
+      if (Gv && Gv.log) for (const l of Gv.log) { const d = Math.hypot(l[0] - x, l[1] - y); if (d < reach && !P.some((q) => q[4] === upAscii(l[2], 8))) P.push([d, Math.round(l[0]), Math.round(l[1]), l[3] >= 4 ? 4 : 5, upAscii(l[2], 8)]); }
+      P.sort((p, q) => p[0] - q[0]);
+      o.poi = P.slice(0, 36).map((p) => p.slice(1));
+      return o;
+    },
+    /* the map round (x, y): satellite tiles, grey, stretched, dithered (Atkinson) to black and white */
+    map(x, y, mpp, now) {
+      const w = this.w, h = this.h, la = latOf(y), cos = Math.cos(la * D2R);
+      const z = Math.max(3, Math.min(17, Math.ceil(Math.log2(EQ * cos / (256 * mpp)))));
+      const n = 2 ** z, x0 = x - w / 2 * mpp, x1 = x + w / 2 * mpp, y0 = y - h / 2 * mpp, y1 = y + h / 2 * mpp;
+      const tx0 = Math.floor(MX(lonOf(x0)) * n), tx1 = Math.floor(MX(lonOf(x1)) * n), ty0 = Math.floor(MY(latOf(y1)) * n), ty1 = Math.floor(MY(latOf(y0)) * n);
+      const want = [], tiles = [];
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+        const t = mtGet(z, tx, ty); if (!t) continue;
+        t.pri = Math.hypot(tx - (tx0 + tx1) / 2, ty - (ty0 + ty1) / 2);
+        tiles.push(t); if (t.st === 0) want.push(t);
+      }
+      mtTick++;
+      if (want.length) mtPump(want);
+      if (!this.cv) { this.cv = document.createElement('canvas'); }
+      const cv = this.cv; cv.width = w; cv.height = h;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+      const lonT = (tx) => tx / n * 360 - 180, latT = (ty) => Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / n))) / D2R;
+      let miss = 0, got = 0;
+      for (const t of tiles) {
+        if (t.st !== 2 || !t.img) { if (t.st < 3) miss++; continue; }
+        got++;
+        const px0 = (xOf(lonT(t.x)) - x0) / mpp, px1 = (xOf(lonT(t.x + 1)) - x0) / mpp;
+        const py0 = (y1 - yOf(latT(t.y))) / mpp, py1 = (y1 - yOf(latT(t.y + 1))) / mpp;
+        c.drawImage(t.img, px0 - 0.25, py0 - 0.25, px1 - px0 + 0.5, py1 - py0 + 0.5);
+      }
+      if (!got && miss) { this.mapAt = { cx: x, cy: y, z: this.zoom, t: now, miss: 1 }; return; }   /* (nothing yet: a moment later) */
+      /* grey, then stretched between its 2nd and 98th percentile (never more than 255/90: flat fields and water stay
+       * flat, not blotches), a touch lighter; then dithered */
+      const id = c.getImageData(0, 0, w, h).data, N = w * h, L = new Float32Array(N), hist = new Uint32Array(256);
+      for (let i = 0; i < N; i++) { const v = 0.3 * id[i * 4] + 0.59 * id[i * 4 + 1] + 0.11 * id[i * 4 + 2]; L[i] = v; hist[v | 0]++; }
+      const pct = (q) => { let acc = 0; for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc >= N * q) return k; } return 255; };
+      let lo = pct(0.02), hi = pct(0.98);
+      if (hi - lo < 90) { const mid = pct(0.5); lo = Math.max(0, Math.min(255 - 90, mid - 45)); hi = lo + 90; }
+      const span = hi - lo;
+      for (let i = 0; i < N; i++) { const v = Math.max(0, Math.min(1, (L[i] - lo) / span)); L[i] = 255 * (0.1 + 0.9 * Math.pow(v, 0.85)); }   /* (no solid black: the marks stay clear) */
+      const bytes = new Uint8Array(32 + N / 8), dv = new DataView(bytes.buffer);
+      bytes.set([76, 86, 77, 49]);                       /* LVM1 */
+      this.seq = (this.seq + 1) & 0xffff;
+      dv.setUint16(4, w, true); dv.setUint16(6, h, true); dv.setUint16(8, this.seq, true); dv.setUint16(10, this.zoom, true);
+      dv.setFloat64(12, x, true); dv.setFloat64(20, y, true); dv.setFloat32(28, mpp, true);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const k = j * w + i, v = L[k], ink = v < 128, e = (v - (ink ? 0 : 255)) / 8;
+        if (ink) bytes[32 + (k >> 3)] |= 0x80 >> (k & 7);
+        if (i + 1 < w) L[k + 1] += e; if (i + 2 < w) L[k + 2] += e;
+        if (j + 1 < h) { if (i > 0) L[k + w - 1] += e; L[k + w] += e; if (i + 1 < w) L[k + w + 1] += e; }
+        if (j + 2 < h) L[k + 2 * w] += e;
+      }
+      if (this.send(bytes.buffer)) { this.sentM++; this.mapAt = { cx: x, cy: y, z: this.zoom, t: now, miss }; this.ui(); }
+    },
+  };
+
+  if (ON && typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => link.init()); else link.init(); }
+
   G.LV_RW_API = {
     on: ON,
     attach(rt) { R = rt; },
     imports() { return imports; },                       /* (every build asks for them) */
-    frame() { if (ON && started) { lcStep(); flushDirty(); map.gameFrame(); } },
+    frame() { if (ON && started) { lcStep(); flushDirty(); map.gameFrame(); link.frame(); } },
+    _link: link,
     hooks: {},                                           /* (host.js: the map opened and closed) */
     mapOpen() { return ON && map.on; },
     mapKey(b, down) { map.key(b, down); },
@@ -2509,6 +2710,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     usingPad(false);
     if (e.target && e.target.closest && e.target.closest('#gfxpanel')) { if (e.code === 'Escape') closeGfx(); return; }   /* (the picture settings' own keys) */
     if (e.target && e.target.closest && e.target.closest('#rwpick')) return;   /* (the Real World's place: typing it) */
+    if (e.target && e.target.closest && e.target.closest('#linkpanel')) return;   /* (the screen link's code: typing it) */
     if (e.target && e.target.closest && e.target.closest('#vrpanel')) { if (e.code === 'Escape') closeVr(); return; }
     if (vrKey(e)) { e.preventDefault(); return; }
     if (e.code === 'KeyF' && !e.repeat) { toggleFullscreen(); e.preventDefault(); return; }
@@ -2516,7 +2718,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     const b = KEYS[e.code]; if (!b) return;
     e.preventDefault(); if (!e.repeat) press(b, 'k:' + e.code, true);
   });
-  window.addEventListener('keyup', (e) => { if (e.target && e.target.closest && e.target.closest('#gfxpanel, #vrpanel')) return; const b = KEYS[e.code]; if (!b) return; e.preventDefault(); press(b, 'k:' + e.code, false); });
+  window.addEventListener('keyup', (e) => { if (e.target && e.target.closest && e.target.closest('#gfxpanel, #vrpanel, #linkpanel')) return; const b = KEYS[e.code]; if (!b) return; e.preventDefault(); press(b, 'k:' + e.code, false); });
   window.addEventListener('blur', () => { for (const [, s] of held) for (const src of [...s]) if (src.startsWith('k:')) releaseAll(src); });
 
   /* ------------------------------------------------------------ the game pad

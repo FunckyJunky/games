@@ -1,0 +1,9 @@
+{
+  "id": "voyage",
+  "name": "VOYAGE.EXE",
+  "versionDefine": "VOYAGE_VERSION",
+  "versionFile": "app.h",
+  "box": "voyage",
+  "about": "A screen for Leviathan Voyage's Real World: the map round the ship (satellite photos in black and white), where she is as she flies, her trail, course, bases and anomalies, and her state: heading, speed, height, cells, gas, hull, wind, the run, GLOVIA. The board shows a link code: type it in the game (SCREEN, top of the page). KEY = zoom, hold KEY = dark / light, BOOT = info, hold BOOT 3 s = new code.",
+  "shot": "voyage-shot.png"
+}

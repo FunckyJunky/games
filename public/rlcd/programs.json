@@ -88,6 +88,34 @@
       ]
     },
     {
+      "id": "voyage",
+      "name": "VOYAGE.EXE",
+      "version": "1.0",
+      "built": "2026-12-08",
+      "box": "voyage",
+      "about": "A screen for Leviathan Voyage's Real World: the map round the ship (satellite photos in black and white), where she is as she flies, her trail, course, bases and anomalies, and her state: heading, speed, height, cells, gas, hull, wind, the run, GLOVIA. The board shows a link code: type it in the game (SCREEN, top of the page). KEY = zoom, hold KEY = dark / light, BOOT = info, hold BOOT 3 s = new code.",
+      "shot": "programs/voyage/screen.png",
+      "md5": "62872d9ace4401c9d4b86729ce99d91f",
+      "parts": [
+        {
+          "path": "programs/voyage/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "programs/voyage/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "programs/voyage/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "programs/voyage/voyage.bin",
+          "offset": 65536
+        }
+      ]
+    },
+    {
       "id": "factory",
       "name": "FACTORY.BIN",
       "version": "20260120",
