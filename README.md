@@ -238,6 +238,11 @@ public/                 the website
   radar/                Friend Radar (error.blue/radar): show a QR code, a friend scans it and sees you live on a radar;
                         accept them to see them back. Room friend-radar/<CODE>, positions end-to-end encrypted with the key
                         in the link's #part
+  rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
+                        screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
+                        program in programs/: CLOCK.EXE from esp32/RlcdClock via tools/rlcd-fwpub.sh, and Waveshare's FACTORY.BIN),
+                        own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
+                        computer's zone as a POSIX rule, WiFi, 12/24h, DOS/PAPER) plus a serial console. esptool-js from /cube/flash.
   rifle/                SPACE RIFLE (error.blue/rifle): GPS + compass laser tag for phones. Join by QR (room space-rifle/<CODE>,
                         encrypted like Friend Radar). The phone's top edge is the barrel; a red-dot scope shows a fisheye 3D
                         neon grid world (own canvas renderer, drawn at half resolution) with wireframe troopers where the

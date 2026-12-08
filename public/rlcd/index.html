@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLCD.EXE · flash the 4.2" RLCD board with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%272%27 fill=%27%231b1d1d%27/%3E%3Crect x=%272.5%27 y=%273.5%27 width=%2711%27 height=%279%27 fill=%27none%27 stroke=%27%23cfd0c6%27/%3E%3Cpath d=%27M5 6h2v4H5zM9 6h2v4H9z%27 fill=%27%23cfd0c6%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* RLCD.EXE: puts programs on the Waveshare ESP32-S3-RLCD-4.2 over USB-C, from Chrome or Edge on a computer
+     (Web Serial + esptool-js, the copy in /cube/flash). The programs are listed in programs.json (written by
+     tools/rlcd-fwpub.sh, one folder per program in programs/); own .bin files can be dropped in instead.
+     For CLOCK.EXE it also sets the time from this computer over the same cable, and can give the clock your WiFi.
+     The colours are the board's own: a light grey reflective screen with dark ink, DOS style. */
+  :root { --bg: #1b1d1d; --card: #202323; --line: #8c8e86; --ink: #cfd0c6; --hi: #f4f4ea; --dim: #8c8e86; --err: #ff8a7a; --ok: #d8f0c0; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; }
+  .menubar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; background: var(--ink); color: var(--bg);
+    padding: 2px 14px; font-size: 24px; }
+  main { max-width: 760px; margin: 0 auto; padding: 10px 14px 40px; }
+  h1 { font-weight: normal; font-size: 34px; margin: 10px 0 0; color: var(--hi); letter-spacing: .03em; }
+  .sub { color: var(--dim); margin: 2px 0 6px; }
+  fieldset { border: 4px double var(--ink); margin: 16px 0 0; padding: 6px 14px 12px; background: var(--card);
+    box-shadow: 10px 10px 0 0 rgba(207,208,198,.13); }
+  legend { padding: 0 8px; color: var(--hi); font-size: 24px; }
+  button { font: inherit; font-size: 24px; background: var(--ink); color: var(--bg); border: 0; padding: 4px 14px; cursor: pointer;
+    min-height: 40px; box-shadow: 6px 6px 0 0 #000; margin: 0 6px 6px 0; }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 3px 3px 0 0 #000; }
+  button.big { width: 100%; font-size: 32px; padding: 8px; margin-top: 10px; }
+  button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+  button.on { background: var(--hi); outline: 2px solid var(--hi); outline-offset: 2px; }
+  button:disabled { opacity: .35; cursor: default; }
+  button:focus-visible, input:focus-visible, label.drop:focus-within, .prog:focus-within { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .dim { color: var(--dim); }
+  p { margin: 6px 0; }
+  input[type=text], input[type=password] { font: inherit; width: 100%; background: #111; color: var(--hi); border: 2px solid var(--line); padding: 4px 8px; margin: 4px 0; }
+  label.chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin-top: 6px; }
+  label.chk input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: #cfd0c6; }
+  .progs { display: grid; gap: 10px; margin-top: 6px; }
+  .prog { display: grid; grid-template-columns: 1fr 200px; gap: 12px; border: 2px solid var(--line); padding: 8px 10px; cursor: pointer; }
+  .prog.sel { border-color: var(--hi); background: #2a2d2c; }
+  .prog input { position: absolute; opacity: 0; }
+  .prog b { font-weight: normal; color: var(--hi); font-size: 26px; }
+  .prog .mark { display: inline-block; width: 1.3em; }
+  .prog img { width: 200px; height: 150px; image-rendering: pixelated; border: 2px solid #000; background: #111; align-self: center; }
+  @media (max-width: 560px) { .prog { grid-template-columns: 1fr; } .prog img { width: 100%; height: auto; } }
+  label.drop { display: block; border: 2px dashed var(--line); padding: 10px; text-align: center; color: var(--dim); cursor: pointer; margin-top: 10px; }
+  label.drop.over { border-color: var(--hi); color: var(--hi); }
+  label.drop input { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
+  td { padding: 1px 0; border-top: 1px dashed #444; }
+  td.r { text-align: right; white-space: nowrap; color: var(--dim); }
+  #state, #cstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
+  .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #3a3d3c 0 6px, #2a2d2c 6px 8px); }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: #111; max-height: 260px;
+    overflow: auto; margin-top: 8px; padding: 6px 8px; min-height: 60px; }
+  .cmd { display: flex; gap: 6px; } .cmd input { flex: 1; }
+  .now { font-size: 28px; color: var(--hi); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0 14px; font-size: 20px; }
+  .kv span:nth-child(odd) { color: var(--dim); }
+  ol { padding-left: 22px; margin: 4px 0; } li { margin: 2px 0; }
+  a { color: var(--hi); }
+  code { font: 17px ui-monospace, Menlo, Consolas, monospace; color: var(--hi); }
+</style>
+</head>
+<body>
+<div class="menubar"><span>&#8801; RLCD.EXE</span><span>ERROR-DOS</span></div>
+<main>
+  <h1>ESP32-S3-RLCD-4.2 · FLASHER</h1>
+  <p class="sub">Puts programs on your Waveshare 4.2" reflective-screen board over USB-C, straight from Chrome or Edge on a computer.
+    No Arduino IDE needed.</p>
+
+  <fieldset>
+    <legend>1 · USB</legend>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim">Switch the board on (PWR), plug it into this computer with a USB-C <i>data</i> cable, press ALLOW USB and pick
+      <i>USB JTAG/serial debug unit</i> (COMx). After the first time this page finds it by itself.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2 · BACKUP <span class="dim">(do this once, before the first flash)</span></legend>
+    <p class="dim" style="margin-top:0">Copies everything that is on the board now (all 16 MB: the program, its settings and data) into a
+      file on this computer, checked with MD5. RESTORE puts such a file back exactly as it was. Takes about 3–6 minutes.</p>
+    <div class="row"><button id="bk">BACK UP THE BOARD</button><button class="ghost" id="bkSave" hidden>SAVE THE FILE AGAIN</button></div>
+    <label class="drop" id="rsDrop">RESTORE: drop a backup .bin here
+      <input type="file" id="rsFile" accept=".bin,application/octet-stream">
+    </label>
+    <div class="row"><button class="ghost" id="rs" disabled>RESTORE THIS BACKUP</button><span id="rsName" class="dim"></span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>3 · PROGRAM</legend>
+    <div class="progs" id="progs"><span class="dim">Loading the programs from error.blue…</span></div>
+    <label class="drop" id="drop">Own program? Drop its .bin file(s) here
+      <span class="dim">(Arduino: Sketch &gt; Export Compiled Binary. A <i>.merged.bin</i> goes to 0x0, an app <i>.bin</i> to 0x10000)</span>
+      <input type="file" id="file" accept=".bin" multiple>
+    </label>
+    <div id="fwinfo" class="dim" style="margin-top:8px"></div>
+    <table id="parts"></table>
+    <label class="chk" id="settimeRow"><input type="checkbox" id="settime" checked> <span>SET THE CLOCK FROM THIS COMPUTER AFTERWARDS</span></label>
+    <label class="chk"><input type="checkbox" id="erase"> <span>ERASE EVERYTHING FIRST <span class="dim">(only for a first install or when
+      something is badly wrong: also forgets the clock's WiFi and settings)</span></span></label>
+    <button class="big" id="flash" disabled>FLASH</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state"></div>
+    <p class="dim">It doesn't connect? Hold <b>BOOT</b>, press <b>PWR</b> to switch the board off and on again, let go of BOOT, then FLASH
+      again. Close the Arduino IDE's Serial Monitor first: only one program can use the port.</p>
+  </fieldset>
+
+  <fieldset id="clockBox">
+    <legend>4 · CLOCK.EXE</legend>
+    <p class="dim" style="margin-top:0">Talks to the clock over the same cable while it runs.</p>
+    <div class="now" id="now">--:--:--</div>
+    <div class="dim" id="zoneName"></div>
+    <label class="dim" for="tz">TIME ZONE <span class="dim">(POSIX rule, filled in from this computer)</span></label>
+    <input type="text" id="tz" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button id="setTime">SET TIME FROM THIS COMPUTER</button></div>
+    <div class="row">
+      <button class="ghost" id="m24">24H</button><button class="ghost" id="m12">12H</button>
+      <button class="ghost" id="dos">DOS</button><button class="ghost" id="paper">PAPER</button>
+    </div>
+    <p class="dim" style="margin-top:12px">WIFI <span class="dim">(optional)</span>: the clock then fetches the time from the internet
+      every 6 hours by itself, and switches WiFi off in between. The board keeps the name and password.</p>
+    <input type="text" id="ssid" placeholder="WIFI NAME" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">SYNC NOW</button></div>
+    <div id="cstate"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>SERIAL · 115200</legend>
+    <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
+    <div class="cmd"><input type="text" id="cmd" placeholder="TYPE A LINE FOR THE BOARD, ENTER SENDS" autocomplete="off" spellcheck="false"><button id="send">SEND</button></div>
+    <div id="log"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>THE BOARD</legend>
+    <div class="kv">
+      <span>CHIP</span><span>ESP32-S3 (WROOM-1-N16R8) · 16 MB flash · 8 MB PSRAM</span>
+      <span>SCREEN</span><span>4.2" reflective LCD 400x300, ST7305 · SCK 11 · MOSI 12 · DC 5 · CS 40 · RST 41 · TE 6</span>
+      <span>I2C</span><span>SDA 13 · SCL 14 · RTC PCF85063A 0x51 · SHTC3 0x70 · ES8311 0x18 · ES7210 0x40</span>
+      <span>BUTTONS</span><span>BOOT = GPIO 0 · KEY = GPIO 18 · PWR = on/off</span>
+      <span>BATTERY</span><span>GPIO 4 (ADC, 1:3 divider) · 18650 holder</span>
+      <span>AUDIO</span><span>I2S MCLK 16 · BCLK 9 · WS 45 · DOUT 8 · DIN 10 · amp enable 46</span>
+      <span>TF CARD</span><span>SDMMC 1-bit · CLK 38 · CMD 21 · D0 39</span>
+    </div>
+    <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
+      PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. CLOCK.EXE's code is in the games repo,
+      <code>esp32/RlcdClock</code>.</p>
+  </fieldset>
+  <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
+    factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
+    and one this page hasn't flashed before asks first (your ERROR-CUBE is an ESP32-S3 too).</p>
+</main>
+
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the board's USB-C goes straight to the ESP32-S3 (Espressif's own USB, 0x303a); the others in case of an adapter
+const FILTERS = [{ usbVendorId: 0x303a }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }];
+const VIDS = FILTERS.map(f => f.usbVendorId);
+let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
+const listeners = new Set();
+
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
+function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
+function cstate(s, cls = '') { $('cstate').textContent = s; $('cstate').className = cls; }
+function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
+const kb = n => (n / 1024).toFixed(0) + ' KB';
+const hex = n => '0x' + n.toString(16);
+
+// ---------- time zone: POSIX rule for the clock, from this computer's zone ----------
+const CET = 'CET-1CEST,M3.5.0,M10.5.0/3', EET = 'EET-2EEST,M3.5.0/3,M10.5.0/4', GB = 'GMT0BST,M3.5.0/1,M10.5.0';
+const US = { E: 'EST5EDT,M3.2.0,M11.1.0', C: 'CST6CDT,M3.2.0,M11.1.0', M: 'MST7MDT,M3.2.0,M11.1.0', P: 'PST8PDT,M3.2.0,M11.1.0' };
+const ZONES = {
+  'Europe/Amsterdam': CET, 'Europe/Berlin': CET, 'Europe/Brussels': CET, 'Europe/Paris': CET, 'Europe/Madrid': CET, 'Europe/Rome': CET,
+  'Europe/Vienna': CET, 'Europe/Zurich': CET, 'Europe/Stockholm': CET, 'Europe/Oslo': CET, 'Europe/Copenhagen': CET, 'Europe/Warsaw': CET,
+  'Europe/Prague': CET, 'Europe/Budapest': CET, 'Europe/Belgrade': CET, 'Europe/Luxembourg': CET, 'Europe/Bratislava': CET,
+  'Europe/Ljubljana': CET, 'Europe/Zagreb': CET, 'Europe/Monaco': CET, 'Europe/Malta': CET, 'Europe/Andorra': CET, 'Europe/Tirane': CET,
+  'Europe/Kyiv': EET, 'Europe/Kiev': EET, 'Europe/Helsinki': EET, 'Europe/Athens': EET, 'Europe/Bucharest': EET, 'Europe/Sofia': EET,
+  'Europe/Riga': EET, 'Europe/Tallinn': EET, 'Europe/Vilnius': EET, 'Europe/Chisinau': 'EET-2EEST,M3.5.0,M10.5.0/3',
+  'Europe/London': GB, 'Europe/Dublin': 'GMT0IST,M3.5.0/1,M10.5.0', 'Europe/Lisbon': 'WET0WEST,M3.5.0/1,M10.5.0',
+  'Atlantic/Canary': 'WET0WEST,M3.5.0/1,M10.5.0', 'Europe/Moscow': 'MSK-3', 'Europe/Istanbul': '<+03>-3', 'Europe/Minsk': '<+03>-3',
+  'America/New_York': US.E, 'America/Toronto': US.E, 'America/Detroit': US.E, 'America/Chicago': US.C, 'America/Winnipeg': US.C,
+  'America/Denver': US.M, 'America/Edmonton': US.M, 'America/Phoenix': 'MST7', 'America/Los_Angeles': US.P, 'America/Vancouver': US.P,
+  'America/Anchorage': 'AKST9AKDT,M3.2.0,M11.1.0', 'Pacific/Honolulu': 'HST10', 'America/Halifax': 'AST4ADT,M3.2.0,M11.1.0',
+  'Australia/Sydney': 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'Australia/Melbourne': 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'Australia/Brisbane': 'AEST-10',
+  'Australia/Adelaide': 'ACST-9:30ACDT,M10.1.0,M4.1.0/3', 'Australia/Perth': 'AWST-8', 'Pacific/Auckland': 'NZST-12NZDT,M9.5.0,M4.1.0/3',
+  'Asia/Tokyo': 'JST-9', 'Asia/Seoul': 'KST-9', 'Asia/Shanghai': 'CST-8', 'Asia/Hong_Kong': 'HKT-8', 'Asia/Singapore': '<+08>-8',
+  'Asia/Kolkata': 'IST-5:30', 'Asia/Dubai': '<+04>-4', 'UTC': 'UTC0', 'Etc/UTC': 'UTC0',
+};
+const browserZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } })();
+function fixedZone() {   // no rule known: the offset right now, without summer time
+  const off = -new Date().getTimezoneOffset(), a = Math.abs(off), h = Math.floor(a / 60), m = a % 60;
+  const name = (off >= 0 ? '+' : '-') + String(h).padStart(2, '0') + (m ? String(m).padStart(2, '0') : '');
+  return '<' + name + '>' + (off >= 0 ? '-' : '') + h + (m ? ':' + String(m).padStart(2, '0') : '');
+}
+const autoTz = ZONES[browserZone] || fixedZone();
+$('tz').value = localStorage.getItem('rlcdTz') || autoTz;
+$('tz').onchange = () => { const v = $('tz').value.trim(); if (v && v !== autoTz) localStorage.setItem('rlcdTz', v); else localStorage.removeItem('rlcdTz'); };
+$('zoneName').textContent = 'THIS COMPUTER · ' + (browserZone || 'unknown zone') + (ZONES[browserZone] ? '' : ' (no summer-time rule known: check the zone below)');
+setInterval(() => { $('now').textContent = new Date().toLocaleTimeString('en-GB'); }, 250);
+
+// ---------- programs on error.blue ----------
+function showParts() {
+  const tb = $('parts');
+  tb.innerHTML = '';
+  for (const p of parts) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = p.name;
+    const b = document.createElement('td'); b.className = 'r'; b.textContent = hex(p.address) + ' · ' + kb(p.data.byteLength);
+    tr.append(a, b); tb.append(tr);
+  }
+  const isClock = !!(current && current.settime);
+  $('settimeRow').style.display = isClock ? '' : 'none';
+  $('flash').disabled = busy || !parts.length;
+  $('flash').textContent = !parts.length ? 'FLASH' : current ? 'FLASH ' + current.name + ' v' + current.version : 'FLASH OWN PROGRAM';
+  document.body.dataset.fw = current ? current.id + '@' + current.version : (parts.length ? 'own' : '');
+}
+
+function drawPrograms() {
+  const box = $('progs');
+  box.innerHTML = '';
+  for (const p of programs) {
+    const el = document.createElement('label');
+    el.className = 'prog' + (current === p ? ' sel' : '');
+    el.innerHTML = '<div><input type="radio" name="prog"><span class="mark"></span><b></b> <span class="dim ver"></span><p class="about"></p></div><img alt="">';
+    el.querySelector('input').checked = current === p;
+    el.querySelector('.mark').textContent = current === p ? '►' : '';
+    el.querySelector('b').textContent = p.name;
+    el.querySelector('.ver').textContent = 'v' + p.version + (p.built ? ' · ' + p.built : '');
+    el.querySelector('.about').textContent = p.about || '';
+    const img = el.querySelector('img');
+    if (p.shot) { img.src = p.shot; img.alt = p.name + ' on the board'; } else img.remove();
+    el.querySelector('input').onchange = () => pick(p);
+    box.append(el);
+  }
+}
+
+async function pick(p) {
+  current = p; parts = []; drawPrograms(); showParts();
+  $('fwinfo').textContent = 'Loading ' + p.name + '…';
+  try {
+    const got = [];
+    for (const part of p.parts) {
+      const r = await fetch(part.path + '?v=' + encodeURIComponent(p.version), { cache: 'no-store' });
+      if (!r.ok) throw new Error(part.path + ': ' + r.status);
+      got.push({ name: part.path.split('/').pop(), address: part.offset, data: await r.arrayBuffer() });
+    }
+    const app = got.find(x => x.address === 0x10000) || got.find(x => x.address === 0x0);
+    if (!app || new Uint8Array(app.data)[0] !== 0xE9) throw new Error('the program looks broken');
+    if (p.md5 && md5(new Uint8Array(app.data)) !== p.md5) throw new Error('the program did not arrive whole (md5)');
+    if (current !== p) return;
+    parts = got;
+    $('erase').checked = !!p.erase;
+    $('fwinfo').textContent = p.name + ' v' + p.version + ' from error.blue, checked.' + (p.erase ? ' ERASE EVERYTHING FIRST is on for this one.' : '');
+  } catch (e) {
+    if (current !== p) return;
+    parts = [];
+    $('fwinfo').textContent = "Couldn't load " + p.name + ': ' + (e.message || e);
+  }
+  showParts();
+}
+
+async function loadPrograms() {
+  try {
+    const m = await (await fetch('programs.json', { cache: 'no-store' })).json();
+    programs = m.programs || [];
+    drawPrograms();
+    const want = new URLSearchParams(location.search).get('p');
+    const p = programs.find(x => x.id === want) || programs[0];
+    if (p) await pick(p);
+  } catch (e) {
+    $('progs').textContent = "Couldn't load the program list: " + (e.message || e);
+  }
+}
+
+// ---------- own .bin files ----------
+function trimFF(buf) {   // Arduino's merged .bin is padded to the full 16 MB with 0xFF: no need to send that
+  const u = new Uint8Array(buf);
+  let end = u.length;
+  while (end > 0 && u[end - 1] === 0xFF) end--;
+  end = Math.min(u.length, Math.ceil(end / 4096) * 4096);
+  return buf.slice(0, Math.max(end, 4096));
+}
+async function loadOwn(files) {
+  const list = [...files].filter(f => /\.bin$/i.test(f.name));
+  if (!list.length) { state('Those are not .bin files.', 'err'); return; }
+  const got = [];
+  for (const f of list) {
+    let data = await f.arrayBuffer();
+    const u = new Uint8Array(data), n = f.name;
+    let address;
+    if (/bootloader/i.test(n)) address = 0x0;
+    else if (/partitions/i.test(n)) address = 0x8000;
+    else if (/boot_app0/i.test(n)) address = 0xe000;
+    else if (/merged/i.test(n) || (u.length > 0x8002 && u[0x8000] === 0xAA && u[0x8001] === 0x50)) address = 0x0;   // has a partition table at 0x8000
+    else address = 0x10000;
+    if ((address === 0x0 || address === 0x10000) && u[0] !== 0xE9) { state(n + " doesn't look like ESP32 firmware.", 'err'); return; }
+    if (address === 0x0 && u.length > 0x10000) data = trimFF(data);
+    got.push({ name: n, address, data });
+  }
+  const full = got.find(p => p.address === 0x0 && p.data.byteLength > 0x10000);
+  parts = (full ? [full] : got).sort((a, b) => a.address - b.address);
+  current = null; drawPrograms();
+  $('fwinfo').textContent = 'Own program: ' + parts.map(p => p.name).join(', ');
+  showParts();
+  state('Loaded. Press FLASH.', 'ok');
+}
+$('file').onchange = e => { if (e.target.files.length) loadOwn(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); loadOwn(e.dataTransfer.files); });
+
+// ---------- USB ----------
+async function ports() {
+  if (!('serial' in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter(p => VIDS.includes(p.getInfo().usbVendorId));
+}
+async function showAllowed() {
+  const ps = await ports();
+  $('allowed').textContent = ps.length ? 'USB OK · this page may use ' + ps.length + ' port' + (ps.length > 1 ? 's' : '') : 'Not allowed yet.';
+  $('allow').textContent = ps.length ? 'ALLOW ANOTHER PORT' : 'ALLOW USB';
+}
+if (!('serial' in navigator)) {
+  state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper']) $(b).disabled = true;
+} else {
+  navigator.serial.addEventListener('connect', showAllowed);
+  navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
+}
+showAllowed();
+$('allow').onclick = async () => {
+  try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the board (USB JTAG/serial, COMx).' : String(e.message || e), 'err'); }
+  showAllowed();
+};
+async function pickPort() {
+  const ps = await ports();
+  if (!ps.length) return navigator.serial.requestPort({ filters: FILTERS });
+  let want = null;
+  try { want = JSON.parse(localStorage.getItem('rlcdPort') || 'null'); } catch (_) {}
+  const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
+  return same || ps.find(p => p.getInfo().usbVendorId === 0x303a) || ps[ps.length - 1];
+}
+
+// ---------- serial: what the board prints, and lines to it ----------
+async function monStop() {
+  if (!mon) return;
+  const m = mon; mon = null;
+  try { await m.reader.cancel(); } catch (_) {}
+  try { m.reader.releaseLock(); } catch (_) {}
+  try { await m.port.close(); } catch (_) {}
+  $('mon').textContent = 'SERIAL LOG';
+}
+async function monStart() {
+  if (mon) return mon;
+  const port = await pickPort();
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ requestToSend: false }); await port.setSignals({ dataTerminalReady: false }); } catch (_) {}   // (don't reset the chip)
+  const reader = port.readable.getReader();
+  mon = { port, reader };
+  $('mon').textContent = 'STOP LOG';
+  (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const raw of lines) { const l = raw.replace(/\r$/, ''); log(l); for (const f of listeners) f(l); }
+      }
+    } catch (_) {}
+    if (mon && mon.reader === reader) monStop();
+  })();
+  return mon;
+}
+async function sendLine(s) {
+  const m = await monStart();
+  const w = m.port.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(s + '\n')); } finally { w.releaseLock(); }
+}
+// send a line and wait for a reply line that matches re
+function ask(line, re, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const f = l => { if (re.test(l)) { listeners.delete(f); clearTimeout(t); resolve(l); } };
+    const t = setTimeout(() => { listeners.delete(f); reject(new Error('no answer')); }, ms);
+    listeners.add(f);
+    sendLine(line).catch(e => { listeners.delete(f); clearTimeout(t); reject(e); });
+  });
+}
+// is CLOCK.EXE running? (it may still be starting: ask a few times)
+async function findClock(tries = 8) {
+  for (let i = 0; i < tries; i++) {
+    try { return await ask('HELLO', /RLCD-CLOCK/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  throw new Error('no answer');
+}
+function portError(e) {
+  if (e && e.name === 'NotFoundError') return 'No port picked.';
+  return /open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close the Arduino IDE Serial Monitor.' : String((e && e.message) || e);
+}
+
+async function setClockTime(say = cstate) {
+  const tz = $('tz').value.trim() || autoTz;
+  if (/[\n\t]/.test(tz) || tz.length > 60) throw new Error('That time zone rule looks wrong.');
+  say('Looking for CLOCK.EXE…');
+  try { await findClock(); }
+  catch (e) { if (/no answer/.test(e.message)) throw new Error("CLOCK.EXE doesn't answer. Is it on the board, and is the board on?"); throw e; }
+  await ask('TZ ' + tz, /^(OK|ERR) TZ/);
+  const reply = await ask('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
+  if (!/^OK/.test(reply)) throw new Error('The clock refused the time.');
+  say('CLOCK SET · ' + new Date().toLocaleTimeString('en-GB') + ' · ' + tz, 'ok');
+}
+
+async function clockCmd(line, okText) {
+  if (busy) return;
+  try {
+    await findClock(3);
+    const r = await ask(line, /^(OK|ERR)/);
+    if (/^OK/.test(r)) cstate(okText, 'ok'); else cstate('The clock said: ' + r, 'err');
+  } catch (e) { cstate(/no answer/.test(e.message) ? "CLOCK.EXE doesn't answer. Is it on the board?" : portError(e), 'err'); }
+}
+
+$('setTime').onclick = async () => { if (busy) return; try { await setClockTime(); } catch (e) { cstate(portError(e), 'err'); } };
+$('m24').onclick = () => clockCmd('MODE 24', '24-HOUR CLOCK');
+$('m12').onclick = () => clockCmd('MODE 12', '12-HOUR CLOCK');
+$('dos').onclick = () => clockCmd('PAPER 0', 'DOS COLOURS: light on dark');
+$('paper').onclick = () => clockCmd('PAPER 1', 'PAPER COLOURS: dark on light');
+$('sync').onclick = () => clockCmd('SYNC', 'Fetching the time over WiFi: the clock says OK at the bottom when it has it.');
+$('wifiOff').onclick = () => clockCmd('WIFI OFF', 'WiFi forgotten.');
+$('wifi').onclick = async () => {
+  const s = $('ssid').value.trim(), p = $('pass').value;
+  if (!s) { cstate('Type the WiFi name first.', 'err'); $('ssid').focus(); return; }
+  if (/[\t\n]/.test(s + p)) { cstate('No tabs or new lines in the name or password, please.', 'err'); return; }
+  await clockCmd('WIFI ' + s + '\t' + p, 'WiFi sent. The clock joins it now and fetches the time (the bottom line says OK).');
+};
+
+$('mon').onclick = async () => {
+  if (busy) return;
+  try { if (mon) await monStop(); else { await monStart(); log('--- serial log (115200) ---'); } }
+  catch (e) { state(portError(e), 'err'); }
+};
+$('info').onclick = async () => { if (busy) return; try { await sendLine('INFO'); } catch (e) { state(portError(e), 'err'); } };
+$('clr').onclick = () => { $('log').textContent = ''; };
+async function sendCmd() {
+  const v = $('cmd').value;
+  if (!v || busy) return;
+  try { await sendLine(v); log('> ' + v); $('cmd').value = ''; } catch (e) { state(portError(e), 'err'); }
+}
+$('send').onclick = sendCmd;
+$('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') sendCmd(); });
+
+// ---------- FLASH ----------
+$('flash').onclick = async () => {
+  if (busy || !parts.length) return;
+  const prog = current;
+  busy = true; showParts(); $('log').textContent = ''; bar(0);
+  await monStop();
+  let transport = null, loader = null, ok = false;
+  try {
+    const port = await pickPort();
+    transport = new Transport(port, false);
+    loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+    state('Connecting…');
+    try { await loader.main(); }
+    catch (e) {
+      throw new Error(/open|busy|access|lock/i.test(String(e))
+        ? 'The port is busy. Close the Arduino IDE Serial Monitor (or anything else using the board) and try again.'
+        : "Can't reach the board: " + (e.message || e) + '. Hold BOOT, press PWR off and on, let go of BOOT, then FLASH again.');
+    }
+    const chip = loader.chip.CHIP_NAME || '';
+    let mac = '';
+    try { mac = await loader.chip.readMac(loader); } catch (_) {}
+    log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+    if (chip !== 'ESP32-S3') throw new Error('That is an ' + (chip || 'unknown chip') + ', not the RLCD board (an ESP32-S3). Nothing was written.');
+    const known = localStorage.getItem('rlcdMac');
+    if (mac && known !== mac && askedOther !== mac) {
+      askedOther = mac;
+      throw new Error((known
+        ? 'This is a different ESP32-S3 (' + mac + ') than the one flashed last time (' + known + '). '
+        : 'This page hasn\'t flashed this ESP32-S3 (' + mac + ') before. ') +
+        'Nothing was written. Your ERROR-CUBE is an ESP32-S3 too: if this really is the 4.2" RLCD board, press FLASH again.' +
+        (localStorage.getItem('rlcdBackup-' + mac) ? '' : ' (No backup of this board yet: BACK UP first if you want to keep what is on it now.)'));
+    }
+    const sum = parts.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    if ($('erase').checked) { state('Erasing everything (about 30 s)…'); await loader.eraseFlash(); log('Erased.'); }
+    await loader.writeFlash({
+      fileArray: parts.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => {
+        const before = parts.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + parts[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (parts.length > 1 ? ' (part ' + (i + 1) + '/' + parts.length + ')' : ''));
+      },
+      calculateMD5Hash: data => md5(data),
+    });
+    bar(1);
+    if (mac) localStorage.setItem('rlcdMac', mac);
+    const info = port.getInfo();
+    localStorage.setItem('rlcdPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+    $('erase').checked = false;
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The board restarts now.', 'ok');
+    document.body.dataset.flashed = String(Date.now());
+    ok = true;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the board (USB JTAG/serial, COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    if (loader) { try { await loader.after('hard_reset'); } catch (_) {} }
+    if (transport) { try { await transport.disconnect(); } catch (_) {} }
+    busy = false; showParts();
+  }
+  if (!ok) return;
+  await sleep(2500);   // the USB port comes back after the restart
+  try { await monStart(); log('--- the board starts ---'); } catch (_) { return; }
+  if (prog && prog.settime && $('settime').checked) {
+    const done = $('state').textContent;
+    try { await setClockTime(s => state(done + ' ' + s)); state(done + ' The clock is set from this computer.', 'ok'); }
+    catch (e) { state(done + ' Setting the time didn\'t work (' + portError(e) + '): use SET TIME below.', 'err'); }
+  }
+};
+
+// ---------- BACKUP / RESTORE (the whole flash, like /cube/flash/backup.html) ----------
+const hexs = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+let lastBackup = null, lastBackupName = '';
+function lockAll(on) {
+  busy = on;
+  for (const id of ['bk', 'flash', 'allow']) $(id).disabled = on || (id === 'flash' && !parts.length);
+  $('rs').disabled = on || !$('rsFile').files.length;
+}
+async function connectLoader() {
+  const port = await pickPort();
+  const transport = new Transport(port, false);
+  const loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+  state('Connecting…');
+  try { await loader.main(); }
+  catch (e) {
+    try { await transport.disconnect(); } catch (_) {}
+    throw new Error(/open|busy|access|lock/i.test(String(e))
+      ? 'The port is busy. Close the Arduino IDE Serial Monitor (or anything else using the board) and try again.'
+      : "Can't reach the board: " + (e.message || e) + '. Hold BOOT, press PWR off and on, let go of BOOT, then try again.');
+  }
+  const chip = loader.chip.CHIP_NAME || '';
+  if (chip !== 'ESP32-S3') {
+    try { await loader.after('hard_reset'); } catch (_) {}
+    try { await transport.disconnect(); } catch (_) {}
+    throw new Error('That is an ' + (chip || 'unknown chip') + ', not the RLCD board (an ESP32-S3).');
+  }
+  let mac = '';
+  try { mac = await loader.chip.readMac(loader); } catch (_) {}
+  log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+  return { port, transport, loader, mac };
+}
+async function finishLoader(c) {
+  if (!c) return;
+  try { await c.loader.after('hard_reset'); } catch (_) {}
+  try { await c.transport.disconnect(); } catch (_) {}
+}
+function saveBackup() {
+  if (!lastBackup) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastBackup], { type: 'application/octet-stream' }));
+  a.download = lastBackupName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('bkSave').onclick = saveBackup;
+$('bk').onclick = async () => {
+  if (busy) return;
+  await monStop();
+  lockAll(true); $('log').textContent = ''; bar(0);
+  let c = null;
+  try {
+    c = await connectLoader();
+    const { loader, transport } = c;
+    const fs = await loader.detectFlashSize().catch(() => undefined);
+    const size = fs ? loader.flashSizeBytes(fs) : 16 * 1024 * 1024;
+    log('Flash ' + (fs || '16MB?') + ' · reading ' + (size >> 20) + ' MB');
+    const out = new Uint8Array(size);
+    const CH = 0x40000, t0 = Date.now();
+    for (let a = 0; a < size; a += CH) {
+      for (let tries = 1; ; tries++) {
+        try {
+          const d = await loader.readFlash(a, CH, (p, got) => {
+            const done = a + got, sec = (Date.now() - t0) / 1000;
+            bar(done / size);
+            state('Reading ' + (done >> 10) + ' / ' + (size >> 10) + ' KB · ' + Math.round(done / 1024 / Math.max(sec, .1)) + ' KB/s');
+          });
+          let dig = null;
+          try { dig = await transport.read(1500); } catch (_) {}
+          if (dig && dig.length === 16 && hexs(dig) !== md5(d.subarray(0, CH))) throw new Error('checksum mismatch');
+          out.set(d.subarray(0, CH), a);
+          break;
+        } catch (e) {
+          if (tries >= 3) throw new Error('Reading at 0x' + a.toString(16) + ' failed: ' + (e.message || e));
+          log('retry 0x' + a.toString(16) + ' (' + (e.message || e) + ')');
+          await sleep(400); transport.flushInput();
+        }
+      }
+    }
+    state('Checking the copy…');
+    const mine = md5(out);
+    const theirs = await loader.flashMd5sum(0, size);
+    log('MD5 file ' + mine + ' · board ' + theirs);
+    if (mine !== theirs) throw new Error('The copy does not match the board (MD5). Try again.');
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const macs = (c.mac || '').replace(/:/g, '');
+    lastBackup = out;
+    lastBackupName = 'rlcd42-backup-' + (macs || 'board') + '-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.bin';
+    saveBackup();
+    if (c.mac) localStorage.setItem('rlcdBackup-' + c.mac, lastBackupName);
+    bar(1);
+    state('BACKUP OK · ' + lastBackupName + ' (' + (size >> 20) + ' MB, checked) → your Downloads folder. Keep it somewhere safe.', 'ok');
+    log('Saved ' + lastBackupName + ' · MD5 ' + mine + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+    $('bkSave').hidden = false;
+    document.body.dataset.backup = lastBackupName;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press the button again and pick the board (COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    await finishLoader(c);
+    lockAll(false); showParts();
+  }
+};
+
+function pickRestore(f) {
+  $('rsName').textContent = f ? f.name + ' · ' + (f.size >> 10) + ' KB' : '';
+  $('rs').disabled = busy || !f;
+}
+$('rsFile').onchange = () => pickRestore($('rsFile').files[0]);
+const rsDrop = $('rsDrop');
+rsDrop.addEventListener('dragover', e => { e.preventDefault(); rsDrop.classList.add('over'); });
+rsDrop.addEventListener('dragleave', () => rsDrop.classList.remove('over'));
+rsDrop.addEventListener('drop', e => {
+  e.preventDefault(); rsDrop.classList.remove('over');
+  if (e.dataTransfer.files.length) { $('rsFile').files = e.dataTransfer.files; pickRestore($('rsFile').files[0]); }
+});
+$('rs').onclick = async () => {
+  if (busy || !$('rsFile').files.length) return;
+  const f = $('rsFile').files[0];
+  if (f.size < 0x10000 || f.size % 0x1000) { state('That file does not look like a full backup (' + f.size + ' bytes).', 'err'); return; }
+  if (!confirm('Write ' + f.name + ' (' + (f.size >> 10) + ' KB) onto the board? Everything on it now is replaced.')) return;
+  await monStop();
+  lockAll(true); $('log').textContent = ''; bar(0);
+  let c = null;
+  try {
+    const data = new Uint8Array(await f.arrayBuffer());
+    if (data[0] !== 0xE9) throw new Error(f.name + " doesn't start like an ESP32 flash image. Nothing was written.");
+    c = await connectLoader();
+    const t0 = Date.now();
+    await c.loader.writeFlash({
+      fileArray: [{ data, address: 0 }],
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => { const fr = t ? w / t : 0; bar(fr); state('Restoring ' + Math.round(fr * 100) + '%'); },
+      calculateMD5Hash: md5,
+    });
+    bar(1);
+    state('RESTORE OK · ' + f.name + ' written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The board restarts now.', 'ok');
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press the button again and pick the board (COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    await finishLoader(c);
+    lockAll(false); showParts();
+  }
+};
+
+loadPrograms();
+</script>
+</body>
+</html>
