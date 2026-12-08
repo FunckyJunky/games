@@ -146,6 +146,34 @@
     <div id="vstate"></div>
   </fieldset>
 
+  <fieldset id="musicBox" class="progbox" data-prog="music">
+    <legend>4 · MUSIC.EXE</legend>
+    <p class="dim" style="margin-top:0">Shows what your <b>iPhone</b> plays, in any app (Music, Spotify, YouTube, podcasts), as word art, and moves
+      to the sound from the board's microphones. <b>Pair it once:</b> on the iPhone open <b>Settings &gt; Bluetooth</b>, tap
+      <b>RLCD MUSIC</b> (under OTHER DEVICES), then <b>Pair</b>. After that the phone connects by itself whenever the board is on.
+      Not in the list? Turn the iPhone's Bluetooth off and on, or connect to it once with a BLE app like nRF Connect.</p>
+    <div class="row" id="mScenes"></div>
+    <div class="row">
+      <button class="ghost" id="mAutoOn">AUTO ON</button><button class="ghost" id="mAutoOff">AUTO OFF</button>
+      <button class="ghost" id="mDos">DOS</button><button class="ghost" id="mPaper">PAPER</button>
+      <button class="ghost" id="mHudOn">TOP BAR ON</button><button class="ghost" id="mHudOff">TOP BAR OFF</button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="mBack">|&lt; BACK</button><button id="mToggle">PLAY / PAUSE</button><button class="ghost" id="mSkip">SKIP &gt;|</button>
+      <button class="ghost" id="mInfo">WHAT'S PLAYING</button><button class="ghost" id="mForget">FORGET PHONE</button>
+    </div>
+    <p class="dim">No iPhone to hand? Type a song and the board shows it as if it were playing:</p>
+    <input type="text" id="mTitle" placeholder="SONG TITLE" autocomplete="off" spellcheck="false">
+    <input type="text" id="mArtist" placeholder="ARTIST (optional)" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="ghost" id="mTrack">SHOW THIS SONG</button><button class="ghost" id="mTrackOff">STOP</button></div>
+    <label class="dim" for="mGain" style="display:block;margin-top:10px">MIC GAIN <span id="mGainVal">30</span> dB
+      <span class="dim">(higher = reacts to quieter sound)</span></label>
+    <input type="range" id="mGain" min="0" max="37" step="1" value="30" style="width:100%;accent-color:#cfd0c6">
+    <p class="dim"><b>KEY</b> = next scene · hold KEY = AUTO (a new scene every 30 s and with every new song) ·
+      <b>BOOT</b> = play / pause · hold BOOT = next song.</p>
+    <div id="mstate"></div>
+  </fieldset>
+
   <fieldset id="homefrontBox" class="progbox" data-prog="homefront">
     <legend>4 · HOMEFRONT.EXE</legend>
     <p class="dim" style="margin-top:0">Makes this board a screen in <a href="/thuisfront/" target="_blank" rel="noopener">Home Front</a>.
@@ -198,7 +226,7 @@
     </div>
     <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
       PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. The programs' code is in the games repo:
-      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
+      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/RlcdMusic</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
   </fieldset>
   <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
     factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
@@ -382,7 +410,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'hfWifi', 'hfInfo']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'hfWifi', 'hfInfo']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -540,6 +568,80 @@ $('vHudOn').onclick = () => visualCmd('HUD 1', 'Top bar stays on');
 $('vHudOff').onclick = () => visualCmd('HUD 0', 'Top bar only shows when the mode changes');
 $('vGain').oninput = () => { $('vGainVal').textContent = $('vGain').value; };
 $('vGain').onchange = () => visualCmd('GAIN ' + $('vGain').value, 'MIC GAIN ' + $('vGain').value + ' dB');
+
+// ---------- MUSIC.EXE ----------
+const MSCENES = ['NOW PLAYING', 'WORD ART', 'WATER', 'LEAVES', 'SWARM', 'FIREWORKS', 'EQUALIZER', 'PULSAR', 'SYNTHWAVE', 'TUNNEL', 'GLOBE', 'CASSETTE', 'VINYL'];
+function mstate(s, cls = '') { $('mstate').textContent = s; $('mstate').className = cls; }
+function waitLine(re, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const f = l => { if (re.test(l)) { listeners.delete(f); clearTimeout(t); resolve(l); } };
+    const t = setTimeout(() => { listeners.delete(f); reject(new Error('no answer')); }, ms);
+    listeners.add(f);
+  });
+}
+async function findMusic() {
+  for (let i = 0; i < 3; i++) {
+    try { return await ask('HELLO', /RLCD-MUSIC/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  throw new Error('no answer');
+}
+async function musicCmd(line, okText) {
+  if (busy) return;
+  try {
+    await findMusic();
+    const r = await ask(line, /^(OK|ERR)/);
+    if (/^OK/.test(r)) mstate(okText || r.replace(/^OK /, ''), 'ok');
+    else if (/NO PHONE/.test(r)) mstate('No iPhone connected yet: pair it first (Settings > Bluetooth > RLCD MUSIC).', 'err');
+    else mstate('MUSIC.EXE said: ' + r, 'err');
+  } catch (e) { mstate(/no answer/.test(e.message) ? "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+}
+MSCENES.forEach((name, i) => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.textContent = String(i + 1).padStart(2, '0') + ' ' + name;
+  b.onclick = () => musicCmd('SCENE ' + (i + 1), 'SCENE ' + (i + 1) + ' · ' + name + ' (AUTO is still on if it was: turn it off to stay here)');
+  $('mScenes').append(b);
+});
+$('mAutoOn').onclick = () => musicCmd('AUTO 1', 'AUTO: a new scene every 30 seconds and with every new song');
+$('mAutoOff').onclick = () => musicCmd('AUTO 0', 'AUTO off: it stays on this scene');
+$('mDos').onclick = () => musicCmd('PAPER 0', 'DOS colours: light on dark');
+$('mPaper').onclick = () => musicCmd('PAPER 1', 'PAPER colours: dark on light');
+$('mHudOn').onclick = () => musicCmd('HUD 1', 'Top bar stays on');
+$('mHudOff').onclick = () => musicCmd('HUD 0', 'Top bar only shows when the scene changes');
+$('mToggle').onclick = () => musicCmd('TOGGLE', 'Play / pause sent to the phone');
+$('mSkip').onclick = () => musicCmd('SKIP', 'Next song');
+$('mBack').onclick = () => musicCmd('BACK', 'Back');
+$('mForget').onclick = () => {
+  if (!confirm('Forget the paired phone? You then pair it again in the iPhone\'s Bluetooth settings (and tap Forget This Device there too).')) return;
+  musicCmd('FORGET', 'Forgotten. On the iPhone: Settings > Bluetooth > RLCD MUSIC (i) > Forget This Device, then pair again.');
+};
+$('mTrack').onclick = () => {
+  const t = $('mTitle').value.replace(/[|\t\n]/g, ' ').trim(), a = $('mArtist').value.replace(/[|\t\n]/g, ' ').trim();
+  if (!t) { mstate('Type a song title first.', 'err'); $('mTitle').focus(); return; }
+  musicCmd('TRACK ' + t.slice(0, 150) + '|' + a.slice(0, 110) + '|200', 'Showing "' + t + '" (until a phone plays something, or STOP)');
+};
+$('mTrackOff').onclick = () => musicCmd('TRACK', 'Stopped showing the typed song');
+$('mGain').oninput = () => { $('mGainVal').textContent = $('mGain').value; };
+$('mGain').onchange = () => musicCmd('GAIN ' + $('mGain').value, 'MIC GAIN ' + $('mGain').value + ' dB');
+$('mInfo').onclick = async () => {
+  if (busy) return;
+  try {
+    await findMusic();
+    const songP = waitLine(/^SONG playing=/, 3000);
+    const info = await ask('INFO', /^INFO /);
+    const song = await songP.catch(() => '');
+    const bt = (info.match(/bt=(\S+)/) || [])[1] || '?';
+    const phone = (info.match(/phone=(.*)$/) || [])[1] || '';
+    const words = { WAIT: 'no phone yet: pair it in the iPhone\'s Bluetooth settings', PAIRING: 'phone connected, pairing...', READY: 'connected', 'NO-AMS': 'this phone has no Apple Media Service (it works with iPhones)' };
+    let msg = 'PHONE: ' + (words[bt] || bt) + (phone ? ' (' + phone + ')' : '');
+    const m = song.match(/^SONG playing=(\d) t=(\d+)\/(\d+) app=([^|]*)\| ([^|]*) \| ([^|]*) \|/);
+    if (m && m[5].trim()) {
+      const f = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      msg += ' · ' + (m[1] === '1' ? 'PLAYING' : 'PAUSED') + ': ' + m[5].trim() + (m[6].trim() ? ' — ' + m[6].trim() : '') +
+        ' (' + f(+m[2]) + (+m[3] ? ' / ' + f(+m[3]) : '') + (m[4].trim() ? ', ' + m[4].trim() : '') + ')';
+    }
+    mstate(msg, bt === 'READY' || bt === 'WAIT' ? 'ok' : 'err');
+  } catch (e) { mstate(/no answer/.test(e.message) ? "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+};
 
 // ---------- VOYAGE.EXE ----------
 function vystate(s, cls = '') { $('vystate').textContent = s; $('vystate').className = cls; }

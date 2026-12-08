@@ -1,0 +1,8 @@
+{
+  "id": "music",
+  "name": "MUSIC.EXE",
+  "versionDefine": "MUSIC_VERSION",
+  "box": "music",
+  "shot": "sim/out/preview.gif",
+  "about": "Music visualizer that knows what your iPhone plays (Bluetooth, any app): the title as high-resolution word art, with 13 scenes that move to the sound from the board's microphones. The song's progress fills the screen with water, drops a tree's leaves, sets a synthwave sun, burns a fuse, winds a cassette and moves a record's arm; sparks, drops and leaves bump into the letters. KEY = next scene, hold KEY = AUTO, BOOT = play/pause, hold BOOT = next song."
+}
