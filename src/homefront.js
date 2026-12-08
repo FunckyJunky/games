@@ -17,7 +17,8 @@
 // Everything lives in one Durable Object ("main"). Protocol (all numbers little-endian):
 //   device -> server   {t:"hi", id, name, kind, ver, wifi, ip, rssi, home, tb, rev, hw}   once, after connecting
 //                      (hw = which board: "s3-lcd-1.47" or none = the ESP32-S3 1.47", "c6-amoled-1.8" = the ESP32-C6
-//                      AMOLED with touch; each gets only its own firmware over WiFi)
+//                      AMOLED with touch, "s3-rlcd-4.2" = the ESP32-S3 4.2" RLCD (black and white); each gets only its own
+//                      firmware over WiFi)
 //                      {t:"ping", rssi, fps, heap, minheap (bytes free now / lowest), psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
@@ -79,6 +80,7 @@ let PUSH = null;
 export function setHfPush(p) { PUSH = p; }
 const PUSH_MAX = 20;               // phones that get a screen's chat notifications
 import { FIRMWARE_C6 } from "./hf_firmware_c6.js";
+import { FIRMWARE_RLCD } from "./hf_firmware_rlcd.js";
 
 // the firmware for this board (null = none from here): the S3 1.47" (no hw: older firmware) or the C6 AMOLED
 const HW_RE = /^[a-z0-9.-]{1,24}$/;
@@ -86,6 +88,7 @@ function fwFor(d) {
   if (!d || d.kind !== "esp") return null;
   if (!d.hw || d.hw === "s3-lcd-1.47") return FIRMWARE;
   if (d.hw === "c6-amoled-1.8") return FIRMWARE_C6;
+  if (d.hw === "s3-rlcd-4.2") return FIRMWARE_RLCD;
   return null;
 }
 // each board's screen (its specs): the panel, and the picture Home Front draws on it, w x h (LCD_W x LCD_H in the
@@ -94,11 +97,12 @@ function fwFor(d) {
 const SPECS = {
   "s3-lcd-1.47": { panel: '1.47" LCD 320x172', w: 320, h: 172 },
   "c6-amoled-1.8": { panel: '1.8" AMOLED 448x368', w: 224, h: 184 },
+  "s3-rlcd-4.2": { panel: '4.2" RLCD 400x300 B/W', w: 400, h: 300, mono: 1 },   // reflective, black and white: it dithers
 };
 const SIZE_OK = (v) => (v ? int(v, 64, 640, 0) : 0);
 function screenOf(d) {
   const spec = SPECS[d.hw] || {};
-  return { w: d.w && d.h ? d.w : 320, h: d.w && d.h ? d.h : 172, panel: d.kind === "web" ? "BROWSER" : spec.panel || '1.47" LCD 320x172' };
+  return { w: d.w && d.h ? d.w : 320, h: d.w && d.h ? d.h : 172, panel: d.kind === "web" ? "BROWSER" : spec.panel || '1.47" LCD 320x172', mono: spec.mono ? 1 : 0 };
 }
 
 // "1.10" > "1.9": compare version numbers part by part

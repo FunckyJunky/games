@@ -240,7 +240,8 @@ public/                 the website
                         in the link's #part
   rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
                         screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
-                        program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), Waveshare's FACTORY.BIN;
+                        program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), HOMEFRONT.EXE
+                        (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), Waveshare's FACTORY.BIN;
                         each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it), a control box per
                         program (data-prog = its "box"),
                         own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
@@ -1186,8 +1187,14 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   (tap twice), with a burn-in nudge; tap = info, in FOX the fox goes where you tap. No PSRAM: photos / GIFs / texts live in its flash. Details
   in esp32/HomeFront/README.md. In the phone app it is an "ESP32-C6 AMOLED" with its own 3D case and a FLASH WITH CHROME
   button.
+- **The RLCD** (Waveshare ESP32-S3-RLCD-4.2, `hw:"s3-rlcd-4.2"`): the same firmware built with `-DHF_RLCD=1`
+  (lcd_rlcd.cpp), flashed at **error.blue/rlcd** as HOMEFRONT.EXE (published by tools/rlcd-fwpub.sh, which also writes
+  src/hf_firmware_rlcd.js for its updates over WiFi). 400x300, black and white: the board dithers Home Front's colours
+  (rlcd_mono.h), and the phone's preview does the same (devInfo `mono:1` from SPECS -> `Screen.mono`, monoOut in render.js).
+  Wider and taller than 320x172: the idle screen and the ETA scenes sit in the middle. KEY = CHAT and back. In the phone
+  app it is an "ESP32-S3 RLCD 4.2"" on a stand, with a FLASH WITH CHROME button to error.blue/rlcd.
 - **Screen sizes** (1.17): every screen draws its board's own picture size, from its specs: the S3's 1.47" LCD 320x172,
-  the C6 AMOLED 224x184, a browser screen 320x172 (LCD_W x LCD_H in esp32/HomeFront/lcd.h). A screen says `w`, `h` in
+  the C6 AMOLED 224x184, the RLCD 400x300, a browser screen 320x172 (LCD_W x LCD_H in esp32/HomeFront/lcd.h). A screen says `w`, `h` in
   its hello (older firmware doesn't: 320x172); devInfo has w, h and panel (SPECS in src/homefront.js). render.js draws
   for any size (`setSize(w, h)`, which every Screen calls before it draws; `new Screen(canvas, w, h)`, `resize`), and
   screen.cpp does the same with its compile-time size, pixel-equal: 320x172 exactly as before; narrower screens get

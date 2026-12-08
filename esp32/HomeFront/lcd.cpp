@@ -1,7 +1,7 @@
 // ST7789 over SPI with DMA (ESP-IDF esp_lcd). The 172x320 panel is used sideways: 320 wide, 172 high.
 // (S3 board only. The C6 board's AMOLED is in lcd_amoled.cpp.)
 #include "config.h"
-#if !HF_C6
+#if !HF_C6 && !HF_RLCD
 #include <Arduino.h>
 #include <Wire.h>
 #include "esp_lcd_panel_io.h"

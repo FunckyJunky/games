@@ -303,7 +303,7 @@ import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, an
 import { gifParse, gifDecode } from './gif.js';
 import { FONTS, fontOf, makeText } from './text.js';
 // the open screen's size: the picture its board draws (w x h in its dev info, from its specs: 320x172, the C6 AMOLED
-// 224x184). The preview, the text, the photo and the video are made this size (devSize).
+// 224x184, the RLCD 400x300). The preview, the text, the photo and the video are made this size (devSize).
 let W = 320, H = 172;
 
 const $ = (id) => document.getElementById(id);
@@ -502,8 +502,8 @@ function drawPanel() {
     return;
   }
   openCtl(d.id);
-  const amoled = d.hw === 'c6-amoled-1.8';
-  const kind = d.mx ? 'LED MATRIX' : d.kind === 'web' ? 'BROWSER SCREEN' : amoled ? 'ESP32-C6 AMOLED' : 'ESP32-S3 BOARD';
+  const amoled = d.hw === 'c6-amoled-1.8', rlcd = d.hw === 's3-rlcd-4.2';
+  const kind = d.mx ? 'LED MATRIX' : d.kind === 'web' ? 'BROWSER SCREEN' : amoled ? 'ESP32-C6 AMOLED' : rlcd ? 'ESP32-S3 RLCD 4.2"' : 'ESP32-S3 BOARD';
   const info = [d.id, kind, d.ver && (/^\d/.test(d.ver) ? 'v' + d.ver : d.ver), d.wifi && 'WIFI ' + d.wifi, d.rssi ? d.rssi + ' dBm' : '', d.ip].filter(Boolean).map(esc).join(' · ');
   if (d.locked && ctl.auth !== 'ok') {           // it has a password, and this browser doesn't know it (yet)
     const wait = ctl.auth === 'wait';
@@ -532,7 +532,12 @@ function drawPanel() {
     <div class="panel"><p class="small dimt">LEFT BUTTON = CHAT · RIGHT BUTTON = back to the photo or text · TAP = info (in CHAT: the keyboard; in FOX: the fox goes there) · TAP TWICE = turn the picture a quarter · HOLD 3 S = WiFi setup.</p></div>
     <div class="h">NEW FIRMWARE</div>
     <div class="panel"><p class="small dimt">It updates itself over WiFi. With a cable: Chrome or Edge on a computer, plug it in with USB-C.</p>
-      <div class="row"><a class="btn" href="/thuisfront/amoled/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>` : ''}
+      <div class="row"><a class="btn" href="/thuisfront/amoled/flash/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>`
+    : rlcd ? `<div class="h">ON THE SCREEN ITSELF</div>
+    <div class="panel"><p class="small dimt">A 4.2" REFLECTIVE SCREEN: BLACK AND WHITE, NO LIGHT OF ITS OWN (THE PREVIEW SHOWS IT THAT WAY). KEY = CHAT, AND BACK TO THE PHOTO OR TEXT · BOOT = info · HOLD BOOT 3 S = WiFi setup.</p></div>
+    <div class="h">NEW FIRMWARE</div>
+    <div class="panel"><p class="small dimt">It updates itself over WiFi. With a cable: Chrome or Edge on a computer, error.blue/rlcd (HOMEFRONT.EXE there).</p>
+      <div class="row"><a class="btn" href="/rlcd/?p=homefront" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">FLASH WITH CHROME &gt;</a></div></div>` : ''}
     ${d.online ? '' : '<p class="dimt small">THE SCREEN IS OFFLINE. IT GETS NEW ORDERS WHEN IT IS BACK.</p>'}
     <div class="row">${d.online ? `<button class="btn" id="pwB">${d.screen ? 'SCREEN OFF' : 'SCREEN ON'}</button>` : ''}
       <button class="btn${d.fx === 0 ? '' : ' on'}" id="fxB">${d.fx === 0 ? 'EFFECTS: OFF' : 'EFFECTS: ON'}</button>
@@ -541,7 +546,7 @@ function drawPanel() {
     <div class="row"><button class="btn${d.locked ? ' on' : ''}" id="pwdB">${d.locked ? 'PASSWORD: ON' : 'PASSWORD: OFF'}</button></div>
     ${d.kind === 'esp' && d.fwNew ? (d.ota
       ? `<div class="row"><button class="btn" id="otaB" ${d.online ? '' : 'disabled'}>UPDATE FIRMWARE TO v${esc(d.fwNew)}</button></div><p class="dimt small">Over WiFi, no cable. It also does this by itself when it connects.</p>`
-      : `<p class="dimt small">FIRMWARE v${esc(d.ver)} CAN'T UPDATE OVER WIFI YET. Put v${esc(d.fwNew)} on it once with a cable (error.blue/thuisfront/${amoled ? 'amoled/' : ''}flash); after that it updates itself.</p>`) : ''}`;
+      : `<p class="dimt small">FIRMWARE v${esc(d.ver)} CAN'T UPDATE OVER WIFI YET. Put v${esc(d.fwNew)} on it once with a cable (${rlcd ? 'error.blue/rlcd' : 'error.blue/thuisfront/' + (amoled ? 'amoled/' : '') + 'flash'}); after that it updates itself.</p>`) : ''}`;
   if ($('otaB')) $('otaB').onclick = () => { ctl.send({ t: 'ota' }); $('otaB').disabled = true; $('otaB').textContent = 'UPDATING...'; };
   $('pwdB').onclick = () => pwModal(d);
   if ($('npSet')) $('npSet').onclick = () => pwModal(d);
@@ -613,6 +618,8 @@ function addInfo() {
     <p class="small">1. Put the HomeFront firmware on it: Chrome or Edge on a computer, <b>error.blue/thuisfront/flash</b>.<br>2. On first start it makes its own WiFi <b>HOMEFRONT-XXXX</b>. Join it with your phone, a setup page opens (or go to 192.168.4.1), pick your WiFi.<br>3. It says CONNECTED for 3 seconds, then shows up here.</p>
     <p><b>ESP32-C6 AMOLED</b> (Waveshare ESP32-C6-Touch-AMOLED-1.8, the touch screen)</p>
     <p class="small">The same, with its own flasher: <b>error.blue/thuisfront/amoled/flash</b>. Tap it for info, tap twice to turn the picture.</p>
+    <p><b>ESP32-S3 RLCD</b> (Waveshare ESP32-S3-RLCD-4.2, the 4.2" reflective black-and-white screen)</p>
+    <p class="small">Chrome or Edge on a computer: <b>error.blue/rlcd</b>, pick HOMEFRONT.EXE, FLASH, then SEND WIFI on the same page (or join its HOMEFRONT-XXXX WiFi). KEY opens the chat.</p>
     <p><b>ANY BROWSER</b> (computer, tablet, old phone)</p>
     <p class="small">Open <b>error.blue/thuisfront/dev</b> and leave it open. Tap it for the name and home code.</p>
     <div class="row"><a class="btn big" href="/thuisfront/dev/" target="_blank" style="text-decoration:none;color:inherit">OPEN A SCREEN HERE</a><button class="btn" id="adX">CLOSE</button></div>`);
@@ -633,11 +640,14 @@ function boxE(cx, cy, cz, sx, sy, sz, out) {
 }
 function model(d, t) {
   const seg = [], scr = [];              // scr: lines on the screen, in screen units 0-1
-  const web = d && d.kind === 'web', amoled = d && d.hw === 'c6-amoled-1.8';
+  const web = d && d.kind === 'web', amoled = d && d.hw === 'c6-amoled-1.8', rlcd = d && d.hw === 's3-rlcd-4.2';
   let S;                                 // the screen rectangle in 3D: x0, y0, x1, y1, z
   if (web) {
     boxE(0, 1.5, 0, 4.6, 2.9, 0.22, seg); boxE(0, -0.25, 0.2, 0.5, 0.8, 0.2, seg); boxE(0, -0.7, 0.2, 2.2, 0.12, 1.2, seg);
     S = [-2.05, 0.3, 2.05, 2.7, -0.12];
+  } else if (rlcd) {                     // the RLCD: a flat 4:3 board on its little stand
+    boxE(0, 1.45, 0, 4.4, 3.4, 0.3, seg); boxE(0, -0.38, 0.55, 2.4, 0.16, 1.4, seg);
+    S = [-1.75, 0.15, 1.75, 2.75, -0.16];
   } else if (amoled) {                   // the C6 AMOLED: a thick little case, the screen almost edge to edge
     boxE(0, 1.3, 0, 3.9, 3.1, 0.7, seg); boxE(2.0, 1.95, 0, 0.12, 0.45, 0.3, seg);
     S = [-1.7, 0.0, 1.7, 2.6, -0.36];
@@ -1519,6 +1529,7 @@ function commState(s) {
 }
 // the open screen's size (dev info w x h): the preview, its text and photo, the video, the SIZE slider follow it
 function devSize(d) {
+  if (d) pv.mono = !!d.mono;                  // the RLCD: the preview shows it in black and white, dithered
   if (!d || !d.w || !d.h || (d.w === W && d.h === H)) return;
   W = d.w; H = d.h;
   pv.resize(W, H);

@@ -1,0 +1,10 @@
+{
+  "id": "homefront",
+  "name": "HOMEFRONT.EXE",
+  "versionDefine": "HF_VERSION",
+  "versionFile": "config.h",
+  "box": "homefront",
+  "shot": "rlcd-shot.gif",
+  "ota": { "js": "src/hf_firmware_rlcd.js", "export": "FIRMWARE_RLCD" },
+  "about": "Makes the board a Home Front screen: from your phone at error.blue/thuisfront send it text, photos, GIFs, video, the CLOCK, ETA, FOX and CHAT, in black and white. KEY = chat and back, BOOT = info, hold BOOT 3 s = WiFi setup. After this it updates itself over WiFi."
+}

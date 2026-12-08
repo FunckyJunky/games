@@ -1,9 +1,11 @@
 # HOME FRONT firmware
 
-One sketch for two boards (the build picks by chip, config.h):
+One sketch for three boards (the build picks by chip, config.h):
 - the ESP32-S3 board with the 1.47" 172x320 screen (Waveshare / diymore ESP32-S3-LCD-1.47 or 1.47B, the same board
   as pocket.DOS);
-- the **Waveshare ESP32-C6-Touch-AMOLED-1.8** (368x448 AMOLED with touch, motion sensor, no PSRAM). See "C6 AMOLED" below.
+- the **Waveshare ESP32-C6-Touch-AMOLED-1.8** (368x448 AMOLED with touch, motion sensor, no PSRAM). See "C6 AMOLED" below;
+- the **Waveshare ESP32-S3-RLCD-4.2** (4.2" reflective LCD, 400x300 black and white), built with `-DHF_RLCD=1`.
+  See "RLCD" below.
 
 The board shows one web app from error.blue; you control it from your phone at error.blue/thuisfront. More in the main
 README ("Home Front").
@@ -73,6 +75,24 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   task sends `{t:"chat", text}`; it comes back from error.blue like any other message. Drag the chat to scroll back.
 - Pings report `heap` / `minheap` (free / lowest free, bytes): see them in /api/hf/list.
 
+## RLCD (Waveshare ESP32-S3-RLCD-4.2)
+
+- **Putting it on:** Chrome or Edge on a computer, **error.blue/rlcd**, pick **HOMEFRONT.EXE**, FLASH. Fill in the WiFi in
+  its box first and the page sends it over the cable right after (`WIFI name<TAB>password`, as on the C6). After that it
+  updates itself over WiFi (hw `"s3-rlcd-4.2"`: error.blue offers it src/hf_firmware_rlcd.js).
+- **Build:** `arduino-cli compile --fqbn "espressif:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=min_spiffs"
+  --build-property "compiler.cpp.extra_flags=-DHF_RLCD=1" --build-property "compiler.c.extra_flags=-DHF_RLCD=1"
+  --build-path /tmp/hfrlcd .` then `tools/rlcd-fwpub.sh esp32/HomeFront /tmp/hfrlcd esp32/HomeFront/rlcd-program.json`
+  (copies the .bins to public/rlcd/programs/homefront, its entry in the RLCD flasher's programs.json, and writes
+  src/hf_firmware_rlcd.js). Arduino IDE: set `HF_RLCD` to 1 in config.h; ESP32S3 Dev Module, USB CDC On Boot Enabled,
+  Flash Size 16MB, PSRAM OPI, Partition Scheme Minimal SPIFFS.
+- **Screen:** 400x300 (LCD_W x LCD_H), the whole panel. Home Front draws in colour as everywhere; `lcd_rlcd.cpp` sends it
+  black and white with an 8x8 ordered dither (`rlcd_mono.h`, the same in `monoOut` in render.js, so the phone's preview
+  looks like the board: devInfo says `mono`). The DOS ramps (up to about 180) are solid white from 130, black under 20;
+  photos and video use the whole range. No backlight: SCREEN OFF = black. No scanlines. ST7305 over SPI at 20 MHz.
+- **Buttons:** KEY (GPIO 18) = COMM CHAT, and from the chat back to the photo or text. BOOT = what it does on the S3
+  (info; hold 3 s = setup WiFi). No RGB LED, no motion sensor.
+
 ## Files
 
 ```
@@ -80,6 +100,8 @@ HomeFront.ino   start-up, which screen to show, button, LED, backlight
 config.h        pins, version, error.blue address
 lcd.*           ST7789 over SPI with DMA (esp_lcd), sideways 320x172; finds the backlight pin (46 on the 1.47B, 48 on the 1.47)
 lcd_amoled.cpp  C6: the AMOLED (CO5300 / SH8601 over QSPI), scaling, turning, burn-in nudge
+lcd_rlcd.cpp    RLCD: the 4.2" reflective LCD (ST7305 over SPI); rlcd_mono.h turns the colour picture into black and white
+rlcd-program.json, rlcd-shot.gif   HOMEFRONT.EXE's entry and picture in the RLCD flasher (error.blue/rlcd)
 touch.*         C6: CST820 / FT3168 touch
 media.h, media_c6.cpp  C6: the flash regions for photos / texts, and text pictures with their pixels in the flash
 mem.h           hfMalloc: PSRAM on the S3, internal memory on the C6

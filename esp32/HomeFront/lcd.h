@@ -1,5 +1,5 @@
 // The screen: an index buffer (one byte per pixel, LCD_W x LCD_H) turned into colours while it is sent.
-// S3 board: the 1.47" LCD, 320x172, shown as it is. C6 board: the 1.8" AMOLED (448x368 sideways) gets a 224x184
+// S3 board: the 1.47" LCD, 320x172, shown as it is. RLCD board: 400x300, dithered to black and white (lcd_rlcd.cpp). C6 board: the 1.8" AMOLED (448x368 sideways) gets a 224x184
 // picture at 2x (the whole panel), turned any of four ways (lcd_amoled.cpp; upright it is 368 wide, 302 high).
 // The size goes to the server in "hi" (w, h); the phone makes text, photos and video that size (SPECS in homefront.js).
 #pragma once
@@ -10,6 +10,9 @@
 #if HF_C6
 #define LCD_W 224
 #define LCD_H 184
+#elif HF_RLCD
+#define LCD_W 400
+#define LCD_H 300
 #else
 #define LCD_W 320
 #define LCD_H 172

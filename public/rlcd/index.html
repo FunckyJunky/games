@@ -52,7 +52,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 1px 0; border-top: 1px dashed #444; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); }
-  #state, #cstate, #vstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state, #cstate, #vstate, #hfstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
   .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
   .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #3a3d3c 0 6px, #2a2d2c 6px 8px); }
   .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -146,6 +146,18 @@
     <div id="vstate"></div>
   </fieldset>
 
+  <fieldset id="homefrontBox" class="progbox" data-prog="homefront">
+    <legend>4 · HOMEFRONT.EXE</legend>
+    <p class="dim" style="margin-top:0">Makes this board a screen in <a href="/thuisfront/" target="_blank" rel="noopener">Home Front</a>.
+      Fill in your WiFi before you press FLASH and it is sent to the board right after; or send it here later. Without it the
+      board makes its own WiFi <b>HOMEFRONT-XXXX</b>: join that with your phone and pick your WiFi there.</p>
+    <input type="text" id="hfSsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="hfPass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="hfWifi">SEND WIFI</button><button class="ghost" id="hfInfo">INFO</button>
+      <a href="/thuisfront/" target="_blank" rel="noopener"><button class="ghost" tabindex="-1">OPEN HOME FRONT &gt;</button></a></div>
+    <div id="hfstate"></div>
+  </fieldset>
+
   <fieldset>
     <legend>SERIAL · 115200</legend>
     <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
@@ -166,7 +178,7 @@
     </div>
     <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
       PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. The programs' code is in the games repo:
-      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>.</p>
+      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
   </fieldset>
   <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
     factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
@@ -350,7 +362,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'hfWifi', 'hfInfo']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -509,6 +521,31 @@ $('vHudOff').onclick = () => visualCmd('HUD 0', 'Top bar only shows when the mod
 $('vGain').oninput = () => { $('vGainVal').textContent = $('vGain').value; };
 $('vGain').onchange = () => visualCmd('GAIN ' + $('vGain').value, 'MIC GAIN ' + $('vGain').value + ' dB');
 
+// ---------- HOMEFRONT.EXE ----------
+function hfstate(s, cls = '') { $('hfstate').textContent = s; $('hfstate').className = cls; }
+async function hfSendWifi(say = hfstate) {
+  const s = $('hfSsid').value.trim(), p = $('hfPass').value;
+  if (!s) { say('Type the WiFi name first.', 'err'); $('hfSsid').focus(); return false; }
+  if (/[\t\n]/.test(s + p) || s.length > 32 || p.length > 64) { say('That WiFi name or password is too long, or has a tab in it.', 'err'); return false; }
+  let r = '';
+  for (let i = 0; i < 4 && !r; i++) {             // (it may still be starting)
+    try { r = await ask('WIFI ' + s + '\t' + p, /^WIFI:/, 2000); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  if (!r) throw new Error('no answer');
+  if (/saved/.test(r)) { say('WIFI SENT: the board joins ' + s + ' now. It shows up in Home Front (error.blue/thuisfront) in a few seconds.', 'ok'); return true; }
+  say('The board said: ' + r, 'err');
+  return false;
+}
+$('hfWifi').onclick = async () => {
+  if (busy) return;
+  try { await hfSendWifi(); } catch (e) { hfstate(/no answer/.test(e.message) ? "HOMEFRONT.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+};
+$('hfInfo').onclick = async () => {
+  if (busy) return;
+  try { const r = await ask('INFO', /^INFO:/, 3000); hfstate(r.replace(/^INFO:\s*/, ''), 'ok'); }
+  catch (e) { hfstate(/no answer/.test(e.message) ? "HOMEFRONT.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+};
+
 // ---------- FLASH ----------
 $('flash').onclick = async () => {
   if (busy || !parts.length) return;
@@ -572,6 +609,12 @@ $('flash').onclick = async () => {
   if (!ok) return;
   await sleep(2500);   // the USB port comes back after the restart
   try { await monStart(); log('--- the board starts ---'); } catch (_) { return; }
+  if (prog && prog.box === 'homefront' && $('hfSsid').value.trim()) {   // HOMEFRONT.EXE: its WiFi, right away
+    const done = $('state').textContent;
+    await sleep(2500);
+    try { await hfSendWifi((s, cls) => state(done + ' ' + s, cls)); }
+    catch (e) { state(done + ' Sending the WiFi didn\'t work (' + portError(e) + '): use SEND WIFI below.', 'err'); }
+  }
   if (prog && prog.settime && $('settime').checked) {
     const done = $('state').textContent;
     try { await setClockTime(s => state(done + ' ' + s)); state(done + ' The clock is set from this computer.', 'ok'); }

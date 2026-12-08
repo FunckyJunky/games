@@ -8,7 +8,8 @@
 import { foxNew, foxStep, foxPose, foxPack, foxUnpack, foxLerp, drawFox, foxZero, foxZeroApply, foxGo, foxFloorAt, foxView } from './fox.js';
 
 // The size of the screen being drawn: each screen has its own (its board's specs, see SPECS in src/homefront.js):
-// the ESP32-S3 1.47" 320x172, the C6 AMOLED 224x184 (its 448x368 panel at 2x), a browser screen 320x172. Every
+// the ESP32-S3 1.47" 320x172, the C6 AMOLED 224x184 (its 448x368 panel at 2x), the RLCD 400x300 (black and white,
+// the board dithers it), a browser screen 320x172. Every
 // drawing reads W and H when it runs; a Screen sets them (setSize) before it draws. The layouts fit 320x172 exactly as
 // they always did, and narrower screens get the compact ones (the same in screen.cpp).
 export let W = 320, H = 172;
@@ -508,6 +509,27 @@ export function drawKeys(fb, kb, now, fx) {
   }
 }
 
+// ---------------- black and white (the RLCD board, lcd_rlcd.cpp / rlcd_mono.h) ----------------
+// Each pixel's brightness becomes white or black with an 8x8 ordered dither: Home Front's own colours (DOS ramps up to
+// about 180) are solid white from 130, black under 20; photos and video use the whole range.
+const MONO_BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+  3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+const MONO_ON = 0xffc6d0ce, MONO_OFF = 0xff1e1e1c;   // the reflective screen's light and dark (RGBA as 0xAABBGGRR)
+const lumOf = (c) => ((c & 255) * 77 + ((c >> 8) & 255) * 150 + ((c >> 16) & 255) * 29) >> 8;
+const clamp64 = (v) => (v < 0 ? 0 : v > 64 ? 64 : v);
+function monoOut(out, fb, lut, P) {
+  const lev = new Uint8Array(256);
+  for (let i = 0; i < 64; i++) lev[i] = clamp64(Math.trunc((lumOf(lut[i]) - 20) * 64 / 110));
+  for (let y = 0; y < H; y++) {
+    const o = y * W, by = (y & 7) << 3;
+    for (let x = 0; x < W; x++) {
+      const i = fb[o + x];
+      const v = i === PLANE && P ? clamp64(Math.trunc((lumOf(P[o + x]) - 10) * 64 / 225)) : lev[i];
+      out[o + x] = v > MONO_BAYER[by | (x & 7)] ? MONO_ON : MONO_OFF;
+    }
+  }
+}
+
 // ---------------- the screen ----------------
 export class Screen {
   constructor(canvas, w = 320, h = 172) {
@@ -529,6 +551,7 @@ export class Screen {
     this.chat = []; this.chatAt = 0; this.chatScroll = 0;   // CHAT: the messages (m.at = when it came, for typing it in)
     this.unread = 0;                                   // messages from phones that came while the chat wasn't on the screen
     this.kb = kbNew(); this.keys = false;              // the on-screen keyboard (open on a touch screen); keys: say TAP TO WRITE
+    this.mono = false;                                 // a black-and-white screen (the RLCD): show it dithered, as the board does
     this.setLut(U, uiRamp());
     this.lutSet(BLACK, [0, 0, 0]); this.lutSet(RED, [255, 40, 40]); this.lutSet(WHITE, [255, 255, 255]);
     SCENE.forEach((c, i) => this.lutSet(NSY + i, c));
@@ -647,6 +670,7 @@ export class Screen {
     if (this.unread && s && s.screen && this.phase === 'run' && !this.chatShown) drawChatIcon(fb, this.unread, now, fx);
     if (this.offline && s && s.screen && this.phase === 'run' && (!fx || Math.floor(now / 600) % 2 === 0)) fill(fb, W - 7, 2, 5, 5, RED);
     const out = this.out, fbl = this.fb, P = s && s.app === 'comm' && s.screen && this.phase === 'run' ? this.plane : null;
+    if (this.mono) { monoOut(out, fbl, this.lut, P); this.cx.putImageData(this.img, 0, 0); return; }
     for (let y = 0; y < H; y++) {
       const dimRow = scan && (y & 1), L = dimRow ? this.dim : this.lut, o = y * W;
       if (!P) { for (let x = 0; x < W; x++) out[o + x] = L[fbl[o + x]]; continue; }
@@ -831,7 +855,7 @@ function trainCar(fb, x, y, len, cab, wheel) {
 // overhead wire, a platform under a canopy with a clock and a sign, the station with its clock tower, a buffer stop,
 // and the train: at p = 0 on the left, at p = 1 at the buffer stop (28 pixels high)
 export function drawTrainScene(fb, y, p, wheel) {
-  const SW = 320, ox = W - SW;                 // drawn for 320 wide; a narrower screen shows its right end (OX)
+  const SW = 320, ox = W < SW ? W - SW : (W - SW) >> 1;   // drawn for 320 wide; narrower: its right end, wider: in the middle (OX)
   OX = ox;
   fill(fb, 0, y, 196, 1, RAIL);                                   // overhead wire and its masts
   for (const mx of [40, 104, 168]) { fill(fb, mx, y, 1, 22, PLAT); fill(fb, mx - 3, y + 1, 7, 1, PLAT); }
@@ -894,7 +918,7 @@ function car(fb, x, y, taxi, phase) {
 // a road with lamp posts and a tree, a house with lit windows on the right, and the car: at p = 0 on the left,
 // at p = 1 in front of the house (28 pixels high)
 export function drawCarScene(fb, y, p, phase, taxi) {
-  const SW = 320, ox = W - SW;                 // drawn for 320 wide; a narrower screen shows its right end (OX)
+  const SW = 320, ox = W < SW ? W - SW : (W - SW) >> 1;   // drawn for 320 wide; narrower: its right end, wider: in the middle (OX)
   OX = ox;
   for (const lx of [66, 186]) {                                   // lamp posts
     fill(fb, lx, y + 4, 1, 18, PLAT); fill(fb, lx, y + 3, 4, 1, PLAT); fill(fb, lx + 2, y + 4, 3, 1, LAMP);
@@ -1077,13 +1101,14 @@ export function drawIdle(fb, t, info) {
   fb.fill(U);
   bars(fb, 'HOME FRONT', info.name || info.id || '');
   const wait = 'WAITING FOR A WEB APP';
-  if (W >= 320) {
-    drawHouse(fb, t, 66, 92, 150, U + 12);
-    text8(fb, 'HOME FRONT', 128, 40, 2, U + 15);
-    text8(fb, wait, 128, 66, 1, U + 12);
-    if (Math.floor(t * 1.9) % 2 === 0) fill(fb, 128 + textw(wait) + 2, 66, 7, 8, U + 12);
-    text8(fb, 'CONTROL IT FROM', 128, 92, 1, U + 6);
-    text8(fb, 'error.blue/thuisfront', 128, 104, 1, U + 13);
+  if (W >= 320) {                                // (taller than 172: in the middle, wider: x0 moves it in)
+    const y0 = (H - 172) >> 1, x0 = (W - 320) >> 1;
+    drawHouse(fb, t, x0 + 66, y0 + 92, 150, U + 12);
+    text8(fb, 'HOME FRONT', x0 + 128, y0 + 40, 2, U + 15);
+    text8(fb, wait, x0 + 128, y0 + 66, 1, U + 12);
+    if (Math.floor(t * 1.9) % 2 === 0) fill(fb, x0 + 128 + textw(wait) + 2, y0 + 66, 7, 8, U + 12);
+    text8(fb, 'CONTROL IT FROM', x0 + 128, y0 + 92, 1, U + 6);
+    text8(fb, 'error.blue/thuisfront', x0 + 128, y0 + 104, 1, U + 13);
   } else {
     const y0 = (H - 172) >> 1;
     drawHouse(fb, t, W >> 1, y0 + 62, 110, U + 12);

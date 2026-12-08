@@ -1,15 +1,25 @@
-// HOME FRONT firmware settings. One sketch, two boards (the build picks by chip):
+// HOME FRONT firmware settings. One sketch, three boards (the build picks by chip, and HF_RLCD for the RLCD):
 //  - ESP32-S3: Waveshare / diymore ESP32-S3-LCD-1.47 (or 1.47B), 172x320 ST7789, used sideways (320x172).
 //  - ESP32-C6: Waveshare ESP32-C6-Touch-AMOLED-1.8, 368x448 AMOLED (CO5300, or SH8601 on the first version) with
 //    touch, no PSRAM. It draws a 224x184 picture, shown at 2x on the 448x368 panel (lcd.h, lcd_amoled.cpp).
+//  - ESP32-S3 with HF_RLCD: Waveshare ESP32-S3-RLCD-4.2, 4.2" reflective LCD, 400x300 black and white (lcd_rlcd.cpp).
 #pragma once
 #include "sdkconfig.h"
 
 #define HF_VERSION      "1.17"
 
+// The RLCD board is an ESP32-S3 too, so it is chosen by hand: its build passes -DHF_RLCD=1
+// (tools/rlcd-fwpub.sh; in the Arduino IDE, change the 0 below to 1).
+#ifndef HF_RLCD
+#define HF_RLCD         0
+#endif
+
 #if CONFIG_IDF_TARGET_ESP32C6
 #define HF_C6           1
 #define HF_HW           "c6-amoled-1.8"   // in the hello: error.blue picks this board's firmware for updates
+#elif HF_RLCD
+#define HF_C6           0
+#define HF_HW           "s3-rlcd-4.2"
 #else
 #define HF_C6           0
 #define HF_HW           "s3-lcd-1.47"
@@ -44,6 +54,11 @@
 #define TOUCH_FT3168    0x38              // first board (SH8601 screen)
 #define PIN_BUTTON      9                 // BOOT
 #define PIN_RGB         -1                // no RGB LED on this board
+#elif HF_RLCD
+// ---- ESP32-S3-RLCD-4.2 (screen pins in lcd_rlcd.cpp) ----
+#define PIN_BUTTON      0           // BOOT
+#define PIN_KEY         18          // KEY: COMM CHAT and back
+#define PIN_RGB         -1          // no RGB LED (GPIO 38 is the TF card's clock here)
 #else
 // ---- ESP32-S3-LCD-1.47 (the same on the 1.47 and the 1.47B, only the backlight differs) ----
 #define PIN_LCD_MOSI    45

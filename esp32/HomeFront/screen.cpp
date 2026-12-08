@@ -484,7 +484,7 @@ static void trainCar(int x, int y, int len, bool cab, int wheel) {
 // overhead wire, a platform under a canopy with a clock and a sign, the station with its clock tower, a buffer stop,
 // and the train: at p = 0 on the left, at p = 1 at the buffer stop (as drawTrainScene in render.js)
 static void trainScene(int y, double p, int wheel) {
-  const int SW = 320, ox = W - SW;               // drawn for 320 wide; a narrower screen shows its right end
+  const int SW = 320, ox = W < SW ? W - SW : (W - SW) >> 1;   // drawn for 320 wide; narrower: its right end, wider: in the middle
   fillOX = ox;
   scrFill(0, y, 196, 1, IX_RAIL);
   for (int mx : { 40, 104, 168 }) { scrFill(mx, y, 1, 22, IX_PLAT); scrFill(mx - 3, y + 1, 7, 1, IX_PLAT); }
@@ -546,7 +546,7 @@ static void carDraw(int x, int y, bool taxi, int phase) {
 }
 // a road with lamp posts and a tree, a house with lit windows, and the car: p = 0 on the left, 1 at the house
 static void carScene(int y, double p, int phase, bool taxi) {
-  const int SW = 320, ox = W - SW;               // drawn for 320 wide; a narrower screen shows its right end
+  const int SW = 320, ox = W < SW ? W - SW : (W - SW) >> 1;   // drawn for 320 wide; narrower: its right end, wider: in the middle
   fillOX = ox;
   for (int lx : { 66, 186 }) { scrFill(lx, y + 4, 1, 18, IX_PLAT); scrFill(lx, y + 3, 4, 1, IX_PLAT); scrFill(lx + 2, y + 4, 3, 1, IX_LAMP); }
   scrFill(125, y + 12, 3, 10, IX_TRUNK);
@@ -683,13 +683,14 @@ void scrIdle(float t, const ScreenInfo& in) {
   memset(FB, IX_U, W * H);
   bars("HOME FRONT", in.name[0] ? in.name : in.id);
   static const char* WAIT = "WAITING FOR A WEB APP";
-  if (W >= 320) {
-    drawHouse(t, 66, 92, 150, IX_U + 12);
-    scrText("HOME FRONT", 128, 40, 2, IX_U + 15);
-    scrText(WAIT, 128, 66, 1, IX_U + 12);
-    if (((int)floorf(t * 1.9f)) % 2 == 0) scrFill(128 + scrTextW(WAIT, 1) + 2, 66, 7, 8, IX_U + 12);
-    scrText("CONTROL IT FROM", 128, 92, 1, IX_U + 6);
-    scrText("error.blue/thuisfront", 128, 104, 1, IX_U + 13);
+  if (W >= 320) {                                // (taller than 172: in the middle, wider: x0 moves it in)
+    const int y0 = (H - 172) >> 1, x0 = (W - 320) >> 1;
+    drawHouse(t, x0 + 66, y0 + 92, 150, IX_U + 12);
+    scrText("HOME FRONT", x0 + 128, y0 + 40, 2, IX_U + 15);
+    scrText(WAIT, x0 + 128, y0 + 66, 1, IX_U + 12);
+    if (((int)floorf(t * 1.9f)) % 2 == 0) scrFill(x0 + 128 + scrTextW(WAIT, 1) + 2, y0 + 66, 7, 8, IX_U + 12);
+    scrText("CONTROL IT FROM", x0 + 128, y0 + 92, 1, IX_U + 6);
+    scrText("error.blue/thuisfront", x0 + 128, y0 + 104, 1, IX_U + 13);
   } else {
     const int y0 = (H - 172) >> 1, wx = (W - scrTextW(WAIT, 1)) >> 1;
     drawHouse(t, W >> 1, y0 + 62, 110, IX_U + 12);

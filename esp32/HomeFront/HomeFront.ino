@@ -51,7 +51,7 @@ static void led(uint8_t r, uint8_t g, uint8_t b) {
 // CHAT and back. C6 AMOLED: two buttons on the side: LEFT = COMM CHAT, RIGHT = back to the photo or text that was
 // on before it. Which one is left depends on how the picture is turned: with the picture sideways and the buttons on
 // top, BOOT is the left one (the setup page can swap them: "swapbtn"). S3 board: its one button opens the chat when a
-// message waits, and goes back from the chat. On the screen at once; error.blue does it too and tells the phones.
+// message waits, and goes back from the chat. RLCD board: KEY opens the chat and goes back from it. On the screen at once; error.blue does it too and tells the phones.
 static uint8_t lastPicMode = M_TEXT;           // COMM's photo or text, before CHAT
 #if HF_C6
 static bool bootIsLeft() { bool l = lcdTurnNow() <= 1; return prefGet("swapbtn", "0") == "1" ? !l : l; }
@@ -94,6 +94,13 @@ static void button(uint32_t now) {
   }
 #if HF_C6
   if (pwrKeyShort()) sideButton(!bootIsLeft(), now);                  // PWR: the other one
+#endif
+#if HF_RLCD
+  // RLCD board: KEY = COMM CHAT, and from the chat back to the photo or text (BOOT does what it does on the S3)
+  static uint32_t keyAt = 0;
+  bool key = digitalRead(PIN_KEY) == LOW;
+  if (key && !keyAt) keyAt = now;
+  if (!key && keyAt) { if (now - keyAt > 30) sideButton(!G.chatShown, now); keyAt = 0; }
 #endif
 }
 
@@ -235,10 +242,13 @@ static void serialCmd() {
 
 void setup() {
   Serial.begin(115200);
-#if HF_C6
-  Serial.setTxTimeoutMs(0);                      // USB plugged in but nobody reading: don't wait (one core only)
+#if HF_C6 || HF_RLCD
+  Serial.setTxTimeoutMs(0);                      // USB plugged in but nobody reading: don't wait
 #endif
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+#if HF_RLCD
+  pinMode(PIN_KEY, INPUT_PULLUP);
+#endif
   G.lock = xSemaphoreCreateMutex();
   uint8_t mac[6];
   esp_read_mac(mac, ESP_MAC_WIFI_STA);              // the chip's own address (WiFi isn't started yet)
@@ -284,7 +294,11 @@ void setup() {
 #else
   snprintf(bootLines[bootN++], 40, "CPU   ESP32-S3 %d MHZ", (int)getCpuFrequencyMhz());
   snprintf(bootLines[bootN++], 40, "PSRAM %d KB %s", (int)(ESP.getPsramSize() / 1024), ESP.getPsramSize() ? "OK" : "MISSING!");
+#if HF_RLCD
+  snprintf(bootLines[bootN++], 40, "LCD   RLCD %dx%d BLACK/WHITE", LCD_W, LCD_H);
+#else
   snprintf(bootLines[bootN++], 40, "LCD   %dx%d (BACKLIGHT %d)", LCD_W, LCD_H, lcdBacklightPin());
+#endif
 #endif
   snprintf(bootLines[bootN++], 40, "ID    %s", G.id);
   snprintf(bootLines[bootN++], 40, "WIFI  %d SAVED NETWORK%s", nn, nn == 1 ? "" : "S");
