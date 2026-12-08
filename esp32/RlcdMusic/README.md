@@ -4,8 +4,10 @@ A music visualizer for the **Waveshare ESP32-S3-RLCD-4.2** (4.2" reflective LCD,
 Flash it with Chrome at **error.blue/rlcd**; that page also has buttons for every scene, AUTO, colours, play/pause/skip,
 mic gain, "what's playing" and a box to type a song when there is no phone.
 
-**Phone:** Bluetooth LE, Apple Media Service (AMS). The board advertises as **RLCD MUSIC** and asks for AMS. Pair it once:
-iPhone **Settings > Bluetooth > RLCD MUSIC > Pair**. From then on any app's song (title, artist, album, length, where it is,
+**Phone:** Bluetooth LE. The board advertises as **RLCD MUSIC**, a Bluetooth media remote (HID consumer control: an iPhone
+only lists accessories with a profile it knows in Settings > Bluetooth) that also asks for Apple Media Service (AMS).
+Pair it once: iPhone **Settings > Bluetooth > RLCD MUSIC** (under OTHER DEVICES) **> Pair**; it reconnects by itself after
+that. From then on any app's song (title, artist, album, length, where it is,
 playing or paused) comes to the board, and the board can send play / pause / next / back. Android phones have no AMS:
 use `TRACK` over USB instead.
 

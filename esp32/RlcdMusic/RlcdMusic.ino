@@ -1,7 +1,8 @@
 // RLCD-MUSIC (MUSIC.EXE): a music visualizer for the Waveshare ESP32-S3-RLCD-4.2 that knows what your iPhone plays.
 // Flash it with Chrome at error.blue/rlcd.
 //
-// Phone:   Bluetooth LE, Apple Media Service (ams.cpp). Pair once: iPhone Settings > Bluetooth > RLCD MUSIC > Pair.
+// Phone:   Bluetooth LE: a media remote (HID, so the iPhone lists it) + Apple Media Service (ams.cpp).
+//          Pair once: iPhone Settings > Bluetooth > RLCD MUSIC (under OTHER DEVICES) > Pair.
 //          Then any app's song (title, artist, album, length, where it is) comes to the board, and BOOT is play/pause.
 // Sound:   the board's two microphones, as in VISUAL.EXE (analysis.cpp): bands, levels and beats move the pictures.
 // Scenes:  scenes.cpp, 13 of them; the title is high-resolution word art that the particles bump into.
@@ -22,7 +23,7 @@
 #include "src/ExternLib/codec_board/codec_board.h"
 #include "src/ExternLib/codec_board/codec_init.h"
 
-#define MUSIC_VERSION "1.0"
+#define MUSIC_VERSION "1.1"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const int SAMPLE_RATE = 16000;

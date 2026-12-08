@@ -1,6 +1,7 @@
 // MUSIC.EXE <-> iPhone: Apple Media Service (AMS) over Bluetooth LE, with NimBLE.
-// The board advertises as "RLCD MUSIC" and asks for AMS; pair it once in the iPhone's Settings > Bluetooth and the
-// phone tells it what is playing in any app (Music, Spotify, YouTube, podcasts...), and takes play/pause/next.
+// The board advertises as "RLCD MUSIC", a Bluetooth media remote (HID, so the iPhone lists it in Settings > Bluetooth),
+// and asks for AMS. Pair it once there and the phone tells it what is playing in any app (Music, Spotify, YouTube,
+// podcasts...), and takes play/pause/next (through AMS, or as media keys).
 #pragma once
 #include <stdint.h>
 #include "track.h"

@@ -1,6 +1,7 @@
 #include "ams.h"
 #include <Arduino.h>
 #include <NimBLEDevice.h>
+#include <NimBLEHIDDevice.h>
 #include <string.h>
 
 // Apple Media Service (developer.apple.com: "Apple Media Service Reference")
@@ -25,6 +26,32 @@ static volatile bool needSecure = false, needDiscover = false, noAms = false;
 static volatile uint32_t connectedAt = 0;
 static NimBLERemoteCharacteristic *rcChr = nullptr, *euChr = nullptr, *eaChr = nullptr;
 static volatile uint8_t fetchEnt = 255, fetchAtt = 255;  // a value that came cut short, to read in full
+
+// The board is also a Bluetooth media remote (HID consumer control). That is what makes an iPhone list it in
+// Settings > Bluetooth (it only shows accessories with a profile it knows), and it gives play/pause/next/back/volume
+// keys even before the media service is found.
+static NimBLEHIDDevice* hid = nullptr;
+static NimBLECharacteristic* keys = nullptr;
+static uint8_t REPORT_MAP[] = {
+  0x05, 0x0C,  // Usage Page (Consumer)
+  0x09, 0x01,  // Usage (Consumer Control)
+  0xA1, 0x01,  // Collection (Application)
+  0x85, 0x01,  //   Report ID (1)
+  0x15, 0x00,  //   Logical Minimum (0)
+  0x25, 0x01,  //   Logical Maximum (1)
+  0x75, 0x01,  //   Report Size (1)
+  0x95, 0x08,  //   Report Count (8)
+  0x09, 0xCD,  //   bit 0 Play/Pause
+  0x09, 0xB5,  //   bit 1 Scan Next Track
+  0x09, 0xB6,  //   bit 2 Scan Previous Track
+  0x09, 0xE9,  //   bit 3 Volume Increment
+  0x09, 0xEA,  //   bit 4 Volume Decrement
+  0x09, 0xE2,  //   bit 5 Mute
+  0x09, 0xB7,  //   bit 6 Stop
+  0x09, 0xB0,  //   bit 7 Play
+  0x81, 0x02,  //   Input (Data, Variable, Absolute)
+  0xC0         // End Collection
+};
 
 static void copyStr(char* dst, size_t cap, const char* v, size_t n) {
   if (n >= cap) n = cap - 1;
@@ -141,8 +168,10 @@ static void worker(void*) {
   for (;;) {
     if (needSecure) {
       needSecure = false;
-      vTaskDelay(pdMS_TO_TICKS(400));
-      if (conn != BLE_HS_CONN_HANDLE_NONE) NimBLEDevice::startSecurity(conn);  // the phone asks "Pair?" the first time
+      // pairing from the iPhone's settings starts it from the phone; anything else (a BLE app) we start ourselves
+      vTaskDelay(pdMS_TO_TICKS(1500));
+      uint16_t h = conn;
+      if (h != BLE_HS_CONN_HANDLE_NONE && server && !server->getPeerInfoByHandle(h).isEncrypted()) NimBLEDevice::startSecurity(h);
     }
     if (needDiscover) {
       needDiscover = false;
@@ -168,16 +197,27 @@ void begin(const char* name) {
   server->setCallbacks(new ServerCb());
   server->advertiseOnDisconnect(true);
 
+  hid = new NimBLEHIDDevice(server);
+  hid->setManufacturer("error.blue");
+  hid->setPnp(0x02, 0x303A, 0x4D55, 0x0100);  // USB vendor id source; Espressif's vendor id
+  hid->setHidInfo(0x00, 0x01);
+  hid->setReportMap(REPORT_MAP, sizeof REPORT_MAP);
+  keys = hid->getInputReport(1);
+  hid->setBatteryLevel(100);
+  server->start();
+
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   NimBLEAdvertisementData ad, sr;
   ad.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
-  // "please give me Apple Media Service": 128-bit service solicitation (AD type 0x15), little-endian
+  ad.setAppearance(0x03C0);                       // HID device
+  ad.addServiceUUID(NimBLEUUID((uint16_t)0x1812));  // HID: the iPhone lists it in Settings > Bluetooth
+  ad.setName(name);
+  // scan response: the name again and "please give me Apple Media Service" (128-bit solicitation, AD type 0x15)
   uint8_t sol[18] = {17, 0x15};
   NimBLEUUID u(AMS_SVC);
   memcpy(sol + 2, u.getValue(), 16);
-  ad.addData(sol, sizeof sol);
-  ad.setAppearance(0x0340);  // generic media player
   sr.setName(name);
+  sr.addData(sol, sizeof sol);
   adv->enableScanResponse(true);
   adv->setAdvertisementData(ad);
   adv->setScanResponseData(sr);
@@ -194,10 +234,26 @@ void snapshot(Track& out) {
   out.elapsed = e;
 }
 
+// a media key through the HID side: press, then let go
+static bool mediaKey(Cmd c) {
+  static const uint8_t BIT[] = {0x80, 0x01, 0x01, 0x02, 0x04, 0x08, 0x10};  // PLAY, PAUSE(=play/pause), TOGGLE, NEXT, PREV, VOL+, VOL-
+  if (!keys || conn == BLE_HS_CONN_HANDLE_NONE || (uint8_t)c >= sizeof BIT) return false;
+  uint8_t down = BIT[c], up = 0;
+  keys->setValue(&down, 1);
+  keys->notify();
+  delay(40);
+  keys->setValue(&up, 1);
+  keys->notify();
+  return true;
+}
+
 bool command(Cmd c) {
-  if (!rcChr || conn == BLE_HS_CONN_HANDLE_NONE) return false;
-  uint8_t b = (uint8_t)c;
-  return rcChr->writeValue(&b, 1, true);
+  if (conn == BLE_HS_CONN_HANDLE_NONE) return false;
+  if (rcChr) {
+    uint8_t b = (uint8_t)c;
+    if (rcChr->writeValue(&b, 1, true)) return true;
+  }
+  return mediaKey(c);
 }
 
 void forget() {

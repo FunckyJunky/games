@@ -118,12 +118,12 @@
     {
       "id": "music",
       "name": "MUSIC.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-08",
       "box": "music",
       "about": "Music visualizer that knows what your iPhone plays (Bluetooth, any app): the title as high-resolution word art, with 13 scenes that move to the sound from the board's microphones. The song's progress fills the screen with water, drops a tree's leaves, sets a synthwave sun, burns a fuse, winds a cassette and moves a record's arm; sparks, drops and leaves bump into the letters. KEY = next scene, hold KEY = AUTO, BOOT = play/pause, hold BOOT = next song.",
       "shot": "programs/music/screen.gif",
-      "md5": "e0cad97abdbd91524c31ea0ec488d1fc",
+      "md5": "276ab90eb1de4492aee92d64917a1ce8",
       "parts": [
         {
           "path": "programs/music/bootloader.bin",
