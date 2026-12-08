@@ -13,4 +13,5 @@ int vol();
 void feed(const uint8_t* d, size_t n);   // one "LVA1" chunk (the network task)
 bool playing();                      // something is being said now
 void beep(int hz, int ms);           // a short tone (the volume, when it changes)
+uint32_t heard();                    // how many lines' voices came
 }

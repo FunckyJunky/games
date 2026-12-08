@@ -187,7 +187,7 @@ static void render() {
   xSemaphoreTake(L.lock, portMAX_DELAY);
   v.link = L.link; v.game = L.game;
   v.s = &L.ship; v.m = L.map; v.tr = &L.trail;
-  v.said = L.said; v.nsaid = L.nsaid; v.states = L.states; v.maps = L.maps;
+  v.said = L.said; v.nsaid = L.nsaid; v.states = L.states; v.maps = L.maps; v.words = L.words; v.voices = audio::heard();
   L.dirty = false;
   drawScreen(v);
   xSemaphoreGive(L.lock);

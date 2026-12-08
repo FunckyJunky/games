@@ -30,8 +30,9 @@ game. REAL TIME off, or the game paused: the last picture stays, with GAME OFF: 
 - **VOYAGE**: the course in big letters, how far, ETA and its bearing; the run and what it is at; GLOVIA (ON / OFF / HOLDING)
   and what she is doing; the to-do list with bars; GLOVIA's expedition.
 - **NEAR**: the bases, the harbor and the anomalies round her, nearest first: kind, name, distance, bearing (her base marked).
-- **RADIO**: the speaker (volume bar, SAYS while it talks) and what was heard on the radio, newest first: the time, who
-  (a base's tower, GLOVIA), what they said. BOOT here: the volume (20, 40 ... 100, off; a beep at the new volume).
+- **RADIO**: the speaker (volume bar, SAYS while it talks), how many lines came and how many with their voice, and what was
+  heard on the radio, newest first: the time, who (a base's tower, GLOVIA), what they said. BOOT here: the volume (20, 40 ...
+  100, off; a beep at the new volume).
 - **SYSTEM**: version, link code (big), WiFi, IP, signal, error.blue, the game, the map, what came in, the speaker, memory, the
   buttons.
 
@@ -39,7 +40,11 @@ The words come to RADIO always; the voices when the speaker is on and the game's
 On/Off, GLOVIA On/Off, Radio sound or Clean, Here too or Screen only). The game renders each line at 16 kHz through the same
 radio as its own (narrow, a little driven, static and squelch for ground control) and sends it as IMA ADPCM in half-second
 pieces; the board plays them as they come (audio.cpp: a 40 s ring in PSRAM, the ES8311 through Waveshare's codec code in
-src/ExternLib, the amplifier on GPIO 46). No speaker on the SPK port: it still works, silently.
+src/ExternLib, the amplifier on GPIO 46). Waking from quiet it unmutes and plays 0.2 s of silence first (the amplifier coming
+up would eat the start), and it stays awake 2.5 s after a line, so a reply right after is heard whole. Every line goes: the
+game fetches a voice for the screen when it had none itself (its own sound off, the browser's voice). The radio sound is the
+game's own transmission (key-up click, carrier hiss, the AGC, the squelch tail). No speaker on the SPK port: it still works,
+silently.
 
 ## Linking
 

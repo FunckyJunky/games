@@ -23,7 +23,7 @@ struct LinkShared {
   Ship ship;
   MapFrame* map = nullptr;
   Trail trail;
-  uint32_t states = 0, maps = 0, sounds = 0;
+  uint32_t states = 0, maps = 0, sounds = 0, words = 0;
   Said said[NSAID]; int nsaid = 0;                 // the radio, newest first
 };
 extern LinkShared L;

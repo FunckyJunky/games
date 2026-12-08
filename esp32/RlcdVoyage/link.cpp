@@ -164,6 +164,7 @@ static bool readFrame() {
         for (int i = NSAID - 1; i > 0; i--) L.said[i] = L.said[i - 1];
         L.said[0] = tmp;
         if (L.nsaid < NSAID) L.nsaid++;
+        L.words++;
         L.dirty = true;
         xSemaphoreGive(L.lock);
       }

@@ -16,6 +16,7 @@ static volatile int v = 60;
 static volatile bool on = false, busy = false;
 static volatile uint32_t lastAt = 0;
 static int pred = 0, idx = 0;                  // (the line being decoded)
+static volatile uint32_t lines = 0;            // lines whose voice came
 
 static const int16_t STEP[89] = {
   7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
@@ -39,15 +40,23 @@ static inline int16_t nib(int n) {
 static void task(void*) {
   static int16_t buf[256 * 2];
   bool muted = true;
+  uint32_t idleAt = 0;
   for (;;) {
     uint32_t have = wr - rd;
     if (!have) {
-      if (busy && millis() - lastAt > 300) { busy = false; }
-      if (!muted && !busy) { memset(buf, 0, sizeof buf); esp_codec_dev_write(out, buf, sizeof buf); esp_codec_dev_set_out_mute(out, true); muted = true; }
+      if (busy && millis() - lastAt > 400) { busy = false; idleAt = millis(); }
+      // a while unmuted between lines (a reply comes in a moment: its start not lost to the amplifier waking)
+      if (!muted && !busy && millis() - idleAt > 2500) { memset(buf, 0, sizeof buf); esp_codec_dev_write(out, buf, sizeof buf); esp_codec_dev_set_out_mute(out, true); muted = true; }
+      else if (!muted && !busy) { memset(buf, 0, sizeof buf); esp_codec_dev_write(out, buf, 64 * 4); continue; }   // (silence meanwhile)
       vTaskDelay(pdMS_TO_TICKS(15));
       continue;
     }
-    if (muted) { esp_codec_dev_set_out_mute(out, v == 0); muted = false; }
+    if (muted) {                                  // waking: unmuted, then 0.2 s of silence while the amplifier comes up
+      esp_codec_dev_set_out_mute(out, v == 0);
+      muted = false;
+      memset(buf, 0, sizeof buf);
+      for (int i = 0; i < 13; i++) esp_codec_dev_write(out, buf, sizeof buf);
+    }
     busy = true;
     uint32_t n = have < 256 ? have : 256;
     for (uint32_t i = 0; i < n; i++) { int16_t s = ring[(rd + i) % RN]; buf[2 * i] = buf[2 * i + 1] = s; }
@@ -110,7 +119,9 @@ void feed(const uint8_t* d, size_t n) {
   }
   lastAt = millis();
   wr = w + cnt;
+  if (u16(d + 6) == 0) lines++;
 }
+uint32_t heard() { return lines; }
 
 void beep(int hz, int ms) {
   if (!on || !v) return;

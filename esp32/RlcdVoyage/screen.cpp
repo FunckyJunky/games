@@ -609,7 +609,8 @@ static void drawRadio(const View& v) {
     text(32, 1, b);
     if (v.talking && (v.now / 300) % 2) text(44, 1, "\x0E SAYS", true);
   }
-  text(1, 2, "WHAT COMES HERE: THE GAME'S SCREEN PANEL");
+  snprintf(b, sizeof b, "LINES HEARD %lu  WITH VOICE %lu", (unsigned long)v.words, (unsigned long)v.voices);
+  text(1, 2, b);
   hrule(3, "HEARD ON THE RADIO");
   int row = 4;
   if (!v.nsaid) wrapText(1, 5, 48, 3, "NOTHING YET. ALL THE BASES' TOWERS TALK TO HER ON COMS; GLOVIA TOO. WHAT THEY SAY COMES HERE, AND ON THE SPEAKER.");
