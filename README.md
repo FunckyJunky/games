@@ -1141,13 +1141,24 @@ page, the code, LINK (kept in the page's localStorage `lv-link-code`).
   code), `/api/voyage/link/peek?code=` (what it holds). It keeps the newest state and map in memory, so a screen that
   connects gets them at once, and tells the page how many screens listen (`{t:"devs", n, zoom, w, h}`): the page streams
   only to n > 0. `ping` is answered with `pong` without waking it. The message format is at the top of the file.
+- REAL TIME (the game's setting): the page also sends `{t:"plan", rt, t0, kind, s:[...]}` (the next 12 h as the game will fly
+  her while it is closed) every 30 s and when it goes away, and maps of kind 1 (all the way) and 2 (where it ends) beside the
+  live one (kind 0). Plan, last state and maps are kept in the object's storage. The game gone (socket closed, or no state
+  for 12 s) and rt 1: an alarm every 3 s (20 s once she stands) sends the screens her state by the plan (`aw:1`, GLOVIA's
+  line and the clock with it) and the kept map she is on, the most detailed. Only while a screen listens.
+  `/peek?code=..&at=S` shows the away state S seconds into the plan. When the page goes away it also posts the plan as a
+  beacon to `/api/voyage/link/plan?code=` (game cookie), which the browser sends after the page is gone.
+- The board's speaker: the page sends `{t:"say", k, who, text, tm}` (a line heard on the radio: ground control or GLOVIA) and,
+  for a screen whose speaker is on (`{t:"spk", spk, vol}` from the board; `spk` in the page's `devs`), its voice as binary
+  `LVA1` pieces (16 kHz IMA ADPCM, half a second each). Both are passed on to the screens, not kept.
 - The page (voyage repo, web/realworld.js `link`): the state once a second (heading, speed, height, cells, gas, hull, wind,
   course + ETA, the run, GLOVIA and her to-do, bases and anomalies near enough), and the map: the world map's satellite tiles
   (its tile cache) drawn north up round the ship at the screen's zoom (4 / 10 / 25 / 60 m a pixel), grey, stretched
   (2nd-98th percentile, never more than 255/90), dithered (Atkinson), 1 bit, `LVM1` + 32 bytes of head. Sent again when she has
   flown a quarter of it, on a new zoom or a new screen, every 45 s, every 2.5 s while tiles are missing.
 - Test locally: a wrangler with only this object (a config with `VLINK_OPEN` set lets the game role in without the cookie),
-  the voyage repo's rwt/fakedev.mjs as the screen, rwt/linktest.js as the player.
+  the voyage repo's rwt/fakedev.mjs as the screen, rwt/linktest.js as the player, rwt/fakegame.mjs as a game that sends a
+  plan and closes.
 
 ## App mode
 

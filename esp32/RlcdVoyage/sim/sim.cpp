@@ -59,16 +59,43 @@ int main(int argc, char** argv) {
   }
   View v;
   v.s = &ship; v.m = &mapf; v.tr = &trail;
-  v.link = LK_UP; v.game = true; v.code = "K7Q4XM"; v.wifi = "HOMENET"; v.ip = "192.168.1.42"; v.ver = "1.0";
+  v.link = LK_UP; v.game = true; v.code = "K7Q4XM"; v.wifi = "HOMENET"; v.ip = "192.168.1.42"; v.ver = "1.1";
   v.rssi = -58; v.zoom = mapf.have ? mapf.zoom : 1; v.now = 1000; v.heapK = 212;
   drawScreen(v); save("live", true);
   save("live-dark", false);
   v.toast = " ZOOM 3: 6.6 KM ACROSS "; drawScreen(v); save("zoom", true); v.toast = "";
+  // the other screens (RIGHT button), and the radio with two lines heard
+  static Said said[3];
+  said[0].k = 1; strcpy(said[0].who, "SCHIPHOL GROUND"); strcpy(said[0].tm, "09:12");
+  strcpy(said[0].text, "AP-7, SCHIPHOL GROUND. RADAR CONTACT, 3 KILOMETRES WEST. CLEARED TO PAD TWO, WIND 240 AT 6.");
+  said[1].k = 0; strcpy(said[1].who, "GLOVIA"); strcpy(said[1].tm, "09:10");
+  strcpy(said[1].text, "TESTVELD IN SIGHT. I'LL TAKE HER DOWN ON THE PAD; THE CRATES ARE WAITING.");
+  v.said = said; v.nsaid = 2; v.spk = true; v.vol = 60; v.states = 1234; v.maps = 56;
+  static const char* NM[SCR_N] = {"map", "ship", "voyage", "near", "radio", "system"};
+  Ship keepNear = ship;
+  if (ship.npoi < 4) {                                    // (a few round her, for the NEAR screen)
+    const struct { float dx, dy; int k; const char* n; } P[] = {{1447 - 0, 947 - 0, 0, "TESTVELD"}, {-2300, 800, 2, "HARBOR AMSTERDAM"},
+      {2500, 900, 3, "R-17"}, {-3000, 1800, 4, "H-3"}, {600, -2400, 0, "SOESTERBERG"}, {-800, -600, 5, "X-2"}};
+    ship.npoi = 0;
+    for (auto& q : P) { Poi& o = ship.poi[ship.npoi++]; o.x = (float)(ship.x + q.dx); o.y = (float)(ship.y + q.dy); o.k = q.k; snprintf(o.name, sizeof o.name, "%s", q.n); }
+  }
+  for (int k = 1; k < SCR_N; k++) { v.scr = k; drawScreen(v); save(NM[k], true); }
+  ship = keepNear;
+  v.scr = SCR_MAP;
   v.info = true; drawScreen(v); save("info", true); v.info = false;
-  v.game = false; drawScreen(v); save("game-off", true); v.game = true;
+  v.game = false; drawScreen(v); save("game-off", true);
+  {                                                       // the game closed, REAL TIME: error.blue flies her on
+    Ship keep = ship;
+    ship.aw = true; ship.st = 0; ship.ap = 1;
+    strcpy(ship.doing, "GAME CLOSED. THE AUTOPILOT FLIES HER ON TO KOLN BONN, 12.4 KM.");
+    ship.ntodo = 0;
+    drawScreen(v); save("away", true);
+    ship = keep;
+  }
+  v.game = true;
   Ship none;
   v.s = &none; v.link = LK_UP; v.game = false; drawScreen(v); save("link", true);
   v.link = LK_NOWIFI; drawScreen(v); save("link-nowifi", true);
-  printf("drew live, live-dark, zoom, info, game-off, link, link-nowifi\n");
+  printf("drew live, live-dark, zoom, ship, voyage, near, radio, system, info, game-off, away, link, link-nowifi\n");
   return 0;
 }

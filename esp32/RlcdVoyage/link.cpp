@@ -7,6 +7,7 @@
 #include "link.h"
 #include "parse.h"
 #include "certs.h"
+#include "audio.h"
 
 LinkShared L;
 
@@ -63,7 +64,8 @@ static void setLink(int s) {
 
 static void sayHi() {
   char b[160];
-  snprintf(b, sizeof b, "{\"t\":\"hi\",\"hw\":\"s3-rlcd-4.2\",\"ver\":\"%s\",\"w\":%d,\"h\":%d,\"zoom\":%d}", L.ver, MAP_W, MAP_H, L.zoom);
+  snprintf(b, sizeof b, "{\"t\":\"hi\",\"hw\":\"s3-rlcd-4.2\",\"ver\":\"%s\",\"w\":%d,\"h\":%d,\"zoom\":%d,\"spk\":%d,\"vol\":%d}",
+           L.ver, MAP_W, MAP_H, L.zoom, audio::ok() ? 1 : 0, audio::vol());
   wsText(b);
 }
 
@@ -150,8 +152,18 @@ static bool readFrame() {
         tmp.at = millis();
         L.ship = tmp;
         trailAdd(L.trail, tmp.x, tmp.y);
-        L.game = true;
+        L.game = !tmp.aw;                                  // (aw: the game is closed, error.blue flies her on)
         L.states++;
+        L.dirty = true;
+        xSemaphoreGive(L.lock);
+      }
+    } else if (k == MSG_SAY) {
+      static Said tmp;
+      if (parseSay(rx, n, tmp)) {
+        xSemaphoreTake(L.lock, portMAX_DELAY);
+        for (int i = NSAID - 1; i > 0; i--) L.said[i] = L.said[i - 1];
+        L.said[0] = tmp;
+        if (L.nsaid < NSAID) L.nsaid++;
         L.dirty = true;
         xSemaphoreGive(L.lock);
       }
@@ -159,6 +171,9 @@ static bool readFrame() {
       int on = parseGameOn(rx, n);
       if (on >= 0) { xSemaphoreTake(L.lock, portMAX_DELAY); L.game = on; L.dirty = true; xSemaphoreGive(L.lock); }
     }
+  } else if (op == 2 && n >= 4 && !memcmp(rx, "LVA1", 4)) {
+    audio::feed((const uint8_t*)rx, n);          // what is said, for the speaker
+    L.sounds++;
   } else if (op == 2) {
     if (parseMapHead((const uint8_t*)rx, n, *mapIn)) {
       memcpy(mapIn->bits, rx + 32, mapIn->w * mapIn->h / 8);
@@ -218,6 +233,12 @@ static void netTask(void*) {
       L.sendZoom = false;
       char b[40];
       snprintf(b, sizeof b, "{\"t\":\"zoom\",\"z\":%d}", L.zoom);
+      ok = wsText(b);
+    }
+    if (ok && L.sendSpk) {
+      L.sendSpk = false;
+      char b[48];
+      snprintf(b, sizeof b, "{\"t\":\"spk\",\"spk\":%d,\"vol\":%d}", audio::ok() ? 1 : 0, audio::vol());
       ok = wsText(b);
     }
     if (ok && millis() - lastPing > 30000) { lastPing = millis(); ok = wsText("ping"); }

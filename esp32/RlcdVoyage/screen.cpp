@@ -1,5 +1,6 @@
 // VOYAGE.EXE's screens: the map (left, 264x300) with the ship, her trail, the course, the bases and anomalies;
-// the ship's state (right, 16 columns of the ERROR-DOS text grid); the link screen with the code; the info box.
+// the ship's state (right, 16 columns of the ERROR-DOS text grid); the link screen with the code; and the other
+// screens (RIGHT button): SHIP (compass, numbers), VOYAGE (course, run, GLOVIA, to-do), NEAR, RADIO, SYSTEM.
 // gfx: a set bit ("lit") is ink here (the screen is shown in PAPER mode: dark on light; KEY hold turns it round).
 #include <math.h>
 #include <stdio.h>
@@ -260,7 +261,8 @@ static void drawMap(const View& v) {
   north();
   scaleBar(p);
   char z[20];
-  snprintf(z, sizeof z, "Z%d %.1fKM", (m ? m->zoom : v.zoom) + 1, MAP_W * p.mpp / 1000);
+  if (m && m->kind == 1) snprintf(z, sizeof z, "THE WAY %.0fKM", MAP_W * p.mpp / 1000);
+  else snprintf(z, sizeof z, "%s%d %.1fKM", m && m->kind == 2 ? "END Z" : "Z", (m ? m->zoom : v.zoom) + 1, MAP_W * p.mpp / 1000);
   tiny(MAP_W - tinyW(z) - 4, MAP_H - 12, z, true, true);
 }
 
@@ -358,9 +360,10 @@ static void drawPanel(const View& v) {
     ptext(17, b, td->tag == 3 && (v.now / 600) % 2);
     if (td->prog >= 0) { int y = TOP + 17 * 16 + 14, w = (int)(PW * 8 * (td->prog > 1 ? 1 : td->prog)); fill(PC * 8, y, w, 2, true); }
   } else {
-    snprintf(b, sizeof b, "%-10s%s", s.tm, v.link == LK_UP && v.game ? "  LIVE" : "");
+    bool on = v.link == LK_UP && (v.game || s.aw);
+    snprintf(b, sizeof b, "%-10s%s", s.tm, !on ? "" : v.game ? "  LIVE" : "  AWAY");
     ptext(17, b);
-    if (v.link == LK_UP && v.game && (v.now / 500) % 2) fill((PC + 11) * 8 + 2, TOP + 17 * 16 + 5, 5, 5, true);
+    if (on && (v.now / (v.game ? 500 : 1500)) % 2) fill((PC + 11) * 8 + 2, TOP + 17 * 16 + 5, 5, 5, true);
   }
 }
 
@@ -390,41 +393,288 @@ static void drawLink(const View& v) {
   box(1, 13, 48, 15, false);
   text(3, 14, st);
   if ((v.now / 500) % 2 && v.link != LK_NOWIFI) cursor(3 + (int)strlen(st), 14);
-  text(1, 17, "KEY: ZOOM  HOLD KEY: DARK/LIGHT  BOOT: INFO");
+  char hb[52];
+  snprintf(hb, sizeof hb, "%s: SCREENS (SYSTEM, RADIO)  HOLD %s: DARK", v.swap ? "BOOT" : "KEY", v.swap ? "KEY" : "BOOT");
+  text(1, 17, hb);
 }
 
-static void drawInfo(const View& v) {
-  const int c0 = 5, r0 = 3, c1 = 44, r1 = 14;
-  for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) cell(c, r, ' ');
-  box(c0, r0, c1, r1, true);
-  boxShadow(c0, r0, c1, r1);
-  textCenter(c0, c1, r0, " SYSTEM INFO ", true);
-  char b[48];
-  snprintf(b, sizeof b, "VOYAGE.EXE %s  (C) error.blue", v.ver); text(c0 + 2, r0 + 2, b);
-  snprintf(b, sizeof b, "LINK CODE   %s", v.code); text(c0 + 2, r0 + 3, b);
-  snprintf(b, sizeof b, "WIFI        %.22s", v.wifi[0] ? v.wifi : "NONE"); text(c0 + 2, r0 + 4, b);
-  snprintf(b, sizeof b, "IP          %s  %d DBM", v.ip[0] ? v.ip : "-", v.rssi); text(c0 + 2, r0 + 5, b);
+// ---------------------------------------------------------------- the other screens (RIGHT: the next one)
+
+static const char* rightName(const View& v) { return v.swap ? "BOOT" : "KEY"; }
+static const char* leftName(const View& v) { return v.swap ? "KEY" : "BOOT"; }
+
+// text wrapped at spaces into width columns, at most rows rows; > at the end if it goes on
+static int wrapText(int col, int row, int width, int rows, const char* s, bool inv = false) {
+  const char* p = s;
+  int r = 0;
+  for (; r < rows && *p; r++) {
+    while (*p == ' ') p++;
+    char b[52] = "";
+    int n = (int)strlen(p);
+    if (n > width) { n = width; while (n > 0 && p[n] != ' ') n--; if (n == 0) n = width; }
+    memcpy(b, p, n); b[n] = 0;
+    if (r == rows - 1 && (int)strlen(p) > n) { if (n >= width) n = width - 1; b[n] = '>'; b[n + 1] = 0; }
+    text(col, row + r, b, inv);
+    p += n;
+  }
+  return r;
+}
+
+// the top bar: the screens, this one marked; the game's state on the right
+static void pageTop(const View& v) {
+  clear(false);
+  bar(0, true);
+  static const char* N[SCR_N] = {"MAP", "SHIP", "VOYAGE", "NEAR", "RADIO", "SYSTEM"};
+  int c = 1;
+  for (int i = 0; i < SCR_N; i++) {
+    char b[12];
+    snprintf(b, sizeof b, " %s ", N[i]);
+    text(c, 0, b, i != v.scr);
+    c += (int)strlen(b);
+  }
+  const Ship* s = v.s;
+  const char* st = v.link != LK_UP ? "OFFLINE" : v.game ? "LIVE" : s && s->have && s->aw ? "AWAY" : "GAME OFF";
+  textRight(48, 0, st, true);
+}
+static void pageFoot(const View& v, const char* left) {
+  char b[52];
+  snprintf(b, sizeof b, "%s: NEXT SCREEN   %s: %s", rightName(v), leftName(v), left);
+  bar(17, true);
+  text(1, 17, b, true);
+}
+static void hrule(int row, const char* title, const char* right = "") {
+  for (int c = 0; c < COLS; c++) cell(c, row, 0xC4);
+  if (title[0]) { char b[48]; snprintf(b, sizeof b, " %s ", title); text(2, row, b); }
+  if (right[0]) { char b[48]; snprintf(b, sizeof b, " %s ", right); textRight(47, row, b); }
+}
+// a wide bar: label, frame, fill, the number; x in cells
+static void wbar(int col, int row, int cols, const char* labl, int pct, bool flag) {
+  char b[12];
+  snprintf(b, sizeof b, "%-5s", labl);
+  text(col, row, b);
+  if (flag) cell(col + 5, row, '+');
+  snprintf(b, sizeof b, "%3d%%", pct < 0 ? 0 : pct > 999 ? 999 : pct);
+  text(col + cols - 4, row, b);
+  int x0 = (col + 6) * 8, y0 = TOP + row * 16 + 3, w = (cols - 11) * 8, h = 10;
+  fill(x0, y0, w, h, true);
+  fill(x0 + 1, y0 + 1, w - 2, h - 2, false);
+  int f = (w - 4) * (pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100;
+  fill(x0 + 2, y0 + 2, f, h - 4, true);
+  if (pct < 15 && pct >= 0) for (int x = x0 + 2 + f; x < x0 + w - 2; x += 3) fill(x, y0 + 2, 1, h - 4, true);
+}
+static const char* compassPt(int deg) {
+  static const char* P[16] = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+  return P[(((deg % 360) + 360) % 360 * 16 + 180) / 360 % 16];
+}
+static void fmtDist(char* d, size_t n, double m) {
+  if (m >= 10000) snprintf(d, n, "%.0fKM", m / 1000); else if (m >= 1000) snprintf(d, n, "%.1fKM", m / 1000); else snprintf(d, n, "%dM", (int)m);
+}
+static void fmtEta(char* e, size_t n, int eta) {
+  if (eta < 0) snprintf(e, n, "-");
+  else if (eta >= 3600) snprintf(e, n, "%dH%02d", eta / 3600, eta / 60 % 60);
+  else snprintf(e, n, "%d MIN", (eta + 59) / 60);
+}
+// a dart at (cx, cy), pointing deg (0 = up = north), r long
+static void dart(float cx, float cy, int deg, float r, bool ink) {
+  float a = deg * 0.0174533f, sx = sinf(a), cy_ = -cosf(a);
+  float tx = cx + sx * r, ty = cy + cy_ * r;
+  float bx = cx - sx * r * 0.55f, by = cy - cy_ * r * 0.55f;
+  float lx = cx - sx * r * 0.85f - cy_ * r * 0.5f, ly = cy - cy_ * r * 0.85f + sx * r * 0.5f;
+  float rx = cx - sx * r * 0.85f + cy_ * r * 0.5f, ry = cy - cy_ * r * 0.85f - sx * r * 0.5f;
+  tri(tx, ty, lx, ly, bx, by, ink);
+  tri(tx, ty, rx, ry, bx, by, ink);
+}
+
+static void drawShip(const View& v) {
+  const Ship& s = *v.s;
+  char b[64];
+  pageTop(v);
+  // the compass: north up, her heading as a dart, the wind blowing in from its side
+  const int cx = 84, cy = TOP + 16 + 128, R = 74;
+  ring(cx, cy, R, true); ring(cx, cy, R - 1, true);
+  for (int d = 0; d < 360; d += 10) {
+    float a = d * 0.0174533f; int len = d % 90 == 0 ? 10 : d % 30 == 0 ? 6 : 3;
+    for (int k = 0; k < len; k++) mdot(cx + (int)lroundf(sinf(a) * (R - 2 - k)), cy - (int)lroundf(cosf(a) * (R - 2 - k)), true);
+  }
+  tiny(cx - 3, cy - R + 13, "N", true, false); tiny(cx + R - 20, cy - 4, "E", true, false);
+  tiny(cx - 3, cy + R - 21, "S", true, false); tiny(cx - R + 14, cy - 4, "W", true, false);
+  dart(cx, cy, s.hdg, 40, true);
+  if (s.wkn > 0) {                                   // the wind: an arrow from where it comes
+    float a = s.wfrom * 0.0174533f;
+    int x0 = cx + (int)(sinf(a) * (R + 12)), y0 = cy - (int)(cosf(a) * (R + 12)), x1 = cx + (int)(sinf(a) * (R - 16)), y1 = cy - (int)(cosf(a) * (R - 16));
+    line(x0, y0, x1, y1, 2, true, 3);
+    dart((float)x1, (float)y1, (s.wfrom + 180) % 360, 7, true);
+  }
+  snprintf(b, sizeof b, "HDG %03d\xF8 %s", (s.hdg % 360 + 360) % 360, compassPt(s.hdg));
+  text(3, 16, b);
+  // the numbers
+  const int C = 22;
+  text(C, 1, "SPEED");
+  snprintf(b, sizeof b, "%d", s.spd); big(C * 8, TOP + 2 * 16, b, 3, true);
+  text(C + (int)strlen(b) * 3 + 1, 3, "KM/H");
+  if (s.st == 2) { text(C, 5, "MOORED AT"); snprintf(b, sizeof b, "%.26s", s.base[0] ? s.base : "THE BASE"); text(C, 6, b); }
+  else if (s.st == 1) { text(C, 5, "ON HER GEAR"); big(C * 8, TOP + 6 * 16, "LANDED", 2, true); }
+  else {
+    text(C, 5, "OVER THE GROUND");
+    snprintf(b, sizeof b, "%d", s.agl); big(C * 8, TOP + 6 * 16, b, 3, true);
+    int w = (int)strlen(b) * 3;
+    text(C + w + 1, 7, "M");
+    if (s.vs > 0.2f || s.vs < -0.2f) { snprintf(b, sizeof b, "%c%.1f M/S", s.vs > 0 ? 0x18 : 0x19, fabsf(s.vs)); text(C + w + 3, 7, b); }
+  }
+  wbar(C, 9, 27, "CELLS", s.cells, s.chg && (v.now / 500) % 2);
+  wbar(C, 10, 27, "GAS", s.gas, false);
+  wbar(C, 11, 27, s.leaks ? "HULL!" : "HULL", s.hull, false);
+  snprintf(b, sizeof b, "%s  %s%s", !s.pwr ? "POWER OFF" : "POWER ON", s.ap ? "AUTOPILOT" : "BY HAND", s.chg ? "  CHARGING" : "");
+  text(C, 12, b);
+  snprintf(b, sizeof b, "WIND %03d\xF8 %d KN  %.12s", s.wfrom % 360, s.wkn, s.wx[0] ? s.wx : "");
+  text(C, 13, b);
+  if (s.leaks) { snprintf(b, sizeof b, "%d LEAK%s IN THE HULL", s.leaks, s.leaks > 1 ? "S" : ""); text(C, 14, b, (v.now / 600) % 2); }
+  snprintf(b, sizeof b, "%.5f%c %.5f%c", fabs(s.lat), s.lat >= 0 ? 'N' : 'S', fabs(s.lon), s.lon >= 0 ? 'E' : 'W');
+  text(C, 15, b);
+  snprintf(b, sizeof b, "GAME TIME %s", s.tm);
+  text(C, 16, b);
+  pageFoot(v, "THE MAP");
+}
+
+static void drawVoyage(const View& v) {
+  const Ship& s = *v.s;
+  char b[64];
+  pageTop(v);
+  hrule(1, "COURSE");
+  if (s.crs) {
+    big(16, TOP + 2 * 16, s.cname, 2, true);
+    char d[16], e[16];
+    fmtDist(d, sizeof d, s.cdist); fmtEta(e, sizeof e, s.eta);
+    int brg = (int)lround(atan2(s.cx - s.x, s.cy - s.y) * 57.29578);
+    brg = (brg + 360) % 360;
+    snprintf(b, sizeof b, "%s TO GO   ETA %s   BEARING %03d\xF8 %s", d, e, brg, compassPt(brg));
+    text(2, 4, b);
+  } else text(2, 2, "NO COURSE SET");
+  hrule(5, s.rk[0] ? s.rk : "RUN");
+  wrapText(2, 6, 46, 1, s.run[0] ? s.run : "NO RUN ON");
+  hrule(7, "GLOVIA", !s.gl ? "" : !s.gon ? "OFF" : s.gheld ? "HOLDING" : "ON");
+  wrapText(2, 8, 46, 3, s.gl ? s.doing : "-");
+  hrule(11, "TO DO");
+  static const char* TAG[4] = {"", "DOING", "TO DO", "YOU"};
+  if (!s.ntodo) text(2, 12, "NOTHING WAITING");
+  for (int i = 0; i < s.ntodo && i < 3; i++) {
+    const Todo& t = s.todo[i];
+    snprintf(b, sizeof b, "%-5s %.23s", TAG[t.tag & 3], t.text);
+    text(2, 12 + i, b, t.tag == 3 && (v.now / 600) % 2);
+    if (t.prog >= 0) {
+      int x0 = 33 * 8, y0 = TOP + (12 + i) * 16 + 4, w = 15 * 8, h = 8, f = (int)((w - 4) * (t.prog > 1 ? 1 : t.prog));
+      fill(x0, y0, w, h, true); fill(x0 + 1, y0 + 1, w - 2, h - 2, false); fill(x0 + 2, y0 + 2, f, h - 4, true);
+    }
+  }
+  if (s.gt) { snprintf(b, sizeof b, "EXPEDITION: %.30s", s.gtname); text(2, 15, b); }
+  snprintf(b, sizeof b, "%s%s", s.tm, s.aw ? "   THE GAME IS CLOSED: SHE FLIES ON" : "");
+  if (s.st == 2 && !s.aw) snprintf(b, sizeof b, "%s   AT %.30s", s.tm, s.base);
+  text(2, 16, b);
+  pageFoot(v, "THE MAP");
+}
+
+static void drawNear(const View& v) {
+  const Ship& s = *v.s;
+  char b[64];
+  pageTop(v);
+  text(1, 1, "KIND       NAME                DISTANCE  WAY");
+  for (int c = 1; c < 49; c++) cell(c, 2, 0xC4);
+  static const char* K[6] = {"AIRPORT", "HER BASE", "HARBOR", "ANOMALY", "CATALOGUED", "LOOKED AT"};
+  // nearest first, from where she is now
+  int ord[NPOI], n = s.npoi < NPOI ? s.npoi : NPOI;
+  double dist[NPOI];
+  for (int i = 0; i < n; i++) { ord[i] = i; dist[i] = hypot(s.poi[i].x - s.x, s.poi[i].y - s.y); }
+  for (int i = 1; i < n; i++) { int k = ord[i], j = i - 1; while (j >= 0 && dist[ord[j]] > dist[k]) { ord[j + 1] = ord[j]; j--; } ord[j + 1] = k; }
+  if (!n) wrapText(1, 4, 48, 3, "NOTHING NEAR ENOUGH. THE GAME SENDS THE BASES AND ANOMALIES ROUND HER (MORE AT A WIDER ZOOM).");
+  for (int r = 0; r < n && r < 14; r++) {
+    const Poi& q = s.poi[ord[r]];
+    char d[16];
+    fmtDist(d, sizeof d, dist[ord[r]]);
+    int brg = ((int)lround(atan2(q.x - s.x, q.y - s.y) * 57.29578) + 360) % 360;
+    snprintf(b, sizeof b, "%-10.10s %-19.19s %8s  %03d %s", K[q.k < 6 ? q.k : 0], q.name, d, brg, compassPt(brg));
+    text(1, 3 + r, b, q.k == 1);
+  }
+  pageFoot(v, "THE MAP");
+}
+
+static void drawRadio(const View& v) {
+  char b[64];
+  pageTop(v);
+  if (!v.spk) text(1, 1, "NO SPEAKER: THE CODEC DID NOT ANSWER");
+  else {
+    text(1, 1, "SPEAKER");
+    int x0 = 10 * 8, y0 = TOP + 16 + 3, w = 20 * 8, h = 10;
+    fill(x0, y0, w, h, true); fill(x0 + 1, y0 + 1, w - 2, h - 2, false); fill(x0 + 2, y0 + 2, (w - 4) * v.vol / 100, h - 4, true);
+    snprintf(b, sizeof b, v.vol ? "VOLUME %d" : "OFF", v.vol);
+    text(32, 1, b);
+    if (v.talking && (v.now / 300) % 2) text(44, 1, "\x0E SAYS", true);
+  }
+  text(1, 2, "WHAT COMES HERE: THE GAME'S SCREEN PANEL");
+  hrule(3, "HEARD ON THE RADIO");
+  int row = 4;
+  if (!v.nsaid) wrapText(1, 5, 48, 3, "NOTHING YET. ALL THE BASES' TOWERS TALK TO HER ON COMS; GLOVIA TOO. WHAT THEY SAY COMES HERE, AND ON THE SPEAKER.");
+  for (int i = 0; i < v.nsaid && row < 16; i++) {
+    const Said& q = v.said[i];
+    snprintf(b, sizeof b, " %s %.30s ", q.tm[0] ? q.tm : "--:--", q.who[0] ? q.who : q.k ? "GROUND CONTROL" : "GLOVIA");
+    text(1, row, b, true);
+    row++;
+    row += wrapText(2, row, 47, row + 2 <= 16 ? 2 : 1, q.text);
+  }
+  pageFoot(v, v.spk ? "LOUDER / OFF" : "THE MAP");
+}
+
+static void drawSystem(const View& v) {
+  char b[64];
+  pageTop(v);
+  int r = 2;
+  snprintf(b, sizeof b, "VOYAGE.EXE %s  (C) error.blue", v.ver); text(2, r++, b);
+  r++;
+  snprintf(b, sizeof b, "LINK CODE    %s", v.code); text(2, r, b);
+  big(26 * 8, TOP + r * 16 - 4, v.code, 2, true);
+  r += 2;
+  snprintf(b, sizeof b, "WIFI         %.30s", v.wifi[0] ? v.wifi : "NONE"); text(2, r++, b);
+  snprintf(b, sizeof b, "IP           %s  %d DBM", v.ip[0] ? v.ip : "-", v.rssi); text(2, r++, b);
   static const char* L[4] = {"NO WIFI", "JOINING WIFI", "CONNECTING", "CONNECTED"};
-  snprintf(b, sizeof b, "error.blue  %s", L[v.link & 3]); text(c0 + 2, r0 + 6, b);
-  snprintf(b, sizeof b, "GAME        %s", v.game ? "STREAMING" : "NOT THERE"); text(c0 + 2, r0 + 7, b);
-  if (v.m && v.m->have) snprintf(b, sizeof b, "MAP         #%u  %.1f KM  %lus AGO", v.m->seq, MAP_W * v.m->mpp / 1000, (unsigned long)((v.now - v.m->at) / 1000));
-  else snprintf(b, sizeof b, "MAP         NONE YET");
-  text(c0 + 2, r0 + 8, b);
-  snprintf(b, sizeof b, "MEMORY      %luK FREE", (unsigned long)v.heapK); text(c0 + 2, r0 + 9, b);
-  text(c0 + 2, r1 - 1, "BOOT: CLOSE   HOLD BOOT 3 S: NEW CODE");
+  snprintf(b, sizeof b, "error.blue   %s", L[v.link & 3]); text(2, r++, b);
+  snprintf(b, sizeof b, "GAME         %s", v.game ? "STREAMING" : v.s && v.s->have && v.s->aw ? "CLOSED: error.blue FLIES HER ON" : "NOT THERE"); text(2, r++, b);
+  if (v.m && v.m->have) snprintf(b, sizeof b, "MAP          #%u  %.1f KM  %lus AGO", v.m->seq, MAP_W * v.m->mpp / 1000, (unsigned long)((v.now - v.m->at) / 1000));
+  else snprintf(b, sizeof b, "MAP          NONE YET");
+  text(2, r++, b);
+  snprintf(b, sizeof b, "RECEIVED     %lu STATES  %lu MAPS", (unsigned long)v.states, (unsigned long)v.maps); text(2, r++, b);
+  snprintf(b, sizeof b, "SPEAKER      %s", !v.spk ? "NOT FOUND" : v.vol ? "ON" : "OFF"); text(2, r, b);
+  if (v.spk && v.vol) { snprintf(b, sizeof b, "VOLUME %d", v.vol); text(26, r, b); }
+  r++;
+  snprintf(b, sizeof b, "MEMORY       %luK FREE", (unsigned long)v.heapK); text(2, r++, b);
+  r++;
+  snprintf(b, sizeof b, "%s: NEXT SCREEN  HOLD: THE MAP", rightName(v)); text(2, r++, b);
+  snprintf(b, sizeof b, "%s: ZOOM/VOLUME  HOLD 1S: DARK, 3S: NEW CODE", leftName(v)); text(2, r++, b);
+  text(2, r++, "BOTH HELD 2 S: SWAP THEM");
+  pageFoot(v, "THE MAP");
 }
 
 void drawScreen(const View& v) {
-  if (!v.s || !v.s->have) { drawLink(v); if (v.info) drawInfo(v); return; }
-  drawMap(v);
-  drawPanel(v);
-  if (!v.game || v.link != LK_UP) {                      // the last picture, and why it stands still
-    const char* t = v.link != LK_UP ? " NO CONNECTION " : " GAME OFF: LAST SEEN ";
-    char b[40];
-    snprintf(b, sizeof b, "%s%s ", t, v.link != LK_UP ? "" : v.s->tm);
-    tiny(MAP_W / 2 - tinyW(b) / 2, 4, b, false, true);
-    for (int i = 0; i < tinyW(b) + 3; i++) { mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 3, true); mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 13, true); }
+  bool have = v.s && v.s->have;
+  if (v.scr == SCR_SYSTEM) drawSystem(v);
+  else if (v.scr == SCR_RADIO) drawRadio(v);
+  else if (!have) drawLink(v);
+  else if (v.scr == SCR_SHIP) drawShip(v);
+  else if (v.scr == SCR_VOYAGE) drawVoyage(v);
+  else if (v.scr == SCR_NEAR) drawNear(v);
+  else {
+    drawMap(v);
+    drawPanel(v);
+    if (!v.game || v.link != LK_UP) {                    // the last picture, and why it stands still (or who flies her)
+      const Ship& s = *v.s;
+      bool away = v.link == LK_UP && s.aw;
+      const char* t = v.link != LK_UP ? " NO CONNECTION " : !away ? " GAME OFF: LAST SEEN " : s.st || s.spd < 2 ? " GAME CLOSED: SHE WAITS " : " GAME CLOSED: SHE FLIES ON ";
+      char b[40];
+      snprintf(b, sizeof b, "%s%s", t, v.link != LK_UP || away ? "" : v.s->tm);
+      if (!away && v.link == LK_UP) strncat(b, " ", sizeof b - strlen(b) - 1);
+      tiny(MAP_W / 2 - tinyW(b) / 2, 4, b, false, true);
+      for (int i = 0; i < tinyW(b) + 3; i++) { mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 3, true); mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 13, true); }
+    }
+    if (v.toast && v.toast[0]) tiny(MAP_W / 2 - tinyW(v.toast) / 2, MAP_H - 28, v.toast, false, true);
+    return;
   }
-  if (v.toast && v.toast[0]) tiny(MAP_W / 2 - tinyW(v.toast) / 2, MAP_H - 28, v.toast, false, true);
-  if (v.info) drawInfo(v);
+  if (v.toast && v.toast[0]) tiny(W / 2 - tinyW(v.toast) / 2, H - 40, v.toast, false, true, false);
 }

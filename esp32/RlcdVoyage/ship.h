@@ -20,6 +20,7 @@ struct Ship {
   int hdg = 0, spd = 0, agl = 0;    // degrees, km/h, m over the ground
   float vs = 0;                     // m/s up
   int st = 0, ap = 0;               // 0 flying, 1 landed, 2 moored at a base; autopilot on
+  bool aw = false;                  // the game is closed (REAL TIME): error.blue flies her on by the game's plan
   int cells = 0, gas = 0, hull = 0, chg = 0, leaks = 0, pwr = 1;
   int wfrom = 0, wkn = 0;
   char wx[14] = "";
@@ -37,7 +38,7 @@ struct Ship {
 
 struct MapFrame {
   bool have = false;
-  int w = 0, h = 0, zoom = 1;
+  int w = 0, h = 0, zoom = 1, kind = 0;   // kind 0 round her now, 1 all the way still to go, 2 where it ends
   uint16_t seq = 0;
   double cx = 0, cy = 0;            // its middle (world metres)
   float mpp = 10;                   // metres a pixel
@@ -46,6 +47,13 @@ struct MapFrame {
 };
 
 struct Trail { double x[TRAIL_N], y[TRAIL_N]; int n = 0, head = 0; };
+
+// what was said on the radio: ground control (a base on COMS) or GLOVIA, as the game sends it ({t:"say"})
+constexpr int NSAID = 8;
+struct Said { uint8_t k = 0; char who[24] = ""; char text[164] = ""; char tm[8] = ""; };   // k: 0 GLOVIA, 1 ground control
+
+// the screens, RIGHT button: the next one
+enum { SCR_MAP, SCR_SHIP, SCR_VOYAGE, SCR_NEAR, SCR_RADIO, SCR_SYSTEM, SCR_N };
 void trailAdd(Trail& t, double x, double y);
 
 // the link to error.blue: 0 no WiFi saved, 1 joining the WiFi, 2 connecting to error.blue, 3 connected
@@ -63,7 +71,15 @@ struct View {
   const char* ver = "";
   int rssi = 0;
   int zoom = 1;
-  bool info = false;                // BOOT: the info box
+  bool info = false;                // (1.0: BOOT's info box; now the SYSTEM screen)
+  int scr = SCR_MAP;                // which screen
+  const Said* said = nullptr;       // the radio, newest first
+  int nsaid = 0;
+  bool spk = false;                 // a speaker (the codec answered)
+  int vol = 0;                      // its volume, 0 = off
+  bool talking = false;             // it is saying something now
+  bool swap = false;                // BOOT is the RIGHT button (not KEY)
+  uint32_t states = 0, maps = 0;
   const char* toast = "";           // a line for a moment (ZOOM 2...)
   uint32_t now = 0;                 // millis()
   uint32_t heapK = 0;

@@ -14,7 +14,32 @@ A screen at home for **Leviathan Voyage's Real World** (error.blue/voyage/realwo
   OFF / HOLD) and what she is doing, and at the bottom what is yours to do (blinking), else what is under way with a bar
   (loading 2 of 3...), else the game's day and time and LIVE.
 
-The game paused or closed: the last picture stays, with GAME OFF: LAST SEEN. No state yet: the link screen with the code.
+**The game closed with REAL TIME on** (the game's SETTINGS > WORLD AND SHIP): she flies on, and so does the screen. The game
+leaves error.blue its plan for the next 12 hours (the same sums it uses itself when it opens again) and two maps for it;
+error.blue then sends her state by it every 3 s (20 s once she stands): GAME CLOSED: SHE FLIES ON (or SHE WAITS) over the
+map, AWAY at the bottom, her place, heading, speed, height, cells and gas, the course's distance and ETA, the game's clock;
+the map changes to the overview (THE WAY n KM) or where it ends (END Z2) as she flies off the one shown. Zoom waits for the
+game. REAL TIME off, or the game paused: the last picture stays, with GAME OFF: LAST SEEN. No state yet: the link screen.
+
+## The screens (KEY: the next one)
+
+- **MAP**: the map and the state panel, above.
+- **SHIP**: a compass (north up) with her heading as a dart and the wind blowing in from its side; speed and height over the
+  ground in big figures (or LANDED / MOORED AT), the climb, cells, gas and hull as wide bars, power, autopilot, charging, wind and
+  weather, leaks, her position (latitude, longitude), the game's time.
+- **VOYAGE**: the course in big letters, how far, ETA and its bearing; the run and what it is at; GLOVIA (ON / OFF / HOLDING)
+  and what she is doing; the to-do list with bars; GLOVIA's expedition.
+- **NEAR**: the bases, the harbor and the anomalies round her, nearest first: kind, name, distance, bearing (her base marked).
+- **RADIO**: the speaker (volume bar, SAYS while it talks) and what was heard on the radio, newest first: the time, who
+  (a base's tower, GLOVIA), what they said. BOOT here: the volume (20, 40 ... 100, off; a beep at the new volume).
+- **SYSTEM**: version, link code (big), WiFi, IP, signal, error.blue, the game, the map, what came in, the speaker, memory, the
+  buttons.
+
+The words come to RADIO always; the voices when the speaker is on and the game's SCREEN panel sends them (Ground control
+On/Off, GLOVIA On/Off, Radio sound or Clean, Here too or Screen only). The game renders each line at 16 kHz through the same
+radio as its own (narrow, a little driven, static and squelch for ground control) and sends it as IMA ADPCM in half-second
+pieces; the board plays them as they come (audio.cpp: a 40 s ring in PSRAM, the ES8311 through Waveshare's codec code in
+src/ExternLib, the amplifier on GPIO 46). No speaker on the SPK port: it still works, silently.
 
 ## Linking
 
@@ -26,36 +51,46 @@ The game paused or closed: the last picture stays, with GAME OFF: LAST SEEN. No 
 
 ## Buttons
 
-- **KEY** click: zoom, 4 steps (4, 10, 25, 60 m a pixel: 1.1, 2.6, 6.6, 16 km across). The game sends the new map at once.
-- **KEY** hold: dark (light on dark) or light (dark on light, the default).
-- **BOOT** click: SYSTEM INFO (version, code, WiFi, IP, signal, error.blue, the game, the map, memory); closes by itself.
-- **BOOT** hold 3 s: a new link code (the old one stops working; the game needs the new one).
+KEY is the **right** button (the next screen) and BOOT the **left** one. If they are the other way round on your board (or as it
+stands), hold both for 2 s to swap them (kept), or SWAP on error.blue/rlcd.
+
+- **KEY** (right) click: the next screen. Hold: back to the map.
+- **BOOT** (left) click: on MAP zoom, 4 steps (4, 10, 25, 60 m a pixel: 1.1, 2.6, 6.6, 16 km across; the game sends the new map
+  at once); on RADIO the volume; elsewhere back to the map.
+- **BOOT** hold 1 s (let go before 2.5 s): dark (light on dark) or light (dark on light, the default).
+- **BOOT** hold 3 s: a new link code (the old one stops working; the game needs the new one). It counts down from 1 s.
 
 ## USB (115200 baud, one command a line)
 
 `HELLO` · `WIFI <name><TAB><password>` (answers `WIFI: saved <name>`) · `WIFI OFF` · `CODE` (`CODE: K7Q4XM`) · `NEWCODE` ·
-`ZOOM <0-3>` · `DARK <0|1>` · `INFO` (`INFO: ...`: link state, game, states and maps received, heap).
+`ZOOM <0-3>` · `DARK <0|1>` · `SCREEN <0-5>` · `VOL <0-100>` (`VOL: 60`; 0 = off) · `SWAP <0|1>` · `INFO` (`INFO: ...`: link
+state, game, states, maps and sounds received, zoom, screen, speaker, volume, swap, heap).
 
 ## How it talks
 
 WebSocket `wss://error.blue/api/voyage/link/ws?role=dev&code=XXXXXX` (src/voyage_link.js: one Durable Object per code). It says
 `{t:"hi", hw:"s3-rlcd-4.2", ver, w:264, h:300, zoom}`, `{t:"zoom", z}` on KEY, `ping` every 30 s (the object answers `pong`
-without waking). It gets `{t:"game", on}`, the state `{t:"s", ...}` (JSON, about 0.5 KB) and the map (binary `LVM1`: 32 bytes
-of head (size, seq, zoom, middle in the game's world metres, metres a pixel), then the rows, 1 = dark). The format is at the
+without waking). It also says `{t:"spk", spk, vol}` when the volume changes (and spk, vol in hi): the game sends voices only to a screen
+whose speaker is on. It gets `{t:"game", on}`, `{t:"say", k, who, text, tm}` (a line heard on the radio), binary `LVA1` (its
+voice), the state `{t:"s", ...}` (JSON, about 0.5 KB) and the map (binary `LVM1`: 32 bytes
+of head (size, seq, zoom + 256 x kind, middle in the game's world metres, metres a pixel), then the rows, 1 = dark). States
+with `aw:1` come from error.blue itself: the game is closed and it flies her on by the game's plan. The format is at the
 top of src/voyage_link.js. The network runs on its own task (core 0); the screen never waits for it.
 
 ## Files
 
 ```
 RlcdVoyage.ino  setup() / loop() -> app.cpp (no functions of its own: no Arduino prototype guessing)
-app.cpp/.h      buttons, USB commands, the link code, drawing; the version (VOYAGE_VERSION in app.h)
+app.cpp/.h      buttons, screens, USB commands, the link code, volume, drawing; the version (VOYAGE_VERSION in app.h)
+audio.cpp/.h    the speaker: ADPCM in, a ring in PSRAM, a task feeding the codec (src/ExternLib: Waveshare's codec code)
 link.cpp/.h     WiFi, the TLS WebSocket to error.blue, what the screen side and the network share (LinkShared L)
 parse.cpp/.h    the game's messages into Ship / MapFrame (ArduinoJson 7; no Arduino code)
 ship.h          Ship, MapFrame, Trail, View: what is drawn
-screen.cpp      the screens (no Arduino code): map, panel, link screen, info box
+screen.cpp      the screens (no Arduino code): map + panel, SHIP, VOYAGE, NEAR, RADIO, SYSTEM, the link screen
 gfx.cpp/.h      1-bit framebuffer + ERROR-DOS text grid, rlcd.cpp/.h the ST7305 (both from RlcdClock), font8x8.h
 certs.h         root certificates for error.blue (from HomeFront)
 sim/            the screens on a PC from a recorded stream (sim/data: one from the game): ./build.sh data -> sim/out/*.png
+                (live, ship, voyage, near, radio, system, away, game-off, link ...)
 voyage-shot.png its picture on error.blue/rlcd
 ```
 

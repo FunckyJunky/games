@@ -13,7 +13,7 @@ struct LinkShared {
   char ssid[40] = "", pass[72] = "";
   char code[8] = "";
   const char* ver = "";
-  volatile bool newWifi = false, newCode = false, sendZoom = false;
+  volatile bool newWifi = false, newCode = false, sendZoom = false, sendSpk = false;
   volatile int zoom = 1;
   // set by the network task (under lock)
   volatile int link = LK_NOWIFI;
@@ -23,7 +23,8 @@ struct LinkShared {
   Ship ship;
   MapFrame* map = nullptr;
   Trail trail;
-  uint32_t states = 0, maps = 0;
+  uint32_t states = 0, maps = 0, sounds = 0;
+  Said said[NSAID]; int nsaid = 0;                 // the radio, newest first
 };
 extern LinkShared L;
 

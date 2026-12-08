@@ -14,6 +14,7 @@ int parseKind(const char* s, size_t n) {
   // {"t":"s"... or {"t":"game"...: a look at the start is enough (the page writes t first)
   if (n > 8 && !strncmp(s, "{\"t\":\"s\"", 8)) return MSG_STATE;
   if (n > 11 && !strncmp(s, "{\"t\":\"game\"", 11)) return MSG_GAME;
+  if (n > 10 && !strncmp(s, "{\"t\":\"say\"", 10)) return MSG_SAY;
   return MSG_OTHER;
 }
 
@@ -29,7 +30,7 @@ bool parseState(const char* s, size_t n, Ship& o) {
   if (strcmp(d["t"] | "", "s")) return false;
   o.x = d["x"] | 0.0; o.y = d["y"] | 0.0;
   o.hdg = d["h"] | 0; o.spd = d["v"] | 0; o.agl = d["a"] | 0; o.vs = d["vs"] | 0.0f;
-  o.st = d["st"] | 0; o.ap = d["ap"] | 0;
+  o.st = d["st"] | 0; o.ap = d["ap"] | 0; o.aw = (d["aw"] | 0) != 0;
   o.cells = d["c"] | 0; o.gas = d["g"] | 0; o.hull = d["hl"] | 0; o.chg = d["ch"] | 0; o.leaks = d["lk"] | 0; o.pwr = d["pw"] | 1;
   o.wfrom = d["w"][0] | 0; o.wkn = d["w"][1] | 0;
   str(o.wx, sizeof o.wx, d["wx"]);
@@ -67,13 +68,23 @@ bool parseState(const char* s, size_t n, Ship& o) {
   return true;
 }
 
+bool parseSay(const char* s, size_t n, Said& o) {
+  JsonDocument d;
+  if (deserializeJson(d, s, n)) return false;
+  o.k = d["k"] | 0;
+  str(o.who, sizeof o.who, d["who"]);
+  str(o.text, sizeof o.text, d["text"]);
+  str(o.tm, sizeof o.tm, d["tm"]);
+  return o.text[0] != 0;
+}
+
 static uint16_t u16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
 
 bool parseMapHead(const uint8_t* d, size_t n, MapFrame& o) {
   if (n < 32 || memcmp(d, "LVM1", 4)) return false;
   int w = u16(d + 4), h = u16(d + 6);
   if (w < 8 || h < 8 || w > 400 || h > 300 || (w & 7) || n < 32 + (size_t)w * h / 8) return false;
-  o.w = w; o.h = h; o.seq = u16(d + 8); o.zoom = u16(d + 10) & 3;
+  o.w = w; o.h = h; o.seq = u16(d + 8); o.zoom = u16(d + 10) & 3; o.kind = (u16(d + 10) >> 8) & 3;
   memcpy(&o.cx, d + 12, 8); memcpy(&o.cy, d + 20, 8); memcpy(&o.mpp, d + 28, 4);   // (little-endian, as the ESP32)
   if (!(o.mpp > 0.1f && o.mpp < 10000)) return false;
   return true;

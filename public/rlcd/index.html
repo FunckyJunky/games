@@ -169,6 +169,12 @@
     <div class="row"><button id="vyWifi">SEND WIFI</button><button class="ghost" id="vyCode">SHOW CODE</button><button class="ghost" id="vyNew">NEW CODE</button><button class="ghost" id="vyInfo">INFO</button>
       <a href="/voyage/realworld/" target="_blank" rel="noopener"><button class="ghost" tabindex="-1">OPEN THE GAME &gt;</button></a></div>
     <div class="now" id="vyBig" hidden></div>
+    <p class="dim">The board's <b>speaker</b> (a small speaker on its SPK port) says what ground control and GLOVIA say in the game; in
+      the game's SCREEN panel you choose which. <b>KEY</b> goes through the screens (MAP, SHIP, VOYAGE, NEAR, RADIO, SYSTEM),
+      <b>BOOT</b> zooms the map / sets the volume on RADIO, hold BOOT = dark or light. KEY not on the right? SWAP (or hold both 2 s).</p>
+    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">VOLUME <b id="vyVolVal">60</b></span>
+      <input type="range" id="vyVol" min="0" max="100" step="10" value="60" style="flex:1;accent-color:#cfd0c6"></div>
+    <div class="row"><button class="ghost" id="vyBeep">TEST</button><button class="ghost" id="vyMute">SPEAKER OFF</button><button class="ghost" id="vySwap">SWAP BUTTONS</button></div>
     <div id="vystate"></div>
   </fieldset>
 
@@ -563,6 +569,21 @@ const vyNoAnswer = (e) => vystate(/no answer/.test(e.message) ? "VOYAGE.EXE does
 $('vyWifi').onclick = async () => { if (busy) return; try { await vySendWifi(); } catch (e) { vyNoAnswer(e); } };
 $('vyCode').onclick = async () => { if (busy) return; try { const c = await vyAskCode(); vystate('Link code ' + c + ': in the game, SCREEN at the top of the page, type it, LINK.', 'ok'); } catch (e) { vyNoAnswer(e); } };
 $('vyNew').onclick = async () => { if (busy) return; try { const c = await vyAskCode('NEWCODE'); vystate('A new link code: ' + c + '. The old one no longer works.', 'ok'); } catch (e) { vyNoAnswer(e); } };
+async function vyCmd(line, re, ok) {
+  if (busy) return;
+  try { const r = await ask(line, re, 2500); vystate(ok(r), 'ok'); } catch (e) { vyNoAnswer(e); }
+}
+$('vyVol').oninput = () => { $('vyVolVal').textContent = $('vyVol').value; };
+$('vyVol').onchange = () => vyCmd('VOL ' + $('vyVol').value, /^VOL:/, (r) => /no speaker/.test(r) ? 'The board found no speaker (its codec did not answer).' : 'Speaker volume ' + r.replace(/^VOL:\s*/, '') + ' (0 = off). It beeps at the new volume.');
+$('vyBeep').onclick = () => vyCmd('VOL ' + $('vyVol').value, /^VOL:/, () => 'A beep at volume ' + $('vyVol').value + '.');
+$('vyMute').onclick = () => { $('vyVol').value = 0; $('vyVolVal').textContent = '0'; vyCmd('VOL 0', /^VOL:/, () => 'Speaker off: the words still come to its RADIO screen.'); };
+$('vySwap').onclick = async () => {
+  if (busy) return;
+  try {
+    const i = await ask('INFO', /^INFO:/, 3000), on = / swap 1/.test(i) ? 0 : 1;
+    await vyCmd('SWAP ' + on, /^SWAP:/, () => on ? 'Swapped: BOOT is NEXT SCREEN now, KEY zooms.' : 'KEY is NEXT SCREEN again, BOOT zooms.');
+  } catch (e) { vyNoAnswer(e); }
+};
 $('vyInfo').onclick = async () => { if (busy) return; try { const r = await ask('INFO', /^INFO:/, 3000); vystate(r.replace(/^INFO:\s*/, ''), 'ok'); } catch (e) { vyNoAnswer(e); } };
 
 // ---------- HOMEFRONT.EXE ----------
