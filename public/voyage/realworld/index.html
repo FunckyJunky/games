@@ -2493,7 +2493,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     code: '', ws: null, st: 'off', devs: 0, zoom: 1, w: 264, h: 300, hw: '', tries: 0, nextTry: 0,
     sentS: 0, sentM: 0, seq: 0, mapAt: null, mapMiss: 0, mapBusy: false, info: null, infoAt: 0, lastErr: '',
     planAt: 0, plan: null, away: [null, null, null], hidAt: 0, hidRt: 0,
-    spk: { gc: 1, gv: 1, st: 1, here: 1 }, spkOn: 0, lineId: 0, sayQ: Promise.resolve(),
+    spk: { gc: 1, gv: 1, st: 1, here: 1 }, spkOn: 0, lineId: 0, sayQ: Promise.resolve(), es: null, esq: null, esId: 0, nSite: 0, nLocal: 0, esErr: '',
     init() {
       try { this.code = (localStorage.getItem('lv-link-code') || '').toUpperCase(); } catch (e) {}
       const $ = (id) => document.getElementById(id), btn = $('b-link'), pan = $('linkpanel');
@@ -2584,7 +2584,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       st.textContent = t;
       document.querySelectorAll('#linkpanel [data-spk]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.v === +this.spk[g.dataset.spk]))));
       const sp = $('link-spk');
-      if (sp) sp.textContent = (this.sentA ? this.sentA + ' VOICES SENT' + (this.noVoice ? ', ' + this.noVoice + ' WORDS ONLY (NO VOICE CAME). ' : '. ') : '') + (live && this.devs ? (this.spkOn ? 'ITS SPEAKER IS ON: ' + [this.spk.gc && 'GROUND CONTROL', this.spk.gv && 'GLOVIA'].filter(Boolean).join(' AND ') + (this.spk.gc || this.spk.gv ? ' GO TO IT' + (this.spk.here ? ', AND STAY HERE TOO.' : ', NOT HERE.') : ': NOTHING CHOSEN.') : 'ITS SPEAKER IS OFF (OR THERE IS NONE): THE WORDS GO TO ITS RADIO SCREEN. VOLUME: BOOT ON THE RADIO SCREEN.')
+      if (sp) sp.textContent = (this.sentA ? this.sentA + ' VOICES SENT' + (this.nLocal ? ' (' + this.nLocal + ' IN THE STAND-IN VOICE)' : '') + (this.noVoice ? ', ' + this.noVoice + ' WORDS ONLY (NO VOICE AT ALL' + (this.esErr ? ': ' + this.esErr.toUpperCase().slice(0, 60) : '') + ')' : '') + '. ' : '') + this.siteNote() + (live && this.devs ? (this.spkOn ? 'ITS SPEAKER IS ON: ' + [this.spk.gc && 'GROUND CONTROL', this.spk.gv && 'GLOVIA'].filter(Boolean).join(' AND ') + (this.spk.gc || this.spk.gv ? ' GO TO IT' + (this.spk.here ? ', AND STAY HERE TOO.' : ', NOT HERE.') : ': NOTHING CHOSEN.') : 'ITS SPEAKER IS OFF (OR THERE IS NONE): THE WORDS GO TO ITS RADIO SCREEN. VOLUME: BOOT ON THE RADIO SCREEN.')
         : 'The words always come to its RADIO screen; the voices when its speaker is on (its volume: BOOT on the RADIO screen).');
       $('link-off').disabled = !this.code;
     },
@@ -2642,6 +2642,51 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     /* the screen's speaker: what ground control (a base on COMS) and GLOVIA say. The words to its RADIO screen; the voice,
      * if it is chosen here and the screen's speaker is on, as 16 kHz IMA ADPCM ("LVA1", src/voyage_link.js), through
      * the same radio as in the game (or clean) */
+    /* the site's voice, if it is not working: why (a word for the panel) */
+    siteNote() {
+      const S = G.LV_RADIO && G.LV_RADIO.site ? G.LV_RADIO.site() : null;
+      if (!S || !S.url) return this.nLocal ? 'NO SITE VOICE HERE: THE STAND-IN VOICE SPEAKS ON THE BOARD. ' : '';
+      if (!S.err || Date.now() - S.at > 15 * 60000) return '';
+      const e = S.err.toUpperCase(), why = /ALLOCATION|NEURON|4006|QUOTA|LIMIT|429/.test(e) ? 'TODAY\'S FREE VOICE ALLOWANCE (WORKERS AI) IS USED UP' : /403|CODE FIRST/.test(e) ? 'IT WANTS VOYAGE\'S CODE AGAIN (OPEN THE GAME FROM THE MENU)' : e.slice(0, 90);
+      return 'THE SITE\'S VOICE IS NOT WORKING (' + why + '): THE BOARD GETS THE STAND-IN VOICE. ';
+    },
+    /* the stand-in voice: eSpeak (meSpeak.js, GPL) in a worker (web/espeak, dist/espeak-worker.js beside the page),
+     * for the screen's speaker when the site has no voice for a line: robotic, but through the same radio. A base keeps
+     * its man (a variant by its name); GLOVIA a woman's */
+    local(text, kind, who) {
+      if (!this.es) {
+        const url = G.LV_ESPEAK_URL || (/(^|\.)error\.blue$/.test(location.hostname) ? '/voyage/realworld/espeak-worker.js' : new G.URL('espeak-worker.js', location.href).href);
+        this.esq = new Map();
+        try { this.es = new Worker(url); } catch (e) { this.es = null; this.esErr = 'stand-in voice: ' + e.message; return Promise.reject(e); }
+        this.es.onmessage = (e) => { const d = e.data || {}, q = this.esq.get(d.id); if (!q) return; this.esq.delete(d.id); if (d.wav) q.res(d.wav); else q.rej(new Error('stand-in voice: ' + d.err)); };
+        this.es.onerror = (e) => {
+          this.esErr = 'stand-in voice did not load' + (e && e.message ? ': ' + e.message : '');
+          for (const q of this.esq.values()) q.rej(new Error(this.esErr));
+          this.esq.clear(); this.es = null;
+        };
+      }
+      const coms = kind === 'coms', id = ++this.esId;
+      let h = 0; for (const ch of String(who || '').replace(/\s+(GROUND|CONTROL|AIRBASE|TOWER)$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const variant = coms ? ['m3', 'm1', 'm6', 'm2', 'm4'][h % 5] : 'f2';
+      return new Promise((res, rej) => {
+        this.esq.set(id, { res, rej });
+        this.es.postMessage({ id, text: String(text).slice(0, 600), variant, speed: coms ? 178 : 165, pitch: coms ? 40 + (h % 3) * 6 : 58 });
+        setTimeout(() => { const q = this.esq && this.esq.get(id); if (q) { this.esq.delete(id); q.rej(new Error('stand-in voice: too slow')); } }, 20000);
+      }).then((wav) => {                                 /* (the WAV, 16-bit mono: an AudioBuffer of it) */
+        const dv = new DataView(wav), u8 = new Uint8Array(wav), tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+        let o = 12, rate = 22050, data = -1, len = 0;
+        while (o + 8 <= wav.byteLength) {
+          const n = dv.getUint32(o + 4, true);
+          if (tag(o) === 'fmt ') rate = dv.getUint32(o + 12, true);
+          if (tag(o) === 'data') { data = o + 8; len = Math.min(n, wav.byteLength - data); break; }
+          o += 8 + n + (n & 1);
+        }
+        if (data < 0 || len < 2) throw new Error('stand-in voice: nothing said');
+        const N = len >> 1, OAC = G.OfflineAudioContext || G.webkitOfflineAudioContext, b = new OAC(1, 1, rate).createBuffer(1, N, rate), f = b.getChannelData(0);
+        for (let i = 0; i < N; i++) f[i] = dv.getInt16(data + i * 2, true) / 32768;
+        return b;
+      });
+    },
     hook() {                                          /* (host.js asks these when a line is said) */
       const A = G.LV_RW_API;
       if (!A || A.hooks.voice) return;
@@ -2663,9 +2708,12 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
         for (let i = 0; i < d.length; i++) d[i] = 0.8 * Math.sin(2 * Math.PI * (i < 9600 ? 660 : 990) * i / 16000) * Math.min(1, (d.length - i) / 800);
         return b;
       };
-      const got = G.LV_RADIO && G.LV_RADIO.say ? G.LV_RADIO.say(raw.replace(/^GROUND CONTROL: /, 'AP-7, GROUND CONTROL, ').replace('AP-7, GROUND CONTROL, AP-7,', 'AP-7, GROUND CONTROL,'), 'orion').catch(() => tone()) : Promise.resolve(tone());
+      const line = 'AP-7, GROUND CONTROL, RADIO CHECK, HOW DO YOU READ?', spoken = G.LV_RADIO && G.LV_RADIO.spoken ? G.LV_RADIO.spoken(line, true) : 'A.P. seven, ground control, radio check, how do you read?';
+      let how = 'THE SITE\'S VOICE';
+      const stand = () => { how = 'THE STAND-IN VOICE'; return this.local(spoken, 'coms', 'GROUND CONTROL').catch((e) => { how = 'A TEST TONE (NO VOICE: ' + String(e && e.message).toUpperCase().slice(0, 60) + ')'; return tone(); }); };
+      const got = G.LV_RADIO && G.LV_RADIO.say ? G.LV_RADIO.say(line, 'orion').catch(stand) : stand();
       this.sayQ = this.sayQ.then(() => got).then((b) => this.render16k(b, 'coms', !!this.spk.st, 0.012))
-        .then((pcm) => { if (pcm) { this.sendPcm(pcm, id, 1); say('RADIO CHECK SENT (' + (pcm.length / 16000).toFixed(1) + ' S OF VOICE). THE BOARD SHOULD SAY IT NOW; ITS RADIO SCREEN COUNTS "WITH VOICE".'); } })
+        .then((pcm) => { if (pcm) { this.sendPcm(pcm, id, 1); say('RADIO CHECK SENT IN ' + how + ' (' + (pcm.length / 16000).toFixed(1) + ' S). THE BOARD SHOULD SAY IT NOW. ' + this.siteNote()); } })
         .catch((e) => say('RADIO CHECK FAILED: ' + (e && e.message)));
     },
     linked() { return !!(this.code && this.ws && this.ws.readyState === 1 && this.devs); },
@@ -2682,11 +2730,17 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       this.send(JSON.stringify({ t: 'say', k: kind === 'coms' ? 1 : 0, who: upAscii(who, 22), text: upAscii(words, 160), tm: S.clock != null ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') : '' }));
       if (!this.wants(kind)) return;
       const id = this.lineId = (this.lineId + 1) & 0xffff, nz = kind === 'coms' && G.LV_RADIO ? G.LV_RADIO.noise(who) : 0.01;
-      const got = buf ? Promise.resolve(buf) : fetchV ? fetchV() : Promise.resolve(null);   /* (no voice in the game: one fetched for the screen) */
+      /* its voice: the game's; else the site's, fetched for the screen; else (the site down, its allowance used up, or
+       * none here) the stand-in voice. The site known down for now: straight to the stand-in, no waiting */
+      const spoken = kind === 'coms' ? text : G.LV_RADIO && G.LV_RADIO.spoken ? G.LV_RADIO.spoken(text, radio) : text;
+      const site = G.LV_RADIO && G.LV_RADIO.site ? G.LV_RADIO.site() : null, down = !!(site && site.err && Date.now() - site.at < 90000);
+      let viaLocal = false;
+      const stand = (e) => { if (e) console.warn('[link] speaker: the site\'s voice: ' + (e && e.message) + '; the stand-in voice'); viaLocal = true; return this.local(spoken, kind, who); };
+      const got = buf ? Promise.resolve(buf) : fetchV && !down ? fetchV().catch(stand) : stand();
       got.catch(() => null);
       this.sayQ = this.sayQ.then(() => got).then((b) => (b ? this.render16k(b, kind, radio && !!this.spk.st, nz) : null))
-        .then((pcm) => { if (pcm) this.sendPcm(pcm, id, kind === 'coms' ? 1 : 0); else this.noVoice = (this.noVoice || 0) + 1; })
-        .catch((e) => { this.noVoice = (this.noVoice || 0) + 1; console.warn('[link] speaker: ' + (e && e.message)); });
+        .then((pcm) => { if (pcm) { this.sendPcm(pcm, id, kind === 'coms' ? 1 : 0); if (viaLocal) this.nLocal++; else this.nSite++; } else this.noVoice = (this.noVoice || 0) + 1; })
+        .catch((e) => { this.noVoice = (this.noVoice || 0) + 1; this.esErr = String((e && e.message) || e); console.warn('[link] speaker: ' + (e && e.message)); });
     },
     /* the line at 16 kHz, one channel, through the radio (the game's COMS radio: narrow, driven, static, squelch) */
     render16k(buf, kind, radio, noise) {
@@ -3693,8 +3747,13 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       const c = this.ensure();
       const tmo = new Promise((res, rej) => setTimeout(() => rej(new Error('timeout')), 12000));   /* (never a fetch that hangs) */
       p = Promise.race([fetch(this.url() + '?t=' + encodeURIComponent(text) + (voice ? '&v=' + voice : ''), { credentials: 'same-origin' }), tmo])
-        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then((ab) => new Promise((res, rej) => c.decodeAudioData(ab, res, rej)));
+        .then((r) => {
+          if (r.ok) return r.arrayBuffer();
+          /* (why not, as the site says it: "voice: 429 ... daily free allocation", "Voyage's code first" ...) */
+          return r.text().catch(() => '').then((t) => { let m = t; try { m = JSON.parse(t).error || t; } catch (e) {} throw new Error('HTTP ' + r.status + (m ? ': ' + String(m).slice(0, 180) : '')); });
+        })
+        .then((ab) => new Promise((res, rej) => c.decodeAudioData(ab, res, (err) => rej(new Error('its voice would not decode' + (err && err.message ? ': ' + err.message : ''))))))
+        .then((b) => { this.lastErr = ''; return b; }, (e) => { this.lastErr = String((e && e.message) || e || 'failed'); this.lastErrAt = Date.now(); throw e; });
       p.catch(() => { if (this.cache.get(key) === p) this.cache.delete(key); });
       this.cache.set(key, p);
       while (this.cache.size > 80) this.cache.delete(this.cache.keys().next().value);
@@ -3726,6 +3785,8 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
 
   window.LV_RADIO = { tx: (c, out, buf, t0, o) => gvoice.tx(c, out, buf, t0, o),
     say: (text, voice) => (gvoice.url() ? gvoice.get(tts.words(tts.atc(text)), voice) : Promise.reject(new Error('no voice here'))),   /* (the screen's RADIO CHECK) */
+    spoken: (text, radio) => tts.spoken(text, radio),     /* (a line as a voice says it: AP-7 as A.P. seven, numbers as on the radio) */
+    site: () => ({ url: gvoice.url(), ok: gvoice.usable(), err: gvoice.lastErr || '', at: gvoice.lastErrAt || 0 }),   /* (the site's voice: working, or why not) */
     noise: (who) => { let h = 0; for (const ch of String(who || '').replace(/\s+(GROUND|CONTROL|AIRBASE|TOWER)$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.008 + (h % 7) * 0.002; } };
 
   /* COMS read out (glovia.c glv_coms): the bases' messages, each base its own man's voice, through the radio's

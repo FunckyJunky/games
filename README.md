@@ -1157,7 +1157,10 @@ page, the code, LINK (kept in the page's localStorage `lv-link-code`).
   2 at her hatch, crate], the charger `ch`, the gas tower `gt`) for the board's map and flight deck.
 - The board's speaker: the page sends `{t:"say", k, who, text, tm}` (a line heard on the radio: ground control or GLOVIA) and,
   for a screen whose speaker is on (`{t:"spk", spk, vol}` from the board; `spk` in the page's `devs`), its voice as binary
-  `LVA1` pieces (16 kHz IMA ADPCM, half a second each). Both are passed on to the screens, not kept.
+  `LVA1` pieces (16 kHz IMA ADPCM, half a second each). Both are passed on to the screens, not kept. A line the site has no
+  voice for (`/api/glovia/say`: Workers AI's free 10,000 neurons a day, about 7,000 characters of Aura, used up) goes to the
+  board in the page's stand-in voice: eSpeak (meSpeak.js, GPL) in a Web Worker, `public/voyage/realworld/espeak-worker.js`
+  (built in the voyage repo by web/espeak/build.sh). After an allowance error `src/glovia.js` answers 503 at once for 10 min.
 - The page (voyage repo, web/realworld.js `link`): the state once a second (heading, speed, height, cells, gas, hull, wind,
   course + ETA, the run, GLOVIA and her to-do, bases and anomalies near enough), and the map: the world map's satellite tiles
   (its tile cache) drawn north up round the ship at the screen's zoom (zoom 8 AUTO: by her height over the ground, 1 m a

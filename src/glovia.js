@@ -9,6 +9,11 @@
 const VOICES = ["asteria", "luna", "stella", "athena",      // asteria: young, clear, confident (her own)
                 "orion", "arcas", "perseus", "angus"];      // the men on the bases' radios (COMS, read out)
 
+// Workers AI refused (its free daily allowance used up, 10,000 neurons: about 7,000 characters of Aura): don't ask again
+// for a while from this isolate, say why at once (the page then uses the browser's voice, and for the screen at home its
+// stand-in voice, eSpeak). Lines already in the edge cache still come.
+let downUntil = 0, downWhy = "";
+
 function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
@@ -25,16 +30,18 @@ export async function handleGlovia(request, env, url, ctx, unlocked) {
   const cache = caches.default;
   const hit = await cache.match(key);
   if (hit) return hit;
+  if (Date.now() < downUntil) return json({ ok: false, error: downWhy }, 503);
+  const down = (why) => { if (/4006|allocation|neuron|quota|limit|429/i.test(why)) { downUntil = Date.now() + 10 * 60000; downWhy = why; } return json({ ok: false, error: why }, 502); };
   let audio;
   try {
     const r = await env.AI.run("@cf/deepgram/aura-1", { text, speaker: voice, encoding: "mp3" }, { returnRawResponse: true });
     if (r instanceof Response) {
-      if (!r.ok) return json({ ok: false, error: "voice: " + r.status + " " + (await r.text()).slice(0, 200) }, 502);
+      if (!r.ok) return down("voice: " + r.status + " " + (await r.text()).slice(0, 200));
       audio = await r.arrayBuffer();
     } else if (r && typeof r.getReader === "function") audio = await new Response(r).arrayBuffer();
     else if (r && r.audio) audio = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer;
     else audio = r;
-  } catch (e) { return json({ ok: false, error: "voice: " + String((e && e.message) || e).slice(0, 200) }, 502); }
+  } catch (e) { return down("voice: " + String((e && e.message) || e).slice(0, 200)); }
   if (!audio || !audio.byteLength) return json({ ok: false, error: "voice: nothing came back" }, 502);
   const out = new Response(audio, { headers: { "content-type": "audio/mpeg", "content-length": String(audio.byteLength),
     "cache-control": "private, max-age=2592000", "x-voice": voice } });
