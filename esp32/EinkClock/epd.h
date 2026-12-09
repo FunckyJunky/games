@@ -1,0 +1,25 @@
+// epd.h: the CrowPanel 2.13" e-paper (122 x 250, used in landscape as 250 x 122).
+// CrowPanels are made with two different screen chips (Elecrow lists "SSD1680Z, JD79661"), so this driver does both:
+//  - SSD1680: BUSY is high while busy. Quick partial updates (about 0.4 s) and a full clean refresh (about 2 s).
+//  - JD79661: BUSY is low while busy. Every update is a quick full refresh (about 0.7 s), Elecrow's own waveform.
+// begin() tells them apart by the BUSY line's idle level after a reset; when an update times out on the guessed chip
+// it switches to the other one and tries again. The guess can also be fixed (menu SCREEN CHIP, USB command CHIP).
+#pragma once
+#include <stdint.h>
+
+namespace epd {
+
+enum Chip : uint8_t { AUTO = 0, SSD1680 = 1, JD79661 = 2 };
+
+// forced: AUTO, SSD1680 or JD79661
+void begin(Chip forced);
+Chip chip();
+bool autoDetected();
+const char* chipName();
+
+// show the 250x122 drawing (gfx::fb, bit 1 = black). full = a clean refresh (flashes), else a quick update.
+// flip = upside down, dark = white on black. Returns false when the screen didn't answer.
+bool show(const uint8_t* fb, bool full, bool flip, bool dark);
+uint32_t lastMs();  // how long the last update took
+
+}  // namespace epd

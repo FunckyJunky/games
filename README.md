@@ -249,6 +249,11 @@ public/                 the website
                         program (data-prog = its "box"),
                         own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
                         computer's zone as a POSIX rule, WiFi, 12/24h, DOS/PAPER) plus a serial console. esptool-js from /cube/flash.
+  eink/                 EINK.EXE (error.blue/eink): Chrome/Edge flasher for the Elecrow CrowPanel ESP32 2.13" E-Paper HMI
+                        (250x122, CH340 USB). BACKUP (all 8 MB) / RESTORE, programs.json (written by tools/eink-fwpub.sh):
+                        CLOCK.EXE (esp32/EinkClock, 22 faces, see its README), own .bin files, and CLOCK.EXE's USB commands
+                        (SET TIME, a face picker with pictures, 12/24h, paper/ink, language, upside down, WiFi with SCAN,
+                        sunrise location, WORLD cities, a live picture of the board's screen, screen chip) plus a serial console.
   rifle/                SPACE RIFLE (error.blue/rifle): GPS + compass laser tag for phones. Join by QR (room space-rifle/<CODE>,
                         encrypted like Friend Radar). The phone's top edge is the barrel; a red-dot scope shows a fisheye 3D
                         neon grid world (own canvas renderer, drawn at half resolution) with wireframe troopers where the
@@ -1392,6 +1397,15 @@ programs and the link protocol: esp32/ErrorCube/README.md.
 - **New firmware**: bump CUBE_VERSION in esp32/ErrorCube/src/core/config.h, run `tools/cube-fwpub.sh "notes"`, push.
   The cubes find public/cube/flash/firmware.json and install it themselves (when the screen is asleep, or at once with
   INSTALL on the phone). First install: error.blue/cube/flash with USB.
+
+## CLOCK.EXE on the 2.13" e-paper (error.blue/eink)
+
+A clock with 22 faces on the Elecrow CrowPanel ESP32 2.13" E-Paper HMI. Everything about it: esp32/EinkClock/README.md.
+
+- **Putting it on:** Chrome or Edge on a computer, error.blue/eink, BACK UP once, FLASH. The page sets the time after.
+- **New version:** bump CLOCK_VERSION in esp32/EinkClock/EinkClock.ino, `esp32/EinkClock/sim/build.sh`, compile (see the
+  README), `tools/eink-fwpub.sh esp32/EinkClock /tmp/eink-build`, push.
+- The board comes with one of two screen chips (SSD1680 or JD79661); the firmware finds out which by itself.
 
 ## NEWS, the morning paper (error.blue/news)
 

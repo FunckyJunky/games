@@ -1,0 +1,9 @@
+{
+  "id": "clock",
+  "name": "CLOCK.EXE",
+  "versionDefine": "CLOCK_VERSION",
+  "settime": true,
+  "box": "clock",
+  "faces": true,
+  "about": "A clock with 22 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more. Turn the dial for the next face, press it for the menu. Gets its time from this computer, or from the internet over WiFi."
+}
