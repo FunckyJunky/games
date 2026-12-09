@@ -147,7 +147,7 @@ static void toggleBody() {
   view.morph = view.morph < 1 ? 1 - view.morph : 0;
   strcpy(label, view.body == globe::EARTH ? "EARTH" : "MOON");
   labelUntil = millis() + 2200;
-  prefs.putUChar("body", view.body);
+  saveAt = millis() + 1500;   // remembered after the switch (writing flash briefly pauses the screen)
 }
 
 static void fatal(const char *a, const char *b, const char *c) {
@@ -221,7 +221,11 @@ void loop() {
     }
   }
   while (toggles-- > 0) { toggleBody(); lastInput = now; }
-  if (saveAt && now > saveAt) { prefs.putUChar("light", brightness); saveAt = 0; }
+  if (saveAt && now > saveAt && view.morph >= 1) {
+    if (prefs.getUChar("light", 85) != brightness) prefs.putUChar("light", brightness);
+    if (prefs.getUChar("body", 0) != view.body) prefs.putUChar("body", view.body);
+    saveAt = 0;
+  }
 
   // ----- motion -----
   const float R = view.radius;
