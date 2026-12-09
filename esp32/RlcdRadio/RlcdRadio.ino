@@ -22,7 +22,7 @@
 #include "screen.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.0"
+#define RADIO_VERSION "1.1"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
@@ -281,7 +281,7 @@ void loop() {
 
   const bool online = WiFi.status() == WL_CONNECTED;
   // the first time it is online: fresh feed names, mounts and frequencies from liveatc.net
-  if (online && !lookedThisRun && !prefs.getBool("looked", false) && !radio::lookupBusy()) {
+  if (online && !lookedThisRun && !prefs.getBool("looked11", false) && !radio::lookupBusy()) {
     lookedThisRun = true;
     snprintf(lookingUp, sizeof lookingUp, "%s", HOME_AIRPORTS);
     radio::lookup(HOME_AIRPORTS);
@@ -291,8 +291,8 @@ void loop() {
     int n = 0;
     char why[64];
     if (radio::lookupDone(got, MAX_STATIONS, n, why, sizeof why)) {
-      prefs.putBool("looked", true);
       if (n > 0) {
+        prefs.putBool("looked11", true);
         for (int i = 0; i < n; i++) st[i] = got[i];
         nst = n;
         cur = 0;

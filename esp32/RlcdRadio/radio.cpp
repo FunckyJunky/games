@@ -68,6 +68,39 @@ static void setProblem(const char* p) {
   portEXIT_CRITICAL(&mux);
 }
 
+// open url with GET, following redirects by hand: LiveATC sends http:// on to https://, which HTTPClient won't follow by
+// itself (it keeps the first protocol). Returns the HTTP code (or < 0); http is then open on the last address.
+static int openUrl(HTTPClient& http, WiFiClient& plain, WiFiClientSecure& sec, const char* first, uint32_t timeoutMs, bool icy) {
+  static const char* keys[] = {"Location"};
+  char url[320];
+  snprintf(url, sizeof url, "%s", first);
+  for (int hop = 0; hop < 6; hop++) {
+    const bool https = !strncmp(url, "https://", 8);
+    http.end();
+    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+    http.setUserAgent(UA);
+    http.setConnectTimeout(timeoutMs);
+    http.setTimeout(timeoutMs);
+    if (!(https ? http.begin(sec, url) : http.begin(plain, url))) return -100;
+    http.collectHeaders(keys, 1);
+    if (icy) http.addHeader("Icy-MetaData", "0");
+    int code = http.GET();
+    if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) return code;
+    String loc = http.header("Location");
+    if (!loc.length()) return code;
+    if (loc[0] == '/') {  // only a path: same scheme and host
+      const char* host = strstr(url, "://");
+      const char* path = host ? strchr(host + 3, '/') : nullptr;
+      int keep = path ? (int)(path - url) : (int)strlen(url);
+      snprintf(url + keep, sizeof url - keep, "%s", loc.c_str());
+    } else {
+      snprintf(url, sizeof url, "%s", loc.c_str());
+    }
+    Serial.printf("  -> %s\n", url);
+  }
+  return -101;  // too many redirects
+}
+
 // ---------------------------------------------------------------- looking feeds up on LiveATC
 
 static void doLookup() {
@@ -86,15 +119,11 @@ static void doLookup() {
     if (WiFi.status() != WL_CONNECTED) { snprintf(lookWhy, sizeof lookWhy, "NO WIFI"); break; }
     char url[96];
     snprintf(url, sizeof url, "https://www.liveatc.net/search/?icao=%s", code);
+    WiFiClient plain;
     WiFiClientSecure sec;
     sec.setInsecure();  // (only reads a public page)
     HTTPClient http;
-    http.setUserAgent(UA);
-    http.setConnectTimeout(10000);
-    http.setTimeout(15000);
-    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
-    if (!http.begin(sec, url)) { snprintf(lookWhy, sizeof lookWhy, "%s: BAD URL", code); continue; }
-    int code2 = http.GET();
+    int code2 = openUrl(http, plain, sec, url, 15000, false);
     if (code2 != 200) {
       snprintf(lookWhy, sizeof lookWhy, "%s: HTTP %d", code, code2);
       Serial.printf("LOOKUP: %s answered %d\n", code, code2);
@@ -137,20 +166,15 @@ static void netTask(void*) {
     mp3.end();
     mp3.begin();
     setProblem("");
-    bool https = !strncmp(url, "https://", 8);
     WiFiClient plain;
     WiFiClientSecure sec;
-    if (https) sec.setInsecure();
+    sec.setInsecure();  // (a public audio stream)
     HTTPClient http;
-    http.setUserAgent(UA);
-    http.setConnectTimeout(8000);
-    http.setTimeout(8000);
-    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
-    bool ok = https ? http.begin(sec, url) : http.begin(plain, url);
-    int code = ok ? (http.addHeader("Icy-MetaData", "0"), http.GET()) : -100;
+    int code = openUrl(http, plain, sec, url, 8000, true);
     if (code != 200) {
       char p[40];
       if (code == -100) snprintf(p, sizeof p, "BAD ADDRESS");
+      else if (code == -101) snprintf(p, sizeof p, "TOO MANY REDIRECTS");
       else if (code < 0) snprintf(p, sizeof p, "NO ANSWER (%d)", code);
       else snprintf(p, sizeof p, "HTTP %d", code);
       setProblem(p);
