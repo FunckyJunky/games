@@ -98,6 +98,12 @@ bool setTextures(const uint8_t *t) {
   return true;
 }
 
+void useCopy(const uint8_t *c) {
+  const TexHeader *h = (const TexHeader *)c;
+  ecol = (const uint16_t *)(c + h->ecolOff);
+  eaux = (const uint32_t *)(c + h->eauxOff);
+}
+
 void prepare(const View &v) {
   const float m = v.morph < 0 ? 0 : (v.morph > 1 ? 1 : v.morph);
   F.morphing = m < 1;

@@ -6,13 +6,15 @@
 //   hold + turn      screen brightness
 //
 // Flashed from Chrome at error.blue/knob: the program at 0x10000 and the map data (tex.bin, 8 MB of NASA imagery) at
-// 0x310000. Both cores draw: rows are handed out 8 at a time to this loop (core 1) and a worker on core 0. Three frame
-// buffers, so drawing never waits for the screen and the screen never shows half a frame.
+// 0x310000; the Earth part is copied into PSRAM at start-up when it fits. Both cores draw: rows are handed out 8 at a
+// time to this loop (core 1) and a worker on core 0, into a back buffer that is then copied to the screen's.
+// The screen is started exactly like ELECROW's factory firmware (board.cpp).
 //
-// Serial (115200): INFO, EARTH, MOON, SUN <deg>, LIGHT <0-100>, SPIN ON|OFF, FPS ON|OFF
-#define EARTH_VERSION "1.0"
+// Serial (115200): INFO, EARTH, MOON, SUN <deg>, LIGHT <0-100>, SPIN ON|OFF, FPS ON|OFF, TEST
+#define EARTH_VERSION "1.1"
 
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include "board.h"
 #include "globe.h"
 
@@ -29,6 +31,7 @@ static char label[24] = "EARTH";
 static float fps = 0, renderMs = 0, fullMs = 0;   // draw time: all frames / full-quality frames
 static uint32_t movingUntil = 0;
 static Preferences prefs;
+static const char *mapWhere = "flash";
 static uint32_t saveAt = 0;
 
 // ---------- input task: touch + knob switch, 100 times a second ----------
@@ -115,9 +118,10 @@ static void command(String s) {
   String u = s;
   u.toUpperCase();
   if (u == "INFO") {
-    Serial.printf("INFO: EARTH.EXE %s · showing %s · %.1f fps (draw %.0f ms, full quality %.0f ms) · sun %.0f deg · light %d%% · spin %s · free PSRAM %u KB\n",
+    Serial.printf("INFO: EARTH.EXE %s · showing %s · %.1f fps (draw %.0f ms, full quality %.0f ms) · sun %.0f deg · light %d%% · spin %s · %s · map in %s · free PSRAM %u KB\n",
                   EARTH_VERSION, view.body == globe::EARTH ? "EARTH" : "MOON", fps, renderMs, fullMs,
-                  fmodf(sunTarget / DEG + 3600, 360), brightness, autoSpin ? "on" : "off", (unsigned)(ESP.getFreePsram() / 1024));
+                  fmodf(sunTarget / DEG + 3600, 360), brightness, autoSpin ? "on" : "off", board::status(), mapWhere,
+                  (unsigned)(ESP.getFreePsram() / 1024));
   } else if (u == "EARTH" || u == "MOON") {
     if ((u == "MOON") != (view.body == globe::MOON)) toggleBody();
     Serial.println("OK");
@@ -129,8 +133,19 @@ static void command(String s) {
     autoSpin = u == "SPIN ON"; Serial.println("OK");
   } else if (u == "FPS ON" || u == "FPS OFF") {
     showFps = u == "FPS ON"; Serial.println("OK");
+  } else if (u == "TEST") {   // colour bars for 3 s: red green blue white
+    uint16_t *fb = board::back();
+    for (int y = 0; y < 480; y++)
+      for (int x = 0; x < 480; x++) {
+        int k = x / 120;
+        fb[y * 480 + x] = k == 0 ? globe::pack(255, 0, 0) : k == 1 ? globe::pack(0, 255, 0) : k == 2 ? globe::pack(0, 0, 255) : globe::pack(255, 255, 255);
+      }
+    globe::text(fb, "RED GREEN BLUE WHITE", 240, 228, 2, 0x000000, 1);
+    board::present();
+    Serial.println("OK");
+    delay(3000);
   } else if (u.length()) {
-    Serial.println("ERR commands: INFO, EARTH, MOON, SUN <deg>, LIGHT <0-100>, SPIN ON|OFF, FPS ON|OFF");
+    Serial.println("ERR commands: INFO, EARTH, MOON, SUN <deg>, LIGHT <0-100>, SPIN ON|OFF, FPS ON|OFF, TEST");
   }
 }
 static void serialPoll() {
@@ -150,17 +165,34 @@ static void toggleBody() {
   saveAt = millis() + 1500;   // remembered after the switch (writing flash briefly pauses the screen)
 }
 
-static void fatal(const char *a, const char *b, const char *c) {
-  uint16_t *fb = board::frame(1);
+static void screenText(const char *a, const char *b, const char *c, uint32_t col = 0xCFE0FF) {
+  uint16_t *fb = board::back();
   memset(fb, 0, 480 * 480 * 2);
-  globe::text(fb, a, 240, 180, 3, 0xFF8A7A, 1);
-  globe::text(fb, b, 240, 230, 2, 0xCFD0C6, 1);
-  globe::text(fb, c, 240, 262, 2, 0xCFD0C6, 1);
-  board::present(1);
-  board::waitShown();
-  board::backlight(70);
-  board::screenOn();
-  for (;;) { Serial.printf("EARTH.EXE: %s %s %s\n", a, b, c); delay(2000); }
+  globe::text(fb, a, 240, 180, 3, col, 1);
+  if (b) globe::text(fb, b, 240, 232, 2, 0xCFD0C6, 1);
+  if (c) globe::text(fb, c, 240, 264, 2, 0xCFD0C6, 1);
+  board::present();
+}
+
+static void fatal(const char *a, const char *b, const char *c) {
+  screenText(a, b, c, 0xFF8A7A);
+  for (;;) {   // still answers INFO over USB, so the flasher page can show what's wrong
+    Serial.printf("EARTH.EXE: %s %s %s · %s\n", a, b, c, board::status());
+    for (int i = 0; i < 20; i++) {
+      while (Serial.available()) {
+        static String l;
+        char ch = Serial.read();
+        if (ch == '\n' || ch == '\r') {
+          l.trim(); l.toUpperCase();
+          if (l == "INFO") Serial.printf("INFO: EARTH.EXE %s · %s %s %s · %s\n", EARTH_VERSION, a, b, c, board::status());
+          else if (l.startsWith("LIGHT ")) { board::backlight(l.substring(6).toInt()); Serial.println("OK"); }
+          else if (l.length()) Serial.println("ERR");
+          l = "";
+        } else if (l.length() < 60) l += ch;
+      }
+      delay(100);
+    }
+  }
 }
 
 void setup() {
@@ -176,11 +208,27 @@ void setup() {
   view.tilt = 23 * DEG;
   view.sun = sunNow;
   view.morph = 1;
-  if (!board::begin()) { Serial.println("EARTH.EXE: the screen didn't start"); for (;;) delay(1000); }
+  bool ok = board::begin();
+  Serial.printf("board: %s\n", board::status());
+  if (!ok) {   // no screen: keep answering over USB
+    for (;;) { Serial.printf("EARTH.EXE: the screen didn't start · %s\n", board::status()); delay(2000); }
+  }
+  // a picture first, then the light, like the factory firmware: you see at once that the screen works
+  screenText("EARTH.EXE", "LOADING THE MAP", nullptr);
+  delay(200);
+  board::screenOn(brightness);
   uint32_t texSize = 0;
   const uint8_t *tex = board::mapTextures(texSize);
   if (!tex || !globe::setTextures(tex)) fatal("NO MAP DATA", "FLASH EARTH.EXE AGAIN", "AT ERROR.BLUE/KNOB");
-  Serial.printf("map data: %u KB\n", (unsigned)(texSize / 1024));
+  // the Earth part (colour + extras, 6 MB) is faster from PSRAM than from flash, and leaves the shared memory bus freer
+  const uint32_t earthBytes = ((const TexHeader *)tex)->moonOff;
+  uint8_t *copy = (uint8_t *)heap_caps_malloc(earthBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (copy) {
+    for (uint32_t o = 0; o < earthBytes; o += 65536) memcpy(copy + o, tex + o, earthBytes - o < 65536 ? earthBytes - o : 65536);
+    globe::useCopy(copy);
+    mapWhere = "PSRAM (Earth) + flash (Moon)";
+  }
+  Serial.printf("map data: %u KB, Earth in %s\n", (unsigned)(texSize / 1024), copy ? "PSRAM" : "flash");
   goSem = xSemaphoreCreateBinary();
   doneSem = xSemaphoreCreateBinary();
   xTaskCreatePinnedToCore(workerTask, "draw0", 4096, nullptr, 2, nullptr, 0);
@@ -190,10 +238,8 @@ void setup() {
 }
 
 void loop() {
-  static int buf = 0;
   static uint32_t last = micros(), fpsT = millis(), fpsN = 0;
   static int32_t encLast = board::knobCount();
-  static bool on = false;
   serialPoll();
   const uint32_t nowUs = micros(), now = millis();
   float dt = (nowUs - last) * 1e-6f;
@@ -260,9 +306,8 @@ void loop() {
   if (touching || fabsf(vLon) > 0.35f || fabsf(vTilt) > 0.35f || view.morph < 1) movingUntil = now + 250;
   view.fast = (int32_t)(movingUntil - now) > 0 && (fullMs == 0 || fullMs > 34);
 
-  // ----- draw: both cores, into the buffer that isn't on screen and isn't waiting to be -----
-  buf = (buf + 1) % 3;
-  uint16_t *fb = board::frame(buf);
+  // ----- draw: both cores, into the back buffer -----
+  uint16_t *fb = board::back();
   uint32_t t0 = micros();
   globe::prepare(view);
   target = fb;
@@ -283,14 +328,7 @@ void loop() {
   const float ms = (micros() - t0) / 1000.0f;
   renderMs += (ms - renderMs) * 0.1f;
   if (!view.fast) fullMs = fullMs == 0 ? ms : fullMs + (ms - fullMs) * 0.1f;
-  board::waitShown();
-  board::present(buf);
-  if (!on) {   // the first picture is ready: light up
-    board::waitShown();
-    board::backlight(brightness);
-    board::screenOn();
-    on = true;
-  }
+  board::present();
 
   fpsN++;
   if (now - fpsT >= 2000) {

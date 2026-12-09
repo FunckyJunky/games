@@ -6,6 +6,7 @@
 # parts with "skipIfSame" (tex.bin) aren't written again when the board already has exactly that.
 #   tools/knob-fwpub.sh esp32/KnobEarth /tmp/kebuild /tmp/tex.bin
 # Build first:  arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB" \
+#                 --library <GFX_Library_for_Arduino 1.6.7> --library <PCF8574_library 2.3.7> \
 #                 --build-path <build folder> esp32/KnobEarth      (the sketch's own partitions.csv is used)
 # tex.bin:      python3 -I esp32/KnobEarth/tools/make_tex.py <sources> /tmp/tex.bin
 # picture:      python3 -I esp32/KnobEarth/sim/preview.py <earthsim> /tmp/tex.bin esp32/KnobEarth/sim/out

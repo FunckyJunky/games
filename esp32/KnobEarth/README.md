@@ -9,12 +9,12 @@ rotary knob with push). Flash it from Chrome at **error.blue/knob**.
 - **Press the knob** (or double-tap the screen): Earth ⇄ Moon, with a ring sweeping across. The Moon has its real crater
   relief (NASA LOLA heights), so a low sun throws shadows.
 - **Hold the knob and turn**: brightness (remembered).
-- Serial, 115200: `INFO`, `EARTH`, `MOON`, `SUN <deg>`, `LIGHT <0-100>`, `SPIN ON|OFF`, `FPS ON|OFF`. It prints its frame
-  rate every 2 s.
+- Serial, 115200: `INFO`, `EARTH`, `MOON`, `SUN <deg>`, `LIGHT <0-100>`, `SPIN ON|OFF`, `FPS ON|OFF`, `TEST` (colour
+  bars). It prints its frame rate every 2 s; INFO also says whether the panel, expander and touch answered.
 
 ```
-KnobEarth.ino   input, motion, the frame loop (both cores draw, three frame buffers)
-board.*         the board: ST7701 start-up over 9-bit SPI, RGB panel (esp_lcd), CST8xx touch, knob, PCF8574, backlight
+KnobEarth.ino   input, motion, the frame loop (both cores draw into a back buffer, then it's copied to the screen)
+board.*         the board, started like ELECROW's factory firmware: GFX library ST7701 + RGB panel, PCF8574, touch, knob
 globe.*         the renderer: plain C++, no board code (the simulator uses the same file)
 tex.h           layout of tex.bin, the map data in its own partition
 partitions.csv  app 3 MB at 0x10000, tex 9 MB at 0x310000
@@ -42,7 +42,12 @@ python3 -I esp32/KnobEarth/sim/preview.py /tmp/earthsim /tmp/tex.bin esp32/KnobE
 tools/knob-fwpub.sh esp32/KnobEarth /tmp/kebuild /tmp/tex.bin    # tex.bin only when it changed
 ```
 
-Core: esp32 3.3.13 (ESP-IDF 5.5). No libraries needed.
+Core: esp32 3.3.13 (ESP-IDF 5.5). Libraries, the same versions ELECROW's factory firmware uses (their repo,
+`example/Arduino/libraries`): **GFX Library for Arduino** 1.6.7 and **PCF8574 library** 2.3.7 (Renzo Mischianti).
+With arduino-cli: `--library <path>/GFX_Library_for_Arduino --library <path>/PCF8574_library-master`.
+
+The screen is started exactly like the factory firmware does it (board.cpp, same calls, same order): a home-made
+version of the same sequence (own 9-bit SPI and three esp_lcd frame buffers, EARTH.EXE 1.0) left the screen black.
 
 ## The board
 

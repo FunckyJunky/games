@@ -21,6 +21,7 @@ struct View {
 };
 
 bool setTextures(const uint8_t *tex);   // tex.bin as mapped in flash; false if it isn't one
+void useCopy(const uint8_t *copy);     // a copy of tex.bin's first part (header, Earth colour + extras), e.g. in PSRAM
 void prepare(const View &v);            // once per frame, before renderRows
 void renderRows(uint16_t *fb, int y0, int y1, int slot = 0);   // rows y0..y1-1 (any order); slot: 0/1, one per thread
 void post(uint16_t *fb);                 // after all rows: the sunrise flare

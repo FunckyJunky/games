@@ -5,11 +5,11 @@
     {
       "id": "earth",
       "name": "EARTH.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-09",
       "about": "Earth fills the round screen. Drag it to spin it (flick: it keeps turning, and it turns slowly by itself). Turn the knob: the sun goes round, from day through sunset to night with city lights, and a sunrise behind the edge. Press the knob (or double-tap): the Moon, with its crater relief. Hold + turn: brightness. NASA imagery.",
       "shot": "programs/earth/screen.webp",
-      "md5": "d99716258f226f468119cac91f0caec4",
+      "md5": "072b6484a2366a465205bae9a7123d2a",
       "parts": [
         {
           "path": "programs/earth/bootloader.bin",
@@ -32,8 +32,8 @@
         {
           "path": "programs/earth/earth.bin",
           "offset": 65536,
-          "size": 417632,
-          "md5": "d99716258f226f468119cac91f0caec4"
+          "size": 442688,
+          "md5": "072b6484a2366a465205bae9a7123d2a"
         },
         {
           "path": "programs/earth/tex.bin",
