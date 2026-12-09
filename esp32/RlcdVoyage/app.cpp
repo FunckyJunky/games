@@ -2,11 +2,12 @@
 // the ship to it over error.blue: the map round her (satellite photos dithered to black and white), where she is,
 // her state. The board shows a link code; type it in the game (SCREEN at the top of the page).
 //
-// Buttons: RIGHT (KEY; BOOT if swapped) click = the next screen (MAP, SHIP, VOYAGE, NEAR, RADIO, SYSTEM), hold = the map.
+// Buttons: RIGHT (KEY; BOOT if swapped) click = on MAP the zoom (AUTO, 1 ... 60 m a pixel), elsewhere the next screen
+//          (MAP, SHIP, VOYAGE, NEAR, RADIO, SYSTEM); hold = from MAP the next screen, elsewhere back to the map.
 //          LEFT (BOOT; KEY if swapped) click = zoom (MAP) / volume (RADIO), hold 1 s = dark / light, hold 3 s = a new
 //          link code. Both held 2 s: swap them (which is right depends on how the board stands).
 // The speaker: what ground control and GLOVIA say in the game (the game's SCREEN panel says which), audio.cpp.
-// USB (115200, a line each): HELLO, WIFI <name><TAB><password>, WIFI OFF, CODE, NEWCODE, ZOOM <0-3>, DARK <0|1>,
+// USB (115200, a line each): HELLO, WIFI <name><TAB><password>, WIFI OFF, CODE, NEWCODE, ZOOM <AUTO|10-15>, DARK <0|1>,
 //      SCREEN <0-5>, VOL <0-100>, SWAP <0|1>, INFO.
 #include <Arduino.h>
 #include <Preferences.h>
@@ -45,15 +46,18 @@ static void newCode() {
   L.newCode = true;
 }
 
+// the zoom: AUTO (by her height), then by hand 1, 2, 4, 10, 25, 60 m a pixel, then AUTO again
 static void setZoom(int z) {
-  L.zoom = z & 3;
-  prefs.putInt("zoom", L.zoom);
+  L.zoom = z == ZOOM_AUTO || (z >= 10 && z <= 15) ? z : ZOOM_AUTO;
+  prefs.putInt("zoom2", L.zoom);
   L.sendZoom = true;
   char t[40];
-  if (L.ship.aw) snprintf(t, sizeof t, " ZOOM %d: WHEN THE GAME IS ON ", L.zoom + 1);    // (closed: nobody draws a new map)
-  else snprintf(t, sizeof t, " ZOOM %d: %.1f KM ACROSS ", L.zoom + 1, MAP_W * ZOOM_MPP[L.zoom] / 1000);
+  if (L.ship.aw) snprintf(t, sizeof t, " ZOOM: WHEN THE GAME IS ON ");    // (closed: nobody draws a new map)
+  else if (L.zoom == ZOOM_AUTO) snprintf(t, sizeof t, " ZOOM AUTO: BY HER HEIGHT ");
+  else { float km = MAP_W * zoomMpp(L.zoom) / 1000; snprintf(t, sizeof t, km < 1 ? " ZOOM: %.0f M ACROSS " : " ZOOM: %.1f KM ACROSS ", km < 1 ? km * 1000 : km); }
   setToast(t);
 }
+static int nextZoom(int z) { return z == ZOOM_AUTO ? 10 : z >= 10 && z < 15 ? z + 1 : ZOOM_AUTO; }
 
 static void setVol(int v, bool step) {
   static const int STEPS[6] = {0, 20, 40, 60, 80, 100};
@@ -96,7 +100,7 @@ static void handleLine(String s) {
     }
   } else if (c == "CODE") Serial.printf("CODE: %s\n", L.code);
   else if (c == "NEWCODE") { newCode(); Serial.printf("CODE: %s\n", L.code); }
-  else if (c == "ZOOM") { setZoom(arg.toInt()); Serial.printf("ZOOM: %d\n", (int)L.zoom); }
+  else if (c == "ZOOM") { setZoom(arg == "AUTO" ? ZOOM_AUTO : arg.toInt()); Serial.printf("ZOOM: %d\n", (int)L.zoom); }
   else if (c == "DARK") { dark = arg.toInt() != 0; prefs.putBool("dark", dark); L.dirty = true; Serial.printf("DARK: %d\n", dark); }
   else if (c == "SCREEN") { scr = ((arg.toInt() % SCR_N) + SCR_N) % SCR_N; L.dirty = true; Serial.printf("SCREEN: %d\n", scr); }
   else if (c == "BEEP") { audio::chime(); Serial.printf("BEEP: speaker %s, volume %d\n", audio::status(), audio::vol()); }
@@ -124,7 +128,7 @@ static void pollSerial() {
 // ---------------------------------------------------------------- buttons: 1 click, 2 held (holdMs, once)
 
 // RIGHT and LEFT: KEY is RIGHT unless swapped. A click is let go within 0.6 s; LEFT let go between 0.6 and 2.5 s is
-// dark / light, held 3 s a new code; RIGHT held 0.7 s goes to the map; both held 2 s swaps them.
+// dark / light, held 3 s a new code; RIGHT held 0.7 s: from the map the next screen, else the map; both held 2 s swaps them.
 struct Button { int pin; bool down = false, used = false; uint32_t t0 = 0; };
 static Button keyBtn{PIN_KEY}, bootBtn{PIN_BOOT};
 
@@ -158,8 +162,8 @@ static void pollButtons() {
     return;
   }
   // RIGHT
-  if (R.down && !R.used && !Lb.down && rh > 700) { R.used = true; nextScreen(SCR_MAP); }
-  if (rr && !R.used) { if (rh < 600) nextScreen(-1); }
+  if (R.down && !R.used && !Lb.down && rh > 700) { R.used = true; nextScreen(scr == SCR_MAP ? -1 : SCR_MAP); }
+  if (rr && !R.used) { if (rh < 600) { if (scr == SCR_MAP) setZoom(nextZoom(L.zoom)); else nextScreen(-1); } }
   if (rr) R.used = false;
   // LEFT
   if (Lb.down && !Lb.used && !R.down && lh > 3000) { Lb.used = true; newCode(); scr = SCR_SYSTEM; setToast(" A NEW LINK CODE "); }
@@ -170,7 +174,7 @@ static void pollButtons() {
   if (lr && !Lb.used) {
     if (lh < 600) {
       if (scr == SCR_RADIO) setVol(0, true);
-      else if (scr == SCR_MAP) setZoom(L.zoom + 1);
+      else if (scr == SCR_MAP) setZoom(nextZoom(L.zoom));
       else nextScreen(SCR_MAP);
     } else if (lh < 2600) { dark = !dark; prefs.putBool("dark", dark); toastUntil = 0; L.dirty = true; }
   }
@@ -213,7 +217,8 @@ void appSetup() {
   String c = prefs.getString("code", "");
   snprintf(L.ssid, sizeof L.ssid, "%s", prefs.getString("ssid", "").c_str());
   snprintf(L.pass, sizeof L.pass, "%s", prefs.getString("pass", "").c_str());
-  L.zoom = prefs.getInt("zoom", 1) & 3;
+  L.zoom = prefs.getInt("zoom2", ZOOM_AUTO);
+  if (L.zoom != ZOOM_AUTO && (L.zoom < 10 || L.zoom > 15)) L.zoom = ZOOM_AUTO;
   dark = prefs.getBool("dark", false);
   swapped = prefs.getBool("swap", false);
   L.ver = VOYAGE_VERSION;

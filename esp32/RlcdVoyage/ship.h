@@ -7,12 +7,28 @@ constexpr int MAP_W = 264, MAP_H = 300;                 // the map's part of the
 constexpr int MAP_MAX_BYTES = 400 * 300 / 8;            // a map frame may be up to the whole screen
 constexpr int TRAIL_N = 240;
 constexpr int NPOI = 36;
-static const float ZOOM_MPP[4] = {4, 10, 25, 60};       // metres a pixel at each zoom (as the game's LINK_MPP)
+static const float ZOOM_MPP[4] = {4, 10, 25, 60};       // (1.0-1.4's zooms 0-3: metres a pixel, as the game's LINK_MPP)
+// 1.5: the zoom the game is asked for: AUTO (by her height: on the ground 264 m across, the pad and the yard; the higher the
+// wider), or by hand 1, 2, 4, 10, 25, 60 m a pixel (zoom 10-15)
+constexpr int ZOOM_AUTO = 8;
+static const float ZOOM_HAND[6] = {1, 2, 4, 10, 25, 60};
+static inline float zoomMpp(int z) { return z >= 10 && z <= 15 ? ZOOM_HAND[z - 10] : z >= 0 && z <= 3 ? ZOOM_MPP[z] : 10; }
 
 struct Poi { float x, y; uint8_t k; char name[20]; };   // k: 0 airport, 1 the base now, 2 the harbor,
                                                         //    3 an anomaly found, 4 catalogued, 5 looked into
 struct Todo { uint8_t tag; char text[24]; float prog; };   // tag: 1 DOING, 2 TO DO, 3 YOU
-struct Crate { char code[10]; char to[20]; char what[18]; };   // a crate aboard: its code (the log book's), for where, what is in it
+struct Crate { char code[10]; char to[20]; char what[18]; };
+// the yard round her base, near it (the game's base: its pad, hangars, stores; its loaders, charger, gas tower)
+struct Bot { float x = 0, y = 0; int16_t hdg = 0; int8_t st = 0, load = 0; };
+struct Yard {
+  bool have = false;
+  float pad[8];                     // its corners, world metres
+  float bl[4][8]; int nbl = 0;      // the buildings
+  float mx = 0, my = 0;             // the radio mast
+  Bot ld[6]; int nld = 0;           // the loaders (st: 0 home, 1 going, 2 at the hatch)
+  Bot ch; bool hasch = false;       // the charger (st: 0 home .. 4 plugged in)
+  Bot gt; bool hasgt = false;       // the gas tower (st: 0 home .. 4 on her nose)
+};   // a crate aboard: its code (the log book's), for where, what is in it
 
 struct Ship {
   bool have = false;
@@ -36,6 +52,9 @@ struct Ship {
   bool gt = false; double gtx = 0, gty = 0; char gtname[18] = "";
   Poi poi[NPOI]; int npoi = 0;
   Crate cg[6]; int ncg = 0;         // the crates aboard
+  Yard yd;                          // the yard (near a base, at a close zoom)
+  int lp[3] = {0, 0, 0};            // loading: 1 loading, 2 unloading; done; of
+  int rstep = -1;                   // the run's step: 0 finding a base, 1 to it, 2 loading, 3 flying the crates, 4 unloading
 };
 
 struct MapFrame {

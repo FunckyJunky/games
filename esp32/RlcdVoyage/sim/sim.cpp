@@ -61,8 +61,35 @@ int main(int argc, char** argv) {
   v.s = &ship; v.m = &mapf; v.tr = &trail;
   v.link = LK_UP; v.game = true; v.code = "K7Q4XM"; v.wifi = "HOMENET"; v.ip = "192.168.1.42"; v.ver = "1.1";
   v.rssi = -58; v.zoom = mapf.have ? mapf.zoom : 1; v.now = 1000; v.heapK = 212;
+  if (ship.rstep < 0) ship.rstep = 3;                     // (her run: flying the crates)
   drawScreen(v); save("live", true);
   save("live-dark", false);
+  {                                                         // at her base, the yard at a close zoom: the pad, the loaders, the
+    Ship keep = ship; MapFrame keepM = mapf;                // charger, the gas tower; loading 2 of 3
+    ship.st = 2; ship.spd = 0; ship.agl = 0; ship.vs = 0; ship.rstep = 2; ship.lp[0] = 1; ship.lp[1] = 2; ship.lp[2] = 3;
+    snprintf(ship.run, sizeof ship.run, "LOADING 2 OF 3 AT TESTVELD");
+    Yard& y = ship.yd;
+    y.have = true;
+    const float yaw = 0.35f, C = cosf(yaw), S = sinf(yaw);
+    const float bx = (float)ship.x + 75 * C, by = (float)ship.y + 75 * S;   // (her gondola over the pad: 75 m before her middle)
+    ship.hdg = (int)lroundf(90 - yaw * 57.29578f);
+    mapf.mpp = 1.0f; mapf.cx = bx; mapf.cy = by; mapf.zoom = ZOOM_AUTO;   // (the page: on her gear, close: the map round the pad)
+    auto W = [&](float u, float v2, float& wx, float& wy) { wx = bx + u * C + v2 * S; wy = by + u * S - v2 * C; };
+    auto Q = [&](float* q, float u0, float u1, float v0, float v1) { W(u0, v0, q[0], q[1]); W(u1, v0, q[2], q[3]); W(u1, v1, q[4], q[5]); W(u0, v1, q[6], q[7]); };
+    Q(y.pad, -14.4f, 14.4f, -14.4f, 14.4f);
+    y.nbl = 4; Q(y.bl[0], -12, 2, 29.5f, 38.5f); Q(y.bl[1], 5, 19, 29.5f, 38.5f); Q(y.bl[2], -22, -18, 27, 32.4f); Q(y.bl[3], 42, 56, 30, 40);
+    W(30, 52, y.mx, y.my);
+    const float L[6][4] = {{-10, 22, 90, 0}, {-7.6f, 22, 90, 0}, {-5.2f, 22, 90, 0}, {-2, 12, 0, 1}, {0, 6, 0, 1}, {1, -1, 0, 2}};
+    y.nld = 6;
+    for (int i = 0; i < 6; i++) { W(L[i][0], L[i][1], y.ld[i].x, y.ld[i].y); y.ld[i].hdg = (int)L[i][2]; y.ld[i].st = (int8_t)L[i][3]; y.ld[i].load = L[i][3] > 0; }
+    y.hasch = true; W(29, 34, y.ch.x, y.ch.y); y.ch.st = 0; y.ch.hdg = 180;
+    y.hasgt = true; W(82, -26, y.gt.x, y.gt.y); y.gt.st = 0; y.gt.hdg = 90;
+    ship.npoi = 0;
+    v.tr = nullptr;
+    drawScreen(v); save("yard", true);
+    v.tr = &trail;
+    ship = keep; mapf = keepM;
+  }
   v.toast = " ZOOM 3: 6.6 KM ACROSS "; drawScreen(v); save("zoom", true); v.toast = "";
   // the other screens (RIGHT button), and the radio with two lines heard
   static Said said[3];
@@ -100,6 +127,6 @@ int main(int argc, char** argv) {
   Ship none;
   v.s = &none; v.link = LK_UP; v.game = false; drawScreen(v); save("link", true);
   v.link = LK_NOWIFI; drawScreen(v); save("link-nowifi", true);
-  printf("drew live, live-dark, zoom, ship, voyage, near, radio, system, info, game-off, away, link, link-nowifi\n");
+  printf("drew live, yard, live-dark, zoom, ship, voyage, near, radio, system, info, game-off, away, link, link-nowifi\n");
   return 0;
 }

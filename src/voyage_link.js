@@ -28,7 +28,8 @@
 //   server -> game   {t:"devs", n, zoom, hw, ver, w, h, spk}   how many screens listen (the page streams only to n > 0),
 //                                              the last one's wishes: zoom (0 closest .. 3 widest), its map's size;
 //                                              spk: how many have a speaker on (the page sends voices only then)
-//   dev -> server    {t:"hi", hw, ver, w, h, zoom, spk, vol}   after connecting;   {t:"zoom", z}   the zoom
+//   dev -> server    {t:"hi", hw, ver, w, h, zoom, spk, vol}   after connecting;   {t:"zoom", z}   the zoom (0-3: 1.0-1.4's
+//                    four; 8 AUTO by her height, 10-15 by hand: 1, 2, 4, 10, 25, 60 m a pixel)
 //                    {t:"spk", spk, vol}   its speaker (spk 1: there is one; vol 0..100, 0 off)
 //                    "ping" (text) every 30 s: "pong" comes back without waking the object
 //   server -> dev    {t:"game", on}   the game page is (not) there; then each state and map as they come
@@ -154,7 +155,7 @@ export class VoyageLink extends DurableObject {
     const doing = down ? "SHE WAITS WHERE SHE IS" : P.kind === 3 ? "ADRIFT ON THE WIND"   // (the screen: 2 lines of 16)
       : P.kind === 4 ? "AUTOLAND: SHE COMES DOWN" : arr ? "AUTOPILOT HOLDS HER THERE" : "AUTOPILOT: SHE FLIES ON ALONE";
     o.gl = Object.assign({ on: 0, held: 0 }, o.gl || {}, { d: doing, td: c <= 0 ? [[3, "CELLS FLAT", 0]] : g <= 5 ? [[3, "GAS LOW", 0]] : [] });
-    if (o.run) o.run = "ON HOLD TILL THE GAME IS ON";
+    if (o.run) o.run = "ON HOLD: GAME OFF";
     o.static = down || arr || (P.kind === 3 && v < 0.3) ? 1 : 0;
     return o;
   }
@@ -272,7 +273,7 @@ export class VoyageLink extends DurableObject {
     try { m = JSON.parse(msg); } catch (e) { return; }
     if (m.t === "hi") {
       Object.assign(a, { hw: String(m.hw || "").slice(0, 24), ver: String(m.ver || "").slice(0, 12), w: m.w | 0, h: m.h | 0 });
-      if (m.zoom != null) a.zoom = Math.max(0, Math.min(3, m.zoom | 0));
+      if (m.zoom != null) a.zoom = Math.max(0, Math.min(15, m.zoom | 0));
       a.spk = m.spk ? 1 : 0; a.vol = Math.max(0, Math.min(100, m.vol | 0));
       ws.serializeAttachment(a);
       this.tellGame();
@@ -281,7 +282,7 @@ export class VoyageLink extends DurableObject {
       ws.serializeAttachment(a);
       this.tellGame();
     } else if (m.t === "zoom") {
-      a.zoom = Math.max(0, Math.min(3, m.z | 0));
+      a.zoom = Math.max(0, Math.min(15, m.z | 0));
       ws.serializeAttachment(a);
       this.tellGame();
     }

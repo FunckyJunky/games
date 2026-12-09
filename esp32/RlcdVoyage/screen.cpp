@@ -24,7 +24,8 @@ void trailAdd(Trail& t, double x, double y) {
 // ---------------------------------------------------------------- drawing bits
 
 static void dot(int x, int y, bool ink) { px(x, y, ink); }
-static void mdot(int x, int y, bool ink) { if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) px(x, y, ink); }   // in the map only
+static int CX0 = 0, CX1 = MAP_W, CY0 = 0, CY1 = MAP_H;     // where mdot draws: the map (the panel's instruments: the panel)
+static void mdot(int x, int y, bool ink) { if (x >= CX0 && x < CX1 && y >= CY0 && y < CY1) px(x, y, ink); }   // in the map only
 
 static void disc(int cx, int cy, int r, bool ink, bool inMap = true) {
   for (int y = -r; y <= r; y++)
@@ -106,6 +107,9 @@ static bool labelFree(int x, int y, int w, int h) {
     if (x < lab[i][0] + lab[i][2] && lab[i][0] < x + w && y < lab[i][1] + lab[i][3] && lab[i][1] < y + h) return false;
   return true;
 }
+static void occupy(int x, int y, int w, int h) {      // (a mark labels keep off)
+  if (nlab < 40) { lab[nlab][0] = x; lab[nlab][1] = y; lab[nlab][2] = w; lab[nlab][3] = h; nlab++; }
+}
 static void label(int x, int y, const char* s) {      // to the right of the mark, else to the left, else none
   int w = tinyW(s) + 3, h = 10;
   int cand[3][2] = {{x + 8, y - 4}, {x - 8 - w, y - 4}, {x - w / 2, y + 8}};
@@ -182,12 +186,96 @@ static void north() {
   tiny(7, 16, "N", true, false);
 }
 
+// the yard round her base at a close zoom (the game's base, 1.5): the pad with its H, the buildings, the radio mast, the
+// gas tower, the charger, the loaders with the crates they carry; and how the loading goes
+static void quad(const Proj& p, const float* q, bool hatch) {
+  int x[4], y[4];
+  for (int i = 0; i < 4; i++) w2s(p, q[2 * i], q[2 * i + 1], x[i], y[i]);
+  tri(x[0], y[0], x[1], y[1], x[2], y[2], false); tri(x[0], y[0], x[2], y[2], x[3], y[3], false);   // (paper under it: clear on the photo)
+  for (int i = 0; i < 4; i++) { line(x[i], y[i], x[(i + 1) & 3], y[(i + 1) & 3], 3, false); }
+  for (int i = 0; i < 4; i++) { line(x[i], y[i], x[(i + 1) & 3], y[(i + 1) & 3], hatch ? 2 : 1, true); }
+  if (hatch) {                                        // (a roof: hatched, a line each 3 px or so)
+    int len = abs(x[1] - x[0]) + abs(y[1] - y[0]), n = len / 3 < 2 ? 2 : len / 3 > 20 ? 20 : len / 3;
+    for (int k = 1; k < n; k++) {
+      float t = (float)k / n;
+      int ax = (int)(x[0] + (x[1] - x[0]) * t), ay = (int)(y[0] + (y[1] - y[0]) * t), bx = (int)(x[3] + (x[2] - x[3]) * t), by = (int)(y[3] + (y[2] - y[3]) * t);
+      line(ax, ay, bx, by, 1, true);
+    }
+  }
+}
+static void botMark(int x, int y, int hdg, int r, bool fillIt) {     // a small square on its way, a tick for its nose
+  for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) mdot(x + dx, y + dy, (abs(dx) == r || abs(dy) == r) ? true : fillIt);
+  float a = hdg * 0.0174533f;
+  line(x, y, x + (int)lroundf(sinf(a) * (r + 3)), y - (int)lroundf(cosf(a) * (r + 3)), 1, true);
+}
+static void drawYard(const Proj& p, const Ship& s, uint32_t now) {
+  const Yard& y = s.yd;
+  if (!y.have || p.mpp > 8) return;
+  for (int i = 0; i < y.nbl; i++) quad(p, y.bl[i], true);
+  // the pad: its square, an H in it, turned as the pad is
+  quad(p, y.pad, false);
+  int qx[4], qy[4], bx0 = 9999, by0 = 9999, bx1 = -9999, by1 = -9999;
+  float cx = 0, cy = 0;
+  for (int i = 0; i < 4; i++) {
+    w2s(p, y.pad[2 * i], y.pad[2 * i + 1], qx[i], qy[i]); cx += qx[i] / 4.f; cy += qy[i] / 4.f;
+    bx0 = qx[i] < bx0 ? qx[i] : bx0; bx1 = qx[i] > bx1 ? qx[i] : bx1; by0 = qy[i] < by0 ? qy[i] : by0; by1 = qy[i] > by1 ? qy[i] : by1;
+  }
+  occupy(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1);
+  int pr = (int)(14.4f / p.mpp);
+  if (pr >= 6) {                                       // the H: its legs along one side, a third in from the others
+    float ax = (qx[1] - qx[0]) / 2.f, ay = (qy[1] - qy[0]) / 2.f, vx = (qx[3] - qx[0]) / 2.f, vy = (qy[3] - qy[0]) / 2.f;
+    int w2 = pr > 12 ? 3 : 2;
+    auto P = [&](float a, float b, int& ox, int& oy) { ox = (int)lroundf(cx + a * ax + b * vx); oy = (int)lroundf(cy + a * ay + b * vy); };
+    int x0, y0, x1, y1;
+    P(-0.4f, -0.55f, x0, y0); P(-0.4f, 0.55f, x1, y1); line(x0, y0, x1, y1, w2, true);
+    P(0.4f, -0.55f, x0, y0); P(0.4f, 0.55f, x1, y1); line(x0, y0, x1, y1, w2, true);
+    P(-0.4f, 0, x0, y0); P(0.4f, 0, x1, y1); line(x0, y0, x1, y1, w2, true);
+  }
+  int mx, my;                                          // the radio mast: a cross
+  w2s(p, y.mx, y.my, mx, my);
+  line(mx - 3, my - 3, mx + 3, my + 3, 1, true); line(mx - 3, my + 3, mx + 3, my - 3, 1, true);
+  bool close = p.mpp <= 2.5f;
+  // the loaders: a crate on one: filled; at the hatch: blinking (true to scale near enough: they work close together)
+  const int lr = p.mpp <= 1.5f ? 2 : 1;
+  for (int i = 0; i < y.nld; i++) {
+    const Bot& b = y.ld[i];
+    int x, yy; w2s(p, b.x, b.y, x, yy);
+    if (!inMap(x, yy, 6)) continue;
+    occupy(x - lr - 1, yy - lr - 1, 2 * lr + 3, 2 * lr + 3);
+    if (b.st == 2 && (now / 400) % 2) continue;
+    for (int dy = -lr - 1; dy <= lr + 1; dy++) for (int dx = -lr - 1; dx <= lr + 1; dx++) mdot(x + dx, yy + dy, false);
+    botMark(x, yy, b.hdg, lr, b.load);
+  }
+  // the gas tower and the charger: a letter in a ring / a box (filled: on her); their names off the pad
+  int gx = -99, gy = -99, chx = -99, chy = -99;
+  if (y.hasgt) {
+    w2s(p, y.gt.x, y.gt.y, gx, gy);
+    if (inMap(gx, gy, 8)) {
+      bool on = y.gt.st == 4;
+      disc(gx, gy, 7, !on); ring(gx, gy, 7, true);
+      tiny(gx - 3, gy - 4, "G", on, false);
+      occupy(gx - 8, gy - 8, 17, 17);
+    }
+  }
+  if (y.hasch) {
+    w2s(p, y.ch.x, y.ch.y, chx, chy);
+    if (inMap(chx, chy, 8)) {
+      bool on = y.ch.st == 4;
+      fill(chx - 6, chy - 6, 13, 13, true); fill(chx - 5, chy - 5, 11, 11, on);
+      tiny(chx - 3, chy - 4, "C", !on, false);
+      occupy(chx - 7, chy - 7, 15, 15);
+    }
+  }
+  if (close && inMap(gx, gy, 8)) label(gx, gy, y.gt.st == 4 ? "GAS IN" : "GAS TOWER");
+  if (close && inMap(chx, chy, 8)) label(chx, chy, y.ch.st == 4 ? "CHARGING" : "CHARGER");
+}
+
 static void drawMap(const View& v) {
   const Ship& s = *v.s;
   const MapFrame* m = v.m && v.m->have ? v.m : nullptr;
   Proj p;
   if (m) { p.cx = m->cx; p.cy = m->cy; p.mpp = m->mpp; }
-  else { p.cx = s.x; p.cy = s.y; p.mpp = ZOOM_MPP[v.zoom & 3]; }
+  else { p.cx = s.x; p.cy = s.y; p.mpp = v.zoom == ZOOM_AUTO ? 10 : zoomMpp(v.zoom); }
   // the picture
   if (m && m->w == MAP_W && m->h == MAP_H) {
     const int rb = MAP_W / 8;
@@ -238,10 +326,13 @@ static void drawMap(const View& v) {
     w2s(p, s.gtx, s.gty, gx, gy);
     if (inMap(gx, gy, 14)) { ring(gx, gy, 12, false); ring(gx, gy, 11, true, 3); ring(gx, gy, 9, true, 3); }
   }
-  // the bases and anomalies; then their names where there is room
+  drawYard(p, s, v.now);
+  // the bases and anomalies; then their names where there is room (her base's mark not over its own yard)
+  bool yard = s.yd.have && p.mpp <= 8;
   for (int i = s.npoi - 1; i >= 0; i--) {
     int x, y;
     w2s(p, s.poi[i].x, s.poi[i].y, x, y);
+    if (yard && s.poi[i].k == 1) continue;
     if (inMap(x, y, 6)) poiMark(x, y, s.poi[i].k);
   }
   if (s.crs) { int tx, ty; w2s(p, s.cx, s.cy, tx, ty); if (inMap(tx, ty)) label(tx, ty, s.cname); }
@@ -250,6 +341,30 @@ static void drawMap(const View& v) {
     int x, y;
     w2s(p, s.poi[i].x, s.poi[i].y, x, y);
     if (inMap(x, y)) label(x, y, s.poi[i].name);
+  }
+  // close (8 m a pixel or less): her hull as it is, 260 m by 48 (ship.c ship_hull_r), dashed, her dart in its middle
+  if (p.mpp <= 8 && inMap(sx, sy, (int)(140 / p.mpp))) {
+    const float hd = s.hdg * 0.0174533f, fx = sinf(hd), fy = cosf(hd);
+    auto hullR = [](float x) {
+      float u = (x + 130.f) / 260.f;
+      if (u <= 0 || u >= 1) return 0.f;
+      if (u >= 0.8f) { float q = (u - 0.8f) / 0.2f; return 24.f * sqrtf(fmaxf(0, 1 - q * q)); }
+      if (u >= 0.35f) return 24.f;
+      float w = (0.35f - u) / 0.35f; return 24.f * (1 - 0.94f * w * w);
+    };
+    const int N = 24;
+    int hx[2][N + 1], hy[2][N + 1];
+    for (int i = 0; i <= N; i++) {
+      float xs = -130.f + 260.f * i / N, r = hullR(xs);
+      for (int side = 0; side < 2; side++) {
+        float rr = side ? -r : r;
+        int qx, qy; w2s(p, s.x + fx * xs + fy * rr, s.y + fy * xs - fx * rr, qx, qy);
+        hx[side][i] = qx; hy[side][i] = qy;
+      }
+    }
+    for (int pass = 0; pass < 2; pass++)                                // a paper edge, then the line: clear on the photo
+      for (int side = 0; side < 2; side++)
+        for (int i = 1; i <= N; i++) line(hx[side][i - 1], hy[side][i - 1], hx[side][i], hy[side][i], pass ? (p.mpp <= 3 ? 2 : 1) : (p.mpp <= 3 ? 4 : 3), pass == 1);
   }
   // her: on the map, or an arrow at its edge toward her
   bool blink = (v.now / 500) % 2;
@@ -262,55 +377,114 @@ static void drawMap(const View& v) {
   scaleBar(p);
   char z[20];
   if (m && m->kind == 1) snprintf(z, sizeof z, "THE WAY %.0fKM", MAP_W * p.mpp / 1000);
-  else snprintf(z, sizeof z, "%s%d %.1fKM", m && m->kind == 2 ? "END Z" : "Z", (m ? m->zoom : v.zoom) + 1, MAP_W * p.mpp / 1000);
+  else {
+    int zz = m ? m->zoom : v.zoom;
+    float km = MAP_W * p.mpp / 1000;
+    const char* w = m && m->kind == 2 ? "END " : zz == ZOOM_AUTO ? "AUTO " : "";
+    if (km < 1) snprintf(z, sizeof z, "%s%.0fM", w, km * 1000); else snprintf(z, sizeof z, "%s%.1fKM", w, km);
+  }
   tiny(MAP_W - tinyW(z) - 4, MAP_H - 12, z, true, true);
 }
 
 // ---------------------------------------------------------------- the panel (text columns 34-49)
 
-constexpr int PC = 34, PW = 16;
-static void ptext(int row, const char* s, bool inv = false) {
-  char b[PW + 1];
-  snprintf(b, sizeof b, "%-16s", s);
-  text(PC, row, b, inv);
+// ---- the panel as a flight deck's navigation display (1.5): the heading tape, the speed and height tapes with the
+// climb in between, the mode and the phase of flight; the ship's systems as gauges; the run's steps and the way to go;
+// GLOVIA. All drawn in the panel's 132 pixels (x 268-399).
+constexpr int PX0 = MAP_W + 4, PXW = gfx::W - PX0;          // 268, 132
+static void pclip(bool on) { if (on) { CX0 = PX0; CX1 = gfx::W; CY0 = 0; CY1 = gfx::H; } else { CX0 = 0; CX1 = MAP_W; CY0 = 0; CY1 = MAP_H; } }
+static void ptxt(int x, int y, const char* t, bool ink = true) { tiny(x, y, t, ink, false); }
+static void fitWords(char* o, int n, const char* t, int maxW) {    // as much of it as fits, cut at a word
+  snprintf(o, n, "%s", t);
+  int fit = maxW / 7;
+  if ((int)strlen(o) <= fit) return;
+  o[fit] = 0;
+  char* sp = strrchr(o, ' ');
+  if (sp && sp - o > fit / 2) *sp = 0;
 }
-static void pwrap(int row, int rows, const char* s) {
-  const char* p = s;
-  for (int r = 0; r < rows; r++) {
-    while (*p == ' ') p++;
-    char b[PW + 1] = "";
-    int n = (int)strlen(p);
-    if (n > PW) { n = PW; while (n > 0 && p[n] != ' ') n--; if (n == 0) n = PW; }
-    memcpy(b, p, n); b[n] = 0;
-    if (r == rows - 1 && (int)strlen(p) > n && n >= PW - 1) b[PW - 1] = '>';
-    ptext(row + r, b);
-    p += n;
+static void ptxtC(int cx, int y, const char* t, bool ink = true) { tiny(cx - tinyW(t) / 2, y, t, ink, false); }
+static void ptxtR(int rx, int y, const char* t, bool ink = true) { tiny(rx - tinyW(t), y, t, ink, false); }
+static void pframe(int x, int y, int w, int h) { fill(x, y, w, 1, true); fill(x, y + h - 1, w, 1, true); fill(x, y, 1, h, true); fill(x + w - 1, y, 1, h, true); }
+static void ptag(int x, int y, const char* t, bool on) {     // an annunciator: lit (inverse) when on, framed when not
+  int w = tinyW(t) + 5;
+  if (on) { fill(x, y, w, 11, true); ptxt(x + 3, y + 2, t, false); } else { pframe(x, y, w, 11); ptxt(x + 3, y + 2, t); }
+}
+static void sectionHead(int y, const char* t, const char* r = "") {
+  fill(PX0, y + 4, PXW, 1, true);
+  int w = tinyW(t) + 4;
+  fill(PX0 + 3, y, w, 9, false); ptxt(PX0 + 5, y + 1, t);
+  if (r[0]) { int rw = tinyW(r) + 4; fill(gfx::W - 3 - rw, y, rw, 9, false); ptxtR(gfx::W - 5, y + 1, r); }
+}
+
+// the heading tape: 2 px a degree, a tick each 5, a number each 30 (N E S W); her heading in the box; the course's bug
+static void headingTape(const Ship& s, int y0, uint32_t now) {
+  const int cx = PX0 + PXW / 2, h = (s.hdg % 360 + 360) % 360;
+  pframe(PX0, y0, PXW, 30);
+  for (int d = -36; d <= 36; d++) {
+    int a = h + d, an = ((a % 360) + 360) % 360, x = cx + d * 2 - (0);
+    if (an % 5) continue;
+    int len = an % 10 ? 3 : 6;
+    fill(x, y0 + 29 - len, 1, len, true);
+    if (an % 10 == 0 && abs(d) > 9) {                  // (a number each 10: tens of degrees; N E S W)
+      char t[4];
+      const char* nm = an == 0 ? "N" : an == 90 ? "E" : an == 180 ? "S" : an == 270 ? "W" : nullptr;
+      if (nm) snprintf(t, sizeof t, "%s", nm); else snprintf(t, sizeof t, "%d", an / 10);
+      ptxtC(x + 1, y0 + 13, t);
+    }
   }
-}
-static void phead(int row, const char* title, const char* right = "") {
-  char b[PW + 1];
-  for (int i = 0; i < PW; i++) b[i] = (char)0xC4;
-  b[PW] = 0;
-  int n = (int)strlen(title);
-  memcpy(b + 1, title, n);
-  int rn = (int)strlen(right);
-  if (rn) memcpy(b + PW - 1 - rn, right, rn);
-  for (int i = 0; i < PW; i++) cell(PC + i, row, (uint8_t)b[i]);
-}
-// a bar row: "CELL" [########    ] " 64"; the bar in pixels, 8 cells wide
-static void pbar(int row, const char* labl, int pct, bool flag) {
+  // the course's bug: a filled notch at its bearing (at the edge, half, when it is off the tape)
+  if (s.crs) {
+    int brg = ((int)lround(atan2(s.cx - s.x, s.cy - s.y) * 57.29578) + 360) % 360, d = ((brg - h + 540) % 360) - 180;
+    int x = cx + (d < -32 ? -32 : d > 32 ? 32 : d) * 2;
+    bool off = d < -32 || d > 32;
+    if (!off || (now / 400) % 2) tri(x - 4, y0 + 29, x + 4, y0 + 29, x, y0 + 23, true);
+  }
+  // her heading: a box over the middle, a pointer down
   char b[8];
-  snprintf(b, sizeof b, "%-4s", labl);
-  text(PC, row, b);
-  if (flag) cell(PC + 4, row, '+');
-  snprintf(b, sizeof b, "%3d", pct < 0 ? 0 : pct > 999 ? 999 : pct);
-  text(PC + 13, row, b);
-  int x0 = (PC + 5) * 8 - 2, y0 = TOP + row * 16 + 3, w = 8 * 8 - 2, h = 10;
-  fill(x0, y0, w, h, true);
-  fill(x0 + 1, y0 + 1, w - 2, h - 2, false);
-  int f = (w - 4) * (pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100;
-  fill(x0 + 2, y0 + 2, f, h - 4, true);
-  if (pct < 15 && pct >= 0) for (int x = x0 + 2 + f; x < x0 + w - 2; x += 3) fill(x, y0 + 2, 1, h - 4, true);   // (low: hatched)
+  snprintf(b, sizeof b, "%03d", h);
+  fill(cx - 13, y0, 27, 12, true);
+  ptxt(cx - 10, y0 + 2, b, false);
+  tri(cx - 3, y0 + 12, cx + 4, y0 + 12, cx, y0 + 16, true);
+}
+
+// a vertical tape: value in the middle box, ticks each 'step', numbers each 'lab'; ppu pixels a unit
+static void vtape(int x0, int y0, int w, int h, float val, float ppu, int step, int lab, bool right, const char* unit, float lo) {
+  pframe(x0, y0, w, h);
+  const int cy = y0 + h / 2;
+  int first = (int)floorf((val - (h / 2) / ppu) / step) * step, last = (int)ceilf((val + (h / 2) / ppu) / step) * step;
+  for (int v = first; v <= last; v += step) {
+    if (v < lo) continue;
+    int y = cy - (int)lroundf((v - val) * ppu);
+    if (y <= y0 + 1 || y >= y0 + h - 2) continue;
+    int len = v % lab ? 3 : 6;
+    if (right) fill(x0 + w - 1 - len, y, len, 1, true); else fill(x0 + 1, y, len, 1, true);
+    if (v % lab == 0 && abs(y - cy) > 9) { char t[8]; snprintf(t, sizeof t, "%d", v); if (right) ptxt(x0 + 3, y - 3, t); else ptxtR(x0 + w - 2, y - 3, t); }
+  }
+  char b[8];
+  snprintf(b, sizeof b, "%d", (int)lroundf(val));
+  fill(x0, cy - 6, w, 13, true);
+  ptxtC(x0 + w / 2, cy - 3, b, false);
+  if (right) tri(x0 - 4, cy, x0, cy - 4, x0, cy + 4, true); else tri(x0 + w + 3, cy, x0 + w - 1, cy - 4, x0 + w - 1, cy + 4, true);
+  ptxtC(x0 + w / 2, y0 + h + 2, unit);
+}
+
+static void gauge(int cx, int y0, const char* labl, int pct, bool flag, bool warn, uint32_t now) {   // a column gauge
+  const int w = 12, h = 28, x0 = cx - w / 2;
+  char b[8];
+  snprintf(b, sizeof b, "%d", pct < 0 ? 0 : pct > 999 ? 999 : pct);
+  ptxtC(cx + 1, y0, b);
+  pframe(x0, y0 + 10, w, h);
+  int p = pct < 0 ? 0 : pct > 100 ? 100 : pct, f = (h - 4) * p / 100;
+  bool low = p < 15;
+  if (!low || (now / 500) % 2) fill(x0 + 2, y0 + 10 + h - 2 - f, w - 4, f, true);
+  for (int k = 1; k < 4; k++) fill(x0 - 2, y0 + 10 + k * h / 4, 2, 1, true);           // (quarters)
+  if (low) for (int y = y0 + 12; y < y0 + 10 + h - 2 - f; y += 3) fill(x0 + 2, y, w - 4, 1, true);
+  if (flag) {                                                                              // charging: a bolt
+    int bx = x0 + w + 2, by = y0 + 16;
+    line(bx + 3, by, bx, by + 5, 1, true); line(bx, by + 5, bx + 3, by + 5, 1, true); line(bx + 3, by + 5, bx, by + 10, 1, true);
+  }
+  if (warn && (now / 400) % 2) { fill(x0 + w + 2, y0 + 14, 2, 8, true); fill(x0 + w + 2, y0 + 24, 2, 2, true); }
+  ptxtC(cx + 1, y0 + 10 + h + 2, labl);
 }
 
 static void drawPanel(const View& v) {
@@ -318,53 +492,129 @@ static void drawPanel(const View& v) {
   char b[64];
   fill(MAP_W, 0, gfx::W - MAP_W, gfx::H, false);
   fill(MAP_W, 0, 1, gfx::H, true);
-  fill(MAP_W + 2, 0, 2, gfx::H, true);
-  ptext(0, " AP-7 LEVIATHAN ", true);
-  snprintf(b, sizeof b, "HDG %03d\xF8 %3dKM/H", (s.hdg % 360 + 360) % 360, s.spd);
-  ptext(1, b);
-  if (s.st == 2) { snprintf(b, sizeof b, "AT %.13s", s.base[0] ? s.base : "THE BASE"); ptext(2, b); }
-  else if (s.st == 1) ptext(2, "LANDED");
-  else {
-    snprintf(b, sizeof b, "ALT %4dM", s.agl);
-    ptext(2, b);
-    snprintf(b, sizeof b, "%c%.1f", s.vs > 0.2f ? 0x1E : s.vs < -0.2f ? 0x1F : ' ', fabsf(s.vs));
-    if (s.vs > 0.2f || s.vs < -0.2f) { snprintf(b, sizeof b, "%s%.1f", s.vs > 0 ? "+" : "-", fabsf(s.vs)); textRight(PC + PW - 1, 2, b); }
+  fill(MAP_W + 2, 0, 1, gfx::H, true);
+  pclip(true);
+  // the title: AP-7, the game's time, LIVE / AWAY
+  fill(PX0, 0, PXW, 12, true);
+  ptxt(PX0 + 3, 2, "AP-7", false);
+  const char* tm = strchr(s.tm, ' ');
+  bool on = v.link == LK_UP && (v.game || s.aw);
+  snprintf(b, sizeof b, "%s%s", tm ? tm + 1 : s.tm, !on ? "" : v.game ? " LIVE" : " AWAY");
+  ptxtR(gfx::W - 3, 2, b, false);
+  if (on && (v.now / (v.game ? 500 : 1500)) % 2) fill(PX0 + 36, 4, 4, 4, false);
+  // the heading tape
+  headingTape(s, 14, v.now);
+  // the speed tape (left), the height over the ground (right); between them the mode, the phase, the climb, the wind
+  const int ty = 50, th = 86;
+  vtape(PX0, ty, 32, th, (float)s.spd, 2.f, 5, 20, false, "KM/H", 0);
+  vtape(gfx::W - 32, ty, 32, th, s.st ? 0.f : (float)s.agl, 0.8f, 10, 50, true, "M", 0);
+  const int mx = PX0 + 36, mw = PXW - 72, mc = mx + mw / 2;
+  ptag(mx + 2, ty, s.ap ? "AP" : "HAND", s.ap && s.pwr);
+  if (s.crs && s.ap) ptag(mx + mw - 26, ty, "NAV", true);
+  const char* ph = s.st == 2 ? "MOORED" : s.st == 1 ? "LANDED" : s.spd < 4 ? "HOVER" : s.vs > 0.5f ? "CLIMB" : s.vs < -0.5f ? "DESCENT" : "CRUISE";
+  if (!s.pwr) ph = "NO POWER";
+  ptxtC(mc + 1, ty + 15, ph);
+  // the climb: a scale of 3 m/s up and down, a needle from the middle
+  const int vy = ty + 50, vx = mc;
+  fill(vx - 1, vy - 24, 1, 49, true);
+  for (int k = -3; k <= 3; k++) fill(vx - (k ? 3 : 6), vy - k * 8, k ? 3 : 6, 1, true);
+  float vs = s.vs < -3.2f ? -3.2f : s.vs > 3.2f ? 3.2f : s.vs;
+  int ny = vy - (int)lroundf(vs * 8);
+  line(vx + 1, vy, vx + 12, ny, 2, true);
+  disc(vx + 12, ny, 2, true);
+  snprintf(b, sizeof b, "%+.1f", s.vs);
+  if (s.st) snprintf(b, sizeof b, "0.0");
+  ptxt(vx + 4, vy + 17, b);
+  // the wind: an arrow blowing in, turned to her heading (up: on her nose), its strength
+  {
+    int wx = mx + 9, wy = ty + 75, rel = ((s.wfrom - s.hdg) % 360 + 360) % 360;
+    float a = rel * 0.0174533f;
+    ring(wx, wy, 7, true);
+    int x0 = wx + (int)lroundf(sinf(a) * 7), y0 = wy - (int)lroundf(cosf(a) * 7), x1 = wx - (int)lroundf(sinf(a) * 4), y1 = wy + (int)lroundf(cosf(a) * 4);
+    line(x0, y0, x1, y1, 1, true);
+    disc(x1, y1, 1, true);
+    snprintf(b, sizeof b, "%dKN", s.wkn);
+    ptxt(mx + 1, ty + 85, b);
   }
-  pbar(3, "CELL", s.cells, s.chg && (v.now / 500) % 2);
-  pbar(4, "GAS", s.gas, false);
-  pbar(5, s.leaks ? "HUL!" : "HULL", s.hull, false);
-  snprintf(b, sizeof b, "WIND %03d\xF8 %2dKN", s.wfrom % 360, s.wkn);
-  ptext(6, b);
-  snprintf(b, sizeof b, "%-9.9s%s", s.wx[0] ? s.wx : "-", !s.pwr ? "PWR OFF" : s.ap ? "  AUTO" : " HAND");
-  ptext(7, b);
-  phead(8, "COURSE");
-  if (s.crs) {
-    ptext(9, s.cname);
-    char d[12], e[12] = "";
-    if (s.cdist >= 1000) snprintf(d, sizeof d, "%.1fKM", s.cdist / 1000.0); else snprintf(d, sizeof d, "%dM", s.cdist);
-    if (s.eta >= 0) { if (s.eta >= 3600) snprintf(e, sizeof e, "%dH%02d", s.eta / 3600, s.eta / 60 % 60); else snprintf(e, sizeof e, "%dMIN", (s.eta + 59) / 60); }
-    snprintf(b, sizeof b, "%-7s ETA %s", d, s.eta >= 0 ? e : "-");
-    ptext(10, b);
-  } else { ptext(9, "NONE SET"); ptext(10, ""); }
-  phead(11, s.rk[0] ? s.rk : "RUN");
-  pwrap(12, 2, s.run[0] ? s.run : "NO RUN ON");
-  phead(14, "GLOVIA", !s.gl ? "" : !s.gon ? "OFF" : s.gheld ? "HOLD" : "ON");
-  pwrap(15, 2, s.gl ? s.doing : "");
-  // the bottom line: yours to do (blinking), else what is under way with how far along (not the flying: that is
-  // GLOVIA's line), else the game's day and time
+  // the systems: cells, gas, hull as gauges; main power
+  const int sy = 152;
+  sectionHead(sy, "SYSTEMS");
+  gauge(PX0 + 18, sy + 12, "CELL", s.cells, s.chg && (v.now / 500) % 2, false, v.now);
+  gauge(PX0 + 50, sy + 12, "GAS", s.gas, false, false, v.now);
+  gauge(PX0 + 82, sy + 12, "HULL", s.hull, false, s.leaks > 0, v.now);
+  ptag(PX0 + 101, sy + 22, "PWR", s.pwr);
+  if (s.chg) ptag(PX0 + 101, sy + 36, "CHG", true);
+  if (s.leaks) { snprintf(b, sizeof b, "%d LK", s.leaks); ptag(PX0 + 101, sy + 50, b, (v.now / 500) % 2); }
+  // the run: its steps as lights (done, now, to come), the step in words, the way from where she set out to the course
+  const int ry = 214;
+  sectionHead(ry, s.rk[0] ? s.rk : "ROUTE");
+  if (s.rstep >= 0) {
+    for (int k = 0; k < 5; k++) {
+      int x = gfx::W - 62 + k * 12, y = ry + 4;
+      if (k) fill(x - 9, y, 6, 1, true);
+      if (k < s.rstep) disc(x, y, 3, true, true);
+      else if (k == s.rstep) { disc(x, y, 4, true, true); if ((v.now / 500) % 2) disc(x, y, 2, false, true); }
+      else { disc(x, y, 3, false, true); ring(x, y, 3, true); }
+    }
+  }
+  if (s.lp[0] && s.lp[2] > 0) {                                                             // loading: a crate for each
+    snprintf(b, sizeof b, "%s %d/%d", s.lp[0] == 1 ? "LOAD" : "UNLOAD", s.lp[1], s.lp[2]);
+    ptxt(PX0 + 3, ry + 13, b);
+    for (int k = 0; k < s.lp[2] && k < 6; k++) { int bx = PX0 + 4 + tinyW(b) + 4 + k * 9; fill(bx, ry + 13, 7, 8, true); if (k >= s.lp[1]) fill(bx + 1, ry + 14, 5, 6, false); }
+  } else {
+    char r[40];
+    fitWords(r, sizeof r, s.run[0] ? s.run : s.crs ? "ON COURSE" : "NO RUN ON", PXW - 6);
+    ptxt(PX0 + 3, ry + 13, r);
+  }
+  {
+    static char lastC[24] = "";
+    static int dmax = 1;
+    if (strcmp(lastC, s.cname)) { snprintf(lastC, sizeof lastC, "%s", s.cname); dmax = s.cdist > 1 ? s.cdist : 1; }
+    if (s.cdist > dmax) dmax = s.cdist;
+    const int lx0 = PX0 + 6, lx1 = gfx::W - 10, ly = ry + 30;
+    if (s.crs) {
+      float f = 1.f - (float)s.cdist / dmax;
+      f = f < 0 ? 0 : f > 1 ? 1 : f;
+      int sx = lx0 + (int)((lx1 - lx0) * f);
+      fill(lx0, ly, sx - lx0, 2, true);                                                    // flown: solid
+      for (int x = sx; x < lx1; x += 4) fill(x, ly, 2, 2, true);                            // to go: dashed
+      disc(lx0, ly, 2, true, true);
+      fill(lx1, ly - 9, 1, 11, true); fill(lx1, ly - 9, 6, 4, true);                        // the flag
+      tri(sx + 5, ly + 1, sx - 3, ly - 4, sx - 3, ly + 6, true);                            // her
+      char d[12], e[12] = "-";
+      if (s.cdist >= 1000) snprintf(d, sizeof d, "%.1fKM", s.cdist / 1000.0); else snprintf(d, sizeof d, "%dM", s.cdist);
+      if (s.eta >= 0) { if (s.eta >= 3600) snprintf(e, sizeof e, "%dH%02d", s.eta / 3600, s.eta / 60 % 60); else snprintf(e, sizeof e, "%dMIN", (s.eta + 59) / 60); }
+      ptxt(PX0 + 3, ry + 37, d);
+      snprintf(b, sizeof b, "ETA %s", e);
+      ptxtR(gfx::W - 3, ry + 37, b);
+    } else ptxtC(PX0 + PXW / 2, ry + 30, "NO COURSE SET");
+  }
+  // GLOVIA: what she is doing; yours to do first, blinking
+  const int gy = 264;
   const Todo* td = nullptr;
   for (int i = 0; i < s.ntodo && !td; i++) if (s.todo[i].tag == 3) td = &s.todo[i];
-  for (int i = 0; i < s.ntodo && !td; i++) if (s.todo[i].tag == 1 && s.todo[i].prog >= 0 && strncmp(s.todo[i].text, "FLY", 3)) td = &s.todo[i];
+  fill(PX0, gy, PXW, 11, true);
+  snprintf(b, sizeof b, "GLOVIA %s", !s.gl ? "-" : !s.gon ? "OFF" : s.gheld ? "HOLD" : "ON");
+  ptxt(PX0 + 3, gy + 2, b, false);
+  if (s.gl && s.gon && !s.gheld && (v.now / 700) % 2) disc(gfx::W - 8, gy + 5, 2, false, true);
   if (td) {
-    snprintf(b, sizeof b, "%s%s", td->tag == 3 ? "YOU: " : "", td->text);
-    ptext(17, b, td->tag == 3 && (v.now / 600) % 2);
-    if (td->prog >= 0) { int y = TOP + 17 * 16 + 14, w = (int)(PW * 8 * (td->prog > 1 ? 1 : td->prog)); fill(PC * 8, y, w, 2, true); }
+    char t2[40]; snprintf(t2, sizeof t2, "YOU: %s", td->text);
+    fitWords(b, sizeof b, t2, PXW - 6);
+    if ((v.now / 600) % 2) { fill(PX0, gy + 13, PXW, 11, true); ptxt(PX0 + 3, gy + 15, b, false); } else ptxt(PX0 + 3, gy + 15, b);
+    fitWords(b, sizeof b, s.doing, PXW - 6);
+    ptxt(PX0 + 3, gy + 27, b);
   } else {
-    bool on = v.link == LK_UP && (v.game || s.aw);
-    snprintf(b, sizeof b, "%-10s%s", s.tm, !on ? "" : v.game ? "  LIVE" : "  AWAY");
-    ptext(17, b);
-    if (on && (v.now / (v.game ? 500 : 1500)) % 2) fill((PC + 11) * 8 + 2, TOP + 17 * 16 + 5, 5, 5, true);
+    const char* p = s.gl ? s.doing : "";
+    for (int r = 0; r < 2 && *p; r++) {                                                     // two lines, at spaces
+      while (*p == ' ') p++;
+      int n = (int)strlen(p);
+      if (n > 18) { n = 18; while (n > 0 && p[n] != ' ') n--; if (!n) n = 18; }
+      char l[20]; memcpy(l, p, n); l[n] = 0;
+      ptxt(PX0 + 3, gy + 15 + r * 12, l);
+      p += n;
+    }
   }
+  pclip(false);
 }
 
 // ---------------------------------------------------------------- the link screen (no game yet), the info box
@@ -653,7 +903,7 @@ static void drawSystem(const View& v) {
   r++;
   snprintf(b, sizeof b, "MEMORY       %luK FREE", (unsigned long)v.heapK); text(2, r++, b);
   r++;
-  snprintf(b, sizeof b, "%s: NEXT SCREEN  HOLD: THE MAP", rightName(v)); text(2, r++, b);
+  snprintf(b, sizeof b, "%s: ZOOM ON MAP, ELSE NEXT  HOLD: MAP/NEXT", rightName(v)); text(2, r++, b);
   snprintf(b, sizeof b, "%s: ZOOM/VOLUME  HOLD 1S: DARK, 3S: NEW CODE", leftName(v)); text(2, r++, b);
   text(2, r++, "BOTH HELD 2 S: SWAP THEM");
   pageFoot(v, "THE MAP");

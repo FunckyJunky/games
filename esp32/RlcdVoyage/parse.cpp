@@ -58,6 +58,24 @@ bool parseState(const char* s, size_t n, Ship& o) {
   JsonArrayConst gt = d["gt"];
   o.gt = gt.size() >= 3;
   if (o.gt) { o.gtx = gt[0] | 0.0; o.gty = gt[1] | 0.0; str(o.gtname, sizeof o.gtname, gt[2]); }
+  o.yd.have = false;
+  JsonObjectConst Y = d["yd"].as<JsonObjectConst>();
+  if (!Y.isNull()) {
+    Yard& y = o.yd;
+    JsonArrayConst pa = Y["pad"].as<JsonArrayConst>();
+    y.have = pa.size() == 8;
+    for (int i = 0; i < 8 && y.have; i++) y.pad[i] = pa[i] | 0.f;
+    y.nbl = 0;
+    for (JsonArrayConst q : Y["bl"].as<JsonArrayConst>()) { if (y.nbl >= 4 || q.size() != 8) break; for (int i = 0; i < 8; i++) y.bl[y.nbl][i] = q[i] | 0.f; y.nbl++; }
+    y.mx = Y["mast"][0] | 0.f; y.my = Y["mast"][1] | 0.f;
+    auto bot = [](JsonArrayConst a, Bot& b) { b.x = a[0] | 0.f; b.y = a[1] | 0.f; b.hdg = a[2] | 0; b.st = a[3] | 0; b.load = a[4] | 0; };
+    y.nld = 0;
+    for (JsonArrayConst a : Y["ld"].as<JsonArrayConst>()) { if (y.nld >= 6) break; bot(a, y.ld[y.nld++]); }
+    y.hasch = Y["ch"].is<JsonArrayConst>(); if (y.hasch) bot(Y["ch"].as<JsonArrayConst>(), y.ch);
+    y.hasgt = Y["gt"].is<JsonArrayConst>(); if (y.hasgt) bot(Y["gt"].as<JsonArrayConst>(), y.gt);
+  }
+  o.rstep = d["rs"] | -1;
+  o.lp[0] = d["lp"][0] | 0; o.lp[1] = d["lp"][1] | 0; o.lp[2] = d["lp"][2] | 0;
   o.ncg = 0;
   for (JsonArrayConst c : d["cg"].as<JsonArrayConst>()) {
     if (o.ncg >= 6) break;
@@ -90,7 +108,7 @@ bool parseMapHead(const uint8_t* d, size_t n, MapFrame& o) {
   if (n < 32 || memcmp(d, "LVM1", 4)) return false;
   int w = u16(d + 4), h = u16(d + 6);
   if (w < 8 || h < 8 || w > 400 || h > 300 || (w & 7) || n < 32 + (size_t)w * h / 8) return false;
-  o.w = w; o.h = h; o.seq = u16(d + 8); o.zoom = u16(d + 10) & 3; o.kind = (u16(d + 10) >> 8) & 3;
+  o.w = w; o.h = h; o.seq = u16(d + 8); o.zoom = u16(d + 10) & 0xff; o.kind = (u16(d + 10) >> 8) & 3;
   memcpy(&o.cx, d + 12, 8); memcpy(&o.cy, d + 20, 8); memcpy(&o.mpp, d + 28, 4);   // (little-endian, as the ESP32)
   if (!(o.mpp > 0.1f && o.mpp < 10000)) return false;
   return true;
