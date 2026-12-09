@@ -27,6 +27,7 @@ struct RadioView {
   TxEntry log[3];                 // newest first
   int nlog = 0;
   const char* line = "";          // what the bottom of a message box says (the WiFi name, the feed's trouble...)
+  const char* line2 = "";         // and under that (why the WiFi doesn't join)
   float tuneAge = 0;              // seconds since this station was picked
   float buffer = 0;               // 0..1 while it fills up before playing
   const char* lookup = "";        // the airports being looked up

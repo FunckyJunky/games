@@ -820,10 +820,11 @@ $('rInfo').onclick = async () => {
     await findRadio();
     const lines = await collect('INFO', /^(TUNED|INFO .*station=0\/)/, 3000).catch(async () => [await ask('INFO', /^INFO/)]);
     const info = lines.find(l => /^INFO/.test(l)) || '', tuned = lines.find(l => /^TUNED/.test(l)) || '';
+    const wl = (lines.find(l => /^WLAN: /.test(l)) || '').replace(/^WLAN: /, '');
     const g = k => (info.match(new RegExp(k + '=(\\S+)')) || [])[1] || '?';
     const t = tuned.replace(/^TUNED /, '').split('|');
     const words = { PLAYING: 'playing', TUNING: 'tuning in', OFFLINE: 'no signal (' + g('problem') + ')', LOOKUP: 'looking up feeds', 'NO-STATION': 'no station' };
-    rstate('WIFI ' + g('wifi') + ' ' + (g('status') === 'UP' ? 'connected (' + g('rssi') + ' dBm)' : 'not connected') +
+    rstate('WIFI ' + (g('status') === 'UP' ? g('wifi') + ' connected (' + g('rssi') + ' dBm)' : (wl || g('wifi') + ' not connected')) +
       ' · ' + (tuned ? t[0] + ' ' + t[1] + ' ' + t[2] + (t[3] ? ' ' + t[3] + ' MHz' : '') + ': ' : '') + (words[g('state')] || g('state')) +
       ' · speaker ' + g('speaker') + ' · volume ' + g('vol') + ' · ' + g('heard') + ' transmissions heard', g('status') === 'UP' ? 'ok' : 'err');
   } catch (e) { rstate(/no answer/.test(e.message) ? rNoAnswer : portError(e), 'err'); }

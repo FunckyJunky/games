@@ -16,6 +16,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <time.h>
 #include "gfx.h"
 #include "rlcd.h"
@@ -23,7 +24,7 @@
 #include "screen.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.2"
+#define RADIO_VERSION "1.3"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
@@ -63,28 +64,91 @@ static void tuneTo(int i) {
 
 // ---------------------------------------------------------------- WiFi
 
-static void wifiStart() {
-  WiFi.disconnect(true);
-  if (!ssid.length()) { WiFi.mode(WIFI_OFF); return; }
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);  // (steadier for a stream)
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(ssid.c_str(), pass.c_str());
-  configTime(0, 0, "pool.ntp.org", "time.google.com");  // UTC: aviation runs on Zulu time
+// the networks it may join: the one sent to RADIO.EXE first, then the ones VOYAGE.EXE / CLOCK.EXE saved on the board;
+// one that doesn't connect in 20 s makes way for the next (or is tried again), and the screen says why it failed
+struct Cred { String ssid, pass, from; };
+static Cred creds[3];
+static int nCred = 0, credAt = 0, joinTries = 0;
+static uint32_t joinAt = 0;
+static volatile int wifiReason = 0;
+static bool wasOnline = false;
+
+static const char* reasonText(int r) {
+  switch (r) {
+    case 0: return "";
+    case 2: case 15: case 202: case 204: return "WRONG PASSWORD?";
+    case 201: return "NETWORK NOT FOUND";
+    case 210: case 211: return "ITS SECURITY TYPE?";
+    case 203: case 205: case 3: case 6: case 7: return "THE ROUTER SAID NO";
+    case 4: case 200: return "SIGNAL LOST";
+    default: return "TRYING AGAIN";
+  }
+}
+
+static void wifiEvent(WiFiEvent_t e, WiFiEventInfo_t info) {
+  if (e == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) wifiReason = info.wifi_sta_disconnected.reason;
+  else if (e == ARDUINO_EVENT_WIFI_STA_GOT_IP) wifiReason = 0;
+}
+
+static void addCred(const String& s, const String& p, const char* from) {
+  if (!s.length() || nCred >= 3) return;
+  for (int i = 0; i < nCred; i++)
+    if (creds[i].ssid == s && creds[i].pass == p) return;
+  creds[nCred++] = {s, p, from};
 }
 
 static void loadWifi() {
-  ssid = prefs.getString("ssid", "");
-  pass = prefs.getString("pass", "");
-  if (ssid.length()) return;
-  // nothing set here yet: the WiFi another RLCD program already has (VOYAGE.EXE, CLOCK.EXE) will do
+  nCred = 0;
+  credAt = 0;
+  addCred(prefs.getString("ssid", ""), prefs.getString("pass", ""), "RADIO");
   const char* others[] = {"voyage", "clock"};
   for (const char* ns : others) {
     Preferences p;
     if (!p.begin(ns, true)) continue;
-    String s = p.getString("ssid", ""), w = p.getString("pass", "");
+    String s2 = p.getString("ssid", ""), w = p.getString("pass", "");
     p.end();
-    if (s.length()) { ssid = s; pass = w; Serial.printf("WIFI: using the one %s.EXE has (%s)\n", ns, s.c_str()); return; }
+    addCred(s2, w, !strcmp(ns, "voyage") ? "VOYAGE" : "CLOCK");
+  }
+  ssid = nCred ? creds[0].ssid : "";
+  pass = nCred ? creds[0].pass : "";
+}
+
+static void joinNow() {
+  if (!nCred) {
+    ssid = ""; pass = "";
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+    return;
+  }
+  const Cred& c = creds[credAt];
+  ssid = c.ssid;
+  pass = c.pass;
+  if (WiFi.getMode() != WIFI_STA) { WiFi.mode(WIFI_STA); delay(60); }
+  esp_wifi_set_country_code("DE", true);  // channels 1-13 (a router on 12 or 13 is found too)
+  WiFi.setMinSecurity(WIFI_AUTH_OPEN);    // open, WEP, WPA, WPA2, WPA3: whatever the network uses
+  WiFi.setSleep(false);                   // (steadier for a stream)
+  WiFi.setAutoReconnect(true);
+  WiFi.disconnect(false);
+  delay(60);
+  wifiReason = 0;
+  joinTries++;
+  joinAt = millis();
+  WiFi.begin(ssid.c_str(), pass.c_str());
+  Serial.printf("WLAN: joining %s (as %s.EXE has it, try %d)\n", ssid.c_str(), c.from.c_str(), joinTries);
+}
+
+static void wifiWatch() {
+  bool on = WiFi.status() == WL_CONNECTED;
+  if (on && !wasOnline) {
+    Serial.printf("WLAN: connected to %s, %s, %d dBm\n", ssid.c_str(), WiFi.localIP().toString().c_str(), (int)WiFi.RSSI());
+    joinTries = 0;
+  }
+  if (!on && wasOnline) joinAt = millis();  // dropped: its own reconnect gets 20 s first
+  wasOnline = on;
+  if (!on && nCred && millis() - joinAt > 20000) {
+    if (wifiReason) Serial.printf("WLAN: %s didn't join: %s (reason %d)\n", ssid.c_str(), reasonText(wifiReason), (int)wifiReason);
+    credAt = (credAt + 1) % nCred;
+    joinNow();
   }
 }
 
@@ -116,7 +180,7 @@ static void scanWifi() {
     WiFi.disconnect(false);
     delay(100);
     n = WiFi.scanNetworks(false, false);
-    if (ssid.length()) WiFi.begin(ssid.c_str(), pass.c_str());
+    if (nCred) joinNow();
   }
   if (n < 0) { Serial.println("END SCAN 0 FAILED"); return; }
   int order[64], m = 0;
@@ -141,6 +205,8 @@ static void scanWifi() {
 }
 
 static void handleLine(String s) {
+  String raw = s;  // (WIFI keeps its password exactly as sent)
+  while (raw.length() && raw[0] == ' ') raw.remove(0, 1);
   s.trim();
   if (!s.length()) return;
   int sp = s.indexOf(' ');
@@ -151,19 +217,22 @@ static void handleLine(String s) {
     Serial.println("RLCD-RADIO " RADIO_VERSION);
   } else if (c == "WIFI") {  // WIFI <name><TAB><password>  /  WIFI OFF
     if (arg == "OFF") {
-      ssid = ""; pass = "";
       prefs.putString("ssid", ""); prefs.putString("pass", "");
-      wifiStart();
       Serial.println("WIFI: off");
+      nCred = 0;
+      joinNow();
       return;
     }
-    int tab = arg.indexOf('\t');
-    String n = tab < 0 ? arg : arg.substring(0, tab), p = tab < 0 ? String() : arg.substring(tab + 1);
+    String a2 = raw.substring(raw.indexOf(' ') + 1);
+    int tab = a2.indexOf('\t');
+    String n = tab < 0 ? a2 : a2.substring(0, tab), p = tab < 0 ? String() : a2.substring(tab + 1);
+    n.trim();
     if (!n.length()) { Serial.println("WIFI: ERR no name"); return; }
-    ssid = n; pass = p;
-    prefs.putString("ssid", ssid); prefs.putString("pass", pass);
-    wifiStart();
-    Serial.printf("WIFI: saved, joining %s\n", ssid.c_str());
+    prefs.putString("ssid", n); prefs.putString("pass", p);
+    Serial.printf("WIFI: saved, joining %s\n", n.c_str());
+    loadWifi();  // (this one first, the others after it)
+    joinTries = 0;
+    joinNow();
   } else if (c == "SCAN") {
     scanWifi();
   } else if (c == "LIST") {
@@ -220,6 +289,8 @@ static void handleLine(String s) {
     Serial.println("OK SWAP");
   } else if (c == "INFO") {
     const char* sts[] = {"NO-STATION", "JOINING", "TUNING", "PLAYING", "OFFLINE", "LOOKUP", "NO-SPEAKER"};
+    Serial.printf("WLAN: %s (as %s.EXE has it), %s, try %d%s%s\n", ssid.length() ? ssid.c_str() : "-", nCred ? creds[credAt].from.c_str() : "-",
+                  WiFi.status() == WL_CONNECTED ? "connected" : "not connected", joinTries, wifiReason ? ", last: " : "", reasonText(wifiReason));
     Serial.printf("INFO v=%s wifi=%s status=%s ip=%s rssi=%d state=%s problem=%s station=%d/%d speaker=%s vol=%d rate=%d bytes=%lu heard=%lu\n",
                   RADIO_VERSION, ssid.length() ? ssid.c_str() : "-", WiFi.status() == WL_CONNECTED ? "UP" : "DOWN",
                   WiFi.localIP().toString().c_str(), WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0, sts[radio::state()],
@@ -302,8 +373,10 @@ void setup() {
   rlcd::begin(20000000);
   radio::begin(prefs.getInt("vol", 70));
   bootScreen(radio::speaker());
+  WiFi.onEvent(wifiEvent);
+  configTime(0, 0, "pool.ntp.org", "time.google.com");  // UTC: aviation runs on Zulu time
   loadWifi();
-  wifiStart();
+  joinNow();
   tuneTo(cur);
   Serial.println("RLCD-RADIO " RADIO_VERSION " READY");
 }
@@ -315,6 +388,7 @@ void loop() {
   static AudioFrame a;
   pollSerial();
   pollButtons();
+  wifiWatch();
   uint32_t nowUs = micros();
   float dt = (nowUs - lastUs) / 1e6f;
   lastUs = nowUs;
@@ -372,6 +446,13 @@ void loop() {
   else v.state = rs == RS_NOWIFI ? RS_TUNING : rs;
   if (v.state == RS_PLAYING && strcmp(radio::speaker(), "READY")) v.state = RS_NOSPEAKER;
   v.line = v.state == RS_JOINING ? ssid.c_str() : (v.state == RS_NOSPEAKER ? radio::speaker() : radio::problem());
+  char why[48] = "";
+  if (v.state == RS_JOINING) {
+    const char* r = reasonText(wifiReason);
+    if (*r) snprintf(why, sizeof why, "%s  (TRY %d)", r, joinTries);
+    else snprintf(why, sizeof why, "TRY %d", joinTries);
+  }
+  v.line2 = why;
   v.st = nst ? &st[cur] : nullptr;
   v.index = cur;
   v.count = nst;

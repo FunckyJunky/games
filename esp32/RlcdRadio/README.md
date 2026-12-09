@@ -21,7 +21,9 @@ when a feed is down, a big volume box when it changes.
   ... `END SCAN <n>`), `WIFI <name><TAB><password>` / `WIFI OFF`, `LIST`, `STATION <n>`, `NEXT`,
   `PREV`, `VOL <0-100>`, `LOOKUP <ICAO>[,<ICAO>...]`, `ADD <icao>|<city>|<name>|<MHz>|<mount or URL>`, `DEL <n>`, `RESET`,
   `PAPER 0|1`, `SWAP 0|1`, `INFO`.
-- Without its own WiFi it uses the one CLOCK.EXE or VOYAGE.EXE saved on the board.
+- WiFi: the network sent to RADIO.EXE first, then the ones VOYAGE.EXE / CLOCK.EXE saved on the board; one that does not
+  join in 20 s makes way for the next (or is tried again). JOINING WIFI says why (wrong password?, not found ...). Channels
+  1-13, any security type (open to WPA3).
 
 ```
 RlcdRadio.ino   start-up, WiFi + UTC time, stations (saved), buttons, USB commands, the first lookup, the screen's data

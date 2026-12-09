@@ -251,7 +251,7 @@ void radioDraw(const RadioView& v, float t, float dt) {
 
   // ---- messages over it all
   if (v.state == RS_NOWIFI) msgBox("NO WIFI", "SET IT ON error.blue/rlcd", "(USB, RADIO.EXE, SEND WIFI)");
-  else if (v.state == RS_JOINING) msgBox("JOINING WIFI", v.line, "");
+  else if (v.state == RS_JOINING) msgBox("JOINING WIFI", v.line, v.line2);
   else if (v.state == RS_LOOKUP) msgBox("LOOKING UP FEEDS", v.lookup, "liveatc.net");
   else if (v.state == RS_OFFLINE) msgBox("NO SIGNAL", v.line[0] ? v.line : "THE FEED IS OFFLINE", "HOLD > FOR THE NEXT ONE");
   else if (v.state == RS_NOSPEAKER) msgBox("NO SPEAKER", v.line, "");
