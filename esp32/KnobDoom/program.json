@@ -1,0 +1,8 @@
+{
+  "id": "doom",
+  "name": "DOOMSDAY.EXE",
+  "versionDefine": "DOOM_VERSION",
+  "shot": "sim/out/preview.webp",
+  "about": "A strategy game: you are the end of the world. Humanity is building an ARK to escape, so wipe them out first. Drag or tap to aim, turn the knob to pick a disaster (meteor, quake, volcano, tsunami, solar flare, crust cracker, charge+), press to unleash it. Shields shoot meteors down; quakes and flares knock shields out. Earn DOOM to unlock bigger disasters. Hold the knob for the world report. Uses EARTH.EXE's map data.",
+  "texFrom": "earth"
+}

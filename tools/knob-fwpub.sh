@@ -31,6 +31,8 @@ if T:
     shutil.copy(T, os.path.join(F, 'tex.bin'))
 if os.path.exists(os.path.join(F, 'tex.bin')):
     parts.append(("tex.bin", 0x310000))
+elif meta.get('texFrom'):   # the same map data as another program: flashed from there (and skipped if already on the board)
+    parts.append((f"../{meta['texFrom']}/tex.bin", 0x310000))
 entry = {"id": pid, "name": meta['name'], "version": ver, "built": datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')}
 if 'about' in meta: entry['about'] = meta['about']
 shot = meta.get('shot')
@@ -41,8 +43,9 @@ if shot and os.path.exists(os.path.join(S, shot)):
 entry['md5'] = md5(os.path.join(F, pid + '.bin'))
 entry['parts'] = []
 for name, off in parts:
-    p = {"path": f"programs/{pid}/{name}", "offset": off, "size": os.path.getsize(os.path.join(F, name)), "md5": md5(os.path.join(F, name))}
-    if name == 'tex.bin': p['skipIfSame'] = True; p['label'] = 'map data'
+    fp = os.path.normpath(os.path.join(F, name))
+    p = {"path": os.path.relpath(fp, R), "offset": off, "size": os.path.getsize(fp), "md5": md5(fp)}
+    if name.endswith('tex.bin'): p['skipIfSame'] = True; p['label'] = 'map data'
     entry['parts'].append(p)
 path = os.path.join(R, 'programs.json')
 d = json.load(open(path)) if os.path.exists(path) else {"device": "ELECROW CrowPanel 2.1\" rotary display", "chip": "ESP32-S3", "programs": []}

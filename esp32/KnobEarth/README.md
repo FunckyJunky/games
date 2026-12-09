@@ -14,9 +14,10 @@ rotary knob with push). Flash it from Chrome at **error.blue/knob**.
 
 ```
 KnobEarth.ino   input, motion, the frame loop (both cores draw into a back buffer, then it's copied to the screen)
-board.*         the board, started like ELECROW's factory firmware: GFX library ST7701 + RGB panel, PCF8574, touch, knob
-globe.*         the renderer: plain C++, no board code (the simulator uses the same file)
-tex.h           layout of tex.bin, the map data in its own partition
+../libraries/KnobGlobe   shared with DOOMSDAY.EXE:
+  board.*       the board, started like ELECROW's factory firmware: GFX library ST7701 + RGB panel, PCF8574, touch, knob
+  globe.*       the renderer: plain C++, no board code (the simulator uses the same file)
+  tex.h         layout of tex.bin, the map data in its own partition
 partitions.csv  app 3 MB at 0x10000, tex 9 MB at 0x310000
 tools/make_tex.py   builds tex.bin from the NASA pictures
 sim/            PC simulator (sim.cpp) and the flasher page's picture (preview.py)
@@ -36,8 +37,8 @@ python3 -I tools/make_tex.py <folder with the 7 pictures> /tmp/tex.bin [preview 
 
 ```
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB" \
-  --build-path /tmp/kebuild esp32/KnobEarth          # the sketch's own partitions.csv replaces the scheme's table
-g++ -O2 -std=c++17 -o /tmp/earthsim esp32/KnobEarth/sim/sim.cpp esp32/KnobEarth/globe.cpp
+  --library esp32/libraries/KnobGlobe --build-path /tmp/kebuild esp32/KnobEarth   # the sketch's partitions.csv is used
+g++ -O2 -std=c++17 -I esp32/libraries/KnobGlobe/src -o /tmp/earthsim esp32/KnobEarth/sim/sim.cpp esp32/libraries/KnobGlobe/src/globe.cpp
 python3 -I esp32/KnobEarth/sim/preview.py /tmp/earthsim /tmp/tex.bin esp32/KnobEarth/sim/out
 tools/knob-fwpub.sh esp32/KnobEarth /tmp/kebuild /tmp/tex.bin    # tex.bin only when it changed
 ```

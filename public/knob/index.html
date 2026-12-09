@@ -50,7 +50,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 1px 0; border-top: 1px dashed #2a3650; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); }
-  #state, #estate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state, .cstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
   .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
   .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #1b2740 0 6px, #131c30 6px 8px); }
   .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -109,7 +109,39 @@
     <input type="range" id="sun" min="-180" max="180" value="-34">
     <p>LIGHT <span id="lightv" class="dim">85%</span></p>
     <input type="range" id="light" min="5" max="100" value="85">
-    <div id="estate"></div>
+    <div class="cstate"></div>
+  </fieldset>
+
+  <fieldset class="progbox" data-prog="doom">
+    <legend>3 · DOOMSDAY.EXE</legend>
+    <p style="margin-top:0">You are the end of the world. Humanity is building an ARK to escape: wipe them out before it's
+      finished. Every 8 million gone earns 1 DOOM, to unlock bigger disasters.</p>
+    <div class="kv">
+      <span>DRAG / TAP</span><span>aim: the crosshair is the middle of the screen; a tap turns that spot to it</span>
+      <span>TURN THE KNOB</span><span>pick a disaster on the dial at the top</span>
+      <span>PRESS THE KNOB</span><span>unleash it (a locked one: unlock it with DOOM)</span>
+      <span>HOLD THE KNOB</span><span>world report (pause). Hold + turn: brightness</span>
+    </div>
+    <div class="kv" style="margin-top:10px">
+      <span>METEOR</span><span>10 energy. Shields can shoot it down</span>
+      <span>QUAKE</span><span>22 energy, on land. Cracks the ground and knocks the region's shield out</span>
+      <span>VOLCANO</span><span>30 energy. Erupts for half a minute: lava, and ash that starves the world</span>
+      <span>TSUNAMI</span><span>28 energy, in the sea. Floods every coast it reaches</span>
+      <span>SOLAR FLARE</span><span>55 energy. Scorches the whole day side and drops its shields</span>
+      <span>CRACKER</span><span>95 energy. A beam that splits the crust open</span>
+      <span>CHARGE+</span><span>spend DOOM on faster energy</span>
+    </div>
+    <p class="dim">The ARK is built where the most people are (the cyan ring). Hit it to set it back; when its region falls
+      it has to move.</p>
+    <p class="dim">Over the same cable, while DOOMSDAY.EXE runs:</p>
+    <div class="row">
+      <button class="ghost" data-cmd="BOT ON">THE COMPUTER PLAYS</button><button class="ghost" data-cmd="BOT OFF">I PLAY</button>
+      <button class="ghost" data-cmd="FPS ON">SHOW FPS</button><button class="ghost" data-cmd="FPS OFF">HIDE FPS</button>
+      <button class="ghost" data-cmd="INFO">INFO</button>
+    </div>
+    <p>LIGHT <span id="dlightv" class="dim">85%</span></p>
+    <input type="range" id="dlight" min="5" max="100" value="85">
+    <div class="cstate"></div>
   </fieldset>
 
   <fieldset>
@@ -144,7 +176,7 @@ const listeners = new Set();
 
 function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
 function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
-function estate(s, cls = '') { $('estate').textContent = s; $('estate').className = cls; }
+function estate(s, cls = '') { for (const e of document.querySelectorAll('.cstate')) { e.textContent = s; e.className = 'cstate ' + cls; } }
 function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
 const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
 const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(0) + ' KB';
@@ -320,7 +352,7 @@ async function earthCmd(line) {
     const r = await ask(line, /^(OK|ERR|INFO:)/, 3000);
     estate(r.startsWith('INFO:') ? r.replace(/^INFO:\s*/, '') : (r.startsWith('OK') ? line + ': OK' : r), r.startsWith('ERR') ? 'err' : 'ok');
   } catch (e) {
-    estate(/no answer/.test(e.message) ? "EARTH.EXE doesn't answer. Is it on the knob, and is the knob plugged in?" : portError(e), 'err');
+    estate(/no answer/.test(e.message) ? (current ? current.name : 'The program') + " doesn't answer. Is it on the knob, and is the knob plugged in?" : portError(e), 'err');
   }
 }
 for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => earthCmd(b.dataset.cmd);
@@ -328,6 +360,8 @@ $('sun').oninput = () => { $('sunv').textContent = $('sun').value + '°'; };
 $('sun').onchange = () => earthCmd('SUN ' + $('sun').value);
 $('light').oninput = () => { $('lightv').textContent = $('light').value + '%'; };
 $('light').onchange = () => earthCmd('LIGHT ' + $('light').value);
+$('dlight').oninput = () => { $('dlightv').textContent = $('dlight').value + '%'; };
+$('dlight').onchange = () => earthCmd('LIGHT ' + $('dlight').value);
 
 // ---------- FLASH ----------
 async function connectLoader() {

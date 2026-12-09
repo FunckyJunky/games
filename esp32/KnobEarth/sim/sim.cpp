@@ -1,8 +1,8 @@
 // PC simulator for EARTH.EXE: draws frames with the same globe.cpp the knob runs and writes them as .ppm.
-//   g++ -O2 -std=c++17 -o earthsim sim.cpp ../globe.cpp
+//   g++ -O2 -std=c++17 -I ../../libraries/KnobGlobe/src -o earthsim sim.cpp ../../libraries/KnobGlobe/src/globe.cpp
 //   ./earthsim tex.bin outdir < script
 // script lines: <name> <lon deg> <tilt deg> <sun deg> <earth|moon> <morph 0..1> [label]   (name ending in _fast: fast mode)
-#include "../globe.h"
+#include "globe.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

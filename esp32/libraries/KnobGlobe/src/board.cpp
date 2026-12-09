@@ -33,6 +33,21 @@ void present() {
   memcpy(fb, backBuf, 480 * 480 * 2);
 }
 
+void present(int dx, int dy) {   // shifted by dx, dy (screen shake); the uncovered edge goes black
+  if (!dx && !dy) { present(); return; }
+  dx = dx < -40 ? -40 : (dx > 40 ? 40 : dx);
+  dy = dy < -40 ? -40 : (dy > 40 ? 40 : dy);
+  const int n = 480 - (dx < 0 ? -dx : dx);
+  for (int y = 0; y < 480; y++) {
+    uint16_t *row = fb + y * 480;
+    const int sy = y - dy;
+    if (sy < 0 || sy >= 480) { memset(row, 0, 480 * 2); continue; }
+    const uint16_t *src = backBuf + sy * 480;
+    if (dx >= 0) { memset(row, 0, dx * 2); memcpy(row + dx, src, n * 2); }
+    else { memcpy(row, src - dx, n * 2); memset(row + n, 0, -dx * 2); }
+  }
+}
+
 // ---------- touch (CST8xx at 0x15) ----------
 bool touch(int &x, int &y) {
   Wire.beginTransmission(0x15);

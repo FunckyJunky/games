@@ -225,7 +225,7 @@ void setup() {
   uint8_t *copy = (uint8_t *)heap_caps_malloc(earthBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   if (copy) {
     for (uint32_t o = 0; o < earthBytes; o += 65536) memcpy(copy + o, tex + o, earthBytes - o < 65536 ? earthBytes - o : 65536);
-    globe::useCopy(copy);
+    globe::useCopy(copy, earthBytes);
     mapWhere = "PSRAM (Earth) + flash (Moon)";
   }
   Serial.printf("map data: %u KB, Earth in %s\n", (unsigned)(texSize / 1024), copy ? "PSRAM" : "flash");

@@ -53,6 +53,9 @@ static struct {
   float flare, fx, fy;               // sunrise flare
   float edge;                        // r^2 beyond which a pixel is part edge
   bool fast;                         // shade every other pixel, blend the ones between
+  int aR, aG, aB, hR, hG, hB;        // atmosphere haze and ring colours
+  int flick;                         // lava glow x256
+  int ruin;                          // dust x256
 } F;
 
 // ---------- tables ----------
@@ -98,11 +101,15 @@ bool setTextures(const uint8_t *t) {
   return true;
 }
 
-void useCopy(const uint8_t *c) {
+void useCopy(const uint8_t *c, uint32_t bytes) {
   const TexHeader *h = (const TexHeader *)c;
-  ecol = (const uint16_t *)(c + h->ecolOff);
-  eaux = (const uint32_t *)(c + h->eauxOff);
+  if (h->ecolOff + h->ecolW * h->ecolH * 2 <= bytes) ecol = (const uint16_t *)(c + h->ecolOff);
+  if (h->eauxOff + h->eauxW * h->eauxH * 4 <= bytes) eaux = (const uint32_t *)(c + h->eauxOff);
 }
+
+static const uint32_t *fxMap;
+static const uint8_t *fxLife, *fxShield;
+void setEffects(const uint32_t *fx, const uint8_t *life, const uint8_t *shield) { fxMap = fx; fxLife = life; fxShield = shield; }
 
 void prepare(const View &v) {
   const float m = v.morph < 0 ? 0 : (v.morph > 1 ? 1 : v.morph);
@@ -137,6 +144,10 @@ void prepare(const View &v) {
   F.fy = 240.0f - F.sdy * F.R;
   F.edge = 1.0f - F.invR;
   F.fast = v.fast;
+  F.aR = (v.atmos >> 16) & 255; F.aG = (v.atmos >> 8) & 255; F.aB = v.atmos & 255;
+  F.hR = F.aR * 3 / 2 > 255 ? 255 : F.aR * 3 / 2; F.hG = F.aG * 13 / 10 > 255 ? 255 : F.aG * 13 / 10; F.hB = F.aB;
+  F.flick = (int)(v.heatFlicker * 256);
+  F.ruin = (int)((v.ruin < 0 ? 0 : (v.ruin > 1 ? 1 : v.ruin)) * 256);
 }
 
 // No hardware divide or square root on the ESP32-S3's FPU (they'd be library calls, ~100 cycles each):
@@ -205,7 +216,7 @@ static void HOT haloColor(float nx, float ny, float dist, int &r, int &g, int &b
   gg *= gg;
   const float k = gg * (day * 0.85f + sun) * F.halo;
   const float w = gg * gg * sun * 0.7f * F.halo;
-  r = (int)(80 * k + 255 * w); g = (int)(150 * k + 205 * w); b = (int)(255 * k + 160 * w);
+  r = (int)(F.hR * k + 255 * w); g = (int)(F.hG * k + 205 * w); b = (int)(F.hB * k + 160 * w);
 }
 
 static void HOT haloSpan(uint16_t *row, int x0, int x1, float vy) {
@@ -304,9 +315,16 @@ static AI uint16_t shadeEarth(const Row &o, int x, int seam, float vx, float vy)
   kdb = kdb < 0 ? 0 : kdb;
   const int kL = 9 + ((kdb * dayS * 282) >> 16);             // 0.035 + db * dayS * 1.1, x256
   const int mr = lt & 2047, mg = (lt >> 11) & 1023, mb = lt >> 21;
-  int r = ((int)(c & 31) * kL * mr) >> 15;
-  int g = ((int)((c >> 5) & 63) * kL * mg) >> 15;
-  int b = ((int)(c >> 11) * kL * mb) >> 15;
+  int cr = c & 31, cg = (c >> 5) & 63, cb = c >> 11;
+  if (F.ruin) {                                              // a dying world: towards grey-brown dust
+    const int l = (cr * 77 + cg * 75 + cb * 29) >> 8, ru = F.ruin;
+    cr += (((l * 9) >> 3) - cr) * ru >> 8;
+    cg += (((l * 13) >> 3) - cg) * ru >> 8;
+    cb += (((l * 6) >> 3) - cb) * ru >> 8;
+  }
+  int r = (cr * kL * mr) >> 15;
+  int g = (cg * kL * mg) >> 15;
+  int b = (cb * kL * mb) >> 15;
   float s = o.s[x];
   if (s > 0.6f) {                                            // the sun's glint on water (bluer than red: sharp coasts)
     const int wet = (int)(c >> 11) - (int)(c & 31);
@@ -316,14 +334,32 @@ static AI uint16_t shadeEarth(const Row &o, int x, int seam, float vx, float vy)
       r += sp; g += (sp * 243) >> 8; b += (sp * 210) >> 8;
     }
   }
-  const int ca = a & 255;
+  int burn = 0, heat = 0, ash = 0, reg = 0;
+  if (fxMap) {                                               // the game's damage
+    const uint32_t ci = o.ci[x];
+    const uint32_t fv = fxMap[((ci >> 13) << 9) | ((ci & 2047) >> 2)];
+    burn = fv & 255; heat = (fv >> 8) & 255; ash = (fv >> 16) & 255; reg = fv >> 24;
+    if (burn) {                                              // scorched ground, lit like the land
+      const int sr = (40 * kL) >> 8, sg = (25 * kL) >> 8, sb = (17 * kL) >> 8;
+      r += ((sr - r) * burn) >> 8; g += ((sg - g) * burn) >> 8; b += ((sb - b) * burn) >> 8;
+    }
+  }
+  int ca = a & 255;
+  if (burn) ca = (ca * (256 - (burn * 3 >> 2))) >> 8;      // the scorch shows through: clouds burnt off
   if (ca) {                                                  // clouds, lit by the smooth surface, twilight-tinted
     const int cl = (la >> 16) & 255;
     r += ((((cl * mr) >> 10) - r) * ca) >> 8;
     g += ((((cl * mg) >> 9) - g) * ca) >> 8;
     b += ((((cl * mb) >> 10) - b) * ca) >> 8;
   }
+  if (ash) {                                                 // volcanic ash: a dark, dull cloud
+    const int cl = (la >> 16) & 255, al = (ash * 225) >> 8;
+    r += ((((cl * 95) >> 8) + 6 - r) * al) >> 8;
+    g += ((((cl * 84) >> 8) + 5 - g) * al) >> 8;
+    b += ((((cl * 74) >> 8) + 5 - b) * al) >> 8;
+  }
   int li = (a >> 8) & 0xFE;
+  if (fxMap && li) li = (li * (255 - burn) * fxLife[reg]) >> 16;   // dead cities go dark
   if (li) {                                                  // city lights on the night side
     const int nf = (la >> 8) & 255;
     if (nf) {
@@ -341,9 +377,17 @@ static AI uint16_t shadeEarth(const Row &o, int x, int seam, float vx, float vy)
     if (fw > 0) { fw *= fw; const float rim = 1 - vz; atl += (int)(F.bk * fw * fw * rim * rim * 765.0f); }
   }
   const int ai = (lutRim[zi] * atl) >> 8;
-  r += (55 * ai + 4 * dayS) >> 8;
-  g += (115 * ai + 9 * dayS) >> 8;
-  b += (255 * ai + 22 * dayS) >> 8;
+  r += (F.aR * ai + 4 * dayS) >> 8;
+  g += (F.aG * ai + 9 * dayS) >> 8;
+  b += (F.aB * ai + 22 * dayS) >> 8;
+  if (reg && fxShield[reg]) {                                // a defended region: cyan shield shimmer
+    const int sh = fxShield[reg];
+    g += (sh * 34) >> 8; b += (sh * 60) >> 8;
+  }
+  if (heat) {                                                // lava and fire glow, day and night
+    const int h = (heat * F.flick) >> 8;
+    r += h; g += (h * 92) >> 8; b += (h * 18) >> 8;
+  }
   if (seam) { r += (110 * seam) >> 8; g += (215 * seam) >> 8; b += seam; }
   return outI(r, g, b);
 }
@@ -484,6 +528,13 @@ static const uint8_t FONT[][5] = {
   {0x3E,0x41,0x51,0x21,0x5E}, {0x7F,0x09,0x19,0x29,0x46}, {0x46,0x49,0x49,0x49,0x31}, {0x01,0x01,0x7F,0x01,0x01},
   {0x3F,0x40,0x40,0x40,0x3F}, {0x1F,0x20,0x40,0x20,0x1F}, {0x3F,0x40,0x38,0x40,0x3F}, {0x63,0x14,0x08,0x14,0x63},
   {0x07,0x08,0x70,0x08,0x07}, {0x61,0x51,0x49,0x45,0x43}, // A-Z
+  {0x08,0x08,0x3E,0x08,0x08}, // +
+  {0x00,0x00,0x5F,0x00,0x00}, // !
+  {0x02,0x01,0x51,0x09,0x06}, // ?
+  {0x00,0x00,0x07,0x00,0x00}, // '
+  {0x00,0x00,0x18,0x18,0x00}, // middle dot
+  {0x08,0x1C,0x2A,0x08,0x08}, // <- (written '<')
+  {0x08,0x08,0x2A,0x1C,0x08}, // -> (written '>')
 };
 static int glyph(char c) {
   if (c >= 'a' && c <= 'z') c -= 32;
@@ -494,6 +545,13 @@ static int glyph(char c) {
   if (c >= '0' && c <= '9') return 5 + (c - '0');
   if (c == ':') return 15;
   if (c >= 'A' && c <= 'Z') return 16 + (c - 'A');
+  if (c == '+') return 42;
+  if (c == '!') return 43;
+  if (c == '?') return 44;
+  if (c == '\'') return 45;
+  if (c == '*') return 46;
+  if (c == '<') return 47;
+  if (c == '>') return 48;
   return 0;
 }
 int textWidth(const char *s, int scale) { int n = (int)strlen(s); return n ? (n * 6 - 1) * scale : 0; }

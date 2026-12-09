@@ -16,6 +16,7 @@ bool begin();                        // power, panel, touch, knob. false if the 
 void screenOn(int percent);          // backlight + LCD power, after the first picture is in place
 uint16_t *back();                    // draw here (PSRAM, 480 x 480)...
 void present();                      // ...then this puts it on the screen
+void present(int dx, int dy);        // ...or shifted (screen shake)
 uint32_t refreshes();                // frames the panel has shown (0 if not counted)
 
 void backlight(int percent);         // 0..100

@@ -18,10 +18,19 @@ struct View {
   float morph = 1;      // 0..1: switching from the other body to `body` (1 = done)
   float radius = 233;   // globe radius in pixels
   bool fast = false;    // while moving fast: shade every other pixel (about twice the frame rate)
+  uint32_t atmos = 0x3773FF;   // atmosphere colour 0xRRGGBB (the haze; the ring outside is a brighter version)
+  float heatFlicker = 1;       // lava glow brightness this frame
+  float ruin = 0;              // 0..1: the land dries to dust and the seas go murky (a dying world)
 };
 
+// Damage drawn onto the Earth (a game): FX_W x FX_H texels over the same equirectangular map (4 colour texels each),
+// one uint32 each: burn (scorched ground) | heat (glowing lava, << 8) | ash (dark cloud, << 16) | region (<< 24).
+// life[region] 0..255 dims the city lights, shield[region] 0..255 tints the land cyan. nullptr: off.
+constexpr int FX_W = 512, FX_H = 256;
+void setEffects(const uint32_t *fx, const uint8_t *life, const uint8_t *shield);
+
 bool setTextures(const uint8_t *tex);   // tex.bin as mapped in flash; false if it isn't one
-void useCopy(const uint8_t *copy);     // a copy of tex.bin's first part (header, Earth colour + extras), e.g. in PSRAM
+void useCopy(const uint8_t *copy, uint32_t bytes);   // a copy of tex.bin's first bytes (e.g. in PSRAM): what it holds is read from there
 void prepare(const View &v);            // once per frame, before renderRows
 void renderRows(uint16_t *fb, int y0, int y1, int slot = 0);   // rows y0..y1-1 (any order); slot: 0/1, one per thread
 void post(uint16_t *fb);                 // after all rows: the sunrise flare

@@ -46,6 +46,49 @@
       ]
     },
     {
+      "id": "doom",
+      "name": "DOOMSDAY.EXE",
+      "version": "1.0",
+      "built": "2026-12-09",
+      "about": "A strategy game: you are the end of the world. Humanity is building an ARK to escape, so wipe them out first. Drag or tap to aim, turn the knob to pick a disaster (meteor, quake, volcano, tsunami, solar flare, crust cracker, charge+), press to unleash it. Shields shoot meteors down; quakes and flares knock shields out. Earn DOOM to unlock bigger disasters. Hold the knob for the world report. Uses EARTH.EXE's map data.",
+      "shot": "programs/doom/screen.webp",
+      "md5": "5cf7ef3af0a509aa8772dc4588f507d1",
+      "parts": [
+        {
+          "path": "programs/doom/bootloader.bin",
+          "offset": 0,
+          "size": 20000,
+          "md5": "edeefde7afe8cfc6558d49c81fd80af5"
+        },
+        {
+          "path": "programs/doom/partitions.bin",
+          "offset": 32768,
+          "size": 3072,
+          "md5": "962e92318028b72b818d9f4082a3f475"
+        },
+        {
+          "path": "programs/doom/boot_app0.bin",
+          "offset": 57344,
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f"
+        },
+        {
+          "path": "programs/doom/doom.bin",
+          "offset": 65536,
+          "size": 494176,
+          "md5": "5cf7ef3af0a509aa8772dc4588f507d1"
+        },
+        {
+          "path": "programs/earth/tex.bin",
+          "offset": 3211264,
+          "size": 8392704,
+          "md5": "1c14aa3fb5ea47ea9301c4eaebee99f3",
+          "skipIfSame": true,
+          "label": "map data"
+        }
+      ]
+    },
+    {
       "id": "factory",
       "name": "FACTORY.BIN",
       "version": "2026-09-15",

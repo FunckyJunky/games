@@ -1,0 +1,8 @@
+# DOOMSDAY.EXE on the ELECROW 2.1" knob (16 MB): the same layout as EARTH.EXE, sharing its map data (tex.bin).
+# Name,    Type, SubType,  Offset,   Size
+nvs,       data, nvs,      0x9000,   0x5000
+otadata,   data, ota,      0xe000,   0x2000
+app0,      app,  ota_0,    0x10000,  0x300000
+tex,       data, 0x40,     0x310000, 0x900000
+spiffs,    data, spiffs,   0xC10000, 0x3E0000
+coredump,  data, coredump, 0xFF0000, 0x10000
