@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KNOB.EXE · flash the ELECROW 2.1" rotary display with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230b0f17%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%275.5%27 fill=%27%232f6fd0%27/%3E%3Cpath d=%27M5 6c2-1 3 0 4 1s2 2 1 4%27 stroke=%27%2381c784%27 stroke-width=%271.6%27 fill=%27none%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* KNOB.EXE: puts programs on the ELECROW CrowPanel 2.1" rotary display (ESP32-S3) over USB-C, from Chrome or Edge on a
+     computer (Web Serial + esptool-js, the copy in /cube/flash). The programs are in programs.json (written by
+     tools/knob-fwpub.sh, one folder per program in programs/). EARTH.EXE also brings its map data (tex.bin, 8 MB at
+     0x310000): it's only written when the board doesn't already have exactly that, so updates take seconds. */
+  :root { --bg: #0b0f17; --card: #101726; --line: #5f7290; --ink: #cfe0ff; --hi: #ffffff; --dim: #7f93b3; --err: #ff8a7a; --ok: #b9f0c0; --acc: #2f6fd0; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; }
+  .menubar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; background: var(--ink); color: var(--bg);
+    padding: 2px 14px; font-size: 24px; }
+  main { max-width: 780px; margin: 0 auto; padding: 10px 14px 40px; }
+  h1 { font-weight: normal; font-size: 34px; margin: 10px 0 0; color: var(--hi); letter-spacing: .03em; }
+  .sub { color: var(--dim); margin: 2px 0 6px; }
+  fieldset { border: 4px double var(--ink); margin: 16px 0 0; padding: 6px 14px 12px; background: var(--card);
+    box-shadow: 10px 10px 0 0 rgba(47,111,208,.22); }
+  legend { padding: 0 8px; color: var(--hi); font-size: 24px; }
+  button { font: inherit; font-size: 24px; background: var(--ink); color: var(--bg); border: 0; padding: 4px 14px; cursor: pointer;
+    min-height: 40px; box-shadow: 6px 6px 0 0 #000; margin: 0 6px 6px 0; }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 3px 3px 0 0 #000; }
+  button.big { width: 100%; font-size: 32px; padding: 8px; margin-top: 10px; }
+  button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+  button:disabled { opacity: .35; cursor: default; }
+  button:focus-visible, input:focus-visible, label.drop:focus-within, .prog:focus-within { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .dim { color: var(--dim); }
+  p { margin: 6px 0; }
+  label.chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin-top: 8px; }
+  label.chk input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: #cfe0ff; }
+  .progs { display: grid; gap: 10px; margin-top: 6px; }
+  .prog { display: grid; grid-template-columns: 1fr 180px; gap: 12px; border: 2px solid var(--line); padding: 8px 10px; cursor: pointer; }
+  .prog.sel { border-color: var(--hi); background: #16213a; }
+  .prog input { position: absolute; opacity: 0; }
+  .prog b { font-weight: normal; color: var(--hi); font-size: 26px; }
+  .prog .mark { display: inline-block; width: 1.3em; }
+  .prog img { width: 180px; height: 180px; border-radius: 50%; border: 6px solid #161a20; background: #000; align-self: center;
+    box-shadow: 0 0 0 2px #2a3140; }
+  @media (max-width: 560px) { .prog { grid-template-columns: 1fr; } .prog img { justify-self: center; } }
+  label.drop { display: block; border: 2px dashed var(--line); padding: 10px; text-align: center; color: var(--dim); cursor: pointer; margin-top: 10px; }
+  label.drop.over { border-color: var(--hi); color: var(--hi); }
+  label.drop input { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
+  td { padding: 1px 0; border-top: 1px dashed #2a3650; }
+  td.r { text-align: right; white-space: nowrap; color: var(--dim); }
+  #state, #estate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
+  .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #1b2740 0 6px, #131c30 6px 8px); }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: #05080e; max-height: 260px;
+    overflow: auto; margin-top: 8px; padding: 6px 8px; min-height: 60px; }
+  input[type=range] { width: 100%; accent-color: #cfe0ff; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0 14px; font-size: 20px; }
+  .kv span:nth-child(odd) { color: var(--hi); }
+  a { color: var(--hi); }
+</style>
+</head>
+<body>
+<div class="menubar"><span>&#8801; KNOB.EXE</span><span>ERROR-DOS</span></div>
+<main>
+  <h1>CROWPANEL 2.1" KNOB · FLASHER</h1>
+  <p class="sub">Puts programs on your ELECROW 2.1" round rotary display (ESP32-S3) over USB-C, straight from Chrome or Edge on a
+    computer. No Arduino IDE needed.</p>
+
+  <fieldset>
+    <legend>1 · USB</legend>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim">Plug the knob into this computer with a USB-C <i>data</i> cable, press ALLOW USB and pick
+      <i>USB JTAG/serial debug unit</i> (COMx). After the first time this page finds it by itself.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2 · PROGRAM</legend>
+    <div class="progs" id="progs"><span class="dim">Loading the programs from error.blue…</span></div>
+    <p id="fwinfo" class="dim"></p>
+    <table id="parts"></table>
+    <label class="chk"><input type="checkbox" id="forceTex"><span>Write the map data even if the board already has it
+      <span class="dim">(normally it's checked with MD5 and skipped when it's the same: then an update takes seconds)</span></span></label>
+    <button class="big" id="flash" disabled>FLASH</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state"></div>
+    <div class="row"><button class="ghost" id="mon">SERIAL LOG</button></div>
+    <div id="log"></div>
+  </fieldset>
+
+  <fieldset class="progbox" data-prog="earth">
+    <legend>3 · EARTH.EXE</legend>
+    <div class="kv">
+      <span>DRAG</span><span>spin the globe. Flick it and it keeps turning; left alone it turns slowly by itself</span>
+      <span>TURN THE KNOB</span><span>the sun goes round: day, sunset, night with city lights, a sunrise behind the edge</span>
+      <span>PRESS THE KNOB</span><span>Earth ⇄ Moon (or double-tap the screen)</span>
+      <span>HOLD + TURN</span><span>screen brightness</span>
+    </div>
+    <p class="dim">Over the same cable, while EARTH.EXE runs:</p>
+    <div class="row">
+      <button class="ghost" data-cmd="EARTH">EARTH</button><button class="ghost" data-cmd="MOON">MOON</button>
+      <button class="ghost" data-cmd="SPIN ON">SPIN ON</button><button class="ghost" data-cmd="SPIN OFF">SPIN OFF</button>
+      <button class="ghost" data-cmd="FPS ON">SHOW FPS</button><button class="ghost" data-cmd="FPS OFF">HIDE FPS</button>
+      <button class="ghost" data-cmd="INFO">INFO</button>
+    </div>
+    <p>SUN <span id="sunv" class="dim">-34°</span></p>
+    <input type="range" id="sun" min="-180" max="180" value="-34">
+    <p>LIGHT <span id="lightv" class="dim">85%</span></p>
+    <input type="range" id="light" min="5" max="100" value="85">
+    <div id="estate"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>BACKUP <span class="dim">(optional, before the first flash)</span></legend>
+    <p class="dim" style="margin-top:0">Copies everything on the board now (all 16 MB) into a file on this computer, checked with MD5.
+      RESTORE puts such a file back exactly as it was. Takes a few minutes. (FACTORY.BIN above also brings back ELECROW's
+      own demo.)</p>
+    <div class="row"><button id="bk">BACK UP THE BOARD</button><button class="ghost" id="bkSave" hidden>SAVE THE FILE AGAIN</button></div>
+    <label class="drop" id="rsDrop">RESTORE: drop a backup .bin here
+      <input type="file" id="rsFile" accept=".bin,application/octet-stream">
+    </label>
+    <div class="row"><button class="ghost" id="rs" disabled>RESTORE THIS BACKUP</button><span id="rsName" class="dim"></span></div>
+  </fieldset>
+
+  <p class="dim" style="margin-top:22px">Pictures: NASA Blue Marble and Black Marble (Earth, city lights, relief, clouds, via three-globe)
+    and the NASA SVS CGI Moon Kit (LRO colour and LOLA heights). Flashing: <a href="https://github.com/espressif/esptool-js">esptool-js</a>
+    by Espressif (Apache-2.0). FACTORY.BIN is ELECROW's own firmware from
+    <a href="https://github.com/Elecrow-RD/CrowPanel-2.1inch-HMI-ESP32-Rotary-Display-480-480-IPS-Round-Touch-Knob-Screen">their GitHub</a>.</p>
+</main>
+
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the knob's USB-C goes straight to the ESP32-S3 (Espressif's own USB, 0x303a); the others in case of an adapter
+const FILTERS = [{ usbVendorId: 0x303a }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }];
+const VIDS = FILTERS.map(f => f.usbVendorId);
+let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
+const listeners = new Set();
+
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
+function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
+function estate(s, cls = '') { $('estate').textContent = s; $('estate').className = cls; }
+function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(0) + ' KB';
+const hex = n => '0x' + n.toString(16);
+
+// ---------- programs on error.blue ----------
+function showParts() {
+  const tb = $('parts');
+  tb.innerHTML = '';
+  for (const p of parts) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = p.name + (p.label ? ' (' + p.label + ')' : '');
+    const b = document.createElement('td'); b.className = 'r'; b.textContent = hex(p.address) + ' · ' + kb(p.data.byteLength);
+    tr.append(a, b); tb.append(tr);
+  }
+  for (const b of document.querySelectorAll('.progbox')) b.hidden = !!(current && current.id !== b.dataset.prog);
+  $('flash').disabled = busy || !parts.length;
+  $('flash').textContent = !parts.length ? 'FLASH' : 'FLASH ' + current.name + ' v' + current.version;
+  document.body.dataset.fw = current ? current.id + '@' + current.version : '';
+}
+
+function drawPrograms() {
+  const box = $('progs');
+  box.innerHTML = '';
+  for (const p of programs) {
+    const el = document.createElement('label');
+    el.className = 'prog' + (current === p ? ' sel' : '');
+    el.innerHTML = '<div><input type="radio" name="prog"><span class="mark"></span><b></b> <span class="dim ver"></span><p class="about"></p></div><img alt="">';
+    el.querySelector('input').checked = current === p;
+    el.querySelector('.mark').textContent = current === p ? '►' : '';
+    el.querySelector('b').textContent = p.name;
+    el.querySelector('.ver').textContent = 'v' + p.version;
+    el.querySelector('.about').textContent = p.about || '';
+    const img = el.querySelector('img');
+    if (p.shot) { img.src = p.shot; img.alt = p.name + ' on the knob'; } else img.remove();
+    el.querySelector('input').onchange = () => pick(p);
+    box.append(el);
+  }
+}
+
+async function pick(p) {
+  current = p; parts = []; drawPrograms(); showParts();
+  try {
+    const got = [];
+    let i = 0;
+    for (const part of p.parts) {
+      $('fwinfo').textContent = 'Loading ' + p.name + ' from error.blue… ' + (++i) + '/' + p.parts.length +
+        (part.size > 1048576 ? ' (' + kb(part.size) + ')' : '');
+      const r = await fetch(part.path + '?v=' + encodeURIComponent(p.version + '-' + (part.md5 || '')), { cache: 'no-store' });
+      if (!r.ok) throw new Error(part.path + ': ' + r.status);
+      const data = await r.arrayBuffer();
+      if (part.md5 && md5(new Uint8Array(data)) !== part.md5) throw new Error(part.path.split('/').pop() + ' did not arrive whole (md5)');
+      got.push({ name: part.path.split('/').pop(), address: part.offset, data, md5: part.md5, skipIfSame: !!part.skipIfSame, label: part.label });
+      if (current !== p) return;
+    }
+    const app = got.find(x => x.address === 0x10000);
+    if (!app || new Uint8Array(app.data)[0] !== 0xE9) throw new Error('the program looks broken');
+    parts = got;
+    $('fwinfo').textContent = p.name + ' v' + p.version + ' from error.blue, checked.';
+  } catch (e) {
+    if (current !== p) return;
+    parts = [];
+    $('fwinfo').textContent = "Couldn't load " + p.name + ': ' + (e.message || e);
+  }
+  showParts();
+}
+
+async function loadPrograms() {
+  try {
+    const m = await (await fetch('programs.json', { cache: 'no-store' })).json();
+    programs = m.programs || [];
+    drawPrograms();
+    const want = new URLSearchParams(location.search).get('p');
+    const p = programs.find(x => x.id === want) || programs[0];
+    if (p) await pick(p);
+  } catch (e) {
+    $('progs').textContent = "Couldn't load the program list: " + (e.message || e);
+  }
+}
+
+// ---------- USB ----------
+async function ports() {
+  if (!('serial' in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter(p => VIDS.includes(p.getInfo().usbVendorId));
+}
+async function showAllowed() {
+  const ps = await ports();
+  $('allowed').textContent = ps.length ? 'USB OK · this page may use ' + ps.length + ' port' + (ps.length > 1 ? 's' : '') : 'Not allowed yet.';
+  $('allow').textContent = ps.length ? 'ALLOW ANOTHER PORT' : 'ALLOW USB';
+}
+if (!('serial' in navigator)) {
+  state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
+  for (const b of document.querySelectorAll('button')) b.disabled = true;
+} else {
+  navigator.serial.addEventListener('connect', showAllowed);
+  navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
+}
+showAllowed();
+$('allow').onclick = async () => {
+  try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the knob (USB JTAG/serial, COMx).' : String(e.message || e), 'err'); }
+  showAllowed();
+};
+async function pickPort() {
+  const ps = await ports();
+  if (!ps.length) return navigator.serial.requestPort({ filters: FILTERS });
+  let want = null;
+  try { want = JSON.parse(localStorage.getItem('knobPort') || 'null'); } catch (_) {}
+  const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
+  return same || ps.find(p => p.getInfo().usbVendorId === 0x303a) || ps[ps.length - 1];
+}
+
+// ---------- serial: what the board prints, and lines to it ----------
+async function monStop() {
+  if (!mon) return;
+  const m = mon; mon = null;
+  try { await m.reader.cancel(); } catch (_) {}
+  try { m.reader.releaseLock(); } catch (_) {}
+  try { await m.port.close(); } catch (_) {}
+  $('mon').textContent = 'SERIAL LOG';
+}
+async function monStart() {
+  if (mon) return mon;
+  const port = await pickPort();
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ requestToSend: false }); await port.setSignals({ dataTerminalReady: false }); } catch (_) {}   // (don't reset the chip)
+  const reader = port.readable.getReader();
+  mon = { port, reader };
+  $('mon').textContent = 'STOP LOG';
+  (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const raw of lines) { const l = raw.replace(/\r$/, ''); log(l); for (const f of listeners) f(l); }
+      }
+    } catch (_) {}
+    if (mon && mon.reader === reader) monStop();
+  })();
+  return mon;
+}
+$('mon').onclick = async () => {
+  if (busy) return;
+  if (mon) { await monStop(); return; }
+  try { await monStart(); log('--- serial log (115200) ---'); }
+  catch (e) { state(portError(e), 'err'); }
+};
+function portError(e) {
+  if (e && e.name === 'NotFoundError') return 'No port picked.';
+  const s = String((e && e.message) || e);
+  return /open|busy|access|lock/i.test(s) ? 'The port is busy: close the Arduino IDE Serial Monitor or anything else using the knob.' : s;
+}
+async function sendLine(s) {
+  const m = await monStart();
+  const w = m.port.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(s + '\n')); } finally { w.releaseLock(); }
+}
+function ask(line, re, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const f = l => { if (re.test(l)) { listeners.delete(f); clearTimeout(t); resolve(l); } };
+    const t = setTimeout(() => { listeners.delete(f); reject(new Error('no answer')); }, ms);
+    listeners.add(f);
+    sendLine(line).catch(e => { listeners.delete(f); clearTimeout(t); reject(e); });
+  });
+}
+async function earthCmd(line) {
+  if (busy) return;
+  try {
+    const r = await ask(line, /^(OK|ERR|INFO:)/, 3000);
+    estate(r.startsWith('INFO:') ? r.replace(/^INFO:\s*/, '') : (r.startsWith('OK') ? line + ': OK' : r), r.startsWith('ERR') ? 'err' : 'ok');
+  } catch (e) {
+    estate(/no answer/.test(e.message) ? "EARTH.EXE doesn't answer. Is it on the knob, and is the knob plugged in?" : portError(e), 'err');
+  }
+}
+for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => earthCmd(b.dataset.cmd);
+$('sun').oninput = () => { $('sunv').textContent = $('sun').value + '°'; };
+$('sun').onchange = () => earthCmd('SUN ' + $('sun').value);
+$('light').oninput = () => { $('lightv').textContent = $('light').value + '%'; };
+$('light').onchange = () => earthCmd('LIGHT ' + $('light').value);
+
+// ---------- FLASH ----------
+async function connectLoader() {
+  const port = await pickPort();
+  const transport = new Transport(port, false);
+  const loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+  state('Connecting…');
+  try { await loader.main(); }
+  catch (e) {
+    try { await transport.disconnect(); } catch (_) {}
+    throw new Error(/open|busy|access|lock/i.test(String(e))
+      ? 'The port is busy. Close the Arduino IDE Serial Monitor (or anything else using the knob) and try again.'
+      : "Can't reach the knob: " + (e.message || e) + '. Unplug it, plug it in again and try once more.');
+  }
+  const chip = loader.chip.CHIP_NAME || '';
+  if (chip !== 'ESP32-S3') {
+    try { await loader.after('hard_reset'); } catch (_) {}
+    try { await transport.disconnect(); } catch (_) {}
+    throw new Error('That is an ' + (chip || 'unknown chip') + ', not the knob (an ESP32-S3). Nothing was written.');
+  }
+  let mac = '';
+  try { mac = await loader.chip.readMac(loader); } catch (_) {}
+  log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+  return { port, transport, loader, mac };
+}
+async function finishLoader(c) {
+  if (!c) return;
+  try { await c.loader.after('hard_reset'); } catch (_) {}
+  try { await c.transport.disconnect(); } catch (_) {}
+}
+function otherBoard(mac) {   // the RLCD board and the matrix are ESP32-S3s too: don't flash them by mistake
+  if (mac && localStorage.getItem('rlcdMac') === mac) return 'your 4.2" RLCD board';
+  if (mac && localStorage.getItem('mxMac') === mac) return 'your LED matrix board';
+  return '';
+}
+
+$('flash').onclick = async () => {
+  if (busy || !parts.length) return;
+  const prog = current;
+  busy = true; showParts(); $('log').textContent = ''; bar(0);
+  await monStop();
+  let c = null, ok = false;
+  try {
+    c = await connectLoader();
+    const { loader, mac } = c;
+    const other = otherBoard(mac);
+    const known = localStorage.getItem('knobMac');
+    if (mac && known !== mac && askedOther !== mac) {
+      askedOther = mac;
+      throw new Error((other ? 'This looks like ' + other + ' (' + mac + '), not the knob. '
+        : known ? 'This is a different ESP32-S3 (' + mac + ') than the knob flashed last time (' + known + '). '
+        : 'This page hasn\'t flashed this ESP32-S3 (' + mac + ') before. ') +
+        'Nothing was written. If this really is the 2.1" knob, press FLASH again.');
+    }
+    let todo = parts;
+    const tex = parts.find(p => p.skipIfSame);
+    if (tex && tex.md5 && !$('forceTex').checked) {
+      state('Checking the map data already on the knob…');
+      let have = '';
+      try { have = await loader.flashMd5sum(tex.address, tex.data.byteLength); } catch (e) { log('md5 check: ' + (e.message || e)); }
+      if (have === tex.md5) { todo = parts.filter(p => p !== tex); log('The map data is already on the knob (md5 ' + have + '): not written again.'); }
+      else log('Map data on the knob: ' + (have || '?') + ', want ' + tex.md5 + ': writing it (' + kb(tex.data.byteLength) + ').');
+    }
+    const sum = todo.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    await loader.writeFlash({
+      fileArray: todo.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => {
+        const before = todo.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + todo[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '% (' + todo[i].name + (todo[i].label ? ', ' + todo[i].label : '') + ')');
+      },
+      calculateMD5Hash: data => md5(data),
+    });
+    bar(1);
+    if (mac) localStorage.setItem('knobMac', mac);
+    const info = c.port.getInfo();
+    localStorage.setItem('knobPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+    state('FLASH OK · ' + prog.name + ' written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The knob restarts now.', 'ok');
+    document.body.dataset.flashed = String(Date.now());
+    ok = true;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the knob (USB JTAG/serial, COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    await finishLoader(c);
+    busy = false; showParts();
+  }
+  if (!ok) return;
+  await sleep(2500);   // the USB port comes back after the restart
+  try { await monStart(); log('--- the knob starts ---'); } catch (_) {}
+};
+
+// ---------- BACKUP / RESTORE (the whole flash) ----------
+const hexs = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+let lastBackup = null, lastBackupName = '';
+function lockAll(on) {
+  busy = on;
+  for (const id of ['bk', 'flash', 'allow']) $(id).disabled = on || (id === 'flash' && !parts.length);
+  $('rs').disabled = on || !$('rsFile').files.length;
+}
+function saveBackup() {
+  if (!lastBackup) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastBackup], { type: 'application/octet-stream' }));
+  a.download = lastBackupName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('bkSave').onclick = saveBackup;
+$('bk').onclick = async () => {
+  if (busy) return;
+  await monStop();
+  lockAll(true); $('log').textContent = ''; bar(0);
+  let c = null;
+  try {
+    c = await connectLoader();
+    const { loader, transport } = c;
+    const fs = await loader.detectFlashSize().catch(() => undefined);
+    const size = fs ? loader.flashSizeBytes(fs) : 16 * 1024 * 1024;
+    log('Flash ' + (fs || '16MB?') + ' · reading ' + (size >> 20) + ' MB');
+    const out = new Uint8Array(size);
+    const CH = 0x40000, t0 = Date.now();
+    for (let a = 0; a < size; a += CH) {
+      for (let tries = 1; ; tries++) {
+        try {
+          const d = await loader.readFlash(a, CH, (p, got) => {
+            const done = a + got, sec = (Date.now() - t0) / 1000;
+            bar(done / size);
+            state('Reading ' + (done >> 10) + ' / ' + (size >> 10) + ' KB · ' + Math.round(done / 1024 / Math.max(sec, .1)) + ' KB/s');
+          });
+          let dig = null;
+          try { dig = await transport.read(1500); } catch (_) {}
+          if (dig && dig.length === 16 && hexs(dig) !== md5(d.subarray(0, CH))) throw new Error('checksum mismatch');
+          out.set(d.subarray(0, CH), a);
+          break;
+        } catch (e) {
+          if (tries >= 3) throw new Error('Reading at 0x' + a.toString(16) + ' failed: ' + (e.message || e));
+          log('retry 0x' + a.toString(16) + ' (' + (e.message || e) + ')');
+          await sleep(400); transport.flushInput();
+        }
+      }
+    }
+    state('Checking the copy…');
+    const mine = md5(out);
+    const theirs = await loader.flashMd5sum(0, size);
+    log('MD5 file ' + mine + ' · board ' + theirs);
+    if (mine !== theirs) throw new Error('The copy does not match the board (MD5). Try again.');
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const macs = (c.mac || '').replace(/:/g, '');
+    lastBackup = out;
+    lastBackupName = 'knob21-backup-' + (macs || 'board') + '-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.bin';
+    saveBackup();
+    bar(1);
+    state('BACKUP OK · ' + lastBackupName + ' (' + (size >> 20) + ' MB, checked) → your Downloads folder.', 'ok');
+    $('bkSave').hidden = false;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press the button again and pick the knob (COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    await finishLoader(c);
+    lockAll(false); showParts();
+  }
+};
+function pickRestore(f) {
+  $('rsName').textContent = f ? f.name + ' · ' + kb(f.size) : '';
+  $('rs').disabled = busy || !f;
+}
+$('rsFile').onchange = () => pickRestore($('rsFile').files[0]);
+const rsDrop = $('rsDrop');
+rsDrop.addEventListener('dragover', e => { e.preventDefault(); rsDrop.classList.add('over'); });
+rsDrop.addEventListener('dragleave', () => rsDrop.classList.remove('over'));
+rsDrop.addEventListener('drop', e => {
+  e.preventDefault(); rsDrop.classList.remove('over');
+  if (e.dataTransfer.files.length) { $('rsFile').files = e.dataTransfer.files; pickRestore($('rsFile').files[0]); }
+});
+$('rs').onclick = async () => {
+  if (busy || !$('rsFile').files.length) return;
+  const f = $('rsFile').files[0];
+  if (f.size < 0x10000 || f.size % 0x1000) { state('That file does not look like a full backup (' + f.size + ' bytes).', 'err'); return; }
+  if (!confirm('Write ' + f.name + ' (' + kb(f.size) + ') onto the knob? Everything on it now is replaced.')) return;
+  await monStop();
+  lockAll(true); $('log').textContent = ''; bar(0);
+  let c = null;
+  try {
+    const data = new Uint8Array(await f.arrayBuffer());
+    if (data[0] !== 0xE9) throw new Error(f.name + " doesn't start like an ESP32 flash image. Nothing was written.");
+    c = await connectLoader();
+    const t0 = Date.now();
+    await c.loader.writeFlash({
+      fileArray: [{ data, address: 0 }],
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => { const fr = t ? w / t : 0; bar(fr); state('Restoring ' + Math.round(fr * 100) + '%'); },
+      calculateMD5Hash: md5,
+    });
+    bar(1);
+    state('RESTORE OK · ' + f.name + ' written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The knob restarts now.', 'ok');
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press the button again and pick the knob (COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    await finishLoader(c);
+    lockAll(false); showParts();
+  }
+};
+
+loadPrograms();
+</script>
+</body>
+</html>

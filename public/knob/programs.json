@@ -1,0 +1,83 @@
+{
+  "device": "ELECROW CrowPanel 2.1\" rotary display",
+  "chip": "ESP32-S3",
+  "programs": [
+    {
+      "id": "earth",
+      "name": "EARTH.EXE",
+      "version": "1.0",
+      "built": "2026-12-09",
+      "about": "Earth fills the round screen. Drag it to spin it (flick: it keeps turning, and it turns slowly by itself). Turn the knob: the sun goes round, from day through sunset to night with city lights, and a sunrise behind the edge. Press the knob (or double-tap): the Moon, with its crater relief. Hold + turn: brightness. NASA imagery.",
+      "shot": "programs/earth/screen.webp",
+      "md5": "498909e579c9f8530038d33a8b6784d8",
+      "parts": [
+        {
+          "path": "programs/earth/bootloader.bin",
+          "offset": 0,
+          "size": 20000,
+          "md5": "edeefde7afe8cfc6558d49c81fd80af5"
+        },
+        {
+          "path": "programs/earth/partitions.bin",
+          "offset": 32768,
+          "size": 3072,
+          "md5": "962e92318028b72b818d9f4082a3f475"
+        },
+        {
+          "path": "programs/earth/boot_app0.bin",
+          "offset": 57344,
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f"
+        },
+        {
+          "path": "programs/earth/earth.bin",
+          "offset": 65536,
+          "size": 417584,
+          "md5": "498909e579c9f8530038d33a8b6784d8"
+        },
+        {
+          "path": "programs/earth/tex.bin",
+          "offset": 3211264,
+          "size": 8392704,
+          "md5": "1c14aa3fb5ea47ea9301c4eaebee99f3",
+          "skipIfSame": true,
+          "label": "map data"
+        }
+      ]
+    },
+    {
+      "id": "factory",
+      "name": "FACTORY.BIN",
+      "version": "2026-09-15",
+      "built": "2026-09-15",
+      "about": "ELECROW's own firmware, as the board came: the swipe menu with volume, temperature and light dials. To go back to how it was (from github.com/Elecrow-RD, the 2026-09-15 release).",
+      "md5": "1306d2db537434eecc05a5bf2f145918",
+      "parts": [
+        {
+          "path": "programs/factory/bootloader.bin",
+          "offset": 0,
+          "size": 19984,
+          "md5": "39d41f4960377d4b5aea3a76c03fdd64"
+        },
+        {
+          "path": "programs/factory/partitions.bin",
+          "offset": 32768,
+          "size": 3072,
+          "md5": "db4cd63ce66e5d4fa1591916beb3a878"
+        },
+        {
+          "path": "programs/factory/boot_app0.bin",
+          "offset": 57344,
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f"
+        },
+        {
+          "path": "programs/factory/factory.bin",
+          "offset": 65536,
+          "size": 6034272,
+          "md5": "1306d2db537434eecc05a5bf2f145918"
+        }
+      ]
+    }
+  ]
+}

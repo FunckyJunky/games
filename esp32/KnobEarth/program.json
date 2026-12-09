@@ -1,0 +1,7 @@
+{
+  "id": "earth",
+  "name": "EARTH.EXE",
+  "versionDefine": "EARTH_VERSION",
+  "shot": "sim/out/preview.webp",
+  "about": "Earth fills the round screen. Drag it to spin it (flick: it keeps turning, and it turns slowly by itself). Turn the knob: the sun goes round, from day through sunset to night with city lights, and a sunrise behind the edge. Press the knob (or double-tap): the Moon, with its crater relief. Hold + turn: brightness. NASA imagery."
+}
