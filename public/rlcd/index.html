@@ -201,8 +201,8 @@
     <p class="dim">The board's <b>speaker</b> (a small speaker on its SPK port) says what ground control and GLOVIA say in the game; in
       the game's SCREEN panel you choose which. <b>KEY</b> goes through the screens (MAP, SHIP, VOYAGE, NEAR, RADIO, SYSTEM),
       <b>BOOT</b> zooms the map / sets the volume on RADIO, hold BOOT = dark or light. KEY not on the right? SWAP (or hold both 2 s).</p>
-    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">VOLUME <b id="vyVolVal">60</b></span>
-      <input type="range" id="vyVol" min="0" max="100" step="10" value="60" style="flex:1;accent-color:#cfd0c6"></div>
+    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">VOLUME <b id="vyVolVal">100</b></span>
+      <input type="range" id="vyVol" min="0" max="100" step="10" value="100" style="flex:1;accent-color:#cfd0c6"></div>
     <div class="row"><button class="ghost" id="vyBeep">TEST</button><button class="ghost" id="vyMute">SPEAKER OFF</button><button class="ghost" id="vySwap">SWAP BUTTONS</button></div>
     <div id="vystate"></div>
   </fieldset>
@@ -678,7 +678,7 @@ async function vyCmd(line, re, ok) {
 }
 $('vyVol').oninput = () => { $('vyVolVal').textContent = $('vyVol').value; };
 $('vyVol').onchange = () => vyCmd('VOL ' + $('vyVol').value, /^VOL:/, (r) => /no speaker/.test(r) ? 'The board found no speaker (its codec did not answer).' : 'Speaker volume ' + r.replace(/^VOL:\s*/, '') + ' (0 = off). It beeps at the new volume.');
-$('vyBeep').onclick = () => vyCmd('VOL ' + $('vyVol').value, /^VOL:/, () => 'A beep at volume ' + $('vyVol').value + '.');
+$('vyBeep').onclick = () => vyCmd('BEEP', /^BEEP:/, (r) => /READY/.test(r) ? 'Two notes on the speaker (' + r.replace(/^BEEP:\s*/, '') + '). Nothing heard: check the speaker is on the SPK port, and the volume.' : 'The speaker is not working: ' + r.replace(/^BEEP:\s*/, '') + '.');
 $('vyMute').onclick = () => { $('vyVol').value = 0; $('vyVolVal').textContent = '0'; vyCmd('VOL 0', /^VOL:/, () => 'Speaker off: the words still come to its RADIO screen.'); };
 $('vySwap').onclick = async () => {
   if (busy) return;

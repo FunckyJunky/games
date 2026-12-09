@@ -414,6 +414,7 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
             <div class="seg two" data-spk="here" role="radiogroup" aria-label="Also here"><button type="button" role="radio" data-v="1" title="The game says it too">Here too</button><button type="button" role="radio" data-v="0" title="Only the screen says what is on it (quiet here, while a screen listens)">Screen only</button></div>
           </div>
         </div>
+        <div class="link-row"><button type="button" id="link-check" class="ghost" title="Ground control calls the ship: it should be heard on the screen's speaker">Radio check</button></div>
         <p id="link-spk" class="gp-note">The words always come to its RADIO screen; the voices when its speaker is on (its volume: BOOT on the RADIO screen).</p>
         <p class="gp-note">Shows the map round the ship, where she is as she flies, and her state (cells, gas, hull, height, speed, course, GLOVIA) on a screen at home: the Waveshare ESP32-S3-RLCD-4.2 with <b>VOYAGE.EXE</b> on it (flash it with Chrome at <a href="/rlcd/" target="_blank" rel="noopener">error.blue/rlcd</a>, with your WiFi). The board shows a 6-letter code: type it here. On the board KEY goes through its screens (MAP, SHIP, VOYAGE, NEAR, RADIO, SYSTEM); BOOT zooms the map, hold BOOT = dark or light. With REAL TIME on (settings), she flies on, on the screen too, while the game is closed.</p>
       </div>
@@ -2515,6 +2516,8 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
         this.ui();
       })));
       this.hook();
+      const ck = $('link-check');
+      if (ck) ck.addEventListener('click', () => this.radioCheck());
       this.ui();
       /* REAL TIME: the page put away or closed: where she will fly meanwhile, for the screen (the game saves now too,
        * host.js); back after a while: she flew on in the game as well, as she will when it is opened again */
@@ -2629,6 +2632,25 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       A.hooks.quiet = (kind) => this.quiet(kind);
       A.hooks.wants = (kind) => this.wants(kind);
     },
+    /* RADIO CHECK (the panel's button): ground control calls her, through the whole way to the screen's speaker; with no
+     * voice of the site's here, a test tone instead. The status says what went */
+    radioCheck() {
+      const sp = document.getElementById('link-spk'), say = (t) => { if (sp) sp.textContent = t; };
+      if (!this.linked()) { say('NO SCREEN LINKED: LINK ONE FIRST (ITS CODE ABOVE).'); return; }
+      if (!this.spkOn) { say('THE SCREEN SAYS ITS SPEAKER IS OFF OR MISSING: ON THE BOARD, RADIO SCREEN, BOOT FOR THE VOLUME. (VOYAGE.EXE 1.4 OR NEWER)'); return; }
+      const raw = 'GROUND CONTROL: AP-7, RADIO CHECK, HOW DO YOU READ?', id = this.lineId = (this.lineId + 1) & 0xffff;
+      this.send(JSON.stringify({ t: 'say', k: 1, who: 'GROUND CONTROL', text: 'AP-7, RADIO CHECK, HOW DO YOU READ?', tm: '' }));
+      say('RADIO CHECK: SENDING...');
+      const tone = () => {                              /* (no site voice: two notes, rendered as a voice line) */
+        const OAC = G.OfflineAudioContext || G.webkitOfflineAudioContext, c = new OAC(1, 16000 * 1.2, 16000), b = c.createBuffer(1, 16000 * 1.2, 16000), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = 0.8 * Math.sin(2 * Math.PI * (i < 9600 ? 660 : 990) * i / 16000) * Math.min(1, (d.length - i) / 800);
+        return b;
+      };
+      const got = G.LV_RADIO && G.LV_RADIO.say ? G.LV_RADIO.say(raw.replace(/^GROUND CONTROL: /, 'AP-7, GROUND CONTROL, ').replace('AP-7, GROUND CONTROL, AP-7,', 'AP-7, GROUND CONTROL,'), 'orion').catch(() => tone()) : Promise.resolve(tone());
+      this.sayQ = this.sayQ.then(() => got).then((b) => this.render16k(b, 'coms', !!this.spk.st, 0.012))
+        .then((pcm) => { if (pcm) { this.sendPcm(pcm, id, 1); say('RADIO CHECK SENT (' + (pcm.length / 16000).toFixed(1) + ' S OF VOICE). THE BOARD SHOULD SAY IT NOW; ITS RADIO SCREEN COUNTS "WITH VOICE".'); } })
+        .catch((e) => say('RADIO CHECK FAILED: ' + (e && e.message)));
+    },
     linked() { return !!(this.code && this.ws && this.ws.readyState === 1 && this.devs); },
     wants(kind) { return this.linked() && this.spkOn > 0 && !!(kind === 'coms' ? this.spk.gc : this.spk.gv); },
     quiet(kind) { return this.wants(kind) && !this.spk.here; },
@@ -2665,8 +2687,9 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
       return c.startRendering().then((ab) => {
         const f = ab.getChannelData(0);
         let pk = 0; for (let i = 0; i < f.length; i++) pk = Math.max(pk, Math.abs(f[i]));
-        const k = pk > 0.001 ? Math.min(4, 0.92 / pk) : 1, pcm = new Int16Array(f.length);
-        for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(f[i] * k * 32767)));
+        /* as loud as a small speaker can say it: to full scale, then a soft limit (about 3 dB more, the peaks rounded) */
+        const k = pk > 0.001 ? Math.min(6, 1 / pk) : 1, pcm = new Int16Array(f.length), D = 1.7, T = Math.tanh(D);
+        for (let i = 0; i < f.length; i++) pcm[i] = Math.round(Math.tanh(f[i] * k * D) / T * 32000);
         return pcm;
       });
     },
@@ -3674,7 +3697,9 @@ body.immersive.pad #padsetup, body.immersive.pad #padsetup * { cursor: default !
     },
   };
 
-  window.LV_RADIO = { tx: (c, out, buf, t0, o) => gvoice.tx(c, out, buf, t0, o), noise: (who) => { let h = 0; for (const ch of String(who || '').replace(/\s+(GROUND|CONTROL|AIRBASE|TOWER)$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.008 + (h % 7) * 0.002; } };
+  window.LV_RADIO = { tx: (c, out, buf, t0, o) => gvoice.tx(c, out, buf, t0, o),
+    say: (text, voice) => (gvoice.url() ? gvoice.get(tts.words(tts.atc(text)), voice) : Promise.reject(new Error('no voice here'))),   /* (the screen's RADIO CHECK) */
+    noise: (who) => { let h = 0; for (const ch of String(who || '').replace(/\s+(GROUND|CONTROL|AIRBASE|TOWER)$/, '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.008 + (h % 7) * 0.002; } };
 
   /* COMS read out (glovia.c glv_coms): the bases' messages, each base its own man's voice, through the radio's
    * static; one at a time, never over GLOVIA (she waits for them too). Without the site's voices: the

@@ -41,8 +41,10 @@ The words come to RADIO always; the voices when the speaker is on and the game's
 On/Off, GLOVIA On/Off, Radio sound or Clean, Here too or Screen only). The game renders each line at 16 kHz through the same
 radio as its own (narrow, a little driven, static and squelch for ground control) and sends it as IMA ADPCM in half-second
 pieces; the board plays them as they come (audio.cpp: a 40 s ring in PSRAM, the ES8311 through Waveshare's codec code in
-src/ExternLib, the amplifier on GPIO 46). Waking from quiet it unmutes and plays 0.2 s of silence first (the amplifier coming
-up would eat the start), and it stays awake 2.5 s after a line, so a reply right after is heard whole. Every line goes: the
+src/ExternLib, the amplifier on GPIO 46). Since 1.4 it starts the codec exactly as Waveshare's 07_Audio_Test does
+(playback and recording both opened at 16 kHz, 2 channels, 16 bits), keeps the codec at full volume and never mutes it
+(the volume is in software: 100 full, each 20 less 6 dB less; full by default), and plays two notes when it starts, so
+you know the speaker works. Before a line after a quiet spell it sends a little silence. Every line goes: the
 game fetches a voice for the screen when it had none itself (its own sound off, the browser's voice). The radio sound is the
 game's own transmission (key-up click, carrier hiss, the AGC, the squelch tail). No speaker on the SPK port: it still works,
 silently.
@@ -69,7 +71,7 @@ stands), hold both for 2 s to swap them (kept), or SWAP on error.blue/rlcd.
 ## USB (115200 baud, one command a line)
 
 `HELLO` · `WIFI <name><TAB><password>` (answers `WIFI: saved <name>`) · `WIFI OFF` · `CODE` (`CODE: K7Q4XM`) · `NEWCODE` ·
-`ZOOM <0-3>` · `DARK <0|1>` · `SCREEN <0-5>` · `VOL <0-100>` (`VOL: 60`; 0 = off) · `SWAP <0|1>` · `INFO` (`INFO: ...`: link
+`ZOOM <0-3>` · `DARK <0|1>` · `SCREEN <0-5>` · `VOL <0-100>` (`VOL: 100`; 0 = off) · `BEEP` (two notes; `BEEP: speaker READY, volume 100`) · `SWAP <0|1>` · `INFO` (`INFO: ...`: link
 state, game, states, maps and sounds received, zoom, screen, speaker, volume, swap, heap).
 
 ## How it talks

@@ -9,7 +9,9 @@ namespace audio {
 
 static const int RATE = 16000;
 static const uint32_t RN = RATE * 40;          // 40 s of room
-static esp_codec_dev_handle_t out = nullptr;
+static esp_codec_dev_handle_t out = nullptr, in = nullptr;
+static const char* st = "NOT STARTED";         // how the speaker stands (SYSTEM, RADIO, INFO)
+static volatile int32_t gainQ = 32768;         // the volume, in software (Q15): the codec stays at full
 static int16_t* ring = nullptr;
 static volatile uint32_t wr = 0, rd = 0;       // samples written / played (they only grow)
 static volatile int v = 60;
@@ -39,57 +41,78 @@ static inline int16_t nib(int n) {
 
 static void task(void*) {
   static int16_t buf[256 * 2];
-  bool muted = true;
   uint32_t idleAt = 0;
+  bool idle = true;
   for (;;) {
     uint32_t have = wr - rd;
     if (!have) {
       if (busy && millis() - lastAt > 400) { busy = false; idleAt = millis(); }
-      // a while unmuted between lines (a reply comes in a moment: its start not lost to the amplifier waking)
-      if (!muted && !busy && millis() - idleAt > 2500) { memset(buf, 0, sizeof buf); esp_codec_dev_write(out, buf, sizeof buf); esp_codec_dev_set_out_mute(out, true); muted = true; }
-      else if (!muted && !busy) { memset(buf, 0, sizeof buf); esp_codec_dev_write(out, buf, 64 * 4); continue; }   // (silence meanwhile)
-      vTaskDelay(pdMS_TO_TICKS(15));
+      if (!busy && !idle && millis() - idleAt > 1500) idle = true;
+      vTaskDelay(pdMS_TO_TICKS(10));                 // (the I2S sends silence by itself meanwhile: auto clear)
       continue;
     }
-    if (muted) {                                  // waking: unmuted, then 0.2 s of silence while the amplifier comes up
-      esp_codec_dev_set_out_mute(out, v == 0);
-      muted = false;
+    if (idle) {                                      // (a little silence first: the DMA's old tail out, the line whole)
+      idle = false;
       memset(buf, 0, sizeof buf);
-      for (int i = 0; i < 13; i++) esp_codec_dev_write(out, buf, sizeof buf);
+      for (int i = 0; i < 4; i++) esp_codec_dev_write(out, buf, sizeof buf);
     }
     busy = true;
     uint32_t n = have < 256 ? have : 256;
-    for (uint32_t i = 0; i < n; i++) { int16_t s = ring[(rd + i) % RN]; buf[2 * i] = buf[2 * i + 1] = s; }
+    int32_t g = gainQ;
+    for (uint32_t i = 0; i < n; i++) {
+      int32_t s = ((int32_t)ring[(rd + i) % RN] * g) >> 15;
+      buf[2 * i] = buf[2 * i + 1] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+    }
     rd += n;
     lastAt = millis();
     esp_codec_dev_write(out, buf, n * 4);
   }
 }
 
+// the volume: 0 off, 100 full (0 dB), each 20 down 6 dB (20: -24 dB)
+static int32_t gainOf(int vol) { return vol <= 0 ? 0 : (int32_t)(32768.f * powf(10.f, (-30.f + 0.3f * (vol > 100 ? 100 : vol)) / 20.f)); }
+
 bool begin(int vol) {
   v = vol < 0 ? 0 : vol > 100 ? 100 : vol;
-  set_codec_board_type("S3_RLCD_4_2");           // (as VISUAL.EXE and Waveshare's 07_Audio_Test for this board)
+  gainQ = gainOf(v);
+  // as Waveshare's 07_Audio_Test for this board: the codec board's I2S in TDM, then playback (ES8311) and recording
+  // (ES7210) both opened at 16 kHz, 2 channels, 16 bits; the codec at full volume, the amplifier (GPIO 46) on
+  set_codec_board_type("S3_RLCD_4_2");
   codec_init_cfg_t cfg = {};
   cfg.in_mode = CODEC_I2S_MODE_TDM;
   cfg.out_mode = CODEC_I2S_MODE_TDM;
   cfg.in_use_tdm = false;
   cfg.reuse_dev = false;
-  if (init_codec(&cfg) != 0) { Serial.println("AUDIO: no codec"); return false; }
+  if (init_codec(&cfg) != 0) { st = "NO CODEC (I2C)"; Serial.println("AUDIO: no codec"); return false; }
   out = get_playback_handle();
-  if (!out) { Serial.println("AUDIO: no playback"); return false; }
+  in = get_record_handle();
+  if (!out) { st = "NO PLAYBACK"; Serial.println("AUDIO: no playback"); return false; }
   esp_codec_dev_sample_info_t fs = {};
   fs.sample_rate = RATE;
   fs.channel = 2;
   fs.bits_per_sample = 16;
-  if (esp_codec_dev_open(out, &fs) != ESP_CODEC_DEV_OK) { Serial.println("AUDIO: open failed"); return false; }
-  esp_codec_dev_set_out_vol(out, v);
-  esp_codec_dev_set_out_mute(out, true);
+  int e = esp_codec_dev_open(out, &fs);
+  if (in) esp_codec_dev_open(in, &fs);               // (as the example: the shared I2S's both sides set up alike)
+  if (e != ESP_CODEC_DEV_OK) { st = "OPEN FAILED"; Serial.printf("AUDIO: open failed %d\n", e); return false; }
+  esp_codec_dev_set_out_vol(out, 100);
+  esp_codec_dev_set_out_mute(out, false);
   ring = (int16_t*)ps_malloc(RN * sizeof(int16_t));
-  if (!ring) { Serial.println("AUDIO: no memory"); return false; }
+  if (!ring) { st = "NO MEMORY"; Serial.println("AUDIO: no memory"); return false; }
   on = true;
+  st = "READY";
   xTaskCreatePinnedToCore(task, "audio", 4096, nullptr, 3, nullptr, 1);
   Serial.printf("AUDIO: speaker ready, volume %d\n", (int)v);
   return true;
+}
+
+const char* status() { return st; }
+void chime() { beep(660, 110); silence(60); beep(990, 160); }   // (switched on: it can be heard)
+void silence(int ms) {
+  if (!on) return;
+  uint32_t n = (uint32_t)RATE * ms / 1000, w = wr;
+  if (wr - rd + n > RN) return;
+  for (uint32_t i = 0; i < n; i++) ring[(w + i) % RN] = 0;
+  wr = w + n;
 }
 
 bool ok() { return on; }
@@ -98,9 +121,9 @@ bool playing() { return busy; }
 
 void setVol(int vol) {
   v = vol < 0 ? 0 : vol > 100 ? 100 : vol;
+  gainQ = gainOf(v);
   if (!on) return;
-  esp_codec_dev_set_out_vol(out, v);
-  if (!v) { rd = wr; esp_codec_dev_set_out_mute(out, true); }   // (off: what is still to come goes)
+  if (!v) rd = wr;                                   // (off: what is still to come goes)
 }
 
 static uint16_t u16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
@@ -129,7 +152,7 @@ void beep(int hz, int ms) {
   if (wr - rd + n > RN) return;
   for (uint32_t i = 0; i < n; i++) {
     float env = i < 160 ? i / 160.f : (n - i < 400 ? (n - i) / 400.f : 1.f);
-    ring[(w + i) % RN] = (int16_t)(sinf(6.2831853f * hz * i / RATE) * 9000 * env);
+    ring[(w + i) % RN] = (int16_t)(sinf(6.2831853f * hz * i / RATE) * 22000 * env);
   }
   wr = w + n;
 }

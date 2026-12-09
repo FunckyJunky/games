@@ -60,10 +60,10 @@ static void setVol(int v, bool step) {
   if (step) { int i = 0; while (i < 6 && STEPS[i] <= audio::vol()) i++; v = i < 6 ? STEPS[i] : 0; }   // (off 20 40 .. 100 off)
   v = v < 0 ? 0 : v > 100 ? 100 : v;
   audio::setVol(v);
-  prefs.putInt("vol", v);
+  prefs.putInt("vol2", v);
   L.sendSpk = true;                                // (the game sends no sound to a screen that has it off)
   char t[40];
-  if (!audio::ok()) snprintf(t, sizeof t, " NO SPEAKER FOUND ");
+  if (!audio::ok()) snprintf(t, sizeof t, " SPEAKER: %.20s ", audio::status());
   else if (!v) snprintf(t, sizeof t, " SPEAKER OFF ");
   else { snprintf(t, sizeof t, " VOLUME %d ", v); audio::beep(880, 120); }
   setToast(t);
@@ -99,14 +99,15 @@ static void handleLine(String s) {
   else if (c == "ZOOM") { setZoom(arg.toInt()); Serial.printf("ZOOM: %d\n", (int)L.zoom); }
   else if (c == "DARK") { dark = arg.toInt() != 0; prefs.putBool("dark", dark); L.dirty = true; Serial.printf("DARK: %d\n", dark); }
   else if (c == "SCREEN") { scr = ((arg.toInt() % SCR_N) + SCR_N) % SCR_N; L.dirty = true; Serial.printf("SCREEN: %d\n", scr); }
+  else if (c == "BEEP") { audio::chime(); Serial.printf("BEEP: speaker %s, volume %d\n", audio::status(), audio::vol()); }
   else if (c == "VOL") { setVol(arg.toInt(), false); Serial.printf("VOL: %d%s\n", audio::vol(), audio::ok() ? "" : " (no speaker)"); }
   else if (c == "SWAP") { swapped = arg.toInt() != 0; prefs.putBool("swap", swapped); L.dirty = true; Serial.printf("SWAP: %d\n", swapped); }
   else if (c == "INFO") {
     static const char* LK[4] = {"nowifi", "wifi", "server", "up"};
     Serial.printf("INFO: VOYAGE.EXE %s code %s wifi %s ip %s rssi %d link %s game %d states %lu maps %lu sounds %lu zoom %d screen %d "
-                  "speaker %d vol %d swap %d heap %luK\n", VOYAGE_VERSION, L.code,
+                  "speaker %d (%s) vol %d voices %lu swap %d heap %luK\n", VOYAGE_VERSION, L.code,
                   L.ssid[0] ? L.ssid : "-", L.ip[0] ? L.ip : "-", (int)L.rssi, LK[L.link & 3], (int)L.game, (unsigned long)L.states,
-                  (unsigned long)L.maps, (unsigned long)L.sounds, (int)L.zoom, scr, audio::ok() ? 1 : 0, audio::vol(), swapped ? 1 : 0,
+                  (unsigned long)L.maps, (unsigned long)L.sounds, (int)L.zoom, scr, audio::ok() ? 1 : 0, audio::status(), audio::vol(), (unsigned long)audio::heard(), swapped ? 1 : 0,
                   (unsigned long)(ESP.getFreeHeap() / 1024));
   } else Serial.println("ERR ?");
 }
@@ -182,7 +183,7 @@ static void render() {
   View v;
   v.code = L.code; v.wifi = L.ssid; v.ip = L.ip; v.ver = VOYAGE_VERSION; v.rssi = L.rssi;
   v.zoom = L.zoom; v.info = info; v.now = millis(); v.heapK = ESP.getFreeHeap() / 1024;
-  v.scr = scr; v.spk = audio::ok(); v.vol = audio::vol(); v.talking = audio::playing(); v.swap = swapped;
+  v.scr = scr; v.spk = audio::ok(); v.vol = audio::vol(); v.talking = audio::playing(); v.swap = swapped; v.spkst = audio::status();
   v.toast = millis() < toastUntil ? toast : "";
   xSemaphoreTake(L.lock, portMAX_DELAY);
   v.link = L.link; v.game = L.game;
@@ -221,7 +222,7 @@ void appSetup() {
   if (okCode) snprintf(L.code, sizeof L.code, "%s", c.c_str()); else newCode();
   rlcd::begin();
   bootScreen();
-  audio::begin(prefs.getInt("vol", 60));
+  if (audio::begin(prefs.getInt("vol2", 100)) && audio::vol()) audio::chime();   // (1.4: full by default; two notes: it works)
   linkBegin();
   Serial.printf("VOYAGE.EXE %s READY, CODE %s\n", VOYAGE_VERSION, L.code);
 }

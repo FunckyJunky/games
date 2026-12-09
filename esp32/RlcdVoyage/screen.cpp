@@ -606,7 +606,7 @@ static void drawNear(const View& v) {
 static void drawRadio(const View& v) {
   char b[64];
   pageTop(v);
-  if (!v.spk) text(1, 1, "NO SPEAKER: THE CODEC DID NOT ANSWER");
+  if (!v.spk) { snprintf(b, sizeof b, "SPEAKER: %.38s", v.spkst); text(1, 1, b); }
   else {
     text(1, 1, "SPEAKER");
     int x0 = 10 * 8, y0 = TOP + 16 + 3, w = 20 * 8, h = 10;
@@ -648,7 +648,7 @@ static void drawSystem(const View& v) {
   else snprintf(b, sizeof b, "MAP          NONE YET");
   text(2, r++, b);
   snprintf(b, sizeof b, "RECEIVED     %lu STATES  %lu MAPS", (unsigned long)v.states, (unsigned long)v.maps); text(2, r++, b);
-  snprintf(b, sizeof b, "SPEAKER      %s", !v.spk ? "NOT FOUND" : v.vol ? "ON" : "OFF"); text(2, r, b);
+  snprintf(b, sizeof b, "SPEAKER      %s", !v.spk ? v.spkst : v.vol ? "ON" : "OFF"); text(2, r, b);
   if (v.spk && v.vol) { snprintf(b, sizeof b, "VOLUME %d", v.vol); text(26, r, b); }
   r++;
   snprintf(b, sizeof b, "MEMORY       %luK FREE", (unsigned long)v.heapK); text(2, r++, b);

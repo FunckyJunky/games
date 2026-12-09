@@ -90,12 +90,12 @@
     {
       "id": "voyage",
       "name": "VOYAGE.EXE",
-      "version": "1.3",
+      "version": "1.4",
       "built": "2026-12-09",
       "box": "voyage",
       "about": "A screen for Leviathan Voyage's Real World: the map round the ship (satellite photos in black and white), where she is as she flies, her trail, course, bases and anomalies, and her state. KEY goes through its screens: MAP, SHIP (compass, speed, height, cells, gas, hull), VOYAGE (course, run, GLOVIA, to-do), NEAR (bases and anomalies round her), RADIO (what ground control and GLOVIA said, on its speaker too), SYSTEM. BOOT = zoom / volume, hold BOOT = dark / light, hold 3 s = new code. With the game's REAL TIME on she flies on here while the game is closed. The board shows a link code: type it in the game (SCREEN, top of the page).",
       "shot": "programs/voyage/screen.png",
-      "md5": "84246daf623dd70ca4a690ff14de15b7",
+      "md5": "96812b38eec7733f82b0b2058480b16e",
       "parts": [
         {
           "path": "programs/voyage/bootloader.bin",

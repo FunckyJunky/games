@@ -81,6 +81,7 @@ struct View {
   int vol = 0;                      // its volume, 0 = off
   bool talking = false;             // it is saying something now
   bool swap = false;                // BOOT is the RIGHT button (not KEY)
+  const char* spkst = "";           // how the speaker stands (READY, NO CODEC ...)
   uint32_t states = 0, maps = 0, words = 0, voices = 0;
   const char* toast = "";           // a line for a moment (ZOOM 2...)
   uint32_t now = 0;                 // millis()
