@@ -17,7 +17,8 @@ when a feed is down, a big volume box when it changes.
 
 - **BOOT** (left) click = volume down, **KEY** (right) click = volume up (steps of 10); **hold** BOOT / KEY = the previous /
   next station. `SWAP 1` if they are the other way round on your board.
-- USB (115200, one command per line): `HELLO`, `WIFI <name><TAB><password>` / `WIFI OFF`, `LIST`, `STATION <n>`, `NEXT`,
+- USB (115200, one command per line): `HELLO`, `SCAN` (the WiFi networks it sees: `NET <dBm>|<channel>|<open>|<name>`
+  ... `END SCAN <n>`), `WIFI <name><TAB><password>` / `WIFI OFF`, `LIST`, `STATION <n>`, `NEXT`,
   `PREV`, `VOL <0-100>`, `LOOKUP <ICAO>[,<ICAO>...]`, `ADD <icao>|<city>|<name>|<MHz>|<mount or URL>`, `DEL <n>`, `RESET`,
   `PAPER 0|1`, `SWAP 0|1`, `INFO`.
 - Without its own WiFi it uses the one CLOCK.EXE or VOYAGE.EXE saved on the board.

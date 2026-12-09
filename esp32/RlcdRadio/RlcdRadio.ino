@@ -6,7 +6,8 @@
 //          hold BOOT = the previous station, hold KEY = the next one.
 // Stations: LiveATC has no German feeds (rebroadcasting German ATC isn't allowed), so it starts with the nearest ones to
 //          Berlin (Praha, Copenhagen, Warsaw, Amsterdam) and looks them up on liveatc.net the first time it is online.
-// USB:     115200 baud, one command per line: HELLO, WIFI <name><TAB><password> / WIFI OFF, LIST, STATION <n>, NEXT,
+// USB:     115200 baud, one command per line: HELLO, SCAN (the WiFi networks it can see), WIFI <name><TAB><password> /
+//          WIFI OFF, LIST, STATION <n>, NEXT,
 //          PREV, VOL <0-100>, LOOKUP <ICAO>[,<ICAO>...], ADD <icao>|<city>|<name>|<MHz>|<mount or http URL>, DEL <n>,
 //          RESET, PAPER 0|1, SWAP 0|1, INFO.
 //
@@ -22,7 +23,7 @@
 #include "screen.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.1"
+#define RADIO_VERSION "1.2"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
@@ -101,6 +102,44 @@ static void setVol(int v) {
   volAt = millis();
 }
 
+// the WiFi networks the board can see (2.4 GHz: all it can use), strongest first, each name once:
+// NET <dBm>|<channel>|<1 = open>|<name> ... END SCAN <n>
+static void scanWifi() {
+  gfx::fill(100, 130, 200, 40, false);
+  gfx::rect(100, 130, 200, 40, true);
+  gfx::rect(102, 132, 196, 36, true);
+  gfx::textPx(116, 142, "SCANNING WIFI...");
+  rlcd::show(paper);
+  if (WiFi.getMode() == WIFI_OFF) WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks(false, false);
+  if (n < 0) {  // (busy joining: stop trying for a moment, scan, then go on)
+    WiFi.disconnect(false);
+    delay(100);
+    n = WiFi.scanNetworks(false, false);
+    if (ssid.length()) WiFi.begin(ssid.c_str(), pass.c_str());
+  }
+  if (n < 0) { Serial.println("END SCAN 0 FAILED"); return; }
+  int order[64], m = 0;
+  for (int i = 0; i < n && m < 64; i++) {
+    String name = WiFi.SSID(i);
+    if (!name.length()) continue;  // hidden
+    bool dup = false;
+    for (int k = 0; k < m; k++)
+      if (WiFi.SSID(order[k]) == name) { if (WiFi.RSSI(i) > WiFi.RSSI(order[k])) order[k] = i; dup = true; break; }
+    if (!dup) order[m++] = i;
+  }
+  for (int a = 0; a < m; a++)
+    for (int b = a + 1; b < m; b++)
+      if (WiFi.RSSI(order[b]) > WiFi.RSSI(order[a])) { int t = order[a]; order[a] = order[b]; order[b] = t; }
+  for (int k = 0; k < m; k++) {
+    int i = order[k];
+    Serial.printf("NET %d|%d|%d|%s\n", (int)WiFi.RSSI(i), (int)WiFi.channel(i), WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? 1 : 0,
+                  WiFi.SSID(i).c_str());
+  }
+  WiFi.scanDelete();
+  Serial.printf("END SCAN %d\n", m);
+}
+
 static void handleLine(String s) {
   s.trim();
   if (!s.length()) return;
@@ -125,6 +164,8 @@ static void handleLine(String s) {
     prefs.putString("ssid", ssid); prefs.putString("pass", pass);
     wifiStart();
     Serial.printf("WIFI: saved, joining %s\n", ssid.c_str());
+  } else if (c == "SCAN") {
+    scanWifi();
   } else if (c == "LIST") {
     listStations();
   } else if (c == "STATION") {

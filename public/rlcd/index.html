@@ -182,6 +182,9 @@
       previous / next station. LiveATC carries no German airports (rebroadcasting German ATC isn't allowed), so it starts with
       the nearest feeds to Berlin: Praha, Copenhagen, Warsaw and Amsterdam. Fill in your WiFi (2.4 GHz) before you press FLASH and
       it is sent right after (without it, it uses the WiFi CLOCK.EXE or VOYAGE.EXE already has, if any).</p>
+    <div class="row"><button class="ghost" id="rScan">SCAN WIFI</button>
+      <span class="dim">the board looks for networks; pick yours, type its password, SEND WIFI</span></div>
+    <div class="row" id="rNets"></div>
     <input type="text" id="rSsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
     <input type="password" id="rPass" placeholder="PASSWORD" autocomplete="off">
     <div class="row"><button id="rWifi">SEND WIFI</button><button class="ghost" id="rInfo">INFO</button></div>
@@ -439,7 +442,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'rWifi', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'rScan', 'rWifi', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -736,6 +739,39 @@ async function rSendWifi(say = rstate) {
   say('The board said: ' + r, 'err');
   return false;
 }
+// scan for WiFi with the board (a browser can't), show what it sees; a pick fills in the name and asks for the password
+async function wifiScan(find, ssidId, passId, listId, say, noAnswer) {
+  if (busy) return;
+  const box = $(listId);
+  try {
+    await find();
+    say('The board is looking for WiFi networks (a few seconds)...', '');
+    const lines = await collect('SCAN', /^(END SCAN|ERR)/, 20000);
+    if (lines.some(l => /^ERR/.test(l))) { say('This version on the board can\'t scan yet: flash the newest one first (FLASH above).', 'err'); return; }
+    const nets = lines.map(l => l.match(/^NET (-?\d+)\|(\d+)\|([01])\|(.*)$/)).filter(Boolean);
+    box.textContent = '';
+    if (!nets.length) { say('The board sees no WiFi. It only uses 2.4 GHz: is yours a 5 GHz-only network?', 'err'); return; }
+    for (const m of nets) {
+      const rssi = +m[1], open = m[3] === '1', name = m[4];
+      const bars = rssi > -60 ? '▂▄▆█' : rssi > -70 ? '▂▄▆ ' : rssi > -80 ? '▂▄  ' : '▂   ';
+      const b = document.createElement('button');
+      b.className = 'ghost';
+      b.textContent = bars + ' ' + name + (open ? ' (OPEN)' : '');
+      b.title = rssi + ' dBm, channel ' + m[2];
+      b.onclick = () => {
+        $(ssidId).value = name;
+        $(passId).value = '';
+        for (const c of box.children) c.textContent = c.textContent.replace(/^► /, '');
+        b.textContent = '► ' + b.textContent;
+        if (open) say(name + ' has no password: press SEND WIFI.', 'ok');
+        else { $(passId).focus(); say('Type the password for ' + name + ', then press SEND WIFI.', 'ok'); }
+      };
+      box.append(b);
+    }
+    say(nets.length + ' network' + (nets.length > 1 ? 's' : '') + ' (2.4 GHz), strongest first. Pick yours.', 'ok');
+  } catch (e) { say(/no answer/.test(e.message) ? noAnswer : portError(e), 'err'); }
+}
+$('rScan').onclick = () => wifiScan(findRadio, 'rSsid', 'rPass', 'rNets', rstate, rNoAnswer);
 $('rWifi').onclick = async () => { if (busy) return; try { await rSendWifi(); } catch (e) { rstate(/no answer/.test(e.message) ? rNoAnswer : portError(e), 'err'); } };
 $('rNext').onclick = async () => { await radioCmd('NEXT', null, /^(OK|ERR)/).then(r => r && rstate('Tuning in: ' + r.replace(/^OK STATION \d+ /, ''), 'ok')); };
 $('rPrev').onclick = async () => { await radioCmd('PREV', null, /^(OK|ERR)/).then(r => r && rstate('Tuning in: ' + r.replace(/^OK STATION \d+ /, ''), 'ok')); };
