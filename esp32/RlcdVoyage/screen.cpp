@@ -552,24 +552,30 @@ static void drawVoyage(const View& v) {
   } else text(2, 2, "NO COURSE SET");
   hrule(5, s.rk[0] ? s.rk : "RUN");
   wrapText(2, 6, 46, 1, s.run[0] ? s.run : "NO RUN ON");
-  hrule(7, "GLOVIA", !s.gl ? "" : !s.gon ? "OFF" : s.gheld ? "HOLDING" : "ON");
-  wrapText(2, 8, 46, 3, s.gl ? s.doing : "-");
-  hrule(11, "TO DO");
+  // the crates aboard, with their codes (the game's log book)
+  snprintf(b, sizeof b, "CRATES ABOARD %d", s.ncg);
+  hrule(7, b);
+  if (!s.ncg) text(2, 8, "NONE");
+  for (int i = 0; i < s.ncg && i < 3; i++) {
+    const Crate& k = s.cg[i];
+    if (i == 2 && s.ncg > 3) snprintf(b, sizeof b, "%-9s %-16.16s +%d MORE", k.code, k.what, s.ncg - 2);
+    else snprintf(b, sizeof b, "%-9s %-16.16s > %.18s", k.code, k.what, k.to[0] ? k.to : "?");
+    text(2, 8 + i, b);
+  }
+  hrule(11, "GLOVIA", !s.gl ? "" : !s.gon ? "OFF" : s.gheld ? "HOLDING" : "ON");
+  wrapText(2, 12, 46, 2, s.gl ? s.doing : "-");
+  hrule(14, "TO DO");
   static const char* TAG[4] = {"", "DOING", "TO DO", "YOU"};
-  if (!s.ntodo) text(2, 12, "NOTHING WAITING");
-  for (int i = 0; i < s.ntodo && i < 3; i++) {
+  if (!s.ntodo) text(2, 15, "NOTHING WAITING");
+  for (int i = 0; i < s.ntodo && i < 2; i++) {
     const Todo& t = s.todo[i];
     snprintf(b, sizeof b, "%-5s %.23s", TAG[t.tag & 3], t.text);
-    text(2, 12 + i, b, t.tag == 3 && (v.now / 600) % 2);
+    text(2, 15 + i, b, t.tag == 3 && (v.now / 600) % 2);
     if (t.prog >= 0) {
-      int x0 = 33 * 8, y0 = TOP + (12 + i) * 16 + 4, w = 15 * 8, h = 8, f = (int)((w - 4) * (t.prog > 1 ? 1 : t.prog));
+      int x0 = 33 * 8, y0 = TOP + (15 + i) * 16 + 4, w = 15 * 8, h = 8, f = (int)((w - 4) * (t.prog > 1 ? 1 : t.prog));
       fill(x0, y0, w, h, true); fill(x0 + 1, y0 + 1, w - 2, h - 2, false); fill(x0 + 2, y0 + 2, f, h - 4, true);
     }
   }
-  if (s.gt) { snprintf(b, sizeof b, "EXPEDITION: %.30s", s.gtname); text(2, 15, b); }
-  snprintf(b, sizeof b, "%s%s", s.tm, s.aw ? "   THE GAME IS CLOSED: SHE FLIES ON" : "");
-  if (s.st == 2 && !s.aw) snprintf(b, sizeof b, "%s   AT %.30s", s.tm, s.base);
-  text(2, 16, b);
   pageFoot(v, "THE MAP");
 }
 

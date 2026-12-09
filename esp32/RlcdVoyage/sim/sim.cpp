@@ -79,6 +79,10 @@ int main(int argc, char** argv) {
     ship.npoi = 0;
     for (auto& q : P) { Poi& o = ship.poi[ship.npoi++]; o.x = (float)(ship.x + q.dx); o.y = (float)(ship.y + q.dy); o.k = q.k; snprintf(o.name, sizeof o.name, "%s", q.n); }
   }
+  if (!ship.ncg) {                                        // (three crates aboard, as the log book has them)
+    const char* C[3][3] = {{"SCH-0417", "TESTVELD", "MACHINE PARTS"}, {"SCH-0418", "TESTVELD", "FLOWER BULBS"}, {"SCH-0419", "TESTVELD", "MEDICAL SUPPLIES"}};
+    for (auto& c : C) { Crate& k = ship.cg[ship.ncg++]; snprintf(k.code, sizeof k.code, "%s", c[0]); snprintf(k.to, sizeof k.to, "%s", c[1]); snprintf(k.what, sizeof k.what, "%s", c[2]); }
+  }
   for (int k = 1; k < SCR_N; k++) { v.scr = k; drawScreen(v); save(NM[k], true); }
   ship = keepNear;
   v.scr = SCR_MAP;

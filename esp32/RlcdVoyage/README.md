@@ -27,8 +27,9 @@ game. REAL TIME off, or the game paused: the last picture stays, with GAME OFF: 
 - **SHIP**: a compass (north up) with her heading as a dart and the wind blowing in from its side; speed and height over the
   ground in big figures (or LANDED / MOORED AT), the climb, cells, gas and hull as wide bars, power, autopilot, charging, wind and
   weather, leaks, her position (latitude, longitude), the game's time.
-- **VOYAGE**: the course in big letters, how far, ETA and its bearing; the run and what it is at; GLOVIA (ON / OFF / HOLDING)
-  and what she is doing; the to-do list with bars; GLOVIA's expedition.
+- **VOYAGE**: the course in big letters, how far, ETA and its bearing; the run and what it is at; the **crates aboard** with
+  their codes from the game's log book, what is in them and where they are for (SCH-0417 MACHINE PARTS > TESTVELD); GLOVIA
+  (ON / OFF / HOLDING) and what she is doing; the to-do list with bars.
 - **NEAR**: the bases, the harbor and the anomalies round her, nearest first: kind, name, distance, bearing (her base marked).
 - **RADIO**: the speaker (volume bar, SAYS while it talks), how many lines came and how many with their voice, and what was
   heard on the radio, newest first: the time, who (a base's tower, GLOVIA), what they said. BOOT here: the volume (20, 40 ...

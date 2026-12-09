@@ -1149,6 +1149,8 @@ page, the code, LINK (kept in the page's localStorage `lv-link-code`).
   line and the clock with it) and the kept map she is on, the most detailed. Only while a screen listens.
   `/peek?code=..&at=S` shows the away state S seconds into the plan. When the page goes away it also posts the plan as a
   beacon to `/api/voyage/link/plan?code=` (game cookie), which the browser sends after the page is gone.
+- The state also carries the crates aboard from the game's log book (`cg`: [[code, for, contents], ...], up to 6): the
+  board's VOYAGE screen lists them (SCH-0417 MACHINE PARTS > TESTVELD).
 - The board's speaker: the page sends `{t:"say", k, who, text, tm}` (a line heard on the radio: ground control or GLOVIA) and,
   for a screen whose speaker is on (`{t:"spk", spk, vol}` from the board; `spk` in the page's `devs`), its voice as binary
   `LVA1` pieces (16 kHz IMA ADPCM, half a second each). Both are passed on to the screens, not kept.

@@ -12,6 +12,7 @@ static const float ZOOM_MPP[4] = {4, 10, 25, 60};       // metres a pixel at eac
 struct Poi { float x, y; uint8_t k; char name[20]; };   // k: 0 airport, 1 the base now, 2 the harbor,
                                                         //    3 an anomaly found, 4 catalogued, 5 looked into
 struct Todo { uint8_t tag; char text[24]; float prog; };   // tag: 1 DOING, 2 TO DO, 3 YOU
+struct Crate { char code[10]; char to[20]; char what[18]; };   // a crate aboard: its code (the log book's), for where, what is in it
 
 struct Ship {
   bool have = false;
@@ -34,6 +35,7 @@ struct Ship {
   Todo todo[3]; int ntodo = 0;
   bool gt = false; double gtx = 0, gty = 0; char gtname[18] = "";
   Poi poi[NPOI]; int npoi = 0;
+  Crate cg[6]; int ncg = 0;         // the crates aboard
 };
 
 struct MapFrame {

@@ -58,6 +58,12 @@ bool parseState(const char* s, size_t n, Ship& o) {
   JsonArrayConst gt = d["gt"];
   o.gt = gt.size() >= 3;
   if (o.gt) { o.gtx = gt[0] | 0.0; o.gty = gt[1] | 0.0; str(o.gtname, sizeof o.gtname, gt[2]); }
+  o.ncg = 0;
+  for (JsonArrayConst c : d["cg"].as<JsonArrayConst>()) {
+    if (o.ncg >= 6) break;
+    Crate& k = o.cg[o.ncg++];
+    str(k.code, sizeof k.code, c[0]); str(k.to, sizeof k.to, c[1]); str(k.what, sizeof k.what, c[2]);
+  }
   o.npoi = 0;
   for (JsonArrayConst p : d["poi"].as<JsonArrayConst>()) {
     if (o.npoi >= NPOI) break;
