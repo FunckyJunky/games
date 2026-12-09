@@ -96,7 +96,7 @@ void radioDraw(const RadioView& v, float t, float dt) {
   // top bar
   bar(0, true);
   char s[64];
-  snprintf(s, sizeof s, "\xF0 RADIO.EXE  AIRBAND  %02d/%02d", v.count ? v.index + 1 : 0, v.count);
+  snprintf(s, sizeof s, "\xF0 RADIO.EXE  %s %02d/%02d", v.scan ? "SCANNER" : "AIRBAND", v.count ? v.index + 1 : 0, v.count);
   text(1, 0, s, true);
   snprintf(s, sizeof s, "VOL %3d", v.vol);
   text(COLS - 1 - (int)strlen(s), 0, s, true);
@@ -258,10 +258,11 @@ void radioDraw(const RadioView& v, float t, float dt) {
   else if (v.state == RS_TUNING && v.tuneAge > 1.5f) {
     char b[32];
     snprintf(b, sizeof b, "BUFFERING %3d%%", (int)(v.buffer * 100));
-    const int x = 110, y = 150, w = 180, h = 30;
+    const int x = 70, y = 146, w = 260, h = 40;
     fill(x, y, w, h, false);
     rect(x, y, w, h, true);
-    textPx(x + (w - 8 * (int)strlen(b)) / 2, y + 7, b);
+    textPx(x + (w - 8 * (int)strlen(b)) / 2, y + 5, b);
+    if (v.diag && v.diag[0]) textSmall(x + (w - 8 * (int)strlen(v.diag)) / 2, y + 26, v.diag, true);
   }
   if (v.volAge < 1.6f) {
     const int x = 90, y = 128, w = 220, h = 70;

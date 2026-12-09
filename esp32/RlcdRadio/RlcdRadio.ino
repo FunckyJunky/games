@@ -8,7 +8,7 @@
 //          Berlin (Praha, Copenhagen, Warsaw, Amsterdam) and looks them up on liveatc.net the first time it is online.
 // USB:     115200 baud, one command per line: HELLO, SCAN (the WiFi networks it can see), WIFI <name><TAB><password> /
 //          WIFI OFF, LIST, STATION <n>, NEXT,
-//          PREV, VOL <0-100>, LOOKUP <ICAO>[,<ICAO>...], ADD <icao>|<city>|<name>|<MHz>|<mount or http URL>, DEL <n>,
+//          PREV, AUTO 0|1 (the scanner), VOL <0-100>, LOOKUP <ICAO>[,<ICAO>...], ADD <icao>|<city>|<name>|<MHz>|<mount or http URL>, DEL <n>,
 //          RESET, PAPER 0|1, SWAP 0|1, INFO.
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
@@ -23,15 +23,16 @@
 #include "screen.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.4"
+#define RADIO_VERSION "1.5"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
-static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
+static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM,EIDW";  // the nearest to Berlin + Dublin (London / Scottish control)
 
 static Preferences prefs;
 static Station st[MAX_STATIONS];
 static int nst = 0, cur = 0;
-static bool paper = false, swapped = false;
+static bool paper = false, swapped = false, scanner = true;
+static uint32_t lastTalk = 0;
 static String ssid, pass;
 static uint32_t tunedAt = 0, offlineSince = 0, volAt = 0;
 static TxEntry logv[3];
@@ -56,6 +57,7 @@ static void tuneTo(int i) {
   stationUrl(st[cur], url, sizeof url);
   radio::tune(url);
   tunedAt = millis();
+  lastTalk = millis();
   offlineSince = 0;
   nlog = 0;
   Serial.printf("TUNE %d %s %s %s %s\n", cur + 1, st[cur].icao, st[cur].city, st[cur].name, url);
@@ -278,6 +280,11 @@ static void handleLine(String s) {
     saveStations();
     tuneTo(0);
     Serial.println("OK RESET");
+  } else if (c == "AUTO") {  // the scanner: hop on until a station is busy, stay while they talk
+    scanner = arg.toInt() != 0;
+    prefs.putBool("scan", scanner);
+    lastTalk = millis();
+    Serial.printf("OK AUTO %d\n", scanner ? 1 : 0);
   } else if (c == "PAPER") {
     paper = arg.toInt() != 0;
     prefs.putBool("paper", paper);
@@ -297,6 +304,11 @@ static void handleLine(String s) {
                   WiFi.localIP().toString().c_str(), WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0, sts[radio::state()],
                   radio::problem()[0] ? radio::problem() : "-", nst ? cur + 1 : 0, nst, radio::speaker(), radio::vol(),
                   radio::sampleRate(), (unsigned long)radio::bytesIn(), (unsigned long)heardTotal);
+    {
+      char dg[40];
+      radio::diag(dg, sizeof dg);
+      Serial.printf("STREAMINFO %s | %s | frames=%lu | scanner=%d\n", dg, radio::contentType(), (unsigned long)radio::framesIn(), scanner ? 1 : 0);
+    }
     if (nst) Serial.printf("TUNED %s|%s|%s|%s|%s\n", st[cur].icao, st[cur].city, st[cur].name, st[cur].freq, st[cur].mount);
   } else {
     Serial.println("ERR ?");
@@ -365,6 +377,7 @@ void setup() {
   prefs.begin("radio", false);
   paper = prefs.getBool("paper", false);
   swapped = prefs.getBool("swap", false);
+  scanner = prefs.getBool("scan", true);
   String text = prefs.getString("st", "");
   nst = text.length() ? stationsFromText(text.c_str(), st, MAX_STATIONS) : 0;
   if (!nst) nst = stationDefaults(st, MAX_STATIONS);
@@ -397,7 +410,7 @@ void loop() {
 
   const bool online = WiFi.status() == WL_CONNECTED;
   // the first time it is online: fresh feed names, mounts and frequencies from liveatc.net
-  if (online && !lookedThisRun && !prefs.getBool("looked11", false) && !radio::lookupBusy()) {
+  if (online && !lookedThisRun && !prefs.getBool("looked15", false) && !radio::lookupBusy()) {
     lookedThisRun = true;
     snprintf(lookingUp, sizeof lookingUp, "%s", HOME_AIRPORTS);
     radio::lookup(HOME_AIRPORTS);
@@ -408,7 +421,7 @@ void loop() {
     char why[64];
     if (radio::lookupDone(got, MAX_STATIONS, n, why, sizeof why)) {
       if (n > 0) {
-        prefs.putBool("looked11", true);
+        prefs.putBool("looked15", true);
         for (int i = 0; i < n; i++) st[i] = got[i];
         nst = n;
         cur = 0;
@@ -432,13 +445,18 @@ void loop() {
     logv[0].len = len;
     if (nlog < 3) nlog++;
   }
-  // a feed that stays offline: on to the next one
+  // the scanner: a feed that doesn't play moves on quickly; a quiet one after 75 s; a busy one keeps it
   int rs = radio::state();
   if (rs == RS_OFFLINE) {
     if (!offlineSince) offlineSince = millis();
-    if (nst > 1 && millis() - offlineSince > 25000) tuneTo(cur + 1);
   } else {
     offlineSince = 0;
+  }
+  if (online && nst > 1 && !radio::lookupBusy()) {
+    uint32_t now = millis();
+    if (rs == RS_OFFLINE && now - offlineSince > (scanner ? 8000u : 25000u)) tuneTo(cur + 1);
+    else if (scanner && rs == RS_TUNING && now - tunedAt > 25000) tuneTo(cur + 1);       // never got going
+    else if (scanner && rs == RS_PLAYING && now - lastTalk > 75000) tuneTo(cur + 1);     // nobody talking
   }
 
   RadioView v;
@@ -463,6 +481,11 @@ void loop() {
   if (now > 1700000000) { struct tm tmv; gmtime_r(&now, &tmv); strftime(utc, sizeof utc, "%H:%M:%SZ", &tmv); }
   v.utc = utc;
   radio::snapshot(a, v.rx, v.level);
+  if (v.rx) lastTalk = millis();
+  v.scan = scanner;
+  char dg[40];
+  radio::diag(dg, sizeof dg);
+  v.diag = dg;
   v.a = &a;
   v.vol = radio::vol();
   v.volAge = volAt ? (millis() - volAt) / 1000.0f : 99;

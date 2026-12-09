@@ -14,7 +14,8 @@ namespace radio {
 static const int RATE = 16000;
 static const uint32_t RN = RATE * 10;     // 10 s of room
 static const uint32_t PRE = RATE * 6 / 5;  // 1.2 s in hand before it starts playing
-static const char* UA = "Mozilla/5.0 (compatible; RLCD-RADIO/1.0; ESP32-S3) AppleWebKit/537.36 (KHTML, like Gecko)";
+static const char* UA = "VLC/3.0.21 LibVLC/3.0.21";  // (stream servers know a media player; RLCD-RADIO is one)
+static const char* UA_WEB = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 static esp_codec_dev_handle_t out = nullptr, in = nullptr;
 static const char* spk = "NOT STARTED";
@@ -24,7 +25,8 @@ static volatile bool prebuf = true;
 static volatile int st = RS_NOWIFI;
 static volatile int v = 70;
 static volatile int32_t gainQ = 32768;
-static volatile uint32_t bytes = 0;
+static volatile uint32_t bytes = 0, tuneBytes = 0, frames = 0;
+static char ctype[40] = "", host[48] = "";
 static volatile int srate = 0;
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static char prob[40] = "";
@@ -53,6 +55,7 @@ static void onPcm(MP3FrameInfo& info, short* pcm, size_t len, void*) {
   static int16_t o[2600];
   if (info.nChans <= 0) return;
   srate = info.samprate;
+  frames++;
   int n = rs.run(pcm, (int)(len / info.nChans), info.nChans, info.samprate, o, 2600);
   uint32_t room = RN - (wr - rd);
   if ((uint32_t)n > room) n = (int)room;  // (full: the newest goes)
@@ -70,33 +73,50 @@ static void setProblem(const char* p) {
 
 // open url with GET, following redirects by hand: LiveATC sends http:// on to https://, which HTTPClient won't follow by
 // itself (it keeps the first protocol). Returns the HTTP code (or < 0); http is then open on the last address.
-static int openUrl(HTTPClient& http, WiFiClient& plain, WiFiClientSecure& sec, const char* first, uint32_t timeoutMs, bool icy) {
-  static const char* keys[] = {"Location"};
+static int openUrl(HTTPClient& http, WiFiClient& plain, WiFiClientSecure& sec, const char* first, uint32_t timeoutMs, bool stream) {
+  static const char* keys[] = {"Location", "Content-Type"};
   char url[320];
+  bool triedPlain = false;
   snprintf(url, sizeof url, "%s", first);
-  for (int hop = 0; hop < 6; hop++) {
+  for (int hop = 0; hop < 8; hop++) {
     const bool https = !strncmp(url, "https://", 8);
     http.end();
     http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
-    http.setUserAgent(UA);
+    http.setUserAgent(stream ? UA : UA_WEB);
     http.setConnectTimeout(timeoutMs);
     http.setTimeout(timeoutMs);
+    http.setReuse(false);
     if (!(https ? http.begin(sec, url) : http.begin(plain, url))) return -100;
-    http.collectHeaders(keys, 1);
-    if (icy) http.addHeader("Icy-MetaData", "0");
+    http.collectHeaders(keys, 2);
+    if (stream) { http.addHeader("Icy-MetaData", "0"); http.addHeader("Accept", "*/*"); }
     int code = http.GET();
+    if (stream) {
+      const char* h = strstr(url, "://");
+      h = h ? h + 3 : url;
+      int n = 0;
+      while (h[n] && h[n] != '/' && h[n] != ':' && n < (int)sizeof host - 1) n++;
+      portENTER_CRITICAL(&mux);
+      memcpy(host, h, n);
+      host[n] = 0;
+      snprintf(ctype, sizeof ctype, "%s", http.header("Content-Type").c_str());
+      portEXIT_CRITICAL(&mux);
+      Serial.printf("  %s -> %d %s\n", url, code, ctype);
+    }
     if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) return code;
     String loc = http.header("Location");
     if (!loc.length()) return code;
     if (loc[0] == '/') {  // only a path: same scheme and host
-      const char* host = strstr(url, "://");
-      const char* path = host ? strchr(host + 3, '/') : nullptr;
+      const char* hs = strstr(url, "://");
+      const char* path = hs ? strchr(hs + 3, '/') : nullptr;
       int keep = path ? (int)(path - url) : (int)strlen(url);
       snprintf(url + keep, sizeof url - keep, "%s", loc.c_str());
+    } else if (stream && !triedPlain && !https && loc.startsWith("https://")) {
+      // sent on to https: the stream server may well give the same over plain http (lighter for the board); else https
+      triedPlain = true;
+      snprintf(url, sizeof url, "http://%s", loc.c_str() + 8);
     } else {
       snprintf(url, sizeof url, "%s", loc.c_str());
     }
-    Serial.printf("  -> %s\n", url);
   }
   return -101;  // too many redirects
 }
@@ -123,7 +143,7 @@ static void doLookup() {
     WiFiClientSecure sec;
     sec.setInsecure();  // (only reads a public page)
     HTTPClient http;
-    int code2 = openUrl(http, plain, sec, url, 15000, false);
+    int code2 = openUrl(http, plain, sec, url, 15000, false);  // (as a browser: it is a web page)
     if (code2 != 200) {
       snprintf(lookWhy, sizeof lookWhy, "%s: HTTP %d", code, code2);
       Serial.printf("LOOKUP: %s answered %d\n", code, code2);
@@ -164,7 +184,9 @@ static void netTask(void*) {
     rd = wr;
     rs.reset();
     mp3.end();
-    mp3.begin();
+    tuneBytes = 0;
+    frames = 0;
+    if (!mp3.begin()) { setProblem("DECODER: NO MEMORY"); st = RS_OFFLINE; Serial.println("STREAM: the MP3 decoder didn't start"); vTaskDelay(pdMS_TO_TICKS(3000)); continue; }
     setProblem("");
     WiFiClient plain;
     WiFiClientSecure sec;
@@ -184,18 +206,40 @@ static void netTask(void*) {
       for (int i = 0; i < 60 && gen == wantGen && !lookReq; i++) vTaskDelay(pdMS_TO_TICKS(100));  // try again in 6 s
       continue;
     }
-    Serial.printf("STREAM: %s playing\n", url);
+    Serial.printf("STREAM: %s open (%s)\n", url, ctype);
     WiFiClient* s = http.getStreamPtr();
+    if (strstr(ctype, "text/") || strstr(ctype, "html")) {  // a web page, not sound: show its start in the log
+      char head[161];
+      int n = s->readBytes(head, 160);
+      head[n > 0 ? n : 0] = 0;
+      Serial.printf("STREAM: not sound, a %s page: %s\n", ctype, head);
+      setProblem("NOT SOUND (A WEB PAGE)");
+      http.end();
+      st = RS_OFFLINE;
+      for (int i = 0; i < 80 && gen == wantGen && !lookReq; i++) vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
+    }
     uint32_t lastData = millis();
     while (gen == wantGen && !lookReq) {
       int av = s->available();
       if (av > 0) {
         int n = s->read(buf, av < (int)sizeof buf ? av : (int)sizeof buf);
-        if (n > 0) { bytes += n; mp3.write(buf, n); lastData = millis(); }
+        if (n > 0) {
+          bytes += n;
+          tuneBytes += n;
+          size_t used = mp3.write(buf, n);
+          if (!used && n) { setProblem("DECODER STOPPED"); break; }
+          lastData = millis();
+        }
       } else {
         if (!s->connected()) { setProblem("STREAM ENDED"); break; }
         if (millis() - lastData > 10000) { setProblem("NO DATA"); break; }
         vTaskDelay(pdMS_TO_TICKS(4));
+      }
+      if (tuneBytes > 24000 && frames == 0) {  // plenty came, nothing decoded: not MP3
+        setProblem("NOT MP3 SOUND");
+        Serial.printf("STREAM: %lu bytes, no MP3 frame in them (%s)\n", (unsigned long)tuneBytes, ctype);
+        break;
       }
     }
     http.end();
@@ -324,6 +368,15 @@ int state() { return st; }
 const char* problem() { return prob; }
 float buffer() { uint32_t h = wr - rd; return prebuf ? (h >= PRE ? 1.0f : (float)h / PRE) : 1.0f; }
 uint32_t bytesIn() { return bytes; }
+void diag(char* out, int cap) {
+  portENTER_CRITICAL(&mux);
+  if (!tuneBytes) snprintf(out, cap, "%s", host[0] ? host : "CONNECTING");
+  else if (!frames) snprintf(out, cap, "%luKB IN, NO SOUND YET", (unsigned long)(tuneBytes / 1024));
+  else snprintf(out, cap, "%luKB IN, MP3 %dHZ", (unsigned long)(tuneBytes / 1024), srate);
+  portEXIT_CRITICAL(&mux);
+}
+const char* contentType() { return ctype; }
+uint32_t framesIn() { return frames; }
 int sampleRate() { return srate; }
 
 void setVol(int vol) {

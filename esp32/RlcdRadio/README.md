@@ -5,7 +5,8 @@ played through the board's speaker, on an old-school receiver screen. Flash it w
 RADIO.EXE box there sends the WiFi, lists and picks stations, looks up airports, adds feeds and sets the volume.
 
 **Stations.** LiveATC carries no German airports (rebroadcasting German ATC isn't allowed there), so it starts with the
-nearest feeds to Berlin: Praha (LKPR), Copenhagen (EKCH), Warsaw (EPWA) and Amsterdam (EHAM). The first time it is online
+nearest feeds to Berlin: Praha (LKPR), Copenhagen (EKCH), Warsaw (EPWA) and Amsterdam (EHAM), plus Dublin (EIDW, with London and Scottish
+control). The first time it is online
 it looks those airports up on liveatc.net for the current feed names, mounts and frequencies (`LOOKUP` does the same for any
 ICAO codes). A feed that stays offline for 25 s is skipped. Any http(s) MP3 stream can be added as a station too.
 
@@ -15,6 +16,8 @@ and S-meter while somebody talks; **HEARD**: the last three transmissions (UTC s
 (118-136 MHz) whose needle springs to the station's frequency and shivers while it tunes in. Static while tuning, NO SIGNAL
 when a feed is down, a big volume box when it changes.
 
+- **SCANNER** (on at first, `AUTO 0|1`): it hops from station to station by itself, stays while people talk, moves on
+  after 75 s of quiet, after 8 s from a feed that is offline and after 25 s from one that never starts playing.
 - **BOOT** (left) click = volume down, **KEY** (right) click = volume up (steps of 10); **hold** BOOT / KEY = the previous /
   next station. `SWAP 1` if they are the other way round on your board.
 - USB (115200, one command per line): `HELLO`, `SCAN` (the WiFi networks it sees: `NET <dBm>|<channel>|<open>|<name>`

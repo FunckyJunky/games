@@ -17,6 +17,9 @@ int state();                      // RS_TUNING, RS_PLAYING or RS_OFFLINE (RS_NOW
 const char* problem();            // why it is offline ("HTTP 404", "NO DATA" ...)
 float buffer();                   // 0..1 while it fills up
 uint32_t bytesIn();               // stream bytes so far
+void diag(char* out, int cap);    // what has come since tuning in (for the BUFFERING box)
+const char* contentType();
+uint32_t framesIn();              // MP3 frames decoded since tuning in
 int sampleRate();                 // the stream's (0 = not known yet)
 void setVol(int v);               // 0..100
 int vol();

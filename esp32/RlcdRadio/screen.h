@@ -31,6 +31,8 @@ struct RadioView {
   float tuneAge = 0;              // seconds since this station was picked
   float buffer = 0;               // 0..1 while it fills up before playing
   const char* lookup = "";        // the airports being looked up
+  const char* diag = "";          // what has come in since tuning (under BUFFERING)
+  bool scan = false;              // the scanner is on
 };
 
 void radioDraw(const RadioView& v, float t, float dt);
