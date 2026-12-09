@@ -401,6 +401,15 @@ static void fitWords(char* o, int n, const char* t, int maxW) {    // as much of
   o[fit] = 0;
   char* sp = strrchr(o, ' ');
   if (sp && sp - o > fit / 2) *sp = 0;
+  static const char* const SMALL[] = {"FOR", "TO", "AT", "OF", "THE", "IN", "ON", "A", "AND"};   // (not left hanging)
+  for (int k = 0; k < 2; k++) {
+    sp = strrchr(o, ' ');
+    if (!sp || sp - o <= fit / 3) break;
+    bool small = false;
+    for (const char* w : SMALL) small |= !strcmp(sp + 1, w);
+    if (!small) break;
+    *sp = 0;
+  }
 }
 static void ptxtC(int cx, int y, const char* t, bool ink = true) { tiny(cx - tinyW(t) / 2, y, t, ink, false); }
 static void ptxtR(int rx, int y, const char* t, bool ink = true) { tiny(rx - tinyW(t), y, t, ink, false); }

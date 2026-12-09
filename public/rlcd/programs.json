@@ -95,7 +95,7 @@
       "box": "voyage",
       "about": "A screen for Leviathan Voyage's Real World: the map round the ship (satellite photos in black and white), zoomed by her height (on the ground her base close up: pad, hangars, gas tower, charger, the loaders with their crates), where she is as she flies, her trail, course, bases and anomalies, and a flight deck beside it: heading, speed and height tapes, climb, wind, cells, gas, hull, the run's steps, loading progress and the way to go with ETA. The right button (KEY) zooms the map (AUTO, 264 m ... 16 km) and goes through the other screens (hold it on the map): SHIP, VOYAGE (course, crates, GLOVIA, to-do), NEAR, RADIO (ground control and GLOVIA, on its speaker too), SYSTEM. Hold BOOT = dark / light, 3 s = new code. On the autopilot she flies on here while the game is closed. The board shows a link code: type it in the game (SCREEN, top of the page).",
       "shot": "programs/voyage/screen.png",
-      "md5": "5a3928fa83f582a42bb39a0cda8e6879",
+      "md5": "b24008a93978891970fc8aef81fad9b6",
       "parts": [
         {
           "path": "programs/voyage/bootloader.bin",
