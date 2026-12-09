@@ -144,6 +144,34 @@
       ]
     },
     {
+      "id": "radio",
+      "name": "RADIO.EXE",
+      "version": "1.0",
+      "built": "2026-12-09",
+      "box": "radio",
+      "about": "Airband receiver: live air traffic control from LiveATC.net over WiFi, through the board's speaker. An old-school receiver screen: LCD frequency, RX lamp and S-meter, a log of who spoke when (UTC), an LED spectrum analyzer, a scope and a tuning dial. Left button = volume down, right = up; hold for the previous / next station. Starts with the nearest feeds to Berlin (Praha, Copenhagen, Warsaw, Amsterdam); look up any airport from this page.",
+      "shot": "programs/radio/screen.gif",
+      "md5": "4ba3d8580fc1057dbd4a99021fedc6fb",
+      "parts": [
+        {
+          "path": "programs/radio/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "programs/radio/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "programs/radio/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "programs/radio/radio.bin",
+          "offset": 65536
+        }
+      ]
+    },
+    {
       "id": "factory",
       "name": "FACTORY.BIN",
       "version": "20260120",

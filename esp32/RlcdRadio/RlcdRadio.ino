@@ -1,0 +1,356 @@
+// RLCD-RADIO (RADIO.EXE): an airband receiver for the Waveshare ESP32-S3-RLCD-4.2. Live air traffic control from
+// LiveATC.net over WiFi, through the board's speaker, on an old-school receiver screen.
+// Flash it with Chrome at error.blue/rlcd (that page also sends the WiFi and picks / looks up the stations).
+//
+// Buttons: BOOT (left) click = volume down, KEY (right) click = volume up;
+//          hold BOOT = the previous station, hold KEY = the next one.
+// Stations: LiveATC has no German feeds (rebroadcasting German ATC isn't allowed), so it starts with the nearest ones to
+//          Berlin (Praha, Copenhagen, Warsaw, Amsterdam) and looks them up on liveatc.net the first time it is online.
+// USB:     115200 baud, one command per line: HELLO, WIFI <name><TAB><password> / WIFI OFF, LIST, STATION <n>, NEXT,
+//          PREV, VOL <0-100>, LOOKUP <ICAO>[,<ICAO>...], ADD <icao>|<city>|<name>|<MHz>|<mount or http URL>, DEL <n>,
+//          RESET, PAPER 0|1, SWAP 0|1, INFO.
+//
+// Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
+//        Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS). Library: arduino-libhelix (pschatzmann, MP3 decoder).
+#include <Arduino.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <time.h>
+#include "gfx.h"
+#include "rlcd.h"
+#include "radio.h"
+#include "screen.h"
+#include "stations.h"
+
+#define RADIO_VERSION "1.0"
+
+static const int PIN_BOOT = 0, PIN_KEY = 18;
+static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
+
+static Preferences prefs;
+static Station st[MAX_STATIONS];
+static int nst = 0, cur = 0;
+static bool paper = false, swapped = false;
+static String ssid, pass;
+static uint32_t tunedAt = 0, offlineSince = 0, volAt = 0;
+static TxEntry logv[3];
+static int nlog = 0;
+static uint32_t heardTotal = 0;
+static char lookingUp[96] = "";
+
+// ---------------------------------------------------------------- stations
+
+static void saveStations() {
+  static char text[MAX_STATIONS * 200];
+  stationsToText(st, nst, text, sizeof text);
+  prefs.putString("st", text);
+  prefs.putInt("cur", cur);
+}
+
+static void tuneTo(int i) {
+  if (!nst) { radio::tune(""); return; }
+  cur = ((i % nst) + nst) % nst;
+  prefs.putInt("cur", cur);
+  char url[192];
+  stationUrl(st[cur], url, sizeof url);
+  radio::tune(url);
+  tunedAt = millis();
+  offlineSince = 0;
+  nlog = 0;
+  Serial.printf("TUNE %d %s %s %s %s\n", cur + 1, st[cur].icao, st[cur].city, st[cur].name, url);
+}
+
+// ---------------------------------------------------------------- WiFi
+
+static void wifiStart() {
+  WiFi.disconnect(true);
+  if (!ssid.length()) { WiFi.mode(WIFI_OFF); return; }
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // (steadier for a stream)
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(ssid.c_str(), pass.c_str());
+  configTime(0, 0, "pool.ntp.org", "time.google.com");  // UTC: aviation runs on Zulu time
+}
+
+static void loadWifi() {
+  ssid = prefs.getString("ssid", "");
+  pass = prefs.getString("pass", "");
+  if (ssid.length()) return;
+  // nothing set here yet: the WiFi another RLCD program already has (VOYAGE.EXE, CLOCK.EXE) will do
+  const char* others[] = {"voyage", "clock"};
+  for (const char* ns : others) {
+    Preferences p;
+    if (!p.begin(ns, true)) continue;
+    String s = p.getString("ssid", ""), w = p.getString("pass", "");
+    p.end();
+    if (s.length()) { ssid = s; pass = w; Serial.printf("WIFI: using the one %s.EXE has (%s)\n", ns, s.c_str()); return; }
+  }
+}
+
+// ---------------------------------------------------------------- USB commands
+
+static void listStations() {
+  for (int i = 0; i < nst; i++)
+    Serial.printf("ST %d %s|%s|%s|%s|%s|%d\n", i + 1, st[i].icao, st[i].city, st[i].name, st[i].freq, st[i].mount, st[i].down ? 1 : 0);
+  Serial.printf("END LIST %d %d\n", nst, cur + 1);
+}
+
+static void setVol(int v) {
+  radio::setVol(v);
+  prefs.putInt("vol", radio::vol());
+  volAt = millis();
+}
+
+static void handleLine(String s) {
+  s.trim();
+  if (!s.length()) return;
+  int sp = s.indexOf(' ');
+  String c = sp < 0 ? s : s.substring(0, sp);
+  String arg = sp < 0 ? String() : s.substring(sp + 1);
+  c.toUpperCase();
+  if (c == "HELLO" || c == "VER" || c == "?") {
+    Serial.println("RLCD-RADIO " RADIO_VERSION);
+  } else if (c == "WIFI") {  // WIFI <name><TAB><password>  /  WIFI OFF
+    if (arg == "OFF") {
+      ssid = ""; pass = "";
+      prefs.putString("ssid", ""); prefs.putString("pass", "");
+      wifiStart();
+      Serial.println("WIFI: off");
+      return;
+    }
+    int tab = arg.indexOf('\t');
+    String n = tab < 0 ? arg : arg.substring(0, tab), p = tab < 0 ? String() : arg.substring(tab + 1);
+    if (!n.length()) { Serial.println("WIFI: ERR no name"); return; }
+    ssid = n; pass = p;
+    prefs.putString("ssid", ssid); prefs.putString("pass", pass);
+    wifiStart();
+    Serial.printf("WIFI: saved, joining %s\n", ssid.c_str());
+  } else if (c == "LIST") {
+    listStations();
+  } else if (c == "STATION") {
+    int n = arg.toInt();
+    if (n < 1 || n > nst) { Serial.println("ERR STATION"); return; }
+    tuneTo(n - 1);
+    Serial.printf("OK STATION %d %s %s %s\n", cur + 1, st[cur].icao, st[cur].city, st[cur].name);
+  } else if (c == "NEXT" || c == "PREV") {
+    tuneTo(cur + (c == "NEXT" ? 1 : -1));
+    Serial.printf("OK STATION %d %s %s %s\n", cur + 1, st[cur].icao, st[cur].city, st[cur].name);
+  } else if (c == "VOL") {
+    setVol(arg.toInt());
+    Serial.printf("OK VOL %d\n", radio::vol());
+  } else if (c == "LOOKUP") {
+    arg.toUpperCase();
+    if (arg.length() < 4) { Serial.println("ERR LOOKUP needs ICAO codes, e.g. LOOKUP EPWA,EHAM"); return; }
+    if (WiFi.status() != WL_CONNECTED) { Serial.println("ERR NO WIFI"); return; }
+    snprintf(lookingUp, sizeof lookingUp, "%s", arg.c_str());
+    radio::lookup(arg.c_str());
+    Serial.println("OK LOOKUP (the answer comes as LOOKUP: ...)");
+  } else if (c == "ADD") {
+    if (nst >= MAX_STATIONS) { Serial.println("ERR FULL"); return; }
+    Station t[1];
+    String line = arg + "|0";
+    if (stationsFromText(line.c_str(), t, 1) != 1) { Serial.println("ERR ADD icao|city|name|MHz|mount-or-URL"); return; }
+    st[nst++] = t[0];
+    saveStations();
+    tuneTo(nst - 1);
+    Serial.printf("OK ADD %d\n", nst);
+  } else if (c == "DEL") {
+    int n = arg.toInt();
+    if (n < 1 || n > nst) { Serial.println("ERR DEL"); return; }
+    for (int i = n - 1; i < nst - 1; i++) st[i] = st[i + 1];
+    nst--;
+    if (cur >= nst) cur = nst ? nst - 1 : 0;
+    saveStations();
+    tuneTo(cur);
+    Serial.printf("OK DEL %d\n", n);
+  } else if (c == "RESET") {
+    nst = stationDefaults(st, MAX_STATIONS);
+    cur = 0;
+    saveStations();
+    tuneTo(0);
+    Serial.println("OK RESET");
+  } else if (c == "PAPER") {
+    paper = arg.toInt() != 0;
+    prefs.putBool("paper", paper);
+    Serial.println("OK PAPER");
+  } else if (c == "SWAP") {
+    swapped = arg.toInt() != 0;
+    prefs.putBool("swap", swapped);
+    Serial.println("OK SWAP");
+  } else if (c == "INFO") {
+    const char* sts[] = {"NO-STATION", "JOINING", "TUNING", "PLAYING", "OFFLINE", "LOOKUP", "NO-SPEAKER"};
+    Serial.printf("INFO v=%s wifi=%s status=%s ip=%s rssi=%d state=%s problem=%s station=%d/%d speaker=%s vol=%d rate=%d bytes=%lu heard=%lu\n",
+                  RADIO_VERSION, ssid.length() ? ssid.c_str() : "-", WiFi.status() == WL_CONNECTED ? "UP" : "DOWN",
+                  WiFi.localIP().toString().c_str(), WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0, sts[radio::state()],
+                  radio::problem()[0] ? radio::problem() : "-", nst ? cur + 1 : 0, nst, radio::speaker(), radio::vol(),
+                  radio::sampleRate(), (unsigned long)radio::bytesIn(), (unsigned long)heardTotal);
+    if (nst) Serial.printf("TUNED %s|%s|%s|%s|%s\n", st[cur].icao, st[cur].city, st[cur].name, st[cur].freq, st[cur].mount);
+  } else {
+    Serial.println("ERR ?");
+  }
+}
+
+static void pollSerial() {
+  static String line;
+  while (Serial.available()) {
+    char ch = (char)Serial.read();
+    if (ch == '\n') { handleLine(line); line = ""; }
+    else if (ch != '\r' && line.length() < 400) line += ch;
+  }
+}
+
+// ---------------------------------------------------------------- buttons
+
+struct Button {
+  int pin;
+  bool down = false, held = false;
+  uint32_t t0 = 0;
+};
+static Button bootBtn{PIN_BOOT}, keyBtn{PIN_KEY};
+
+static int pollButton(Button& b) {  // 1 = click, 2 = held 0.7 s
+  bool d = digitalRead(b.pin) == LOW;
+  uint32_t now = millis();
+  if (d && !b.down) { b.down = true; b.held = false; b.t0 = now; return 0; }
+  if (d && b.down && !b.held && now - b.t0 > 700) { b.held = true; return 2; }
+  if (!d && b.down) { b.down = false; if (!b.held && now - b.t0 > 30) return 1; }
+  return 0;
+}
+
+static void pollButtons() {
+  int l = pollButton(swapped ? keyBtn : bootBtn), r = pollButton(swapped ? bootBtn : keyBtn);
+  if (l == 1) setVol(radio::vol() - 10);
+  if (r == 1) setVol(radio::vol() + 10);
+  if (l == 2) tuneTo(cur - 1);
+  if (r == 2) tuneTo(cur + 1);
+}
+
+// ---------------------------------------------------------------- start and run
+
+static void bootScreen(const char* spk) {
+  char l[4][44];
+  snprintf(l[0], 44, "RLCD 400x300 ST7305 ........ OK");
+  snprintf(l[1], 44, "SPEAKER ES8311 ............. %s", !strcmp(spk, "READY") ? "OK" : "--");
+  snprintf(l[2], 44, "MP3 DECODER (HELIX) ........ OK");
+  snprintf(l[3], 44, "STATIONS ................... %d", nst);
+  const char* lines[] = {"ERROR-BIOS 1.0  (C) error.blue", "", l[0], l[1], l[2], l[3], "", "C:\\>RADIO.EXE"};
+  const int n = sizeof lines / sizeof lines[0];
+  for (int i = 1; i <= n; i++) {
+    gfx::clear(false);
+    for (int k = 0; k < i; k++) gfx::text(0, k, lines[k]);
+    gfx::cursor((int)strlen(lines[i - 1]), i - 1);
+    rlcd::show(paper);
+    delay(i == n ? 400 : 70);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.setTxTimeoutMs(0);
+  pinMode(PIN_BOOT, INPUT_PULLUP);
+  pinMode(PIN_KEY, INPUT_PULLUP);
+  prefs.begin("radio", false);
+  paper = prefs.getBool("paper", false);
+  swapped = prefs.getBool("swap", false);
+  String text = prefs.getString("st", "");
+  nst = text.length() ? stationsFromText(text.c_str(), st, MAX_STATIONS) : 0;
+  if (!nst) nst = stationDefaults(st, MAX_STATIONS);
+  cur = prefs.getInt("cur", 0);
+  if (cur >= nst) cur = 0;
+
+  rlcd::begin(20000000);
+  radio::begin(prefs.getInt("vol", 70));
+  bootScreen(radio::speaker());
+  loadWifi();
+  wifiStart();
+  tuneTo(cur);
+  Serial.println("RLCD-RADIO " RADIO_VERSION " READY");
+}
+
+void loop() {
+  static uint32_t lastUs = micros();
+  static float t = 0;
+  static bool lookedThisRun = false;
+  static AudioFrame a;
+  pollSerial();
+  pollButtons();
+  uint32_t nowUs = micros();
+  float dt = (nowUs - lastUs) / 1e6f;
+  lastUs = nowUs;
+  t += dt;
+
+  const bool online = WiFi.status() == WL_CONNECTED;
+  // the first time it is online: fresh feed names, mounts and frequencies from liveatc.net
+  if (online && !lookedThisRun && !prefs.getBool("looked", false) && !radio::lookupBusy()) {
+    lookedThisRun = true;
+    snprintf(lookingUp, sizeof lookingUp, "%s", HOME_AIRPORTS);
+    radio::lookup(HOME_AIRPORTS);
+  }
+  {
+    static Station got[MAX_STATIONS];
+    int n = 0;
+    char why[64];
+    if (radio::lookupDone(got, MAX_STATIONS, n, why, sizeof why)) {
+      prefs.putBool("looked", true);
+      if (n > 0) {
+        for (int i = 0; i < n; i++) st[i] = got[i];
+        nst = n;
+        cur = 0;
+        saveStations();
+        Serial.printf("LOOKUP: found %d feeds\n", n);
+        listStations();
+      } else {
+        Serial.printf("LOOKUP: failed %s (the list stays as it was)\n", why);
+      }
+      tuneTo(cur);
+    }
+  }
+  // a transmission that just ended goes in the log
+  uint32_t s0;
+  float len;
+  while (radio::heard(s0, len)) {
+    heardTotal++;
+    for (int i = 2; i > 0; i--) logv[i] = logv[i - 1];
+    if (s0) { time_t tt = s0; struct tm tmv; gmtime_r(&tt, &tmv); strftime(logv[0].when, sizeof logv[0].when, "%H:%M:%S", &tmv); }
+    else logv[0].when[0] = 0;
+    logv[0].len = len;
+    if (nlog < 3) nlog++;
+  }
+  // a feed that stays offline: on to the next one
+  int rs = radio::state();
+  if (rs == RS_OFFLINE) {
+    if (!offlineSince) offlineSince = millis();
+    if (nst > 1 && millis() - offlineSince > 25000) tuneTo(cur + 1);
+  } else {
+    offlineSince = 0;
+  }
+
+  RadioView v;
+  if (!ssid.length()) v.state = RS_NOWIFI;
+  else if (!online) v.state = RS_JOINING;
+  else v.state = rs == RS_NOWIFI ? RS_TUNING : rs;
+  if (v.state == RS_PLAYING && strcmp(radio::speaker(), "READY")) v.state = RS_NOSPEAKER;
+  v.line = v.state == RS_JOINING ? ssid.c_str() : (v.state == RS_NOSPEAKER ? radio::speaker() : radio::problem());
+  v.st = nst ? &st[cur] : nullptr;
+  v.index = cur;
+  v.count = nst;
+  char utc[12] = "";
+  time_t now = time(nullptr);
+  if (now > 1700000000) { struct tm tmv; gmtime_r(&now, &tmv); strftime(utc, sizeof utc, "%H:%M:%SZ", &tmv); }
+  v.utc = utc;
+  radio::snapshot(a, v.rx, v.level);
+  v.a = &a;
+  v.vol = radio::vol();
+  v.volAge = volAt ? (millis() - volAt) / 1000.0f : 99;
+  v.rssi = online ? WiFi.RSSI() : 0;
+  v.nlog = nlog;
+  for (int i = 0; i < nlog; i++) v.log[i] = logv[i];
+  v.tuneAge = (millis() - tunedAt) / 1000.0f;
+  v.buffer = radio::buffer();
+  v.lookup = lookingUp;
+  radioDraw(v, t, dt);
+  rlcd::show(paper);
+
+  uint32_t spent = (micros() - nowUs) / 1000;  // about 30 frames a second
+  if (spent < 33) delay(33 - spent);
+}
