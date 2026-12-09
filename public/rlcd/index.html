@@ -187,7 +187,8 @@
     <div class="row" id="rNets"></div>
     <input type="text" id="rSsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
     <input type="password" id="rPass" placeholder="PASSWORD" autocomplete="off">
-    <div class="row"><button id="rWifi">SEND WIFI</button><button class="ghost" id="rInfo">INFO</button></div>
+    <div class="row"><button id="rWifi">SEND WIFI</button><button class="ghost" id="rInfo">INFO</button>
+      <button class="ghost" id="rForget">FORGET RADIO'S WIFI</button></div>
     <p class="dim">Stations (press one to tune in; ► is the one playing):</p>
     <div class="row" id="rList"><button class="ghost" id="rRefresh">SHOW STATIONS</button></div>
     <div class="row"><button class="ghost" id="rPrev">&lt; PREV</button><button class="ghost" id="rNext">NEXT &gt;</button></div>
@@ -442,7 +443,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'rScan', 'rWifi', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -772,6 +773,11 @@ async function wifiScan(find, ssidId, passId, listId, say, noAnswer) {
   } catch (e) { say(/no answer/.test(e.message) ? noAnswer : portError(e), 'err'); }
 }
 $('rScan').onclick = () => wifiScan(findRadio, 'rSsid', 'rPass', 'rNets', rstate, rNoAnswer);
+$('rForget').onclick = async () => {
+  if (!confirm("Forget the WiFi sent to RADIO.EXE? It then uses what VOYAGE.EXE or CLOCK.EXE saved on the board (if any), as before.")) return;
+  const r = await radioCmd('WIFI OFF', null, /^WIFI: /);
+  if (r) rstate(r.replace(/^WIFI: off/, 'Forgotten').replace(/\(forgotten; (\d+) other saved on the board\)/, (m, n) => +n ? '. It now tries the ' + n + ' other WiFi saved on the board (give it 20 s, then INFO).' : '. No other WiFi is saved on the board: pick yours with SCAN WIFI.'), 'ok');
+};
 $('rWifi').onclick = async () => { if (busy) return; try { await rSendWifi(); } catch (e) { rstate(/no answer/.test(e.message) ? rNoAnswer : portError(e), 'err'); } };
 $('rNext').onclick = async () => { await radioCmd('NEXT', null, /^(OK|ERR)/).then(r => r && rstate('Tuning in: ' + r.replace(/^OK STATION \d+ /, ''), 'ok')); };
 $('rPrev').onclick = async () => { await radioCmd('PREV', null, /^(OK|ERR)/).then(r => r && rstate('Tuning in: ' + r.replace(/^OK STATION \d+ /, ''), 'ok')); };
@@ -821,12 +827,14 @@ $('rInfo').onclick = async () => {
     const lines = await collect('INFO', /^(TUNED|INFO .*station=0\/)/, 3000).catch(async () => [await ask('INFO', /^INFO/)]);
     const info = lines.find(l => /^INFO/.test(l)) || '', tuned = lines.find(l => /^TUNED/.test(l)) || '';
     const wl = (lines.find(l => /^WLAN: /.test(l)) || '').replace(/^WLAN: /, '');
+    const saved = lines.filter(l => /^SAVED /.test(l)).map(l => { const [from, name, len] = l.replace(/^SAVED \d+ /, '').split('|'); return from + ': ' + name + ' (' + len + '-character password)'; });
     const g = k => (info.match(new RegExp(k + '=(\\S+)')) || [])[1] || '?';
     const t = tuned.replace(/^TUNED /, '').split('|');
     const words = { PLAYING: 'playing', TUNING: 'tuning in', OFFLINE: 'no signal (' + g('problem') + ')', LOOKUP: 'looking up feeds', 'NO-STATION': 'no station' };
     rstate('WIFI ' + (g('status') === 'UP' ? g('wifi') + ' connected (' + g('rssi') + ' dBm)' : (wl || g('wifi') + ' not connected')) +
       ' · ' + (tuned ? t[0] + ' ' + t[1] + ' ' + t[2] + (t[3] ? ' ' + t[3] + ' MHz' : '') + ': ' : '') + (words[g('state')] || g('state')) +
-      ' · speaker ' + g('speaker') + ' · volume ' + g('vol') + ' · ' + g('heard') + ' transmissions heard', g('status') === 'UP' ? 'ok' : 'err');
+      ' · speaker ' + g('speaker') + ' · volume ' + g('vol') + ' · ' + g('heard') + ' transmissions heard' +
+      (saved.length ? ' · WiFi saved on the board: ' + saved.join(', ') : ''), g('status') === 'UP' ? 'ok' : 'err');
   } catch (e) { rstate(/no answer/.test(e.message) ? rNoAnswer : portError(e), 'err'); }
 };
 

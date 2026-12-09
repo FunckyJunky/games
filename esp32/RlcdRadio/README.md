@@ -23,7 +23,7 @@ when a feed is down, a big volume box when it changes.
   `PAPER 0|1`, `SWAP 0|1`, `INFO`.
 - WiFi: the network sent to RADIO.EXE first, then the ones VOYAGE.EXE / CLOCK.EXE saved on the board; one that does not
   join in 20 s makes way for the next (or is tried again). JOINING WIFI says why (wrong password?, not found ...). Channels
-  1-13, any security type (open to WPA3).
+  shows the reason code too; `WIFI OFF` forgets RADIO.EXE's own (the others saved on the board still count).
 
 ```
 RlcdRadio.ino   start-up, WiFi + UTC time, stations (saved), buttons, USB commands, the first lookup, the screen's data

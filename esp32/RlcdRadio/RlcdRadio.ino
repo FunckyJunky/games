@@ -16,7 +16,6 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
-#include <esp_wifi.h>
 #include <time.h>
 #include "gfx.h"
 #include "rlcd.h"
@@ -24,7 +23,7 @@
 #include "screen.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.3"
+#define RADIO_VERSION "1.4"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM";
@@ -77,11 +76,11 @@ static const char* reasonText(int r) {
   switch (r) {
     case 0: return "";
     case 2: case 15: case 202: case 204: return "WRONG PASSWORD?";
-    case 201: return "NETWORK NOT FOUND";
-    case 210: case 211: return "ITS SECURITY TYPE?";
-    case 203: case 205: case 3: case 6: case 7: return "THE ROUTER SAID NO";
+    case 201: return "NOT FOUND";
+    case 210: case 211: return "SECURITY TYPE?";
+    case 203: case 205: case 3: case 6: case 7: return "ROUTER SAID NO";
     case 4: case 200: return "SIGNAL LOST";
-    default: return "TRYING AGAIN";
+    default: return "RETRYING";
   }
 }
 
@@ -123,13 +122,12 @@ static void joinNow() {
   const Cred& c = creds[credAt];
   ssid = c.ssid;
   pass = c.pass;
-  if (WiFi.getMode() != WIFI_STA) { WiFi.mode(WIFI_STA); delay(60); }
-  esp_wifi_set_country_code("DE", true);  // channels 1-13 (a router on 12 or 13 is found too)
-  WiFi.setMinSecurity(WIFI_AUTH_OPEN);    // open, WEP, WPA, WPA2, WPA3: whatever the network uses
-  WiFi.setSleep(false);                   // (steadier for a stream)
+  // the same way VOYAGE.EXE (and RADIO.EXE 1.1) joined this board to the network: STA, no sleep, begin
+  WiFi.disconnect(true);
+  delay(100);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // (steadier for a stream)
   WiFi.setAutoReconnect(true);
-  WiFi.disconnect(false);
-  delay(60);
   wifiReason = 0;
   joinTries++;
   joinAt = millis();
@@ -216,10 +214,11 @@ static void handleLine(String s) {
   if (c == "HELLO" || c == "VER" || c == "?") {
     Serial.println("RLCD-RADIO " RADIO_VERSION);
   } else if (c == "WIFI") {  // WIFI <name><TAB><password>  /  WIFI OFF
-    if (arg == "OFF") {
+    if (arg == "OFF" || arg == "FORGET") {  // forget RADIO.EXE's own; what VOYAGE.EXE / CLOCK.EXE saved still counts
       prefs.putString("ssid", ""); prefs.putString("pass", "");
-      Serial.println("WIFI: off");
-      nCred = 0;
+      loadWifi();
+      Serial.printf("WIFI: off (forgotten; %d other saved on the board)\n", nCred);
+      joinTries = 0;
       joinNow();
       return;
     }
@@ -289,8 +288,10 @@ static void handleLine(String s) {
     Serial.println("OK SWAP");
   } else if (c == "INFO") {
     const char* sts[] = {"NO-STATION", "JOINING", "TUNING", "PLAYING", "OFFLINE", "LOOKUP", "NO-SPEAKER"};
-    Serial.printf("WLAN: %s (as %s.EXE has it), %s, try %d%s%s\n", ssid.length() ? ssid.c_str() : "-", nCred ? creds[credAt].from.c_str() : "-",
-                  WiFi.status() == WL_CONNECTED ? "connected" : "not connected", joinTries, wifiReason ? ", last: " : "", reasonText(wifiReason));
+    Serial.printf("WLAN: %s (as %s.EXE has it), %s, try %d%s%s (%d)\n", ssid.length() ? ssid.c_str() : "-", nCred ? creds[credAt].from.c_str() : "-",
+                  WiFi.status() == WL_CONNECTED ? "connected" : "not connected", joinTries, wifiReason ? ", last: " : "", reasonText(wifiReason), (int)wifiReason);
+    for (int i = 0; i < nCred; i++)
+      Serial.printf("SAVED %d %s|%s|%d\n", i + 1, creds[i].from.c_str(), creds[i].ssid.c_str(), (int)creds[i].pass.length());
     Serial.printf("INFO v=%s wifi=%s status=%s ip=%s rssi=%d state=%s problem=%s station=%d/%d speaker=%s vol=%d rate=%d bytes=%lu heard=%lu\n",
                   RADIO_VERSION, ssid.length() ? ssid.c_str() : "-", WiFi.status() == WL_CONNECTED ? "UP" : "DOWN",
                   WiFi.localIP().toString().c_str(), WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0, sts[radio::state()],
@@ -449,8 +450,9 @@ void loop() {
   char why[48] = "";
   if (v.state == RS_JOINING) {
     const char* r = reasonText(wifiReason);
-    if (*r) snprintf(why, sizeof why, "%s  (TRY %d)", r, joinTries);
-    else snprintf(why, sizeof why, "TRY %d", joinTries);
+    const char* from = nCred ? creds[credAt].from.c_str() : "";
+    if (*r) snprintf(why, sizeof why, "%s %d - %s - TRY %d", r, (int)wifiReason, from, joinTries);
+    else snprintf(why, sizeof why, "SAVED BY %s - TRY %d", from, joinTries);
   }
   v.line2 = why;
   v.st = nst ? &st[cur] : nullptr;
