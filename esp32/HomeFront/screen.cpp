@@ -56,8 +56,15 @@ static void setVideoRamp(int pal) {
 }
 
 void scrBegin() {
+#if HF_RLCD
+  // 400x300 = 120 KB: in PSRAM. In the internal memory it left too little for the TLS connection to error.blue
+  // once the speaker (I2S) was on too (1.19 stayed OFFLINE)
+  FB = (uint8_t*)hfMalloc(W * H);
+  if (!FB) FB = (uint8_t*)heap_caps_malloc(W * H, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#else
   FB = (uint8_t*)heap_caps_malloc(W * H, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   if (!FB) FB = (uint8_t*)hfMalloc(W * H);
+#endif
   rowTmp = (uint8_t*)malloc(W);
   memset(FB, IX_BLACK, W * H);
   float c[3];

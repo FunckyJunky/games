@@ -591,7 +591,8 @@ static bool wsOpen() {
   if (!tls.connect(HF_HOST, HF_PORT)) {
     char e[96] = "";
     int code = tls.lastError(e, sizeof(e));
-    Serial.printf("LINK: TLS failed (%d) %s\n", code, e);
+    Serial.printf("LINK: TLS failed (%d) %s (memory free %u, biggest %u)\n", code, e, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
     String es = e; es.toUpperCase();
     if (!insecure && (es.indexOf("X509") >= 0 || es.indexOf("VERIFY") >= 0 || es.indexOf("CERT") >= 0)) {
       insecure = true;

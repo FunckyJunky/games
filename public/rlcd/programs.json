@@ -62,12 +62,12 @@
     {
       "id": "homefront",
       "name": "HOMEFRONT.EXE",
-      "version": "1.19",
+      "version": "1.20",
       "built": "2026-12-10",
       "box": "homefront",
       "about": "Makes the board a Home Front screen: from your phone at error.blue/thuisfront send it text, photos, GIFs, video, the CLOCK (with alarms that ring on its speaker, your own song too, and the sleep you have left), ETA, FOX and CHAT, in black and white. KEY = chat and back, BOOT = info, hold BOOT 3 s = WiFi setup; while an alarm rings BOOT = snooze, KEY = stop. After this it updates itself over WiFi.",
       "shot": "programs/homefront/screen.gif",
-      "md5": "1f6528a64997ec4d3db8354a9983667a",
+      "md5": "9da836317d598f52dc660522bf1886c0",
       "parts": [
         {
           "path": "programs/homefront/bootloader.bin",
