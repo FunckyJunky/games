@@ -15,6 +15,8 @@ struct Status {
   bool h12 = false;
   int fresh = 0, total = 0;
   bool mute = false;       // no chimes now (sound off, or quiet hours)
+  const char* addr = "";   // the board's Bluetooth address
+  bool adv = true;         // showing itself to phones
 };
 
 void viewHome(const Status& s, const Note* latest, float t);

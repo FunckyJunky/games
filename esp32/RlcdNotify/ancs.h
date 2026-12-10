@@ -22,5 +22,7 @@ void setBattery(uint8_t pct);  // the board's battery, for the phone
 struct PhoneTime { int year, mon, day, hh, mm, ss; int offsetMin; bool hasOffset; };
 bool takeTime(PhoneTime& t);  // the phone's local time, once after it comes (and when the phone changes it)
 uint32_t received();          // notification events so far (for INFO)
+const char* address();        // the board's Bluetooth address (its own for NOTIFY.EXE)
+bool advertising();           // showing itself to phones (it stops while one is connected)
 
 }  // namespace ancs

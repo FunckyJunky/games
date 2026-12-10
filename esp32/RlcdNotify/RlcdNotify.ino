@@ -31,7 +31,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define NOTIFY_VERSION "1.0"
+#define NOTIFY_VERSION "1.1"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18, PIN_SDA = 13, PIN_SCL = 14, RTC_ADDR = 0x51;
 static const char* DEFAULT_TZ = "CET-1CEST,M3.5.0,M10.5.0/3";
@@ -151,6 +151,8 @@ static Status makeStatus() {
   s.fresh = inbox::freshCount();
   s.total = inbox::count();
   s.mute = chime::style() == chime::OFF || chime::volume() == 0 || quietNow();
+  s.addr = ancs::address();
+  s.adv = s.link != 0 || ancs::advertising();
   return s;
 }
 
@@ -367,6 +369,7 @@ static void handleLine(String s) {
     localtime_r(&now, &lt);
     char tb[32];
     strftime(tb, sizeof tb, "%Y-%m-%d %H:%M:%S", &lt);
+    Serial.printf("BT %s address=%s advertising=%d\n", ancs::status(), ancs::address(), ancs::advertising());
     Serial.printf("INFO v=%s bt=%s bonded=%d phone=%s pbat=%d notes=%d new=%d events=%u vol=%d chime=%d ring=%d quiet=%d-%d "
                   "popup=%d paper=%d h12=%d speaker=%s time=%s timeok=%d rtc=%d tz=%s heap=%u psram=%u\n",
                   NOTIFY_VERSION, ancs::status(), ancs::bonded(), ancs::phoneName(), ancs::phoneBattery(), inbox::count(),

@@ -10,6 +10,11 @@ Apple Notification Center Service (ANCS) sends them. Flash it with Chrome at **e
 3. **Allow** when the phone asks whether RLCD NOTIFY may receive your notifications.
 
 If the board says "Almost there": tap **(i)** next to RLCD NOTIFY and turn on **Share System Notifications**.
+
+NOTIFY.EXE uses its own Bluetooth address (static random, made from the chip's MAC; shown on the pairing screen and by
+`INFO`). With the chip's usual address an iPhone that had paired with MUSIC.EXE saw its old device again (under My
+Devices, or connected to it by itself) and RLCD NOTIFY never showed up. Pairing NOTIFY.EXE replaces the board's keys for
+that iPhone, so if you go back to MUSIC.EXE, forget RLCD MUSIC on the iPhone and pair it again.
 After that the phone connects by itself whenever the board is on and in reach.
 
 The phone sends what it shows: apps whose notifications are off (Settings > Notifications) don't come through. When the

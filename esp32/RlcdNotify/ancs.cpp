@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
+#include <esp_mac.h>
 #include <string.h>
 #include "ancsproto.h"
 #include "inbox.h"
@@ -327,8 +328,21 @@ static void worker(void*) {
   }
 }
 
+static char addrText[20] = "";
+
 void begin(const char* name) {
   NimBLEDevice::init(name);
+  // NOTIFY.EXE's own Bluetooth address (a "static random" one, made from the chip's MAC). With the chip's usual
+  // address an iPhone that paired with another RLCD program (MUSIC.EXE) sees its old device again: it lists it under
+  // My Devices with the old name, or connects to it by itself, and RLCD NOTIFY never shows up as a new device.
+  uint8_t mac[6], a[6];
+  esp_read_mac(mac, ESP_MAC_BT);
+  for (int i = 0; i < 5; i++) a[i] = mac[5 - i] ^ (uint8_t)(0x4E + 0x11 * i);  // (little-endian, as NimBLE wants it)
+  a[5] = (mac[0] ^ 0x54) | 0xC0;                                                  // the top two bits: static random
+  if (NimBLEDevice::setOwnAddr(a) && NimBLEDevice::setOwnAddrType(BLE_OWN_ADDR_RANDOM))
+    snprintf(addrText, sizeof addrText, "%02X:%02X:%02X:%02X:%02X:%02X", a[5], a[4], a[3], a[2], a[1], a[0]);
+  else
+    snprintf(addrText, sizeof addrText, "%s", NimBLEDevice::getAddress().toString().c_str());
   NimBLEDevice::setPower(9);
   NimBLEDevice::setMTU(247);
   NimBLEDevice::setSecurityAuth(true, false, true);  // bond, no PIN, secure connections
@@ -359,9 +373,12 @@ void begin(const char* name) {
   sr.setName(name);
   sr.addData(sol, sizeof sol);
   adv->enableScanResponse(true);
+  adv->setMinInterval(32);  // 20-40 ms: the iPhone's Bluetooth page finds it right away
+  adv->setMaxInterval(64);
   adv->setAdvertisementData(ad);
   adv->setScanResponseData(sr);
-  adv->start();
+  bool on = adv->start();
+  Serial.printf("BT: \"%s\" %s, address %s\n", name, on ? "advertising" : "NOT ADVERTISING", addrText);
   xTaskCreatePinnedToCore(worker, "ancs", 8192, nullptr, 2, nullptr, 0);
 }
 
@@ -409,5 +426,7 @@ bool takeTime(PhoneTime& t) {
 }
 
 uint32_t received() { return events; }
+const char* address() { return addrText; }
+bool advertising() { return NimBLEDevice::getAdvertising()->isAdvertising(); }
 
 }  // namespace ancs

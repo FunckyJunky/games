@@ -38,6 +38,7 @@ static Status status(float t) {
   s.nowLocal = daysFromCivil(2026, 12, 10) * 86400 + sec;
   s.fresh = inbox::freshCount();
   s.total = inbox::count();
+  s.addr = "F6:3A:9C:41:E2:07";
   return s;
 }
 

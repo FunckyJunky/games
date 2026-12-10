@@ -426,10 +426,14 @@ void viewPair(const Status& s, float t) {
       y += 23 * ftDrawWrapped(F_BODY, x + 28, y, w - 28, 2, 23, steps[i], true) + 8;
     }
   }
-  const char* st = s.link == 0 ? "WAITING FOR THE IPHONE" : (s.link == 1 ? "PAIRING... TAP PAIR ON THE PHONE" : "WAITING FOR NOTIFICATIONS");
+  const char* st = s.link == 0 ? (s.adv ? "WAITING FOR THE IPHONE" : "BLUETOOTH NOT STARTED: RESTART")
+                                 : (s.link == 1 ? "PAIRING... TAP PAIR ON THE PHONE" : "WAITING FOR NOTIFICATIONS");
   gfx::fill(0, 236, W, 1, true);
-  gfx::textPx(10, 248, st, false);
-  if (fmodf(t, 1.0f) < 0.5f) gfx::fill(10 + 8 * (int)strlen(st), 260, 8, 3, true);
+  gfx::textPx(10, 244, st, false);
+  if (fmodf(t, 1.0f) < 0.5f) gfx::fill(10 + 8 * (int)strlen(st), 256, 8, 3, true);
+  char a[48];
+  snprintf(a, sizeof a, "SHOWN AS \"RLCD NOTIFY\"  %s", s.addr);
+  gfx::textSmall(10, 268, a, true);
   int hx = hint(4, "HOLD KEY", "TEST");
   (void)hx;
 }

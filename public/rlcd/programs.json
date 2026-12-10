@@ -202,12 +202,12 @@
     {
       "id": "notify",
       "name": "NOTIFY.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-10",
       "box": "notify",
       "about": "Your iPhone's notifications on the board, over Bluetooth (no WiFi, no app). Pair it once in the iPhone's Bluetooth settings: every notification the phone shows comes to the board with its app, title, text and time, pops up for a few seconds with a chime on the board's speaker (bell, retro or soft; quiet hours), and waits in the INBOX. Clear one on the board and it is cleared on the phone too. Calls ring on the board: BOOT answers, KEY declines. The rest of the time it is a big clock, set by the phone. KEY = next, hold KEY = clock, BOOT = open / back, hold BOOT = clear.",
       "shot": "programs/notify/screen.gif",
-      "md5": "4ffab8b00cb99d2bbcc9cb2208150df9",
+      "md5": "2257293376568110f60e82c919badfd2",
       "parts": [
         {
           "path": "programs/notify/bootloader.bin",
