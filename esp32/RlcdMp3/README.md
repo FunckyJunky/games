@@ -34,6 +34,10 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   turn at most 0.4 rad a frame, so a slow frame never makes them look as if they turn backwards. 1.4: their angles stay
   within one turn and the pattern wraps negative angles (before, once a reel had turned ~66 rad, a minute or less into a
   song, fmodf went negative and its hub froze into solid rings: "stuck").
+- Reels (1.6): both turn the same, half a turn a second, clockwise, by an even step each frame. The hubs come from a
+  map made once per size (each pixel's angle 0..65535 and what part of the hub it is), so a frame is a subtraction and a
+  compare per pixel; the window with the tape packs is kept with the background and drawn again only as the packs
+  change. The CASSETTE view takes about a tenth of the time it did (on a PC: 0.6 ms -> 0.06 ms), so its frames are even.
 - Alarm clock (1.5, alarms.cpp): up to 4 alarms kept on the board (NVS "mp3al": time, days (0 = once: off after it
   rang), song path, volume, fade-in, snooze minutes), set on error.blue/rlcd's MP3.EXE box (over WiFi or USB):
   `ALARMS` (`ALARM n|on|minutes|days|vol|fade|snooze|path` ... `END ALARMS <count> IDLE | RING n | SNOOZE n <s>`),

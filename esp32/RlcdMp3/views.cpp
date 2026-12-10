@@ -676,16 +676,17 @@ static void casShell(const Cas& c, const Song& s, bool small, const CasDesign& d
   screw(CX(c, 50.2f), CY(c, 52.0f), sr, 0.9f);
 }
 
-// what is seen through the window: the other side's plastic, the two tape packs and the hubs
-static float hubX[2], hubY, hubRad;    // where casWindow drew the hubs (the deck keeps its smoke off them)
-static void casWindow(const Cas& c, float p, float angL, float angR, float dim) {
+// what is seen through the window: the other side's plastic and the two tape packs (casWindowStatic: it changes only
+// as the packs grow and shrink), and the two hubs turning (casHubs: every frame, from a map made once per size)
+static float hubX[2], hubY, hubRad;    // where the hubs are (the deck keeps its smoke off them)
+static void casWindowStatic(const Cas& c, float p, float dim) {
   const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
   const int wr = (int)(2.0f * c.k);
   const float rL = sqrtf(PACK_MIN * PACK_MIN + (1 - p) * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
   const float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
   const float hcx[2] = {c.ox + HUB_L * c.k, c.ox + HUB_R * c.k}, hcy = c.oy + HUB_Y * c.k;
-  const float pr[2] = {rL * c.k, rR * c.k}, ang[2] = {angL, angR};
-  const float holeR = HOLE_R * c.k, hubR = (PACK_MIN - 0.4f) * c.k, driveR = 4.4f * c.k;
+  const float pr[2] = {rL * c.k, rR * c.k};
+  const float holeR = HOLE_R * c.k, hubR = (PACK_MIN - 0.4f) * c.k;
   hubX[0] = hcx[0]; hubX[1] = hcx[1]; hubY = hcy; hubRad = hubR;
   const int x0 = (int)(hcx[0] - holeR) - 1, x1 = (int)(hcx[1] + holeR) + 2, y0 = (int)(hcy - holeR) - 1, y1 = (int)(hcy + holeR) + 2;
   for (int y = y0; y < y1; y++)
@@ -695,7 +696,6 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
       bool inHole = dxL * dxL + dy * dy < holeR * holeR || dxR * dxR + dy * dy < holeR * holeR;
       if (!inBand && !inHole) continue;
       float v = 0.42f;  // the clear plastic, the light through the other side
-      int hub = -1;     // on a hub: drawn in pure black and white (no dither, not dimmed), so its turning reads clearly
       for (int i = 0; i < 2; i++) {
         float dx = i ? dxR : dxL, r = sqrtf(dx * dx + dy * dy);
         if (r < pr[i]) {
@@ -703,24 +703,7 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
           v = 0.1f + ((int)(r * 1.7f) % 3 == 0 ? 0.06f : 0.0f);
           if (r > pr[i] - 1.2f * c.k) v = 0.32f;
         }
-        if (r < hubR) {
-          // the white hub the tape is wound on: three dark windows, a drive hole with six teeth; all of it turns
-          float a = atan2f(dy, dx) - ang[i];
-          hub = 1;
-          // (the pattern repeats every 120 degrees / 60 for the teeth; fmodf of a negative angle is negative: wrap it)
-          float m3 = fmodf(a, 2.0944f);
-          if (m3 < 0) m3 += 2.0944f;
-          if (r > 5.6f * c.k && r < hubR - 1.0f * c.k && m3 < 0.62f) hub = 0;
-          if (r < driveR) {
-            hub = 0;
-            float m6 = fmodf(a, 1.0472f);
-            if (m6 < 0) m6 += 1.0472f;
-            if (r > driveR * 0.45f && (m6 < 0.24f || m6 > 1.0472f - 0.24f)) hub = 1;
-          }
-          if (r > hubR - 0.7f) hub = 0;          // its edge: a dark line
-        }
       }
-      if (hub >= 0) { px(x, y, hub == 1); continue; }
       // the window's own shine: a soft diagonal streak (on the band)
       float d = (x - wx0) - (y - wy0) * 1.4f - (wx1 - wx0) * 0.18f;
       if (inBand && d > 0 && d < 10 * c.k / 3.5f) v = fminf(1, v + 0.25f);
@@ -736,18 +719,85 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
   }
 }
 
+// the hubs: white, three dark windows, a drive hole with six teeth; drawn in pure black and white so the turning
+// reads clearly. A map per size holds each pixel's angle (0..65535 = one turn) and what it is on the hub, so a frame
+// is only a subtraction and a compare per pixel (no atan2 / sqrt): steady frames, smooth turning.
+enum : uint8_t { HB_OUT = 0, HB_EDGE, HB_WHITE, HB_WIN, HB_TEETH, HB_DRIVE };
+struct HubMap { float k = 0, ox = 0, oy = 0; int side = 0; uint16_t* ang = nullptr; uint8_t* cls = nullptr; };
+static HubMap hubMaps[2];
+static const HubMap& hubMapFor(const Cas& c) {
+  for (HubMap& m : hubMaps)
+    if (m.ang && m.k == c.k && m.ox == c.ox && m.oy == c.oy) return m;
+  HubMap& m = hubMaps[c.k > 3 ? 0 : 1];          // (the cassette's and the deck's)
+  const float hubR = (PACK_MIN - 0.4f) * c.k, driveR = 4.4f * c.k;
+  const float cx = c.ox + HUB_L * c.k, cy = c.oy + HUB_Y * c.k;   // (both hubs sit the same on the pixel grid but for
+  const int side = 2 * (int)ceilf(hubR) + 3;                       //  their x; the map is per hub-relative pixel)
+  if (m.side != side) {
+    free(m.ang); free(m.cls);
+    m.ang = (uint16_t*)bigAlloc((size_t)side * side * 2);
+    m.cls = (uint8_t*)bigAlloc((size_t)side * side);
+    m.side = side;
+  }
+  m.k = c.k; m.ox = c.ox; m.oy = c.oy;
+  const int x0 = (int)floorf(cx) - side / 2, y0 = (int)floorf(cy) - side / 2;
+  for (int j = 0; j < side; j++)
+    for (int i = 0; i < side; i++) {
+      float dx = x0 + i + 0.5f - cx, dy = y0 + j + 0.5f - cy, r = sqrtf(dx * dx + dy * dy);
+      float a = atan2f(dy, dx);
+      if (a < 0) a += 6.2831853f;
+      uint8_t k = HB_OUT;
+      if (r < hubR) {
+        k = HB_WHITE;
+        if (r > 5.6f * c.k && r < hubR - 1.0f * c.k) k = HB_WIN;
+        if (r < driveR) k = r > driveR * 0.45f ? HB_TEETH : HB_DRIVE;
+        if (r > hubR - 0.7f) k = HB_EDGE;
+      }
+      m.ang[j * side + i] = (uint16_t)(a * (65536.0f / 6.2831853f));
+      m.cls[j * side + i] = k;
+    }
+  return m;
+}
+static void casHubs(const Cas& c, float angL, float angR) {
+  const HubMap& m = hubMapFor(c);
+  if (!m.ang) return;
+  const float hx[2] = {c.ox + HUB_L * c.k, c.ox + HUB_R * c.k}, cy = c.oy + HUB_Y * c.k;
+  const float angs[2] = {angL, angR};
+  const uint16_t WIN = (uint16_t)(0.62f / 2.0944f * 65536), TOOTH = (uint16_t)(0.24f / 1.0472f * 65536);
+  // (the map was made for the left hub; the right one is the same pattern, its own sub-pixel offset aside)
+  for (int h = 0; h < 2; h++) {
+    float a = fmodf(angs[h], 6.2831853f);
+    if (a < 0) a += 6.2831853f;
+    const uint16_t aq = (uint16_t)(a * (65536.0f / 6.2831853f));
+    const int x0 = (int)floorf(hx[h]) - m.side / 2, y0 = (int)floorf(cy) - m.side / 2;
+    for (int j = 0; j < m.side; j++)
+      for (int i = 0; i < m.side; i++) {
+        const uint8_t k = m.cls[j * m.side + i];
+        if (k == HB_OUT) continue;
+        const uint16_t pa = (uint16_t)(m.ang[j * m.side + i] - aq);   // its angle on the hub, as the hub has turned
+        bool lit;
+        switch (k) {
+          case HB_WIN: lit = (uint16_t)(pa * 3) >= WIN; break;          // three windows, 120 degrees apart
+          case HB_TEETH: { uint16_t m6 = (uint16_t)(pa * 6); lit = m6 < TOOTH || m6 > (uint16_t)(65535 - TOOTH); break; }
+          case HB_WHITE: lit = true; break;
+          default: lit = false;                                         // the edge, the drive hole
+        }
+        px(x0 + i, y0 + j, lit);
+      }
+  }
+}
+static void casWindow(const Cas& c, float p, float angL, float angR, float dim) {
+  casWindowStatic(c, p, dim);
+  casHubs(c, angL, angR);
+}
+
+// both reels turn the same, half a turn a second (clockwise), a little each frame; a frame's step is capped so a slow
+// one never jumps (and on the board the frames come every 33 ms: an even step)
 static float reelL = 0, reelR = 0;
 static void spinReels(const Song& s, float dt, float speedMul) {
-  float p = prog(s);
-  float rL = sqrtf(PACK_MIN * PACK_MIN + (1 - p) * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
-  float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
-  if (s.playing && !s.paused) {  // the tape runs at 47.6 mm/s: the reels turn (clockwise) at speed / radius
-    // (at most 0.4 rad a frame: under half the 60 degrees between the teeth, so a slow frame never makes it
-    // look as if it turns backwards or stands still)
-    reelL += fminf(dt * 47.6f / rL * speedMul, 0.4f);
-    reelR += fminf(dt * 47.6f / rR * speedMul, 0.4f);
-    reelL = fmodf(reelL, 6.2831853f);            // one turn is all the pattern needs (and keeps the sums exact)
-    reelR = fmodf(reelR, 6.2831853f);
+  if (s.playing && !s.paused) {
+    float step = 3.14159f * speedMul * fminf(dt, 0.05f);
+    reelL = fmodf(reelL + step, 6.2831853f);
+    reelR = reelL;
   }
 }
 
@@ -785,9 +835,23 @@ static void viewCassette(const Song& s, const Clock& c, const AudioFrame& a, flo
     casShell(cs, s, false, DESIGNS[casDesign]);
     memcpy(casBg, fb, sizeof fb);
   }
-  memcpy(fb, casBg, sizeof fb);
+  // the window with the tape packs: drawn on the background again only when the packs have grown or shrunk a little
+  static uint8_t* casWin = nullptr;
+  static int winKey = -1;
+  static uint32_t winBg = 0xFFFFFFFF;
+  if (!casWin) casWin = (uint8_t*)bigAlloc(sizeof fb);
+  const int key = (int)(prog(s) * 400);          // (a pack's edge moves well under a pixel per step)
+  if (casWin && (key != winKey || winBg != casBgKey + (casHadArt ? 1u << 31 : 0))) {
+    winKey = key;
+    winBg = casBgKey + (casHadArt ? 1u << 31 : 0);
+    memcpy(fb, casBg, sizeof fb);
+    casWindowStatic(cs, prog(s), 1.0f);
+    memcpy(casWin, fb, sizeof fb);
+  }
+  memcpy(fb, casWin ? casWin : casBg, sizeof fb);
+  if (!casWin) casWindowStatic(cs, prog(s), 1.0f);
   spinReels(s, dt, 1.0f);
-  casWindow(cs, prog(s), reelL, reelR, 1.0f);
+  casHubs(cs, reelL, reelR);
   (void)a; (void)t; (void)c;
 }
 

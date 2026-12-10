@@ -38,6 +38,7 @@ ALARM SONG (1.22, RLCD): an alarm with sound 10 plays clock.amp, a song on the S
 page (from the MP3 list). alarm.cpp starts it through the MP3 player (repeat one, the volume rising over the fade-in),
 and when it stops or snoozes puts back the song the player had, where it was, paused. Not on the card: BEEP.
 1.23: the MP3 app's cassette shows the song's cover (src/mp3/art.cpp, as MP3.EXE 1.4) and its reels no longer freeze.
+1.24: its reels turn the same and smoothly (MP3.EXE 1.6's views).
 LED: blue breathing = setup WiFi is on, green blink = new text.
 
 ## Putting it on the board

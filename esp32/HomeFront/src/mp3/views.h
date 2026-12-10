@@ -33,3 +33,5 @@ const char* viewName(int v);
 void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t, float dt);
 // a short message over the view (volume, next song...), age in seconds (shown for 2 s)
 void toastDraw(const char* msg, float age);
+// the alarm clock (1.5): ringing = a big box over the view with the time and the song; snoozing = a strip at the top
+void alarmDraw(const char* hhmm, const char* song, bool snoozing, int snoozeSecs, float t);
