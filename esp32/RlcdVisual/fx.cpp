@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "battery.h"
 #ifdef ARDUINO
 #include <esp_heap_caps.h>
 static void* bigAlloc(size_t n) {
@@ -46,7 +47,7 @@ static void fxSpectrum(const AudioFrame& a, float dt) {
   if (a.bpm > 0) {
     char s[16];
     snprintf(s, sizeof s, " %3.0f BPM ", a.bpm);
-    textRight(COLS - 3, 0, s);
+    text(2, 0, s);  // the battery sits on the right of the frame
   }
   const int bars = 32, bw = 8, gap = 3, segs = 26, pitch = 8, segH = 6;
   const int x0 = (W - (bars * (bw + gap) - gap)) / 2, yBottom = 250;
@@ -563,21 +564,30 @@ void fxDraw(int mode, const AudioFrame& a, float t, float dt) {
   }
 }
 
+// the battery, always on: top right (on the SPECTRUM frame's top line there); in the HUD bar while that shows
+void batteryDraw(int mode) {
+  if (mode == FX_SPECTRUM) {
+    int bx = battery::drawRight((COLS - 2) * 8 - 2, TOP + 2, px, true, 1);
+    fill(bx - 5, TOP + 1, 4, 13, false);  // a gap in the frame line, like the other labels
+  } else battery::drawRight(W - 3, 2, px, true, 1);
+}
+
 void hudDraw(const HudInfo& hd) {
   bar(0, true);
   char s[48];
-  snprintf(s, sizeof s, "\xF0 VISUAL.EXE  %02d/%02d %s", hd.mode + 1, FX_COUNT, fxName(hd.mode));
+  snprintf(s, sizeof s, "\xF0 VISUAL %02d/%02d %s", hd.mode + 1, FX_COUNT, fxName(hd.mode));
   text(1, 0, s, true);
+  int bx = battery::drawRight((COLS - 1) * 8 - 2, TOP + 1, px, false, 2);  // dark on the light bar
+  int lastCol = bx / 8 - 2;
   if (!hd.micOk) {
-    textRight(COLS - 2, 0, "NO MIC", true);
+    textRight(lastCol, 0, "NO MIC", true);
   } else {
-    // AUTO  MIC ▐████░░▌
-    int c = COLS - 2 - 7;
+    // AUTO ▐████░░▌
+    int c = lastCol - 7;
     cell(c, 0, '[', true);
     int n = (int)(hd.level * 6 + 0.5f);
     for (int i = 0; i < 6; i++) cell(c + 1 + i, 0, i < n ? 0xFE : '-', true);
     cell(c + 7, 0, ']', true);
-    text(c - 4, 0, "MIC", true);
-    if (hd.autoOn) text(c - 10, 0, "AUTO", true);
+    if (hd.autoOn && 1 + textLen(s) < c - 5) text(c - 5, 0, "AUTO", true);  // when there is room
   }
 }

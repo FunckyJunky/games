@@ -30,6 +30,9 @@
 #include "touch.h"
 #include "media.h"
 #endif
+#if HF_RLCD
+#include "battery.h"
+#endif
 
 static ScreenInfo info;
 static uint32_t bootUntil = 0, infoUntil = 0, lastFrame = 0, t0Text = 0, frames = 0, fpsAt = 0, setupForcedAt = 0;
@@ -248,6 +251,7 @@ void setup() {
   pinMode(PIN_BUTTON, INPUT_PULLUP);
 #if HF_RLCD
   pinMode(PIN_KEY, INPUT_PULLUP);
+  battery::begin(4);
 #endif
   G.lock = xSemaphoreCreateMutex();
   uint8_t mac[6];
@@ -330,6 +334,9 @@ void loop() {
   uint32_t now = millis();
   button(now);
   serialCmd();
+#if HF_RLCD
+  battery::update();
+#endif
 #if HF_C6
   touch(now);
 #endif
@@ -484,6 +491,9 @@ void loop() {
     char b[60]; snprintf(b, sizeof(b), LCD_W >= 320 ? "NO WIFI. SETUP: JOIN %s" : "SETUP: JOIN %s", G.ap); scrBanner(b);
   }
   if (infoUntil > now) { scrInfoBox(info, HF_C6 ? "HOLD:SETUP 2 TAPS:TURN" : "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
+#if HF_RLCD
+  scrBattery(bl > 0);
+#endif
   scrFlush(scan, plane);
   G.pushing = nullptr;
   if (bl != lastBl) { lcdBacklight(bl); lastBl = bl; }

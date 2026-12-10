@@ -22,6 +22,7 @@
 #include "rlcd.h"
 #include "analysis.h"
 #include "scenes.h"
+#include "battery.h"
 #include "ams.h"
 #include "stream.h"
 #include "wifi.h"
@@ -30,7 +31,7 @@
 #include "src/ExternLib/codec_board/codec_board.h"
 #include "src/ExternLib/codec_board/codec_init.h"
 
-#define MUSIC_VERSION "1.2"
+#define MUSIC_VERSION "1.3"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const int SAMPLE_RATE = 16000;
@@ -216,6 +217,11 @@ static void handleLine(String s) {
     Serial.println("OK TRACK");
   } else if (c == "INFO") {
     wifi::info();
+    {
+      char b[64];
+      battery::describe(b, sizeof b);
+      Serial.printf("BATTERY %s\n", b);
+    }
     Serial.printf("SPEAKER vol=%d page=%d playing=%d paused=%d heap=%u internal=%u\n", stream::vol(), stream::connected() ? 1 : 0,
                   stream::active() ? 1 : 0, stream::paused() ? 1 : 0, (unsigned)ESP.getFreeHeap(),
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
@@ -306,6 +312,7 @@ void setup() {
   gainDb = prefs.getFloat("gain", 30);
 
   rlcd::begin(20000000);
+  battery::begin(4);
   micOk = soundBegin();
   stream::begin(play, feedStream);
   stream::setVol(prefs.getInt("vol", 70));
@@ -369,6 +376,12 @@ void loop() {
 
   pollSerial();
   pollButtons();
+  battery::update();
+  static int batSent = -1;
+  if (battery::percent() != batSent) {
+    batSent = battery::percent();
+    ams::setBattery(batSent);
+  }
   wifi::loop();
   if (wifi::online()) stream::serve();
   {  // the player page can pick the pictures too
@@ -407,6 +420,8 @@ void loop() {
     HudInfo h;
     h.scene = scene; h.autoOn = autoOn; h.micOk = micOk; h.level = a.level; h.link = tr.link;
     hudDraw(h);
+  } else {
+    batteryDraw(scene);
   }
   rlcd::show(paper);
 

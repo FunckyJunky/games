@@ -13,6 +13,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include "app.h"
+#include "battery.h"
 #include "gfx.h"
 #include "link.h"
 #include "rlcd.h"
@@ -113,6 +114,9 @@ static void handleLine(String s) {
                   L.ssid[0] ? L.ssid : "-", L.ip[0] ? L.ip : "-", (int)L.rssi, LK[L.link & 3], (int)L.game, (unsigned long)L.states,
                   (unsigned long)L.maps, (unsigned long)L.sounds, (int)L.zoom, scr, audio::ok() ? 1 : 0, audio::status(), audio::vol(), (unsigned long)audio::heard(), swapped ? 1 : 0,
                   (unsigned long)(ESP.getFreeHeap() / 1024));
+    char bb[64];
+    battery::describe(bb, sizeof bb);
+    Serial.printf("BATTERY %s\n", bb);
   } else Serial.println("ERR ?");
 }
 
@@ -226,6 +230,7 @@ void appSetup() {
   for (int i = 0; okCode && i < 6; i++) okCode = strchr(ABC, c[i]) != nullptr;
   if (okCode) snprintf(L.code, sizeof L.code, "%s", c.c_str()); else newCode();
   rlcd::begin();
+  battery::begin(4);
   bootScreen();
   if (audio::begin(prefs.getInt("vol2", 100)) && audio::vol()) audio::chime();   // (1.4: full by default; two notes: it works)
   linkBegin();
@@ -236,6 +241,9 @@ void appLoop() {
   static uint32_t lastDraw = 0;
   pollSerial();
   pollButtons();
+  battery::update();
+  static uint32_t batStamp = 0;
+  if (battery::stamp() != batStamp) { batStamp = battery::stamp(); L.dirty = true; }
   static bool wasTalking = false;
   if (audio::playing() != wasTalking) { wasTalking = !wasTalking; L.dirty = true; }
   uint32_t now = millis();

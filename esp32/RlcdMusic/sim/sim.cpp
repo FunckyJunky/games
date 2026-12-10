@@ -8,6 +8,7 @@
 #include "../scenes.h"
 #include "../font.h"
 #include "../gfx.h"
+#include "../battery.h"
 
 static const float SR = 16000;
 static double tAudio = 0;
@@ -86,7 +87,10 @@ int main(int argc, char** argv) {
   strcpy(tr.app, "Music");
   tr.duration = 214; tr.playing = true; tr.link = 2; tr.changes = 1;
   const int WARM = 40, FR = 60;
+  battery::simSet(3.86f, false);
+  battery::begin(4);
   for (int s = 0; s < SC_COUNT; s++) {
+    if (s == 12) battery::simSet(4.03f, true), battery::update();
     for (int i = 0; i < WARM + FR; i++) {
       // the song runs from 5 % to 95 % while we film it, so the progress effects show
       float p = i < WARM ? 0.05f : 0.05f + 0.9f * (i - WARM) / (FR - 1);
@@ -96,6 +100,8 @@ int main(int argc, char** argv) {
       if (i >= WARM && i < WARM + 10) {
         HudInfo h; h.scene = s; h.autoOn = true; h.level = an.f.level; h.link = 2;
         hudDraw(h);
+      } else {
+        batteryDraw(s);
       }
       if (i >= WARM) {
         snprintf(path, sizeof path, "out/s%02d_%03d.pbm", s, i - WARM);
@@ -110,6 +116,7 @@ int main(int argc, char** argv) {
     strcpy(tr.title, titles[k]);
     for (int i = 0; i < 30; i++) { feed(an, dt); t += dt; sceneDraw(k == 1 ? SC_WORDART : SC_NOW, an.f, tr, t, dt); }
     toastDraw(tr, 1.0f);
+    batteryDraw(k == 1 ? SC_WORDART : SC_NOW);
     snprintf(path, sizeof path, "out/x%02d_000.pbm", k);
     savePbm(path);
   }

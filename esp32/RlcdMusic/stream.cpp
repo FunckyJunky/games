@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <math.h>
 #include "player_html.h"
+#include "battery.h"
 
 namespace stream {
 
@@ -135,8 +136,9 @@ static void netTask(void*) {
       if (clients > 0 && millis() - lastTell > 120) {  // how much is waiting (ms), so the page sends just ahead
         lastTell = millis();
         uint32_t have = wr - rd;
-        char b[96];
-        snprintf(b, sizeof b, "B\t%lu\t%d\t%d\t%d\t%d\t%s", (unsigned long)(have * 1000 / RATE), (int)v, bScene, bAuto ? 1 : 0, pausedF ? 1 : 0, bName);
+        char b[112];
+        snprintf(b, sizeof b, "B\t%lu\t%d\t%d\t%d\t%d\t%s\t%d\t%d", (unsigned long)(have * 1000 / RATE), (int)v, bScene,
+                 bAuto ? 1 : 0, pausedF ? 1 : 0, bName, battery::present() ? battery::percent() : -1, battery::power() ? 1 : 0);
         ws->broadcastTXT(b);
       }
     }

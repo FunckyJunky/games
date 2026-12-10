@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gfx.h"
+#include "battery.h"
 
 using namespace gfx;
 
@@ -95,15 +96,16 @@ static void dateLines(const ClockView& v) {
   }
   text(2, 13, s);
 
-  // BAT ▐████░▌ 87%
+  // BAT ▐████░▌ 87%  (CHARGING / FULL on USB power)
   int last = WC1 - 2;
-  if (v.batV > 0.5f) {
-    int pct = batteryPercent(v.batV);
+  if (battery::present()) {
+    int pct = battery::percent();
     snprintf(s, sizeof s, " %3d%%", pct);
     int c = last - textLen(s) + 1;
     text(c, 13, s);
     c -= 7;
-    text(c - 4, 13, "BAT");
+    const char* lab = battery::full() ? "FULL" : battery::charging() ? "CHARGING" : "BAT";
+    text(c - textLen(lab) - 1, 13, lab);
     cell(c, 13, '[');
     int full = (pct + 10) / 20;  // 0-5 cells
     for (int i = 0; i < 5; i++) cell(c + 1 + i, 13, i < full ? 0xDB : 0xB0);
@@ -137,8 +139,11 @@ static void infoWindow(const ClockView& v) {
   if (v.haveSensor) snprintf(s, sizeof s, "%.1f\xF8" "C  %.0f%%", v.tempC, v.hum);
   else snprintf(s, sizeof s, "NO SENSOR");
   line(r0 + 6, "ROOM", s);
-  if (v.batV > 0.5f) snprintf(s, sizeof s, "%.2f V  %d%%", v.batV, batteryPercent(v.batV));
-  else snprintf(s, sizeof s, "NO READING");
+  if (battery::present())
+    snprintf(s, sizeof s, "%.2fV %d%% %s", battery::volts(), battery::percent(),
+             battery::full() ? "FULL" : battery::charging() ? "CHARGING" : "IN USE");
+  else
+    snprintf(s, sizeof s, "NONE (USB POWER)");
   line(r0 + 7, "BATTERY", s);
   uint32_t u = v.uptimeS;
   snprintf(s, sizeof s, "%ud %02u:%02u:%02u", (unsigned)(u / 86400), (unsigned)(u / 3600 % 24),
@@ -160,6 +165,7 @@ void drawClock(const ClockView& v) {
   bar(0, true);
   text(1, 0, "\xF0 CLOCK.EXE", true);
   textRight(COLS - 2, 0, "ERROR-DOS", true);
+  battery::drawRight((COLS - 2 - 9) * 8 - 9, TOP + 1, gfx::px, false, 2);  // dark on the light bar
 
   // the clock window
   box(WC0, WR0, WC1, WR1, true);

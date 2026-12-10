@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gfx.h"
+#include "battery.h"
 #include "font8x8.h"
 #include "ship.h"
 
@@ -633,6 +634,7 @@ static void drawLink(const View& v) {
   bar(0, true);
   text(1, 0, "VOYAGE.EXE", true);
   textRight(48, 0, "LEVIATHAN VOYAGE", true);
+  battery::drawRight((48 - 16) * 8 - 6, TOP + 1, gfx::px, false, 2);
   text(2, 2, "SCREEN LINK CODE:");
   // the code, big, in a double box
   box(4, 3, 45, 7, true);
@@ -700,6 +702,7 @@ static void pageFoot(const View& v, const char* left) {
   snprintf(b, sizeof b, "%s: NEXT SCREEN   %s: %s", rightName(v), leftName(v), left);
   bar(17, true);
   text(1, 17, b, true);
+  battery::drawRight((COLS - 1) * 8 - 2, TOP + 17 * 16 + 1, gfx::px, false, 2);  // the battery, bottom right
 }
 static void hrule(int row, const char* title, const char* right = "") {
   for (int c = 0; c < COLS; c++) cell(c, row, 0xC4);
@@ -910,7 +913,12 @@ static void drawSystem(const View& v) {
   snprintf(b, sizeof b, "SPEAKER      %s", !v.spk ? v.spkst : v.vol ? "ON" : "OFF"); text(2, r, b);
   if (v.spk && v.vol) { snprintf(b, sizeof b, "VOLUME %d", v.vol); text(26, r, b); }
   r++;
-  snprintf(b, sizeof b, "MEMORY       %luK FREE", (unsigned long)v.heapK); text(2, r++, b);
+  snprintf(b, sizeof b, "MEMORY       %luK FREE", (unsigned long)v.heapK); text(2, r, b);
+  if (battery::present())
+    snprintf(b, sizeof b, "BATTERY %d%% %s", battery::percent(), battery::full() ? "FULL" : battery::charging() ? "CHARGING" : "");
+  else
+    snprintf(b, sizeof b, "BATTERY NONE");
+  text(26, r++, b);
   r++;
   snprintf(b, sizeof b, "%s: ZOOM ON MAP, ELSE NEXT  HOLD: MAP/NEXT", rightName(v)); text(2, r++, b);
   snprintf(b, sizeof b, "%s: ZOOM/VOLUME  HOLD 1S: DARK, 3S: NEW CODE", leftName(v)); text(2, r++, b);
@@ -939,6 +947,8 @@ void drawScreen(const View& v) {
       tiny(MAP_W / 2 - tinyW(b) / 2, 4, b, false, true);
       for (int i = 0; i < tinyW(b) + 3; i++) { mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 3, true); mdot(MAP_W / 2 - tinyW(b) / 2 - 2 + i, 13, true); }
     }
+    // the battery: the map's top right corner (under the notice when there is one)
+    battery::drawRight(MAP_W - 3, !v.game || v.link != LK_UP ? 17 : 2, gfx::px, false, 1);
     if (v.toast && v.toast[0]) tiny(MAP_W / 2 - tinyW(v.toast) / 2, MAP_H - 28, v.toast, false, true);
     return;
   }

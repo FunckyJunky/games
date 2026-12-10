@@ -87,3 +87,6 @@ void scrJoining(float t, const ScreenInfo& in, const char* ssid, bool lowPower);
 void scrInfoBox(const ScreenInfo& in, const char* extra);
 void scrBanner(const char* s);
 void scrOfflineDot(uint32_t nowMs);
+#if HF_RLCD
+void scrBattery(bool show);     // the battery: in the bar if bars() drew one this frame, else (show) in the corner
+#endif

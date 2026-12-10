@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p out
 AJ=${ARDUINOJSON:-$HOME/Arduino/libraries/ArduinoJson/src}
-g++ -O1 -Wall -std=c++17 -I"$AJ" -o out/sim sim.cpp ../gfx.cpp ../screen.cpp ../parse.cpp
+g++ -O1 -Wall -std=c++17 -I"$AJ" -o out/sim sim.cpp ../gfx.cpp ../screen.cpp ../parse.cpp ../battery.cpp
 ./out/sim "${1:-data}"
 python3 - <<'PY' || true
 import glob

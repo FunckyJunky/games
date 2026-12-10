@@ -18,4 +18,5 @@ struct HudInfo {
   float level = 0;
   const char* version = "1.0";
 };
-void hudDraw(const HudInfo& h);
+void hudDraw(const HudInfo& h);   // includes the battery
+void batteryDraw(int mode);       // the battery when the HUD is off

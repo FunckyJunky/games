@@ -15,5 +15,6 @@ void snapshot(Track& out);   // what is playing now (elapsed worked out to this 
 bool command(Cmd c);         // false: no phone, or it said no
 void forget();               // drop the pairing (and the connection); the phone has to pair again
 const char* status();        // a word for the serial console: WAIT, PAIRING, NO-AMS, READY
+void setBattery(uint8_t pct); // the board's battery, for the phone (Bluetooth battery service)
 
 }  // namespace ams

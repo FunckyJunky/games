@@ -19,8 +19,9 @@
 #include "gfx.h"
 #include "rlcd.h"
 #include "screen.h"
+#include "battery.h"
 
-#define CLOCK_VERSION "1.0"
+#define CLOCK_VERSION "1.1"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51, SHT_ADDR = 0x70;
@@ -140,15 +141,9 @@ static bool shtRead() {
   return true;
 }
 
-static float readBattery() {
-  uint32_t s = 0;
-  for (int i = 0; i < 8; i++) s += analogReadMilliVolts(PIN_BAT);
-  return s / 8.0f * 3.0f / 1000.0f;  // 1:3 divider on the board
-}
-
 static void readSensors() {
   if (haveSht) shtOk = shtRead();
-  batV = readBattery();
+  batV = battery::volts();
   dirty = true;
 }
 
@@ -258,7 +253,10 @@ static void handleLine(String s) {
   } else if (c == "INFO") {
     Serial.printf("INFO v=%s valid=%d utc=%ld src=%s tz=%s wifi=%s h12=%d paper=%d rtc=%d sht=%d temp=%.1f hum=%.0f bat=%.2f\n",
                   CLOCK_VERSION, timeValid, (long)time(nullptr), timeSrc, tzStr.c_str(),
-                  ssid.length() ? ssid.c_str() : "-", h12, paper, haveRtc, haveSht, tempC, hum, batV);
+                  ssid.length() ? ssid.c_str() : "-", h12, paper, haveRtc, haveSht, tempC, hum, battery::volts());
+    char b[64];
+    battery::describe(b, sizeof b);
+    Serial.printf("BATTERY %s\n", b);
   } else {
     Serial.println("ERR ?");
   }
@@ -401,7 +399,7 @@ void setup() {
     timeValid = true;
     snprintf(timeSrc, sizeof timeSrc, "CLOCK CHIP");
   }
-  analogReadResolution(12);
+  battery::begin(PIN_BAT);
   readSensors();
 
   bootScreen();
@@ -422,6 +420,12 @@ void loop() {
   if (millis() - lastSensors > 10000) {
     lastSensors = millis();
     readSensors();
+  }
+  static uint32_t batStamp = 0;
+  battery::update();
+  if (battery::stamp() != batStamp) {
+    batStamp = battery::stamp();
+    dirty = true;
   }
 
   struct timeval tv;

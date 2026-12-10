@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "battery.h"
 
 using namespace gfx;
 
@@ -107,6 +108,7 @@ void radioDraw(const RadioView& v, float t, float dt) {
       if (i < n) fill(bx + i * 5, by - hh, 3, hh, false);
       else px(bx + i * 5 + 1, by - 1, false);
     }
+    battery::drawRight(bx - 7, TOP + 1, px, false, 2);  // the battery, left of the WiFi bars
   }
 
   // ---- the LCD panel

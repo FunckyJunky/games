@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../gfx.h"
+#include "../battery.h"
 #include "../parse.h"
 #include "../ship.h"
 
@@ -43,6 +44,8 @@ static char* slurp(const char* path, size_t* n) {
 }
 
 int main(int argc, char** argv) {
+  battery::simSet(3.86f, false);
+  battery::begin(4);
   const char* dir = argc > 1 ? argv[1] : "data";
   char p[256];
   size_t n;

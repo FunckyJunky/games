@@ -16,6 +16,7 @@
 #include "../gfx.h"
 #include "../screen.h"
 #include "../stations.h"
+#include "../battery.h"
 
 static std::vector<int16_t> pcm16;  // what the decoder gave, at 16 kHz mono
 static Resample16k rs;
@@ -63,6 +64,8 @@ static int checkParser() {
 
 int main() {
   if (checkParser()) return 1;
+  battery::simSet(3.86f, false);
+  battery::begin(4);
   // decode the whole file in LiveATC-sized pieces
   FILE* f = fopen("out/atc.mp3", "rb");
   if (!f) { printf("no out/atc.mp3\n"); return 1; }

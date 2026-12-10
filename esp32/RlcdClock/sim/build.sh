@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p out
-g++ -O1 -Wall -std=c++17 -o out/sim sim.cpp ../gfx.cpp ../screen.cpp
+g++ -O1 -Wall -std=c++17 -o out/sim sim.cpp ../gfx.cpp ../screen.cpp ../battery.cpp
 ./out/sim
 python3 - <<'EOF' || true
 import glob

@@ -245,7 +245,9 @@ public/                 the website
                         air traffic control from LiveATC through the speaker), HOMEFRONT.EXE
                         (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), VOYAGE.EXE (esp32/RlcdVoyage:
                         Leviathan Voyage's map and ship, see "Voyage link"), Waveshare's FACTORY.BIN;
-                        each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it), a control box per
+                        each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it; all of them show the
+                        battery: percentage and a bolt while on USB power, from esp32/common/rlcd_battery, which
+                        `tools/rlcd-battery-sync.sh` copies into each sketch), a control box per
                         program (data-prog = its "box"),
                         own .bin files (merged -> 0x0, trimmed; app -> 0x10000), and CLOCK.EXE's USB commands (SET TIME with this
                         computer's zone as a POSIX rule, WiFi, 12/24h, DOS/PAPER) plus a serial console. esptool-js from /cube/flash.

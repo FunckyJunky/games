@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
-g++ -O2 -Wall -std=c++17 -o out/sim sim.cpp ../analysis.cpp ../scenes.cpp ../parts.cpp ../font.cpp ../gfx.cpp
+g++ -O2 -Wall -std=c++17 -o out/sim sim.cpp ../analysis.cpp ../scenes.cpp ../parts.cpp ../font.cpp ../gfx.cpp ../battery.cpp
 ./out/sim "$@"
 python3 - <<'EOF'
 import glob

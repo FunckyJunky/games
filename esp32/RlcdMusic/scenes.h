@@ -23,6 +23,7 @@ struct HudInfo {
   float level = 0;
   uint8_t link = 0;  // Track::link
 };
-void hudDraw(const HudInfo& h);
+void hudDraw(const HudInfo& h);  // includes the battery
+void batteryDraw(int scene);     // the battery when the HUD is off
 // the new song in a box at the bottom, for a few seconds after it changes (age = seconds since then)
 void toastDraw(const Track& tr, float age);

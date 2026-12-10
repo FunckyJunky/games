@@ -271,4 +271,8 @@ const char* status() {
   return euChr ? "READY" : "PAIRING";
 }
 
+void setBattery(uint8_t pct) {
+  if (hid) hid->setBatteryLevel(pct > 100 ? 100 : pct, true);
+}
+
 }  // namespace ams

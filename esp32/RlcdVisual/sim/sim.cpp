@@ -6,6 +6,7 @@
 #include <string.h>
 #include "../analysis.h"
 #include "../fx.h"
+#include "../battery.h"
 #include "../gfx.h"
 
 static const float SR = 16000;
@@ -95,7 +96,10 @@ int main() {
   const float fps = 20, dt = 1 / fps;
   float t = 0;
   char path[64];
+  battery::simSet(3.86f, false);
+  battery::begin(4);
   for (int m = 0; m < FX_COUNT; m++) {
+    if (m == 6) battery::simSet(4.05f, true), battery::update();
     for (int i = 0; i < (m == FX_WATERFALL ? 170 : 30); i++) { feed(an, dt); t += dt; fxDraw(m, an.f, t, dt); }  // warm up
     for (int i = 0; i < 40; i++) {
       feed(an, dt); t += dt;
@@ -103,6 +107,8 @@ int main() {
       if (i < 12) {
         HudInfo h; h.mode = m; h.autoOn = true; h.level = an.f.level;
         hudDraw(h);
+      } else {
+        batteryDraw(m);
       }
       snprintf(path, sizeof path, "out/m%02d_%03d.pbm", m, i);
       savePbm(path);

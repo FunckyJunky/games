@@ -8,7 +8,7 @@ rm -f out/*.pbm
 H=${HELIX:-$HOME/Arduino/libraries/arduino-libhelix/src}
 [ -f out/atc.mp3 ] || { python3 mkatc.py out/atc.wav && ffmpeg -loglevel error -y -i out/atc.wav -ac 1 -ar 22050 -b:a 16k out/atc.mp3; }
 gcc -O2 -c -w -I"$H" -I"$H/libhelix-mp3" "$H"/libhelix-mp3/*.c && mv -f *.o out/
-g++ -O2 -Wall -std=c++17 -DHELIX_LOGGING_ACTIVE=false -I"$H" -o out/sim sim.cpp ../analysis.cpp ../dsp.cpp ../gfx.cpp ../screen.cpp \
+g++ -O2 -Wall -std=c++17 -DHELIX_LOGGING_ACTIVE=false -I"$H" -o out/sim sim.cpp ../analysis.cpp ../dsp.cpp ../gfx.cpp ../screen.cpp ../battery.cpp \
   ../stations.cpp "$H/utils/helix_memory.cpp" out/*.o
 ./out/sim
 python3 - <<'PY'

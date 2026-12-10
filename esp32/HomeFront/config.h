@@ -6,7 +6,7 @@
 #pragma once
 #include "sdkconfig.h"
 
-#define HF_VERSION      "1.17"
+#define HF_VERSION      "1.18"
 
 // The RLCD board is an ESP32-S3 too, so it is chosen by hand: its build passes -DHF_RLCD=1
 // (tools/rlcd-fwpub.sh; in the Arduino IDE, change the 0 below to 1).

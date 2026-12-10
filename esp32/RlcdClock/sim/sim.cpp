@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../gfx.h"
 #include "../screen.h"
+#include "../battery.h"
 
 static uint8_t packed[gfx::PACKED];
 
@@ -34,8 +35,12 @@ int main() {
   v.haveSensor = true; v.tempC = 21.3f; v.hum = 45; v.batV = 3.98f;
   v.prompt = "TIME /SYNC PC   OK";
   v.timeSrc = "PC 19:02"; v.tz = "CET-1CEST,M3.5.0,M10.5.0/3"; v.wifi = "OFF"; v.uptimeS = 5025;
+  battery::simSet(3.95f, false); battery::begin(4);
   drawClock(v); save("clock", false);
   save("clock-paper", true);
+  battery::simSet(4.02f, true); battery::update();
+  drawClock(v); save("clock-charging", false);
+  battery::simSet(3.95f, false); battery::update();
 
   v.blinkOn = false; v.h12 = true; v.hour = 7; v.min = 5; v.sec = 8; v.prompt = "MODE 12H";
   drawClock(v); save("clock-12h", false);

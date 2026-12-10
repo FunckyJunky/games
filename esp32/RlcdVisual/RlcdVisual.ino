@@ -15,10 +15,11 @@
 #include "rlcd.h"
 #include "analysis.h"
 #include "fx.h"
+#include "battery.h"
 #include "src/ExternLib/codec_board/codec_board.h"
 #include "src/ExternLib/codec_board/codec_init.h"
 
-#define VISUAL_VERSION "1.0"
+#define VISUAL_VERSION "1.1"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const int SAMPLE_RATE = 16000;
@@ -147,6 +148,9 @@ static void handleLine(String s) {
     Serial.printf("INFO v=%s mode=%d name=%s auto=%d paper=%d hud=%d mic=%d gain=%.1f level=%.2f bass=%.2f bpm=%.0f beats=%u\n",
                   VISUAL_VERSION, mode + 1, fxName(mode), autoOn, paper, hudPinned, micOk, gainDb, a.level, a.bass, a.bpm,
                   (unsigned)a.beats);
+    char b[64];
+    battery::describe(b, sizeof b);
+    Serial.printf("BATTERY %s\n", b);
   } else {
     Serial.println("ERR ?");
   }
@@ -227,6 +231,7 @@ void setup() {
   gainDb = prefs.getFloat("gain", 30);
 
   rlcd::begin(20000000);
+  battery::begin(4);
   micOk = soundBegin();
   bootScreen(micOk);
   setMode(mode, false);
@@ -240,6 +245,7 @@ void loop() {
 
   pollSerial();
   pollButtons();
+  battery::update();
 
   uint32_t nowUs = micros();
   float dt = (nowUs - lastUs) / 1e6f;
@@ -258,6 +264,8 @@ void loop() {
     HudInfo h;
     h.mode = mode; h.autoOn = autoOn; h.micOk = micOk; h.paper = paper; h.level = a.level; h.version = VISUAL_VERSION;
     hudDraw(h);
+  } else {
+    batteryDraw(mode);
   }
   rlcd::show(paper);
 

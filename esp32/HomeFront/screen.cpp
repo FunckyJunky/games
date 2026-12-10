@@ -4,6 +4,9 @@
 #include "font8x8.h"
 #include "config.h"
 #include "mem.h"
+#if HF_RLCD
+#include "battery.h"
+#endif
 #include <math.h>
 
 #define W LCD_W
@@ -643,16 +646,41 @@ void scrEta(const EtaSet& e, int64_t now, bool known, const struct tm* toT, cons
 }
 
 // ---------------- menu screens ----------------
+#if HF_RLCD
+// the battery (RLCD board): in the top bar on HOME FRONT's own screens, else in the top right corner over the picture
+static uint8_t batOn = IX_WHITE, batOff = IX_BLACK;
+static bool barsDrawn = false;
+static void batPx(int x, int y, bool lit) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) FB[y * W + x] = lit ? batOn : batOff; }
+static int barBattery() {                         // returns the room it takes on the right
+  batOn = IX_U + 12; batOff = IX_U + 0;
+  barsDrawn = true;
+  return battery::width(1) + 8;
+}
+void scrBattery(bool show) {
+  bool bars = barsDrawn;
+  barsDrawn = false;
+  if (bars) { batOn = IX_U + 12; batOff = IX_U + 0; battery::drawRight(W - 4, 1, batPx, false, 1); return; }
+  if (!show) return;
+  batOn = IX_WHITE; batOff = IX_BLACK;
+  battery::drawRight(W - 11, 2, batPx, true, 1);   // left of the offline dot
+}
+#endif
+
 static void bars(const char* left, const char* right) {
   scrFill(0, 0, W, 12, IX_U + 12);
   scrText(left, 4, 2, 1, IX_U + 0);
+#if HF_RLCD
+  const int rb = barBattery();
+#else
+  const int rb = 0;
+#endif
   if (!right || !*right) return;
   char r[48];                                    // what fits next to it (whole letters)
   const char* q = right;
-  for (int i = 0, fit = max(0, (W - 16 - scrTextW(left, 1)) >> 3); i < fit && *q; i++) nextChar(q);
+  for (int i = 0, fit = max(0, (W - 16 - rb - scrTextW(left, 1)) >> 3); i < fit && *q; i++) nextChar(q);
   const int bytes = min((int)(q - right), (int)sizeof(r) - 1);
   memcpy(r, right, bytes); r[bytes] = 0;
-  scrText(r, W - 4 - scrTextW(r, 1), 2, 1, IX_U + 0);
+  scrText(r, W - 4 - rb - scrTextW(r, 1), 2, 1, IX_U + 0);
 }
 static const float HV[20][3] = { { -1, 0, -0.8f }, { 1, 0, -0.8f }, { 1, 1.2f, -0.8f }, { -1, 1.2f, -0.8f }, { -1, 0, 0.8f }, { 1, 0, 0.8f }, { 1, 1.2f, 0.8f }, { -1, 1.2f, 0.8f },
   { -1, 2.05f, 0 }, { 1, 2.05f, 0 }, { -0.25f, 0, -0.8f }, { -0.25f, 0.7f, -0.8f }, { 0.25f, 0.7f, -0.8f }, { 0.25f, 0, -0.8f },
@@ -799,6 +827,9 @@ void scrInfoBox(const ScreenInfo& in, const char* extra) {   // 268x128 in the m
   auto ln = [&](const char* k, const char* v) { snprintf(b, sizeof(b), "%-6s%s", k, v); b[cut] = 0; scrText(b, x + 8, yy, 1, IX_U + 13); yy += 12; };
   ln("NAME", in.name); ln("ID", in.id); ln("WIFI", in.wifi[0] ? in.wifi : "-"); ln("IP", in.ip[0] ? in.ip : "-");
   ln("VER", HF_VERSION); ln("NET", in.online ? "ONLINE" : "OFFLINE");
+#if HF_RLCD
+  { char bv[40]; battery::describe(bv, sizeof bv); ln("BAT", bv); }
+#endif
   scrText(extra, x + 8, yy + 4, 1, IX_U + 7);
 }
 void scrBanner(const char* s) {

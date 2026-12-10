@@ -6,6 +6,7 @@
 #include "font.h"
 #include "gfx.h"
 #include "parts.h"
+#include "battery.h"
 #ifdef ARDUINO
 #include <esp_heap_caps.h>
 static void* bigAlloc(size_t n) {
@@ -436,7 +437,7 @@ static void scNow(const AudioFrame& a, const Track& tr, float t, float dt) {
     char s[44];
     snprintf(s, sizeof s, "%.20s", tr.app);
     for (char* p = s; *p; p++) if ((uint8_t)*p >= 0x80) *p = '?';
-    textPx(W - 8 - 8 * (int)strlen(s), 4, s);
+    textPx(W - 3 - battery::width(2) - 8 - 8 * (int)strlen(s), 4, s);  // left of the battery
   }
   // title (two lines if that is bigger; a long one runs past)
   WA w;
@@ -2310,13 +2311,20 @@ void sceneDraw(int scene, const AudioFrame& a0, const Track& tr, float t, float 
 
 // ================================================================ overlays
 
+// the battery, always on: top right (in NOW PLAYING's top line, as big as its text); in the HUD bar while that shows
+void batteryDraw(int scene) {
+  if (scene == SC_NOW) battery::drawRight(W - 3, 5, px, true, 2);
+  else battery::drawRight(W - 3, 2, px, true, 1);
+}
+
 void hudDraw(const HudInfo& hd) {
   bar(0, true);
   char s[48];
-  snprintf(s, sizeof s, "\xF0 MUSIC.EXE  %02d/%02d %s", hd.scene + 1, SC_COUNT, sceneName(hd.scene));
+  snprintf(s, sizeof s, "\xF0 %02d/%02d %s", hd.scene + 1, SC_COUNT, sceneName(hd.scene));
   text(1, 0, s, true);
   const char* bt = hd.link == 2 ? "BT:OK" : (hd.link == 1 ? "BT:.." : "BT:--");
-  int c = COLS - 2 - 7;
+  int bx = battery::drawRight((COLS - 1) * 8 - 2, TOP + 1, px, false, 2);  // dark on the light bar
+  int c = bx / 8 - 2 - 7;
   if (hd.micOk) {
     cell(c, 0, '[', true);
     int n = (int)(hd.level * 6 + 0.5f);
@@ -2326,7 +2334,7 @@ void hudDraw(const HudInfo& hd) {
     text(c + 1, 0, "NO MIC", true);
   }
   text(c - 6, 0, bt, true);
-  if (hd.autoOn) text(c - 11, 0, "AUTO", true);
+  if (hd.autoOn && 1 + textLen(s) < c - 11) text(c - 11, 0, "AUTO", true);  // when there is room
 }
 
 void toastDraw(const Track& tr, float age) {

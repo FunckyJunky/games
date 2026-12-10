@@ -21,9 +21,10 @@
 #include "rlcd.h"
 #include "radio.h"
 #include "screen.h"
+#include "battery.h"
 #include "stations.h"
 
-#define RADIO_VERSION "1.5"
+#define RADIO_VERSION "1.6"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const char* HOME_AIRPORTS = "LKPR,EKCH,EPWA,EHAM,EIDW";  // the nearest to Berlin + Dublin (London / Scottish control)
@@ -294,6 +295,11 @@ static void handleLine(String s) {
     prefs.putBool("swap", swapped);
     Serial.println("OK SWAP");
   } else if (c == "INFO") {
+    {
+      char b[64];
+      battery::describe(b, sizeof b);
+      Serial.printf("BATTERY %s\n", b);
+    }
     const char* sts[] = {"NO-STATION", "JOINING", "TUNING", "PLAYING", "OFFLINE", "LOOKUP", "NO-SPEAKER"};
     Serial.printf("WLAN: %s (as %s.EXE has it), %s, try %d%s%s (%d)\n", ssid.length() ? ssid.c_str() : "-", nCred ? creds[credAt].from.c_str() : "-",
                   WiFi.status() == WL_CONNECTED ? "connected" : "not connected", joinTries, wifiReason ? ", last: " : "", reasonText(wifiReason), (int)wifiReason);
@@ -385,6 +391,7 @@ void setup() {
   if (cur >= nst) cur = 0;
 
   rlcd::begin(20000000);
+  battery::begin(4);
   radio::begin(prefs.getInt("vol", 70));
   bootScreen(radio::speaker());
   WiFi.onEvent(wifiEvent);
@@ -402,6 +409,7 @@ void loop() {
   static AudioFrame a;
   pollSerial();
   pollButtons();
+  battery::update();
   wifiWatch();
   uint32_t nowUs = micros();
   float dt = (nowUs - lastUs) / 1e6f;
