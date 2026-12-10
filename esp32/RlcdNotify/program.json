@@ -1,0 +1,8 @@
+{
+  "id": "notify",
+  "name": "NOTIFY.EXE",
+  "versionDefine": "NOTIFY_VERSION",
+  "box": "notify",
+  "shot": "sim/out/preview.gif",
+  "about": "Your iPhone's notifications on the board, over Bluetooth (no WiFi, no app). Pair it once in the iPhone's Bluetooth settings: every notification the phone shows comes to the board with its app, title, text and time, pops up for a few seconds with a chime on the board's speaker (bell, retro or soft; quiet hours), and waits in the INBOX. Clear one on the board and it is cleared on the phone too. Calls ring on the board: BOOT answers, KEY declines. The rest of the time it is a big clock, set by the phone. KEY = next, hold KEY = clock, BOOT = open / back, hold BOOT = clear."
+}

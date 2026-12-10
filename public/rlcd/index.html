@@ -52,7 +52,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 1px 0; border-top: 1px dashed #444; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); }
-  #state, #cstate, #vstate, #hfstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state, #cstate, #vstate, #hfstate, #nstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
   .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
   .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #3a3d3c 0 6px, #2a2d2c 6px 8px); }
   .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -338,6 +338,47 @@
     <div id="pstate"></div>
   </fieldset>
 
+  <fieldset id="notifyBox" class="progbox" data-prog="notify">
+    <legend>4 · NOTIFY.EXE</legend>
+    <p class="dim" style="margin-top:0">Shows your <b>iPhone's notifications</b> on the board over Bluetooth: messages, mail, calendar,
+      calls (answer or decline with the buttons). No WiFi or app needed. <b>Pair it once:</b> on the iPhone open
+      <b>Settings &gt; Bluetooth</b>, tap <b>RLCD NOTIFY</b> (under OTHER DEVICES), then <b>Pair</b>, and <b>Allow</b> when it asks
+      about notifications. If the board says "Almost there": tap <b>(i)</b> next to RLCD NOTIFY and turn on
+      <b>Share System Notifications</b>. After that the phone connects by itself whenever the board is on, and sets its clock.</p>
+    <p class="dim">The phone sends what it shows on its lock screen: an app whose notifications are off (Settings &gt; Notifications)
+      doesn't come through. Clearing one on the board clears it on the phone too, and the other way round.</p>
+    <div class="row"><button id="nInfo">STATUS</button><button class="ghost" id="nShow">SHOW INBOX</button>
+      <button class="ghost" id="nClear">CLEAR BOARD LIST</button></div>
+    <div id="nList" style="max-height:420px;overflow:auto;margin-top:6px"></div>
+    <p class="dim" style="margin-top:10px">Try it without a phone (a made-up one pops up, with its sound):</p>
+    <div class="row"><button class="ghost" id="nTestMsg">TEST MESSAGE</button><button class="ghost" id="nTestMail">TEST MAIL</button>
+      <button class="ghost" id="nTestCal">TEST CALENDAR</button><button class="ghost" id="nTestCall">TEST CALL</button></div>
+    <p class="dim" style="margin-top:10px">SOUND (the board's speaker):</p>
+    <div class="row" id="nStyles"></div>
+    <label class="dim" for="nVol" style="display:block;margin-top:10px">VOLUME <span id="nVolVal">60</span>
+      <span class="dim">(the board plays a sample)</span></label>
+    <input type="range" id="nVol" min="0" max="100" step="5" value="60" style="width:100%;accent-color:#cfd0c6">
+    <div class="row"><button class="ghost" id="nRingOn">RING FOR CALLS</button><button class="ghost" id="nRingOff">SILENT CALLS</button></div>
+    <div class="row"><span class="dim">QUIET HOURS (no sounds) FROM</span>
+      <select id="nqFrom" style="font:inherit;background:#111;color:var(--hi);border:2px solid var(--line)"></select>
+      <span class="dim">TO</span>
+      <select id="nqTo" style="font:inherit;background:#111;color:var(--hi);border:2px solid var(--line)"></select>
+      <button class="ghost" id="nQuiet">SET</button><button class="ghost" id="nQuietOff">NO QUIET HOURS</button></div>
+    <p class="dim" style="margin-top:10px">SCREEN:</p>
+    <div class="row"><span class="dim">A NEW ONE POPS UP FOR</span>
+      <select id="nPopup" style="font:inherit;background:#111;color:var(--hi);border:2px solid var(--line)">
+        <option value="0">NO POP-UP</option><option value="5">5 S</option><option value="10">10 S</option>
+        <option value="15" selected>15 S</option><option value="30">30 S</option><option value="60">60 S</option></select></div>
+    <div class="row">
+      <button class="ghost" id="nDos">DOS</button><button class="ghost" id="nPaper">PAPER</button>
+      <button class="ghost" id="n24">24 HOUR</button><button class="ghost" id="n12">12 HOUR</button>
+      <button class="ghost" id="nTime">SET TIME FROM THIS COMPUTER</button><button class="ghost" id="nForget">FORGET PHONE</button>
+    </div>
+    <p class="dim"><b>KEY</b> = next (the inbox, the next one, more text) · hold KEY = back to the clock (on the clock: a test one) ·
+      <b>BOOT</b> = open / back · hold BOOT = clear it (on the phone too). A call: <b>BOOT</b> = answer, <b>KEY</b> = decline.</p>
+    <div id="nstate"></div>
+  </fieldset>
+
   <fieldset>
     <legend>SERIAL · 115200</legend>
     <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
@@ -358,7 +399,7 @@
     </div>
     <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
       PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. The programs' code is in the games repo:
-      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/RlcdMusic</code>, <code>esp32/RlcdRadio</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
+      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/RlcdMusic</code>, <code>esp32/RlcdRadio</code>, <code>esp32/RlcdNotify</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
   </fieldset>
   <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
     factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
@@ -1658,11 +1699,146 @@ $('flash').onclick = async () => {
       else { const c = await vyAskCode(); state(done + ' Its link code is ' + c + '. Give it your WiFi below (SEND WIFI), then in the game: SCREEN, the code, LINK.', 'ok'); }
     } catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SEND WIFI below.', 'err'); }
   }
+  if (prog && prog.box === 'notify') {                                    // NOTIFY.EXE: the time (until the phone sets it)
+    const done = $('state').textContent;
+    await sleep(3000);
+    try { await nSetTime(m => state(done + ' ' + m + ' Now pair your iPhone (see the NOTIFY.EXE box).', 'ok')); }
+    catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SET TIME below.', 'err'); }
+  }
   if (prog && prog.settime && $('settime').checked) {
     const done = $('state').textContent;
     try { await setClockTime(s => state(done + ' ' + s)); state(done + ' The clock is set from this computer.', 'ok'); }
     catch (e) { state(done + ' Setting the time didn\'t work (' + portError(e) + '): use SET TIME below.', 'err'); }
   }
+};
+
+// ---------- NOTIFY.EXE ----------
+function nstate(s, cls = '') { $('nstate').textContent = s; $('nstate').className = cls; }
+const nNoAnswer = "NOTIFY.EXE doesn't answer. Is it on the board, and is the board on?";
+function nErr(e) { nstate(/no answer/.test((e && e.message) || '') ? nNoAnswer : portError(e), 'err'); }
+async function findNotify(tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { return await ask('HELLO', /RLCD-NOTIFY/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  throw new Error('no answer');
+}
+// send a line and gather the answer's lines until one matches `end`
+function nLines(line, end, ms = 4000) {
+  return new Promise((resolve, reject) => {
+    const out = [];
+    const f = l => { out.push(l); if (end.test(l)) { listeners.delete(f); clearTimeout(t); resolve(out); } };
+    const t = setTimeout(() => { listeners.delete(f); reject(new Error('no answer')); }, ms);
+    listeners.add(f);
+    sendLine(line).catch(e => { listeners.delete(f); clearTimeout(t); reject(e); });
+  });
+}
+async function notifyCmd(line, okText, re = /^(OK|ERR)/) {
+  if (busy) return null;
+  try {
+    await findNotify();
+    const r = await ask(line, re);
+    if (/^OK/.test(r)) { if (okText) nstate(okText, 'ok'); return r; }
+    nstate('NOTIFY.EXE said: ' + r, 'err');
+  } catch (e) { nErr(e); }
+  return null;
+}
+const N_CATS = ['\u{1F514}', '\u{1F4DE}', '\u{1F4DE}', '\u{1F4FC}', '\u{1F4AC}', '\u{1F4C5}', '\u2709\uFE0F', '\u{1F4F0}', '\u2764\uFE0F', '\u{1F4C8}', '\u{1F4CD}', '\u2B50'];
+const N_STYLES = ['OFF', 'BELL', 'RETRO', 'SOFT'];
+for (const id of ['nqFrom', 'nqTo']) for (let h = 0; h < 24; h++) $(id).append(new Option(String(h).padStart(2, '0') + ':00', h));
+$('nqFrom').value = 22; $('nqTo').value = 7;
+N_STYLES.forEach((name, i) => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.textContent = name === 'OFF' ? 'NO SOUND' : name; b.dataset.style = i;
+  b.onclick = async () => { if (await notifyCmd('CHIME ' + i, i ? 'SOUND: ' + name + ' (the board plays it)' : 'No sounds')) nMark(i); };
+  $('nStyles').append(b);
+});
+function nMark(style) { for (const b of $('nStyles').children) b.classList.toggle('on', +b.dataset.style === style); }
+function nWhen(d) {
+  const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(d || '');
+  return m ? m[3] + '-' + m[2] + ' ' + m[4] + ':' + m[5] : '';
+}
+async function nShowList(quiet = false) {
+  if (busy) return;
+  try {
+    await findNotify();
+    const lines = await nLines('LIST', /^END LIST/, 6000);
+    const list = $('nList');
+    list.textContent = '';
+    const notes = lines.filter(l => l.startsWith('NOTE '));
+    if (!notes.length) { const p = document.createElement('p'); p.className = 'dim'; p.textContent = 'The board has no notifications.'; list.append(p); }
+    for (const l of notes) {
+      const [n, cat, fresh, app, title, msg, date] = l.slice(5).split('|');
+      const row = document.createElement('div'); row.className = 'song';
+      const ic = document.createElement('span'); ic.textContent = N_CATS[+cat] || N_CATS[0];
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.style.cursor = 'default';
+      const a = document.createElement('span'); a.className = 'dir'; a.textContent = (fresh === '1' ? '● ' : '') + app + ' · ' + nWhen(date);
+      const t = document.createElement('span'); t.textContent = title + (msg ? ': ' + msg : '');
+      nm.append(a, t);
+      const del = document.createElement('button'); del.className = 'ghost'; del.textContent = 'CLEAR';
+      del.onclick = async () => { if (await notifyCmd('DISMISS ' + n, 'Cleared (on the phone too)')) setTimeout(() => nShowList(true), 400); };
+      row.append(ic, nm, del);
+      list.append(row);
+    }
+    if (!quiet) nstate(notes.length + ' on the board', 'ok');
+  } catch (e) { nErr(e); }
+}
+$('nShow').onclick = () => nShowList();
+$('nInfo').onclick = async () => {
+  if (busy) return;
+  try {
+    await findNotify();
+    const lines = await nLines('INFO', /^INFO /, 4000);
+    const info = lines.find(l => l.startsWith('INFO ')) || '';
+    const g = k => (info.match(new RegExp('\\b' + k + '=(\\S*)')) || [])[1];
+    const phone = (info.match(/phone=(.*?) pbat=/) || [])[1] || '';
+    const bt = g('bt'), words = { WAIT: g('bonded') === '1' ? 'paired, but the phone is not here (or its Bluetooth is off)' : 'no phone yet: pair it (see above)',
+      PAIRING: 'phone connected, pairing...', 'NO-ANCS': 'paired, but notifications are not shared: (i) > Share System Notifications', READY: 'connected' };
+    let msg = 'PHONE: ' + (words[bt] || bt) + (phone ? ' (' + phone + (+g('pbat') >= 0 ? ', ' + g('pbat') + '%' : '') + ')' : '');
+    msg += ' · ' + g('notes') + ' NOTIFICATIONS (' + g('new') + ' NEW)';
+    const tm = (info.match(/time=(\S+ \S+)/) || [])[1];
+    if (tm) msg += ' · BOARD TIME ' + tm.slice(11, 16) + (g('timeok') === '1' ? '' : ' (not set yet)');
+    const bat = lines.find(l => l.startsWith('BATTERY '));
+    if (bat) msg += ' · ' + bat;
+    nstate(msg, bt === 'READY' || bt === 'WAIT' ? 'ok' : 'err');
+    const st = +g('chime'); if (st >= 0) nMark(st);
+    if (g('vol')) { $('nVol').value = g('vol'); $('nVolVal').textContent = g('vol'); }
+    if (g('popup')) $('nPopup').value = g('popup');
+    const q = (g('quiet') || '').match(/^(\d+)-(\d+)$/);
+    if (q) { $('nqFrom').value = q[1]; $('nqTo').value = q[2]; }
+  } catch (e) { nErr(e); }
+};
+$('nClear').onclick = async () => { if (await notifyCmd('CLEAR', 'The board\'s list is empty (the phone keeps them)')) $('nList').textContent = ''; };
+$('nTestMsg').onclick = () => notifyCmd('TEST 4', 'A test message pops up on the board');
+$('nTestMail').onclick = () => notifyCmd('TEST 6', 'A test mail pops up on the board');
+$('nTestCal').onclick = () => notifyCmd('TEST 5', 'A test calendar alert pops up on the board');
+$('nTestCall').onclick = () => notifyCmd('TEST CALL', 'A test call rings on the board: BOOT = answer, KEY = decline');
+$('nVol').oninput = () => { $('nVolVal').textContent = $('nVol').value; };
+$('nVol').onchange = () => notifyCmd('VOL ' + $('nVol').value, 'VOLUME ' + $('nVol').value);
+$('nRingOn').onclick = () => notifyCmd('RING 1', 'Calls ring on the board');
+$('nRingOff').onclick = () => notifyCmd('RING 0', 'Calls show on the board without ringing');
+$('nQuiet').onclick = () => {
+  const f = $('nqFrom').value, t = $('nqTo').value;
+  if (f === t) { nstate('Pick two different hours.', 'err'); return; }
+  notifyCmd('QUIET ' + f + ' ' + t, 'QUIET HOURS ' + f.padStart(2, '0') + ':00 - ' + t.padStart(2, '0') + ':00: notifications still show, without sound');
+};
+$('nQuietOff').onclick = () => notifyCmd('QUIET OFF', 'No quiet hours: sounds at any time');
+$('nPopup').onchange = () => notifyCmd('POPUP ' + $('nPopup').value, +$('nPopup').value ? 'A new one shows for ' + $('nPopup').value + ' seconds' : 'No pop-ups: new ones go to the inbox (the clock shows the newest)');
+$('nDos').onclick = () => notifyCmd('PAPER 0', 'DOS colours: light on dark');
+$('nPaper').onclick = () => notifyCmd('PAPER 1', 'PAPER colours: dark on light');
+$('n24').onclick = () => notifyCmd('H12 0', '24-hour clock');
+$('n12').onclick = () => notifyCmd('H12 1', '12-hour clock');
+async function nSetTime(say = nstate) {
+  const tz = $('tz').value.trim() || autoTz;
+  await findNotify(8);
+  await ask('TZ ' + tz, /^(OK|ERR) TZ/);
+  const r = await ask('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
+  if (!/^OK/.test(r)) throw new Error('NOTIFY.EXE refused the time.');
+  say('TIME SET · ' + new Date().toLocaleTimeString('en-GB') + ' · ' + tz + ' (the phone sets it too when it connects)', 'ok');
+}
+$('nTime').onclick = () => { if (!busy) nSetTime().catch(nErr); };
+$('nForget').onclick = () => {
+  if (!confirm('Forget the paired phone? Then on the iPhone: Settings > Bluetooth > RLCD NOTIFY (i) > Forget This Device, and pair again.')) return;
+  notifyCmd('FORGET', 'Forgotten. On the iPhone: Settings > Bluetooth > RLCD NOTIFY (i) > Forget This Device, then pair again.');
 };
 
 // ---------- BACKUP / RESTORE (the whole flash, like /cube/flash/backup.html) ----------
