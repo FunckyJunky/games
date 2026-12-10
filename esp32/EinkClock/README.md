@@ -1,6 +1,6 @@
 # EINK-CLOCK (CLOCK.EXE)
 
-A clock with 34 faces for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
+A clock with 19 faces, all with the weather, for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
 black-and-white e-paper, a dial, MENU and EXIT buttons, USB-C through a CH340K).
 
 **Putting it on:** Chrome or Edge on a computer, **error.blue/eink**: BACK UP THE BOARD once (Elecrow's demo, 8 MB),
@@ -8,26 +8,37 @@ then FLASH CLOCK.EXE. The page sets the time from the computer right after, and 
 
 ## The faces
 
-01 BIG · 02 ERROR-DOS · 03 CLASSIC · 04 ANALOG · 05 BAUHAUS · 06 FLIP · 07 SEGMENT · 08 DOT MATRIX · 09 NIXIE ·
-10 WORDS · 11 LETTER GRID · 12 BINARY · 13 ROMAN · 14 SERIF · 15 POSTER · 16 CALENDAR · 17 PROGRESS · 18 RINGS ·
-19 24 HOUR (sunrise/sunset, moon) · 20 WORLD (four cities) · 21 GEEK · 22 DOTS ·
-23 WEATHER (now: temperature, sky, feels like, wind, today's max/min) · 24 FORECAST (today, tomorrow, the day after) ·
-25 DAY GRAPH (the next 24 hours: temperature line over rain-chance bars) · 26 WEATHER DIAL (an analog clock with the
-next 12 hours' weather at their hours) · 27 DOS WEATHER · 28 BIG + WEATHER
+The time big and clear, with the weather (no date unless DATE is on; the battery bottom or top right):
+01 BIG (the time as big as it gets; under it the sky, the temperature, the weather word, today's max/min) ·
+02 SIDE (the time left, a panel with the sky, the temperature, the word and max/min) · 03 NEXT HOURS (the time, then now,
++3, +6 and +9 hours: sky and temperature) · 04 BLACK BAND (white time on black, the weather below) · 05 STATION (a weather
+station's LCD: segment digits with ghost segments, sky, temperature, max/min) · 06 SERIF (the time in a book face, the
+weather in words: "cloudy, 4°", max/min) · 07 FLIP (flip cards; the last card is the weather) · 08 RAIN (the time, when the
+rain starts or stops in the next 12 hours, and a bar per hour as high as the chance of rain)
 
-Art faces, only the time and the coming hours' weather (no date, no battery):
-29 SKYLINE (each building an hour, as tall as it will be warm; lit windows at night, clouds and rain on the roofs) ·
-30 HORIZON (the next 24 hours as hills, warm is high; sky with clouds, rain, snow, fog, stars, sun or moon above each hour;
-the time cut into the land) · 31 ENSO (a brush circle that starts at the hour hand and runs 11 hours on, thick where
+The weather in detail: 09 WEATHER (now: temperature, sky, feels like, wind, today's max/min) · 10 FORECAST (today,
+tomorrow, the day after) · 11 DAY GRAPH (the next 24 hours: temperature line over rain-chance bars) · 12 WEATHER DIAL (an
+analog clock with the next 12 hours' weather at their hours) · 13 DOS WEATHER
+
+Art faces, only the time and the coming hours' weather (never a date or the battery):
+14 SKYLINE (each building an hour, as tall as it will be warm; lit windows at night, clouds and rain on the roofs) ·
+15 HORIZON (the next 24 hours as hills, warm is high; sky with clouds, rain, snow, fog, stars, sun or moon above each hour;
+the time cut into the land) · 16 ENSO (a brush circle that starts at the hour hand and runs 11 hours on, thick where
 it's warm, drying out at the end; each hour's weather beside it; the weather word and the temperature as a seal) ·
-32 WEATHER TYPE (each digit filled with the weather of its 3 hours: sunburst, starry night, cloud scallops, fog dashes,
-rain lines, snow flakes, zigzag thunder; the temperature under it) · 33 TOPO (a contour map whose mountain is the warm
+17 WEATHER TYPE (each digit filled with the weather of its 3 hours: sunburst, starry night, cloud scallops, fog dashes,
+rain lines, snow flakes, zigzag thunder; the temperature under it) · 18 TOPO (a contour map whose mountain is the warm
 part of the day; rain fills the valleys, snow on the tops; summit and hollow with the warmest and coldest temperature,
-a compass with the wind) · 34 HALFTONE (dots as big as it will be warm, hour by hour; rain rises as strokes up to the
+a compass with the wind) · 19 HALFTONE (dots as big as it will be warm, hour by hour; rain rises as strokes up to the
 rain chance, snow as crosses, clouds as rings; hollow time on top)
 
-Day and month names, WORDS and LETTER GRID come in English, Nederlands and Deutsch. 12/24 hour, paper (black on white) or
-ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every day.
+1.4 dropped the 22 time-only faces of 1.0-1.3 (ERROR-DOS, CLASSIC, ANALOG, BAUHAUS, SEGMENT, DOT MATRIX, NIXIE, WORDS,
+LETTER GRID, BINARY, ROMAN, POSTER, CALENDAR, PROGRESS, RINGS, 24 HOUR, WORLD, GEEK, DOTS, and the old BIG, FLIP, SERIF)
+and BIG + WEATHER; they are in the git history. A face saved by an older version moves to the nearest new one.
+
+**Date:** off by default: no face shows it. DATE in the menu (or `DATE 1`, or SHOW THE DATE on the page) puts it back on
+the faces that have room (01-13). Weather words and day names come in English, Nederlands and Deutsch. 12/24 hour, paper
+(black on white) or ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every
+day.
 
 ## Weather
 
@@ -56,8 +67,9 @@ drift) is in the RTC memory (about 4 KB). Roughly: 0.5 mA asleep (mostly the UAR
 unpowered USB side, a fixed cost of the board) plus about 7 µAh per minute awake: some 20 mAh a day, 6-7 weeks on 1000 mAh.
 Without power saving it used about 25 mA all the time (under 2 days).
 
-On USB power it stays awake (WiFi off), so error.blue/eink can talk to it. POWER SAVE OFF (menu, or `SAVE 0`) keeps it
-awake on battery too. After a restart it stays awake 1 minute (3 minutes when the time isn't set), then sleeps; without the
+On USB power it stays awake (WiFi off), so error.blue/eink can talk to it. **The MENU button switches power save off and
+on** (a note POWER SAVE ON/OFF shows at the bottom; it works from sleep too); so do POWER SAVE in the menu and `SAVE 0|1`.
+Off keeps it awake on battery too. While power save is on, a small **moon** sits in front of the battery icon. After a restart it stays awake 1 minute (3 minutes when the time isn't set), then sleeps; without the
 time it sleeps until a button (and retries WiFi every hour if it has some).
 
 **USB detection:** UART0 RX (GPIO 44) goes through a 2N7002 level shifter to the CH340, whose side is pulled up to VBUS.
@@ -81,12 +93,13 @@ fetches the time every 3 hours. INFO shows the drift.
 | | in the clock | in the menu |
 |---|---|---|
 | dial up / down | previous / next face (its name shows at the bottom until the next minute) | move; while changing: the value |
-| press the dial, MENU | the menu | change (press again = done; SET TIME: hours, then minutes) |
+| press the dial | the menu | change (press again = done; SET TIME: hours, then minutes) |
+| MENU | power save on / off (moon by the battery = on) | power save on / off |
 | EXIT | a clean refresh | back / close |
 | hold EXIT | paper / ink | |
 | hold BOOT | fetch the time now (WiFi; only while awake) | |
 
-Menu: FACE, AUTO CHANGE, HOURS, COLOURS, LANGUAGE, SCREEN (upside down), CLEAN EVERY, SET TIME, SET DATE, WIFI TIME,
+Menu: FACE, AUTO CHANGE, HOURS, DATE (off / shown), COLOURS, LANGUAGE, SCREEN (upside down), CLEAN EVERY, SET TIME, SET DATE, WIFI TIME,
 POWER SAVE, BATTERY (size), SCREEN CHIP, INFO, EXIT. It closes by itself after 30 seconds on battery, 90 on USB.
 
 ## Time
@@ -115,13 +128,13 @@ CS 14; MENU 2, EXIT 1, dial up 6, down 4, press 5, BOOT 0.
 ## USB commands
 
 115200 baud, one per line: `HELLO` (→ `EINK-CLOCK 1.1 chip=SSD1680 valid=1 usb=1`), `TIME <unix>`, `TZ <POSIX rule>`,
-`WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `STYLE 1-22`,
+`WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `STYLE 1-19`,
 `STYLES`, `NEXT`, `PREV`, `AUTO 0|1|5|15|60|1440`, `MODE 12|24`, `DARK 0|1`, `LANG EN|NL|DE`, `FLIP 0|1`,
-`CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`, `LOC <lat> <lon>`, `CITY <1-4> <NAME>|<POSIX rule>` (or `-`),
+`CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`, `LOC <lat> <lon>`, `DATE 0|1` (the date on the faces),
 `PLACE <name>`, `WEATHER` (what it has) / `WEATHER NOW` (go online for time + weather now),
 `BAT 300|500|1000|1500|2000|3000` (battery size) / `BAT FULL` (the estimate starts from full), `SAVE 0|1` (power save),
 `REFRESH`, `SHOT` (the last drawing as hex, 32 bytes x 122 rows, bit 1 = black), `INFO` (with usb, bat, batPct, charging,
-railLow, drift, wakes). Only while it's awake: on USB power it always is.
+railLow, drift, wakes, date). Only while it's awake: on USB power it always is.
 
 ## Files
 

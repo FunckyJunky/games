@@ -5,9 +5,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 PAPER, INK = (232, 230, 223), (30, 30, 32)
 d = sys.argv[1] if len(sys.argv) > 1 else 'out'
-NAMES = ["BIG", "ERROR-DOS", "CLASSIC", "ANALOG", "BAUHAUS", "FLIP", "SEGMENT", "DOT MATRIX", "NIXIE", "WORDS",
-         "LETTER GRID", "BINARY", "ROMAN", "SERIF", "POSTER", "CALENDAR", "PROGRESS", "RINGS", "24 HOUR", "WORLD",
-         "GEEK", "DOTS", "WEATHER", "FORECAST", "DAY GRAPH", "WEATHER DIAL", "DOS WEATHER", "BIG + WEATHER",
+NAMES = ["BIG", "SIDE", "NEXT HOURS", "BLACK BAND", "STATION", "SERIF", "FLIP", "RAIN",
+         "WEATHER", "FORECAST", "DAY GRAPH", "WEATHER DIAL", "DOS WEATHER",
          "SKYLINE", "HORIZON", "ENSO", "WEATHER TYPE", "TOPO", "HALFTONE"]
 
 

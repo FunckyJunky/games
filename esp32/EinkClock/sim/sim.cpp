@@ -1,6 +1,6 @@
 // sim.cpp: draws EinkClock's screens on a PC (same gfx.cpp and faces.cpp as the board) into PBM files.
 //   sim/build.sh    -> sim/out/*.png and sim/out/sheet.png
-// Usage: sim <outdir> [hour min lang h12]
+// Usage: sim <outdir> [hour min lang h12 bat charging]   env: NOWX=1 (no weather), WXCODE, WXSHIFT, DATE=1, SAVE=0
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,17 +43,8 @@ static ClockView view(int hour, int min, int lang, bool h12) {
     w.hCode[i] = codes[(i + (getenv("WXSHIFT") ? atoi(getenv("WXSHIFT")) : 0)) % 24];
     w.hDay[i] = hr >= 8 && hr < 16;
   }
-  v.nCities = 4;
-  const char* names[4] = {"NEW YORK", "LONDON", "TOKYO", "SYDNEY"};
-  const int offs[4] = {-6 * 60, -60, 8 * 60, 10 * 60};
-  for (int i = 0; i < 4; i++) {
-    snprintf(v.city[i].name, sizeof v.city[i].name, "%s", names[i]);
-    int m = hour * 60 + min + offs[i];
-    int dd = 0;
-    if (m < 0) { m += 1440; dd = -1; }
-    if (m >= 1440) { m -= 1440; dd = 1; }
-    v.city[i].hour = m / 60; v.city[i].min = m % 60; v.city[i].dayDiff = dd;
-  }
+  v.date = getenv("DATE") && atoi(getenv("DATE"));
+  v.saving = !getenv("SAVE") || atoi(getenv("SAVE"));
   return v;
 }
 
@@ -74,8 +65,8 @@ int main(int argc, char** argv) {
   }
   {
     ClockView v = view(hour, min, lang, h12);
-    v.note = "04 ANALOG";
-    drawFace(S_ANALOG, v);
+    v.note = "01 BIG";
+    drawFace(S_BIG, v);
     snprintf(path, sizeof path, "%s/tag.pbm", out);
     save(path);
     v.valid = false; v.note = "";
@@ -86,9 +77,9 @@ int main(int argc, char** argv) {
   {
     MenuView m = {};
     m.title = "SETUP";
-    const char* labels[] = {"STYLE", "AUTO CHANGE", "HOURS", "COLOURS", "LANGUAGE", "SCREEN", "CLEAN EVERY", "SET TIME", "SET DATE",
-                            "WIFI SYNC", "SCREEN CHIP", "INFO", "EXIT"};
-    const char* vals[] = {"04 ANALOG", "OFF", "24H", "PAPER", "ENGLISH", "NORMAL", "30 MIN", "17:09", "09.12.2026", "COM 1", "AUTO: SSD1680", "", ""};
+    const char* labels[] = {"FACE", "AUTO CHANGE", "HOURS", "DATE", "COLOURS", "LANGUAGE", "SCREEN", "CLEAN EVERY", "SET TIME",
+                            "SET DATE", "WIFI TIME", "POWER SAVE", "INFO"};
+    const char* vals[] = {"01 BIG", "OFF", "24H", "OFF", "PAPER", "ENGLISH", "NORMAL", "30 MIN", "17:09", "09.12.2026", "", "ON (SLEEPS)", ""};
     m.n = 13;
     for (int i = 0; i < m.n; i++) { m.item[i].label = labels[i]; snprintf(m.item[i].value, 24, "%s", vals[i]); }
     m.sel = 2; m.top = 0; m.editing = false;

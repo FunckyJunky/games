@@ -37,29 +37,22 @@ UPPER = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ' + 'ÄÖÜ'
 FONTS = [
     ('F_HUGE',    'anton',        100, '0', DIGITS, 128),     # BIG
     ('F_FLIP',    'anton',         66, '0', DIGITS, 128),     # FLIP cards
-    ('F_POSTER',  'anton',        136, '0', DIGITS, 128),     # POSTER (bleeds off the screen)
-    ('F_POSTER2', 'archivo',       34, '0', DIGITS, 128),
     ('F_SERIF',   'lora-bold',     64, '0', DIGITS, 128),     # SERIF
-    ('F_NUM56',   'inter-xbold',   56, '0', DIGITS, 128),     # CLASSIC, WORLD
     ('F_NUM40',   'inter-bold',    40, '0', DIGITS + '-', 128),
     ('F_NUM28',   'inter-bold',    28, '0', DIGITS + ' .-/%', 128),
     ('F_TEMP44',  'inter-xbold',   44, '0', DIGITS + '-°', 128),  # weather temperatures
     ('F_TEMP30',  'inter-xbold',   30, '0', DIGITS + '-°', 128),
     ('F_SERIF40', 'lora-bold',     40, '0', DIGITS + '-°', 128),  # ENSO
     ('F_SKY',     'anton',         40, '0', DIGITS, 128),     # SKYLINE
-    ('F_ROMAN',   'lora-bold',     40, 'X', 'IVXLCDM:', 128),  # ROMAN
     ('F_H24',     'inter-black',   24, 'H', FULL, 128),       # headings, WORDS
     ('F_H18',     'inter-xbold',   18, 'H', FULL, 128),
     ('F_B13',     'inter-bold',    13, 'H', FULL, 128),
     ('F_B10',     'inter-bold',    10, 'H', FULL, 128),
     ('F_M8',      'inter-semi',     8, 'H', FULL, 112),       # small text (a bit bolder: e-ink)
     ('F_S6',      'inter-semi',     6, 'H', FULL, 100),       # tiny labels
-    ('F_GRID',    'inter-bold',     9, 'H', UPPER, 112),      # LETTER GRID
     ('F_ITAL15',  'lora-italic',   15, 'H', FULL, 128),       # SERIF, LETTER
     ('F_ITAL11',  'lora-italic',   11, 'H', FULL, 120),
-    ('F_SER13',   'lora-bold',     13, 'H', FULL, 128),
     ('F_MONO9',   'mono',           9, 'H', FULL, 116),       # GEEK
-    ('F_MONO16',  'mono',          16, 'H', FULL, 128),
 ]
 
 

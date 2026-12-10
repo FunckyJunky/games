@@ -70,7 +70,6 @@
   button.face.on { border-color: var(--ink); outline: 3px solid var(--ink); background: #fff; color: var(--ink); }
   .face:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-  .cities { display: grid; grid-template-columns: 1.1fr 1.6fr; gap: 0 8px; }
   .screen { margin-top: 8px; display: inline-block; border: 10px solid #2b2b2b; border-radius: 6px; background: #2b2b2b; }
   .screen canvas { display: block; width: 500px; max-width: 100%; image-rendering: pixelated; }
   ol { padding-left: 22px; margin: 4px 0; } li { margin: 2px 0; }
@@ -126,7 +125,8 @@
   <fieldset id="clockBox" class="progbox" data-prog="clock">
     <legend>4 · CLOCK.EXE</legend>
     <p class="dim" style="margin-top:0">Talks to the clock over the same cable while it runs. On the board itself: turn the dial for the
-      next face, press it for the menu (SET TIME, WIFI, FACE…). EXIT = a clean refresh, hold EXIT = paper / ink.</p>
+      next face, press it for the menu (SET TIME, WIFI, FACE, DATE…). MENU = power save on / off (a moon by the battery = on).
+      EXIT = a clean refresh, hold EXIT = paper / ink.</p>
 
     <h3>TIME</h3>
     <div class="now" id="now">--:--:--</div>
@@ -155,7 +155,11 @@
       <button class="ghost" data-lang="EN">ENGLISH</button><button class="ghost" data-lang="NL">NEDERLANDS</button><button class="ghost" data-lang="DE">DEUTSCH</button>
       <button class="ghost" id="flip0">NORMAL</button><button class="ghost" id="flip1">UPSIDE DOWN</button>
     </div>
-    <p class="dim">The language is for the day and month names and the WORDS and LETTER GRID faces.</p>
+    <div class="row">
+      <button class="ghost" id="date0">NO DATE</button><button class="ghost" id="date1">SHOW THE DATE</button>
+    </div>
+    <p class="dim">No date is the standard: the faces show only the time and the weather. SHOW THE DATE puts it back on the faces
+      that have room for it (the art faces never show it). The language is for the weather words and the day names.</p>
 
     <h3>WIFI <span class="dim">(optional)</span></h3>
     <p class="dim" style="margin-top:2px">With WiFi the clock goes online when it starts and then once every 3 hours, for a few seconds:
@@ -167,7 +171,7 @@
     <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
     <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">TIME + WEATHER NOW</button></div>
 
-    <h3>PLACE <span class="dim">(the weather faces 23-34, and sunrise on 24 HOUR)</span></h3>
+    <h3>PLACE <span class="dim">(where the weather is for)</span></h3>
     <label class="dim" for="place">NAME ON THE SCREEN</label>
     <input type="text" id="place" maxlength="24" value="BRÜCK/LEHNIN" autocomplete="off" spellcheck="false">
     <div class="grid2">
@@ -177,15 +181,12 @@
     <p class="dim">Set to between Brück and Kloster Lehnin. The weather comes from Open-Meteo (free, no account).</p>
     <div class="row"><button class="ghost" id="geo">USE WHERE THIS COMPUTER IS</button><button id="loc">SEND PLACE</button></div>
 
-    <h3>WORLD <span class="dim">(the WORLD face's four cities)</span></h3>
-    <div class="cities" id="cities"></div>
-    <div class="row"><button id="sendCities">SEND CITIES</button></div>
-
     <h3>POWER &amp; BATTERY</h3>
     <p class="dim" style="margin-top:2px">On battery the clock sleeps (WiFi and processor off) and only wakes to change the screen once a
       minute, or when you press a button. On USB power it stays awake, so this page can talk to it. The board has no wire to measure
       the battery, so its level is an estimate from charging time and use, for the battery size below. It drops to LOW for real
-      when the supply starts to sag. The lightning bolt = on USB, charging.</p>
+      when the supply starts to sag. The lightning bolt = on USB, charging. The moon = power save is on; the MENU button on the board
+      switches it too.</p>
     <div class="row">
       <button class="ghost" id="save1">POWER SAVE ON</button><button class="ghost" id="save0">ALWAYS AWAKE</button>
     </div>
@@ -222,8 +223,8 @@
     <div class="row"><button class="ghost" id="mon">SERIAL LOG</button><button class="ghost" id="clr">CLEAR</button></div>
     <div id="log"></div>
     <div class="cmd" style="margin-top:6px"><input type="text" id="cmd" placeholder="COMMAND, e.g. INFO" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="send">SEND</button></div>
-    <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE 1-22, STYLES, NEXT, PREV, AUTO, MODE 12/24, DARK 0/1,
-      LANG EN/NL/DE, FLIP 0/1, CLEAN, CHIP, LOC, PLACE, WEATHER (NOW), CITY, BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
+    <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE 1-19, STYLES, NEXT, PREV, AUTO, MODE 12/24, DARK 0/1,
+      LANG EN/NL/DE, FLIP 0/1, DATE 0/1, CLEAN, CHIP, LOC, PLACE, WEATHER (NOW), BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
   </fieldset>
 </main>
 
@@ -237,9 +238,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FILTERS = [{ usbVendorId: 0x1a86 }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x303a }, { usbVendorId: 0x0403 }];
 const VIDS = FILTERS.map(f => f.usbVendorId);
 const BAUD = 460800;   // the CH340 is happy with this; 921600 sometimes isn't
-const FACES = ['BIG', 'ERROR-DOS', 'CLASSIC', 'ANALOG', 'BAUHAUS', 'FLIP', 'SEGMENT', 'DOT MATRIX', 'NIXIE', 'WORDS', 'LETTER GRID',
-  'BINARY', 'ROMAN', 'SERIF', 'POSTER', 'CALENDAR', 'PROGRESS', 'RINGS', '24 HOUR', 'WORLD', 'GEEK', 'DOTS',
-  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER', 'BIG + WEATHER',
+const FACES = ['BIG', 'SIDE', 'NEXT HOURS', 'BLACK BAND', 'STATION', 'SERIF', 'FLIP', 'RAIN',
+  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER',
   'SKYLINE', 'HORIZON', 'ENSO', 'WEATHER TYPE', 'TOPO', 'HALFTONE'];
 let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
 const listeners = new Set();
@@ -272,17 +272,6 @@ const ZONES = {
   'Asia/Tokyo': 'JST-9', 'Asia/Seoul': 'KST-9', 'Asia/Shanghai': 'CST-8', 'Asia/Hong_Kong': 'HKT-8', 'Asia/Singapore': '<+08>-8',
   'Asia/Kolkata': 'IST-5:30', 'Asia/Dubai': '<+04>-4', 'UTC': 'UTC0', 'Etc/UTC': 'UTC0',
 };
-// for the WORLD face: a city name for each zone
-const CITY_ZONES = [
-  ['NEW YORK', 'America/New_York'], ['CHICAGO', 'America/Chicago'], ['DENVER', 'America/Denver'], ['LOS ANGELES', 'America/Los_Angeles'],
-  ['HONOLULU', 'Pacific/Honolulu'], ['TORONTO', 'America/Toronto'], ['LONDON', 'Europe/London'], ['DUBLIN', 'Europe/Dublin'],
-  ['LISBON', 'Europe/Lisbon'], ['AMSTERDAM', 'Europe/Amsterdam'], ['BERLIN', 'Europe/Berlin'], ['PARIS', 'Europe/Paris'],
-  ['WARSAW', 'Europe/Warsaw'], ['KYIV', 'Europe/Kyiv'], ['HELSINKI', 'Europe/Helsinki'], ['ATHENS', 'Europe/Athens'],
-  ['ISTANBUL', 'Europe/Istanbul'], ['MOSCOW', 'Europe/Moscow'], ['DUBAI', 'Asia/Dubai'], ['DELHI', 'Asia/Kolkata'],
-  ['SINGAPORE', 'Asia/Singapore'], ['HONG KONG', 'Asia/Hong_Kong'], ['SHANGHAI', 'Asia/Shanghai'], ['SEOUL', 'Asia/Seoul'],
-  ['TOKYO', 'Asia/Tokyo'], ['PERTH', 'Australia/Perth'], ['ADELAIDE', 'Australia/Adelaide'], ['BRISBANE', 'Australia/Brisbane'],
-  ['SYDNEY', 'Australia/Sydney'], ['AUCKLAND', 'Pacific/Auckland'], ['UTC', 'UTC'],
-];
 const browserZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } })();
 function fixedZone() {   // no rule known: the offset right now, without summer time
   const off = -new Date().getTimezoneOffset(), a = Math.abs(off), h = Math.floor(a / 60), m = a % 60;
@@ -590,6 +579,8 @@ $('paper').onclick = () => clockCmd('DARK 0', 'PAPER: black on white');
 $('ink').onclick = () => clockCmd('DARK 1', 'INK: white on black');
 $('flip0').onclick = () => clockCmd('FLIP 0', 'The picture the normal way up');
 $('flip1').onclick = () => clockCmd('FLIP 1', 'The picture upside down');
+$('date0').onclick = () => clockCmd('DATE 0', 'NO DATE: only the time and the weather', /^(OK|ERR) DATE/);
+$('date1').onclick = () => clockCmd('DATE 1', 'THE DATE is back on the faces that have room for it', /^(OK|ERR) DATE/);
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => clockCmd('LANG ' + b.dataset.lang, 'LANGUAGE: ' + b.textContent, /^(OK|ERR) LANG/);
 
 // ---------- WiFi ----------
@@ -651,40 +642,6 @@ $('loc').onclick = () => {
   })();
 };
 
-// ---------- world ----------
-const DEFAULT_CITIES = ['NEW YORK', 'LONDON', 'TOKYO', 'SYDNEY'];
-let savedCities = DEFAULT_CITIES;
-try { savedCities = JSON.parse(localStorage.getItem('einkCities') || 'null') || DEFAULT_CITIES; } catch (_) {}
-for (let i = 0; i < 4; i++) {
-  const sel = document.createElement('select');
-  sel.id = 'cz' + i;
-  sel.innerHTML = '<option value="">(none)</option>' + CITY_ZONES.map(([n, z]) => `<option value="${z}">${n} · ${z}</option>`).join('');
-  const pre = CITY_ZONES.find(c => c[0] === (savedCities[i] || '').split('|')[0]);
-  const name = document.createElement('input');
-  name.type = 'text'; name.id = 'cn' + i; name.maxLength = 13; name.placeholder = 'NAME ' + (i + 1);
-  name.value = (savedCities[i] || '').split('|')[0];
-  if (pre) sel.value = pre[1];
-  sel.onchange = () => { const c = CITY_ZONES.find(c => c[1] === sel.value); if (c) name.value = c[0]; };
-  $('cities').append(name, sel);
-}
-$('sendCities').onclick = async () => {
-  if (busy) return;
-  try {
-    await findClock(4);
-    const keep = [];
-    for (let i = 0; i < 4; i++) {
-      const z = $('cz' + i).value, n = $('cn' + i).value.trim().toUpperCase().replace(/\|/g, ' ').slice(0, 13);
-      const rule = ZONES[z];
-      const line = z && n && rule ? 'CITY ' + (i + 1) + ' ' + n + '|' + rule : 'CITY ' + (i + 1) + ' -';
-      const r = await ask(line, /^(OK|ERR) CITY/);
-      if (!/^OK/.test(r)) throw new Error('The clock said: ' + r);
-      keep.push(z && n ? n + '|' + z : '');
-    }
-    localStorage.setItem('einkCities', JSON.stringify(keep));
-    cstate('Cities sent: the WORLD face (20) shows them.', 'ok');
-  } catch (e) { cstate(/no answer/.test(e.message) ? noClock : portError(e), 'err'); }
-};
-
 // ---------- screen ----------
 $('refresh').onclick = () => clockCmd('REFRESH', 'A clean refresh: the screen flashes once.', /^(OK|ERR) REFRESH/);
 $('clean').onchange = () => clockCmd('CLEAN ' + $('clean').value, r => 'Clean refresh every ' + r.replace(/^OK CLEAN /, '') + ' minutes', /^(OK|ERR) CLEAN/);
@@ -718,7 +675,8 @@ $('info').onclick = async () => {
   const g = k => (r.match(new RegExp('\\b' + k + '=(\\S+)')) || [])[1];
   cstate('CLOCK.EXE v' + g('v') + ' · screen chip ' + g('chip') + (g('auto') === '1' ? ' (found by itself)' : ' (set by hand)') +
     ' · time ' + (g('valid') === '1' ? 'from ' + g('src') : 'NOT SET') + ' · WiFi ' + (g('wifi') === '-' ? 'not set' : g('wifi')) +
-    ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + ' · last screen update ' + g('ms') + ' ms' +
+    ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + (g('date') ? ' · date ' + (g('date') === '1' ? 'shown' : 'off') : '') +
+    ' · last screen update ' + g('ms') + ' ms' +
     (g('bat') ? ' · battery ' + g('bat') + ' ~' + g('batPct') + '% of ' + g('batCap') + ' mAh' + (g('charging') === '1' ? ', charging' : '') +
       (g('railLow') === '1' ? ', SUPPLY LOW' : '') + ' · power ' + (g('usb') === '1' ? 'USB' : 'battery') + (g('save') === '1' ? ', saving' : ', always awake') +
       ' · timer drift ' + g('drift') + ' ppm, corrected' : '') +

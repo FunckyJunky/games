@@ -38,6 +38,8 @@ if meta.get('faces'):
         shutil.copy(p, os.path.join(fd, f'{i + 1:02d}.png'))
         im = Image.open(p).convert('RGB')
         frames.append(im.resize((im.width * 2, im.height * 2), Image.NEAREST).convert('P', palette=Image.ADAPTIVE, colors=4))
+    for old in glob.glob(os.path.join(fd, '[0-9][0-9].png')):  # pictures of faces the program no longer has
+        if int(os.path.basename(old)[:2]) > len(shots): os.remove(old)
     frames[0].save(os.path.join(F, 'screen.gif'), save_all=True, append_images=frames[1:], duration=1400, loop=0, optimize=True)
     entry['shot'] = f'programs/{pid}/screen.gif'
     entry['faces'] = len(shots)
