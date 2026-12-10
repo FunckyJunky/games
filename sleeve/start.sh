@@ -7,7 +7,8 @@ if [ ! -x venv/bin/python ]; then
   venv/bin/python -m pip install --disable-pip-version-check -q --upgrade pip
   venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt || exit 1
 else
-  echo "Checking for yt-dlp updates..."
+  echo "Checking for updates..."
+  venv/bin/python -m pip install --disable-pip-version-check -q -r requirements.txt
   venv/bin/python -m pip install --disable-pip-version-check -q -U "yt-dlp[default]"
 fi
 exec venv/bin/python server.py "$@"

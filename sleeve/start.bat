@@ -27,9 +27,10 @@ if not exist "venv\Scripts\python.exe" (
   "venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
   if errorlevel 1 ( echo  Installing packages failed. Check your internet connection and try again. & pause & exit /b 1 )
 ) else (
-  echo  Checking for yt-dlp updates...
+  echo  Checking for updates...
+  "venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt
   "venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -U "yt-dlp[default]"
 )
 
-"venv\Scripts\python.exe" server.py
+"venv\Scripts\python.exe" server.py %*
 pause
