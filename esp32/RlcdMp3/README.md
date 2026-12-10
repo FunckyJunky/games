@@ -38,6 +38,13 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   map made once per size (each pixel's angle 0..65535 and what part of the hub it is), so a frame is a subtraction and a
   compare per pixel; the window with the tape packs is kept with the background and drawn again only as the packs
   change. The CASSETTE view takes about a tenth of the time it did (on a PC: 0.6 ms -> 0.06 ms), so its frames are even.
+- Volume (1.7): 0..100 = -40 dB .. 0 dB (was -30 dB), so low numbers are really quiet; INFO also says h12.
+- The remote app (1.7): **error.blue/rlcd/mp3** (public/rlcd/mp3/index.html), made for a phone: PLAYING (cassette,
+  seek, play/pause, volume, shuffle / repeat, the screen's view, light or dark), SONGS (search, tap to play, ⋯ = wake me
+  with it / rename / delete, + ADD uploads), ALARMS (the time, on/off, days, the song from a picker, volume with HEAR IT,
+  how fast it gets louder, snooze; a new one starts at the music's volume; RINGING with STOP / SNOOZE), BOARD (link code,
+  USB, the board's WiFi over USB, set the time, 12/24 h, what the board says about itself). Over WiFi through the RLCD
+  LINK, or USB (Web Serial); the same command lines as here.
 - Alarm clock (1.5, alarms.cpp): up to 4 alarms kept on the board (NVS "mp3al": time, days (0 = once: off after it
   rang), song path, volume, fade-in, snooze minutes), set on error.blue/rlcd's MP3.EXE box (over WiFi or USB):
   `ALARMS` (`ALARM n|on|minutes|days|vol|fade|snooze|path` ... `END ALARMS <count> IDLE | RING n | SNOOZE n <s>`),

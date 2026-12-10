@@ -87,9 +87,9 @@ static bool shuf = false;
 static Repeat rep = REP_ALL;
 static int hist[32], nHist = 0;       // songs played before (for BACK in shuffle)
 
-static int32_t gainOf(int v) {        // as RADIO.EXE: -30 dB .. 0 dB, 0 = off
+static int32_t gainOf(int v) {        // -40 dB .. 0 dB (1.7; was -30): the low numbers are really quiet, 0 = off
   if (v <= 0) return 0;
-  return (int32_t)(32768.0f * powf(10.0f, (-30.0f + 0.3f * v) / 20.0f));
+  return (int32_t)(32768.0f * powf(10.0f, (-40.0f + 0.4f * v) / 20.0f));
 }
 
 // ---------------------------------------------------------------- the analysis

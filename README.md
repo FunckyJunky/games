@@ -238,6 +238,8 @@ public/                 the website
   radar/                Friend Radar (error.blue/radar): show a QR code, a friend scans it and sees you live on a radar;
                         accept them to see them back. Room friend-radar/<CODE>, positions end-to-end encrypted with the key
                         in the link's #part
+  rlcd/mp3/             MP3.EXE's remote (error.blue/rlcd/mp3): songs, play, upload, alarms, made for a phone, over the
+                        RLCD link (WiFi) or USB; see esp32/RlcdMp3/README.md.
   rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
                         screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
                         program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), MUSIC.EXE

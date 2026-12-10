@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1b1d1d">
+<title>MP3.EXE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%272%27 fill=%27%231b1d1d%27/%3E%3Crect x=%271.5%27 y=%274%27 width=%2713%27 height=%278%27 rx=%271%27 fill=%27none%27 stroke=%27%23cfd0c6%27/%3E%3Ccircle cx=%275%27 cy=%278%27 r=%271.6%27 fill=%27%23cfd0c6%27/%3E%3Ccircle cx=%2711%27 cy=%278%27 r=%271.6%27 fill=%27%23cfd0c6%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<!--
+  MP3.EXE (error.blue/rlcd/mp3): the remote for the RLCD board's MP3 player and alarm clock (esp32/RlcdMp3).
+  Over WiFi through error.blue's RLCD LINK (src/rlcd_link.js, the board's LINK CODE; works on a phone, anywhere), or over
+  USB with Web Serial (Chrome / Edge on a computer). The same command lines either way (see RlcdMp3.ino): NOW, LIST,
+  PLAY, TOGGLE, NEXT, PREV, SEEK, VOL, VIEW, PAPER, SHUFFLE, REPEAT, H12, RESCAN, TZ, TIME, INFO, DEL, REN, ALARMS, ALARM,
+  WIFI, SCAN, NET, CODE; uploads as "MP3U" pieces (WiFi only). The board's news: NOW ..., LIST CHANGED ..., ALARM ....
+-->
+<style>
+  :root { --bg: #1b1d1d; --card: #232626; --card2: #2b2e2d; --line: #5d605a; --ink: #cfd0c6; --hi: #f4f4ea; --dim: #8c8e86;
+    --err: #ff8a7a; --ok: #d8f0c0; --nav: 64px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 12px); }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--bg);
+    padding: calc(6px + env(safe-area-inset-top)) 14px 6px; font-size: 24px; }
+  .top b { font-weight: normal; letter-spacing: .04em; }
+  .top .conn { margin-left: auto; font-size: 20px; }
+  main { max-width: 640px; margin: 0 auto; padding: 8px 14px; }
+  h2 { font-weight: normal; font-size: 22px; color: var(--dim); margin: 18px 0 6px; letter-spacing: .06em; }
+  .card { background: var(--card); border: 2px solid var(--line); padding: 12px; margin: 10px 0; }
+  button { font: inherit; font-size: 22px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); padding: 8px 14px;
+    min-height: 46px; cursor: pointer; border-radius: 0; touch-action: manipulation; }
+  button:active { background: var(--line); }
+  button.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button.on { background: var(--hi); color: var(--bg); border-color: var(--hi); }
+  button.red { color: var(--err); border-color: var(--err); background: transparent; }
+  button:disabled { opacity: .4; }
+  button.wide { width: 100%; }
+  input[type=text], input[type=password], input[type=search] { font: inherit; font-size: 22px; width: 100%; background: #111; color: var(--hi);
+    border: 2px solid var(--line); padding: 8px 10px; border-radius: 0; }
+  input[type=range] { width: 100%; accent-color: var(--hi); height: 34px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .row > .grow { flex: 1; min-width: 0; }
+  .dim { color: var(--dim); }
+  .small { font-size: 18px; }
+  .ok { color: var(--ok); } .err { color: var(--err); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { padding: 6px 10px; min-height: 42px; }
+  [hidden] { display: none !important; }
+  /* the bottom tabs */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #111; border-top: 2px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { border: 0; background: transparent; height: var(--nav); font-size: 20px; color: var(--dim); display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
+  nav.tabs button svg { width: 26px; height: 26px; }
+  nav.tabs button.sel { color: var(--hi); background: var(--card2); }
+  nav.tabs .badge { position: absolute; top: 6px; right: 22%; width: 12px; height: 12px; border-radius: 6px; background: var(--err); }
+  /* NOW */
+  .deck { text-align: center; }
+  .deck svg.cas { width: 100%; max-width: 380px; display: block; margin: 4px auto 6px; }
+  .reel { transform-box: fill-box; transform-origin: center; }
+  .playing .reel { animation: spin 2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ti { font-size: 32px; color: var(--hi); line-height: 1.05; word-break: break-word; margin-top: 4px; }
+  .ar { color: var(--dim); font-size: 22px; margin-top: 2px; }
+  .times { display: flex; justify-content: space-between; color: var(--dim); font-size: 20px; margin-top: -6px; }
+  .transport { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 6px 0 8px; }
+  .transport button { width: 68px; height: 68px; border-radius: 34px; padding: 0; display: grid; place-items: center; }
+  .transport button.big { width: 88px; height: 88px; border-radius: 44px; background: var(--ink); border-color: var(--ink); }
+  .transport svg { width: 30px; height: 30px; fill: var(--ink); }
+  .transport .big svg { width: 38px; height: 38px; fill: var(--bg); }
+  .vol { display: flex; align-items: center; gap: 8px; }
+  .vol button { width: 46px; padding: 0; white-space: nowrap; flex: none; }
+  .vol b { width: 2.2em; text-align: right; font-weight: normal; color: var(--hi); }
+  .mini { display: block; width: 100%; text-align: left; margin-top: 10px; }
+  .views { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .views button { padding: 6px 2px; font-size: 17px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; }
+  .views svg { width: 34px; height: 26px; }
+  /* SONGS */
+  .bar2 { display: flex; gap: 8px; position: sticky; top: 44px; z-index: 3; background: var(--bg); padding: 6px 0; }
+  .srow { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px dashed #3d403c; cursor: pointer; }
+  .srow .nm { flex: 1; min-width: 0; }
+  .srow .nm div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow .nm .f { color: var(--hi); }
+  .srow .nm .d { color: var(--dim); font-size: 17px; }
+  .srow.cur .nm .f::before { content: '\25BA  '; }
+  .srow button { min-height: 40px; padding: 2px 12px; flex: none; }
+  .upq { display: flex; align-items: center; gap: 8px; font-size: 18px; margin: 4px 0; }
+  .upq .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pbar { height: 10px; background: #111; border: 1px solid var(--line); width: 110px; flex: none; }
+  .pbar i { display: block; height: 100%; background: var(--ink); width: 0; }
+  /* ALARMS */
+  .ring { background: var(--hi); color: var(--bg); padding: 12px; margin: 10px 0; text-align: center; animation: blink 1s steps(2) infinite; }
+  .ring .t { font-size: 30px; }
+  .ring button { background: var(--bg); color: var(--hi); border-color: var(--bg); font-size: 26px; min-width: 40%; }
+  @keyframes blink { 50% { background: var(--ink); } }
+  .alc.off { opacity: .6; }
+  .alc .head { display: flex; align-items: center; gap: 10px; }
+  .alc input[type=time] { font: inherit; font-size: clamp(30px, 10vw, 46px); background: transparent; color: var(--hi); border: 0; padding: 0; width: 100%; min-width: 0; flex: 1;
+    color-scheme: dark; }
+  .switch { width: 74px; height: 40px; border-radius: 20px; padding: 0; position: relative; border: 2px solid var(--line); background: #111; flex: none; min-height: 0; }
+  .switch i { position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 14px; background: var(--dim); transition: left .15s; }
+  .switch.on { background: var(--ink); border-color: var(--ink); }
+  .switch.on i { left: 38px; background: var(--bg); }
+  .alc .days button { width: calc((100% - 36px) / 7); padding: 6px 0; }
+  .alc .songbtn { width: 100%; text-align: left; display: flex; gap: 8px; align-items: center; }
+  .alc .songbtn span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
+  .lbl { color: var(--dim); font-size: 18px; margin-top: 10px; }
+  /* sheets (a song's actions, choosing a song) */
+  .sheetbg { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 8; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--card); border-top: 4px double var(--ink); width: 100%; max-width: 640px; max-height: 86vh; overflow: auto;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .sheet h3 { font-weight: normal; color: var(--hi); margin: 0 0 8px; font-size: 26px; word-break: break-word; }
+  .sheet .list { max-height: 54vh; overflow: auto; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--nav) + 20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9;
+    background: var(--hi); color: var(--bg); padding: 8px 16px; font-size: 22px; max-width: 90vw; text-align: center; }
+  .linkcard .now { font-size: 26px; color: var(--hi); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 20px; }
+  .kv span:nth-child(odd) { color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="top"><b>&#9636; MP3.EXE</b><span class="conn" id="conn">&#9675; NOT CONNECTED</span></div>
+<main>
+  <!-- ======================== NOW PLAYING ======================== -->
+  <section id="vNow">
+    <div class="card linkcard" id="needLink" hidden>
+      <div class="now">CONNECT TO YOUR BOARD</div>
+      <p class="dim small">Type the <b>LINK CODE</b> (6 letters: on the board's start screen, and on error.blue/rlcd after SEND WIFI).
+        The board must have MP3.EXE 1.2 or newer and be on WiFi.</p>
+      <div class="row"><input type="text" id="lcIn" class="grow" maxlength="6" placeholder="LINK CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;flex:1"><button class="pri" id="lcGo">LINK</button></div>
+      <div class="row" id="usbRow1"><button id="usbGo1" class="wide">OR CONNECT WITH USB (THIS COMPUTER)</button></div>
+      <p class="dim small" id="lcMsg"></p>
+    </div>
+    <div class="deck card" id="deck">
+      <svg class="cas" viewBox="0 0 200 128" aria-hidden="true">
+        <rect x="2" y="2" width="196" height="124" rx="8" fill="#2b2e2d" stroke="#8c8e86" stroke-width="2"/>
+        <rect x="14" y="10" width="172" height="78" fill="#cfd0c6"/>
+        <rect x="14" y="68" width="172" height="10" fill="#5d605a"/>
+        <rect x="44" y="40" width="112" height="34" rx="6" fill="#111"/>
+        <g class="reel"><circle cx="70" cy="57" r="16" fill="#cfd0c6"/><circle cx="70" cy="57" r="5" fill="#111"/>
+          <path d="M70 43 v6 M70 65 v6 M56 57 h6 M78 57 h6" stroke="#111" stroke-width="4"/></g>
+        <g class="reel"><circle cx="130" cy="57" r="16" fill="#cfd0c6"/><circle cx="130" cy="57" r="5" fill="#111"/>
+          <path d="M130 43 v6 M130 65 v6 M116 57 h6 M138 57 h6" stroke="#111" stroke-width="4"/></g>
+        <path d="M54 126 l8 -22 h76 l8 22" fill="#232626" stroke="#8c8e86" stroke-width="2"/>
+        <text x="100" y="30" text-anchor="middle" font-family="VT323, monospace" font-size="16" fill="#1b1d1d" id="casLbl">MP3.EXE</text>
+      </svg>
+      <div class="ti" id="nTi">&mdash;</div>
+      <div class="ar" id="nAr"></div>
+      <input type="range" id="nSeek" min="0" max="1000" value="0" aria-label="where in the song">
+      <div class="times"><span id="nEl">0:00</span><span id="nDu">0:00</span></div>
+      <div class="transport">
+        <button id="bPrev" aria-label="back"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="bPlay" class="big" aria-label="play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button>
+        <button id="bNext" aria-label="next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="vol"><button id="vDn" aria-label="quieter">&minus;</button><input type="range" id="nVol" min="0" max="100" step="5" value="60" aria-label="volume"><button id="vUp" aria-label="louder">+</button><b id="nVolV">60</b></div>
+      <div class="row" style="justify-content:center"><button id="bShuf">SHUFFLE: OFF</button><button id="bRep">REPEAT: ALL</button></div>
+    </div>
+    <button class="mini" id="nAlarm" hidden></button>
+    <h2>ON THE BOARD'S SCREEN</h2>
+    <div class="views" id="views"></div>
+    <div class="row"><button id="bDos" class="grow">LIGHT ON DARK</button><button id="bPaper" class="grow">DARK ON LIGHT</button></div>
+  </section>
+
+  <!-- ======================== SONGS ======================== -->
+  <section id="vSongs" hidden>
+    <div class="bar2"><input type="search" id="sFind" placeholder="SEARCH SONGS AND FOLDERS" autocomplete="off" spellcheck="false"><button class="pri" id="sUp">+ ADD</button></div>
+    <div class="dim small" id="sCard"></div>
+    <div id="sQueue"></div>
+    <div id="sList"></div>
+    <div class="row"><button id="sMore" class="wide" hidden>SHOW MORE</button></div>
+    <div class="row"><button id="sRescan" class="wide">READ THE CARD AGAIN</button></div>
+    <p class="dim small">Tap a song to play it, &#8943; for more (wake up with it, rename, delete). + ADD sends MP3s from this phone
+      or computer into the card's MUSIC folder over WiFi; a song with the same name is replaced.</p>
+    <input type="file" id="sFile" accept=".mp3,audio/mpeg" multiple hidden>
+  </section>
+
+  <!-- ======================== ALARMS ======================== -->
+  <section id="vAlarms" hidden>
+    <div class="ring" id="aRing" hidden><div class="t" id="aRingT">ALARM</div>
+      <div class="row" style="justify-content:center"><button id="aStop">STOP</button><button id="aSnz">SNOOZE</button></div></div>
+    <div class="dim" id="aNext"></div>
+    <div id="aList"></div>
+    <button class="pri wide" id="aAdd">+ NEW ALARM</button>
+    <p class="dim small">The board keeps its alarms itself, also when this page is closed, and wakes you with the song you choose,
+      getting louder over the time you set. On the board: <b>BOOT</b> = snooze, <b>KEY</b> = stop. It stops by itself after 10
+      minutes. It takes the time from the internet when it is on WiFi.</p>
+  </section>
+
+  <!-- ======================== BOARD ======================== -->
+  <section id="vBoard" hidden>
+    <h2>CONNECTION</h2>
+    <div class="card">
+      <div id="bdConn" class="now">&mdash;</div>
+      <div class="row"><input type="text" id="bdCode" maxlength="6" placeholder="LINK CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;flex:1"><button class="pri" id="bdLink">LINK</button><button class="red" id="bdForget">FORGET</button></div>
+      <div class="row" id="usbRow2"><button id="usbGo2" class="wide">CONNECT WITH USB</button></div>
+    </div>
+    <div id="wifiCard"><h2>THE BOARD'S WIFI <span class="small">(over USB)</span></h2>
+    <div class="card">
+      <div class="row"><button id="wScan" class="wide">LOOK FOR NETWORKS</button></div>
+      <div class="chips" id="wNets"></div>
+      <input type="text" id="wSsid" placeholder="WIFI NAME (2.4 GHZ)" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">
+      <input type="password" id="wPass" placeholder="PASSWORD" autocomplete="off" style="margin-top:8px">
+      <div class="row"><button class="pri wide" id="wSend">SEND WIFI TO THE BOARD</button></div>
+      <p class="dim small" id="wMsg">Plug the board into this computer with USB, CONNECT WITH USB above, then send its WiFi once.</p>
+    </div></div>
+    <h2>CLOCK</h2>
+    <div class="card">
+      <div class="row"><button class="pri wide" id="cSet">SET THE BOARD'S TIME FROM HERE</button></div>
+      <div class="row"><button id="c24" class="grow">24 HOURS</button><button id="c12" class="grow">12 HOURS (AM/PM)</button></div>
+      <p class="dim small" id="cZone"></p>
+    </div>
+    <h2>ABOUT THE BOARD</h2>
+    <div class="card"><div class="kv" id="bdInfo"><span>&mdash;</span><span></span></div>
+      <div class="row"><button id="bdInfoB" class="wide">READ IT AGAIN</button></div></div>
+    <div class="row"><a href="/rlcd/?p=mp3" style="width:100%"><button class="wide">UPDATE MP3.EXE (FLASHER) &rsaquo;</button></a></div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="vNow" class="sel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>PLAYING</button>
+  <button data-v="vSongs"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>SONGS</button>
+  <button data-v="vAlarms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M5 4 2 7M19 4l3 3"/></svg>ALARMS<i class="badge" id="tabBadge" hidden></i></button>
+  <button data-v="vBoard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14"/><path d="M7 9h10M7 13h6"/></svg>BOARD</button>
+</nav>
+<div id="sheetHost"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (_) { return d; } },
+  set(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* private mode */ } } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let toastT = 0;
+function toast(s) { const t = $('toast'); t.textContent = s; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
+const fmt = (s) => { s = Math.max(0, Math.floor(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hm = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+const baseName = (p) => (p ? String(p).split('/').pop().replace(/\.mp3$/i, '') : '');
+const dirName = (p) => { const a = String(p || '').split('/').filter(Boolean); a.pop(); return a.join('/'); };
+
+// ---------- time zone: a POSIX rule for the board, from this device's zone ----------
+const CET = 'CET-1CEST,M3.5.0,M10.5.0/3', EET = 'EET-2EEST,M3.5.0/3,M10.5.0/4', GB = 'GMT0BST,M3.5.0/1,M10.5.0';
+const US = { E: 'EST5EDT,M3.2.0,M11.1.0', C: 'CST6CDT,M3.2.0,M11.1.0', M: 'MST7MDT,M3.2.0,M11.1.0', P: 'PST8PDT,M3.2.0,M11.1.0' };
+const ZONES = {
+  'Europe/Amsterdam': CET, 'Europe/Berlin': CET, 'Europe/Brussels': CET, 'Europe/Paris': CET, 'Europe/Madrid': CET, 'Europe/Rome': CET,
+  'Europe/Vienna': CET, 'Europe/Zurich': CET, 'Europe/Stockholm': CET, 'Europe/Oslo': CET, 'Europe/Copenhagen': CET, 'Europe/Warsaw': CET,
+  'Europe/Prague': CET, 'Europe/Budapest': CET, 'Europe/Belgrade': CET, 'Europe/Luxembourg': CET, 'Europe/Bratislava': CET,
+  'Europe/Ljubljana': CET, 'Europe/Zagreb': CET, 'Europe/Monaco': CET, 'Europe/Malta': CET, 'Europe/Andorra': CET, 'Europe/Tirane': CET,
+  'Europe/Kyiv': EET, 'Europe/Kiev': EET, 'Europe/Helsinki': EET, 'Europe/Athens': EET, 'Europe/Bucharest': EET, 'Europe/Sofia': EET,
+  'Europe/Riga': EET, 'Europe/Tallinn': EET, 'Europe/Vilnius': EET, 'Europe/Chisinau': 'EET-2EEST,M3.5.0,M10.5.0/3',
+  'Europe/London': GB, 'Europe/Dublin': 'GMT0IST,M3.5.0/1,M10.5.0', 'Europe/Lisbon': 'WET0WEST,M3.5.0/1,M10.5.0',
+  'Atlantic/Canary': 'WET0WEST,M3.5.0/1,M10.5.0', 'Europe/Moscow': 'MSK-3', 'Europe/Istanbul': '<+03>-3', 'Europe/Minsk': '<+03>-3',
+  'America/New_York': US.E, 'America/Toronto': US.E, 'America/Detroit': US.E, 'America/Chicago': US.C, 'America/Winnipeg': US.C,
+  'America/Denver': US.M, 'America/Edmonton': US.M, 'America/Phoenix': 'MST7', 'America/Los_Angeles': US.P, 'America/Vancouver': US.P,
+  'America/Anchorage': 'AKST9AKDT,M3.2.0,M11.1.0', 'Pacific/Honolulu': 'HST10', 'America/Halifax': 'AST4ADT,M3.2.0,M11.1.0',
+  'Australia/Sydney': 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'Australia/Melbourne': 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'Australia/Brisbane': 'AEST-10',
+  'Australia/Adelaide': 'ACST-9:30ACDT,M10.1.0,M4.1.0/3', 'Australia/Perth': 'AWST-8', 'Pacific/Auckland': 'NZST-12NZDT,M9.5.0,M4.1.0/3',
+  'Asia/Tokyo': 'JST-9', 'Asia/Seoul': 'KST-9', 'Asia/Shanghai': 'CST-8', 'Asia/Hong_Kong': 'HKT-8', 'Asia/Singapore': '<+08>-8',
+  'Asia/Kolkata': 'IST-5:30', 'Asia/Dubai': '<+04>-4', 'UTC': 'UTC0', 'Etc/UTC': 'UTC0',
+};
+const browserZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } })();
+function fixedZone() {   // no rule known: the offset right now, without summer time
+  const off = -new Date().getTimezoneOffset(), a = Math.abs(off), h = Math.floor(a / 60), m = a % 60;
+  const name = (off >= 0 ? '+' : '-') + String(h).padStart(2, '0') + (m ? String(m).padStart(2, '0') : '');
+  return '<' + name + '>' + (off >= 0 ? '-' : '') + h + (m ? ':' + String(m).padStart(2, '0') : '');
+}
+const autoTz = ZONES[browserZone] || fixedZone();
+
+// =====================================================================
+// the connection: WiFi (error.blue's RLCD LINK) first, else USB (Web Serial)
+// =====================================================================
+const ABC = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const link = { ws: null, code: '', dev: { on: false }, r: 0, q: new Map(), retry: 1000, timer: 0 };
+const usb = { port: null, reader: null, on: false, listeners: new Set(), writing: Promise.resolve() };
+const wifiReady = () => !!(link.ws && link.ws.readyState === 1 && link.dev.on);
+const connected = () => wifiReady() || usb.on;
+
+function linkConnect(code) {
+  if (link.ws) { const o = link.ws; link.ws = null; o.onclose = null; try { o.close(); } catch (_) {} }
+  clearTimeout(link.timer);
+  for (const f of link.q.values()) f({ e: 'connection lost' });
+  link.q.clear();
+  link.code = code || ''; link.dev = { on: false };
+  store.set('rlcdMp3Code', link.code);
+  showConn();
+  if (!link.code) return;
+  const u = new URL('/api/rlcd/link/ws', location.href);
+  u.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  u.search = '?role=page&code=' + link.code;
+  const ws = link.ws = new WebSocket(u);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { link.retry = 1000; showConn(); };
+  ws.onmessage = (ev) => {
+    if (typeof ev.data !== 'string' || ev.data === 'pong') return;
+    let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (m.t === 'dev') {
+      const was = link.dev.on;
+      link.dev = m; showConn();
+      if (m.on && !was) refreshAll();
+      if (!m.on && was) upStopAll('THE BOARD WENT OFFLINE');
+    } else if (m.t === 'out') { const f = link.q.get(m.r); if (f) { link.q.delete(m.r); f(m); } }
+    else if (m.t === 'ev') boardNews(m.text || '');
+    else if (m.t === 'up') upIn(m);
+  };
+  ws.onclose = () => {
+    if (link.ws !== ws) return;
+    link.ws = null; link.dev = { on: false };
+    for (const f of link.q.values()) f({ e: 'connection lost' });
+    link.q.clear();
+    upStopAll('CONNECTION LOST');
+    showConn();
+    link.timer = setTimeout(() => linkConnect(link.code), link.retry);
+    link.retry = Math.min(15000, link.retry * 1.6);
+  };
+}
+setInterval(() => { if (link.ws && link.ws.readyState === 1) link.ws.send('ping'); }, 30000);
+function wifiCmd(line, ms) {
+  return new Promise((resolve, reject) => {
+    if (!wifiReady()) { reject(new Error('offline')); return; }
+    const r = ++link.r;
+    const t = setTimeout(() => { link.q.delete(r); reject(new Error('no answer')); }, ms);
+    link.q.set(r, (m) => { clearTimeout(t); if (m.e) reject(new Error(m.e)); else resolve(String(m.text || '').split('\n').filter(Boolean)); });
+    link.ws.send(JSON.stringify({ t: 'cmd', r, line }));
+  });
+}
+// USB: lines in, lines out
+async function usbConnect() {
+  if (!('serial' in navigator)) { toast('USB NEEDS CHROME OR EDGE ON A COMPUTER'); return; }
+  try {
+    const ports = await navigator.serial.getPorts();
+    const port = ports.find((p) => p.getInfo().usbVendorId === 0x303a) || await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+    await port.open({ baudRate: 115200 });
+    try { await port.setSignals({ requestToSend: false, dataTerminalReady: false }); } catch (_) {}
+    usb.port = port; usb.on = true;
+    usb.reader = port.readable.getReader();
+    (async () => {
+      const dec = new TextDecoder(); let buf = '';
+      try {
+        for (;;) {
+          const { value, done } = await usb.reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const ls = buf.split('\n'); buf = ls.pop();
+          for (const raw of ls) { const l = raw.replace(/\r$/, ''); for (const f of [...usb.listeners]) f(l); if (/^(NOW |ALARM (RING|TEST|SNOOZE|STOP))/.test(l)) boardNews(l); }
+        }
+      } catch (_) {}
+      usb.on = false; usb.port = null; showConn();
+      try { await port.close(); } catch (_) {}
+    })();
+    showConn();
+    const hello = await usbCmd('HELLO', /RLCD-MP3/, 1500).catch(() => null);
+    if (!hello) toast('THE BOARD ANSWERS, BUT MP3.EXE IS NOT ON IT');
+    // its link code, for WiFi from now on
+    const c = await usbCmd('CODE', /^(CODE |ERR)/, 1500).catch(() => null);
+    const m = c && c.join('\n').match(/CODE ([A-Z0-9]{6})/);
+    if (m && m[1] !== link.code) linkConnect(m[1]);
+    refreshAll();
+  } catch (e) { if (e && e.name !== 'NotFoundError') toast('USB: ' + String(e.message || e).toUpperCase()); }
+}
+function usbCmd(line, endRe, ms) {
+  return new Promise((resolve, reject) => {
+    if (!usb.on) { reject(new Error('offline')); return; }
+    const got = [];
+    const f = (l) => { got.push(l); if (endRe.test(l)) { usb.listeners.delete(f); clearTimeout(t); resolve(got); } };
+    const t = setTimeout(() => { usb.listeners.delete(f); reject(new Error('no answer')); }, ms);
+    usb.listeners.add(f);
+    usb.writing = usb.writing.then(async () => {
+      const w = usb.port.writable.getWriter();
+      try { await w.write(new TextEncoder().encode(line + '\n')); } finally { w.releaseLock(); }
+    }).catch(() => {});
+  });
+}
+// a command: all the lines it printed (WiFi), or the lines up to endRe (USB)
+async function cmd(line, endRe = /^(OK|ERR)/, ms = 4000) {
+  if (wifiReady()) return wifiCmd(line, Math.max(ms, 20000));
+  if (usb.on) return usbCmd(line, endRe, ms);
+  throw new Error('offline');
+}
+// a command for a button: what the board said (OK ...), or a toast when it went wrong
+async function act(line, endRe = /^(OK|ERR)/, ms = 4000) {
+  try {
+    const ls = await cmd(line, endRe, ms);
+    const err = ls.find((l) => /^ERR/.test(l));
+    if (err) { toast(err === 'ERR ?' ? 'MP3.EXE ON THE BOARD IS TOO OLD FOR THIS: UPDATE IT' : err.replace(/^ERR /, '').toUpperCase()); return null; }
+    return ls;
+  } catch (e) { toast(/offline/.test(e.message) ? 'NOT CONNECTED TO THE BOARD' : String(e.message).toUpperCase()); return null; }
+}
+function showConn() {
+  const c = $('conn');
+  const w = wifiReady();
+  let txt, cls = '';
+  if (w) { txt = '\u25CF ONLINE'; cls = ''; }
+  else if (usb.on) txt = '\u25CF USB';
+  else if (link.code && link.ws && link.ws.readyState === 1) txt = '\u25CB BOARD OFFLINE';
+  else if (link.code) txt = '\u25CB CONNECTING\u2026';
+  else txt = '\u25CB NOT CONNECTED';
+  c.textContent = txt; c.className = 'conn ' + cls;
+  $('needLink').hidden = connected() || (!!link.code && !(link.ws && link.ws.readyState === 1 && !link.dev.on));
+  if (!connected() && link.code && link.ws && link.ws.readyState === 1) { $('needLink').hidden = false; $('lcMsg').textContent = 'CODE ' + link.code + ': THE BOARD IS OFFLINE. IS IT ON, WITH MP3.EXE AND WIFI?'; }
+  else $('lcMsg').textContent = '';
+  $('bdConn').textContent = w ? 'ONLINE OVER WIFI \u00B7 ' + (link.dev.wifi || '') + (link.dev.ip ? ' \u00B7 ' + link.dev.ip : '') + ' \u00B7 MP3.EXE ' + (link.dev.ver || '')
+    : usb.on ? 'CONNECTED WITH USB' : link.code ? 'CODE ' + link.code + ': ' + (link.ws && link.ws.readyState === 1 ? 'THE BOARD IS OFFLINE' : 'CONNECTING\u2026') : 'NOT CONNECTED';
+  $('bdCode').value = $('bdCode').value || link.code;
+  const hasSerial = 'serial' in navigator;
+  $('usbRow1').hidden = !hasSerial || usb.on; $('usbRow2').hidden = !hasSerial || usb.on;
+  $('wifiCard').hidden = !hasSerial;
+  for (const b of document.querySelectorAll('[data-needs]')) b.disabled = !connected();
+}
+function setCode(raw) {
+  const c = String(raw || '').toUpperCase().replace(/\s+/g, '');
+  if (!ABC.test(c)) { toast('A LINK CODE IS 6 LETTERS AND DIGITS (NO 0, O, 1 OR I)'); return; }
+  linkConnect(c); toast('LINKING TO ' + c + '\u2026');
+}
+$('lcGo').onclick = () => setCode($('lcIn').value);
+$('lcIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') setCode($('lcIn').value); });
+$('bdLink').onclick = () => setCode($('bdCode').value);
+$('bdForget').onclick = () => { linkConnect(''); $('bdCode').value = ''; toast('CODE FORGOTTEN ON THIS DEVICE'); };
+$('usbGo1').onclick = usbConnect; $('usbGo2').onclick = usbConnect;
+
+// =====================================================================
+// what the board has: what plays, its settings, the songs, the alarms
+// =====================================================================
+const S = { now: null, nowAt: 0, info: {}, bat: '', songs: [], total: -1, lc: -1, free: 0, size: 0, loading: false, again: false,
+  alarms: [], ring: null, alarmsOk: true };
+async function refreshAll() {
+  await getNow(); await getInfo(); await getAlarms(); await loadSongs();
+}
+function boardNews(text) {
+  if (/^NOW /.test(text)) { setNow(text); return; }
+  let m = text.match(/^LIST CHANGED (\d+)/);
+  if (m) { if (+m[1] !== S.lc && S.total >= 0) loadSongs(); return; }
+  m = text.match(/^ALARM (RING|TEST|SNOOZE|STOP) (\d+)/);
+  if (m) { S.ring = m[1] === 'STOP' ? null : { st: m[1], n: +m[2] }; drawAlarms(); if (m[1] === 'RING') { getAlarms(); showView('vAlarms'); } }
+}
+function setNow(line) {
+  const f = line.slice(4).split('|');   // n, total, title, artist, album, elapsed, duration, playing, paused, vol, view, view name
+  S.now = { n: +f[0], total: +f[1], ti: f[2], ar: f[3], al: f[4], el: +f[5], du: +f[6], pl: f[7] === '1', pa: f[8] === '1', vol: +f[9], view: +f[10] };
+  S.nowAt = performance.now();
+  drawNow();
+}
+async function getNow() { try { const ls = await cmd('NOW', /^NOW /, 3000); const l = ls.find((x) => /^NOW /.test(x)); if (l) setNow(l); } catch (_) {} }
+async function getInfo() {
+  try {
+    const ls = await cmd('INFO', /^(NET |BATTERY)/, 4000);
+    const l = ls.find((x) => /^INFO /.test(x)) || '';
+    const kv = {};
+    for (const m of l.matchAll(/(\w+)=([^ ]*)/g)) kv[m[1]] = m[2];
+    const card = l.match(/card=(.*?) speaker=/);
+    if (card) kv.card = card[1];
+    S.info = kv;
+    S.bat = (ls.find((x) => /^BATTERY /.test(x)) || '').replace(/^BATTERY /, '');
+    S.net = (ls.find((x) => /^NET /.test(x)) || '').replace(/^NET /, '');
+    drawNow(); drawBoard();
+  } catch (_) {}
+}
+const SONG_RE = /^SONG (\d+)\|([^|]*)(?:\|(\d+))?$/;
+async function loadSongs() {
+  if (S.loading) { S.again = true; return; }
+  S.loading = true; S.again = false; drawSongs();
+  try {
+    const got = [];
+    const endOf = (l) => { const e = l.split(' '); if (e.length >= 6) { S.lc = +e[3]; S.free = +e[4]; S.size = +e[5]; } return +e[2]; };
+    if (wifiReady()) {
+      for (let from = 1; ; from += 300) {
+        const ls = await cmd('LIST ' + from + ' 300', /^END LIST/, 40000);
+        for (const l of ls) { const m = l.match(SONG_RE); if (m) got.push({ n: +m[1], p: m[2], kb: m[3] != null ? +m[3] : null }); }
+        const end = ls.find((l) => /^END LIST/.test(l));
+        if (!end) break;
+        S.total = endOf(end);
+        if (from + 300 > S.total) break;
+        S.songs = got.slice(); drawSongs();
+      }
+    } else if (usb.on) {
+      const ls = await cmd('LIST', /^END LIST/, 60000);
+      for (const l of ls) { const m = l.match(SONG_RE); if (m) got.push({ n: +m[1], p: m[2], kb: m[3] != null ? +m[3] : null }); }
+      const end = ls.find((l) => /^END LIST/.test(l));
+      if (end) S.total = endOf(end);
+    }
+    S.songs = got;
+  } catch (_) {}
+  S.loading = false;
+  drawSongs(); drawNow(); drawAlarms();
+  if (S.again) loadSongs();
+}
+async function getAlarms() {
+  try {
+    const ls = await cmd('ALARMS', /^(END ALARMS|ERR)/, 4000);
+    if (!ls.some((l) => /^END ALARMS/.test(l))) { S.alarmsOk = false; drawAlarms(); return; }
+    S.alarmsOk = true;
+    S.alarms = [];
+    for (const l of ls) {
+      const m = l.match(/^ALARM (\d+)\|(\d)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(.*)$/);
+      if (m) S.alarms.push({ on: +m[2], t: +m[3], d: +m[4], v: +m[5], f: +m[6], z: +m[7], p: m[8] });
+    }
+    const end = ls.find((l) => /^END ALARMS/.test(l)).split(' ');
+    S.ring = end[3] === 'RING' || end[3] === 'SNOOZE' ? { st: end[3], n: +end[4] } : null;
+    drawAlarms();
+  } catch (_) {}
+}
+setInterval(() => { if (connected() && !document.hidden) getNow(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && connected()) { getNow(); getAlarms(); } });
+
+// =====================================================================
+// PLAYING
+// =====================================================================
+const VIEWS = [
+  ['DOTS', '<rect x="1" y="1" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="9" cy="13" r="2"/><circle cx="14" cy="13" r="2"/><circle cx="20" cy="13" r="2"/><circle cx="25" cy="13" r="2"/></g>'],
+  ['DOS', '<rect x="1" y="1" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 8h12M6 13h20M6 18h9" stroke="currentColor" stroke-width="2"/>'],
+  ['TAPE', '<rect x="1" y="3" width="32" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
+  ['DECK', '<rect x="1" y="1" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="5" width="14" height="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 6h8M22 10h8M5 20h4M12 20h4M19 20h4M26 20h4" stroke="currentColor" stroke-width="2"/>'],
+  ['RECORD', '<circle cx="17" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="13" r="3" fill="currentColor"/>'],
+];
+$('views').innerHTML = VIEWS.map(([n, svg], i) => `<button data-view="${i + 1}" data-needs><svg viewBox="0 0 34 26">${svg}</svg>${n}</button>`).join('');
+$('views').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const v = +b.dataset.view;
+  if (await act('VIEW ' + v)) { if (S.now) S.now.view = v; S.info.view = String(v); drawNow(); }
+};
+function elapsedNow() {
+  const n = S.now; if (!n) return 0;
+  return Math.min(n.du || 0, n.el + (n.pl && !n.pa ? (performance.now() - S.nowAt) / 1000 : 0));
+}
+let seeking = false, volDragging = false;
+function drawNow() {
+  const n = S.now;
+  const playing = !!(n && n.pl && !n.pa);
+  $('deck').classList.toggle('playing', playing);
+  $('nTi').textContent = n && n.ti ? n.ti : connected() ? (S.info.card || 'NO SONG') : '\u2014';
+  $('nAr').textContent = n ? [n.ar, n.al].filter(Boolean).join(' \u00B7 ') : '';
+  $('casLbl').textContent = (n && n.ti ? n.ti : 'MP3.EXE').slice(0, 24);
+  const el = elapsedNow();
+  if (!seeking) $('nSeek').value = n && n.du ? Math.round(1000 * el / n.du) : 0;
+  $('nEl').textContent = fmt(seeking && n ? n.du * $('nSeek').value / 1000 : el);
+  $('nDu').textContent = n && n.du ? '-' + fmt(n.du - el) : '0:00';
+  $('playIco').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+  if (n && !volDragging) { $('nVol').value = n.vol; $('nVolV').textContent = n.vol; }
+  const sh = S.info.shuffle === '1', rp = +(S.info.repeat || 0);
+  $('bShuf').textContent = 'SHUFFLE: ' + (sh ? 'ON' : 'OFF'); $('bShuf').classList.toggle('on', sh);
+  $('bRep').textContent = 'REPEAT: ' + ['ALL', 'ONE', 'OFF'][rp] ; $('bRep').classList.toggle('on', rp === 1);
+  const view = n ? n.view : +(S.info.view || 0);
+  for (const b of $('views').children) b.classList.toggle('on', +b.dataset.view === view);
+  $('bDos').classList.toggle('on', S.info.paper === '0'); $('bPaper').classList.toggle('on', S.info.paper === '1');
+  for (const r of $('sList').querySelectorAll('.srow')) r.classList.toggle('cur', !!n && +r.dataset.n === n.n);
+  // the next alarm, under the player
+  const nx = nextAlarm();
+  $('nAlarm').hidden = !nx;
+  if (nx) $('nAlarm').textContent = '\u23F0 NEXT ALARM ' + hm(nx.a.t) + ' \u00B7 IN ' + away(nx.m) + '  \u203A';
+}
+setInterval(() => { if (!$('vNow').hidden && S.now && S.now.pl && !S.now.pa) drawNow(); }, 500);
+$('bPlay').onclick = async () => { if (await act('TOGGLE')) { if (S.now) { S.now.el = elapsedNow(); S.nowAt = performance.now(); S.now.pa = S.now.pl && !S.now.pa; if (!S.now.pl) S.now.pl = true; } drawNow(); setTimeout(getNow, 600); } };
+$('bNext').onclick = async () => { if (await act('NEXT')) setTimeout(getNow, 800); };
+$('bPrev').onclick = async () => { if (await act('PREV')) setTimeout(getNow, 800); };
+$('nSeek').oninput = () => { seeking = true; drawNow(); };
+$('nSeek').onchange = async () => {
+  const f = $('nSeek').value / 1000;
+  if (await act('SEEK ' + (f * 100).toFixed(1)) && S.now) { S.now.el = f * S.now.du; S.nowAt = performance.now(); }
+  seeking = false; drawNow(); setTimeout(getNow, 900);
+};
+let volT = 0;
+function setVol(v) {
+  v = Math.max(0, Math.min(100, Math.round(v / 5) * 5));
+  $('nVol').value = v; $('nVolV').textContent = v;
+  if (S.now) S.now.vol = v;
+  clearTimeout(volT);
+  volT = setTimeout(() => act('VOL ' + v), 120);
+}
+$('nVol').oninput = () => { volDragging = true; setVol(+$('nVol').value); };
+$('nVol').onchange = () => { volDragging = false; };
+$('vDn').onclick = () => setVol(+$('nVol').value - 5);
+$('vUp').onclick = () => setVol(+$('nVol').value + 5);
+$('bShuf').onclick = async () => { const on = S.info.shuffle !== '1'; if (await act('SHUFFLE ' + (on ? 1 : 0))) { S.info.shuffle = on ? '1' : '0'; drawNow(); } };
+$('bRep').onclick = async () => { const rp = (+(S.info.repeat || 0) + 1) % 3; if (await act('REPEAT ' + ['ALL', 'ONE', 'OFF'][rp])) { S.info.repeat = String(rp); drawNow(); toast(['REPEAT ALL: THE LIST OVER AND OVER', 'REPEAT ONE: THIS SONG OVER AND OVER', 'REPEAT OFF: IT STOPS AFTER THE LAST SONG'][rp]); } };
+$('bDos').onclick = async () => { if (await act('PAPER 0')) { S.info.paper = '0'; drawNow(); } };
+$('bPaper').onclick = async () => { if (await act('PAPER 1')) { S.info.paper = '1'; drawNow(); } };
+$('nAlarm').onclick = () => showView('vAlarms');
+
+// =====================================================================
+// SONGS
+// =====================================================================
+let shown = 200;
+function drawSongs() {
+  const q = $('sFind').value.trim().toLowerCase();
+  const hits = q ? S.songs.filter((s) => s.p.toLowerCase().includes(q)) : S.songs;
+  const n = S.now ? S.now.n : 0;
+  $('sCard').textContent = S.total >= 0 ? S.total + ' SONGS' + (S.size ? ' \u00B7 ' + gb(S.free) + ' FREE OF ' + gb(S.size) : '') + (S.loading ? ' \u00B7 READING\u2026' : '')
+    : S.loading ? 'READING THE CARD\u2026' : connected() ? '' : 'CONNECT TO THE BOARD FIRST (BOARD TAB).';
+  const box = $('sList');
+  box.innerHTML = hits.slice(0, shown).map((s) => `<div class="srow${s.n === n ? ' cur' : ''}" data-n="${s.n}"><div class="nm"><div class="f">${esc(baseName(s.p))}</div><div class="d">${esc(dirName(s.p) || 'CARD')}${s.kb != null ? ' \u00B7 ' + size(s.kb) : ''}</div></div><button data-more aria-label="more">\u22EF</button></div>`).join('')
+    || (S.total === 0 ? '<p class="dim">NO MP3 FILES ON THE CARD YET: + ADD SOME.</p>' : q && S.songs.length ? '<p class="dim">NOTHING FOUND.</p>' : '');
+  $('sMore').hidden = hits.length <= shown;
+  $('sMore').textContent = 'SHOW MORE (' + (hits.length - shown) + ')';
+}
+const gb = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB');
+const size = (kb) => (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB');
+const songAt = (n) => S.songs.find((s) => s.n === n);
+let findT = 0;
+$('sFind').oninput = () => { clearTimeout(findT); findT = setTimeout(() => { shown = 200; drawSongs(); }, 120); };
+$('sMore').onclick = () => { shown += 400; drawSongs(); };
+$('sRescan').onclick = async () => { toast('READING THE CARD\u2026'); if (await act('RESCAN', /^(OK|ERR) RESCAN/, 120000)) loadSongs(); };
+async function playSong(s) {
+  // over WiFi by its path (the list may have changed since); over USB by its number
+  if (await act('PLAY ' + (wifiReady() ? s.p : s.n))) { toast('\u25BA ' + baseName(s.p)); setTimeout(getNow, 900); }
+}
+$('sList').onclick = (e) => {
+  const row = e.target.closest('.srow'); if (!row) return;
+  const s = songAt(+row.dataset.n); if (!s) return;
+  if (e.target.closest('[data-more]')) songSheet(s); else playSong(s);
+};
+function sheet(html) {
+  const host = $('sheetHost');
+  host.innerHTML = `<div class="sheetbg"><div class="sheet">${html}</div></div>`;
+  const bg = host.firstChild;
+  bg.onclick = (e) => { if (e.target === bg) closeSheet(); };
+  return bg.firstChild;
+}
+const closeSheet = () => { $('sheetHost').innerHTML = ''; };
+function songSheet(s) {
+  const el = sheet(`<h3>${esc(baseName(s.p))}</h3><div class="dim small">${esc(s.p)}${s.kb != null ? ' \u00B7 ' + size(s.kb) : ''}</div>
+    <div class="row"><button class="pri wide" data-a="play">\u25BA PLAY</button></div>
+    <div class="row"><button class="wide" data-a="wake">\u23F0 WAKE ME WITH THIS SONG</button></div>
+    <div class="row"><button class="grow" data-a="ren">RENAME</button><button class="red grow" data-a="del">DELETE</button></div>
+    <div class="row"><button class="wide" data-a="x">CANCEL</button></div>`);
+  el.onclick = async (e) => {
+    const a = e.target.closest('button'); if (!a) return;
+    const k = a.dataset.a;
+    if (k === 'x') closeSheet();
+    if (k === 'play') { closeSheet(); playSong(s); }
+    if (k === 'wake') { closeSheet(); wakeWith(s.p); }
+    if (k === 'ren') {
+      const to = prompt('New name (it stays in its folder):', baseName(s.p));
+      if (!to || !to.trim() || /[\t\n]/.test(to)) return;
+      closeSheet();
+      const r = await act('REN ' + s.p + '\t' + to.trim(), /^(OK|ERR) REN/);
+      if (r) { toast('RENAMED'); if (!wifiReady()) loadSongs(); }
+    }
+    if (k === 'del') {
+      if (!confirm('Delete ' + baseName(s.p) + ' from the card? It can\u2019t be undone.')) return;
+      closeSheet();
+      const r = await act('DEL ' + s.p, /^(OK|ERR) DEL/);
+      if (r) { toast('DELETED'); S.songs = S.songs.filter((x) => x !== s); drawSongs(); if (!wifiReady()) loadSongs(); }
+    }
+  };
+}
+// uploads over WiFi: plain letters in the name, 160 KB pieces, each waiting for the board's {t:"up"}
+const up = { list: [], cur: null };
+const PIECE = 160 * 1024;
+function upName(name) {
+  let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
+}
+$('sUp').onclick = () => {
+  if (!wifiReady()) { toast(usb.on ? 'ADDING SONGS GOES OVER WIFI: PUT THE BOARD ON WIFI (BOARD TAB)' : 'CONNECT TO THE BOARD OVER WIFI FIRST'); return; }
+  $('sFile').click();
+};
+$('sFile').onchange = () => {
+  for (const f of $('sFile').files) {
+    if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { toast('NOT AN MP3: ' + f.name); continue; }
+    if (!f.size || f.size > 400 * 1048576) { toast((f.size ? 'TOO BIG: ' : 'EMPTY: ') + f.name); continue; }
+    up.list.push({ f, name: upName(f.name), o: 0, st: 'WAITING', id: ((Math.random() * 4294967295) >>> 0) || 1 });
+  }
+  $('sFile').value = '';
+  upDraw(); upNext();
+};
+function upNext() {
+  if (up.cur || !wifiReady()) { upDraw(); return; }
+  const u = up.list.find((x) => x.st === 'WAITING');
+  if (!u) { upDraw(); return; }
+  up.cur = u; u.st = 'SENDING'; u.o = 0; u.t0 = performance.now();
+  upSend(u);
+}
+async function upSend(u) {
+  const end = Math.min(u.f.size, u.o + PIECE);
+  let data;
+  try { data = new Uint8Array(await u.f.slice(u.o, end).arrayBuffer()); } catch (_) { upFail(u, "CAN'T READ THE FILE"); return; }
+  const nm = new TextEncoder().encode(u.name), b = new Uint8Array(17 + nm.length + data.length), v = new DataView(b.buffer);
+  b.set([77, 80, 51, 85]); v.setUint32(4, u.id, true); v.setUint32(8, u.o, true); v.setUint32(12, u.f.size, true);
+  b[16] = nm.length; b.set(nm, 17); b.set(data, 17 + nm.length);
+  if (!wifiReady()) { upFail(u, 'NOT CONNECTED'); return; }
+  link.ws.send(b);
+  clearTimeout(u.t); u.t = setTimeout(() => upFail(u, 'NO ANSWER FROM THE BOARD'), 40000);
+  upDraw();
+}
+function upIn(m) {
+  const u = up.cur;
+  if (!u || m.u !== u.id) return;
+  clearTimeout(u.t);
+  if (m.e) { upFail(u, m.e); return; }
+  u.o = m.o;
+  if (m.d) { u.st = 'ON THE CARD'; up.cur = null; upDraw(); upNext(); return; }
+  upSend(u);
+}
+function upFail(u, e) { clearTimeout(u.t); u.st = 'FAILED: ' + e; if (up.cur === u) up.cur = null; upDraw(); upNext(); }
+function upStopAll(e) { if (up.cur) { const u = up.cur; clearTimeout(u.t); u.st = 'FAILED: ' + e; up.cur = null; } upDraw(); }
+function upDraw() {
+  while (up.list.length > 40 && up.list[0] !== up.cur && up.list[0].st !== 'WAITING') up.list.shift();
+  $('sQueue').innerHTML = up.list.map((u) => {
+    const pc = u.f.size ? Math.round(100 * u.o / u.f.size) : 0, secs = (performance.now() - (u.t0 || 0)) / 1000;
+    const st = u.st === 'SENDING' ? pc + '%' + (u.o && secs > 1 ? ' \u00B7 ' + Math.round(u.o / 1024 / secs) + ' KB/S' : '') : u.st;
+    return `<div class="upq"><span class="nm ${/^FAILED/.test(u.st) ? 'err' : u.st === 'ON THE CARD' ? 'ok' : ''}">${esc(u.name)} \u00B7 ${esc(st)}</span><span class="pbar"><i style="width:${u.st === 'ON THE CARD' ? 100 : pc}%"></i></span></div>`;
+  }).join('');
+}
+
+// =====================================================================
+// ALARMS: ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path (see esp32/RlcdMp3/alarms.h)
+// =====================================================================
+const DAYS = [[1, 'M'], [2, 'T'], [3, 'W'], [4, 'T'], [5, 'F'], [6, 'S'], [0, 'S']];
+const DAYN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const FADES = [[0, 'AT ONCE'], [15, '15 S'], [30, '30 S'], [60, '1 MIN']];
+const SNZ = [5, 9, 10, 15];
+const daysName = (d) => (!d ? 'ONCE' : d === 127 ? 'EVERY DAY' : d === 62 ? 'WEEKDAYS' : d === 65 ? 'WEEKENDS' : [1, 2, 3, 4, 5, 6, 0].filter((w) => d & (1 << w)).map((w) => DAYN[w]).join(' '));
+const away = (m) => (m >= 1440 ? Math.floor(m / 1440) + ' D ' : '') + (Math.floor(m / 60) % 24) + ' H ' + (m % 60) + ' MIN';
+function minutesTo(a) {
+  if (!a.on) return -1;
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+  for (let off = 0; off <= 7; off++) {
+    const wd = (now.getDay() + off) % 7;
+    if (a.d && !(a.d & (1 << wd))) continue;
+    const x = off * 1440 + a.t - m;
+    if (x > 0) return x;
+  }
+  return -1;
+}
+function nextAlarm() {
+  let best = null;
+  S.alarms.forEach((a, i) => { const m = minutesTo(a); if (m >= 0 && (!best || m < best.m)) best = { a, i, m }; });
+  return best;
+}
+function drawAlarms() {
+  const box = $('aList');
+  if (box.contains(document.activeElement) && document.activeElement.type === 'time') return;   // (typing a time: later)
+  $('aRing').hidden = !S.ring;
+  $('tabBadge').hidden = !S.ring;
+  if (S.ring) {
+    const a = S.alarms[S.ring.n - 1];
+    $('aRingT').textContent = (S.ring.st === 'SNOOZE' ? 'SNOOZED' : S.ring.st === 'TEST' ? 'TEST: RINGING' : 'RINGING') + (a ? ' \u00B7 ' + hm(a.t) : '');
+    $('aSnz').hidden = S.ring.st === 'SNOOZE';
+  }
+  if (!S.alarmsOk) { box.innerHTML = '<div class="card">The alarm clock needs MP3.EXE 1.5 or newer on the board: <a href="/rlcd/?p=mp3">update it</a>.</div>'; $('aAdd').hidden = true; return; }
+  const nx = nextAlarm();
+  $('aNext').textContent = nx ? 'NEXT: ' + hm(nx.a.t) + ' (IN ' + away(nx.m) + ')' : S.alarms.length ? 'ALL ALARMS ARE OFF.' : '';
+  box.innerHTML = S.alarms.map((a, i) => {
+    const m = minutesTo(a);
+    return `<div class="card alc${a.on ? '' : ' off'}" data-i="${i}">
+      <div class="head"><input type="time" value="${hm(a.t)}" data-k="time" aria-label="alarm time"><button class="switch${a.on ? ' on' : ''}" data-k="on" aria-label="on or off"><i></i></button></div>
+      <div class="dim small">${a.on ? (m >= 0 ? 'RINGS IN ' + away(m) + ' \u00B7 ' : '') : 'OFF \u00B7 '}${daysName(a.d)}</div>
+      <div class="chips days" style="margin-top:8px">${DAYS.map(([w, n]) => `<button class="${a.d & (1 << w) ? 'on' : ''}" data-day="${w}" aria-label="${DAYN[w]}">${n}</button>`).join('')}</div>
+      <div class="lbl">WAKE UP WITH</div>
+      <button class="songbtn" data-k="song"><span>${esc(a.p ? baseName(a.p) : 'THE SONG THAT IS ON')}</span>CHANGE \u203A</button>
+      <div class="lbl">VOLUME <b class="vv">${a.v}</b> <span class="small">(MUSIC IS AT ${S.now ? S.now.vol : '?'})</span></div>
+      <div class="vol"><input type="range" min="5" max="100" step="5" value="${a.v}" data-k="vol" aria-label="alarm volume"><button data-k="test" style="width:auto;padding:0 12px">\u25B6 HEAR IT</button></div>
+      <div class="lbl">GETS LOUDER</div>
+      <div class="chips">${FADES.map(([v, n]) => `<button class="${a.f === v ? 'on' : ''}" data-f="${v}">${n}</button>`).join('')}</div>
+      <div class="lbl">SNOOZE FOR</div>
+      <div class="chips">${SNZ.map((v) => `<button class="${a.z === v ? 'on' : ''}" data-z="${v}">${v} MIN</button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end"><button class="red" data-k="del">DELETE</button></div>
+    </div>`;
+  }).join('') || (connected() ? '<p class="dim">NO ALARMS YET.</p>' : '<p class="dim">CONNECT TO THE BOARD FIRST (BOARD TAB).</p>');
+  $('aAdd').hidden = S.alarms.length >= 4 || !connected();
+}
+const saveT = {};
+async function saveAlarm(i, now = true) {
+  const a = S.alarms[i]; if (!a) return;
+  clearTimeout(saveT[i]);
+  const go = () => act('ALARM ' + [i + 1, a.on, a.t, a.d, a.v, a.f, a.z, a.p || ''].join('\t'), /^(OK|ERR) ALARM/);
+  if (now) return go();
+  saveT[i] = setTimeout(go, 400);
+}
+$('aList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'), card = e.target.closest('.alc');
+  if (!b || !card) return;
+  const i = +card.dataset.i, a = S.alarms[i];
+  const k = b.dataset.k;
+  if (k === 'on') { a.on = a.on ? 0 : 1; drawAlarms(); saveAlarm(i); toast(a.on ? 'ALARM ON: ' + hm(a.t) : 'ALARM OFF'); }
+  else if (k === 'song') songPicker(i);
+  else if (k === 'test') {
+    await saveAlarm(i);
+    if (await act('ALARM TEST ' + (i + 1), /^(OK|ERR) ALARM/)) { S.ring = { st: 'TEST', n: i + 1 }; drawAlarms(); toast('THE BOARD RINGS FOR 30 S AT VOLUME ' + a.v); }
+  }
+  else if (k === 'del') {
+    if (!confirm('Delete the ' + hm(a.t) + ' alarm?')) return;
+    if (await act('ALARM DEL ' + (i + 1), /^(OK|ERR) ALARM/)) { S.alarms.splice(i, 1); drawAlarms(); drawNow(); }
+  }
+  else if (b.dataset.day != null) { a.d ^= 1 << +b.dataset.day; drawAlarms(); saveAlarm(i); }
+  else if (b.dataset.f != null) { a.f = +b.dataset.f; drawAlarms(); saveAlarm(i); }
+  else if (b.dataset.z != null) { a.z = +b.dataset.z; drawAlarms(); saveAlarm(i); }
+});
+$('aList').addEventListener('input', (e) => {
+  const el = e.target, card = el.closest('.alc'); if (!card || el.dataset.k !== 'vol') return;
+  const i = +card.dataset.i;
+  S.alarms[i].v = +el.value; card.querySelector('.vv').textContent = el.value;
+  saveAlarm(i, false);
+});
+$('aList').addEventListener('change', (e) => {
+  const el = e.target, card = el.closest('.alc'); if (!card || el.dataset.k !== 'time' || !/^\d\d:\d\d$/.test(el.value)) return;
+  const i = +card.dataset.i, [h, m] = el.value.split(':').map(Number);
+  S.alarms[i].t = h * 60 + m; S.alarms[i].on = 1;
+  el.blur(); drawAlarms(); drawNow(); saveAlarm(i);
+  toast('ALARM ' + hm(S.alarms[i].t) + ' \u00B7 IN ' + away(minutesTo(S.alarms[i])));
+});
+$('aAdd').onclick = async () => {
+  if (S.alarms.length >= 4) return;
+  const cur = S.now ? songAt(S.now.n) : null;
+  // a new one: 07:00 on weekdays, the song that is on, as loud as the music is now
+  S.alarms.push({ on: 1, t: 420, d: 62, v: S.now ? Math.max(5, S.now.vol) : 40, f: 30, z: 9, p: cur ? cur.p : '' });
+  drawAlarms(); drawNow();
+  await saveAlarm(S.alarms.length - 1);
+  $('aList').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('aStop').onclick = async () => { if (await act('ALARM STOP', /^(OK|ERR) ALARM/)) { S.ring = null; drawAlarms(); } };
+$('aSnz').onclick = async () => { if (await act('ALARM SNOOZE', /^(OK|ERR) ALARM/)) { S.ring = { ...(S.ring || { n: 1 }), st: 'SNOOZE' }; drawAlarms(); } };
+setInterval(() => { if (!$('vAlarms').hidden) drawAlarms(); drawNow(); }, 30000);
+// choose the song an alarm wakes you with
+function songPicker(i) {
+  const el = sheet(`<h3>WAKE UP WITH\u2026</h3><input type="search" id="pkFind" placeholder="SEARCH" autocomplete="off">
+    <div class="list" id="pkList"></div><div class="row"><button class="wide" data-x>CANCEL</button></div>`);
+  const draw = () => {
+    const q = $('pkFind').value.trim().toLowerCase();
+    const hits = (q ? S.songs.filter((s) => s.p.toLowerCase().includes(q)) : S.songs).slice(0, 300);
+    $('pkList').innerHTML = `<div class="srow" data-p=""><div class="nm"><div class="f">THE SONG THAT IS ON</div><div class="d">WHATEVER PLAYS THEN</div></div></div>` +
+      hits.map((s) => `<div class="srow${s.p === S.alarms[i].p ? ' cur' : ''}" data-p="${esc(s.p)}"><div class="nm"><div class="f">${esc(baseName(s.p))}</div><div class="d">${esc(dirName(s.p) || 'CARD')}</div></div></div>`).join('');
+  };
+  draw();
+  if (!S.songs.length) loadSongs().then(draw);
+  $('pkFind').oninput = draw;
+  el.onclick = (e) => {
+    if (e.target.closest('[data-x]')) { closeSheet(); return; }
+    const r = e.target.closest('.srow'); if (!r) return;
+    S.alarms[i].p = r.dataset.p;
+    closeSheet(); drawAlarms(); saveAlarm(i);
+    toast('WAKES YOU WITH ' + (r.dataset.p ? baseName(r.dataset.p) : 'THE SONG THAT IS ON'));
+  };
+}
+// from the song list's sheet: this song for the alarms
+async function wakeWith(path) {
+  if (!S.alarmsOk) { toast('UPDATE MP3.EXE ON THE BOARD FOR ALARMS'); return; }
+  if (!S.alarms.length) {
+    S.alarms.push({ on: 1, t: 420, d: 62, v: S.now ? Math.max(5, S.now.vol) : 40, f: 30, z: 9, p: path });
+    await saveAlarm(0);
+    toast('NEW ALARM 07:00 WITH ' + baseName(path));
+  } else {
+    for (let i = 0; i < S.alarms.length; i++) { S.alarms[i].p = path; await saveAlarm(i); }
+    toast((S.alarms.length > 1 ? 'ALL ' + S.alarms.length + ' ALARMS' : 'THE ALARM') + ' WAKE YOU WITH ' + baseName(path));
+  }
+  drawAlarms(); showView('vAlarms');
+}
+
+// =====================================================================
+// BOARD
+// =====================================================================
+function drawBoard() {
+  const i = S.info, rows = [];
+  if (i.v) rows.push(['MP3.EXE', i.v]);
+  if (i.card) rows.push(['CARD', i.card]);
+  if (S.bat) rows.push(['BATTERY', S.bat]);
+  if (S.net) { const f = S.net.split('|'); rows.push(['WIFI', f[0] + (f[1] ? ' \u00B7 ' + f[1] : '') + (f[2] ? ' \u00B7 ' + f[2] : '')]); rows.push(['LINK CODE', f[4] || '']); }
+  rows.push(['TIME', i.time === '1' ? 'SET' : i.time === '0' ? 'NOT SET YET' : '\u2014']);
+  $('bdInfo').innerHTML = rows.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+  $('c24').classList.toggle('on', i.h12 === '0'); $('c12').classList.toggle('on', i.h12 === '1');
+  $('cZone').textContent = 'THIS DEVICE: ' + (browserZone || 'UNKNOWN ZONE') + ' \u00B7 ' + autoTz;
+}
+$('bdInfoB').onclick = () => getInfo();
+$('cSet').onclick = async () => {
+  if (!(await act('TZ ' + autoTz, /^(OK|ERR) TZ/))) return;
+  if (await act('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/)) { toast('TIME SET: ' + new Date().toLocaleTimeString('en-GB').slice(0, 5)); getInfo(); }
+};
+$('c24').onclick = async () => { if (await act('H12 0')) { S.info.h12 = '0'; drawBoard(); } };
+$('c12').onclick = async () => { if (await act('H12 1')) { S.info.h12 = '1'; drawBoard(); } };
+$('wScan').onclick = async () => {
+  if (!usb.on) { toast('CONNECT WITH USB FIRST'); return; }
+  $('wMsg').textContent = 'THE BOARD IS LOOKING FOR NETWORKS\u2026';
+  try {
+    const ls = await usbCmd('SCAN', /^(END SCAN|ERR)/, 20000);
+    const nets = ls.map((l) => l.match(/^NET (-?\d+)\|(\d+)\|([01])\|(.*)$/)).filter(Boolean);
+    $('wNets').innerHTML = nets.map((m) => `<button data-n="${esc(m[4])}">${+m[1] > -65 ? '\u2582\u2584\u2586' : +m[1] > -78 ? '\u2582\u2584' : '\u2582'} ${esc(m[4])}</button>`).join('');
+    $('wMsg').textContent = nets.length ? 'PICK YOURS, TYPE ITS PASSWORD, SEND.' : 'NO NETWORKS SEEN (2.4 GHZ ONLY).';
+  } catch (e) { $('wMsg').textContent = 'NO ANSWER: IS MP3.EXE 1.2 OR NEWER ON THE BOARD?'; }
+};
+$('wNets').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('wSsid').value = b.dataset.n; $('wPass').focus(); };
+$('wSend').onclick = async () => {
+  if (!usb.on) { toast('CONNECT WITH USB FIRST'); return; }
+  const s = $('wSsid').value.trim(), p = $('wPass').value;
+  if (!s) { toast('TYPE THE WIFI NAME'); return; }
+  if (/[\t\n]/.test(s + p)) { toast('NO TABS OR NEW LINES, PLEASE'); return; }
+  try {
+    const ls = await usbCmd('WIFI ' + s + '\t' + p, /^(WIFI:|ERR)/, 3000);
+    const l = ls.join(' ');
+    if (/ERR/.test(l)) { $('wMsg').textContent = 'THIS MP3.EXE HAS NO WIFI YET: UPDATE IT.'; return; }
+    const m = l.match(/code ([A-Z0-9]{6})/);
+    if (m) linkConnect(m[1]);
+    $('wMsg').textContent = 'SENT. THE BOARD JOINS ' + s + ' AND LINKS TO ERROR.BLUE (A FEW SECONDS).' + (m ? ' LINK CODE ' + m[1] + ' (REMEMBERED HERE).' : '');
+    $('wPass').value = '';
+  } catch (e) { $('wMsg').textContent = 'NO ANSWER FROM THE BOARD.'; }
+};
+
+// =====================================================================
+// the tabs
+// =====================================================================
+function showView(id) {
+  for (const v of ['vNow', 'vSongs', 'vAlarms', 'vBoard']) $(v).hidden = v !== id;
+  for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.v === id);
+  store.set('mp3tab', id);
+  if (id === 'vSongs' && connected() && S.total < 0 && !S.loading) loadSongs();
+  if (id === 'vAlarms') drawAlarms();
+  if (id === 'vBoard') drawBoard();
+  scrollTo(0, 0);
+}
+$('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); };
+showView(store.get('mp3tab', 'vNow'));
+drawNow(); drawSongs(); drawAlarms(); drawBoard();
+const saved = store.get('rlcdMp3Code', '');
+if (ABC.test(saved)) linkConnect(saved); else showConn();
+</script>
+</body>
+</html>

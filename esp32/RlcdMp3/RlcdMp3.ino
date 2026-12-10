@@ -35,7 +35,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.6"
+#define MP3_VERSION "1.7"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -234,8 +234,8 @@ static void handleLine(String s, Print& o = Serial) {
   } else if (c == "INFO") {
     player::Now n;
     player::now(n);
-    o.printf("INFO v=%s view=%d paper=%d vol=%d shuffle=%d repeat=%d card=%s speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
-                  MP3_VERSION, view + 1, paper, player::vol(), player::shuffle(), (int)player::repeat(), player::card(),
+    o.printf("INFO v=%s view=%d paper=%d vol=%d shuffle=%d repeat=%d h12=%d card=%s speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
+                  MP3_VERSION, view + 1, paper, player::vol(), player::shuffle(), (int)player::repeat(), h12, player::card(),
                   player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
     o.printf("SONG %d/%d %s | %s | %s | %.0f/%.0f s | %d kbps %d Hz %d ch\n", n.index + 1, n.total, n.title, n.artist,
                   n.album, n.elapsed, n.duration, n.kbps, n.rate, n.chans);
