@@ -338,6 +338,10 @@ public/                 the website
                         WOZ-waardeloket; cached, at most 30 lookups per request), 8 charts and a 3D map
                         (maplibre/ = MapLibre GL JS 4.7.1, BSD-3; PDOK base map / aerial photo). Cyberpunk view:
                         cyber.js (three/ = three.js r170, MIT): neon city of the same buildings, fly over or walk
+  sleeve/               SLEEVE (error.blue/sleeve): paste a YouTube link, get an MP3 with title/artist/album/year and the
+                        album art inside (thumbnail with black bars trimmed, or your own image; square crop you can drag).
+                        Private: unlocks with the station key (cookie). Not in the ERROR-DOS menu, noindex. The page is built
+                        from sleeve/static/index.html by sleeve/make_site_page.py. More under "SLEEVE" below.
   other/speach/         Speech trainer (error.blue/other/speach): the ORANGE COY opening speech in Ukrainian, one sentence
                         at a time. Tilt right or tip the top away for next, left or toward you for back (or flick); swipe and
                         buttons too. Holding still 2 s or tapping the level bar re-centres. Reads each sentence aloud
@@ -460,6 +464,18 @@ tools/soundrooms.mjs    makes the radio track lists (runs before every deploy)
 tools/beatcube/         the source of BEAT-CUBE (error.blue/beat): build.py puts it together into public/beat/index.html
 wrangler.jsonc          Cloudflare settings (database, rooms)
 ```
+
+## SLEEVE (error.blue/sleeve)
+
+YouTube link -> MP3 with its tags and album art. Workers can't run yt-dlp or ffmpeg and YouTube blocks data centres,
+so the work runs on the owner's laptop, the **station** (`sleeve/` at the top of this repo: a small Python app,
+`start.bat` on Windows). It serves its own page at http://localhost:5055, and with a `config.json`
+(`{"site": "https://error.blue", "key": "..."}`, never in this repo) it also opens a Cloudflare quick tunnel to
+127.0.0.1:5056 (every request there must carry the key) and tells the site where it is every minute.
+`src/sleeve.js` passes error.blue/api/sleeve/* through to it. The site only knows the key's SHA-256 (`KEY_HASH`);
+the page unlocks with the key (from the QR code on the laptop page, `#key=` in the link) into an HttpOnly cookie.
+Station closed or laptop asleep = the page says the station is offline. Instead of a quick tunnel, a named
+tunnel works too: put its address in `config.json` as `"tunnel_url"`.
 
 ## Jam Box (error.blue/jambox)
 

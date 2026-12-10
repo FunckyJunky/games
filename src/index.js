@@ -42,6 +42,7 @@
 //   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
 //   GET  /api/echo  POST /api/echo/turn  GET /api/echo/say   ECHO.EXE: the thing in the terminal, its story and voice (src/echo.js)
 //   GET  /api/voyage/link/ws?code=X&role=dev|game  VOYAGE LINK: Leviathan Voyage streams its map and ship to a screen (src/voyage_link.js)
+//   *    /api/sleeve/...                       SLEEVE: YouTube -> MP3 with album art, passed to the owner's laptop (src/sleeve.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -61,6 +62,7 @@ import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
 import { handleNova } from "./nova.js";
 import { handleEcho } from "./echo.js";
+import { handleSleeve } from "./sleeve.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1074,6 +1076,8 @@ export default {
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)
       if (path === "/api/echo" || path.startsWith("/api/echo/")) return await handleEcho(request, env, url, ctx);
+      // SLEEVE (error.blue/sleeve): YouTube -> MP3 with album art, done by the owner's laptop through a tunnel (src/sleeve.js)
+      if (path.startsWith("/api/sleeve/")) return await handleSleeve(request, env, url);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)

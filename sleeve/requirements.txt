@@ -1,0 +1,8 @@
+yt-dlp[default]
+deno
+imageio-ffmpeg
+mutagen
+pillow
+flask
+waitress
+qrcode

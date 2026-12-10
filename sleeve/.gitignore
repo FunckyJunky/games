@@ -1,0 +1,5 @@
+config.json
+venv/
+work/
+bin/
+__pycache__/
