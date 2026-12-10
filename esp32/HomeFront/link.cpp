@@ -12,6 +12,7 @@
 #include "config.h"
 #include "certs.h"
 #include "hf.h"
+#include "alarm.h"
 extern "C" {
 #if HF_C6
 #include "esp32c6/rom/tjpgd.h"     // the JPEG decoder in the chip's ROM
@@ -37,6 +38,8 @@ static size_t rawStateLen = 0;
 static uint8_t* pendingText = nullptr;         // an HFT1 waiting for the state that names it
 static size_t pendingLen = 0;
 static uint8_t* pendingPhoto = nullptr;        // an HFP1 waiting for the state that names it
+static uint8_t* pendingSound = nullptr;        // an HFS1 (the alarm's sound) waiting for the state that names it
+static size_t pendingSoundLen = 0;
 static size_t pendingPhotoLen = 0;
 static uint8_t* photoJpg = nullptr;            // the photo as it came (to put a new filter on it)
 static size_t photoJpgLen = 0;
@@ -137,6 +140,28 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   o.clock.motion = (k["motion"] | 0) != 0;
   o.clock.msens = constrain((int)(k["msens"] | 5), 1, 10);
   o.clock.mtime = constrain((int)(k["mtime"] | 60), 5, 3600);
+  // ALARM: clock.alarms [{on, t, d, lb, s, v, f, z, skip, k}], alstop, alzmax, alsleep, algoal, snd (see src/homefront.js)
+  JsonArrayConst al = k["alarms"];
+  o.clock.alN = 0;
+  for (JsonObjectConst a : al) {
+    if (o.clock.alN >= MAX_ALARMS) break;
+    AlarmSet& x = o.clock.al[o.clock.alN++];
+    x.on = (a["on"] | 0) != 0;
+    x.t = constrain((int)(a["t"] | 420), 0, 1439);
+    x.days = (uint8_t)((a["d"] | 0) & 127);
+    x.snd = constrain((int)(a["s"] | 0), 0, 9);
+    x.vol = constrain((int)(a["v"] | 70), 10, 100);
+    x.fade = constrain((int)(a["f"] | 30), 0, 120);
+    x.snooze = constrain((int)(a["z"] | 9), 1, 30);
+    x.skip = a["skip"] | 0;
+    x.k = a["k"] | 0;
+    strlcpy(x.lb, a["lb"] | "", sizeof(x.lb));
+  }
+  o.clock.alStop = constrain((int)(k["alstop"] | 10), 1, 60);
+  o.clock.alZmax = constrain((int)(k["alzmax"] | 3), 0, 10);
+  o.clock.alSleep = (k["alsleep"] | 1) != 0;
+  o.clock.alGoal = constrain((int)(k["algoal"] | 16), 8, 24);
+  strlcpy(o.clock.snd, k["snd"] | "", sizeof(o.clock.snd));
   JsonObjectConst e = s["eta"];
   o.eta.from = e["from"] | 0;
   o.eta.to = e["to"] | 0;
@@ -548,6 +573,8 @@ static void sendHi() {
   d["home"] = prefGet("home"); d["wifi"] = G.wifi; d["ip"] = G.ip; d["rssi"] = WiFi.RSSI();
   xSemaphoreTake(G.lock, portMAX_DELAY);
   d["tb"] = G.text ? G.st.tb : ""; d["rev"] = G.st.rev;
+  d["spk"] = alarmHasSpeaker() ? 1 : 0;          // a speaker: error.blue sends the alarm's sound (HFS1)
+  d["sb"] = alarmSoundTag();
 #if HF_C6
   d["pb"] = G.pfN && photoFull ? G.st.pb : "";
 #else
@@ -654,6 +681,10 @@ static void handleState(const uint8_t* d, size_t n) {
     free(pendingPhoto); pendingPhoto = nullptr;
   } else if (photoJpg && st.comm.ppal != photoPal) showPicture(st.comm.ppal);   // another filter
 #endif
+  if (pendingSound) {                            // the alarm's sound
+    if (st.clock.snd[0]) { alarmSetSound(pendingSound, pendingSoundLen, st.clock.snd); pendingSound = nullptr; }
+    free(pendingSound); pendingSound = nullptr;
+  }
   applyTz(st.ptz);
   xSemaphoreTake(G.lock, portMAX_DELAY);
   G.st = st; G.haveState = true;
@@ -719,6 +750,11 @@ static void handleMessage() {
       }
       return;
     }
+    if (msgLen < 64 && memmem(msg, msgLen, "\"alarm\"", 7)) {   // {"t":"alarm","a":"stop"|"snooze"|"test","i":n}: from a phone
+      JsonDocument doc;
+      if (!deserializeJson(doc, (const char*)msg, msgLen)) alarmRemote(doc["a"] | "", doc["i"] | -1);
+      return;
+    }
     if (msgLen < 48 && memmem(msg, msgLen, "\"watch\"", 7)) {   // {"t":"watch","fox":n}: phones watching the FOX
       JsonDocument doc;
       if (!deserializeJson(doc, (const char*)msg, msgLen)) G.foxWatch = doc["fox"] | 0;
@@ -728,6 +764,14 @@ static void handleMessage() {
     return;
   }
   if (msgOp != 2 || msgLen < 12) return;
+  if (!memcmp(msg, "HFS1", 4)) {                 // the alarm's sound: kept until the state names it
+    free(pendingSound); pendingSound = nullptr;
+    if (alarmHasSpeaker()) {
+      pendingSound = (uint8_t*)ps_malloc(msgLen);
+      if (pendingSound) { memcpy(pendingSound, msg, msgLen); pendingSoundLen = msgLen; }
+    }
+    return;
+  }
 #if !HF_C6                                       // (the C6 board reads video frames straight into G.big: readFrame)
   if (!memcmp(msg, "HFV1", 4)) {
     int w = msg[4] | msg[5] << 8, h = msg[6] | msg[7] << 8;
@@ -964,6 +1008,7 @@ void linkStep() {
   }
   if (!tls.connected()) { Serial.println("LINK: closed"); linkDrop(); nextTry = millis() + 1000; return; }
   if (G.chatOutN) chatSend();
+  { char ab[160]; if (alarmEvent(ab, sizeof(ab))) wsText(ab); }   // the alarm rang / snoozed / stopped
   if (G.modeReq[0]) {                            // a side button: CHAT, or back to the photo / text ({"t":"mode"})
     char b[40];
     xSemaphoreTake(G.lock, portMAX_DELAY);

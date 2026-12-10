@@ -581,6 +581,8 @@ export class Screen {
     if (key !== this.textKey) { this.textKey = key; this.t0 = performance.now(); }
   }
   setText(t) { this.text = t; this.t0 = performance.now(); }
+  // ALARM: what the screen says ({ringing, snoozing, ring, lb, at, snoozeSecs}, null = quiet) and the hint it shows
+  setAlarm(r, hint) { this.alarmRing = r; this.alarmHint = hint || 'BUTTON: SNOOZE  HOLD: STOP'; this.alarmAt = performance.now(); }
   setFrame(f) { this.frame = f; this.frameAt = performance.now(); }
   // movement from this device's own sensor (g from its slow average); -1 never comes: no events = no sensor
   motion(g) { this.moveSeen = performance.now(); if (g > (this.movePeak || 0)) this.movePeak = g; }
@@ -645,6 +647,11 @@ export class Screen {
     const fx = !s || s.fx !== 0;                // fx 0: all effects off (still text, no scanlines, no glitches, no blinking)
     if (this.phase === 'connecting') drawConnecting(fb, t, this.info);
     else if (this.phase === 'connected') drawConnected(fb, t, this.info);
+    else if (s && this.alarmRing && this.alarmRing.ringing) {          // ALARM ringing: over whatever is on
+      const k = s.clock || {}, t = this.timeNow ? this.timeNow() : clockNow(k.tz);
+      drawAlarm(fb, t, k, alarmView(k, t, this.alarmRing), this.alarmHint, now, fx);
+      this.setLut(T, textRamp(k.pal || 0, k.bg ? 1 : 0, 1));
+    }
     else if (!s || !s.screen) fb.fill(BLACK);
     else if ((s.app === 'clock' || s.app === 'comm') && this.asleep(s, now)) { fb.fill(BLACK); this.plane = null; }
     else if (s.app === 'comm') { this.drawComm(now, fx); scan = fx && !!s.scan; }
@@ -661,7 +668,9 @@ export class Screen {
     }
     else if (s.app === 'clock') {
       const k = s.clock || {};
-      drawClock(fb, this.timeNow ? this.timeNow() : clockNow(k.tz), k, fx);
+      let ring = this.alarmRing || null;
+      if (ring && ring.snoozing) ring = { ...ring, snoozeSecs: Math.max(0, ring.snoozeSecs - (now - this.alarmAt) / 1000) };
+      drawClock(fb, this.timeNow ? this.timeNow() : clockNow(k.tz), k, fx, ring);
       this.setLut(T, textRamp(k.pal || 0, k.bg ? 1 : 0, 1));
       scan = fx && !!s.scan;
     }
@@ -756,11 +765,59 @@ function matrix(fb, str, x, y, p, d, lit, ghost, colonOn) {
     x += (w + 1) * p;
   }
 }
-// t = {h, m, s, wd, d, mo, y, ms} or null (no time yet); k = the clock settings
-export function drawClock(fb, t, k, fx) {
+// ---------------- ALARM (the same as alarm.cpp / scrClock / scrAlarm in the firmware) ----------------
+// the date of t + off days as YYYYMMDD
+export function ymdAt(t, off) { const d = new Date(Date.UTC(t.y, t.mo, t.d + off)); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
+// what the clock shows about the alarms: the next one (secs until it, its time, day), the sleep left; ring = what the
+// screen said ({ringing, snoozing, ring, lb, at, snoozeSecs}) or null
+export function alarmView(k, t, ring) {
+  const av = { next: -1, secs: -1, at: 0, wday: -1, tomorrow: false, sleep: false, goal: k.algoal || 16, ringing: false, snoozing: false, ring: -1, snoozeSecs: 0, lb: '' };
+  if (ring) Object.assign(av, ring);
+  if (!t) return av;
+  const list = Array.isArray(k.alarms) ? k.alarms : [], nowS = t.h * 3600 + t.m * 60 + t.s;
+  let bestOff = 0;
+  list.forEach((a, i) => {
+    if (!a || !a.on) return;
+    for (let off = 0; off <= 7; off++) {
+      const wd = (t.wd + off) % 7;
+      if (a.d && !(a.d & (1 << wd))) continue;
+      const s = off * 86400 + a.t * 60 - nowS;
+      if (s < 0) continue;
+      if (a.skip && ymdAt(t, off) === a.skip) continue;
+      if (av.next < 0 || s < av.secs) {
+        av.next = i; av.secs = s; bestOff = off;
+        if (!av.ringing && !av.snoozing) { av.at = a.t; av.lb = a.lb || ''; }
+      }
+      break;
+    }
+  });
+  if (av.next >= 0 && !av.ringing && !av.snoozing) {
+    av.tomorrow = bestOff === 1;
+    av.wday = bestOff >= 2 ? (t.wd + bestOff) % 7 : -1;
+    av.sleep = k.alsleep !== 0 && av.secs <= ((k.algoal || 16) + 6) * 1800;
+  }
+  return av;
+}
+export function alarmHm(mins, h24) {
+  const h = Math.floor(mins / 60) % 24, m = mins % 60, pad = (v) => (v < 10 ? '0' : '') + v;
+  return h24 ? pad(h) + ':' + pad(m) : (h % 12 || 12) + ':' + pad(m) + (h < 12 ? 'AM' : 'PM');
+}
+// the alarm line under the date ('' = none); sleep: the dots of the sleep left go under it
+function alarmLine(av, h24) {
+  if (!av) return { al: '', sleep: false };
+  const hm = alarmHm(av.at, h24);
+  if (av.snoozing) { const s = Math.max(0, av.snoozeSecs | 0); return { al: 'SNOOZE ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '  ALARM ' + hm, sleep: false }; }
+  if (av.next < 0) return { al: '', sleep: false };
+  if (av.sleep) { const m = Math.floor((av.secs + 59) / 60); return { al: 'SLEEP ' + Math.floor(m / 60) + 'H' + String(m % 60).padStart(2, '0') + '  ALARM ' + hm, sleep: true }; }
+  if (av.wday >= 0) return { al: 'ALARM ' + WDAY[av.wday % 7] + ' ' + hm, sleep: false };
+  return { al: 'ALARM ' + (av.tomorrow ? 'TOMORROW ' : '') + hm, sleep: false };
+}
+// t = {h, m, s, wd, d, mo, y, ms} or null (no time yet); k = the clock settings; ring = the screen's alarm state or null
+export function drawClock(fb, t, k, fx, ring) {
   fb.fill(T);
   const big = k.sec === 2, h24 = k.h24 !== 0, pad = (v) => (v < 10 ? '0' : '') + v;
-  let str, line = '';
+  let str, line = '', al = '', sleepRow = false;
+  const av = t ? alarmView(k, t, ring) : null;
   if (!t) { str = big ? '--:--:--' : '--:--'; line = 'NO TIME YET'; }
   else {
     let h = t.h;
@@ -768,14 +825,19 @@ export function drawClock(fb, t, k, fx) {
     str = (h24 ? pad(h) : (h < 10 ? ' ' : '') + h) + ':' + pad(t.m) + (big ? ':' + pad(t.s) : '');
     if (k.date !== 0) line = WDAY[t.wd] + ' ' + t.d + ' ' + MONTH[t.mo] + ' ' + t.y;
     if (!h24) line += (line ? '  ' : '') + (t.h < 12 ? 'AM' : 'PM');
+    ({ al, sleep: sleepRow } = alarmLine(av, h24));
   }
   // the dots: as big as fit across (320 wide: 12, or 8 with seconds); the row of seconds and the date the same
   const cols = big ? 39 : 25, p = big ? Math.min(8, Math.trunc((W - 6) / 39)) : Math.min(12, Math.trunc((W - 8) / 25)), d = p - 2;
   const tw = cols * p - (p - d), th = 7 * p - (p - d);
   const ds = Math.min(5, Math.trunc((W - 8) / 60)), dd = Math.max(2, ds - 2), rw = 59 * ds + dd;
-  const lk = textw(line, 2) <= W - 4 ? 2 : 1;
-  const row = !big && k.sec !== 0, total = th + (row ? 10 + dd : 0) + (line ? 12 + 8 * lk : 0);
-  let y = Math.round((H - total) / 2);
+  const lk = textw(line, 2) <= W - 4 ? 2 : 1, ak = textw(al, 2) <= W - 4 ? 2 : 1;
+  const row = !big && k.sec !== 0;
+  // the sleep left: a dot for each half hour of the goal (lit: still to sleep), in 90-minute cycles of three
+  const sn = av ? av.goal : 16, sg = Math.trunc((sn + 2) / 3), sd = dd * 2, sstep = Math.min(sd + 6, Math.trunc((rw - (sg - 1) * sd) / Math.max(1, sn)));
+  const sw = sn * sstep + (sg - 1) * sd - (sstep - sd);
+  const total = th + (row ? 10 + dd : 0) + (line ? 12 + 8 * lk : 0) + (al ? 10 + 8 * ak : 0) + (sleepRow ? 8 + sd : 0);
+  let y = Math.max(2, Math.round((H - total) / 2));
   const x = Math.round((W - tw) / 2);
   matrix(fb, str, x, y, p, d, T + 15, T + 2, !fx || !t || t.ms < 500);
   y += th;
@@ -785,7 +847,33 @@ export function drawClock(fb, t, k, fx) {
     for (let i = 0; i < 60; i++) dot(fb, rx + i * ds, y, dd, t && i <= t.s ? T + 15 : T + 2);
     y += dd;
   }
-  if (line) { y += 12; text8(fb, line, ((W - textw(line, lk)) / 2) | 0, y, lk, T + 11); }
+  if (line) { y += 12; text8(fb, line, ((W - textw(line, lk)) / 2) | 0, y, lk, T + 11); y += 8 * lk; }
+  if (al) { y += 10; text8(fb, al, ((W - textw(al, ak)) / 2) | 0, y, ak, T + 14); y += 8 * ak; }
+  if (sleepRow) {
+    y += 8;
+    const lit = Math.min(sn, Math.floor((av.secs + 1799) / 1800)), sx = Math.round((W - sw) / 2);
+    for (let i = 0; i < sn; i++) dot(fb, sx + i * sstep + Math.trunc(i / 3) * sd, y, sd, i < lit ? T + 15 : T + 2);
+  }
+}
+// an alarm ringing: a blinking frame, the label, the time, how to stop it (hint)
+export function drawAlarm(fb, t, k, av, hint, nowMs, fx) {
+  fb.fill(T);
+  const on = !fx || Math.floor(nowMs / 500) % 2 === 0, b = Math.max(3, Math.trunc(W / 80));
+  if (on) { fill(fb, 0, 0, W, b, T + 15); fill(fb, 0, H - b, W, b, T + 15); fill(fb, 0, 0, b, H, T + 15); fill(fb, W - b, 0, b, H, T + 15); }
+  const pad = (v) => (v < 10 ? '0' : '') + v;
+  let str = '--:--';
+  if (t) { const h = k.h24 !== 0 ? t.h : t.h % 12 || 12; str = (k.h24 !== 0 ? pad(h) : (h < 10 ? ' ' : '') + h) + ':' + pad(t.m); }
+  const lb = av.lb || 'ALARM';
+  const p = Math.min(12, Math.trunc((W - 8) / 25)), d = p - 2, tw = 25 * p - (p - d), th = 7 * p - (p - d);
+  const lk = textw(lb, 3) <= W - 2 * b - 8 ? 3 : textw(lb, 2) <= W - 2 * b - 8 ? 2 : 1;
+  const hk = textw(hint, 2) <= W - 2 * b - 8 ? 2 : 1;
+  const total = 8 * lk + 14 + th + 14 + 8 * hk;
+  let y = Math.round((H - total) / 2);
+  text8(fb, lb, ((W - textw(lb, lk)) / 2) | 0, y, lk, on ? T + 15 : T + 9);
+  y += 8 * lk + 14;
+  matrix(fb, str, Math.round((W - tw) / 2), y, p, d, T + 15, T + 2, true);
+  y += th + 14;
+  text8(fb, hint, ((W - textw(hint, hk)) / 2) | 0, y, hk, T + 10);
 }
 // ---------------- ETA: when I arrive, with a description and a progress bar (the same as scrEta in screen.cpp) ----------------
 // word wrap for the 8x8 font: lines of at most max letters; a word longer than that is cut

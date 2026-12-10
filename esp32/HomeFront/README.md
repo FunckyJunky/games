@@ -27,6 +27,9 @@ The setup page also works on your home WiFi at the board's IP or http://homefron
 see the IP): WiFi, saved networks, the screen's name, HOME CODE, turn the picture round, restart.
 
 BOOT button: press = info (name, id, WiFi, IP, version), hold 3 s = open the setup WiFi.
+ALARM (firmware 1.19, alarm.cpp): the clock's alarms from the phone ring over whatever is on the screen. While one rings:
+BOOT = snooze, hold BOOT 1.5 s = stop (RLCD: KEY = stop; C6: tap = snooze, hold = stop). The RLCD board plays the sound
+on its speaker (built-in sounds, or your own song sent from the phone as HFS1); the others flash.
 LED: blue breathing = setup WiFi is on, green blink = new text.
 
 ## Putting it on the board

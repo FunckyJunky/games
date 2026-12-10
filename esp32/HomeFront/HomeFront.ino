@@ -26,6 +26,7 @@
 #include "screen.h"
 #include "hf.h"
 #include "motion.h"
+#include "alarm.h"
 #if HF_C6
 #include "touch.h"
 #include "media.h"
@@ -74,7 +75,33 @@ static void sideButton(bool left, uint32_t now) {
 #endif
 }
 
+// ALARM ringing (or snoozed): BOOT click = snooze, hold 1.5 s = stop; RLCD: KEY = stop. True = the press was for the alarm.
+static bool alarmButtons(uint32_t now) {
+  static uint32_t aDown = 0, kDown = 0;
+  static bool aHeld = false, mine = false;
+  const bool ringing = alarmRinging(), any = ringing || alarmSnoozing();
+  bool down = digitalRead(PIN_BUTTON) == LOW;
+  if (down && !aDown) { aDown = now; aHeld = false; mine = any; }
+  if (down && mine && !aHeld && now - aDown > 1500) { aHeld = true; alarmStop(); }
+  if (!down && aDown) {
+    bool was = mine;
+    if (mine && !aHeld && now - aDown > 30 && ringing) alarmSnooze();
+    aDown = 0; mine = false;
+    if (was) return true;
+  }
+#if HF_RLCD
+  bool key = digitalRead(PIN_KEY) == LOW;
+  if (key && !kDown) kDown = now;
+  if (!key && kDown) { bool k = any && now - kDown > 30; kDown = 0; if (k) { alarmStop(); return true; } }
+  if (key && any) return true;
+#else
+  (void)kDown;
+#endif
+  return mine;
+}
+
 static void button(uint32_t now) {
+  if (alarmButtons(now)) return;
   static uint32_t downAt = 0;
   static bool held = false;
   bool down = digitalRead(PIN_BUTTON) == LOW;
@@ -138,6 +165,17 @@ static void touch(uint32_t now) {
   int x, y, fx, fy, csize = 1;
   bool d = touchRead(&x, &y);
   if (d) G.touchAt = now;
+  {  // ALARM ringing: a tap snoozes, holding 1.5 s stops it
+    static uint32_t aT = 0; static bool aMine = false, aDone = false;
+    if (d && !was) { aT = now; aMine = alarmRinging() || alarmSnoozing(); aDone = false; }
+    if (aMine) {
+      if (d && !aDone && now - aT > 1500) { aDone = true; alarmStop(); }
+      if (!d && was && !aDone && alarmRinging()) alarmSnooze();
+      if (!d) aMine = false;
+      was = d; tapAt = 0;
+      return;
+    }
+  }
   const bool chat = chatShown(&csize);
   if (!chat && G.kb.open) { G.kb.open = false; G.kb.press = -1; }
   // the keyboard: touch, slide to the right key (it shows big above the finger), let go
@@ -268,6 +306,7 @@ void setup() {
   lcdBegin(prefTurn());                          // (starts I2C: touch, motion sensor, IO expander)
   G.imu = motionBegin();
   bool tp = touchBegin();
+  alarmBegin();
   hasTouch = tp;
   pwrKeyBegin();
   scrBegin();
@@ -281,6 +320,7 @@ void setup() {
   lcdBegin(prefFlip());
   G.imu = motionBegin();
   scrBegin();
+  alarmBegin();
   lcdBacklight(80);
   if (!LittleFS.begin(true)) Serial.println("FS: no flash file system");
 #endif
@@ -371,6 +411,15 @@ void loop() {
 #endif
   const HfState& st = G.st;
   bool appOn = G.haveState && st.app;
+  // ALARM: rings whatever is on the screen (the clock's alarms, set on the phone)
+  static AlarmView av;
+  {
+    struct timeval atv; gettimeofday(&atv, nullptr);
+    struct tm atm;
+    bool aknown = atv.tv_sec > 1600000000;
+    if (aknown) localtime_r(&atv.tv_sec, &atm);
+    alarmTick(st.clock, aknown ? &atm : nullptr, av);
+  }
   scrEffects = !G.haveState || st.fx;
   bool setupScreen = G.apOn && (!G.everStaUp ? (!appOn || G.apClients > 0 || now - G.apSince < 60000)
                                              : (G.apClients > 0 || (setupForcedAt && now - setupForcedAt < 300000)));
@@ -383,6 +432,23 @@ void loop() {
   else if (G.connectedAt && now - G.connectedAt < 3000) scrConnected((now - G.connectedAt) / 1000.0f, info);
   else if (setupScreen) scrSetup(tNow, info, G.setupMsg);
   else if (!G.everStaUp && G.joining && !appOn) scrJoining(tNow, info, G.joinSsid, G.joinLow);
+  else if (av.ringing) {
+    struct timeval tv; gettimeofday(&tv, nullptr);
+    struct tm tmv;
+    bool known = tv.tv_sec > 1600000000;
+    if (known) localtime_r(&tv.tv_sec, &tmv);
+    const bool canSnooze = st.clock.alZmax >= 10 || alarmSnoozesLeft();
+#if HF_RLCD
+    const char* hint = canSnooze ? "BOOT: SNOOZE   KEY: STOP" : "KEY OR BOOT: STOP";
+#elif HF_C6
+    const char* hint = canSnooze ? "TAP: SNOOZE  HOLD: STOP" : "TAP: STOP";
+#else
+    const char* hint = canSnooze ? "BUTTON: SNOOZE  HOLD: STOP" : "BUTTON: STOP";
+#endif
+    scrAlarm(st.clock, known ? &tmv : nullptr, tv.tv_usec / 1000, av, hint, now);
+    bl = 100;
+    if ((now / 400) % 2 == 0) lr = 80;             // (S3: the LED blinks red)
+  }
   else if (appOn && !st.screen) { memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0; }
   else if (appOn && st.app == APP_CLOCK && st.clock.motion && moveAsleep(st.rev, st.clock.msens, st.clock.mtime, now, false)) { memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0; }
   else if (appOn && st.app == APP_CLOCK) {
@@ -390,7 +456,7 @@ void loop() {
     struct tm tmv;
     bool known = tv.tv_sec > 1600000000;           // the time comes from the internet (NTP)
     if (known) localtime_r(&tv.tv_sec, &tmv);
-    scrClock(st.clock, known ? &tmv : nullptr, tv.tv_usec / 1000);
+    scrClock(st.clock, known ? &tmv : nullptr, tv.tv_usec / 1000, &av);
     scan = st.scan && st.fx;
     bl = st.bright;
     if (!G.wsUp && G.everStaUp) scrOfflineDot(now);

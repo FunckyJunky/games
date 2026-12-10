@@ -26,7 +26,31 @@ void textFree(TextPic* t);
 enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX };
 // FOX: colour; ax/sg = which sensor axis (0 x, 1 y, 2 z) and sign gives the screen's right, up and out (SET UP on the phone)
 struct FoxSet { uint8_t pal = 0; int8_t ax[3] = { 0, 1, 2 }, sg[3] = { 1, 1, 1 }; bool hasZero = false; float zero[6] = { 0, 1, 0, 0, 0, 0 }; };   // zero: CENTRE (up xyz, resting gyro xyz)
-struct ClockSet { uint8_t pal = 0, bg = 0, h24 = 1, sec = 1, date = 1, motion = 0, msens = 5; uint16_t mtime = 60; };   // motion 1 = dark until moved, then on mtime s   // sec 0 = none, 1 = row of 60 dots, 2 = HH:MM:SS
+// ALARM (the clock's alarms, as clock.alarms in src/homefront.js): t = minutes after midnight, days = bits 0 (Sunday) .. 6,
+// 0 = once (it turns itself off after ringing); snd 0-5 = the built-in sounds, 9 = the uploaded one (clock.snd);
+// vol 10-100, fade = seconds to full volume, snooze minutes; skip = YYYYMMDD of a day it doesn't ring; k = changes count
+#define MAX_ALARMS 4
+struct AlarmSet { uint8_t on = 0, days = 0, snd = 0, vol = 70, fade = 30, snooze = 9; uint16_t t = 420; uint32_t skip = 0, k = 0; char lb[24] = ""; };
+struct ClockSet {
+  uint8_t pal = 0, bg = 0, h24 = 1, sec = 1, date = 1, motion = 0, msens = 5; uint16_t mtime = 60;   // motion 1 = dark until moved, then on mtime s   // sec 0 = none, 1 = row of 60 dots, 2 = HH:MM:SS
+  AlarmSet al[MAX_ALARMS]; uint8_t alN = 0;
+  uint8_t alStop = 10, alZmax = 3, alSleep = 1, alGoal = 16;   // auto-stop after minutes; snoozes at most (10 = no limit); show the sleep left; goal in half hours
+  char snd[20] = "";              // the uploaded sound (HFS1) the alarms with snd 9 play
+};
+// what the clock shows about the alarms (alarmView in alarm.cpp, the same as alarmView in render.js)
+struct AlarmView {
+  int next = -1;                  // the alarm that rings next (-1 = none on)
+  int32_t secs = -1;              // seconds until then
+  uint16_t at = 0;                // its time (minutes after midnight)
+  int8_t wday = -1;               // its day, when that isn't today or tomorrow (-1)
+  bool tomorrow = false;
+  bool sleep = false;             // show the sleep left (an alarm within the goal + 3 hours)
+  uint8_t goal = 16;              // half hours
+  bool ringing = false, snoozing = false;
+  int ring = -1;                  // the alarm that rings / is snoozed
+  int32_t snoozeSecs = 0;         // until it rings again
+  char lb[24] = "";
+};
 struct EtaSet { uint32_t from = 0, to = 0; uint8_t pal = 0, done = 0, lang = 0; char text[128] = ""; };   // lang 0 = English, 1 = Ukrainian   // text: UTF-8, up to 60 letters   // ETA: unix seconds, description
 struct CommSet { uint8_t mode = M_TEXT, anim = A_STATIC, speed = 5, tpal = 0, vpal = 0, bg = 0, ppal = NOFILTER, motion = 0, msens = 5, csize = 1, cskin = 1; uint16_t mtime = 60; };   // motion: as ClockSet; csize: CHAT letters 1x / 2x
 
@@ -69,7 +93,9 @@ void scrLine(int x0, int y0, int x1, int y1, uint8_t c);
 // whole screens
 // returns the colour picture to show under the text (or nullptr)
 const uint16_t* scrComm(const CommSet& c, const TextPic* t, const Media& m, float tA, uint32_t nowMs);
-void scrClock(const ClockSet& c, const struct tm* t, int ms);   // t = nullptr: no time yet
+void scrClock(const ClockSet& c, const struct tm* t, int ms, const AlarmView* av = nullptr);   // t = nullptr: no time yet
+// an alarm ringing: the time, the label, how to snooze / stop (hint); ringS = seconds it has rung
+void scrAlarm(const ClockSet& c, const struct tm* t, int ms, const AlarmView& av, const char* hint, uint32_t nowMs);
 void scrChat(const ChatMsg* list, int n, int k, uint32_t nowMs, bool fx, bool keys, int scroll, int skin);   // list oldest first; skin 0 DOS, 1 PAPER
 void scrChatIcon(int n, uint32_t nowMs, bool fx);   // n new messages wait: the envelope in the corner
 uint32_t chatCardMs(const ChatMsg& m);              // how long a new message's big card takes

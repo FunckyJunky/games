@@ -379,10 +379,29 @@ static void matrix(const char* s, int x, int y, int p, int d, uint8_t lit, uint8
     x += (w + 1) * p;
   }
 }
-void scrClock(const ClockSet& k, const struct tm* t, int ms) {
+// an alarm's time: "07:00" (24 h) or "7:00AM"
+static void alarmHm(char* b, int n, int mins, bool h24) {
+  int h = mins / 60 % 24, m = mins % 60;
+  if (h24) snprintf(b, n, "%02d:%02d", h, m);
+  else snprintf(b, n, "%d:%02d%s", h % 12 ? h % 12 : 12, m, h < 12 ? "AM" : "PM");
+}
+// what the clock says about the alarm (as alarmLine in render.js); sleepRow: the dots of the sleep left go under it
+static void alarmLine(char* al, int n, const AlarmView* av, bool h24, bool* sleepRow) {
+  al[0] = 0; *sleepRow = false;
+  if (!av) return;
+  char hm[12];
+  alarmHm(hm, sizeof(hm), av->at, h24);
+  if (av->snoozing) { int s = max(0, (int)av->snoozeSecs); snprintf(al, n, "SNOOZE %d:%02d  ALARM %s", s / 60, s % 60, hm); return; }
+  if (av->next < 0) return;
+  if (av->sleep) { int m = (int)((av->secs + 59) / 60); snprintf(al, n, "SLEEP %dH%02d  ALARM %s", m / 60, m % 60, hm); *sleepRow = true; return; }
+  if (av->wday >= 0) snprintf(al, n, "ALARM %s %s", WDAY[av->wday % 7], hm);
+  else snprintf(al, n, "ALARM %s%s", av->tomorrow ? "TOMORROW " : "", hm);
+}
+void scrClock(const ClockSet& k, const struct tm* t, int ms, const AlarmView* av) {
   memset(FB, IX_T, W * H);
   bool big = k.sec == 2, h24 = k.h24;
-  char str[12], line[40] = "";
+  char str[12], line[40] = "", al[48] = "";
+  bool sleepRow = false;
   if (!t) { strcpy(str, big ? "--:--:--" : "--:--"); strcpy(line, "NO TIME YET"); }
   else {
     int h = t->tm_hour;
@@ -391,15 +410,20 @@ void scrClock(const ClockSet& k, const struct tm* t, int ms) {
     if (big) { size_t n = strlen(str); snprintf(str + n, sizeof(str) - n, ":%02d", t->tm_sec); }
     if (k.date) snprintf(line, sizeof(line), "%s %d %s %d", WDAY[t->tm_wday % 7], t->tm_mday, MONTH[t->tm_mon % 12], t->tm_year + 1900);
     if (!h24) { size_t n = strlen(line); snprintf(line + n, sizeof(line) - n, "%s%s", n ? "  " : "", t->tm_hour < 12 ? "AM" : "PM"); }
+    alarmLine(al, sizeof(al), av, h24, &sleepRow);
   }
   // the dots: as big as fit across (320 wide: 12, or 8 with seconds); the row of seconds and the date the same
   int cols = big ? 39 : 25, p = big ? min(8, (W - 6) / 39) : min(12, (W - 8) / 25), d = p - 2;
   int tw = cols * p - (p - d), th = 7 * p - (p - d);
   int ds = min(5, (W - 8) / 60), dd = max(2, ds - 2), rw = 59 * ds + dd;
-  int lk = scrTextW(line, 2) <= W - 4 ? 2 : 1;
+  int lk = scrTextW(line, 2) <= W - 4 ? 2 : 1, ak = scrTextW(al, 2) <= W - 4 ? 2 : 1;
   bool row = !big && k.sec != 0;
-  int total = th + (row ? 10 + dd : 0) + (line[0] ? 12 + 8 * lk : 0);
+  // the sleep left: a dot for each half hour of the goal (lit: still to sleep), in 90-minute cycles of three
+  const int sn = av ? av->goal : 16, sg = (sn + 2) / 3, sd = dd * 2, sstep = min(sd + 6, (rw - (sg - 1) * sd) / max(1, sn));
+  const int sw = sn * sstep + (sg - 1) * sd - (sstep - sd);
+  int total = th + (row ? 10 + dd : 0) + (line[0] ? 12 + 8 * lk : 0) + (al[0] ? 10 + 8 * ak : 0) + (sleepRow ? 8 + sd : 0);
   int y = rnd((H - total) / 2.0f), x = rnd((W - tw) / 2.0f);
+  if (y < 2) y = 2;
   matrix(str, x, y, p, d, IX_T + 15, IX_T + 2, !scrEffects || !t || ms < 500);
   y += th;
   if (row) {
@@ -408,8 +432,41 @@ void scrClock(const ClockSet& k, const struct tm* t, int ms) {
     for (int i = 0; i < 60; i++) dot(rx + i * ds, y, dd, t && i <= t->tm_sec ? IX_T + 15 : IX_T + 2);
     y += dd;
   }
-  if (line[0]) { y += 12; scrText(line, (W - scrTextW(line, lk)) / 2, y, lk, IX_T + 11); }
+  if (line[0]) { y += 12; scrText(line, (W - scrTextW(line, lk)) / 2, y, lk, IX_T + 11); y += 8 * lk; }
+  if (al[0]) { y += 10; scrText(al, (W - scrTextW(al, ak)) / 2, y, ak, IX_T + 14); y += 8 * ak; }
+  if (sleepRow) {
+    y += 8;
+    int lit = (int)min((int32_t)sn, (av->secs + 1799) / 1800), sx = rnd((W - sw) / 2.0f);
+    for (int i = 0; i < sn; i++) dot(sx + i * sstep + (i / 3) * sd, y, sd, i < lit ? IX_T + 15 : IX_T + 2);
+  }
   setTextRamp(k.pal, k.bg ? 1 : 0, 1);
+}
+// an alarm ringing (as drawAlarm in render.js): a blinking frame, the time, the label, how to stop it
+void scrAlarm(const ClockSet& k, const struct tm* t, int ms, const AlarmView& av, const char* hint, uint32_t nowMs) {
+  memset(FB, IX_T, W * H);
+  const bool on = !scrEffects || (nowMs / 500) % 2 == 0;
+  const int b = max(3, W / 80);
+  if (on) { scrFill(0, 0, W, b, IX_T + 15); scrFill(0, H - b, W, b, IX_T + 15); scrFill(0, 0, b, H, IX_T + 15); scrFill(W - b, 0, b, H, IX_T + 15); }
+  char str[12];
+  if (!t) strcpy(str, "--:--");
+  else {
+    int h = t->tm_hour;
+    if (!k.h24) { h %= 12; if (!h) h = 12; }
+    if (k.h24) snprintf(str, sizeof(str), "%02d:%02d", h, t->tm_min); else snprintf(str, sizeof(str), "%2d:%02d", h, t->tm_min);
+  }
+  const char* lb = av.lb[0] ? av.lb : "ALARM";
+  int p = min(12, (W - 8) / 25), d = p - 2, tw = 25 * p - (p - d), th = 7 * p - (p - d);
+  int lk = scrTextW(lb, 3) <= W - 2 * b - 8 ? 3 : scrTextW(lb, 2) <= W - 2 * b - 8 ? 2 : 1;
+  int hk = scrTextW(hint, 2) <= W - 2 * b - 8 ? 2 : 1;
+  int total = 8 * lk + 14 + th + 14 + 8 * hk;
+  int y = rnd((H - total) / 2.0f);
+  scrText(lb, (W - scrTextW(lb, lk)) / 2, y, lk, on ? IX_T + 15 : IX_T + 9);
+  y += 8 * lk + 14;
+  matrix(str, rnd((W - tw) / 2.0f), y, p, d, IX_T + 15, IX_T + 2, true);
+  y += th + 14;
+  scrText(hint, (W - scrTextW(hint, hk)) / 2, y, hk, IX_T + 10);
+  setTextRamp(k.pal, k.bg ? 1 : 0, 1);
+  (void)ms;
 }
 
 // ---------------- ETA: when I arrive, with a description and a progress bar (the same as drawEta in render.js) ----------------

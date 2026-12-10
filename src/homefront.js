@@ -21,6 +21,8 @@
 //                      firmware over WiFi)
 //                      {t:"ping", rssi, fps, heap, minheap (bytes free now / lowest), psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
+//                      {t:"alarm", st, i, n}   ALARM: st "ring" / "test" / "snooze" / "stop" / "done" (a "once" alarm
+//                                           rang: it is turned off here), i = which alarm, n = snoozes so far
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
 //                      {t:"chat", text}     typed on the screen itself (COMM CHAT, the AMOLED's keyboard, a browser screen)
 //                      {t:"mode", m}        the AMOLED's side buttons: m "chat" = COMM CHAT, "back" = COMM's photo or
@@ -34,6 +36,9 @@
 //                      binary "HFT1..."  the text picture (sent before the state that names it)
 //                      binary "HFP1..."  the photo (a JPEG, sent before the state that names it)
 //                      binary "HFA1..."  or an animated photo (a GIF made into JPEG frames), in its place
+//                      binary "HFS1..."  the alarm's own sound (only to boards with a speaker: hi has spk:1; hi's sb = the
+//                                        one it has), sent before the state that names it (clock.snd)
+//                      {t:"alarm", a, i}   a phone pressed STOP / SNOOZE / TEST (a = "stop", "snooze", "test")
 //                      binary "HFV1..." / "HFV2..."  one video frame (only after the last one was "got")
 //   controller -> server  {t:"auth", key} or {t:"auth", pw}  first, always (ignored when there is no password)
 //                         {t:"setpw", pw, old}  set / change / remove ("") the password    {t:"nopw"}  "no password, thanks"
@@ -45,6 +50,8 @@
 //                         {t:"req", r, p}  the LED MATRIX's own pages (FIREPLACE, MUSIC STUDIO, GAMES & ART at
 //                                          /thuisfront/matrix) ask the matrix; answered with {t:"res", r, s, j}
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
+//                         binary "HFS1..."    the alarm's own sound (a song or a sound from the phone)
+//                         {t:"alarm", a, i}   ALARM: stop / snooze the ringing one, or "test" alarm i on the screen
 //                         binary "HFV1..." / "HFV2..."  video frame
 //   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}   {t:"res", r, s, j}
 //                         {t:"cube", a, s, d, on}   a LOG-CUBE blew / poked / struck a match / threw wood (see cubeTell)
@@ -58,6 +65,8 @@
 //   high nibble first.  HFV2 (video in colour): "HFV2" u16 w, u16 h, u32 seq, then a JPEG.
 // HFP1 (photo): "HFP1" then a JPEG (320x172, colour; the screen applies the filter itself).
 // HFA1 (animated photo, from a GIF): "HFA1" u16 n (1-64), u16 0, n x (u16 delay ms, u32 bytes), then the n JPEGs.
+// HFS1 (alarm sound): "HFS1" u16 rate (16000), u8 codec (1 = IMA ADPCM), u8 name length, u32 samples, i16 first
+//   predictor, u8 first step index, u8 0, the name (UTF-8), then 4-bit IMA ADPCM, low nibble first (max SOUND_MAX).
 
 import { DurableObject } from "cloudflare:workers";
 
@@ -118,6 +127,9 @@ const TEXT_MAX = 1000000;          // bytes of one HFT1
 const FRAME_MAX = 120000;          // bytes of one video frame (HFV1 320x172 is 27532, HFV2 is a JPEG)
 const PHOTO_MAX = 500000;          // bytes of one HFP1
 const ANIM_MAX = 1000000;          // bytes of one HFA1 (the board keeps it in its memory)
+const SOUND_MAX = 1000000;         // bytes of one HFS1 (2 minutes at 16 kHz; a WebSocket message stays under 1 MiB)
+const ALARMS_MAX = 4;
+const ALARM_SOUNDS = [0, 1, 2, 3, 4, 5, 9];   // BEEP, CHIME, RISING, DIGITAL, BIRDS, MARIMBA, 9 = the uploaded one
 const CHUNK = 100000;              // HFT1 is stored in pieces this big
 const ONLINE_MS = 45000;           // no ping for this long = offline
 const FLOW_MS = 1500;              // a frame the device never "got" is given up after this
@@ -199,7 +211,12 @@ export function defaultState() {
       tsz: "",                     // the screen size the text picture was made for ("224x184"): the phone makes it again if it changed
     },
     // CLOCK: the time in big dot-matrix digits. sec 0 = no seconds, 1 = a row of 60 dots, 2 = HH:MM:SS
-    clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60 },
+    // ALARM: up to 4 alarms {on, t (minutes after midnight), d (days: bit 0 = Sunday .. 6; 0 = once), lb (label), s (sound),
+    // v (volume 10-100), f (fade in, s), z (snooze, min), skip (YYYYMMDD it doesn't ring), k (changes, set here)};
+    // alstop: stops by itself after minutes; alzmax: snoozes at most (10 = no limit); alsleep: the clock shows the sleep
+    // left; algoal: sleep goal in half hours; snd / sndName / sndLen: the uploaded sound (HFS1)
+    clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60,
+      alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: "", sndName: "", sndLen: 0 },
     // ETA: when I arrive (unix seconds from / to), a description, a progress bar; done = I'm here
     eta: { from: 0, to: 0, text: "", pal: 0, done: 0, lang: 0 },
     // FOX: a 3D fox that feels the screen move. axes: how the board's motion sensor sits behind its screen
@@ -231,6 +248,25 @@ function mergeState(s, p) {
     if ("motion" in k) set(q, "motion", k.motion ? 1 : 0);
     if ("msens" in k) set(q, "msens", int(k.msens, 1, 10, q.msens ?? 5));
     if ("mtime" in k) set(q, "mtime", int(k.mtime, 5, 3600, q.mtime ?? 60));
+    if (Array.isArray(k.alarms)) {
+      const old = Array.isArray(q.alarms) ? q.alarms : [];
+      const list = k.alarms.slice(0, ALARMS_MAX).map((a, i) => {
+        a = a && typeof a === "object" ? a : {};
+        const o = old[i] || {};
+        const n = { on: a.on ? 1 : 0, t: int(a.t, 0, 1439, 420), d: int(a.d, 0, 127, 0), lb: cleanScreenText(a.lb, 16).toUpperCase(),
+          s: ALARM_SOUNDS.includes(Number(a.s)) ? Number(a.s) : 0, v: int(a.v, 10, 100, 70), f: int(a.f, 0, 120, 30), z: int(a.z, 1, 30, 9),
+          skip: /^20\d{6}$/.test(String(a.skip || "")) ? Number(a.skip) : 0 };
+        const same = o && ["on", "t", "d", "lb", "s", "v", "f", "z", "skip"].every((f) => o[f] === n[f]);
+        n.k = same ? o.k || 0 : (o.k || 0) + 1;      // the board: a "once" alarm that rang stays off until this changes
+        return n;
+      });
+      if (JSON.stringify(list) !== JSON.stringify(old)) { q.alarms = list; changed = true; }
+    }
+    if ("alstop" in k) set(q, "alstop", int(k.alstop, 1, 60, q.alstop ?? 10));
+    if ("alzmax" in k) set(q, "alzmax", int(k.alzmax, 0, 10, q.alzmax ?? 3));
+    if ("alsleep" in k) set(q, "alsleep", k.alsleep ? 1 : 0);
+    if ("algoal" in k) set(q, "algoal", int(k.algoal, 8, 24, q.algoal ?? 16));
+    if ("snd" in k && k.snd === "") { set(q, "snd", ""); set(q, "sndName", ""); set(q, "sndLen", 0); }   // (only to remove it)
   }
   const e = p.eta, r = s.eta;
   if (e && typeof e === "object") {
@@ -460,6 +496,7 @@ export class HomeFront extends DurableObject {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
       fps: a.fps || 0, psram: a.psram || 0, heap: a.heap || 0, minheap: a.minheap || 0, anim: a.anim || 0, hw: d.hw || "", lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
+      spk: !!d.spk, alarm: a.al && Date.now() - (a.al.at || 0) < 3 * 3600000 ? a.al : null,
       ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, cubeAsks: d.mx ? this.cubesWaiting(id).length : 0, touch: !!d.touch,
       ...screenOf(d),                         // w, h: the picture it draws; panel: its screen
       fwNew: fwFor(d) && newer(fwFor(d).ver, d.ver) ? fwFor(d).ver : "",
@@ -506,7 +543,7 @@ export class HomeFront extends DurableObject {
       if (this.online(id)) return json({ error: "it is online" }, 409);
       const del = ["dev:" + id, "st:" + id, "chat:" + id, "push:" + id];
       this.chats.delete(id);
-      for (const kind of ["tb", "pb"]) {
+      for (const kind of ["tb", "pb", "sb"]) {
         const meta = await this.ctx.storage.get(kind + "m:" + id);
         del.push(kind + "m:" + id);
         if (meta) for (let i = 0; i < meta.n; i++) del.push(kind + "c:" + id + ":" + i);
@@ -592,6 +629,7 @@ export class HomeFront extends DurableObject {
       d.hw = HW_RE.test(String(m.hw || "")) ? String(m.hw) : "";   // which board (firmware updates pick by it)
       d.touch = m.touch ? 1 : 0;                // a touch screen (the C6 AMOLED)
       d.w = SIZE_OK(m.w); d.h = SIZE_OK(m.h);   // the picture it draws (0 = older firmware: 320x172), see SPECS
+      d.spk = m.spk ? 1 : 0;                    // a speaker (the RLCD): it gets the alarm's own sound
       await this.saveDev(d);
       ws.serializeAttachment({ ...a, seen: now, rssi: d.rssi, fps: 0 });
       this.flow.delete(id);
@@ -600,6 +638,7 @@ export class HomeFront extends DurableObject {
       const s = await this.state(id);
       if (s.comm.tb && m.tb !== s.comm.tb) { const t = await this.loadText(id); if (t && t.tb === s.comm.tb) this.send(ws, t.data); }
       if (s.comm.pb && m.pb !== s.comm.pb) { const p = await this.loadPhoto(id); if (p && p.tb === s.comm.pb) this.send(ws, p.data); }
+      if (d.spk && s.clock.snd && m.sb !== s.clock.snd) { const b = await this.loadBlob("sb", id); if (b && b.tb === s.clock.snd) this.send(ws, b.data); }
       this.send(ws, { t: "state", state: { ...s, name: d.name } });
       await this.chatLog(ws, id, CHAT_DEV);
       if (m.ota) { const fw = fwFor(d); this.offerFirmware(id, ws, fw && m.otafail === fw.ver ? 60 * 60000 : 10 * 60000); }
@@ -652,6 +691,19 @@ export class HomeFront extends DurableObject {
       }
       return;
     }
+    if (m.t === "alarm") {                      // ALARM: it rings / snoozes / stopped; a "once" alarm that rang goes off
+      const stv = pick(m.st, ["ring", "test", "snooze", "stop", "done"], "");
+      if (!stv) return;
+      const i = int(m.i, -1, ALARMS_MAX - 1, -1);
+      if (stv === "done") {
+        const s = await this.state(id), al = s.clock.alarms || [];
+        if (al[i] && al[i].d === 0 && al[i].on) { al[i].on = 0; al[i].k = (al[i].k || 0) + 1; s.rev++; await this.saveState(id, s); await this.pushState(id, false, false); }
+        return;
+      }
+      ws.serializeAttachment({ ...a, al: stv === "stop" ? null : { st: stv, i, n: int(m.n, 0, 99, 0), at: now } });
+      this.toCtl(id, { t: "dev", dev: await this.devInfo(id) });
+      return;
+    }
     if (m.t === "got") {
       const f = this.flow.get(id);
       if (f) {
@@ -702,6 +754,22 @@ export class HomeFront extends DurableObject {
       s.comm.tb = tb; s.rev++;
       await this.saveState(id, s);
       await this.pushState(id, true, false);
+    }
+    if (kind === "HFS1") {                      // ALARM: the uploaded sound
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      if (u8.length < 1000 || u8.length > SOUND_MAX) return this.toCtl(id, { t: "err", msg: "sound too big" });
+      const rate = dv.getUint16(4, true), codec = u8[6], nl = u8[7], samples = dv.getUint32(8, true);
+      if (rate < 8000 || rate > 48000 || codec !== 1 || 16 + nl + Math.ceil(samples / 2) > u8.length) return this.toCtl(id, { t: "err", msg: "not a sound" });
+      const name = cleanScreenText(new TextDecoder().decode(u8.subarray(16, 16 + nl)), 40);
+      const sb = "s" + Date.now().toString(36);
+      await this.saveBlob("sb", id, sb, u8);
+      const s = await this.state(id);
+      s.clock.snd = sb; s.clock.sndName = name; s.clock.sndLen = Math.round(samples / rate); s.rev++;
+      await this.saveState(id, s);
+      const d = await this.dev(id);
+      if (d && d.spk) for (const ws of this.socks("dev", id)) this.send(ws, u8);
+      await this.pushState(id, false, false);
+      return;
     }
     if (kind === "HFP1" || kind === "HFA1") {
       if (kind === "HFP1" ? u8.length < 100 || u8.length > PHOTO_MAX : u8.length > ANIM_MAX || !animOk(u8)) return this.toCtl(id, { t: "err", msg: "photo too big" });
@@ -782,6 +850,12 @@ export class HomeFront extends DurableObject {
       const d = await this.dev(id);
       if (d && !d.pwAsked) { d.pwAsked = true; await this.saveDev(d); this.toCtl(id, { t: "dev", dev: await this.devInfo(id) }); }
       return;
+    }
+    if (m.t === "alarm") {                      // ALARM: STOP / SNOOZE from a phone, or TEST alarm i on the screen
+      const act = pick(m.a, ["stop", "snooze", "test"], "");
+      const dws = this.devSock(id);
+      if (!act || !dws) return this.send(ws, { t: "err", msg: "screen offline" });
+      return this.send(dws, { t: "alarm", a: act, i: int(m.i, 0, ALARMS_MAX - 1, 0) });
     }
     if (m.t === "set") {
       const s = await this.state(id);

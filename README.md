@@ -1305,6 +1305,20 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   tablets; iOS asks on the first tap) and stays on when it never feels anything. Without a sensor: always on.
   COMM has the same, with its own comm.motion / msens / mtime (firmware 1.10; SCREEN ON block under the COMM tabs);
   there new text, a new photo or incoming video also keep it awake.
+- CLOCK **ALARMS** (firmware 1.19): up to 4 in clock.alarms ({on, t minutes, d days bits 0 = Sunday .. 6 (0 = once:
+  the board says {t:"alarm", st:"done"} and the server turns it off), lb label, s sound 0-5 built-in (BEEP, CHIME,
+  RISING, DIGITAL, BIRDS, MARIMBA, made by synth() in alarm.cpp and alSynth() on the phone) or 9 = your own, v volume,
+  f fade-in s, z snooze min, skip YYYYMMDD, k (changes count, set by the server)}, alstop (stops by itself after min),
+  alzmax (snoozes, 10 = no limit), alsleep / algoal (half hours). Your own sound: the phone decodes any song, you pick a
+  part (5-120 s), it renders it 16 kHz mono with OfflineAudioContext, normalises it and sends "HFS1" (IMA ADPCM, ~1 MB
+  for 2 min); stored as blob "sb", clock.snd / sndName / sndLen; boards whose hi says spk:1 (the RLCD) get it before
+  the state (hi's sb = the one they have). The board rings whatever web app is on (alarm.cpp, scrAlarm: blinking
+  frame, label, time, how to stop it); the RLCD plays it on its ES8311 (Waveshare's codec_board in src/ExternLib, only
+  built with HF_RLCD), the others flash (the S3's LED blinks red). BOOT = snooze, KEY or holding BOOT 1.5 s = stop
+  (C6: tap / hold). It tells error.blue {t:"alarm", st ring/test/snooze/stop}; the phones show RINGING with STOP /
+  SNOOZE ({t:"alarm", a} to the board) and TEST rings one for 20 s. The clock shows the next alarm under the date and,
+  from goal + 3 h before it, SLEEP 7H50 and a dot per half hour of the goal (lit = still to sleep) in 90-minute
+  groups (alarmView / drawClock in render.js = alarmTick / scrClock in the firmware).
 - **FOX** (web app, firmware 1.11): a low-poly 3D fox in a box, DOS green on black. public/thuisfront/dev/fox.js has the
   shape (lofts of rings; tools/hf-foxmesh.mjs writes the same tables to esp32/HomeFront/fox_mesh.h), what it does
   (foxStep: tilt = slide / hold on, turning the box turns it, a knock = jump, shaking / spinning = dizzy, upside down =

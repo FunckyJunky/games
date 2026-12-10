@@ -77,6 +77,14 @@
   .panel.newpw { border-color: var(--fg); box-shadow: 0 0 10px var(--glow); }
   .dimt { color: var(--dim); text-shadow: none; }
   .small { font-size: 17px; }
+  .alcard { border: 2px solid var(--dim); padding: 8px 10px 4px; margin: 0 0 10px; }
+  .alcard.on { border-color: var(--fg); box-shadow: 0 0 6px var(--glow); }
+  .alcard .top { display: flex; gap: 8px; align-items: center; }
+  .alcard .top input[type=time] { flex: 1; font-size: 34px; min-height: 48px; }
+  .alcard .lbl { width: 100%; margin: 8px 0 2px; }
+  .alcard .chips { padding-bottom: 4px; }
+  .alcard .chip.day { padding: 4px 0; width: 46px; justify-content: center; }
+  #alRing { border: 3px solid var(--red); color: var(--red); padding: 10px; margin: 8px 0; text-shadow: 0 0 6px rgba(255,75,75,.6); }
 
   /* screens carousel */
   #strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 18px 0 8px; perspective: 900px; }
@@ -266,6 +274,30 @@
     </div>
 
     <div class="sec" id="pClock" hidden>
+      <div class="h">ALARMS <span id="alNext" class="small"></span></div>
+      <div id="alRing" hidden><div id="alRingT">ALARM</div>
+        <div class="row" style="margin-top:8px"><button class="btn big red" id="alStop">STOP</button><button class="btn big" id="alSnz">SNOOZE</button></div></div>
+      <div id="alList"></div>
+      <div class="row"><button class="btn" id="alAdd">+ ADD AN ALARM</button></div>
+      <p class="dimt small" id="alSpk"></p>
+      <div class="h">YOUR OWN ALARM SOUND <span id="alSndNow" class="small"></span></div>
+      <div class="row"><button class="btn" id="alSndPick">CHOOSE A SONG OR SOUND</button><button class="btn red" id="alSndDel">REMOVE</button></div>
+      <input type="file" id="alSndFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" hidden>
+      <div id="alSndEdit" hidden>
+        <p class="small" id="alSndFileN"></p>
+        <div class="slider"><label>START AT</label><input type="range" id="alSndStart" min="0" max="60" step="1"><output id="alSndStartO"></output></div>
+        <div class="slider"><label>LENGTH</label><input type="range" id="alSndLen" min="5" max="120" step="5"><output id="alSndLenO"></output></div>
+        <div class="row"><button class="btn" id="alSndPlay">&#9654; LISTEN</button><button class="btn big" id="alSndSend">SEND TO THE SCREEN</button></div>
+        <p class="dimt small">The part you pick plays over and over while the alarm rings (on the screen: up to 2 minutes, a little lo-fi: 16 kHz mono). Pick the part that wakes you: the chorus, the drop. Then choose MY SOUND for an alarm.</p>
+      </div>
+      <div class="h">WHEN IT RINGS</div>
+      <div class="dimt small">STOPS BY ITSELF AFTER</div><div class="chips" id="alStops"></div>
+      <div class="dimt small">SNOOZES</div><div class="chips" id="alZmaxs"></div>
+      <p class="dimt small" id="alBtnNote"></p>
+      <div class="h">SLEEP</div>
+      <div class="dimt small">THE CLOCK SHOWS THE SLEEP LEFT</div><div class="chips" id="alSleeps"></div>
+      <div class="slider"><label>SLEEP GOAL</label><input type="range" id="alGoal" min="8" max="24" step="1"><output id="alGoalO"></output></div>
+      <p class="dimt small">From the evening before an alarm (the goal + 3 hours before it) the clock shows SLEEP 7H50 and a row of dots: one for each half hour of your goal, lit for what is left, in 90-minute sleep cycles of three. Fall asleep at the start of a group to wake up between cycles.</p>
       <div class="h">COLOUR</div><div class="chips" id="kpals"></div>
       <div class="h">BACKGROUND</div><div class="chips" id="kbgs"></div>
       <div class="h">HOURS</div><div class="chips" id="kh24s"></div>
@@ -299,7 +331,7 @@
 <script src="/lib/appback.js" defer></script>
 <script src="/lib/online.js" defer></script>
 <script type="module">
-import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES } from './dev/render.js';
+import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES, alarmView, alarmHm, clockNow, ymdAt } from './dev/render.js';
 import { gifParse, gifDecode } from './gif.js';
 import { FONTS, fontOf, makeText } from './text.js';
 // the open screen's size: the picture its board draws (w x h in its dev info, from its specs: 320x172, the C6 AMOLED
@@ -325,7 +357,7 @@ $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') unmod
 
 const APPS = [
   { id: 'comm', name: 'COMM', what: 'Autonomous communication: big text in any font and animation, a photo or animated GIF with text on it, and live video from this phone, with DOS filters or real colours.' },
-  { id: 'clock', name: 'CLOCK', what: 'The time, big, in dot-matrix DOS style. Seconds, date, 24 or 12 hours, DOS colours.' },
+  { id: 'clock', name: 'CLOCK', what: 'The time, big, in dot-matrix DOS style, with ALARMS (your own song too) and the sleep you have left. Seconds, date, 24 or 12 hours, DOS colours.' },
   { id: 'eta', name: 'ETA', what: "When I'll be there: a countdown to your arrival, a description and a progress bar that fills up." },
   { id: 'fox', name: 'FOX', what: 'A little 3D fox living in the screen. Tilt, turn, knock or shake the screen and it reacts; this phone shows the same fox, live.' },
 ];
@@ -463,7 +495,7 @@ function openCtl(id) {
   if (ctl) ctl.close();
   ctl = id ? new Ctl(id) : null;
   if (ctl) {
-    ctl.onx('dev', (d) => { const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; if (view === 'list') drawStrip(); else if (view === 'mx') mxDev(d); else commDev(d); });
+    ctl.onx('dev', (d) => { const i = devices.findIndex((x) => x.id === d.id); if (i >= 0) devices[i] = { ...devices[i], ...d }; if (view === 'list') drawStrip(); else if (view === 'mx') mxDev(d); else { commDev(d); alRingSync(); } });
     ctl.onx('res', (m) => mxAnswer(m));
     ctl.onx('cube', (m) => mxCube(m));
     ctl.onx('state', () => { if (mxWait.length) mxFlush(); });
@@ -861,7 +893,7 @@ let chatView = false;                          // the CHAT tab is open here (the
 let openChat = new URLSearchParams(location.search).get('chat') || '';   // opened from a chat notification
 const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1, cskin: 1 };
 let C = { ...DEF }, S = { app: 'comm', screen: 1, bright: 80, scan: 0, fx: 1 };
-const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60 };
+const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60, alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: '', sndName: '', sndLen: 0 };
 const MTIMES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800];   // TIME ON steps (seconds)
 const mtimeName = (t) => (t < 60 ? t + ' S' : t % 60 ? (t / 60).toFixed(1) + ' MIN' : t / 60 + ' MIN');
 const msensName = (v) => v + '/10';
@@ -1056,6 +1088,274 @@ function motionNote(on, mtime) {
 function mtimeIdx(t) { return MTIMES.reduce((b, v, j) => (Math.abs(v - t) < Math.abs(MTIMES[b] - t) ? j : b), 0); }
 $('kTzB').onclick = () => { const z = tzHere(); if (!z.tz) { toast('NO TIME ZONE IN THIS BROWSER'); return; } K.tz = z.tz; K.ptz = z.ptz; touchedK.tz = touchedK.ptz = performance.now(); ctl && ctl.set({ clock: z }); syncUI(); toast('TIME ZONE: ' + z.tz.toUpperCase()); };
 
+// ---------------- ALARMS (clock.alarms on the server; the screen rings them, see alarm.cpp) ----------------
+const AL_SOUNDS = [[0, 'BEEP'], [1, 'CHIME'], [2, 'RISING'], [3, 'DIGITAL'], [4, 'BIRDS'], [5, 'MARIMBA'], [9, 'MY SOUND']];
+const AL_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];          // bit 0 = Sunday
+const AL_ORDER = [1, 2, 3, 4, 5, 6, 0];                       // shown Monday first
+const AL_FADES = [[0, 'OFF'], [15, '15 S'], [30, '30 S'], [60, '1 MIN'], [120, '2 MIN']];
+const AL_SNOOZES = [5, 9, 10, 15, 20, 30];
+const alNew = () => ({ on: 1, t: 420, d: 62, lb: '', s: 1, v: 70, f: 30, z: 9, skip: 0 });
+const alTimeStr = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+let alSendT = 0;
+function syncPreview() { pv.setState({ app: curApp, screen: 1, scan: S.scan, fx: S.fx, bright: S.bright, comm: { ...C, tb: textKey() }, clock: { ...K }, eta: { ...E }, fox: { ...F } }); }
+function alSend(now) {                         // the list to the screen (a slider / typing: when the finger stops)
+  touchedK.alarms = performance.now();
+  clearTimeout(alSendT);
+  const go = () => ctl && ctl.set({ clock: { alarms: K.alarms.map(({ k, ...a }) => a) } });
+  if (now) go(); else alSendT = setTimeout(go, 400);
+}
+function alEdit(i, patch, now = true) {
+  K.alarms = K.alarms.map((a, j) => (j === i ? { ...a, ...patch } : a));
+  alSend(now); alDraw(); syncPreview();
+}
+function alDaysName(d) {
+  if (!d) return 'ONCE';
+  if (d === 127) return 'EVERY DAY';
+  if (d === 62) return 'WEEKDAYS';
+  if (d === 65) return 'WEEKEND';
+  return AL_ORDER.filter((w) => d & (1 << w)).map((w) => ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][w]).join(' ');
+}
+// when alarm a rings next from now (in the clock's time zone): {secs, off} or null
+function alNextOf(a) {
+  const t = clockNow(K.tz);
+  const v = alarmView({ ...K, alarms: [{ ...a, on: 1 }] }, t, null);
+  if (v.next < 0) return null;
+  let off = v.tomorrow ? 1 : v.wday >= 0 ? (v.wday - t.wd + 7) % 7 || 7 : 0;
+  return { secs: v.secs, off, t };
+}
+const durName = (s) => { const m = Math.ceil(s / 60); return m >= 60 ? Math.floor(m / 60) + ' H ' + (m % 60) + ' MIN' : m + ' MIN'; };
+function alDraw() {
+  const box = $('alList');
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // (typing: later)
+  const h24 = K.h24 !== 0;
+  box.innerHTML = K.alarms.map((a, i) => {
+    const nx = a.on ? alNextOf(a) : null;
+    const skipTxt = a.skip ? 'SKIPS ' + String(a.skip).replace(/^(\d{4})(\d\d)(\d\d)$/, '$3-$2') : 'SKIP THE NEXT ONE';
+    return `<div class="alcard${a.on ? ' on' : ''}" data-i="${i}">
+      <div class="top"><button class="chip${a.on ? ' on' : ''}" data-act="on">${a.on ? 'ON' : 'OFF'}</button>
+        <input type="time" value="${alTimeStr(a.t)}" data-act="time">
+        <button class="chip" data-act="test">TEST</button></div>
+      <div class="small dimt">${a.on && nx ? 'RINGS IN ' + durName(nx.secs) + ' · ' + alDaysName(a.d) : a.on ? 'NOT SET' : 'OFF · ' + alDaysName(a.d)} ${h24 ? '' : '· ' + alarmHm(a.t, false)}</div>
+      <input type="text" class="lbl" maxlength="16" placeholder="LABEL (E.G. WORK)" value="${(a.lb || '').replace(/"/g, '')}" data-act="lb">
+      <div class="chips">${AL_ORDER.map((w) => `<button class="chip day${a.d & (1 << w) ? ' on' : ''}" data-day="${w}">${AL_DAYS[w]}</button>`).join('')}</div>
+      <div class="chips">${[[127, 'EVERY DAY'], [62, 'WEEKDAYS'], [65, 'WEEKEND'], [0, 'ONCE']].map(([v, n]) => `<button class="chip${a.d === v ? ' on' : ''}" data-days="${v}">${n}</button>`).join('')}</div>
+      <div class="chips">${AL_SOUNDS.map(([v, n]) => `<button class="chip${a.s === v ? ' on' : ''}" data-snd="${v}">${n}</button>`).join('')}<button class="chip" data-act="listen">&#9654; LISTEN</button></div>
+      <div class="slider"><label>VOLUME</label><input type="range" min="10" max="100" step="5" value="${a.v}" data-act="vol"><output>${a.v}</output></div>
+      <div class="dimt small">GETS LOUDER OVER</div><div class="chips">${AL_FADES.map(([v, n]) => `<button class="chip${a.f === v ? ' on' : ''}" data-fade="${v}">${n}</button>`).join('')}</div>
+      <div class="dimt small">SNOOZE</div><div class="chips">${AL_SNOOZES.map((v) => `<button class="chip${a.z === v ? ' on' : ''}" data-z="${v}">${v} MIN</button>`).join('')}</div>
+      <div class="chips"><button class="chip${a.skip ? ' on' : ''}" data-act="skip">${skipTxt}</button><button class="chip" data-act="del">DELETE</button></div>
+    </div>`;
+  }).join('') || '<p class="dimt small">NO ALARMS YET.</p>';
+  $('alAdd').hidden = K.alarms.length >= 4;
+  // the next one, over all
+  const v = alarmView(K, clockNow(K.tz), null);
+  $('alNext').textContent = v.next >= 0 ? '· NEXT ' + (v.wday >= 0 ? ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][v.wday] + ' ' : v.tomorrow ? 'TOMORROW ' : '') + alarmHm(v.at, h24) + ' (IN ' + durName(v.secs) + ')' : '';
+}
+$('alList').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), card = e.target.closest('.alcard');
+  if (!b || !card) return;
+  const i = Number(card.dataset.i), a = K.alarms[i];
+  if (b.dataset.act === 'on') alEdit(i, { on: a.on ? 0 : 1 });
+  else if (b.dataset.act === 'del') { K.alarms = K.alarms.filter((_, j) => j !== i); alSend(true); alDraw(); syncPreview(); }
+  else if (b.dataset.act === 'test') {
+    const d = (ctl && ctl.dev) || {};
+    if (!d.online || !ctl.send({ t: 'alarm', a: 'test', i })) { toast('SCREEN NOT ONLINE'); return; }
+    toast(d.spk ? 'TEST: THE SCREEN RINGS FOR 20 S' : 'TEST: THE SCREEN FLASHES FOR 20 S (NO SPEAKER)');
+  }
+  else if (b.dataset.act === 'listen') alListen(a.s);
+  else if (b.dataset.act === 'skip') {
+    if (a.skip) { alEdit(i, { skip: 0 }); return; }
+    const nx = alNextOf(a);
+    if (!nx) { toast('IT IS OFF'); return; }
+    alEdit(i, { skip: ymdAt(nx.t, nx.off) });
+    toast('THE NEXT ONE WON\'T RING');
+  }
+  else if (b.dataset.day != null) { const w = Number(b.dataset.day); alEdit(i, { d: a.d ^ (1 << w) }); }
+  else if (b.dataset.days != null) alEdit(i, { d: Number(b.dataset.days) });
+  else if (b.dataset.snd != null) {
+    const v = Number(b.dataset.snd);
+    if (v === 9 && !K.snd) toast('CHOOSE YOUR SOUND BELOW FIRST (UNTIL THEN: BEEP)');
+    alEdit(i, { s: v });
+  }
+  else if (b.dataset.fade != null) alEdit(i, { f: Number(b.dataset.fade) });
+  else if (b.dataset.z != null) alEdit(i, { z: Number(b.dataset.z) });
+});
+$('alList').addEventListener('input', (e) => {
+  const el = e.target, card = el.closest('.alcard');
+  if (!card) return;
+  const i = Number(card.dataset.i);
+  if (el.dataset.act === 'vol') { el.nextElementSibling.textContent = el.value; K.alarms[i] = { ...K.alarms[i], v: Number(el.value) }; alSend(false); }
+  else if (el.dataset.act === 'lb') { K.alarms[i] = { ...K.alarms[i], lb: el.value.toUpperCase().slice(0, 16) }; alSend(false); syncPreview(); }
+  else if (el.dataset.act === 'time' && /^\d\d:\d\d$/.test(el.value)) {
+    const [h, m] = el.value.split(':').map(Number);
+    K.alarms[i] = { ...K.alarms[i], t: h * 60 + m, skip: 0 }; alSend(false); syncPreview();
+  }
+});
+$('alList').addEventListener('change', (e) => { if (e.target.dataset.act === 'time' || e.target.dataset.act === 'lb') { alSend(true); e.target.blur(); alDraw(); } });
+$('alAdd').onclick = () => {
+  if (K.alarms.length >= 4) return;
+  const last = K.alarms[K.alarms.length - 1];
+  K.alarms = [...K.alarms, last ? { ...last, on: 1, skip: 0, lb: '' } : alNew()];
+  alSend(true); alDraw(); syncPreview();
+};
+// the built-in sounds, made here the same way the screen makes them (synth in alarm.cpp), to listen to
+let alCtx = null, alSrc = null;
+function audioCtx() { if (!alCtx) alCtx = new (window.AudioContext || window.webkitAudioContext)(); if (alCtx.state === 'suspended') alCtx.resume(); return alCtx; }
+function alSynth(sn, secs) {
+  const R = 16000, n = Math.round(secs * R), o = new Float32Array(n);
+  const bell = (f, t) => (t < 0 ? 0 : (Math.sin(6.2832 * f * t) + 0.5 * Math.sin(6.2832 * f * 2.76 * t) * Math.exp(-t * 3) + 0.25 * Math.sin(6.2832 * f * 5.4 * t) * Math.exp(-t * 6)) * Math.exp(-t * 2.2));
+  let lcg = 7, burstAt = 0, nChirp = 0, f0 = 4000;
+  const rnd = () => { lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0; return (lcg >>> 8) / 16777216; };
+  for (let i = 0; i < n; i++) {
+    const t = i / R;
+    let v = 0;
+    if (sn === 0) { const p = t % 1; if (!(p > 0.49 || p % 0.14 > 0.07)) { const ph = 6.2832 * 2000 * t; v = 0.8 * (Math.sin(ph) + 0.33 * Math.sin(3 * ph)); } }
+    else if (sn === 1) { const F = [1046.5, 1318.5, 1568, 2093], p = t % 2.4; for (let k = 0; k < 4; k++) v += bell(F[k], p - k * 0.3); v *= 0.45; }
+    else if (sn === 2) { const p = t % 2; if (p <= 1.5) { const kk = Math.log(5) / 1.5, ph = 6.2832 * 300 * (Math.exp(kk * p) - 1) / kk; v = 0.9 * Math.min(1, p * 8) * Math.min(1, (1.5 - p) * 8) * Math.sin(ph); } }
+    else if (sn === 3) { const p = t % 1.2; if (p <= 0.64 && p % 0.08 <= 0.05) { const f = Math.floor(p / 0.08) & 1 ? 2048 : 4096; v = Math.sin(6.2832 * f * t) > 0 ? 0.5 : -0.5; } }
+    else if (sn === 4) {
+      const chirp = 1100, gap = 600, since = i - burstAt;
+      if (since >= nChirp * (chirp + gap) + (nChirp >= 4 ? 16000 * (0.6 + rnd()) : 0)) { if (nChirp >= 4) { nChirp = 0; burstAt = i; f0 = 3200 + 1600 * rnd(); } else nChirp++; }
+      const inC = (i - burstAt) % (chirp + gap);
+      if (nChirp < 4 && inC < chirp) { const ct = inC / R, f = f0 * (1 - 0.45 * ct / 0.07); v = 0.7 * Math.sin(6.2832 * f * ct) * Math.sin(3.1416 * inC / chirp); }
+    }
+    else { const N = [784, 988, 1175, 988, 1319, 1175, 988, 784], p = t % 2.2; for (let k = 0; k < 8; k++) { const u = p - k * 0.18; if (u < 0 || u > 1) continue; v += (Math.sin(6.2832 * N[k] * u) + 0.3 * Math.sin(6.2832 * N[k] * 4 * u) * Math.exp(-u * 30)) * Math.exp(-u * 7); } v *= 0.5; }
+    o[i] = v * 0.8;
+  }
+  return o;
+}
+function alPlay(samples, rate) {
+  const ac = audioCtx();
+  if (alSrc) { try { alSrc.stop(); } catch { /* */ } alSrc = null; }
+  const buf = ac.createBuffer(1, samples.length, rate);
+  buf.copyToChannel(samples, 0);
+  alSrc = ac.createBufferSource(); alSrc.buffer = buf; alSrc.connect(ac.destination); alSrc.start();
+}
+function alListen(sn) {
+  if (sn === 9) {
+    if (alClip) { alPlay(alClip, 16000); toast('YOUR SOUND (AS THE SCREEN PLAYS IT)'); }
+    else toast(K.snd ? 'YOUR SOUND IS ON THE SCREEN: USE TEST' : 'CHOOSE YOUR SOUND BELOW FIRST');
+    return;
+  }
+  alPlay(alSynth(sn, 4.8), 16000);
+}
+// your own sound: decode here, pick a part, 16 kHz mono, IMA ADPCM, "HFS1" (see src/homefront.js)
+let alFile = null, alClip = null;
+$('alSndPick').onclick = () => $('alSndFile').click();
+$('alSndFile').onchange = async () => {
+  const f = $('alSndFile').files[0];
+  if (!f) return;
+  try {
+    const ac = audioCtx(), buf = await ac.decodeAudioData(await f.arrayBuffer());
+    alFile = { buf, name: f.name.replace(/\.[^.]+$/, '').slice(0, 40) };
+    $('alSndEdit').hidden = false;
+    $('alSndFileN').textContent = alFile.name.toUpperCase() + ' · ' + durName(buf.duration).replace(' 0 MIN', '');
+    const dur = Math.floor(buf.duration);
+    $('alSndStart').max = Math.max(0, dur - 5); $('alSndStart').value = 0;
+    $('alSndLen').max = Math.min(120, Math.max(5, dur)); $('alSndLen').value = Math.min(60, Math.max(5, dur));
+    alSndSliders();
+  } catch (e) { toast("THIS PHONE CAN'T OPEN THAT FILE"); }
+  $('alSndFile').value = '';
+};
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function alSndSliders() {
+  $('alSndStartO').textContent = mmss(Number($('alSndStart').value));
+  $('alSndLenO').textContent = $('alSndLen').value + ' S';
+}
+$('alSndStart').oninput = alSndSliders; $('alSndLen').oninput = alSndSliders;
+async function alRender() {                     // the part, 16 kHz mono, faded in and out, as loud as it goes
+  const start = Number($('alSndStart').value), len = Math.min(Number($('alSndLen').value), alFile.buf.duration - start);
+  const n = Math.max(1, Math.floor(len * 16000));
+  const oc = new OfflineAudioContext(1, n, 16000), src = oc.createBufferSource(), g = oc.createGain();
+  src.buffer = alFile.buf; src.connect(g); g.connect(oc.destination);
+  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.05); g.gain.setValueAtTime(1, Math.max(0.06, len - 0.3)); g.gain.linearRampToValueAtTime(0, len);
+  src.start(0, start, len);
+  const out = (await oc.startRendering()).getChannelData(0);
+  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
+  const k = pk > 0 ? 0.89 / pk : 1;
+  return out.map((v) => v * k);
+}
+$('alSndPlay').onclick = async () => { if (!alFile) return; alClip = await alRender(); alPlay(alClip, 16000); };
+const ADPCM_STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const ADPCM_IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+function encodeSound(f32, name) {
+  const n = f32.length, nameB = new TextEncoder().encode(name).slice(0, 40);
+  const pcm = Int16Array.from(f32, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767))));
+  const u8 = new Uint8Array(16 + nameB.length + Math.ceil(n / 2)), dv = new DataView(u8.buffer);
+  u8.set([72, 70, 83, 49]);                     // "HFS1"
+  dv.setUint16(4, 16000, true); u8[6] = 1; u8[7] = nameB.length; dv.setUint32(8, n, true);
+  let pred = pcm[0] || 0, idx = 0;
+  dv.setInt16(12, pred, true); u8[14] = 0;
+  u8.set(nameB, 16);
+  const d0 = 16 + nameB.length;
+  for (let i = 0; i < n; i++) {
+    const step = ADPCM_STEP[idx];
+    let diff = pcm[i] - pred, nib = 0;
+    if (diff < 0) { nib = 8; diff = -diff; }
+    let vd = step >> 3;
+    if (diff >= step) { nib |= 4; diff -= step; vd += step; }
+    if (diff >= step >> 1) { nib |= 2; diff -= step >> 1; vd += step >> 1; }
+    if (diff >= step >> 2) { nib |= 1; vd += step >> 2; }
+    pred = Math.max(-32768, Math.min(32767, pred + (nib & 8 ? -vd : vd)));
+    idx = Math.max(0, Math.min(88, idx + ADPCM_IDX[nib]));
+    u8[d0 + (i >> 1)] |= i & 1 ? nib << 4 : nib;
+  }
+  return u8;
+}
+$('alSndSend').onclick = async () => {
+  if (!alFile) return;
+  alClip = await alRender();
+  const u8 = encodeSound(alClip, alFile.name);
+  if (!ctl || !ctl.send(u8)) { toast('NOT CONNECTED: TRY AGAIN'); return; }
+  toast('SOUND SENT (' + Math.round(u8.length / 1024) + ' KB)');
+  $('alSndEdit').hidden = true;
+};
+$('alSndDel').onclick = () => { ctl && ctl.set({ clock: { snd: '' } }); K.snd = ''; K.sndName = ''; K.sndLen = 0; alSnd(); };
+function alSnd() {
+  $('alSndNow').textContent = K.snd ? '· ' + (K.sndName || 'YOUR SOUND').toUpperCase() + ' · ' + K.sndLen + ' S' : '· NONE';
+  $('alSndDel').hidden = !K.snd;
+}
+// how long it rings, how often it may snooze, the sleep
+function alChips(el, list, key) {
+  $(el).innerHTML = list.map(([v, n]) => `<button class="chip" data-v="${v}">${n}</button>`).join('');
+  for (const b of $(el).children) b.onclick = () => kchange(key, Number(b.dataset.v));
+}
+alChips('alStops', [[1, '1 MIN'], [5, '5 MIN'], [10, '10 MIN'], [15, '15 MIN'], [30, '30 MIN'], [60, '1 HOUR']], 'alstop');
+alChips('alZmaxs', [[0, 'NONE'], [1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, 'NO LIMIT']], 'alzmax');
+alChips('alSleeps', [[1, 'ON'], [0, 'OFF']], 'alsleep');
+const goalName = (v) => Math.floor(v / 2) + (v % 2 ? 'H30' : ' H');
+$('alGoal').oninput = () => { const v = Number($('alGoal').value); $('alGoalO').textContent = goalName(v); K.algoal = v; touchedK.algoal = performance.now(); clearTimeout(kslide.t.algoal); kslide.t.algoal = setTimeout(() => ctl && ctl.set({ clock: { algoal: v } }), 250); syncPreview(); };
+// ringing now (the screen said so): the banner, STOP / SNOOZE from here, the preview rings too
+function alRingSync() {
+  const d = (ctl && ctl.dev) || {}, r = d.alarm;
+  const a = r ? K.alarms[r.i] || {} : {};
+  const ringing = !!r && (r.st === 'ring' || r.st === 'test'), snoozing = !!r && r.st === 'snooze';
+  $('alRing').hidden = !(ringing || snoozing);
+  if (ringing || snoozing) {
+    const lb = (a.lb ? a.lb + ' · ' : '') + alarmHm(a.t || 0, K.h24 !== 0);
+    $('alRingT').textContent = ringing ? (r.st === 'test' ? 'TEST: RINGING · ' : 'RINGING · ') + lb
+      : 'SNOOZED · ' + lb + ' · AGAIN AT ' + new Date(r.at + (a.z || 9) * 60000).toTimeString().slice(0, 5);
+    $('alSnz').hidden = !ringing;
+  }
+  const hint = d.hw === 's3-rlcd-4.2' ? 'BOOT: SNOOZE   KEY: STOP' : d.hw === 'c6-amoled-1.8' ? 'TAP: SNOOZE  HOLD: STOP' : 'BUTTON: SNOOZE  HOLD: STOP';
+  pv.setAlarm(ringing || snoozing ? { ringing, snoozing, ring: r.i, lb: a.lb || '', at: a.t || 0, snoozeSecs: snoozing ? Math.max(0, (r.at + (a.z || 9) * 60000 - Date.now()) / 1000) : 0 } : null, hint);
+  $('alSpk').textContent = d.kind === 'web' ? 'A browser screen shows the alarms on the clock but does not ring.'
+    : d.spk ? 'This screen rings on its speaker. BOOT = snooze, KEY = stop (or here: STOP / SNOOZE).'
+    : 'This screen has no speaker: it rings by flashing (the 4.2" RLCD board rings out loud). Button = snooze, hold it = stop.';
+  $('alBtnNote').textContent = (d.hw === 's3-rlcd-4.2' ? 'While it rings: BOOT snoozes, KEY stops it (or hold BOOT).'
+    : d.hw === 'c6-amoled-1.8' ? 'While it rings: a tap snoozes, holding a finger on it 1.5 s stops it.'
+    : 'While it rings: a press snoozes, holding the button 1.5 s stops it.') + ' STOP and SNOOZE are here too, while it rings.';
+}
+$('alStop').onclick = () => { if (!ctl || !ctl.send({ t: 'alarm', a: 'stop', i: 0 })) toast('NOT CONNECTED'); };
+$('alSnz').onclick = () => { if (!ctl || !ctl.send({ t: 'alarm', a: 'snooze', i: 0 })) toast('NOT CONNECTED'); };
+function alarmUI() {
+  for (const [el, key] of [['alStops', 'alstop'], ['alZmaxs', 'alzmax'], ['alSleeps', 'alsleep']])
+    for (const b of $(el).children) b.classList.toggle('on', String(K[key]) === b.dataset.v);
+  if (document.activeElement !== $('alGoal')) { $('alGoal').value = K.algoal || 16; $('alGoalO').textContent = goalName(K.algoal || 16); }
+  alSnd(); alDraw(); alRingSync();
+}
+setInterval(() => { if (curApp === 'clock' && !$('pClock').hidden) { alDraw(); alRingSync(); } }, 30000);
+
 function slider(id, key, fmt, toS) {
   const el = $(id), out = $(id + 'O');
   el.oninput = () => { out.textContent = fmt(Number(el.value)); if (toS) { S[key] = Number(el.value); sendScreenSoon(key); } else change(key, Number(el.value), true); };
@@ -1087,6 +1387,7 @@ function syncUI() {
     $('kTime').value = mtimeIdx(K.mtime || 60); $('kTimeO').textContent = mtimeName(K.mtime || 60);
   }
   $('kMotNote').textContent = motionNote(K.motion, K.mtime);
+  alarmUI();
   $('cMotion').classList.toggle('dim', !C.motion); for (const el of $('cMotion').querySelectorAll('input')) el.disabled = !C.motion;
   if (document.activeElement !== $('cSens')) { $('cSens').value = C.msens || 5; $('cSensO').textContent = msensName(C.msens || 5); }
   if (document.activeElement !== $('cTime')) { $('cTime').value = mtimeIdx(C.mtime || 60); $('cTimeO').textContent = mtimeName(C.mtime || 60); }
