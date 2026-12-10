@@ -1170,8 +1170,11 @@ and keeps it in NVS "rlcdlink"). First user: MP3.EXE 1.2 (esp32/RlcdMp3/net.cpp)
   passes it on -> the board runs it in its loop and answers {t:"out", r, text} with all it printed -> back to that page
   with its own r (or {t:"out", r, e: "offline" | "busy" | "bad line"}). 6 open at once per page, given up after 60 s.
 - News: the board's {t:"ev", text} goes to every page; the board hears {t:"pages", n} and sends news only when n > 0.
-- Uploads: binary "MP3U" from a page (at most 270,000 bytes) goes to the board as it is; its {t:"up", u, o, d, e} goes to
-  every page (each page knows its own upload id u). Nothing is stored in the object.
+- Uploads (MP3.EXE 1.8): `POST /api/rlcd/link/file?code=&name=` (the MP3 as the body, at most 300 MB; 1 GB waiting) is kept
+  in the object's storage (fm:<id>, fc:<id>:<i> 1 MiB pieces; an alarm deletes them after 3 days) and offered to the board
+  ({t:"fetch", id, name, size}, again at every hi); the board GETs `/api/rlcd/link/file?code=&id=` (a FixedLengthStream)
+  and says {t:"got", id, e}: deleted, the pages hear {t:"up", u, d}. `GET /api/rlcd/link/files?code=` lists what waits.
+  (Older pages: binary "MP3U" pieces straight through to the board, {t:"up"} back.)
 - error.blue/rlcd's MP3.EXE box remembers the code (localStorage rlcdMp3Code), reads it over USB after SEND WIFI or SHOW
   SONGS, and then sends everything over WiFi while the board is online (USB otherwise). It works without Web Serial
   (a phone): the song list in pages of 300 with sizes, play by path, REN, DEL, uploads of 160 KB pieces each waiting for

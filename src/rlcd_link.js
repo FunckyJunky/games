@@ -4,6 +4,10 @@
 //   GET /api/rlcd/link/ws?code=XXXXXX&role=dev     the board (WebSocket); code = its LINK CODE (6 of LINK_ABC)
 //   GET /api/rlcd/link/ws?code=XXXXXX&role=page    a page (error.blue/rlcd; it got the code over USB, or you typed it)
 //   GET /api/rlcd/link/peek?code=XXXXXX            {dev: {on, prog, ver, ip, rssi, wifi, card} | null, pages}
+//   POST /api/rlcd/link/file?code=XXXXXX&name=N    a song for the board's card (the body: the MP3, at most FILE_MAX): kept
+//                                                  here for a while ({id}); the board fetches it when it can (MP3.EXE 1.8)
+//   GET /api/rlcd/link/file?code=XXXXXX&id=ID      the board fetches it (over its own HTTPS, no round trips per piece)
+//   GET /api/rlcd/link/files?code=XXXXXX           [{id, name, size, at}] the songs waiting for the board
 //
 // One Durable Object per code; it keeps nothing (all of it is on the board). One board per code: a new one closes the old.
 //   dev  -> server  {t:"hi", prog, ver, hw, ip, rssi, wifi, card}   after connecting
@@ -20,10 +24,21 @@
 //                   {t:"out", r, text} / {t:"out", r, e}   the answer to its command (e: "offline", "busy", "no answer")
 //                   {t:"ev", text}, {t:"up", ...}
 //   server -> dev   {t:"cmd", r, line}, the pieces, {t:"pages", n} (how many pages are open: it sends news only then)
+//                   {t:"fetch", id, name, size}   a song waits here: GET it (sent again with every hi until it says got)
+//   dev  -> server  {t:"got", id, e}       it has it on the card (or gave up: e); the file is deleted here
+// Songs waiting here are kept in this object's storage in 1 MiB pieces (fm:<id> = {id, name, size, at, n},
+// fc:<id>:<i>) and deleted when the board has them, or after KEEP_MS.
 import { DurableObject } from "cloudflare:workers";
 import { linkCode } from "./voyage_link.js";
 
 const CMD_MAX = 380, OUT_MAX = 800000, PIECE_MAX = 270000, REQ_MS = 60000, REQ_OPEN = 6;
+const FILE_MAX = 300 * 1024 * 1024, WAIT_MAX = 1024 * 1024 * 1024, CHUNK = 1024 * 1024, KEEP_MS = 3 * 86400000;
+// a song's name on the card: plain letters (as the board takes them), .mp3
+export function fileName(n) {
+  let b = String(n || "").replace(/\.[^.]*$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, "_").replace(/_+/g, "_").replace(/\s+/g, " ").trim().slice(0, 80);
+  return (b || "SONG") + ".mp3";
+}
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -34,7 +49,9 @@ export async function handleRlcdLink(request, env, url) {
     if (request.headers.get("Upgrade") !== "websocket") return json({ error: "WebSocket only" }, 426);
     const role = url.searchParams.get("role") || "";
     if (role !== "dev" && role !== "page") return json({ error: "role: dev or page" }, 400);
-  } else if (url.pathname !== "/api/rlcd/link/peek") return json({ error: "not found" }, 404);
+  } else if (url.pathname === "/api/rlcd/link/file") {
+    if (request.method !== "POST" && request.method !== "GET") return json({ error: "POST or GET" }, 405);
+  } else if (url.pathname !== "/api/rlcd/link/peek" && url.pathname !== "/api/rlcd/link/files") return json({ error: "not found" }, 404);
   return env.RLINK.get(env.RLINK.idFromName(code)).fetch(request);
 }
 
@@ -56,8 +73,80 @@ export class RlcdLink extends DurableObject {
   tellPages() { const m = JSON.stringify({ t: "dev", ...this.devInfo() }); for (const p of this.pages()) this.send(p, m); }
   tellDev() { const m = JSON.stringify({ t: "pages", n: this.pages().length }); for (const d of this.devs()) this.send(d, m); }
 
+  // ---- songs waiting here for the board
+  async files() { return [...(await this.ctx.storage.list({ prefix: "fm:" })).values()].sort((a, b) => a.at - b.at); }
+  offer(ws, f) { this.send(ws, { t: "fetch", id: f.id, name: f.name, size: f.size }); }
+  async dropFile(id) {
+    const f = await this.ctx.storage.get("fm:" + id);
+    if (!f) return null;
+    const keys = ["fm:" + id];
+    for (let i = 0; i < f.n; i++) keys.push("fc:" + id + ":" + i);
+    for (let i = 0; i < keys.length; i += 100) await this.ctx.storage.delete(keys.slice(i, i + 100));
+    return f;
+  }
+  async alarm() {                                // the old ones go
+    const now = Date.now();
+    for (const f of await this.files()) if (now - f.at > KEEP_MS) await this.dropFile(f.id);
+    if ((await this.files()).length) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600000);
+  }
+  async putFile(request, url) {
+    const size = Number(request.headers.get("Content-Length") || 0);
+    if (!size || size > FILE_MAX) return json({ error: size ? "too big (300 MB at most)" : "no Content-Length" }, size ? 413 : 411);
+    const waiting = (await this.files()).reduce((n, f) => n + f.size, 0);
+    if (waiting + size > WAIT_MAX) return json({ error: "too many songs waiting for the board: let it fetch them first" }, 507);
+    const id = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+    const name = fileName(url.searchParams.get("name"));
+    const rd = request.body.getReader();
+    let buf = new Uint8Array(CHUNK), at = 0, n = 0, got = 0;
+    for (;;) {
+      const { value, done } = await rd.read();
+      if (done) break;
+      let v = value, o = 0;
+      got += v.length;
+      if (got > size) break;
+      while (o < v.length) {
+        const k = Math.min(CHUNK - at, v.length - o);
+        buf.set(v.subarray(o, o + k), at); at += k; o += k;
+        if (at === CHUNK) { await this.ctx.storage.put("fc:" + id + ":" + n++, buf); buf = new Uint8Array(CHUNK); at = 0; }
+      }
+    }
+    if (got !== size) {                          // not all of it came: throw the pieces away
+      for (let i = 0; i < n; i++) await this.ctx.storage.delete("fc:" + id + ":" + i);
+      return json({ error: "the upload broke off" }, 400);
+    }
+    if (at) await this.ctx.storage.put("fc:" + id + ":" + n++, buf.slice(0, at));
+    const f = { id, name, size, at: Date.now(), n };
+    await this.ctx.storage.put("fm:" + id, f);
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600000);
+    const dev = this.devs()[0];
+    if (dev && this.devInfo().on) this.offer(dev, f);
+    const out = JSON.stringify({ t: "up", u: id, o: 0, d: 0, e: "", s: "here" });
+    for (const p of this.pages()) this.send(p, out);
+    return json({ id, name, size, board: this.devInfo().on });
+  }
+  async getFile(url) {
+    const id = Number(url.searchParams.get("id")) >>> 0;
+    const f = await this.ctx.storage.get("fm:" + id);
+    if (!f) return json({ error: "no such song (fetched already, or too old)" }, 404);
+    const fl = new FixedLengthStream(f.size);
+    (async () => {
+      const w = fl.writable.getWriter();
+      try {
+        for (let i = 0; i < f.n; i++) {
+          const c = await this.ctx.storage.get("fc:" + id + ":" + i);
+          if (!c) throw new Error("piece missing");
+          await w.write(c instanceof Uint8Array ? c : new Uint8Array(c));
+        }
+        await w.close();
+      } catch (e) { try { await w.abort(e); } catch (_) {} }
+    })();
+    return new Response(fl.readable, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(f.size), "Cache-Control": "no-store" } });
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/rlcd/link/file") return request.method === "POST" ? this.putFile(request, url) : this.getFile(url);
+    if (url.pathname === "/api/rlcd/link/files") return json((await this.files()).map(({ id, name, size, at }) => ({ id, name, size, at })));
     if (url.pathname === "/api/rlcd/link/peek") {
       const d = this.devInfo();
       return json({ dev: d.on ? d : null, pages: this.pages().length });
@@ -82,7 +171,7 @@ export class RlcdLink extends DurableObject {
     return this.fromPage(ws, msg);
   }
 
-  fromDev(ws, a, msg) {
+  async fromDev(ws, a, msg) {
     if (typeof msg !== "string") return;
     let m;
     try { m = JSON.parse(msg); } catch (e) { return; }
@@ -92,6 +181,13 @@ export class RlcdLink extends DurableObject {
       ws.serializeAttachment({ ...a, hi: 1, prog: s(m.prog, 16), ver: s(m.ver, 16), hw: s(m.hw, 24), ip: s(m.ip, 20), rssi: Number(m.rssi) || 0, wifi: s(m.wifi, 40), card: s(m.card, 32) });
       this.tellPages();
       this.tellDev();
+      for (const f of await this.files()) this.offer(ws, f);    // songs waiting for it
+      return;
+    }
+    if (m.t === "got") {                         // it has the song on its card (or gave up): delete it here
+      const f = await this.dropFile(Number(m.id) >>> 0);
+      const out = JSON.stringify({ t: "up", u: Number(m.id) >>> 0, o: f ? f.size : 0, d: m.e ? 0 : 1, e: s(m.e, 40) });
+      for (const p of this.pages()) this.send(p, out);
       return;
     }
     if (m.t === "out") {

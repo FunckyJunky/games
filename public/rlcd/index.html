@@ -329,7 +329,7 @@
 
     <p class="dim" style="margin-bottom:0"><b>THE SONGS ON THE CARD</b> <span id="pCard"></span></p>
     <div class="row"><button id="pUp">+ UPLOAD MP3S</button><button class="ghost" id="pUpStop" hidden>STOP UPLOADING</button>
-      <span class="dim">over WiFi, into the MUSIC folder; the same name replaces the old one</span></div>
+      <span class="dim">to error.blue first, then the board fetches them into its MUSIC folder (also later, if it is off now)</span></div>
     <input type="file" id="pFile" accept=".mp3,audio/mpeg" multiple hidden>
     <div id="pQueue"></div>
     <input type="text" id="pFind" placeholder="FIND A SONG (NAME OR FOLDER)" autocomplete="off" spellcheck="false">
@@ -1125,77 +1125,72 @@ $('pNet').onclick = async () => {
 $('pLink').onclick = () => { if (!plSetCode($('pCode').value)) pstate('A link code is 6 letters and digits (no 0, O, 1 or I).', 'err'); else pstate(pl.code ? 'Linking to ' + pl.code + '…' : '', ''); };
 $('pCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('pLink').click(); });
 $('pUnlink').onclick = () => { plSetCode(''); pstate('Code forgotten on this browser.', ''); };
-// uploads (over WiFi): plain letters in the name (the card's file name), 160 KB pieces, each waits for the board's {t:"up"}
-const pu = { list: [], cur: null };
-const PIECE = 160 * 1024;
+// adding songs (MP3.EXE 1.8): first to error.blue at full speed, then the board fetches them from there itself
+const pu = { list: [], busy: false };
 function upName(name) {
   let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
   b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
   return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
 }
 $('pUp').onclick = () => {
-  if (!plReady()) { pstate(pl.code ? 'The board is offline over WiFi: switch it on (MP3.EXE 1.2, on WiFi), then upload.' : 'Uploading goes over WiFi: put the board on your WiFi (above, over USB) and link it first.', 'err'); return; }
+  if (!pl.code) { pstate('Songs go to the board through error.blue: put it on your WiFi and link it first (above).', 'err'); return; }
   $('pFile').click();
 };
 $('pFile').onchange = () => {
   for (const f of $('pFile').files) {
     if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { pstate('Not an MP3: ' + f.name, 'err'); continue; }
-    if (!f.size || f.size > 400 * 1048576) { pstate((f.size ? 'Too big: ' : 'Empty: ') + f.name, 'err'); continue; }
-    pu.list.push({ f, name: upName(f.name), o: 0, st: 'WAITING', id: ((Math.random() * 4294967295) >>> 0) || 1 });
+    if (!f.size || f.size > 300 * 1048576) { pstate((f.size ? 'Too big: ' : 'Empty: ') + f.name, 'err'); continue; }
+    pu.list.push({ f, name: upName(f.name), size: f.size, st: 'WAITING', pc: 0 });
   }
   $('pFile').value = '';
   upDraw(); upNext();
 };
-$('pUpStop').onclick = () => { for (const u of pu.list) if (u.st === 'WAITING') u.st = 'STOPPED'; if (pu.cur) pu.cur.stop = true; upDraw(); };
+$('pUpStop').onclick = () => { for (const u of pu.list) if (u.st === 'WAITING') u.st = 'STOPPED'; upDraw(); };
 function upNext() {
-  if (pu.cur || !plReady()) { upDraw(); return; }
-  const u = pu.list.find(x => x.st === 'WAITING');
+  if (pu.busy) return;
+  const u = pu.list.find((x) => x.st === 'WAITING');
   if (!u) { upDraw(); return; }
-  pu.cur = u; u.st = 'SENDING'; u.o = 0; u.t0 = performance.now();
-  upSend(u);
-}
-async function upSend(u) {
-  const end = Math.min(u.f.size, u.o + PIECE);
-  let data;
-  try { data = new Uint8Array(await u.f.slice(u.o, end).arrayBuffer()); } catch (_) { upFail(u, "CAN'T READ THE FILE"); return; }
-  const nm = new TextEncoder().encode(u.name), b = new Uint8Array(17 + nm.length + data.length), v = new DataView(b.buffer);
-  b.set([77, 80, 51, 85]); v.setUint32(4, u.id, true); v.setUint32(8, u.o, true); v.setUint32(12, u.f.size, true);
-  b[16] = nm.length; b.set(nm, 17); b.set(data, 17 + nm.length);
-  if (!plReady()) { upFail(u, 'NOT LINKED'); return; }
-  pl.ws.send(b);
-  clearTimeout(u.t); u.t = setTimeout(() => upFail(u, 'NO ANSWER FROM THE BOARD'), 40000);
-  upDraw();
+  pu.busy = true; u.st = 'TO ERROR.BLUE';
+  const x = new XMLHttpRequest();
+  x.open('POST', '/api/rlcd/link/file?code=' + encodeURIComponent(pl.code) + '&name=' + encodeURIComponent(u.name));
+  x.upload.onprogress = (e) => { if (e.lengthComputable) { u.pc = e.loaded / e.total; upDraw(); } };
+  x.onload = () => {
+    pu.busy = false;
+    let j = {};
+    try { j = JSON.parse(x.responseText); } catch (_) {}
+    if (x.status === 200 && j.id) { u.id = j.id; u.st = 'WAITING FOR THE BOARD'; u.pc = 0; }
+    else u.st = 'FAILED: ' + String(j.error || 'ERROR.BLUE SAID ' + x.status).toUpperCase();
+    upDraw(); upNext();
+  };
+  x.onerror = () => { pu.busy = false; u.st = 'FAILED: NO CONNECTION'; upDraw(); upNext(); };
+  x.send(u.f);
 }
 function upIn(m) {
-  const u = pu.cur;
-  if (!u || m.u !== u.id) return;
-  clearTimeout(u.t);
-  if (m.e) { upFail(u, m.e); return; }
-  u.o = m.o;
-  if (m.d) { u.st = 'ON THE CARD'; pu.cur = null; upDraw(); upNext(); return; }
-  if (u.stop) { u.st = 'STOPPED'; pu.cur = null; upDraw(); return; }
-  upSend(u);
+  const u = pu.list.find((x) => x.id === m.u);
+  if (!u || m.s === 'here') return;
+  if (m.e) u.st = 'FAILED: ' + m.e;
+  else if (m.d) { u.st = 'ON THE CARD'; u.pc = 1; }
+  else { u.st = 'TO THE BOARD'; u.pc = u.size ? m.o / u.size : 0; }
+  upDraw();
 }
-function upFail(u, e) { clearTimeout(u.t); u.st = 'FAILED: ' + e; if (pu.cur === u) pu.cur = null; upDraw(); upNext(); }
-function upStopAll(e) { if (pu.cur) { const u = pu.cur; clearTimeout(u.t); u.st = 'FAILED: ' + e; pu.cur = null; } upDraw(); }
+function upStopAll() { upDraw(); }
 function upDraw() {
-  while (pu.list.length > 60 && pu.list[0] !== pu.cur && pu.list[0].st !== 'WAITING') pu.list.shift();
+  while (pu.list.length > 60 && pu.list[0].st !== 'WAITING' && !/^TO /.test(pu.list[0].st)) pu.list.shift();
   const box = $('pQueue');
   box.textContent = '';
   for (const u of pu.list) {
-    const pc = u.f.size ? Math.round(100 * u.o / u.f.size) : 0, secs = (performance.now() - (u.t0 || 0)) / 1000;
+    const pc = Math.round(100 * (u.pc || 0));
     const row = document.createElement('div');
     row.className = 'upq';
     const nm = document.createElement('span'); nm.className = 'nm';
-    nm.textContent = u.name + ' · ' + (u.f.size / 1048576).toFixed(1) + ' MB · ' +
-      (u.st === 'SENDING' ? pc + '%' + (u.o && secs > 1 ? ' · ' + Math.round(u.o / 1024 / secs) + ' KB/S' : '') : u.st);
+    nm.textContent = u.name + ' · ' + (u.size / 1048576).toFixed(1) + ' MB · ' + (/^TO /.test(u.st) ? u.st + ' ' + pc + '%' : u.st);
     if (/^FAILED/.test(u.st)) nm.className += ' err'; else if (u.st === 'ON THE CARD') nm.className += ' ok';
     const bar = document.createElement('div'); bar.className = 'bar';
     bar.innerHTML = '<i></i>'; bar.firstChild.style.width = (u.st === 'ON THE CARD' ? 100 : pc) + '%';
     row.append(nm, bar);
     box.append(row);
   }
-  $('pUpStop').hidden = !pu.cur && !pu.list.some(u => u.st === 'WAITING');
+  $('pUpStop').hidden = !pu.list.some((u) => u.st === 'WAITING');
 }
 // the alarm clock (MP3.EXE 1.5): ALARMS lists them, ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path
 // sets one (see esp32/RlcdMp3/alarms.h); over WiFi or USB like everything else here

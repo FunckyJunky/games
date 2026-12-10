@@ -38,6 +38,12 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   map made once per size (each pixel's angle 0..65535 and what part of the hub it is), so a frame is a subtraction and a
   compare per pixel; the window with the tape packs is kept with the background and drawn again only as the packs
   change. The CASSETTE view takes about a tenth of the time it did (on a PC: 0.6 ms -> 0.06 ms), so its frames are even.
+- Adding songs (1.8): the page POSTs the MP3 to error.blue (`/api/rlcd/link/file?code=&name=`: kept in the RLCD
+  LINK's storage in 1 MiB pieces, at most 300 MB a song, 1 GB waiting, 3 days), which offers it to the board
+  (`{t:"fetch", id, name, size}`, again with every hi until done). net.cpp's fetch task (core 0) downloads it in one go
+  over its own HTTPS (`GET /api/rlcd/link/file?code=&id=`), writes it through player::upload in 32 KB pieces, tells the
+  pages how far it is (`{t:"up"}` every 256 KB) and says `{t:"got", id}` (or `e`); then error.blue deletes it. The phone
+  only waits for its own upload; songs sent while the board is off arrive when it comes online.
 - Volume (1.7): 0..100 = -40 dB .. 0 dB (was -30 dB), so low numbers are really quiet; INFO also says h12.
 - The remote app (1.7): **error.blue/rlcd/mp3** (public/rlcd/mp3/index.html), made for a phone: PLAYING (cassette,
   seek, play/pause, volume, shuffle / repeat, the screen's view, light or dark), SONGS (search, tap to play, ⋯ = wake me

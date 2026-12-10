@@ -4,6 +4,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 #include "certs.h"
 #include "mbedtls/platform.h"
 #include "player.h"
@@ -21,10 +22,13 @@ struct Cred { String ssid, pass; };
 static Cred creds[5];
 static int nCred = 0, credAt = 0;
 struct Cmd { int r; char line[400]; };
-struct Out { int r; String* text; };                            // r < 0: an event for every page
+struct Out { int r; String* text; };                            // r -1: an event for every page; -2: JSON as it is
+struct Fetch { uint32_t id, size; char name[100]; };            // a song waiting on error.blue (1.8)
 
 static SemaphoreHandle_t lock = nullptr;
-static QueueHandle_t cmdQ = nullptr, outQ = nullptr;
+static QueueHandle_t cmdQ = nullptr, outQ = nullptr, fetchQ = nullptr;
+static uint32_t seenIds[16];                                    // songs already fetched / being fetched (not twice)
+static int seenAt = 0;
 static volatile int st = NOWIFI, nPages = 0, rssiNow = 0;
 static volatile bool newWifi = false, newCodeF = false, scanning = false;
 static char ipS[20] = "", ssidS[40] = "", codeS[8] = "", verS[12] = "", newsS[48] = "";
@@ -217,6 +221,7 @@ static bool wsOpen() {
 }
 
 static bool sendOut(const Out& o) {
+  if (o.r == -2) return wsText(*o.text);
   String m;
   m.reserve(o.text->length() + o.text->length() / 8 + 48);
   if (o.r >= 0) { m = "{\"t\":\"out\",\"r\":"; m += String(o.r); m += ",\"text\":\""; }
@@ -267,6 +272,14 @@ static bool readFrame() {
         snprintf(b, sizeof b, "{\"t\":\"out\",\"r\":%d,\"e\":\"busy\"}", c.r);
         return wsText(b);
       }
+    } else if (!strcmp(t, "fetch")) {             // a song waits on error.blue: the fetch task gets it
+      Fetch f;
+      f.id = d["id"] | 0u;
+      f.size = d["size"] | 0u;
+      snprintf(f.name, sizeof f.name, "%s", (const char*)(d["name"] | ""));
+      bool seen = false;
+      for (uint32_t x : seenIds) seen |= x == f.id;
+      if (f.id && f.size && f.name[0] && !seen && xQueueSend(fetchQ, &f, 0) == pdTRUE) { seenIds[seenAt] = f.id; seenAt = (seenAt + 1) % 16; }
     } else if (!strcmp(t, "pages")) {
       int k = d["n"] | 0;
       if (k > nPages) setNews("ERROR.BLUE/RLCD CONNECTED");
@@ -369,6 +382,88 @@ static void task(void*) {
   }
 }
 
+// ---------------------------------------------------------------- songs from error.blue (1.8)
+// The page uploads a song to error.blue at full speed; the board then downloads it in one go over its own HTTPS (no
+// round trip per piece) and writes it to the card through player::upload, telling the pages how far it is.
+static void sendRaw(const String& json) {
+  Out o = {-2, new String(json)};
+  if (xQueueSend(outQ, &o, pdMS_TO_TICKS(500)) != pdTRUE) delete o.text;
+}
+static uint8_t* fbuf = nullptr;
+static const size_t FCH = 32768;
+static bool download(const Fetch& f, char* err, size_t ecap) {
+  WiFiClientSecure c;
+  if (insecure) c.setInsecure(); else c.setCACert(ROOT_CAS);
+  c.setHandshakeTimeout(15);
+  HTTPClient http;
+  char url[200];
+  snprintf(url, sizeof url, "https://%s/api/rlcd/link/file?code=%s&id=%u", LK_HOST, codeS, (unsigned)f.id);
+  if (!http.begin(c, url)) { snprintf(err, ecap, "CAN'T REACH ERROR.BLUE"); return false; }
+  http.setTimeout(20000);
+  int code = http.GET();
+  if (code != 200) { snprintf(err, ecap, code == 404 ? "GONE FROM ERROR.BLUE" : "ERROR.BLUE SAID %d", code); http.end(); return false; }
+  WiFiClient* st = http.getStreamPtr();
+  const int nl = (int)strlen(f.name);
+  uint8_t* data = fbuf + 17 + nl;
+  uint32_t off = 0, lastSent = 0, t0 = millis();
+  while (off < f.size) {
+    size_t want = min((size_t)FCH, (size_t)(f.size - off)), got = 0;
+    uint32_t lastData = millis();
+    while (got < want) {
+      int a = st->available();
+      if (a > 0) {
+        int r = st->read(data + got, min((size_t)a, want - got));
+        if (r > 0) { got += r; lastData = millis(); continue; }
+      }
+      if (!st->connected() && st->available() <= 0) break;
+      if (millis() - lastData > 20000) break;
+      vTaskDelay(1);
+    }
+    if (got < want) { snprintf(err, ecap, "THE DOWNLOAD BROKE OFF"); http.end(); return false; }
+    // as an upload piece: "MP3U" id, offset, total, name length, name, data
+    uint8_t* h = fbuf;
+    memcpy(h, "MP3U", 4);
+    for (int i = 0; i < 4; i++) { h[4 + i] = f.id >> (8 * i); h[8 + i] = off >> (8 * i); h[12 + i] = f.size >> (8 * i); }
+    h[16] = (uint8_t)nl;
+    memcpy(h + 17, f.name, nl);
+    char rep[160];
+    player::upload(fbuf, 17 + nl + got, rep, sizeof rep);
+    if (!strstr(rep, "\"e\":\"\"")) {                 // the card said no (full, can't write ...)
+      const char* e = strstr(rep, "\"e\":\"");
+      snprintf(err, ecap, "%.30s", e ? e + 5 : "CARD");
+      char* q = strchr(err, '"');
+      if (q) *q = 0;
+      http.end();
+      return false;
+    }
+    off += got;
+    if (off >= f.size || off - lastSent >= 256 * 1024) { lastSent = off; sendRaw(rep); }
+  }
+  http.end();
+  Serial.printf("FETCH: %s, %u KB in %u ms\n", f.name, (unsigned)(f.size >> 10), (unsigned)(millis() - t0));
+  return true;
+}
+static void fetchTask(void*) {
+  Fetch f;
+  for (;;) {
+    if (xQueueReceive(fetchQ, &f, portMAX_DELAY) != pdTRUE) continue;
+    while (st != LINKED) vTaskDelay(pdMS_TO_TICKS(500));
+    char err[48] = "";
+    bool ok = false;
+    for (int k = 0; k < 3 && !ok; k++) {
+      err[0] = 0;
+      ok = download(f, err, sizeof err);
+      if (!ok && !strcmp(err, "GONE FROM ERROR.BLUE")) break;
+      if (!ok) { Serial.printf("FETCH: %s (%s), again\n", f.name, err); vTaskDelay(pdMS_TO_TICKS(3000)); }
+    }
+    while (st != LINKED) vTaskDelay(pdMS_TO_TICKS(500));
+    char b[96];
+    if (ok) { snprintf(b, sizeof b, "{\"t\":\"got\",\"id\":%u}", (unsigned)f.id); setNews("NEW SONG ON THE CARD"); }
+    else snprintf(b, sizeof b, "{\"t\":\"got\",\"id\":%u,\"e\":\"%s\"}", (unsigned)f.id, err);
+    sendRaw(b);
+  }
+}
+
 // ---------------------------------------------------------------- for the loop / USB
 void begin(const char* ver) {
   snprintf(verS, sizeof verS, "%s", ver);
@@ -377,11 +472,14 @@ void begin(const char* ver) {
   cmdQ = xQueueCreate(4, sizeof(Cmd));
   outQ = xQueueCreate(16, sizeof(Out));
   rx = (uint8_t*)ps_malloc(RX_MAX + 1);
+  fetchQ = xQueueCreate(8, sizeof(Fetch));
+  fbuf = (uint8_t*)ps_malloc(17 + 128 + FCH);
   loadCode();
   loadCreds();
   st = nCred ? JOINING : NOWIFI;
   if (nCred) snprintf(ssidS, sizeof ssidS, "%s", creds[0].ssid.c_str());
   if (rx) xTaskCreatePinnedToCore(task, "net", 8192, nullptr, 2, nullptr, 0);
+  if (fbuf && fetchQ) xTaskCreatePinnedToCore(fetchTask, "fetch", 10240, nullptr, 1, nullptr, 0);
 }
 
 void setWifi(const String& ssid, const String& pass) {
