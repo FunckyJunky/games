@@ -254,6 +254,33 @@
     <div id="vystate"></div>
   </fieldset>
 
+  <fieldset id="mp3Box" class="progbox" data-prog="mp3">
+    <legend>4 · MP3.EXE</legend>
+    <p class="dim" style="margin-top:0">Plays the MP3 files on the board's <b>TF card</b> (FAT32 or exFAT, any folders, sorted by name)
+      on its speaker, and remembers where it was. Titles come from the songs' tags, else from the file name
+      ("Artist - Title.mp3"). Five views: a <b>dot matrix</b> clock, a <b>DOS</b> clock, a <b>cassette</b>, a <b>tape deck</b>
+      and a <b>turntable</b>. <b>BOOT</b> = play / pause (double click: back, hold: next song). <b>KEY</b> = next view
+      (double click: the one before, hold: volume up in tens). Both held 1 s = PAPER. The clock is the board's clock chip:
+      SET TIME sets it from this computer (CLOCK.EXE keeps it too).</p>
+    <div class="row"><button class="ghost" id="pToggle">PLAY / PAUSE</button><button class="ghost" id="pPrev">|&lt; BACK</button>
+      <button class="ghost" id="pNext">NEXT &gt;|</button><button class="ghost" id="pNow">WHAT'S PLAYING</button></div>
+    <div id="pNowLine" class="dim"></div>
+    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">VOLUME <b id="pVolVal">60</b></span>
+      <input type="range" id="pVol" min="0" max="100" step="5" value="60" style="flex:1;accent-color:#cfd0c6"></div>
+    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">GO TO <b id="pSeekVal">0</b>%</span>
+      <input type="range" id="pSeek" min="0" max="100" step="1" value="0" style="flex:1;accent-color:#cfd0c6"></div>
+    <div class="row" id="pViews"></div>
+    <div class="row"><button class="ghost" id="pShufOn">SHUFFLE ON</button><button class="ghost" id="pShufOff">SHUFFLE OFF</button>
+      <button class="ghost" id="pRepAll">REPEAT ALL</button><button class="ghost" id="pRepOne">REPEAT ONE</button><button class="ghost" id="pRepOff">PLAY ONCE</button></div>
+    <div class="row"><button class="ghost" id="pTime">SET TIME</button><button class="ghost" id="p24">24H</button><button class="ghost" id="p12">12H</button>
+      <button class="ghost" id="pDos">DOS</button><button class="ghost" id="pPaper">PAPER</button>
+      <button class="ghost" id="pRescan">READ CARD AGAIN</button><button class="ghost" id="pInfo">INFO</button></div>
+    <p class="dim">Songs on the card (press one to play it):</p>
+    <input type="text" id="pFind" placeholder="FIND A SONG" autocomplete="off" spellcheck="false">
+    <div id="pList" style="max-height:340px;overflow:auto;margin-top:8px"><button class="ghost" id="pShow">SHOW SONGS</button></div>
+    <div id="pstate"></div>
+  </fieldset>
+
   <fieldset>
     <legend>SERIAL · 115200</legend>
     <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
@@ -458,7 +485,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'mScan', 'mWifi', 'mWinfo', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'mScan', 'mWifi', 'mWinfo', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo', 'pToggle', 'pPrev', 'pNext', 'pNow', 'pShufOn', 'pShufOff', 'pRepAll', 'pRepOne', 'pRepOff', 'pTime', 'p24', 'p12', 'pDos', 'pPaper', 'pRescan', 'pInfo', 'pShow']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -729,6 +756,112 @@ $('mWinfo').onclick = async () => {
 };
 $('mVol').oninput = () => { $('mVolVal').textContent = $('mVol').value; };
 $('mVol').onchange = () => musicCmd('VOL ' + $('mVol').value, 'SPEAKER VOLUME ' + $('mVol').value);
+
+// ---------- MP3.EXE ----------
+function pstate(s, cls = '') { $('pstate').textContent = s; $('pstate').className = cls; }
+const pNoAnswer = "MP3.EXE doesn't answer. Is it on the board, and is the board on?";
+const P_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE'];
+async function findMp3(tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    try { return await ask('HELLO', /RLCD-MP3/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  throw new Error('no answer');
+}
+function pErr(e) { pstate(/no answer/.test(e.message) ? pNoAnswer : portError(e), 'err'); }
+async function mp3Cmd(line, okText, re = /^(OK|ERR)/) {
+  if (busy) return '';
+  try {
+    await findMp3();
+    const r = await ask(line, re);
+    if (/^ERR/.test(r)) pstate('MP3.EXE said: ' + r.replace(/^ERR /, ''), 'err');
+    else if (okText !== null) pstate(okText || r, 'ok');
+    return r;
+  } catch (e) { pErr(e); return ''; }
+}
+const fmtSec = s => { s = Math.max(0, Math.floor(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+async function pShowNow() {
+  const r = await mp3Cmd('NOW', null, /^NOW /);
+  if (!r) return;
+  const f = r.slice(4).split('|');   // n, total, title, artist, album, elapsed, duration, playing, paused, vol, view, view name
+  $('pNowLine').textContent = (+f[0] ? (f[7] === '1' ? '► ' : f[8] === '1' ? '|| ' : '■ ') + f[0] + '/' + f[1] + ' · ' + f[2] +
+    (f[3] ? ' · ' + f[3] : '') + ' · ' + fmtSec(f[5]) + ' / ' + fmtSec(f[6]) : 'No song.') + ' · VIEW ' + f[11];
+  $('pVol').value = f[9]; $('pVolVal').textContent = f[9];
+  if (+f[6] > 0) { const pc = Math.round(100 * f[5] / f[6]); $('pSeek').value = pc; $('pSeekVal').textContent = pc; }
+  pCur = +f[0];
+  for (const b of $('pList').querySelectorAll('button[data-n]')) b.textContent = (+b.dataset.n === pCur ? '► ' : '') + b.dataset.label;
+  pstate('', '');
+}
+let pCur = 0, pSongs = [];
+function pRenderList() {
+  const box = $('pList'), q = $('pFind').value.trim().toLowerCase();
+  box.textContent = '';
+  let shown = 0;
+  for (const [n, path] of pSongs) {
+    if (q && !path.toLowerCase().includes(q)) continue;
+    if (++shown > 400) { const more = document.createElement('p'); more.className = 'dim'; more.textContent = '... (type to find the others)'; box.append(more); break; }
+    const b = document.createElement('button');
+    b.className = 'ghost';
+    b.style.cssText = 'display:block;width:100%;text-align:left;margin:2px 0';
+    b.dataset.n = n;
+    b.dataset.label = n + '. ' + path.replace(/^\//, '');
+    b.textContent = (n === pCur ? '► ' : '') + b.dataset.label;
+    b.onclick = async () => { await mp3Cmd('PLAY ' + n, 'Playing ' + path.split('/').pop()); setTimeout(() => pShowNow().catch(() => {}), 1500); };
+    box.append(b);
+  }
+  const again = document.createElement('button');
+  again.className = 'ghost'; again.textContent = 'REFRESH'; again.onclick = () => pLoadList().catch(pErr);
+  box.append(again);
+}
+async function pLoadList() {
+  await findMp3();
+  pstate('Reading the song list…');
+  const lines = await collect('LIST', /^END LIST/, 30000);
+  pSongs = [];
+  for (const l of lines) { const m = l.match(/^SONG (\d+)\|(.*)$/); if (m) pSongs.push([+m[1], m[2]]); }
+  pRenderList();
+  pstate(pSongs.length ? pSongs.length + ' songs on the card.' : 'No MP3 files on the card (or no card).', pSongs.length ? 'ok' : 'err');
+  await pShowNow();
+}
+$('pShow').onclick = () => { if (!busy) pLoadList().catch(pErr); };
+$('pFind').oninput = () => { if (pSongs.length) pRenderList(); };
+$('pToggle').onclick = async () => { await mp3Cmd('TOGGLE', null); pShowNow().catch(() => {}); };
+$('pNext').onclick = async () => { await mp3Cmd('NEXT', null); setTimeout(() => pShowNow().catch(() => {}), 1200); };
+$('pPrev').onclick = async () => { await mp3Cmd('PREV', null); setTimeout(() => pShowNow().catch(() => {}), 1200); };
+$('pNow').onclick = () => pShowNow().catch(pErr);
+$('pVol').oninput = () => { $('pVolVal').textContent = $('pVol').value; };
+$('pVol').onchange = () => mp3Cmd('VOL ' + $('pVol').value, 'VOLUME ' + $('pVol').value);
+$('pSeek').oninput = () => { $('pSeekVal').textContent = $('pSeek').value; };
+$('pSeek').onchange = () => mp3Cmd('SEEK ' + $('pSeek').value, 'Gone to ' + $('pSeek').value + '% of the song.');
+P_VIEWS.forEach((v, i) => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.textContent = v; b.id = 'pView' + i;
+  b.onclick = () => mp3Cmd('VIEW ' + (i + 1), 'VIEW: ' + v);
+  $('pViews').append(b);
+});
+$('pShufOn').onclick = () => mp3Cmd('SHUFFLE 1', 'SHUFFLE ON');
+$('pShufOff').onclick = () => mp3Cmd('SHUFFLE 0', 'SHUFFLE OFF');
+$('pRepAll').onclick = () => mp3Cmd('REPEAT ALL', 'REPEAT ALL: after the last song the first again');
+$('pRepOne').onclick = () => mp3Cmd('REPEAT ONE', 'REPEAT ONE: this song over and over');
+$('pRepOff').onclick = () => mp3Cmd('REPEAT OFF', 'PLAY ONCE: it stops after the last song');
+$('p24').onclick = () => mp3Cmd('H12 0', '24-HOUR CLOCK');
+$('p12').onclick = () => mp3Cmd('H12 1', '12-HOUR CLOCK');
+$('pDos').onclick = () => mp3Cmd('PAPER 0', 'DOS: light on dark');
+$('pPaper').onclick = () => mp3Cmd('PAPER 1', 'PAPER: dark on light');
+$('pRescan').onclick = async () => { pstate('Reading the card… (a big card takes a while)'); const r = await mp3Cmd('RESCAN', null, /^(OK|ERR) RESCAN/); if (r) { pstate(r.replace(/^OK RESCAN /, 'CARD: '), 'ok'); pLoadList().catch(pErr); } };
+$('pInfo').onclick = async () => {
+  if (busy) return;
+  try { await findMp3(); const lines = await collect('INFO', /^BATTERY/, 4000); pstate(lines.filter(l => /^(INFO|SONG|BATTERY)/.test(l)).join('  ·  '), 'ok'); }
+  catch (e) { pErr(e); }
+};
+async function pSetTime(say = pstate) {
+  const tz = $('tz').value.trim() || autoTz;
+  await findMp3(8);
+  await ask('TZ ' + tz, /^(OK|ERR) TZ/);
+  const r = await ask('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
+  if (!/^OK/.test(r)) throw new Error('MP3.EXE refused the time.');
+  say('TIME SET · ' + new Date().toLocaleTimeString('en-GB') + ' · ' + tz, 'ok');
+}
+$('pTime').onclick = () => { if (!busy) pSetTime().catch(pErr); };
 
 // ---------- RADIO.EXE ----------
 function rstate(s, cls = '') { $('rstate').textContent = s; $('rstate').className = cls; }
@@ -1039,6 +1172,12 @@ $('flash').onclick = async () => {
     const done = $('state').textContent;
     await sleep(3000);
     try { $('mWifi').click(); state(done + ' Sending the WiFi (see the MUSIC.EXE box).', 'ok'); } catch (e) {}
+  }
+  if (prog && prog.box === 'mp3') {                                       // MP3.EXE: the time from here, then the songs
+    const done = $('state').textContent;
+    await sleep(3500);
+    try { await pSetTime((m, cls) => state(done + ' ' + m, cls)); await sleep(800); await pLoadList(); }
+    catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SET TIME and SHOW SONGS below.', 'err'); }
   }
   if (prog && prog.box === 'radio') {                                     // RADIO.EXE: its WiFi, then the stations
     const done = $('state').textContent;

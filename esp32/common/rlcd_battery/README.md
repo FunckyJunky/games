@@ -1,7 +1,7 @@
 # RLCD battery (shared)
 
 `battery.h` / `battery.cpp`: the 18650 battery of the Waveshare ESP32-S3-RLCD-4.2, for every RLCD program
-(CLOCK, VISUAL, MUSIC, RADIO, VOYAGE, HOMEFRONT with HF_RLCD). Edit them here, then `tools/rlcd-battery-sync.sh`
+(CLOCK, VISUAL, MUSIC, RADIO, VOYAGE, MP3, HOMEFRONT with HF_RLCD). Edit them here, then `tools/rlcd-battery-sync.sh`
 copies them into each sketch.
 
 - **Voltage**: GPIO 4, ADC1, 200k/100k divider (x3), 16 readings every 250 ms, smoothed.

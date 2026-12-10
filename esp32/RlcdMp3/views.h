@@ -1,0 +1,33 @@
+// MP3.EXE's screens, drawn into gfx::fb. No Arduino code here, so sim/ can draw them on a PC.
+#pragma once
+#include <stdint.h>
+#include "analysis.h"
+
+enum ViewId { V_DOTS, V_DOS, V_CASSETTE, V_DECK, V_TURNTABLE, V_COUNT };
+
+struct Song {
+  const char* title = "";
+  const char* artist = "";
+  const char* album = "";
+  const char* file = "";
+  float elapsed = 0, duration = 0;
+  bool playing = false, paused = false;
+  int index = -1, total = 0;
+  int kbps = 0, rate = 0, vol = 70;
+  bool shuffle = false;
+  int repeat = 0;              // 0 all, 1 one, 2 off
+  uint32_t changes = 0;        // a new song: things that show its name are made again
+  const char* card = "";       // "NO CARD", "NO MP3 FILES", "12 SONGS"
+};
+
+struct Clock {
+  bool valid = false;
+  int hour = 0, min = 0, sec = 0, ms = 0;
+  int year = 2026, mon = 1, mday = 1, wday = 0;
+  bool h12 = false;
+};
+
+const char* viewName(int v);
+void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t, float dt);
+// a short message over the view (volume, next song...), age in seconds (shown for 2 s)
+void toastDraw(const char* msg, float age);

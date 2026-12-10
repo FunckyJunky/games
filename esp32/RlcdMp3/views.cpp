@@ -1,0 +1,1136 @@
+// MP3.EXE's five screens. See views.h.
+//  DOT MATRIX  the whole screen is an 80x60 LED dot panel: the clock in Oswald figures made of dots, a seconds row,
+//              a 40-bar spectrum with falling peaks, the song as a marquee, the song's progress
+//  DOS         ERROR-DOS: big block clock with shadows, a 48-band spectrum window, C:\MUSIC> line, progress bar
+//  CASSETTE    a C-90 drawn to scale: shell, screws, label with the title, the reels turning in the window (the tape
+//              goes from one to the other with the song), the head openings with the tape behind them
+//  TAPE DECK   a brushed-metal cassette deck: the cassette behind the smoked door, two VU meters, a rolling tape
+//              counter, a VFD with the song, LED peak meters, piano keys (PLAY / PAUSE pressed in)
+//  TURNTABLE   from above: plinth, platter with strobe dots, the record with grooves and a still shine, the label
+//              turning at 33 1/3 with the title, the tone arm in the groove where the song is, pitch slider
+#include "views.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "battery.h"
+#include "font.h"
+#include "font8x8.h"
+#include "gfx.h"
+
+using namespace gfx;
+
+#ifdef ARDUINO
+#include <esp_heap_caps.h>
+static void* bigAlloc(size_t n) {
+  void* p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM);
+  return p ? p : malloc(n);
+}
+#else
+static void* bigAlloc(size_t n) { return malloc(n); }
+#endif
+
+static const char* const NAMES[V_COUNT] = {"DOT MATRIX", "DOS", "CASSETTE", "TAPE DECK", "TURNTABLE"};
+const char* viewName(int v) { return v >= 0 && v < V_COUNT ? NAMES[v] : "?"; }
+
+static inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+static inline uint32_t hash2(int x, int y) {
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return h ^ (h >> 16);
+}
+static inline float rnd01(int x, int y) { return (hash2(x, y) & 0xFFFF) / 65535.0f; }
+static float prog(const Song& s) { return s.duration > 0 ? clamp01(s.elapsed / s.duration) : 0; }
+
+// UTF-8 -> plain ASCII for the 8x8 / 3x5 fonts (accents dropped, the rest '?')
+static void ascii(const char* in, char* out, int cap, bool upper) {
+  int o = 0;
+  const char* p = in;
+  while (o < cap - 1) {
+    uint32_t c = utf8Next(p);
+    if (!c) break;
+    char ch = '?';
+    if (c < 0x80) ch = (char)c;
+    else if (c >= 0xC0 && c <= 0x17F) {
+      static const char* LAT = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+      if (c < 0x100) ch = LAT[c - 0xC0];
+      else ch = "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiJjJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"[c - 0x100];
+    } else if (c == 0x2018 || c == 0x2019) ch = '\'';
+    else if (c == 0x201C || c == 0x201D) ch = '"';
+    else if (c == 0x2013 || c == 0x2014) ch = '-';
+    else if (c >= 0x410 && c <= 0x44F) {  // Cyrillic, roughly
+      static const char* CY = "ABVGDEZZIJKLMNOPRSTUFHCCSS'Y'EUA";
+      ch = CY[(c - 0x410) % 32];
+    }
+    if (upper && ch >= 'a' && ch <= 'z') ch -= 32;
+    out[o++] = ch;
+  }
+  out[o] = 0;
+}
+
+static void timeStr(char* o, int n, float s) {
+  if (s < 0) s = 0;
+  int t = (int)s;
+  if (t >= 3600) snprintf(o, n, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60);
+  else snprintf(o, n, "%d:%02d", t / 60, t % 60);
+}
+static const char* const DAYS[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+static const char* const MONS[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+
+// ---------------------------------------------------------------- drawing helpers
+static void dpx(int x, int y, float v) { px(x, y, dith(x, y, v)); }  // a pixel of grey v (0 dark .. 1 light)
+static void dfill(int x0, int y0, int w, int h, float v) {
+  for (int y = y0; y < y0 + h; y++)
+    for (int x = x0; x < x0 + w; x++) dpx(x, y, v);
+}
+static bool inRound(int x, int y, int x0, int y0, int w, int h, int r) {
+  if (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h) return false;
+  int cx = x < x0 + r ? x0 + r : x >= x0 + w - r ? x0 + w - r - 1 : x;
+  int cy = y < y0 + r ? y0 + r : y >= y0 + h - r ? y0 + h - r - 1 : y;
+  int dx = x - cx, dy = y - cy;
+  return dx * dx + dy * dy <= r * r;
+}
+static void roundFill(int x0, int y0, int w, int h, int r, float v) {
+  for (int y = y0; y < y0 + h; y++)
+    for (int x = x0; x < x0 + w; x++)
+      if (inRound(x, y, x0, y0, w, h, r)) dpx(x, y, v);
+}
+static void roundEdge(int x0, int y0, int w, int h, int r, bool lit) {
+  for (int y = y0; y < y0 + h; y++)
+    for (int x = x0; x < x0 + w; x++)
+      if (inRound(x, y, x0, y0, w, h, r) && !inRound(x, y, x0 + 1, y0 + 1, w - 2, h - 2, r > 0 ? r - 1 : 0)) px(x, y, lit);
+}
+static void disc(float cx, float cy, float r, float v) {
+  for (int y = (int)(cy - r - 1); y <= (int)(cy + r + 1); y++)
+    for (int x = (int)(cx - r - 1); x <= (int)(cx + r + 1); x++) {
+      float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+      if (dx * dx + dy * dy <= r * r) dpx(x, y, v);
+    }
+}
+static void ringLine(float cx, float cy, float r, bool lit) {
+  int n = (int)(r * 6.3f) + 8;
+  for (int i = 0; i < n; i++) {
+    float a = i * 6.2832f / n;
+    px((int)lroundf(cx + cosf(a) * r), (int)lroundf(cy + sinf(a) * r), lit);
+  }
+}
+static void screw(int cx, int cy, int r, float ang) {
+  disc(cx + 0.5f, cy + 0.5f, r + 1.0f, 0.08f);
+  disc(cx + 0.5f, cy + 0.5f, (float)r, 0.62f);
+  // light from the top left
+  for (int y = cy - r; y <= cy + r; y++)
+    for (int x = cx - r; x <= cx + r; x++) {
+      int dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy <= r * r && dx + dy < -r / 2) px(x, y, true);
+    }
+  float c = cosf(ang), s = sinf(ang);
+  for (int k = -r + 1; k <= r - 1; k++) {
+    px(cx + (int)lroundf(c * k), cy + (int)lroundf(s * k), false);
+    px(cx + (int)lroundf(-s * k), cy + (int)lroundf(c * k), false);
+  }
+}
+static void textC(int cx, int y, const char* s, bool lit) { textSmall(cx - (int)strlen(s) * 4, y, s, lit); }
+// 8x8 text with a 1 px outline of the other colour (readable on anything)
+static void textOut(int x, int y, const char* s, bool lit) {
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++)
+      if (dx || dy) textSmall(x + dx, y + dy, s, !lit);
+  textSmall(x, y, s, lit);
+}
+
+// a small 3x5 font (rows of 3 bits, left bit first), ' ' .. 'Z' and a bolt at '^'
+static const char* const F35[59] = {
+    "000000000000000", "010010010000010", "101101000000000", "101111101111101", "011110010011110", "101001010100101",
+    "010101010101011", "010010000000000", "001010010010001", "100010010010100", "000101010101000", "000010111010000",
+    "000000000010100", "000000111000000", "000000000000010", "001001010100100", "111101101101111", "010110010010111",
+    "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001010010",
+    "111101111101111", "111101111001111", "000010000010000", "000010000010100", "001010100010001", "000111000111000",
+    "100010001010100", "111001010000010", "010101111100011", "010101111101101", "110101110101110", "011100100100011",
+    "110101101101110", "111100110100111", "111100110100100", "011100101101011", "101101111101101", "111010010010111",
+    "001001001101010", "101101110101101", "100100100100111", "101111111101101", "110101101101101", "010101101101010",
+    "110101110100100", "010101101110011", "110101110101101", "011100010001110", "111010010010010", "101101101101111",
+    "101101101101010", "101101111111101", "101101010101101", "101101010010010", "111001010100111"};
+static const char* g35(char c) {
+  if (c >= 'a' && c <= 'z') c -= 32;
+  if (c == '^') return "001010111010100";
+  if (c < ' ' || c > 'Z') return F35[31];
+  return F35[c - ' '];
+}
+
+// ================================================================ 1 DOT MATRIX: an 80x60 LED panel
+static const int DW = 80, DH = 60;
+static uint8_t dots[DH][DW];
+static float glow[DH][DW];
+static inline void dset(int x, int y, bool on = true) {
+  if ((unsigned)x < (unsigned)DW && (unsigned)y < (unsigned)DH && on) dots[y][x] = 1;
+}
+static int dText35(int x, int y, const char* s) {
+  for (; *s; s++, x += 4) {
+    const char* g = g35(*s);
+    for (int r = 0; r < 5; r++)
+      for (int c = 0; c < 3; c++)
+        if (g[r * 3 + c] == '1') dset(x + c, y + r);
+  }
+  return x;
+}
+static int dWidth35(const char* s) { return (int)strlen(s) * 4 - 1; }
+static void dGlyph8(int x, int y, char ch) {
+  if (ch < 32 || ch > 126) ch = '?';
+  const uint8_t* g = &FONT8[(ch - 32) * 8];
+  for (int r = 0; r < 8; r++)
+    for (int b = 0; b < 8; b++)
+      if (g[r] & (1 << b)) dset(x + b, y + r);
+}
+
+static TextBitmap tbClock[2];
+static char clockStr[2][8] = {"", ""};
+static int clockCur = 0;
+static float clockChangedAt = -10;
+struct Fit { int bx0, by0, bw, bh, dx0, dy0, dw, dhh; float s; };
+static Fit clockFit[2];
+
+static Fit fitText(const TextBitmap& tb, int dx0, int dy0, int maxW, int maxH) {
+  Fit f = {};
+  int x0 = tb.w, x1 = -1, y0 = tb.h, y1 = -1;
+  for (int y = 0; y < tb.h; y++)
+    for (int x = 0; x < tb.w; x++)
+      if (tb.get(x, y)) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 < 0) return f;
+  f.bx0 = x0; f.by0 = y0; f.bw = x1 - x0 + 1; f.bh = y1 - y0 + 1;
+  f.s = (float)f.bh / maxH;
+  if (f.bw / f.s > maxW) f.s = (float)f.bw / maxW;
+  f.dw = (int)(f.bw / f.s + 0.5f);
+  f.dhh = (int)(f.bh / f.s + 0.5f);
+  f.dx0 = dx0 + (maxW - f.dw) / 2;
+  f.dy0 = dy0 + (maxH - f.dhh) / 2;
+  return f;
+}
+static bool fitOn(const TextBitmap& tb, const Fit& f, int x, int y, int skipLetter) {
+  if (f.s <= 0) return false;
+  float u = f.bx0 + (x - f.dx0 + 0.5f) * f.s, v = f.by0 + (y - f.dy0 + 0.5f) * f.s;
+  if (u < f.bx0 - 1 || u > f.bx0 + f.bw + 1 || v < f.by0 - 1 || v > f.by0 + f.bh + 1) return false;
+  if (skipLetter >= 0 && skipLetter < tb.n && u >= tb.lx[skipLetter] && u < tb.lx[skipLetter] + tb.lw[skipLetter]) return false;
+  return tbCover(tb, u, v, f.s) >= 0.5f;
+}
+
+static float barH[40], peakH[40], peakHold[40];
+static char marquee[256];
+static int marqueeW = 0;
+static uint32_t marqueeKey = 0xFFFFFFFF;
+
+static void viewDots(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  memset(dots, 0, sizeof dots);
+  char b[64];
+  // the status line: play state and the song number, the battery
+  const char* st = s.playing ? ">" : s.paused ? "II" : "[]";
+  int x = dText35(0, 1, st);
+  if (s.total > 0) {
+    snprintf(b, sizeof b, " %02d/%02d", s.index + 1, s.total);
+    x = dText35(x, 1, b);
+  }
+  if (battery::present()) snprintf(b, sizeof b, "%s%d%%", battery::power() ? "^" : "", battery::percent());
+  else snprintf(b, sizeof b, "USB");
+  int bx = DW - 8 - dWidth35(b) - 2;
+  dText35(bx, 1, b);
+  {  // a battery of dots: 6x5 and a nub
+    int x0 = DW - 7;
+    for (int i = 0; i < 6; i++) dset(x0 + i, 1), dset(x0 + i, 5);
+    for (int j = 1; j < 6; j++) dset(x0, j), dset(x0 + 5, j);
+    dset(x0 + 6, 3);
+    int f = (battery::percent() * 4 + 50) / 100;
+    for (int i = 0; i < f; i++) for (int j = 2; j < 5; j++) dset(x0 + 1 + i, j);
+  }
+  {  // the volume in the middle
+    snprintf(b, sizeof b, "VOL%d", s.vol);
+    int w = dWidth35(b);
+    if (x + 3 < (DW - w) / 2 && (DW + w) / 2 + 3 < bx) dText35((DW - w) / 2, 1, b);
+  }
+
+  // the clock: Oswald figures made of dots, the new minute dissolving in
+  char hm[8];
+  if (c.valid) {
+    int h = c.hour;
+    if (c.h12) { h %= 12; if (!h) h = 12; }
+    snprintf(hm, sizeof hm, c.h12 ? "%d:%02d" : "%02d:%02d", h, c.min);
+  } else {
+    snprintf(hm, sizeof hm, "--:--");
+  }
+  if (strcmp(hm, clockStr[clockCur])) {
+    int nx = clockCur ^ 1;
+    snprintf(clockStr[nx], sizeof clockStr[nx], "%s", hm);
+    tbBuild(tbClock[nx], FONT_BIG, hm);
+    clockFit[nx] = fitText(tbClock[nx], 0, 7, 80, 24);
+    clockChangedAt = clockStr[clockCur][0] ? t : -10;
+    clockCur = nx;
+  }
+  const TextBitmap& tn = tbClock[clockCur];
+  const TextBitmap& to = tbClock[clockCur ^ 1];
+  float p = clamp01((t - clockChangedAt) / 0.7f);
+  bool colonOff = c.valid && c.ms >= 500;
+  int colonN = -1, colonO = -1;
+  for (int i = 0; i < tn.n; i++) if (tn.lcp[i] == ':') colonN = i;
+  for (int i = 0; i < to.n; i++) if (to.lcp[i] == ':') colonO = i;
+  for (int y = 7; y < 31; y++)
+    for (int xx = 0; xx < DW; xx++) {
+      bool on;
+      if (p < 1 && rnd01(xx, y) > p) on = fitOn(to, clockFit[clockCur ^ 1], xx, y, colonOff ? colonO : -1);
+      else on = fitOn(tn, clockFit[clockCur], xx, y, colonOff ? colonN : -1);
+      if (on) dset(xx, y);
+    }
+  // the seconds: 60 dots, the one now blinks
+  for (int i = 0; i < 60; i++) {
+    bool on = c.valid && (i < c.sec || (i == c.sec && c.ms < 500));
+    if (on) dset(10 + i, 32);
+  }
+  dset(8, 32); dset(71, 32);
+
+  // the spectrum: 40 bars, falling peaks
+  for (int i = 0; i < 40; i++) {
+    float f = i * (AudioFrame::BANDS - 1) / 39.0f;
+    int k = (int)f;
+    float fr = f - k, v = a.band[k] * (1 - fr) + a.band[k < AudioFrame::BANDS - 1 ? k + 1 : k] * fr;
+    if (!a.live) v = 0;
+    float target = powf(clamp01((v - 0.12f) / 0.88f), 1.3f) * 15;
+    if (target > barH[i]) barH[i] = target;
+    else barH[i] = fmaxf(target, barH[i] - dt * 40);
+    if (barH[i] >= peakH[i]) { peakH[i] = barH[i]; peakHold[i] = 0.4f; }
+    else if ((peakHold[i] -= dt) < 0) peakH[i] = fmaxf(barH[i], peakH[i] - dt * 14);
+    int hh = (int)(barH[i] + 0.5f), pk = (int)(peakH[i] + 0.5f);
+    for (int j = 0; j < hh; j++) dset(i * 2, 48 - j);
+    if (pk > 0) dset(i * 2, 48 - (pk < 15 ? pk : 14));
+  }
+  if (!a.live)  // resting: a slow wave of single dots
+    for (int i = 0; i < 40; i++) dset(i * 2, 48 - (int)(1.5f + 1.5f * sinf(t * 1.7f + i * 0.35f)));
+
+  // the marquee: the song and the date
+  uint32_t key = s.changes * 1000003u + (uint32_t)(c.valid ? c.mday * 37 + c.mon : 0) + (s.total ? 0 : 7) + (s.index + 1) * 13;
+  if (key != marqueeKey) {
+    marqueeKey = key;
+    char ti[100], ar[70];
+    ascii(s.title, ti, sizeof ti, true);
+    ascii(s.artist, ar, sizeof ar, true);
+    char date[24] = "";
+    if (c.valid) snprintf(date, sizeof date, "%s %d %s %d", DAYS[c.wday % 7], c.mday, MONS[(c.mon + 11) % 12], c.year);
+    if (s.total <= 0) snprintf(marquee, sizeof marquee, "%s - PUT MP3 FILES ON A TF CARD   *   %s   *   ", s.card, date);
+    else if (ar[0]) snprintf(marquee, sizeof marquee, "%s - %s   *   %s   *   ", ti, ar, date);
+    else snprintf(marquee, sizeof marquee, "%s   *   %s   *   ", ti, date);
+    marqueeW = (int)strlen(marquee) * 8;
+  }
+  int off = marqueeW ? (int)(t * 18) % marqueeW : 0;
+  for (int i = 0; marquee[i]; i++) {
+    int gx = i * 8 - off;
+    if (gx < -8) gx += marqueeW;
+    if (gx < DW) dGlyph8(gx, 51, marquee[i]);
+    if (gx + marqueeW < DW) dGlyph8(gx + marqueeW, 51, marquee[i]);
+  }
+  // the song's progress
+  int pw = (int)(prog(s) * DW + 0.5f);
+  for (int i = 0; i < pw; i++) dset(i, 59);
+
+  // to the screen: lit dots 4x4 round, fading ones 2x2, dark ones a speck
+  clear(false);
+  for (int y = 0; y < DH; y++)
+    for (int xx = 0; xx < DW; xx++) {
+      float& gl = glow[y][xx];
+      if (dots[y][xx]) gl = (y >= 33 && y <= 48) ? 0.0f : 1.0f;  // (the spectrum: no afterglow, the peaks fall crisp)
+      else gl = fmaxf(0, gl - dt * 6);
+      int X = xx * 5, Y = y * 5;
+      if (dots[y][xx]) {
+        fill(X + 1, Y, 2, 1, true);
+        fill(X, Y + 1, 4, 2, true);
+        fill(X + 1, Y + 3, 2, 1, true);
+      } else if (gl > 0.3f) {
+        fill(X + 1, Y + 1, 2, 2, true);
+      } else {
+        px(X + 1, Y + 1, true);
+      }
+    }
+}
+
+// ================================================================ 2 DOS
+static float dosBar[48], dosPeak[48];
+
+static void viewDos(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  clear(false);
+  char b[96];
+  // menu bar
+  bar(0, true);
+  text(1, 0, "\xF0 MP3.EXE", true);
+  if (s.total > 0) {
+    snprintf(b, sizeof b, "%s %02d/%02d", s.playing ? "\x10" : s.paused ? "\xBA" : "\xFE", s.index + 1, s.total);
+    text(12, 0, b, true);
+  }
+  int bxl = battery::drawRight((COLS - 1) * 8 - 2, TOP + 1, px, false, 2);
+  snprintf(b, sizeof b, "VOL %d", s.vol);
+  textRight(bxl / 8 - 2, 0, b, true);
+
+  // the clock window
+  box(0, 1, COLS - 1, 8, true);
+  textCenter(0, COLS - 1, 1, s.paused ? " PAUSED " : " TIME ", a.beat > 0.6f);
+  if (c.valid) {
+    snprintf(b, sizeof b, " %s %02d %s ", DAYS[c.wday % 7], c.mday, MONS[(c.mon + 11) % 12]);
+    textRight(COLS - 3, 1, b);
+  }
+  text(2, 1, "[\xFE]");
+  char hm[8], ss[4];
+  if (c.valid) {
+    int h = c.hour;
+    if (c.h12) { h %= 12; if (!h) h = 12; }
+    snprintf(hm, sizeof hm, "%02d:%02d", h, c.min);
+    snprintf(ss, sizeof ss, "%02d", c.sec);
+  } else {
+    snprintf(hm, sizeof hm, "--:--");
+    snprintf(ss, sizeof ss, "--");
+  }
+  const int BW = 11, BH = 12, GAP = 12, Y = TOP + 2 * 16 + 6;
+  for (int pass = 0; pass < 2; pass++) {
+    int x = 22;
+    for (int i = 0; hm[i]; i++) {
+      char ch = hm[i];
+      if (ch == ':' && c.valid && c.ms >= 500) ch = ' ';
+      bigChar(x, Y, ch, BW, BH, pass == 0, 6, 6);
+      x += bigWidth(hm[i], BW) + GAP;
+    }
+    x = 320;
+    for (int i = 0; ss[i]; i++) {
+      bigChar(x, Y + 7 * BH - 7 * 6, ss[i], 5, 6, pass == 0, 3, 3);
+      x += 5 * 5 + 6;
+    }
+  }
+  text(40, 3, "SEC");
+
+  // the spectrum window: 48 bands, quarter-cell steps, peaks
+  box(0, 9, COLS - 1, 14, false);
+  textCenter(0, COLS - 1, 9, " SPECTRUM ");
+  if (s.kbps) {
+    snprintf(b, sizeof b, " %d KBPS ", s.kbps);
+    text(2, 9, b);
+  }
+  if (s.rate) {
+    snprintf(b, sizeof b, " %d.%d KHZ ", s.rate / 1000, s.rate % 1000 / 100);
+    textRight(COLS - 3, 9, b);
+  }
+  const int y0 = TOP + 10 * 16, hMax = 64;
+  for (int i = 0; i < 48; i++) {
+    float v = a.live ? powf(clamp01((a.band[i] - 0.1f) / 0.9f), 1.2f) : 0;
+    float target = v * hMax;
+    if (target > dosBar[i]) dosBar[i] = target;
+    else dosBar[i] = fmaxf(target, dosBar[i] - dt * 160);
+    if (dosBar[i] > dosPeak[i]) dosPeak[i] = dosBar[i];
+    else dosPeak[i] = fmaxf(dosBar[i], dosPeak[i] - dt * 50);
+    int hq = ((int)dosBar[i] / 4) * 4, pq = ((int)dosPeak[i] / 4) * 4;
+    int x = 8 + i * 8 + 1;
+    fill(x, y0 + hMax - hq, 6, hq, true);
+    if (pq >= 4) fill(x, y0 + hMax - pq, 6, 2, true);
+    for (int yy = y0; yy < y0 + hMax - hq; yy += 4)  // the empty part: a light DOS shade
+      if (((yy >> 2) + i) & 1) px(x + 2, yy + 1, true);
+  }
+
+  // the song line, scrolling if it is long
+  char ti[100], ar[70], line[200];
+  ascii(s.title, ti, sizeof ti, true);
+  ascii(s.artist, ar, sizeof ar, true);
+  if (s.total <= 0) snprintf(line, sizeof line, "C:\\MUSIC>DIR A:   %s", s.card);
+  else if (ar[0]) snprintf(line, sizeof line, "C:\\MUSIC>PLAY %s - %s", ar, ti);
+  else snprintf(line, sizeof line, "C:\\MUSIC>PLAY %s", ti);
+  int n = (int)strlen(line);
+  if (n <= COLS - 1) {
+    text(0, 15, line);
+    if (((int)(t * 2)) % 2 == 0) cursor(n, 15);
+  } else {
+    const int pl = 14;  // "C:\MUSIC>PLAY " stays, the rest runs
+    text(0, 15, "C:\\MUSIC>PLAY ");
+    const char* song = line + pl;
+    int sn = n - pl, vis = COLS - pl, span = sn + 5, off = ((int)(t * 5)) % span;
+    char wbuf[64];
+    for (int i = 0; i < vis; i++) {
+      int k = (off + i) % span;
+      wbuf[i] = k < sn ? song[k] : ' ';
+    }
+    wbuf[vis] = 0;
+    text(pl, 15, wbuf);
+  }
+  // progress
+  char e[16], r[16];
+  timeStr(e, sizeof e, s.elapsed);
+  timeStr(r + 1, sizeof r - 1, s.duration - s.elapsed);
+  r[0] = '-';
+  text(1, 16, e);
+  textRight(COLS - 2, 16, r);
+  int c0 = 9, c1 = COLS - 10, cells = c1 - c0 + 1;
+  int fillN = (int)(prog(s) * cells + 0.5f);
+  for (int i = 0; i < cells; i++) cell(c0 + i, 16, i < fillN ? 0xB2 : 0xB0);
+  if (fillN > 0 && fillN <= cells) cell(c0 + fillN - 1, 16, 0xDB);
+  // status bar
+  bar(17, true);
+  text(1, 17, "BOOT=PLAY/II HOLD=NEXT  KEY=VIEW HOLD=VOL", true);
+  const char* mode = s.shuffle ? "SHUF" : s.repeat == 1 ? "RPT1" : s.repeat == 2 ? "ONCE" : "ALL";
+  textRight(COLS - 2, 17, mode, true);
+  (void)dt;
+}
+
+// ================================================================ the cassette (also inside the tape deck)
+// drawn at any size: k = pixels per mm, (ox, oy) its top left; a real one is 100.4 x 63.8 mm
+struct Cas { float k, ox, oy; };
+static inline int CX(const Cas& c, float mm) { return (int)lroundf(c.ox + mm * c.k); }
+static inline int CY(const Cas& c, float mm) { return (int)lroundf(c.oy + mm * c.k); }
+static const float HUB_L = 29.0f, HUB_R = 71.5f, HUB_Y = 31.5f;      // reel centres (mm): 42.5 mm apart
+static const float WIN_X0 = 19.0f, WIN_X1 = 81.4f, WIN_Y0 = 23.5f, WIN_Y1 = 39.5f;
+static const float PACK_MIN = 11.0f, PACK_MAX = 23.5f;
+
+static TextBitmap tbLabel;
+static uint32_t labelKey = 0xFFFFFFFF;
+
+static void casLabelText(const Song& s) {
+  if (labelKey == s.changes + 1) return;
+  labelKey = s.changes + 1;
+  tbBuild(tbLabel, FONT_BIG, s.title[0] ? s.title : (s.total ? "MP3.EXE" : "NO TAPE"), false);
+}
+
+// the shell, screws, the label (with the title) and the bottom; not the window's insides
+static void casShell(const Cas& c, const Song& s, bool small) {
+  const int x0 = CX(c, 0), y0 = CY(c, 0), w = CX(c, 100.4f) - x0, h = CY(c, 63.8f) - y0;
+  const int r = (int)(3.0f * c.k);
+  // shadow on the table
+  if (!small)
+    for (int y = y0 + 4; y < y0 + h + 6; y++)
+      for (int x = x0 + 6; x < x0 + w + 6; x++)
+        if (inRound(x, y, x0 + 6, y0 + 6, w, h, r) && !inRound(x, y, x0, y0, w, h, r)) px(x, y, false);
+  // the shell: dark smoke plastic, lighter edge at the top left
+  for (int y = y0; y < y0 + h; y++)
+    for (int x = x0; x < x0 + w; x++) {
+      if (!inRound(x, y, x0, y0, w, h, r)) continue;
+      float v = 0.16f + 0.05f * (rnd01(x, y) - 0.5f);
+      if (!inRound(x, y, x0 + 2, y0 + 2, w - 4, h - 4, r)) v = (x - x0) + (y - y0) < (w + h) / 2 ? 0.55f : 0.06f;
+      dpx(x, y, v);
+    }
+  roundEdge(x0, y0, w, h, r, true);
+  // the label: cream paper over the top 2/3, a colour band, lines to write on
+  const int lx0 = CX(c, 6.5f), lx1 = CX(c, 93.9f), ly0 = CY(c, 4.0f), ly1 = CY(c, 45.5f);
+  for (int y = ly0; y < ly1; y++)
+    for (int x = lx0; x < lx1; x++) {
+      float mmY = (y - c.oy) / c.k;
+      float v = 0.93f;
+      if (mmY > 41.0f && mmY < 44.0f) v = 0.35f;            // the band
+      else if (mmY > 39.8f && mmY < 41.0f) v = 0.7f;
+      dpx(x, y, v);
+    }
+  rect(lx0, ly0, lx1 - lx0, ly1 - ly0, false);
+  // the side letter, in a box
+  {
+    int bx = CX(c, 9.0f), by = CY(c, 6.5f), bs = (int)(7.0f * c.k);
+    fill(bx, by, bs, bs, false);
+    if (!small) {
+      char side[2] = {'A', 0};
+      textSmall(bx + bs / 2 - 4, by + bs / 2 - 4, side, true);
+    }
+  }
+  // the title, written on the top lines (dark ink)
+  {
+    const float tx0 = 18.0f, tx1 = 91.0f, ty0 = 5.0f, ty1 = 12.2f;
+    float maxW = (tx1 - tx0) * c.k, maxH = (ty1 - ty0) * c.k;
+    float sc = tbFit(tbLabel, maxW, maxH, 1.0f);
+    tbDraw(tbLabel, (CX(c, tx0) + CX(c, tx1)) * 0.5f, (CY(c, ty0) + CY(c, ty1)) * 0.5f + 1, sc, false, 0.0f);
+    for (int k = 0; k < 2; k++) {  // ruled lines
+      int y = CY(c, 17.0f + k * 4.5f);
+      for (int x = CX(c, 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, false);
+    }
+    if (!small) {
+      char ar[64];
+      ascii(s.artist, ar, sizeof ar, true);
+      if (ar[0]) textSmall(CX(c, 10.0f), CY(c, 17.0f) - 9, ar, false);
+      char alb[64];
+      ascii(s.album, alb, sizeof alb, true);
+      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 21.5f) - 9, alb, false);
+    }
+  }
+  // small print under the window
+  if (!small) {
+    textSmall(CX(c, 9.0f), CY(c, 41.0f) + 1, "C-90", true);
+    textSmall(CX(c, 93.0f) - 48, CY(c, 41.0f) + 1, "TYPE I", true);
+    textSmall(CX(c, 50.2f) - 20, CY(c, 41.0f) + 1, "ERROR", true);
+  }
+  // the window: a hole in the label (its insides are drawn every frame)
+  const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
+  const int wr = (int)(2.0f * c.k);
+  roundFill(wx0 - 2, wy0 - 2, wx1 - wx0 + 4, wy1 - wy0 + 4, wr + 2, 0.0f);
+  // the bottom: a trapezoid with the head openings
+  const float by0 = 47.5f, by1 = 63.8f;
+  for (int y = CY(c, by0); y < CY(c, by1) - 1; y++) {
+    float mm = (y - c.oy) / c.k, f = (mm - by0) / (by1 - by0);
+    int xa = CX(c, 17.0f - f * 4.0f), xb = CX(c, 83.4f + f * 4.0f);
+    px(xa, y, true);
+    px(xb, y, true);
+    for (int x = xa + 1; x < xb; x++) dpx(x, y, 0.22f);
+  }
+  for (int x = CX(c, 17.0f); x <= CX(c, 83.4f); x++) px(x, CY(c, by0), true);
+  // the openings: pinch rollers, guides, the head; the brown tape runs behind them
+  struct Hole { float x0, x1, y0; };
+  static const Hole HOLES[] = {{20.5f, 26.5f, 56.5f}, {31.0f, 35.0f, 58.5f}, {43.0f, 57.4f, 56.0f}, {65.4f, 69.4f, 58.5f}, {73.9f, 79.9f, 56.5f}};
+  for (const Hole& hl : HOLES) {
+    int hx0 = CX(c, hl.x0), hx1 = CX(c, hl.x1), hy0 = CY(c, hl.y0), hy1 = CY(c, 63.8f) - 1;
+    fill(hx0, hy0, hx1 - hx0, hy1 - hy0, false);
+    int ty = CY(c, 60.5f), th = (int)(2.2f * c.k + 0.5f);
+    for (int y = ty; y < ty + th; y++)
+      for (int x = hx0; x < hx1; x++) dpx(x, y, 0.3f);
+  }
+  disc(CX(c, 12.0f), CY(c, 58.0f), 1.6f * c.k, 0.0f);   // the guide holes
+  disc(CX(c, 88.4f), CY(c, 58.0f), 1.6f * c.k, 0.0f);
+  // write-protect tabs (top edge), screws
+  fill(CX(c, 9.0f), y0 + 1, (int)(4 * c.k), (int)(1.6f * c.k), false);
+  fill(CX(c, 87.4f), y0 + 1, (int)(4 * c.k), (int)(1.6f * c.k), false);
+  int sr = (int)(1.7f * c.k);
+  if (sr < 2) sr = 2;
+  screw(CX(c, 3.6f), CY(c, 3.6f), sr, 0.3f);
+  screw(CX(c, 96.8f), CY(c, 3.6f), sr, 1.1f);
+  screw(CX(c, 3.6f), CY(c, 60.2f), sr, 0.7f);
+  screw(CX(c, 96.8f), CY(c, 60.2f), sr, 0.2f);
+  screw(CX(c, 50.2f), CY(c, 52.0f), sr, 0.9f);
+}
+
+// what is seen through the window: the other side's plastic, the two tape packs and the hubs
+static void casWindow(const Cas& c, float p, float angL, float angR, float dim) {
+  const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
+  const int wr = (int)(2.0f * c.k);
+  const float rL = sqrtf(PACK_MIN * PACK_MIN + (1 - p) * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
+  const float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
+  const float hcx[2] = {c.ox + HUB_L * c.k, c.ox + HUB_R * c.k}, hcy = c.oy + HUB_Y * c.k;
+  const float pr[2] = {rL * c.k, rR * c.k}, ang[2] = {angL, angR};
+  const float hubR = 6.6f * c.k, holeR = 4.2f * c.k;
+  for (int y = wy0; y < wy1; y++)
+    for (int x = wx0; x < wx1; x++) {
+      if (!inRound(x, y, wx0, wy0, wx1 - wx0, wy1 - wy0, wr)) continue;
+      float v = 0.42f;  // the clear plastic, the light through the other side
+      for (int i = 0; i < 2; i++) {
+        float dx = x + 0.5f - hcx[i], dy = y + 0.5f - hcy, r = sqrtf(dx * dx + dy * dy);
+        if (r < pr[i]) {
+          // tape: dark, fine rings, a sheen near the outside of the pack
+          v = 0.08f + ((int)(r * 1.7f) % 3 == 0 ? 0.06f : 0.0f);
+          if (r > pr[i] - 1.2f * c.k) v = 0.3f;
+        }
+        if (r < hubR) {
+          v = 0.95f;  // the white hub
+          if (r < holeR) {
+            v = 0.0f;
+            // six teeth pointing in, turning with the reel
+            float a = atan2f(dy, dx) - ang[i];
+            float m = fmodf(a + 62.8318f, 1.0472f);
+            if (r > holeR * 0.55f && (m < 0.2f || m > 1.0472f - 0.2f)) v = 0.95f;
+          }
+          if (r > hubR - 0.8f * c.k) v = 0.55f;
+          // a spoke mark so the turning shows
+          float a2 = atan2f(dy, dx) - ang[i] * 1.0f;
+          float m2 = fmodf(a2 + 62.8318f, 2.0944f);
+          if (r > holeR + 0.4f * c.k && r < hubR - 1.0f * c.k && m2 < 0.18f) v = 0.25f;
+        }
+      }
+      // the window's own shine: a soft diagonal streak
+      float d = (x - wx0) - (y - wy0) * 1.4f - (wx1 - wx0) * 0.18f;
+      if (d > 0 && d < 10 * c.k / 3.5f) v = fminf(1, v + 0.25f);
+      dpx(x, y, v * dim);
+    }
+  // a scale printed on the window
+  for (int i = 0; i <= 4; i++) {
+    int x = CX(c, 38.0f + i * 6.1f);
+    for (int y = wy0 + 1; y < wy0 + 1 + (i % 2 ? 2 : 4); y++) px(x, y, true);
+  }
+}
+
+static float reelL = 0, reelR = 0;
+static void spinReels(const Song& s, float dt, float speedMul) {
+  float p = prog(s);
+  float rL = sqrtf(PACK_MIN * PACK_MIN + (1 - p) * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
+  float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
+  if (s.playing) {  // the tape runs at 47.6 mm/s: the reels turn (clockwise) at speed / radius
+    reelL += dt * 47.6f / rL * speedMul;
+    reelR += dt * 47.6f / rR * speedMul;
+  }
+}
+
+// ================================================================ 3 CASSETTE
+static uint8_t* casBg = nullptr;
+static uint32_t casBgKey = 0xFFFFFFFF;
+
+static void viewCassette(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  const Cas cs = {3.5f, 24.0f, 6.0f};  // 351 x 223 px
+  casLabelText(s);
+  if (!casBg) casBg = (uint8_t*)bigAlloc(sizeof fb);
+  if (casBgKey != s.changes + 1) {
+    casBgKey = s.changes + 1;
+    clear(false);
+    // the table: dark with a soft grain
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) dpx(x, y, 0.05f + 0.06f * rnd01(x / 3, y));
+    casShell(cs, s, false);
+    memcpy(casBg, fb, sizeof fb);
+  }
+  memcpy(fb, casBg, sizeof fb);
+  spinReels(s, dt, 1.0f);
+  casWindow(cs, prog(s), reelL, reelR, 1.0f);
+  // under it: side, song number, times, the battery
+  char b[64], e[16], r[16];
+  timeStr(e, sizeof e, s.elapsed);
+  timeStr(r, sizeof r, s.duration);
+  const int y = 248;
+  snprintf(b, sizeof b, "%s %s / %s", s.playing ? "\x10" : s.paused ? "||" : "\xFE", e, r);
+  textOut(24, y, b, true);
+  if (s.total) {
+    snprintf(b, sizeof b, "SIDE A  %02d/%02d", s.index + 1, s.total);
+    textOut(24, y + 14, b, true);
+  } else {
+    textOut(24, y + 14, s.card, true);
+  }
+  // the tape in seconds as a bar
+  int bw = 352 - 24 - 130, bx = 24 + 130 + 24;
+  rect(bx, y + 1, bw, 7, true);
+  fill(bx + 2, y + 3, (int)((bw - 4) * prog(s)), 3, true);
+  if (c.valid) {
+    snprintf(b, sizeof b, "%02d:%02d", c.hour, c.min);
+    textOut(bx + bw - 40, y + 14, b, true);
+  }
+  battery::drawRight(W - 4, 284, px, true, 1);
+  (void)a; (void)t;
+}
+
+// ================================================================ 4 TAPE DECK
+static uint8_t* deckBg = nullptr;
+static uint32_t deckBgKey = 0xFFFFFFFF;
+static float vuL = 0, vuR = 0, pkL = 0, pkR = 0, pkLHold = 0, pkRHold = 0;
+
+static const int VU_W = 88, VU_H = 64;
+static void vuFace(int x0, int y0, const char* ch) {
+  // bezel and the light face
+  fill(x0 - 3, y0 - 3, VU_W + 6, VU_H + 6, false);
+  rect(x0 - 3, y0 - 3, VU_W + 6, VU_H + 6, true);
+  dfill(x0, y0, VU_W, VU_H, 0.9f);
+  const float cx = x0 + VU_W / 2.0f, cy = y0 + VU_H + 22.0f, R = 66;
+  // the scale: -20 .. +3 dB over 100 degrees; the red part (0 .. +3) thick
+  static const float DB[] = {-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3};
+  for (float d = -50; d <= 50; d += 0.5f) {
+    float a = (d - 90) * 0.017453f;
+    int x = (int)(cx + cosf(a) * R), y = (int)(cy + sinf(a) * R);
+    px(x, y, false);
+    if (d > 21) { px(x, y - 1, false); px(x, y - 2, false); px(x + 1, y - 1, false); }
+  }
+  for (float db : DB) {
+    float frac = powf(10.0f, db / 20.0f) / powf(10.0f, 3.0f / 20.0f);  // the needle follows the voltage
+    float d = -50 + 100 * frac;
+    float a = (d - 90) * 0.017453f;
+    for (int k = 0; k < 5; k++) px((int)(cx + cosf(a) * (R + k)), (int)(cy + sinf(a) * (R + k)), false);
+  }
+  textSmall(x0 + 4, y0 + 4, "-20", false);
+  textSmall(x0 + VU_W - 20, y0 + 4, "+3", false);
+  textSmall(x0 + VU_W / 2 - 8, y0 + VU_H - 22, "VU", false);
+  textSmall(x0 + 4, y0 + VU_H - 11, ch, false);
+}
+static void vuNeedle(int x0, int y0, float v) {
+  const float cx = x0 + VU_W / 2.0f, cy = y0 + VU_H + 22.0f;
+  float d = -50 + 100 * clamp01(v);
+  float a = (d - 90) * 0.017453f;
+  for (int k = 26; k < 72; k++) {
+    int x = (int)lroundf(cx + cosf(a) * k), y = (int)lroundf(cy + sinf(a) * k);
+    if (x > x0 && x < x0 + VU_W - 1 && y > y0 && y < y0 + VU_H - 1) { px(x, y, false); px(x + 1, y, false); }
+  }
+  // the pivot cover at the bottom
+  for (int y = y0 + VU_H - 6; y < y0 + VU_H; y++)
+    for (int x = (int)cx - 14; x <= (int)cx + 14; x++) px(x, y, false);
+}
+
+static void deckKey(int x, int y, int w, int h, int sym, bool down) {
+  int dy = down ? 3 : 0;
+  fill(x, y, w, h + 4, false);                   // the slot
+  dfill(x + 1, y + 1 + dy, w - 2, h - 2, down ? 0.62f : 0.97f);
+  if (!down) dfill(x + 1, y + h - 1, w - 2, 4, 0.25f);  // its front edge, in shadow
+  rect(x + 1, y + 1 + dy, w - 2, h - 2, false);
+  int cx = x + w / 2, cy = y + h / 2 + dy;
+  auto tri = [&](int tx, int dir) {              // a triangle 9 wide, 15 high, its back at tx, pointing dir
+    for (int i = 0; i < 9; i++)
+      for (int j = -(7 - i * 7 / 9); j <= 7 - i * 7 / 9; j++) px(tx + dir * i, cy + j, false);
+  };
+  switch (sym) {
+    case 0: disc(cx + 0.5f, cy + 0.5f, 6, 0); break;          // REC
+    case 1: tri(cx - 1, -1); tri(cx + 9, -1); break;           // REW: two pointing left
+    case 2: tri(cx - 4, 1); break;                             // PLAY
+    case 3: tri(cx - 8, 1); tri(cx + 1, 1); break;             // FF: two pointing right
+    case 4: fill(cx - 6, cy - 6, 12, 12, false); break;       // STOP
+    case 5: fill(cx - 6, cy - 7, 4, 15, false); fill(cx + 2, cy - 7, 4, 15, false); break;  // PAUSE
+  }
+}
+
+// an 8x16 figure clipped to rows [cy0, cy1)
+static void digitClip(int x, int y, char ch, int cy0, int cy1, bool lit) {
+  const uint8_t* g = &FONT8[(ch - 32) * 8];
+  for (int r = 0; r < 16; r++) {
+    int yy = y + r;
+    if (yy < cy0 || yy >= cy1) continue;
+    for (int b = 0; b < 8; b++) if (g[r / 2] & (1 << b)) px(x + b, yy, lit);
+  }
+}
+
+static void viewDeck(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  const Cas cs = {1.62f, 22.0f, 44.0f};  // the cassette behind the door: 163 x 103 px
+  casLabelText(s);
+  if (!deckBg) deckBg = (uint8_t*)bigAlloc(sizeof fb);
+  if (deckBgKey != s.changes + 1) {
+    deckBgKey = s.changes + 1;
+    clear(false);
+    // brushed aluminium: light, each row its own shade
+    for (int y = 0; y < H; y++) {
+      float row = 0.86f + 0.12f * (rnd01(0, y) - 0.5f);
+      for (int x = 0; x < W; x++) dpx(x, y, row + 0.05f * (rnd01(x / 11, y) - 0.5f));
+    }
+    // the maker and the model
+    textSmall(12, 8, "ERROR-DECK", false);
+    textSmall(13, 8, "ERROR-DECK", false);
+    textSmall(104, 8, "TC-400 STEREO CASSETTE DECK", false);
+    fill(0, 21, W, 1, false);
+    // the door: a dark smoked window, the cassette behind it, a frame
+    fill(12, 26, 184, 132, false);
+    rect(12, 26, 184, 132, true);
+    rect(14, 28, 180, 128, false);
+    casShell(cs, s, true);
+    textSmall(18, 30, "AUTO REVERSE", true);
+    // EJECT under the door
+    fill(78, 164, 52, 16, false);
+    dfill(79, 165, 50, 13, 0.97f);
+    for (int i = 0; i < 6; i++) for (int j = -i; j <= i; j++) px(104 + j, 167 + i, false);
+    fill(97, 175, 15, 2, false);
+    textSmall(18, 168, "EJECT", false);
+    // VU meters
+    vuFace(214, 28, "L");
+    vuFace(308, 28, "R");
+    // the counter window and the VFD
+    fill(211, 105, 62, 24, false);
+    textSmall(212, 132, "COUNTER", false);
+    fill(277, 103, 122, 32, false);
+    // the peak LED scale
+    textSmall(212, 146, "L", false);
+    textSmall(212, 156, "R", false);
+    static const char* MK[] = {"-20", "-10", "-5", "0", "+3"};
+    static const int MX[] = {222, 262, 302, 342, 372};
+    for (int i = 0; i < 5; i++) textSmall(MX[i], 166, MK[i], false);
+    // TAPE lamps
+    textSmall(208, 184, "TAPE", false);
+    textSmall(256, 184, "NORMAL", false);
+    textSmall(312, 184, "CRO2", false);
+    textSmall(356, 184, "METAL", false);
+    // the key labels, POWER, PHONES
+    static const char* KL[] = {"REC", "REW", "PLAY", "FF", "STOP", "PAUSE"};
+    for (int i = 0; i < 6; i++) textC(12 + i * 64 + 30, 268, KL[i], false);
+    fill(12, 284, 30, 12, false);
+    textSmall(48, 286, "POWER", false);
+    disc(330, 290, 6, 0.0f);
+    ringLine(330, 290, 7, false);
+    textSmall(344, 286, "PHONES", false);
+    memcpy(deckBg, fb, sizeof fb);
+  }
+  memcpy(fb, deckBg, sizeof fb);
+  // the cassette behind the smoked door: reels turning
+  spinReels(s, dt, 1.0f);
+  casWindow(cs, prog(s), reelL, reelR, 0.75f);
+  for (int y = 30; y < 156; y++)  // smoked plastic: every fourth light pixel goes
+    for (int x = 16; x < 194; x++)
+      if (((x + y) & 3) == 0) px(x, y, false);
+  // VU needles (300 ms ballistics), peak LEDs
+  float tl = a.live ? clamp01(a.levelA * 0.9f) : 0, tr = a.live ? clamp01(a.levelB * 0.9f) : 0;
+  float kk = 1 - expf(-dt / 0.3f);
+  vuL += (tl - vuL) * kk;
+  vuR += (tr - vuR) * kk;
+  vuNeedle(214, 28, vuL);
+  vuNeedle(308, 28, vuR);
+  if (tl > pkL) { pkL = tl; pkLHold = 0.5f; } else if ((pkLHold -= dt) < 0) pkL = fmaxf(tl, pkL - dt * 1.2f);
+  if (tr > pkR) { pkR = tr; pkRHold = 0.5f; } else if ((pkRHold -= dt) < 0) pkR = fmaxf(tr, pkR - dt * 1.2f);
+  for (int ch = 0; ch < 2; ch++) {
+    float lv = ch ? tr : tl, pk = ch ? pkR : pkL;
+    int n = (int)(lv * 16 + 0.5f), pn = (int)(pk * 16);
+    if (pn > 15) pn = 15;
+    for (int i = 0; i < 16; i++) {
+      int x = 222 + i * 11, y = 146 + ch * 10;
+      bool on = i < n || i == pn;
+      // LCD-like: lit segments dark, the red ones with a light dot
+      fill(x, y, 9, 7, false);
+      if (!on) fill(x + 1, y + 1, 7, 5, true);
+      else if (i >= 13) fill(x + 4, y + 3, 1, 1, true);
+    }
+  }
+  // the counter: three drums, the last one rolling
+  {
+    float cnt = fmodf(s.elapsed * 1.3f, 1000.0f);
+    int whole = (int)cnt;
+    float fr = cnt - whole;
+    for (int d = 0; d < 3; d++) {
+      int x = 214 + d * 19, y = 108;
+      fill(x, y, 16, 18, true);
+      int digit = d == 0 ? whole / 100 : d == 1 ? whole / 10 % 10 : whole % 10;
+      int roll = d == 2 ? (int)(fr * 18) : 0;
+      digitClip(x + 4, y + 1 - roll, (char)('0' + digit), y, y + 18, false);
+      if (roll) digitClip(x + 4, y + 1 - roll + 18, (char)('0' + (digit + 1) % 10), y, y + 18, false);
+      for (int xx = x; xx < x + 16; xx++) { px(xx, y, false); px(xx, y + 17, false); }  // the drum's curve
+    }
+  }
+  // the VFD: light figures on black: number, play state, time, the title running
+  {
+    char b[64], e[16];
+    timeStr(e, sizeof e, s.elapsed);
+    snprintf(b, sizeof b, "%02d %s %s", s.total ? s.index + 1 : 0, s.playing ? "PLAY" : s.paused ? "PAUS" : "STOP", e);
+    textSmall(282, 108, b, true);
+    char ti[100];
+    ascii(s.title[0] ? s.title : s.card, ti, sizeof ti, true);
+    int n = (int)strlen(ti), vis = 14;
+    char win[20];
+    int span = n + 4, off = n > vis ? ((int)(t * 4)) % span : 0;
+    for (int i = 0; i < vis; i++) {
+      int k = off + i;
+      win[i] = k < n ? ti[k] : (k - span >= 0 && k - span < n) ? ti[k - span] : ' ';
+    }
+    win[vis] = 0;
+    textSmall(282, 120, win, true);
+    for (int y = 106; y < 132; y += 2)  // the VFD's mesh
+      for (int x = 280; x < 396; x++) if (get(x, y) && (x & 1)) px(x, y, false);
+  }
+  // lamps: NORMAL on; POWER on
+  disc(249.5f, 187.5f, 3.5f, 0.0f);
+  ringLine(305, 187, 3, false);
+  ringLine(349, 187, 3, false);
+  fill(14, 286, 26, 8, true);
+  // the transport keys: PLAY or PAUSE pressed in
+  for (int i = 0; i < 6; i++) {
+    bool down = (i == 2 && (s.playing || s.paused)) || (i == 5 && s.paused) || (i == 4 && !s.playing && !s.paused);
+    deckKey(12 + i * 64, 212, 60, 46, i, down);
+  }
+  battery::drawRight(W - 4, 5, px, false, 1);
+  (void)c;
+}
+
+// ================================================================ 5 TURNTABLE
+static uint8_t* ttBg = nullptr;
+static uint8_t* ttLabel = nullptr;  // the label, drawn straight, turned every frame
+static uint32_t ttLabelKey = 0xFFFFFFFF;
+static const int TCX = 150, TCY = 150, LBR = 40, LBS = 2 * LBR + 2;
+static float platAng = 0, platSpeed = 0, armA = -1;
+
+static bool ttLabelGet(int x, int y) {
+  if ((unsigned)x >= (unsigned)LBS || (unsigned)y >= (unsigned)LBS) return false;
+  return ttLabel[y * ((LBS + 7) / 8) + (x >> 3)] & (0x80 >> (x & 7));
+}
+
+static void ttMakeLabel(const Song& s) {
+  // draw it into the screen buffer at the top left, then copy the bits out
+  clear(false);
+  const float cx = LBR + 1, cy = LBR + 1;
+  for (int y = 0; y < LBS; y++)
+    for (int x = 0; x < LBS; x++) {
+      float dx = x + 0.5f - cx, dy = y + 0.5f - cy, r2 = dx * dx + dy * dy;
+      if (r2 > LBR * LBR) continue;
+      float v = 0.92f;
+      if (r2 > (LBR - 3) * (LBR - 3)) v = 0.6f;            // the edge
+      if (fabsf(dy - 6) < 1 && fabsf(dx) < LBR - 4) v = 0.2f;  // a line through the middle
+      dpx(x, y, v);
+    }
+  // the title over two lines in the top half, the artist under the line
+  static TextBitmap tb;
+  tbBuild(tb, FONT_SMALL, s.title[0] ? s.title : "MP3.EXE", true);
+  float sc = tbFit(tb, 2 * LBR - 16, LBR - 14, 0.6f);
+  tbDraw(tb, cx, cy - 16, sc, false, 0.0f);
+  char ar[40];
+  ascii(s.artist, ar, sizeof ar, true);
+  ar[9] = 0;
+  textSmall((int)cx - (int)strlen(ar) * 4, (int)cy + 10, ar, false);
+  textSmall((int)cx - 16, (int)cy + 22, "33", false);
+  textSmall((int)cx + 8, (int)cy + 22, "A", false);
+  // the spindle hole
+  disc(cx, cy, 3.5f, 0.0f);
+  if (!ttLabel) ttLabel = (uint8_t*)bigAlloc((size_t)((LBS + 7) / 8) * LBS);
+  memset(ttLabel, 0, (size_t)((LBS + 7) / 8) * LBS);
+  for (int y = 0; y < LBS; y++)
+    for (int x = 0; x < LBS; x++)
+      if (get(x, y)) ttLabel[y * ((LBS + 7) / 8) + (x >> 3)] |= 0x80 >> (x & 7);
+}
+
+static void ttMakeBg() {
+  clear(false);
+  // the plinth: satin black with a fine grain
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) dpx(x, y, 0.12f + 0.08f * rnd01(x, y / 2));
+  roundEdge(1, 1, W - 2, H - 2, 10, true);
+  // the platter: an aluminium rim with strobe dots, the rubber mat, the record
+  for (int y = TCY - 136; y <= TCY + 136; y++)
+    for (int x = TCX - 136; x <= TCX + 136; x++) {
+      float dx = x + 0.5f - TCX, dy = y + 0.5f - TCY, r = sqrtf(dx * dx + dy * dy);
+      if (r > 136) continue;
+      float v;
+      if (r > 128) {                                  // the rim, lit from the top left
+        float a = atan2f(dy, dx);
+        v = 0.55f + 0.35f * cosf(a + 2.36f);
+        if (r > 131 && r < 134) {                      // strobe dots: 180 around
+          float m = fmodf((a + 3.1416f) * 180 / 6.2832f, 1.0f);
+          if (m < 0.45f) v = 0.05f;
+        }
+      } else if (r > 125) {
+        v = 0.03f;                                     // the mat's edge
+      } else {
+        // the record: grooves, the gaps between the songs, a lead-in, the run-out; a still shine
+        int ri = (int)r;
+        bool gap = ri == 74 || ri == 88 || ri == 101 || ri == 113;
+        float base = r > 61 ? ((ri % 2) ? 0.1f : 0.04f) : 0.03f;
+        if (gap || ri >= 122) base = 0.02f;
+        float a = atan2f(dy, dx);
+        float shine = powf(fabsf(cosf(a - 0.75f)), 18.0f) * 0.55f * (r > 61 ? 1 : 0.3f);
+        v = base + shine;
+      }
+      dpx(x, y, v);
+    }
+  // the strobe lamp, bottom left of the platter
+  disc(30, 266, 9, 0.85f);
+  ringLine(30, 266, 10, false);
+  // START STOP, 33 45
+  fill(8, 280, 56, 16, true);
+  rect(8, 280, 56, 16, false);
+  textSmall(12, 284, "START", false);
+  fill(70, 284, 22, 12, true);
+  textSmall(73, 286, "33", false);
+  rect(96, 284, 22, 12, true);
+  textSmall(99, 286, "45", true);
+  // the tone arm's base: a ring, the anti-skate dial; the arm rest
+  disc(334, 60, 26, 0.35f);
+  ringLine(334, 60, 26, true);
+  ringLine(334, 60, 20, false);
+  disc(334, 60, 15, 0.8f);
+  disc(372, 98, 8, 0.6f);
+  ringLine(372, 98, 8, true);
+  textSmall(352, 112, "ANTI", true);
+  disc(330, 232, 5, 0.7f);                              // the rest post
+  fill(326, 230, 9, 3, false);
+  // the pitch slider
+  fill(378, 140, 8, 110, false);
+  rect(377, 139, 10, 112, true);
+  for (int i = 0; i <= 8; i++) fill(366, 142 + i * 13, 8, 1, true);
+  textSmall(352, 138, "+8", true);
+  textSmall(360, 191, "0", true);
+  textSmall(352, 246, "-8", true);
+  memcpy(ttBg, fb, sizeof fb);
+}
+
+// the stylus at radius rs from the centre, the arm from (PX, PY) with length L
+static void armPos(float rs, float& sx, float& sy) {
+  const float PX = 334, PY = 60, L = 200;
+  float dx = TCX - PX, dy = TCY - PY, d = sqrtf(dx * dx + dy * dy);
+  // circle-circle: the point at distance L from the pivot and rs from the centre (the one to the left)
+  float a = (L * L - rs * rs + d * d) / (2 * d), hh = sqrtf(fmaxf(0, L * L - a * a));
+  float mx = PX + a * dx / d, my = PY + a * dy / d;
+  sx = mx + hh * dy / d;
+  sy = my - hh * dx / d;
+}
+
+static void viewTurntable(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  if (!ttBg) {
+    ttBg = (uint8_t*)bigAlloc(sizeof fb);
+    ttMakeBg();
+  }
+  if (ttLabelKey != s.changes + 1) {
+    ttLabelKey = s.changes + 1;
+    ttMakeLabel(s);
+  }
+  memcpy(fb, ttBg, sizeof fb);
+  // the platter speeds up / runs down
+  float want = s.playing ? 3.4907f : 0;
+  platSpeed += (want - platSpeed) * (1 - expf(-dt / 0.45f));
+  platAng += platSpeed * dt;
+  // the label, turned
+  const float ca = cosf(-platAng), sa = sinf(-platAng);
+  for (int y = TCY - LBR; y <= TCY + LBR; y++)
+    for (int x = TCX - LBR; x <= TCX + LBR; x++) {
+      float dx = x + 0.5f - TCX, dy = y + 0.5f - TCY;
+      if (dx * dx + dy * dy > LBR * LBR) continue;
+      float u = dx * ca - dy * sa + LBR + 1, v = dx * sa + dy * ca + LBR + 1;
+      px(x, y, ttLabelGet((int)u, (int)v));
+    }
+  // the spindle
+  disc(TCX + 0.5f, TCY + 0.5f, 2.6f, 0.9f);
+  // the speed lamp
+  disc(18, 30, 3, s.playing ? 1.0f : 0.15f);
+  // the arm: rest -> the lead-in -> the run-out with the song
+  float target;
+  if (!s.playing && !s.paused) target = -1;                // on the rest
+  else target = 122 - prog(s) * (122 - 64);
+  if (armA < 0 && target >= 0) armA = 0;                   // swing over from the rest
+  float sx, sy;
+  float restX = 330, restY = 232;
+  static float armBlend = 0;                               // 0 rest .. 1 on the record
+  armBlend += ((target >= 0 ? 1.0f : 0.0f) - armBlend) * (1 - expf(-dt / 0.35f));
+  armPos(target >= 0 ? target : 124, sx, sy);
+  sx = restX + (sx - restX) * armBlend;
+  sy = restY + (sy - restY) * armBlend;
+  const float PX = 334, PY = 60;
+  float ax = sx - PX, ay = sy - PY, al = sqrtf(ax * ax + ay * ay);
+  float ux = ax / al, uy = ay / al;
+  // the headshell turns in by about 22 degrees at the end
+  float hc = cosf(0.38f), hs = sinf(0.38f);
+  float hx = ux * hc + uy * hs, hy = -ux * hs + uy * hc;
+  float jx = sx - hx * 26, jy = sy - hy * 26;              // where the tube meets the headshell
+  bool lifted = s.paused || armBlend < 0.95f;
+  int lift = lifted ? 5 : 2;
+  // shadow, then the tube, the counterweight, the headshell
+  thickLine((int)PX + lift, (int)PY + lift, (int)jx + lift, (int)jy + lift, false);
+  thickLine((int)PX, (int)PY, (int)jx, (int)jy, true);
+  line((int)PX + 1, (int)PY - 1, (int)jx + 1, (int)jy - 1, true);
+  disc(PX - ux * 26, PY - uy * 26, 11, 0.55f);
+  ringLine(PX - ux * 26, PY - uy * 26, 11, true);
+  disc(PX, PY, 7, 0.95f);
+  for (int k = 0; k < 26; k++)
+    for (int w2 = -4; w2 <= 4; w2++) {
+      float bx = jx + hx * k - hy * w2, by = jy + hy * k + hx * w2;
+      px((int)bx, (int)by, abs(w2) < 4 && k < 24);
+    }
+  thickLine((int)(jx - hy * 4), (int)(jy + hx * 4), (int)(jx - hy * 8), (int)(jy + hx * 8), true);  // the finger lift
+  // a little light where the needle is in the groove
+  if (!lifted && s.playing) disc(sx, sy, 1.5f, 1.0f);
+  // the cue lever: up when paused
+  fill(352, 18, 22, 6, !s.paused);
+  rect(352, 18, 22, 6, true);
+  // the pitch slider's knob at 0
+  fill(374, 186, 16, 10, true);
+  rect(374, 186, 16, 10, false);
+  // what plays: bottom right
+  char b[64], ti[100], e[16], r[16];
+  ascii(s.title[0] ? s.title : s.card, ti, sizeof ti, true);
+  ti[12] = 0;
+  textOut(288, 262, ti, true);
+  timeStr(e, sizeof e, s.elapsed);
+  timeStr(r, sizeof r, s.duration);
+  snprintf(b, sizeof b, "%s/%s", e, r);
+  textOut(288, 276, b, true);
+  if (c.valid) {
+    snprintf(b, sizeof b, "%02d:%02d", c.hour, c.min);
+    textOut(288, 248, b, true);
+  }
+  battery::drawRight(W - 4, 3, px, true, 1);
+  (void)a;
+}
+
+// ================================================================ drawing a frame
+
+void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  if (dt > 0.2f) dt = 0.2f;
+  switch (v) {
+    case V_DOTS: viewDots(s, c, a, t, dt); break;
+    case V_DOS: viewDos(s, c, a, t, dt); break;
+    case V_CASSETTE: viewCassette(s, c, a, t, dt); break;
+    case V_DECK: viewDeck(s, c, a, t, dt); break;
+    default: viewTurntable(s, c, a, t, dt); break;
+  }
+}
+
+void toastDraw(const char* msg, float age) {
+  if (!msg || !msg[0] || age < 0 || age > 2) return;
+  int n = (int)strlen(msg), w = n * 8 + 24, h = 28, x = (W - w) / 2, y = H - 44;
+  fill(x, y, w, h, false);
+  rect(x, y, w, h, true);
+  rect(x + 2, y + 2, w - 4, h - 4, true);
+  textPx(x + 12, y + 6, msg);
+}

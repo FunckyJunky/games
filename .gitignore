@@ -16,4 +16,5 @@ esp32/C3*/build
 esp32/RlcdVoyage/sim/out
 esp32/RlcdMusic/sim/out
 esp32/RlcdRadio/sim/out
+esp32/RlcdMp3/sim/out
 esp32/KnobEarth/sim/out

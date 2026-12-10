@@ -244,7 +244,8 @@ public/                 the website
                         (esp32/RlcdMusic: the iPhone's song over Bluetooth as word art, 24 scenes, songs from the phone over WiFi on its speaker), RADIO.EXE (esp32/RlcdRadio: live
                         air traffic control from LiveATC through the speaker), HOMEFRONT.EXE
                         (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), VOYAGE.EXE (esp32/RlcdVoyage:
-                        Leviathan Voyage's map and ship, see "Voyage link"), Waveshare's FACTORY.BIN;
+                        Leviathan Voyage's map and ship, see "Voyage link"), MP3.EXE (esp32/RlcdMp3: the TF card's MP3s on the
+                        speaker, dot-matrix and DOS clocks, cassette, tape deck and turntable views), Waveshare's FACTORY.BIN;
                         each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it; all of them show the
                         battery: percentage and a bolt while on USB power, from esp32/common/rlcd_battery, which
                         `tools/rlcd-battery-sync.sh` copies into each sketch), a control box per
