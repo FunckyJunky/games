@@ -34,6 +34,15 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   turn at most 0.4 rad a frame, so a slow frame never makes them look as if they turn backwards. 1.4: their angles stay
   within one turn and the pattern wraps negative angles (before, once a reel had turned ~66 rad, a minute or less into a
   song, fmodf went negative and its hub froze into solid rings: "stuck").
+- Alarm clock (1.5, alarms.cpp): up to 4 alarms kept on the board (NVS "mp3al": time, days (0 = once: off after it
+  rang), song path, volume, fade-in, snooze minutes), set on error.blue/rlcd's MP3.EXE box (over WiFi or USB):
+  `ALARMS` (`ALARM n|on|minutes|days|vol|fade|snooze|path` ... `END ALARMS <count> IDLE | RING n | SNOOZE n <s>`),
+  `ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path`, `ALARM DEL n`, `ALARM TEST n` (30 s),
+  `ALARM STOP`, `ALARM SNOOZE`. It rings with its song through the player (repeat one, from a tenth of the volume up
+  over the fade-in), a flashing box over the view (the time, the song, BOOT: SNOOZE KEY: STOP); snoozing = a strip at the
+  top (KEY there = off). Stop / snooze put back the song the player had, where it was, paused. 10 minutes without
+  anyone: it stops; 3 snoozes at most. The pages hear `ALARM RING|TEST|SNOOZE|STOP n`. On WiFi it takes the time from
+  pool.ntp.org (configTzTime with its zone) once and writes the clock chip.
 - Covers (1.4, art.cpp): the song's cover from its ID3 tag (APIC / PIC, the front cover first; not from an
   unsynchronised, compressed or encrypted frame) is read by its own task, decoded with the ROM's tjpgd at 1/2-1/8 while
   decoding, cropped square, shrunk to 96 x 96 grey and level-stretched; the CASSETTE view prints it on the label's top
@@ -56,6 +65,7 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 RlcdMp3.ino      start-up, buttons, USB / WiFi commands, the clock chip, saving where it was, the frame loop
 net.cpp/.h       WiFi, the link code, the WebSocket to error.blue (core 0, below the card task); certs.h its roots
 art.cpp/.h       the song's cover: ID3 picture -> ROM JPEG decoder -> 96 x 96 grey, on its own task
+alarms.cpp/.h    the alarm clock
 player.cpp/.h    the card (SD_MMC 1-bit: CLK 38, CMD 21, D0 39), the song list, tags and length, Helix, resampler,
                  uploads, delete, rename,
                  the card task (core 0) and the speaker task (core 1), the analysis

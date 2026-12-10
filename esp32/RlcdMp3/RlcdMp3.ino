@@ -13,7 +13,7 @@
 // USB:     115200 baud, one command per line: HELLO, LIST, PLAY [n], PAUSE, RESUME, TOGGLE, NEXT, PREV, SEEK <0-100>,
 //          VOL <0-100>, VIEW <1-5>, PAPER 0|1, SHUFFLE 0|1, REPEAT ALL|ONE|OFF, H12 0|1, RESCAN, TZ <rule>, TIME <unix>,
 //          NOW, INFO; 1.2: PLAY </path>, LIST <from> <count> (with sizes), DEL <path>, REN <path><TAB><name>, WIFI <name><TAB><password> / WIFI OFF, SCAN,
-//          NET, CODE [NEW].
+//          NET, CODE [NEW]; 1.5: ALARMS, ALARM ... (the alarm clock, see alarms.h).
 // WiFi:    (1.2, net.cpp) with WiFi the board keeps a link to error.blue, and error.blue/rlcd reaches it from anywhere
 //          with its LINK CODE: the same commands, plus uploading songs (into /MUSIC) and deleting them.
 // Time:    the board's PCF85063 clock chip (as CLOCK.EXE; SET TIME on error.blue/rlcd sets it, and CLOCK.EXE's zone).
@@ -23,8 +23,10 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <Wire.h>
+#include "esp_sntp.h"
 #include <sys/time.h>
 #include <time.h>
+#include "alarms.h"
 #include "art.h"
 #include "battery.h"
 #include "gfx.h"
@@ -33,7 +35,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.4"
+#define MP3_VERSION "1.5"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -240,6 +242,10 @@ static void handleLine(String s, Print& o = Serial) {
     battery::describe(b, sizeof b);
     o.printf("BATTERY %s\n", b);
     net::status(o);
+  } else if (c == "ALARMS") {                    // the alarm clock (alarms.h)
+    alm::list(o);
+  } else if (c == "ALARM") {
+    alm::command(arg, o);
   } else if (c == "DEL") {                       // DEL <path>: delete that song from the card
     if (!arg.length()) { o.println("ERR DEL no path"); return; }
     if (player::remove(arg.c_str())) { say("SONG DELETED"); o.printf("OK DEL %s\n", arg.c_str()); }
@@ -293,6 +299,22 @@ static void nowToPages() {
   printNow(o);
   net::event(o.s);
 }
+// the time from the internet once the board is on WiFi (and into the clock chip), for the clock and the alarms
+static void pollTime() {
+  static bool asked = false, done = false;
+  static uint32_t lastCheck = 0;
+  if (done || net::state() < net::LINKING || millis() - lastCheck < 1000) return;
+  lastCheck = millis();
+  if (!asked) { configTzTime(tzStr.c_str(), "pool.ntp.org", "time.google.com"); asked = true; return; }
+  if (sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) return;
+  time_t t = time(nullptr);
+  if (t < 1600000000) return;
+  if (haveRtc) rtcWrite(t);
+  timeValid = true;
+  done = true;
+  Serial.println("TIME: from the internet");
+}
+
 // commands from error.blue/rlcd over WiFi: run here, as if they came over USB
 static void pollNet() {
   static int r;
@@ -304,6 +326,10 @@ static void pollNet() {
   }
   char b[48];
   if (net::news(b, sizeof b)) say(b);
+  if (alm::news(b, sizeof b)) {                  // the alarm rang / snoozed / stopped: the pages show it
+    Serial.println(b);
+    net::event(b);
+  }
   static uint32_t lastLc = 0;
   if (player::listChanges() != lastLc) {
     lastLc = player::listChanges();
@@ -378,6 +404,12 @@ static void pollButtons() {
   }
   if (!bootB.down && !keyB.down) bothAt = 0;
   if (bothAt) return;  // (the release after both: nothing)
+  if (alm::ringing()) {                          // the alarm: BOOT snoozes, KEY stops it
+    if (eb == 1 || eb == 3) { alm::snooze(); say("SNOOZE"); }
+    if (ek == 1 || ek == 3) { alm::stop(); say("ALARM OFF"); }
+    return;
+  }
+  if (alm::snoozing() && ek == 1) { alm::stop(); say("ALARM OFF"); return; }   // KEY while it snoozes: off
   switch (eb) {
     case 1: player::toggle(); say(player::paused() ? "PAUSE" : "PLAY"); saveState(); break;
     case 2: player::prev(); say("BACK"); break;
@@ -446,6 +478,7 @@ void setup() {
   lines[n++] = spk ? "SPEAKER ES8311 ............. OK" : "SPEAKER ES8311 ......... FAILED";
   lines[n++] = cardLine;
   art::begin();                                  // the songs' covers, for the cassette
+  alm::begin();                                  // the alarm clock
   net::begin(MP3_VERSION);
   static char wifiLine[48], codeLine[48];
   snprintf(wifiLine, sizeof wifiLine, "WIFI ......... %.17s", net::state() == net::NOWIFI ? "NOT SET (USB)" : net::wifiName());
@@ -478,6 +511,8 @@ void loop() {
   pollNet();
   pollButtons();
   battery::update();
+  pollTime();
+  alm::tick(timeValid);
 
   uint32_t nowUs = micros();
   float dt = (nowUs - lastUs) / 1e6f;
@@ -531,6 +566,14 @@ void loop() {
   c.h12 = h12;
 
   viewDraw(view, s, c, a, t, dt);
+  if (alm::ringing() || alm::snoozing()) {        // the alarm: over whatever view
+    const alm::Alarm& al = alm::get(alm::which());
+    char hm[12];
+    int hh = al.t / 60, mm = al.t % 60;
+    if (h12) snprintf(hm, sizeof hm, "%d:%02d %s", hh % 12 ? hh % 12 : 12, mm, hh < 12 ? "AM" : "PM");
+    else snprintf(hm, sizeof hm, "%02d:%02d", hh, mm);
+    alarmDraw(hm, n.title, alm::snoozing(), alm::snoozeLeft(), t);
+  }
   toastDraw(toast, (millis() - toastAt) / 1000.0f);
   rlcd::show(paper);
 

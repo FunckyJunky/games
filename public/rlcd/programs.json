@@ -174,12 +174,12 @@
     {
       "id": "mp3",
       "name": "MP3.EXE",
-      "version": "1.4",
+      "version": "1.5",
       "built": "2026-12-10",
       "box": "mp3",
-      "about": "MP3 player: every MP3 on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel, an ERROR-DOS clock, a cassette (only the cassette: six designs, a new one with every song, the song's cover on its label), a tape deck with a progress bar, and a turntable. On your WiFi this page reaches it from anywhere (a phone too): all the songs, play, upload, rename and delete them, with its LINK CODE. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
+      "about": "MP3 player and alarm clock: every MP3 on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel, an ERROR-DOS clock, a cassette (six designs, a new one with every song, the song's cover on its label), a tape deck with a progress bar, and a turntable. Up to 4 alarms that wake you with a song from the card (set them below). On your WiFi this page reaches it from anywhere (a phone too): all the songs, play, upload, rename and delete them, the alarms, with its LINK CODE. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume); while it rings BOOT = snooze, KEY = stop.",
       "shot": "programs/mp3/screen.gif",
-      "md5": "c4741b882be994f4fa2019d69a360782",
+      "md5": "aff0b20f31f885765db943c72ea888d7",
       "parts": [
         {
           "path": "programs/mp3/bootloader.bin",

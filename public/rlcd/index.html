@@ -74,6 +74,13 @@
   .song.cur .nm .f::before { content: '► '; }
   .song button { flex: none; padding: 2px 10px; min-height: 0; }
   .upq { display: flex; gap: 8px; align-items: center; font-size: 18px; }
+  .alc { border: 2px solid var(--line); padding: 6px 10px; margin: 8px 0; }
+  .alc.on { border-color: var(--hi); }
+  .alc .row { margin: 4px 0; align-items: center; }
+  .alc input[type=time] { font-size: 26px; width: 7.2em; }
+  .alc button { padding: 2px 10px; }
+  .alc button.sel { background: var(--hi); color: #1d1f1e; }
+  .alc .song { border: 0; padding: 0; }
   .upq .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .upq .bar { width: 120px; flex: none; margin: 0; }
   .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0 14px; font-size: 20px; }
@@ -306,6 +313,17 @@
     <div class="row"><button class="ghost" id="pTime">SET TIME</button><button class="ghost" id="p24">24H</button><button class="ghost" id="p12">12H</button>
       <button class="ghost" id="pDos">DOS</button><button class="ghost" id="pPaper">PAPER</button>
       <button class="ghost" id="pRescan">READ CARD AGAIN</button><button class="ghost" id="pInfo">INFO</button></div>
+
+    <p class="dim" style="margin-bottom:0"><b>ALARM CLOCK</b> <span id="aNext"></span></p>
+    <div id="aRing" hidden><div class="now err" id="aRingT">ALARM</div>
+      <div class="row"><button id="aStop">STOP</button><button class="ghost" id="aSnz">SNOOZE</button></div></div>
+    <div id="aList"></div>
+    <div class="row"><button class="ghost" id="aAdd">+ ADD AN ALARM</button><button class="ghost" id="aLoad">READ THE ALARMS</button></div>
+    <div id="aPick" hidden><span class="now">TAP A SONG BELOW FOR ALARM <span id="aPickN">1</span></span>
+      <button class="ghost" id="aPickX">CANCEL</button></div>
+    <p class="dim" id="aNote">The board keeps its alarms itself (also when this page is closed) and rings with the song you
+      pick, louder over the fade-in. On the board: BOOT = snooze, KEY = stop. It takes its time from the internet when it
+      is on WiFi (else SET TIME above).</p>
 
     <p class="dim" style="margin-bottom:0"><b>THE SONGS ON THE CARD</b> <span id="pCard"></span></p>
     <div class="row"><button id="pUp">+ UPLOAD MP3S</button><button class="ghost" id="pUpStop" hidden>STOP UPLOADING</button>
@@ -928,6 +946,7 @@ async function pShowNow() {
 }
 // news from the board over WiFi: what plays, the song list changed
 function pEvent(text) {
+  if (aEvent(text)) return;
   if (/^NOW /.test(text)) pNowShow(text);
   const m = text.match(/^LIST CHANGED (\d+)/);
   if (m && pLoaded && +m[1] !== pLc) pLoadList().catch(pErr);
@@ -955,6 +974,14 @@ function pRenderList() {
     const ren = document.createElement('button'); ren.className = 'ghost'; ren.textContent = 'REN';
     const del = document.createElement('button'); del.className = 'ghost'; del.textContent = 'DEL'; del.style.color = 'var(--err)';
     const go = async () => {
+      if (aPickFor >= 0 && pAl[aPickFor]) {        // choosing the song for an alarm
+        const i = aPickFor;
+        pAl[i].p = path; aPickFor = -1; $('aPick').hidden = true;
+        aDraw(); await aSave(i);
+        pstate('Alarm ' + (i + 1) + ' rings with ' + file.replace(/\.mp3$/i, '') + '.', 'ok');
+        $('aList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       // over WiFi by its path (the list may have changed since); over USB by its number (MP3.EXE 1.1 knows only that)
       const r = await mp3Cmd('PLAY ' + (plReady() ? path : n), 'Playing ' + file);
       if (r) setTimeout(() => pShowNow().catch(() => {}), 1200);
@@ -1021,6 +1048,7 @@ async function pLoadList() {
     pSongs = got; pLoaded = true;
     pRenderList();
     await pShowNow();
+    await pLoadAlarms();
     pstate(pSongs.length ? pSongs.length + ' songs on the card' + (plReady() ? ' (over WiFi).' : '.') : 'No MP3 files on the card (or no card).', pSongs.length ? 'ok' : 'err');
   } finally {
     pLoading = false;
@@ -1167,6 +1195,132 @@ function upDraw() {
   }
   $('pUpStop').hidden = !pu.cur && !pu.list.some(u => u.st === 'WAITING');
 }
+// the alarm clock (MP3.EXE 1.5): ALARMS lists them, ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path
+// sets one (see esp32/RlcdMp3/alarms.h); over WiFi or USB like everything else here
+let pAl = [], pAlRing = null, aPickFor = -1, aSaveT = {};
+const A_DAYS = [[1, 'MO'], [2, 'TU'], [3, 'WE'], [4, 'TH'], [5, 'FR'], [6, 'SA'], [0, 'SU']];
+const A_FADES = [[0, 'OFF'], [15, '15 S'], [30, '30 S'], [60, '1 MIN']];
+const A_SNZ = [5, 9, 10, 15];
+const aHm = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+const aDays = (d) => (!d ? 'ONCE' : d === 127 ? 'EVERY DAY' : d === 62 ? 'WEEKDAYS' : d === 65 ? 'WEEKEND' : A_DAYS.filter(([w]) => d & (1 << w)).map(([, n]) => n).join(' '));
+const aSongName = (p) => (p ? p.split('/').pop().replace(/\.mp3$/i, '') : 'THE SONG THAT IS ON');
+function aNextOf(a) {                            // minutes from now until it rings (this browser's clock), or -1
+  if (!a.on) return -1;
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+  for (let off = 0; off <= 7; off++) {
+    const wd = (now.getDay() + off) % 7;
+    if (a.d && !(a.d & (1 << wd))) continue;
+    const away = off * 1440 + a.t - m;
+    if (away > 0) return away;
+  }
+  return -1;
+}
+const aAway = (m) => (m >= 1440 ? Math.floor(m / 1440) + ' D ' : '') + Math.floor((m % 1440) / 60) + ' H ' + (m % 60) + ' MIN';
+function aDraw() {
+  const box = $('aList');
+  if (box.contains(document.activeElement) && document.activeElement.type === 'time') return;   // (typing: later)
+  box.textContent = '';
+  pAl.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'alc' + (a.on ? ' on' : '');
+    const away = aNextOf(a);
+    el.innerHTML = `<div class="row"><button class="ghost${a.on ? ' sel' : ''}" data-a="on">${a.on ? 'ON' : 'OFF'}</button>
+      <input type="time" value="${aHm(a.t)}" data-a="time"><button class="ghost" data-a="test">TEST</button><button class="ghost" data-a="del" style="color:var(--err)">DELETE</button></div>
+      <div class="dim">${a.on && away >= 0 ? 'RINGS IN ' + aAway(away) + ' · ' : a.on ? '' : 'OFF · '}${aDays(a.d)}</div>
+      <div class="row">${A_DAYS.map(([w, n]) => `<button class="ghost${a.d & (1 << w) ? ' sel' : ''}" data-day="${w}">${n}</button>`).join('')}</div>
+      <div class="row"><span class="dim">SONG</span> <b class="nmS"></b> <button class="ghost" data-a="song">CHOOSE A SONG</button></div>
+      <div class="row"><span class="dim" style="min-width:80px">VOLUME <b>${a.v}</b></span><input type="range" min="5" max="100" step="5" value="${a.v}" data-a="vol" style="flex:1;accent-color:#cfd0c6"></div>
+      <div class="row"><span class="dim">LOUDER OVER</span> ${A_FADES.map(([v, n]) => `<button class="ghost${a.f === v ? ' sel' : ''}" data-f="${v}">${n}</button>`).join('')}</div>
+      <div class="row"><span class="dim">SNOOZE</span> ${A_SNZ.map((v) => `<button class="ghost${a.z === v ? ' sel' : ''}" data-z="${v}">${v} MIN</button>`).join('')}</div>`;
+    el.querySelector('.nmS').textContent = aSongName(a.p);
+    el.dataset.i = i;
+    box.append(el);
+  });
+  if (!pAl.length) { const p = document.createElement('p'); p.className = 'dim'; p.textContent = 'NO ALARMS YET.'; box.append(p); }
+  $('aAdd').hidden = pAl.length >= 4;
+  let best = -1, bi = -1;
+  pAl.forEach((a, i) => { const m = aNextOf(a); if (m >= 0 && (best < 0 || m < best)) { best = m; bi = i; } });
+  $('aNext').textContent = bi >= 0 ? '· NEXT ' + aHm(pAl[bi].t) + ' (IN ' + aAway(best) + ')' : '';
+  $('aRing').hidden = !pAlRing;
+  if (pAlRing) $('aRingT').textContent = (pAlRing.st === 'SNOOZE' ? 'SNOOZED: ALARM ' : pAlRing.st === 'TEST' ? 'TEST: RINGING · ALARM ' : 'RINGING · ALARM ') + pAlRing.n;
+  $('aSnz').hidden = !pAlRing || pAlRing.st === 'SNOOZE';
+}
+async function aSave(i, now = true) {
+  const a = pAl[i];
+  if (!a) return;
+  clearTimeout(aSaveT[i]);
+  const go = async () => {
+    const r = await mp3Cmd('ALARM ' + [i + 1, a.on, a.t, a.d, a.v, a.f, a.z, a.p || ''].join('\t'), null, /^(OK|ERR) ALARM/);
+    if (/^ERR/.test(r)) pstate('MP3.EXE said: ' + r + (/\?/.test(r) ? '' : ''), 'err');
+  };
+  if (now) await go(); else aSaveT[i] = setTimeout(go, 500);
+}
+async function pLoadAlarms() {
+  try {
+    const ls = await pLines('ALARMS', /^(END ALARMS|ERR)/, 4000);
+    if (ls.some((l) => /^ERR/.test(l)) && !ls.some((l) => /^END ALARMS/.test(l))) {
+      $('aNote').textContent = 'The alarm clock needs MP3.EXE 1.5 on the board: FLASH it above.'; pAl = []; aDraw(); return;
+    }
+    pAl = [];
+    for (const l of ls) {
+      const m = l.match(/^ALARM (\d+)\|(\d)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(.*)$/);
+      if (m) pAl.push({ on: +m[2], t: +m[3], d: +m[4], v: +m[5], f: +m[6], z: +m[7], p: m[8] });
+    }
+    const end = (ls.find((l) => /^END ALARMS/.test(l)) || '').split(' ');
+    pAlRing = end[3] === 'RING' || end[3] === 'SNOOZE' ? { st: end[3], n: +end[4] } : null;
+    aDraw();
+  } catch (e) { pErr(e); }
+}
+function aEvent(text) {                          // ALARM RING n / TEST n / SNOOZE n / STOP n, from the board
+  const m = text.match(/^ALARM (RING|TEST|SNOOZE|STOP) (\d+)/);
+  if (!m) return false;
+  pAlRing = m[1] === 'STOP' ? null : { st: m[1], n: +m[2] };
+  aDraw();
+  if (m[1] === 'RING') pLoadAlarms();            // (a "once" alarm turned itself off)
+  return true;
+}
+$('aList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'), card = e.target.closest('.alc');
+  if (!b || !card) return;
+  const i = +card.dataset.i, a = pAl[i];
+  if (b.dataset.a === 'on') { a.on = a.on ? 0 : 1; aDraw(); aSave(i); }
+  else if (b.dataset.a === 'test') { const r = await mp3Cmd('ALARM TEST ' + (i + 1), 'TEST: the board rings for 30 s (BOOT or KEY or STOP here ends it).', /^(OK|ERR) ALARM/); if (/^OK/.test(r)) { pAlRing = { st: 'TEST', n: i + 1 }; aDraw(); } }
+  else if (b.dataset.a === 'del') { if (!confirm('Delete alarm ' + (i + 1) + ' (' + aHm(a.t) + ')?')) return; const r = await mp3Cmd('ALARM DEL ' + (i + 1), 'Alarm deleted.', /^(OK|ERR) ALARM/); if (/^OK/.test(r)) { pAl.splice(i, 1); aDraw(); } }
+  else if (b.dataset.a === 'song') {
+    aPickFor = i; $('aPickN').textContent = i + 1; $('aPick').hidden = false;
+    if (!pSongs.length) pLoadList().catch(pErr);
+    $('pFind').focus(); $('pFind').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  else if (b.dataset.day != null) { a.d ^= 1 << +b.dataset.day; aDraw(); aSave(i); }
+  else if (b.dataset.f != null) { a.f = +b.dataset.f; aDraw(); aSave(i); }
+  else if (b.dataset.z != null) { a.z = +b.dataset.z; aDraw(); aSave(i); }
+});
+$('aList').addEventListener('input', (e) => {
+  const el = e.target, card = el.closest('.alc');
+  if (!card) return;
+  const i = +card.dataset.i, a = pAl[i];
+  if (el.dataset.a === 'vol') { a.v = +el.value; el.previousElementSibling.querySelector('b').textContent = a.v; aSave(i, false); }
+});
+$('aList').addEventListener('change', (e) => {
+  const el = e.target, card = el.closest('.alc');
+  if (!card || el.dataset.a !== 'time' || !/^\d\d:\d\d$/.test(el.value)) return;
+  const i = +card.dataset.i, [h, m] = el.value.split(':').map(Number);
+  pAl[i].t = h * 60 + m; pAl[i].on = 1;
+  el.blur(); aDraw(); aSave(i);
+});
+$('aAdd').onclick = async () => {
+  if (pAl.length >= 4) return;
+  const last = pAl[pAl.length - 1];
+  pAl.push(last ? { ...last, on: 1 } : { on: 1, t: 420, d: 62, v: 70, f: 30, z: 9, p: pCurPath || '' });
+  aDraw();
+  await aSave(pAl.length - 1);
+};
+$('aLoad').onclick = () => pLoadAlarms();
+$('aPickX').onclick = () => { aPickFor = -1; $('aPick').hidden = true; };
+$('aStop').onclick = async () => { const r = await mp3Cmd('ALARM STOP', 'Alarm stopped.', /^(OK|ERR) ALARM/); if (/^OK/.test(r)) { pAlRing = null; aDraw(); } };
+$('aSnz').onclick = async () => { const r = await mp3Cmd('ALARM SNOOZE', 'Snoozed.', /^(OK|ERR) ALARM/); if (/^OK/.test(r)) { pAlRing = { ...(pAlRing || { n: 1 }), st: 'SNOOZE' }; aDraw(); } };
+setInterval(() => { if (pAl.length) aDraw(); }, 60000);
+aDraw();
 if (P_ABC.test(localStorage.getItem('rlcdMp3Code') || '')) plConnect(localStorage.getItem('rlcdMp3Code'));
 plShow();
 

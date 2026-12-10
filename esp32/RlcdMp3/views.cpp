@@ -1246,3 +1246,33 @@ void toastDraw(const char* msg, float age) {
   rect(x + 2, y + 2, w - 4, h - 4, true);
   textPx(x + 12, y + 6, msg);
 }
+
+// ---------------------------------------------------------------- the alarm clock
+static TextBitmap tbAlarm;
+static char alarmTb[12] = "";
+void alarmDraw(const char* hhmm, const char* song, bool snoozing, int snoozeSecs, float t) {
+  if (snoozing) {                                 // a strip at the top: when it rings again
+    char b[48];
+    snprintf(b, sizeof b, "Zz SNOOZE  %s  AGAIN IN %d:%02d", hhmm, snoozeSecs / 60, snoozeSecs % 60);
+    int w = (int)strlen(b) * 8 + 16;
+    fill((W - w) / 2, 0, w, 16, false);
+    rect((W - w) / 2, 0, w, 16, true);
+    textSmall((W - w) / 2 + 8, 4, b, true);
+    return;
+  }
+  // ringing: a box that flashes, the time big, the song, how to stop it
+  const bool flash = fmodf(t, 1.0f) < 0.5f;
+  const int bx = 24, by = 46, bw = W - 48, bh = 200;
+  fill(bx, by, bw, bh, flash);
+  rect(bx, by, bw, bh, !flash);
+  rect(bx + 3, by + 3, bw - 6, bh - 6, !flash);
+  textC(W / 2, by + 14, "* ALARM *", !flash);
+  if (strcmp(alarmTb, hhmm)) { snprintf(alarmTb, sizeof alarmTb, "%s", hhmm); tbBuild(tbAlarm, FONT_BIG, alarmTb, false); }
+  float sc = tbFit(tbAlarm, bw - 60, 96, 4.0f);
+  tbDraw(tbAlarm, W / 2.0f, by + 84, sc, !flash, 0.0f);
+  char so[44];
+  ascii(song && song[0] ? song : "", so, sizeof so, true);
+  if ((int)strlen(so) > 38) so[38] = 0;
+  textC(W / 2, by + 146, so, !flash);
+  textC(W / 2, by + 172, "BOOT: SNOOZE    KEY: STOP", !flash);
+}
