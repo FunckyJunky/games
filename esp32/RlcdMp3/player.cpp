@@ -136,7 +136,8 @@ static Resampler rs;
 static volatile int curRate = 0, curChans = 0, curKbps = 0;
 
 static void onPcm(MP3FrameInfo& info, short* pcm, size_t len, void*) {
-  static int16_t o[2 * 3400];  // (8 kHz MPEG 2.5 -> 44.1 kHz: 576 -> 3175 frames)
+  static int16_t* o = (int16_t*)ps_malloc(2 * 3400 * sizeof(int16_t));  // (8 kHz MPEG 2.5 -> 44.1 kHz: 576 -> 3175 frames)
+  if (!o) return;
   if (info.nChans <= 0 || abortDecode) return;
   curRate = info.samprate;
   curChans = info.nChans;
@@ -342,8 +343,8 @@ static void openSong(int i, float at) {
   snprintf(p, sizeof p, "/sdcard%s", pool + offs[i]);
   fh = fopen(p, "rb");
   if (fh) {
-    static char vbuf[16384];
-    setvbuf(fh, vbuf, _IOFBF, sizeof vbuf);
+    static char* vbuf = (char*)ps_malloc(16384);
+    if (vbuf) setvbuf(fh, vbuf, _IOFBF, 16384);
     info = readInfo(fh, n);
   }
   titleFromName(p, n);

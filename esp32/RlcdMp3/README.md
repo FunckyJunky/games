@@ -19,7 +19,7 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 |---|------|-|
 | 1 | DOT MATRIX | the whole screen an 80x60 LED dot panel: the time in Oswald figures made of dots (a new minute dissolves in), 60 seconds dots, a 40-bar spectrum with falling peaks, the song and the date running past, the song's progress, the battery |
 | 2 | DOS | ERROR-DOS: block clock with shadows and seconds, a 48-band spectrum window (kbps, kHz), `C:\MUSIC>PLAY ...`, a progress bar |
-| 3 | CASSETTE | a C-90 to scale (100.4 x 63.8 mm): smoke shell, five screws, the label with the title, artist and album, the window with the two reels turning at 4.76 cm/s (the left pack shrinks, the right one grows with the song), the head openings with the tape behind them |
+| 3 | CASSETTE | a C-90 to scale (100.4 x 63.8 mm): smoke shell, five screws, the label with the title, artist and album, the window with the two reels turning at 4.76 cm/s (the left pack shrinks, the right one grows with the song; 1.1: big white hubs with three dark windows and six drive teeth in round label holes, so the turning is plain to see), the head openings with the tape behind them |
 | 4 | TAPE DECK | brushed aluminium: the cassette behind the smoked door, two VU meters (300 ms), a counter with rolling drums, a VFD with the song, LED peak meters, TAPE lamps, piano keys (PLAY / PAUSE / STOP pressed in) |
 | 5 | TURNTABLE | from above: the platter with strobe dots, the record with grooves, gaps and a still shine, the label (title, artist) turning at 33 1/3 and running up / down, the tone arm swinging in from its rest to the groove where the song is (lifted when paused), cue lever, pitch slider |
 

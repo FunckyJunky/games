@@ -160,7 +160,7 @@ static const char* g35(char c) {
 // ================================================================ 1 DOT MATRIX: an 80x60 LED panel
 static const int DW = 80, DH = 60;
 static uint8_t dots[DH][DW];
-static float glow[DH][DW];
+static uint8_t glow[DH][DW];  // afterglow 0..255
 static inline void dset(int x, int y, bool on = true) {
   if ((unsigned)x < (unsigned)DW && (unsigned)y < (unsigned)DH && on) dots[y][x] = 1;
 }
@@ -336,15 +336,15 @@ static void viewDots(const Song& s, const Clock& c, const AudioFrame& a, float t
   clear(false);
   for (int y = 0; y < DH; y++)
     for (int xx = 0; xx < DW; xx++) {
-      float& gl = glow[y][xx];
-      if (dots[y][xx]) gl = (y >= 33 && y <= 48) ? 0.0f : 1.0f;  // (the spectrum: no afterglow, the peaks fall crisp)
-      else gl = fmaxf(0, gl - dt * 6);
+      uint8_t& gl = glow[y][xx];
+      if (dots[y][xx]) gl = (y >= 33 && y <= 48) ? 0 : 255;  // (the spectrum: no afterglow, the peaks fall crisp)
+      else { int g = gl - (int)(dt * 6 * 255); gl = g > 0 ? g : 0; }
       int X = xx * 5, Y = y * 5;
       if (dots[y][xx]) {
         fill(X + 1, Y, 2, 1, true);
         fill(X, Y + 1, 4, 2, true);
         fill(X + 1, Y + 3, 2, 1, true);
-      } else if (gl > 0.3f) {
+      } else if (gl > 76) {
         fill(X + 1, Y + 1, 2, 2, true);
       } else {
         px(X + 1, Y + 1, true);
@@ -481,7 +481,8 @@ static inline int CX(const Cas& c, float mm) { return (int)lroundf(c.ox + mm * c
 static inline int CY(const Cas& c, float mm) { return (int)lroundf(c.oy + mm * c.k); }
 static const float HUB_L = 29.0f, HUB_R = 71.5f, HUB_Y = 31.5f;      // reel centres (mm): 42.5 mm apart
 static const float WIN_X0 = 19.0f, WIN_X1 = 81.4f, WIN_Y0 = 23.5f, WIN_Y1 = 39.5f;
-static const float PACK_MIN = 11.0f, PACK_MAX = 23.5f;
+static const float PACK_MIN = 11.0f, PACK_MAX = 23.5f;  // the tape on a hub: from the hub's edge to a full reel
+static const float HOLE_R = 11.2f;                       // the round holes in the label over the hubs
 
 static TextBitmap tbLabel;
 static uint32_t labelKey = 0xFFFFFFFF;
@@ -532,33 +533,35 @@ static void casShell(const Cas& c, const Song& s, bool small) {
   }
   // the title, written on the top lines (dark ink)
   {
-    const float tx0 = 18.0f, tx1 = 91.0f, ty0 = 5.0f, ty1 = 12.2f;
+    const float tx0 = 18.0f, tx1 = 91.0f, ty0 = 4.6f, ty1 = 10.8f;
     float maxW = (tx1 - tx0) * c.k, maxH = (ty1 - ty0) * c.k;
     float sc = tbFit(tbLabel, maxW, maxH, 1.0f);
     tbDraw(tbLabel, (CX(c, tx0) + CX(c, tx1)) * 0.5f, (CY(c, ty0) + CY(c, ty1)) * 0.5f + 1, sc, false, 0.0f);
     for (int k = 0; k < 2; k++) {  // ruled lines
-      int y = CY(c, 17.0f + k * 4.5f);
+      int y = CY(c, 14.2f + k * 4.2f);
       for (int x = CX(c, 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, false);
     }
     if (!small) {
       char ar[64];
       ascii(s.artist, ar, sizeof ar, true);
-      if (ar[0]) textSmall(CX(c, 10.0f), CY(c, 17.0f) - 9, ar, false);
+      if (ar[0]) textSmall(CX(c, 18.0f), CY(c, 14.2f) - 9, ar, false);
       char alb[64];
       ascii(s.album, alb, sizeof alb, true);
-      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 21.5f) - 9, alb, false);
+      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 18.4f) - 9, alb, false);
     }
   }
   // small print under the window
   if (!small) {
-    textSmall(CX(c, 9.0f), CY(c, 41.0f) + 1, "C-90", true);
-    textSmall(CX(c, 93.0f) - 48, CY(c, 41.0f) + 1, "TYPE I", true);
+    textSmall(CX(c, 7.0f), CY(c, 41.0f) + 1, "C-90", true);
     textSmall(CX(c, 50.2f) - 20, CY(c, 41.0f) + 1, "ERROR", true);
   }
   // the window: a hole in the label (its insides are drawn every frame)
   const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
   const int wr = (int)(2.0f * c.k);
   roundFill(wx0 - 2, wy0 - 2, wx1 - wx0 + 4, wy1 - wy0 + 4, wr + 2, 0.0f);
+  // and the two round holes the hubs show through
+  disc(c.ox + HUB_L * c.k, c.oy + HUB_Y * c.k, HOLE_R * c.k + 2, 0.0f);
+  disc(c.ox + HUB_R * c.k, c.oy + HUB_Y * c.k, HOLE_R * c.k + 2, 0.0f);
   // the bottom: a trapezoid with the head openings
   const float by0 = 47.5f, by1 = 63.8f;
   for (int y = CY(c, by0); y < CY(c, by1) - 1; y++) {
@@ -601,39 +604,44 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
   const float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
   const float hcx[2] = {c.ox + HUB_L * c.k, c.ox + HUB_R * c.k}, hcy = c.oy + HUB_Y * c.k;
   const float pr[2] = {rL * c.k, rR * c.k}, ang[2] = {angL, angR};
-  const float hubR = 6.6f * c.k, holeR = 4.2f * c.k;
-  for (int y = wy0; y < wy1; y++)
-    for (int x = wx0; x < wx1; x++) {
-      if (!inRound(x, y, wx0, wy0, wx1 - wx0, wy1 - wy0, wr)) continue;
+  const float holeR = HOLE_R * c.k, hubR = (PACK_MIN - 0.4f) * c.k, driveR = 4.4f * c.k;
+  const int x0 = (int)(hcx[0] - holeR) - 1, x1 = (int)(hcx[1] + holeR) + 2, y0 = (int)(hcy - holeR) - 1, y1 = (int)(hcy + holeR) + 2;
+  for (int y = y0; y < y1; y++)
+    for (int x = x0; x < x1; x++) {
+      float dxL = x + 0.5f - hcx[0], dxR = x + 0.5f - hcx[1], dy = y + 0.5f - hcy;
+      bool inBand = inRound(x, y, wx0, wy0, wx1 - wx0, wy1 - wy0, wr);
+      bool inHole = dxL * dxL + dy * dy < holeR * holeR || dxR * dxR + dy * dy < holeR * holeR;
+      if (!inBand && !inHole) continue;
       float v = 0.42f;  // the clear plastic, the light through the other side
       for (int i = 0; i < 2; i++) {
-        float dx = x + 0.5f - hcx[i], dy = y + 0.5f - hcy, r = sqrtf(dx * dx + dy * dy);
+        float dx = i ? dxR : dxL, r = sqrtf(dx * dx + dy * dy);
         if (r < pr[i]) {
           // tape: dark, fine rings, a sheen near the outside of the pack
-          v = 0.08f + ((int)(r * 1.7f) % 3 == 0 ? 0.06f : 0.0f);
-          if (r > pr[i] - 1.2f * c.k) v = 0.3f;
+          v = 0.1f + ((int)(r * 1.7f) % 3 == 0 ? 0.06f : 0.0f);
+          if (r > pr[i] - 1.2f * c.k) v = 0.32f;
         }
         if (r < hubR) {
-          v = 0.95f;  // the white hub
-          if (r < holeR) {
-            v = 0.0f;
-            // six teeth pointing in, turning with the reel
-            float a = atan2f(dy, dx) - ang[i];
-            float m = fmodf(a + 62.8318f, 1.0472f);
-            if (r > holeR * 0.55f && (m < 0.2f || m > 1.0472f - 0.2f)) v = 0.95f;
+          // the white hub the tape is wound on: three dark windows, a drive hole with six teeth; all of it turns
+          float a = atan2f(dy, dx) - ang[i];
+          v = 0.96f;
+          float m3 = fmodf(a + 62.8318f, 2.0944f);
+          if (r > 5.6f * c.k && r < hubR - 1.0f * c.k && m3 < 0.55f) v = 0.05f;
+          if (r < driveR) {
+            v = 0.02f;
+            float m6 = fmodf(a + 62.8318f, 1.0472f);
+            if (r > driveR * 0.5f && (m6 < 0.22f || m6 > 1.0472f - 0.22f)) v = 0.96f;
           }
-          if (r > hubR - 0.8f * c.k) v = 0.55f;
-          // a spoke mark so the turning shows
-          float a2 = atan2f(dy, dx) - ang[i] * 1.0f;
-          float m2 = fmodf(a2 + 62.8318f, 2.0944f);
-          if (r > holeR + 0.4f * c.k && r < hubR - 1.0f * c.k && m2 < 0.18f) v = 0.25f;
+          if (r > hubR - 0.6f * c.k) v = 0.45f;  // its edge
         }
       }
-      // the window's own shine: a soft diagonal streak
+      // the window's own shine: a soft diagonal streak (on the band)
       float d = (x - wx0) - (y - wy0) * 1.4f - (wx1 - wx0) * 0.18f;
-      if (d > 0 && d < 10 * c.k / 3.5f) v = fminf(1, v + 0.25f);
+      if (inBand && d > 0 && d < 10 * c.k / 3.5f) v = fminf(1, v + 0.25f);
       dpx(x, y, v * dim);
     }
+  // the holes' rims in the label
+  ringLine(hcx[0], hcy, holeR + 1, true);
+  ringLine(hcx[1], hcy, holeR + 1, true);
   // a scale printed on the window
   for (int i = 0; i <= 4; i++) {
     int x = CX(c, 38.0f + i * 6.1f);

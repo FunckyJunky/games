@@ -21,6 +21,9 @@
 //                      firmware over WiFi)
 //                      {t:"ping", rssi, fps, heap, minheap (bytes free now / lowest), psram (KB free), anim (frames playing), lt (its HH:MM), tz (its TZ)}   every 15 s
 //                      {t:"got", s}                                                 a video frame is on screen
+//                      {t:"mp3r", r, j}   MP3: the answer to a phone's {t:"mp3"} (j: list page / ok, and what plays)
+//                      {t:"mp3now", j}    MP3: what plays now {i, n, ti, ar, al, el, du, pl, pa, v, c, lc, tt, fr, kb}
+//                      {t:"mp3up", u, o, d, e}   MP3: a piece of an upload is on the card (o bytes so far, d = done, e = error)
 //                      {t:"alarm", st, i, n}   ALARM: st "ring" / "test" / "snooze" / "stop" / "done" (a "once" alarm
 //                                           rang: it is turned off here), i = which alarm, n = snoozes so far
 //                      {t:"res", r, s, j}   the answer to a page's request (an LED MATRIX: hi has mx:1): status, JSON
@@ -39,6 +42,9 @@
 //                      binary "HFS1..."  the alarm's own sound (only to boards with a speaker: hi has spk:1; hi's sb = the
 //                                        one it has), sent before the state that names it (clock.snd)
 //                      {t:"alarm", a, i}   a phone pressed STOP / SNOOZE / TEST (a = "stop", "snooze", "test")
+//                      {t:"mp3", r, a, ...}   MP3 (boards whose hi has mp3:1, the RLCD): a = list (o, n), play (i or p), toggle,
+//                                          pause, resume, next, prev, seek (f 0-1), del (p), rescan, now
+//                      binary "HFM1..."  MP3: a piece of a song from a phone, for its SD card (see the phone's upload)
 //                      binary "HFV1..." / "HFV2..."  one video frame (only after the last one was "got")
 //   controller -> server  {t:"auth", key} or {t:"auth", pw}  first, always (ignored when there is no password)
 //                         {t:"setpw", pw, old}  set / change / remove ("") the password    {t:"nopw"}  "no password, thanks"
@@ -52,6 +58,9 @@
 //                         binary "HFT1..."    new text picture     binary "HFP1..." / "HFA1..."  new photo / animation
 //                         binary "HFS1..."    the alarm's own sound (a song or a sound from the phone)
 //                         {t:"alarm", a, i}   ALARM: stop / snooze the ringing one, or "test" alarm i on the screen
+//                         {t:"mp3", r, a, ...}   MP3: to the screen (answered with {t:"mp3r", r, j})
+//                         binary "HFM1..."  MP3: "HFM1" u32 upload id, u32 offset, u32 total, u8 name length, name, data
+//                                          (up to MP3_PIECE bytes; the next one after {t:"mp3up"} said o)
 //                         binary "HFV1..." / "HFV2..."  video frame
 //   server -> controller  {t:"state", state, dev}   {t:"dev", dev}   {t:"got", s}   {t:"err", msg}   {t:"res", r, s, j}
 //                         {t:"cube", a, s, d, on}   a LOG-CUBE blew / poked / struck a match / threw wood (see cubeTell)
@@ -129,6 +138,8 @@ const PHOTO_MAX = 500000;          // bytes of one HFP1
 const ANIM_MAX = 1000000;          // bytes of one HFA1 (the board keeps it in its memory)
 const SOUND_MAX = 1000000;         // bytes of one HFS1 (2 minutes at 16 kHz; a WebSocket message stays under 1 MiB)
 const ALARMS_MAX = 4;
+const MP3_PIECE = 262144;          // bytes of one HFM1 (a piece of an uploaded song; the phone sends 160 KB)
+const MP3_ACTS = ["list", "play", "toggle", "pause", "resume", "next", "prev", "seek", "del", "rescan", "now"];
 const ALARM_SOUNDS = [0, 1, 2, 3, 4, 5, 9];   // BEEP, CHIME, RISING, DIGITAL, BIRDS, MARIMBA, 9 = the uploaded one
 const CHUNK = 100000;              // HFT1 is stored in pieces this big
 const ONLINE_MS = 45000;           // no ping for this long = offline
@@ -140,7 +151,7 @@ const REQ_OPEN = 8;                // a phone's requests on their way at once, a
 const REQ_MS = 10000;              // an unanswered request is given up after this
 const REQ_MAX = 8000;              // bytes of one answer
 
-const APPS = ["", "comm", "clock", "eta", "fox"];
+const APPS = ["", "comm", "clock", "eta", "fox", "mp3"];
 const TZ_RE = /^[A-Za-z0-9_+\-\/]{1,40}$/;                     // an IANA time zone, for browsers
 const PTZ_RE = /^[A-Z]{3}[-+]?\d{1,2}(:\d\d)?([A-Z]{3}([-+]?\d{1,2}(:\d\d)?)?(,M\d{1,2}\.\d\.\d(\/\d{1,2}(:\d\d)?)?){2})?$/;   // the same as a POSIX TZ, for the board
 const MODES = ["text", "video", "both", "photo", "chat"];
@@ -222,6 +233,9 @@ export function defaultState() {
     // FOX: a 3D fox that feels the screen move. axes: how the board's motion sensor sits behind its screen
     // ("+x+y+z" = screen right, up, out of the screen; set with SET UP on the phone), "" = not set yet
     fox: { pal: 0, axes: "", zero: [] },             // zero: CENTRE (the screen's "up" and resting gyro then), [] = none
+    // MP3 (the RLCD board: its SD card and speaker): view 0 DOT MATRIX, 1 DOS, 2 CASSETTE, 3 TAPE DECK, 4 TURNTABLE;
+    // volume; shuffle; repeat 0 all / 1 one / 2 off; paper = dark on light. The songs themselves: {t:"mp3"}
+    mp3: { view: 2, vol: 60, shuf: 0, rep: 0, paper: 0 },
   };
 }
 
@@ -267,6 +281,16 @@ function mergeState(s, p) {
     if ("alsleep" in k) set(q, "alsleep", k.alsleep ? 1 : 0);
     if ("algoal" in k) set(q, "algoal", int(k.algoal, 8, 24, q.algoal ?? 16));
     if ("snd" in k && k.snd === "") { set(q, "snd", ""); set(q, "sndName", ""); set(q, "sndLen", 0); }   // (only to remove it)
+  }
+  const m3 = p.mp3;
+  if (m3 && typeof m3 === "object") {
+    s.mp3 = s.mp3 || { ...defaultState().mp3 };
+    const q3 = s.mp3;
+    if ("view" in m3) set(q3, "view", int(m3.view, 0, 4, q3.view));
+    if ("vol" in m3) set(q3, "vol", int(m3.vol, 0, 100, q3.vol));
+    if ("shuf" in m3) set(q3, "shuf", m3.shuf ? 1 : 0);
+    if ("rep" in m3) set(q3, "rep", int(m3.rep, 0, 2, q3.rep));
+    if ("paper" in m3) set(q3, "paper", m3.paper ? 1 : 0);
   }
   const e = p.eta, r = s.eta;
   if (e && typeof e === "object") {
@@ -364,6 +388,7 @@ export class HomeFront extends DurableObject {
       s.clock = { ...defaultState().clock, ...(s.clock || {}) };
       s.eta = { ...defaultState().eta, ...(s.eta || {}) };
       s.fox = { ...defaultState().fox, ...(s.fox || {}) };
+      s.mp3 = { ...defaultState().mp3, ...(s.mp3 || {}) };
       this.states.set(id, s);
     }
     return this.states.get(id);
@@ -496,6 +521,7 @@ export class HomeFront extends DurableObject {
       id: d.id, name: d.name, kind: d.kind, ver: d.ver, wifi: d.wifi, ip: d.ip, rssi: a.rssi ?? d.rssi,
       fps: a.fps || 0, psram: a.psram || 0, heap: a.heap || 0, minheap: a.minheap || 0, anim: a.anim || 0, hw: d.hw || "", lt: a.lt || "", tzNow: a.tz || "", seen: Math.max(d.seen || 0, a.seen || 0), online: this.online(id), app: s.app, screen: s.screen, fx: s.fx === 0 ? 0 : 1,
       mode: s.comm.mode, homeSet: !!d.home, locked: !!d.pw, pwAsked: !!(d.pwAsked || d.pw),
+      mp3: !!d.mp3, mp3now: a.mp3n || null,
       spk: !!d.spk, alarm: a.al && Date.now() - (a.al.at || 0) < 3 * 3600000 ? a.al : null,
       ota: !!d.ota, imu: d.kind === "esp" ? !!d.imu : null, mx: !!d.mx, cubes: d.mx ? this.cubes(id) : 0, cubeAsks: d.mx ? this.cubesWaiting(id).length : 0, touch: !!d.touch,
       ...screenOf(d),                         // w, h: the picture it draws; panel: its screen
@@ -630,6 +656,7 @@ export class HomeFront extends DurableObject {
       d.touch = m.touch ? 1 : 0;                // a touch screen (the C6 AMOLED)
       d.w = SIZE_OK(m.w); d.h = SIZE_OK(m.h);   // the picture it draws (0 = older firmware: 320x172), see SPECS
       d.spk = m.spk ? 1 : 0;                    // a speaker (the RLCD): it gets the alarm's own sound
+      d.mp3 = m.mp3 ? 1 : 0;                    // the MP3 app (the RLCD: SD card + speaker)
       await this.saveDev(d);
       ws.serializeAttachment({ ...a, seen: now, rssi: d.rssi, fps: 0 });
       this.flow.delete(id);
@@ -690,6 +717,21 @@ export class HomeFront extends DurableObject {
         this.ctx.waitUntil(this.chatNotify(id, d.name || id, text));   // the phones that asked: a notification
       }
       return;
+    }
+    if (m.t === "mp3r") {                       // MP3: the answer to a phone's {t:"mp3"}: to that phone
+      const q = this.reqs.get(Number(m.r));
+      if (!q || q.id !== id || q.kind !== "mp3") return;
+      this.reqs.delete(Number(m.r));
+      if (m.j && m.j.now) { ws.serializeAttachment({ ...(ws.deserializeAttachment() || {}), mp3n: m.j.now }); }
+      return this.send(q.ws, { t: "mp3r", r: q.r, j: m.j || null });
+    }
+    if (m.t === "mp3now") {                     // MP3: what plays, for the phones
+      if (!m.j || typeof m.j !== "object") return;
+      ws.serializeAttachment({ ...(ws.deserializeAttachment() || {}), mp3n: m.j });
+      return this.toPhones(id, { t: "mp3now", j: m.j });
+    }
+    if (m.t === "mp3up") {                      // MP3: a piece of an upload is on the card
+      return this.toPhones(id, { t: "mp3up", u: int(m.u, 0, 2 ** 32, 0), o: int(m.o, 0, 2 ** 32, 0), d: m.d ? 1 : 0, e: str(m.e, 40) });
     }
     if (m.t === "alarm") {                      // ALARM: it rings / snoozes / stopped; a "once" alarm that rang goes off
       const stv = pick(m.st, ["ring", "test", "snooze", "stop", "done"], "");
@@ -754,6 +796,16 @@ export class HomeFront extends DurableObject {
       s.comm.tb = tb; s.rev++;
       await this.saveState(id, s);
       await this.pushState(id, true, false);
+    }
+    if (kind === "HFM1") {                      // MP3: a piece of a song, straight on to the screen's SD card
+      const d = await this.dev(id), dws = this.devSock(id);
+      const u = u8.length >= 8 ? new DataView(u8.buffer, u8.byteOffset, u8.byteLength).getUint32(4, true) : 0;
+      const err = (e) => this.toPhones(id, { t: "mp3up", u, o: 0, d: 0, e });
+      if (u8.length < 17 || u8.length > MP3_PIECE + 400) return err("PIECE TOO BIG");
+      if (!d || !d.mp3) return err("NO MP3 PLAYER");
+      if (!dws) return err("SCREEN OFFLINE");
+      this.send(dws, u8);
+      return;
     }
     if (kind === "HFS1") {                      // ALARM: the uploaded sound
       const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -850,6 +902,25 @@ export class HomeFront extends DurableObject {
       const d = await this.dev(id);
       if (d && !d.pwAsked) { d.pwAsked = true; await this.saveDev(d); this.toCtl(id, { t: "dev", dev: await this.devInfo(id) }); }
       return;
+    }
+    if (m.t === "mp3") {                        // MP3: play / list / delete on the screen (its answer comes back as mp3r)
+      const r = int(m.r, 0, 2 ** 31, 0), act = pick(m.a, MP3_ACTS, ""), now = Date.now();
+      const no = (e) => this.send(ws, { t: "mp3r", r, j: null, e });
+      const d = await this.dev(id), dws = this.devSock(id);
+      if (!act) return no("what?");
+      if (!d || !d.mp3) return no("this screen has no MP3 player");
+      if (!dws) return no("screen offline");
+      let mine = 0;
+      for (const [k, q] of this.reqs) { if (now - q.at > REQ_MS) this.reqs.delete(k); else if (q.ws === ws) mine++; }
+      if (mine >= REQ_OPEN) return no("busy");
+      const n = ++this.reqN;
+      this.reqs.set(n, { ws, r, id, at: now, kind: "mp3" });
+      const out = { t: "mp3", r: n, a: act };
+      if (act === "list") { out.o = int(m.o, 0, 100000, 0); out.n = int(m.n, 1, 60, 40); }
+      if (act === "play") { if (m.p) out.p = str(m.p, 300); else out.i = int(m.i, 0, 100000, 0); }
+      if (act === "seek") out.f = Math.max(0, Math.min(1, Number(m.f) || 0));
+      if (act === "del") out.p = str(m.p, 300);
+      return this.send(dws, out);
     }
     if (m.t === "alarm") {                      // ALARM: STOP / SNOOZE from a phone, or TEST alarm i on the screen
       const act = pick(m.a, ["stop", "snooze", "test"], "");

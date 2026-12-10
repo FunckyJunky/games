@@ -13,6 +13,9 @@
 #include "certs.h"
 #include "hf.h"
 #include "alarm.h"
+#if HF_RLCD
+#include "src/mp3/hfmp3.h"
+#endif
 extern "C" {
 #if HF_C6
 #include "esp32c6/rom/tjpgd.h"     // the JPEG decoder in the chip's ROM
@@ -84,7 +87,7 @@ static uint8_t* loadFile(const char* path, size_t& n) {
   return d;
 }
 
-static const char* const APPS[] = { "", "comm", "clock", "eta", "fox" };
+static const char* const APPS[] = { "", "comm", "clock", "eta", "fox", "mp3" };
 static const char* const MODES[] = { "text", "video", "both", "photo", "chat" };
 static const char* const ANIMS[] = { "static", "scroll", "rise", "type", "blink", "wave", "glitch", "pulse" };
 static uint8_t pickIdx(const char* v, const char* const* list, int n) { for (int i = 0; i < n; i++) if (v && !strcmp(v, list[i])) return i; return 0; }
@@ -96,7 +99,7 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   JsonObjectConst s = doc["state"];
   if (s.isNull()) return false;
   o.rev = s["rev"] | 0;
-  o.app = pickIdx(s["app"] | "", APPS, 5);
+  o.app = pickIdx(s["app"] | "", APPS, 6);
   o.screen = (s["screen"] | 1) != 0;
   o.bright = constrain((int)(s["bright"] | 80), 5, 100);
   o.scan = (s["scan"] | 0) != 0;
@@ -162,6 +165,12 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   o.clock.alSleep = (k["alsleep"] | 1) != 0;
   o.clock.alGoal = constrain((int)(k["algoal"] | 16), 8, 24);
   strlcpy(o.clock.snd, k["snd"] | "", sizeof(o.clock.snd));
+  JsonObjectConst m3 = s["mp3"];                  // MP3 (RLCD): view, volume, shuffle, repeat, paper
+  o.mp3.view = constrain((int)(m3["view"] | 0), 0, 4);
+  o.mp3.vol = constrain((int)(m3["vol"] | 60), 0, 100);
+  o.mp3.shuf = (m3["shuf"] | 0) != 0;
+  o.mp3.rep = constrain((int)(m3["rep"] | 0), 0, 2);
+  o.mp3.paper = (m3["paper"] | 0) != 0;
   JsonObjectConst e = s["eta"];
   o.eta.from = e["from"] | 0;
   o.eta.to = e["to"] | 0;
@@ -575,6 +584,9 @@ static void sendHi() {
   d["tb"] = G.text ? G.st.tb : ""; d["rev"] = G.st.rev;
   d["spk"] = alarmHasSpeaker() ? 1 : 0;          // a speaker: error.blue sends the alarm's sound (HFS1)
   d["sb"] = alarmSoundTag();
+#if HF_RLCD
+  d["mp3"] = 1;                                  // the MP3 app: songs on its SD card, uploaded and managed from a phone
+#endif
 #if HF_C6
   d["pb"] = G.pfN && photoFull ? G.st.pb : "";
 #else
@@ -751,6 +763,13 @@ static void handleMessage() {
       }
       return;
     }
+#if HF_RLCD
+    if (msgLen < 1400 && !memcmp(msg, "{\"t\":\"mp3\"", 11)) {   // MP3: a phone plays / lists / deletes songs
+      String r;
+      if (mp3Command(msg, msgLen, r)) wsText(r);
+      return;
+    }
+#endif
     if (msgLen < 64 && memmem(msg, msgLen, "\"alarm\"", 7)) {   // {"t":"alarm","a":"stop"|"snooze"|"test","i":n}: from a phone
       JsonDocument doc;
       if (!deserializeJson(doc, (const char*)msg, msgLen)) alarmRemote(doc["a"] | "", doc["i"] | -1);
@@ -765,6 +784,13 @@ static void handleMessage() {
     return;
   }
   if (msgOp != 2 || msgLen < 12) return;
+#if HF_RLCD
+  if (!memcmp(msg, "HFM1", 4)) {                 // MP3: a piece of a song from a phone, onto the SD card
+    char r[160];
+    if (mp3Upload(msg, msgLen, r, sizeof(r))) wsText(r);
+    return;
+  }
+#endif
   if (!memcmp(msg, "HFS1", 4)) {                 // the alarm's sound: kept until the state names it
     free(pendingSound); pendingSound = nullptr;
     if (alarmHasSpeaker()) {
@@ -1010,6 +1036,9 @@ void linkStep() {
   if (!tls.connected()) { Serial.println("LINK: closed"); linkDrop(); nextTry = millis() + 1000; return; }
   if (G.chatOutN) chatSend();
   { char ab[160]; if (alarmEvent(ab, sizeof(ab))) wsText(ab); }   // the alarm rang / snoozed / stopped
+#if HF_RLCD
+  { String m; if (mp3NowMsg(m)) wsText(m); }     // MP3: what plays (the phones show it)
+#endif
   if (G.modeReq[0]) {                            // a side button: CHAT, or back to the photo / text ({"t":"mode"})
     char b[40];
     xSemaphoreTake(G.lock, portMAX_DELAY);

@@ -33,6 +33,17 @@
 #endif
 #if HF_RLCD
 #include "battery.h"
+#include "src/mp3/hfmp3.h"
+#include "mbedtls/platform.h"
+// TLS (the link to error.blue) takes its big buffers from PSRAM: the internal memory is for the speaker,
+// the SD card and WiFi (with the MP3 player on it there was too little left for the connection: OFFLINE)
+static void* tlsCalloc(size_t n, size_t sz) {
+  void* p = n * sz >= 1024 ? heap_caps_calloc(n, sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : nullptr;
+  if (!p) p = heap_caps_calloc(n, sz, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!p) p = heap_caps_calloc(n, sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p;
+}
+static void tlsFree(void* p) { heap_caps_free(p); }
 #endif
 
 static ScreenInfo info;
@@ -100,6 +111,16 @@ static bool alarmButtons(uint32_t now) {
   return mine;
 }
 
+#if HF_RLCD
+// the MP3 app on the screen: BOOT = play / pause, KEY = next song (hold BOOT 3 s = WiFi setup, as always)
+static bool mp3Shown() {
+  xSemaphoreTake(G.lock, portMAX_DELAY);
+  bool on = G.haveState && G.st.app == APP_MP3 && G.st.screen;
+  xSemaphoreGive(G.lock);
+  return on;
+}
+#endif
+
 static void button(uint32_t now) {
   if (alarmButtons(now)) return;
   static uint32_t downAt = 0;
@@ -115,6 +136,9 @@ static void button(uint32_t now) {
     if (!held && now - downAt > 30) sideButton(bootIsLeft(), now);   // BOOT: one of the two side buttons
 #else
     if (!held && now - downAt > 30) {            // the one button: CHAT when a message waits, back from the chat, else info
+#if HF_RLCD
+      if (mp3Shown() && !G.chatUnread) { mp3Button(false); downAt = 0; return; }
+#endif
       if (G.chatShown) sideButton(false, now);
       else if (G.chatUnread) sideButton(true, now);
       else infoUntil = infoUntil > now ? 0 : now + 6000;
@@ -130,7 +154,7 @@ static void button(uint32_t now) {
   static uint32_t keyAt = 0;
   bool key = digitalRead(PIN_KEY) == LOW;
   if (key && !keyAt) keyAt = now;
-  if (!key && keyAt) { if (now - keyAt > 30) sideButton(!G.chatShown, now); keyAt = 0; }
+  if (!key && keyAt) { if (now - keyAt > 30) { if (mp3Shown()) mp3Button(true); else sideButton(!G.chatShown, now); } keyAt = 0; }
 #endif
 }
 
@@ -290,6 +314,7 @@ void setup() {
 #if HF_RLCD
   pinMode(PIN_KEY, INPUT_PULLUP);
   battery::begin(4);
+  mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree);
 #endif
   G.lock = xSemaphoreCreateMutex();
   uint8_t mac[6];
@@ -321,6 +346,11 @@ void setup() {
   G.imu = motionBegin();
   scrBegin();
   alarmBegin();
+#if HF_RLCD
+  mp3Begin();                                    // the speaker (the alarm's too), the SD card
+  Serial.printf("MEM: internal free %u, biggest %u; PSRAM free %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+#endif
   lcdBacklight(80);
   if (!LittleFS.begin(true)) Serial.println("FS: no flash file system");
 #endif
@@ -420,6 +450,9 @@ void loop() {
     if (aknown) localtime_r(&atv.tv_sec, &atm);
     alarmTick(st.clock, aknown ? &atm : nullptr, av);
   }
+#if HF_RLCD
+  if (G.haveState) mp3Apply(st.mp3);             // MP3: volume, shuffle, repeat (it plays on whatever is shown)
+#endif
   scrEffects = !G.haveState || st.fx;
   bool setupScreen = G.apOn && (!G.everStaUp ? (!appOn || G.apClients > 0 || now - G.apSince < 60000)
                                              : (G.apClients > 0 || (setupForcedAt && now - setupForcedAt < 300000)));
@@ -450,6 +483,17 @@ void loop() {
     if ((now / 400) % 2 == 0) lr = 80;             // (S3: the LED blinks red)
   }
   else if (appOn && !st.screen) { memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0; }
+  else if (appOn && st.app == APP_MP3) {
+#if HF_RLCD
+    static uint32_t mp3At = 0;
+    float dt = mp3At ? (now - mp3At) / 1000.0f : 0.03f;
+    mp3At = now;
+    mp3Draw(st.mp3, st.clock, tNow, dt);
+#else
+    scrNoMp3();
+#endif
+    bl = st.bright;
+  }
   else if (appOn && st.app == APP_CLOCK && st.clock.motion && moveAsleep(st.rev, st.clock.msens, st.clock.mtime, now, false)) { memset(FB, IX_BLACK, LCD_W * LCD_H); bl = 0; }
   else if (appOn && st.app == APP_CLOCK) {
     struct timeval tv; gettimeofday(&tv, nullptr);
@@ -558,7 +602,7 @@ void loop() {
   }
   if (infoUntil > now) { scrInfoBox(info, HF_C6 ? "HOLD:SETUP 2 TAPS:TURN" : "HOLD BUTTON 3 S = WIFI SETUP"); if (bl == 0) bl = 60; }
 #if HF_RLCD
-  scrBattery(bl > 0);
+  scrBattery(bl > 0 && !(G.haveState && G.st.app == APP_MP3 && G.st.screen));   // (the MP3 views show it themselves)
 #endif
   scrFlush(scan, plane);
   G.pushing = nullptr;

@@ -21,6 +21,7 @@ struct HfState {                   // the web app's state, as error.blue sends i
   ClockSet clock;
   EtaSet eta;
   FoxSet fox;
+  Mp3Set mp3;
   char ptz[64] = "";               // the clock's time zone, POSIX style (STD-1DST-2,M3.5.0/2,M10.5.0/3)
 };
 

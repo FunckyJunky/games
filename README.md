@@ -1335,6 +1335,21 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   SNOOZE ({t:"alarm", a} to the board) and TEST rings one for 20 s. The clock shows the next alarm under the date and,
   from goal + 3 h before it, SLEEP 7H50 and a dot per half hour of the goal (lit = still to sleep) in 90-minute
   groups (alarmView / drawClock in render.js = alarmTick / scrClock in the firmware).
+- **MP3** (web app, firmware 1.21, only boards whose hi says mp3:1: the RLCD with a TF card): MP3.EXE's player and five
+  views inside Home Front (esp32/HomeFront/src/mp3: player, views, gfx copied from esp32/RlcdMp3, built only with HF_RLCD;
+  hfmp3.cpp joins them to Home Front, the 1-bit picture goes into FB as IX_WHITE / IX_BLACK, PAPER the other way round).
+  state.mp3 = {view 0 DOT MATRIX .. 4 TURNTABLE, vol, shuf, rep 0 all / 1 one / 2 off, paper}. The songs go by requests:
+  phone {t:"mp3", r, a: list (o, n <= 60) | play (i 1.. or p path) | toggle | pause | resume | next | prev | seek (f 0-1) |
+  del (p) | rescan | now} -> server (new r, kept in reqs) -> board -> {t:"mp3r", r, j: {ok, now, and for list: o, total,
+  songs [[path, KB]], lc, c, tt / fr MB}} -> only the asking phone. The board also sends {t:"mp3now", j: {i, n, ti, ar,
+  al, el, du, pl, pa, v, c, lc (list changes), tt, fr, kb, p}} when something changes and every 5 s while playing (kept
+  as devInfo mp3now; a new lc makes the phones read the list again). Uploads: the phone sends "HFM1" u32 id, u32 offset,
+  u32 total, u8 name length, name (plain letters, .mp3), up to 160 KB of the file; error.blue passes it to the board,
+  which writes /MUSIC/<name>.part on the card and answers {t:"mp3up", u, o, d, e}; the phone sends the next piece after
+  each answer, and the last one renames it (a song with the same name is replaced). The speaker is shared: the player's
+  speaker task asks alarmFill() first, so an alarm rings over the music. On the board BOOT = play / pause, KEY = next.
+  The RLCD's TLS buffers are in PSRAM from 1.21 (mbedtls_platform_set_calloc_free), so the speaker and the card leave
+  room for the connection.
 - **FOX** (web app, firmware 1.11): a low-poly 3D fox in a box, DOS green on black. public/thuisfront/dev/fox.js has the
   shape (lofts of rings; tools/hf-foxmesh.mjs writes the same tables to esp32/HomeFront/fox_mesh.h), what it does
   (foxStep: tilt = slide / hold on, turning the box turns it, a knock = jump, shaking / spinning = dizzy, upside down =

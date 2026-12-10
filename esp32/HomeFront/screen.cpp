@@ -896,6 +896,13 @@ void scrInfoBox(const ScreenInfo& in, const char* extra) {   // 268x128 in the m
 #endif
   scrText(extra, x + 8, yy + 4, 1, IX_U + 7);
 }
+void scrNoMp3() {
+  memset(FB, IX_U, W * H);
+  bars("HOME FRONT", "MP3");
+  scrCenter("MP3", H / 2 - 30, 3, IX_U + 15);
+  scrCenter("ONLY ON THE 4.2\" RLCD BOARD", H / 2 + 6, 1, IX_U + 11);
+  scrCenter("(SD CARD + SPEAKER)", H / 2 + 20, 1, IX_U + 8);
+}
 void scrBanner(const char* s) {
   scrFill(0, H - 12, W, 12, IX_U + 12);
   scrText(s, 4, H - 10, 1, IX_U + 0);

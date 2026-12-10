@@ -4,8 +4,7 @@
 #include "mem.h"
 
 #if HF_RLCD
-#include "src/ExternLib/codec_board/codec_board.h"
-#include "src/ExternLib/codec_board/codec_init.h"
+#include "src/mp3/player.h"                 // the speaker is the MP3 player's: it asks alarmFill() first
 #endif
 
 static portMUX_TYPE amux = portMUX_INITIALIZER_UNLOCKED;
@@ -47,7 +46,6 @@ static char sndTag[20] = "";
 const char* alarmSoundTag() { return sndTag; }
 
 #if HF_RLCD
-static esp_codec_dev_handle_t out = nullptr;
 static volatile int playSnd = -1;            // -1 = quiet
 static volatile uint8_t playVol = 70, playFade = 30;
 static SemaphoreHandle_t sndLock = nullptr;
@@ -147,44 +145,39 @@ static float synth(int s, uint32_t n) {
 }
 static int32_t gainOf(int v) { return v <= 0 ? 0 : (int32_t)(32768.0f * powf(10.0f, (-30.0f + 0.3f * v) / 20.0f)); }
 
-static void soundTask(void*) {
-  static int16_t lr[2 * 256];
-  bool was = false;
-  uint32_t n = 0;
-  Adpcm ad;
-  for (;;) {
-    int s = playSnd;
-    if (s < 0) {
-      if (was) {                                   // a moment of quiet, then the amplifier mutes
-        memset(lr, 0, sizeof(lr));
-        for (int i = 0; i < 4; i++) esp_codec_dev_write(out, lr, sizeof(lr));
-        esp_codec_dev_set_out_mute(out, true);
-        was = false;
-      }
-      vTaskDelay(pdMS_TO_TICKS(30));
-      continue;
-    }
-    xSemaphoreTake(sndLock, portMAX_DELAY);
-    const bool custom = s == 9 && sndOk();
-    if (!was) { esp_codec_dev_set_out_mute(out, false); n = 0; if (custom) adpcmStart(ad); was = true; }
-    const int32_t g0 = gainOf(playVol);
+// the speaker task (src/mp3/player.cpp) asks for each block: true = the alarm sounds, lr filled (stereo, `rate` Hz)
+bool alarmFill(int16_t* lr, int frames, int rate) {
+  static bool was = false;
+  static uint32_t n = 0;                         // samples (at 16 kHz) since it started
+  static double pos = 0;                         // where in the 16 kHz sound we are
+  static int16_t a0 = 0, a1 = 0;
+  static Adpcm ad;
+  int s = playSnd;
+  if (s < 0) { was = false; return false; }
+  xSemaphoreTake(sndLock, portMAX_DELAY);
+  const bool custom = s == 9 && sndOk();
+  if (!was) { n = 0; pos = 0; if (custom) { adpcmStart(ad); a0 = a1 = adpcmNext(ad); } was = true; }
+  const int32_t g0 = gainOf(playVol);
+  const double step = 16000.0 / rate;
+  for (int i = 0; i < frames; i++) {
+    // 16 kHz samples, played at the speaker's rate (straight lines between them)
+    pos += step;
+    while (pos >= 1.0) { pos -= 1.0; a0 = a1; a1 = custom ? adpcmNext(ad) : (int16_t)(synth(s == 9 ? 0 : s, n) * 26000); n++; }
+    int32_t v = a0 + (int32_t)((a1 - a0) * pos);
     const float fade = playFade ? fminf(1.0f, n / (playFade * 16000.0f)) : 1.0f;
     const int32_t g = (int32_t)(g0 * (0.03f + 0.97f * fade * fade));
-    for (int i = 0; i < 256; i++, n++) {
-      int32_t v = custom ? adpcmNext(ad) : (int32_t)(synth(s == 9 ? 0 : s, n) * 26000);
-      v = (v * g) >> 15;
-      v = constrain(v, -32768, 32767);
-      lr[2 * i] = lr[2 * i + 1] = (int16_t)v;
-    }
-    xSemaphoreGive(sndLock);
-    esp_codec_dev_write(out, lr, sizeof(lr));    // (blocks for the 16 ms it takes to play)
+    v = (v * g) >> 15;
+    v = constrain(v, -32768, 32767);
+    lr[2 * i] = lr[2 * i + 1] = (int16_t)v;
   }
+  xSemaphoreGive(sndLock);
+  return true;
 }
 #endif
 
 bool alarmHasSpeaker() {
 #if HF_RLCD
-  return out != nullptr;
+  return player::speakerOk();
 #else
   return false;
 #endif
@@ -205,23 +198,7 @@ void alarmSetSound(uint8_t* d, size_t n, const char* tag) {
 
 void alarmBegin() {
 #if HF_RLCD
-  sndLock = xSemaphoreCreateMutex();
-  // as RADIO.EXE / VOYAGE.EXE: Waveshare's codec_board, only the speaker opened (16 kHz, 2 channels)
-  set_codec_board_type("S3_RLCD_4_2");
-  codec_init_cfg_t cfg = {};
-  cfg.in_mode = CODEC_I2S_MODE_TDM;
-  cfg.out_mode = CODEC_I2S_MODE_TDM;
-  cfg.in_use_tdm = false;
-  cfg.reuse_dev = false;
-  if (init_codec(&cfg) == 0) {
-    out = get_playback_handle();
-    esp_codec_dev_sample_info_t fs = {};
-    fs.sample_rate = 16000; fs.channel = 2; fs.bits_per_sample = 16;
-    if (!out || esp_codec_dev_open(out, &fs) != ESP_CODEC_DEV_OK) out = nullptr;
-    else { esp_codec_dev_set_out_vol(out, 100); esp_codec_dev_set_out_mute(out, true); }
-  }
-  Serial.printf("ALARM: speaker %s\n", out ? "ready" : "not there");
-  if (out) xTaskCreatePinnedToCore(soundTask, "alarm", 4096, nullptr, 3, nullptr, 1);
+  sndLock = xSemaphoreCreateMutex();             // (the speaker itself is opened by the MP3 player: player::begin)
 #endif
 }
 

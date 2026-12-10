@@ -30,6 +30,10 @@ BOOT button: press = info (name, id, WiFi, IP, version), hold 3 s = open the set
 ALARM (firmware 1.19, alarm.cpp): the clock's alarms from the phone ring over whatever is on the screen. While one rings:
 BOOT = snooze, hold BOOT 1.5 s = stop (RLCD: KEY = stop; C6: tap = snooze, hold = stop). The RLCD board plays the sound
 on its speaker (built-in sounds, or your own song sent from the phone as HFS1); the others flash.
+MP3 (firmware 1.21, RLCD only, src/mp3/ + hfmp3.cpp): MP3.EXE's player and its five views (cassette, tape deck,
+turntable, DOS, dot matrix) as a Home Front web app. The phone uploads songs into /MUSIC on the TF card ("HFM1" pieces,
+answered with {t:"mp3up"}), lists, plays, seeks and deletes them ({t:"mp3"} -> {t:"mp3r"}), and sees what plays
+({t:"mp3now"}). BOOT = play / pause, KEY = next song. It resumes the last song (paused) after a restart.
 LED: blue breathing = setup WiFi is on, green blink = new text.
 
 ## Putting it on the board
@@ -95,6 +99,10 @@ LED: blue breathing = setup WiFi is on, green blink = new text.
   photos and video use the whole range. No backlight: SCREEN OFF = black. No scanlines. ST7305 over SPI at 20 MHz.
 - **Buttons:** KEY (GPIO 18) = COMM CHAT, and from the chat back to the photo or text. BOOT = what it does on the S3
   (info; hold 3 s = setup WiFi). No RGB LED, no motion sensor.
+- **Memory:** the picture (FB, 120 KB) and the TLS buffers are in PSRAM (1.20, 1.21): with the speaker (I2S + codec),
+  the SD card and the MP3 tasks in internal memory there was too little left for the TLS connection and the screen
+  stayed OFFLINE. The serial log says `MEM: internal free ..., biggest ...` at start and the same on a TLS failure.
+- **TF card:** SDMMC 1-bit (CLK 38, CMD 21, D0 39), FAT32; songs in any folder, uploads go to /MUSIC.
 
 ## Files
 
@@ -114,4 +122,7 @@ link.cpp        the WebSocket to error.blue, state, text pictures, video frames,
 hf.h            what the network task and the screen share
 certs.h         root certificates for error.blue (Let's Encrypt, Google Trust Services)
 font8x8.h       8x8 font (public domain)
+alarm.*         the alarms: when they ring, snooze / stop, built-in sounds and your own (fed to the player's speaker)
+src/mp3/        RLCD: MP3.EXE's player, views and drawing (copies from esp32/RlcdMp3, guarded by HF_RLCD); hfmp3.* joins them in
+src/ExternLib/  RLCD: Waveshare's codec_board / esp_codec_dev for the ES8311 speaker
 ```

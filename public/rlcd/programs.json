@@ -62,12 +62,12 @@
     {
       "id": "homefront",
       "name": "HOMEFRONT.EXE",
-      "version": "1.20",
+      "version": "1.21",
       "built": "2026-12-10",
       "box": "homefront",
-      "about": "Makes the board a Home Front screen: from your phone at error.blue/thuisfront send it text, photos, GIFs, video, the CLOCK (with alarms that ring on its speaker, your own song too, and the sleep you have left), ETA, FOX and CHAT, in black and white. KEY = chat and back, BOOT = info, hold BOOT 3 s = WiFi setup; while an alarm rings BOOT = snooze, KEY = stop. After this it updates itself over WiFi.",
+      "about": "Makes the board a Home Front screen: from your phone at error.blue/thuisfront send it text, photos, GIFs, video, the CLOCK (with alarms that ring on its speaker, your own song too, and the sleep you have left), ETA, FOX, CHAT and MP3 (the songs on its TF card: upload, play, search and delete them from the phone; cassette, tape deck, turntable, DOS and dot-matrix views), in black and white. KEY = chat and back, BOOT = info, hold BOOT 3 s = WiFi setup; in MP3 BOOT = play/pause, KEY = next song; while an alarm rings BOOT = snooze, KEY = stop. After this it updates itself over WiFi.",
       "shot": "programs/homefront/screen.gif",
-      "md5": "9da836317d598f52dc660522bf1886c0",
+      "md5": "f9ce1519c2329bd54d064628d7a1f7f4",
       "parts": [
         {
           "path": "programs/homefront/bootloader.bin",
@@ -174,12 +174,12 @@
     {
       "id": "mp3",
       "name": "MP3.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-10",
       "box": "mp3",
       "about": "MP3 player: the songs on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel with a spectrum and the song running past, an ERROR-DOS clock with a spectrum window, a C-90 cassette drawn to scale with its reels turning, a tape deck (VU meters, rolling counter, VFD, piano keys) and a turntable with the record turning and the tone arm in the groove where the song is. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
       "shot": "programs/mp3/screen.gif",
-      "md5": "e1b59bb716b280f6d56a107b4978634d",
+      "md5": "529ed98b1153cde01015c966f4e82ca7",
       "parts": [
         {
           "path": "programs/mp3/bootloader.bin",

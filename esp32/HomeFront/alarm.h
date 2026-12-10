@@ -20,5 +20,7 @@ void alarmRemote(const char* a, int i);
 void alarmSetSound(uint8_t* d, size_t n, const char* tag);
 const char* alarmSoundTag();       // the one it has ("" = none)
 bool alarmHasSpeaker();
+// RLCD: the speaker task asks for each block; true = the alarm sounds and lr (stereo, frames, rate Hz) is filled
+bool alarmFill(int16_t* lr, int frames, int rate);
 // what to tell error.blue: {"t":"alarm",...}; false = nothing new (network task)
 bool alarmEvent(char* json, size_t n);

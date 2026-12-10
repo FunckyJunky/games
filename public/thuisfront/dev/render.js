@@ -582,6 +582,7 @@ export class Screen {
   }
   setText(t) { this.text = t; this.t0 = performance.now(); }
   // ALARM: what the screen says ({ringing, snoozing, ring, lb, at, snoozeSecs}, null = quiet) and the hint it shows
+  setMp3(n) { this.mp3 = n || null; this.mp3At = performance.now(); }   // MP3: the screen's {t:"mp3now"}
   setAlarm(r, hint) { this.alarmRing = r; this.alarmHint = hint || 'BUTTON: SNOOZE  HOLD: STOP'; this.alarmAt = performance.now(); }
   setFrame(f) { this.frame = f; this.frameAt = performance.now(); }
   // movement from this device's own sensor (g from its slow average); -1 never comes: no events = no sensor
@@ -673,6 +674,11 @@ export class Screen {
       drawClock(fb, this.timeNow ? this.timeNow() : clockNow(k.tz), k, fx, ring);
       this.setLut(T, textRamp(k.pal || 0, k.bg ? 1 : 0, 1));
       scan = fx && !!s.scan;
+    }
+    else if (s.app === 'mp3') {
+      const n = this.mp3 || {}, el = (n.el || 0) + (n.pl && !n.pa ? (now - (this.mp3At || now)) / 1000 : 0);
+      drawMp3(fb, n, s.mp3, Math.min(n.du || 0, el), now / 1000, fx);
+      this.setLut(T, textRamp(0, 0, 1));
     }
     else drawIdle(fb, fx ? now / 1000 : STILL_T, this.info);
     this.chatShown = !!(s && s.screen && s.app === 'comm' && (s.comm || {}).mode === 'chat' && this.phase === 'run');
@@ -1185,6 +1191,81 @@ export function drawHouse(fb, t, cx, cy, f, c) {
   }
 }
 // 320 wide: the house on the left, the words next to it; narrower: the house above the words, all in the middle
+// MP3 (the RLCD board): what plays, in the screen's own style. A sketch of its five views for the phone's preview:
+// the board draws them itself (dot-matrix clock, DOS, a cassette, a tape deck, a turntable) from its SD card.
+// n = the screen's {t:"mp3now"} (ti, ar, al, el, du, pl, pa, i, n, v, c), m = state.mp3, el = elapsed now
+export const MP3_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE'];
+const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function ring(fb, cx, cy, r, c) { for (let a = 0; a < 360; a += 2) { const q = (a * Math.PI) / 180; fill(fb, Math.round(cx + Math.cos(q) * r), Math.round(cy + Math.sin(q) * r), 1, 1, c); } }
+function discFill(fb, cx, cy, r, c) { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); fill(fb, cx - w, cy + y, 2 * w + 1, 1, c); } }
+function fitText(fb, str, y, k, c, t, fx) {
+  str = String(str || '');
+  const max = Math.floor((W - 16) / (8 * k)), a = Array.from(str);
+  if (a.length <= max) { center8(fb, str, y, k, c); return; }
+  const loop = a.concat(Array.from('   *   ')), off = fx ? Math.floor(t * 4) % loop.length : 0;
+  text8(fb, loop.concat(loop).slice(off, off + max).join(''), 8, y, k, c);
+}
+export function drawMp3(fb, n, m, el, t, fx) {
+  n = n || {}; m = m || {};
+  const ink = m.paper ? BLACK : WHITE, bg = m.paper ? WHITE : BLACK, view = Math.min(4, Math.max(0, m.view | 0));
+  const k = W >= 380 ? 2 : 1;
+  fb.fill(bg);
+  fill(fb, 0, 0, W, 10 * k, ink);
+  text8(fb, ' MP3.EXE', 0, k, k, bg);
+  text8(fb, MP3_VIEWS[view] + ' ', W - textw(MP3_VIEWS[view] + ' ', k), k, k, bg);
+  const has = !!(n.ti || n.du);
+  if (!has) {
+    center8(fb, n.c ? String(n.c).toUpperCase() : 'NO SONG YET', (H / 2 - 4 * k) | 0, k, ink);
+    center8(fb, 'PRESS PLAY OR UPLOAD SONGS', (H / 2 + 10 * k) | 0, 1, ink);
+    return;
+  }
+  const playing = !!n.pl && !n.pa, spin = fx && playing ? t : 0;
+  let y = 14 * k;
+  fitText(fb, (n.ti || '').toUpperCase(), y, k + 1, ink, t, fx); y += 8 * (k + 1) + 4 * k;
+  fitText(fb, (n.ar || '').toUpperCase(), y, k, ink, t, fx); y += 10 * k;
+  if (n.al) { fitText(fb, (n.al || '').toUpperCase(), y, 1, ink, t, fx); }
+  y += 12 * k;
+  const top = y, bot = H - 30 * k, mid = (top + bot) / 2, hgt = bot - top;
+  if (view === 2 || view === 3) {                // a cassette: two reels turning, tape going from one to the other
+    const cw = Math.min(W - 40, hgt * 1.6), cx = W / 2, x0 = cx - cw / 2;
+    fill(fb, x0, top, cw, hgt, ink); fill(fb, x0 + 3, top + 3, cw - 6, hgt - 6, bg);
+    const f = n.du ? Math.min(1, el / n.du) : 0, R = hgt * 0.36, rl = 0.3 + 0.7 * (1 - f), rr = 0.3 + 0.7 * f;
+    for (const [rx, amt, dir] of [[cx - cw * 0.24, rl, 1], [cx + cw * 0.24, rr, 1]]) {
+      discFill(fb, rx, mid, Math.round(R * amt), ink);
+      discFill(fb, rx, mid, Math.round(R * 0.3), bg);
+      ring(fb, rx, mid, Math.round(R * 0.3), ink);
+      for (let s = 0; s < 6; s++) {             // the hub's teeth turn
+        const a = dir * spin * 3 + (s * Math.PI) / 3;
+        line(fb, rx + Math.cos(a) * R * 0.1, mid + Math.sin(a) * R * 0.1, rx + Math.cos(a) * R * 0.28, mid + Math.sin(a) * R * 0.28, ink);
+      }
+    }
+    if (view === 3) { const c = mmss(el).padStart(5, '0'); center8(fb, c, top + 6, k, ink); }
+  } else if (view === 4) {                       // a record: grooves, a label, a line turning
+    const R = hgt / 2 - 2, cx = W / 2;
+    discFill(fb, cx, mid, R, ink);
+    for (let g = R - 4; g > R * 0.4; g -= 5) ring(fb, cx, mid, g, bg);
+    discFill(fb, cx, mid, Math.round(R * 0.32), bg);
+    const a = spin * 3.5;
+    line(fb, cx + Math.cos(a) * R * 0.08, mid + Math.sin(a) * R * 0.08, cx + Math.cos(a) * R * 0.3, mid + Math.sin(a) * R * 0.3, ink);
+    discFill(fb, cx, mid, 2, ink);
+    line(fb, cx + R + 14, top, cx + R * 0.55, mid + R * 0.5, ink);   // the arm
+  } else {                                       // DOT MATRIX / DOS: bars moving with the music
+    const N = 24, bw = Math.floor((W - 40) / N), x0 = (W - N * bw) / 2;
+    for (let i = 0; i < N; i++) {
+      const v = playing ? 0.25 + 0.75 * Math.abs(Math.sin(t * (2 + (i % 5)) + i * 1.7) * Math.sin(t * 1.3 + i)) : 0.06;
+      const h = Math.max(2, Math.round(v * hgt));
+      if (view === 0) for (let yy = bot - 4; yy > bot - h; yy -= 5) fill(fb, x0 + i * bw + 1, yy, bw - 2, 3, ink);
+      else fill(fb, x0 + i * bw + 1, bot - h, bw - 2, h, ink);
+    }
+  }
+  const py = H - 24 * k, f = n.du ? Math.min(1, el / n.du) : 0;
+  fill(fb, 8, py, W - 16, 6 * k, ink); fill(fb, 9, py + 1, W - 18, 6 * k - 2, bg); fill(fb, 9, py + 1, Math.round((W - 18) * f), 6 * k - 2, ink);
+  const st = (playing ? '> ' : n.pa ? '|| ' : '[] ') + mmss(el) + ' / ' + mmss(n.du);
+  text8(fb, st, 8, py + 8 * k, k, ink);
+  const r = (n.i ? n.i + '/' + n.n : '') + (n.v != null ? '  VOL ' + n.v : '');
+  text8(fb, r, W - 8 - textw(r, 1), py + 8 * k + (k - 1) * 4, 1, ink);
+}
+
 export function drawIdle(fb, t, info) {
   fb.fill(U);
   bars(fb, 'HOME FRONT', info.name || info.id || '');

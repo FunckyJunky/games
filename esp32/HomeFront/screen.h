@@ -23,7 +23,9 @@ struct TextPic {                 // HFT1, unpacked: one byte per pixel (level 0-
 TextPic* textDecode(const uint8_t* d, size_t len);   // nullptr if broken (C6: in media_c6.cpp)
 void textFree(TextPic* t);
 
-enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX };
+enum App : uint8_t { APP_NONE, APP_COMM, APP_CLOCK, APP_ETA, APP_FOX, APP_MP3 };
+// MP3 (RLCD board): view 0-4 (DOT MATRIX, DOS, CASSETTE, TAPE DECK, TURNTABLE), volume, shuffle, repeat 0 all / 1 one / 2 off, paper
+struct Mp3Set { uint8_t view = 0, vol = 60, shuf = 0, rep = 0, paper = 0; };
 // FOX: colour; ax/sg = which sensor axis (0 x, 1 y, 2 z) and sign gives the screen's right, up and out (SET UP on the phone)
 struct FoxSet { uint8_t pal = 0; int8_t ax[3] = { 0, 1, 2 }, sg[3] = { 1, 1, 1 }; bool hasZero = false; float zero[6] = { 0, 1, 0, 0, 0, 0 }; };   // zero: CENTRE (up xyz, resting gyro xyz)
 // ALARM (the clock's alarms, as clock.alarms in src/homefront.js): t = minutes after midnight, days = bits 0 (Sunday) .. 6,
@@ -112,6 +114,7 @@ void scrSetup(float t, const ScreenInfo& in, const char* status);
 void scrJoining(float t, const ScreenInfo& in, const char* ssid, bool lowPower);
 void scrInfoBox(const ScreenInfo& in, const char* extra);
 void scrBanner(const char* s);
+void scrNoMp3();                  // the MP3 app on a board without an SD card and speaker
 void scrOfflineDot(uint32_t nowMs);
 #if HF_RLCD
 void scrBattery(bool show);     // the battery: in the bar if bars() drew one this frame, else (show) in the corner

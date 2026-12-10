@@ -100,6 +100,18 @@
   #dots i { width: 8px; height: 8px; background: var(--dim); }
   #dots i.on { background: var(--fg); box-shadow: 0 0 6px var(--glow); }
   .panel { border: 2px solid var(--dim); padding: 8px 10px; margin-top: 10px; }
+  #mNow .ti { font-size: 26px; line-height: 1.1; word-break: break-word; }
+  #mNow input[type=range] { width: 100%; margin: 8px 0 2px; }
+  .mrow { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--dim); padding: 4px 0; min-height: 44px; }
+  .mrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mrow .nm small { color: var(--dim); text-shadow: none; }
+  .mrow.now { color: #fff; }
+  .mrow.now .nm::before { content: '> '; }
+  .mrow .btn { min-height: 36px; padding: 0 10px; flex: none; }
+  .mq { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+  .mq .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mq .bar { width: 90px; height: 12px; border: 2px solid var(--dim); flex: none; position: relative; }
+  .mq .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fg); }
   .app { display: flex; gap: 12px; align-items: center; border: 2px solid var(--fg); padding: 8px; box-shadow: 0 0 6px var(--glow), inset 0 0 6px var(--glow); margin: 6px 0; }
   .app canvas { width: 88px; height: 56px; flex: none; image-rendering: pixelated; border: 1px solid var(--dim); }
   .app .d { flex: 1; min-width: 0; }
@@ -315,6 +327,31 @@
       <p class="dimt small">The screen keeps the time itself (from the internet), also when this page is closed.</p>
     </div>
 
+    <div class="sec" id="pMp3" hidden>
+      <div class="h">NOW PLAYING <span id="mLive" class="small"></span></div>
+      <div class="panel" id="mNow">
+        <div class="ti" id="mTi">-</div>
+        <div class="small" id="mAr"></div>
+        <input type="range" id="mSeek" min="0" max="1000" step="1" value="0">
+        <div class="row small" style="margin:0"><span id="mEl">0:00</span><span style="flex:1"></span><span id="mDu">0:00</span></div>
+      </div>
+      <div class="row"><button class="btn" id="mPrev">|&lt;&lt;</button><button class="btn big" id="mPlay">PLAY</button><button class="btn" id="mNext">&gt;&gt;|</button></div>
+      <div class="slider"><label>VOLUME</label><input type="range" id="mVol" min="0" max="100" step="1"><output id="mVolO"></output></div>
+      <div class="h">ON THE SCREEN</div><div class="chips" id="mViews"></div>
+      <div class="chips" id="mPapers"></div>
+      <div class="h">ORDER</div><div class="chips" id="mShufs"></div><div class="chips" id="mReps"></div>
+      <div class="h">ADD SONGS <span id="mCard" class="small"></span></div>
+      <div class="row"><button class="btn big" id="mPick">+ UPLOAD MP3S FROM THIS PHONE</button><button class="btn red" id="mStop" hidden>STOP UPLOADING</button></div>
+      <input type="file" id="mFile" accept=".mp3,audio/mpeg,audio/mp3" multiple hidden>
+      <div id="mQueue"></div>
+      <p class="dimt small">They go over WiFi into the MUSIC folder on the screen's SD card (about 1 MB every few seconds; keep this page open until they're done). A song with the same name is replaced. Or put the card in a computer: any folder works.</p>
+      <div class="h">ON THE CARD <span id="mCount" class="small"></span></div>
+      <input type="text" id="mFind" placeholder="SEARCH" autocomplete="off" style="text-transform:uppercase">
+      <div id="mList"></div>
+      <div class="row"><button class="btn" id="mMore" hidden>SHOW MORE</button><button class="btn" id="mRescan">READ THE CARD AGAIN</button></div>
+      <p class="dimt small">On the screen: BOOT = play / pause, KEY = next song. The preview above is a sketch; the screen draws its own cassette, tape deck, turntable, DOS and dot-matrix views.</p>
+    </div>
+
     <div class="sec">
       <div class="h">SCREEN</div>
       <div class="row"><button class="btn big" id="sPower">SCREEN ON</button><button class="btn" id="sFx">EFFECTS: ON</button><button class="btn" id="sScan">SCANLINES</button></div>
@@ -331,7 +368,7 @@
 <script src="/lib/appback.js" defer></script>
 <script src="/lib/online.js" defer></script>
 <script type="module">
-import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES, alarmView, alarmHm, clockNow, ymdAt } from './dev/render.js';
+import { Screen, PALS, NOFILTER, encodeText, encodeFrame, posixTZ, animParse, animBuild, ANIM_FRAMES, ANIM_BYTES, alarmView, alarmHm, clockNow, ymdAt, MP3_VIEWS } from './dev/render.js';
 import { gifParse, gifDecode } from './gif.js';
 import { FONTS, fontOf, makeText } from './text.js';
 // the open screen's size: the picture its board draws (w x h in its dev info, from its specs: 320x172, the C6 AMOLED
@@ -360,6 +397,7 @@ const APPS = [
   { id: 'clock', name: 'CLOCK', what: 'The time, big, in dot-matrix DOS style, with ALARMS (your own song too) and the sleep you have left. Seconds, date, 24 or 12 hours, DOS colours.' },
   { id: 'eta', name: 'ETA', what: "When I'll be there: a countdown to your arrival, a description and a progress bar that fills up." },
   { id: 'fox', name: 'FOX', what: 'A little 3D fox living in the screen. Tilt, turn, knock or shake the screen and it reacts; this phone shows the same fox, live.' },
+  { id: 'mp3', name: 'MP3', what: 'The MP3 player on its SD card and speaker: a cassette, tape deck, turntable, DOS or dot-matrix view. Upload songs from this phone, play, skip, search and delete them here.', only: 'mp3' },
 ];
 // an LED MATRIX (dev.mx) has its own pages too: the ones it serves at home (http://matrix3d.local), here in a frame
 // (matrix/*.html, made by tools/hf-matrixpages.py from its sketch); their requests go to it through this connection
@@ -396,6 +434,9 @@ class Ctl {
       else if (m.t === 'got') this.emit('got', m.s);
       else if (m.t === 'fox') this.emit('fox', m);
       else if (m.t === 'res') this.emit('res', m);
+      else if (m.t === 'mp3r') this.emit('mp3r', m);
+      else if (m.t === 'mp3now') { if (this.dev) this.dev.mp3now = m.j; this.emit('mp3now', m.j); }
+      else if (m.t === 'mp3up') this.emit('mp3up', m);
       else if (m.t === 'cube') this.emit('cube', m);
       else if (m.t === 'err') this.emit('err', m.msg);
       else if (m.t === 'chatlog') { this.chat = Array.isArray(m.list) ? m.list : []; this.emit('chatlog', this.chat); }
@@ -502,6 +543,9 @@ function openCtl(id) {
     ctl.onx('state', (s) => { if (view === 'comm') commState(s); foxWatchSync(); });
     ctl.onx('got', (s) => camGot(s));
     ctl.onx('fox', (m) => foxIn(m));
+    ctl.onx('mp3r', (m) => mp3Answer(m));
+    ctl.onx('mp3now', (j) => mp3NowIn(j));
+    ctl.onx('mp3up', (m) => mp3UpIn(m));
     ctl.onx('photo', (u8) => { if (view === 'comm') photoIn(u8); });
     ctl.onx('err', (m) => toast(m.toUpperCase()));
     ctl.onx('chatlog', (list) => { pv.setChat(list); chatDraw(); });
@@ -550,8 +594,8 @@ function drawPanel() {
     ${!d.locked && !d.pwAsked ? `<div class="panel newpw"><p><b>NEW SCREEN.</b> Give it a password, so only people who know it can see and control it from other phones and browsers.</p>
       <div class="row"><button class="btn big" id="npSet">SET PASSWORD</button><button class="btn" id="npNo">NO PASSWORD</button></div></div>` : ''}
     <div class="h">WEB APPS FOR THIS SCREEN</div>
-    ${APPS.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
-      <div class="row"><button class="btn big" data-send="${a.id}" ${d.online ? '' : 'disabled'}>${d.app === a.id ? 'OPEN ' + a.name + ' &gt;' : 'SEND TO SCREEN &gt;'}</button></div>`).join('')}
+    ${APPS.filter((a) => !a.only || d.mp3 || rlcd).map((a) => `<div class="app"><canvas width="88" height="56" data-icon="${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
+      ${a.only && !d.mp3 ? `<p class="dimt small">NEEDS HOMEFRONT 1.21 ON THE SCREEN (IT UPDATES ITSELF WHEN IT IS ONLINE).</p>` : `<div class="row"><button class="btn big" data-send="${a.id}" ${d.online ? '' : 'disabled'}>${d.app === a.id ? 'OPEN ' + a.name + ' &gt;' : 'SEND TO SCREEN &gt;'}</button></div>`}`).join('')}
     ${d.mx ? `<div class="h">ON THE MATRIX ITSELF</div>
     ${MXPAGES.map((a) => `<div class="app"><canvas width="88" height="56" data-icon="mx-${a.id}"></canvas><div class="d"><div class="n">${a.name}</div><div class="x">${esc(a.what)}</div></div></div>
       <div class="row"><button class="btn big" data-mx="${a.id}" ${d.online ? '' : 'disabled'}>OPEN ${a.name} &gt;</button></div>`).join('')}
@@ -763,6 +807,11 @@ function drawCards(now) {
       s.scr.setState({ app: 'eta', screen: 1, scan: 1, eta: { from: 1e9, to: 1e9 + 900, text: 'ON MY WAY', pal: 0, done: 0 }, clock: { tz: 'UTC' } });
       s.scr.nowMs = () => (1e9 + 120) * 1000 + (performance.now() % 700000); s.scr.setPhase('run');
     }
+    if (!s.t && cv.dataset.icon === 'mp3') {
+      s.t = true; s.scr.resize(400, 300);
+      s.scr.setState({ app: 'mp3', screen: 1, scan: 1, mp3: { view: 2 } }); s.scr.setPhase('run');
+      s.scr.setMp3({ ti: 'MIXTAPE', ar: 'SIDE A', el: 40, du: 200, pl: 1, pa: 0, i: 1, n: 12, v: 60 });
+    }
     if (!s.t && cv.dataset.icon === 'fox') { s.t = true; s.scr.setState({ app: 'fox', screen: 1, scan: 1, fox: { pal: 0 } }); s.scr.setPhase('run'); }
     if (!s.t && cv.dataset.icon === 'clock') {
       s.t = true;
@@ -901,6 +950,8 @@ let K = { ...KDEF }, curApp = 'comm';               // the CLOCK settings; the w
 const EDEF = { from: 0, to: 0, text: '', pal: 0, done: 0, lang: 0 };
 let E = { ...EDEF };                                 // the ETA
 const FDEF = { pal: 0, axes: '', zero: [] };
+const MDEF = { view: 2, vol: 60, shuf: 0, rep: 0, paper: 0 };
+let M = { ...MDEF }; const touchedM = {};             // the MP3 player's settings (the songs: mp3Ask)
 let F = { ...FDEF }; const touchedF = {};             // the FOX
 let liveSend = store.get('live', 1), unsent = false, textTimer = 0, textBusy = false, textAgain = false, loadedFromServer = false;
 const TEXT_KEYS = ['text', 'font', 'size', 'align', 'valign', 'style', 'caps', 'anim'];
@@ -1097,7 +1148,7 @@ const AL_SNOOZES = [5, 9, 10, 15, 20, 30];
 const alNew = () => ({ on: 1, t: 420, d: 62, lb: '', s: 1, v: 70, f: 30, z: 9, skip: 0 });
 const alTimeStr = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 let alSendT = 0;
-function syncPreview() { pv.setState({ app: curApp, screen: 1, scan: S.scan, fx: S.fx, bright: S.bright, comm: { ...C, tb: textKey() }, clock: { ...K }, eta: { ...E }, fox: { ...F } }); }
+function syncPreview() { pv.setState({ app: curApp, screen: 1, scan: S.scan, fx: S.fx, bright: S.bright, comm: { ...C, tb: textKey() }, clock: { ...K }, eta: { ...E }, fox: { ...F }, mp3: { ...M } }); }
 function alSend(now) {                         // the list to the screen (a slider / typing: when the finger stops)
   touchedK.alarms = performance.now();
   clearTimeout(alSendT);
@@ -1393,6 +1444,7 @@ function syncUI() {
   if (document.activeElement !== $('cTime')) { $('cTime').value = mtimeIdx(C.mtime || 60); $('cTimeO').textContent = mtimeName(C.mtime || 60); }
   $('cMotNote').textContent = motionNote(C.motion, C.mtime);
   $('commUI').hidden = curApp !== 'comm'; $('pClock').hidden = curApp !== 'clock'; $('pEta').hidden = curApp !== 'eta'; $('pFox').hidden = curApp !== 'fox';
+  $('pMp3').hidden = curApp !== 'mp3'; if (curApp === 'mp3') mp3UI();
   for (const b of $('xpals').children) b.classList.toggle('on', String(F.pal) === b.dataset.v);
   {
     const d = (ctl && ctl.dev) || {}, live = pv.foxLive(), board = d.kind === 'esp';
@@ -1455,7 +1507,7 @@ function syncUI() {
   $('sFx').textContent = S.fx === 0 ? 'EFFECTS: OFF' : 'EFFECTS: ON'; $('sFx').classList.toggle('on', S.fx !== 0);
   $('fxNote').hidden = S.fx !== 0; $('animOff').hidden = S.fx !== 0;
   $('vStart').textContent = cam.on ? 'STOP CAMERA' : 'START CAMERA'; $('vStart').classList.toggle('on', cam.on);
-  pv.setState({ app: curApp, screen: 1, scan: S.scan, fx: S.fx, bright: S.bright, comm: { ...C, tb: textKey() }, clock: { ...K }, eta: { ...E }, fox: { ...F } });
+  pv.setState({ app: curApp, screen: 1, scan: S.scan, fx: S.fx, bright: S.bright, comm: { ...C, tb: textKey() }, clock: { ...K }, eta: { ...E }, fox: { ...F }, mp3: { ...M } });
 }
 const textKey = () => TEXT_KEYS.map((k) => C[k]).join('\u0001');
 
@@ -1782,6 +1834,189 @@ $('sFx').onclick = () => { S.fx = S.fx === 0 ? 1 : 0; ctl && ctl.set({ fx: S.fx 
 $('sClose').onclick = () => { ctl && ctl.set({ app: '' }); camStop(); location.hash = ''; toast('WEB APP CLOSED'); };
 $('cBack').onclick = () => { location.hash = ''; };
 
+// ---------- MP3 (the RLCD board: the songs on its SD card) ----------
+// The settings (view, volume, order) go through the state like every app; the songs through {t:"mp3"} requests
+// to the screen (list in pages, play, delete), and uploads as "HFM1" pieces, each one waiting for the screen's {t:"mp3up"}.
+const mp3 = { q: new Map(), r: 0, id: '', songs: [], total: -1, lc: -1, loading: false, again: false, err: '', now: null, card: '', tt: 0, fr: 0, shown: 120, seekHeld: false, up: [], upCur: null };
+const MP3_PIECE = 160 * 1024, MP3_MAX = 300 * 1024 * 1024;
+const mmssP = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const gbP = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB');
+function mp3Ask(a, extra = {}) {
+  return new Promise((res) => {
+    if (!ctl || !ctl.ready() || ctl.auth !== 'ok') { res({ e: 'not connected' }); return; }
+    const r = ++mp3.r;
+    mp3.q.set(r, res);
+    ctl.send({ t: 'mp3', r, a, ...extra });
+    setTimeout(() => { if (mp3.q.has(r)) { mp3.q.delete(r); res({ e: 'no answer from the screen' }); } }, 12000);
+  });
+}
+function mp3Answer(m) {
+  const f = mp3.q.get(m.r);
+  if (m.j && m.j.songs && m.j.lc != null) mp3.lc = m.j.lc;      // a list page: the list as of this change number
+  if (f) { mp3.q.delete(m.r); f(m); }
+  if (m.j && m.j.now) mp3NowIn(m.j.now);
+}
+async function mp3Do(a, extra) {
+  const m = await mp3Ask(a, extra);
+  if (m.e) toast('MP3: ' + String(m.e).toUpperCase());
+  else if (m.j && !m.j.ok) toast(a === 'del' ? "COULDN'T DELETE IT" : 'THE SCREEN SAID NO');
+  return m;
+}
+function mp3Reset() { if (mp3.id !== (ctl && ctl.id)) { mp3.id = ctl ? ctl.id : ''; mp3.songs = []; mp3.total = -1; mp3.lc = -1; mp3.now = null; mp3.err = ''; } }
+function mp3NowIn(j) {
+  if (!j || typeof j !== 'object') return;
+  mp3Reset();
+  mp3.now = j; pv.setMp3(j);
+  if (j.tt != null) { mp3.tt = j.tt; mp3.fr = j.fr; }
+  if (j.c) mp3.card = j.c;
+  if (view !== 'comm' || curApp !== 'mp3') return;
+  if (j.lc != null && j.lc !== mp3.lc && mp3.total >= 0) mp3Load();     // songs came or went
+  mp3UI();
+}
+const mp3El = () => { const n = mp3.now || {}; return Math.min(n.du || 0, (n.el || 0) + (n.pl && !n.pa ? (performance.now() - (pv.mp3At || performance.now())) / 1000 : 0)); };
+async function mp3Load() {
+  if (mp3.loading) { mp3.again = true; return; }
+  mp3.loading = true; mp3.again = false; mp3UI();
+  const out = [];
+  let o = 0, total = 0;
+  for (;;) {
+    const m = await mp3Ask('list', { o, n: 60 });
+    if (m.e || !m.j) { mp3.err = m.e || 'no answer'; break; }
+    const l = m.j.songs || [];
+    total = m.j.total || 0; mp3.lc = m.j.lc; mp3.card = m.j.c || mp3.card; mp3.tt = m.j.tt; mp3.fr = m.j.fr; mp3.err = '';
+    for (const e of l) out.push({ p: String(e[0]), kb: Number(e[1]) || 0 });
+    o += l.length;
+    if (!l.length || o >= total) break;
+    if (o === 60 || o % 600 === 0) { mp3.songs = out.slice(); mp3.total = total; mp3List(); }   // the first ones early
+    if (view !== 'comm' || curApp !== 'mp3') break;
+  }
+  if (!mp3.err) { mp3.songs = out; mp3.total = total; }
+  mp3.loading = false;
+  mp3List(); mp3UI();
+  if (mp3.again) mp3Load();
+}
+const mp3Base = (p) => { const a = p.split('/').filter(Boolean), f = a.pop() || p; return { f: f.replace(/\.mp3$/i, ''), d: a.join('/') }; };
+function mp3List() {
+  const q = $('mFind').value.trim().toUpperCase(), np = mp3.now && mp3.now.p;
+  const all = [];
+  mp3.songs.forEach((x, i) => { if (!q || x.p.toUpperCase().includes(q)) all.push(i); });
+  $('mList').innerHTML = all.slice(0, mp3.shown).map((i) => {
+    const x = mp3.songs[i], b = mp3Base(x.p);
+    return `<div class="mrow${x.p === np ? ' now' : ''}" data-i="${i}"><div class="nm">${esc(b.f.toUpperCase())}<br><small>${b.d ? esc(b.d.toUpperCase()) + ' · ' : ''}${(x.kb / 1024).toFixed(1)} MB</small></div>
+      <button class="btn" data-a="play">&#9654;</button><button class="btn red" data-a="del">X</button></div>`;
+  }).join('') || `<p class="dimt small">${mp3.loading ? 'READING THE LIST...' : mp3.err ? String(mp3.err).toUpperCase() : q ? 'NOTHING FOUND' : mp3.total === 0 ? 'NO SONGS ON THE CARD YET: UPLOAD SOME ABOVE.' : ''}</p>`;
+  $('mMore').hidden = all.length <= mp3.shown;
+  $('mCount').textContent = mp3.total < 0 ? '' : '· ' + (q ? all.length + ' OF ' : '') + mp3.total + ' SONGS' + (mp3.loading ? ' (READING...)' : '');
+}
+function mp3UI() {
+  const d = (ctl && ctl.dev) || {};
+  mp3Reset();
+  if (!mp3.now && d.mp3now) mp3NowIn(d.mp3now);
+  const n = mp3.now || {}, on = !!d.online && !!(ctl && ctl.ready()), playing = n.pl && !n.pa, el = mp3El();
+  $('mLive').textContent = !d.mp3 ? '· NEEDS HOMEFRONT 1.21 ON THE SCREEN' : !on ? '· THE SCREEN IS OFFLINE' : playing ? '· PLAYING ' + (n.i || '') + '/' + (n.n || '') : n.pa ? '· PAUSED' : '· STOPPED';
+  $('mTi').textContent = n.ti ? n.ti.toUpperCase() : String(n.c || mp3.card || 'NOTHING PLAYS YET').toUpperCase();
+  $('mAr').textContent = [n.ar, n.al].filter(Boolean).join(' · ').toUpperCase();
+  if (!mp3.seekHeld) $('mSeek').value = n.du ? Math.round((1000 * el) / n.du) : 0;
+  $('mEl').textContent = mmssP(el); $('mDu').textContent = mmssP(n.du);
+  $('mPlay').innerHTML = playing ? '|| PAUSE' : '&#9654; PLAY';
+  for (const b of $('mViews').children) b.classList.toggle('on', String(M.view) === b.dataset.v);
+  for (const [el2, k] of [['mPapers', 'paper'], ['mShufs', 'shuf'], ['mReps', 'rep']]) for (const b of $(el2).children) b.classList.toggle('on', String(M[k]) === b.dataset.v);
+  if (document.activeElement !== $('mVol')) { $('mVol').value = M.vol; $('mVolO').textContent = M.vol + '%'; }
+  $('mCard').textContent = mp3.tt ? '· ' + gbP(mp3.fr) + ' FREE OF ' + gbP(mp3.tt) : mp3.card && /NO CARD/.test(mp3.card) ? '· NO SD CARD IN THE SCREEN' : '';
+  const np = n.p;
+  for (const r of $('mList').children) if (r.dataset.i != null) { const x = mp3.songs[Number(r.dataset.i)]; r.classList.toggle('now', !!x && x.p === np); }
+  if (d.mp3 && on && mp3.total < 0 && !mp3.loading && !mp3.err) mp3Load();
+}
+setInterval(() => { if (view === 'comm' && curApp === 'mp3') mp3UI(); }, 1000);
+$('mPlay').onclick = () => mp3Do('toggle');
+$('mPrev').onclick = () => mp3Do('prev');
+$('mNext').onclick = () => mp3Do('next');
+$('mSeek').oninput = () => { mp3.seekHeld = true; const n = mp3.now || {}; $('mEl').textContent = mmssP(((n.du || 0) * $('mSeek').value) / 1000); };
+$('mSeek').onchange = async () => { const f = $('mSeek').value / 1000; await mp3Do('seek', { f }); mp3.seekHeld = false; };
+function mset(p) { Object.assign(M, p); for (const k in p) touchedM[k] = performance.now(); syncUI(); if (!ctl || !ctl.set({ mp3: p })) toast('NOT CONNECTED: TRY AGAIN'); }
+let mVolT = 0;
+$('mVol').oninput = () => { const v = Number($('mVol').value); M.vol = v; touchedM.vol = performance.now(); $('mVolO').textContent = v + '%'; clearTimeout(mVolT); mVolT = setTimeout(() => ctl && ctl.set({ mp3: { vol: v } }), 200); };
+function mChips(el, list, key) {
+  $(el).innerHTML = list.map(([v, n]) => `<button class="chip" data-v="${v}">${n}</button>`).join('');
+  for (const b of $(el).children) b.onclick = () => mset({ [key]: Number(b.dataset.v) });
+}
+mChips('mViews', MP3_VIEWS.map((n, i) => [i, n]), 'view');
+mChips('mPapers', [[0, 'DOS: LIGHT ON DARK'], [1, 'PAPER: DARK ON LIGHT']], 'paper');
+mChips('mShufs', [[0, 'IN ORDER'], [1, 'SHUFFLE']], 'shuf');
+mChips('mReps', [[0, 'REPEAT ALL'], [1, 'REPEAT ONE'], [2, 'STOP AT THE END']], 'rep');
+let mFindT = 0;
+$('mFind').oninput = () => { clearTimeout(mFindT); mFindT = setTimeout(() => { mp3.shown = 120; mp3List(); }, 150); };
+$('mMore').onclick = () => { mp3.shown += 200; mp3List(); };
+$('mRescan').onclick = async () => { toast('READING THE CARD...'); await mp3Do('rescan'); setTimeout(mp3Load, 1500); };
+$('mList').onclick = async (e) => {
+  const b = e.target.closest('button'), row = e.target.closest('.mrow');
+  if (!b || !row) return;
+  const x = mp3.songs[Number(row.dataset.i)];
+  if (!x) return;
+  if (b.dataset.a === 'play') { const m = await mp3Do('play', { i: Number(row.dataset.i) + 1, p: x.p }); if (!m.e) toast('PLAYING ' + mp3Base(x.p).f.toUpperCase()); }
+  if (b.dataset.a === 'del') {
+    if (!confirm('DELETE ' + mp3Base(x.p).f.toUpperCase() + ' FROM THE SD CARD?')) return;
+    const m = await mp3Do('del', { p: x.p });
+    if (!m.e && m.j && m.j.ok) toast('DELETED');          // (its new change number reloads the list)
+  }
+};
+// uploads: plain letters in the name (the card's file names), into /MUSIC on the card
+function mp3Name(name) {
+  let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
+}
+$('mPick').onclick = () => $('mFile').click();
+$('mFile').onchange = () => {
+  for (const f of $('mFile').files) {
+    if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { toast('NOT AN MP3: ' + f.name.toUpperCase()); continue; }
+    if (!f.size || f.size > MP3_MAX) { toast((f.size ? 'TOO BIG: ' : 'EMPTY: ') + f.name.toUpperCase()); continue; }
+    mp3.up.push({ f, name: mp3Name(f.name), o: 0, st: 'WAITING', id: (Math.random() * 4294967295) >>> 0 || 1 });
+  }
+  $('mFile').value = '';
+  wake(); mp3Queue(); mp3UpNext();
+};
+$('mStop').onclick = () => { for (const u of mp3.up) if (u.st === 'WAITING') u.st = 'STOPPED'; if (mp3.upCur) mp3.upCur.stop = true; mp3Queue(); };
+function mp3UpNext() {
+  if (mp3.upCur) return;
+  const u = mp3.up.find((x) => x.st === 'WAITING');
+  if (!u) { mp3Queue(); return; }
+  mp3.upCur = u; u.st = 'SENDING'; u.o = 0; u.t0 = performance.now();
+  mp3UpSend(u);
+}
+async function mp3UpSend(u) {
+  const end = Math.min(u.f.size, u.o + MP3_PIECE);
+  let data;
+  try { data = new Uint8Array(await u.f.slice(u.o, end).arrayBuffer()); } catch { mp3UpFail(u, "can't read the file"); return; }
+  const nm = new TextEncoder().encode(u.name), b = new Uint8Array(17 + nm.length + data.length), v = new DataView(b.buffer);
+  b.set([72, 70, 77, 49]); v.setUint32(4, u.id, true); v.setUint32(8, u.o, true); v.setUint32(12, u.f.size, true);
+  b[16] = nm.length; b.set(nm, 17); b.set(data, 17 + nm.length);
+  if (!ctl || !ctl.ready() || ctl.auth !== 'ok' || !ctl.send(b)) { mp3UpFail(u, 'not connected'); return; }
+  clearTimeout(u.t); u.t = setTimeout(() => mp3UpFail(u, 'no answer from the screen'), 30000);
+  mp3Queue();
+}
+function mp3UpIn(m) {
+  const u = mp3.upCur;
+  if (!u || m.u !== u.id) return;
+  clearTimeout(u.t);
+  if (m.e) { mp3UpFail(u, m.e); return; }
+  u.o = m.o;
+  if (m.d) { u.st = 'ON THE CARD'; mp3.upCur = null; mp3Queue(); mp3UpNext(); return; }
+  if (u.stop) { u.st = 'STOPPED'; mp3.upCur = null; mp3Queue(); return; }
+  mp3UpSend(u);
+}
+function mp3UpFail(u, e) { clearTimeout(u.t); u.st = 'FAILED: ' + String(e).toUpperCase(); if (mp3.upCur === u) mp3.upCur = null; mp3Queue(); mp3UpNext(); }
+function mp3Queue() {
+  while (mp3.up.length > 40 && mp3.up[0] !== mp3.upCur) mp3.up.shift();
+  $('mQueue').innerHTML = mp3.up.map((u) => {
+    const pc = u.f.size ? Math.round((100 * u.o) / u.f.size) : 0, secs = (performance.now() - (u.t0 || 0)) / 1000;
+    const rate = u.st === 'SENDING' && u.o && secs > 1 ? ' · ' + Math.round(u.o / 1024 / secs) + ' KB/S' : '';
+    return `<div class="mq"><div class="nm">${esc(u.name.toUpperCase())}<br><small class="dimt">${u.st === 'SENDING' ? pc + '%' + rate : esc(u.st)} · ${(u.f.size / 1048576).toFixed(1)} MB</small></div>
+      <div class="bar"><i style="width:${u.st === 'ON THE CARD' ? 100 : pc}%"></i></div></div>`;
+  }).join('');
+  $('mStop').hidden = !mp3.upCur && !mp3.up.some((u) => u.st === 'WAITING');
+}
+
 // state from the server: the screen's current settings
 function commState(s) {
   devSize(ctl && ctl.dev);
@@ -1790,6 +2025,7 @@ function commState(s) {
   const nowK = performance.now();
   for (const k of Object.keys(KDEF)) if (s.clock && k in s.clock && (!loadedFromServer || nowK - (touchedK[k] || -1e9) > 3000)) K[k] = s.clock[k];
   for (const k of Object.keys(FDEF)) if (s.fox && k in s.fox && (!loadedFromServer || nowK - (touchedF[k] || -1e9) > 3000)) F[k] = s.fox[k];
+  for (const k of Object.keys(MDEF)) if (s.mp3 && k in s.mp3 && (!loadedFromServer || nowK - (touchedM[k] || -1e9) > 3000)) M[k] = s.mp3[k];
   for (const k of Object.keys(EDEF)) {
     if (!s.eta || !(k in s.eta)) continue;
     if (loadedFromServer && (nowK - (touchedE[k] || -1e9) < 3000 || (k === 'text' && document.activeElement === $('eText')))) continue;
@@ -1937,7 +2173,7 @@ let view = 'list', lock = null;
 async function wake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => (lock = null); } } catch { /* fine */ } }
 document.addEventListener('visibilitychange', () => { if (view === 'comm') wake(); });
 function route() {
-  const m = location.hash.match(/^#(comm|clock|eta|fox)=([A-Z0-9-]+)$/);
+  const m = location.hash.match(/^#(comm|clock|eta|fox|mp3)=([A-Z0-9-]+)$/);
   const x = location.hash.match(/^#mx\.(fire|music|apps)=([A-Z0-9-]+)$/);
   if (!x && $('mxF').getAttribute('src') !== 'about:blank') $('mxF').setAttribute('src', 'about:blank');   // its page stops asking
   $('vMx').hidden = !x;
