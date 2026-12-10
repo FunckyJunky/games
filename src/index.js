@@ -42,6 +42,7 @@
 //   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
 //   GET  /api/echo  POST /api/echo/turn  GET /api/echo/say   ECHO.EXE: the thing in the terminal, its story and voice (src/echo.js)
 //   GET  /api/voyage/link/ws?code=X&role=dev|game  VOYAGE LINK: Leviathan Voyage streams its map and ship to a screen (src/voyage_link.js)
+//   GET  /api/rlcd/link/ws?code=X&role=dev|page   RLCD LINK: error.blue/rlcd and the RLCD board's MP3.EXE over WiFi (src/rlcd_link.js)
 //   *    /api/sleeve/...                       SLEEVE: YouTube -> MP3 with album art, passed to the owner's laptop (src/sleeve.js)
 //   GET  /api/health                           quick check that the server runs
 
@@ -49,6 +50,8 @@ import { DurableObject } from "cloudflare:workers";
 export { HomeFront } from "./homefront.js";
 export { VoyageLink } from "./voyage_link.js";
 import { handleVoyageLink } from "./voyage_link.js";
+export { RlcdLink } from "./rlcd_link.js";
+import { handleRlcdLink } from "./rlcd_link.js";
 import { setHfPush } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
 import { handleStt } from "./stt.js";
@@ -1052,6 +1055,8 @@ export default {
       if (path.startsWith("/api/glovia/")) return await handleGlovia(request, env, url, ctx, () => isUnlocked(request, env, "leviathan-voyage"));
       // VOYAGE LINK: the Real World page streams the ship's map and state to a screen (the RLCD board's VOYAGE.EXE)
       if (path.startsWith("/api/voyage/link/")) return await handleVoyageLink(request, env, url, () => isUnlocked(request, env, "leviathan-voyage"));
+      // RLCD LINK: error.blue/rlcd and a program on the RLCD board over WiFi (MP3.EXE: its songs) (src/rlcd_link.js)
+      if (path.startsWith("/api/rlcd/link/")) return await handleRlcdLink(request, env, url);
       // TOLK-CUBE: "Translate online" (Workers AI, src/tolk.js)
       if (path.startsWith("/api/tolk/")) return await handleTolk(request, env, url, ctx);
       // NEWS: the paper of the day and the list of days, fresh from the deploy every time (src/news.js)

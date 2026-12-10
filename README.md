@@ -245,7 +245,8 @@ public/                 the website
                         air traffic control from LiveATC through the speaker), HOMEFRONT.EXE
                         (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), VOYAGE.EXE (esp32/RlcdVoyage:
                         Leviathan Voyage's map and ship, see "Voyage link"), MP3.EXE (esp32/RlcdMp3: the TF card's MP3s on the
-                        speaker, dot-matrix and DOS clocks, cassette, tape deck and turntable views), Waveshare's FACTORY.BIN;
+                        speaker, dot-matrix and DOS clocks, cassette, tape deck and turntable views; 1.2 over WiFi too, see "RLCD link"),
+                        Waveshare's FACTORY.BIN;
                         each sketch has a program.json, `tools/rlcd-fwpub.sh <sketch> <build>` publishes it; all of them show the
                         battery: percentage and a bolt while on USB power, from esp32/common/rlcd_battery, which
                         `tools/rlcd-battery-sync.sh` copies into each sketch), a control box per
@@ -1155,6 +1156,24 @@ To change the code: put a new salt and sha256(salt + ":" + code) in
 `LOCK_FIXED`, or set a Worker secret `LEVIATHAN_CODE`, which always wins.
 (A program with `"lock": true` but no fixed code asks the first visitor to
 choose one, and offers [C] CHANGE CODE.)
+
+## RLCD link (error.blue/rlcd and the RLCD board over WiFi)
+
+src/rlcd_link.js, Durable Object RlcdLink (binding RLINK), one per LINK CODE (6 of LINK_ABC, the board makes it once
+and keeps it in NVS "rlcdlink"). First user: MP3.EXE 1.2 (esp32/RlcdMp3/net.cpp).
+- The board: `wss://error.blue/api/rlcd/link/ws?code=XXXXXX&role=dev`, says {t:"hi", prog, ver, hw, ip, rssi, wifi, card};
+  a newer board connection closes the older one. A page: `...&role=page`; it gets {t:"dev", on, ...} at once and when the
+  board comes or goes, and the last {t:"ev", text:"NOW ..."}. `GET /api/rlcd/link/peek?code=` = {dev, pages}.
+- Commands: page {t:"cmd", r, line} (the same lines as over USB, at most 380 characters) -> the object numbers it and
+  passes it on -> the board runs it in its loop and answers {t:"out", r, text} with all it printed -> back to that page
+  with its own r (or {t:"out", r, e: "offline" | "busy" | "bad line"}). 6 open at once per page, given up after 60 s.
+- News: the board's {t:"ev", text} goes to every page; the board hears {t:"pages", n} and sends news only when n > 0.
+- Uploads: binary "MP3U" from a page (at most 270,000 bytes) goes to the board as it is; its {t:"up", u, o, d, e} goes to
+  every page (each page knows its own upload id u). Nothing is stored in the object.
+- error.blue/rlcd's MP3.EXE box remembers the code (localStorage rlcdMp3Code), reads it over USB after SEND WIFI or SHOW
+  SONGS, and then sends everything over WiFi while the board is online (USB otherwise). It works without Web Serial
+  (a phone): the song list in pages of 300 with sizes, play by path, REN, DEL, uploads of 160 KB pieces each waiting for
+  the board's answer, the card's free space, what plays live.
 
 ## Voyage link (Leviathan Voyage on a screen at home)
 

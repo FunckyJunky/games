@@ -1,6 +1,7 @@
 // MP3.EXE's player: MP3 files from the TF card (SDMMC 1-bit: CLK 38, CMD 21, D0 39), decoded with Helix,
 // played on the board's speaker (ES8311) at 44.1 kHz, and a picture of the sound (stereo) for the views.
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include "analysis.h"
 
@@ -43,5 +44,17 @@ Repeat repeat();
 void now(Now& out);
 void sound(AudioFrame& out);       // the analysis of what plays now
 bool silent();                     // paused, stopped or between songs
+
+// the card from error.blue/rlcd (over WiFi, MP3.EXE 1.2)
+uint64_t cardTotal();              // bytes (0 = no card)
+uint64_t cardFree();
+uint32_t fileSize(int i);
+uint32_t listChanges();            // goes up when the song list changes (a rescan, an upload, a delete)
+bool remove(const char* path);     // deletes the file (if it plays, the player lets go of it first)
+bool rename(const char* path, const char* newName, char* out, int cap);   // a new name, same folder; out = new path
+// a piece of an upload: "MP3U" u32 id, u32 offset, u32 total, u8 name length, name, data (little-endian). It goes to
+// /MUSIC/<name>.part and is renamed when the last piece is in. reply = {"t":"up","u":id,"o":bytes so far,"d":done,"e":error}.
+// false = not an upload
+bool upload(const uint8_t* d, size_t n, char* reply, size_t cap);
 
 }  // namespace player

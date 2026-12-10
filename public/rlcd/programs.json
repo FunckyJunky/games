@@ -174,12 +174,12 @@
     {
       "id": "mp3",
       "name": "MP3.EXE",
-      "version": "1.1",
+      "version": "1.2",
       "built": "2026-12-10",
       "box": "mp3",
-      "about": "MP3 player: the songs on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel with a spectrum and the song running past, an ERROR-DOS clock with a spectrum window, a C-90 cassette drawn to scale with its reels turning, a tape deck (VU meters, rolling counter, VFD, piano keys) and a turntable with the record turning and the tone arm in the groove where the song is. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
+      "about": "MP3 player: every MP3 on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel, an ERROR-DOS clock, a C-90 cassette with its reels turning, a tape deck and a turntable. 1.2: on your WiFi, this page reaches it from anywhere (a phone too): all the songs, play, upload, rename and delete them, with its LINK CODE. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
       "shot": "programs/mp3/screen.gif",
-      "md5": "529ed98b1153cde01015c966f4e82ca7",
+      "md5": "9432e6b0243abc733f31952073664534",
       "parts": [
         {
           "path": "programs/mp3/bootloader.bin",

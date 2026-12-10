@@ -60,6 +60,22 @@
     overflow: auto; margin-top: 8px; padding: 6px 8px; min-height: 60px; }
   .cmd { display: flex; gap: 6px; } .cmd input { flex: 1; }
   .now { font-size: 28px; color: var(--hi); }
+  .song { display: flex; gap: 6px; align-items: center; border-top: 1px dashed #444; padding: 3px 0; }
+  .song .nm { flex: 1; min-width: 0; cursor: pointer; line-height: 1.15; }
+  .song .nm span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song .nm .dir { color: var(--dim); font-size: 17px; }
+  .song .sz { color: var(--dim); font-size: 17px; white-space: nowrap; }
+  @media (max-width: 640px) {                     /* a phone: the name on its own line, the buttons under it */
+    .song { flex-wrap: wrap; padding: 6px 0; }
+    .song .nm { flex: 1 1 100%; }
+    .song .sz { flex: 1; }
+  }
+  .song.cur .nm .f { color: var(--hi); }
+  .song.cur .nm .f::before { content: '► '; }
+  .song button { flex: none; padding: 2px 10px; min-height: 0; }
+  .upq { display: flex; gap: 8px; align-items: center; font-size: 18px; }
+  .upq .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upq .bar { width: 120px; flex: none; margin: 0; }
   .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0 14px; font-size: 20px; }
   .kv span:nth-child(odd) { color: var(--dim); }
   ol { padding-left: 22px; margin: 4px 0; } li { margin: 2px 0; }
@@ -262,6 +278,21 @@
       and a <b>turntable</b>. <b>BOOT</b> = play / pause (double click: back, hold: next song). <b>KEY</b> = next view
       (double click: the one before, hold: volume up in tens). Both held 1 s = PAPER. The clock is the board's clock chip:
       SET TIME sets it from this computer (CLOCK.EXE keeps it too).</p>
+
+    <p class="dim"><b>OVER WIFI</b> (MP3.EXE 1.2): put the board on your WiFi once, over USB. From then on this page reaches it
+      wherever you are, on a phone too, without the cable: every song on the card, play, upload, rename and delete. The board
+      has a <b>LINK CODE</b> (on its start screen, and in NET INFO); this page gets it over USB by itself and remembers it, or type it.</p>
+    <div class="row"><button class="ghost" id="pScan">SCAN WIFI</button>
+      <span class="dim">the board looks for networks; pick yours, type its password, SEND WIFI</span></div>
+    <div class="row" id="pNets"></div>
+    <input type="text" id="pSsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="pPass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="pWifi">SEND WIFI</button><button class="ghost" id="pNet">NET INFO</button></div>
+    <div class="row" style="align-items:center"><input type="text" id="pCode" placeholder="LINK CODE" maxlength="6" autocomplete="off"
+      autocapitalize="characters" spellcheck="false" style="width:9em;text-transform:uppercase"><button id="pLink">LINK</button>
+      <button class="ghost" id="pUnlink">FORGET CODE</button></div>
+    <div class="now" id="pLinkState">NOT LINKED</div>
+
     <div class="row"><button class="ghost" id="pToggle">PLAY / PAUSE</button><button class="ghost" id="pPrev">|&lt; BACK</button>
       <button class="ghost" id="pNext">NEXT &gt;|</button><button class="ghost" id="pNow">WHAT'S PLAYING</button></div>
     <div id="pNowLine" class="dim"></div>
@@ -275,9 +306,15 @@
     <div class="row"><button class="ghost" id="pTime">SET TIME</button><button class="ghost" id="p24">24H</button><button class="ghost" id="p12">12H</button>
       <button class="ghost" id="pDos">DOS</button><button class="ghost" id="pPaper">PAPER</button>
       <button class="ghost" id="pRescan">READ CARD AGAIN</button><button class="ghost" id="pInfo">INFO</button></div>
-    <p class="dim">Songs on the card (press one to play it):</p>
-    <input type="text" id="pFind" placeholder="FIND A SONG" autocomplete="off" spellcheck="false">
-    <div id="pList" style="max-height:340px;overflow:auto;margin-top:8px"><button class="ghost" id="pShow">SHOW SONGS</button></div>
+
+    <p class="dim" style="margin-bottom:0"><b>THE SONGS ON THE CARD</b> <span id="pCard"></span></p>
+    <div class="row"><button id="pUp">+ UPLOAD MP3S</button><button class="ghost" id="pUpStop" hidden>STOP UPLOADING</button>
+      <span class="dim">over WiFi, into the MUSIC folder; the same name replaces the old one</span></div>
+    <input type="file" id="pFile" accept=".mp3,audio/mpeg" multiple hidden>
+    <div id="pQueue"></div>
+    <input type="text" id="pFind" placeholder="FIND A SONG (NAME OR FOLDER)" autocomplete="off" spellcheck="false">
+    <div id="pList" style="max-height:520px;overflow:auto;margin-top:8px"><button class="ghost" id="pShow">SHOW SONGS</button></div>
+    <p class="dim">► plays it · REN gives it a new name (in its folder) · DEL deletes it from the card.</p>
     <div id="pstate"></div>
   </fieldset>
 
@@ -485,7 +522,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'mScan', 'mWifi', 'mWinfo', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo', 'pToggle', 'pPrev', 'pNext', 'pNow', 'pShufOn', 'pShufOff', 'pRepAll', 'pRepOne', 'pRepOff', 'pTime', 'p24', 'p12', 'pDos', 'pPaper', 'pRescan', 'pInfo', 'pShow']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'mScan', 'mWifi', 'mWinfo', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo', 'pScan', 'pWifi']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -758,72 +795,241 @@ $('mVol').oninput = () => { $('mVolVal').textContent = $('mVol').value; };
 $('mVol').onchange = () => musicCmd('VOL ' + $('mVol').value, 'SPEAKER VOLUME ' + $('mVol').value);
 
 // ---------- MP3.EXE ----------
+// Over USB (Web Serial) as before, or over WiFi through error.blue's RLCD LINK (MP3.EXE 1.2, src/rlcd_link.js): the same
+// command lines, sent as {t:"cmd"} and answered with all the board printed. WiFi goes first when the board is linked
+// and online; uploads go only that way ("MP3U" pieces of 160 KB, each answered with {t:"up"}).
 function pstate(s, cls = '') { $('pstate').textContent = s; $('pstate').className = cls; }
 const pNoAnswer = "MP3.EXE doesn't answer. Is it on the board, and is the board on?";
 const P_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE'];
+const P_ABC = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const pl = { ws: null, code: '', dev: { on: false }, r: 0, q: new Map(), retry: 1000, timer: 0 };
+const plReady = () => !!(pl.ws && pl.ws.readyState === 1 && pl.dev.on);
+function plShow() {
+  const d = pl.dev, el = $('pLinkState');
+  $('pCode').value = $('pCode').value || pl.code;
+  if (!pl.code) { el.textContent = 'NOT LINKED'; el.className = 'now'; return; }
+  if (!pl.ws || pl.ws.readyState !== 1) { el.textContent = 'CODE ' + pl.code + ' · CONNECTING TO ERROR.BLUE…'; el.className = 'now'; return; }
+  if (!d.on) { el.textContent = 'CODE ' + pl.code + ' · THE BOARD IS OFFLINE (on? MP3.EXE 1.2 on it? its WiFi?)'; el.className = 'now err'; return; }
+  el.textContent = '● ONLINE OVER WIFI · ' + (d.wifi || 'WIFI') + (d.ip ? ' · ' + d.ip : '') + ' · MP3.EXE ' + d.ver + (d.card ? ' · ' + d.card : '');
+  el.className = 'now ok';
+}
+function plConnect(code) {
+  if (pl.ws) { const o = pl.ws; pl.ws = null; o.onclose = null; try { o.close(); } catch (_) {} }
+  clearTimeout(pl.timer);
+  for (const f of pl.q.values()) f({ e: 'connection lost' });
+  pl.q.clear();
+  pl.code = code || ''; pl.dev = { on: false };
+  if (!pl.code) { plShow(); return; }
+  const u = new URL('/api/rlcd/link/ws', location.href);
+  u.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  u.search = '?role=page&code=' + pl.code;
+  const ws = pl.ws = new WebSocket(u);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { pl.retry = 1000; plShow(); };
+  ws.onmessage = (ev) => {
+    if (typeof ev.data !== 'string' || ev.data === 'pong') return;
+    let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (m.t === 'dev') {
+      const was = pl.dev.on;
+      pl.dev = m; plShow();
+      if (m.on && !was) { pstate('MP3.EXE is online over WiFi.', 'ok'); pLoadList().catch(pErr); upNext(); }
+      if (!m.on && was) upStopAll('THE BOARD WENT OFFLINE');
+    } else if (m.t === 'out') { const f = pl.q.get(m.r); if (f) { pl.q.delete(m.r); f(m); } }
+    else if (m.t === 'ev') pEvent(m.text || '');
+    else if (m.t === 'up') upIn(m);
+  };
+  ws.onclose = () => {
+    if (pl.ws !== ws) return;
+    pl.ws = null; pl.dev = { on: false };
+    for (const f of pl.q.values()) f({ e: 'connection lost' });
+    pl.q.clear();
+    upStopAll('CONNECTION LOST');
+    plShow();
+    pl.timer = setTimeout(() => plConnect(pl.code), pl.retry);
+    pl.retry = Math.min(15000, pl.retry * 1.6);
+  };
+  plShow();
+}
+setInterval(() => { if (pl.ws && pl.ws.readyState === 1) pl.ws.send('ping'); }, 30000);
+function plSetCode(c) {
+  c = String(c || '').toUpperCase().trim();
+  if (c && !P_ABC.test(c)) return false;
+  if (c) localStorage.setItem('rlcdMp3Code', c); else localStorage.removeItem('rlcdMp3Code');
+  $('pCode').value = c;
+  if (c !== pl.code || !pl.ws) plConnect(c);
+  return true;
+}
+// one command over WiFi: the lines it printed
+function plCmd(line, ms = 20000) {
+  return new Promise((resolve, reject) => {
+    if (!plReady()) { reject(new Error('not linked')); return; }
+    const r = ++pl.r;
+    const t = setTimeout(() => { pl.q.delete(r); reject(new Error('no answer')); }, ms);
+    pl.q.set(r, (m) => { clearTimeout(t); if (m.e) reject(new Error(m.e === 'offline' ? 'no answer' : m.e)); else resolve(String(m.text || '').split('\n').filter(Boolean)); });
+    pl.ws.send(JSON.stringify({ t: 'cmd', r, line }));
+  });
+}
 async function findMp3(tries = 4) {
+  if (!('serial' in navigator)) throw new Error('no usb');
   for (let i = 0; i < tries; i++) {
     try { return await ask('HELLO', /RLCD-MP3/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
   }
   throw new Error('no answer');
 }
-function pErr(e) { pstate(/no answer/.test(e.message) ? pNoAnswer : portError(e), 'err'); }
-async function mp3Cmd(line, okText, re = /^(OK|ERR)/) {
-  if (busy) return '';
+// a command and the reply line that matches re: over WiFi if linked, else over USB
+async function pAsk(line, re, ms = 3000) {
+  if (plReady()) {
+    const ls = await plCmd(line, Math.max(ms, 20000));
+    const l = ls.find(x => re.test(x));
+    if (!l) throw new Error(ls.find(x => /^ERR/.test(x)) || 'no answer');
+    return l;
+  }
+  await findMp3();
+  return ask(line, re, ms);
+}
+async function pLines(line, endRe, ms = 4000) {
+  if (plReady()) return plCmd(line, Math.max(ms, 20000));
+  await findMp3();
+  return collect(line, endRe, ms);
+}
+function pErr(e) {
+  const m = String((e && e.message) || e);
+  if (/no usb/.test(m)) pstate('Not linked over WiFi, and this browser has no USB: put the board on WiFi from a computer with Chrome first (or type its LINK CODE).', 'err');
+  else if (/not linked/.test(m)) pstate('That goes over WiFi: link the board first (above).', 'err');
+  else pstate(/no answer/.test(m) ? (pl.code && !plReady() ? 'The board is offline over WiFi, and ' + pNoAnswer.charAt(0).toLowerCase() + pNoAnswer.slice(1) : pNoAnswer) : portError(e), 'err');
+}
+async function mp3Cmd(line, okText, re = /^(OK|ERR)/, ms = 3000) {
+  if (busy && !plReady()) return '';
   try {
-    await findMp3();
-    const r = await ask(line, re);
+    const r = await pAsk(line, re, ms);
     if (/^ERR/.test(r)) pstate('MP3.EXE said: ' + r.replace(/^ERR /, ''), 'err');
     else if (okText !== null) pstate(okText || r, 'ok');
     return r;
   } catch (e) { pErr(e); return ''; }
 }
 const fmtSec = s => { s = Math.max(0, Math.floor(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let pCur = 0, pCurPath = '', pSongs = [], pShown = 600, pLc = -1, pLoading = false, pAgain = false, pLoaded = false;
+function pNowShow(r) {
+  const f = r.slice(4).split('|');   // n, total, title, artist, album, elapsed, duration, playing, paused, vol, view, view name
+  $('pNowLine').textContent = (+f[0] ? (f[7] === '1' && f[8] !== '1' ? '► ' : f[8] === '1' ? '|| ' : '■ ') + f[0] + '/' + f[1] + ' · ' + f[2] +
+    (f[3] ? ' · ' + f[3] : '') + ' · ' + fmtSec(f[5]) + ' / ' + fmtSec(f[6]) : 'No song.') + ' · VIEW ' + f[11];
+  if (document.activeElement !== $('pVol')) { $('pVol').value = f[9]; $('pVolVal').textContent = f[9]; }
+  if (+f[6] > 0 && document.activeElement !== $('pSeek')) { const pc = Math.round(100 * f[5] / f[6]); $('pSeek').value = pc; $('pSeekVal').textContent = pc; }
+  pCur = +f[0];
+  const s = pSongs.find(x => x[0] === pCur);
+  pCurPath = s ? s[1] : '';
+  for (const row of $('pList').querySelectorAll('.song')) row.classList.toggle('cur', +row.dataset.n === pCur);
+}
 async function pShowNow() {
   const r = await mp3Cmd('NOW', null, /^NOW /);
   if (!r) return;
-  const f = r.slice(4).split('|');   // n, total, title, artist, album, elapsed, duration, playing, paused, vol, view, view name
-  $('pNowLine').textContent = (+f[0] ? (f[7] === '1' ? '► ' : f[8] === '1' ? '|| ' : '■ ') + f[0] + '/' + f[1] + ' · ' + f[2] +
-    (f[3] ? ' · ' + f[3] : '') + ' · ' + fmtSec(f[5]) + ' / ' + fmtSec(f[6]) : 'No song.') + ' · VIEW ' + f[11];
-  $('pVol').value = f[9]; $('pVolVal').textContent = f[9];
-  if (+f[6] > 0) { const pc = Math.round(100 * f[5] / f[6]); $('pSeek').value = pc; $('pSeekVal').textContent = pc; }
-  pCur = +f[0];
-  for (const b of $('pList').querySelectorAll('button[data-n]')) b.textContent = (+b.dataset.n === pCur ? '► ' : '') + b.dataset.label;
+  pNowShow(r);
   pstate('', '');
 }
-let pCur = 0, pSongs = [];
+// news from the board over WiFi: what plays, the song list changed
+function pEvent(text) {
+  if (/^NOW /.test(text)) pNowShow(text);
+  const m = text.match(/^LIST CHANGED (\d+)/);
+  if (m && pLoaded && +m[1] !== pLc) pLoadList().catch(pErr);
+}
+const pSize = kb => (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB');
+const pGb = mb => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB');
 function pRenderList() {
   const box = $('pList'), q = $('pFind').value.trim().toLowerCase();
   box.textContent = '';
-  let shown = 0;
-  for (const [n, path] of pSongs) {
-    if (q && !path.toLowerCase().includes(q)) continue;
-    if (++shown > 400) { const more = document.createElement('p'); more.className = 'dim'; more.textContent = '... (type to find the others)'; box.append(more); break; }
-    const b = document.createElement('button');
-    b.className = 'ghost';
-    b.style.cssText = 'display:block;width:100%;text-align:left;margin:2px 0';
-    b.dataset.n = n;
-    b.dataset.label = n + '. ' + path.replace(/^\//, '');
-    b.textContent = (n === pCur ? '► ' : '') + b.dataset.label;
-    b.onclick = async () => { await mp3Cmd('PLAY ' + n, 'Playing ' + path.split('/').pop()); setTimeout(() => pShowNow().catch(() => {}), 1500); };
-    box.append(b);
+  const hits = q ? pSongs.filter(x => x[1].toLowerCase().includes(q)) : pSongs;
+  for (const [n, path, kb] of hits.slice(0, pShown)) {
+    const row = document.createElement('div');
+    row.className = 'song' + (n === pCur ? ' cur' : '');
+    row.dataset.n = n;
+    const i = path.lastIndexOf('/'), dir = path.slice(1, i + 1), file = path.slice(i + 1);
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.title = path;
+    nm.innerHTML = '<span class="f"></span><span class="dir"></span>';
+    nm.querySelector('.f').textContent = file.replace(/\.mp3$/i, '');
+    nm.querySelector('.dir').textContent = n + ' · ' + (dir || '(the card itself)');
+    const sz = document.createElement('span');
+    sz.className = 'sz'; sz.textContent = kb != null ? pSize(kb) : '';
+    const play = document.createElement('button'); play.className = 'ghost'; play.textContent = '►'; play.title = 'play';
+    const ren = document.createElement('button'); ren.className = 'ghost'; ren.textContent = 'REN';
+    const del = document.createElement('button'); del.className = 'ghost'; del.textContent = 'DEL'; del.style.color = 'var(--err)';
+    const go = async () => {
+      // over WiFi by its path (the list may have changed since); over USB by its number (MP3.EXE 1.1 knows only that)
+      const r = await mp3Cmd('PLAY ' + (plReady() ? path : n), 'Playing ' + file);
+      if (r) setTimeout(() => pShowNow().catch(() => {}), 1200);
+    };
+    nm.onclick = go; play.onclick = go;
+    ren.onclick = async () => {
+      const to = prompt('New name for ' + file + ' (it stays in its folder):', file.replace(/\.mp3$/i, ''));
+      if (!to || !to.trim() || /[\t\n]/.test(to)) return;
+      const r = await mp3Cmd('REN ' + path + '\t' + to.trim(), null, /^(OK|ERR) REN/);
+      if (/^OK/.test(r)) { pstate('Renamed: ' + r.replace(/^OK REN /, ''), 'ok'); if (!plReady()) pLoadList().catch(pErr); }   // (over WiFi the board says LIST CHANGED)
+      else if (/^ERR/.test(r)) pstate("Couldn't rename it (MP3.EXE 1.2 needed; or a song with that name is already there).", 'err');
+    };
+    del.onclick = async () => {
+      if (!confirm('Delete ' + path + ' from the card? This can\'t be undone.')) return;
+      const r = await mp3Cmd('DEL ' + path, null, /^(OK|ERR) DEL/);
+      if (/^OK/.test(r)) { pstate('Deleted ' + file + '.', 'ok'); pSongs = pSongs.filter(x => x[1] !== path); pRenderList(); if (!plReady()) pLoadList().catch(pErr); }
+      else if (/^ERR/.test(r)) pstate("Couldn't delete it (MP3.EXE 1.2 needed; or the card is write-protected).", 'err');
+    };
+    row.append(nm, sz, play, ren, del);
+    box.append(row);
   }
+  if (hits.length > pShown) {
+    const more = document.createElement('button');
+    more.className = 'ghost'; more.textContent = 'SHOW ' + Math.min(600, hits.length - pShown) + ' MORE (' + (hits.length - pShown) + ' NOT SHOWN YET)';
+    more.onclick = () => { pShown += 600; pRenderList(); };
+    box.append(more);
+  }
+  if (!hits.length) { const p = document.createElement('p'); p.className = 'dim'; p.textContent = q ? 'Nothing found.' : 'No MP3 files on the card (or no card).'; box.append(p); }
   const again = document.createElement('button');
   again.className = 'ghost'; again.textContent = 'REFRESH'; again.onclick = () => pLoadList().catch(pErr);
   box.append(again);
 }
-async function pLoadList() {
-  await findMp3();
-  pstate('Reading the song list…');
-  const lines = await collect('LIST', /^END LIST/, 30000);
-  pSongs = [];
-  for (const l of lines) { const m = l.match(/^SONG (\d+)\|(.*)$/); if (m) pSongs.push([+m[1], m[2]]); }
-  pRenderList();
-  pstate(pSongs.length ? pSongs.length + ' songs on the card.' : 'No MP3 files on the card (or no card).', pSongs.length ? 'ok' : 'err');
-  await pShowNow();
+function pEndLine(l) {   // END LIST <songs> [<list changes> <free MB> <card MB>] (1.2)
+  const e = l.split(' ');
+  if (e.length >= 6) { pLc = +e[3]; $('pCard').textContent = '· ' + e[2] + ' SONGS · ' + pGb(+e[4]) + ' FREE OF ' + pGb(+e[5]); }
+  else $('pCard').textContent = '· ' + e[2] + ' SONGS';
+  return +e[2];
 }
-$('pShow').onclick = () => { if (!busy) pLoadList().catch(pErr); };
-$('pFind').oninput = () => { if (pSongs.length) pRenderList(); };
+const SONG_RE = /^SONG (\d+)\|([^|]*)(?:\|(\d+))?$/;
+async function pLoadList() {
+  if (pLoading) { pAgain = true; return; }
+  pLoading = true; pAgain = false;
+  try {
+    pstate('Reading the song list…');
+    const got = [];
+    if (plReady()) {                              // in pages of 300, with their sizes
+      for (let from = 1; ; from += 300) {
+        const ls = await plCmd('LIST ' + from + ' 300', 40000);
+        for (const l of ls) { const m = l.match(SONG_RE); if (m) got.push([+m[1], m[2], m[3] != null ? +m[3] : null]); }
+        const end = ls.find(l => /^END LIST/.test(l));
+        if (!end) throw new Error('no answer');
+        const total = pEndLine(end);
+        if (from + 300 > total) break;
+        pSongs = got.slice(); pRenderList(); pstate('Reading the song list… ' + got.length + ' of ' + total);
+      }
+    } else {
+      const lines = await pLines('LIST', /^END LIST/, 60000);
+      for (const l of lines) { const m = l.match(SONG_RE); if (m) got.push([+m[1], m[2], m[3] != null ? +m[3] : null]); }
+      const end = lines.find(l => /^END LIST/.test(l));
+      if (end) pEndLine(end);
+      // the link code, for WiFi (MP3.EXE 1.2; older ones say ERR)
+      try { const c = await ask('CODE', /^(CODE |ERR)/, 1500); const m = c.match(/^CODE ([A-Z0-9]{6})/); if (m && m[1] !== pl.code) plSetCode(m[1]); } catch (_) {}
+    }
+    pSongs = got; pLoaded = true;
+    pRenderList();
+    await pShowNow();
+    pstate(pSongs.length ? pSongs.length + ' songs on the card' + (plReady() ? ' (over WiFi).' : '.') : 'No MP3 files on the card (or no card).', pSongs.length ? 'ok' : 'err');
+  } finally {
+    pLoading = false;
+    if (pAgain) setTimeout(() => pLoadList().catch(pErr), 300);
+  }
+}
+$('pShow').onclick = () => { if (!busy || plReady()) pLoadList().catch(pErr); };
+let pFindT = 0;
+$('pFind').oninput = () => { clearTimeout(pFindT); pFindT = setTimeout(() => { pShown = 600; if (pSongs.length) pRenderList(); }, 150); };
 $('pToggle').onclick = async () => { await mp3Cmd('TOGGLE', null); pShowNow().catch(() => {}); };
 $('pNext').onclick = async () => { await mp3Cmd('NEXT', null); setTimeout(() => pShowNow().catch(() => {}), 1200); };
 $('pPrev').onclick = async () => { await mp3Cmd('PREV', null); setTimeout(() => pShowNow().catch(() => {}), 1200); };
@@ -847,21 +1053,122 @@ $('p24').onclick = () => mp3Cmd('H12 0', '24-HOUR CLOCK');
 $('p12').onclick = () => mp3Cmd('H12 1', '12-HOUR CLOCK');
 $('pDos').onclick = () => mp3Cmd('PAPER 0', 'DOS: light on dark');
 $('pPaper').onclick = () => mp3Cmd('PAPER 1', 'PAPER: dark on light');
-$('pRescan').onclick = async () => { pstate('Reading the card… (a big card takes a while)'); const r = await mp3Cmd('RESCAN', null, /^(OK|ERR) RESCAN/); if (r) { pstate(r.replace(/^OK RESCAN /, 'CARD: '), 'ok'); pLoadList().catch(pErr); } };
+$('pRescan').onclick = async () => { pstate('Reading the card… (a big card takes a while)'); const r = await mp3Cmd('RESCAN', null, /^(OK|ERR) RESCAN/, 120000); if (r) { pstate(r.replace(/^OK RESCAN /, 'CARD: '), 'ok'); pLoadList().catch(pErr); } };
 $('pInfo').onclick = async () => {
-  if (busy) return;
-  try { await findMp3(); const lines = await collect('INFO', /^BATTERY/, 4000); pstate(lines.filter(l => /^(INFO|SONG|BATTERY)/.test(l)).join('  ·  '), 'ok'); }
+  if (busy && !plReady()) return;
+  try { const lines = await pLines('INFO', /^(NET|BATTERY)/, 4000); pstate(lines.filter(l => /^(INFO|SONG|BATTERY|NET)/.test(l)).join('  ·  '), 'ok'); }
   catch (e) { pErr(e); }
 };
 async function pSetTime(say = pstate) {
   const tz = $('tz').value.trim() || autoTz;
-  await findMp3(8);
-  await ask('TZ ' + tz, /^(OK|ERR) TZ/);
-  const r = await ask('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
+  if (!plReady()) await findMp3(8);
+  await pAsk('TZ ' + tz, /^(OK|ERR) TZ/);
+  const r = await pAsk('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
   if (!/^OK/.test(r)) throw new Error('MP3.EXE refused the time.');
   say('TIME SET · ' + new Date().toLocaleTimeString('en-GB') + ' · ' + tz, 'ok');
 }
-$('pTime').onclick = () => { if (!busy) pSetTime().catch(pErr); };
+$('pTime').onclick = () => { if (!busy || plReady()) pSetTime().catch(pErr); };
+// WiFi (over USB) and the link code
+$('pScan').onclick = () => wifiScan(findMp3, 'pSsid', 'pPass', 'pNets', pstate, pNoAnswer);
+async function pSendWifi(say = pstate) {
+  const s = $('pSsid').value.trim(), p = $('pPass').value;
+  if (!s) { say('Type the WiFi name first (or SCAN WIFI and pick it).', 'err'); $('pSsid').focus(); return false; }
+  if (/[\t\n]/.test(s + p)) { say('No tabs or new lines in the name or password, please.', 'err'); return false; }
+  await findMp3(8);
+  const r = await ask('WIFI ' + s + '\t' + p, /^(WIFI:|ERR)/, 3000);
+  if (/^ERR/.test(r)) { say('This MP3.EXE has no WiFi yet: flash MP3.EXE 1.2 first (FLASH above).', 'err'); return false; }
+  const m = r.match(/code ([A-Z0-9]{6})/);
+  if (m) plSetCode(m[1]);
+  say('WIFI SENT: the board joins ' + s + ' now and links to error.blue (a few seconds). LINK CODE ' + (m ? m[1] : '?') + ': this page remembers it.', 'ok');
+  return true;
+}
+$('pWifi').onclick = () => { if (!busy) pSendWifi().catch(pErr); };
+$('pNet').onclick = async () => {
+  try {
+    const l = await pAsk('NET', /^(NET |ERR)/, 2000);
+    if (/^ERR/.test(l)) { pstate('This MP3.EXE has no WiFi yet: flash MP3.EXE 1.2.', 'err'); return; }
+    const f = l.slice(4).split('|');   // state, wifi, ip, rssi, code, pages
+    if (P_ABC.test(f[4] || '') && f[4] !== pl.code) plSetCode(f[4]);
+    pstate('WIFI ' + f[0] + (f[1] ? ' · ' + f[1] : '') + (f[2] ? ' · ' + f[2] + ' (' + f[3] + ' dBm)' : '') + ' · LINK CODE ' + f[4] + ' · ' + f[5] + ' PAGE(S) OPEN', f[0] === 'ONLINE' ? 'ok' : '');
+  } catch (e) { pErr(e); }
+};
+$('pLink').onclick = () => { if (!plSetCode($('pCode').value)) pstate('A link code is 6 letters and digits (no 0, O, 1 or I).', 'err'); else pstate(pl.code ? 'Linking to ' + pl.code + '…' : '', ''); };
+$('pCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('pLink').click(); });
+$('pUnlink').onclick = () => { plSetCode(''); pstate('Code forgotten on this browser.', ''); };
+// uploads (over WiFi): plain letters in the name (the card's file name), 160 KB pieces, each waits for the board's {t:"up"}
+const pu = { list: [], cur: null };
+const PIECE = 160 * 1024;
+function upName(name) {
+  let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
+}
+$('pUp').onclick = () => {
+  if (!plReady()) { pstate(pl.code ? 'The board is offline over WiFi: switch it on (MP3.EXE 1.2, on WiFi), then upload.' : 'Uploading goes over WiFi: put the board on your WiFi (above, over USB) and link it first.', 'err'); return; }
+  $('pFile').click();
+};
+$('pFile').onchange = () => {
+  for (const f of $('pFile').files) {
+    if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { pstate('Not an MP3: ' + f.name, 'err'); continue; }
+    if (!f.size || f.size > 400 * 1048576) { pstate((f.size ? 'Too big: ' : 'Empty: ') + f.name, 'err'); continue; }
+    pu.list.push({ f, name: upName(f.name), o: 0, st: 'WAITING', id: ((Math.random() * 4294967295) >>> 0) || 1 });
+  }
+  $('pFile').value = '';
+  upDraw(); upNext();
+};
+$('pUpStop').onclick = () => { for (const u of pu.list) if (u.st === 'WAITING') u.st = 'STOPPED'; if (pu.cur) pu.cur.stop = true; upDraw(); };
+function upNext() {
+  if (pu.cur || !plReady()) { upDraw(); return; }
+  const u = pu.list.find(x => x.st === 'WAITING');
+  if (!u) { upDraw(); return; }
+  pu.cur = u; u.st = 'SENDING'; u.o = 0; u.t0 = performance.now();
+  upSend(u);
+}
+async function upSend(u) {
+  const end = Math.min(u.f.size, u.o + PIECE);
+  let data;
+  try { data = new Uint8Array(await u.f.slice(u.o, end).arrayBuffer()); } catch (_) { upFail(u, "CAN'T READ THE FILE"); return; }
+  const nm = new TextEncoder().encode(u.name), b = new Uint8Array(17 + nm.length + data.length), v = new DataView(b.buffer);
+  b.set([77, 80, 51, 85]); v.setUint32(4, u.id, true); v.setUint32(8, u.o, true); v.setUint32(12, u.f.size, true);
+  b[16] = nm.length; b.set(nm, 17); b.set(data, 17 + nm.length);
+  if (!plReady()) { upFail(u, 'NOT LINKED'); return; }
+  pl.ws.send(b);
+  clearTimeout(u.t); u.t = setTimeout(() => upFail(u, 'NO ANSWER FROM THE BOARD'), 40000);
+  upDraw();
+}
+function upIn(m) {
+  const u = pu.cur;
+  if (!u || m.u !== u.id) return;
+  clearTimeout(u.t);
+  if (m.e) { upFail(u, m.e); return; }
+  u.o = m.o;
+  if (m.d) { u.st = 'ON THE CARD'; pu.cur = null; upDraw(); upNext(); return; }
+  if (u.stop) { u.st = 'STOPPED'; pu.cur = null; upDraw(); return; }
+  upSend(u);
+}
+function upFail(u, e) { clearTimeout(u.t); u.st = 'FAILED: ' + e; if (pu.cur === u) pu.cur = null; upDraw(); upNext(); }
+function upStopAll(e) { if (pu.cur) { const u = pu.cur; clearTimeout(u.t); u.st = 'FAILED: ' + e; pu.cur = null; } upDraw(); }
+function upDraw() {
+  while (pu.list.length > 60 && pu.list[0] !== pu.cur && pu.list[0].st !== 'WAITING') pu.list.shift();
+  const box = $('pQueue');
+  box.textContent = '';
+  for (const u of pu.list) {
+    const pc = u.f.size ? Math.round(100 * u.o / u.f.size) : 0, secs = (performance.now() - (u.t0 || 0)) / 1000;
+    const row = document.createElement('div');
+    row.className = 'upq';
+    const nm = document.createElement('span'); nm.className = 'nm';
+    nm.textContent = u.name + ' · ' + (u.f.size / 1048576).toFixed(1) + ' MB · ' +
+      (u.st === 'SENDING' ? pc + '%' + (u.o && secs > 1 ? ' · ' + Math.round(u.o / 1024 / secs) + ' KB/S' : '') : u.st);
+    if (/^FAILED/.test(u.st)) nm.className += ' err'; else if (u.st === 'ON THE CARD') nm.className += ' ok';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = '<i></i>'; bar.firstChild.style.width = (u.st === 'ON THE CARD' ? 100 : pc) + '%';
+    row.append(nm, bar);
+    box.append(row);
+  }
+  $('pUpStop').hidden = !pu.cur && !pu.list.some(u => u.st === 'WAITING');
+}
+if (P_ABC.test(localStorage.getItem('rlcdMp3Code') || '')) plConnect(localStorage.getItem('rlcdMp3Code'));
+plShow();
 
 // ---------- RADIO.EXE ----------
 function rstate(s, cls = '') { $('rstate').textContent = s; $('rstate').className = cls; }
@@ -1173,11 +1480,14 @@ $('flash').onclick = async () => {
     await sleep(3000);
     try { $('mWifi').click(); state(done + ' Sending the WiFi (see the MUSIC.EXE box).', 'ok'); } catch (e) {}
   }
-  if (prog && prog.box === 'mp3') {                                       // MP3.EXE: the time from here, then the songs
+  if (prog && prog.box === 'mp3') {                                       // MP3.EXE: the time, its WiFi (if typed), the songs
     const done = $('state').textContent;
     await sleep(3500);
-    try { await pSetTime((m, cls) => state(done + ' ' + m, cls)); await sleep(800); await pLoadList(); }
-    catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SET TIME and SHOW SONGS below.', 'err'); }
+    try {
+      await pSetTime((m, cls) => state(done + ' ' + m, cls));
+      if ($('pSsid').value.trim()) { await sleep(500); await pSendWifi((m, cls) => state(done + ' ' + m, cls)); }
+      await sleep(800); await pLoadList();
+    } catch (e) { state(done + ' The board didn\'t answer (' + portError(e) + '): use SET TIME and SHOW SONGS below.', 'err'); }
   }
   if (prog && prog.box === 'radio') {                                     // RADIO.EXE: its WiFi, then the stations
     const done = $('state').textContent;

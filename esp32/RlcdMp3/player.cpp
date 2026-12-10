@@ -17,12 +17,13 @@
 namespace player {
 
 static const int PIN_SD_CLK = 38, PIN_SD_CMD = 21, PIN_SD_D0 = 39;
-static const int MAX_SONGS = 3000, POOL = 220 * 1024;
+static const int MAX_SONGS = 10000, POOL = 1024 * 1024;   // (PSRAM: every MP3 on a big card)
 
 static int outRate = 44100, dec = 3;  // speaker rate, analysis = outRate / dec
 static esp_codec_dev_handle_t out = nullptr;
 static const char* spk = "NOT STARTED";
 static char cardMsg[32] = "READING CARD...";
+static volatile uint32_t listCh = 1;          // the song list changed (an upload, a delete, a rescan)
 static bool cardOk = false;
 
 // ---------------------------------------------------------------- the songs on the card
@@ -51,7 +52,7 @@ static void scanDir(const char* dir, int depth) {
     if (!strcasecmp(e->d_name, "System Volume Information")) continue;
     snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
     if (e->d_type == DT_DIR) {
-      if (depth < 6) scanDir(p, depth + 1);
+      if (depth < 10) scanDir(p, depth + 1);
     } else if (isMp3(e->d_name)) {
       addSong(p + 7);  // without "/sdcard"
     }
@@ -503,7 +504,7 @@ void rescan() {
   cardOk = false;
   SD_MMC.end();
   SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0);
-  if (!SD_MMC.begin("/sdcard", true, false, 20000, 4)) {
+  if (!SD_MMC.begin("/sdcard", true, false, 20000, 5)) {   // (5 files: the song, its next, an upload)
     snprintf(cardMsg, sizeof cardMsg, "NO CARD");
     Serial.println("CARD: none (or it can't be read: FAT32 / exFAT)");
     return;
@@ -511,6 +512,7 @@ void rescan() {
   cardOk = true;
   scanDir("/sdcard", 0);
   qsort(offs, nSongs, sizeof(uint32_t), cmpSong);
+  listCh++;
   if (nSongs) snprintf(cardMsg, sizeof cardMsg, "%d SONG%s", nSongs, nSongs == 1 ? "" : "S");
   else snprintf(cardMsg, sizeof cardMsg, "NO MP3 FILES");
   Serial.printf("CARD: %s, %llu MB, %d songs\n", SD_MMC.cardType() == CARD_SDHC ? "SDHC" : "SD",
@@ -573,7 +575,9 @@ bool begin(int v) {
 const char* card() { return cardMsg; }
 const char* speaker() { return spk; }
 int count() { return nSongs; }
-bool path(int i, char* o, int n) {
+static bool path_(int i, char* o, int n);
+bool path(int i, char* o, int n) { return path_(i, o, n); }
+static bool path_(int i, char* o, int n) {
   if (i < 0 || i >= nSongs) return false;
   snprintf(o, n, "%s", pool + offs[i]);
   return true;
@@ -676,5 +680,160 @@ void sound(AudioFrame& a) {
 }
 
 bool silent() { return stoppedF || pausedF; }
+
+// ---------------------------------------------------------------- the card over WiFi (error.blue/rlcd, 1.2)
+uint64_t cardTotal() { return cardOk ? SD_MMC.totalBytes() : 0; }
+uint64_t cardFree() { return cardOk ? SD_MMC.totalBytes() - SD_MMC.usedBytes() : 0; }
+uint32_t listChanges() { return listCh; }
+uint32_t fileSize(int i) {
+  if (i < 0 || i >= nSongs) return 0;
+  char p[300];
+  snprintf(p, sizeof p, "/sdcard%s", pool + offs[i]);
+  struct stat stt;
+  return stat(p, &stt) == 0 ? (uint32_t)stt.st_size : 0;
+}
+// the list without song i (the playing one's number moves with it)
+static void dropSong(int i) {
+  for (int j = i; j < nSongs - 1; j++) offs[j] = offs[j + 1];
+  nSongs--;
+  portENTER_CRITICAL(&mux);
+  if (cur.index > i) cur.index--;
+  else if (cur.index == i) cur.index = -1;
+  cur.total = nSongs;
+  portEXIT_CRITICAL(&mux);
+  listCh++;
+  snprintf(cardMsg, sizeof cardMsg, nSongs ? "%d SONG%s" : "NO MP3 FILES", nSongs, nSongs == 1 ? "" : "S");
+}
+bool remove(const char* path) {
+  int i = find(path);
+  if (i < 0) return false;
+  bool was = i == cur.index, wasPaused = pausedF;
+  if (was) {                                  // it plays: let go of it first
+    reqClose = true;
+    abortDecode = true;
+    for (int k = 0; k < 100 && reqClose; k++) vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  char p[300];
+  snprintf(p, sizeof p, "/sdcard%s", path);
+  bool ok = ::remove(p) == 0;
+  if (ok) dropSong(i);
+  if (ok && was && nSongs) {                  // and on with the one after it (paused if it was)
+    play(i < nSongs ? i : 0);
+    if (wasPaused) pause(true);
+  }
+  return ok;
+}
+// a new song on the card: into the list, in its place (the playing one keeps playing)
+static void addNew(const char* path) {
+  char curp[300] = "";
+  bool had = cur.index >= 0 && path_(cur.index, curp, sizeof curp);
+  addSong(path);
+  qsort(offs, nSongs, sizeof(uint32_t), cmpSong);
+  int ni = had ? find(curp) : -1;
+  portENTER_CRITICAL(&mux);
+  if (had) cur.index = ni;
+  cur.total = nSongs;
+  portEXIT_CRITICAL(&mux);
+  listCh++;
+  snprintf(cardMsg, sizeof cardMsg, "%d SONG%s", nSongs, nSongs == 1 ? "" : "S");
+}
+// a new name for song `path` (in its own folder); out = its new path. If it plays, it goes on where it was.
+bool rename(const char* path, const char* newName, char* out, int cap) {
+  int i = find(path);
+  if (i < 0) return false;
+  char nm[160];
+  int o = 0;
+  for (const char* q = newName; *q && o < 150; q++) {
+    unsigned char c = (unsigned char)*q;
+    if (c < 32 || strchr("/\\:*?\"<>|", c)) continue;
+    nm[o++] = (char)c;
+  }
+  while (o && nm[o - 1] == ' ') o--;
+  nm[o] = 0;
+  if (!o) return false;
+  if (o < 4 || strcasecmp(nm + o - 4, ".mp3")) snprintf(nm + o, sizeof nm - o, ".mp3");
+  const char* sl = strrchr(path, '/');
+  int dl = sl ? (int)(sl - path) : 0;
+  char np[300];
+  snprintf(np, sizeof np, "%.*s/%s", dl, path, nm);
+  if (!strcmp(np, path)) { snprintf(out, cap, "%s", np); return true; }
+  int j = find(np);
+  if (j >= 0 && j != i) return false;           // there is one with that name
+  bool was = i == cur.index, wasPaused = pausedF;
+  float frac = 0;
+  if (was) {
+    Now n;
+    now(n);
+    frac = n.duration > 0 ? n.elapsed / n.duration : 0;
+    reqClose = true;
+    abortDecode = true;
+    for (int k = 0; k < 100 && reqClose; k++) vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  char a[310], b[310];
+  snprintf(a, sizeof a, "/sdcard%s", path);
+  snprintf(b, sizeof b, "/sdcard%s", np);
+  bool ok = ::rename(a, b) == 0;
+  if (ok) { dropSong(i); addNew(np); }
+  if (was) {
+    int k = find(ok ? np : path);
+    if (k >= 0) { play(k, frac); if (wasPaused) pause(true); }
+  }
+  if (ok) snprintf(out, cap, "%s", np);
+  return ok;
+}
+static FILE* upF = nullptr;
+static uint32_t upId = 0, upAt = 0, upTotal = 0;
+static char upName[160] = "";
+bool upload(const uint8_t* d, size_t n, char* reply, size_t cap) {
+  if (n < 17 || memcmp(d, "MP3U", 4)) return false;
+  uint32_t id = d[4] | d[5] << 8 | d[6] << 16 | (uint32_t)d[7] << 24;
+  uint32_t off = d[8] | d[9] << 8 | d[10] << 16 | (uint32_t)d[11] << 24;
+  uint32_t total = d[12] | d[13] << 8 | d[14] << 16 | (uint32_t)d[15] << 24;
+  int nl = d[16];
+  if (17 + nl > (int)n) return false;
+  const uint8_t* data = d + 17 + nl;
+  size_t len = n - 17 - nl;
+  auto answer = [&](const char* err, bool done) {
+    snprintf(reply, cap, "{\"t\":\"up\",\"u\":%u,\"o\":%u,\"d\":%d,\"e\":\"%s\"}", (unsigned)id, (unsigned)upAt, done ? 1 : 0, err);
+    return true;
+  };
+  if (!cardOk) { upAt = 0; return answer("NO CARD", false); }
+  if (off == 0) {
+    if (upF) { fclose(upF); upF = nullptr; char pp[200]; snprintf(pp, sizeof pp, "/sdcard%s.part", upName); ::remove(pp); }
+    // the name: plain letters (the page sends them so), into /MUSIC
+    char nm[100];
+    int o = 0;
+    for (int i = 0; i < nl && o < 90; i++) {
+      char c = (char)d[17 + i];
+      if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || strchr(" -_.()&',!", c)) nm[o++] = c;
+    }
+    nm[o] = 0;
+    if (o < 5 || strcasecmp(nm + o - 4, ".mp3")) { upAt = 0; return answer("NOT AN MP3 NAME", false); }
+    if ((uint64_t)total + 65536 > cardFree()) { upAt = 0; return answer("CARD FULL", false); }
+    mkdir("/sdcard/MUSIC", 0777);
+    snprintf(upName, sizeof upName, "/MUSIC/%s", nm);
+    char pp[200];
+    snprintf(pp, sizeof pp, "/sdcard%s.part", upName);
+    upF = fopen(pp, "wb");
+    if (!upF) { upAt = 0; return answer("CAN'T WRITE", false); }
+    upId = id; upAt = 0; upTotal = total;
+  }
+  if (!upF || id != upId || off != upAt) return answer("OUT OF STEP", false);
+  if (len && fwrite(data, 1, len, upF) != len) { fclose(upF); upF = nullptr; return answer("WRITE FAILED", false); }
+  upAt += len;
+  if (upAt < upTotal) return answer("", false);
+  fclose(upF);
+  upF = nullptr;
+  char pp[200], fp[200];
+  snprintf(pp, sizeof pp, "/sdcard%s.part", upName);
+  snprintf(fp, sizeof fp, "/sdcard%s", upName);
+  int old = find(upName);
+  if (old >= 0) remove(upName);              // the same name: the new one replaces it
+  else ::remove(fp);
+  if (::rename(pp, fp) != 0) return answer("RENAME FAILED", false);
+  addNew(upName);
+  Serial.printf("MP3: got %s (%u KB)\n", upName, (unsigned)(upTotal >> 10));
+  return answer("", true);
+}
 
 }  // namespace player

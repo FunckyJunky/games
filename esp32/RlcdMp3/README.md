@@ -31,10 +31,24 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   `REPEAT ALL|ONE|OFF`, `H12 0|1`, `RESCAN`, `TZ <posix rule>`, `TIME <unix>`, `NOW` (`NOW n|total|title|artist|album|
   elapsed|duration|playing|paused|vol|view|name`, also sent with every new song), `INFO`.
 - Time: the PCF85063 clock chip (as CLOCK.EXE: SET TIME writes it), the zone of its own or CLOCK.EXE's.
+- 1.2: `PLAY </path>`, `LIST <from> <count>` (`SONG n|path|KB`), every `END LIST` also says `<list changes> <free MB>
+  <card MB>`, `DEL <path>`, `REN <path><TAB><new name>` (same folder; a playing song goes on where it was), `WIFI
+  <name><TAB><password>` / `WIFI OFF`, `SCAN` (`NET dBm|channel|open|name` ... `END SCAN n`), `NET` (`NET state|wifi|ip|
+  rssi|code|pages`), `CODE` / `CODE NEW`. The list holds up to 10,000 songs, folders 10 deep.
+- **Over WiFi (1.2, net.cpp):** with WiFi (its own from `WIFI`, else what RADIO / VOYAGE / CLOCK / MUSIC.EXE saved) the
+  board keeps `wss://error.blue/api/rlcd/link/ws?role=dev&code=XXXXXX` open (src/rlcd_link.js). The LINK CODE is made
+  once at random (NVS `rlcdlink`) and shown on the start screen. error.blue/rlcd joins the same code (it reads it over
+  USB, or you type it) and sends the same command lines as `{t:"cmd", r, line}`; the loop runs them and all they print
+  goes back as `{t:"out", r, text}`. News for open pages: `{t:"ev", text:"NOW ..."}` (new song, play / pause, volume,
+  every 10 s while playing) and `LIST CHANGED <n> <songs>`. Uploads: binary `MP3U` u32 id, u32 offset, u32 total, u8
+  name length, name, up to 160 KB of the file; written to `/MUSIC/<name>.part`, renamed when complete, answered with
+  `{"t":"up","u","o","d","e"}`. TLS buffers live in PSRAM. Toasts: ONLINE CODE ..., ERROR.BLUE/RLCD CONNECTED, NEW SONG.
 
 ```
-RlcdMp3.ino      start-up, buttons, USB commands, the clock chip, saving where it was, the frame loop
+RlcdMp3.ino      start-up, buttons, USB / WiFi commands, the clock chip, saving where it was, the frame loop
+net.cpp/.h       WiFi, the link code, the WebSocket to error.blue (core 0, below the card task); certs.h its roots
 player.cpp/.h    the card (SD_MMC 1-bit: CLK 38, CMD 21, D0 39), the song list, tags and length, Helix, resampler,
+                 uploads, delete, rename,
                  the card task (core 0) and the speaker task (core 1), the analysis
 views.cpp/.h     the five views and the toast (no Arduino code)
 font.cpp/.h      Oswald bitmap fonts (fontdata.h, from MUSIC.EXE; SIL OFL)

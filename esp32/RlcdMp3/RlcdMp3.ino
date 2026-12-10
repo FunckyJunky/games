@@ -12,7 +12,10 @@
 //          Both held 1 s = PAPER (dark on light) / DOS (light on dark).
 // USB:     115200 baud, one command per line: HELLO, LIST, PLAY [n], PAUSE, RESUME, TOGGLE, NEXT, PREV, SEEK <0-100>,
 //          VOL <0-100>, VIEW <1-5>, PAPER 0|1, SHUFFLE 0|1, REPEAT ALL|ONE|OFF, H12 0|1, RESCAN, TZ <rule>, TIME <unix>,
-//          NOW, INFO.
+//          NOW, INFO; 1.2: PLAY </path>, LIST <from> <count> (with sizes), DEL <path>, REN <path><TAB><name>, WIFI <name><TAB><password> / WIFI OFF, SCAN,
+//          NET, CODE [NEW].
+// WiFi:    (1.2, net.cpp) with WiFi the board keeps a link to error.blue, and error.blue/rlcd reaches it from anywhere
+//          with its LINK CODE: the same commands, plus uploading songs (into /MUSIC) and deleting them.
 // Time:    the board's PCF85063 clock chip (as CLOCK.EXE; SET TIME on error.blue/rlcd sets it, and CLOCK.EXE's zone).
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
@@ -24,11 +27,12 @@
 #include <time.h>
 #include "battery.h"
 #include "gfx.h"
+#include "net.h"
 #include "player.h"
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.1"
+#define MP3_VERSION "1.2"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -103,22 +107,31 @@ static void saveState() {
 }
 
 // ---------------------------------------------------------------- USB commands
-static void listSongs() {
-  char nm[160];
-  for (int i = 0; i < player::count(); i++) {
+// LIST: every song, SONG n|path. LIST <from> <count> (error.blue/rlcd over WiFi): those, SONG n|path|KB.
+// Then END LIST <songs> <list changes> <free MB> <card MB>.
+static void listSongs(Print& o, int from = 0, int cnt = 0) {
+  char nm[300];
+  int total = player::count();
+  bool sizes = cnt > 0;
+  int a = sizes ? max(0, from - 1) : 0, z = sizes ? min(total, a + cnt) : total;
+  for (int i = a; i < z; i++) {
     player::path(i, nm, sizeof nm);
-    Serial.printf("SONG %d|%s\n", i + 1, nm);
+    if (sizes) o.printf("SONG %d|%s|%u\n", i + 1, nm, (unsigned)(player::fileSize(i) >> 10));
+    else o.printf("SONG %d|%s\n", i + 1, nm);
   }
-  Serial.printf("END LIST %d\n", player::count());
+  o.printf("END LIST %d %u %u %u\n", total, (unsigned)player::listChanges(), (unsigned)(player::cardFree() >> 20),
+           (unsigned)(player::cardTotal() >> 20));
 }
-static void printNow() {
+static void printNow(Print& o) {
   player::Now n;
   player::now(n);
-  Serial.printf("NOW %d|%d|%s|%s|%s|%.1f|%.1f|%d|%d|%d|%d|%s\n", n.index + 1, n.total, n.title, n.artist, n.album, n.elapsed,
+  o.printf("NOW %d|%d|%s|%s|%s|%.1f|%.1f|%d|%d|%d|%d|%s\n", n.index + 1, n.total, n.title, n.artist, n.album, n.elapsed,
                 n.duration, n.playing, n.paused, player::vol(), view + 1, viewName(view));
 }
 
-static void handleLine(String s) {
+static void handleLine(String s, Print& o = Serial) {
+  String raw = s;                                // (WIFI keeps its password exactly as sent)
+  while (raw.length() && raw[0] == ' ') raw.remove(0, 1);
   s.trim();
   if (!s.length()) return;
   int sp = s.indexOf(' ');
@@ -128,99 +141,176 @@ static void handleLine(String s) {
   c.toUpperCase();
   char b[48];
   if (c == "HELLO" || c == "VER" || c == "?") {
-    Serial.println("RLCD-MP3 " MP3_VERSION);
+    o.println("RLCD-MP3 " MP3_VERSION);
   } else if (c == "LIST") {
-    listSongs();
-  } else if (c == "PLAY") {
-    if (arg.length()) player::play(arg.toInt() - 1);
+    int sp2 = arg.indexOf(' ');
+    if (arg.length()) listSongs(o, arg.toInt(), sp2 > 0 ? arg.substring(sp2 + 1).toInt() : 300);
+    else listSongs(o);
+  } else if (c == "PLAY") {                      // PLAY <n> / PLAY </path/of/the.mp3> (1.2) / PLAY: go on
+    if (arg.startsWith("/")) {
+      int i = player::find(arg.c_str());
+      if (i < 0) { o.printf("ERR PLAY %s\n", arg.c_str()); return; }
+      player::play(i);
+    } else if (arg.length()) player::play(arg.toInt() - 1);
     else player::pause(false);
-    Serial.println("OK PLAY");
+    o.println("OK PLAY");
   } else if (c == "PAUSE") {
     player::pause(true);
     saveState();
-    Serial.println("OK PAUSE");
+    o.println("OK PAUSE");
   } else if (c == "RESUME") {
     player::pause(false);
-    Serial.println("OK RESUME");
+    o.println("OK RESUME");
   } else if (c == "TOGGLE") {
     player::toggle();
-    Serial.println("OK TOGGLE");
+    o.println("OK TOGGLE");
   } else if (c == "NEXT") {
     player::next();
-    Serial.println("OK NEXT");
+    o.println("OK NEXT");
   } else if (c == "PREV" || c == "BACK") {
     player::prev();
-    Serial.println("OK PREV");
+    o.println("OK PREV");
   } else if (c == "SEEK") {
     player::seek(arg.toFloat() / 100.0f);
-    Serial.println("OK SEEK");
+    o.println("OK SEEK");
   } else if (c == "VOL") {
     player::setVol(arg.toInt());
     prefs.putInt("vol", player::vol());
     snprintf(b, sizeof b, "VOLUME %d", player::vol());
     say(b);
-    Serial.printf("OK VOL %d\n", player::vol());
+    o.printf("OK VOL %d\n", player::vol());
   } else if (c == "VIEW" || c == "MODE") {
     int v = arg.toInt();
-    if (v < 1 || v > V_COUNT) { Serial.println("ERR VIEW"); return; }
+    if (v < 1 || v > V_COUNT) { o.println("ERR VIEW"); return; }
     view = v - 1;
     prefs.putInt("view", view);
     say(viewName(view));
-    Serial.printf("OK VIEW %d %s\n", view + 1, viewName(view));
+    o.printf("OK VIEW %d %s\n", view + 1, viewName(view));
   } else if (c == "PAPER") {
     paper = arg.toInt() != 0;
     prefs.putBool("paper", paper);
-    Serial.println("OK PAPER");
+    o.println("OK PAPER");
   } else if (c == "SHUFFLE") {
     player::setShuffle(arg.toInt() != 0);
     prefs.putBool("shuffle", player::shuffle());
     say(player::shuffle() ? "SHUFFLE ON" : "SHUFFLE OFF");
-    Serial.println("OK SHUFFLE");
+    o.println("OK SHUFFLE");
   } else if (c == "REPEAT") {
     arg.toUpperCase();
     player::Repeat r = arg == "ONE" ? player::REP_ONE : arg == "OFF" ? player::REP_OFF : player::REP_ALL;
     player::setRepeat(r);
     prefs.putInt("repeat", (int)r);
     say(r == player::REP_ONE ? "REPEAT ONE" : r == player::REP_OFF ? "PLAY ONCE" : "REPEAT ALL");
-    Serial.println("OK REPEAT");
+    o.println("OK REPEAT");
   } else if (c == "H12") {
     h12 = arg.toInt() != 0;
     prefs.putBool("h12", h12);
-    Serial.println("OK H12");
+    o.println("OK H12");
   } else if (c == "RESCAN") {
     player::rescan();
     if (player::count() > 0) player::play(0);
-    Serial.printf("OK RESCAN %s\n", player::card());
+    o.printf("OK RESCAN %s\n", player::card());
   } else if (c == "TZ") {
-    if (!arg.length() || arg.length() > 60) { Serial.println("ERR TZ"); return; }
+    if (!arg.length() || arg.length() > 60) { o.println("ERR TZ"); return; }
     tzStr = arg;
     prefs.putString("tz", tzStr);
     applyTz();
-    Serial.println("OK TZ");
+    o.println("OK TZ");
   } else if (c == "TIME") {
     double e = arg.toDouble();
-    if (e < 1600000000.0) { Serial.println("ERR TIME"); return; }
+    if (e < 1600000000.0) { o.println("ERR TIME"); return; }
     struct timeval tv;
     tv.tv_sec = (time_t)e;
     tv.tv_usec = (suseconds_t)((e - (double)tv.tv_sec) * 1e6);
     settimeofday(&tv, nullptr);
     if (haveRtc) rtcWrite(tv.tv_sec);
     timeValid = true;
-    Serial.println("OK TIME");
+    o.println("OK TIME");
   } else if (c == "NOW") {
-    printNow();
+    printNow(o);
   } else if (c == "INFO") {
     player::Now n;
     player::now(n);
-    Serial.printf("INFO v=%s view=%d paper=%d vol=%d shuffle=%d repeat=%d card=%s speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
+    o.printf("INFO v=%s view=%d paper=%d vol=%d shuffle=%d repeat=%d card=%s speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
                   MP3_VERSION, view + 1, paper, player::vol(), player::shuffle(), (int)player::repeat(), player::card(),
                   player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
-    Serial.printf("SONG %d/%d %s | %s | %s | %.0f/%.0f s | %d kbps %d Hz %d ch\n", n.index + 1, n.total, n.title, n.artist,
+    o.printf("SONG %d/%d %s | %s | %s | %.0f/%.0f s | %d kbps %d Hz %d ch\n", n.index + 1, n.total, n.title, n.artist,
                   n.album, n.elapsed, n.duration, n.kbps, n.rate, n.chans);
     battery::describe(b, sizeof b);
-    Serial.printf("BATTERY %s\n", b);
+    o.printf("BATTERY %s\n", b);
+    net::status(o);
+  } else if (c == "DEL") {                       // DEL <path>: delete that song from the card
+    if (!arg.length()) { o.println("ERR DEL no path"); return; }
+    if (player::remove(arg.c_str())) { say("SONG DELETED"); o.printf("OK DEL %s\n", arg.c_str()); }
+    else o.printf("ERR DEL %s\n", arg.c_str());
+  } else if (c == "REN") {                       // REN <path><TAB><new name>: a new name, in the same folder
+    int tab = arg.indexOf('\t');
+    if (tab < 0) { o.println("ERR REN path<TAB>name"); return; }
+    String from = arg.substring(0, tab), to = arg.substring(tab + 1);
+    char np[300];
+    if (player::rename(from.c_str(), to.c_str(), np, sizeof np)) { say("RENAMED"); o.printf("OK REN %s\n", np); }
+    else o.printf("ERR REN %s\n", from.c_str());
+  } else if (c == "WIFI") {                      // WIFI <name><TAB><password>  /  WIFI OFF
+    if (arg == "OFF" || arg == "FORGET") {
+      net::setWifi("", "");
+      o.println("WIFI: off (MP3.EXE's own forgotten; what other programs saved still counts)");
+      return;
+    }
+    String a2 = raw.substring(raw.indexOf(' ') + 1);
+    int tab = a2.indexOf('\t');
+    String nm = tab < 0 ? a2 : a2.substring(0, tab), pw = tab < 0 ? String() : a2.substring(tab + 1);
+    nm.trim();
+    if (!nm.length()) { o.println("WIFI: ERR no name"); return; }
+    net::setWifi(nm, pw);
+    say("JOINING WIFI");
+    o.printf("WIFI: saved, joining %s (code %s)\n", nm.c_str(), net::code());
+  } else if (c == "SCAN") {
+    say("SCANNING WIFI...");
+    net::scan(o);
+  } else if (c == "NET") {
+    net::status(o);
+  } else if (c == "CODE") {                      // CODE: the link code; CODE NEW: a new one (pages must type it again)
+    arg.toUpperCase();
+    if (arg == "NEW") { net::newCode(); say("NEW LINK CODE"); }
+    o.printf("CODE %s\n", net::code());
   } else {
-    Serial.println("ERR ?");
+    o.println("ERR ?");
+  }
+}
+
+// what a command prints, for a page over WiFi
+class StrOut : public Print {
+ public:
+  String s;
+  size_t write(uint8_t c) override { s += (char)c; return 1; }
+  size_t write(const uint8_t* b, size_t n) override { s.concat((const char*)b, n); return n; }
+};
+// what plays, to the open pages (when it changes, and now and then while it plays)
+static void nowToPages() {
+  if (net::state() != net::LINKED || net::pages() <= 0) return;
+  StrOut o;
+  printNow(o);
+  net::event(o.s);
+}
+// commands from error.blue/rlcd over WiFi: run here, as if they came over USB
+static void pollNet() {
+  static int r;
+  static char line[400];
+  for (int k = 0; k < 2 && net::nextCmd(r, line, sizeof line); k++) {
+    StrOut o;
+    handleLine(String(line), o);
+    net::reply(r, o.s);
+  }
+  char b[48];
+  if (net::news(b, sizeof b)) say(b);
+  static uint32_t lastLc = 0;
+  if (player::listChanges() != lastLc) {
+    lastLc = player::listChanges();
+    if (net::state() == net::LINKED && net::pages() > 0) {
+      char e[48];
+      snprintf(e, sizeof e, "LIST CHANGED %u %d", (unsigned)lastLc, player::count());
+      net::event(e);
+    }
   }
 }
 
@@ -354,6 +444,12 @@ void setup() {
   snprintf(cardLine, sizeof cardLine, "TF CARD ...... %s", player::card());
   lines[n++] = spk ? "SPEAKER ES8311 ............. OK" : "SPEAKER ES8311 ......... FAILED";
   lines[n++] = cardLine;
+  net::begin(MP3_VERSION);
+  static char wifiLine[48], codeLine[48];
+  snprintf(wifiLine, sizeof wifiLine, "WIFI ......... %.17s", net::state() == net::NOWIFI ? "NOT SET (USB)" : net::wifiName());
+  snprintf(codeLine, sizeof codeLine, "LINK CODE .......... %s", net::code());
+  lines[n++] = wifiLine;
+  lines[n++] = codeLine;
   lines[n++] = "";
   lines[n++] = "C:\\>MP3.EXE";
   bootScreen(lines, n);
@@ -377,6 +473,7 @@ void loop() {
   static float t = 0;
   static AudioFrame a;
   pollSerial();
+  pollNet();
   pollButtons();
   battery::update();
 
@@ -390,8 +487,18 @@ void loop() {
   player::sound(a);
   if (n.changes != lastChanges) {
     lastChanges = n.changes;
-    printNow();
+    printNow(Serial);
     saveState();
+    nowToPages();
+  }
+  {                                              // play / pause / volume for the pages, and the time every 10 s
+    static int lastState = -1, lastVol = -1;
+    static uint32_t lastEv = 0;
+    int stt = n.playing ? (n.paused ? 2 : 1) : 0;
+    if (stt != lastState || player::vol() != lastVol || (n.playing && !n.paused && millis() - lastEv > 10000)) {
+      lastState = stt; lastVol = player::vol(); lastEv = millis();
+      nowToPages();
+    }
   }
   if (n.playing && millis() - lastSave > 20000) {
     lastSave = millis();
