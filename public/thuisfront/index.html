@@ -84,6 +84,10 @@
   .alcard .lbl { width: 100%; margin: 8px 0 2px; }
   .alcard .chips { padding-bottom: 4px; }
   .alcard .chip.day { padding: 4px 0; width: 46px; justify-content: center; }
+  #alSongs { max-height: 46vh; overflow-y: auto; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); }
+  .alcard details { margin: 2px 0 6px; }
+  .alcard summary { cursor: pointer; color: var(--dim); list-style: none; padding: 6px 0; }
+  .alcard summary::-webkit-details-marker { display: none; }
   #alRing { border: 3px solid var(--red); color: var(--red); padding: 10px; margin: 8px 0; text-shadow: 0 0 6px rgba(255,75,75,.6); }
 
   /* screens carousel */
@@ -291,40 +295,33 @@
         <div class="row" style="margin-top:8px"><button class="btn big red" id="alStop">STOP</button><button class="btn big" id="alSnz">SNOOZE</button></div></div>
       <div id="alList"></div>
       <div class="row"><button class="btn" id="alAdd">+ ADD AN ALARM</button></div>
-      <p class="dimt small" id="alSpk"></p>
-      <div class="h">YOUR OWN ALARM SOUND <span id="alSndNow" class="small"></span></div>
-      <div class="row"><button class="btn" id="alSndPick">CHOOSE A SONG OR SOUND</button><button class="btn red" id="alSndDel">REMOVE</button></div>
-      <input type="file" id="alSndFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" hidden>
-      <div id="alSndEdit" hidden>
-        <p class="small" id="alSndFileN"></p>
-        <div class="slider"><label>START AT</label><input type="range" id="alSndStart" min="0" max="60" step="1"><output id="alSndStartO"></output></div>
-        <div class="slider"><label>LENGTH</label><input type="range" id="alSndLen" min="5" max="120" step="5"><output id="alSndLenO"></output></div>
-        <div class="row"><button class="btn" id="alSndPlay">&#9654; LISTEN</button><button class="btn big" id="alSndSend">SEND TO THE SCREEN</button></div>
-        <p class="dimt small">The part you pick plays over and over while the alarm rings (on the screen: up to 2 minutes, a little lo-fi: 16 kHz mono). Pick the part that wakes you: the chorus, the drop. Then choose MY SOUND for an alarm.</p>
+      <div id="alSongBox" hidden>
+        <div class="h">ALARM SONG <span id="alSongNow" class="small"></span></div>
+        <input type="text" id="alFind" placeholder="SEARCH THE SD CARD" autocomplete="off" style="text-transform:uppercase">
+        <div id="alSongs"></div>
+        <div class="row"><button class="btn" id="alMore" hidden>SHOW MORE</button><button class="btn" id="alRescan">READ THE CARD AGAIN</button></div>
       </div>
       <div class="h">WHEN IT RINGS</div>
       <div class="dimt small">STOPS BY ITSELF AFTER</div><div class="chips" id="alStops"></div>
       <div class="dimt small">SNOOZES</div><div class="chips" id="alZmaxs"></div>
-      <p class="dimt small" id="alBtnNote"></p>
-      <div class="h">SLEEP</div>
-      <div class="dimt small">THE CLOCK SHOWS THE SLEEP LEFT</div><div class="chips" id="alSleeps"></div>
+      <div class="dimt small">SLEEP LEFT ON THE CLOCK</div><div class="chips" id="alSleeps"></div>
       <div class="slider"><label>SLEEP GOAL</label><input type="range" id="alGoal" min="8" max="24" step="1"><output id="alGoalO"></output></div>
-      <p class="dimt small">From the evening before an alarm (the goal + 3 hours before it) the clock shows SLEEP 7H50 and a row of dots: one for each half hour of your goal, lit for what is left, in 90-minute sleep cycles of three. Fall asleep at the start of a group to wake up between cycles.</p>
-      <div class="h">COLOUR</div><div class="chips" id="kpals"></div>
-      <div class="h">BACKGROUND</div><div class="chips" id="kbgs"></div>
-      <div class="h">HOURS</div><div class="chips" id="kh24s"></div>
-      <div class="h">SECONDS</div><div class="chips" id="ksecs"></div>
-      <div class="h">DATE</div><div class="chips" id="kdates"></div>
-      <div class="h">TIME ZONE <span id="kTz" class="small"></span></div>
-      <div class="row"><button class="btn" id="kTzB">USE THIS PHONE'S TIME ZONE</button></div>
-      <div class="h">SCREEN ON</div><div class="chips" id="kmotions"></div>
-      <div id="kMotion">
-        <div class="slider"><label>SENSITIVITY</label><input type="range" id="kSens" min="1" max="10" step="1"><output id="kSensO"></output></div>
-        <div class="slider"><label>TIME ON</label><input type="range" id="kTime" min="0" max="13" step="1"><output id="kTimeO"></output></div>
-        <p class="dimt small">SENSITIVITY 1-3: it needs a shake. 4-7: picking it up. 8-10: a light touch or bump.</p>
+      <div class="h">CLOCK</div>
+      <div class="chips" id="kh24s"></div>
+      <div class="dimt small">SECONDS</div><div class="chips" id="ksecs"></div>
+      <div class="dimt small">DATE</div><div class="chips" id="kdates"></div>
+      <div id="kColRow"><div class="dimt small">COLOUR</div><div class="chips" id="kpals"></div></div>
+      <div class="dimt small">BACKGROUND</div><div class="chips" id="kbgs"></div>
+      <div class="dimt small">TIME ZONE <span id="kTz"></span></div>
+      <div class="row"><button class="btn" id="kTzB">USE THIS PHONE'S</button></div>
+      <div id="kMotBox">
+        <div class="dimt small">SCREEN ON</div><div class="chips" id="kmotions"></div>
+        <div id="kMotion">
+          <div class="slider"><label>SENSITIVITY</label><input type="range" id="kSens" min="1" max="10" step="1"><output id="kSensO"></output></div>
+          <div class="slider"><label>TIME ON</label><input type="range" id="kTime" min="0" max="13" step="1"><output id="kTimeO"></output></div>
+        </div>
+        <p class="dimt small" id="kMotNote"></p>
       </div>
-      <p class="dimt small" id="kMotNote"></p>
-      <p class="dimt small">The screen keeps the time itself (from the internet), also when this page is closed.</p>
     </div>
 
     <div class="sec" id="pMp3" hidden>
@@ -356,9 +353,8 @@
       <div class="h">SCREEN</div>
       <div class="row"><button class="btn big" id="sPower">SCREEN ON</button><button class="btn" id="sFx">EFFECTS: ON</button><button class="btn" id="sScan">SCANLINES</button></div>
       <p class="dimt small" id="fxNote" hidden>EFFECTS OFF: the text stands still, no scanlines, no glitches or blinking on the screen.</p>
-      <div class="slider"><label>LIGHT</label><input type="range" id="sBri" min="5" max="100" step="1"><output id="sBriO"></output></div>
+      <div class="slider" id="sBriRow"><label>LIGHT</label><input type="range" id="sBri" min="5" max="100" step="1"><output id="sBriO"></output></div>
       <div class="row"><button class="btn red" id="sClose">CLOSE WEB APP</button></div>
-      <p class="dimt small">The screen keeps showing your text and photo after you close this page, also after a restart. Video only runs while this page sends it.</p>
     </div>
   </section>
 </div>
@@ -942,7 +938,7 @@ let chatView = false;                          // the CHAT tab is open here (the
 let openChat = new URLSearchParams(location.search).get('chat') || '';   // opened from a chat notification
 const DEF = { mode: 'text', anim: 'static', speed: 5, tpal: 0, vpal: 0, bg: 0, motion: 0, msens: 5, mtime: 60, text: '', font: 'vt323', size: 0, align: 'c', valign: 'm', style: 'plain', caps: 0, vq: 'hi', look: 'smooth', vbri: 0, vcon: 0, mirror: 1, fps: 12, ppal: NOFILTER, pfit: 'fill', pbri: 0, pcon: 0, ppx: 0, ppy: 0, pzm: 100, csize: 1, cskin: 1 };
 let C = { ...DEF }, S = { app: 'comm', screen: 1, bright: 80, scan: 0, fx: 1 };
-const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60, alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: '', sndName: '', sndLen: 0 };
+const KDEF = { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: '', ptz: '', motion: 0, msens: 5, mtime: 60, alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: '', sndName: '', sndLen: 0, amp: '' };
 const MTIMES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800];   // TIME ON steps (seconds)
 const mtimeName = (t) => (t < 60 ? t + ' S' : t % 60 ? (t / 60).toFixed(1) + ' MIN' : t / 60 + ' MIN');
 const msensName = (v) => v + '/10';
@@ -1140,7 +1136,8 @@ function mtimeIdx(t) { return MTIMES.reduce((b, v, j) => (Math.abs(v - t) < Math
 $('kTzB').onclick = () => { const z = tzHere(); if (!z.tz) { toast('NO TIME ZONE IN THIS BROWSER'); return; } K.tz = z.tz; K.ptz = z.ptz; touchedK.tz = touchedK.ptz = performance.now(); ctl && ctl.set({ clock: z }); syncUI(); toast('TIME ZONE: ' + z.tz.toUpperCase()); };
 
 // ---------------- ALARMS (clock.alarms on the server; the screen rings them, see alarm.cpp) ----------------
-const AL_SOUNDS = [[0, 'BEEP'], [1, 'CHIME'], [2, 'RISING'], [3, 'DIGITAL'], [4, 'BIRDS'], [5, 'MARIMBA'], [9, 'MY SOUND']];
+const AL_SOUNDS = [[10, 'SD CARD SONG'], [0, 'BEEP'], [1, 'CHIME'], [2, 'RISING'], [3, 'DIGITAL'], [4, 'BIRDS'], [5, 'MARIMBA']];
+const alOpen = new Set();                                     // the cards whose MORE is open
 const AL_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];          // bit 0 = Sunday
 const AL_ORDER = [1, 2, 3, 4, 5, 6, 0];                       // shown Monday first
 const AL_FADES = [[0, 'OFF'], [15, '15 S'], [30, '30 S'], [60, '1 MIN'], [120, '2 MIN']];
@@ -1178,25 +1175,29 @@ const durName = (s) => { const m = Math.ceil(s / 60); return m >= 60 ? Math.floo
 function alDraw() {
   const box = $('alList');
   if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // (typing: later)
-  const h24 = K.h24 !== 0;
+  const h24 = K.h24 !== 0, d = (ctl && ctl.dev) || {};
+  const sounds = d.spk ? AL_SOUNDS.filter(([v]) => v !== 10 || d.mp3) : [];
   box.innerHTML = K.alarms.map((a, i) => {
     const nx = a.on ? alNextOf(a) : null;
     const skipTxt = a.skip ? 'SKIPS ' + String(a.skip).replace(/^(\d{4})(\d\d)(\d\d)$/, '$3-$2') : 'SKIP THE NEXT ONE';
+    const snd = sounds.concat(a.s === 9 ? [[9, 'MY SOUND']] : []);
     return `<div class="alcard${a.on ? ' on' : ''}" data-i="${i}">
       <div class="top"><button class="chip${a.on ? ' on' : ''}" data-act="on">${a.on ? 'ON' : 'OFF'}</button>
         <input type="time" value="${alTimeStr(a.t)}" data-act="time">
         <button class="chip" data-act="test">TEST</button></div>
-      <div class="small dimt">${a.on && nx ? 'RINGS IN ' + durName(nx.secs) + ' · ' + alDaysName(a.d) : a.on ? 'NOT SET' : 'OFF · ' + alDaysName(a.d)} ${h24 ? '' : '· ' + alarmHm(a.t, false)}</div>
-      <input type="text" class="lbl" maxlength="16" placeholder="LABEL (E.G. WORK)" value="${(a.lb || '').replace(/"/g, '')}" data-act="lb">
+      <div class="small dimt">${(a.lb ? esc(a.lb) + ' · ' : '') + (a.on && nx ? 'RINGS IN ' + durName(nx.secs) + ' · ' + alDaysName(a.d) : a.on ? 'NOT SET' : 'OFF · ' + alDaysName(a.d))} ${h24 ? '' : '· ' + alarmHm(a.t, false)}</div>
       <div class="chips">${AL_ORDER.map((w) => `<button class="chip day${a.d & (1 << w) ? ' on' : ''}" data-day="${w}">${AL_DAYS[w]}</button>`).join('')}</div>
-      <div class="chips">${[[127, 'EVERY DAY'], [62, 'WEEKDAYS'], [65, 'WEEKEND'], [0, 'ONCE']].map(([v, n]) => `<button class="chip${a.d === v ? ' on' : ''}" data-days="${v}">${n}</button>`).join('')}</div>
-      <div class="chips">${AL_SOUNDS.map(([v, n]) => `<button class="chip${a.s === v ? ' on' : ''}" data-snd="${v}">${n}</button>`).join('')}<button class="chip" data-act="listen">&#9654; LISTEN</button></div>
-      <div class="slider"><label>VOLUME</label><input type="range" min="10" max="100" step="5" value="${a.v}" data-act="vol"><output>${a.v}</output></div>
-      <div class="dimt small">GETS LOUDER OVER</div><div class="chips">${AL_FADES.map(([v, n]) => `<button class="chip${a.f === v ? ' on' : ''}" data-fade="${v}">${n}</button>`).join('')}</div>
-      <div class="dimt small">SNOOZE</div><div class="chips">${AL_SNOOZES.map((v) => `<button class="chip${a.z === v ? ' on' : ''}" data-z="${v}">${v} MIN</button>`).join('')}</div>
-      <div class="chips"><button class="chip${a.skip ? ' on' : ''}" data-act="skip">${skipTxt}</button><button class="chip" data-act="del">DELETE</button></div>
+      ${snd.length ? `<div class="chips">${snd.map(([v, n]) => `<button class="chip${a.s === v ? ' on' : ''}" data-snd="${v}">${n}</button>`).join('')}</div>` : ''}
+      <details data-more${alOpen.has(i) ? ' open' : ''}><summary>MORE: LABEL, VOLUME, SNOOZE, SKIP, DELETE</summary>
+        <input type="text" class="lbl" maxlength="16" placeholder="LABEL (E.G. WORK)" value="${(a.lb || '').replace(/"/g, '')}" data-act="lb">
+        ${d.spk ? `<div class="slider"><label>VOLUME</label><input type="range" min="10" max="100" step="5" value="${a.v}" data-act="vol"><output>${a.v}</output></div>
+        <div class="dimt small">GETS LOUDER OVER</div><div class="chips">${AL_FADES.map(([v, n]) => `<button class="chip${a.f === v ? ' on' : ''}" data-fade="${v}">${n}</button>`).join('')}</div>` : ''}
+        <div class="dimt small">SNOOZE</div><div class="chips">${AL_SNOOZES.map((v) => `<button class="chip${a.z === v ? ' on' : ''}" data-z="${v}">${v} MIN</button>`).join('')}</div>
+        <div class="chips"><button class="chip${a.skip ? ' on' : ''}" data-act="skip">${skipTxt}</button><button class="chip" data-act="del">DELETE</button></div>
+      </details>
     </div>`;
   }).join('') || '<p class="dimt small">NO ALARMS YET.</p>';
+  for (const el of box.querySelectorAll('details[data-more]')) el.ontoggle = () => { const i = Number(el.closest('.alcard').dataset.i); if (el.open) alOpen.add(i); else alOpen.delete(i); };
   $('alAdd').hidden = K.alarms.length >= 4;
   // the next one, over all
   const v = alarmView(K, clockNow(K.tz), null);
@@ -1207,13 +1208,12 @@ $('alList').addEventListener('click', (e) => {
   if (!b || !card) return;
   const i = Number(card.dataset.i), a = K.alarms[i];
   if (b.dataset.act === 'on') alEdit(i, { on: a.on ? 0 : 1 });
-  else if (b.dataset.act === 'del') { K.alarms = K.alarms.filter((_, j) => j !== i); alSend(true); alDraw(); syncPreview(); }
+  else if (b.dataset.act === 'del') { K.alarms = K.alarms.filter((_, j) => j !== i); alOpen.clear(); alSend(true); alDraw(); syncPreview(); }
   else if (b.dataset.act === 'test') {
     const d = (ctl && ctl.dev) || {};
     if (!d.online || !ctl.send({ t: 'alarm', a: 'test', i })) { toast('SCREEN NOT ONLINE'); return; }
     toast(d.spk ? 'TEST: THE SCREEN RINGS FOR 20 S' : 'TEST: THE SCREEN FLASHES FOR 20 S (NO SPEAKER)');
   }
-  else if (b.dataset.act === 'listen') alListen(a.s);
   else if (b.dataset.act === 'skip') {
     if (a.skip) { alEdit(i, { skip: 0 }); return; }
     const nx = alNextOf(a);
@@ -1225,7 +1225,8 @@ $('alList').addEventListener('click', (e) => {
   else if (b.dataset.days != null) alEdit(i, { d: Number(b.dataset.days) });
   else if (b.dataset.snd != null) {
     const v = Number(b.dataset.snd);
-    if (v === 9 && !K.snd) toast('CHOOSE YOUR SOUND BELOW FIRST (UNTIL THEN: BEEP)');
+    if (v === 10 && !K.amp) toast('PICK THE SONG BELOW FIRST (UNTIL THEN: BEEP)');
+    else if (v !== 10) alListen(v);              // (a built-in one: hear it here)
     alEdit(i, { s: v });
   }
   else if (b.dataset.fade != null) alEdit(i, { f: Number(b.dataset.fade) });
@@ -1246,7 +1247,7 @@ $('alList').addEventListener('change', (e) => { if (e.target.dataset.act === 'ti
 $('alAdd').onclick = () => {
   if (K.alarms.length >= 4) return;
   const last = K.alarms[K.alarms.length - 1];
-  K.alarms = [...K.alarms, last ? { ...last, on: 1, skip: 0, lb: '' } : alNew()];
+  K.alarms = [...K.alarms, last ? { ...last, on: 1, skip: 0, lb: '' } : { ...alNew(), s: K.amp ? 10 : 1 }];
   alSend(true); alDraw(); syncPreview();
 };
 // the built-in sounds, made here the same way the screen makes them (synth in alarm.cpp), to listen to
@@ -1282,90 +1283,42 @@ function alPlay(samples, rate) {
   buf.copyToChannel(samples, 0);
   alSrc = ac.createBufferSource(); alSrc.buffer = buf; alSrc.connect(ac.destination); alSrc.start();
 }
-function alListen(sn) {
-  if (sn === 9) {
-    if (alClip) { alPlay(alClip, 16000); toast('YOUR SOUND (AS THE SCREEN PLAYS IT)'); }
-    else toast(K.snd ? 'YOUR SOUND IS ON THE SCREEN: USE TEST' : 'CHOOSE YOUR SOUND BELOW FIRST');
-    return;
-  }
-  alPlay(alSynth(sn, 4.8), 16000);
-}
-// your own sound: decode here, pick a part, 16 kHz mono, IMA ADPCM, "HFS1" (see src/homefront.js)
-let alFile = null, alClip = null;
-$('alSndPick').onclick = () => $('alSndFile').click();
-$('alSndFile').onchange = async () => {
-  const f = $('alSndFile').files[0];
-  if (!f) return;
-  try {
-    const ac = audioCtx(), buf = await ac.decodeAudioData(await f.arrayBuffer());
-    alFile = { buf, name: f.name.replace(/\.[^.]+$/, '').slice(0, 40) };
-    $('alSndEdit').hidden = false;
-    $('alSndFileN').textContent = alFile.name.toUpperCase() + ' · ' + durName(buf.duration).replace(' 0 MIN', '');
-    const dur = Math.floor(buf.duration);
-    $('alSndStart').max = Math.max(0, dur - 5); $('alSndStart').value = 0;
-    $('alSndLen').max = Math.min(120, Math.max(5, dur)); $('alSndLen').value = Math.min(60, Math.max(5, dur));
-    alSndSliders();
-  } catch (e) { toast("THIS PHONE CAN'T OPEN THAT FILE"); }
-  $('alSndFile').value = '';
-};
+function alListen(sn) { if (sn >= 0 && sn <= 5) alPlay(alSynth(sn, 4.8), 16000); }
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function alSndSliders() {
-  $('alSndStartO').textContent = mmss(Number($('alSndStart').value));
-  $('alSndLenO').textContent = $('alSndLen').value + ' S';
+// the alarm song: one of the MP3s on the RLCD's SD card (the MP3 app's list, read from the screen)
+let alShown = 80, alFindT = 0;
+function alSongsDraw() {
+  const d = (ctl && ctl.dev) || {};
+  $('alSongBox').hidden = !(d.mp3 && d.spk);
+  if ($('alSongBox').hidden) return;
+  const q = $('alFind').value.trim().toUpperCase(), hits = [];
+  mp3.songs.forEach((x, i) => { if (!q || x.p.toUpperCase().includes(q)) hits.push(i); });
+  $('alSongNow').textContent = K.amp ? '· ' + mp3Base(K.amp).f.toUpperCase() : '· NONE CHOSEN';
+  const msg = !d.online ? 'THE SCREEN IS OFFLINE.' : mp3.err ? String(mp3.err).toUpperCase() : mp3.loading && !mp3.songs.length ? 'READING THE SD CARD...'
+    : mp3.total === 0 ? 'NO MP3 FILES ON THE SD CARD.' : q ? 'NOTHING FOUND.' : '';
+  $('alSongs').innerHTML = hits.slice(0, alShown).map((i) => {
+    const x = mp3.songs[i], b = mp3Base(x.p), on = x.p === K.amp;
+    return `<div class="mrow${on ? ' now' : ''}" data-i="${i}"><div class="nm">${esc(b.f.toUpperCase())}<br><small>${b.d ? esc(b.d.toUpperCase()) + ' · ' : ''}${(x.kb / 1024).toFixed(1)} MB</small></div>
+      <button class="btn${on ? ' on' : ''}" data-a="set">${on ? 'ALARM SONG' : 'SET'}</button></div>`;
+  }).join('') || `<p class="dimt small">${msg}</p>`;
+  $('alMore').hidden = hits.length <= alShown;
+  $('alMore').textContent = 'SHOW MORE (' + (hits.length - alShown) + ')';
 }
-$('alSndStart').oninput = alSndSliders; $('alSndLen').oninput = alSndSliders;
-async function alRender() {                     // the part, 16 kHz mono, faded in and out, as loud as it goes
-  const start = Number($('alSndStart').value), len = Math.min(Number($('alSndLen').value), alFile.buf.duration - start);
-  const n = Math.max(1, Math.floor(len * 16000));
-  const oc = new OfflineAudioContext(1, n, 16000), src = oc.createBufferSource(), g = oc.createGain();
-  src.buffer = alFile.buf; src.connect(g); g.connect(oc.destination);
-  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.05); g.gain.setValueAtTime(1, Math.max(0.06, len - 0.3)); g.gain.linearRampToValueAtTime(0, len);
-  src.start(0, start, len);
-  const out = (await oc.startRendering()).getChannelData(0);
-  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
-  const k = pk > 0 ? 0.89 / pk : 1;
-  return out.map((v) => v * k);
-}
-$('alSndPlay').onclick = async () => { if (!alFile) return; alClip = await alRender(); alPlay(alClip, 16000); };
-const ADPCM_STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
-const ADPCM_IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
-function encodeSound(f32, name) {
-  const n = f32.length, nameB = new TextEncoder().encode(name).slice(0, 40);
-  const pcm = Int16Array.from(f32, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767))));
-  const u8 = new Uint8Array(16 + nameB.length + Math.ceil(n / 2)), dv = new DataView(u8.buffer);
-  u8.set([72, 70, 83, 49]);                     // "HFS1"
-  dv.setUint16(4, 16000, true); u8[6] = 1; u8[7] = nameB.length; dv.setUint32(8, n, true);
-  let pred = pcm[0] || 0, idx = 0;
-  dv.setInt16(12, pred, true); u8[14] = 0;
-  u8.set(nameB, 16);
-  const d0 = 16 + nameB.length;
-  for (let i = 0; i < n; i++) {
-    const step = ADPCM_STEP[idx];
-    let diff = pcm[i] - pred, nib = 0;
-    if (diff < 0) { nib = 8; diff = -diff; }
-    let vd = step >> 3;
-    if (diff >= step) { nib |= 4; diff -= step; vd += step; }
-    if (diff >= step >> 1) { nib |= 2; diff -= step >> 1; vd += step >> 1; }
-    if (diff >= step >> 2) { nib |= 1; vd += step >> 2; }
-    pred = Math.max(-32768, Math.min(32767, pred + (nib & 8 ? -vd : vd)));
-    idx = Math.max(0, Math.min(88, idx + ADPCM_IDX[nib]));
-    u8[d0 + (i >> 1)] |= i & 1 ? nib << 4 : nib;
-  }
-  return u8;
-}
-$('alSndSend').onclick = async () => {
-  if (!alFile) return;
-  alClip = await alRender();
-  const u8 = encodeSound(alClip, alFile.name);
-  if (!ctl || !ctl.send(u8)) { toast('NOT CONNECTED: TRY AGAIN'); return; }
-  toast('SOUND SENT (' + Math.round(u8.length / 1024) + ' KB)');
-  $('alSndEdit').hidden = true;
+$('alFind').oninput = () => { clearTimeout(alFindT); alFindT = setTimeout(() => { alShown = 80; alSongsDraw(); }, 150); };
+$('alMore').onclick = () => { alShown += 200; alSongsDraw(); };
+$('alRescan').onclick = async () => { toast('READING THE CARD...'); await mp3Do('rescan'); setTimeout(mp3Load, 1500); };
+$('alSongs').onclick = (e) => {
+  const b = e.target.closest('button'), row = e.target.closest('.mrow');
+  if (!b || !row) return;
+  const x = mp3.songs[Number(row.dataset.i)];
+  if (!x) return;
+  // this song for the alarms: every alarm plays it (each can still have a built-in sound instead)
+  K.amp = x.p; touchedK.amp = performance.now();
+  K.alarms = K.alarms.map((a) => ({ ...a, s: 10 }));
+  if (ctl) ctl.set({ clock: { amp: x.p } });
+  alSend(true); alDraw(); alSongsDraw();
+  toast('ALARM SONG: ' + mp3Base(x.p).f.toUpperCase());
 };
-$('alSndDel').onclick = () => { ctl && ctl.set({ clock: { snd: '' } }); K.snd = ''; K.sndName = ''; K.sndLen = 0; alSnd(); };
-function alSnd() {
-  $('alSndNow').textContent = K.snd ? '· ' + (K.sndName || 'YOUR SOUND').toUpperCase() + ' · ' + K.sndLen + ' S' : '· NONE';
-  $('alSndDel').hidden = !K.snd;
-}
 // how long it rings, how often it may snooze, the sleep
 function alChips(el, list, key) {
   $(el).innerHTML = list.map(([v, n]) => `<button class="chip" data-v="${v}">${n}</button>`).join('');
@@ -1390,12 +1343,6 @@ function alRingSync() {
   }
   const hint = d.hw === 's3-rlcd-4.2' ? 'BOOT: SNOOZE   KEY: STOP' : d.hw === 'c6-amoled-1.8' ? 'TAP: SNOOZE  HOLD: STOP' : 'BUTTON: SNOOZE  HOLD: STOP';
   pv.setAlarm(ringing || snoozing ? { ringing, snoozing, ring: r.i, lb: a.lb || '', at: a.t || 0, snoozeSecs: snoozing ? Math.max(0, (r.at + (a.z || 9) * 60000 - Date.now()) / 1000) : 0 } : null, hint);
-  $('alSpk').textContent = d.kind === 'web' ? 'A browser screen shows the alarms on the clock but does not ring.'
-    : d.spk ? 'This screen rings on its speaker. BOOT = snooze, KEY = stop (or here: STOP / SNOOZE).'
-    : 'This screen has no speaker: it rings by flashing (the 4.2" RLCD board rings out loud). Button = snooze, hold it = stop.';
-  $('alBtnNote').textContent = (d.hw === 's3-rlcd-4.2' ? 'While it rings: BOOT snoozes, KEY stops it (or hold BOOT).'
-    : d.hw === 'c6-amoled-1.8' ? 'While it rings: a tap snoozes, holding a finger on it 1.5 s stops it.'
-    : 'While it rings: a press snoozes, holding the button 1.5 s stops it.') + ' STOP and SNOOZE are here too, while it rings.';
 }
 $('alStop').onclick = () => { if (!ctl || !ctl.send({ t: 'alarm', a: 'stop', i: 0 })) toast('NOT CONNECTED'); };
 $('alSnz').onclick = () => { if (!ctl || !ctl.send({ t: 'alarm', a: 'snooze', i: 0 })) toast('NOT CONNECTED'); };
@@ -1403,7 +1350,10 @@ function alarmUI() {
   for (const [el, key] of [['alStops', 'alstop'], ['alZmaxs', 'alzmax'], ['alSleeps', 'alsleep']])
     for (const b of $(el).children) b.classList.toggle('on', String(K[key]) === b.dataset.v);
   if (document.activeElement !== $('alGoal')) { $('alGoal').value = K.algoal || 16; $('alGoalO').textContent = goalName(K.algoal || 16); }
-  alSnd(); alDraw(); alRingSync();
+  alDraw(); alRingSync();
+  const d = (ctl && ctl.dev) || {};
+  if (d.mp3 && d.spk && d.online && ctl && ctl.auth === 'ok') { mp3Reset(); if (mp3.total < 0 && !mp3.loading && !mp3.err) mp3Load(); }
+  alSongsDraw();
 }
 setInterval(() => { if (curApp === 'clock' && !$('pClock').hidden) { alDraw(); alRingSync(); } }, 30000);
 
@@ -1431,7 +1381,14 @@ function syncUI() {
   for (const [el, key] of [['kpals', 'pal'], ['kbgs', 'bg'], ['kh24s', 'h24'], ['ksecs', 'sec'], ['kdates', 'date'], ['kmotions', 'motion']]) {
     for (const b of $(el).children) b.classList.toggle('on', String(K[key]) === b.dataset.v);
   }
-  $('kTz').textContent = K.tz ? K.tz.toUpperCase().replace(/_/g, ' ') : 'NOT SET (UTC)';
+  $('kTz').textContent = K.tz ? '· ' + K.tz.toUpperCase().replace(/_/g, ' ') : '· NOT SET (UTC)';
+  {
+    const d = (ctl && ctl.dev) || {};
+    $('kColRow').hidden = !!d.mono;                       // black and white: no colours
+    $('kMotBox').hidden = !(d.kind === 'web' || d.imu);   // only a screen that can feel being moved
+    $('sBriRow').hidden = !!d.mono;                       // the RLCD has no light of its own
+    $('sScan').hidden = !!d.mono;
+  }
   $('kMotion').classList.toggle('dim', !K.motion); for (const el of $('kMotion').querySelectorAll('input')) el.disabled = !K.motion;
   if (document.activeElement !== $('kSens')) { $('kSens').value = K.msens || 5; $('kSensO').textContent = msensName(K.msens || 5); }
   if (document.activeElement !== $('kTime')) {
@@ -1869,9 +1826,9 @@ function mp3NowIn(j) {
   mp3.now = j; pv.setMp3(j);
   if (j.tt != null) { mp3.tt = j.tt; mp3.fr = j.fr; }
   if (j.c) mp3.card = j.c;
-  if (view !== 'comm' || curApp !== 'mp3') return;
+  if (view !== 'comm' || (curApp !== 'mp3' && curApp !== 'clock')) return;
   if (j.lc != null && j.lc !== mp3.lc && mp3.total >= 0) mp3Load();     // songs came or went
-  mp3UI();
+  if (curApp === 'mp3') mp3UI();
 }
 const mp3El = () => { const n = mp3.now || {}; return Math.min(n.du || 0, (n.el || 0) + (n.pl && !n.pa ? (performance.now() - (pv.mp3At || performance.now())) / 1000 : 0)); };
 async function mp3Load() {
@@ -1888,11 +1845,12 @@ async function mp3Load() {
     o += l.length;
     if (!l.length || o >= total) break;
     if (o === 60 || o % 600 === 0) { mp3.songs = out.slice(); mp3.total = total; mp3List(); }   // the first ones early
-    if (view !== 'comm' || curApp !== 'mp3') break;
+    if (view !== 'comm' || (curApp !== 'mp3' && curApp !== 'clock')) break;
   }
   if (!mp3.err) { mp3.songs = out; mp3.total = total; }
   mp3.loading = false;
   mp3List(); mp3UI();
+  if (curApp === 'clock') alSongsDraw();
   if (mp3.again) mp3Load();
 }
 const mp3Base = (p) => { const a = p.split('/').filter(Boolean), f = a.pop() || p; return { f: f.replace(/\.mp3$/i, ''), d: a.join('/') }; };

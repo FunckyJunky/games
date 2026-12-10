@@ -4,6 +4,7 @@
 #include <ArduinoJson.h>
 #include <sys/time.h>
 #include <time.h>
+#include "../../alarm.h"
 #include "../../hf.h"
 #include "analysis.h"
 #include "gfx.h"
@@ -52,7 +53,7 @@ void mp3Draw(const Mp3Set& m, const ClockSet& k, float t, float dt) {
   player::sound(a);
   static uint32_t lastCh = 0, lastSave = 0;
   static bool wasPlaying = false;
-  if (n.changes != lastCh || (wasPlaying && !n.playing) || (n.playing && millis() - lastSave > 30000)) {
+  if (!alarmPlaysSong() && (n.changes != lastCh || (wasPlaying && !n.playing) || (n.playing && millis() - lastSave > 30000))) {
     lastCh = n.changes; lastSave = millis();
     saveWhere(n);
   }

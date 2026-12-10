@@ -32,12 +32,13 @@ struct FoxSet { uint8_t pal = 0; int8_t ax[3] = { 0, 1, 2 }, sg[3] = { 1, 1, 1 }
 // 0 = once (it turns itself off after ringing); snd 0-5 = the built-in sounds, 9 = the uploaded one (clock.snd);
 // vol 10-100, fade = seconds to full volume, snooze minutes; skip = YYYYMMDD of a day it doesn't ring; k = changes count
 #define MAX_ALARMS 4
-struct AlarmSet { uint8_t on = 0, days = 0, snd = 0, vol = 70, fade = 30, snooze = 9; uint16_t t = 420; uint32_t skip = 0, k = 0; char lb[24] = ""; };
+struct AlarmSet { uint8_t on = 0, days = 0, snd = 0 /* 0-5 built in, 9 uploaded, 10 the card's song */, vol = 70, fade = 30, snooze = 9; uint16_t t = 420; uint32_t skip = 0, k = 0; char lb[24] = ""; };
 struct ClockSet {
   uint8_t pal = 0, bg = 0, h24 = 1, sec = 1, date = 1, motion = 0, msens = 5; uint16_t mtime = 60;   // motion 1 = dark until moved, then on mtime s   // sec 0 = none, 1 = row of 60 dots, 2 = HH:MM:SS
   AlarmSet al[MAX_ALARMS]; uint8_t alN = 0;
   uint8_t alStop = 10, alZmax = 3, alSleep = 1, alGoal = 16;   // auto-stop after minutes; snoozes at most (10 = no limit); show the sleep left; goal in half hours
   char snd[20] = "";              // the uploaded sound (HFS1) the alarms with snd 9 play
+  char amp[200] = "";             // RLCD: the song on the SD card (its path) the alarms with snd 10 play
 };
 // what the clock shows about the alarms (alarmView in alarm.cpp, the same as alarmView in render.js)
 struct AlarmView {

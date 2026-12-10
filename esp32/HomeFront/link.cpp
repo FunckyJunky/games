@@ -143,7 +143,7 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   o.clock.motion = (k["motion"] | 0) != 0;
   o.clock.msens = constrain((int)(k["msens"] | 5), 1, 10);
   o.clock.mtime = constrain((int)(k["mtime"] | 60), 5, 3600);
-  // ALARM: clock.alarms [{on, t, d, lb, s, v, f, z, skip, k}], alstop, alzmax, alsleep, algoal, snd (see src/homefront.js)
+  // ALARM: clock.alarms [{on, t, d, lb, s, v, f, z, skip, k}], alstop, alzmax, alsleep, algoal, snd, amp (src/homefront.js)
   JsonArrayConst al = k["alarms"];
   o.clock.alN = 0;
   for (JsonObjectConst a : al) {
@@ -165,6 +165,7 @@ static bool parseState(const uint8_t* d, size_t n, HfState& o) {
   o.clock.alSleep = (k["alsleep"] | 1) != 0;
   o.clock.alGoal = constrain((int)(k["algoal"] | 16), 8, 24);
   strlcpy(o.clock.snd, k["snd"] | "", sizeof(o.clock.snd));
+  strlcpy(o.clock.amp, k["amp"] | "", sizeof(o.clock.amp));     // the song from the SD card (RLCD)
   JsonObjectConst m3 = s["mp3"];                  // MP3 (RLCD): view, volume, shuffle, repeat, paper
   o.mp3.view = constrain((int)(m3["view"] | 0), 0, 4);
   o.mp3.vol = constrain((int)(m3["vol"] | 60), 0, 100);

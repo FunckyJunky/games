@@ -34,6 +34,9 @@ MP3 (firmware 1.21, RLCD only, src/mp3/ + hfmp3.cpp): MP3.EXE's player and its f
 turntable, DOS, dot matrix) as a Home Front web app. The phone uploads songs into /MUSIC on the TF card ("HFM1" pieces,
 answered with {t:"mp3up"}), lists, plays, seeks and deletes them ({t:"mp3"} -> {t:"mp3r"}), and sees what plays
 ({t:"mp3now"}). BOOT = play / pause, KEY = next song. It resumes the last song (paused) after a restart.
+ALARM SONG (1.22, RLCD): an alarm with sound 10 plays clock.amp, a song on the SD card picked on the phone's CLOCK
+page (from the MP3 list). alarm.cpp starts it through the MP3 player (repeat one, the volume rising over the fade-in),
+and when it stops or snoozes puts back the song the player had, where it was, paused. Not on the card: BEEP.
 LED: blue breathing = setup WiFi is on, green blink = new text.
 
 ## Putting it on the board

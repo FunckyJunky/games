@@ -20,7 +20,7 @@
 namespace player {
 
 static const int PIN_SD_CLK = 38, PIN_SD_CMD = 21, PIN_SD_D0 = 39;
-static const int MAX_SONGS = 3000, POOL = 220 * 1024;
+static const int MAX_SONGS = 10000, POOL = 1024 * 1024;   // (PSRAM: every MP3 on a big card)
 
 static int outRate_ = 44100, dec = 3;  // speaker rate, analysis = outRate_ / dec
 static esp_codec_dev_handle_t out = nullptr;
@@ -55,7 +55,7 @@ static void scanDir(const char* dir, int depth) {
     if (!strcasecmp(e->d_name, "System Volume Information")) continue;
     snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
     if (e->d_type == DT_DIR) {
-      if (depth < 6) scanDir(p, depth + 1);
+      if (depth < 10) scanDir(p, depth + 1);
     } else if (isMp3(e->d_name)) {
       addSong(p + 7);  // without "/sdcard"
     }

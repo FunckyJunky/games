@@ -140,7 +140,7 @@ const SOUND_MAX = 1000000;         // bytes of one HFS1 (2 minutes at 16 kHz; a 
 const ALARMS_MAX = 4;
 const MP3_PIECE = 262144;          // bytes of one HFM1 (a piece of an uploaded song; the phone sends 160 KB)
 const MP3_ACTS = ["list", "play", "toggle", "pause", "resume", "next", "prev", "seek", "del", "rescan", "now"];
-const ALARM_SOUNDS = [0, 1, 2, 3, 4, 5, 9];   // BEEP, CHIME, RISING, DIGITAL, BIRDS, MARIMBA, 9 = the uploaded one
+const ALARM_SOUNDS = [0, 1, 2, 3, 4, 5, 9, 10];   // BEEP, CHIME, RISING, DIGITAL, BIRDS, MARIMBA, 9 = the uploaded one, 10 = the SD card song (amp)
 const CHUNK = 100000;              // HFT1 is stored in pieces this big
 const ONLINE_MS = 45000;           // no ping for this long = offline
 const FLOW_MS = 1500;              // a frame the device never "got" is given up after this
@@ -225,9 +225,10 @@ export function defaultState() {
     // ALARM: up to 4 alarms {on, t (minutes after midnight), d (days: bit 0 = Sunday .. 6; 0 = once), lb (label), s (sound),
     // v (volume 10-100), f (fade in, s), z (snooze, min), skip (YYYYMMDD it doesn't ring), k (changes, set here)};
     // alstop: stops by itself after minutes; alzmax: snoozes at most (10 = no limit); alsleep: the clock shows the sleep
-    // left; algoal: sleep goal in half hours; snd / sndName / sndLen: the uploaded sound (HFS1)
+    // left; algoal: sleep goal in half hours; snd / sndName / sndLen: the uploaded sound (HFS1); amp: the RLCD's alarm
+    // song on its SD card (a path from the MP3 app's list; alarms with s 10 play it)
     clock: { pal: 0, bg: 0, h24: 1, sec: 1, date: 1, tz: "", ptz: "", motion: 0, msens: 5, mtime: 60,
-      alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: "", sndName: "", sndLen: 0 },
+      alarms: [], alstop: 10, alzmax: 3, alsleep: 1, algoal: 16, snd: "", sndName: "", sndLen: 0, amp: "" },
     // ETA: when I arrive (unix seconds from / to), a description, a progress bar; done = I'm here
     eta: { from: 0, to: 0, text: "", pal: 0, done: 0, lang: 0 },
     // FOX: a 3D fox that feels the screen move. axes: how the board's motion sensor sits behind its screen
@@ -281,6 +282,8 @@ function mergeState(s, p) {
     if ("alsleep" in k) set(q, "alsleep", k.alsleep ? 1 : 0);
     if ("algoal" in k) set(q, "algoal", int(k.algoal, 8, 24, q.algoal ?? 16));
     if ("snd" in k && k.snd === "") { set(q, "snd", ""); set(q, "sndName", ""); set(q, "sndLen", 0); }   // (only to remove it)
+    // amp: the RLCD's alarm song, a path on its SD card (the MP3 app's list); amp_n its name for the page
+    if ("amp" in k && typeof k.amp === "string" && k.amp.length <= 200 && (k.amp === "" || k.amp[0] === "/") && !/[\u0000-\u001f]/.test(k.amp)) set(q, "amp", k.amp);
   }
   const m3 = p.mp3;
   if (m3 && typeof m3 === "object") {

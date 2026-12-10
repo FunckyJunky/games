@@ -493,67 +493,104 @@ static void casLabelText(const Song& s) {
   tbBuild(tbLabel, FONT_BIG, s.title[0] ? s.title : (s.total ? "MP3.EXE" : "NO TAPE"), false);
 }
 
+// a few cassettes: shell, label and print. The CASSETTE view picks another one with every new song; a dark one lies
+// on white, a light one on black. The tape deck always has the first one.
+struct CasDesign {
+  float shell;        // the shell's grey (0 black .. 1 white)
+  float bottom;       // the bottom part with the head openings
+  int label;          // 0 paper with a band, 1 stripes, 2 black label, 3 lower half black, 4 a strip only (clear shell),
+                      // 5 diagonal stripes on the lower half
+  float band;         // the band under the window (where C-90 and the brand are printed)
+  const char *len, *brand;
+};
+static const CasDesign DESIGNS[] = {
+  {0.16f, 0.22f, 0, 0.35f, "C-90", "ERROR"},        // smoke, cream label
+  {0.97f, 0.85f, 3, 0.00f, "C-60", "ERROR"},        // white shell, the label's lower half black
+  {0.04f, 0.14f, 1, 0.08f, "C-90", "ERROR II"},     // jet black, a striped label
+  {0.64f, 0.48f, 4, 0.90f, "C-46", "CLEAR"},        // clear grey, just a strip on top
+  {0.30f, 0.20f, 2, 0.70f, "C-90", "METAL"},        // dark grey, a black label
+  {0.80f, 0.62f, 5, 0.15f, "C-60", "RETRO"},        // light beige, diagonal stripes
+};
+static const int NDESIGNS = sizeof(DESIGNS) / sizeof(DESIGNS[0]);
+static int casDesign = 0;
+static bool designDark(int i) { return DESIGNS[i].shell < 0.5f; }
+
 // the shell, screws, the label (with the title) and the bottom; not the window's insides
-static void casShell(const Cas& c, const Song& s, bool small) {
+static void casShell(const Cas& c, const Song& s, bool small, const CasDesign& d = DESIGNS[0]) {
   const int x0 = CX(c, 0), y0 = CY(c, 0), w = CX(c, 100.4f) - x0, h = CY(c, 63.8f) - y0;
   const int r = (int)(3.0f * c.k);
-  // shadow on the table
-  if (!small)
+  const bool dark = d.shell < 0.5f;
+  // shadow under it (on white)
+  if (!small && dark)
     for (int y = y0 + 4; y < y0 + h + 6; y++)
       for (int x = x0 + 6; x < x0 + w + 6; x++)
-        if (inRound(x, y, x0 + 6, y0 + 6, w, h, r) && !inRound(x, y, x0, y0, w, h, r)) px(x, y, false);
-  // the shell: dark smoke plastic, lighter edge at the top left
+        if (inRound(x, y, x0 + 6, y0 + 6, w, h, r) && !inRound(x, y, x0, y0, w, h, r)) dpx(x, y, 0.55f);
+  // the shell: its plastic, a light edge at the top left, a dark one at the bottom right
   for (int y = y0; y < y0 + h; y++)
     for (int x = x0; x < x0 + w; x++) {
       if (!inRound(x, y, x0, y0, w, h, r)) continue;
-      float v = 0.16f + 0.05f * (rnd01(x, y) - 0.5f);
-      if (!inRound(x, y, x0 + 2, y0 + 2, w - 4, h - 4, r)) v = (x - x0) + (y - y0) < (w + h) / 2 ? 0.55f : 0.06f;
+      float v = d.shell + 0.05f * (rnd01(x, y) - 0.5f);
+      if (!inRound(x, y, x0 + 2, y0 + 2, w - 4, h - 4, r)) v = (x - x0) + (y - y0) < (w + h) / 2 ? fminf(1, d.shell + 0.4f) : fmaxf(0, d.shell - 0.3f);
       dpx(x, y, v);
     }
-  roundEdge(x0, y0, w, h, r, true);
-  // the label: cream paper over the top 2/3, a colour band, lines to write on
-  const int lx0 = CX(c, 6.5f), lx1 = CX(c, 93.9f), ly0 = CY(c, 4.0f), ly1 = CY(c, 45.5f);
+  roundEdge(x0, y0, w, h, r, dark);
+  // the label
+  const int lx0 = CX(c, 6.5f), lx1 = CX(c, 93.9f), ly0 = CY(c, 4.0f), ly1 = CY(c, d.label == 4 ? 21.0f : 45.5f);
+  const bool blackLabel = d.label == 2;
   for (int y = ly0; y < ly1; y++)
     for (int x = lx0; x < lx1; x++) {
       float mmY = (y - c.oy) / c.k;
-      float v = 0.93f;
-      if (mmY > 41.0f && mmY < 44.0f) v = 0.35f;            // the band
-      else if (mmY > 39.8f && mmY < 41.0f) v = 0.7f;
+      float v = blackLabel ? 0.06f : 0.93f;
+      if (d.label == 1 && mmY > 21.0f) {                    // stripes across its lower half
+        int band = (int)((mmY - 21.0f) / 2.6f);
+        static const float ST[] = {0.08f, 0.55f, 0.85f, 0.3f, 0.7f, 0.15f, 0.95f, 0.45f, 0.6f, 0.2f};
+        v = ST[band % 10];
+      }
+      if (d.label == 3 && mmY > 21.0f) v = 0.0f;           // the lower half black
+      if (d.label == 5 && mmY > 21.0f) {                    // diagonal stripes
+        float mmX = (x - c.ox) / c.k;
+        int k = (int)floorf((mmX + mmY) / 3.2f);
+        v = (k & 1) ? 0.9f : 0.25f;
+      }
+      if (d.label != 4 && mmY > 41.0f && mmY < 44.0f) v = d.band;   // the band
+      else if (d.label == 0 && mmY > 39.8f && mmY < 41.0f) v = 0.7f;
       dpx(x, y, v);
     }
-  rect(lx0, ly0, lx1 - lx0, ly1 - ly0, false);
+  rect(lx0, ly0, lx1 - lx0, ly1 - ly0, blackLabel);
+  const bool ink = blackLabel;               // the colour of what is written on the label
   // the side letter, in a box
   {
     int bx = CX(c, 9.0f), by = CY(c, 6.5f), bs = (int)(7.0f * c.k);
-    fill(bx, by, bs, bs, false);
+    fill(bx, by, bs, bs, ink);
     if (!small) {
       char side[2] = {'A', 0};
-      textSmall(bx + bs / 2 - 4, by + bs / 2 - 4, side, true);
+      textSmall(bx + bs / 2 - 4, by + bs / 2 - 4, side, !ink);
     }
   }
-  // the title, written on the top lines (dark ink)
+  // the title, written on the top lines
   {
     const float tx0 = 18.0f, tx1 = 91.0f, ty0 = 4.6f, ty1 = 10.8f;
     float maxW = (tx1 - tx0) * c.k, maxH = (ty1 - ty0) * c.k;
     float sc = tbFit(tbLabel, maxW, maxH, 1.0f);
-    tbDraw(tbLabel, (CX(c, tx0) + CX(c, tx1)) * 0.5f, (CY(c, ty0) + CY(c, ty1)) * 0.5f + 1, sc, false, 0.0f);
+    tbDraw(tbLabel, (CX(c, tx0) + CX(c, tx1)) * 0.5f, (CY(c, ty0) + CY(c, ty1)) * 0.5f + 1, sc, ink, 0.0f);
     for (int k = 0; k < 2; k++) {  // ruled lines
       int y = CY(c, 14.2f + k * 4.2f);
-      for (int x = CX(c, 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, false);
+      for (int x = CX(c, 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, ink);
     }
     if (!small) {
       char ar[64];
       ascii(s.artist, ar, sizeof ar, true);
-      if (ar[0]) textSmall(CX(c, 18.0f), CY(c, 14.2f) - 9, ar, false);
+      if (ar[0]) textSmall(CX(c, 18.0f), CY(c, 14.2f) - 9, ar, ink);
       char alb[64];
       ascii(s.album, alb, sizeof alb, true);
-      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 18.4f) - 9, alb, false);
+      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 18.4f) - 9, alb, ink);
     }
   }
-  // small print under the window
+  // small print under the window (on the band, or on the shell for a strip label)
   if (!small) {
-    textSmall(CX(c, 7.0f), CY(c, 41.0f) + 1, "C-90", true);
-    textSmall(CX(c, 50.2f) - 20, CY(c, 41.0f) + 1, "ERROR", true);
+    const bool on = d.label == 4 ? d.shell < 0.5f : d.label == 3 ? true : d.band < 0.5f;
+    textSmall(CX(c, 7.0f), CY(c, 41.0f) + 1, d.len, on);
+    textSmall(CX(c, 50.2f) - (int)strlen(d.brand) * 4, CY(c, 41.0f) + 1, d.brand, on);
   }
   // the window: a hole in the label (its insides are drawn every frame)
   const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
@@ -564,14 +601,15 @@ static void casShell(const Cas& c, const Song& s, bool small) {
   disc(c.ox + HUB_R * c.k, c.oy + HUB_Y * c.k, HOLE_R * c.k + 2, 0.0f);
   // the bottom: a trapezoid with the head openings
   const float by0 = 47.5f, by1 = 63.8f;
+  const bool edge = d.bottom < 0.5f;
   for (int y = CY(c, by0); y < CY(c, by1) - 1; y++) {
     float mm = (y - c.oy) / c.k, f = (mm - by0) / (by1 - by0);
     int xa = CX(c, 17.0f - f * 4.0f), xb = CX(c, 83.4f + f * 4.0f);
-    px(xa, y, true);
-    px(xb, y, true);
-    for (int x = xa + 1; x < xb; x++) dpx(x, y, 0.22f);
+    px(xa, y, edge);
+    px(xb, y, edge);
+    for (int x = xa + 1; x < xb; x++) dpx(x, y, d.bottom);
   }
-  for (int x = CX(c, 17.0f); x <= CX(c, 83.4f); x++) px(x, CY(c, by0), true);
+  for (int x = CX(c, 17.0f); x <= CX(c, 83.4f); x++) px(x, CY(c, by0), edge);
   // the openings: pinch rollers, guides, the head; the brown tape runs behind them
   struct Hole { float x0, x1, y0; };
   static const Hole HOLES[] = {{20.5f, 26.5f, 56.5f}, {31.0f, 35.0f, 58.5f}, {43.0f, 57.4f, 56.0f}, {65.4f, 69.4f, 58.5f}, {73.9f, 79.9f, 56.5f}};
@@ -597,6 +635,7 @@ static void casShell(const Cas& c, const Song& s, bool small) {
 }
 
 // what is seen through the window: the other side's plastic, the two tape packs and the hubs
+static float hubX[2], hubY, hubRad;    // where casWindow drew the hubs (the deck keeps its smoke off them)
 static void casWindow(const Cas& c, float p, float angL, float angR, float dim) {
   const int wx0 = CX(c, WIN_X0), wx1 = CX(c, WIN_X1), wy0 = CY(c, WIN_Y0), wy1 = CY(c, WIN_Y1);
   const int wr = (int)(2.0f * c.k);
@@ -605,6 +644,7 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
   const float hcx[2] = {c.ox + HUB_L * c.k, c.ox + HUB_R * c.k}, hcy = c.oy + HUB_Y * c.k;
   const float pr[2] = {rL * c.k, rR * c.k}, ang[2] = {angL, angR};
   const float holeR = HOLE_R * c.k, hubR = (PACK_MIN - 0.4f) * c.k, driveR = 4.4f * c.k;
+  hubX[0] = hcx[0]; hubX[1] = hcx[1]; hubY = hcy; hubRad = hubR;
   const int x0 = (int)(hcx[0] - holeR) - 1, x1 = (int)(hcx[1] + holeR) + 2, y0 = (int)(hcy - holeR) - 1, y1 = (int)(hcy + holeR) + 2;
   for (int y = y0; y < y1; y++)
     for (int x = x0; x < x1; x++) {
@@ -613,6 +653,7 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
       bool inHole = dxL * dxL + dy * dy < holeR * holeR || dxR * dxR + dy * dy < holeR * holeR;
       if (!inBand && !inHole) continue;
       float v = 0.42f;  // the clear plastic, the light through the other side
+      int hub = -1;     // on a hub: drawn in pure black and white (no dither, not dimmed), so its turning reads clearly
       for (int i = 0; i < 2; i++) {
         float dx = i ? dxR : dxL, r = sqrtf(dx * dx + dy * dy);
         if (r < pr[i]) {
@@ -623,17 +664,18 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
         if (r < hubR) {
           // the white hub the tape is wound on: three dark windows, a drive hole with six teeth; all of it turns
           float a = atan2f(dy, dx) - ang[i];
-          v = 0.96f;
+          hub = 1;
           float m3 = fmodf(a + 62.8318f, 2.0944f);
-          if (r > 5.6f * c.k && r < hubR - 1.0f * c.k && m3 < 0.55f) v = 0.05f;
+          if (r > 5.6f * c.k && r < hubR - 1.0f * c.k && m3 < 0.62f) hub = 0;
           if (r < driveR) {
-            v = 0.02f;
+            hub = 0;
             float m6 = fmodf(a + 62.8318f, 1.0472f);
-            if (r > driveR * 0.5f && (m6 < 0.22f || m6 > 1.0472f - 0.22f)) v = 0.96f;
+            if (r > driveR * 0.45f && (m6 < 0.24f || m6 > 1.0472f - 0.24f)) hub = 1;
           }
-          if (r > hubR - 0.6f * c.k) v = 0.45f;  // its edge
+          if (r > hubR - 0.7f) hub = 0;          // its edge: a dark line
         }
       }
+      if (hub >= 0) { px(x, y, hub == 1); continue; }
       // the window's own shine: a soft diagonal streak (on the band)
       float d = (x - wx0) - (y - wy0) * 1.4f - (wx1 - wx0) * 0.18f;
       if (inBand && d > 0 && d < 10 * c.k / 3.5f) v = fminf(1, v + 0.25f);
@@ -654,9 +696,13 @@ static void spinReels(const Song& s, float dt, float speedMul) {
   float p = prog(s);
   float rL = sqrtf(PACK_MIN * PACK_MIN + (1 - p) * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
   float rR = sqrtf(PACK_MIN * PACK_MIN + p * (PACK_MAX * PACK_MAX - PACK_MIN * PACK_MIN));
-  if (s.playing) {  // the tape runs at 47.6 mm/s: the reels turn (clockwise) at speed / radius
-    reelL += dt * 47.6f / rL * speedMul;
-    reelR += dt * 47.6f / rR * speedMul;
+  if (s.playing && !s.paused) {  // the tape runs at 47.6 mm/s: the reels turn (clockwise) at speed / radius
+    // (at most 0.4 rad a frame: under half the 60 degrees between the teeth, so a slow frame never makes it
+    // look as if it turns backwards or stands still)
+    reelL += fminf(dt * 47.6f / rL * speedMul, 0.4f);
+    reelR += fminf(dt * 47.6f / rR * speedMul, 0.4f);
+    reelL = fmodf(reelL, 6.2831853f * 50);
+    reelR = fmodf(reelR, 6.2831853f * 50);
   }
 }
 
@@ -665,44 +711,36 @@ static uint8_t* casBg = nullptr;
 static uint32_t casBgKey = 0xFFFFFFFF;
 
 static void viewCassette(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
-  const Cas cs = {3.5f, 24.0f, 6.0f};  // 351 x 223 px
+  const Cas cs = {3.85f, 7.0f, 27.0f};  // only the cassette, as big as the screen allows: 387 x 246 px
   casLabelText(s);
   if (!casBg) casBg = (uint8_t*)bigAlloc(sizeof fb);
   if (casBgKey != s.changes + 1) {
+    // a new song: another cassette (not the same one twice in a row)
+    if (casBgKey != 0xFFFFFFFF) {                  // (a shuffled bag: all of them once, then a new order)
+      static int bag[NDESIGNS], left = 0;
+      static uint32_t seed = 12345;
+      if (!left) {
+        seed = seed * 1664525u + 1013904223u + s.changes * 2654435761u;
+        for (int i = 0; i < NDESIGNS; i++) bag[i] = i;
+        for (int i = NDESIGNS - 1; i > 0; i--) {
+          seed = seed * 1664525u + 1013904223u;
+          int j = (int)((seed >> 8) % (uint32_t)(i + 1));
+          int tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+        }
+        if (bag[NDESIGNS - 1] == casDesign) { int tmp = bag[0]; bag[0] = bag[NDESIGNS - 1]; bag[NDESIGNS - 1] = tmp; }
+        left = NDESIGNS;
+      }
+      casDesign = bag[--left];
+    }
     casBgKey = s.changes + 1;
-    clear(false);
-    // the table: dark with a soft grain
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++) dpx(x, y, 0.05f + 0.06f * rnd01(x / 3, y));
-    casShell(cs, s, false);
+    clear(designDark(casDesign));                // a dark one lies on white, a light one on black
+    casShell(cs, s, false, DESIGNS[casDesign]);
     memcpy(casBg, fb, sizeof fb);
   }
   memcpy(fb, casBg, sizeof fb);
   spinReels(s, dt, 1.0f);
   casWindow(cs, prog(s), reelL, reelR, 1.0f);
-  // under it: side, song number, times, the battery
-  char b[64], e[16], r[16];
-  timeStr(e, sizeof e, s.elapsed);
-  timeStr(r, sizeof r, s.duration);
-  const int y = 248;
-  snprintf(b, sizeof b, "%s %s / %s", s.playing ? "\x10" : s.paused ? "||" : "\xFE", e, r);
-  textOut(24, y, b, true);
-  if (s.total) {
-    snprintf(b, sizeof b, "SIDE A  %02d/%02d", s.index + 1, s.total);
-    textOut(24, y + 14, b, true);
-  } else {
-    textOut(24, y + 14, s.card, true);
-  }
-  // the tape in seconds as a bar
-  int bw = 352 - 24 - 130, bx = 24 + 130 + 24;
-  rect(bx, y + 1, bw, 7, true);
-  fill(bx + 2, y + 3, (int)((bw - 4) * prog(s)), 3, true);
-  if (c.valid) {
-    snprintf(b, sizeof b, "%02d:%02d", c.hour, c.min);
-    textOut(bx + bw - 40, y + 14, b, true);
-  }
-  battery::drawRight(W - 4, 284, px, true, 1);
-  (void)a; (void)t;
+  (void)a; (void)t; (void)c;
 }
 
 // ================================================================ 4 TAPE DECK
@@ -841,9 +879,27 @@ static void viewDeck(const Song& s, const Clock& c, const AudioFrame& a, float t
   // the cassette behind the smoked door: reels turning
   spinReels(s, dt, 1.0f);
   casWindow(cs, prog(s), reelL, reelR, 0.75f);
-  for (int y = 30; y < 156; y++)  // smoked plastic: every fourth light pixel goes
-    for (int x = 16; x < 194; x++)
-      if (((x + y) & 3) == 0) px(x, y, false);
+  for (int y = 30; y < 156; y++)  // smoked plastic: every fourth light pixel goes (not on the hubs: they must read)
+    for (int x = 16; x < 194; x++) {
+      if (((x + y) & 3) != 0) continue;
+      float a0 = x + 0.5f - hubX[0], a1 = x + 0.5f - hubX[1], b = y + 0.5f - hubY, rr = (hubRad + 1) * (hubRad + 1);
+      if (a0 * a0 + b * b < rr || a1 * a1 + b * b < rr) continue;
+      px(x, y, false);
+    }
+  // the tape's progress: elapsed, a bar, what is left
+  {
+    char e[16], l[16];
+    timeStr(e, sizeof e, s.elapsed);
+    timeStr(l + 1, sizeof l - 1, fmaxf(0, s.duration - s.elapsed));
+    l[0] = '-';
+    const int y = 196, bx = 250, bw = 96;
+    fill(206, y - 3, 194, 15, false);            // a dark strip, like the VFD
+    textSmall(209, y, e, true);
+    rect(bx, y, bw, 8, true);
+    fill(bx + 2, y + 2, (int)((bw - 4) * prog(s) + 0.5f), 4, true);
+    for (int i = 1; i < 10; i++) px(bx + bw * i / 10, y + 8, true);   // tenths under it
+    textSmall(bx + bw + 4, y, l, true);
+  }
   // VU needles (300 ms ballistics), peak LEDs
   float tl = a.live ? clamp01(a.levelA * 0.9f) : 0, tr = a.live ? clamp01(a.levelB * 0.9f) : 0;
   float kk = 1 - expf(-dt / 0.3f);

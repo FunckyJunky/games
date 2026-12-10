@@ -1354,6 +1354,12 @@ Screens at home that show one web app, controlled from a phone. In ERROR-DOS und
   SNOOZE ({t:"alarm", a} to the board) and TEST rings one for 20 s. The clock shows the next alarm under the date and,
   from goal + 3 h before it, SLEEP 7H50 and a dot per half hour of the goal (lit = still to sleep) in 90-minute
   groups (alarmView / drawClock in render.js = alarmTick / scrClock in the firmware).
+  ALARM SONG (firmware 1.22, the RLCD): clock.amp = a path on its SD card; an alarm with s 10 plays it through the
+  MP3 player (alarm.cpp mp3Start / mp3End: repeat one, louder over the fade-in, then the player's song back, paused).
+  The CLOCK page lists every MP3 on the card (the MP3 app's {t:"mp3", a:"list"} pages) with a search; SET makes it
+  the alarm song and switches the alarms to it. The page shows only what the screen can use (no colours on the
+  black-and-white RLCD, SCREEN ON only with a motion sensor, no LIGHT / SCANLINES on the RLCD); the uploaded-sound
+  editor (HFS1) is gone from the page (the server and firmware still play an old one, s 9).
 - **MP3** (web app, firmware 1.21, only boards whose hi says mp3:1: the RLCD with a TF card): MP3.EXE's player and five
   views inside Home Front (esp32/HomeFront/src/mp3: player, views, gfx copied from esp32/RlcdMp3, built only with HF_RLCD;
   hfmp3.cpp joins them to Home Front, the 1-bit picture goes into FB as IX_WHITE / IX_BLACK, PAPER the other way round).

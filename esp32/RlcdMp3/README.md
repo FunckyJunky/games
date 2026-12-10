@@ -19,8 +19,8 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 |---|------|-|
 | 1 | DOT MATRIX | the whole screen an 80x60 LED dot panel: the time in Oswald figures made of dots (a new minute dissolves in), 60 seconds dots, a 40-bar spectrum with falling peaks, the song and the date running past, the song's progress, the battery |
 | 2 | DOS | ERROR-DOS: block clock with shadows and seconds, a 48-band spectrum window (kbps, kHz), `C:\MUSIC>PLAY ...`, a progress bar |
-| 3 | CASSETTE | a C-90 to scale (100.4 x 63.8 mm): smoke shell, five screws, the label with the title, artist and album, the window with the two reels turning at 4.76 cm/s (the left pack shrinks, the right one grows with the song; 1.1: big white hubs with three dark windows and six drive teeth in round label holes, so the turning is plain to see), the head openings with the tape behind them |
-| 4 | TAPE DECK | brushed aluminium: the cassette behind the smoked door, two VU meters (300 ms), a counter with rolling drums, a VFD with the song, LED peak meters, TAPE lamps, piano keys (PLAY / PAUSE / STOP pressed in) |
+| 3 | CASSETTE | only the cassette, as big as the screen allows: a C-90 to scale (100.4 x 63.8 mm) with the title, artist and album on its label and the two reels turning at 4.76 cm/s (the left pack shrinks, the right one grows with the song). 1.3: six cassettes (smoke, white, jet black with stripes, clear, metal with a black label, retro with diagonal stripes), a new one with every song (all six before any comes again); a dark one lies on white, a light one on black |
+| 4 | TAPE DECK | brushed aluminium: the cassette behind the smoked door, two VU meters (300 ms), a counter with rolling drums, a VFD with the song, LED peak meters, TAPE lamps, a progress row (elapsed, a bar with tenths, what is left; 1.3), piano keys (PLAY / PAUSE / STOP pressed in) |
 | 5 | TURNTABLE | from above: the platter with strobe dots, the record with grooves, gaps and a still shine, the label (title, artist) turning at 33 1/3 and running up / down, the tone arm swinging in from its rest to the groove where the song is (lifted when paused), cue lever, pitch slider |
 
 - **BOOT** click = play / pause, double click = back (to the start, or the song before), hold = next song.
@@ -30,6 +30,8 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   `TOGGLE`, `NEXT`, `PREV`, `SEEK <0-100>`, `VOL <0-100>`, `VIEW <1-5>`, `PAPER 0|1`, `SHUFFLE 0|1`,
   `REPEAT ALL|ONE|OFF`, `H12 0|1`, `RESCAN`, `TZ <posix rule>`, `TIME <unix>`, `NOW` (`NOW n|total|title|artist|album|
   elapsed|duration|playing|paused|vol|view|name`, also sent with every new song), `INFO`.
+- Reels (1.3): the hubs are drawn in pure black and white (no dither, not dimmed, no smoke over them in the deck), and they
+  turn at most 0.4 rad a frame, so a slow frame never makes them look as if they turn backwards.
 - Time: the PCF85063 clock chip (as CLOCK.EXE: SET TIME writes it), the zone of its own or CLOCK.EXE's.
 - 1.2: `PLAY </path>`, `LIST <from> <count>` (`SONG n|path|KB`), every `END LIST` also says `<list changes> <free MB>
   <card MB>`, `DEL <path>`, `REN <path><TAB><new name>` (same folder; a playing song goes on where it was), `WIFI

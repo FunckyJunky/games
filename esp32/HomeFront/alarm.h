@@ -20,6 +20,7 @@ void alarmRemote(const char* a, int i);
 void alarmSetSound(uint8_t* d, size_t n, const char* tag);
 const char* alarmSoundTag();       // the one it has ("" = none)
 bool alarmHasSpeaker();
+bool alarmPlaysSong();             // RLCD: the alarm plays the SD card's song (clock.amp) through the MP3 player now
 // RLCD: the speaker task asks for each block; true = the alarm sounds and lr (stereo, frames, rate Hz) is filled
 bool alarmFill(int16_t* lr, int frames, int rate);
 // what to tell error.blue: {"t":"alarm",...}; false = nothing new (network task)

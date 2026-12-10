@@ -32,7 +32,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.2"
+#define MP3_VERSION "1.3"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;

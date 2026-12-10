@@ -202,8 +202,65 @@ void alarmBegin() {
 #endif
 }
 
+// ---------------------------------------------------------------- the card's song (RLCD, snd 10)
+// It plays through the MP3 player itself (over and over, getting louder over the fade); when the alarm stops or snoozes
+// the player goes back to the song it had, where it was, paused.
+#if HF_RLCD
+static char ampPath[200] = "";                   // clock.amp
+static volatile bool mp3On = false;
+static uint8_t mp3Target = 70, mp3FadeS = 30;
+static uint32_t mp3At = 0;
+static int mp3VolNow = -1;
+static struct { bool have; char path[300]; float frac; int vol, rep; } saved;
+static bool mp3Start(int vol, int fade) {
+  int i = ampPath[0] ? player::find(ampPath) : -1;
+  if (i < 0) return false;
+  if (!mp3On) {                                  // what it had before
+    player::Now n;
+    player::now(n);
+    saved.have = n.index >= 0 && player::path(n.index, saved.path, sizeof saved.path);
+    saved.frac = n.duration > 0 ? n.elapsed / n.duration : 0;
+    saved.vol = player::vol();
+    saved.rep = (int)player::repeat();
+  }
+  mp3On = true;
+  mp3Target = vol; mp3FadeS = fade; mp3At = millis();
+  player::setRepeat(player::REP_ONE);
+  mp3VolNow = fade ? max(3, vol / 10) : vol;
+  player::setVol(mp3VolNow);
+  player::play(i, 0);
+  Serial.printf("ALARM: the card's song %s\n", ampPath);
+  return true;
+}
+static void mp3End() {
+  if (!mp3On) return;
+  mp3On = false;
+  player::setVol(saved.vol);
+  player::setRepeat((player::Repeat)saved.rep);
+  int i = saved.have ? player::find(saved.path) : -1;
+  if (i >= 0) player::play(i, saved.frac);
+  player::pause(true);                           // (no music after an alarm by itself)
+}
+static void mp3FadeTick() {
+  if (!mp3On) return;
+  float f = mp3FadeS ? fminf(1.0f, (millis() - mp3At) / (mp3FadeS * 1000.0f)) : 1.0f;
+  int v = max(3, (int)(mp3Target * (0.1f + 0.9f * f * f)));
+  if (v != mp3VolNow) { mp3VolNow = v; player::setVol(v); }
+}
+#endif
+bool alarmPlaysSong() {
+#if HF_RLCD
+  return mp3On;
+#else
+  return false;
+#endif
+}
+
 static void sound(int s, int vol, int fade) {
 #if HF_RLCD
+  if (s == 10 && mp3Start(vol, fade)) { playSnd = -1; return; }   // the card's song
+  if (s == 10) s = 0;                            // (not on the card: BEEP)
+  mp3End();
   playVol = vol; playFade = fade;
   playSnd = s;
 #else
@@ -269,6 +326,10 @@ static int32_t secsTo(const AlarmSet& a, int i, const struct tm* lt, int* offOut
 void alarmTick(const ClockSet& k, const struct tm* lt, AlarmView& av) {
   const uint32_t now = millis();
   stopMin = k.alStop; zMax = k.alZmax;
+#if HF_RLCD
+  if (strcmp(ampPath, k.amp)) strlcpy(ampPath, k.amp, sizeof ampPath);
+  mp3FadeTick();
+#endif
   // from a phone
   int rq = remoteReq;
   if (rq) {
