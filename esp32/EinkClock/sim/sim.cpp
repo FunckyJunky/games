@@ -44,9 +44,12 @@ int main(int argc, char** argv) {
   int hour = argc > 2 ? atoi(argv[2]) : 17, min = argc > 3 ? atoi(argv[3]) : 9;
   int lang = argc > 4 ? atoi(argv[4]) : 0;
   bool h12 = argc > 5 && atoi(argv[5]);
+  const int bat = argc > 6 ? atoi(argv[6]) : 1;
+  const bool chg = argc > 7 && atoi(argv[7]);
   char path[256];
   for (int s = 0; s < NSTYLES; s++) {
     ClockView v = view(hour, min, lang, h12);
+    v.bat = bat; v.charging = chg;
     drawFace(s, v);
     snprintf(path, sizeof path, "%s/face%02d.pbm", out, s);
     save(path);

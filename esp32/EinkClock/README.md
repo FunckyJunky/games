@@ -15,6 +15,36 @@ then FLASH CLOCK.EXE. The page sets the time from the computer right after, and 
 Day and month names, WORDS and LETTER GRID come in English, Nederlands and Deutsch. 12/24 hour, paper (black on white) or
 ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every day.
 
+## Power
+
+On battery, once the time is set, the ESP32 is in **deep sleep** with WiFi and the processor off. It wakes up once a
+minute (timer) to change the screen, about half a second, and when a button is pressed (EXIT, MENU, the dial: they have
+4.7k pull-ups, ext1 wake-up; not BOOT, GPIO 0). The screen chip sleeps too; its power (GPIO 7), RST and CS are held high
+through the sleep. What it must remember (the picture on the screen for quick updates, the face, the battery estimate, the
+drift) is in the RTC memory (about 4 KB). Roughly: 0.5 mA asleep (mostly the UART level shifters' pull-ups leaking into the
+unpowered USB side, a fixed cost of the board) plus about 7 µAh per minute awake: some 20 mAh a day, 6-7 weeks on 1000 mAh.
+Without power saving it used about 25 mA all the time (under 2 days).
+
+On USB power it stays awake (WiFi off), so error.blue/eink can talk to it. POWER SAVE OFF (menu, or `SAVE 0`) keeps it
+awake on battery too. After a restart it stays awake 1 minute (3 minutes when the time isn't set), then sleeps; without the
+time it sleeps until a button (and retries WiFi every hour if it has some).
+
+**USB detection:** UART0 RX (GPIO 44) goes through a 2N7002 level shifter to the CH340, whose side is pulled up to VBUS.
+With USB, the CH340's TX idles high: GPIO 44 reads high. Without USB, VBUS is 0 V and the shifter pulls GPIO 44 low.
+
+**Battery:** there is no battery voltage line to the ESP32 on this board (schematic: the TP4054-type charger's CHRG pin is
+not connected either). So the level is an estimate: it counts the charger's ~300 mA while on USB and, on battery, 0.6 mA
+asleep, 28 mA awake, 100 mA with WiFi, for the battery size set (BATTERY, `BAT <mAh>`; default 1000). It's saved once an
+hour so it survives a restart. One real measurement: the 3.3 V supply, read on the EXIT button's line (its 4.7k pull-up
+against the ESP32's own pull-down, ADC), calibrated on USB. When it sags 4.5% the battery is nearly empty: LOW, whatever the
+estimate said. Icon: 3 bars FULL (over 66%), 2 MEDIUM, 1 LOW (with a !), a bolt in front = on USB and not full yet.
+
+**Time in deep sleep:** the sleep timer runs on the ESP32-S3's internal RC oscillator (no 32 kHz crystal on this board),
+which can be off by a few tenths of a percent (minutes a day). Each time the time is set from outside (NTP, or TIME from
+the page after a while asleep) the clock compares, works out the drift in ppm over the time spent asleep, and from then on
+corrects the time after every sleep and shortens or lengthens the sleep so it wakes just after the minute. With WiFi it also
+fetches the time every 3 hours on battery (6 on USB). INFO shows the drift.
+
 ## On the board
 
 | | in the clock | in the menu |
@@ -23,17 +53,18 @@ ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/1
 | press the dial, MENU | the menu | change (press again = done; SET TIME: hours, then minutes) |
 | EXIT | a clean refresh | back / close |
 | hold EXIT | paper / ink | |
-| hold BOOT | fetch the time now (WiFi) | |
+| hold BOOT | fetch the time now (WiFi; only while awake) | |
 
 Menu: FACE, AUTO CHANGE, HOURS, COLOURS, LANGUAGE, SCREEN (upside down), CLEAN EVERY, SET TIME, SET DATE, WIFI TIME,
-SCREEN CHIP, INFO, EXIT. It closes by itself after 90 seconds.
+POWER SAVE, BATTERY (size), SCREEN CHIP, INFO, EXIT. It closes by itself after 30 seconds on battery, 90 on USB.
 
 ## Time
 
-The ESP32 keeps the time while it has power; there is no clock chip on this board. Three ways to set it:
-SET TIME on error.blue/eink (over the cable), WiFi (it fetches the time from pool.ntp.org at start-up and every 6 hours,
-WiFi off in between), or SET TIME / SET DATE in the menu. Opening the USB port can restart the board (the CH340's DTR/RTS
-lines drive RESET and BOOT): the page then sees `valid=0` in HELLO's answer and sends the time again by itself.
+The ESP32 keeps the time while it has power (also in deep sleep); there is no clock chip on this board. Three ways to set
+it: SET TIME on error.blue/eink (over the cable), WiFi (it fetches the time from pool.ntp.org at start-up and every 3 hours
+on battery, 6 on USB, WiFi off in between), or SET TIME / SET DATE in the menu. Opening the USB port can restart the board
+(the CH340's DTR/RTS lines drive RESET and BOOT): the page then sees `valid=0` in HELLO's answer and sends the time again by
+itself. If the clock doesn't answer, the page restarts it with RTS and does the same.
 
 ## The screen: two chips
 
@@ -52,21 +83,24 @@ CS 14; MENU 2, EXIT 1, dial up 6, down 4, press 5, BOOT 0.
 
 ## USB commands
 
-115200 baud, one per line: `HELLO` (→ `EINK-CLOCK 1.0 chip=SSD1680 valid=1`), `TIME <unix>`, `TZ <POSIX rule>`,
+115200 baud, one per line: `HELLO` (→ `EINK-CLOCK 1.1 chip=SSD1680 valid=1 usb=1`), `TIME <unix>`, `TZ <POSIX rule>`,
 `WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `STYLE 1-22`,
 `STYLES`, `NEXT`, `PREV`, `AUTO 0|1|5|15|60|1440`, `MODE 12|24`, `DARK 0|1`, `LANG EN|NL|DE`, `FLIP 0|1`,
 `CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`, `LOC <lat> <lon>`, `CITY <1-4> <NAME>|<POSIX rule>` (or `-`),
-`REFRESH`, `SHOT` (the last drawing as hex, 32 bytes x 122 rows, bit 1 = black), `INFO`.
+`BAT 300|500|1000|1500|2000|3000` (battery size) / `BAT FULL` (the estimate starts from full), `SAVE 0|1` (power save),
+`REFRESH`, `SHOT` (the last drawing as hex, 32 bytes x 122 rows, bit 1 = black), `INFO` (with usb, bat, batPct, charging,
+railLow, drift, wakes). Only while it's awake: on USB power it always is.
 
 ## Files
 
 ```
-EinkClock.ino   buttons, menu, WiFi time, USB commands, when to refresh
+EinkClock.ino   buttons, menu, WiFi time, USB commands, when to refresh, deep sleep, drift, battery estimate
 epd.cpp/.h      the screen (both chips)
 gfx.cpp/.h      the 250x122 drawing surface: shapes, patterns ("grey"), GFX fonts with UTF-8, the 8x8 PC font
 faces.cpp/.h    the 22 faces, the menu, boot and info screens (no Arduino: sim/ builds them on a PC)
 fonts.h         made by tools/mkfonts.py from Anton, Archivo Black, Inter, Lora (OFL) and DejaVu Sans Mono
-sim/            sim/build.sh [hour min lang h12] draws every screen into sim/out/*.png and sheet.png
+sim/            sim/build.sh [hour min lang h12 bat charging] draws every screen into sim/out/*.png and sheet.png
+                (bat: -1 none, 0 low, 1 medium, 2 full; the published pictures use 17 9 0 0 2 0)
 ```
 
 ## Build and publish
@@ -75,7 +109,7 @@ Arduino IDE: ESP32S3 Dev Module, USB CDC On Boot **Disabled**, Flash Size 8MB, P
 "8M with spiffs (3MB APP/1.5MB SPIFFS)", PSRAM disabled. No libraries needed. arduino-cli:
 
 ```
-esp32/EinkClock/sim/build.sh
+esp32/EinkClock/sim/build.sh 17 9 0 0 2 0
 arduino-cli compile --fqbn "espressif:esp32:esp32s3:CDCOnBoot=default,FlashSize=8M,PartitionScheme=default_8MB" \
   --build-path /tmp/eink-build esp32/EinkClock
 tools/eink-fwpub.sh esp32/EinkClock /tmp/eink-build

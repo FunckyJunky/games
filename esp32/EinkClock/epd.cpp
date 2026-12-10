@@ -7,6 +7,7 @@
 #include "epd.h"
 #include <Arduino.h>
 #include <SPI.h>
+#include <driver/gpio.h>
 #include <string.h>
 
 namespace epd {
@@ -15,10 +16,13 @@ static const int PIN_PWR = 7, PIN_BUSY = 9, PIN_RST = 10, PIN_MOSI = 11, PIN_SCK
 static const int PW = 122, PH = 250, PSTRIDE = 16, PBYTES = PSTRIDE * PH;  // 4000
 static const int LW = 250, LH = 122, LSTRIDE = 32;                           // the drawing (gfx.h)
 
-static Chip cur = SSD1680;
-static bool guessed = true, primed = false;
-static uint8_t frame[PBYTES];  // the panel's layout, bit 1 = black
-static uint8_t prev[PBYTES];   // what the screen shows now (SSD1680 quick updates need it)
+// kept in the RTC memory through deep sleep: which chip, and what the screen shows now
+static const uint32_t MAGIC = 0xE1C0C10C;
+RTC_DATA_ATTR static uint32_t rtcMagic = 0;
+RTC_DATA_ATTR static Chip cur = SSD1680;
+RTC_DATA_ATTR static bool guessed = true, primed = false;
+RTC_DATA_ATTR static uint8_t prev[PBYTES];  // what the screen shows now (SSD1680 quick updates need it)
+static uint8_t frame[PBYTES];               // the panel's layout, bit 1 = black
 static uint32_t tookMs = 0;
 static const SPISettings SPI_SET(4000000, MSBFIRST, SPI_MODE0);
 
@@ -243,21 +247,33 @@ static Chip detect() {
   return high >= 7 ? JD79661 : SSD1680;
 }
 
-void begin(Chip forced) {
-  pinMode(PIN_PWR, OUTPUT);
-  digitalWrite(PIN_PWR, HIGH);  // the screen's power switch
+void begin(Chip forced, bool fromSleep) {
+  // set the levels first, then let go of the deep-sleep hold, so power, RST and CS never glitch low
+  for (int p : {PIN_PWR, PIN_RST, PIN_CS}) {
+    pinMode(p, OUTPUT);
+    digitalWrite(p, HIGH);  // power: the screen's power switch on
+    gpio_hold_dis((gpio_num_t)p);
+  }
   pinMode(PIN_BUSY, INPUT);
-  pinMode(PIN_RST, OUTPUT);
   pinMode(PIN_DC, OUTPUT);
-  pinMode(PIN_CS, OUTPUT);
-  digitalWrite(PIN_CS, HIGH);
   digitalWrite(PIN_DC, HIGH);
-  digitalWrite(PIN_RST, HIGH);
-  delay(50);
   SPI.begin(PIN_SCK, -1, PIN_MOSI, -1);  // no MISO: the S3's default MISO pin (13) is this board's DC
+  const bool same = forced == AUTO ? guessed : (!guessed && cur == forced);
+  if (fromSleep && rtcMagic == MAGIC && same) return;  // the chip and the picture are known
+  delay(50);
   guessed = forced == AUTO;
   cur = guessed ? detect() : forced;
   primed = false;
+  rtcMagic = MAGIC;
+}
+
+void holdForSleep() {
+  // keep the screen powered and its RST and CS high while the ESP32 sleeps (the panel itself is in deep sleep)
+  for (int p : {PIN_PWR, PIN_RST, PIN_CS}) {
+    digitalWrite(p, HIGH);
+    gpio_hold_en((gpio_num_t)p);
+  }
+  gpio_deep_sleep_hold_en();
 }
 
 Chip chip() { return cur; }

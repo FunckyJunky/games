@@ -177,6 +177,31 @@ static void tag(const char* s) {  // the little inverted tag at the bottom left 
   text8(3, H - 9, s, 1, WHITE);
 }
 
+// the battery: a 19x9 body with a nub, 1-3 bars (low, medium, full), a bolt in front while charging.
+// Drawn on a white patch so it reads over patterns.
+int batteryIcon(const ClockView& v, int rx, int y) {
+  if (v.bat < 0) return rx;
+  const int bw = 19, bh = 9;
+  const int x = rx - bw - 2;
+  const int left = v.charging ? x - 8 : x;
+  fill(left - 1, y - 1, rx - left + 2, bh + 2, WHITE);
+  rect(x, y, bw, bh, BLACK);
+  fill(x + bw, y + 2, 2, bh - 4, BLACK);
+  const int bars = v.bat >= 2 ? 3 : v.bat == 1 ? 2 : 1;
+  for (int i = 0; i < bars; i++) fill(x + 2 + i * 5, y + 2, 4, bh - 4, BLACK);
+  if (v.bat == 0 && !v.charging) {  // low: an exclamation mark in the empty part
+    vline(x + 12, y + 2, 3, BLACK);
+    px(x + 12, y + 6, BLACK);
+  }
+  if (v.charging) {
+    const float b[12] = {(float)left + 4, (float)y, (float)left, (float)y + 5, (float)left + 3, (float)y + 5,
+                         (float)left + 2, (float)y + 9, (float)left + 6, (float)y + 3.5f, (float)left + 3, (float)y + 3.5f};
+    poly(b, 6, BLACK);
+  }
+  return left;
+}
+static void batTR(const ClockView& v) { batteryIcon(v, W - 2, 1); }
+
 // ---------------------------------------------------------------- 1 BIG
 
 static void faceBig(const ClockView& v) {
@@ -188,7 +213,8 @@ static void faceBig(const ClockView& v) {
   int x = (W - tw) / 2;
   text(F_HUGE, x, H - 3, t);
   textC(F_B10, W / 2, 13, top);
-  if (v.h12) textR(F_B10, W - 4, 13, ampm(v));
+  if (v.h12) text(F_B10, 4, 13, ampm(v));
+  batTR(v);
 }
 
 // ---------------------------------------------------------------- 2 ERROR-DOS
@@ -226,6 +252,7 @@ static void faceDos(const ClockView& v) {
   text8(2, 96, d, 1, BLACK);
   text8(2, 108, "C:\\>", 1, BLACK);
   fill(2 + 4 * 8, 108 + 6, 7, 2, BLACK);
+  batteryIcon(v, W - 3, 108);
   if (v.h12) text8(W - 3 - 16, 15, ampm(v), 1, BLACK);
 }
 
@@ -246,9 +273,9 @@ static void faceClassic(const ClockView& v) {
   text(F_M8, 8, 114, buf);
   snprintf(buf, sizeof buf, "%s %d/%d", LABELS[L(v)][L_DAY], v.yday + 1, daysInYear(v.year));
   textC(F_M8, W / 2, 114, buf);
-  snprintf(buf, sizeof buf, "%d", v.year);
-  textR(F_M8, W - 22, 114, buf);
   drawMoon(W - 13, 110, 5, moonPhase(v.utc));
+  if (v.bat >= 0) batteryIcon(v, W - 22, 106);
+  else { snprintf(buf, sizeof buf, "%d", v.year); textR(F_M8, W - 22, 114, buf); }
 }
 
 // ---------------------------------------------------------------- 4 ANALOG
@@ -287,6 +314,7 @@ static void faceAnalog(const ClockView& v) {
 
   const int rx = 188;
   char buf[32], ub[32];
+  batTR(v);
   upper(ub, DAYS[L(v)][v.wday], sizeof ub);
   textC(F_B13, rx, 26, ub);
   snprintf(buf, sizeof buf, "%d", v.mday);
@@ -326,6 +354,7 @@ static void faceBauhaus(const ClockView& v) {
   textC(F_POSTER2, x, 78, buf);
   upper(ub, MONTHS_SHORT[L(v)][v.mon - 1], sizeof ub);
   textC(F_H24, x, 114, ub);
+  batTR(v);
   snprintf(buf, sizeof buf, "%d", v.year);
   // vertical year on the far right
   for (int i = 0; buf[i]; i++) {
@@ -374,7 +403,8 @@ static void faceFlip(const ClockView& v) {
   dateLong(v, d, sizeof d, true, false);
   upper(ud, d, sizeof ud);
   textC(F_B10, W / 2, H - 4, ud);
-  if (v.h12) textR(F_B10, W - 4, H - 4, ampm(v));
+  if (v.h12) text(F_B10, 4, H - 4, ampm(v));
+  batteryIcon(v, W - 3, H - 11);
 }
 
 // ---------------------------------------------------------------- 7 SEGMENT (LCD)
@@ -448,12 +478,13 @@ static void faceSegment(const ClockView& v) {
   char t[8];
   if (v.h12) snprintf(t, sizeof t, "%2d%02d", hourShown(v), v.min);
   else snprintf(t, sizeof t, "%02d%02d", v.hour, v.min);
-  const float dw = 44, dh = 80, th = 9, sk = 6;
+  const float dw = 44, dh = 76, th = 9, sk = 6;
   float xs[4] = {12, 64, 128, 180};
-  for (int i = 0; i < 4; i++) seg7(xs[i], 30, dw, dh, th, sk, segMask(t[i]), true);
-  fillCircle(117, 52, 4, BLACK);
-  fillCircle(114, 88, 4, BLACK);
+  for (int i = 0; i < 4; i++) seg7(xs[i], 29, dw, dh, th, sk, segMask(t[i]), true);
+  fillCircle(117, 50, 4, BLACK);
+  fillCircle(114, 84, 4, BLACK);
   if (v.h12) text(F_B10, 22, 40, ampm(v));
+  batteryIcon(v, W - 7, 108);
 }
 
 // ---------------------------------------------------------------- 8 DOT MATRIX
@@ -490,6 +521,7 @@ static void faceMatrix(const ClockView& v) {
   const int pitch = 3;
   const int dw = (int)strlen(ud) * 8 * pitch - pitch;
   dotText8((W - dw) / 2, 88, ud, pitch, 1.2f, false);
+  batteryIcon(v, W - 3, 113);
 }
 
 // ---------------------------------------------------------------- 9 NIXIE
@@ -527,6 +559,7 @@ static void faceNixie(const ClockView& v) {
   snprintf(d, sizeof d, "%s %d %s", DAYS_SHORT[L(v)][v.wday], v.mday, MONTHS_SHORT[L(v)][v.mon - 1]);
   upper(ud, d, sizeof ud);
   textC(F_S6, W / 2, H - 2, ud);
+  batteryIcon(v, W - 3, H - 9);
 }
 
 // ---------------------------------------------------------------- 10 WORDS and 11 LETTER GRID
@@ -614,6 +647,7 @@ static void faceWords(const ClockView& v) {
   char d[48];
   dateLong(v, d, sizeof d, true, false);
   textR(F_M8, W - 8, H - 4, d);
+  batteryIcon(v, 30, H - 11);
 }
 
 // letter grids: 11 x 10, upper case, UTF-8
@@ -726,6 +760,7 @@ static void faceGrid(const ClockView& v) {
   const int m = v.min % 5;
   const int cx[4] = {2, W - 3, W - 3, 2}, cy[4] = {2, 2, H - 3, H - 3};
   for (int i = 0; i < m; i++) fillCircle(cx[i], cy[i], 2, BLACK);
+  if (v.bat == 0 || v.charging) batteryIcon(v, W - 6, H - 11);  // no room otherwise: only when it matters
 }
 
 // ---------------------------------------------------------------- 12 BINARY
@@ -751,6 +786,7 @@ static void faceBinary(const ClockView& v) {
   // right: the time and the date, and a pure binary line
   char t[12], buf[40], ub[40];
   fmtHM(v, t, sizeof t);
+  batTR(v);
   textC(F_H18, 202, 30, t);
   upper(ub, DAYS[L(v)][v.wday], sizeof ub);
   textC(F_B10, 202, 50, ub);
@@ -798,6 +834,7 @@ static void faceRoman(const ClockView& v) {
   snprintf(line, sizeof line, "%s · %s · %s", d, mo, y);
   textC(F_B10, W / 2, 120, line);
   if (v.h12) textR(F_B10, W - 6, 14, ampm(v));
+  batteryIcon(v, 30, 3);
 }
 
 // ---------------------------------------------------------------- 14 SERIF
@@ -806,6 +843,7 @@ static void faceSerif(const ClockView& v) {
   char t[8];
   fmtHM(v, t, sizeof t);
   textC(F_SERIF, W / 2, 72, t);
+  batTR(v);
   const char* day = DAYS[L(v)][v.wday];
   const int dw = textW(F_ITAL15, day);
   textC(F_ITAL15, W / 2, 98, day);
@@ -837,6 +875,7 @@ static void facePoster(const ClockView& v) {
   text(F_POSTER, 2 + (hw < 150 ? (150 - hw) / 2 : 0), H + 7, hh);
   // the minutes in a white-edged black disc on top
   const float cx = 200, cy = 61, r = 45;
+  batTR(v);
   fillCircle(cx, cy, r + 4, WHITE);
   fillCircle(cx, cy, r, BLACK);
   textC(F_NUM28, (int)cx, (int)cy + 14, mm, WHITE);
@@ -882,6 +921,7 @@ static void faceCalendar(const ClockView& v) {
     }
   }
   vline(124, 4, H - 8, BLACK);
+  batTR(v);
   const int rx = 187;
   upper(ub, DAYS[l][v.wday], sizeof ub);
   textC(F_B13, rx, 24, ub);
@@ -914,11 +954,14 @@ static void faceProgress(const ClockView& v) {
   char t[8], buf[40], ub[40];
   fmtHM(v, t, sizeof t);
   text(F_H24, 4, 26, t);
-  if (v.h12) text(F_B10, 6 + textW(F_H24, t), 26, ampm(v));
+  int after = 6 + textW(F_H24, t);
+  if (v.h12) after = text(F_B10, after, 26, ampm(v)) + 2;
   upper(ub, DAYS[l][v.wday], sizeof ub);
   textR(F_B10, W - 4, 12, ub);
   dateLong(v, buf, sizeof buf, false, true);
   textR(F_M8, W - 4, 26, buf);
+  (void)after;
+  batteryIcon(v, W - 8 - textW(F_B10, ub), 3);
   hline(4, 32, W - 8, BLACK);
   const float secs = v.hour * 3600.0f + v.min * 60;
   const int wd = (v.wday + 6) % 7;  // Monday = 0
@@ -958,6 +1001,7 @@ static void faceRings(const ClockView& v) {
   textC(F_B13, (int)cx, (int)cy + 6, buf);
   const int l = L(v);
   const int rx = 186;
+  batTR(v);
   fmtHM(v, t, sizeof t);
   textC(F_NUM28, rx, 40, t);
   if (v.h12) textC(F_S6, rx, 50, ampm(v));
@@ -1023,7 +1067,8 @@ static void faceSun(const ClockView& v) {
   const int l = L(v), rx = 187;
   char t[8], buf[40], ub[40];
   fmtHM(v, t, sizeof t);
-  textC(F_NUM28, rx, 36, t);
+  textC(F_NUM28, rx, 38, t);
+  batteryIcon(v, W - 2, 0);
   if (v.h12) textC(F_S6, rx, 46, ampm(v));
   upper(ub, DAYS[l][v.wday], sizeof ub);
   snprintf(buf, sizeof buf, "%s %d", ub, v.mday);
@@ -1058,6 +1103,7 @@ static void faceWorld(const ClockView& v) {
   textR(F_M8, W - 4, 31, ub);
   snprintf(buf, sizeof buf, "%s · %s", LABELS[l][L_HERE], v.zone);
   textR(F_S6, W - 4, 45, buf);
+  batteryIcon(v, W - 8 - textW(F_S6, buf), 38);
   hline(0, 54, W, BLACK);
   hline(0, 55, W, BLACK);
   const int n = v.nCities > 4 ? 4 : v.nCities;
@@ -1091,6 +1137,7 @@ static void faceGeek(const ClockView& v) {
   int y = 11;
   const int lh = 13;
   text(F_MONO9, 2, y, "$ date +%s");
+  batTR(v);
   snprintf(buf, sizeof buf, "%lld", v.utc);
   text(F_MONO16, 2, y + 20, buf);
   y += 33;
@@ -1121,11 +1168,14 @@ static void faceDots(const ClockView& v) {
   char t[8], buf[40], ub[40];
   fmtHM(v, t, sizeof t);
   text(F_H24, 4, 26, t);
-  if (v.h12) text(F_B10, 6 + textW(F_H24, t), 26, ampm(v));
+  int after = 6 + textW(F_H24, t);
+  if (v.h12) after = text(F_B10, after, 26, ampm(v)) + 2;
   upper(ub, DAYS[l][v.wday], sizeof ub);
   textR(F_B10, W - 4, 12, ub);
   dateLong(v, buf, sizeof buf, false, false);
   textR(F_M8, W - 4, 26, buf);
+  (void)after;
+  batteryIcon(v, W - 8 - textW(F_B10, ub), 3);
   // 24 hours as squares
   text(F_S6, 4, 44, LABELS[l][L_HOURS]);
   for (int i = 0; i < 24; i++) {
@@ -1200,6 +1250,7 @@ void drawNotSet(const ClockView& v) {
     textC(F_M8, W / 2, 92, "USB + Chrome: error.blue/eink  >  SET TIME");
   }
   textC(F_M8, W / 2, 108, "or press the dial: SET TIME / WIFI");
+  batteryIcon(v, W - 3, 15);
   tag(v.note);
 }
 

@@ -26,6 +26,8 @@ struct ClockView {
   const char* note = "";  // a short tag at the bottom (e.g. the style's name after changing it)
   const char* wifi = "";  // WiFi name, or "" (for the NOT SET screen)
   bool syncing = false;
+  int bat = -1;           // battery: -1 = don't show, 0 = low, 1 = medium, 2 = full
+  bool charging = false;  // on USB power and not full yet
 };
 
 enum {
@@ -61,6 +63,9 @@ void drawBoot(const BootView& b);
 
 // a full screen of key: value lines under a title bar (INFO)
 void drawInfo(const char* title, const char* const* keys, const char* const* vals, int n, const char* foot);
+
+// the little battery (right edge at rx, top at y); returns its left edge
+int batteryIcon(const ClockView& v, int rx, int y);
 
 // helpers the sketch uses too
 int isoWeek(int year, int mon, int mday);

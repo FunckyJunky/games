@@ -11,8 +11,10 @@ namespace epd {
 
 enum Chip : uint8_t { AUTO = 0, SSD1680 = 1, JD79661 = 2 };
 
-// forced: AUTO, SSD1680 or JD79661
-void begin(Chip forced);
+// forced: AUTO, SSD1680 or JD79661. fromSleep: woken from deep sleep, keep what the RTC memory knows (no detection)
+void begin(Chip forced, bool fromSleep = false);
+// before deep sleep: hold the screen's power, RST and CS lines
+void holdForSleep();
 Chip chip();
 bool autoDetected();
 const char* chipName();

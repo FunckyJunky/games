@@ -177,6 +177,23 @@
     <div class="cities" id="cities"></div>
     <div class="row"><button id="sendCities">SEND CITIES</button></div>
 
+    <h3>POWER &amp; BATTERY</h3>
+    <p class="dim" style="margin-top:2px">On battery the clock sleeps (WiFi and processor off) and only wakes to change the screen once a
+      minute, or when you press a button. On USB power it stays awake, so this page can talk to it. The board has no wire to measure
+      the battery, so its level is an estimate from charging time and use, for the battery size below. It drops to LOW for real
+      when the supply starts to sag. The lightning bolt = on USB, charging.</p>
+    <div class="row">
+      <button class="ghost" id="save1">POWER SAVE ON</button><button class="ghost" id="save0">ALWAYS AWAKE</button>
+    </div>
+    <div class="row">
+      <label class="dim" for="batSize" style="flex:none">BATTERY SIZE</label>
+      <select id="batSize" style="width:auto;flex:1">
+        <option value="300">300 mAh</option><option value="500">500 mAh</option><option value="1000" selected>1000 mAh</option>
+        <option value="1500">1500 mAh</option><option value="2000">2000 mAh</option><option value="3000">3000 mAh</option>
+      </select>
+      <button class="ghost" id="batFull">IT'S FULL NOW</button>
+    </div>
+
     <h3>SCREEN</h3>
     <div class="row"><button id="shot">SHOW WHAT'S ON THE BOARD</button><button class="ghost" id="refresh">CLEAN REFRESH</button></div>
     <div><div class="screen" id="screenBox" hidden><canvas id="screen" width="250" height="122"></canvas></div></div>
@@ -202,7 +219,7 @@
     <div id="log"></div>
     <div class="cmd" style="margin-top:6px"><input type="text" id="cmd" placeholder="COMMAND, e.g. INFO" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="send">SEND</button></div>
     <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE 1-22, STYLES, NEXT, PREV, AUTO, MODE 12/24, DARK 0/1,
-      LANG EN/NL/DE, FLIP 0/1, CLEAN, CHIP, LOC, CITY, REFRESH, SHOT, INFO.</p>
+      LANG EN/NL/DE, FLIP 0/1, CLEAN, CHIP, LOC, CITY, BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
   </fieldset>
 </main>
 
@@ -501,7 +518,26 @@ async function findClock(tries = 8) {
       return r;
     } catch (e) { if (!/no answer/.test(e.message)) throw e; }
   }
+  // asleep or stuck: restart it with the RESET line (RTS) and ask again. It then gets the time from this page.
+  log('(no answer: restarting the board)');
+  await resetBoard();
+  for (let i = 0; i < 10; i++) {
+    try {
+      const r = await ask('HELLO', /EINK-CLOCK/, 1500);
+      if (/valid=0/.test(r)) { try { await sendTime(() => {}); log('(set the time again after the restart)'); } catch (_) {} }
+      return r;
+    } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
   throw new Error('no answer');
+}
+async function resetBoard() {
+  const m = await monStart();
+  try {
+    await m.port.setSignals({ dataTerminalReady: false, requestToSend: true });  // EN low
+    await sleep(150);
+    await m.port.setSignals({ requestToSend: false });
+  } catch (_) {}
+  await sleep(500);
 }
 async function clockCmd(line, okText, re = /^(OK|ERR)/) {
   if (busy) return '';
@@ -661,14 +697,22 @@ $('shot').onclick = async () => {
     cstate('This is what the clock drew last (the way up it is meant to be read).', 'ok');
   } catch (e) { cstate(/no answer/.test(e.message) ? noClock : portError(e), 'err'); }
 };
+$('save1').onclick = () => clockCmd('SAVE 1', 'POWER SAVE ON: on battery it sleeps between minutes.', /^(OK|ERR) SAVE/);
+$('save0').onclick = () => clockCmd('SAVE 0', 'ALWAYS AWAKE: uses the battery about 40 times faster.', /^(OK|ERR) SAVE/);
+$('batSize').onchange = () => clockCmd('BAT ' + $('batSize').value, r => 'BATTERY ' + r.replace(/^OK BAT /, '').replace(' ', ' mAh, now '), /^(OK|ERR) BAT/);
+$('batFull').onclick = () => clockCmd('BAT FULL', 'The battery estimate starts from FULL now.', /^(OK|ERR) BAT/);
 $('info').onclick = async () => {
   const r = await clockCmd('INFO', r => r.replace(/^INFO /, ''), /^INFO /);
   if (!r) return;
   const g = k => (r.match(new RegExp('\\b' + k + '=(\\S+)')) || [])[1];
   cstate('CLOCK.EXE v' + g('v') + ' · screen chip ' + g('chip') + (g('auto') === '1' ? ' (found by itself)' : ' (set by hand)') +
     ' · time ' + (g('valid') === '1' ? 'from ' + g('src') : 'NOT SET') + ' · WiFi ' + (g('wifi') === '-' ? 'not set' : g('wifi')) +
-    ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + ' · last screen update ' + g('ms') + ' ms', g('valid') === '1' ? 'ok' : 'err');
+    ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + ' · last screen update ' + g('ms') + ' ms' +
+    (g('bat') ? ' · battery ' + g('bat') + ' ~' + g('batPct') + '% of ' + g('batCap') + ' mAh' + (g('charging') === '1' ? ', charging' : '') +
+      (g('railLow') === '1' ? ', SUPPLY LOW' : '') + ' · power ' + (g('usb') === '1' ? 'USB' : 'battery') + (g('save') === '1' ? ', saving' : ', always awake') +
+      ' · timer drift ' + g('drift') + ' ppm, corrected' : ''), g('valid') === '1' ? 'ok' : 'err');
   markFace(+g('style'));
+  if (g('batCap')) $('batSize').value = g('batCap');
 };
 
 // ---------- serial log ----------

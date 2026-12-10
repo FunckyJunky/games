@@ -5,14 +5,14 @@
     {
       "id": "clock",
       "name": "CLOCK.EXE",
-      "version": "1.0",
-      "built": "2026-12-09",
+      "version": "1.1",
+      "built": "2026-12-10",
       "settime": true,
       "box": "clock",
-      "about": "A clock with 22 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more. Turn the dial for the next face, press it for the menu. Gets its time from this computer, or from the internet over WiFi.",
+      "about": "A clock with 22 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more, with a small battery (full, medium, low, charging). On battery it sleeps between minutes and only wakes to change the screen. Turn the dial for the next face, press it for the menu. Gets its time from this computer, or from the internet over WiFi.",
       "shot": "programs/clock/screen.gif",
       "faces": 22,
-      "md5": "5a68d097fe1f6b0e57a4e547e31dac14",
+      "md5": "8ffa90bec5746b5cf742433f0bd3951b",
       "parts": [
         {
           "path": "programs/clock/bootloader.bin",

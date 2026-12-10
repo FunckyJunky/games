@@ -2,63 +2,118 @@
 // Flash it from Chrome at error.blue/eink. That page also sets the time from your computer over USB, gives the clock
 // your WiFi, and picks the face.
 //
-// Time:    the ESP32 keeps it while it has power. Set it from error.blue/eink (SET TIME), or give the clock your WiFi
-//          there and it fetches the time from the internet at start-up and every 6 hours (WiFi is off in between).
-//          Without either: press the dial > SET TIME / SET DATE.
+// Power:   on battery, once the time is set, the ESP32 is in deep sleep (WiFi, CPU, everything off) and wakes up only
+//          to change the screen once a minute, or when you press a button. On USB power it stays awake (so error.blue
+//          can talk to it), with WiFi off. POWER SAVE in the menu (or SAVE 0 over USB) keeps it awake on battery too.
+// Battery: the board has no wire from the battery to the ESP32, so the level is an estimate: it counts charging time on
+//          USB and the time spent asleep and awake on battery, for the battery size set (BATTERY in the menu), and it
+//          drops to LOW when the 3.3 V supply starts to sag (an empty battery). Charging = USB power: the USB serial
+//          chip's line to the ESP32 (UART0 RX, GPIO 44) is only pulled high while USB powers it.
+// Time:    set it from error.blue/eink (SET TIME), or give the clock your WiFi there and it fetches the time from the
+//          internet at start-up and every 3 hours on battery (WiFi on for a few seconds). Or: press the dial > SET TIME.
+//          The sleep timer runs on the ESP32's own RC oscillator (this board has no 32 kHz crystal), which drifts: the
+//          clock learns how much from each time it's set again (WiFi or USB) and corrects every minute.
 // Buttons: dial up / down = previous / next face, press the dial or MENU = the menu,
-//          EXIT = a clean refresh, hold EXIT = paper / ink colours, hold BOOT = fetch the time now (WiFi).
+//          EXIT = a clean refresh, hold EXIT = paper / ink colours, hold BOOT = fetch the time now (WiFi, awake only).
 //          In the menu: dial = move, press = change (dial up/down changes the value, press again = done), EXIT = back.
 // USB:     115200 baud, one command per line (see handleLine): HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE, STYLES, NEXT,
-//          PREV, AUTO, MODE, DARK, LANG, FLIP, CLEAN, CHIP, LOC, CITY, REFRESH, SHOT, INFO.
+//          PREV, AUTO, MODE, DARK, LANG, FLIP, CLEAN, CHIP, LOC, CITY, BAT, SAVE, REFRESH, SHOT, INFO.
 //
 // Board (arduino-esp32 3.x): ESP32S3 Dev Module, USB CDC On Boot: Disabled (the USB-C is a CH340 serial chip),
 //        Flash Size: 8MB, Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS), PSRAM: disabled.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <Preferences.h>
+#include <driver/gpio.h>
+#include <esp_rtc_time.h>
+#include <esp_sleep.h>
 #include <esp_sntp.h>
+#include <esp_timer.h>
+#include <math.h>
 #include <sys/time.h>
 #include <time.h>
 #include "epd.h"
 #include "faces.h"
 #include "gfx.h"
 
-#define CLOCK_VERSION "1.0"
+#define CLOCK_VERSION "1.1"
 
 static const int PIN_BOOT = 0, PIN_EXIT = 1, PIN_MENU = 2, PIN_DOWN = 4, PIN_OK = 5, PIN_UP = 6;
+static const int PIN_LED = 19;        // the red LED (off)
+static const int PIN_USB_SENSE = 44;  // UART0 RX: high only while USB powers the CH340
+// buttons that wake it from deep sleep (they have 4.7k pull-ups on the board). Not BOOT: GPIO 0 low at a wake-up
+// could start the download mode.
+static const uint64_t WAKE_MASK = (1ULL << PIN_EXIT) | (1ULL << PIN_MENU) | (1ULL << PIN_DOWN) | (1ULL << PIN_OK) | (1ULL << PIN_UP);
+
 static const char* DEFAULT_TZ = "CET-1CEST,M3.5.0,M10.5.0/3";
-static const uint32_t SYNC_EVERY_MS = 6UL * 3600UL * 1000UL, SYNC_GIVE_UP_MS = 40000;
+static const uint64_t SYNC_EVERY_SAVE_US = 3ULL * 3600 * 1000000, SYNC_EVERY_AWAKE_US = 6ULL * 3600 * 1000000;
+static const uint64_t SYNC_RETRY_US = 3600ULL * 1000000;
 static const int AUTO_MINS[] = {0, 1, 5, 15, 60, 1440};
 static const char* const AUTO_NAMES[] = {"OFF", "EVERY MINUTE", "5 MIN", "15 MIN", "1 HOUR", "1 DAY"};
 static const int CLEAN_MINS[] = {10, 30, 60};
 static const char* const LANG_CODES[] = {"EN", "NL", "DE"};
 static const char* const LANG_NAMES[] = {"ENGLISH", "NEDERLANDS", "DEUTSCH"};
+static const int BAT_SIZES[] = {300, 500, 1000, 1500, 2000, 3000};
+// the battery estimate's model (mA): asleep (ESP32 + the level shifters' leak + the 3.3 V converter), awake,
+// with WiFi on, and what the charger (TP4054 type, 3k: about 330 mA) puts in
+static const float I_SLEEP = 0.6f, I_AWAKE = 28.0f, I_WIFI = 100.0f, I_CHARGE = 300.0f;
 
 struct CityCfg { String name, tz; };
 
+// ---------------------------------------------------------------- kept through deep sleep
+
+static const uint32_t RTC_MAGIC = 0xC10C0011;
+struct RtcState {
+  uint32_t magic;
+  bool timeValid;
+  char timeSrc[32];
+  int8_t style;
+  int16_t lastMinDrawn, minsSinceFull;
+  char note[24];
+  int16_t noteMin;          // -2: show from the next drawing on, else the minute it shows in
+  uint64_t sleepStartRtc;   // esp_rtc_get_time_us() when it went to sleep
+  double sleepAccum;        // seconds asleep since the time was last set from outside (for learning the drift)
+  uint64_t lastSyncRtc, lastSyncTryRtc;
+  float batMah;             // the battery estimate
+  uint64_t batRtc, batSaveRtc, railRtc;
+  bool railLow;
+  uint32_t wakes;
+};
+RTC_DATA_ATTR static RtcState R;
+
+// ---------------------------------------------------------------- settings (flash)
+
 static Preferences prefs;
 static String tzStr, ssid, pass;
-static int style = S_BIG, autoIdx = 0, lang = LANG_EN, cleanIdx = 1, chipPref = epd::AUTO;
-static bool h12 = false, dark = false, flip = false;
-static float lat = 52.52f, lon = 13.40f;
+static int style = S_BIG, autoIdx = 0, lang = LANG_EN, cleanIdx = 1, chipPref = epd::AUTO, batIdx = 2;
+static bool h12 = false, dark = false, flip = false, powerSave = true;
+static float lat = 52.52f, lon = 13.40f, driftPpm = 0, railCal = 0;
 static CityCfg cities[4] = {{"NEW YORK", "EST5EDT,M3.2.0,M11.1.0"}, {"LONDON", "GMT0BST,M3.5.0/1,M10.5.0"},
                             {"TOKYO", "JST-9"}, {"SYDNEY", "AEST-10AEDT,M10.1.0,M4.1.0/3"}};
-
-static bool timeValid = false;
-static char timeSrc[32] = "NOT SET";
-static char note[24] = "";
-static int noteMin = -1;
 
 // what's on the screen
 enum Screen { SCR_CLOCK, SCR_MENU, SCR_INFO };
 static Screen screen = SCR_CLOCK;
-static bool needDraw = true, needFull = true;
-static int lastMinDrawn = -1, minsSinceFull = 0;
-static uint32_t lastInput = 0;
+static bool needDraw = true, needFull = false, usb = false;
+static uint32_t lastInput = 0, awakeUntil = 0, lastUsbCheck = 0, lastBatTick = 0;
+static int wakeClickPin = -1;
+
+static uint64_t rtcUs() { return esp_rtc_get_time_us(); }
+static int batCap() { return BAT_SIZES[batIdx]; }
+
+static int64_t nowUs() {
+  struct timeval tv;
+  gettimeofday(&tv, nullptr);
+  return (int64_t)tv.tv_sec * 1000000LL + tv.tv_usec;
+}
+static void setNowUs(int64_t us) {
+  struct timeval tv = {(time_t)(us / 1000000LL), (suseconds_t)(us % 1000000LL)};
+  settimeofday(&tv, nullptr);
+}
 
 static void setNote(const char* s) {
-  snprintf(note, sizeof note, "%s", s);
-  noteMin = -2;  // shown until the next minute
+  snprintf(R.note, sizeof R.note, "%s", s);
+  R.noteMin = -2;
   needDraw = true;
 }
 
@@ -73,9 +128,24 @@ static void markSynced(const char* how) {
   localtime_r(&now, &lt);
   char hm[8];
   strftime(hm, sizeof hm, "%H:%M", &lt);
-  snprintf(timeSrc, sizeof timeSrc, "%s %s", how, hm);
-  timeValid = true;
+  snprintf(R.timeSrc, sizeof R.timeSrc, "%s %s", how, hm);
+  R.timeValid = true;
   needDraw = true;
+}
+
+// the time was just set from outside (trueUs); ourUs is what the clock thought. The difference over the time spent
+// asleep since the last setting is the RC timer's drift: learn it (most of it: some is the setting's own error).
+static void learnDrift(int64_t trueUs, int64_t ourUs) {
+  if (R.timeValid && R.sleepAccum > 1800) {
+    const double err = (trueUs - ourUs) / 1e6;
+    if (fabs(err) < R.sleepAccum * 0.05) {
+      const double meas = err / R.sleepAccum * 1e6;
+      driftPpm = (float)fmax(-50000.0, fmin(50000.0, driftPpm + 0.8 * meas));
+      prefs.putFloat("drift", driftPpm);
+      Serial.printf("DRIFT %.1f s over %.0f s asleep: now correcting %+.0f ppm\n", err, R.sleepAccum, driftPpm);
+    }
+  }
+  R.sleepAccum = 0;
 }
 
 static void saveSettings() {
@@ -87,7 +157,75 @@ static void saveSettings() {
   prefs.putBool("flip", flip);
   prefs.putInt("clean", cleanIdx);
   prefs.putInt("chip", chipPref);
+  prefs.putInt("bat", batIdx);
+  prefs.putBool("save", powerSave);
 }
+
+// ---------------------------------------------------------------- USB power and the battery estimate
+
+static bool usbPowered() {
+  // UART0 RX reads high while the CH340 is powered from USB (its line idles high); without USB the level shifter
+  // pulls it low. Data on the line makes short lows: any high sample = USB.
+  for (int i = 0; i < 20; i++) {
+    if (gpio_get_level((gpio_num_t)PIN_USB_SENSE)) return true;  // (the UART owns the pin: read the pad directly)
+    delayMicroseconds(100);
+  }
+  return false;
+}
+
+// count the time since the last count: charging on USB, else at mA
+static void batCount(float mA) {
+  const uint64_t r = rtcUs();
+  double h = (double)(int64_t)(r - R.batRtc) / 3.6e9;
+  R.batRtc = r;
+  if (h < 0 || h > 72) return;
+  if (usb) R.batMah += (float)(I_CHARGE * h);
+  else R.batMah -= (float)(mA * h);
+  if (R.batMah > batCap()) R.batMah = (float)batCap();
+  if (R.batMah < 0) R.batMah = 0;
+  if (r - R.batSaveRtc > 3600ULL * 1000000) {  // keep it over a restart (once an hour: little flash wear)
+    prefs.putFloat("batmah", R.batMah);
+    R.batSaveRtc = r;
+  }
+}
+
+// the 3.3 V supply, seen on the EXIT button's line (4.7k pull-up to 3.3 V) against the ESP32's own pull-down
+static int railMv() {
+  if (digitalRead(PIN_EXIT) == LOW) return -1;  // pressed
+  pinMode(PIN_EXIT, INPUT_PULLDOWN);
+  delayMicroseconds(300);
+  uint32_t s = 0;
+  for (int i = 0; i < 8; i++) s += analogReadMilliVolts(PIN_EXIT);
+  pinMode(PIN_EXIT, INPUT);
+  return (int)(s / 8);
+}
+
+static void checkRail(bool force) {
+  const uint64_t r = rtcUs();
+  if (!force && r - R.railRtc < 600ULL * 1000000) return;  // every 10 minutes
+  R.railRtc = r;
+  const int mv = railMv();
+  if (mv < 500) return;
+  if (usb) {  // on USB the supply is a steady 3.3 V: that's the reference
+    if (fabsf(mv - railCal) > 15) { railCal = (float)mv; prefs.putFloat("railcal", railCal); }
+    R.railLow = false;
+  } else if (railCal > 0) {
+    if (mv < railCal * 0.955f) {  // the supply sags: the battery is nearly empty
+      if (!R.railLow) Serial.printf("BATTERY LOW (supply %d mV, normal %.0f)\n", mv, railCal);
+      R.railLow = true;
+      if (R.batMah > batCap() * 0.08f) R.batMah = batCap() * 0.08f;
+    } else if (mv > railCal * 0.97f) {
+      R.railLow = false;
+    }
+  }
+}
+
+static int batLevel() {
+  if (R.railLow && !usb) return 0;
+  const float f = R.batMah / batCap();
+  return f > 0.66f ? 2 : f > 0.25f ? 1 : 0;
+}
+static bool batCharging() { return usb && R.batMah < batCap() * 0.98f; }
 
 // ---------------------------------------------------------------- time maths
 
@@ -107,7 +245,7 @@ static int64_t asUtc(const struct tm& t) {
 static void buildView(ClockView& v, time_t now) {
   struct tm lt;
   localtime_r(&now, &lt);
-  v.valid = timeValid;
+  v.valid = R.timeValid;
   v.year = lt.tm_year + 1900; v.mon = lt.tm_mon + 1; v.mday = lt.tm_mday; v.wday = lt.tm_wday; v.yday = lt.tm_yday;
   v.hour = lt.tm_hour; v.min = lt.tm_min; v.sec = lt.tm_sec;
   v.h12 = h12;
@@ -134,18 +272,21 @@ static void buildView(ClockView& v, time_t now) {
     }
     applyTz();
   }
-  if (noteMin == -2) noteMin = lt.tm_min;
-  v.note = (noteMin == lt.tm_min) ? note : "";
+  if (R.noteMin == -2) R.noteMin = lt.tm_min;
+  v.note = (R.noteMin == lt.tm_min) ? R.note : "";
   static char w[40];
   snprintf(w, sizeof w, "%s", ssid.c_str());
   v.wifi = w;
+  v.bat = batLevel();
+  v.charging = batCharging();
 }
 
 // ---------------------------------------------------------------- WiFi time (optional)
 
 static volatile bool ntpGot = false;
-static bool syncing = false;
-static uint32_t syncStart = 0, lastSyncTry = 0;
+static bool syncing = false, syncLoud = false;
+static uint32_t syncStartMs = 0;
+static int64_t syncOurUs = 0, syncTimerUs = 0;
 
 static void onNtp(struct timeval*) { ntpGot = true; }
 
@@ -156,35 +297,54 @@ static void stopWifi() {
   syncing = false;
 }
 
-static void startSync() {
-  if (!ssid.length()) return;
+static void startSync(bool loud) {
+  if (!ssid.length() || syncing) return;
+  batCount(I_AWAKE);
   ntpGot = false;
   syncing = true;
-  syncStart = lastSyncTry = millis();
+  syncLoud = loud || !R.timeValid;
+  syncStartMs = millis();
+  syncOurUs = nowUs();
+  syncTimerUs = esp_timer_get_time();
+  R.lastSyncTryRtc = rtcUs();
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid.c_str(), pass.c_str());
   sntp_set_time_sync_notification_cb(onNtp);
   configTzTime(tzStr.c_str(), "pool.ntp.org", "time.google.com", "time.cloudflare.com");
   Serial.println("NTP START");
-  if (!timeValid) needDraw = true;
+  if (!R.timeValid) needDraw = true;
+}
+
+static bool syncDue() {
+  if (!ssid.length() || syncing) return false;
+  const uint64_t r = rtcUs();
+  const uint64_t every = (powerSave && !usb) ? SYNC_EVERY_SAVE_US : SYNC_EVERY_AWAKE_US;
+  const bool stale = !R.lastSyncRtc || r - R.lastSyncRtc > every || !R.timeValid;
+  return stale && (!R.lastSyncTryRtc || r - R.lastSyncTryRtc > SYNC_RETRY_US);
 }
 
 static void pollSync() {
-  if (syncing) {
-    if (ntpGot) {
-      markSynced("NTP");
-      setNote("TIME OK (NTP)");
-      Serial.println("OK NTP");
-      stopWifi();
-      needFull = true;
-    } else if (millis() - syncStart > SYNC_GIVE_UP_MS) {
-      const bool conn = WiFi.status() == WL_CONNECTED;
-      Serial.println(conn ? "ERR NTP NO ANSWER" : "ERR NTP NO WIFI");
-      setNote(conn ? "NTP: NO ANSWER" : "WIFI: NOT FOUND");
-      stopWifi();
-    }
-  } else if (ssid.length() && millis() - lastSyncTry > SYNC_EVERY_MS) {
-    startSync();
+  if (!syncing) {
+    if (syncDue()) startSync(false);
+    return;
+  }
+  if (ntpGot) {
+    const int64_t trueUs = nowUs();
+    const int64_t ourUs = syncOurUs + (esp_timer_get_time() - syncTimerUs);
+    learnDrift(trueUs, ourUs);
+    markSynced("NTP");
+    R.lastSyncRtc = rtcUs();
+    R.lastMinDrawn = -1;  // the minute may have changed
+    if (syncLoud) { setNote("TIME OK (NTP)"); needFull = true; }
+    Serial.printf("OK NTP (was %+.1f s off)\n", (trueUs - ourUs) / 1e6);
+    batCount(I_WIFI);
+    stopWifi();
+  } else if (millis() - syncStartMs > (usb ? 40000UL : 20000UL)) {
+    const bool conn = WiFi.status() == WL_CONNECTED;
+    Serial.println(conn ? "ERR NTP NO ANSWER" : "ERR NTP NO WIFI");
+    if (syncLoud) setNote(conn ? "NTP: NO ANSWER" : "WIFI: NOT FOUND");
+    batCount(I_WIFI);
+    stopWifi();
   }
 }
 
@@ -193,7 +353,6 @@ static void scanWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
   const int n = WiFi.scanNetworks();
-  // strongest first (scanNetworks already sorts by signal in IDF 5, but be sure)
   int idx[40];
   int m = n < 40 ? n : 40;
   for (int i = 0; i < m; i++) idx[i] = i;
@@ -212,7 +371,8 @@ static void scanWifi() {
 
 // ---------------------------------------------------------------- menu
 
-enum { MI_STYLE, MI_AUTO, MI_HOURS, MI_COLOURS, MI_LANG, MI_SCREEN, MI_CLEAN, MI_TIME, MI_DATE, MI_WIFI, MI_CHIP, MI_INFO, MI_EXIT, MI_N };
+enum { MI_STYLE, MI_AUTO, MI_HOURS, MI_COLOURS, MI_LANG, MI_SCREEN, MI_CLEAN, MI_TIME, MI_DATE, MI_WIFI, MI_POWER, MI_BAT,
+       MI_CHIP, MI_INFO, MI_EXIT, MI_N };
 static int menuSel = 0, menuTop = 0;
 static bool editing = false;
 static int editPart = 0;        // SET TIME: 0 hours, 1 minutes; SET DATE: 0 day, 1 month, 2 year
@@ -225,6 +385,8 @@ static int daysIn(int y, int m) {
   return D[m - 1];
 }
 
+static const char* levelName(int l) { return l >= 2 ? "FULL" : l == 1 ? "MEDIUM" : "LOW"; }
+
 static void buildMenu(MenuView& m) {
   m.title = "SETUP";
   m.n = MI_N;
@@ -232,7 +394,7 @@ static void buildMenu(MenuView& m) {
   m.top = menuTop;
   m.editing = editing;
   static const char* const labels[MI_N] = {"FACE", "AUTO CHANGE", "HOURS", "COLOURS", "LANGUAGE", "SCREEN", "CLEAN EVERY",
-                                           "SET TIME", "SET DATE", "WIFI TIME", "SCREEN CHIP", "INFO", "EXIT"};
+                                           "SET TIME", "SET DATE", "WIFI TIME", "POWER SAVE", "BATTERY", "SCREEN CHIP", "INFO", "EXIT"};
   for (int i = 0; i < MI_N; i++) { m.item[i].label = labels[i]; m.item[i].value[0] = 0; }
   snprintf(m.item[MI_STYLE].value, 24, "%02d %s", style + 1, styleName(style));
   snprintf(m.item[MI_AUTO].value, 24, "%s", AUTO_NAMES[autoIdx]);
@@ -248,15 +410,18 @@ static void buildMenu(MenuView& m) {
   if (editing && menuSel == MI_TIME)
     snprintf(m.item[MI_TIME].value, 24, editPart == 0 ? "[%02d]:%02d" : "%02d:[%02d]", t.tm_hour, t.tm_min);
   else
-    snprintf(m.item[MI_TIME].value, 24, timeValid ? "%02d:%02d" : "--:--", t.tm_hour, t.tm_min);
+    snprintf(m.item[MI_TIME].value, 24, R.timeValid ? "%02d:%02d" : "--:--", t.tm_hour, t.tm_min);
   if (editing && menuSel == MI_DATE) {
     const char* f = editPart == 0 ? "[%02d].%02d.%04d" : editPart == 1 ? "%02d.[%02d].%04d" : "%02d.%02d.[%04d]";
     snprintf(m.item[MI_DATE].value, 24, f, t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
   } else {
-    snprintf(m.item[MI_DATE].value, 24, timeValid ? "%02d.%02d.%04d" : "--.--.----", t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
+    snprintf(m.item[MI_DATE].value, 24, R.timeValid ? "%02d.%02d.%04d" : "--.--.----", t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
   }
   if (syncing) snprintf(m.item[MI_WIFI].value, 24, "SYNCING...");
   else snprintf(m.item[MI_WIFI].value, 24, "%s", ssid.length() ? ssid.substring(0, 18).c_str() : "NOT SET");
+  snprintf(m.item[MI_POWER].value, 24, "%s", powerSave ? "ON (SLEEPS)" : "OFF (AWAKE)");
+  if (editing && menuSel == MI_BAT) snprintf(m.item[MI_BAT].value, 24, "[%d MAH]", batCap());
+  else snprintf(m.item[MI_BAT].value, 24, "%s %d MAH", usb ? (batCharging() ? "USB+" : "USB") : levelName(batLevel()), batCap());
   const int c = editing && menuSel == MI_CHIP ? chipEdit : chipPref;
   if (c == epd::AUTO) snprintf(m.item[MI_CHIP].value, 24, "AUTO: %s", epd::chipName());
   else snprintf(m.item[MI_CHIP].value, 24, "%s", c == epd::SSD1680 ? "SSD1680" : "JD79661");
@@ -279,7 +444,7 @@ static void closeMenu() {
 
 static void startEdit() {
   time_t now = time(nullptr);
-  if (!timeValid) {  // start from the day this program was built
+  if (!R.timeValid) {  // start from the day this program was built
     static const char* M = "JanFebMarAprMayJunJulAugSepOctNovDec";
     char mon[4] = {__DATE__[0], __DATE__[1], __DATE__[2], 0};
     struct tm b = {};
@@ -299,10 +464,10 @@ static void commitTime() {
   editTm.tm_sec = 0;
   editTm.tm_isdst = -1;
   time_t t = mktime(&editTm);  // local time, with the time zone's rules
-  struct timeval tv = {t, 0};
-  settimeofday(&tv, nullptr);
+  setNowUs((int64_t)t * 1000000LL);
+  R.sleepAccum = 0;            // set by hand: too rough to learn the drift from
   markSynced("MANUAL");
-  lastMinDrawn = -1;
+  R.lastMinDrawn = -1;
 }
 
 static void menuChange(int d) {  // dial while editing
@@ -314,6 +479,13 @@ static void menuChange(int d) {  // dial while editing
     case MI_LANG: lang = (lang + d + NLANGS) % NLANGS; break;
     case MI_SCREEN: flip = !flip; needFull = true; break;
     case MI_CLEAN: cleanIdx = (cleanIdx + d + 3) % 3; break;
+    case MI_POWER: powerSave = !powerSave; break;
+    case MI_BAT: {
+      const float f = R.batMah / batCap();
+      batIdx = (batIdx + d + 6) % 6;
+      R.batMah = f * batCap();
+      break;
+    }
     case MI_CHIP: chipEdit = (chipEdit + d + 3) % 3; break;
     case MI_TIME:
       if (editPart == 0) editTm.tm_hour = (editTm.tm_hour + d + 24) % 24;
@@ -336,24 +508,7 @@ static void menuChange(int d) {  // dial while editing
   needDraw = true;
 }
 
-static void menuPress() {
-  if (!editing) {
-    switch (menuSel) {
-      case MI_EXIT: closeMenu(); return;
-      case MI_INFO: screen = SCR_INFO; needDraw = true; return;
-      case MI_WIFI:
-        if (ssid.length()) { startSync(); needDraw = true; }
-        return;
-      case MI_TIME: case MI_DATE: startEdit(); break;
-      case MI_CHIP: chipEdit = chipPref; break;
-    }
-    editing = true;
-    needDraw = true;
-    return;
-  }
-  // pressed while editing: next part, or done
-  if (menuSel == MI_TIME && editPart < 1) { editPart++; needDraw = true; return; }
-  if (menuSel == MI_DATE && editPart < 2) { editPart++; needDraw = true; return; }
+static void finishEdit() {
   if (menuSel == MI_TIME || menuSel == MI_DATE) commitTime();
   if (menuSel == MI_CHIP && chipEdit != chipPref) {
     chipPref = chipEdit;
@@ -365,16 +520,30 @@ static void menuPress() {
   needDraw = true;
 }
 
-static void menuBack() {
-  if (editing) {  // EXIT while editing: keep what's set so far (for the time: set it)
-    if (menuSel == MI_TIME || menuSel == MI_DATE) commitTime();
-    if (menuSel == MI_CHIP && chipEdit != chipPref) { chipPref = chipEdit; epd::begin((epd::Chip)chipPref); needFull = true; }
-    editing = false;
-    saveSettings();
+static void menuPress() {
+  if (!editing) {
+    switch (menuSel) {
+      case MI_EXIT: closeMenu(); return;
+      case MI_INFO: screen = SCR_INFO; needDraw = true; return;
+      case MI_WIFI:
+        if (ssid.length()) { startSync(true); needDraw = true; }
+        return;
+      case MI_TIME: case MI_DATE: startEdit(); break;
+      case MI_CHIP: chipEdit = chipPref; break;
+    }
+    editing = true;
     needDraw = true;
-  } else {
-    closeMenu();
+    return;
   }
+  // pressed while editing: next part, or done
+  if (menuSel == MI_TIME && editPart < 1) { editPart++; needDraw = true; return; }
+  if (menuSel == MI_DATE && editPart < 2) { editPart++; needDraw = true; return; }
+  finishEdit();
+}
+
+static void menuBack() {
+  if (editing) finishEdit();  // EXIT while editing keeps what's set so far
+  else closeMenu();
 }
 
 static void menuMove(int d) {
@@ -392,6 +561,7 @@ struct Button {
   uint32_t t0 = 0, lastRep = 0;
 };
 static Button bUp{PIN_UP}, bDown{PIN_DOWN}, bOk{PIN_OK}, bMenu{PIN_MENU}, bExit{PIN_EXIT}, bBoot{PIN_BOOT};
+static Button* const BUTTONS[] = {&bUp, &bDown, &bOk, &bMenu, &bExit, &bBoot};
 
 // 1 = click, 2 = held 0.7 s (once), 3 = auto-repeat while held (when repeat is on)
 static int pollButton(Button& b, bool repeat = false) {
@@ -410,6 +580,12 @@ static int pollButton(Button& b, bool repeat = false) {
   return 0;
 }
 
+static bool anyButtonDown() {
+  for (Button* b : BUTTONS)
+    if (digitalRead(b->pin) == LOW) return true;
+  return false;
+}
+
 static void showStyleNote() {
   char s[24];
   snprintf(s, sizeof s, "%02d %s", style + 1, styleName(style));
@@ -418,9 +594,20 @@ static void showStyleNote() {
 
 static void pollButtons() {
   const bool editingNow = screen == SCR_MENU && editing;
-  const int up = pollButton(bUp, editingNow), dn = pollButton(bDown, editingNow);
-  const int ok = pollButton(bOk), mn = pollButton(bMenu), ex = pollButton(bExit), bt = pollButton(bBoot);
-  if (up || dn || ok || mn || ex || bt) lastInput = millis();
+  int up = pollButton(bUp, editingNow), dn = pollButton(bDown, editingNow);
+  int ok = pollButton(bOk), mn = pollButton(bMenu), ex = pollButton(bExit), bt = pollButton(bBoot);
+  if (wakeClickPin >= 0) {  // the press that woke it up (already let go while it was starting)
+    if (wakeClickPin == PIN_UP) up = 1;
+    if (wakeClickPin == PIN_DOWN) dn = 1;
+    if (wakeClickPin == PIN_OK) ok = 1;
+    if (wakeClickPin == PIN_MENU) mn = 1;
+    if (wakeClickPin == PIN_EXIT) ex = 1;
+    wakeClickPin = -1;
+  }
+  if (up || dn || ok || mn || ex || bt) {
+    lastInput = millis();
+    if (awakeUntil < millis() + 6000) awakeUntil = millis() + 6000;  // stay up a moment for the next press
+  }
 
   if (screen == SCR_INFO) {
     if (up == 1 || dn == 1 || ok == 1 || mn == 1 || ex == 1) { screen = SCR_MENU; needDraw = true; }
@@ -446,7 +633,7 @@ static void pollButtons() {
   if (ex == 1) { needDraw = true; needFull = true; }
   if (ex == 2) { dark = !dark; prefs.putBool("dark", dark); needDraw = true; needFull = true; }
   if (bt == 2) {
-    if (ssid.length()) { startSync(); setNote("WIFI TIME..."); }
+    if (ssid.length()) { startSync(true); setNote("WIFI TIME..."); }
     else setNote("NO WIFI: error.blue/eink");
   }
 }
@@ -461,23 +648,24 @@ static void draw() {
     buildMenu(m);
     drawMenu(m);
   } else if (screen == SCR_INFO) {
-    char up[24], mem[24], ver[40], chip[40], wifi[40], mac[24];
-    const uint32_t s = millis() / 1000;
-    snprintf(up, sizeof up, "%lud %02luh %02lum", (unsigned long)(s / 86400), (unsigned long)(s / 3600 % 24), (unsigned long)(s / 60 % 60));
-    snprintf(mem, sizeof mem, "%u KB free", (unsigned)(ESP.getFreeHeap() / 1024));
+    char ver[40], chip[40], drift[40], wifi[40], bat[48], pwr[40], mac[24];
     snprintf(ver, sizeof ver, "CLOCK.EXE %s", CLOCK_VERSION);
     snprintf(chip, sizeof chip, "%s%s, %lu ms", epd::chipName(), epd::autoDetected() ? " (auto)" : "", (unsigned long)epd::lastMs());
+    snprintf(drift, sizeof drift, "%+.0f ppm (%+.1f s/day) corrected", driftPpm, driftPpm * 0.0864f);
     snprintf(wifi, sizeof wifi, "%s", ssid.length() ? ssid.c_str() : "not set (error.blue/eink)");
+    snprintf(bat, sizeof bat, "%s ~%d%% of %d mAh (estimate)%s", usb ? (batCharging() ? "CHARGING" : "FULL, USB") : levelName(batLevel()),
+             (int)(R.batMah * 100 / batCap()), batCap(), R.railLow ? ", supply low" : "");
+    snprintf(pwr, sizeof pwr, "%s", usb ? "USB: awake" : powerSave ? "battery: sleeps between minutes" : "battery: always awake");
     uint8_t m6[6];
     WiFi.macAddress(m6);
     snprintf(mac, sizeof mac, "%02X:%02X:%02X:%02X:%02X:%02X", m6[0], m6[1], m6[2], m6[3], m6[4], m6[5]);
-    const char* keys[] = {"PROGRAM", "SCREEN", "TIME FROM", "WIFI", "ZONE", "UP", "MEMORY", "MAC"};
-    const char* vals[] = {ver, chip, timeSrc, wifi, tzStr.c_str(), up, mem, mac};
+    const char* keys[] = {"PROGRAM", "SCREEN", "TIME FROM", "DRIFT", "WIFI", "BATTERY", "POWER", "MAC"};
+    const char* vals[] = {ver, chip, R.timeSrc, drift, wifi, bat, pwr, mac};
     drawInfo("INFO", keys, vals, 8, "ANY KEY: BACK");
   } else {
     ClockView v;
     buildView(v, now);
-    if (!timeValid) {
+    if (!R.timeValid) {
       v.syncing = syncing;
       drawNotSet(v);
     } else {
@@ -485,27 +673,72 @@ static void draw() {
     }
     struct tm lt;
     localtime_r(&now, &lt);
-    lastMinDrawn = lt.tm_min;
+    R.lastMinDrawn = lt.tm_min;
   }
   const bool partialOk = epd::chip() == epd::SSD1680;
-  if (screen == SCR_CLOCK && minsSinceFull >= CLEAN_MINS[cleanIdx]) full = true;
+  if (screen == SCR_CLOCK && R.minsSinceFull >= CLEAN_MINS[cleanIdx]) full = true;
   if (!epd::show(g::fb, full, flip, dark)) Serial.println("ERR SCREEN (no answer)");
-  if (full || !partialOk) minsSinceFull = 0;
+  if (full || !partialOk) R.minsSinceFull = 0;
   needDraw = needFull = false;
 }
 
 static void bootScreen() {
-  char l2[40], l3[40], l4[40], l5[40];
+  char l2[40], l3[40], l4[40], l5[40], l6[40];
   snprintf(l2, sizeof l2, "ESP32-S3 %d MHz .......... OK", (int)getCpuFrequencyMhz());
   snprintf(l3, sizeof l3, "E-PAPER 250x122 %s .. OK", epd::chipName());
-  snprintf(l4, sizeof l4, "WIFI ..... %s", ssid.length() ? ssid.c_str() : "NOT SET");
-  snprintf(l5, sizeof l5, "TIME ..... %s", timeValid ? "OK" : (ssid.length() ? "FROM WIFI" : "NOT SET"));
+  snprintf(l4, sizeof l4, "POWER .... %s", usb ? "USB" : powerSave ? "BATTERY, SAVING" : "BATTERY");
+  snprintf(l5, sizeof l5, "WIFI ..... %s", ssid.length() ? ssid.c_str() : "NOT SET");
+  snprintf(l6, sizeof l6, "TIME ..... %s", R.timeValid ? "OK" : (ssid.length() ? "FROM WIFI" : "NOT SET"));
   BootView b = {};
-  const char* lines[] = {"ERROR-BIOS 1.0  (C) error.blue", "", l2, l3, l4, l5, "", "C:\\>CLOCK.EXE"};
-  b.n = 8;
+  const char* lines[] = {"ERROR-BIOS 1.1  (C) error.blue", "", l2, l3, l4, l5, l6, "", "C:\\>CLOCK.EXE"};
+  b.n = 9;
   for (int i = 0; i < b.n; i++) b.lines[i] = lines[i];
   drawBoot(b);
   epd::show(g::fb, true, flip, false);
+}
+
+// ---------------------------------------------------------------- deep sleep
+
+static void goSleep(uint64_t timerUs) {
+  batCount(I_AWAKE);
+  R.style = (int8_t)style;
+  R.wakes++;
+  Serial.printf("SLEEP %s\n", timerUs ? "till the next minute" : "till a button");
+  Serial.flush();
+  epd::holdForSleep();
+  esp_sleep_enable_ext1_wakeup_io(WAKE_MASK, ESP_EXT1_WAKEUP_ANY_LOW);
+  if (timerUs) esp_sleep_enable_timer_wakeup(timerUs);
+  R.sleepStartRtc = rtcUs();
+  esp_deep_sleep_start();
+}
+
+static void maybeSleep() {
+  if (!powerSave || usb || syncing || screen != SCR_CLOCK || needDraw) return;
+  if ((int32_t)(millis() - awakeUntil) < 0) return;
+  if (anyButtonDown()) return;
+  if (!R.timeValid) {
+    // no time: sleep till a button (and try WiFi again in an hour, if it has some)
+    goSleep(ssid.length() ? 3600ULL * 1000000 + 5000000 : 0);
+    return;
+  }
+  if (syncDue()) { startSync(false); return; }
+  const int64_t now = nowUs();
+  const int64_t toNext = 60000000LL - (now % 60000000LL);
+  if (toNext < 1500000) return;  // nearly the next minute: draw it awake, then sleep
+  // the RC timer runs (1 + drift) slow: sleep that much less, and land just after the minute
+  const double rtcWait = toNext / (1.0 + driftPpm * 1e-6) + 40000;
+  goSleep((uint64_t)rtcWait);
+}
+
+// woken from deep sleep: count the sleep and correct the time for the timer's drift
+static void afterSleep() {
+  const uint64_t r = rtcUs();
+  const int64_t slept = (int64_t)(r - R.sleepStartRtc);
+  if (slept > 0 && slept < 3LL * 86400 * 1000000) {
+    if (R.timeValid && driftPpm != 0) setNowUs(nowUs() + (int64_t)(slept * (double)driftPpm * 1e-6));
+    R.sleepAccum += slept / 1e6;
+  }
+  batCount(I_SLEEP);
 }
 
 // ---------------------------------------------------------------- USB commands
@@ -520,22 +753,22 @@ static void sendShot() {  // the drawing as hex, 32 bytes per row, 122 rows
 static void handleLine(String s) {
   s.trim();
   if (!s.length()) return;
+  lastInput = millis();
   int sp = s.indexOf(' ');
   String c = sp < 0 ? s : s.substring(0, sp);
   String arg = sp < 0 ? String() : s.substring(sp + 1);
   c.toUpperCase();
 
   if (c == "HELLO" || c == "VER" || c == "?") {
-    Serial.printf("EINK-CLOCK %s chip=%s valid=%d\n", CLOCK_VERSION, epd::chipName(), timeValid ? 1 : 0);
+    Serial.printf("EINK-CLOCK %s chip=%s valid=%d usb=%d\n", CLOCK_VERSION, epd::chipName(), R.timeValid ? 1 : 0, usb ? 1 : 0);
   } else if (c == "TIME") {  // TIME <unix seconds, UTC, may have decimals>
     double e = arg.toDouble();
     if (e < 1600000000.0) { Serial.println("ERR TIME"); return; }
-    struct timeval tv;
-    tv.tv_sec = (time_t)e;
-    tv.tv_usec = (suseconds_t)((e - (double)tv.tv_sec) * 1e6);
-    settimeofday(&tv, nullptr);
+    const int64_t trueUs = (int64_t)(e * 1e6);
+    learnDrift(trueUs, nowUs());
+    setNowUs(trueUs);
     markSynced("PC");
-    lastMinDrawn = -1;
+    R.lastMinDrawn = -1;
     needFull = true;
     Serial.println("OK TIME");
   } else if (c == "TZ") {  // TZ <POSIX zone>, e.g. CET-1CEST,M3.5.0,M10.5.0/3
@@ -561,11 +794,12 @@ static void handleLine(String s) {
       prefs.putString("ssid", ssid);
       prefs.putString("pass", pass);
       Serial.println("OK WIFI");
-      startSync();
+      R.lastSyncTryRtc = 0;
+      startSync(true);
     }
     needDraw = true;
   } else if (c == "SYNC") {
-    if (ssid.length()) { startSync(); Serial.println("OK SYNC"); }
+    if (ssid.length()) { startSync(true); Serial.println("OK SYNC"); }
     else Serial.println("ERR NO WIFI");
   } else if (c == "SCAN") {
     scanWifi();
@@ -623,6 +857,28 @@ static void handleLine(String s) {
     epd::begin((epd::Chip)chipPref);
     needDraw = needFull = true;
     Serial.printf("OK CHIP %s%s\n", epd::chipName(), epd::autoDetected() ? " (auto)" : "");
+  } else if (c == "BAT") {  // BAT <mAh: 300 500 1000 1500 2000 3000>  /  BAT FULL (it is full now)
+    arg.toUpperCase();
+    if (arg == "FULL") {
+      R.batMah = (float)batCap();
+      R.railLow = false;
+    } else {
+      const int m = arg.toInt();
+      int k = -1;
+      for (int i = 0; i < 6; i++) if (BAT_SIZES[i] == m) k = i;
+      if (k < 0) { Serial.println("ERR BAT (300, 500, 1000, 1500, 2000, 3000 or FULL)"); return; }
+      const float f = R.batMah / batCap();
+      batIdx = k;
+      R.batMah = f * batCap();
+      prefs.putInt("bat", batIdx);
+    }
+    prefs.putFloat("batmah", R.batMah);
+    needDraw = true;
+    Serial.printf("OK BAT %d %s\n", batCap(), levelName(batLevel()));
+  } else if (c == "SAVE") {  // SAVE 1 = sleep between minutes on battery, SAVE 0 = always awake
+    powerSave = arg.toInt() != 0;
+    prefs.putBool("save", powerSave);
+    Serial.printf("OK SAVE %d\n", powerSave);
   } else if (c == "LOC") {  // LOC <latitude> <longitude>
     int k = arg.indexOf(' ');
     if (k < 0) { Serial.println("ERR LOC"); return; }
@@ -658,10 +914,13 @@ static void handleLine(String s) {
     sendShot();
   } else if (c == "INFO") {
     Serial.printf("INFO v=%s chip=%s auto=%d valid=%d utc=%ld src=%s tz=%s wifi=%s style=%d h12=%d dark=%d lang=%s flip=%d "
-                  "autoMin=%d clean=%d lat=%.2f lon=%.2f ms=%lu heap=%u\n",
-                  CLOCK_VERSION, epd::chipName(), epd::autoDetected(), timeValid, (long)time(nullptr), timeSrc, tzStr.c_str(),
+                  "autoMin=%d clean=%d lat=%.2f lon=%.2f ms=%lu usb=%d save=%d bat=%s batPct=%d batCap=%d charging=%d "
+                  "railLow=%d rail=%.0f drift=%.0f wakes=%lu heap=%u\n",
+                  CLOCK_VERSION, epd::chipName(), epd::autoDetected(), R.timeValid, (long)time(nullptr), R.timeSrc, tzStr.c_str(),
                   ssid.length() ? ssid.c_str() : "-", style + 1, h12, dark, LANG_CODES[lang], flip, AUTO_MINS[autoIdx],
-                  CLEAN_MINS[cleanIdx], lat, lon, (unsigned long)epd::lastMs(), (unsigned)ESP.getFreeHeap());
+                  CLEAN_MINS[cleanIdx], lat, lon, (unsigned long)epd::lastMs(), usb, powerSave, levelName(batLevel()),
+                  (int)(R.batMah * 100 / batCap()), batCap(), batCharging(), R.railLow, railCal, driftPpm,
+                  (unsigned long)R.wakes, (unsigned)ESP.getFreeHeap());
   } else {
     Serial.println("ERR ?");
   }
@@ -674,7 +933,7 @@ static void pollSerial() {
     if (ch == '\n') {
       handleLine(line);
       line = "";
-    } else if (ch != '\r' && line.length() < 200) {
+    } else if (ch != '\r' && ch != 0 && line.length() < 200) {
       line += ch;
     }
   }
@@ -682,11 +941,7 @@ static void pollSerial() {
 
 // ----------------------------------------------------------------
 
-void setup() {
-  Serial.begin(115200);
-  setCpuFrequencyMhz(80);  // plenty for a clock, and WiFi still works
-  for (int p : {PIN_BOOT, PIN_EXIT, PIN_MENU, PIN_DOWN, PIN_OK, PIN_UP}) pinMode(p, INPUT_PULLUP);
-
+static void loadSettings() {
   prefs.begin("eclock", false);
   tzStr = prefs.getString("tz", DEFAULT_TZ);
   ssid = prefs.getString("ssid", "");
@@ -700,8 +955,12 @@ void setup() {
   flip = prefs.getBool("flip", false);
   cleanIdx = constrain(prefs.getInt("clean", 1), 0, 2);
   chipPref = constrain(prefs.getInt("chip", epd::AUTO), 0, 2);
+  batIdx = constrain(prefs.getInt("bat", 2), 0, 5);
+  powerSave = prefs.getBool("save", true);
   lat = prefs.getFloat("lat", 52.52f);
   lon = prefs.getFloat("lon", 13.40f);
+  driftPpm = prefs.getFloat("drift", 0);
+  railCal = prefs.getFloat("railcal", 0);
   for (int i = 0; i < 4; i++) {
     char key[8];
     snprintf(key, sizeof key, "city%d", i + 1);
@@ -710,39 +969,104 @@ void setup() {
     if (s.length() && bar >= 0) { cities[i].name = s.substring(0, bar); cities[i].tz = s.substring(bar + 1); }
   }
   applyTz();
-  // a soft restart keeps the ESP32's clock running
-  if (time(nullptr) > 1700000000) { timeValid = true; snprintf(timeSrc, sizeof timeSrc, "KEPT"); }
+}
 
-  epd::begin((epd::Chip)chipPref);
-  bootScreen();
-  if (ssid.length()) startSync();
-  Serial.printf("EINK-CLOCK %s READY chip=%s%s\n", CLOCK_VERSION, epd::chipName(), epd::autoDetected() ? " (auto)" : "");
-  needDraw = true;
-  needFull = true;  // from the black boot screen: a clean picture
+void setup() {
+  const esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  const bool fromSleep = (cause == ESP_SLEEP_WAKEUP_TIMER || cause == ESP_SLEEP_WAKEUP_EXT1) && R.magic == RTC_MAGIC;
+  const uint64_t wakePins = cause == ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
+
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, LOW);
+  pinMode(PIN_USB_SENSE, INPUT);
+  usb = usbPowered();
+  Serial.begin(115200);
+  setCpuFrequencyMhz(80);  // plenty for a clock, and WiFi still works
+  for (int p : {PIN_BOOT, PIN_EXIT, PIN_MENU, PIN_DOWN, PIN_OK, PIN_UP}) pinMode(p, INPUT);  // 4.7k pull-ups on the board
+  loadSettings();
+
+  if (fromSleep) {
+    style = R.style;
+    afterSleep();
+    epd::begin((epd::Chip)chipPref, true);
+    if (wakePins) {  // a button woke it: was it let go already (a click), or is it still held?
+      for (int i = 0; i < 64; i++) {
+        if (!(wakePins & (1ULL << i))) continue;
+        Button* b = nullptr;
+        for (Button* x : BUTTONS) if (x->pin == i) b = x;
+        if (!b) continue;
+        if (digitalRead(i) == LOW) { b->down = true; b->t0 = b->lastRep = 0; }
+        else wakeClickPin = i;
+        break;
+      }
+      awakeUntil = millis() + 6000;
+      if (!R.timeValid) awakeUntil = millis() + 180000;
+    }
+    needDraw = false;  // only if the minute changed or a button asks for it
+  } else {
+    memset(&R, 0, sizeof R);
+    R.magic = RTC_MAGIC;
+    R.style = (int8_t)style;
+    R.lastMinDrawn = -1;
+    R.noteMin = -1;
+    snprintf(R.timeSrc, sizeof R.timeSrc, "NOT SET");
+    const float saved = prefs.getFloat("batmah", -1);
+    R.batMah = saved >= 0 ? saved : (float)batCap();  // nothing known: assume it's full
+    R.batRtc = R.batSaveRtc = rtcUs();
+    // a soft restart keeps the ESP32's clock running
+    if (time(nullptr) > 1700000000) { R.timeValid = true; snprintf(R.timeSrc, sizeof R.timeSrc, "KEPT"); }
+    epd::begin((epd::Chip)chipPref, false);
+    bootScreen();
+    checkRail(true);
+    if (ssid.length()) startSync(false);
+    awakeUntil = millis() + (R.timeValid ? 60000 : 180000);  // after a restart: a while awake for USB, the menu, WiFi
+    needDraw = needFull = true;  // from the black boot screen: a clean picture
+  }
+  lastBatTick = lastUsbCheck = millis();
+  if (usb || !fromSleep)
+    Serial.printf("EINK-CLOCK %s READY chip=%s%s usb=%d\n", CLOCK_VERSION, epd::chipName(), epd::autoDetected() ? " (auto)" : "", usb);
 }
 
 void loop() {
-  pollSerial();
+  if (usb) pollSerial();
   pollButtons();
   pollSync();
 
-  if (screen != SCR_CLOCK && millis() - lastInput > 90000) closeMenu();  // left open: back to the clock
+  const uint32_t ms = millis();
+  if (ms - lastUsbCheck > 2000) {  // plugged in or out?
+    lastUsbCheck = ms;
+    const bool u = usbPowered();
+    if (u != usb) {
+      batCount(syncing ? I_WIFI : I_AWAKE);
+      usb = u;
+      needDraw = true;  // the battery icon
+      if (usb) Serial.printf("EINK-CLOCK %s USB\n", CLOCK_VERSION);
+    }
+  }
+  if (ms - lastBatTick > 30000) {
+    lastBatTick = ms;
+    batCount(syncing ? I_WIFI : I_AWAKE);
+  }
+  checkRail(false);
+
+  const uint32_t idleMs = usb || !powerSave ? 90000 : 30000;
+  if (screen != SCR_CLOCK && ms - lastInput > idleMs) closeMenu();  // left open: back to the clock
 
   if (screen == SCR_CLOCK) {
     time_t now = time(nullptr);
     struct tm lt;
     localtime_r(&now, &lt);
-    if (timeValid && lt.tm_min != lastMinDrawn) {
-      minsSinceFull++;
+    if (R.timeValid && lt.tm_min != R.lastMinDrawn) {
+      R.minsSinceFull++;
       const int am = AUTO_MINS[autoIdx];
       const int dayMin = lt.tm_hour * 60 + lt.tm_min;
-      if (am && lastMinDrawn >= 0 && dayMin % am == 0) style = (style + 1) % NSTYLES;
+      if (am && R.lastMinDrawn >= 0 && dayMin % am == 0) style = (style + 1) % NSTYLES;
       needDraw = true;
     }
-    // not set yet: redraw when WiFi starts or stops trying
     static bool lastSyncing = false;
-    if (!timeValid && syncing != lastSyncing) { lastSyncing = syncing; needDraw = true; }
+    if (!R.timeValid && syncing != lastSyncing) { lastSyncing = syncing; needDraw = true; }
   }
   if (needDraw) draw();
-  delay(15);
+  maybeSleep();
+  delay(10);
 }
