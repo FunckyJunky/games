@@ -57,6 +57,17 @@
     It doesn't connect? Hold <b>BOOT</b>, press and let go of <b>RST</b>, let go of BOOT, then press INSTALL again.
     After installing, press RST once to start it.
   </div>
+  <h2>MATRIX TEST</h2>
+  <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,
+  which way is up, a rainbow and music bars. No WiFi, and it keeps the board's WiFi settings. BOOT: click = next test,
+  hold = turn the picture. Press <b>INSTALL AS BOARD 1</b> (or 2) again afterwards to get ERROR-LINK back.</p>
+  <p>
+    <esp-web-install-button manifest="manifest-test.json">
+      <button slot="activate" class="btn">INSTALL MATRIX TEST</button>
+      <span slot="unsupported">&nbsp;</span>
+      <span slot="not-allowed">&nbsp;</span>
+    </esp-web-install-button>
+  </p>
   <h2>AFTER THAT</h2>
   <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (BOARD 1: <b>main</b>,
   BOARD 2: <b>board2</b>; the setup page shows it and can change it). When new code is there, it restarts, shows UPDATING with a progress bar, and runs the new code.</p>
