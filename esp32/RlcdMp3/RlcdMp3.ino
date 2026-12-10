@@ -25,6 +25,7 @@
 #include <Wire.h>
 #include <sys/time.h>
 #include <time.h>
+#include "art.h"
 #include "battery.h"
 #include "gfx.h"
 #include "net.h"
@@ -32,7 +33,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.3"
+#define MP3_VERSION "1.4"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -444,6 +445,7 @@ void setup() {
   snprintf(cardLine, sizeof cardLine, "TF CARD ...... %s", player::card());
   lines[n++] = spk ? "SPEAKER ES8311 ............. OK" : "SPEAKER ES8311 ......... FAILED";
   lines[n++] = cardLine;
+  art::begin();                                  // the songs' covers, for the cassette
   net::begin(MP3_VERSION);
   static char wifiLine[48], codeLine[48];
   snprintf(wifiLine, sizeof wifiLine, "WIFI ......... %.17s", net::state() == net::NOWIFI ? "NOT SET (USB)" : net::wifiName());
@@ -510,6 +512,11 @@ void loop() {
   s.elapsed = n.elapsed; s.duration = n.duration; s.playing = n.playing; s.paused = n.paused;
   s.index = n.index; s.total = n.total; s.kbps = n.kbps; s.rate = n.rate; s.vol = player::vol();
   s.shuffle = player::shuffle(); s.repeat = (int)player::repeat(); s.changes = n.changes; s.card = player::card();
+  if (view == V_CASSETTE && n.index >= 0) {      // the cover on the cassette's label (when the song has one)
+    art::want(n.changes, n.index, n.artOff, n.artLen, n.artType);
+    const uint8_t* ap = nullptr;
+    if (art::get(n.changes, ap)) { s.art = ap; s.artN = art::ART_N; }
+  }
 
   Clock c;
   struct timeval tv;

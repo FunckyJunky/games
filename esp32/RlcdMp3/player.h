@@ -16,6 +16,8 @@ struct Now {
   int index = -1, total = 0;       // song number (0..), songs on the card
   int kbps = 0, rate = 0, chans = 0;
   uint32_t changes = 0;            // goes up with every new song
+  uint32_t artOff = 0, artLen = 0;  // the cover picture in its ID3 tag (APIC): where in the file, how many bytes
+  uint8_t artType = 0;             // 0 none, 1 JPEG, 2 PNG
 };
 
 bool begin(int vol);               // card, speaker, tasks; false: no speaker

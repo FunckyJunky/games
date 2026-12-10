@@ -209,6 +209,8 @@ static Info readInfo(FILE* f, Now& n) {
   size_t got = fread(b, 1, 10, f);
   if (got == 10 && !memcmp(b, "ID3", 3)) {
     int ver = b[3];
+    const bool unsync = b[5] & 0x80;             // (the whole tag unsynchronised: no cover from it)
+    bool front = false;
     uint32_t tsize = syncsafe(b + 6);
     in.start = 10 + tsize + ((b[5] & 0x10) ? 10 : 0);
     uint32_t pos = 10, end = 10 + tsize;
@@ -227,6 +229,33 @@ static Info readInfo(FILE* f, Now& n) {
       else if (!memcmp(h, ver == 2 ? "TAL" : "TALB", idLen)) { dst = n.album; cap = sizeof n.album; }
       if (dst && fs < sizeof b) {
         if (fread(b, 1, fs, f) == fs) id3Text(b, (int)fs, dst, cap);
+      }
+      // the cover: APIC (PIC in v2.2): encoding, MIME (v2.2: 3 letters), picture type, description, then the picture
+      else if (!unsync && fs > 64 && !memcmp(h, ver == 2 ? "PIC" : "APIC", idLen) && !front) {
+        uint32_t extra = 0;
+        bool ok = true;
+        if (ver == 3 && (h[9] & 0xC0)) ok = false;                 // compressed / encrypted
+        if (ver == 4) { if (h[9] & 0x0E) ok = false; if (h[9] & 0x01) extra = 4; }
+        size_t want = fs < 600 ? fs : 600;
+        if (ok && fread(b, 1, want, f) == want) {
+          const uint8_t* q = b + extra;
+          int m = (int)want - (int)extra, i = 0;
+          int enc = q[i++];
+          if (ver == 2) i += 3;
+          else { while (i < m && q[i]) i++; i++; }
+          int ptype = i < m ? q[i++] : 0;
+          if (enc == 1 || enc == 2) { while (i + 1 < m && (q[i] || q[i + 1])) i += 2; i += 2; }
+          else { while (i < m && q[i]) i++; i++; }
+          if (i + 4 < m) {
+            uint8_t t = q[i] == 0xFF && q[i + 1] == 0xD8 ? 1 : q[i] == 0x89 && q[i + 1] == 'P' ? 2 : 0;
+            if (t && (!n.artType || ptype == 3)) {          // the front cover wins
+              n.artOff = pos + hdr + extra + i;
+              n.artLen = fs - extra - i;
+              n.artType = t;
+              front = ptype == 3;
+            }
+          }
+        }
       }
       pos += hdr + fs;
     }

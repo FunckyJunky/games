@@ -31,7 +31,13 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
   `REPEAT ALL|ONE|OFF`, `H12 0|1`, `RESCAN`, `TZ <posix rule>`, `TIME <unix>`, `NOW` (`NOW n|total|title|artist|album|
   elapsed|duration|playing|paused|vol|view|name`, also sent with every new song), `INFO`.
 - Reels (1.3): the hubs are drawn in pure black and white (no dither, not dimmed, no smoke over them in the deck), and they
-  turn at most 0.4 rad a frame, so a slow frame never makes them look as if they turn backwards.
+  turn at most 0.4 rad a frame, so a slow frame never makes them look as if they turn backwards. 1.4: their angles stay
+  within one turn and the pattern wraps negative angles (before, once a reel had turned ~66 rad, a minute or less into a
+  song, fmodf went negative and its hub froze into solid rings: "stuck").
+- Covers (1.4, art.cpp): the song's cover from its ID3 tag (APIC / PIC, the front cover first; not from an
+  unsynchronised, compressed or encrypted frame) is read by its own task, decoded with the ROM's tjpgd at 1/2-1/8 while
+  decoding, cropped square, shrunk to 96 x 96 grey and level-stretched; the CASSETTE view prints it on the label's top
+  left (15 mm, Floyd-Steinberg) and moves the writing right. PNG or progressive JPEG covers: none (the side box, as before).
 - Time: the PCF85063 clock chip (as CLOCK.EXE: SET TIME writes it), the zone of its own or CLOCK.EXE's.
 - 1.2: `PLAY </path>`, `LIST <from> <count>` (`SONG n|path|KB`), every `END LIST` also says `<list changes> <free MB>
   <card MB>`, `DEL <path>`, `REN <path><TAB><new name>` (same folder; a playing song goes on where it was), `WIFI
@@ -49,6 +55,7 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 ```
 RlcdMp3.ino      start-up, buttons, USB / WiFi commands, the clock chip, saving where it was, the frame loop
 net.cpp/.h       WiFi, the link code, the WebSocket to error.blue (core 0, below the card task); certs.h its roots
+art.cpp/.h       the song's cover: ID3 picture -> ROM JPEG decoder -> 96 x 96 grey, on its own task
 player.cpp/.h    the card (SD_MMC 1-bit: CLK 38, CMD 21, D0 39), the song list, tags and length, Helix, resampler,
                  uploads, delete, rename,
                  the card task (core 0) and the speaker task (core 1), the analysis

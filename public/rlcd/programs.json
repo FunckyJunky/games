@@ -62,12 +62,12 @@
     {
       "id": "homefront",
       "name": "HOMEFRONT.EXE",
-      "version": "1.22",
+      "version": "1.23",
       "built": "2026-12-10",
       "box": "homefront",
       "about": "Makes the board a Home Front screen: from your phone at error.blue/thuisfront send it text, photos, GIFs, video, the CLOCK (with alarms that ring on its speaker, your own song too, and the sleep you have left), ETA, FOX, CHAT and MP3 (the songs on its TF card: upload, play, search and delete them from the phone; cassette, tape deck, turntable, DOS and dot-matrix views), in black and white. KEY = chat and back, BOOT = info, hold BOOT 3 s = WiFi setup; in MP3 BOOT = play/pause, KEY = next song; while an alarm rings BOOT = snooze, KEY = stop. After this it updates itself over WiFi.",
       "shot": "programs/homefront/screen.gif",
-      "md5": "7c513e199c38009861da0ea4d427c4ec",
+      "md5": "6d8c73671ffa7f7e676a69287855ec5a",
       "parts": [
         {
           "path": "programs/homefront/bootloader.bin",
@@ -174,12 +174,12 @@
     {
       "id": "mp3",
       "name": "MP3.EXE",
-      "version": "1.3",
+      "version": "1.4",
       "built": "2026-12-10",
       "box": "mp3",
-      "about": "MP3 player: every MP3 on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel, an ERROR-DOS clock, a cassette (only the cassette: six designs, a new one with every song), a tape deck with a progress bar, and a turntable. On your WiFi this page reaches it from anywhere (a phone too): all the songs, play, upload, rename and delete them, with its LINK CODE. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
+      "about": "MP3 player: every MP3 on the board's TF card (any folders) on its speaker, at 44.1 kHz, and it remembers where it was. Five views: a big clock on an LED dot-matrix panel, an ERROR-DOS clock, a cassette (only the cassette: six designs, a new one with every song, the song's cover on its label), a tape deck with a progress bar, and a turntable. On your WiFi this page reaches it from anywhere (a phone too): all the songs, play, upload, rename and delete them, with its LINK CODE. BOOT = play/pause (double: back, hold: next), KEY = next view (hold: volume).",
       "shot": "programs/mp3/screen.gif",
-      "md5": "2756a3619aa937066592616e6e37bb12",
+      "md5": "c4741b882be994f4fa2019d69a360782",
       "parts": [
         {
           "path": "programs/mp3/bootloader.bin",

@@ -18,6 +18,8 @@ struct Song {
   int repeat = 0;              // 0 all, 1 one, 2 off
   uint32_t changes = 0;        // a new song: things that show its name are made again
   const char* card = "";       // "NO CARD", "NO MP3 FILES", "12 SONGS"
+  const uint8_t* art = nullptr;  // its cover, grey artN x artN (0 dark .. 255 light), or none
+  int artN = 0;
 };
 
 struct Clock {

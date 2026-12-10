@@ -515,6 +515,36 @@ static const int NDESIGNS = sizeof(DESIGNS) / sizeof(DESIGNS[0]);
 static int casDesign = 0;
 static bool designDark(int i) { return DESIGNS[i].shell < 0.5f; }
 
+// the song's cover on the label: a printed picture, in black and white with error diffusion (Floyd-Steinberg),
+// smoothly scaled from the n x n grey one; a thin frame round it
+static void artDraw(int x0, int y0, int size, const uint8_t* g, int n, bool frameInk) {
+  static float rows[2][260];
+  if (size > 256) size = 256;
+  float* e0 = rows[0];
+  float* e1 = rows[1];
+  for (int i = 0; i < size + 2; i++) e0[i] = e1[i] = 0;
+  for (int y = 0; y < size; y++) {
+    for (int x = 0; x < size; x++) {
+      float gx = (x + 0.5f) * n / size - 0.5f, gy = (y + 0.5f) * n / size - 0.5f;
+      int ix = (int)floorf(gx), iy = (int)floorf(gy);
+      float fx = gx - ix, fy = gy - iy;
+      auto at = [&](int xx, int yy) { xx = xx < 0 ? 0 : xx >= n ? n - 1 : xx; yy = yy < 0 ? 0 : yy >= n ? n - 1 : yy; return g[yy * n + xx] / 255.0f; };
+      float v = (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
+      v += e0[x + 1];
+      bool on = v > 0.5f;
+      px(x0 + x, y0 + y, on);
+      float err = v - (on ? 1.0f : 0.0f);
+      e0[x + 2] += err * 7 / 16;
+      e1[x] += err * 3 / 16;
+      e1[x + 1] += err * 5 / 16;
+      e1[x + 2] += err * 1 / 16;
+    }
+    float* t = e0; e0 = e1; e1 = t;
+    for (int i = 0; i < size + 2; i++) e1[i] = 0;
+  }
+  rect(x0 - 1, y0 - 1, size + 2, size + 2, frameInk);
+}
+
 // the shell, screws, the label (with the title) and the bottom; not the window's insides
 static void casShell(const Cas& c, const Song& s, bool small, const CasDesign& d = DESIGNS[0]) {
   const int x0 = CX(c, 0), y0 = CY(c, 0), w = CX(c, 100.4f) - x0, h = CY(c, 63.8f) - y0;
@@ -558,8 +588,15 @@ static void casShell(const Cas& c, const Song& s, bool small, const CasDesign& d
     }
   rect(lx0, ly0, lx1 - lx0, ly1 - ly0, blackLabel);
   const bool ink = blackLabel;               // the colour of what is written on the label
-  // the side letter, in a box
-  {
+  const bool cover = !small && s.art && s.artN > 0;
+  float wx = 18.0f;                          // where the writing starts (mm)
+  if (cover) {
+    // the song's cover, printed on the label's top left
+    const int ax = CX(c, 8.4f), ay = CY(c, 4.9f), as = CX(c, 8.4f + 15.2f) - ax;
+    artDraw(ax, ay, as, s.art, s.artN, ink);
+    wx = 25.4f;
+  } else {
+    // the side letter, in a box
     int bx = CX(c, 9.0f), by = CY(c, 6.5f), bs = (int)(7.0f * c.k);
     fill(bx, by, bs, bs, ink);
     if (!small) {
@@ -569,21 +606,26 @@ static void casShell(const Cas& c, const Song& s, bool small, const CasDesign& d
   }
   // the title, written on the top lines
   {
-    const float tx0 = 18.0f, tx1 = 91.0f, ty0 = 4.6f, ty1 = 10.8f;
+    const float tx0 = wx, tx1 = 91.0f, ty0 = 4.6f, ty1 = 10.8f;
     float maxW = (tx1 - tx0) * c.k, maxH = (ty1 - ty0) * c.k;
     float sc = tbFit(tbLabel, maxW, maxH, 1.0f);
     tbDraw(tbLabel, (CX(c, tx0) + CX(c, tx1)) * 0.5f, (CY(c, ty0) + CY(c, ty1)) * 0.5f + 1, sc, ink, 0.0f);
     for (int k = 0; k < 2; k++) {  // ruled lines
       int y = CY(c, 14.2f + k * 4.2f);
-      for (int x = CX(c, 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, ink);
+      for (int x = CX(c, cover ? wx : 9.0f); x < CX(c, 91.0f); x++) if ((x & 1) == 0) px(x, y, ink);
     }
     if (!small) {
+      // (as much as fits before the label's right edge)
+      int room = (CX(c, 91.0f) - CX(c, wx)) / 8;
       char ar[64];
       ascii(s.artist, ar, sizeof ar, true);
-      if (ar[0]) textSmall(CX(c, 18.0f), CY(c, 14.2f) - 9, ar, ink);
+      if ((int)strlen(ar) > room && room > 0) ar[room] = 0;
+      if (ar[0]) textSmall(CX(c, wx), CY(c, 14.2f) - 9, ar, ink);
       char alb[64];
       ascii(s.album, alb, sizeof alb, true);
-      if (alb[0]) textSmall(CX(c, 10.0f), CY(c, 18.4f) - 9, alb, ink);
+      int room2 = cover ? room : (CX(c, 91.0f) - CX(c, 10.0f)) / 8;
+      if ((int)strlen(alb) > room2 && room2 > 0) alb[room2] = 0;
+      if (alb[0]) textSmall(CX(c, cover ? wx : 10.0f), CY(c, 18.4f) - 9, alb, ink);
     }
   }
   // small print under the window (on the band, or on the shell for a strip label)
@@ -665,11 +707,14 @@ static void casWindow(const Cas& c, float p, float angL, float angR, float dim) 
           // the white hub the tape is wound on: three dark windows, a drive hole with six teeth; all of it turns
           float a = atan2f(dy, dx) - ang[i];
           hub = 1;
-          float m3 = fmodf(a + 62.8318f, 2.0944f);
+          // (the pattern repeats every 120 degrees / 60 for the teeth; fmodf of a negative angle is negative: wrap it)
+          float m3 = fmodf(a, 2.0944f);
+          if (m3 < 0) m3 += 2.0944f;
           if (r > 5.6f * c.k && r < hubR - 1.0f * c.k && m3 < 0.62f) hub = 0;
           if (r < driveR) {
             hub = 0;
-            float m6 = fmodf(a + 62.8318f, 1.0472f);
+            float m6 = fmodf(a, 1.0472f);
+            if (m6 < 0) m6 += 1.0472f;
             if (r > driveR * 0.45f && (m6 < 0.24f || m6 > 1.0472f - 0.24f)) hub = 1;
           }
           if (r > hubR - 0.7f) hub = 0;          // its edge: a dark line
@@ -701,8 +746,8 @@ static void spinReels(const Song& s, float dt, float speedMul) {
     // look as if it turns backwards or stands still)
     reelL += fminf(dt * 47.6f / rL * speedMul, 0.4f);
     reelR += fminf(dt * 47.6f / rR * speedMul, 0.4f);
-    reelL = fmodf(reelL, 6.2831853f * 50);
-    reelR = fmodf(reelR, 6.2831853f * 50);
+    reelL = fmodf(reelL, 6.2831853f);            // one turn is all the pattern needs (and keeps the sums exact)
+    reelR = fmodf(reelR, 6.2831853f);
   }
 }
 
@@ -714,9 +759,12 @@ static void viewCassette(const Song& s, const Clock& c, const AudioFrame& a, flo
   const Cas cs = {3.85f, 7.0f, 27.0f};  // only the cassette, as big as the screen allows: 387 x 246 px
   casLabelText(s);
   if (!casBg) casBg = (uint8_t*)bigAlloc(sizeof fb);
-  if (casBgKey != s.changes + 1) {
+  static bool casHadArt = false;
+  const bool newSong = casBgKey != s.changes + 1;
+  if (newSong || casHadArt != (s.art != nullptr)) {   // a new song, or its cover came
+    casHadArt = s.art != nullptr;
     // a new song: another cassette (not the same one twice in a row)
-    if (casBgKey != 0xFFFFFFFF) {                  // (a shuffled bag: all of them once, then a new order)
+    if (newSong && casBgKey != 0xFFFFFFFF) {                  // (a shuffled bag: all of them once, then a new order)
       static int bag[NDESIGNS], left = 0;
       static uint32_t seed = 12345;
       if (!left) {
@@ -1104,7 +1152,7 @@ static void viewTurntable(const Song& s, const Clock& c, const AudioFrame& a, fl
   // the platter speeds up / runs down
   float want = s.playing ? 3.4907f : 0;
   platSpeed += (want - platSpeed) * (1 - expf(-dt / 0.45f));
-  platAng += platSpeed * dt;
+  platAng = fmodf(platAng + platSpeed * dt, 6.2831853f);
   // the label, turned
   const float ca = cosf(-platAng), sa = sinf(-platAng);
   for (int y = TCY - LBR; y <= TCY + LBR; y++)

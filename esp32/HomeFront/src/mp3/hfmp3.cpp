@@ -7,12 +7,14 @@
 #include "../../alarm.h"
 #include "../../hf.h"
 #include "analysis.h"
+#include "art.h"
 #include "gfx.h"
 #include "player.h"
 #include "views.h"
 
 void mp3Begin() {
   player::begin(prefGet("mp3vol", "60").toInt());
+  art::begin();                                  // the songs' covers, for the cassette
   // the last song, paused where it was (it starts with PLAY)
   String p = prefGet("mp3p");
   int i = p.length() ? player::find(p.c_str()) : -1;
@@ -63,6 +65,11 @@ void mp3Draw(const Mp3Set& m, const ClockSet& k, float t, float dt) {
   s.elapsed = n.elapsed; s.duration = n.duration; s.playing = n.playing; s.paused = n.paused;
   s.index = n.index; s.total = n.total; s.kbps = n.kbps; s.rate = n.rate; s.vol = player::vol();
   s.shuffle = player::shuffle(); s.repeat = (int)player::repeat(); s.changes = n.changes; s.card = player::card();
+  if (m.view % V_COUNT == V_CASSETTE && n.index >= 0) {   // the cover on the cassette's label
+    art::want(n.changes, n.index, n.artOff, n.artLen, n.artType);
+    const uint8_t* ap = nullptr;
+    if (art::get(n.changes, ap)) { s.art = ap; s.artN = art::ART_N; }
+  }
   Clock c;
   struct timeval tv;
   gettimeofday(&tv, nullptr);
