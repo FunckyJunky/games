@@ -158,20 +158,24 @@
     <p class="dim">The language is for the day and month names and the WORDS and LETTER GRID faces.</p>
 
     <h3>WIFI <span class="dim">(optional)</span></h3>
-    <p class="dim" style="margin-top:2px">The clock then fetches the time from the internet when it starts and every 6 hours, and switches
-      WiFi off in between. The board keeps the name and password. 2.4 GHz networks only.</p>
+    <p class="dim" style="margin-top:2px">With WiFi the clock goes online when it starts and then once every 3 hours, for a few seconds:
+      it fetches the time and the weather (Open-Meteo) and switches WiFi off again. The board keeps the name and password.
+      2.4 GHz networks only.</p>
     <div class="row"><button class="ghost" id="scan">SCAN WIFI</button></div>
     <div class="row" id="nets"></div>
     <input type="text" id="ssid" placeholder="WIFI NAME" autocomplete="off" autocapitalize="off" spellcheck="false">
     <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
-    <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">SYNC NOW</button></div>
+    <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">TIME + WEATHER NOW</button></div>
 
-    <h3>SUNRISE <span class="dim">(for the 24 HOUR face)</span></h3>
+    <h3>PLACE <span class="dim">(the weather faces 23-28, and sunrise on 24 HOUR)</span></h3>
+    <label class="dim" for="place">NAME ON THE SCREEN</label>
+    <input type="text" id="place" maxlength="24" value="BRÜCK/LEHNIN" autocomplete="off" spellcheck="false">
     <div class="grid2">
-      <div><label class="dim" for="lat">LATITUDE</label><input type="number" id="lat" step="0.01" value="52.52"></div>
-      <div><label class="dim" for="lon">LONGITUDE</label><input type="number" id="lon" step="0.01" value="13.40"></div>
+      <div><label class="dim" for="lat">LATITUDE</label><input type="number" id="lat" step="0.01" value="52.26"></div>
+      <div><label class="dim" for="lon">LONGITUDE</label><input type="number" id="lon" step="0.01" value="12.76"></div>
     </div>
-    <div class="row"><button class="ghost" id="geo">USE WHERE THIS COMPUTER IS</button><button id="loc">SEND</button></div>
+    <p class="dim">Set to between Brück and Kloster Lehnin. The weather comes from Open-Meteo (free, no account).</p>
+    <div class="row"><button class="ghost" id="geo">USE WHERE THIS COMPUTER IS</button><button id="loc">SEND PLACE</button></div>
 
     <h3>WORLD <span class="dim">(the WORLD face's four cities)</span></h3>
     <div class="cities" id="cities"></div>
@@ -219,7 +223,7 @@
     <div id="log"></div>
     <div class="cmd" style="margin-top:6px"><input type="text" id="cmd" placeholder="COMMAND, e.g. INFO" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="send">SEND</button></div>
     <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE 1-22, STYLES, NEXT, PREV, AUTO, MODE 12/24, DARK 0/1,
-      LANG EN/NL/DE, FLIP 0/1, CLEAN, CHIP, LOC, CITY, BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
+      LANG EN/NL/DE, FLIP 0/1, CLEAN, CHIP, LOC, PLACE, WEATHER (NOW), CITY, BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
   </fieldset>
 </main>
 
@@ -234,7 +238,8 @@ const FILTERS = [{ usbVendorId: 0x1a86 }, { usbVendorId: 0x10c4 }, { usbVendorId
 const VIDS = FILTERS.map(f => f.usbVendorId);
 const BAUD = 460800;   // the CH340 is happy with this; 921600 sometimes isn't
 const FACES = ['BIG', 'ERROR-DOS', 'CLASSIC', 'ANALOG', 'BAUHAUS', 'FLIP', 'SEGMENT', 'DOT MATRIX', 'NIXIE', 'WORDS', 'LETTER GRID',
-  'BINARY', 'ROMAN', 'SERIF', 'POSTER', 'CALENDAR', 'PROGRESS', 'RINGS', '24 HOUR', 'WORLD', 'GEEK', 'DOTS'];
+  'BINARY', 'ROMAN', 'SERIF', 'POSTER', 'CALENDAR', 'PROGRESS', 'RINGS', '24 HOUR', 'WORLD', 'GEEK', 'DOTS',
+  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER', 'BIG + WEATHER'];
 let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
 const listeners = new Set();
 
@@ -587,7 +592,7 @@ $('flip1').onclick = () => clockCmd('FLIP 1', 'The picture upside down');
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => clockCmd('LANG ' + b.dataset.lang, 'LANGUAGE: ' + b.textContent, /^(OK|ERR) LANG/);
 
 // ---------- WiFi ----------
-$('sync').onclick = () => clockCmd('SYNC', 'Fetching the time over WiFi: the board shows TIME OK (NTP) at the bottom when it has it.', /^(OK|ERR) (SYNC|NO WIFI)/);
+$('sync').onclick = () => clockCmd('WEATHER NOW', 'Fetching the time and the weather over WiFi (a few seconds): the board shows TIME OK (NTP) at the bottom, then the weather faces fill in.', /^(OK|ERR) (WEATHER|NO WIFI)/);
 $('wifiOff').onclick = () => clockCmd('WIFI OFF', 'WiFi forgotten.', /^(OK|ERR) WIFI/);
 $('wifi').onclick = async () => {
   const s = $('ssid').value.trim(), p = $('pass').value;
@@ -637,7 +642,12 @@ $('geo').onclick = () => {
 $('loc').onclick = () => {
   const a = parseFloat($('lat').value), b = parseFloat($('lon').value);
   if (!(a >= -90 && a <= 90 && b >= -180 && b <= 180)) { cstate('Latitude -90…90, longitude -180…180, please.', 'err'); return; }
-  clockCmd('LOC ' + a.toFixed(2) + ' ' + b.toFixed(2), 'Location sent: the 24 HOUR face shows sunrise and sunset for it.', /^(OK|ERR) LOC/);
+  const name = $('place').value.trim().replace(/[\t\n]/g, ' ').slice(0, 24) || 'HERE';
+  (async () => {
+    const r = await clockCmd('PLACE ' + name, 'Place sent.', /^(OK|ERR) PLACE/);
+    if (!r) return;
+    await clockCmd('LOC ' + a.toFixed(2) + ' ' + b.toFixed(2), 'Place sent: ' + name.toUpperCase() + '. It fetches the weather for it at the next WiFi visit (or press TIME + WEATHER NOW).', /^(OK|ERR) LOC/);
+  })();
 };
 
 // ---------- world ----------
@@ -710,7 +720,8 @@ $('info').onclick = async () => {
     ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + ' · last screen update ' + g('ms') + ' ms' +
     (g('bat') ? ' · battery ' + g('bat') + ' ~' + g('batPct') + '% of ' + g('batCap') + ' mAh' + (g('charging') === '1' ? ', charging' : '') +
       (g('railLow') === '1' ? ', SUPPLY LOW' : '') + ' · power ' + (g('usb') === '1' ? 'USB' : 'battery') + (g('save') === '1' ? ', saving' : ', always awake') +
-      ' · timer drift ' + g('drift') + ' ppm, corrected' : ''), g('valid') === '1' ? 'ok' : 'err');
+      ' · timer drift ' + g('drift') + ' ppm, corrected' : '') +
+    (g('wxAge') ? ' · weather ' + (g('wxAge') === '-1' ? 'none yet' : g('wxAge') + ' min old') + ' for ' + (g('place') || '') : ''), g('valid') === '1' ? 'ok' : 'err');
   markFace(+g('style'));
   if (g('batCap')) $('batSize').value = g('batCap');
 };

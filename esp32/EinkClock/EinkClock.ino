@@ -10,19 +10,25 @@
 //          drops to LOW when the 3.3 V supply starts to sag (an empty battery). Charging = USB power: the USB serial
 //          chip's line to the ESP32 (UART0 RX, GPIO 44) is only pulled high while USB powers it.
 // Time:    set it from error.blue/eink (SET TIME), or give the clock your WiFi there and it fetches the time from the
-//          internet at start-up and every 3 hours on battery (WiFi on for a few seconds). Or: press the dial > SET TIME.
+//          internet at start-up and every 3 hours (WiFi on for a few seconds). Or: press the dial > SET TIME.
+// Weather: in the same WiFi visit every 3 hours it fetches the weather from Open-Meteo (free, no key) for LOC / PLACE
+//          (default between Brück and Kloster Lehnin): now, the next 24 hours, today and the next days. Six faces show it
+//          (23-28). Kept in RTC memory and flash; an hour after a fetch "now" comes from the hourly forecast.
 //          The sleep timer runs on the ESP32's own RC oscillator (this board has no 32 kHz crystal), which drifts: the
 //          clock learns how much from each time it's set again (WiFi or USB) and corrects every minute.
 // Buttons: dial up / down = previous / next face, press the dial or MENU = the menu,
 //          EXIT = a clean refresh, hold EXIT = paper / ink colours, hold BOOT = fetch the time now (WiFi, awake only).
 //          In the menu: dial = move, press = change (dial up/down changes the value, press again = done), EXIT = back.
 // USB:     115200 baud, one command per line (see handleLine): HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE, STYLES, NEXT,
-//          PREV, AUTO, MODE, DARK, LANG, FLIP, CLEAN, CHIP, LOC, CITY, BAT, SAVE, REFRESH, SHOT, INFO.
+//          PREV, AUTO, MODE, DARK, LANG, FLIP, CLEAN, CHIP, LOC, PLACE, WEATHER, CITY, BAT, SAVE, REFRESH, SHOT, INFO.
 //
 // Board (arduino-esp32 3.x): ESP32S3 Dev Module, USB CDC On Boot: Disabled (the USB-C is a CH340 serial chip),
 //        Flash Size: 8MB, Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS), PSRAM: disabled.
 #include <Arduino.h>
+#include <ArduinoJson.h>
+#include <HTTPClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <Preferences.h>
 #include <driver/gpio.h>
 #include <esp_rtc_time.h>
@@ -36,7 +42,7 @@
 #include "faces.h"
 #include "gfx.h"
 
-#define CLOCK_VERSION "1.1"
+#define CLOCK_VERSION "1.2"
 
 static const int PIN_BOOT = 0, PIN_EXIT = 1, PIN_MENU = 2, PIN_DOWN = 4, PIN_OK = 5, PIN_UP = 6;
 static const int PIN_LED = 19;        // the red LED (off)
@@ -46,7 +52,10 @@ static const int PIN_USB_SENSE = 44;  // UART0 RX: high only while USB powers th
 static const uint64_t WAKE_MASK = (1ULL << PIN_EXIT) | (1ULL << PIN_MENU) | (1ULL << PIN_DOWN) | (1ULL << PIN_OK) | (1ULL << PIN_UP);
 
 static const char* DEFAULT_TZ = "CET-1CEST,M3.5.0,M10.5.0/3";
-static const uint64_t SYNC_EVERY_SAVE_US = 3ULL * 3600 * 1000000, SYNC_EVERY_AWAKE_US = 6ULL * 3600 * 1000000;
+// WiFi once every 3 hours: the time (NTP) and the weather (Open-Meteo), then WiFi off again
+static const uint64_t SYNC_EVERY_SAVE_US = 3ULL * 3600 * 1000000, SYNC_EVERY_AWAKE_US = 3ULL * 3600 * 1000000;
+static const char* DEFAULT_PLACE = "BRÜCK/LEHNIN";
+static const float DEFAULT_LAT = 52.26f, DEFAULT_LON = 12.76f;  // between Brück and Kloster Lehnin
 static const uint64_t SYNC_RETRY_US = 3600ULL * 1000000;
 static const int AUTO_MINS[] = {0, 1, 5, 15, 60, 1440};
 static const char* const AUTO_NAMES[] = {"OFF", "EVERY MINUTE", "5 MIN", "15 MIN", "1 HOUR", "1 DAY"};
@@ -78,16 +87,36 @@ struct RtcState {
   uint64_t batRtc, batSaveRtc, railRtc;
   bool railLow;
   uint32_t wakes;
+  uint64_t lastWxRtc;       // when the weather last came in
 };
 RTC_DATA_ATTR static RtcState R;
+
+// the weather, as Open-Meteo sent it (also saved in flash, so a restart still has it)
+static const uint32_t WX_MAGIC = 0x57580002;
+struct WxStore {
+  uint32_t magic;
+  uint32_t fetched;         // unix seconds
+  int16_t t10, feels10;
+  uint8_t hum, code, isDay, wind, gust;
+  uint16_t windDir;
+  uint8_t nD;
+  uint32_t dStart;          // unix time of day 0 (local midnight)
+  uint8_t dCode[4], dPop[4];
+  int16_t dMax10[4], dMin10[4], dRain10[4];
+  uint8_t nH;
+  uint32_t hStart;          // unix time of hour 0
+  int16_t hT10[25];
+  uint8_t hPop[25], hCode[25], hDay[25];
+};
+RTC_DATA_ATTR static WxStore WXS;
 
 // ---------------------------------------------------------------- settings (flash)
 
 static Preferences prefs;
-static String tzStr, ssid, pass;
+static String tzStr, ssid, pass, placeName;
 static int style = S_BIG, autoIdx = 0, lang = LANG_EN, cleanIdx = 1, chipPref = epd::AUTO, batIdx = 2;
 static bool h12 = false, dark = false, flip = false, powerSave = true;
-static float lat = 52.52f, lon = 13.40f, driftPpm = 0, railCal = 0;
+static float lat = DEFAULT_LAT, lon = DEFAULT_LON, driftPpm = 0, railCal = 0;
 static CityCfg cities[4] = {{"NEW YORK", "EST5EDT,M3.2.0,M11.1.0"}, {"LONDON", "GMT0BST,M3.5.0/1,M10.5.0"},
                             {"TOKYO", "JST-9"}, {"SYDNEY", "AEST-10AEDT,M10.1.0,M4.1.0/3"}};
 
@@ -242,6 +271,47 @@ static int64_t asUtc(const struct tm& t) {
   return daysFromCivil(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday) * 86400 + t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
 }
 
+// the stored weather, seen from now: the coming hours from the current one, the days from today
+static void fillWeather(WeatherView& w, time_t now) {
+  w = WeatherView();
+  static char place[32];
+  snprintf(place, sizeof place, "%s", placeName.c_str());
+  w.place = place;
+  if (WXS.magic != WX_MAGIC || !WXS.fetched || !R.timeValid) return;
+  const long age = (long)now - (long)WXS.fetched;
+  if (age > 36L * 3600 || age < -3600) return;  // too old to show
+  w.valid = true;
+  w.ageMin = age > 0 ? (int)(age / 60) : 0;
+  time_t f = WXS.fetched;
+  struct tm ft;
+  localtime_r(&f, &ft);
+  w.updHour = ft.tm_hour; w.updMin = ft.tm_min;
+  w.temp10 = WXS.t10; w.feels10 = WXS.feels10; w.humidity = WXS.hum; w.code = WXS.code; w.isDay = WXS.isDay;
+  w.wind = WXS.wind; w.gust = WXS.gust; w.windDir = WXS.windDir;
+  // the coming hours, from the current one
+  int k = (int)(((long)now - (long)WXS.hStart) / 3600);
+  if (k < 0) k = 0;
+  for (int i = k; i < WXS.nH && w.nHours < 24; i++) {
+    const time_t ht = (time_t)WXS.hStart + (time_t)i * 3600;
+    struct tm hl;
+    localtime_r(&ht, &hl);
+    w.hHour[w.nHours] = hl.tm_hour;
+    w.hTemp10[w.nHours] = WXS.hT10[i]; w.hPop[w.nHours] = WXS.hPop[i]; w.hCode[w.nHours] = WXS.hCode[i];
+    w.hDay[w.nHours] = WXS.hDay[i];
+    w.nHours++;
+  }
+  // an hour or more after the fetch, "now" is better taken from the hourly forecast
+  if (age > 3600 && w.nHours > 0) { w.temp10 = w.hTemp10[0]; w.code = w.hCode[0]; w.isDay = w.hDay[0]; }
+  // the days from today (the forecast may have been fetched yesterday evening)
+  int shift = (int)(((long)now - (long)WXS.dStart) / 86400);
+  if (shift < 0) shift = 0;
+  for (int d = 0; d < 3; d++) {
+    const int j = d + shift < WXS.nD ? d + shift : WXS.nD - 1;
+    if (j < 0) break;
+    w.day[d] = {WXS.dCode[j], WXS.dMax10[j], WXS.dMin10[j], WXS.dPop[j], WXS.dRain10[j]};
+  }
+}
+
 static void buildView(ClockView& v, time_t now) {
   struct tm lt;
   localtime_r(&now, &lt);
@@ -279,6 +349,7 @@ static void buildView(ClockView& v, time_t now) {
   v.wifi = w;
   v.bat = batLevel();
   v.charging = batCharging();
+  fillWeather(v.wx, now);
 }
 
 // ---------------------------------------------------------------- WiFi time (optional)
@@ -295,6 +366,85 @@ static void stopWifi() {
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   syncing = false;
+  setCpuFrequencyMhz(80);
+}
+
+static int16_t t10Of(JsonVariantConst v) { return (int16_t)lroundf((v | 0.0f) * 10); }
+
+// the weather for lat/lon from Open-Meteo (free, no key): now, the next 25 hours, 4 days
+static bool fetchWeather() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  char url[640];
+  snprintf(url, sizeof url,
+           "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f"
+           "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,"
+           "wind_direction_10m,wind_gusts_10m"
+           "&hourly=temperature_2m,precipitation_probability,weather_code,is_day"
+           "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"
+           "&timezone=auto&timeformat=unixtime&forecast_days=4&forecast_hours=25",
+           lat, lon);
+  WiFiClientSecure tls;
+  tls.setInsecure();  // weather, not secrets: no certificate store needed
+  HTTPClient http;
+  http.setConnectTimeout(8000);
+  http.setTimeout(12000);
+  if (!http.begin(tls, url)) return false;
+  const int code = http.GET();
+  if (code != 200) {
+    Serial.printf("ERR WEATHER HTTP %d\n", code);
+    http.end();
+    return false;
+  }
+  String body = http.getString();
+  http.end();
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) { Serial.println("ERR WEATHER JSON"); return false; }
+  JsonObjectConst cur = doc["current"];
+  if (cur.isNull()) { Serial.println("ERR WEATHER NO DATA"); return false; }
+  WxStore w = {};
+  w.magic = WX_MAGIC;
+  w.fetched = (uint32_t)time(nullptr);
+  w.t10 = t10Of(cur["temperature_2m"]);
+  w.feels10 = t10Of(cur["apparent_temperature"]);
+  w.hum = cur["relative_humidity_2m"] | 0;
+  w.code = cur["weather_code"] | 0;
+  w.isDay = cur["is_day"] | 1;
+  w.wind = (uint8_t)lroundf(cur["wind_speed_10m"] | 0.0f);
+  w.gust = (uint8_t)lroundf(cur["wind_gusts_10m"] | 0.0f);
+  w.windDir = cur["wind_direction_10m"] | 0;
+  JsonObjectConst hr = doc["hourly"];
+  JsonArrayConst ht = hr["time"];
+  const uint32_t now = w.fetched;
+  int start = 0;
+  if (R.timeValid)
+    for (int i = 0; i < (int)ht.size(); i++)
+      if ((uint32_t)(ht[i] | 0UL) + 3600 > now) { start = i; break; }
+  for (int i = start; i < (int)ht.size() && w.nH < 25; i++) {
+    if (w.nH == 0) w.hStart = ht[i] | 0UL;
+    w.hT10[w.nH] = t10Of(hr["temperature_2m"][i]);
+    w.hPop[w.nH] = hr["precipitation_probability"][i] | 0;
+    w.hCode[w.nH] = hr["weather_code"][i] | 0;
+    w.hDay[w.nH] = hr["is_day"][i] | 1;
+    w.nH++;
+  }
+  JsonObjectConst dl = doc["daily"];
+  JsonArrayConst dt = dl["time"];
+  for (int i = 0; i < (int)dt.size() && w.nD < 4; i++) {
+    if (w.nD == 0) w.dStart = dt[i] | 0UL;
+    w.dCode[w.nD] = dl["weather_code"][i] | 0;
+    w.dMax10[w.nD] = t10Of(dl["temperature_2m_max"][i]);
+    w.dMin10[w.nD] = t10Of(dl["temperature_2m_min"][i]);
+    w.dPop[w.nD] = dl["precipitation_probability_max"][i] | 0;
+    w.dRain10[w.nD] = t10Of(dl["precipitation_sum"][i]);
+    w.nD++;
+  }
+  if (!w.nH || !w.nD) { Serial.println("ERR WEATHER INCOMPLETE"); return false; }
+  WXS = w;
+  prefs.putBytes("wx", &WXS, sizeof WXS);
+  R.lastWxRtc = rtcUs();
+  Serial.printf("OK WEATHER %.1f C code %d, today %.1f..%.1f C rain %d%%, %d hours, %d days\n", w.t10 / 10.0f, w.code,
+                w.dMin10[0] / 10.0f, w.dMax10[0] / 10.0f, w.dPop[0], w.nH, w.nD);
+  return true;
 }
 
 static void startSync(bool loud) {
@@ -307,6 +457,7 @@ static void startSync(bool loud) {
   syncOurUs = nowUs();
   syncTimerUs = esp_timer_get_time();
   R.lastSyncTryRtc = rtcUs();
+  setCpuFrequencyMhz(160);  // the HTTPS handshake for the weather goes a lot quicker
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid.c_str(), pass.c_str());
   sntp_set_time_sync_notification_cb(onNtp);
@@ -319,7 +470,8 @@ static bool syncDue() {
   if (!ssid.length() || syncing) return false;
   const uint64_t r = rtcUs();
   const uint64_t every = (powerSave && !usb) ? SYNC_EVERY_SAVE_US : SYNC_EVERY_AWAKE_US;
-  const bool stale = !R.lastSyncRtc || r - R.lastSyncRtc > every || !R.timeValid;
+  const bool wxStale = !R.lastWxRtc || r - R.lastWxRtc > every;
+  const bool stale = !R.lastSyncRtc || r - R.lastSyncRtc > every || !R.timeValid || wxStale;
   return stale && (!R.lastSyncTryRtc || r - R.lastSyncTryRtc > SYNC_RETRY_US);
 }
 
@@ -337,11 +489,13 @@ static void pollSync() {
     R.lastMinDrawn = -1;  // the minute may have changed
     if (syncLoud) { setNote("TIME OK (NTP)"); needFull = true; }
     Serial.printf("OK NTP (was %+.1f s off)\n", (trueUs - ourUs) / 1e6);
+    if (fetchWeather()) needDraw = true;
     batCount(I_WIFI);
     stopWifi();
   } else if (millis() - syncStartMs > (usb ? 40000UL : 20000UL)) {
     const bool conn = WiFi.status() == WL_CONNECTED;
     Serial.println(conn ? "ERR NTP NO ANSWER" : "ERR NTP NO WIFI");
+    if (conn && R.timeValid && fetchWeather()) needDraw = true;
     if (syncLoud) setNote(conn ? "NTP: NO ANSWER" : "WIFI: NOT FOUND");
     batCount(I_WIFI);
     stopWifi();
@@ -887,8 +1041,34 @@ static void handleLine(String s) {
     lat = a; lon = b;
     prefs.putFloat("lat", lat);
     prefs.putFloat("lon", lon);
+    R.lastWxRtc = 0;  // fetch the weather for the new place at the next WiFi
+    R.lastSyncTryRtc = 0;
     needDraw = true;
     Serial.println("OK LOC");
+  } else if (c == "PLACE") {  // PLACE <name for the weather faces>
+    arg.trim();
+    if (!arg.length() || arg.length() > 24) { Serial.println("ERR PLACE"); return; }
+    placeName = arg;
+    placeName.toUpperCase();
+    prefs.putString("place", placeName);
+    needDraw = true;
+    Serial.printf("OK PLACE %s\n", placeName.c_str());
+  } else if (c == "WEATHER") {  // WEATHER: what it has; WEATHER NOW: fetch it now (WiFi)
+    arg.toUpperCase();
+    if (arg == "NOW") {
+      if (!ssid.length()) { Serial.println("ERR NO WIFI"); return; }
+      R.lastWxRtc = 0;
+      startSync(true);
+      Serial.println("OK WEATHER NOW");
+      return;
+    }
+    ClockView v;
+    buildView(v, time(nullptr));
+    const WeatherView& w = v.wx;
+    if (!w.valid) { Serial.println("WEATHER none"); return; }
+    Serial.printf("WEATHER place=%s t=%.1f feels=%.1f code=%d (%s) wind=%d dir=%d max=%.1f min=%.1f pop=%d age=%dmin hours=%d\n",
+                  w.place, w.temp10 / 10.0f, w.feels10 / 10.0f, w.code, wxName(LANG_EN, w.code), w.wind, w.windDir,
+                  w.day[0].max10 / 10.0f, w.day[0].min10 / 10.0f, w.day[0].pop, w.ageMin, w.nHours);
   } else if (c == "CITY") {  // CITY <1-4> <NAME>|<POSIX zone>   (CITY 3 - = none)
     int k = arg.indexOf(' ');
     const int n = (k < 0 ? arg : arg.substring(0, k)).toInt();
@@ -915,12 +1095,13 @@ static void handleLine(String s) {
   } else if (c == "INFO") {
     Serial.printf("INFO v=%s chip=%s auto=%d valid=%d utc=%ld src=%s tz=%s wifi=%s style=%d h12=%d dark=%d lang=%s flip=%d "
                   "autoMin=%d clean=%d lat=%.2f lon=%.2f ms=%lu usb=%d save=%d bat=%s batPct=%d batCap=%d charging=%d "
-                  "railLow=%d rail=%.0f drift=%.0f wakes=%lu heap=%u\n",
+                  "railLow=%d rail=%.0f drift=%.0f wakes=%lu wxAge=%ld place=%s heap=%u\n",
                   CLOCK_VERSION, epd::chipName(), epd::autoDetected(), R.timeValid, (long)time(nullptr), R.timeSrc, tzStr.c_str(),
                   ssid.length() ? ssid.c_str() : "-", style + 1, h12, dark, LANG_CODES[lang], flip, AUTO_MINS[autoIdx],
                   CLEAN_MINS[cleanIdx], lat, lon, (unsigned long)epd::lastMs(), usb, powerSave, levelName(batLevel()),
                   (int)(R.batMah * 100 / batCap()), batCap(), batCharging(), R.railLow, railCal, driftPpm,
-                  (unsigned long)R.wakes, (unsigned)ESP.getFreeHeap());
+                  (unsigned long)R.wakes, WXS.magic == WX_MAGIC && WXS.fetched ? (long)(time(nullptr) - WXS.fetched) / 60 : -1L,
+                  placeName.c_str(), (unsigned)ESP.getFreeHeap());
   } else {
     Serial.println("ERR ?");
   }
@@ -957,8 +1138,9 @@ static void loadSettings() {
   chipPref = constrain(prefs.getInt("chip", epd::AUTO), 0, 2);
   batIdx = constrain(prefs.getInt("bat", 2), 0, 5);
   powerSave = prefs.getBool("save", true);
-  lat = prefs.getFloat("lat", 52.52f);
-  lon = prefs.getFloat("lon", 13.40f);
+  lat = prefs.getFloat("lat", DEFAULT_LAT);
+  lon = prefs.getFloat("lon", DEFAULT_LON);
+  placeName = prefs.getString("place", DEFAULT_PLACE);
   driftPpm = prefs.getFloat("drift", 0);
   railCal = prefs.getFloat("railcal", 0);
   for (int i = 0; i < 4; i++) {
@@ -1015,6 +1197,8 @@ void setup() {
     R.batRtc = R.batSaveRtc = rtcUs();
     // a soft restart keeps the ESP32's clock running
     if (time(nullptr) > 1700000000) { R.timeValid = true; snprintf(R.timeSrc, sizeof R.timeSrc, "KEPT"); }
+    if (prefs.getBytesLength("wx") == sizeof WXS) prefs.getBytes("wx", &WXS, sizeof WXS);
+    else memset(&WXS, 0, sizeof WXS);
     epd::begin((epd::Chip)chipPref, false);
     bootScreen();
     checkRail(true);

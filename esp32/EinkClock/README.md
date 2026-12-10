@@ -1,6 +1,6 @@
 # EINK-CLOCK (CLOCK.EXE)
 
-A clock with 22 faces for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
+A clock with 28 faces for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
 black-and-white e-paper, a dial, MENU and EXIT buttons, USB-C through a CH340K).
 
 **Putting it on:** Chrome or Edge on a computer, **error.blue/eink**: BACK UP THE BOARD once (Elecrow's demo, 8 MB),
@@ -10,10 +10,30 @@ then FLASH CLOCK.EXE. The page sets the time from the computer right after, and 
 
 01 BIG · 02 ERROR-DOS · 03 CLASSIC · 04 ANALOG · 05 BAUHAUS · 06 FLIP · 07 SEGMENT · 08 DOT MATRIX · 09 NIXIE ·
 10 WORDS · 11 LETTER GRID · 12 BINARY · 13 ROMAN · 14 SERIF · 15 POSTER · 16 CALENDAR · 17 PROGRESS · 18 RINGS ·
-19 24 HOUR (sunrise/sunset, moon) · 20 WORLD (four cities) · 21 GEEK · 22 DOTS
+19 24 HOUR (sunrise/sunset, moon) · 20 WORLD (four cities) · 21 GEEK · 22 DOTS ·
+23 WEATHER (now: temperature, sky, feels like, wind, today's max/min) · 24 FORECAST (today, tomorrow, the day after) ·
+25 DAY GRAPH (the next 24 hours: temperature line over rain-chance bars) · 26 WEATHER DIAL (an analog clock with the
+next 12 hours' weather at their hours) · 27 DOS WEATHER · 28 BIG + WEATHER
 
 Day and month names, WORDS and LETTER GRID come in English, Nederlands and Deutsch. 12/24 hour, paper (black on white) or
 ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every day.
+
+## Weather
+
+With WiFi set, the clock goes online at start-up and then **once every 3 hours** (on battery and on USB) for a few
+seconds: NTP time, then the weather from **Open-Meteo** (api.open-meteo.com, free, no key, HTTPS without certificate check),
+then WiFi off. The CPU runs at 160 MHz during that visit for the TLS handshake, 80 MHz otherwise. Request:
+current temperature_2m, apparent_temperature, relative_humidity_2m, weather_code, is_day, wind (speed, direction,
+gusts); hourly temperature_2m, precipitation_probability, weather_code, is_day (forecast_hours=25, from the current
+hour); daily weather_code, max/min, precipitation_probability_max, precipitation_sum (forecast_days=4); timezone=auto,
+timeformat=unixtime. Parsed with ArduinoJson into a 196-byte WxStore kept in RTC memory and in flash ("wx"), so a restart
+still has it. The faces read it through fillWeather(): the coming hours from the current one, the days from today (a
+forecast fetched before midnight shifts by a day), and from an hour after the fetch "now" is the hourly forecast's. Older
+than 36 hours: not shown. Icons are drawn (weatherIcon in faces.cpp: sun, moon, clouds, rain, drizzle, snow, fog, thunder,
+showers), the words come in EN/NL/DE.
+
+Place: LOC (default 52.26, 12.76: between Brück, 52.20/12.77, and Kloster Lehnin, 52.32/12.75) and PLACE (the name on
+the screen, default BRÜCK/LEHNIN). Changing LOC fetches again at the next WiFi visit; `WEATHER NOW` goes online at once.
 
 ## Power
 
@@ -43,7 +63,7 @@ estimate said. Icon: 3 bars FULL (over 66%), 2 MEDIUM, 1 LOW (with a !), a bolt 
 which can be off by a few tenths of a percent (minutes a day). Each time the time is set from outside (NTP, or TIME from
 the page after a while asleep) the clock compares, works out the drift in ppm over the time spent asleep, and from then on
 corrects the time after every sleep and shortens or lengthens the sleep so it wakes just after the minute. With WiFi it also
-fetches the time every 3 hours on battery (6 on USB). INFO shows the drift.
+fetches the time every 3 hours. INFO shows the drift.
 
 ## On the board
 
@@ -61,8 +81,8 @@ POWER SAVE, BATTERY (size), SCREEN CHIP, INFO, EXIT. It closes by itself after 3
 ## Time
 
 The ESP32 keeps the time while it has power (also in deep sleep); there is no clock chip on this board. Three ways to set
-it: SET TIME on error.blue/eink (over the cable), WiFi (it fetches the time from pool.ntp.org at start-up and every 3 hours
-on battery, 6 on USB, WiFi off in between), or SET TIME / SET DATE in the menu. Opening the USB port can restart the board
+it: SET TIME on error.blue/eink (over the cable), WiFi (it fetches the time from pool.ntp.org at start-up and every 3 hours,
+WiFi off in between), or SET TIME / SET DATE in the menu. Opening the USB port can restart the board
 (the CH340's DTR/RTS lines drive RESET and BOOT): the page then sees `valid=0` in HELLO's answer and sends the time again by
 itself. If the clock doesn't answer, the page restarts it with RTS and does the same.
 
@@ -87,6 +107,7 @@ CS 14; MENU 2, EXIT 1, dial up 6, down 4, press 5, BOOT 0.
 `WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `STYLE 1-22`,
 `STYLES`, `NEXT`, `PREV`, `AUTO 0|1|5|15|60|1440`, `MODE 12|24`, `DARK 0|1`, `LANG EN|NL|DE`, `FLIP 0|1`,
 `CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`, `LOC <lat> <lon>`, `CITY <1-4> <NAME>|<POSIX rule>` (or `-`),
+`PLACE <name>`, `WEATHER` (what it has) / `WEATHER NOW` (go online for time + weather now),
 `BAT 300|500|1000|1500|2000|3000` (battery size) / `BAT FULL` (the estimate starts from full), `SAVE 0|1` (power save),
 `REFRESH`, `SHOT` (the last drawing as hex, 32 bytes x 122 rows, bit 1 = black), `INFO` (with usb, bat, batPct, charging,
 railLow, drift, wakes). Only while it's awake: on USB power it always is.
@@ -106,7 +127,7 @@ sim/            sim/build.sh [hour min lang h12 bat charging] draws every screen
 ## Build and publish
 
 Arduino IDE: ESP32S3 Dev Module, USB CDC On Boot **Disabled**, Flash Size 8MB, Partition Scheme
-"8M with spiffs (3MB APP/1.5MB SPIFFS)", PSRAM disabled. No libraries needed. arduino-cli:
+"8M with spiffs (3MB APP/1.5MB SPIFFS)", PSRAM disabled. Library: ArduinoJson 7 (for the weather). arduino-cli:
 
 ```
 esp32/EinkClock/sim/build.sh 17 9 0 0 2 0

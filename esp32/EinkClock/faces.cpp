@@ -15,7 +15,7 @@ static const float PI_F = 3.14159265f;
 static const char* const STYLE_NAMES[NSTYLES] = {
   "BIG", "ERROR-DOS", "CLASSIC", "ANALOG", "BAUHAUS", "FLIP", "SEGMENT", "DOT MATRIX", "NIXIE", "WORDS",
   "LETTER GRID", "BINARY", "ROMAN", "SERIF", "POSTER", "CALENDAR", "PROGRESS", "RINGS", "24 HOUR", "WORLD",
-  "GEEK", "DOTS",
+  "GEEK", "DOTS", "WEATHER", "FORECAST", "DAY GRAPH", "WEATHER DIAL", "DOS WEATHER", "BIG + WEATHER",
 };
 const char* styleName(int s) { return s >= 0 && s < NSTYLES ? STYLE_NAMES[s] : "?"; }
 
@@ -45,11 +45,15 @@ static const char* const MONTHS_SHORT[NLANGS][12] = {
   {"JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"},
 };
 // little labels in the three languages
-enum { L_WEEK, L_DAY, L_HOUR, L_MONTH, L_YEAR, L_SUNRISE, L_SUNSET, L_DAYLIGHT, L_HOURS, L_MINUTES, L_HERE, L_NOTSET, NLABELS };
+enum { L_WEEK, L_DAY, L_HOUR, L_MONTH, L_YEAR, L_SUNRISE, L_SUNSET, L_DAYLIGHT, L_HOURS, L_MINUTES, L_HERE, L_NOTSET,
+       L_FEELS, L_RAIN, L_WIND, L_TODAY, L_TOMORROW, L_NOW, L_NOWX, L_NOWX2, L_HUM, NLABELS };
 static const char* const LABELS[NLANGS][NLABELS] = {
-  {"WEEK", "DAY", "HOUR", "MONTH", "YEAR", "SUNRISE", "SUNSET", "DAYLIGHT", "HOURS", "MINUTES", "HERE", "TIME NOT SET"},
-  {"WEEK", "DAG", "UUR", "MAAND", "JAAR", "OP", "ONDER", "DAGLICHT", "UREN", "MINUTEN", "HIER", "TIJD NIET INGESTELD"},
-  {"WOCHE", "TAG", "STUNDE", "MONAT", "JAHR", "AUFGANG", "UNTERGANG", "TAGESLICHT", "STUNDEN", "MINUTEN", "HIER", "ZEIT NICHT GESTELLT"},
+  {"WEEK", "DAY", "HOUR", "MONTH", "YEAR", "SUNRISE", "SUNSET", "DAYLIGHT", "HOURS", "MINUTES", "HERE", "TIME NOT SET",
+   "FEELS", "RAIN", "WIND", "TODAY", "TOMORROW", "NOW", "NO WEATHER YET", "WiFi: error.blue/eink", "HUM"},
+  {"WEEK", "DAG", "UUR", "MAAND", "JAAR", "OP", "ONDER", "DAGLICHT", "UREN", "MINUTEN", "HIER", "TIJD NIET INGESTELD",
+   "GEVOEL", "REGEN", "WIND", "VANDAAG", "MORGEN", "NU", "NOG GEEN WEER", "WiFi: error.blue/eink", "VOCHT"},
+  {"WOCHE", "TAG", "STUNDE", "MONAT", "JAHR", "AUFGANG", "UNTERGANG", "TAGESLICHT", "STUNDEN", "MINUTEN", "HIER", "ZEIT NICHT GESTELLT",
+   "GEFÜHLT", "REGEN", "WIND", "HEUTE", "MORGEN", "JETZT", "NOCH KEIN WETTER", "WLAN: error.blue/eink", "FEUCHTE"},
 };
 static int L(const ClockView& v) { return v.lang >= 0 && v.lang < NLANGS ? v.lang : 0; }
 const char* dayName(int lang, int wday) { return DAYS[lang][wday % 7]; }
@@ -1203,6 +1207,428 @@ static void faceDots(const ClockView& v) {
   text(F_S6, 4, 120, ub);
 }
 
+// ---------------------------------------------------------------- weather
+
+// WMO weather codes (Open-Meteo) -> a word list index
+static int wxIndex(int c) {
+  switch (c) {
+    case 0: return 0;
+    case 1: return 1;
+    case 2: return 2;
+    case 3: return 3;
+    case 45: case 48: return 4;
+    case 51: case 53: case 55: return 5;
+    case 56: case 57: return 6;
+    case 61: return 7;
+    case 63: return 8;
+    case 65: return 9;
+    case 66: case 67: return 10;
+    case 71: return 11;
+    case 73: return 12;
+    case 75: return 13;
+    case 77: return 14;
+    case 80: case 81: return 15;
+    case 82: return 16;
+    case 85: case 86: return 17;
+    case 95: case 97: return 18;
+    case 96: case 99: return 19;
+    default: return 3;
+  }
+}
+static const char* const WX[NLANGS][20] = {
+  {"CLEAR", "MOSTLY CLEAR", "PARTLY CLOUDY", "CLOUDY", "FOG", "DRIZZLE", "FREEZING DRIZZLE", "LIGHT RAIN", "RAIN", "HEAVY RAIN",
+   "FREEZING RAIN", "LIGHT SNOW", "SNOW", "HEAVY SNOW", "SNOW GRAINS", "SHOWERS", "HEAVY SHOWERS", "SNOW SHOWERS", "THUNDERSTORM",
+   "THUNDER + HAIL"},
+  {"HELDER", "VRIJWEL HELDER", "HALF BEWOLKT", "BEWOLKT", "MIST", "MOTREGEN", "IJZELMOTREGEN", "LICHTE REGEN", "REGEN", "ZWARE REGEN",
+   "IJZEL", "LICHTE SNEEUW", "SNEEUW", "ZWARE SNEEUW", "KORRELSNEEUW", "BUIEN", "ZWARE BUIEN", "SNEEUWBUIEN", "ONWEER", "ONWEER + HAGEL"},
+  {"KLAR", "ÜBERWIEGEND KLAR", "TEILS BEWÖLKT", "BEDECKT", "NEBEL", "NIESELREGEN", "GEFRIERENDER NIESEL", "LEICHTER REGEN", "REGEN",
+   "STARKREGEN", "GLATTEIS", "LEICHTER SCHNEE", "SCHNEE", "STARKER SCHNEE", "SCHNEEGRIESEL", "SCHAUER", "STARKE SCHAUER",
+   "SCHNEESCHAUER", "GEWITTER", "GEWITTER + HAGEL"},
+};
+const char* wxName(int lang, int code) { return WX[lang >= 0 && lang < NLANGS ? lang : 0][wxIndex(code)]; }
+
+static const char* windName(int lang, int deg) {
+  static const char* const D[NLANGS][8] = {{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}, {"N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"},
+                                            {"N", "NO", "O", "SO", "S", "SW", "W", "NW"}};
+  return D[lang][((deg % 360 + 360) % 360 + 22) / 45 % 8];
+}
+
+static int tRound(int t10) { return t10 >= 0 ? (t10 + 5) / 10 : -((-t10 + 5) / 10); }
+static void tStr(int t10, char* b, int n) { snprintf(b, n, "%d°", tRound(t10)); }
+
+// a cloud: three circles and a flat bottom. Is (x, y) inside it, grown by g px?
+static bool inCloud(float x, float y, float cx, float cy, float w, float g) {
+  const float c[3][3] = {{cx - 0.24f * w, cy + 0.06f * w, 0.20f * w}, {cx, cy - 0.08f * w, 0.28f * w}, {cx + 0.26f * w, cy + 0.07f * w, 0.19f * w}};
+  for (const auto& k : c) {
+    const float dx = x - k[0], dy = y - k[1], r = k[2] + g;
+    if (r > 0 && dx * dx + dy * dy <= r * r) return true;
+  }
+  return x >= cx - 0.24f * w - g && x <= cx + 0.26f * w + g && y >= cy + 0.05f * w - g && y <= cy + 0.26f * w + g;
+}
+// mode 0: white inside, 1: grey inside, 2: black
+static void cloud(float cx, float cy, float w, int mode) {
+  const float t = fmaxf(1.3f, w * 0.075f);
+  for (int y = (int)(cy - 0.4f * w) - 2; y <= (int)(cy + 0.3f * w) + 2; y++)
+    for (int x = (int)(cx - 0.5f * w) - 2; x <= (int)(cx + 0.5f * w) + 2; x++) {
+      if (!inCloud(x, y, cx, cy, w, 0)) continue;
+      bool edge = mode == 2;
+      for (int k = 0; k < 8 && !edge; k++) {  // an edge if anything within t is outside
+        const float a = k * PI_F / 4;
+        if (!inCloud(x + cosf(a) * t, y + sinf(a) * t, cx, cy, w, 0)) edge = true;
+      }
+      if (edge) { px(x, y, BLACK); continue; }
+      if (mode == 1 && ((x ^ y) & 1) == 0) px(x, y, BLACK);
+      else px(x, y, WHITE);
+    }
+}
+static void sun(float cx, float cy, float s) {
+  const float r = s * 0.2f, w = fmaxf(1.3f, s * 0.06f);
+  if (s < 22) fillCircle(cx, cy, r, BLACK);
+  else ring(cx, cy, r - w, r, BLACK);
+  for (int i = 0; i < 8; i++) {
+    const float a = i * PI_F / 4;
+    thick(cx + sinf(a) * s * 0.3f, cy - cosf(a) * s * 0.3f, cx + sinf(a) * s * 0.42f, cy - cosf(a) * s * 0.42f, w, BLACK);
+  }
+}
+static void moon(float cx, float cy, float s) {
+  const float r = s * 0.3f;
+  fillCircle(cx, cy, r, BLACK);
+  fillCircle(cx + r * 0.55f, cy - r * 0.35f, r * 0.85f, WHITE);
+}
+static void sunOrMoon(float cx, float cy, float s, bool day) { if (day) sun(cx, cy, s); else moon(cx, cy, s); }
+
+// the weather as a picture in an s x s box around (cx, cy)
+void weatherIcon(int code, bool day, float cx, float cy, float s) {
+  const int k = wxIndex(code);
+  const float lw = fmaxf(1.2f, s * 0.055f);
+  if (k == 0) { sunOrMoon(cx, cy, s, day); return; }
+  if (k == 1) { sunOrMoon(cx - s * 0.06f, cy - s * 0.06f, s * 0.95f, day); cloud(cx + s * 0.2f, cy + s * 0.2f, s * 0.5f, 0); return; }
+  if (k == 2) { sunOrMoon(cx - s * 0.16f, cy - s * 0.14f, s * 0.75f, day); cloud(cx + s * 0.07f, cy + s * 0.1f, s * 0.82f, 0); return; }
+  if (k == 3) { cloud(cx + s * 0.14f, cy - s * 0.1f, s * 0.68f, 1); cloud(cx - s * 0.06f, cy + s * 0.08f, s * 0.86f, 0); return; }
+  if (k == 4) {  // fog: a cloud and lines
+    cloud(cx, cy - s * 0.16f, s * 0.8f, 0);
+    for (int i = 0; i < 3; i++) {
+      const float y = cy + s * (0.16f + i * 0.12f), x0 = cx - s * (0.42f - i * 0.06f), x1 = cx + s * (0.38f - (i % 2) * 0.1f);
+      thick(x0, y, x1, y, lw, BLACK);
+    }
+    return;
+  }
+  // something falls out of a cloud
+  const bool showers = k >= 15 && k <= 17;
+  if (showers) sunOrMoon(cx - s * 0.2f, cy - s * 0.2f, s * 0.65f, day);
+  cloud(cx + (showers ? s * 0.06f : 0), cy - s * 0.12f, s * 0.9f, k >= 18 || k == 9 || k == 13 ? 1 : 0);
+  const float top = cy + s * 0.2f, bot = cy + s * 0.46f;
+  const bool snow = (k >= 11 && k <= 14) || k == 17, drizzle = k == 5 || k == 6;
+  const bool freezing = k == 6 || k == 10;
+  if (k >= 18) {  // a bolt
+    const float b[12] = {cx + s * 0.04f, top - s * 0.02f, cx - s * 0.12f, top + s * 0.16f, cx - s * 0.01f, top + s * 0.16f,
+                         cx - s * 0.08f, bot + s * 0.04f, cx + s * 0.14f, top + s * 0.09f, cx + s * 0.02f, top + s * 0.09f};
+    poly(b, 6, BLACK);
+    return;
+  }
+  const int n = (k == 9 || k == 13 || k == 16) ? 4 : 3;
+  for (int i = 0; i < n; i++) {
+    const float x = cx - s * 0.24f + i * s * 0.48f / (n - 1);
+    if (snow) {
+      const float yy = (top + bot) / 2 + ((i & 1) ? s * 0.06f : -s * 0.04f), r = s * 0.075f;
+      for (int a = 0; a < 3; a++) {
+        const float an = a * PI_F / 3;
+        thick(x - cosf(an) * r, yy - sinf(an) * r, x + cosf(an) * r, yy + sinf(an) * r, fmaxf(1, lw * 0.8f), BLACK, false);
+      }
+    } else if (drizzle) {
+      fillCircle(x, top + s * 0.06f, lw * 0.8f, BLACK);
+      fillCircle(x - s * 0.05f, bot - s * 0.02f, lw * 0.8f, BLACK);
+    } else {
+      thick(x + s * 0.05f, top, x - s * 0.05f, bot, lw, BLACK);
+    }
+  }
+  if (freezing) hline((int)(cx - s * 0.32f), (int)(bot + s * 0.04f), (int)(s * 0.64f), BLACK);
+}
+
+static void noWeather(const ClockView& v, int cx, int y) {
+  const char* t = LABELS[L(v)][L_NOWX];
+  textC(textW(F_B10, t) <= 118 ? F_B10 : F_M8, cx, y, t);
+  textC(F_S6, cx, y + 12, LABELS[L(v)][L_NOWX2]);
+}
+
+// "updated 17:00 · BRÜCK/LEHNIN" (and how old if it's old)
+static void wxFoot(const ClockView& v, char* b, int n) {
+  if (v.wx.ageMin > 360) snprintf(b, n, "%s · %dh old", v.wx.place, v.wx.ageMin / 60);
+  else snprintf(b, n, "%s · %02d:%02d", v.wx.place, v.wx.updHour, v.wx.updMin);
+}
+
+// ---------------------------------------------------------------- 23 WEATHER
+
+static void faceWeather(const ClockView& v) {
+  const int l = L(v);
+  char t[8], buf[48], ub[48];
+  fmtHM(v, t, sizeof t);
+  text(F_NUM40, 4, 44, t);
+  if (v.h12) text(F_S6, 6 + textW(F_NUM40, t), 44, ampm(v));
+  upper(ub, DAYS[l][v.wday], sizeof ub);
+  textR(F_B10, W - 4, 17, ub);
+  dateLong(v, buf, sizeof buf, false, false);
+  upper(ub, buf, sizeof ub);
+  textR(F_M8, W - 4, 31, ub);
+  batteryIcon(v, W - 3, 36);
+  hline(0, 51, W, BLACK);
+  hline(0, 52, W, BLACK);
+  const WeatherView& w = v.wx;
+  if (!w.valid) { noWeather(v, W / 2, 84); return; }
+  weatherIcon(w.code, w.isDay, 30, 82, 50);
+  tStr(w.temp10, buf, sizeof buf);
+  const int tx = 62;
+  text(F_TEMP44, tx, 104, buf);
+  int x = 158;
+  const char* name = wxName(l, w.code);
+  textR(textW(F_B10, name) <= W - x - 2 ? F_B10 : F_S6, W - 3, 66, name);
+  char a[12], b2[12];
+  tStr(w.day[0].max10, a, sizeof a);
+  tStr(w.day[0].min10, b2, sizeof b2);
+  snprintf(buf, sizeof buf, "%s / %s", a, b2);
+  textR(F_B13, W - 3, 84, buf);
+  tStr(w.feels10, a, sizeof a);
+  snprintf(buf, sizeof buf, "%s %s  %s %d%%", LABELS[l][L_FEELS], a, LABELS[l][L_RAIN], w.day[0].pop);
+  textR(F_S6, W - 3, 96, buf);
+  snprintf(buf, sizeof buf, "%s %d km/h %s", LABELS[l][L_WIND], w.wind, windName(l, w.windDir));
+  textR(F_S6, W - 3, 107, buf);
+  wxFoot(v, buf, sizeof buf);
+  textR(F_S6, W - 3, 119, buf);
+}
+
+// ---------------------------------------------------------------- 24 FORECAST
+
+static void faceForecast(const ClockView& v) {
+  const int l = L(v);
+  char t[8], buf[48], ub[48];
+  fmtHM(v, t, sizeof t);
+  text(F_H24, 4, 26, t);
+  int after = 6 + textW(F_H24, t);
+  if (v.h12) after = text(F_B10, after, 26, ampm(v)) + 2;
+  const WeatherView& w = v.wx;
+  upper(ub, DAYS[l][v.wday], sizeof ub);
+  snprintf(buf, sizeof buf, "%s %d", ub, v.mday);
+  if (w.valid) {
+    char tn[12];
+    tStr(w.temp10, tn, sizeof tn);
+    const int e = textR(F_H24, W - 4, 26, tn);
+    (void)e;
+    const int tw = textW(F_H24, tn);
+    weatherIcon(w.code, w.isDay, W - 4 - tw - 14, 15, 22);
+    textR(F_S6, W - 4 - tw - 30, 26, buf);
+  } else {
+    textR(F_B10, W - 4, 22, buf);
+  }
+  batteryIcon(v, after + 30 + (v.charging ? 8 : 0), 3);
+  hline(0, 32, W, BLACK);
+  if (!w.valid) { noWeather(v, W / 2, 76); return; }
+  for (int d = 0; d < 3; d++) {
+    const int x0 = d * 84, cx = x0 + 41;
+    if (d) vline(x0 - 1, 36, 84, BLACK);
+    const char* name = d == 0 ? LABELS[l][L_TODAY] : d == 1 ? LABELS[l][L_TOMORROW] : DAYS[l][(v.wday + 2) % 7];
+    upper(ub, name, sizeof ub);
+    textC(F_B10, cx, 45, ub);
+    weatherIcon(w.day[d].code, true, cx, 66, 32);
+    char a[12], b2[12];
+    tStr(w.day[d].max10, a, sizeof a);
+    tStr(w.day[d].min10, b2, sizeof b2);
+    snprintf(buf, sizeof buf, "%s / %s", a, b2);
+    textC(F_B13, cx, 102, buf);
+    if (w.day[d].rain10 >= 1) snprintf(buf, sizeof buf, "%d%% · %d.%d mm", w.day[d].pop, w.day[d].rain10 / 10, w.day[d].rain10 % 10);
+    else snprintf(buf, sizeof buf, "%s %d%%", LABELS[l][L_RAIN], w.day[d].pop);
+    textC(F_S6, cx, 115, buf);
+  }
+}
+
+// ---------------------------------------------------------------- 25 DAY GRAPH
+
+static void faceWxGraph(const ClockView& v) {
+  const int l = L(v);
+  char t[8], buf[48];
+  fmtHM(v, t, sizeof t);
+  text(F_H24, 4, 26, t);
+  int after = 6 + textW(F_H24, t);
+  if (v.h12) after = text(F_B10, after, 26, ampm(v)) + 2;
+  const WeatherView& w = v.wx;
+  batteryIcon(v, after + 30 + (v.charging ? 8 : 0), 3);
+  if (!w.valid || w.nHours < 2) { textR(F_B10, W - 4, 22, DAYS_SHORT[l][v.wday]); noWeather(v, W / 2, 76); return; }
+  char tn[12];
+  tStr(w.temp10, tn, sizeof tn);
+  textR(F_H24, W - 4, 26, tn);
+  const int tw = textW(F_H24, tn);
+  weatherIcon(w.code, w.isDay, W - 4 - tw - 14, 15, 22);
+  textR(F_S6, W - 4 - tw - 30, 26, wxName(l, w.code));
+  // the next hours: temperature line over rain-chance bars
+  const int gx = 22, gy = 38, gw = W - gx - 4, gh = 66;
+  int lo = 9999, hi = -9999;
+  for (int i = 0; i < w.nHours; i++) { lo = lo < w.hTemp10[i] ? lo : w.hTemp10[i]; hi = hi > w.hTemp10[i] ? hi : w.hTemp10[i]; }
+  int lo1 = (int)floorf(lo / 10.0f) - 1, hi1 = (int)ceilf(hi / 10.0f) + 1;
+  if (hi1 - lo1 < 4) { hi1 = lo1 + 4; }
+  const float step = (float)gw / (w.nHours - 1);
+  auto X = [&](int i) { return gx + i * step; };
+  auto Y = [&](int t10) { return gy + gh - (t10 / 10.0f - lo1) * gh / (hi1 - lo1); };
+  for (int i = 0; i < w.nHours; i++) {  // rain bars
+    const int bh = w.hPop[i] * (gh - 2) / 100;
+    if (bh <= 0) continue;
+    setPattern(QUARTER);
+    fill((int)(X(i) - step / 2) + 1, gy + gh - bh, (int)step - 1 > 1 ? (int)step - 1 : 1, bh, BLACK);
+    setPattern(SOLID);
+  }
+  for (int i = 0; i < w.nHours; i++)  // hour ticks
+    if (w.hHour[i] % 6 == 0) {
+      dotted((int)X(i), gy, (int)X(i), gy + gh, 3, BLACK);
+      snprintf(buf, sizeof buf, "%d", v.h12 ? (w.hHour[i] % 12 == 0 ? 12 : w.hHour[i] % 12) : w.hHour[i]);
+      textC(F_S6, (int)X(i), gy + gh + 9, buf);
+    }
+  hline(gx, gy + gh, gw, BLACK);
+  for (int i = 1; i < w.nHours; i++) thick(X(i - 1), Y(w.hTemp10[i - 1]), X(i), Y(w.hTemp10[i]), 2.2f, BLACK);
+  // highest and lowest, at their places
+  int ih = 0, il = 0;
+  for (int i = 0; i < w.nHours; i++) { if (w.hTemp10[i] > w.hTemp10[ih]) ih = i; if (w.hTemp10[i] < w.hTemp10[il]) il = i; }
+  tStr(w.hTemp10[ih], buf, sizeof buf);
+  int lx = (int)fminf(fmaxf(X(ih), gx + 8), W - 10) - textW(F_B10, buf) / 2;
+  textHalo(F_B10, lx, (int)Y(w.hTemp10[ih]) - 5, buf, BLACK, 1);
+  tStr(w.hTemp10[il], buf, sizeof buf);
+  lx = (int)fminf(fmaxf(X(il), gx + 8), W - 10) - textW(F_B10, buf) / 2;
+  textHalo(F_B10, lx, (int)Y(w.hTemp10[il]) + 14, buf, BLACK, 1);
+  // the scale
+  snprintf(buf, sizeof buf, "%d°", hi1);
+  textR(F_S6, gx - 3, gy + 6, buf);
+  snprintf(buf, sizeof buf, "%d°", lo1);
+  textR(F_S6, gx - 3, gy + gh, buf);
+  fillCircle(X(0), Y(w.hTemp10[0]), 3, BLACK);
+}
+
+// ---------------------------------------------------------------- 26 WEATHER DIAL
+
+static void faceWxDial(const ClockView& v) {
+  const int l = L(v);
+  const float cx = 61, cy = 61, r = 58;
+  circle((int)cx, (int)cy, (int)r + 1, BLACK);
+  for (int i = 0; i < 60; i++) {
+    const float a = i * 6 * PI_F / 180;
+    if (i % 5 == 0) thick(cx + sinf(a) * (r - 6), cy - cosf(a) * (r - 6), cx + sinf(a) * (r - 1), cy - cosf(a) * (r - 1), 2.4f, BLACK, false);
+    else px((int)lroundf(cx + sinf(a) * (r - 2)), (int)lroundf(cy - cosf(a) * (r - 2)), BLACK);
+  }
+  const WeatherView& w = v.wx;
+  // the next 12 hours' weather at their places on the dial
+  if (w.valid)
+    for (int i = 0; i < w.nHours && i < 12; i++) {
+      const float a = (w.hHour[i] % 12) * 30 * PI_F / 180;
+      const float ix = cx + sinf(a) * (r - 18), iy = cy - cosf(a) * (r - 18);
+      weatherIcon(w.hCode[i], w.hDay[i], ix, iy, 17);
+    }
+  else
+    for (int i = 0; i < 12; i++) {
+      char nb[4];
+      snprintf(nb, sizeof nb, "%d", i == 0 ? 12 : i);
+      const float a = i * 30 * PI_F / 180;
+      textC(F_B10, (int)lroundf(cx + sinf(a) * (r - 16)), (int)lroundf(cy - cosf(a) * (r - 16)) + 5, nb);
+    }
+  const float ma = v.min * 6.0f, ha = (v.hour % 12) * 30.0f + v.min * 0.5f;
+  hand(cx, cy, ha, 26, 4, 5.5f, WHITE);
+  hand(cx, cy, ha, 26, 4, 3.5f, BLACK);
+  hand(cx, cy, ma, 50, 6, 4.2f, WHITE);
+  hand(cx, cy, ma, 50, 6, 2.2f, BLACK);
+  fillCircle(cx, cy, 4, BLACK);
+  fillCircle(cx, cy, 1.5f, WHITE);
+
+  const int rx = 188;
+  char buf[48], ub[48], t[12];
+  batteryIcon(v, W - 2, H - 10);
+  upper(ub, DAYS[l][v.wday], sizeof ub);
+  snprintf(buf, sizeof buf, "%s %d", ub, v.mday);
+  textC(F_B10, rx, 20, buf);
+  if (!w.valid) { fmtHM(v, t, sizeof t); textC(F_NUM28, rx, 60, t); noWeather(v, rx, 86); return; }
+  tStr(w.temp10, buf, sizeof buf);
+  textC(F_TEMP30, rx, 58, buf);
+  const char* name = wxName(l, w.code);
+  textC(textW(F_B10, name) <= 120 ? F_B10 : F_S6, rx, 74, name);
+  char a[12], b2[12];
+  tStr(w.day[0].max10, a, sizeof a);
+  tStr(w.day[0].min10, b2, sizeof b2);
+  snprintf(buf, sizeof buf, "%s / %s · %s %d%%", a, b2, LABELS[l][L_RAIN], w.day[0].pop);
+  textC(F_S6, rx, 88, buf);
+  fmtHM(v, t, sizeof t);
+  if (v.h12) { strcat(t, " "); strcat(t, ampm(v)); }
+  const int tw2 = textW(F_B13, t) + 14;
+  roundRect(rx - tw2 / 2, 97, tw2, 19, 4, BLACK, 2);
+  textC(F_B13, rx, 112, t);
+}
+
+// ---------------------------------------------------------------- 27 DOS WEATHER
+
+static void faceWxDos(const ClockView& v) {
+  const int l = L(v);
+  titleBar("WEATHER.EXE", "ERROR-DOS");
+  char t[8];
+  if (v.h12) snprintf(t, sizeof t, "%2d:%02d", hourShown(v), v.min);
+  else snprintf(t, sizeof t, "%02d:%02d", v.hour, v.min);
+  const int bw = 4, bh = 4, sp = 5;
+  int x = 3;
+  for (const char* p = t; *p; p++) { blockChar(x, 15, *p, bw, bh, 0, BLACK); x += blockW(*p, bw, 0) + sp; }
+  char buf[64], ub[48];
+  upper(ub, DAYS_SHORT[l][v.wday], sizeof ub);
+  snprintf(buf, sizeof buf, "%s %02d.%02d.%04d", ub, v.mday, v.mon, v.year);
+  text(F_MONO9, x + 4, 26, buf);
+  if (v.h12) text(F_MONO9, x + 4, 40, ampm(v));
+  const WeatherView& w = v.wx;
+  int y = 62;
+  const int lh = 12;
+  upper(ub, w.place, sizeof ub);
+  snprintf(buf, sizeof buf, "C:\\>WEATHER %s", w.valid ? ub : "");
+  text(F_MONO9, 2, y + 4 - lh, buf);
+  batteryIcon(v, W - 3, H - 10);
+  if (!w.valid) { text(F_MONO9, 2, y + 4, LABELS[l][L_NOWX]); text(F_MONO9, 2, y + 4 + lh, LABELS[l][L_NOWX2]); return; }
+  char a[12], b2[12], f[12];
+  tStr(w.temp10, a, sizeof a);
+  tStr(w.feels10, f, sizeof f);
+  snprintf(buf, sizeof buf, "%-6s%-5s %s", LABELS[l][L_NOW], a, wxName(l, w.code));
+  text(F_MONO9, 2, y + 4, buf);
+  snprintf(buf, sizeof buf, "%-6s%-5s %s %d km/h %s", LABELS[l][L_FEELS], f, LABELS[l][L_WIND], w.wind, windName(l, w.windDir));
+  text(F_MONO9, 2, y + 4 + lh, buf);
+  for (int d = 0; d < 2; d++) {
+    tStr(w.day[d].max10, a, sizeof a);
+    tStr(w.day[d].min10, b2, sizeof b2);
+    upper(ub, d == 0 ? LABELS[l][L_TODAY] : DAYS_SHORT[l][(v.wday + 1) % 7], sizeof ub);
+    ub[5] = 0;
+    snprintf(buf, sizeof buf, "%-6s%s..%-4s%3d%% %s", ub, b2, a, w.day[d].pop, wxName(l, w.day[d].code));
+    text(F_MONO9, 2, y + 4 + (2 + d) * lh, buf);
+  }
+  text(F_MONO9, 2, y + 4 + 4 * lh, "C:\\>");
+  fill(2 + textW(F_MONO9, "C:\\>") + 1, y + 4 + 4 * lh - 2, 6, 2, BLACK);
+}
+
+// ---------------------------------------------------------------- 28 BIG + WEATHER
+
+static void faceWxBig(const ClockView& v) {
+  const int l = L(v);
+  char t[8], buf[48], ub[48];
+  fmtHM(v, t, sizeof t);
+  upper(ub, DAYS[l][v.wday], sizeof ub);
+  snprintf(buf, sizeof buf, "%s  %d %s", ub, v.mday, MONTHS_SHORT[l][v.mon - 1]);
+  upper(ub, buf, sizeof ub);
+  textC(F_B10, W / 2, 12, ub);
+  if (v.h12) text(F_B10, 4, 12, ampm(v));
+  batTR(v);
+  textC(F_FLIP, W / 2, 84, t);
+  hline(0, 90, W, BLACK);
+  const WeatherView& w = v.wx;
+  if (!w.valid) { noWeather(v, W / 2, 104); return; }
+  weatherIcon(w.code, w.isDay, 15, 106, 26);
+  tStr(w.temp10, buf, sizeof buf);
+  const int e = text(F_H24, 32, 118, buf);
+  const char* name = wxName(l, w.code);
+  text(textW(F_B10, name) <= W - e - 70 ? F_B10 : F_S6, e + 6, 104, name);
+  char a[12], b2[12];
+  tStr(w.day[0].max10, a, sizeof a);
+  tStr(w.day[0].min10, b2, sizeof b2);
+  snprintf(buf, sizeof buf, "%s / %s", a, b2);
+  textR(F_B13, W - 3, 108, buf);
+  snprintf(buf, sizeof buf, "%s %d%% · %s %d", LABELS[l][L_RAIN], w.day[0].pop, LABELS[l][L_WIND], w.wind);
+  text(F_S6, e + 6, 117, buf);
+}
+
 // ---------------------------------------------------------------- dispatch
 
 void drawFace(int style, const ClockView& v) {
@@ -1231,6 +1657,12 @@ void drawFace(int style, const ClockView& v) {
     case S_WORLD: faceWorld(v); break;
     case S_GEEK: faceGeek(v); break;
     case S_DOTS: faceDots(v); break;
+    case S_WEATHER: faceWeather(v); break;
+    case S_FORECAST: faceForecast(v); break;
+    case S_WXGRAPH: faceWxGraph(v); break;
+    case S_WXDIAL: faceWxDial(v); break;
+    case S_WXDOS: faceWxDos(v); break;
+    case S_WXBIG: faceWxBig(v); break;
     default: faceBig(v); break;
   }
   setPattern(SOLID);

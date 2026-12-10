@@ -43,6 +43,8 @@ FONTS = [
     ('F_NUM56',   'inter-xbold',   56, '0', DIGITS, 128),     # CLASSIC, WORLD
     ('F_NUM40',   'inter-bold',    40, '0', DIGITS + '-', 128),
     ('F_NUM28',   'inter-bold',    28, '0', DIGITS + ' .-/%', 128),
+    ('F_TEMP44',  'inter-xbold',   44, '0', DIGITS + '-°', 128),  # weather temperatures
+    ('F_TEMP30',  'inter-xbold',   30, '0', DIGITS + '-°', 128),
     ('F_ROMAN',   'lora-bold',     40, 'X', 'IVXLCDM:', 128),  # ROMAN
     ('F_H24',     'inter-black',   24, 'H', FULL, 128),       # headings, WORDS
     ('F_H18',     'inter-xbold',   18, 'H', FULL, 128),

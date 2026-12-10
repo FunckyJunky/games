@@ -254,7 +254,7 @@ public/                 the website
                         computer's zone as a POSIX rule, WiFi, 12/24h, DOS/PAPER) plus a serial console. esptool-js from /cube/flash.
   eink/                 EINK.EXE (error.blue/eink): Chrome/Edge flasher for the Elecrow CrowPanel ESP32 2.13" E-Paper HMI
                         (250x122, CH340 USB). BACKUP (all 8 MB) / RESTORE, programs.json (written by tools/eink-fwpub.sh):
-                        CLOCK.EXE (esp32/EinkClock, 22 faces, deep sleep on battery, battery icon, see its README), own .bin files, and CLOCK.EXE's USB commands
+                        CLOCK.EXE (esp32/EinkClock, 28 faces incl. 6 weather faces (Open-Meteo every 3 h), deep sleep on battery, battery icon, see its README), own .bin files, and CLOCK.EXE's USB commands
                         (SET TIME, a face picker with pictures, 12/24h, paper/ink, language, upside down, WiFi with SCAN,
                         sunrise location, WORLD cities, a live picture of the board's screen, screen chip) plus a serial console.
   rifle/                SPACE RIFLE (error.blue/rifle): GPS + compass laser tag for phones. Join by QR (room space-rifle/<CODE>,
@@ -1448,7 +1448,7 @@ programs and the link protocol: esp32/ErrorCube/README.md.
 
 ## CLOCK.EXE on the 2.13" e-paper (error.blue/eink)
 
-A clock with 22 faces on the Elecrow CrowPanel ESP32 2.13" E-Paper HMI. Everything about it: esp32/EinkClock/README.md.
+A clock with 28 faces (6 with the weather) on the Elecrow CrowPanel ESP32 2.13" E-Paper HMI. Everything about it: esp32/EinkClock/README.md.
 
 - **Putting it on:** Chrome or Edge on a computer, error.blue/eink, BACK UP once, FLASH. The page sets the time after.
 - **New version:** bump CLOCK_VERSION in esp32/EinkClock/EinkClock.ino, `esp32/EinkClock/sim/build.sh`, compile (see the

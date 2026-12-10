@@ -25,6 +25,24 @@ static ClockView view(int hour, int min, int lang, bool h12) {
   t.tm_year = 126; t.tm_mon = 11; t.tm_mday = 9; t.tm_hour = hour; t.tm_min = min;
   v.utc = (long long)timegm(&t) - 3600;
   v.zone = "CET";
+  // a December day in Brandenburg
+  WeatherView& w = v.wx;
+  w.valid = !getenv("NOWX");
+  w.place = "BRÜCK/LEHNIN";
+  w.temp10 = 43; w.feels10 = 12; w.humidity = 87; w.code = getenv("WXCODE") ? atoi(getenv("WXCODE")) : 3;
+  w.wind = 18; w.windDir = 230; w.gust = 35; w.isDay = hour >= 8 && hour < 16;
+  w.updHour = hour - hour % 3; w.updMin = 2;
+  w.day[0] = {3, 72, 21, 40, 12}; w.day[1] = {61, 55, 18, 80, 42}; w.day[2] = {71, 12, -34, 60, 15};
+  static const int codes[24] = {3, 3, 2, 2, 1, 0, 0, 1, 2, 3, 61, 61, 63, 61, 80, 3, 45, 45, 3, 71, 73, 0, 95, 1};
+  w.nHours = 24;
+  for (int i = 0; i < 24; i++) {
+    const int hr = (hour + i) % 24;
+    w.hHour[i] = hr;
+    w.hTemp10[i] = (int)(30 + 35 * __builtin_sin((hr - 9) * 3.14159 / 12) + (i > 14 ? -15 : 0));
+    w.hPop[i] = (i >= 9 && i <= 14) ? 60 + i * 2 : (i * 7) % 25;
+    w.hCode[i] = codes[i];
+    w.hDay[i] = hr >= 8 && hr < 16;
+  }
   v.nCities = 4;
   const char* names[4] = {"NEW YORK", "LONDON", "TOKYO", "SYDNEY"};
   const int offs[4] = {-6 * 60, -60, 8 * 60, 10 * 60};

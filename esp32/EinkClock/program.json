@@ -5,5 +5,5 @@
   "settime": true,
   "box": "clock",
   "faces": true,
-  "about": "A clock with 22 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more, with a small battery (full, medium, low, charging). On battery it sleeps between minutes and only wakes to change the screen. Turn the dial for the next face, press it for the menu. Gets its time from this computer, or from the internet over WiFi."
+  "about": "A clock with 28 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more, plus 6 weather faces (now, 3-day forecast, a 24-hour graph, a weather dial, DOS weather, big time + weather). With WiFi it fetches the time and the weather once every 3 hours. A small battery (full, medium, low, charging); on battery it sleeps between minutes. Turn the dial for the next face, press it for the menu."
 }
