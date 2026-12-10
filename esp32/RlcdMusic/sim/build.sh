@@ -19,11 +19,11 @@ def load(p):
     pal.putdata([1 if v else 0 for v in im.getdata()])
     return pal
 modes = sorted({p.split('/')[-1][:3] for p in glob.glob('out/s*_*.pbm')})
-preview, sheet = [], Image.new('RGB', (1600, 1200))
+preview, sheet = [], Image.new('RGB', (1600, 1800))
 for k, m in enumerate(modes):
     frames = [load(p) for p in sorted(glob.glob(f'out/{m}_*.pbm'))]
     frames[0].save(f'out/{m}.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=False)
-    preview += frames[10:50:4]
+    preview += frames[12:52:6]
     sheet.paste(frames[30].convert('RGB'), ((k % 4) * 400, (k // 4) * 300))
 preview[0].save('out/preview.gif', save_all=True, append_images=preview[1:], duration=110, loop=0, optimize=False)
 sheet.save('out/sheet.png')

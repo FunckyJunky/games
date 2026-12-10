@@ -153,6 +153,18 @@
       <b>RLCD MUSIC</b> (under OTHER DEVICES, with a remote-control icon), then <b>Pair</b>. After that the phone connects by itself
       whenever the board is on. Not in the list? Check the board shows MUSIC.EXE <b>1.1</b> or newer (flash it again if not), wait a few
       seconds on the Bluetooth page, or turn the iPhone's Bluetooth off and on.</p>
+    <p class="dim"><b>Songs from your phone on the board's speaker</b> (MUSIC.EXE 1.2): put the board on your WiFi below, then open the
+      player page it serves on your phone (same WiFi): pick songs there and they play here, with the pictures following them.
+      The address is on the board's NOW PLAYING screen (with a QR code) and comes up here after SEND WIFI or INFO.</p>
+    <div class="row"><button class="ghost" id="mScan">SCAN WIFI</button>
+      <span class="dim">the board looks for networks; pick yours, type its password, SEND WIFI</span></div>
+    <div class="row" id="mNets"></div>
+    <input type="text" id="mSsid" placeholder="WIFI NAME (2.4 GHz)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="password" id="mPass" placeholder="PASSWORD" autocomplete="off">
+    <div class="row"><button id="mWifi">SEND WIFI</button><button class="ghost" id="mWinfo">INFO</button>
+      <a id="mPlayer" class="dim" target="_blank" rel="noopener" style="margin-left:8px"></a></div>
+    <label class="dim" for="mVol" style="display:block;margin-top:10px">SPEAKER VOLUME <span id="mVolVal">70</span></label>
+    <input type="range" id="mVol" min="0" max="100" step="5" value="70" style="width:100%;accent-color:#cfd0c6">
     <div class="row" id="mScenes"></div>
     <div class="row">
       <button class="ghost" id="mAutoOn">AUTO ON</button><button class="ghost" id="mAutoOff">AUTO OFF</button>
@@ -446,7 +458,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
+  for (const b of ['allow', 'bk', 'mon', 'info', 'send', 'setTime', 'wifi', 'wifiOff', 'sync', 'm24', 'm12', 'dos', 'paper', 'vAutoOn', 'vAutoOff', 'vDos', 'vPaper', 'vHudOn', 'vHudOff', 'mAutoOn', 'mAutoOff', 'mDos', 'mPaper', 'mHudOn', 'mHudOff', 'mToggle', 'mSkip', 'mBack', 'mInfo', 'mForget', 'mTrack', 'mTrackOff', 'mScan', 'mWifi', 'mWinfo', 'rScan', 'rWifi', 'rForget', 'rInfo', 'rRefresh', 'rPrev', 'rNext', 'rAutoOn', 'rAutoOff', 'rLookup', 'rReset', 'rAdd', 'rDos', 'rPaper', 'rSwap', 'rUnswap', 'hfWifi', 'hfInfo']) $(b).disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', () => { showAllowed(); if (mon) monStop(); });
@@ -606,7 +618,8 @@ $('vGain').oninput = () => { $('vGainVal').textContent = $('vGain').value; };
 $('vGain').onchange = () => visualCmd('GAIN ' + $('vGain').value, 'MIC GAIN ' + $('vGain').value + ' dB');
 
 // ---------- MUSIC.EXE ----------
-const MSCENES = ['NOW PLAYING', 'WORD ART', 'WATER', 'LEAVES', 'SWARM', 'FIREWORKS', 'EQUALIZER', 'PULSAR', 'SYNTHWAVE', 'TUNNEL', 'GLOBE', 'CASSETTE', 'VINYL'];
+const MSCENES = ['NOW PLAYING', 'WORD ART', 'WATER', 'LEAVES', 'SWARM', 'FIREWORKS', 'EQUALIZER', 'PULSAR', 'SYNTHWAVE', 'TUNNEL', 'GLOBE', 'CASSETTE', 'VINYL',
+  'FIRE', 'RADAR', 'LIFE', 'SPIROGRAPH', 'KALEIDOSCOPE', 'HOURGLASS', 'CODE RAIN', 'HYPERSPACE', 'HYPERCUBE', 'PLINKO', 'SCOPE'];
 function mstate(s, cls = '') { $('mstate').textContent = s; $('mstate').className = cls; }
 function waitLine(re, ms = 3000) {
   return new Promise((resolve, reject) => {
@@ -678,6 +691,44 @@ $('mInfo').onclick = async () => {
     mstate(msg, bt === 'READY' || bt === 'WAIT' ? 'ok' : 'err');
   } catch (e) { mstate(/no answer/.test(e.message) ? "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
 };
+
+// MUSIC.EXE on WiFi: the player page it serves
+function mShowPlayer(lines) {
+  const pl = lines.map(l => (l.match(/^PLAYER (http\S+)/) || [])[1]).find(Boolean) ||
+             lines.map(l => (l.match(/^WLAN: connected to .*?(http:\/\/[\d.]+\/)/) || [])[1]).find(Boolean);
+  const a = $('mPlayer');
+  if (pl) { a.href = pl; a.textContent = 'PLAYER: ' + pl + ' (open it on your phone)'; }
+  return pl;
+}
+$('mScan').onclick = () => wifiScan(findMusic, 'mSsid', 'mPass', 'mNets', mstate, "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?");
+$('mWifi').onclick = async () => {
+  if (busy) return;
+  const s = $('mSsid').value.trim(), p = $('mPass').value;
+  if (!s) { mstate('Type the WiFi name first (or SCAN WIFI and pick it).', 'err'); $('mSsid').focus(); return; }
+  try {
+    await findMusic();
+    const r = await ask('WIFI ' + s + '\t' + p, /^WIFI:/, 2500);
+    if (!/saved/.test(r)) { mstate(/ERR|\?/.test(r) ? 'This MUSIC.EXE has no WiFi yet: flash 1.2 or newer first.' : 'The board said: ' + r, 'err'); return; }
+    mstate('WIFI SENT: the board joins ' + s + ' now. Waiting for it...', '');
+    const got = await waitLine(/^WLAN: (connected|.* didn't join)/, 45000).catch(() => '');
+    if (/connected/.test(got)) { const pl = mShowPlayer([got]); mstate('On WiFi. Open ' + pl + ' on your phone (same WiFi) and pick songs.', 'ok'); }
+    else mstate(got ? got.replace(/^WLAN: /, '') + ': check the password, or SCAN WIFI and pick it again.' : 'No answer from the WiFi yet: press INFO in a moment.', 'err');
+  } catch (e) { mstate(/no answer/.test(e.message) ? "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+};
+$('mWinfo').onclick = async () => {
+  if (busy) return;
+  try {
+    await findMusic();
+    const lines = await collect('INFO', /^SONG playing=/, 4000);
+    const wl = (lines.find(l => /^WLAN: /.test(l)) || '').replace(/^WLAN: /, '');
+    const sp = lines.find(l => /^SPEAKER /.test(l)) || '';
+    const pl = mShowPlayer(lines);
+    mstate('WIFI ' + (wl || 'not set (send it above)') + (pl ? ' · PLAYER ' + pl : '') + (/page=1/.test(sp) ? ' · a player page is open' : '') +
+      (/playing=1/.test(sp) ? ', playing' : ''), pl ? 'ok' : 'err');
+  } catch (e) { mstate(/no answer/.test(e.message) ? "MUSIC.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+};
+$('mVol').oninput = () => { $('mVolVal').textContent = $('mVol').value; };
+$('mVol').onchange = () => musicCmd('VOL ' + $('mVol').value, 'SPEAKER VOLUME ' + $('mVol').value);
 
 // ---------- RADIO.EXE ----------
 function rstate(s, cls = '') { $('rstate').textContent = s; $('rstate').className = cls; }
@@ -983,6 +1034,11 @@ $('flash').onclick = async () => {
     await sleep(2500);
     try { await hfSendWifi((s, cls) => state(done + ' ' + s, cls)); }
     catch (e) { state(done + ' Sending the WiFi didn\'t work (' + portError(e) + '): use SEND WIFI below.', 'err'); }
+  }
+  if (prog && prog.box === 'music' && $('mSsid').value.trim()) {        // MUSIC.EXE: its WiFi, if typed
+    const done = $('state').textContent;
+    await sleep(3000);
+    try { $('mWifi').click(); state(done + ' Sending the WiFi (see the MUSIC.EXE box).', 'ok'); } catch (e) {}
   }
   if (prog && prog.box === 'radio') {                                     // RADIO.EXE: its WiFi, then the stations
     const done = $('state').textContent;

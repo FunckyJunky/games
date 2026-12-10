@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MUSIC.EXE PLAYER</title>
+<style>
+  :root { --bg: #101112; --fg: #cfd0c6; --dim: #7d7f76; --hi: #f2f3ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.35 "VT323", ui-monospace, Menlo, Consolas, monospace;
+         padding: max(12px, env(safe-area-inset-top)) 14px 40px; -webkit-text-size-adjust: 100%; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: 1px; background: var(--fg); color: var(--bg); padding: 2px 8px; }
+  .dim { color: var(--dim); font-size: 15px; }
+  fieldset { border: 2px double var(--fg); margin: 12px 0; padding: 8px 10px 12px; }
+  legend { padding: 0 6px; }
+  button, .file { font: inherit; background: var(--fg); color: var(--bg); border: 0; padding: 9px 12px; margin: 4px 4px 4px 0;
+                  min-width: 48px; cursor: pointer; display: inline-block; }
+  button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--fg); }
+  button:disabled { opacity: .35; }
+  input[type=file] { display: none; }
+  #now { font-size: 26px; color: var(--hi); word-break: break-word; min-height: 1.3em; }
+  #artist { color: var(--fg); min-height: 1.2em; }
+  #bar { height: 18px; border: 1px solid var(--fg); margin: 10px 0 4px; position: relative; touch-action: none; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--fg); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; }
+  .times { display: flex; justify-content: space-between; font-size: 15px; color: var(--dim); }
+  #list { margin: 6px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
+  #list li { padding: 7px 6px; border-bottom: 1px dotted var(--dim); cursor: pointer; display: flex; gap: 8px; }
+  #list li.on { background: var(--fg); color: var(--bg); }
+  #list li .x { margin-left: auto; color: inherit; opacity: .6; }
+  input[type=range] { width: 100%; accent-color: var(--fg); }
+  #scenes button { padding: 6px 8px; font-size: 15px; }
+  #scenes button.on { outline: 2px solid var(--hi); }
+  #state { font-size: 15px; }
+  .err { color: #ff8f7a; }
+</style>
+</head>
+<body>
+<h1>&equiv; MUSIC.EXE PLAYER</h1>
+<div id="state" class="dim">connecting to the board...</div>
+
+<fieldset>
+  <legend>NOW ON THE BOARD'S SPEAKER</legend>
+  <div id="now">-</div>
+  <div id="artist" class="dim"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <div class="times"><span id="t0">0:00</span><span id="t1">0:00</span></div>
+  <div class="row">
+    <button class="ghost" id="prev">|&lt;</button>
+    <button id="play" style="min-width:110px">PLAY</button>
+    <button class="ghost" id="next">&gt;|</button>
+    <button class="ghost" id="shuffle">SHUFFLE OFF</button>
+  </div>
+  <label class="dim" for="vol">VOLUME <span id="volv">70</span></label>
+  <input type="range" id="vol" min="0" max="100" step="5" value="70">
+</fieldset>
+
+<fieldset>
+  <legend>SONGS</legend>
+  <label class="file" for="pick">+ ADD SONGS</label>
+  <input type="file" id="pick" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple>
+  <button class="ghost" id="clear">CLEAR LIST</button>
+  <div class="dim">From Files, iCloud Drive or downloads (MP3, M4A, WAV...). Songs from the Apple Music app are locked and
+    can't be picked. Keep this page open with the screen on while it plays.</div>
+  <ul id="list"></ul>
+</fieldset>
+
+<fieldset>
+  <legend>PICTURES ON THE BOARD</legend>
+  <div class="row"><button class="ghost" id="autoOn">AUTO ON</button><button class="ghost" id="autoOff">AUTO OFF</button>
+    <span class="dim" id="sceneName"></span></div>
+  <div class="row" id="scenes"></div>
+</fieldset>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SCENES = ["NOW PLAYING", "WORD ART", "WATER", "LEAVES", "SWARM", "FIREWORKS", "EQUALIZER", "PULSAR", "SYNTHWAVE", "TUNNEL",
+  "GLOBE", "CASSETTE", "VINYL", "FIRE", "RADAR", "LIFE", "SPIROGRAPH", "KALEIDOSCOPE", "HOURGLASS", "CODE RAIN", "HYPERSPACE",
+  "HYPERCUBE", "PLINKO", "SCOPE"];
+const RATE = 16000, AHEAD = 1600, CHUNK = 2048;   // send ~1.6 s ahead, 128 ms at a time
+
+let ws = null, wsOk = false;
+let songs = [];        // {file, title, artist}
+let cur = -1, pcm = null, pos = 0, playing = false, shuffle = false, loading = false;
+let boardMs = 0, boardAt = 0, boardPaused = false, lastT = 0;
+
+function state(s, err) { $('state').textContent = s; $('state').className = err ? 'err' : 'dim'; }
+function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function send(s) { if (wsOk) ws.send(s); }
+
+// ---------------- the board
+function connect() {
+  ws = new WebSocket('ws://' + location.hostname + ':81/');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { wsOk = true; state('connected to the board: add songs and press PLAY'); if (playing) sendTrack(); };
+  ws.onclose = () => { wsOk = false; state('lost the board... trying again', true); setTimeout(connect, 1500); };
+  ws.onerror = () => {};
+  ws.onmessage = e => {
+    if (typeof e.data !== 'string' || e.data[0] !== 'B') return;
+    const p = e.data.split('\t');   // B, buffered ms, volume, scene, auto, paused, scene name
+    boardMs = +p[1]; boardAt = performance.now();
+    if (document.activeElement !== $('vol')) { $('vol').value = p[2]; $('volv').textContent = p[2]; }
+    const sc = +p[3];
+    [...$('scenes').children].forEach((b, i) => b.classList.toggle('on', i === sc));
+    $('sceneName').textContent = (p[4] === '1' ? 'AUTO · ' : '') + (p[6] || '');
+    const bp = p[5] === '1';
+    if (bp !== boardPaused) { boardPaused = bp; if (cur >= 0) { playing = !bp; $('play').textContent = playing ? 'PAUSE' : 'PLAY'; } }
+  };
+}
+
+// ---------------- songs: decode on the phone, 16 kHz mono for the board
+function tagsOf(buf, name) {
+  let title = name.replace(/\.[^.]+$/, ''), artist = '';
+  const m = title.match(/^(.+?)\s+-\s+(.+)$/);
+  if (m) { artist = m[1]; title = m[2]; }
+  try {   // ID3v2 TIT2 / TPE1
+    const b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 300000));
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+      const ver = b[3], size = (b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9];
+      let p = 10;
+      const end = Math.min(10 + size, b.length);
+      const text = (s, e) => {
+        const enc = b[s], d = b.subarray(s + 1, e);
+        if (enc === 1 || enc === 2) return new TextDecoder(enc === 2 ? 'utf-16be' : 'utf-16').decode(d).replace(/\0/g, '');
+        return new TextDecoder(enc === 3 ? 'utf-8' : 'latin1').decode(d).replace(/\0/g, '');
+      };
+      while (p + 10 < end) {
+        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+        const fs = ver === 4 ? ((b[p + 4] << 21) | (b[p + 5] << 14) | (b[p + 6] << 7) | b[p + 7])
+                             : ((b[p + 4] << 24) | (b[p + 5] << 16) | (b[p + 6] << 8) | b[p + 7]);
+        if (!fs || !/^[A-Z0-9]{4}$/.test(id)) break;
+        if (id === 'TIT2') title = text(p + 10, p + 10 + fs).trim() || title;
+        if (id === 'TPE1') artist = text(p + 10, p + 10 + fs).trim() || artist;
+        p += 10 + fs;
+      }
+    }
+  } catch (e) {}
+  return { title, artist };
+}
+
+async function decode(file) {
+  const buf = await file.arrayBuffer();
+  const tags = tagsOf(buf, file.name);
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  const ab = await new Promise((res, rej) => ac.decodeAudioData(buf.slice(0), res, rej));
+  if (ac.close) ac.close();
+  const n = ab.length, rate = ab.sampleRate, ch = ab.numberOfChannels;
+  const chans = [];
+  for (let c = 0; c < ch; c++) chans.push(ab.getChannelData(c));
+  const out = new Int16Array(Math.floor(n * RATE / rate));
+  const step = rate / RATE;
+  for (let i = 0; i < out.length; i++) {   // mono, and the average over each step (keeps it from turning harsh)
+    const a = Math.floor(i * step), b = Math.max(a + 1, Math.floor((i + 1) * step));
+    let s = 0;
+    for (let c = 0; c < ch; c++) { const d = chans[c]; for (let k = a; k < b && k < n; k++) s += d[k]; }
+    s /= ch * (b - a);
+    out[i] = Math.max(-32768, Math.min(32767, Math.round(s * 32767)));
+  }
+  return { pcm: out, title: tags.title, artist: tags.artist };
+}
+
+function draw() {
+  const ul = $('list');
+  ul.textContent = '';
+  songs.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.className = i === cur ? 'on' : '';
+    li.innerHTML = '<span></span><span class="x">&times;</span>';
+    li.firstChild.textContent = (i === cur ? '► ' : '') + (s.artist ? s.artist + ' - ' : '') + s.title;
+    li.onclick = e => {
+      if (e.target.className === 'x') { songs.splice(i, 1); if (i < cur) cur--; else if (i === cur) { stop(); cur = -1; } draw(); return; }
+      load(i, true);
+    };
+    ul.append(li);
+  });
+}
+
+async function load(i, play) {
+  if (i < 0 || i >= songs.length || loading) return;
+  loading = true;
+  cur = i;
+  playing = false;
+  pcm = null; pos = 0;
+  send('F');
+  draw();
+  $('now').textContent = songs[i].title; $('artist').textContent = 'decoding...';
+  try {
+    const d = await decode(songs[i].file);
+    songs[i].title = d.title; songs[i].artist = d.artist;
+    pcm = d.pcm;
+    $('now').textContent = d.title; $('artist').textContent = d.artist;
+    draw();
+    playing = play;
+    boardMs = 0;
+    sendTrack();
+    send('P\t0');
+  } catch (e) {
+    $('artist').textContent = "can't play this one (" + (e && e.message || 'unknown format') + ')';
+    $('artist').className = 'err';
+    setTimeout(() => { $('artist').className = 'dim'; next(); }, 1500);
+  }
+  loading = false;
+  $('play').textContent = playing ? 'PAUSE' : 'PLAY';
+}
+
+function elapsed() {
+  const since = boardAt ? performance.now() - boardAt : 0;
+  const waiting = Math.max(0, boardMs - (playing && !boardPaused ? since : 0));
+  return Math.max(0, pos / RATE - waiting / 1000);
+}
+function sendTrack() {
+  if (cur < 0 || !pcm) return;
+  const s = songs[cur];
+  send('T\t' + s.title.replace(/\t/g, ' ') + '\t' + (s.artist || '').replace(/\t/g, ' ') + '\t' + (pcm.length / RATE).toFixed(1) + '\t' + elapsed().toFixed(1));
+}
+function next() {
+  if (!songs.length) return;
+  let n = shuffle ? Math.floor(Math.random() * songs.length) : cur + 1;
+  if (n >= songs.length) { stop(); return; }
+  load(n, true);
+}
+function stop() { playing = false; pcm = null; pos = 0; send('E'); $('play').textContent = 'PLAY'; $('now').textContent = '-'; $('artist').textContent = ''; draw(); }
+
+// keep the board ~1.6 s ahead
+setInterval(() => {
+  if (!wsOk || !playing || !pcm || boardPaused) return;
+  const since = performance.now() - boardAt;
+  let ahead = Math.max(0, boardMs - since);
+  let sent = 0;
+  while (ahead < AHEAD && pos < pcm.length && sent < 6 && ws.bufferedAmount < 64000) {
+    const c = pcm.subarray(pos, Math.min(pos + CHUNK, pcm.length));
+    ws.send(c);
+    pos += c.length; ahead += c.length * 1000 / RATE; sent++;
+  }
+  if (sent) { boardMs = ahead; boardAt = performance.now(); }
+  if (pos >= pcm.length && ahead < 60) next();
+  const now = performance.now();
+  if (now - lastT > 2000) { lastT = now; sendTrack(); }
+}, 40);
+setInterval(() => {
+  const tot = pcm ? pcm.length / RATE : 0, el = elapsed();
+  $('t0').textContent = fmt(el); $('t1').textContent = tot ? '-' + fmt(tot - el) : '0:00';
+  $('fill').style.width = (tot ? Math.min(100, el / tot * 100) : 0) + '%';
+}, 250);
+
+// ---------------- controls
+$('pick').onchange = e => {
+  const files = [...e.target.files];
+  for (const f of files) {
+    let title = f.name.replace(/\.[^.]+$/, ''), artist = '';
+    const m = title.match(/^(.+?)\s+-\s+(.+)$/);
+    if (m) { artist = m[1]; title = m[2]; }
+    songs.push({ file: f, title, artist });
+  }
+  e.target.value = '';
+  draw();
+  if (cur < 0 && songs.length) load(0, true);
+};
+$('clear').onclick = () => { stop(); songs = []; cur = -1; draw(); };
+$('play').onclick = () => {
+  if (cur < 0) { if (songs.length) load(0, true); else $('pick').click(); return; }
+  playing = !playing;
+  send('P\t' + (playing ? 0 : 1));
+  boardPaused = !playing;
+  $('play').textContent = playing ? 'PAUSE' : 'PLAY';
+};
+$('next').onclick = () => next();
+$('prev').onclick = () => { if (elapsed() > 3 || cur <= 0) { pos = 0; send('F'); boardMs = 0; } else load(cur - 1, true); };
+$('shuffle').onclick = () => { shuffle = !shuffle; $('shuffle').textContent = 'SHUFFLE ' + (shuffle ? 'ON' : 'OFF'); };
+$('vol').oninput = () => { $('volv').textContent = $('vol').value; send('V\t' + $('vol').value); };
+$('bar').onpointerdown = e => {
+  if (!pcm) return;
+  const r = $('bar').getBoundingClientRect();
+  pos = Math.floor(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * pcm.length);
+  send('F'); boardMs = 0; boardAt = performance.now();
+  sendTrack();
+};
+SCENES.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.textContent = n;
+  b.onclick = () => send('S\t' + i);
+  $('scenes').append(b);
+});
+$('autoOn').onclick = () => send('A\t1');
+$('autoOff').onclick = () => send('A\t0');
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) state('the page is in the background: the phone may stop sending. Keep it open.', true); });
+connect();
+</script>
+</body>
+</html>

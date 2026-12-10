@@ -19,7 +19,9 @@ static void* bigAlloc(size_t n) { return malloc(n); }
 using namespace gfx;
 
 static const char* const NAMES[SC_COUNT] = {"NOW PLAYING", "WORD ART", "WATER", "LEAVES", "SWARM", "FIREWORKS", "EQUALIZER",
-                                            "PULSAR", "SYNTHWAVE", "TUNNEL", "GLOBE", "CASSETTE", "VINYL"};
+                                            "PULSAR", "SYNTHWAVE", "TUNNEL", "GLOBE", "CASSETTE", "VINYL", "FIRE", "RADAR",
+                                            "LIFE", "SPIROGRAPH", "KALEIDOSCOPE", "HOURGLASS", "CODE RAIN", "HYPERSPACE",
+                                            "HYPERCUBE", "PLINKO", "SCOPE"};
 const char* sceneName(int s) { return (s >= 0 && s < SC_COUNT) ? NAMES[s] : "?"; }
 
 static const float PI_F = 3.14159265f;
@@ -1430,6 +1432,812 @@ static void scVinyl(const AudioFrame& a, const Track& tr, float t, float dt) {
   (void)dt;
 }
 
+// ================================================================ 14 FIRE: the title burns from left to right with the song
+
+static uint8_t* fireB = nullptr;  // 200 x 150 heat (2 x 2 px cells)
+
+static void scFire(const AudioFrame& a, const Track& tr, float t, float dt) {
+  const int FW = 200, FH = 150;
+  if (!fireB) { fireB = (uint8_t*)bigAlloc(FW * FH); memset(fireB, 0, FW * FH); }
+  if (entered) memset(fireB, 0, FW * FH);
+  WA w;
+  w.scale = pickText(370, 96, 0.75f);
+  w.cy = 212;
+  w.roll = sinf(t * 0.7f) * 0.015f;
+  waMask(w);
+  // the letters' top edges feed the fire; what the song has reached burns hard, the rest smoulders at the front
+  const float edgeX = mbx0 + prog * (mbx1 - mbx0 + 1);
+  const int hot = (int)(170 + 85 * fminf(1, a.bass * 1.3f + a.beat * 0.6f));
+  for (int y = mby0; y <= mby1; y += 2)
+    for (int x = mbx0; x <= mbx1; x += 2) {
+      if (!mGet(x, y) || mGet(x, y - 3)) continue;
+      int h = x < edgeX ? hot : (x < edgeX + 14 ? hot - 40 : 0);
+      if (h > 0 && (rnd() & 3)) {
+        uint8_t& c = fireB[(y / 2) * FW + x / 2];
+        if (h > c) c = (uint8_t)(h > 255 ? 255 : h);
+      }
+    }
+  // up it goes (each cell takes its heat from the one below, a little to the side, a little cooler)
+  const int cool = 3 + (int)((1 - fminf(1, a.level * 1.5f)) * 3);
+  const int wind = (int)(sinf(t * 0.6f) * 1.2f);
+  for (int y = 1; y < FH; y++)
+    for (int x = 0; x < FW; x++) {
+      int src = fireB[y * FW + x];
+      int dx = x - (int)(rnd() % 3) + 1 + wind;
+      if (dx < 0) dx = 0;
+      if (dx >= FW) dx = FW - 1;
+      int v = src - (int)(rnd() % cool);
+      fireB[(y - 1) * FW + dx] = (uint8_t)(v < 0 ? 0 : v);
+    }
+  for (int y = 0; y < FH; y++)
+    for (int x = 0; x < FW; x++) {
+      float v = fireB[y * FW + x] / 255.0f;
+      if (v < 0.04f) continue;
+      int X = x * 2, Y = y * 2;
+      px(X, Y, dith(X, Y, v)); px(X + 1, Y, dith(X + 1, Y, v));
+      px(X, Y + 1, dith(X, Y + 1, v)); px(X + 1, Y + 1, dith(X + 1, Y + 1, v));
+    }
+  WAStyle s;
+  s.depth = 4; s.face = FACE_SOLID; s.ey = 1; s.ex = 0;
+  waDraw(s);
+  // burnt letters are charred; the burning edge glows
+  for (int y = mby0; y <= mby1; y++)
+    for (int x = mbx0; x < (int)edgeX && x <= mbx1; x++)
+      if (mGet(x, y)) px(x, y, (mGet(x - 1, y) && mGet(x + 1, y) && mGet(x, y - 1) && mGet(x, y + 1)) ? dith(x, y, 0.3f) : true);
+  for (int y = mby0 - 4; y <= mby1 + 4; y++) { px((int)edgeX, y, true); px((int)edgeX + 1, y, (y & 1)); }
+  solidMask(M);
+  // embers float up
+  for (int i = 0; i < 2 + (int)(a.bass * 6) + (onBeat ? 10 : 0); i++) {
+    float x = mbx0 + rndf() * fmaxf(1, edgeX - mbx0);
+    parts.add(PK_SPARK, x, mby0 - 2, rr(-20, 20), -rr(40, 110), rr(0.6f, 1.6f));
+  }
+  parts.step(dt, -40, wind * 15.0f);
+  parts.draw();
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(4, H - 10, tm, true);
+}
+
+// ================================================================ 15 RADAR: a sweep paints the title round the scope; the song comes in to land
+
+static uint8_t *radAng = nullptr, *radP = nullptr;  // 265 x 265: angle of each pixel (255 = outside), phosphor glow
+struct Blip { int16_t x, y; float life; };
+static Blip blips[24];
+static int nBlips = 0;
+
+static void scRadar(const AudioFrame& a, const Track& tr, float t, float dt) {
+  const int CX = 200, CY = 158, RR = 132, D = 2 * RR + 1;
+  static float sweep = 0;
+  if (!radAng) {
+    radAng = (uint8_t*)bigAlloc(D * D);
+    radP = (uint8_t*)bigAlloc(D * D);
+    for (int y = 0; y < D; y++)
+      for (int x = 0; x < D; x++) {
+        float dx = (float)(x - RR), dy = (float)(y - RR);
+        if (dx * dx + dy * dy > (float)RR * RR) { radAng[y * D + x] = 255; continue; }
+        float an = atan2f(dx, -dy);  // 0 = north, clockwise
+        if (an < 0) an += 2 * PI_F;
+        radAng[y * D + x] = (uint8_t)((int)(an / (2 * PI_F) * 255.0f) % 255);
+      }
+    memset(radP, 0, D * D);
+  }
+  if (entered) memset(radP, 0, D * D);
+  // what the sweep can find: the title round the scope, blips on the beat, the aircraft
+  clear(false);
+  const float s = fminf(0.2f, (2 * PI_F * 0.85f * 100) / (tbS.w + 1));
+  const float span = tbS.w * s / 100.0f;
+  for (int k = 0; k < tbS.n; k++) {
+    if (tbS.lcp[k] == ' ') continue;
+    float th = -span / 2 + (tbS.lx[k] + tbS.lw[k] * 0.5f) * s / 100.0f;
+    ftGlyphRot(FONT_BIG, tbS.lcp[k], CX + sinf(th) * 100, CY - cosf(th) * 100, th, s, true);
+  }
+  if (onBeat)
+    for (int i = 0; i < 1 + (int)(a.bass * 3) && nBlips < 24; i++) {
+      float an = rr(0, 2 * PI_F), r = rr(20, 125);
+      blips[nBlips++] = {(int16_t)(CX + sinf(an) * r), (int16_t)(CY - cosf(an) * r), 3.0f};
+    }
+  for (int i = 0; i < nBlips;) {
+    blips[i].life -= dt;
+    if (blips[i].life <= 0) { blips[i] = blips[--nBlips]; continue; }
+    fill(blips[i].x - 1, blips[i].y - 1, 3, 3, true);
+    i++;
+  }
+  const float bear = (thash % 360) * PI_F / 180;  // it comes in on one bearing and lands at the end of the song
+  const float rA = 6 + (RR - 10) * (1 - prog);
+  const int ax = CX + (int)(sinf(bear) * rA), ay = CY - (int)(cosf(bear) * rA);
+  fill(ax - 2, ay - 2, 5, 5, true);
+  memcpy(M, fb, sizeof M);
+  clear(false);
+  // the sweep: everything it passes lights up and then fades
+  const float a0 = sweep;
+  sweep += dt * (2 * PI_F / 3.2f) * (1 + a.beat * 0.4f);
+  if (sweep > 2 * PI_F) sweep -= 2 * PI_F;
+  const int s0 = (int)(a0 / (2 * PI_F) * 255), s1 = (int)(sweep / (2 * PI_F) * 255);
+  const int decay = (int)(256 * expf(-dt / 1.4f));
+  for (int y = 0; y < D; y++) {
+    const int Y = CY - RR + y;
+    if ((unsigned)Y >= (unsigned)H) continue;
+    for (int x = 0; x < D; x++) {
+      const int i = y * D + x;
+      const int an = radAng[i];
+      if (an == 255) continue;
+      const int X = CX - RR + x;
+      bool inSweep = s1 >= s0 ? (an > s0 && an <= s1) : (an > s0 || an <= s1);
+      int p = (radP[i] * decay) >> 8;
+      if (inSweep) p = mGet(X, Y) ? 255 : (p > 46 ? p : 46);
+      radP[i] = (uint8_t)p;
+      if (p > 4) px(X, Y, dith(X, Y, p / 255.0f));
+    }
+  }
+  // the scope's furniture
+  for (int r = 44; r <= RR; r += 44)
+    for (int k = 0; k < 180; k++) { float an = k * 2 * PI_F / 180; px(CX + (int)(sinf(an) * r), CY - (int)(cosf(an) * r), true); }
+  for (int k = 0; k < 36; k++) {
+    float an = k * 2 * PI_F / 36;
+    int l = k % 9 == 0 ? 10 : 4;
+    line(CX + (int)(sinf(an) * RR), CY - (int)(cosf(an) * RR), CX + (int)(sinf(an) * (RR - l)), CY - (int)(cosf(an) * (RR - l)), true);
+  }
+  for (int r = 0; r < RR; r += 3) { px(CX + r, CY, true); px(CX - r, CY, true); px(CX, CY + r, true); px(CX, CY - r, true); }
+  line(CX, CY, CX + (int)(sinf(sweep) * RR), CY - (int)(cosf(sweep) * RR), true);
+  line(CX + 1, CY, CX + 1 + (int)(sinf(sweep) * RR), CY - (int)(cosf(sweep) * RR), true);
+  textSmall(CX - 4, CY - RR - 10, "N", true);
+  // the aircraft's label (callsign from the title) and its height coming down with the song
+  char cs[16] = "";
+  int k2 = 0;
+  for (const char* p = shown; *p && k2 < 3; p++)
+    if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) cs[k2++] = (char)(*p & ~0x20);
+  while (k2 < 3) cs[k2++] = 'X';
+  snprintf(cs + 3, sizeof cs - 3, "%03u", (unsigned)(thash % 1000));
+  char fl[12];
+  snprintf(fl, sizeof fl, "FL%03d", (int)(350 * (1 - prog)));
+  int lx = ax + 8 > W - 56 ? ax - 60 : ax + 8;
+  textSmall(lx, ay - 10, cs, true);
+  textSmall(lx, ay, fl, true);
+  line(ax, ay, lx - 2, ay - 4, true);
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(4, H - 10, tm, true);
+  textSmall(4, 4, "RANGE 40NM", true);
+  textSmall(W - 60, H - 10, prog > 0.98f ? "LANDED" : "INBOUND", true);
+}
+
+// ================================================================ 16 LIFE: Conway's game of life, seeded with the title
+
+static const int LW = 100, LH = 75;
+static uint8_t *lifeA = nullptr, *lifeB = nullptr, *lifeAge = nullptr;
+static uint32_t lifeGen = 0;
+
+static void lifeSeed(bool edgesOnly) {
+  WA w;
+  w.scale = pickText(384, 160, 0.95f);
+  waMask(w);
+  for (int y = 0; y < LH; y++)
+    for (int x = 0; x < LW; x++) {
+      int X = x * 4 + 2, Y = y * 4 + 2;
+      bool in = mGet(X, Y);
+      if (edgesOnly) in = in && (!mGet(X - 4, Y) || !mGet(X + 4, Y) || !mGet(X, Y - 4) || !mGet(X, Y + 4));
+      if (in) lifeA[y * LW + x] = 1;
+    }
+}
+
+static void scLife(const AudioFrame& a, const Track& tr, float t, float dt) {
+  static float acc = 0;
+  static uint32_t lifeFor = 0;
+  if (!lifeA) {
+    lifeA = (uint8_t*)bigAlloc(LW * LH); lifeB = (uint8_t*)bigAlloc(LW * LH); lifeAge = (uint8_t*)bigAlloc(LW * LH);
+    memset(lifeA, 0, LW * LH); memset(lifeAge, 255, LW * LH);
+  }
+  if (entered || lifeFor != songNo) { memset(lifeA, 0, LW * LH); lifeSeed(false); lifeGen = 0; lifeFor = songNo; acc = 0; }
+  if (onBeat && beatCount % 8 == 0) lifeSeed(true);  // the title's outline comes back every 8 beats
+  acc += dt * (6 + a.level * 10) + (onBeat ? 1 : 0);
+  int steps = 0;
+  while (acc >= 1 && steps < 3) {
+    acc -= 1;
+    steps++;
+    for (int y = 0; y < LH; y++)
+      for (int x = 0; x < LW; x++) {
+        int n = 0;
+        for (int dy = -1; dy <= 1; dy++)
+          for (int dx = -1; dx <= 1; dx++)
+            if (dx || dy) n += lifeA[((y + dy + LH) % LH) * LW + (x + dx + LW) % LW];
+        uint8_t c = lifeA[y * LW + x];
+        uint8_t nc = (n == 3 || (c && n == 2)) ? 1 : 0;
+        lifeB[y * LW + x] = nc;
+        if (c && !nc) lifeAge[y * LW + x] = 0;
+        else if (!nc && lifeAge[y * LW + x] < 255) lifeAge[y * LW + x]++;
+      }
+    uint8_t* sw = lifeA; lifeA = lifeB; lifeB = sw;
+    lifeGen++;
+  }
+  // a faint ghost of the title under it all
+  for (int y = mby0; y <= mby1; y++)
+    for (int x = mbx0; x <= mbx1; x++)
+      if (mGet(x, y) && (!mGet(x - 1, y) || !mGet(x, y - 1)) && ((x * 3 + y) % 4) == 0) px(x, y, true);
+  int alive = 0;
+  for (int y = 0; y < LH; y++)
+    for (int x = 0; x < LW; x++) {
+      int i = y * LW + x;
+      if (lifeA[i]) { fill(x * 4, y * 4, 3, 3, true); alive++; }
+      else if (lifeAge[i] < 3) px(x * 4 + 1, y * 4 + 1, true);
+    }
+  if (alive < 40) lifeSeed(false);  // it died out: start again from the title
+  char s[40];
+  snprintf(s, sizeof s, " GEN %lu  CELLS %d ", (unsigned long)lifeGen, alive);
+  fill(2, 2, 8 * (int)strlen(s), 10, false);
+  textSmall(2, 3, s, true);
+  progLine(prog);
+  (void)t; (void)tr;
+}
+
+// ================================================================ 17 SPIRO: a spirograph that is finished when the song is
+
+static uint8_t* spBuf = nullptr;  // the curve so far (same layout as gfx::fb)
+static float spTh = 0, spPeriod = 1, spr = 0.3f, spd = 0.3f, spScale = 100;
+static uint32_t spFor = 0;
+
+static void spPoint(float th, float& x, float& y) {
+  const float Rr = 1 - spr;
+  x = 200 + (Rr * cosf(th) + spd * cosf(Rr / spr * th)) * spScale;
+  y = 150 + (Rr * sinf(th) - spd * sinf(Rr / spr * th)) * spScale;
+}
+
+static void scSpiro(const AudioFrame& a, const Track& tr, float t, float dt) {
+  if (!spBuf) spBuf = (uint8_t*)bigAlloc(H * STRIDE);
+  if (entered || spFor != songNo || spTh > prog * spPeriod + 0.5f) {
+    spFor = songNo;
+    static const int Q[] = {9, 11, 13, 15, 17, 19};
+    int q = Q[thash % 6], p = 2 + (int)((thash >> 5) % (q - 3));
+    int g = 1;
+    for (int i = 1; i <= p; i++) if (p % i == 0 && q % i == 0) g = i;
+    p /= g; q /= g;
+    spr = (float)p / q;
+    spd = spr * (0.55f + ((thash >> 9) % 60) / 100.0f);
+    spPeriod = 2 * PI_F * p;
+    spScale = 132 / (1 - spr + spd);
+    spTh = 0;
+    memset(spBuf, 0, H * STRIDE);
+  }
+  // draw on from where it was to where the song is (into its own picture)
+  memcpy(fb, spBuf, H * STRIDE);
+  const float target = prog * spPeriod;
+  int n = 0;
+  float px0, py0;
+  spPoint(spTh, px0, py0);
+  while (spTh < target && n < 3000) {
+    spTh += 0.012f;
+    float x, y;
+    spPoint(spTh, x, y);
+    line((int)px0, (int)py0, (int)x, (int)y, true);
+    if (a.level > 0.35f) line((int)px0 + 1, (int)py0, (int)x + 1, (int)y, true);
+    px0 = x; py0 = y;
+    n++;
+  }
+  memcpy(spBuf, fb, H * STRIDE);
+  // the gears: the big ring, the little wheel rolling in it, the pen
+  const float Rr = 1 - spr;
+  const float th = spTh;
+  for (int k = 0; k < 240; k += 2) { float an = k * 2 * PI_F / 240; px(200 + (int)(cosf(an) * spScale), 150 + (int)(sinf(an) * spScale), true); }
+  int wx = 200 + (int)(Rr * cosf(th) * spScale), wy = 150 + (int)(Rr * sinf(th) * spScale);
+  circle(wx, wy, (int)(spr * spScale), true);
+  float pxe, pye;
+  spPoint(th, pxe, pye);
+  line(wx, wy, (int)pxe, (int)pye, true);
+  fillCircle((int)pxe, (int)pye, 3 + (int)(a.beat * 2), true);
+  if (onBeat) for (int i = 0; i < 10; i++) parts.add(PK_SPARK, pxe, pye, rr(-90, 90), rr(-110, 30), 0.9f);
+  // the title in the middle
+  WA w;
+  w.scale = pickText(170, 70, 0.4f);
+  waMask(w);
+  WAStyle s;
+  s.depth = 3; s.face = FACE_SOLID;
+  waDraw(s);
+  solidMask(M);
+  parts.step(dt, 300, 0);
+  parts.draw();
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(4, H - 10, tm, true);
+  (void)t;
+}
+
+// ================================================================ 18 KALEIDO: the word art in a kaleidoscope that gains mirrors as the song goes
+
+static uint16_t *kAng = nullptr, *kRad = nullptr;  // 200 x 150 (half size): angle 0..1023, radius in px
+static uint8_t* kSrc = nullptr;
+
+static void scKaleido(const AudioFrame& a, const Track& tr, float t, float dt) {
+  const int KW = 200, KH = 150;
+  static float spin = 0;
+  if (!kAng) {
+    kAng = (uint16_t*)bigAlloc(KW * KH * 2); kRad = (uint16_t*)bigAlloc(KW * KH * 2); kSrc = (uint8_t*)bigAlloc(H * STRIDE);
+    for (int y = 0; y < KH; y++)
+      for (int x = 0; x < KW; x++) {
+        float dx = x * 2 + 1 - 200.0f, dy = y * 2 + 1 - 150.0f;
+        float an = atan2f(dy, dx);
+        if (an < 0) an += 2 * PI_F;
+        kAng[y * KW + x] = (uint16_t)((int)(an / (2 * PI_F) * 1024) & 1023);
+        kRad[y * KW + x] = (uint16_t)sqrtf(dx * dx + dy * dy);
+      }
+  }
+  spin += dt * (0.25f + a.bass * 0.8f);
+  // the picture it looks at: the word art (rocking), a ring of the spectrum, sparks
+  clear(false);
+  WA w;
+  w.scale = pickText(300, 130, 0.8f);
+  w.cx = 270; w.cy = 150;
+  w.yaw = sinf(t * 0.7f) * 0.35f; w.wave = 8 + a.bass * 14; w.waveK = 0.03f; w.wavePh = t * 2;
+  waMask(w);
+  WAStyle s;
+  s.depth = 5; s.face = FACE_GRADIENT;
+  waDraw(s);
+  for (int i = 0; i < AudioFrame::BANDS; i++) {
+    float an = i * 2 * PI_F / AudioFrame::BANDS;
+    float r0 = 30, r1 = 30 + a.band[i] * 60;
+    line(200 + (int)(cosf(an) * r0), 150 + (int)(sinf(an) * r0), 200 + (int)(cosf(an) * r1), 150 + (int)(sinf(an) * r1), true);
+  }
+  memcpy(kSrc, fb, H * STRIDE);
+  // fold every angle into one wedge (mirrored), look the pixel up there
+  const int N = 3 + (int)(prog * 9.99f);  // 3 mirrors at the start, 12 at the end
+  const int seg = 1024 / (2 * N);
+  const int rot = (int)(spin * 1024 / (2 * PI_F));
+  const float zoom = 1.0f / (1 + a.beat * 0.15f);
+  clear(false);
+  for (int y = 0; y < KH; y++)
+    for (int x = 0; x < KW; x++) {
+      int i = y * KW + x;
+      int an = (kAng[i] + rot) & 1023;
+      an %= 2 * seg;
+      if (an > seg) an = 2 * seg - an;
+      float r = kRad[i] * zoom;
+      int sx = 200 + (int)(SINT[(an + 256) & 1023] * r), sy = 150 + (int)(SINT[an & 1023] * r);
+      if ((unsigned)sx >= (unsigned)W || (unsigned)sy >= (unsigned)H) continue;
+      if (kSrc[sy * STRIDE + (sx >> 3)] & (0x80 >> (sx & 7))) fill(x * 2, y * 2, 2, 2, true);
+    }
+  char b[24];
+  snprintf(b, sizeof b, " x%d ", N);
+  fill(W - 8 * (int)strlen(b) - 2, 2, 8 * (int)strlen(b), 10, false);
+  textSmall(W - 8 * (int)strlen(b) - 2, 3, b, true);
+  progLine(prog);
+  (void)tr;
+}
+
+// ================================================================ 19 HOURGLASS: real falling sand; the song empties the top
+
+static const int HGW = 72, HGH = 130, HG_X = 236, HG_Y = 20;  // cells of 2 x 2 px
+static uint8_t* hg = nullptr;  // 0 empty, 1 sand, 2 glass (outside)
+static int hgTotal = 0;
+static uint32_t hgFor = 0;
+static float hgLast = 0;
+
+static float hgHalf(int row) {
+  float d = fabsf(row / (float)(HGH - 1) - 0.5f) * 2;  // 0 at the neck, 1 at the ends
+  return 1.6f + 31.0f * powf(1 - powf(1 - d, 2.2f), 0.8f);
+}
+
+static void scHourglass(const AudioFrame& a, const Track& tr, float t, float dt) {
+  const int neck = HGH / 2;
+  if (!hg) hg = (uint8_t*)bigAlloc(HGW * HGH);
+  if (entered || hgFor != songNo || prog < hgLast - 0.03f) {
+    hgFor = songNo;
+    hgTotal = 0;
+    for (int y = 0; y < HGH; y++)
+      for (int x = 0; x < HGW; x++) hg[y * HGW + x] = fabsf(x - HGW / 2 + 0.5f) > hgHalf(y) ? 2 : 0;
+    // the top bulb, filled from the neck up
+    for (int y = neck - 1; y >= 4 && hgTotal < 1700; y--)
+      for (int x = 0; x < HGW && hgTotal < 1700; x++)
+        if (!hg[y * HGW + x]) { hg[y * HGW + x] = 1; hgTotal++; }
+    // as much as the song has already let through
+    int already = (int)(prog * hgTotal);
+    for (int y = HGH - 2; y > neck && already > 0; y--)
+      for (int x = 0; x < HGW && already > 0; x++)
+        if (!hg[y * HGW + x]) { hg[y * HGW + x] = 1; already--; }
+    int remove = (int)(prog * hgTotal);
+    for (int y = 4; y < neck && remove > 0; y++)
+      for (int x = 0; x < HGW && remove > 0; x++)
+        if (hg[y * HGW + x] == 1) { hg[y * HGW + x] = 0; remove--; }
+  }
+  hgLast = prog;
+  int below = 0;
+  for (int y = neck + 1; y < HGH; y++)
+    for (int x = 0; x < HGW; x++) below += hg[y * HGW + x] == 1;
+  const int target = (int)(prog * hgTotal) + 2;
+  // shake on the beat
+  if (onBeat)
+    for (int k = 0; k < 20 + (int)(a.bass * 40); k++) {
+      int x = rnd() % HGW, y = 4 + rnd() % (neck - 4);
+      if (hg[y * HGW + x] == 1 && y > 2 && !hg[(y - 2) * HGW + x]) { hg[y * HGW + x] = 0; hg[(y - 2) * HGW + x] = 1; }
+    }
+  for (int pass = 0; pass < 2; pass++)
+    for (int y = HGH - 2; y >= 0; y--) {
+      bool ltr = ((y + pass) & 1) != 0;
+      for (int k = 0; k < HGW; k++) {
+        int x = ltr ? k : HGW - 1 - k;
+        int i = y * HGW + x;
+        if (hg[i] != 1) continue;
+        if (y == neck && below >= target) continue;  // the neck lets through only as much as the song says
+        int dn = i + HGW;
+        if (!hg[dn]) { hg[dn] = 1; hg[i] = 0; if (y == neck) below++; continue; }
+        int d1 = (rnd() & 1) ? -1 : 1;
+        if (x + d1 >= 0 && x + d1 < HGW && !hg[dn + d1]) { hg[dn + d1] = 1; hg[i] = 0; if (y == neck) below++; continue; }
+        if (x - d1 >= 0 && x - d1 < HGW && !hg[dn - d1]) { hg[dn - d1] = 1; hg[i] = 0; if (y == neck) below++; }
+      }
+    }
+  // glass, sand, frame
+  for (int y = 0; y < HGH; y++) {
+    float hw = hgHalf(y);
+    int xl = HG_X + (int)((HGW / 2 - hw) * 2) - 2, xr = HG_X + (int)((HGW / 2 + hw) * 2) + 1;
+    int Y = HG_Y + y * 2;
+    px(xl, Y, true); px(xl, Y + 1, true); px(xr, Y, true); px(xr, Y + 1, true);
+    px(xl - 1, Y, true); px(xr + 1, Y + 1, true);
+    for (int x = 0; x < HGW; x++)
+      if (hg[y * HGW + x] == 1) {
+        int X = HG_X + x * 2;
+        fill(X, Y, 2, 2, true);
+        if (((x * 7 + y * 13) % 5) == 0) px(X, Y, false);
+      }
+  }
+  fill(HG_X - 8, HG_Y - 8, HGW * 2 + 16, 6, true);
+  fill(HG_X - 8, HG_Y + HGH * 2 + 2, HGW * 2 + 16, 6, true);
+  for (int k = 0; k < 2; k++) {
+    int x = k ? HG_X + HGW * 2 + 4 : HG_X - 8;
+    fill(x, HG_Y - 2, 4, HGH * 2 + 4, true);
+  }
+  // the title on the left
+  WA w;
+  w.scale = pickText(215, 180, 0.62f);
+  w.cx = 112; w.cy = 128;
+  w.yaw = sinf(t * 0.4f) * 0.12f;
+  waMask(w);
+  WAStyle s;
+  s.depth = 5; s.face = FACE_GRADIENT;
+  waDraw(s);
+  if (tr.artist[0]) ftDrawFit(FONT_SMALL, 112, 236, 215, tr.artist, true, 0);
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(112 - 4 * (int)strlen(tm), H - 14, tm, true);
+}
+
+// ================================================================ 20 RAIN: falling code; where it runs over the title, the title stays
+
+static const int RCOLS = 50, RROWS = 37;
+static float rHead[RCOLS], rSpeed[RCOLS];
+static uint8_t rLen[RCOLS];
+static uint8_t* rGlyph = nullptr;  // RCOLS x RROWS
+static float* rShow = nullptr;     // how lit each title cell still is
+static uint8_t* rTitle = nullptr;  // 1 = a cell of the title
+static uint32_t rFor = 0;
+
+static void scRain(const AudioFrame& a, const Track& tr, float t, float dt) {
+  static const char CH[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%&*+=<>?:";
+  if (!rGlyph) {
+    rGlyph = (uint8_t*)bigAlloc(RCOLS * RROWS); rShow = (float*)bigAlloc(RCOLS * RROWS * sizeof(float)); rTitle = (uint8_t*)bigAlloc(RCOLS * RROWS);
+    for (int i = 0; i < RCOLS * RROWS; i++) rGlyph[i] = CH[rnd() % (sizeof CH - 1)];
+    for (int c = 0; c < RCOLS; c++) { rHead[c] = -rr(0, 40); rSpeed[c] = rr(8, 22); rLen[c] = (uint8_t)(6 + rnd() % 14); }
+  }
+  if (entered || rFor != songNo) {
+    rFor = songNo;
+    WA w;
+    w.scale = pickText(392, 190, 1.0f);
+    waMask(w);
+    for (int r = 0; r < RROWS; r++)
+      for (int c = 0; c < RCOLS; c++) {
+        int n = 0;
+        for (int y = 0; y < 8; y += 2) for (int x = 0; x < 8; x += 2) n += mGet(c * 8 + x, 2 + r * 8 + y);
+        rTitle[r * RCOLS + c] = n >= 7;
+        rShow[r * RCOLS + c] = 0;
+      }
+  }
+  const float rate = 1 + a.bass * 1.5f + (onBeat ? 0.5f : 0);
+  for (int c = 0; c < RCOLS; c++) {
+    rHead[c] += rSpeed[c] * rate * dt;
+    if (rHead[c] - rLen[c] > RROWS) { rHead[c] = -rr(0, 20); rSpeed[c] = rr(8, 22); rLen[c] = (uint8_t)(6 + rnd() % 14); }
+  }
+  if (onBeat) for (int k = 0; k < 4; k++) { int c = rnd() % RCOLS; if (rHead[c] < 0) rHead[c] = 0; }
+  for (int i = 0; i < 30; i++) rGlyph[rnd() % (RCOLS * RROWS)] = CH[rnd() % (sizeof CH - 1)];
+  const int locked = (int)(prog * RCOLS);  // the song locks the title in from the left
+  char g[2] = {0, 0};
+  for (int c = 0; c < RCOLS; c++) {
+    int head = (int)rHead[c];
+    for (int r = 0; r < RROWS; r++) {
+      int i = r * RCOLS + c, x = c * 8, y = 2 + r * 8;
+      int d = head - r;
+      bool inTrail = d >= 0 && d < rLen[c];
+      if (rTitle[i]) {
+        if (inTrail) rShow[i] = 1;
+        else rShow[i] = fmaxf(0, rShow[i] - dt / 7);
+        if (c < locked) rShow[i] = fmaxf(rShow[i], 0.85f);
+        if (rShow[i] > 0.05f) {  // a title cell: a block (solid when fresh, then thinning out)
+          if (rShow[i] > 0.5f) fill(x, y, 7, 7, true);
+          else for (int yy = y; yy < y + 7; yy++) for (int xx = x; xx < x + 7; xx++) px(xx, yy, dith(xx, yy, rShow[i] * 1.4f));
+          if (inTrail && d == 0) { g[0] = (char)rGlyph[i]; textSmall(x, y, g, false); }
+          continue;
+        }
+      }
+      if (!inTrail) continue;
+      g[0] = (char)rGlyph[i];
+      if (d == 0) { fill(x, y, 8, 8, true); textSmall(x, y, g, false); }
+      else {
+        textSmall(x, y, g, true);
+        if (d > rLen[c] / 2) dimRect(x, y, 8, 8, 0.45f);
+      }
+    }
+  }
+  progLine(prog);
+  (void)tr; (void)t;
+}
+
+// ================================================================ 21 HYPERSPACE: stars stream past, the title's letters fly at you, the destination grows
+
+struct Star { float x, y, z; };
+static Star stars[260];
+struct FlyLetter { uint32_t cp; float x, y, z; };
+static FlyLetter flyL[12];
+static int nFly = 0, flyNext = 0;
+
+static void scHyper(const AudioFrame& a, const Track& tr, float t, float dt) {
+  static bool init = false;
+  if (!init) { for (Star& s : stars) s = {rr(-1, 1), rr(-1, 1), rr(0.05f, 1)}; init = true; }
+  const float speed = 0.18f + a.level * 0.7f + a.beat * 1.2f;
+  // the destination: a planet in the middle that grows with the song (and has rings if the title says so)
+  const int pr = 4 + (int)(prog * 72);
+  for (int y = -pr; y <= pr; y++)
+    for (int x = -pr; x <= pr; x++) {
+      float d2 = (float)(x * x + y * y);
+      if (d2 > pr * pr) continue;
+      float z = sqrtf(pr * pr - d2) / pr;
+      float lam = clamp01((-x * 0.5f - y * 0.6f) / pr + z * 0.6f);
+      px(200 + x, 150 + y, dith(200 + x, 150 + y, 0.1f + lam * 0.85f));
+    }
+  if (thash & 1)
+    for (int k = 0; k < 200; k++) {
+      float an = k * 2 * PI_F / 200, rx = pr * 1.8f, ry = pr * 0.45f;
+      int x = 200 + (int)(cosf(an) * rx), y = 150 + (int)(sinf(an) * ry);
+      if (sinf(an) < 0 && (x - 200) * (x - 200) + (y - 150) * (y - 150) < pr * pr) continue;  // behind the planet
+      px(x, y, true);
+    }
+  // stars
+  for (Star& s : stars) {
+    float z0 = s.z;
+    s.z -= speed * dt;
+    if (s.z <= 0.04f) { s = {rr(-1, 1), rr(-1, 1), 1}; continue; }
+    int x0 = 200 + (int)(s.x / z0 * 110), y0 = 150 + (int)(s.y / z0 * 110);
+    int x1 = 200 + (int)(s.x / s.z * 110), y1 = 150 + (int)(s.y / s.z * 110);
+    line(x0, y0, x1, y1, true);
+    if (s.z < 0.25f) line(x0 + 1, y0, x1 + 1, y1, true);
+  }
+  // the next letter of the title on every beat
+  if (onBeat && tbS.n > 0 && nFly < 12) {
+    for (int tries = 0; tries < tbS.n; tries++) {
+      int k = (flyNext++) % tbS.n;
+      if (tbS.lcp[k] == ' ') continue;
+      float an = k * 2.4f;
+      flyL[nFly++] = {tbS.lcp[k], cosf(an) * 0.35f, sinf(an) * 0.28f, 1.0f};
+      break;
+    }
+  }
+  for (int i = 0; i < nFly;) {
+    FlyLetter& f = flyL[i];
+    f.z -= speed * 0.6f * dt;
+    if (f.z < 0.12f) { flyL[i] = flyL[--nFly]; continue; }
+    float sc = fminf(1.3f, 0.07f / f.z);
+    glyphOutlined(FONT_BIG, f.cp, 200 + f.x / f.z * 110, 150 + f.y / f.z * 110, 0, sc);
+    i++;
+  }
+  ftDrawFit(FONT_SMALL, 200, H - 40, 380, shown, true, 0);
+  progLine(prog);
+  (void)tr; (void)t;
+}
+
+// ================================================================ 22 HYPERCUBE: a tesseract turning round the word art; its edges are built by the song
+
+static void scHypercube(const AudioFrame& a, const Track& tr, float t, float dt) {
+  static float a1 = 0, a2 = 0, a3 = 0;
+  a1 += dt * (0.45f + a.bass * 1.5f + a.beat * 2.0f);
+  a2 += dt * 0.31f;
+  a3 += dt * 0.17f;
+  WA w;
+  w.scale = pickText(260, 100, 0.6f);
+  w.yaw = sinf(a2) * 0.5f; w.pitch = sinf(a3 * 1.3f) * 0.25f;
+  waMask(w);
+  WAStyle st;
+  st.depth = 6; st.face = FACE_GRADIENT; st.ex = -sinf(w.yaw) * 1.2f; st.ey = 0.8f;
+  waDraw(st);
+  float sx[16], sy[16], sz[16];
+  const float c1 = cosf(a1), s1 = sinf(a1), c2 = cosf(a2), s2 = sinf(a2), c3 = cosf(a3), s3 = sinf(a3);
+  const float scale = 74 * (1 + a.beat * 0.06f);
+  for (int v = 0; v < 16; v++) {
+    float x = (v & 1) ? 1 : -1, y = (v & 2) ? 1 : -1, z = (v & 4) ? 1 : -1, ww = (v & 8) ? 1 : -1;
+    float x1 = x * c1 - ww * s1, w1 = x * s1 + ww * c1;  // XW
+    float y1 = y * c2 - z * s2, z1 = y * s2 + z * c2;    // YZ
+    float x2 = x1 * c3 - y1 * s3, y2 = x1 * s3 + y1 * c3; // XY
+    float k4 = 2.6f / (2.6f - w1 * 0.8f);
+    float X = x2 * k4, Y = y2 * k4, Z = z1 * k4;
+    float k3 = 5.0f / (5.0f + Z);
+    sx[v] = 200 + X * scale * k3; sy[v] = 150 + Y * scale * k3; sz[v] = Z;
+  }
+  int e = 0;
+  const int solid = (int)ceilf(prog * 32);
+  for (int v = 0; v < 16; v++)
+    for (int b = 0; b < 4; b++) {
+      int u = v ^ (1 << b);
+      if (u < v) continue;
+      bool on = e < solid;
+      e++;
+      if (on) {
+        line((int)sx[v], (int)sy[v], (int)sx[u], (int)sy[u], true);
+        if (sz[v] + sz[u] < 0) line((int)sx[v] + 1, (int)sy[v], (int)sx[u] + 1, (int)sy[u], true);
+      } else {
+        int n = (int)(fmaxf(fabsf(sx[u] - sx[v]), fabsf(sy[u] - sy[v])) / 4);
+        for (int k = 0; k <= n; k++) {
+          float f = n ? (float)k / n : 0;
+          px((int)(sx[v] + (sx[u] - sx[v]) * f), (int)(sy[v] + (sy[u] - sy[v]) * f), true);
+        }
+      }
+    }
+  for (int v = 0; v < 16; v++) fillCircle((int)sx[v], (int)sy[v], 2 + (sz[v] < 0) + (int)(a.beat * 2), true);
+  if (onBeat)
+    for (int k = 0; k < 6; k++) {
+      int v = rnd() % 16;
+      float dx = sx[v] - 200, dy = sy[v] - 150, d = sqrtf(dx * dx + dy * dy) + 1;
+      parts.add(PK_SPARK, sx[v], sy[v], dx / d * rr(60, 150), dy / d * rr(60, 150) - 40, 1.4f);
+    }
+  solidMask(M);
+  parts.step(dt, 200, 0);
+  hitsToLetters(50);
+  parts.draw();
+  char s[24];
+  snprintf(s, sizeof s, "EDGES %d/32", solid > 32 ? 32 : solid);
+  textSmall(4, 4, s, true);
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(4, H - 10, tm, true);
+}
+
+// ================================================================ 23 PLINKO: balls bounce down through the title and pegs into bins that fill with the song
+
+struct Ball { float x, y, vx, vy; bool on; int8_t dir; };
+static Ball balls[160];
+static int binCount[20];
+static int released = 0, binTotal = 0;
+static uint32_t plFor = 0;
+
+static void scPlinko(const AudioFrame& a, const Track& tr, float t, float dt) {
+  const int BIN_TOP = 240, TOTAL = 420;
+  if (entered || plFor != songNo || released > prog * TOTAL + 60) {
+    plFor = songNo;
+    memset(balls, 0, sizeof balls);
+    memset(binCount, 0, sizeof binCount);
+    released = binTotal = 0;
+  }
+  // the title (the first row of pegs), then pegs, then the bins
+  WA w;
+  w.scale = pickText(380, 104, 0.75f);
+  w.cy = 76;
+  waMask(w);
+  WAStyle s;
+  s.depth = 4; s.face = FACE_SOLID;
+  waDraw(s);
+  for (int r = 0; r < 6; r++)
+    for (int c = 0; c < 21; c++) {
+      int x = 10 + c * 19 + (r & 1) * 9, y = 150 + r * 14;
+      if (x < W - 4) fill(x - 1, y - 1, 3, 3, true);
+    }
+  for (int b = 0; b <= 20; b++) fill(b * 20 - 1, BIN_TOP, 2, H - BIN_TOP, true);
+  int maxC = 1;
+  for (int b = 0; b < 20; b++) maxC = binCount[b] > maxC ? binCount[b] : maxC;
+  const float per = fminf(3.0f, 54.0f / maxC);
+  for (int b = 0; b < 20; b++) {
+    int h = (int)(binCount[b] * per);
+    for (int k = 0; k < h; k += 3)
+      for (int j = 0; j < 3; j++) fillCircle(b * 20 + 4 + j * 6, H - 3 - k, 1, true);
+  }
+  // let balls go: as many as the song says (a beat lets a few early)
+  int want = (int)(prog * TOTAL) + (onBeat ? 3 : 0);
+  for (int k = 0; k < 3 && released < want; k++)
+    for (Ball& b : balls)
+      if (!b.on) { b = {rr(30, 370), 2, rr(-25, 25), rr(0, 30), true, (int8_t)((rnd() & 1) ? 1 : -1)}; released++; break; }
+  for (Ball& b : balls) {
+    if (!b.on) continue;
+    b.vy += 420 * dt;
+    float nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+    if (solidAt((int)nx, (int)ny + 2) || solidAt((int)nx, (int)ny - 2) || solidAt((int)nx + 2, (int)ny) || solidAt((int)nx - 2, (int)ny)) {
+      bool hx = solidAt((int)nx + (b.vx > 0 ? 2 : -2), (int)b.y);
+      if (hx) b.vx = -b.vx * 0.6f;
+      else { b.vy = -fabsf(b.vy) * 0.4f; b.vx = b.dir * rr(50, 110); if (rndf() < 0.3f) b.dir = (int8_t)-b.dir; }
+      if (fabsf(b.vy) < 20 && !hx) b.vy = -30;  // never rests: it rolls off to its side
+    } else { b.x = nx; b.y = ny; }
+    if (b.x < 3) { b.x = 3; b.vx = fabsf(b.vx); }
+    if (b.x > W - 4) { b.x = W - 4; b.vx = -fabsf(b.vx); }
+    int bin = (int)(b.x / 20);
+    if (bin > 19) bin = 19;
+    if (b.y > BIN_TOP && b.y > H - 4 - binCount[bin] * per) { binCount[bin]++; binTotal++; b.on = false; continue; }
+    fillCircle((int)b.x, (int)b.y, 2, true);
+  }
+  char s2[32];
+  snprintf(s2, sizeof s2, "%d / %d", binTotal, TOTAL);
+  textSmall(W - 8 * (int)strlen(s2) - 4, 132, s2, true);
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(4, 132, tm, true);
+  (void)t;
+}
+
+// ================================================================ 24 SCOPE: a vector oscilloscope writes the title and draws the sound (with afterglow)
+
+static uint8_t* scP = nullptr;   // W x H afterglow
+static int16_t* scOut = nullptr; // the title's outline points, in drawing order
+static int nOut = 0, outPos = 0;
+static uint32_t scFor = 0;
+
+static inline void glow(int x, int y, int v) {
+  if ((unsigned)x >= (unsigned)W || (unsigned)y >= (unsigned)H) return;
+  int p = scP[y * W + x] + v;
+  scP[y * W + x] = (uint8_t)(p > 255 ? 255 : p);
+}
+static void glowLine(int x0, int y0, int x1, int y1, int v) {
+  int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+  for (int n = 0; n < 900; n++) {
+    glow(x0, y0, v);
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+
+static void scScope(const AudioFrame& a, const Track& tr, float t, float dt) {
+  if (!scP) { scP = (uint8_t*)bigAlloc(W * H); memset(scP, 0, W * H); scOut = (int16_t*)bigAlloc(4000 * 2 * sizeof(int16_t)); }
+  if (entered || scFor != songNo) {
+    scFor = songNo;
+    WA w;
+    w.scale = pickText(330, 110, 0.7f);
+    w.cy = 92;
+    waMask(w);
+    nOut = 0;
+    for (int x = mbx0; x <= mbx1 && nOut < 4000; x++)  // column by column: the beam writes left to right
+      for (int y = mby0; y <= mby1 && nOut < 4000; y++)
+        if (mGet(x, y) && (!mGet(x - 1, y) || !mGet(x + 1, y) || !mGet(x, y - 1) || !mGet(x, y + 1))) {
+          scOut[nOut * 2] = (int16_t)x; scOut[nOut * 2 + 1] = (int16_t)y; nOut++;
+        }
+    outPos = 0;
+  }
+  // fade
+  const int k = (int)(256 * expf(-dt / 0.35f));
+  for (int i = 0; i < W * H; i++) scP[i] = (uint8_t)((scP[i] * k) >> 8);
+  // the beam writes the title, a stretch at a time
+  for (int n = 0; n < 700 && nOut; n++) {
+    int i = outPos++ % nOut;
+    int jx = (int)(a.wave[(i * 7) % AudioFrame::WAVE] * 3);
+    glow(scOut[i * 2] + jx, scOut[i * 2 + 1], 200);
+  }
+  // the sound against itself a moment later: a Lissajous figure
+  const float g = 1.0f;
+  int px0 = 0, py0 = 0;
+  for (int i = 0; i < AudioFrame::WAVE - 40; i += 2) {
+    int x = 200 + (int)(a.wave[i] * 120 * g), y = 210 - (int)(a.wave[i + 37] * 70 * g);
+    if (i) glowLine(px0, py0, x, y, 70);
+    px0 = x; py0 = y;
+  }
+  // to the screen
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      int v = scP[y * W + x];
+      if ((v >> 2) > bayer(x, y)) px(x, y, true);
+    }
+  // graticule and bezel
+  for (int gx = 0; gx <= 10; gx++) for (int y = 20; y <= 280; y += 4) px(20 + gx * 36, y, true);
+  for (int gy = 0; gy <= 8; gy++) for (int x = 20; x <= 380; x += 4) px(x, 20 + gy * 32 + (gy == 8 ? 0 : 0), true);
+  rect(16, 16, 368, 268, true);
+  rect(14, 14, 372, 272, true);
+  int cx = 20 + (int)(prog * 360);
+  for (int y = 20; y <= 280; y += 2) px(cx, y, true);
+  char tm[32];
+  timeText(tm, sizeof tm, tr);
+  textSmall(22, 287, "CH1 0.5V/DIV  XY", true);
+  textSmall(W - 22 - 8 * (int)strlen(tm), 287, tm, true);
+  (void)t;
+}
+
 // ================================================================ drawing a frame
 
 void sceneDraw(int scene, const AudioFrame& a0, const Track& tr, float t, float dt) {
@@ -1483,7 +2291,18 @@ void sceneDraw(int scene, const AudioFrame& a0, const Track& tr, float t, float 
     case SC_TUNNEL: scTunnel(a, t, dt); break;
     case SC_GLOBE: scGlobe(a, tr, t, dt); break;
     case SC_CASSETTE: scCassette(a, tr, t, dt); break;
-    default: scVinyl(a, tr, t, dt); break;
+    case SC_VINYL: scVinyl(a, tr, t, dt); break;
+    case SC_FIRE: scFire(a, tr, t, dt); break;
+    case SC_RADAR: scRadar(a, tr, t, dt); break;
+    case SC_LIFE: scLife(a, tr, t, dt); break;
+    case SC_SPIRO: scSpiro(a, tr, t, dt); break;
+    case SC_KALEIDO: scKaleido(a, tr, t, dt); break;
+    case SC_HOURGLASS: scHourglass(a, tr, t, dt); break;
+    case SC_RAIN: scRain(a, tr, t, dt); break;
+    case SC_HYPER: scHyper(a, tr, t, dt); break;
+    case SC_HYPERCUBE: scHypercube(a, tr, t, dt); break;
+    case SC_PLINKO: scPlinko(a, tr, t, dt); break;
+    default: scScope(a, tr, t, dt); break;
   }
   solidMask(nullptr);
   entered = false;

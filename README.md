@@ -241,7 +241,7 @@ public/                 the website
   rlcd/                 RLCD.EXE (error.blue/rlcd): Chrome/Edge flasher for the Waveshare ESP32-S3-RLCD-4.2 (4.2" reflective
                         screen, 400x300). BACKUP (all 16 MB, MD5-checked) / RESTORE, a program list (programs.json, one folder per
                         program in programs/: CLOCK.EXE (esp32/RlcdClock), VISUAL.EXE (esp32/RlcdVisual), MUSIC.EXE
-                        (esp32/RlcdMusic: the iPhone's song over Bluetooth as word art, 13 scenes), RADIO.EXE (esp32/RlcdRadio: live
+                        (esp32/RlcdMusic: the iPhone's song over Bluetooth as word art, 24 scenes, songs from the phone over WiFi on its speaker), RADIO.EXE (esp32/RlcdRadio: live
                         air traffic control from LiveATC through the speaker), HOMEFRONT.EXE
                         (esp32/HomeFront with HF_RLCD: the board as a Home Front screen), VOYAGE.EXE (esp32/RlcdVoyage:
                         Leviathan Voyage's map and ship, see "Voyage link"), Waveshare's FACTORY.BIN;

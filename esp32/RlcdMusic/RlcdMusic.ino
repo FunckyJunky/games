@@ -6,10 +6,13 @@
 //          Then any app's song (title, artist, album, length, where it is) comes to the board, and BOOT is play/pause.
 // Sound:   the board's two microphones, as in VISUAL.EXE (analysis.cpp): bands, levels and beats move the pictures.
 // Scenes:  scenes.cpp, 13 of them; the title is high-resolution word art that the particles bump into.
+// Speaker: songs from the phone over WiFi (stream.cpp): the board serves a player page at http://<its IP>/
+//          (http://rlcd-music.local/); pick songs there and they play here, the pictures follow them.
 // Buttons: KEY click = next scene, KEY hold = AUTO (a new scene every 30 s and with every new song),
-//          BOOT click = play / pause on the phone, BOOT hold = next song.
-// USB:     115200 baud, one command per line: HELLO, SCENE <1-13>, NEXT, AUTO 0|1, PAPER 0|1, HUD 0|1, GAIN <0-37>,
-//          PLAY, PAUSE, TOGGLE, SKIP, BACK, FORGET, TRACK <title>|<artist>|<seconds> (without a phone), INFO.
+//          BOOT click = play / pause (the player page's song, or the phone's), BOOT hold = next song.
+// USB:     115200 baud, one command per line: HELLO, SCENE <1-24>, NEXT, AUTO 0|1, PAPER 0|1, HUD 0|1, GAIN <0-37>,
+//          PLAY, PAUSE, TOGGLE, SKIP, BACK, FORGET, TRACK <title>|<artist>|<seconds> (without a phone), INFO,
+//          SCAN (WiFi networks), WIFI <name><TAB><password> / WIFI OFF, VOL <0-100> (the speaker).
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
 //        Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS). Library: NimBLE-Arduino 2.x.
@@ -20,10 +23,14 @@
 #include "analysis.h"
 #include "scenes.h"
 #include "ams.h"
+#include "stream.h"
+#include "wifi.h"
+#include "qrcode.h"
+#include <WiFi.h>
 #include "src/ExternLib/codec_board/codec_board.h"
 #include "src/ExternLib/codec_board/codec_init.h"
 
-#define MUSIC_VERSION "1.1"
+#define MUSIC_VERSION "1.2"
 
 static const int PIN_BOOT = 0, PIN_KEY = 18;
 static const int SAMPLE_RATE = 16000;
@@ -54,9 +61,9 @@ static void soundTask(void*) {
   for (;;) {
     if (esp_codec_dev_read(rec, buf, sizeof buf) == ESP_CODEC_DEV_OK) {
       lastSound = millis();
-      if (analyzer.push(buf, 256)) {
+      if (!stream::active()) {  // (while the phone plays through the speaker, the pictures follow that instead)
         xSemaphoreTake(lock, portMAX_DELAY);
-        shared = analyzer.f;
+        if (analyzer.push(buf, 256)) shared = analyzer.f;
         xSemaphoreGive(lock);
       }
     } else {
@@ -82,8 +89,8 @@ static bool soundBegin() {
   fs.bits_per_sample = 16;
   if (play) {
     esp_codec_dev_open(play, &fs);
-    esp_codec_dev_set_out_vol(play, 0);
-    esp_codec_dev_set_out_mute(play, true);
+    esp_codec_dev_set_out_vol(play, 100);  // (the volume is set in software, as RADIO.EXE / VOYAGE.EXE do)
+    esp_codec_dev_set_out_mute(play, false);
   }
   if (esp_codec_dev_open(rec, &fs) != ESP_CODEC_DEV_OK) return false;
   esp_codec_dev_set_in_gain(rec, gainDb);
@@ -108,7 +115,15 @@ static void setAuto(bool on) {
   hudUntil = millis() + HUD_MS;
 }
 
+// what the speaker plays from the phone goes to the pictures too
+static void feedStream(const int16_t* lr, int frames) {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  if (analyzer.push(lr, frames)) shared = analyzer.f;
+  xSemaphoreGive(lock);
+}
+
 static void currentTrack(Track& tr) {
+  if (stream::track(tr)) return;  // a song from the player page comes first
   ams::snapshot(tr);
   if (manualOn && tr.link != 2) {
     uint8_t link = tr.link;
@@ -126,6 +141,8 @@ static void currentTrack(Track& tr) {
 static void say(bool ok) { Serial.println(ok ? "OK" : "ERR NO PHONE"); }
 
 static void handleLine(String s) {
+  String raw = s;  // (WIFI keeps its password exactly as sent)
+  while (raw.length() && raw[0] == ' ') raw.remove(0, 1);
   s.trim();
   if (!s.length()) return;
   int sp = s.indexOf(' ');
@@ -168,6 +185,21 @@ static void handleLine(String s) {
   else if (c == "FORGET") {
     ams::forget();
     Serial.println("OK FORGET");
+  } else if (c == "SCAN") {
+    wifi::scan();
+  } else if (c == "WIFI") {  // WIFI <name><TAB><password>  /  WIFI OFF
+    if (arg == "OFF") { wifi::forget(); Serial.println("WIFI: off (forgotten)"); return; }
+    String a2 = raw.substring(raw.indexOf(' ') + 1);
+    int tab = a2.indexOf('\t');
+    String n = tab < 0 ? a2 : a2.substring(0, tab), p = tab < 0 ? String() : a2.substring(tab + 1);
+    n.trim();
+    if (!n.length()) { Serial.println("WIFI: ERR no name"); return; }
+    Serial.printf("WIFI: saved, joining %s\n", n.c_str());
+    wifi::set(n, p);
+  } else if (c == "VOL") {
+    stream::setVol(arg.toInt());
+    prefs.putInt("vol", stream::vol());
+    Serial.printf("OK VOL %d\n", stream::vol());
   } else if (c == "TRACK") {  // TRACK title|artist|seconds ; TRACK alone = stop
     if (!arg.length()) { manualOn = false; Serial.println("OK TRACK"); return; }
     Track t;
@@ -183,6 +215,10 @@ static void handleLine(String s) {
     manualAt = millis();
     Serial.println("OK TRACK");
   } else if (c == "INFO") {
+    wifi::info();
+    Serial.printf("SPEAKER vol=%d page=%d playing=%d paused=%d heap=%u internal=%u\n", stream::vol(), stream::connected() ? 1 : 0,
+                  stream::active() ? 1 : 0, stream::paused() ? 1 : 0, (unsigned)ESP.getFreeHeap(),
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     xSemaphoreTake(lock, portMAX_DELAY);
     AudioFrame a = shared;
     xSemaphoreGive(lock);
@@ -231,7 +267,7 @@ static void pollButtons() {
     case 2: setAuto(!autoOn); break;
   }
   switch (pollButton(bootBtn)) {
-    case 1: ams::command(ams::TOGGLE); hudUntil = millis() + HUD_MS; break;
+    case 1: if (stream::connected()) stream::togglePause(); else ams::command(ams::TOGGLE); hudUntil = millis() + HUD_MS; break;
     case 2: ams::command(ams::NEXT); hudUntil = millis() + HUD_MS; break;
   }
 }
@@ -271,10 +307,57 @@ void setup() {
 
   rlcd::begin(20000000);
   micOk = soundBegin();
+  stream::begin(play, feedStream);
+  stream::setVol(prefs.getInt("vol", 70));
   ams::begin("RLCD MUSIC");
+  wifi::begin(prefs);
   bootScreen(micOk);
   setScene(scene, false);
   Serial.println("RLCD-MUSIC " MUSIC_VERSION " READY");
+}
+
+// ---------------------------------------------------------------- "play from your phone": the address and a QR code
+
+static uint8_t qrMod[57 * 57];
+static int qrN = 0;
+static String qrFor;
+
+static void qrTake(esp_qrcode_handle_t q) {
+  int n = esp_qrcode_get_size(q);
+  if (n > 57) n = 57;
+  qrN = n;
+  for (int y = 0; y < n; y++)
+    for (int x = 0; x < n; x++) qrMod[y * 57 + x] = esp_qrcode_get_module(q, x, y) ? 1 : 0;
+}
+
+static void playerPanel() {
+  String url = "http://" + wifi::ip() + "/";
+  if (url != qrFor) {
+    qrFor = url;
+    qrN = 0;
+    esp_qrcode_config_t c = {};
+    c.display_func = qrTake;
+    c.max_qrcode_version = 6;
+    c.qrcode_ecc_level = ESP_QRCODE_ECC_LOW;
+    esp_qrcode_generate(&c, url.c_str());
+  }
+  gfx::fill(0, 176, gfx::W, gfx::H - 176, false);
+  if (qrN) {  // dark modules on a light square (in PAPER the screen flips, so flip them back)
+    const int m = qrN <= 25 ? 4 : 3, size = (qrN + 2) * m, x0 = 6, y0 = gfx::H - 4 - size;
+    gfx::fill(x0, y0, size, size, !paper);
+    for (int y = 0; y < qrN; y++)
+      for (int x = 0; x < qrN; x++)
+        if (qrMod[y * 57 + x]) gfx::fill(x0 + (x + 1) * m, y0 + (y + 1) * m, m, m, paper);
+  }
+  const int tx = 128;
+  gfx::textPx(tx, 184, "PLAY SONGS FROM YOUR PHONE");
+  gfx::textPx(tx, 202, "ON THIS SPEAKER:");
+  String l1 = "1. PHONE ON WIFI " + WiFi.SSID();
+  if (l1.length() > 33) l1 = l1.substring(0, 33);
+  gfx::textSmall(tx, 226, l1.c_str(), true);
+  gfx::textSmall(tx, 240, "2. SCAN THE CODE OR OPEN", true);
+  gfx::textPx(tx, 254, url.c_str());
+  gfx::textSmall(tx, 276, "   OR rlcd-music.local", true);
 }
 
 void loop() {
@@ -286,6 +369,15 @@ void loop() {
 
   pollSerial();
   pollButtons();
+  wifi::loop();
+  if (wifi::online()) stream::serve();
+  {  // the player page can pick the pictures too
+    int s2 = stream::takeScene();
+    if (s2 >= 0 && s2 < SC_COUNT) setScene(s2);
+    int a2 = stream::takeAuto();
+    if (a2 >= 0) setAuto(a2 != 0);
+    stream::tell(scene, autoOn, sceneName(scene));
+  }
 
   uint32_t nowUs = micros();
   float dt = (nowUs - lastUs) / 1e6f;
@@ -307,8 +399,10 @@ void loop() {
   }
   if (autoOn && millis() - sceneAt > AUTO_EVERY_MS) setScene(scene + 1, false);
 
+  if (stream::active()) a.live = true;
   sceneDraw(scene, a, tr, t, dt);
   if (scene != SC_NOW) toastDraw(tr, (millis() - songAt) / 1000.0f);
+  else if (wifi::online() && !stream::connected() && (!tr.title[0] || !tr.playing)) playerPanel();
   if (hudPinned || (int32_t)(hudUntil - millis()) > 0 || !micOk) {
     HudInfo h;
     h.scene = scene; h.autoOn = autoOn; h.micOk = micOk; h.level = a.level; h.link = tr.link;
