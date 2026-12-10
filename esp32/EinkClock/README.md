@@ -1,6 +1,6 @@
 # EINK-CLOCK (CLOCK.EXE)
 
-A clock with 28 faces for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
+A clock with 34 faces for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
 black-and-white e-paper, a dial, MENU and EXIT buttons, USB-C through a CH340K).
 
 **Putting it on:** Chrome or Edge on a computer, **error.blue/eink**: BACK UP THE BOARD once (Elecrow's demo, 8 MB),
@@ -14,6 +14,17 @@ then FLASH CLOCK.EXE. The page sets the time from the computer right after, and 
 23 WEATHER (now: temperature, sky, feels like, wind, today's max/min) · 24 FORECAST (today, tomorrow, the day after) ·
 25 DAY GRAPH (the next 24 hours: temperature line over rain-chance bars) · 26 WEATHER DIAL (an analog clock with the
 next 12 hours' weather at their hours) · 27 DOS WEATHER · 28 BIG + WEATHER
+
+Art faces, only the time and the coming hours' weather (no date, no battery):
+29 SKYLINE (each building an hour, as tall as it will be warm; lit windows at night, clouds and rain on the roofs) ·
+30 HORIZON (the next 24 hours as hills, warm is high; sky with clouds, rain, snow, fog, stars, sun or moon above each hour;
+the time cut into the land) · 31 ENSO (a brush circle that starts at the hour hand and runs 11 hours on, thick where
+it's warm, drying out at the end; each hour's weather beside it; the weather word and the temperature as a seal) ·
+32 WEATHER TYPE (each digit filled with the weather of its 3 hours: sunburst, starry night, cloud scallops, fog dashes,
+rain lines, snow flakes, zigzag thunder; the temperature under it) · 33 TOPO (a contour map whose mountain is the warm
+part of the day; rain fills the valleys, snow on the tops; summit and hollow with the warmest and coldest temperature,
+a compass with the wind) · 34 HALFTONE (dots as big as it will be warm, hour by hour; rain rises as strokes up to the
+rain chance, snow as crosses, clouds as rings; hollow time on top)
 
 Day and month names, WORDS and LETTER GRID come in English, Nederlands and Deutsch. 12/24 hour, paper (black on white) or
 ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every day.

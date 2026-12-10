@@ -167,7 +167,7 @@
     <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
     <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">TIME + WEATHER NOW</button></div>
 
-    <h3>PLACE <span class="dim">(the weather faces 23-28, and sunrise on 24 HOUR)</span></h3>
+    <h3>PLACE <span class="dim">(the weather faces 23-34, and sunrise on 24 HOUR)</span></h3>
     <label class="dim" for="place">NAME ON THE SCREEN</label>
     <input type="text" id="place" maxlength="24" value="BRÜCK/LEHNIN" autocomplete="off" spellcheck="false">
     <div class="grid2">
@@ -239,7 +239,8 @@ const VIDS = FILTERS.map(f => f.usbVendorId);
 const BAUD = 460800;   // the CH340 is happy with this; 921600 sometimes isn't
 const FACES = ['BIG', 'ERROR-DOS', 'CLASSIC', 'ANALOG', 'BAUHAUS', 'FLIP', 'SEGMENT', 'DOT MATRIX', 'NIXIE', 'WORDS', 'LETTER GRID',
   'BINARY', 'ROMAN', 'SERIF', 'POSTER', 'CALENDAR', 'PROGRESS', 'RINGS', '24 HOUR', 'WORLD', 'GEEK', 'DOTS',
-  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER', 'BIG + WEATHER'];
+  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER', 'BIG + WEATHER',
+  'SKYLINE', 'HORIZON', 'ENSO', 'WEATHER TYPE', 'TOPO', 'HALFTONE'];
 let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
 const listeners = new Set();
 

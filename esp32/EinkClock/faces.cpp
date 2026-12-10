@@ -16,6 +16,7 @@ static const char* const STYLE_NAMES[NSTYLES] = {
   "BIG", "ERROR-DOS", "CLASSIC", "ANALOG", "BAUHAUS", "FLIP", "SEGMENT", "DOT MATRIX", "NIXIE", "WORDS",
   "LETTER GRID", "BINARY", "ROMAN", "SERIF", "POSTER", "CALENDAR", "PROGRESS", "RINGS", "24 HOUR", "WORLD",
   "GEEK", "DOTS", "WEATHER", "FORECAST", "DAY GRAPH", "WEATHER DIAL", "DOS WEATHER", "BIG + WEATHER",
+  "SKYLINE", "HORIZON", "ENSO", "WEATHER TYPE", "TOPO", "HALFTONE",
 };
 const char* styleName(int s) { return s >= 0 && s < NSTYLES ? STYLE_NAMES[s] : "?"; }
 
@@ -1629,6 +1630,549 @@ static void faceWxBig(const ClockView& v) {
   text(F_S6, e + 6, 117, buf);
 }
 
+// ---------------------------------------------------------------- art: only the time and the forecast
+
+enum { WT_CLEAR, WT_PARTLY, WT_CLOUDY, WT_FOG, WT_DRIZZLE, WT_RAIN, WT_SNOW, WT_THUNDER };
+static int wtype(int code) {
+  const int k = wxIndex(code);
+  if (k == 0) return WT_CLEAR;
+  if (k <= 2) return WT_PARTLY;
+  if (k == 3) return WT_CLOUDY;
+  if (k == 4) return WT_FOG;
+  if (k == 5 || k == 6) return WT_DRIZZLE;
+  if ((k >= 11 && k <= 14) || k == 17) return WT_SNOW;
+  if (k >= 18) return WT_THUNDER;
+  return WT_RAIN;
+}
+// how much a type "counts" when a few hours are summed up in one
+static int wtWeight(int t) {
+  static const int Wt[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+  return Wt[t];
+}
+static bool wtWet(int t) { return t == WT_DRIZZLE || t == WT_RAIN || t == WT_THUNDER || t == WT_SNOW; }
+
+// fixed pseudo-random numbers (the same every minute: no needless e-paper changes)
+static uint32_t hsh(int x, int y, int s) {
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)s * 2246822519u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return h ^ (h >> 16);
+}
+static float rnd(int x, int y, int s) { return (hsh(x, y, s) & 0xFFFF) / 65535.0f; }
+
+static int artN(const WeatherView& w) { return w.nHours < 24 ? w.nHours : 24; }
+static float tempAt(const WeatherView& w, float i) {  // tenths of a degree, i hours from now (between the hours: in between)
+  const int n = artN(w);
+  if (i <= 0) return (float)w.hTemp10[0];
+  if (i >= n - 1) return (float)w.hTemp10[n - 1];
+  const int a = (int)i;
+  const float f = i - a;
+  return w.hTemp10[a] * (1 - f) + w.hTemp10[a + 1] * f;
+}
+static float popAt(const WeatherView& w, float i) {
+  const int n = artN(w);
+  if (i <= 0) return (float)w.hPop[0];
+  if (i >= n - 1) return (float)w.hPop[n - 1];
+  const int a = (int)i;
+  const float f = i - a;
+  return w.hPop[a] * (1 - f) + w.hPop[a + 1] * f;
+}
+static void tempRange(const WeatherView& w, int n, int& lo, int& hi, int& ilo, int& ihi) {
+  lo = 32767; hi = -32767; ilo = ihi = 0;
+  for (int i = 0; i < n; i++) {
+    if (w.hTemp10[i] < lo) { lo = w.hTemp10[i]; ilo = i; }
+    if (w.hTemp10[i] > hi) { hi = w.hTemp10[i]; ihi = i; }
+  }
+  if (hi - lo < 20) { const int m = (hi + lo) / 2; lo = m - 10; hi = m + 10; }  // a flat day still has some shape
+}
+static float norm(float t10, int lo, int hi) { return (t10 - lo) / (float)(hi - lo); }
+
+static void artTime(const ClockView& v, char* b, int n) {
+  if (v.h12) snprintf(b, n, "%d:%02d", hourShown(v), v.min);
+  else snprintf(b, n, "%02d:%02d", v.hour, v.min);
+}
+static void artFallback(const ClockView& v) {
+  char t[8];
+  artTime(v, t, sizeof t);
+  textC(F_HUGE, W / 2, H - 14, t);
+  textC(F_S6, W / 2, H - 3, LABELS[L(v)][L_NOWX]);
+}
+static void star(int x, int y, int r) {
+  hline(x - r, y, 2 * r + 1, BLACK);
+  vline(x, y - r, 2 * r + 1, BLACK);
+}
+// runs of hours that have clouds: one cloud every few hours, a sun or a moon over the first clear stretch
+static void skyRuns(const WeatherView& w, int n, float (*X)(int, int), int y, float size, bool sunToo) {
+  bool sunDone = false, moonDone = false;
+  for (int i = 0; i < n; i++) {
+    const int t = wtype(w.hCode[i]);
+    const float x = X(i, n);
+    if (t != WT_CLEAR && t != WT_FOG && i % 3 == 0)
+      cloud(x, y + (i % 2) * 5, size * (t == WT_PARTLY ? 0.75f : 1.0f), (t >= WT_RAIN || t == WT_DRIZZLE) ? 1 : 0);
+    if (sunToo && (t == WT_CLEAR || t == WT_PARTLY)) {
+      if (w.hDay[i] && !sunDone && i + 1 < n) { sun(x + 6, y - 2, size * 1.05f); sunDone = true; }
+      if (!w.hDay[i] && !moonDone && i + 1 < n) { moon(x + 6, y - 3, size * 0.9f); moonDone = true; }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 29 SKYLINE: every building an hour, as tall as it's warm
+
+static float skyX(int i, int n) { const int bw = W / n; return (W - bw * n) / 2 + i * bw + bw / 2.0f; }
+
+static void faceSkyline(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  if (!w.valid || w.nHours < 4) { artFallback(v); return; }
+  const int n = artN(w), bw = W / n, x0 = (W - bw * n) / 2;
+  int lo, hi, ilo, ihi;
+  tempRange(w, n, lo, hi, ilo, ihi);
+  int tops[24];
+  for (int i = 0; i < n; i++) tops[i] = H - (20 + (int)(norm(w.hTemp10[i], lo, hi) * 33));
+  // stars over the clear night hours
+  for (int i = 0; i < n; i++) {
+    const int t = wtype(w.hCode[i]), x = x0 + i * bw;
+    if ((t == WT_CLEAR || t == WT_PARTLY) && !w.hDay[i])
+      for (int k = 0; k < 3; k++) {
+        const int sx = x + (int)(rnd(i, k, 1) * bw), sy = 3 + (int)(rnd(i, k, 2) * (tops[i] - 10));
+        if (k == 0) star(sx, sy, 1); else px(sx, sy, BLACK);
+      }
+  }
+  // the time, high in the sky
+  char t[8];
+  artTime(v, t, sizeof t);
+  textHalo(F_SKY, (W - textW(F_SKY, t)) / 2, 44, t, BLACK, 2);
+  // the weather sits on the roofs: a cloud per 3 hours, rain or snow falling from it
+  bool sunDone = false, moonDone = false;
+  for (int g = 0; g * 3 < n; g++) {
+    int worst = WT_CLEAR, top = H, day = 0;
+    for (int i = g * 3; i < g * 3 + 3 && i < n; i++) {
+      const int ty = wtype(w.hCode[i]);
+      if (wtWeight(ty) > wtWeight(worst)) worst = ty;
+      if (tops[i] < top) top = tops[i];
+      day += w.hDay[i];
+    }
+    const float cx = x0 + (g * 3 + 1.5f) * bw, cy = top - 17;
+    if (worst == WT_CLEAR || worst == WT_FOG) {
+      if (worst == WT_CLEAR && day >= 2 && !sunDone) { sun(cx, cy, 20); sunDone = true; }
+      if (worst == WT_CLEAR && day < 2 && !moonDone) { moon(cx, cy, 17); moonDone = true; }
+      continue;
+    }
+    cloud(cx, cy, 24, worst >= WT_DRIZZLE ? 1 : 0);
+    const int y0 = (int)cy + 8, y1 = top - 2;
+    for (int k = 0; k < 5 && y1 > y0; k++) {
+      const int rx = (int)cx - 9 + k * 4 + (int)(rnd(g, k, 3) * 2);
+      if (worst == WT_RAIN || worst == WT_THUNDER) for (int y = y0 + k % 2 * 3; y < y1; y += 7) line(rx, y, rx - 1, y + 3, BLACK);
+      if (worst == WT_DRIZZLE) for (int y = y0 + k % 2 * 3; y < y1; y += 6) px(rx, y, BLACK);
+      if (worst == WT_SNOW) for (int y = y0 + k % 2 * 3; y < y1; y += 6) fill(rx, y, 2, 2, BLACK);
+    }
+    if (worst == WT_THUNDER) {
+      const float b[12] = {cx + 3, cy + 6, cx - 2, cy + 14, cx + 1, cy + 14, cx - 1, cy + 21, cx + 5, cy + 11, cx + 2, cy + 11};
+      poly(b, 6, BLACK);
+    }
+  }
+  // the buildings: white with dark windows by day, black with lit windows at night
+  for (int i = 0; i < n; i++) {
+    const int t = wtype(w.hCode[i]), x = x0 + i * bw, wd = bw - 2, top = tops[i], bh = H - top;
+    const int roof = hsh(i, 0, 11) % 4;
+    if (roof == 1) vline(x + wd / 2, top - 5, 5, BLACK);
+    if (roof == 2) fill(x + 2, top - 3, wd - 4, 3, BLACK);
+    if (roof == 3) tri(x, top, x + wd / 2.0f, top - 5, x + wd, top, BLACK);
+    if (w.hDay[i]) {
+      fill(x, top, wd, bh, WHITE);
+      rect(x, top, wd, bh + 1, BLACK);
+      for (int wy = top + 4; wy < H - 4; wy += 5)
+        for (int wx = x + 2; wx < x + wd - 2; wx += 3) fill(wx, wy, 1, 2, BLACK);
+    } else {
+      fill(x, top, wd, bh, BLACK);
+      for (int wy = top + 4; wy < H - 4; wy += 5)
+        for (int wx = x + 2; wx < x + wd - 2; wx += 3)
+          if (rnd(wx, wy, 9) > 0.4f) fill(wx, wy, 1, 2, WHITE);
+    }
+    if (t == WT_SNOW) { fillRound(x - 1, top - 2, wd + 2, 4, 2, WHITE); roundRect(x - 1, top - 2, wd + 2, 4, 2, BLACK); }
+    if (t == WT_FOG)
+      for (int fy = top + 3; fy < H; fy += 6)
+        for (int fx = x - 1; fx < x + bw; fx++) if ((fx + fy) % 3) px(fx, fy, FLIP);
+  }
+  hline(0, H - 1, W, BLACK);
+  // now: a flag on the first building
+  vline(x0 + 1, tops[0] - 12, 12, BLACK);
+  tri(x0 + 2, tops[0] - 12, x0 + 9, tops[0] - 9, x0 + 2, tops[0] - 6, BLACK);
+  // the warmest and the coldest, on their buildings
+  char b[12];
+  tStr(w.hTemp10[ihi], b, sizeof b);
+  int bx = (int)skyX(ihi, n);
+  textHalo(F_B10, bx - textW(F_B10, b) / 2, H - 4, b, w.hDay[ihi] ? BLACK : WHITE, 1);
+  if (abs(ilo - ihi) > 2) {
+    tStr(w.hTemp10[ilo], b, sizeof b);
+    bx = (int)skyX(ilo, n);
+    textHalo(F_B10, bx - textW(F_B10, b) / 2, H - 4, b, w.hDay[ilo] ? BLACK : WHITE, 1);
+  }
+}
+
+// ---------------------------------------------------------------- 30 HORIZON: the coming day as a landscape, warm hills
+
+static float hzX(int i, int n) { return i * (W - 1) / (float)(n - 1); }
+
+static void faceHorizon(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  if (!w.valid || w.nHours < 4) { artFallback(v); return; }
+  const int n = artN(w);
+  int lo, hi, ilo, ihi;
+  tempRange(w, n, lo, hi, ilo, ihi);
+  const float xs = (W - 1) / (float)(n - 1);
+  int ground[W], back[W];
+  for (int x = 0; x < W; x++) {
+    ground[x] = 50 + (int)((1 - norm(tempAt(w, x / xs), lo, hi)) * 28);
+    back[x] = ground[x] - 10 - (int)(7 * (0.5f + 0.5f * sinf(x * 0.06f + 1)));
+  }
+  // weather in the sky, per hour
+  for (int x = 0; x < W; x++) {
+    const int i = (int)lroundf(x / xs);
+    const int t = wtype(w.hCode[i]);
+    if ((t == WT_CLEAR || t == WT_PARTLY) && !w.hDay[i]) {
+      if (rnd(x, 0, 21) < 0.10f) {
+        const int sy = 4 + (int)(rnd(x, 1, 22) * (back[x] - 12));
+        if (rnd(x, 2, 23) < 0.25f) star(x, sy, 1); else px(x, sy, BLACK);
+      }
+    }
+    if ((t == WT_RAIN || t == WT_THUNDER) && x % 4 == 0 && rnd(x, 3, 24) * 100 < w.hPop[i] + 20) {
+      const int sy = 26 + (int)(rnd(x, 4, 25) * 8);
+      for (int y = sy; y < back[x] - 2; y += 9) line(x, y, x - 2, y + 5, BLACK);
+    }
+    if (t == WT_DRIZZLE && x % 5 == 0)
+      for (int y = 28 + (x % 3) * 3; y < back[x] - 2; y += 8) px(x, y, BLACK);
+    if (t == WT_SNOW && x % 5 == 0)
+      for (int y = 28 + (int)(rnd(x, 5, 26) * 6); y < back[x] - 3; y += 10) fill(x + (y / 10) % 3 - 1, y, 2, 2, BLACK);
+    if (t == WT_FOG)
+      for (int k = 1; k <= 3; k++) if ((x / 3 + k) % 3) px(x, back[x] - 3 * k - 1, BLACK);
+  }
+  skyRuns(w, n, hzX, 16, 30, true);
+  // the far ridge, grey, then the near hills, black
+  for (int x = 0; x < W; x++) {
+    setPattern(HALF);
+    vline(x, back[x], ground[x] - back[x], BLACK);
+    setPattern(SOLID);
+    vline(x, ground[x], H - ground[x], BLACK);
+  }
+  // a little house at "now"
+  const int hx = 6, hy = ground[hx + 3];
+  fill(hx, hy - 5, 7, 5, BLACK);
+  tri(hx - 1, hy - 5, hx + 3.5f, hy - 9, hx + 8, hy - 5, BLACK);
+  // the warmest and the coldest, on the hills
+  char b[12];
+  tStr(w.hTemp10[ihi], b, sizeof b);
+  int lx = (int)fminf(fmaxf(hzX(ihi, n), 12), W - 12);
+  textHalo(F_B10, lx - textW(F_B10, b) / 2, back[lx] - 4, b, BLACK, 1);
+  tStr(w.hTemp10[ilo], b, sizeof b);
+  lx = (int)fminf(fmaxf(hzX(ilo, n), 12), W - 12);
+  if (abs(ilo - ihi) > 3) textHalo(F_B10, lx - textW(F_B10, b) / 2, back[lx] - 4, b, BLACK, 1);
+  // the time, cut into the land
+  char t[8];
+  artTime(v, t, sizeof t);
+  textC(F_NUM40, W / 2, H - 4, t, WHITE);
+}
+
+// ---------------------------------------------------------------- 31 ENSO: a brush circle over the next 11 hours
+
+static void lowerUtf8(char* d, const char* s, int n) {
+  int i = 0;
+  for (; *s && i < n - 1; s++) {
+    unsigned char c = (unsigned char)*s;
+    if (c >= 'A' && c <= 'Z') c += 32;
+    if ((c == 0x84 || c == 0x96 || c == 0x9C) && i > 0 && (unsigned char)d[i - 1] == 0xC3) c += 0x20;
+    d[i++] = (char)c;
+  }
+  d[i] = 0;
+}
+
+static void ensoMark(int t, bool day, float x, float y) {
+  switch (t) {
+    case WT_CLEAR: if (day) sun(x, y, 12); else { star((int)x, (int)y, 2); px((int)x - 2, (int)y - 2, BLACK); } break;
+    case WT_PARTLY: case WT_CLOUDY: cloud(x, y + 1, 12, t == WT_CLOUDY ? 1 : 0); break;
+    case WT_FOG: hline((int)x - 4, (int)y - 2, 8, BLACK); hline((int)x - 3, (int)y + 1, 7, BLACK); break;
+    case WT_DRIZZLE: px((int)x - 2, (int)y - 2, BLACK); px((int)x + 1, (int)y, BLACK); px((int)x - 1, (int)y + 2, BLACK); break;
+    case WT_SNOW: fill((int)x - 3, (int)y - 2, 2, 2, BLACK); fill((int)x + 1, (int)y - 1, 2, 2, BLACK); fill((int)x - 1, (int)y + 2, 2, 2, BLACK); break;
+    case WT_THUNDER: {
+      const float b[12] = {x + 1, y - 5, x - 3, y + 1, x, y + 1, x - 2, y + 6, x + 3, y - 1, x, y - 1};
+      poly(b, 6, BLACK);
+      break;
+    }
+    default: line((int)x - 1, (int)y - 4, (int)x - 3, (int)y + 1, BLACK); line((int)x + 3, (int)y - 3, (int)x + 1, (int)y + 2, BLACK); break;
+  }
+}
+
+static void faceEnso(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  const float cx = 62, cy = 61, R = 43;
+  const float start = (v.hour % 12) * 30.0f + v.min * 0.5f, sweep = 330;
+  const int n = w.valid ? (artN(w) < 12 ? artN(w) : 12) : 0;
+  int lo = 0, hi = 20, ilo, ihi;
+  if (n >= 2) tempRange(w, n, lo, hi, ilo, ihi);
+  auto thickAt = [&](float rel) {  // smooth between the hours
+    if (n < 2) return 8.0f;
+    const float hr = fminf(rel / 30.0f, n - 1);
+    const int a = (int)hr;
+    const float f = hr - a, s = f * f * (3 - 2 * f);
+    const int b2 = a + 1 < n ? a + 1 : a;
+    const float t10 = w.hTemp10[a] * (1 - s) + w.hTemp10[b2] * s;
+    return 4.0f + norm(t10, lo, hi) * 9.0f;
+  };
+  // the stroke: starts at "now" on the dial, runs on for 11 hours, thick where it's warm, drying out at the end
+  const int NB = 9;  // bristles across the brush
+  for (int y = (int)(cy - R - 10); y <= (int)(cy + R + 10); y++)
+    for (int x = (int)(cx - R - 10); x <= (int)(cx + R + 10); x++) {
+      const float dx = x - cx, dy = y - cy, d = sqrtf(dx * dx + dy * dy);
+      float ang = atan2f(dx, -dy) * 57.29578f;
+      if (ang < 0) ang += 360;
+      const float rel = fmodf(ang - start + 720, 360);
+      if (rel > sweep) continue;
+      const float th = thickAt(rel);
+      const float wob = 0.9f * sinf(rel * 0.031f + 1) + 0.5f * sinf(rel * 0.077f);
+      const float off = d - R - wob;
+      if (fabsf(off) > th / 2) continue;
+      const float frac = rel / sweep;
+      const int br = (int)((off / th + 0.5f) * NB);
+      // each bristle runs out of ink at its own point; the outer ones first
+      const float edge = fabsf(br - (NB - 1) / 2.0f) / ((NB - 1) / 2.0f);
+      const float runOut = 0.97f - 0.35f * edge * rnd(br, 0, 71) - 0.12f * rnd(br, 1, 72);
+      if (frac > runOut) continue;
+      // and starts to skip a bit before that
+      const float skip = frac > runOut - 0.3f ? (frac - (runOut - 0.3f)) / 0.3f : 0;
+      if (skip > 0 && rnd(br, (int)(rel / 5), 73) < skip * 0.8f) continue;
+      px(x, y, BLACK);
+    }
+  {  // where the brush went down: a round blot
+    const float a = start * 3.14159f / 180;
+    fillCircle(cx + sinf(a) * R, cy - cosf(a) * R, thickAt(0) / 2 + 1.5f, BLACK);
+  }
+  // each hour's weather beside the stroke
+  for (int i = 0; i < n && i < 12; i++) {
+    const float a = (start + i * 30) * 3.14159f / 180;
+    ensoMark(wtype(w.hCode[i]), w.hDay[i], cx + sinf(a) * (R + 14), cy - cosf(a) * (R + 14));
+  }
+  // the time, and a seal with the temperature
+  const int rx = 186;
+  char t[8], b[32], lw[32];
+  artTime(v, t, sizeof t);
+  textC(F_SERIF40, rx, 58, t);
+  if (!w.valid) { textC(F_S6, rx, 78, LABELS[L(v)][L_NOWX]); return; }
+  lowerUtf8(lw, wxName(L(v), w.code), sizeof lw);
+  if (textW(F_ITAL11, lw) <= 122) textC(F_ITAL11, rx, 78, lw);
+  else textC(F_S6, rx, 77, wxName(L(v), w.code));
+  tStr(w.temp10, b, sizeof b);
+  const int sw = textW(F_B13, b) + 12 > 26 ? textW(F_B13, b) + 12 : 26;
+  fillRound(rx - sw / 2, 88, sw, 26, 3, BLACK);
+  rect(rx - sw / 2 + 2, 90, sw - 4, 22, WHITE);
+  textC(F_B13, rx, 106, b, WHITE);
+}
+
+// ---------------------------------------------------------------- 32 WEATHER TYPE: each digit filled with its 3 hours
+
+static uint8_t artMask[H * STRIDE];
+static bool maskAt(int x, int y) {
+  if ((unsigned)x >= (unsigned)W || (unsigned)y >= (unsigned)H) return false;
+  return artMask[y * STRIDE + (x >> 3)] & (0x80 >> (x & 7));
+}
+
+static bool texture(int t, bool day, int x, int y, int cx, int cy) {
+  switch (t) {
+    case WT_CLEAR:
+      if (!day) return rnd(x, y, 31) > 0.035f;  // night: black, with stars
+      {
+        const float dx = x - cx, dy = y - cy, r = sqrtf(dx * dx + dy * dy);
+        if (r < 9) return true;
+        const int ray = (int)floorf((atan2f(dy, dx) + 3.14159f) / (3.14159f / 9));
+        return (ray & 1) == 0;
+      }
+    case WT_PARTLY:
+      if (y < cy) return day ? (((int)floorf((atan2f((float)y - cy, (float)x - cx) + 3.14159f) / (3.14159f / 9))) & 1) == 0
+                             : rnd(x, y, 31) > 0.035f;
+      // fall through: clouds below
+    case WT_CLOUDY: {  // scallops
+      const int row = y / 6;
+      const float u = (float)((x + (row & 1) * 4) % 8) - 3.5f, vv = (float)(y % 6) - 6;
+      return fabsf(sqrtf(u * u + vv * vv) - 4.5f) < 0.75f;
+    }
+    case WT_FOG: return y % 4 == 0 && ((x / 5 + y / 4) % 3) != 0;
+    case WT_DRIZZLE: return ((x + y / 2) % 5 == 0) && (y % 6) < 2;
+    case WT_RAIN: return (x + y / 2) % 4 == 0;
+    case WT_SNOW: return !(rnd(x, y, 33) < 0.07f || (rnd(x / 3, y / 3, 34) < 0.05f));
+    case WT_THUNDER: return ((x + abs((y % 10) - 5)) % 6) == 0;
+  }
+  return true;
+}
+
+static void faceWxType(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  if (!w.valid || w.nHours < 4) { artFallback(v); return; }
+  char t[8];
+  artTime(v, t, sizeof t);
+  const int tw = textW(F_HUGE, t), x0 = (W - tw) / 2, base = 110;
+  text(F_HUGE, x0, base, t, BLACK);
+  memcpy(artMask, fb, sizeof artMask);
+  clear(WHITE);
+  // where each character is, and which 3 hours each digit shows
+  int cx0[8], cx1[8], seg[8], nc = 0, x = x0, d = 0;
+  for (const char* p = t; *p && nc < 8; p++, nc++) {
+    char one[2] = {*p, 0};
+    const int aw = textW(F_HUGE, one);
+    cx0[nc] = x; cx1[nc] = x + aw; seg[nc] = *p == ':' ? -1 : d++;
+    x += aw;
+  }
+  int segType[4], segTemp[4];
+  bool segDay[4];
+  for (int k = 0; k < d && k < 4; k++) {
+    int best = WT_CLEAR, sum = 0, cnt = 0;
+    for (int h = k * 3; h < k * 3 + 3 && h < artN(w); h++) {
+      const int ty = wtype(w.hCode[h]);
+      if (wtWeight(ty) > wtWeight(best)) best = ty;
+      sum += w.hTemp10[h]; cnt++;
+    }
+    segType[k] = best;
+    segTemp[k] = cnt ? sum / cnt : w.temp10;
+    segDay[k] = w.hDay[k * 3 + 1 < artN(w) ? k * 3 + 1 : 0];
+  }
+  for (int y = 0; y < H; y++)
+    for (int xx = 0; xx < W; xx++) {
+      if (!maskAt(xx, y)) continue;
+      const bool edge = !maskAt(xx - 1, y) || !maskAt(xx + 1, y) || !maskAt(xx, y - 1) || !maskAt(xx, y + 1);
+      int c = 0;
+      while (c < nc - 1 && xx >= cx1[c]) c++;
+      bool ink = true;
+      if (!edge && seg[c] >= 0 && seg[c] < 4) ink = texture(segType[seg[c]], segDay[seg[c]], xx, y, (cx0[c] + cx1[c]) / 2, base - 50);
+      if (ink) px(xx, y, BLACK);
+    }
+  // above each digit when, below it how warm
+  static const char* const WHEN[4] = {"0-3H", "3-6H", "6-9H", "9-12H"};
+  char b[12];
+  for (int c = 0; c < nc; c++) {
+    if (seg[c] < 0 || seg[c] > 3) continue;
+    const int mx = (cx0[c] + cx1[c]) / 2;
+    textC(F_S6, mx, 8, WHEN[seg[c]]);
+    tStr(segTemp[seg[c]], b, sizeof b);
+    textC(F_B10, mx, H - 1, b);
+  }
+}
+
+// ---------------------------------------------------------------- 33 TOPO: the forecast as a contour map
+
+static int8_t topoLev[H][W];
+
+static void faceTopo(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  if (!w.valid || w.nHours < 4) { artFallback(v); return; }
+  const int n = artN(w);
+  int lo, hi, ilo, ihi;
+  tempRange(w, n, lo, hi, ilo, ihi);
+  const float xs = (W - 1) / (float)(n - 1);
+  int minL = 127, maxL = -127;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const float hx = norm(tempAt(w, x / xs), lo, hi);
+      const float dy = (y - 64) / 66.0f;
+      const float f = 1.4f * hx * (1 - dy * dy) + 0.3f * sinf(x * 0.05f + 1.6f * sinf(y * 0.045f)) + 0.2f * sinf(y * 0.11f - x * 0.025f + 1);
+      const int l = (int)floorf(f * 8);
+      topoLev[y][x] = (int8_t)l;
+      if (l < minL) minL = l;
+      if (l > maxL) maxL = l;
+    }
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const int l = topoLev[y][x];
+      const int i = (int)lroundf(x / xs);
+      const int t = wtype(w.hCode[i]);
+      bool ink = (x + 1 < W && topoLev[y][x + 1] != l) || (y + 1 < H && topoLev[y + 1][x] != l);
+      if (!ink && l % 4 == 0 && ((x > 0 && topoLev[y][x - 1] != l) || (y > 0 && topoLev[y - 1][x] != l))) ink = true;  // index lines
+      if (!ink) {
+        if (wtWet(t) && t != WT_SNOW && l <= minL + 1 && ((x + y) & 1) == 0 && (y & 1) == 0) ink = true;   // rain fills the valleys
+        if (t == WT_SNOW && l >= maxL - 1 && rnd(x, y, 41) < 0.06f) ink = true;                             // snow on the tops
+        if (t == WT_CLOUDY && (x % 3 == 0) && (y % 3 == 0)) ink = true;                                     // cloud shadow
+        if (t == WT_FOG && y % 5 == 0 && (x / 3) % 2) ink = true;
+        if (t == WT_THUNDER && rnd(x, y, 42) < 0.05f) ink = true;
+      }
+      if (ink) px(x, y, BLACK);
+    }
+  // the warmest hour: a summit, the coldest: a hollow
+  char b[12];
+  int sx = (int)fminf(fmaxf(ihi * xs, 10), W - 10);
+  tri(sx - 5, 70, sx, 61, sx + 5, 70, BLACK);
+  tStr(w.hTemp10[ihi], b, sizeof b);
+  textHalo(F_B10, sx - textW(F_B10, b) / 2, 59, b, BLACK, 1);
+  sx = (int)fminf(fmaxf(ilo * xs, 10), W - 10);
+  if (abs(ilo - ihi) > 2) {
+    ring(sx, 68, 2, 4.5f, BLACK);
+    tStr(w.hTemp10[ilo], b, sizeof b);
+    textHalo(F_B10, sx - textW(F_B10, b) / 2, 86, b, BLACK, 1);
+  }
+  // the legend: the time
+  char t[8];
+  artTime(v, t, sizeof t);
+  const int bw = textW(F_NUM28, t) + 16;
+  fill(3, 3, bw, 38, WHITE);
+  rect(3, 3, bw, 38, BLACK, 2);
+  rect(6, 6, bw - 6, 32, BLACK);
+  textC(F_NUM28, 3 + bw / 2, 36, t);
+  // a compass rose: where the wind blows to
+  const float ccx = W - 15, ccy = H - 15, cr = 11;
+  fillCircle(ccx, ccy, cr + 2, WHITE);
+  circle((int)ccx, (int)ccy, (int)cr, BLACK);
+  const float a = (w.windDir + 180) * 3.14159f / 180;
+  const float ax = sinf(a), ay = -cosf(a);
+  tri(ccx + ax * (cr - 2), ccy + ay * (cr - 2), ccx - ay * 3, ccy + ax * 3, ccx + ay * 3, ccy - ax * 3, BLACK);
+  thick(ccx, ccy, ccx - ax * (cr - 3), ccy - ay * (cr - 3), 1.2f, BLACK);
+  textC(F_S6, (int)ccx, (int)(ccy - cr - 3), "N");
+}
+
+// ---------------------------------------------------------------- 34 HALFTONE: dots as big as it's warm, rain rising as strokes
+
+static void faceHalftone(const ClockView& v) {
+  const WeatherView& w = v.wx;
+  if (!w.valid || w.nHours < 4) { artFallback(v); return; }
+  const int n = artN(w);
+  int lo, hi, ilo, ihi;
+  tempRange(w, n, lo, hi, ilo, ihi);
+  const float pitch = 7;
+  for (int r = 0; r * pitch < H + pitch; r++)
+    for (int c = -1; c * pitch < W + pitch; c++) {
+      const float x = 3 + c * pitch + (r & 1) * pitch / 2, y = 3 + r * pitch;
+      const float hr = fminf(fmaxf(x / W * (n - 1), 0), n - 1);
+      const int i = (int)lroundf(hr);
+      const int t = wtype(w.hCode[i]);
+      const float rad = 0.6f + norm(tempAt(w, hr), lo, hi) * 2.7f;
+      const float wetTop = H - popAt(w, hr) / 100.0f * H * 0.9f;
+      if (wtWet(t) && y > wetTop) {
+        if (t == WT_SNOW) { star((int)x, (int)y, (int)fmaxf(1, rad)); }
+        else thick(x + 1.2f, y - rad - 0.8f, x - 1.2f, y + rad + 0.8f, 1.3f, BLACK);
+      } else if (t == WT_CLOUDY || t == WT_FOG) {
+        ring(x, y, rad - 1.1f, rad + 0.3f, BLACK);
+      } else {
+        fillCircle(x, y, rad, BLACK);
+      }
+    }
+  // the time, hollow, on top
+  char t[8];
+  artTime(v, t, sizeof t);
+  const int tx = (W - textW(F_HUGE, t)) / 2, ty = 108;
+  for (int dy = -3; dy <= 3; dy++)
+    for (int dx = -3; dx <= 3; dx++)
+      if (dx * dx + dy * dy <= 9) text(F_HUGE, tx + dx, ty + dy, t, WHITE);
+  for (int dy = -2; dy <= 2; dy++)
+    for (int dx = -2; dx <= 2; dx++)
+      if (dx * dx + dy * dy <= 4) text(F_HUGE, tx + dx, ty + dy, t, BLACK);
+  text(F_HUGE, tx, ty, t, WHITE);
+  // now and in a day
+  char b[24], tb[12];
+  tStr(w.hTemp10[0], tb, sizeof tb);
+  snprintf(b, sizeof b, "%s %s", LABELS[L(v)][L_NOW], tb);
+  int bw = textW(F_S6, b) + 6;
+  fill(0, H - 9, bw, 9, WHITE);
+  text(F_S6, 3, H - 2, b);
+  tStr(w.hTemp10[n - 1], tb, sizeof tb);
+  snprintf(b, sizeof b, "+%dH %s", n - 1, tb);
+  bw = textW(F_S6, b) + 6;
+  fill(W - bw, H - 9, bw, 9, WHITE);
+  textR(F_S6, W - 3, H - 2, b);
+}
+
 // ---------------------------------------------------------------- dispatch
 
 void drawFace(int style, const ClockView& v) {
@@ -1663,6 +2207,12 @@ void drawFace(int style, const ClockView& v) {
     case S_WXDIAL: faceWxDial(v); break;
     case S_WXDOS: faceWxDos(v); break;
     case S_WXBIG: faceWxBig(v); break;
+    case S_SKYLINE: faceSkyline(v); break;
+    case S_HORIZON: faceHorizon(v); break;
+    case S_ENSO: faceEnso(v); break;
+    case S_WXTYPE: faceWxType(v); break;
+    case S_TOPO: faceTopo(v); break;
+    case S_HALFTONE: faceHalftone(v); break;
     default: faceBig(v); break;
   }
   setPattern(SOLID);

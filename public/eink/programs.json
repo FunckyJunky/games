@@ -5,14 +5,14 @@
     {
       "id": "clock",
       "name": "CLOCK.EXE",
-      "version": "1.2",
+      "version": "1.3",
       "built": "2026-12-10",
       "settime": true,
       "box": "clock",
-      "about": "A clock with 28 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more, plus 6 weather faces (now, 3-day forecast, a 24-hour graph, a weather dial, DOS weather, big time + weather). With WiFi it fetches the time and the weather once every 3 hours. A small battery (full, medium, low, charging); on battery it sleeps between minutes. Turn the dial for the next face, press it for the menu.",
+      "about": "A clock with 34 faces: big digits, ERROR-DOS, analog, flip cards, LCD segments, nixie tubes, words (English, Nederlands, Deutsch), a letter grid, binary, Roman, calendar, sunrise and sunset, world clock and more, plus 6 weather faces (now, 3-day forecast, a 24-hour graph, a weather dial, DOS weather, big time + weather) and 6 art faces with only the time and the coming weather (skyline, horizon, enso brush circle, weather-filled digits, topo map, halftone). With WiFi it fetches the time and the weather once every 3 hours. A small battery (full, medium, low, charging); on battery it sleeps between minutes. Turn the dial for the next face, press it for the menu.",
       "shot": "programs/clock/screen.gif",
-      "faces": 28,
-      "md5": "1fb2c8b6de41d858ab3624149a694ed4",
+      "faces": 34,
+      "md5": "8b5ddf17b08661d79f84ba1b21f1fa4d",
       "parts": [
         {
           "path": "programs/clock/bootloader.bin",

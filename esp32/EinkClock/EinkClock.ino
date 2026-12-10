@@ -42,7 +42,7 @@
 #include "faces.h"
 #include "gfx.h"
 
-#define CLOCK_VERSION "1.2"
+#define CLOCK_VERSION "1.3"
 
 static const int PIN_BOOT = 0, PIN_EXIT = 1, PIN_MENU = 2, PIN_DOWN = 4, PIN_OK = 5, PIN_UP = 6;
 static const int PIN_LED = 19;        // the red LED (off)

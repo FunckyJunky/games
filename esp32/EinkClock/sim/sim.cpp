@@ -40,7 +40,7 @@ static ClockView view(int hour, int min, int lang, bool h12) {
     w.hHour[i] = hr;
     w.hTemp10[i] = (int)(30 + 35 * __builtin_sin((hr - 9) * 3.14159 / 12) + (i > 14 ? -15 : 0));
     w.hPop[i] = (i >= 9 && i <= 14) ? 60 + i * 2 : (i * 7) % 25;
-    w.hCode[i] = codes[i];
+    w.hCode[i] = codes[(i + (getenv("WXSHIFT") ? atoi(getenv("WXSHIFT")) : 0)) % 24];
     w.hDay[i] = hr >= 8 && hr < 16;
   }
   v.nCities = 4;
