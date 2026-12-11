@@ -44,7 +44,6 @@
 //  what they share is in mus and msets, under musLock.
 // ============================================================================
 #pragma once
-#include "musicpage.h"
 #include "scenes3d.h"
 #include "fx.h"
 
@@ -323,6 +322,7 @@ bool amsSubscribe() {
   return true;
 }
 
+#if HAVE_WIFI
 // ---------- the tempo, from Deezer ----------
 String urlEnc(const char *s) {
   String o;
@@ -394,6 +394,7 @@ float deezerBpm(const char *title, const char *artist) {
   float bpm = doc["bpm"] | 0.f;
   return bpm > 30.f && bpm < 300.f ? bpm : 0.f;
 }
+#endif  // HAVE_WIFI
 #endif
 
 // the tempo look-up for a new song, when its words have settled (amsTask)
@@ -409,9 +410,14 @@ void musLookupStep(uint32_t now) {
   bool want = mus.title[0] && (redo || (rev != musLooked && now - mus.trackAt > 1500));
   if (want) { memcpy(title, mus.title, sizeof(title)); memcpy(artist, mus.artist, sizeof(artist)); }
   musLockGive();
+#if !HAVE_WIFI
+  (void)want; (void)title; (void)artist;            // no WiFi: the tempo is tapped, or the DEFAULT TEMPO
+  return;
+#else
   if (!want || WiFi.status() != WL_CONNECTED) return;
+#endif
   musLooked = rev;
-#if HAVE_BLE
+#if HAVE_BLE && HAVE_WIFI
   float bpm = deezerBpm(title, artist);
 #else
   float bpm = -1.f;
@@ -1771,7 +1777,7 @@ void musicDraw(float t, float dt, uint32_t now) {
   if (mv.m.link < 3) { drawPairing(t, now); musFinish(br, now); return; }
 
   // the beat, the song's progress, the volume
-  float raw = musBpmKnown(mv.m), bpm = raw > 0.f ? raw : 120.f;
+  float raw = musBpmKnown(mv.m), bpm = raw > 0.f ? raw : bpmDef;
   while (bpm < 70.f) bpm *= 2.f;
   while (bpm > 180.f) bpm *= 0.5f;
   mv.bpm = bpm;
@@ -1899,7 +1905,7 @@ uint8_t musUndoScene, musUndoPal;
 bool musHasUndo;
 // how wild this song is (0 calm - 1 wild): its tempo and loudness
 float musSongLevel(float bpm, float vol) {
-  float b = bpm > 0.f ? bpm : 120.f;
+  float b = bpm > 0.f ? bpm : bpmDef;
   while (b < 70.f) b *= 2.f;
   while (b > 180.f) b *= 0.5f;
   return clamp01((b - 85.f) / 70.f) * 0.7f + clamp01(vol >= 0.f ? vol : 0.6f) * 0.3f;
@@ -2047,7 +2053,7 @@ uint8_t musicAuto(uint8_t a, uint32_t now) {
   bool rnd = msets.rnd, same = msets.rmood & 2, waitBpm = (msets.rmood & 1) && musBpmKnown(mus) <= 0.f;
   uint8_t every = msets.revery;
   uint32_t songSeed = musSongSeed(mus);
-  float raw = musBpmKnown(mus), b = raw > 0.f ? raw : 120.f, pos = musPosAt(mus, now) - (raw > 0.f ? mus.beatOfs : 0.f);
+  float raw = musBpmKnown(mus), b = raw > 0.f ? raw : bpmDef, pos = musPosAt(mus, now) - (raw > 0.f ? mus.beatOfs : 0.f);
   musLockGive();
   while (b < 70.f) b *= 2.f;
   while (b > 180.f) b *= 0.5f;
@@ -2122,7 +2128,7 @@ String musicJson() {
            "\"pulse\":%u,\"depth\":%u,\"rnd\":%u,\"fx\":%u,\"famt\":%u,\"freact\":%u,\"froul\":%u,"
            "\"rsc\":%lu,\"rwhat\":%u,\"rfx\":%u,\"revery\":%u,\"rwild\":%u,\"rmood\":%u,\"rfxch\":%u,\"rfxmax\":%u,\"only3d\":%u},"
            "\"undo\":%s,\"gen\":\"%s\",",
-           m.link, m.state, m.duration, musPosAt(m, millis()), m.rate, bpm > 0.f ? bpm : 120.f, bpm > 0.f ? m.bpmSrc : 0,
+           m.link, m.state, m.duration, musPosAt(m, millis()), m.rate, bpm > 0.f ? bpm : bpmDef, bpm > 0.f ? m.bpmSrc : 0,
            m.volume, app, scene, live && app == APP_MUSIC ? (int)nowSc : -1, mpal, mauto ? "true" : "false",
            live && app == APP_MUSIC ? (unsigned)musFxNow : 0u, s.bars, s.shuffle,
            s.bright, s.energy, s.punch, s.speed, s.ring, s.banner, s.words, s.pace, s.react, s.back, (unsigned long)s.mask,
@@ -2146,7 +2152,7 @@ void webMusicTempo() {                                // /mt?tap=1 | x=2 | x=h |
     bool up = reqArg("x") == "2";
     musLockTake();
     float b = musBpmKnown(mus);
-    if (b <= 0.f) b = 120.f;
+    if (b <= 0.f) b = bpmDef;
     b = up ? b * 2.f : b * 0.5f;
     if (b >= 30.f && b <= 300.f) { mus.bpm = b; mus.bpmRev = mus.trackRev; mus.bpmSrc = 2; }
     musLockGive();
@@ -2243,10 +2249,6 @@ void webMusicFrame() {
   s += "\"}";
   webJson(s);
 }
-void webMusicPage() {
-  webSrv.sendHeader("Cache-Control", "no-store");
-  webSrv.send_P(200, "text/html", MUSIC_PAGE);        // straight from flash: no 22 KB copy in memory
-}
 
 // the saved MUSIC STUDIO settings (older ones keep what they had; the new settings start as normal,
 // and AUTO goes through the new scenes too)
@@ -2290,12 +2292,6 @@ void musicSetup() {
   musA.rndSeg = -1;
   musPrev = (uint8_t *)calloc(H * W * 3, 1);
   shapesInit();
-  webSrv.on("/ms", webMusicState);
-  webSrv.on("/mc", webMusicCmd);
-  webSrv.on("/mt", webMusicTempo);
-  webSrv.on("/mset", webMusicSet);
-  webSrv.on("/mf", webMusicFrame);
-  webSrv.on("/music", webMusicPage);
 #if HAVE_BLE
   mus.link = 1;
   NimBLEDevice::init(HF_NAME);

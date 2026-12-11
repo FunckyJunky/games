@@ -1,33 +1,26 @@
-// MUSIC MATRIX 1.0: a standalone music visualizer. ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3).
-// Install it in Chrome at error.blue/c3/flash (INSTALL MUSIC MATRIX). It needs nothing else: no ERROR-LINK, no error.blue.
+// MUSIC MATRIX 1.1: a standalone music visualizer. ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3).
+// Install it in Chrome at error.blue/c3/flash (INSTALL MUSIC MATRIX). No WiFi: it needs nothing but the iPhone.
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MUSIC MATRIX). The iPhone then tells it the song,
 //    artist, album, position, play/pause and volume, from any app (Apple Media Service).
-//  - WiFi: the settings pages and the songs' tempo (Deezer). The first time it uses the network ERROR-LINK saved on
-//    the board; otherwise it opens the setup hotspot MUSIC-MATRIX-XXXX (join it, pick your WiFi).
 //  - The LED matrix's MUSIC: 26 scenes (word art from the title, artist and album, 3D scenes, the GENERATOR), the
 //    filters, the RANDOMIZER, all on the beat (music.h, scenes3d.h, fx.h from the matrix3d sketch, via C3Music).
-//  - Pages: http://music.local/ (MUSIC STUDIO, every music setting, a live picture of the LEDs),
-//    /device (rotate, panel wiring, brightness and power, when nothing plays, Bluetooth, WiFi, OLED, update), /wifi.
+//    No WiFi means no tempo look-up: a song runs at the DEFAULT TEMPO unless you tap it in on the settings page.
+//  - Settings: plug it into a computer and open error.blue/c3/flash in Chrome (MUSIC MATRIX SETTINGS): the MUSIC
+//    STUDIO (every music setting, a live picture of the LEDs) and DEVICE (rotate, panel wiring, brightness and power,
+//    when nothing plays, default tempo, Bluetooth, OLED). The page talks to the board over the cable (device.h).
 //  - BOOT: click = turn the picture 90 degrees, double-click = next scene, triple-click = play / pause,
-//    hold 3 s = the WiFi setup hotspot.
-//  - The OLED: the song, the scene, the tempo, the Bluetooth link and the board's address.
-// Libraries: FastLED, U8g2, NimBLE-Arduino 2.x, ArduinoJson 7. Partition scheme: Minimal SPIFFS (as the installer).
+//    hold 3 s = standby (LEDs off / on).
+//  - The OLED: the song, the scene, the tempo, the Bluetooth link, the song's progress.
+// Libraries: FastLED, U8g2, NimBLE-Arduino 2.x. Partition scheme: Minimal SPIFFS (as the installer).
 #include <FastLED.h>
 #include <U8g2lib.h>
-#include <WebServer.h>
-#include <ESPmDNS.h>
 #include <Preferences.h>
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
-#include <ArduinoJson.h>
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
 #include <esp_mac.h>
 #include "matrix_kit.h"                  // after the libraries: its W / H would clash with their templates
 #include "music.h"
-#include "net.h"
 
 #define LED_PIN   3                      // the panel's DIN
 #define BTN       9                      // BOOT, pressed = LOW
@@ -44,17 +37,16 @@ U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, /*SCL*/ 6, /*SDA*/ 5
 
 uint8_t toByte(float v) { return gammaLut[(int)(clamp01(v) * 1023.f)]; }
 
-// BOOT: click = turn 90 degrees, double-click = next scene, triple-click = play / pause, hold 3 s = WiFi setup
+// BOOT: click = turn 90 degrees, double-click = next scene, triple-click = play / pause, hold 3 s = standby
 void button(uint32_t now) {
   static bool was = false, held = false;
   static uint32_t downAt = 0, upAt = 0;
   static uint8_t clicks = 0;
   bool down = digitalRead(BTN) == LOW;
   if (down && !was) { downAt = now; held = false; }
-  if (down && !held && now - downAt > 3000) {
+  if (down && !held && now - downAt > 3000) {     // hold: standby (LEDs off) or back on
     held = true; clicks = 0;
-    Net::startSetup();
-    noteShow("WIFI SETUP: JOIN THE WIFI MUSIC-MATRIX ON YOUR PHONE");
+    standby = !standby;
   }
   if (!down && was && !held && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
   was = down;
@@ -73,12 +65,14 @@ void button(uint32_t now) {
   }
 }
 
-// the OLED: what plays, the scene, the tempo, the Bluetooth link, the address
+// the OLED: what plays, the scene, the tempo, the Bluetooth link, the song's progress
 void drawOled(uint32_t now) {
   static char title[64], artist[48];
   static float bpm = 0.f;
   static uint8_t link = 0, state = 0;
+  float pos, dur;
   musLockTake();
+  pos = musPosAt(mus, now); dur = mus.duration;
   strlcpy(title, mus.title, sizeof(title));
   strlcpy(artist, mus.artist, sizeof(artist));
   bpm = musBpmKnown(mus);
@@ -97,10 +91,11 @@ void drawOled(uint32_t now) {
     snprintf(l, sizeof(l), "TURN %d", dev.rot * 90);
     oled.drawStr(0, 24, l);
     oled.setFont(u8g2_font_4x6_tf);
-  } else if (Net::setupMode && !Net::online() && link < 3) {
-    oled.drawStr(0, 15, "WIFI SETUP: JOIN");
-    oled.drawStr(0, 22, Net::apName);
-    oled.drawStr(0, 29, "ON YOUR PHONE");
+  } else if (standby) {
+    oled.setFont(u8g2_font_7x13B_tf);
+    oled.drawStr(0, 24, "STANDBY");
+    oled.setFont(u8g2_font_4x6_tf);
+    oled.drawStr(0, 33, "HOLD BOOT: ON");
   } else if (link < 3) {
     oled.drawStr(0, 15, "PAIR THE iPHONE:");
     oled.drawStr(0, 22, "SETTINGS >");
@@ -120,7 +115,11 @@ void drawOled(uint32_t now) {
     if (bpm > 0.f) snprintf(l, sizeof(l), "%d BPM", (int)lroundf(bpm)); else strcpy(l, "TEMPO ?");
     oled.drawStr(44, 29, l);
   }
-  oled.drawStr(0, 40, Net::status());
+  if (usbLinked()) oled.drawStr(0, 40, "USB SETTINGS ON");
+  else if (link == 3 && dur > 0.f) {              // the song's progress
+    oled.drawFrame(0, 35, 72, 5);
+    oled.drawBox(1, 36, (int)(70.f * fminf(pos / dur, 1.f)), 3);
+  }
   oled.sendBuffer();
 }
 
@@ -139,6 +138,8 @@ void drawCorners() {
 }
 
 void setup() {
+  Serial.setTxBufferSize(4096);                   // the settings page's answers go out in one piece
+  Serial.setRxBufferSize(1024);
   Serial.begin(115200);
   pinMode(BTN, INPUT_PULLUP);
   netLock = xSemaphoreCreateMutex();
@@ -155,20 +156,16 @@ void setup() {
   oled.begin();
   oled.setPowerSave(dev.oled ? 0 : 1);
   oled.setDisplayRotation(dev.oledFlip ? U8G2_R2 : U8G2_R0);
-  Net::begin();                                   // the saved WiFi, or the setup hotspot
-  musicSetup();                                   // Bluetooth (the iPhone), the tempo look-up, the MUSIC STUDIO
-  deviceSetup();                                  // "/", /device, /wifi, /update
-  webSrv.begin();
+  musicSetup();                                   // Bluetooth (the iPhone)
   musicStart();
   bootMs = lastMusicAt = millis();
-  Serial.printf("[music] MUSIC MATRIX %s: panel on GPIO3, Bluetooth %s, page at http://music.local/\n", FW_VERSION, btName);
+  Serial.printf("[music] MUSIC MATRIX %s: panel on GPIO3, Bluetooth %s, settings at error.blue/c3/flash\n", FW_VERSION, btName);
 }
 
 void loop() {
   static uint32_t last = millis(), oledAt = 0, frames = 0, fpsAt = 0, diagAt = 0;
   uint32_t now = millis();
-  webSrv.handleClient();
-  Net::loop(now);
+  usbPoll();                                      // the settings page, over the cable
   button(now);
   if (restartSoon && (int32_t)(now - restartAt) >= 0) ESP.restart();
   if (now - last < FRAME_MS) { delay(1); return; }
@@ -193,6 +190,7 @@ void loop() {
   if (playing) lastMusicAt = now;
   float idleF = 1.f;
   if (dev.idle && now - lastMusicAt > (uint32_t)dev.idleMin * 60000u) idleF = dev.idle == 1 ? 0.25f : 0.f;
+  if (standby) idleF = 0.f;
   if ((int32_t)(cornersUntil - now) > 0) drawCorners();
   else
     for (int y = 0; y < H; y++)
@@ -204,9 +202,9 @@ void loop() {
   frames++;
   if (now - fpsAt >= 1000) { fps = frames * 1000.f / (now - fpsAt); frames = 0; fpsAt = now; }
   if (now - oledAt >= 120) { oledAt = now; if (dev.oled) drawOled(now); }
-  if (now - diagAt >= 2000) {                     // for the DEVICE page's SYSTEM box
+  if (now - diagAt >= 2000) {                     // for the settings page's SYSTEM box
     diagAt = now;
-    char d[200];
+    char d[160];
     musLockTake();
     uint8_t link = mus.link, st = mus.state;
     float bpm = musBpmKnown(mus);
@@ -214,7 +212,7 @@ void loop() {
     snprintf(d, sizeof(d), "%s, %s, %d bpm, scene %u, %.0f fps, draw %lu ms",
              link == 3 ? "iPhone linked" : link == 2 ? "linking" : "no iPhone", st == 1 ? "playing" : "stopped",
              (int)lroundf(bpm), cfg.scene, fps, (unsigned long)(drawUs / 1000));
-    Net::diag(d);
+    strlcpy(diagLine, d, sizeof(diagLine));
   }
   vTaskDelay(1);                                  // the single core's idle task and the radios get their turn
 }

@@ -60,10 +60,9 @@
   <h2>MUSIC MATRIX</h2>
   <p>The music visualizer for the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>): your iPhone's music over Bluetooth,
   26 scenes of 3D word art from the song's name, the 3D scenes and the shape GENERATOR, filters and a randomizer, all
-  on the beat. It runs on its own (no ERROR-LINK): it uses the WiFi this board already knows, or opens the hotspot
-  <b>MUSIC-MATRIX-XXXX</b> to set one up. Then pair it on the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>MUSIC MATRIX</b>.
-  Settings: <b>http://music.local</b>. BOOT: click = turn the picture 90&deg;, double-click = next scene,
-  triple-click = play / pause, hold 3 s = WiFi setup.</p>
+  on the beat. No WiFi: after installing, pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; <b>MUSIC MATRIX</b>)
+  and it runs on its own. BOOT: click = turn the picture 90&deg;, double-click = next scene, triple-click = play / pause,
+  hold 3 s = standby.</p>
   <p>
     <esp-web-install-button manifest="manifest-music.json">
       <button slot="activate" class="btn">INSTALL MUSIC MATRIX</button>
@@ -71,6 +70,16 @@
       <span slot="not-allowed">&nbsp;</span>
     </esp-web-install-button>
   </p>
+  <h2>MUSIC MATRIX SETTINGS</h2>
+  <p>With the board plugged into this computer: every setting, over the cable, and a live picture of the LEDs.
+  <a href="matrix.html" target="_blank" rel="noopener">Open it on its own page</a>.</p>
+  <iframe id="mmframe" src="matrix.html" title="MUSIC MATRIX settings" allow="serial" style="width:100%;height:240px;border:0;display:block;background:#05020f"></iframe>
+  <script>
+    // an INSTALL button lets go of the settings' connection first: one program at a time can use the board's port
+    document.querySelectorAll('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
+      try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
+    }, true));
+  </script>
   <h2>MATRIX TEST</h2>
   <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,
   which way is up, a rainbow and music bars. No WiFi, and it keeps the board's WiFi settings. BOOT: click = next test,

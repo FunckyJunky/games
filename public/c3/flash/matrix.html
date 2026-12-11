@@ -1,12 +1,7 @@
-// ============================================================================
-//  MUSIC STUDIO: every setting for the music on the LEDs, and a live picture of them.
-//  http://music.local/ (served by music.h)
-// ============================================================================
-#pragma once
-
-static const char MUSIC_PAGE[] = R"HTML(<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MUSIC MATRIX studio</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="description" content="MUSIC MATRIX settings over the USB cable: the music visualizer's scenes, filters, randomizer, tempo and device settings.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MUSIC MATRIX settings</title>
 <style>
 body{margin:0;background:#05020f;color:#cfc6ff;font:15px/1.5 ui-monospace,Consolas,Menlo,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 0,#3a0d5c55,transparent 55%),radial-gradient(circle at 90% 30%,#0b4d7a44,transparent 50%);pointer-events:none}
@@ -42,14 +37,28 @@ input[type=range]{flex:1;accent-color:#a066ff}
 #tap{background:#2a1450;border-color:#a066ff;padding:20px;margin-top:8px}#tap.hit{background:#a066ff;color:#000}
 .hint{color:#7a6fa8;font-size:12px;margin:4px 0}
 a{color:#28c8f0}
-</style></head><body><main>
-<h1>MUSIC STUDIO</h1><div class="sub">MUSIC MATRIX &middot; 16x16 LEDs &middot; your iPhone's music as an effect extravaganza</div>
-<a href="/device"><button class="big" style="margin-top:10px">DEVICE: ROTATE, PANEL, POWER, BLUETOOTH, WIFI</button></a>
+body.nc main>*:not(h1:first-child):not(.sub):not(#conn){display:none}
+#cmsg{margin:4px 0 6px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g4 button,.g3 button{min-height:42px}
+input[type=text]{flex:1;min-width:0;background:#120a30;color:#fff;border:1px solid #5a3fb0;border-radius:8px;padding:10px;font:inherit;font-size:16px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}.kv span:nth-child(odd){color:#9d92d0}
+.pnl{width:132px;height:132px;margin:6px auto;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;transition:transform .25s}
+#dbright_o,#dmaxma_o,#didlemin_o,#dbpm_o{min-width:58px;white-space:nowrap}
+.pnl i{border-radius:6px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#000;font-weight:bold}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body class="nc"><main>
+<h1>MUSIC MATRIX</h1><div class="sub">settings over the USB cable &middot; 16x16 LEDs &middot; your iPhone's music as an effect extravaganza</div>
+<div class="box" id="conn">
+  <h2>CONNECT</h2>
+  <div id="cmsg">Plug the board into this computer with a USB-C data cable, press CONNECT and pick the board
+  (<i>USB JTAG/serial debug unit</i>). Every change is saved on the board straight away; unplug it when you're done.</div>
+  <button class="big" id="cbtn">CONNECT</button>
+</div>
 
 <div class="box">
-  <div class="pv"><canvas id="led" width="320" height="320"></canvas><div class="off" id="off" hidden>The LEDs show something else now.<br>Tap SHOW IT ON THE LEDS.</div></div>
+  <div class="pv"><canvas id="led" width="320" height="320"></canvas><div class="off" id="off" hidden>No picture from the board yet.</div></div>
   <div class="scn"><span>NOW: <b id="nowsc">-</b></span><span><span id="bpmt">-</span> BPM <span class="dot" id="dot"></span></span></div>
-  <button class="big" id="show" style="margin-top:10px">SHOW IT ON THE LEDS</button>
   <div class="chips"><button id="announce">ANNOUNCE A NEW SONG IN BIG LETTERS</button><button id="rnd">RANDOM LOOK FOR EVERY SONG</button></div>
 </div>
 
@@ -153,9 +162,9 @@ a{color:#28c8f0}
 <div class="box">
   <h2>TEMPO <span class="sub" id="src"></span></h2>
   <button class="big" id="tap">TAP ALONG ON THE BEAT</button>
-  <div class="two" style="margin-top:8px"><button id="half">&divide; 2</button><button id="dbl">&times; 2</button><button id="re">LOOK IT UP</button></div>
+  <div class="two" style="margin-top:8px"><button id="half">&divide; 2</button><button id="dbl">&times; 2</button></div>
   <div class="two" style="margin-top:8px"><button id="early">&#9664; BEAT EARLIER</button><button id="late">BEAT LATER &#9654;</button></div>
-  <div class="hint">Tap at least 4 times on the beat: the matrix takes the tempo and where the beat falls.</div>
+  <div class="hint">Tap at least 4 times on the beat: it takes this song's tempo and where the beat falls. Songs you don't tap run at the DEFAULT TEMPO (below).</div>
 </div>
 
 <div class="box" hidden>
@@ -166,8 +175,136 @@ a{color:#28c8f0}
 </div>
 
 <button class="big" id="reset">ALL SETTINGS BACK TO NORMAL</button>
-<p class="sub">BOOT button on the board: click = turn the picture 90&deg;, double-click = next scene, triple-click = play / pause. Hold it 3 s for the WiFi setup. <a href="/device">DEVICE settings</a></p>
+<h1 style="margin-top:26px">DEVICE</h1>
+<div class="box"><h2>ROTATE THE PICTURE</h2>
+<div class="pnl" id="pnl"><i style="background:#ff5f5f">TOP</i><i style="background:#5fffb0">&nbsp;</i><i style="background:#28c8f0">&nbsp;</i><i style="background:#fff">&nbsp;</i></div>
+<div class="g4" id="drot"></div>
+<button class="big" id="drot90">&#8635; TURN 90&deg; (same as a click on BOOT)</button>
+<div class="hint">For standing the panel on another side. Everything turns: the letters, the 3D shapes, the bars.</div></div>
+<div class="box"><h2>PANEL WIRING</h2>
+<div class="g4" id="dori"></div>
+<button class="big" id="dcorners">SHOW THE CORNER TEST</button>
+<div class="hint">The MATRIX TEST's ORIENT number. With ROTATE at 0&deg;: red top left, green top right, blue bottom left, white bottom right, the yellow arrow up. Only needed if the picture is mirrored.</div></div>
+<div class="box"><h2>BRIGHTNESS AND POWER</h2>
+<div class="row"><label>TOP BRIGHTNESS</label><input type="range" id="dbright" min="10" max="255"><output id="dbright_o"></output></div>
+<div class="row"><label>POWER LIMIT</label><input type="range" id="dmaxma" min="300" max="1500" step="100"><output id="dmaxma_o"></output></div>
+<div class="hint">The panel never draws more than the POWER LIMIT: it dims the picture instead. A laptop's USB port: 500 mA. A 2 A phone charger: up to 1000 mA. Wired without the extra parts, stay at 1000 mA or below.</div></div>
+<div class="box"><h2>WHEN NOTHING PLAYS</h2>
+<div class="g3" id="didle"></div>
+<div class="row"><label>AFTER</label><input type="range" id="didlemin" min="1" max="60"><output id="didlemin_o"></output></div>
+<div class="hint">SHAPES: slow 3D shapes and now and then a reminder to play music. DIMMED or OFF: after that many minutes without music. Music wakes it at once.</div>
+<button class="big" id="dstandby">STANDBY: LEDS OFF</button>
+<div class="hint">Or hold BOOT for 3 seconds.</div></div>
+<div class="box"><h2>DEFAULT TEMPO</h2>
+<div class="row"><label>BPM</label><input type="range" id="dbpm" min="60" max="200"><output id="dbpm_o"></output></div>
+<div class="hint">Without WiFi the board can't look a song's tempo up, so everything moves at this tempo unless you tap a song's tempo in (TEMPO, above). Around 120 suits most pop, 90-100 hip-hop, 125-130 house and dance.</div></div>
+<div class="box"><h2>BLUETOOTH (YOUR iPHONE)</h2>
+<div id="dbts" class="hint">...</div>
+<div class="row"><input type="text" id="dbtname" maxlength="24" autocapitalize="characters"><button id="dbtsave">RENAME</button></div>
+<div class="hint">The name on the iPhone's Bluetooth list. Renaming restarts the board.</div>
+<button class="big" id="dforget">FORGET MY iPHONE</button>
+<div class="hint">Then on the iPhone: Settings &rsaquo; Bluetooth &rsaquo; (i) next to the old name &rsaquo; Forget This Device, and pair again. Use this if it won't connect.</div></div>
+<div class="box"><h2>THE SMALL SCREEN (OLED)</h2>
+<div class="g3"><button id="doled">ON</button><button id="doflip">UPSIDE DOWN</button></div>
+<div class="hint">It shows the song, the scene, the tempo and the song's progress.</div></div>
+<div class="box"><h2>BOOT BUTTON</h2>
+<div class="kv"><span>click</span><span>turn the picture 90&deg;</span><span>double-click</span><span>next scene</span><span>triple-click</span><span>play / pause on the iPhone</span><span>hold 3 s</span><span>standby (LEDs off / on)</span></div></div>
+<div class="box"><h2>SYSTEM</h2><div class="kv" id="dsys"></div>
+<button class="big" id="drestart">RESTART</button>
+<div class="hint">A new version: install it again in Chrome on error.blue/c3/flash. Your settings stay.</div></div>
 </main>
+<script>
+// the USB cable: Chrome's Web Serial. One line "@@<id> /path?k=v" out, one line "@@<id> {json}" back.
+const enc = new TextEncoder(), cbtn = document.getElementById('cbtn'), cmsg = document.getElementById('cmsg');
+let port = null, writer = null, linked = false, nid = 1;
+const pend = new Map();
+function setConn(on, msg) {
+  linked = on;
+  document.body.classList.toggle('nc', !on);
+  cbtn.textContent = port ? 'DISCONNECT' : 'CONNECT';
+  if (msg !== undefined) cmsg.textContent = msg;
+}
+function dev(path) {
+  return new Promise((res, rej) => {
+    if (!writer) { rej(new Error('not connected')); return; }
+    const id = nid++;
+    const t = setTimeout(() => { pend.delete(id); rej(new Error('timeout')); }, 2500);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+    writer.write(enc.encode('@@' + id + ' ' + path + '\n')).catch(e => { const h = pend.get(id); if (h) { pend.delete(id); h.rej(e); } });
+  });
+}
+async function readLoop(p) {
+  const dec = new TextDecoder();
+  let buf = '';
+  while (port === p && p.readable) {
+    const reader = p.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).replace(/\r$/, '');
+          buf = buf.slice(i + 1);
+          const mm = /^@@(\d+) (.*)$/.exec(line);
+          if (!mm) continue;                                 // the board's own log lines
+          const h = pend.get(+mm[1]);
+          if (!h) continue;
+          pend.delete(+mm[1]);
+          try { h.res(JSON.parse(mm[2])); } catch (e) { h.rej(e); }
+        }
+        if (buf.length > 65536) buf = '';
+      }
+    } catch (e) { break; } finally { reader.releaseLock(); }
+  }
+}
+async function closePort(msg) {
+  const p = port;
+  port = null;
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  writer = null;
+  for (const h of pend.values()) h.rej(new Error('closed'));
+  pend.clear();
+  try { if (p) await p.close(); } catch (e) {}
+  setConn(false, msg);
+}
+window.mmClose = () => { if (port) closePort('Disconnected for the installer. Press CONNECT again afterwards.'); };
+async function openPort(p) {
+  try { await p.open({ baudRate: 115200, bufferSize: 65536 }); }
+  catch (e) { setConn(false, 'Could not open the board\'s port (' + (e.message || e) + '). Close the installer window or any other program using it, and try again.'); return; }
+  port = p;
+  writer = p.writable.getWriter();
+  readLoop(p);
+  setConn(false, 'Connected to the port: waiting for the board...');
+  for (let i = 0; i < 16 && port === p; i++) {
+    try {
+      const h = await dev('/hi');
+      if (h && h.mm) {
+        setConn(true, 'Connected to MUSIC MATRIX ' + h.fw + '. Every change is saved on the board straight away.');
+        if (window.mmOnLinked) window.mmOnLinked();
+        return;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 600));
+  }
+  if (port === p) await closePort('The board doesn\'t answer. Is MUSIC MATRIX installed on it? Install it, or press the board\'s RST button, then CONNECT again.');
+}
+cbtn.onclick = async () => {
+  if (port) { await closePort('Disconnected.'); return; }
+  if (!('serial' in navigator)) { cmsg.textContent = 'This needs Chrome or Edge on a computer (Web Serial).'; return; }
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch (e) { return; }
+  openPort(p);
+};
+if ('serial' in navigator) navigator.serial.addEventListener('disconnect', e => { if (e.target === port) closePort('The board was unplugged.'); });
+else cmsg.textContent = 'The settings need Chrome or Edge on a computer (Web Serial), with the board plugged in by USB.';
+if (window.frameElement) {                                   // inside error.blue/c3/flash: grow the frame with the page
+  const fit = () => { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(document.body);
+}
+</script>
 <script>
 const $ = id => document.getElementById(id);
 const SC = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR',
@@ -193,10 +330,10 @@ const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', '
 const HELP = ['Build it with the esp32 board package and the NimBLE-Arduino library.',
   'On your iPhone: Settings → Bluetooth, tap MUSIC MATRIX (or the name you gave it), then Pair. After that it connects by itself.',
   'If your iPhone asks to pair: tap Pair.', ''];
-const SRC = ['(guessed: tap along to set it)', '(looked up for this song)', '(set by you)'];
+const SRC = ['(the DEFAULT TEMPO: tap along to set this song\'s)', '(looked up)', '(set by you)'];
 let m = {set: {}}, mAt = 0, sliding = '', timers = {};
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const get = p => fetch(p, {cache: 'no-store'}).then(r => r.json()).then(show).catch(() => {});
+const get = p => dev(p).then(show).catch(() => {});
 function chips(id, names, onclick) {
   names.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => onclick(i, b); $(id).appendChild(b); });
 }
@@ -327,18 +464,16 @@ drawLeds(null);
 function frame() {
   if (document.hidden || frameBusy) return;
   frameBusy = 1;
-  fetch('/mf', {cache: 'no-store'}).then(r => r.json()).then(j => {
+  dev('/mf').then(j => {
     $('off').hidden = j.on;
     if (j.on) drawLeds(j.f);
     if (j.on && j.b != lastBeat) { lastBeat = j.b; $('dot').classList.add('hit'); setTimeout(() => $('dot').classList.remove('hit'), 90); }
   }).catch(() => {}).finally(() => { frameBusy = 0; });
 }
-setInterval(frame, 130);
-setInterval(() => { if (!document.hidden && !sliding) get('/ms'); }, 1000);
-get('/ms');
+setInterval(() => { if (linked) frame(); }, 130);
+setInterval(() => { if (linked && !document.hidden && !sliding) get('/ms'); }, 1000);
 
 document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { get('/mc?c=' + b.dataset.c); if (navigator.vibrate) navigator.vibrate(8); });
-$('show').onclick = () => fetch('/a?app=6', {cache: 'no-store'}).then(() => get('/ms'));
 $('mauto').onclick = () => get('/mset?mauto=' + (m.mauto ? 0 : 1));
 $('announce').onclick = () => get('/mset?banner=' + (m.set.banner ? 0 : 1));
 $('rnd').onclick = $('rnd2').onclick = () => get('/mset?rnd=' + (m.set.rnd ? 0 : 1));
@@ -352,9 +487,55 @@ $('tap').addEventListener('pointerdown', e => {
 });
 $('half').onclick = () => get('/mt?x=h');
 $('dbl').onclick = () => get('/mt?x=2');
-$('re').onclick = () => get('/mt?re=1');
 $('early').onclick = () => get('/mt?n=-1');
 $('late').onclick = () => get('/mt?n=1');
 $('reset').onclick = () => { if (confirm('All music settings back to normal?')) get('/mset?reset=1&scene=0&mpal=0&mauto=1'); };
 </script>
-</body></html>)HTML";
+<script>
+{
+const g = id => document.getElementById(id);
+const desc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let D = {}, fg = 0;
+const dq = q => dev(q).then(s => { if (s && s.rot !== undefined) dshow(s); return s; }).catch(() => {});
+const dset = q => dq('/dset?' + q);
+['0&deg;', '90&deg;', '180&deg;', '270&deg;'].forEach((t, i) => { const b = document.createElement('button'); b.innerHTML = t; b.onclick = () => dset('rot=' + i); g('drot').appendChild(b); });
+for (let i = 0; i < 8; i++) { const b = document.createElement('button'); b.textContent = i; b.onclick = () => dset('orient=' + i); g('dori').appendChild(b); }
+['SHAPES', 'DIMMED', 'OFF'].forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => dset('idle=' + i); g('didle').appendChild(b); });
+const F = { bright: v => Math.round(v / 2.55) + '%', maxma: v => (v / 1000).toFixed(1) + ' A', idlemin: v => v + ' min', bpm: v => v + ' BPM' };
+for (const k of Object.keys(F)) { const e = g('d' + k); e.oninput = () => { g('d' + k + '_o').textContent = F[k](+e.value); }; e.onchange = () => dset(k + '=' + e.value); }
+g('drot90').onclick = () => dq('/dcmd?c=rotate');
+g('dcorners').onclick = () => dset('corners=' + (D.corners ? 0 : 1));
+g('dstandby').onclick = () => dset('standby=' + (D.standby ? 0 : 1));
+g('doled').onclick = () => dset('oled=' + (D.oled ? 0 : 1));
+g('doflip').onclick = () => dset('oflip=' + (D.oflip ? 0 : 1));
+g('dbtsave').onclick = () => { const n = g('dbtname').value.trim(); if (n) { dset('btname=' + encodeURIComponent(n)); g('dbts').textContent = 'Restarting with the new name: CONNECT again in a moment.'; } };
+g('dforget').onclick = () => {
+  if (!fg) { fg = 1; g('dforget').textContent = 'TAP AGAIN TO FORGET'; setTimeout(() => { fg = 0; g('dforget').textContent = 'FORGET MY iPHONE'; }, 4000); return; }
+  dq('/dcmd?c=forget'); g('dforget').textContent = 'FORGOTTEN: THE BOARD RESTARTS';
+};
+g('drestart').onclick = () => { dq('/dcmd?c=restart'); g('dsys').textContent = 'Restarting: CONNECT again in a moment.'; };
+function dshow(s) {
+  D = s;
+  [...g('drot').children].forEach((b, i) => b.classList.toggle('on', i == s.rot));
+  g('pnl').style.transform = 'rotate(' + (90 * s.rot) + 'deg)';
+  [...g('dori').children].forEach((b, i) => b.classList.toggle('on', i == s.orient));
+  [...g('didle').children].forEach((b, i) => b.classList.toggle('on', i == s.idle));
+  g('dcorners').classList.toggle('on', !!s.corners);
+  g('dcorners').textContent = s.corners ? 'CORNER TEST ON (TAP TO STOP)' : 'SHOW THE CORNER TEST';
+  g('dstandby').classList.toggle('on', !!s.standby);
+  g('dstandby').textContent = s.standby ? 'STANDBY ON: TAP TO TURN THE LEDS BACK ON' : 'STANDBY: LEDS OFF';
+  for (const k of Object.keys(F)) if (document.activeElement !== g('d' + k)) { g('d' + k).value = s[k]; g('d' + k + '_o').textContent = F[k](s[k]); }
+  g('doled').classList.toggle('on', !!s.oled); g('doled').textContent = s.oled ? 'ON' : 'OFF';
+  g('doflip').classList.toggle('on', !!s.oflip);
+  if (document.activeElement !== g('dbtname')) g('dbtname').value = s.bt;
+  g('dbts').innerHTML = s.link == 3 ? 'Connected' + (s.playing ? ': playing <b>' + desc(s.title) + '</b>' : ' (nothing playing)')
+    : s.link == 2 ? 'Your iPhone is connecting...' : 'Waiting for your iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>' + desc(s.bt) + '</b> (address ' + desc(s.addr) + ')';
+  const h = Math.floor(s.up / 3600), mi = Math.floor(s.up / 60) % 60;
+  g('dsys').innerHTML = '<span>firmware</span><span>MUSIC MATRIX ' + desc(s.fw) + '</span><span>running</span><span>' + h + ' h ' + mi + ' min</span>'
+    + '<span>memory free</span><span>' + Math.round(s.heap / 1024) + ' KB</span><span>now</span><span>' + desc(s.diag) + '</span>';
+}
+window.mmOnLinked = () => { get('/ms'); dq('/ds'); };
+setInterval(() => { if (linked && !document.hidden) dq('/ds'); }, 2500);
+}
+</script>
+</body></html>

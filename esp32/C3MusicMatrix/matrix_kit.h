@@ -4,7 +4,6 @@
 // matrix3d.ino and apps.h; noise2() is the fixed-point one (the C3 has no FPU), the same values.
 #pragma once
 #include <Arduino.h>
-#include <WebServer.h>
 #include <Preferences.h>
 #include <math.h>
 #include "font.h"
@@ -15,6 +14,8 @@
 char btName[25] = "MUSIC MATRIX";     // the name on the iPhone's Bluetooth list (DEVICE page, saved)
 #define HF_NAME btName
 #define HAVE_BLE 1
+#define HAVE_WIFI 0                    // MUSIC MATRIX: no WiFi; the settings come over the USB cable
+float bpmDef = 120.f;                  // the tempo when the song's own is not known (DEVICE: DEFAULT TEMPO)
 
 struct Col { float r, g, b; };
 Col outBuf[H][W];                      // the picture, before gamma
@@ -180,15 +181,22 @@ uint8_t appMemBuf[APP_MEM] __attribute__((aligned(8)));
 uint8_t *const appMem = appMemBuf;
 Preferences prefs, appPrefs;
 
-// ---------- the web side (one web server; the handlers run in loop()) ----------
-WebServer webSrv(80);
-bool reqHas(const char *k) { return webSrv.hasArg(k); }
-String reqArg(const char *k) { return webSrv.arg(k); }
+// ---------- the settings over the USB cable (the MUSIC MATRIX page on error.blue/c3/flash) ----------
+// The page sends one line "@@<id> /path?k=v&k=v"; the handlers read the k=v with reqHas / reqArg / argInt and answer
+// with webJson, which writes one line "@@<id> {json}" back (in one write, so other tasks' log lines can't split it).
+#define REQ_MAX 24
+struct ReqArgs { uint8_t n; String k[REQ_MAX], v[REQ_MAX]; } req;
+uint32_t reqId = 0, reqAt = 0;
+bool reqHas(const char *k) { for (int i = 0; i < req.n; i++) if (req.k[i] == k) return true; return false; }
+String reqArg(const char *k) { for (int i = 0; i < req.n; i++) if (req.k[i] == k) return req.v[i]; return String(); }
 void webJson(const String &s) {
-  webSrv.sendHeader("Cache-Control", "no-store");
-  webSrv.send(200, "application/json", s);
+  String o = "@@" + String(reqId) + " ";
+  o.reserve(o.length() + s.length() + 2);
+  o += s;
+  o += '\n';
+  Serial.write((const uint8_t *)o.c_str(), o.length());
 }
-void webNone() { webSrv.send(204, "text/plain", ""); }
+void webNone() { webJson("{}"); }
 int argInt(const char *k, int lo, int hi, int d) {
   if (!reqHas(k)) return d;
   int v = reqArg(k).toInt();
