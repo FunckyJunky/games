@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
   strncpy(nt.bundle, part[1].c_str(), 63); strncpy(nt.app, part[2].c_str(), 31);
   strncpy(nt.title, part[3].c_str(), 103); strncpy(nt.msg, part[4].c_str(), 403);
   bool call = false, idle = false;
-  int fireScene = -1, burnSec = 0;
+  int fireScene = -1, burnSec = 0, feedTest = 0;
   int fresh = 3;
   for (int i = 6; i < argc; i++) {
     std::string a = argv[i];
@@ -34,9 +34,14 @@ int main(int argc, char **argv) {
     else if (k == "show") cfg.show = v; else if (k == "glint") cfg.glint = v; else if (k == "idle") { cfg.idle = v; idle = true; }
     else if (k == "fire") fireScene = v; else if (k == "burn") burnSec = v; else if (k == "curve") fs::set.curve = v;
     else if (k == "coal") fs::set.coalPct = v; else if (k == "fcolor") fs::set.fcolor = v; else if (k == "smoke") fs::set.smoke = v;
+    else if (k == "feedtest") feedTest = v; else if (k == "remain") fs::set.remain = v;
     else if (k == "fresh") fresh = v; else if (k == "rep") cfg.repeats = v; else if (k == "seed") rng = v;
   }
-  if (fireScene >= 0) { fs::heatLutInit(); fs::set.scene = (uint8_t)fireScene; fs::light(0, burnSec * 1000u); idle = true; }
+  if (fireScene >= 0) {
+    fs::heatLutInit(); fs::set.scene = (uint8_t)fireScene; idle = true;
+    if (feedTest) { fs::set.feed = 1; fs::set.feedFirst = 1; fs::set.feedAdd = 1; fs::set.feedMax = 10; }
+    else fs::light(0, burnSec * 1000u);
+  }
   if (!idle) start(nt, call);
   float dt = 1.f / 30.f;
   int frames = (int)(secs * 30), shown = 0;
@@ -44,6 +49,11 @@ int main(int argc, char **argv) {
     float t = i * dt;
     if (fireScene >= 0) {
       uint32_t now = (uint32_t)(t * 1000.f);
+      if (feedTest) {                                    // notifications at 2, 20 and 30 s; read (cleared) at 210 s
+        if (i == 60 || i == 600 || i == 900) { fs::feed(now, i == 60 ? 4 : i == 600 ? 6 : 1); }
+        fs::waitingNotes = t < 210.f ? (i >= 900 ? 3 : i >= 600 ? 2 : i >= 60 ? 1 : 0) : 0;
+        if (i % 300 == 0) printf("t=%.0f %s left %u\n", t, fs::BURN_NAMES[fs::burn.state], (unsigned)(fs::leftMs(now) / 1000));
+      }
       fs::burnUpdate(now);
       clearImg();
       if (fs::burning()) {

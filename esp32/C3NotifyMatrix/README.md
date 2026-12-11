@@ -43,7 +43,15 @@ height, flicker, draught, sparks, crackle, smoke, firelight, brightness, the woo
 time), poke it, blow on it, roast a marshmallow. It can light itself when the board starts, and notifications can
 show over it or only on the OLED. `@FIRE LIGHT [min] | OUT | OFF | ADD min | WOOD 0-7 | POKE | BLOW ms | MM`; keys
 fscene, fcolor, fheight, fsparks, fflicker, fwind, fglow, fbright, flogs, fmin, fcurve, fcoal, fauto, fnotes, fcrack,
-fsmoke (saved as "fire"). @INFO has fire: state (OFF ENDLESS LIGHTING FLAMES COALS OUT), left, len, type.
+fsmoke (saved as "fire"). @INFO has fire: state (OFF ENDLESS LIGHTING FLAMES COALS OUT WAITING GOING OUT), left, len,
+type, fed, waiting.
+
+FED BY NOTIFICATIONS (1.2): a notification (one that passes the categories, silent and muted apps) lights the fire for
+FIRST minutes when it is out, or throws wood on (by its kind, or one kind, or none) and adds EACH NEXT minutes, at most
+AT MOST minutes left. When the time is up but new notifications still wait on the phone (inbox fresh count), REMAINS keeps
+glowing embers or a small fire (its size, growing with each waiting one) until they are read; then it fades out in 20 s.
+Keys ffeed, ffirst, fadd, ffmax, ffwood (0 by kind, 1-8 a wood, 9 none), fremain (0 black, 1 embers, 2 small fire),
+fsmall, fgrow. The saved block grew: an older one loads with these at their defaults.
 
 ## Settings over USB (115200, a command a line)
 

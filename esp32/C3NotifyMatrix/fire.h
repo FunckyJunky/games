@@ -52,9 +52,18 @@ struct FireSet {
   uint8_t notes;        // 1: notifications show over the fire (0: only on the OLED)
   uint8_t crackle;      // 0-10 pops and spark bursts
   uint8_t smoke;        // 0-10 smoke when the flames are low and when it goes out
+  // FED BY NOTIFICATIONS (added in 1.2: an older saved block is shorter, these keep their defaults)
+  uint8_t feed;         // 1: a notification lights the fire, or throws wood on and adds time
+  uint8_t feedFirst;    // 1-240 minutes the first one lights it for
+  uint8_t feedAdd;      // 1-120 minutes each further one adds
+  uint16_t feedMax;     // 5-720 minutes left at most (more notifications only throw wood on)
+  uint8_t feedWood;     // what each throws on: 0 by its kind, 1-8 one kind of wood (WOOD_ + 1), 9 nothing
+  uint8_t remain;       // the time is up but new notifications still wait on the phone: 0 black, 1 glowing embers, 2 a small fire
+  uint8_t smallSize;    // 1-10 that small fire
+  uint8_t grow;         // 1: it grows a little with each waiting notification
 };
 #define FS_VER 1
-const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3 };
+const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3, 0, 10, 5, 120, 0, 1, 4, 1 };
 FireSet set = FS_DEFAULT;
 void applySet() {
   cfg.scene = set.scene < 11 ? set.scene : 0; cfg.fcolor = set.fcolor < 14 ? set.fcolor : 0;
@@ -874,10 +883,21 @@ static inline void splatF(float x, float y, Col c) {    // a dot between pixels,
 //  only glowing coals (the last coalPct % of the time), the coals fading, then all black
 // ============================================================================
 enum { BURN_OFF, BURN_ENDLESS, BURN_LIGHTING, BURN_FLAMES, BURN_COALS, BURN_OUT };
-const char *const BURN_NAMES[6] = { "OFF", "ENDLESS", "LIGHTING", "FLAMES", "COALS", "OUT" };
-struct Burn { uint8_t state; uint32_t startMs, lenMs; };
-Burn burn = { BURN_OFF, 0, 0 };
+// WAITING: the time is up, but new notifications wait on the phone (REMAINS): embers or a small fire until they are read
+// GOING OUT: they were read: it fades out (20 s)
+enum { BURN_WAITING = 6, BURN_GOING };
+const char *const BURN_NAMES[8] = { "OFF", "ENDLESS", "LIGHTING", "FLAMES", "COALS", "OUT", "WAITING", "GOING OUT" };
+struct Burn { uint8_t state; uint32_t startMs, lenMs, fadeMs; uint16_t fed; bool killed; };
+Burn burn = { BURN_OFF, 0, 0, 0, 0, false };
+int waitingNotes = 0;                                    // the sketch sets it: new notifications still on the phone
 bool burning() { return burn.state != BURN_OFF && burn.state != BURN_OUT; }
+static inline bool holding() { return set.remain && waitingNotes > 0; }
+// what is left while notifications wait: glowing embers (kindling), or a small fire that grows a little with each one
+void holdLevels(float &flame, float &glow, float &fuel) {
+  float g = set.grow ? fminf(0.3f, 0.05f * (waitingNotes - 1)) : 0.f;
+  if (set.remain == 1) { flame = 0.f; glow = 0.7f + 0.6f * g; fuel = 0.1f; }
+  else { flame = 0.12f + 0.045f * set.smallSize + g; glow = 0.45f; fuel = 0.18f + 0.03f * set.smallSize + 0.5f * g; }
+}
 // lights it: lenMs 0 = it burns until told otherwise
 void light(uint32_t now, uint32_t lenMs) {
   applySet();
@@ -887,6 +907,8 @@ void light(uint32_t now, uint32_t lenMs) {
   burn.state = lenMs ? BURN_LIGHTING : BURN_ENDLESS;
   burn.startMs = now;
   burn.lenMs = lenMs;
+  burn.fed = 0;
+  burn.killed = false;
   fire.flameK = lenMs ? 0.25f : 1.f;
   fire.flare = 0.5f;                                     // the match: a whoosh and sparks
   for (int i = 0; i < 8; i++) fireSpark(4.f + frand() * 8.f, 1.3f);
@@ -899,6 +921,11 @@ uint32_t leftMs(uint32_t now) {
 // more (or less) time for a timed fire; at least 30 s stay
 void addTime(uint32_t now, int32_t ms) {
   if (burn.state < BURN_LIGHTING || burn.state == BURN_OUT) return;
+  if (burn.state == BURN_WAITING || burn.state == BURN_GOING) {   // the time was up: it starts again from now
+    if (ms <= 0) return;
+    burn.startMs = now; burn.lenMs = (uint32_t)ms; burn.state = BURN_LIGHTING;
+    return;
+  }
   int64_t len = (int64_t)burn.lenMs + ms, e = (int64_t)(uint32_t)(now - burn.startMs);
   if (len < e + 30000) len = e + 30000;
   burn.lenMs = (uint32_t)len;
@@ -906,6 +933,8 @@ void addTime(uint32_t now, int32_t ms) {
 // put it out: the flames die now, the coals glow on and fade (their own part of the time, at least a minute)
 void putOut(uint32_t now) {
   if (!burning() || burn.state == BURN_COALS) return;
+  if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; burn.killed = true; return; }
+  if (burn.state == BURN_GOING) return;
   float c = clampf(set.coalPct / 100.f, 0.05f, 0.6f);
   uint32_t coalMs = burn.state == BURN_ENDLESS ? 150000u : (uint32_t)(burn.lenMs * c);
   if (coalMs < 60000u) coalMs = 60000u;
@@ -913,10 +942,32 @@ void putOut(uint32_t now) {
   burn.startMs = now - (burn.lenMs - coalMs);
   burn.state = BURN_COALS;
 }
-void stopNow() { burn.state = BURN_OUT; }
+void stopNow() { burn.state = BURN_OUT; burn.killed = true; }   // black, and it stays so (no embers) until lit again
+// a notification feeds the fire (FED BY NOTIFICATIONS): out, it lights it for feedFirst minutes; burning, it adds
+// feedAdd minutes (at most feedMax left); wood of its kind (or the one picked) falls in. cat: its ANCS category.
+static const uint8_t CAT_WOOD[12] = { WOOD_KINDLING, WOOD_BIG, WOOD_LOG, WOOD_LOG, WOOD_KINDLING, WOOD_BIRCH, WOOD_LOG,
+                                      WOOD_PAPER, WOOD_BIRCH, WOOD_DRIFT, WOOD_CONE, WOOD_XMAS };
+void feed(uint32_t now, uint8_t cat) {
+  if (!set.feed) return;
+  uint32_t first = (uint32_t)set.feedFirst * 60000u, add = (uint32_t)set.feedAdd * 60000u, mx = (uint32_t)set.feedMax * 60000u;
+  if (burn.state == BURN_OFF || burn.state == BURN_OUT) light(now, first);          // a new fire
+  else if (burn.state == BURN_WAITING || burn.state == BURN_GOING) {                // the embers catch again
+    burn.startMs = now; burn.lenMs = first; burn.state = BURN_LIGHTING; burn.killed = false;
+    fire.flare += 0.4f;
+  } else if (burn.state != BURN_ENDLESS) {
+    uint32_t left = leftMs(now), extra = left + add > mx ? (mx > left ? mx - left : 0) : add;
+    if (extra) addTime(now, (int32_t)extra);
+  }
+  burn.fed++;
+  int w = set.feedWood == 0 ? CAT_WOOD[cat < 12 ? cat : 0] : set.feedWood - 1;
+  if (w >= 0 && w < WOOD_N) fireQueue((uint8_t)w);
+}
 // sets the fire's fuel, flames, coals and fade from the time; call before fireDraw
 void burnUpdate(uint32_t now) {
   applySet();
+  if (burn.state == BURN_OUT && burn.lenMs && !burn.killed && holding()) {   // out, then notifications came: embers glow up
+    burn.state = BURN_WAITING; fire.dim = 0.f;
+  }
   if (burn.state == BURN_OFF || burn.state == BURN_OUT) { fire.timed = false; fire.dim = 0.f; return; }
   if (burn.state == BURN_ENDLESS) {
     fire.timed = false; fire.flameK += (1.f - fire.flameK) * 0.05f; fire.coalGlow = 0.f; fire.dim = 1.f; waxGone = 0.f;
@@ -926,7 +977,21 @@ void burnUpdate(uint32_t now) {
   float e = (float)(uint32_t)(now - burn.startMs), L = (float)burn.lenMs;
   float p = e / L, c = clampf(set.coalPct / 100.f, 0.05f, 0.6f), be = 1.f - c;
   float ign = fminf(10000.f, 0.08f * L), ip = e / ign;
-  if (p >= 1.f) { burn.state = BURN_OUT; fire.dim = 0.f; return; }
+  if (p >= 1.f || burn.state == BURN_WAITING || burn.state == BURN_GOING) {   // the time is up
+    float hf, hg, hu;
+    holdLevels(hf, hg, hu);
+    float dimT = 1.f;
+    if (holding() && !burn.killed) burn.state = BURN_WAITING;               // notifications wait: embers / a small fire
+    else if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; }
+    if (burn.state == BURN_GOING) {
+      float f = (now - burn.fadeMs) / 20000.f;
+      if (f >= 1.f) { burn.state = BURN_OUT; fire.dim = 0.f; return; }
+      dimT = 1.f - f;
+    } else if (burn.state != BURN_WAITING) { burn.state = BURN_OUT; fire.dim = 0.f; return; }
+    fire.fuelWant = hu; fire.flameK += (hf - fire.flameK) * 0.05f; fire.coalGlow += (hg - fire.coalGlow) * 0.05f;
+    fire.dim += (dimT - fire.dim) * 0.06f;
+    return;
+  }
   if (p < be) {
     float q = p / be, f;
     switch (set.curve) {
@@ -945,7 +1010,14 @@ void burnUpdate(uint32_t now) {
     fire.fuelWant = 0.12f * (1.f - r);
     fire.flameK = 0.55f * d * d;                         // the last flames die in the first third
     fire.coalGlow = r < 0.7f ? 0.95f - 0.35f * r / 0.7f : 0.6f * (1.f - (r - 0.7f) / 0.3f);
-    fire.dim = r < 0.75f ? 1.f : 1.f - powf((r - 0.75f) / 0.25f, 1.5f);
+    float dimT = r < 0.75f ? 1.f : 1.f - powf((r - 0.75f) / 0.25f, 1.5f);
+    if (holding() && !burn.killed) {                     // notifications wait: the coals don't fade, the remains glow on
+      float hf, hg, hu;
+      holdLevels(hf, hg, hu);
+      fire.flameK = fmaxf(fire.flameK, hf * clamp01(r * 3.f)); fire.coalGlow = fmaxf(fire.coalGlow, hg); fire.fuelWant = fmaxf(fire.fuelWant, hu);
+      dimT = 1.f;
+    }
+    fire.dim += (dimT - fire.dim) * 0.06f;
     burn.state = BURN_COALS;
   }
 }

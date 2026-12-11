@@ -112,7 +112,8 @@
   (<b>BLOCKS</b>, <b>DRUM</b>, <b>WAVE</b>, <b>TWIST</b>, <b>ZOOM</b>, <b>FLIP</b>). Calls ring until you answer. The little
   OLED shows the same notification as plain text. Bluetooth only: no WiFi, no app.</p>
   <p>In between it can show a <b>FIRE</b> (campfire, fireplace, candle, 3 candles and more): light it for a time and it burns
-  at full, burns down as the time runs out, ends as glowing coals, then the panel goes black. Set it all in the settings below.</p>
+  at full, burns down as the time runs out, ends as glowing coals, then the panel goes black. Or let your notifications feed it:
+  each one throws wood on and makes it burn longer. Set it all in the settings below.</p>
   <ol>
     <li>Press <b>INSTALL NOTIFY MATRIX</b> and pick the board's port. It never erases the board.</li>
     <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>NOTIFY MATRIX</b> (under OTHER DEVICES) &rsaquo; <b>Pair</b>,
@@ -234,6 +235,25 @@
       <div class="row"><span>PLAY</span><div class="seg plain"><button data-cmd="@FIRE POKE">POKE IT</button><button id="nmBlow">HOLD TO BLOW</button>
         <button data-cmd="@FIRE MM">MARSHMALLOW IN / OUT</button></div></div>
 
+      <h3>FIRE FED BY NOTIFICATIONS</h3>
+      <div class="row"><span>FEED IT</span><label><input type="checkbox" data-k="ffeed"> NOTIFICATIONS FEED THE FIRE</label></div>
+      <p class="dim" style="margin:0 0 6px">A notification lights the fire when it is out. Every next one throws wood on and adds time:
+      the more notifications, the longer it burns. (TRY IT above feeds it too.)</p>
+      <div class="row"><span>THE FIRST ONE</span><input type="range" min="1" max="120" data-k="ffirst"><i data-unit=" min burning"></i></div>
+      <div class="row"><span>EACH NEXT ONE</span><input type="range" min="1" max="60" data-k="fadd"><i data-unit=" min more"></i></div>
+      <div class="row"><span>AT MOST</span><input type="range" min="5" max="720" step="5" data-k="ffmax"><i data-unit=" min left"></i></div>
+      <div class="row"><span>THROWS ON</span><select data-k="ffwood"><option value="0">BY ITS KIND</option>
+        <option value="1">KINDLING</option><option value="2">A LOG</option><option value="3">A BIG LOG</option><option value="4">A PINE CONE</option>
+        <option value="5">BIRCH</option><option value="6">DRIFTWOOD</option><option value="7">PAPER</option><option value="8">CHRISTMAS TREE</option>
+        <option value="9">NOTHING YOU SEE (ONLY TIME)</option></select></div>
+      <p class="dim" style="margin:0 0 6px">BY ITS KIND: a message throws on kindling, mail a log, a call a big log, the calendar birch,
+      news paper, money driftwood, fun a Christmas tree.</p>
+      <div class="row"><span>TIME IS UP</span><div class="seg" data-k="fremain" data-opts="BLACK,GLOWING EMBERS,A SMALL FIRE"></div></div>
+      <p class="dim" style="margin:0 0 6px">When the time is up but new notifications still wait on your phone (not opened or cleared yet),
+      the fire doesn't go out: embers glow, or a small fire burns, until you read them. Then it fades to black in 20 seconds.</p>
+      <div class="row"><span>SMALL FIRE</span><input type="range" min="1" max="10" data-k="fsmall"><i></i>
+        <label><input type="checkbox" data-k="fgrow"> GROWS WITH EACH WAITING ONE</label></div>
+
       <h3>QUIET HOURS</h3>
       <div class="row"><span>QUIET</span><label><input type="checkbox" data-k="quiet"> ON, FROM</label>
         <select data-k="qfrom" class="hour"></select> TO <select data-k="qto" class="hour"></select></div>
@@ -331,7 +351,9 @@
   }));
   function set(k, v) {
     if (!S.cfg) return;
-    S.cfg[k] = v; reflect(); send(`@SET ${k}=${v}`);
+    S.cfg[k] = v;
+    if (k === 'ffeed' && v) S.cfg.idle = 4;          // fed by notifications: the fire shows in between
+    reflect(); send(`@SET ${k}=${v}`);
   }
   function reflect() {
     const c = S.cfg; if (!c) return;
@@ -369,8 +391,11 @@
     const f = S.info.fire; if (!f) return '';
     const left = f.left - (Date.now() - S.infoAt) / 1000;
     if (S.info.fire && S.cfg && S.cfg.idle !== 4) return `${f.type}: not shown (IN BETWEEN is not FIRE)`;
-    return f.state === 'ENDLESS' ? `${f.type}: burning, no end` : f.state === 'OUT' ? `${f.type}: out (LIGHT IT, or click BOOT)` :
-           f.state === 'OFF' ? `${f.type}: not lit` : `${f.type}: ${f.state === 'COALS' ? 'coals' : f.state === 'LIGHTING' ? 'catching' : 'flames'}, ${clock(left)} left of ${clock(f.len)}`;
+    const fed = f.fed ? `, fed by ${f.fed}` : '', wait = f.waiting ? `, ${f.waiting} waiting on the phone` : '';
+    if (f.state === 'WAITING') return `${f.type}: time is up, ${S.cfg.fremain === 1 ? 'embers glow' : 'a small fire burns'} for ${f.waiting} waiting notification${f.waiting == 1 ? '' : 's'}`;
+    if (f.state === 'GOING OUT') return `${f.type}: going out (the notifications were read)`;
+    return f.state === 'ENDLESS' ? `${f.type}: burning, no end` : f.state === 'OUT' ? `${f.type}: out (${S.cfg.ffeed ? 'a notification lights it, or ' : ''}LIGHT IT, or click BOOT)` :
+           f.state === 'OFF' ? `${f.type}: not lit` : `${f.type}: ${f.state === 'COALS' ? 'coals' : f.state === 'LIGHTING' ? 'catching' : 'flames'}, ${clock(left)} left of ${clock(f.len)}${fed}${wait}`;
   }
   setInterval(() => { if (S.port && S.info.fire) $('#nmFire').textContent = fireLine(); }, 1000);
   function info() {

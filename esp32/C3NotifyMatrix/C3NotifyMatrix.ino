@@ -1,4 +1,4 @@
-// NOTIFY MATRIX 1.1: your iPhone's notifications as 3D word art on a 16x16 LED panel.
+// NOTIFY MATRIX 1.2: your iPhone's notifications as 3D word art on a 16x16 LED panel.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash
 // (INSTALL NOTIFY MATRIX); its settings are on that page too (over the same USB cable).
 //
@@ -10,6 +10,8 @@
 //    Calls ring (a shaking handset, the caller's name) until answered or declined. In between: a clock, the number
 //    of new notifications, slow stars, nothing, or a FIRE (fire.h: campfire, fireplace, candle, 3 candles and more) with a
 //    burn timer: lit for a time you set, it burns down as the time runs out, ends as glowing coals, then all black.
+//    FED BY NOTIFICATIONS: a notification lights it, each further one throws wood on and adds time; when the time is
+//    up but new ones still wait on the phone, embers or a small fire stay until they are read.
 //  - The OLED: the notification in plain text (Latin and Cyrillic), the link to the phone, the time.
 //  - BOOT: click = turn the picture 90 degrees, double-click = show the last notification again,
 //    triple-click = next style, hold 2 s = mute / unmute (do not disturb). Once the fire is out: click = light it again.
@@ -29,7 +31,7 @@
 #include "ancs.h"
 #include "inbox.h"
 
-#define FW_VERSION "1.1"
+#define FW_VERSION "1.2"
 #define LED_PIN   3          // the panel's DIN
 #define BTN       9          // BOOT, pressed = LOW
 #define BLUE_LED  8          // the board's blue LED, lit when LOW
@@ -80,6 +82,8 @@ static const KeyDef KEYS[] = {
   F8("fflicker", flicker, 1, 10), F8("fwind", wind, 0, 10), F8("fglow", glow, 0, 10), F8("fbright", fbright, 1, 10),
   F8("flogs", logs, 0, 1), F16("fmin", burnMin, 0, 1440), F8("fcurve", curve, 0, 2), F8("fcoal", coalPct, 5, 50),
   F8("fauto", autoLight, 0, 1), F8("fnotes", notes, 0, 1), F8("fcrack", crackle, 0, 10), F8("fsmoke", smoke, 0, 10),
+  F8("ffeed", feed, 0, 1), F8("ffirst", feedFirst, 1, 240), F8("fadd", feedAdd, 1, 120), F16("ffmax", feedMax, 5, 720),
+  F8("ffwood", feedWood, 0, 9), F8("fremain", remain, 0, 2), F8("fsmall", smallSize, 1, 10), F8("fgrow", grow, 0, 1),
 };
 static inline uint8_t *keyBase(const KeyDef &k) { return k.fire ? (uint8_t *)&fs::set : (uint8_t *)&cfg; }
 int keyGet(const KeyDef &k) {
@@ -105,8 +109,9 @@ void cfgLoad() {
   if (p.begin("c3notify", true)) {
     na::Cfg c;
     if (p.getBytes("cfg", &c, sizeof c) == sizeof c && c.ver == NA_CFG_VER) cfg = c;
-    fs::FireSet f;
-    if (p.getBytes("fire", &f, sizeof f) == sizeof f && f.ver == FS_VER) fs::set = f;
+    fs::FireSet f = fs::FS_DEFAULT;                // an older (shorter) block: the newer settings keep their defaults
+    size_t n = p.getBytesLength("fire");
+    if (n && n <= sizeof f && p.getBytes("fire", &f, n) == n && f.ver == FS_VER) fs::set = f;
     p.getString("btname", btName, sizeof btName);
     p.getString("muted", muted, sizeof muted);
     p.end();
@@ -217,7 +222,9 @@ void sendInfo() {
   o += "\",\"left\":"; o += fs::leftMs(millis()) / 1000;
   o += ",\"len\":"; o += fs::burn.lenMs / 1000;
   o += ",\"type\":\""; o += fs::SCENE_NAMES[fs::set.scene < fs::SC_N ? fs::set.scene : 0];
-  o += "\"}}";
+  o += "\",\"fed\":"; o += fs::burn.fed;
+  o += ",\"waiting\":"; o += fs::waitingNotes;
+  o += "}}";
   Serial.println(o);
 }
 // the apps the phone has notifications from (now, or muted before)
@@ -297,6 +304,8 @@ void noteArrived(const Note &n) {
   if (!(cfg.cats & (1u << (n.cat < 12 ? n.cat : 0)))) why = "category off";
   else if (cfg.skipSilent && (n.flags & NF_SILENT)) why = "silent";
   else if (isMuted(in.bundle)) why = "app muted";
+  if (!why && cfg.idle == na::IDLE_FIRE) fs::feed(millis(), n.cat);   // FED BY NOTIFICATIONS (also when muted or quiet)
+  if (why) {}                                       // (dropped above)
   else if (dnd) why = "muted (BOOT)";
   else if (quietNow() && cfg.quietBright == 0) why = "quiet hours";
   else if (cfg.idle == na::IDLE_FIRE && fs::burning() && !fs::set.notes && !(n.cat == CAT_CALL && cfg.calls)) {
@@ -351,6 +360,7 @@ void playTest(uint8_t cat, const char *bundle, const char *app, const char *who,
   last = in; haveLast = true;
   blink();
   playQuiet = false;
+  if (cfg.idle == na::IDLE_FIRE) fs::feed(millis(), cat);   // a test feeds the fire too
   if (cat == CAT_CALL) { na::start(in, true); callTestUntil = millis() + 11000; }
   else { na::stop(); na::start(in); }
 }
@@ -422,7 +432,7 @@ void command(char *line) {
   if (!strcmp(c, "APPS")) { sendApps(); return; }
   if (!strcmp(c, "FIRE")) { fireCommand(arg); return; }
   if (!strcmp(c, "SET")) {                         // k=v k=v ...
-    uint8_t oldRot = cfg.rot, oldOrient = cfg.orient, oldFlip = cfg.oledFlip, oldOled = cfg.oled, oldIdle = cfg.idle;
+    uint8_t oldRot = cfg.rot, oldOrient = cfg.orient, oldFlip = cfg.oledFlip, oldOled = cfg.oled, oldIdle = cfg.idle, oldFeed = fs::set.feed;
     uint16_t oldMa = cfg.maxMa;
     for (char *tok = strtok(arg, " "); tok; tok = strtok(nullptr, " ")) {
       char *eq = strchr(tok, '=');
@@ -435,7 +445,8 @@ void command(char *line) {
     if (cfg.maxMa != oldMa) FastLED.setMaxPowerInVoltsAndMilliamps(5, cfg.maxMa);
     if (cfg.oledFlip != oldFlip) oled.setDisplayRotation(cfg.oledFlip ? U8G2_R2 : U8G2_R0);
     if (cfg.oled != oldOled) oled.setPowerSave(cfg.oled ? 0 : 1);
-    if (cfg.idle == na::IDLE_FIRE && oldIdle != na::IDLE_FIRE && !fs::burning()) fireLight();   // FIRE picked: it lights
+    if (fs::set.feed && !oldFeed) cfg.idle = na::IDLE_FIRE;   // FED BY NOTIFICATIONS: the fire is what shows in between
+    if (cfg.idle == na::IDLE_FIRE && oldIdle != na::IDLE_FIRE && !fs::burning() && !fs::set.feed) fireLight();   // FIRE picked: it lights
     cfgSaveSoon();
     sendCfg();
     return;
@@ -624,13 +635,20 @@ void drawOled(uint32_t now) {
     if (fs::burn.state == fs::BURN_ENDLESS) { oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "BURNING"); }
     else if (!fs::burning()) {
       oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "OUT");
-      oled.setFont(F_SMALL_L); oled.drawStr(0, 39, "BOOT: LIGHT IT");
+      oled.setFont(F_SMALL_L); oled.drawStr(0, 39, fs::set.feed ? "A NOTIFICATION LIGHTS IT" : "BOOT: LIGHT IT");
+    } else if (fs::burn.state == fs::BURN_WAITING || fs::burn.state == fs::BURN_GOING) {
+      oled.setFont(u8g2_font_7x13B_tf);
+      oled.drawStr(0, 29, fs::burn.state == fs::BURN_GOING ? "GOING OUT" : fs::set.remain == 1 ? "EMBERS" : "SMALL FIRE");
+      oled.setFont(F_SMALL_L);
+      snprintf(l, sizeof l, "%d WAITING", fs::waitingNotes);
+      if (fs::burn.state == fs::BURN_WAITING) oled.drawStr(0, 39, l);
     } else {
       if (left >= 3600) snprintf(l, sizeof l, "%lu:%02lu:%02lu", (unsigned long)(left / 3600), (unsigned long)(left / 60 % 60), (unsigned long)(left % 60));
       else snprintf(l, sizeof l, "%lu:%02lu", (unsigned long)(left / 60), (unsigned long)(left % 60));
       oled.setFont(u8g2_font_logisoso16_tn); oled.drawStr(0, 33, l);
       oled.setFont(F_SMALL_L);
       oled.drawStr(0, 40, fs::burn.state == fs::BURN_COALS ? "COALS" : fs::burn.state == fs::BURN_LIGHTING ? "LIGHTING" : "LEFT");
+      if (fs::set.feed && fs::burn.fed) { snprintf(l, sizeof l, "FED %u", (unsigned)fs::burn.fed); oled.drawStr(44, 40, l); }
     }
   } else if (link < 3) {                        // how to pair
     oled.setFont(F_SMALL_L);
@@ -726,6 +744,7 @@ void loop() {
   lastFrame = now;
   float t = now / 1000.f, scale = 1.f;
   uint32_t t0 = micros();
+  fs::waitingNotes = inbox::freshCount();          // new ones still on the phone: they keep embers / a small fire
   fs::burnUpdate(now);                             // the burn timer runs on while a notification shows
   if ((int32_t)(cornersUntil - now) > 0) drawCorners();
   else if (na::active()) {
