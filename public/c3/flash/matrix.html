@@ -308,8 +308,9 @@ if (window.frameElement) {                                   // inside error.blu
 <script>
 const $ = id => document.getElementById(id);
 const SC = ['AUTO', 'SWARM', 'SPIN', 'SHAPES', 'TUNNEL', 'MARQUEE', 'FIREWORKS', 'EQUALIZER', 'KALEIDO', 'GALAXY', 'WAVES', 'SLOT', 'FIRE TEXT', 'LIFE', 'RADAR',
-  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES', 'GENERATOR'];
-const SC3D = [2, 3, 4, 15, 16, 17, 18, 19, 26];   // 3D ONLY
+  'SYNTHWAVE', 'HYPERCUBE', 'HELIX', 'GLOBE', 'ATOM', 'CASSETTE', 'VINYL', 'SPIRO', 'QUASI', 'WHIRL', 'RULES', 'GENERATOR',
+  'RIPPLE', 'RAIN', 'FLOW', 'KNOT', 'LAVA'];
+const SC3D = [2, 3, 4, 15, 16, 17, 18, 19, 26, 30, 31];   // 3D ONLY
 const SD = ['a new scene every few bars', 'particles fly into the letters', '3D letters turn on the beat', 'a 3D solid for each word',
   'letters fly at you', 'the names scroll, letters hop', 'rockets burst into letters', 'bars shaped by the letters',
   'mirrors: one per letter', 'an arm for every letter', 'the letters set the curves', 'the word rolls in: jackpot',
@@ -317,14 +318,17 @@ const SD = ['a new scene every few bars', 'particles fly into the letters', '3D 
   'neon hills, the letters raise them', 'a 4D cube folds on the beat', 'a DNA twist, a rung per letter', 'the word wraps a planet',
   'an electron for every letter', 'the tape runs as the song plays', 'the arm follows the song', 'spirographs that never repeat',
   'quasicrystal waves, never the same', 'polygons whirl inward', 'a new automaton rule every bar',
-  'new 3D shapes from the song\'s name, morphing on the beat'];
+  'new 3D shapes from the song\'s name, morphing on the beat',
+  'a drop every beat, the letter falls in on the bar', 'light rains down and freezes into the letter',
+  'particles stream through a flow field and gather into letters', 'a 3D torus knot: the word picks its loops',
+  'glossy 3D lava blobs, one per letter; the letter glows inside'];
 const FXN = ['HUE DRIFT', 'NEON', 'DUOTONE', 'THERMAL', 'INVERT', 'MIRROR', 'QUAD', 'PIXELS', 'GLITCH', 'SCANLINES',
   'TRAILS', 'ZOOM', 'SPIN', 'WOBBLE', 'FEEDBACK'];
 const ROUL = [0, 4, 8, 16];
 const RWN = ['SCENE', 'AUTO SET', 'COLOURS', 'ENERGY', 'PUNCH', 'SPEED', 'PULSE', 'RING', 'WORDS', 'LETTER PACE', 'FILTERS', 'BRIGHTNESS', 'REACTS TO'];
 const REV = [0, 8, 16, 32, 64];
-const SCL = [1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0, 2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1];   // 0 calm, 1 lively, 2 wild
-const scMask = f => { let b = 0; for (let i = 1; i < SC.length; i++) if (f(SCL[i])) b |= 1 << i; return b; };
+const SCL = [1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0, 2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1, 0, 1, 1, 2, 0];   // 0 calm, 1 lively, 2 wild
+const scMask = f => { let b = 0; for (let i = 1; i < SC.length; i++) if (f(SCL[i])) b |= 1 << i; return b >>> 0; };   // all 32 bits, unsigned
 const PALS = ['SONG\'S OWN', 'RAINBOW', 'FIRE', 'OCEAN', 'NEON', 'FOREST', 'SUNSET', 'DOS', 'ICE'];
 const LINK = ['NO BLUETOOTH IN THIS FIRMWARE', 'NOT CONNECTED TO YOUR IPHONE', 'CONNECTING...', 'CONNECTED'];
 const HELP = ['Build it with the esp32 board package and the NimBLE-Arduino library.',
@@ -348,7 +352,7 @@ SC.forEach((n, i) => {
   $('scenes').appendChild(b);
 });
 chips('only3d', ['ALL SCENES', '3D ONLY'], i => get('/mset?only3d=' + i));
-chips('mask', SC.slice(1), i => get('/mset?mask=' + ((m.set.mask ^ (2 << i)) || (2 << i))));
+chips('mask', SC.slice(1), i => get('/mset?mask=' + (((m.set.mask ^ (2 << i)) >>> 0) || ((2 << i) >>> 0))));
 chips('shuffle', ['IN ORDER', 'SHUFFLED'], i => get('/mset?shuffle=' + i));
 chips('mpal', PALS, i => get('/mset?mpal=' + i));
 chips('ring', ['OFF', 'PROGRESS', 'PROGRESS + BEAT', 'BEAT COMET'], i => get('/mset?ring=' + i));
@@ -364,7 +368,7 @@ $('fxoff').onclick = () => get('/mset?fx=0&froul=0');
 chips('revery', ['NO', 'EVERY 8 BARS', 'EVERY 16 BARS', 'EVERY 32 BARS', 'EVERY 64 BARS'], i => get('/mset?revery=' + REV[i]));
 chips('rmood', ['FOLLOW THE SONG', 'SAME SONG, SAME LOOK'], i => get('/mset?rmood=' + ((m.set.rmood || 0) ^ (1 << i))));
 chips('rwhat', RWN, i => get('/mset?rwhat=' + ((m.set.rwhat || 0) ^ (1 << i))));
-chips('rsc', SC.slice(1), i => get('/mset?rsc=' + (((m.set.rsc || 0) ^ (2 << i)) || (2 << i))));
+chips('rsc', SC.slice(1), i => get('/mset?rsc=' + ((((m.set.rsc || 0) ^ (2 << i)) >>> 0) || ((2 << i) >>> 0))));
 chips('rfx', FXN, i => get('/mset?rfx=' + (((m.set.rfx || 0) ^ (1 << i)) || (1 << i))));
 $('rscall').onclick = () => get('/mset?rsc=' + scMask(l => true));
 $('rsccalm').onclick = () => get('/mset?rsc=' + scMask(l => l == 0));

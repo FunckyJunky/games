@@ -1,9 +1,10 @@
-// MUSIC MATRIX 1.1: a standalone music visualizer. ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3).
+// MUSIC MATRIX 1.2: a standalone music visualizer. ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3).
 // Install it in Chrome at error.blue/c3/flash (INSTALL MUSIC MATRIX). No WiFi: it needs nothing but the iPhone.
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MUSIC MATRIX). The iPhone then tells it the song,
 //    artist, album, position, play/pause and volume, from any app (Apple Media Service).
-//  - The LED matrix's MUSIC: 26 scenes (word art from the title, artist and album, 3D scenes, the GENERATOR), the
+//  - The LED matrix's MUSIC: 31 scenes (word art from the title, artist and album, 3D scenes, the GENERATOR, and
+//    RIPPLE, RAIN, FLOW, KNOT, LAVA from scenes2.h), the
 //    filters, the RANDOMIZER, all on the beat (music.h, scenes3d.h, fx.h from the matrix3d sketch, via C3Music).
 //    No WiFi means no tempo look-up: a song runs at the DEFAULT TEMPO unless you tap it in on the settings page.
 //  - Settings: plug it into a computer and open error.blue/c3/flash in Chrome (MUSIC MATRIX SETTINGS): the MUSIC

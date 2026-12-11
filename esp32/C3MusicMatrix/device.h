@@ -7,7 +7,7 @@
 //                           Bluetooth name and forget, OLED, standby, restart
 #pragma once
 
-#define FW_VERSION "1.1"
+#define FW_VERSION "1.2"
 
 struct DevSet {
   uint8_t rot;        // 0-3: the picture turned 90 degrees that many times (BOOT click)

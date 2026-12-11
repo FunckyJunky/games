@@ -45,23 +45,26 @@
 // ============================================================================
 #pragma once
 #include "scenes3d.h"
+#include "scenes2_state.h"
 #include "fx.h"
 
 enum { SC_AUTO, SC_SWARM, SC_SPIN, SC_SHAPES, SC_TUNNEL, SC_MARQUEE, SC_FIREWORKS, SC_EQ, SC_KALEIDO, SC_GALAXY,
        SC_WAVES, SC_SLOT, SC_FIRE, SC_LIFE, SC_RADAR,
        SC_SYNTH, SC_HYPER, SC_HELIX, SC_GLOBE, SC_ATOM, SC_CASSETTE, SC_VINYL, SC_SPIRO, SC_QUASI, SC_WHIRL, SC_RULES,   // scenes3d.h
        SC_GEN,
+       SC_RIPPLE, SC_RAIN, SC_FLOW, SC_KNOT, SC_LAVA,                                                         // scenes2.h
        SC_N };
 const char *const SCENE_NAMES[SC_N] = { "AUTO", "SWARM", "SPIN", "SHAPES", "TUNNEL", "MARQUEE", "FIREWORKS", "EQUALIZER",
                                         "KALEIDO", "GALAXY", "WAVES", "SLOT", "FIRE TEXT", "LIFE", "RADAR",
                                         "SYNTHWAVE", "HYPERCUBE", "HELIX", "GLOBE", "ATOM", "CASSETTE", "VINYL", "SPIRO",
-                                        "QUASI", "WHIRL", "RULES", "GENERATOR" };
+                                        "QUASI", "WHIRL", "RULES", "GENERATOR", "RIPPLE", "RAIN", "FLOW", "KNOT", "LAVA" };
 static_assert(SC_RULES - SC_SYNTH + 1 == S3D_COUNT, "scenes3d.h: one scene each");
-static_assert(SC_N - 1 == 26, "scene numbers up to 26 (argInt, appsSave)");
-#define MUS_ALLMASK ((1u << SC_N) - 2u)                                 // every scene (not AUTO)
+static_assert(SC_N == 32, "the scene masks are 32 bits: scenes up to 31 (argInt, appsSave)");
+#define MUS_ALLMASK 0xFFFFFFFEu                                         // every scene (not AUTO)
 #define MUS_NEWMASK (MUS_ALLMASK & ~((1u << SC_SYNTH) - 1u))            // the scenes that came with version 4
 #define MUS_3DMASK ((1u << SC_SPIN) | (1u << SC_SHAPES) | (1u << SC_TUNNEL) | (1u << SC_SYNTH) | (1u << SC_HYPER) | \
-                    (1u << SC_HELIX) | (1u << SC_GLOBE) | (1u << SC_ATOM) | (1u << SC_GEN))   // 3D ONLY
+                    (1u << SC_HELIX) | (1u << SC_GLOBE) | (1u << SC_ATOM) | (1u << SC_GEN) | (1u << SC_KNOT) | (1u << SC_LAVA))   // 3D ONLY
+#define MUS_V7MASK ((1u << SC_RIPPLE) | (1u << SC_RAIN) | (1u << SC_FLOW) | (1u << SC_KNOT) | (1u << SC_LAVA))   // came with 1.2
 
 struct MusicShared {
   uint8_t link;                         // 0 no Bluetooth in this build, 1 waiting for the iPhone, 2 connected (pairing), 3 ready
@@ -117,7 +120,7 @@ struct MusicSettings {
 // what the RANDOMIZER may change (rwhat)
 enum { RW_SCENE = 1, RW_AUTO = 2, RW_COLOURS = 4, RW_ENERGY = 8, RW_PUNCH = 16, RW_SPEED = 32, RW_PULSE = 64, RW_RING = 128,
        RW_WORDS = 256, RW_PACE = 512, RW_FILTERS = 1024, RW_BRIGHT = 2048, RW_REACT = 4096, RW_ALL = 8191 };
-#define MSET_VER 6
+#define MSET_VER 7
 #define MSET_V2_SIZE 20                 // version 2 had everything up to mask
 #define MSET_V3_SIZE 24                 // version 3 up to rnd (and a spare byte)
 #define MSET_V4_SIZE 28                 // version 4 up to fx
@@ -542,6 +545,7 @@ struct MusicView {
     struct { uint8_t c[H][W], age[H][W], fade[H][W]; float acc; int seedStep; } life;
     struct { uint8_t blip[H][W]; float ang; } radar;
     S3DState s3;                                      // SYNTHWAVE ... RULES (scenes3d.h)
+    S2Rip rip; S2Rain rain; S2Flow flow; S2Knot knot; S2Lava lava;   // RIPPLE ... LAVA (scenes2.h)
     struct { float a[GEN_N][3], b[GEN_N][3]; float morph, ax, axT, ay; int32_t gen; uint8_t topoA, topoB, fam, styleA, styleB; } gen;
   } u;
 };
@@ -765,6 +769,8 @@ void musParticles(float dt) {
     else splat(p.x, p.y, c);
   }
 }
+
+#include "scenes2.h"
 
 // ---------- SWARM: particles fly together into the letters ----------
 void swarmBurst(float pw) {
@@ -1850,6 +1856,11 @@ void musicDraw(float t, float dt, uint32_t now) {
     case SC_LIFE: drawLife(dt); break;
     case SC_RADAR: drawRadar(dt); break;
     case SC_GEN: drawGen(dt, false); break;
+    case SC_RIPPLE: drawRipple(dt); break;
+    case SC_RAIN: drawRain(dt); break;
+    case SC_FLOW: drawFlow(dt); break;
+    case SC_KNOT: drawKnot(dt); break;
+    case SC_LAVA: drawLava(dt); break;
     default: drawS3D(sc - SC_SYNTH, dt); break;
   }
   if (mv.prog > 0.93f && mv.m.duration > 30.f && mv.playing) {   // the finale: it sparkles
@@ -1897,7 +1908,8 @@ void musicDraw(float t, float dt, uint32_t now) {
 // The look before is kept for BACK (/mset?undo=1). Never changes the song announcement, coming on by itself, the
 // randomizer's own settings or (unless allowed) the brightness.
 static const uint8_t SC_LEVEL[SC_N] = { 1, 1, 1, 0, 2, 1, 2, 2, 1, 0, 0, 1, 1, 1, 0,   // 0 calm, 1 lively, 2 wild
-                                        2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1 };
+                                        2, 2, 1, 0, 1, 0, 0, 0, 1, 2, 2, 1,
+                                        0, 1, 1, 2, 0 };                     // RIPPLE RAIN FLOW KNOT LAVA
 static const uint8_t FX_LEVEL[FX_COUNT] = { 0, 1, 0, 1, 2, 1, 1, 1, 2, 0, 0, 2, 2, 1, 1 };
 static const uint8_t PAL_LEVEL[9] = { 1, 2, 2, 0, 2, 0, 1, 1, 0 };   // SONG'S OWN RAINBOW FIRE OCEAN NEON FOREST SUNSET DOS ICE
 MusicSettings musUndoSets;                            // the look before the last random one (musLock)
@@ -2192,7 +2204,7 @@ void webMusicSet() {
     s.pace = (uint8_t)argInt("pace", 0, 4, s.pace);
     s.react = (uint8_t)argInt("react", 0, 7, s.react);
     s.back = (uint8_t)argInt("back", 5, 240, s.back);
-    if (reqHas("mask")) s.mask = (uint32_t)reqArg("mask").toInt();
+    if (reqHas("mask")) s.mask = (uint32_t)strtoul(reqArg("mask").c_str(), nullptr, 10);   // all 32 bits
     s.pulse = (uint8_t)argInt("pulse", 0, 7, s.pulse);
     s.depth = (uint8_t)argInt("depth", 1, 10, s.depth);
     s.rnd = (uint8_t)argInt("rnd", 0, 1, s.rnd);
@@ -2200,7 +2212,7 @@ void webMusicSet() {
     s.famt = (uint8_t)argInt("famt", 1, 10, s.famt);
     s.freact = (uint8_t)argInt("freact", 0, 10, s.freact);
     s.froul = (uint8_t)argInt("froul", 0, 16, s.froul);
-    if (reqHas("rsc")) s.rsc = (uint32_t)reqArg("rsc").toInt();
+    if (reqHas("rsc")) s.rsc = (uint32_t)strtoul(reqArg("rsc").c_str(), nullptr, 10);
     if (reqHas("rwhat")) s.rwhat = (uint16_t)reqArg("rwhat").toInt();
     if (reqHas("rfx")) s.rfx = (uint16_t)reqArg("rfx").toInt();
     s.revery = (uint8_t)argInt("revery", 0, 64, s.revery);
@@ -2259,7 +2271,7 @@ void musLoadSets() {
     if (n == sizeof(MusicSettings) || n == MSET_V4_SIZE || n == MSET_V3_SIZE || n == MSET_V2_SIZE) {
       MusicSettings s = MSET_DEFAULT;
       prefs.getBytes("musx", &s, n);
-      bool ok = ((s.ver == MSET_VER || s.ver == 5) && n == sizeof(MusicSettings)) || (s.ver == 4 && n == MSET_V4_SIZE) ||
+      bool ok = ((s.ver >= 5 && s.ver <= MSET_VER) && n == sizeof(MusicSettings)) || (s.ver == 4 && n == MSET_V4_SIZE) ||
                 (s.ver == 3 && n == MSET_V3_SIZE) || (s.ver == 2 && n == MSET_V2_SIZE);
       if (ok) {
         if (s.ver < 4) {
@@ -2271,6 +2283,7 @@ void musLoadSets() {
           s.rwild = MSET_DEFAULT.rwild; s.rmood = MSET_DEFAULT.rmood; s.rfxch = MSET_DEFAULT.rfxch; s.rfxmax = MSET_DEFAULT.rfxmax;
         }
         if (s.ver < 6) s.only3d = MSET_DEFAULT.only3d;  // 3D ONLY starts on
+        if (s.ver < 7) { s.mask |= MUS_V7MASK; s.rsc |= MUS_V7MASK; }   // the 1.2 scenes join AUTO and the RANDOMIZER
         msets = s;
         msets.ver = MSET_VER;
       }
@@ -2292,6 +2305,7 @@ void musicSetup() {
   musA.rndSeg = -1;
   musPrev = (uint8_t *)calloc(H * W * 3, 1);
   shapesInit();
+  s2Init();
 #if HAVE_BLE
   mus.link = 1;
   NimBLEDevice::init(HF_NAME);
