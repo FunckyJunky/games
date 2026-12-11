@@ -19,6 +19,28 @@
     box-shadow: 0 0 8px rgba(159,230,255,.5), inset 0 0 8px rgba(159,230,255,.35); }
   .box { border: 3px double #2a6a80; padding: 10px 14px; margin: 16px 0; }
   code { color: #fff; }
+  .nm .nm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .btn.sm { font-size: 22px; padding: 2px 12px; margin: 2px 0; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .nm h3 { font-weight: normal; font-size: 22px; margin: 18px 0 6px; color: #000; background: #2a6a80; padding: 0 8px; text-shadow: none; }
+  .nm .off { opacity: .35; pointer-events: none; }
+  .nm .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+  .nm .row > span:first-child { width: 120px; color: #4f9fb8; }
+  .nm input, .nm select { font: inherit; font-size: 22px; background: #000; color: #9fe6ff; border: 1px solid #2a6a80; padding: 0 6px; }
+  .nm input[type=range] { width: 200px; accent-color: #9fe6ff; padding: 0; }
+  .nm input:not([type]) { flex: 1; min-width: 160px; }
+  .nm input[type=checkbox] { accent-color: #9fe6ff; width: 18px; height: 18px; vertical-align: -2px; }
+  .nm i { font-style: normal; color: #fff; min-width: 60px; }
+  .nm .seg, .nm .bits { display: flex; flex-wrap: wrap; gap: 4px; }
+  .nm .seg button, .nm .bits button { font: inherit; font-size: 20px; background: #000; color: #4f9fb8; border: 1px solid #2a6a80; padding: 0 8px; cursor: pointer; }
+  .nm .seg button.on, .nm .bits button.on { background: #9fe6ff; color: #000; border-color: #9fe6ff; }
+  .nm .nm-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .nm .nm-live canvas { display: block; width: 256px; height: 256px; background: #050608; border: 3px double #2a6a80; image-rendering: auto; }
+  .nm .nm-info { flex: 1; min-width: 220px; font-size: 22px; line-height: 1.3; }
+  .nm .apps { display: flex; flex-direction: column; gap: 2px; }
+  .nm .apps label { display: flex; gap: 8px; align-items: center; }
+  .nm .apps small { color: #4f9fb8; font-size: 18px; }
+  .nm pre { font: 18px/1.2 'VT323', ui-monospace, monospace; height: 180px; overflow-y: auto; margin: 0; padding: 6px; border: 1px solid #2a6a80; color: #4f9fb8; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -26,6 +48,8 @@
   <h1>ERROR-LINK · INSTALL WITH USB</h1>
   <p>For the small <b>ESP32-C3</b> boards with the built-in <b>0.42" OLED</b>. Use Chrome or Edge on a computer.
   You only need this once: after that the board gets new code from error.blue by itself, over WiFi.</p>
+  <p class="dim">ON THIS PAGE: <a href="#">ERROR-LINK</a> &middot; <a href="#music">MUSIC MATRIX</a> (with its settings) &middot;
+  <a href="#notify">NOTIFY MATRIX</a> (with its settings) &middot; <a href="#test">MATRIX TEST</a></p>
   <ol>
     <li>Plug the board into this computer with a USB-C cable that carries data (not a charge-only cable).</li>
     <li>Press the INSTALL button for this board (<b>BOARD 1</b> or <b>BOARD 2</b>, below) and pick its port
@@ -57,7 +81,7 @@
     It doesn't connect? Hold <b>BOOT</b>, press and let go of <b>RST</b>, let go of BOOT, then press INSTALL again.
     After installing, press RST once to start it.
   </div>
-  <h2>MUSIC MATRIX</h2>
+  <h2 id="music">MUSIC MATRIX</h2>
   <p>The music visualizer for the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>): your iPhone's music over Bluetooth,
   31 scenes of 3D word art from the song's name, the 3D scenes, the shape GENERATOR and RIPPLE, RAIN, FLOW, KNOT
   and LAVA, filters and a randomizer, all on the beat. No WiFi: after installing, pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; <b>MUSIC MATRIX</b>)
@@ -80,7 +104,121 @@
       try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
     }, true));
   </script>
-  <h2>MATRIX TEST</h2>
+  <h2 id="notify">NOTIFY MATRIX</h2>
+  <p>Your iPhone's notifications as <b>3D word art</b> on the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>). Each new
+  one: the app's icon spins in as a solid 3D block, then who sent it and the message, in one of six 3D styles
+  (<b>BLOCKS</b>, <b>DRUM</b>, <b>WAVE</b>, <b>TWIST</b>, <b>ZOOM</b>, <b>FLIP</b>). Calls ring until you answer. The little
+  OLED shows the same notification as plain text. Bluetooth only: no WiFi, no app.</p>
+  <ol>
+    <li>Press <b>INSTALL NOTIFY MATRIX</b> and pick the board's port. It never erases the board.</li>
+    <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>NOTIFY MATRIX</b> (under OTHER DEVICES) &rsaquo; <b>Pair</b>,
+      then <b>Allow</b> when it asks about notifications.</li>
+    <li>If the OLED says ALMOST THERE: tap <b>(i)</b> next to NOTIFY MATRIX and turn on <b>Share System Notifications</b>.</li>
+  </ol>
+  <p class="dim">Paired with MUSIC MATRIX before? The new program has its own Bluetooth name and address, so it shows up as a
+  new device. Going back to MUSIC MATRIX later: forget it on the iPhone and pair it again.</p>
+  <p>BOOT: click = turn the picture 90&deg;, double-click = the last notification again, triple-click = next style,
+  hold 2 s = mute / unmute.</p>
+  <p>
+    <esp-web-install-button manifest="manifest-notify.json">
+      <button slot="activate" class="btn">INSTALL NOTIFY MATRIX</button>
+      <span slot="unsupported">&nbsp;</span>
+      <span slot="not-allowed">&nbsp;</span>
+    </esp-web-install-button>
+  </p>
+
+  <div class="box nm" id="nm">
+    <div class="nm-head">
+      <b>NOTIFY MATRIX SETTINGS</b>
+      <button class="btn sm" id="nmConnect">CONNECT</button>
+    </div>
+    <p class="dim" id="nmState">Plug in the board with NOTIFY MATRIX on it and press CONNECT (pick the same port as for installing).
+      Every change goes to the board at once and stays saved on it.</p>
+    <div id="nmBody" class="off">
+      <div class="nm-top">
+        <div class="nm-live">
+          <canvas id="nmCanvas" width="256" height="256"></canvas>
+          <label><input type="checkbox" id="nmLive" checked> LIVE PICTURE</label>
+        </div>
+        <div class="nm-info" id="nmInfo">&nbsp;</div>
+      </div>
+
+      <h3>TRY IT</h3>
+      <div class="row"><span>APP</span>
+        <select id="nmTApp">
+          <option value="4|com.apple.MobileSMS|Messages|Mom|Dinner is ready! Come home">MESSAGES</option>
+          <option value="4|net.whatsapp.WhatsApp|WhatsApp|Sam|Are we still on for tonight? 🍕">WHATSAPP</option>
+          <option value="6|com.apple.mobilemail|Mail|Bol.com|Your package arrives tomorrow between 9:00 and 12:00">MAIL</option>
+          <option value="4|com.burbn.instagram|Instagram|error.blue|liked your photo ❤">INSTAGRAM</option>
+          <option value="4|ph.telegra.Telegraph|Telegram|Оля|Привіт! Як справи?">TELEGRAM</option>
+          <option value="5|com.apple.mobilecal|Calendar|Dentist|Tomorrow at 14:30">CALENDAR</option>
+          <option value="1|com.apple.mobilephone|Phone|Anna|">PHONE CALL</option>
+        </select></div>
+      <div class="row"><span>WHO</span><input id="nmTWho" maxlength="60" value="Mom"></div>
+      <div class="row"><span>TEXT</span><input id="nmTText" maxlength="300" value="Dinner is ready! Come home"></div>
+      <p><button class="btn sm" id="nmTest">SEND TEST</button> <button class="btn sm" data-cmd="@REPLAY">LAST ONE AGAIN</button>
+        <button class="btn sm" data-cmd="@STOP">STOP</button></p>
+
+      <h3>LOOK</h3>
+      <div class="row"><span>STYLE</span><div class="seg" data-k="style" data-opts="AUTO,BLOCKS,DRUM,WAVE,TWIST,ZOOM,FLIP"></div></div>
+      <div class="row"><span>AUTO PICKS</span><div class="bits" data-k="amask" data-from="1" data-opts="BLOCKS,DRUM,WAVE,TWIST,ZOOM,FLIP"></div></div>
+      <div class="row"><span>COLOURS</span><select data-k="colors"><option value="0">APP'S OWN</option><option value="1">RAINBOW</option>
+        <option value="2">FIRE</option><option value="3">OCEAN</option><option value="4">NEON</option><option value="5">FOREST</option>
+        <option value="6">SUNSET</option><option value="7">DOS GREEN</option><option value="8">ICE</option><option value="9">WHITE</option></select></div>
+      <div class="row"><span>FIRST</span><div class="seg" data-k="intro" data-opts="TEXT ONLY,APP ICON,FIRST LETTER"></div></div>
+      <div class="row"><span>DEPTH</span><input type="range" min="0" max="4" data-k="depth"><i></i></div>
+      <div class="row"><span>3D MOTION</span><input type="range" min="1" max="10" data-k="motion"><i></i></div>
+      <div class="row"><span>BEHIND IT</span><div class="seg" data-k="back" data-opts="NOTHING,STARS,GLOW"></div></div>
+      <div class="row"><span>LETTERS</span><label><input type="checkbox" data-k="bold"> BOLD</label>
+        <label><input type="checkbox" data-k="glint"> SHINE</label></div>
+
+      <h3>TEXT</h3>
+      <div class="row"><span>SHOW</span><div class="seg" data-k="show" data-opts="APP + WHO + TEXT,WHO + TEXT,WHO ONLY,APP ONLY"></div></div>
+      <div class="row"><span>SPEED</span><input type="range" min="1" max="10" data-k="speed"><i></i></div>
+      <div class="row"><span>PLAY EACH</span><input type="range" min="1" max="5" data-k="rep"><i data-unit="x"></i></div>
+      <div class="row"><span>CUT AFTER</span><input type="range" min="20" max="400" step="10" data-k="maxch"><i data-unit=" letters"></i></div>
+
+      <h3>WHICH NOTIFICATIONS</h3>
+      <div class="row"><span>KINDS</span><div class="bits" data-k="cats" data-from="0"
+        data-opts="OTHER,CALLS,MISSED CALLS,VOICEMAIL,MESSAGES,CALENDAR,MAIL,NEWS,HEALTH,MONEY,LOCATION,FUN"></div></div>
+      <div class="row"><span>ALSO</span><label><input type="checkbox" data-k="calls"> CALLS RING ON THE PANEL</label>
+        <label><input type="checkbox" data-k="silent"> SKIP SILENT ONES</label></div>
+      <div class="row"><span>APPS</span><div id="nmApps" class="apps dim">The apps with notifications on your phone show up here, to mute.</div></div>
+      <p><button class="btn sm" data-cmd="@APPS">LOOK FOR APPS</button></p>
+
+      <h3>IN BETWEEN</h3>
+      <div class="row"><span>SHOW</span><div class="seg" data-k="idle" data-opts="NOTHING,CLOCK,NEW COUNT,STARS"></div></div>
+      <div class="row"><span>BRIGHTNESS</span><input type="range" min="0" max="100" step="5" data-k="ibright"><i data-unit="%"></i></div>
+      <div class="row"><span>CLOCK</span><label><input type="checkbox" data-k="h24"> 24 HOURS</label></div>
+
+      <h3>QUIET HOURS</h3>
+      <div class="row"><span>QUIET</span><label><input type="checkbox" data-k="quiet"> ON, FROM</label>
+        <select data-k="qfrom" class="hour"></select> TO <select data-k="qto" class="hour"></select></div>
+      <div class="row"><span>THEN</span><input type="range" min="0" max="100" step="5" data-k="qbright"><i data-unit="%" data-zero="NOT SHOWN"></i></div>
+
+      <h3>PANEL</h3>
+      <div class="row"><span>BRIGHTNESS</span><input type="range" min="10" max="255" step="5" data-k="bright"><i></i></div>
+      <div class="row"><span>POWER LIMIT</span><input type="range" min="300" max="1500" step="50" data-k="maxma"><i data-unit=" mA"></i></div>
+      <p class="dim" style="margin:0 0 6px">Above 500 mA only with a good 5V supply (not a laptop's USB port).</p>
+      <div class="row"><span>TURN</span><div class="seg" data-k="rot" data-opts="0&deg;,90&deg;,180&deg;,270&deg;"></div></div>
+      <div class="row"><span>WIRING</span><div class="seg" data-k="orient" data-opts="0,1,2,3,4,5,6,7"></div>
+        <button class="btn sm" data-cmd="@CORNERS">CORNER TEST</button></div>
+      <p class="dim" style="margin:0 0 6px">The corner test: red top left, green top right, blue bottom left, white bottom right, arrow up.</p>
+      <div class="row"><span>BOARD</span><label><input type="checkbox" data-k="led"> BLUE LED BLINKS</label>
+        <label><input type="checkbox" data-k="oled"> OLED ON</label> <label><input type="checkbox" data-k="oflip"> OLED UPSIDE DOWN</label></div>
+
+      <h3>BLUETOOTH</h3>
+      <div class="row"><span>NAME</span><input id="nmName" maxlength="24"> <button class="btn sm" id="nmNameSave">SAVE</button></div>
+      <p class="dim" style="margin:0 0 6px">A new name restarts the board. The iPhone may keep showing the old name until you forget it and pair again.</p>
+      <p><button class="btn sm" id="nmForget">FORGET THE iPHONE</button>
+        <button class="btn sm" id="nmDefaults">ALL SETTINGS BACK</button> <button class="btn sm" data-cmd="@RESTART">RESTART</button></p>
+
+      <h3>BOARD SAYS</h3>
+      <pre id="nmLog"></pre>
+    </div>
+  </div>
+
+  <h2 id="test">MATRIX TEST</h2>
   <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,
   which way is up, a rainbow and music bars. No WiFi, and it keeps the board's WiFi settings. BOOT: click = next test,
   hold = turn the picture. Press <b>INSTALL AS BOARD 1</b> (or 2) again afterwards to get ERROR-LINK back.</p>
@@ -97,5 +235,232 @@
   <p>New code that crashes, or can't reach error.blue, goes back to the code before it at the next restart. Code that crashes
   3 times in a row starts in SAFE MODE and waits for a fix. Hold <b>BOOT for 3 seconds</b> any time to change the WiFi.</p>
 </main>
+<script>
+// NOTIFY MATRIX settings over USB (Web Serial): one command a line to the board (@GET, @SET k=v, @TEST ...),
+// answers starting with @ (@CFG {...}, @INFO {...}, @APPS [...], @F <the picture, base64>); anything else is its log.
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const enc = new TextEncoder(), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const S = { port: null, reader: null, writer: null, cfg: null, info: {}, last: null, lastInfo: null, paused: false, closing: false, cfgAt: 0 };
+  const STATUS = { 0: 'NO PHONE: pair it (Settings > Bluetooth)', 1: 'PAIRING: tap Pair, then Allow on the iPhone',
+                   2: 'ALMOST THERE: on the iPhone, (i) next to the board > Share System Notifications', 3: 'READY' };
+  const state = t => { $('#nmState').textContent = t; };
+  const log = t => {
+    const p = $('#nmLog');
+    p.textContent += t + '\n';
+    if (p.textContent.length > 12000) p.textContent = p.textContent.slice(-8000);
+    p.scrollTop = p.scrollHeight;
+  };
+  const send = l => { if (S.writer) S.writer.write(enc.encode(l + '\n')).catch(() => {}); };
+
+  // ---- the controls
+  $$('.nm .seg').forEach(el => el.dataset.opts.split(',').forEach((o, i) => {
+    const b = document.createElement('button'); b.textContent = o; b.dataset.v = i; b.onclick = () => set(el.dataset.k, i); el.appendChild(b);
+  }));
+  $$('.nm .bits').forEach(el => el.dataset.opts.split(',').forEach((o, i) => {
+    const b = document.createElement('button'); b.textContent = o; b.dataset.bit = +el.dataset.from + i;
+    b.onclick = () => { if (!S.cfg) return; set(el.dataset.k, (S.cfg[el.dataset.k] || 0) ^ (1 << b.dataset.bit)); };
+    el.appendChild(b);
+  }));
+  $$('.nm select.hour').forEach(el => { for (let h = 0; h < 24; h++) el.add(new Option(String(h).padStart(2, '0') + ':00', h)); });
+  const label = el => {
+    const i = el.nextElementSibling; if (!i || i.tagName !== 'I') return;
+    i.textContent = el.value == 0 && i.dataset.zero ? i.dataset.zero : el.value + (i.dataset.unit || '');
+  };
+  let tmr = {};
+  $$('.nm input[type=range][data-k]').forEach(el => {
+    el.addEventListener('input', () => {
+      label(el);
+      clearTimeout(tmr[el.dataset.k]);
+      tmr[el.dataset.k] = setTimeout(() => set(el.dataset.k, +el.value), 120);
+    });
+  });
+  $$('.nm input[type=checkbox][data-k]').forEach(el => el.addEventListener('change', () => set(el.dataset.k, el.checked ? 1 : 0)));
+  $$('.nm select[data-k]').forEach(el => el.addEventListener('change', () => set(el.dataset.k, +el.value)));
+  function set(k, v) {
+    if (!S.cfg) return;
+    S.cfg[k] = v; reflect(); send(`@SET ${k}=${v}`);
+  }
+  function reflect() {
+    const c = S.cfg; if (!c) return;
+    $$('.nm .seg').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', +b.dataset.v === c[el.dataset.k])));
+    $$('.nm .bits').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', !!((c[el.dataset.k] >> b.dataset.bit) & 1))));
+    $$('.nm input[type=range][data-k]').forEach(el => { if (document.activeElement !== el && c[el.dataset.k] != null) el.value = c[el.dataset.k]; label(el); });
+    $$('.nm input[type=checkbox][data-k]').forEach(el => { el.checked = !!c[el.dataset.k]; });
+    $$('.nm select[data-k]').forEach(el => { if (c[el.dataset.k] != null) el.value = c[el.dataset.k]; });
+    if (document.activeElement !== $('#nmName')) $('#nmName').value = c.name || '';
+  }
+
+  // ---- what the board says
+  const cv = $('#nmCanvas'), ctx = cv.getContext('2d'), off = document.createElement('canvas');
+  off.width = off.height = 256;
+  const octx = off.getContext('2d');
+  function picture(b) {
+    let s; try { s = atob(b); } catch (e) { return; }
+    if (s.length !== 768) return;
+    octx.fillStyle = '#050608'; octx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i++) {
+      const r = s.charCodeAt(i * 3), g = s.charCodeAt(i * 3 + 1), bl = s.charCodeAt(i * 3 + 2);
+      octx.fillStyle = r + g + bl < 12 ? '#121418' : `rgb(${r},${g},${bl})`;
+      octx.beginPath(); octx.arc((i & 15) * 16 + 8, (i >> 4) * 16 + 8, 6.2, 0, 6.2832); octx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.globalAlpha = 1;
+    ctx.drawImage(off, 0, 0);
+    ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(6px)'; ctx.globalAlpha = 0.75;
+    ctx.drawImage(off, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.globalAlpha = 1;
+  }
+  function info() {
+    const i = S.info, esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const phone = i.link === 3 ? `READY: ${esc(i.phone) || 'iPhone'}${i.bat >= 0 ? ', battery ' + i.bat + '%' : ''}` : STATUS[i.link] || '';
+    $('#nmInfo').innerHTML =
+      `<b>iPHONE</b> ${phone}<br>` +
+      `<b>ON THE PHONE</b> ${i.notes} notification${i.notes == 1 ? '' : 's'}, ${i.fresh} new since connecting<br>` +
+      `<b>NOW</b> ${i.style !== '-' ? 'showing (' + i.style + ')' : 'waiting'}${i.dnd ? ', MUTED (hold BOOT)' : ''}${i.quiet ? ', QUIET HOURS' : ''}<br>` +
+      `<b>TIME</b> ${i.time || 'not yet (comes from the phone)'}<br>` +
+      `<b>BOARD</b> NOTIFY MATRIX ${esc(i.fw)}, ${i.fps} frames/s (a frame takes ${i.drawms} ms), ${Math.round(i.heap / 1024)} KB free, up ${Math.floor(i.uptime / 60)} min<br>` +
+      `<b>BLUETOOTH</b> "${esc(i.name)}", ${esc(i.addr)}${i.bonded ? ', paired' : ''}`;
+  }
+  function apps(list) {
+    const el = $('#nmApps');
+    el.innerHTML = '';
+    if (!list.length) { el.textContent = 'No apps yet: they show up once the phone has notifications.'; return; }
+    el.classList.remove('dim');
+    list.forEach(a => {
+      const l = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!a.muted;
+      cb.onchange = () => send(`@MUTE ${a.id} ${cb.checked ? 1 : 0}`);
+      l.append(cb, ' MUTE ' + a.name + ' ');
+      const sm = document.createElement('small'); sm.textContent = a.id; l.append(sm);
+      el.append(l);
+    });
+  }
+  function line(l) {
+    if (l.startsWith('@F ')) { if ($('#nmLive').checked) picture(l.slice(3)); return; }
+    if (l.startsWith('@CFG ')) {
+      try { S.cfg = JSON.parse(l.slice(5)); S.cfgAt = Date.now(); reflect(); $('#nmBody').classList.remove('off');
+            state('Connected. Every change goes to the board at once and stays saved on it.'); } catch (e) {}
+      return;
+    }
+    if (l.startsWith('@INFO ')) { try { S.info = JSON.parse(l.slice(6)); info(); } catch (e) {} return; }
+    if (l.startsWith('@APPS ')) { try { apps(JSON.parse(l.slice(6))); } catch (e) {} return; }
+    if (l.startsWith('@NOTE ')) {
+      try {
+        const n = JSON.parse(l.slice(6));
+        log(`NOTIFICATION  ${n.app}: ${n.who}` + (n.shown === 'yes' || n.shown === 'call' ? '' : `   (not shown: ${n.shown})`));
+      } catch (e) {}
+      return;
+    }
+    if (l === '@PONG') return;
+    if (l.startsWith('@HELLO')) { log(l.slice(1)); send('@GET'); send('@APPS'); if ($('#nmLive').checked) send('@LIVE 1'); return; }
+    if (l.startsWith('@')) { log(l.slice(1)); return; }
+    log(l);
+  }
+
+  // ---- the USB link
+  function ui(on) {
+    $('#nmConnect').textContent = on ? 'DISCONNECT' : 'CONNECT';
+    if (!on) $('#nmBody').classList.add('off');
+  }
+  async function open(port) {
+    await port.open({ baudRate: 115200, bufferSize: 16384 });
+    S.port = port; S.last = port; S.lastInfo = port.getInfo(); S.cfg = null; S.cfgAt = 0;
+    S.writer = port.writable.getWriter();
+    ui(true);
+    state('Connected. Asking the board...');
+    readLoop(port);
+    send('@GET'); send('@APPS'); if ($('#nmLive').checked) send('@LIVE 1');
+    setTimeout(() => { if (S.port === port && !S.cfg) { state('Connected, but the board does not answer as NOTIFY MATRIX. Install it first (the button above), then CONNECT again.'); send('@GET'); } }, 3500);
+  }
+  async function readLoop(port) {
+    const dec = new TextDecoder();
+    let buf = '';
+    while (S.port === port && port.readable) {
+      const r = port.readable.getReader();
+      S.reader = r;
+      try {
+        for (;;) {
+          const { value, done } = await r.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let k;
+          while ((k = buf.indexOf('\n')) >= 0) { line(buf.slice(0, k).replace(/\r$/, '')); buf = buf.slice(k + 1); }
+          if (buf.length > 6000) buf = '';
+        }
+      } catch (e) { break; }
+      finally { try { r.releaseLock(); } catch (e) {} }
+      if (S.closing) break;
+    }
+    if (S.port === port && !S.closing) lost(port);
+  }
+  async function close() {
+    S.closing = true;
+    const p = S.port; S.port = null;
+    try { await S.reader?.cancel(); } catch (e) {}
+    try { S.writer?.releaseLock(); } catch (e) {}
+    try { await p?.close(); } catch (e) {}
+    S.writer = S.reader = null; S.closing = false;
+    ui(false);
+  }
+  function lost(p) {
+    S.port = null;
+    try { S.writer?.releaseLock(); } catch (e) {}
+    S.writer = null;
+    p.close().catch(() => {});
+    ui(false);
+    state('The board went away (it restarts, or the cable came out). It connects again by itself when it is back.');
+    retry();
+  }
+  const same = p => { const a = p.getInfo(), b = S.lastInfo || {}; return p === S.last || (a.usbVendorId && a.usbVendorId === b.usbVendorId && a.usbProductId === b.usbProductId); };
+  async function retry() {
+    for (let k = 0; k < 20 && !S.port && !S.paused; k++) {
+      await sleep(1500);
+      if (S.port || S.paused) return;
+      const ports = await navigator.serial.getPorts();
+      const p = ports.find(same);
+      if (p) { try { await open(p); return; } catch (e) {} }
+    }
+  }
+  $('#nmConnect').onclick = async () => {
+    if (S.port) { S.paused = true; await close(); state('Disconnected.'); return; }
+    if (!('serial' in navigator)) { state("This browser can't talk to USB boards. Use Chrome or Edge on a computer."); return; }
+    S.paused = false;
+    try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}   // the MUSIC MATRIX box's link
+    try { await open(await navigator.serial.requestPort()); }
+    catch (e) { if (e.name !== 'NotFoundError') state('Could not connect: ' + e.message + ' (is the port open in another tab or the installer?)'); }
+  };
+  // installing needs the port: let go of it first
+  $$('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
+    if (S.port) { S.paused = true; close(); state('Let go of the board for the installer. Press CONNECT again when it is done.'); }
+    try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
+  }, true));
+  setInterval(() => { if (S.port) send('@INFO'); }, 3000);   // also tells the board the page is still here
+  $('#nmLive').onchange = () => send('@LIVE ' + ($('#nmLive').checked ? 1 : 0));
+  $$('.nm [data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
+
+  // ---- try it, name, forget, defaults
+  const preset = () => $('#nmTApp').value.split('|');
+  $('#nmTApp').onchange = () => { const p = preset(); $('#nmTWho').value = p[3]; $('#nmTText').value = p[4]; };
+  $('#nmTest').onclick = () => {
+    const p = preset(), clean = t => t.replace(/[|\r\n]/g, ' ').trim();
+    const who = clean($('#nmTWho').value), text = clean($('#nmTText').value);
+    if (p[0] === '1') send('@CALL ' + (who || 'Anna'));
+    else send(`@TEST ${p[0]}|${p[1]}|${p[2]}|${who}|${text}`);
+  };
+  $('#nmNameSave').onclick = () => { const n = $('#nmName').value.replace(/["\r\n]/g, '').trim(); if (n) send('@NAME ' + n); };
+  const twice = (id, cmd, txt) => {
+    const b = $(id), orig = b.textContent;
+    let armed = 0;
+    b.onclick = () => {
+      if (Date.now() - armed < 4000) { send(cmd); b.textContent = orig; armed = 0; return; }
+      armed = Date.now(); b.textContent = txt;
+      setTimeout(() => { if (armed && Date.now() - armed >= 4000) b.textContent = orig; }, 4100);
+    };
+  };
+  twice('#nmForget', '@FORGET', 'SURE? CLICK AGAIN');
+  twice('#nmDefaults', '@DEFAULTS', 'SURE? CLICK AGAIN');
+  picture(btoa(String.fromCharCode(...new Uint8Array(768))));
+})();
+</script>
 </body>
 </html>

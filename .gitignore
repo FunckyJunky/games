@@ -19,3 +19,5 @@ esp32/RlcdRadio/sim/out
 esp32/RlcdMp3/sim/out
 esp32/KnobEarth/sim/out
 esp32/RlcdNotify/sim/out
+esp32/C3NotifyMatrix/sim/out
+esp32/C3NotifyMatrix/sim/nsim

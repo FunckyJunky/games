@@ -1,0 +1,56 @@
+# NOTIFY MATRIX
+
+Your iPhone's notifications as 3D word art on a 16x16 WS2812B LED panel, on the ESP32-C3 0.42" OLED board
+(panel DIN on GPIO3). Bluetooth only (Apple Notification Center Service): no WiFi, no app.
+Install and set it up in Chrome at **error.blue/c3/flash** (INSTALL NOTIFY MATRIX, then the settings box under it).
+
+## Pairing (once)
+
+iPhone: Settings > Bluetooth > **NOTIFY MATRIX** (under OTHER DEVICES) > Pair, then Allow notifications. If the OLED says
+ALMOST THERE: (i) next to NOTIFY MATRIX > Share System Notifications. It has its own Bluetooth address (static random,
+from the chip's MAC, different from MUSIC MATRIX's), so it shows up as a new device.
+
+## What it shows
+
+Each new notification: the app's icon (or its first letter) spins in as a solid 3D block with a shock ring and sparks,
+then the app, who and the message (Unifont 16 px: Latin, Cyrillic, a few symbols; emoji become a smiley, hearts a heart)
+in one of six styles, all rendered per pixel as rays into the scene (notify_art.h):
+
+| style | |
+|---|---|
+| BLOCKS | extruded letters with lit sides scroll by while the camera sways |
+| DRUM | the text runs round a turning drum, sharp in front |
+| WAVE | a waving flag, lit by its slopes, with a block shadow |
+| TWIST | a ribbon that twists as a wave runs along it |
+| ZOOM | word by word: tumbles in from far away, lands, flies out past you |
+| FLIP | word by word: solid cards that flip like a departure board |
+
+AUTO picks one for each notification (from the ones ticked). Calls ring (a shaking handset, rings, the caller's name)
+until answered or declined. In between: a clock (from the phone), the number of new ones as a 3D badge, stars, or
+nothing. The OLED shows the notification as plain text, how to pair, the time.
+
+BOOT: click = turn 90°, double-click = the last one again, triple-click = next style, hold 2 s = mute / unmute.
+
+## Settings over USB (115200, a command a line)
+
+`@GET` (`@CFG {...}` + `@INFO {...}`), `@SET key=value ...`, `@TEST cat|bundle|app|who|text`, `@CALL name`, `@REPLAY`,
+`@STOP`, `@APPS`, `@MUTE bundle 0|1`, `@NAME text` (restarts), `@INFO`, `@LIVE 0|1` (`@F <768 bytes base64>` ten times a
+second, stops 20 s after the last command), `@CORNERS`, `@FORGET`, `@DEFAULTS`, `@RESTART`, `@PING`.
+Keys: style, amask, speed, rep, intro, colors, depth, motion, back, bold, glint, show, maxch, idle, ibright, bright,
+maxma, rot, orient, quiet, qfrom, qto, qbright, cats, silent, calls, oled, oflip, led, h24 (ranges in C3NotifyMatrix.ino).
+Saved in NVS ("c3notify"); the panel's wiring and turn start from MUSIC MATRIX's ("mmatrix").
+
+## Files
+
+```
+C3NotifyMatrix.ino  settings, queue, calls, OLED, BOOT, USB commands, the LEDs
+notify_art.h        the pictures: text strip, slab / drum / wave / twist renderers, intro, call, idle (no Arduino)
+ancs.cpp/.h         Bluetooth LE (NimBLE): HID remote + ANCS client (from RlcdNotify, own name and address)
+ancsproto.cpp/.h    ANCS requests and answers;  inbox.cpp/.h  the phone's notifications (24)
+font.h              Unifont 16 px (as C3MusicMatrix)
+sim/                sim.cpp draws it on a PC: g++ -O2 -std=c++17 -o sim/nsim sim/sim.cpp, then sim/leds.py / sheet.py
+```
+
+Build: board ESP32C3 Dev Module, USB CDC On Boot Enabled, Partition Scheme Minimal SPIFFS; FastLED, U8g2,
+NimBLE-Arduino 2.x. Built with esp32 3.3.13, FastLED 3.10.10, U8g2 2.36.19, NimBLE-Arduino 2.6.0. The binary goes to
+public/c3/flash/notifymatrix.bin (manifest-notify.json; same bootloader and partitions as the other C3 installs).
