@@ -1,4 +1,4 @@
-// NOTIFY MATRIX 1.0: your iPhone's notifications as 3D word art on a 16x16 LED panel.
+// NOTIFY MATRIX 1.1: your iPhone's notifications as 3D word art on a 16x16 LED panel.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash
 // (INSTALL NOTIFY MATRIX); its settings are on that page too (over the same USB cable).
 //
@@ -8,13 +8,14 @@
 //  - The panel: each new notification becomes 3D word art (notify_art.h): the app's icon spins in as a solid block,
 //    then who sent it and the message in one of six 3D styles (BLOCKS, DRUM, WAVE, TWIST, ZOOM, FLIP; AUTO picks).
 //    Calls ring (a shaking handset, the caller's name) until answered or declined. In between: a clock, the number
-//    of new notifications, slow stars, or nothing.
+//    of new notifications, slow stars, nothing, or a FIRE (fire.h: campfire, fireplace, candle, 3 candles and more) with a
+//    burn timer: lit for a time you set, it burns down as the time runs out, ends as glowing coals, then all black.
 //  - The OLED: the notification in plain text (Latin and Cyrillic), the link to the phone, the time.
 //  - BOOT: click = turn the picture 90 degrees, double-click = show the last notification again,
-//    triple-click = next style, hold 2 s = mute / unmute (do not disturb).
+//    triple-click = next style, hold 2 s = mute / unmute (do not disturb). Once the fire is out: click = light it again.
 //  - USB (115200, one command a line, used by error.blue/c3/flash): @GET, @SET k=v ..., @TEST cat|bundle|app|who|text,
 //    @CALL name, @REPLAY, @STOP, @APPS, @MUTE bundle 0|1, @NAME text, @INFO, @LIVE 0|1, @CORNERS, @FORGET,
-//    @DEFAULTS, @RESTART, @PING. Answers start with @ too (@CFG {...}, @INFO {...}, @APPS [...], @F <picture>).
+//    @DEFAULTS, @RESTART, @PING, @FIRE LIGHT [min] | OUT | OFF | ADD min | WOOD 0-7 | POKE | BLOW ms | MM. Answers start with @ too (@CFG {...}, @INFO {...}, @APPS [...], @F <picture>).
 // Libraries: FastLED, U8g2, NimBLE-Arduino 2.x. Board: ESP32C3 Dev Module, USB CDC On Boot: Enabled,
 // Partition Scheme: Minimal SPIFFS (as the installer, so the board keeps its saved settings).
 #include <Arduino.h>
@@ -24,10 +25,11 @@
 #include <NimBLEDevice.h>
 #include <stddef.h>
 #include "notify_art.h"
+#include "fire.h"
 #include "ancs.h"
 #include "inbox.h"
 
-#define FW_VERSION "1.0"
+#define FW_VERSION "1.1"
 #define LED_PIN   3          // the panel's DIN
 #define BTN       9          // BOOT, pressed = LOW
 #define BLUE_LED  8          // the board's blue LED, lit when LOW
@@ -59,33 +61,42 @@ void rebuildMap() {
     }
 }
 
-struct KeyDef { const char *k; uint8_t off, wide; int lo, hi; };
-#define K8(n, f, lo, hi) { n, (uint8_t)offsetof(na::Cfg, f), 0, lo, hi }
-#define K16(n, f, lo, hi) { n, (uint8_t)offsetof(na::Cfg, f), 1, lo, hi }
+struct KeyDef { const char *k; uint8_t off, wide, fire; int lo, hi; };
+#define K8(n, f, lo, hi) { n, (uint8_t)offsetof(na::Cfg, f), 0, 0, lo, hi }
+#define K16(n, f, lo, hi) { n, (uint8_t)offsetof(na::Cfg, f), 1, 0, lo, hi }
+#define F8(n, f, lo, hi) { n, (uint8_t)offsetof(fs::FireSet, f), 0, 1, lo, hi }
+#define F16(n, f, lo, hi) { n, (uint8_t)offsetof(fs::FireSet, f), 1, 1, lo, hi }
 static const KeyDef KEYS[] = {
   K8("style", style, 0, 6), K8("amask", autoMask, 0, 127), K8("speed", speed, 1, 10), K8("rep", repeats, 1, 5),
   K8("intro", intro, 0, 2), K8("colors", colors, 0, 9), K8("depth", depth, 0, 4), K8("motion", motion, 1, 10),
   K8("back", backdrop, 0, 2), K8("bold", bold, 0, 1), K8("glint", glint, 0, 1), K8("show", show, 0, 3),
-  K16("maxch", maxChars, 20, 400), K8("idle", idle, 0, 3), K8("ibright", idleBright, 0, 100), K8("bright", bright, 10, 255),
+  K16("maxch", maxChars, 20, 400), K8("idle", idle, 0, 4), K8("ibright", idleBright, 0, 100), K8("bright", bright, 10, 255),
   K16("maxma", maxMa, 300, 1500), K8("rot", rot, 0, 3), K8("orient", orient, 0, 7), K8("quiet", quiet, 0, 1),
   K8("qfrom", quietFrom, 0, 23), K8("qto", quietTo, 0, 23), K8("qbright", quietBright, 0, 100), K16("cats", cats, 0, 4095),
   K8("silent", skipSilent, 0, 1), K8("calls", calls, 0, 1), K8("oled", oled, 0, 1), K8("oflip", oledFlip, 0, 1),
   K8("led", led, 0, 1), K8("h24", h24, 0, 1),
+  // the FIRE (fire.h FireSet)
+  F8("fscene", scene, 0, 10), F8("fcolor", fcolor, 0, 13), F8("fheight", flame, 1, 10), F8("fsparks", embers, 0, 10),
+  F8("fflicker", flicker, 1, 10), F8("fwind", wind, 0, 10), F8("fglow", glow, 0, 10), F8("fbright", fbright, 1, 10),
+  F8("flogs", logs, 0, 1), F16("fmin", burnMin, 0, 1440), F8("fcurve", curve, 0, 2), F8("fcoal", coalPct, 5, 50),
+  F8("fauto", autoLight, 0, 1), F8("fnotes", notes, 0, 1), F8("fcrack", crackle, 0, 10), F8("fsmoke", smoke, 0, 10),
 };
+static inline uint8_t *keyBase(const KeyDef &k) { return k.fire ? (uint8_t *)&fs::set : (uint8_t *)&cfg; }
 int keyGet(const KeyDef &k) {
-  uint8_t *b = (uint8_t *)&cfg + k.off;
+  uint8_t *b = keyBase(k) + k.off;
   if (k.wide) { uint16_t v; memcpy(&v, b, 2); return v; }
   return *b;
 }
 void keyPut(const KeyDef &k, int v) {
   v = v < k.lo ? k.lo : v > k.hi ? k.hi : v;
-  uint8_t *b = (uint8_t *)&cfg + k.off;
+  uint8_t *b = keyBase(k) + k.off;
   if (k.wide) { uint16_t w = (uint16_t)v; memcpy(b, &w, 2); } else *b = (uint8_t)v;
 }
-void cfgClamp() { for (const KeyDef &k : KEYS) keyPut(k, keyGet(k)); cfg.ver = NA_CFG_VER; }
+void cfgClamp() { for (const KeyDef &k : KEYS) keyPut(k, keyGet(k)); cfg.ver = NA_CFG_VER; fs::set.ver = FS_VER; }
 
 void cfgLoad() {
   cfg = na::CFG_DEFAULT;
+  fs::set = fs::FS_DEFAULT;
   Preferences p;
   // the panel's wiring and turn as the other programs for this board had them (same board, same panel)
   if (p.begin("campfire", true)) { cfg.orient = p.getUChar("orient", cfg.orient) & 7; p.end(); }
@@ -94,6 +105,8 @@ void cfgLoad() {
   if (p.begin("c3notify", true)) {
     na::Cfg c;
     if (p.getBytes("cfg", &c, sizeof c) == sizeof c && c.ver == NA_CFG_VER) cfg = c;
+    fs::FireSet f;
+    if (p.getBytes("fire", &f, sizeof f) == sizeof f && f.ver == FS_VER) fs::set = f;
     p.getString("btname", btName, sizeof btName);
     p.getString("muted", muted, sizeof muted);
     p.end();
@@ -105,6 +118,7 @@ void cfgSaveNow() {
   Preferences p;
   if (!p.begin("c3notify", false)) return;
   p.putBytes("cfg", &cfg, sizeof cfg);
+  p.putBytes("fire", &fs::set, sizeof fs::set);
   p.putString("btname", btName);
   p.putString("muted", muted);
   p.end();
@@ -199,7 +213,11 @@ void sendInfo() {
   o += ",\"fps\":"; o += (int)lroundf(fps);
   o += ",\"drawms\":"; o += (int)(drawUs / 1000);
   o += ",\"style\":\""; o += na::active() ? na::STYLE_NAMES[na::play.style] : "-";
-  o += "\"}";
+  o += "\",\"fire\":{\"state\":\""; o += fs::BURN_NAMES[fs::burn.state];
+  o += "\",\"left\":"; o += fs::leftMs(millis()) / 1000;
+  o += ",\"len\":"; o += fs::burn.lenMs / 1000;
+  o += ",\"type\":\""; o += fs::SCENE_NAMES[fs::set.scene < fs::SC_N ? fs::set.scene : 0];
+  o += "\"}}";
   Serial.println(o);
 }
 // the apps the phone has notifications from (now, or muted before)
@@ -241,6 +259,8 @@ na::NoteIn queue[QMAX];
 int qn = 0;
 na::NoteIn last;
 bool haveLast = false, playQuiet = false;
+na::NoteIn oledNote;                     // a notification kept off the panel (the fire burns): the OLED shows it a while
+uint32_t oledNoteUntil = 0;
 uint32_t callUid = 0, callTestUntil = 0, ledUntil = 0;
 na::Col latestAccent = na::col(0.3f, 0.6f, 1.f);
 
@@ -279,6 +299,11 @@ void noteArrived(const Note &n) {
   else if (isMuted(in.bundle)) why = "app muted";
   else if (dnd) why = "muted (BOOT)";
   else if (quietNow() && cfg.quietBright == 0) why = "quiet hours";
+  else if (cfg.idle == na::IDLE_FIRE && fs::burning() && !fs::set.notes && !(n.cat == CAT_CALL && cfg.calls)) {
+    why = "the fire burns: OLED only";
+    oledNote = in; oledNoteUntil = millis() + 20000;
+    blink();
+  }
   if (why) { logNote(in, why); return; }
   last = in; haveLast = true;
   blink();
@@ -353,6 +378,37 @@ void sendLive() {                                  // the picture as the panel s
   Serial.print("@F ");
   Serial.println(out);
 }
+// ---------------------------------------------------------------- the FIRE (fire.h)
+void fireLight(int minutes = -1) {
+  if (minutes < 0) minutes = fs::set.burnMin;
+  if (minutes > 1440) minutes = 1440;
+  fs::light(millis(), (uint32_t)minutes * 60000u);
+}
+void sendFire(const char *what) { Serial.printf("@OK FIRE %s\n", what); sendInfo(); }
+void fireCommand(char *arg) {
+  uint32_t now = millis();
+  char *val = strchr(arg, ' ');
+  if (val) *val++ = 0; else val = (char *)"";
+  if (!strcmp(arg, "LIGHT")) {                     // [minutes]: shows the fire in between notifications and lights it
+    if (cfg.idle != na::IDLE_FIRE) { cfg.idle = na::IDLE_FIRE; cfgSaveSoon(); sendCfg(); }
+    fireLight(*val ? atoi(val) : -1);
+    sendFire("LIGHT");
+  } else if (!strcmp(arg, "OUT")) { fs::putOut(now); sendFire("OUT"); }       // the flames die, the coals glow and fade
+  else if (!strcmp(arg, "OFF")) { fs::stopNow(); sendFire("OFF"); }           // black now
+  else if (!strcmp(arg, "ADD")) { fs::addTime(now, atoi(val) * 60000); sendFire("ADD"); }   // minutes (may be negative)
+  else if (!strcmp(arg, "WOOD")) {                 // throw on: 0 kindling 1 log 2 big log 3 pine cone 4 birch 5 driftwood 6 paper 7 tree
+    int k = atoi(val);
+    if (k < 0 || k >= fs::WOOD_N) k = fs::WOOD_LOG;
+    if (!fs::burning()) fireLight();
+    fs::fireQueue((uint8_t)k);
+    fs::addTime(now, (int32_t)(fs::WOOD[k].fuel * 20.f * 60000.f));   // more wood, it burns longer
+    sendFire("WOOD");
+  } else if (!strcmp(arg, "POKE")) { fs::cfg.pokes++; sendFire("POKE"); }
+  else if (!strcmp(arg, "BLOW")) { int ms = atoi(val); fs::cfg.blowStr = 75; fs::cfg.blowUntil = now + (uint32_t)(ms > 0 && ms < 5000 ? ms : 800); }
+  else if (!strcmp(arg, "MM")) { fs::cfg.mmRev++; sendFire("MARSHMALLOW"); }
+  else Serial.println("@ERR FIRE: LIGHT [min] | OUT | OFF | ADD min | WOOD k | POKE | BLOW ms | MM");
+}
+
 void command(char *line) {
   lastCmdAt = millis();
   while (*line == ' ') line++;
@@ -364,8 +420,9 @@ void command(char *line) {
   if (!strcmp(c, "GET") || !strcmp(c, "HELLO")) { sendCfg(); sendInfo(); return; }
   if (!strcmp(c, "INFO")) { sendInfo(); return; }
   if (!strcmp(c, "APPS")) { sendApps(); return; }
+  if (!strcmp(c, "FIRE")) { fireCommand(arg); return; }
   if (!strcmp(c, "SET")) {                         // k=v k=v ...
-    uint8_t oldRot = cfg.rot, oldOrient = cfg.orient, oldFlip = cfg.oledFlip, oldOled = cfg.oled;
+    uint8_t oldRot = cfg.rot, oldOrient = cfg.orient, oldFlip = cfg.oledFlip, oldOled = cfg.oled, oldIdle = cfg.idle;
     uint16_t oldMa = cfg.maxMa;
     for (char *tok = strtok(arg, " "); tok; tok = strtok(nullptr, " ")) {
       char *eq = strchr(tok, '=');
@@ -378,6 +435,7 @@ void command(char *line) {
     if (cfg.maxMa != oldMa) FastLED.setMaxPowerInVoltsAndMilliamps(5, cfg.maxMa);
     if (cfg.oledFlip != oldFlip) oled.setDisplayRotation(cfg.oledFlip ? U8G2_R2 : U8G2_R0);
     if (cfg.oled != oldOled) oled.setPowerSave(cfg.oled ? 0 : 1);
+    if (cfg.idle == na::IDLE_FIRE && oldIdle != na::IDLE_FIRE && !fs::burning()) fireLight();   // FIRE picked: it lights
     cfgSaveSoon();
     sendCfg();
     return;
@@ -411,6 +469,7 @@ void command(char *line) {
   if (!strcmp(c, "DEFAULTS")) {
     uint8_t r = cfg.rot, o = cfg.orient;
     cfg = na::CFG_DEFAULT; cfg.rot = r; cfg.orient = o;
+    fs::set = fs::FS_DEFAULT;
     rebuildMap();
     FastLED.setMaxPowerInVoltsAndMilliamps(5, cfg.maxMa);
     oled.setDisplayRotation(U8G2_R0); oled.setPowerSave(0);
@@ -449,7 +508,8 @@ void button(uint32_t now) {
   if (!down && was && !held && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
   was = down;
   if (clicks && !down && now - upAt > 330) {
-    if (clicks == 1) { cfg.rot = (cfg.rot + 1) & 3; rebuildMap(); cfgSaveSoon(); rotNoteUntil = now + 1500; }
+    if (clicks == 1 && cfg.idle == na::IDLE_FIRE && !fs::burning() && !na::active()) fireLight();   // out: light it again
+    else if (clicks == 1) { cfg.rot = (cfg.rot + 1) & 3; rebuildMap(); cfgSaveSoon(); rotNoteUntil = now + 1500; }
     else if (clicks == 2) { if (haveLast) { na::stop(); playQuiet = quietNow(); na::start(last); } }
     else {
       cfg.style = (uint8_t)((cfg.style + 1) % na::ST_N);
@@ -551,6 +611,27 @@ void drawOled(uint32_t now) {
       int a = starts[top + k], b = starts[top + k + 1];
       oledText(0, 31 + 8 * k, nt.msg, true, a, b - a);
     }
+  } else if ((int32_t)(oledNoteUntil - now) > 0) {   // came while the fire burns (FIRE ONLY): here instead
+    oledText(0, 14, oledNote.app, false, 0, 18);
+    oledText(0, 23, oledNote.title, true, 0, 14);
+    static int st2[24];
+    int lines = wrapLines(oledNote.msg, st2, 23), top = lines > 2 ? (int)((now / 1600) % (lines - 1)) : 0;
+    for (int k = 0; k < 2 && top + k < lines; k++) oledText(0, 31 + 8 * k, oledNote.msg, true, st2[top + k], st2[top + k + 1] - st2[top + k]);
+  } else if (cfg.idle == na::IDLE_FIRE && (link == 3 || fs::burning())) {   // the fire: its type, the time it has left
+    oled.setFont(F_SMALL_L);
+    oled.drawStr(0, 14, fs::SCENE_NAMES[fs::set.scene < fs::SC_N ? fs::set.scene : 0]);
+    uint32_t left = fs::leftMs(now) / 1000;
+    if (fs::burn.state == fs::BURN_ENDLESS) { oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "BURNING"); }
+    else if (!fs::burning()) {
+      oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "OUT");
+      oled.setFont(F_SMALL_L); oled.drawStr(0, 39, "BOOT: LIGHT IT");
+    } else {
+      if (left >= 3600) snprintf(l, sizeof l, "%lu:%02lu:%02lu", (unsigned long)(left / 3600), (unsigned long)(left / 60 % 60), (unsigned long)(left % 60));
+      else snprintf(l, sizeof l, "%lu:%02lu", (unsigned long)(left / 60), (unsigned long)(left % 60));
+      oled.setFont(u8g2_font_logisoso16_tn); oled.drawStr(0, 33, l);
+      oled.setFont(F_SMALL_L);
+      oled.drawStr(0, 40, fs::burn.state == fs::BURN_COALS ? "COALS" : fs::burn.state == fs::BURN_LIGHTING ? "LIGHTING" : "LEFT");
+    }
   } else if (link < 3) {                        // how to pair
     oled.setFont(F_SMALL_L);
     if (link == 2) {
@@ -620,8 +701,9 @@ void setup() {
   oled.setDisplayRotation(cfg.oledFlip ? U8G2_R2 : U8G2_R0);
   inbox::begin();
   ancs::begin(btName);
-  playTest(CAT_OTHER, "", "", "NOTIFY MATRIX", "");   // hello: the name in 3D
-  haveLast = false;
+  fs::heatLutInit();
+  if (cfg.idle == na::IDLE_FIRE && fs::set.autoLight) fireLight();   // plugged in: the fire lights itself
+  else { playTest(CAT_OTHER, "", "", "NOTIFY MATRIX", ""); haveLast = false; }   // hello: the name in 3D
   Serial.printf("@HELLO NOTIFY MATRIX %s, Bluetooth \"%s\" %s\n", FW_VERSION, btName, ancs::address());
 }
 
@@ -644,10 +726,19 @@ void loop() {
   lastFrame = now;
   float t = now / 1000.f, scale = 1.f;
   uint32_t t0 = micros();
+  fs::burnUpdate(now);                             // the burn timer runs on while a notification shows
   if ((int32_t)(cornersUntil - now) > 0) drawCorners();
   else if (na::active()) {
     na::frame(t, dt);
     if (playQuiet) scale = cfg.quietBright / 100.f;
+  } else if (cfg.idle == na::IDLE_FIRE) {          // the fire (all black once it is out)
+    na::clearImg();
+    if (fs::burning()) {
+      fs::fireDraw(t, dt, now);
+      for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 16; x++) na::img[y][x] = na::col(fs::outBuf[y][x].r, fs::outBuf[y][x].g, fs::outBuf[y][x].b);
+    }
+    if (quietNow() && cfg.quietBright < 100) scale = cfg.quietBright / 100.f;
   } else {
     int32_t s = nowSec();
     na::idleFrame(t, dt, s >= 0 ? s / 3600 : -1, s >= 0 ? s / 60 % 60 : 0, s >= 0 ? s % 60 : 0, inbox::freshCount(), latestAccent);

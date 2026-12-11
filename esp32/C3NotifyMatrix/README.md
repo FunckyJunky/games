@@ -30,6 +30,20 @@ until answered or declined. In between: a clock (from the phone), the number of 
 nothing. The OLED shows the notification as plain text, how to pair, the time.
 
 BOOT: click = turn 90°, double-click = the last one again, triple-click = next style, hold 2 s = mute / unmute.
+Once the fire is out: click = light it again.
+
+## FIRE (between notifications: IN BETWEEN = FIRE)
+
+fire.h: the campfire's simulation (C3Fire/fire_sim.h, the LED matrix's FIREPLACE) with a burn timer. Light it for a time
+(ENDLESS, or minutes): it catches (10 s), burns at full, burns down as the time runs out (STEADY: full until near the
+end; EVEN; LIKE A REAL FIRE: grows, peaks, dies down), the last flames die, only glowing coals for the last COALS % of
+the time, they fade, then the panel is black. Candles burn shorter and smoke when they go out. Types: CAMPFIRE, TEEPEE,
+LOG CABIN, STONE RING, FIRE BOWL, FIREPLACE, BONFIRE, CANDLE, 3 CANDLES, TORCH, GAS STOVE; 14 flame colours; flame
+height, flicker, draught, sparks, crackle, smoke, firelight, brightness, the wood on or off. Throw on wood (it adds
+time), poke it, blow on it, roast a marshmallow. It can light itself when the board starts, and notifications can
+show over it or only on the OLED. `@FIRE LIGHT [min] | OUT | OFF | ADD min | WOOD 0-7 | POKE | BLOW ms | MM`; keys
+fscene, fcolor, fheight, fsparks, fflicker, fwind, fglow, fbright, flogs, fmin, fcurve, fcoal, fauto, fnotes, fcrack,
+fsmoke (saved as "fire"). @INFO has fire: state (OFF ENDLESS LIGHTING FLAMES COALS OUT), left, len, type.
 
 ## Settings over USB (115200, a command a line)
 
@@ -45,10 +59,11 @@ Saved in NVS ("c3notify"); the panel's wiring and turn start from MUSIC MATRIX's
 ```
 C3NotifyMatrix.ino  settings, queue, calls, OLED, BOOT, USB commands, the LEDs
 notify_art.h        the pictures: text strip, slab / drum / wave / twist renderers, intro, call, idle (no Arduino)
+fire.h              the FIRE and its burn timer (no Arduino)
 ancs.cpp/.h         Bluetooth LE (NimBLE): HID remote + ANCS client (from RlcdNotify, own name and address)
 ancsproto.cpp/.h    ANCS requests and answers;  inbox.cpp/.h  the phone's notifications (24)
 font.h              Unifont 16 px (as C3MusicMatrix)
-sim/                sim.cpp draws it on a PC: g++ -O2 -std=c++17 -o sim/nsim sim/sim.cpp, then sim/leds.py / sheet.py
+sim/                sim.cpp draws it on a PC (fire=<type> burn=<seconds> for a whole burn): g++ -O2 -std=c++17 -o sim/nsim sim/sim.cpp, then sim/leds.py / sheet.py
 ```
 
 Build: board ESP32C3 Dev Module, USB CDC On Boot Enabled, Partition Scheme Minimal SPIFFS; FastLED, U8g2,

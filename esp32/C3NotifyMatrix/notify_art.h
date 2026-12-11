@@ -12,7 +12,7 @@
 //   FLIP    word by word: solid cards flip over like a departure board
 // Before the text: the app's icon (or its first letter) spins in as a solid 3D block with a shock ring and sparks.
 // Calls ring: a shaking 3D handset and the caller's name, until the phone stops ringing.
-// Between notifications: a clock, the number of new ones (a 3D badge), slow stars, or nothing.
+// Between notifications: a clock, the number of new ones (a 3D badge), slow stars, a fire (fire.h), or nothing.
 #pragma once
 #include <math.h>
 #include <stdint.h>
@@ -97,7 +97,7 @@ static const char *const STYLE_NAMES[ST_N] = { "AUTO", "BLOCKS", "DRUM", "WAVE",
 enum { CM_APP, CM_RAINBOW, CM_FIRE, CM_OCEAN, CM_NEON, CM_FOREST, CM_SUNSET, CM_DOS, CM_ICE, CM_WHITE, CM_N };
 static const char *const COLOR_NAMES[CM_N] = { "APP", "RAINBOW", "FIRE", "OCEAN", "NEON", "FOREST", "SUNSET", "DOS", "ICE", "WHITE" };
 enum { IN_NONE, IN_ICON, IN_LETTER };
-enum { IDLE_OFF, IDLE_CLOCK, IDLE_BADGE, IDLE_STARS };
+enum { IDLE_OFF, IDLE_CLOCK, IDLE_BADGE, IDLE_STARS, IDLE_FIRE };   // IDLE_FIRE: fire.h (the sketch draws it)
 enum { SH_ALL, SH_WHO_TEXT, SH_WHO, SH_APP };
 enum { BK_NONE, BK_STARS, BK_GLOW };
 
@@ -116,7 +116,7 @@ struct Cfg {
   uint8_t glint;        // 1: a shine sweeps over the letters
   uint8_t show;         // SH_*: what of the notification
   uint16_t maxChars;    // 20-400: the message is cut there
-  uint8_t idle;         // IDLE_*: between notifications
+  uint8_t idle;         // IDLE_*: between notifications (FIRE: fire.h, with its burn timer)
   uint8_t idleBright;   // 0-100 % of the brightness, between notifications
   uint8_t bright;       // 10-255 the LEDs' brightness
   uint16_t maxMa;       // 300-1500 power limit (mA at 5 V)

@@ -2,6 +2,7 @@
 // (16x16 RGB bytes each, 30 a second) for sim/run.sh to turn into LED-looking GIFs and contact sheets.
 //   sim <out.bin> <style> <colors> <seconds> "<cat>|<bundle>|<app>|<title>|<message>" [call] [key=value ...]
 #include "../notify_art.h"
+#include "../fire.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -21,6 +22,7 @@ int main(int argc, char **argv) {
   strncpy(nt.bundle, part[1].c_str(), 63); strncpy(nt.app, part[2].c_str(), 31);
   strncpy(nt.title, part[3].c_str(), 103); strncpy(nt.msg, part[4].c_str(), 403);
   bool call = false, idle = false;
+  int fireScene = -1, burnSec = 0;
   int fresh = 3;
   for (int i = 6; i < argc; i++) {
     std::string a = argv[i];
@@ -30,14 +32,25 @@ int main(int argc, char **argv) {
     if (k == "intro") cfg.intro = v; else if (k == "depth") cfg.depth = v; else if (k == "motion") cfg.motion = v;
     else if (k == "speed") cfg.speed = v; else if (k == "back") cfg.backdrop = v; else if (k == "bold") cfg.bold = v;
     else if (k == "show") cfg.show = v; else if (k == "glint") cfg.glint = v; else if (k == "idle") { cfg.idle = v; idle = true; }
+    else if (k == "fire") fireScene = v; else if (k == "burn") burnSec = v; else if (k == "curve") fs::set.curve = v;
+    else if (k == "coal") fs::set.coalPct = v; else if (k == "fcolor") fs::set.fcolor = v; else if (k == "smoke") fs::set.smoke = v;
     else if (k == "fresh") fresh = v; else if (k == "rep") cfg.repeats = v; else if (k == "seed") rng = v;
   }
+  if (fireScene >= 0) { fs::heatLutInit(); fs::set.scene = (uint8_t)fireScene; fs::light(0, burnSec * 1000u); idle = true; }
   if (!idle) start(nt, call);
   float dt = 1.f / 30.f;
   int frames = (int)(secs * 30), shown = 0;
   for (int i = 0; i < frames; i++) {
     float t = i * dt;
-    if (idle) idleFrame(t, dt, 14, 7, (int)t % 60, fresh, hexc(0x25D366));
+    if (fireScene >= 0) {
+      uint32_t now = (uint32_t)(t * 1000.f);
+      fs::burnUpdate(now);
+      clearImg();
+      if (fs::burning()) {
+        fs::fireDraw(t, dt, now);
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) img[y][x] = col(fs::outBuf[y][x].r, fs::outBuf[y][x].g, fs::outBuf[y][x].b);
+      }
+    } else if (idle) idleFrame(t, dt, 14, 7, (int)t % 60, fresh, hexc(0x25D366));
     else {
       if (call && t > secs - 1.2f) callEnd();
       if (!frame(t, dt) && i > 10) { shown = i; break; }

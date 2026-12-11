@@ -33,6 +33,8 @@
   .nm i { font-style: normal; color: #fff; min-width: 60px; }
   .nm .seg, .nm .bits { display: flex; flex-wrap: wrap; gap: 4px; }
   .nm .seg button, .nm .bits button { font: inherit; font-size: 20px; background: #000; color: #4f9fb8; border: 1px solid #2a6a80; padding: 0 8px; cursor: pointer; }
+  .nm input.num { width: 90px; flex: none; }
+  .nm .seg.plain button:active { background: #9fe6ff; color: #000; }
   .nm .seg button.on, .nm .bits button.on { background: #9fe6ff; color: #000; border-color: #9fe6ff; }
   .nm .nm-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .nm .nm-live canvas { display: block; width: 256px; height: 256px; background: #050608; border: 3px double #2a6a80; image-rendering: auto; }
@@ -109,6 +111,8 @@
   one: the app's icon spins in as a solid 3D block, then who sent it and the message, in one of six 3D styles
   (<b>BLOCKS</b>, <b>DRUM</b>, <b>WAVE</b>, <b>TWIST</b>, <b>ZOOM</b>, <b>FLIP</b>). Calls ring until you answer. The little
   OLED shows the same notification as plain text. Bluetooth only: no WiFi, no app.</p>
+  <p>In between it can show a <b>FIRE</b> (campfire, fireplace, candle, 3 candles and more): light it for a time and it burns
+  at full, burns down as the time runs out, ends as glowing coals, then the panel goes black. Set it all in the settings below.</p>
   <ol>
     <li>Press <b>INSTALL NOTIFY MATRIX</b> and pick the board's port. It never erases the board.</li>
     <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>NOTIFY MATRIX</b> (under OTHER DEVICES) &rsaquo; <b>Pair</b>,
@@ -187,9 +191,48 @@
       <p><button class="btn sm" data-cmd="@APPS">LOOK FOR APPS</button></p>
 
       <h3>IN BETWEEN</h3>
-      <div class="row"><span>SHOW</span><div class="seg" data-k="idle" data-opts="NOTHING,CLOCK,NEW COUNT,STARS"></div></div>
+      <div class="row"><span>SHOW</span><div class="seg" data-k="idle" data-opts="NOTHING,CLOCK,NEW COUNT,STARS,FIRE"></div></div>
       <div class="row"><span>BRIGHTNESS</span><input type="range" min="0" max="100" step="5" data-k="ibright"><i data-unit="%"></i></div>
       <div class="row"><span>CLOCK</span><label><input type="checkbox" data-k="h24"> 24 HOURS</label></div>
+
+
+      <h3>FIRE</h3>
+      <p class="dim" style="margin:0 0 6px">Shown in between notifications (IN BETWEEN: FIRE). Light it for a time: it burns at full,
+      burns down as the time runs out, ends as glowing coals, then the panel goes black. Once it is out, a click on BOOT lights it again.</p>
+      <div class="row"><span>NOW</span><b id="nmFire">&nbsp;</b></div>
+      <div class="row"><span>BURN TIME</span><div class="seg" data-k="fmin" data-vals="0,15,30,45,60,90,120,180,240,360,480"
+        data-opts="ENDLESS,15 MIN,30 MIN,45 MIN,1 H,1.5 H,2 H,3 H,4 H,6 H,8 H"></div></div>
+      <div class="row"><span>OR MINUTES</span><input type="number" min="0" max="1440" step="1" data-k="fmin" class="num"></div>
+      <p><button class="btn sm" data-cmd="@FIRE LIGHT">LIGHT IT</button> <button class="btn sm" data-cmd="@FIRE ADD 10">+10 MIN</button>
+        <button class="btn sm" data-cmd="@FIRE ADD -10">-10 MIN</button> <button class="btn sm" data-cmd="@FIRE OUT">LET IT GO OUT</button>
+        <button class="btn sm" data-cmd="@FIRE OFF">OFF NOW</button></p>
+      <div class="row"><span>TYPE</span><div class="seg" data-k="fscene"
+        data-opts="CAMPFIRE,TEEPEE,LOG CABIN,STONE RING,FIRE BOWL,FIREPLACE,BONFIRE,CANDLE,3 CANDLES,TORCH,GAS STOVE"></div></div>
+      <div class="row"><span>FLAMES</span><select data-k="fcolor"><option value="0">CLASSIC</option><option value="1">BLUE GAS</option>
+        <option value="2">GREEN</option><option value="3">MAGIC</option><option value="4">CRIMSON</option><option value="5">COPPER</option>
+        <option value="6">GOLD</option><option value="7">WHITE HOT</option><option value="8">LAVA</option><option value="9">ICE</option>
+        <option value="10">TOXIC</option><option value="11">PLASMA</option><option value="12">SPIRIT</option><option value="13">RAINBOW</option></select></div>
+      <div class="row"><span>BURNS DOWN</span><div class="seg" data-k="fcurve" data-opts="STEADY,EVEN,LIKE A REAL FIRE"></div></div>
+      <p class="dim" style="margin:0 0 6px">STEADY: full flames until near the end. EVEN: smaller and smaller. LIKE A REAL FIRE: it grows, roars, then slowly dies down.</p>
+      <div class="row"><span>COALS</span><input type="range" min="5" max="50" data-k="fcoal"><i data-unit="% of the time at the end"></i></div>
+      <div class="row"><span>FLAME HEIGHT</span><input type="range" min="1" max="10" data-k="fheight"><i></i></div>
+      <div class="row"><span>FLICKER</span><input type="range" min="1" max="10" data-k="fflicker"><i></i></div>
+      <div class="row"><span>DRAUGHT</span><input type="range" min="0" max="10" data-k="fwind"><i data-zero="NONE"></i></div>
+      <div class="row"><span>SPARKS</span><input type="range" min="0" max="10" data-k="fsparks"><i data-zero="NONE"></i></div>
+      <div class="row"><span>CRACKLE</span><input type="range" min="0" max="10" data-k="fcrack"><i data-zero="NONE"></i></div>
+      <div class="row"><span>SMOKE</span><input type="range" min="0" max="10" data-k="fsmoke"><i data-zero="NONE"></i></div>
+      <div class="row"><span>FIRELIGHT</span><input type="range" min="0" max="10" data-k="fglow"><i data-zero="NONE"></i></div>
+      <div class="row"><span>BRIGHTNESS</span><input type="range" min="1" max="10" data-k="fbright"><i></i></div>
+      <div class="row"><span>ALSO</span><label><input type="checkbox" data-k="flogs"> THE WOOD / LOGS</label>
+        <label><input type="checkbox" data-k="fauto"> LIGHTS ITSELF WHEN THE BOARD STARTS</label>
+        <label><input type="checkbox" data-k="fnotes"> NOTIFICATIONS OVER THE FIRE</label></div>
+      <div class="row"><span>THROW ON</span><div class="seg plain">
+        <button data-cmd="@FIRE WOOD 0">KINDLING</button><button data-cmd="@FIRE WOOD 1">LOG</button><button data-cmd="@FIRE WOOD 2">BIG LOG</button>
+        <button data-cmd="@FIRE WOOD 3">PINE CONE</button><button data-cmd="@FIRE WOOD 4">BIRCH</button><button data-cmd="@FIRE WOOD 5">DRIFTWOOD</button>
+        <button data-cmd="@FIRE WOOD 6">PAPER</button><button data-cmd="@FIRE WOOD 7">CHRISTMAS TREE</button></div></div>
+      <p class="dim" style="margin:0 0 6px">Wood also adds time (a log about 9 minutes). Pine cones pop, birch burns bright, driftwood colours the flames, paper whooshes, the tree sparks in every colour.</p>
+      <div class="row"><span>PLAY</span><div class="seg plain"><button data-cmd="@FIRE POKE">POKE IT</button><button id="nmBlow">HOLD TO BLOW</button>
+        <button data-cmd="@FIRE MM">MARSHMALLOW IN / OUT</button></div></div>
 
       <h3>QUIET HOURS</h3>
       <div class="row"><span>QUIET</span><label><input type="checkbox" data-k="quiet"> ON, FROM</label>
@@ -254,9 +297,13 @@
   const send = l => { if (S.writer) S.writer.write(enc.encode(l + '\n')).catch(() => {}); };
 
   // ---- the controls
-  $$('.nm .seg').forEach(el => el.dataset.opts.split(',').forEach((o, i) => {
-    const b = document.createElement('button'); b.textContent = o; b.dataset.v = i; b.onclick = () => set(el.dataset.k, i); el.appendChild(b);
-  }));
+  $$('.nm .seg[data-opts]').forEach(el => {
+    const vals = el.dataset.vals ? el.dataset.vals.split(',').map(Number) : null;
+    el.dataset.opts.split(',').forEach((o, i) => {
+      const b = document.createElement('button'), v = vals ? vals[i] : i;
+      b.textContent = o; b.dataset.v = v; b.onclick = () => set(el.dataset.k, v); el.appendChild(b);
+    });
+  });
   $$('.nm .bits').forEach(el => el.dataset.opts.split(',').forEach((o, i) => {
     const b = document.createElement('button'); b.textContent = o; b.dataset.bit = +el.dataset.from + i;
     b.onclick = () => { if (!S.cfg) return; set(el.dataset.k, (S.cfg[el.dataset.k] || 0) ^ (1 << b.dataset.bit)); };
@@ -271,19 +318,25 @@
   $$('.nm input[type=range][data-k]').forEach(el => {
     el.addEventListener('input', () => {
       label(el);
-      clearTimeout(tmr[el.dataset.k]);
-      tmr[el.dataset.k] = setTimeout(() => set(el.dataset.k, +el.value), 120);
+      const k = el.dataset.k, v = +el.value;
+      if (S.cfg) S.cfg[k] = v;                      // kept here at once: an answer from the board doesn't move it back
+      clearTimeout(tmr[k]);
+      tmr[k] = setTimeout(() => set(k, v), 120);
     });
   });
   $$('.nm input[type=checkbox][data-k]').forEach(el => el.addEventListener('change', () => set(el.dataset.k, el.checked ? 1 : 0)));
   $$('.nm select[data-k]').forEach(el => el.addEventListener('change', () => set(el.dataset.k, +el.value)));
+  $$('.nm input[type=number][data-k]').forEach(el => el.addEventListener('change', () => {
+    const v = Math.max(+el.min, Math.min(+el.max, Math.round(+el.value || 0))); el.value = v; set(el.dataset.k, v);
+  }));
   function set(k, v) {
     if (!S.cfg) return;
     S.cfg[k] = v; reflect(); send(`@SET ${k}=${v}`);
   }
   function reflect() {
     const c = S.cfg; if (!c) return;
-    $$('.nm .seg').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', +b.dataset.v === c[el.dataset.k])));
+    $$('.nm .seg[data-k]').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', +b.dataset.v === c[el.dataset.k])));
+    $$('.nm input[type=number][data-k]').forEach(el => { if (document.activeElement !== el && c[el.dataset.k] != null) el.value = c[el.dataset.k]; });
     $$('.nm .bits').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', !!((c[el.dataset.k] >> b.dataset.bit) & 1))));
     $$('.nm input[type=range][data-k]').forEach(el => { if (document.activeElement !== el && c[el.dataset.k] != null) el.value = c[el.dataset.k]; label(el); });
     $$('.nm input[type=checkbox][data-k]').forEach(el => { el.checked = !!c[el.dataset.k]; });
@@ -310,6 +363,16 @@
     ctx.drawImage(off, 0, 0);
     ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.globalAlpha = 1;
   }
+  const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  function fireLine() {
+    const f = S.info.fire; if (!f) return '';
+    const left = f.left - (Date.now() - S.infoAt) / 1000;
+    if (S.info.fire && S.cfg && S.cfg.idle !== 4) return `${f.type}: not shown (IN BETWEEN is not FIRE)`;
+    return f.state === 'ENDLESS' ? `${f.type}: burning, no end` : f.state === 'OUT' ? `${f.type}: out (LIGHT IT, or click BOOT)` :
+           f.state === 'OFF' ? `${f.type}: not lit` : `${f.type}: ${f.state === 'COALS' ? 'coals' : f.state === 'LIGHTING' ? 'catching' : 'flames'}, ${clock(left)} left of ${clock(f.len)}`;
+  }
+  setInterval(() => { if (S.port && S.info.fire) $('#nmFire').textContent = fireLine(); }, 1000);
   function info() {
     const i = S.info, esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
     const phone = i.link === 3 ? `READY: ${esc(i.phone) || 'iPhone'}${i.bat >= 0 ? ', battery ' + i.bat + '%' : ''}` : STATUS[i.link] || '';
@@ -318,6 +381,7 @@
       `<b>ON THE PHONE</b> ${i.notes} notification${i.notes == 1 ? '' : 's'}, ${i.fresh} new since connecting<br>` +
       `<b>NOW</b> ${i.style !== '-' ? 'showing (' + i.style + ')' : 'waiting'}${i.dnd ? ', MUTED (hold BOOT)' : ''}${i.quiet ? ', QUIET HOURS' : ''}<br>` +
       `<b>TIME</b> ${i.time || 'not yet (comes from the phone)'}<br>` +
+      (i.fire && S.cfg && S.cfg.idle === 4 ? `<b>FIRE</b> ${esc(fireLine())}<br>` : '') +
       `<b>BOARD</b> NOTIFY MATRIX ${esc(i.fw)}, ${i.fps} frames/s (a frame takes ${i.drawms} ms), ${Math.round(i.heap / 1024)} KB free, up ${Math.floor(i.uptime / 60)} min<br>` +
       `<b>BLUETOOTH</b> "${esc(i.name)}", ${esc(i.addr)}${i.bonded ? ', paired' : ''}`;
   }
@@ -342,7 +406,7 @@
             state('Connected. Every change goes to the board at once and stays saved on it.'); } catch (e) {}
       return;
     }
-    if (l.startsWith('@INFO ')) { try { S.info = JSON.parse(l.slice(6)); info(); } catch (e) {} return; }
+    if (l.startsWith('@INFO ')) { try { S.info = JSON.parse(l.slice(6)); S.infoAt = Date.now(); info(); $('#nmFire').textContent = fireLine(); } catch (e) {} return; }
     if (l.startsWith('@APPS ')) { try { apps(JSON.parse(l.slice(6))); } catch (e) {} return; }
     if (l.startsWith('@NOTE ')) {
       try {
@@ -437,6 +501,10 @@
   setInterval(() => { if (S.port) send('@INFO'); }, 3000);   // also tells the board the page is still here
   $('#nmLive').onchange = () => send('@LIVE ' + ($('#nmLive').checked ? 1 : 0));
   $$('.nm [data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
+  let blowT = 0;                                   // HOLD TO BLOW: a breath every 0.35 s while held
+  const blowOff = () => { clearInterval(blowT); blowT = 0; };
+  $('#nmBlow').addEventListener('pointerdown', () => { blowOff(); send('@FIRE BLOW 500'); blowT = setInterval(() => send('@FIRE BLOW 500'), 350); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => $('#nmBlow').addEventListener(e, blowOff));
 
   // ---- try it, name, forget, defaults
   const preset = () => $('#nmTApp').value.split('|');

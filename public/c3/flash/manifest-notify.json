@@ -1,6 +1,6 @@
 {
-  "name": "NOTIFY MATRIX (ESP32-C3 OLED + 16x16 panel on GPIO3): iPhone notifications as 3D word art",
-  "version": "1.0",
+  "name": "NOTIFY MATRIX (ESP32-C3 OLED + 16x16 panel on GPIO3): iPhone notifications as 3D word art, and a fire with a burn timer",
+  "version": "1.1",
   "new_install_prompt_erase": false,
   "builds": [
     {
