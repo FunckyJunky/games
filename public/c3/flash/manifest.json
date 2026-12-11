@@ -1,5 +1,5 @@
 {
-  "name": "ERROR-LINK (ESP32-C3 OLED, board 1)",
+  "name": "ERROR-LINK (ESP32-C3 OLED): WiFi, new code from error.blue",
   "version": "d5309d2d",
   "new_install_prompt_erase": true,
   "builds": [

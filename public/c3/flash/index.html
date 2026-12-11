@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ERROR-LINK · install with USB</title>
+<title>C3 APPS · install with USB</title>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -49,70 +49,70 @@
   .nm .apps label { display: flex; gap: 8px; align-items: center; }
   .nm .apps small { color: #4f9fb8; font-size: 18px; }
   .nm pre { font: 18px/1.2 'VT323', ui-monospace, monospace; height: 180px; overflow-y: auto; margin: 0; padding: 6px; border: 1px solid #2a6a80; color: #4f9fb8; white-space: pre-wrap; }
+  .intro { margin: 0 0 6px; }
+  .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+  .menu h2 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 20px; color: #4f9fb8; border: 0; }
+  .tile { font: inherit; text-align: left; background: #000; color: #9fe6ff; border: 3px double #2a6a80; padding: 10px; cursor: pointer;
+    display: grid; grid-template-columns: 52px 1fr; gap: 4px 10px; align-items: start; text-shadow: inherit; }
+  .tile:hover { border-color: #9fe6ff; }
+  .tile.on { border: 3px solid #9fe6ff; box-shadow: 0 0 12px rgba(159,230,255,.45), inset 0 0 10px rgba(159,230,255,.25); }
+  .tile canvas { grid-row: span 3; width: 52px; height: 52px; image-rendering: auto; }
+  .tile b { font-size: 24px; line-height: 1; }
+  .tile small { font-size: 18px; line-height: 1.1; color: #4f9fb8; text-shadow: none; }
+  .tile .v { font-size: 16px; color: #2a6a80; }
+  .app { border-top: 3px double #2a6a80; margin-top: 16px; padding-top: 4px; }
+  .app[hidden] { display: none; }
+  .app > h1 { margin: 0 0 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .app > h1 span { font-size: 20px; }
+  .app h2 { font-size: 22px; }
+  .pick { text-align: center; color: #4f9fb8; margin: 22px 0; text-shadow: none; }
+  .frame { width: 100%; height: 240px; border: 0; display: block; background: #05020f; }
+  .inst { margin: 14px 0 8px; }
+  .inst-cv { width: 100%; display: block; border: 3px double #2a6a80; background: #020608; }
+  .inst-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0; margin: 8px 0; counter-reset: st; }
+  .inst-steps li { margin: 0; font-size: 19px; color: #2a6a80; border: 1px solid #12303c; padding: 0 8px; text-shadow: none; counter-increment: st; }
+  .inst-steps li::before { content: counter(st) ' '; }
+  .inst-steps li.now { color: #000; background: #9fe6ff; border-color: #9fe6ff; }
+  .inst-steps li.did { color: #9fe6ff; border-color: #2a6a80; }
+  .inst-steps li.did::before { content: '\2713  '; }
+  .inst-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .inst-erase { font-size: 20px; }
+  .inst-erase input { accent-color: #9fe6ff; width: 18px; height: 18px; }
+  .inst-msg { margin: 8px 0 0; color: #fff; }
+  .inst-detail { min-height: 1.2em; }
+  .inst-detail b { color: #ffcf5a; }
+  details.classic { margin: 4px 0 10px; }
+  details.classic summary { cursor: pointer; color: #2a6a80; font-size: 18px; text-shadow: none; }
+  details.help { border: 3px double #2a6a80; padding: 8px 14px; margin: 26px 0 0; }
+  details.help summary { cursor: pointer; color: #9fe6ff; }
+  details.help p, details.help li { color: #4f9fb8; text-shadow: none; }
 </style>
 </head>
 <body>
 <main>
-  <h1>ERROR-LINK · INSTALL WITH USB</h1>
-  <p>For the small <b>ESP32-C3</b> boards with the built-in <b>0.42" OLED</b>. Use Chrome or Edge on a computer.
-  You only need this once: after that the board gets new code from error.blue by itself, over WiFi.</p>
-  <p class="dim">ON THIS PAGE: <a href="#">ERROR-LINK</a> &middot; <a href="#music">MUSIC MATRIX</a> (with its settings) &middot;
-  <a href="#notify">NOTIFY MATRIX</a> (with its settings) &middot; <a href="#flight">FLIGHT MATRIX</a> (with its controls) &middot; <a href="#test">MATRIX TEST</a></p>
-  <ol>
-    <li>Plug the board into this computer with a USB-C cable that carries data (not a charge-only cable).</li>
-    <li>Press the INSTALL button for this board (<b>BOARD 1</b> or <b>BOARD 2</b>, below) and pick its port
-      (<i>USB JTAG/serial debug unit</i>, or COMx).</li>
-    <li>Choose to erase the board when asked. It restarts and the screen says <b>PHONE SETUP</b>.</li>
-    <li>On your phone, join the WiFi <b>ERROR-LINK-XXXX</b> (the name is on the little screen). The setup page opens by itself,
-      or open <b>192.168.4.1</b>.</li>
-    <li>Tap your WiFi, type the password, SAVE. The screen shows <b>WIFI OK</b>, then <b>READY FOR CODE</b>.</li>
-  </ol>
-  <div class="box">
-    <b>Which board is this?</b> Each board gets its own code from error.blue: BOARD 1 listens on channel <b>main</b>,
-    BOARD 2 on channel <b>board2</b>. Install each board once with its own button.
-  </div>
-  <p>
-    <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="btn">INSTALL AS BOARD 1</button>
-      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
-      <span slot="not-allowed">Open this page over https.</span>
-    </esp-web-install-button>
-  </p>
-  <p>
-    <esp-web-install-button manifest="manifest2.json">
-      <button slot="activate" class="btn">INSTALL AS BOARD 2</button>
-      <span slot="unsupported">&nbsp;</span>
-      <span slot="not-allowed">&nbsp;</span>
-    </esp-web-install-button>
-  </p>
-  <div class="box dim">
-    It doesn't connect? Hold <b>BOOT</b>, press and let go of <b>RST</b>, let go of BOOT, then press INSTALL again.
-    After installing, press RST once to start it.
-  </div>
-  <h2 id="music">MUSIC MATRIX</h2>
-  <p>The music visualizer for the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>): your iPhone's music over Bluetooth,
-  31 scenes of 3D word art from the song's name, the 3D scenes, the shape GENERATOR and RIPPLE, RAIN, FLOW, KNOT
-  and LAVA, filters and a randomizer, all on the beat. No WiFi: after installing, pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; <b>MUSIC MATRIX</b>)
-  and it runs on its own. BOOT: click = turn the picture 90&deg;, double-click = next scene, triple-click = play / pause,
-  hold 3 s = standby.</p>
-  <p>
-    <esp-web-install-button manifest="manifest-music.json">
-      <button slot="activate" class="btn">INSTALL MUSIC MATRIX</button>
-      <span slot="unsupported">&nbsp;</span>
-      <span slot="not-allowed">&nbsp;</span>
-    </esp-web-install-button>
-  </p>
-  <h2>MUSIC MATRIX SETTINGS</h2>
-  <p>With the board plugged into this computer: every setting, over the cable, and a live picture of the LEDs.
-  <a href="matrix.html" target="_blank" rel="noopener">Open it on its own page</a>.</p>
-  <iframe id="mmframe" src="matrix.html" title="MUSIC MATRIX settings" allow="serial" style="width:100%;height:240px;border:0;display:block;background:#05020f"></iframe>
-  <script>
-    // an INSTALL button lets go of the settings' connection first: one program at a time can use the board's port
-    document.querySelectorAll('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
-      try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
-    }, true));
-  </script>
-  <h2 id="notify">NOTIFY MATRIX</h2>
+  <h1>C3 APPS · INSTALL WITH USB</h1>
+  <p class="intro">Apps for the small <b>ESP32-C3</b> boards with the built-in <b>0.42" OLED</b> and the 16x16 LED panel
+  (DIN on <b>GPIO3</b>). Use Chrome or Edge on a computer and plug the board in with a USB-C cable that carries data.
+  <b>Pick an app</b>, press its INSTALL button, then set it up right there.</p>
+
+  <nav class="menu" id="menu">
+    <h2>APPS</h2>
+    <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
+      <small>iPhone notifications as 3D word art, and a fire they feed</small><span class="v" data-ver="manifest-notify.json"></span></button>
+    <button class="tile" data-app="music"><canvas width="52" height="52" data-icon="music"></canvas><b>MUSIC MATRIX</b>
+      <small>your iPhone's music: 31 scenes on the beat</small><span class="v" data-ver="manifest-music.json"></span></button>
+    <button class="tile" data-app="flight"><canvas width="52" height="52" data-icon="flight"></canvas><b>FLIGHT MATRIX</b>
+      <small>a 3D flight sim, flown from this page</small><span class="v" data-ver="manifest-flight.json"></span></button>
+    <h2>TOOLS</h2>
+    <button class="tile" data-app="link"><canvas width="52" height="52" data-icon="link"></canvas><b>ERROR-LINK</b>
+      <small>WiFi: the board takes new code from error.blue by itself</small><span class="v" data-ver="manifest.json"></span></button>
+    <button class="tile" data-app="test"><canvas width="52" height="52" data-icon="test"></canvas><b>MATRIX TEST</b>
+      <small>checks the LED panel's wiring: colours, every LED, which way is up</small><span class="v" data-ver="manifest-test.json"></span></button>
+  </nav>
+  <p class="pick" id="pick">&#9650; PICK AN APP &#9650;</p>
+
+  <section class="app" id="app-notify" hidden>
+    <h1>NOTIFY MATRIX <span data-ver="manifest-notify.json"></span></h1>
   <p>Your iPhone's notifications as <b>3D word art</b> on the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>). Each new
   one: the app's icon spins in as a solid 3D block, then who sent it and the message, in one of six 3D styles
   (<b>BLOCKS</b>, <b>DRUM</b>, <b>WAVE</b>, <b>TWIST</b>, <b>ZOOM</b>, <b>FLIP</b>). Calls ring until you answer. The little
@@ -130,13 +130,15 @@
   new device. Going back to MUSIC MATRIX later: forget it on the iPhone and pair it again.</p>
   <p>BOOT: click = turn the picture 90&deg;, double-click = the last notification again, triple-click = next style,
   hold 2 s = mute / unmute.</p>
-  <p>
+  <div class="inst" data-app="notify" data-manifest="manifest-notify.json" data-label="NOTIFY MATRIX" data-erase="0" data-next="Now pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; NOTIFY MATRIX), then press CONNECT in the settings below."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
     <esp-web-install-button manifest="manifest-notify.json">
-      <button slot="activate" class="btn">INSTALL NOTIFY MATRIX</button>
-      <span slot="unsupported">&nbsp;</span>
-      <span slot="not-allowed">&nbsp;</span>
+      <button slot="activate" class="btn sm">INSTALL NOTIFY MATRIX</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
     </esp-web-install-button>
-  </p>
+  </details>
 
   <div class="box nm" id="nm">
     <div class="nm-head">
@@ -299,50 +301,190 @@
       <pre id="nmLog"></pre>
     </div>
   </div>
+  </section>
 
-  <h2 id="flight">FLIGHT MATRIX</h2>
-  <p>A <b>3D flight sim</b> on the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>): fly over hills, lakes, beaches and snowy
-  peaks through golden rings, by day, at sunset or at night, from the cockpit or behind the plane. The controls are here
-  in the browser, over the USB cable: an on-screen stick and throttle, the keyboard, or a gamepad. Hands off for
-  5 seconds and the autopilot flies through the rings by itself. The OLED shows a little attitude indicator, speed,
-  height, heading and the rings. No WiFi, no Bluetooth.</p>
-  <p>BOOT: click = turn the picture 90&deg;, double-click = cockpit / chase view, triple-click = a new world,
-  hold 3 s = standby. Rotation, wiring, brightness and power are shared with MUSIC MATRIX.</p>
-  <p>
+  <section class="app" id="app-music" hidden>
+    <h1>MUSIC MATRIX <span data-ver="manifest-music.json"></span></h1>
+  <p>The music visualizer for the 16x16 LED panel: your iPhone's music over Bluetooth, 31 scenes of 3D word art from the
+  song's name, the 3D scenes, the shape GENERATOR and RIPPLE, RAIN, FLOW, KNOT and LAVA, filters and a randomizer, all on
+  the beat. No WiFi: after installing, pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; <b>MUSIC MATRIX</b>) and it
+  runs on its own.</p>
+  <p>BOOT: click = turn the picture 90&deg;, double-click = next scene, triple-click = play / pause, hold 3 s = standby.</p>
+  <div class="inst" data-app="music" data-manifest="manifest-music.json" data-label="MUSIC MATRIX" data-erase="0" data-next="Now pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; MUSIC MATRIX). Its settings are below."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest-music.json">
+      <button slot="activate" class="btn sm">INSTALL MUSIC MATRIX</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </details>
+  <h2>SETTINGS</h2>
+  <p>With the board plugged into this computer: every setting, over the cable, and a live picture of the LEDs.
+  <a href="matrix.html" target="_blank" rel="noopener">Open it on its own page</a>.</p>
+  <iframe class="frame" id="mmframe" data-src="matrix.html" title="MUSIC MATRIX settings" allow="serial"></iframe>
+  </section>
+
+  <section class="app" id="app-flight" hidden>
+    <h1>FLIGHT MATRIX <span data-ver="manifest-flight.json"></span></h1>
+  <p>A <b>3D flight sim</b> on the 16x16 LED panel: fly over hills, lakes, beaches and snowy peaks through golden rings, by
+  day, at sunset or at night, from the cockpit or behind the plane. The controls are here in the browser, over the USB
+  cable: an on-screen stick and throttle, the keyboard, or a gamepad. Hands off for 5 seconds and the autopilot flies
+  through the rings by itself. The OLED shows a little attitude indicator, speed, height, heading and the rings.
+  No WiFi, no Bluetooth.</p>
+  <p>BOOT: click = turn the picture 90&deg;, double-click = cockpit / chase view, triple-click = a new world, hold 3 s =
+  standby. Rotation, wiring, brightness and power are shared with MUSIC MATRIX.</p>
+  <div class="inst" data-app="flight" data-manifest="manifest-flight.json" data-label="FLIGHT MATRIX" data-erase="0" data-next="Now press CONNECT below and fly."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
     <esp-web-install-button manifest="manifest-flight.json">
-      <button slot="activate" class="btn">INSTALL FLIGHT MATRIX</button>
-      <span slot="unsupported">&nbsp;</span>
-      <span slot="not-allowed">&nbsp;</span>
+      <button slot="activate" class="btn sm">INSTALL FLIGHT MATRIX</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
     </esp-web-install-button>
-  </p>
-  <h2>FLIGHT MATRIX CONTROLS</h2>
-  <p>With the board plugged into this computer: press CONNECT below and fly. Only one box on this page can use the board
-  at a time: disconnect the MUSIC or NOTIFY settings first. <a href="flight.html" target="_blank" rel="noopener">Fly on a page of its own</a>.</p>
-  <iframe id="fmframe" src="flight.html" title="FLIGHT MATRIX controls" allow="serial; gamepad" style="width:100%;height:240px;border:0;display:block;background:#05020f"></iframe>
-  <script>
-    // an INSTALL button lets go of the flight controls' connection first: one program at a time can use the port
-    document.querySelectorAll('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
-      try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
-    }, true));
-  </script>
+  </details>
+  <h2>CONTROLS</h2>
+  <p>With the board plugged into this computer: press CONNECT below and fly.
+  <a href="flight.html" target="_blank" rel="noopener">Fly on a page of its own</a>.</p>
+  <iframe class="frame" id="fmframe" data-src="flight.html" title="FLIGHT MATRIX controls" allow="serial; gamepad"></iframe>
+  </section>
 
-  <h2 id="test">MATRIX TEST</h2>
-  <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,
-  which way is up, a rainbow and music bars. No WiFi, and it keeps the board's WiFi settings. BOOT: click = next test,
-  hold = turn the picture. Press <b>INSTALL AS BOARD 1</b> (or 2) again afterwards to get ERROR-LINK back.</p>
-  <p>
-    <esp-web-install-button manifest="manifest-test.json">
-      <button slot="activate" class="btn">INSTALL MATRIX TEST</button>
-      <span slot="unsupported">&nbsp;</span>
-      <span slot="not-allowed">&nbsp;</span>
+  <section class="app" id="app-link" hidden>
+    <h1>ERROR-LINK <span data-ver="manifest.json"></span></h1>
+  <p>Puts the board on your WiFi: from then on it takes new code from error.blue by itself, no cable needed.</p>
+  <ol>
+    <li>Press <b>INSTALL ERROR-LINK</b> and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx).</li>
+    <li>Leave ERASE THE BOARD FIRST ticked. It restarts and the screen says <b>PHONE SETUP</b>.</li>
+    <li>On your phone, join the WiFi <b>ERROR-LINK-XXXX</b> (the name is on the little screen). The setup page opens by itself,
+      or open <b>192.168.4.1</b>.</li>
+    <li>Tap your WiFi, type the password, SAVE. The screen shows <b>WIFI OK</b>, then <b>READY FOR CODE</b>.</li>
+  </ol>
+  <div class="inst" data-app="link" data-manifest="manifest.json" data-label="ERROR-LINK" data-erase="1" data-next="Now join the WiFi ERROR-LINK-XXXX with your phone (steps 3 and 4 above)."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="btn sm">INSTALL ERROR-LINK</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
     </esp-web-install-button>
-  </p>
+  </details>
   <h2>AFTER THAT</h2>
-  <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (BOARD 1: <b>main</b>,
-  BOARD 2: <b>board2</b>; the setup page shows it and can change it). When new code is there, it restarts, shows UPDATING with a progress bar, and runs the new code.</p>
-  <p>New code that crashes, or can't reach error.blue, goes back to the code before it at the next restart. Code that crashes
-  3 times in a row starts in SAFE MODE and waits for a fix. Hold <b>BOOT for 3 seconds</b> any time to change the WiFi.</p>
+  <p>Every 20 seconds the board looks at <code>error.blue/c3/ch/&lt;channel&gt;/firmware.json</code> (the channel is
+  <b>main</b>; the phone setup page shows it and can change it). When new code is there, it restarts, shows UPDATING with
+  a progress bar, and runs the new code.</p>
+  <p>New code that crashes, or can't reach error.blue, goes back to the code before it at the next restart. Code that
+  crashes 3 times in a row starts in SAFE MODE and waits for a fix. Hold <b>BOOT for 3 seconds</b> any time to change the WiFi.</p>
+  </section>
+
+  <section class="app" id="app-test" hidden>
+    <h1>MATRIX TEST <span data-ver="manifest-test.json"></span></h1>
+  <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,
+  which way is up, a rainbow and music bars. No WiFi, and it keeps the board's saved settings.</p>
+  <p>BOOT: click = next test, hold = turn the picture. Afterwards, install the app you want again.</p>
+  <div class="inst" data-app="test" data-manifest="manifest-test.json" data-label="MATRIX TEST" data-erase="0" data-next="The tests run by themselves; a click on BOOT skips to the next."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest-test.json">
+      <button slot="activate" class="btn sm">INSTALL MATRIX TEST</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </details>
+  </section>
+
+  <details class="help">
+    <summary>IT DOESN'T CONNECT?</summary>
+    <ul>
+      <li>Use Chrome or Edge on a computer (not a phone), and a USB-C cable that carries data, not a charge-only one.</li>
+      <li>Hold <b>BOOT</b>, press and let go of <b>RST</b>, let go of BOOT, then press INSTALL again. After installing,
+        press RST once to start it.</li>
+      <li>Only one thing can use the board's port at a time: picking another app here lets go of the last one's
+        connection; close other tabs that use it.</li>
+      <li>Installing an app never erases the board (only ERROR-LINK does, if ERASE THE BOARD FIRST is ticked), so its saved settings and Bluetooth pairings stay.</li>
+    </ul>
+  </details>
 </main>
+<script type="module" src="installer.js"></script>
+<script>
+// THE APP MENU: a tile opens its app (the URL remembers it: #notify, #music, #flight, #link, #test). Opening another app,
+// or pressing any INSTALL button, lets go of every connection to the board first: one program at a time can use its port.
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const APPS = ['notify', 'music', 'flight', 'link', 'test'];
+  const release = () => {
+    try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
+    try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
+    try { window.nmRelease && window.nmRelease(); } catch (e) {}
+  };
+  window.c3Release = release;
+  const fitFrames = () => $$('.app:not([hidden]) iframe.frame').forEach(f => {
+    try { const h = f.contentDocument.documentElement.scrollHeight; if (h > 50) f.style.height = h + 'px'; } catch (e) {}
+  });
+  setInterval(fitFrames, 700);
+  function show(app, scroll) {
+    if (!APPS.includes(app)) app = '';
+    const was = $('.app:not([hidden])');
+    if (was && was.id !== 'app-' + app) release();
+    APPS.forEach(a => { $('#app-' + a).hidden = a !== app; });
+    $$('.tile').forEach(t => t.classList.toggle('on', t.dataset.app === app));
+    $('#pick').hidden = !!app;
+    if (!app) return;
+    $$('#app-' + app + ' iframe[data-src]').forEach(f => { if (!f.src) f.src = f.dataset.src; });   // loaded the first time
+    setTimeout(fitFrames, 50);
+    try { localStorage.setItem('c3app', app); } catch (e) {}
+    if (scroll) $('#app-' + app).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $$('.tile').forEach(t => t.onclick = () => {
+    const a = t.dataset.app;
+    if (location.hash !== '#' + a) history.pushState(null, '', '#' + a);
+    show(a, true);
+  });
+  window.addEventListener('popstate', () => show(location.hash.slice(1), false));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1), false));
+  let first = location.hash.slice(1);
+  if (!APPS.includes(first)) { try { first = localStorage.getItem('c3app') || ''; } catch (e) { first = ''; } }
+  show(first, false);
+  $$('esp-web-install-button').forEach(b => b.addEventListener('click', release, true));
+
+  // versions, from the installers' manifests
+  const vers = {};
+  $$('[data-ver]').forEach(el => {
+    const m = el.dataset.ver;
+    (vers[m] = vers[m] || fetch(m, { cache: 'no-store' }).then(r => r.json()).catch(() => null)).then(j => {
+      if (j && j.version) el.textContent = /^[0-9.]+$/.test(j.version) ? 'v' + j.version : 'build ' + String(j.version).slice(0, 7);
+    });
+  });
+
+  // the tiles' icons: 16x16 LED dots
+  const ICONS = window.C3ICONS = {
+    notify: ['', '  ##########', ' ############', '##############', '##..##..##..##', '##..##..##..##', '##############',
+             '##############', ' ############', '  ##########', '  ###', '  ##', '  #'],
+    music: ['', '      ########', '      ########', '      ##    ##', '      ##    ##', '      ##    ##', '      ##    ##',
+            '      ##    ##', '   #####  #####', '  ###### ######', '  ###### ######', '   ####   ####'],
+    flight: ['', '       ##', '       ##', '      ####', '      ####', '  ############', '################', '  ############',
+             '      ####', '      ####', '       ##', '     ######', '     ######'],
+    link: ['', '', '    ########', '  ##        ##', ' #   ######   #', '   ##      ##', '  #   ####   #', '     #    #',
+           '    #  ##  #', '       ##', '       ##'],
+    test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
+           '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
+  };
+  const COLS = window.C3COLS = { notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'],
+                 link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
+  $$('canvas[data-icon]').forEach(cv => {
+    const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
+    g.fillStyle = '#05080a'; g.fillRect(0, 0, 52, 52);
+    const top = Math.floor((16 - rows.length) / 2);
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const ch = (rows[y - top] || '')[x];
+        const lit = ch === '#';
+        g.fillStyle = lit ? cols[k === 'test' ? (x + y) % 4 : (y - top) % 5 === 0 ? 1 : 0] : '#11181c';
+        g.shadowColor = g.fillStyle; g.shadowBlur = lit ? 4 : 0;
+        g.beginPath(); g.arc(x * c + c / 2, y * c + c / 2, c * 0.36, 0, 6.2832); g.fill();
+      }
+  });
+})();
+</script>
 <script>
 // NOTIFY MATRIX settings over USB (Web Serial): one command a line to the board (@GET, @SET k=v, @TEST ...),
 // answers starting with @ (@CFG {...}, @INFO {...}, @APPS [...], @F <the picture, base64>); anything else is its log.
@@ -409,8 +551,8 @@
       `. Settings marked (UPDATE) only work after updating it. Your settings and the iPhone pairing stay.`;
   }
   $('#nmUpdateBtn').onclick = () => {             // the INSTALL NOTIFY MATRIX button (it lets go of this connection first)
-    const b = document.querySelector('esp-web-install-button[manifest="manifest-notify.json"] button[slot=activate]');
-    if (b) b.click(); else document.getElementById('notify').scrollIntoView({ behavior: 'smooth' });
+    const inst = document.querySelector('.inst[data-app=notify]');
+    if (inst && inst.__inst) { inst.scrollIntoView({ behavior: 'smooth', block: 'center' }); inst.__inst.install(); }
   };
   function set(k, v) {
     if (!S.cfg) return;
@@ -579,9 +721,11 @@
     if (!('serial' in navigator)) { state("This browser can't talk to USB boards. Use Chrome or Edge on a computer."); return; }
     S.paused = false;
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}   // the MUSIC MATRIX box's link
+    try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}   // the FLIGHT MATRIX box's link
     try { await open(await navigator.serial.requestPort()); }
     catch (e) { if (e.name !== 'NotFoundError') state('Could not connect: ' + e.message + ' (is the port open in another tab or the installer?)'); }
   };
+  window.nmRelease = () => { if (S.port) { S.paused = true; close(); state('Disconnected (another app or the installer). Press CONNECT again to come back.'); } };
   // installing needs the port: let go of it first
   $$('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
     if (S.port) { S.paused = true; close(); state('Let go of the board for the installer. Press CONNECT again when it is done.'); }
