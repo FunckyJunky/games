@@ -99,6 +99,8 @@
     <h2>APPS</h2>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
       <small>iPhone notifications as 3D word art, and a fire they feed</small><span class="v" data-ver="manifest-notify.json"></span></button>
+    <button class="tile" data-app="alarm"><canvas width="52" height="52" data-icon="alarm"></canvas><b>ALARM MATRIX</b>
+      <small>your iPhone alarm turns the panel bright orange, with a sunrise before it</small><span class="v" data-ver="manifest-alarm.json"></span></button>
     <button class="tile" data-app="music"><canvas width="52" height="52" data-icon="music"></canvas><b>MUSIC MATRIX</b>
       <small>your iPhone's music: 31 scenes on the beat</small><span class="v" data-ver="manifest-music.json"></span></button>
     <button class="tile" data-app="flight"><canvas width="52" height="52" data-icon="flight"></canvas><b>FLIGHT MATRIX</b>
@@ -303,6 +305,37 @@
   </div>
   </section>
 
+  <section class="app" id="app-alarm" hidden>
+    <h1>ALARM MATRIX <span data-ver="manifest-alarm.json"></span></h1>
+  <p>When your iPhone's alarm goes off, the whole 16x16 panel turns <b>bright orange</b> (or the colour and look you pick).
+  Stop or snooze the alarm on the phone and the light stays on a while, then fades. It learns when your alarm rings on
+  each weekday and can start a <b>SUNRISE</b> before it: from deep red to full, slowly. Also a night light, a dim clock,
+  timers and calls. Bluetooth only: no WiFi, no app.</p>
+  <ol>
+    <li>Press <b>INSTALL ALARM MATRIX</b> and pick the board's port. It never erases the board.</li>
+    <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>ALARM MATRIX</b> (under OTHER DEVICES) &rsaquo; <b>Pair</b>,
+      then <b>Allow</b> when it asks about notifications.</li>
+    <li>Set an alarm a minute from now and see it light up. The settings below show what the phone's Clock sent.</li>
+  </ol>
+  <p class="dim">Its own Bluetooth name and address: it shows up as a new device next to NOTIFY and MUSIC MATRIX. Going back to
+  one of those later: forget it on the iPhone and pair it again.</p>
+  <p>BOOT: click = the light off (while it is on) or the night light on / off, double-click = turn the clock 90&deg;,
+  hold 2 s = a 10-second test.</p>
+  <div class="inst" data-app="alarm" data-manifest="manifest-alarm.json" data-label="ALARM MATRIX" data-erase="0" data-next="Now pair it on the iPhone (Settings &rsaquo; Bluetooth &rsaquo; ALARM MATRIX), then press CONNECT in the settings below."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest-alarm.json">
+      <button slot="activate" class="btn sm">INSTALL ALARM MATRIX</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </details>
+  <h2>SETTINGS</h2>
+  <p>With the board plugged into this computer: every setting, over the cable, and a live picture of the LEDs.
+  <a href="alarm.html" target="_blank" rel="noopener">Open it on its own page</a>.</p>
+  <iframe class="frame" id="amframe" data-src="alarm.html" title="ALARM MATRIX settings" allow="serial"></iframe>
+  </section>
+
   <section class="app" id="app-music" hidden>
     <h1>MUSIC MATRIX <span data-ver="manifest-music.json"></span></h1>
   <p>The music visualizer for the 16x16 LED panel: your iPhone's music over Bluetooth, 31 scenes of 3D word art from the
@@ -410,10 +443,11 @@
 // or pressing any INSTALL button, lets go of every connection to the board first: one program at a time can use its port.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const APPS = ['notify', 'music', 'flight', 'link', 'test'];
+  const APPS = ['notify', 'alarm', 'music', 'flight', 'link', 'test'];
   const release = () => {
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
+    try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}
     try { window.nmRelease && window.nmRelease(); } catch (e) {}
   };
   window.c3Release = release;
@@ -465,10 +499,12 @@
              '      ####', '      ####', '       ##', '     ######', '     ######'],
     link: ['', '', '    ########', '  ##        ##', ' #   ######   #', '   ##      ##', '  #   ####   #', '     #    #',
            '    #  ##  #', '       ##', '       ##'],
+    alarm: ['  ##        ##', ' ###  ####  ###', ' ##  ######  ##', '   ##..##..##', '  ##...##...##', '  #....##....#', '  #....###...#',
+             '  #.........#', '  ##.......##', '   ##.....##', '    #######', '   ##     ##'],
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'],
+  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
@@ -722,6 +758,7 @@
     S.paused = false;
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}   // the MUSIC MATRIX box's link
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}   // the FLIGHT MATRIX box's link
+    try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}   // the ALARM MATRIX box's link
     try { await open(await navigator.serial.requestPort()); }
     catch (e) { if (e.name !== 'NotFoundError') state('Could not connect: ' + e.message + ' (is the port open in another tab or the installer?)'); }
   };

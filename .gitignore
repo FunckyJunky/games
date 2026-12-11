@@ -21,3 +21,5 @@ esp32/KnobEarth/sim/out
 esp32/RlcdNotify/sim/out
 esp32/C3NotifyMatrix/sim/out
 esp32/C3NotifyMatrix/sim/nsim
+esp32/C3AlarmMatrix/sim/out
+esp32/C3AlarmMatrix/sim/asim
