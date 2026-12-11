@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIGHT MATRIX controls</title>
+<meta name="description" content="Fly FLIGHT MATRIX, a 3D flight sim on a 16x16 LED panel, from the browser over the USB cable: on-screen stick and throttle, keyboard or gamepad, a live view and its settings.">
+<style>
+body{margin:0;background:#05020f;color:#cfc6ff;font:15px/1.5 ui-monospace,Consolas,Menlo,monospace;-webkit-tap-highlight-color:transparent}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 15% 0,#0b3d6b55,transparent 55%),radial-gradient(circle at 90% 25%,#3a0d5c44,transparent 50%);pointer-events:none}
+main{position:relative;max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:26px;margin:6px 0 0;letter-spacing:4px;background:linear-gradient(90deg,#5fd7ff,#a066ff,#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:13px;letter-spacing:2px;color:#7fc8ff;margin:0 0 8px}
+.sub,.hint{color:#7a6fa8;font-size:12px;margin:4px 0}.sub{font-size:13px}
+.box{border:1px solid #1f2f5a;border-radius:12px;padding:12px;margin:12px 0;background:#070a20cc}
+b{color:#fff}a{color:#5fd7ff}
+button{background:#101a40;color:#e6f0ff;border:1px solid #3a5bb0;border-radius:8px;padding:9px 11px;font:inherit;cursor:pointer;min-height:42px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #5fd7ff;outline-offset:2px}
+button.on{background:linear-gradient(135deg,#5fd7ff,#a066ff);color:#020814;border-color:#9fe6ff;font-weight:bold}
+.big{width:100%;padding:13px;font-weight:bold;letter-spacing:1px;margin-top:6px}
+body.nc .needs{display:none}
+.fly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:760px){.fly{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;aspect-ratio:1;max-width:440px;width:100%;margin:0 auto;border-radius:14px;background:#000;border:1px solid #1f2f5a;outline:none}
+.view:focus{border-color:#5fd7ff;box-shadow:0 0 0 2px #5fd7ff44}
+.view canvas{width:100%;height:100%;display:block;border-radius:14px}
+.tag{position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:6px;background:#000a;color:#fff;font-size:12px;letter-spacing:1px}
+.tag.warn{background:#b3261ecc}.tag.auto{background:#1b4fd1cc}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.hud div{background:#0b1230;border:1px solid #1f2f5a;border-radius:10px;padding:8px}
+.hud span{display:block;font-size:11px;color:#7f8fc8;letter-spacing:1px}
+.hud b{font-size:clamp(15px,1.9vw,20px);white-space:nowrap}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:12px}
+.pad{position:relative;aspect-ratio:1;border-radius:18px;background:radial-gradient(circle,#13204a 0,#0a1030 70%);border:1px solid #2a3f80;touch-action:none;user-select:none;cursor:grab}
+.pad:before,.pad:after{content:"";position:absolute;background:#2a3f8088}
+.pad:before{left:50%;top:8%;bottom:8%;width:1px}.pad:after{top:50%;left:8%;right:8%;height:1px}
+.knob{position:absolute;width:26%;aspect-ratio:1;border-radius:50%;left:37%;top:37%;background:radial-gradient(circle at 35% 30%,#d9f3ff,#5fd7ff 45%,#1b4fd1);box-shadow:0 4px 18px #5fd7ff55;pointer-events:none}
+.pad .lbl{position:absolute;font-size:10px;color:#7f8fc8;letter-spacing:1px}
+.thr{position:relative;border-radius:14px;background:#0a1030;border:1px solid #2a3f80;touch-action:none;user-select:none;cursor:ns-resize}
+.thr i{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 13px 13px;background:linear-gradient(0deg,#ffb347,#ff5f5f)}
+.thr b{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12px;mix-blend-mode:difference}
+.thr span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;color:#fff;letter-spacing:1px}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0}.row label{width:120px;color:#9daad0;font-size:12px}
+.row output{min-width:58px;text-align:right;color:#fff;font-size:13px;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#5fd7ff}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(max-width:520px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}.hud{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:13px}.kv span:nth-child(odd){color:#9daad0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+#cmsg{margin:4px 0 6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body class="nc"><main>
+<h1>FLIGHT MATRIX</h1>
+<div class="sub">a 3D flight sim on the 16x16 LED panel &middot; the controls are here, over the USB cable</div>
+
+<div class="box" id="conn">
+  <h2>CONNECT</h2>
+  <div id="cmsg">Plug the board with FLIGHT MATRIX on it into this computer, press CONNECT and pick the board
+  (<i>USB JTAG/serial debug unit</i>). Without anyone at the controls, the autopilot flies.</div>
+  <button class="big" id="cbtn">CONNECT</button>
+</div>
+
+<div class="fly needs">
+  <div>
+    <div class="view" id="view" tabindex="0" aria-label="The LED panel, live. Click it, then fly with the keys.">
+      <canvas id="cv" width="440" height="440"></canvas>
+      <div class="tag" id="tag">...</div>
+    </div>
+    <div class="hud">
+      <div><span>SPEED</span><b id="hSpd">-</b></div>
+      <div><span>ALTITUDE</span><b id="hAlt">-</b></div>
+      <div><span>HEADING</span><b id="hHdg">-</b></div>
+      <div><span>RINGS / BEST</span><b id="hSc">-</b></div>
+    </div>
+  </div>
+  <div>
+    <div class="ctl">
+      <div class="pad" id="pad"><div class="knob" id="knob"></div>
+        <span class="lbl" style="top:6px;left:50%;transform:translateX(-50%)">DIVE</span>
+        <span class="lbl" style="bottom:6px;left:50%;transform:translateX(-50%)">CLIMB</span>
+        <span class="lbl" style="left:8px;top:50%;transform:translateY(-130%)">BANK</span>
+        <span class="lbl" style="right:8px;top:50%;transform:translateY(-130%)">BANK</span></div>
+      <div class="thr" id="thr"><i id="thrI"></i><b id="thrB">55%</b><span>THROTTLE</span></div>
+    </div>
+    <div class="g5" style="margin-top:10px">
+      <button id="bView">VIEW</button><button id="bAuto">AUTOPILOT</button><button id="bPause">PAUSE</button>
+      <button id="bRespawn">START AGAIN</button><button id="bWorld">NEW WORLD</button>
+    </div>
+    <div class="box" style="margin-top:12px">
+      <h2>HOW TO FLY</h2>
+      <div class="kv">
+        <span>stick</span><span>drag: left / right banks (and turns), up dives, down climbs</span>
+        <span>keys</span><span>&larr; &rarr; or A D bank &middot; &uarr; &darr; or W S dive / climb &middot; R F or Shift Ctrl throttle</span>
+        <span></span><span>C view &middot; P pause &middot; Space autopilot &middot; N new world &middot; Enter start again</span>
+        <span>gamepad</span><span id="gp">left stick flies &middot; RT / LT throttle &middot; A view &middot; B autopilot &middot; Y start again &middot; Start pause</span>
+      </div>
+      <div class="hint">Click the picture once so the keys go to the plane. Climbing costs speed: too slow and the nose drops.
+      Fly through the golden rings. Hands off for 5 seconds and the autopilot takes over.</div>
+    </div>
+  </div>
+</div>
+
+<div class="two needs">
+<div class="box"><h2>THE FLIGHT</h2>
+  <div class="row"><label>TIME OF DAY</label><div class="g3" id="sTod" style="flex:1"></div></div>
+  <div class="row"><label>RINGS</label><button id="sRings" style="flex:1">ON</button><label style="width:auto">CLOUDS</label><button id="sClouds" style="flex:1">ON</button></div>
+  <div class="row"><label>INVERT CLIMB</label><button id="sInv" style="flex:1">OFF</button></div>
+  <div class="row"><label>STICK FEEL</label><input type="range" id="sSens" min="40" max="160" value="100"><output id="sSens_o">100%</output></div>
+  <div class="hint">INVERT CLIMB: up climbs and down dives, for the stick, the keys and the gamepad. STICK FEEL: how hard a full push steers. Both are kept in this browser.</div>
+  <button class="big" id="sBest">CLEAR THE BEST SCORE</button>
+</div>
+<div class="box"><h2>THE BOARD</h2>
+  <div class="row"><label>ROTATE</label><div class="g4" id="sRot" style="flex:1"></div></div>
+  <div class="row"><label>PANEL WIRING</label><div class="g4" id="sOri" style="flex:1;grid-template-columns:repeat(8,minmax(0,1fr))"></div></div>
+  <button class="big" id="sCorners" style="margin-top:0">SHOW THE CORNER TEST</button>
+  <div class="row"><label>BRIGHTNESS</label><input type="range" id="sBright" min="10" max="255"><output id="sBright_o"></output></div>
+  <div class="row"><label>POWER LIMIT</label><input type="range" id="sMaxma" min="300" max="1500" step="100"><output id="sMaxma_o"></output></div>
+  <div class="row"><label>OLED</label><button id="sOled" style="flex:1">ON</button><button id="sOflip" style="flex:1">UPSIDE DOWN</button></div>
+  <div class="row"><label>STANDBY</label><button id="sStandby" style="flex:1">LEDS ON</button></div>
+  <div class="kv" id="sys" style="margin-top:8px"></div>
+  <button class="big" id="sRestart">RESTART THE BOARD</button>
+  <div class="hint">Rotation, wiring, brightness, power and the OLED are the board's own: MUSIC MATRIX uses them too.
+  BOOT on the board: click = turn 90&deg;, double-click = view, triple-click = new world, hold 3 s = standby.</div>
+</div>
+</div>
+</main>
+
+<script>
+// the USB cable: Chrome's Web Serial. One line "@@<id> /path?k=v" out, one line "@@<id> {json}" back.
+const enc = new TextEncoder(), cbtn = document.getElementById('cbtn'), cmsg = document.getElementById('cmsg');
+let port = null, writer = null, linked = false, nid = 1;
+const pend = new Map();
+function setConn(on, msg) {
+  linked = on;
+  document.body.classList.toggle('nc', !on);
+  cbtn.textContent = port ? 'DISCONNECT' : 'CONNECT';
+  if (msg !== undefined) cmsg.textContent = msg;
+}
+function dev(path) {
+  return new Promise((res, rej) => {
+    if (!writer) { rej(new Error('not connected')); return; }
+    const id = nid++;
+    const t = setTimeout(() => { pend.delete(id); rej(new Error('timeout')); }, 2500);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+    writer.write(enc.encode('@@' + id + ' ' + path + '\n')).catch(e => { const h = pend.get(id); if (h) { pend.delete(id); h.rej(e); } });
+  });
+}
+async function readLoop(p) {
+  const dec = new TextDecoder();
+  let buf = '';
+  while (port === p && p.readable) {
+    const reader = p.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).replace(/\r$/, '');
+          buf = buf.slice(i + 1);
+          const mm = /^@@(\d+) (.*)$/.exec(line);
+          if (!mm) continue;
+          const h = pend.get(+mm[1]);
+          if (!h) continue;
+          pend.delete(+mm[1]);
+          try { h.res(JSON.parse(mm[2])); } catch (e) { h.rej(e); }
+        }
+        if (buf.length > 65536) buf = '';
+      }
+    } catch (e) { break; } finally { reader.releaseLock(); }
+  }
+}
+async function closePort(msg) {
+  const p = port;
+  port = null;
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  writer = null;
+  for (const h of pend.values()) h.rej(new Error('closed'));
+  pend.clear();
+  try { if (p) await p.close(); } catch (e) {}
+  setConn(false, msg);
+}
+window.fmClose = () => { if (port) closePort('Disconnected for the installer. Press CONNECT again afterwards.'); };
+async function openPort(p) {
+  try { await p.open({ baudRate: 115200, bufferSize: 65536 }); }
+  catch (e) { setConn(false, 'Could not open the board\'s port (' + (e.message || e) + '). Disconnect the other settings boxes on this page (or close the installer) and try again.'); return; }
+  port = p;
+  writer = p.writable.getWriter();
+  readLoop(p);
+  setConn(false, 'Connected to the port: waiting for the board...');
+  for (let i = 0; i < 16 && port === p; i++) {
+    try {
+      const h = await dev('/hi');
+      if (h && h.fm) {
+        setConn(true, 'Connected to FLIGHT MATRIX ' + h.fw + '. You have the controls.');
+        if (window.fmOnLinked) window.fmOnLinked();
+        return;
+      }
+      if (h && (h.mm || h.fw)) { await closePort('This board runs another program. Install FLIGHT MATRIX on it first (above), then CONNECT again.'); return; }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 600));
+  }
+  if (port === p) await closePort('The board doesn\'t answer. Is FLIGHT MATRIX installed on it? Install it, or press the board\'s RST button, then CONNECT again.');
+}
+cbtn.onclick = async () => {
+  if (port) { await closePort('Disconnected. The autopilot flies on.'); return; }
+  if (!('serial' in navigator)) { cmsg.textContent = 'This needs Chrome or Edge on a computer (Web Serial).'; return; }
+  try { if (parent !== window && parent.document.getElementById('mmframe')) parent.document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch (e) { return; }
+  openPort(p);
+};
+if ('serial' in navigator) navigator.serial.addEventListener('disconnect', e => { if (e.target === port) closePort('The board was unplugged.'); });
+else cmsg.textContent = 'The controls need Chrome or Edge on a computer (Web Serial), with the board plugged in by USB.';
+if (window.frameElement) {                                   // inside error.blue/c3/flash: grow the frame with the page
+  const fit = () => { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(document.body);
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+let store = {};
+try { store = JSON.parse(localStorage.getItem('flightmatrix') || '{}'); } catch (e) {}
+const keep = () => { try { localStorage.setItem('flightmatrix', JSON.stringify(store)); } catch (e) {} };
+let inv = !!store.inv, sens = store.sens || 100;
+
+// ---------- the controls: stick pad, throttle, keys, gamepad
+const C = { padP: 0, padR: 0, keyP: 0, keyR: 0, gpP: 0, gpR: 0, thr: 0.55, btn: 0, lastActive: 0 };
+const pad = $('pad'), knob = $('knob');
+let padId = null;
+function padAt(e) {
+  const r = pad.getBoundingClientRect();
+  let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1;
+  const m = Math.hypot(x, y);
+  if (m > 1) { x /= m; y /= m; }
+  C.padR = x; C.padP = y;                                   // down (towards you) climbs
+  knob.style.left = (37 + x * 37) + '%'; knob.style.top = (37 + y * 37) + '%';
+}
+pad.addEventListener('pointerdown', e => { padId = e.pointerId; pad.setPointerCapture(e.pointerId); padAt(e); });
+pad.addEventListener('pointermove', e => { if (e.pointerId === padId) padAt(e); });
+const padUp = e => { if (e.pointerId !== padId) return; padId = null; C.padP = C.padR = 0; knob.style.left = knob.style.top = '37%'; };
+pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp);
+const thr = $('thr');
+let thrId = null;
+function thrAt(e) { const r = thr.getBoundingClientRect(); C.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); C.lastActive = performance.now(); }
+thr.addEventListener('pointerdown', e => { thrId = e.pointerId; thr.setPointerCapture(e.pointerId); thrAt(e); });
+thr.addEventListener('pointermove', e => { if (e.pointerId === thrId) thrAt(e); });
+thr.addEventListener('pointerup', () => { thrId = null; });
+const keys = new Set();
+const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC', 'KeyP', 'Space', 'KeyN', 'Enter'];
+addEventListener('keydown', e => {
+  if (!linked || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !KEYS.includes(e.code)) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  keys.add(e.code);
+  if (e.code === 'KeyC') C.btn |= 1;
+  if (e.code === 'KeyP') C.btn |= 2;
+  if (e.code === 'Enter') C.btn |= 4;
+  if (e.code === 'KeyN') C.btn |= 8;
+  if (e.code === 'Space') C.btn |= 16;
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+$('view').addEventListener('pointerdown', () => $('view').focus());
+let gpWas = [];
+function gamepad(dt) {
+  let gps = [];
+  try { gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) {}   // not allowed here: keys and stick only
+  const g = gps[0];
+  if (!g) { C.gpP = C.gpR = 0; $('gp').textContent = 'left stick flies · RT / LT throttle · A view · B autopilot · Y start again · Start pause (none plugged in)'; return; }
+  $('gp').textContent = (g.id.replace(/\s*\(.*\)\s*/, '') || 'gamepad') + ': left stick flies · RT / LT throttle · A view · B autopilot · Y start again · Start pause';
+  const dz = v => Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88;
+  C.gpR = dz(g.axes[0] || 0); C.gpP = dz(g.axes[1] || 0);    // stick back (towards you) climbs
+  const b = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
+  const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
+  if (rt > 0.05 || lt > 0.05) { C.thr = clamp(C.thr + (rt - lt) * dt * 0.8, 0, 1); C.lastActive = performance.now(); }
+  [[0, 1], [1, 16], [3, 4], [9, 2]].forEach(([i, bit]) => { if (b(i) && !gpWas[i]) C.btn |= bit; gpWas[i] = b(i); });
+}
+let lastT = performance.now();
+function input() {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  const k = c => keys.has(c) ? 1 : 0;
+  const kr = k('ArrowRight') + k('KeyD') - k('ArrowLeft') - k('KeyA');
+  const kp = k('ArrowDown') + k('KeyS') - k('ArrowUp') - k('KeyW');   // down climbs, like pulling a stick
+  C.keyR += (clamp(kr, -1, 1) - C.keyR) * Math.min(1, dt * 7);
+  C.keyP += (clamp(kp, -1, 1) - C.keyP) * Math.min(1, dt * 7);
+  const tu = k('KeyR') + k('ShiftLeft') + k('ShiftRight'), td = k('KeyF') + k('ControlLeft') + k('ControlRight');
+  if (tu || td) { C.thr = clamp(C.thr + (tu ? 1 : 0) * dt * 0.6 - (td ? 1 : 0) * dt * 0.6, 0, 1); C.lastActive = now; }
+  gamepad(dt);
+  const s = sens / 100;
+  let p = clamp((C.padP + C.keyP + C.gpP) * s, -1, 1), r = clamp((C.padR + C.keyR + C.gpR) * s, -1, 1);
+  if (inv) p = -p;
+  if (Math.abs(p) > 0.04 || Math.abs(r) > 0.04 || keys.size) C.lastActive = now;
+  $('thrI').style.height = (C.thr * 100) + '%'; $('thrB').textContent = Math.round(C.thr * 100) + '%';
+  return { p, r, active: now - C.lastActive < 400 };
+}
+
+// ---------- the link: the controls go out about 30 times a second, the picture comes back every other time
+const cv = $('cv'), cx = cv.getContext('2d');
+let busy = false, frameNext = true, sentAt = 0;
+function drawFrame(hex) {
+  const n = cv.width, c = n / 16;
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, n, n);
+  for (let i = 0; i < 256; i++) {
+    const r = parseInt(hex.substr(i * 6, 2), 16), g = parseInt(hex.substr(i * 6 + 2, 2), 16), b = parseInt(hex.substr(i * 6 + 4, 2), 16);
+    const x = (i % 16) * c + c / 2, y = Math.floor(i / 16) * c + c / 2;
+    const k = v => Math.round(255 * Math.pow(v / 255, 0.55));   // LEDs look brighter than their numbers
+    const col = 'rgb(' + k(r) + ',' + k(g) + ',' + k(b) + ')';
+    cx.fillStyle = (r + g + b) > 6 ? col : '#0d0b1a';
+    cx.beginPath(); cx.arc(x, y, c * 0.42, 0, 6.2832); cx.fill();
+  }
+}
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+function hud(t) {
+  $('hSpd').textContent = t.spd + ' km/h';
+  $('hAlt').textContent = t.alt + ' m';
+  $('hHdg').textContent = String(t.hdg).padStart(3, '0') + '° ' + COMPASS[Math.round(t.hdg / 45) % 8];
+  $('hSc').textContent = t.sc + ' / ' + t.best;
+  const tag = $('tag');
+  tag.className = 'tag' + (t.crash ? ' warn' : t.auto ? ' auto' : '');
+  tag.textContent = t.crash ? 'CRASHED' : t.pause ? 'PAUSED' : t.auto ? (t.af ? 'AUTOPILOT (ON)' : 'AUTOPILOT: TAKE THE STICK') : 'YOU FLY' + (t.str > 1 ? ' · ' + t.str + ' IN A ROW' : '');
+  $('bView').textContent = t.view ? 'VIEW: CHASE' : 'VIEW: COCKPIT';
+  $('bAuto').classList.toggle('on', !!t.af);
+  $('bPause').classList.toggle('on', !!t.pause);
+}
+function tick() {
+  let c = { p: 0, r: 0, active: false };
+  try { c = input(); } catch (e) {}
+  const tnow = performance.now();
+  if (linked && !busy && tnow - sentAt >= 30) {      // about 30 times a second
+    busy = true;
+    sentAt = tnow;
+    const b = C.btn;
+    C.btn = 0;
+    const q = '/fly?p=' + Math.round(c.p * 1000) + '&r=' + Math.round(c.r * 1000) + '&t=' + Math.round(C.thr * 1000) +
+              '&in=' + (c.active ? 1 : 0) + (b ? '&b=' + b : '') + (frameNext ? '&f=1' : '');
+    const withFrame = frameNext;
+    frameNext = !frameNext;
+    dev(q).then(t => { hud(t); if (withFrame && t.f) drawFrame(t.f); }).catch(() => { C.btn |= b; }).finally(() => { busy = false; });
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+$('bView').onclick = () => { C.btn |= 1; };
+$('bPause').onclick = () => { C.btn |= 2; };
+$('bRespawn').onclick = () => { C.btn |= 4; };
+$('bWorld').onclick = () => { C.btn |= 8; };
+$('bAuto').onclick = () => { C.btn |= 16; };
+
+// ---------- the settings
+let S = {};
+const sq = q => dev(q).then(s => { if (s && s.tod !== undefined) show(s); return s; }).catch(() => {});
+const set = q => sq('/fset?' + q);
+['DAY', 'SUNSET', 'NIGHT'].forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => set('tod=' + i); $('sTod').appendChild(b); });
+['0°', '90°', '180°', '270°'].forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => set('rot=' + i); $('sRot').appendChild(b); });
+for (let i = 0; i < 8; i++) { const b = document.createElement('button'); b.textContent = i; b.style.padding = '9px 0'; b.onclick = () => set('orient=' + i); $('sOri').appendChild(b); }
+const F = { Bright: v => Math.round(v / 2.55) + '%', Maxma: v => (v / 1000).toFixed(1) + ' A' };
+for (const k of Object.keys(F)) { const e = $('s' + k); e.oninput = () => { $('s' + k + '_o').textContent = F[k](+e.value); }; e.onchange = () => set(k.toLowerCase() + '=' + e.value); }
+$('sRings').onclick = () => set('rings=' + (S.rings ? 0 : 1));
+$('sClouds').onclick = () => set('clouds=' + (S.clouds ? 0 : 1));
+$('sOled').onclick = () => set('oled=' + (S.oled ? 0 : 1));
+$('sOflip').onclick = () => set('oflip=' + (S.oflip ? 0 : 1));
+$('sStandby').onclick = () => set('standby=' + (S.standby ? 0 : 1));
+$('sCorners').onclick = () => set('corners=' + (S.corners ? 0 : 1));
+let rb = 0;
+$('sBest').onclick = () => {
+  if (!rb) { rb = 1; $('sBest').textContent = 'TAP AGAIN TO CLEAR IT'; setTimeout(() => { rb = 0; $('sBest').textContent = 'CLEAR THE BEST SCORE'; }, 4000); return; }
+  sq('/fcmd?c=resetbest'); rb = 0; $('sBest').textContent = 'CLEARED';
+};
+$('sRestart').onclick = () => { sq('/fcmd?c=restart'); $('sys').textContent = 'Restarting: CONNECT again in a moment.'; };
+const showInv = () => { $('sInv').textContent = inv ? 'ON' : 'OFF'; $('sInv').classList.toggle('on', inv); };
+$('sInv').onclick = () => { inv = !inv; store.inv = inv; keep(); showInv(); };
+$('sSens').value = sens; $('sSens_o').textContent = sens + '%';
+$('sSens').oninput = () => { sens = +$('sSens').value; $('sSens_o').textContent = sens + '%'; store.sens = sens; keep(); };
+showInv();
+function show(s) {
+  S = s;
+  [...$('sTod').children].forEach((b, i) => b.classList.toggle('on', i == s.tod));
+  [...$('sRot').children].forEach((b, i) => b.classList.toggle('on', i == s.rot));
+  [...$('sOri').children].forEach((b, i) => b.classList.toggle('on', i == s.orient));
+  $('sRings').textContent = s.rings ? 'ON' : 'OFF'; $('sRings').classList.toggle('on', !!s.rings);
+  $('sClouds').textContent = s.clouds ? 'ON' : 'OFF'; $('sClouds').classList.toggle('on', !!s.clouds);
+  $('sOled').textContent = s.oled ? 'ON' : 'OFF'; $('sOled').classList.toggle('on', !!s.oled);
+  $('sOflip').classList.toggle('on', !!s.oflip);
+  $('sStandby').textContent = s.standby ? 'STANDBY: LEDS OFF' : 'LEDS ON'; $('sStandby').classList.toggle('on', !!s.standby);
+  $('sCorners').textContent = s.corners ? 'CORNER TEST ON (TAP TO STOP)' : 'SHOW THE CORNER TEST'; $('sCorners').classList.toggle('on', !!s.corners);
+  for (const k of Object.keys(F)) if (document.activeElement !== $('s' + k)) { const v = s[k.toLowerCase()]; $('s' + k).value = v; $('s' + k + '_o').textContent = F[k](v); }
+  const h = Math.floor(s.up / 3600), mi = Math.floor(s.up / 60) % 60;
+  $('sys').innerHTML = '<span>firmware</span><span>FLIGHT MATRIX ' + String(s.fw).replace(/[<>&]/g, '') + '</span><span>running</span><span>' + h + ' h ' + mi + ' min</span>' +
+    '<span>picture</span><span>' + s.fps + ' fps, ' + s.draw + ' ms a frame</span><span>memory free</span><span>' + Math.round(s.heap / 1024) + ' KB</span>' +
+    '<span>crashes</span><span>' + s.crashes + ' since it started</span>';
+}
+window.fmOnLinked = () => { sq('/fs'); $('view').focus(); };
+setInterval(() => { if (linked && !document.hidden) sq('/fs'); }, 3000);
+}
+</script>
+</body></html>

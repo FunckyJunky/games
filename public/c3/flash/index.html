@@ -57,7 +57,7 @@
   <p>For the small <b>ESP32-C3</b> boards with the built-in <b>0.42" OLED</b>. Use Chrome or Edge on a computer.
   You only need this once: after that the board gets new code from error.blue by itself, over WiFi.</p>
   <p class="dim">ON THIS PAGE: <a href="#">ERROR-LINK</a> &middot; <a href="#music">MUSIC MATRIX</a> (with its settings) &middot;
-  <a href="#notify">NOTIFY MATRIX</a> (with its settings) &middot; <a href="#test">MATRIX TEST</a></p>
+  <a href="#notify">NOTIFY MATRIX</a> (with its settings) &middot; <a href="#flight">FLIGHT MATRIX</a> (with its controls) &middot; <a href="#test">MATRIX TEST</a></p>
   <ol>
     <li>Plug the board into this computer with a USB-C cable that carries data (not a charge-only cable).</li>
     <li>Press the INSTALL button for this board (<b>BOARD 1</b> or <b>BOARD 2</b>, below) and pick its port
@@ -299,6 +299,32 @@
       <pre id="nmLog"></pre>
     </div>
   </div>
+
+  <h2 id="flight">FLIGHT MATRIX</h2>
+  <p>A <b>3D flight sim</b> on the 16x16 LED panel (5V, GND, DIN on <b>GPIO3</b>): fly over hills, lakes, beaches and snowy
+  peaks through golden rings, by day, at sunset or at night, from the cockpit or behind the plane. The controls are here
+  in the browser, over the USB cable: an on-screen stick and throttle, the keyboard, or a gamepad. Hands off for
+  5 seconds and the autopilot flies through the rings by itself. The OLED shows a little attitude indicator, speed,
+  height, heading and the rings. No WiFi, no Bluetooth.</p>
+  <p>BOOT: click = turn the picture 90&deg;, double-click = cockpit / chase view, triple-click = a new world,
+  hold 3 s = standby. Rotation, wiring, brightness and power are shared with MUSIC MATRIX.</p>
+  <p>
+    <esp-web-install-button manifest="manifest-flight.json">
+      <button slot="activate" class="btn">INSTALL FLIGHT MATRIX</button>
+      <span slot="unsupported">&nbsp;</span>
+      <span slot="not-allowed">&nbsp;</span>
+    </esp-web-install-button>
+  </p>
+  <h2>FLIGHT MATRIX CONTROLS</h2>
+  <p>With the board plugged into this computer: press CONNECT below and fly. Only one box on this page can use the board
+  at a time: disconnect the MUSIC or NOTIFY settings first. <a href="flight.html" target="_blank" rel="noopener">Fly on a page of its own</a>.</p>
+  <iframe id="fmframe" src="flight.html" title="FLIGHT MATRIX controls" allow="serial; gamepad" style="width:100%;height:240px;border:0;display:block;background:#05020f"></iframe>
+  <script>
+    // an INSTALL button lets go of the flight controls' connection first: one program at a time can use the port
+    document.querySelectorAll('esp-web-install-button').forEach(b => b.addEventListener('click', () => {
+      try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
+    }, true));
+  </script>
 
   <h2 id="test">MATRIX TEST</h2>
   <p>Checks a 16x16 LED panel wired to the board (5V, GND, DIN on <b>GPIO3</b>): colours, every LED along the chain,

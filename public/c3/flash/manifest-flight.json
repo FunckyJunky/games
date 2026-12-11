@@ -1,0 +1,28 @@
+{
+  "name": "FLIGHT MATRIX (ESP32-C3 OLED + 16x16 panel on GPIO3): a 3D flight sim, flown from the browser",
+  "version": "1.0",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "flightmatrix.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}
