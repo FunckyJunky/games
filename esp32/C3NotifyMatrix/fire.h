@@ -65,9 +65,12 @@ struct FireSet {
   uint8_t btLight;      // 1: it lights when the iPhone connects over Bluetooth
   uint8_t btOut;        // 1: it goes out when the connection breaks
   uint16_t btOutSec;    // 5-600: in that many seconds (the flames die, the coals fade to black)
+  // WEAK START (added in 1.4): lit from cold by the first notification, it struggles before it takes hold
+  uint8_t weakStart;    // 1: smoulders, smokes, small flames that nearly die and come back, then it grows
+  uint8_t weakSec;      // 10-180 seconds until it burns at full
 };
 #define FS_VER 1
-const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3, 0, 10, 5, 120, 0, 1, 4, 1, 0, 0, 20 };
+const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3, 0, 10, 5, 120, 0, 1, 4, 1, 0, 0, 20, 1, 40 };
 FireSet set = FS_DEFAULT;
 void applySet() {
   cfg.scene = set.scene < 11 ? set.scene : 0; cfg.fcolor = set.fcolor < 14 ? set.fcolor : 0;
@@ -320,8 +323,9 @@ void fireLand(uint8_t k) {
   fire.falling = false;
   fire.pend += w.fuel;
   fire.pendRate = fire.pend / w.catchS;
-  fire.flare += w.flare;
-  for (int i = 0; i < (int)w.sparks; i++) fireSpark(8.f + (frand() - 0.5f) * w.len, 1.f + w.flare, k == WOOD_XMAS ? (uint8_t)(1 + frand() * 254.f) : 0);
+  float weakK = fminf(1.f, fire.flameK * 1.5f + 0.15f);   // on a weak fire (just lit): fewer sparks, a smaller flare
+  fire.flare += w.flare * weakK;
+  for (int i = 0; i < (int)(w.sparks * weakK); i++) fireSpark(8.f + (frand() - 0.5f) * w.len, 1.f + w.flare, k == WOOD_XMAS ? (uint8_t)(1 + frand() * 254.f) : 0);
   if (w.fxS > fire.fxT[k]) fire.fxT[k] = w.fxS;
   fire.topK = (int8_t)k;
   fire.topMax = fire.topT = k == WOOD_PAPER ? 5.f : w.fuel * 60.f * BURN_MIN[(cfg.burn < 1 ? 5 : cfg.burn) - 1] * 0.5f;
@@ -891,8 +895,8 @@ enum { BURN_OFF, BURN_ENDLESS, BURN_LIGHTING, BURN_FLAMES, BURN_COALS, BURN_OUT 
 // GOING OUT: they were read: it fades out (20 s)
 enum { BURN_WAITING = 6, BURN_GOING };
 const char *const BURN_NAMES[8] = { "OFF", "ENDLESS", "LIGHTING", "FLAMES", "COALS", "OUT", "WAITING", "GOING OUT" };
-struct Burn { uint8_t state; uint32_t startMs, lenMs, fadeMs, fadeLen; uint16_t fed; bool killed, embers; };
-Burn burn = { BURN_OFF, 0, 0, 0, 20000, 0, false, false };   // GOING OUT: over fadeLen; embers: the flames die at once
+struct Burn { uint8_t state; uint32_t startMs, lenMs, fadeMs, fadeLen, weakMs; uint16_t fed; bool killed, embers; };
+Burn burn = { BURN_OFF, 0, 0, 0, 20000, 0, 0, false, false };   // weakMs: a weak start that long (0: it catches in 10 s)   // GOING OUT: over fadeLen; embers: the flames die at once
 int waitingNotes = 0;                                    // the sketch sets it: new notifications still on the phone
 bool burning() { return burn.state != BURN_OFF && burn.state != BURN_OUT; }
 static inline bool holding() { return set.remain && waitingNotes > 0; }
@@ -902,8 +906,8 @@ void holdLevels(float &flame, float &glow, float &fuel) {
   if (set.remain == 1) { flame = 0.f; glow = 0.7f + 0.6f * g; fuel = 0.1f; }
   else { flame = 0.12f + 0.045f * set.smallSize + g; glow = 0.45f; fuel = 0.18f + 0.03f * set.smallSize + 0.5f * g; }
 }
-// lights it: lenMs 0 = it burns until told otherwise
-void light(uint32_t now, uint32_t lenMs) {
+// lights it: lenMs 0 = it burns until told otherwise; weakMs: a weak start (it struggles that long before it is full)
+void light(uint32_t now, uint32_t lenMs, uint32_t weakMs = 0) {
   applySet();
   waxGone = 0.f;
   sceneNow();
@@ -914,9 +918,32 @@ void light(uint32_t now, uint32_t lenMs) {
   burn.fed = 0;
   burn.killed = false;
   burn.embers = false;
+  burn.weakMs = lenMs ? weakMs : 0;
+  if (burn.weakMs) {                                     // a weak start: a match, a puff of smoke, the kindling smoulders
+    fire.flameK = 0.f;
+    fire.fuel = 0.3f;
+    fire.flare = 0.f;
+    fire.settled = 7;                                    // (little fuel: not "the logs settle", no shower of sparks)
+    for (int i = 0; i < 2; i++) fireSpark(7.f + frand() * 2.f, 0.8f);
+    for (int i = 0; i < 3; i++) { fire.sx[i] = SC.cx + (frand() - 0.5f) * 2.f; fire.sy[i] = SC.bedTop - 1.f; fire.svx[i] = 0.f; fire.slife[i] = 2.f + i; }
+    return;
+  }
   fire.flameK = lenMs ? 0.25f : 1.f;
   fire.flare = 0.5f;                                     // the match: a whoosh and sparks
   for (int i = 0; i < 8; i++) fireSpark(4.f + frand() * 8.f, 1.3f);
+}
+// the weak start's flame (0..1) at e seconds, w of the way through: it smoulders (a glow, smoke, a flicker now and then),
+// small flames struggle (they nearly go out and come back), then it takes hold and grows
+float weakFlame(float e, float w) {
+  float n = noise2(e * 0.8f, 7.3f), n2 = noise2(e * 2.6f, 1.1f), base;
+  if (w < 0.15f) base = 0.02f + 0.1f * (w / 0.15f) * (n2 > 0.62f ? 1.f : 0.25f);   // smouldering: flickers come and go
+  else if (w < 0.7f) base = 0.12f + 0.33f * (w - 0.15f) / 0.55f;
+  else { float g = (w - 0.7f) / 0.3f; base = 0.45f + 0.55f * g * g * (3.f - 2.f * g); }
+  if (w >= 0.15f && w < 0.75f) {
+    base *= 0.8f + 0.5f * (n - 0.5f) + 0.25f * (n2 - 0.5f);   // it wavers
+    if (n < 0.3f) base *= 0.3f + n * 2.3f;                     // and nearly dies now and then
+  }
+  return clampf(base, 0.01f, 1.f);
 }
 uint32_t leftMs(uint32_t now) {
   if (burn.state < BURN_LIGHTING || burn.state == BURN_OUT) return 0;
@@ -967,7 +994,7 @@ static const uint8_t CAT_WOOD[12] = { WOOD_KINDLING, WOOD_BIG, WOOD_LOG, WOOD_LO
 void feed(uint32_t now, uint8_t cat) {
   if (!set.feed) return;
   uint32_t first = (uint32_t)set.feedFirst * 60000u, add = (uint32_t)set.feedAdd * 60000u, mx = (uint32_t)set.feedMax * 60000u;
-  if (burn.state == BURN_OFF || burn.state == BURN_OUT) light(now, first);          // a new fire
+  if (burn.state == BURN_OFF || burn.state == BURN_OUT) light(now, first, set.weakStart ? set.weakSec * 1000u : 0);   // a new fire
   else if (burn.state == BURN_WAITING || burn.state == BURN_GOING) {                // the embers catch again
     burn.startMs = now; burn.lenMs = first; burn.state = BURN_LIGHTING; burn.killed = false;
     fire.flare += 0.4f;
@@ -1017,10 +1044,17 @@ void burnUpdate(uint32_t now) {
       case 1: f = 1.05f - 0.9f * q; break;                                              // EVEN
       default: f = q < 0.18f ? 0.9f + 0.35f * q / 0.18f : 1.25f - 1.1f * powf((q - 0.18f) / 0.82f, 1.25f);   // REAL: grows, peaks, dies down
     }
+    float k = ip < 1.f ? 0.25f + 0.75f * (1.f - (1.f - ip) * (1.f - ip) * (1.f - ip)) : 1.f, glow = 0.f;
+    float w = burn.weakMs ? e / (float)burn.weakMs : 1.f;
+    if (w < 1.f) {                                       // the weak start: from kindling to a fire
+      k = weakFlame(e / 1000.f, w);
+      f = 0.3f + (f - 0.3f) * w;
+      glow = 0.35f * (1.f - w);                          // the kindling glows at the bottom (a candle's wick)
+      ip = w;
+    }
     fire.fuelWant = f;
-    float k = ip < 1.f ? 0.25f + 0.75f * (1.f - (1.f - ip) * (1.f - ip) * (1.f - ip)) : 1.f;
     if (q > 0.9f) k *= 1.f - 0.45f * clamp01((q - 0.9f) / 0.1f);
-    fire.flameK = k; fire.coalGlow = 0.f; fire.dim = 1.f;
+    fire.flameK = k; fire.coalGlow = glow; fire.dim = 1.f;
     waxGone = fmaxf(waxGone, 0.85f * q);
     burn.state = ip < 1.f ? BURN_LIGHTING : BURN_FLAMES;
   } else {

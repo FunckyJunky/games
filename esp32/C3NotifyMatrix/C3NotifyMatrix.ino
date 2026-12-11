@@ -1,4 +1,4 @@
-// NOTIFY MATRIX 1.3: your iPhone's notifications as 3D word art on a 16x16 LED panel.
+// NOTIFY MATRIX 1.4: your iPhone's notifications as 3D word art on a 16x16 LED panel.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash
 // (INSTALL NOTIFY MATRIX); its settings are on that page too (over the same USB cable).
 //
@@ -11,7 +11,8 @@
 //    of new notifications, slow stars, nothing, or a FIRE (fire.h: campfire, fireplace, candle, 3 candles and more) with a
 //    burn timer: lit for a time you set, it burns down as the time runs out, ends as glowing coals, then all black.
 //    FED BY NOTIFICATIONS: a notification lights it, each further one throws wood on and adds time; when the time is
-//    up but new ones still wait on the phone, embers or a small fire stay until they are read.
+//    up but new ones still wait on the phone, embers or a small fire stay until they are read. Lit from cold by the first
+//    one, it can start weak: it smoulders and smokes, small flames struggle, then it takes hold.
 //    THE iPHONE: it can light when the iPhone connects, and go out (in 20 s, or as set) when the connection breaks.
 //  - The OLED: the notification in plain text (Latin and Cyrillic), the link to the phone, the time.
 //  - BOOT: click = turn the picture 90 degrees, double-click = show the last notification again,
@@ -32,7 +33,7 @@
 #include "ancs.h"
 #include "inbox.h"
 
-#define FW_VERSION "1.3"
+#define FW_VERSION "1.4"
 #define LED_PIN   3          // the panel's DIN
 #define BTN       9          // BOOT, pressed = LOW
 #define BLUE_LED  8          // the board's blue LED, lit when LOW
@@ -83,6 +84,7 @@ static const KeyDef KEYS[] = {
   F8("fflicker", flicker, 1, 10), F8("fwind", wind, 0, 10), F8("fglow", glow, 0, 10), F8("fbright", fbright, 1, 10),
   F8("flogs", logs, 0, 1), F16("fmin", burnMin, 0, 1440), F8("fcurve", curve, 0, 2), F8("fcoal", coalPct, 5, 50),
   F8("fauto", autoLight, 0, 1), F8("fnotes", notes, 0, 1), F8("fcrack", crackle, 0, 10), F8("fsmoke", smoke, 0, 10),
+  F8("fweak", weakStart, 0, 1), F8("fweaksec", weakSec, 10, 180),
   F8("fbtlight", btLight, 0, 1), F8("fbtout", btOut, 0, 1), F16("fbtsec", btOutSec, 5, 600),
   F8("ffeed", feed, 0, 1), F8("ffirst", feedFirst, 1, 240), F8("fadd", feedAdd, 1, 120), F16("ffmax", feedMax, 5, 720),
   F8("ffwood", feedWood, 0, 9), F8("fremain", remain, 0, 2), F8("fsmall", smallSize, 1, 10), F8("fgrow", grow, 0, 1),

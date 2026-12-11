@@ -57,6 +57,10 @@ THE iPHONE (1.3): fbtlight lights the fire (BURN TIME) when the iPhone connects 
 catches again from what is left); fbtout puts it out when the connection breaks: the flames die and the coals fade to
 black over fbtsec seconds (5-600, default 20), and it stays out until lit again.
 
+WEAK START (1.4): when the first notification lights the fire from cold (fweak, fweaksec 10-180 s, default 40): a match
+and a puff of smoke, the kindling smoulders (a glow, smoke, a flicker now and then), small flames struggle and nearly
+die, then it takes hold and grows to full. Wood landing on a weak fire throws fewer sparks and a smaller flare.
+
 The settings page (1.2.1) compares the board's version with the installer's: an older board gets UPDATE THE BOARD
 and the settings it doesn't know are marked (UPDATE); the board answers @ERR unknown setting for keys it doesn't know.
 

@@ -255,6 +255,10 @@
       <p class="dim" style="margin:0 0 6px">A notification lights the fire when it is out. Every next one throws wood on and adds time:
       the more notifications, the longer it burns. (TRY IT above feeds it too.)</p>
       <div class="row"><span>THE FIRST ONE</span><input type="range" min="1" max="120" data-k="ffirst"><i data-unit=" min burning"></i></div>
+      <div class="row"><span>WEAK START</span><label><input type="checkbox" data-k="fweak"> THE FIRST ONE STARTS IT WEAK</label>
+        <input type="range" min="10" max="180" step="5" data-k="fweaksec"><i data-unit=" s to catch"></i></div>
+      <p class="dim" style="margin:0 0 6px">Lit from cold by a notification: a match, the kindling smoulders and smokes, small flames struggle
+      and nearly die, then it takes hold and grows to full in that many seconds.</p>
       <div class="row"><span>EACH NEXT ONE</span><input type="range" min="1" max="60" data-k="fadd"><i data-unit=" min more"></i></div>
       <div class="row"><span>AT MOST</span><input type="range" min="5" max="720" step="5" data-k="ffmax"><i data-unit=" min left"></i></div>
       <div class="row"><span>THROWS ON</span><select data-k="ffwood"><option value="0">BY ITS KIND</option>
