@@ -61,9 +61,13 @@ struct FireSet {
   uint8_t remain;       // the time is up but new notifications still wait on the phone: 0 black, 1 glowing embers, 2 a small fire
   uint8_t smallSize;    // 1-10 that small fire
   uint8_t grow;         // 1: it grows a little with each waiting notification
+  // THE iPHONE (added in 1.3)
+  uint8_t btLight;      // 1: it lights when the iPhone connects over Bluetooth
+  uint8_t btOut;        // 1: it goes out when the connection breaks
+  uint16_t btOutSec;    // 5-600: in that many seconds (the flames die, the coals fade to black)
 };
 #define FS_VER 1
-const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3, 0, 10, 5, 120, 0, 1, 4, 1 };
+const FireSet FS_DEFAULT = { FS_VER, 0, 0, 6, 5, 5, 2, 4, 6, 1, 30, 2, 15, 1, 1, 4, 3, 0, 10, 5, 120, 0, 1, 4, 1, 0, 0, 20 };
 FireSet set = FS_DEFAULT;
 void applySet() {
   cfg.scene = set.scene < 11 ? set.scene : 0; cfg.fcolor = set.fcolor < 14 ? set.fcolor : 0;
@@ -887,8 +891,8 @@ enum { BURN_OFF, BURN_ENDLESS, BURN_LIGHTING, BURN_FLAMES, BURN_COALS, BURN_OUT 
 // GOING OUT: they were read: it fades out (20 s)
 enum { BURN_WAITING = 6, BURN_GOING };
 const char *const BURN_NAMES[8] = { "OFF", "ENDLESS", "LIGHTING", "FLAMES", "COALS", "OUT", "WAITING", "GOING OUT" };
-struct Burn { uint8_t state; uint32_t startMs, lenMs, fadeMs; uint16_t fed; bool killed; };
-Burn burn = { BURN_OFF, 0, 0, 0, 0, false };
+struct Burn { uint8_t state; uint32_t startMs, lenMs, fadeMs, fadeLen; uint16_t fed; bool killed, embers; };
+Burn burn = { BURN_OFF, 0, 0, 0, 20000, 0, false, false };   // GOING OUT: over fadeLen; embers: the flames die at once
 int waitingNotes = 0;                                    // the sketch sets it: new notifications still on the phone
 bool burning() { return burn.state != BURN_OFF && burn.state != BURN_OUT; }
 static inline bool holding() { return set.remain && waitingNotes > 0; }
@@ -909,6 +913,7 @@ void light(uint32_t now, uint32_t lenMs) {
   burn.lenMs = lenMs;
   burn.fed = 0;
   burn.killed = false;
+  burn.embers = false;
   fire.flameK = lenMs ? 0.25f : 1.f;
   fire.flare = 0.5f;                                     // the match: a whoosh and sparks
   for (int i = 0; i < 8; i++) fireSpark(4.f + frand() * 8.f, 1.3f);
@@ -933,7 +938,7 @@ void addTime(uint32_t now, int32_t ms) {
 // put it out: the flames die now, the coals glow on and fade (their own part of the time, at least a minute)
 void putOut(uint32_t now) {
   if (!burning() || burn.state == BURN_COALS) return;
-  if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; burn.killed = true; return; }
+  if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; burn.fadeLen = 20000; burn.killed = true; return; }
   if (burn.state == BURN_GOING) return;
   float c = clampf(set.coalPct / 100.f, 0.05f, 0.6f);
   uint32_t coalMs = burn.state == BURN_ENDLESS ? 150000u : (uint32_t)(burn.lenMs * c);
@@ -943,6 +948,18 @@ void putOut(uint32_t now) {
   burn.state = BURN_COALS;
 }
 void stopNow() { burn.state = BURN_OUT; burn.killed = true; }   // black, and it stays so (no embers) until lit again
+// goes out over ms: the flames die, the coals fade to black (the iPhone left); it stays out until lit again
+void goOut(uint32_t now, uint32_t ms) {
+  if (!burning() || burn.state == BURN_GOING) return;
+  burn.state = BURN_GOING; burn.fadeMs = now; burn.fadeLen = ms < 1000 ? 1000 : ms; burn.killed = true; burn.embers = true;
+}
+// lit again while it is going out or only glowing (the iPhone came back): it catches from what is left, no fresh start
+void rekindle(uint32_t now, uint32_t lenMs) {
+  if (burn.state != BURN_GOING && burn.state != BURN_WAITING) return;
+  burn.startMs = now; burn.lenMs = lenMs; burn.state = lenMs ? BURN_LIGHTING : BURN_ENDLESS;
+  burn.killed = false; burn.embers = false;
+  fire.flare += 0.4f; fire.dim = fmaxf(fire.dim, 0.3f);
+}
 // a notification feeds the fire (FED BY NOTIFICATIONS): out, it lights it for feedFirst minutes; burning, it adds
 // feedAdd minutes (at most feedMax left); wood of its kind (or the one picked) falls in. cat: its ANCS category.
 static const uint8_t CAT_WOOD[12] = { WOOD_KINDLING, WOOD_BIG, WOOD_LOG, WOOD_LOG, WOOD_KINDLING, WOOD_BIRCH, WOOD_LOG,
@@ -982,9 +999,10 @@ void burnUpdate(uint32_t now) {
     holdLevels(hf, hg, hu);
     float dimT = 1.f;
     if (holding() && !burn.killed) burn.state = BURN_WAITING;               // notifications wait: embers / a small fire
-    else if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; }
+    else if (burn.state == BURN_WAITING) { burn.state = BURN_GOING; burn.fadeMs = now; burn.fadeLen = 20000; burn.embers = false; }
+    if (burn.embers) { hf = 0.f; hg = 0.7f; hu = 0.1f; }   // going out (the iPhone left): the flames die, the coals fade
     if (burn.state == BURN_GOING) {
-      float f = (now - burn.fadeMs) / 20000.f;
+      float f = (now - burn.fadeMs) / (float)(burn.fadeLen ? burn.fadeLen : 20000u);
       if (f >= 1.f) { burn.state = BURN_OUT; fire.dim = 0.f; return; }
       dimT = 1.f - f;
     } else if (burn.state != BURN_WAITING) { burn.state = BURN_OUT; fire.dim = 0.f; return; }

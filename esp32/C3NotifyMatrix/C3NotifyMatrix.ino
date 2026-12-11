@@ -1,4 +1,4 @@
-// NOTIFY MATRIX 1.2: your iPhone's notifications as 3D word art on a 16x16 LED panel.
+// NOTIFY MATRIX 1.3: your iPhone's notifications as 3D word art on a 16x16 LED panel.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash
 // (INSTALL NOTIFY MATRIX); its settings are on that page too (over the same USB cable).
 //
@@ -12,6 +12,7 @@
 //    burn timer: lit for a time you set, it burns down as the time runs out, ends as glowing coals, then all black.
 //    FED BY NOTIFICATIONS: a notification lights it, each further one throws wood on and adds time; when the time is
 //    up but new ones still wait on the phone, embers or a small fire stay until they are read.
+//    THE iPHONE: it can light when the iPhone connects, and go out (in 20 s, or as set) when the connection breaks.
 //  - The OLED: the notification in plain text (Latin and Cyrillic), the link to the phone, the time.
 //  - BOOT: click = turn the picture 90 degrees, double-click = show the last notification again,
 //    triple-click = next style, hold 2 s = mute / unmute (do not disturb). Once the fire is out: click = light it again.
@@ -31,7 +32,7 @@
 #include "ancs.h"
 #include "inbox.h"
 
-#define FW_VERSION "1.2"
+#define FW_VERSION "1.3"
 #define LED_PIN   3          // the panel's DIN
 #define BTN       9          // BOOT, pressed = LOW
 #define BLUE_LED  8          // the board's blue LED, lit when LOW
@@ -82,6 +83,7 @@ static const KeyDef KEYS[] = {
   F8("fflicker", flicker, 1, 10), F8("fwind", wind, 0, 10), F8("fglow", glow, 0, 10), F8("fbright", fbright, 1, 10),
   F8("flogs", logs, 0, 1), F16("fmin", burnMin, 0, 1440), F8("fcurve", curve, 0, 2), F8("fcoal", coalPct, 5, 50),
   F8("fauto", autoLight, 0, 1), F8("fnotes", notes, 0, 1), F8("fcrack", crackle, 0, 10), F8("fsmoke", smoke, 0, 10),
+  F8("fbtlight", btLight, 0, 1), F8("fbtout", btOut, 0, 1), F16("fbtsec", btOutSec, 5, 600),
   F8("ffeed", feed, 0, 1), F8("ffirst", feedFirst, 1, 240), F8("fadd", feedAdd, 1, 120), F16("ffmax", feedMax, 5, 720),
   F8("ffwood", feedWood, 0, 9), F8("fremain", remain, 0, 2), F8("fsmall", smallSize, 1, 10), F8("fgrow", grow, 0, 1),
 };
@@ -419,6 +421,24 @@ void fireCommand(char *arg) {
   else Serial.println("@ERR FIRE: LIGHT [min] | OUT | OFF | ADD min | WOOD k | POKE | BLOW ms | MM");
 }
 
+// THE iPHONE: lights the fire when it connects, puts it out (over btOutSec) when the connection breaks
+void phoneLink(uint32_t now) {
+  static bool was = false;
+  bool on = ancs::link() >= 1;
+  if (on == was) return;
+  was = on;
+  if (on && fs::set.btLight) {
+    if (cfg.idle != na::IDLE_FIRE) { cfg.idle = na::IDLE_FIRE; cfgSaveSoon(); }
+    uint32_t len = (uint32_t)fs::set.burnMin * 60000u;
+    if (fs::burn.state == fs::BURN_GOING || fs::burn.state == fs::BURN_WAITING) fs::rekindle(now, len);   // it was going out: it catches again
+    else if (!fs::burning()) fireLight();
+    Serial.println("@OK FIRE lit: the iPhone connected");
+  } else if (!on && fs::set.btOut && cfg.idle == na::IDLE_FIRE && fs::burning()) {
+    fs::goOut(now, (uint32_t)fs::set.btOutSec * 1000u);
+    Serial.printf("@OK FIRE going out in %u s: the iPhone is gone\n", (unsigned)fs::set.btOutSec);
+  }
+}
+
 void command(char *line) {
   lastCmdAt = millis();
   while (*line == ' ') line++;
@@ -433,12 +453,15 @@ void command(char *line) {
   if (!strcmp(c, "FIRE")) { fireCommand(arg); return; }
   if (!strcmp(c, "SET")) {                         // k=v k=v ...
     uint8_t oldRot = cfg.rot, oldOrient = cfg.orient, oldFlip = cfg.oledFlip, oldOled = cfg.oled, oldIdle = cfg.idle, oldFeed = fs::set.feed;
+    uint8_t oldBt = fs::set.btLight;
     uint16_t oldMa = cfg.maxMa;
     for (char *tok = strtok(arg, " "); tok; tok = strtok(nullptr, " ")) {
       char *eq = strchr(tok, '=');
       if (!eq) continue;
       *eq = 0;
-      for (const KeyDef &k : KEYS) if (!strcmp(k.k, tok)) keyPut(k, atoi(eq + 1));
+      bool known = false;
+      for (const KeyDef &k : KEYS) if (!strcmp(k.k, tok)) { keyPut(k, atoi(eq + 1)); known = true; }
+      if (!known) Serial.printf("@ERR unknown setting %s: this board has NOTIFY MATRIX " FW_VERSION ", update it\n", tok);
     }
     if (cfg.rot != oldRot || cfg.orient != oldOrient) rebuildMap();
     if (cfg.orient != oldOrient) cornersUntil = millis() + 15000;
@@ -446,6 +469,10 @@ void command(char *line) {
     if (cfg.oledFlip != oldFlip) oled.setDisplayRotation(cfg.oledFlip ? U8G2_R2 : U8G2_R0);
     if (cfg.oled != oldOled) oled.setPowerSave(cfg.oled ? 0 : 1);
     if (fs::set.feed && !oldFeed) cfg.idle = na::IDLE_FIRE;   // FED BY NOTIFICATIONS: the fire is what shows in between
+    if (fs::set.btLight && !oldBt) {                 // LIGHTS WHEN THE iPHONE CONNECTS: the fire shows in between, and if
+      cfg.idle = na::IDLE_FIRE;                      // the iPhone is here already, it lights now
+      if (ancs::link() >= 1 && !fs::burning()) fireLight();
+    }
     if (cfg.idle == na::IDLE_FIRE && oldIdle != na::IDLE_FIRE && !fs::burning() && !fs::set.feed) fireLight();   // FIRE picked: it lights
     cfgSaveSoon();
     sendCfg();
@@ -628,14 +655,18 @@ void drawOled(uint32_t now) {
     static int st2[24];
     int lines = wrapLines(oledNote.msg, st2, 23), top = lines > 2 ? (int)((now / 1600) % (lines - 1)) : 0;
     for (int k = 0; k < 2 && top + k < lines; k++) oledText(0, 31 + 8 * k, oledNote.msg, true, st2[top + k], st2[top + k + 1] - st2[top + k]);
-  } else if (cfg.idle == na::IDLE_FIRE && (link == 3 || fs::burning())) {   // the fire: its type, the time it has left
+  } else if (cfg.idle == na::IDLE_FIRE && (link == 3 || fs::burning() || ancs::bonded())) {   // the fire: its type, time left
     oled.setFont(F_SMALL_L);
     oled.drawStr(0, 14, fs::SCENE_NAMES[fs::set.scene < fs::SC_N ? fs::set.scene : 0]);
     uint32_t left = fs::leftMs(now) / 1000;
     if (fs::burn.state == fs::BURN_ENDLESS) { oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "BURNING"); }
     else if (!fs::burning()) {
       oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "OUT");
-      oled.setFont(F_SMALL_L); oled.drawStr(0, 39, fs::set.feed ? "A NOTIFICATION LIGHTS IT" : "BOOT: LIGHT IT");
+      oled.setFont(F_SMALL_L); oled.drawStr(0, 39, fs::set.btLight && link == 0 ? "THE iPHONE LIGHTS IT" : fs::set.feed ? "A NOTIFICATION LIGHTS IT" : "BOOT: LIGHT IT");
+    } else if (fs::burn.state == fs::BURN_GOING && fs::burn.embers) {   // the iPhone left
+      uint32_t s2 = (fs::burn.fadeLen - (now - fs::burn.fadeMs)) / 1000;
+      oled.setFont(u8g2_font_7x13B_tf); oled.drawStr(0, 29, "GOING OUT");
+      oled.setFont(F_SMALL_L); snprintf(l, sizeof l, "NO iPHONE: %lu S", (unsigned long)(s2 < 600 ? s2 : 0)); oled.drawStr(0, 39, l);
     } else if (fs::burn.state == fs::BURN_WAITING || fs::burn.state == fs::BURN_GOING) {
       oled.setFont(u8g2_font_7x13B_tf);
       oled.drawStr(0, 29, fs::burn.state == fs::BURN_GOING ? "GOING OUT" : fs::set.remain == 1 ? "EMBERS" : "SMALL FIRE");
@@ -745,6 +776,7 @@ void loop() {
   float t = now / 1000.f, scale = 1.f;
   uint32_t t0 = micros();
   fs::waitingNotes = inbox::freshCount();          // new ones still on the phone: they keep embers / a small fire
+  phoneLink(now);
   fs::burnUpdate(now);                             // the burn timer runs on while a notification shows
   if ((int32_t)(cornersUntil - now) > 0) drawCorners();
   else if (na::active()) {

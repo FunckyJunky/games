@@ -34,6 +34,12 @@
   .nm .seg, .nm .bits { display: flex; flex-wrap: wrap; gap: 4px; }
   .nm .seg button, .nm .bits button { font: inherit; font-size: 20px; background: #000; color: #4f9fb8; border: 1px solid #2a6a80; padding: 0 8px; cursor: pointer; }
   .nm input.num { width: 90px; flex: none; }
+  .nm .update { border: 2px solid #ffcf5a; color: #ffcf5a; text-shadow: 0 0 5px rgba(255,207,90,.4); padding: 8px 12px; margin: 8px 0;
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .nm .update[hidden] { display: none; }
+  .nm .update .btn { color: #ffcf5a; border-color: #ffcf5a; box-shadow: 0 0 8px rgba(255,207,90,.5); }
+  .nm .row.needs > *:not(span) { opacity: .35; pointer-events: none; }
+  .nm .row.needs > span:first-child::after { content: ' (UPDATE)'; color: #ffcf5a; font-size: 18px; }
   .nm .seg.plain button:active { background: #9fe6ff; color: #000; }
   .nm .seg button.on, .nm .bits button.on { background: #9fe6ff; color: #000; border-color: #9fe6ff; }
   .nm .nm-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
@@ -139,6 +145,10 @@
     </div>
     <p class="dim" id="nmState">Plug in the board with NOTIFY MATRIX on it and press CONNECT (pick the same port as for installing).
       Every change goes to the board at once and stays saved on it.</p>
+    <div id="nmUpdate" class="update" hidden>
+      <span id="nmUpdateText"></span>
+      <button class="btn sm" id="nmUpdateBtn">UPDATE THE BOARD</button>
+    </div>
     <div id="nmBody" class="off">
       <div class="nm-top">
         <div class="nm-live">
@@ -224,6 +234,11 @@
       <div class="row"><span>SMOKE</span><input type="range" min="0" max="10" data-k="fsmoke"><i data-zero="NONE"></i></div>
       <div class="row"><span>FIRELIGHT</span><input type="range" min="0" max="10" data-k="fglow"><i data-zero="NONE"></i></div>
       <div class="row"><span>BRIGHTNESS</span><input type="range" min="1" max="10" data-k="fbright"><i></i></div>
+      <div class="row"><span>THE iPHONE</span><label><input type="checkbox" data-k="fbtlight"> LIGHTS WHEN THE iPHONE CONNECTS</label>
+        <label><input type="checkbox" data-k="fbtout"> GOES OUT WHEN IT IS GONE</label></div>
+      <div class="row"><span>GOES OUT IN</span><input type="range" min="5" max="120" data-k="fbtsec"><i data-unit=" s"></i></div>
+      <p class="dim" style="margin:0 0 6px">Over Bluetooth: the fire lights as soon as your iPhone connects (for the BURN TIME above), and when
+      the connection breaks the flames die and the coals fade to black in that many seconds. Back in time: it catches again.</p>
       <div class="row"><span>ALSO</span><label><input type="checkbox" data-k="flogs"> THE WOOD / LOGS</label>
         <label><input type="checkbox" data-k="fauto"> LIGHTS ITSELF WHEN THE BOARD STARTS</label>
         <label><input type="checkbox" data-k="fnotes"> NOTIFICATIONS OVER THE FIRE</label></div>
@@ -349,10 +364,29 @@
   $$('.nm input[type=number][data-k]').forEach(el => el.addEventListener('change', () => {
     const v = Math.max(+el.min, Math.min(+el.max, Math.round(+el.value || 0))); el.value = v; set(el.dataset.k, v);
   }));
+  // the newest NOTIFY MATRIX (the installer's manifest): an older board doesn't know the newer settings
+  const ver = v => String(v || '0').split('.').map(n => +n || 0);
+  const older = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
+  fetch('manifest-notify.json', { cache: 'no-store' }).then(r => r.json()).then(m => { S.latest = m.version; versionCheck(); }).catch(() => {});
+  function versionCheck() {
+    const c = S.cfg;
+    if (!c) { $('#nmUpdate').hidden = true; return; }
+    const missing = new Set($$('.nm [data-k]').map(el => el.dataset.k).filter(k => !(k in c)));
+    $$('.nm .row').forEach(r => r.classList.toggle('needs', [...r.querySelectorAll('[data-k]')].some(el => missing.has(el.dataset.k))));
+    const behind = (S.latest && older(c.fw, S.latest)) || missing.size > 0;
+    $('#nmUpdate').hidden = !behind;
+    if (behind) $('#nmUpdateText').textContent = `THIS BOARD HAS NOTIFY MATRIX ${c.fw || '?'}` + (S.latest ? `, THE NEWEST IS ${S.latest}` : '') +
+      `. Settings marked (UPDATE) only work after updating it. Your settings and the iPhone pairing stay.`;
+  }
+  $('#nmUpdateBtn').onclick = () => {             // the INSTALL NOTIFY MATRIX button (it lets go of this connection first)
+    const b = document.querySelector('esp-web-install-button[manifest="manifest-notify.json"] button[slot=activate]');
+    if (b) b.click(); else document.getElementById('notify').scrollIntoView({ behavior: 'smooth' });
+  };
   function set(k, v) {
     if (!S.cfg) return;
+    if (!(k in S.cfg)) { versionCheck(); log(`The board doesn't know "${k}" yet: update it (UPDATE THE BOARD).`); reflect(); return; }
     S.cfg[k] = v;
-    if (k === 'ffeed' && v) S.cfg.idle = 4;          // fed by notifications: the fire shows in between
+    if ((k === 'ffeed' || k === 'fbtlight') && v) S.cfg.idle = 4;   // fed by notifications / lit by the iPhone: the fire shows in between
     reflect(); send(`@SET ${k}=${v}`);
   }
   function reflect() {
@@ -361,7 +395,7 @@
     $$('.nm input[type=number][data-k]').forEach(el => { if (document.activeElement !== el && c[el.dataset.k] != null) el.value = c[el.dataset.k]; });
     $$('.nm .bits').forEach(el => [...el.children].forEach(b => b.classList.toggle('on', !!((c[el.dataset.k] >> b.dataset.bit) & 1))));
     $$('.nm input[type=range][data-k]').forEach(el => { if (document.activeElement !== el && c[el.dataset.k] != null) el.value = c[el.dataset.k]; label(el); });
-    $$('.nm input[type=checkbox][data-k]').forEach(el => { el.checked = !!c[el.dataset.k]; });
+    $$('.nm input[type=checkbox][data-k]').forEach(el => { if (el.dataset.k in c) el.checked = !!c[el.dataset.k]; });
     $$('.nm select[data-k]').forEach(el => { if (c[el.dataset.k] != null) el.value = c[el.dataset.k]; });
     if (document.activeElement !== $('#nmName')) $('#nmName').value = c.name || '';
   }
@@ -393,7 +427,7 @@
     if (S.info.fire && S.cfg && S.cfg.idle !== 4) return `${f.type}: not shown (IN BETWEEN is not FIRE)`;
     const fed = f.fed ? `, fed by ${f.fed}` : '', wait = f.waiting ? `, ${f.waiting} waiting on the phone` : '';
     if (f.state === 'WAITING') return `${f.type}: time is up, ${S.cfg.fremain === 1 ? 'embers glow' : 'a small fire burns'} for ${f.waiting} waiting notification${f.waiting == 1 ? '' : 's'}`;
-    if (f.state === 'GOING OUT') return `${f.type}: going out (the notifications were read)`;
+    if (f.state === 'GOING OUT') return `${f.type}: going out` + (S.info.link === 0 ? ' (the iPhone is gone)' : '');
     return f.state === 'ENDLESS' ? `${f.type}: burning, no end` : f.state === 'OUT' ? `${f.type}: out (${S.cfg.ffeed ? 'a notification lights it, or ' : ''}LIGHT IT, or click BOOT)` :
            f.state === 'OFF' ? `${f.type}: not lit` : `${f.type}: ${f.state === 'COALS' ? 'coals' : f.state === 'LIGHTING' ? 'catching' : 'flames'}, ${clock(left)} left of ${clock(f.len)}${fed}${wait}`;
   }
@@ -427,7 +461,7 @@
   function line(l) {
     if (l.startsWith('@F ')) { if ($('#nmLive').checked) picture(l.slice(3)); return; }
     if (l.startsWith('@CFG ')) {
-      try { S.cfg = JSON.parse(l.slice(5)); S.cfgAt = Date.now(); reflect(); $('#nmBody').classList.remove('off');
+      try { S.cfg = JSON.parse(l.slice(5)); S.cfgAt = Date.now(); reflect(); versionCheck(); $('#nmBody').classList.remove('off');
             state('Connected. Every change goes to the board at once and stays saved on it.'); } catch (e) {}
       return;
     }
@@ -453,7 +487,7 @@
   }
   async function open(port) {
     await port.open({ baudRate: 115200, bufferSize: 16384 });
-    S.port = port; S.last = port; S.lastInfo = port.getInfo(); S.cfg = null; S.cfgAt = 0;
+    S.port = port; S.last = port; S.lastInfo = port.getInfo(); S.cfg = null; S.cfgAt = 0; $('#nmUpdate').hidden = true;
     S.writer = port.writable.getWriter();
     ui(true);
     state('Connected. Asking the board...');

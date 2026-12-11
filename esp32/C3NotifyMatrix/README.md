@@ -53,6 +53,13 @@ glowing embers or a small fire (its size, growing with each waiting one) until t
 Keys ffeed, ffirst, fadd, ffmax, ffwood (0 by kind, 1-8 a wood, 9 none), fremain (0 black, 1 embers, 2 small fire),
 fsmall, fgrow. The saved block grew: an older one loads with these at their defaults.
 
+THE iPHONE (1.3): fbtlight lights the fire (BURN TIME) when the iPhone connects over Bluetooth (it was going out: it
+catches again from what is left); fbtout puts it out when the connection breaks: the flames die and the coals fade to
+black over fbtsec seconds (5-600, default 20), and it stays out until lit again.
+
+The settings page (1.2.1) compares the board's version with the installer's: an older board gets UPDATE THE BOARD
+and the settings it doesn't know are marked (UPDATE); the board answers @ERR unknown setting for keys it doesn't know.
+
 ## Settings over USB (115200, a command a line)
 
 `@GET` (`@CFG {...}` + `@INFO {...}`), `@SET key=value ...`, `@TEST cat|bundle|app|who|text`, `@CALL name`, `@REPLAY`,

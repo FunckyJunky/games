@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
   strncpy(nt.bundle, part[1].c_str(), 63); strncpy(nt.app, part[2].c_str(), 31);
   strncpy(nt.title, part[3].c_str(), 103); strncpy(nt.msg, part[4].c_str(), 403);
   bool call = false, idle = false;
-  int fireScene = -1, burnSec = 0, feedTest = 0;
+  int fireScene = -1, burnSec = 0, feedTest = 0, goOutAt = -1;
   int fresh = 3;
   for (int i = 6; i < argc; i++) {
     std::string a = argv[i];
@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     else if (k == "show") cfg.show = v; else if (k == "glint") cfg.glint = v; else if (k == "idle") { cfg.idle = v; idle = true; }
     else if (k == "fire") fireScene = v; else if (k == "burn") burnSec = v; else if (k == "curve") fs::set.curve = v;
     else if (k == "coal") fs::set.coalPct = v; else if (k == "fcolor") fs::set.fcolor = v; else if (k == "smoke") fs::set.smoke = v;
-    else if (k == "feedtest") feedTest = v; else if (k == "remain") fs::set.remain = v;
+    else if (k == "goout") goOutAt = v; else if (k == "feedtest") feedTest = v; else if (k == "remain") fs::set.remain = v;
     else if (k == "fresh") fresh = v; else if (k == "rep") cfg.repeats = v; else if (k == "seed") rng = v;
   }
   if (fireScene >= 0) {
@@ -54,6 +54,7 @@ int main(int argc, char **argv) {
         fs::waitingNotes = t < 210.f ? (i >= 900 ? 3 : i >= 600 ? 2 : i >= 60 ? 1 : 0) : 0;
         if (i % 300 == 0) printf("t=%.0f %s left %u\n", t, fs::BURN_NAMES[fs::burn.state], (unsigned)(fs::leftMs(now) / 1000));
       }
+      if (goOutAt >= 0 && i == goOutAt * 30) fs::goOut(now, 20000);   // the iPhone left
       fs::burnUpdate(now);
       clearImg();
       if (fs::burning()) {
