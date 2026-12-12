@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SERVO controls</title>
+<meta name="description" content="Steer a hobby servo on an ESP32-C3 board from the browser over the USB cable: drag a dial, type an angle, sweep it, keep positions, calibrate the pulses.">
+<style>
+body{margin:0;background:#0b0906;color:#e9dcc6;font:15px/1.5 ui-monospace,Consolas,Menlo,monospace;-webkit-tap-highlight-color:transparent}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 0,#5a330c44,transparent 55%),radial-gradient(circle at 90% 30%,#16324a44,transparent 50%);pointer-events:none}
+main{position:relative;max-width:900px;margin:0 auto;padding:14px}
+h1{font-size:26px;margin:6px 0 0;letter-spacing:4px;background:linear-gradient(90deg,#ffb347,#ff7a18,#ffd58a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:13px;letter-spacing:2px;color:#ffb347;margin:0 0 8px}
+.sub,.hint{color:#9a8b74;font-size:12px;margin:4px 0}.sub{font-size:13px}
+.box{border:1px solid #3a2c18;border-radius:12px;padding:12px;margin:12px 0;background:#120e08cc}
+b{color:#fff}a{color:#ffb347}
+button{background:#1c150c;color:#f6ead6;border:1px solid #6b4c22;border-radius:8px;padding:9px 11px;font:inherit;cursor:pointer;min-height:42px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+button.on{background:linear-gradient(135deg,#ffb347,#ff7a18);color:#1a0d00;border-color:#ffd58a;font-weight:bold}
+.big{width:100%;padding:13px;font-weight:bold;letter-spacing:1px;margin-top:6px}
+body.nc .needs{display:none}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}}
+.dial{position:relative;width:100%;touch-action:none;user-select:none;cursor:pointer;outline:none}
+.dial svg{width:100%;height:auto;display:block}
+.dial:focus svg .rim{stroke:#ffb347}
+.read{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.read b{font-size:clamp(40px,7vw,64px);line-height:1;color:#ffd58a}
+.read span{color:#9a8b74;font-size:13px}
+.tagS{display:inline-block;padding:2px 8px;border-radius:6px;background:#2b2012;color:#ffd58a;font-size:12px;letter-spacing:1px}
+.tagS.limp{background:#20262e;color:#9fb6cc}.tagS.sw{background:#4a2a08;color:#ffb347}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0}.row.stack{flex-direction:column;align-items:stretch;gap:4px}.row.stack label{width:auto}.row label{width:130px;color:#b9a88c;font-size:12px}
+.row output{min-width:66px;text-align:right;color:#fff;font-size:13px;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#ff9a3c}
+input[type=number]{width:84px;background:#1c150c;color:#fff;border:1px solid #6b4c22;border-radius:8px;padding:9px;font:inherit;font-size:16px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g9{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.g9 button{padding:9px 0}
+@media(max-width:520px){.g9{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.keep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keep div{border:1px solid #3a2c18;border-radius:10px;padding:8px;text-align:center}
+.keep b{display:block;font-size:22px}
+.keep button{width:100%;margin-top:4px;min-height:38px;padding:6px}
+@media(max-width:560px){.keep{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:13px}.kv span:nth-child(odd){color:#b9a88c}
+.wire svg{width:100%;height:auto;display:block;max-width:420px}
+#cmsg{margin:4px 0 6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body class="nc"><main>
+<h1>SERVO</h1>
+<div class="sub">a hobby servo on the C3 board &middot; steered from here, over the USB cable</div>
+
+<div class="box" id="conn">
+  <h2>CONNECT</h2>
+  <div id="cmsg">Plug the board with SERVO on it into this computer, press CONNECT and pick the board
+  (<i>USB JTAG/serial debug unit</i>).</div>
+  <button class="big" id="cbtn">CONNECT</button>
+</div>
+
+<div class="top needs">
+  <div class="box">
+    <div class="dial" id="dial" tabindex="0" aria-label="The servo's angle. Drag, or use the arrow keys.">
+      <svg id="dsv" viewBox="0 0 320 190" role="img" aria-label="A dial from 0 on the left to the servo's range on the right; the needle shows where the servo is">
+                <path class="rim" d="M20 170 A140 140 0 0 1 300 170" fill="none" stroke="#5a4020" stroke-width="16" stroke-linecap="round"/>
+        <path id="arcT" d="" fill="none" stroke="#ff9a3c55" stroke-width="16"/>
+        <g id="ticks"></g>
+        <g id="keeps"></g>
+        <line id="needle" x1="160" y1="170" x2="160" y2="40" stroke="#ff9a3c" stroke-width="7" stroke-linecap="round"/>
+        <circle id="tgt" cx="160" cy="30" r="9" fill="#fff" stroke="#ff7a18" stroke-width="3"/>
+        <circle cx="160" cy="170" r="13" fill="#2b2012" stroke="#ffb347" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="hint">Drag the dial (or click a spot) and the servo turns there. Arrow keys: 1&deg;, with Shift 10&deg;. White dot: where it's going. Green: kept positions.</div>
+  </div>
+  <div class="box">
+    <div class="read"><b id="rA">-</b><span id="rUs">-</span><span class="tagS" id="rTag">-</span></div>
+    <div class="row"><input type="range" id="slA" min="0" max="180" step="1"><input type="number" id="nA" min="0" max="180" step="1"></div>
+    <div class="g4"><button data-step="-10">&minus;10&deg;</button><button data-step="-1">&minus;1&deg;</button><button data-step="1">+1&deg;</button><button data-step="10">+10&deg;</button></div>
+    <div class="g5" id="quick" style="margin-top:6px"></div>
+    <div class="g3" style="margin-top:6px"><button id="bMid">MIDDLE</button><button id="bSweep">SWEEP</button><button id="bLimp">LET GO</button></div>
+    <div class="hint">LET GO stops the pulses: the servo goes limp until the next move.</div>
+  </div>
+</div>
+
+<div class="two needs">
+<div class="box"><h2>SWEEP</h2>
+  <div class="row"><label>FROM</label><input type="range" id="sSa" min="0" max="180"><output id="sSa_o"></output></div>
+  <div class="row"><label>TO</label><input type="range" id="sSb" min="0" max="180"><output id="sSb_o"></output></div>
+  <div class="row"><label>PAUSE AT THE ENDS</label><input type="range" id="sDwell" min="0" max="3000" step="100"><output id="sDwell_o"></output></div>
+  <div class="row"><label>SPEED</label><input type="range" id="sSpd" min="0" max="600" step="10"><output id="sSpd_o"></output></div>
+  <div class="hint">SPEED is for every move: 0 turns at once (as fast as the servo can), lower is smoother. A sweep with SPEED 0 goes at 120&deg;/s.
+  BOOT on the board: hold 2 s to sweep or stop.</div>
+</div>
+<div class="box"><h2>KEPT POSITIONS</h2>
+  <div class="keep" id="keep"></div>
+  <div class="hint">KEEP stores where the servo is now. BOOT on the board: a click goes to the next kept position, a double-click to the middle.</div>
+</div>
+</div>
+
+<div class="two needs">
+<div class="box"><h2>THE SERVO</h2>
+  <div class="row"><label>SIGNAL PIN</label></div>
+  <div class="g9" id="sPin"></div>
+  <div class="row stack"><label>RANGE</label><div class="g3" id="sRange" style="flex:1"></div></div>
+  <div class="row"><label>PULSE AT 0&deg;</label><input type="range" id="sMin" min="300" max="1500" step="10"><output id="sMin_o"></output></div>
+  <div class="row"><label>PULSE AT THE END</label><input type="range" id="sMax" min="1500" max="2800" step="10"><output id="sMax_o"></output></div>
+  <div class="hint">Most small servos: 500 and 2500 &micro;s for 0 and 180&deg;. If it buzzes or keeps pushing at an end, bring that end in a little; if it doesn't reach the end, push it out.</div>
+  <div class="row"><label>TURN THE OTHER WAY</label><button id="sInv" style="flex:1">OFF</button></div>
+  <div class="row stack"><label>AT POWER-ON</label><div class="g3" id="sMid" style="flex:1;grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+  <div class="row stack"><label>LET GO AFTER</label><div class="g4" id="sLet" style="flex:1"></div></div>
+  <div class="hint">LET GO AFTER: that long without a move, the pulses stop (quiet, no jitter, less power). NEVER keeps it holding.</div>
+</div>
+<div class="box wire"><h2>WIRING</h2>
+  <svg viewBox="0 0 420 200" role="img" aria-label="The servo's three wires: brown to GND, red to 5V, orange to the signal pin">
+    <rect x="10" y="60" width="120" height="80" rx="10" fill="#1d4f9e"/><rect x="40" y="40" width="40" height="22" rx="4" fill="#163d7a"/>
+    <circle cx="60" cy="40" r="15" fill="#f3f3f3"/><rect x="56" y="10" width="8" height="34" rx="4" fill="#f3f3f3"/>
+    <text x="70" y="108" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">SERVO</text>
+    <path d="M130 85 C200 85 220 60 290 60" stroke="#7a4a20" stroke-width="6" fill="none"/>
+    <path d="M130 100 C200 100 220 100 290 100" stroke="#e33" stroke-width="6" fill="none"/>
+    <path d="M130 115 C200 115 220 140 290 140" stroke="#ff9a1a" stroke-width="6" fill="none"/>
+    <rect x="290" y="30" width="120" height="140" rx="8" fill="#5a2a8f"/>
+    <circle cx="302" cy="60" r="5" fill="#d9b45a"/><circle cx="302" cy="100" r="5" fill="#d9b45a"/><circle cx="302" cy="140" r="5" fill="#d9b45a"/>
+    <text x="314" y="64" fill="#fff" font-size="14">GND</text><text x="314" y="104" fill="#fff" font-size="14">5V</text>
+    <text x="314" y="144" fill="#fff" font-size="14" id="wPin">GPIO 4</text>
+    <text x="350" y="185" text-anchor="middle" fill="#b9a88c" font-size="12">ESP32-C3</text>
+    <text x="205" y="52" text-anchor="middle" fill="#c9a37a" font-size="12">brown / black</text>
+    <text x="205" y="94" text-anchor="middle" fill="#ff8a8a" font-size="12">red</text>
+    <text x="205" y="160" text-anchor="middle" fill="#ffc27a" font-size="12">orange / yellow</text>
+  </svg>
+  <div class="hint">A small servo (SG90, MG90S) runs from the board's 5V while it's on USB. A big one (MG996R and up) wants its own 5 V supply; join its GND to the board's GND.</div>
+</div>
+</div>
+
+<div class="box needs"><h2>THE BOARD</h2>
+  <div class="row"><label>PANEL DIAL</label><button id="sPanel" style="flex:1">ON</button></div>
+  <div class="row"><label>ITS BRIGHTNESS</label><input type="range" id="sBright" min="5" max="255"><output id="sBright_o"></output></div>
+  <div class="row stack"><label>ROTATE PANEL</label><div class="g4" id="sRot" style="flex:1"></div></div>
+  <div class="row"><label>OLED</label><button id="sOled" style="flex:1">ON</button><button id="sOflip" style="flex:1">UPSIDE DOWN</button></div>
+  <div class="hint">With a 16x16 panel on GPIO 3 (the MATRIX apps), it shows the dial too. The panel's rotation and wiring are shared with those apps.</div>
+  <div class="kv" id="sys" style="margin-top:8px"></div>
+  <button class="big" id="sRestart">RESTART THE BOARD</button>
+</div>
+</main>
+
+<script>
+// the USB cable: Chrome's Web Serial. One line "@@<id> /path?k=v" out, one line "@@<id> {json}" back.
+const enc = new TextEncoder(), cbtn = document.getElementById('cbtn'), cmsg = document.getElementById('cmsg');
+let port = null, writer = null, linked = false, nid = 1;
+const pend = new Map();
+function setConn(on, msg) {
+  linked = on;
+  document.body.classList.toggle('nc', !on);
+  cbtn.textContent = port ? 'DISCONNECT' : 'CONNECT';
+  if (msg !== undefined) cmsg.textContent = msg;
+}
+function dev(path) {
+  return new Promise((res, rej) => {
+    if (!writer) { rej(new Error('not connected')); return; }
+    const id = nid++;
+    const t = setTimeout(() => { pend.delete(id); rej(new Error('timeout')); }, 2500);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+    writer.write(enc.encode('@@' + id + ' ' + path + '\n')).catch(e => { const h = pend.get(id); if (h) { pend.delete(id); h.rej(e); } });
+  });
+}
+async function readLoop(p) {
+  const dec = new TextDecoder();
+  let buf = '';
+  while (port === p && p.readable) {
+    const reader = p.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).replace(/\r$/, '');
+          buf = buf.slice(i + 1);
+          const mm = /^@@(\d+) (.*)$/.exec(line);
+          if (!mm) continue;
+          const h = pend.get(+mm[1]);
+          if (!h) continue;
+          pend.delete(+mm[1]);
+          try { h.res(JSON.parse(mm[2])); } catch (e) { h.rej(e); }
+        }
+        if (buf.length > 65536) buf = '';
+      }
+    } catch (e) { break; } finally { reader.releaseLock(); }
+  }
+}
+async function closePort(msg) {
+  const p = port;
+  port = null;
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  writer = null;
+  for (const h of pend.values()) h.rej(new Error('closed'));
+  pend.clear();
+  try { if (p) await p.close(); } catch (e) {}
+  setConn(false, msg);
+}
+window.svClose = () => { if (port) closePort('Disconnected for the installer. Press CONNECT again afterwards.'); };
+async function openPort(p) {
+  try { await p.open({ baudRate: 115200, bufferSize: 65536 }); }
+  catch (e) { setConn(false, 'Could not open the board\'s port (' + (e.message || e) + '). Close the installer or any other box using the board, and try again.'); return; }
+  port = p;
+  writer = p.writable.getWriter();
+  readLoop(p);
+  setConn(false, 'Connected to the port: waiting for the board...');
+  for (let i = 0; i < 16 && port === p; i++) {
+    try {
+      const h = await dev('/hi');
+      if (h && h.sv) {
+        setConn(true, 'Connected to SERVO ' + h.fw + '. Every change is saved on the board straight away.');
+        if (window.svOnLinked) window.svOnLinked();
+        return;
+      }
+      if (h && h.fw) { await closePort('This board runs another app. Install SERVO on it first (above), then CONNECT again.'); return; }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 600));
+  }
+  if (port === p) await closePort('The board doesn\'t answer. Is SERVO installed on it? Install it, or press the board\'s RST button, then CONNECT again.');
+}
+cbtn.onclick = async () => {
+  if (port) { await closePort('Disconnected. The servo keeps its place.'); return; }
+  if (!('serial' in navigator)) { cmsg.textContent = 'This needs Chrome or Edge on a computer (Web Serial).'; return; }
+  try { if (parent !== window && parent.c3Release) parent.c3Release(); } catch (e) {}
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch (e) { return; }
+  openPort(p);
+};
+if ('serial' in navigator) navigator.serial.addEventListener('disconnect', e => { if (e.target === port) closePort('The board was unplugged.'); });
+else cmsg.textContent = 'The controls need Chrome or Edge on a computer (Web Serial), with the board plugged in by USB.';
+if (window.frameElement) {                                   // inside error.blue/c3/flash: grow the frame with the page
+  const fit = () => { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(document.body);
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+let S = { a: 90, t: 90, range: 180, keep: [-1, -1, -1, -1] };
+let dragging = false, lastGo = 0, goTimer = null, wantA = null;
+const sq = q => dev(q).then(s => { if (s && s.a !== undefined) show(s); return s; }).catch(() => {});
+const set = q => sq('/sset?' + q);
+
+// ---------- moving it
+function go(a, now) {                                 // a few moves a second while dragging, the last one always
+  a = Math.max(0, Math.min(S.range, Math.round(a * 10) / 10));
+  S.t = a; drawTarget();
+  wantA = a;
+  const send = () => { goTimer = null; if (wantA === null) return; const v = wantA; wantA = null; lastGo = performance.now(); sq('/go?a=' + Math.round(v * 10)); };
+  if (now || performance.now() - lastGo > 70) { if (goTimer) clearTimeout(goTimer); send(); }
+  else if (!goTimer) goTimer = setTimeout(send, 70);
+}
+const C = { x: 160, y: 170, r: 140 };
+const pt = (a, r) => { const t = Math.PI * (1 - a / S.range); return [C.x + Math.cos(t) * r, C.y - Math.sin(t) * r]; };
+function angleAt(e) {
+  const r = $('dsv').getBoundingClientRect(), k = 320 / r.width;
+  const x = (e.clientX - r.left) * k - C.x, y = C.y - (e.clientY - r.top) * k;
+  let t = Math.atan2(Math.max(y, -40), x);
+  if (t < 0) t = x < 0 ? Math.PI : 0;
+  return (1 - t / Math.PI) * S.range;
+}
+const dial = $('dial');
+dial.addEventListener('pointerdown', e => { dragging = true; dial.setPointerCapture(e.pointerId); go(angleAt(e)); });
+dial.addEventListener('pointermove', e => { if (dragging) go(angleAt(e)); });
+const up = e => { if (!dragging) return; dragging = false; go(angleAt(e), true); };
+dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', () => { dragging = false; });
+dial.addEventListener('keydown', e => {
+  const d = e.shiftKey ? 10 : 1;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') go(S.t - d, true);
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') go(S.t + d, true);
+  else if (e.key === 'Home') go(0, true);
+  else if (e.key === 'End') go(S.range, true);
+  else if (e.key === 'm' || e.key === 'M') sq('/scmd?c=mid');
+  else if (e.key === ' ') sq('/scmd?c=' + (S.sweep ? 'stop' : 'sweep'));
+  else return;
+  e.preventDefault();
+});
+$('slA').oninput = () => go(+$('slA').value);
+$('slA').onchange = () => go(+$('slA').value, true);
+$('nA').onchange = () => go(+$('nA').value, true);
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(S.t + +b.dataset.step, true));
+$('bMid').onclick = () => sq('/scmd?c=mid');
+$('bSweep').onclick = () => sq('/scmd?c=' + (S.sweep ? 'stop' : 'sweep'));
+$('bLimp').onclick = () => sq('/scmd?c=release');
+
+// ---------- the dial
+function drawTicks() {
+  const g = $('ticks');
+  g.innerHTML = '';
+  const n = S.range >= 270 ? 9 : S.range > 180 ? 6 : 6;
+  for (let k = 0; k <= n; k++) {
+    const a = S.range * k / n, [x1, y1] = pt(a, 124), [x2, y2] = pt(a, 156), [tx, ty] = pt(a, 108);
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.setAttribute('stroke', '#ffd58a'); l.setAttribute('stroke-width', 2);
+    g.appendChild(l);
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', tx); t.setAttribute('y', ty + 4); t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('fill', '#b9a88c'); t.setAttribute('font-size', 12); t.textContent = Math.round(a);
+    g.appendChild(t);
+  }
+}
+function drawTarget() {
+  const [x, y] = pt(Math.max(0, Math.min(S.range, S.t)), 140);
+  $('tgt').setAttribute('cx', x); $('tgt').setAttribute('cy', y);
+}
+let shownRange = 0;
+function drawDial() {
+  if (shownRange !== S.range) { shownRange = S.range; drawTicks(); }
+  const [x, y] = pt(S.a, 128);
+  $('needle').setAttribute('x2', x); $('needle').setAttribute('y2', y);
+  if (!dragging) drawTarget();
+  const [sx, sy] = pt(Math.min(S.sa, S.sb), 140), [ex, ey] = pt(Math.max(S.sa, S.sb), 140);
+  $('arcT').setAttribute('d', S.sweep ? 'M' + sx + ' ' + sy + ' A140 140 0 0 1 ' + ex + ' ' + ey : '');
+  const g = $('keeps');
+  g.innerHTML = '';
+  S.keep.forEach(k => { if (k < 0) return; const [kx, ky] = pt(k, 140), c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', kx); c.setAttribute('cy', ky); c.setAttribute('r', 5); c.setAttribute('fill', '#40ff88'); g.appendChild(c); });
+}
+
+// ---------- the settings
+const PINS = [0, 1, 2, 4, 7, 10, 20, 21];
+PINS.forEach(p => { const b = document.createElement('button'); b.textContent = p; b.title = 'GPIO ' + p; b.onclick = () => set('pin=' + p); $('sPin').appendChild(b); });
+[90, 180, 270].forEach(r => { const b = document.createElement('button'); b.textContent = r + '°'; b.onclick = () => set('range=' + r); $('sRange').appendChild(b); });
+[['WHERE IT WAS', 0], ['THE MIDDLE', 1]].forEach(([t, v]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => set('mid=' + v); $('sMid').appendChild(b); });
+[['NEVER', 0], ['2 S', 2], ['10 S', 10], ['60 S', 60]].forEach(([t, v]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => set('letgo=' + v); $('sLet').appendChild(b); });
+['0°', '90°', '180°', '270°'].forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => set('rot=' + i); $('sRot').appendChild(b); });
+for (let i = 0; i < 4; i++) {
+  const d = document.createElement('div');
+  d.innerHTML = '<span class="hint">' + (i + 1) + '</span><b id="k' + i + '">-</b><button id="kg' + i + '">GO</button><button id="kk' + i + '">KEEP HERE</button><button id="kc' + i + '">CLEAR</button>';
+  $('keep').appendChild(d);
+}
+for (let i = 0; i < 4; i++) {
+  $('kg' + i).onclick = () => sq('/scmd?c=goto&i=' + i);
+  $('kk' + i).onclick = () => sq('/scmd?c=keep&i=' + i);
+  $('kc' + i).onclick = () => sq('/scmd?c=clear&i=' + i);
+}
+const F = { Sa: v => v + '°', Sb: v => v + '°', Dwell: v => (v / 1000).toFixed(1) + ' s', Spd: v => v ? v + '°/s' : 'AT ONCE',
+            Min: v => v + ' µs', Max: v => v + ' µs', Bright: v => Math.round(v / 2.55) + '%' };
+const KEY = { Sa: 'sa', Sb: 'sb', Dwell: 'dwell', Spd: 'spd', Min: 'min', Max: 'max', Bright: 'bright' };
+for (const k of Object.keys(F)) { const e = $('s' + k); e.oninput = () => { $('s' + k + '_o').textContent = F[k](+e.value); }; e.onchange = () => set(KEY[k] + '=' + e.value); }
+$('sInv').onclick = () => set('inv=' + (S.inv ? 0 : 1));
+$('sPanel').onclick = () => set('panel=' + (S.panel ? 0 : 1));
+$('sOled').onclick = () => set('oled=' + (S.oled ? 0 : 1));
+$('sOflip').onclick = () => set('oflip=' + (S.oflip ? 0 : 1));
+$('sRestart').onclick = () => { sq('/scmd?c=restart'); $('sys').textContent = 'Restarting: CONNECT again in a moment.'; };
+
+function show(s) {
+  S = s;
+  $('rA').textContent = (Math.round(s.a * 10) / 10) + '°';
+  $('rUs').textContent = s.us + ' µs on GPIO ' + s.pin;
+  $('rTag').textContent = s.sweep ? 'SWEEPING' : s.att ? 'HOLDING' : 'LIMP';
+  $('rTag').className = 'tagS' + (s.sweep ? ' sw' : s.att ? '' : ' limp');
+  for (const id of ['slA', 'nA']) { $(id).max = s.range; if (document.activeElement !== $(id) && !dragging) $(id).value = Math.round(s.t); }
+  for (const id of ['sSa', 'sSb']) $(id).max = s.range;
+  const q = $('quick');
+  if (q.dataset.r != s.range) {
+    q.dataset.r = s.range; q.innerHTML = '';
+    [0, 0.25, 0.5, 0.75, 1].forEach(f => { const b = document.createElement('button'); b.textContent = Math.round(s.range * f) + '°'; b.onclick = () => go(s.range * f, true); q.appendChild(b); });
+  }
+  $('bSweep').classList.toggle('on', !!s.sweep); $('bSweep').textContent = s.sweep ? 'STOP' : 'SWEEP';
+  for (const k of Object.keys(F)) { const e = $('s' + k), v = s[KEY[k]]; if (document.activeElement !== e) { e.value = v; $('s' + k + '_o').textContent = F[k](v); } }
+  [...$('sPin').children].forEach((b, i) => b.classList.toggle('on', PINS[i] == s.pin));
+  [...$('sRange').children].forEach(b => b.classList.toggle('on', parseInt(b.textContent) == s.range));
+  [...$('sMid').children].forEach((b, i) => b.classList.toggle('on', i == s.mid));
+  [...$('sLet').children].forEach(b => b.classList.toggle('on', +b.dataset.v == s.letgo));
+  [...$('sRot').children].forEach((b, i) => b.classList.toggle('on', i == s.rot));
+  $('sInv').textContent = s.inv ? 'ON' : 'OFF'; $('sInv').classList.toggle('on', !!s.inv);
+  $('sPanel').textContent = s.panel ? 'ON' : 'OFF'; $('sPanel').classList.toggle('on', !!s.panel);
+  $('sOled').textContent = s.oled ? 'ON' : 'OFF'; $('sOled').classList.toggle('on', !!s.oled);
+  $('sOflip').classList.toggle('on', !!s.oflip);
+  $('wPin').textContent = 'GPIO ' + s.pin;
+  for (let i = 0; i < 4; i++) { const k = s.keep[i]; $('k' + i).textContent = k >= 0 ? k + '°' : '-'; $('kg' + i).disabled = k < 0; }
+  const h = Math.floor(s.up / 3600), mi = Math.floor(s.up / 60) % 60;
+  $('sys').innerHTML = '<span>firmware</span><span>SERVO ' + String(s.fw).replace(/[<>&]/g, '') + '</span><span>running</span><span>' + h + ' h ' + mi + ' min</span>' +
+    '<span>memory free</span><span>' + Math.round(s.heap / 1024) + ' KB</span>';
+  drawDial();
+}
+window.svOnLinked = () => { sq('/s'); $('dial').focus(); };
+let pollAt = 0;
+(function poll() {                                         // faster while it moves
+  const moving = Math.abs(S.a - S.t) > 0.2 || S.sweep;
+  if (linked && !document.hidden && !dragging && performance.now() - pollAt > (moving ? 90 : 600)) { pollAt = performance.now(); sq('/s'); }
+  requestAnimationFrame(poll);
+})();
+drawTicks(); drawDial();
+}
+</script>
+</body></html>

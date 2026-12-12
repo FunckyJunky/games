@@ -105,6 +105,8 @@
       <small>your iPhone's music: 31 scenes on the beat</small><span class="v" data-ver="manifest-music.json"></span></button>
     <button class="tile" data-app="flight"><canvas width="52" height="52" data-icon="flight"></canvas><b>FLIGHT MATRIX</b>
       <small>a 3D flight sim, flown from this page</small><span class="v" data-ver="manifest-flight.json"></span></button>
+    <button class="tile" data-app="servo"><canvas width="52" height="52" data-icon="servo"></canvas><b>SERVO</b>
+      <small>a hobby servo, turned from this page: a dial, sweeps, kept positions</small><span class="v" data-ver="manifest-servo.json"></span></button>
     <h2>TOOLS</h2>
     <button class="tile" data-app="link"><canvas width="52" height="52" data-icon="link"></canvas><b>ERROR-LINK</b>
       <small>WiFi: the board takes new code from error.blue by itself</small><span class="v" data-ver="manifest.json"></span></button>
@@ -382,6 +384,37 @@
   <iframe class="frame" id="fmframe" data-src="flight.html" title="FLIGHT MATRIX controls" allow="serial; gamepad"></iframe>
   </section>
 
+  <section class="app" id="app-servo" hidden>
+    <h1>SERVO <span data-ver="manifest-servo.json"></span></h1>
+  <p>A simple hobby servo (SG90, MG90S, MG996R...) on the C3 board, turned from this page over the USB cable: drag a
+  <b>dial</b>, type an angle, nudge it a degree at a time, let it <b>SWEEP</b> back and forth, and keep 4 positions to jump
+  to. Set the speed, the pulse widths for your servo, 180&deg; or 270&deg;, and whether it holds or goes limp. The OLED shows
+  the angle and a little dial; a 16x16 panel on GPIO 3, if there is one, shows the dial too. No WiFi, no Bluetooth.</p>
+  <ol>
+    <li>Wire the servo: <b>brown</b> (or black) to <b>GND</b>, <b>red</b> to <b>5V</b>, <b>orange</b> (or yellow) to
+      <b>GPIO 4</b>. Another pin can be picked below.</li>
+    <li>Press <b>INSTALL SERVO</b> and pick the board's port. It never erases the board.</li>
+    <li>Press CONNECT below and turn it.</li>
+  </ol>
+  <p class="dim">A small servo runs from the board's 5V while it's on USB. If the board restarts when the servo moves, the
+  servo pulls too much: give it its own 5 V supply and join the grounds. On a 3.7 V battery a small servo still works,
+  a bit slower and weaker.</p>
+  <p>BOOT: click = the next kept position, double-click = the middle, hold 2 s = sweep on / off.</p>
+  <div class="inst" data-app="servo" data-manifest="manifest-servo.json" data-label="SERVO" data-erase="0" data-next="Now press CONNECT below and turn the dial."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest-servo.json">
+      <button slot="activate" class="btn sm">INSTALL SERVO</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </details>
+  <h2>CONTROLS</h2>
+  <p>With the board plugged into this computer: press CONNECT below.
+  <a href="servo.html" target="_blank" rel="noopener">Open it on its own page</a>.</p>
+  <iframe class="frame" id="svframe" data-src="servo.html" title="SERVO controls" allow="serial"></iframe>
+  </section>
+
   <section class="app" id="app-link" hidden>
     <h1>ERROR-LINK <span data-ver="manifest.json"></span></h1>
   <p>Puts the board on your WiFi: from then on it takes new code from error.blue by itself, no cable needed.</p>
@@ -443,11 +476,12 @@
 // or pressing any INSTALL button, lets go of every connection to the board first: one program at a time can use its port.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const APPS = ['notify', 'alarm', 'music', 'flight', 'link', 'test'];
+  const APPS = ['notify', 'alarm', 'music', 'flight', 'servo', 'link', 'test'];
   const release = () => {
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
     try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}
+    try { document.getElementById('svframe').contentWindow.svClose(); } catch (e) {}
     try { window.nmRelease && window.nmRelease(); } catch (e) {}
   };
   window.c3Release = release;
@@ -501,10 +535,12 @@
            '    #  ##  #', '       ##', '       ##'],
     alarm: ['  ##        ##', ' ###  ####  ###', ' ##  ######  ##', '   ##..##..##', '  ##...##...##', '  #....##....#', '  #....###...#',
              '  #.........#', '  ##.......##', '   ##.....##', '    #######', '   ##     ##'],
+    servo: ['', '   ##########', '      ####', '    ########', '################', '  ############', '  ############',
+            '  ############', '  ############', '  ############', '     #  #  #', '     #  #  #'],
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'],
+  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
@@ -759,6 +795,7 @@
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}   // the MUSIC MATRIX box's link
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}   // the FLIGHT MATRIX box's link
     try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}   // the ALARM MATRIX box's link
+    try { document.getElementById('svframe').contentWindow.svClose(); } catch (e) {}   // the SERVO box's link
     try { await open(await navigator.serial.requestPort()); }
     catch (e) { if (e.name !== 'NotFoundError') state('Could not connect: ' + e.message + ' (is the port open in another tab or the installer?)'); }
   };
