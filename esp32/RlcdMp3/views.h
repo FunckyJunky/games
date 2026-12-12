@@ -3,7 +3,9 @@
 #include <stdint.h>
 #include "analysis.h"
 
-enum ViewId { V_DOTS, V_DOS, V_CASSETTE, V_DECK, V_TURNTABLE, V_COUNT };
+enum ViewId { V_DOTS, V_DOS, V_CASSETTE, V_DECK, V_TURNTABLE,
+              V_VU, V_SPECTRUM, V_SCOPE, V_REEL, V_SPEAKER, V_SPECTRO,  // 1.9 (views2.cpp)
+              V_COUNT };
 
 struct Song {
   const char* title = "";
@@ -30,6 +32,7 @@ struct Clock {
 };
 
 const char* viewName(int v);
+void views2Draw(int v, const struct Song& s, const struct Clock& c, const AudioFrame& a, float t, float dt);  // views2.cpp
 void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t, float dt);
 // a short message over the view (volume, next song...), age in seconds (shown for 2 s)
 void toastDraw(const char* msg, float age);

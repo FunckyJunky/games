@@ -283,13 +283,17 @@
       <span class="dim">the remote for songs and alarms, made for a phone (over WiFi, or USB here)</span></div>
     <p class="dim" style="margin-top:0">Plays the MP3 files on the board's <b>TF card</b> (FAT32 or exFAT, any folders, sorted by name)
       on its speaker, and remembers where it was. Titles come from the songs' tags, else from the file name
-      ("Artist - Title.mp3"). Five views: a <b>dot matrix</b> clock, a <b>DOS</b> clock, a <b>cassette</b>, a <b>tape deck</b>
-      and a <b>turntable</b>. <b>BOOT</b> = play / pause (double click: back, hold: next song). <b>KEY</b> = next view
-      (double click: the one before, hold: volume up in tens). Both held 1 s = PAPER. The clock is the board's clock chip:
-      SET TIME sets it from this computer (CLOCK.EXE keeps it too).</p>
+      ("Artist - Title.mp3"). Eleven visualizers: a <b>dot matrix</b> clock, a <b>DOS</b> clock, a <b>cassette</b>, a
+      <b>tape deck</b>, a <b>turntable</b>, and (1.9) <b>VU meters</b>, an LED <b>spectrum</b> analyzer, an <b>oscilloscope</b>,
+      a <b>reel-to-reel</b> deck, a <b>speaker</b> and a <b>spectrogram</b>. The clock is the board's clock chip: SET TIME sets
+      it from this computer (CLOCK.EXE keeps it too).</p>
+    <p class="dim"><b>BUTTONS</b> (1.9): LEFT and RIGHT are BOOT and KEY (the middle one, PWR, only switches the board on and
+      off). Click LEFT / RIGHT = volume down / up, double-click = the song before / next song, hold RIGHT = play / pause,
+      hold LEFT = <b>MENU</b> (pick a visualizer, settings, info; LEFT / RIGHT move, hold RIGHT chooses, hold LEFT goes back).
+      Upside down they swap by themselves; SWAP BUTTONS if they are the wrong way round.</p>
 
     <p class="dim"><b>OVER WIFI</b> (MP3.EXE 1.2): put the board on your WiFi once, over USB. From then on this page reaches it
-      wherever you are, on a phone too, without the cable: every song on the card, play, upload, rename and delete. The board
+      wherever you are, on a phone too, without the cable: every song on the card, play, rename and delete. The board
       has a <b>LINK CODE</b> (on its start screen, and in NET INFO); this page gets it over USB by itself and remembers it, or type it.</p>
     <div class="row"><button class="ghost" id="pScan">SCAN WIFI</button>
       <span class="dim">the board looks for networks; pick yours, type its password, SEND WIFI</span></div>
@@ -315,6 +319,9 @@
     <div class="row"><button class="ghost" id="pTime">SET TIME</button><button class="ghost" id="p24">24H</button><button class="ghost" id="p12">12H</button>
       <button class="ghost" id="pDos">DOS</button><button class="ghost" id="pPaper">PAPER</button>
       <button class="ghost" id="pRescan">READ CARD AGAIN</button><button class="ghost" id="pInfo">INFO</button></div>
+    <div class="row"><button class="ghost" id="pRot0">SCREEN NORMAL</button><button class="ghost" id="pRot1">UPSIDE DOWN (180&deg;)</button>
+      <button class="ghost" id="pSwap0">BOOT = LEFT</button><button class="ghost" id="pSwap1">SWAP BUTTONS</button>
+      <button class="ghost" id="pSleep">SLEEP 30 MIN</button><button class="ghost" id="pSleep0">NO SLEEP TIMER</button></div>
 
     <p class="dim" style="margin-bottom:0"><b>ALARM CLOCK</b> <span id="aNext"></span></p>
     <div id="aRing" hidden><div class="now err" id="aRingT">ALARM</div>
@@ -324,14 +331,11 @@
     <div id="aPick" hidden><span class="now">TAP A SONG BELOW FOR ALARM <span id="aPickN">1</span></span>
       <button class="ghost" id="aPickX">CANCEL</button></div>
     <p class="dim" id="aNote">The board keeps its alarms itself (also when this page is closed) and rings with the song you
-      pick, louder over the fade-in. On the board: BOOT = snooze, KEY = stop. It takes its time from the internet when it
+      pick, louder over the fade-in. On the board: LEFT = snooze, RIGHT = stop. It takes its time from the internet when it
       is on WiFi (else SET TIME above).</p>
 
     <p class="dim" style="margin-bottom:0"><b>THE SONGS ON THE CARD</b> <span id="pCard"></span></p>
-    <div class="row"><button id="pUp">+ UPLOAD MP3S</button><button class="ghost" id="pUpStop" hidden>STOP UPLOADING</button>
-      <span class="dim">to error.blue first, then the board fetches them into its MUSIC folder (also later, if it is off now)</span></div>
-    <input type="file" id="pFile" accept=".mp3,audio/mpeg" multiple hidden>
-    <div id="pQueue"></div>
+    <p class="dim" style="margin-top:4px">To add songs, copy MP3s onto the card with a computer, put it back in the board and READ CARD AGAIN.</p>
     <input type="text" id="pFind" placeholder="FIND A SONG (NAME OR FOLDER)" autocomplete="off" spellcheck="false">
     <div id="pList" style="max-height:520px;overflow:auto;margin-top:8px"><button class="ghost" id="pShow">SHOW SONGS</button></div>
     <p class="dim">► plays it · REN gives it a new name (in its folder) · DEL deletes it from the card.</p>
@@ -861,10 +865,11 @@ $('mVol').onchange = () => musicCmd('VOL ' + $('mVol').value, 'SPEAKER VOLUME ' 
 // ---------- MP3.EXE ----------
 // Over USB (Web Serial) as before, or over WiFi through error.blue's RLCD LINK (MP3.EXE 1.2, src/rlcd_link.js): the same
 // command lines, sent as {t:"cmd"} and answered with all the board printed. WiFi goes first when the board is linked
-// and online; uploads go only that way ("MP3U" pieces of 160 KB, each answered with {t:"up"}).
+// and online. (Uploading songs is gone since 1.9.)
 function pstate(s, cls = '') { $('pstate').textContent = s; $('pstate').className = cls; }
 const pNoAnswer = "MP3.EXE doesn't answer. Is it on the board, and is the board on?";
-const P_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE'];
+const P_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE', 'VU METERS', 'SPECTRUM', 'OSCILLOSCOPE',
+  'REEL TO REEL', 'SPEAKER', 'SPECTROGRAM'];
 const P_ABC = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const pl = { ws: null, code: '', dev: { on: false }, r: 0, q: new Map(), retry: 1000, timer: 0 };
 const plReady = () => !!(pl.ws && pl.ws.readyState === 1 && pl.dev.on);
@@ -897,17 +902,14 @@ function plConnect(code) {
       const was = pl.dev.on;
       pl.dev = m; plShow();
       if (m.on && !was) { pstate('MP3.EXE is online over WiFi.', 'ok'); pLoadList().catch(pErr); upNext(); }
-      if (!m.on && was) upStopAll('THE BOARD WENT OFFLINE');
     } else if (m.t === 'out') { const f = pl.q.get(m.r); if (f) { pl.q.delete(m.r); f(m); } }
     else if (m.t === 'ev') pEvent(m.text || '');
-    else if (m.t === 'up') upIn(m);
   };
   ws.onclose = () => {
     if (pl.ws !== ws) return;
     pl.ws = null; pl.dev = { on: false };
     for (const f of pl.q.values()) f({ e: 'connection lost' });
     pl.q.clear();
-    upStopAll('CONNECTION LOST');
     plShow();
     pl.timer = setTimeout(() => plConnect(pl.code), pl.retry);
     pl.retry = Math.min(15000, pl.retry * 1.6);
@@ -1127,6 +1129,12 @@ $('p24').onclick = () => mp3Cmd('H12 0', '24-HOUR CLOCK');
 $('p12').onclick = () => mp3Cmd('H12 1', '12-HOUR CLOCK');
 $('pDos').onclick = () => mp3Cmd('PAPER 0', 'DOS: light on dark');
 $('pPaper').onclick = () => mp3Cmd('PAPER 1', 'PAPER: dark on light');
+$('pRot0').onclick = () => mp3Cmd('ROT 0', 'Screen the right way up', /^(OK|ERR) ROT/);
+$('pRot1').onclick = () => mp3Cmd('ROT 1', 'Screen upside down (LEFT and RIGHT follow)', /^(OK|ERR) ROT/);
+$('pSwap0').onclick = () => mp3Cmd('SWAP 0', 'Buttons as they were', /^(OK|ERR) SWAP/);
+$('pSwap1').onclick = () => mp3Cmd('SWAP 1', 'LEFT and RIGHT swapped', /^(OK|ERR) SWAP/);
+$('pSleep').onclick = () => mp3Cmd('SLEEP 30', 'The music pauses in 30 minutes', /^(OK|ERR) SLEEP/);
+$('pSleep0').onclick = () => mp3Cmd('SLEEP 0', 'No sleep timer', /^(OK|ERR) SLEEP/);
 $('pRescan').onclick = async () => { pstate('Reading the card… (a big card takes a while)'); const r = await mp3Cmd('RESCAN', null, /^(OK|ERR) RESCAN/, 120000); if (r) { pstate(r.replace(/^OK RESCAN /, 'CARD: '), 'ok'); pLoadList().catch(pErr); } };
 $('pInfo').onclick = async () => {
   if (busy && !plReady()) return;
@@ -1169,73 +1177,6 @@ $('pNet').onclick = async () => {
 $('pLink').onclick = () => { if (!plSetCode($('pCode').value)) pstate('A link code is 6 letters and digits (no 0, O, 1 or I).', 'err'); else pstate(pl.code ? 'Linking to ' + pl.code + '…' : '', ''); };
 $('pCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('pLink').click(); });
 $('pUnlink').onclick = () => { plSetCode(''); pstate('Code forgotten on this browser.', ''); };
-// adding songs (MP3.EXE 1.8): first to error.blue at full speed, then the board fetches them from there itself
-const pu = { list: [], busy: false };
-function upName(name) {
-  let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
-  return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
-}
-$('pUp').onclick = () => {
-  if (!pl.code) { pstate('Songs go to the board through error.blue: put it on your WiFi and link it first (above).', 'err'); return; }
-  $('pFile').click();
-};
-$('pFile').onchange = () => {
-  for (const f of $('pFile').files) {
-    if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { pstate('Not an MP3: ' + f.name, 'err'); continue; }
-    if (!f.size || f.size > 300 * 1048576) { pstate((f.size ? 'Too big: ' : 'Empty: ') + f.name, 'err'); continue; }
-    pu.list.push({ f, name: upName(f.name), size: f.size, st: 'WAITING', pc: 0 });
-  }
-  $('pFile').value = '';
-  upDraw(); upNext();
-};
-$('pUpStop').onclick = () => { for (const u of pu.list) if (u.st === 'WAITING') u.st = 'STOPPED'; upDraw(); };
-function upNext() {
-  if (pu.busy) return;
-  const u = pu.list.find((x) => x.st === 'WAITING');
-  if (!u) { upDraw(); return; }
-  pu.busy = true; u.st = 'TO ERROR.BLUE';
-  const x = new XMLHttpRequest();
-  x.open('POST', '/api/rlcd/link/file?code=' + encodeURIComponent(pl.code) + '&name=' + encodeURIComponent(u.name));
-  x.upload.onprogress = (e) => { if (e.lengthComputable) { u.pc = e.loaded / e.total; upDraw(); } };
-  x.onload = () => {
-    pu.busy = false;
-    let j = {};
-    try { j = JSON.parse(x.responseText); } catch (_) {}
-    if (x.status === 200 && j.id) { u.id = j.id; u.st = 'WAITING FOR THE BOARD'; u.pc = 0; }
-    else u.st = 'FAILED: ' + String(j.error || 'ERROR.BLUE SAID ' + x.status).toUpperCase();
-    upDraw(); upNext();
-  };
-  x.onerror = () => { pu.busy = false; u.st = 'FAILED: NO CONNECTION'; upDraw(); upNext(); };
-  x.send(u.f);
-}
-function upIn(m) {
-  const u = pu.list.find((x) => x.id === m.u);
-  if (!u || m.s === 'here') return;
-  if (m.e) u.st = 'FAILED: ' + m.e;
-  else if (m.d) { u.st = 'ON THE CARD'; u.pc = 1; }
-  else { u.st = 'TO THE BOARD'; u.pc = u.size ? m.o / u.size : 0; }
-  upDraw();
-}
-function upStopAll() { upDraw(); }
-function upDraw() {
-  while (pu.list.length > 60 && pu.list[0].st !== 'WAITING' && !/^TO /.test(pu.list[0].st)) pu.list.shift();
-  const box = $('pQueue');
-  box.textContent = '';
-  for (const u of pu.list) {
-    const pc = Math.round(100 * (u.pc || 0));
-    const row = document.createElement('div');
-    row.className = 'upq';
-    const nm = document.createElement('span'); nm.className = 'nm';
-    nm.textContent = u.name + ' · ' + (u.size / 1048576).toFixed(1) + ' MB · ' + (/^TO /.test(u.st) ? u.st + ' ' + pc + '%' : u.st);
-    if (/^FAILED/.test(u.st)) nm.className += ' err'; else if (u.st === 'ON THE CARD') nm.className += ' ok';
-    const bar = document.createElement('div'); bar.className = 'bar';
-    bar.innerHTML = '<i></i>'; bar.firstChild.style.width = (u.st === 'ON THE CARD' ? 100 : pc) + '%';
-    row.append(nm, bar);
-    box.append(row);
-  }
-  $('pUpStop').hidden = !pu.list.some((u) => u.st === 'WAITING');
-}
 // the alarm clock (MP3.EXE 1.5): ALARMS lists them, ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path
 // sets one (see esp32/RlcdMp3/alarms.h); over WiFi or USB like everything else here
 let pAl = [], pAlRing = null, aPickFor = -1, aSaveT = {};

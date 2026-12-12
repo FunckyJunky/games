@@ -30,7 +30,8 @@ static void* bigAlloc(size_t n) {
 static void* bigAlloc(size_t n) { return malloc(n); }
 #endif
 
-static const char* const NAMES[V_COUNT] = {"DOT MATRIX", "DOS", "CASSETTE", "TAPE DECK", "TURNTABLE"};
+static const char* const NAMES[V_COUNT] = {"DOT MATRIX", "DOS", "CASSETTE", "TAPE DECK", "TURNTABLE", "VU METERS",
+                                          "SPECTRUM", "OSCILLOSCOPE", "REEL TO REEL", "SPEAKER", "SPECTROGRAM"};
 const char* viewName(int v) { return v >= 0 && v < V_COUNT ? NAMES[v] : "?"; }
 
 static inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -468,7 +469,7 @@ static void viewDos(const Song& s, const Clock& c, const AudioFrame& a, float t,
   if (fillN > 0 && fillN <= cells) cell(c0 + fillN - 1, 16, 0xDB);
   // status bar
   bar(17, true);
-  text(1, 17, "BOOT=PLAY/II HOLD=NEXT  KEY=VIEW HOLD=VOL", true);
+  text(1, 17, "L/R=VOL  2xL/R=SONG  HOLD R=II  HOLD L=MENU", true);
   const char* mode = s.shuffle ? "SHUF" : s.repeat == 1 ? "RPT1" : s.repeat == 2 ? "ONCE" : "ALL";
   textRight(COLS - 2, 17, mode, true);
   (void)dt;
@@ -1298,7 +1299,8 @@ void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t
     case V_DOS: viewDos(s, c, a, t, dt); break;
     case V_CASSETTE: viewCassette(s, c, a, t, dt); break;
     case V_DECK: viewDeck(s, c, a, t, dt); break;
-    default: viewTurntable(s, c, a, t, dt); break;
+    case V_TURNTABLE: viewTurntable(s, c, a, t, dt); break;
+    default: views2Draw(v, s, c, a, t, dt); break;
   }
 }
 
@@ -1338,5 +1340,5 @@ void alarmDraw(const char* hhmm, const char* song, bool snoozing, int snoozeSecs
   ascii(song && song[0] ? song : "", so, sizeof so, true);
   if ((int)strlen(so) > 38) so[38] = 0;
   textC(W / 2, by + 146, so, !flash);
-  textC(W / 2, by + 172, "BOOT: SNOOZE    KEY: STOP", !flash);
+  textC(W / 2, by + 172, "LEFT: SNOOZE    RIGHT: STOP", !flash);
 }

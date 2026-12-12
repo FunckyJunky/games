@@ -267,14 +267,24 @@ void bigChar(int x, int y, char ch, int bw, int bh, bool shadowOnly, int sx, int
 
 // Landscape layout from Waveshare's ESP32-S3-RLCD-4.2 LVGL example: one byte holds 2 columns x 4 rows,
 // rows counted from the bottom; byte index = (x / 2) * 75 + (299 - y) / 4.
-void pack(uint8_t* out, bool paper) {
+void pack(uint8_t* out, bool paper, bool rot180) {
+  static uint8_t rev[256];  // bits in the other order (for upside down)
+  static bool revReady = false;
+  if (!revReady) {
+    for (int i = 0; i < 256; i++) {
+      uint8_t r = 0;
+      for (int b = 0; b < 8; b++) if (i & (1 << b)) r |= 0x80 >> b;
+      rev[i] = r;
+    }
+    revReady = true;
+  }
   memset(out, 0, PACKED);
   const uint8_t flip = paper ? 0xFF : 0x00;
   for (int y = 0; y < H; y++) {
     const int iy = H - 1 - y, by = iy >> 2, sh = 6 - ((iy & 3) << 1);  // bit 7 - (ly*2 + lx) for lx = 0, minus 1 for lx = 1
-    const uint8_t* row = &fb[y * STRIDE];
+    const uint8_t* row = &fb[(rot180 ? H - 1 - y : y) * STRIDE];
     for (int xb = 0; xb < STRIDE; xb++) {
-      uint8_t v = row[xb] ^ flip;
+      uint8_t v = (rot180 ? rev[row[STRIDE - 1 - xb]] : row[xb]) ^ flip;
       if (!v) continue;
       uint8_t* o = out + (xb * 4) * (H / 4) + by;  // columns x = xb*8 .. xb*8+7 -> 4 column pairs
       for (int k = 0; k < 4; k++, o += H / 4) {

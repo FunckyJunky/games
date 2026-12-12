@@ -6,16 +6,22 @@
 // Views:   DOT MATRIX (an LED dot panel: big clock, seconds, spectrum, the song running past), DOS (block clock,
 //          spectrum window, C:\MUSIC> line), CASSETTE (a C-90 to scale, the reels turning, the tape going across),
 //          TAPE DECK (smoked door, VU meters, rolling counter, VFD, LED meters, piano keys), TURNTABLE (the record
-//          turning at 33 1/3, the label with the title, the tone arm in the groove where the song is).
-// Buttons: BOOT click = play / pause, double click = back, hold = next song.
-//          KEY click = next view, double click = the view before, hold = volume up in tens (after 100 back to 10).
-//          Both held 1 s = PAPER (dark on light) / DOS (light on dark).
+//          turning at 33 1/3, the label with the title, the tone arm in the groove where the song is); 1.9 (views2.cpp):
+//          VU METERS, SPECTRUM (LED analyzer), OSCILLOSCOPE, REEL TO REEL, SPEAKER, SPECTROGRAM.
+// Buttons: (1.9) the board has three: BOOT, PWR and KEY. PWR only switches the board on and off (the chip cannot read
+//          it), so LEFT and RIGHT are BOOT and KEY (KEY and BOOT when the screen is upside down; SWAP turns it round).
+//          LEFT click = volume down, RIGHT click = volume up, LEFT double = the song before, RIGHT double = next song,
+//          hold RIGHT = play / pause, hold LEFT = MENU.
+//          MENU: LEFT / RIGHT = move along the row, hold RIGHT = choose, hold LEFT = back. VISUALIZER shows each one
+//          live; SETTINGS: shuffle, repeat, colours, screen upside down, swap buttons, 12/24 h clock, sleep timer; INFO.
+//          The alarm ringing: LEFT = snooze, RIGHT = stop.
 // USB:     115200 baud, one command per line: HELLO, LIST, PLAY [n], PAUSE, RESUME, TOGGLE, NEXT, PREV, SEEK <0-100>,
 //          VOL <0-100>, VIEW <1-5>, PAPER 0|1, SHUFFLE 0|1, REPEAT ALL|ONE|OFF, H12 0|1, RESCAN, TZ <rule>, TIME <unix>,
 //          NOW, INFO; 1.2: PLAY </path>, LIST <from> <count> (with sizes), DEL <path>, REN <path><TAB><name>, WIFI <name><TAB><password> / WIFI OFF, SCAN,
-//          NET, CODE [NEW]; 1.5: ALARMS, ALARM ... (the alarm clock, see alarms.h).
+//          NET, CODE [NEW]; 1.5: ALARMS, ALARM ... (the alarm clock, see alarms.h); 1.9: ROT 0|1 (upside down),
+//          SWAP 0|1 (the buttons the other way round), SLEEP <minutes> (0 = off: pause the music after that time).
 // WiFi:    (1.2, net.cpp) with WiFi the board keeps a link to error.blue, and error.blue/rlcd reaches it from anywhere
-//          with its LINK CODE: the same commands, plus uploading songs (into /MUSIC) and deleting them.
+//          with its LINK CODE: the same commands (1.9: the pages no longer upload songs).
 // Time:    the board's PCF85063 clock chip (as CLOCK.EXE; SET TIME on error.blue/rlcd sets it, and CLOCK.EXE's zone).
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
@@ -30,12 +36,13 @@
 #include "art.h"
 #include "battery.h"
 #include "gfx.h"
+#include "menu.h"
 #include "net.h"
 #include "player.h"
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.8"
+#define MP3_VERSION "1.9"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -45,6 +52,16 @@ static Preferences prefs;
 static String tzStr;
 static int view = V_DOTS;
 static bool paper = false, h12 = false, haveRtc = false, timeValid = false;
+static bool rot = false, swapBtn = false;      // 1.9: the screen upside down; the buttons the other way round
+static uint32_t sleepUntil = 0;                // 1.9: the sleep timer (millis), 0 = off
+static int sleepMin = 0;
+static bool leftIsBoot() { return rot == swapBtn; }
+static int sleepLeft() { return sleepUntil ? (int)((int32_t)(sleepUntil - millis()) / 60000) + 1 : 0; }
+static void setSleep(int m) {
+  sleepMin = m < 0 ? 0 : (m > 600 ? 600 : m);
+  sleepUntil = sleepMin ? millis() + sleepMin * 60000UL : 0;
+  if (sleepMin && !sleepUntil) sleepUntil = 1;
+}
 static char toast[40] = "";
 static uint32_t toastAt = 0;
 
@@ -193,6 +210,21 @@ static void handleLine(String s, Print& o = Serial) {
     paper = arg.toInt() != 0;
     prefs.putBool("paper", paper);
     o.println("OK PAPER");
+  } else if (c == "ROT" || c == "ROTATE") {     // 1.9: the screen upside down (the buttons follow)
+    rot = arg.toInt() != 0;
+    prefs.putBool("rot", rot);
+    say(rot ? "UPSIDE DOWN" : "SCREEN NORMAL");
+    o.printf("OK ROT %d\n", rot);
+  } else if (c == "SWAP") {                      // 1.9: LEFT and RIGHT the other way round
+    swapBtn = arg.toInt() != 0;
+    prefs.putBool("swap", swapBtn);
+    say(leftIsBoot() ? "BOOT = LEFT" : "KEY = LEFT");
+    o.printf("OK SWAP %d\n", swapBtn);
+  } else if (c == "SLEEP") {                     // 1.9: pause the music after so many minutes (0 = off)
+    setSleep(arg.toInt());
+    snprintf(b, sizeof b, sleepMin ? "SLEEP IN %d MIN" : "SLEEP OFF", sleepMin);
+    say(b);
+    o.printf("OK SLEEP %d\n", sleepMin);
   } else if (c == "SHUFFLE") {
     player::setShuffle(arg.toInt() != 0);
     prefs.putBool("shuffle", player::shuffle());
@@ -234,9 +266,11 @@ static void handleLine(String s, Print& o = Serial) {
   } else if (c == "INFO") {
     player::Now n;
     player::now(n);
-    o.printf("INFO v=%s view=%d paper=%d vol=%d shuffle=%d repeat=%d h12=%d card=%s speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
-                  MP3_VERSION, view + 1, paper, player::vol(), player::shuffle(), (int)player::repeat(), h12, player::card(),
-                  player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
+    o.printf("INFO v=%s view=%d views=%d paper=%d rot=%d swap=%d sleep=%d vol=%d shuffle=%d repeat=%d h12=%d card=%s "
+             "speaker=%s rtc=%d time=%d heap=%u psram=%u\n",
+                  MP3_VERSION, view + 1, (int)V_COUNT, paper, rot, swapBtn, sleepLeft(), player::vol(), player::shuffle(),
+                  (int)player::repeat(), h12, player::card(), player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(),
+                  (unsigned)ESP.getFreePsram());
     o.printf("SONG %d/%d %s | %s | %s | %.0f/%.0f s | %d kbps %d Hz %d ch\n", n.index + 1, n.total, n.title, n.artist,
                   n.album, n.elapsed, n.duration, n.kbps, n.rate, n.chans);
     battery::describe(b, sizeof b);
@@ -355,21 +389,25 @@ static void pollSerial() {
 }
 
 // ---------------------------------------------------------------- buttons
-// returns 1 click, 2 double click, 3 hold (once, at 600 ms), 4 still held (every 400 ms after that)
+// returns 1 click, 2 double click, 3 hold (once, at 600 ms), 4 still held (every 400 ms after that).
+// fast: a click straight away (no waiting to see if it becomes a double click), for moving through the menu
 struct Button {
   int pin;
   bool down = false;
   uint32_t at = 0, upAt = 0, lastRep = 0;
   int clicks = 0;
   bool held = false;
-  int poll() {
+  int poll(bool fast) {
     bool d = digitalRead(pin) == LOW;
     uint32_t now = millis();
     int ev = 0;
     if (d && !down) { down = true; at = now; held = false; }
     else if (!d && down) {
       down = false;
-      if (!held && now - at > 30) { clicks++; upAt = now; }
+      if (!held && now - at > 30) {
+        if (fast) { ev = 1; clicks = 0; }
+        else { clicks++; upAt = now; }
+      }
     }
     if (down && !held && now - at > 600) { held = true; lastRep = now; clicks = 0; ev = 3; }
     else if (down && held && now - lastRep > 400) { lastRep = now; ev = 4; }
@@ -379,9 +417,9 @@ struct Button {
 };
 static Button bootB{PIN_BOOT}, keyB{PIN_KEY};
 
-static void volStep() {
-  int v = player::vol() + 10;
-  if (v > 100) v = 10;
+static void volBy(int d) {
+  int v = player::vol() + d;
+  v = v < 0 ? 0 : (v > 100 ? 100 : v);
   player::setVol(v);
   prefs.putInt("vol", v);
   char b[24];
@@ -389,36 +427,140 @@ static void volStep() {
   say(b);
 }
 
-static void pollButtons() {
-  int eb = bootB.poll(), ek = keyB.poll();
-  static uint32_t bothAt = 0;
-  bool both = bootB.down && keyB.down;
-  if (both) {
-    if (!bothAt) bothAt = millis();
-    if (millis() - bothAt > 1000 && bothAt != 1) {
-      paper = !paper;
-      prefs.putBool("paper", paper);
-      bothAt = 1;  // once per press
+// ---------------------------------------------------------------- the menu (1.9, menu.h)
+enum { M_OFF, M_TOP, M_VIS, M_SET, M_INFO };
+static int mState = M_OFF, mSel = 0, mVis = 0;
+static float mSlide = 0;
+static uint32_t mAt = 0;
+static const int SET_N = 7;
+static const int SLEEPS[] = {0, 15, 30, 60, 90};
+
+static void menuClose() { mState = M_OFF; }
+
+static void settingApply(int i) {
+  switch (i) {
+    case 0: player::setShuffle(!player::shuffle()); prefs.putBool("shuffle", player::shuffle()); break;
+    case 1: { int r = ((int)player::repeat() + 1) % 3; player::setRepeat((player::Repeat)r); prefs.putInt("repeat", r); break; }
+    case 2: paper = !paper; prefs.putBool("paper", paper); break;
+    case 3: rot = !rot; prefs.putBool("rot", rot); break;
+    case 4: swapBtn = !swapBtn; prefs.putBool("swap", swapBtn); break;
+    case 5: h12 = !h12; prefs.putBool("h12", h12); break;
+    case 6: {
+      int k = 0;
+      for (int j = 0; j < 5; j++) if (SLEEPS[j] == sleepMin) k = j;
+      setSleep(SLEEPS[(k + 1) % 5]);
+      break;
     }
+  }
+}
+
+static void menuButtons(int L, int R) {
+  mAt = millis();
+  const int dir = (R == 1) - (L == 1);
+  const bool choose = R == 3, back = L == 3;
+  switch (mState) {
+    case M_TOP:
+      if (dir && mSel + dir >= 0 && mSel + dir < 3) { mSel += dir; mSlide = (float)dir; }
+      if (back) menuClose();
+      if (choose) {
+        if (mSel == 0) { mState = M_VIS; mVis = view; mSlide = 0; }
+        else if (mSel == 1) { mState = M_SET; mSel = 0; mSlide = 0; }
+        else mState = M_INFO;
+      }
+      break;
+    case M_VIS:
+      if (dir) { mVis = (mVis + dir + V_COUNT) % V_COUNT; mSlide = (float)dir; }
+      if (back) { mState = M_TOP; mSel = 0; mSlide = 0; }
+      if (choose) {
+        view = mVis;
+        prefs.putInt("view", view);
+        say(viewName(view));
+        menuClose();
+      }
+      break;
+    case M_SET:
+      if (dir && mSel + dir >= 0 && mSel + dir < SET_N) { mSel += dir; mSlide = (float)dir; }
+      if (back) { mState = M_TOP; mSel = 1; mSlide = 0; }
+      if (choose) settingApply(mSel);
+      break;
+    case M_INFO:
+      if (back || choose) { mState = M_TOP; mSel = 2; mSlide = 0; }
+      break;
+  }
+}
+
+static void pollButtons() {
+  const bool fast = mState != M_OFF;
+  const int eb = bootB.poll(fast), ek = keyB.poll(fast);
+  const int L = leftIsBoot() ? eb : ek, R = leftIsBoot() ? ek : eb;
+  if (!L && !R) return;
+  if (alm::ringing()) {                          // the alarm: LEFT snoozes, RIGHT stops it
+    menuClose();
+    if (L >= 1 && L <= 3) { alm::snooze(); say("SNOOZE"); }
+    if (R >= 1 && R <= 3) { alm::stop(); say("ALARM OFF"); }
     return;
   }
-  if (!bootB.down && !keyB.down) bothAt = 0;
-  if (bothAt) return;  // (the release after both: nothing)
-  if (alm::ringing()) {                          // the alarm: BOOT snoozes, KEY stops it
-    if (eb == 1 || eb == 3) { alm::snooze(); say("SNOOZE"); }
-    if (ek == 1 || ek == 3) { alm::stop(); say("ALARM OFF"); }
-    return;
-  }
-  if (alm::snoozing() && ek == 1) { alm::stop(); say("ALARM OFF"); return; }   // KEY while it snoozes: off
-  switch (eb) {
-    case 1: player::toggle(); say(player::paused() ? "PAUSE" : "PLAY"); saveState(); break;
+  if (alm::snoozing() && R == 1 && mState == M_OFF) { alm::stop(); say("ALARM OFF"); return; }  // RIGHT while it snoozes
+  if (mState != M_OFF) { menuButtons(L, R); return; }
+  switch (L) {
+    case 1: volBy(-5); break;
     case 2: player::prev(); say("BACK"); break;
-    case 3: player::next(); say("NEXT"); break;
+    case 3: mState = M_TOP; mSel = 0; mSlide = 0; mAt = millis(); break;
   }
-  switch (ek) {
-    case 1: view = (view + 1) % V_COUNT; prefs.putInt("view", view); say(viewName(view)); break;
-    case 2: view = (view + V_COUNT - 1) % V_COUNT; prefs.putInt("view", view); say(viewName(view)); break;
-    case 3: case 4: volStep(); break;
+  switch (R) {
+    case 1: volBy(5); break;
+    case 2: player::next(); say("NEXT"); break;
+    case 3: player::toggle(); say(player::paused() ? "PAUSE" : "PLAY"); saveState(); break;
+  }
+}
+
+static void menuShow(const Song& s, const Clock& c, const AudioFrame& a, float t, float dt) {
+  static char v[SET_N][24], vis[24];
+  if (mState == M_VIS) {
+    viewDraw(mVis, s, c, a, t, dt);
+    pickerDraw(viewName(mVis), mVis, V_COUNT, mSlide, t);
+  } else if (mState == M_TOP) {
+    snprintf(vis, sizeof vis, "%s", viewName(view));
+    MenuTile top[3] = {{"VISUALIZER", vis, IC_VIS}, {"SETTINGS", "", IC_SET}, {"INFO", "", IC_INFO}};
+    menuDraw("MENU", top, 3, mSel, mSlide, t);
+  } else if (mState == M_SET) {
+    int r = (int)player::repeat();
+    snprintf(v[0], 24, "%s", player::shuffle() ? "ON" : "OFF");
+    snprintf(v[1], 24, "%s", r == 1 ? "ONE SONG" : r == 2 ? "OFF" : "ALL SONGS");
+    snprintf(v[2], 24, "%s", paper ? "DARK ON LIGHT" : "LIGHT ON DARK");
+    snprintf(v[3], 24, "%s", rot ? "UPSIDE DOWN" : "NORMAL");
+    snprintf(v[4], 24, "%s", leftIsBoot() ? "BOOT IS LEFT" : "KEY IS LEFT");
+    snprintf(v[5], 24, "%s", h12 ? "12 HOURS" : "24 HOURS");
+    if (sleepUntil) snprintf(v[6], 24, "%d MIN LEFT", sleepLeft());
+    else snprintf(v[6], 24, "OFF");
+    MenuTile set[SET_N] = {{"SHUFFLE", v[0], IC_SHUFFLE}, {"REPEAT", v[1], IC_REPEAT}, {"COLOURS", v[2], IC_PAPER},
+                           {"SCREEN", v[3], IC_ROTATE}, {"BUTTONS", v[4], IC_BUTTONS}, {"CLOCK", v[5], IC_CLOCK},
+                           {"SLEEP TIMER", v[6], IC_SLEEP}};
+    menuDraw("MENU > SETTINGS", set, SET_N, mSel, mSlide, t);
+  } else {
+    static char l[12][48];
+    char bat[40];
+    battery::describe(bat, sizeof bat);
+    int mins = 0, nx = alm::next(mins);
+    snprintf(l[0], 48, "MP3.EXE %s  (C) error.blue", MP3_VERSION);
+    snprintf(l[1], 48, "CARD ........ %s", player::card());
+    snprintf(l[2], 48, "BATTERY ..... %.30s", bat);
+    if (net::state() == net::NOWIFI) snprintf(l[3], 48, "WIFI ........ NOT SET");
+    else snprintf(l[3], 48, "WIFI ........ %.14s %s", net::wifiName(), net::state() == net::LINKED ? "(ONLINE)" : "(...)");
+    snprintf(l[4], 48, "LINK CODE ... %s", net::code());
+    if (nx >= 0) {
+      const alm::Alarm& al = alm::get(nx);
+      snprintf(l[5], 48, "NEXT ALARM .. %02d:%02d (IN %d:%02d)", al.t / 60, al.t % 60, mins / 60, mins % 60);
+    } else snprintf(l[5], 48, "NEXT ALARM .. NONE");
+    if (sleepUntil) snprintf(l[6], 48, "SLEEP TIMER . %d MIN LEFT", sleepLeft());
+    else snprintf(l[6], 48, "SLEEP TIMER . OFF");
+    snprintf(l[7], 48, "BUTTONS: LEFT = %s, RIGHT = %s", leftIsBoot() ? "BOOT" : "KEY", leftIsBoot() ? "KEY" : "BOOT");
+    snprintf(l[8], 48, "  CLICK L / R ..... VOLUME - / +");
+    snprintf(l[9], 48, "  DOUBLE L / R .... BACK / NEXT SONG");
+    snprintf(l[10], 48, "  HOLD R .......... PLAY / PAUSE");
+    snprintf(l[11], 48, "  HOLD L .......... MENU");
+    const char* lines[13] = {l[0], l[1], l[2], l[3], l[4], l[5], l[6], "", l[7], l[8], l[9], l[10], l[11]};
+    pageDraw("MENU > INFO", lines, 13);
   }
 }
 
@@ -427,7 +569,7 @@ static void pollButtons() {
 static void bootScreen(const char* const* lines, int n) {
   gfx::clear(false);
   for (int i = 0; i < n; i++) gfx::text(0, i, lines[i]);
-  rlcd::show(paper);
+  rlcd::show(paper, rot);
 }
 
 void setup() {
@@ -438,6 +580,8 @@ void setup() {
   prefs.begin("mp3", false);
   view = prefs.getInt("view", V_DOTS) % V_COUNT;
   paper = prefs.getBool("paper", false);
+  rot = prefs.getBool("rot", false);
+  swapBtn = prefs.getBool("swap", false);
   h12 = prefs.getBool("h12", false);
   tzStr = prefs.getString("tz", "");
   if (!tzStr.length()) {  // CLOCK.EXE's zone, if it has one
@@ -547,7 +691,8 @@ void loop() {
   s.elapsed = n.elapsed; s.duration = n.duration; s.playing = n.playing; s.paused = n.paused;
   s.index = n.index; s.total = n.total; s.kbps = n.kbps; s.rate = n.rate; s.vol = player::vol();
   s.shuffle = player::shuffle(); s.repeat = (int)player::repeat(); s.changes = n.changes; s.card = player::card();
-  if (view == V_CASSETTE && n.index >= 0) {      // the cover on the cassette's label (when the song has one)
+  const int shown = mState == M_VIS ? mVis : view;
+  if (shown == V_CASSETTE && n.index >= 0) {     // the cover on the cassette's label (when the song has one)
     art::want(n.changes, n.index, n.artOff, n.artLen, n.artType);
     const uint8_t* ap = nullptr;
     if (art::get(n.changes, ap)) { s.art = ap; s.artN = art::ART_N; }
@@ -565,7 +710,18 @@ void loop() {
   }
   c.h12 = h12;
 
-  viewDraw(view, s, c, a, t, dt);
+  // the sleep timer: the music pauses when it runs out
+  if (sleepUntil && (int32_t)(millis() - sleepUntil) >= 0) {
+    sleepUntil = 0;
+    sleepMin = 0;
+    if (n.playing && !n.paused) { player::pause(true); saveState(); }
+    say("SLEEP: GOOD NIGHT");
+  }
+  if (mState != M_OFF && millis() - mAt > 30000) menuClose();  // left alone for 30 s: back to the music
+  mSlide *= expf(-dt * 14.0f);
+  if (fabsf(mSlide) < 0.01f) mSlide = 0;
+  if (mState == M_OFF) viewDraw(view, s, c, a, t, dt);
+  else menuShow(s, c, a, t, dt);
   if (alm::ringing() || alm::snoozing()) {        // the alarm: over whatever view
     const alm::Alarm& al = alm::get(alm::which());
     char hm[12];
@@ -575,7 +731,7 @@ void loop() {
     alarmDraw(hm, n.title, alm::snoozing(), alm::snoozeLeft(), t);
   }
   toastDraw(toast, (millis() - toastAt) / 1000.0f);
-  rlcd::show(paper);
+  rlcd::show(paper, rot);
 
   uint32_t spent = (micros() - nowUs) / 1000;  // about 30 frames a second
   if (spent < 33) delay(33 - spent);

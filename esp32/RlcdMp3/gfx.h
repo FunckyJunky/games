@@ -51,6 +51,6 @@ void invertRect(int x, int y, int w, int h);
 
 // the screen's own buffer layout (ST7305, landscape, as in Waveshare's examples): 15000 bytes, bit 1 = white
 constexpr int PACKED = W * H / 8;
-void pack(uint8_t* out, bool paper);
+void pack(uint8_t* out, bool paper, bool rot180 = false);  // rot180: upside down (1.9)
 
 }  // namespace gfx

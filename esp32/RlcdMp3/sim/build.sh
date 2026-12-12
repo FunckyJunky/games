@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
-g++ -O2 -Wall -std=c++17 -o out/sim sim.cpp ../analysis.cpp ../views.cpp ../font.cpp ../gfx.cpp ../battery.cpp
+g++ -O2 -Wall -std=c++17 -o out/sim sim.cpp ../analysis.cpp ../views.cpp ../views2.cpp ../menu.cpp ../font.cpp ../gfx.cpp ../battery.cpp
 ./out/sim "$@"
 python3 - <<'EOF'
 import glob
@@ -19,12 +19,12 @@ def load(p):
     pal.putdata([1 if v else 0 for v in im.getdata()])
     return pal
 modes = sorted({p.split('/')[-1][:3] for p in glob.glob('out/s*_*.pbm')})
-preview, sheet = [], Image.new('RGB', (1200, 600))
+preview, sheet = [], Image.new('RGB', (1600, 900))
 for k, m in enumerate(modes):
     frames = [load(p) for p in sorted(glob.glob(f'out/{m}_*.pbm'))]
     frames[0].save(f'out/{m}.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=False)
     preview += frames[5:60:6]
-    sheet.paste(frames[30].convert('RGB'), ((k % 3) * 400, (k // 3) * 300))
+    sheet.paste(frames[30].convert('RGB'), ((k % 4) * 400, (k // 4) * 300))
 preview[0].save('out/preview.gif', save_all=True, append_images=preview[1:], duration=110, loop=0, optimize=False)
 sheet.save('out/sheet.png')
 xs = sorted(glob.glob('out/x*_000.pbm'))

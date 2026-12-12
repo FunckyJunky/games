@@ -8,6 +8,7 @@
 #include "../views.h"
 #include "../gfx.h"
 #include "../battery.h"
+#include "../menu.h"
 
 static const float SR = 14700;
 static double tAudio = 0;
@@ -119,8 +120,28 @@ int main() {
   battery::simSet(4.05f, true); battery::update();
   for (int v = 0; v < V_COUNT; v++) {
     for (int i = 0; i < 10; i++) { feed(an, dt); t += dt; viewDraw(v, none, c, an.f, t, dt); }
-    snprintf(path, sizeof path, "out/x%02d_000.pbm", 10 + v);
+    snprintf(path, sizeof path, "out/x%02d_000.pbm", 20 + v);
     savePbm(path);
+  }
+  // 1.9: the menu
+  {
+    MenuTile top[] = {{"VISUALIZER", "VU METERS", IC_VIS}, {"SETTINGS", "", IC_SET}, {"INFO", "", IC_INFO}};
+    menuDraw("MENU", top, 3, 0, 0, 0);
+    savePbm("out/x30_000.pbm");
+    MenuTile set[] = {{"SHUFFLE", "OFF", IC_SHUFFLE}, {"REPEAT", "ALL", IC_REPEAT}, {"COLOURS", "LIGHT ON DARK", IC_PAPER},
+                      {"SCREEN", "UPSIDE DOWN", IC_ROTATE}, {"BUTTONS", "BOOT = LEFT", IC_BUTTONS}, {"CLOCK", "24 H", IC_CLOCK},
+                      {"SLEEP", "30 MIN", IC_SLEEP}};
+    menuDraw("MENU > SETTINGS", set, 7, 3, 0.35f, 0);
+    savePbm("out/x31_000.pbm");
+    for (int i = 0; i < 10; i++) { feed(an, dt); t += dt; viewDraw(V_REEL, s, c, an.f, t, dt); }
+    pickerDraw("REEL TO REEL", V_REEL, V_COUNT, 0, 0.2f);
+    savePbm("out/x32_000.pbm");
+    const char* lines[] = {"MP3.EXE 1.9", "", "SONGS ......... 40 ON THE CARD", "BATTERY ....... 3.86 V  58 %",
+                           "WIFI .......... COM 1 (LINKED)", "LINK CODE ..... K7Q2XM", "NEXT ALARM .... 07:30 (IN 8 H)",
+                           "", "BUTTONS: LEFT = BOOT, RIGHT = KEY", "  CLICK L/R ...... VOLUME - / +",
+                           "  DOUBLE L/R ..... BACK / NEXT SONG", "  HOLD R ......... PLAY / PAUSE", "  HOLD L ......... MENU"};
+    pageDraw("MENU > INFO", lines, 13);
+    savePbm("out/x33_000.pbm");
   }
   return 0;
 }

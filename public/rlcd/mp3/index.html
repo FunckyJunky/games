@@ -14,8 +14,8 @@
   MP3.EXE (error.blue/rlcd/mp3): the remote for the RLCD board's MP3 player and alarm clock (esp32/RlcdMp3).
   Over WiFi through error.blue's RLCD LINK (src/rlcd_link.js, the board's LINK CODE; works on a phone, anywhere), or over
   USB with Web Serial (Chrome / Edge on a computer). The same command lines either way (see RlcdMp3.ino): NOW, LIST,
-  PLAY, TOGGLE, NEXT, PREV, SEEK, VOL, VIEW, PAPER, SHUFFLE, REPEAT, H12, RESCAN, TZ, TIME, INFO, DEL, REN, ALARMS, ALARM,
-  WIFI, SCAN, NET, CODE; uploads as "MP3U" pieces (WiFi only). The board's news: NOW ..., LIST CHANGED ..., ALARM ....
+  PLAY, TOGGLE, NEXT, PREV, SEEK, VOL, VIEW, PAPER, ROT, SWAP, SLEEP, SHUFFLE, REPEAT, H12, RESCAN, TZ, TIME, INFO, DEL, REN,
+  ALARMS, ALARM, WIFI, SCAN, NET, CODE. (Uploading songs is gone since 1.9.) The board's news: NOW ..., LIST CHANGED ..., ALARM ....
 -->
 <style>
   :root { --bg: #1b1d1d; --card: #232626; --card2: #2b2e2d; --line: #5d605a; --ink: #cfd0c6; --hi: #f4f4ea; --dim: #8c8e86;
@@ -75,7 +75,7 @@
   .vol button { width: 46px; padding: 0; white-space: nowrap; flex: none; }
   .vol b { width: 2.2em; text-align: right; font-weight: normal; color: var(--hi); }
   .mini { display: block; width: 100%; text-align: left; margin-top: 10px; }
-  .views { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .views { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .views button { padding: 6px 2px; font-size: 17px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; }
   .views svg { width: 34px; height: 26px; }
   /* SONGS */
@@ -87,10 +87,6 @@
   .srow .nm .d { color: var(--dim); font-size: 17px; }
   .srow.cur .nm .f::before { content: '\25BA  '; }
   .srow button { min-height: 40px; padding: 2px 12px; flex: none; }
-  .upq { display: flex; align-items: center; gap: 8px; font-size: 18px; margin: 4px 0; }
-  .upq .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pbar { height: 10px; background: #111; border: 1px solid var(--line); width: 110px; flex: none; }
-  .pbar i { display: block; height: 100%; background: var(--ink); width: 0; }
   /* ALARMS */
   .ring { background: var(--hi); color: var(--bg); padding: 12px; margin: 10px 0; text-align: center; animation: blink 1s steps(2) infinite; }
   .ring .t { font-size: 30px; }
@@ -163,20 +159,34 @@
     <h2>ON THE BOARD'S SCREEN</h2>
     <div class="views" id="views"></div>
     <div class="row"><button id="bDos" class="grow">LIGHT ON DARK</button><button id="bPaper" class="grow">DARK ON LIGHT</button></div>
+    <div class="row"><button id="bRot0" class="grow">SCREEN NORMAL</button><button id="bRot1" class="grow">UPSIDE DOWN (180&deg;)</button></div>
+    <h2>SLEEP TIMER</h2>
+    <div class="row" id="sleepRow"><button data-sl="0" class="grow">OFF</button><button data-sl="15" class="grow">15 MIN</button><button data-sl="30" class="grow">30 MIN</button><button data-sl="60" class="grow">1 H</button><button data-sl="90" class="grow">1&frac12; H</button></div>
+    <p class="dim small" id="sleepMsg">The music pauses by itself when the time is up.</p>
+    <h2>THE BOARD'S BUTTONS</h2>
+    <div class="card small">
+      <div class="kv" style="font-size:19px">
+        <span>CLICK L / R</span><span>VOLUME &minus; / +</span>
+        <span>DOUBLE L / R</span><span>BACK / NEXT SONG</span>
+        <span>HOLD RIGHT</span><span>PLAY / PAUSE</span>
+        <span>HOLD LEFT</span><span>MENU</span>
+        <span>IN THE MENU</span><span>L / R MOVE &middot; HOLD R CHOOSE &middot; HOLD L BACK</span>
+      </div>
+      <p class="dim" style="margin:8px 0 4px">LEFT and RIGHT are the BOOT and KEY buttons; the middle one (PWR) only switches the board on
+        and off, the board can't read it. Turned upside down, they swap by themselves. <span id="btnNow"></span></p>
+      <div class="row"><button id="bSwap" class="wide">LEFT AND RIGHT ARE THE WRONG WAY ROUND: SWAP</button></div>
+    </div>
   </section>
 
   <!-- ======================== SONGS ======================== -->
   <section id="vSongs" hidden>
-    <div class="bar2"><input type="search" id="sFind" placeholder="SEARCH SONGS AND FOLDERS" autocomplete="off" spellcheck="false"><button class="pri" id="sUp">+ ADD</button></div>
+    <div class="bar2"><input type="search" id="sFind" placeholder="SEARCH SONGS AND FOLDERS" autocomplete="off" spellcheck="false"></div>
     <div class="dim small" id="sCard"></div>
-    <div id="sQueue"></div>
     <div id="sList"></div>
     <div class="row"><button id="sMore" class="wide" hidden>SHOW MORE</button></div>
     <div class="row"><button id="sRescan" class="wide">READ THE CARD AGAIN</button></div>
-    <p class="dim small">Tap a song to play it, &#8943; for more (wake up with it, rename, delete). + ADD sends MP3s from this phone
-      or computer to error.blue first (as fast as your connection goes: you may close the page then), and the board fetches
-      them from there into its MUSIC folder by itself, also later when it was off. A song with the same name is replaced.</p>
-    <input type="file" id="sFile" accept=".mp3,audio/mpeg" multiple hidden>
+    <p class="dim small">Tap a song to play it, &#8943; for more (wake up with it, rename, delete). To add songs, copy MP3s onto the
+      card with a computer and put it back in the board (then READ THE CARD AGAIN).</p>
   </section>
 
   <!-- ======================== ALARMS ======================== -->
@@ -187,7 +197,7 @@
     <div id="aList"></div>
     <button class="pri wide" id="aAdd">+ NEW ALARM</button>
     <p class="dim small">The board keeps its alarms itself, also when this page is closed, and wakes you with the song you choose,
-      getting louder over the time you set. On the board: <b>BOOT</b> = snooze, <b>KEY</b> = stop. It stops by itself after 10
+      getting louder over the time you set. On the board: <b>LEFT</b> = snooze, <b>RIGHT</b> = stop. It stops by itself after 10
       minutes. It takes the time from the internet when it is on WiFi.</p>
   </section>
 
@@ -295,7 +305,7 @@ function linkConnect(code) {
   u.search = '?role=page&code=' + link.code;
   const ws = link.ws = new WebSocket(u);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { link.retry = 1000; showConn(); upWaiting(); };
+  ws.onopen = () => { link.retry = 1000; showConn(); };
   ws.onmessage = (ev) => {
     if (typeof ev.data !== 'string' || ev.data === 'pong') return;
     let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
@@ -303,17 +313,14 @@ function linkConnect(code) {
       const was = link.dev.on;
       link.dev = m; showConn();
       if (m.on && !was) refreshAll();
-      if (!m.on && was) upStopAll('THE BOARD WENT OFFLINE');
     } else if (m.t === 'out') { const f = link.q.get(m.r); if (f) { link.q.delete(m.r); f(m); } }
     else if (m.t === 'ev') boardNews(m.text || '');
-    else if (m.t === 'up') upIn(m);
   };
   ws.onclose = () => {
     if (link.ws !== ws) return;
     link.ws = null; link.dev = { on: false };
     for (const f of link.q.values()) f({ e: 'connection lost' });
     link.q.clear();
-    upStopAll('CONNECTION LOST');
     showConn();
     link.timer = setTimeout(() => linkConnect(link.code), link.retry);
     link.retry = Math.min(15000, link.retry * 1.6);
@@ -515,6 +522,12 @@ const VIEWS = [
   ['TAPE', '<rect x="1" y="3" width="32" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
   ['DECK', '<rect x="1" y="1" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="5" width="14" height="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 6h8M22 10h8M5 20h4M12 20h4M19 20h4M26 20h4" stroke="currentColor" stroke-width="2"/>'],
   ['RECORD', '<circle cx="17" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="13" r="3" fill="currentColor"/>'],
+  ['VU', '<rect x="1" y="3" width="15" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="18" y="3" width="15" height="20" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 20 12 9M25.5 20 28 10" stroke="currentColor" stroke-width="2"/>'],
+  ['LEDS', '<g fill="currentColor"><rect x="2" y="15" width="4" height="9"/><rect x="8" y="7" width="4" height="17"/><rect x="14" y="11" width="4" height="13"/><rect x="20" y="3" width="4" height="21"/><rect x="26" y="13" width="4" height="11"/></g>'],
+  ['SCOPE', '<rect x="1" y="1" width="32" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 13c3-8 5-8 7 0s4 8 7 0 4-8 7 0 3 6 5 0" fill="none" stroke="currentColor" stroke-width="2"/>'],
+  ['REELS', '<circle cx="9" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="25" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 22h26" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2" fill="currentColor"/><circle cx="25" cy="10" r="2" fill="currentColor"/>'],
+  ['SPEAKER', '<rect x="5" y="1" width="24" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="6" r="2" fill="currentColor"/>'],
+  ['SPECTRO', '<rect x="1" y="1" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="5" y="15" width="3" height="6"/><rect x="9" y="11" width="3" height="4"/><rect x="13" y="16" width="3" height="5"/><rect x="17" y="6" width="3" height="5"/><rect x="21" y="13" width="3" height="4"/><rect x="25" y="8" width="3" height="5"/></g>'],
 ];
 $('views').innerHTML = VIEWS.map(([n, svg], i) => `<button data-view="${i + 1}" data-needs><svg viewBox="0 0 34 26">${svg}</svg>${n}</button>`).join('');
 $('views').onclick = async (e) => {
@@ -546,6 +559,15 @@ function drawNow() {
   const view = n ? n.view : +(S.info.view || 0);
   for (const b of $('views').children) b.classList.toggle('on', +b.dataset.view === view);
   $('bDos').classList.toggle('on', S.info.paper === '0'); $('bPaper').classList.toggle('on', S.info.paper === '1');
+  $('bRot0').classList.toggle('on', S.info.rot === '0'); $('bRot1').classList.toggle('on', S.info.rot === '1');
+  const sl = +(S.info.sleep || 0);
+  for (const b of $('sleepRow').children) b.classList.toggle('on', +b.dataset.sl === 0 ? sl === 0 && S.info.sleep != null : false);
+  $('sleepMsg').textContent = sl ? 'THE MUSIC PAUSES IN ' + sl + ' MIN.' : 'The music pauses by itself when the time is up.';
+  if (S.info.rot != null) {
+    const bootLeft = (S.info.rot === '1') === (S.info.swap === '1');
+    $('btnNow').textContent = 'NOW: LEFT = ' + (bootLeft ? 'BOOT' : 'KEY') + ', RIGHT = ' + (bootLeft ? 'KEY' : 'BOOT') + '.';
+  }
+  for (const b of $('views').children) b.disabled = +b.dataset.view > +(S.info.views || 11);
   for (const r of $('sList').querySelectorAll('.srow')) r.classList.toggle('cur', !!n && +r.dataset.n === n.n);
   // the next alarm, under the player
   const nx = nextAlarm();
@@ -578,6 +600,17 @@ $('bShuf').onclick = async () => { const on = S.info.shuffle !== '1'; if (await 
 $('bRep').onclick = async () => { const rp = (+(S.info.repeat || 0) + 1) % 3; if (await act('REPEAT ' + ['ALL', 'ONE', 'OFF'][rp])) { S.info.repeat = String(rp); drawNow(); toast(['REPEAT ALL: THE LIST OVER AND OVER', 'REPEAT ONE: THIS SONG OVER AND OVER', 'REPEAT OFF: IT STOPS AFTER THE LAST SONG'][rp]); } };
 $('bDos').onclick = async () => { if (await act('PAPER 0')) { S.info.paper = '0'; drawNow(); } };
 $('bPaper').onclick = async () => { if (await act('PAPER 1')) { S.info.paper = '1'; drawNow(); } };
+$('bRot0').onclick = async () => { if (await act('ROT 0', /^(OK|ERR) ROT/)) { S.info.rot = '0'; drawNow(); } };
+$('bRot1').onclick = async () => { if (await act('ROT 1', /^(OK|ERR) ROT/)) { S.info.rot = '1'; drawNow(); } };
+$('bSwap').onclick = async () => {
+  const v = S.info.swap === '1' ? '0' : '1';
+  if (await act('SWAP ' + v, /^(OK|ERR) SWAP/)) { S.info.swap = v; drawNow(); toast('LEFT AND RIGHT SWAPPED'); }
+};
+$('sleepRow').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = +b.dataset.sl;
+  if (await act('SLEEP ' + m, /^(OK|ERR) SLEEP/)) { S.info.sleep = String(m); drawNow(); toast(m ? 'SLEEP IN ' + m + ' MIN' : 'SLEEP TIMER OFF'); }
+};
 $('nAlarm').onclick = () => showView('vAlarms');
 
 // =====================================================================
@@ -647,77 +680,6 @@ function songSheet(s) {
     }
   };
 }
-// adding songs: first to error.blue (as fast as this phone's connection goes; then this page may close), and the board
-// fetches them from there itself, in one go (MP3.EXE 1.8; it also fetches what waits when it comes online later)
-const up = { list: [], busy: false };
-function upName(name) {
-  let b = String(name).replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-  b = b.replace(/[^A-Za-z0-9 \-_.()&',!]/g, '_').replace(/_+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
-  return (b || 'SONG ' + (Date.now() % 100000)) + '.mp3';
-}
-$('sUp').onclick = () => {
-  if (!link.code) { toast('LINK THE BOARD FIRST (BOARD TAB): SONGS GO TO IT THROUGH ERROR.BLUE'); return; }
-  $('sFile').click();
-};
-$('sFile').onchange = () => {
-  for (const f of $('sFile').files) {
-    if (!/\.mp3$/i.test(f.name) && !/mpeg|mp3/.test(f.type)) { toast('NOT AN MP3: ' + f.name); continue; }
-    if (!f.size || f.size > 300 * 1048576) { toast((f.size ? 'TOO BIG: ' : 'EMPTY: ') + f.name); continue; }
-    up.list.push({ f, name: upName(f.name), size: f.size, st: 'WAITING', pc: 0 });
-  }
-  $('sFile').value = '';
-  upDraw(); upNext();
-};
-function upNext() {
-  if (up.busy) return;
-  const u = up.list.find((x) => x.st === 'WAITING');
-  if (!u) { upDraw(); return; }
-  up.busy = true; u.st = 'TO ERROR.BLUE'; u.pc = 0; u.t0 = performance.now();
-  const x = new XMLHttpRequest();
-  x.open('POST', '/api/rlcd/link/file?code=' + encodeURIComponent(link.code) + '&name=' + encodeURIComponent(u.name));
-  x.upload.onprogress = (e) => { if (e.lengthComputable) { u.pc = e.loaded / e.total; upDraw(); } };
-  x.onload = () => {
-    up.busy = false;
-    let j = {};
-    try { j = JSON.parse(x.responseText); } catch (_) {}
-    if (x.status === 200 && j.id) { u.id = j.id; u.st = 'WAITING FOR THE BOARD'; u.pc = 0; u.secs = (performance.now() - u.t0) / 1000; }
-    else u.st = 'FAILED: ' + String(j.error || 'ERROR.BLUE SAID ' + x.status).toUpperCase();
-    upDraw(); upNext();
-  };
-  x.onerror = () => { up.busy = false; u.st = 'FAILED: NO CONNECTION'; upDraw(); upNext(); };
-  x.send(u.f);
-}
-// how far the board is with a song (through error.blue); also the direct uploads of older pages
-function upIn(m) {
-  let u = up.list.find((x) => x.id === m.u);
-  if (!u) return;
-  if (m.s === 'here') return;
-  if (m.e) u.st = 'FAILED: ' + m.e;
-  else if (m.d) { u.st = 'ON THE CARD'; u.pc = 1; }
-  else { u.st = 'TO THE BOARD'; u.pc = u.size ? m.o / u.size : 0; }
-  upDraw();
-}
-function upStopAll() { upDraw(); }                // (songs on error.blue wait there: the board fetches them when it is back)
-// songs that already wait on error.blue (sent earlier, the board was off)
-async function upWaiting() {
-  if (!link.code) return;
-  try {
-    const r = await fetch('/api/rlcd/link/files?code=' + encodeURIComponent(link.code), { cache: 'no-store' });
-    if (!r.ok) return;
-    for (const f of await r.json())
-      if (!up.list.some((u) => u.id === f.id)) up.list.push({ id: f.id, name: f.name, size: f.size, st: 'WAITING FOR THE BOARD', pc: 0 });
-    upDraw();
-  } catch (_) {}
-}
-function upDraw() {
-  while (up.list.length > 40 && up.list[0].st !== 'WAITING' && !/^TO /.test(up.list[0].st)) up.list.shift();
-  $('sQueue').innerHTML = up.list.map((u) => {
-    const pc = Math.round(100 * (u.pc || 0));
-    const st = /^TO /.test(u.st) ? u.st + ' ' + pc + '%' : u.st === 'WAITING FOR THE BOARD' && !connected() ? 'ON ERROR.BLUE: THE BOARD FETCHES IT WHEN IT IS ON' : u.st;
-    return `<div class="upq"><span class="nm ${/^FAILED/.test(u.st) ? 'err' : u.st === 'ON THE CARD' ? 'ok' : ''}">${esc(u.name)} · ${(u.size / 1048576).toFixed(1)} MB · ${esc(st)}</span><span class="pbar"><i style="width:${u.st === 'ON THE CARD' ? 100 : pc}%"></i></span></div>`;
-  }).join('');
-}
-
 // =====================================================================
 // ALARMS: ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path (see esp32/RlcdMp3/alarms.h)
 // =====================================================================

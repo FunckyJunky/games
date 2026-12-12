@@ -75,9 +75,9 @@ void begin(uint32_t spiHz) {
   cmd(0x29);                             // display on
 }
 
-void show(bool paper) {
+void show(bool paper, bool rot180) {
   if (!out) return;
-  gfx::pack(out, paper);
+  gfx::pack(out, paper, rot180);
   cd(0x2A, {0x12, 0x2A});
   cd(0x2B, {0x00, 0xC7});
   cmdData(0x2C, out, gfx::PACKED);
