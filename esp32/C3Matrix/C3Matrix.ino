@@ -1,4 +1,4 @@
-// MATRIX 1.1: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
+// MATRIX 1.2: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -17,7 +17,8 @@
 //    through error.blue: /hi /s /f, DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire
 //    /napps /nmute, ALARM /as /aset /acmd /aapps /awake, WiFi /ws /wscan /wset /wdel /rset (the last ones USB only).
 //  - BOOT: click = stop the alarm / the notification, else the next look; double-click = night light; triple-click =
-//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off.
+//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off;
+//    hold 6 s = the WiFi setup network (portal.h: set the WiFi from the phone, no cable).
 //  - The OLED: what shows, the notification as text, the song, the fire's time left, the clock, the links.
 // Libraries: FastLED, U8g2, NimBLE-Arduino 2.x, ArduinoJson 7. Partition scheme: Minimal SPIFFS (as the installer).
 #include <Arduino.h>
@@ -65,6 +66,7 @@ void lookUpdate(uint32_t now) {
 #include "notify.h"
 #include "alarm.h"
 #include "net.h"
+#include "portal.h"
 
 // a new look picked: the fire lights when it becomes what shows (unless notifications light it)
 void lookPicked() {
@@ -217,14 +219,17 @@ void frame(uint32_t now) {
 
 // ---------------------------------------------------------------- BOOT
 // click = stop the alarm / the notification, else the next look; double = night light; triple = the last notification
-// again; four = turn 90 degrees; hold 2 s = standby
+// again; four = turn 90 degrees; hold 2 s = standby (on letting go); hold 6 s = the WiFi setup network
+uint32_t holdNoteUntil = 0;
 void button(uint32_t now) {
   static bool was = false, held = false;
   static uint32_t downAt = 0, upAt = 0;
   static uint8_t clicks = 0;
   bool down = digitalRead(BTN) == LOW;
   if (down && !was) { downAt = now; held = false; }
-  if (down && !held && now - downAt > 2000) { held = true; clicks = 0; standby = !standby; stbyNoteUntil = now + 2000; }
+  if (down && !held && now - downAt > 2000) holdNoteUntil = now + 300;            // the OLED: let go = standby, keep = WiFi
+  if (down && !held && now - downAt > 6000) { held = true; clicks = 0; portalStart(30); }
+  if (!down && was && !held && now - downAt >= 2000) { clicks = 0; standby = !standby; stbyNoteUntil = now + 2000; }
   if (!down && was && !held && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
   was = down;
   if (clicks && !down && now - upAt > 350) {
@@ -283,6 +288,21 @@ void drawOled(uint32_t now) {
   else if ((int32_t)(rotNoteUntil - now) > 0) { snprintf(l, sizeof l, "TURN %d", dev.rot * 90); oledBig(l, 22); }
   else if ((int32_t)(lookNoteUntil - now) > 0) { oled.drawStr(0, 14, "LOOK:"); oledBig(LOOK_NAMES[dev.mode], 28); }
   else if ((int32_t)(stbyNoteUntil - now) > 0) oledBig(standby ? "STANDBY" : "ON", 24);
+  else if ((int32_t)(holdNoteUntil - now) > 0) { oled.drawStr(0, 15, "LET GO: STANDBY"); oled.drawStr(0, 24, "KEEP HOLDING:"); oled.drawStr(0, 31, "WIFI SETUP"); }
+  else if (portalOn() && !wifiOn()) {              // the WiFi setup: what to join on the phone
+    oled.drawStr(0, 14, "PHONE WIFI: JOIN");
+    oled.drawStr(0, 21, apName);
+    oledBig(apPass, 34);
+    oled.sendBuffer();
+    return;
+  } else if (portalOn() && wifiOn()) {
+    oled.drawStr(0, 14, "WIFI OK! FROM ANYWHERE:");
+    oled.drawStr(0, 21, "error.blue/c3/matrix");
+    oled.drawStr(0, 28, relayId);
+    oled.drawStr(0, 35, homeCode);
+    oled.sendBuffer();
+    return;
+  }
   else if (alarmActive()) {
     oledBig(aState == S_NIGHT ? "NIGHT" : aState == S_SUNRISE ? "SUNRISE" : "ALARM", 22);
     oledLines(aState == S_NIGHT ? "BOOT: OFF" : alarmLabel, 29, 1);
@@ -480,7 +500,7 @@ const Route ROUTES[] = {
   {"/ms", webMusicState}, {"/mc", webMusicCmd}, {"/mt", webMusicTempo}, {"/mset", webMusicSet},
   {"/ns", webNotify}, {"/nset", webNotifySet}, {"/ncmd", webNotifyCmd}, {"/fire", webFire}, {"/napps", webNotifyApps}, {"/nmute", webNotifyMute},
   {"/as", webAlarm}, {"/aset", webAlarmSet}, {"/acmd", webAlarmCmd}, {"/aapps", webAlarmApps}, {"/awake", webAlarmWake},
-  {"/ws", webWifi}, {"/wscan", webWifiScan}, {"/wset", webWifiSet}, {"/wdel", webWifiDel}, {"/rset", webRelaySet},
+  {"/ws", webWifi}, {"/wscan", webWifiScan}, {"/wset", webWifiSet}, {"/wdel", webWifiDel}, {"/rset", webRelaySet}, {"/wap", webWifiAp},
 };
 static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 static String urlDec(const char *s, size_t n) {
@@ -613,6 +633,7 @@ void loop() {
   if (callTestUntil && (int32_t)(now - callTestUntil) >= 0) { callTestUntil = 0; na::callEnd(); }
   playNext();
   netStep(now);
+  portalStep(now);
   if (nSaveAt && (int32_t)(now - nSaveAt) >= 0) nSaveNow();
   if (aSaveAt && (int32_t)(now - aSaveAt) >= 0) aSaveNow();
   if (saveDevAt && (int32_t)(now - saveDevAt) >= 0) devSaveNow();

@@ -26,6 +26,12 @@ uint8_t scanTries = 0;
 const char *scanErr = "";                           // why the last scan did not run (shown on the web app)
 uint32_t minHeap = 0xFFFFFFFF;
 extern float fps;
+// portal.h (further down): the setup network for the phone
+bool portalOn();
+void wifiEvents();
+const char *reasonText(uint8_t r);
+extern volatile uint8_t staReason;
+extern char apName[20], apPass[10];
 
 void netLoad() {
   Preferences p;
@@ -63,6 +69,7 @@ bool wifiInit() {
 }
 void wifiStart() {
   if (!wifiSsid[0] || !wifiInit()) return;
+  wifiEvents();
   WiFi.disconnect(false, false);
   WiFi.begin(wifiSsid, wifiPass);
   wifiBegunAt = millis();
@@ -71,7 +78,7 @@ void wifiStart() {
 void relayStart();
 void netStep(uint32_t now) {                       // loop(): the clock from the internet once on WiFi, the relay
   if (wifiOn() && !ntpStarted) { configTime(0, 0, "pool.ntp.org", "time.cloudflare.com"); ntpStarted = true; }
-  if (wifiOn() && !relayStarted) relayStart();      // its task (and stack) only once there is WiFi
+  if (wifiOn() && !relayStarted && !portalOn()) relayStart();   // its task (and stack) once on WiFi (setup closed)
   uint32_t h = ESP.getFreeHeap();
   if (h < minHeap) minHeap = h;
   static uint32_t retryAt = 0;                     // not connected for a long time: start again now and then
@@ -264,6 +271,8 @@ String wsJson() {
   o += ",\"rssi\":"; o += wifiOn() ? WiFi.RSSI() : 0;
   o += ",\"ip\":\""; o += wifiOn() ? WiFi.localIP().toString() : String(""); o += '"';
   o += ",\"saved\":"; o += wifiSsid[0] ? 1 : 0;
+  o += ",\"why\":\""; o += wifiOn() ? "" : reasonText(staReason); o += '"';
+  o += ",\"ap\":"; if (portalOn()) jstr(o, apName); else o += "null";
   o += ",\"net\":"; o += dev.net;
   o += ",\"up\":"; o += relayUp ? 1 : 0;
   o += ",\"id\":\""; o += relayId; o += '"';

@@ -126,7 +126,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
     </div>
     <div class="card" id="cNet">
       <h2 style="margin:0 0 6px;font-size:18px">From anywhere</h2>
-      <p style="margin:0 0 12px">Once MATRIX is on WiFi, the flash page shows a link and a QR code for this. Open it here, or type the board and its code.</p>
+      <p style="margin:0 0 12px">Once MATRIX is on WiFi, its setup page (or the flash page) shows a link for this. Open it here, or type the board and its code (the little screen shows them right after the WiFi setup).</p>
       <div class="two"><input class="field" id="netId" placeholder="Board (HF-3D…)" autocapitalize="characters" autocomplete="off"><input class="field" id="netCode" placeholder="Code" autocapitalize="characters" autocomplete="off"></div>
       <div class="btns" style="margin-top:10px"><button class="btn go" id="netBtn">Connect</button></div>
       <p class="hint" id="netMsg"></p>
@@ -701,8 +701,12 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   usbOnly.append(el('div', { class: 'btns' }, b('Find WiFi networks', scan, 'btn quiet')), nets, el('div', { class: 'two', style: 'margin:10px 0' }, ssid, pass),
     el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Connect', () => { if (ssid.value.trim()) get('/wset?' + qs({ s: ssid.value.trim(), p: pass.value }), 'w').then(() => { toast('Connecting to ' + ssid.value.trim()); pass.value = ''; }); }, 'btn go'),
       b('Forget the WiFi', () => { if (confirm('Forget the WiFi? MATRIX goes off error.blue until it is set again.')) get('/wdel', 'w'); }, 'btn warn')));
-  const remoteNote = el('p', { class: 'hint' }, 'The WiFi is set over USB, on error.blue/c3/flash.');
-  s5.append(wst, usbOnly, remoteNote);
+  const remoteNote = el('p', { class: 'hint' }, 'To change the WiFi: hold BOOT 6 seconds, then join the network the board\'s little screen shows. Or over USB, on error.blue/c3/flash.');
+  const apP = el('p', { class: 'hint' });
+  const phoneWay = el('div', {}, el('p', { class: 'hint', style: 'margin-top:14px' }, 'Or from your phone, no cable: the board opens its own network (also when you hold BOOT 6 seconds). Join it with the password on the little screen and a page opens to pick your WiFi.'),
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Open the setup network', () => get('/wap?on=1', 'w'), 'btn quiet')));
+  usbOnly.append(phoneWay);
+  s5.append(wst, apP, usbOnly, remoteNote);
   async function scan() {
     nets.textContent = ''; nets.append(el('p', { class: 'hint' }, 'Looking for networks (up to 20 seconds)…'));
     const fail = (why, j) => {
@@ -727,7 +731,9 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   }
   const WST = { 0: 'idle', 1: 'network not found', 3: 'connected', 4: 'wrong password or it refused', 5: 'connection lost', 6: 'not connected' };
   on('w', w => {
-    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (WST[w.st] || 'connecting') : 'Not set yet. Find your network, or type its name and password below.';
+    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (w.why || WST[w.st] || 'connecting') : 'Not set yet. Find your network, or type its name and password below.';
+    apP.textContent = w.ap ? 'The setup network ' + w.ap + ' is open: join it on your phone with the password on the board\'s little screen.' : '';
+    apP.hidden = !w.ap;
     if (document.activeElement !== ssid && w.ssid && !ssid.value) ssid.value = w.ssid;
   });
   P.append(s5);
