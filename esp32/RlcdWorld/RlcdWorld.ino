@@ -14,7 +14,9 @@
 // USB:     115200 baud, one command per line: HELLO, LIST, PLAY [n | /path], PAUSE, RESUME, TOGGLE, NEXT, PREV,
 //          SEEK <0-100>, VOL <0-100>, PAPER 0|1, ROT 0|1, SWAP 0|1, SHUFFLE 0|1, REPEAT ALL|ONE|OFF, H12 0|1,
 //          LABELS 0|1, SLEEP <minutes>, SCANALL 0|1, FORGET (deletes the kept scores), RESCAN, TZ <rule>, TIME <unix>,
-//          NOW, INFO.
+//          NOW, INFO; 1.1: UPLOAD <bytes> <crc32 hex> <name.mp3>: a song over USB onto the card (/MUSIC): the board says
+//          READY, then takes the file's bytes as they are, saying A <bytes so far> after every 4 KB (the page keeps at most
+//          8 KB on the way), and at the end OK UPLOAD </MUSIC/name.mp3> (the CRC-32 matched) or ERR UPLOAD <why>.
 // Time:    the board's PCF85063 clock chip (as CLOCK.EXE; SET TIME on error.blue/rlcd sets it).
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
@@ -32,7 +34,7 @@
 #include "scanner.h"
 #include "world.h"
 
-#define WORLD_VERSION "1.0"
+#define WORLD_VERSION "1.1"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -142,6 +144,116 @@ static void printWorld(Print& o) {
            worldSatellites(), (unsigned)worldPopulation(), scanner::scores(), scanner::scanningAll(), st[0] ? st : "-");
 }
 
+// ---------------------------------------------------------------- songs over USB (1.1)
+static uint32_t crcTab[256];
+static uint32_t crc32Update(uint32_t c, const uint8_t* d, size_t n) {
+  if (!crcTab[1])
+    for (uint32_t i = 0; i < 256; i++) {
+      uint32_t r = i;
+      for (int k = 0; k < 8; k++) r = (r >> 1) ^ (r & 1 ? 0xEDB88320u : 0);
+      crcTab[i] = r;
+    }
+  for (size_t i = 0; i < n; i++) c = crcTab[(c ^ d[i]) & 255] ^ (c >> 8);
+  return c;
+}
+static void uploadScreen(const char* name, uint32_t got, uint32_t total, float kbps) {
+  gfx::clear(false);
+  gfx::text(0, 0, "C:\\>COPY USB: A:\\MUSIC");
+  gfx::text(0, 2, "RECEIVING A SONG OVER USB");
+  char b[64];
+  snprintf(b, sizeof b, "%.48s", name);
+  gfx::text(0, 4, b);
+  snprintf(b, sizeof b, "%u OF %u KB   %.0f KB/S", (unsigned)(got >> 10), (unsigned)(total >> 10), kbps);
+  gfx::text(0, 6, b);
+  int w = (int)(48.0f * got / (total ? total : 1));
+  gfx::box(0, 8, 49, 10, false);
+  for (int c = 1; c <= w && c < 49; c++) gfx::cell(c, 9, 0xDB);
+  gfx::text(0, 12, "THE MUSIC KEEPS PLAYING. DON'T PULL THE CABLE.");
+  rlcd::show(paper, rot);
+}
+// UPLOAD <bytes> <crc32 hex> <name>
+static void usbUpload(String arg, Print& o) {
+  int s1 = arg.indexOf(' '), s2 = s1 < 0 ? -1 : arg.indexOf(' ', s1 + 1);
+  if (s2 < 0) { o.println("ERR UPLOAD bytes crc name"); return; }
+  uint32_t total = (uint32_t)strtoul(arg.substring(0, s1).c_str(), nullptr, 10);
+  uint32_t want = (uint32_t)strtoul(arg.substring(s1 + 1, s2).c_str(), nullptr, 16);
+  String name = arg.substring(s2 + 1);
+  name.trim();
+  // the name as the player keeps it (plain letters), for the answer and for taking it away again
+  char nm[100];
+  int k = 0;
+  for (unsigned i = 0; i < name.length() && k < 90; i++) {
+    char c = name[i];
+    if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || strchr(" -_.()&',!", c)) nm[k++] = c;
+  }
+  nm[k] = 0;
+  if (!total || total > 400u * 1024 * 1024) { o.println("ERR UPLOAD size"); return; }
+  if (k < 5 || strcasecmp(nm + k - 4, ".mp3")) { o.println("ERR UPLOAD NOT AN MP3 NAME"); return; }
+  if (player::count() < 0 || player::cardTotal() == 0) { o.println("ERR UPLOAD NO CARD"); return; }
+  if ((uint64_t)total + 65536 > player::cardFree()) { o.println("ERR UPLOAD CARD FULL"); return; }
+  static uint8_t piece[17 + 100 + 4096];
+  const int nl = k, hdr = 17 + nl;
+  const uint32_t id = millis() | 1;
+  memcpy(piece, "MP3U", 4);
+  piece[4] = id; piece[5] = id >> 8; piece[6] = id >> 16; piece[7] = id >> 24;
+  piece[12] = total; piece[13] = total >> 8; piece[14] = total >> 16; piece[15] = total >> 24;
+  piece[16] = (uint8_t)nl;
+  memcpy(piece + 17, nm, nl);
+  o.println("READY 4096");
+  Serial.flush();
+  uint32_t got = 0, crc = 0xFFFFFFFFu, last = millis(), drawn = 0, t0 = millis();
+  const char* err = nullptr;
+  char reply[120];
+  uploadScreen(nm, 0, total, 0);
+  while (got < total && !err) {
+    int need = (int)min<uint32_t>(4096, total - got), have = 0;
+    while (have < need) {
+      int av = Serial.available();
+      if (av > 0) {
+        have += (int)Serial.readBytes(piece + hdr + have, min(av, need - have));
+        last = millis();
+      } else if (millis() - last > 8000) { err = "TIMEOUT"; break; }
+      else vTaskDelay(1);
+    }
+    if (err) break;
+    crc = crc32Update(crc, piece + hdr, have);
+    piece[8] = got; piece[9] = got >> 8; piece[10] = got >> 16; piece[11] = got >> 24;
+    reply[0] = 0;
+    player::upload(piece, hdr + have, reply, sizeof reply);
+    const char* e = strstr(reply, "\"e\":\"");
+    if (e && e[5] != '"') {  // the player said what went wrong
+      static char why[40];
+      int q = 0;
+      for (const char* p = e + 5; *p && *p != '"' && q < 39; p++) why[q++] = *p;
+      why[q] = 0;
+      err = why;
+      break;
+    }
+    got += have;
+    o.printf("A %u\n", (unsigned)got);
+    if (millis() - drawn > 500) {
+      drawn = millis();
+      uploadScreen(nm, got, total, got / 1024.0f / fmaxf(0.001f, (millis() - t0) / 1000.0f));
+    }
+  }
+  char path[120];
+  snprintf(path, sizeof path, "/MUSIC/%s", nm);
+  if (!err && (crc ^ 0xFFFFFFFFu) != want) { player::remove(path); err = "CHECK FAILED (CRC)"; }
+  if (err) {
+    player::uploadCancel();
+    o.printf("ERR UPLOAD %s\n", err);
+    say("SONG NOT SAVED");
+    // whatever is still on its way is not a command: let it run out
+    uint32_t q = millis();
+    while (millis() - q < 1000) { if (Serial.available()) { Serial.read(); q = millis(); } else vTaskDelay(2); }
+    return;
+  }
+  o.printf("OK UPLOAD %s\n", path);
+  char b[40];
+  snprintf(b, sizeof b, "SONG SAVED (%u KB)", (unsigned)(total >> 10));
+  say(b);
+}
+
 static void handleLine(String s, Print& o = Serial) {
   s.trim();
   if (!s.length()) return;
@@ -237,6 +349,8 @@ static void handleLine(String s, Print& o = Serial) {
     scanner::forget();
     say("SCORES DELETED");
     o.println("OK FORGET");
+  } else if (c == "UPLOAD") {
+    usbUpload(arg, o);
   } else if (c == "WORLD") {
     printWorld(o);
   } else if (c == "RESCAN") {
@@ -265,9 +379,10 @@ static void handleLine(String s, Print& o = Serial) {
     player::Now n;
     player::now(n);
     o.printf("INFO v=%s paper=%d rot=%d swap=%d labels=%d sleep=%d vol=%d shuffle=%d repeat=%d h12=%d card=%s speaker=%s "
-             "rtc=%d time=%d heap=%u psram=%u\n",
+             "rtc=%d time=%d heap=%u psram=%u free=%u\n",
              WORLD_VERSION, paper, rot, swapBtn, labels, sleepLeft(), player::vol(), player::shuffle(), (int)player::repeat(), h12,
-             player::card(), player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
+             player::card(), player::speaker(), haveRtc, timeValid, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram(),
+             (unsigned)(player::cardFree() >> 20));
     o.printf("SONG %d/%d %s | %s | %s | %.0f/%.0f s | %d kbps %d Hz %d ch\n", n.index + 1, n.total, n.title, n.artist,
              n.album, n.elapsed, n.duration, n.kbps, n.rate, n.chans);
     printWorld(o);
@@ -463,6 +578,7 @@ static void bootScreen(const char* const* lines, int n) {
 }
 
 void setup() {
+  Serial.setRxBufferSize(16384);  // (1.1: songs over USB come in 4 KB pieces, two on the way)
   Serial.begin(115200);
   Serial.setTxTimeoutMs(0);
   pinMode(PIN_BOOT, INPUT_PULLUP);

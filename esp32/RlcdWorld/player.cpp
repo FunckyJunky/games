@@ -841,6 +841,17 @@ bool rename(const char* path, const char* newName, char* out, int cap) {
 static FILE* upF = nullptr;
 static uint32_t upId = 0, upAt = 0, upTotal = 0;
 static char upName[160] = "";
+void uploadCancel() {
+  if (upF) {
+    fclose(upF);
+    upF = nullptr;
+    char pp[200];
+    snprintf(pp, sizeof pp, "/sdcard%s.part", upName);
+    ::remove(pp);
+  }
+  upAt = 0;
+}
+
 bool upload(const uint8_t* d, size_t n, char* reply, size_t cap) {
   if (n < 17 || memcmp(d, "MP3U", 4)) return false;
   uint32_t id = d[4] | d[5] << 8 | d[6] << 16 | (uint32_t)d[7] << 24;

@@ -24,5 +24,10 @@ How it works:
 
 The screen is only the world (no text); the menu's INFO has the details.
 
+Songs over USB (1.1): error.blue/rlcd sends MP3s over the cable with `UPLOAD <bytes> <crc32> <name>`; the board says
+`READY`, takes the raw bytes (the page keeps at most 8 KB on the way, the board acknowledges every 4 KB with `A <bytes>`,
+its USB receive buffer is 16 KB), writes them to `/MUSIC` with the player's upload code (a `.part` file, renamed when it
+is all in) and answers `OK UPLOAD /MUSIC/name.mp3` if the CRC-32 matches, else deletes it (`ERR UPLOAD ...`).
+
 Buttons, menu and USB commands: see the top of `RlcdWorld.ino`. `sim/build.sh` makes a test song, scans it, checks the
 score file reads back the same, and draws the world (`sim/out/preview.gif`).
