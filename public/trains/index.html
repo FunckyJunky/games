@@ -36,8 +36,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;b
 <style>
 #map{position:fixed;inset:0;background:#010603;z-index:1}
 .leaflet-container{background:#010603;font:inherit}
-.leaflet-tile-pane .carto{filter:brightness(1.8) contrast(1.15)}
-.leaflet-tile-pane .esri{filter:brightness(1.3)}
+.leaflet-tile-pane .esri{filter:brightness(1.45) contrast(1.1)}
+.leaflet-tile-pane .names{filter:brightness(1.3)}
 .leaflet-tile-pane .osm{filter:invert(1) grayscale(1) brightness(.95) contrast(1.15)}
 .leaflet-tile-pane .rails{opacity:.7}
 #tint{position:absolute;inset:0;z-index:401;pointer-events:none;background:#39ff7a;mix-blend-mode:color}
@@ -197,23 +197,26 @@ function update(list) {
 // ---- the map ----
 // map servers, tried in turn: if one sends no tiles (4 errors, or nothing in 9 s) the next takes over; if none
 // works, a built-in map (the outlines below and the big stations) is drawn instead
+// (CARTO is not used: it now answers every tile with an "API KEY REQUIRED" picture, which loads like a real tile)
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
 const BASES = [
-  ["carto", "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' }],
-  ["esri", "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap" }],
+  ["esri", ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap" }, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
   ["osm", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }],
 ];
-let base = null, vec = false, baseTimer = 0;
+let base = null, names = null, vec = false, baseTimer = 0;
 function setBase(i) {
   if (base) { base.remove(); base.off(); base = null; }   // remove first: the attribution leaves on the layer's remove event
+  if (names) { names.remove(); names = null; }
   clearTimeout(baseTimer);
   if (i >= BASES.length) { vec = true; map.attributionControl.addAttribution("Natural Earth"); flash("NO MAP SERVER: BUILT-IN MAP"); return; }
   vec = false;
-  const [cls, url, o] = BASES[i];
+  const [cls, url, o, labels] = BASES[i];
   let ok = 0, bad = 0;
   base = L.tileLayer(url, { maxZoom: 19, ...o, className: "base " + cls, attribution: o.attribution + " · trains: NS" });
   base.on("tileload", () => { if (!ok++) clearTimeout(baseTimer); });
   base.on("tileerror", () => { if (!ok && ++bad === 4) setBase(i + 1); });
   base.addTo(map);
+  if (labels) names = L.tileLayer(labels, { maxZoom: 19, maxNativeZoom: 16, className: "names" }).addTo(map);
   baseTimer = setTimeout(() => { if (!ok) setBase(i + 1); }, 9000);
 }
 // Natural Earth outlines (Netherlands, Belgium, Germany), simplified, as [lat, lng]
