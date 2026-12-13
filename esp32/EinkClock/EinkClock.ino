@@ -1,41 +1,38 @@
-// EINK-CLOCK (CLOCK.EXE): a clock with 19 faces (all with the weather) for the Elecrow CrowPanel ESP32 2.13" E-Paper HMI (DIE01021S).
-// Flash it from Chrome at error.blue/eink. That page also sets the time from your computer over USB, gives the clock
-// your WiFi, and picks the face.
+// EINK-CLOCK (CLOCK.EXE): one clock face, ERROR-DOS style (the boot screen's PC font, white on black, the time big),
+// for the Elecrow CrowPanel ESP32 2.13" E-Paper HMI (DIE01021S). Flash it from Chrome at error.blue/eink. That page
+// also sets the time from your computer over USB and gives the clock your WiFi.
 //
-// Power:   on battery, once the time is set, the ESP32 is in deep sleep (WiFi, CPU, everything off) and wakes up only
-//          to change the screen once a minute, or when you press a button. On USB power it stays awake (so error.blue
-//          can talk to it), with WiFi off. The MENU button switches power save off and on (also in the menu: POWER SAVE,
-//          and SAVE 0/1 over USB); off keeps it awake on battery too. While power save is on a moon shows by the battery.
+// Power:   with POWER SAVE on (the standard), the ESP32 is in deep sleep (WiFi, CPU, everything off) and wakes up only
+//          to change the screen once a minute, or when a button is pressed. While the screen redraws it naps in light
+//          sleep instead of waiting awake. It sleeps on USB power too: the board can't reliably tell USB from battery,
+//          and a power bank on the USB-C is a battery as well. It stays awake for a minute after a restart and for 2
+//          minutes after each USB command (error.blue/eink restarts it with the RESET line when it doesn't answer).
+//          The MENU button switches power save off and on (a moon by the battery = on). Off: always awake.
+//          A restart from a voltage dip (brown-out) means the battery is empty: it shows BATTERY EMPTY and sleeps
+//          until a button is pressed, instead of trying WiFi and dipping again and again.
 // Battery: the board has no wire from the battery to the ESP32, so the level is an estimate: it counts charging time on
-//          USB and the time spent asleep and awake on battery, for the battery size set (BATTERY in the menu), and it
-//          drops to LOW when the 3.3 V supply starts to sag (an empty battery). Charging = USB power: the USB serial
-//          chip's line to the ESP32 (UART0 RX, GPIO 44) is only pulled high while USB powers it.
+//          USB and the time spent asleep and awake, for the battery size set (BATTERY in the menu), and it drops to LOW
+//          when the 3.3 V supply starts to sag (an empty battery).
 // Time:    set it from error.blue/eink (SET TIME), or give the clock your WiFi there and it fetches the time from the
-//          internet at start-up and every 3 hours (WiFi on for a few seconds). Or: press the dial > SET TIME.
-// Weather: in the same WiFi visit every 3 hours it fetches the weather from Open-Meteo (free, no key) for LOC / PLACE
-//          (default between Brück and Kloster Lehnin): now, the next 24 hours, today and the next days. Every face shows
-//          it. Kept in RTC memory and flash; an hour after a fetch "now" comes from the hourly forecast.
-// Date:    off by default (no face shows it); DATE in the menu or DATE 1 over USB puts it back on the faces that have room.
+//          internet (NTP) at start-up and every 3 hours, WiFi on for a few seconds. Or: press the dial > SET TIME.
 //          The sleep timer runs on the ESP32's own RC oscillator (this board has no 32 kHz crystal), which drifts: the
 //          clock learns how much from each time it's set again (WiFi or USB) and corrects every minute.
-// Buttons: dial up / down = previous / next face, press the dial = the menu, MENU = power save on / off,
-//          EXIT = a clean refresh, hold EXIT = paper / ink colours, hold BOOT = fetch the time now (WiFi, awake only).
+// Buttons: press the dial = the menu, MENU = power save on / off, EXIT = a clean refresh, hold EXIT = black / white,
+//          hold BOOT = fetch the time now (WiFi, awake only).
 //          In the menu: dial = move, press = change (dial up/down changes the value, press again = done), EXIT = back.
-// USB:     115200 baud, one command per line (see handleLine): HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE, STYLES, NEXT,
-//          PREV, AUTO, MODE, DARK, LANG, FLIP, CLEAN, CHIP, LOC, PLACE, WEATHER, DATE, BAT, SAVE, REFRESH, SHOT, INFO.
+// USB:     115200 baud, one command per line (see handleLine): HELLO, TIME, TZ, WIFI, SYNC, SCAN, MODE, DARK, FLIP, CLEAN,
+//          CHIP, BAT, SAVE, REFRESH, SHOT, INFO.
 //
 // Board (arduino-esp32 3.x): ESP32S3 Dev Module, USB CDC On Boot: Disabled (the USB-C is a CH340 serial chip),
 //        Flash Size: 8MB, Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS), PSRAM: disabled.
 #include <Arduino.h>
-#include <ArduinoJson.h>
-#include <HTTPClient.h>
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <Preferences.h>
 #include <driver/gpio.h>
 #include <esp_rtc_time.h>
 #include <esp_sleep.h>
 #include <esp_sntp.h>
+#include <esp_system.h>
 #include <esp_timer.h>
 #include <math.h>
 #include <sys/time.h>
@@ -44,39 +41,32 @@
 #include "faces.h"
 #include "gfx.h"
 
-#define CLOCK_VERSION "1.4"
+#define CLOCK_VERSION "1.5"
 
 static const int PIN_BOOT = 0, PIN_EXIT = 1, PIN_MENU = 2, PIN_DOWN = 4, PIN_OK = 5, PIN_UP = 6;
-static const int PIN_LED = 19;        // the red LED (off)
-static const int PIN_USB_SENSE = 44;  // UART0 RX: high only while USB powers the CH340
+static const int PIN_LED = 19;        // the red LED (off, also held off through deep sleep)
+static const int PIN_USB_SENSE = 44;  // UART0 RX: high while USB powers the CH340 (and maybe not only then)
 // buttons that wake it from deep sleep (they have 4.7k pull-ups on the board). Not BOOT: GPIO 0 low at a wake-up
 // could start the download mode.
 static const uint64_t WAKE_MASK = (1ULL << PIN_EXIT) | (1ULL << PIN_MENU) | (1ULL << PIN_DOWN) | (1ULL << PIN_OK) | (1ULL << PIN_UP);
 
 static const char* DEFAULT_TZ = "CET-1CEST,M3.5.0,M10.5.0/3";
-// WiFi once every 3 hours: the time (NTP) and the weather (Open-Meteo), then WiFi off again
-static const uint64_t SYNC_EVERY_SAVE_US = 3ULL * 3600 * 1000000, SYNC_EVERY_AWAKE_US = 3ULL * 3600 * 1000000;
-static const char* DEFAULT_PLACE = "BRÜCK/LEHNIN";
-static const float DEFAULT_LAT = 52.26f, DEFAULT_LON = 12.76f;  // between Brück and Kloster Lehnin
+static const uint64_t SYNC_EVERY_US = 3ULL * 3600 * 1000000;  // WiFi time every 3 hours
 static const uint64_t SYNC_RETRY_US = 3600ULL * 1000000;
-static const int AUTO_MINS[] = {0, 1, 5, 15, 60, 1440};
-static const char* const AUTO_NAMES[] = {"OFF", "EVERY MINUTE", "5 MIN", "15 MIN", "1 HOUR", "1 DAY"};
+static const uint32_t SERIAL_AWAKE_MS = 120000;  // awake this long after a USB command
 static const int CLEAN_MINS[] = {10, 30, 60};
-static const char* const LANG_CODES[] = {"EN", "NL", "DE"};
-static const char* const LANG_NAMES[] = {"ENGLISH", "NEDERLANDS", "DEUTSCH"};
 static const int BAT_SIZES[] = {300, 500, 1000, 1500, 2000, 3000};
-// the battery estimate's model (mA): asleep (ESP32 + the level shifters' leak + the 3.3 V converter), awake,
-// with WiFi on, and what the charger (TP4054 type, 3k: about 330 mA) puts in
-static const float I_SLEEP = 0.6f, I_AWAKE = 28.0f, I_WIFI = 100.0f, I_CHARGE = 300.0f;
+// the battery estimate's model (mA): asleep (ESP32 + the level shifters' leak + the 3.3 V converter), awake, napping
+// while the screen redraws (the screen's own current), with WiFi on, and what the charger (about 330 mA) puts in
+static const float I_SLEEP = 0.6f, I_AWAKE = 25.0f, I_NAP = 6.0f, I_WIFI = 100.0f, I_CHARGE = 300.0f;
 
 // ---------------------------------------------------------------- kept through deep sleep
 
-static const uint32_t RTC_MAGIC = 0xC10C0011;
+static const uint32_t RTC_MAGIC = 0xC10C0015;
 struct RtcState {
   uint32_t magic;
   bool timeValid;
-  char timeSrc[32];
-  int8_t style;
+  char timeSrc[24];
   int16_t lastMinDrawn, minsSinceFull;
   char note[24];
   int16_t noteMin;          // -2: show from the next drawing on, else the minute it shows in
@@ -87,46 +77,28 @@ struct RtcState {
   uint64_t batRtc, batSaveRtc, railRtc;
   bool railLow;
   uint32_t wakes;
-  uint64_t lastWxRtc;       // when the weather last came in
 };
 RTC_DATA_ATTR static RtcState R;
-
-// the weather, as Open-Meteo sent it (also saved in flash, so a restart still has it)
-static const uint32_t WX_MAGIC = 0x57580002;
-struct WxStore {
-  uint32_t magic;
-  uint32_t fetched;         // unix seconds
-  int16_t t10, feels10;
-  uint8_t hum, code, isDay, wind, gust;
-  uint16_t windDir;
-  uint8_t nD;
-  uint32_t dStart;          // unix time of day 0 (local midnight)
-  uint8_t dCode[4], dPop[4];
-  int16_t dMax10[4], dMin10[4], dRain10[4];
-  uint8_t nH;
-  uint32_t hStart;          // unix time of hour 0
-  int16_t hT10[25];
-  uint8_t hPop[25], hCode[25], hDay[25];
-};
-RTC_DATA_ATTR static WxStore WXS;
 
 // ---------------------------------------------------------------- settings (flash)
 
 static Preferences prefs;
-static String tzStr, ssid, pass, placeName;
-static int style = S_BIG, autoIdx = 0, lang = LANG_EN, cleanIdx = 1, chipPref = epd::AUTO, batIdx = 2;
-static bool h12 = false, dark = false, flip = false, powerSave = true, showDate = false;
-static float lat = DEFAULT_LAT, lon = DEFAULT_LON, driftPpm = 0, railCal = 0;
+static String tzStr, ssid, pass;
+static int cleanIdx = 1, chipPref = epd::AUTO, batIdx = 2;
+static bool h12 = false, paper = false, flip = false, powerSave = true;
+static float driftPpm = 0, railCal = 0;
 
 // what's on the screen
 enum Screen { SCR_CLOCK, SCR_MENU, SCR_INFO };
 static Screen screen = SCR_CLOCK;
 static bool needDraw = true, needFull = false, usb = false;
-static uint32_t lastInput = 0, awakeUntil = 0, lastUsbCheck = 0, lastBatTick = 0;
+static uint32_t lastInput = 0, awakeUntil = 0, serialUntil = 0, lastUsbCheck = 0, lastBatTick = 0;
 static int wakeClickPin = -1;
 
 static uint64_t rtcUs() { return esp_rtc_get_time_us(); }
 static int batCap() { return BAT_SIZES[batIdx]; }
+static bool serialActive() { return (int32_t)(millis() - serialUntil) < 0; }
+static bool awakeWindow() { return (int32_t)(millis() - awakeUntil) < 0; }
 
 static int64_t nowUs() {
   struct timeval tv;
@@ -176,24 +148,21 @@ static void learnDrift(int64_t trueUs, int64_t ourUs) {
 }
 
 static void saveSettings() {
-  prefs.putInt("face", style);
-  prefs.putInt("auto", autoIdx);
   prefs.putBool("h12", h12);
-  prefs.putBool("dark", dark);
-  prefs.putInt("lang", lang);
+  prefs.putBool("paper", paper);
   prefs.putBool("flip", flip);
   prefs.putInt("clean", cleanIdx);
   prefs.putInt("chip", chipPref);
   prefs.putInt("bat", batIdx);
   prefs.putBool("save", powerSave);
-  prefs.putBool("date", showDate);
 }
 
 // ---------------------------------------------------------------- USB power and the battery estimate
 
 static bool usbPowered() {
-  // UART0 RX reads high while the CH340 is powered from USB (its line idles high); without USB the level shifter
-  // pulls it low. Data on the line makes short lows: any high sample = USB.
+  // UART0 RX reads high while the CH340 is powered from USB (its line idles high). Data on the line makes short
+  // lows: any high sample = USB. (Without USB the level shifter may leave it half-way: so nothing important hangs on
+  // this, only the battery estimate and what the screen says.)
   for (int i = 0; i < 20; i++) {
     if (gpio_get_level((gpio_num_t)PIN_USB_SENSE)) return true;  // (the UART owns the pin: read the pad directly)
     delayMicroseconds(100);
@@ -224,7 +193,7 @@ static int railMv() {
   delayMicroseconds(300);
   uint32_t s = 0;
   for (int i = 0; i < 8; i++) s += analogReadMilliVolts(PIN_EXIT);
-  pinMode(PIN_EXIT, INPUT);
+  pinMode(PIN_EXIT, INPUT);  // the pull-down off again (it would cost 66 uA asleep)
   return (int)(s / 8);
 }
 
@@ -254,86 +223,23 @@ static int batLevel() {
   return f > 0.66f ? 2 : f > 0.25f ? 1 : 0;
 }
 static bool batCharging() { return usb && R.batMah < batCap() * 0.98f; }
-
-// ---------------------------------------------------------------- time maths
-
-static int64_t daysFromCivil(int y, unsigned m, unsigned d) {
-  y -= m <= 2;
-  const int era = (y >= 0 ? y : y - 399) / 400;
-  const unsigned yoe = (unsigned)(y - era * 400);
-  const unsigned doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
-  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-  return (int64_t)era * 146097 + (int64_t)doe - 719468;
-}
-
-static int64_t asUtc(const struct tm& t) {
-  return daysFromCivil(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday) * 86400 + t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
-}
-
-// the stored weather, seen from now: the coming hours from the current one, the days from today
-static void fillWeather(WeatherView& w, time_t now) {
-  w = WeatherView();
-  static char place[32];
-  snprintf(place, sizeof place, "%s", placeName.c_str());
-  w.place = place;
-  if (WXS.magic != WX_MAGIC || !WXS.fetched || !R.timeValid) return;
-  const long age = (long)now - (long)WXS.fetched;
-  if (age > 36L * 3600 || age < -3600) return;  // too old to show
-  w.valid = true;
-  w.ageMin = age > 0 ? (int)(age / 60) : 0;
-  time_t f = WXS.fetched;
-  struct tm ft;
-  localtime_r(&f, &ft);
-  w.updHour = ft.tm_hour; w.updMin = ft.tm_min;
-  w.temp10 = WXS.t10; w.feels10 = WXS.feels10; w.humidity = WXS.hum; w.code = WXS.code; w.isDay = WXS.isDay;
-  w.wind = WXS.wind; w.gust = WXS.gust; w.windDir = WXS.windDir;
-  // the coming hours, from the current one
-  int k = (int)(((long)now - (long)WXS.hStart) / 3600);
-  if (k < 0) k = 0;
-  for (int i = k; i < WXS.nH && w.nHours < 24; i++) {
-    const time_t ht = (time_t)WXS.hStart + (time_t)i * 3600;
-    struct tm hl;
-    localtime_r(&ht, &hl);
-    w.hHour[w.nHours] = hl.tm_hour;
-    w.hTemp10[w.nHours] = WXS.hT10[i]; w.hPop[w.nHours] = WXS.hPop[i]; w.hCode[w.nHours] = WXS.hCode[i];
-    w.hDay[w.nHours] = WXS.hDay[i];
-    w.nHours++;
-  }
-  // an hour or more after the fetch, "now" is better taken from the hourly forecast
-  if (age > 3600 && w.nHours > 0) { w.temp10 = w.hTemp10[0]; w.code = w.hCode[0]; w.isDay = w.hDay[0]; }
-  // the days from today (the forecast may have been fetched yesterday evening)
-  int shift = (int)(((long)now - (long)WXS.dStart) / 86400);
-  if (shift < 0) shift = 0;
-  for (int d = 0; d < 3; d++) {
-    const int j = d + shift < WXS.nD ? d + shift : WXS.nD - 1;
-    if (j < 0) break;
-    w.day[d] = {WXS.dCode[j], WXS.dMax10[j], WXS.dMin10[j], WXS.dPop[j], WXS.dRain10[j]};
-  }
-}
+static const char* levelName(int l) { return l >= 2 ? "FULL" : l == 1 ? "MEDIUM" : "LOW"; }
 
 static void buildView(ClockView& v, time_t now) {
   struct tm lt;
   localtime_r(&now, &lt);
   v.valid = R.timeValid;
-  v.year = lt.tm_year + 1900; v.mon = lt.tm_mon + 1; v.mday = lt.tm_mday; v.wday = lt.tm_wday; v.yday = lt.tm_yday;
-  v.hour = lt.tm_hour; v.min = lt.tm_min; v.sec = lt.tm_sec;
+  v.hour = lt.tm_hour;
+  v.min = lt.tm_min;
   v.h12 = h12;
-  v.lang = lang;
-  v.utc = (long long)now;
-  v.utcOffMin = (int)((asUtc(lt) - (int64_t)now) / 60);
-  static char zone[12];
-  strftime(zone, sizeof zone, "%Z", &lt);
-  v.zone = zone;
   if (R.noteMin == -2) R.noteMin = lt.tm_min;
   v.note = (R.noteMin == lt.tm_min) ? R.note : "";
-  static char w[40];
-  snprintf(w, sizeof w, "%s", ssid.c_str());
-  v.wifi = w;
+  v.timeSrc = R.timeSrc;
+  v.wifi = ssid.c_str();
   v.bat = batLevel();
+  v.usb = usb;
   v.charging = batCharging();
   v.saving = powerSave;
-  v.date = showDate;
-  fillWeather(v.wx, now);
 }
 
 // ---------------------------------------------------------------- WiFi time (optional)
@@ -350,85 +256,6 @@ static void stopWifi() {
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   syncing = false;
-  setCpuFrequencyMhz(80);
-}
-
-static int16_t t10Of(JsonVariantConst v) { return (int16_t)lroundf((v | 0.0f) * 10); }
-
-// the weather for lat/lon from Open-Meteo (free, no key): now, the next 25 hours, 4 days
-static bool fetchWeather() {
-  if (WiFi.status() != WL_CONNECTED) return false;
-  char url[640];
-  snprintf(url, sizeof url,
-           "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f"
-           "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,"
-           "wind_direction_10m,wind_gusts_10m"
-           "&hourly=temperature_2m,precipitation_probability,weather_code,is_day"
-           "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"
-           "&timezone=auto&timeformat=unixtime&forecast_days=4&forecast_hours=25",
-           lat, lon);
-  WiFiClientSecure tls;
-  tls.setInsecure();  // weather, not secrets: no certificate store needed
-  HTTPClient http;
-  http.setConnectTimeout(8000);
-  http.setTimeout(12000);
-  if (!http.begin(tls, url)) return false;
-  const int code = http.GET();
-  if (code != 200) {
-    Serial.printf("ERR WEATHER HTTP %d\n", code);
-    http.end();
-    return false;
-  }
-  String body = http.getString();
-  http.end();
-  JsonDocument doc;
-  if (deserializeJson(doc, body)) { Serial.println("ERR WEATHER JSON"); return false; }
-  JsonObjectConst cur = doc["current"];
-  if (cur.isNull()) { Serial.println("ERR WEATHER NO DATA"); return false; }
-  WxStore w = {};
-  w.magic = WX_MAGIC;
-  w.fetched = (uint32_t)time(nullptr);
-  w.t10 = t10Of(cur["temperature_2m"]);
-  w.feels10 = t10Of(cur["apparent_temperature"]);
-  w.hum = cur["relative_humidity_2m"] | 0;
-  w.code = cur["weather_code"] | 0;
-  w.isDay = cur["is_day"] | 1;
-  w.wind = (uint8_t)lroundf(cur["wind_speed_10m"] | 0.0f);
-  w.gust = (uint8_t)lroundf(cur["wind_gusts_10m"] | 0.0f);
-  w.windDir = cur["wind_direction_10m"] | 0;
-  JsonObjectConst hr = doc["hourly"];
-  JsonArrayConst ht = hr["time"];
-  const uint32_t now = w.fetched;
-  int start = 0;
-  if (R.timeValid)
-    for (int i = 0; i < (int)ht.size(); i++)
-      if ((uint32_t)(ht[i] | 0UL) + 3600 > now) { start = i; break; }
-  for (int i = start; i < (int)ht.size() && w.nH < 25; i++) {
-    if (w.nH == 0) w.hStart = ht[i] | 0UL;
-    w.hT10[w.nH] = t10Of(hr["temperature_2m"][i]);
-    w.hPop[w.nH] = hr["precipitation_probability"][i] | 0;
-    w.hCode[w.nH] = hr["weather_code"][i] | 0;
-    w.hDay[w.nH] = hr["is_day"][i] | 1;
-    w.nH++;
-  }
-  JsonObjectConst dl = doc["daily"];
-  JsonArrayConst dt = dl["time"];
-  for (int i = 0; i < (int)dt.size() && w.nD < 4; i++) {
-    if (w.nD == 0) w.dStart = dt[i] | 0UL;
-    w.dCode[w.nD] = dl["weather_code"][i] | 0;
-    w.dMax10[w.nD] = t10Of(dl["temperature_2m_max"][i]);
-    w.dMin10[w.nD] = t10Of(dl["temperature_2m_min"][i]);
-    w.dPop[w.nD] = dl["precipitation_probability_max"][i] | 0;
-    w.dRain10[w.nD] = t10Of(dl["precipitation_sum"][i]);
-    w.nD++;
-  }
-  if (!w.nH || !w.nD) { Serial.println("ERR WEATHER INCOMPLETE"); return false; }
-  WXS = w;
-  prefs.putBytes("wx", &WXS, sizeof WXS);
-  R.lastWxRtc = rtcUs();
-  Serial.printf("OK WEATHER %.1f C code %d, today %.1f..%.1f C rain %d%%, %d hours, %d days\n", w.t10 / 10.0f, w.code,
-                w.dMin10[0] / 10.0f, w.dMax10[0] / 10.0f, w.dPop[0], w.nH, w.nD);
-  return true;
 }
 
 static void startSync(bool loud) {
@@ -441,21 +268,18 @@ static void startSync(bool loud) {
   syncOurUs = nowUs();
   syncTimerUs = esp_timer_get_time();
   R.lastSyncTryRtc = rtcUs();
-  setCpuFrequencyMhz(160);  // the HTTPS handshake for the weather goes a lot quicker
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid.c_str(), pass.c_str());
   sntp_set_time_sync_notification_cb(onNtp);
   configTzTime(tzStr.c_str(), "pool.ntp.org", "time.google.com", "time.cloudflare.com");
   Serial.println("NTP START");
-  if (!R.timeValid) needDraw = true;
+  if (syncLoud) needDraw = true;  // TIME ... WIFI (the quiet 3-hourly ones don't cost an extra screen update)
 }
 
 static bool syncDue() {
   if (!ssid.length() || syncing) return false;
   const uint64_t r = rtcUs();
-  const uint64_t every = (powerSave && !usb) ? SYNC_EVERY_SAVE_US : SYNC_EVERY_AWAKE_US;
-  const bool wxStale = !R.lastWxRtc || r - R.lastWxRtc > every;
-  const bool stale = !R.lastSyncRtc || r - R.lastSyncRtc > every || !R.timeValid || wxStale;
+  const bool stale = !R.lastSyncRtc || r - R.lastSyncRtc > SYNC_EVERY_US || !R.timeValid;
   return stale && (!R.lastSyncTryRtc || r - R.lastSyncTryRtc > SYNC_RETRY_US);
 }
 
@@ -467,22 +291,20 @@ static void pollSync() {
   if (ntpGot) {
     const int64_t trueUs = nowUs();
     const int64_t ourUs = syncOurUs + (esp_timer_get_time() - syncTimerUs);
+    batCount(I_WIFI);
+    stopWifi();  // first: WiFi off as soon as it's done
     learnDrift(trueUs, ourUs);
     markSynced("NTP");
     R.lastSyncRtc = rtcUs();
     R.lastMinDrawn = -1;  // the minute may have changed
     if (syncLoud) { setNote("TIME OK (NTP)"); needFull = true; }
     Serial.printf("OK NTP (was %+.1f s off)\n", (trueUs - ourUs) / 1e6);
-    if (fetchWeather()) needDraw = true;
-    batCount(I_WIFI);
-    stopWifi();
-  } else if (millis() - syncStartMs > (usb ? 40000UL : 20000UL)) {
+  } else if (millis() - syncStartMs > 20000UL) {
     const bool conn = WiFi.status() == WL_CONNECTED;
-    Serial.println(conn ? "ERR NTP NO ANSWER" : "ERR NTP NO WIFI");
-    if (conn && R.timeValid && fetchWeather()) needDraw = true;
-    if (syncLoud) setNote(conn ? "NTP: NO ANSWER" : "WIFI: NOT FOUND");
     batCount(I_WIFI);
     stopWifi();
+    Serial.println(conn ? "ERR NTP NO ANSWER" : "ERR NTP NO WIFI");
+    if (syncLoud) setNote(conn ? "NTP: NO ANSWER" : "WIFI: NOT FOUND");
   }
 }
 
@@ -509,8 +331,7 @@ static void scanWifi() {
 
 // ---------------------------------------------------------------- menu
 
-enum { MI_STYLE, MI_AUTO, MI_HOURS, MI_SHOWDATE, MI_COLOURS, MI_LANG, MI_SCREEN, MI_CLEAN, MI_TIME, MI_DATE, MI_WIFI, MI_POWER, MI_BAT,
-       MI_CHIP, MI_INFO, MI_EXIT, MI_N };
+enum { MI_HOURS, MI_COLOURS, MI_SCREEN, MI_CLEAN, MI_TIME, MI_DATE, MI_WIFI, MI_POWER, MI_BAT, MI_CHIP, MI_INFO, MI_EXIT, MI_N };
 static int menuSel = 0, menuTop = 0;
 static bool editing = false;
 static int editPart = 0;        // SET TIME: 0 hours, 1 minutes; SET DATE: 0 day, 1 month, 2 year
@@ -523,23 +344,17 @@ static int daysIn(int y, int m) {
   return D[m - 1];
 }
 
-static const char* levelName(int l) { return l >= 2 ? "FULL" : l == 1 ? "MEDIUM" : "LOW"; }
-
 static void buildMenu(MenuView& m) {
   m.title = "SETUP";
   m.n = MI_N;
   m.sel = menuSel;
   m.top = menuTop;
   m.editing = editing;
-  static const char* const labels[MI_N] = {"FACE", "AUTO CHANGE", "HOURS", "DATE", "COLOURS", "LANGUAGE", "SCREEN", "CLEAN EVERY",
-                                           "SET TIME", "SET DATE", "WIFI TIME", "POWER SAVE", "BATTERY", "SCREEN CHIP", "INFO", "EXIT"};
+  static const char* const labels[MI_N] = {"HOURS", "COLOURS", "SCREEN", "CLEAN EVERY", "SET TIME", "SET DATE", "WIFI TIME",
+                                           "POWER SAVE", "BATTERY", "SCREEN CHIP", "INFO", "EXIT"};
   for (int i = 0; i < MI_N; i++) { m.item[i].label = labels[i]; m.item[i].value[0] = 0; }
-  snprintf(m.item[MI_STYLE].value, 24, "%02d %s", style + 1, styleName(style));
-  snprintf(m.item[MI_AUTO].value, 24, "%s", AUTO_NAMES[autoIdx]);
   snprintf(m.item[MI_HOURS].value, 24, "%s", h12 ? "12H" : "24H");
-  snprintf(m.item[MI_SHOWDATE].value, 24, "%s", showDate ? "SHOWN" : "OFF");
-  snprintf(m.item[MI_COLOURS].value, 24, "%s", dark ? "INK (DARK)" : "PAPER");
-  snprintf(m.item[MI_LANG].value, 24, "%s", LANG_NAMES[lang]);
+  snprintf(m.item[MI_COLOURS].value, 24, "%s", paper ? "WHITE (PAPER)" : "BLACK (DOS)");
   snprintf(m.item[MI_SCREEN].value, 24, "%s", flip ? "UPSIDE DOWN" : "NORMAL");
   snprintf(m.item[MI_CLEAN].value, 24, "%d MIN", CLEAN_MINS[cleanIdx]);
   time_t now = time(nullptr);
@@ -557,14 +372,14 @@ static void buildMenu(MenuView& m) {
     snprintf(m.item[MI_DATE].value, 24, R.timeValid ? "%02d.%02d.%04d" : "--.--.----", t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
   }
   if (syncing) snprintf(m.item[MI_WIFI].value, 24, "SYNCING...");
-  else snprintf(m.item[MI_WIFI].value, 24, "%s", ssid.length() ? ssid.substring(0, 18).c_str() : "NOT SET");
+  else snprintf(m.item[MI_WIFI].value, 24, "%s", ssid.length() ? ssid.substring(0, 16).c_str() : "NOT SET");
   snprintf(m.item[MI_POWER].value, 24, "%s", powerSave ? "ON (SLEEPS)" : "OFF (AWAKE)");
   if (editing && menuSel == MI_BAT) snprintf(m.item[MI_BAT].value, 24, "[%d MAH]", batCap());
   else snprintf(m.item[MI_BAT].value, 24, "%s %d MAH", usb ? (batCharging() ? "USB+" : "USB") : levelName(batLevel()), batCap());
   const int c = editing && menuSel == MI_CHIP ? chipEdit : chipPref;
   if (c == epd::AUTO) snprintf(m.item[MI_CHIP].value, 24, "AUTO: %s", epd::chipName());
   else snprintf(m.item[MI_CHIP].value, 24, "%s", c == epd::SSD1680 ? "SSD1680" : "JD79661");
-  m.hint = editing ? "DIAL: CHANGE   PRESS: OK   EXIT: OK" : "DIAL: MOVE   PRESS: CHANGE   EXIT: CLOSE";
+  m.hint = editing ? "DIAL=CHANGE PRESS=OK EXIT=OK" : "DIAL=MOVE PRESS=SET EXIT=BACK";
 }
 
 static void openMenu() {
@@ -611,12 +426,8 @@ static void commitTime() {
 
 static void menuChange(int d) {  // dial while editing
   switch (menuSel) {
-    case MI_STYLE: style = (style + d + NSTYLES) % NSTYLES; break;
-    case MI_AUTO: autoIdx = (autoIdx + d + 6) % 6; break;
     case MI_HOURS: h12 = !h12; break;
-    case MI_SHOWDATE: showDate = !showDate; break;
-    case MI_COLOURS: dark = !dark; needFull = true; break;
-    case MI_LANG: lang = (lang + d + NLANGS) % NLANGS; break;
+    case MI_COLOURS: paper = !paper; needFull = true; break;
     case MI_SCREEN: flip = !flip; needFull = true; break;
     case MI_CLEAN: cleanIdx = (cleanIdx + d + 3) % 3; break;
     case MI_POWER: powerSave = !powerSave; break;
@@ -726,12 +537,6 @@ static bool anyButtonDown() {
   return false;
 }
 
-static void showStyleNote() {
-  char s[24];
-  snprintf(s, sizeof s, "%02d %s", style + 1, styleName(style));
-  setNote(s);
-}
-
 static void togglePowerSave() {  // the MENU button
   powerSave = !powerSave;
   prefs.putBool("save", powerSave);
@@ -773,13 +578,11 @@ static void pollButtons() {
     if (mn == 1) { powerSave = !powerSave; prefs.putBool("save", powerSave); needDraw = true; }
     return;
   }
-  // the clock
-  if (up == 1) { style = (style + NSTYLES - 1) % NSTYLES; prefs.putInt("face", style); showStyleNote(); }
-  if (dn == 1) { style = (style + 1) % NSTYLES; prefs.putInt("face", style); showStyleNote(); }
+  // the clock (the dial up/down has nothing to do here)
   if (ok == 1) openMenu();
   if (mn == 1) togglePowerSave();
   if (ex == 1) { needDraw = true; needFull = true; }
-  if (ex == 2) { dark = !dark; prefs.putBool("dark", dark); needDraw = true; needFull = true; }
+  if (ex == 2) { paper = !paper; prefs.putBool("paper", paper); needDraw = true; needFull = true; }
   if (bt == 2) {
     if (ssid.length()) { startSync(true); setNote("WIFI TIME..."); }
     else setNote("NO WIFI: error.blue/eink");
@@ -796,36 +599,35 @@ static void draw() {
     buildMenu(m);
     drawMenu(m);
   } else if (screen == SCR_INFO) {
-    char ver[40], chip[40], drift[40], wifi[40], bat[48], pwr[40], mac[24];
+    char ver[24], chip[32], nap[32], drift[32], wifi[40], bat[40], pwr[32], wakes[24];
     snprintf(ver, sizeof ver, "CLOCK.EXE %s", CLOCK_VERSION);
-    snprintf(chip, sizeof chip, "%s%s, %lu ms", epd::chipName(), epd::autoDetected() ? " (auto)" : "", (unsigned long)epd::lastMs());
-    snprintf(drift, sizeof drift, "%+.0f ppm (%+.1f s/day) corrected", driftPpm, driftPpm * 0.0864f);
-    snprintf(wifi, sizeof wifi, "%s", ssid.length() ? ssid.c_str() : "not set (error.blue/eink)");
-    snprintf(bat, sizeof bat, "%s ~%d%% of %d mAh (estimate)%s", usb ? (batCharging() ? "CHARGING" : "FULL, USB") : levelName(batLevel()),
-             (int)(R.batMah * 100 / batCap()), batCap(), R.railLow ? ", supply low" : "");
-    snprintf(pwr, sizeof pwr, "%s", usb ? "USB: awake" : powerSave ? "battery: sleeps between minutes" : "battery: always awake");
-    uint8_t m6[6];
-    WiFi.macAddress(m6);
-    snprintf(mac, sizeof mac, "%02X:%02X:%02X:%02X:%02X:%02X", m6[0], m6[1], m6[2], m6[3], m6[4], m6[5]);
-    const char* keys[] = {"PROGRAM", "SCREEN", "TIME FROM", "DRIFT", "WIFI", "BATTERY", "POWER", "MAC"};
-    const char* vals[] = {ver, chip, R.timeSrc, drift, wifi, bat, pwr, mac};
+    snprintf(chip, sizeof chip, "%s%s %lums", epd::chipName(), epd::autoDetected() ? " auto" : "", (unsigned long)epd::lastMs());
+    snprintf(nap, sizeof nap, "%lu of %lu ms", (unsigned long)epd::nappedMs(), (unsigned long)epd::lastMs());
+    snprintf(drift, sizeof drift, "%+.0f ppm, fixed", driftPpm);
+    snprintf(wifi, sizeof wifi, "%s", ssid.length() ? ssid.c_str() : "not set");
+    snprintf(bat, sizeof bat, "%s ~%d%% %dmAh", usb ? (batCharging() ? "USB+" : "USB") : levelName(batLevel()),
+             (int)(R.batMah * 100 / batCap()), batCap());
+    snprintf(pwr, sizeof pwr, "%s", powerSave ? "sleeps, min by min" : "always awake");
+    snprintf(wakes, sizeof wakes, "%lu", (unsigned long)R.wakes);
+    const char* keys[] = {"PROGRAM", "SCREEN", "NAPPED", "TIME FROM", "DRIFT", "WIFI", "BATTERY", "POWER"};
+    const char* vals[] = {ver, chip, nap, R.timeSrc, drift, wifi, bat, pwr};
     drawInfo("INFO", keys, vals, 8, "ANY KEY: BACK");
   } else {
     ClockView v;
     buildView(v, now);
-    if (!R.timeValid) {
-      v.syncing = syncing;
-      drawNotSet(v);
-    } else {
-      drawFace(style, v);
-    }
+    v.syncing = syncing;
+    if (!R.timeValid) drawNotSet(v);
+    else drawFace(v);
     struct tm lt;
     localtime_r(&now, &lt);
     R.lastMinDrawn = lt.tm_min;
   }
   const bool partialOk = epd::chip() == epd::SSD1680;
   if (screen == SCR_CLOCK && R.minsSinceFull >= CLEAN_MINS[cleanIdx]) full = true;
-  if (!epd::show(g::fb, full, flip, dark)) Serial.println("ERR SCREEN (no answer)");
+  // nap while the screen works, unless something might be talking over USB right now
+  epd::allowNap(powerSave && !serialActive() && !awakeWindow() && !syncing);
+  if (!epd::show(g::fb, full, flip, paper)) Serial.println("ERR SCREEN (no answer)");
+  if (!usb) R.batMah += (float)(epd::nappedMs() / 3.6e6 * (I_AWAKE - I_NAP));  // napping cost less than awake
   if (full || !partialOk) R.minsSinceFull = 0;
   needDraw = needFull = false;
 }
@@ -842,18 +644,20 @@ static void bootScreen() {
   b.n = 9;
   for (int i = 0; i < b.n; i++) b.lines[i] = lines[i];
   drawBoot(b);
-  epd::show(g::fb, true, flip, false);
+  epd::show(g::fb, true, flip, paper);
 }
 
 // ---------------------------------------------------------------- deep sleep
 
 static void goSleep(uint64_t timerUs) {
   batCount(I_AWAKE);
-  R.style = (int8_t)style;
   R.wakes++;
   Serial.printf("SLEEP %s\n", timerUs ? "till the next minute" : "till a button");
   Serial.flush();
   epd::holdForSleep();
+  digitalWrite(PIN_LED, LOW);
+  gpio_hold_en((gpio_num_t)PIN_LED);
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);  // (a light-sleep timer may still be set)
   esp_sleep_enable_ext1_wakeup_io(WAKE_MASK, ESP_EXT1_WAKEUP_ANY_LOW);
   if (timerUs) esp_sleep_enable_timer_wakeup(timerUs);
   R.sleepStartRtc = rtcUs();
@@ -861,8 +665,8 @@ static void goSleep(uint64_t timerUs) {
 }
 
 static void maybeSleep() {
-  if (!powerSave || usb || syncing || screen != SCR_CLOCK || needDraw) return;
-  if ((int32_t)(millis() - awakeUntil) < 0) return;
+  if (!powerSave || syncing || screen != SCR_CLOCK || needDraw) return;
+  if (awakeWindow() || serialActive()) return;
   if (anyButtonDown()) return;
   if (!R.timeValid) {
     // no time: sleep till a button (and try WiFi again in an hour, if it has some)
@@ -895,13 +699,13 @@ static void sendShot() {  // the drawing as hex, 32 bytes per row, 122 rows
   Serial.print("SHOT ");
   static const char* H = "0123456789abcdef";
   for (int i = 0; i < g::H * g::STRIDE; i++) { Serial.write(H[g::fb[i] >> 4]); Serial.write(H[g::fb[i] & 15]); }
-  Serial.printf(" dark=%d\n", dark);
+  Serial.printf(" dark=%d\n", paper);  // (the drawing is white on black; paper = shown the other way round)
 }
 
-static void handleLine(String s) {
+// one command; returns false for anything it doesn't know (that doesn't keep it awake: a loose RX line makes noise)
+static bool handleLine(String s) {
   s.trim();
-  if (!s.length()) return;
-  lastInput = millis();
+  if (!s.length()) return false;
   int sp = s.indexOf(' ');
   String c = sp < 0 ? s : s.substring(0, sp);
   String arg = sp < 0 ? String() : s.substring(sp + 1);
@@ -911,7 +715,7 @@ static void handleLine(String s) {
     Serial.printf("EINK-CLOCK %s chip=%s valid=%d usb=%d\n", CLOCK_VERSION, epd::chipName(), R.timeValid ? 1 : 0, usb ? 1 : 0);
   } else if (c == "TIME") {  // TIME <unix seconds, UTC, may have decimals>
     double e = arg.toDouble();
-    if (e < 1600000000.0) { Serial.println("ERR TIME"); return; }
+    if (e < 1600000000.0) { Serial.println("ERR TIME"); return true; }
     const int64_t trueUs = (int64_t)(e * 1e6);
     learnDrift(trueUs, nowUs());
     setNowUs(trueUs);
@@ -921,7 +725,7 @@ static void handleLine(String s) {
     Serial.println("OK TIME");
   } else if (c == "TZ") {  // TZ <POSIX zone>, e.g. CET-1CEST,M3.5.0,M10.5.0/3
     arg.trim();
-    if (!arg.length() || arg.length() > 60) { Serial.println("ERR TZ"); return; }
+    if (!arg.length() || arg.length() > 60) { Serial.println("ERR TZ"); return true; }
     tzStr = arg;
     prefs.putString("tz", tzStr);
     applyTz();
@@ -938,7 +742,7 @@ static void handleLine(String s) {
       int t = arg.indexOf('\t');
       ssid = t < 0 ? arg : arg.substring(0, t);
       pass = t < 0 ? String() : arg.substring(t + 1);
-      if (ssid.length() > 32 || pass.length() > 64) { Serial.println("ERR WIFI TOO LONG"); return; }
+      if (ssid.length() > 32 || pass.length() > 64) { Serial.println("ERR WIFI TOO LONG"); return true; }
       prefs.putString("ssid", ssid);
       prefs.putString("pass", pass);
       Serial.println("OK WIFI");
@@ -951,43 +755,16 @@ static void handleLine(String s) {
     else Serial.println("ERR NO WIFI");
   } else if (c == "SCAN") {
     scanWifi();
-  } else if (c == "STYLES") {
-    for (int i = 0; i < NSTYLES; i++) Serial.printf("STYLE %d %s\n", i + 1, styleName(i));
-    Serial.printf("END STYLES %d\n", style + 1);
-  } else if (c == "STYLE" || c == "NEXT" || c == "PREV") {
-    int n = c == "NEXT" ? style + 1 : c == "PREV" ? style - 1 : arg.toInt() - 1;
-    if (c == "STYLE" && (n < 0 || n >= NSTYLES)) { Serial.println("ERR STYLE"); return; }
-    style = (n + NSTYLES) % NSTYLES;
-    prefs.putInt("face", style);
-    if (screen != SCR_CLOCK) { screen = SCR_CLOCK; needFull = true; }
-    showStyleNote();
-    Serial.printf("OK STYLE %d %s\n", style + 1, styleName(style));
-  } else if (c == "AUTO") {  // AUTO <minutes: 0, 1, 5, 15, 60, 1440>
-    const int m = arg.toInt();
-    int k = 0;
-    for (int i = 0; i < 6; i++) if (AUTO_MINS[i] == m) k = i;
-    autoIdx = k;
-    prefs.putInt("auto", autoIdx);
-    Serial.printf("OK AUTO %s\n", AUTO_NAMES[autoIdx]);
   } else if (c == "MODE") {
     h12 = arg.toInt() == 12;
     prefs.putBool("h12", h12);
     needDraw = true;
     Serial.println("OK MODE");
-  } else if (c == "DARK" || c == "PAPER") {
-    dark = c == "DARK" ? arg.toInt() != 0 : arg.toInt() == 0;
-    prefs.putBool("dark", dark);
+  } else if (c == "DARK" || c == "PAPER") {  // DARK 1 = white on black (DOS), DARK 0 / PAPER 1 = black on white
+    paper = c == "DARK" ? arg.toInt() == 0 : arg.toInt() != 0;
+    prefs.putBool("paper", paper);
     needDraw = needFull = true;
     Serial.println("OK DARK");
-  } else if (c == "LANG") {
-    arg.toUpperCase();
-    int k = -1;
-    for (int i = 0; i < NLANGS; i++) if (arg == LANG_CODES[i]) k = i;
-    if (k < 0) { Serial.println("ERR LANG (EN, NL or DE)"); return; }
-    lang = k;
-    prefs.putInt("lang", lang);
-    needDraw = true;
-    Serial.printf("OK LANG %s\n", LANG_CODES[lang]);
   } else if (c == "FLIP") {
     flip = arg.toInt() != 0;
     prefs.putBool("flip", flip);
@@ -1014,7 +791,7 @@ static void handleLine(String s) {
       const int m = arg.toInt();
       int k = -1;
       for (int i = 0; i < 6; i++) if (BAT_SIZES[i] == m) k = i;
-      if (k < 0) { Serial.println("ERR BAT (300, 500, 1000, 1500, 2000, 3000 or FULL)"); return; }
+      if (k < 0) { Serial.println("ERR BAT (300, 500, 1000, 1500, 2000, 3000 or FULL)"); return true; }
       const float f = R.batMah / batCap();
       batIdx = k;
       R.batMah = f * batCap();
@@ -1023,70 +800,29 @@ static void handleLine(String s) {
     prefs.putFloat("batmah", R.batMah);
     needDraw = true;
     Serial.printf("OK BAT %d %s\n", batCap(), levelName(batLevel()));
-  } else if (c == "DATE") {  // DATE 1 = show the date on the faces, DATE 0 = no date
-    showDate = arg.toInt() != 0;
-    prefs.putBool("date", showDate);
-    needDraw = true;
-    Serial.printf("OK DATE %d\n", showDate);
-  } else if (c == "SAVE") {  // SAVE 1 = sleep between minutes on battery, SAVE 0 = always awake
+  } else if (c == "SAVE") {  // SAVE 1 = sleep between minutes, SAVE 0 = always awake
     powerSave = arg.toInt() != 0;
     prefs.putBool("save", powerSave);
     needDraw = true;  // (the moon by the battery)
     Serial.printf("OK SAVE %d\n", powerSave);
-  } else if (c == "LOC") {  // LOC <latitude> <longitude>
-    int k = arg.indexOf(' ');
-    if (k < 0) { Serial.println("ERR LOC"); return; }
-    float a = arg.substring(0, k).toFloat(), b = arg.substring(k + 1).toFloat();
-    if (a < -90 || a > 90 || b < -180 || b > 180) { Serial.println("ERR LOC"); return; }
-    lat = a; lon = b;
-    prefs.putFloat("lat", lat);
-    prefs.putFloat("lon", lon);
-    R.lastWxRtc = 0;  // fetch the weather for the new place at the next WiFi
-    R.lastSyncTryRtc = 0;
-    needDraw = true;
-    Serial.println("OK LOC");
-  } else if (c == "PLACE") {  // PLACE <name for the weather faces>
-    arg.trim();
-    if (!arg.length() || arg.length() > 24) { Serial.println("ERR PLACE"); return; }
-    placeName = arg;
-    placeName.toUpperCase();
-    prefs.putString("place", placeName);
-    needDraw = true;
-    Serial.printf("OK PLACE %s\n", placeName.c_str());
-  } else if (c == "WEATHER") {  // WEATHER: what it has; WEATHER NOW: fetch it now (WiFi)
-    arg.toUpperCase();
-    if (arg == "NOW") {
-      if (!ssid.length()) { Serial.println("ERR NO WIFI"); return; }
-      R.lastWxRtc = 0;
-      startSync(true);
-      Serial.println("OK WEATHER NOW");
-      return;
-    }
-    ClockView v;
-    buildView(v, time(nullptr));
-    const WeatherView& w = v.wx;
-    if (!w.valid) { Serial.println("WEATHER none"); return; }
-    Serial.printf("WEATHER place=%s t=%.1f feels=%.1f code=%d (%s) wind=%d dir=%d max=%.1f min=%.1f pop=%d age=%dmin hours=%d\n",
-                  w.place, w.temp10 / 10.0f, w.feels10 / 10.0f, w.code, wxName(LANG_EN, w.code), w.wind, w.windDir,
-                  w.day[0].max10 / 10.0f, w.day[0].min10 / 10.0f, w.day[0].pop, w.ageMin, w.nHours);
   } else if (c == "REFRESH") {
     needDraw = needFull = true;
     Serial.println("OK REFRESH");
   } else if (c == "SHOT") {
     sendShot();
   } else if (c == "INFO") {
-    Serial.printf("INFO v=%s chip=%s auto=%d valid=%d utc=%ld src=%s tz=%s wifi=%s style=%d h12=%d dark=%d lang=%s flip=%d "
-                  "autoMin=%d clean=%d lat=%.2f lon=%.2f ms=%lu usb=%d save=%d bat=%s batPct=%d batCap=%d charging=%d "
-                  "railLow=%d rail=%.0f drift=%.0f wakes=%lu wxAge=%ld place=%s date=%d heap=%u\n",
+    Serial.printf("INFO v=%s chip=%s auto=%d valid=%d utc=%ld src=%s tz=%s wifi=%s h12=%d dark=%d flip=%d clean=%d ms=%lu "
+                  "nap=%lu usb=%d save=%d bat=%s batPct=%d batCap=%d charging=%d railLow=%d rail=%.0f drift=%.0f wakes=%lu "
+                  "heap=%u\n",
                   CLOCK_VERSION, epd::chipName(), epd::autoDetected(), R.timeValid, (long)time(nullptr), R.timeSrc, tzStr.c_str(),
-                  ssid.length() ? ssid.c_str() : "-", style + 1, h12, dark, LANG_CODES[lang], flip, AUTO_MINS[autoIdx],
-                  CLEAN_MINS[cleanIdx], lat, lon, (unsigned long)epd::lastMs(), usb, powerSave, levelName(batLevel()),
-                  (int)(R.batMah * 100 / batCap()), batCap(), batCharging(), R.railLow, railCal, driftPpm,
-                  (unsigned long)R.wakes, WXS.magic == WX_MAGIC && WXS.fetched ? (long)(time(nullptr) - WXS.fetched) / 60 : -1L,
-                  placeName.c_str(), showDate, (unsigned)ESP.getFreeHeap());
+                  ssid.length() ? ssid.c_str() : "-", h12, !paper, flip, CLEAN_MINS[cleanIdx], (unsigned long)epd::lastMs(),
+                  (unsigned long)epd::nappedMs(), usb, powerSave, levelName(batLevel()), (int)(R.batMah * 100 / batCap()),
+                  batCap(), batCharging(), R.railLow, railCal, driftPpm, (unsigned long)R.wakes, (unsigned)ESP.getFreeHeap());
   } else {
     Serial.println("ERR ?");
+    return false;
   }
+  return true;
 }
 
 static void pollSerial() {
@@ -1094,7 +830,10 @@ static void pollSerial() {
   while (Serial.available()) {
     char ch = (char)Serial.read();
     if (ch == '\n') {
-      handleLine(line);
+      if (handleLine(line)) {  // a real command: someone is there, stay awake a while
+        serialUntil = millis() + SERIAL_AWAKE_MS;
+        lastInput = millis();
+      }
       line = "";
     } else if (ch != '\r' && ch != 0 && line.length() < 200) {
       line += ch;
@@ -1106,35 +845,19 @@ static void pollSerial() {
 
 static void loadSettings() {
   prefs.begin("eclock", false);
+  if (prefs.isKey("face") || prefs.isKey("lat")) {  // left over from 1.0-1.4 (faces, weather, date...): gone
+    for (const char* k : {"face", "style", "auto", "lang", "date", "lat", "lon", "place", "wx", "dark"}) prefs.remove(k);
+  }
   tzStr = prefs.getString("tz", DEFAULT_TZ);
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
-  if (prefs.isKey("face")) {
-    style = prefs.getInt("face", S_BIG);
-  } else {  // saved by 1.3 or older, when the faces were numbered differently: the nearest new one
-    const int old = prefs.getInt("style", 0);
-    static const int8_t MAP[34] = {S_BIG, S_BIG, S_BIG, S_WXDIAL, S_BIG, S_FLIP, S_STATION, S_BIG, S_BIG, S_BIG, S_BIG, S_BIG,
-                                   S_BIG, S_SERIF, S_BIG, S_BIG, S_BIG, S_BIG, S_BIG, S_BIG, S_WXDOS, S_BIG, S_WEATHER,
-                                   S_FORECAST, S_WXGRAPH, S_WXDIAL, S_WXDOS, S_BAND, S_SKYLINE, S_HORIZON, S_ENSO, S_WXTYPE,
-                                   S_TOPO, S_HALFTONE};
-    style = old >= 0 && old < 34 ? MAP[old] : S_BIG;
-    prefs.putInt("face", style);
-    prefs.remove("style");
-  }
-  if (style < 0 || style >= NSTYLES) style = S_BIG;
-  showDate = prefs.getBool("date", false);
-  autoIdx = constrain(prefs.getInt("auto", 0), 0, 5);
   h12 = prefs.getBool("h12", false);
-  dark = prefs.getBool("dark", false);
-  lang = constrain(prefs.getInt("lang", LANG_EN), 0, NLANGS - 1);
+  paper = prefs.getBool("paper", false);
   flip = prefs.getBool("flip", false);
   cleanIdx = constrain(prefs.getInt("clean", 1), 0, 2);
   chipPref = constrain(prefs.getInt("chip", epd::AUTO), 0, 2);
   batIdx = constrain(prefs.getInt("bat", 2), 0, 5);
   powerSave = prefs.getBool("save", true);
-  lat = prefs.getFloat("lat", DEFAULT_LAT);
-  lon = prefs.getFloat("lon", DEFAULT_LON);
-  placeName = prefs.getString("place", DEFAULT_PLACE);
   driftPpm = prefs.getFloat("drift", 0);
   railCal = prefs.getFloat("railcal", 0);
   applyTz();
@@ -1145,6 +868,7 @@ void setup() {
   const bool fromSleep = (cause == ESP_SLEEP_WAKEUP_TIMER || cause == ESP_SLEEP_WAKEUP_EXT1) && R.magic == RTC_MAGIC;
   const uint64_t wakePins = cause == ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
 
+  gpio_hold_dis((gpio_num_t)PIN_LED);
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
   pinMode(PIN_USB_SENSE, INPUT);
@@ -1155,7 +879,6 @@ void setup() {
   loadSettings();
 
   if (fromSleep) {
-    style = R.style;
     afterSleep();
     epd::begin((epd::Chip)chipPref, true);
     if (wakePins) {  // a button woke it: was it let go already (a click), or is it still held?
@@ -1173,9 +896,9 @@ void setup() {
     }
     needDraw = false;  // only if the minute changed or a button asks for it
   } else {
+    const bool brownout = esp_reset_reason() == ESP_RST_BROWNOUT;
     memset(&R, 0, sizeof R);
     R.magic = RTC_MAGIC;
-    R.style = (int8_t)style;
     R.lastMinDrawn = -1;
     R.noteMin = -1;
     snprintf(R.timeSrc, sizeof R.timeSrc, "NOT SET");
@@ -1184,14 +907,25 @@ void setup() {
     R.batRtc = R.batSaveRtc = rtcUs();
     // a soft restart keeps the ESP32's clock running
     if (time(nullptr) > 1700000000) { R.timeValid = true; snprintf(R.timeSrc, sizeof R.timeSrc, "KEPT"); }
-    if (prefs.getBytesLength("wx") == sizeof WXS) prefs.getBytes("wx", &WXS, sizeof WXS);
-    else memset(&WXS, 0, sizeof WXS);
     epd::begin((epd::Chip)chipPref, false);
+    if (brownout && powerSave) {
+      // the supply dipped so far that the ESP32 restarted: the battery is empty. Say so and sleep till a button,
+      // instead of starting WiFi (which would dip it again) over and over.
+      R.batMah = 0;
+      R.railLow = true;
+      prefs.putFloat("batmah", 0);
+      ClockView v;
+      buildView(v, time(nullptr));
+      drawEmpty(v);
+      epd::show(g::fb, true, flip, paper);
+      Serial.println("BROWN-OUT: battery empty, sleeping till a button");
+      goSleep(0);
+    }
     bootScreen();
     checkRail(true);
     if (ssid.length()) startSync(false);
     awakeUntil = millis() + (R.timeValid ? 60000 : 180000);  // after a restart: a while awake for USB, the menu, WiFi
-    needDraw = needFull = true;  // from the black boot screen: a clean picture
+    needDraw = needFull = true;  // from the boot screen: a clean picture
   }
   lastBatTick = lastUsbCheck = millis();
   if (usb || !fromSleep)
@@ -1199,7 +933,7 @@ void setup() {
 }
 
 void loop() {
-  if (usb) pollSerial();
+  pollSerial();  // (always: whether USB is there can't be told for sure)
   pollButtons();
   pollSync();
 
@@ -1220,7 +954,7 @@ void loop() {
   }
   checkRail(false);
 
-  const uint32_t idleMs = usb || !powerSave ? 90000 : 30000;
+  const uint32_t idleMs = serialActive() || !powerSave ? 90000 : 30000;
   if (screen != SCR_CLOCK && ms - lastInput > idleMs) closeMenu();  // left open: back to the clock
 
   if (screen == SCR_CLOCK) {
@@ -1229,13 +963,10 @@ void loop() {
     localtime_r(&now, &lt);
     if (R.timeValid && lt.tm_min != R.lastMinDrawn) {
       R.minsSinceFull++;
-      const int am = AUTO_MINS[autoIdx];
-      const int dayMin = lt.tm_hour * 60 + lt.tm_min;
-      if (am && R.lastMinDrawn >= 0 && dayMin % am == 0) style = (style + 1) % NSTYLES;
       needDraw = true;
     }
     static bool lastSyncing = false;
-    if (!R.timeValid && syncing != lastSyncing) { lastSyncing = syncing; needDraw = true; }
+    if (syncLoud && syncing != lastSyncing) { lastSyncing = syncing; needDraw = true; }  // TIME ... WIFI on the screen
   }
   if (needDraw) draw();
   maybeSleep();

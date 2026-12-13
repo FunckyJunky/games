@@ -8,6 +8,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <driver/gpio.h>
+#include <esp_sleep.h>
 #include <string.h>
 
 namespace epd {
@@ -23,7 +24,8 @@ RTC_DATA_ATTR static Chip cur = SSD1680;
 RTC_DATA_ATTR static bool guessed = true, primed = false;
 RTC_DATA_ATTR static uint8_t prev[PBYTES];  // what the screen shows now (SSD1680 quick updates need it)
 static uint8_t frame[PBYTES];               // the panel's layout, bit 1 = black
-static uint32_t tookMs = 0;
+static uint32_t tookMs = 0, napMs = 0;
+static bool napOk = false;
 static const SPISettings SPI_SET(4000000, MSBFIRST, SPI_MODE0);
 
 // ---------------------------------------------------------------- bus
@@ -74,12 +76,23 @@ static void reset(int lowMs) {
   delay(lowMs);
 }
 
+// wait ms: in light sleep when allowed (the screen's power, RST and CS held where they are), else an ordinary delay
+static void nap(uint32_t ms) {
+  if (!napOk || ms < 5) { delay(ms); return; }
+  for (int p : {PIN_PWR, PIN_RST, PIN_CS}) gpio_hold_en((gpio_num_t)p);
+  esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
+  esp_light_sleep_start();
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+  for (int p : {PIN_PWR, PIN_RST, PIN_CS}) gpio_hold_dis((gpio_num_t)p);
+  napMs += ms;
+}
+
 // SSD1680: BUSY high = busy
 static bool waitSsd(uint32_t ms) {
   const uint32_t t0 = millis();
   while (digitalRead(PIN_BUSY) == HIGH) {
     if (millis() - t0 > ms) return false;
-    delay(2);
+    nap(15);
   }
   return true;
 }
@@ -94,7 +107,7 @@ static bool waitJd(uint32_t ms) {
   t0 = millis();
   while (digitalRead(PIN_BUSY) == LOW) {
     if (millis() - t0 > ms) return false;
-    delay(2);
+    nap(15);
   }
   return true;
 }
@@ -280,9 +293,12 @@ Chip chip() { return cur; }
 bool autoDetected() { return guessed; }
 const char* chipName() { return cur == JD79661 ? "JD79661" : "SSD1680"; }
 uint32_t lastMs() { return tookMs; }
+uint32_t nappedMs() { return napMs; }
+void allowNap(bool on) { napOk = on; }
 
 bool show(const uint8_t* fb, bool full, bool flip, bool dark) {
   const uint32_t t0 = millis();
+  napMs = 0;
   pack(fb, flip, dark);
   if (!primed) full = true;  // the first picture after start-up is always a clean one
   bool ok = cur == JD79661 ? jdShow() : ssdShow(full);

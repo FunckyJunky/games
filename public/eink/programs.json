@@ -5,14 +5,14 @@
     {
       "id": "clock",
       "name": "CLOCK.EXE",
-      "version": "1.4",
-      "built": "2026-12-10",
+      "version": "1.5",
+      "built": "2026-12-13",
       "settime": true,
       "box": "clock",
-      "about": "A clock with 19 faces, all with the weather: 8 with the time big and clear (big digits, side panel, the next hours, black band, weather-station LCD, serif, flip cards, rain bars), 5 detailed weather faces (now, 3-day forecast, a 24-hour graph, a weather dial, DOS weather) and 6 art faces (skyline, horizon, enso brush circle, weather-filled digits, topo map, halftone). No date unless you switch it on. With WiFi it fetches the time and the weather once every 3 hours. A small battery (full, medium, low, charging); on battery it sleeps between minutes, and the MENU button switches that power save on and off (a moon by the battery = on). Turn the dial for the next face, press it for the menu.",
+      "about": "One clock face, ERROR-DOS: the time big in the PC font of the boot screen, white on black, with the battery (full, medium, low, charging), a moon while power save is on, and where the time came from. Built to last on a battery: deep sleep between minutes (also on USB), light sleep while the screen redraws, WiFi only for the time (every 3 hours), and BATTERY EMPTY instead of a restart loop when it runs out. The MENU button switches power save; press the dial for the menu.",
       "shot": "programs/clock/screen.gif",
-      "faces": 19,
-      "md5": "3fe4df4601b1f7af0586fc1988dde3fb",
+      "faces": 1,
+      "md5": "d6a8a511c42f01b658b5da33aea1efce",
       "parts": [
         {
           "path": "programs/clock/bootloader.bin",

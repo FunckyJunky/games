@@ -5,9 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 PAPER, INK = (232, 230, 223), (30, 30, 32)
 d = sys.argv[1] if len(sys.argv) > 1 else 'out'
-NAMES = ["BIG", "SIDE", "NEXT HOURS", "BLACK BAND", "STATION", "SERIF", "FLIP", "RAIN",
-         "WEATHER", "FORECAST", "DAY GRAPH", "WEATHER DIAL", "DOS WEATHER",
-         "SKYLINE", "HORIZON", "ENSO", "WEATHER TYPE", "TOPO", "HALFTONE"]
+NAMES = ["CLOCK"]
 
 
 def paper(img, scale):

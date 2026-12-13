@@ -1,86 +1,67 @@
 # EINK-CLOCK (CLOCK.EXE)
 
-A clock with 19 faces, all with the weather, for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
-black-and-white e-paper, a dial, MENU and EXIT buttons, USB-C through a CH340K).
+One clock face for the **Elecrow CrowPanel ESP32 2.13" E-Paper HMI** (DIE01021S: ESP32-S3, 8 MB flash, 250 x 122
+black-and-white e-paper, a dial, MENU and EXIT buttons, USB-C through a CH340K), made to last on a battery.
 
 **Putting it on:** Chrome or Edge on a computer, **error.blue/eink**: BACK UP THE BOARD once (Elecrow's demo, 8 MB),
 then FLASH CLOCK.EXE. The page sets the time from the computer right after, and can give the clock your WiFi.
 
-## The faces
+## The face
 
-The time big and clear, with the weather (no date unless DATE is on; the battery bottom or top right):
-01 BIG (the time as big as it gets; under it the sky, the temperature, the weather word, today's max/min) ·
-02 SIDE (the time left, a panel with the sky, the temperature, the word and max/min) · 03 NEXT HOURS (the time, then now,
-+3, +6 and +9 hours: sky and temperature) · 04 BLACK BAND (white time on black, the weather below) · 05 STATION (a weather
-station's LCD: segment digits with ghost segments, sky, temperature, max/min) · 06 SERIF (the time in a book face, the
-weather in words: "cloudy, 4°", max/min) · 07 FLIP (flip cards; the last card is the weather) · 08 RAIN (the time, when the
-rain starts or stops in the next 12 hours, and a bar per hour as high as the chance of rain)
+ERROR-DOS, in the boot screen's 8x8 PC font, white on black (or black on white: COLOURS / hold EXIT):
 
-The weather in detail: 09 WEATHER (now: temperature, sky, feels like, wind, today's max/min) · 10 FORECAST (today,
-tomorrow, the day after) · 11 DAY GRAPH (the next 24 hours: temperature line over rain-chance bars) · 12 WEATHER DIAL (an
-analog clock with the next 12 hours' weather at their hours) · 13 DOS WEATHER
+```
+ERROR-BIOS 1.1  (C) error.blue
+C:\>CLOCK.EXE
+  1 7 : 0 9          <- the time, 48 px high (12-hour: 40 px and AM/PM)
+POWER ..... BATTERY FULL   (moon) [battery]
+TIME ...... NTP 14:02
+C:\>_                <- messages (POWER SAVE ON, TIME OK (NTP)...) appear here
+```
 
-Art faces, only the time and the coming hours' weather (never a date or the battery):
-14 SKYLINE (each building an hour, as tall as it will be warm; lit windows at night, clouds and rain on the roofs) ·
-15 HORIZON (the next 24 hours as hills, warm is high; sky with clouds, rain, snow, fog, stars, sun or moon above each hour;
-the time cut into the land) · 16 ENSO (a brush circle that starts at the hour hand and runs 11 hours on, thick where
-it's warm, drying out at the end; each hour's weather beside it; the weather word and the temperature as a seal) ·
-17 WEATHER TYPE (each digit filled with the weather of its 3 hours: sunburst, starry night, cloud scallops, fog dashes,
-rain lines, snow flakes, zigzag thunder; the temperature under it) · 18 TOPO (a contour map whose mountain is the warm
-part of the day; rain fills the valleys, snow on the tops; summit and hollow with the warmest and coldest temperature,
-a compass with the wind) · 19 HALFTONE (dots as big as it will be warm, hour by hour; rain rises as strokes up to the
-rain chance, snow as crosses, clouds as rings; hollow time on top)
+Without the time it says TIME NOT SET and how to set it. After a brown-out restart (the battery ran empty) it shows
+BATTERY EMPTY and sleeps until a button is pressed.
 
-1.4 dropped the 22 time-only faces of 1.0-1.3 (ERROR-DOS, CLASSIC, ANALOG, BAUHAUS, SEGMENT, DOT MATRIX, NIXIE, WORDS,
-LETTER GRID, BINARY, ROMAN, POSTER, CALENDAR, PROGRESS, RINGS, 24 HOUR, WORLD, GEEK, DOTS, and the old BIG, FLIP, SERIF)
-and BIG + WEATHER; they are in the git history. A face saved by an older version moves to the nearest new one.
-
-**Date:** off by default: no face shows it. DATE in the menu (or `DATE 1`, or SHOW THE DATE on the page) puts it back on
-the faces that have room (01-13). Weather words and day names come in English, Nederlands and Deutsch. 12/24 hour, paper
-(black on white) or ink (white on black), upside down. AUTO CHANGE goes to the next face every 1/5/15/60 minutes or every
-day.
-
-## Weather
-
-With WiFi set, the clock goes online at start-up and then **once every 3 hours** (on battery and on USB) for a few
-seconds: NTP time, then the weather from **Open-Meteo** (api.open-meteo.com, free, no key, HTTPS without certificate check),
-then WiFi off. The CPU runs at 160 MHz during that visit for the TLS handshake, 80 MHz otherwise. Request:
-current temperature_2m, apparent_temperature, relative_humidity_2m, weather_code, is_day, wind (speed, direction,
-gusts); hourly temperature_2m, precipitation_probability, weather_code, is_day (forecast_hours=25, from the current
-hour); daily weather_code, max/min, precipitation_probability_max, precipitation_sum (forecast_days=4); timezone=auto,
-timeformat=unixtime. Parsed with ArduinoJson into a 196-byte WxStore kept in RTC memory and in flash ("wx"), so a restart
-still has it. The faces read it through fillWeather(): the coming hours from the current one, the days from today (a
-forecast fetched before midnight shifts by a day), and from an hour after the fetch "now" is the hourly forecast's. Older
-than 36 hours: not shown. Icons are drawn (weatherIcon in faces.cpp: sun, moon, clouds, rain, drizzle, snow, fog, thunder,
-showers), the words come in EN/NL/DE.
-
-Place: LOC (default 52.26, 12.76: between Brück, 52.20/12.77, and Kloster Lehnin, 52.32/12.75) and PLACE (the name on
-the screen, default BRÜCK/LEHNIN). Changing LOC fetches again at the next WiFi visit; `WEATHER NOW` goes online at once.
+1.5 dropped everything else that 1.0-1.4 had: the other faces, the weather (Open-Meteo), the date, auto change, the
+languages and the world cities. They are in the git history.
 
 ## Power
 
-On battery, once the time is set, the ESP32 is in **deep sleep** with WiFi and the processor off. It wakes up once a
-minute (timer) to change the screen, about half a second, and when a button is pressed (EXIT, MENU, the dial: they have
-4.7k pull-ups, ext1 wake-up; not BOOT, GPIO 0). The screen chip sleeps too; its power (GPIO 7), RST and CS are held high
-through the sleep. What it must remember (the picture on the screen for quick updates, the face, the battery estimate, the
-drift) is in the RTC memory (about 4 KB). Roughly: 0.5 mA asleep (mostly the UART level shifters' pull-ups leaking into the
-unpowered USB side, a fixed cost of the board) plus about 7 µAh per minute awake: some 20 mAh a day, 6-7 weeks on 1000 mAh.
-Without power saving it used about 25 mA all the time (under 2 days).
+With POWER SAVE on (the standard), once the time is set, the ESP32 is in **deep sleep** with WiFi and the processor off.
+It wakes up once a minute (timer) to change the screen and when a button is pressed (EXIT, MENU, the dial: 4.7k pull-ups,
+ext1 wake-up; not BOOT, GPIO 0). The screen chip sleeps too; its power (GPIO 7), RST and CS are held high through the
+sleep, and the red LED (GPIO 19) is held off. What it must remember (the picture for quick updates, the battery
+estimate, the drift) is in the RTC memory (about 4 KB).
 
-On USB power it stays awake (WiFi off), so error.blue/eink can talk to it. **The MENU button switches power save off and
-on** (a note POWER SAVE ON/OFF shows at the bottom; it works from sleep too); so do POWER SAVE in the menu and `SAVE 0|1`.
-Off keeps it awake on battery too. While power save is on, a small **moon** sits in front of the battery icon. After a restart it stays awake 1 minute (3 minutes when the time isn't set), then sleeps; without the
-time it sleeps until a button (and retries WiFi every hour if it has some).
+**What 1.5 changed (1.1-1.4 lasted only about 12 hours):**
+- It sleeps **on USB power too.** 1.1-1.4 stayed awake (about 25 mA) whenever it thought USB was there, and that came from
+  UART0 RX (GPIO 44) reading high. Without USB that line sits half-way (the 2N7002 level shifter's body diode into the
+  dead VBUS side), so it can read high on battery as well; and a power bank on the USB-C is USB anyway. So nothing hangs on
+  that guess any more: it stays awake 1 minute after a restart (3 without the time), 6 seconds after a button, 2 minutes
+  after a USB command (only real commands count: a loose RX line makes noise), and while the menu is open.
+  error.blue/eink restarts it with the RESET line (RTS) when it doesn't answer.
+- **Light sleep while the screen redraws.** The JD79661 does a full refresh every minute (about 1-1.5 s with BUSY low);
+  1.4 waited for it awake at 80 MHz. Now it naps in light sleep in 15 ms steps (about 0.3 mA for the ESP32), with the
+  screen's lines held. Not while the USB serial was used in the last 2 minutes (light sleep loses incoming characters).
+- **No weather:** no HTTPS fetch at 160 MHz every 3 hours, only NTP (WiFi on for a few seconds at 80 MHz). The 3-hourly
+  time syncs don't redraw the screen.
+- **Brown-out guard:** a restart from a voltage dip doesn't start WiFi again (which would dip it again, over and over).
 
-**USB detection:** UART0 RX (GPIO 44) goes through a 2N7002 level shifter to the CH340, whose side is pulled up to VBUS.
-With USB, the CH340's TX idles high: GPIO 44 reads high. Without USB, VBUS is 0 V and the shifter pulls GPIO 44 low.
+Roughly, on battery: 0.5 mA asleep (mostly the level shifters' pull-ups leaking into the unpowered USB side, a fixed cost
+of the board), a few µAh per minute awake: some 15-20 mAh a day, about 3 weeks on 400 mAh. Not measured on the board.
+
+**The MENU button switches power save off and on** (C:\>POWER SAVE ON/OFF on the prompt line; it works from sleep too);
+so do POWER SAVE in the menu and `SAVE 0|1`. While power save is on, a small **moon** sits in front of the battery icon.
+Off keeps it awake all the time. Without the time it sleeps until a button (and retries WiFi every hour if it has some).
 
 **Battery:** there is no battery voltage line to the ESP32 on this board (schematic: the TP4054-type charger's CHRG pin is
-not connected either). So the level is an estimate: it counts the charger's ~300 mA while on USB and, on battery, 0.6 mA
-asleep, 28 mA awake, 100 mA with WiFi, for the battery size set (BATTERY, `BAT <mAh>`; default 1000). It's saved once an
-hour so it survives a restart. One real measurement: the 3.3 V supply, read on the EXIT button's line (its 4.7k pull-up
-against the ESP32's own pull-down, ADC), calibrated on USB. When it sags 4.5% the battery is nearly empty: LOW, whatever the
-estimate said. Icon: 3 bars FULL (over 66%), 2 MEDIUM, 1 LOW (with a !), a bolt in front = on USB and not full yet.
+not connected either). So the level is an estimate: it counts the charger's ~300 mA while it thinks USB is there and
+otherwise 0.6 mA asleep, 25 mA awake (6 mA napping during a redraw), 100 mA with WiFi, for the battery size set
+(BATTERY, `BAT <mAh>`; default 1000). It's saved once an hour so it survives a restart. One real measurement: the 3.3 V
+supply, read on the EXIT button's line (its 4.7k pull-up against the ESP32's own pull-down, ADC), calibrated on USB. When
+it sags 4.5% the battery is nearly empty: LOW, whatever the estimate said. POWER on the face says what it thinks:
+BATTERY FULL/MEDIUM/LOW, USB or CHARGING (USB). Icon: 3 bars FULL (over 66%), 2 MEDIUM, 1 LOW (with a !), a bolt =
+charging, a moon = power save.
 
 **Time in deep sleep:** the sleep timer runs on the ESP32-S3's internal RC oscillator (no 32 kHz crystal on this board),
 which can be off by a few tenths of a percent (minutes a day). Each time the time is set from outside (NTP, or TIME from
@@ -92,15 +73,16 @@ fetches the time every 3 hours. INFO shows the drift.
 
 | | in the clock | in the menu |
 |---|---|---|
-| dial up / down | previous / next face (its name shows at the bottom until the next minute) | move; while changing: the value |
+| dial up / down | (nothing) | move; while changing: the value |
 | press the dial | the menu | change (press again = done; SET TIME: hours, then minutes) |
 | MENU | power save on / off (moon by the battery = on) | power save on / off |
 | EXIT | a clean refresh | back / close |
-| hold EXIT | paper / ink | |
+| hold EXIT | black / white | |
 | hold BOOT | fetch the time now (WiFi; only while awake) | |
 
-Menu: FACE, AUTO CHANGE, HOURS, DATE (off / shown), COLOURS, LANGUAGE, SCREEN (upside down), CLEAN EVERY, SET TIME, SET DATE, WIFI TIME,
-POWER SAVE, BATTERY (size), SCREEN CHIP, INFO, EXIT. It closes by itself after 30 seconds on battery, 90 on USB.
+Menu: HOURS, COLOURS (black DOS / white paper), SCREEN (upside down), CLEAN EVERY, SET TIME, SET DATE, WIFI TIME,
+POWER SAVE, BATTERY (size), SCREEN CHIP, INFO, EXIT. It closes by itself after 30 seconds (90 while the USB serial is in
+use or power save is off).
 
 ## Time
 
@@ -127,38 +109,35 @@ CS 14; MENU 2, EXIT 1, dial up 6, down 4, press 5, BOOT 0.
 
 ## USB commands
 
-115200 baud, one per line: `HELLO` (→ `EINK-CLOCK 1.1 chip=SSD1680 valid=1 usb=1`), `TIME <unix>`, `TZ <POSIX rule>`,
-`WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `STYLE 1-19`,
-`STYLES`, `NEXT`, `PREV`, `AUTO 0|1|5|15|60|1440`, `MODE 12|24`, `DARK 0|1`, `LANG EN|NL|DE`, `FLIP 0|1`,
-`CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`, `LOC <lat> <lon>`, `DATE 0|1` (the date on the faces),
-`PLACE <name>`, `WEATHER` (what it has) / `WEATHER NOW` (go online for time + weather now),
+115200 baud, one per line: `HELLO` (→ `EINK-CLOCK 1.5 chip=JD79661 valid=1 usb=1`), `TIME <unix>`, `TZ <POSIX rule>`,
+`WIFI <name><TAB><password>` / `WIFI OFF`, `SYNC`, `SCAN` (`NET rssi|channel|open|name` ... `END SCAN`), `MODE 12|24`,
+`DARK 1|0` (white on black / black on white), `FLIP 0|1`, `CLEAN 10|30|60`, `CHIP AUTO|SSD1680|JD79661`,
 `BAT 300|500|1000|1500|2000|3000` (battery size) / `BAT FULL` (the estimate starts from full), `SAVE 0|1` (power save),
 `REFRESH`, `SHOT` (the last drawing as hex, 32 bytes x 122 rows, bit 1 = black), `INFO` (with usb, bat, batPct, charging,
-railLow, drift, wakes, date). Only while it's awake: on USB power it always is.
+railLow, drift, nap, wakes). It answers while it's awake; each command keeps it awake 2 more minutes.
 
 ## Files
 
 ```
 EinkClock.ino   buttons, menu, WiFi time, USB commands, when to refresh, deep sleep, drift, battery estimate
-epd.cpp/.h      the screen (both chips)
-gfx.cpp/.h      the 250x122 drawing surface: shapes, patterns ("grey"), GFX fonts with UTF-8, the 8x8 PC font
-faces.cpp/.h    the 22 faces, the menu, boot and info screens (no Arduino: sim/ builds them on a PC)
-fonts.h         made by tools/mkfonts.py from Anton, Archivo Black, Inter, Lora (OFL) and DejaVu Sans Mono
-sim/            sim/build.sh [hour min lang h12 bat charging] draws every screen into sim/out/*.png and sheet.png
-                (bat: -1 none, 0 low, 1 medium, 2 full; the published pictures use 17 9 0 0 2 0)
+epd.cpp/.h      the screen (both chips), light-sleep naps while it works
+gfx.cpp/.h      the 250x122 drawing surface: shapes, the 8x8 PC font (font8x8.h)
+faces.cpp/.h    the face, the menu, boot, info and empty screens (no Arduino: sim/ builds them on a PC)
+sim/            sim/build.sh [hour min h12 bat charging usb saving] draws every screen into sim/out/*.png
+                (bat: -1 none, 0 low, 1 medium, 2 full; the published picture uses 17 9 0 2 0 0 1)
 ```
 
 ## Build and publish
 
 Arduino IDE: ESP32S3 Dev Module, USB CDC On Boot **Disabled**, Flash Size 8MB, Partition Scheme
-"8M with spiffs (3MB APP/1.5MB SPIFFS)", PSRAM disabled. Library: ArduinoJson 7 (for the weather). arduino-cli:
+"8M with spiffs (3MB APP/1.5MB SPIFFS)", PSRAM disabled. No libraries. arduino-cli:
 
 ```
-esp32/EinkClock/sim/build.sh 17 9 0 0 2 0
+esp32/EinkClock/sim/build.sh 17 9 0 2 0 0 1
 arduino-cli compile --fqbn "espressif:esp32:esp32s3:CDCOnBoot=default,FlashSize=8M,PartitionScheme=default_8MB" \
   --build-path /tmp/eink-build esp32/EinkClock
 tools/eink-fwpub.sh esp32/EinkClock /tmp/eink-build
 ```
 
-eink-fwpub.sh copies the .bins, the face pictures (programs/clock/faces/NN.png) and an animated screen.gif to
+eink-fwpub.sh copies the .bins, the face picture (programs/clock/faces/01.png) and screen.gif to
 public/eink/programs/clock/ and writes public/eink/programs.json.

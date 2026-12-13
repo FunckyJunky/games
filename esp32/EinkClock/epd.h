@@ -24,4 +24,9 @@ const char* chipName();
 bool show(const uint8_t* fb, bool full, bool flip, bool dark);
 uint32_t lastMs();  // how long the last update took
 
+// while the screen works (BUSY), let the ESP32 nap in light sleep (about 0.3 mA instead of about 20 mA) between
+// looks at BUSY. Off while the USB serial is in use: light sleep loses characters that come in.
+void allowNap(bool on);
+uint32_t nappedMs();  // light sleep during the last update
+
 }  // namespace epd

@@ -63,7 +63,6 @@
     overflow: auto; margin-top: 8px; padding: 6px 8px; min-height: 60px; }
   .cmd { display: flex; gap: 6px; } .cmd input { flex: 1; }
   .now { font-size: 30px; }
-  .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
   .face { all: unset; cursor: pointer; display: block; border: 2px solid var(--line); padding: 4px; background: #f6f4ee; text-align: left; }
   .face img { display: block; width: 100%; aspect-ratio: 250 / 122; image-rendering: pixelated; background: var(--paper); }
   .face span { display: block; font-size: 19px; margin-top: 2px; }
@@ -124,9 +123,10 @@
 
   <fieldset id="clockBox" class="progbox" data-prog="clock">
     <legend>4 · CLOCK.EXE</legend>
-    <p class="dim" style="margin-top:0">Talks to the clock over the same cable while it runs. On the board itself: turn the dial for the
-      next face, press it for the menu (SET TIME, WIFI, FACE, DATE…). MENU = power save on / off (a moon by the battery = on).
-      EXIT = a clean refresh, hold EXIT = paper / ink.</p>
+    <p class="dim" style="margin-top:0">Talks to the clock over the same cable. CLOCK.EXE has one face, ERROR-DOS: the time big, the
+      battery and power save, where the time came from. On the board: press the dial for the menu (SET TIME, WIFI…),
+      MENU = power save on / off (a moon by the battery = on), EXIT = a clean refresh, hold EXIT = black / white.
+      To save the battery it sleeps between minutes, also on USB: this page wakes it (it restarts the board) when it doesn't answer.</p>
 
     <h3>TIME</h3>
     <div class="now" id="now">--:--:--</div>
@@ -135,58 +135,31 @@
     <input type="text" id="tz" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row"><button id="setTime">SET TIME FROM THIS COMPUTER</button></div>
 
-    <h3>FACE</h3>
-    <div class="faces" id="faces"></div>
-    <div class="row">
-      <label class="dim" for="auto" style="flex:none">AUTO CHANGE</label>
-      <select id="auto" style="width:auto;flex:1">
-        <option value="0">OFF: stays on the face you pick</option><option value="1">a new face every minute</option>
-        <option value="5">every 5 minutes</option><option value="15">every 15 minutes</option>
-        <option value="60">every hour</option><option value="1440">every day</option>
-      </select>
-    </div>
-
     <h3>LOOK</h3>
     <div class="row">
       <button class="ghost" id="m24">24H</button><button class="ghost" id="m12">12H</button>
-      <button class="ghost" id="paper">PAPER</button><button class="ghost" id="ink">INK (DARK)</button>
+      <button class="ghost" id="ink">BLACK (DOS)</button><button class="ghost" id="paper">WHITE (PAPER)</button>
     </div>
     <div class="row">
-      <button class="ghost" data-lang="EN">ENGLISH</button><button class="ghost" data-lang="NL">NEDERLANDS</button><button class="ghost" data-lang="DE">DEUTSCH</button>
       <button class="ghost" id="flip0">NORMAL</button><button class="ghost" id="flip1">UPSIDE DOWN</button>
     </div>
-    <div class="row">
-      <button class="ghost" id="date0">NO DATE</button><button class="ghost" id="date1">SHOW THE DATE</button>
-    </div>
-    <p class="dim">No date is the standard: the faces show only the time and the weather. SHOW THE DATE puts it back on the faces
-      that have room for it (the art faces never show it). The language is for the weather words and the day names.</p>
 
     <h3>WIFI <span class="dim">(optional)</span></h3>
     <p class="dim" style="margin-top:2px">With WiFi the clock goes online when it starts and then once every 3 hours, for a few seconds:
-      it fetches the time and the weather (Open-Meteo) and switches WiFi off again. The board keeps the name and password.
+      it fetches the time (NTP) and switches WiFi off again. The board keeps the name and password.
       2.4 GHz networks only.</p>
     <div class="row"><button class="ghost" id="scan">SCAN WIFI</button></div>
     <div class="row" id="nets"></div>
     <input type="text" id="ssid" placeholder="WIFI NAME" autocomplete="off" autocapitalize="off" spellcheck="false">
     <input type="password" id="pass" placeholder="PASSWORD" autocomplete="off">
-    <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">TIME + WEATHER NOW</button></div>
-
-    <h3>PLACE <span class="dim">(where the weather is for)</span></h3>
-    <label class="dim" for="place">NAME ON THE SCREEN</label>
-    <input type="text" id="place" maxlength="24" value="BRÜCK/LEHNIN" autocomplete="off" spellcheck="false">
-    <div class="grid2">
-      <div><label class="dim" for="lat">LATITUDE</label><input type="number" id="lat" step="0.01" value="52.26"></div>
-      <div><label class="dim" for="lon">LONGITUDE</label><input type="number" id="lon" step="0.01" value="12.76"></div>
-    </div>
-    <p class="dim">Set to between Brück and Kloster Lehnin. The weather comes from Open-Meteo (free, no account).</p>
-    <div class="row"><button class="ghost" id="geo">USE WHERE THIS COMPUTER IS</button><button id="loc">SEND PLACE</button></div>
+    <div class="row"><button id="wifi">SEND WIFI</button><button class="ghost" id="wifiOff">WIFI OFF</button><button class="ghost" id="sync">TIME NOW</button></div>
 
     <h3>POWER &amp; BATTERY</h3>
-    <p class="dim" style="margin-top:2px">On battery the clock sleeps (WiFi and processor off) and only wakes to change the screen once a
-      minute, or when you press a button. On USB power it stays awake, so this page can talk to it. The board has no wire to measure
-      the battery, so its level is an estimate from charging time and use, for the battery size below. It drops to LOW for real
-      when the supply starts to sag. The lightning bolt = on USB, charging. The moon = power save is on; the MENU button on the board
-      switches it too.</p>
+    <p class="dim" style="margin-top:2px">With POWER SAVE on, the clock sleeps (WiFi and processor off) and only wakes to change the
+      screen once a minute, or when you press a button; while the screen redraws it naps too. It does that on USB as well: the board
+      can't tell USB from a battery for sure (and a power bank is a battery). The board has no wire to measure the battery, so its
+      level is an estimate from charging time and use, for the battery size below; it drops to LOW for real when the supply starts
+      to sag. The moon = power save is on (the MENU button switches it). An empty battery shows BATTERY EMPTY.</p>
     <div class="row">
       <button class="ghost" id="save1">POWER SAVE ON</button><button class="ghost" id="save0">ALWAYS AWAKE</button>
     </div>
@@ -223,8 +196,8 @@
     <div class="row"><button class="ghost" id="mon">SERIAL LOG</button><button class="ghost" id="clr">CLEAR</button></div>
     <div id="log"></div>
     <div class="cmd" style="margin-top:6px"><input type="text" id="cmd" placeholder="COMMAND, e.g. INFO" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="send">SEND</button></div>
-    <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, STYLE 1-19, STYLES, NEXT, PREV, AUTO, MODE 12/24, DARK 0/1,
-      LANG EN/NL/DE, FLIP 0/1, DATE 0/1, CLEAN, CHIP, LOC, PLACE, WEATHER (NOW), BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
+    <p class="dim">CLOCK.EXE understands: HELLO, TIME, TZ, WIFI, SYNC, SCAN, MODE 12/24, DARK 0/1, FLIP 0/1, CLEAN, CHIP,
+      BAT 300-3000/FULL, SAVE 0/1, REFRESH, SHOT, INFO.</p>
   </fieldset>
 </main>
 
@@ -238,9 +211,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FILTERS = [{ usbVendorId: 0x1a86 }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x303a }, { usbVendorId: 0x0403 }];
 const VIDS = FILTERS.map(f => f.usbVendorId);
 const BAUD = 460800;   // the CH340 is happy with this; 921600 sometimes isn't
-const FACES = ['BIG', 'SIDE', 'NEXT HOURS', 'BLACK BAND', 'STATION', 'SERIF', 'FLIP', 'RAIN',
-  'WEATHER', 'FORECAST', 'DAY GRAPH', 'WEATHER DIAL', 'DOS WEATHER',
-  'SKYLINE', 'HORIZON', 'ENSO', 'WEATHER TYPE', 'TOPO', 'HALFTONE'];
 let programs = [], current = null, parts = [], busy = false, askedOther = '', mon = null;
 const listeners = new Set();
 
@@ -343,7 +313,6 @@ async function pick(p) {
     $('fwinfo').textContent = "Couldn't load " + p.name + ': ' + (e.message || e);
   }
   showParts();
-  if (p.faces) drawFaces(p);
 }
 
 async function loadPrograms() {
@@ -550,41 +519,16 @@ $('setTime').onclick = async () => {
   catch (e) { cstate(/no answer/.test(e.message) ? noClock : portError(e), 'err'); }
 };
 
-// ---------- faces ----------
-function markFace(n) { document.querySelectorAll('.face').forEach((b, i) => b.classList.toggle('on', i + 1 === n)); }
-function drawFaces(p) {
-  const box = $('faces');
-  box.textContent = '';
-  const n = p.faces || FACES.length;
-  for (let i = 1; i <= n; i++) {
-    const b = document.createElement('button');
-    b.className = 'face';
-    b.innerHTML = '<img alt=""><span></span>';
-    b.querySelector('img').src = 'programs/' + p.id + '/faces/' + String(i).padStart(2, '0') + '.png?v=' + encodeURIComponent(p.version);
-    b.querySelector('img').alt = FACES[i - 1] || ('FACE ' + i);
-    b.querySelector('span').textContent = String(i).padStart(2, '0') + ' ' + (FACES[i - 1] || '');
-    b.onclick = async () => {
-      const r = await clockCmd('STYLE ' + i, r => 'FACE ' + r.replace(/^OK STYLE /, '') + ' (the board shows its name at the bottom until the next minute)', /^(OK|ERR) STYLE/);
-      if (/^OK/.test(r)) markFace(i);
-    };
-    box.append(b);
-  }
-}
-$('auto').onchange = () => clockCmd('AUTO ' + $('auto').value, r => 'AUTO CHANGE: ' + r.replace(/^OK AUTO /, ''), /^(OK|ERR) AUTO/);
-
 // ---------- look ----------
 $('m24').onclick = () => clockCmd('MODE 24', '24-HOUR CLOCK');
 $('m12').onclick = () => clockCmd('MODE 12', '12-HOUR CLOCK (AM / PM)');
-$('paper').onclick = () => clockCmd('DARK 0', 'PAPER: black on white');
-$('ink').onclick = () => clockCmd('DARK 1', 'INK: white on black');
+$('paper').onclick = () => clockCmd('DARK 0', 'WHITE: black on white paper');
+$('ink').onclick = () => clockCmd('DARK 1', 'BLACK: white on black, like DOS');
 $('flip0').onclick = () => clockCmd('FLIP 0', 'The picture the normal way up');
 $('flip1').onclick = () => clockCmd('FLIP 1', 'The picture upside down');
-$('date0').onclick = () => clockCmd('DATE 0', 'NO DATE: only the time and the weather', /^(OK|ERR) DATE/);
-$('date1').onclick = () => clockCmd('DATE 1', 'THE DATE is back on the faces that have room for it', /^(OK|ERR) DATE/);
-for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => clockCmd('LANG ' + b.dataset.lang, 'LANGUAGE: ' + b.textContent, /^(OK|ERR) LANG/);
 
 // ---------- WiFi ----------
-$('sync').onclick = () => clockCmd('WEATHER NOW', 'Fetching the time and the weather over WiFi (a few seconds): the board shows TIME OK (NTP) at the bottom, then the weather faces fill in.', /^(OK|ERR) (WEATHER|NO WIFI)/);
+$('sync').onclick = () => clockCmd('SYNC', 'Fetching the time over WiFi (a few seconds): the board shows TIME OK (NTP) on its prompt line.', /^(OK|ERR) (SYNC|NO WIFI)/);
 $('wifiOff').onclick = () => clockCmd('WIFI OFF', 'WiFi forgotten.', /^(OK|ERR) WIFI/);
 $('wifi').onclick = async () => {
   const s = $('ssid').value.trim(), p = $('pass').value;
@@ -622,26 +566,6 @@ $('scan').onclick = async () => {
   } catch (e) { cstate(/no answer/.test(e.message) ? noClock : portError(e), 'err'); }
 };
 
-// ---------- sunrise ----------
-$('geo').onclick = () => {
-  if (!navigator.geolocation) { cstate('This browser can\'t tell where it is: type the latitude and longitude.', 'err'); return; }
-  cstate('Asking the browser where this computer is…');
-  navigator.geolocation.getCurrentPosition(p => {
-    $('lat').value = p.coords.latitude.toFixed(2); $('lon').value = p.coords.longitude.toFixed(2);
-    cstate('Found: ' + $('lat').value + ', ' + $('lon').value + ' (only sent to the board). Press SEND.', 'ok');
-  }, e => cstate('No location: ' + (e.message || e.code) + '. Type it in instead.', 'err'), { timeout: 15000 });
-};
-$('loc').onclick = () => {
-  const a = parseFloat($('lat').value), b = parseFloat($('lon').value);
-  if (!(a >= -90 && a <= 90 && b >= -180 && b <= 180)) { cstate('Latitude -90…90, longitude -180…180, please.', 'err'); return; }
-  const name = $('place').value.trim().replace(/[\t\n]/g, ' ').slice(0, 24) || 'HERE';
-  (async () => {
-    const r = await clockCmd('PLACE ' + name, 'Place sent.', /^(OK|ERR) PLACE/);
-    if (!r) return;
-    await clockCmd('LOC ' + a.toFixed(2) + ' ' + b.toFixed(2), 'Place sent: ' + name.toUpperCase() + '. It fetches the weather for it at the next WiFi visit (or press TIME + WEATHER NOW).', /^(OK|ERR) LOC/);
-  })();
-};
-
 // ---------- screen ----------
 $('refresh').onclick = () => clockCmd('REFRESH', 'A clean refresh: the screen flashes once.', /^(OK|ERR) REFRESH/);
 $('clean').onchange = () => clockCmd('CLEAN ' + $('clean').value, r => 'Clean refresh every ' + r.replace(/^OK CLEAN /, '') + ' minutes', /^(OK|ERR) CLEAN/);
@@ -675,13 +599,11 @@ $('info').onclick = async () => {
   const g = k => (r.match(new RegExp('\\b' + k + '=(\\S+)')) || [])[1];
   cstate('CLOCK.EXE v' + g('v') + ' · screen chip ' + g('chip') + (g('auto') === '1' ? ' (found by itself)' : ' (set by hand)') +
     ' · time ' + (g('valid') === '1' ? 'from ' + g('src') : 'NOT SET') + ' · WiFi ' + (g('wifi') === '-' ? 'not set' : g('wifi')) +
-    ' · face ' + g('style') + ' ' + (FACES[+g('style') - 1] || '') + (g('date') ? ' · date ' + (g('date') === '1' ? 'shown' : 'off') : '') +
-    ' · last screen update ' + g('ms') + ' ms' +
+    ' · last screen update ' + g('ms') + ' ms' + (g('nap') ? ' (' + g('nap') + ' ms of it in light sleep)' : '') +
     (g('bat') ? ' · battery ' + g('bat') + ' ~' + g('batPct') + '% of ' + g('batCap') + ' mAh' + (g('charging') === '1' ? ', charging' : '') +
-      (g('railLow') === '1' ? ', SUPPLY LOW' : '') + ' · power ' + (g('usb') === '1' ? 'USB' : 'battery') + (g('save') === '1' ? ', saving' : ', always awake') +
+      (g('railLow') === '1' ? ', SUPPLY LOW' : '') + ' · power ' + (g('usb') === '1' ? 'USB' : 'battery') + (g('save') === '1' ? ', power save on' : ', always awake') +
       ' · timer drift ' + g('drift') + ' ppm, corrected' : '') +
-    (g('wxAge') ? ' · weather ' + (g('wxAge') === '-1' ? 'none yet' : g('wxAge') + ' min old') + ' for ' + (g('place') || '') : ''), g('valid') === '1' ? 'ok' : 'err');
-  markFace(+g('style'));
+    ' · ' + g('wakes') + ' wake-ups', g('valid') === '1' ? 'ok' : 'err');
   if (g('batCap')) $('batSize').value = g('batCap');
 };
 

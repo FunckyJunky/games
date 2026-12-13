@@ -1,6 +1,6 @@
 #!/bin/bash
-# build.sh: draws every EinkClock screen on this PC into sim/out/*.png (and sheet.png with all faces).
-#   sim/build.sh [hour min lang h12 bat charging]     lang: 0 EN, 1 NL, 2 DE; env DATE=1 (date on), SAVE=0 (no moon), NOWX=1
+# build.sh: draws every EinkClock screen on this PC into sim/out/*.png.
+#   sim/build.sh [hour min h12 bat charging usb saving]     bat: 0 low, 1 medium, 2 full
 set -e
 cd "$(dirname "$0")"
 mkdir -p out

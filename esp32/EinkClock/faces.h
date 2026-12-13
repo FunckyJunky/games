@@ -1,57 +1,29 @@
-// faces.h: everything the clock draws, as pure drawing code (no Arduino): the clock faces, the menu, the boot and
-// info screens. EinkClock.ino fills a ClockView and calls these; sim/ does the same on a PC for pictures.
+// faces.h: everything the clock draws, as pure drawing code (no Arduino): the one clock face (ERROR-DOS, like the
+// boot screen), the menu, the boot and info screens. EinkClock.ino fills a ClockView and calls these; sim/ does the
+// same on a PC for pictures.
 #pragma once
 #include <stdint.h>
 
-enum { LANG_EN = 0, LANG_NL = 1, LANG_DE = 2, NLANGS = 3 };
-
-// the weather (Open-Meteo), as the sketch got it. Temperatures in tenths of a degree C.
-struct WeatherView {
-  bool valid = false;
-  int ageMin = 0;           // how old
-  const char* place = "";
-  int temp10 = 0, feels10 = 0, humidity = 0, code = 0, wind = 0, windDir = 0, gust = 0;  // wind in km/h
-  bool isDay = true;
-  int updHour = 0, updMin = 0;  // when it was fetched (local time)
-  struct Day { int code, max10, min10, pop, rain10; } day[3] = {};
-  int nHours = 0;           // the coming hours, from the current one
-  int hHour[24] = {};       // local hour of day
-  int hTemp10[24] = {}, hPop[24] = {}, hCode[24] = {};
-  bool hDay[24] = {};
-};
-
 struct ClockView {
   bool valid = true;      // false: the time isn't set yet
-  int year = 2026, mon = 12, mday = 9, wday = 3, yday = 342;  // mon 1-12, wday 0 = Sunday, yday 0-365
-  int hour = 17, min = 9, sec = 0;
+  int hour = 17, min = 9;
   bool h12 = false;
-  int lang = LANG_EN;
-  long long utc = 0;      // unix seconds
-  int utcOffMin = 60;     // local time minus UTC
-  const char* zone = "CET";
-  const char* note = "";  // a short tag at the bottom (e.g. the style's name after changing it)
-  const char* wifi = "";  // WiFi name, or "" (for the NOT SET screen)
-  bool syncing = false;
-  WeatherView wx;
-  int bat = -1;           // battery: -1 = don't show, 0 = low, 1 = medium, 2 = full
-  bool charging = false;  // on USB power and not full yet
-  bool saving = false;    // power save is on: a little moon next to the battery
-  bool date = false;      // show the date (off: no date on any face)
+  const char* note = "";     // a short message on the prompt line (e.g. POWER SAVE ON), or ""
+  const char* timeSrc = "";  // where the time came from, e.g. "NTP 14:02"
+  const char* wifi = "";     // WiFi name, or ""
+  bool syncing = false;      // WiFi on right now
+  int bat = -1;              // battery: -1 = don't show, 0 = low, 1 = medium, 2 = full
+  bool usb = false;          // on USB power
+  bool charging = false;     // on USB power and not full yet
+  bool saving = false;       // power save is on: a little moon next to the battery
 };
 
-enum {
-  // the time big and clear, with the weather
-  S_BIG, S_SIDE, S_HOURS, S_BAND, S_STATION, S_SERIF, S_FLIP, S_RAIN,
-  // the weather in detail
-  S_WEATHER, S_FORECAST, S_WXGRAPH, S_WXDIAL, S_WXDOS,
-  // art: only the time and the coming weather
-  S_SKYLINE, S_HORIZON, S_ENSO, S_WXTYPE, S_TOPO, S_HALFTONE,
-  NSTYLES
-};
-
-const char* styleName(int style);
-void drawFace(int style, const ClockView& v);
+// the clock: big time, the battery and power save, where the time came from
+void drawFace(const ClockView& v);
+// no time yet: how to set it
 void drawNotSet(const ClockView& v);
+// the battery ran out (it restarted from a voltage dip): a last picture before it sleeps for good
+void drawEmpty(const ClockView& v);
 
 // ---------------------------------------------------------------- menu and other screens
 
@@ -63,7 +35,7 @@ struct MenuView {
   const char* title;
   int n, sel, top;   // items, selected, first one shown
   MenuItem item[16];
-  bool editing;      // the selected value is being changed (shown blinking-style: inverted value)
+  bool editing;      // the selected value is being changed (shown inverted)
   const char* hint;
 };
 void drawMenu(const MenuView& m);
@@ -76,10 +48,3 @@ void drawBoot(const BootView& b);
 
 // a full screen of key: value lines under a title bar (INFO)
 void drawInfo(const char* title, const char* const* keys, const char* const* vals, int n, const char* foot);
-
-// the little battery (right edge at rx, top at y), with a moon in front of it in power save; returns its left edge
-int batteryIcon(const ClockView& v, int rx, int y);
-
-// helpers the sketch uses too
-const char* wxName(int lang, int code);  // the weather in words
-void weatherIcon(int code, bool day, float cx, float cy, float s);  // the weather as a picture, s x s
