@@ -2456,7 +2456,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     const voy = !!S.voyage, dist = Math.hypot(player.pos.x, player.pos.z), lim = E.drone ? (voy ? R_IN * 0.38 : Math.min(R_IN * 0.5, E.rOut * 0.6)) : (voy ? R_IN * 0.45 : R_IN - 150);
     if (E.ready && !E.inner && dist > lim && now > E.nextRecenter) {   // moved far: build the world around you again (ahead of the drone), then swap it in
       E.nextRecenter = now + (voy ? 2500 : 5000); let ax = player.pos.x, az = player.pos.z;
-      const v = earth.ship && earth.ship.on ? earth.ship.vel : E.drone && earth.D ? earth.D.vel : voy ? { x: E.pvx || 0, z: E.pvz || 0 } : null, sp = v ? Math.hypot(v.x, v.z) : 0;
+      const v = earth.ride && earth.ride.on ? earth.ride.vel : earth.ship && earth.ship.on ? earth.ship.vel : E.drone && earth.D ? earth.D.vel : voy ? { x: E.pvx || 0, z: E.pvz || 0 } : null, sp = v ? Math.hypot(v.x, v.z) : 0;
       if (sp > 1) { const lead = Math.min(R_IN * (voy ? 0.55 : 0.3), sp * (voy ? 30 : 20)); ax += v.x / sp * lead; az += v.z / sp * lead; }
       const [lat, lon] = toLL(ax, az); if (!E.drone && !voy) toast('Scanning the area around you…');
       earth.load({ lat, lon, name: E.place }, true);
@@ -2937,7 +2937,7 @@ const api = {
     const t = id => document.querySelector(id)?.textContent || '';
     return { src, badge: t('#badge'), rate: t('#oRate'), yaw: t('#oYaw'), pitch: t('#oPitch'), roll: t('#oRoll'), ctl: t('#oCtl'), stereo: S.stereo, stereoOn, tele: S.tele, step: S.stepWalk,
       pad: pad.gp ? { id: pad.gp.id, mapping: pad.gp.mapping, learned: !!pad.learned } : null,
-      fs: !!document.fullscreenElement || !!window.xgvHost || SINGLE3D, focused: document.hasFocus(), fps, w: innerWidth, h: innerHeight, sx: screenX, sy: screenY, where: earth.where(), drone: earth.drone?.state(), ship: earth.ship?.state() };
+      fs: !!document.fullscreenElement || !!window.xgvHost || SINGLE3D, focused: document.hasFocus(), fps, w: innerWidth, h: innerHeight, sx: screenX, sy: screenY, where: earth.where(), drone: earth.drone?.state(), ship: earth.ship?.state(), ride: earth.ride?.state() };
   }
 };
 /* ================= LOCAL WEATHER: live from Open-Meteo for the place you are in, or pick one ================= */
@@ -7037,7 +7037,7 @@ const api = {
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now);
-    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on)) return;
+    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on) || (earth.ride && earth.ride.on)) return;   // (riding a car or train: she carries you)
     const dx = follow.x - player.pos.x, dz = follow.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > 40) { player.pos.x = follow.x; player.pos.z = follow.z; return; }
     if (d < 0.6) return;

@@ -2455,7 +2455,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     const voy = !!S.voyage, dist = Math.hypot(player.pos.x, player.pos.z), lim = E.drone ? (voy ? R_IN * 0.38 : Math.min(R_IN * 0.5, E.rOut * 0.6)) : (voy ? R_IN * 0.45 : R_IN - 150);
     if (E.ready && !E.inner && dist > lim && now > E.nextRecenter) {   // moved far: build the world around you again (ahead of the drone), then swap it in
       E.nextRecenter = now + (voy ? 2500 : 5000); let ax = player.pos.x, az = player.pos.z;
-      const v = earth.ship && earth.ship.on ? earth.ship.vel : E.drone && earth.D ? earth.D.vel : voy ? { x: E.pvx || 0, z: E.pvz || 0 } : null, sp = v ? Math.hypot(v.x, v.z) : 0;
+      const v = earth.ride && earth.ride.on ? earth.ride.vel : earth.ship && earth.ship.on ? earth.ship.vel : E.drone && earth.D ? earth.D.vel : voy ? { x: E.pvx || 0, z: E.pvz || 0 } : null, sp = v ? Math.hypot(v.x, v.z) : 0;
       if (sp > 1) { const lead = Math.min(R_IN * (voy ? 0.55 : 0.3), sp * (voy ? 30 : 20)); ax += v.x / sp * lead; az += v.z / sp * lead; }
       const [lat, lon] = toLL(ax, az); if (!E.drone && !voy) toast('Scanning the area around you…');
       earth.load({ lat, lon, name: E.place }, true);
@@ -2936,7 +2936,7 @@ const api = {
     const t = id => document.querySelector(id)?.textContent || '';
     return { src, badge: t('#badge'), rate: t('#oRate'), yaw: t('#oYaw'), pitch: t('#oPitch'), roll: t('#oRoll'), ctl: t('#oCtl'), stereo: S.stereo, stereoOn, tele: S.tele, step: S.stepWalk,
       pad: pad.gp ? { id: pad.gp.id, mapping: pad.gp.mapping, learned: !!pad.learned } : null,
-      fs: !!document.fullscreenElement || !!window.xgvHost || SINGLE3D, focused: document.hasFocus(), fps, w: innerWidth, h: innerHeight, sx: screenX, sy: screenY, where: earth.where(), drone: earth.drone?.state(), ship: earth.ship?.state() };
+      fs: !!document.fullscreenElement || !!window.xgvHost || SINGLE3D, focused: document.hasFocus(), fps, w: innerWidth, h: innerHeight, sx: screenX, sy: screenY, where: earth.where(), drone: earth.drone?.state(), ship: earth.ship?.state(), ride: earth.ride?.state() };
   }
 };
 /* ================= LOCAL WEATHER: live from Open-Meteo for the place you are in, or pick one ================= */
@@ -4714,12 +4714,230 @@ const api = {
   const upd = earth.update;
   earth.update = (dt, now) => {
     upd(dt, now);
-    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on)) return;
+    if (follow.x == null || !S.phone.follow || (earth.D && earth.D.on) || (earth.ride && earth.ride.on)) return;   // (riding a car or train: she carries you)
     const dx = follow.x - player.pos.x, dz = follow.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > 40) { player.pos.x = follow.x; player.pos.z = follow.z; return; }
     if (d < 0.6) return;
     const k = Math.min(1, dt * 1.5, 6 * dt / d);
     player.pos.x += dx * k; player.pos.z += dz * k;
+  };
+}
+
+/* ================= RIDE (error.blue/flight): a car or a train that goes where your phone goes ================= */
+// Inserted into flight/3d.html (not the Airship app). The app page asks when your GPS moves faster than 15 km/h, then calls
+// earth.ride.start('car' | 'train'). She follows your GPS fixes (smoothed, run on between them), and the camera can be
+// inside (driver's seat, train cab), behind, above or beside her. Your phone or a drag still looks round from there.
+{
+  const E = earth.E;
+  S.ride = Object.assign({ cam: 'behind' }, S.ride || {});
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const UPV = new THREE.Vector3(0, 1, 0);
+  const R = earth.ride = { on: false, kind: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, speed: 0, dist: 0, t0: 0, snap: true, wait: false };
+  const fixes = [];   // the latest GPS fixes, as they came: { lat, lon, acc, t, speed, heading }
+  const path = [];    // where she has been (world x, z), newest first: the train's carriages follow it
+  let model = null, units = [], wheels = [], camMode = S.ride.cam;
+  const toXZ = (lat, lon, out) => { const w = earth.where(); out.x = (lon - w.center[1]) * w.mLon; out.z = -(lat - w.center[0]) * 110540; return out; };
+
+  /* ---------- the GPS: every fix also comes here ---------- */
+  { const g0 = earth.phone && earth.phone.gps;
+    if (g0) earth.phone.gps = (lat, lon, acc, speed, heading) => {
+      g0(lat, lon, acc, speed, heading);
+      if (!(acc < 120)) return;
+      fixes.push({ lat, lon, acc, t: performance.now(), speed: speed >= 0 ? speed : null, heading: heading >= 0 && speed > 0.8 ? heading : null });
+      if (fixes.length > 6) fixes.shift();
+    }; }
+
+  /* ---------- the models ---------- */
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5, metalness: 0.1 }, o));
+  const GLASS = M(0x16222e, { roughness: 0.1, metalness: 0.55 });   // seen from outside only: from inside her you look straight through
+  const INNER = M(0x23272d, { roughness: 0.85, side: THREE.DoubleSide }), INNER2 = M(0x3a3f46, { roughness: 0.8, side: THREE.DoubleSide });
+  const DARK = M(0x15171a, { roughness: 0.7 }), CHROME = M(0xcfd5da, { roughness: 0.25, metalness: 0.85 });
+  const side = (pts, depth, bevel, mat) => {   // a side profile (x along her, nose at +x; y up) made solid across her width; her nose ends at -z
+    const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 6 });
+    g.translate(0, 0, -depth / 2); g.rotateY(Math.PI / 2); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m; };
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; return m; };
+  const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); return m; };
+  const wheel = (r, w) => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 22).rotateZ(Math.PI / 2), DARK); t.castShadow = true; g.add(t);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 10).rotateZ(Math.PI / 2), CHROME); g.add(hub); return g; };
+
+  function buildCar() {
+    const g = new THREE.Group(), paint = M(0x2a62c9, { roughness: 0.32, metalness: 0.45 });
+    g.add(side([[2.2, 0.32], [2.27, 0.62], [2.14, 0.82], [1.35, 0.98], [0.75, 1.04], [0.2, 1.44], [-0.95, 1.46], [-1.65, 1.1], [-2.15, 1.0], [-2.27, 0.62], [-2.2, 0.32]], 1.62, 0.08, paint));
+    g.add(side([[0.72, 1.03], [0.2, 1.4], [-0.93, 1.42], [-1.6, 1.09]], 1.62, 0.09, GLASS));   // the windows
+    for (const sx of [-1, 1]) for (const z of [-1.36, 1.36]) { const w = wheel(0.34, 0.24); w.position.set(sx * 0.8, 0.34, z); g.add(w); wheels.push(w); }
+    for (const sx of [-1, 1]) { g.add(box(0.36, 0.1, 0.05, M(0xfff6dc, { emissive: 0xfff2c8, emissiveIntensity: 1.2 }), sx * 0.62, 0.78, -2.26)); g.add(box(0.34, 0.1, 0.05, M(0xc81e1e, { emissive: 0xb01010, emissiveIntensity: 0.9 }), sx * 0.64, 0.86, 2.26)); }
+    g.add(box(1.7, 0.16, 0.12, DARK, 0, 0.42, -2.24)); g.add(box(1.7, 0.16, 0.12, DARK, 0, 0.42, 2.24));   // bumpers
+    // inside: what you see from the driver's seat (the body's own skin is see-through from in here)
+    g.add(box(1.6, 0.26, 0.42, INNER, 0, 0.93, -0.52));   // the dashboard
+    g.add(box(1.52, 0.04, 0.12, M(0x0b0d10, { emissive: 0x2a3a50, emissiveIntensity: 0.5 }), 0, 1.07, -0.62));
+    { const sw = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 28), INNER2); sw.position.set(-0.37, 1.0, -0.3); sw.rotation.x = -0.45; g.add(sw);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.3, 8), INNER2); col.position.set(-0.37, 0.93, -0.42); col.rotation.x = 1.1; g.add(col); }
+    g.add(plane(1.6, 1.15, INNER2, 0, 1.39, 0.38, Math.PI / 2));   // the roof lining
+    g.add(plane(2.6, 0.62, INNER, -0.84, 0.72, 0.4, 0, Math.PI / 2)); g.add(plane(2.6, 0.62, INNER, 0.84, 0.72, 0.4, 0, Math.PI / 2));   // the doors
+    g.add(plane(1.6, 2.7, INNER, 0, 0.42, 0.35, -Math.PI / 2));   // the floor
+    for (const sx of [-1, 1]) { g.add(box(0.5, 0.5, 0.16, INNER2, sx * 0.37, 0.88, 0.62)); g.add(box(0.5, 0.12, 0.5, INNER2, sx * 0.37, 0.58, 0.4)); }   // the seats
+    for (const sx of [-1, 1]) {   // the pillars: front (along the windscreen), middle, back
+      const a = new THREE.Vector3(sx * 0.8, 1.04, -0.74), b = new THREE.Vector3(sx * 0.72, 1.43, -0.18), d = b.clone().sub(a);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, d.length(), 0.08), INNER2); p.position.copy(a).add(b).multiplyScalar(0.5); p.quaternion.setFromUnitVectors(UPV, d.normalize()); g.add(p);
+      g.add(box(0.08, 0.42, 0.1, INNER2, sx * 0.8, 1.24, 0.42)); }
+    g.add(box(0.22, 0.06, 0.03, INNER2, 0, 1.33, -0.24));   // the mirror
+    return { group: g, eye: new THREE.Vector3(-0.37, 1.22, 0.18), len: 4.4,
+      cams: { behind: [0, 3.0, 9], above: [0, 46, 16], side: [7.5, 1.6, 2.5], look: [0, 0.9, 0] } };
+  }
+
+  function buildTrain() {
+    const g = new THREE.Group(), white = M(0xeef0ee, { roughness: 0.38, metalness: 0.2 }), red = M(0xc8102e, { roughness: 0.4, metalness: 0.2 });
+    const coach = L => { const u = new THREE.Group();
+      const sh = new THREE.Shape([[-1.45, 1.05], [1.45, 1.05], [1.45, 3.35], [1.2, 3.85], [0.6, 4.0], [-0.6, 4.0], [-1.2, 3.85], [-1.45, 3.35]].map(p => new THREE.Vector2(p[0], p[1])));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 2, curveSegments: 4 }); geo.translate(0, 0, -L / 2);
+      const b = new THREE.Mesh(geo, white); b.castShadow = b.receiveShadow = true; u.add(b);
+      u.add(box(3.02, 0.78, L - 1.6, GLASS, 0, 2.62, 0)); u.add(box(3.01, 0.2, L - 0.3, red, 0, 1.72, 0));
+      for (const z of [-(L / 2 - 1.9), L / 2 - 1.9]) u.add(box(3.04, 2.2, 1.3, M(0x7d8790, { roughness: 0.5 }), 0, 2.2, z));   // the doors
+      for (const z of [-(L / 2 - 3.2), L / 2 - 3.2]) { u.add(box(2.4, 0.55, 3.0, DARK, 0, 0.72, z)); for (const dz of [-1, 1]) for (const sx of [-1, 1]) { const w = wheel(0.46, 0.16); w.position.set(sx * 1.05, 0.46, z + dz * 1.0); u.add(w); wheels.push(w); } }
+      u.add(box(2.0, 2.6, 1.2, DARK, 0, 2.3, L / 2 + 0.5));   // the gangway to the next one
+      return u; };
+    const loco = () => { const u = new THREE.Group(), L = 18;
+      u.add(side([[9, 1.05], [9.25, 1.9], [8.1, 3.25], [7.0, 3.95], [-9, 3.95], [-9, 1.05]], 2.8, 0.06, white));
+      { const ws = plane(2.5, 1.5, GLASS, 0, 2.69 + 0.61 * 0.05, -8.66 - 0.79 * 0.05, -2.48); u.add(ws); }   // the cab's windscreen: one face, outwards (from the cab you look through it)
+      u.add(box(2.97, 0.85, 0.6, red, 0, 1.45, -9.05)); u.add(box(2.95, 0.2, L - 0.4, red, 0, 1.72, 0)); u.add(box(2.96, 0.7, 11, GLASS, 0, 2.66, 1.2));
+      for (const sx of [-1, 1]) { u.add(box(0.36, 0.16, 0.05, M(0xfff6dc, { emissive: 0xfff2c8, emissiveIntensity: 1.3 }), sx * 0.95, 1.6, -9.38)); u.add(plane(3.0, 0.68, GLASS, sx * 1.48, 2.79, -7.2, 0, sx * Math.PI / 2)); }
+      for (const z of [-(L / 2 - 3.2), L / 2 - 3.2]) { u.add(box(2.4, 0.55, 3.0, DARK, 0, 0.72, z)); for (const dz of [-1, 1]) for (const sx of [-1, 1]) { const w = wheel(0.5, 0.16); w.position.set(sx * 1.05, 0.5, z + dz * 1.05); u.add(w); wheels.push(w); } }
+      u.add(box(0.06, 0.9, 0.06, DARK, 0.6, 4.4, 2)); u.add(box(1.4, 0.05, 0.08, DARK, 0.6, 4.85, 2));   // the pantograph, folded
+      // the cab, from inside
+      u.add(box(2.5, 0.55, 0.9, INNER, 0, 1.98, -7.75)); u.add(box(1.2, 0.05, 0.3, M(0x0b0d10, { emissive: 0x24304a, emissiveIntensity: 0.6 }), 0.45, 2.27, -7.55));
+      u.add(plane(2.7, 3.2, INNER2, 0, 3.86, -7.3, Math.PI / 2)); u.add(plane(2.7, 2.7, INNER, 0, 1.25, -7.3, -Math.PI / 2));
+      for (const sx of [-1, 1]) { u.add(plane(3.4, 1.2, INNER, sx * 1.36, 1.85, -7.2, 0, Math.PI / 2)); u.add(plane(3.4, 0.75, INNER, sx * 1.36, 3.5, -7.2, 0, Math.PI / 2)); }   // cab sides, open at the side windows
+      u.add(plane(2.7, 2.7, INNER, 0, 2.55, -5.6)); u.add(box(0.55, 0.8, 0.55, INNER2, 0.45, 1.65, -6.5));
+      return u; };
+    const parts = [{ u: loco(), L: 18 }, { u: coach(19.5), L: 19.5 }, { u: coach(19.5), L: 19.5 }, { u: coach(19.5), L: 19.5 }];
+    // (the loco's front bogie runs on your GPS point; each carriage follows on the track behind it)
+    let s = parts[0].L / 2 - 3.2; units = parts.map((p, i) => { if (i) s += parts[i - 1].L / 2 + 1.0 + p.L / 2; g.add(p.u); return { obj: p.u, s, half: p.L / 2 - 3.2 }; });
+    return { group: g, eye: new THREE.Vector3(0.3, 2.95, -6.5), len: s + 10,
+      cams: { behind: [0, 11, 36], above: [0, 110, 45], side: [22, 4, 14], look: [0, 2.2, 2] } };
+  }
+
+  /* ---------- where she is: the GPS fixes, smoothed and run on between them ---------- */
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3(), pred = new THREE.Vector3(), prev = new THREE.Vector3();
+  const tv = new THREE.Vector3();   // her speed by the GPS (m/s, world x/z)
+  function target(now, out) {
+    const f1 = fixes[fixes.length - 1]; if (!f1) return null;
+    toXZ(f1.lat, f1.lon, tA); let vx = 0, vz = 0;
+    if (f1.speed != null && f1.heading != null) { const h = f1.heading * Math.PI / 180; vx = Math.sin(h) * f1.speed; vz = -Math.cos(h) * f1.speed; }
+    else if (fixes.length > 1) { const f0 = fixes[fixes.length - 2], dt = (f1.t - f0.t) / 1000; if (dt > 0.3) { toXZ(f0.lat, f0.lon, tB); vx = (tA.x - tB.x) / dt; vz = (tA.z - tB.z) / dt; } }
+    const ahead = Math.min(3, (now - f1.t) / 1000);   // between fixes she runs on at the speed she had, never more than 3 s
+    if (now - f1.t > 6000) { vx = vz = 0; }   // no fix for a while: she stops where the last one was
+    tv.set(vx, 0, vz);
+    return out.set(tA.x + vx * Math.min(ahead, 3), 0, tA.z + vz * Math.min(ahead, 3));
+  }
+  const along = (s, out) => {   // the point s metres back along where she has been (straight on behind her where there's no track yet)
+    let px = R.pos.x, pz = R.pos.z, left = Math.max(0, s);
+    if (left < 1e-6) return out.set(px, 0, pz);
+    for (const p of path) { const d = Math.hypot(p.x - px, p.z - pz); if (d < 1e-6) continue; if (d >= left) { const k = left / d; return out.set(px + (p.x - px) * k, 0, pz + (p.z - pz) * k); } left -= d; px = p.x; pz = p.z; }
+    let dx = -Math.sin(R.head), dz = Math.cos(R.head);
+    if (path.length > 1) { const a = path[path.length - 2], b = path[path.length - 1], d = Math.hypot(b.x - a.x, b.z - a.z); if (d > 0.01) { dx = (b.x - a.x) / d; dz = (b.z - a.z) / d; } }
+    return out.set(px + dx * left, 0, pz + dz * left);
+  };
+
+  function place(dt) {
+    const g = earth.ground(R.pos.x, R.pos.z);
+    if (R.kind === 'car') {
+      const f = 1.4, sx = Math.sin(R.head), cz = -Math.cos(R.head);
+      const hF = earth.ground(R.pos.x + sx * f, R.pos.z + cz * f), hB = earth.ground(R.pos.x - sx * f, R.pos.z - cz * f);
+      const hL = earth.ground(R.pos.x - cz * 0.8, R.pos.z + sx * 0.8), hR = earth.ground(R.pos.x + cz * 0.8, R.pos.z - sx * 0.8);
+      model.group.position.set(R.pos.x, (hF + hB) / 2, R.pos.z); model.group.rotation.set(Math.atan2(hF - hB, 2 * f), -R.head, Math.atan2(hL - hR, 1.6) * 0.6, 'YXZ');
+    } else {
+      for (const u of units) {   // each carriage on its two bogies, along the track she has run
+        along(Math.max(0, u.s - u.half), tA); along(u.s + u.half, tB);
+        const ga = earth.ground(tA.x, tA.z), gb = earth.ground(tB.x, tB.z), d = Math.hypot(tA.x - tB.x, tA.z - tB.z) || 1;
+        u.obj.position.set((tA.x + tB.x) / 2, (ga + gb) / 2, (tA.z + tB.z) / 2);
+        u.obj.rotation.set(Math.atan2(ga - gb, d), -Math.atan2(tA.x - tB.x, -(tA.z - tB.z)), 0, 'YXZ');
+      }
+    }
+    const r = R.kind === 'car' ? 0.34 : 0.48; for (const w of wheels) w.rotation.x -= R.speed * (R.rdt || dt) / r;
+    return g;
+  }
+
+  /* ---------- the camera ---------- */
+  const camP = new THREE.Vector3(), camT = new THREE.Vector3(), m4 = new THREE.Matrix4(), qV = new THREE.Quaternion(), eV = new THREE.Euler();
+  const local = (x, y, z, out) => { const s = Math.sin(R.head), c = Math.cos(R.head); return out.set(R.pos.x + c * x - s * z, R.baseY + y, R.pos.z + s * x + c * z); };   // her frame: -z is the nose
+  function placeCamera(dt) {
+    const lead = R.kind === 'train' ? units[0].obj : model.group;
+    if (camMode === 'inside') {
+      lead.updateMatrixWorld(true); camP.copy(model.eye).applyMatrix4(lead.matrixWorld);
+      camera.position.copy(camP);
+      qV.setFromEuler(eV.set(lead.rotation.x - 0.04, lead.rotation.y, lead.rotation.z * 0.5, 'YXZ'));
+      camera.quaternion.copy(qV).multiply(qRel);
+      if (camera.near > 0.09) { camera.near = 0.08; camera.updateProjectionMatrix(); }
+      R.snap = false; return;
+    }
+    if (camera.near < 0.29) { camera.near = 0.3; camera.updateProjectionMatrix(); }
+    const c = model.cams[camMode] || model.cams.behind, lk = model.cams.look;
+    local(c[0], c[1], c[2], camP); local(lk[0], lk[1], camMode === 'above' ? lk[2] - c[2] * 0.25 : lk[2], camT);
+    const gC = earth.ground(camP.x, camP.z) + 1.2; if (camP.y < gC) camP.y = gC;
+    if (R.snap) camera.position.copy(camP); else camera.position.lerp(camP, 1 - Math.exp(-(R.rdt || dt) * 3.5));
+    m4.lookAt(camera.position, camT, UPV); camera.quaternion.setFromRotationMatrix(m4).multiply(qRel);
+    R.snap = false;
+  }
+
+  /* ---------- in the frame: riding, she moves instead of you ---------- */
+  { const flyP = earth.fly;
+    earth.fly = dt => {
+      if (!R.on) return flyP(dt);
+      const now = performance.now(), w = earth.where();
+      if (!w.ready) { if (model) placeCamera(dt); return true; }   // no world yet (a new place being built): she waits
+      if (R.wait) { R.wait = false; R.snap = true; const t = target(now, pred); if (t) R.pos.copy(t); path.length = 0; }
+      const rdt = Math.min(0.5, Math.max(0.001, R.tl ? (now - R.tl) / 1000 : dt)); R.tl = now;   // real time (the GPS runs in it, whatever the frame rate)
+      const t = target(now, pred);
+      prev.copy(R.pos);
+      if (t) { const d = Math.hypot(t.x - R.pos.x, t.z - R.pos.z); if (d > 200) { R.pos.copy(t); path.length = 0; R.snap = true; } else R.pos.lerp(t, 1 - Math.exp(-rdt * (R.kind === 'train' ? 1.6 : 2.4))); }
+      R.vel.lerp(tv, 1 - Math.exp(-rdt * 2)); R.speed = Math.hypot(R.vel.x, R.vel.z);
+      if (R.speed > 1.2) R.head += wrapA(Math.atan2(R.vel.x, -R.vel.z) - R.head) * (1 - Math.exp(-rdt * (R.kind === 'train' ? 1.2 : 2.5)));
+      { const dd = Math.hypot(R.pos.x - prev.x, R.pos.z - prev.z); if (dd < 100) R.dist += dd; }
+      R.rdt = rdt;
+      if (!path.length || Math.hypot(path[0].x - R.pos.x, path[0].z - R.pos.z) > 1.5) { path.unshift({ x: R.pos.x, z: R.pos.z }); if (path.length > 160) path.pop(); }
+      R.baseY = place(dt);
+      E.drone = true;   // the world is built ahead of her (see the recenter: earth.ride.vel), and you don't bump into things
+      player.pos.x = R.pos.x; player.pos.z = R.pos.z; player.gy = R.baseY; player.h = 0; player.yaw = -R.head;
+      placeCamera(dt);
+      return true;
+    };
+  }
+  { const os = earth.onShift; earth.onShift = (sx, sz) => { os && os(sx, sz); R.pos.x -= sx; R.pos.z -= sz; for (const p of path) { p.x -= sx; p.z -= sz; } if (model) for (const o of R.kind === 'train' ? units.map(u => u.obj) : [model.group]) { o.position.x -= sx; o.position.z -= sz; } if (R.on) { camera.position.x -= sx; camera.position.z -= sz; } }; }
+  { const go = earth.go; earth.go = q => { if (R.on) { R.wait = true; } return go(q); }; }
+  // while riding: no drone, no walking, no sticks
+  { const pr = padRead; padRead = gp => { if (!R.on) return pr(gp); pr(null); pad.lx = pad.ly = pad.rx = pad.ry = pad.rt = pad.lt = 0; pad.jump = false; pad.run = false; }; }
+  { const td = earth.toggleDrone; if (td) earth.toggleDrone = (...a) => R.on ? toast('Leave the ' + R.kind + ' first') : td(...a); }
+  if (earth.drone && earth.drone.takeoff) { const tk = earth.drone.takeoff; earth.drone.takeoff = (...a) => R.on ? toast('Leave the ' + R.kind + ' first') : tk(...a); }
+
+  /* ---------- what the app page calls ---------- */
+  R.start = kind => {
+    if (!E.ready) { toast('Wait until the world has loaded'); return false; }
+    if (R.on) R.stop(true);
+    if (earth.D && earth.D.on) { earth.D.on = false; earth.D.state = 'landed'; earth.D.vel.set(0, 0, 0); }
+    wheels = []; units = []; const m = kind === 'train' ? buildTrain() : buildCar(); model = m; scene.add(m.group);
+    R.kind = kind; R.on = true; R.dist = 0; R.tl = 0; R.t0 = performance.now(); R.speed = 0; R.vel.set(0, 0, 0); R.snap = true; path.length = 0;
+    const f = fixes[fixes.length - 1], w = earth.where();
+    if (f) { toXZ(f.lat, f.lon, R.pos); if (Math.max(Math.abs(R.pos.x), Math.abs(R.pos.z)) > w.rOut - 80) { R.wait = true; earth.go({ lat: f.lat, lon: f.lon, name: 'Where I am' }); } }
+    else R.pos.set(player.pos.x, 0, player.pos.z);   // no GPS yet: she waits where you stand
+    R.head = -player.yaw; R.baseY = earth.ground(R.pos.x, R.pos.z); E.drone = true; hud.dirty = true;
+    toast(kind === 'train' ? 'Train: she follows your GPS. Choose the camera at the top.' : 'Car: she follows your GPS. Choose the camera at the top.', 4000);
+    return true;
+  };
+  R.stop = quiet => {
+    if (!R.on) return; R.on = false; E.drone = false;
+    if (model) { scene.remove(model.group); model.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); model = null; }
+    player.pos.x = R.pos.x; player.pos.z = R.pos.z; player.h = 0; player.vel && player.vel.set(0, 0, 0);
+    if (camera.near < 0.29) { camera.near = 0.3; camera.updateProjectionMatrix(); }
+    hud.dirty = true; if (!quiet) toast('You got out: on foot again', 2500);
+  };
+  R.parts = () => model;   // (for tests)
+  R.cam = mode => { if (!['inside', 'behind', 'above', 'side'].includes(mode)) return camMode; camMode = S.ride.cam = mode; save(); R.snap = mode === 'inside'; return camMode; };
+  R.state = () => {
+    const f = fixes[fixes.length - 1];
+    return { on: R.on, kind: R.kind, state: R.on ? R.kind : 'off', mode: R.kind === 'train' ? 'TRAIN' : 'CAR', cam: camMode, kmh: R.speed * 3.6, hs: R.speed, vs: 0, h: 0, d: R.dist,
+      flightTime: R.on ? (performance.now() - R.t0) / 1000 : 0, battery: 100, endless: true, distLim: false, home: null, yaw: -R.head, warn: '',
+      gpsAge: f ? (performance.now() - f.t) / 1000 : null, waiting: !!R.wait };
   };
 }
 

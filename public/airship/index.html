@@ -380,6 +380,24 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 #bGyro svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #bGyro.off{border-color:rgba(255,255,255,.4);color:#ffb020}
 @media (max-height:520px),(max-width:600px){#bGyro{height:24px;padding:0 6px;font-size:10px}#bGyro svg{width:13px;height:13px}}
+
+/* riding a car or a train: the question, and the camera bar at the top */
+#ridePick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:65;width:min(380px,86vw);padding:16px 16px 12px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.55);text-align:center;display:flex;flex-direction:column;gap:6px}
+#ridePick[hidden]{display:none}
+#ridePick b{font-size:17px}#ridePick small{color:var(--dim);font-size:13px}
+#ridePick .rpRow{display:flex;gap:10px;margin-top:6px}
+#ridePick .rpRow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid var(--line);font-weight:800;font-size:15px}
+#ridePick .rpRow button svg{width:38px;height:38px;fill:#fff}
+#ridePick .rpRow button:active{background:var(--acc)}
+#ridePick .rpNo{margin-top:4px;padding:8px;color:var(--dim);font-weight:600}
+#rideBar{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:36;display:flex;gap:3px;padding:4px;border-radius:14px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);transition:opacity .45s}
+#rideBar[hidden]{display:none}
+#rideBar button{padding:8px 13px;border-radius:10px;font-weight:700;font-size:13px;color:var(--dim)}
+#rideBar button.on{background:var(--acc);color:#fff}
+#rideBar button[data-cam=off]{padding:8px 11px;color:#fff;background:rgba(255,77,77,.25)}
+body.riding #sticks,body.riding #holdPad{display:none!important}
+body.autoHid #rideBar{opacity:0!important;pointer-events:none!important}
+@media (max-height:520px){#rideBar{top:calc(env(safe-area-inset-top) + 96px)}#rideBar button{padding:7px 10px;font-size:12px}}
 body #bTake,body #bTake+.gap,body #bRth,body #bRth+.gap,body #bQs,body #bQs+.gap,body #bTrack,body #bTrack+.gap,body #gimbal,body #zoom,body #modeBtn{display:none!important}
 </style>
 </head>
@@ -584,6 +602,7 @@ body #bTake,body #bTake+.gap,body #bRth,body #bRth+.gap,body #bQs,body #bQs+.gap
         <div class="sec">GPS</div>
         <div class="row"><span>Use GPS<small>shows where you are on the map</small></span><button class="tog" data-u="gps"></button></div>
         <div class="row"><span>Walk with your real position<small>on foot you go where your phone is</small></span><button class="tog" data-k="phone.follow"></button></div>
+        
         <div class="btns"><button class="btn" id="bGpsGo">Build the world where I am</button></div>
         <div class="sec">Walking</div>
         <div class="row"><span>Step walking<small>walk (or march on the spot) to walk forward</small></span><button class="tog" data-k="stepWalk"></button></div>
@@ -1102,7 +1121,7 @@ $('#bAir').onclick = async () => {
 
 /* ---------------- flight buttons ---------------- */
 const dr = () => api()?.drone;
-$('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); const a = api(); if (a.earth.ship && a.earth.ship.on) return a.earth.ship.leave(); d.state().on ? d.land() : d.takeoff(); };
+$('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); const a = api(); if (a.earth.ship && a.earth.ship.on) return a.earth.ship.leave(); if (a.earth.ride && a.earth.ride.on) return a.earth.ride.stop(); d.state().on ? d.land() : d.takeoff(); };
 if ($('#bShip')) $('#bShip').onclick = () => { const a = api(); if (!a) return needView(); if (!a.earth.ship) return a.toast('Reload: the 3D view is older than this screen'); a.earth.ship.toggle(); };
 $('#bRth').onclick = () => { const d = dr(); if (!d) return needView(); if (!d.state().on) return toast('Take off first'); d.rth(); };
 $('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs(); };
@@ -1405,9 +1424,9 @@ function tick() {
   const imp = a && a.S.hud && a.S.hud.units === 'imperial';
   if (!a) { $('#status').textContent = view && !view.closed ? 'Starting the 3D view…' : 'Not connected'; $('#status').className = 'pill idle'; padStat(null); if (updateReady && !$('#launch').hidden) location.reload(); return; }
   let st; try { st = a.status(); } catch (e) { return; }
-  const w = st.where, sh = st.ship || {}, d = sh.on ? sh : st.drone || {}; lastWhere = w;
+  const w = st.where, rd = st.ride || {}, sh = st.ship || {}, d = sh.on ? sh : rd.on ? rd : st.drone || {}; lastWhere = w;
   // status pill
-  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed' }[d.state] || 'In Flight') : 'On foot · the airship button takes you aboard';
+  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed', car: (d.waiting ? 'Car · building the world' : 'Car · ' + Math.round(d.kmh || 0) + ' km/h'), train: (d.waiting ? 'Train · building the world' : 'Train · ' + Math.round(d.kmh || 0) + ' km/h') }[d.state] || 'In Flight') : 'On foot · the airship button takes you aboard';
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
   $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
   // battery
@@ -1420,7 +1439,7 @@ function tick() {
   padStat(st.pad);
   if (now - wxT > 1000) { wxT = now; wxUi(a); }
   // take-off button
-  $('#takeLbl').textContent = sh.on ? 'Step out' : d.on ? 'Land' : 'Take off'; if ($('#bShip')) { $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; } document.body.classList.toggle('aboard', !!sh.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
+  $('#takeLbl').textContent = sh.on || rd.on ? 'Step out' : d.on ? 'Land' : 'Take off'; if ($('#bShip')) { $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; } document.body.classList.toggle('aboard', !!(sh.on || rd.on)); document.body.classList.toggle('riding', !!rd.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
   $('#bRth').classList.toggle('on', d.state === 'rth'); $('#bQs').classList.toggle('on', !!d.qs); $('#qsLbl').textContent = d.qs ? d.qs.name + ' ' + Math.round(d.qs.t * 100) + '%' : d.qsSel;
   $('#shutter').className = (U.capture === 'video' ? 'video' : '') + (d.rec ? ' rec' : '');
   setVal($('#gRange'), Math.round(d.gimbal ?? 0)); $('#gVal').textContent = Math.round(d.gimbal ?? 0) + '°';
@@ -1615,6 +1634,7 @@ function startGps() {
     if (!gps.mk) { gps.circ = L.circle(ll, { radius: c.accuracy, color: '#2f8cff', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map); gps.mk = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(map); }
     gps.mk.setLatLng(ll); gps.circ.setLatLng(ll).setRadius(c.accuracy);
     const a = api(); if (a && a.earth.phone) a.earth.phone.gps(c.latitude, c.longitude, c.accuracy, c.speed ?? -1, c.heading ?? -1);
+    rideFix(c);
   }, e => { gps.err = e.code === 1 ? 'not allowed' : 'no fix'; }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 25000 });
 }
 function stopGps() { if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch); gps.watch = null; if (gps.mk) { map.removeLayer(gps.mk); map.removeLayer(gps.circ); gps.mk = gps.circ = null; } gps.fix = null; }
@@ -1689,6 +1709,39 @@ setInterval(() => {
   if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
 }, 500);
 document.body.classList.add('single');
+
+/* ---------- moving faster than 15 km/h (by GPS): ride along in a car or a train; aboard, the camera bar at the top ---------- */
+const ride = { last: null, kmh: 0, fast: 0, slow: 0, snooze: 0 };
+function rideFix(c) {   // each GPS fix: how fast you are going (the phone's own speed, else from the last good fix)
+  const now = Date.now(); let v = c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null;
+  if (c.accuracy < 60) {
+    if (ride.last) { const dt = (now - ride.last.t) / 1000; if (dt > 0.8 && v == null) { const dx = (c.longitude - ride.last.lon) * 111320 * Math.cos(c.latitude * Math.PI / 180), dz = (c.latitude - ride.last.lat) * 110540; v = Math.hypot(dx, dz) / dt * 3.6; } }
+    ride.last = { lat: c.latitude, lon: c.longitude, t: now };
+  }
+  if (v == null || !isFinite(v)) return;
+  ride.kmh += (v - ride.kmh) * 0.5;
+  if (ride.kmh > 15) { ride.fast = ride.fast || now; ride.slow = 0; } else { ride.fast = 0; if (ride.kmh < 8) ride.slow = ride.slow || now; }
+  rideCheck();
+}
+function rideCheck() {
+  const pick = $('#ridePick'); if (!pick) return;
+  const a = api(), now = Date.now(), r = a && a.earth.ride, riding = !!(r && r.on), flying = !!(a && a.earth.D && a.earth.D.on);
+  if (ride.slow && now - ride.slow > 120000) ride.snooze = 0;   // stopped for two minutes: ask again next time
+  if (!pick.hidden && (riding || flying || (ride.slow && now - ride.slow > 20000))) pick.hidden = true;
+  else if (pick.hidden && r && !riding && !flying && started && ride.fast && now - ride.fast > 6000 && now > ride.snooze) { pick.hidden = false; }
+  if (!pick.hidden) $('#rideKmh').textContent = Math.round(ride.kmh);
+}
+const rideGo = kind => { const a = api(); if (!a) return needView(); if (!a.earth.ride) return toast('Reload: the 3D view is older than this screen'); if (!gps.fix) startGps(); if (a.earth.ride.start(kind)) { $('#ridePick') && ($('#ridePick').hidden = true); closeDrawers(); rideSync(); } };
+function rideSync() {
+  const bar = $('#rideBar'); if (!bar) return; const a = api(), st = a && a.earth.ride ? a.earth.ride.state() : null;
+  bar.hidden = !(st && st.on); if (st && st.on) bar.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === st.cam));
+}
+if ($('#ridePick')) {
+  $('#ridePick').addEventListener('click', e => { const b = e.target.closest('[data-ride]'); if (!b) return; if (b.dataset.ride === 'no') { ride.snooze = Date.now() + 600000; $('#ridePick').hidden = true; return; } rideGo(b.dataset.ride); });
+  $('#rideBar').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; const a = api(); if (!a || !a.earth.ride) return; if (b.dataset.cam === 'off') a.earth.ride.stop(); else a.earth.ride.cam(b.dataset.cam); rideSync(); });
+  if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); }
+  setInterval(() => { rideSync(); rideCheck(); }, 500);
+}
 
 /* ---------------- inside the Real World program (RealWorld.exe) ---------------- */
 if (window.xgvHost) {
