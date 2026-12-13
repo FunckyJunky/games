@@ -623,7 +623,11 @@ Every NS train in the Netherlands live on a map (`public/trains/index.html`, rel
 - **Relay** (`/api/trains`): tries `api/vehicle`, `v1/vehicle`, `api/v1/vehicle` and keeps the first that answers;
   takes the list from `payload.treinen` (or similar) and sends `{n, t, lat, lng, v, dir}` per train, plus `fields`
   (the field names NS used, to spot a format change). One NS call per key per 10 s, through the edge cache.
-- **Page**: Leaflet with CARTO dark tiles tinted green, OpenRailwayMap rails (RAILS toggle), the trains drawn on one
+- **Map**: CARTO dark tiles; if a server sends no tiles (4 errors or nothing in 9 s) Esri Dark Gray, then
+  OpenStreetMap (inverted), take over, and with none at all a built-in map (Natural Earth outlines of NL, BE and DE
+  plus the big stations) is drawn on the canvas. The green comes from one `#tint` layer (`mix-blend-mode: color`)
+  over the tiles, so the tiles keep their light and dark.
+- **Page**: Leaflet with the map above, OpenRailwayMap rails (RAILS toggle), the trains drawn on one
   canvas and carried on at their speed and heading between the 10 s updates. Tap a train for its number, speed and
   heading, FOLLOW keeps it in view; FIND by number; ME shows your GPS spot; tap a kind in the legend to hide it.
 - **Demo**: with no key (or when NS fails) made-up trains run between real stations, marked DEMO.
