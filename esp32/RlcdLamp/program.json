@@ -1,0 +1,8 @@
+{
+  "id": "lamp",
+  "name": "LAMP.EXE",
+  "versionDefine": "LAMP_VERSION",
+  "box": "lamp",
+  "shot": "sim/out/preview.gif",
+  "about": "A remote control for the RGB lamp, with an IR LED on the board's back header (GPIO17 = pin 13; or GPIO1/2/3). The 24 keys of the lamp's own remote, the codes IR-LAMP learned from it, are on the screen as on the real one, beside the lamp as it should look now: its colour, how bright, which effect. Click LEFT / RIGHT to move, hold RIGHT to send (hold on to keep dimming), double RIGHT for on / off, hold LEFT for the menu: scenes (rainbow, candle, party, sleep: dims down over 10 minutes, then off), SYNC LAMP (back in step after the real remote was used), settings. The NEC codes go out on a 38 kHz carrier from the ESP32-S3's RMT, exactly as IR-LAMP sends them. error.blue/rlcd has the remote too, the scenes, and how to wire the IR LED."
+}
