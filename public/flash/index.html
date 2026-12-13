@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLASH.EXE · all the flashers on error.blue</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%272%27 fill=%27%23031208%27/%3E%3Cpath d=%27M9 1 4 9h3l-1 6 5-8H8z%27 fill=%27%2339ff7a%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* FLASH.EXE: every flasher on error.blue as an app on one home screen. Pick an app (a board) and its window opens with
+     the programs that flasher can put on it; pick a program to open the flasher with it ready. Each app wears the colours
+     of its own flasher page. The program lists and versions are read live from the flashers' own files (programs.json,
+     firmware.json, the manifests, the cube's ERROR-BIOS catalog, the C3 page's app menu), so a new program shows up here
+     by itself. A new board: add it to BOARDS below. error.blue/flash/#rlcd opens that app straight away. */
+  :root { --bg: #020604; --ink: #39ff7a; --hi: #b8ffd0; --dim: #1f9a4c; --line: #1b7a3c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 24px/1.2 'VT323', ui-monospace, Menlo, Consolas, monospace;
+    text-shadow: 0 0 5px rgba(57,255,122,.4);
+    background-image: radial-gradient(circle at 50% -10%, rgba(57,255,122,.10), transparent 60%), radial-gradient(rgba(57,255,122,.07) 1px, transparent 1.4px);
+    background-size: 100% 100%, 22px 22px; background-attachment: fixed; }
+  body.open { overflow: hidden; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.16) 2px 3px); }
+  a { color: var(--hi); }
+  button { font: inherit; color: inherit; }
+  .menubar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; gap: 12px; background: var(--ink); color: var(--bg);
+    text-shadow: none; padding: 3px 14px; }
+  .menubar a { color: inherit; text-decoration: none; }
+  .menubar a:hover { text-decoration: underline; }
+  main { max-width: 1080px; margin: 0 auto; padding: 8px 16px 60px; }
+  h1 { font-weight: normal; font-size: 46px; margin: 14px 0 0; color: var(--hi); letter-spacing: .04em; }
+  .sub { color: var(--dim); margin: 0 0 8px; text-shadow: none; }
+  .stats { margin: 4px 0; font-size: 22px; }
+  .stats span { overflow-wrap: anywhere; }
+  .stats .sep { color: var(--line); margin: 0 6px; }
+  .noserial { border: 2px dashed var(--ink); padding: 8px 12px; margin: 12px 0; display: none; }
+  .prompt { display: flex; align-items: center; gap: 6px; margin: 14px 0 4px; border-bottom: 3px double var(--line); padding-bottom: 6px; }
+  .prompt input { flex: 1; min-width: 0; font: inherit; font-size: 28px; color: var(--hi); background: transparent; border: 0; outline: 0; caret-color: var(--ink);
+    text-shadow: inherit; }
+  .prompt input::placeholder { color: var(--line); }
+  .prompt input::-webkit-search-cancel-button { filter: hue-rotate(90deg); }
+  .prompt kbd { font: inherit; color: var(--dim); font-size: 20px; }
+
+  /* ---------- the home screen: one app per flasher ---------- */
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 14px; margin: 26px 0 8px; padding: 0; list-style: none; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 4px 2px; cursor: pointer; text-align: center;
+    color: var(--ink); -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
+  .app .ic { position: relative; width: 116px; aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center; color: var(--c-ink);
+    background: linear-gradient(160deg, var(--c-card), var(--c-bg) 70%); border: 2px solid var(--c-line);
+    box-shadow: 0 6px 0 -2px rgba(0,0,0,.55), 0 0 18px -6px var(--c-ink), inset 0 1px 0 rgba(255,255,255,.08);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+  .app .ic svg { width: 78%; height: auto; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-ink) 45%, transparent)); }
+  .app:hover .ic, .app:focus-visible .ic { transform: translateY(-4px); border-color: var(--c-ink); box-shadow: 0 10px 0 -3px rgba(0,0,0,.55), 0 0 26px -4px var(--c-ink); }
+  .app:focus-visible { outline: none; }
+  .app:focus-visible .lb { text-decoration: underline; }
+  .app:active .ic { transform: scale(.94); }
+  .app .badge { position: absolute; top: -9px; right: -9px; min-width: 32px; height: 32px; padding: 0 7px; border-radius: 16px; display: grid; place-items: center;
+    background: var(--c-ink); color: var(--c-bg); font-size: 22px; line-height: 1; text-shadow: none; border: 2px solid var(--bg); }
+  .app .new { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); background: var(--hi); color: var(--bg); text-shadow: none;
+    font-size: 17px; line-height: 1; padding: 2px 6px 1px; border: 2px solid var(--bg); white-space: nowrap; }
+  .app .lb { margin-top: 10px; font-size: 25px; line-height: 1; color: var(--hi); }
+  .app .sm { font-size: 18px; line-height: 1; color: var(--dim); text-shadow: none; }
+  .app.last .sm::after { content: ' · LAST'; color: var(--ink); }
+  .app.gone { opacity: .18; }
+
+  /* ---------- search results across every app ---------- */
+  .results { margin: 16px 0 0; }
+  .results:not([hidden]) + .apps { margin-top: 30px; }
+  .results h2 { font-weight: normal; font-size: 26px; margin: 0 0 8px; color: var(--hi); border-bottom: 3px double var(--line); }
+  .results .progs { padding: 0; }
+  .none { color: var(--dim); }
+
+  /* ---------- an app's window ---------- */
+  .winback { position: fixed; inset: 0; z-index: 20; background: rgba(0,4,2,.78); backdrop-filter: blur(3px); display: none; overflow: auto;
+    padding: 46px 18px 40px; }
+  .winback.on { display: block; }
+  .board { max-width: 1040px; margin: 0 auto; background: var(--c-bg); color: var(--c-ink); border: 2px solid var(--c-line); text-shadow: none;
+    box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.7), 0 0 40px -12px var(--c-ink); transform-origin: var(--ox, 50%) var(--oy, 0); }
+  .board[hidden] { display: none; }
+  .winback.on .board { animation: launch .22s cubic-bezier(.2,.9,.3,1.1); }
+  @keyframes launch { from { transform: scale(.25); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
+  .board .bar { position: sticky; top: -46px; z-index: 2; display: flex; align-items: center; gap: 10px; background: var(--c-ink); color: var(--c-bg); padding: 0 0 0 12px; font-size: 22px; }
+  .board .bar .ttl { flex: 1; }
+  .board .bar .x { background: var(--c-bg); color: var(--c-ink); border: 0; border-left: 2px solid var(--c-ink); padding: 2px 14px; font-size: 24px; cursor: pointer; }
+  .board .bar .x:hover, .board .bar .x:focus-visible { background: var(--c-hi); color: var(--c-bg); outline: none; }
+  .board .head { display: grid; grid-template-columns: 110px 1fr auto; gap: 4px 18px; align-items: center; padding: 14px 16px 12px; }
+  .board .icon { width: 110px; aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center; border: 2px solid var(--c-line);
+    background: linear-gradient(160deg, var(--c-card), var(--c-bg) 70%); }
+  .board .icon svg { width: 80%; height: auto; }
+  .board h2 { margin: 0; font-weight: normal; font-size: 38px; line-height: 1; color: var(--c-hi); letter-spacing: .03em; }
+  .board .spec { margin: 4px 0 0; color: var(--c-dim); font-size: 20px; line-height: 1.1; }
+  .board .spec b { font-weight: normal; color: var(--c-ink); }
+  .go { display: inline-block; font-size: 28px; color: var(--c-bg); background: var(--c-ink); padding: 10px 18px; text-decoration: none; white-space: nowrap;
+    border: 2px solid var(--c-ink); }
+  .go:hover, .go:focus-visible { background: var(--c-hi); border-color: var(--c-hi); outline: none; }
+  .pick { margin: 0; padding: 0 16px 8px; color: var(--c-dim); font-size: 20px; }
+
+  .progs { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; padding: 0 16px 16px; }
+  .prog { position: relative; display: flex; flex-direction: column; background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-ink);
+    text-decoration: none; min-width: 0; text-shadow: none; }
+  a.prog:hover, a.prog:focus-visible { border-color: var(--c-ink); box-shadow: 0 0 0 1px var(--c-ink); outline: none; }
+  a.prog:hover b { text-decoration: underline; }
+  .prog .shot { height: 112px; display: grid; place-items: center; background: var(--c-shot); border-bottom: 1px solid var(--c-line); overflow: hidden; }
+  .prog .shot img { max-width: 100%; max-height: 112px; object-fit: contain; display: block; }
+  .prog .shot img.round { height: 104px; width: 104px; border-radius: 50%; }
+  .prog .shot canvas { width: 80px; height: 80px; image-rendering: pixelated; }
+  .prog .t { padding: 5px 9px 8px; min-width: 0; }
+  .prog .nm { display: flex; align-items: baseline; gap: 6px; }
+  .prog b { font-weight: normal; color: var(--c-hi); font-size: 25px; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prog .v { margin-left: auto; color: var(--c-dim); font-size: 20px; white-space: nowrap; }
+  .prog small { display: block; color: var(--c-dim); font-size: 19px; line-height: 1.05; margin-top: 3px; }
+  .prog .tag { display: inline-block; font-size: 16px; line-height: 1.1; padding: 0 4px; margin-top: 5px; border: 1px solid var(--c-line); color: var(--c-dim); }
+  .prog .from { display: block; font-size: 17px; color: var(--c-ink); margin-top: 4px; }
+  .prog .new { position: absolute; top: 5px; left: 5px; background: var(--c-ink); color: var(--c-bg); padding: 0 5px; font-size: 17px; z-index: 1; }
+  .prog.last::after { content: 'LAST OPENED'; position: absolute; top: 5px; right: 5px; background: var(--c-bg); color: var(--c-ink); border: 1px solid var(--c-ink);
+    padding: 0 4px; font-size: 15px; }
+  .loading { color: var(--c-dim); padding: 0 16px 16px; }
+  .loading::after { content: '_'; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .extra { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px dashed var(--c-line); padding: 8px 16px 10px; font-size: 20px; color: var(--c-dim); }
+  .extra a { color: var(--c-hi); }
+  .sublist { padding: 0 16px 12px; color: var(--c-dim); font-size: 20px; }
+  .sublist a { color: var(--c-hi); }
+
+  /* ---------- help ---------- */
+  .help { margin-top: 34px; border: 3px double var(--line); padding: 4px 16px 6px; }
+  .help summary { cursor: pointer; font-size: 26px; color: var(--hi); padding: 4px 0; }
+  .help[open] summary { margin-bottom: 4px; }
+  .help ul { margin: 0; padding-left: 22px; }
+  .help li { margin: 5px 0; }
+  .help .dim { color: var(--dim); text-shadow: none; }
+  .ports { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 8px 0 8px; font-size: 21px; }
+  .ports span:nth-child(odd) { color: var(--hi); }
+  footer.site { margin-top: 22px; color: var(--dim); font-size: 20px; text-shadow: none; }
+
+  .scan { animation: scan 2.6s linear infinite; }
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(var(--scan, 20px)); } }
+  @media (prefers-reduced-motion: reduce) { .scan, .loading::after, .winback.on .board { animation: none; } }
+
+  @media (max-width: 760px) {
+    body { font-size: 22px; }
+    h1 { font-size: 36px; }
+    .apps { grid-template-columns: repeat(3, 1fr); gap: 22px 6px; margin-top: 20px; }
+    .app .ic { width: min(96px, 26vw); }
+    .app .badge { min-width: 28px; height: 28px; font-size: 20px; top: -7px; right: -7px; }
+    .app .lb { font-size: 21px; }
+    .app .sm { font-size: 16px; }
+    .winback { padding: 0; background: var(--bg); backdrop-filter: none; }
+    .board { border: 0; min-height: 100%; box-shadow: none; }
+    .board .bar { top: 0; font-size: 22px; }
+    .board .bar .x { padding: 6px 16px; }
+    .board .head { grid-template-columns: 72px 1fr; padding: 12px 12px 10px; }
+    .board .icon { width: 72px; }
+    .board h2 { font-size: 32px; }
+    .board .go { grid-column: 1 / -1; justify-self: stretch; text-align: center; margin-top: 8px; }
+    .pick { padding: 0 12px 8px; }
+    .progs { grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 10px 12px; }
+    .results .progs { padding: 0; }
+    .prog .shot { height: 84px; }
+    .prog .shot img { max-height: 84px; }
+    .prog .shot img.round { width: 80px; height: 80px; }
+    .prog .shot canvas { width: 60px; height: 60px; }
+    .prog b { font-size: 22px; }
+    .prog small { font-size: 17px; }
+  }
+  @media (max-width: 380px) { .progs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="menubar"><span>&#8801; FLASH.EXE</span><a href="/">ERROR-DOS &#9658;</a></div>
+<main>
+  <h1>ALL FLASHERS</h1>
+  <p class="sub">Every flasher is an app. Pick a board, then the program you want on it.</p>
+  <div class="stats" id="stats">&nbsp;</div>
+  <div class="noserial" id="noserial">This browser can't flash a board (it has no Web Serial). Open <b>error.blue/flash</b> on a computer,
+    in <b>Chrome</b> or <b>Edge</b>.</div>
+
+  <label class="prompt">C:\FLASH&gt;<input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="find a program (clock, mp3, fire…)"><kbd>/</kbd></label>
+
+  <section class="results" id="results" hidden>
+    <h2 id="rh">PROGRAMS</h2>
+    <div class="progs" id="rp"></div>
+    <p class="none" id="none" hidden>Nothing matches that. <a href="#" id="clear">Clear</a></p>
+  </section>
+
+  <ul class="apps" id="apps"></ul>
+
+  <details class="help">
+    <summary>IT WON'T CONNECT?</summary>
+    <ul>
+      <li>Use a <b>Chrome</b> or <b>Edge</b> window on a computer, and a USB-C cable that carries <b>data</b> (many only charge).</li>
+      <li>Only one thing can hold the board's port: close the other flasher tab, the Arduino IDE's serial monitor, a <code>flash.bat</code>.</li>
+      <li>Still nothing: hold <b>BOOT</b>, press and let go of <b>RESET</b> (on the cube: <b>PWR</b>), let go of BOOT, and try again.
+        Or unplug, hold BOOT, plug in, let go.</li>
+      <li class="dim">A port with no name in the list? The e-paper board and the LED matrix's ESP32 use a USB chip that sometimes needs
+        its driver (search for "CH340 driver" or "CP210x driver").</li>
+    </ul>
+    <div class="ports">
+      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board</span>
+      <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
+      <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
+    </div>
+  </details>
+  <footer class="site">Versions are read live from each flasher. <span id="checked"></span></footer>
+</main>
+
+<div class="winback" id="winback"></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const DAY = 864e5, NEW_DAYS = 2;   // NEW: built in the last two days
+
+const BOARDS = [
+  { id: 'rlcd', exe: 'RLCD.EXE', name: 'RLCD 4.2"', big: true, icon: 'rlcd', flasher: '/rlcd/',
+    board: 'Waveshare ESP32-S3-RLCD-4.2', chip: 'ESP32-S3', screen: '4.2" reflective LCD, 400×300',
+    updates: 'USB from the flasher, with a backup first (HOMEFRONT.EXE updates itself over WiFi)',
+    theme: { bg: '#1b1d1d', card: '#202323', ink: '#cfd0c6', hi: '#f4f4ea', dim: '#8c8e86', line: '#5c5e58', shot: '#cfd0c6' },
+    src: { type: 'programs', url: '/rlcd/programs.json', link: (p) => '/rlcd/?p=' + p.id },
+    links: [['MP3.EXE on the phone', '/rlcd/mp3/'], ['HOME FRONT', '/thuisfront/']] },
+
+  { id: 'cube', exe: 'ERROR-CUBE', name: 'ERROR-CUBE', big: true, icon: 'cube', flasher: '/cube/flash/',
+    board: 'Waveshare ESP32-S3-Touch-AMOLED-2.16', chip: 'ESP32-S3', screen: '2.16" touch AMOLED, 480×480',
+    updates: 'USB once, then over WiFi; ERROR-BIOS swaps the firmwares (hold + while switching on)',
+    theme: { bg: '#031208', card: '#04170b', ink: '#39ff7a', hi: '#b8ffd0', dim: '#1f9a4c', line: '#1b7a3c', shot: '#010603' },
+    src: { type: 'cube', url: '/cube/bios/catalog.json',
+      pages: { error: '/cube/flash/', news: '/news/flash/', pico: '/pico8/flash/', ear: '/ear/flash/', dream: '/dream/flash/' },
+      bios: { name: 'ERROR-BIOS', about: 'the cube\'s base: WiFi, the list of firmwares, loads one', info: '/cube/bios/firmware.json',
+        href: '/cube/bios/ERROR-BIOS-flash.zip', tag: 'flash.bat · unzip, plug in, double-click' } },
+    links: [['BACK UP & RESTORE', '/cube/flash/backup.html'], ['WAVESHARE FACTORY', '/cube/flash/#factory'], ['the cube on the phone', '/cube/'],
+      ['PICO-8 carts', '/pico8/'], ['EAR', '/ear/']] },
+
+  { id: 'c3', exe: 'C3 APPS', name: 'C3 + LED PANEL', big: true, icon: 'c3', flasher: '/c3/flash/',
+    board: 'ESP32-C3 with 0.42" OLED · 16×16 WS2812 panel on GPIO3', chip: 'ESP32-C3', screen: 'OLED + 16×16 LEDs',
+    updates: 'USB from the flasher; with ERROR-LINK the boards take new code over WiFi',
+    theme: { bg: '#000000', card: '#050d10', ink: '#9fe6ff', hi: '#ffffff', dim: '#4f93aa', line: '#1d4a58', shot: '#000000' },
+    src: { type: 'c3', url: '/c3/flash/', wifi: '/c3/apps.json' },
+    links: [['C3 BOARDS (over WiFi)', '/c3/'], ['ALARM settings', '/c3/flash/alarm.html'], ['MUSIC settings', '/c3/flash/matrix.html'],
+      ['FLIGHT controls', '/c3/flash/flight.html'], ['SERVO controls', '/c3/flash/servo.html']] },
+
+  { id: 'knob', exe: 'KNOB.EXE', name: 'KNOB 2.1"', big: true, icon: 'knob', flasher: '/knob/',
+    board: 'ELECROW CrowPanel 2.1" rotary display', chip: 'ESP32-S3', screen: '2.1" round touch IPS, 480×480, knob',
+    updates: 'USB from the flasher, with a backup first',
+    theme: { bg: '#0b0f17', card: '#101726', ink: '#cfe0ff', hi: '#ffffff', dim: '#7f93b3', line: '#34445e', shot: '#05070c' },
+    src: { type: 'programs', url: '/knob/programs.json', link: (p) => '/knob/?p=' + p.id, round: true },
+    links: [] },
+
+  { id: 'eink', exe: 'EINK.EXE', name: 'E-PAPER 2.13"', icon: 'eink', flasher: '/eink/',
+    board: 'ELECROW CrowPanel ESP32 2.13" E-Paper', chip: 'ESP32-S3', screen: '2.13" e-paper, 250×122',
+    updates: 'USB from the flasher; it sets the time over the cable',
+    theme: { bg: '#d9d6cc', card: '#e8e6df', ink: '#1e1e20', hi: '#000000', dim: '#67665f', line: '#a5a399', shot: '#e8e6df' },
+    src: { type: 'programs', url: '/eink/programs.json', link: (p) => '/eink/?p=' + p.id },
+    links: [] },
+
+  { id: 'amoled', exe: 'HOME FRONT', name: 'C6 AMOLED 1.8"', icon: 'amoled', flasher: '/thuisfront/amoled/flash/',
+    board: 'Waveshare ESP32-C6-Touch-AMOLED-1.8', chip: 'ESP32-C6', screen: '1.8" touch AMOLED, in its case',
+    updates: 'USB once, then over WiFi',
+    theme: { bg: '#031208', card: '#04170b', ink: '#39ff7a', hi: '#b8ffd0', dim: '#1f9a4c', line: '#1b7a3c', shot: '#010603' },
+    src: { type: 'manifest', url: '/thuisfront/amoled/flash/manifest.json', name: 'HOME FRONT', link: '/thuisfront/amoled/flash/',
+      about: 'a Home Front screen: COMM with chat, CLOCK with alarms, ETA, FOX' },
+    links: [['HOME FRONT', '/thuisfront/']] },
+
+  { id: 'matrix', exe: 'HOME FRONT', name: 'LED MATRIX', icon: 'matrix', flasher: '/thuisfront/matrix/flash/',
+    board: 'ESP32 DevKit (WROOM-32) · 16×16 WS2812B panels', chip: 'ESP32', screen: '16×16 LEDs',
+    updates: 'USB, with the firmware from your PC\'s Arduino build (it holds your WiFi, so it isn\'t kept online)',
+    theme: { bg: '#120b2b', card: '#1b1240', ink: '#ece8ff', hi: '#ffffff', dim: '#a99fd6', line: '#3b2a86', shot: '#0b0620' },
+    src: { type: 'static', items: [{ name: 'HOME FRONT', ver: 'your build', link: '/thuisfront/matrix/flash/',
+      about: 'the matrix as a Home Front screen: music studio, fireplace, games', tag: 'from Arduino: Export Compiled Binary' }] },
+    links: [['HOME FRONT', '/thuisfront/']] },
+
+  { id: 'hf147', exe: 'HOME FRONT', name: '1.47" BOARD', icon: 'stick', flasher: '/thuisfront/flash/',
+    board: 'ESP32-S3 with the 1.47" screen (the pocket.DOS board)', chip: 'ESP32-S3', screen: '1.47" LCD, 320×172',
+    updates: 'USB once, then over WiFi',
+    theme: { bg: '#031208', card: '#04170b', ink: '#39ff7a', hi: '#b8ffd0', dim: '#1f9a4c', line: '#1b7a3c', shot: '#010603' },
+    src: { type: 'manifest', url: '/thuisfront/flash/manifest.json', name: 'HOME FRONT', link: '/thuisfront/flash/',
+      about: 'a Home Front screen: text, photos, GIFs, CLOCK, ETA, FOX', tag: 'replaces pocket.DOS' },
+    links: [['HOME FRONT', '/thuisfront/']] },
+];
+
+// ---------- the boards' pictures (line drawings in the board's own colour) ----------
+const ICONS = {
+  rlcd: `<rect x="10" y="6" width="76" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="17" y="12" width="62" height="38" fill="currentColor" opacity=".12"/>
+    <g style="--scan:34px"><path class="scan" d="M18 13h60" stroke="currentColor" stroke-width="2" opacity=".6"/></g>
+    <path d="M24 22h9v18h-9zM38 22h9v18h-9zM55 25h5M55 37h5M66 22h9v18h-9z" fill="currentColor" opacity=".8"/>
+    <path d="M34 58l-6 10h40l-6-10" fill="none" stroke="currentColor" stroke-width="3"/>`,
+  cube: `<path d="M48 4 86 20v38L48 70 10 58V20z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M10 20l38 14 38-14M48 34v36" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/>
+    <path d="M16 29l26 10v25l-26-9z" fill="currentColor" opacity=".18"/>
+    <path d="M20 38l6 2M20 44l14 5M20 50l10 3.5" stroke="currentColor" stroke-width="2.5"/>`,
+  c3: `<rect x="4" y="40" width="30" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="9" y="45" width="15" height="9" fill="currentColor" opacity=".7"/><circle cx="29" cy="55" r="2" fill="currentColor"/>
+    <path d="M34 50h8" stroke="currentColor" stroke-width="2"/>
+    <rect x="42" y="6" width="50" height="50" fill="none" stroke="currentColor" stroke-width="3"/>
+    <g fill="currentColor">${dots(46, 10, 7, 7, 6, (i, j) => (i + j) % 3 === 0 || (i === 3 && j > 1 && j < 6))}</g>`,
+  knob: `<circle cx="48" cy="36" r="32" fill="none" stroke="currentColor" stroke-width="3"/>
+    <circle cx="48" cy="36" r="24" fill="currentColor" opacity=".14"/><circle cx="48" cy="36" r="24" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M48 12a24 24 0 0 1 0 48" fill="currentColor" opacity=".25"/>
+    <path d="M48 4v5M80 36h-5M48 68v-5M16 36h5M71 13l-3 3M71 59l-3-3M25 59l3-3M25 13l3 3" stroke="currentColor" stroke-width="2"/>`,
+  eink: `<rect x="4" y="12" width="88" height="48" rx="3" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="10" y="18" width="62" height="36" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M15 24h8v14h-8zM27 24h8v14h-8zM41 24h8v14h-8zM53 24h8v14h-8z" fill="currentColor"/>
+    <path d="M15 45h46M15 49h30" stroke="currentColor" stroke-width="2" opacity=".6"/>
+    <circle cx="82" cy="30" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="82" cy="46" r="3" fill="currentColor"/>`,
+  amoled: `<rect x="28" y="2" width="40" height="68" rx="9" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="33" y="9" width="30" height="46" rx="3" fill="currentColor" opacity=".14"/>
+    <path d="M37 18h14M37 24h22M37 30h18" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="37" y="38" width="22" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M44 62h8" stroke="currentColor" stroke-width="3"/><path d="M68 22h3M68 34h3" stroke="currentColor" stroke-width="3"/>`,
+  matrix: `<rect x="18" y="2" width="60" height="68" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>
+    <g fill="currentColor">${dots(22, 6, 8, 8, 7.4, (i, j) => [[2, 5], [3, 4], [3, 5], [3, 6], [4, 3], [4, 4], [4, 5], [4, 6], [5, 2], [5, 3], [5, 4], [5, 5], [5, 6], [6, 3], [6, 4], [6, 5], [7, 3], [7, 4], [7, 5], [1, 5]].some(([y, x]) => y === j && x === i))}</g>`,
+  stick: `<rect x="2" y="24" width="84" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="10" y="29" width="56" height="16" fill="currentColor" opacity=".16"/>
+    <path d="M14 34h20M14 39h32" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="86" y="31" width="8" height="12" fill="currentColor"/><circle cx="76" cy="37" r="3" fill="currentColor"/>`,
+};
+function dots(x0, y0, nx, ny, step, lit) {
+  let s = '';
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    s += `<circle cx="${x0 + i * step + 2}" cy="${y0 + j * step + 2}" r="2.2" opacity="${lit(i, j) ? 1 : .22}"/>`;
+  return s;
+}
+const svg = (k) => `<svg viewBox="0 0 96 72" aria-hidden="true">${ICONS[k] || ''}</svg>`;
+
+// ---------- little helpers ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function getJSON(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
+function short(s, n = 92) {
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  const dot = s.search(/[.!?](\s|$)/);
+  if (dot > 20 && dot < n) s = s.slice(0, dot + 1);
+  if (s.length > n) s = s.slice(0, s.lastIndexOf(' ', n - 1)) + '…';
+  return s;
+}
+function when(d) {   // '2026-12-13', '2026-12-01T02:18Z' -> a Date, or null
+  if (!d || !/^\d{4}-\d\d-\d\d/.test(d)) return null;
+  const t = new Date(d.length === 10 ? d + 'T12:00:00Z' : d.replace(/Z?$/, 'Z'));
+  return isNaN(t) ? null : t;
+}
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const dayText = (t) => t.getDate() + ' ' + MON[t.getMonth()];
+function ago(ms) {
+  const m = Math.round(ms / 6e4);
+  if (m < 2) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 36) return h + ' h ago';
+  return Math.round(h / 24) + ' days ago';
+}
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+// a picture for programs without a screenshot: a 16x16 LED pattern of its own, from its name
+function ledArt(name, ink, off) {
+  let h = 2166136261;
+  for (const c of name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const c = cv.getContext('2d');
+  const cell = Array.from({ length: 16 }, () => Array(8).fill(0));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) {
+    const r = Math.hypot(x - 7.5, y - 7.5) / 9;      // fuller in the middle
+    cell[y][x] = rnd() < 0.62 - r * 0.45 ? (rnd() < 0.25 ? 2 : 1) : 0;
+  }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const v = cell[y][x < 8 ? x : 15 - x];
+    c.fillStyle = v ? ink : off; c.globalAlpha = v === 2 ? 0.55 : 1;
+    c.beginPath(); c.arc(x * 4 + 2, y * 4 + 2, v ? 1.6 : 1.1, 0, 7); c.fill();
+  }
+  return cv;
+}
+
+// ---------- reading each board's programs ----------
+// every loader returns [{ name, ver, about, link, shot, round, date, tag, off }]
+const LOAD = {
+  async programs(b) {
+    const m = await getJSON(b.src.url);
+    const base = b.src.url.replace(/[^/]*$/, '');
+    return (m.programs || []).map((p) => ({
+      name: p.name, ver: p.version, about: p.about, link: b.src.link(p), date: p.built,
+      shot: p.shot ? base + p.shot : '', round: b.src.round, tag: p.id === 'factory' ? 'back to how it came' : '',
+    }));
+  },
+  async cube(b) {
+    const cat = await getJSON(b.src.url);
+    const fws = await Promise.all((cat.firmwares || []).map(async (f) => {
+      let info = {};
+      try { info = await getJSON(f.info); } catch (e) {}
+      const page = b.src.pages[f.id];
+      return { name: f.name, ver: info.ver, about: f.about, date: info.date, link: page || '',
+        tag: page ? '' : 'loaded by ERROR-BIOS, not by USB', off: !page };
+    }));
+    const bi = b.src.bios;
+    let bv = {};
+    try { bv = await getJSON(bi.info); } catch (e) {}
+    fws.push({ name: bi.name, ver: bv.ver, about: bi.about, date: bv.date, link: bi.href, tag: bi.tag, download: true });
+    return fws;
+  },
+  async c3(b) {
+    const html = await (await fetch(b.src.url, { cache: 'no-store' })).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const tiles = [...doc.querySelectorAll('.tile[data-app]')];
+    if (!tiles.length) throw new Error('no apps found on ' + b.src.url);
+    const items = await Promise.all(tiles.map(async (t) => {
+      const app = t.dataset.app, man = t.querySelector('[data-ver]')?.dataset.ver;
+      let ver = '';
+      if (man) try { ver = (await getJSON(b.src.url + man)).version; } catch (e) {}
+      return { name: t.querySelector('b')?.textContent.trim() || app, ver, about: t.querySelector('small')?.textContent.trim() || '',
+        link: b.src.url + '#' + app };
+    }));
+    try {   // the apps a board with ERROR-LINK takes over WiFi
+      const w = await getJSON(b.src.wifi);
+      b.wifiApps = (w.apps || []).map((a) => a.name);
+    } catch (e) {}
+    return items;
+  },
+  async manifest(b) {
+    const m = await getJSON(b.src.url);
+    return [{ name: b.src.name, ver: m.version, about: b.src.about, link: b.src.link, tag: b.src.tag || '' }];
+  },
+  async static(b) { return b.src.items; },
+};
+
+
+// ---------- drawing ----------
+const last = store.get('flash-last');
+const ALL = [];          // { b, p } for every program, for the search
+let openId = '';
+function themeVars(t) {
+  return `--c-bg:${t.bg};--c-card:${t.card};--c-ink:${t.ink};--c-hi:${t.hi};--c-dim:${t.dim};--c-line:${t.line};--c-shot:${t.shot}`;
+}
+function drawApps() {
+  $('apps').innerHTML = BOARDS.map((b) => `
+    <li><button class="app${last && last.board === b.id ? ' last' : ''}" id="app-${b.id}" data-id="${b.id}" style="${themeVars(b.theme)}" aria-label="${esc(b.name)}: ${esc(b.exe)}">
+      <span class="ic">${svg(b.icon)}<span class="badge" id="n-${b.id}">&hellip;</span><span class="new" id="new-${b.id}" hidden>NEW</span></span>
+      <span class="lb">${esc(b.name)}</span><span class="sm">${esc(b.exe)}</span>
+    </button></li>`).join('');
+  $('winback').innerHTML = BOARDS.map((b) => `
+    <article class="board" id="b-${b.id}" style="${themeVars(b.theme)}" role="dialog" aria-modal="true" aria-label="${esc(b.name)}" hidden>
+      <div class="bar"><span class="ttl">&#8801; ${esc(b.exe)} <span id="cnt-${b.id}"></span></span><button class="x" data-close aria-label="Close">X</button></div>
+      <div class="head">
+        <div class="icon">${svg(b.icon)}</div>
+        <div><h2>${esc(b.name)}</h2>
+          <p class="spec">${esc(b.board)} · <b>${esc(b.chip)}</b> · ${esc(b.screen)}</p>
+          <p class="spec">&#8635; ${esc(b.updates)}</p></div>
+        <a class="go" href="${b.flasher}" data-board="${b.id}" data-name="${esc(b.exe)}">OPEN FLASHER &#9658;</a>
+      </div>
+      <p class="pick">PICK A PROGRAM: its flasher opens with it ready.</p>
+      <div class="progs" id="p-${b.id}"></div>
+      <div class="loading" id="l-${b.id}">reading ${esc(b.src.url || 'the list')}</div>
+      <div class="sublist" id="s-${b.id}" hidden></div>
+      ${b.links.length ? `<div class="extra">${b.links.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}
+    </article>`).join('');
+}
+function makeTile(b, p, from) {
+  const el = document.createElement(p.off ? 'div' : 'a');
+  el.className = 'prog';
+  if (!p.off) { el.href = p.link; if (p.download) el.setAttribute('download', ''); }
+  if (from) el.style.cssText = themeVars(b.theme);
+  el.dataset.board = b.id; el.dataset.name = p.name;
+  el.title = p.about || '';
+  const t = when(p.date), fresh = t && Date.now() - t < NEW_DAYS * DAY;
+  el.innerHTML = `${fresh ? '<span class="new">NEW</span>' : ''}<div class="shot"></div>
+    <div class="t"><div class="nm"><b>${esc(p.name)}</b><span class="v">${esc(p.ver || '?')}</span></div>
+    <small>${esc(short(p.about))}</small>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${from ? `<span class="from">&#9658; ${esc(b.name)}</span>` : ''}</div>`;
+  const shot = el.querySelector('.shot');
+  if (p.shot) {
+    const img = new Image(); img.loading = 'lazy'; img.decoding = 'async'; img.alt = p.name + ' on the screen'; img.src = p.shot;
+    if (p.round) img.className = 'round';
+    img.onerror = () => { img.remove(); shot.append(ledArt(p.name, b.theme.ink, b.theme.line)); };
+    shot.append(img);
+  } else shot.append(ledArt(p.name, b.theme.ink, b.theme.line));
+  if (last && last.board === b.id && last.name === p.name) el.classList.add('last');
+  return el;
+}
+const isFresh = (p) => { const t = when(p.date); return t && Date.now() - t < NEW_DAYS * DAY; };
+function drawPrograms(b, items) {
+  const box = $('p-' + b.id);
+  box.replaceChildren(...items.map((p) => makeTile(b, p, false)));
+  $('cnt-' + b.id).textContent = '· ' + items.length + (items.length === 1 ? ' PROGRAM' : ' PROGRAMS');
+  $('n-' + b.id).textContent = items.length;
+  $('new-' + b.id).hidden = !items.some(isFresh);
+  if (b.wifiApps && b.wifiApps.length) {
+    const s = $('s-' + b.id);
+    s.hidden = false;
+    s.innerHTML = `OVER WIFI, with ERROR-LINK on the board: ${b.wifiApps.map(esc).join(' · ')} &rarr; <a href="/c3/">C3 BOARDS</a>`;
+  }
+}
+
+// ---------- opening and closing an app ----------
+function openApp(id, push = true) {
+  const b = BOARDS.find((x) => x.id === id);
+  if (!b) return;
+  const wb = $('winback'), card = $('b-' + id);
+  BOARDS.forEach((x) => { $('b-' + x.id).hidden = x.id !== id; });
+  wb.classList.remove('on'); void wb.offsetWidth;
+  wb.classList.add('on'); wb.scrollTop = 0;
+  document.body.classList.add('open');
+  const ic = $('app-' + id).querySelector('.ic').getBoundingClientRect(), r = card.getBoundingClientRect();   // it grows out of its icon
+  card.style.setProperty('--ox', Math.round(ic.left + ic.width / 2 - r.left) + 'px');
+  card.style.setProperty('--oy', Math.round(ic.top + ic.height / 2 - r.top) + 'px');
+  openId = id;
+  if (push && location.hash !== '#' + id) history.pushState({ app: id }, '', '#' + id);
+  card.querySelector('.x').focus({ preventScroll: true });
+  document.title = b.name + ' · FLASH.EXE';
+}
+function closeApp(fromHistory = false) {
+  if (!openId) return;
+  const id = openId;
+  openId = '';
+  $('winback').classList.remove('on');
+  document.body.classList.remove('open');
+  document.title = 'FLASH.EXE · all the flashers on error.blue';
+  if (!fromHistory) {
+    if (history.state && history.state.app) history.back();
+    else history.replaceState(null, '', location.pathname + location.search);
+  }
+  const btn = $('app-' + id); if (btn) btn.focus({ preventScroll: true });
+}
+$('apps').addEventListener('click', (e) => { const a = e.target.closest('.app'); if (a) openApp(a.dataset.id); });
+$('winback').addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]') || e.target === $('winback')) closeApp();
+});
+window.addEventListener('popstate', () => {
+  const h = location.hash.slice(1);
+  if (BOARDS.some((b) => b.id === h)) openApp(h, false); else closeApp(true);
+});
+
+// ---------- the line at the top ----------
+function drawStats() {
+  const dated = ALL.filter((x) => when(x.p.date)).sort((a, b) => when(b.p.date) - when(a.p.date));
+  let html = `<span>${BOARDS.length} APPS</span><span class="sep">·</span><span>${ALL.length || '…'} PROGRAMS</span>`;
+  if (dated[0]) {
+    const x = dated[0];
+    html += `<span class="sep">·</span><span>NEWEST: <a href="${x.p.link}">${esc(x.p.name)} ${esc(x.p.ver || '')}</a> on ${esc(x.b.name)} (${dayText(when(x.p.date))})</span>`;
+  }
+  if (last && last.href) html += `<span class="sep">·</span><span>LAST: <a href="${esc(last.href)}">${esc(last.name)}</a> ${esc(last.boardName ? 'on ' + last.boardName : '')}, ${ago(Date.now() - last.t)}</span>`;
+  $('stats').innerHTML = html;
+}
+
+// ---------- finding: programs from every app ----------
+function findText(b, p) { return (p.name + ' ' + (p.about || '') + ' ' + (p.tag || '') + ' ' + b.name + ' ' + b.exe + ' ' + b.board + ' ' + b.chip).toLowerCase(); }
+function find() {
+  const words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    $('results').hidden = true;
+    BOARDS.forEach((b) => $('app-' + b.id).classList.remove('gone'));
+    return;
+  }
+  const hits = ALL.filter(({ b, p }) => { const t = findText(b, p); return words.every((w) => t.includes(w)); });
+  BOARDS.forEach((b) => $('app-' + b.id).classList.toggle('gone', !hits.some((h) => h.b === b)));
+  $('results').hidden = false;
+  $('rh').textContent = hits.length + (hits.length === 1 ? ' PROGRAM' : ' PROGRAMS');
+  $('rp').replaceChildren(...hits.map(({ b, p }) => makeTile(b, p, true)));
+  $('none').hidden = hits.length > 0;
+}
+$('q').addEventListener('input', find);
+$('q').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { $('q').value = ''; find(); }
+  if (e.key === 'Enter') { const first = document.querySelector('#rp a.prog'); if (first) first.click(); }
+});
+$('clear').onclick = (e) => { e.preventDefault(); $('q').value = ''; find(); $('q').focus(); };
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && openId) { e.preventDefault(); closeApp(); return; }
+  if (e.key === '/' && !openId && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
+});
+
+// remember what was opened last
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.prog, a.go');
+  if (!a) return;
+  const b = BOARDS.find((x) => x.id === a.dataset.board);
+  store.set('flash-last', { board: a.dataset.board, boardName: b ? b.name : '', name: a.dataset.name, href: a.getAttribute('href'), t: Date.now() });
+});
+
+// ---------- start ----------
+if (!('serial' in navigator)) $('noserial').style.display = 'block';
+drawApps();
+drawStats();
+{ const h = location.hash.slice(1); if (BOARDS.some((b) => b.id === h)) openApp(h, false); }
+Promise.allSettled(BOARDS.map(async (b) => {
+  try {
+    const items = await LOAD[b.src.type](b);
+    drawPrograms(b, items);
+    items.forEach((p) => ALL.push({ b, p }));
+    $('l-' + b.id).hidden = true;
+  } catch (e) {
+    const l = $('l-' + b.id);
+    l.className = 'sublist';
+    l.innerHTML = `Couldn't read its program list (${esc(e.message || e)}). The flasher itself: <a href="${b.flasher}">${esc(b.flasher)}</a>`;
+    $('n-' + b.id).textContent = '!';
+  }
+  ALL.sort((x, y) => BOARDS.indexOf(x.b) - BOARDS.indexOf(y.b));
+  drawStats(); find();
+})).then(() => {
+  const d = new Date();
+  $('checked').textContent = 'Checked ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '.';
+});
+</script>
+</body>
+</html>

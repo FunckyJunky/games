@@ -166,6 +166,16 @@
     "added": "2026-11-25T19:30"
   },
   {
+    "id": "flash",
+    "title": "FLASH.EXE",
+    "dos": "FLASH",
+    "description": "All your board flashers as apps: RLCD 4.2\", ERROR-CUBE, C3 + LED panel, KNOB 2.1\", E-PAPER 2.13\" and the Home Front screens. Pick a board, then the program to put on it (Chrome or Edge on a computer, over USB).",
+    "path": "flash/",
+    "folder": "apps",
+    "logo": "flash",
+    "added": "2026-12-13T14:40"
+  },
+  {
     "id": "lamplighter",
     "title": "Lamplighter",
     "dos": "LAMPLITE",

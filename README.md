@@ -267,6 +267,12 @@ public/                 the website
                         SPOT: point at a player you can see and the compass fixes their direction (mutual spots averaged,
                         fades after 3 min). Steps + compass move you between GPS fixes (dead reckoning)
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
+  flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
+                        Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,
+                        eink/ programs.json, the cube's cube/bios/catalog.json + each firmware.json, the C3 page's app menu
+                        and manifests, the Home Front manifests); a program opens its flasher with it ready (?p=id, #app).
+                        flash/#rlcd opens that board. A new board: add it to BOARDS in flash/index.html. Every flasher page
+                        links back with ALL FLASHERS.
   flight/               FLIGHT (error.blue/flight, ONLINE tab, logo `flight`): the Real World drone game on one screen.
                         index.html = the remote (DJI Fly style: telemetry, map window, rails, settings, album) with the
                         3D view (3d.html?ctl&single, three.js) in an iframe behind it; touch sticks are a virtual gamepad
