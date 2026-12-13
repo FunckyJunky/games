@@ -5,5 +5,5 @@
   "settime": true,
   "box": "clock",
   "faces": true,
-  "about": "One clock face, ERROR-DOS: the time big in the PC font of the boot screen, white on black, with the battery (full, medium, low, charging), a moon while power save is on, and where the time came from. Built to last on a battery: deep sleep between minutes (also on USB), light sleep while the screen redraws, WiFi only for the time (every 3 hours), and BATTERY EMPTY instead of a restart loop when it runs out. The MENU button switches power save; press the dial for the menu."
+  "about": "One clock face, NEXT HOURS: the time big, and under it the weather now and in 3, 6 and 9 hours (Open-Meteo, fetched with the time over WiFi every 3 hours). The battery top right (full, medium, low, charging) with a moon while power save is on. Built to last on a battery: deep sleep between minutes (also on USB), light sleep while the screen redraws, and BATTERY EMPTY instead of a restart loop when it runs out. The MENU button switches power save; press the dial for the menu."
 }
