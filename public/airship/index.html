@@ -1101,7 +1101,7 @@ $('#bAir').onclick = async () => {
 /* ---------------- flight buttons ---------------- */
 const dr = () => api()?.drone;
 $('#bTake').onclick = () => { const d = dr(); if (!d) return needView(); const a = api(); if (a.earth.ship && a.earth.ship.on) return a.earth.ship.leave(); d.state().on ? d.land() : d.takeoff(); };
-$('#bShip').onclick = () => { const a = api(); if (!a) return needView(); if (!a.earth.ship) return a.toast('Reload: the 3D view is older than this screen'); a.earth.ship.toggle(); };
+if ($('#bShip')) $('#bShip').onclick = () => { const a = api(); if (!a) return needView(); if (!a.earth.ship) return a.toast('Reload: the 3D view is older than this screen'); a.earth.ship.toggle(); };
 $('#bRth').onclick = () => { const d = dr(); if (!d) return needView(); if (!d.state().on) return toast('Take off first'); d.rth(); };
 $('#bQs').onclick = () => { const d = dr(); if (!d) return needView(); d.startQs(); };
 $('#bTrack').onclick = () => { const a = api(); if (!a) return needView(); a.earth.home.cycleTrack(); syncUi(); };
@@ -1418,7 +1418,7 @@ function tick() {
   padStat(st.pad);
   if (now - wxT > 1000) { wxT = now; wxUi(a); }
   // take-off button
-  $('#takeLbl').textContent = sh.on ? 'Step out' : d.on ? 'Land' : 'Take off'; $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; document.body.classList.toggle('aboard', !!sh.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
+  $('#takeLbl').textContent = sh.on ? 'Step out' : d.on ? 'Land' : 'Take off'; if ($('#bShip')) { $('#bShip').classList.toggle('on', !!sh.on); $('#shipLbl').textContent = sh.on ? 'Step out' : 'Airship'; } document.body.classList.toggle('aboard', !!sh.on); $('#takeIcon').innerHTML = d.on ? '<path d="M12 21l6-6h-4V9h-4v6H6z"/><rect x="4" y="3" width="16" height="3" rx="1.5"/>' : '<path d="M12 3l6 6h-4v6h-4V9H6z"/><rect x="4" y="18" width="16" height="3" rx="1.5"/>';
   $('#bRth').classList.toggle('on', d.state === 'rth'); $('#bQs').classList.toggle('on', !!d.qs); $('#qsLbl').textContent = d.qs ? d.qs.name + ' ' + Math.round(d.qs.t * 100) + '%' : d.qsSel;
   $('#shutter').className = (U.capture === 'video' ? 'video' : '') + (d.rec ? ' rec' : '');
   setVal($('#gRange'), Math.round(d.gimbal ?? 0)); $('#gVal').textContent = Math.round(d.gimbal ?? 0) + '°';
