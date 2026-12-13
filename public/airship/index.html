@@ -315,6 +315,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none}
 .stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;z-index:1;background:radial-gradient(circle at 40% 35%,#fff,rgba(220,228,240,.75));box-shadow:0 3px 12px rgba(0,0,0,.45);transition:transform .08s}
 .stick.on{border-color:#fff}.stick.on i{transition:none}
 body:not(.touchUi) #sticks{display:none}
+.stick,#holdPad{transition:opacity .25s}body.sticksIdle .stick,body.sticksIdle #holdPad{opacity:0;transition:opacity .8s}   /* untouched for 10 s: the sticks fade away */
 body.motion #stR{display:none}
 #holdPad{display:none;position:absolute;z-index:34;bottom:max(16px,env(safe-area-inset-bottom));right:calc(max(14px,env(safe-area-inset-right)) + 78px);width:var(--stick,132px);height:var(--stick,132px);border-radius:50%;
   flex-direction:column;align-items:center;justify-content:center;touch-action:none;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);backdrop-filter:blur(2px)}
@@ -1496,6 +1497,18 @@ function bindStick(el, i) {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
 bindStick($('#stL'), 0); bindStick($('#stR'), 1);
+
+/* ---------- the sticks fade away after 10 s without a touch, and come back with the next touch anywhere on the screen
+   (they stay where they were: a touch on a faded stick brings it back and takes it at once) ---------- */
+const STICK_IDLE = 10000; let lastTouch = performance.now();
+const wakeSticks = () => { lastTouch = performance.now(); document.body.classList.remove('sticksIdle'); };
+const watchTouch = w => { try { for (const t of ['pointerdown', 'touchstart']) w.addEventListener(t, wakeSticks, { capture: true, passive: true }); } catch { } };
+watchTouch(window);
+$('#scene').addEventListener('load', () => { try { watchTouch($('#scene').contentWindow); } catch { } });   // the 3D view is its own page: a touch there counts too
+setInterval(() => {
+  if (touch.on[0] || touch.on[1] || document.querySelector('#holdPad.on')) lastTouch = performance.now();   // a finger still on a stick
+  if (performance.now() - lastTouch > STICK_IDLE) document.body.classList.add('sticksIdle');
+}, 400);
 
 /* ---------- control schemes: Sticks, Phone motion (tilt to fly), Look and fly ---------- */
 const scheme = () => { const a = api(); return (a && a.S.ctrl && a.S.ctrl.scheme) || 'sticks'; };
