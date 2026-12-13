@@ -602,6 +602,7 @@ body #bTake,body #bTake+.gap,body #bRth,body #bRth+.gap,body #bQs,body #bQs+.gap
         <div class="sec">GPS</div>
         <div class="row"><span>Use GPS<small>shows where you are on the map</small></span><button class="tog" data-u="gps"></button></div>
         <div class="row"><span>Walk with your real position<small>on foot you go where your phone is</small></span><button class="tog" data-k="phone.follow"></button></div>
+        <div class="row"><span>Map when the phone lies flat<small>put it down (on a table): the map opens and follows the drone · pick it up: back to the camera</small></span><button class="tog" data-u="flatMap"></button></div>
         
         <div class="btns"><button class="btn" id="bGpsGo">Build the world where I am</button></div>
         <div class="sec">Walking</div>
@@ -1742,6 +1743,26 @@ if ($('#ridePick')) {
   if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); }
   setInterval(() => { rideSync(); rideCheck(); }, 500);
 }
+
+/* ---------- the phone laid flat (on a table, screen up): the map opens big and follows the drone; picked up again, back to the camera ---------- */
+if (U.flatMap == null) { U.flatMap = true; saveU(); syncUi(); }
+const flat = { since: 0, up: 0, on: false, main: null, follow: null };
+function flatOn() {
+  flat.on = true; flat.since = 0; flat.main = U.main; flat.follow = U.follow; U.follow = true;   // (only for now: your saved screen setup stays as it was)
+  if (U.main !== 'map') { U.main = 'map'; layout(); } syncUi(); toast('Phone down: the map follows the drone', 2000);
+}
+function flatOff() {
+  flat.on = false; flat.up = 0;
+  if (flat.main && U.main !== flat.main) { U.main = flat.main; layout(); }
+  if (flat.follow != null) U.follow = flat.follow; flat.main = flat.follow = null; syncUi();
+}
+addEventListener('deviceorientation', e => {
+  if (e.beta == null) return;
+  if (!U.flatMap || !started || document.body.classList.contains('vr')) { if (flat.on) flatOff(); flat.since = 0; return; }
+  const now = performance.now(), b = Math.abs(e.beta), g = Math.abs(e.gamma || 0);
+  if (!flat.on) { if (b < 10 && g < 10) { flat.since = flat.since || now; if (now - flat.since > 1200) flatOn(); } else flat.since = 0; }   // flat and still for a moment
+  else if (b > 25 || g > 25) { flat.up = flat.up || now; if (now - flat.up > 350) flatOff(); } else flat.up = 0;   // picked up
+});
 
 /* ---------------- inside the Real World program (RealWorld.exe) ---------------- */
 if (window.xgvHost) {
