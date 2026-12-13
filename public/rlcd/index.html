@@ -389,6 +389,36 @@
     <div id="nstate"></div>
   </fieldset>
 
+  <fieldset id="worldBox" class="progbox" data-prog="world">
+    <legend>4 · WORLD.EXE</legend>
+    <p class="dim" style="margin-top:0">A <b>planet that your songs build</b>. It plays the MP3s on the board's <b>TF card</b> (as MP3.EXE) and
+      <b>scans every song ahead of the music</b>: a second decoder reads it from the card many times faster than it plays and writes
+      down its exact length, every beat (on a steady grid) and every note. From that the world is <b>planned before it is heard</b>:
+      one turn of the planet is the whole song, its 36 streets are 36 slices of it, and each street's buildings are planned from its
+      slice (bass along the equator, the treble towards the poles); streets with a character get a <b>machine</b> (a pump for the
+      bass, a wind turbine for the middle, a radar for the treble, a radio mast for lots of beats). As the song plays the street of
+      that moment is <b>built beat by beat</b>; blueprints show what comes next, the scan's survey line how far it has read.
+      Every note is a <b>satellite</b>, launched before the note so it is in orbit when it sounds, its trail as long as the note.
+      What is built moves with the sound <b>live</b>: pumps nod with the bass, turbines turn with the middle, radars sweep with the
+      treble, masts flash on the beat, and at night the windows light with their band. Along the bottom: the whole song's map.</p>
+    <p class="dim">A song is scanned only once: its <b>score</b> is kept on the card in <code>/WORLD</code> (100-300 KB), so the next time
+      its world is planned the moment it starts. While a song plays the next one is read ahead; <b>SCAN WHOLE CARD</b> reads them all.</p>
+    <div class="row"><button id="wInfo">STATUS</button><button class="ghost" id="wToggle">PLAY / PAUSE</button>
+      <button class="ghost" id="wPrev">|&lt; BACK</button><button class="ghost" id="wNext">NEXT &gt;|</button></div>
+    <div class="row" style="align-items:center"><span class="dim" style="min-width:80px">VOLUME <b id="wVolVal">60</b></span>
+      <input type="range" id="wVol" min="0" max="100" step="5" value="60" style="flex:1;accent-color:#cfd0c6"></div>
+    <div class="row"><button class="ghost" id="wAll">SCAN WHOLE CARD</button><button class="ghost" id="wAllStop">STOP SCANNING</button>
+      <button class="ghost" id="wForget">FORGET THE SCORES</button></div>
+    <div class="row"><button class="ghost" id="wLab1">NOTE NAMES</button><button class="ghost" id="wLab0">NO NOTE NAMES</button>
+      <button class="ghost" id="wShuf1">SHUFFLE ON</button><button class="ghost" id="wShuf0">SHUFFLE OFF</button></div>
+    <div class="row"><button class="ghost" id="wDos">DOS</button><button class="ghost" id="wPaper">PAPER</button>
+      <button class="ghost" id="wRot0">SCREEN NORMAL</button><button class="ghost" id="wRot1">UPSIDE DOWN</button>
+      <button class="ghost" id="wSwap">SWAP BUTTONS</button><button class="ghost" id="wTime">SET TIME FROM THIS COMPUTER</button></div>
+    <p class="dim"><b>BUTTONS</b> (as MP3.EXE): LEFT / RIGHT (BOOT and KEY) click = volume down / up, double-click = the song before /
+      next song, hold RIGHT = play / pause, hold LEFT = <b>MENU</b> (scan card, settings, info).</p>
+    <div id="wstate"></div>
+  </fieldset>
+
   <fieldset>
     <legend>SERIAL · 115200</legend>
     <div class="row"><button id="mon">SERIAL LOG</button><button class="ghost" id="info">INFO</button><button class="ghost" id="clr">CLEAR</button></div>
@@ -409,7 +439,7 @@
     </div>
     <p class="dim">Own sketches in the Arduino IDE: board <b>ESP32S3 Dev Module</b>, USB CDC On Boot <b>Enabled</b>, Flash Size <b>16MB</b>,
       PSRAM <b>OPI PSRAM</b>, Partition Scheme <b>16M Flash (3MB APP/9.9MB FATFS)</b>. The programs' code is in the games repo:
-      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/RlcdMusic</code>, <code>esp32/RlcdRadio</code>, <code>esp32/RlcdNotify</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
+      <code>esp32/RlcdClock</code>, <code>esp32/RlcdVisual</code>, <code>esp32/RlcdMusic</code>, <code>esp32/RlcdRadio</code>, <code>esp32/RlcdNotify</code>, <code>esp32/RlcdWorld</code>, <code>esp32/HomeFront</code> (built with HF_RLCD).</p>
   </fieldset>
   <p class="dim">Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN is Waveshare's own
     factory firmware from <a href="https://github.com/waveshareteam/ESP32-S3-RLCD-4.2">their GitHub</a> (Apache-2.0). Only an ESP32-S3 is flashed,
@@ -1786,6 +1816,82 @@ $('nTime').onclick = () => { if (!busy) nSetTime().catch(nErr); };
 $('nForget').onclick = () => {
   if (!confirm('Forget the paired phone? Then on the iPhone: Settings > Bluetooth > RLCD NOTIFY (i) > Forget This Device, and pair again.')) return;
   notifyCmd('FORGET', 'Forgotten. On the iPhone: Settings > Bluetooth > RLCD NOTIFY (i) > Forget This Device, then pair again.');
+};
+
+// ---------- WORLD.EXE ----------
+function wstate(s, cls = '') { $('wstate').textContent = s; $('wstate').className = cls; }
+async function findWorld(tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { return await ask('HELLO', /RLCD-WORLD/, 1200); } catch (e) { if (!/no answer/.test(e.message)) throw e; }
+  }
+  throw new Error('no answer');
+}
+function wErr(e) { wstate(/no answer/.test((e && e.message) || '') ? "WORLD.EXE doesn't answer. Is it on the board, and is the board on?" : portError(e), 'err'); }
+async function worldCmd(line, okText, re = /^(OK|ERR)/) {
+  if (busy) return null;
+  try {
+    await findWorld();
+    const r = await ask(line, re);
+    if (/^OK/.test(r)) { if (okText) wstate(okText, 'ok'); return r; }
+    wstate('WORLD.EXE said: ' + r, 'err');
+  } catch (e) { wErr(e); }
+  return null;
+}
+$('wInfo').onclick = async () => {
+  if (busy) return;
+  try {
+    await findWorld();
+    const lines = await nLines('INFO', /^WORLD /, 4000);
+    const info = lines.find(l => l.startsWith('INFO ')) || '', wl = lines.find(l => l.startsWith('WORLD ')) || '';
+    const song = lines.find(l => l.startsWith('SONG ')) || '';
+    const g = (src, k) => (src.match(new RegExp('\\b' + k + '=(\\S*)')) || [])[1];
+    const mmss = v => { v = Math.round(+v || 0); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+    let msg = song.replace(/^SONG /, 'SONG ').split(' | ').slice(0, 2).join(' · ');
+    if (g(wl, 'planned') === '1') msg += ' · PLANNED: ' + mmss(g(wl, 'length')) + ' EXACT, ' + g(wl, 'beats') + ' BEATS (' + Math.round(+g(wl, 'bpm')) + ' BPM), ' + g(wl, 'notes') + ' NOTES';
+    else msg += ' · SCANNED ' + mmss(g(wl, 'scanned')) + ' SO FAR';
+    msg += ' · CITY ' + g(wl, 'buildings') + ' BUILDINGS, ' + g(wl, 'machines') + ' MACHINES, ' + g(wl, 'satellites') + ' SATELLITES';
+    msg += ' · ' + g(wl, 'scores') + ' SCORES ON THE CARD';
+    const sc = (wl.match(/scan=(.*)$/) || [])[1];
+    if (sc && sc !== '-') msg += ' · ' + sc;
+    if (g(info, 'vol')) { $('wVol').value = g(info, 'vol'); $('wVolVal').textContent = g(info, 'vol'); }
+    wstate(msg, 'ok');
+  } catch (e) { wErr(e); }
+};
+$('wToggle').onclick = () => worldCmd('TOGGLE', 'Play / pause');
+$('wPrev').onclick = () => worldCmd('PREV', 'Back');
+$('wNext').onclick = () => worldCmd('NEXT', 'The next song (its world is planned already if it was read ahead)');
+$('wVol').oninput = () => { $('wVolVal').textContent = $('wVol').value; };
+$('wVol').onchange = () => worldCmd('VOL ' + $('wVol').value, 'Volume ' + $('wVol').value);
+$('wAll').onclick = () => worldCmd('SCANALL 1', 'Scanning every song on the card that has no score yet (STATUS shows how far)');
+$('wAllStop').onclick = () => worldCmd('SCANALL 0', 'Scanning stopped (the song playing and the next are still read ahead)');
+$('wForget').onclick = () => { if (confirm('Delete every score WORLD.EXE kept on the card? Songs are scanned again when they play.')) worldCmd('FORGET', 'Scores deleted'); };
+$('wLab1').onclick = () => worldCmd('LABELS 1', 'Note names on the satellites');
+$('wLab0').onclick = () => worldCmd('LABELS 0', 'No note names');
+$('wShuf1').onclick = () => worldCmd('SHUFFLE 1', 'Shuffle on (the next song is still chosen ahead, so it can be scanned)');
+$('wShuf0').onclick = () => worldCmd('SHUFFLE 0', 'Shuffle off');
+$('wDos').onclick = () => worldCmd('PAPER 0', 'Light on dark');
+$('wPaper').onclick = () => worldCmd('PAPER 1', 'Dark on light');
+$('wRot0').onclick = () => worldCmd('ROT 0', 'Screen normal');
+$('wRot1').onclick = () => worldCmd('ROT 1', 'Screen upside down (the buttons follow)');
+$('wSwap').onclick = async () => {
+  if (busy) return;
+  try {
+    await findWorld();
+    const info = await ask('INFO', /^INFO /);
+    const sw = (info.match(/swap=(\d)/) || [])[1] === '1';
+    const r = await ask('SWAP ' + (sw ? 0 : 1), /^(OK|ERR)/);
+    wstate(/^OK/.test(r) ? 'Buttons swapped' : 'WORLD.EXE said: ' + r, /^OK/.test(r) ? 'ok' : 'err');
+  } catch (e) { wErr(e); }
+};
+$('wTime').onclick = async () => {
+  if (busy) return;
+  try {
+    await findWorld();
+    const tz = ($('tz') && $('tz').value.trim()) || autoTz;
+    await ask('TZ ' + tz, /^(OK|ERR) TZ/);
+    const r = await ask('TIME ' + (Date.now() / 1000).toFixed(3), /^(OK|ERR) TIME/);
+    wstate(/^OK/.test(r) ? 'CLOCK SET · ' + new Date().toLocaleTimeString('en-GB') + ' · ' + tz : 'WORLD.EXE refused the time', /^OK/.test(r) ? 'ok' : 'err');
+  } catch (e) { wErr(e); }
 };
 
 // ---------- BACKUP / RESTORE (the whole flash, like /cube/flash/backup.html) ----------

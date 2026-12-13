@@ -228,6 +228,34 @@
       ]
     },
     {
+      "id": "world",
+      "name": "WORLD.EXE",
+      "version": "1.0",
+      "built": "2026-12-13",
+      "box": "world",
+      "about": "A planet that your songs build. It plays the MP3s on the board's TF card and scans every song ahead of the music: a second decoder reads it from the card many times faster than it plays and writes down its exact length, every beat and every note. From that the world is planned before it is heard: one turn of the planet is the whole song, each of its 36 streets a slice of it, the buildings planned from that slice's sound (bass along the equator, the treble towards the poles), machines where a street has a character (pumps, wind turbines, radars, radio masts). As it plays, the street of that moment is built beat by beat, blueprints show what comes next, and every note is a satellite launched before the note so it is in orbit when it sounds, its trail as long as the note. What stands moves with the sound live: pumps nod with the bass, turbines turn, radars sweep, masts flash on the beat, windows light at night. The scans are kept on the card (/WORLD), so a song is scanned only once; the next song is read ahead while one plays, and SCAN CARD reads them all. Buttons as MP3.EXE: LEFT / RIGHT = volume, double-click = back / next, hold RIGHT = play / pause, hold LEFT = menu.",
+      "shot": "programs/world/screen.gif",
+      "md5": "ef94004d795ee0ec2f8525615ad13dbc",
+      "parts": [
+        {
+          "path": "programs/world/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "programs/world/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "programs/world/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "programs/world/world.bin",
+          "offset": 65536
+        }
+      ]
+    },
+    {
       "id": "factory",
       "name": "FACTORY.BIN",
       "version": "20260120",
