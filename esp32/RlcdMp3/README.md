@@ -30,6 +30,22 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 | 9 | REEL TO REEL | an open-reel deck from above: two metal reels with three cut-outs (the tape pack seen through them, spun-aluminium shine), the left pack shrinks and the right one grows with the song and the emptier reel turns faster, the tape round the guides over the heads, capstan and pinch roller, a rolling counter, PLAY / PAUSE lamps |
 | 10 | SPEAKER | a woofer and a tweeter in a black cabinet, shaded in 3D (light from the top left): the cone, its dust cap and the rubber surround move out with the bass (on a spring), the tweeter's dome shivers with the treble |
 | 11 | SPECTROGRAM | the last 8 seconds of sound, 40 Hz .. 7.6 kHz up the side (log), scrolling left at 40 px a second, Hz and seconds scales |
+| 12 | SKYLINE | (2.0, views3.cpp; 3D: frequency = left to right, loudness = height, time = depth) a night city in perspective: the street at the front is scaffolding that follows the spectrum live; on every beat it is built (each building as tall as its band was loudest) and the streets move back, the oldest into the haze; windows lit, setback towers, water tanks, an aerial with a blinking light on the tallest, the camera drifting sideways |
+| 13 | SCULPTURE | (frequency = the angle round an axis, mirrored, loudness = radius, time = height) a sculpture printed on a plate, six layers a second, turning (faster after a beat): rings with the back dotted, ribs, a 3D printer's gantry and head going round the newest layer; once full it sinks as it grows |
+| 14 | PLANET | (frequency = latitude: bass at the equator, treble at the poles, loudness = mountains, time = longitude) the planet turns and is raised by the music where it faces you, so it carries the last 12 s all the way round; lit from the left (the night side sparse), a thin atmosphere, a ring of dust breathing with the bass |
+| 15 | CRYSTAL | (each band pushes out its own corners) an icosphere of 80 faces, bass at the bottom, treble at the top, flat-shaded and outlined, spinning faster on beats, sparkles, over a perspective floor with its shadow |
+| 16 | NOTES | (notes.cpp) the notes heard as a piano roll, C2 .. B6: a keyboard with the sounding keys pressed, bars as long as the notes lasted (named when long enough), lines at every C and on the beat, the notes now and the chord in big letters, the tempo |
+| 17 | COMETS | a flight through space (the stars stream past faster when it is loud): every note is a comet coming at you, from its direction (C at the top, then round like a clock: the twelve names are round the rim) and its distance from the middle (the octave); while the note sounds its tail stays where it started, so the tail is as long as the note; the notes and the chord along the bottom |
+
+- **Notes (2.0, analysis.cpp + notes.cpp):** the analysis also measures each semitone from C2 (65 Hz) to B6 (1976 Hz):
+  a Goertzel filter per note over a Hann window 17 of its periods long (C2: 0.26 s, so a semitone apart is told
+  apart), a quarter of the notes at each analysis, so ~14 times a second, with its own automatic gain (`note[60]`,
+  `noteFrames`). notes.cpp: a note counts when it stands out from the semitones around it (its direct neighbours left
+  out), after the overtones of the notes below it (+12, +19, +24, +28, +31 semitones) are taken off, twice in a row;
+  it lasts until it fades; 6 at once at most; every note gets an id, a start and an end. The chord: the sounding pitch
+  classes against the major / minor triads. Tested on made-up music (sim/test_notes.cpp): a melody A4 C5 E5 D5 C5,
+  a C major chord, an A minor chord over an A2 bass come out right, about 0.1 s late. A full band mix gives its
+  loudest lines.
 
 - **Buttons (1.9).** The board has BOOT, PWR and KEY; PWR only switches it on and off (the chip can't read it), so the two
   buttons are LEFT and RIGHT: BOOT = LEFT, KEY = RIGHT (the other way round when the screen is upside down; SWAP turns
@@ -43,7 +59,7 @@ opened it falls back to 16 kHz. The views see the sound itself, in stereo (the a
 - Upside down (1.9): `ROT 1` turns the picture as it goes to the screen (gfx::pack), the buttons follow. `SWAP 1`
   swaps LEFT and RIGHT. `SLEEP <minutes>` (0 = off). INFO also says `views= rot= swap= sleep=` (minutes left).
 - USB (115200, one command per line): `HELLO`, `LIST` (`SONG n|path` ... `END LIST n`), `PLAY [n]`, `PAUSE`, `RESUME`,
-  `TOGGLE`, `NEXT`, `PREV`, `SEEK <0-100>`, `VOL <0-100>`, `VIEW <1-11>`, `PAPER 0|1`, `SHUFFLE 0|1`,
+  `TOGGLE`, `NEXT`, `PREV`, `SEEK <0-100>`, `VOL <0-100>`, `VIEW <1-17>`, `PAPER 0|1`, `SHUFFLE 0|1`,
   `REPEAT ALL|ONE|OFF`, `H12 0|1`, `RESCAN`, `TZ <posix rule>`, `TIME <unix>`, `NOW` (`NOW n|total|title|artist|album|
   elapsed|duration|playing|paused|vol|view|name`, also sent with every new song), `INFO`.
 - Reels (1.3): the hubs are drawn in pure black and white (no dither, not dimmed, no smoke over them in the deck), and they
@@ -104,6 +120,9 @@ player.cpp/.h    the card (SD_MMC 1-bit: CLK 38, CMD 21, D0 39), the song list, 
                  the card task (core 0) and the speaker task (core 1), the analysis
 views.cpp/.h     the first five views and the toast (no Arduino code)
 views2.cpp       1.9: VU METERS, SPECTRUM, OSCILLOSCOPE, REEL TO REEL, SPEAKER, SPECTROGRAM
+views3.cpp       2.0: SKYLINE, SCULPTURE, PLANET, CRYSTAL (3D), NOTES, COMETS
+notes.cpp/.h     2.0: the notes heard, their lengths, the chord
+vhelp.h          drawing helpers of views2/views3
 menu.cpp/.h      1.9: the menu's tiles, the visualizer picker, the INFO page
 font.cpp/.h      Oswald bitmap fonts (fontdata.h, from MUSIC.EXE; SIL OFL)
 analysis.cpp/.h  sound -> bands, levels, beats (from VISUAL.EXE)

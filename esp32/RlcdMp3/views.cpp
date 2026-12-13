@@ -31,7 +31,8 @@ static void* bigAlloc(size_t n) { return malloc(n); }
 #endif
 
 static const char* const NAMES[V_COUNT] = {"DOT MATRIX", "DOS", "CASSETTE", "TAPE DECK", "TURNTABLE", "VU METERS",
-                                          "SPECTRUM", "OSCILLOSCOPE", "REEL TO REEL", "SPEAKER", "SPECTROGRAM"};
+                                          "SPECTRUM", "OSCILLOSCOPE", "REEL TO REEL", "SPEAKER", "SPECTROGRAM", "SKYLINE",
+                                          "SCULPTURE", "PLANET", "CRYSTAL", "NOTES", "COMETS"};
 const char* viewName(int v) { return v >= 0 && v < V_COUNT ? NAMES[v] : "?"; }
 
 static inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -1300,7 +1301,7 @@ void viewDraw(int v, const Song& s, const Clock& c, const AudioFrame& a, float t
     case V_CASSETTE: viewCassette(s, c, a, t, dt); break;
     case V_DECK: viewDeck(s, c, a, t, dt); break;
     case V_TURNTABLE: viewTurntable(s, c, a, t, dt); break;
-    default: views2Draw(v, s, c, a, t, dt); break;
+    default: if (v >= V_SKYLINE) views3Draw(v, s, c, a, t, dt); else views2Draw(v, s, c, a, t, dt); break;
   }
 }
 

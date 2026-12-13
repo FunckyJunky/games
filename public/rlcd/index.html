@@ -283,10 +283,13 @@
       <span class="dim">the remote for songs and alarms, made for a phone (over WiFi, or USB here)</span></div>
     <p class="dim" style="margin-top:0">Plays the MP3 files on the board's <b>TF card</b> (FAT32 or exFAT, any folders, sorted by name)
       on its speaker, and remembers where it was. Titles come from the songs' tags, else from the file name
-      ("Artist - Title.mp3"). Eleven visualizers: a <b>dot matrix</b> clock, a <b>DOS</b> clock, a <b>cassette</b>, a
+      ("Artist - Title.mp3"). Seventeen visualizers: a <b>dot matrix</b> clock, a <b>DOS</b> clock, a <b>cassette</b>, a
       <b>tape deck</b>, a <b>turntable</b>, and (1.9) <b>VU meters</b>, an LED <b>spectrum</b> analyzer, an <b>oscilloscope</b>,
-      a <b>reel-to-reel</b> deck, a <b>speaker</b> and a <b>spectrogram</b>. The clock is the board's clock chip: SET TIME sets
-      it from this computer (CLOCK.EXE keeps it too).</p>
+      a <b>reel-to-reel</b> deck, a <b>speaker</b> and a <b>spectrogram</b>; (2.0) 3D ones, each turning the sound into 3D its
+      own way: <b>SKYLINE</b> (a city built street by street on the beat), <b>SCULPTURE</b> (printed layer by layer),
+      <b>PLANET</b> (mountains raised as it turns), <b>CRYSTAL</b> (its corners pushed out by the bands); and the notes it hears:
+      <b>NOTES</b> (a piano roll with the chord) and <b>COMETS</b> (each note a comet flying past, its tail as long as the note).
+      The clock is the board's clock chip: SET TIME sets it from this computer (CLOCK.EXE keeps it too).</p>
     <p class="dim"><b>BUTTONS</b> (1.9): LEFT and RIGHT are BOOT and KEY (the middle one, PWR, only switches the board on and
       off). Click LEFT / RIGHT = volume down / up, double-click = the song before / next song, hold RIGHT = play / pause,
       hold LEFT = <b>MENU</b> (pick a visualizer, settings, info; LEFT / RIGHT move, hold RIGHT chooses, hold LEFT goes back).
@@ -869,7 +872,7 @@ $('mVol').onchange = () => musicCmd('VOL ' + $('mVol').value, 'SPEAKER VOLUME ' 
 function pstate(s, cls = '') { $('pstate').textContent = s; $('pstate').className = cls; }
 const pNoAnswer = "MP3.EXE doesn't answer. Is it on the board, and is the board on?";
 const P_VIEWS = ['DOT MATRIX', 'DOS', 'CASSETTE', 'TAPE DECK', 'TURNTABLE', 'VU METERS', 'SPECTRUM', 'OSCILLOSCOPE',
-  'REEL TO REEL', 'SPEAKER', 'SPECTROGRAM'];
+  'REEL TO REEL', 'SPEAKER', 'SPECTROGRAM', 'SKYLINE', 'SCULPTURE', 'PLANET', 'CRYSTAL', 'NOTES', 'COMETS'];
 const P_ABC = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const pl = { ws: null, code: '', dev: { on: false }, r: 0, q: new Map(), retry: 1000, timer: 0 };
 const plReady = () => !!(pl.ws && pl.ws.readyState === 1 && pl.dev.on);

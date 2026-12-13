@@ -7,7 +7,8 @@
 //          spectrum window, C:\MUSIC> line), CASSETTE (a C-90 to scale, the reels turning, the tape going across),
 //          TAPE DECK (smoked door, VU meters, rolling counter, VFD, LED meters, piano keys), TURNTABLE (the record
 //          turning at 33 1/3, the label with the title, the tone arm in the groove where the song is); 1.9 (views2.cpp):
-//          VU METERS, SPECTRUM (LED analyzer), OSCILLOSCOPE, REEL TO REEL, SPEAKER, SPECTROGRAM.
+//          VU METERS, SPECTRUM (LED analyzer), OSCILLOSCOPE, REEL TO REEL, SPEAKER, SPECTROGRAM; 2.0 (views3.cpp), 3D,
+//          each its own way: SKYLINE, SCULPTURE, PLANET, CRYSTAL; and the notes heard (notes.cpp): NOTES, COMETS.
 // Buttons: (1.9) the board has three: BOOT, PWR and KEY. PWR only switches the board on and off (the chip cannot read
 //          it), so LEFT and RIGHT are BOOT and KEY (KEY and BOOT when the screen is upside down; SWAP turns it round).
 //          LEFT click = volume down, RIGHT click = volume up, LEFT double = the song before, RIGHT double = next song,
@@ -42,7 +43,7 @@
 #include "rlcd.h"
 #include "views.h"
 
-#define MP3_VERSION "1.9"
+#define MP3_VERSION "2.0"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;

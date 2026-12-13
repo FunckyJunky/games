@@ -14,6 +14,11 @@ struct AudioFrame {
   uint32_t beats = 0;                       // beats so far
   float bpm = 0;
   uint32_t frames = 0;                      // analyses so far (about 62 a second)
+  // 2.0: the notes. A constant-Q analysis a semitone wide (Goertzel with a Hann window, each note over a window
+  // 17 of its periods long: up to 0.26 s for C2), C2 (65 Hz) .. B6 (1976 Hz), 0..1 after automatic gain
+  static const int NOTES = 60, NOTE0 = 36;  // MIDI 36 = C2
+  float note[NOTES] = {};
+  uint32_t noteFrames = 0;                  // note analyses so far (about 14 a second)
   bool live = false;                        // sound is coming in
 };
 
@@ -36,6 +41,14 @@ class Analyzer {
   float bassHist_[48] = {};
   int histPos_ = 0, sinceBeat_ = 0;
   uint32_t lastBeatFrame_ = 0;
+  // 2.0: the notes
+  void notes();
+  static const int LONG = 4096;
+  float* long_ = nullptr;  // LONG samples (PSRAM)
+  int lpos_ = 0, lfill_ = 0, noteQuarter_ = 0;
+  int nlen_[AudioFrame::NOTES];
+  float ncoef_[AudioFrame::NOTES], ncd_[AudioFrame::NOTES], nsd_[AudioFrame::NOTES], nraw_[AudioFrame::NOTES] = {};
+  float noteRef_ = 0;
   float intervals_[8] = {};
   int nIntervals_ = 0;
 };
