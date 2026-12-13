@@ -97,6 +97,8 @@
 
   <nav class="menu" id="menu">
     <h2>APPS</h2>
+    <button class="tile" data-app="matrix"><canvas width="52" height="52" data-icon="matrix"></canvas><b>MATRIX</b>
+      <small>NOTIFY, ALARM and MUSIC MATRIX in one, on WiFi, run from your phone anywhere</small><span class="v" data-ver="manifest-matrix.json"></span></button>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
       <small>iPhone notifications as 3D word art, and a fire they feed</small><span class="v" data-ver="manifest-notify.json"></span></button>
     <button class="tile" data-app="alarm"><canvas width="52" height="52" data-icon="alarm"></canvas><b>ALARM MATRIX</b>
@@ -114,6 +116,40 @@
       <small>checks the LED panel's wiring: colours, every LED, which way is up</small><span class="v" data-ver="manifest-test.json"></span></button>
   </nav>
   <p class="pick" id="pick">&#9650; PICK AN APP &#9650;</p>
+
+  <section class="app" id="app-matrix" hidden>
+    <h1>MATRIX <span data-ver="manifest-matrix.json"></span></h1>
+  <p><b>NOTIFY MATRIX</b>, <b>ALARM MATRIX</b> and <b>MUSIC MATRIX</b> in one app, on the 16x16 LED panel (5V, GND, DIN on
+  <b>GPIO3</b>). Your iPhone's alarm lights it bright orange (and a sunrise before it), each notification becomes 3D word art,
+  and while music plays, the 31 music scenes run on the beat. In between: the fire, a clock, a dim clock, the number of new
+  notifications, stars, a glow, or dark. On <b>WiFi</b> it looks up each song's tempo, takes the time from the internet, and
+  stays connected to error.blue, so its web app works from your phone <b>wherever you are</b>: the live picture, the looks,
+  messages you type, every setting.</p>
+  <ol>
+    <li>Press <b>INSTALL MATRIX</b> and pick the board's port. It never erases the board: the settings NOTIFY, ALARM and
+      MUSIC MATRIX saved on it carry over.</li>
+    <li>Press <b>Connect over USB</b> below, open <b>Device</b>, find your WiFi and connect.</li>
+    <li>Under <b>From anywhere</b> the link and a QR code appear: open it on your iPhone (Share &rsaquo; Add to Home Screen
+      makes it an app).</li>
+    <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>MATRIX</b> &rsaquo; <b>Pair</b>, then <b>Allow</b> notifications.</li>
+  </ol>
+  <p class="dim">MATRIX has its own Bluetooth address: it shows up as a new device. If NOTIFY, ALARM or MUSIC MATRIX ran on this
+  board, forget that one on the iPhone. The WiFi password only ever goes over the cable.</p>
+  <p>BOOT: click = stop the alarm or the notification, else the next look; double-click = night light; triple-click = the
+  last notification again; four clicks = turn the picture 90&deg;; hold 2 s = standby.</p>
+  <div class="inst" data-app="matrix" data-manifest="manifest-matrix.json" data-label="MATRIX" data-erase="0" data-next="Now press Connect over USB below and set the WiFi under Device."></div>
+  <details class="classic"><summary>THE OLD INSTALLER</summary>
+    <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
+    <esp-web-install-button manifest="manifest-matrix.json">
+      <button slot="activate" class="btn sm">INSTALL MATRIX</button>
+      <span slot="unsupported">This browser can't talk to USB boards. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">Open this page over https.</span>
+    </esp-web-install-button>
+  </details>
+  <h2>THE APP</h2>
+  <p>With the board plugged into this computer. From anywhere else: <a href="../matrix/" target="_blank" rel="noopener">error.blue/c3/matrix</a>.</p>
+  <iframe class="frame" id="mxframe" data-src="../matrix/?usb=1" title="MATRIX" allow="serial; clipboard-write"></iframe>
+  </section>
 
   <section class="app" id="app-notify" hidden>
     <h1>NOTIFY MATRIX <span data-ver="manifest-notify.json"></span></h1>
@@ -472,16 +508,17 @@
 </main>
 <script type="module" src="installer.js"></script>
 <script>
-// THE APP MENU: a tile opens its app (the URL remembers it: #notify, #music, #flight, #link, #test). Opening another app,
+// THE APP MENU: a tile opens its app (the URL remembers it: #matrix, #notify, #music, #flight, #link, #test). Opening another app,
 // or pressing any INSTALL button, lets go of every connection to the board first: one program at a time can use its port.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const APPS = ['notify', 'alarm', 'music', 'flight', 'servo', 'link', 'test'];
+  const APPS = ['matrix', 'notify', 'alarm', 'music', 'flight', 'servo', 'link', 'test'];
   const release = () => {
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
     try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}
     try { document.getElementById('svframe').contentWindow.svClose(); } catch (e) {}
+    try { document.getElementById('mxframe').contentWindow.mxClose(); } catch (e) {}
     try { window.nmRelease && window.nmRelease(); } catch (e) {}
   };
   window.c3Release = release;
@@ -535,12 +572,14 @@
            '    #  ##  #', '       ##', '       ##'],
     alarm: ['  ##        ##', ' ###  ####  ###', ' ##  ######  ##', '   ##..##..##', '  ##...##...##', '  #....##....#', '  #....###...#',
              '  #.........#', '  ##.......##', '   ##.....##', '    #######', '   ##     ##'],
+    matrix: ['', '  ##        ##', '  ###      ###', '  ####    ####', '  ## ##  ## ##', '  ##  ####  ##', '  ##   ##   ##',
+             '  ##        ##', '  ##        ##', '  ##        ##', '  ##        ##'],
     servo: ['', '   ##########', '      ####', '    ########', '################', '  ############', '  ############',
             '  ############', '  ############', '  ############', '     #  #  #', '     #  #  #'],
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'],
+  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
@@ -796,6 +835,7 @@
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}   // the FLIGHT MATRIX box's link
     try { document.getElementById('amframe').contentWindow.amClose(); } catch (e) {}   // the ALARM MATRIX box's link
     try { document.getElementById('svframe').contentWindow.svClose(); } catch (e) {}   // the SERVO box's link
+    try { document.getElementById('mxframe').contentWindow.mxClose(); } catch (e) {}   // the MATRIX box's link
     try { await open(await navigator.serial.requestPort()); }
     catch (e) { if (e.name !== 'NotFoundError') state('Could not connect: ' + e.message + ' (is the port open in another tab or the installer?)'); }
   };

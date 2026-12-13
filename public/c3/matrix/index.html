@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211c27">
+<title>MATRIX</title>
+<meta name="description" content="Run your MATRIX LED panel (ESP32-C3 + 16x16 LEDs) from anywhere: the live picture, music scenes, notifications, the fire, the alarm.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--smoke:#211c27;--sheet:#2c2634;--sheet2:#363040;--edge:#463e52;--ink:#f1ece2;--mute:#a39bad;--amber:#ffc46b;--mint:#73f0c4;--rose:#ff7d90;
+  --r1:14px;--r2:9px;--dot:'Doto',ui-monospace,monospace;--body:'Instrument Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--smoke);color:var(--ink);font:16px/1.45 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh}
+body.embed{border-radius:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom))}
+body.embed .wrap{padding-bottom:30px}
+header{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.mark{font:900 34px/1 var(--dot);letter-spacing:.06em;margin:0;color:var(--ink)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:var(--sheet);font-size:14px;color:var(--mute);border:0;max-width:62%}
+.pill i{width:9px;height:9px;border-radius:50%;background:#6b6275;flex:none}
+.pill.on i{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.pill.warn i{background:var(--amber)}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}.left{position:sticky;top:14px}}
+@media(max-width:899px){body.embed .bezel{max-width:440px}}
+.bezel{background:#000;border-radius:22px;padding:14px;box-shadow:inset 0 0 0 1px #1c1820,0 18px 40px -18px #000}
+#mirror{display:block;width:100%;aspect-ratio:1;border-radius:6px}
+.now{margin:12px 2px 0;min-height:48px}
+.now b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.looks{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:2px 16px 4px}
+.looks::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--edge);background:transparent;border-radius:99px;padding:8px 14px;font-size:15px;color:var(--ink);min-height:40px}
+.chip.on{background:var(--amber);border-color:var(--amber);color:#2a1d07;font-weight:600}
+.chip[disabled]{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.row label{flex:1;min-width:0}
+.row output{font-variant-numeric:tabular-nums;color:var(--mute);min-width:58px;text-align:right;font-size:14px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--edge)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ink);margin-top:-9px;box-shadow:0 2px 6px #0008}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:0}
+.slide{display:block}
+.slide .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:-2px}
+.slide .lab output{color:var(--mute);font-variant-numeric:tabular-nums}
+.sw{position:relative;width:48px;height:28px;flex:none;border-radius:99px;background:var(--edge);border:0;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.sw.on{background:var(--mint)}
+.sw.on::after{transform:translateX(20px);background:#10322a}
+.btn{border:0;border-radius:var(--r2);padding:11px 16px;background:var(--sheet2);color:var(--ink);font-weight:500;min-height:44px}
+.btn.go{background:var(--amber);color:#2a1d07;font-weight:600}
+.btn.quiet{background:transparent;border:1px solid var(--edge)}
+.btn.warn{background:transparent;border:1px solid #7a4a55;color:var(--rose)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.msg{display:flex;gap:8px;margin-top:14px}
+.msg input{flex:1;min-width:0}
+.field{background:var(--sheet);border:1px solid var(--edge);border-radius:var(--r2);padding:11px 12px;min-height:44px;width:100%}
+.field::placeholder{color:#857d90}
+.ctl{background:var(--sheet);border-radius:var(--r1);padding:6px 16px 10px;margin-top:14px}
+.tabs{display:flex;gap:4px;background:var(--sheet);border-radius:99px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;border:0;background:transparent;border-radius:99px;padding:9px 12px;color:var(--mute);font-weight:500;white-space:nowrap;min-height:40px}
+.tabs button.on{background:var(--ink);color:var(--smoke)}
+@media(max-width:899px){body:not(.embed) .tabs{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 10px 30px #000a}.tabs button{padding:9px 7px;font-size:14px}}
+@media(min-width:900px){.tabs{position:sticky;top:14px;z-index:5}}
+.pane{margin-top:14px}
+.card{background:var(--sheet);border-radius:var(--r1);padding:16px}
+.card + .card,.sec + .sec,.card + .sec{margin-top:14px}
+.sec{background:var(--sheet);border-radius:var(--r1);padding:14px 16px 6px}
+.sec h2{font-size:17px;font-weight:600;margin:0 0 4px}
+.sec .hint,.hint{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.sec > .chips,.sec > .slide,.sec > .btns{margin:10px 0 12px}
+.big{font:900 46px/1 var(--dot);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.title{font-size:20px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mute);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:4px;border-radius:2px;background:var(--edge);margin:14px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
+.player{display:flex;gap:8px;align-items:center}
+.player .btn{flex:1}
+.tempo{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
+.tempo .btns{display:grid;grid-template-columns:2fr 1fr 1fr 1.6fr;flex:1 1 280px}
+.tempo .btn{padding:11px 8px;white-space:nowrap}
+.tempo small{color:var(--mute);display:block;font-size:13px}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:10px 0 12px}
+.scenes button{border:1px solid var(--edge);background:transparent;border-radius:var(--r2);padding:10px 6px;font-size:14px;min-height:44px;position:relative}
+.scenes button.on{background:var(--amber);border-color:var(--amber);color:#2a1d07;font-weight:600}
+.scenes button.live::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.list{display:flex;flex-direction:column;gap:2px;margin:6px 0 12px}
+.list .row{margin:4px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px;margin:6px 0 12px}
+.kv span:nth-child(odd){color:var(--mute)}
+.connect{max-width:620px;margin:8vh auto 0}
+.connect h1{font:900 54px/1 var(--dot);margin:0 0 12px}
+.connect p{color:var(--mute);margin:0 0 14px}
+.connect .card{margin-top:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.color{width:56px;height:44px;border:1px solid var(--edge);border-radius:var(--r2);background:transparent;padding:3px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--smoke);padding:10px 16px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.qr{background:#fff;border-radius:var(--r2);padding:10px;display:inline-block;margin:6px 0 10px}
+.qr svg,.qr img{display:block;width:180px;height:180px}
+.link{word-break:break-all;font-size:14px;color:var(--mute)}
+.nets{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.nets button{display:flex;justify-content:space-between;text-align:left;border:1px solid var(--edge);background:transparent;border-radius:var(--r2);padding:10px 12px}
+.nets small{color:var(--mute)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<div class="wrap">
+  <div id="connect" class="connect" hidden>
+    <h1>MATRIX</h1>
+    <p>Run your LED panel from here: the live picture, the music scenes, notifications, the fire and the alarm.</p>
+    <div class="card" id="cUsb">
+      <h2 style="margin:0 0 6px;font-size:18px">Over USB</h2>
+      <p style="margin:0 0 12px">Plug the board into this computer and choose it (it is called USB JTAG/serial debug unit).</p>
+      <button class="btn go" id="usbBtn">Connect over USB</button>
+      <p class="hint" id="usbMsg"></p>
+    </div>
+    <div class="card" id="cNet">
+      <h2 style="margin:0 0 6px;font-size:18px">From anywhere</h2>
+      <p style="margin:0 0 12px">Once MATRIX is on WiFi, the flash page shows a link and a QR code for this. Open it here, or type the board and its code.</p>
+      <div class="two"><input class="field" id="netId" placeholder="Board (HF-3D…)" autocapitalize="characters" autocomplete="off"><input class="field" id="netCode" placeholder="Code" autocapitalize="characters" autocomplete="off"></div>
+      <div class="btns" style="margin-top:10px"><button class="btn go" id="netBtn">Connect</button></div>
+      <p class="hint" id="netMsg"></p>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <h1 class="mark">MATRIX</h1>
+      <button class="pill" id="pill" title="Disconnect"><i></i><span id="pillTxt">…</span></button>
+    </header>
+    <div class="grid">
+      <div class="left">
+        <div class="bezel"><canvas id="mirror" width="512" height="512" aria-label="The LED panel, live"></canvas></div>
+        <div class="now"><b id="nowA">…</b><span id="nowB"></span></div>
+        <div class="looks" id="looks" role="group" aria-label="What the panel shows"></div>
+        <div class="ctl">
+          <div class="slide"><div class="lab"><span>Brightness</span><output id="brO"></output></div><input type="range" id="br" min="10" max="255"></div>
+          <div class="row" style="margin:6px 0 2px"><label for="stby">Standby<span class="hint" style="display:block;margin:0">The panel stays dark. Alarms still wake you.</span></label><button class="sw" id="stby" aria-label="Standby"></button></div>
+        </div>
+        <form class="msg" id="msgForm" autocomplete="off">
+          <input class="field" id="msgTxt" maxlength="120" placeholder="Write something for the panel">
+          <button class="btn go" type="submit">Send</button>
+        </form>
+      </div>
+      <div class="right">
+        <nav class="tabs" id="tabs">
+          <button data-t="music">Music</button><button data-t="notify">Notifications</button><button data-t="fire">Fire</button><button data-t="alarm">Alarm</button><button data-t="device">Device</button>
+        </nav>
+        <section class="pane" id="p-music" hidden></section>
+        <section class="pane" id="p-notify" hidden></section>
+        <section class="pane" id="p-fire" hidden></section>
+        <section class="pane" id="p-alarm" hidden></section>
+        <section class="pane" id="p-device" hidden></section>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the relay takes only these characters in a request: A-Z a-z 0-9 _ . ~ % & = + -
+const enc = s => encodeURIComponent(String(s)).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+const qs = o => Object.entries(o).map(([k, v]) => k + '=' + enc(v)).join('&');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const params = new URLSearchParams(location.search);
+const embed = window.parent !== window || params.has('usb');
+if (embed) document.body.classList.add('embed');
+let toastT = 0;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
+const ui = { link() {}, wifiPane() {} };            // filled in further down
+const sentence = s => { s = String(s || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+// ================================================================ the two ways to the board
+// Both answer req(path) with the board's JSON: over USB ("@@<id> /path" -> "@@<id> {json}") or through error.blue's relay.
+const enc8 = new TextEncoder();
+const Usb = {
+  kind: 'usb', port: null, writer: null, n: 1, pend: new Map(), up: false,
+  async open(p) {
+    await p.open({ baudRate: 115200, bufferSize: 65536 });
+    this.port = p; this.writer = p.writable.getWriter(); this.read(p);
+    for (let i = 0; i < 16 && this.port === p; i++) {
+      try { const h = await this.req('/hi', 1500); if (h && h.matrix) { this.up = true; return h; } if (h && h.fw) { await this.close(); throw new Error('other'); } } catch (e) { if (e.message === 'other') throw e; }
+      await sleep(500);
+    }
+    await this.close();
+    throw new Error('quiet');
+  },
+  async read(p) {
+    const dec = new TextDecoder(); let buf = '';
+    while (this.port === p && p.readable) {
+      const r = p.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await r.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1);
+            const m = /^@@(\d+) (.*)$/.exec(line);
+            if (!m) continue;
+            const h = this.pend.get(+m[1]);
+            if (!h) continue;
+            this.pend.delete(+m[1]);
+            try { h.ok(JSON.parse(m[2])); } catch (e) { h.no(e); }
+          }
+          if (buf.length > 65536) buf = '';
+        }
+      } catch (e) { break; } finally { r.releaseLock(); }
+    }
+  },
+  req(path, ms = 3000) {
+    return new Promise((ok, no) => {
+      if (!this.writer) return no(new Error('closed'));
+      const id = this.n++;
+      const t = setTimeout(() => { this.pend.delete(id); no(new Error('timeout')); }, ms);
+      this.pend.set(id, { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } });
+      this.writer.write(enc8.encode('@@' + id + ' ' + path + '\n')).catch(e => { const h = this.pend.get(id); if (h) { this.pend.delete(id); h.no(e); } });
+    });
+  },
+  async close() {
+    const p = this.port; this.port = null; this.up = false;
+    try { this.writer && this.writer.releaseLock(); } catch (e) {}
+    this.writer = null;
+    for (const h of this.pend.values()) h.no(new Error('closed'));
+    this.pend.clear();
+    try { p && await p.close(); } catch (e) {}
+  },
+};
+const Net = {
+  kind: 'net', ws: null, n: 1, pend: new Map(), id: '', code: '', up: false, online: false, want: false, fails: 0, why: '',
+  base() {
+    if (params.get('relay')) return params.get('relay');
+    const h = location.hostname;
+    return /(^|\.)error\.blue$|workers\.dev$/.test(h) ? 'wss://' + location.host : 'wss://error.blue';
+  },
+  start(id, code) { this.id = id; this.code = code; this.want = true; this.fails = 0; this.open(); },
+  open() {
+    if (!this.want) return;
+    const ws = new WebSocket(this.base() + '/api/hf/ws?id=' + enc(this.id) + '&home=' + enc(this.code));
+    this.ws = ws;
+    ws.onopen = () => { this.up = true; this.fails = 0; this.why = ''; ui.link(); };
+    ws.onmessage = e => {
+      if (typeof e.data !== 'string') return;
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'res') {
+        const h = this.pend.get(m.r);
+        if (!h) return;
+        this.pend.delete(m.r);
+        if (m.s === 200 && m.j) h.ok(m.j); else h.no(new Error(m.s === 503 ? 'offline' : 'error ' + m.s));
+      } else if ((m.t === 'dev' || m.t === 'state') && m.dev) { this.online = !!m.dev.online; ui.link(); }
+      else if (m.t === 'locked') { this.why = 'This board has a Home Front password: open it in Home Front first.'; ui.link(); }
+    };
+    ws.onclose = e => {
+      if (this.ws !== ws) return;
+      this.up = false; this.online = false;
+      for (const h of this.pend.values()) h.no(new Error('closed'));
+      this.pend.clear();
+      this.fails++;
+      if (this.fails > 2 && !this.everUp) this.why = 'error.blue does not know this board and code. Check them, or open the link from the flash page again.';
+      ui.link();
+      if (this.want) setTimeout(() => this.open(), Math.min(15000, 1000 * this.fails));
+    };
+    ws.addEventListener('open', () => { this.everUp = true; });
+  },
+  req(path, ms = 9000) {
+    return new Promise((ok, no) => {
+      if (!this.ws || this.ws.readyState !== 1) return no(new Error('closed'));
+      const r = this.n++;
+      const t = setTimeout(() => { this.pend.delete(r); no(new Error('timeout')); }, ms);
+      this.pend.set(r, { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } });
+      this.ws.send(JSON.stringify({ t: 'req', r, p: path }));
+    });
+  },
+  close() { this.want = false; const w = this.ws; this.ws = null; this.up = false; try { w && w.close(); } catch (e) {} },
+};
+let T = null;                                      // the way in use
+const req = (path, ms) => T ? T.req(path, ms) : Promise.reject(new Error('none'));
+window.mxClose = () => { if (T === Usb) { Usb.close(); T = null; showConnect('Disconnected for the installer. Connect again when it is done.'); } };
+
+// ================================================================ the state from the board
+const S = { s: null, d: null, m: null, n: null, a: null, w: null, napps: null, aapps: null };
+const fresh = {};                                   // what each pane redraws from
+function take(key, j) { if (!j || j.err) return; S[key] = j; (fresh[key] || []).forEach(f => { try { f(j); } catch (e) { console.warn(e); } }); }
+const on = (key, f) => (fresh[key] = fresh[key] || []).push(f);
+async function get(path, key) { try { const j = await req(path); take(key, j); return j; } catch (e) { return null; } }
+// a setting: sent at once, but a slider sends at most every 150 ms (the last value always)
+const pending = {};
+function send(path, key, now) {
+  const route = path.split('?')[0];
+  const p = pending[route] || (pending[route] = { t: 0, path: '', key });
+  p.path = path; p.key = key;
+  const go = () => { p.t = 0; const q = p.path; get(q, p.key); };
+  if (now) { clearTimeout(p.t); go(); } else if (!p.t) p.t = setTimeout(go, 150);
+}
+
+// ================================================================ the live picture
+const cv = $('mirror'), g = cv.getContext('2d');
+let px = null, pxB = 0, haveFrame = false;
+function fit() {
+  const w = Math.round(cv.clientWidth * (window.devicePixelRatio || 1));
+  if (w && cv.width !== w) { cv.width = w; cv.height = w; draw(); }
+}
+function draw() {
+  const W = cv.width, c = W / 16;
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
+  const k = pxB ? 0.3 + 0.7 * Math.sqrt(pxB / 255) : 0;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {             // the LEDs, off: small grey squares
+    g.fillStyle = '#121014'; const s = c * 0.42;
+    g.fillRect(x * c + (c - s) / 2, y * c + (c - s) / 2, s, s);
+  }
+  if (!px || !k) return;
+  g.globalCompositeOperation = 'lighter';
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const i = (y * 16 + x) * 3, r = px[i] * k, gg = px[i + 1] * k, b = px[i + 2] * k;
+    const m = Math.max(r, gg, b);
+    if (m < 6) continue;
+    const cx = x * c + c / 2, cy = y * c + c / 2;
+    const gl = g.createRadialGradient(cx, cy, 0, cx, cy, c * 1.05);     // the glow on the diffuser
+    gl.addColorStop(0, `rgba(${r | 0},${gg | 0},${b | 0},0.55)`); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gl; g.fillRect(cx - c * 1.1, cy - c * 1.1, c * 2.2, c * 2.2);
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, c * 0.42);  // the LED itself, hot in the middle
+    const h = Math.min(1, m / 255);
+    core.addColorStop(0, `rgb(${Math.min(255, r + 120 * h * h) | 0},${Math.min(255, gg + 120 * h * h) | 0},${Math.min(255, b + 120 * h * h) | 0})`);
+    core.addColorStop(1, `rgba(${r | 0},${gg | 0},${b | 0},0.2)`);
+    g.fillStyle = core; g.beginPath(); g.arc(cx, cy, c * 0.42, 0, 6.2832); g.fill();
+  }
+}
+let frameBusy = 0;
+async function framePump() {
+  for (;;) {
+    if (!T || document.hidden || (T === Net && !Net.online)) { await sleep(400); continue; }
+    const max = T.kind === 'usb' ? 1 : 2;           // through error.blue: two on their way at once
+    if (frameBusy >= max) { await sleep(30); continue; }
+    frameBusy++;
+    const t0 = performance.now();
+    req('/f', 6000).then(j => {
+      if (j && j.f && j.f.length === 1536) {
+        px = new Uint8Array(768); for (let i = 0; i < 768; i++) px[i] = parseInt(j.f.substr(i * 2, 2), 16);
+        pxB = j.b; haveFrame = true; draw();
+      }
+    }).catch(() => {}).finally(() => frameBusy--);
+    await sleep(Math.max(0, (T && T.kind === 'usb' ? 110 : 220) - (performance.now() - t0)));
+  }
+}
+new ResizeObserver(fit).observe(cv);
+
+// ================================================================ small builders for the settings
+// Each control knows its state key, reads its value from S[key].cfg / S[key].set / S[key], and sends route?k=v.
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (v !== undefined && v !== null) e.setAttribute(k, v); }
+  for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function sec(title, hint) { const s = el('div', { class: 'sec' }, el('h2', {}, title)); if (hint) s.append(el('p', { class: 'hint' }, hint)); return s; }
+// a form for one part: where its values are and how a change goes out
+function part(key, route, pick) {
+  const ups = [];
+  on(key, () => ups.forEach(u => u()));
+  const val = k => { const o = S[key] && pick(S[key]); return o ? o[k] : undefined; };
+  const set = (o, now) => send(route + '?' + qs(o), key, now);
+  return {
+    val, set, ups,
+    slide(label, k, min, max, fmt = v => v, step = 1) {
+      const o = el('output'), r = el('input', { type: 'range', min, max, step, 'aria-label': label });
+      const w = el('div', { class: 'slide' }, el('div', { class: 'lab' }, el('span', {}, label), o), r);
+      r.oninput = () => { o.textContent = fmt(+r.value); set({ [k]: r.value }); };
+      r.onchange = () => set({ [k]: r.value }, true);
+      ups.push(() => { const v = val(k); if (v === undefined) return; if (document.activeElement !== r) r.value = v; o.textContent = fmt(+r.value); });
+      return w;
+    },
+    chips(k, names, opt = {}) {
+      const box = el('div', { class: 'chips', role: 'group' });
+      const vals = opt.vals || names.map((_, i) => i + (opt.from || 0));
+      names.forEach((n, i) => box.append(el('button', { class: 'chip', type: 'button', onclick: () => {
+        if (opt.bits) { let v = (val(k) || 0) ^ (1 << i); if (!v && opt.keep) v = 1 << i; set({ [k]: v }, true); }
+        else set({ [k]: vals[i] }, true);
+      } }, n)));
+      ups.push(() => { const v = val(k); if (v === undefined) return; [...box.children].forEach((b, i) => b.classList.toggle('on', opt.bits ? !!(v & (1 << i)) : v == vals[i])); });
+      return box;
+    },
+    toggle(label, k) {
+      const b = el('button', { class: 'sw', type: 'button', 'aria-label': label, onclick: () => set({ [k]: val(k) ? 0 : 1 }, true) });
+      ups.push(() => { const v = val(k); b.classList.toggle('on', !!v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); });
+      return el('div', { class: 'row' }, el('label', {}, label), b);
+    },
+    color(label, ks) {
+      const c = el('input', { type: 'color', class: 'color', 'aria-label': label });
+      const hex = () => '#' + ks.map(k => (val(k) || 0).toString(16).padStart(2, '0')).join('');
+      c.oninput = () => { const v = c.value; set({ [ks[0]]: parseInt(v.slice(1, 3), 16), [ks[1]]: parseInt(v.slice(3, 5), 16), [ks[2]]: parseInt(v.slice(5, 7), 16) }); };
+      ups.push(() => { if (val(ks[0]) !== undefined && document.activeElement !== c) c.value = hex(); });
+      return el('div', { class: 'row' }, el('label', {}, label), c);
+    },
+    time(label, k) {
+      const t = el('input', { type: 'time', class: 'field', style: 'width:130px', 'aria-label': label });
+      t.onchange = () => { const [h, m] = t.value.split(':').map(Number); if (!isNaN(h)) set({ [k]: h * 60 + m }, true); };
+      ups.push(() => { const v = val(k); if (v === undefined || document.activeElement === t) return; t.value = String(v / 60 | 0).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); });
+      return el('div', { class: 'row' }, el('label', {}, label), t);
+    },
+    show(f) { ups.push(f); },
+  };
+}
+const minFmt = v => v ? v + ' min' : 'off';
+const pct = v => v + '%';
+const secFmt = v => v + ' s';
+const bright = v => Math.round(v / 2.55) + '%';
+
+// ================================================================ the top: what shows, the looks, brightness, message
+const LOOKS = ['Auto', 'Music', 'Fire', 'Clock', 'Dim clock', 'Badge', 'Stars', 'Glow', 'Dark'];
+LOOKS.forEach((n, i) => $('looks').append(el('button', { class: 'chip', type: 'button', onclick: () => { send('/dset?mode=' + i, 'd', true); setTimeout(() => get('/s', 's'), 300); } }, n)));
+$('br').oninput = () => { $('brO').textContent = bright(+$('br').value); send('/dset?bright=' + $('br').value, 'd'); };
+$('br').onchange = () => send('/dset?bright=' + $('br').value, 'd', true);
+$('stby').onclick = () => { const v = S.s && S.s.stby ? 0 : 1; send('/dset?stby=' + v, 'd', true); setTimeout(() => get('/s', 's'), 300); };
+const mmss = s => (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0');
+function nowLine(s) {
+  const sh = s.shows || '', mu = s.mu || {}, no = s.no || {}, fi = s.fi || {}, al = s.al || {};
+  let a = sentence(sh), b = '';
+  if (/ALARM|SUNRISE|NIGHT|STAYS|FADING/.test(sh)) b = al.label || '';
+  else if (/NOTIFICATION|CALL/.test(sh) && no.last) b = [no.last.who, no.last.msg].filter(Boolean).join(': ');
+  else if (sh === 'MUSIC') { a = mu.t ? mu.t : 'Music'; b = mu.t ? (mu.a || '') + (mu.st === 1 ? '' : ' (paused)') : mu.link === 3 ? 'Play something on your iPhone' : 'Pair the iPhone to see its music'; }
+  else if (sh === 'FIRE') b = fi.on ? (fi.len ? sentence(fi.st) + ', ' + mmss(fi.left) + ' left' : sentence(fi.st)) : 'Out. Light it under Fire.';
+  else if (sh === 'STANDBY') b = 'The panel is off. Alarms still wake you.';
+  else b = s.time ? s.time.slice(4) : '';
+  $('nowA').textContent = a || '…'; $('nowB').textContent = b;
+}
+on('s', s => {
+  nowLine(s);
+  [...$('looks').children].forEach((b, i) => b.classList.toggle('on', s.mode === i));
+  const autoB = $('looks').children[0];
+  autoB.title = 'Music while your iPhone plays, otherwise ' + LOOKS[s.inb];
+  if (document.activeElement !== $('br')) $('br').value = s.bright;
+  $('brO').textContent = bright(+$('br').value);
+  $('stby').classList.toggle('on', !!s.stby);
+});
+on('d', d => {
+  ui.link();
+  if (S.s) { S.s.mode = d.mode; S.s.bright = d.bright; S.s.stby = d.stby; S.s.inb = d.inb; take('s', S.s); }
+});
+$('msgForm').onsubmit = e => {
+  e.preventDefault();
+  let t = $('msgTxt').value.trim();
+  if (!t) return;
+  const who = localStorage.getItem('mx.from') || '';
+  let q = '/ncmd?' + qs({ c: 'msg', who, t });
+  while (T && T.kind === 'net' && q.length > 205 && t.length) { t = t.slice(0, -1); q = '/ncmd?' + qs({ c: 'msg', who, t }); }
+  req(q).then(j => { take('n', j); $('msgTxt').value = ''; toast('Sent to the panel'); }).catch(() => toast('Not sent: the board did not answer'));
+};
+
+// ================================================================ MUSIC
+const SCENES = ['Auto', 'Swarm', 'Spin', 'Shapes', 'Tunnel', 'Marquee', 'Fireworks', 'Equalizer', 'Kaleido', 'Galaxy', 'Waves', 'Slot', 'Fire text', 'Life', 'Radar',
+  'Synthwave', 'Hypercube', 'Helix', 'Globe', 'Atom', 'Cassette', 'Vinyl', 'Spiro', 'Quasi', 'Whirl', 'Rules', 'Generator', 'Ripple', 'Rain', 'Flow', 'Knot', 'Lava'];
+const PALS = ["Song's own", 'Rainbow', 'Fire', 'Ocean', 'Neon', 'Forest', 'Sunset', 'DOS', 'Ice'];
+const FXN = ['Hue drift', 'Neon', 'Duotone', 'Thermal', 'Invert', 'Mirror', 'Quad', 'Pixels', 'Glitch', 'Scanlines', 'Trails', 'Zoom', 'Spin', 'Wobble', 'Feedback'];
+(function () {
+  const P = $('p-music'), m = part('m', '/mset', j => j.set), top = part('m', '/mset', j => j);
+  const card = el('div', { class: 'card' });
+  card.innerHTML = '<p class="title" id="muT">…</p><p class="sub" id="muA"></p><div class="bar"><i id="muBar"></i></div>' +
+    '<div class="player"><button class="btn" data-c="4" aria-label="Back">Back</button><button class="btn go" data-c="2" id="muPP">Play</button><button class="btn" data-c="3" aria-label="Next">Next</button></div>' +
+    '<div class="tempo"><div><span class="big" id="muBpm">120</span><small id="muSrc">beats a minute</small></div>' +
+    '<div class="btns"><button class="btn" id="muTap">Tap the beat</button><button class="btn quiet" data-x="h">½</button><button class="btn quiet" data-x="2">×2</button><button class="btn quiet" id="muRe">Look up</button></div></div>';
+  P.append(card);
+  card.querySelectorAll('[data-c]').forEach(b => b.onclick = () => send('/mc?c=' + b.dataset.c, 'm', true));
+  card.querySelectorAll('[data-x]').forEach(b => b.onclick = () => send('/mt?x=' + b.dataset.x, 'm', true));
+  card.querySelector('#muTap').onclick = () => get('/mt?tap=1', 'm');
+  card.querySelector('#muRe').onclick = () => send('/mt?re=1', 'm', true);
+  on('m', j => {
+    $('muT').textContent = j.title || (j.link === 3 ? 'Nothing playing' : 'No iPhone yet');
+    $('muA').textContent = j.title ? [j.artist, j.album].filter(Boolean).join(', ') : j.link === 3 ? 'Play something on your iPhone' : 'Pair it: Settings, Bluetooth, ' + ((S.d && S.d.bt) || 'MATRIX');
+    $('muBar').style.width = j.dur > 0 ? Math.min(100, 100 * j.pos / j.dur) + '%' : '0';
+    $('muPP').textContent = j.st === 1 ? 'Pause' : 'Play';
+    $('muBpm').textContent = Math.round(j.bpm);
+    $('muSrc').textContent = j.src === 1 ? 'beats a minute, looked up' : j.src === 2 ? 'beats a minute, tapped' : 'beats a minute, the default';
+  });
+  const s1 = sec('Scene', 'Auto goes through the scenes on the beat. The green dot is the one on the panel now.');
+  const grid = el('div', { class: 'scenes' });
+  SCENES.forEach((n, i) => grid.append(el('button', { type: 'button', onclick: () => send('/mset?scene=' + i, 'm', true) }, n)));
+  s1.append(grid);
+  on('m', j => [...grid.children].forEach((b, i) => { b.classList.toggle('on', j.scene === i); b.classList.toggle('live', j.now === i && i !== j.scene); }));
+  s1.append(top.chips('mpal', PALS), m.toggle('3D scenes only (Auto, random, BOOT)', 'only3d'), m.slide('Bars on each scene (Auto)', 'bars', 1, 32), m.toggle('Shuffle the order', 'shuffle'));
+  P.append(s1);
+  const s2 = sec('Feel');
+  s2.append(m.slide('Energy', 'energy', 1, 10), m.slide('Punch on the beat', 'punch', 1, 10), m.slide('Speed', 'speed', 1, 10), m.slide('Music brightness', 'bright', 1, 10),
+    el('p', { class: 'hint' }, 'Words from'), m.chips('words', ['Title', 'Artist', 'Album'], { bits: true, keep: true }),
+    el('p', { class: 'hint' }, "The song's name scrolls by"), m.chips('banner', ['Never', 'Once a song', 'Every minute']));
+  P.append(s2);
+  const s3 = sec('Filters', 'Over every scene, on the music.');
+  s3.append(m.chips('fx', FXN, { bits: true }), m.slide('How strong', 'famt', 1, 10), m.slide('With the music (0: steady)', 'freact', 0, 10));
+  P.append(s3);
+  const s4 = sec('Random looks');
+  const undo = el('button', { class: 'btn quiet', type: 'button', onclick: () => send('/mset?undo=1', 'm', true) }, 'Back to the last look');
+  s4.append(m.toggle('A new look for every song', 'rnd'), el('p', { class: 'hint' }, 'During a song too, every'),
+    m.chips('revery', ['Off', '8 bars', '16 bars', '32 bars', '64 bars'], { vals: [0, 8, 16, 32, 64] }),
+    m.slide('How wild', 'rwild', 1, 10),
+    el('div', { class: 'btns' }, el('button', { class: 'btn go', type: 'button', onclick: () => send('/mset?shake=1', 'm', true) }, 'Random look now'), undo));
+  top.show(() => { undo.disabled = !(S.m && S.m.undo); });
+  P.append(s4);
+})();
+
+// ================================================================ NOTIFICATIONS
+const CATS = ['Other', 'Calls', 'Missed calls', 'Voicemail', 'Social', 'Calendar', 'Email', 'News', 'Health', 'Money', 'Location', 'Fun'];
+(function () {
+  const P = $('p-notify'), n = part('n', '/nset', j => j.cfg);
+  const card = el('div', { class: 'card' });
+  card.innerHTML = '<p class="title" id="noT">…</p><p class="sub" id="noM"></p><p class="hint" id="noI" style="margin:10px 0 12px"></p>';
+  const b = (t, f, c = 'btn') => el('button', { class: c, type: 'button', onclick: f }, t);
+  card.append(el('div', { class: 'btns' },
+    b('Test', () => send('/ncmd?' + qs({ c: 'test', cat: 4, app: 'Messages', who: 'Sam', t: 'See you at eight?' }), 'n', true), 'btn go'),
+    b('Test call', () => send('/ncmd?' + qs({ c: 'call', who: 'Sam' }), 'n', true)),
+    b('Again', () => send('/ncmd?c=replay', 'n', true)), b('Stop', () => send('/ncmd?c=stop', 'n', true))),
+    n.toggle('Mute all (until unmuted or a restart)', 'dnd'));
+  P.append(card);
+  on('n', j => {
+    const l = j.info.last;
+    $('noT').textContent = l ? (l.who || l.app || 'Notification') : 'No notification yet';
+    $('noM').textContent = l ? [l.app, l.msg].filter(Boolean).join(': ') : 'They show here and on the panel as they come.';
+    $('noI').textContent = j.info.notes + ' on the iPhone, ' + j.info.fresh + ' new' + (j.info.quiet ? ', quiet hours now' : '');
+  });
+  const s1 = sec('Style', 'Auto picks one of the ticked styles for each notification.');
+  s1.append(n.chips('style', ['Auto', 'Blocks', 'Drum', 'Wave', 'Twist', 'Zoom', 'Flip']),
+    el('p', { class: 'hint' }, 'Auto picks from'),
+    (() => { const c = n.chips('amask', ['', 'Blocks', 'Drum', 'Wave', 'Twist', 'Zoom', 'Flip'], { bits: true, keep: true }); c.firstChild.hidden = true; return c; })(),
+    el('p', { class: 'hint' }, 'Colours'), n.chips('colors', ["The app's", 'Rainbow', 'Fire', 'Ocean', 'Neon', 'Forest', 'Sunset', 'DOS', 'Ice', 'White']),
+    el('p', { class: 'hint' }, 'Before the text'), n.chips('intro', ['Nothing', 'The app icon', 'The first letter']),
+    el('p', { class: 'hint' }, 'What it shows'), n.chips('show', ['Everything', 'Who and the text', 'Who', 'The app']),
+    el('p', { class: 'hint' }, 'Behind it'), n.chips('back', ['Nothing', 'Stars', 'A glow']));
+  P.append(s1);
+  const s2 = sec('Motion');
+  s2.append(n.slide('Speed', 'speed', 1, 10), n.slide('Plays each one', 'rep', 1, 5, v => v + (v > 1 ? ' times' : ' time')), n.slide('Depth of the letters', 'depth', 0, 4),
+    n.slide('Turning and swaying', 'motion', 1, 10), n.slide('Longest message', 'maxch', 20, 260, v => v + ' letters', 10),
+    n.toggle('Bolder letters', 'bold'), n.toggle('A shine over the letters', 'glint'));
+  P.append(s2);
+  const s3 = sec('Which ones');
+  s3.append(n.chips('cats', CATS, { bits: true }), n.toggle('Skip the ones the iPhone delivers quietly', 'silent'), n.toggle('Calls ring on the panel until answered', 'calls'));
+  const dv = part('d', '/dset', j => j);
+  s3.append(dv.toggle('Show them over the music too', 'nmusic'));
+  P.append(s3);
+  const s4 = sec('Quiet hours', 'Dimmer (or nothing) at night, by the iPhone\'s clock.');
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  const hsel = k => { const s = el('select', { class: 'field', style: 'width:96px' }); hours.forEach(h => s.append(el('option', { value: h }, String(h).padStart(2, '0') + ':00'))); s.onchange = () => n.set({ [k]: s.value }, true); n.show(() => { if (n.val(k) !== undefined) s.value = n.val(k); }); return s; };
+  s4.append(n.toggle('Quiet hours', 'quiet'), el('div', { class: 'row' }, el('label', {}, 'From'), hsel('qfrom'), el('label', { style: 'flex:none' }, 'to'), hsel('qto')),
+    n.slide('Brightness then (0: not shown)', 'qbright', 0, 100, pct, 5));
+  P.append(s4);
+  const s5 = sec('Clock, badge and stars');
+  s5.append(n.slide('Their brightness', 'ibright', 0, 100, pct, 5));
+  P.append(s5);
+  const s6 = sec('Apps', 'The apps with notifications on the iPhone now. Muted ones still feed the fire.');
+  const list = el('div', { class: 'list' }), more = el('button', { class: 'btn quiet', type: 'button', onclick: () => get('/napps', 'napps') }, 'Load the list');
+  s6.append(list, el('div', { class: 'btns', style: 'margin-bottom:12px' }, more));
+  on('napps', a => {
+    list.textContent = '';
+    if (!a.length) list.append(el('p', { class: 'hint' }, 'None yet.'));
+    a.forEach(x => { const sw = el('button', { class: 'sw' + (x.muted ? '' : ' on'), type: 'button', 'aria-label': 'Show ' + x.name, onclick: () => get('/nmute?' + qs({ id: x.id, on: x.muted ? 0 : 1 }), 'napps') }); list.append(el('div', { class: 'row' }, el('label', {}, x.name), sw)); });
+  });
+  P.append(s6);
+})();
+
+// ================================================================ FIRE
+const WOOD = ['Kindling', 'Log', 'Big log', 'Pine cone', 'Birch', 'Driftwood', 'Paper', 'A tree'];
+(function () {
+  const P = $('p-fire'), f = part('n', '/nset', j => j.cfg);
+  const card = el('div', { class: 'card' });
+  card.innerHTML = '<p class="sub" id="fiS" style="margin:0 0 6px">…</p><span class="big" id="fiL">–</span>';
+  const fire = (c, v) => send('/fire?' + qs(v === undefined ? { c } : { c, v }), 'n', true);
+  const b = (t, fn, c = 'btn') => el('button', { class: c, type: 'button', onclick: fn }, t);
+  const blow = b('Blow (hold)', () => {});
+  let blowT = 0;
+  const blowOn = e => { e.preventDefault(); fire('blow', 600); blowT = setInterval(() => fire('blow', 600), 400); };
+  const blowOff = () => { clearInterval(blowT); blowT = 0; };
+  blow.addEventListener('pointerdown', blowOn); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => blow.addEventListener(ev, blowOff));
+  card.append(el('div', { class: 'btns', style: 'margin-top:14px' }, b('Light it', () => fire('light'), 'btn go'), b('Put it out', () => fire('out')), b('Off now', () => fire('off'), 'btn quiet'), b('+10 min', () => fire('add', 10))),
+    el('p', { class: 'hint', style: 'margin-top:14px' }, 'Throw on'), (() => { const c = el('div', { class: 'chips' }); WOOD.forEach((w, i) => c.append(el('button', { class: 'chip', type: 'button', onclick: () => fire('wood', i) }, w))); return c; })(),
+    el('div', { class: 'btns', style: 'margin-top:12px' }, b('Poke it', () => fire('poke')), blow, b('Roast a marshmallow', () => fire('mm'))));
+  P.append(card);
+  on('n', j => {
+    const fi = j.info.fire;
+    $('fiS').textContent = sentence(fi.state) + ', ' + sentence(fi.type) + (fi.fed ? ', fed ' + fi.fed + ' times' : '');
+    $('fiL').textContent = fi.state === 'OFF' || fi.state === 'OUT' ? 'Out' : fi.len ? mmss(fi.left) : '∞';
+  });
+  const s0 = sec('It shows', 'The fire is the look when you pick Fire at the top, or Auto with the fire in between (Device).');
+  P.append(s0);
+  const s1 = sec('The fire');
+  s1.append(f.chips('fscene', ['Campfire', 'Teepee', 'Log cabin', 'Stone ring', 'Fire bowl', 'Fireplace', 'Bonfire', 'Candle', '3 candles', 'Torch', 'Gas stove']),
+    el('p', { class: 'hint' }, 'Flame colour'), f.chips('fcolor', ['Classic', 'Blue gas', 'Green', 'Magic', 'Crimson', 'Copper', 'Gold', 'White hot', 'Lava', 'Ice', 'Toxic', 'Plasma', 'Spirit', 'Rainbow']),
+    f.slide('Flame height', 'fheight', 1, 10), f.slide('Flicker', 'fflicker', 1, 10), f.slide('Sparks', 'fsparks', 0, 10), f.slide('Draught', 'fwind', 0, 10),
+    f.slide('Firelight', 'fglow', 0, 10), f.slide('Brightness', 'fbright', 1, 10), f.slide('Crackle', 'fcrack', 0, 10), f.slide('Smoke', 'fsmoke', 0, 10),
+    f.toggle('Wood under the flames', 'flogs'));
+  P.append(s1);
+  const s2 = sec('Burn time', 'Lit, it burns at full, burns down as the time runs out, ends as glowing coals, then the panel is black.');
+  s2.append(f.slide('Burns for', 'fmin', 0, 480, v => v ? (v >= 60 ? (v / 60 | 0) + ' h ' + (v % 60 ? v % 60 + ' min' : '') : v + ' min') : 'ever', 5),
+    f.chips('fcurve', ['Steady', 'Even', 'Like a real fire']), f.slide('Only coals for the last', 'fcoal', 5, 50, pct),
+    f.toggle('Lights itself when the board starts', 'fauto'), f.toggle('Notifications show over the fire', 'fnotes'));
+  P.append(s2);
+  const s3 = sec('Fed by notifications', 'A notification lights the fire, each next one throws wood on and adds time.');
+  s3.append(f.toggle('Fed by notifications', 'ffeed'), f.slide('The first lights it for', 'ffirst', 1, 240, minFmt), f.slide('Each next one adds', 'fadd', 1, 120, minFmt),
+    f.slide('At most', 'ffmax', 5, 720, minFmt, 5), el('p', { class: 'hint' }, 'What they throw on'), f.chips('ffwood', ['By kind', ...WOOD, 'Nothing']),
+    el('p', { class: 'hint' }, 'When the time is up but new ones still wait'), f.chips('fremain', ['Black', 'Embers', 'A small fire']),
+    f.slide('That small fire', 'fsmall', 1, 10), f.toggle('Each waiting one makes it bigger', 'fgrow'), f.toggle('A weak start: it smoulders, then takes hold', 'fweak'),
+    f.slide('Weak for', 'fweaksec', 10, 180, secFmt, 5));
+  P.append(s3);
+  const s4 = sec('The iPhone');
+  s4.append(f.toggle('Lights when the iPhone connects', 'fbtlight'), f.toggle('Goes out when it leaves', 'fbtout'), f.slide('Goes out over', 'fbtsec', 5, 600, secFmt, 5));
+  P.append(s4);
+})();
+
+// ================================================================ ALARM
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+(function () {
+  const P = $('p-alarm'), a = part('a', '/aset', j => j.cfg);
+  const card = el('div', { class: 'card' });
+  card.innerHTML = '<p class="title" id="alT">…</p><p class="sub" id="alN"></p>';
+  const cmd = q => send('/acmd?' + q, 'a', true);
+  const b = (t, f, c = 'btn') => el('button', { class: c, type: 'button', onclick: f }, t);
+  const night = b('Night light', () => cmd('c=night'));
+  card.append(el('div', { class: 'btns', style: 'margin-top:14px' }, b('Stop it', () => cmd('c=stop'), 'btn go'), b('Test the alarm', () => cmd('c=test&v=10')), b('Test a sunrise', () => cmd('c=sunrise&v=30')), night));
+  P.append(card);
+  on('a', j => {
+    const i = j.info;
+    $('alT').textContent = i.state === 'IDLE' ? 'Waiting for your alarm' : sentence(i.state) + (i.label ? ': ' + i.label : '');
+    $('alN').textContent = i.next ? 'Next sunrise ' + sentence(i.next) : j.cfg.sunrise === 1 ? 'The sunrise learns when your alarm rings' : j.cfg.sunrise ? 'No sunrise time set' : 'No sunrise';
+    night.classList.toggle('go', i.night >= 0);
+  });
+  const s1 = sec('The alarm light', "When the iPhone's alarm rings (the Clock app tells the board over Bluetooth).");
+  const looks = el('div');
+  a.show(() => { if (S.a && !looks.childElementCount) looks.append(a.chips('look', S.a.cfg.lk.map(sentence))), a.ups.forEach(u => u()); });
+  s1.append(a.color('Colour', ['r', 'g', 'b']), looks, a.slide('Brightness', 'bright', 10, 255, bright), a.slide('Comes on over', 'rise', 0, 60, secFmt),
+    a.slide('Speed of the look', 'speed', 1, 10), a.slide('Flashes if still ringing after', 'harder', 0, 30, minFmt),
+    a.slide('Stays lit after you stop it', 'stay', 0, 60, minFmt), a.slide('At', 'staypct', 10, 100, pct, 5), a.slide('Goes off by itself after', 'max', 5, 120, minFmt, 5));
+  P.append(s1);
+  const s2 = sec('What wakes it');
+  const wl = el('div', { class: 'list' });
+  s2.append(a.toggle('Alarms', 'alarms'), a.toggle('Timers', 'timers'), a.toggle('Calls (a flash)', 'calls'), el('p', { class: 'hint' }, 'Other apps (another alarm app)'), wl,
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Load the list', () => get('/aapps', 'aapps'), 'btn quiet')));
+  on('aapps', l => { wl.textContent = ''; if (!l.length) wl.append(el('p', { class: 'hint' }, 'None yet.')); l.forEach(x => wl.append(el('div', { class: 'row' }, el('label', {}, x.name), el('button', { class: 'sw' + (x.wake ? ' on' : ''), type: 'button', 'aria-label': x.name + ' wakes it', onclick: () => get('/awake?' + qs({ id: x.id, on: x.wake ? 0 : 1 }), 'aapps') })))); });
+  P.append(s2);
+  const s3 = sec('Sunrise', 'The light rises from deep red to full before your alarm.');
+  const times = el('div');
+  DAYS.forEach((d, i) => times.append(a.time(d, 'at' + i)));
+  const learnedP = el('p', { class: 'hint' });
+  s3.append(a.chips('sunrise', ['Off', 'Before my usual alarm', 'At set times']), a.slide('Starts', 'sunmin', 5, 60, v => v + ' min before'), a.slide('Stays', 'sunhold', 5, 90, minFmt),
+    a.toggle('Full light at that time even without the iPhone', 'backup'), el('p', { class: 'hint' }, 'Days (set times)'), a.chips('days', DAYS, { bits: true }), times, learnedP,
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Forget the learned times', () => cmd('c=unlearn&d=all'), 'btn quiet')));
+  a.show(() => {
+    if (!S.a) return;
+    times.hidden = S.a.cfg.sunrise !== 2;
+    const l = S.a.info.learned.map((m, i) => m >= 0 ? DAYS[i] + ' ' + String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') : null).filter(Boolean);
+    learnedP.textContent = 'Learned: ' + (l.length ? l.join(', ') : 'nothing yet') + (S.a.info.clock ? '. The Clock app sent last: ' + S.a.info.clock : '');
+  });
+  P.append(s3);
+  const s4 = sec('Night light');
+  s4.append(a.color('Colour', ['nr', 'ng', 'nb']), a.slide('Brightness', 'nbright', 1, 120), a.slide('Off after', 'nmin', 0, 180, v => v ? v + ' min' : 'stays on'));
+  P.append(s4);
+  const s5 = sec('Dim clock and glow', 'Two quiet looks for the night.');
+  s5.append(a.color('Dim clock colour', ['cr', 'cg', 'cb']), a.slide('Their brightness', 'ibright', 1, 40));
+  P.append(s5);
+})();
+
+// ================================================================ DEVICE
+(function () {
+  const P = $('p-device'), d = part('d', '/dset', j => j);
+  const b = (t, f, c = 'btn') => el('button', { class: c, type: 'button', onclick: f }, t);
+  const s1 = sec('Looks', 'Auto shows the music while your iPhone plays. In between it shows:');
+  s1.append(d.chips('inb', LOOKS.slice(2), { vals: [2, 3, 4, 5, 6, 7, 8] }), d.slide('Back from the music after', 'mback', 3, 120, secFmt), d.toggle('Fade from one look to the next', 'fade'));
+  P.append(s1);
+  const s2 = sec('Panel');
+  s2.append(d.slide('Power limit', 'maxma', 300, 3000, v => (v / 1000).toFixed(1) + ' A', 100), el('p', { class: 'hint' }, 'Turn'), d.chips('rot', ['0°', '90°', '180°', '270°']),
+    el('p', { class: 'hint' }, 'Wiring: pick the one where the corner test shows red top left and the arrow up'), d.chips('orient', ['0', '1', '2', '3', '4', '5', '6', '7']),
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Show the corner test', () => send('/dset?corners=1', 'd', true), 'btn quiet')));
+  P.append(s2);
+  const s3 = sec('Board');
+  s3.append(d.toggle('The little screen', 'oled'), d.toggle('Screen upside down', 'oflip'), d.toggle('24-hour clock', 'h24'), d.toggle('Blue light blinks on a notification', 'led'),
+    d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
+  P.append(s3);
+  const s4 = sec('Bluetooth');
+  const bt = el('div', { class: 'kv' }), name = el('input', { class: 'field', maxlength: 24, 'aria-label': 'Bluetooth name' });
+  s4.append(bt, el('div', { class: 'row' }, name, b('Rename', () => { if (name.value.trim()) send('/dset?' + qs({ btname: name.value.trim() }), 'd', true), toast('Renamed: the board restarts'); })),
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Forget the iPhone', () => { if (confirm('Forget the paired iPhone? Forget MATRIX on the iPhone too, then pair again.')) send('/dcmd?c=forget', 'd', true); }, 'btn warn')));
+  const LINK = ['Not connected', 'Connecting', 'Connected, notifications not shared yet (iPhone: Bluetooth, (i) next to MATRIX, Share System Notifications)', 'Connected'];
+  const btFill = () => { const s = S.s || {}, dd = S.d || {}; bt.innerHTML = '<span>Name</span><span>' + esc(dd.bt) + '</span><span>iPhone</span><span>' + esc(LINK[s.bt || 0]) + (s.phone ? ' (' + esc(s.phone) + (s.bat >= 0 ? ', ' + s.bat + '%' : '') + ')' : '') + '</span><span>Music</span><span>' + (s.mu && s.mu.ams ? 'Linked' : 'Not yet') + '</span><span>Address</span><span>' + esc(dd.addr) + '</span>'; if (document.activeElement !== name && dd.bt) name.value = dd.bt; };
+  on('d', btFill); on('s', btFill);
+  P.append(s4);
+  // WiFi: only over USB (the password goes over the cable, never through error.blue)
+  const s5 = sec('WiFi');
+  const wst = el('p', { class: 'hint' }), nets = el('div', { class: 'nets' }), ssid = el('input', { class: 'field', placeholder: 'WiFi name', autocomplete: 'off', 'aria-label': 'WiFi name' }),
+    pass = el('input', { class: 'field', placeholder: 'Password', type: 'password', autocomplete: 'off', 'aria-label': 'WiFi password' });
+  const usbOnly = el('div');
+  usbOnly.append(el('div', { class: 'btns' }, b('Find WiFi networks', scan, 'btn quiet')), nets, el('div', { class: 'two', style: 'margin:10px 0' }, ssid, pass),
+    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Connect', () => { if (ssid.value.trim()) get('/wset?' + qs({ s: ssid.value.trim(), p: pass.value }), 'w').then(() => { toast('Connecting to ' + ssid.value.trim()); pass.value = ''; }); }, 'btn go'),
+      b('Forget the WiFi', () => { if (confirm('Forget the WiFi? MATRIX goes off error.blue until it is set again.')) get('/wdel', 'w'); }, 'btn warn')));
+  const remoteNote = el('p', { class: 'hint' }, 'The WiFi is set over USB, on error.blue/c3/flash.');
+  s5.append(wst, usbOnly, remoteNote);
+  async function scan() {
+    nets.textContent = ''; nets.append(el('p', { class: 'hint' }, 'Looking…'));
+    await req('/wscan?go=1');
+    for (let i = 0; i < 20; i++) {
+      await sleep(700);
+      const j = await req('/wscan').catch(() => null);
+      if (j && j.nets) {
+        nets.textContent = '';
+        if (!j.nets.length) nets.append(el('p', { class: 'hint' }, 'None found.'));
+        j.nets.sort((x, y) => y.r - x.r).forEach(n => nets.append(el('button', { type: 'button', onclick: () => { ssid.value = n.s; pass.focus(); } }, el('span', {}, n.s), el('small', {}, (n.r > -60 ? 'strong' : n.r > -75 ? 'good' : 'weak') + (n.e ? '' : ', open')))));
+        return;
+      }
+    }
+  }
+  const WST = { 0: 'idle', 1: 'network not found', 3: 'connected', 4: 'wrong password or it refused', 5: 'connection lost', 6: 'not connected' };
+  on('w', w => {
+    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (WST[w.st] || 'connecting') : 'Not set. Pick your WiFi below.';
+    if (document.activeElement !== ssid && w.ssid && !ssid.value) ssid.value = w.ssid;
+  });
+  P.append(s5);
+  const s6 = sec('From anywhere', 'On WiFi, MATRIX stays connected to error.blue, so this page works from your phone wherever you are.');
+  const lst = el('p', { class: 'hint' }), lbox = el('div'), qr = el('div', { class: 'qr', hidden: '' }), lnk = el('p', { class: 'link' });
+  const copy = b('Copy the link', () => { navigator.clipboard.writeText(S.w.link).then(() => toast('Link copied')); }, 'btn go');
+  lbox.append(qr, lnk, el('div', { class: 'btns', style: 'margin-bottom:12px' }, copy, b('New code', () => { if (confirm('Make a new code? The old link stops working on every phone.')) get('/rset?new=1', 'w'); }, 'btn warn')));
+  const stay = el('button', { class: 'sw', type: 'button', 'aria-label': 'On error.blue', onclick: () => get('/rset?on=' + (S.w && S.w.net ? 0 : 1), 'w') });
+  s6.append(lst, el('div', { class: 'row' }, el('label', {}, 'On error.blue'), stay), lbox);
+  let qrFor = '';
+  on('w', w => {
+    stay.classList.toggle('on', !!w.net);
+    lst.textContent = !w.saved ? 'Set the WiFi first.' : !w.net ? 'Off.' : w.up ? 'Online now.' : w.on ? 'Connecting to error.blue…' : 'Waiting for the WiFi.';
+    const usb = T === Usb && w.home;
+    lbox.hidden = !usb;
+    if (usb) { lnk.textContent = w.link; if (qrFor !== w.link) { qrFor = w.link; makeQr(qr, w.link); } }
+  });
+  P.append(s6);
+  const s7 = sec('System');
+  const sys = el('div', { class: 'kv' });
+  s7.append(sys, el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Restart the board', () => { send('/dcmd?c=restart', 'd', true); toast('Restarting'); }), b('Device settings back to normal', () => { if (confirm('Device settings back to normal? (The music, notification, fire and alarm settings stay.)')) send('/dcmd?c=defaults', 'd', true); }, 'btn quiet')));
+  on('s', s => { const up = s.up; sys.innerHTML = '<span>Firmware</span><span>MATRIX ' + esc(s.fw) + '</span><span>Running</span><span>' + (up / 3600 | 0) + ' h ' + (up / 60 % 60 | 0) + ' min</span><span>Memory free</span><span>' + Math.round(s.heap / 1024) + ' KB (lowest ' + Math.round(s.minheap / 1024) + ' KB)</span><span>Picture</span><span>' + s.fps + ' frames a second, ' + s.draw + ' ms each</span><span>Clock</span><span>' + esc(s.time || 'not known yet') + '</span>'; });
+  P.append(s7);
+  ui.wifiPane = () => { const usb = T === Usb; usbOnly.hidden = !usb; remoteNote.hidden = usb; };
+})();
+function makeQr(box, text) {
+  const go = () => { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); box.hidden = false; } catch (e) { box.hidden = true; } };
+  if (window.qrcode) return go();
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  s.onload = go; s.onerror = () => { box.hidden = true; };
+  document.head.append(s);
+}
+
+// ================================================================ tabs, polling, connecting
+let tab = localStorage.getItem('mx.tab') || 'music';
+const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ws', 'w']] };
+function showTab(t) {
+  tab = TABS[t] ? t : 'music';
+  localStorage.setItem('mx.tab', tab);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p-' + tab);
+  if (T) TABS[tab].forEach(([p, k]) => get(p, k));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+async function poll() {
+  let n = 0;
+  for (;;) {
+    await sleep(T && T.kind === 'usb' ? 1200 : 2000);
+    if (!T || document.hidden) continue;
+    if (T === Net && !Net.online) continue;
+    get('/s', 's');
+    if (++n % 2 === 0) TABS[tab].forEach(([p, k]) => get(p, k));
+  }
+}
+Object.assign(ui, {
+  link() {
+    const p = $('pill'), t = $('pillTxt');
+    p.classList.remove('on', 'warn');
+    if (T === Usb) { p.classList.add('on'); t.textContent = 'USB' + (S.d ? ', ' + S.d.bt : ''); }
+    else if (T === Net) {
+      if (Net.why) { p.classList.add('warn'); t.textContent = Net.why; }
+      else if (!Net.up) { p.classList.add('warn'); t.textContent = 'Reaching error.blue…'; }
+      else if (!Net.online) { p.classList.add('warn'); t.textContent = 'The board is offline'; }
+      else { p.classList.add('on'); t.textContent = 'Online, ' + Net.id; }
+    }
+  },
+});
+function showApp() {
+  $('connect').hidden = true; $('app').hidden = false;
+  fit(); ui.link(); ui.wifiPane();
+  get('/s', 's'); get('/ds', 'd'); showTab(tab);
+}
+function showConnect(msg) {
+  $('app').hidden = true; $('connect').hidden = false;
+  $('cUsb').hidden = !('serial' in navigator);
+  $('cNet').hidden = embed && 'serial' in navigator;
+  if (msg) ($('cUsb').hidden ? $('netMsg') : $('usbMsg')).textContent = msg;
+}
+$('usbBtn').onclick = async () => {
+  try { if (window.parent !== window && window.parent.c3Release) window.parent.c3Release(); } catch (e) {}
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch (e) { return; }
+  $('usbMsg').textContent = 'Connecting…';
+  try {
+    await Usb.open(p);
+    T = Usb;
+    if (Net.want) Net.close();
+    const z = -new Date().getTimezoneOffset();     // the clock until the iPhone tells the board its own time zone
+    req('/dset?tzo=' + z).catch(() => {});
+    showApp();
+  } catch (e) {
+    $('usbMsg').textContent = e.message === 'other' ? 'This board runs another app. Install MATRIX on it first (above).' :
+      e.message === 'quiet' ? 'The board does not answer. Is MATRIX installed? Press its RST button and try again.' : 'Could not open the board: ' + (e.message || e) + '. Close other tabs or the installer that use it.';
+  }
+};
+if ('serial' in navigator) navigator.serial.addEventListener('disconnect', e => { if (T === Usb && e.target === Usb.port) { Usb.close(); T = null; showConnect('The board was unplugged.'); } });
+function netGo(id, code) {
+  id = String(id || '').trim().toUpperCase(); code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^HF-[A-F0-9]{4,12}$/.test(id) || code.length < 6) { $('netMsg').textContent = 'The board looks like HF-3D1A2B3C and the code has 8 letters and digits.'; return; }
+  localStorage.setItem('mx.link', id + ':' + code);
+  T = Net; Net.start(id, code); showApp();
+}
+$('netBtn').onclick = () => netGo($('netId').value, $('netCode').value);
+$('pill').onclick = () => {
+  if (!T) return;
+  if (!confirm(T === Usb ? 'Let go of the board?' : 'Leave this board? (The link is forgotten on this device.)')) return;
+  if (T === Usb) Usb.close(); else { Net.close(); localStorage.removeItem('mx.link'); history.replaceState(null, '', location.pathname + location.search); }
+  T = null; showConnect('');
+};
+if (window.frameElement) new ResizeObserver(() => { try { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; } catch (e) {} }).observe(document.body);
+// start: a link in the address (#HF-3D...:CODE), one used before, or the connect screen
+(function start() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const m = /^(HF-[A-Fa-f0-9]{4,12}):([A-Za-z0-9]{6,12})$/.exec(h) || (!embed && /^(HF-[A-F0-9]{4,12}):([A-Z0-9]{6,12})$/.exec(localStorage.getItem('mx.link') || ''));
+  if (m && !embed) { netGo(m[1], m[2]); return; }
+  showConnect('');
+})();
+framePump(); poll();
+</script>
+</body></html>
