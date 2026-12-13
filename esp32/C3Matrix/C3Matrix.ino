@@ -1,4 +1,4 @@
-// MATRIX 1.0: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
+// MATRIX 1.1: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -586,7 +586,8 @@ void setup() {
   musicSetup();                                    // the MUSIC (its Bluetooth is ble.cpp's)
   musicStart();
   inbox::begin();
-  ancs::begin(btName, wifiSsid[0] != 0);           // Bluetooth: the iPhone (notifications, music, clock)
+  ancs::begin(btName, true);                       // Bluetooth: the iPhone (notifications, music, clock), leaving
+                                                   // the radio room for WiFi (also for a scan before any is saved)
   wifiStart();                                     // WiFi, if set (on the web app over USB)
   relayBegin();                                    // error.blue, once on WiFi
   if (fireShows() && fs::set.autoLight) fireLight();   // plugged in: the fire lights itself

@@ -704,22 +704,30 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const remoteNote = el('p', { class: 'hint' }, 'The WiFi is set over USB, on error.blue/c3/flash.');
   s5.append(wst, usbOnly, remoteNote);
   async function scan() {
-    nets.textContent = ''; nets.append(el('p', { class: 'hint' }, 'Looking…'));
-    await req('/wscan?go=1');
-    for (let i = 0; i < 20; i++) {
+    nets.textContent = ''; nets.append(el('p', { class: 'hint' }, 'Looking for networks (up to 20 seconds)…'));
+    const fail = (why, j) => {
+      nets.textContent = '';
+      const kb = j && j.heap ? ' (' + Math.round(j.heap / 1024) + ' KB of memory free)' : '';
+      nets.append(el('p', { class: 'hint' }, why + kb + '. You can still type your WiFi name and password below and press Connect.'));
+    };
+    const j0 = await req('/wscan?go=1', 6000).catch(() => null);
+    if (!j0) return fail('The board did not answer');
+    if (j0.err) return fail('The scan could not start: ' + j0.err, j0);
+    for (let i = 0; i < 40; i++) {
       await sleep(700);
-      const j = await req('/wscan').catch(() => null);
-      if (j && j.nets) {
-        nets.textContent = '';
-        if (!j.nets.length) nets.append(el('p', { class: 'hint' }, 'None found.'));
-        j.nets.sort((x, y) => y.r - x.r).forEach(n => nets.append(el('button', { type: 'button', onclick: () => { ssid.value = n.s; pass.focus(); } }, el('span', {}, n.s), el('small', {}, (n.r > -60 ? 'strong' : n.r > -75 ? 'good' : 'weak') + (n.e ? '' : ', open')))));
-        return;
-      }
+      const j = await req('/wscan', 4000).catch(() => null);
+      if (!j || j.busy) continue;
+      nets.textContent = '';
+      if (j.err && !(j.nets && j.nets.length)) return fail('No networks: ' + j.err, j);
+      if (!j.nets.length) return fail('No networks heard');
+      j.nets.sort((x, y) => y.r - x.r).forEach(n => nets.append(el('button', { type: 'button', onclick: () => { ssid.value = n.s; pass.focus(); } }, el('span', {}, n.s), el('small', {}, (n.r > -60 ? 'strong' : n.r > -75 ? 'good' : 'weak') + (n.e ? '' : ', open')))));
+      return;
     }
+    fail('The scan took too long');
   }
   const WST = { 0: 'idle', 1: 'network not found', 3: 'connected', 4: 'wrong password or it refused', 5: 'connection lost', 6: 'not connected' };
   on('w', w => {
-    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (WST[w.st] || 'connecting') : 'Not set. Pick your WiFi below.';
+    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (WST[w.st] || 'connecting') : 'Not set yet. Find your network, or type its name and password below.';
     if (document.activeElement !== ssid && w.ssid && !ssid.value) ssid.value = w.ssid;
   });
   P.append(s5);

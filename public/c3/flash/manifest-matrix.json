@@ -1,6 +1,6 @@
 {
   "name": "MATRIX (ESP32-C3 OLED + 16x16 panel on GPIO3): NOTIFY, ALARM and MUSIC MATRIX in one, on WiFi, run from anywhere",
-  "version": "1.0",
+  "version": "1.1",
   "new_install_prompt_erase": false,
   "builds": [
     {

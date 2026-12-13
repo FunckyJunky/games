@@ -20,8 +20,10 @@ char relayId[16] = "", homeCode[13] = "";
 volatile bool relayUp = false, relayKick = false;
 volatile uint32_t relayReqs = 0, netReqAt = 0;
 char wifiSsid[33] = "", wifiPass[65] = "";
-bool wifiStarted = false, ntpStarted = false;
-uint32_t wifiBegunAt = 0;
+bool wifiStarted = false, ntpStarted = false, relayStarted = false;
+uint32_t wifiBegunAt = 0, scanAt = 0;
+uint8_t scanTries = 0;
+const char *scanErr = "";                           // why the last scan did not run (shown on the web app)
 uint32_t minHeap = 0xFFFFFFFF;
 extern float fps;
 
@@ -44,27 +46,37 @@ void netLoad() {
   snprintf(relayId, sizeof relayId, "HF-3D%02X%02X%02X", mac[3], mac[4], mac[5]);
 }
 bool wifiOn() { return wifiStarted && WiFi.status() == WL_CONNECTED; }
-void wifiStart() {
-  if (!wifiSsid[0]) return;
-  if (!wifiStarted) {
-    WiFi.persistent(false);
-    WiFi.mode(WIFI_STA);
-    WiFi.setHostname("matrix");
-    WiFi.setAutoReconnect(true);
-    WiFi.setTxPower(WIFI_POWER_11dBm);               // the small C3 boards dip (and restart) on full-power bursts
-    wifiStarted = true;
+// the WiFi radio on (station): false if it could not start (no memory for it)
+bool wifiInit() {
+  if (wifiStarted) return true;
+  WiFi.persistent(false);
+  WiFi.setHostname("matrix");
+  if (!WiFi.mode(WIFI_STA)) {
+    Serial.printf("[wifi] could not start (%u bytes free, %u in one piece)\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    return false;
   }
+  WiFi.setAutoReconnect(true);
+  WiFi.setTxPower(WIFI_POWER_11dBm);                 // the small C3 boards dip (and restart) on full-power bursts
+  for (int i = 0; i < 50 && !WiFi.STA.started(); i++) delay(10);
+  wifiStarted = true;
+  return true;
+}
+void wifiStart() {
+  if (!wifiSsid[0] || !wifiInit()) return;
   WiFi.disconnect(false, false);
   WiFi.begin(wifiSsid, wifiPass);
   wifiBegunAt = millis();
   Serial.printf("[wifi] connecting to %s\n", wifiSsid);
 }
-void netStep(uint32_t now) {                       // loop(): the clock from the internet once on WiFi
+void relayStart();
+void netStep(uint32_t now) {                       // loop(): the clock from the internet once on WiFi, the relay
   if (wifiOn() && !ntpStarted) { configTime(0, 0, "pool.ntp.org", "time.cloudflare.com"); ntpStarted = true; }
+  if (wifiOn() && !relayStarted) relayStart();      // its task (and stack) only once there is WiFi
   uint32_t h = ESP.getFreeHeap();
   if (h < minHeap) minHeap = h;
   static uint32_t retryAt = 0;                     // not connected for a long time: start again now and then
-  if (wifiStarted && wifiSsid[0] && WiFi.status() != WL_CONNECTED && now - wifiBegunAt > 60000 && (int32_t)(now - retryAt) >= 0) {
+  bool scanning = scanAt && now - scanAt < 20000;
+  if (!scanning && wifiStarted && wifiSsid[0] && WiFi.status() != WL_CONNECTED && now - wifiBegunAt > 60000 && (int32_t)(now - retryAt) >= 0) {
     retryAt = now + 60000;
     wifiStart();
   }
@@ -236,11 +248,15 @@ static void relayTask(void *) {
 void relayBegin() {
   relayIn = xQueueCreate(6, sizeof(RelayReq));
   relayOut = xQueueCreate(6, sizeof(RelayRes));
-  xTaskCreatePinnedToCore(relayTask, "relay", 10240, nullptr, 1, nullptr, 0);
+}
+void relayStart() {
+  if (relayStarted) return;
+  relayStarted = xTaskCreatePinnedToCore(relayTask, "relay", 10240, nullptr, 1, nullptr, 0) == pdPASS;
 }
 
 // ---------------------------------------------------------------- routes
 bool viaUsb = true;                                // the request in hand came over the cable (not through error.blue)
+String heapNote() { return String(",\"heap\":") + ESP.getFreeHeap() + ",\"max\":" + ESP.getMaxAllocHeap(); }
 String wsJson() {
   String o = "{\"on\":"; o += wifiOn() ? 1 : 0;
   o += ",\"st\":"; o += wifiStarted ? (int)WiFi.status() : -1;
@@ -251,24 +267,51 @@ String wsJson() {
   o += ",\"net\":"; o += dev.net;
   o += ",\"up\":"; o += relayUp ? 1 : 0;
   o += ",\"id\":\""; o += relayId; o += '"';
+  o += heapNote();
   if (viaUsb) { o += ",\"home\":\""; o += homeCode; o += '"'; }   // the link's secret: only over the cable
   o += ",\"link\":\"https://error.blue/c3/matrix/#"; o += relayId; o += ':'; if (viaUsb) o += homeCode; o += '"';
   o += '}';
   return o;
 }
 void webWifi() { webJson(wsJson()); }
+// a scan: the radio on, no connecting going on (the chip refuses to scan while it tries to join), 400 ms a channel
+// (Bluetooth shares the radio), tried twice
+bool scanStart() {
+  scanErr = "";
+  if (!wifiInit()) { scanErr = "the WiFi could not start: too little memory free"; return false; }
+  if (WiFi.status() != WL_CONNECTED) WiFi.disconnect(false, false);
+  WiFi.scanDelete();
+  int16_t r = WiFi.scanNetworks(true, false, false, 400);
+  if (r == WIFI_SCAN_FAILED) { delay(400); WiFi.disconnect(false, false); r = WiFi.scanNetworks(true, false, false, 400); }
+  if (r == WIFI_SCAN_FAILED) { scanErr = "the WiFi chip did not start the scan"; scanAt = 0; return false; }
+  scanAt = millis();
+  return true;
+}
+static int namedNets(int n) { int k = 0; for (int i = 0; i < n; i++) if (WiFi.SSID(i).length()) k++; return k; }
 void webWifiScan() {
   if (!viaUsb) { webJson("{\"err\":\"usb only\"}"); return; }
   if (reqHas("go")) {
-    if (!wifiStarted) { WiFi.persistent(false); WiFi.mode(WIFI_STA); WiFi.setTxPower(WIFI_POWER_11dBm); wifiStarted = true; }
-    WiFi.scanDelete();
-    WiFi.scanNetworks(true);
+    scanTries = 0;
+    if (!scanStart()) { String o = "{\"err\":"; jstr(o, scanErr); webJson(o + heapNote() + "}"); return; }
     webJson("{\"busy\":1}");
     return;
   }
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING) { webJson("{\"busy\":1}"); return; }
-  if (n < 0) { webJson("{\"nets\":[]}"); return; }
+  if (n >= 0 && namedNets(n) == 0 && scanTries < 2 && scanAt) {   // nothing heard (Bluetooth had the radio?): again
+    scanTries++;
+    Serial.println("[wifi] the scan heard nothing: once more");
+    if (scanStart()) { webJson("{\"busy\":1}"); return; }
+  }
+  if (n < 0) {
+    String o = "{\"nets\":[],\"err\":";
+    jstr(o, scanErr[0] ? scanErr : scanAt ? "the scan did not finish" : "no scan started");
+    webJson(o + heapNote() + "}");
+    scanAt = 0;
+    return;
+  }
+  scanAt = 0;
+  Serial.printf("[wifi] the scan found %d networks\n", n);
   String o = "{\"nets\":[";
   int k = 0;
   for (int i = 0; i < n && k < 20; i++) {
