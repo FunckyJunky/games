@@ -14,6 +14,14 @@
 // and while the scan is still running, a survey line where it has got to.
 // AND LIVE: what is built moves with the sound as it plays: pumps nod with the bass, turbines turn with the middle,
 // radars sweep with the treble, masts flash on the beats, and at night the windows light with their band.
+// MOMENTS (1.2): the song's DROPS, BREAKS and its CLIMAX are found in the score, and the camera's path is planned
+// round them: it dives in during the build before a drop (shaking more and more) and is low over the city when it
+// hits (the screen flashes, a shockwave runs over the ground, every window lights); on the climax it flies down the
+// equator's street, between the buildings; on a break it pulls back wide; at the end it leaves the finished planet.
+// Low down the camera bobs and sways on the beat and the notes are beams of light shooting up from the roofs.
+// LIVE TEXTURES (1.2): the live spectrum, filtered, painted on the world: the seas carry its spectrogram (the last
+// seconds, running back from the street being built), tall buildings have LED walls (the spectrum with held peaks),
+// auroras round the poles are curtains of its bands (north: peaks; south: mirrored and smoothed).
 #pragma once
 #include <stdint.h>
 #include "analysis.h"
@@ -37,3 +45,5 @@ uint32_t worldPopulation();
 int worldBuildings();
 int worldSatellites();
 int worldMachines();
+int worldMoments(float* t, int* kind, int max);  // the planned moments: kind 0 drop, 1 break, 2 climax
+const char* worldShotName(float T);               // the camera's shot at T: FAR ORBIT WIDE SWEEP FLY RUN

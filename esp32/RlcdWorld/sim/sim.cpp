@@ -170,16 +170,38 @@ int main() {
   w.clockValid = true;
   w.hour = 13;
   w.min = 42;
-  // scenes: (name, from, frames); the second one is the song while the scan is still running ahead
-  struct Scene { const char* name; double from; int n; bool partial; };
-  const Scene scenes[] = {{"w1_intro", 3.0, 40, false}, {"w2_verse", 18.0, 40, false}, {"w3_build", 27.0, 50, false},
-                          {"w4_drop", 31.6, 50, false}, {"w5_break", 50.5, 40, false}, {"w6_scanning", 9.0, 60, true}};
+  // plan it once, then the scenes are the planned moments
+  worldSetScore(&back);
+  { AudioFrame a0; worldDraw(w, a0, 0, 0, 0.05f); }
+  float mt[16];
+  int mk[16];
+  int nm = worldMoments(mt, mk, 16);
+  static const char* const MK[] = {"DROP", "BREAK", "CLIMAX"};
+  for (int q = 0; q < nm; q++) printf("MOMENT %s at %.2f s (bar %.1f)\n", MK[mk[q]], mt[q], mt[q] / (4 * BEAT));
+  for (float x = 0; x < LEN; x += 2) printf("%s%s", x == 0 ? "SHOTS: " : " ", worldShotName(x));
+  printf("\n");
+  struct Scene { char name[24]; double from; int n; bool partial; };
+  Scene scenes[16];
+  int ns = 0;
+  scenes[ns++] = {"w01_intro", 0.3, 40, false};
+  int drops = 0;
+  for (int q = 0; q < nm; q++) {
+    if (mk[q] == 1) { snprintf(scenes[ns].name, 24, "w%02d_break", ns + 1); scenes[ns].from = mt[q] + 1.5; scenes[ns].n = 40; scenes[ns].partial = false; ns++; continue; }
+    snprintf(scenes[ns].name, 24, "w%02d_dive%d", ns + 1, drops);
+    scenes[ns].from = mt[q] - 2.6; scenes[ns].n = 64; scenes[ns].partial = false; ns++;
+    snprintf(scenes[ns].name, 24, "w%02d_%s%d", ns + 1, mk[q] == 2 ? "run" : "fly", drops);
+    scenes[ns].from = mt[q] + 1.2; scenes[ns].n = 70; scenes[ns].partial = false; ns++;
+    drops++;
+  }
+  scenes[ns++] = {"w90_outro", LEN - 5.5, 40, false};
+  scenes[ns++] = {"w95_scanning", 9.0, 40, true};
   static score::Score part;  // a score still filling: what the scanner (5x as fast) has by then
   part.alloc();
   double worst = 0, total = 0;
   int drawn = 0;
   float t = 0;
-  for (const Scene& s : scenes) {
+  for (int si = 0; si < ns; si++) {
+    const Scene& s = scenes[si];
     const score::Score* use = &back;
     if (s.partial) { part.reset(0, back.key, back.size, (float)LEN * 1.03f); use = &part; }
     worldSetScore(use);
@@ -187,12 +209,11 @@ int main() {
     live.begin(SR / 3.0f);
     liveAt = (int)(fmax(0, s.from - 3) * SR);
     liveAt -= liveAt % 3;
-    for (int k = -20; k < s.n; k++) {  // (20 frames first, unseen, so things settle)
+    for (int k = -20; k < s.n; k++) {
       double T = s.from + k / 20.0;
-      if (s.partial) {  // the scan is at 5x the song + 4 s
+      if (s.partial) {
         float scanned = (float)fmin(LEN, 5 * T + 4);
         int nf = (int)(scanned * score::FPS);
-        part.nFrames = 0;
         memcpy(part.frame, back.frame, sizeof(score::Frame) * nf);
         part.nFrames = nf;
         int nb = back.beatsUpTo(scanned);
@@ -204,12 +225,9 @@ int main() {
         part.bpm = back.bpm;
         part.scanned = scanned;
       }
-      liveTo(T);
+      liveTo(fmax(0, T));
       AudioFrame a = live.f;
       a.live = true;
-      char sl[48] = "";
-      if (s.partial) snprintf(sl, sizeof sl, "SCANNING %d%%", (int)(100 * fmin(1.0, (5 * T + 4) / LEN)));
-      w.scanLine = sl;
       w.elapsed = (float)T;
       t += 0.05f;
       auto r0 = Clk::now();
@@ -222,8 +240,8 @@ int main() {
       char p[64];
       snprintf(p, sizeof p, "out/%s_%03d.pbm", s.name, k);
       savePbm(p);
-      if (k == s.n / 2) printf("%s T=%.1f: %d buildings, %d machines, %d satellites, population %u\n", s.name, T,
-                               worldBuildings(), worldMachines(), worldSatellites(), (unsigned)worldPopulation());
+      if (k == s.n / 2) printf("%s T=%.1f %s: %d buildings, %d machines, %d satellites, %.2f ms\n", s.name, T, worldShotName((float)T),
+                               worldBuildings(), worldMachines(), worldSatellites(), rt * 1000);
     }
   }
   printf("DRAW: %d frames, %.0f us average, %.0f us worst (PC)\n", drawn, total / drawn * 1e6, worst * 1e6);

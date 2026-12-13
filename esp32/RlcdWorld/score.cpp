@@ -56,8 +56,8 @@ struct Head {
 bool Score::save(FILE* f) const {
   if (!f || !done) return false;
   Head h = {};
-  memcpy(h.magic, "WSC1", 4);
-  h.ver = 1;
+  memcpy(h.magic, "WSC2", 4);
+  h.ver = 2;
   h.key = key;
   h.size = size;
   h.duration = duration;
@@ -78,7 +78,7 @@ bool Score::save(FILE* f) const {
 bool Score::load(FILE* f, uint32_t k, uint32_t sz) {
   Head h;
   if (!f || fread(&h, sizeof h, 1, f) != 1) return false;
-  if (memcmp(h.magic, "WSC1", 4) || h.ver != 1 || h.key != k || h.size != sz || h.fps != FPS) return false;
+  if (memcmp(h.magic, "WSC2", 4) || h.ver != 2 || h.key != k || h.size != sz || h.fps != FPS) return false;
   if (h.frameBytes != sizeof(Frame) || h.noteBytes != sizeof(Note)) return false;
   if (h.nFrames > (uint32_t)MAX_FRAMES || h.nBeats > (uint32_t)MAX_BEATS || h.nNotes > (uint32_t)MAX_NOTES) return false;
   if (!(h.duration > 0 && h.duration < MAX_SEC + 1)) return false;
@@ -133,6 +133,8 @@ void Scan::begin(Score* s, int rate) {
   an_.begin(arate_);
   decN_ = 0;
   accL_ = accR_ = 0;
+  sq_ = 0;
+  nsq_ = 0;
   nb_ = 0;
   decPushed_ = inFrames_ = 0;
   cur_ = Frame();
@@ -156,6 +158,11 @@ void Scan::pcm(const int16_t* x, int frames, int ch) {
     if (++decN_ < dec_) continue;
     buf_[2 * nb_] = (int16_t)(accL_ / dec_);
     buf_[2 * nb_ + 1] = (int16_t)(accR_ / dec_);
+    sq_ += (double)buf_[2 * nb_] * buf_[2 * nb_] + (double)buf_[2 * nb_ + 1] * buf_[2 * nb_ + 1];
+    nsq_ += 2;
+    lp_ += ((buf_[2 * nb_] + buf_[2 * nb_ + 1]) * 0.5f - lp_) * lpk_;  // (two one-pole low-passes: under 120 Hz)
+    lp2_ += (lp_ - lp2_) * lpk_;
+    bsq_ += 2.0 * lp2_ * lp2_;
     accL_ = accR_ = 0;
     decN_ = 0;
     if (++nb_ < 256) continue;
@@ -212,8 +219,15 @@ void Scan::analysis(const AudioFrame& f, float t) {
     uint8_t b = q8(v);
     if (b > cur_.band[g]) cur_.band[g] = b;
   }
-  uint8_t lv = q8(f.level);
+  // the loudness as it is (the analysis' own levels are gained to fill the scale: no good for loud and quiet parts)
+  float rms = nsq_ ? (float)sqrt(sq_ / nsq_) / 32768.0f : 0;
+  float brms = nsq_ ? (float)sqrt(bsq_ / nsq_) / 32768.0f : 0;
+  sq_ = bsq_ = 0;
+  nsq_ = 0;
+  uint8_t lv = q8((20.0f * log10f(rms + 1e-9f) + 50.0f) / 44.0f);
   if (lv > cur_.level) cur_.level = lv;
+  uint8_t bv = q8((20.0f * log10f(brms + 1e-9f) + 56.0f) / 44.0f);
+  if (bv > cur_.bass) cur_.bass = bv;
   if (f.beats != lastBeats_) {
     lastBeats_ = f.beats;
     cur_.flags |= 1;

@@ -22,6 +22,19 @@ How it works:
 4. **Live**: the player's analysis of what plays now moves what is built (pumps, turbines, radars, mast lights, the
    windows at night).
 
+5. **Moments** (1.2): the score also keeps the true loudness and the bass (the analysis' own levels are gained to
+   fill their scale). From their mix the planner finds the DROPS (it gets much louder at once), the BREAKS and the
+   CLIMAX (the drop with the loudest seconds after it), snapped to the beat, and plans the camera's shots round them:
+   FAR at the start and end, ORBIT, a dive (shaking more and more) during the 6 s before a drop into a low FLY over the
+   most city it can find (west over what is built, east over the plan, or north over the streets being built), RUN
+   down the equator's street between the buildings on the climax, WIDE on a break, a SWEEP in long quiet stretches.
+   The camera is free (where it is over the planet, how high, which way it looks, its roll); low shots look at the
+   horizon, which on a planet this small is far down. On a drop: a flash, a shockwave over the ground, every window
+   lit. Low down it bobs and sways on the beat; notes are beams of light from the roofs.
+6. **Live textures** (1.2): the live spectrum is filtered (smoothed: fast up, slow down; peaks held, then falling; a
+   spectrogram of the last 6 s) and painted on the world: the seas, the LED walls of a third of the tall buildings,
+   the auroras (north: the peaks, south: mirrored and smoothed).
+
 The screen is only the world (no text); the menu's INFO has the details.
 
 Songs over USB (1.1): error.blue/rlcd sends MP3s over the cable with `UPLOAD <bytes> <crc32> <name>`; the board says

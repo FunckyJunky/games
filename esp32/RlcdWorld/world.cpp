@@ -1,9 +1,10 @@
+// WORLD.EXE's world (see world.h). Everything is worked out in the planet's own frame (the city is built there); the
+// camera is a free one (where it is over the planet, how high, which way it looks), its path planned from the score.
 #include "world.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "battery.h"
 #include "font.h"
 #include "gfx.h"
 #include "notes.h"
@@ -14,17 +15,27 @@
 using namespace gfx;
 using score::Score;
 
-static const float PI2 = 6.2831853f, DEG = 0.0174533f;
+static const float PI = 3.14159265f, PI2 = 6.2831853f, DEG = 0.0174533f;
 static inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 static inline float ease(float v) { v = clamp01(v); return 1 - (1 - v) * (1 - v); }
+static inline float easeInOut(float v) { v = clamp01(v); return v * v * (3 - 2 * v); }
+static inline float easeIn3(float v) { v = clamp01(v); return v * v * v; }
+static inline float wrapPi(float a) { while (a > PI) a -= PI2; while (a < -PI) a += PI2; return a; }
 static inline uint32_t hash2(int x, int y) {
   uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
   h = (h ^ (h >> 13)) * 1274126177u;
   return h ^ (h >> 16);
 }
 static inline float rnd01(int x, int y) { return (hash2(x, y) & 0xFFFF) / 65535.0f; }
-static inline void dpx(int x, int y, float v) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) px(x, y, dith(x, y, v)); }
-static inline void xpx(int x, int y) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) px(x, y, !get(x, y)); }
+static inline void pset(int x, int y, bool lit) {  // (inside the screen)
+  uint8_t m = 0x80 >> (x & 7);
+  uint8_t& b = fb[y * STRIDE + (x >> 3)];
+  if (lit) b |= m;
+  else b &= ~m;
+}
+static inline void dpx(int x, int y, float v) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) pset(x, y, dith(x, y, v)); }
+static inline void lpx(int x, int y) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) pset(x, y, true); }
+static inline void xpx(int x, int y) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) pset(x, y, !get(x, y)); }
 static void* big(size_t n) {
 #ifdef ARDUINO
   void* p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM);
@@ -32,51 +43,71 @@ static void* big(size_t n) {
 #endif
   return malloc(n);
 }
+static inline float dot3(const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static inline void dirOf(float lat, float lon, float* d) { d[0] = cosf(lat) * cosf(lon); d[1] = sinf(lat); d[2] = cosf(lat) * sinf(lon); }
 
 // ================================================================ the camera
-// world: the planet at the origin, y up. View: the camera at the origin looking along +z, the planet DIST ahead.
-// The planet turns (planet frame -> world: yaw P about y); the camera goes round it (yaw) and looks down (pitch).
-static const float R = 60;
-static const float DIST = 330, F = 430, CX = 200, CY = 150;
-static float V[3][3];        // world -> view
-static float M[3][3];        // planet -> view
-static float sunV[3];        // the sunlight's direction, in view
-static float discR = 0;
-// the sun stands to the right, a little in front (fixed to the camera): the streets still to come turn into the day
-// on the right, the built city goes into the night on the left, its windows lit
-static const float SUNV[3] = {0.86f, 0.30f, -0.41f};
+static const float R = 60, F = 430, CX = 200, CY = 150, NEAR = 0.8f;
+struct Cam { float lat, lon, alt, head, tilt, roll; };  // over (lat, lon), alt above the ground; head 0 = north
+static float M[3][3];    // planet frame -> view (rows: right, up, forward)
+static float E[3];       // the eye (planet frame)
+static float PW[3][3];   // planet -> world (the planet turns under the sky)
+static float sunP[3], sunV[3];
+static float camAlt = 270;
 
-static inline void mul(const float A[3][3], const float* p, float* o) {
-  o[0] = A[0][0] * p[0] + A[0][1] * p[1] + A[0][2] * p[2];
-  o[1] = A[1][0] * p[0] + A[1][1] * p[1] + A[1][2] * p[2];
-  o[2] = A[2][0] * p[0] + A[2][1] * p[1] + A[2][2] * p[2];
+static void setCam(const Cam& c, float planetYaw) {
+  float n[3], e[3], u[3];
+  dirOf(c.lat, c.lon, n);
+  e[0] = -sinf(c.lon); e[1] = 0; e[2] = cosf(c.lon);
+  u[0] = -sinf(c.lat) * cosf(c.lon); u[1] = cosf(c.lat); u[2] = -sinf(c.lat) * sinf(c.lon);
+  float h[3], f[3], r[3], up[3];
+  for (int q = 0; q < 3; q++) h[q] = cosf(c.head) * u[q] + sinf(c.head) * e[q];
+  for (int q = 0; q < 3; q++) f[q] = cosf(c.tilt) * h[q] + sinf(c.tilt) * n[q];
+  r[0] = h[1] * n[2] - h[2] * n[1]; r[1] = h[2] * n[0] - h[0] * n[2]; r[2] = h[0] * n[1] - h[1] * n[0];
+  up[0] = r[1] * f[2] - r[2] * f[1]; up[1] = r[2] * f[0] - r[0] * f[2]; up[2] = r[0] * f[1] - r[1] * f[0];
+  float cr = cosf(c.roll), sr = sinf(c.roll);
+  for (int q = 0; q < 3; q++) {
+    M[0][q] = r[q] * cr + up[q] * sr;
+    M[1][q] = up[q] * cr - r[q] * sr;
+    M[2][q] = f[q];
+  }
+  for (int q = 0; q < 3; q++) E[q] = n[q] * (R + c.alt);
+  camAlt = c.alt;
+  float cp = cosf(planetYaw), sp = sinf(planetYaw);
+  float P[3][3] = {{cp, 0, -sp}, {0, 1, 0}, {sp, 0, cp}};
+  memcpy(PW, P, sizeof PW);
 }
-static inline void viewOf(const float A[3][3], const float* p, float* v) { mul(A, p, v); v[2] += DIST; }
+static inline void vdir(const float* d, float* v) {  // a direction (planet frame) into view
+  v[0] = M[0][0] * d[0] + M[0][1] * d[1] + M[0][2] * d[2];
+  v[1] = M[1][0] * d[0] + M[1][1] * d[1] + M[1][2] * d[2];
+  v[2] = M[2][0] * d[0] + M[2][1] * d[1] + M[2][2] * d[2];
+}
+static inline void vpt(const float* p, float* v) {  // a point (planet frame) into view
+  float d[3] = {p[0] - E[0], p[1] - E[1], p[2] - E[2]};
+  vdir(d, v);
+}
+static inline void w2p(const float* w, float* p) {  // world -> planet frame
+  p[0] = PW[0][0] * w[0] + PW[1][0] * w[1] + PW[2][0] * w[2];
+  p[1] = PW[0][1] * w[0] + PW[1][1] * w[1] + PW[2][1] * w[2];
+  p[2] = PW[0][2] * w[0] + PW[1][2] * w[1] + PW[2][2] * w[2];
+}
 static inline bool proj(const float* v, float& sx, float& sy) {
-  if (v[2] < 20) return false;
+  if (v[2] < NEAR) return false;
   float s = F / v[2];
   sx = CX + v[0] * s;
   sy = CY - v[1] * s;
-  return true;
+  return sx > -2000 && sx < 2400 && sy > -2000 && sy < 2300;
 }
-static inline bool hidden(const float* v, float sx, float sy) {  // behind the planet
-  if (v[2] < DIST) return false;
-  float dx = sx - CX, dy = sy - CY;
-  return dx * dx + dy * dy < discR * discR;
-}
-static void setCamera(float yaw, float pitch, float planetYaw) {
-  float cY = cosf(yaw), sY = sinf(yaw), cP = cosf(pitch), sP = sinf(pitch);
-  float Vm[3][3] = {{cY, 0, -sY}, {-sY * sP, cP, -cY * sP}, {sY * cP, sP, cY * cP}};
-  memcpy(V, Vm, sizeof V);
-  float c = cosf(planetYaw), s = sinf(planetYaw);
-  float Pm[3][3] = {{c, 0, -s}, {0, 1, 0}, {s, 0, c}};
-  for (int r = 0; r < 3; r++)
-    for (int k = 0; k < 3; k++) M[r][k] = V[r][0] * Pm[0][k] + V[r][1] * Pm[1][k] + V[r][2] * Pm[2][k];
-  memcpy(sunV, SUNV, sizeof sunV);
+static bool behindPlanet(const float* p) {  // does the planet stand between the eye and p?
+  float d[3] = {p[0] - E[0], p[1] - E[1], p[2] - E[2]};
+  float a = dot3(d, d), b = dot3(E, d), c = dot3(E, E) - R * R;
+  float disc = b * b - a * c;
+  if (disc <= 0 || b >= 0) return false;
+  float t = (-b - sqrtf(disc)) / a;
+  return t > 0 && t < 1;
 }
 
 // ================================================================ built once (worldBegin)
-// the continents: smooth 3D noise on a cube map (6 x 64 x 64), looked up by direction
 static const int CM = 64;
 static uint8_t* cube = nullptr;
 static float vnoise(float x, float y, float z) {
@@ -99,9 +130,9 @@ static float landNoise(float x, float y, float z) {
 static inline int cubeIdx(float x, float y, float z) {
   float ax = fabsf(x), ay = fabsf(y), az = fabsf(z), u, v;
   int f;
-  if (ax >= ay && ax >= az) { f = x > 0 ? 0 : 1; u = z / ax; v = y / ax; }
-  else if (ay >= az) { f = y > 0 ? 2 : 3; u = x / ay; v = z / ay; }
-  else { f = z > 0 ? 4 : 5; u = x / az; v = y / az; }
+  if (ax >= ay && ax >= az) { f = x > 0 ? 0 : 1; float k = 1 / ax; u = z * k; v = y * k; }
+  else if (ay >= az) { f = y > 0 ? 2 : 3; float k = 1 / ay; u = x * k; v = z * k; }
+  else { f = z > 0 ? 4 : 5; float k = 1 / az; u = x * k; v = y * k; }
   int iu = (int)((u + 1) * (0.5f * CM)), iv = (int)((v + 1) * (0.5f * CM));
   if (iu > CM - 1) iu = CM - 1;
   if (iv > CM - 1) iv = CM - 1;
@@ -130,63 +161,25 @@ static void buildCube() {
 }
 static inline bool isLandDir(float x, float y, float z) { return cube[cubeIdx(x, y, z)] > 128; }
 
-// the sphere on the screen: for every pixel of the planet's disc, its surface normal (in view: the camera never comes
-// nearer or goes further, so this never changes); around it, the atmosphere's glow
-struct Px4 { int8_t x, y, z; uint8_t glow; };
-static Px4* sph = nullptr;
-static int sphR = 0, sphW = 0;
-static void buildSphere() {
-  discR = F * R / sqrtf(DIST * DIST - R * R);
-  sphR = (int)discR + 7;
-  sphW = 2 * sphR;
-  sph = (Px4*)big(sizeof(Px4) * sphW * sphW);
-  const float C2 = DIST * DIST - R * R;
-  for (int yy = 0; yy < sphW; yy++)
-    for (int xx = 0; xx < sphW; xx++) {
-      Px4& p = sph[yy * sphW + xx];
-      p = {0, 0, 127, 0};
-      float sx = (int)CX - sphR + xx + 0.5f, sy = (int)CY - sphR + yy + 0.5f;
-      float dx = (sx - CX) / F, dy = -(sy - CY) / F, inv = 1.0f / sqrtf(dx * dx + dy * dy + 1);
-      float d[3] = {dx * inv, dy * inv, inv};
-      float b = d[2] * DIST, disc = b * b - C2;
-      float rr = sqrtf((sx - CX) * (sx - CX) + (sy - CY) * (sy - CY));
-      if (disc >= 0) {
-        float tt = b - sqrtf(disc);
-        float n[3] = {d[0] * tt / R, d[1] * tt / R, (d[2] * tt - DIST) / R};
-        p.x = (int8_t)(n[0] * 127);
-        p.y = (int8_t)(n[1] * 127);
-        p.z = (int8_t)(n[2] * 127);
-        if (p.z > -1) p.z = -1;
-      } else if (rr < discR + 6) {
-        p.x = (int8_t)((sx - CX) / rr * 127);
-        p.y = (int8_t)(-(sy - CY) / rr * 127);
-        p.glow = (uint8_t)(255 * clamp01(1 - (rr - discR) / 6));
-      }
-    }
-}
-
-// the plots: NLAT x NLON cells (street = meridian j, row = latitude i, -60..+60 degrees); each cell's footprint, its
-// own up / east / north, built once in the planet's frame
+// the plots: NLAT x NLON (street = meridian j, row = latitude i, -60..+60 degrees), each built once in the planet frame
 static const int NLAT = 14, NLON = 36;
 static const float LAT0 = -60 * DEG, LAT1 = 60 * DEG, HMAX = 24;
 struct Cell {
-  float b[4][3];  // the foundation's corners (planet frame): -e-u, +e-u, -e+u, +e+u
+  float b[4][3];  // the foundation's corners: -e-u, +e-u, -e+u, +e+u
   float n[3], e[3], u[3];
-  float hr;       // this plot's own factor on the planned height
-  bool land;
+  float hr;
+  bool land, board;  // board: its walls are LED screens (a live spectrum)
 };
 static Cell* plots = nullptr;
 static float stars[180][3];
 static bool begun = false;
-
 static inline float latOf(int i) { return LAT0 + (i + 0.5f) * (LAT1 - LAT0) / NLAT; }
 static inline float lonOf(int j) { return (j + 0.5f) * PI2 / NLON; }
-static inline int groupOf(int i) {  // the band of row i: bass at the equator, the treble near the poles
-  float d = fabsf(i - (NLAT - 1) * 0.5f);  // 0.5 .. 6.5
+static inline int groupOf(int i) {
+  float d = fabsf(i - (NLAT - 1) * 0.5f);
   int g = (int)((d - 0.5f) / 6.0f * 15.0f + 0.5f);
   return g < 0 ? 0 : g > 15 ? 15 : g;
 }
-
 static void buildCells() {
   plots = (Cell*)big(sizeof(Cell) * NLAT * NLON);
   const float dLat = (LAT1 - LAT0) / NLAT, dLon = PI2 / NLON;
@@ -194,28 +187,24 @@ static void buildCells() {
     for (int j = 0; j < NLON; j++) {
       Cell& c = plots[i * NLON + j];
       float phi = latOf(i), lam = lonOf(j);
-      float n[3] = {cosf(phi) * cosf(lam), sinf(phi), cosf(phi) * sinf(lam)};
-      float e[3] = {-sinf(lam), 0, cosf(lam)};
-      float u[3] = {-sinf(phi) * cosf(lam), cosf(phi), -sinf(phi) * sinf(lam)};
-      memcpy(c.n, n, sizeof n);
-      memcpy(c.e, e, sizeof e);
-      memcpy(c.u, u, sizeof u);
+      dirOf(phi, lam, c.n);
+      c.e[0] = -sinf(lam); c.e[1] = 0; c.e[2] = cosf(lam);
+      c.u[0] = -sinf(phi) * cosf(lam); c.u[1] = cosf(phi); c.u[2] = -sinf(phi) * sinf(lam);
       float we = 0.40f * dLon * R * cosf(phi) * (0.8f + 0.4f * rnd01(i, j));
-      float wn = 0.36f * dLat * R * (0.8f + 0.4f * rnd01(j, i + 50));
+      float wn = 0.36f * dLat * R * (0.75f + 0.25f * rnd01(j, i + 50));  // (the equator stays open: a street to fly down)
       for (int k = 0; k < 4; k++) {
         float se = (k & 1) ? 1 : -1, sn = (k & 2) ? 1 : -1;
-        for (int q = 0; q < 3; q++) c.b[k][q] = n[q] * (R - 0.4f) + e[q] * we * se + u[q] * wn * sn;
+        for (int q = 0; q < 3; q++) c.b[k][q] = c.n[q] * (R - 0.4f) + c.e[q] * we * se + c.u[q] * wn * sn;
       }
       c.hr = 0.65f + 0.7f * rnd01(i * 7 + 3, j * 13 + 1);
-      c.land = isLandDir(n[0], n[1], n[2]);
+      c.land = isLandDir(c.n[0], c.n[1], c.n[2]);
+      c.board = rnd01(i * 3 + 11, j * 5 + 7) < 0.35f;
     }
 }
-
 void worldBegin() {
   if (begun) return;
   cube = (uint8_t*)big(6 * CM * CM);
   buildCube();
-  buildSphere();
   buildCells();
   for (int k = 0; k < 180; k++) {
     float u = rnd01(k, 1) * 2 - 1, an = rnd01(k, 2) * PI2, rr = sqrtf(1 - u * u);
@@ -226,26 +215,23 @@ void worldBegin() {
   begun = true;
 }
 
-// ================================================================ the plan (from the score)
+// ================================================================ the plan: streets
 enum Mach : uint8_t { MA_NONE, MA_MAST, MA_PUMP, MA_TURBINE, MA_RADAR };
 struct Street {
-  bool known = false;     // planned (its slice of the song has been scanned)
-  float h[NLAT];          // planned heights
+  bool known = false;
+  float h[NLAT];
   uint8_t mach = MA_NONE, mrow = 0;
-  int beats = 0;          // beats in its slice
+  int beats = 0;
   float level = 0;
 };
 static Street street[NLON];
 static const Score* sc = nullptr;
 static uint32_t scGen = 0xFFFFFFFF;
 static float planDur = 0, planScanned = -1;
-static float* cumE = nullptr;    // the song's loudness added up, frame by frame (the camera's path)
+static float* cumE = nullptr;
 static int cumN = 0;
-static float liveH[NLAT];        // when the scan has not got there: the street being built, from the live sound
+static float liveH[NLAT];
 static int liveStreet = -1;
-static float yawOffset = 0;
-static bool haveYaw = false;
-static float lastYaw = 0;
 void worldSetScore(const Score* s) { sc = s; }
 
 static float songLen(const WorldInfo& w) {
@@ -254,7 +240,6 @@ static float songLen(const WorldInfo& w) {
   if (sc && sc->scanned > d) d = sc->scanned + 5;
   return d > 5 ? d : 240;
 }
-
 static void planStreet(int j) {
   Street& s = street[j];
   const float t0 = j * planDur / NLON, t1 = (j + 1) * planDur / NLON;
@@ -270,14 +255,15 @@ static void planStreet(int j) {
   float m[score::BANDS];
   for (int g = 0; g < score::BANDS; g++) m[g] = n ? sum[g] / (255.0f * n) : 0;
   s.level = n ? lv / (255.0f * n) : 0;
+  // the bands are gained to fill their scale; the loudness is not: a quiet part builds low
+  const float loud = 0.25f + 0.75f * clamp01((s.level - 0.40f) / 0.50f);
   for (int i = 0; i < NLAT; i++) {
     int g = groupOf(i);
     float v = 0.5f * m[g] + 0.25f * m[g > 0 ? g - 1 : g] + 0.25f * m[g < 15 ? g + 1 : g];
     float k = clamp01((v - 0.18f) / 0.55f);
-    s.h[i] = HMAX * (0.10f + 0.90f * powf(k, 1.3f));
+    s.h[i] = HMAX * (0.10f + 0.90f * powf(k, 1.3f)) * loud;
   }
   s.beats = sc->beatsUpTo(t1) - sc->beatsUpTo(t0);
-  // a machine where the street has a character of its own
   float bass = (m[0] + m[1] + m[2] + m[3]) / 4, mid = (m[5] + m[6] + m[7] + m[8] + m[9]) / 5, tre = (m[11] + m[12] + m[13] + m[14] + m[15]) / 5;
   float beatRate = s.beats / fmaxf(0.5f, t1 - t0);
   s.mach = MA_NONE;
@@ -285,98 +271,425 @@ static void planStreet(int j) {
     float sc4[5] = {0, beatRate * 0.22f, bass, mid * 1.05f, tre * 1.15f};
     int best = 1;
     for (int q = 2; q < 5; q++) if (sc4[q] > sc4[best]) best = q;
-    // on a land plot, near the band it listens to
-    int want = best == MA_PUMP ? 7 : best == MA_TURBINE ? 4 : best == MA_RADAR ? 1 : 3;
+    int want = best == MA_PUMP ? 9 : best == MA_TURBINE ? 3 : best == MA_RADAR ? 1 : 11;
     int row = -1;
     for (int d = 0; d < NLAT && row < 0; d++)
       for (int sgn = -1; sgn <= 1 && row < 0; sgn += 2) {
         int i = want + sgn * d;
         if (rnd01(j, 31) < 0.5f) i = NLAT - 1 - i;
-        if (i >= 0 && i < NLAT && plots[i * NLON + j].land) row = i;
+        if (i >= 0 && i < NLAT && i != 6 && i != 7 && plots[i * NLON + j].land) row = i;  // (not by the equator's street)
       }
     if (row >= 0) { s.mach = (uint8_t)best; s.mrow = (uint8_t)row; }
   }
   s.known = true;
 }
 
-static void planUpdate(const WorldInfo& w) {
-  if (!sc) {  // no score (yet): no plan; the street of now is built from the live sound
-    if (scGen != 0xFFFFFFFEu) {
-      scGen = 0xFFFFFFFEu;
-      for (int j = 0; j < NLON; j++) street[j].known = false;
-      planDur = songLen(w);
-      cumN = 0;
-      liveStreet = -1;
-      haveYaw = false;
-    }
-    planDur = songLen(w);
-    return;
-  }
-  bool fresh = sc->gen != scGen;
-  float dur = songLen(w);
-  if (fresh || fabsf(dur - planDur) > 0.5f) {  // a new song (or now its exact length): plan it all again
-    scGen = sc->gen;
-    planDur = dur;
-    for (int j = 0; j < NLON; j++) street[j].known = false;
-    planScanned = -1;
-    cumN = 0;
-    liveStreet = -1;
-    if (fresh) haveYaw = false;
-  }
-  if (!cumE) cumE = (float*)big(sizeof(float) * (score::MAX_FRAMES + 1));
-  if (cumE) {
-    const int nf = sc->nFrames;
-    if (cumN == 0) cumE[0] = 0;
-    for (; cumN < nf; cumN++) cumE[cumN + 1] = cumE[cumN] + sc->frame[cumN].level / 255.0f / score::FPS;
-  }
-  if (sc->scanned == planScanned) return;
-  planScanned = sc->scanned;
-  for (int j = 0; j < NLON; j++)
-    if (!street[j].known && (sc->done || sc->scanned >= (j + 1) * planDur / NLON)) planStreet(j);
-}
+// ================================================================ the plan: moments and the camera's shots
+// Moments are found in the song's loudness (from the score): DROPS (it gets much louder at once), BREAKS (much quieter),
+// and the CLIMAX (the drop with the loudest seconds after it). Each gets a shot: the camera dives in during the build
+// before a drop and is low over the city on it; on the climax it flies down the equator's street between the
+// buildings; on a break it pulls back wide; at the end it leaves the finished planet.
+enum Shot : uint8_t { S_FAR, S_ORBIT, S_WIDE, S_SWEEP, S_FLY, S_RUN };
+enum Mom : uint8_t { M_DROP, M_BREAK, M_CLIMAX };
+struct ShotK { float t0, pre, post; uint8_t type; bool easeIn; float latC, dir, alt; };
+struct Moment { float t; uint8_t kind; float power; };
+static ShotK shots[48];
+static int nShots = 0;
+static Moment moms[16];
+static int nMom = 0;
+static bool shotsDone = false;
 
-// how loud the song is around t (smoothed over a second each side), from the score
-static float energyAt(float t) {
-  if (!sc || !cumE || cumN < 2) return 0.4f;
-  float a = (t - 1) * score::FPS, b = (t + 1) * score::FPS;
-  int ia = (int)a, ib = (int)b;
+static float avgE(float a, float b) {  // the song's mean loudness from a to b (0..1)
+  if (!cumE || cumN < 2) return 0.4f;
+  int ia = (int)(a * score::FPS), ib = (int)(b * score::FPS);
   if (ia < 0) ia = 0;
   if (ib > cumN) ib = cumN;
-  if (ib <= ia) return 0.4f;
+  if (ib <= ia) return 0;
   return (cumE[ib] - cumE[ia]) * score::FPS / (ib - ia);
 }
 static float cumAt(float t) {
-  if (!sc || !cumE || cumN < 1) return t * 0.4f;
+  if (!cumE || cumN < 1) return t * 0.4f;
   float f = t * score::FPS;
   if (f <= 0) return 0;
   if (f >= cumN) return cumE[cumN] + (t - (float)cumN / score::FPS) * 0.4f;
   int i = (int)f;
   return cumE[i] + (cumE[i + 1] - cumE[i]) * (f - i);
 }
+static float snapBeat(float t) {
+  if (!sc || !sc->nBeats) return t;
+  int i = sc->beatsUpTo(t);
+  float best = t, bd = 1e9f;
+  for (int q = i - 1; q <= i; q++)
+    if (q >= 0 && q < sc->nBeats && fabsf(sc->beat[q] - t) < bd) { bd = fabsf(sc->beat[q] - t); best = sc->beat[q]; }
+  return bd < 0.6f ? best : t;
+}
+static void addShot(float t0, uint8_t type, float pre, float post, bool easeIn, float latC = 0, float dir = -1, float alt = 0) {
+  if (nShots >= 48) return;
+  if (nShots) {  // its transition must not start before the last one has finished
+    const ShotK& p = shots[nShots - 1];
+    float room = t0 - (p.t0 + p.post) - 0.2f;
+    if (room < 0.3f) { if (t0 - p.t0 < 1.0f) return; pre = 0.3f; }
+    else if (pre > room) pre = room;
+  }
+  shots[nShots++] = {t0, pre, post, type, easeIn, latC, dir, alt};
+}
+// a flight's path: dir -1 west / +1 east along latitude latC from lonA to lonB, or dir 0: north along longitude lonA,
+// from latitude latC to latC + span. How much city it passes (the plots near the path, their planned heights) and the
+// tallest building under it.
+static void flyRate(float dir, float latC, float lonA, float lonB, float span, float& score, float& top) {
+  score = 0;
+  top = 6;
+  for (int j = 0; j < NLON; j++) {
+    if (!street[j].known) continue;
+    float lj = lonOf(j);
+    bool inside;
+    if (dir == 0) inside = fabsf(wrapPi(lj - lonA)) < 0.75f * PI2 / NLON;
+    else {
+      float a = wrapPi(lj - lonA), b = wrapPi(lonB - lonA);
+      inside = b >= 0 ? (a >= -0.2f && a <= b + 0.2f) : (a <= 0.2f && a >= b - 0.2f);
+    }
+    if (!inside) continue;
+    for (int i = 0; i < NLAT; i++) {
+      const Cell& c = plots[i * NLON + j];
+      if (!c.land) continue;
+      float li = latOf(i);
+      bool near = dir == 0 ? (li >= latC - 0.1f && li <= latC + span + 0.1f) : fabsf(li - latC) < 12 * DEG;
+      if (!near) continue;
+      float h = street[j].h[i] * c.hr;
+      score += h;
+      top = fmaxf(top, h);
+    }
+  }
+}
+static void planShots() {
+  nShots = 0;
+  nMom = 0;
+  const float D = planDur;
+  addShot(0, S_FAR, 0, 0, false);
+  addShot(1.0f, S_ORBIT, 0, 5.5f, false);
+  if (!sc || !sc->done || cumN < 40 || D < 20) { shotsDone = sc && sc->done; return; }
+  // loudness: the song's mean and top, the jump at each moment (2 s after against 2 s before)
+  float mean = avgE(0, D), top = 0;
+  for (float t = 1; t < D - 1; t += 0.5f) top = fmaxf(top, avgE(t - 1, t + 1));
+  const float thr = fmaxf(0.05f, 0.30f * (top - mean));
+  struct Cand { float t, j; };
+  static Cand up[96], dn[96];
+  int nu = 0, nd = 0;
+  float prevJ = 0, prev2 = 0;
+  for (float t = 2; t < D - 2 && (nu < 96 && nd < 96); t += 0.25f) {
+    float j = avgE(t, t + 2) - avgE(t - 2, t);
+    if (prevJ > prev2 && prevJ >= j && prevJ > thr && avgE(t, t + 3) > mean * 0.95f) up[nu++] = {t - 0.25f, prevJ};
+    if (prevJ < prev2 && prevJ <= j && prevJ < -thr && avgE(t, t + 3) < mean) dn[nd++] = {t - 0.25f, -prevJ};
+    prev2 = prevJ;
+    prevJ = j;
+  }
+  auto pick = [&](Cand* c, int n, uint8_t kind, int maxN, float gap) {
+    for (int a = 1; a < n; a++) for (int b = a; b > 0 && c[b].j > c[b - 1].j; b--) { Cand x = c[b]; c[b] = c[b - 1]; c[b - 1] = x; }
+    int got = 0;
+    for (int a = 0; a < n && got < maxN && nMom < 16; a++) {
+      float t = snapBeat(c[a].t);
+      if (t < 5 || t > D - 12) continue;
+      bool near = false;
+      for (int q = 0; q < nMom; q++) if (fabsf(moms[q].t - t) < gap) near = true;
+      if (near) continue;
+      moms[nMom++] = {t, kind, c[a].j};
+      got++;
+    }
+  };
+  pick(up, nu, M_DROP, 6, 15);
+  pick(dn, nd, M_BREAK, 4, 12);
+  for (int a = 1; a < nMom; a++) for (int b = a; b > 0 && moms[b].t < moms[b - 1].t; b--) { Moment x = moms[b]; moms[b] = moms[b - 1]; moms[b - 1] = x; }
+  int climax = -1;
+  float best = -1;
+  for (int q = 0; q < nMom; q++)
+    if (moms[q].kind == M_DROP) { float v = avgE(moms[q].t, moms[q].t + 8); if (v > best) { best = v; climax = q; } }
+  if (climax >= 0) moms[climax].kind = M_CLIMAX;
+  // the shots, in time
+  int flyVariant = 0;  // (the last flight's kind, + 3 once there was one)
+  float lastEnd = 6.5f;
+  for (int q = 0; q < nMom; q++) {
+    const Moment& m = moms[q];
+    float next = q + 1 < nMom ? moms[q + 1].t : D - 9;
+    if (lastEnd < m.t - 34) {  // a long stretch with nothing: a sweep over the city, for a change
+      float ts = snapBeat((lastEnd + m.t) * 0.5f - 5);
+      addShot(ts, S_SWEEP, 3, 3, false);
+      addShot(ts + 10, S_ORBIT, 0, 3.5f, false);
+    }
+    if (m.kind == M_BREAK) {
+      addShot(m.t, S_WIDE, 0.5f, 4, false);
+      float e = fminf(next - 1, m.t + 12);
+      addShot(e, S_ORBIT, 0, 3, false);
+      lastEnd = e;
+      continue;
+    }
+    // a drop: the dive takes the build before it (up to 6 s), it arrives on the drop
+    float len = 6;
+    while (len < 14 && m.t + len < next - 2 && avgE(m.t + len, m.t + len + 1) > mean * 0.95f) len += 1;
+    if (m.t + len > D - 10) len = fmaxf(3, D - 10 - m.t);
+    float pre = 6;
+    if (m.kind == M_CLIMAX) {
+      addShot(m.t, S_RUN, pre, 0.25f, true);
+    } else {
+      // the flight over the most city: along a latitude (west over what is built, east over the plan), or north
+      // over the streets being built; not the same kind twice in a row
+      float l0 = PI2 * m.t / D, bestS = -1, bestLat = 20 * DEG, bestDir = -1, bestTop = 20;
+      for (int dk = 0; dk < 3; dk++) {
+        float dir = dk == 0 ? -1.0f : dk == 1 ? 1.0f : 0.0f;
+        if (flyVariant >= 3 && dk == flyVariant % 3) continue;
+        for (int lk = 0; lk < (dir == 0 ? 1 : 9); lk++) {
+          float latC = dir == 0 ? -0.65f : (-40 + 10 * lk) * DEG;
+          float lonA, lonB, span = 0;
+          if (dir == 0) { lonA = lonOf((int)(m.t / D * NLON)) - 0.5f * PI2 / NLON; lonB = lonA; span = 0.11f * len; }
+          else { lonA = l0 + (dir < 0 ? 0.08f : -0.12f); lonB = lonA + dir * 0.085f * len; }
+          if (fabsf(latC) < 6 * DEG) continue;  // (the equator's street is for the climax)
+          float scr, top;
+          flyRate(dir, latC, lonA, lonB, span, scr, top);
+          if (dir == 0) scr *= 1.4f;  // (flying over the building going on: worth more)
+          if (dir > 0) scr *= 0.6f;   // (the plan is only outlines)
+          if (scr > bestS) { bestS = scr; bestLat = latC; bestDir = dir; bestTop = top; }
+        }
+      }
+      flyVariant = bestDir < 0 ? 0 : bestDir > 0 ? 1 : 2;
+      flyVariant += 3;
+      addShot(m.t, S_FLY, pre, 0.25f, true, bestLat, bestDir, bestTop + 7);
+    }
+    addShot(m.t + len, S_ORBIT, 0, 3.5f, false);
+    lastEnd = m.t + len;
+  }
+  if (lastEnd < D - 9 - 34) {
+    float ts = snapBeat((lastEnd + D - 9) * 0.5f - 5);
+    addShot(ts, S_SWEEP, 3, 3, false);
+    addShot(ts + 10, S_ORBIT, 0, 3.5f, false);
+  }
+  addShot(fmaxf(D - 9, lastEnd + 1.5f), S_FAR, 0, 8, false);
+  shotsDone = true;
+}
 
-// ================================================================ drawing helpers
+static float lamNow(float T) { return PI2 * T / (planDur > 0 ? planDur : 240); }
+static Cam shotCam(const ShotK& s, float T) {
+  const float ln = lamNow(T);
+  Cam c = {0.30f + 0.06f * sinf(T * 0.09f), ln - 40 * DEG, 270, 0, -PI / 2, 0};
+  switch (s.type) {
+    case S_ORBIT: break;
+    case S_FAR: c.lat = 0.42f; c.alt = 620; break;
+    case S_WIDE: c.lat = 0.52f + 0.06f * sinf(T * 0.07f); c.lon += 0.03f * (T - s.t0); c.alt = 390; break;
+    case S_SWEEP: c.lat = 0.30f; c.lon = ln - 25 * DEG - 0.035f * (T - s.t0); c.alt = 70; c.head = -PI / 2; c.tilt = -1.2f; break;
+    case S_FLY: {
+      float u = T - s.t0, l0 = lamNow(s.t0);
+      if (s.dir == 0) {  // north, between the street being built and the one before it
+        int nowJ = (int)(s.t0 / (planDur > 0 ? planDur : 240) * NLON);
+        c.lon = lonOf(nowJ) - 0.5f * PI2 / NLON + 0.02f * sinf(0.6f * u);
+        c.lat = s.latC + 0.11f * u;
+        c.head = 0.02f * 0.6f * cosf(0.6f * u) * 8;
+        c.roll = -c.head * 0.8f;
+        c.alt = s.alt + 2 * sinf(0.8f * u);
+        c.tilt = -(acosf(R / (R + c.alt)) + 0.06f);  // (the planet is small: its horizon is far down; look at it)
+        break;
+      }
+      c.lon = l0 + (s.dir < 0 ? 0.08f : -0.12f) + s.dir * 0.085f * u;
+      c.lat = s.latC + 0.09f * sinf(0.55f * u);
+      float dlat = 0.09f * 0.55f * cosf(0.55f * u), dlon = 0.085f * cosf(c.lat);
+      float phi = atan2f(dlat, dlon);
+      c.head = s.dir < 0 ? -PI / 2 + phi : PI / 2 - phi;
+      c.roll = -0.9f * phi * (s.dir < 0 ? 1 : -1);
+      c.alt = s.alt + 2 * sinf(0.8f * u);
+      c.tilt = -(acosf(R / (R + c.alt)) + 0.06f);
+      break;
+    }
+    case S_RUN: {
+      float u = T - s.t0, l0 = lamNow(s.t0);
+      c.lat = 0;
+      c.lon = l0 + 0.10f - 0.10f * u;
+      c.alt = 3.4f;
+      c.head = -PI / 2;
+      c.tilt = -(acosf(R / (R + c.alt)) - 0.04f);
+      c.roll = 0;
+      break;
+    }
+  }
+  return c;
+}
+static Cam mixCam(const Cam& a, const Cam& b, float w, float wp) {  // wp: for where it is (w: how high, how it looks)
+  Cam c;
+  c.lat = a.lat + (b.lat - a.lat) * wp;
+  c.lon = a.lon + wrapPi(b.lon - a.lon) * wp;
+  c.alt = expf(logf(fmaxf(a.alt, 0.5f)) + (logf(fmaxf(b.alt, 0.5f)) - logf(fmaxf(a.alt, 0.5f))) * w);
+  c.head = a.head + wrapPi(b.head - a.head) * wp;
+  c.tilt = a.tilt + (b.tilt - a.tilt) * w;
+  c.roll = a.roll + (b.roll - a.roll) * w;
+  return c;
+}
+static float diveAmt = 0;  // how far into a dive (0..1), for the shake
+static Cam camAt(float T) {
+  diveAmt = 0;
+  if (nShots == 0) { ShotK o = {0, 0, 0, S_ORBIT, false, 0, 0, 0}; return shotCam(o, T); }
+  int k = 0;
+  while (k + 1 < nShots && T >= shots[k + 1].t0 - shots[k + 1].pre) k++;
+  const ShotK& s = shots[k];
+  Cam c = shotCam(s, T);
+  if (k > 0 && T < s.t0 + s.post) {
+    float span = s.pre + s.post;
+    float w0 = span > 0 ? (T - (s.t0 - s.pre)) / span : 1;
+    float w = s.easeIn ? easeIn3(w0) : easeInOut(w0);
+    float wp = s.easeIn ? easeInOut(w0 * 1.5f) : w;  // a dive: over the place first, then down
+    if (s.easeIn) diveAmt = clamp01((T - (s.t0 - s.pre)) / fmaxf(0.01f, s.pre));
+    c = mixCam(shotCam(shots[k - 1], T), c, w, wp);
+  }
+  return c;
+}
+
+static void planUpdate(const WorldInfo& w) {
+  if (!sc) {
+    if (scGen != 0xFFFFFFFEu) {
+      scGen = 0xFFFFFFFEu;
+      for (int j = 0; j < NLON; j++) street[j].known = false;
+      cumN = 0;
+      liveStreet = -1;
+      nShots = 0;
+      nMom = 0;
+      shotsDone = false;
+    }
+    planDur = songLen(w);
+    if (nShots == 0) planShots();
+    return;
+  }
+  bool fresh = sc->gen != scGen;
+  float dur = songLen(w);
+  if (fresh || fabsf(dur - planDur) > 0.5f) {
+    scGen = sc->gen;
+    planDur = dur;
+    for (int j = 0; j < NLON; j++) street[j].known = false;
+    planScanned = -1;
+    cumN = 0;
+    liveStreet = -1;
+    nShots = 0;
+    shotsDone = false;
+  }
+  if (!cumE) cumE = (float*)big(sizeof(float) * (score::MAX_FRAMES + 1));
+  if (cumE) {
+    const int nf = sc->nFrames;
+    if (cumN == 0) cumE[0] = 0;
+    // the song's drive: its loudness and its bass (a drop is mostly the kick and the bass coming in)
+    for (; cumN < nf; cumN++)
+      cumE[cumN + 1] = cumE[cumN] + (0.4f * sc->frame[cumN].level + 0.6f * sc->frame[cumN].bass) / 255.0f / score::FPS;
+  }
+  if (sc->scanned != planScanned) {
+    planScanned = sc->scanned;
+    for (int j = 0; j < NLON; j++)
+      if (!street[j].known && (sc->done || sc->scanned >= (j + 1) * planDur / NLON)) planStreet(j);
+  }
+  if (!shotsDone || nShots == 0) planShots();
+}
+
+// ================================================================ the live spectrum, filtered (the textures)
+// smooth: fast up, slow down; peak: holds a moment, then falls; hist: a spectrogram, 64 columns of 16 bands
+static float smooth[48], peak[48], peakHold[48];
+static const int HISTN = 64;
+static uint8_t hist[HISTN][16];
+static int histHead = 0;
+static float histT = 0;
+static void liveUpdate(const AudioFrame& a, bool on, float dt) {
+  for (int b = 0; b < 48; b++) {
+    float v = on ? a.band[b] : 0;
+    smooth[b] += (v - smooth[b]) * (v > smooth[b] ? fminf(1, dt * 30) : fminf(1, dt * 5));
+    if (smooth[b] >= peak[b]) { peak[b] = smooth[b]; peakHold[b] = 0.35f; }
+    else if ((peakHold[b] -= dt) < 0) peak[b] = fmaxf(0, peak[b] - dt * 0.7f);
+  }
+  histT += dt;
+  if (histT >= 0.1f) {
+    histT = 0;
+    histHead = (histHead + 1) % HISTN;
+    for (int g = 0; g < 16; g++) hist[histHead][g] = (uint8_t)(255 * clamp01(fmaxf(smooth[3 * g], smooth[3 * g + 1])));
+  }
+}
+
+// ================================================================ drawing
+// the dither patterns: for each row of the 8x8 Bayer matrix and each of 65 levels, the 8 pixels as one byte
+static uint8_t patT[8][65];
+static bool patReady = false;
+static void makePat() {
+  for (int r = 0; r < 8; r++)
+    for (int L = 0; L <= 64; L++) {
+      uint8_t p = 0;
+      for (int i = 0; i < 8; i++) if (bayer(i, r) < L) p |= 0x80 >> i;
+      patT[r][L] = p;
+    }
+  patReady = true;
+}
+static inline void span(int y, int xa, int xb, uint8_t pat) {  // pixels xa..xb of row y, in a pattern
+  uint8_t* row = fb + y * STRIDE;
+  int b0 = xa >> 3, b1 = xb >> 3;
+  uint8_t m0 = 0xFF >> (xa & 7), m1 = (uint8_t)(0xFF << (7 - (xb & 7)));
+  if (b0 == b1) { uint8_t m = m0 & m1; row[b0] = (row[b0] & ~m) | (pat & m); return; }
+  row[b0] = (row[b0] & ~m0) | (pat & m0);
+  for (int k = b0 + 1; k < b1; k++) row[k] = pat;
+  row[b1] = (row[b1] & ~m1) | (pat & m1);
+}
 static void tri(float ax, float ay, float bx, float by, float cx, float cy, float v) {
   float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
   if (fabsf(area) < 0.2f) return;
   if (area < 0) { float t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; }
-  int x0 = (int)floorf(fminf(ax, fminf(bx, cx))), x1 = (int)ceilf(fmaxf(ax, fmaxf(bx, cx)));
   int y0 = (int)floorf(fminf(ay, fminf(by, cy))), y1 = (int)ceilf(fmaxf(ay, fmaxf(by, cy)));
-  if (x0 < 0) x0 = 0;
   if (y0 < 0) y0 = 0;
-  if (x1 > W - 1) x1 = W - 1;
   if (y1 > H - 1) y1 = H - 1;
-  if (x0 > x1 || y0 > y1) return;
-  // edge functions, stepped along each row
-  const float A0 = -(by - ay), B0 = bx - ax, A1 = -(cy - by), B1 = cx - bx, A2 = -(ay - cy), B2 = ax - cx;
-  const bool black = v <= 0, white = v >= 1;
+  if (y0 > y1) return;
+  if (!patReady) makePat();
+  int L = (int)(v * 64 + 0.5f);
+  if (L < 0) L = 0;
+  if (L > 64) L = 64;
+  // the three edges (inside: A*(x - x0) + B*(y - y0) >= 0); for each row, where each lets the pixels start or stop
+  const float ex[3] = {ax, bx, cx}, ey[3] = {ay, by, cy};
+  float A[3], B[3];
+  for (int k = 0; k < 3; k++) {
+    int n = (k + 1) % 3;
+    A[k] = -(ey[n] - ey[k]);
+    B[k] = ex[n] - ex[k];
+  }
   for (int y = y0; y <= y1; y++) {
-    float py = y + 0.5f, pxs = x0 + 0.5f;
-    float e0 = A0 * (pxs - ax) + B0 * (py - ay), e1 = A1 * (pxs - bx) + B1 * (py - by), e2 = A2 * (pxs - cx) + B2 * (py - cy);
-    for (int x = x0; x <= x1; x++, e0 += A0, e1 += A1, e2 += A2) {
-      if (e0 < 0 || e1 < 0 || e2 < 0) continue;
-      px(x, y, black ? false : white ? true : dith(x, y, v));
+    float py = y + 0.5f, lo = 0, hi = W - 1;
+    bool none = false;
+    for (int k = 0; k < 3 && !none; k++) {
+      float c = B[k] * (py - ey[k]);
+      if (A[k] > 1e-6f) { float x = ex[k] - c / A[k] - 0.5f; if (x > lo) lo = x; }       // x + 0.5 >= ex - c / A
+      else if (A[k] < -1e-6f) { float x = ex[k] - c / A[k] - 0.5f; if (x < hi) hi = x; }
+      else if (c < 0) none = true;
+    }
+    if (none) continue;
+    int xa = (int)ceilf(lo), xb = (int)floorf(hi);
+    if (xa < 0) xa = 0;
+    if (xb > W - 1) xb = W - 1;
+    if (xa > xb) continue;
+    span(y, xa, xb, patT[y & 7][L]);
+  }
+}
+// a polygon in view space, cut at the near plane, filled
+static void fillPoly(const float (*v)[3], int n, float val) {
+  float c[12][3];
+  int m = 0;
+  for (int i = 0; i < n && m < 11; i++) {
+    const float* a = v[i];
+    const float* b = v[(i + 1) % n];
+    bool ina = a[2] >= NEAR, inb = b[2] >= NEAR;
+    if (ina) { memcpy(c[m++], a, sizeof c[0]); }
+    if (ina != inb) {
+      float t = (NEAR - a[2]) / (b[2] - a[2]);
+      for (int q = 0; q < 3; q++) c[m][q] = a[q] + (b[q] - a[q]) * t;
+      m++;
     }
   }
+  if (m < 3) return;
+  float sx[12], sy[12];
+  for (int i = 0; i < m; i++) { float s = F / c[i][2]; sx[i] = CX + c[i][0] * s; sy[i] = CY - c[i][1] * s; }
+  for (int i = 1; i + 1 < m; i++) tri(sx[0], sy[0], sx[i], sy[i], sx[i + 1], sy[i + 1], val);
+}
+static bool clipSeg(float* a, float* b) {  // a segment in view space, cut at the near plane
+  bool ina = a[2] >= NEAR, inb = b[2] >= NEAR;
+  if (!ina && !inb) return false;
+  if (ina && inb) return true;
+  float t = (NEAR - a[2]) / (b[2] - a[2]);
+  float* o = ina ? b : a;
+  for (int q = 0; q < 3; q++) o[q] = a[q] + (b[q] - a[q]) * t;
+  return true;
 }
 static void disc(float cx, float cy, float r, float v) {
   for (int y = (int)(cy - r - 1); y <= (int)(cy + r + 1); y++)
@@ -385,246 +698,302 @@ static void disc(float cx, float cy, float r, float v) {
       if (dx * dx + dy * dy <= r * r) dpx(x, y, v);
     }
 }
-static void dotted(float x0, float y0, float x1, float y1, int every, int ph = 0) {
+static void lineS(float x0, float y0, float x1, float y1, int mode, int every = 1, int ph = 0) {
+  // mode 0: light, 1: outlined (light with a dark edge), 2: inverted
   float dx = x1 - x0, dy = y1 - y0, len = fmaxf(fabsf(dx), fabsf(dy));
+  if (len > 1200) return;
   int n = (int)len;
-  for (int k = 0; k <= n; k++) {
-    if ((k + ph) % every) continue;
-    float a = n ? (float)k / n : 0;
-    int x = (int)(x0 + dx * a), y = (int)(y0 + dy * a);
-    if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) px(x, y, true);
-  }
-}
-static void xline(float x0, float y0, float x1, float y1) {  // a line that shows on light and on dark
-  float dx = x1 - x0, dy = y1 - y0, len = fmaxf(fabsf(dx), fabsf(dy));
-  int n = (int)len;
-  int lx = -9999, ly = -9999;
-  for (int k = 0; k <= n; k++) {
-    float a = n ? (float)k / n : 0;
-    int x = (int)(x0 + dx * a), y = (int)(y0 + dy * a);
-    if (x == lx && y == ly) continue;
-    lx = x;
-    ly = y;
-    xpx(x, y);
-  }
-}
-static void oline(float x0, float y0, float x1, float y1) {  // white with a dark edge: shows on anything
-  float dx = x1 - x0, dy = y1 - y0, len = fmaxf(fabsf(dx), fabsf(dy));
-  int n = (int)len;
-  for (int pass = 0; pass < 2; pass++)
+  for (int pass = mode == 1 ? 0 : 1; pass < 2; pass++)
     for (int k = 0; k <= n; k++) {
+      if (every > 1 && (k + ph) % every) continue;
       float a = n ? (float)k / n : 0;
       int x = (int)(x0 + dx * a), y = (int)(y0 + dy * a);
       if (pass == 0) {
         for (int q = 0; q < 4; q++) {
           int xx = x + (q == 0) - (q == 1), yy = y + (q == 2) - (q == 3);
-          if ((unsigned)xx < (unsigned)W && (unsigned)yy < (unsigned)H) px(xx, yy, false);
+          if ((unsigned)xx < (unsigned)W && (unsigned)yy < (unsigned)H) pset(xx, yy, false);
         }
-      } else if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) px(x, y, true);
+      } else if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) {
+        if (mode == 2) pset(x, y, !get(x, y));
+        else pset(x, y, true);
+      }
     }
 }
-static void textC(int cx, int y, const char* s, bool lit) { textSmall(cx - (int)strlen(s) * 4, y, s, lit); }
-// ================================================================ the planet
-static void drawPlanet() {
-  // the planet's frame from view: M's transpose
-  const float* r0 = M[0];
-  const float* r1 = M[1];
-  const float* r2 = M[2];
-  const int x0 = (int)CX - sphR, y0 = (int)CY - sphR;
-  for (int yy = 0; yy < sphW; yy++) {
-    int y = y0 + yy;
-    if (y < 0 || y >= H) continue;
-    const Px4* row = sph + yy * sphW;
-    for (int xx = 0; xx < sphW; xx++) {
-      const Px4& p = row[xx];
-      int x = x0 + xx;
-      if (p.z == 127) {
-        if (p.glow) {  // the atmosphere, brighter on the sunny side
-          float s = (p.x * sunV[0] + p.y * sunV[1]) / 127.0f;
-          float v = p.glow / 255.0f * (0.12f + 0.5f * clamp01(s + 0.3f));
-          if (v > 0.02f) px(x, y, dith(x, y, v));
-        }
-        continue;
-      }
-      float nx = p.x / 127.0f, ny = p.y / 127.0f, nz = p.z / 127.0f;
-      float lit = nx * sunV[0] + ny * sunV[1] + nz * sunV[2];
-      float qx = r0[0] * nx + r1[0] * ny + r2[0] * nz;  // into the planet's frame
-      float qy = r0[1] * nx + r1[1] * ny + r2[1] * nz;
-      float qz = r0[2] * nx + r1[2] * ny + r2[2] * nz;
-      int l = cube[cubeIdx(qx, qy, qz)];
+static void line3(const float* pa, const float* pb, int mode, int every = 1, int ph = 0) {  // planet-frame points
+  float a[3], b[3], ax, ay, bx, by;
+  vpt(pa, a);
+  vpt(pb, b);
+  if (!clipSeg(a, b)) return;
+  if (!proj(a, ax, ay) || !proj(b, bx, by)) return;
+  lineS(ax, ay, bx, by, mode, every, ph);
+}
+
+// ================================================================ the planet (a ray for each pixel)
+static void drawPlanet(float T) {
+  const bool half = camAlt < 150;
+  const int st = half ? 2 : 1;
+  const float c = dot3(E, E) - R * R, E2 = dot3(E, E);
+  const float* r = M[0];
+  const float* up = M[1];
+  const float* f = M[2];
+  const float ln = lamNow(T);
+  for (int y = 0; y < H; y += st) {
+    float Y = y + 0.5f * st - CY, X = 0.5f * st - CX;
+    float d[3] = {f[0] * F + r[0] * X - up[0] * Y, f[1] * F + r[1] * X - up[1] * Y, f[2] * F + r[2] * X - up[2] * Y};
+    const float sx = r[0] * st, sy = r[1] * st, sz = r[2] * st;
+    for (int x = 0; x < W; x += st, d[0] += sx, d[1] += sy, d[2] += sz) {
+      float b = E[0] * d[0] + E[1] * d[1] + E[2] * d[2];
+      if (b >= 0) continue;
+      float a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+      float disc = b * b - a * c;
       float v;
-      if (lit > 0) {
-        if (l > 128) v = (l < 134 ? 0.55f : 0.24f) + 0.22f * lit;  // land (the coast lighter)
-        else v = 0.03f + 0.07f * lit;                               // sea
+      if (disc < 0) {  // past the planet: the atmosphere's glow near its edge
+        float dmin2 = E2 - b * b / a;
+        float dm = sqrtf(dmin2) - R;
+        if (dm > 7) continue;
+        float tq = -b / a, q[3] = {E[0] + tq * d[0], E[1] + tq * d[1], E[2] + tq * d[2]};
+        float s = dot3(q, sunP) / sqrtf(dmin2);
+        v = (1 - dm / 7) * (0.12f + 0.5f * clamp01(s + 0.3f));
+        if (v < 0.03f) continue;
       } else {
-        v = l > 128 ? 0.03f : 0.0f;
+        float t = (-b - sqrtf(disc)) / a;
+        float n[3] = {(E[0] + t * d[0]) * (1 / R), (E[1] + t * d[1]) * (1 / R), (E[2] + t * d[2]) * (1 / R)};
+        float lit = dot3(n, sunP);
+        int l = cube[cubeIdx(n[0], n[1], n[2])];
+        if (lit > 0) {
+          if (l > 128) v = (l < 134 ? 0.55f : 0.24f) + 0.22f * lit;
+          else {
+            // the sea: a live texture, the spectrogram of the last seconds running west from the street being built
+            float lon = atan2f(n[2], n[0]);
+            float back = wrapPi(ln - lon);
+            float s = 0;
+            if (back > 0 && back < PI / 2) {
+              int col = (int)(back / (PI / 2) * HISTN);
+              int g = (int)(fabsf(n[1]) * 1.15f * 16);
+              if (g > 15) g = 15;
+              s = hist[(histHead - col + HISTN * 2) % HISTN][g] / 255.0f * (1 - back / (PI / 2));
+            }
+            v = 0.05f + 0.12f * lit + 0.5f * lit * s;
+          }
+        } else {
+          v = l > 128 ? 0.03f : 0.0f;
+        }
       }
-      float rim = -nz;  // a little darker at the edge
-      if (rim < 0.35f) v *= 0.55f + 1.3f * rim;
-      px(x, y, dith(x, y, v));
+      if (half) {
+        for (int yy = y; yy < y + 2 && yy < H; yy++)
+          for (int xx = x; xx < x + 2 && xx < W; xx++) pset(xx, yy, dith(xx, yy, v));
+      } else {
+        pset(x, y, dith(x, y, v));
+      }
     }
   }
 }
 
 // ================================================================ buildings and machines
-struct Item { float z; int16_t i, j; uint8_t kind; };  // kind 0 building, 1 blueprint, 2 machine, 3 plot
+struct Item { float d; int16_t i, j; uint8_t kind; };  // kind 0 building, 1 blueprint, 2 machine, 3 plot
 static Item items[NLAT * NLON + NLON];
+static float dropGlow = 0;
 
-static inline void cellView(const Cell& c, float h, float vb[8][3], float sp[8][2], bool& ok) {
-  ok = true;
+static void cellCorners(const Cell& c, float h, float v[8][3]) {
   for (int k = 0; k < 4; k++) {
     float top[3] = {c.b[k][0] + c.n[0] * h, c.b[k][1] + c.n[1] * h, c.b[k][2] + c.n[2] * h};
-    viewOf(M, c.b[k], vb[k]);
-    viewOf(M, top, vb[k + 4]);
-    if (!proj(vb[k], sp[k][0], sp[k][1]) || !proj(vb[k + 4], sp[k + 4][0], sp[k + 4][1])) ok = false;
+    vpt(c.b[k], v[k]);
+    vpt(top, v[k + 4]);
   }
 }
-static inline bool facing(const float* nPlanet, const float* atView) {
+static inline bool faceSeen(const float* nP, const float* ctrV) {
   float nv[3];
-  mul(M, nPlanet, nv);
-  return nv[0] * atView[0] + nv[1] * atView[1] + nv[2] * atView[2] < 0;
+  vdir(nP, nv);
+  return dot3(nv, ctrV) < 0;
+}
+static void quadV(const float* a, const float* b, const float* c, const float* d, float val) {
+  float q[4][3];
+  memcpy(q[0], a, 12); memcpy(q[1], b, 12); memcpy(q[2], c, 12); memcpy(q[3], d, 12);
+  fillPoly(q, 4, val);
+}
+static void quadP(const float (*p)[3], float val) {  // four planet-frame points
+  float v[4][3];
+  for (int k = 0; k < 4; k++) vpt(p[k], v[k]);
+  fillPoly(v, 4, val);
 }
 
-static void drawBuilding(int i, int j, float h, float liveBand, float t) {
+static void drawBuilding(int i, int j, float h, float liveBand, float t, float beatK) {
   const Cell& c = plots[i * NLON + j];
-  float vb[8][3], sp[8][2];
-  bool ok;
-  cellView(c, h, vb, sp, ok);
-  if (!ok) return;
-  float nvn[3];
-  mul(M, c.n, nvn);
-  const float day = nvn[0] * sunV[0] + nvn[1] * sunV[1] + nvn[2] * sunV[2];
-  // walls: (bottom corner a, bottom corner b, outward normal)
+  float v[8][3];
+  cellCorners(c, h, v);
+  bool any = false;
+  for (int k = 0; k < 8; k++) if (v[k][2] >= NEAR) any = true;
+  if (!any) return;
+  const float day = dot3(c.n, sunP);
   static const int WB[4][2] = {{1, 3}, {2, 0}, {3, 2}, {0, 1}};
-  const float* WN[4] = {c.e, nullptr, c.u, nullptr};
   for (int f = 0; f < 4; f++) {
     float nf[3];
-    if (WN[f]) memcpy(nf, WN[f], sizeof nf);
-    else { const float* o = f == 1 ? c.e : c.u; nf[0] = -o[0]; nf[1] = -o[1]; nf[2] = -o[2]; }
+    const float* base = (f == 0 || f == 1) ? c.e : c.u;
+    float sg = (f == 0 || f == 2) ? 1.0f : -1.0f;
+    for (int q = 0; q < 3; q++) nf[q] = base[q] * sg;
     int a = WB[f][0], b = WB[f][1];
     float ctr[3];
-    for (int q = 0; q < 3; q++) ctr[q] = (vb[a][q] + vb[b][q] + vb[a + 4][q] + vb[b + 4][q]) * 0.25f;
-    if (!facing(nf, ctr)) continue;
-    float nv[3];
-    mul(M, nf, nv);
-    float lit = nv[0] * sunV[0] + nv[1] * sunV[1] + nv[2] * sunV[2];
-    float v = day > 0.04f ? (lit > 0.12f ? 0.35f + 0.45f * lit : 0.0f) : 0.0f;
-    tri(sp[a][0], sp[a][1], sp[b][0], sp[b][1], sp[b + 4][0], sp[b + 4][1], v);
-    tri(sp[a][0], sp[a][1], sp[b + 4][0], sp[b + 4][1], sp[a + 4][0], sp[a + 4][1], v);
-    // windows: lit at night as loud as their band is now; dark on the sunny side
+    for (int q = 0; q < 3; q++) ctr[q] = (v[a][q] + v[b][q] + v[a + 4][q] + v[b + 4][q]) * 0.25f;
+    if (!faceSeen(nf, ctr)) continue;
+    float lit = dot3(nf, sunP);
+    float val = day > 0.04f ? (lit > 0.12f ? 0.35f + 0.45f * lit : 0.0f) : 0.0f;
+    float sa0, sa1, sb0, sb1, wallPx = 0;  // how big the wall is on the screen
+    if (proj(v[a], sa0, sa1) && proj(v[a + 4], sb0, sb1)) wallPx = fabsf(sb1 - sa1) + fabsf(sb0 - sa0);
+    else if (v[a + 4][2] >= NEAR || v[b + 4][2] >= NEAR) wallPx = 400;
+    const bool board = c.board && h > 13 && wallPx > 22;
+    quadV(v[a], v[b], v[b + 4], v[a + 4], board ? 0.0f : val);
+    if (board) {
+      // an LED wall: the spectrum, live, its peaks held (bass on the left)
+      const int NB = 10;
+      for (int k = 0; k < NB; k++) {
+        float s0 = (k + 0.15f) / NB, s1 = (k + 0.85f) / NB;
+        int band = (int)((k + 0.5f) * 48 / NB);
+        float lv = clamp01(smooth[band] * 1.1f), pk = clamp01(peak[band] * 1.1f);
+        float z1 = 0.10f + 0.82f * lv, zp = 0.10f + 0.82f * pk;
+        float wa[3], wb[3], p[4][3];
+        for (int q = 0; q < 3; q++) {
+          wa[q] = c.b[a][q] + (c.b[b][q] - c.b[a][q]) * s0 + nf[q] * 0.08f;
+          wb[q] = c.b[a][q] + (c.b[b][q] - c.b[a][q]) * s1 + nf[q] * 0.08f;
+        }
+        if (lv > 0.02f) {
+          for (int q = 0; q < 3; q++) {
+            p[0][q] = wa[q] + c.n[q] * h * 0.10f; p[1][q] = wb[q] + c.n[q] * h * 0.10f;
+            p[2][q] = wb[q] + c.n[q] * h * z1; p[3][q] = wa[q] + c.n[q] * h * z1;
+          }
+          quadP(p, 1.0f);
+        }
+        for (int q = 0; q < 3; q++) {
+          p[0][q] = wa[q] + c.n[q] * h * zp; p[1][q] = wb[q] + c.n[q] * h * zp;
+          p[2][q] = wb[q] + c.n[q] * h * (zp + 0.03f); p[3][q] = wa[q] + c.n[q] * h * (zp + 0.03f);
+        }
+        quadP(p, 1.0f);
+      }
+      continue;
+    }
+    // windows: lit at night as loud as their band is now (all of them just after a drop); dark by day
     int floors = (int)(h / 3.4f);
-    if (floors > 6) floors = 6;
-    float wpx = fabsf(sp[a][0] - sp[b][0]) + fabsf(sp[a][1] - sp[b][1]);
-    int cols = wpx > 9 ? 2 : 1;
+    if (floors > 7) floors = 7;
+    int cols = wallPx > 60 ? 3 : 2;
+    const bool night = day <= 0.04f;
     for (int fl = 0; fl < floors; fl++)
       for (int cc = 0; cc < cols; cc++) {
-        float s = cols == 1 ? 0.5f : (cc ? 0.7f : 0.3f), up = (fl + 0.55f) / (floors + 0.3f);
-        float bx = sp[a][0] + (sp[b][0] - sp[a][0]) * s, by = sp[a][1] + (sp[b][1] - sp[a][1]) * s;
-        float tx = sp[a + 4][0] + (sp[b + 4][0] - sp[a + 4][0]) * s, ty = sp[a + 4][1] + (sp[b + 4][1] - sp[a + 4][1]) * s;
-        int x = (int)(bx + (tx - bx) * up), y = (int)(by + (ty - by) * up);
-        if ((unsigned)x >= (unsigned)W || (unsigned)y >= (unsigned)H) continue;
-        if (day > 0.04f) { if (lit > 0.12f) px(x, y, false); continue; }
-        float r = rnd01(i * 97 + j * 13 + f * 5 + cc, fl * 31 + (int)(t * 0.25f + rnd01(i, j) * 9));
-        if (r < 0.06f + 0.6f * liveBand * liveBand) px(x, y, true);
+        if (night) {
+          float r = rnd01(i * 97 + j * 13 + f * 5 + cc, fl * 31 + (int)(t * 0.25f + rnd01(i, j) * 9));
+          if (!(r < 0.06f + 0.6f * liveBand * liveBand + dropGlow)) continue;
+        } else if (lit <= 0.12f) continue;
+        float s = (cc + 0.5f) / cols, z = (fl + 0.55f) / (floors + 0.3f) * h;
+        if (wallPx > 45) {  // near: real windows
+          float ws = 0.28f / cols, wz = 0.9f, p[4][3];
+          for (int q = 0; q < 3; q++) {
+            float b0 = c.b[a][q] + (c.b[b][q] - c.b[a][q]) * (s - ws) + nf[q] * 0.06f;
+            float b1 = c.b[a][q] + (c.b[b][q] - c.b[a][q]) * (s + ws) + nf[q] * 0.06f;
+            p[0][q] = b0 + c.n[q] * (z - wz); p[1][q] = b1 + c.n[q] * (z - wz);
+            p[2][q] = b1 + c.n[q] * (z + wz); p[3][q] = b0 + c.n[q] * (z + wz);
+          }
+          quadP(p, night ? 1.0f : 0.0f);
+        } else {
+          float p[3], pv[3], sx, sy;
+          for (int q = 0; q < 3; q++) p[q] = c.b[a][q] + (c.b[b][q] - c.b[a][q]) * s + c.n[q] * z + nf[q] * 0.05f;
+          vpt(p, pv);
+          if (proj(pv, sx, sy) && (unsigned)sx < (unsigned)W && (unsigned)sy < (unsigned)H) pset((int)sx, (int)sy, night);
+        }
       }
   }
   // the roof
   float ctr[3];
-  for (int q = 0; q < 3; q++) ctr[q] = (vb[4][q] + vb[5][q] + vb[6][q] + vb[7][q]) * 0.25f;
-  if (facing(c.n, ctr)) {
-    float v = day > 0.04f ? 0.7f + 0.5f * clamp01(day) : 0.0f;
-    tri(sp[4][0], sp[4][1], sp[5][0], sp[5][1], sp[7][0], sp[7][1], v);
-    tri(sp[4][0], sp[4][1], sp[7][0], sp[7][1], sp[6][0], sp[6][1], v);
+  for (int q = 0; q < 3; q++) ctr[q] = (v[4][q] + v[5][q] + v[6][q] + v[7][q]) * 0.25f;
+  if (faceSeen(c.n, ctr)) {
+    float val = day > 0.04f ? 0.7f + 0.5f * clamp01(day) : 0.0f;
+    quadV(v[4], v[5], v[7], v[6], val);
     if (day > 0.04f) {
-      line((int)sp[4][0], (int)sp[4][1], (int)sp[5][0], (int)sp[5][1], false);
-      line((int)sp[5][0], (int)sp[5][1], (int)sp[7][0], (int)sp[7][1], false);
-      line((int)sp[7][0], (int)sp[7][1], (int)sp[6][0], (int)sp[6][1], false);
-      line((int)sp[6][0], (int)sp[6][1], (int)sp[4][0], (int)sp[4][1], false);
+      static const int RG[5] = {4, 5, 7, 6, 4};
+      for (int k = 0; k < 4; k++) {
+        float a2[3], b2[3], ax, ay, bx, by;
+        memcpy(a2, v[RG[k]], 12);
+        memcpy(b2, v[RG[k + 1]], 12);
+        if (clipSeg(a2, b2) && proj(a2, ax, ay) && proj(b2, bx, by) && fabsf(ax - bx) + fabsf(ay - by) < 1000)
+          line((int)ax, (int)ay, (int)bx, (int)by, false);
+      }
     }
+  }
+  // a tall one has a light on its roof that flashes on the beat
+  if (h > 19 && beatK > 0.05f) {
+    float p[3], pv[3], sx, sy;
+    for (int q = 0; q < 3; q++) p[q] = (c.b[0][q] + c.b[3][q]) * 0.5f + c.n[q] * (h + 0.6f);
+    vpt(p, pv);
+    if (proj(pv, sx, sy)) disc(sx, sy, 0.8f + 2.2f * beatK * fminf(3.0f, 20.0f / fmaxf(pv[2], 1)), 1.0f);
   }
 }
 
-// a building's shadow on the ground (the sunny side), drawn before any building so it falls only on the ground
 static void drawShadow(int i, int j, float h) {
   const Cell& c = plots[i * NLON + j];
-  float nvn[3];
-  mul(M, c.n, nvn);
-  float day = nvn[0] * sunV[0] + nvn[1] * sunV[1] + nvn[2] * sunV[2];
+  float day = dot3(c.n, sunP);
   if (day < 0.08f) return;
-  // the sun in the planet's frame (M's transpose)
-  float sp[3] = {M[0][0] * sunV[0] + M[1][0] * sunV[1] + M[2][0] * sunV[2], M[0][1] * sunV[0] + M[1][1] * sunV[1] + M[2][1] * sunV[2],
-                 M[0][2] * sunV[0] + M[1][2] * sunV[1] + M[2][2] * sunV[2]};
-  float L = h / fmaxf(day, 0.3f);
-  float base[4][2], sh[4][2];
+  float L = h / fmaxf(day, 0.45f);
+  float base[4][3], sh[4][3];
   for (int k = 0; k < 4; k++) {
-    float top[3], v[3];
-    for (int q = 0; q < 3; q++) top[q] = c.b[k][q] + c.n[q] * h - sp[q] * L;
-    viewOf(M, c.b[k], v);
-    if (!proj(v, base[k][0], base[k][1])) return;
-    viewOf(M, top, v);
-    if (!proj(v, sh[k][0], sh[k][1])) return;
+    float top[3];
+    for (int q = 0; q < 3; q++) top[q] = c.b[k][q] + c.n[q] * h - sunP[q] * L;
+    vpt(c.b[k], base[k]);
+    vpt(top, sh[k]);
   }
   static const int RING[4] = {0, 1, 3, 2};
+  const float SH = 0.07f;  // (a dark dither, not black: the ground still shows)
   for (int q = 0; q < 4; q++) {
     int a = RING[q], b = RING[(q + 1) % 4];
-    tri(base[a][0], base[a][1], base[b][0], base[b][1], sh[b][0], sh[b][1], 0);
-    tri(base[a][0], base[a][1], sh[b][0], sh[b][1], sh[a][0], sh[a][1], 0);
+    quadV(base[a], base[b], sh[b], sh[a], SH);
   }
-  tri(sh[0][0], sh[0][1], sh[1][0], sh[1][1], sh[3][0], sh[3][1], 0);
-  tri(sh[0][0], sh[0][1], sh[3][0], sh[3][1], sh[2][0], sh[2][1], 0);
+  quadV(sh[0], sh[1], sh[3], sh[2], SH);
 }
 
 static void drawBlueprint(int i, int j, float h, int ph) {
   const Cell& c = plots[i * NLON + j];
-  float vb[8][3], sp[8][2];
-  bool ok;
-  cellView(c, h, vb, sp, ok);
-  if (!ok) return;
-  // the outline of what will stand here: its roof and the corner nearest the camera
+  float top[4][3];
+  for (int k = 0; k < 4; k++) for (int q = 0; q < 3; q++) top[k][q] = c.b[k][q] + c.n[q] * h;
   int nearK = 0;
-  for (int k = 1; k < 4; k++) if (vb[k][2] < vb[nearK][2]) nearK = k;
-  dotted(sp[nearK][0], sp[nearK][1], sp[nearK + 4][0], sp[nearK + 4][1], 3, ph);
-  dotted(sp[4][0], sp[4][1], sp[5][0], sp[5][1], 2, ph);
-  dotted(sp[5][0], sp[5][1], sp[7][0], sp[7][1], 2, ph);
-  dotted(sp[7][0], sp[7][1], sp[6][0], sp[6][1], 2, ph);
-  dotted(sp[6][0], sp[6][1], sp[4][0], sp[4][1], 2, ph);
+  float bd = 1e9f;
+  for (int k = 0; k < 4; k++) {
+    float d[3] = {c.b[k][0] - E[0], c.b[k][1] - E[1], c.b[k][2] - E[2]};
+    float dd = dot3(d, d);
+    if (dd < bd) { bd = dd; nearK = k; }
+  }
+  line3(c.b[nearK], top[nearK], 0, 3, ph);
+  line3(top[0], top[1], 0, 2, ph);
+  line3(top[1], top[3], 0, 2, ph);
+  line3(top[3], top[2], 0, 2, ph);
+  line3(top[2], top[0], 0, 2, ph);
 }
-
 static void drawPlot(int i, int j) {
   const Cell& c = plots[i * NLON + j];
   float ctr[3] = {(c.b[0][0] + c.b[3][0]) * 0.5f, (c.b[0][1] + c.b[3][1]) * 0.5f, (c.b[0][2] + c.b[3][2]) * 0.5f}, v[3], sx, sy;
-  viewOf(M, ctr, v);
+  vpt(ctr, v);
   if (proj(v, sx, sy)) xpx((int)sx, (int)sy);
 }
 
-// a machine: lines in its plot's own frame (up, east, north), moved by the live sound
 static float machPh[NLON];
-static const float MS = 1.5f;  // the machines are landmarks: bigger than the buildings
+static const float MS = 1.5f;
 static void machLine(const Cell& c, const float* o, const float* a, const float* b, float g) {
-  // a, b: (east, north, up) in units; g: how much it has been built
-  float pa[3], pb[3], va[3], vb2[3], sa[2], sb[2];
+  float pa[3], pb[3];
   for (int q = 0; q < 3; q++) {
     pa[q] = o[q] + MS * (c.e[q] * a[0] + c.u[q] * a[1] + c.n[q] * a[2] * g);
     pb[q] = o[q] + MS * (c.e[q] * b[0] + c.u[q] * b[1] + c.n[q] * b[2] * g);
   }
-  viewOf(M, pa, va);
-  viewOf(M, pb, vb2);
-  if (!proj(va, sa[0], sa[1]) || !proj(vb2, sb[0], sb[1])) return;
-  oline(sa[0], sa[1], sb[0], sb[1]);
+  line3(pa, pb, 1);
 }
-static bool machPoint(const Cell& c, const float* o, const float* a, float g, float& sx, float& sy) {
+static bool machPoint(const Cell& c, const float* o, const float* a, float g, float& sx, float& sy, float* depth) {
   float p[3], v[3];
   for (int q = 0; q < 3; q++) p[q] = o[q] + MS * (c.e[q] * a[0] + c.u[q] * a[1] + c.n[q] * a[2] * g);
-  viewOf(M, p, v);
+  vpt(p, v);
+  *depth = v[2];
   return proj(v, sx, sy);
 }
-static void drawMachine(int j, float g, const AudioFrame& a, float t) {
+static void drawMachine(int j, float g, const AudioFrame& a) {
   const Street& s = street[j];
   const Cell& c = plots[s.mrow * NLON + j];
   float o[3] = {(c.b[0][0] + c.b[3][0]) * 0.5f, (c.b[0][1] + c.b[3][1]) * 0.5f, (c.b[0][2] + c.b[3][2]) * 0.5f};
   const float ph = machPh[j];
   switch (s.mach) {
-    case MA_MAST: {  // a lattice mast; its light flashes on the beats
+    case MA_MAST: {
       const float Ht = 24;
       float l0[3] = {-1.6f, 0, 0}, l1[3] = {1.6f, 0, 0}, top[3] = {0, 0, Ht};
       machLine(c, o, l0, top, g);
@@ -635,14 +1004,15 @@ static void drawMachine(int j, float g, const AudioFrame& a, float t) {
         machLine(c, o, p0, p1, g);
         machLine(c, o, p1, p2, g);
       }
-      float sx, sy;
-      if (g > 0.95f && machPoint(c, o, top, g, sx, sy)) {
-        disc(sx, sy, a.beat > 0.35f ? 2.6f : 1.0f, 1.0f);
-        if (a.beat > 0.6f) { xline(sx - 6, sy, sx + 6, sy); xline(sx, sy - 6, sx, sy + 6); }
+      float sx, sy, dz;
+      if (g > 0.95f && machPoint(c, o, top, g, sx, sy, &dz)) {
+        float k = fmaxf(1, fminf(3.0f, 60.0f / fmaxf(dz, 1)));
+        disc(sx, sy, (a.beat > 0.35f ? 2.6f : 1.0f) * k, 1.0f);
+        if (a.beat > 0.6f) { lineS(sx - 6 * k, sy, sx + 6 * k, sy, 2); lineS(sx, sy - 6 * k, sx, sy + 6 * k, 2); }
       }
       break;
     }
-    case MA_PUMP: {  // a pumpjack: its beam nods with the bass
+    case MA_PUMP: {
       float th = 0.42f * sinf(ph);
       float apex[3] = {0, 0, 6}, f0[3] = {0, -1.8f, 0}, f1[3] = {0, 1.8f, 0};
       machLine(c, o, f0, apex, g);
@@ -660,7 +1030,7 @@ static void drawMachine(int j, float g, const AudioFrame& a, float t) {
       machLine(c, o, base0, base1, 1);
       break;
     }
-    case MA_TURBINE: {  // a wind turbine: it turns with the middle of the sound
+    case MA_TURBINE: {
       float b0[3] = {-0.7f, 0, 0}, b1[3] = {0.7f, 0, 0}, hub[3] = {0, 0, 18};
       machLine(c, o, b0, hub, g);
       machLine(c, o, b1, hub, g);
@@ -672,25 +1042,19 @@ static void drawMachine(int j, float g, const AudioFrame& a, float t) {
         }
       break;
     }
-    case MA_RADAR: {  // a radar: the dish sweeps round with the treble
+    case MA_RADAR: {
       float p0[3] = {0, 0, 0}, p1[3] = {0, 0, 5};
       machLine(c, o, p0, p1, g);
       if (g < 0.95f) break;
-      float de = cosf(ph), dn = sinf(ph);           // where it looks (flat)
-      float pe = -dn, pn = de;                       // across it
+      float de = cosf(ph), dn = sinf(ph), pe = -dn, pn = de;
       const float tilt = 0.55f, rr = 3.6f;
-      float fe = de * cosf(tilt), fn = dn * cosf(tilt), fu = sinf(tilt);  // facing, tilted up
+      float fe = de * cosf(tilt), fn = dn * cosf(tilt), fu = sinf(tilt);
       float ue = -de * sinf(tilt), un = -dn * sinf(tilt), uu = cosf(tilt);
       float prev[3];
       for (int k = 0; k <= 10; k++) {
-        float be = -1.2f + 2.4f * k / 10;
-        float q[3] = {rr * (cosf(be) * pe + sinf(be) * ue) - 1.2f * fe * (1 - fabsf(be) / 1.2f) * 0,
-                      rr * (cosf(be) * pn + sinf(be) * un), 7 + rr * sinf(be) * uu};
-        // the dish's rim, a little cupped towards where it looks
-        float cup = 0.9f * (1 - cosf(be));
-        q[0] += fe * cup;
-        q[1] += fn * cup;
-        q[2] += fu * cup;
+        float be = -1.2f + 2.4f * k / 10, cup = 0.9f * (1 - cosf(be));
+        float q[3] = {rr * (cosf(be) * pe + sinf(be) * ue) + fe * cup, rr * (cosf(be) * pn + sinf(be) * un) + fn * cup,
+                      7 + rr * sinf(be) * uu + fu * cup};
         if (k) machLine(c, o, prev, q, 1);
         memcpy(prev, q, sizeof prev);
       }
@@ -700,13 +1064,10 @@ static void drawMachine(int j, float g, const AudioFrame& a, float t) {
       break;
     }
   }
-  (void)t;
 }
 
-// ================================================================ the sky: satellites (the notes), the moon, rings
-static const float LEAD = 1.5f;   // a satellite leaves the ground this long before its note
-static const float STAY = 3.5f;   // and stays up this long after it
-static const float FALL = 1.3f;
+// ================================================================ the sky: satellites (the notes), the moon, rings, auroras
+static const float LEAD = 1.5f, STAY = 3.5f, FALL = 1.3f;
 struct SatK { float r, incl, node, w, ph0; };
 static SatK satOf(const score::Note& n) {
   int pc = notes::pitchClass(n.k), oct = notes::octave(n.k);
@@ -718,7 +1079,7 @@ static SatK satOf(const score::Note& n) {
   s.ph0 = (hash2(n.k * 131 + (int)(n.t0 * 100), 9) % 628) / 100.0f;
   return s;
 }
-static void orbitPoint(const SatK& s, float ph, float r, float* w) {
+static void orbitPointW(const SatK& s, float ph, float r, float* w) {
   float x = r * cosf(ph), z = r * sinf(ph);
   float y1 = -z * sinf(s.incl), z1 = z * cosf(s.incl);
   float cn = cosf(s.node), sn = sinf(s.node);
@@ -726,27 +1087,24 @@ static void orbitPoint(const SatK& s, float ph, float r, float* w) {
   w[1] = y1;
   w[2] = x * sn + z1 * cn;
 }
-// where a note's satellite is at time u: rising from the ground before the note, in orbit while it sounds and a while
-// after, then falling and burning up
-static bool satAt(const score::Note& n, const SatK& k, float u, float* w) {
+static bool satAtP(const score::Note& n, const SatK& k, float u, float* p) {
   const float tL = n.t0 - LEAD, tEnd = n.t1 + STAY;
   if (u < tL || u > tEnd + FALL) return false;
   float r = k.r;
   if (u < n.t0) r = R + (k.r - R) * ease((u - tL) / LEAD);
   else if (u > tEnd) r = k.r - (k.r - R) * clamp01((u - tEnd) / FALL);
-  orbitPoint(k, k.ph0 + k.w * (u - n.t0), r, w);
+  float w[3];
+  orbitPointW(k, k.ph0 + k.w * (u - n.t0), r, w);
+  w2p(w, p);
   return true;
 }
-static void orbitRing(const SatK& s, int dots, bool nearSide) {
-  for (int k = 0; k < dots; k += 4) {
-    float w[3], v[3], sx, sy;
-    orbitPoint(s, k * PI2 / dots, s.r, w);
-    mul(V, w, v);
-    v[2] += DIST;
-    if ((v[2] < DIST) != nearSide) continue;
-    if (!proj(v, sx, sy) || hidden(v, sx, sy)) continue;
-    px((int)sx, (int)sy, true);
-  }
+static bool ptScreen(const float* p, float& sx, float& sy, float* dz = nullptr) {  // a planet-frame point, if seen
+  float v[3];
+  vpt(p, v);
+  if (dz) *dz = v[2];
+  if (!proj(v, sx, sy)) return false;
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H) return false;
+  return !behindPlanet(p);
 }
 static int satCount = 0;
 static const int MAXSAT = 10;
@@ -754,9 +1112,7 @@ static int satList[MAXSAT];
 static void pickSats(float T) {
   satCount = 0;
   if (!sc) return;
-  // the notes with a satellite up now: started before T + LEAD, ended after T - STAY - FALL; the latest 16
-  int hi = sc->nNotes;
-  int lo = 0, hi2 = hi;
+  int lo = 0, hi2 = sc->nNotes;
   while (lo < hi2) { int m = (lo + hi2) / 2; if (sc->note[m].t0 <= T + LEAD) lo = m + 1; else hi2 = m; }
   for (int q = lo - 1; q >= 0 && satCount < MAXSAT; q--) {
     const score::Note& n = sc->note[q];
@@ -766,60 +1122,53 @@ static void pickSats(float T) {
     satList[satCount++] = q;
   }
 }
-static void drawSat(int q, float T, bool nearSide, bool labels) {
+static void drawSat(int q, float T, bool labels) {
   const score::Note& n = sc->note[q];
   SatK k = satOf(n);
-  float w[3], v[3], sx, sy;
-  // the trail: rising, the exhaust; in orbit, as long as the note (2.4 s at most)
+  float p[3], sx, sy;
   float len = T < n.t0 ? T - (n.t0 - LEAD) : fminf(2.4f, fminf(T, n.t1) - n.t0);
   if (len > 0.04f) {
     int steps = (int)(len / 0.04f);
     if (steps > 60) steps = 60;
     for (int s = 1; s <= steps; s++) {
       float u = T - len * s / steps;
-      if (!satAt(n, k, u, w)) continue;
-      mul(V, w, v);
-      v[2] += DIST;
-      if ((v[2] < DIST) != nearSide) continue;
-      if (!proj(v, sx, sy) || hidden(v, sx, sy)) continue;
-      if (T < n.t0 ? (s & 1) : (s < steps * 0.5f || !(s & 1))) px((int)sx, (int)sy, true);
+      if (!satAtP(n, k, u, p) || !ptScreen(p, sx, sy)) continue;
+      if (T < n.t0 ? (s & 1) : (s < steps * 0.5f || !(s & 1))) pset((int)sx, (int)sy, true);
     }
   }
-  if (!satAt(n, k, T, w)) return;
-  mul(V, w, v);
-  v[2] += DIST;
-  if ((v[2] < DIST) != nearSide) return;
-  if (!proj(v, sx, sy) || hidden(v, sx, sy)) return;
+  if (!satAtP(n, k, T, p)) return;
+  float dz;
+  if (!ptScreen(p, sx, sy, &dz)) return;
   int x = (int)sx, y = (int)sy;
-  if (T > n.t1 + STAY) { disc(sx, sy, 1.2f + 3.2f * clamp01((T - n.t1 - STAY) / FALL), 0.7f); return; }  // burning up
-  if (T < n.t0) {  // a rocket on its way up
-    fill(x - 1, y - 1, 2, 3, true);
-    return;
-  }
-  bool sounding = T <= n.t1;
-  fill(x - 1, y - 1, 3, 3, true);
-  line(x - 6, y, x - 3, y, true);
-  line(x + 3, y, x + 6, y, true);
-  line(x - 6, y - 1, x - 3, y - 1, true);
-  line(x + 3, y - 1, x + 6, y - 1, true);
-  if (sounding) {
-    px(x, y - 3, true);
-    px(x, y - 4, true);
-    if (labels) {
-      char b[8];
-      notes::name(n.k, b);
-      textSmall(x + 8, y - 4, b, true);
-    }
+  if (T > n.t1 + STAY) { disc(sx, sy, 1.2f + 3.2f * clamp01((T - n.t1 - STAY) / FALL), 0.7f); return; }
+  if (T < n.t0) { fill(x - 1, y - 1, 2, 3, true); return; }
+  int z = dz < 60 ? 2 : 1;  // bigger when it is near
+  fill(x - z, y - z, 2 * z + 1, 2 * z + 1, true);
+  line(x - 6 * z, y, x - 3 * z, y, true);
+  line(x + 3 * z, y, x + 6 * z, y, true);
+  line(x - 6 * z, y - 1, x - 3 * z, y - 1, true);
+  line(x + 3 * z, y - 1, x + 6 * z, y - 1, true);
+  if (T <= n.t1) {
+    px(x, y - 3 * z, true);
+    px(x, y - 4 * z, true);
+    if (labels) { char b[8]; notes::name(n.k, b); textSmall(x + 8 * z, y - 4, b, true); }
   }
 }
-
-static void drawMoon(float ang, bool nearSide) {
-  float w[3] = {cosf(ang) * R * 2.15f, sinf(ang) * R * 0.40f, sinf(ang) * R * 2.15f}, v[3], sx, sy;
-  mul(V, w, v);
-  v[2] += DIST;
-  if ((v[2] < DIST) != nearSide) return;
-  if (!proj(v, sx, sy) || hidden(v, sx, sy)) return;
+static void orbitRing(const SatK& s) {
+  for (int k = 0; k < 160; k += 4) {
+    float w[3], p[3], sx, sy;
+    orbitPointW(s, k * PI2 / 160, s.r, w);
+    w2p(w, p);
+    if (ptScreen(p, sx, sy)) pset((int)sx, (int)sy, true);
+  }
+}
+static void drawMoon(float ang) {
+  float w[3] = {cosf(ang) * R * 2.15f, sinf(ang) * R * 0.40f, sinf(ang) * R * 2.15f}, p[3], v[3], sx, sy;
+  w2p(w, p);
+  vpt(p, v);
+  if (!proj(v, sx, sy) || behindPlanet(p)) return;
   float rr = 6.5f * F / v[2];
+  if (rr > 60) return;
   for (int y = (int)(sy - rr - 1); y <= (int)(sy + rr + 1); y++)
     for (int x = (int)(sx - rr - 1); x <= (int)(sx + rr + 1); x++) {
       float dx = (x + 0.5f - sx) / rr, dy = -(y + 0.5f - sy) / rr, d2 = dx * dx + dy * dy;
@@ -830,43 +1179,107 @@ static void drawMoon(float ang, bool nearSide) {
       dpx(x, y, lit > 0 ? (0.25f + 0.75f * lit) * crater : 0.02f);
     }
 }
-
-static void ringAt(float rad, int skip, bool nearSide) {
+static void ringAt(float rad, int skip) {  // a beat's ring, in the equator's plane (world)
   for (int k = 0; k < 180; k += skip) {
-    float an = k * PI2 / 180, w[3] = {cosf(an) * rad, 0, sinf(an) * rad}, v[3], sx, sy;
-    mul(V, w, v);
-    v[2] += DIST;
-    if ((v[2] < DIST) != nearSide) continue;
-    if (!proj(v, sx, sy) || hidden(v, sx, sy)) continue;
-    px((int)sx, (int)sy, true);
+    float an = k * PI2 / 180, w[3] = {cosf(an) * rad, 0, sinf(an) * rad}, p[3], sx, sy;
+    w2p(w, p);
+    if (ptScreen(p, sx, sy)) pset((int)sx, (int)sy, true);
   }
 }
-
-// the twelve notes as stars round everything: the sounding ones light, the chord drawn between them
-static void drawZodiac(float yaw, bool nearSide, bool labels, const bool* on) {
+static void drawZodiac(float yaw, bool labels, const bool* on) {
   static const char* const PCN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
   const float rr = R * 2.55f, tilt = 0.30f;
-  float sx[12], sy[12], vz[12];
-  bool ok[12];
-  for (int p = 0; p < 12; p++) {
-    float an = yaw + p * 30 * DEG, x = rr * cosf(an), z = rr * sinf(an);
-    float w[3] = {x, -z * sinf(tilt) + 14, z * cosf(tilt)}, v[3];
-    mul(V, w, v);
-    v[2] += DIST;
-    vz[p] = v[2];
-    ok[p] = proj(v, sx[p], sy[p]) && !hidden(v, sx[p], sy[p]);
-  }
-  for (int p = 0; p < 12; p++) {
-    if (!ok[p] || ((vz[p] < DIST) != nearSide)) continue;
-    int x = (int)sx[p], y = (int)sy[p];
-    if (on[p]) {
-      disc(x + 0.5f, y + 0.5f, 3, 1.0f);
-      line(x - 7, y, x + 7, y, true);
-      line(x, y - 7, x, y + 7, true);
+  for (int q = 0; q < 12; q++) {
+    float an = yaw + q * 30 * DEG, x = rr * cosf(an), z = rr * sinf(an);
+    float w[3] = {x, -z * sinf(tilt) + 14, z * cosf(tilt)}, p[3], sx, sy;
+    w2p(w, p);
+    if (!ptScreen(p, sx, sy)) continue;
+    int xi = (int)sx, yi = (int)sy;
+    if (on[q]) {
+      disc(xi + 0.5f, yi + 0.5f, 3, 1.0f);
+      line(xi - 7, yi, xi + 7, yi, true);
+      line(xi, yi - 7, xi, yi + 7, true);
+      if (labels) textSmall(xi - (int)strlen(PCN[q]) * 4, yi + 6, PCN[q], true);
     } else {
-      px(x, y, true);
+      pset(xi, yi, true);
     }
-    if (labels && on[p]) textC(x, y + 6, PCN[p], true);
+  }
+}
+// the auroras: curtains of light round the poles, the spectrum live (north: its peaks; south: mirrored, smoothed)
+static void drawAurora(float t) {
+  for (int pole = 0; pole < 2; pole++) {
+    const float lat = (pole ? -1 : 1) * 71 * DEG;
+    for (int k = 0; k < 48; k++) {
+      float lon = k * PI2 / 48 + 0.05f * t * (pole ? -1 : 1);
+      int band = pole ? (k < 24 ? k * 2 : (47 - k) * 2) : k;
+      float lv = pole ? smooth[band] : peak[band];
+      if (lv < 0.08f) continue;
+      float n[3];
+      dirOf(lat + 0.02f * sinf(t * 1.3f + k), lon, n);
+      float base[3] = {n[0] * (R + 3), n[1] * (R + 3), n[2] * (R + 3)};
+      float top[3] = {n[0] * (R + 3 + 26 * lv), n[1] * (R + 3 + 26 * lv), n[2] * (R + 3 + 26 * lv)};
+      if (behindPlanet(top) && behindPlanet(base)) continue;
+      float va[3], vb[3], ax, ay, bx, by;
+      vpt(base, va);
+      vpt(top, vb);
+      if (!clipSeg(va, vb) || !proj(va, ax, ay) || !proj(vb, bx, by)) continue;
+      lineS(ax, ay, bx, by, 0, 2, k);
+    }
+  }
+}
+// a note seen from low down: a beam of light from a roof near where the camera was when the note started
+static void drawBeams(float T) {
+  if (!sc || camAlt > 80) return;
+  int lo = 0, hi2 = sc->nNotes;
+  while (lo < hi2) { int m = (lo + hi2) / 2; if (sc->note[m].t0 <= T) lo = m + 1; else hi2 = m; }
+  int drawn = 0;
+  for (int q = lo - 1; q >= 0 && drawn < 8; q--) {
+    const score::Note& n = sc->note[q];
+    if (n.t0 < T - 6) break;
+    if (n.t1 + 0.5f < T || n.s < 120) continue;
+    Cam c0 = camAt(n.t0);
+    float dirLon = sinf(c0.head) >= 0 ? 1.0f : -1.0f;  // which way it was flying (east / west)
+    int pc = notes::pitchClass(n.k), oct = notes::octave(n.k);
+    float lon = c0.lon + dirLon * (2.5f + (q % 4)) * (PI2 / NLON);
+    int j = ((int)floorf(lon / (PI2 / NLON)) % NLON + NLON) % NLON;
+    int i = 1 + pc;
+    if (i == 6 || i == 7) i = pc < 6 ? 5 : 8;
+    const Cell& cl = plots[i * NLON + j];
+    float h = cl.land && street[j].known ? street[j].h[i] * cl.hr : 0;
+    float rise = ease((T - n.t0) / 0.3f), H2 = (14 + 9 * (oct - 2)) * rise;
+    float base[3], top[3];
+    for (int k = 0; k < 3; k++) {
+      base[k] = (cl.b[0][k] + cl.b[3][k]) * 0.5f + cl.n[k] * h;
+      top[k] = base[k] + cl.n[k] * H2;
+    }
+    bool ended = T > n.t1;
+    line3(base, top, ended ? 0 : 1, ended ? 3 : 1);
+    float sx, sy, dz;
+    if (!ended && ptScreen(top, sx, sy, &dz)) disc(sx, sy, fminf(5, 1.5f + 40 / fmaxf(dz, 1)), 1.0f);
+    drawn++;
+  }
+}
+// a drop's shockwave: a ring running out over the ground from under the camera
+static void drawShock(float T) {
+  for (int q = 0; q < nMom; q++) {
+    if (moms[q].kind == M_BREAK) continue;
+    float age = T - moms[q].t;
+    if (age < 0 || age > 1.8f) continue;
+    Cam c0 = camAt(moms[q].t);
+    float ctr[3], a[3], b[3];
+    dirOf(c0.lat, c0.lon, ctr);
+    a[0] = -sinf(c0.lon); a[1] = 0; a[2] = cosf(c0.lon);
+    b[0] = ctr[1] * a[2] - ctr[2] * a[1]; b[1] = ctr[2] * a[0] - ctr[0] * a[2]; b[2] = ctr[0] * a[1] - ctr[1] * a[0];
+    float th = 0.03f + 0.85f * ease(age / 1.8f);
+    for (int k = 0; k < 120; k++) {
+      float ph = k * PI2 / 120, p[3], sx, sy;
+      for (int i = 0; i < 3; i++) p[i] = (cosf(th) * ctr[i] + sinf(th) * (cosf(ph) * a[i] + sinf(ph) * b[i])) * (R + 0.8f);
+      if (dot3(p, E) < R * R * 0.999f) continue;  // round the back
+      if (!ptScreen(p, sx, sy)) continue;
+      int x = (int)sx, y = (int)sy;
+      pset(x, y, true);
+      if (age < 0.9f && x + 1 < W) pset(x + 1, y, true);
+    }
   }
 }
 
@@ -882,25 +1295,31 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
   if (T < 0) T = 0;
   if (T > D) T = D;
   const float scanned = sc ? (sc->done ? D : sc->scanned) : 0;
-  const bool know = sc && scanned >= T;
   const float per = sc ? sc->period() : 0.5f;
+  liveUpdate(a, on, dt);
 
-  // ---- the camera's path: round the planet, faster when the song is loud; it rises before a loud part and drops in
-  float yaw = 0.035f * T + 0.12f * cumAt(T);
-  if (!haveYaw) { yawOffset = lastYaw - yaw; haveYaw = true; }
-  yaw += yawOffset;
-  lastYaw = yaw;
-  float eNow = energyAt(T), eAhead = energyAt(T + 2.5f);
-  float pitch = 0.30f + 0.06f * sinf(T * 0.09f) + 0.16f * clamp01((eAhead - eNow) / 0.25f) - 0.06f * clamp01((eNow - 0.5f) / 0.3f);
-  // the planet: one turn is the whole song; the street of this moment stands 40 degrees right of the middle (seen from
-  // the side as it goes up), the city built so far across the middle and to the left, the plan coming up on the right
-  const float lamNow = PI2 * T / D, OFF = 40 * DEG;
-  const float lamC = atan2f(-cosf(yaw), -sinf(yaw));
-  setCamera(yaw, pitch, lamC - lamNow + OFF);
+  // ---- the beat: where in it we are (from the score)
+  float bp = sc && sc->nBeats ? sc->beatPos(T) : T / per;
+  float frac = bp - floorf(bp);
+  float beatK = bp >= 0 ? expf(-frac * 7) : 0;
+
+  // ---- the camera: the planned shot (and the rhythm when it is low)
+  Cam cam = camAt(T);
+  const float low = clamp01((90 - cam.alt) / 70);
+  cam.alt += low * 1.1f * beatK * (cam.alt < 8 ? 0.4f : 1);
+  cam.roll += low * 0.045f * sinf(PI * bp);
+  if (diveAmt > 0) cam.roll += 0.035f * diveAmt * diveAmt * sinf(T * 47);  // the build shakes
+  const float ln = lamNow(T);
+  setCam(cam, -ln - 0.035f * T - 0.12f * cumAt(T));
+  dirOf(17 * DEG, ln + 25 * DEG, sunP);  // the sun: over the streets to come
+  vdir(sunP, sunV);
   int now = (int)(T / D * NLON);
   if (now >= NLON) now = NLON - 1;
+  dropGlow = 0;
+  for (int q = 0; q < nMom; q++)
+    if (moms[q].kind != M_BREAK && T >= moms[q].t && T < moms[q].t + 2.5f) dropGlow = fmaxf(dropGlow, 0.7f * (1 - (T - moms[q].t) / 2.5f));
 
-  // ---- the street being built: how far, beat by beat
+  // ---- the street being built, beat by beat
   float t0s = now * D / NLON, t1s = (now + 1) * D / NLON, grow;
   if (sc && sc->nBeats > 0) {
     int b0 = sc->beatsUpTo(t0s), b1 = sc->beatsUpTo(t1s), bn = sc->beatsUpTo(T);
@@ -913,7 +1332,6 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
     }
   } else grow = (T - t0s) / (t1s - t0s);
   grow = clamp01(grow);
-  // where the scan has not got yet: the street of now from the live sound
   if (!street[now].known) {
     if (liveStreet != now) { liveStreet = now; for (auto& h : liveH) h = 0; }
     if (on)
@@ -925,19 +1343,17 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
         if (h > liveH[i]) liveH[i] = h;
       }
   }
-  // the machines move with the sound as it plays
-  const float bass = a.bass, mid = a.mid, tre = a.treble;
   for (int j = 0; j < NLON; j++) {
     float sp = 0;
     switch (street[j].mach) {
-      case MA_PUMP: sp = 0.8f + 9 * bass * bass; break;
-      case MA_TURBINE: sp = 0.4f + 11 * mid; break;
-      case MA_RADAR: sp = 0.3f + 6 * tre; break;
+      case MA_PUMP: sp = 0.8f + 9 * a.bass * a.bass; break;
+      case MA_TURBINE: sp = 0.4f + 11 * a.mid; break;
+      case MA_RADAR: sp = 0.3f + 6 * a.treble; break;
     }
     if (on) machPh[j] += sp * dt;
   }
 
-  // ---- what stands, what is being built, what is planned
+  // ---- what stands, is being built, is planned; far ones first
   int n = 0;
   population = 0;
   nBuild = 0;
@@ -945,50 +1361,36 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
   const int ahead = 4;
   for (int j = 0; j < NLON; j++) {
     const Street& st = street[j];
-    int rel = (j - now + NLON) % NLON;              // 0 = now, 1.. = the future, .. NLON-1 = just built
-    bool past = j < now, cur = j == now, fut = j > now;
+    int rel = (j - now + NLON) % NLON;
+    bool cur = j == now, fut = j > now;
     if (fut && !st.known) continue;
     for (int i = 0; i < NLAT; i++) {
       const Cell& c = plots[i * NLON + j];
       if (!c.land) continue;
       if (st.mach && st.mrow == i) continue;
-      if (!fut) {  // the city's size: everything built, seen or not
-        float hb = (st.known ? st.h[i] : liveH[i]) * c.hr * (cur ? grow : 1);
-        if (hb >= 0.5f) { nBuild++; population += (uint32_t)(hb * hb * 160 + 300); }
+      float h = (st.known ? st.h[i] : liveH[i]) * c.hr * (cur ? grow : 1);
+      if (!fut) {
+        if (h >= 0.5f) { nBuild++; population += (uint32_t)(h * h * 160 + 300); }
+        else continue;
       }
-      float h = (st.known ? st.h[i] : liveH[i]) * c.hr;
-      uint8_t kind = 0;
-      if (cur) h *= grow;
-      if (fut) kind = rel <= ahead ? 1 : 3;
-      if (!fut && h < 0.5f) continue;
-      float ctr[3] = {c.n[0] * R, c.n[1] * R, c.n[2] * R}, v[3];
-      viewOf(M, ctr, v);
-      float nv[3];
-      mul(M, c.n, nv);
-      if (nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2] > -0.08f * v[2]) continue;  // round the back
-      items[n++] = {v[2], (int16_t)i, (int16_t)j, kind};
+      float d[3] = {c.n[0] * R - E[0], c.n[1] * R - E[1], c.n[2] * R - E[2]};
+      if (dot3(c.n, d) > (fut ? 0.0f : h * 0.7f)) continue;  // over the horizon
+      float v[3];
+      vdir(d, v);
+      if (v[2] < -40) continue;  // well behind the camera
+      items[n++] = {dot3(d, d), (int16_t)i, (int16_t)j, (uint8_t)(fut ? (rel <= ahead ? 1 : 3) : 0)};
     }
-    if (st.mach && (past || cur || (fut && rel <= ahead))) {
+    if (st.mach && !(fut && rel > ahead)) {
       const Cell& c = plots[st.mrow * NLON + j];
-      float ctr[3] = {c.n[0] * R, c.n[1] * R, c.n[2] * R}, v[3], nv[3];
-      viewOf(M, ctr, v);
-      mul(M, c.n, nv);
-      if (nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2] <= -0.05f * v[2]) items[n++] = {v[2], (int16_t)st.mrow, (int16_t)j, 2};
+      float d[3] = {c.n[0] * R - E[0], c.n[1] * R - E[1], c.n[2] * R - E[2]};
+      if (dot3(c.n, d) <= 30) items[n++] = {dot3(d, d), (int16_t)st.mrow, (int16_t)j, 2};
       if (!fut) nMach++;
     }
   }
   for (int p = 1; p < n; p++)
-    for (int q = p; q > 0 && items[q].z > items[q - 1].z; q--) { Item x = items[q]; items[q] = items[q - 1]; items[q - 1] = x; }
+    for (int q = p; q > 0 && items[q].d > items[q - 1].d; q--) { Item x = items[q]; items[q] = items[q - 1]; items[q - 1] = x; }
 
-  // ---- the sky's clockwork: the moon once round in 8 beats, a ring on every beat, the notes
-  float bp = sc && sc->nBeats ? sc->beatPos(T) : T / per;
   float moon = PI2 * bp / 8;
-  float ringAge[4];
-  int nr = 0;
-  if (sc && sc->nBeats) {
-    int bi = sc->beatsUpTo(T);
-    for (int q = bi - 1; q >= 0 && nr < 4 && T - sc->beat[q] < 0.9f; q--) ringAge[nr++] = T - sc->beat[q];
-  }
   pickSats(T);
   bool pcOn[12] = {};
   if (sc)
@@ -996,54 +1398,39 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
       const score::Note& nn = sc->note[satList[q]];
       if (nn.t0 <= T && nn.t1 >= T) pcOn[notes::pitchClass(nn.k)] = true;
     }
-  const float zyaw = 0.04f * t;
 
-  // ---- draw: far, the planet and its city, near
+  // ---- draw
   clear(false);
   for (int k = 0; k < 180; k++) {
-    float v[3];
-    mul(V, stars[k], v);
+    float p[3], v[3];
+    w2p(stars[k], p);
+    vdir(p, v);
     if (v[2] < 0.2f) continue;
     float sx = CX + v[0] / v[2] * F, sy = CY - v[1] / v[2] * F;
     if ((hash2(k, (int)(t * 3)) & 15) == 0) continue;
     int x = (int)sx, y = (int)sy;
     if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) {
-      px(x, y, true);
-      if (k % 23 == 0 && x + 1 < W && y + 1 < H) { px(x + 1, y, true); px(x, y + 1, true); }
+      pset(x, y, true);
+      if (k % 23 == 0 && x + 1 < W && y + 1 < H) { pset(x + 1, y, true); pset(x, y + 1, true); }
     }
   }
-  drawZodiac(zyaw, false, w.labels, pcOn);
-  for (int q = 0; q < satCount; q++) {
-    const score::Note& nn = sc->note[satList[q]];
-    if (nn.t0 <= T && T <= nn.t1) orbitRing(satOf(nn), 160, false);
-  }
-  for (int q = 0; q < satCount; q++) drawSat(satList[q], T, false, w.labels);
-  drawMoon(moon, false);
-  for (int q = 0; q < nr; q++) ringAt(R * (1.05f + 1.8f * ringAge[q] / 0.9f), ringAge[q] < 0.4f ? 2 : 4, false);
-  drawPlanet();
-  // the survey line: how far round the scan has got
-  if (sc && !sc->done && scanned > T) {
+  drawPlanet(T);
+  if (sc && !sc->done && scanned > T) {  // the survey line: how far round the scan has got
     float lam = PI2 * scanned / D;
-    for (int k = 0; k <= 60; k++) {
-      float phi = LAT0 + (LAT1 - LAT0) * k / 60;
-      float p[3] = {cosf(phi) * cosf(lam) * R, sinf(phi) * R, cosf(phi) * sinf(lam) * R}, v[3], nv[3], sx, sy;
-      viewOf(M, p, v);
-      float nn[3] = {p[0] / R, p[1] / R, p[2] / R};
-      mul(M, nn, nv);
-      if (nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2] > 0) continue;
-      if (proj(v, sx, sy) && (k & 1)) xpx((int)sx, (int)sy);
+    for (int k = 0; k <= 60; k += 2) {
+      float p[3], sx, sy;
+      dirOf(LAT0 + (LAT1 - LAT0) * k / 60, lam, p);
+      for (int q = 0; q < 3; q++) p[q] *= R + 0.3f;
+      if (dot3(p, E) > R * R && ptScreen(p, sx, sy)) xpx((int)sx, (int)sy);
     }
   }
-  {  // the front: where the building is (a faint line between this moment's street and the next)
+  if (camAlt > 150) {  // the front, from afar: where the building is
     float lam = lonOf(now) + 0.5f * PI2 / NLON;
     for (int k = 0; k <= 48; k += 2) {
-      float phi = LAT0 + (LAT1 - LAT0) * k / 48;
-      float p[3] = {cosf(phi) * cosf(lam) * (R + 0.5f), sinf(phi) * (R + 0.5f), cosf(phi) * sinf(lam) * (R + 0.5f)}, v[3], sx, sy, nv[3];
-      float nn[3] = {cosf(phi) * cosf(lam), sinf(phi), cosf(phi) * sinf(lam)};
-      viewOf(M, p, v);
-      mul(M, nn, nv);
-      if (nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2] > 0) continue;
-      if (proj(v, sx, sy)) xpx((int)sx, (int)sy);
+      float p[3], sx, sy;
+      dirOf(LAT0 + (LAT1 - LAT0) * k / 48, lam, p);
+      for (int q = 0; q < 3; q++) p[q] *= R + 0.5f;
+      if (dot3(p, E) > R * R && ptScreen(p, sx, sy)) xpx((int)sx, (int)sy);
     }
   }
   for (int q = 0; q < n; q++) {  // the shadows first
@@ -1052,30 +1439,53 @@ void worldDraw(const WorldInfo& w, const AudioFrame& a, float T, float t, float 
     const Street& st = street[it.j];
     drawShadow(it.i, it.j, (st.known ? st.h[it.i] : liveH[it.i]) * plots[it.i * NLON + it.j].hr * (it.j == now ? grow : 1));
   }
+  drawShock(T);
   for (int q = 0; q < n; q++) {
     const Item& it = items[q];
     const Street& st = street[it.j];
     const Cell& c = plots[it.i * NLON + it.j];
     int g = groupOf(it.i);
-    float live = on ? fmaxf(a.band[3 * g], a.band[3 * g + 2]) : 0;
-    if (it.kind == 0) drawBuilding(it.i, it.j, (st.known ? st.h[it.i] : liveH[it.i]) * c.hr * (it.j == now ? grow : 1), live, t);
+    float live = on ? fmaxf(smooth[3 * g], smooth[3 * g + 2]) : 0;
+    if (it.kind == 0) drawBuilding(it.i, it.j, (st.known ? st.h[it.i] : liveH[it.i]) * c.hr * (it.j == now ? grow : 1), live, t, beatK);
     else if (it.kind == 1) drawBlueprint(it.i, it.j, st.h[it.i] * c.hr, (int)(t * 4));
     else if (it.kind == 3) drawPlot(it.i, it.j);
-    else drawMachine(it.j, it.j == now ? grow : (it.j > now ? 0.15f : 1), a, t);
+    else drawMachine(it.j, it.j == now ? grow : (it.j > now ? 0.15f : 1), a);
   }
-  for (int q = 0; q < nr; q++) ringAt(R * (1.05f + 1.8f * ringAge[q] / 0.9f), ringAge[q] < 0.4f ? 2 : 4, true);
-  drawMoon(moon, true);
+  drawAurora(t);
+  drawBeams(T);
+  if (camAlt > 40 && sc && sc->nBeats) {  // a ring on every beat
+    int bi = sc->beatsUpTo(T);
+    for (int q = bi - 1, k = 0; q >= 0 && k < 4 && T - sc->beat[q] < 0.9f; q--, k++) {
+      float age = T - sc->beat[q];
+      ringAt(R * (1.05f + 1.8f * age / 0.9f), age < 0.4f ? 2 : 4);
+    }
+  }
+  drawMoon(moon);
   for (int q = 0; q < satCount; q++) {
     const score::Note& nn = sc->note[satList[q]];
-    if (nn.t0 <= T && T <= nn.t1) orbitRing(satOf(nn), 160, true);
+    if (nn.t0 <= T && T <= nn.t1) orbitRing(satOf(nn));
   }
-  for (int q = 0; q < satCount; q++) drawSat(satList[q], T, true, w.labels);
-  drawZodiac(zyaw, true, w.labels, pcOn);
-
-  (void)know;
+  for (int q = 0; q < satCount; q++) drawSat(satList[q], T, w.labels);
+  drawZodiac(0.04f * t, w.labels, pcOn);
+  // a drop: the screen flashes
+  for (int q = 0; q < nMom; q++)
+    if (moms[q].kind != M_BREAK && T >= moms[q].t && T < moms[q].t + 0.07f)
+      for (int k = 0; k < H * STRIDE; k++) fb[k] = ~fb[k];
 }
 
 uint32_t worldPopulation() { return population; }
 int worldBuildings() { return nBuild; }
 int worldSatellites() { return satCount; }
 int worldMachines() { return nMach; }
+int worldMoments(float* t, int* kind, int max) {
+  int k = 0;
+  for (int q = 0; q < nMom && k < max; q++, k++) { t[k] = moms[q].t; kind[k] = moms[q].kind; }
+  return k;
+}
+const char* worldShotName(float T) {
+  static const char* const N[] = {"FAR", "ORBIT", "WIDE", "SWEEP", "FLY", "RUN"};
+  if (!nShots) return "ORBIT";
+  int k = 0;
+  while (k + 1 < nShots && T >= shots[k + 1].t0) k++;
+  return N[shots[k].type];
+}

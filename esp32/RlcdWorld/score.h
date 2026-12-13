@@ -18,8 +18,9 @@ constexpr int MAX_BEATS = 6000, MAX_NOTES = 8000;
 
 struct Frame {
   uint8_t band[BANDS];  // 0..255
-  uint8_t level;        // loudness 0..255
+  uint8_t level;        // loudness 0..255, absolute (RMS: -50 dBFS = 0 .. -6 dBFS = 255; WSC2)
   uint8_t flags;        // bit 0: a beat in this frame
+  uint8_t bass;         // the bass under 120 Hz, absolute like level (the kick and the bass line: drops)
 };
 struct Note {
   uint8_t k;            // 0 = C2 .. 59 = B6
@@ -71,6 +72,9 @@ class Scan {
   int rate_ = 44100, dec_ = 3, decN_ = 0;
   float arate_ = 14700;
   int32_t accL_ = 0, accR_ = 0;
+  double sq_ = 0, bsq_ = 0;
+  float lp_ = 0, lp2_ = 0, lpk_ = 0.05f;
+  int nsq_ = 0;
   int16_t buf_[512];
   int nb_ = 0;
   uint64_t decPushed_ = 0, inFrames_ = 0;

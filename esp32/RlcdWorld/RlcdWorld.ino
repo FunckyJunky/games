@@ -3,6 +3,11 @@
 // beats and notes), the world is PLANNED from that before it is heard, BUILT beat by beat as it plays, and MOVED by the
 // sound live (world.h). Flash it from Chrome at error.blue/rlcd; that page also plays, pauses and sets it.
 //
+// 1.2: the song's MOMENTS are planned from its scan (drops, breaks, the climax) and the camera's path round them: it
+// dives in during a build, flies low over the city on a drop (flash, shockwave), down the street between the buildings
+// on the climax, pulls back on a break. The live spectrum, filtered, is painted on the world as textures: the seas
+// carry its spectrogram, tall buildings have LED walls, auroras round the poles are its bands. (Scores of 1.0/1.1 are
+// made again: 1.2 also keeps the true loudness and the bass, for the moments.)
 // The scan: a second MP3 decoder reads the song from the card on its own task, far faster than it plays (score.h,
 // scanner.h). A song is scanned once: its score is kept in /WORLD on the card (100-300 KB), so the next time its world
 // is planned the moment it starts. While a song plays, the next one is read ahead; SCAN CARD (menu) reads every song.
@@ -34,7 +39,7 @@
 #include "scanner.h"
 #include "world.h"
 
-#define WORLD_VERSION "1.1"
+#define WORLD_VERSION "1.2"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
