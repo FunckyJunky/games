@@ -1010,7 +1010,8 @@ applyHide();
   for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, poke, { capture: true, passive: true });
   setInterval(() => {
     try { const vw = typeof view !== 'undefined' && view && !view.closed ? view : null; if (vw && vw.document && !vw.__poked) { vw.__poked = true; for (const t of ['pointerdown', 'keydown', 'touchstart']) vw.addEventListener(t, poke, { capture: true, passive: true }); } } catch (e) { /* another window */ }
-    const busy = $('#set').classList.contains('open') || !$('#mSheet').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
+    try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected && (g.buttons.some(b => b.pressed || b.value > 0.3) || g.axes.some(v => Math.abs(v) > 0.25))) { poke(); break; } } catch (e) { }   // a controller in use counts as a touch
+    const busy = !!document.querySelector('.drawer.open') || !!document.querySelector('#search.open') || !$('#mSheet').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
     if (U.autoHide && !busy && performance.now() - lastAct > (+U.autoHideS || 5) * 1000) document.body.classList.add('autoHid'); else if (!U.autoHide || busy) document.body.classList.remove('autoHid');
   }, 400); }
 
@@ -1495,6 +1496,9 @@ function bindStick(el, i) {
 }
 bindStick($('#stL'), 0); bindStick($('#stR'), 1);
 
+/* ---------- 30 s without a touch (or a key, or the controller): everything else goes too, a touch brings it all back.
+   It is the screen setting "Hide everything after a while", switched on at 30 s once; you can turn it off or change it there. ---------- */
+if (!U.idle30) { U.autoHide = true; U.autoHideS = '30'; U.idle30 = 1; saveU(); }
 /* ---------- the sticks fade away after 10 s without a touch, and come back with the next touch anywhere on the screen
    (they stay where they were: a touch on a faded stick brings it back and takes it at once) ---------- */
 const STICK_IDLE = 10000; let lastTouch = performance.now();
