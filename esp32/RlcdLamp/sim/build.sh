@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# LAMP.EXE on a PC: its screens (the remote, sending, the lamp off, an effect, a scene) as out/*.pbm -> out/preview.gif
+# LAMP.EXE on a PC: the IR test (sim/irtest.cpp), then its screens (the remote, sending, the lamp off, an effect, a scene) as out/*.pbm -> out/preview.gif
 set -e
 cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
+g++ -O2 -Wall -std=c++17 -I. -o out/irtest irtest.cpp ../irtx.cpp ../lamp.cpp ../gfx.cpp ../font.cpp ../battery.cpp
+./out/irtest
 g++ -O2 -Wall -std=c++17 -o out/sim sim.cpp ../lamp.cpp ../menu.cpp ../font.cpp ../gfx.cpp ../battery.cpp
 ./out/sim
 python3 - <<'PY'

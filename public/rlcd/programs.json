@@ -258,12 +258,12 @@
     {
       "id": "lamp",
       "name": "LAMP.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-13",
       "box": "lamp",
-      "about": "A remote control for the RGB lamp, with an IR LED on the board's back header (GPIO17 = pin 13; or GPIO1/2/3). The 24 keys of the lamp's own remote, the codes IR-LAMP learned from it, are on the screen as on the real one, beside the lamp as it should look now: its colour, how bright, which effect. Click LEFT / RIGHT to move, hold RIGHT to send (hold on to keep dimming), double RIGHT for on / off, hold LEFT for the menu: scenes (rainbow, candle, party, sleep: dims down over 10 minutes, then off), SYNC LAMP (back in step after the real remote was used), settings. The NEC codes go out on a 38 kHz carrier from the ESP32-S3's RMT, exactly as IR-LAMP sends them. error.blue/rlcd has the remote too, the scenes, and how to wire the IR LED.",
+      "about": "A remote control for the RGB lamp, with an IR LED on the board's back header (GPIO17 = pin 13; or GPIO1/2/3). The 24 keys of the lamp's own remote, the codes IR-LAMP learned from it, are on the screen as on the real one, beside the lamp as it should look now: its colour, how bright, which effect. Click LEFT / RIGHT to move, hold RIGHT to send (hold on to keep dimming), double RIGHT for on / off, hold LEFT for the menu: scenes (rainbow, candle, party, sleep: dims down over 10 minutes, then off), SYNC LAMP (back in step after the real remote was used), settings. The NEC codes go out on a 38 kHz carrier from the ESP32-S3's RMT, exactly as IR-LAMP sends them, and at start the board checks its own signal on the pin (carrier, duty, quiet gaps; IRTEST over USB). error.blue/rlcd has the remote too, the scenes, and how to wire the IR LED.",
       "shot": "programs/lamp/screen.gif",
-      "md5": "52dfd4de3eb6aa486d872e408bbc0840",
+      "md5": "98568946d397504aee752adf546d9c4a",
       "parts": [
         {
           "path": "programs/lamp/bootloader.bin",

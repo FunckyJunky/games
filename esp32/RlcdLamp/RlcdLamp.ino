@@ -3,8 +3,9 @@
 // screen, laid out as on the real one; the lamp beside them as it should look now (colour, brightness, effect).
 // Flash it from Chrome at error.blue/rlcd; that page also has the remote, the scenes and how to wire the IR LED.
 //
-// Wiring: the IR LED (or an IR transmitter module) on GPIO17 = pin 13 of the back header, 3.3 V = pin 1, GND = pin 3
-// (GPIO1 / 2 / 3 = pins 7 / 9 / 11 can be chosen in SETTINGS). A bare LED wants a transistor (see README.md).
+// Wiring: an IR transmitter module: S = GPIO17 = pin 13 of the back header, + = 3.3 V = pin 1, - = GND = pin 3. A bare
+// IR LED: pin 13 -> 100 ohm -> long leg, short leg -> pin 3 (a transistor reaches further: README.md). GPIO1 / 2 / 3
+// = pins 7 / 9 / 11 can be chosen in SETTINGS. At start (and with IRTEST) it checks its own signal on the pin.
 // Buttons: LEFT and RIGHT are BOOT and KEY (KEY and BOOT upside down; SWAP turns it round).
 //          click LEFT / RIGHT = the key before / after, double LEFT = a row down, hold RIGHT = SEND that key (hold on
 //          to keep dimming), double RIGHT = lamp ON / OFF, hold LEFT = MENU (SCENES, SYNC, SETTINGS, INFO).
@@ -13,7 +14,7 @@
 //          SLEEP (dims down over 10 minutes, then off). Any key sent by hand stops a scene.
 // USB:     115200 baud, one command per line: HELLO, KEYS, SEND <key id | 1-24> [copies], CODE <hex> [copies], STATE,
 //          SCENE RAINBOW|CANDLE|PARTY|SLEEP [minutes]|STOP, SYNC, PIN 17|1|2|3, COPIES 1-3, PAPER 0|1, ROT 0|1, SWAP 0|1,
-//          H12 0|1, TZ <rule>, TIME <unix>, INFO.
+//          H12 0|1, TZ <rule>, TIME <unix>, IRTEST (sends a frame the lamp ignores and measures the pin), INFO.
 //
 // Board: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash Size: 16MB, PSRAM: OPI,
 //        Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS).
@@ -29,7 +30,7 @@
 #include "menu.h"
 #include "rlcd.h"
 
-#define LAMP_VERSION "1.0"
+#define LAMP_VERSION "1.1"
 
 static const int PIN_SDA = 13, PIN_SCL = 14, PIN_BAT = 4, PIN_BOOT = 0, PIN_KEY = 18;
 static const uint8_t RTC_ADDR = 0x51;
@@ -196,6 +197,18 @@ static int keyArg(const String& a) {
   if (k < 0) { int n = a.toInt(); if (n >= 1 && n <= lamp::NKEYS) k = n - 1; }
   return k;
 }
+static void printCheck(Print& o) {
+  const irtx::Check& c = irtx::lastCheck();
+  o.printf("IRTEST ok=%d khz=%.1f duty=%d mark=%u gap=%u why=%s\n", c.ok, c.khz, c.duty, c.markEdges, c.gapEdges, c.why);
+}
+static void runCheck() {
+  irtx::Check c;
+  irtx::check(c);
+  char b[48];
+  if (c.ok) snprintf(b, sizeof b, "IR OK: %.1f KHZ", c.khz);
+  else snprintf(b, sizeof b, "IR CHECK: %s", c.why);
+  say(b);
+}
 static void handleLine(String s, Print& o = Serial) {
   s.trim();
   if (!s.length()) return;
@@ -231,6 +244,9 @@ static void handleLine(String s, Print& o = Serial) {
     int k = lamp::findCode(code);
     if (k >= 0) { lamp::apply(st, k); view.sentKey = k; view.sentAt = tNow; view.sentCopies = n; }
     o.printf("OK CODE %08lX\n", (unsigned long)code);
+  } else if (c == "IRTEST" || c == "CHECK") {
+    runCheck();
+    printCheck(o);
   } else if (c == "STATE") {
     printState(o);
   } else if (c == "SCENE") {
@@ -252,9 +268,9 @@ static void handleLine(String s, Print& o = Serial) {
     irPin = p;
     prefs.putInt("pin", irPin);
     irOk = irtx::setPin(irPin);
-    snprintf(b, sizeof b, "IR ON GPIO%d (PIN %d)", irPin, headerOf(irPin));
-    say(b);
+    runCheck();
     o.printf("OK PIN %d\n", irPin);
+    printCheck(o);
   } else if (c == "COPIES") {
     copies = constrain(arg.toInt(), 1, 3);
     prefs.putInt("copies", copies);
@@ -295,6 +311,7 @@ static void handleLine(String s, Print& o = Serial) {
     o.printf("INFO v=%s pin=%d header=%d ir=%d copies=%d paper=%d rot=%d swap=%d h12=%d frames=%lu rtc=%d time=%d heap=%u\n",
              LAMP_VERSION, irPin, headerOf(irPin), irOk, copies, paper, rot, swapBtn, h12, (unsigned long)irtx::frames(), haveRtc,
              timeValid, (unsigned)ESP.getFreeHeap());
+    printCheck(o);
     printState(o);
     battery::describe(b, sizeof b);
     o.printf("BATTERY %s\n", b);
@@ -452,7 +469,9 @@ static void menuShow(float t) {
     snprintf(l[2], 48, "SENT ........ %lu FRAMES", (unsigned long)irtx::frames());
     snprintf(l[3], 48, "THE LAMP .... %s, LIGHT %d/8", lamp::showing(st), st.level + 1);
     snprintf(l[4], 48, "BATTERY ..... %.30s", bat);
-    snprintf(l[5], 48, "WIRING: LED + 3.3V PIN 1, GND PIN 3");
+    const irtx::Check& ck = irtx::lastCheck();
+    if (ck.ok) snprintf(l[5], 48, "IR SIGNAL ... %.1f KHZ, %d %%, OK", ck.khz, ck.duty);
+    else snprintf(l[5], 48, "IR SIGNAL ... %.30s", ck.why);
     snprintf(l[6], 48, "BUTTONS: LEFT = %s, RIGHT = %s", leftIsBoot() ? "BOOT" : "KEY", leftIsBoot() ? "KEY" : "BOOT");
     snprintf(l[7], 48, "  CLICK L / R ..... KEY BEFORE / AFTER");
     snprintf(l[8], 48, "  DOUBLE L ........ A ROW DOWN");
@@ -517,9 +536,14 @@ void setup() {
   }
   lines[n++] = timeValid ? "RTC PCF85063A .............. OK" : "RTC PCF85063A ...... NO TIME YET";
   irOk = irtx::begin(irPin);
-  static char irLine[48];
+  static char irLine[48], ckLine[48];
   snprintf(irLine, sizeof irLine, "IR LED GPIO%d (PIN %d) ...... %s", irPin, headerOf(irPin), irOk ? "OK" : "??");
   lines[n++] = irLine;
+  irtx::Check ck;
+  irtx::check(ck);  // one frame the lamp ignores, read back from the pin
+  if (ck.ok) snprintf(ckLine, sizeof ckLine, "IR SIGNAL %4.1f KHZ ......... OK", ck.khz);
+  else snprintf(ckLine, sizeof ckLine, "IR SIGNAL %.21s", ck.why);
+  lines[n++] = ckLine;
   lines[n++] = "";
   lines[n++] = "C:\\>LAMP.EXE";
   bootScreen(lines, n);
