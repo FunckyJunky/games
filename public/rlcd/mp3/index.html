@@ -15,7 +15,7 @@
   Over WiFi through error.blue's RLCD LINK (src/rlcd_link.js, the board's LINK CODE; works on a phone, anywhere), or over
   USB with Web Serial (Chrome / Edge on a computer). The same command lines either way (see RlcdMp3.ino): NOW, LIST,
   PLAY, TOGGLE, NEXT, PREV, SEEK, VOL, VIEW, PAPER, ROT, SWAP, SLEEP, SHUFFLE, REPEAT, H12, RESCAN, TZ, TIME, INFO, DEL, REN,
-  ALARMS, ALARM, WIFI, SCAN, NET, CODE. (Uploading songs is gone since 1.9.) The board's news: NOW ..., LIST CHANGED ..., ALARM ....
+  ALARMS, ALARM, WIFI, SCAN, NET, CODE. (2.1: UPLOAD over USB puts songs on the card.) The board's news: NOW ..., LIST CHANGED ..., ALARM ....
 -->
 <style>
   :root { --bg: #1b1d1d; --card: #232626; --card2: #2b2e2d; --line: #5d605a; --ink: #cfd0c6; --hi: #f4f4ea; --dim: #8c8e86;
@@ -87,6 +87,15 @@
   .srow .nm .d { color: var(--dim); font-size: 17px; }
   .srow.cur .nm .f::before { content: '\25BA  '; }
   .srow button { min-height: 40px; padding: 2px 12px; flex: none; }
+  .srow button.x { color: var(--err); border-color: #6d3b36; }
+  /* songs onto the card over USB (2.1) */
+  .uq { margin-top: 6px; }
+  .uq .u { display: flex; align-items: center; gap: 8px; font-size: 18px; padding: 3px 0; }
+  .uq .u .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
+  .uq .u .st { color: var(--dim); min-width: 96px; text-align: right; }
+  .uq .ub { width: 90px; height: 10px; border: 1px solid var(--dim); flex: none; }
+  .uq .ub i { display: block; height: 100%; background: var(--ink); width: 0; }
+  #vSongs.over #addCard { outline: 2px dashed var(--ink); outline-offset: 2px; }
   /* ALARMS */
   .ring { background: var(--hi); color: var(--bg); padding: 12px; margin: 10px 0; text-align: center; animation: blink 1s steps(2) infinite; }
   .ring .t { font-size: 30px; }
@@ -180,13 +189,20 @@
 
   <!-- ======================== SONGS ======================== -->
   <section id="vSongs" hidden>
+    <div class="card" id="addCard">
+      <div class="row" style="margin-top:0"><button class="pri grow" id="addPick">+ ADD SONGS (USB)</button><button id="addStop" hidden>STOP</button></div>
+      <input type="file" id="addFiles" accept=".mp3,audio/mpeg" multiple hidden>
+      <div class="dim small" id="addMsg">MP3s from this computer straight onto the board's card, over the USB cable (or drop them here).</div>
+      <div class="uq" id="addQ"></div>
+    </div>
     <div class="bar2"><input type="search" id="sFind" placeholder="SEARCH SONGS AND FOLDERS" autocomplete="off" spellcheck="false"></div>
     <div class="dim small" id="sCard"></div>
     <div id="sList"></div>
     <div class="row"><button id="sMore" class="wide" hidden>SHOW MORE</button></div>
     <div class="row"><button id="sRescan" class="wide">READ THE CARD AGAIN</button></div>
-    <p class="dim small">Tap a song to play it, &#8943; for more (wake up with it, rename, delete). To add songs, copy MP3s onto the
-      card with a computer and put it back in the board (then READ THE CARD AGAIN).</p>
+    <p class="dim small">Tap a song to play it, &#10005; to delete it, &#8943; for more (wake up with it, rename). <b>+ ADD SONGS</b>
+      sends MP3s over the USB cable into the card's <code>/MUSIC</code> folder (on a computer with Chrome or Edge); every song is
+      checked when it is in, and one that didn't arrive whole is not kept. The music keeps playing while they go on.</p>
   </section>
 
   <!-- ======================== ALARMS ======================== -->
@@ -288,6 +304,7 @@ const autoTz = ZONES[browserZone] || fixedZone();
 const ABC = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const link = { ws: null, code: '', dev: { on: false }, r: 0, q: new Map(), retry: 1000, timer: 0 };
 const usb = { port: null, reader: null, on: false, listeners: new Set(), writing: Promise.resolve() };
+const up = { busy: false, q: [], stop: false };  // songs onto the card over USB (2.1)
 const wifiReady = () => !!(link.ws && link.ws.readyState === 1 && link.dev.on);
 const connected = () => wifiReady() || usb.on;
 
@@ -385,6 +402,7 @@ function usbCmd(line, endRe, ms) {
 }
 // a command: all the lines it printed (WiFi), or the lines up to endRe (USB)
 async function cmd(line, endRe = /^(OK|ERR)/, ms = 4000) {
+  if (up.busy) throw new Error('busy: sending songs to the card');
   if (wifiReady()) return wifiCmd(line, Math.max(ms, 20000));
   if (usb.on) return usbCmd(line, endRe, ms);
   throw new Error('offline');
@@ -630,7 +648,7 @@ function drawSongs() {
   $('sCard').textContent = S.total >= 0 ? S.total + ' SONGS' + (S.size ? ' \u00B7 ' + gb(S.free) + ' FREE OF ' + gb(S.size) : '') + (S.loading ? ' \u00B7 READING\u2026' : '')
     : S.loading ? 'READING THE CARD\u2026' : connected() ? '' : 'CONNECT TO THE BOARD FIRST (BOARD TAB).';
   const box = $('sList');
-  box.innerHTML = hits.slice(0, shown).map((s) => `<div class="srow${s.n === n ? ' cur' : ''}" data-n="${s.n}"><div class="nm"><div class="f">${esc(baseName(s.p))}</div><div class="d">${esc(dirName(s.p) || 'CARD')}${s.kb != null ? ' \u00B7 ' + size(s.kb) : ''}</div></div><button data-more aria-label="more">\u22EF</button></div>`).join('')
+  box.innerHTML = hits.slice(0, shown).map((s) => `<div class="srow${s.n === n ? ' cur' : ''}" data-n="${s.n}"><div class="nm"><div class="f">${esc(baseName(s.p))}</div><div class="d">${esc(dirName(s.p) || 'CARD')}${s.kb != null ? ' \u00B7 ' + size(s.kb) : ''}</div></div><button class="x" data-del aria-label="delete">\u2715</button><button data-more aria-label="more">\u22EF</button></div>`).join('')
     || (S.total === 0 ? '<p class="dim">NO MP3 FILES ON THE CARD YET: + ADD SOME.</p>' : q && S.songs.length ? '<p class="dim">NOTHING FOUND.</p>' : '');
   $('sMore').hidden = hits.length <= shown;
   $('sMore').textContent = 'SHOW MORE (' + (hits.length - shown) + ')';
@@ -649,8 +667,15 @@ async function playSong(s) {
 $('sList').onclick = (e) => {
   const row = e.target.closest('.srow'); if (!row) return;
   const s = songAt(+row.dataset.n); if (!s) return;
-  if (e.target.closest('[data-more]')) songSheet(s); else playSong(s);
+  if (e.target.closest('[data-more]')) songSheet(s);
+  else if (e.target.closest('[data-del]')) delSong(s);
+  else playSong(s);
 };
+async function delSong(s) {
+  if (!confirm('Delete ' + baseName(s.p) + ' from the card? It can\u2019t be undone.')) return;
+  const r = await act('DEL ' + s.p, /^(OK|ERR) DEL/);
+  if (r) { toast('DELETED'); S.songs = S.songs.filter((x) => x !== s); drawSongs(); if (!wifiReady()) loadSongs(); }
+}
 function sheet(html) {
   const host = $('sheetHost');
   host.innerHTML = `<div class="sheetbg"><div class="sheet">${html}</div></div>`;
@@ -685,6 +710,129 @@ function songSheet(s) {
       if (r) { toast('DELETED'); S.songs = S.songs.filter((x) => x !== s); drawSongs(); if (!wifiReady()) loadSongs(); }
     }
   };
+}
+
+// =====================================================================
+// SONGS ONTO THE CARD OVER USB (2.1): UPLOAD <bytes> <crc32> <name>, READY, the bytes as they are (8 KB on the way at
+// most; the board says A <bytes> every 4 KB), then OK UPLOAD </MUSIC/name.mp3> or ERR UPLOAD <why>
+// =====================================================================
+const CRC_T = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function cardName(n) {  // the name as the board keeps it: plain letters, digits and a few signs, ending in .mp3
+  let s = n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 \-_.()&',!]/g, '').replace(/\s+/g, ' ').trim();
+  if (!/\.mp3$/i.test(s)) s = s.replace(/\.[^.]*$/, '') + '.mp3';
+  if (s.length > 90) s = s.slice(0, 86).trim() + '.mp3';
+  return s.length > 4 ? s : 'song.mp3';
+}
+function usbBytes(u8) {
+  const p = usb.writing.then(async () => { const w = usb.port.writable.getWriter(); try { await w.write(u8); } finally { w.releaseLock(); } });
+  usb.writing = p.catch(() => {});
+  return p;
+}
+function addMsg(t, err) { $('addMsg').textContent = t; $('addMsg').style.color = err ? 'var(--err)' : ''; }
+function drawQ() {
+  $('addQ').innerHTML = up.q.map((it, i) => `<div class="u" data-i="${i}"><span class="nm">${esc(it.name)}</span><span class="ub"><i style="width:${(it.f * 100).toFixed(1)}%"></i></span><span class="st">${esc(it.st)}</span></div>`).join('');
+}
+function qRow(it) {
+  const row = $('addQ').querySelector(`[data-i="${up.q.indexOf(it)}"]`);
+  if (!row) return;
+  row.querySelector('i').style.width = (it.f * 100).toFixed(1) + '%';
+  row.querySelector('.st').textContent = it.st;
+}
+function addFiles(files) {
+  let n = 0;
+  for (const f of files) {
+    if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') continue;
+    up.q.push({ file: f, name: cardName(f.name), st: 'WAITING', f: 0 });
+    n++;
+  }
+  drawQ();
+  if (n && !up.busy) sendAll();
+  else if (!n) addMsg('THOSE ARE NOT MP3 FILES.', true);
+}
+async function sendOne(it) {
+  const data = new Uint8Array(await it.file.arrayBuffer());
+  const crc = crc32(data).toString(16).padStart(8, '0');
+  const CH = 4096, WINDOW = 2 * CH;
+  let acked = 0, end = null, wake = null;
+  const f = (l) => {
+    const m = /^A (\d+)$/.exec(l);
+    if (m) { acked = +m[1]; if (wake) wake(); return; }
+    if (/^(OK|ERR) UPLOAD/.test(l)) { end = l; if (wake) wake(); }
+  };
+  const news = (ms) => new Promise((res, rej) => { const t = setTimeout(() => { wake = null; rej(new Error('the board stopped answering')); }, ms); wake = () => { clearTimeout(t); wake = null; res(); }; });
+  const r = (await usbCmd('UPLOAD ' + data.length + ' ' + crc + ' ' + it.name, /^(READY|ERR)/, 6000)).find((l) => /^(READY|ERR)/.test(l)) || '';
+  if (!/^READY/.test(r)) throw new Error(/^ERR \?/.test(r) ? 'MP3.EXE on the board is too old: update it to 2.1' : r.replace(/^ERR (UPLOAD )?/, '') || 'refused');
+  usb.listeners.add(f);
+  const t0 = performance.now();
+  try {
+    let sent = 0;
+    while (sent < data.length && !end) {
+      if (up.stop) throw new Error('stopped');
+      while (sent < data.length && sent - acked < WINDOW) {
+        const n = Math.min(CH, data.length - sent);
+        await usbBytes(data.subarray(sent, sent + n));
+        sent += n;
+      }
+      if (acked < sent && !end) await news(12000);
+      it.f = acked / data.length;
+      it.st = Math.round(it.f * 100) + '% ' + Math.round(acked / 1024 / Math.max(0.01, (performance.now() - t0) / 1000)) + ' KB/S';
+      qRow(it);
+    }
+    while (!end) await news(15000);
+  } finally { usb.listeners.delete(f); }
+  if (!/^OK/.test(end)) throw new Error(end.replace(/^ERR UPLOAD\s*/, ''));
+  return (performance.now() - t0) / 1000;
+}
+async function sendAll() {
+  if (!usb.on) {
+    addMsg('songs go on over the USB cable: ' + ('serial' in navigator ? 'connect with USB (BOARD tab, or the button below).' : 'open this page on a computer with Chrome or Edge.'), true);
+    return;
+  }
+  up.busy = true; up.stop = false;
+  $('addStop').hidden = false; $('addPick').disabled = true;
+  let ok = 0, bad = 0, lastErr = '';
+  for (const it of up.q) {
+    if (it.st !== 'WAITING' && it.st !== 'NOT SENT') continue;
+    if (up.stop) break;
+    it.st = 'SENDING'; qRow(it);
+    addMsg('SENDING ' + it.name + '…');
+    try {
+      const sec = await sendOne(it);
+      it.st = 'ON THE CARD'; it.f = 1; ok++;
+      qRow(it);
+      void sec;
+    } catch (e) {
+      bad++; lastErr = it.name + ': ' + e.message;
+      it.st = 'NOT SENT'; it.f = 0; qRow(it);
+      addMsg(lastErr.toUpperCase(), true);
+      if (up.stop || /stopped|too old|CARD FULL|NO CARD/i.test(e.message)) { if (up.stop) await new Promise((r) => setTimeout(r, 9500)); break; }
+    }
+  }
+  up.busy = false;
+  $('addStop').hidden = true; $('addPick').disabled = false;
+  up.q = up.q.filter((it) => it.st !== 'ON THE CARD');
+  drawQ();
+  if (ok && !bad) addMsg(ok + (ok > 1 ? ' SONGS ARE' : ' SONG IS') + ' ON THE CARD, IN /MUSIC.');
+  else if (ok) addMsg(lastErr.toUpperCase() + ' (' + ok + ' OTHERS ARE ON THE CARD; TAP + ADD SONGS TO TRY THE REST AGAIN)', true);
+  if (ok) { toast(ok + ' ADDED'); loadSongs(); }
+}
+$('addPick').onclick = () => {
+  if (!usb.on) {
+    if ('serial' in navigator) { addMsg('CONNECTING WITH USB FIRST…'); usbConnect().then(() => { if (usb.on) { addMsg('CONNECTED. NOW CHOOSE THE SONGS.'); if (up.q.length) sendAll(); else $('addFiles').click(); } }); }
+    else addMsg('SONGS GO ON OVER THE USB CABLE: OPEN THIS PAGE ON A COMPUTER WITH CHROME OR EDGE.', true);
+    return;
+  }
+  if (up.q.some((it) => it.st === 'NOT SENT')) { sendAll(); return; }
+  $('addFiles').click();
+};
+$('addFiles').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+$('addStop').onclick = () => { up.stop = true; addMsg('STOPPING… (THE BOARD LETS THE HALF SONG GO IN A FEW SECONDS)'); };
+{
+  const sec = $('vSongs');
+  sec.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); sec.classList.add('over'); } });
+  sec.addEventListener('dragleave', (e) => { if (e.target === sec || !sec.contains(e.relatedTarget)) sec.classList.remove('over'); });
+  sec.addEventListener('drop', (e) => { e.preventDefault(); sec.classList.remove('over'); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
 }
 // =====================================================================
 // ALARMS: ALARM n<TAB>on<TAB>minutes<TAB>days<TAB>vol<TAB>fade<TAB>snooze<TAB>path (see esp32/RlcdMp3/alarms.h)

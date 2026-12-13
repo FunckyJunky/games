@@ -135,3 +135,13 @@ sim/             a made-up song, clock and battery through the same views on a P
 Arduino IDE: board **ESP32S3 Dev Module**, USB CDC On Boot **Enabled**, Flash Size **16MB**, PSRAM **OPI PSRAM**,
 Partition Scheme **16M Flash (3MB APP/9.9MB FATFS)**, library **arduino-libhelix** (pschatzmann). Publish a build for the
 flasher: `tools/rlcd-fwpub.sh esp32/RlcdMp3 /tmp/rlcdmp3`.
+
+## 2.1: songs over USB
+
+`UPLOAD <bytes> <crc32 hex> <name.mp3>` (over USB only): the board says `READY`, takes the file's bytes as they are (the
+page keeps at most 8 KB on the way; the board acknowledges every 4 KB with `A <bytes>`; its USB receive buffer is
+16 KB), writes them to `/MUSIC` with the player's upload code (a `.part` file, renamed when it is all in), shows how far
+it is on the screen, and answers `OK UPLOAD /MUSIC/name.mp3` if the CRC-32 matches, else deletes it (`ERR UPLOAD ...`).
+error.blue/rlcd (the MP3.EXE box) and error.blue/rlcd/mp3 (the SONGS tab: + ADD SONGS, each song's ✕ deletes it)
+send songs this way; while they do, the page sends no other command (it would end up in the song).
+

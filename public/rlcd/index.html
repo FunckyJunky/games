@@ -52,9 +52,9 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 1px 0; border-top: 1px dashed #444; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); }
-  #wstate, #wUpState { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
-  #wDrop { border: 2px dashed var(--line); padding: 10px; margin-top: 6px; }
-  #wDrop.over { border-color: var(--hi); background: #2a2d2c; }
+  #wstate, #wUpState, #pUpState { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  .dropz { border: 2px dashed var(--line); padding: 10px; margin-top: 6px; }
+  .dropz.over { border-color: var(--hi); background: #2a2d2c; }
   #state, #cstate, #vstate, #hfstate, #nstate { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
   .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
   .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #3a3d3c 0 6px, #2a2d2c 6px 8px); }
@@ -341,7 +341,14 @@
       is on WiFi (else SET TIME above).</p>
 
     <p class="dim" style="margin-bottom:0"><b>THE SONGS ON THE CARD</b> <span id="pCard"></span></p>
-    <p class="dim" style="margin-top:4px">To add songs, copy MP3s onto the card with a computer, put it back in the board and READ CARD AGAIN.</p>
+    <p class="dim" style="margin-top:4px"><b>+ ADD SONGS</b> (MP3.EXE 2.1): MP3s from this computer go over the USB cable straight onto
+      the card, into <code>/MUSIC</code>; every song is checked when it is in (one that didn't arrive whole is not kept), and the music
+      keeps playing. In the list below: ► plays a song, DEL deletes it.</p>
+    <div id="pDrop" class="dropz"><input type="file" id="pFiles" accept=".mp3,audio/mpeg" multiple hidden>
+      <div class="row" style="margin-top:0"><button id="pPick">+ ADD SONGS…</button><button class="ghost" id="pSend" disabled>SEND TO THE CARD</button>
+        <button class="ghost" id="pStop" hidden>STOP</button><span class="dim">or drop MP3s here</span></div>
+      <div id="pQueue" class="upq"></div></div>
+    <div id="pUpState"></div>
     <input type="text" id="pFind" placeholder="FIND A SONG (NAME OR FOLDER)" autocomplete="off" spellcheck="false">
     <div id="pList" style="max-height:520px;overflow:auto;margin-top:8px"><button class="ghost" id="pShow">SHOW SONGS</button></div>
     <p class="dim">► plays it · REN gives it a new name (in its folder) · DEL deletes it from the card.</p>
@@ -430,7 +437,7 @@
     <p class="dim" style="margin-bottom:0"><b>SONGS ONTO THE CARD OVER USB</b> (WORLD.EXE 1.1): pick MP3 files on this computer and they
       go over the cable straight onto the board's card, into <code>/MUSIC</code> (the music keeps playing; the board shows how far it is).
       Every song is checked when it is in (CRC-32): one that didn't arrive whole is not kept. A song with the same name is replaced.</p>
-    <div id="wDrop"><input type="file" id="wFiles" accept=".mp3,audio/mpeg" multiple hidden>
+    <div id="wDrop" class="dropz"><input type="file" id="wFiles" accept=".mp3,audio/mpeg" multiple hidden>
       <div class="row" style="margin-top:0"><button id="wPick">CHOOSE MP3 FILES…</button><button class="ghost" id="wSend" disabled>SEND TO THE CARD</button>
         <button class="ghost" id="wStop" hidden>STOP</button><span class="dim">or drop MP3s here</span></div>
       <div id="wQueue" class="upq"></div></div>
@@ -1928,38 +1935,80 @@ function cardName(n) {
   if (s.length > 90) s = s.slice(0, 86).trim() + '.mp3';
   return s.length > 4 ? s : 'song.mp3';
 }
-let wQ = [], wStopNow = false;
-function wQueueDraw() {
-  const q = $('wQueue'); q.textContent = '';
-  for (const it of wQ) {
-    const row = document.createElement('div'); row.className = 'song';
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.name + ' · ' + kb(it.file.size);
-    const st = document.createElement('span'); st.className = 'dim'; st.textContent = it.state; st.style.minWidth = '90px';
-    const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (it.f * 100).toFixed(1) + '%'; bar.append(fill);
-    it.el = { st, fill };
-    row.append(nm, bar, st);
-    q.append(row);
+// the queue, the buttons and the sending, for a box (WORLD.EXE's, MP3.EXE's): o = { pick, files, send, stop, queue,
+// state, drop: element ids; find: makes sure the right program answers over USB; done(n): the words after n songs;
+// after(): what to do then (read the list again) }
+function songUploader(o) {
+  let q = [], stopNow = false;
+  const st = (t, cls = '') => { $(o.state).textContent = t; $(o.state).className = cls; };
+  function draw() {
+    const box = $(o.queue); box.textContent = '';
+    for (const it of q) {
+      const row = document.createElement('div'); row.className = 'song';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.name + ' · ' + kb(it.file.size);
+      const s2 = document.createElement('span'); s2.className = 'dim'; s2.textContent = it.state; s2.style.minWidth = '90px';
+      const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (it.f * 100).toFixed(1) + '%'; bar.append(fill);
+      it.el = { st: s2, fill };
+      row.append(nm, bar, s2);
+      box.append(row);
+    }
+    $(o.send).disabled = !q.some(it => it.state === 'WAITING');
   }
-  $('wSend').disabled = !wQ.some(it => it.state === 'WAITING');
-}
-function wAdd(files) {
-  for (const f of files) {
-    if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') continue;
-    wQ.push({ file: f, name: cardName(f.name), state: 'WAITING', f: 0 });
+  function add(files) {
+    for (const f of files) {
+      if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') continue;
+      q.push({ file: f, name: cardName(f.name), state: 'WAITING', f: 0 });
+    }
+    draw();
+    const n = q.filter(it => it.state === 'WAITING').length;
+    st(n ? n + ' song' + (n > 1 ? 's' : '') + ' ready: SEND TO THE CARD' : 'Pick MP3 files.');
   }
-  wQueueDraw();
-  const n = wQ.filter(it => it.state === 'WAITING').length;
-  $('wUpState').textContent = n ? n + ' song' + (n > 1 ? 's' : '') + ' ready: SEND TO THE CARD' : 'Pick MP3 files.';
-  $('wUpState').className = '';
+  $(o.pick).onclick = () => $(o.files).click();
+  $(o.files).onchange = e => { add(e.target.files); e.target.value = ''; };
+  const drop = $(o.drop);
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); });
+  $(o.stop).onclick = () => { stopNow = true; };
+  $(o.send).onclick = async () => {
+    if (busy) return;
+    try { await o.find(); } catch (e) { st(/no answer/.test((e && e.message) || '') ? "The board doesn't answer over USB. Is the program on it, and is the board on?" : portError(e), 'err'); return; }
+    busy = true; stopNow = false;
+    $(o.send).disabled = true; $(o.pick).disabled = true; $(o.stop).hidden = false;
+    let ok = 0, bad = 0;
+    for (const it of q) {
+      if (it.state !== 'WAITING') continue;
+      if (stopNow) break;
+      it.state = 'SENDING'; it.el.st.textContent = 'SENDING';
+      st('Sending ' + it.name + ' (' + (ok + bad + 1) + ' of ' + q.filter(x => x.state === 'WAITING' || x.state === 'SENDING').length + ')…');
+      try {
+        const r = await usbSendSong(it, () => stopNow, (got, total, kbs) => {
+          it.f = got / total;
+          it.el.fill.style.width = (it.f * 100).toFixed(1) + '%';
+          it.el.st.textContent = Math.round(it.f * 100) + '% · ' + Math.round(kbs) + ' KB/S';
+        });
+        it.state = 'ON THE CARD'; it.f = 1; ok++;
+        it.el.st.textContent = 'ON THE CARD'; it.el.fill.style.width = '100%';
+        log('UPLOAD: ' + r.path + ' · ' + kb(r.size) + ' in ' + r.sec.toFixed(1) + ' s');
+      } catch (e) {
+        bad++;
+        const why = /no answer/.test(e.message) ? 'the board stopped answering' : e.message;
+        it.state = 'WAITING'; it.f = 0;
+        it.el.st.textContent = 'NOT SENT'; it.el.fill.style.width = '0%';
+        st(it.name + ': ' + why, 'err');
+        if (stopNow || /stopped answering|stopped|CARD FULL|NO CARD|too old/.test(why)) { if (stopNow) await new Promise(r => setTimeout(r, 9500)); break; }
+      }
+    }
+    busy = false;
+    $(o.pick).disabled = false; $(o.stop).hidden = true;
+    draw();
+    if (ok && !bad) st(o.done(ok), 'ok');
+    else if (ok) $(o.state).textContent += ' · ' + ok + ' others are on the card.';
+    if (ok && o.after) o.after();
+  };
 }
-$('wPick').onclick = () => $('wFiles').click();
-$('wFiles').onchange = e => { wAdd(e.target.files); e.target.value = ''; };
-const wDrop = $('wDrop');
-wDrop.addEventListener('dragover', e => { e.preventDefault(); wDrop.classList.add('over'); });
-wDrop.addEventListener('dragleave', () => wDrop.classList.remove('over'));
-wDrop.addEventListener('drop', e => { e.preventDefault(); wDrop.classList.remove('over'); wAdd(e.dataTransfer.files); });
-$('wStop').onclick = () => { wStopNow = true; };
-async function wSendOne(it) {
+// one song over USB (the program answering is already checked); stop(): true to give up; prog(got, total, KB/s)
+async function usbSendSong(it, stop, prog) {
   const data = new Uint8Array(await it.file.arrayBuffer());
   const crc = crc32(data).toString(16).padStart(8, '0');
   const CH = 4096, WINDOW = 2 * CH;
@@ -1970,64 +2019,32 @@ async function wSendOne(it) {
     if (/^(OK|ERR) UPLOAD/.test(l)) { end = l; if (wake) wake(); }
   };
   const waitNews = ms => new Promise((res, rej) => { const t = setTimeout(() => { wake = null; rej(new Error('no answer')); }, ms); wake = () => { clearTimeout(t); wake = null; res(); }; });
-  const r = await ask('UPLOAD ' + data.length + ' ' + crc + ' ' + it.name, /^(READY|ERR UPLOAD)/, 6000);
-  if (!/^READY/.test(r)) throw new Error(r.replace(/^ERR UPLOAD\s*/, '') || 'refused');
+  const r = await ask('UPLOAD ' + data.length + ' ' + crc + ' ' + it.name, /^(READY|ERR)/, 6000);
+  if (!/^READY/.test(r)) throw new Error(/^ERR \?/.test(r) ? 'the program on the board is too old for this: update it' : r.replace(/^ERR (UPLOAD\s*)?/, '') || 'refused');
   listeners.add(f);
   const t0 = performance.now();
   try {
     let sent = 0;
     while (sent < data.length) {
       if (end) break;
-      if (wStopNow) throw new Error('stopped');  // (the board waits 8 s, then lets the half song go)
+      if (stop()) throw new Error('stopped');  // (the board waits 8 s, then lets the half song go)
       while (sent < data.length && sent - acked < WINDOW) {
         const n = Math.min(CH, data.length - sent);
         await sendBytes(data.subarray(sent, sent + n));
         sent += n;
       }
-      if (sent - acked >= WINDOW || sent >= data.length) {
-        if (acked < sent && !end) await waitNews(12000);
-      }
-      it.f = acked / data.length;
-      it.el.fill.style.width = (it.f * 100).toFixed(1) + '%';
-      const sec = (performance.now() - t0) / 1000;
-      it.el.st.textContent = Math.round(it.f * 100) + '% · ' + Math.round(acked / 1024 / Math.max(0.01, sec)) + ' KB/S';
+      if (acked < sent && !end) await waitNews(12000);
+      prog(acked, data.length, acked / 1024 / Math.max(0.01, (performance.now() - t0) / 1000));
     }
     while (!end) await waitNews(15000);
   } finally { listeners.delete(f); }
   if (!/^OK/.test(end)) throw new Error(end.replace(/^ERR UPLOAD\s*/, ''));
   return { path: end.replace(/^OK UPLOAD\s*/, ''), sec: (performance.now() - t0) / 1000, size: data.length };
 }
-$('wSend').onclick = async () => {
-  if (busy) return;
-  try { await findWorld(); } catch (e) { wErr(e); return; }
-  busy = true; wStopNow = false;
-  $('wSend').disabled = true; $('wPick').disabled = true; $('wStop').hidden = false;
-  let ok = 0, bad = 0;
-  for (const it of wQ) {
-    if (it.state !== 'WAITING') continue;
-    if (wStopNow) break;
-    it.state = 'SENDING'; it.el.st.textContent = 'SENDING';
-    $('wUpState').textContent = 'Sending ' + it.name + ' (' + (ok + bad + 1) + ' of ' + wQ.filter(x => x.state === 'WAITING' || x.state === 'SENDING').length + ')…'; $('wUpState').className = '';
-    try {
-      const r = await wSendOne(it);
-      it.state = 'ON THE CARD'; it.f = 1; ok++;
-      it.el.st.textContent = 'ON THE CARD'; it.el.fill.style.width = '100%';
-      log('UPLOAD: ' + r.path + ' · ' + kb(r.size) + ' in ' + r.sec.toFixed(1) + ' s');
-    } catch (e) {
-      bad++;
-      const why = /no answer/.test(e.message) ? 'the board stopped answering' : e.message;
-      it.state = 'WAITING'; it.f = 0;
-      it.el.st.textContent = 'NOT SENT'; it.el.fill.style.width = '0%';
-      $('wUpState').textContent = it.name + ': ' + why; $('wUpState').className = 'err';
-      if (wStopNow || /stopped answering|stopped|CARD FULL|NO CARD/.test(why)) { if (wStopNow) await new Promise(r => setTimeout(r, 9500)); break; }
-    }
-  }
-  busy = false;
-  $('wPick').disabled = false; $('wStop').hidden = true;
-  wQueueDraw();
-  if (ok && !bad) { $('wUpState').textContent = ok + ' song' + (ok > 1 ? 's' : '') + ' on the card, in /MUSIC. Their worlds are planned when they play (or SCAN WHOLE CARD).'; $('wUpState').className = 'ok'; }
-  else if (ok) { $('wUpState').textContent += ' · ' + ok + ' others are on the card.'; }
-};
+songUploader({ pick: 'wPick', files: 'wFiles', send: 'wSend', stop: 'wStop', queue: 'wQueue', state: 'wUpState', drop: 'wDrop', find: () => findWorld(),
+  done: n => n + ' song' + (n > 1 ? 's' : '') + ' on the card, in /MUSIC. Their worlds are planned when they play (or SCAN WHOLE CARD).' });
+songUploader({ pick: 'pPick', files: 'pFiles', send: 'pSend', stop: 'pStop', queue: 'pQueue', state: 'pUpState', drop: 'pDrop', find: () => findMp3(),
+  done: n => n + ' song' + (n > 1 ? 's' : '') + ' on the card, in /MUSIC.', after: () => { if (pLoaded) pLoadList().catch(() => {}); } });
 
 // ---------- BACKUP / RESTORE (the whole flash, like /cube/flash/backup.html) ----------
 const hexs = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join('');

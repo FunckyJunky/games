@@ -58,5 +58,6 @@ bool rename(const char* path, const char* newName, char* out, int cap);   // a n
 // /MUSIC/<name>.part and is renamed when the last piece is in. reply = {"t":"up","u":id,"o":bytes so far,"d":done,"e":error}.
 // false = not an upload
 bool upload(const uint8_t* d, size_t n, char* reply, size_t cap);
+void uploadCancel();                 // 2.1: an upload that stopped half way: its .part file goes
 
 }  // namespace player
