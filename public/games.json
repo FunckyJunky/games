@@ -349,7 +349,7 @@
     "id": "trains",
     "title": "Trains",
     "dos": "TRAINS",
-    "description": "Every NS train in the Netherlands live on a map: sprinters, intercitys and international trains as glowing arrows with their speed and heading. Tap one to follow it, find a train by its number, or show where you are. Needs a free NS key (tap KEY, the steps are there); without one it runs a demo.",
+    "description": "Every NS train in the Netherlands live: the real trains with all their wagons on the tracks, smoothed GPS, 3D view with buildings and a chase camera. Three map designs of its own: green DOS, an old 1930s railway map, and NS yellow and blue. Tap a train to follow it or save it with ★. Needs a free NS key (tap KEY); without one it runs a demo.",
     "path": "trains/",
     "folder": "apps",
     "added": "2026-12-14T00:20",

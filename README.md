@@ -618,19 +618,31 @@ Every NS train in the Netherlands live on a map (`public/trains/index.html`, rel
 - **Data**: NS's Virtual Train API (`https://gateway.apiportal.ns.nl/virtual-train-api/`, header
   `Ocp-Apim-Subscription-Key`). The key is free: sign up at apiportal.ns.nl, subscribe to the **Ns-App** product,
   copy the Primary key. The page asks for it (KEY button), keeps it in the browser (`trains.key`) and sends it as
-  `X-NS-Key` to `GET /api/trains`. If the site has its own secret (`npx wrangler secret put NS_API_KEY`), nobody
-  needs to paste one.
-- **Relay** (`/api/trains`): tries `api/vehicle`, `v1/vehicle`, `api/v1/vehicle` and keeps the first that answers;
-  takes the list from `payload.treinen` (or similar) and sends `{n, t, lat, lng, v, dir}` per train, plus `fields`
-  (the field names NS used, to spot a format change). One NS call per key per 10 s, through the edge cache.
-- **Map**: Esri Dark Gray Canvas (base + labels; CARTO now sends an "API KEY REQUIRED" picture for every tile, so it
-  is not used); if it sends no tiles (4 errors or nothing in 9 s) OpenStreetMap (inverted) takes over, and with none at all a built-in map (Natural Earth outlines of NL, BE and DE
-  plus the big stations) is drawn on the canvas. The green comes from one `#tint` layer (`mix-blend-mode: color`)
-  over the tiles, so the tiles keep their light and dark.
-- **Page**: Leaflet with the map above, OpenRailwayMap rails (RAILS toggle), the trains drawn on one
-  canvas and carried on at their speed and heading between the 10 s updates. Tap a train for its number, speed and
-  heading, FOLLOW keeps it in view; FIND by number; ME shows your GPS spot; tap a kind in the legend to hide it.
-- **Demo**: with no key (or when NS fails) made-up trains run between real stations, marked DEMO.
+  `X-NS-Key`. If the site has its own secret (`npx wrangler secret put NS_API_KEY`), nobody needs to paste one.
+- **Relay**: `GET /api/trains` tries `api/vehicle`, `v1/vehicle`, `api/v1/vehicle`, keeps the first that answers and
+  sends `{n, t, lat, lng, v, dir}` per train plus `fields` (NS's field names, to spot a format change); one NS call
+  per key per 10 s through the edge cache. `GET /api/trains/stations` gives every Dutch station `{c, n, lat, lng, r}`
+  (r 3 hub, 2 intercity stop, 1 local) from the reisinformatie API, cached for a day.
+- **Map**: MapLibre GL 5 with three map designs of its own (`styleFor()`), on OpenFreeMap's OpenMapTiles vector tiles
+  (no key): DOS (green on black, glowing rails), OLD (a 1930s railway map: paper, water-lining along the shores,
+  black-and-white chequered rails, paper texture) and NS (white, light blue water, NS-blue rails, yellow header).
+  STYLE switches; the buttons, fonts, train colours and station marks change with it. 3D tilts the map (60 deg),
+  turns on extruded buildings and lets two fingers rotate and tilt. If the vector tiles don't come (4 errors or
+  nothing in 12 s) Esri's gray canvas takes over (tinted per look), then OpenStreetMap, then a built-in map
+  (Natural Earth outlines, no server at all).
+- **Smoothing**: each train keeps its last 6 fixes (at most 75 s). A weighted least-squares line through them
+  (newest weigh most, `fit()`) gives a steady spot, speed and direction, so GPS jitter disappears; a standing train
+  gets the average of its latest spots. Between fixes it carries on along the line (at most 20 s) and the drawn train
+  eases towards it. A jump of more than 3 km or a turn-round starts the history again.
+- **Trains**: from zoom 12.3 each train is drawn whole: wagons by kind (sprinter 4 x 20.5 m, intercity and
+  international 8 x 26.5 m, other 3 x 18 m) laid along the path it came by, snapped to the rails read from the map
+  (`queryRenderedFeatures` on the `rail` layers), with rounded cabs and a window band; tilted, every wagon is a box
+  with windows down the sides. Further out, arrows. FOLLOW keeps the train in view; in 3D it becomes a chase camera.
+- **Saved trains**: ★ on the train card saves its number (`trains.saved`); ★ SAVED lists them with FOLLOW. The
+  followed train is remembered (`trains.follow`) and picked up again next time. Train numbers run the same route
+  every day.
+- **Demo**: with no key (or when NS fails) made-up trains run between real stations, with GPS jitter added.
+- `window.TRAINS = { map, trains }` for poking at it from the console.
 
 ## Adding a game
 

@@ -1,6 +1,7 @@
 // trains.js: TRAINS (error.blue/trains), every NS train in the Netherlands live on a map.
 //
 //   GET /api/trains   -> {ok, at, n, trains:[{n, t, lat, lng, v, dir}], fields}
+//   GET /api/trains/stations -> {ok, stations:[{c, n, lat, lng, r}]}  (see stations() below)
 //                        or {ok:false, need:"key"} when there is no key, or {ok:false, error, status}
 //      n = train number, t = train type as NS gives it (SPR, IC, ...), v = speed in km/h, dir = heading in degrees
 //      (0 = north, clockwise), fields = the field names NS sent for one train (to spot a change in their format).
@@ -76,13 +77,52 @@ async function askNs(key) {
   return last;
 }
 
+// all stations in the Netherlands with their spot and size, from NS (same key), one call a day for everyone
+//   GET /api/trains/stations -> {ok, stations:[{c, n, lat, lng, r}]}   r = 3 big hub, 2 intercity stop, 1 local stop
+const STATION_PATHS = ["reisinformatie-api/api/v2/stations", "reisinformatie-api/api/v3/stations"];
+const RANK = { MEGA_STATION: 3, KNOOPPUNT_INTERCITY_STATION: 3, INTERCITY_STATION: 2, KNOOPPUNT_SNELTREIN_STATION: 2, SNELTREIN_STATION: 2 };
+async function stations(key) {
+  const cache = caches.default, ck = new Request("https://error.blue/api/trains/edge/stations-v1");
+  const hit = await cache.match(ck);
+  if (hit) return json(await hit.json());
+  let last = "NS did not answer";
+  for (const p of STATION_PATHS) {
+    let r;
+    try { r = await fetch("https://gateway.apiportal.ns.nl/" + p, { headers: { "Ocp-Apim-Subscription-Key": key, Accept: "application/json" } }); }
+    catch (e) { last = "could not reach NS"; continue; }
+    if (r.status === 401 || r.status === 403) return json({ ok: false, error: "NS refused the key for stations (" + r.status + ")" });
+    if (!r.ok) { last = "NS answered " + r.status; continue; }
+    let j;
+    try { j = await r.json(); } catch (e) { last = "not JSON"; continue; }
+    const list = Array.isArray(j.payload) ? j.payload : Array.isArray(j) ? j : [];
+    const out = [];
+    for (const s of list) {
+      const lat = num(s.lat ?? s.location?.lat), lng = num(s.lng ?? s.location?.lng);
+      const land = s.land ?? s.country ?? "NL";
+      if (!isFinite(lat) || !isFinite(lng) || land !== "NL") continue;
+      out.push({
+        c: String(s.code ?? s.id?.code ?? "").slice(0, 8),
+        n: String(s.namen?.lang ?? s.names?.long ?? s.namen?.middel ?? s.names?.medium ?? "").slice(0, 40),
+        lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5,
+        r: RANK[s.stationType] || 1,
+      });
+    }
+    if (!out.length) { last = "no stations in the answer"; continue; }
+    const res = { ok: true, stations: out };
+    await cache.put(ck, new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } }));
+    return json(res);
+  }
+  return json({ ok: false, error: last });
+}
+
 export async function handleTrains(request, env, url) {
-  if (url.pathname !== "/api/trains") return json({ error: "not found" }, 404);
+  if (url.pathname !== "/api/trains" && url.pathname !== "/api/trains/stations") return json({ error: "not found" }, 404);
   if (request.method !== "GET") return json({ error: "use GET" }, 405);
 
   const given = (request.headers.get("X-NS-Key") || "").trim();
   const key = /^[A-Za-z0-9]{16,64}$/.test(given) ? given : (env.NS_API_KEY || "").trim();
   if (!key) return json({ ok: false, need: "key", error: "no NS API key yet" });
+  if (url.pathname === "/api/trains/stations") return stations(key);
 
   const cache = caches.default;
   const ck = new Request("https://error.blue/api/trains/edge/" + (await sha(key)));

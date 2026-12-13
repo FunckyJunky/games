@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-skin="dos">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
@@ -12,90 +12,123 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020a05'/%3E%3Cpath d='M3 24h26M3 28h26' stroke='%231b7a3c' stroke-width='2'/%3E%3Crect x='6' y='8' width='20' height='13' rx='3' fill='none' stroke='%2339ff7a' stroke-width='2'/%3E%3Cpath d='M9 12h14' stroke='%2339ff7a' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css'">
 <script src="/lib/nozoom.js"></script>
 <style>
-/* TRAINS: the ERROR-DOS green screen laid over a dark map of the Netherlands; every train a glowing arrow */
-:root{--bg:#020a05;--g:#39ff7a;--g2:#1b7a3c;--dim:#7fcf98;--pan:rgba(2,14,6,.88);--y:#f4ff5c;--m:#ff4fd8;--c:#4fe3ff;--r:#ff6a5c;color-scheme:dark}
+/* TRAINS: every NS train live. Three looks, each its own map design and its own buttons:
+   DOS  green phosphor screen over a black map          OLD  a railway map printed in the 1930s
+   NS   the yellow and blue of the Dutch railways, on white */
+:root{color-scheme:dark;--sea:#000;--ink:#39ff7a;--dim:#7fcf98;--line:#1b7a3c;--pan:rgba(2,14,6,.9);--btn:rgba(3,22,9,.92);--act:#39ff7a;--actink:#021006;--hi:#eafff0;--warn:#f4ff5c;--bad:#ff6a5c;--glow:0 0 6px rgba(57,255,122,.45);--font:VT323,ui-monospace,monospace;--fs:21px;--tfont:VT323,ui-monospace,monospace;--tfs:27px;--rad:0px;--hdr:linear-gradient(rgba(2,14,6,.92),rgba(2,14,6,.6) 70%,transparent);--hdrink:#39ff7a;--bw:1px}
+html[data-skin=old]{color-scheme:light;--sea:#a9c3c0;--ink:#3b2614;--dim:#6b5235;--line:#3b2614;--pan:rgba(243,232,204,.97);--btn:#f6ecd2;--act:#3b2614;--actink:#f6ecd2;--hi:#1e1208;--warn:#8a3b12;--bad:#a3261b;--glow:none;--font:"IM Fell English",Georgia,serif;--fs:19px;--tfont:"IM Fell English SC",Georgia,serif;--tfs:25px;--hdr:rgba(243,232,204,.95);--hdrink:#3b2614}
+html[data-skin=ns]{color-scheme:light;--sea:#cfe0f2;--ink:#003082;--dim:#4a5f8f;--line:#c4cde0;--pan:rgba(255,255,255,.98);--btn:#ffffff;--act:#003082;--actink:#ffffff;--hi:#001b4d;--warn:#003082;--bad:#db0029;--glow:none;--font:"Source Sans 3",system-ui,sans-serif;--fs:17px;--tfont:"Source Sans 3",system-ui,sans-serif;--tfs:21px;--rad:8px;--hdr:#ffc917;--hdrink:#003082;--bw:1.5px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--g);overflow:hidden}
-body{font:21px/1.15 VT323,ui-monospace,monospace;text-shadow:0 0 6px rgba(57,255,122,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--sea);color:var(--ink);overflow:hidden}
+body{font:var(--fs)/1.15 var(--font);text-shadow:var(--glow);-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 button,input{font:inherit;color:inherit;text-shadow:inherit}
-button{background:rgba(3,22,9,.9);border:1px solid var(--g2);padding:6px 12px;min-height:44px;cursor:pointer;border-radius:0}
-button:active,button[aria-pressed=true]{background:var(--g);color:#021006;text-shadow:none}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-a{color:var(--g)}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+button{background:var(--btn);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:6px 11px;min-height:44px;cursor:pointer}
+button:active,button[aria-pressed=true]{background:var(--act);color:var(--actink);text-shadow:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:var(--ink)}
+html[data-skin=ns] button{font-weight:600}
+html[data-skin=old] button{border-style:double;border-width:3px}
+html[data-skin=dos] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#map{position:fixed;inset:0;background:#010603;z-index:1}
-.leaflet-container{background:#010603;font:inherit}
-.leaflet-tile-pane .esri{filter:brightness(1.45) contrast(1.1)}
-.leaflet-tile-pane .names{filter:brightness(1.3)}
-.leaflet-tile-pane .osm{filter:invert(1) grayscale(1) brightness(.95) contrast(1.15)}
-.leaflet-tile-pane .rails{opacity:.7}
-#tint{position:absolute;inset:0;z-index:401;pointer-events:none;background:#39ff7a;mix-blend-mode:color}
-.leaflet-control-attribution{background:rgba(0,0,0,.55)!important;color:var(--dim)!important;font:11px/1.3 system-ui,sans-serif!important;text-shadow:none}
-.leaflet-control-attribution a{color:var(--dim)!important}
-.leaflet-bottom.leaflet-right{bottom:calc(var(--dock,150px) + 4px)}
-#cv{position:absolute;inset:0;z-index:450;pointer-events:none;transition:opacity .15s}
+#map{position:fixed;inset:0;background:var(--sea);z-index:1}
+#cv,#tint,#paper{position:absolute;inset:0;z-index:1;pointer-events:none}
+#tint,#paper{display:none}
+#tint{background:#39ff7a;mix-blend-mode:color}
+html[data-skin=dos][data-mode=ras] #tint,html[data-skin=dos][data-mode=osm] #tint{display:block}
+html[data-skin=dos][data-mode=ras] .maplibregl-canvas{filter:brightness(1.5) contrast(1.1)}
+html[data-skin=dos][data-mode=osm] .maplibregl-canvas{filter:invert(1) grayscale(1) brightness(.95) contrast(1.15)}
+html[data-skin=old][data-mode=ras] .maplibregl-canvas,html[data-skin=old][data-mode=osm] .maplibregl-canvas{filter:sepia(.6) saturate(1.25) contrast(1.05)}
+#paper{mix-blend-mode:multiply;opacity:.6;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(110,72,28,.45)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .16 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html[data-skin=old] #paper{display:block}
+.maplibregl-ctrl-bottom-right{bottom:calc(var(--dock,150px) + 2px)!important}
+.maplibregl-ctrl-attrib{font:11px/1.3 system-ui,sans-serif;text-shadow:none}
+html[data-skin=dos] .maplibregl-ctrl-attrib{background:rgba(0,0,0,.7)!important;color:#7fcf98}html[data-skin=dos] .maplibregl-ctrl-attrib a{color:#7fcf98}
+.fab{position:fixed;z-index:1000;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--dock,150px) + 34px);display:grid;gap:8px}
+.fab button{min-width:58px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 </style>
 <div id="map"></div>
 
 <style>
-.top{position:fixed;z-index:1000;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:linear-gradient(var(--pan),rgba(2,14,6,.6) 70%,transparent)}
-.back{text-decoration:none;color:var(--dim);border:1px solid var(--g2);padding:6px 8px;background:rgba(3,18,8,.75)}
-.ttl{font-size:27px;letter-spacing:1px;white-space:nowrap}
+.top{position:fixed;z-index:1000;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:var(--hdr);color:var(--hdrink)}
+html[data-skin=old] .top{border-bottom:3px double var(--line)}
+html[data-skin=ns] .top{box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.back{text-decoration:none;color:inherit;border:var(--bw) solid var(--line);border-radius:var(--rad);padding:6px 8px;background:var(--btn);opacity:.9;font-size:.85em;white-space:nowrap}
+html[data-skin=ns] .back{border-color:#003082;background:transparent;font-weight:600}
+.ttl{font:var(--tfs)/1.1 var(--tfont);letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+html[data-skin=ns] .ttl{font-weight:700}
+.ttl span{display:none}
+html[data-skin=dos] .t-dos,html[data-skin=old] .t-old,html[data-skin=ns] .t-ns{display:inline}
 .cur{font-style:normal;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
-.st{margin-left:auto;padding:4px 10px;border:1px solid var(--g2);background:rgba(3,18,8,.85);white-space:nowrap}
-.st.demo{color:var(--y);border-color:#7a7a1b;text-shadow:0 0 6px rgba(244,255,92,.5)}
-.st.err{color:var(--r);border-color:#7a2a1b}
+.st{margin-left:auto;padding:4px 10px;border:var(--bw) solid var(--line);border-radius:var(--rad);background:var(--btn);white-space:nowrap;color:var(--ink)}
+.st.demo{color:var(--warn)}
+.st.err{color:var(--bad)}
 .st b{font-weight:normal;animation:bl 1.2s steps(1) infinite}
+html[data-skin=ns] .st{border-color:#003082}
 </style>
 <header class="top">
   <a class="back" href="/" data-errordos-back>&lt; ERROR-DOS</a>
-  <div class="ttl">C:\TRAINS&gt;<i class="cur">_</i></div>
+  <div class="ttl"><span class="t-dos">C:\TRAINS&gt;<i class="cur">_</i></span><span class="t-old">Spoorkaart</span><span class="t-ns">Treinen live</span></div>
   <div id="st" class="st">● BOOT</div>
 </header>
+<div class="fab">
+  <button id="b3d" aria-pressed="false" aria-label="3D view">3D</button>
+  <button id="bsty" aria-label="Map style">DOS</button>
+  <button id="me" aria-label="Show where I am">ME</button>
+</div>
 
 <style>
-.dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left));background:var(--pan);border-top:1px solid var(--g2);display:grid;gap:8px}
+.dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left));background:var(--pan);border-top:var(--bw) solid var(--line);display:grid;gap:8px;max-height:62vh;overflow:auto}
+html[data-skin=old] .dock{border-top:3px double var(--line)}
+html[data-skin=ns] .dock{box-shadow:0 -2px 10px rgba(0,0,0,.12)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
 .leg{display:flex;gap:6px;flex-wrap:wrap}
-.lg{display:flex;align-items:center;gap:7px;padding:2px 9px;min-height:38px;font-size:20px}
+.lg{display:flex;align-items:center;gap:7px;padding:2px 9px;min-height:38px}
+.lg i{width:12px;height:12px;background:var(--c);flex:none;border:1px solid var(--line)}
+html[data-skin=dos] .lg i{box-shadow:0 0 8px var(--c);border:0}
+.lg b{font-weight:normal;opacity:.8}
+.lg.off{opacity:.4}
+.lg[aria-pressed]{background:var(--btn);color:var(--ink);text-shadow:inherit}
 .lg .sh{display:none}
 @media (max-width:600px){.lg .lo{display:none}.lg .sh{display:inline}}
-.row>button,#find button{padding:6px 10px}
-.lg i{width:12px;height:12px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
-.lg b{font-weight:normal;color:#e8fff0}
-.lg.off{opacity:.35}
-.lg.off i{box-shadow:none}
-.lg[aria-pressed]{background:rgba(3,22,9,.9);color:var(--g);text-shadow:inherit}
-#find{display:flex;flex:1 1 130px}
-#q{flex:1;width:0;background:#010a04;border:1px solid var(--g2);border-right:0;padding:6px 10px;min-height:44px;font-size:21px}
-#q::placeholder{color:var(--g2)}
-.card{display:flex;align-items:center;gap:8px;border:1px solid var(--g);padding:6px 8px 6px 10px;background:rgba(5,30,12,.92)}
-.card .info{flex:1;line-height:1.05}
-.card .nm{font-size:30px;color:#eafff0;margin-right:8px}
+#find{display:flex;flex:1 1 140px}
+#q{flex:1;width:0;background:var(--btn);border:var(--bw) solid var(--line);border-right:0;border-radius:var(--rad) 0 0 var(--rad);padding:6px 10px;min-height:44px;font-size:max(16px,var(--fs))}
+#find button{border-radius:0 var(--rad) var(--rad) 0}
+#q::placeholder{color:var(--dim);opacity:.7}
+.card{display:flex;align-items:center;gap:8px;border:var(--bw) solid var(--ink);border-radius:var(--rad);padding:6px 8px 6px 10px;background:var(--btn)}
+.card .info{flex:1;line-height:1.1}
+.card .nm{font:1.45em/1 var(--tfont);color:var(--hi);margin-right:8px}
+html[data-skin=ns] .card .nm{font-weight:700}
 .card .sp{color:var(--dim)}
-.card button{flex:none}
-.demo{color:var(--y);text-shadow:0 0 6px rgba(244,255,92,.45);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card button{flex:none;padding:6px 10px}
+.demo{color:var(--warn);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .demo span{flex:1 1 220px}
-.demo button{color:var(--y);border-color:#7a7a1b}
+.saved{border:var(--bw) solid var(--line);border-radius:var(--rad);background:var(--btn);padding:6px 8px;display:grid;gap:6px}
+.saved .h{color:var(--dim)}
+.sv{display:flex;align-items:center;gap:8px}
+.sv .info{flex:1}
+.sv .sp{color:var(--dim);font-size:.9em}
+.sv button{min-height:40px;padding:4px 10px}
+.empty{color:var(--dim)}
 </style>
 <section class="dock" id="dock">
   <div id="card" class="card" hidden>
     <div class="info"><span class="nm" id="cN"></span> <span class="sp" id="cV"></span></div>
+    <button id="cS" aria-pressed="false" aria-label="Save this train">★</button>
     <button id="cF" aria-pressed="false">FOLLOW</button>
     <button id="cX" aria-label="Close">X</button>
   </div>
+  <div id="saved" class="saved" hidden></div>
   <div id="demo" class="demo" hidden>
     <span id="demoTxt">DEMO: made-up trains. Add your free NS key to see the real ones.</span>
     <button data-key>ADD KEY</button>
@@ -103,27 +136,27 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;b
   <div class="leg" id="leg"></div>
   <div class="row">
     <form id="find"><input id="q" inputmode="numeric" placeholder="TRAIN NR" autocomplete="off" aria-label="Train number"><button>GO</button></form>
-    <button id="me">ME</button>
-    <button id="rails" aria-pressed="true">RAILS</button>
+    <button id="bsv" aria-pressed="false" aria-label="Saved trains">★ SAVED</button>
     <button data-key>KEY</button>
   </div>
 </section>
 
 <style>
-.dlg{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
-.box{width:min(520px,100%);max-height:100%;overflow:auto;background:#020d05;border:2px solid var(--g);box-shadow:0 0 30px rgba(57,255,122,.25);padding:0 16px 16px}
-.box .h{margin:0 -16px 12px;padding:6px 16px;background:var(--g);color:#021006;text-shadow:none}
+.dlg{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.box{width:min(520px,100%);max-height:100%;overflow:auto;background:var(--pan);border:2px solid var(--ink);border-radius:var(--rad);padding:0 16px 16px}
+.box .h{margin:0 -16px 12px;padding:6px 16px;background:var(--act);color:var(--actink);text-shadow:none}
+html[data-skin=ns] .box .h{background:#ffc917;color:#003082;font-weight:700}
 .box p,.box ol{margin:0 0 10px}
 .box ol{padding-left:26px}
 .box li{margin:3px 0}
-#kIn{width:100%;background:#010a04;border:1px solid var(--g2);padding:8px 10px;min-height:44px;font-size:21px;margin:4px 0 8px}
-.msg{min-height:24px;color:var(--y)}
-.msg.ok{color:var(--g)}
-.small{font-size:17px;color:var(--dim)}
+#kIn{width:100%;background:var(--btn);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:8px 10px;min-height:44px;font-size:max(16px,var(--fs));margin:4px 0 8px}
+.msg{min-height:24px;color:var(--warn)}
+.msg.ok{color:var(--ink)}
+.small{font-size:.85em;color:var(--dim)}
 </style>
 <div id="dlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgH">
   <div class="box">
-    <div class="h" id="dlgH">C:\TRAINS\KEY.CFG</div>
+    <div class="h" id="dlgH">KEY</div>
     <p>The live positions come from NS. Their key is free:</p>
     <ol>
       <li>Sign up at <a href="https://apiportal.ns.nl/" target="_blank" rel="noopener">apiportal.ns.nl</a></li>
@@ -138,8 +171,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;b
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>window.L || document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script>window.maplibregl || document.write('<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"><\/script>')</script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -147,16 +180,132 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
 };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const D2R = Math.PI / 180, MLAT = 110540;
+const mlng = (lat) => Math.cos(lat * D2R) * 111320;
+const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+const lerpAng = (a, b, f) => a + ((((b - a) % 360) + 540) % 360 - 180) * f;
+const distM = (a, b) => Math.hypot((b[0] - a[0]) * mlng(a[1]), (b[1] - a[1]) * MLAT);
 
-// ---- kinds of train ----
-const KINDS = [
-  { k: "spr", name: "SPRINTER", sh: "SPR", col: "#39ff7a" },
-  { k: "ic", name: "INTERCITY", sh: "IC", col: "#f4ff5c" },
-  { k: "int", name: "INTERNATIONAL", sh: "INT", col: "#ff4fd8" },
-  { k: "oth", name: "OTHER", sh: "OTHER", col: "#4fe3ff" },
-];
-const COL = Object.fromEntries(KINDS.map((x) => [x.k, x.col]));
+// ---------- the three looks: trains, stations and buttons ----------
+const SKINS = {
+  dos: {
+    name: "DOS", theme: "#020a05",
+    col: { spr: "#39ff7a", ic: "#f4ff5c", int: "#ff4fd8", oth: "#4fe3ff" }, edge: null, glow: true,
+    ink: "#39ff7a", sel: "#eafff0", me: "#ffffff", font: "16px VT323, monospace",
+    lo: { spr: "SPRINTER", ic: "INTERCITY", int: "INTERNATIONAL", oth: "OTHER" }, sh: { spr: "SPR", ic: "IC", int: "INT", oth: "OTHER" },
+    label: (o) => ({ spr: "SPR", ic: "IC", int: "INT", oth: o.t || "TRAIN" }[o.k] + " " + o.n),
+    st: { fill: "#000000", line: "#2fcf63", big: "#39ff7a", text: "#7fcf98" },
+  },
+  old: {
+    name: "OLD", theme: "#e9dcba",
+    col: { spr: "#1f4e8c", ic: "#a3261b", int: "#5d2a73", oth: "#3a3530" }, edge: "#f6ecd2", glow: false,
+    ink: "#3b2614", sel: "#1e1208", me: "#1e1208", font: "italic 16px 'IM Fell English', Georgia, serif",
+    lo: { spr: "Local", ic: "Express", int: "Continental", oth: "Other" }, sh: { spr: "Local", ic: "Express", int: "Intl", oth: "Other" },
+    label: (o) => ({ spr: "Local", ic: "Express", int: "Continental", oth: "Train" }[o.k] + " No. " + o.n),
+    st: { fill: "#fffaf0", line: "#1e1a16", big: "#1e1a16", text: "#3b2614" },
+  },
+  ns: {
+    name: "NS", theme: "#ffc917",
+    col: { spr: "#003082", ic: "#ffc917", int: "#db0029", oth: "#8a94ab" }, edge: { spr: "#ffffff", ic: "#003082", int: "#ffffff", oth: "#ffffff" }, glow: false,
+    ink: "#003082", sel: "#003082", me: "#0063d3", font: "600 13px 'Source Sans 3', sans-serif",
+    lo: { spr: "Sprinter", ic: "Intercity", int: "International", oth: "Other" }, sh: { spr: "Sprinter", ic: "Intercity", int: "Intl", oth: "Other" },
+    label: (o) => ({ spr: "Sprinter", ic: "Intercity", int: "International", oth: o.t || "Train" }[o.k] + " " + o.n),
+    st: { fill: "#ffffff", line: "#003082", big: "#003082", text: "#003082" },
+  },
+};
+const ORDER = ["dos", "old", "ns"];
+let skin = SKINS[LS.get("trains.skin", "dos")] ? LS.get("trains.skin", "dos") : "dos";
+
+// ---------- the map designs (OpenMapTiles data from OpenFreeMap; zoom numbers here are MapLibre's) ----------
+const PAL = {
+  dos: { land: "#020b05", water: "#000000", coast: "#11602d", wood: "#03140a", town: "#051a0c", building: "#082818", build3d: "#0d4426",
+    road: "#0a2a14", major: "#0f3d1d", motor: "#17652f", casing: null, rail: "#39ff7a", glow: "rgba(57,255,122,.22)", ties: null, yard: "#1b7a3c",
+    transit: "#1b7a3c", border: "#1b7a3c", place: "#39ff7a", place2: "#2fcf63", halo: "#000000", waterText: "#1b7a3c", upper: true, bold: false,
+    sky: "#000000", horizon: "#0a3018", fog: "#020b05" },
+  old: { land: "#efe3c4", water: "#a9c3c0", coast: "#5f7f86", lining: true, wood: "#e0d4a6", town: "#e8cfa2", building: "#d8c29a", build3d: "#cfb489",
+    road: "#cfb084", major: "#b48e5c", motor: "#9a6b3c", casing: null, rail: "#1e1a16", glow: null, ties: "#f6eedb", yard: "#6b5a48",
+    transit: "#7a5c3a", border: "#a0522d", place: "#3b2614", place2: "#5a4028", halo: "#efe3c4", waterText: "#476e78", upper: true, bold: false,
+    sky: "#d9cba4", horizon: "#f3e8cc", fog: "#efe3c4" },
+  ns: { land: "#f6f6f3", water: "#cfe0f2", coast: null, wood: "#e2ebd4", town: "#ecece8", building: "#e2e2de", build3d: "#ffffff",
+    road: "#ffffff", major: "#ffffff", motor: "#ffe28f", casing: "#d2d2cd", rail: "#003082", glow: null, ties: null, yard: "#8796ba",
+    transit: "#7a8bb3", border: "#9aa7c7", place: "#003082", place2: "#3b5a9a", halo: "#ffffff", waterText: "#5a7fb0", upper: false, bold: true,
+    sky: "#9cc3ec", horizon: "#ffffff", fog: "#f6f6f3" },
+};
+const OMT = "https://tiles.openfreemap.org/planet";
+const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+// Natural Earth outlines (Netherlands, Belgium, Germany), simplified: the built-in map when no map server answers
+const OUTLINE = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"DE"},"geometry":{"type":"Polygon","coordinates":[[[13.815,48.767],[13.797,48.598],[13.718,48.522],[13.455,48.574],[13.405,48.377],[12.861,48.196],[12.739,48.113],[12.991,47.846],[12.894,47.723],[13.02,47.713],[13.074,47.659],[13.002,47.466],[12.778,47.554],[12.814,47.612],[12.76,47.667],[12.498,47.629],[12.426,47.691],[12.238,47.679],[12.238,47.732],[12.177,47.706],[12.206,47.637],[12.174,47.605],[11.619,47.59],[11.551,47.514],[11.414,47.505],[11.385,47.445],[11.238,47.394],[11.194,47.429],[10.978,47.39],[10.852,47.493],[10.87,47.527],[10.608,47.563],[10.482,47.532],[10.428,47.576],[10.428,47.396],[10.305,47.303],[10.161,47.271],[10.208,47.372],[10.082,47.358],[10.082,47.428],[9.945,47.541],[9.833,47.534],[9.769,47.588],[9.614,47.522],[9.182,47.671],[8.883,47.656],[8.797,47.72],[8.717,47.694],[8.714,47.757],[8.645,47.791],[8.617,47.757],[8.584,47.801],[8.39,47.693],[8.458,47.64],[8.606,47.656],[8.573,47.593],[8.491,47.62],[8.354,47.581],[8.231,47.622],[8.041,47.561],[7.821,47.595],[7.767,47.556],[7.609,47.564],[7.659,47.596],[7.587,47.585],[7.511,47.708],[7.619,47.971],[7.58,48.115],[7.749,48.341],[7.81,48.615],[8.091,48.807],[8.199,48.959],[7.933,49.035],[7.634,49.039],[7.411,49.169],[7.274,49.104],[7.087,49.142],[7.043,49.108],[7.011,49.182],[6.914,49.207],[6.835,49.209],[6.82,49.148],[6.712,49.158],[6.511,49.425],[6.345,49.456],[6.356,49.577],[6.493,49.7],[6.503,49.797],[6.302,49.836],[6.097,50.048],[6.147,50.214],[6.374,50.329],[6.338,50.481],[6.169,50.523],[6.248,50.614],[6.158,50.622],[6.082,50.714],[6.01,50.709],[5.967,50.795],[6.057,50.852],[6.064,50.908],[5.999,50.93],[6.003,50.974],[5.873,50.965],[5.852,51.043],[5.938,51.031],[6.147,51.153],[6.061,51.171],[6.057,51.212],[6.208,51.387],[6.194,51.509],[6.086,51.595],[6.1,51.644],[5.938,51.732],[5.963,51.776],[5.927,51.806],[6.158,51.842],[6.093,51.885],[6.125,51.897],[6.345,51.821],[6.377,51.86],[6.745,51.909],[6.813,51.973],[6.68,52.061],[7.029,52.235],[7.047,52.365],[6.975,52.451],[6.741,52.453],[6.673,52.542],[6.745,52.559],[6.701,52.618],[6.737,52.635],[7.018,52.627],[7.061,52.824],[7.184,52.966],[7.195,53.245],[7.267,53.324],[7.367,53.302],[7.04,53.348],[7.051,53.513],[7.141,53.537],[7.087,53.588],[7.306,53.685],[7.951,53.723],[8.03,53.707],[8.051,53.637],[8.167,53.554],[8.059,53.501],[8.087,53.456],[8.221,53.407],[8.321,53.51],[8.231,53.525],[8.257,53.604],[8.375,53.588],[8.552,53.544],[8.491,53.486],[8.505,53.358],[8.498,53.474],[8.566,53.547],[8.491,53.716],[8.573,53.858],[8.653,53.893],[8.861,53.831],[9.275,53.864],[9.581,53.591],[9.833,53.544],[9.549,53.635],[9.531,53.711],[9.437,53.748],[9.394,53.831],[8.915,53.937],[8.833,54.037],[8.998,54.03],[9.02,54.098],[8.977,54.146],[8.861,54.125],[8.811,54.18],[8.84,54.256],[8.962,54.317],[8.678,54.27],[8.602,54.312],[8.696,54.359],[8.635,54.366],[8.649,54.407],[8.887,54.418],[9.013,54.483],[8.887,54.602],[8.825,54.597],[8.854,54.619],[8.818,54.673],[8.689,54.736],[8.649,54.819],[8.66,54.896],[8.825,54.906],[9.196,54.851],[9.243,54.802],[9.452,54.81],[9.581,54.866],[9.581,54.83],[9.823,54.756],[9.949,54.78],[10.017,54.702],[9.931,54.673],[10.035,54.673],[10.028,54.56],[9.841,54.476],[10.143,54.493],[10.204,54.461],[10.143,54.324],[10.32,54.444],[10.73,54.31],[10.935,54.379],[11.137,54.386],[11.068,54.359],[11.068,54.184],[10.752,54.05],[10.903,53.961],[11.176,54.018],[11.256,53.94],[11.335,53.961],[11.457,53.907],[11.518,54.037],[11.691,54.155],[12.087,54.194],[12.116,54.098],[12.094,54.146],[12.141,54.18],[12.109,54.184],[12.343,54.304],[12.534,54.488],[12.922,54.434],[12.44,54.388],[12.364,54.31],[12.411,54.251],[12.541,54.373],[12.706,54.415],[12.685,54.373],[12.854,54.358],[13.034,54.434],[13.113,54.28],[13.29,54.234],[13.322,54.167],[13.405,54.173],[13.484,54.091],[13.48,54.125],[13.711,54.173],[13.808,54.104],[13.747,54.037],[13.909,53.934],[13.819,53.853],[14.038,53.755],[14.265,53.751],[14.211,53.707],[14.265,53.701],[14.305,53.508],[14.442,53.252],[14.344,53.049],[14.143,52.959],[14.164,52.895],[14.125,52.851],[14.643,52.576],[14.546,52.382],[14.586,52.291],[14.712,52.237],[14.686,52.122],[14.762,52.076],[14.586,51.804],[14.733,51.658],[14.712,51.531],[14.956,51.435],[14.96,51.335],[15.021,51.273],[14.956,51.065],[14.758,50.81],[14.614,50.845],[14.629,50.921],[14.55,50.913],[14.575,50.975],[14.481,51.038],[14.287,51.036],[14.24,50.982],[14.38,50.921],[14.348,50.881],[13.891,50.781],[13.833,50.724],[13.556,50.707],[13.448,50.597],[13.369,50.629],[13.286,50.568],[13.232,50.582],[13.16,50.497],[13.009,50.492],[12.951,50.405],[12.818,50.443],[12.512,50.389],[12.336,50.259],[12.3,50.161],[12.17,50.303],[12.076,50.315],[12.112,50.276],[12.08,50.242],[12.184,50.172],[12.246,50.045],[12.451,49.981],[12.519,49.912],[12.454,49.78],[12.382,49.743],[12.498,49.67],[12.645,49.43],[12.778,49.332],[13.002,49.295],[13.178,49.118],[13.3,49.094],[13.459,48.946],[13.61,48.946],[13.815,48.767]]]}},{"type":"Feature","properties":{"c":"DE"},"geometry":{"type":"Polygon","coordinates":[[[6.799,53.604],[6.727,53.577],[6.658,53.599],[6.799,53.604]]]}},{"type":"Feature","properties":{"c":"DE"},"geometry":{"type":"Polygon","coordinates":[[[6.874,53.672],[6.91,53.684],[7.047,53.694],[7.087,53.687],[6.874,53.672]]]}},{"type":"Feature","properties":{"c":"DE"},"geometry":{"type":"Polygon","coordinates":[[[7.519,53.761],[7.627,53.75],[7.515,53.746],[7.468,53.745],[7.519,53.761]]]}},{"type":"Feature","properties":{"c":"BE"},"geometry":{"type":"Polygon","coordinates":[[[2.522,51.087],[3.127,51.33],[3.35,51.376],[3.353,51.289],[3.422,51.239],[3.609,51.291],[3.757,51.262],[3.807,51.205],[3.926,51.207],[4.167,51.296],[4.221,51.369],[4.307,51.271],[4.329,51.296],[4.261,51.369],[4.412,51.357],[4.376,51.443],[4.484,51.475],[4.534,51.468],[4.541,51.419],[4.631,51.418],[4.779,51.495],[4.822,51.414],[4.761,51.413],[4.909,51.392],[5.027,51.477],[5.081,51.438],[5.067,51.374],[5.215,51.259],[5.492,51.286],[5.567,51.208],[5.83,51.156],[5.845,51.104],[5.722,50.96],[5.765,50.96],[5.625,50.83],[5.708,50.754],[6.082,50.714],[6.158,50.622],[6.251,50.609],[6.161,50.543],[6.197,50.491],[6.338,50.481],[6.374,50.315],[6.158,50.222],[6.118,50.121],[5.999,50.175],[5.87,50.091],[5.715,49.881],[5.758,49.857],[5.737,49.788],[5.881,49.658],[5.837,49.56],[5.456,49.5],[5.402,49.603],[5.297,49.613],[5.258,49.692],[5.168,49.687],[4.97,49.797],[4.847,49.795],[4.862,49.913],[4.783,49.959],[4.862,50.148],[4.682,50.084],[4.657,49.989],[4.466,49.935],[4.131,49.976],[4.21,50.06],[4.181,50.128],[4.127,50.128],[4.185,50.266],[4.124,50.258],[4.005,50.344],[3.757,50.347],[3.695,50.298],[3.609,50.477],[3.271,50.526],[3.245,50.671],[3.13,50.779],[2.885,50.697],[2.767,50.734],[2.587,50.845],[2.608,50.962],[2.522,51.087]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[7.195,53.245],[7.198,53.201],[7.173,53.145],[7.195,53.034],[7.184,52.966],[7.162,52.932],[7.079,52.855],[7.061,52.824],[7.036,52.647],[7.018,52.627],[6.867,52.642],[6.737,52.635],[6.701,52.618],[6.709,52.608],[6.705,52.583],[6.745,52.559],[6.673,52.542],[6.694,52.475],[6.716,52.461],[6.899,52.433],[6.95,52.438],[6.975,52.451],[7.047,52.365],[7.04,52.328],[7.011,52.286],[7.025,52.23],[6.982,52.215],[6.928,52.173],[6.885,52.161],[6.831,52.113],[6.748,52.103],[6.719,52.073],[6.68,52.061],[6.673,52.049],[6.676,52.034],[6.691,52.027],[6.777,52.002],[6.809,51.98],[6.809,51.96],[6.745,51.909],[6.716,51.899],[6.629,51.897],[6.529,51.877],[6.464,51.848],[6.377,51.86],[6.388,51.838],[6.381,51.828],[6.345,51.821],[6.341,51.837],[6.287,51.847],[6.266,51.867],[6.226,51.862],[6.125,51.897],[6.093,51.885],[6.158,51.842],[6.082,51.853],[5.931,51.816],[5.927,51.806],[5.949,51.796],[5.963,51.776],[5.963,51.757],[5.938,51.732],[5.978,51.73],[6.014,51.717],[6.021,51.71],[6.01,51.681],[6.032,51.663],[6.1,51.644],[6.086,51.622],[6.086,51.595],[6.194,51.509],[6.205,51.458],[6.194,51.399],[6.208,51.387],[6.194,51.345],[6.147,51.318],[6.064,51.232],[6.057,51.212],[6.061,51.171],[6.086,51.163],[6.133,51.185],[6.158,51.18],[6.125,51.164],[6.147,51.153],[6.133,51.139],[5.981,51.075],[5.938,51.031],[5.92,51.029],[5.881,51.051],[5.852,51.043],[5.873,50.991],[5.873,50.965],[5.927,50.977],[6.003,50.974],[5.999,50.93],[6.064,50.908],[6.053,50.891],[6.064,50.871],[6.057,50.852],[6.01,50.84],[5.999,50.83],[5.999,50.801],[5.967,50.795],[5.992,50.769],[5.996,50.751],[5.794,50.752],[5.751,50.773],[5.729,50.754],[5.708,50.754],[5.69,50.761],[5.701,50.796],[5.639,50.815],[5.625,50.83],[5.621,50.852],[5.693,50.904],[5.722,50.911],[5.765,50.96],[5.722,50.96],[5.776,51.024],[5.765,51.034],[5.773,51.058],[5.791,51.055],[5.805,51.068],[5.812,51.082],[5.805,51.097],[5.845,51.104],[5.823,51.119],[5.841,51.139],[5.83,51.156],[5.78,51.153],[5.729,51.183],[5.657,51.18],[5.625,51.197],[5.567,51.208],[5.546,51.22],[5.535,51.262],[5.492,51.286],[5.47,51.288],[5.387,51.259],[5.272,51.262],[5.215,51.259],[5.215,51.294],[5.197,51.308],[5.125,51.313],[5.103,51.35],[5.063,51.384],[5.081,51.438],[5.06,51.462],[5.027,51.477],[5.013,51.475],[4.955,51.411],[4.909,51.392],[4.855,51.406],[4.761,51.413],[4.768,51.426],[4.822,51.414],[4.815,51.431],[4.826,51.46],[4.822,51.475],[4.779,51.495],[4.732,51.485],[4.631,51.418],[4.541,51.419],[4.52,51.428],[4.534,51.468],[4.484,51.475],[4.376,51.443],[4.39,51.435],[4.379,51.409],[4.415,51.374],[4.412,51.357],[4.394,51.35],[4.261,51.369],[4.246,51.414],[4.235,51.419],[4.199,51.406],[4.109,51.408],[4.016,51.448],[3.958,51.457],[3.901,51.404],[3.829,51.391],[3.688,51.455],[3.609,51.445],[3.555,51.453],[3.451,51.529],[3.447,51.546],[3.458,51.555],[3.559,51.595],[3.85,51.61],[3.883,51.597],[3.904,51.57],[3.872,51.549],[4.016,51.531],[4.055,51.509],[4.106,51.446],[4.199,51.44],[4.282,51.448],[4.297,51.47],[4.289,51.492],[4.268,51.509],[4.153,51.534],[4.091,51.534],[3.987,51.59],[4.066,51.61],[4.156,51.609],[4.207,51.59],[4.203,51.609],[4.135,51.62],[4.117,51.63],[4.109,51.651],[4.113,51.671],[4.127,51.679],[4.178,51.686],[4.142,51.703],[4.07,51.717],[4.055,51.73],[4.052,51.764],[4.009,51.798],[3.98,51.809],[3.872,51.788],[3.861,51.816],[3.962,51.847],[4.048,51.833],[4.077,51.843],[4.03,51.889],[4.045,51.909],[4.009,51.98],[4.016,51.988],[4.109,51.992],[4.142,52.005],[4.286,52.113],[4.408,52.223],[4.509,52.336],[4.595,52.507],[4.639,52.701],[4.671,52.797],[4.711,52.863],[4.732,52.959],[4.747,52.968],[4.808,52.961],[4.819,52.968],[4.826,52.959],[4.808,52.929],[4.833,52.912],[4.873,52.904],[4.912,52.905],[4.977,52.936],[5.078,52.954],[5.294,53.074],[5.38,53.098],[5.449,53.221],[5.503,53.257],[5.542,53.267],[5.593,53.302],[5.661,53.312],[5.693,53.331],[5.981,53.407],[6.273,53.412],[6.313,53.398],[6.345,53.412],[6.493,53.439],[6.73,53.461],[6.827,53.451],[6.867,53.434],[6.899,53.351],[7.018,53.306],[7.087,53.309],[7.072,53.295],[7.079,53.267],[7.195,53.245]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[3.35,51.376],[3.541,51.416],[3.605,51.391],[3.703,51.374],[3.735,51.355],[3.832,51.343],[3.955,51.372],[3.983,51.411],[4.045,51.399],[4.07,51.37],[4.12,51.359],[4.156,51.357],[4.181,51.377],[4.221,51.369],[4.207,51.33],[4.167,51.296],[4.12,51.273],[3.994,51.234],[3.951,51.21],[3.807,51.205],[3.782,51.22],[3.782,51.242],[3.757,51.262],[3.609,51.291],[3.515,51.281],[3.505,51.274],[3.501,51.24],[3.454,51.235],[3.393,51.247],[3.368,51.264],[3.353,51.289],[3.35,51.376]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[4.037,51.686],[4.099,51.671],[4.099,51.654],[4.088,51.644],[4.055,51.632],[3.962,51.624],[3.922,51.632],[3.901,51.642],[3.886,51.668],[3.796,51.7],[3.764,51.678],[3.699,51.681],[3.688,51.693],[3.688,51.725],[3.724,51.74],[3.814,51.749],[3.94,51.742],[3.962,51.739],[4.037,51.686]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[4.894,53.111],[4.894,53.105],[4.912,53.105],[4.865,53.051],[4.819,53.027],[4.797,53],[4.761,52.995],[4.725,53.003],[4.707,53.029],[4.732,53.084],[4.757,53.108],[4.804,53.133],[4.855,53.187],[4.891,53.181],[4.887,53.165],[4.909,53.135],[4.909,53.118],[4.894,53.111]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[4.88,53.221],[4.988,53.29],[5.056,53.314],[5.103,53.309],[5.103,53.302],[5.078,53.302],[5.038,53.292],[4.909,53.213],[4.88,53.221]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[5.423,53.431],[5.585,53.454],[5.56,53.434],[5.474,53.427],[5.481,53.412],[5.384,53.395],[5.207,53.353],[5.179,53.353],[5.168,53.368],[5.179,53.385],[5.251,53.407],[5.423,53.431]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[5.675,53.468],[5.913,53.474],[5.956,53.461],[5.855,53.447],[5.751,53.447],[5.679,53.431],[5.654,53.434],[5.636,53.449],[5.657,53.471],[5.675,53.468]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[6.212,53.508],[6.309,53.515],[6.338,53.508],[6.338,53.501],[6.129,53.459],[6.133,53.468],[6.122,53.481],[6.212,53.508]]]}},{"type":"Feature","properties":{"c":"NL"},"geometry":{"type":"Polygon","coordinates":[[[6.442,53.557],[6.511,53.544],[6.5,53.54],[6.46,53.544],[6.442,53.557]]]}}]};
+const FR = ["Noto Sans Regular"], FB = ["Noto Sans Bold"], FI = ["Noto Sans Italic"];
+const zi = (...stops) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
+const cls = (...c) => ["match", ["get", "class"], c, true, false];
+let is3d = LS.get("trains.3d", "0") === "1";
+
+function styleFor(k, mode) {
+  const P = PAL[k], L = [];
+  const s = { version: 8, name: "trains-" + k + "-" + mode, sources: {}, layers: L,
+    sky: { "sky-color": P.sky, "horizon-color": P.horizon, "fog-color": P.fog, "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.7, "fog-ground-blend": 0.4 } };
+  if (mode === "own") {
+    s.sources.own = { type: "geojson", data: OUTLINE, attribution: "Natural Earth" };
+    L.push({ id: "bg", type: "background", paint: { "background-color": P.water } });
+    L.push({ id: "land", type: "fill", source: "own", paint: { "fill-color": P.land } });
+    L.push({ id: "coast", type: "line", source: "own", paint: { "line-color": ["match", ["get", "c"], "NL", P.rail, P.border], "line-width": ["match", ["get", "c"], "NL", 1.6, 1] } });
+    return s;
+  }
+  if (mode === "ras" || mode === "osm") {
+    if (mode === "ras") {
+      const set = k === "dos" ? "World_Dark_Gray" : "World_Light_Gray";
+      s.sources.base = { type: "raster", tiles: [ESRI + set + "_Base/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 16, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap" };
+      s.sources.ref = { type: "raster", tiles: [ESRI + set + "_Reference/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 16 };
+    } else {
+      s.sources.base = { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
+    }
+    s.sources.orm = { type: "raster", tiles: ["a", "b", "c"].map((x) => "https://" + x + ".tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png"), tileSize: 256, maxzoom: 19, attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a>' };
+    L.push({ id: "bg", type: "background", paint: { "background-color": P.water } });
+    L.push({ id: "base", type: "raster", source: "base" });
+    if (s.sources.ref) L.push({ id: "ref", type: "raster", source: "ref" });
+    L.push({ id: "orm", type: "raster", source: "orm", paint: { "raster-opacity": 0.75 } });
+    return s;
+  }
+  s.glyphs = GLYPHS;
+  s.sources.omt = { type: "vector", url: OMT, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
+  const src = (layer) => ({ source: "omt", "source-layer": layer });
+  L.push({ id: "bg", type: "background", paint: { "background-color": P.land } });
+  L.push({ id: "wood", type: "fill", ...src("landcover"), minzoom: 6, filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": P.wood } });
+  L.push({ id: "town", type: "fill", ...src("landuse"), minzoom: 7, filter: cls("residential", "suburb", "neighbourhood", "commercial", "industrial", "retail", "railway"), paint: { "fill-color": P.town } });
+  L.push({ id: "park", type: "fill", ...src("park"), minzoom: 9, paint: { "fill-color": P.wood, "fill-opacity": 0.7 } });
+  L.push({ id: "water", type: "fill", ...src("water"), paint: { "fill-color": P.water } });
+  L.push({ id: "river", type: "line", ...src("waterway"), minzoom: 8, filter: cls("river", "canal"), paint: { "line-color": P.coast || P.water, "line-width": zi(8, 0.5, 15, 3) } });
+  if (P.coast) L.push({ id: "coast", type: "line", ...src("water"), paint: { "line-color": P.coast, "line-width": zi(5, 0.5, 13, 1.4) } });
+  if (P.lining) [2.5, 5, 7.5].forEach((off, i) =>   // water-lining: the engraved ripples along every shore
+    L.push({ id: "lining" + i, type: "line", ...src("water"), minzoom: 6, paint: { "line-color": P.coast, "line-width": 0.6, "line-offset": off, "line-opacity": [0.55, 0.38, 0.22][i] } }));
+  L.push({ id: "building", type: "fill", ...src("building"), minzoom: 13, paint: { "fill-color": P.building } });
+  L.push({ id: "border", type: "line", ...src("boundary"), filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], paint: { "line-color": P.border, "line-width": 1.3, "line-dasharray": [3, 2] } });
+  const roads = [["minor", cls("minor", "service", "tertiary"), P.road, 11, zi(11, 0.4, 17, 6)], ["major", cls("primary", "secondary", "trunk"), P.major, 7, zi(7, 0.4, 17, 9)], ["motor", cls("motorway"), P.motor, 5, zi(5, 0.5, 17, 11)]];
+  if (P.casing) for (const [id, f, , mz, w] of roads)
+    L.push({ id: id + "-case", type: "line", ...src("transportation"), minzoom: Math.max(mz, 9), filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": P.casing, "line-gap-width": w, "line-width": 1 } });
+  for (const [id, f, c, mz, w] of roads)
+    L.push({ id, type: "line", ...src("transportation"), minzoom: mz, filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c, "line-width": w } });
+  L.push({ id: "transit", type: "line", ...src("transportation"), minzoom: 11, filter: ["==", ["get", "class"], "transit"], paint: { "line-color": P.transit, "line-width": zi(11, 0.6, 17, 2.5) } });
+  const main = ["all", ["==", ["get", "class"], "rail"], ["!", ["has", "service"]]];
+  L.push({ id: "rail-yard", type: "line", ...src("transportation"), minzoom: 11, filter: ["all", ["==", ["get", "class"], "rail"], ["has", "service"]], paint: { "line-color": P.yard, "line-width": zi(11, 0.5, 17, 2) } });
+  if (P.glow) L.push({ id: "rail-glow", type: "line", ...src("transportation"), filter: main, layout: { "line-join": "round" }, paint: { "line-color": P.glow, "line-width": zi(5, 3, 15, 12), "line-blur": 3 } });
+  const rw = k === "old" ? zi(5, 1.2, 15, 6) : k === "ns" ? zi(5, 1, 15, 4.5) : zi(5, 0.8, 15, 3.2);
+  L.push({ id: "rail", type: "line", ...src("transportation"), filter: main, layout: { "line-join": "round" }, paint: { "line-color": P.rail, "line-width": rw } });
+  if (P.ties) L.push({ id: "rail-ties", type: "line", ...src("transportation"), minzoom: 7, filter: main, paint: { "line-color": P.ties, "line-width": zi(5, 0.5, 15, 3), "line-dasharray": [3, 3] } });
+  L.push({ id: "b3d", type: "fill-extrusion", ...src("building"), minzoom: 13, layout: { visibility: is3d ? "visible" : "none" },
+    paint: { "fill-extrusion-color": P.build3d, "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.88 } });
+  const name = ["coalesce", ["get", "name:nl"], ["get", "name"]];
+  const txt = (extra) => ({ "text-field": name, "text-max-width": 8, ...(P.upper ? { "text-transform": "uppercase", "text-letter-spacing": 0.08 } : {}), ...extra });
+  L.push({ id: "water-name", type: "symbol", ...src("water_name"), minzoom: 7, filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": name, "text-font": FI, "text-size": 12, "text-letter-spacing": 0.15 }, paint: { "text-color": P.waterText, "text-halo-color": P.halo, "text-halo-width": 1 } });
+  L.push({ id: "village", type: "symbol", ...src("place"), minzoom: 11, filter: cls("village"), layout: txt({ "text-font": FR, "text-size": zi(11, 10, 15, 13) }), paint: { "text-color": P.place2, "text-halo-color": P.halo, "text-halo-width": 1.2 } });
+  L.push({ id: "townname", type: "symbol", ...src("place"), minzoom: 8, filter: cls("town"), layout: txt({ "text-font": FR, "text-size": zi(8, 11, 14, 15) }), paint: { "text-color": P.place2, "text-halo-color": P.halo, "text-halo-width": 1.4 } });
+  L.push({ id: "city", type: "symbol", ...src("place"), minzoom: 5, filter: cls("city"), layout: txt({ "text-font": P.bold ? FB : FR, "text-size": zi(5, 11, 11, 18) }), paint: { "text-color": P.place, "text-halo-color": P.halo, "text-halo-width": 1.6 } });
+  return s;
+}
+
+// ---------- kinds of train, and how long they are ----------
+const KINDS = ["spr", "ic", "int", "oth"];
 const kindOf = (t) => {
   t = (t || "").toUpperCase();
   if (/ICE|EST|EUR|TGV|THA|NSI|INT|^EC|NJ/.test(t)) return "int";
@@ -164,248 +313,444 @@ const kindOf = (t) => {
   if (/IC|VIRM|DDZ|ICM|DD/.test(t)) return "ic";
   return "oth";
 };
-const SHORT = { spr: "SPR", ic: "IC", int: "INT", oth: "" };
+const CARS = { spr: { n: 4, l: 20.5 }, ic: { n: 8, l: 26.5 }, int: { n: 8, l: 26.5 }, oth: { n: 3, l: 18 } };   // wagons, and wagon length in metres
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 let off = new Set((LS.get("trains.off", "") || "").split(",").filter(Boolean));
 
-// ---- state ----
-let mode = "boot", why = "", lastAt = 0, sel = null, follow = false, me = null, watchId = null;
+// ---------- state ----------
+let mode = "boot", why = "", lastAt = 0, sel = null, follow = false, me = null;
+let saved = [];
+try { saved = JSON.parse(LS.get("trains.saved", "[]")) || []; } catch (e) { saved = []; }
+let pendingFollow = LS.get("trains.follow", "");
 const trains = new Map();
+let STATIONS = [];
 
-// where a train is now: its last known spot, carried on at its speed and heading (positions come every 10 s),
-// eased over 1.5 s from where it was drawn when the new spot came in
-function pos(o, now) {
-  const dt = Math.min(12, (now - o.tu) / 1000), m = (o.v / 3.6) * dt, r = (o.dir * Math.PI) / 180;
-  const plat = o.lat + (m * Math.cos(r)) / 111320;
-  const plng = o.lng + (m * Math.sin(r)) / (111320 * Math.cos((o.lat * Math.PI) / 180));
-  const a = Math.min(1, (now - o.tu) / 1500), e = a * (2 - a);
-  return [o.flat + (plat - o.flat) * e, o.flng + (plng - o.flng) * e];
+// ---------- smoothing: a moving-window fit over the last fixes ----------
+// Each train keeps its last fixes (up to 6, at most 75 s old). A weighted least-squares line through them
+// (newest weigh most) gives a steady spot plus a speed and a direction, so GPS jitter back and forth disappears.
+// Between fixes the train carries on along that line (at most 20 s), and the drawn train eases towards it.
+function fit(o) {
+  const F = o.fx, last = F[F.length - 1];
+  o.lat0 = last.lat; o.lng0 = last.lng; o.kx = mlng(last.lat);
+  const pts = F.map((f) => ({ t: f.t, x: (f.lng - o.lng0) * o.kx, y: (f.lat - o.lat0) * MLAT, w: Math.exp(-(last.t - f.t) / 30000) }));
+  if (last.v < 3.6) {   // NS says it is standing still: the average of its latest spots (only those close by)
+    const near = pts.filter((p) => Math.hypot(p.x, p.y) < 150).slice(-3);
+    o.tw = last.t; o.ax = near.reduce((a, p) => a + p.x, 0) / near.length; o.ay = near.reduce((a, p) => a + p.y, 0) / near.length; o.bx = o.by = 0;
+    return;
+  }
+  if (pts.length === 1) { const r = last.dir * D2R, v = last.v / 3.6; o.tw = last.t; o.ax = o.ay = 0; o.bx = v * Math.sin(r); o.by = v * Math.cos(r); return; }
+  let sw = 0, st = 0, sx = 0, sy = 0;
+  for (const p of pts) { sw += p.w; st += p.w * p.t; sx += p.w * p.x; sy += p.w * p.y; }
+  const tw = st / sw, mx = sx / sw, my = sy / sw;
+  let stt = 0, stx = 0, sty = 0;
+  for (const p of pts) { const dt = (p.t - tw) / 1000; stt += p.w * dt * dt; stx += p.w * dt * (p.x - mx); sty += p.w * dt * (p.y - my); }
+  let bx = stt > 0 ? stx / stt : 0, by = stt > 0 ? sty / stt : 0;
+  const vns = last.v / 3.6, vfit = Math.hypot(bx, by);
+  if (vfit > vns * 1.4 + 4) { const f = (vns + 2) / vfit; bx *= f; by *= f; }   // faster than NS says: keep the direction, trust NS's speed
+  o.tw = tw; o.ax = mx; o.ay = my; o.bx = bx; o.by = by;
 }
-function update(list) {
-  const now = performance.now(), seen = new Set();
+function predict(o, t) {
+  const last = o.fx[o.fx.length - 1], dt = (Math.min(t, last.t + 20000) - o.tw) / 1000;
+  return [o.lng0 + (o.ax + o.bx * dt) / o.kx, o.lat0 + (o.ay + o.by * dt) / MLAT];
+}
+function ingest(list, t) {
+  const seen = new Set();
   for (const d of list) {
-    const id = d.n || d.lat + "," + d.lng;
+    const id = d.n || d.lat.toFixed(4) + "," + d.lng.toFixed(4);
     seen.add(id);
     let o = trains.get(id);
-    if (o) { const p = pos(o, now); o.flat = p[0]; o.flng = p[1]; }
-    else { o = { flat: d.lat, flng: d.lng }; trains.set(id, o); }
-    Object.assign(o, { id, n: d.n, t: d.t, k: kindOf(d.t), lat: d.lat, lng: d.lng, v: d.v || 0, dir: d.dir || 0, tu: now });
+    if (!o) { o = { id, fx: [], trail: [], hd: d.dir || 0, hs: d.dir || 0 }; trains.set(id, o); }
+    Object.assign(o, { n: d.n, t: d.t, k: kindOf(d.t), v: d.v || 0 });
+    const F = o.fx, last = F[F.length - 1];
+    if (last && (last.t === t || (last.lat === d.lat && last.lng === d.lng && last.v === d.v))) continue;   // nothing new from NS
+    if (last) {
+      const jump = distM(predict(o, t), [d.lng, d.lat]);
+      const turned = d.v > 15 && Math.hypot(o.bx, o.by) > 3 && angDiff(d.dir, Math.atan2(o.bx, o.by) / D2R) > 135;
+      if (jump > 3000 || turned) { F.length = 0; o.trail.length = 0; o.d = null; if (turned) o.hd = d.dir; }   // a new trip, or the train turned round
+    }
+    F.push({ t, lat: d.lat, lng: d.lng, v: d.v || 0, dir: d.dir || 0 });
+    while (F.length > 6 || (F.length > 1 && t - F[0].t > 75000)) F.shift();
+    fit(o);
   }
   for (const id of [...trains.keys()]) if (!seen.has(id)) trains.delete(id);
 }
 
-// ---- the map ----
-// map servers, tried in turn: if one sends no tiles (4 errors, or nothing in 9 s) the next takes over; if none
-// works, a built-in map (the outlines below and the big stations) is drawn instead
-// (CARTO is not used: it now answers every tile with an "API KEY REQUIRED" picture, which loads like a real tile)
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
-const BASES = [
-  ["esri", ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap" }, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
-  ["osm", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }],
-];
-let base = null, names = null, vec = false, baseTimer = 0;
-function setBase(i) {
-  if (base) { base.remove(); base.off(); base = null; }   // remove first: the attribution leaves on the layer's remove event
-  if (names) { names.remove(); names = null; }
-  clearTimeout(baseTimer);
-  if (i >= BASES.length) { vec = true; map.attributionControl.addAttribution("Natural Earth"); flash("NO MAP SERVER: BUILT-IN MAP"); return; }
-  vec = false;
-  const [cls, url, o, labels] = BASES[i];
-  let ok = 0, bad = 0;
-  base = L.tileLayer(url, { maxZoom: 19, ...o, className: "base " + cls, attribution: o.attribution + " · trains: NS" });
-  base.on("tileload", () => { if (!ok++) clearTimeout(baseTimer); });
-  base.on("tileerror", () => { if (!ok && ++bad === 4) setBase(i + 1); });
-  base.addTo(map);
-  if (labels) names = L.tileLayer(labels, { maxZoom: 19, maxNativeZoom: 16, className: "names" }).addTo(map);
-  baseTimer = setTimeout(() => { if (!ok) setBase(i + 1); }, 9000);
+// ---------- the map ----------
+let map = null;
+const MODES = ["vec", "ras", "osm", "own"];
+let modeI = 0, gotTile = false, tileErr = 0, modeTimer = 0, applied = skin;
+if (window.maplibregl) {
+  try {
+    map = new maplibregl.Map({
+      container: "map", style: styleFor(skin, "vec"), center: [5.35, 52.2], zoom: innerWidth < 700 ? 6.1 : 7, minZoom: 4.5, maxZoom: 18.5, maxPitch: 72,
+      renderWorldCopies: false, maxBounds: [[-4, 47.5], [15, 57.5]], dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      attributionControl: { compact: true, customAttribution: "trains: NS" }, fadeDuration: 120,
+    });
+  } catch (e) { map = null; }
 }
-// Natural Earth outlines (Netherlands, Belgium, Germany), simplified, as [lat, lng]
-const OUTLINE = {"DE":[[[48.767,13.815],[48.598,13.797],[48.522,13.718],[48.574,13.455],[48.377,13.405],[48.196,12.861],[48.113,12.739],[47.846,12.991],[47.723,12.894],[47.713,13.02],[47.659,13.074],[47.466,13.002],[47.554,12.778],[47.612,12.814],[47.667,12.76],[47.629,12.498],[47.691,12.426],[47.679,12.238],[47.732,12.238],[47.706,12.177],[47.637,12.206],[47.605,12.174],[47.59,11.619],[47.514,11.551],[47.505,11.414],[47.445,11.385],[47.394,11.238],[47.429,11.194],[47.39,10.978],[47.493,10.852],[47.527,10.87],[47.563,10.608],[47.532,10.482],[47.576,10.428],[47.396,10.428],[47.303,10.305],[47.271,10.161],[47.372,10.208],[47.358,10.082],[47.428,10.082],[47.541,9.945],[47.534,9.833],[47.588,9.769],[47.522,9.614],[47.671,9.182],[47.656,8.883],[47.72,8.797],[47.694,8.717],[47.757,8.714],[47.791,8.645],[47.757,8.617],[47.801,8.584],[47.693,8.39],[47.64,8.458],[47.656,8.606],[47.593,8.573],[47.62,8.491],[47.581,8.354],[47.622,8.231],[47.561,8.041],[47.595,7.821],[47.556,7.767],[47.564,7.609],[47.596,7.659],[47.585,7.587],[47.708,7.511],[47.971,7.619],[48.115,7.58],[48.341,7.749],[48.615,7.81],[48.807,8.091],[48.959,8.199],[49.035,7.933],[49.039,7.634],[49.169,7.411],[49.104,7.274],[49.142,7.087],[49.108,7.043],[49.182,7.011],[49.207,6.914],[49.209,6.835],[49.148,6.82],[49.158,6.712],[49.425,6.511],[49.456,6.345],[49.577,6.356],[49.7,6.493],[49.797,6.503],[49.836,6.302],[50.048,6.097],[50.214,6.147],[50.329,6.374],[50.481,6.338],[50.523,6.169],[50.614,6.248],[50.622,6.158],[50.714,6.082],[50.709,6.01],[50.795,5.967],[50.852,6.057],[50.908,6.064],[50.93,5.999],[50.974,6.003],[50.965,5.873],[51.043,5.852],[51.031,5.938],[51.153,6.147],[51.171,6.061],[51.212,6.057],[51.387,6.208],[51.509,6.194],[51.595,6.086],[51.644,6.1],[51.732,5.938],[51.776,5.963],[51.806,5.927],[51.842,6.158],[51.885,6.093],[51.897,6.125],[51.821,6.345],[51.86,6.377],[51.909,6.745],[51.973,6.813],[52.061,6.68],[52.235,7.029],[52.365,7.047],[52.451,6.975],[52.453,6.741],[52.542,6.673],[52.559,6.745],[52.618,6.701],[52.635,6.737],[52.627,7.018],[52.824,7.061],[52.966,7.184],[53.245,7.195],[53.324,7.267],[53.302,7.367],[53.348,7.04],[53.513,7.051],[53.537,7.141],[53.588,7.087],[53.685,7.306],[53.723,7.951],[53.707,8.03],[53.637,8.051],[53.554,8.167],[53.501,8.059],[53.456,8.087],[53.407,8.221],[53.51,8.321],[53.525,8.231],[53.604,8.257],[53.588,8.375],[53.544,8.552],[53.486,8.491],[53.358,8.505],[53.474,8.498],[53.547,8.566],[53.716,8.491],[53.858,8.573],[53.893,8.653],[53.831,8.861],[53.864,9.275],[53.591,9.581],[53.544,9.833],[53.635,9.549],[53.711,9.531],[53.748,9.437],[53.831,9.394],[53.937,8.915],[54.037,8.833],[54.03,8.998],[54.098,9.02],[54.146,8.977],[54.125,8.861],[54.18,8.811],[54.256,8.84],[54.317,8.962],[54.27,8.678],[54.312,8.602],[54.359,8.696],[54.366,8.635],[54.407,8.649],[54.418,8.887],[54.483,9.013],[54.602,8.887],[54.597,8.825],[54.619,8.854],[54.673,8.818],[54.736,8.689],[54.819,8.649],[54.896,8.66],[54.906,8.825],[54.851,9.196],[54.802,9.243],[54.81,9.452],[54.866,9.581],[54.83,9.581],[54.756,9.823],[54.78,9.949],[54.702,10.017],[54.673,9.931],[54.673,10.035],[54.56,10.028],[54.476,9.841],[54.493,10.143],[54.461,10.204],[54.324,10.143],[54.444,10.32],[54.31,10.73],[54.379,10.935],[54.386,11.137],[54.359,11.068],[54.184,11.068],[54.05,10.752],[53.961,10.903],[54.018,11.176],[53.94,11.256],[53.961,11.335],[53.907,11.457],[54.037,11.518],[54.155,11.691],[54.194,12.087],[54.098,12.116],[54.146,12.094],[54.18,12.141],[54.184,12.109],[54.304,12.343],[54.488,12.534],[54.434,12.922],[54.388,12.44],[54.31,12.364],[54.251,12.411],[54.373,12.541],[54.415,12.706],[54.373,12.685],[54.358,12.854],[54.434,13.034],[54.28,13.113],[54.234,13.29],[54.167,13.322],[54.173,13.405],[54.091,13.484],[54.125,13.48],[54.173,13.711],[54.104,13.808],[54.037,13.747],[53.934,13.909],[53.853,13.819],[53.755,14.038],[53.751,14.265],[53.707,14.211],[53.701,14.265],[53.508,14.305],[53.252,14.442],[53.049,14.344],[52.959,14.143],[52.895,14.164],[52.851,14.125],[52.576,14.643],[52.382,14.546],[52.291,14.586],[52.237,14.712],[52.122,14.686],[52.076,14.762],[51.804,14.586],[51.658,14.733],[51.531,14.712],[51.435,14.956],[51.335,14.96],[51.273,15.021],[51.065,14.956],[50.81,14.758],[50.845,14.614],[50.921,14.629],[50.913,14.55],[50.975,14.575],[51.038,14.481],[51.036,14.287],[50.982,14.24],[50.921,14.38],[50.881,14.348],[50.781,13.891],[50.724,13.833],[50.707,13.556],[50.597,13.448],[50.629,13.369],[50.568,13.286],[50.582,13.232],[50.497,13.16],[50.492,13.009],[50.405,12.951],[50.443,12.818],[50.389,12.512],[50.259,12.336],[50.161,12.3],[50.303,12.17],[50.315,12.076],[50.276,12.112],[50.242,12.08],[50.172,12.184],[50.045,12.246],[49.981,12.451],[49.912,12.519],[49.78,12.454],[49.743,12.382],[49.67,12.498],[49.43,12.645],[49.332,12.778],[49.295,13.002],[49.118,13.178],[49.094,13.3],[48.946,13.459],[48.946,13.61],[48.767,13.815]],[[53.604,6.799],[53.577,6.727],[53.599,6.658],[53.604,6.799]],[[53.672,6.874],[53.684,6.91],[53.694,7.047],[53.687,7.087],[53.672,6.874]],[[53.761,7.519],[53.75,7.627],[53.746,7.515],[53.745,7.468],[53.761,7.519]]],"BE":[[[51.087,2.522],[51.33,3.127],[51.376,3.35],[51.289,3.353],[51.239,3.422],[51.291,3.609],[51.262,3.757],[51.205,3.807],[51.207,3.926],[51.296,4.167],[51.369,4.221],[51.271,4.307],[51.296,4.329],[51.369,4.261],[51.357,4.412],[51.443,4.376],[51.475,4.484],[51.468,4.534],[51.419,4.541],[51.418,4.631],[51.495,4.779],[51.414,4.822],[51.413,4.761],[51.392,4.909],[51.477,5.027],[51.438,5.081],[51.374,5.067],[51.259,5.215],[51.286,5.492],[51.208,5.567],[51.156,5.83],[51.104,5.845],[50.96,5.722],[50.96,5.765],[50.83,5.625],[50.754,5.708],[50.714,6.082],[50.622,6.158],[50.609,6.251],[50.543,6.161],[50.491,6.197],[50.481,6.338],[50.315,6.374],[50.222,6.158],[50.121,6.118],[50.175,5.999],[50.091,5.87],[49.881,5.715],[49.857,5.758],[49.788,5.737],[49.658,5.881],[49.56,5.837],[49.5,5.456],[49.603,5.402],[49.613,5.297],[49.692,5.258],[49.687,5.168],[49.797,4.97],[49.795,4.847],[49.913,4.862],[49.959,4.783],[50.148,4.862],[50.084,4.682],[49.989,4.657],[49.935,4.466],[49.976,4.131],[50.06,4.21],[50.128,4.181],[50.128,4.127],[50.266,4.185],[50.258,4.124],[50.344,4.005],[50.347,3.757],[50.298,3.695],[50.477,3.609],[50.526,3.271],[50.671,3.245],[50.779,3.13],[50.697,2.885],[50.734,2.767],[50.845,2.587],[50.962,2.608],[51.087,2.522]]],"NL":[[[53.245,7.195],[53.201,7.198],[53.145,7.173],[53.034,7.195],[52.966,7.184],[52.932,7.162],[52.855,7.079],[52.824,7.061],[52.647,7.036],[52.627,7.018],[52.642,6.867],[52.635,6.737],[52.618,6.701],[52.608,6.709],[52.583,6.705],[52.559,6.745],[52.542,6.673],[52.475,6.694],[52.461,6.716],[52.433,6.899],[52.438,6.95],[52.451,6.975],[52.365,7.047],[52.328,7.04],[52.286,7.011],[52.23,7.025],[52.215,6.982],[52.173,6.928],[52.161,6.885],[52.113,6.831],[52.103,6.748],[52.073,6.719],[52.061,6.68],[52.049,6.673],[52.034,6.676],[52.027,6.691],[52.002,6.777],[51.98,6.809],[51.96,6.809],[51.909,6.745],[51.899,6.716],[51.897,6.629],[51.877,6.529],[51.848,6.464],[51.86,6.377],[51.838,6.388],[51.828,6.381],[51.821,6.345],[51.837,6.341],[51.847,6.287],[51.867,6.266],[51.862,6.226],[51.897,6.125],[51.885,6.093],[51.842,6.158],[51.853,6.082],[51.816,5.931],[51.806,5.927],[51.796,5.949],[51.776,5.963],[51.757,5.963],[51.732,5.938],[51.73,5.978],[51.717,6.014],[51.71,6.021],[51.681,6.01],[51.663,6.032],[51.644,6.1],[51.622,6.086],[51.595,6.086],[51.509,6.194],[51.458,6.205],[51.399,6.194],[51.387,6.208],[51.345,6.194],[51.318,6.147],[51.232,6.064],[51.212,6.057],[51.171,6.061],[51.163,6.086],[51.185,6.133],[51.18,6.158],[51.164,6.125],[51.153,6.147],[51.139,6.133],[51.075,5.981],[51.031,5.938],[51.029,5.92],[51.051,5.881],[51.043,5.852],[50.991,5.873],[50.965,5.873],[50.977,5.927],[50.974,6.003],[50.93,5.999],[50.908,6.064],[50.891,6.053],[50.871,6.064],[50.852,6.057],[50.84,6.01],[50.83,5.999],[50.801,5.999],[50.795,5.967],[50.769,5.992],[50.751,5.996],[50.752,5.794],[50.773,5.751],[50.754,5.729],[50.754,5.708],[50.761,5.69],[50.796,5.701],[50.815,5.639],[50.83,5.625],[50.852,5.621],[50.904,5.693],[50.911,5.722],[50.96,5.765],[50.96,5.722],[51.024,5.776],[51.034,5.765],[51.058,5.773],[51.055,5.791],[51.068,5.805],[51.082,5.812],[51.097,5.805],[51.104,5.845],[51.119,5.823],[51.139,5.841],[51.156,5.83],[51.153,5.78],[51.183,5.729],[51.18,5.657],[51.197,5.625],[51.208,5.567],[51.22,5.546],[51.262,5.535],[51.286,5.492],[51.288,5.47],[51.259,5.387],[51.262,5.272],[51.259,5.215],[51.294,5.215],[51.308,5.197],[51.313,5.125],[51.35,5.103],[51.384,5.063],[51.438,5.081],[51.462,5.06],[51.477,5.027],[51.475,5.013],[51.411,4.955],[51.392,4.909],[51.406,4.855],[51.413,4.761],[51.426,4.768],[51.414,4.822],[51.431,4.815],[51.46,4.826],[51.475,4.822],[51.495,4.779],[51.485,4.732],[51.418,4.631],[51.419,4.541],[51.428,4.52],[51.468,4.534],[51.475,4.484],[51.443,4.376],[51.435,4.39],[51.409,4.379],[51.374,4.415],[51.357,4.412],[51.35,4.394],[51.369,4.261],[51.414,4.246],[51.419,4.235],[51.406,4.199],[51.408,4.109],[51.448,4.016],[51.457,3.958],[51.404,3.901],[51.391,3.829],[51.455,3.688],[51.445,3.609],[51.453,3.555],[51.529,3.451],[51.546,3.447],[51.555,3.458],[51.595,3.559],[51.61,3.85],[51.597,3.883],[51.57,3.904],[51.549,3.872],[51.531,4.016],[51.509,4.055],[51.446,4.106],[51.44,4.199],[51.448,4.282],[51.47,4.297],[51.492,4.289],[51.509,4.268],[51.534,4.153],[51.534,4.091],[51.59,3.987],[51.61,4.066],[51.609,4.156],[51.59,4.207],[51.609,4.203],[51.62,4.135],[51.63,4.117],[51.651,4.109],[51.671,4.113],[51.679,4.127],[51.686,4.178],[51.703,4.142],[51.717,4.07],[51.73,4.055],[51.764,4.052],[51.798,4.009],[51.809,3.98],[51.788,3.872],[51.816,3.861],[51.847,3.962],[51.833,4.048],[51.843,4.077],[51.889,4.03],[51.909,4.045],[51.98,4.009],[51.988,4.016],[51.992,4.109],[52.005,4.142],[52.113,4.286],[52.223,4.408],[52.336,4.509],[52.507,4.595],[52.701,4.639],[52.797,4.671],[52.863,4.711],[52.959,4.732],[52.968,4.747],[52.961,4.808],[52.968,4.819],[52.959,4.826],[52.929,4.808],[52.912,4.833],[52.904,4.873],[52.905,4.912],[52.936,4.977],[52.954,5.078],[53.074,5.294],[53.098,5.38],[53.221,5.449],[53.257,5.503],[53.267,5.542],[53.302,5.593],[53.312,5.661],[53.331,5.693],[53.407,5.981],[53.412,6.273],[53.398,6.313],[53.412,6.345],[53.439,6.493],[53.461,6.73],[53.451,6.827],[53.434,6.867],[53.351,6.899],[53.306,7.018],[53.309,7.087],[53.295,7.072],[53.267,7.079],[53.245,7.195]],[[51.376,3.35],[51.416,3.541],[51.391,3.605],[51.374,3.703],[51.355,3.735],[51.343,3.832],[51.372,3.955],[51.411,3.983],[51.399,4.045],[51.37,4.07],[51.359,4.12],[51.357,4.156],[51.377,4.181],[51.369,4.221],[51.33,4.207],[51.296,4.167],[51.273,4.12],[51.234,3.994],[51.21,3.951],[51.205,3.807],[51.22,3.782],[51.242,3.782],[51.262,3.757],[51.291,3.609],[51.281,3.515],[51.274,3.505],[51.24,3.501],[51.235,3.454],[51.247,3.393],[51.264,3.368],[51.289,3.353],[51.376,3.35]],[[51.686,4.037],[51.671,4.099],[51.654,4.099],[51.644,4.088],[51.632,4.055],[51.624,3.962],[51.632,3.922],[51.642,3.901],[51.668,3.886],[51.7,3.796],[51.678,3.764],[51.681,3.699],[51.693,3.688],[51.725,3.688],[51.74,3.724],[51.749,3.814],[51.742,3.94],[51.739,3.962],[51.686,4.037]],[[53.111,4.894],[53.105,4.894],[53.105,4.912],[53.051,4.865],[53.027,4.819],[53,4.797],[52.995,4.761],[53.003,4.725],[53.029,4.707],[53.084,4.732],[53.108,4.757],[53.133,4.804],[53.187,4.855],[53.181,4.891],[53.165,4.887],[53.135,4.909],[53.118,4.909],[53.111,4.894]],[[53.221,4.88],[53.29,4.988],[53.314,5.056],[53.309,5.103],[53.302,5.103],[53.302,5.078],[53.292,5.038],[53.213,4.909],[53.221,4.88]],[[53.431,5.423],[53.454,5.585],[53.434,5.56],[53.427,5.474],[53.412,5.481],[53.395,5.384],[53.353,5.207],[53.353,5.179],[53.368,5.168],[53.385,5.179],[53.407,5.251],[53.431,5.423]],[[53.468,5.675],[53.474,5.913],[53.461,5.956],[53.447,5.855],[53.447,5.751],[53.431,5.679],[53.434,5.654],[53.449,5.636],[53.471,5.657],[53.468,5.675]],[[53.508,6.212],[53.515,6.309],[53.508,6.338],[53.501,6.338],[53.459,6.129],[53.468,6.133],[53.481,6.122],[53.508,6.212]],[[53.557,6.442],[53.544,6.511],[53.54,6.5],[53.544,6.46],[53.557,6.442]]]};
-const NAMES = { asd: "Amsterdam", rtd: "Rotterdam", gvc: "Den Haag", ut: "Utrecht", ehv: "Eindhoven", gn: "Groningen", zl: "Zwolle",
-  ah: "Arnhem", nm: "Nijmegen", mt: "Maastricht", lw: "Leeuwarden", es: "Enschede", amf: "Amersfoort", bd: "Breda", tb: "Tilburg",
-  ht: "Den Bosch", alm: "Almere", hlm: "Haarlem", ledn: "Leiden", shl: "Schiphol", vs: "Vlissingen", dhd: "Den Helder",
-  alk: "Alkmaar", vl: "Venlo", hrl: "Heerlen", dv: "Deventer", apd: "Apeldoorn", asn: "Assen", lls: "Lelystad", rsd: "Roosendaal",
-  gd: "Gouda", ddr: "Dordrecht", hn: "Hoorn", emn: "Emmen" };
-const BIG = new Set(["asd", "rtd", "gvc", "ut", "ehv", "gn", "zl", "ah", "mt", "lw", "es", "amf"]);
-function drawVec(z) {
-  ctx.lineJoin = "round";
-  for (const [code, fill, stroke, lw] of [["DE", "#03100a", "#145c2e", 1], ["BE", "#03100a", "#145c2e", 1], ["NL", "#072a16", "#39ff7a", 1.5]]) {
-    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = lw;
-    for (const ring of OUTLINE[code] || []) {
-      ctx.beginPath();
-      ring.forEach(([la, ln], i) => { const p = map.latLngToContainerPoint([la, ln]); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
-  ctx.fillStyle = "#9fe8b6";
-  for (const id in NAMES) {
-    const p = map.latLngToContainerPoint(ST[id]);
-    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-    if (z >= 9 || (z >= 7 && BIG.has(id))) ctx.fillText(NAMES[id], p.x + 6, p.y - 8);
-  }
-}
-const map = window.L ? L.map("map", { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 17, worldCopyJump: false, maxBounds: [[48.5, -1], [56.5, 12]] }).setView([52.2, 5.35], innerWidth < 700 ? 7 : 8) : null;
-let railLayer = null;
-if (map) {
-  const tint = document.createElement("div");
-  tint.id = "tint";
-  map.getContainer().appendChild(tint);
-  setBase(0);
-  railLayer = L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", {
-    subdomains: "abc", maxZoom: 19, className: "rails",
-    attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a>',
-  });
-} else {
-  $("#map").innerHTML = '<p style="padding:90px 20px">MAP FAILED TO LOAD. CHECK THE CONNECTION AND RELOAD.</p>';
-}
-
+if (!map) $("#map").innerHTML = '<p style="padding:100px 20px">THE MAP NEEDS WEBGL AND COULD NOT START. RELOAD, OR TRY ANOTHER BROWSER.</p>';
 const cv = document.createElement("canvas");
 cv.id = "cv";
-if (map) map.getContainer().appendChild(cv);
 const ctx = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
+if (map) {
+  map.touchZoomRotate.disableRotation();
+  for (const id of ["tint", "paper"]) { const d = document.createElement("div"); d.id = id; map.getContainer().appendChild(d); }
+  map.getContainer().appendChild(cv);
+  map.on("data", (e) => { if (e.dataType === "source" && e.tile && !gotTile) { gotTile = true; clearTimeout(modeTimer); } });
+  map.on("error", (e) => { if (!gotTile && e.sourceId && MODES[modeI] !== "own" && ++tileErr === 4) setMode(modeI + 1); });
+  map.on("dragstart", () => setFollow(false));
+  armMode();
+}
+// a map server that sends no tiles (4 errors, or nothing in 12 s) hands over to the next: own design, Esri, OpenStreetMap, built-in
+function armMode() {
+  gotTile = false; tileErr = 0; clearTimeout(modeTimer);
+  document.documentElement.dataset.mode = MODES[modeI];
+  if (MODES[modeI] !== "own") modeTimer = setTimeout(() => { if (!gotTile) setMode(modeI + 1); }, 12000);
+}
+function setMode(i) {
+  modeI = Math.min(i, MODES.length - 1);
+  map.setStyle(styleFor(skin, MODES[modeI]), { diff: false });
+  armMode();
+  if (MODES[modeI] === "own") flash("NO MAP SERVER: BUILT-IN MAP");
+}
 function size() {
   const el = $("#map"); W = el.clientWidth; H = el.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
-  document.documentElement.style.setProperty("--dock", $("#dock").offsetHeight + "px");
+  const dock = $("#dock").offsetHeight, top = $(".top").offsetHeight;
+  document.documentElement.style.setProperty("--dock", dock + "px");
+  if (map) map.setPadding({ top, bottom: dock, left: 0, right: 0 });
 }
 const ro = new ResizeObserver(size);
-ro.observe(document.body);
-ro.observe($("#dock"));
+ro.observe(document.body); ro.observe($("#dock")); ro.observe($(".top"));
 size();
-if (map) {
-  map.on("zoomstart", () => (cv.style.opacity = 0));
-  map.on("zoomend", () => (cv.style.opacity = 1));
-  map.on("dragstart", () => setFollow(false));
+
+// ---------- looks and 3D ----------
+function setSkin(k) {
+  skin = k; LS.set("trains.skin", k);
+  document.documentElement.dataset.skin = k;
+  document.querySelector('meta[name="theme-color"]').content = SKINS[k].theme;
+  $("#bsty").textContent = SKINS[k].name;
+  $("#dlgH").textContent = { dos: "C:\\TRAINS\\KEY.CFG", old: "The Key", ns: "NS-sleutel" }[k];
+  $("#q").placeholder = { dos: "TRAIN NR", old: "Train No.", ns: "Treinnummer" }[k];
+  if (map && applied !== k) { applied = k; map.setStyle(styleFor(k, MODES[modeI]), { diff: false }); }
+  legend(); card(); savedList();
+}
+$("#bsty").addEventListener("click", () => { const k = ORDER[(ORDER.indexOf(skin) + 1) % ORDER.length]; setSkin(k); flash("STYLE: " + SKINS[k].name); });
+
+function set3d(on, quiet) {
+  is3d = on; LS.set("trains.3d", on ? "1" : "0");
+  $("#b3d").setAttribute("aria-pressed", String(on));
+  if (!map) return;
+  if (map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", on ? "visible" : "none");
+  if (on) { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable(); }
+  else { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable(); }
+  if (!quiet) map.easeTo({ pitch: on ? 60 : 0, bearing: on ? map.getBearing() : 0, zoom: on ? Math.max(map.getZoom(), 13) : map.getZoom(), duration: 1000 });
+}
+$("#b3d").addEventListener("click", () => set3d(!is3d));
+
+// ---------- drawing ----------
+const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const shade = (h, f) => "rgb(" + hexRgb(h).map((v) => Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f)).join(",") + ")";
+const edgeOf = (S, k) => (S.edge && typeof S.edge === "object" ? S.edge[k] : S.edge);
+function ppm(lng, lat, p) {   // screen pixels per metre at a spot (the larger of east and north, so tilt does not shrink it)
+  const a = map.project([lng + 20 / mlng(lat), lat]), b = map.project([lng, lat + 20 / MLAT]);
+  return Math.max(Math.hypot(a.x - p.x, a.y - p.y), Math.hypot(b.x - p.x, b.y - p.y)) / 20;
+}
+// a point s metres back along the train's path (its trail of drawn spots), then straight on behind it
+function along(o, s) {
+  const pts = o.path;
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], d = distM(a, b);
+    if (acc + d >= s && d > 0) { const f = (s - acc) / d; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+    acc += d;
+  }
+  const end = pts[pts.length - 1], r = (o.hs + 180) * D2R, rest = s - acc;
+  return [end[0] + (Math.sin(r) * rest) / mlng(end[1]), end[1] + (Math.cos(r) * rest) / MLAT];
+}
+// the nearest point on the rails near a train (rail pieces read from the map), within maxM metres
+function snap(p, segs, maxM) {
+  if (!segs || !segs.length) return null;
+  const kx = mlng(p[1]);
+  let best = null, bd = maxM * maxM;
+  for (const s of segs) {
+    const ax = (s[0] - p[0]) * kx, ay = (s[1] - p[1]) * MLAT, bx = (s[2] - p[0]) * kx, by = (s[3] - p[1]) * MLAT;
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+    const f = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)), x = ax + dx * f, y = ay + dy * f, d = x * x + y * y;
+    if (d < bd) { bd = d; best = [p[0] + x / kx, p[1] + y / MLAT, Math.atan2(dx, dy) / D2R]; }
+  }
+  return best;
+}
+function railsNear(o) {
+  const layers = ["rail", "rail-yard"].filter((l) => map.getLayer(l));
+  if (!layers.length) return;
+  const p = map.project(o.d), R = Math.max(40, 450 * o.px);
+  if (p.x < -R || p.y < -R || p.x > W + R || p.y > H + R) return;
+  const segs = [];
+  for (const f of map.queryRenderedFeatures([[p.x - R, p.y - R], [p.x + R, p.y + R]], { layers })) {
+    const g = f.geometry, lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+    for (const ln of lines) for (let i = 1; i < ln.length && segs.length < 400; i++) segs.push([ln[i - 1][0], ln[i - 1][1], ln[i][0], ln[i][1]]);
+  }
+  o.segs = segs; o.segAt = o.d.slice(); o.segT = performance.now();
 }
 
-function draw() {
-  requestAnimationFrame(draw);
+let lastFrame = performance.now(), railTick = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
   if (!map) return;
-  const now = performance.now(), z = map.getZoom();
-  const s = Math.max(3, Math.min(9, (z - 5) * 1.25)), lab = z >= 11;
+  const dt = Math.min(0.25, (now - lastFrame) / 1000), t = Date.now();
+  lastFrame = now;
+  const z = map.getZoom(), pitch = map.getPitch(), S = SKINS[skin], ease = 1 - Math.exp(-dt / 0.7);
+  const wagons = z >= 12.3, doRails = MODES[modeI] === "vec" && z >= 11.5 && now - railTick > 1200;
+  if (doRails) railTick = now;
+  let railBudget = 25;
+  // move every train: ease to its fitted spot, onto the rails, and keep its path for the wagons
+  for (const o of trains.values()) {
+    if (!o.fx.length) continue;
+    const tgt = predict(o, t);
+    if (!o.d) o.d = tgt.slice(); else { o.d[0] += (tgt[0] - o.d[0]) * ease; o.d[1] += (tgt[1] - o.d[1]) * ease; }
+    if (Math.hypot(o.bx, o.by) > 0.8) o.hd = lerpAng(o.hd, Math.atan2(o.bx, o.by) / D2R, Math.min(1, ease * 0.8));
+    o.p = o.d; o.hs = o.hd;
+    if (wagons) {
+      o.px = ppm(o.d[0], o.d[1], map.project(o.d));
+      if (doRails && railBudget > 0 && (!o.segs || now - o.segT > 8000 || distM(o.segAt, o.d) > 200)) { railsNear(o); railBudget--; }
+      const sn = snap(o.d, o.segs, 30);
+      if (sn) { o.p = [sn[0], sn[1]]; o.hs = angDiff(sn[2], o.hd) > 90 ? (sn[2] + 180) % 360 : sn[2]; }
+    }
+    const tr = o.trail;
+    if (!tr.length || distM(tr[0], o.p) > 3) {
+      tr.unshift(o.p.slice());
+      const keep = CARS[o.k].n * (CARS[o.k].l + 1.2) + 80;
+      let acc = 0;
+      for (let i = 1; i < tr.length; i++) { acc += distM(tr[i - 1], tr[i]); if (acc > keep) { tr.length = i + 1; break; } }
+    } else tr[0] = o.p.slice();
+  }
+  // draw
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  ctx.font = "16px VT323, monospace";
   ctx.textBaseline = "middle";
-  if (vec) drawVec(z);
+  drawStations(z, S);
+  const sinP = Math.sin(pitch * D2R), s = Math.max(3, Math.min(8, (z - 4) * 1.15)), lab = z >= 10.3;
+  const savedSet = new Set(saved.map((x) => x.n));
+  ctx.font = S.font;
   for (const o of trains.values()) {
-    o.x = null;
-    if (off.has(o.k)) continue;
-    const p = pos(o, now), pt = map.latLngToContainerPoint([p[0], p[1]]);
-    if (pt.x < -30 || pt.y < -30 || pt.x > W + 30 || pt.y > H + 30) continue;
-    o.x = pt.x; o.y = pt.y;
-    const c = COL[o.k];
-    ctx.globalAlpha = 0.2; ctx.fillStyle = c;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, s * 2.1, 0, 6.2832); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(pt.x, pt.y);
-    if (o.v > 3) {
-      ctx.rotate((o.dir * Math.PI) / 180);
-      ctx.beginPath(); ctx.moveTo(0, -s * 1.5); ctx.lineTo(s, s); ctx.lineTo(0, s * 0.35); ctx.lineTo(-s, s); ctx.closePath(); ctx.fill();
-    } else {
-      ctx.fillRect(-s * 0.75, -s * 0.75, s * 1.5, s * 1.5);
-    }
-    ctx.restore();
-    if (lab && o.n) { ctx.fillStyle = c; ctx.fillText(o.n, pt.x + s * 1.8, pt.y); }
+    o.hit = null;
+    if (!o.p || off.has(o.k)) continue;
+    const pt = map.project(o.p);
+    if (pt.x < -60 || pt.y < -60 || pt.x > W + 60 || pt.y > H + 60) continue;
+    const c = S.col[o.k], e = edgeOf(S, o.k);
+    if (wagons && o.px) o.hit = drawTrain(o, S, c, e, sinP);
+    else { drawArrow(pt, o, S, c, e, s); o.hit = [pt]; }
+    if (savedSet.has(o.n)) { ctx.fillStyle = S.ink; ctx.font = "bold 15px sans-serif"; ctx.fillText("★", pt.x - 5, pt.y - s * 2.7 - (wagons ? 8 : 0)); ctx.font = S.font; }
+    if (lab && o.n) { ctx.fillStyle = S.glow ? c : S.ink; ctx.fillText(o.n, pt.x + s * 1.9, pt.y - (wagons ? 12 : 0)); }
   }
-  const o = sel && trains.get(sel);
-  if (o && o.x != null) {
-    const r = s * 3.2 + Math.sin(now / 180) * 2;
-    ctx.strokeStyle = "#eafff0"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 6.2832); ctx.stroke();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(o.x + dx * (r + 3), o.y + dy * (r + 3)); ctx.lineTo(o.x + dx * (r + 10), o.y + dy * (r + 10)); ctx.stroke(); }
+  const so = sel && trains.get(sel);
+  if (so && so.hit) {
+    const p = so.hit[0], r = (wagons ? 16 : s * 3.2) + Math.sin(now / 180) * 2;
+    ctx.strokeStyle = S.sel; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.stroke();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(p.x + dx * (r + 3), p.y + dy * (r + 3)); ctx.lineTo(p.x + dx * (r + 10), p.y + dy * (r + 10)); ctx.stroke(); }
   }
   if (me) {
-    const pt = map.latLngToContainerPoint(me);
-    ctx.strokeStyle = "#ffffff"; ctx.fillStyle = "#ffffff"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, 6.2832); ctx.stroke();
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5, 0, 6.2832); ctx.fill();
-    ctx.fillText("YOU", pt.x + 11, pt.y);
+    const p = map.project([me[1], me[0]]);
+    ctx.fillStyle = S.me; ctx.strokeStyle = skin === "dos" ? "#000" : "#fff"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.2832); ctx.fill(); ctx.stroke();
   }
 }
-requestAnimationFrame(draw);
+function drawArrow(pt, o, S, c, e, s) {
+  if (S.glow) { ctx.globalAlpha = 0.2; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(pt.x, pt.y, s * 2.1, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.save(); ctx.translate(pt.x, pt.y); ctx.fillStyle = c;
+  if (o.v > 3) { ctx.rotate((o.hs - map.getBearing()) * D2R); ctx.beginPath(); ctx.moveTo(0, -s * 1.5); ctx.lineTo(s, s); ctx.lineTo(0, s * 0.35); ctx.lineTo(-s, s); ctx.closePath(); }
+  else { ctx.beginPath(); ctx.rect(-s * 0.75, -s * 0.75, s * 1.5, s * 1.5); }
+  ctx.fill();
+  if (e) { ctx.strokeStyle = e; ctx.lineWidth = 1.5; ctx.stroke(); }
+  ctx.restore();
+}
+// a whole train: its wagons laid along the track behind the head; flat seen from above, boxes when the map is tilted
+function drawTrain(o, S, c, e, sinP) {
+  const C = CARS[o.k], gap = 1.2, wM = Math.max(3, 6 / o.px), hM = Math.max(4.2, 6 / o.px);   // real size, but never thinner than 6 px
+  o.path = [o.p, ...o.trail.slice(1)];
+  const hits = [map.project(o.p)], cars = [];
+  for (let i = 0; i < C.n; i++) {
+    let F = along(o, i * (C.l + gap)), B = along(o, i * (C.l + gap) + C.l);
+    if (o.segs) { const a = snap(F, o.segs, 25), b = snap(B, o.segs, 25); if (a) F = [a[0], a[1]]; if (b) B = [b[0], b[1]]; }
+    const kx = mlng(F[1]), ux = (F[0] - B[0]) * kx, uy = (F[1] - B[1]) * MLAT, L = Math.hypot(ux, uy) || 1, nx = -uy / L, ny = ux / L;
+    const side = (P, n) => [P[0] + (nx * n) / kx, P[1] + (ny * n) / MLAT];
+    cars.push({ g: [side(F, wM / 2), side(F, -wM / 2), side(B, -wM / 2), side(B, wM / 2)].map((q) => map.project(q)), i });
+    hits.push(map.project([(F[0] + B[0]) / 2, (F[1] + B[1]) / 2]));
+  }
+  const poly = (pts) => { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath(); };
+  const lerp = (A, B, u) => ({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u });
+  const dos = !!S.glow, body = dos ? "rgba(2,16,6,.88)" : c;
+  const band = dos ? c : skin === "ns" ? (o.k === "ic" ? "#003082" : "#ffc917") : "rgba(255,250,235,.75)";
+  if (sinP <= 0.15) {
+    for (const { g, i } of cars) {
+      let pts = g;
+      if (i === 0) pts = [lerp(g[0], g[3], 0.12), lerp(g[0], g[1], 0.3), lerp(g[0], g[1], 0.7), lerp(g[1], g[2], 0.12), g[2], g[3]];   // rounded cab at the front
+      if (i === C.n - 1) pts = [...pts.slice(0, pts.length - 2), lerp(g[2], g[1], 0.12), lerp(g[2], g[3], 0.3), lerp(g[2], g[3], 0.7), lerp(g[3], g[0], 0.12)];   // and at the back
+      poly(pts); ctx.fillStyle = body; ctx.fill();
+      ctx.lineWidth = dos ? 1.4 : 1; ctx.strokeStyle = dos ? c : e || "rgba(0,0,0,.35)"; ctx.stroke();
+      const w = Math.hypot(g[0].x - g[1].x, g[0].y - g[1].y);
+      if (w > 7) {   // the window band down the middle
+        const m1 = lerp(g[0], g[1], 0.5), m2 = lerp(g[3], g[2], 0.5);
+        ctx.strokeStyle = band; ctx.lineWidth = Math.max(1, w * 0.22); ctx.setLineDash([w * 0.5, w * 0.25]);
+        ctx.beginPath(); const a = lerp(m1, m2, 0.06), b = lerp(m1, m2, 0.94); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    return hits;
+  }
+  // tilted: shadows first, then each wagon as a box, the farthest first
+  const hP = hM * o.px * sinP;
+  ctx.fillStyle = "rgba(0,0,0,.28)";
+  for (const { g } of cars) { poly(g.map((p) => ({ x: p.x + 2, y: p.y + 2 }))); ctx.fill(); }
+  cars.sort((a, b) => (a.g[0].y + a.g[2].y) - (b.g[0].y + b.g[2].y));
+  for (const { g } of cars) {
+    const r = g.map((p) => ({ x: p.x, y: p.y - hP }));
+    const faces = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([a, b]) => ({ a, b, y: (g[a].y + g[b].y) / 2, side: a === 1 || a === 3 })).sort((A, B) => A.y - B.y);
+    for (const f of faces) {
+      poly([g[f.a], g[f.b], r[f.b], r[f.a]]); ctx.fillStyle = dos ? body : shade(c, f.side ? 0.78 : 0.6); ctx.fill();
+      if (dos) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.stroke(); }
+      if (f.side && hP > 5) {   // windows along the side
+        const lo1 = lerp(g[f.a], r[f.a], 0.5), lo2 = lerp(g[f.b], r[f.b], 0.5), hi1 = lerp(g[f.a], r[f.a], 0.78), hi2 = lerp(g[f.b], r[f.b], 0.78);
+        poly([lerp(lo1, lo2, 0.05), lerp(lo1, lo2, 0.95), lerp(hi1, hi2, 0.95), lerp(hi1, hi2, 0.05)]);
+        ctx.fillStyle = dos ? c : skin === "ns" ? "rgba(20,40,80,.8)" : "rgba(40,30,20,.7)"; ctx.globalAlpha = dos ? 0.5 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+    poly(r); ctx.fillStyle = dos ? body : shade(c, 1.18); ctx.fill();
+    ctx.strokeStyle = dos ? c : e || "rgba(0,0,0,.3)"; ctx.lineWidth = 1; ctx.stroke();
+  }
+  return hits;
+}
+function drawStations(z, S) {
+  const list = STATIONS.length ? STATIONS : DEMO_STATIONS;
+  if (z < 7) return;
+  ctx.font = S.font;
+  for (const st of list) {
+    if (st.r < 2 && z < 9.3) continue;
+    const p = map.project([st.lng, st.lat]);
+    if (p.x < -40 || p.y < -20 || p.x > W + 40 || p.y > H + 20) continue;
+    const r = st.r === 3 ? 4.5 : st.r === 2 ? 3.2 : 2.3;
+    ctx.beginPath();
+    if (skin === "dos") ctx.rect(p.x - r, p.y - r, r * 2, r * 2); else ctx.arc(p.x, p.y, r, 0, 6.2832);
+    ctx.fillStyle = S.st.fill; ctx.fill();
+    ctx.lineWidth = st.r === 3 ? 2 : 1.4; ctx.strokeStyle = st.r === 3 ? S.st.big : S.st.line; ctx.stroke();
+    if ((st.r === 3 && z >= 9.8) || (st.r === 2 && z >= 11.3) || z >= 12.8) {
+      const name = skin === "dos" ? st.n.toUpperCase() : st.n;
+      if (skin !== "dos") { ctx.lineWidth = 3; ctx.strokeStyle = skin === "ns" ? "#ffffff" : "#efe3c4"; ctx.strokeText(name, p.x + r + 4, p.y); }
+      ctx.fillStyle = S.st.text; ctx.fillText(name, p.x + r + 4, p.y);
+    }
+  }
+}
+requestAnimationFrame(frame);
 
-// ---- picking a train ----
-function label(o) { return ((SHORT[o.k] || o.t || "TRAIN") + " " + (o.n || "?")).trim(); }
+// ---------- picking, following and saving a train ----------
 function select(o) {
   sel = o ? o.id : null;
   setFollow(false);
   $("#card").hidden = !o;
-  card();
-  size();
+  card(); size();
 }
 function card() {
-  const o = sel && trains.get(sel);
   if (!sel) return;
+  const o = trains.get(sel), S = SKINS[skin];
   if (!o) { $("#cV").textContent = "LOST SIGNAL"; return; }
-  $("#cN").textContent = label(o);
-  $("#cV").textContent = (o.v > 3 ? o.v + " KM/H " + COMPASS[Math.round(((o.dir % 360) + 360) % 360 / 45) % 8] : "STOPPED") + (o.t ? " · " + o.t : "") + (mode === "demo" ? " · DEMO" : "");
+  $("#cN").textContent = S.label(o);
+  const head = o.v > 3 ? o.v + " KM/H " + COMPASS[Math.round((((o.hs ?? o.hd) % 360) + 360) % 360 / 45) % 8] : "STOPPED";
+  $("#cV").textContent = head + (o.t ? " · " + o.t : "") + (mode === "demo" ? " · DEMO" : "");
+  $("#cS").setAttribute("aria-pressed", String(saved.some((x) => x.n === o.n)));
 }
-function setFollow(on) { follow = on; $("#cF").setAttribute("aria-pressed", String(on)); }
+function setFollow(on) {
+  follow = on;
+  $("#cF").setAttribute("aria-pressed", String(on));
+  const o = sel && trains.get(sel);
+  LS.set("trains.follow", on && o ? o.n : null);
+}
+function followStep() {
+  const o = follow && sel && trains.get(sel);
+  if (!o || !o.p || !map) return;
+  if (is3d) map.easeTo({ center: o.p, bearing: o.hs ?? o.hd, pitch: 64, zoom: Math.max(map.getZoom(), 15.3), duration: 1000, easing: (x) => x });   // chase view
+  else map.easeTo({ center: o.p, duration: 1000, easing: (x) => x });
+}
+setInterval(followStep, 1000);
 if (map) map.on("click", (e) => {
   let best = null, bd = 26 * 26;
   for (const o of trains.values()) {
-    if (o.x == null) continue;
-    const dx = o.x - e.containerPoint.x, dy = o.y - e.containerPoint.y, d = dx * dx + dy * dy;
-    if (d < bd) { bd = d; best = o; }
+    if (!o.hit) continue;
+    for (const h of o.hit) { const dx = h.x - e.point.x, dy = h.y - e.point.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = o; } }
   }
   select(best);
 });
 $("#cX").addEventListener("click", () => select(null));
 $("#cF").addEventListener("click", () => { setFollow(!follow); followStep(); });
-// the spot to aim the map at so a place shows in the middle of the part not covered by the top bar and the dock
-function aim(ll, z) {
-  const dy = ($("#dock").offsetHeight - $(".top").offsetHeight) / 2;
-  return map.unproject(map.project(ll, z).add([0, dy]), z);
+function saveSaved() { LS.set("trains.saved", JSON.stringify(saved)); savedList(); card(); }
+$("#cS").addEventListener("click", () => {
+  const o = sel && trains.get(sel);
+  if (!o) return;
+  const i = saved.findIndex((x) => x.n === o.n);
+  if (i >= 0) saved.splice(i, 1); else saved.unshift({ n: o.n, k: o.k, t: o.t, at: Date.now() });
+  flash(i >= 0 ? "REMOVED " + o.n : "SAVED " + o.n);
+  saveSaved();
+});
+$("#bsv").addEventListener("click", () => { const open = $("#saved").hidden; $("#saved").hidden = !open; $("#bsv").setAttribute("aria-pressed", String(open)); savedList(); size(); });
+function savedList() {
+  const box = $("#saved");
+  if (box.hidden) return;
+  const S = SKINS[skin];
+  box.textContent = "";
+  const h = document.createElement("div"); h.className = "h"; h.textContent = { dos: "SAVED TRAINS", old: "Trains of note", ns: "Bewaarde treinen" }[skin];
+  box.append(h);
+  if (!saved.length) { const p = document.createElement("div"); p.className = "empty"; p.textContent = "Tap a train, then ★ to keep it here. The same number runs the same route every day."; box.append(p); return; }
+  for (const x of saved) {
+    const o = trains.get(x.n), row = document.createElement("div"); row.className = "sv";
+    const info = document.createElement("div"); info.className = "info";
+    const nm = document.createElement("span"); nm.textContent = S.label(o || { k: x.k, t: x.t, n: x.n }) + " ";
+    const sp = document.createElement("span"); sp.className = "sp"; sp.textContent = o ? (o.v > 3 ? "running · " + o.v + " km/h" : "standing still") : "not running now";
+    info.append(nm, sp);
+    const go = document.createElement("button"); go.textContent = "FOLLOW"; go.disabled = !o; if (!o) go.style.opacity = ".4";
+    go.addEventListener("click", () => goTo(trains.get(x.n), true));
+    const rm = document.createElement("button"); rm.textContent = "✕"; rm.setAttribute("aria-label", "Remove " + x.n);
+    rm.addEventListener("click", () => { saved = saved.filter((y) => y.n !== x.n); saveSaved(); });
+    row.append(info, go, rm);
+    box.append(row);
+  }
 }
-function followStep() {
-  const o = follow && sel && trains.get(sel);
-  if (o && map) map.panTo(aim(pos(o, performance.now()), map.getZoom()), { animate: true, duration: 0.9, easeLinearity: 1 });
+function goTo(o, fol) {
+  if (!o || !o.p || !map) return;
+  if (off.has(o.k)) { off.delete(o.k); saveOff(); }
+  select(o);
+  map.flyTo({ center: o.p, zoom: Math.max(map.getZoom(), is3d ? 15.3 : 13.5), duration: 1400 });
+  if (fol) setTimeout(() => { setFollow(true); followStep(); }, 1500);
 }
-setInterval(followStep, 1000);
-
 $("#find").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("#q").value.trim().toUpperCase().replace(/^(SPR|IC|INT)\s*/, "");
   if (!q) return;
-  let hit = trains.get(q) || [...trains.values()].find((o) => o.n === q) || [...trains.values()].find((o) => (o.n || "").startsWith(q));
+  const hit = trains.get(q) || [...trains.values()].find((o) => o.n === q) || [...trains.values()].find((o) => (o.n || "").startsWith(q));
   if (!hit) { flash("NO TRAIN " + q + " RIGHT NOW"); return; }
-  if (off.has(hit.k)) { off.delete(hit.k); saveOff(); }
-  select(hit);
-  const z = Math.max(map.getZoom(), 12);
-  map.flyTo(aim(pos(hit, performance.now()), z), z, { duration: 1.2 });
+  goTo(hit, false);
   $("#q").blur();
 });
-
 $("#me").addEventListener("click", () => {
-  if (!navigator.geolocation) { flash("NO GPS HERE"); return; }
-  if (me) { const z = Math.max(map.getZoom(), 12); map.flyTo(aim(me, z), z); return; }
+  if (!navigator.geolocation || !map) { flash("NO GPS HERE"); return; }
+  if (me) { map.flyTo({ center: [me[1], me[0]], zoom: Math.max(map.getZoom(), 13) }); return; }
   $("#me").setAttribute("aria-pressed", "true");
   let first = true;
-  watchId = navigator.geolocation.watchPosition(
-    (p) => { me = [p.coords.latitude, p.coords.longitude]; if (first) { first = false; map.flyTo(aim(me, 12), 12, { duration: 1.2 }); } },
+  navigator.geolocation.watchPosition(
+    (p) => { me = [p.coords.latitude, p.coords.longitude]; if (first) { first = false; map.flyTo({ center: [me[1], me[0]], zoom: 13, duration: 1400 }); } },
     () => { $("#me").setAttribute("aria-pressed", "false"); flash("LOCATION NOT ALLOWED"); },
     { enableHighAccuracy: true, maximumAge: 10000 }
   );
 });
 
-let rails = LS.get("trains.rails", "1") === "1";
-function setRails(on) {
-  rails = on; LS.set("trains.rails", on ? "1" : "0");
-  $("#rails").setAttribute("aria-pressed", String(on));
-  if (railLayer) on ? railLayer.addTo(map) : railLayer.remove();
-}
-$("#rails").addEventListener("click", () => setRails(!rails));
-setRails(rails);
-
-// ---- legend: counts per kind, tap to hide a kind ----
+// ---------- legend ----------
 function saveOff() { LS.set("trains.off", [...off].join(",")); legend(); }
 function legend() {
-  const n = { spr: 0, ic: 0, int: 0, oth: 0 };
+  const n = { spr: 0, ic: 0, int: 0, oth: 0 }, S = SKINS[skin];
   for (const o of trains.values()) n[o.k]++;
-  $("#leg").innerHTML = KINDS.filter((x) => n[x.k] || x.k !== "oth")
-    .map((x) => `<button class="lg${off.has(x.k) ? " off" : ""}" data-k="${x.k}" aria-pressed="${!off.has(x.k)}" style="--c:${x.col}"><i></i><span class="lo">${x.name}</span><span class="sh">${x.sh}</span> <b>${n[x.k]}</b></button>`)
+  $("#leg").innerHTML = KINDS.filter((k) => n[k] || k !== "oth")
+    .map((k) => `<button class="lg${off.has(k) ? " off" : ""}" data-k="${k}" aria-pressed="${!off.has(k)}" style="--c:${S.col[k]}"><i></i><span class="lo">${S.lo[k]}</span><span class="sh">${S.sh[k]}</span> <b>${n[k]}</b></button>`)
     .join("");
 }
 $("#leg").addEventListener("click", (e) => {
@@ -415,57 +760,62 @@ $("#leg").addEventListener("click", (e) => {
   saveOff();
 });
 
-// ---- status ----
+// ---------- status ----------
 let flashTxt = "", flashUntil = 0;
 function flash(t) { flashTxt = t; flashUntil = Date.now() + 2500; status(); }
 function status() {
   const st = $("#st");
-  st.className = "st" + (mode === "demo" ? " demo" : mode === "err" ? " err" : "");
+  st.className = "st" + (mode === "demo" ? " demo" : "");
   if (Date.now() < flashUntil) { st.textContent = flashTxt; return; }
   if (mode === "live") {
     const age = Math.round((Date.now() - lastAt) / 1000);
     st.innerHTML = `<b>●</b> LIVE ${trains.size} · ${age}s`;
     if (age > 60) st.className = "st err";
   } else if (mode === "demo") st.innerHTML = "<b>●</b> DEMO";
-  else if (mode === "err") st.textContent = "● " + why.toUpperCase().slice(0, 40);
   else st.textContent = "● BOOT";
   $("#demo").hidden = mode !== "demo";
   $("#demoTxt").textContent = why && why !== "no NS API key yet"
     ? "DEMO: made-up trains. NS: " + why
     : "DEMO: made-up trains. Add your free NS key to see the real ones.";
 }
-setInterval(() => { status(); legend(); card(); }, 1000);
+setInterval(() => { status(); legend(); card(); savedList(); }, 1000);
 
-// ---- live data ----
-async function getTrains(key) {
-  const r = await fetch("/api/trains", { headers: key ? { "X-NS-Key": key } : {}, cache: "no-store" });
+// ---------- live data ----------
+async function getJSON(path, key) {
+  const r = await fetch(path, { headers: key ? { "X-NS-Key": key } : {}, cache: "no-store" });
   return r.json();
 }
-let busy = false;
+let busy = false, stationsTried = false;
 async function poll() {
   if (busy || document.hidden) return;
   busy = true;
+  const key = LS.get("trains.key", "");
   try {
-    const j = await getTrains(LS.get("trains.key", ""));
+    const j = await getJSON("/api/trains", key);
     if (j.ok) {
       if (mode !== "live") { stopDemo(); trains.clear(); mode = "live"; }
-      update(j.trains || []);
+      ingest(j.trains || [], j.at || Date.now());
       lastAt = Date.now(); why = "";
+      if (!stationsTried) { stationsTried = true; getJSON("/api/trains/stations", key).then((x) => { if (x.ok) STATIONS = x.stations; }).catch(() => {}); }
+      resumeFollow();
     } else if (mode === "live" && Date.now() - lastAt < 60000) {
       why = j.error || "error";
-    } else {
-      startDemo(j.error || "error");
-    }
+    } else startDemo(j.error || "error");
   } catch (e) {
     if (mode !== "live") startDemo("could not reach error.blue");
   }
   busy = false;
   status(); legend();
 }
+function resumeFollow() {   // the train that was being followed last time
+  if (!pendingFollow) return;
+  const o = trains.get(pendingFollow);
+  if (o) { pendingFollow = ""; setTimeout(() => goTo(o, true), 400); }
+}
 setInterval(poll, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
-// ---- demo: made-up trains running between real stations while there is no key ----
+// ---------- demo: made-up trains between real stations while there is no key (with GPS jitter, to show the smoothing) ----------
 const ST = {
   dhd: [52.9553, 4.7611], alk: [52.6378, 4.7397], zd: [52.4389, 4.8136], asd: [52.3789, 4.9003], ass: [52.3889, 4.8378],
   asa: [52.3467, 4.9178], asdz: [52.3389, 4.8728], shl: [52.3094, 4.7617], ledn: [52.1664, 4.4817], gvc: [52.0808, 4.325],
@@ -479,6 +829,13 @@ const ST = {
   hlm: [52.3878, 4.6383], hn: [52.6444, 5.0556], gd: [52.0175, 4.7044], hr: [52.96, 5.9161], mp: [52.6911, 6.1975],
   emn: [52.7894, 6.8992], oss: [51.7647, 5.5233], bh: [51.9714, 4.5994],
 };
+const NAMES = { asd: "Amsterdam Centraal", rtd: "Rotterdam Centraal", gvc: "Den Haag Centraal", ut: "Utrecht Centraal", ehv: "Eindhoven Centraal",
+  gn: "Groningen", zl: "Zwolle", ah: "Arnhem Centraal", nm: "Nijmegen", mt: "Maastricht", lw: "Leeuwarden", es: "Enschede", amf: "Amersfoort Centraal",
+  bd: "Breda", tb: "Tilburg", ht: "'s-Hertogenbosch", alm: "Almere Centrum", hlm: "Haarlem", ledn: "Leiden Centraal", shl: "Schiphol Airport",
+  vs: "Vlissingen", dhd: "Den Helder", alk: "Alkmaar", vl: "Venlo", hrl: "Heerlen", dv: "Deventer", apd: "Apeldoorn", asn: "Assen", lls: "Lelystad Centrum",
+  rsd: "Roosendaal", gd: "Gouda", ddr: "Dordrecht", hn: "Hoorn", emn: "Emmen" };
+const BIG = new Set(["asd", "rtd", "gvc", "ut", "ehv", "gn", "zl", "ah", "amf", "shl", "lw", "mt"]);
+const DEMO_STATIONS = Object.keys(ST).map((c) => ({ c, n: NAMES[c] || c.toUpperCase(), lat: ST[c][0], lng: ST[c][1], r: BIG.has(c) ? 3 : NAMES[c] ? 2 : 1 }));
 const ROUTES = [
   ["ic", "dhd alk zd asd asa ut ht ehv wt rm std mt"], ["ic", "asd ass shl ledn gvc"], ["ic", "gv dt rtd ddr rsd gs mdb vs"],
   ["ic", "rtd ddr bd tb ehv hmd vl"], ["ic", "gvc gd ut amf apd dv hgl es"], ["ic", "ut ed ah nm"], ["ic", "asd alm lls zl mp asn gn"],
@@ -487,18 +844,16 @@ const ROUTES = [
   ["spr", "gv dt rtd"], ["spr", "ledn gvc"], ["spr", "ehv ht"], ["spr", "ah zl"], ["spr", "zl emn"], ["spr", "gn asn"],
   ["spr", "mt hrl"], ["spr", "tb bd"], ["spr", "ddr rtd"], ["spr", "amf apd"], ["int", "asd ut ah"], ["int", "asd shl rtd bd"],
 ];
-const toRad = (d) => (d * Math.PI) / 180;
-function km(a, b) { const dx = (b[1] - a[1]) * 111.32 * Math.cos(toRad((a[0] + b[0]) / 2)), dy = (b[0] - a[0]) * 111.32; return Math.hypot(dx, dy); }
-function bearing(a, b) { const dx = (b[1] - a[1]) * Math.cos(toRad((a[0] + b[0]) / 2)), dy = b[0] - a[0]; return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360; }
+function bearing(a, b) { const dx = (b[1] - a[1]) * Math.cos(D2R * (a[0] + b[0]) / 2), dy = b[0] - a[0]; return ((Math.atan2(dx, dy) / D2R) + 360) % 360; }
+function kmBetween(a, b) { return Math.hypot((b[1] - a[1]) * 111.32 * Math.cos(D2R * (a[0] + b[0]) / 2), (b[0] - a[0]) * 111.32); }
 let demo = null, demoTimer = null;
 function buildDemo() {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const list = [];
   ROUTES.forEach(([k, r], ri) => {
-    const pts = r.split(" ").map((c) => ST[c]);
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + km(pts[i - 1], pts[i]));
+    const pts = r.split(" ").map((c) => ST[c]), cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + kmBetween(pts[i - 1], pts[i]));
     const len = cum[cum.length - 1], count = Math.max(2, Math.round(len / (k === "int" ? 120 : 28)));
     for (let i = 0; i < count; i++) {
       const vmax = k === "ic" ? 120 + rnd() * 30 : k === "int" ? 140 + rnd() * 20 : 80 + rnd() * 25;
@@ -509,28 +864,27 @@ function buildDemo() {
   return list;
 }
 function demoTick() {
-  const out = [];
+  const out = [], step = 2;   // seconds per tick
   for (const d of demo) {
     let v = 0;
-    if (d.wait > 0) d.wait--;
+    if (d.wait > 0) d.wait -= step;
     else {
-      // the next station ahead: slow down into it and stop there a few seconds; at the end of the line, turn round
       let near = Infinity;
       for (const c of d.cum) { const x = (c - d.s) * d.sg; if (x > 1e-6) near = Math.min(near, x); }
-      if (near === Infinity) { d.sg = -d.sg; d.wait = 15; }
+      if (near === Infinity) { d.sg = -d.sg; d.wait = 30; }
       else {
         v = d.vmax * Math.min(1, 0.3 + near / 2.5);
-        const step = v / 3600;
-        if (step >= near) { d.s += near * d.sg; d.wait = 8; v = 0; } else d.s += step * d.sg;
+        const go = (v / 3600) * step;
+        if (go >= near) { d.s += near * d.sg; d.wait = 16; v = 0; } else d.s += go * d.sg;
       }
     }
     let i = 1;
     while (i < d.cum.length - 1 && d.cum[i] < d.s) i++;
     const a = d.pts[i - 1], b = d.pts[i], f = (d.s - d.cum[i - 1]) / Math.max(0.001, d.cum[i] - d.cum[i - 1]);
-    const hd = bearing(a, b);
-    out.push({ n: d.n, t: { ic: "IC", spr: "SPR", int: "ICE" }[d.k], lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f, v: Math.round(v), dir: d.sg > 0 ? hd : (hd + 180) % 360 });
+    const hd = bearing(a, b), jit = () => (Math.random() - 0.5) * 0.00016;   // about ±6 m of GPS noise
+    out.push({ n: d.n, t: { ic: "IC", spr: "SPR", int: "ICE" }[d.k], lat: a[0] + (b[0] - a[0]) * f + jit(), lng: a[1] + (b[1] - a[1]) * f + jit(), v: Math.round(v), dir: d.sg > 0 ? hd : (hd + 180) % 360 });
   }
-  update(out);
+  ingest(out, Date.now());
 }
 function startDemo(reason) {
   why = reason || "";
@@ -539,11 +893,12 @@ function startDemo(reason) {
   trains.clear();
   demo = demo || buildDemo();
   demoTick();
-  demoTimer = setInterval(demoTick, 1000);
+  demoTimer = setInterval(demoTick, 2000);
+  resumeFollow();
 }
 function stopDemo() { clearInterval(demoTimer); demoTimer = null; }
 
-// ---- the key dialog ----
+// ---------- the key dialog ----------
 function openKey() { $("#kIn").value = LS.get("trains.key", ""); $("#kMsg").textContent = ""; $("#dlg").hidden = false; setTimeout(() => $("#kIn").focus(), 50); }
 function closeKey() { $("#dlg").hidden = true; }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-key]")) openKey(); });
@@ -552,26 +907,25 @@ $("#dlg").addEventListener("click", (e) => { if (e.target.id === "dlg") closeKey
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeKey(); });
 $("#kDel").addEventListener("click", () => { LS.set("trains.key", null); $("#kIn").value = ""; $("#kMsg").className = "msg"; $("#kMsg").textContent = "KEY CLEARED."; poll(); });
 $("#kSave").addEventListener("click", async () => {
-  const k = $("#kIn").value.replace(/\s+/g, "");
-  const m = $("#kMsg");
+  const k = $("#kIn").value.replace(/\s+/g, ""), m = $("#kMsg");
   m.className = "msg";
   if (!/^[A-Za-z0-9]{16,64}$/.test(k)) { m.textContent = "THAT DOES NOT LOOK LIKE A KEY (LETTERS AND DIGITS ONLY)."; return; }
   m.textContent = "TESTING...";
   try {
-    const j = await getTrains(k);
+    const j = await getJSON("/api/trains", k);
     if (j.ok) {
-      LS.set("trains.key", k);
-      m.className = "msg ok";
-      m.textContent = "OK: " + (j.trains || []).length + " TRAINS ON THE TRACKS.";
-      setTimeout(closeKey, 900);
-      poll();
+      LS.set("trains.key", k); stationsTried = false;
+      m.className = "msg ok"; m.textContent = "OK: " + (j.trains || []).length + " TRAINS ON THE TRACKS.";
+      setTimeout(closeKey, 900); poll();
     } else m.textContent = "NS: " + String(j.error || "error").toUpperCase();
   } catch (e) { m.textContent = "COULD NOT REACH ERROR.BLUE."; }
 });
 
-legend();
-status();
-poll();
+window.TRAINS = { map, trains };   // for poking at it from the console
+setSkin(skin);
+set3d(is3d, true);
+if (map && is3d) map.once("load", () => map.easeTo({ pitch: 55, duration: 800 }));
+legend(); status(); poll();
 }
 </script>
 </body>

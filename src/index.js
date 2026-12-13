@@ -1085,7 +1085,7 @@ export default {
       // SLEEVE (error.blue/sleeve): YouTube -> MP3 with album art, done by the owner's laptop through a tunnel (src/sleeve.js)
       if (path.startsWith("/api/sleeve/")) return await handleSleeve(request, env, url);
       // TRAINS (error.blue/trains): every NS train live, from NS's Virtual Train API (src/trains.js)
-      if (path === "/api/trains") return await handleTrains(request, env, url);
+      if (path === "/api/trains" || path === "/api/trains/stations") return await handleTrains(request, env, url);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)
