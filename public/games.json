@@ -344,5 +344,15 @@
     "folder": "games",
     "logo": "echo",
     "added": "2026-12-07T19:00"
+  },
+  {
+    "id": "trains",
+    "title": "Trains",
+    "dos": "TRAINS",
+    "description": "Every NS train in the Netherlands live on a map: sprinters, intercitys and international trains as glowing arrows with their speed and heading. Tap one to follow it, find a train by its number, or show where you are. Needs a free NS key (tap KEY, the steps are there); without one it runs a demo.",
+    "path": "trains/",
+    "folder": "apps",
+    "added": "2026-12-14T00:20",
+    "logo": "train"
   }
 ]

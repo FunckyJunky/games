@@ -66,6 +66,7 @@ import { handleMend, mendCron } from "./mend.js";
 import { handleNova } from "./nova.js";
 import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
+import { handleTrains } from "./trains.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1083,6 +1084,8 @@ export default {
       if (path === "/api/echo" || path.startsWith("/api/echo/")) return await handleEcho(request, env, url, ctx);
       // SLEEVE (error.blue/sleeve): YouTube -> MP3 with album art, done by the owner's laptop through a tunnel (src/sleeve.js)
       if (path.startsWith("/api/sleeve/")) return await handleSleeve(request, env, url);
+      // TRAINS (error.blue/trains): every NS train live, from NS's Virtual Train API (src/trains.js)
+      if (path === "/api/trains") return await handleTrains(request, env, url);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)

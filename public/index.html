@@ -912,6 +912,32 @@ function sceneFlight(t, seg) {
   seg.push([[gx - 0.9, 0.02, gz - 0.6], [gx + 0.9, 0.02, gz - 0.6]], [[gx + 0.9, 0.02, gz - 0.6], [gx + 0.9, 0.02, gz + 0.6]], [[gx + 0.9, 0.02, gz + 0.6], [gx - 0.9, 0.02, gz + 0.6]], [[gx - 0.9, 0.02, gz + 0.6], [gx - 0.9, 0.02, gz - 0.6]]);
   return { yaw: t * 0.1, pitch: 0.42, dist: 11.5, ty: 1.7 };
 }
+function sceneTrain(t, seg) {
+  // TRAINS: a little train running round an oval track past a station, its headlight sweeping ahead
+  const A = 4.2, B = 2.5, N = 48;
+  for (const d of [-0.32, 0.32]) for (let k = 0; k < N; k++) {                              // the two rails
+    const a0 = k / N * 6.2832, a1 = (k + 1) / N * 6.2832;
+    seg.push([[(A + d) * Math.cos(a0), 0.04, (B + d) * Math.sin(a0)], [(A + d) * Math.cos(a1), 0.04, (B + d) * Math.sin(a1)]]);
+  }
+  for (let k = 0; k < 36; k++) {                                                               // the sleepers
+    const a = k / 36 * 6.2832, c = Math.cos(a), s = Math.sin(a);
+    seg.push([[(A - 0.45) * c, 0, (B - 0.45) * s], [(A + 0.45) * c, 0, (B + 0.45) * s]]);
+  }
+  const pz = -B - 1.05;                                                                        // the station: platform, posts, roof
+  cubeEdges(0, 0.22, pz, 2.8, 0.44, 0.7, 0, seg);
+  for (const x of [-1.1, 1.1]) seg.push([[x, 0.44, pz], [x, 1.5, pz]]);
+  cubeEdges(0, 1.52, pz, 3.1, 0.06, 0.95, 0, seg);
+  for (let i = 0; i < 4; i++) {                                                                // the train: a loco and three cars
+    const th = t * 0.55 - i * 0.37, x = A * Math.cos(th), z = B * Math.sin(th);
+    const tx = -A * Math.sin(th), tz = B * Math.cos(th), yaw = Math.atan2(-tz, tx);
+    cubeEdges(x, 0.48, z, 1.15, 0.7, 0.62, yaw, seg);
+    if (i === 0) {
+      const L = Math.hypot(tx, tz), fx = tx / L, fz = tz / L;
+      seg.push([[x + fx * 0.6, 0.42, z + fz * 0.6], [x + fx * 1.7, 0.1, z + fz * 1.7]]);
+    }
+  }
+  return { yaw: t * 0.08, pitch: 0.5, dist: 11, ty: 0.4 };
+}
 function sceneBeat(t, seg, quads) {
   // BEAT-CUBE: sound comes in from the left, the cube pumps on the beat with its four tracks stepping along on top,
   // and a wave goes out on the right
@@ -1212,7 +1238,7 @@ function sceneEcho(t, seg) {
   }
   return { yaw: Math.sin(t * 0.3) * 0.4, pitch: 0.16, dist: 9.2, ty: 1.7 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber, nova: sceneNova, echo: sceneEcho, flash: sceneFlash };
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber, nova: sceneNova, echo: sceneEcho, flash: sceneFlash, train: sceneTrain };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

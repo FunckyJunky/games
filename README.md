@@ -611,6 +611,23 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 - **Skins**: `SKINS` in the script plus `[data-skin=...]` CSS blocks: opz, dos, cyber, news, retro.
 - Saved in localStorage `jambox.dos.v1` (old 4-track saves are upgraded on load by `normTracks`).
 
+## TRAINS (error.blue/trains)
+
+Every NS train in the Netherlands live on a map (`public/trains/index.html`, relay in `src/trains.js`).
+
+- **Data**: NS's Virtual Train API (`https://gateway.apiportal.ns.nl/virtual-train-api/`, header
+  `Ocp-Apim-Subscription-Key`). The key is free: sign up at apiportal.ns.nl, subscribe to the **Ns-App** product,
+  copy the Primary key. The page asks for it (KEY button), keeps it in the browser (`trains.key`) and sends it as
+  `X-NS-Key` to `GET /api/trains`. If the site has its own secret (`npx wrangler secret put NS_API_KEY`), nobody
+  needs to paste one.
+- **Relay** (`/api/trains`): tries `api/vehicle`, `v1/vehicle`, `api/v1/vehicle` and keeps the first that answers;
+  takes the list from `payload.treinen` (or similar) and sends `{n, t, lat, lng, v, dir}` per train, plus `fields`
+  (the field names NS used, to spot a format change). One NS call per key per 10 s, through the edge cache.
+- **Page**: Leaflet with CARTO dark tiles tinted green, OpenRailwayMap rails (RAILS toggle), the trains drawn on one
+  canvas and carried on at their speed and heading between the 10 s updates. Tap a train for its number, speed and
+  heading, FOLLOW keeps it in view; FIND by number; ME shows your GPS spot; tap a kind in the legend to hide it.
+- **Demo**: with no key (or when NS fails) made-up trains run between real stations, marked DEMO.
+
 ## Adding a game
 
 1. Put the game in its own folder: `public/games/<game-name>/index.html`
@@ -629,7 +646,7 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 
    `folder` is `games`, `online` or `apps` (the three tabs in the ERROR-DOS menu).
    `logo` picks the 3D logo: `hop`, `party`, `wall`, `ship`, `chat`, `tusa`, `vgadai`,
-   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, `mix`, `mortem`, or leave it out for the name over a synthwave sun.
+   `studio`, `mist`, `tolk`, `zone`, `pocket`, `home`, `lamp`, `beat`, `jam`, `jam4`, `mind`, `mix`, `mortem`, `train`, or leave it out for the name over a synthwave sun.
 
 3. Push to `main`. The site updates within about a minute.
 

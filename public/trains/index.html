@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#020a05">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Every NS train in the Netherlands, live on a map.">
+<title>TRAINS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020a05'/%3E%3Cpath d='M3 24h26M3 28h26' stroke='%231b7a3c' stroke-width='2'/%3E%3Crect x='6' y='8' width='20' height='13' rx='3' fill='none' stroke='%2339ff7a' stroke-width='2'/%3E%3Cpath d='M9 12h14' stroke='%2339ff7a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="/lib/nozoom.js"></script>
+<style>
+/* TRAINS: the ERROR-DOS green screen laid over a dark map of the Netherlands; every train a glowing arrow */
+:root{--bg:#020a05;--g:#39ff7a;--g2:#1b7a3c;--dim:#7fcf98;--pan:rgba(2,14,6,.88);--y:#f4ff5c;--m:#ff4fd8;--c:#4fe3ff;--r:#ff6a5c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--g);overflow:hidden}
+body{font:21px/1.15 VT323,ui-monospace,monospace;text-shadow:0 0 6px rgba(57,255,122,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+button,input{font:inherit;color:inherit;text-shadow:inherit}
+button{background:rgba(3,22,9,.9);border:1px solid var(--g2);padding:6px 12px;min-height:44px;cursor:pointer;border-radius:0}
+button:active,button[aria-pressed=true]{background:var(--g);color:#021006;text-shadow:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+a{color:var(--g)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#map{position:fixed;inset:0;background:#010603;z-index:1}
+.leaflet-container{background:#010603;font:inherit}
+.leaflet-tile-pane .base{filter:brightness(1.7) sepia(1) hue-rotate(72deg) saturate(2.6) brightness(.62)}
+.leaflet-tile-pane .rails{filter:grayscale(1) brightness(2.2) sepia(1) hue-rotate(72deg) saturate(5);opacity:.5}
+.leaflet-control-attribution{background:rgba(0,0,0,.55)!important;color:var(--dim)!important;font:11px/1.3 system-ui,sans-serif!important;text-shadow:none}
+.leaflet-control-attribution a{color:var(--dim)!important}
+.leaflet-bottom.leaflet-right{bottom:calc(var(--dock,150px) + 4px)}
+#cv{position:absolute;inset:0;z-index:450;pointer-events:none;transition:opacity .15s}
+</style>
+<div id="map"></div>
+
+<style>
+.top{position:fixed;z-index:1000;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:linear-gradient(var(--pan),rgba(2,14,6,.6) 70%,transparent)}
+.back{text-decoration:none;color:var(--dim);border:1px solid var(--g2);padding:6px 8px;background:rgba(3,18,8,.75)}
+.ttl{font-size:27px;letter-spacing:1px;white-space:nowrap}
+.cur{font-style:normal;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.st{margin-left:auto;padding:4px 10px;border:1px solid var(--g2);background:rgba(3,18,8,.85);white-space:nowrap}
+.st.demo{color:var(--y);border-color:#7a7a1b;text-shadow:0 0 6px rgba(244,255,92,.5)}
+.st.err{color:var(--r);border-color:#7a2a1b}
+.st b{font-weight:normal;animation:bl 1.2s steps(1) infinite}
+</style>
+<header class="top">
+  <a class="back" href="/" data-errordos-back>&lt; ERROR-DOS</a>
+  <div class="ttl">C:\TRAINS&gt;<i class="cur">_</i></div>
+  <div id="st" class="st">● BOOT</div>
+</header>
+
+<style>
+.dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left));background:var(--pan);border-top:1px solid var(--g2);display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.leg{display:flex;gap:6px;flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:7px;padding:2px 9px;min-height:38px;font-size:20px}
+.lg .sh{display:none}
+@media (max-width:600px){.lg .lo{display:none}.lg .sh{display:inline}}
+.row>button,#find button{padding:6px 10px}
+.lg i{width:12px;height:12px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.lg b{font-weight:normal;color:#e8fff0}
+.lg.off{opacity:.35}
+.lg.off i{box-shadow:none}
+.lg[aria-pressed]{background:rgba(3,22,9,.9);color:var(--g);text-shadow:inherit}
+#find{display:flex;flex:1 1 130px}
+#q{flex:1;width:0;background:#010a04;border:1px solid var(--g2);border-right:0;padding:6px 10px;min-height:44px;font-size:21px}
+#q::placeholder{color:var(--g2)}
+.card{display:flex;align-items:center;gap:8px;border:1px solid var(--g);padding:6px 8px 6px 10px;background:rgba(5,30,12,.92)}
+.card .info{flex:1;line-height:1.05}
+.card .nm{font-size:30px;color:#eafff0;margin-right:8px}
+.card .sp{color:var(--dim)}
+.card button{flex:none}
+.demo{color:var(--y);text-shadow:0 0 6px rgba(244,255,92,.45);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.demo span{flex:1 1 220px}
+.demo button{color:var(--y);border-color:#7a7a1b}
+</style>
+<section class="dock" id="dock">
+  <div id="card" class="card" hidden>
+    <div class="info"><span class="nm" id="cN"></span> <span class="sp" id="cV"></span></div>
+    <button id="cF" aria-pressed="false">FOLLOW</button>
+    <button id="cX" aria-label="Close">X</button>
+  </div>
+  <div id="demo" class="demo" hidden>
+    <span id="demoTxt">DEMO: made-up trains. Add your free NS key to see the real ones.</span>
+    <button data-key>ADD KEY</button>
+  </div>
+  <div class="leg" id="leg"></div>
+  <div class="row">
+    <form id="find"><input id="q" inputmode="numeric" placeholder="TRAIN NR" autocomplete="off" aria-label="Train number"><button>GO</button></form>
+    <button id="me">ME</button>
+    <button id="rails" aria-pressed="true">RAILS</button>
+    <button data-key>KEY</button>
+  </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+.box{width:min(520px,100%);max-height:100%;overflow:auto;background:#020d05;border:2px solid var(--g);box-shadow:0 0 30px rgba(57,255,122,.25);padding:0 16px 16px}
+.box .h{margin:0 -16px 12px;padding:6px 16px;background:var(--g);color:#021006;text-shadow:none}
+.box p,.box ol{margin:0 0 10px}
+.box ol{padding-left:26px}
+.box li{margin:3px 0}
+#kIn{width:100%;background:#010a04;border:1px solid var(--g2);padding:8px 10px;min-height:44px;font-size:21px;margin:4px 0 8px}
+.msg{min-height:24px;color:var(--y)}
+.msg.ok{color:var(--g)}
+.small{font-size:17px;color:var(--dim)}
+</style>
+<div id="dlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgH">
+  <div class="box">
+    <div class="h" id="dlgH">C:\TRAINS\KEY.CFG</div>
+    <p>The live positions come from NS. Their key is free:</p>
+    <ol>
+      <li>Sign up at <a href="https://apiportal.ns.nl/" target="_blank" rel="noopener">apiportal.ns.nl</a></li>
+      <li>PRODUCTS → <b>Ns-App</b> → SUBSCRIBE</li>
+      <li>PROFILE → copy your <b>Primary key</b></li>
+      <li>Paste it here</li>
+    </ol>
+    <input id="kIn" placeholder="NS PRIMARY KEY" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="NS API key">
+    <div id="kMsg" class="msg"></div>
+    <div class="row"><button id="kSave">SAVE + TEST</button><button id="kDel">CLEAR</button><button id="kClose">CLOSE</button></div>
+    <p class="small">The key stays in this browser. error.blue only passes it on to NS, at most once every 10 seconds.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---- kinds of train ----
+const KINDS = [
+  { k: "spr", name: "SPRINTER", sh: "SPR", col: "#39ff7a" },
+  { k: "ic", name: "INTERCITY", sh: "IC", col: "#f4ff5c" },
+  { k: "int", name: "INTERNATIONAL", sh: "INT", col: "#ff4fd8" },
+  { k: "oth", name: "OTHER", sh: "OTHER", col: "#4fe3ff" },
+];
+const COL = Object.fromEntries(KINDS.map((x) => [x.k, x.col]));
+const kindOf = (t) => {
+  t = (t || "").toUpperCase();
+  if (/ICE|EST|EUR|TGV|THA|NSI|INT|^EC|NJ/.test(t)) return "int";
+  if (/SPR|SLT|SNG|SGM|FLIRT|GTW/.test(t)) return "spr";
+  if (/IC|VIRM|DDZ|ICM|DD/.test(t)) return "ic";
+  return "oth";
+};
+const SHORT = { spr: "SPR", ic: "IC", int: "INT", oth: "" };
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+let off = new Set((LS.get("trains.off", "") || "").split(",").filter(Boolean));
+
+// ---- state ----
+let mode = "boot", why = "", lastAt = 0, sel = null, follow = false, me = null, watchId = null;
+const trains = new Map();
+
+// where a train is now: its last known spot, carried on at its speed and heading (positions come every 10 s),
+// eased over 1.5 s from where it was drawn when the new spot came in
+function pos(o, now) {
+  const dt = Math.min(12, (now - o.tu) / 1000), m = (o.v / 3.6) * dt, r = (o.dir * Math.PI) / 180;
+  const plat = o.lat + (m * Math.cos(r)) / 111320;
+  const plng = o.lng + (m * Math.sin(r)) / (111320 * Math.cos((o.lat * Math.PI) / 180));
+  const a = Math.min(1, (now - o.tu) / 1500), e = a * (2 - a);
+  return [o.flat + (plat - o.flat) * e, o.flng + (plng - o.flng) * e];
+}
+function update(list) {
+  const now = performance.now(), seen = new Set();
+  for (const d of list) {
+    const id = d.n || d.lat + "," + d.lng;
+    seen.add(id);
+    let o = trains.get(id);
+    if (o) { const p = pos(o, now); o.flat = p[0]; o.flng = p[1]; }
+    else { o = { flat: d.lat, flng: d.lng }; trains.set(id, o); }
+    Object.assign(o, { id, n: d.n, t: d.t, k: kindOf(d.t), lat: d.lat, lng: d.lng, v: d.v || 0, dir: d.dir || 0, tu: now });
+  }
+  for (const id of [...trains.keys()]) if (!seen.has(id)) trains.delete(id);
+}
+
+// ---- the map ----
+const map = window.L ? L.map("map", { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 17, worldCopyJump: false, maxBounds: [[48.5, -1], [56.5, 12]] }).setView([52.2, 5.35], innerWidth < 700 ? 7 : 8) : null;
+let railLayer = null;
+if (map) {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd", maxZoom: 19, className: "base",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · trains: NS',
+  }).addTo(map);
+  railLayer = L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", {
+    subdomains: "abc", maxZoom: 19, className: "rails",
+    attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a>',
+  });
+} else {
+  $("#map").innerHTML = '<p style="padding:90px 20px">MAP FAILED TO LOAD. CHECK THE CONNECTION AND RELOAD.</p>';
+}
+
+const cv = document.createElement("canvas");
+cv.id = "cv";
+if (map) map.getContainer().appendChild(cv);
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+function size() {
+  const el = $("#map"); W = el.clientWidth; H = el.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
+  document.documentElement.style.setProperty("--dock", $("#dock").offsetHeight + "px");
+}
+const ro = new ResizeObserver(size);
+ro.observe(document.body);
+ro.observe($("#dock"));
+size();
+if (map) {
+  map.on("zoomstart", () => (cv.style.opacity = 0));
+  map.on("zoomend", () => (cv.style.opacity = 1));
+  map.on("dragstart", () => setFollow(false));
+}
+
+function draw() {
+  requestAnimationFrame(draw);
+  if (!map) return;
+  const now = performance.now(), z = map.getZoom();
+  const s = Math.max(3, Math.min(9, (z - 5) * 1.25)), lab = z >= 11;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = "16px VT323, monospace";
+  ctx.textBaseline = "middle";
+  for (const o of trains.values()) {
+    o.x = null;
+    if (off.has(o.k)) continue;
+    const p = pos(o, now), pt = map.latLngToContainerPoint([p[0], p[1]]);
+    if (pt.x < -30 || pt.y < -30 || pt.x > W + 30 || pt.y > H + 30) continue;
+    o.x = pt.x; o.y = pt.y;
+    const c = COL[o.k];
+    ctx.globalAlpha = 0.2; ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, s * 2.1, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(pt.x, pt.y);
+    if (o.v > 3) {
+      ctx.rotate((o.dir * Math.PI) / 180);
+      ctx.beginPath(); ctx.moveTo(0, -s * 1.5); ctx.lineTo(s, s); ctx.lineTo(0, s * 0.35); ctx.lineTo(-s, s); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillRect(-s * 0.75, -s * 0.75, s * 1.5, s * 1.5);
+    }
+    ctx.restore();
+    if (lab && o.n) { ctx.fillStyle = c; ctx.fillText(o.n, pt.x + s * 1.8, pt.y); }
+  }
+  const o = sel && trains.get(sel);
+  if (o && o.x != null) {
+    const r = s * 3.2 + Math.sin(now / 180) * 2;
+    ctx.strokeStyle = "#eafff0"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 6.2832); ctx.stroke();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(o.x + dx * (r + 3), o.y + dy * (r + 3)); ctx.lineTo(o.x + dx * (r + 10), o.y + dy * (r + 10)); ctx.stroke(); }
+  }
+  if (me) {
+    const pt = map.latLngToContainerPoint(me);
+    ctx.strokeStyle = "#ffffff"; ctx.fillStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5, 0, 6.2832); ctx.fill();
+    ctx.fillText("YOU", pt.x + 11, pt.y);
+  }
+}
+requestAnimationFrame(draw);
+
+// ---- picking a train ----
+function label(o) { return ((SHORT[o.k] || o.t || "TRAIN") + " " + (o.n || "?")).trim(); }
+function select(o) {
+  sel = o ? o.id : null;
+  setFollow(false);
+  $("#card").hidden = !o;
+  card();
+  size();
+}
+function card() {
+  const o = sel && trains.get(sel);
+  if (!sel) return;
+  if (!o) { $("#cV").textContent = "LOST SIGNAL"; return; }
+  $("#cN").textContent = label(o);
+  $("#cV").textContent = (o.v > 3 ? o.v + " KM/H " + COMPASS[Math.round(((o.dir % 360) + 360) % 360 / 45) % 8] : "STOPPED") + (o.t ? " · " + o.t : "") + (mode === "demo" ? " · DEMO" : "");
+}
+function setFollow(on) { follow = on; $("#cF").setAttribute("aria-pressed", String(on)); }
+if (map) map.on("click", (e) => {
+  let best = null, bd = 26 * 26;
+  for (const o of trains.values()) {
+    if (o.x == null) continue;
+    const dx = o.x - e.containerPoint.x, dy = o.y - e.containerPoint.y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = o; }
+  }
+  select(best);
+});
+$("#cX").addEventListener("click", () => select(null));
+$("#cF").addEventListener("click", () => { setFollow(!follow); followStep(); });
+// the spot to aim the map at so a place shows in the middle of the part not covered by the top bar and the dock
+function aim(ll, z) {
+  const dy = ($("#dock").offsetHeight - $(".top").offsetHeight) / 2;
+  return map.unproject(map.project(ll, z).add([0, dy]), z);
+}
+function followStep() {
+  const o = follow && sel && trains.get(sel);
+  if (o && map) map.panTo(aim(pos(o, performance.now()), map.getZoom()), { animate: true, duration: 0.9, easeLinearity: 1 });
+}
+setInterval(followStep, 1000);
+
+$("#find").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim().toUpperCase().replace(/^(SPR|IC|INT)\s*/, "");
+  if (!q) return;
+  let hit = trains.get(q) || [...trains.values()].find((o) => o.n === q) || [...trains.values()].find((o) => (o.n || "").startsWith(q));
+  if (!hit) { flash("NO TRAIN " + q + " RIGHT NOW"); return; }
+  if (off.has(hit.k)) { off.delete(hit.k); saveOff(); }
+  select(hit);
+  const z = Math.max(map.getZoom(), 12);
+  map.flyTo(aim(pos(hit, performance.now()), z), z, { duration: 1.2 });
+  $("#q").blur();
+});
+
+$("#me").addEventListener("click", () => {
+  if (!navigator.geolocation) { flash("NO GPS HERE"); return; }
+  if (me) { const z = Math.max(map.getZoom(), 12); map.flyTo(aim(me, z), z); return; }
+  $("#me").setAttribute("aria-pressed", "true");
+  let first = true;
+  watchId = navigator.geolocation.watchPosition(
+    (p) => { me = [p.coords.latitude, p.coords.longitude]; if (first) { first = false; map.flyTo(aim(me, 12), 12, { duration: 1.2 }); } },
+    () => { $("#me").setAttribute("aria-pressed", "false"); flash("LOCATION NOT ALLOWED"); },
+    { enableHighAccuracy: true, maximumAge: 10000 }
+  );
+});
+
+let rails = LS.get("trains.rails", "1") === "1";
+function setRails(on) {
+  rails = on; LS.set("trains.rails", on ? "1" : "0");
+  $("#rails").setAttribute("aria-pressed", String(on));
+  if (railLayer) on ? railLayer.addTo(map) : railLayer.remove();
+}
+$("#rails").addEventListener("click", () => setRails(!rails));
+setRails(rails);
+
+// ---- legend: counts per kind, tap to hide a kind ----
+function saveOff() { LS.set("trains.off", [...off].join(",")); legend(); }
+function legend() {
+  const n = { spr: 0, ic: 0, int: 0, oth: 0 };
+  for (const o of trains.values()) n[o.k]++;
+  $("#leg").innerHTML = KINDS.filter((x) => n[x.k] || x.k !== "oth")
+    .map((x) => `<button class="lg${off.has(x.k) ? " off" : ""}" data-k="${x.k}" aria-pressed="${!off.has(x.k)}" style="--c:${x.col}"><i></i><span class="lo">${x.name}</span><span class="sh">${x.sh}</span> <b>${n[x.k]}</b></button>`)
+    .join("");
+}
+$("#leg").addEventListener("click", (e) => {
+  const b = e.target.closest(".lg");
+  if (!b) return;
+  off.has(b.dataset.k) ? off.delete(b.dataset.k) : off.add(b.dataset.k);
+  saveOff();
+});
+
+// ---- status ----
+let flashTxt = "", flashUntil = 0;
+function flash(t) { flashTxt = t; flashUntil = Date.now() + 2500; status(); }
+function status() {
+  const st = $("#st");
+  st.className = "st" + (mode === "demo" ? " demo" : mode === "err" ? " err" : "");
+  if (Date.now() < flashUntil) { st.textContent = flashTxt; return; }
+  if (mode === "live") {
+    const age = Math.round((Date.now() - lastAt) / 1000);
+    st.innerHTML = `<b>●</b> LIVE ${trains.size} · ${age}s`;
+    if (age > 60) st.className = "st err";
+  } else if (mode === "demo") st.innerHTML = "<b>●</b> DEMO";
+  else if (mode === "err") st.textContent = "● " + why.toUpperCase().slice(0, 40);
+  else st.textContent = "● BOOT";
+  $("#demo").hidden = mode !== "demo";
+  $("#demoTxt").textContent = why && why !== "no NS API key yet"
+    ? "DEMO: made-up trains. NS: " + why
+    : "DEMO: made-up trains. Add your free NS key to see the real ones.";
+}
+setInterval(() => { status(); legend(); card(); }, 1000);
+
+// ---- live data ----
+async function getTrains(key) {
+  const r = await fetch("/api/trains", { headers: key ? { "X-NS-Key": key } : {}, cache: "no-store" });
+  return r.json();
+}
+let busy = false;
+async function poll() {
+  if (busy || document.hidden) return;
+  busy = true;
+  try {
+    const j = await getTrains(LS.get("trains.key", ""));
+    if (j.ok) {
+      if (mode !== "live") { stopDemo(); trains.clear(); mode = "live"; }
+      update(j.trains || []);
+      lastAt = Date.now(); why = "";
+    } else if (mode === "live" && Date.now() - lastAt < 60000) {
+      why = j.error || "error";
+    } else {
+      startDemo(j.error || "error");
+    }
+  } catch (e) {
+    if (mode !== "live") startDemo("could not reach error.blue");
+  }
+  busy = false;
+  status(); legend();
+}
+setInterval(poll, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+// ---- demo: made-up trains running between real stations while there is no key ----
+const ST = {
+  dhd: [52.9553, 4.7611], alk: [52.6378, 4.7397], zd: [52.4389, 4.8136], asd: [52.3789, 4.9003], ass: [52.3889, 4.8378],
+  asa: [52.3467, 4.9178], asdz: [52.3389, 4.8728], shl: [52.3094, 4.7617], ledn: [52.1664, 4.4817], gvc: [52.0808, 4.325],
+  gv: [52.0697, 4.3222], dt: [52.0067, 4.3564], rtd: [51.9244, 4.4689], ddr: [51.8075, 4.6683], bd: [51.5953, 4.78],
+  rsd: [51.5408, 4.4583], gs: [51.4983, 3.8908], mdb: [51.495, 3.6164], vs: [51.4436, 3.5964], tb: [51.5606, 5.0836],
+  ht: [51.6906, 5.2939], ehv: [51.4433, 5.4814], wt: [51.2433, 5.7072], rm: [51.1922, 5.9936], std: [51.0003, 5.8572],
+  mt: [50.8497, 5.7056], hrl: [50.8908, 5.9739], vl: [51.3639, 6.1717], hmd: [51.4753, 5.6617], nm: [51.8436, 5.8536],
+  ah: [51.985, 5.8989], ed: [52.0283, 5.6719], ut: [52.0894, 5.11], amf: [52.1531, 5.3742], hvs: [52.2261, 5.1817],
+  alm: [52.375, 5.2172], lls: [52.5114, 5.4733], zl: [52.505, 6.0911], dv: [52.2569, 6.1606], apd: [52.2094, 5.9694],
+  hgl: [52.2622, 6.7942], es: [52.2222, 6.89], asn: [52.9906, 6.5672], gn: [53.2108, 6.5642], lw: [53.1961, 5.7928],
+  hlm: [52.3878, 4.6383], hn: [52.6444, 5.0556], gd: [52.0175, 4.7044], hr: [52.96, 5.9161], mp: [52.6911, 6.1975],
+  emn: [52.7894, 6.8992], oss: [51.7647, 5.5233], bh: [51.9714, 4.5994],
+};
+const ROUTES = [
+  ["ic", "dhd alk zd asd asa ut ht ehv wt rm std mt"], ["ic", "asd ass shl ledn gvc"], ["ic", "gv dt rtd ddr rsd gs mdb vs"],
+  ["ic", "rtd ddr bd tb ehv hmd vl"], ["ic", "gvc gd ut amf apd dv hgl es"], ["ic", "ut ed ah nm"], ["ic", "asd alm lls zl mp asn gn"],
+  ["ic", "zl mp hr lw"], ["ic", "shl asdz alm"], ["ic", "rtd bh gd ut"], ["ic", "nm oss ht"], ["ic", "amf zl"],
+  ["spr", "hlm ass asd"], ["spr", "hn zd asd"], ["spr", "asdz hvs amf"], ["spr", "hrl std"], ["spr", "ut hvs alm"],
+  ["spr", "gv dt rtd"], ["spr", "ledn gvc"], ["spr", "ehv ht"], ["spr", "ah zl"], ["spr", "zl emn"], ["spr", "gn asn"],
+  ["spr", "mt hrl"], ["spr", "tb bd"], ["spr", "ddr rtd"], ["spr", "amf apd"], ["int", "asd ut ah"], ["int", "asd shl rtd bd"],
+];
+const toRad = (d) => (d * Math.PI) / 180;
+function km(a, b) { const dx = (b[1] - a[1]) * 111.32 * Math.cos(toRad((a[0] + b[0]) / 2)), dy = (b[0] - a[0]) * 111.32; return Math.hypot(dx, dy); }
+function bearing(a, b) { const dx = (b[1] - a[1]) * Math.cos(toRad((a[0] + b[0]) / 2)), dy = b[0] - a[0]; return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360; }
+let demo = null, demoTimer = null;
+function buildDemo() {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const list = [];
+  ROUTES.forEach(([k, r], ri) => {
+    const pts = r.split(" ").map((c) => ST[c]);
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + km(pts[i - 1], pts[i]));
+    const len = cum[cum.length - 1], count = Math.max(2, Math.round(len / (k === "int" ? 120 : 28)));
+    for (let i = 0; i < count; i++) {
+      const vmax = k === "ic" ? 120 + rnd() * 30 : k === "int" ? 140 + rnd() * 20 : 80 + rnd() * 25;
+      const base = k === "ic" ? 1400 + ri * 100 : k === "int" ? 120 + ri * 2 : 4000 + ri * 100;
+      list.push({ k, pts, cum, len, s: rnd() * len, sg: i % 2 ? 1 : -1, vmax, wait: 0, n: String(base + i * 2 + (i % 2)) });
+    }
+  });
+  return list;
+}
+function demoTick() {
+  const out = [];
+  for (const d of demo) {
+    let v = 0;
+    if (d.wait > 0) d.wait--;
+    else {
+      // the next station ahead: slow down into it and stop there a few seconds; at the end of the line, turn round
+      let near = Infinity;
+      for (const c of d.cum) { const x = (c - d.s) * d.sg; if (x > 1e-6) near = Math.min(near, x); }
+      if (near === Infinity) { d.sg = -d.sg; d.wait = 15; }
+      else {
+        v = d.vmax * Math.min(1, 0.3 + near / 2.5);
+        const step = v / 3600;
+        if (step >= near) { d.s += near * d.sg; d.wait = 8; v = 0; } else d.s += step * d.sg;
+      }
+    }
+    let i = 1;
+    while (i < d.cum.length - 1 && d.cum[i] < d.s) i++;
+    const a = d.pts[i - 1], b = d.pts[i], f = (d.s - d.cum[i - 1]) / Math.max(0.001, d.cum[i] - d.cum[i - 1]);
+    const hd = bearing(a, b);
+    out.push({ n: d.n, t: { ic: "IC", spr: "SPR", int: "ICE" }[d.k], lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f, v: Math.round(v), dir: d.sg > 0 ? hd : (hd + 180) % 360 });
+  }
+  update(out);
+}
+function startDemo(reason) {
+  why = reason || "";
+  if (mode === "demo") return;
+  mode = "demo";
+  trains.clear();
+  demo = demo || buildDemo();
+  demoTick();
+  demoTimer = setInterval(demoTick, 1000);
+}
+function stopDemo() { clearInterval(demoTimer); demoTimer = null; }
+
+// ---- the key dialog ----
+function openKey() { $("#kIn").value = LS.get("trains.key", ""); $("#kMsg").textContent = ""; $("#dlg").hidden = false; setTimeout(() => $("#kIn").focus(), 50); }
+function closeKey() { $("#dlg").hidden = true; }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-key]")) openKey(); });
+$("#kClose").addEventListener("click", closeKey);
+$("#dlg").addEventListener("click", (e) => { if (e.target.id === "dlg") closeKey(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeKey(); });
+$("#kDel").addEventListener("click", () => { LS.set("trains.key", null); $("#kIn").value = ""; $("#kMsg").className = "msg"; $("#kMsg").textContent = "KEY CLEARED."; poll(); });
+$("#kSave").addEventListener("click", async () => {
+  const k = $("#kIn").value.replace(/\s+/g, "");
+  const m = $("#kMsg");
+  m.className = "msg";
+  if (!/^[A-Za-z0-9]{16,64}$/.test(k)) { m.textContent = "THAT DOES NOT LOOK LIKE A KEY (LETTERS AND DIGITS ONLY)."; return; }
+  m.textContent = "TESTING...";
+  try {
+    const j = await getTrains(k);
+    if (j.ok) {
+      LS.set("trains.key", k);
+      m.className = "msg ok";
+      m.textContent = "OK: " + (j.trains || []).length + " TRAINS ON THE TRACKS.";
+      setTimeout(closeKey, 900);
+      poll();
+    } else m.textContent = "NS: " + String(j.error || "error").toUpperCase();
+  } catch (e) { m.textContent = "COULD NOT REACH ERROR.BLUE."; }
+});
+
+legend();
+status();
+poll();
+}
+</script>
+</body>
+</html>
