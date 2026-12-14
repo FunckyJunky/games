@@ -124,8 +124,14 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
   text-shadow:1px 1px 0 var(--dim),2px 2px 0 var(--dim),3px 3px 0 var(--deep),4px 4px 0 #000,0 0 14px var(--glow)}
 .thead small{font-size:17px;opacity:.7}
 .vlist{width:100%;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));text-align:left;perspective:1000px}
-.vcard{display:block;width:100%;text-align:left;color:var(--fg);border:2px solid var(--dim);background:var(--panel);box-shadow:6px 6px 0 var(--deep);transition:transform .12s,border-color .12s;animation:rowIn .35s backwards;cursor:pointer}
-.vcard:hover,.vcard:focus-visible{border-color:var(--fg);transform:translateZ(14px) rotateX(-2deg)}
+.vcard{display:block;width:100%;text-align:left;color:var(--fg);border:2px solid var(--dim);background:var(--panel);box-shadow:6px 6px 0 var(--deep);transition:transform .16s,border-color .12s,box-shadow .16s;
+  animation:cardIn .62s cubic-bezier(.2,.85,.3,1.1) backwards;animation-delay:var(--d,0ms);cursor:pointer;transform-style:preserve-3d}
+.vcard.wait,.vcard.wait img{animation-play-state:paused}
+@keyframes cardIn{0%{opacity:0;transform:translateY(70px) translateZ(-140px) rotateX(-38deg) scale(.92)}60%{opacity:1}100%{transform:none}}
+.vcard img{animation:imgIn .55s steps(7) backwards;animation-delay:calc(var(--d,0ms) + 260ms)}
+.vcard:hover,.vcard:focus-visible{border-color:var(--fg);transform:translateZ(18px) rotateX(var(--ty,-2deg)) rotateY(var(--tx,0deg));box-shadow:10px 10px 0 var(--deep),0 0 18px var(--glow)}
+.vcard .im::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.2),transparent 55%);opacity:0;transition:opacity .2s}
+.vcard:hover .im::after{opacity:1}
 .vcard:active{transform:translateZ(-8px)}
 .vcard .im{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#000;border-bottom:1px solid var(--dim)}
 .vcard img{width:100%;height:100%;object-fit:cover;display:block}
@@ -219,10 +225,11 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 @media (orientation:landscape) and (max-height:520px){#expPanel{max-width:none;left:auto;width:min(420px,46vw);margin:0}#expHint{display:none}}
 .res{width:100%;display:grid;gap:10px;text-align:left;perspective:900px}
 .row{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;padding:6px;border:2px solid var(--dim);background:var(--panel);box-shadow:6px 6px 0 var(--deep);text-align:left;
-  animation:rowIn .35s backwards;transition:transform .12s,border-color .12s}
+  animation:rowIn .5s cubic-bezier(.2,.85,.3,1.1) backwards;transition:transform .12s,border-color .12s}
+.row img{animation:imgIn .5s steps(6) backwards;animation-delay:inherit}
 .row:hover,.row:focus-visible{border-color:var(--fg);transform:translateZ(18px) rotateX(-3deg)}
 .row:active{transform:translateZ(-10px)}
-@keyframes rowIn{from{opacity:0;transform:translateZ(-160px) rotateX(30deg)}}
+@keyframes rowIn{0%{opacity:0;transform:translateX(-50px) translateZ(-160px) rotateY(25deg) rotateX(20deg)}65%{opacity:1}100%{transform:none}}
 .row .im{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;border:1px solid var(--dim)}
 .row img{width:100%;height:100%;object-fit:cover;display:block}
 .row .d{position:absolute;right:2px;bottom:1px;background:#000;padding:0 4px;font-size:16px}
@@ -308,12 +315,30 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 .ghead{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:8px}
 .ghead h2{margin:0;font-weight:400;font-size:clamp(30px,8vw,44px);line-height:.9;transform:perspective(300px) rotateX(18deg);transform-origin:0 100%;text-shadow:1px 1px 0 var(--dim),2px 2px 0 var(--dim),3px 3px 0 var(--deep),4px 4px 0 #000,0 0 16px var(--glow)}
 .ghead small{display:block;font-size:17px;opacity:.75}
-#wall{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px;transform-style:preserve-3d;transform:rotateY(-7deg) rotateX(4deg);min-height:0;pointer-events:none}
+#wall{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px;transform-style:preserve-3d;transform:rotateY(calc(-7deg + var(--py,0deg))) rotateX(calc(4deg + var(--px,0deg)));
+  min-height:0;pointer-events:none;transition:transform .35s ease-out;animation:sway 11s ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:y -1.5deg}50%{rotate:y 2deg}}
 .tile{position:relative;display:flex;flex-direction:column;min-height:0;border:2px solid var(--dim);background:var(--panel);text-align:left;overflow:hidden;
-  box-shadow:4px 4px 0 var(--deep);transition:transform .14s,border-color .14s,box-shadow .14s;animation:tileIn .45s backwards;transform-style:preserve-3d}
+  box-shadow:4px 4px 0 var(--deep);transition:transform .16s,border-color .14s,box-shadow .14s;transform-style:preserve-3d;
+  animation:tileIn .75s cubic-bezier(.2,.85,.25,1.12) backwards,tileFloat 6s ease-in-out infinite;animation-delay:var(--d,0ms),calc(var(--d,0ms) + 750ms)}
+@keyframes tileFloat{0%,100%{translate:0 0 0}50%{translate:0 -3px 16px}}
+.tile img{animation:imgIn .55s steps(7) backwards;animation-delay:calc(var(--d,0ms) + 320ms)}
+.tile .n{animation:blinkIn .5s backwards;animation-delay:calc(var(--d,0ms) + 450ms)}
+@keyframes blinkIn{0%{opacity:0}30%{opacity:1}45%{opacity:0}60%{opacity:1}75%{opacity:0}}
+#gw::after{content:'';position:absolute;left:0;right:0;top:0;height:22%;pointer-events:none;background:linear-gradient(transparent,rgba(var(--rgb)/.09) 60%,rgba(var(--rgb)/.2),transparent);animation:wallScan 3.8s linear infinite;mix-blend-mode:screen}
+@keyframes wallScan{from{transform:translateY(-30%)}to{transform:translateY(480%)}}
+.ghead{animation:headIn .5s cubic-bezier(.2,.85,.3,1.2) backwards}.gfoot{animation:headIn .5s .45s backwards}
+@keyframes headIn{from{opacity:0;transform:translateY(-16px) rotateX(50deg)}}
+#wall.pick .tile:not(.sel){animation:tileOut .45s cubic-bezier(.5,0,.8,.3) forwards;animation-delay:var(--o,0ms)}
+@keyframes tileOut{to{opacity:0;transform:translate3d(var(--ox,0),var(--oy,0),-700px) rotateX(70deg) rotateZ(var(--oz,0deg))}}
+#wall.pick .tile.sel{transform:translateZ(170px) scale(1.18);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s;box-shadow:0 0 0 3px var(--fg),0 0 50px var(--glow);z-index:5;animation:none}
+#wall.flipOut .tile{animation:tileFlip .3s ease-in forwards;animation-delay:calc(var(--d,0ms)*.5)}
+@keyframes tileFlip{to{opacity:0;transform:rotateX(-95deg) translateZ(-120px)}}
+.tile.empty.load{animation:tileIn .75s backwards,loadPulse 1.1s ease-in-out infinite;animation-delay:var(--d,0ms),var(--d,0ms)}
+@keyframes loadPulse{50%{border-color:var(--fg);box-shadow:4px 4px 0 var(--deep),0 0 14px var(--glow);opacity:.7}}
 .tile:hover,.tile:focus-visible,.tile.sel{border-color:var(--fg);transform:translateZ(26px);box-shadow:4px 4px 0 var(--deep),0 0 16px var(--glow);z-index:2}
 .tile:active{transform:translateZ(46px) scale(1.04)}
-@keyframes tileIn{from{opacity:0;transform:translateZ(-500px) rotateY(40deg)}}
+@keyframes tileIn{0%{opacity:0;transform:translateZ(-900px) rotateY(100deg) rotateX(30deg)}55%{opacity:1}78%{transform:translateZ(36px) rotateY(-6deg)}100%{transform:none}}
 .tile .im{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile .n{position:absolute;left:0;top:0;background:var(--fg);color:var(--bg);text-shadow:none;padding:0 5px;font-size:18px;line-height:1.1}
@@ -322,10 +347,10 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 .tile .tt{flex:none;padding:2px 4px 3px;font-size:15px;line-height:1;height:2.2em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tile.empty{display:grid;place-items:center;opacity:.35;font-size:22px}
 .gfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:17px;opacity:.95}
-@media (orientation:landscape) and (min-width:700px){#gw{max-width:1100px;margin:0 auto;padding-left:40px;padding-right:40px}#wall{transform:rotateY(-5deg) rotateX(3deg)}.tile .tt{font-size:17px}}
+@media (orientation:landscape) and (min-width:700px){#gw{max-width:1100px;margin:0 auto;padding-left:40px;padding-right:40px}#wall{transform:rotateY(calc(-5deg + var(--py,0deg))) rotateX(calc(3deg + var(--px,0deg)))}.tile .tt{font-size:17px}}
 @media (orientation:landscape) and (max-height:520px){
   #gw{max-width:none;padding:6px max(14px,var(--sl),var(--sr)) calc(6px + var(--sb))}
-  #wall{grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(2,1fr);gap:7px;transform:rotateY(-4deg) rotateX(3deg)}
+  #wall{grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(2,1fr);gap:7px;transform:rotateY(calc(-4deg + var(--py,0deg))) rotateX(calc(3deg + var(--px,0deg)))}
   .ghead{margin-bottom:4px}.ghead h2{font-size:30px}.ghead .key{min-height:36px}
   .tile .tt{font-size:14px}.gfoot{margin-top:4px;font-size:15px}}
 
@@ -436,13 +461,74 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 .tv.fxL #pw iframe,.tv.fxL .face .th{filter:saturate(1.3) contrast(1.12) blur(.3px)}
 .tv.green.fxH #pw iframe,.tv.green.fxH .face .th{filter:var(--vtint) contrast(1.35) brightness(1.15) blur(.45px)}
 .tv.green.fxL #pw iframe,.tv.green.fxL .face .th{filter:var(--vtint) contrast(1.2) brightness(1.05) blur(.25px)}
+/* ---- DESKTOP: a wide screen with a mouse (SETUP › Layout) ---- */
+body.desk .tabs{right:auto;top:calc(32px + var(--st));bottom:0;width:210px;height:auto;padding:14px 0 0;grid-template-columns:1fr;grid-auto-rows:56px;align-content:start;border-top:0;border-right:3px double var(--fg);box-shadow:8px 0 22px rgba(0,0,0,.55)}
+body.desk .tabs button{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:0 20px;font-size:19px;position:relative}
+body.desk .tabs button b{font-size:26px;width:30px;text-align:center}
+body.desk .tabs .n{position:static;margin:0 0 0 auto;font-size:15px}
+body.desk .tabs button:hover:not([aria-pressed=true]){background:rgba(var(--rgb)/.12)}
+body.desk #find .wrap{left:210px;bottom:0;padding:22px 40px 40px}
+body.desk #find .col{max-width:1560px}
+body.desk .hero,body.desk #home>.win{width:min(100%,920px);margin-left:auto;margin-right:auto}
+body.desk .hero .wire{width:240px}
+body.desk .hero .big{font-size:88px}
+body.desk .vlist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.fullB{display:none}
+body.fsOK .bar .fullB{display:inline}
+.deskOnly,.fsOnly,.fk .kb{display:none}
+body.desk:not(.tv) #info #keys{position:static;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px;margin-top:10px;transform:none;order:6}
+body.desk:not(.tv) #info .fk{display:inline-flex;flex-direction:row;align-items:center;gap:5px;height:38px;padding:0 6px 0 7px;border:2px solid var(--fg);background:#000;color:var(--fg);
+  box-shadow:3px 3px 0 var(--deep);font-size:16px;cursor:pointer;transition:background .12s,color .12s,transform .06s}
+body.desk:not(.tv) #info .fk b{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:19px;color:inherit;text-shadow:inherit}
+body.desk:not(.tv) #info .fk .kb{display:inline-block;font-style:normal;border:1px solid var(--dim);padding:0 4px;font-size:14px;line-height:1.25;opacity:.85}
+body.desk:not(.tv) #info .fk:hover,body.desk:not(.tv) #info .fk:focus-visible,body.desk:not(.tv) #info .fk[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
+body.desk:not(.tv) #info .fk:hover .kb,body.desk:not(.tv) #info .fk[aria-pressed=true] .kb{border-color:var(--bg)}
+body.desk:not(.tv) #info .fk:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--deep)}
+body.desk:not(.tv) #info .kgap{display:block;width:8px}
+body.desk:not(.tv):not(.fsOK) #info .fk.fsOnly{display:none}
+body.desk:not(.tv) #info #kPrev span,body.desk:not(.tv) #info #kPlay span,body.desk:not(.tv) #info #kNext span{display:none}
+body.desk:not(.tv) #info #kPlay{min-width:64px;justify-content:center}
+body.desk:not(.tv) #info{display:flex;flex-direction:column;border:3px double var(--fg);background:var(--panel);box-shadow:6px 6px 0 var(--deep);padding:0 14px 12px;pointer-events:auto}
+body.desk:not(.tv) #info::before{content:'▓ NOW PLAYING';display:block;margin:0 -14px 8px;padding:1px 10px;background:var(--fg);color:var(--bg);text-shadow:none;font-size:17px;letter-spacing:.08em}
+body.desk:not(.tv) #info .prog{order:5;margin:10px 0 0}
+body.desk:not(.tv) #info .t2{font-size:calc(28px*var(--hz));line-height:1.05}
+body.desk.full:not(.tv) #info{background:rgba(2,10,5,.84);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+body.desk.full:not(.tv) #info::before{content:'▓ ERROR-TUBE · FULL SCREEN    F / ESC = LEAVE'}
+body.desk:not(.full):not(.tv).idle #info,body.desk:not(.full):not(.tv).idle #keys,body.desk:not(.full):not(.tv).idle #feed>.bar{opacity:1!important;pointer-events:auto!important}
+#upnext{display:none;position:absolute;z-index:23;flex-direction:column;border:2px solid var(--dim);background:var(--panel);box-shadow:6px 6px 0 var(--deep)}
+body.desk:not(.tv):not(.full) #upnext{display:flex}
+#upnext .uh{display:flex;justify-content:space-between;align-items:center;padding:2px 10px;background:var(--fg);color:var(--bg);text-shadow:none;font-size:19px}
+#unList{flex:1;overflow-y:auto;padding:8px;display:grid;gap:6px;align-content:start;perspective:900px}
+.un{display:grid;grid-template-columns:44% 1fr;gap:10px;align-items:start;text-align:left;color:var(--fg);border:1px solid transparent;padding:4px;cursor:pointer;
+  animation:unIn .45s cubic-bezier(.2,.85,.3,1.1) backwards;animation-delay:var(--d,0ms);transition:border-color .12s,background .12s,transform .15s}
+.un:hover,.un:focus-visible{border-color:var(--fg);background:rgba(var(--rgb)/.08);transform:translateX(-6px) translateZ(14px)}
+.un .im{position:relative;display:block;aspect-ratio:16/9;background:#000;overflow:hidden;border:1px solid var(--dim)}
+.un img{width:100%;height:100%;object-fit:cover;display:block;animation:imgIn .5s steps(6) backwards;animation-delay:calc(var(--d,0ms) + 200ms)}
+.un .n{position:absolute;left:0;top:0;background:var(--fg);color:var(--bg);text-shadow:none;font-size:14px;padding:0 4px}
+.un .d{position:absolute;right:2px;bottom:2px;background:#000;font-size:14px;padding:0 3px}
+.un .mt{display:grid;gap:3px;min-width:0}
+.un .tt{font-size:17px;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.un .by{font-size:14px;opacity:.72;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@keyframes unIn{from{opacity:0;transform:translateX(40px) rotateY(-35deg)}}
+body.full.idle,body.full.idle *{cursor:none!important}
+@media (max-width:560px){#feed .bar .fullB{display:none!important}}
+/* ---- transitions ---- */
+#sweep{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;opacity:0;background:var(--fg);box-shadow:0 0 18px 6px var(--glow)}
+#sweep.go{animation:sweep .45s cubic-bezier(.4,0,.2,1)}
+@keyframes sweep{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(100vh)}}
+@keyframes imgIn{from{clip-path:inset(0 0 100% 0);filter:brightness(3) saturate(0)}}
+@keyframes chipIn{from{opacity:0;transform:scale(.4) rotateX(70deg)}}
+.chip{animation:chipIn .42s cubic-bezier(.2,.9,.3,1.4) backwards;animation-delay:var(--d,0ms)}
+.tabs button{transition:background .2s,color .2s,transform .06s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .impo{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.78);padding:20px}
 .impo[hidden]{display:none}
 .impo .win{width:min(520px,100%);padding:0 16px 16px}
 .impo .win>.ttl{margin:0 -16px 12px}
 .impo ul{margin:8px 0 14px;padding-left:20px;font-size:20px;line-height:1.35}
 #toast{position:fixed;left:50%;top:calc(46px + var(--st));transform:translateX(-50%);z-index:90;padding:4px 12px;background:#000;border:2px solid var(--fg);box-shadow:0 0 10px var(--glow),5px 5px 0 var(--deep);font-size:19px;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
-#toast.on{opacity:1}
+#toast.on{opacity:1;animation:toastIn .34s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-50%) translateY(-18px) scaleY(.2) skewX(-14deg)}60%{transform:translateX(-50%) translateY(2px) scaleY(1.06) skewX(4deg)}100%{transform:translateX(-50%)}}
 </style>
 </head>
 <body class="green" data-mode="none">
@@ -468,7 +554,7 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 
 <!-- ============ 2. ONLY A SEARCH BAR ============ -->
 <section id="find" class="scr">
-  <div class="bar"><span>ERROR-TUBE · HOME</span><button class="who meBtn" type="button"></button></div>
+  <div class="bar"><span>ERROR-TUBE · HOME</span><span><button class="fullB" type="button" title="Full screen (F)">⛶ FULL</button> <button class="who meBtn" type="button"></button></span></div>
   <div class="wrap" id="homeWrap"><div class="col">
     <div class="hero" id="hero">
     <canvas class="wire" aria-hidden="true"></canvas>
@@ -510,7 +596,7 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 
 <!-- ============ 3. THE FEED ============ -->
 <section id="feed" class="scr">
-  <div class="bar feedbar"><button id="toFind" type="button">⌂ HOME</button><button id="reelBtn" type="button" hidden title="Leave the SUBS REEL"></button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
+  <div class="bar feedbar"><button id="toFind" type="button">⌂ HOME</button><button id="reelBtn" type="button" hidden title="Leave the SUBS REEL"></button><span class="mid num" id="fNum"></span><button class="fullB" type="button" title="Full screen (F)">⛶ FULL</button><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
   <div id="view"><div id="cube">
     <div class="face" data-k="prev"></div>
     <div class="face" data-k="cur"></div>
@@ -547,12 +633,20 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
     <div class="prog" id="prog" role="slider" aria-label="Video position" tabindex="0"><span id="pT">0:00</span><span class="pb"><span class="pf" id="pF"></span><i class="ph"></i><b class="tip"></b></span><span id="pD">0:00</span></div>
   </div>
   <div id="keys">
-    <button class="fk" id="kLike" type="button" aria-pressed="false"><b>♥</b>like</button>
-    <button class="fk" id="kFav" type="button" aria-pressed="false"><b>★</b>save</button>
-    <button class="fk" id="kNope" type="button"><b>✕</b>nope</button>
-    <button class="fk" id="k16" type="button"><b>▦</b>next 16</button>
-    <button class="fk" id="kSnd" type="button"><b id="sndIcon">♪</b><span id="sndTxt">sound</span></button>
+    <button class="fk deskOnly" id="kPrev" type="button" title="Back (↑)"><b>◄◄</b><span>back</span><i class="kb">↑</i></button>
+    <button class="fk deskOnly" id="kPlay" type="button" title="Play / pause (space)"><b>▌▌</b><span>pause</span><i class="kb">␣</i></button>
+    <button class="fk deskOnly" id="kNext" type="button" title="Next (↓)"><b>►►</b><span>next</span><i class="kb">↓</i></button>
+    <i class="kgap deskOnly" aria-hidden="true"></i>
+    <button class="fk" id="kLike" type="button" aria-pressed="false"><b>♥</b>like<i class="kb">L</i></button>
+    <button class="fk" id="kFav" type="button" aria-pressed="false"><b>★</b>save<i class="kb">V</i></button>
+    <button class="fk" id="kNope" type="button"><b>✕</b>nope<i class="kb">N</i></button>
+    <button class="fk" id="k16" type="button"><b>▦</b>next 16<i class="kb">G</i></button>
+    <button class="fk deskOnly" id="kMap" type="button" title="EXP map (E)"><b>◈</b><span>map</span><i class="kb">E</i></button>
+    <button class="fk" id="kSnd" type="button"><b id="sndIcon">♪</b><span id="sndTxt">sound</span><i class="kb">M</i></button>
+    <button class="fk deskOnly" id="kTV" type="button" title="TV mode (T)"><b>▣</b><span>tv</span><i class="kb">T</i></button>
+    <button class="fk fsOnly" id="kFull" type="button" title="Full screen (F)"><b>⛶</b><span>full</span><i class="kb">F</i></button>
   </div>
+  <aside id="upnext" aria-label="Up next"><div class="uh"><span>▼ UP NEXT</span><small id="unN"></small></div><div id="unList"></div></aside>
   <button id="banner" type="button"></button>
   <div id="hint"></div>
   <div id="expPeek" aria-hidden="true"><b>◈</b>EXP<br>MAP<i>◄</i></div>
@@ -560,11 +654,11 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 
 <!-- ============ THE NEXT 16 ============ -->
 <section id="grid" aria-label="The next 16 videos">
-  <div class="bar"><span>NEXT16.EXE</span><button id="gClose" type="button">✕ CLOSE</button></div>
+  <div class="bar"><span id="gBar">NEXT16.EXE</span><button id="gClose" type="button">✕ CLOSE</button></div>
   <div id="gw">
-    <div class="ghead"><div><h2>NEXT 16</h2><small id="gFor"></small></div><button class="key" id="gRoll" type="button">↻ Reroll</button></div>
+    <div class="ghead"><div><h2 id="gTitle">NEXT 16</h2><small id="gFor"></small></div><button class="key" id="gRoll" type="button">↻ Reroll</button></div>
     <div id="wall"></div>
-    <div class="gfoot"><span>tap one = play it next</span><span>swipe ◄ ► = back</span></div>
+    <div class="gfoot"><span id="gFootL">tap one = play it next</span><span>swipe ◄ ► = back</span></div>
   </div>
 </section>
 
@@ -575,10 +669,47 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 </section>
 <div id="imp" class="impo" hidden><div class="win"><div class="ttl"><span>IMPORT.EXE</span><span>■</span></div><div id="impBody"></div></div></div>
 <div id="toast" role="status"></div>
+<div id="sweep" aria-hidden="true"></div>
 
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// motion: every change of screen, tab, window and list is animated (none when the system asks for less motion)
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function anim(el,kf,o){if(!el||RM.matches||!el.animate)return null;try{return el.animate(kf,Object.assign({duration:380,easing:'cubic-bezier(.2,.8,.2,1)'},o||{}))}catch(e){return null}}
+function sweepFx(){const s=$('#sweep');if(!s||RM.matches)return;s.classList.remove('go');void s.offsetWidth;s.classList.add('go')}
+// lists and grids: each item waves in (column by column, row by row) when it scrolls into view
+const RVIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.remove('wait');RVIO.unobserve(e.target)}},{rootMargin:'0px 0px -4% 0px'}):null;
+function animList(box,step){
+  if(!box)return;const kids=[...box.children];let first=-1;
+  const w0=kids[0]&&kids[0].offsetWidth||300,cols=Math.max(1,Math.round(box.clientWidth/(w0+12)));
+  kids.forEach((el,idx)=>{
+    if(el.dataset.an)return;el.dataset.an=1;if(first<0)first=idx;
+    const d=step?Math.min(idx-first,30)*step:(idx%cols)*70+Math.min(Math.floor(idx/cols)-Math.floor(first/cols),3)*60;
+    el.style.setProperty('--d',d+'ms');
+    if(RVIO&&!RM.matches&&el.classList.contains('vcard')){el.classList.add('wait');RVIO.observe(el)}
+  });
+}
+// full screen (⛶, F, or a double click on the video): the whole app; in the feed the video fills the screen
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+function toggleFull(on){
+  if(on==null)on=!fsEl();
+  try{const d=document.documentElement;let r;
+    if(on)r=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen&&d.webkitRequestFullscreen();
+    else if(fsEl())r=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen&&document.webkitExitFullscreen();
+    if(r&&r.catch)r.catch(()=>{});
+  }catch(e){}
+}
+// desktop: a big screen with a mouse gets the desktop layout (SETUP › Layout: Auto / Desktop / Phone)
+var flipNext=false;
+function deskCheck(){
+  const w=innerWidth,h=innerHeight,auto=w>=900&&h>=520&&(matchMedia('(any-pointer:fine)').matches||!matchMedia('(pointer:coarse)').matches);
+  const on=S.desk==='desk'?w>=640:S.desk==='phone'?false:auto,b=document.body.classList;
+  b.toggle('fsOK',fsOK);
+  if(b.contains('desk')===on)return false;
+  b.toggle('desk',on);flipNext=true;return true;
+}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const LS={acct:'feed.acct',set:'feed.set',prof:'feed.prof',sess:'feed.sess',pool:'feed.pool',bad:'feed.bad'};
@@ -590,7 +721,7 @@ const DAY=()=>Math.floor(Date.now()/864e5);
 // ---------------------------------------------------------------- state
 let acct=readL(LS.acct,null);                      // {name, pin}
 const S=Object.assign({len:'any',end:'auto',muted:false,hinted:0,tvfx:'heavy',bend:'on',tvHint:0,expHint:0,
-  vf:'tint',theme:'green',scan:'on',fit:'fit',anim:'cube',swL:'exp',swR:'grid',dbl:'like',tap:'pause',keys:'right',hz:'m',ahide:'on',
+  vf:'tint',theme:'green',scan:'on',fit:'fit',anim:'cube',swL:'exp',swR:'grid',dbl:'like',tap:'pause',keys:'right',hz:'m',ahide:'on',desk:'auto',
   hud:{top:1,title:1,why:1,match:1,time:1,keys:1,hints:1}},readL(LS.set,{}));
 if(S.tint&&!readL(LS.set,{}).vf)S.vf=S.tint==='color'?'color':'tint';delete S.tint;
 // SETUP.EXE: these are kept in your profile (P.set), so every device with your name + PIN looks and works the same.
@@ -620,6 +751,7 @@ function applyLook(){
   b.toggle('noTop',!H.top);b.toggle('noTitle',!H.title);b.toggle('noWhy',!H.why);b.toggle('noTime',!H.time);b.toggle('noKeys',!H.keys);
   b.toggle('fit-fill',S.fit==='fill');
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.bg;
+  if(deskCheck()&&document.body.dataset.mode==='feed')layout();
 }
 function setSync(){saveSet();if(!P)return;P.set={};for(const k of SYNC)P.set[k]=S[k];touch()}
 function fromProf(){
@@ -882,9 +1014,9 @@ async function subFetch(ch){
   finally{delete subFetch.busy[ch];A.busy--;refresh();if(mode==='find'&&HT==='subs')renderTab()}
 }
 function refresh(){
-  if(A.frozen){if($$('.tile[data-id]').length<16)renderGrid();return}
+  if(A.frozen){if($$('.tile[data-id]').length<16)renderGrid(true);return}
   computeQueue();
-  if(mode==='feed')renderFace('next');
+  if(mode==='feed'){renderFace('next');renderUpNext()}
   if(mode==='find'&&HT==='home')homeGrow();
   refill();
 }
@@ -954,6 +1086,7 @@ function logout(){
 // ---------------------------------------------------------------- screens
 let mode='none';
 function go(m){
+  const from=mode;
   if(m!=='feed'&&mode==='feed'){if(!(m==='exp'&&EX.from==='feed'))pauseV();A.frozen=false}   // the map from the feed: the video plays on
   if(m!=='exp'&&m!=='feed'&&mode==='exp')pauseV();
   if(m!=='feed'&&tv){tv=false;tvClass();tvLeave()}
@@ -972,6 +1105,20 @@ function go(m){
   if(m==='feed'){layout();renderFaces();showHint()}
   if(m==='exp')exOpen();
   wireOn(m==='boot'||m==='find');
+  scrIn(m,from);
+}
+function scrIn(m,from){
+  const el={boot:$('#boot'),find:$('#find'),feed:$('#feed'),exp:$('#exp')}[m];if(!el||from===m)return;
+  sweepFx();
+  const P3='perspective(1200px) ';
+  const kf={
+    boot:[{opacity:0,transform:'scaleY(.01)',filter:'brightness(3)'},{opacity:1,transform:'scaleY(1)',filter:'none'}],
+    find:from==='boot'||from==='none'?[{opacity:0,transform:'scale(1.25)',filter:'blur(6px) brightness(2)'},{opacity:1,transform:'none',filter:'none'}]
+      :[{opacity:0,transform:P3+'rotateX(14deg) translateY(-6%) scale(.94)'},{opacity:1,transform:'none'}],
+    feed:[{opacity:0,transform:P3+'translateZ(-260px) rotateX(-10deg)'},{opacity:1,transform:'none'}],
+    exp:[{opacity:0,transform:'scale(1.35)',filter:'brightness(2.2)'},{opacity:1,transform:'none',filter:'none'}]
+  }[m];
+  anim(el,kf,{duration:m==='feed'?420:480});
 }
 function bootType(){
   const lines=['ERROR-TUBE  v1.0','LOADING TASTE ENGINE ......... OK','LINKING TO YOUTUBE ........... OK','MAKE YOUR USER NAME:'];
@@ -1004,7 +1151,7 @@ let HT=S.tab||'home',HV={},homeIds=new Set(),homeN=0;
 function vcard(v,o){
   o=o||{};const d=v.dur||(v.d?fmt(v.d):''),ch=v.channel||'',sub=!!(P.subs&&P.subs[ch]);
   HV[v.id]=v;
-  return '<div class="vcard" role="button" tabindex="0" data-id="'+esc(v.id)+'" style="animation-delay:'+((o.i||0)%8*35)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,o.small?'mqdefault':'hqdefault')+'">'+
+  return '<div class="vcard" role="button" tabindex="0" data-id="'+esc(v.id)+'"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,o.small?'mqdefault':'hqdefault')+'">'+
     (o.m?'<span class="m">'+o.m+'</span>':'')+(d?'<span class="d">'+esc(d)+'</span>':v.short?'<span class="d">SHORT</span>':'')+(o.w!=null?'<span class="w" style="width:'+o.w+'%"></span>':'')+'</span>'+
     '<span class="mt"><span class="t">'+esc(v.title)+'</span><span class="cl"><span>'+esc(ch)+(o.sub2?' · '+esc(o.sub2):v.views&&!o.small?' · '+fmtV(v.views):'')+(v.ago&&!o.sub2?' · '+esc(v.ago):'')+'</span>'+
     (o.x?'<button type="button" class="xbtn" data-x="'+o.x+'" aria-label="Remove">'+(o.x==='like'?'♥':o.x==='fave'?'★':'✕')+'</button>':ch?'<button type="button" class="subb'+(sub?' on':'')+'" data-sub="'+esc(ch)+'">'+(sub?'✓ Sub':'+ Sub')+'</button>':'')+'</span>'+
@@ -1019,14 +1166,25 @@ function homeList(){
   for(const c of list){const ch=chKey(c.v);if(ch&&((per[ch]||0)>=3||(out.length&&chKey(out[out.length-1].v)===ch))){later.push(c);continue}out.push(c);per[ch]=(per[ch]||0)+1}
   return out.concat(later);
 }
+const TABS=['home','liked','faves','subs','hist'];
 function setTab(t){
+  const was=HT,dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(was));
   HT=t;S.tab=t;saveSet();
   $$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
   $('#hero').hidden=t!=='home';
   $('#homeWrap').scrollTop=0;
   renderTab();
+  if(dir&&mode==='find'){anim($('#home'),[{opacity:0,transform:'perspective(900px) translateX('+dir*70+'px) rotateY('+(-dir*12)+'deg)'},{opacity:1,transform:'none'}],{duration:340});
+    if(t==='home')anim($('#hero'),[{opacity:0,transform:'translateY(-20px) scale(.96)'},{opacity:1,transform:'none'}],{duration:340})}
 }
 function renderHome(){setTab(HT)}
+// a card leans toward the mouse, with a glint where the pointer is
+$('#home').addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;const c=e.target.closest('.vcard');if(!c)return;
+  const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  c.style.setProperty('--tx',((x-.5)*10).toFixed(1)+'deg');c.style.setProperty('--ty',((.5-y)*8).toFixed(1)+'deg');c.style.setProperty('--mx',(x*100).toFixed(0)+'%');c.style.setProperty('--my',(y*100).toFixed(0)+'%');
+},{passive:true});
+function animHome(){$$('#home .vlist').forEach(b=>animList(b));$$('#home .subchips,#catChips').forEach(b=>animList(b,28))}
 function renderTab(){
   const el=$('#home');if(!P){el.innerHTML='';return}
   const n=k=>Object.keys(P[k]||{}).length;
@@ -1034,7 +1192,7 @@ function renderTab(){
   const h=[];
   if(HT==='home'){
     const v=sess.hist.length?curV():null;
-    if(!standalone())h.push('<div class="win"><button type="button" class="inst" id="instHome"><span>⇩ Put ERROR-TUBE on your home screen</span><span>'+(installEv?'INSTALL':'HOW?')+'</span></button></div>');
+    if(!standalone())h.push('<div class="win"><button type="button" class="inst" id="instHome"><span>⇩ Put ERROR-TUBE '+(document.body.classList.contains('desk')?'on this computer as an app':'on your home screen')+'</span><span>'+(installEv?'INSTALL':'HOW?')+'</span></button></div>');
     if(v){
       const pct=curD&&v.id===(W&&W.v.id)?clamp(curT/curD,0,1)*100:0;
       h.push('<button type="button" class="cont win" id="contBtn"><span class="ttl"><span>▶ CONTINUE</span><span>'+(sess.t?'at '+fmt(sess.t):'video '+String(sess.pos+1).padStart(3,'0'))+'</span></span>'+
@@ -1046,7 +1204,7 @@ function renderTab(){
       '<div class="chips" id="catChips" style="width:100%"><button type="button" class="chip'+(homeCat?'':' mine')+'" data-cat="" aria-pressed="'+!homeCat+'">ALL</button>'+
       cats.map(c=>{const t=TOPICS.find(x=>x[0]===c),pc=catPct(c);return '<button type="button" class="chip'+(homeCat===c?' mine':'')+'" data-cat="'+esc(c)+'" aria-pressed="'+(homeCat===c)+'">'+t[1]+' '+esc(c.toUpperCase())+(pc?' <small>'+pc+'%</small>':'')+'</button>'}).join('')+'</div>'+
       '<div class="vlist" id="hList"></div><div class="more" id="hMore">LOADING MORE<span class="cur">_</span></div>');
-    el.innerHTML=h.join('');homeIds=new Set();homeN=0;homeGrow(12);watchMore();
+    el.innerHTML=h.join('');homeIds=new Set();homeN=0;homeGrow(12);watchMore();animHome();
     if(A.pool.size<30)refill(true);
     return;
   }
@@ -1078,7 +1236,7 @@ function renderTab(){
     h.push(list.length?'<div class="vlist vgrid">'+list.map((x,i)=>vcard({id:x.id,title:x.t,channel:x.c,d:x.d},{i,small:1,w:x.d?clamp(x.w/x.d,0,1)*100:null,sub2:(x.e>0?'+':'')+x.e.toFixed(1)+(x.w?' · '+fmt(x.w):'')})).join('')+'</div>'
       :'<div class="empty2">Nothing watched yet.</div>');
   }
-  el.innerHTML=h.join('');
+  el.innerHTML=h.join('');animHome();
   tb.forEach(b=>{const k={liked:'likes',faves:'faves',subs:'subs'}[b.dataset.tab];let s0=b.querySelector('.n');if(k){if(!s0){s0=document.createElement('span');s0.className='n';b.appendChild(s0)}s0.textContent=n(k)||''}});
 }
 let subFilter='',homeCat='',subAll=false;
@@ -1103,7 +1261,7 @@ function homeGrow(k){
   for(const c of homeList()){if(add.length>=want)break;if(!homeIds.has(c.v.id))add.push(c)}
   if(!add.length){if(homeCat)catFetch(homeCat);refill(true);$('#hMore').innerHTML=A.pool.size?'FINDING MORE FOR YOU<span class="cur">_</span>':'Search something or open ◈ EXP to start your feed.';return}
   const html=add.map(c=>{homeIds.add(c.v.id);return vcard(c.v,{i:homeN++,m:S.hud.match?match(c)+'%':'',why:S.hud.why?why(c):''})}).join('');
-  box.insertAdjacentHTML('beforeend',html);
+  box.insertAdjacentHTML('beforeend',html);animList(box);
   $('#hMore').innerHTML='LOADING MORE<span class="cur">_</span>';
 }
 let moreObs=null;
@@ -1129,7 +1287,7 @@ function subscribe(ch,on){
 }
 $('#home').addEventListener('click',e=>{
   if(e.target.closest('#contBtn')){go('feed');playCur(true);return}
-  if(e.target.closest('#instHome')){if(installEv)doInstall();else{$('#me').classList.add('on');renderMe();setTimeout(()=>{const w=$('#instBox');if(w)w.scrollIntoView({behavior:'smooth'})},60)}return}
+  if(e.target.closest('#instHome')){if(installEv)doInstall();else{openMe();setTimeout(()=>{const w=$('#instBox');if(w)w.scrollIntoView({behavior:'smooth'})},60)}return}
   const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();subscribe(sb.dataset.sub);return}
   const un=e.target.closest('[data-unsub]');if(un){e.stopPropagation();subscribe(un.dataset.unsub,false);return}
   if(e.target.closest('#subAll')){subAll=!subAll;renderTab();return}
@@ -1162,6 +1320,26 @@ $('#toFind').addEventListener('click',()=>go('find'));
 
 // ---------------------------------------------------------------- the feed
 let W=null;   // the video being watched: {v, watched, dur, loops, from, c}
+function renderUpNext(force){
+  if(!document.body.classList.contains('desk')||mode!=='feed'||!P)return;
+  const list=[];
+  for(let i=sess.pos+1;i<sess.hist.length&&list.length<20;i++)list.push({v:sess.hist[i],c:candOf(sess.hist[i]),f:1});
+  for(const c of A.Q){if(list.length>=20)break;if(!list.some(x=>x.v.id===c.v.id))list.push({v:c.v,c,f:0})}
+  const key=list.map(x=>x.v.id).join(',');if(key===renderUpNext.key&&!force)return;
+  const same=key===renderUpNext.key;renderUpNext.key=key;if(same)return;
+  $('#unN').textContent=A.reel?'◉ your channels':list.length+' lined up';
+  $('#unList').innerHTML=list.length?list.map((x,i)=>'<button type="button" class="un" data-id="'+esc(x.v.id)+'" data-f="'+x.f+'" style="--d:'+Math.min(i,12)*45+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(x.v.id,'mqdefault')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'+
+    (x.v.dur?'<span class="d">'+esc(x.v.dur)+'</span>':x.v.short?'<span class="d">SHORT</span>':'')+'</span><span class="mt"><span class="tt">'+esc(x.v.title)+'</span><span class="by">'+esc(x.v.channel||'')+'</span>'+
+    (x.c?'<span class="by">'+esc(why(x.c))+'</span>':'')+'</span></button>').join(''):'<p class="note" style="padding:8px">FINDING MORE FOR YOU<span class="cur">_</span></p>';
+}
+$('#unList').addEventListener('click',e=>{
+  const b=e.target.closest('.un');if(!b||busyGo)return;
+  const id=b.dataset.id;
+  anim(b,[{transform:'none'},{transform:'translateX(-30px) scale(1.05)',opacity:.4}],{duration:220});
+  if(b.dataset.f==='1'){const i=sess.hist.findIndex((v,j)=>j>sess.pos&&v.id===id);if(i<0)return;sess.hist.splice(sess.pos+1,i-sess.pos-1);renderFace('next');go1(1);return}
+  const c=A.pool.get(id);if(!c)return;
+  lockNext={v:c.v,c,from:'grid'};sess.hist.splice(sess.pos+1);renderFace('next');go1(1);
+});
 function startFeed(v,q,reel){
   if(!v)return;
   leave();
@@ -1210,7 +1388,9 @@ function renderInfo(){
   const v=curV(),c=candOf(v);
   $('#fNum').textContent=v?'#'+String(sess.pos+1).padStart(3,'0')+(c&&c.s!=null&&S.hud.match?' · '+match(c)+'%':''):'';
   $('#iWhy').textContent=v?(sess.pos===0&&lastQuery?'⌕ you searched: '+lastQuery:why(c)):'';
-  const rb=$('#reelBtn');rb.hidden=!A.reel;if(A.reel)rb.textContent='◉ '+(A.reel.ch?short(A.reel.ch,14):'SUBS REEL')+' ✕';
+  if(v&&v.id!==renderInfo.id){renderInfo.id=v.id;[$('#iWhy'),$('#iTitle'),$('#iByl')].forEach((e,i)=>anim(e,[{opacity:0,transform:'translateY(14px)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'none'}],{duration:360,delay:140+i*70,fill:'backwards'}));renderUpNext()}
+  const rb=$('#reelBtn');rb.hidden=!A.reel;
+  if(mode==='feed'&&!tv&&document.body.classList.contains('desk')&&!document.body.classList.contains('full'))requestAnimationFrame(()=>{const ih=$('#info').offsetHeight;if(ih&&Math.abs(ih-(layout.ih||0))>6)layout()});if(A.reel)rb.textContent='◉ '+(A.reel.ch?short(A.reel.ch,14):'SUBS REEL')+' ✕';
   $('#iTitle').textContent=v?v.title:'';
   $('#iBy').textContent=v?(v.channel||'')+(v.views?' · '+fmtV(v.views):''):'';
   $('#kLike').setAttribute('aria-pressed',String(!!(v&&P&&P.likes[v.id])));
@@ -1224,17 +1404,29 @@ let R={x:0,y:0,w:0,h:0},V={x:0,y:0,w:0,h:0};
 function layout(){
   const w=innerWidth,h=innerHeight,cs=getComputedStyle(document.documentElement),ev=k=>parseFloat(cs.getPropertyValue(k))||0;
   const st=ev('--st'),sb=ev('--sb'),sl=ev('--sl'),sr=ev('--sr'),top=(S.hud.top?32:0)+st;
-  const port=w/h<0.85,cv=curV(),wasTV=tv;
-  tv=mode==='feed'&&((coarse.matches&&w>h)||deskTV);tvClass();
+  const port=w/h<0.85,cv=curV(),wasTV=tv,desk=document.body.classList.contains('desk'),full=mode==='feed'&&!!fsEl()&&!deskTV;
+  const old=flipNext&&R.w>0?{...R}:null;flipNext=false;
+  tv=mode==='feed'&&((coarse.matches&&w>h&&!desk)||deskTV);tvClass();
+  document.body.classList.toggle('full',full&&!tv);
+  let side=null;
   if(tv&&plainTV())R={x:0,y:0,w,h};
+  else if(full&&!tv)R={x:0,y:0,w,h};
   else if(tv){const b=Math.round(Math.max(8,Math.min(w,h)*(coarse.matches?0.03:0.045)));R={x:sl+b,y:st+b,w:w-sl-sr-2*b,h:h-st-sb-2*b}}
+  else if(desk){
+    // DESKTOP: the video big on the left, title + buttons under it, UP NEXT down the right
+    const pad=22,sbw=Math.round(clamp(w*0.25,300,400)),areaW=w-sbw-pad*3,infoH=(layout.ih||236)+12;
+    const ar=cv&&cv.short?9/16:16/9,maxH=h-top-pad*2-infoH-32;
+    const vw=Math.max(200,Math.min(areaW-6,maxH*ar)),vh=vw/ar;
+    R={w:Math.round(vw+6),h:Math.round(vh+32)};R.x=Math.round(pad+(areaW-R.w)/2);R.y=top+pad;
+    side={x:w-pad-sbw,y:top+pad,w:sbw,h:h-top-pad*2};
+  }
   else if(port)R={x:0,y:top,w,h:h-top};
   else{
     const ar=cv&&cv.short?9/16:16/9,room=h-top-16;
     let vw=Math.min(w-200,(room-32)*ar),vh=vw/ar;
     R={w:Math.round(vw+6),h:Math.round(vh+32)};R.x=Math.round((w-R.w)/2);R.y=Math.round(top+8+(room-R.h)/2);
   }
-  V=tv?{...R}:{x:R.x+3,y:R.y+29,w:R.w-6,h:R.h-32};
+  V=tv||(full&&!tv)?{...R}:{x:R.x+3,y:R.y+29,w:R.w-6,h:R.h-32};
   roll=tv||S.anim==='slide';
   if(!tv&&S.fit==='fill'){const sh=cv&&cv.short,k=sh?Math.max(V.w/9,V.h/16):Math.max(V.w/16,V.h/9);document.documentElement.style.setProperty('--iw',Math.round((sh?9:16)*k)+'px');document.documentElement.style.setProperty('--ih',Math.round((sh?16:9)*k)+'px')}
   px($('#view'),R);px($('#touch'),tv?V:{x:V.x,y:V.y,w:V.w,h:V.h-46});
@@ -1246,6 +1438,28 @@ function layout(){
   px($('#pw'),V);
   if(tv)tvLayout(w,h,sl,sr,st,sb);
   if(tv&&!wasTV)tvEnter();else if(!tv&&wasTV)tvLeave();
+  // going in and out of full screen / TV / desktop: the video glides from where it was to where it is now
+  if(old&&(old.x!==R.x||old.y!==R.y||old.w!==R.w||old.h!==R.h)){
+    const kf=[{transformOrigin:'0 0',transform:'translate('+(old.x-R.x)+'px,'+(old.y-R.y)+'px) scale('+(old.w/R.w).toFixed(4)+','+(old.h/R.h).toFixed(4)+')'},{transformOrigin:'0 0',transform:'none'}];
+    anim($('#view'),kf,{duration:460});anim($('#pw'),kf,{duration:460});
+  }
+  const kk=$('#keys'),ii=$('#info');
+  if(side||(full&&desk&&!tv)){
+    // DESKTOP: the title and all the buttons sit in a NOW PLAYING window, under the video or floating at the bottom in full screen
+    if(kk.parentNode!==ii){ii.appendChild(kk);kk.style.cssText=''}
+    if(side){
+      px($('#upnext'),side);
+      Object.assign(ii.style,{left:'22px',width:(side.x-44)+'px',top:(R.y+R.h+12)+'px',bottom:''});
+      const ih=ii.offsetHeight;
+      if(Math.abs(ih-(layout.ih||236))>6&&!layout.again){layout.ih=ih;layout.again=true;try{layout()}finally{layout.again=false}return}
+      renderUpNext(true);
+    }else{const pw=Math.min(1120,w-48);Object.assign(ii.style,{left:Math.round((w-pw)/2)+'px',width:pw+'px',top:'',bottom:(20+sb)+'px'})}
+    const b=$('#banner');b.style.top=(V.y+Math.min(80,V.h*0.12))+'px';
+    const hi=$('#hint');Object.assign(hi.style,{left:V.x+'px',width:V.w+'px',top:(V.y+V.h*0.3)+'px'});
+    return;
+  }
+  if(kk.parentNode===ii)$('#feed').insertBefore(kk,$('#banner'));
+  ii.style.top='';
   const info=$('#info'),outside=w-(R.x+R.w)>96;
   Object.assign(info.style,{left:V.x+'px',width:(outside?V.w:V.w-70)+'px',bottom:(h-(V.y+V.h))+'px'});
   const k=$('#keys');
@@ -1257,7 +1471,7 @@ function layout(){
   const hi=$('#hint');Object.assign(hi.style,{left:V.x+'px',width:V.w+'px',top:(V.y+V.h*0.36)+'px'});
 }
 const px=(el,b)=>Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
-addEventListener('resize',()=>{if(mode==='feed')layout();else if(document.body.classList.contains('expOver'))placeOver()});
+addEventListener('resize',()=>{deskCheck();if(mode==='feed')layout();else if(document.body.classList.contains('expOver'))placeOver()});
 // under the map: the player covers the whole screen (Shorts are shown whole)
 function placeOver(){
   const w=innerWidth,h=innerHeight,v=curV(),sh=v&&v.short,sc=sh?Math.min(w/9,h/16):Math.max(w/16,h/9),vw=Math.round((sh?9:16)*sc),vh=Math.round((sh?16:9)*sc);
@@ -1292,7 +1506,7 @@ function loadId(id,at){
 }
 function pauseV(){if(ytReady)try{YTP.pauseVideo()}catch(e){}}
 function onState(s){
-  ytState=s;
+  ytState=s;syncPlay();
   if(s!==1)document.body.classList.remove('idle');else if(!document.body.classList.contains('idle'))wake();
   if(s===1){
     $('#pw').classList.add('on');loadAt=0;$('#touch').classList.remove('pass');
@@ -1553,6 +1767,7 @@ const endG=e=>{
   if(wasIdle&&S.ahide!=='off'&&performance.now()-lastTap>300){lastTap=performance.now();return}
   const now=performance.now();
   const tap=()=>{if(S.tap==='hud'&&!S.needSound&&banner.kind!=='tap'){document.body.classList.toggle('hudOff');toast(document.body.classList.contains('hudOff')?'HUD OFF · tap again':'HUD ON',900)}else togglePlay()};
+  if(e.pointerType==='mouse'&&fsOK){if(now-lastTap<300){clearTimeout(tapT);lastTap=0;toggleFull();return}lastTap=now;tapT=setTimeout(tap,280);return}
   if(S.dbl!=='like'){tap();return}
   if(now-lastTap<300){clearTimeout(tapT);lastTap=0;doubleLike(e.clientX,e.clientY);return}
   lastTap=now;tapT=setTimeout(tap,280);
@@ -1561,6 +1776,7 @@ touchEl.addEventListener('pointerup',endG);touchEl.addEventListener('pointercanc
 let wheelAcc=0,wheelT=0,wheelZ=0;
 addEventListener('wheel',e=>{
   if(mode!=='feed'||$('#grid').classList.contains('on')||$('#me').classList.contains('on'))return;
+  if(e.target.closest&&e.target.closest('#upnext'))return;
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>30){if(performance.now()-wheelT>700){wheelT=performance.now();sideAct(e.deltaX>0?S.swL:S.swR,e.deltaX>0?-1:1)}return}
   wheelAcc+=e.deltaY;
   if(Math.abs(wheelAcc)>50&&performance.now()-wheelT>650){wheelT=performance.now();go1(wheelAcc>0?1:-1);wheelAcc=0}
@@ -1568,8 +1784,9 @@ addEventListener('wheel',e=>{
 },{passive:true});
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input'))return;
+  if(e.key&&e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&fsOK&&!$('#me').classList.contains('on')){e.preventDefault();toggleFull();return}
   const gOpen=$('#grid').classList.contains('on'),me=$('#me').classList.contains('on');
-  if(e.key==='Escape'){if(gOpen)closeGrid();else if(me)$('#me').classList.remove('on');else if(deskTV)setDeskTV(false);return}
+  if(e.key==='Escape'){if(gOpen)closeGrid();else if(me)closeMe();else if(deskTV)setDeskTV(false);return}
   if(mode!=='feed'||me)return;
   if(gOpen){if(e.key==='ArrowLeft'||e.key==='ArrowRight')closeGrid();else if(/^[1-9]$/.test(e.key)){const t=$$('.tile')[+e.key-1];if(t)t.click()}return}
   const k=e.key.toLowerCase();
@@ -1587,7 +1804,7 @@ addEventListener('keydown',e=>{
   else if(k==='m'){$('#kSnd').click()}
   else if(k==='/'||k==='s'){e.preventDefault();go('find')}
   else if(k==='t'){setDeskTV(!deskTV)}
-  else if(k==='f'&&tv){fullScreen(!document.fullscreenElement)}
+
 });
 
 function like(){
@@ -1621,20 +1838,69 @@ $('#k16').addEventListener('click',()=>openGrid(1));
 
 // ---------------------------------------------------------------- the next 16
 const gridEl=$('#grid'),gw=$('#gw');
-function renderGrid(){
+// the wall: 16 tiles that fly in as a wave from the top left, float, and fly apart when you pick one
+let GM='next',TG=null;   // grid mode: 'next' (NEXT 16) or 'topic' (EXPLORE › List)
+const tileD=i=>((i%4)+Math.floor(i/4))*48;
+function tileHTML(c,i){
+  const v=c.v;
+  return '<button type="button" class="tile" data-id="'+esc(v.id)+'" data-i="'+i+'" style="--d:'+tileD(i)+'ms" title="'+esc(v.title+' — '+(v.channel||''))+'">'+
+    '<span class="im"><img alt="" loading="lazy" src="'+thumb(v.id,'mqdefault')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span class="m" data-m="'+match(c)+'">'+match(c)+'%</span>'+(v.dur?'<span class="d">'+esc(v.dur)+'</span>':v.short?'<span class="d">SHORT</span>':'')+'</span>'+
+    '<span class="tt">'+esc(v.title)+'</span></button>';
+}
+const emptyHTML=(i,load)=>'<div class="tile empty'+(load?' load':'')+'" data-i="'+i+'" style="--d:'+tileD(i)+'ms">'+(load?'·':String(i+1).padStart(2,'0'))+'</div>';
+function countUp(){   // the match % counts up as each tile lands
+  const els=$$('#wall .m[data-m]:not([data-done])');if(!els.length)return;
+  els.forEach(e=>{e.dataset.done=1;e._d=tileD(+e.closest('.tile').dataset.i)});
+  if(RM.matches)return;
+  const t0=performance.now();
+  const step=now=>{let more=false;for(const e of els){const p=clamp((now-t0-e._d-380)/650,0,1);e.textContent=Math.round(+e.dataset.m*(1-Math.pow(1-p,3)))+'%';if(p<1)more=true}if(more)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function wallSet(html){const w=$('#wall');w.classList.remove('pick','flipOut');w.innerHTML=html;countUp()}
+function flipThen(fn){const w=$('#wall');if(RM.matches){fn();return}w.classList.add('flipOut');setTimeout(()=>{w.classList.remove('flipOut');fn()},430)}
+function wallPick(t,then){
+  const r0=t.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;
+  for(const o of $$('#wall .tile')){if(o===t)continue;const r=o.getBoundingClientRect(),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy,d=Math.hypot(dx,dy)||1;
+    o.style.setProperty('--ox',(dx/d*260).toFixed(0)+'px');o.style.setProperty('--oy',(dy/d*260).toFixed(0)+'px');o.style.setProperty('--oz',(dx>0?14:-14)+'deg');o.style.setProperty('--o',Math.round(d*0.22)+'ms')}
+  t.classList.add('sel');$('#wall').classList.add('pick');
+  setTimeout(then,RM.matches?0:440);
+}
+function renderGrid(fill){
   computeQueue();
   const list=A.Q.slice(0,16);
   $('#gFor').textContent='picked for '+(acct?acct.name:'you')+' · '+(A.busy?'finding more…':A.pool.size+' in the pool');
-  let h='';
-  for(let i=0;i<16;i++){
-    const c=list[i];
-    if(!c){h+='<div class="tile empty" style="animation-delay:'+(i*28)+'ms">'+String(i+1).padStart(2,'0')+'</div>';continue}
-    const v=c.v;
-    h+='<button type="button" class="tile" data-id="'+esc(v.id)+'" style="animation-delay:'+(i*28)+'ms" title="'+esc(v.title+' — '+(v.channel||''))+'">'+
-      '<span class="im"><img alt="" loading="lazy" src="'+thumb(v.id,'mqdefault')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span class="m">'+match(c)+'%</span>'+(v.dur?'<span class="d">'+esc(v.dur)+'</span>':v.short?'<span class="d">SHORT</span>':'')+'</span>'+
-      '<span class="tt">'+esc(v.title)+'</span></button>';
+  if(fill&&GM==='next'&&$('#wall').children.length===16){   // more came in: fill the empty places only, the rest stays put
+    const shown=new Set($$('#wall .tile[data-id]').map(t=>t.dataset.id)),extra=list.filter(c=>!shown.has(c.v.id));
+    $$('#wall .tile.empty').forEach(el=>{const c=extra.shift();if(c)el.outerHTML=tileHTML(c,+el.dataset.i)});
+    countUp();return;
   }
-  $('#wall').innerHTML=h;
+  GM='next';$('#gBar').textContent='NEXT16.EXE';$('#gTitle').textContent='NEXT 16';$('#gRoll').textContent='↻ Reroll';$('#gFootL').textContent='tap one = play it next';
+  let h='';for(let i=0;i<16;i++)h+=list[i]?tileHTML(list[i],i):emptyHTML(i);
+  wallSet(h);
+}
+// EXPLORE › ⌕ List: the same wall, filled with that topic's videos; tap one = a feed from it
+function openTopicGrid(n){
+  const q=exQuery(n);if(!q)return;
+  GM='topic';TG={q,node:n,shown:new Set(),vi:0};$('#gBar').textContent='EXPLORE.EXE · LIST';
+  $('#gTitle').textContent=short(String(n.name||q).toUpperCase(),20);$('#gFor').textContent='⌕ '+q+' · tuning in…';
+  $('#gRoll').textContent='↻ More';$('#gFootL').textContent='tap one = play it as a feed';
+  let h='';for(let i=0;i<16;i++)h+=emptyHTML(i,true);wallSet(h);
+  gridEl.classList.add('on');gridDrag(0,1);gw.dataset.dir=1;
+  requestAnimationFrame(()=>{gw.style.transition='transform .45s cubic-bezier(.3,.7,.25,1)';gw.style.transform='none';gridEl.style.transition='opacity .25s';gridEl.style.opacity=1});
+  topicLoad();
+}
+async function topicLoad(){
+  const T=TG,VAR=['','&sort=new',' best',' explained',' documentary',' top',' how'];let got=[];
+  for(let k=0;k<3&&got.length<16&&TG===T;k++){
+    const x=VAR[T.vi++%VAR.length],u='/api/yt/search?n=20&q='+encodeURIComponent(T.q+(x[0]==='&'?'':x))+(x[0]==='&'?x:'')+(S.len!=='any'?'&len='+S.len:'');
+    try{const j=await getJ(u);const items=(j.items||[]).filter(v=>v&&!v.live&&!bad.has(v.id)&&!(P&&P.nope[v.id]));addCands(items,{q:T.q});
+      for(const v of items){if(got.length>=16)break;if(!T.shown.has(v.id)){T.shown.add(v.id);got.push(v)}}}catch(e){}
+  }
+  if(TG!==T||GM!=='topic')return;
+  const now=Date.now(),cands=got.map(v=>{const c=A.pool.get(v.id)||{v:vmin(v),toks:tokens(v.title),at:now,hits:1,noise:0,q:T.q,par:''};c.s=score(c,now,[]);return c});
+  $('#gFor').textContent='⌕ '+T.q+' · '+(cands.length?cands.length+' videos'+(T.vi>3?' · more':''):'nothing came in');
+  let h='';for(let i=0;i<16;i++)h+=cands[i]?tileHTML(cands[i],i):emptyHTML(i);
+  wallSet(h);
 }
 function gridDrag(dx,dir,start){
   if(start){renderGrid();gridEl.classList.add('on');A.frozen=true}
@@ -1665,7 +1931,7 @@ function gridDrop(dx,dt){
   else closeGrid();
 }
 function openGrid(dir,dragged){
-  if(mode!=='feed')return;
+  if(mode!=='feed')return;GM='next';
   if(!dragged){renderGrid();gridEl.classList.add('on');A.frozen=true;gridDrag(0,dir||1)}
   gw.dataset.dir=dir||1;
   requestAnimationFrame(()=>{gw.style.transition='transform .38s cubic-bezier(.3,.7,.25,1)';gw.style.transform='none';gridEl.style.transition='opacity .25s';gridEl.style.opacity=1});
@@ -1675,21 +1941,25 @@ function closeGrid(){
   const dir=+gw.dataset.dir||1;
   gw.style.transition='transform .3s ease-in';gw.style.transform='translateX('+(dir>0?-1:1)*innerWidth*0.8+'px) rotateY('+(dir>0?55:-55)+'deg)';
   gridEl.style.transition='opacity .3s';gridEl.style.opacity=0;
-  setTimeout(()=>{gridEl.classList.remove('on');A.frozen=false;refresh();renderFace('next')},300);
+  const gm=GM;
+  setTimeout(()=>{gridEl.classList.remove('on');$('#wall').classList.remove('pick','flipOut');if(gm==='next'){A.frozen=false;refresh();renderFace('next')}else{GM='next';TG=null}},300);
 }
 $('#gClose').addEventListener('click',closeGrid);
 $('#gRoll').addEventListener('click',()=>{
+  if(GM==='topic'){flipThen(()=>{let h='';for(let i=0;i<16;i++)h+=emptyHTML(i,true);wallSet(h);topicLoad()});return}
   for(const c of A.pool.values())c.noise=gumbel()*1.1;
-  A.qDone.clear();refill(true);renderGrid();toast('↻ REROLLED · exploring a bit more');
+  A.qDone.clear();refill(true);flipThen(()=>renderGrid());toast('↻ REROLLED · exploring a bit more');
 });
+// the wall leans a little toward the mouse
+gridEl.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const w=$('#wall'),x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;w.style.setProperty('--py',(x*12).toFixed(2)+'deg');w.style.setProperty('--px',(-y*9).toFixed(2)+'deg')});
 $('#wall').addEventListener('click',e=>{
-  const t=e.target.closest('.tile[data-id]');if(!t)return;
+  const t=e.target.closest('.tile[data-id]');if(!t||$('#wall').classList.contains('pick'))return;
   const c=A.pool.get(t.dataset.id);if(!c)return;
-  t.classList.add('sel');
+  if(GM==='topic'){const T=TG;wallPick(t,()=>{closeGrid();EX.origin=exPathOf(T.node).map(x=>x.name);lastQuery=T.q;startFeed(c.v,T.q);refresh()});return}
   lockNext={v:c.v,c,from:'grid'};
   sess.hist.splice(sess.pos+1);
   renderFace('next');
-  setTimeout(()=>{closeGrid();setTimeout(()=>go1(1),120)},160);
+  wallPick(t,()=>{closeGrid();setTimeout(()=>go1(1),120)});
 });
 // swipe sideways on the wall closes it (taps on tiles still work)
 let gg=null;
@@ -1751,12 +2021,27 @@ function tvEnter(){
 function tvLeave(){for(const el of [$('#pw'),$('#view')])el.style.transform='';$('#oTitle').classList.remove('on');$('#oMid').classList.remove('on')}
 function setDeskTV(on){
   if(mode!=='feed'&&on)return;
-  deskTV=on;
+  deskTV=on;flipNext=true;
   if(on&&!coarse.matches)fullScreen(true);
   else if(!on&&document.fullscreenElement)fullScreen(false);
   layout();
 }
-function fullScreen(on){try{if(on)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{})}catch(e){}}
+function fullScreen(on){toggleFull(on)}
+function onFs(){
+  const on=!!fsEl();document.body.classList.toggle('fs',on);
+  $$('.fullB').forEach(b=>b.textContent=on?'⛶ EXIT':'⛶ FULL');const kf=$('#kFull span');if(kf)kf.textContent=on?'exit':'full';
+  if(!on&&deskTV)deskTV=false;
+  flipNext=true;if(mode==='feed'){layout();wake();if(on&&!tv)toast('FULL SCREEN · F or Esc to leave',1600)}
+}
+document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
+document.addEventListener('click',e=>{if(e.target.closest('.fullB')){e.stopPropagation();toggleFull()}},true);
+$('#kFull').addEventListener('click',()=>toggleFull());
+$('#kPrev').addEventListener('click',()=>{if(sess.pos>0)go1(-1);else toast('THIS IS THE FIRST ONE')});
+$('#kNext').addEventListener('click',()=>go1(1));
+$('#kPlay').addEventListener('click',()=>togglePlay());
+$('#kMap').addEventListener('click',()=>openExplore());
+$('#kTV').addEventListener('click',()=>setDeskTV(!deskTV));
+function syncPlay(){const b=$('#kPlay');if(!b)return;const on=ytState===1;b.querySelector('b').textContent=on?'▌▌':'►';b.querySelector('span').textContent=on?'pause':'play'}
 $('#tvBtn').addEventListener('click',()=>setDeskTV(true));
 addEventListener('orientationchange',()=>setTimeout(()=>{if(mode==='feed')layout()},250));
 // the VCR's on-screen text
@@ -1973,7 +2258,7 @@ function exPanel(){
     $('#expSub').textContent=n.video.title+(where.length?'  ·  in '+where.join(' › '):'  ·  no topic fits it yet');
     const par=n.parent,sib=par.lvl===0?par.kids.filter(x=>x!==n):[par].concat(par.kids.filter(x=>x!==n),par.parent?par.parent.kids.filter(x=>x!==par):[]);
     EX.chips=sib;
-    $('#expKids').innerHTML=sib.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine?' mine':'')+'" data-i="'+i+'">'+esc(k.name)+(k.taste?' ★':'')+'</button>').join('');
+    $('#expKids').innerHTML=sib.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine?' mine':'')+'" data-i="'+i+'">'+esc(k.name)+(k.taste?' ★':'')+'</button>').join('');animList($('#expKids'),30);
     $('#expPlay').disabled=false;$('#expPlay').textContent='◄ Back to video';
     $('#expList').disabled=n.parent.lvl===0;$('#expUp').disabled=false;
     return;
@@ -1985,7 +2270,7 @@ function exPanel(){
   const cp=n.lvl>0?catPct(exPathOf(n)[1].name):0;
   $('#expSub').textContent=n.lvl===0?'Turn the tree, tap a subject. Every topic can start a feed.':(cp?'♥ '+cp+'% your taste · ':'')+(n.taste?'★ matches you · ':'')+'plays: "'+q+'"';
   const kids=n.kids.length?n.kids:n.parent?n.parent.kids.filter(x=>x!==n):[];EX.chips=kids;
-  $('#expKids').innerHTML=kids.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine||k.video?' mine':'')+'" data-i="'+i+'">'+(k.video?'▶ ':'')+(k.icon?k.icon+' ':'')+esc(k.video?short(k.name,26):k.name)+(k.taste?' ★':'')+'</button>').join('');
+  $('#expKids').innerHTML=kids.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine||k.video?' mine':'')+'" data-i="'+i+'">'+(k.video?'▶ ':'')+(k.icon?k.icon+' ':'')+esc(k.video?short(k.name,26):k.name)+(k.taste?' ★':'')+'</button>').join('');animList($('#expKids'),30);
   $('#expKids').dataset.sib=n.kids.length?'':'1';
   $('#expPlay').disabled=!q;$('#expList').disabled=!q;$('#expUp').disabled=!n.parent;
 }
@@ -1997,7 +2282,7 @@ $('#expUp').addEventListener('click',()=>{if(EX.focus.parent)exFocus(EX.focus.pa
 $('#expBtn').addEventListener('click',()=>{EX.from='find';go('exp')});
 function exBack(){if(EX.from==='feed'&&sess.hist.length){go('feed');playCur(true)}else go('find')}
 $('#expBack').addEventListener('click',exBack);
-$('#expList').addEventListener('click',()=>{const n=EX.focus.video?EX.focus.parent:EX.focus,q=exQuery(n);if(!q)return;go('find');$('#q').value=q;$('#qF').requestSubmit()});
+$('#expList').addEventListener('click',()=>{const n=EX.focus.video?EX.focus.parent:EX.focus;if(exQuery(n))openTopicGrid(n)});
 $('#expPlay').addEventListener('click',async()=>{
   if(EX.focus.video){EX.from='feed';exBack();return}
   const n=EX.focus,q=exQuery(n);if(!q)return;
@@ -2151,7 +2436,7 @@ function showHint(){
   const h=$('#hint');
   if(S.hinted>=3||!S.hud.hints){h.classList.remove('on');return}
   h.innerHTML=matchMedia('(pointer:coarse)').matches?'<span class="ar">▲</span>swipe up = next\nswipe ► = the next 16 · ◄ = EXP map\ntap = pause · double tap = ♥'
-    :'<span class="ar">▼</span>scroll or ↓ = next · ↑ = back\n→ = the next 16 · ← = EXP map\nspace = pause · L = ♥';
+    :'<span class="ar">▼</span>scroll or ↓ = next · ↑ = back\n→ = the next 16 · ← = EXP map\nspace = pause · L = ♥'+(fsOK?'\nF or double click = full screen':'')+'\nevery button below shows its key';
   h.classList.add('on');clearTimeout(showHint.t);showHint.t=setTimeout(hideHint,5000);
 }
 function hideHint(){if($('#hint').classList.contains('on')){$('#hint').classList.remove('on');S.hinted++;saveSet()}}
@@ -2178,11 +2463,12 @@ function renderMe(){
     '<div class="win"><div class="ttl"><span>SETUP.EXE</span><span>saved to '+esc(acct.name)+'</span></div>'+
       '<p class="note">Kept in your profile: the same on every device where you use your name + PIN.</p>'+
       '<div class="me-h">VIEW</div>'+
+      opt('Layout','desk',[['auto','Auto'],['desk','Desktop'],['phone','Phone']])+
       opt('Video fit','fit',[['fit','Fit'],['fill','Fill screen']])+
       opt('Next video','anim',[['cube','3D cube'],['slide','Slide']])+
       opt('At the end','end',[['auto','Auto'],['loop','Loop'],['next','Next']])+
       opt('Length','len',[['any','Any'],['short','Under 4 min'],['long','Longer']])+
-      '<p class="note">Fill crops the video so it covers the screen. Auto loops videos up to 1:30 (like Shorts) and goes on after longer ones.</p>'+
+      '<p class="note">Layout is for this device only: Auto uses the desktop version on a big screen with a mouse (video big, UP NEXT on the side, tabs on the left). ⛶ FULL, F or a double click = full screen. Fill crops the video so it covers the screen. Auto loops videos up to 1:30 (like Shorts) and goes on after longer ones.</p>'+
       '<div class="me-h">FILTERS</div>'+
       opt('Video','vf',Object.entries(VFS))+
       opt('Scanlines','scan',[['on','On'],['off','Off']])+
@@ -2206,7 +2492,7 @@ function renderMe(){
     '<div class="win"><div class="ttl"><span>DANGER ZONE</span><span>■</span></div><div class="acts">'+
       '<button type="button" class="key" id="meReset">Forget my taste</button><button type="button" class="key" id="meOut">Log out</button><a class="key" href="/" data-errordos-back style="text-decoration:none">&lt; ERROR-DOS</a></div></div>';
 }
-$$('.meBtn').forEach(b=>b.addEventListener('click',()=>{$('#me').classList.add('on');renderMe()}));
+$$('.meBtn').forEach(b=>b.addEventListener('click',openMe));
 // install as an app (home screen): Chrome hands us its prompt, iPhone needs the Share menu
 let installEv=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
@@ -2220,7 +2506,17 @@ function installHTML(){
 }
 async function doInstall(){if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;renderMe();if(mode==='find')renderHome()}
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/tube/sw.js',{scope:'/tube/'}).catch(()=>{}));
-$('#meClose').addEventListener('click',()=>$('#me').classList.remove('on'));
+$('#meClose').addEventListener('click',closeMe);
+function openMe(){
+  $('#me').classList.add('on');renderMe();
+  anim($('#me'),[{opacity:0},{opacity:1}],{duration:200});
+  $$('#me .win').forEach((w,i)=>anim(w,[{opacity:0,transform:'perspective(900px) rotateX(-20deg) translateY(40px) scale(.95)'},{opacity:1,transform:'none'}],{duration:420,delay:Math.min(i,6)*70,fill:'backwards'}));
+}
+function closeMe(){
+  const m=$('#me');if(!m.classList.contains('on'))return;
+  const a=anim(m,[{opacity:1,transform:'none'},{opacity:0,transform:'perspective(900px) translateY(24px) scale(.97)'}],{duration:200});
+  const done=()=>m.classList.remove('on');if(a)a.onfinish=done;else done();
+}
 $('#meBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='instBtn'){doInstall();return}
@@ -2320,7 +2616,7 @@ function ytImportOffer(){
   $('#impBody').innerHTML='<p class="note" style="font-size:20px;opacity:1">From your YouTube account, for <b>'+esc(acct.name)+'</b>:</p><ul><li>◉ '+n('subs')+' channels you subscribe to → SUBS</li><li>♥ '+n('liked')+' liked videos → LIKED'+(n('liked')>300?' (the newest 300 are kept there; all of them teach your taste)':'')+'</li><li>★ '+n('home')+' videos YouTube recommends you now → FOR YOU</li></ul>'+
     '<p class="note">All of it teaches your taste: words, channels and subjects. It is saved in your profile, so your phone gets it too.</p>'+
     '<div class="acts" style="margin-top:12px"><button type="button" class="key" id="impYes" style="background:var(--fg);color:var(--bg);text-shadow:none">⇩ Import</button><button type="button" class="key" id="impNo">Not now</button></div>';
-  $('#imp').hidden=false;
+  $('#imp').hidden=false;anim($('#imp .win'),[{opacity:0,transform:'perspective(800px) rotateX(35deg) scale(.6)'},{opacity:1,transform:'none'}],{duration:420});
 }
 function ytImport(d){
   const now=Date.now();P.subs=P.subs||{};P.likes=P.likes||{};

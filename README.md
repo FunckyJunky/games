@@ -82,7 +82,15 @@ public/                 the website
                         cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more; ▶ SUBS REEL
                         or a tap on a SUBS video = the feed with only your channels (A.reel {ch}, inReel / freshB / reelFill,
                         a chip = that channel only; ◉ SUBS REEL ✕ in the feed bar leaves it; kept in sess.reel)) and
-                        ◷ HISTORY. IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
+                        ◷ HISTORY. DESKTOP (body.desk: a big screen with a mouse, or SETUP › Layout Auto/Desktop/Phone, kept on
+                        this device): tabs down the left, wide card grid; the feed = video window + NOW PLAYING window (title, time
+                        bar, every button with its key: ◄◄ ▌▌ ►► ♥ ★ ✕ ▦ ◈ ♪ ▣ ⛶) + UP NEXT list on the right (click = play it next).
+                        FULL SCREEN: ⛶ FULL, F or a double click (Fullscreen API, whole app); in the feed the video fills the
+                        screen with the NOW PLAYING window floating at the bottom, auto-hidden with the cursor. MOTION: screens, tabs,
+                        windows, toasts, the info line and every list/grid animate (anim(), animList() waves cards in as they
+                        scroll into view, 3D tilt + glint under the mouse; NEXT 16 tiles fly in, float, lean to the mouse, count
+                        their match up, fly apart around the one you pick, flip on Reroll); none with prefers-reduced-motion.
+                        EXPLORE › ⌕ List opens the same wall with that topic's videos (↻ More; tap = a feed from it). IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
                         liked:[[id,title,channel,dur]], home:[[id,title,channel]]}> (read from your signed-in YouTube pages) waits in
                         feed.ytimp until you are logged in, then IMPORT.EXE asks (short link: #ytimp=CODE, the data waits 3 days on the
                         server, POST/GET /api/feed/stash, table feed_stash); yes = subs, likes, taste words / channels /
