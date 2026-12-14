@@ -115,15 +115,22 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .remote .num{background:#d9cfee;color:#211c27;font-weight:600;font-size:16px}
 .remote .pwr{background:#e0475b;color:#fff}
 .remote button.hit{background:var(--amber);color:#2a1d07;box-shadow:0 0 18px var(--amber);transition:none}
-.rgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start;margin:4px 0}
-.rgrid .remote{margin:0;position:sticky;top:70px}
-@media(max-width:640px){.rgrid{grid-template-columns:minmax(0,1fr)}.rgrid .remote{position:static;margin:0 auto}}
-.irows{display:flex;flex-direction:column}
-.irow{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:9px;transition:background .8s}
-.irow b{flex:0 0 104px;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.irow select{flex:1;min-width:0;padding:8px 10px;min-height:40px}
-.irow .btn{min-height:40px;padding:8px 10px}
-.irow.hit{background:#4a3a1c;transition:none}
+.irwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start;margin:6px 0 4px}
+@media(max-width:640px){.irwrap{grid-template-columns:minmax(0,1fr)}.irwrap .remote{margin:0 auto}}
+.irwrap .remote{margin:0}
+.remote button.sel{outline:3px solid var(--amber);outline-offset:3px}
+.ihead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 6px}
+.ihead .hint{flex-basis:100%}
+.ihead b{font-size:26px;font-weight:600;line-height:1.1}
+.ihead .does{color:var(--amber);font-size:16px}
+.ig{color:var(--mute);font-size:14px;margin:12px 0 6px}
+.ipick .chips{gap:6px}
+.ipick .chip{min-height:38px;padding:7px 12px;font-size:14px}
+.ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ilist button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:left;border:1px solid var(--edge);background:transparent;border-radius:9px;padding:9px 12px;min-height:42px}
+.ilist button.sel{border-color:var(--amber);background:#3a2f1c}
+.ilist b{font-weight:600;white-space:nowrap}
+.ilist span{color:var(--mute);font-size:14px;text-align:right}
 .irnew{background:var(--sheet2);border-radius:var(--r2);padding:12px;margin:8px 0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -650,39 +657,45 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   s3.append(d.toggle('The little screen', 'oled'), d.toggle('Screen upside down', 'oflip'), d.toggle('24-hour clock', 'h24'), d.toggle('Blue light blinks on a notification', 'led'),
     d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
   P.append(s3);
-  // the remote control: every button on the list does what is picked here; a press lights it up (drawing and list)
-  const sR = sec('Remote', "An IR receiver on GPIO 4, powered from 3V3 and GND. Pick what each button does. Press a button on the remote to find it here: it lights up.");
+  // the remote control: pick a button (tap it on the drawing, or press it on the remote), then tap what it does
+  const sR = sec('Remote', 'An IR receiver on GPIO 4, powered from 3V3 and GND. Tap a button on the drawing, or press it on the remote, then tap what it does.');
   const ir = part('ir', '/irset', j => j);
   const ACTS = [
-    ['', [[0, 'Nothing']]],
-    ['Looks', [[1, 'Next look'], [2, 'Previous look'], [3, 'Look: Auto'], [4, 'Look: Music'], [5, 'Look: Fire'], [6, 'Look: Clock'], [7, 'Look: Dim clock'],
-      [8, 'Look: Badge'], [9, 'Look: Stars'], [10, 'Look: Glow'], [11, 'Look: Dark']]],
-    ['Panel', [[12, 'Brighter (hold)'], [13, 'Dimmer (hold)'], [14, 'Standby on / off'], [15, 'Turn 90°']]],
+    ['Looks', [[1, 'Next look'], [2, 'Previous look'], [3, 'Auto'], [4, 'Music'], [5, 'Fire'], [6, 'Clock'], [7, 'Dim clock'],
+      [8, 'Badge'], [9, 'Stars'], [10, 'Glow'], [11, 'Dark']]],
+    ['Panel', [[12, 'Brighter'], [13, 'Dimmer'], [14, 'Standby on / off'], [15, 'Turn 90°']]],
     ['Alarm', [[16, 'Stop the alarm or notification'], [17, 'Night light on / off'], [18, 'Test the alarm'], [19, 'Test a sunrise']]],
-    ['Notifications', [[20, 'The last one again'], [21, 'A test notification'], [22, 'Mute on / off']]],
-    ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder (hold)'], [27, 'Softer (hold)']]],
+    ['Notifications', [[20, 'The last one again'], [21, 'A test one'], [22, 'Mute on / off']]],
+    ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder'], [27, 'Softer']]],
     ['Music scenes', [[28, 'Next scene'], [29, 'Previous scene'], [30, 'Random look'], [31, 'Back to the last look'], [32, 'Tap the beat'], [33, 'Next colours']]],
-    ['Fire', [[34, 'Light the fire'], [35, 'Put it out'], [36, '+10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'], [39, 'Blow on it (hold)'], [40, 'Roast a marshmallow']]],
-    ['Other', [[41, 'Show the time']]],
+    ['Fire', [[34, 'Light it'], [35, 'Put it out'], [36, '+10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'], [39, 'Blow on it'], [40, 'Roast a marshmallow']]],
+    ['Other', [[41, 'Show the time'], [0, 'Nothing']]],
   ];
-  const actName = a => { for (const [, l] of ACTS) for (const [v, t] of l) if (v === a) return t; return 'Nothing'; };
-  const actSelect = (val, onch, label) => {
-    const sel = el('select', { class: 'field', 'aria-label': label });
-    for (const [g, l] of ACTS) {
-      const parent = g ? el('optgroup', { label: g }) : sel;
-      for (const [v, t] of l) parent.append(el('option', { value: v }, t));
-      if (g) sel.append(parent);
-    }
-    sel.value = val;
-    sel.onchange = () => onch(+sel.value);
-    return sel;
+  const HOLD = new Set([12, 13, 26, 27, 39]);         // these keep going while the button is held
+  const actName = a => {
+    for (const [g, l] of ACTS) for (const [v, t] of l) if (v === a) return g === 'Looks' && v >= 3 ? 'Look: ' + t : g === 'Fire' ? 'Fire: ' + t.toLowerCase() : t;
+    return 'Nothing';
   };
   const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
     ['DOWN', '▼︎'], ['VOL-', 'Vol −'], ['UP', '▲︎'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
     ...'123456789'.split('').map(n => [n, n])];
-  const remote = el('div', { class: 'remote', 'aria-label': 'The remote' });
-  RB.forEach(([k, l]) => remote.append(el('button', { type: 'button', 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '', 'aria-label': 'Find ' + k + ' on the list', onclick: () => showRow(rowByName(k), true) }, l)));
-  const rows = el('div', { class: 'irows' });
+  const nice = n => (RB.find(([k]) => k === n) || [n, n])[1].replace('▼︎', 'Down').replace('▲︎', 'Up');
+  let sel = 0;                                        // the button picked (its place on the list)
+  const map = () => (S.irmap && S.irmap.map) || [];
+  const remote = el('div', { class: 'remote', 'aria-label': 'The remote: tap a button to set it' });
+  RB.forEach(([k, l]) => remote.append(el('button', { type: 'button', 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '', 'aria-label': 'Set ' + nice(k), onclick: () => pick(map().findIndex(m => m.n === k)) }, l)));
+  // the chosen button and every action as a chip, the one it does now lit
+  const head = el('div', { class: 'ihead' }), pickBox = el('div', { class: 'ipick' }), removeBtn = b('Take this button off the list', () => {
+    const m = map()[sel];
+    if (m && confirm('Take ' + m.n + ' off the list?')) get('/irset?del=' + sel, 'irmap').then(() => pick(0));
+  }, 'btn warn');
+  for (const [g, l] of ACTS) {
+    const chips = el('div', { class: 'chips' });
+    for (const [v, t] of l) chips.append(el('button', { class: 'chip', type: 'button', 'data-a': v, onclick: () => setAct(v) }, t + (HOLD.has(v) ? ' ↻' : '')));
+    pickBox.append(el('p', { class: 'ig' }, g), chips);
+  }
+  const insp = el('div', { class: 'insp' }, head, pickBox, el('p', { class: 'hint' }, '↻ keeps going while the button is held.'), removeBtn);
+  const overview = el('div', { class: 'ilist', role: 'list' });
   const lastP = el('p', { class: 'hint', 'aria-live': 'polite' });
   const addBox = el('div', { class: 'irnew', hidden: '' });
   const addName = el('input', { class: 'field', maxlength: 11, placeholder: 'Its name', 'aria-label': 'Name for the new button' });
@@ -690,41 +703,48 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   addBox.append(el('p', { style: 'margin:0 0 8px' }, 'This button is not on the list yet. Give it a name and add it:'),
     el('div', { class: 'row', style: 'margin:0' }, addName, b('Add it', () => {
       if (!addHit) return;
-      get('/irset?' + qs({ add: 1, p: addHit.pi, k: addHit.k, n: addName.value.trim() || addHit.name, a: 0 }), 'irmap').then(() => { addBox.hidden = true; addName.value = ''; toast('Added: now pick what it does'); });
+      get('/irset?' + qs({ add: 1, p: addHit.pi, k: addHit.k, n: addName.value.trim() || addHit.name, a: 0 }), 'irmap').then(j => {
+        addBox.hidden = true; addName.value = ''; if (j) pick(j.map.length - 1); toast('Added: now tap what it does');
+      });
     }, 'btn go')));
-  sR.append(ir.toggle('IR receiver', 'on'), el('div', { class: 'rgrid' }, remote, el('div', {}, rows)), lastP, addBox,
-    el('div', { class: 'btns', style: 'margin:12px 0' }, b("Back to the ELEGOO remote's buttons", () => { if (confirm("Put the ELEGOO remote's 21 buttons and their first actions back? Buttons of other remotes come off the list.")) get('/irset?reset=1', 'irmap'); }, 'btn quiet')),
+  sR.append(ir.toggle('IR receiver', 'on'), el('div', { class: 'irwrap' }, remote, insp), lastP, addBox,
+    el('p', { class: 'ig', style: 'margin-top:16px' }, 'Every button'), overview,
+    el('div', { class: 'btns', style: 'margin:12px 0' }, b("Back to the ELEGOO remote's buttons", () => { if (confirm("Put the ELEGOO remote's 21 buttons and their first actions back? Buttons of other remotes come off the list.")) get('/irset?reset=1', 'irmap').then(() => pick(0)); }, 'btn quiet')),
     el('p', { class: 'hint' }, 'The receiver on another pin'), ir.chips('pin', ['0', '1', '2', '4', '7', '10', '20', '21'], { vals: [0, 1, 2, 4, 7, 10, 20, 21] }));
-  const rowByName = n => [...rows.children].find(r => r.dataset.n === n);
-  function showRow(r, focus) {
-    if (!r) return;
-    r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit'); setTimeout(() => r.classList.remove('hit'), 900);
-    r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (focus) r.querySelector('select').focus({ preventScroll: true });
+  function setAct(v) {
+    const m = map()[sel];
+    if (!m) return;
+    get('/irset?' + qs({ i: sel, a: v }), 'irmap').then(() => toast(nice(m.n) + ': ' + actName(v)));
   }
-  on('irmap', j => {
-    rows.textContent = '';
-    j.map.forEach((m, i) => {
-      const elegoo = m.p === 0 && m.k < 256 && RB.some(([k]) => k === m.n);
-      const row = el('div', { class: 'irow', 'data-n': m.n, 'data-i': i },
-        el('b', {}, m.n),
-        actSelect(m.a, a => get('/irset?' + qs({ i, a }), 'irmap').then(() => toast(m.n + ': ' + actName(a))), 'What ' + m.n + ' does'));
-      if (!elegoo) row.append(el('button', { class: 'btn quiet', type: 'button', 'aria-label': 'Take ' + m.n + ' off the list', onclick: () => { if (confirm('Take ' + m.n + ' off the list?')) get('/irset?del=' + i, 'irmap'); } }, 'Remove'));
-      rows.append(row);
-    });
-  });
+  function pick(i) {
+    if (i < 0 || i >= map().length) return;
+    sel = i;
+    draw();
+  }
+  function draw() {
+    const all = map(), m = all[sel];
+    if (!m) { head.textContent = ''; return; }
+    const elegoo = RB.some(([k]) => k === m.n) && m.p === 0;
+    head.innerHTML = '<span class="hint" style="margin:0">Button</span><b>' + esc(nice(m.n)) + '</b><span class="does">does: ' + esc(actName(m.a)) + '</span>';
+    pickBox.querySelectorAll('[data-a]').forEach(c => c.classList.toggle('on', +c.dataset.a === m.a));
+    removeBtn.hidden = elegoo;
+    remote.querySelectorAll('[data-k]').forEach(k => k.classList.toggle('sel', k.dataset.k === m.n));
+    overview.textContent = '';
+    all.forEach((x, i) => overview.append(el('button', { type: 'button', role: 'listitem', class: i === sel ? 'sel' : '', onclick: () => pick(i) }, el('b', {}, nice(x.n)), el('span', {}, actName(x.a)))));
+  }
+  on('irmap', draw);
   const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
   const ago = t => t < 600 ? (t / 10).toFixed(t < 100 ? 1 : 0) + ' s ago' : Math.round(t / 600) + ' min ago';
   let seen = -1;
   on('ir', j => {
     const l = j.last;
     lastP.textContent = !j.on ? 'The receiver is off.' : !l ? 'No button seen yet. Point the remote at the receiver.' :
-      'Last: ' + l.name + (l.i >= 0 ? ', ' + actName(l.act).toLowerCase() : '') + ', ' + ago(l.ago) + (l.rep ? ', held' : '') + ' (' + l.p + ' ' + hx(l.a) + ':' + hx(l.c) + '). ' + j.n + ' presses since the start.';
+      'Last: ' + nice(l.name) + (l.i >= 0 ? ', ' + actName(l.act).toLowerCase() : '') + ', ' + ago(l.ago) + (l.rep ? ', held' : '') + ' (' + l.p + ' ' + hx(l.a) + ':' + hx(l.c) + ').';
     const fresh = l && l.ago < 15 && (j.n !== seen || l.rep);
     if (fresh) {
       const k = remote.querySelector('[data-k="' + CSS.escape(l.name) + '"]');
       if (k) { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 600); }
-      if (j.n !== seen && l.i >= 0) showRow(rows.children[l.i], false);
+      if (j.n !== seen && l.i >= 0) pick(l.i);       // pressed on the remote: that one is picked here
       if (j.n !== seen && l.i < 0) { addHit = l; addBox.hidden = false; addName.placeholder = l.name; }
     }
     seen = j.n;
