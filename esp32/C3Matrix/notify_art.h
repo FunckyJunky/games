@@ -145,7 +145,7 @@ static float motionF() { return clampf(cfg.motion, 1, 10) / 5.f; }        // 0.2
 // ---------------------------------------------------------------- the text strip: columns of 16 pixels
 // bit r of a column = glyph row r. Each column also says what it belongs to (and so its colour).
 enum { SG_MARK, SG_APP, SG_WHO, SG_TEXT };
-constexpr int STRIP_MAX = 2200;   // MATRIX: ~260 letters (the memory goes to WiFi and TLS)
+constexpr int STRIP_MAX = 3400;
 struct Strip { uint16_t col[STRIP_MAX]; uint8_t seg[STRIP_MAX]; int n; };
 struct Small { uint16_t col[40]; uint8_t seg[40]; int n; };
 struct Word { int16_t s, w; };

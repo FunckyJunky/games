@@ -1,8 +1,9 @@
 # MATRIX (ESP32-C3 OLED + 16x16 WS2812B)
 
-NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
+NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app. Bluetooth for the iPhone, every setting over USB (no WiFi since 1.3:
+1.0-1.2 had WiFi, a relay to error.blue and a phone setup network).
 Install: https://error.blue/c3/flash/#matrix (never erases: the three apps' saved settings carry over).
-The web app: https://error.blue/c3/matrix/ (over USB on the flash page, or from anywhere through error.blue).
+The web app: on that page (MATRIX), or https://error.blue/c3/matrix/ (Chrome or Edge on a computer, the board on USB).
 
 ## What shows (first what matters most)
 
@@ -12,36 +13,25 @@ The web app: https://error.blue/c3/matrix/ (over USB on the flash page, or from 
    (`inb`): FIRE (fire.h, burn timer, fed by notifications), CLOCK, DIM CLOCK, BADGE, STARS, GLOW, DARK. Or one look always.
    Changes fade (600 ms). Standby keeps the panel dark (an alarm still lights it).
 
-## Links
+## Bluetooth
 
-- Bluetooth (ble.cpp, from NOTIFY's ancs.cpp): one link to the iPhone for ANCS (notifications), AMS (music, through music.h's
-  musOnConnect / musSubscribe / musBleWork hooks; one GATT procedure at a time on the worker) and the phone's clock.
-  Its own static random address (a new device on the iPhone), advertised as a HID remote soliciting ANCS (and AMS in the
-  scan response).
-- WiFi (net.h): set over USB on the web app (scan, connect; the password never goes through error.blue). Then NTP, the
-  Deezer tempo look-up (music.h, on the relay task) and the relay.
-- error.blue (net.h): one WebSocket over TLS to Home Front (src/homefront.js) as an LED MATRIX (mx:1), id HF-3D + MAC, a home
-  code made up on the first start. The web app connects to /api/hf/ws?id=...&home=... and sends {t:"req", r, p}; the board
-  answers {t:"res", r, s, j}. Paths must fit the relay's REQ_RE (/[a-z]{1,6}, query of 200 safe characters).
+ble.cpp (from NOTIFY's ancs.cpp): one link to the iPhone for ANCS (notifications), AMS (music, through music.h's
+musOnConnect / musSubscribe / musBleWork hooks; one GATT procedure at a time on the worker) and the phone's clock (CTS, with
+its time zone). Its own static random address (a new device on the iPhone), advertised as a HID remote soliciting ANCS (and
+AMS in the scan response). AMS sends no cover art (that needs the internet, or Bluetooth Classic AVRCP, which the C3 lacks).
+The tempo: tapped on the web app, or the DEFAULT TEMPO.
 
-## Requests (USB "@@<id> /path?k=v" -> "@@<id> {json}", or through the relay)
+## Requests (USB: "@@<id> /path?k=v" -> "@@<id> {json}")
 
 `/hi` `/s` (everything for the first screen) `/f` (the picture, hex) — DEVICE `/ds` `/dset` `/dcmd` — MUSIC `/ms` `/mc` `/mt`
-`/mset` — NOTIFY `/ns` `/nset` `/ncmd` `/fire` `/napps` `/nmute` — ALARM `/as` `/aset` `/acmd` `/aapps` `/awake` — WiFi `/ws`
-`/wscan` `/wset` `/wdel` `/rset` (the last four over USB only).
+`/mset` — NOTIFY `/ns` `/nset` `/ncmd` `/fire` `/napps` `/nmute` — ALARM `/as` `/aset` `/acmd` `/aapps` `/awake`.
 
 ## Settings
 
-"c3matrix" (dev, btname, tz, ssid, pass, home), "mmatrix" (the board's wiring, turn, brightness, power, OLED, shared with the
-other C3 apps), "c3notify" (NOTIFY + FIRE), "c3alarm" (ALARM), "hfmatrix" / "c3music" (MUSIC).
-
-## Memory
-
-The C3 has no PSRAM: Bluetooth, WiFi and one TLS connection (~45 KB) have to fit next to the three apps. 12 notifications
-kept (inbox.h CAP), a shorter text strip (notify_art.h STRIP_MAX 2200), no task of its own for the tempo look-up. The relay
-waits while the heap is short; /s and the relay's pings report the lowest free heap.
+"c3matrix" (dev, btname, tz), "mmatrix" (the board's wiring, turn, brightness, power, OLED, shared with the other C3 apps),
+"c3notify" (NOTIFY + FIRE), "c3alarm" (ALARM), "hfmatrix" / "c3music" (MUSIC).
 
 ## Build
 
-Arduino core esp32 3.3.13, FastLED 3.10.10, U8g2 2.36.19, NimBLE-Arduino 2.6.0, ArduinoJson 7.4.3,
+Arduino core esp32 3.3.13, FastLED 3.10.10, U8g2 2.36.19, NimBLE-Arduino 2.6.0,
 `espressif:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs` -> public/c3/flash/c3matrix.bin (manifest-matrix.json).

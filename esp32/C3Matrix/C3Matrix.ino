@@ -1,4 +1,4 @@
-// MATRIX 1.2: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, on WiFi, run from a web app from anywhere.
+// MATRIX 1.3: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -11,26 +11,19 @@
 //      the LOOK AUTO: the MUSIC (31 scenes on the beat: music.h) while the iPhone plays, else the IN BETWEEN look:
 //               FIRE (fire.h, with its burn timer, fed by notifications if wanted), CLOCK, DIM CLOCK, BADGE (how
 //               many new), STARS, GLOW or DARK. Or one of them all the time.
-//  - WiFi: set on the web app over USB (net.h). Then the tempo of each song is looked up (Deezer), the clock comes from
-//    the internet, and the board is on error.blue: the web app (https://error.blue/c3/matrix/) runs it from anywhere.
-//  - The web app talks to the board with the same requests over USB ("@@<id> /path?k=v" -> "@@<id> {json}") and
-//    through error.blue: /hi /s /f, DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire
-//    /napps /nmute, ALARM /as /aset /acmd /aapps /awake, WiFi /ws /wscan /wset /wdel /rset (the last ones USB only).
+//  - No WiFi (1.0-1.2 had it): Bluetooth brings the iPhone, the web app (error.blue/c3/flash, MATRIX; or
+//    error.blue/c3/matrix) sets everything over the USB cable: "@@<id> /path?k=v" -> "@@<id> {json}": /hi /s /f,
+//    DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire /napps /nmute, ALARM /as /aset /acmd
+//    /aapps /awake.
 //  - BOOT: click = stop the alarm / the notification, else the next look; double-click = night light; triple-click =
-//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off;
-//    hold 6 s = the WiFi setup network (portal.h: set the WiFi from the phone, no cable).
+//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off.
 //  - The OLED: what shows, the notification as text, the song, the fire's time left, the clock, the links.
-// Libraries: FastLED, U8g2, NimBLE-Arduino 2.x, ArduinoJson 7. Partition scheme: Minimal SPIFFS (as the installer).
+// Libraries: FastLED, U8g2, NimBLE-Arduino 2.x. Partition scheme: Minimal SPIFFS (as the installer).
 #include <Arduino.h>
 #include <FastLED.h>
 #include <U8g2lib.h>
 #include <Preferences.h>
 #include <NimBLEDevice.h>
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
-#include <ArduinoJson.h>
-#include <esp_mac.h>
 #include <stddef.h>
 #include "notify_art.h"
 #include "fire.h"
@@ -65,8 +58,6 @@ void lookUpdate(uint32_t now) {
 
 #include "notify.h"
 #include "alarm.h"
-#include "net.h"
-#include "portal.h"
 
 // a new look picked: the fire lights when it becomes what shows (unless notifications light it)
 void lookPicked() {
@@ -219,17 +210,14 @@ void frame(uint32_t now) {
 
 // ---------------------------------------------------------------- BOOT
 // click = stop the alarm / the notification, else the next look; double = night light; triple = the last notification
-// again; four = turn 90 degrees; hold 2 s = standby (on letting go); hold 6 s = the WiFi setup network
-uint32_t holdNoteUntil = 0;
+// again; four = turn 90 degrees; hold 2 s = standby
 void button(uint32_t now) {
   static bool was = false, held = false;
   static uint32_t downAt = 0, upAt = 0;
   static uint8_t clicks = 0;
   bool down = digitalRead(BTN) == LOW;
   if (down && !was) { downAt = now; held = false; }
-  if (down && !held && now - downAt > 2000) holdNoteUntil = now + 300;            // the OLED: let go = standby, keep = WiFi
-  if (down && !held && now - downAt > 6000) { held = true; clicks = 0; portalStart(30); }
-  if (!down && was && !held && now - downAt >= 2000) { clicks = 0; standby = !standby; stbyNoteUntil = now + 2000; }
+  if (down && !held && now - downAt > 2000) { held = true; clicks = 0; standby = !standby; stbyNoteUntil = now + 2000; }
   if (!down && was && !held && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
   was = down;
   if (clicks && !down && now - upAt > 350) {
@@ -288,21 +276,6 @@ void drawOled(uint32_t now) {
   else if ((int32_t)(rotNoteUntil - now) > 0) { snprintf(l, sizeof l, "TURN %d", dev.rot * 90); oledBig(l, 22); }
   else if ((int32_t)(lookNoteUntil - now) > 0) { oled.drawStr(0, 14, "LOOK:"); oledBig(LOOK_NAMES[dev.mode], 28); }
   else if ((int32_t)(stbyNoteUntil - now) > 0) oledBig(standby ? "STANDBY" : "ON", 24);
-  else if ((int32_t)(holdNoteUntil - now) > 0) { oled.drawStr(0, 15, "LET GO: STANDBY"); oled.drawStr(0, 24, "KEEP HOLDING:"); oled.drawStr(0, 31, "WIFI SETUP"); }
-  else if (portalOn() && !wifiOn()) {              // the WiFi setup: what to join on the phone
-    oled.drawStr(0, 14, "PHONE WIFI: JOIN");
-    oled.drawStr(0, 21, apName);
-    oledBig(apPass, 34);
-    oled.sendBuffer();
-    return;
-  } else if (portalOn() && wifiOn()) {
-    oled.drawStr(0, 14, "WIFI OK! FROM ANYWHERE:");
-    oled.drawStr(0, 21, "error.blue/c3/matrix");
-    oled.drawStr(0, 28, relayId);
-    oled.drawStr(0, 35, homeCode);
-    oled.sendBuffer();
-    return;
-  }
   else if (alarmActive()) {
     oledBig(aState == S_NIGHT ? "NIGHT" : aState == S_SUNRISE ? "SUNRISE" : "ALARM", 22);
     oledLines(aState == S_NIGHT ? "BOOT: OFF" : alarmLabel, 29, 1);
@@ -349,13 +322,11 @@ void drawOled(uint32_t now) {
       } else oled.drawStr(0, 20, "TIME: FROM THE iPHONE");
     }
   }
-  // the links, at the bottom: Bluetooth, music, WiFi, error.blue, USB
+  // the links, at the bottom: Bluetooth, music, USB
   int x = 0;
   auto tag = [&](const char *s, bool on) { if (!on) return; oled.drawStr(x, 40, s); x += oled.getStrWidth(s) + 4; };
   tag(link == 3 ? "BT" : link >= 1 ? "bt.." : "", link >= 1);
   tag("AMS", ancs::musicLinked());
-  tag("WIFI", wifiOn());
-  tag("NET", relayUp);
   tag("USB", usbLinked());
   if (standby) tag("STBY", true);
   oled.sendBuffer();
@@ -365,7 +336,7 @@ void drawOled(uint32_t now) {
 void webHello() {
   String o = "{\"matrix\":1,\"fw\":\"" FW_VERSION "\",\"name\":";
   jstr(o, btName);
-  o += ",\"id\":\""; o += relayId; o += "\"}";
+  o += '}';
   webJson(o);
 }
 // /s: everything the web app's first screen shows
@@ -388,9 +359,7 @@ void webStatus() {
   char tb[24] = "";
   if (localNow(d, s)) snprintf(tb, sizeof tb, "%s %02d:%02d", am::DAY_NAMES[am::weekdayOf(d)], (int)(s / 3600), (int)(s / 60 % 60));
   o += ",\"time\":\""; o += tb;
-  o += "\",\"wifi\":"; o += wifiOn() ? 1 : 0; o += ",\"ssid\":"; jstr(o, wifiSsid); o += ",\"rssi\":"; o += wifiOn() ? WiFi.RSSI() : 0;
-  o += ",\"net\":"; o += relayUp ? 1 : 0;
-  o += ",\"mu\":{\"link\":"; o += ml; o += ",\"ams\":"; o += ancs::musicLinked() ? 1 : 0;
+  o += "\",\"mu\":{\"link\":"; o += ml; o += ",\"ams\":"; o += ancs::musicLinked() ? 1 : 0;
   o += ",\"st\":"; o += st; o += ",\"t\":"; jstr(o, title); o += ",\"a\":"; jstr(o, artist);
   o += ",\"bpm\":"; o += (int)lroundf(bpm > 0.f ? bpm : bpmDef); o += ",\"src\":"; o += bpm > 0.f ? mus.bpmSrc : 0;
   o += ",\"pos\":"; o += (int)pos; o += ",\"dur\":"; o += (int)dur; o += ",\"vol\":"; o += (int)(vol * 100);
@@ -436,7 +405,7 @@ String dJson() {
   o += ",\"bright\":" + String(dev.bright) + ",\"maxma\":" + String(dev.maxMa) + ",\"rot\":" + String(dev.rot);
   o += ",\"orient\":" + String(dev.orient) + ",\"oled\":" + String(dev.oled) + ",\"oflip\":" + String(dev.oflip);
   o += ",\"h24\":" + String(dev.h24) + ",\"led\":" + String(dev.led) + ",\"nmusic\":" + String(dev.nmusic);
-  o += ",\"bpm\":" + String(dev.bpm) + ",\"net\":" + String(dev.net) + ",\"fade\":" + String(dev.fade);
+  o += ",\"bpm\":" + String(dev.bpm) + ",\"fade\":" + String(dev.fade);
   o += ",\"stby\":" + String(standby ? 1 : 0) + ",\"corners\":" + String((int32_t)(cornersUntil - millis()) > 0 ? 1 : 0);
   o += ",\"tz\":" + String(tzOff) + ",\"tzph\":" + String(tzFromPhone ? 1 : 0);
   o += ",\"bt\":"; jstr(o, btName); o += ",\"addr\":"; jstr(o, ancs::address());
@@ -492,7 +461,7 @@ void webDevCmd() {
   webDev();
 }
 
-// ---------------------------------------------------------------- the requests: over USB and through error.blue
+// ---------------------------------------------------------------- the requests, over USB
 struct Route { const char *path; void (*fn)(); };
 const Route ROUTES[] = {
   {"/hi", webHello}, {"/s", webStatus}, {"/f", webFrame},
@@ -500,7 +469,6 @@ const Route ROUTES[] = {
   {"/ms", webMusicState}, {"/mc", webMusicCmd}, {"/mt", webMusicTempo}, {"/mset", webMusicSet},
   {"/ns", webNotify}, {"/nset", webNotifySet}, {"/ncmd", webNotifyCmd}, {"/fire", webFire}, {"/napps", webNotifyApps}, {"/nmute", webNotifyMute},
   {"/as", webAlarm}, {"/aset", webAlarmSet}, {"/acmd", webAlarmCmd}, {"/aapps", webAlarmApps}, {"/awake", webAlarmWake},
-  {"/ws", webWifi}, {"/wscan", webWifiScan}, {"/wset", webWifiSet}, {"/wdel", webWifiDel}, {"/rset", webRelaySet}, {"/wap", webWifiAp},
 };
 static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 static String urlDec(const char *s, size_t n) {
@@ -536,7 +504,6 @@ void usbLine(char *line) {
   reqId = strtoul(p, &p, 10);
   while (*p == ' ') p++;
   reqAt = millis();
-  viaUsb = true;
   route(p);
 }
 void usbPoll() {
@@ -547,23 +514,6 @@ void usbPoll() {
     int c = Serial.read();
     if (c == '\n') { buf[len] = 0; usbLine(buf); len = 0; }
     else if (c != '\r' && len < sizeof(buf) - 1) buf[len++] = (char)c;
-  }
-}
-void relayServe() {                                // requests that came through error.blue (relay task -> here -> back)
-  RelayReq q;
-  for (int n = 0; n < 3 && relayIn && xQueueReceive(relayIn, &q, 0) == pdTRUE; n++) {
-    String out;
-    replyTo = &out;
-    viaUsb = false;
-    netReqAt = millis();
-    relayReqs++;
-    route(q.p);
-    replyTo = nullptr;
-    viaUsb = true;
-    RelayRes r = { q.r, 200, nullptr };
-    if (out.length()) { r.j = (char *)malloc(out.length() + 1); if (r.j) memcpy(r.j, out.c_str(), out.length() + 1); }
-    if (!r.j) r.s = 500;
-    if (xQueueSend(relayOut, &r, 0) != pdTRUE) free(r.j);
   }
 }
 void eventsTake() {                                // the phone's notifications: the alarm's first, then NOTIFY's
@@ -590,7 +540,6 @@ void setup() {
   devLoad();
   nLoad();
   aLoad();
-  netLoad();
   appsLoad();
   memcpy(&cfg, &apps, sizeof(cfg));
   FastLED.addLeds<WS2812B, LED_PIN, GRB>(leds, 256);
@@ -606,23 +555,18 @@ void setup() {
   musicSetup();                                    // the MUSIC (its Bluetooth is ble.cpp's)
   musicStart();
   inbox::begin();
-  ancs::begin(btName, true);                       // Bluetooth: the iPhone (notifications, music, clock), leaving
-                                                   // the radio room for WiFi (also for a scan before any is saved)
-  wifiStart();                                     // WiFi, if set (on the web app over USB)
-  relayBegin();                                    // error.blue, once on WiFi
+  ancs::begin(btName, false);                      // Bluetooth: the iPhone (notifications, music, clock)
   if (fireShows() && fs::set.autoLight) fireLight();   // plugged in: the fire lights itself
   playTest(CAT_OTHER, "", "", "MATRIX", "");       // hello: the name in 3D
   haveLast = false;
   bootMs = millis();
-  Serial.printf("[matrix] MATRIX %s: Bluetooth \"%s\" %s, %s, web app: error.blue/c3/matrix/#%s\n", FW_VERSION, btName,
-                ancs::address(), wifiSsid[0] ? wifiSsid : "no WiFi set", relayId);
+  Serial.printf("[matrix] MATRIX %s: Bluetooth \"%s\" %s\n", FW_VERSION, btName, ancs::address());
 }
 
 void loop() {
   static uint32_t lastFrame = millis(), oledAt = 0, schedAt = 0;
   uint32_t now = millis();
   usbPoll();                                       // the web app, over the cable
-  relayServe();                                    // the web app, through error.blue
   button(now);
   ancs::PhoneTime pt;
   if (ancs::takeTime(pt)) timeFromPhone(pt);
@@ -632,8 +576,7 @@ void loop() {
   if (now - schedAt >= 1000) { schedAt = now; schedule(); }
   if (callTestUntil && (int32_t)(now - callTestUntil) >= 0) { callTestUntil = 0; na::callEnd(); }
   playNext();
-  netStep(now);
-  portalStep(now);
+  { uint32_t h = ESP.getFreeHeap(); if (h < minHeap) minHeap = h; }
   if (nSaveAt && (int32_t)(now - nSaveAt) >= 0) nSaveNow();
   if (aSaveAt && (int32_t)(now - aSaveAt) >= 0) aSaveNow();
   if (saveDevAt && (int32_t)(now - saveDevAt) >= 0) devSaveNow();

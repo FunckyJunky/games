@@ -4,7 +4,7 @@
 #include <sys/time.h>
 #include <time.h>
 
-#define FW_VERSION "1.2"
+#define FW_VERSION "1.3"
 
 // what the panel shows when no alarm and no notification is on: AUTO = the music while the iPhone plays, else the
 // IN BETWEEN look
@@ -25,8 +25,8 @@ struct DevSet {
   uint8_t h24;        // 1: 24-hour clock
   uint8_t led;        // 1: the blue LED blinks on a notification and while the alarm rings
   uint8_t nmusic;     // 1: notifications show over the music too (0: only on the OLED while music plays)
-  uint8_t bpm;        // 60-200 the tempo when the song's own isn't known
-  uint8_t net;        // 1: on error.blue (the relay) when on WiFi
+  uint8_t bpm;        // 60-200 the tempo when none was tapped
+  uint8_t net;        // (unused: 1.0-1.2 had WiFi)
   uint8_t fade;       // 1: looks fade into each other
 };
 #define DEV_VER 1
@@ -36,6 +36,8 @@ uint16_t xyMap[16][16];        // picture (x, y) -> LED number in the chain
 uint32_t cornersUntil = 0, restartAt = 0, saveDevAt = 0;
 bool standby = false;          // the LEDs off (hold BOOT, or the page); an alarm still lights
 int16_t tzOff = 0;             // minutes east of UTC (from the iPhone's clock, or the page over USB)
+uint32_t minHeap = 0xFFFFFFFF;
+bool viaUsb = true;            // requests come over the USB cable
 bool tzFromPhone = false;
 
 void rebuildMap() {
@@ -104,7 +106,7 @@ void devSaveNow() {
 void devSaveSoon() { saveDevAt = millis() + 1500; }   // a slider sends many: the flash is written once they stop
 
 // ---------------------------------------------------------------- one clock (the system time, UTC)
-// Set from the iPhone (its Current Time Service, with its time zone) and from the internet (NTP) when on WiFi.
+// Set from the iPhone (its Current Time Service, with its time zone); until then the page over USB gives the zone.
 // Local time = UTC + tzOff, the iPhone's offset (summer time included) as it last said.
 void tzSave() { Preferences p; if (p.begin("c3matrix", false)) { p.putShort("tz", tzOff); p.putBool("tzph", tzFromPhone); p.end(); } }
 void timeFromPhone(const ancs::PhoneTime &pt) {

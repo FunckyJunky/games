@@ -98,7 +98,7 @@
   <nav class="menu" id="menu">
     <h2>APPS</h2>
     <button class="tile" data-app="matrix"><canvas width="52" height="52" data-icon="matrix"></canvas><b>MATRIX</b>
-      <small>NOTIFY, ALARM and MUSIC MATRIX in one, on WiFi, run from your phone anywhere</small><span class="v" data-ver="manifest-matrix.json"></span></button>
+      <small>NOTIFY, ALARM and MUSIC MATRIX in one app, with a web app for every setting</small><span class="v" data-ver="manifest-matrix.json"></span></button>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
       <small>iPhone notifications as 3D word art, and a fire they feed</small><span class="v" data-ver="manifest-notify.json"></span></button>
     <button class="tile" data-app="alarm"><canvas width="52" height="52" data-icon="alarm"></canvas><b>ALARM MATRIX</b>
@@ -122,24 +122,19 @@
   <p><b>NOTIFY MATRIX</b>, <b>ALARM MATRIX</b> and <b>MUSIC MATRIX</b> in one app, on the 16x16 LED panel (5V, GND, DIN on
   <b>GPIO3</b>). Your iPhone's alarm lights it bright orange (and a sunrise before it), each notification becomes 3D word art,
   and while music plays, the 31 music scenes run on the beat. In between: the fire, a clock, a dim clock, the number of new
-  notifications, stars, a glow, or dark. On <b>WiFi</b> it looks up each song's tempo, takes the time from the internet, and
-  stays connected to error.blue, so its web app works from your phone <b>wherever you are</b>: the live picture, the looks,
-  messages you type, every setting.</p>
+  notifications, stars, a glow, or dark. It talks to the iPhone over Bluetooth (no WiFi); the app below sets everything over
+  the USB cable, with the live picture.</p>
   <ol>
     <li>Press <b>INSTALL MATRIX</b> and pick the board's port. It never erases the board: the settings NOTIFY, ALARM and
       MUSIC MATRIX saved on it carry over.</li>
-    <li>The WiFi, from your phone: the board opens its own network <b>MATRIX-XXXX</b> (its little screen shows the name
-      and password; hold BOOT 6 s to open it again later). Join it, a page opens: pick your WiFi, type its password,
-      Connect. The page then shows your link for anywhere (Share &rsaquo; Add to Home Screen makes it an app).<br>Or over
-      the cable: <b>Connect over USB</b> below, <b>Device</b>, find your WiFi and connect; the link and a QR code appear
-      under <b>From anywhere</b>.</li>
     <li>On the iPhone: Settings &rsaquo; Bluetooth &rsaquo; <b>MATRIX</b> &rsaquo; <b>Pair</b>, then <b>Allow</b> notifications.</li>
+    <li>Press <b>Connect over USB</b> below for the live picture, the looks and every setting.</li>
   </ol>
   <p class="dim">MATRIX has its own Bluetooth address: it shows up as a new device. If NOTIFY, ALARM or MUSIC MATRIX ran on this
-  board, forget that one on the iPhone. The WiFi password only ever goes over the cable.</p>
+  board, forget that one on the iPhone.</p>
   <p>BOOT: click = stop the alarm or the notification, else the next look; double-click = night light; triple-click = the
-  last notification again; four clicks = turn the picture 90&deg;; hold 2 s = standby; hold 6 s = the WiFi setup network.</p>
-  <div class="inst" data-app="matrix" data-manifest="manifest-matrix.json" data-label="MATRIX" data-erase="0" data-next="Now set the WiFi: join the MATRIX network its screen shows on your phone, or Connect over USB below."></div>
+  last notification again; four clicks = turn the picture 90&deg;; hold 2 s = standby.</p>
+  <div class="inst" data-app="matrix" data-manifest="manifest-matrix.json" data-label="MATRIX" data-erase="0" data-next="Now pair it with the iPhone (Settings, Bluetooth, MATRIX) and press Connect over USB below."></div>
   <details class="classic"><summary>THE OLD INSTALLER</summary>
     <p class="dim">The same app, with the standard ESP Web Tools window (no picture), in case the one above has trouble.</p>
     <esp-web-install-button manifest="manifest-matrix.json">
@@ -149,7 +144,7 @@
     </esp-web-install-button>
   </details>
   <h2>THE APP</h2>
-  <p>With the board plugged into this computer. From anywhere else: <a href="../matrix/" target="_blank" rel="noopener">error.blue/c3/matrix</a>.</p>
+  <p>With the board plugged into this computer. <a href="../matrix/" target="_blank" rel="noopener">Open it on its own page</a>.</p>
   <iframe class="frame" id="mxframe" data-src="../matrix/?usb=1" title="MATRIX" allow="serial; clipboard-write"></iframe>
   </section>
 

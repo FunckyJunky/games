@@ -14,7 +14,7 @@
 char btName[25] = "MATRIX";           // the name on the iPhone's Bluetooth list (DEVICE, saved)
 #define HF_NAME btName
 #define HAVE_BLE 1
-#define HAVE_WIFI 1                    // MATRIX: WiFi (set over USB) for the tempo look-up and the relay
+#define HAVE_WIFI 0                    // MATRIX: no WiFi (Bluetooth for the iPhone, the settings over USB)
 float bpmDef = 120.f;                  // the tempo when the song's own is not known (DEVICE: DEFAULT TEMPO)
 
 struct Col { float r, g, b; };

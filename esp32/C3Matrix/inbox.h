@@ -29,7 +29,7 @@ struct Note {
 
 namespace inbox {
 
-constexpr int CAP = 12;   // (the C3 has no PSRAM, and MATRIX also runs WiFi and TLS: 12 x ~830 bytes)
+constexpr int CAP = 24;   // (the C3 has no PSRAM: 24 x ~830 bytes)
 
 void begin();
 void clear();                                                  // a new connection: the phone sends them all again

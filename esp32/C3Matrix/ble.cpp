@@ -36,7 +36,7 @@ static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 
 // ---------------------------------------------------------------- queues (the Bluetooth task fills, the worker empties)
 
-static uint32_t fetchQ[64];
+static uint32_t fetchQ[160];
 static int fqN = 0;
 struct Act { uint32_t uid; bool pos; };
 static Act actQ[8];

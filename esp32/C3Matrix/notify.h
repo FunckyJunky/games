@@ -20,7 +20,7 @@ static const NKey NKEYS[] = {
   NK8("style", style, 0, 6), NK8("amask", autoMask, 0, 127), NK8("speed", speed, 1, 10), NK8("rep", repeats, 1, 5),
   NK8("intro", intro, 0, 2), NK8("colors", colors, 0, 9), NK8("depth", depth, 0, 4), NK8("motion", motion, 1, 10),
   NK8("back", backdrop, 0, 2), NK8("bold", bold, 0, 1), NK8("glint", glint, 0, 1), NK8("show", show, 0, 3),
-  NK16("maxch", maxChars, 20, 260), NK8("ibright", idleBright, 0, 100), NK8("quiet", quiet, 0, 1),
+  NK16("maxch", maxChars, 20, 400), NK8("ibright", idleBright, 0, 100), NK8("quiet", quiet, 0, 1),
   NK8("qfrom", quietFrom, 0, 23), NK8("qto", quietTo, 0, 23), NK8("qbright", quietBright, 0, 100), NK16("cats", cats, 0, 4095),
   NK8("silent", skipSilent, 0, 1), NK8("calls", calls, 0, 1),
   // the FIRE (fire.h FireSet)

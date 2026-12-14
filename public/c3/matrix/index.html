@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#211c27">
 <title>MATRIX</title>
-<meta name="description" content="Run your MATRIX LED panel (ESP32-C3 + 16x16 LEDs) from anywhere: the live picture, music scenes, notifications, the fire, the alarm.">
+<meta name="description" content="Run your MATRIX LED panel (ESP32-C3 + 16x16 LEDs) over USB: the live picture, music scenes, notifications, the fire, the alarm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -124,12 +124,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
       <button class="btn go" id="usbBtn">Connect over USB</button>
       <p class="hint" id="usbMsg"></p>
     </div>
-    <div class="card" id="cNet">
-      <h2 style="margin:0 0 6px;font-size:18px">From anywhere</h2>
-      <p style="margin:0 0 12px">Once MATRIX is on WiFi, its setup page (or the flash page) shows a link for this. Open it here, or type the board and its code (the little screen shows them right after the WiFi setup).</p>
-      <div class="two"><input class="field" id="netId" placeholder="Board (HF-3D…)" autocapitalize="characters" autocomplete="off"><input class="field" id="netCode" placeholder="Code" autocapitalize="characters" autocomplete="off"></div>
-      <div class="btns" style="margin-top:10px"><button class="btn go" id="netBtn">Connect</button></div>
-      <p class="hint" id="netMsg"></p>
+    <div class="card" id="cNone" hidden>
+      <h2 style="margin:0 0 6px;font-size:18px">On a computer</h2>
+      <p style="margin:0">MATRIX's app talks to the board over the USB cable. Open this page in Chrome or Edge on a computer
+      (error.blue/c3/flash, MATRIX) with the board plugged in.</p>
     </div>
   </div>
 
@@ -148,7 +146,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
           <div class="row" style="margin:6px 0 2px"><label for="stby">Standby<span class="hint" style="display:block;margin:0">The panel stays dark. Alarms still wake you.</span></label><button class="sw" id="stby" aria-label="Standby"></button></div>
         </div>
         <form class="msg" id="msgForm" autocomplete="off">
-          <input class="field" id="msgTxt" maxlength="120" placeholder="Write something for the panel">
+          <input class="field" id="msgTxt" maxlength="200" placeholder="Write something for the panel">
           <button class="btn go" type="submit">Send</button>
         </form>
       </div>
@@ -171,7 +169,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// the relay takes only these characters in a request: A-Z a-z 0-9 _ . ~ % & = + -
+// a request's values, safely encoded (only A-Z a-z 0-9 _ . ~ % & = + - on the line)
 const enc = s => encodeURIComponent(String(s)).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 const qs = o => Object.entries(o).map(([k, v]) => k + '=' + enc(v)).join('&');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -180,11 +178,11 @@ const embed = window.parent !== window || params.has('usb');
 if (embed) document.body.classList.add('embed');
 let toastT = 0;
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
-const ui = { link() {}, wifiPane() {} };            // filled in further down
+const ui = { link() {} };                          // filled in further down
 const sentence = s => { s = String(s || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 // ================================================================ the two ways to the board
-// Both answer req(path) with the board's JSON: over USB ("@@<id> /path" -> "@@<id> {json}") or through error.blue's relay.
+// req(path) answers with the board's JSON, over USB ("@@<id> /path" -> "@@<id> {json}").
 const enc8 = new TextEncoder();
 const Usb = {
   kind: 'usb', port: null, writer: null, n: 1, pend: new Map(), up: false,
@@ -239,53 +237,6 @@ const Usb = {
     this.pend.clear();
     try { p && await p.close(); } catch (e) {}
   },
-};
-const Net = {
-  kind: 'net', ws: null, n: 1, pend: new Map(), id: '', code: '', up: false, online: false, want: false, fails: 0, why: '',
-  base() {
-    if (params.get('relay')) return params.get('relay');
-    const h = location.hostname;
-    return /(^|\.)error\.blue$|workers\.dev$/.test(h) ? 'wss://' + location.host : 'wss://error.blue';
-  },
-  start(id, code) { this.id = id; this.code = code; this.want = true; this.fails = 0; this.open(); },
-  open() {
-    if (!this.want) return;
-    const ws = new WebSocket(this.base() + '/api/hf/ws?id=' + enc(this.id) + '&home=' + enc(this.code));
-    this.ws = ws;
-    ws.onopen = () => { this.up = true; this.fails = 0; this.why = ''; ui.link(); };
-    ws.onmessage = e => {
-      if (typeof e.data !== 'string') return;
-      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'res') {
-        const h = this.pend.get(m.r);
-        if (!h) return;
-        this.pend.delete(m.r);
-        if (m.s === 200 && m.j) h.ok(m.j); else h.no(new Error(m.s === 503 ? 'offline' : 'error ' + m.s));
-      } else if ((m.t === 'dev' || m.t === 'state') && m.dev) { this.online = !!m.dev.online; ui.link(); }
-      else if (m.t === 'locked') { this.why = 'This board has a Home Front password: open it in Home Front first.'; ui.link(); }
-    };
-    ws.onclose = e => {
-      if (this.ws !== ws) return;
-      this.up = false; this.online = false;
-      for (const h of this.pend.values()) h.no(new Error('closed'));
-      this.pend.clear();
-      this.fails++;
-      if (this.fails > 2 && !this.everUp) this.why = 'error.blue does not know this board and code. Check them, or open the link from the flash page again.';
-      ui.link();
-      if (this.want) setTimeout(() => this.open(), Math.min(15000, 1000 * this.fails));
-    };
-    ws.addEventListener('open', () => { this.everUp = true; });
-  },
-  req(path, ms = 9000) {
-    return new Promise((ok, no) => {
-      if (!this.ws || this.ws.readyState !== 1) return no(new Error('closed'));
-      const r = this.n++;
-      const t = setTimeout(() => { this.pend.delete(r); no(new Error('timeout')); }, ms);
-      this.pend.set(r, { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } });
-      this.ws.send(JSON.stringify({ t: 'req', r, p: path }));
-    });
-  },
-  close() { this.want = false; const w = this.ws; this.ws = null; this.up = false; try { w && w.close(); } catch (e) {} },
 };
 let T = null;                                      // the way in use
 const req = (path, ms) => T ? T.req(path, ms) : Promise.reject(new Error('none'));
@@ -343,8 +294,8 @@ function draw() {
 let frameBusy = 0;
 async function framePump() {
   for (;;) {
-    if (!T || document.hidden || (T === Net && !Net.online)) { await sleep(400); continue; }
-    const max = T.kind === 'usb' ? 1 : 2;           // through error.blue: two on their way at once
+    if (!T || document.hidden) { await sleep(400); continue; }
+    const max = 1;
     if (frameBusy >= max) { await sleep(30); continue; }
     frameBusy++;
     const t0 = performance.now();
@@ -354,7 +305,7 @@ async function framePump() {
         pxB = j.b; haveFrame = true; draw();
       }
     }).catch(() => {}).finally(() => frameBusy--);
-    await sleep(Math.max(0, (T && T.kind === 'usb' ? 110 : 220) - (performance.now() - t0)));
+    await sleep(Math.max(0, 110 - (performance.now() - t0)));
   }
 }
 new ResizeObserver(fit).observe(cv);
@@ -457,7 +408,6 @@ $('msgForm').onsubmit = e => {
   if (!t) return;
   const who = localStorage.getItem('mx.from') || '';
   let q = '/ncmd?' + qs({ c: 'msg', who, t });
-  while (T && T.kind === 'net' && q.length > 205 && t.length) { t = t.slice(0, -1); q = '/ncmd?' + qs({ c: 'msg', who, t }); }
   req(q).then(j => { take('n', j); $('msgTxt').value = ''; toast('Sent to the panel'); }).catch(() => toast('Not sent: the board did not answer'));
 };
 
@@ -693,84 +643,15 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const btFill = () => { const s = S.s || {}, dd = S.d || {}; bt.innerHTML = '<span>Name</span><span>' + esc(dd.bt) + '</span><span>iPhone</span><span>' + esc(LINK[s.bt || 0]) + (s.phone ? ' (' + esc(s.phone) + (s.bat >= 0 ? ', ' + s.bat + '%' : '') + ')' : '') + '</span><span>Music</span><span>' + (s.mu && s.mu.ams ? 'Linked' : 'Not yet') + '</span><span>Address</span><span>' + esc(dd.addr) + '</span>'; if (document.activeElement !== name && dd.bt) name.value = dd.bt; };
   on('d', btFill); on('s', btFill);
   P.append(s4);
-  // WiFi: only over USB (the password goes over the cable, never through error.blue)
-  const s5 = sec('WiFi');
-  const wst = el('p', { class: 'hint' }), nets = el('div', { class: 'nets' }), ssid = el('input', { class: 'field', placeholder: 'WiFi name', autocomplete: 'off', 'aria-label': 'WiFi name' }),
-    pass = el('input', { class: 'field', placeholder: 'Password', type: 'password', autocomplete: 'off', 'aria-label': 'WiFi password' });
-  const usbOnly = el('div');
-  usbOnly.append(el('div', { class: 'btns' }, b('Find WiFi networks', scan, 'btn quiet')), nets, el('div', { class: 'two', style: 'margin:10px 0' }, ssid, pass),
-    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Connect', () => { if (ssid.value.trim()) get('/wset?' + qs({ s: ssid.value.trim(), p: pass.value }), 'w').then(() => { toast('Connecting to ' + ssid.value.trim()); pass.value = ''; }); }, 'btn go'),
-      b('Forget the WiFi', () => { if (confirm('Forget the WiFi? MATRIX goes off error.blue until it is set again.')) get('/wdel', 'w'); }, 'btn warn')));
-  const remoteNote = el('p', { class: 'hint' }, 'To change the WiFi: hold BOOT 6 seconds, then join the network the board\'s little screen shows. Or over USB, on error.blue/c3/flash.');
-  const apP = el('p', { class: 'hint' });
-  const phoneWay = el('div', {}, el('p', { class: 'hint', style: 'margin-top:14px' }, 'Or from your phone, no cable: the board opens its own network (also when you hold BOOT 6 seconds). Join it with the password on the little screen and a page opens to pick your WiFi.'),
-    el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Open the setup network', () => get('/wap?on=1', 'w'), 'btn quiet')));
-  usbOnly.append(phoneWay);
-  s5.append(wst, apP, usbOnly, remoteNote);
-  async function scan() {
-    nets.textContent = ''; nets.append(el('p', { class: 'hint' }, 'Looking for networks (up to 20 seconds)…'));
-    const fail = (why, j) => {
-      nets.textContent = '';
-      const kb = j && j.heap ? ' (' + Math.round(j.heap / 1024) + ' KB of memory free)' : '';
-      nets.append(el('p', { class: 'hint' }, why + kb + '. You can still type your WiFi name and password below and press Connect.'));
-    };
-    const j0 = await req('/wscan?go=1', 6000).catch(() => null);
-    if (!j0) return fail('The board did not answer');
-    if (j0.err) return fail('The scan could not start: ' + j0.err, j0);
-    for (let i = 0; i < 40; i++) {
-      await sleep(700);
-      const j = await req('/wscan', 4000).catch(() => null);
-      if (!j || j.busy) continue;
-      nets.textContent = '';
-      if (j.err && !(j.nets && j.nets.length)) return fail('No networks: ' + j.err, j);
-      if (!j.nets.length) return fail('No networks heard');
-      j.nets.sort((x, y) => y.r - x.r).forEach(n => nets.append(el('button', { type: 'button', onclick: () => { ssid.value = n.s; pass.focus(); } }, el('span', {}, n.s), el('small', {}, (n.r > -60 ? 'strong' : n.r > -75 ? 'good' : 'weak') + (n.e ? '' : ', open')))));
-      return;
-    }
-    fail('The scan took too long');
-  }
-  const WST = { 0: 'idle', 1: 'network not found', 3: 'connected', 4: 'wrong password or it refused', 5: 'connection lost', 6: 'not connected' };
-  on('w', w => {
-    wst.textContent = w.on ? 'On ' + w.ssid + ' (' + (w.rssi > -60 ? 'strong' : w.rssi > -75 ? 'good' : 'weak') + ' signal, ' + w.ip + ')' : w.saved ? w.ssid + ': ' + (w.why || WST[w.st] || 'connecting') : 'Not set yet. Find your network, or type its name and password below.';
-    apP.textContent = w.ap ? 'The setup network ' + w.ap + ' is open: join it on your phone with the password on the board\'s little screen.' : '';
-    apP.hidden = !w.ap;
-    if (document.activeElement !== ssid && w.ssid && !ssid.value) ssid.value = w.ssid;
-  });
-  P.append(s5);
-  const s6 = sec('From anywhere', 'On WiFi, MATRIX stays connected to error.blue, so this page works from your phone wherever you are.');
-  const lst = el('p', { class: 'hint' }), lbox = el('div'), qr = el('div', { class: 'qr', hidden: '' }), lnk = el('p', { class: 'link' });
-  const copy = b('Copy the link', () => { navigator.clipboard.writeText(S.w.link).then(() => toast('Link copied')); }, 'btn go');
-  lbox.append(qr, lnk, el('div', { class: 'btns', style: 'margin-bottom:12px' }, copy, b('New code', () => { if (confirm('Make a new code? The old link stops working on every phone.')) get('/rset?new=1', 'w'); }, 'btn warn')));
-  const stay = el('button', { class: 'sw', type: 'button', 'aria-label': 'On error.blue', onclick: () => get('/rset?on=' + (S.w && S.w.net ? 0 : 1), 'w') });
-  s6.append(lst, el('div', { class: 'row' }, el('label', {}, 'On error.blue'), stay), lbox);
-  let qrFor = '';
-  on('w', w => {
-    stay.classList.toggle('on', !!w.net);
-    lst.textContent = !w.saved ? 'Set the WiFi first.' : !w.net ? 'Off.' : w.up ? 'Online now.' : w.on ? 'Connecting to error.blue…' : 'Waiting for the WiFi.';
-    const usb = T === Usb && w.home;
-    lbox.hidden = !usb;
-    if (usb) { lnk.textContent = w.link; if (qrFor !== w.link) { qrFor = w.link; makeQr(qr, w.link); } }
-  });
-  P.append(s6);
   const s7 = sec('System');
   const sys = el('div', { class: 'kv' });
   s7.append(sys, el('div', { class: 'btns', style: 'margin-bottom:12px' }, b('Restart the board', () => { send('/dcmd?c=restart', 'd', true); toast('Restarting'); }), b('Device settings back to normal', () => { if (confirm('Device settings back to normal? (The music, notification, fire and alarm settings stay.)')) send('/dcmd?c=defaults', 'd', true); }, 'btn quiet')));
   on('s', s => { const up = s.up; sys.innerHTML = '<span>Firmware</span><span>MATRIX ' + esc(s.fw) + '</span><span>Running</span><span>' + (up / 3600 | 0) + ' h ' + (up / 60 % 60 | 0) + ' min</span><span>Memory free</span><span>' + Math.round(s.heap / 1024) + ' KB (lowest ' + Math.round(s.minheap / 1024) + ' KB)</span><span>Picture</span><span>' + s.fps + ' frames a second, ' + s.draw + ' ms each</span><span>Clock</span><span>' + esc(s.time || 'not known yet') + '</span>'; });
   P.append(s7);
-  ui.wifiPane = () => { const usb = T === Usb; usbOnly.hidden = !usb; remoteNote.hidden = usb; };
 })();
-function makeQr(box, text) {
-  const go = () => { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); box.hidden = false; } catch (e) { box.hidden = true; } };
-  if (window.qrcode) return go();
-  const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
-  s.onload = go; s.onerror = () => { box.hidden = true; };
-  document.head.append(s);
-}
-
 // ================================================================ tabs, polling, connecting
 let tab = localStorage.getItem('mx.tab') || 'music';
-const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ws', 'w']] };
+const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd']] };
 function showTab(t) {
   tab = TABS[t] ? t : 'music';
   localStorage.setItem('mx.tab', tab);
@@ -782,9 +663,8 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab
 async function poll() {
   let n = 0;
   for (;;) {
-    await sleep(T && T.kind === 'usb' ? 1200 : 2000);
+    await sleep(1200);
     if (!T || document.hidden) continue;
-    if (T === Net && !Net.online) continue;
     get('/s', 's');
     if (++n % 2 === 0) TABS[tab].forEach(([p, k]) => get(p, k));
   }
@@ -794,24 +674,19 @@ Object.assign(ui, {
     const p = $('pill'), t = $('pillTxt');
     p.classList.remove('on', 'warn');
     if (T === Usb) { p.classList.add('on'); t.textContent = 'USB' + (S.d ? ', ' + S.d.bt : ''); }
-    else if (T === Net) {
-      if (Net.why) { p.classList.add('warn'); t.textContent = Net.why; }
-      else if (!Net.up) { p.classList.add('warn'); t.textContent = 'Reaching error.blue…'; }
-      else if (!Net.online) { p.classList.add('warn'); t.textContent = 'The board is offline'; }
-      else { p.classList.add('on'); t.textContent = 'Online, ' + Net.id; }
-    }
+
   },
 });
 function showApp() {
   $('connect').hidden = true; $('app').hidden = false;
-  fit(); ui.link(); ui.wifiPane();
+  fit(); ui.link();
   get('/s', 's'); get('/ds', 'd'); showTab(tab);
 }
 function showConnect(msg) {
   $('app').hidden = true; $('connect').hidden = false;
   $('cUsb').hidden = !('serial' in navigator);
-  $('cNet').hidden = embed && 'serial' in navigator;
-  if (msg) ($('cUsb').hidden ? $('netMsg') : $('usbMsg')).textContent = msg;
+  $('cNone').hidden = 'serial' in navigator;
+  if (msg) $('usbMsg').textContent = msg;
 }
 $('usbBtn').onclick = async () => {
   try { if (window.parent !== window && window.parent.c3Release) window.parent.c3Release(); } catch (e) {}
@@ -821,7 +696,6 @@ $('usbBtn').onclick = async () => {
   try {
     await Usb.open(p);
     T = Usb;
-    if (Net.want) Net.close();
     const z = -new Date().getTimezoneOffset();     // the clock until the iPhone tells the board its own time zone
     req('/dset?tzo=' + z).catch(() => {});
     showApp();
@@ -831,27 +705,14 @@ $('usbBtn').onclick = async () => {
   }
 };
 if ('serial' in navigator) navigator.serial.addEventListener('disconnect', e => { if (T === Usb && e.target === Usb.port) { Usb.close(); T = null; showConnect('The board was unplugged.'); } });
-function netGo(id, code) {
-  id = String(id || '').trim().toUpperCase(); code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^HF-[A-F0-9]{4,12}$/.test(id) || code.length < 6) { $('netMsg').textContent = 'The board looks like HF-3D1A2B3C and the code has 8 letters and digits.'; return; }
-  localStorage.setItem('mx.link', id + ':' + code);
-  T = Net; Net.start(id, code); showApp();
-}
-$('netBtn').onclick = () => netGo($('netId').value, $('netCode').value);
 $('pill').onclick = () => {
   if (!T) return;
-  if (!confirm(T === Usb ? 'Let go of the board?' : 'Leave this board? (The link is forgotten on this device.)')) return;
-  if (T === Usb) Usb.close(); else { Net.close(); localStorage.removeItem('mx.link'); history.replaceState(null, '', location.pathname + location.search); }
+  if (!confirm('Let go of the board?')) return;
+  Usb.close();
   T = null; showConnect('');
 };
 if (window.frameElement) new ResizeObserver(() => { try { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; } catch (e) {} }).observe(document.body);
-// start: a link in the address (#HF-3D...:CODE), one used before, or the connect screen
-(function start() {
-  const h = decodeURIComponent(location.hash.slice(1));
-  const m = /^(HF-[A-Fa-f0-9]{4,12}):([A-Za-z0-9]{6,12})$/.exec(h) || (!embed && /^(HF-[A-F0-9]{4,12}):([A-Z0-9]{6,12})$/.exec(localStorage.getItem('mx.link') || ''));
-  if (m && !embed) { netGo(m[1], m[2]); return; }
-  showConnect('');
-})();
+showConnect('');
 framePump(); poll();
 </script>
 </body></html>

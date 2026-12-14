@@ -2287,7 +2287,7 @@ void musicSetup() {
   s2Init();
 #if HAVE_BLE
   mus.link = 1;                                       // MATRIX: ble.cpp brings the iPhone (musOnConnect)
-  // the tempo look-up (WiFi) runs on net.h's relay task (amsStep): one task stack less
+  // MATRIX has no WiFi: no tempo look-up (the tempo is tapped, or the DEFAULT TEMPO)
 #else
   mus.link = 0;
 #endif
