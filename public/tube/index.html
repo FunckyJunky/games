@@ -106,7 +106,53 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 .qbar .xb{font-size:21px;padding:0 10px;white-space:nowrap;background:var(--deep)}
 .qbar .xb:hover{background:var(--fg);color:var(--bg);text-shadow:none}
 [data-mode=exp] #exp{display:block}
-/* HOME: continue, faves, watched, recommended */
+/* HOME: tabs along the bottom (HOME feed, LIKED, FAVES, SUBS, HISTORY) */
+#find .wrap{bottom:calc(60px + var(--sb))}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:calc(60px + var(--sb));padding:0 max(4px,var(--sl)) var(--sb) max(4px,var(--sr));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--panel);border-top:3px double var(--fg);box-shadow:0 -8px 20px rgba(0,0,0,.65)}
+.tabs button{display:grid;place-items:center;align-content:center;gap:1px;color:var(--fg);font-size:14px;letter-spacing:.06em;text-transform:uppercase;transition:transform .06s}
+.tabs button b{font-weight:400;font-size:26px;line-height:1}
+.tabs button[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none;box-shadow:inset 0 -4px 0 var(--dim)}
+.tabs button:active{transform:translateY(3px)}
+.tabs .n{position:absolute;margin:-22px 0 0 30px;font-size:13px;opacity:.8}
+.hero{width:100%;display:grid;gap:12px;justify-items:center}
+.hero[hidden]{display:none}
+.hero .wire{width:min(72%,320px)}
+.hero .big{font-size:clamp(52px,13vw,100px)}
+.thead{width:100%;display:flex;justify-content:space-between;align-items:end;gap:10px;text-align:left;margin:4px 0 2px}
+.thead h2{margin:0;font-weight:400;font-size:clamp(30px,8vw,44px);line-height:.9;transform:perspective(300px) rotateX(16deg);transform-origin:0 100%;
+  text-shadow:1px 1px 0 var(--dim),2px 2px 0 var(--dim),3px 3px 0 var(--deep),4px 4px 0 #000,0 0 14px var(--glow)}
+.thead small{font-size:17px;opacity:.7}
+.vlist{width:100%;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));text-align:left;perspective:1000px}
+.vcard{display:block;width:100%;text-align:left;color:var(--fg);border:2px solid var(--dim);background:var(--panel);box-shadow:6px 6px 0 var(--deep);transition:transform .12s,border-color .12s;animation:rowIn .35s backwards;cursor:pointer}
+.vcard:hover,.vcard:focus-visible{border-color:var(--fg);transform:translateZ(14px) rotateX(-2deg)}
+.vcard:active{transform:translateZ(-8px)}
+.vcard .im{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#000;border-bottom:1px solid var(--dim)}
+.vcard img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard .m{position:absolute;left:0;top:0;background:var(--fg);color:var(--bg);text-shadow:none;padding:0 6px;font-size:17px}
+.vcard .d{position:absolute;right:4px;bottom:4px;background:#000;padding:0 5px;font-size:17px}
+.vcard .w{position:absolute;left:0;bottom:0;height:4px;background:var(--fg);box-shadow:0 0 6px var(--glow)}
+.vcard .mt{display:block;padding:8px 10px 10px}
+.vcard .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:21px;line-height:1.04}
+.vcard .cl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:17px}
+.vcard .cl>span{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcard .why{display:block;font-size:15px;opacity:.6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.vgrid .vcard .t{font-size:17px}.vgrid .vcard .cl{font-size:15px}.vgrid .vcard .mt{padding:6px 7px 8px}
+.subb{flex:none;border:1px solid var(--fg);padding:0 7px;font-size:15px;line-height:1.35;color:var(--fg);background:transparent;text-transform:uppercase;letter-spacing:.04em}
+.subb.on{background:var(--fg);color:var(--bg);text-shadow:none}
+.xbtn{flex:none;border:1px solid var(--fg);width:30px;height:24px;font-size:16px;line-height:1;color:var(--fg)}
+.more{width:100%;padding:16px;text-align:center;opacity:.8;font-size:19px}
+.subchips{width:100%;display:flex;gap:8px;flex-wrap:wrap}
+.subchips .chip{display:inline-flex;align-items:center;gap:8px}
+.subchips .chip[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
+.subchips .chip i{font-style:normal;opacity:.7;padding-left:6px;border-left:1px solid currentColor}
+#subF{transform:none;margin-top:4px}
+#subF input{height:48px;font-size:22px}
+.empty2{width:100%;padding:18px 14px;border:2px dashed var(--dim);text-align:left;font-size:19px;line-height:1.3;opacity:.85}
+.hrow .sc2{font-size:16px;opacity:.75}
+.hrow .neg{color:var(--bad)}
+/* old rails (kept for the CONTINUE card) */
 .home{width:100%;display:grid;gap:22px;text-align:left;margin-top:6px}
 .cont{display:block;width:100%;padding:0 0 12px;text-align:left;color:var(--fg)}
 .cont>.ttl{margin:0}
@@ -201,6 +247,10 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 [data-mode=feed] #pw.on{opacity:1}
 #touch{position:absolute;z-index:20;touch-action:none}
 #touch.pass{pointer-events:none}
+#iByl{display:flex;align-items:center;gap:10px;min-width:0}
+#iByl .by{min-width:0}
+#iSub{pointer-events:auto;font-size:16px;padding:1px 9px}
+.noTitle #iSub{display:none}
 #info{position:absolute;z-index:22;pointer-events:none;padding:40px 14px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82) 42%);transition:opacity .15s}
 #info .t2{margin:2px 0}
 .prog{pointer-events:auto;display:flex;align-items:center;gap:10px;margin:0 0 -8px;padding:12px 0;font-size:17px;cursor:pointer;touch-action:none}
@@ -366,6 +416,11 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 .deco .brand{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;color:#7d8a80;text-shadow:0 1px 0 #000}
 .deco .led{width:8px;height:8px;border-radius:50%;background:var(--fg);box-shadow:0 0 8px 2px rgb(var(--rgb) / .8)}
 .deco .led.off{background:#ff5b4b;box-shadow:0 0 8px 2px rgba(255,91,75,.7)}
+/* CLEAN: plain, and the video in its own colours, nothing on top */
+.tvClean #pw iframe,.tvClean .face .th{filter:none!important}
+/* auto-hide: after a few seconds of playing without a touch the controls fade; a touch brings them back */
+#feed>.bar,#keys,#tvScrub,.osd>div{transition:opacity .5s}
+body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idle .osd .tl,body.idle .osd .tr,body.idle .osd .bl,body.idle .osd .br{opacity:0!important;pointer-events:none!important}
 /* PLAIN: the video fills the whole screen, no tube, no bezel */
 .tvPlain .tube{border-radius:0;box-shadow:none}
 .tvPlain .deco{display:none!important}
@@ -406,7 +461,8 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
 <!-- ============ 2. ONLY A SEARCH BAR ============ -->
 <section id="find" class="scr">
   <div class="bar"><span>ERROR-TUBE · HOME</span><button class="who meBtn" type="button"></button></div>
-  <div class="wrap"><div class="col">
+  <div class="wrap" id="homeWrap"><div class="col">
+    <div class="hero" id="hero">
     <canvas class="wire" aria-hidden="true"></canvas>
     <h1 class="big"><small>ERROR-</small>TUBE</h1>
     <form id="qF" class="qbar" role="search">
@@ -417,8 +473,16 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
     </form>
     <div id="qMsg" class="msg" role="status"></div>
     <div id="res" class="res"></div>
+    </div>
     <div id="home" class="home"></div>
   </div></div>
+  <nav class="tabs" id="tabs" aria-label="Home tabs">
+    <button type="button" data-tab="home" aria-pressed="true"><b>⌂</b>Home</button>
+    <button type="button" data-tab="liked" aria-pressed="false"><b>♥</b>Liked</button>
+    <button type="button" data-tab="faves" aria-pressed="false"><b>★</b>Faves</button>
+    <button type="button" data-tab="subs" aria-pressed="false"><b>◉</b>Subs</button>
+    <button type="button" data-tab="hist" aria-pressed="false"><b>◷</b>History</button>
+  </nav>
 </section>
 
 <!-- ============ EXPLORE: a 3D tree of topics ============ -->
@@ -471,11 +535,12 @@ body:not(.green).fxH .mask,body:not(.green).fxL .mask{display:block;mix-blend-mo
   <div id="info">
     <div class="why" id="iWhy"></div>
     <div class="t2" id="iTitle"></div>
-    <div class="by" id="iBy"></div>
+    <div id="iByl"><span class="by" id="iBy"></span><button type="button" class="subb" id="iSub">+ Sub</button></div>
     <div class="prog" id="prog" role="slider" aria-label="Video position" tabindex="0"><span id="pT">0:00</span><span class="pb"><span class="pf" id="pF"></span><i class="ph"></i><b class="tip"></b></span><span id="pD">0:00</span></div>
   </div>
   <div id="keys">
     <button class="fk" id="kLike" type="button" aria-pressed="false"><b>♥</b>like</button>
+    <button class="fk" id="kFav" type="button" aria-pressed="false"><b>★</b>save</button>
     <button class="fk" id="kNope" type="button"><b>✕</b>nope</button>
     <button class="fk" id="k16" type="button"><b>▦</b>next 16</button>
     <button class="fk" id="kSnd" type="button"><b id="sndIcon">♪</b><span id="sndTxt">sound</span></button>
@@ -516,12 +581,12 @@ const DAY=()=>Math.floor(Date.now()/864e5);
 // ---------------------------------------------------------------- state
 let acct=readL(LS.acct,null);                      // {name, pin}
 const S=Object.assign({len:'any',end:'auto',muted:false,hinted:0,tvfx:'heavy',bend:'on',tvHint:0,expHint:0,
-  vf:'tint',theme:'green',scan:'on',fit:'fit',anim:'cube',swL:'exp',swR:'grid',dbl:'like',tap:'pause',keys:'right',hz:'m',
+  vf:'tint',theme:'green',scan:'on',fit:'fit',anim:'cube',swL:'exp',swR:'grid',dbl:'like',tap:'pause',keys:'right',hz:'m',ahide:'on',
   hud:{top:1,title:1,why:1,match:1,time:1,keys:1,hints:1}},readL(LS.set,{}));
 if(S.tint&&!readL(LS.set,{}).vf)S.vf=S.tint==='color'?'color':'tint';delete S.tint;
 // SETUP.EXE: these are kept in your profile (P.set), so every device with your name + PIN looks and works the same.
 // Mute, hints seen and the like stay on the device.
-const SYNC=['vf','theme','scan','len','end','tvfx','bend','fit','anim','swL','swR','dbl','tap','keys','hud','hz'];
+const SYNC=['vf','theme','scan','len','end','tvfx','bend','fit','anim','swL','swR','dbl','tap','keys','hud','hz','ahide'];
 const THEMES={green:{n:'Green',fg:'#39ff7a',dim:'#1b7a3c',deep:'#0b3a1c',bg:'#020a05',panel:'#04140a',rgb:[57,255,122],hue:68,sat:4},
   amber:{n:'Amber',fg:'#ffb43a',dim:'#8a5a12',deep:'#3a2606',bg:'#0b0602',panel:'#160d03',rgb:[255,180,58],hue:0,sat:3},
   white:{n:'White',fg:'#e9f0ff',dim:'#6b7080',deep:'#262a33',bg:'#06070a',panel:'#0e1016',rgb:[233,240,255],hue:null},
@@ -553,7 +618,7 @@ function fromProf(){
   saveSet();applyLook();
   if(typeof mode!=='undefined'&&mode==='feed')layout();
 }
-const newProf=name=>({v:1,name,updated:0,terms:{},chans:{},lenb:[0,0,0,0,0],seen:{},likes:{},nope:{},hist:[],stats:{n:0,secs:0}});
+const newProf=name=>({v:1,name,updated:0,terms:{},chans:{},lenb:[0,0,0,0,0],seen:{},likes:{},faves:{},subs:{},cats:{},catT:{},nope:{},hist:[],stats:{n:0,secs:0}});
 let P=readL(LS.prof,null);
 if(!P||!acct||(P.name||'').toLowerCase()!==acct.name.toLowerCase())P=acct?newProf(acct.name):null;
 const sess=Object.assign({hist:[],pos:0},readL(LS.sess,{}));   // this feed: the videos in order, and where you are
@@ -561,13 +626,14 @@ const bad=new Set(readL(LS.bad,[]));                // videos that refuse to pla
 const saveSet=()=>writeL(LS.set,S);
 const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut),t:Math.floor(sess.t||0)})};
 
-function toast(t,ms){if(tv&&S.tvfx!=='off'){osdMsg(t,ms);return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
+const plainTV=()=>S.tvfx==='off'||S.tvfx==='clean';
+function toast(t,ms){if(tv&&!plainTV()){osdMsg(t,ms);return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
 function dur(v){if(!v)return 0;if(v.d)return v.d;const m=String(v.dur||'').split(':').map(Number);if(!m[0]&&m.length<2)return v.short?40:0;return m.reduce((a,b)=>a*60+(b||0),0)}
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const fmtV=n=>!n?'':n>=1e9?(n/1e9).toFixed(1)+'B views':n>=1e6?(n/1e6).toFixed(1)+'M views':n>=1e3?Math.round(n/1e3)+'K views':n+' views';
 const thumb=(id,q)=>'https://i.ytimg.com/vi/'+id+'/'+(q||'hqdefault')+'.jpg';
 const short=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
-const vmin=v=>({id:v.id,title:v.title,channel:v.channel||'',dur:v.dur||'',short:!!v.short,views:v.views||0});
+const vmin=v=>{const o={id:v.id,title:v.title,channel:v.channel||'',dur:v.dur||'',short:!!v.short,views:v.views||0};if(v.ago){o.ago=v.ago;o.age=v.age}return o};
 
 // ---------------------------------------------------------------- the taste engine
 // Every video is cut into words. Watching a video long (or again, or liking it) makes its words and its
@@ -602,8 +668,46 @@ function learn(v,e,qtoks){
   for(const w of qtoks||[])P.terms[w]=clamp((P.terms[w]||0)+Math.max(0,e)*0.6,-6,12);
   const ch=chKey(v);if(ch)P.chans[ch]=clamp((P.chans[ch]||0)+e*0.9,-6,10);
   const s=dur(v);if(s){const b=lenB(s);P.lenb[b]=+(P.lenb[b]*0.93+e*0.07).toFixed(3)}
+  catLearn(v,e,t,k);
   trimProf();touch();
 }
+// EVERY SUBJECT LEARNS: a video is placed in one of the EXPLORE subjects (by the topic words in its title, and by the
+// words that subject has already learned from you); the subject's liking (P.cats) and its own words (P.catT) learn
+// from everything you do with it. HOME's subject chips, their feeds and EXPLORE use this.
+const CATIDX=new Map();
+function catIdx(){
+  if(CATIDX.size)return CATIDX;
+  const add=(str,cat,w)=>{for(const t of ntoks(str)){const a=CATIDX.get(t)||[];if(!a.some(x=>x[0]===cat))a.push([cat,w]);CATIDX.set(t,a)}};
+  for(const t of TOPICS){add(t[0]+' '+(t[2]||''),t[0],0.5);for(const [sub,leaves] of t[3]){add(sub,t[0],0.8);for(const l of leaves)add(l,t[0],1)}}
+  return CATIDX;
+}
+function catOf(v){
+  if(!v)return '';
+  const ws=ntoks((v.title||'')+' '+(v.channel||'')),sc={},idx=catIdx();
+  for(const w of ws){
+    for(const [c,x] of idx.get(w)||[])sc[c]=(sc[c]||0)+x;
+    if(P&&P.catT)for(const c in P.catT){const y=P.catT[c][stem(w)]||P.catT[c][w];if(y>0.3)sc[c]=(sc[c]||0)+Math.min(0.8,y*0.4)}
+  }
+  let best='',bs=0.75;for(const c in sc)if(sc[c]>bs){bs=sc[c];best=c}
+  return best;
+}
+function catLearn(v,e,t,k){
+  const cat=catOf(v);if(!cat)return;
+  P.cats=P.cats||{};P.catT=P.catT||{};
+  for(const c in P.cats)P.cats[c]*=0.998;
+  P.cats[cat]=clamp((P.cats[cat]||0)+e,-20,60);
+  const T=P.catT[cat]=P.catT[cat]||{};
+  for(const w of t)T[w]=clamp((T[w]||0)+e/k,-4,10);
+  const en=Object.entries(T);if(en.length>60){en.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));P.catT[cat]=Object.fromEntries(en.slice(0,60))}
+}
+// a small push without fading the rest (looking around in EXPLORE)
+function nudge(words,cat,x){
+  if(!P)return;
+  for(const w of words)P.terms[w]=clamp((P.terms[w]||0)+x,-6,12);
+  if(cat){P.cats=P.cats||{};P.cats[cat]=clamp((P.cats[cat]||0)+x,-20,60);const T=(P.catT=P.catT||{})[cat]=(P.catT[cat]||{});for(const w of words)T[w]=clamp((T[w]||0)+x,-4,10)}
+  touch();
+}
+const catPct=c=>{if(!P||!P.cats)return 0;const mx=Math.max(1,...Object.values(P.cats));return P.cats[c]>0?Math.round(100*P.cats[c]/mx):0};
 function trimProf(){
   const top=(o,n)=>{const e=Object.entries(o);if(e.length<=n)return o;e.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return Object.fromEntries(e.slice(0,n))};
   P.terms=top(P.terms,600);P.chans=top(P.chans,200);
@@ -647,6 +751,7 @@ function score(c,now,recent){
   const d=dur(v);if(d)s+=0.6*(P.lenb[lenB(d)]||0);
   s-=Math.min(1.5,(now-c.at)/3.6e6*0.3);
   if(recent.includes(chKey(v))&&chKey(v))s-=0.9;
+  if(P.subs&&P.subs[chKey(v)])s+=1.2+(v.age!=null&&v.age<72?0.6:0);   // channels you subscribed to (fresh uploads more)
   return s+c.noise;
 }
 function computeQueue(){
@@ -668,6 +773,7 @@ function why(c){
   const ch=chKey(c.v),cw=P.chans[ch]||0;
   let best='',bw=0.6;for(const w of c.toks)if((P.terms[w]||0)>bw){bw=P.terms[w];best=w}
   const tag=best?' · #'+best:'';
+  if(P.subs&&P.subs[ch])return '◉ you subscribed to '+ch+(c.v.ago?' · '+c.v.ago:'');
   if(cw>=1.5)return '★ you watch '+ch+tag;
   if(c.par)return '↳ next to: '+short(c.parT,46)+tag;
   if(c.q)return '⌕ you like: '+c.q;
@@ -719,12 +825,36 @@ function refill(force){
     if(Object.keys(P.terms).length&&(force||Date.now()-A.lastQ>4000))queryFetch(interestQuery());
     const liked=Object.keys(P.likes).reverse().map(id=>({id,title:P.likes[id].t})).find(v=>!A.relDone.has(v.id));
     if(liked&&A.busy<2)relFetch(liked);
+    const subs=Object.keys(P.subs||{});
+    if(subs.length&&A.busy<2){const ch=subs[Math.floor(Math.random()*subs.length)];if(!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3)subFetch(ch)}
+    if(!Object.keys(P.terms).length&&A.pool.size<30&&A.busy<2)seedFetch();
   }
+}
+// a new user with nothing to go on yet: a few topics from EXPLORE, so HOME has something to show
+function seedFetch(){
+  if(Date.now()-(seedFetch.at||0)<15000)return;seedFetch.at=Date.now();
+  const cat=TOPICS[Math.floor(Math.random()*TOPICS.length)],sub=cat[3][Math.floor(Math.random()*cat[3].length)],leaf=sub[1][Math.floor(Math.random()*sub[1].length)];
+  queryFetch(leaf+(cat[2]&&!leaf.toLowerCase().includes(cat[2])?' '+cat[2]:''));
+}
+// SUBS: the newest videos of a channel you subscribed to (a search sorted by upload date, kept to that channel)
+const SUBV=readL('feed.subv',{});
+const sameCh=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+async function subFetch(ch){
+  if(subFetch.busy&&subFetch.busy[ch])return;(subFetch.busy=subFetch.busy||{})[ch]=1;A.busy++;
+  try{
+    const j=await getJ('/api/yt/search?n=20&sort=new&q='+encodeURIComponent(ch));
+    const items=(j.items||[]).filter(v=>sameCh(v.channel,ch)&&!v.live).map(vmin);
+    SUBV[ch]={at:Date.now(),items};
+    const keep={};for(const k of Object.keys(P.subs||{}))if(SUBV[k])keep[k]=SUBV[k];writeL('feed.subv',keep);
+    addCands(items,{q:'◉ '+ch});
+  }catch(e){}
+  finally{delete subFetch.busy[ch];A.busy--;refresh();if(mode==='find'&&HT==='subs')renderTab()}
 }
 function refresh(){
   if(A.frozen){if($$('.tile[data-id]').length<16)renderGrid();return}
   computeQueue();
   if(mode==='feed')renderFace('next');
+  if(mode==='find'&&HT==='home')homeGrow();
   refill();
 }
 let poolT=0;
@@ -836,41 +966,154 @@ $('#res').addEventListener('click',e=>{
   const b=e.target.closest('.row');if(!b)return;
   startFeed(lastRes[+b.dataset.i],lastQuery);
 });
-// HOME: the video you were watching, your faves, what you watched, and what the feed has lined up next
-function homeTile(rail,i,v,extra){
-  const d=v.dur||(v.d?fmt(v.d):'');
-  return '<button type="button" class="rtile" data-rail="'+rail+'" data-i="'+i+'" style="animation-delay:'+(i*30)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,'mqdefault')+'">'+
-    (extra&&extra.m?'<span class="m">'+extra.m+'</span>':'')+(d?'<span class="d">'+esc(d)+'</span>':'')+(extra&&extra.w!=null?'<span class="w" style="width:'+extra.w+'%"></span>':'')+
-    '</span><span class="tt">'+esc(v.title)+'</span><span class="c">'+esc(extra&&extra.c||v.channel||'')+'</span></button>';
+// HOME: five tabs along the bottom.
+//   HOME     the video you were in (CONTINUE) and an endless feed of recommended videos (homeList: the same scores as the feed)
+//   LIKED    ♥ videos, FAVES ★ saved videos, SUBS the newest videos of the channels you subscribed to, HISTORY what you watched
+let HT=S.tab||'home',HV={},homeIds=new Set(),homeN=0;
+function vcard(v,o){
+  o=o||{};const d=v.dur||(v.d?fmt(v.d):''),ch=v.channel||'',sub=!!(P.subs&&P.subs[ch]);
+  HV[v.id]=v;
+  return '<div class="vcard" role="button" tabindex="0" data-id="'+esc(v.id)+'" style="animation-delay:'+((o.i||0)%8*35)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,o.small?'mqdefault':'hqdefault')+'">'+
+    (o.m?'<span class="m">'+o.m+'</span>':'')+(d?'<span class="d">'+esc(d)+'</span>':v.short?'<span class="d">SHORT</span>':'')+(o.w!=null?'<span class="w" style="width:'+o.w+'%"></span>':'')+'</span>'+
+    '<span class="mt"><span class="t">'+esc(v.title)+'</span><span class="cl"><span>'+esc(ch)+(o.sub2?' · '+esc(o.sub2):v.views&&!o.small?' · '+fmtV(v.views):'')+(v.ago&&!o.sub2?' · '+esc(v.ago):'')+'</span>'+
+    (o.x?'<button type="button" class="xbtn" data-x="'+o.x+'" aria-label="Remove">'+(o.x==='like'?'♥':o.x==='fave'?'★':'✕')+'</button>':ch?'<button type="button" class="subb'+(sub?' on':'')+'" data-sub="'+esc(ch)+'">'+(sub?'✓ Sub':'+ Sub')+'</button>':'')+'</span>'+
+    (o.why?'<span class="why">'+esc(o.why)+'</span>':'')+'</span></div>';
 }
-let HOME={fav:[],seen:[],rec:[]};
-function renderHome(){
+function homeList(){
+  if(!P)return [];
+  const now=Date.now(),list=[];
+  for(const c of A.pool.values()){if(!okC(c.v))continue;if(homeCat&&catOf(c.v)!==homeCat)continue;c.s=score(c,now,[])+(homeCat?0:0.15*Math.min(4,((P.cats||{})[catOf(c.v)]||0)/5));list.push(c)}
+  list.sort((a,b)=>b.s-a.s);
+  const out=[],later=[],per={};
+  for(const c of list){const ch=chKey(c.v);if(ch&&((per[ch]||0)>=3||(out.length&&chKey(out[out.length-1].v)===ch))){later.push(c);continue}out.push(c);per[ch]=(per[ch]||0)+1}
+  return out.concat(later);
+}
+function setTab(t){
+  HT=t;S.tab=t;saveSet();
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+  $('#hero').hidden=t!=='home';
+  $('#homeWrap').scrollTop=0;
+  renderTab();
+}
+function renderHome(){setTab(HT)}
+function renderTab(){
   const el=$('#home');if(!P){el.innerHTML='';return}
-  const v=sess.hist.length?curV():null,h=[];
-  if(!standalone())h.push('<div class="win"><button type="button" class="inst" id="instHome"><span>⇩ Put ERROR-TUBE on your home screen</span><span>'+(installEv?'INSTALL':'HOW?')+'</span></button></div>');
-  if(v){
-    const pct=curD&&v.id===(W&&W.v.id)?clamp(curT/curD,0,1)*100:0;
-    h.push('<button type="button" class="cont win" id="contBtn"><span class="ttl"><span>▶ CONTINUE</span><span>'+(sess.t?'at '+fmt(sess.t):'video '+String(sess.pos+1).padStart(3,'0'))+'</span></span>'+
-      '<span class="cb"><span class="im"><img alt="" src="'+thumb(v.id,'mqdefault')+'"></span><span><span class="t">'+esc(v.title)+'</span><span class="c">'+esc(v.channel||'')+'</span>'+
-      (pct?'<span class="pl"><i style="width:'+pct.toFixed(1)+'%"></i></span>':'')+'</span></span></button>');
+  const n=k=>Object.keys(P[k]||{}).length;
+  const tb=$$('#tabs button');
+  const h=[];
+  if(HT==='home'){
+    const v=sess.hist.length?curV():null;
+    if(!standalone())h.push('<div class="win"><button type="button" class="inst" id="instHome"><span>⇩ Put ERROR-TUBE on your home screen</span><span>'+(installEv?'INSTALL':'HOW?')+'</span></button></div>');
+    if(v){
+      const pct=curD&&v.id===(W&&W.v.id)?clamp(curT/curD,0,1)*100:0;
+      h.push('<button type="button" class="cont win" id="contBtn"><span class="ttl"><span>▶ CONTINUE</span><span>'+(sess.t?'at '+fmt(sess.t):'video '+String(sess.pos+1).padStart(3,'0'))+'</span></span>'+
+        '<span class="cb"><span class="im"><img alt="" src="'+thumb(v.id,'mqdefault')+'"></span><span><span class="t">'+esc(v.title)+'</span><span class="c">'+esc(v.channel||'')+'</span>'+
+        (pct?'<span class="pl"><i style="width:'+pct.toFixed(1)+'%"></i></span>':'')+'</span></span></button>');
+    }
+    const cats=TOPICS.map(t=>t[0]).sort((a,b)=>((P.cats||{})[b]||0)-((P.cats||{})[a]||0));
+    h.push('<div class="thead"><h2>FOR YOU</h2><small>recommended for '+esc(acct.name)+'</small></div>'+
+      '<div class="chips" id="catChips" style="width:100%"><button type="button" class="chip'+(homeCat?'':' mine')+'" data-cat="" aria-pressed="'+!homeCat+'">ALL</button>'+
+      cats.map(c=>{const t=TOPICS.find(x=>x[0]===c),pc=catPct(c);return '<button type="button" class="chip'+(homeCat===c?' mine':'')+'" data-cat="'+esc(c)+'" aria-pressed="'+(homeCat===c)+'">'+t[1]+' '+esc(c.toUpperCase())+(pc?' <small>'+pc+'%</small>':'')+'</button>'}).join('')+'</div>'+
+      '<div class="vlist" id="hList"></div><div class="more" id="hMore">LOADING MORE<span class="cur">_</span></div>');
+    el.innerHTML=h.join('');homeIds=new Set();homeN=0;homeGrow(12);watchMore();
+    if(A.pool.size<30)refill(true);
+    return;
   }
-  HOME.fav=Object.entries(P.likes).reverse().slice(0,40).map(([id,x])=>({id,title:x.t,channel:x.c}));
-  const ids=new Set();HOME.seen=P.hist.filter(x=>!ids.has(x.id)&&ids.add(x.id)).slice(0,40).map(x=>({id:x.id,title:x.t,channel:x.c,d:x.d,w:x.w,e:x.e}));
-  computeQueue();HOME.rec=A.Q.slice(0,24);
-  const rail=(key,title,list,empty,tile)=>'<section class="rail win"><div class="ttl"><span>'+title+'</span><span>'+(list.length||'')+'</span></div>'+
-    (list.length?'<div class="rrow">'+list.map(tile).join('')+'</div>':'<div class="rempty">'+empty+'</div>')+'</section>';
-  h.push(rail('fav','♥ FAVES',HOME.fav,'Videos you like land here. Double tap a video or press ♥.',(x,i)=>homeTile('fav',i,x)));
-  h.push(rail('seen','◷ WATCHED',HOME.seen,'Nothing watched yet.',(x,i)=>homeTile('seen',i,x,{w:x.d?clamp(x.w/x.d,0,1)*100:null,c:(x.e>0?'+':'')+(x.e!=null?x.e.toFixed(1):'')+(x.w?' · watched '+fmt(x.w):'')})));
-  h.push(rail('rec','★ RECOMMENDED',HOME.rec,'Search something or open ◈ EXP, and the feed lines up videos for you here.',(c,i)=>homeTile('rec',i,c.v,{m:match(c)+'%',c:why(c)})));
+  if(HT==='liked'||HT==='faves'){
+    const key=HT==='liked'?'likes':'faves',list=Object.entries(P[key]||{}).reverse().map(([id,x])=>({id,title:x.t,channel:x.c,d:x.d}));
+    h.push('<div class="thead"><h2>'+(HT==='liked'?'♥ LIKED':'★ FAVES')+'</h2><small>'+list.length+' video'+(list.length===1?'':'s')+'</small></div>');
+    h.push(list.length?'<div class="vlist vgrid">'+list.map((v,i)=>vcard(v,{i,small:1,x:HT==='liked'?'like':'fave'})).join('')+'</div>'
+      :'<div class="empty2">'+(HT==='liked'?'Nothing liked yet. In the feed, double tap a video or press ♥: it lands here and the feed learns from it.':'Nothing saved yet. In the feed, press ★ SAVE to keep a video here.')+'</div>');
+  }else if(HT==='subs'){
+    const subs=Object.keys(P.subs||{}).sort((a,b)=>P.subs[b].at-P.subs[a].at);
+    h.push('<div class="thead"><h2>◉ SUBS</h2><small>'+subs.length+' channel'+(subs.length===1?'':'s')+'</small></div>');
+    h.push('<form id="subF" class="qbar"><span class="pr">◉</span><input id="subQ" autocomplete="off" placeholder="subscribe to a channel_" aria-label="Channel name"><button class="key" type="submit" style="font-size:20px">+ SUB</button></form>');
+    if(subs.length){
+      h.push('<div class="subchips">'+subs.map(ch=>'<span class="chip" aria-pressed="'+(subFilter===ch)+'" data-ch="'+esc(ch)+'">◉ '+esc(ch)+'<i data-unsub="'+esc(ch)+'" role="button" aria-label="Unsubscribe">✕</i></span>').join('')+'</div>');
+      let items=[];for(const ch of subs)if((!subFilter||subFilter===ch)&&SUBV[ch])items=items.concat(SUBV[ch].items.map(v=>Object.assign({},v,{channel:v.channel||ch})));
+      items=items.filter(v=>!bad.has(v.id)).sort((a,b)=>(a.age==null?1e9:a.age)-(b.age==null?1e9:b.age));
+      const loading=subs.some(ch=>!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3);
+      if(loading)subs.forEach(ch=>{if(!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3)subFetch(ch)});
+      h.push(items.length?'<div class="vlist">'+items.slice(0,60).map((v,i)=>vcard(v,{i,w:P.seen[v.id]?100:null})).join('')+'</div>':'<div class="empty2">'+(loading?'TUNING IN TO YOUR CHANNELS<span class="cur">_</span>':'No new videos found for these channels.')+'</div>');
+    }else h.push('<div class="empty2">No channels yet. Tap <b>+ SUB</b> next to a channel name in the feed or on HOME, or type a channel above. Their newest videos show up here, and the feed shows you more of them.</div>');
+  }else{
+    const ids=new Set(),list=P.hist.filter(x=>!ids.has(x.id)&&ids.add(x.id));
+    h.push('<div class="thead"><h2>◷ HISTORY</h2><small>'+list.length+' watched'+(list.length?' · <button type="button" class="subb" id="histClr">clear</button>':'')+'</small></div>');
+    h.push(list.length?'<div class="vlist vgrid">'+list.map((x,i)=>vcard({id:x.id,title:x.t,channel:x.c,d:x.d},{i,small:1,w:x.d?clamp(x.w/x.d,0,1)*100:null,sub2:(x.e>0?'+':'')+x.e.toFixed(1)+(x.w?' · '+fmt(x.w):'')})).join('')+'</div>'
+      :'<div class="empty2">Nothing watched yet.</div>');
+  }
   el.innerHTML=h.join('');
+  tb.forEach(b=>{const k={liked:'likes',faves:'faves',subs:'subs'}[b.dataset.tab];let s0=b.querySelector('.n');if(k){if(!s0){s0=document.createElement('span');s0.className='n';b.appendChild(s0)}s0.textContent=n(k)||''}});
+}
+let subFilter='',homeCat='';
+// more videos for one subject: from the words it learned from you, or from its EXPLORE topics
+function catFetch(cat){
+  catFetch.at=catFetch.at||{};if(Date.now()-(catFetch.at[cat]||0)<12000)return;catFetch.at[cat]=Date.now();
+  const t=TOPICS.find(x=>x[0]===cat);if(!t)return;
+  const T=(P.catT||{})[cat]||{},top=Object.entries(T).filter(x=>x[1]>0.4).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  let q;
+  if(top.length&&Math.random()<0.65){const a=pickW(top);q=a[0]+(t[2]&&a[0]!==t[2]?' '+t[2]:'')}
+  else{const sub=t[3][Math.floor(Math.random()*t[3].length)],leaf=sub[1][Math.floor(Math.random()*sub[1].length)];q=leaf+(t[2]&&!leaf.toLowerCase().includes(t[2])?' '+t[2]:'')}
+  queryFetch(q);
+}
+// the HOME feed grows as you scroll down; new recommendations are fetched when it runs out
+function homeGrow(k){
+  const box=$('#hList');if(!box)return;
+  const want=k||10,add=[];
+  for(const c of homeList()){if(add.length>=want)break;if(!homeIds.has(c.v.id))add.push(c)}
+  if(!add.length){if(homeCat)catFetch(homeCat);refill(true);$('#hMore').innerHTML=A.pool.size?'FINDING MORE FOR YOU<span class="cur">_</span>':'Search something or open ◈ EXP to start your feed.';return}
+  const html=add.map(c=>{homeIds.add(c.v.id);return vcard(c.v,{i:homeN++,m:S.hud.match?match(c)+'%':'',why:S.hud.why?why(c):''})}).join('');
+  box.insertAdjacentHTML('beforeend',html);
+  $('#hMore').innerHTML='LOADING MORE<span class="cur">_</span>';
+}
+let moreObs=null;
+function watchMore(){
+  if(!('IntersectionObserver' in window))return;
+  if(moreObs)moreObs.disconnect();
+  moreObs=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&HT==='home'&&mode==='find')homeGrow(10)},{root:$('#homeWrap'),rootMargin:'0px 0px 600px 0px'});
+  const m=$('#hMore');if(m)moreObs.observe(m);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
+function subscribe(ch,on){
+  if(!ch||!P)return;
+  P.subs=P.subs||{};
+  if(on==null)on=!P.subs[ch];
+  if(on){P.subs[ch]={at:Date.now()};P.chans[ch]=clamp((P.chans[ch]||0)+2,-6,10);toast('◉ SUBSCRIBED TO '+ch.toUpperCase());subFetch(ch)}
+  else{delete P.subs[ch];P.chans[ch]=clamp((P.chans[ch]||0)-2,-6,10);if(subFilter===ch)subFilter='';toast('UNSUBSCRIBED FROM '+ch.toUpperCase())}
+  touch();
+  $$('.subb[data-sub]').forEach(b=>{if(b.dataset.sub===ch){b.classList.toggle('on',on);b.textContent=on?'✓ Sub':'+ Sub'}});
+  renderInfo();
+  if(mode==='find'&&HT==='subs')renderTab();
+  const s0=$('#tabs [data-tab=subs] .n');if(s0)s0.textContent=Object.keys(P.subs).length||'';
 }
 $('#home').addEventListener('click',e=>{
   if(e.target.closest('#contBtn')){go('feed');playCur(true);return}
   if(e.target.closest('#instHome')){if(installEv)doInstall();else{$('#me').classList.add('on');renderMe();setTimeout(()=>{const w=$('#instBox');if(w)w.scrollIntoView({behavior:'smooth'})},60)}return}
-  const t=e.target.closest('.rtile');if(!t)return;
-  const it=HOME[t.dataset.rail][+t.dataset.i];if(!it)return;
-  const v=t.dataset.rail==='rec'?it.v:{id:it.id,title:it.title,channel:it.channel||''};
-  lastQuery='';startFeed(v,'');
+  const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();subscribe(sb.dataset.sub);return}
+  const un=e.target.closest('[data-unsub]');if(un){e.stopPropagation();subscribe(un.dataset.unsub,false);return}
+  const chip=e.target.closest('.subchips .chip');if(chip){subFilter=subFilter===chip.dataset.ch?'':chip.dataset.ch;renderTab();return}
+  const cc=e.target.closest('#catChips .chip');
+  if(cc){homeCat=cc.dataset.cat;$$('#catChips .chip').forEach(b=>{const on=b===cc;b.classList.toggle('mine',on);b.setAttribute('aria-pressed',String(on))});
+    $('#hList').innerHTML='';homeIds=new Set();homeN=0;homeGrow(12);if(homeCat&&$$('#hList .vcard').length<8)catFetch(homeCat);if(homeCat)nudge([],homeCat,0.05);return}
+  if(e.target.closest('#histClr')){const b=e.target.closest('#histClr');if(b.dataset.sure){P.hist=[];touch();renderTab()}else{b.dataset.sure=1;b.textContent='sure?'}return}
+  const x=e.target.closest('[data-x]');
+  if(x){e.stopPropagation();const id=x.closest('.vcard').dataset.id,v=HV[id];if(x.dataset.x==='like'){delete P.likes[id];if(v)learn(v,-1.5);toast('♡ UNLIKED')}else{delete P.faves[id];if(v)learn(v,-0.5);toast('☆ REMOVED')}touch();renderTab();return}
+  const c=e.target.closest('.vcard');if(!c)return;
+  const v=HV[c.dataset.id];if(!v)return;
+  lastQuery='';startFeed(vmin(v),'');
+});
+$('#home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('vcard'))e.target.click()});
+$('#home').addEventListener('submit',async e=>{
+  if(e.target.id!=='subF')return;e.preventDefault();
+  const q=$('#subQ').value.trim();if(q.length<2)return;
+  $('#subQ').value='';$('#subQ').placeholder='looking for '+q+'…';
+  let name=q;
+  try{
+    const j=await getJ('/api/yt/search?n=20&q='+encodeURIComponent(q));
+    const chans=(j.items||[]).map(v=>v.channel).filter(Boolean);
+    name=chans.find(c=>sameCh(c,q))||chans.find(c=>c.toLowerCase().includes(q.toLowerCase()))||chans.find(c=>q.toLowerCase().includes(c.toLowerCase()))||q;
+  }catch(err){}
+  subscribe(name,true);
 });
 $('#toFind').addEventListener('click',()=>go('find'));
 
@@ -880,6 +1123,7 @@ function startFeed(v,q){
   if(!v)return;
   leave();
   sess.hist=[vmin(v)];sess.pos=0;sess.t=0;saveSess();
+  $('#res').innerHTML='';$('#qMsg').textContent='';
   learn(v,1.0,tokens(q));P.seen[v.id]=DAY();
   A.parE.set(v.id,0.8);
   go('feed');playCur(true,'search');
@@ -914,6 +1158,9 @@ function renderInfo(){
   $('#iTitle').textContent=v?v.title:'';
   $('#iBy').textContent=v?(v.channel||'')+(v.views?' · '+fmtV(v.views):''):'';
   $('#kLike').setAttribute('aria-pressed',String(!!(v&&P&&P.likes[v.id])));
+  $('#kFav').setAttribute('aria-pressed',String(!!(v&&P&&P.faves&&P.faves[v.id])));
+  const ch=v&&v.channel,sub=!!(ch&&P&&P.subs&&P.subs[ch]),sb=$('#iSub');
+  sb.hidden=!ch;sb.classList.toggle('on',sub);sb.textContent=sub?'✓ Sub':'+ Sub';
 }
 
 // layout: R = the window of the current video, V = its picture part (under the title strip)
@@ -923,7 +1170,7 @@ function layout(){
   const st=ev('--st'),sb=ev('--sb'),sl=ev('--sl'),sr=ev('--sr'),top=(S.hud.top?32:0)+st;
   const port=w/h<0.85,cv=curV(),wasTV=tv;
   tv=mode==='feed'&&((coarse.matches&&w>h)||deskTV);tvClass();
-  if(tv&&S.tvfx==='off')R={x:0,y:0,w,h};
+  if(tv&&plainTV())R={x:0,y:0,w,h};
   else if(tv){const b=Math.round(Math.max(8,Math.min(w,h)*(coarse.matches?0.03:0.045)));R={x:sl+b,y:st+b,w:w-sl-sr-2*b,h:h-st-sb-2*b}}
   else if(port)R={x:0,y:top,w,h:h-top};
   else{
@@ -990,6 +1237,7 @@ function loadId(id,at){
 function pauseV(){if(ytReady)try{YTP.pauseVideo()}catch(e){}}
 function onState(s){
   ytState=s;
+  if(s!==1)document.body.classList.remove('idle');else if(!document.body.classList.contains('idle'))wake();
   if(s===1){
     $('#pw').classList.add('on');loadAt=0;$('#touch').classList.remove('pass');
     if(banner.kind==='tap')setBanner(S.needSound?'sound':'');
@@ -1109,6 +1357,7 @@ $$('.prog').forEach(scrubber);
 
 function playCur(resume,from){
   const v=curV();if(!v)return;
+  wake();
   renderInfo();if(tv)osdChannel();
   if(resume&&W&&W.v.id===v.id&&ytReady&&wantId===v.id){$('#pw').classList.add('on');userPaused=false;try{YTP.playVideo()}catch(e){}return}
   W={v,watched:0,dur:0,loops:0,from:from||'',lastT:null};
@@ -1179,13 +1428,23 @@ function bounce(dir){
   setTimeout(()=>{$('#pw').classList.toggle('on',ytState===1);$('#info').style.opacity=1;$('#feed').classList.remove('turning')},420);
 }
 
+// auto-hide: the controls fade after 4 s of playing (3 s sideways) with no touch
+let idleT=0;
+function wake(){
+  document.body.classList.remove('idle');clearTimeout(idleT);
+  if(S.ahide==='off')return;
+  idleT=setTimeout(()=>{if(mode==='feed'&&ytState===1&&!scrubbing&&!g&&!$('#grid').classList.contains('on'))document.body.classList.add('idle');else if(mode==='feed')wake()},tv?3000:4000);
+}
+document.addEventListener('keydown',()=>{if(mode==='feed')wake()},true);
+document.addEventListener('mousemove',()=>{if(mode==='feed'&&!coarse.matches)wake()},{passive:true});
 // gestures on the video: drag up/down turns the cube, sideways opens the next 16, tap = pause, double tap = like
 const touchEl=$('#touch');
 let g=null,lastTap=0,tapT=0;
 touchEl.addEventListener('pointerdown',e=>{
   if(busyGo)return;
   touchEl.setPointerCapture(e.pointerId);
-  g={x:e.clientX,y:e.clientY,t:performance.now(),axis:'',id:e.pointerId};
+  g={x:e.clientX,y:e.clientY,t:performance.now(),axis:'',id:e.pointerId,wasIdle:document.body.classList.contains('idle')};
+  wake();
 });
 touchEl.addEventListener('pointermove',e=>{
   if(!g||e.pointerId!==g.id)return;
@@ -1193,6 +1452,11 @@ touchEl.addEventListener('pointermove',e=>{
   if(!g.axis&&Math.hypot(dx,dy)>10){
     g.axis=Math.abs(dx)>Math.abs(dy)*1.1?'x':'y';
     if(g.axis==='y'){$('#pw').classList.remove('on');$('#info').style.opacity=0;$('#feed').classList.add('turning');lockNext=nextV();renderFace('next')}
+    else if(tv&&ytReady){
+      // sideways: a horizontal swipe moves through the video (one screen width = 60 % of it, 30 s to 4 min)
+      let t0=0,d=0;try{t0=YTP.getCurrentTime()||0;d=YTP.getDuration()||0}catch(err){}
+      g.act=d?'seek':'';g.seek={t0,d,t:t0,span:clamp(d*0.6,30,240),sent:0};
+    }
     else{g.dir=dx>0?1:-1;g.act=g.dir>0?S.swR:S.swL;if(g.act==='grid')gridDrag(0,g.dir,true);else if(g.act==='exp')peek(0,g.dir)}
   }
   if(g.axis==='y'){
@@ -1200,11 +1464,21 @@ touchEl.addEventListener('pointermove',e=>{
     if(a<0&&sess.pos<=0)a*=0.25;
     if(a>0&&!lockNext)a*=0.25;
     setCube(a,false);
-  }else if(g.axis==='x'){if(g.act==='grid')gridDrag(dx,g.dir);else if(g.act==='exp')peek(dx,g.dir)}
+  }else if(g.axis==='x'){
+    if(g.act==='seek'){
+      const sk=g.seek;sk.t=clamp(sk.t0+dx/innerWidth*sk.span,0,sk.d);
+      const el=$('#tvScrub');setBar(el,sk.t/sk.d);el.querySelector('.tip').textContent=fmt(sk.t);el.classList.add('drag');
+      scrubbing={el,t:sk.t,d:sk.d};
+      const now=performance.now();if(now-sk.sent>260){sk.sent=now;try{YTP.seekTo(sk.t,false)}catch(err){}}
+      const msg=(sk.t<sk.t0?'◄◄ ':'►► ')+fmt(sk.t)+' / '+fmt(sk.d);
+      if(plainTV())toast(msg,700);else{osdMsg((sk.t<sk.t0?'◄◄ REW  ':'►► FF  ')+fmt(sk.t),900);tvSnow=Math.max(tvSnow,0.15)}
+    }
+    else if(g.act==='grid')gridDrag(dx,g.dir);else if(g.act==='exp')peek(dx,g.dir)}
 });
 const endG=e=>{
   if(!g||e.pointerId!==g.id)return;
-  const dx=e.clientX-g.x,dy=e.clientY-g.y,dt=performance.now()-g.t,ax=g.axis,gdir=g.dir,gact=g.act;g=null;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y,dt=performance.now()-g.t,ax=g.axis,gdir=g.dir,gact=g.act,gsk=g.seek,wasIdle=g.wasIdle;g=null;
+  if(gact==='seek'){scrubbing=null;$('#tvScrub').classList.remove('drag');try{YTP.seekTo(gsk.t,true);if(ytState!==1&&!userPaused)YTP.playVideo()}catch(err){}if(W)W.lastT=null;wake();return}
   if(ax==='y'){
     const v=-dy/Math.max(1,dt);
     if((-dy>R.h*0.16||v>0.55)&&lockNext)go1(1);
@@ -1218,7 +1492,9 @@ const endG=e=>{
   }
   if(ax==='x'){if(gact==='grid')gridDrop(dx,dt);else if(gact==='exp')peekDrop(dx,dt,gdir);return}
   if(e.type==='pointercancel')return;
-  // a tap
+  // a tap (the first tap on faded controls only brings them back)
+  if(wasIdle&&S.dbl!=='like'){return}
+  if(wasIdle&&S.ahide!=='off'&&performance.now()-lastTap>300){lastTap=performance.now();return}
   const now=performance.now();
   const tap=()=>{if(S.tap==='hud'&&!S.needSound&&banner.kind!=='tap'){document.body.classList.toggle('hudOff');toast(document.body.classList.contains('hudOff')?'HUD OFF · tap again':'HUD ON',900)}else togglePlay()};
   if(S.dbl!=='like'){tap();return}
@@ -1249,6 +1525,8 @@ addEventListener('keydown',e=>{
   else if(k==='e'){openExplore()}
   else if(k===' '){e.preventDefault();togglePlay()}
   else if(k==='l'){like()}
+  else if(k==='v'){fave()}
+  else if(k==='b'){const v=curV();if(v&&v.channel)subscribe(v.channel)}
   else if(k==='n'||k==='x'){nope()}
   else if(k==='m'){$('#kSnd').click()}
   else if(k==='/'||k==='s'){e.preventDefault();go('find')}
@@ -1274,6 +1552,14 @@ function nope(){
   toast('✕ LESS LIKE THIS');go1(1);
 }
 $('#kLike').addEventListener('click',like);
+function fave(){
+  const v=curV();if(!v||!P)return;P.faves=P.faves||{};
+  if(P.faves[v.id]){delete P.faves[v.id];toast('☆ REMOVED FROM FAVES')}
+  else{P.faves[v.id]={t:v.title,c:v.channel||'',d:Math.round((W&&W.dur)||dur(v)||0)};learn(v,1);toast('★ SAVED TO FAVES')}
+  touch();renderInfo();
+}
+$('#kFav').addEventListener('click',fave);
+$('#iSub').addEventListener('click',e=>{e.stopPropagation();const v=curV();if(v&&v.channel)subscribe(v.channel)});
 $('#kNope').addEventListener('click',nope);
 $('#k16').addEventListener('click',()=>openGrid(1));
 
@@ -1365,8 +1651,8 @@ const UA=navigator.userAgent;
 // Safari can't (and a filter on the frame itself is ignored for other sites' frames), so there the tube is faked.
 const bendOK=/Chrome\/\d/.test(UA)&&!/iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(UA)&&!!(window.CSS&&CSS.supports&&CSS.supports('backdrop-filter','url(#a)'));
 function tvClass(){
-  const b=document.body.classList,on=tv&&S.tvfx!=='off';
-  b.toggle('tv',tv);b.toggle('tvPlain',tv&&S.tvfx==='off');b.toggle('fxH',on&&S.tvfx==='heavy');b.toggle('fxL',on&&S.tvfx==='light');b.toggle('bendOn',on&&bendOK&&S.bend!=='off');
+  const b=document.body.classList,on=tv&&!plainTV();
+  b.toggle('tv',tv);b.toggle('tvPlain',tv&&plainTV());b.toggle('tvClean',tv&&S.tvfx==='clean');b.toggle('fxH',on&&S.tvfx==='heavy');b.toggle('fxL',on&&S.tvfx==='light');b.toggle('bendOn',on&&bendOK&&S.bend!=='off');
 }
 function tvLayout(w,h,sl,sr,st,sb){
   px($('#tube'),V);
@@ -1376,7 +1662,7 @@ function tvLayout(w,h,sl,sr,st,sb){
   const dl=$('#decoL');
   dl.classList.toggle('on',ml>=34);
   Object.assign(dl.style,{left:Math.max(0,ml-sl)/2+sl-17+'px',width:'34px',top:V.y+'px',height:V.h+'px'});
-  if(S.tvfx==='off'){
+  if(plainTV()){
     // PLAIN: the player is made big enough that a 16:9 video covers the whole screen (Shorts are shown whole)
     const cv2=curV(),sc=cv2&&cv2.short?Math.min(w/9,h/16):Math.max(w/16,h/9),vw=Math.round(cv2&&cv2.short?9*sc:16*sc),vh=Math.round(cv2&&cv2.short?16*sc:9*sc);
     px($('#pw'),{x:Math.round((w-vw)/2),y:Math.round((h-vh)/2),w:vw,h:vh});
@@ -1444,7 +1730,7 @@ function tvLoop(now){
   if(document.hidden||now-tvLast<33)return;
   tvLast=now;
   const fx=S.tvfx,heavy=fx==='heavy';
-  if(fx==='off'){$('#pw').style.transform='';$('#view').style.transform='';return}
+  if(fx==='off'||fx==='clean'){$('#pw').style.transform='';$('#view').style.transform='';return}
   if(!tvHold&&!(g&&g.axis==='y'))tvSnow=Math.max(0,tvSnow-0.07);
   const cv=$('#snow'),c=cv.getContext('2d'),W=cv.width,H=cv.height;
   if(!tvImg||tvImg.width!==W||tvImg.height!==H){tvImg=c.createImageData(W,H);tvBuf=new Uint32Array(tvImg.data.buffer)}
@@ -1531,7 +1817,12 @@ function exForYou(){
 }
 function exBuild(){
   const root={name:'EXPLORE',lvl:0,kids:[],dir:[0,0,-1],pos:[0,0,0]};EX.all=[root];EX.root=root;
-  const cats=TOPICS.map(t=>({name:t[0],icon:t[1],ctx:t[2],sub:t[3].map(x=>({name:x[0],leaves:x[1].map(l=>({name:l}))}))}));
+  const cats=TOPICS.map(t=>{
+    const sub=t[3].map(x=>({name:x[0],leaves:x[1].map(l=>({name:l}))}));
+    const T=P&&P.catT&&P.catT[t[0]],yours=T?Object.entries(T).filter(x=>x[1]>0.5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>({name:x[0],q:x[0]+(t[2]?' '+t[2]:'')})):[];
+    if(yours.length)sub.unshift({name:'★ Yours',leaves:yours});   // what you watch in this subject
+    return {name:t[0],icon:t[1],ctx:t[2],sub};
+  });
   const mine=exForYou();
   if(mine.length)cats.unshift({name:'For you',icon:'★',ctx:'',mine:true,q:topTerms(2,0.4).map(x=>x[0]).join(' ')||mine[0].q,sub:mine.map(x=>({name:x.name,q:x.q,leaves:[]}))});
   const n=cats.length;
@@ -1606,6 +1897,8 @@ function exOpen(){
 const LVL_D=[14,12.8,12.9,13.9];   // camera distance when a node of that level is in focus
 function exFocus(n,instant){
   EX.focus=n;
+  // looking at a topic teaches its subject a little (once a minute per topic)
+  if(!instant&&n.lvl>=1&&!n.video&&!n.mine){EX.seen=EX.seen||{};const key=exPathOf(n).map(x=>x.name).join('/');if(Date.now()-(EX.seen[key]||0)>60e3){EX.seen[key]=Date.now();nudge(tokens(n.name.replace(/^★ /,'')),exPathOf(n)[1].name,0.12*n.lvl)}}
   if(n.lvl>0){
     const tp=n.video&&n.parent.lvl>0?v3.mul(v3.add(n.pos,n.parent.pos),0.5):n.pos;   // the video: look between it and its topic
     const [x,y,z]=tp,ro=Math.hypot(x,z);
@@ -1633,7 +1926,8 @@ function exPanel(){
   $('#expName').textContent=(n.icon?n.icon+' ':'')+(n.lvl===0?'EXPLORE':n.name);
   $('#expCount').textContent=n.kids.length?n.kids.length+(n.lvl===0?' subjects':' topics'):'■';
   const q=exQuery(n);
-  $('#expSub').textContent=n.lvl===0?'Turn the tree, tap a subject. Every topic can start a feed.':(n.taste?'★ matches your taste · ':'')+'plays: "'+q+'"';
+  const cp=n.lvl>0?catPct(exPathOf(n)[1].name):0;
+  $('#expSub').textContent=n.lvl===0?'Turn the tree, tap a subject. Every topic can start a feed.':(cp?'♥ '+cp+'% your taste · ':'')+(n.taste?'★ matches you · ':'')+'plays: "'+q+'"';
   const kids=n.kids.length?n.kids:n.parent?n.parent.kids.filter(x=>x!==n):[];EX.chips=kids;
   $('#expKids').innerHTML=kids.map((k,i)=>'<button type="button" class="chip'+(k.taste||k.mine||k.video?' mine':'')+'" data-i="'+i+'">'+(k.video?'▶ ':'')+(k.icon?k.icon+' ':'')+esc(k.video?short(k.name,26):k.name)+(k.taste?' ★':'')+'</button>').join('');
   $('#expKids').dataset.sib=n.kids.length?'':'1';
@@ -1780,7 +2074,8 @@ function exDraw(now){
     }
     if(!n.vis){c.fillStyle=fga((a*0.6).toFixed(3));const r=(n.lvl===2?2.2:1.4)*dpr;c.fillRect(x-r,y-r,r*2,r*2);if(n.lvl===2)EX.boxes.push([x/dpr-8,y/dpr-8,x/dpr+8,y/dpr+8,n,z]);continue}
     const sc=Math.sqrt((fo/z)/(fo/9)),fs=Math.round(clamp(base[n.lvl]*sc*(n.vis===1?0.8:1),11,34)*dpr);
-    const label=(n.icon?n.icon+' ':'')+(n.lvl===1?n.name.toUpperCase():n.name)+(n.taste?' ★':'');
+    const pc=n.lvl===1?catPct(n.name):0;
+    const label=(n.icon?n.icon+' ':'')+(n.lvl===1?n.name.toUpperCase():n.name)+(pc?' ♥'+pc:'')+(n.taste?' ★':'');
     c.font=fs+'px VT323,monospace';
     const tw=c.measureText(label).width,pw=7*dpr,bh=fs*1.05;
     const x0=x-tw/2-pw,y0=y-bh/2;
@@ -1819,6 +2114,7 @@ function renderMe(){
       '<p class="note" style="margin-top:10px">Same name + PIN on another device opens this same feed.</p></div>'+
     '<div class="win"><div class="ttl"><span>YOUR TASTE</span><span>what the feed thinks you like</span></div>'+
       (terms.length?'<div class="bars">'+terms.map(([w,x])=>'<div><span>#'+esc(w)+'</span><i>'+bar(x,tm,22)+'</i></div>').join('')+'</div>':'<p class="note">Nothing yet. Search something and watch a few videos.</p>')+
+      (Object.values(P.cats||{}).some(x=>x>0)?'<div class="ttl" style="margin:12px -14px 8px"><span>SUBJECTS</span><span>each learns on its own</span></div><div class="bars">'+Object.entries(P.cats).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([c,x])=>{const t=TOPICS.find(y=>y[0]===c);const tw=Object.entries((P.catT||{})[c]||{}).filter(y=>y[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(y=>'#'+y[0]).join(' ');return '<div><span>'+(t?t[1]+' ':'')+esc(c)+(tw?' <small style="opacity:.6">'+esc(tw)+'</small>':'')+'</span><i>'+bar(catPct(c),100,22)+'</i></div>'}).join('')+'</div>':'')+
       (chans.length?'<div class="ttl" style="margin:12px -14px 8px"><span>CHANNELS</span><span></span></div><div class="bars">'+chans.map(([w,x])=>'<div><span>★ '+esc(w)+'</span><i>'+bar(x,cm,22)+'</i></div>').join('')+'</div>':'')+
     '</div>'+
     '<div class="win"><div class="ttl"><span>LAST WATCHED</span><span>+ liked · − skipped</span></div><div class="hl">'+
@@ -1834,14 +2130,15 @@ function renderMe(){
       '<div class="me-h">FILTERS</div>'+
       opt('Video','vf',Object.entries(VFS))+
       opt('Scanlines','scan',[['on','On'],['off','Off']])+
-      opt('Sideways (TV)','tvfx',[['heavy','Heavy'],['light','Light'],['off','Plain']])+
+      opt('Sideways (TV)','tvfx',[['heavy','Heavy'],['light','Light'],['off','Plain'],['clean','Clean']])+
       opt('Fisheye','bend',[['on','On'],['off','Off']])+
-      '<p class="note">Tint colours the video in your colour below. Sideways the feed becomes an old tube TV ('+(bendOK?'the fisheye really bends the video here':'on iPhone the fisheye is faked with glass and soft edges')+'); Plain = the video fills the screen. Laptop: T or ▣ TV.</p>'+
+      '<p class="note">Tint colours the video in your colour below. Sideways the feed becomes an old tube TV ('+(bendOK?'the fisheye really bends the video here':'on iPhone the fisheye is faked with glass and soft edges')+'); Plain = the video fills the screen; Clean = that, with no effects or filters at all. Sideways a horizontal swipe moves through the video. Laptop: T or ▣ TV.</p>'+
       '<div class="me-h">CONTROLS</div>'+
       opt('Swipe left','swL',[['exp','EXP map'],['grid','Next 16'],['off','Off']])+
       opt('Swipe right','swR',[['grid','Next 16'],['exp','EXP map'],['off','Off']])+
       opt('Tap','tap',[['pause','Pause'],['hud','Hide HUD']])+
       opt('Double tap','dbl',[['like','♥ Like'],['off','Off']])+
+      opt('Auto-hide controls','ahide',[['on','On'],['off','Off']])+
       opt('Buttons','keys',[['right','Right'],['left','Left']])+
       '<div class="me-h">HUD</div>'+
       '<div class="tog">'+[['top','Top bar'],['title','Title'],['why','Why picked'],['match','Match %'],['time','Time bar'],['keys','Buttons'],['hints','Hints']].map(([k,t])=>'<button type="button" class="key" data-h="'+k+'" aria-pressed="'+!!S.hud[k]+'">'+t+'</button>').join('')+'</div>'+

@@ -1,8 +1,9 @@
 // CROSSFADE (error.blue/mix) and FEED (error.blue/feed): YouTube without an API key.
 //
-//   GET /api/yt/search?q=daft+punk+one+more+time[&n=20][&len=short|long]
-//       -> {q, via, items: [{id, title, channel, dur, live, short, views}]}   up to 12 (n: up to 20) videos, best match first
+//   GET /api/yt/search?q=daft+punk+one+more+time[&n=20][&len=short|long][&sort=new]
+//       -> {q, via, items: [{id, title, channel, dur, live, short, views, ago, age}]}   up to 12 (n: up to 20) videos, best match first
 //          len=short: only videos under 4 minutes, len=long: only over 20 minutes (YouTube's own filters)
+//          sort=new: newest first (ERROR-TUBE's channel subscriptions); ago = "3 days ago", age = about how many hours
 //   GET /api/yt/next?v=VIDEO_ID
 //       -> {v, via, items: [...]}   up to 20 videos YouTube puts next to that one ("up next" + end screen), same fields
 //
@@ -18,7 +19,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const VER = "2.20250101.00.00";
 const HDR = { "user-agent": UA, "accept-language": "en-US,en;q=0.9", cookie: "SOCS=CAI; CONSENT=YES+1" };
 const VIDEOS_ONLY = "EgIQAQ%3D%3D";
-const SP = { any: VIDEOS_ONLY, short: "EgQQARgB", long: "EgQQARgC" };   // type = video (+ duration under 4 / over 20 min)
+const SP = { any: VIDEOS_ONLY, short: "EgQQARgB", long: "EgQQARgC", new: "CAISAhAB" };   // type = video (+ duration under 4 / over 20 min; new = sorted by upload date)
 const MAX = 12;
 const KEEP = 12 * 3600;
 
@@ -31,6 +32,12 @@ function json(data, status = 200, maxAge = 0) {
 
 const txt = (o) => !o ? "" : typeof o === "string" ? o : o.simpleText || o.content || (o.runs || []).map((r) => r.text).join("");
 
+// "3 days ago" / "Streamed 2 weeks ago" -> about how many hours ago (null when it isn't that kind of text)
+const UNIT = { second: 1 / 3600, minute: 1 / 60, hour: 1, day: 24, week: 168, month: 730, year: 8760 };
+function ago(v, s) {
+  const m = String(s || "").match(/(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago/i);
+  if (m && !v.ago) { v.ago = m[0].replace(/^(\d+)/, "$1"); v.age = Math.round(+m[1] * UNIT[m[2].toLowerCase()] * 10) / 10; }
+}
 // "1.2M views" / "12,345 views" / "1,2 mln. weergaven" -> a number (0 when unknown)
 function views(s) {
   const m = String(s || "").replace(/,(?=\d{3}\b)/g, "").match(/([\d.,]+)\s*([KMB])?/i);
@@ -43,6 +50,7 @@ function fromRenderer(r) {
   const v = { id: r.videoId, title: txt(r.title), channel: txt(r.ownerText || r.longBylineText || r.shortBylineText), dur, live: !dur };
   const n = views(txt(r.viewCountText) || txt(r.shortViewCountText));
   if (n) v.views = n;
+  ago(v, txt(r.publishedTimeText));
   return v;
 }
 function fromLockup(l) {
@@ -52,7 +60,7 @@ function fromLockup(l) {
   const part = rows[0] && rows[0].metadataParts && rows[0].metadataParts[0];
   const d = JSON.stringify(l.contentImage || {}).match(/"text":"(\d+(?::\d\d){1,2})"/);
   const v = { id: l.contentId, title: txt(m.title), channel: part ? txt(part.text) : "", dur: d ? d[1] : "", live: !d };
-  for (const r of rows.slice(1)) for (const p of r.metadataParts || []) { const n = views(txt(p.text)); if (n && !v.views) v.views = n; }
+  for (const r of rows.slice(1)) for (const p of r.metadataParts || []) { const t = txt(p.text), n = views(t); if (n && !v.views) v.views = n; ago(v, t); }
   return v;
 }
 // Shorts: no length on them, so they are marked short instead of live
@@ -162,14 +170,14 @@ export async function handleYt(request, env, url, ctx) {
   const q = (url.searchParams.get("q") || "").trim().replace(/\s+/g, " ").slice(0, 120);
   if (q.length < 2) return json({ q, items: [] });
   const n = Math.max(1, Math.min(20, parseInt(url.searchParams.get("n"), 10) || MAX));
-  const len = SP[url.searchParams.get("len")] ? url.searchParams.get("len") : "any";
+  const len = url.searchParams.get("sort") === "new" ? "new" : SP[url.searchParams.get("len")] ? url.searchParams.get("len") : "any";
   const key = new Request("https://error.blue/api/yt/search?q=" + encodeURIComponent(q.toLowerCase()) + (n !== MAX ? "&n=" + n : "") + (len !== "any" ? "&len=" + len : ""));
   const hit = await cache.match(key);
   if (hit) return hit;
 
   const got = await fetchList([["api", viaApi], ["web", viaWeb]], [q, SP[len]], n);
   if (!got.items) return json({ q, items: [], error: "YouTube search isn't answering right now.", why: got.why }, 502);
-  const res = json({ q, via: got.via, items: got.items }, 200, KEEP);
+  const res = json({ q, via: got.via, items: got.items }, 200, len === "new" ? 3600 : KEEP);
   if (ctx && got.items.length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }

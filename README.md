@@ -71,8 +71,23 @@ public/                 the website
                         endless YouTube like TikTok / Shorts, learned per user. Its own home-screen app: manifest.webmanifest
                         (scope /tube/, any orientation), sw.js (network first, shell cached, /api/ never), icons/ (made with PIL).
                         Install: Chrome's beforeinstallprompt (⇩ INSTALL on HOME and in USER.EXE) or the iPhone Share steps.
-                        Opens on the last video at the saved spot (sess.t, every 5 s). HOME (#home, renderHome): search bar,
-                        ◈ EXP, CONTINUE, ♥ FAVES (P.likes), ◷ WATCHED (P.hist with watched/duration), ★ RECOMMENDED (A.Q).
+                        Opens on the last video at the saved spot (sess.t, every 5 s). HOME has tabs along the bottom (#tabs,
+                        setTab/renderTab): ⌂ HOME = search bar, ◈ EXP, CONTINUE and FOR YOU, an endless recommended feed
+                        (homeList: the feed's scores over the whole pool, max 3 per channel; homeGrow adds 10 when #hMore comes
+                        into view, and fetches more when it runs out; a new user gets EXPLORE topics via seedFetch) with subject
+                        chips (ALL + the 17 subjects, ordered by how much you like them; one chip = that subject's own feed,
+                        catFetch asks for more from the words it learned); ♥ LIKED (P.likes), ★ FAVES (P.faves, the ★ SAVE key
+                        in the feed, V), ◉ SUBS (P.subs: virtual subscriptions, + SUB next to the channel in the feed / on cards,
+                        B, or typed in; the newest videos per channel come from /api/yt/search?sort=new kept to that channel,
+                        cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more) and
+                        ◷ HISTORY. EVERY SUBJECT LEARNS: catOf() puts a video in an EXPLORE subject (topic words + the words the
+                        subject learned), learn() also updates P.cats (liking per subject) and P.catT (its own words); un-like,
+                        unsave, unsubscribe and looking at EXPLORE topics (nudge) teach it too. EXPLORE shows ♥% per subject and
+                        a "★ Yours" topic with its learned words; USER.EXE lists the subjects.
+                        Sideways: a horizontal swipe scrubs the video (a screen width = 60 % of it, 30 s to 4 min) instead of
+                        the 16-wall / map; TV look Heavy / Light / Plain / Clean (Clean = full screen, no filter, nothing on
+                        top). Auto-hide (SETUP CONTROLS, default on): controls fade after 4 s (3 s sideways) of playing; the
+                        first tap only brings them back (body.idle, wake()).
                         SETUP.EXE (USER.EXE): VIEW (fit / fill screen, cube / slide, end, length), FILTERS (video tint / colour /
                         B&W / VHS / sepia / neon, scanlines, TV look, fisheye), CONTROLS (swipe left / right = EXP map / next 16 /
                         off, tap = pause / hide HUD, double tap = like / off, buttons left / right), HUD (top bar, title, why,
