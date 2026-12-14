@@ -2257,8 +2257,13 @@ async function ytDecode(b64){
   return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 }
 async function ytImportCheck(){
-  const m=location.hash.match(/ytimport=([\w-]+)/);
+  const m=location.hash.match(/ytimport=([\w-]+)/),c=location.hash.match(/ytimp=([a-z0-9]{8})\b/);
   if(m){try{writeL('feed.ytimp',await ytDecode(m[1]))}catch(e){toast('That import link is broken.')}history.replaceState(null,'',location.pathname+location.search)}
+  else if(c){   // short link: the import waits on the server (POST /api/feed/stash)
+    history.replaceState(null,'',location.pathname+location.search);
+    try{const r=await fetch('/api/feed/stash?c='+c[1]),j=await r.json();if(!r.ok||!j.data)throw new Error(j.error||'gone');writeL('feed.ytimp',j.data)}
+    catch(e){toast('That import link has run out.')}
+  }
   ytImportOffer();
 }
 function ytImportOffer(){

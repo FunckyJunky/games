@@ -82,7 +82,8 @@ public/                 the website
                         cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more) and
                         ◷ HISTORY. IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
                         liked:[[id,title,channel,dur]], home:[[id,title,channel]]}> (read from your signed-in YouTube pages) waits in
-                        feed.ytimp until you are logged in, then IMPORT.EXE asks; yes = subs, likes, taste words / channels /
+                        feed.ytimp until you are logged in, then IMPORT.EXE asks (short link: #ytimp=CODE, the data waits 3 days on the
+                        server, POST/GET /api/feed/stash, table feed_stash); yes = subs, likes, taste words / channels /
                         subjects and the home videos into the pool (ytImport), saved to the profile. EVERY SUBJECT LEARNS: catOf() puts a video in an EXPLORE subject (topic words + the words the
                         subject learned), learn() also updates P.cats (liking per subject) and P.catT (its own words); un-like,
                         unsave, unsubscribe and looking at EXPLORE topics (nudge) teach it too. EXPLORE shows ♥% per subject and

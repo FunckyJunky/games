@@ -6,6 +6,10 @@
 //   PUT  /api/feed/user  {name, pin, profile, updated} -> {ok, updated}  (newest wins)
 //        when the server holds a newer profile: {ok: false, updated, profile}
 //
+//   POST /api/feed/stash {data}   -> {code}   a YouTube import waiting to be picked up (max 120 KB, kept 3 days)
+//   GET  /api/feed/stash?c=CODE   -> {data}   (no name or PIN: the data only lands in a profile after
+//        that user logs in on the page and says yes in IMPORT.EXE)
+//
 // The profile is whatever the page keeps (what was watched, for how long, likes, interests);
 // the server only checks the PIN and the size. 8 wrong PINs lock a name for 15 minutes.
 
@@ -66,7 +70,37 @@ async function auth(env, body, create) {
 
 const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 
+const STASH_MAX = 120 * 1024, STASH_MS = 3 * 24 * 3600 * 1000;
+let stashReady = null;
+function stashDb(env) {
+  if (!stashReady) {
+    stashReady = env.DB.prepare("CREATE TABLE IF NOT EXISTS feed_stash (code TEXT PRIMARY KEY, data TEXT NOT NULL, created INTEGER NOT NULL)")
+      .run().catch((err) => { stashReady = null; throw err; });
+  }
+  return stashReady.then(() => env.DB);
+}
+async function stash(request, env, url) {
+  const d = await stashDb(env), now = Date.now();
+  if (request.method === "GET") {
+    const code = String(url.searchParams.get("c") || "");
+    if (!/^[a-z0-9]{8}$/.test(code)) return json({ error: "Bad code" }, 400);
+    const row = await d.prepare("SELECT data, created FROM feed_stash WHERE code = ?").bind(code).first();
+    if (!row || now - row.created > STASH_MS) return json({ error: "That import link has run out" }, 404);
+    return json({ data: parse(row.data) });
+  }
+  let body = null;
+  try { body = await request.json(); } catch (e) { return json({ error: "Send JSON" }, 400); }
+  const data = JSON.stringify((body && body.data) || null);
+  if (data.length > STASH_MAX) return json({ error: "Too big" }, 413);
+  const b = crypto.getRandomValues(new Uint8Array(8)), abc = "abcdefghijkmnpqrstuvwxyz23456789";
+  const code = [...b].map((x) => abc[x % abc.length]).join("");
+  await d.prepare("DELETE FROM feed_stash WHERE created < ?").bind(now - STASH_MS).run();
+  await d.prepare("INSERT INTO feed_stash (code, data, created) VALUES (?, ?, ?)").bind(code, data, now).run();
+  return json({ code });
+}
+
 export async function handleFeed(request, env, url) {
+  if (url.pathname === "/api/feed/stash" && (request.method === "GET" || request.method === "POST")) return stash(request, env, url);
   let body = null;
   try { body = await request.json(); } catch (e) { return json({ error: "Send JSON" }, 400); }
 
