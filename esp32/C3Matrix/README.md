@@ -21,10 +21,17 @@ its time zone). Its own static random address (a new device on the iPhone), adve
 AMS in the scan response). AMS sends no cover art (that needs the internet, or Bluetooth Classic AVRCP, which the C3 lacks).
 The tempo: tapped on the web app, or the DEFAULT TEMPO.
 
+## Remote control (ir.h)
+
+An IR receiver (VS1838B / TSOP38238, or a 3-pin module) on GPIO 20 (pin selectable), powered from 3V3. An interrupt times
+every edge; frames decode as NEC (the ELEGOO 21-key kit remote: its buttons by name), Samsung, Sony, or a fingerprint of
+the signal for anything else. Held buttons repeat. Each press shows on the OLED and in the web app (Device > Remote).
+What the buttons do goes in `irPressed()`.
+
 ## Requests (USB: "@@<id> /path?k=v" -> "@@<id> {json}")
 
 `/hi` `/s` (everything for the first screen) `/f` (the picture, hex) — DEVICE `/ds` `/dset` `/dcmd` — MUSIC `/ms` `/mc` `/mt`
-`/mset` — NOTIFY `/ns` `/nset` `/ncmd` `/fire` `/napps` `/nmute` — ALARM `/as` `/aset` `/acmd` `/aapps` `/awake`.
+`/mset` — NOTIFY `/ns` `/nset` `/ncmd` `/fire` `/napps` `/nmute` — ALARM `/as` `/aset` `/acmd` `/aapps` `/awake` — REMOTE `/ir` `/irset`.
 
 ## Settings
 

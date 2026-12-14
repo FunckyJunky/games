@@ -110,6 +110,11 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .nets{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .nets button{display:flex;justify-content:space-between;text-align:left;border:1px solid var(--edge);background:transparent;border-radius:var(--r2);padding:10px 12px}
 .nets small{color:var(--mute)}
+.remote{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;background:#141118;border-radius:26px;padding:18px 20px;max-width:230px;margin:12px 0}
+.remote span{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#2c2734;color:var(--ink);text-align:center;line-height:1.1;padding:2px;transition:background .7s,color .7s,box-shadow .7s}
+.remote .num{background:#d9cfee;color:#211c27;font-weight:600;font-size:16px}
+.remote .pwr{background:#e0475b;color:#fff}
+.remote span.hit{background:var(--amber);color:#2a1d07;box-shadow:0 0 18px var(--amber);transition:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
@@ -635,6 +640,32 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   s3.append(d.toggle('The little screen', 'oled'), d.toggle('Screen upside down', 'oflip'), d.toggle('24-hour clock', 'h24'), d.toggle('Blue light blinks on a notification', 'led'),
     d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
   P.append(s3);
+  // the remote control: an IR receiver; each press lights up on a drawing of the ELEGOO remote
+  const sR = sec('Remote', "An IR receiver on GPIO 20, with 3V3 and GND next to it. Press a button on the ELEGOO remote: it lights up here and shows on the board's little screen. What each button does comes later.");
+  const ir = part('ir', '/irset', j => j);
+  const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
+    ['DOWN', '\u25BC\uFE0E'], ['VOL-', 'Vol \u2212'], ['UP', '\u25B2\uFE0E'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
+    ...'123456789'.split('').map(n => [n, n])];
+  const remote = el('div', { class: 'remote', 'aria-label': 'The remote' });
+  RB.forEach(([k, l]) => remote.append(el('span', { 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '' }, l)));
+  const lastP = el('p', { class: 'hint', 'aria-live': 'polite' });
+  sR.append(ir.toggle('IR receiver', 'on'), remote, lastP, el('p', { class: 'hint' }, 'The receiver on another pin'),
+    ir.chips('pin', ['0', '1', '2', '4', '7', '10', '20', '21'], { vals: [0, 1, 2, 4, 7, 10, 20, 21] }));
+  const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
+  const ago = t => t < 600 ? (t / 10).toFixed(t < 100 ? 1 : 0) + ' s ago' : Math.round(t / 600) + ' min ago';
+  let seen = -1;
+  on('ir', j => {
+    const l = j.last;
+    const known = l && !/^(NEC|SAMS|SONY|OTHER) |^#/.test(l.name);
+    lastP.textContent = !j.on ? 'The receiver is off.' : !l ? 'No button seen yet. Point the remote at the receiver.' :
+      'Last: ' + l.name + (known ? ' (' + l.p + ' ' + hx(l.a) + ':' + hx(l.c) + ')' : '') + ', ' + ago(l.ago) + (l.rep ? ', held' : '') + '. ' + j.n + ' presses since the start.';
+    if (l && l.ago < 15 && (j.n !== seen || l.rep)) {
+      const b = remote.querySelector('[data-k="' + CSS.escape(l.name) + '"]');
+      if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 600); }
+    }
+    seen = j.n;
+  });
+  P.append(sR);
   const s4 = sec('Bluetooth');
   const bt = el('div', { class: 'kv' }), name = el('input', { class: 'field', maxlength: 24, 'aria-label': 'Bluetooth name' });
   s4.append(bt, el('div', { class: 'row' }, name, b('Rename', () => { if (name.value.trim()) send('/dset?' + qs({ btname: name.value.trim() }), 'd', true), toast('Renamed: the board restarts'); })),
@@ -651,7 +682,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 })();
 // ================================================================ tabs, polling, connecting
 let tab = localStorage.getItem('mx.tab') || 'music';
-const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd']] };
+const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ir', 'ir']] };
 function showTab(t) {
   tab = TABS[t] ? t : 'music';
   localStorage.setItem('mx.tab', tab);
@@ -714,5 +745,8 @@ $('pill').onclick = () => {
 if (window.frameElement) new ResizeObserver(() => { try { window.frameElement.style.height = document.documentElement.scrollHeight + 'px'; } catch (e) {} }).observe(document.body);
 showConnect('');
 framePump(); poll();
+(async function irPoll() {                          // the Device page: the remote's presses, a few times a second
+  for (;;) { await sleep(400); if (T && !document.hidden && tab === 'device') get('/ir', 'ir'); }
+})();
 </script>
 </body></html>
