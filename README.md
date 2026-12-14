@@ -79,7 +79,9 @@ public/                 the website
                         catFetch asks for more from the words it learned); ♥ LIKED (P.likes), ★ FAVES (P.faves, the ★ SAVE key
                         in the feed, V), ◉ SUBS (P.subs: virtual subscriptions, + SUB next to the channel in the feed / on cards,
                         B, or typed in; the newest videos per channel come from /api/yt/search?sort=new kept to that channel,
-                        cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more) and
+                        cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more; ▶ SUBS REEL
+                        or a tap on a SUBS video = the feed with only your channels (A.reel {ch}, inReel / freshB / reelFill,
+                        a chip = that channel only; ◉ SUBS REEL ✕ in the feed bar leaves it; kept in sess.reel)) and
                         ◷ HISTORY. IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
                         liked:[[id,title,channel,dur]], home:[[id,title,channel]]}> (read from your signed-in YouTube pages) waits in
                         feed.ytimp until you are logged in, then IMPORT.EXE asks (short link: #ytimp=CODE, the data waits 3 days on the

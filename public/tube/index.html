@@ -143,6 +143,9 @@ body.fit-fill:not(.tv) .face .th{height:100%;aspect-ratio:auto}
 .subb.on{background:var(--fg);color:var(--bg);text-shadow:none}
 .xbtn{flex:none;border:1px solid var(--fg);width:30px;height:24px;font-size:16px;line-height:1;color:var(--fg)}
 .more{width:100%;padding:16px;text-align:center;opacity:.8;font-size:19px}
+.reelgo{width:100%;font-size:26px;padding:10px;margin:2px 0 0;background:var(--fg);color:var(--bg);text-shadow:none}
+.reelnote{margin:-4px 0 4px}
+#reelBtn{font:inherit;font-size:18px;background:var(--fg);color:var(--bg);border:0;padding:2px 8px;margin-right:6px;cursor:pointer;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 .subchips{width:100%;display:flex;gap:8px;flex-wrap:wrap}
 .subchips .chip{display:inline-flex;align-items:center;gap:8px}
 .subchips .chip[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
@@ -507,7 +510,7 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 
 <!-- ============ 3. THE FEED ============ -->
 <section id="feed" class="scr">
-  <div class="bar feedbar"><button id="toFind" type="button">⌂ HOME</button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
+  <div class="bar feedbar"><button id="toFind" type="button">⌂ HOME</button><button id="reelBtn" type="button" hidden title="Leave the SUBS REEL"></button><span class="mid num" id="fNum"></span><button id="tvBtn" type="button" title="TV mode (T)">▣ TV</button><button class="who meBtn" type="button"></button></div>
   <div id="view"><div id="cube">
     <div class="face" data-k="prev"></div>
     <div class="face" data-k="cur"></div>
@@ -630,7 +633,7 @@ if(!P||!acct||(P.name||'').toLowerCase()!==acct.name.toLowerCase())P=acct?newPro
 const sess=Object.assign({hist:[],pos:0},readL(LS.sess,{}));   // this feed: the videos in order, and where you are
 const bad=new Set(readL(LS.bad,[]));                // videos that refuse to play on other sites
 const saveSet=()=>writeL(LS.set,S);
-const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut),t:Math.floor(sess.t||0)})};
+const saveSess=()=>{const cut=Math.max(0,sess.hist.length-60);writeL(LS.sess,{hist:sess.hist.slice(cut),pos:Math.max(0,sess.pos-cut),t:Math.floor(sess.t||0),reel:A.reel||null})};
 
 const plainTV=()=>S.tvfx==='off'||S.tvfx==='clean';
 function toast(t,ms){if(tv&&!plainTV()){osdMsg(t,ms);return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms||2200)}
@@ -665,7 +668,7 @@ function tokens(s){
 }
 const chKey=v=>String((v&&v.channel)||'').trim();
 const lenB=sec=>sec<=60?0:sec<=240?1:sec<=600?2:sec<=1200?3:4;
-const A={pool:new Map(),parE:new Map(),relDone:new Set(),qDone:new Map(),busy:0,lastQ:0,Q:[],frozen:false};
+const A={pool:new Map(),parE:new Map(),relDone:new Set(),qDone:new Map(),busy:0,lastQ:0,Q:[],frozen:false,reel:null,reelTried:new Set()};
 
 function learn(v,e,qtoks){
   if(!P||!v)return;
@@ -762,15 +765,21 @@ function score(c,now,recent){
   if(P.subs&&P.subs[chKey(v)])s+=1.2+(v.age!=null&&v.age<72?0.6:0);   // channels you subscribed to (fresh uploads more)
   return s+c.noise;
 }
+// SUBS REEL (A.reel = {ch: '' for all your channels, or one channel}): the feed keeps only videos of channels you
+// subscribed to, newest uploads first (still in your taste order and mixed across channels), and fills itself
+// from those channels (reelFill) instead of related videos and searches.
+function subLow(){const k=Object.keys(P.subs||{});if(subLow.n!==k.length||subLow.p!==P){subLow.s=new Set(k.map(x=>x.trim().toLowerCase()));subLow.n=k.length;subLow.p=P}return subLow.s}
+function inReel(v){const ch=chKey(v).toLowerCase();if(!ch||!subLow().has(ch))return false;return !A.reel.ch||ch===A.reel.ch.trim().toLowerCase()}
+function freshB(v){const h=v.age;if(h==null)return 0;return h<24?2.2:h<72?1.5:h<168?0.9:h<720?0.3:-0.4}
 function computeQueue(){
   if(!P)return;
   const now=Date.now(),recent=sess.hist.slice(Math.max(0,sess.pos-2),sess.pos+1).map(chKey),list=[];
-  for(const c of A.pool.values()){if(!okC(c.v))continue;c.s=score(c,now,recent);list.push(c)}
+  for(const c of A.pool.values()){if(!okC(c.v))continue;if(A.reel&&!inReel(c.v))continue;c.s=score(c,now,recent)+(A.reel?freshB(c.v):0);list.push(c)}
   list.sort((a,b)=>b.s-a.s);
   const out=[],later=[],per={};
   for(const c of list){
     const ch=chKey(c.v);
-    if(ch&&((out.length<16&&(per[ch]||0)>=2)||(out.length&&chKey(out[out.length-1].v)===ch))){later.push(c);continue}
+    if(ch&&((out.length<16&&(per[ch]||0)>=2)||(out.length?chKey(out[out.length-1].v):chKey(sess.hist[sess.pos]))===ch)){later.push(c);continue}
     out.push(c);per[ch]=(per[ch]||0)+1;if(out.length>=40)break;
   }
   A.Q=out.concat(later).slice(0,40);
@@ -826,7 +835,21 @@ async function queryFetch(q){
   catch(e){}
   finally{A.busy--;refresh()}
 }
+function reelFill(){
+  if(A.Q.length>=24)return;
+  const stale=ch=>!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3;
+  let want;
+  if(A.reel.ch)want=Object.keys(P.subs||{}).filter(ch=>sameCh(ch,A.reel.ch));
+  else{   // the channels you like most and follow longest first, a few at a time, then round the rest
+    const subs=Object.keys(P.subs||{}).sort((a,b)=>((P.chans[b]||0)-(P.chans[a]||0))||(P.subs[b].at-P.subs[a].at));
+    want=subs.filter(ch=>!A.reelTried.has(ch)&&stale(ch)).slice(0,6);
+    if(!want.length){A.reelTried.clear();want=subs.filter(stale).slice(0,6)}
+  }
+  want=want.filter(stale);want.forEach(ch=>A.reelTried.add(ch));
+  if(want.length&&!(subQueue.q&&subQueue.q.length>4))subQueue(want);
+}
 function refill(force){
+  if(P&&A.reel)return reelFill();
   if(!P||A.busy>=2)return;
   const free=A.Q.length;
   if(free<24||force){
@@ -1035,6 +1058,7 @@ function renderTab(){
   }else if(HT==='subs'){
     const subs=Object.keys(P.subs||{}).sort((a,b)=>P.subs[b].at-P.subs[a].at);
     h.push('<div class="thead"><h2>◉ SUBS</h2><small>'+subs.length+' channel'+(subs.length===1?'':'s')+'</small></div>');
+    if(subs.length)h.push('<button type="button" class="key reelgo" id="reelGo">▶ '+(subFilter?'REEL: '+esc(short(subFilter,22)):'SUBS REEL')+'</button><p class="note reelnote">'+(subFilter?'Only '+esc(subFilter)+', newest first.':'Swipe through the newest videos of the channels you follow, like the feed.')+' Tap a video below to start the reel there.</p>');
     h.push('<form id="subF" class="qbar"><span class="pr">◉</span><input id="subQ" autocomplete="off" placeholder="subscribe to a channel_" aria-label="Channel name"><button class="key" type="submit" style="font-size:20px">+ SUB</button></form>');
     if(subs.length){
       const shown=subAll?subs:subs.slice(0,40);if(subFilter&&!shown.includes(subFilter))shown.unshift(subFilter);
@@ -1089,6 +1113,7 @@ function watchMore(){
   moreObs=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&HT==='home'&&mode==='find')homeGrow(10)},{root:$('#homeWrap'),rootMargin:'0px 0px 600px 0px'});
   const m=$('#hMore');if(m)moreObs.observe(m);
 }
+$('#reelBtn').addEventListener('click',e=>{e.stopPropagation();reelOff()});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
 function subscribe(ch,on){
   if(!ch||!P)return;
@@ -1108,6 +1133,7 @@ $('#home').addEventListener('click',e=>{
   const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();subscribe(sb.dataset.sub);return}
   const un=e.target.closest('[data-unsub]');if(un){e.stopPropagation();subscribe(un.dataset.unsub,false);return}
   if(e.target.closest('#subAll')){subAll=!subAll;renderTab();return}
+  if(e.target.closest('#reelGo')){startReel.n=0;startReel();return}
   const chip=e.target.closest('.subchips .chip[data-ch]');if(chip){subFilter=subFilter===chip.dataset.ch?'':chip.dataset.ch;renderTab();return}
   const cc=e.target.closest('#catChips .chip');
   if(cc){homeCat=cc.dataset.cat;$$('#catChips .chip').forEach(b=>{const on=b===cc;b.classList.toggle('mine',on);b.setAttribute('aria-pressed',String(on))});
@@ -1117,7 +1143,7 @@ $('#home').addEventListener('click',e=>{
   if(x){e.stopPropagation();const id=x.closest('.vcard').dataset.id,v=HV[id];if(x.dataset.x==='like'){delete P.likes[id];if(v)learn(v,-1.5);toast('♡ UNLIKED')}else{delete P.faves[id];if(v)learn(v,-0.5);toast('☆ REMOVED')}touch();renderTab();return}
   const c=e.target.closest('.vcard');if(!c)return;
   const v=HV[c.dataset.id];if(!v)return;
-  lastQuery='';startFeed(vmin(v),'');
+  lastQuery='';startFeed(vmin(v),'',HT==='subs'?{ch:subFilter||''}:null);
 });
 $('#home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('vcard'))e.target.click()});
 $('#home').addEventListener('submit',async e=>{
@@ -1136,17 +1162,29 @@ $('#toFind').addEventListener('click',()=>go('find'));
 
 // ---------------------------------------------------------------- the feed
 let W=null;   // the video being watched: {v, watched, dur, loops, from, c}
-function startFeed(v,q){
+function startFeed(v,q,reel){
   if(!v)return;
   leave();
+  A.reel=reel||null;A.reelTried.clear();
   sess.hist=[vmin(v)];sess.pos=0;sess.t=0;saveSess();
   $('#res').innerHTML='';$('#qMsg').textContent='';
   learn(v,1.0,tokens(q));P.seen[v.id]=DAY();
   A.parE.set(v.id,0.8);
   go('feed');playCur(true,'search');
-  relFetch(v);if(Object.keys(P.terms).length>6)setTimeout(()=>queryFetch(interestQuery()),1200);
+  if(!A.reel){relFetch(v);if(Object.keys(P.terms).length>6)setTimeout(()=>queryFetch(interestQuery()),1200)}
   refresh();
 }
+// ▶ SUBS REEL: start on the best new video of your channels (or of the chosen channel)
+function startReel(){
+  const reel={ch:subFilter||''},keep=A.reel;
+  A.reel=reel;computeQueue();const first=A.Q[0];A.reel=keep;
+  if(first){lastQuery='';startFeed(first.v,'',reel);return}
+  const b=$('#reelGo');if(b)b.textContent='TUNING IN…';
+  A.reel=reel;reelFill();A.reel=keep;
+  startReel.n=(startReel.n||0)+1;if(startReel.n>12){startReel.n=0;toast('No new videos found for these channels yet.');if(b)b.textContent='▶ SUBS REEL';return}
+  setTimeout(()=>{if(mode==='find'&&HT==='subs')startReel()},1200);
+}
+function reelOff(){A.reel=null;saveSess();computeQueue();renderFace('next');renderInfo();refill(true);toast('BACK TO YOUR MIX')}
 const curV=()=>sess.hist[sess.pos];
 function nextV(){return sess.pos<sess.hist.length-1?{v:sess.hist[sess.pos+1]}:A.Q[0]||null}
 function candOf(v){return v&&A.pool.get(v.id)}
@@ -1172,6 +1210,7 @@ function renderInfo(){
   const v=curV(),c=candOf(v);
   $('#fNum').textContent=v?'#'+String(sess.pos+1).padStart(3,'0')+(c&&c.s!=null&&S.hud.match?' · '+match(c)+'%':''):'';
   $('#iWhy').textContent=v?(sess.pos===0&&lastQuery?'⌕ you searched: '+lastQuery:why(c)):'';
+  const rb=$('#reelBtn');rb.hidden=!A.reel;if(A.reel)rb.textContent='◉ '+(A.reel.ch?short(A.reel.ch,14):'SUBS REEL')+' ✕';
   $('#iTitle').textContent=v?v.title:'';
   $('#iBy').textContent=v?(v.channel||'')+(v.views?' · '+fmtV(v.views):''):'';
   $('#kLike').setAttribute('aria-pressed',String(!!(v&&P&&P.likes[v.id])));
@@ -2316,7 +2355,7 @@ if(P&&P.set)fromProf();else applyLook();
 setTimeout(ytImportCheck,300);
 if(acct&&P){
   pull.t=Date.now();pull();computeQueue();
-  if(sess.hist.length&&curV()){resumeAt=Math.max(0,(sess.t||0)-2);go('feed');playCur(false);refill()}
+  if(sess.hist.length&&curV()){A.reel=sess.reel||null;resumeAt=Math.max(0,(sess.t||0)-2);go('feed');playCur(false);refill()}
   else go('find');
 }
 else go('boot');
