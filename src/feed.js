@@ -10,7 +10,7 @@
 // the server only checks the PIN and the size. 8 wrong PINs lock a name for 15 minutes.
 
 const NAME_RE = /^[A-Za-z0-9_.-]{2,20}$/;
-const PIN_RE = /^\d{4,8}$/;
+const PIN_RE = /^[A-Za-z0-9]{4,12}$/;   // 4-12 letters or digits (letters count upper/lower case)
 const MAX_BYTES = 400 * 1024;
 const LOCK_TRIES = 8, LOCK_MS = 15 * 60 * 1000;
 
@@ -43,7 +43,7 @@ async function hash(name, pin) {
 async function auth(env, body, create) {
   const shown = String((body && body.name) || "").trim(), pin = String((body && body.pin) || "").trim();
   if (!NAME_RE.test(shown)) return json({ error: "A name is 2-20 letters, digits, _ . or -" }, 400);
-  if (!PIN_RE.test(pin)) return json({ error: "The PIN is 4 to 8 digits" }, 400);
+  if (!PIN_RE.test(pin)) return json({ error: "The PIN is 4 to 12 letters or digits" }, 400);
   const name = shown.toLowerCase(), d = await db(env), now = Date.now(), h = await hash(name, pin);
   let row = await d.prepare("SELECT * FROM feed_users WHERE name = ?").bind(name).first();
   if (!row) {

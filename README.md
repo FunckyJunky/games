@@ -80,7 +80,10 @@ public/                 the website
                         in the feed, V), ◉ SUBS (P.subs: virtual subscriptions, + SUB next to the channel in the feed / on cards,
                         B, or typed in; the newest videos per channel come from /api/yt/search?sort=new kept to that channel,
                         cached in feed.subv for 30 min, newest first; subscribed channels score +1.2, fresh uploads more) and
-                        ◷ HISTORY. EVERY SUBJECT LEARNS: catOf() puts a video in an EXPLORE subject (topic words + the words the
+                        ◷ HISTORY. IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
+                        liked:[[id,title,channel,dur]], home:[[id,title,channel]]}> (read from your signed-in YouTube pages) waits in
+                        feed.ytimp until you are logged in, then IMPORT.EXE asks; yes = subs, likes, taste words / channels /
+                        subjects and the home videos into the pool (ytImport), saved to the profile. EVERY SUBJECT LEARNS: catOf() puts a video in an EXPLORE subject (topic words + the words the
                         subject learned), learn() also updates P.cats (liking per subject) and P.catT (its own words); un-like,
                         unsave, unsubscribe and looking at EXPLORE topics (nudge) teach it too. EXPLORE shows ♥% per subject and
                         a "★ Yours" topic with its learned words; USER.EXE lists the subjects.
@@ -96,7 +99,7 @@ public/                 the website
                         The SYNC keys go into the profile (P.set) and come back with fromProf() on any device; mute and hints stay
                         local. localStorage keys and /api/feed/* kept their old names, so nothing was lost in the rename.
                         1. NEW USER.EXE: a name + PIN (POST /api/feed/login, src/feed.js, table feed_users; a new name is claimed,
-                        a known one needs its PIN, 8 wrong PINs lock it 15 min). 2. Only a search bar (/api/yt/search?n=20).
+                        a known one needs its PIN of 4-12 letters or digits, 8 wrong PINs lock it 15 min). 2. Only a search bar (/api/yt/search?n=20).
                         3. The video you open starts the feed: a turning 3D cube (#cube: prev / cur / next faces, drag up/down,
                         wheel, arrow keys) with one YouTube player (#pw, controls=0) over the front face; #touch takes the
                         gestures (tap = pause, double tap = like). Swipe sideways (or ▦, →) = NEXT16.EXE, a 3D wall of the next 16

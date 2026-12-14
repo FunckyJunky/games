@@ -433,6 +433,11 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
 .tv.fxL #pw iframe,.tv.fxL .face .th{filter:saturate(1.3) contrast(1.12) blur(.3px)}
 .tv.green.fxH #pw iframe,.tv.green.fxH .face .th{filter:var(--vtint) contrast(1.35) brightness(1.15) blur(.45px)}
 .tv.green.fxL #pw iframe,.tv.green.fxL .face .th{filter:var(--vtint) contrast(1.2) brightness(1.05) blur(.25px)}
+.impo{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.78);padding:20px}
+.impo[hidden]{display:none}
+.impo .win{width:min(520px,100%);padding:0 16px 16px}
+.impo .win>.ttl{margin:0 -16px 12px}
+.impo ul{margin:8px 0 14px;padding-left:20px;font-size:20px;line-height:1.35}
 #toast{position:fixed;left:50%;top:calc(46px + var(--st));transform:translateX(-50%);z-index:90;padding:4px 12px;background:#000;border:2px solid var(--fg);box-shadow:0 0 10px var(--glow),5px 5px 0 var(--deep);font-size:19px;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -450,7 +455,7 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
     <form id="loginF" class="win" autocomplete="on">
       <div class="ttl"><span>NEW USER.EXE</span><span>■</span></div>
       <label>NAME <input id="inName" class="field" maxlength="20" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your user name"></label>
-      <label>PIN <input id="inPin" class="field" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="4-8 digits"></label>
+      <label>PIN <input id="inPin" class="field" type="password" maxlength="12" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="4-12 letters or digits"></label>
       <p class="note">Your feed learns from what you watch, how long and what you like, and keeps it under this name. Same name + PIN on your phone and laptop = the same feed.</p>
       <p id="loginMsg" class="msg" role="status"></p>
       <button class="key" type="submit">ENTER ↵</button>
@@ -565,6 +570,7 @@ body.idle #feed>.bar,body.idle #keys,body.idle #info,body.idle #tvScrub,body.idl
   <div class="bar"><span>USER.EXE</span><button id="meClose" type="button">✕ CLOSE</button></div>
   <div class="wrap" id="meBody"></div>
 </section>
+<div id="imp" class="impo" hidden><div class="win"><div class="ttl"><span>IMPORT.EXE</span><span>■</span></div><div id="impBody"></div></div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -643,7 +649,9 @@ const vmin=v=>{const o={id:v.id,title:v.title,channel:v.channel||'',dur:v.dur||'
 // and how well the video they came from did, with some noise so the feed keeps exploring.
 const STOP=new Set(('the a an and or of to in on for with from by at is are was be it its this that these my your our you me we i he she they his her not no yes so do does how what why when who '+
   'official video videos music lyrics lyric audio visualizer hd hq 4k 8k 1080p 720p full version ft feat featuring vs live new best top part episode ep remix edit original clip clips shorts short reel '+
-  'de het een en van op met voor te is dat die niet ook als maar bij naar uit om er dan nog wel aan zijn wat hoe der den das und mit le la les des du et pour sur les el los del por con que una').split(' '));
+  'de het een en van op met voor te is dat die niet ook als maar bij naar uit om er dan nog wel aan zijn wat hoe der den das und mit le la les des du et pour sur les el los del por con que una '+
+  'для про від але або його її вони так все ще вже коли той цей при без над під між через після тому чи чому там тут вам вас нас мені тобі якщо щоб буде було були який яка які наші наш '+
+  'что как это все его она они при без под над или уже еще когда где там тут вам вас нас мне тебе был была было были будет есть нет чтобы если который которые наши наш так вот').split(' '));
 function tokens(s){
   const out=[];
   for(const m of String(s||'').toLowerCase().normalize('NFKC').matchAll(/[\p{L}\p{N}]+/gu)){
@@ -899,7 +907,7 @@ $('#loginF').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#inName').value.trim(),pin=$('#inPin').value.trim(),m=$('#loginMsg');
   if(!/^[A-Za-z0-9_.-]{2,20}$/.test(name)){m.className='msg bad';m.textContent='A name is 2-20 letters or digits (and _ . -), no spaces.';return}
-  if(!/^\d{4,8}$/.test(pin)){m.className='msg bad';m.textContent='Pick a PIN of 4 to 8 digits. You need it on your other devices.';return}
+  if(!/^[A-Za-z0-9]{4,12}$/.test(pin)){m.className='msg bad';m.textContent='Pick a PIN of 4 to 12 letters or digits. You need it on your other devices.';return}
   m.className='msg';m.textContent='CHECKING NAME...';
   try{
     const r=await fetch(API+'/api/feed/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,pin})});
@@ -910,7 +918,7 @@ $('#loginF').addEventListener('submit',async e=>{
     if(P.set)fromProf();else setSync();
     A.parE.clear();for(const h of P.hist)A.parE.set(h.id,h.e);
     m.textContent=j.new?'NAME MADE. WELCOME, '+acct.name.toUpperCase():'WELCOME BACK, '+acct.name.toUpperCase();
-    setTimeout(()=>go('find'),500);
+    setTimeout(()=>{go('find');ytImportOffer()},500);
   }catch(err){m.className='msg bad';m.textContent='No connection to error.blue. Try again.'}
 });
 function logout(){
@@ -2241,12 +2249,57 @@ function wireDraw(now){
   requestAnimationFrame(wireDraw);
 }
 
+// ---------------------------------------------------------------- IMPORT FROM YOUTUBE
+// error.blue/tube/#ytimport=<gzip + base64url JSON {v:1, subs:[channel names], liked:[[id,title,channel,dur]], home:[[id,title,channel]]}>
+// (read from the YouTube pages you are signed in on). It waits in feed.ytimp until you are logged in and say yes.
+async function ytDecode(b64){
+  const bin=Uint8Array.from(atob(b64.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+async function ytImportCheck(){
+  const m=location.hash.match(/ytimport=([\w-]+)/);
+  if(m){try{writeL('feed.ytimp',await ytDecode(m[1]))}catch(e){toast('That import link is broken.')}history.replaceState(null,'',location.pathname+location.search)}
+  ytImportOffer();
+}
+function ytImportOffer(){
+  const d=readL('feed.ytimp',null);if(!d||!P)return;
+  const n=k=>(d[k]||[]).length;
+  $('#impBody').innerHTML='<p class="note" style="font-size:20px;opacity:1">From your YouTube account, for <b>'+esc(acct.name)+'</b>:</p><ul><li>◉ '+n('subs')+' channels you subscribe to → SUBS</li><li>♥ '+n('liked')+' liked videos → LIKED</li><li>★ '+n('home')+' videos YouTube recommends you now → FOR YOU</li></ul>'+
+    '<p class="note">All of it teaches your taste: words, channels and subjects. It is saved in your profile, so your phone gets it too.</p>'+
+    '<div class="acts" style="margin-top:12px"><button type="button" class="key" id="impYes" style="background:var(--fg);color:var(--bg);text-shadow:none">⇩ Import</button><button type="button" class="key" id="impNo">Not now</button></div>';
+  $('#imp').hidden=false;
+}
+function ytImport(d){
+  const now=Date.now();P.subs=P.subs||{};P.likes=P.likes||{};
+  let ns=0,nl=0;
+  const bump=(v,e)=>{const t=tokens(v.title),k=Math.sqrt(t.length||1);for(const w of t)P.terms[w]=clamp((P.terms[w]||0)+e/k,-6,12);if(v.channel)P.chans[v.channel]=clamp((P.chans[v.channel]||0)+e*0.9,-6,10);catLearn(v,e,t,k)};
+  (d.subs||[]).forEach((ch,i)=>{ch=String(ch||'').trim();if(!ch)return;if(!P.subs[ch]){P.subs[ch]={at:now-i};ns++}P.chans[ch]=clamp((P.chans[ch]||0)+1.5,-6,10)});
+  for(const x of (d.liked||[]).slice().reverse()){   // oldest first, so the newest like ends up on top
+    const v={id:x[0],title:String(x[1]||''),channel:String(x[2]||''),dur:x[3]||''};
+    if(!/^[\w-]{11}$/.test(v.id)||!v.title)continue;
+    if(!P.likes[v.id]){P.likes[v.id]={t:v.title,c:v.channel,d:dur(v)};nl++}
+    bump(v,0.7);
+  }
+  const home=(d.home||[]).map(x=>({id:x[0],title:String(x[1]||''),channel:String(x[2]||'')})).filter(v=>/^[\w-]{11}$/.test(v.id)&&v.title);
+  for(const v of home)bump(v,0.35);
+  addCands(home,{q:'your YouTube home'});
+  trimProf();touch();push();refresh();
+  return {ns,nl,nh:home.length};
+}
+$('#imp').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='impYes'){const r=ytImport(readL('feed.ytimp',{}));localStorage.removeItem('feed.ytimp');$('#imp').hidden=true;toast('IMPORTED: '+r.ns+' channels, '+r.nl+' liked, '+r.nh+' recommended',4000);if(mode==='find')renderTab()}
+  if(b.id==='impNo'){localStorage.removeItem('feed.ytimp');$('#imp').hidden=true}
+});
+addEventListener('hashchange',ytImportCheck);
+
 // ---------------------------------------------------------------- start
 applyLook();
 sndUI();loadPool();
 // open on the video you were watching last, where you were in it
 var resumeAt=0;
 if(P&&P.set)fromProf();else applyLook();
+setTimeout(ytImportCheck,300);
 if(acct&&P){
   pull.t=Date.now();pull();computeQueue();
   if(sess.hist.length&&curV()){resumeAt=Math.max(0,(sess.t||0)-2);go('feed');playCur(false);refill()}
