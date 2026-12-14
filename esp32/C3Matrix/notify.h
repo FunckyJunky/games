@@ -143,6 +143,7 @@ void queueDrop(uint32_t uid) {
     if (nQueue[i].uid == uid) { memmove(&nQueue[i], &nQueue[i + 1], (nqn - i - 1) * sizeof(na::NoteIn)); nqn--; i--; }
 }
 void offPanel(const na::NoteIn &in) { oledNote = in; oledNoteUntil = millis() + 20000; blink(); }
+void macOnNote();
 void noteArrived(const Note &n) {
   na::NoteIn in;
   toIn(n, in);
@@ -153,6 +154,7 @@ void noteArrived(const Note &n) {
   else if (na::cfg.skipSilent && (n.flags & NF_SILENT)) why = "silent";
   else if (inList(muted, in.bundle)) why = "app muted";
   if (!why && fireShows()) fs::feed(millis(), n.cat);   // FED BY NOTIFICATIONS (also when muted or quiet)
+  if (!why) macOnNote();                          // a macro waiting for a notification (ir.h)
   bool call = n.cat == CAT_CALL && na::cfg.calls;
   if (why) {}
   else if (dnd) why = "muted";

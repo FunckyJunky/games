@@ -25,9 +25,19 @@ The tempo: tapped on the web app, or the DEFAULT TEMPO.
 
 An IR receiver (VS1838B / TSOP38238, or a 3-pin module) on GPIO 4 (pin selectable), powered from 3V3. An interrupt times
 every edge; frames decode as NEC (the ELEGOO 21-key kit remote: its buttons by name), Samsung, Sony, or a fingerprint of
-the signal for anything else. Held buttons repeat. Every button on the list (the ELEGOO remote's 21 to begin with, others added from the web app) does
-one of ~40 actions (`IR_ACT` / `irDo()`), set in the web app (Device > Remote) and saved ("irmap"). Each press shows on the
-OLED with what it did. Routes: `/ir` (the last press), `/irmap` (the list), `/irset` (on, pin, i&a, i&n, add, del, reset).
+the signal for anything else. Every button on the list (the ELEGOO remote's 21 to begin with, others added from the web
+app) has three actions: a press, a hold and a double press (`IrBind.a / h / d`, ~45 actions or a macro). A button with only
+a press acts at once (brightness, volume and blowing on the fire repeat while held); with a hold or a double press it acts
+when let go (220 ms without a frame), a double press within the double time. Saved in "irmap" (1.4-1.6's list moves over).
+
+MACROS: up to 12 of up to 8 steps, each step an action (with on / off / switch, a brightness, the macro's words), "only if"
+(music plays or not, standby or not, night or day, the 1st / 2nd... press, the iPhone here or away, notifications waiting,
+the fire) and a wait after it (to 1 hour). Run from a button, the web app, or by themselves: at a time on chosen days, when
+the music starts or stops (3 s), the iPhone comes or goes, a notification arrives, the alarm rings, at power on. Once, a few
+times or until stopped; one runs at a time. Saved in "irmac". THE FEEL ("irfeel"): the hold and double press times, the
+repeat speed, what shows a press (blue LED, a dot on the panel, the OLED), the lock (only Lock works), the night hours.
+Routes: `/ir` (the last press, the macro running), `/irmap`, `/irset` (on, pin, i&a|h|d, i&n, add, del, reset, the feel),
+`/irs` (the feel), `/irmac`, `/irmacset` (i, n, x, t, tv, days, rep, off, s; del, dup, run, stop).
 
 ## Requests (USB: "@@<id> /path?k=v" -> "@@<id> {json}")
 
