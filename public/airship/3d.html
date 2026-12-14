@@ -1551,31 +1551,116 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   const waterMat = patch(new THREE.MeshStandardMaterial({ color: 0x1f4457, roughness: 0.05, metalness: 0.1, normalMap: waterNormal, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 0.94, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12 }), 'glow');
   earth.mats = { roadMat, paveMat, parkMat, waterMat };   // the weather makes them wet
   waterMat.userData.snowK = 0; waterMat.userData.wetK = 0; for (const m of [...Object.values(roadMat), paveMat]) m.userData.snowK = 0.45;   // no snow on water, slush on streets
+  /* ---------- ground detail: what the photo can't show from close by ----------
+     uDet (512 px, ~1.8 m a tile) holds four height patterns, one per kind of ground: R grass blades, G soil and clods, B paving / asphalt / gravel,
+     A forest floor. The photo's colour says which kind is where; the pattern colours the ground and bends the light (bump) close by.
+     uMacro holds soft large patches (tens to hundreds of metres) that break up flat colour from far. */
+  const tileNoise = (N, cells, seed) => {   // value noise that wraps round, N px with cells x cells points
+    const rnd = mulberry32(seed), G = Float32Array.from({ length: cells * cells }, () => rnd()), out = new Float32Array(N * N), g = (i, j) => G[((j + cells) % cells) * cells + (i + cells) % cells];
+    for (let y = 0; y < N; y++) { const fy = y / N * cells, iy = Math.floor(fy), ay = fy - iy, sy = ay * ay * (3 - 2 * ay);
+      for (let x = 0; x < N; x++) { const fx = x / N * cells, ix = Math.floor(fx), ax = fx - ix, sx = ax * ax * (3 - 2 * ax);
+        out[y * N + x] = (g(ix, iy) * (1 - sx) + g(ix + 1, iy) * sx) * (1 - sy) + (g(ix, iy + 1) * (1 - sx) + g(ix + 1, iy + 1) * sx) * sy; } }
+    return out; };
+  const fbm = (N, oct, base, seed, gain = 0.5) => { const out = new Float32Array(N * N); let amp = 1, tot = 0; for (let o = 0; o < oct; o++) { const n = tileNoise(N, base << o, seed + o * 101); for (let i = 0; i < N * N; i++) out[i] += n[i] * amp; tot += amp; amp *= gain; } for (let i = 0; i < N * N; i++) out[i] /= tot; return out; };
+  const strokes = (N, n, draw) => { const c = canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, N, N); const rnd = mulberry32(n * 7 + 3);
+    for (let k = 0; k < n; k++) { const x = rnd() * N, y = rnd() * N; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { if (Math.abs(x + ox - N / 2) > N / 2 + 24 || Math.abs(y + oy - N / 2) > N / 2 + 24) continue; draw(g, x + ox, y + oy, rnd, k); } }
+    const d = g.getImageData(0, 0, N, N).data, out = new Float32Array(N * N); for (let i = 0; i < N * N; i++) out[i] = d[i * 4] / 255; return out; };
+  let detTex = null, macroTex = null;
+  function groundTextures() {
+    if (detTex) return;
+    const N = 512, D = new Uint8Array(N * N * 4), cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    // grass: thousands of short blades every way, over soft clumps
+    const gb = strokes(N, 14000, (g, x, y, r) => { const a = r() * Math.PI * 2, l = 3 + r() * 9, v = 90 + r() * 120 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 0.8 + r() * 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); });
+    const gc = fbm(N, 4, 4, 11);
+    // soil: clods and furrows of noise, small stones, a few cracks
+    const sn = fbm(N, 5, 8, 23, 0.55), sc = fbm(N, 3, 32, 37);
+    const st = strokes(N, 2600, (g, x, y, r) => { const v = r() < 0.75 ? 150 + r() * 90 | 0 : 40 + r() * 40 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, 0.8 + r() * 2.4, 0.6 + r() * 1.8, r() * 3, 0, 7); g.fill(); });
+    // paving, asphalt, gravel: a fine grain of stones and soft stains
+    const pn = fbm(N, 3, 16, 41), prnd = mulberry32(99);
+    const pg = strokes(N, 9000, (g, x, y, r) => { const v = 60 + r() * 150 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1 + r() * 2.2, 1 + r() * 2.2); });
+    // forest floor: leaves and twigs
+    const fl = strokes(N, 5200, (g, x, y, r, k) => { if (k % 9 === 0) { const v = 40 + r() * 40 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + r(); const a = r() * 7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); return; }
+      const v = 70 + r() * 150 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, 2 + r() * 4, 1.2 + r() * 2.4, r() * 3, 0, 7); g.fill(); });
+    for (let i = 0; i < N * N; i++) {
+      D[i * 4] = cl(128 + (gb[i] - 0.5) * 230 + (gc[i] - 0.5) * 120);
+      D[i * 4 + 1] = cl(128 + (sn[i] - 0.5) * 260 + (sc[i] - 0.5) * 90 + (st[i] - 0.5) * 200);
+      D[i * 4 + 2] = cl(128 + (pg[i] - 0.5) * 150 + (pn[i] - 0.5) * 90 + (prnd() - 0.5) * 40);
+      D[i * 4 + 3] = cl(128 + (fl[i] - 0.5) * 240 + (gc[i] - 0.5) * 60);
+    }
+    detTex = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); detTex.wrapS = detTex.wrapT = THREE.RepeatWrapping; detTex.generateMipmaps = true; detTex.minFilter = THREE.LinearMipmapLinearFilter; detTex.magFilter = THREE.LinearFilter; detTex.anisotropy = 8; detTex.needsUpdate = true;
+    const M = 256, A = fbm(M, 4, 4, 51), B2 = fbm(M, 4, 3, 77), MD = new Uint8Array(M * M * 4);
+    for (let i = 0; i < M * M; i++) { MD[i * 4] = cl(A[i] * 255); MD[i * 4 + 1] = cl(B2[i] * 255); MD[i * 4 + 2] = 128; MD[i * 4 + 3] = 255; }
+    macroTex = new THREE.DataTexture(MD, M, M, THREE.RGBAFormat); macroTex.wrapS = macroTex.wrapT = THREE.RepeatWrapping; macroTex.generateMipmaps = true; macroTex.minFilter = THREE.LinearMipmapLinearFilter; macroTex.magFilter = THREE.LinearFilter; macroTex.needsUpdate = true;
+  }
+  // the close-up photo round you (see loadNear): shared by every ground material
+  const nearU = { uNear: { value: null }, uNearR: { value: new THREE.Vector4(0, 0, 1, 1) }, uNearOn: { value: 0 } };
   function groundMat(rep) {
+    groundTextures();
     const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.97, metalness: 0 }), 'glow'), base = m.onBeforeCompile;
     m.userData.own = true;
-    m.onBeforeCompile = sh => {   // fine grain up close breaks up the blurry satellite pixels; grass gets more texture
-      base(sh); sh.uniforms.uDetail = { value: detailTex }; sh.uniforms.uRep = { value: rep }; sh.uniforms.uGrass = { value: grassTex }; sh.uniforms.uGrassAvg = { value: grassTex.userData.avg };
-      sh.fragmentShader = sh.fragmentShader.replace('varying float vScanD;', 'varying float vScanD; uniform sampler2D uDetail; uniform float uRep; uniform sampler2D uGrass; uniform vec3 uGrassAvg;')
-        .replace('#include <map_fragment>', `float grassK = 0.0;
+    m.onBeforeCompile = sh => {
+      base(sh); Object.assign(sh.uniforms, nearU);
+      sh.uniforms.uDetail = { value: detailTex }; sh.uniforms.uRep = { value: rep }; sh.uniforms.uGrass = { value: grassTex }; sh.uniforms.uGrassAvg = { value: grassTex.userData.avg };
+      sh.uniforms.uDet = { value: detTex }; sh.uniforms.uMacro = { value: macroTex };
+      sh.vertexShader = 'attribute float aAO; varying float vAO; varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAO = aAO; vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('varying float vScanD;', `varying float vScanD; uniform sampler2D uDetail; uniform float uRep; uniform sampler2D uGrass; uniform vec3 uGrassAvg;
+uniform sampler2D uDet; uniform sampler2D uMacro; uniform sampler2D uNear; uniform vec4 uNearR; uniform float uNearOn; varying float vAO; varying float vWY;`)
+        .replace('#include <map_fragment>', `float grassK = 0.0, detH = 0.5, detK = 0.0;
 #include <map_fragment>
 #ifdef USE_MAP
-  float gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 9.0, 0.0, 1.0);
-  float dt = texture2D(uDetail, vMapUv * uRep).r * 0.6 + texture2D(uDetail, vMapUv * uRep * 0.13).r * 0.4;
-  vec3 plain = diffuseColor.rgb * (0.86 + 0.28 * dt);
+  // the close-up photo (about 0.2 m a pixel) where it has been loaded round you
+  { vec2 nuv = (vWXZ - uNearR.xy) * uNearR.zw;
+    if (uNearOn > 0.5 && nuv.x > 0.0 && nuv.y > 0.0 && nuv.x < 1.0 && nuv.y < 1.0) {
+      vec4 nc = texture2D(uNear, vec2(nuv.x, 1.0 - nuv.y));
+      float e = smoothstep(0.0, 0.06, min(min(nuv.x, nuv.y), min(1.0 - nuv.x, 1.0 - nuv.y)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, nc.rgb, nc.a * e);
+    } }
+  // what kind of ground the photo shows here: grass, under trees, soil and sand, paving and asphalt
+  vec3 sg = sqrt(max(diffuseColor.rgb, vec3(0.0)));
+  float lumP = dot(sg, vec3(0.3, 0.55, 0.15)), chroma = max(sg.r, max(sg.g, sg.b)) - min(sg.r, min(sg.g, sg.b));
+  float wG = smoothstep(0.012, 0.06, sg.g - max(sg.r, sg.b)) * smoothstep(0.15, 0.25, lumP);
+  float wF = smoothstep(0.0, 0.05, sg.g - sg.b) * (1.0 - smoothstep(0.13, 0.23, lumP));
+  float wS = smoothstep(0.02, 0.08, sg.r - sg.b) * smoothstep(0.035, 0.09, chroma) * (1.0 - wG);
+  float wP = (1.0 - smoothstep(0.03, 0.085, chroma)) * (1.0 - wF);
+  float wsum = wG + wF + wS + wP + 0.001; wG /= wsum; wF /= wsum; wS /= wsum; wP /= wsum;
+  // steep slopes: rock (the photo is stretched there anyway)
+  vec3 wN = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
+  float wR = smoothstep(0.24, 0.45, 1.0 - wN.y);
+  // the detail, at two sizes turned against each other so it never lines up, mixed by a slow pattern
+  vec2 wp = vWXZ;
+  float mv = texture2D(uMacro, wp * 0.011).r, m2 = texture2D(uMacro, wp * 0.0023 + 0.5).g;
+  vec4 d1 = texture2D(uDet, wp * 0.55), d2 = texture2D(uDet, mat2(0.8, -0.6, 0.6, 0.8) * wp * 0.143 + 0.37);
+  vec4 dd = mix(d1, d2, 0.3 + 0.35 * mv);
+  float hr = mix(texture2D(uDet, vec2(wp.x, vWY) * 0.35).b, texture2D(uDet, vec2(wp.y, vWY) * 0.35 + 0.5).g, abs(wN.x) / (abs(wN.x) + abs(wN.z) + 0.001));
+  float h = mix(dd.r * wG + dd.a * wF + dd.g * wS + dd.b * wP, hr, wR);
+  float vd = length(vViewPosition), nearK = 1.0 - smoothstep(25.0, 300.0, vd);
+  detH = h; detK = nearK;
+  // rock colour: the photo's tone, greyer and darker in the cracks
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.45) * 0.95, wR * 0.7);
+  // the detail in the colour (strong close by, a hint far off), soft large patches from far, and the valleys a little darker
+  diffuseColor.rgb *= 1.0 + (h - 0.5) * (0.5 * nearK + 0.1);
+  diffuseColor.rgb *= 0.93 + 0.14 * mix(mv, m2, 0.6);
+  diffuseColor.rgb *= vAO;
   // grass: blades at 4 m and clumps at 16 m (turned, so they never line up), strong close by, fading out by a few hundred metres
-  float vd = length(vViewPosition), nearK = 1.0 - smoothstep(35.0, 320.0, vd);
+  float dt = texture2D(uDetail, vMapUv * uRep).r * 0.6 + texture2D(uDetail, vMapUv * uRep * 0.13).r * 0.4;
   vec3 g1 = texture2D(uGrass, vWXZ * 0.25).rgb, g2 = texture2D(uGrass, mat2(0.8, -0.6, 0.6, 0.8) * vWXZ * 0.061).rgb;
   vec3 gd = (g1 * 0.62 + g2 * 0.38) / uGrassAvg;
   float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), glum = dot(uGrassAvg, vec3(0.3, 0.55, 0.15));
-  vec3 lawn = mix(diffuseColor.rgb, uGrassAvg * (lum / glum), 0.35) * mix(vec3(1.0), gd, 0.75 * nearK + 0.2);
-  diffuseColor.rgb = mix(plain, lawn, gn); grassK = gn;
+  vec3 lawn = mix(diffuseColor.rgb, uGrassAvg * (lum / glum), 0.3) * mix(vec3(1.0), gd, 0.7 * nearK + 0.15);
+  diffuseColor.rgb = mix(diffuseColor.rgb * (0.94 + 0.12 * dt), lawn, wG * (1.0 - wR)); grassK = wG * (1.0 - wR);
 #endif`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { // the detail bends the light close by: blades, clods, stones (bump from the height pattern, a few centimetres)
+    float hm = (detH - 0.5) * 0.06 * detK;
+    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hm), dhy = dFdy(hm);
+    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+    vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+    normal = normalize(abs(det) * normal - grad); }`)
         .replace('roughnessFactor = mix(roughnessFactor, 0.2, wxW);', 'roughnessFactor = mix(roughnessFactor, mix(0.3, 0.8, grassK), wxW);')   // rain darkens grass but it does not turn into a mirror
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   material.specularColor *= mix(0.5, 0.18, grassK); material.specularF90 = mix(0.55, 0.15, grassK);   // soil and grass hardly shine, even at a low angle`);
     };
-    m.customProgramCacheKey = () => 'earth-ground'; return m;
+    m.customProgramCacheKey = () => 'earth-ground2'; return m;
   }
   const leafMat = patch(new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 }), 'inst');
   const farTreeMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), 'inst');
@@ -1689,25 +1774,170 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   // lean version: plain buildings without their tags (they are the bulk of the data), tagged ones (height/levels) in full
   const qOuterLean = b => `[out:json][timeout:180][maxsize:536870912];way["building"](${b})->.all;(way.all["building:levels"];way.all["height"];)->.tall;(.all; - .tall;)->.plain;.plain out skel geom qt;.tall out geom qt;` + OUTER_REST(b);
   const qOuterPlain = b => `[out:json][timeout:180][maxsize:536870912];(way["building"](${b}););out geom qt;` + OUTER_REST(b);
-  async function loadDEM(r, z) {
+  // heights: Mapterhorn (open LiDAR where the country has it — NL, DE, BE, FR, CH, AT, … — and Copernicus 30 m elsewhere; 512 px tiles),
+  // with AWS Terrain Tiles filling any tile Mapterhorn doesn't have. z is the AWS zoom; Mapterhorn at z-1 has the same detail.
+  async function demMosaic(r, z, ts, url) {
     const [x0, y0] = tileXY(...toLL(-r, -r), z), [x1, y1] = tileXY(...toLL(r, r), z);
-    const tx0 = Math.floor(x0), ty0 = Math.floor(y0), tx1 = Math.floor(x1), ty1 = Math.floor(y1), W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256;
-    const data = new Float32Array(W * H), cv = canvas(256, 256), g = cv.getContext('2d', { willReadFrequently: true }); let ok = 0;
+    const tx0 = Math.floor(x0), ty0 = Math.floor(y0), tx1 = Math.floor(x1), ty1 = Math.floor(y1), nx = tx1 - tx0 + 1, W = nx * ts, H = (ty1 - ty0 + 1) * ts;
+    const data = new Float32Array(W * H), have = new Uint8Array(nx * (ty1 - ty0 + 1)), cv = canvas(ts, ts), g = cv.getContext('2d', { willReadFrequently: true }); let ok = 0, missing = 0;
     const jobs = [];
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(get(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${tx}/${ty}.png`, 'blob').then(createImageBitmap).then(bmp => {
-      g.clearRect(0, 0, 256, 256); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, 256, 256).data, ox = (tx - tx0) * 256, oy = (ty - ty0) * 256;
-      for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; data[(oy + y) * W + ox + x] = px[i] * 256 + px[i + 1] + px[i + 2] / 256 - 32768; }
-      ok++;
-    }).catch(() => { }));
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(get(url(z, tx, ty), 'blob').then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(bmp => {
+      g.clearRect(0, 0, ts, ts); g.drawImage(bmp, 0, 0, ts, ts); const px = g.getImageData(0, 0, ts, ts).data, ox = (tx - tx0) * ts, oy = (ty - ty0) * ts;
+      for (let y = 0; y < ts; y++) for (let x = 0; x < ts; x++) { const i = (y * ts + x) * 4; data[(oy + y) * W + ox + x] = px[i] * 256 + px[i + 1] + px[i + 2] / 256 - 32768; }
+      have[(ty - ty0) * nx + tx - tx0] = 1; ok++;
+    }).catch(() => { missing++; }));
     await Promise.all(jobs);
-    return { ok, sample(lat, lon) {
-      if (!ok) return 0;
-      const [px, py] = tileXY(lat, lon, z); let fx = (px - tx0) * 256 - 0.5, fy = (py - ty0) * 256 - 0.5;
-      fx = Math.max(0, Math.min(W - 1.001, fx)); fy = Math.max(0, Math.min(H - 1.001, fy));
-      const ix = Math.floor(fx), iy = Math.floor(fy), ax = fx - ix, ay = fy - iy, i = iy * W + ix;
-      return (data[i] * (1 - ax) + data[i + 1] * ax) * (1 - ay) + (data[i + W] * (1 - ax) + data[i + W + 1] * ax) * ay;
-    } };
+    return { ok, missing,
+      has(lat, lon) { const [px, py] = tileXY(lat, lon, z), i = Math.floor(px) - tx0, j = Math.floor(py) - ty0; return i >= 0 && j >= 0 && i < nx && j <= ty1 - ty0 && have[j * nx + i] === 1; },
+      sample(lat, lon) {
+        const [px, py] = tileXY(lat, lon, z); let fx = (px - tx0) * ts - 0.5, fy = (py - ty0) * ts - 0.5;
+        fx = Math.max(0, Math.min(W - 1.001, fx)); fy = Math.max(0, Math.min(H - 1.001, fy));
+        const ix = Math.floor(fx), iy = Math.floor(fy), ax = fx - ix, ay = fy - iy, i = iy * W + ix;
+        return (data[i] * (1 - ax) + data[i + 1] * ax) * (1 - ay) + (data[i + W] * (1 - ax) + data[i + W + 1] * ax) * ay;
+      } };
   }
+  async function loadDEM(r, z) {
+    const mt = await demMosaic(r, z - 1, 512, (zz, x, y) => `https://tiles.mapterhorn.com/${zz}/${x}/${y}.webp`);
+    const aws = mt.missing ? await demMosaic(r, z, 256, (zz, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${zz}/${x}/${y}.png`) : null;
+    if (mt.ok) E.demSrc = 'mapterhorn'; else if (aws && aws.ok) E.demSrc = 'aws';
+    return { ok: mt.ok + (aws ? aws.ok : 0), mt: mt.ok, aws: aws ? aws.ok : 0,
+      sample(lat, lon) { return mt.ok && (!aws || !aws.ok || mt.has(lat, lon)) ? mt.sample(lat, lon) : aws && aws.ok ? aws.sample(lat, lon) : 0; } };
+  }
+  // aerial photos: PDOK (the Dutch national aerial photo, 25 cm and 8 cm, open data) in the Netherlands, Esri World Imagery elsewhere,
+  // tile by tile: a tile that doesn't come (or comes back blank) is taken from the next source
+  const inNL = (lat, lon) => lat > 50.72 && lat < 53.7 && lon > 3.2 && lon < 7.3;
+  const ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  const PDOK = (z, x, y) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${z >= 18 ? 'Actueel_orthoHR' : 'Actueel_ortho25'}&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+  let blankCv = null;
+  const isBlank = bmp => {   // nothing there: transparent, all white, or one flat grey (a "no imagery here" tile)
+    const c = blankCv || (blankCv = canvas(16, 16)), g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 16, 16); g.drawImage(bmp, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data; let s1 = 0, s2 = 0, tr = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s1 += v; s2 += v * v; if (d[i + 3] < 30) tr++; }
+    const m = s1 / 256, sd = Math.sqrt(Math.max(0, s2 / 256 - m * m)); return tr > 128 || sd < 3 || m > 247;
+  };
+  const satSrc = { pdok: 0, esri: 0 };
+  async function satTile(z, tx, ty) {
+    const n = 2 ** z, lon = (tx + 0.5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 0.5) / n))) / D2R;
+    const srcs = inNL(lat, lon) && S.pdok !== false ? [[PDOK, 'pdok'], [ESRI, 'esri']] : [[ESRI, 'esri']];
+    for (const [u, k] of srcs) { try { const bmp = await createImageBitmap(await get(u(z, tx, ty), 'blob')); if (!isBlank(bmp)) { satSrc[k]++; return bmp; } } catch (e) { } }
+    throw new Error('no imagery');
+  }
+  /* ---------- the close-up photo: z19 (about 0.2 m a pixel) round where you are, while you are low; it follows you in steps ---------- */
+  for (const k of ['grass', 'nearSat', 'pdok']) if (S[k] == null) S[k] = true;   // (settings: on unless you turn them off)
+  const NEAR = { z: 19, size: matchMedia('(pointer: coarse)').matches ? 2048 : 3072, cx: 1e9, cz: 1e9, busy: false, job: 0, tex: null, t: 0 };
+  async function loadNear(cx, cz) {
+    NEAR.busy = true; const my = ++NEAR.job, wid = E.wid, a = act;
+    try {
+      const lat = a.lat0 - cz / M_LAT, lon = a.lon0 + cx / a.mLon, z = NEAR.z, [px, py] = tileXY(lat, lon, z), n = NEAR.size / 256;
+      const tx0 = Math.floor(px - n / 2), ty0 = Math.floor(py - n / 2), cv = canvas(NEAR.size, NEAR.size), g = cv.getContext('2d');
+      let ok = 0; const jobs = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) jobs.push(satTile(z, tx0 + i, ty0 + j).then(b => { g.drawImage(b, i * 256, j * 256); ok++; }).catch(() => { }));
+      await Promise.all(jobs);
+      NEAR.cx = cx; NEAR.cz = cz;
+      if (my !== NEAR.job || wid !== E.wid || ok < jobs.length * 0.2) return;   // the world moved on meanwhile, or there is no close-up imagery here
+      const N2 = 2 ** z, t2 = (tx, ty) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / N2))) / D2R, tx / N2 * 360 - 180];
+      const [la0, lo0] = t2(tx0, ty0), [la1, lo1] = t2(tx0 + n, ty0 + n);
+      const x0 = (lo0 - a.lon0) * a.mLon, z0 = -(la0 - a.lat0) * M_LAT, x1 = (lo1 - a.lon0) * a.mLon, z1 = -(la1 - a.lat0) * M_LAT;
+      const tex = mkTex(cv, false), old = NEAR.tex;
+      NEAR.tex = tex; nearU.uNear.value = tex; nearU.uNearR.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)); nearU.uNearOn.value = 1;
+      { const k = 4, w = NEAR.size / k, sc = canvas(w, w), sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(cv, 0, 0, w, w);   // a small copy of its colours: where grass grows
+        NEAR.cls = { d: sg.getImageData(0, 0, w, w).data, w, x0, z0, sx: w / (x1 - x0), sz: w / (z1 - z0) }; }
+      grass.dirty = true;
+      if (old) setTimeout(() => old.dispose(), 1000);
+    } finally { NEAR.busy = false; }
+  }
+  function nearTick(now) {
+    if (!E.ready || NEAR.busy || S.sat === false || S.nearSat === false || now - NEAR.t < 1500) return;
+    const agl = camera.position.y - earth.ground(camera.position.x, camera.position.z); if (agl > 320) return;   // high up, the ring's photo is sharp enough
+    const sizeM = NEAR.size * 40075016.7 * Math.cos(act.lat0 * D2R) / (256 * 2 ** NEAR.z);
+    if (Math.hypot(player.pos.x - NEAR.cx, player.pos.z - NEAR.cz) < sizeM * 0.22) return;
+    NEAR.t = now; loadNear(player.pos.x, player.pos.z);
+  }
+  /* ---------- grass you can walk through: clumps of blades close round you, where the photo shows grass ----------
+     Two rings: dense and fine close by, sparser and taller further out (it fades away at the edge). They are laid out again when you have
+     moved a few metres. Off roads, buildings, water and paving (the map's masks and the photo's colour), and only while you are low. */
+  const grass = { on: matchMedia('(pointer: coarse)').matches ? 'low' : 'high', cx: 1e9, cz: 1e9, dirty: true, t: 0, mesh: null, n: 0 };
+  const GR = grass.on === 'low' ? { r1: 9, s1: 0.42, r2: 22, s2: 0.95, blades: 7, max: 4200 } : { r1: 13, s1: 0.3, r2: 34, s2: 0.72, blades: 9, max: 14000 };
+  const grassU = { uGC: { value: new THREE.Vector3() }, uGR: { value: GR.r2 } };
+  function grassGeo(nb) {   // one clump: nb blades, each a tapered curved strip of 4 segments, leaning outwards
+    const P = [], T = [], I = [], rnd = mulberry32(5);
+    for (let b = 0; b < nb; b++) {
+      const a = rnd() * Math.PI * 2, r0 = Math.sqrt(rnd()) * 0.2, lean = 0.2 + rnd() * 0.45, h = 0.45 + rnd() * 0.55, w = 0.03 + rnd() * 0.025, base = P.length / 3;
+      const bx = Math.cos(a) * r0, bz = Math.sin(a) * r0, dx = Math.cos(a + 1.3 + rnd()), dz = Math.sin(a + 1.3 + rnd());
+      for (let k = 0; k <= 3; k++) { const t = k / 3, ww = w * (1 - t * 0.9), off = lean * t * t * h, y = h * t * (1 - 0.18 * t);
+        for (const sd of [-1, 1]) { P.push(bx + Math.cos(a) * off + dx * ww * sd, y, bz + Math.sin(a) * off + dz * ww * sd); T.push(t); } }
+      for (let k = 0; k < 3; k++) { const q = base + k * 2; I.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length).fill(0).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); return g;
+  }
+  function grassMesh() {
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, scanU, grassU);
+      sh.vertexShader = 'attribute float aT; varying float vT; uniform float uTime; uniform float uWind; uniform vec3 uGC; uniform float uGR;\n' + sh.vertexShader
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vT = aT;
+  vec3 iw = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float fade = 1.0 - smoothstep(uGR * 0.72, uGR, distance(iw.xz, uGC.xz));   // shrink away at the edge: no line where the grass ends
+  transformed *= fade;
+  float ph = iw.x * 0.37 + iw.z * 0.29, gust = 0.5 + 0.5 * sin(uTime * 0.6 + iw.x * 0.05 - iw.z * 0.04);
+  float sway = (sin(uTime * (1.7 + 0.6 * uWind) + ph) * 0.6 + sin(uTime * 3.1 + ph * 1.7) * 0.25) * (0.05 + 0.09 * uWind * gust);
+  transformed.x += sway * aT * aT; transformed.z += sway * 0.6 * aT * aT;`);
+      sh.fragmentShader = 'varying float vT;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb *= mix(0.62, 1.15, vT);   // darker at the root (the clump shades itself), light at the tips`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  material.specularF90 = 0.25;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += diffuseColor.rgb * 0.12 * vT;   // light coming through the thin blades`);
+    };
+    mat.customProgramCacheKey = () => 'earth-grass';
+    const m = new THREE.InstancedMesh(grassGeo(GR.blades), mat, GR.max); m.count = 0; m.frustumCulled = false; m.receiveShadow = grass.on === 'high';
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GR.max * 3), 3); m.renderOrder = 1; return m;
+  }
+  const gColAt = (x, z, out) => {   // the photo's colour here (the close-up photo if it is loaded), sRGB 0..255, or null
+    const c = NEAR.cls; if (c) { const i = Math.floor((x - c.x0) * c.sx), j = Math.floor((z - c.z0) * c.sz); if (i >= 0 && j >= 0 && i < c.w && j < c.w) { const q = (j * c.w + i) * 4; if (c.d[q + 3] > 200) { out[0] = c.d[q]; out[1] = c.d[q + 1]; out[2] = c.d[q + 2]; return out; } } }
+    const gr = cur && cur.gr && cur.gr.in; if (!gr || !gr.sat) return null;
+    const [u, v] = gr.toPx(x, z); if (u < 0 || v < 0 || u >= gr.W || v >= gr.H) return null; const px = gr.pixels(), q = (Math.floor(v) * gr.W + Math.floor(u)) * 4;
+    out[0] = px[q]; out[1] = px[q + 1]; out[2] = px[q + 2]; return out;
+  };
+  const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gS = new THREE.Vector3(), gP = new THREE.Vector3(), gY = new THREE.Vector3(0, 1, 0), gC = [0, 0, 0], gCol = new THREE.Color(), gPal = new THREE.Color();
+  function layGrass(cx, cz) {
+    const m = grass.mesh, mk = cur && cur.mkI; let n = 0;
+    const put = (x, z, sc, hash) => {
+      if (n >= GR.max) return; if (Math.max(Math.abs(x), Math.abs(z)) > R_IN - 5) return;
+      if (mk && (mk.occ(x, z) & 7)) return;   // not on buildings, water or roads
+      const c = gColAt(x, z, gC); if (!c) return;
+      const r = c[0], g = c[1], b = c[2], lum = (r + g + b) / 3;
+      if (!(g > r * 1.02 && g > b * 1.08 && lum > 38 && lum < 175)) return;   // grassy green in the photo (not paving, soil, water, dark tree crowns)
+      const y = earth.ground(x, z) - 0.04; if (!isFinite(y)) return;
+      gQ.setFromAxisAngle(gY, hash * 6.283); gS.set(sc * (0.8 + hash * 0.5), sc * (0.7 + ((hash * 7.13) % 1) * 0.65), sc * (0.8 + hash * 0.5)); gP.set(x, y, z);
+      gM.compose(gP, gQ, gS); m.setMatrixAt(n, gM);
+      gCol.setRGB(Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2)); const l = gCol.r * 0.3 + gCol.g * 0.55 + gCol.b * 0.15;
+      const hv = (hash * 13.7) % 1; gPal.setRGB(0.07 + 0.05 * hv, 0.16 + 0.04 * hv, 0.035 + 0.02 * (1 - hv)).multiplyScalar(Math.max(0.7, Math.min(1.6, l / 0.11)));
+      gCol.lerp(gPal, 0.45).multiplyScalar(1.1 + 0.25 * ((hash * 5.3) % 1));   // the photo's colour, a little greener and livelier, each clump its own shade
+      m.setColorAt(n, gCol); n++;
+    };
+    const ring = (r0, r1, step, sc) => {
+      const i0 = Math.floor((cx - r1) / step), i1 = Math.ceil((cx + r1) / step), j0 = Math.floor((cz - r1) / step), j1 = Math.ceil((cz + r1) / step);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const h1 = Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 269.5 + j * 183.3) * 43758.5453) % 1;
+        const x = (i + h1) * step, z = (j + h2) * step, d = Math.hypot(x - cx, z - cz); if (d < r0 || d > r1) continue;
+        put(x, z, sc, (h1 + h2 * 0.37) % 1);
+      }
+    };
+    ring(0, GR.r1, GR.s1, 0.3); ring(GR.r1, GR.r2, GR.s2, 0.42);
+    m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; grass.n = n;
+  }
+  function grassTick(now) {
+    if (S.grass === false || !E.ready || !cur) { if (grass.mesh) grass.mesh.visible = false; return; }
+    const g0 = earth.ground(camera.position.x, camera.position.z), agl = camera.position.y - g0;
+    if (agl > 45) { if (grass.mesh) grass.mesh.visible = false; return; }   // from higher up you can't see blades
+    if (!grass.mesh) { grass.mesh = grassMesh(); earth.group.add(grass.mesh); }
+    grass.mesh.visible = true;
+    const fx = camera.position.x, fz = camera.position.z; grassU.uGC.value.set(fx, 0, fz);
+    if ((grass.dirty || Math.hypot(fx - grass.cx, fz - grass.cz) > GR.r2 * 0.12) && now - grass.t > 120) { grass.t = now; grass.dirty = false; grass.cx = fx; grass.cz = fz; layGrass(fx, fz); }
+  }
+  earth.grass = grass;
   // a ground canvas: satellite mosaic, or map colours drawn from OSM. Both know how to map x/z to pixels and UVs.
   async function loadSat(r, zMax) {
     let z = zMax, rng;
@@ -1715,7 +1945,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     const [tx0, ty0, tx1, ty1] = rng, W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256, cv = canvas(W, H), g = cv.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#6f7a5c'; g.fillRect(0, 0, W, H);
     let ok = 0; const jobs = [];
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`, 'blob').then(createImageBitmap).then(bmp => { g.drawImage(bmp, (tx - tx0) * 256, (ty - ty0) * 256); ok++; }).catch(() => { }));
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(satTile(z, tx, ty).then(bmp => { g.drawImage(bmp, (tx - tx0) * 256, (ty - ty0) * 256); ok++; }).catch(() => { }));
     await Promise.all(jobs);
     if (ok < jobs.length * 0.5) return null;
     const mpp = 40075016.7 * Math.cos(E.lat0 * D2R) / (256 * 2 ** z);
@@ -2080,6 +2310,11 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     m.userData.refresh = () => {
       const hole = which === 'out' ? R_IN - 1 : which === 'hor' ? T.rOut - 1 : 0, drop = which === 'hor' ? 400 : 60;
       for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); let y = hSet(T, x, z, false); if (hole && Math.max(Math.abs(x), Math.abs(z)) < hole) y -= drop; pos.setY(i, y); }
+      { // valleys and hollows a little darker, ridges a touch lighter: how far each point lies below the average of its neighbours a few cells round
+        const n = seg + 1, ao = geo.attributes.aAO || geo.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(pos.count), 1)).attributes.aAO, R = which === 'in' ? 3 : 2, cell = 2 * r / seg;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let s1 = 0, c = 0; for (const [di, dj] of [[R, 0], [-R, 0], [0, R], [0, -R], [R, R], [-R, -R], [R, -R], [-R, R]]) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < n && b < n) { s1 += pos.getY(a * n + b); c++; } }
+          const d = (s1 / c - pos.getY(i * n + j)) / (cell * R); ao.setX(i * n + j, Math.max(0.78, Math.min(1.06, 1 - d * 0.9))); }
+        ao.needsUpdate = true; }
       pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
     };
     m.userData.refresh(); return m;
@@ -2124,8 +2359,10 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     for (const pass of [200, 160, 0]) for (const f of F) { if (!f.closed) continue; const c = coverOf(f.t); if (!c || (pass ? c !== pass : c >= 160)) continue; cg.fillStyle = `rgb(${c},0,0)`; path(cg, f.outers.concat(f.inners)); cg.fill('evenodd'); }
     const od = og.getImageData(0, 0, w, h).data, cd = cg.getImageData(0, 0, w, h).data;
     const idx = (x, z) => { const j = Math.floor((x - x0) / res), i = Math.floor((z - z0) / res); return i < 0 || j < 0 || i >= h || j >= w ? -1 : (i * w + j) * 4; };
+    const o8 = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) o8[i] = (od[i * 4] > 120 ? 1 : 0) | (od[i * 4 + 1] > 120 ? 2 : 0) | (od[i * 4 + 2] > 120 ? 4 : 0);
+    const occ = (x, z) => { const j = Math.floor((x - x0) / res), i = Math.floor((z - z0) / res); return i < 0 || j < 0 || i >= h || j >= w ? 0 : o8[i * w + j]; };
     return {
-      occ: (x, z) => { const o = idx(x, z); return o < 0 ? 0 : (od[o] > 120 ? 1 : 0) | (od[o + 1] > 120 ? 2 : 0) | (od[o + 2] > 120 ? 4 : 0); },
+      occ, lite: () => ({ occ }),   // (lite: just the occupancy, small enough to keep for the world's lifetime)
       cover: (x, z) => { const o = idx(x, z); return o < 0 ? 0 : Math.round(cd[o] / 40); }   // 1 broadleaf, 2 needle, 3 mixed, 4 scrub, 5 park
     };
   }
@@ -2157,7 +2394,8 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       const lp = (dx, dy) => { const xx = Math.floor(ux) + dx, yy = Math.floor(uy) + dy; if (xx < 0 || yy < 0 || xx >= gr.W || yy >= gr.H) return lum; const q = (yy * gr.W + xx) * 4; return (px[q] + px[q + 1] + px[q + 2]) / 3; };
       const texv = (Math.abs(lp(2, 0) - lum) + Math.abs(lp(-2, 0) - lum) + Math.abs(lp(0, 2) - lum) + Math.abs(lp(0, -2) - lum) + Math.abs(lp(2, 2) - lum) + Math.abs(lp(-2, -2) - lum)) / 6;
       if (texv < 2.6) continue;   // smooth green (a canal, a pond, a painted court) is not a tree crown: leaves are bumpy
-      if (G > R * 1.06 && G > Bb * 1.04 && G - Bb > 6 && lum < 92 && lum > 22 && rnd() < 0.5) add(rnd() < 0.12 ? 'conifer' : 'decid', cx, cz, 0.7 + rnd() * 0.55);
+      const ring = (lp(6, 0) + lp(-6, 0) + lp(0, 6) + lp(0, -6) + lp(4, 4) + lp(-4, -4) + lp(4, -4) + lp(-4, 4)) / 8;   // a crown is darker than the ground round it; a dark field is not
+      if (G > R * 1.06 && G > Bb * 1.04 && G - Bb > 6 && lum < 92 && lum > 22 && (ring - lum > 5 || lum < 58) && rnd() < 0.5) add(rnd() < 0.12 ? 'conifer' : 'decid', cx, cz, 0.7 + rnd() * 0.55);
       else if (opt.inner && G > R * 1.04 && G > Bb && lum >= 92 && lum < 150 && rnd() < 0.04) add('bush', cx, cz, 0.6 + rnd() * 0.6);
     }
     if (list.length > opt.cap) {   // too many: thin out with distance, so nearby stays dense
@@ -2285,6 +2523,8 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
         } else if (!shift) for (const gh of ghosts.slice()) dropGhost(gh);
         if (cur) for (const g of Object.values(cur.N)) { earth.group.remove(g); disposeGroup(g); }
         cur = L; E.wid = (E.wid || 0) + 1; for (const g of Object.values(L.N)) earth.group.add(g); act = { lat0: E.lat0, lon0: E.lon0, mLon }; E.tiles = []; earth.roofSat(L);
+        if (shift) { nearU.uNearR.value.x -= shift[0]; nearU.uNearR.value.y -= shift[1]; NEAR.cx -= shift[0]; NEAR.cz -= shift[1]; if (NEAR.cls) { NEAR.cls.x0 -= shift[0]; NEAR.cls.z0 -= shift[1]; } } else { nearU.uNearOn.value = 0; NEAR.cx = NEAR.cz = 1e9; NEAR.job++; NEAR.cls = null; }
+        grass.dirty = true; grass.cx = grass.cz = 1e9;
         if (shift) { player.pos.x -= shift[0]; player.pos.z -= shift[1]; player.gy = earth.ground(player.pos.x, player.pos.z); if (E.pp) { E.pp[0] -= shift[0]; E.pp[1] -= shift[1]; } earth.onShift?.(shift[0], shift[1]); }
         E.ready = true;
       };
@@ -2313,7 +2553,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
       for (const m of await buildRibbons(rivers, () => 'water', t => num(t.width) || ({ river: 18, canal: 12, stream: 3, ditch: 1.6, drain: 1.6 })[t.waterway], 0.06, { water: waterMat }, wetIn)) L.N.inner.add(m);
       for (const m of buildBarriers(FI.filter(f => !cutF(f)))) L.N.inner.add(m);
       if (!alive()) return; await breathe();
-      const mkI = masks(FI, collide.map(b => b.ring), [-R_IN, -R_IN, R_IN, R_IN], 1);
+      const mkI = masks(FI, collide.map(b => b.ring), [-R_IN, -R_IN, R_IN, R_IN], 1); L.mkI = mkI.lite();   // (kept: the grass keeps off roads, buildings and water)
       const trI = placeTrees(FI, mkI, L.gr.in, [-R_IN, -R_IN, R_IN, R_IN], { inner: true, cap: 30000 }); nT += trI.length;
       L.chunks = chunkTrees(trI, CELL_T, true); for (const c of L.chunks) for (const m of c.near.concat(c.far)) L.N.inner.add(m);
       L.cells = indexBuildings(collide);
@@ -2371,7 +2611,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
     g.fillStyle = '#9fc0ff'; g.font = '600 28px system-ui, sans-serif'; g.fillText('Go to a place  ·  Enter to go  ·  empty = where you are  ·  Esc', 30, 48);
     g.fillStyle = '#fff'; g.font = '44px ui-monospace, Menlo, Consolas, monospace'; let t = E.input || ''; while (g.measureText(t).width > 940 && t.length) t = t.slice(1);
     g.fillText(t + '▏', 30, 120);
-    g.fillStyle = '#7f95c4'; g.font = '22px system-ui, sans-serif'; g.fillText('© OpenStreetMap contributors · AWS Terrain Tiles · Imagery © Esri, Maxar, Earthstar Geographics', 30, 178);
+    g.fillStyle = '#7f95c4'; g.font = '22px system-ui, sans-serif'; g.fillText('© OpenStreetMap contributors · Mapterhorn · AWS Terrain Tiles · Imagery © Esri, Maxar, Earthstar Geographics · PDOK Luchtfoto (CC BY 4.0)', 30, 178);
   });
   const barMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4 * 210 / 1024), new THREE.MeshBasicMaterial({ map: bar.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
   barMesh.renderOrder = 1000; barMesh.visible = false; camera.add(barMesh);
@@ -2435,7 +2675,7 @@ const earth = { id: 'earth', name: 'Real world', hint: 'Enter = go to a place. M
   let sunT = 0, lodT = 0, shadowHalf = 150;
   const below = new THREE.Vector3();
   earth.update = (dt, now) => {
-    scanU.uTime.value = now / 1000;
+    scanU.uTime.value = now / 1000; nearTick(now); grassTick(now);
     waterNormal.offset.x = now / 70000; waterNormal.offset.y = now / 110000;
     skyMesh.position.copy(camera.position); stars.position.copy(camera.position);
     below.set(camera.position.x, player.gy, camera.position.z);
