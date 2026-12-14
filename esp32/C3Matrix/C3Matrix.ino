@@ -1,4 +1,4 @@
-// MATRIX 1.8: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
+// MATRIX 1.9: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -14,7 +14,7 @@
 //  - No WiFi (1.0-1.2 had it): Bluetooth brings the iPhone, the web app (error.blue/c3/flash, MATRIX; or
 //    error.blue/c3/matrix) sets everything over the USB cable: "@@<id> /path?k=v" -> "@@<id> {json}": /hi /s /f,
 //    DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire /napps /nmute, ALARM /as /aset /acmd
-//    /aapps /awake, REMOTE /ir /irmap /irlay /irset /irs.
+//    /aapps /awake, REMOTE /ir /irmap /irlay /irset /irs /irsleep.
 //  - A remote control (ir.h): an IR receiver on GPIO 4 (3V3, GND). The ELEGOO kit remote's buttons by name, any other
 //    remote's by code; each button has a press, a hold and a double press, and what they do depends on the mode (what
 //    shows: music, fire, clock... a notification, the alarm, standby), set in the web app (Device > Remote).
@@ -201,10 +201,23 @@ void frame(uint32_t now) {
       prevImg[y][x][c] = (uint8_t)(clamp01(img[y][x][c]) * 255.f + 0.5f);
     prevB = B;
   }
-  if ((int32_t)(irFlashUntil - now) > 0 && B) {   // a remote's press: a dot in the top right corner
-    img[0][15][0] = 1.f; img[0][15][1] = 0.6f; img[0][15][2] = 0.1f;
+  if ((int32_t)(irFlashUntil - now) > 0 && B) {   // a remote's press: a dot in the top right corner, the mode's colour
+    static const uint8_t MC[M_N][3] = { {255,196,107}, {217,155,255}, {255,154,77}, {255,196,107}, {216,162,92}, {115,240,196},
+                                        {169,192,255}, {255,180,200}, {154,146,166}, {118,205,255}, {255,125,144}, {184,176,196} };
+    const uint8_t *c = MC[irLastMode < M_N ? irLastMode : 0];
+    img[0][15][0] = c[0] / 255.f; img[0][15][1] = c[1] / 255.f; img[0][15][2] = c[2] / 255.f;
     if (B < 24) B = 24;
   }
+  float of, orr, og, ob;
+  if (B && osdBar(now, of, orr, og, ob)) {          // a level bar on the bottom row: brightness, volume, fire, sleep
+    int lit = (int)lroundf(of * 16.f);
+    for (int x = 0; x < 16; x++) {
+      float k = x < lit ? 1.f : 0.06f;
+      img[15][x][0] = orr * k; img[15][x][1] = og * k; img[15][x][2] = ob * k;
+    }
+    if (B < 30) B = 30;
+  }
+  B = (uint8_t)(B * sleepDim(now));                 // the sleep timer's last minute
   drawUs = (drawUs * 7 + (micros() - t0)) / 8;
   for (int y = 0; y < 16; y++)
     for (int x = 0; x < 16; x++) {
@@ -296,6 +309,18 @@ void drawOled(uint32_t now) {
     irNoteLine(l, sizeof l);
     oled.drawStr(0, 36, l);
   }
+  else if (learnI >= 0) {                            // teaching another remote
+    oled.drawStr(0, 14, "TEACH: ON THE OTHER");
+    oled.drawStr(0, 21, "REMOTE, PRESS:");
+    oledBig(irMap[learnI].n, 34);
+  }
+  else if ((int32_t)(helpUntil - now) > 0) {        // what each button does here, 4 lines a page
+    static char hl[IR_BINDS][20];
+    int n = irHelp(helpMode, hl, IR_BINDS), pages = (n + 3) / 4, pg = pages ? (now - helpAt) / 3000 % pages : 0;
+    snprintf(l, sizeof l, "%s %d/%d", helpMode ? MODE_NAMES[helpMode] : "EVERY MODE", pg + 1, pages ? pages : 1);
+    oled.drawStr(0, 14, l);
+    for (int k = 0; k < 4 && pg * 4 + k < n; k++) oled.drawStr(0, 21 + k * 6, hl[pg * 4 + k]);
+  }
   else if (alarmActive()) {
     oledBig(aState == S_NIGHT ? "NIGHT" : aState == S_SUNRISE ? "SUNRISE" : "ALARM", 22);
     oledLines(aState == S_NIGHT ? "BOOT: OFF" : alarmLabel, 29, 1);
@@ -349,6 +374,7 @@ void drawOled(uint32_t now) {
   tag("AMS", ancs::musicLinked());
   tag("USB", usbLinked());
   if (standby) tag("STBY", true);
+  if (sleepAt) { snprintf(l, sizeof l, "Z%lum", (unsigned long)((sleepLeft(now) + 59999) / 60000)); tag(l, true); }
   oled.sendBuffer();
 }
 
@@ -489,7 +515,7 @@ const Route ROUTES[] = {
   {"/ms", webMusicState}, {"/mc", webMusicCmd}, {"/mt", webMusicTempo}, {"/mset", webMusicSet},
   {"/ns", webNotify}, {"/nset", webNotifySet}, {"/ncmd", webNotifyCmd}, {"/fire", webFire}, {"/napps", webNotifyApps}, {"/nmute", webNotifyMute},
   {"/as", webAlarm}, {"/aset", webAlarmSet}, {"/acmd", webAlarmCmd}, {"/aapps", webAlarmApps}, {"/awake", webAlarmWake},
-  {"/ir", webIr}, {"/irmap", webIrMap}, {"/irset", webIrSet}, {"/irs", webIrFeel}, {"/irlay", webIrLayRoute},
+  {"/ir", webIr}, {"/irmap", webIrMap}, {"/irset", webIrSet}, {"/irs", webIrFeel}, {"/irlay", webIrLayRoute}, {"/irsleep", webSleep},
 };
 static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 static String urlDec(const char *s, size_t n) {

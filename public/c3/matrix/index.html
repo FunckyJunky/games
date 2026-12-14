@@ -152,6 +152,13 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .rlock span{flex:1;min-width:0}
 .rnow{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0}
 .rnow i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}
+.rsleep{display:flex;align-items:center;gap:8px;border-radius:var(--r2);padding:6px 6px 6px 12px;margin:6px 0;font-size:14px;background:#252b45;color:#d6e0ff}
+.rsleep span{flex:1;min-width:0}
+.remote button.taught{box-shadow:0 0 0 2px var(--mint)}
+@media(max-width:640px){.tw > div:last-child{order:-1}}
+.tprompt{background:#141118;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-height:110px;justify-content:center}
+.tprompt b{font:900 34px/1.1 var(--dot);letter-spacing:.04em;color:var(--mint)}
+.tprompt b.idle{font:600 20px/1.3 var(--body);color:var(--ink);letter-spacing:0}
 .rlast{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--mute);font-size:14px;margin:4px 0 8px}
 .rlast span{flex:1 1 220px}
 .rglyph.sm{width:36px;height:24px}
@@ -742,17 +749,21 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const ACTS = [
     ['Looks', [[1, 'Next look'], [2, 'Previous look'], [3, 'Auto'], [4, 'Music'], [5, 'Fire'], [6, 'Clock'], [7, 'Dim clock'],
       [8, 'Badge'], [9, 'Stars'], [10, 'Glow'], [11, 'Dark']]],
-    ['Panel', [[12, 'Brighter'], [13, 'Dimmer'], [14, 'Standby on / off'], [43, 'Wake up'], [15, 'Turn 90°']]],
+    ['Panel', [[12, 'Brighter'], [13, 'Dimmer'], [55, 'Next brightness step'], [50, 'Brightness 10%'], [51, 'Brightness 25%'], [52, 'Brightness 50%'],
+      [53, 'Brightness 75%'], [54, 'Brightness 100%'], [14, 'Standby on / off'], [43, 'Wake up'], [15, 'Turn 90°'], [71, 'Fade between looks on / off']]],
+    ['Sleep timer', [[56, 'Sleep timer +15 min'], [57, 'Sleep in 30 minutes'], [58, 'Sleep in 1 hour'], [59, 'Sleep timer off']]],
     ['Clock', [[41, 'Show the time'], [46, '12 / 24 hours']]],
     ['Alarm', [[16, 'Stop the alarm or notification'], [17, 'Night light on / off'], [18, 'Test the alarm'], [19, 'Test a sunrise']]],
-    ['Notifications', [[44, 'Answer the call'], [45, 'Decline the call, or away'], [20, 'The last one again'], [21, 'A test one'], [22, 'Mute on / off']]],
-    ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder'], [27, 'Softer']]],
+    ['Notifications', [[44, 'Answer the call'], [45, 'Decline the call, or away'], [20, 'The last one again'], [21, 'A test one'], [22, 'Mute on / off'],
+      [72, 'Quiet hours on / off']]],
+    ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder'], [27, 'Softer'], [70, 'Show the song’s name']]],
     ['Music scenes', [[28, 'Next scene'], [29, 'Previous scene'], [30, 'Random look'], [31, 'Back to the last look'], [33, 'Next colours'],
-      [32, 'Tap the beat'], [47, 'Tempo ×2'], [48, 'Tempo ÷2']]],
-    ['Fire', [[34, 'Light it'], [35, 'Put it out'], [36, '+10 minutes'], [49, '−10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'],
-      [39, 'Blow on it'], [40, 'Roast a marshmallow']]],
+      [68, 'Previous colours'], [69, 'Randomizer on / off'], [32, 'Tap the beat'], [47, 'Tempo ×2'], [48, 'Tempo ÷2']]],
+    ['Fire', [[34, 'Light it'], [35, 'Put it out'], [36, '+10 minutes'], [49, '−10 minutes'], [38, 'Poke it'], [39, 'Blow on it'], [40, 'Roast a marshmallow']]],
+    ['Wood for the fire', [[60, 'Kindling'], [37, 'A log'], [62, 'A big log'], [63, 'A pine cone'], [64, 'Birch'], [65, 'Driftwood'], [66, 'Paper'],
+      [67, 'A Christmas tree']]],
     ['Remote', [[42, 'Lock / open the remote']]],
-    ['Other', [[0, 'Nothing']]],
+    ['Other', [[73, 'Show these buttons (little screen)'], [0, 'Nothing']]],
   ];
   const HOLD = new Set([12, 13, 26, 27, 38, 39]);     // these keep going while the button is held
   const G = s => '<svg viewBox="0 0 48 32">' + s + '</svg>';
@@ -761,7 +772,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       g: G('<rect x="14" y="2" width="20" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><g fill="currentColor"><circle cx="20" cy="10" r="2.5"/><circle cx="28" cy="10" r="2.5"/><circle cx="20" cy="18" r="2.5"/><circle cx="28" cy="18" r="2.5"/></g>') },
     { name: 'Music', tint: '#d99bff', when: 'While the music shows on the panel.', first: ["The iPhone's music", 'Music scenes'],
       g: G('<g fill="currentColor"><rect x="9" y="16" width="5" height="14" rx="2"/><rect x="17" y="6" width="5" height="24" rx="2"/><rect x="25" y="12" width="5" height="18" rx="2"/><rect x="33" y="3" width="5" height="27" rx="2"/></g>') },
-    { name: 'Fire', tint: '#ff9a4d', when: 'While the fire shows.', first: ['Fire'],
+    { name: 'Fire', tint: '#ff9a4d', when: 'While the fire shows.', first: ['Fire', 'Wood for the fire'],
       g: G('<path d="M24 30c-7 0-11-4.6-11-10.5 0-5 3.4-8 5.6-11 .5 3.4 2.4 5.2 4 5.8C22 9.6 24.6 5 28.5 2c-.6 4.8 1.4 7.8 3.5 10.4 1.8 2.3 3 4.6 3 7.4C35 25.6 31 30 24 30z" fill="currentColor"/>') },
     { name: 'Clock', tint: '#ffc46b', when: 'While the clock shows.', first: ['Clock'],
       g: G('<circle cx="24" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 8v8l6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>') },
@@ -779,7 +790,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       g: G('<path d="M10 4h28a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H23l-8 5v-5h-5a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>') },
     { name: 'Alarm', tint: '#ff7d90', when: 'While the alarm rings, the sunrise or the night light.', first: ['Alarm'],
       g: G('<path d="M24 4c-6 0-10 4.4-10 10.5V21l-3 4h26l-3-4v-6.5C34 8.4 30 4 24 4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M20.5 27.5a3.5 3.5 0 0 0 7 0z" fill="currentColor"/>') },
-    { name: 'Standby', tint: '#b8b0c4', when: 'While the panel is in standby (off).', first: ['Panel'],
+    { name: 'Standby', tint: '#b8b0c4', when: 'While the panel is in standby (off).', first: ['Panel', 'Sleep timer'],
       g: G('<path d="M17 8.5A11 11 0 1 0 31 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M24 2.5v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>') },
   ];
   const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
@@ -791,7 +802,8 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const feelV = (k, d) => (S.irs && S.irs[k] !== undefined ? S.irs[k] : d);
   const secs = ms => (ms / 1000).toFixed(ms % 100 ? 2 : ms % 1000 ? 1 : 0) + ' s';
   function actName(a) {
-    for (const [g, l] of ACTS) for (const [k, t] of l) if (k === a) return g === 'Looks' && k >= 3 ? 'Look: ' + t : g === 'Fire' ? 'Fire: ' + t.toLowerCase() : t;
+    if (a === 56) return 'Sleep timer +' + feelV('sstep', 15) + ' min';
+    for (const [g, l] of ACTS) for (const [k, t] of l) if (k === a) return g === 'Looks' && k >= 3 ? 'Look: ' + t : g === 'Fire' ? 'Fire: ' + t.charAt(0).toLowerCase() + t.slice(1) : g === 'Wood for the fire' ? 'Fire: ' + t.charAt(0).toLowerCase() + t.slice(1) : t;
     return 'Nothing';
   }
   function makeRemote(tap) {
@@ -808,6 +820,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const MODE = { title: () => MODES[mode].name, node: el('div'), draw() {} };
   const FEEL = { title: () => 'Feel', node: el('div'), draw() {} };
   const REC = { title: () => 'Receiver', node: el('div'), draw() {} };
+  const TEACH = { title: () => 'Teach another remote', node: el('div'), draw() {} };
   let mode = 0, sel = 0, trig = 'a';                  // the mode being set, the button, which way of pressing
 
   const sR = el('div', { class: 'sec rsec' });
@@ -838,7 +851,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     if (sR.getBoundingClientRect().top < 0) sR.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
   function go(s, ...args) { if (s.enter) s.enter(...args); stack.push(s); show(1); }
-  function back() { if (stack.length > 1) { stack.pop(); show(-1); } }
+  function back() { if (stack.length > 1) { if (top().leave) top().leave(); stack.pop(); show(-1); } }
   const redraw = () => { if (top()) top().draw(); };
   on('irmap', () => { if (top() === MODE && mode) get('/irlay?m=' + mode, 'irlay'); redraw(); });
   on('irlay', redraw); on('irlayc', redraw); on('irs', redraw);
@@ -860,7 +873,11 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         if (j) { openMode(0, j.map.length - 1, 'a'); toast('Added: now tap what it does'); }
       });
     }, 'btn go')));
-  strip.append(nowRow, lockRow, lastRow, addBox);
+  const sleepRow = el('div', { class: 'rsleep', hidden: '' }), sleepTxt = el('span');
+  sleepRow.append(sleepTxt, b('+' + 15 + ' min', () => get('/irsleep?m=' + Math.min(180, Math.ceil(((S.ir && S.ir.sleep) || 0) / 60) + feelV('sstep', 15)), 'ir'), 'btn quiet sm'),
+    b('Off', () => get('/irsleep?m=0', 'ir'), 'btn quiet sm'));
+  on('irs', () => { sleepRow.children[1].textContent = '+' + feelV('sstep', 15) + ' min'; });
+  strip.append(nowRow, sleepRow, lockRow, lastRow, addBox);
   const ago = t => t < 600 ? (t / 10).toFixed(t < 100 ? 1 : 0) + ' s ago' : Math.round(t / 600) + ' min ago';
   const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
   const didTxt = l => l.i < 0 ? 'not on the list' : l.wait ? 'waiting…' : l.blk ? 'locked' : (l.trig ? TRIGS[l.trig][1].toLowerCase() + ': ' : '') + actName(l.act).toLowerCase();
@@ -877,6 +894,8 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     nowRow.textContent = '';
     nowRow.append(el('i', { style: 'background:' + MODES[now].tint }), el('span', {}, 'Showing now: ' + (now ? MODES[now].name : 'Auto')));
     lockRow.hidden = !j.lock;
+    sleepRow.hidden = !j.sleep;
+    if (j.sleep) sleepTxt.textContent = 'Sleep timer: standby in ' + (j.sleep >= 60 ? Math.ceil(j.sleep / 60) + ' min' : j.sleep + ' s') + '.';
     lastP.textContent = !j.on ? 'The receiver is off.' : !l ? 'No button seen yet. Point the remote at the receiver.' :
       'Last: ' + nice(l.name) + (l.rep ? ' (held)' : '') + (l.i >= 0 ? ' in ' + MODES[l.mode || 0].name.toLowerCase() : '') + ', ' + didTxt(l) + ', ' + ago(l.ago) + '.';
     const there = l && l.i >= 0 && !(top() === MODE && mode === (l.mode || 0));
@@ -887,13 +906,14 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const fresh = l && l.ago < 15 && (j.n !== seen || l.rep);
     if (fresh) {
       sR.querySelectorAll('.remote [data-k="' + CSS.escape(l.name) + '"]').forEach(k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 600); });
-      if (j.n !== seen && l.i < 0) { addHit = l; addBox.hidden = false; addName.placeholder = l.name; }
+      if (j.n !== seen && l.i < 0 && top() !== TEACH && !(j.learn >= 0)) { addHit = l; addBox.hidden = false; addName.placeholder = l.name; }
       if (j.n !== seen && l.i >= 0 && top() === MODE && mode === (l.mode || 0)) pickBtn(l.i);   // pressed here: that one
     }
     if (l && l.i >= 0 && !l.wait && l.ago < 30 && trigSeen !== j.n && top() === MODE && mode === (l.mode || 0)) { trigSeen = j.n; trig = 'ahd'[l.trig] || 'a'; MODE.draw(); }
     seen = j.n;
     if (top() === REC) REC.draw();
     if (top() === HUB) HUB.draw();
+    if (top() === TEACH) TEACH.live(j);
   });
 
   // ---- HUB: the modes, then the feel and the receiver
@@ -909,6 +929,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const tile = (title, g, s) => { const sum = el('span', { class: 'rsum' }); tiles.append(el('button', { type: 'button', class: 'rtile', onclick: () => go(s) }, svg(g), el('b', {}, title), sum)); return sum; };
     const sF = tile('Feel', '<svg viewBox="0 0 48 32"><path d="M3 25H11V8H25V25H31V8H35V25H45" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 3V30" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 3"/></svg>', FEEL);
     const sRc = tile('Receiver', '<svg viewBox="0 0 48 32"><circle cx="10" cy="16" r="5" fill="var(--rose)"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 9a10 10 0 0 1 0 14"/><path d="M27 5a16 16 0 0 1 0 22"/><path d="M34 2a21 21 0 0 1 0 28"/></g></svg>', REC);
+    const sT = tile('Teach another remote', '<svg viewBox="0 0 48 32"><rect x="3" y="4" width="14" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="31" y="4" width="14" height="24" rx="4" fill="none" stroke="var(--mint)" stroke-width="2"/><path d="M20 16h8m-3-3 3 3-3 3" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', TEACH);
     HUB.node.append(el('p', { class: 'hint' }, 'What a button does depends on what the panel shows. Pick a mode to set its buttons: a press, a hold and a double press. What a mode leaves alone works as in every mode.'),
       ir.toggle('IR receiver', 'on'), grid, tiles);
     HUB.draw = () => {
@@ -920,6 +941,8 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       sF.textContent = S.irs ? 'Hold ' + secs(S.irs.hold) + ', double press ' + secs(S.irs.dbl) + (S.irs.lock ? ', locked' : '') : '';
       const r = S.ir;
       sRc.textContent = r ? (r.on ? 'GPIO ' + r.pin + ', ' + r.n + (r.n === 1 ? ' press' : ' presses') + ' seen' : 'Off') : '';
+      const taught = map().filter(x => x.tn).length;
+      sT.textContent = taught ? taught + (taught === 1 ? ' button answers' : ' buttons answer') + ' a second remote too' : 'Use a TV remote (or any other) as this one';
     };
   }
 
@@ -942,6 +965,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const chips = el('div', { class: 'chips' });
       for (const [v, t] of l) chips.append(el('button', { class: 'chip', type: 'button', 'data-a': v }, t + (HOLD.has(v) ? ' ↻' : '')));
       groups[g] = el('div', {}, el('p', { class: 'ig' }, g), chips);
+      if (g === 'Sleep timer') on('irs', () => { chips.firstChild.textContent = 'Sleep timer +' + feelV('sstep', 15) + ' min'; });
     }
     const lay = () => (mode && S.irlay && S.irlay.m === mode ? S.irlay.l : null);
     // what button i does in this mode, and whether that is the mode's own
@@ -1019,6 +1043,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         const r = TRIGS.map(([t, l]) => [t, l, ...eff(i, t)]);
         const ownAny = r.some(q => q[3]);
         const more = r.filter(([t, , a]) => t !== 'a' && a).map(([t, , a, o]) => el('small', { class: o ? 'o' : '' }, (t === 'h' ? 'Hold: ' : 'Twice: ') + actName(a)));
+        if (!mode && x.tn) more.push(el('small', {}, 'Also: ' + x.tn));
         overview.append(el('button', { type: 'button', role: 'listitem', class: (i === sel ? 'sel ' : '') + (mode && ownAny ? 'own' : ''), onclick: () => pickBtn(i) },
           el('b', {}, nice(x.n)), el('span', { class: r[0][3] ? 'o' : '' }, actName(r[0][2]), ...more)));
       });
@@ -1035,8 +1060,17 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     };
     FEEL.node.append(el('p', { class: 'hint' }, 'How a press, a hold and a double press are told apart, for a button that has a hold or a double press. The drawing follows the sliders.'),
       dia, sl.hold, sl.dbl, sl.rdel, sl.rms,
+      fe.toggle('Held ↻ buttons keep going', 'rep'),
       el('p', { class: 'ig', style: 'margin-top:18px' }, 'What shows a press'),
-      fe.toggle('The blue light blinks', 'fled'), fe.toggle('A dot lights in the panel’s top right corner', 'fpan'), fe.toggle('The little screen shows the mode, the button and what it did', 'foled'),
+      fe.toggle('The blue light blinks', 'fled'), fe.toggle('A dot lights in the panel’s top right corner, in the mode’s colour', 'fpan'),
+      fe.toggle('The little screen shows the mode, the button and what it did', 'foled'),
+      fe.toggle('A level bar on the panel’s bottom row (brightness, the iPhone’s volume, the fire’s time, the sleep timer)', 'osd'),
+      el('p', { class: 'ig', style: 'margin-top:18px' }, 'Sleep timer'),
+      el('p', { class: 'hint' }, 'A button set to “Sleep timer +” adds this much each press (up to 3 hours); then the panel goes to standby.'),
+      fe.chips('sstep', ['5 min', '10 min', '15 min', '20 min', '30 min', '1 hour'], { vals: [5, 10, 15, 20, 30, 60] }),
+      fe.toggle('Pause the iPhone’s music when it ends', 'spause'), fe.toggle('Fade the panel out in its last minute', 'sfade'),
+      el('div', { class: 'btns', style: 'margin:10px 0 4px' }, b('Start: 15 min', () => get('/irsleep?m=15', 'ir'), 'btn quiet'),
+        b('30 min', () => get('/irsleep?m=30', 'ir'), 'btn quiet'), b('1 hour', () => get('/irsleep?m=60', 'ir'), 'btn quiet'), b('Off', () => get('/irsleep?m=0', 'ir'), 'btn quiet')),
       el('p', { class: 'ig', style: 'margin-top:18px' }, 'Lock'), fe.toggle('The remote is locked', 'lock'),
       el('p', { class: 'hint' }, 'While locked, only a button set to Lock works. Put Lock on a hold in every mode, so it is not pressed by chance.'));
     const cur = k => { const r = sl[k].querySelector('input'); return +r.value || feelV(k, 0); };
@@ -1078,6 +1112,59 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       if (!LOG.length) { log.append(el('li', { class: 'none' }, 'Nothing yet while this page was open. Press a button on the remote.')); return; }
       const now = Date.now();
       LOG.forEach(e => log.append(el('li', {}, el('b', {}, nice(e.name)), el('span', {}, e.did || ''), el('code', {}, e.code), el('small', {}, ago(Math.max(0, (now - e.at) / 100 | 0))))));
+    };
+  }
+
+  // ---- TEACH ANOTHER REMOTE: one button at a time, the other remote's matching button pressed
+  {
+    let cur = -1, auto = false, msg = '';
+    const remote = makeRemote(k => { const i = map().findIndex(x => x.n === k); if (i >= 0) { auto = false; start(i); } });
+    const prompt = el('div', { class: 'tprompt', 'aria-live': 'polite' });
+    const ctl = el('div', { class: 'btns', style: 'margin:10px 0' });
+    const startB = b('Start', () => { auto = true; const n = nextUntaught(-1); start(n >= 0 ? n : 0); }, 'btn go');
+    const skipB = b('Skip this one', () => { const n = nextUntaught(cur); n >= 0 ? start(n) : stop('Done.'); }, 'btn quiet');
+    const stopB = b('Stop', () => stop(''), 'btn quiet');
+    ctl.append(startB, skipB, stopB);
+    const list = el('div', { class: 'chips' });
+    list.onclick = e => { const c = e.target.closest('[data-i]'); if (c) get('/irset?' + qs({ i: +c.dataset.i, forget: 1 }), 'irmap').then(() => toast('Forgotten')); };
+    TEACH.node.append(el('p', { class: 'hint' }, 'Use any remote (a TV’s, a sound bar’s, an old one) as this one: each button learns a second code, and that one then does exactly the same, in every mode. Point both at the receiver.'),
+      el('div', { class: 'irwrap tw' }, remote, el('div', {}, prompt, ctl, el('p', { class: 'hint' }, 'Or tap a button on the drawing to teach just that one.'))),
+      el('p', { class: 'ig', style: 'margin-top:16px' }, 'Taught (tap one to forget it)'), list,
+      el('div', { class: 'btns', style: 'margin:12px 0' }, b('Forget them all', () => { if (confirm('Forget every second code?')) get('/irset?forgetall=1', 'irmap'); }, 'btn quiet')));
+    const nextUntaught = from => { const m = map(); for (let k = from + 1; k < m.length; k++) if (!m[k].tn) return k; return -1; };
+    function start(i) { cur = i; msg = ''; get('/irset?learn=' + i, 'ir'); TEACH.draw(); }
+    function stop(t) { if (cur >= 0) req('/irset?learn=-1').catch(() => {}); cur = -1; auto = false; msg = t; TEACH.draw(); }
+    TEACH.leave = () => stop('');
+    TEACH.live = j => {
+      if (cur < 0) return;
+      if (j.learn === cur && j.lres === 2) { msg = 'That button is already ' + nice(j.lname) + '’s own. Press another one on the other remote.'; TEACH.draw(); return; }
+      if (j.learn === -1) {
+        if (j.lres === 1) {
+          const was = cur;
+          get('/irmap', 'irmap').then(() => {
+            toast(nice(map()[was] ? map()[was].n : '') + ' learned');
+            const n = auto ? nextUntaught(was) : -1;
+            if (n >= 0) start(n); else stop(auto ? 'All done. Every button has a second code.' : 'Learned.');
+          });
+          cur = -2;                                   // waiting for the list
+        } else if (j.lres === 3) stop('Too slow: nothing came in 30 seconds. Start again when ready.');
+      }
+    };
+    TEACH.draw = () => {
+      const m = map(), c = cur >= 0 ? m[cur] : null;
+      prompt.textContent = '';
+      if (c) prompt.append(el('span', { class: 'hint', style: 'margin:0' }, 'On the other remote, press the button for'), el('b', {}, nice(c.n)),
+        el('span', { class: 'hint', style: 'margin:0' }, msg || 'Waiting for it… (' + (m.filter(x => x.tn).length) + ' of ' + m.length + ' taught)'));
+      else prompt.append(el('b', { class: 'idle' }, msg || 'Ready'), el('span', { class: 'hint', style: 'margin:0' }, m.filter(x => x.tn).length + ' of ' + m.length + ' buttons taught.'));
+      startB.hidden = cur >= 0; skipB.hidden = stopB.hidden = cur < 0;
+      remote.querySelectorAll('[data-k]').forEach(k => {
+        const i = m.findIndex(x => x.n === k.dataset.k && x.p === 0);
+        k.classList.toggle('sel', i >= 0 && i === cur);
+        k.classList.toggle('taught', i >= 0 && !!m[i].tn);
+      });
+      list.textContent = '';
+      m.forEach((x, i) => { if (x.tn) list.append(el('button', { type: 'button', class: 'chip', 'data-i': i, 'aria-label': 'Forget ' + nice(x.n) + ': ' + x.tn }, nice(x.n) + ' = ' + x.tn + ' ×')); });
+      if (!list.children.length) list.append(el('span', { class: 'hint', style: 'margin:0' }, 'None yet.'));
     };
   }
 

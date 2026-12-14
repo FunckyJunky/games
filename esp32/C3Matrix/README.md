@@ -39,8 +39,17 @@ A button with only a press acts at once (brightness, volume, poking and blowing 
 hold or a double press it acts when let go (220 ms without a frame), a double press within the double time. THE FEEL
 ("irfeel"): the hold and double press times, the repeat speed, what shows a press (blue LED, a dot on the panel, the OLED:
 the mode, the button, what it did), the lock (only Lock works). 1.4-1.7's lists move over (1.7's macros are gone).
-Routes: `/ir` (the last press, the mode now), `/irmap`, `/irlay` (?m= one mode's own; without: how many in each),
-`/irset` (on, pin, i&a|h|d [&m=], i&n, add, del, reset, m&clear, m&first, the feel), `/irs` (the feel).
+1.9: ~25 more actions (brightness 10/25/50/75/100 % and a step through them, a sleep timer, every wood for the fire,
+previous colours, the randomizer, the song's name, fade and quiet hours on / off, HELP: the OLED lists what each button
+does in the mode, 4 lines a page). Holds to begin with: 0 = help, 9 = sleep timer +; in the fire 1-8 = the woods (1.8's
+lists get these where nothing was set). The sleep timer (its step, the music paused, a fade in its last minute; "Z12m" on
+the OLED). A LEVEL BAR on the panel's bottom row for brightness, the iPhone's volume, the fire's time, the sleep timer. The
+press dot in the mode's colour. Held ↻ actions can be switched off. TEACH ANOTHER REMOTE: each button gets a second code
+(`IrBind.p2 / k2`): `/irset?learn=i`, the next press of a button not on the list becomes it (another button's own code is
+refused); the web app walks through all 21.
+Routes: `/ir` (the last press, the mode now, the sleep timer, teaching), `/irmap` (tn: the taught code), `/irlay` (?m= one
+mode's own; without: how many in each), `/irset` (on, pin, i&a|h|d [&m=], i&n, add, del, reset, m&clear, m&first, learn,
+i&forget, forgetall, the feel), `/irs` (the feel), `/irsleep?m=`.
 
 ## Requests (USB: "@@<id> /path?k=v" -> "@@<id> {json}")
 
