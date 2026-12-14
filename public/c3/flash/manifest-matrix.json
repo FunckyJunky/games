@@ -1,6 +1,6 @@
 {
   "name": "MATRIX (ESP32-C3 OLED + 16x16 panel on GPIO3): NOTIFY, ALARM and MUSIC MATRIX in one, set over USB",
-  "version": "1.7",
+  "version": "1.8",
   "new_install_prompt_erase": false,
   "builds": [
     {

@@ -1,24 +1,24 @@
 // ir.h: an IR receiver for a remote control. A VS1838B / TSOP38238 (or a 3-pin receiver module) on GPIO 4, powered from
 // 3V3 (never 5V: its output would be 5 V on the C3's pin). Reads NEC (the ELEGOO 21-key kit remote, most small remotes),
 // Samsung and Sony, and tells any other remote's buttons apart by the shape of their signal.
-// Every button on the list has three actions: a press, a hold and a double press (the web app: Device > Remote). The
-// ELEGOO remote's 21 buttons are on the list from the start; buttons of any other remote are added with a name.
-// MACROS: up to 12, each up to 8 steps: an action, "only if" (music plays, standby, night, every other press...), a wait
-// after it. A macro runs from a button, from the web app, or by itself: at a time, when the music starts or stops, when
-// the iPhone comes or goes, when a notification arrives, when the alarm rings, at power on. One runs at a time.
+// MODES: what a button does depends on what the panel shows. Every button on the list has a press, a hold and a double
+// press for EVERY MODE, and may have its own in each mode: MUSIC, FIRE, CLOCK, DIM CLOCK, BADGE, STARS, GLOW, DARK, a
+// NOTIFICATION showing, the ALARM (or sunrise, night light), STANDBY. Not set in a mode: as in every mode. The ELEGOO
+// remote's 21 buttons start with a set (in the fire VOL+ blows and UP adds 10 minutes, in the music VOL+/- is the
+// iPhone's volume, the alarm stops with any button, standby wakes with any...). The web app sets it all (Device > Remote).
 // THE FEEL: how long a hold is, how quick a double press, how fast a held one repeats, what shows a press (the blue
-// LED, a dot on the panel, the OLED), the lock (the remote does nothing but unlock), the night hours for "only if".
-// Saved in "c3matrix" ("irmap", "irmac", "irfeel").
-//   /ir                  {on, pin, n, lock, last:{name, p, pi, k, i, act, trig, wait, a, c, rep, ago} | null, mac:{run, step, of, left}}
-//   /irmap               {map:[{p, k, n, a, h, d}]}   every button on the list and its three actions
+// LED, a dot on the panel, the OLED), the lock (the remote does nothing but unlock). Saved in "c3matrix" ("irmap",
+// "irlay", "irfeel").
+//   /ir                  {on, pin, n, lock, now (the mode now), last:{name, p, pi, k, i, act, trig, mode, wait, blk, a, c, rep, ago} | null}
+//   /irmap               {map:[{p, k, n, a, h, d}]}   every button on the list and its three actions in every mode
+//   /irlay?m=            {m, l:[[a, h, d] per button]} (255: as in every mode)    /irlay: {cnt:[own per mode], now}
 //   /irset?on=0|1&pin=   the receiver on / off, its pin (0 1 2 4 7 10 20 21)
-//          ?i=&a=|h=|d=  button i: its press / hold / double press        ?i=&n=   its name
+//          ?i=&a=|h=|d=  button i in every mode (&m=1..11: in that mode; 255 = as in every mode)    ?i=&n=   its name
 //          ?add=1&p=&k=&n=&a=   a button of another remote (p, k from /ir's last)     ?del=i   off the list
-//          ?reset=1      the ELEGOO remote's buttons and actions as at the start
-//          ?hold= &dbl= &rdel= &rms= (ms) &fled= &fpan= &foled= &lock= (0|1) &nf= &nt= (minutes)   the feel -> /irs
+//          ?reset=1      the ELEGOO remote's buttons and actions as at the start (all modes)
+//          ?m=&clear=1   a mode: every button as in every mode        ?m=&first=1   a mode's own set as at the start
+//          ?hold= &dbl= &rdel= &rms= (ms) &fled= &fpan= &foled= &lock= (0|1)   the feel -> /irs
 //   /irs                 the feel
-//   /irmac               {mac:[{n, x, t, tv, days, rep, off, s:[[a, v, c, w]]}], max, steps}
-//   /irmacset?i=(-1: new)&n=&x=&t=&tv=&days=&rep=&off=&s=a.v.c.w,...    ?del=i    ?run=i    ?stop=1    ?dup=i
 #pragma once
 
 #define IR_MAXD 140                                 // edges kept for one frame (Sony 20-bit: 42, NEC: 68)
@@ -54,7 +54,7 @@ const IrName ELEGOO[] = {
   {0x16, "0"}, {0x19, "EQ"}, {0x0D, "ST/REPT"},
   {0x0C, "1"}, {0x18, "2"}, {0x5E, "3"}, {0x08, "4"}, {0x1C, "5"}, {0x5A, "6"}, {0x42, "7"}, {0x52, "8"}, {0x4A, "9"},
 };
-// ---------------------------------------------------------------- what a button (or a macro's step) can do
+// ---------------------------------------------------------------- what a button can do
 enum {
   A_NONE, A_LOOK_NEXT, A_LOOK_PREV, A_LOOK0,                                  // A_LOOK0 + LOOK_*: that look
   A_BRIGHTER = A_LOOK0 + LOOK_N, A_DIMMER, A_STANDBY, A_TURN,
@@ -64,13 +64,11 @@ enum {
   A_SCENE_NEXT, A_SCENE_PREV, A_SHAKE, A_UNDO, A_TAP, A_COLOURS,
   A_FIRE_LIGHT, A_FIRE_OUT, A_FIRE_ADD, A_FIRE_LOG, A_FIRE_POKE, A_FIRE_BLOW, A_FIRE_MM,
   A_TIME,
-  A_LOCK, A_MAC_STOP,                              // the remote locked / open; the macro running stops
-  A_BRIGHT_SET, A_MAC_END, A_SAY,                  // in macros: brightness to v %, stop here, show the macro's words
+  A_LOCK,                                           // the remote locked / open
+  A_WAKE, A_CALL_YES, A_CALL_NO, A_H24, A_TEMPO_X2, A_TEMPO_HALF, A_FIRE_LESS,
   A_N
 };
-#define A_MAC0 64                                   // A_MAC0 + i: run macro i
-#define MAC_N 12
-#define MAC_STEPS 8
+#define IR_SAME 255                                 // in a mode: as in every mode
 // for the OLED (the web app has its own words)
 const char *const ACT_NAMES[A_N] = {
   "NOTHING", "NEXT LOOK", "PREVIOUS LOOK", "LOOK AUTO", "LOOK MUSIC", "LOOK FIRE", "LOOK CLOCK", "LOOK DIM CLOCK",
@@ -81,63 +79,71 @@ const char *const ACT_NAMES[A_N] = {
   "NEXT SCENE", "PREVIOUS SCENE", "RANDOM LOOK", "LAST LOOK BACK", "TAP THE BEAT", "NEXT COLOURS",
   "LIGHT THE FIRE", "FIRE OUT", "FIRE +10 MIN", "THROW ON A LOG", "POKE THE FIRE", "BLOW", "MARSHMALLOW",
   "SHOW THE TIME",
-  "LOCK", "STOP THE MACRO", "BRIGHTNESS", "STOP HERE", "SAY",
+  "LOCK", "WAKE UP", "ANSWER", "DECLINE", "12 / 24 HOURS", "TEMPO x2", "TEMPO HALF", "FIRE -10 MIN",
 };
 static_assert(sizeof(ACT_NAMES) / sizeof(ACT_NAMES[0]) == A_N, "one name per action");
-static bool actRepeats(uint8_t a) { return a == A_BRIGHTER || a == A_DIMMER || a == A_LOUDER || a == A_SOFTER || a == A_FIRE_BLOW; }
+static bool actRepeats(uint8_t a) {
+  return a == A_BRIGHTER || a == A_DIMMER || a == A_LOUDER || a == A_SOFTER || a == A_FIRE_BLOW || a == A_FIRE_POKE;
+}
+
+// ---------------------------------------------------------------- the modes: what shows on the panel
+enum { M_ALL, M_NOTE = LOOK_N, M_ALARM, M_STBY, M_N };       // 1 .. LOOK_N - 1: the looks (music .. dark)
+const char *const MODE_NAMES[M_N] = { "REMOTE", "MUSIC", "FIRE", "CLOCK", "DIM CLOCK", "BADGE", "STARS", "GLOW", "DARK",
+                                      "NOTIFICATION", "ALARM", "STANDBY" };
+static_assert(LOOK_N == 9, "the modes follow the looks");
+uint8_t irModeNow() {
+  if (alarmActive()) return M_ALARM;                // the alarm, the sunrise, the night light
+  if (standby) return M_STBY;
+  if (na::active()) return M_NOTE;
+  uint8_t L = lookNow();
+  return L >= 1 && L < LOOK_N ? L : M_ALL;
+}
 
 // ---------------------------------------------------------------- the feel
-struct IrFeel { uint16_t hold, dbl, rdel, rms; uint8_t led, panel, oled, lock; uint16_t nf, nt; };
-const IrFeel FEEL_DEFAULT = { 600, 400, 400, 150, 1, 0, 1, 0, 22 * 60, 7 * 60 };
+struct IrFeel { uint16_t hold, dbl, rdel, rms; uint8_t led, panel, oled, lock; };
+const IrFeel FEEL_DEFAULT = { 600, 400, 400, 150, 1, 0, 1, 0 };
 IrFeel feel = FEEL_DEFAULT;
 
-// ---------------------------------------------------------------- the list of buttons
-struct IrBind { uint8_t p, a, h, d; char n[12]; uint32_t k; };   // protocol; press, hold, double; name; key
+// ---------------------------------------------------------------- the list of buttons, and each mode's own
+struct IrBind { uint8_t p, a, h, d; char n[12]; uint32_t k; };   // protocol; press, hold, double (every mode); name; key
 struct IrBindV1 { uint8_t p, a; char n[12]; uint32_t k; };        // 1.4-1.6: one action
 #define IR_BINDS 48
-#define IR_MAP_VER 2
+#define IR_MAP_VER 3                                // 2 (1.7) had macros on 43-46 and 64+
 IrBind irMap[IR_BINDS];
 uint8_t irMapN = 0;
-// the ELEGOO remote, to begin with (each one can be changed)
+uint8_t irLay[M_N - 1][IR_BINDS][3];                // mode 1.. : [button][press, hold, double], IR_SAME = as every mode
+// the ELEGOO remote in every mode, to begin with (each one can be changed)
 const uint8_t ELEGOO_ACT[21] = {
   A_STANDBY, A_BRIGHTER, A_STOP,
   A_SONG_PREV, A_PLAY, A_SONG_NEXT,
   A_LOOK_PREV, A_DIMMER, A_LOOK_NEXT,
-  A_LOOK0 + LOOK_AUTO, A_SHAKE, A_NOTE_AGAIN,
+  A_LOOK0 + LOOK_AUTO, A_TIME, A_NOTE_AGAIN,
   A_LOOK0 + LOOK_MUSIC, A_LOOK0 + LOOK_FIRE, A_LOOK0 + LOOK_CLOCK, A_LOOK0 + LOOK_DIM, A_LOOK0 + LOOK_BADGE,
   A_LOOK0 + LOOK_STARS, A_LOOK0 + LOOK_GLOW, A_LOOK0 + LOOK_DARK, A_NIGHT,
+};
+// and in each mode: { mode, button, press, hold }   (the rest: as in every mode; ALARM and STANDBY: see irLayFirst)
+struct LayDef { uint8_t m; const char *b; uint8_t a, h; };
+const LayDef LAY_FIRST[] = {
+  { LOOK_MUSIC, "VOL+", A_LOUDER, IR_SAME }, { LOOK_MUSIC, "VOL-", A_SOFTER, IR_SAME },
+  { LOOK_MUSIC, "UP", A_SCENE_NEXT, A_TEMPO_X2 }, { LOOK_MUSIC, "DOWN", A_SCENE_PREV, A_TEMPO_HALF },
+  { LOOK_MUSIC, "EQ", A_SHAKE, A_TAP }, { LOOK_MUSIC, "ST/REPT", A_COLOURS, IR_SAME }, { LOOK_MUSIC, "FUNC/STOP", A_UNDO, IR_SAME },
+  { LOOK_FIRE, "VOL+", A_FIRE_BLOW, IR_SAME }, { LOOK_FIRE, "VOL-", A_FIRE_POKE, IR_SAME },
+  { LOOK_FIRE, "UP", A_FIRE_ADD, IR_SAME }, { LOOK_FIRE, "DOWN", A_FIRE_LESS, IR_SAME },
+  { LOOK_FIRE, "EQ", A_FIRE_LOG, A_FIRE_LIGHT }, { LOOK_FIRE, "ST/REPT", A_FIRE_MM, IR_SAME }, { LOOK_FIRE, "FUNC/STOP", A_FIRE_OUT, IR_SAME },
+  { LOOK_CLOCK, "EQ", A_TIME, IR_SAME }, { LOOK_CLOCK, "ST/REPT", A_H24, IR_SAME },
+  { LOOK_DIM, "EQ", A_TIME, IR_SAME }, { LOOK_DIM, "ST/REPT", A_H24, IR_SAME },
+  { LOOK_BADGE, "EQ", A_NOTE_AGAIN, IR_SAME }, { LOOK_BADGE, "ST/REPT", A_MUTE, IR_SAME },
+  { LOOK_STARS, "EQ", A_TIME, IR_SAME }, { LOOK_GLOW, "EQ", A_TIME, IR_SAME },
+  { M_NOTE, "PLAY/PAUSE", A_CALL_YES, IR_SAME }, { M_NOTE, "POWER", A_CALL_NO, IR_SAME }, { M_NOTE, "FUNC/STOP", A_STOP, IR_SAME },
+  { M_NOTE, "EQ", A_MUTE, IR_SAME },
 };
 IrHit irLast;
 char irLastName[16] = "";
 int irLastBind = -1;
-uint8_t irLastAct = A_NONE, irLastTrig = 0;         // trig: 0 press, 1 hold, 2 double press
+uint8_t irLastAct = A_NONE, irLastTrig = 0, irLastMode = M_ALL;   // trig: 0 press, 1 hold, 2 double press
 bool irWaiting = false, irBlocked = false;          // a press waiting (for a hold or a second press); locked out
 uint32_t irLastAt = 0, irCount = 0, irNoteUntil = 0, irFlashUntil = 0;
 bool irHave = false;
-
-// ---------------------------------------------------------------- macros
-enum { C_ALWAYS, C_PLAYING, C_NOT_PLAYING, C_ON, C_STBY, C_NIGHT, C_DAY, C_ODD, C_EVEN, C_PHONE, C_NO_PHONE,
-       C_NOTE_WAITING, C_FIRE, C_NO_FIRE, C_N };
-enum { T_NONE, T_TIME, T_PLAY, T_PAUSE, T_PHONE, T_NO_PHONE, T_NOTE, T_ALARM, T_START, T_N };
-struct MacStep { uint8_t a, v, c, x; uint16_t w; };           // action, its value, only if, -, wait after (0.1 s)
-struct Macro { char n[14]; char txt[24]; uint8_t t, days, rep, ns, off, x; uint16_t tv; MacStep s[MAC_STEPS]; };
-#define MAC_VER 1
-Macro macs[MAC_N];
-uint8_t macN = 0;
-int8_t macRun = -1;                                 // the one running
-uint8_t macStepI = 0, macRound = 0;
-bool macWaited = false;                             // this round had a wait (no pause needed before the next)
-uint32_t macNext = 0, macNoteUntil = 0;
-uint16_t macPress[MAC_N];                           // how often each was started: "every other press"
-
-static bool actOk(int a, bool inMacro) {
-  if (a >= 0 && a < A_N) return true;
-  return !inMacro && a >= A_MAC0 && a < A_MAC0 + macN;
-}
-void actLabel(uint8_t a, char *o, size_t cap) {
-  if (a >= A_MAC0 && a < A_MAC0 + macN) snprintf(o, cap, "M: %s", macs[a - A_MAC0].n);
-  else strlcpy(o, a < A_N ? ACT_NAMES[a] : "?", cap);
-}
 
 // ---------------------------------------------------------------- reading the signal
 static inline bool irNear(uint16_t v, uint16_t want, uint16_t tol) { return v + tol >= want && v <= want + tol; }
@@ -197,8 +203,36 @@ void irNameOf(const IrHit &h, char *out, size_t cap) {
   else snprintf(out, cap, "%s %02X:%02X", h.proto == IRP_SAMSUNG ? "SAMS" : IRP_NAMES[h.proto], h.addr & 0xFF, h.cmd);
 }
 
+static bool actOk(int a) { return a >= 0 && a < A_N; }
 static uint32_t irKey(const IrHit &h) { return h.proto == IRP_NEC || h.proto == IRP_SAMSUNG ? (uint32_t)h.addr << 8 | h.cmd : h.code; }
 int irFind(uint8_t p, uint32_t k) { for (int i = 0; i < irMapN; i++) if (irMap[i].p == p && irMap[i].k == k) return i; return -1; }
+static int elegooOf(const IrBind &b) {              // which ELEGOO button (0-20), or -1
+  if (b.p != IRP_NEC) return -1;
+  for (int e = 0; e < 21; e++) if (ELEGOO[e].cmd == b.k) return e;
+  return -1;
+}
+// what button b does now: its own in the mode, else as in every mode
+uint8_t irAct(int b, uint8_t trig, uint8_t mode) {
+  if (b < 0 || b >= irMapN) return A_NONE;
+  if (mode > M_ALL && mode < M_N) { uint8_t v = irLay[mode - 1][b][trig]; if (v != IR_SAME) return v; }
+  const IrBind &m = irMap[b];
+  return trig == 1 ? m.h : trig == 2 ? m.d : m.a;
+}
+// a mode's own set as at the start (only the ELEGOO remote's buttons have one); m = 0: all the modes
+void irLayFirst(uint8_t m) {
+  for (uint8_t md = 1; md < M_N; md++) {
+    if (m && md != m) continue;
+    memset(irLay[md - 1], IR_SAME, sizeof irLay[0]);
+    for (int i = 0; i < irMapN; i++) {
+      int e = elegooOf(irMap[i]);
+      if (e < 0) continue;
+      if (md == M_ALARM) irLay[md - 1][i][0] = A_STOP;          // the alarm: any button stops it
+      if (md == M_STBY) irLay[md - 1][i][0] = A_WAKE;           // standby: any button wakes it up
+      for (const LayDef &d : LAY_FIRST)
+        if (d.m == md && !strcmp(d.b, ELEGOO[e].name)) { irLay[md - 1][i][0] = d.a; irLay[md - 1][i][1] = d.h; }
+    }
+  }
+}
 void irMapDefaults() {
   irMapN = 0;
   for (int i = 0; i < 21; i++) {
@@ -207,6 +241,7 @@ void irMapDefaults() {
     b.p = IRP_NEC; b.k = ELEGOO[i].cmd; b.a = ELEGOO_ACT[i];
     strlcpy(b.n, ELEGOO[i].name, sizeof b.n);
   }
+  irLayFirst(0);
 }
 static void putList(Preferences &pr, const char *hk, const char *k, uint8_t ver, const void *p, uint8_t n, size_t one) {
   uint8_t head[2] = { ver, n };
@@ -226,12 +261,8 @@ void irMapSave() {
   Preferences pr;
   if (!pr.begin("c3matrix", false)) return;
   putList(pr, "irmaph", "irmap", IR_MAP_VER, irMap, irMapN, sizeof(IrBind));
-  pr.end();
-}
-void macSave() {
-  Preferences pr;
-  if (!pr.begin("c3matrix", false)) return;
-  putList(pr, "irmach", "irmac", MAC_VER, macs, macN, sizeof(Macro));
+  pr.putBytes("irlay", irLay, sizeof irLay);
+  if (pr.isKey("irmac")) { pr.remove("irmac"); pr.remove("irmach"); }   // 1.7's macros
   pr.end();
 }
 void irFeelSave() { Preferences pr; if (pr.begin("c3matrix", false)) { pr.putBytes("irfeel", &feel, sizeof feel); pr.end(); } }
@@ -239,25 +270,16 @@ static void feelClamp() {
   feel.hold = constrain(feel.hold, 250, 3000); feel.dbl = constrain(feel.dbl, 150, 1000);
   feel.rdel = constrain(feel.rdel, 100, 1500); feel.rms = constrain(feel.rms, 50, 800);
   feel.led = !!feel.led; feel.panel = !!feel.panel; feel.oled = !!feel.oled; feel.lock = !!feel.lock;
-  feel.nf %= 1440; feel.nt %= 1440;
-}
-static void macClean(Macro &m) {
-  m.n[sizeof m.n - 1] = 0; m.txt[sizeof m.txt - 1] = 0;
-  if (m.ns > MAC_STEPS) m.ns = MAC_STEPS;
-  if (m.t >= T_N) m.t = T_NONE;
-  if (m.tv >= 1440) m.tv = 0;
-  m.days &= 0x7F; m.off = !!m.off; if (m.rep > 99) m.rep = 1;
-  for (int k = 0; k < m.ns; k++) { MacStep &s = m.s[k]; if (!actOk(s.a, true)) s.a = A_NONE; if (s.c >= C_N) s.c = C_ALWAYS; }
 }
 void irMapLoad() {
   irMapDefaults();
   Preferences pr;
   if (!pr.begin("c3matrix", true)) return;
   static union { IrBind now[IR_BINDS]; IrBindV1 old[IR_BINDS]; } tmp;
-  int n = getList(pr, "irmach", "irmac", MAC_VER, macs, MAC_N, sizeof(Macro));   // the macros first: buttons run them
-  macN = n > 0 ? n : 0;
-  for (int i = 0; i < macN; i++) macClean(macs[i]);
-  n = getList(pr, "irmaph", "irmap", IR_MAP_VER, tmp.now, IR_BINDS, sizeof(IrBind));
+  int n = getList(pr, "irmaph", "irmap", IR_MAP_VER, tmp.now, IR_BINDS, sizeof(IrBind));
+  bool fresh = n < 0;                               // from before 1.8: each mode's own set as at the start
+  if (n < 0 && (n = getList(pr, "irmaph", "irmap", 2, tmp.now, IR_BINDS, sizeof(IrBind))) >= 0)   // 1.7
+    for (int i = 0; i < n; i++) for (uint8_t *a : { &tmp.now[i].a, &tmp.now[i].h, &tmp.now[i].d }) if (*a > A_LOCK) *a = A_NONE;
   if (n >= 0) { memcpy(irMap, tmp.now, n * sizeof(IrBind)); irMapN = n; }
   else if ((n = getList(pr, "irmaph", "irmap", 1, tmp.old, IR_BINDS, sizeof(IrBindV1))) >= 0) {   // from 1.4-1.6
     for (int i = 0; i < n; i++) {
@@ -270,11 +292,15 @@ void irMapLoad() {
   for (int i = 0; i < irMapN; i++) {
     IrBind &b = irMap[i];
     b.n[sizeof(b.n) - 1] = 0;
-    if (!actOk(b.a, false)) b.a = A_NONE;
-    if (!actOk(b.h, false)) b.h = A_NONE;
-    if (!actOk(b.d, false)) b.d = A_NONE;
+    if (!actOk(b.a)) b.a = A_NONE;
+    if (!actOk(b.h)) b.h = A_NONE;
+    if (!actOk(b.d)) b.d = A_NONE;
   }
-  if (pr.getBytesLength("irfeel") == sizeof feel) pr.getBytes("irfeel", &feel, sizeof feel);
+  if (fresh || pr.getBytesLength("irlay") != sizeof irLay || pr.getBytes("irlay", irLay, sizeof irLay) != sizeof irLay) irLayFirst(0);
+  for (auto &md : irLay) for (auto &b : md) for (uint8_t &a : b) if (a != IR_SAME && !actOk(a)) a = IR_SAME;
+  uint8_t f[16];                                    // 1.7 kept 2 more values after these
+  size_t fl = pr.getBytesLength("irfeel");
+  if ((fl == sizeof feel || fl == 16) && pr.getBytes("irfeel", f, fl) == fl) memcpy(&feel, f, sizeof feel);
   feelClamp();
   pr.end();
 }
@@ -291,14 +317,13 @@ void runQuiet(const char *pathq) {                  // a request of the web app'
   route(q);
   replyTo = nullptr;
 }
-void macStart(int i);
-void macStop() { macRun = -1; }
-// a: the action; v: for the ones that switch, 0 = the other way, 1 = on, 2 = off; for A_BRIGHT_SET the per cent
-void irDo(uint8_t a, uint8_t v = 0) {
+static void noteStop(bool decline) {               // the notification showing goes; a call: declined on the iPhone
+  if (na::play.phase == na::PH_CALL && callUid && decline) ancs::act(callUid, false);
+  na::stop();
+}
+void irDo(uint8_t a) {
   char q[48];
-  auto sw = [v](bool cur) { return v == 1 ? true : v == 2 ? false : !cur; };
   if (a >= A_LOOK0 && a < A_LOOK0 + LOOK_N) { snprintf(q, sizeof q, "/dset?mode=%d", a - A_LOOK0); runQuiet(q); return; }
-  if (a >= A_MAC0) { macStart(a - A_MAC0); return; }
   switch (a) {
     case A_LOOK_NEXT: nextLook(); break;
     case A_LOOK_PREV: prevLook(); break;
@@ -308,24 +333,28 @@ void irDo(uint8_t a, uint8_t v = 0) {
       devSaveSoon();
       break;
     }
-    case A_BRIGHT_SET: if (v) { dev.bright = (uint8_t)constrain(v * 255 / 100, 10, 255); devSaveSoon(); } break;
-    case A_STANDBY: standby = sw(standby); break;
+    case A_STANDBY: standby = !standby; break;
+    case A_WAKE: standby = false; break;
     case A_TURN: runQuiet("/dcmd?c=rotate"); break;
     case A_STOP:
       if (alarmLit() || aState == S_NIGHT) alarmStop();
-      else if (na::active()) { if (na::play.phase == na::PH_CALL && callUid) ancs::act(callUid, false); na::stop(); }
+      else if (na::active()) noteStop(true);
       break;
-    case A_NIGHT: { bool on = sw(aState == S_NIGHT); if (on != (aState == S_NIGHT)) nightLight(on); break; }
+    case A_CALL_YES: if (na::active() && na::play.phase == na::PH_CALL && callUid) { ancs::act(callUid, true); na::stop(); } break;
+    case A_CALL_NO: if (na::active()) noteStop(true); break;
+    case A_NIGHT: nightLight(aState != S_NIGHT); break;
     case A_TEST_ALARM: runQuiet("/acmd?c=test&v=10"); break;
     case A_TEST_SUN: runQuiet("/acmd?c=sunrise&v=30"); break;
     case A_NOTE_AGAIN: runQuiet("/ncmd?c=replay"); break;
     case A_NOTE_TEST: runQuiet("/ncmd?c=test&cat=4&app=Messages&who=MATRIX&t=Hello%20from%20the%20remote"); break;
-    case A_MUTE: snprintf(q, sizeof q, "/nset?dnd=%d", sw(dnd) ? 1 : 0); runQuiet(q); break;
-    case A_PLAY: runQuiet(v == 1 ? "/mc?c=0" : v == 2 ? "/mc?c=1" : "/mc?c=2"); break;
+    case A_MUTE: snprintf(q, sizeof q, "/nset?dnd=%d", dnd ? 0 : 1); runQuiet(q); break;
+    case A_PLAY: runQuiet("/mc?c=2"); break;
     case A_SONG_NEXT: runQuiet("/mc?c=3"); break;
     case A_SONG_PREV: runQuiet("/mc?c=4"); break;
     case A_LOUDER: runQuiet("/mc?c=5"); break;
     case A_SOFTER: runQuiet("/mc?c=6"); break;
+    case A_TEMPO_X2: runQuiet("/mt?x=2"); break;
+    case A_TEMPO_HALF: runQuiet("/mt?x=h"); break;
     case A_SCENE_NEXT: case A_SCENE_PREV: case A_COLOURS: {
       netLockTake(); uint8_t sc = apps.scene, pal = apps.mpal; netLockGive();
       if (a == A_COLOURS) snprintf(q, sizeof q, "/mset?mpal=%d", (pal + 1) % 9);
@@ -339,10 +368,12 @@ void irDo(uint8_t a, uint8_t v = 0) {
     case A_FIRE_LIGHT: fireDo("light", -1); break;
     case A_FIRE_OUT: fireDo("out", 0); break;
     case A_FIRE_ADD: fireDo("add", 10); break;
+    case A_FIRE_LESS: fireDo("add", -10); break;
     case A_FIRE_LOG: fireDo("wood", fs::WOOD_LOG); break;
     case A_FIRE_POKE: fireDo("poke", 0); break;
     case A_FIRE_BLOW: fireDo("blow", 400); break;
     case A_FIRE_MM: fireDo("mm", 0); break;
+    case A_H24: dev.h24 = !dev.h24; devSaveSoon(); break;
     case A_TIME: {
       int32_t d, sec;
       if (!localNow(d, sec)) break;
@@ -354,109 +385,23 @@ void irDo(uint8_t a, uint8_t v = 0) {
       haveLast = false;
       break;
     }
-    case A_LOCK: feel.lock = sw(feel.lock); irFeelSave(); break;
-    case A_MAC_STOP: macStop(); break;
+    case A_LOCK: feel.lock = !feel.lock; irFeelSave(); break;
     default: break;
   }
 }
 
-// ---------------------------------------------------------------- macros: running them
-static bool nightNow() {
-  int32_t s = nowSec();
-  if (s < 0) return false;
-  int m = s / 60;
-  return feel.nf <= feel.nt ? m >= feel.nf && m < feel.nt : m >= feel.nf || m < feel.nt;
-}
-bool macCond(uint8_t c, int i) {
-  switch (c) {
-    case C_PLAYING: return musicPlaying();
-    case C_NOT_PLAYING: return !musicPlaying();
-    case C_ON: return !standby;
-    case C_STBY: return standby;
-    case C_NIGHT: return nowSec() >= 0 && nightNow();
-    case C_DAY: return nowSec() >= 0 && !nightNow();
-    case C_ODD: return macPress[i] & 1;
-    case C_EVEN: return !(macPress[i] & 1);
-    case C_PHONE: return ancs::link() == 3;
-    case C_NO_PHONE: return ancs::link() != 3;
-    case C_NOTE_WAITING: return inbox::freshCount() > 0;
-    case C_FIRE: return fs::burning();
-    case C_NO_FIRE: return !fs::burning();
-    default: return true;
-  }
-}
-void macStart(int i) {
-  if (i < 0 || i >= macN || !macs[i].ns) return;
-  macPress[i]++;
-  macRun = i; macStepI = 0; macRound = 0; macWaited = false;
-  macNext = millis();
-  Serial.printf("[macro] %s (press %u)\n", macs[i].n, macPress[i]);
-}
-void macTick(uint32_t now) {
-  if (macRun < 0 || (int32_t)(now - macNext) < 0) return;
-  Macro &m = macs[macRun];
-  while (macStepI < m.ns) {
-    const MacStep &s = m.s[macStepI++];
-    if (!macCond(s.c, macRun)) continue;          // not now: on to the next, no wait
-    if (feel.oled) macNoteUntil = now + 2000;
-    if (s.a == A_MAC_END) { macRun = -1; return; }
-    if (s.a == A_SAY) { if (m.txt[0]) { playTest(CAT_OTHER, "", "", m.txt, ""); haveLast = false; } }
-    else if (s.a < A_MAC0) irDo(s.a, s.v);         // a macro does not start macros
-    if (macRun < 0) return;                         // it stopped itself
-    if (s.w) { macNext = now + s.w * 100u; macWaited = true; return; }
-  }
-  if (m.rep == 0 || ++macRound < m.rep) {          // again (0: until stopped); no waits in it: a breath first
-    macStepI = 0; macNext = macWaited ? now : now + 250; macWaited = false;
-  }
-  else macRun = -1;
-}
-void macEvent(uint8_t t) {                          // something happened: the first macro waiting for it runs
-  for (int i = 0; i < macN; i++) if (macs[i].t == t && !macs[i].off) { macStart(i); return; }
-}
-void macOnNote() { macEvent(T_NOTE); }
-void macAuto(uint32_t now) {
-  static uint32_t at = 0, offAt = 0;
-  static int8_t play = -1, phone = -1, ring = -1;
-  static int lastMin = -1;
-  static bool started = false;
-  if (now - at < 250) return;
-  at = now;
-  bool p = musicPlaying();
-  if (p) { if (play == 0) macEvent(T_PLAY); play = 1; offAt = 0; }
-  else if (play == 1) { if (!offAt) offAt = now; else if (now - offAt > 3000) { play = 0; macEvent(T_PAUSE); } }   // stopped a while
-  else play = 0;
-  int8_t ph = ancs::link() == 3;
-  if (phone >= 0 && ph != phone) macEvent(ph ? T_PHONE : T_NO_PHONE);
-  phone = ph;
-  int8_t r = aState == S_ALARM;
-  if (ring == 0 && r) macEvent(T_ALARM);
-  ring = r;
-  if (!started && now > 4000) { started = true; macEvent(T_START); }
-  int32_t d, s;
-  if (localNow(d, s)) {
-    int m = s / 60;
-    if (lastMin >= 0 && m != lastMin) {
-      int wd = am::weekdayOf(d);
-      for (int i = 0; i < macN; i++) {
-        const Macro &x = macs[i];
-        if (x.t == T_TIME && !x.off && x.tv == m && (!x.days || (x.days >> wd & 1))) { macStart(i); break; }
-      }
-    }
-    lastMin = m;
-  }
-}
-
 // ---------------------------------------------------------------- a press, a hold, a double press
-// A button with only a press acts at once (and again and again while held, for the ones that make sense so). With a
-// hold or a double press set, it waits: up before the hold time = a press, unless a second one comes quickly.
-struct { int b = -1; uint32_t downAt = 0, seen = 0, repAt = 0; bool fired = false; uint8_t holdA = A_NONE; } dn;
+// What a button does is taken in the mode at the moment it is pressed. With only a press there, it acts at once (and
+// again and again while held, for the ones that make sense so). With a hold or a double press there, it waits: up
+// before the hold time = a press, unless a second one comes quickly.
+struct { int b = -1; uint32_t downAt = 0, seen = 0, repAt = 0; bool fired = false; uint8_t holdA = A_NONE, mode = M_ALL; } dn;
 int pend = -1;                                      // released, waiting a moment for a second press
 uint32_t pendBy = 0;
+uint8_t pendMode = M_ALL;
 
-bool keyFire(int b, uint8_t trig, uint32_t now) {   // returns whether it acted
-  const IrBind &m = irMap[b];
-  uint8_t a = trig == 1 ? m.h : trig == 2 ? m.d : m.a;
-  irLastBind = b; irLastAct = a; irLastTrig = trig; irWaiting = false;
+bool keyFire(int b, uint8_t trig, uint8_t mode, uint32_t now) {   // returns whether it acted
+  uint8_t a = irAct(b, trig, mode);
+  irLastBind = b; irLastAct = a; irLastTrig = trig; irLastMode = mode; irWaiting = false;
   irBlocked = feel.lock && a != A_LOCK;
   if (feel.oled) irNoteUntil = now + 1400;
   if (a == A_NONE || irBlocked) return false;
@@ -467,36 +412,39 @@ void keyUp(uint32_t now) {
   int b = dn.b;
   dn.b = -1;
   if (b < 0 || dn.fired) return;
-  if (irMap[b].d != A_NONE) { pend = b; pendBy = dn.seen + feel.dbl; } else keyFire(b, 0, now);
+  if (irAct(b, 2, dn.mode) != A_NONE) { pend = b; pendBy = dn.seen + feel.dbl; pendMode = dn.mode; } else keyFire(b, 0, dn.mode, now);
 }
 void keyPress(int b, uint32_t now) {
-  if (b >= 0 && irMap[b].d != A_NONE && ((pend == b && (int32_t)(now - pendBy) <= 0) || (dn.b == b && !dn.fired))) {
+  bool again = b >= 0 && ((pend == b && (int32_t)(now - pendBy) <= 0 && irAct(b, 2, pendMode) != A_NONE) ||
+                          (dn.b == b && !dn.fired && irAct(b, 2, dn.mode) != A_NONE));
+  if (again) {                                      // the second press: the double press (in the first one's mode)
+    uint8_t md = pend == b ? pendMode : dn.mode;
     pend = -1;
-    dn.b = b; dn.downAt = dn.seen = now; dn.fired = true; dn.holdA = A_NONE;
-    keyFire(b, 2, now);
+    dn.b = b; dn.downAt = dn.seen = now; dn.fired = true; dn.holdA = A_NONE; dn.mode = md;
+    keyFire(b, 2, md, now);
     return;
   }
   if (dn.b >= 0) keyUp(now);
-  if (pend >= 0) { int p = pend; pend = -1; keyFire(p, 0, now); }
-  dn.b = b; dn.downAt = dn.seen = now; dn.fired = false; dn.holdA = A_NONE;
-  irLastBind = b; irBlocked = false;
+  if (pend >= 0) { int p = pend; pend = -1; keyFire(p, 0, pendMode, now); }
+  uint8_t md = irModeNow();
+  dn.b = b; dn.downAt = dn.seen = now; dn.fired = false; dn.holdA = A_NONE; dn.mode = md;
+  irLastBind = b; irLastMode = md; irBlocked = false;
   if (b < 0) { irWaiting = false; return; }
-  const IrBind &m = irMap[b];
-  if (m.h == A_NONE && m.d == A_NONE) {
+  if (irAct(b, 1, md) == A_NONE && irAct(b, 2, md) == A_NONE) {
     dn.fired = true;
-    if (keyFire(b, 0, now) && actRepeats(m.a)) { dn.holdA = m.a; dn.repAt = now + feel.rdel; }
+    uint8_t a = irAct(b, 0, md);
+    if (keyFire(b, 0, md, now) && actRepeats(a)) { dn.holdA = a; dn.repAt = now + feel.rdel; }
   } else irWaiting = true;
 }
 void keyHeld(int b, uint32_t now) {
   if (dn.b < 0 || dn.b != b) return;
   dn.seen = now;
-  const IrBind &m = irMap[b];
   if (!dn.fired) {
     if (now - dn.downAt >= feel.hold) {
-      bool h = m.h != A_NONE;
-      uint8_t a = h ? m.h : m.a;
+      bool h = irAct(b, 1, dn.mode) != A_NONE;
+      uint8_t a = irAct(b, h ? 1 : 0, dn.mode);
       dn.fired = true;
-      if (keyFire(b, h ? 1 : 0, now) && actRepeats(a)) { dn.holdA = a; dn.repAt = now + feel.rms; }
+      if (keyFire(b, h ? 1 : 0, dn.mode, now) && actRepeats(a)) { dn.holdA = a; dn.repAt = now + feel.rms; }
     }
   } else if (dn.holdA != A_NONE && (int32_t)(now - dn.repAt) >= 0) {
     irDo(dn.holdA);
@@ -505,16 +453,15 @@ void keyHeld(int b, uint32_t now) {
 }
 void keyTick(uint32_t now) {
   if (dn.b >= 0 && now - dn.seen > 220) keyUp(now);   // no frame for a while: it was let go
-  if (pend >= 0 && (int32_t)(now - pendBy) > 0) { int p = pend; pend = -1; keyFire(p, 0, now); }
+  if (pend >= 0 && (int32_t)(now - pendBy) > 0) { int p = pend; pend = -1; keyFire(p, 0, pendMode, now); }
 }
-// the OLED's last line for a press
+// the OLED's lines for a press: the mode, the button, what it did
+const char *irNoteHead() { static char h[24]; snprintf(h, sizeof h, "%s%s", MODE_NAMES[irLastMode < M_N ? irLastMode : 0], irLast.repeat ? " (HELD)" : ""); return h; }
 void irNoteLine(char *o, size_t cap) {
   if (irLastBind < 0) { strlcpy(o, "NOT ON THE LIST", cap); return; }
   if (irWaiting) { strlcpy(o, "...", cap); return; }
   if (irBlocked) { strlcpy(o, "LOCKED", cap); return; }
-  char nm[24];
-  actLabel(irLastAct, nm, sizeof nm);
-  snprintf(o, cap, "%s%s", irLastTrig == 1 ? "HOLD: " : irLastTrig == 2 ? "2x: " : "", nm);
+  snprintf(o, cap, "%s%s", irLastTrig == 1 ? "HOLD: " : irLastTrig == 2 ? "2x: " : "", irLastAct < A_N ? ACT_NAMES[irLastAct] : "?");
 }
 
 void irAttach() {
@@ -537,8 +484,6 @@ void irLoad() {
 void irSave() { Preferences p; if (p.begin("c3matrix", false)) { p.putBool("iron", irOn); p.putUChar("irpin", irPin); p.end(); } }
 
 void irStep(uint32_t now) {
-  macAuto(now);
-  macTick(now);
   keyTick(now);
   if (!irOn) return;
   uint16_t d[IR_MAXD];
@@ -569,7 +514,7 @@ void irStep(uint32_t now) {
   if (feel.oled) irNoteUntil = now + 1400;
   if (rep) { keyHeld(bind, now); return; }
   irCount++;
-  Serial.printf("[ir] %s (%s %04X:%02X)\n", name, IRP_NAMES[h.proto], h.addr, h.cmd);
+  Serial.printf("[ir] %s (%s %04X:%02X) in %s\n", name, IRP_NAMES[h.proto], h.addr, h.cmd, MODE_NAMES[irModeNow()]);
   if (feel.led) ledUntil = now + 299;               // one short blink
   if (feel.panel) irFlashUntil = now + 180;
   keyPress(bind, now);
@@ -582,11 +527,13 @@ void webIr() {
   o += ",\"pin\":"; o += irPin;
   o += ",\"n\":"; o += irCount;
   o += ",\"lock\":"; o += feel.lock;
+  o += ",\"now\":"; o += irModeNow();
   o += ",\"last\":";
   if (irHave) {
     o += "{\"name\":"; jstr(o, irLastName);
     o += ",\"pi\":"; o += irLast.proto; o += ",\"k\":"; o += irKey(irLast);
     o += ",\"i\":"; o += irLastBind; o += ",\"act\":"; o += irLastAct; o += ",\"trig\":"; o += irLastTrig;
+    o += ",\"mode\":"; o += irLastMode;
     o += ",\"wait\":"; o += irWaiting ? 1 : 0; o += ",\"blk\":"; o += irBlocked ? 1 : 0;
     o += ",\"p\":\""; o += IRP_NAMES[irLast.proto];
     o += "\",\"a\":"; o += irLast.addr; o += ",\"c\":"; o += irLast.cmd;
@@ -594,12 +541,7 @@ void webIr() {
     o += ",\"ago\":"; o += (now - irLastAt) / 100;  // tenths of a second
     o += '}';
   } else o += "null";
-  o += ",\"mac\":{\"run\":"; o += macRun;
-  if (macRun >= 0) {
-    o += ",\"step\":"; o += macStepI; o += ",\"of\":"; o += macs[macRun].ns; o += ",\"round\":"; o += macRound;
-    o += ",\"left\":"; o += (int32_t)(macNext - now) > 0 ? (macNext - now) / 100 : 0;
-  }
-  o += "}}";
+  o += '}';
   webJson(o);
 }
 String irMapJson() {
@@ -615,11 +557,34 @@ String irMapJson() {
   return o;
 }
 void webIrMap() { webJson(irMapJson()); }
+// one mode's own: [press, hold, double] for each button (255: as in every mode); no m: how many own in each mode
+void webIrLay(int m) {
+  String o = "{";
+  if (m > M_ALL && m < M_N) {
+    o += "\"m\":"; o += m; o += ",\"l\":[";
+    for (int i = 0; i < irMapN; i++) {
+      const uint8_t *x = irLay[m - 1][i];
+      if (i) o += ',';
+      o += '['; o += x[0]; o += ','; o += x[1]; o += ','; o += x[2]; o += ']';
+    }
+    o += ']';
+  } else {
+    o += "\"cnt\":[0";
+    for (int md = 1; md < M_N; md++) {
+      int c = 0;
+      for (int i = 0; i < irMapN; i++) for (int t = 0; t < 3; t++) c += irLay[md - 1][i][t] != IR_SAME;
+      o += ','; o += c;
+    }
+    o += ']';
+  }
+  o += ",\"now\":"; o += irModeNow(); o += '}';
+  webJson(o);
+}
+void webIrLayRoute() { webIrLay(argInt("m", 0, M_N - 1, 0)); }
 void webIrFeel() {
   String o = "{\"hold\":"; o += feel.hold; o += ",\"dbl\":"; o += feel.dbl; o += ",\"rdel\":"; o += feel.rdel;
   o += ",\"rms\":"; o += feel.rms; o += ",\"fled\":"; o += feel.led; o += ",\"fpan\":"; o += feel.panel;
-  o += ",\"foled\":"; o += feel.oled; o += ",\"lock\":"; o += feel.lock; o += ",\"nf\":"; o += feel.nf;
-  o += ",\"nt\":"; o += feel.nt; o += '}';
+  o += ",\"foled\":"; o += feel.oled; o += ",\"lock\":"; o += feel.lock; o += '}';
   webJson(o);
 }
 static void cleanName(String n, char *out, size_t cap) {
@@ -628,42 +593,63 @@ static void cleanName(String n, char *out, size_t cap) {
   strlcpy(out, n.c_str(), cap);
 }
 void webIrSet() {
-  bool map = false, fl = false;
+  bool map = false;
   if (reqHas("on") || reqHas("pin")) {
     if (reqHas("on")) irOn = argInt("on", 0, 1, 1);
     if (reqHas("pin")) { int p = argInt("pin", 0, 21, irPin); for (uint8_t q : IR_PINS) if (q == p) irPin = p; }
     irAttach();
     irSave();
   }
-  const char *const FK[] = { "hold", "dbl", "rdel", "rms", "fled", "fpan", "foled", "lock", "nf", "nt" };
+  const char *const FK[] = { "hold", "dbl", "rdel", "rms", "fled", "fpan", "foled", "lock" };
+  bool fl = false;
   for (const char *k : FK) if (reqHas(k)) fl = true;
   if (fl) {
     feel.hold = argInt("hold", 0, 9999, feel.hold); feel.dbl = argInt("dbl", 0, 9999, feel.dbl);
     feel.rdel = argInt("rdel", 0, 9999, feel.rdel); feel.rms = argInt("rms", 0, 9999, feel.rms);
     feel.led = argInt("fled", 0, 1, feel.led); feel.panel = argInt("fpan", 0, 1, feel.panel);
     feel.oled = argInt("foled", 0, 1, feel.oled); feel.lock = argInt("lock", 0, 1, feel.lock);
-    feel.nf = argInt("nf", 0, 1439, feel.nf); feel.nt = argInt("nt", 0, 1439, feel.nt);
     feelClamp();
     irFeelSave();
     webIrFeel();
     return;
   }
-  auto act = [](const char *k, uint8_t cur) { int a = argInt(k, 0, 255, cur); return actOk(a, false) ? (uint8_t)a : cur; };
+  int m = argInt("m", 0, M_N - 1, 0);
+  if (m) {                                          // a mode's own
+    if (reqHas("clear")) memset(irLay[m - 1], IR_SAME, sizeof irLay[0]);
+    else if (reqHas("first")) irLayFirst(m);
+    else {
+      int i = argInt("i", 0, IR_BINDS - 1, -1);
+      if (i >= 0 && i < irMapN) {
+        const char *const T[] = { "a", "h", "d" };
+        for (int t = 0; t < 3; t++) if (reqHas(T[t])) { int a = argInt(T[t], 0, 255, IR_SAME); irLay[m - 1][i][t] = actOk(a) ? a : IR_SAME; }
+      }
+    }
+    irMapSave();
+    webIrLay(m);
+    return;
+  }
+  auto act = [](const char *k, uint8_t cur) { int a = argInt(k, 0, 255, cur); return actOk(a) ? (uint8_t)a : cur; };
   if (reqHas("reset")) { irMapDefaults(); map = true; }
   else if (reqHas("add")) {                         // a button of another remote
     int p = argInt("p", 0, IRP_OTHER, -1);
     uint32_t k = strtoul(reqArg("k").c_str(), nullptr, 10);
     if (p >= 0 && irFind(p, k) < 0 && irMapN < IR_BINDS) {
-      IrBind &b = irMap[irMapN++];
+      IrBind &b = irMap[irMapN];
       memset(&b, 0, sizeof b);
       b.p = p; b.k = k; b.a = act("a", A_NONE);
+      for (auto &md : irLay) memset(md[irMapN], IR_SAME, 3);
+      irMapN++;
       cleanName(reqArg("n"), b.n, sizeof b.n);
       if (!b.n[0]) snprintf(b.n, sizeof b.n, "BUTTON %d", irMapN);
     }
     map = true;
   } else if (reqHas("del")) {
     int i = argInt("del", 0, IR_BINDS - 1, -1);
-    if (i >= 0 && i < irMapN) { memmove(&irMap[i], &irMap[i + 1], (irMapN - i - 1) * sizeof(IrBind)); irMapN--; dn.b = -1; pend = -1; }
+    if (i >= 0 && i < irMapN) {
+      memmove(&irMap[i], &irMap[i + 1], (irMapN - i - 1) * sizeof(IrBind));
+      for (auto &md : irLay) memmove(md[i], md[i + 1], (irMapN - i - 1) * 3);
+      irMapN--; dn.b = -1; pend = -1;
+    }
     map = true;
   } else if (reqHas("i")) {
     int i = argInt("i", 0, IR_BINDS - 1, -1);
@@ -675,104 +661,4 @@ void webIrSet() {
     map = true;
   }
   if (map) { irMapSave(); webIrMap(); } else webIr();
-}
-
-String macJson() {
-  String o = "{\"mac\":[";
-  for (int i = 0; i < macN; i++) {
-    const Macro &m = macs[i];
-    if (i) o += ',';
-    o += "{\"n\":"; jstr(o, m.n); o += ",\"x\":"; jstr(o, m.txt);
-    o += ",\"t\":"; o += m.t; o += ",\"tv\":"; o += m.tv; o += ",\"days\":"; o += m.days;
-    o += ",\"rep\":"; o += m.rep; o += ",\"off\":"; o += m.off; o += ",\"s\":[";
-    for (int k = 0; k < m.ns; k++) {
-      const MacStep &s = m.s[k];
-      if (k) o += ',';
-      o += '['; o += s.a; o += ','; o += s.v; o += ','; o += s.c; o += ','; o += s.w; o += ']';
-    }
-    o += "]}";
-  }
-  o += "],\"max\":"; o += MAC_N; o += ",\"steps\":"; o += MAC_STEPS; o += ",\"run\":"; o += macRun; o += '}';
-  return o;
-}
-void webMac() { webJson(macJson()); }
-// a macro gone: the buttons and the one running that point at the ones after it move up
-static void macGone(int i) {
-  auto fix = [i](uint8_t &a) {
-    if (a < A_MAC0) return;
-    int k = a - A_MAC0;
-    a = k == i ? A_NONE : k > i ? a - 1 : a;
-  };
-  for (int b = 0; b < irMapN; b++) { fix(irMap[b].a); fix(irMap[b].h); fix(irMap[b].d); }
-  if (macRun == i) macRun = -1; else if (macRun > i) macRun--;
-  memmove(&macPress[i], &macPress[i + 1], (MAC_N - i - 1) * sizeof macPress[0]);
-  macPress[MAC_N - 1] = 0;
-}
-void webMacSet() {
-  bool save = false;
-  if (reqHas("run")) { macStart(argInt("run", 0, MAC_N - 1, -1)); webMac(); return; }
-  if (reqHas("stop")) { macStop(); webMac(); return; }
-  if (reqHas("del")) {
-    int i = argInt("del", 0, MAC_N - 1, -1);
-    if (i >= 0 && i < macN) {
-      memmove(&macs[i], &macs[i + 1], (macN - i - 1) * sizeof(Macro));
-      macN--;
-      macGone(i);
-      irMapSave();
-      save = true;
-    }
-  } else if (reqHas("dup")) {
-    int i = argInt("dup", 0, MAC_N - 1, -1);
-    if (i >= 0 && i < macN && macN < MAC_N) {
-      macs[macN] = macs[i];
-      Macro &m = macs[macN];
-      char n[sizeof m.n];
-      snprintf(n, sizeof n, "%.10s 2", macs[i].n);
-      strlcpy(m.n, n, sizeof m.n);
-      if (m.t) m.off = 1;                           // a copy waits until it is switched on
-      macPress[macN] = 0;
-      macN++;
-      save = true;
-    }
-  } else if (reqHas("n") || reqHas("s") || reqHas("i")) {
-    int i = argInt("i", -1, MAC_N - 1, -1);
-    bool fresh = i < 0 || i >= macN;
-    if (fresh && macN >= MAC_N) { webJson("{\"err\":\"full\"}"); return; }
-    static Macro m;
-    if (fresh) { memset(&m, 0, sizeof m); m.rep = 1; m.days = 0x7F; } else m = macs[i];
-    if (reqHas("n")) cleanName(reqArg("n"), m.n, sizeof m.n);
-    if (!m.n[0]) snprintf(m.n, sizeof m.n, "MACRO %d", fresh ? macN + 1 : i + 1);
-    if (reqHas("x")) cleanName(reqArg("x"), m.txt, sizeof m.txt);
-    m.t = argInt("t", 0, T_N - 1, m.t);
-    m.tv = argInt("tv", 0, 1439, m.tv);
-    m.days = argInt("days", 0, 127, m.days);
-    m.rep = argInt("rep", 0, 99, m.rep);
-    m.off = argInt("off", 0, 1, m.off);
-    if (reqHas("s")) {                              // "a.v.c.w,a.v.c.w": every step, in order
-      String s = reqArg("s");
-      m.ns = 0;
-      const char *p = s.c_str();
-      while (*p && m.ns < MAC_STEPS) {
-        long f[4] = { 0, 0, 0, 0 };
-        for (int k = 0; k < 4; k++) {
-          char *e;
-          f[k] = strtol(p, &e, 10);
-          p = e;
-          if (*p == '.') p++; else break;
-        }
-        while (*p && *p != ',') p++;
-        if (*p == ',') p++;
-        if (!actOk(f[0], true)) continue;
-        MacStep &st = m.s[m.ns++];
-        st.a = f[0]; st.v = constrain(f[1], 0, 255); st.c = f[2] >= 0 && f[2] < C_N ? f[2] : C_ALWAYS;
-        st.x = 0; st.w = constrain(f[3], 0, 36000);
-      }
-    }
-    if (fresh) { i = macN++; macPress[i] = 0; }
-    if (macRun == i) macRun = -1;                   // changed while running: it stops
-    macs[i] = m;
-    save = true;
-  }
-  if (save) macSave();
-  webMac();
 }

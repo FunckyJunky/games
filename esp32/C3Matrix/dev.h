@@ -4,7 +4,7 @@
 #include <sys/time.h>
 #include <time.h>
 
-#define FW_VERSION "1.7"
+#define FW_VERSION "1.8"
 
 // what the panel shows when no alarm and no notification is on: AUTO = the music while the iPhone plays, else the
 // IN BETWEEN look

@@ -118,17 +118,13 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .remote button{position:relative}
 .remote button.has-h::before{content:"";position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:var(--amber);border:2px solid #141118}
 .remote button.has-d::after{content:"";position:absolute;top:-1px;left:-1px;width:10px;height:10px;border-radius:50%;background:var(--mint);border:2px solid #141118}
-.remote.mini{max-width:180px;gap:7px 10px;padding:12px 14px;margin:0}
-.remote.mini button{font-size:10px}
-.remote.mini .num{font-size:13px}
-.remote.mini button.sel{background:var(--amber);color:#2a1d07}
-.remote.mini button.other{box-shadow:inset 0 0 0 2px #4f6b62}
 .irwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start;margin:6px 0 4px}
 @media(max-width:640px){.irwrap{grid-template-columns:minmax(0,1fr)}.irwrap .remote{margin:0 auto}.irwrap .rlegend{text-align:center}}
 .irwrap .remote{margin:0}
 .remote button.sel{outline:3px solid var(--amber);outline-offset:3px}
 .rlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 14px;vertical-align:-1px}
-.rlegend i:first-child{margin-left:0}
+.rlegend span{white-space:nowrap;margin-right:14px;display:inline-block}
+.rlegend i{margin-left:0!important}
 .rlegend .lh{background:var(--amber)}
 .rlegend .ld{background:var(--mint)}
 .ihead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 2px}
@@ -137,7 +133,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .ig{color:var(--mute);font-size:14px;margin:12px 0 6px}
 .ipick .chips{gap:6px}
 .ipick .chip{min-height:38px;padding:7px 12px;font-size:14px}
-.chip.mac{border-color:#4f6b62}
 .ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .ilist button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:left;border:1px solid var(--edge);background:transparent;border-radius:9px;padding:9px 12px;min-height:42px}
 .ilist button.sel{border-color:var(--amber);background:#3a2f1c}
@@ -151,12 +146,38 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .rcrumb .rtitle{font:900 26px/1.1 var(--dot);letter-spacing:.04em;overflow-wrap:anywhere}
 .rback{border:1px solid var(--edge);background:transparent;border-radius:99px;padding:6px 14px 6px 10px;min-height:40px;color:var(--mute);font-size:15px}
 .rstat{margin:4px 0 2px}
-.rlast{color:var(--mute);font-size:14px;margin:4px 0 8px}
-.rrun,.rlock{display:flex;align-items:center;gap:10px;background:var(--sheet2);border-radius:var(--r2);padding:6px 6px 6px 12px;margin:6px 0;font-size:14px}
-.rrun span,.rlock span{flex:1;min-width:0}
-.rrun .led{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);flex:none}
 .rlock{background:#3a2430;color:#ffd5dc}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.rlock{display:flex;align-items:center;gap:10px;border-radius:var(--r2);padding:6px 6px 6px 12px;margin:6px 0;font-size:14px;background:#3a2430;color:#ffd5dc}
+.rlock span{flex:1;min-width:0}
+.rnow{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0}
+.rnow i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}
+.rlast{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--mute);font-size:14px;margin:4px 0 8px}
+.rlast span{flex:1 1 220px}
+.rglyph.sm{width:36px;height:24px}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0 10px}
+@media(max-width:900px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#141118;border:1px solid transparent;border-radius:16px;padding:12px 11px 12px;min-height:112px}
+.mtile:hover{border-color:var(--edge)}
+.mtile b{font-size:15px;font-weight:600;line-height:1.2;margin-top:8px}
+.mtile .rglyph{width:40px;height:27px}
+.msum{color:var(--mute);font-size:13px;line-height:1.3}
+.mtile.all{background:#1c1822;border-color:var(--edge)}
+.mtile.now{border-color:var(--tint)}
+.mtile.now::after{content:"now";position:absolute;top:9px;right:10px;font-size:12px;font-weight:600;color:#1d1622;background:var(--tint);border-radius:99px;padding:1px 8px}
+.rsec.tinted .rtitle{color:var(--tint)}
+.rsec.tinted .chip.on{background:var(--tint);border-color:var(--tint);color:#1d1622}
+.rsec.tinted .seg button.on{box-shadow:inset 0 0 0 1px var(--tint)}
+.rsec.tinted .seg button.on small{color:var(--tint)}
+.rsec.tinted .remote button.sel{outline-color:var(--tint)}
+.rsec.tinted .ilist button.sel{border-color:var(--tint);background:#2a2431}
+.remote button.own{box-shadow:0 0 0 2px var(--tint,var(--amber))}
+.rlegend .lo{background:transparent;box-shadow:inset 0 0 0 2px var(--tint,var(--amber))}
+.chip.same{border-style:dashed}
+.mwhen{margin-top:0}
+.ilist span.o,.ilist small.o{color:var(--tint,var(--ink))}
+.ilist button.own b{color:var(--tint,var(--ink))}
 .rtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 6px}
 @media(max-width:760px){.rtiles{grid-template-columns:1fr 1fr}}
 .rtile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#141118;border:1px solid transparent;border-radius:18px;padding:14px 14px 16px;min-height:128px}
@@ -168,49 +189,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#141118;border-radius:14px;padding:4px;margin:10px 0 6px}
 .seg button{border:0;background:transparent;border-radius:10px;padding:7px 9px;text-align:left;min-height:52px;color:var(--mute)}
 .seg button b{display:block;font-weight:600;font-size:15px;color:var(--ink)}
-.seg button small{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button small{display:block;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .seg button.on{background:var(--sheet2);box-shadow:inset 0 0 0 1px var(--amber)}
 .seg button.on small{color:var(--amber)}
-.seg.slim{max-width:420px}
-.seg.slim button{min-height:40px;text-align:center}
-.puton{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.puton .hint{flex:1 1 160px}
-.mlist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-.mrow{display:flex;align-items:center;gap:10px;background:var(--sheet2);border-radius:12px;padding:4px 8px 4px 2px;border:1px solid transparent}
-.mrow.run{border-color:var(--amber)}
-.mopen{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:7px 10px;min-height:52px}
-.mopen b{display:block;font-weight:600;font-size:16px}
-.mopen span{display:block;color:var(--mint);font-size:14px}
-.mopen small{display:block;color:var(--mute);font-size:13px}
-.mrun{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--amber);color:#2a1d07;font-size:15px}
-.mrow.run .mrun{background:var(--ink);color:var(--smoke)}
-.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-bottom:8px}
-.idea{text-align:left;border:1px dashed var(--edge);background:transparent;border-radius:12px;padding:10px 12px;min-height:44px}
-.idea b{display:block;font-weight:600}
-.idea span{display:block;color:var(--mute);font-size:14px}
-.tl{list-style:none;margin:8px 0 6px;padding:0;position:relative}
-.tl::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:var(--edge)}
-.tl li{position:relative;padding-left:34px}
-.tl .node{position:absolute;left:4px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--sheet);border:2px solid var(--edge)}
-.tl .tcap{color:var(--mute);font-size:14px;padding:7px 0 7px 34px}
-.tl .tcap .node{top:9px}
-.tl .tstart .node{background:var(--mint);border-color:var(--mint)}
-.tl .tstart span:last-child{color:var(--mint)}
-.tl .tend .node{border-color:var(--mute)}
-.tl .st{margin:3px 0}
-.tl .tcard{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;text-align:left;background:var(--sheet2);border:1px solid transparent;border-radius:12px;padding:9px 12px;min-height:48px}
-.tl .tcard b{flex:1;font-weight:600;font-size:16px}
-.tl .tcard .if{flex-basis:100%;font-size:13px;color:var(--mint)}
-.tl .chev{color:var(--mute);font-size:20px;line-height:1}
-.tl .wait{display:block;font-size:13px;color:var(--mute);padding:3px 0 4px 12px}
-.tl .st.run .node{background:var(--amber);border-color:var(--amber);box-shadow:0 0 12px var(--amber)}
-.tl .st.run .tcard{border-color:var(--amber)}
-.tl .tadd{padding:4px 0 4px 34px}
-.tl .tadd .node{top:17px;border-style:dashed}
-.stepnow{font-size:18px;font-weight:600;line-height:1.3;margin:6px 0 4px;color:var(--amber)}
-.vbox{margin:8px 0 4px;padding:4px 12px 10px;background:var(--sheet2);border-radius:12px}
-.vbox .ig{margin-top:8px}
-.vbox .hint{margin:8px 0 0}
 .feeldia{background:#141118;border-radius:14px;padding:12px;margin:8px 0 12px;overflow:hidden}
 .feeldia svg{display:block;max-width:100%;height:auto}
 .feeldia .ax{stroke:#2c2734;stroke-width:1}
@@ -752,50 +733,54 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   s3.append(d.toggle('The little screen', 'oled'), d.toggle('Screen upside down', 'oflip'), d.toggle('24-hour clock', 'h24'), d.toggle('Blue light blinks on a notification', 'led'),
     d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
   P.append(s3);
-  // ---------------------------------------------------------------- the REMOTE: a hub, and a screen for each part
-  // Buttons (each one's press, hold and double press), Macros (the list > one macro's steps > one step), Feel, Receiver.
-  // A strip on top of every screen shows the last press, a macro running, the lock.
+  // ---------------------------------------------------------------- the REMOTE: what each button does, mode by mode
+  // The hub: every mode (what shows on the panel) as a tile; each opens its own screen: the remote, Press / Hold /
+  // Double press, and what it does there (or "as in every mode"). Then Feel and Receiver. A strip on top of every
+  // screen: the mode showing now, the last press, the lock, a new button.
   const ir = part('ir', '/irset', j => j), fe = part('irs', '/irset', j => j);
-  const A = { NONE: 0, STBY: 14, NIGHT: 17, MUTE: 22, PLAY: 23, TIME: 41, LOCK: 42, MSTOP: 43, BRIGHT: 44, END: 45, SAY: 46, MAC0: 64 };
+  const SAME = 255;
   const ACTS = [
     ['Looks', [[1, 'Next look'], [2, 'Previous look'], [3, 'Auto'], [4, 'Music'], [5, 'Fire'], [6, 'Clock'], [7, 'Dim clock'],
       [8, 'Badge'], [9, 'Stars'], [10, 'Glow'], [11, 'Dark']]],
-    ['Panel', [[12, 'Brighter'], [13, 'Dimmer'], [14, 'Standby'], [15, 'Turn 90°']]],
-    ['Alarm', [[16, 'Stop the alarm or notification'], [17, 'Night light'], [18, 'Test the alarm'], [19, 'Test a sunrise']]],
-    ['Notifications', [[20, 'The last one again'], [21, 'A test one'], [22, 'Mute']]],
+    ['Panel', [[12, 'Brighter'], [13, 'Dimmer'], [14, 'Standby on / off'], [43, 'Wake up'], [15, 'Turn 90°']]],
+    ['Clock', [[41, 'Show the time'], [46, '12 / 24 hours']]],
+    ['Alarm', [[16, 'Stop the alarm or notification'], [17, 'Night light on / off'], [18, 'Test the alarm'], [19, 'Test a sunrise']]],
+    ['Notifications', [[44, 'Answer the call'], [45, 'Decline the call, or away'], [20, 'The last one again'], [21, 'A test one'], [22, 'Mute on / off']]],
     ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder'], [27, 'Softer']]],
-    ['Music scenes', [[28, 'Next scene'], [29, 'Previous scene'], [30, 'Random look'], [31, 'Back to the last look'], [32, 'Tap the beat'], [33, 'Next colours']]],
-    ['Fire', [[34, 'Light it'], [35, 'Put it out'], [36, '+10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'], [39, 'Blow on it'], [40, 'Roast a marshmallow']]],
-    ['Remote', [[42, 'Lock'], [43, 'Stop the macro']]],
-    ['Other', [[41, 'Show the time'], [0, 'Nothing']]],
+    ['Music scenes', [[28, 'Next scene'], [29, 'Previous scene'], [30, 'Random look'], [31, 'Back to the last look'], [33, 'Next colours'],
+      [32, 'Tap the beat'], [47, 'Tempo ×2'], [48, 'Tempo ÷2']]],
+    ['Fire', [[34, 'Light it'], [35, 'Put it out'], [36, '+10 minutes'], [49, '−10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'],
+      [39, 'Blow on it'], [40, 'Roast a marshmallow']]],
+    ['Remote', [[42, 'Lock / open the remote']]],
+    ['Other', [[0, 'Nothing']]],
   ];
-  const IN_MACRO = ['In a macro', [[0, 'Just wait'], [44, 'Brightness to'], [46, 'Show the words'], [45, 'Stop here']]];
-  // the ones that switch: on a button the other way; in a macro also just on or just off
-  const SW = { 14: ['Standby on / off', 'Standby on', 'Standby off'], 17: ['Night light on / off', 'Night light on', 'Night light off'],
-    22: ['Mute on / off', 'Mute on', 'Mute off'], 23: ['Play / pause', 'Play', 'Pause'], 42: ['Lock / open the remote', 'Lock the remote', 'Open the remote'] };
-  const HOLD = new Set([12, 13, 26, 27, 39]);         // these keep going while the button is held
-  const COND = ['Always', 'Music plays', 'No music plays', 'The panel is on', 'The panel is in standby', 'At night', 'In the day',
-    'The 1st, 3rd, 5th… time', 'The 2nd, 4th, 6th… time', 'The iPhone is here', 'The iPhone is away', 'Notifications wait', 'The fire burns', 'The fire is out'];
-  const IFTXT = ['', 'Only if music plays', 'Only if no music plays', 'Only if the panel is on', 'Only if the panel is in standby', 'Only at night',
-    'Only in the day', 'Only the 1st, 3rd, 5th… time', 'Only the 2nd, 4th, 6th… time', 'Only if the iPhone is here', 'Only if the iPhone is away',
-    'Only if notifications wait', 'Only if the fire burns', 'Only if the fire is out'];
-  const TRIG = ['From a button or here', 'At a time', 'When the music starts', 'When the music stops', 'When the iPhone comes',
-    'When the iPhone goes', 'When a notification arrives', 'When the alarm rings', 'When MATRIX switches on'];
-  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const WAITS = [[0, 'No wait'], [10, '1 s'], [30, '3 s'], [50, '5 s'], [100, '10 s'], [300, '30 s'], [600, '1 min'], [3000, '5 min'],
-    [9000, '15 min'], [18000, '30 min'], [36000, '1 hour']];
-  const REPS = [[1, 'Once'], [2, '2 times'], [3, '3 times'], [5, '5 times'], [10, '10 times'], [0, 'Until stopped']];
-  const IDEAS = [
-    { n: 'Good night', x: 'SLEEP WELL', s: [[46, 0, 0, 40], [23, 2, 1, 0], [17, 1, 0, 9000], [17, 2, 0, 0], [14, 1, 0, 0]],
-      d: 'Says sleep well, pauses the music, a night light for 15 minutes, then standby.' },
-    { n: 'Wake up', t: 1, tv: 420, days: 31, s: [[14, 2, 0, 0], [44, 30, 0, 0], [10, 0, 0, 3000], [44, 100, 0, 0], [6, 0, 0, 0], [41, 0, 0, 0]],
-      d: 'Weekdays at 7:00: a soft glow for 5 minutes, then the clock at full brightness.' },
-    { n: 'Party', rep: 0, s: [[4, 0, 0, 200], [30, 0, 0, 100], [33, 0, 0, 100]], d: 'Music, a random look, new colours, again and again until stopped.' },
-    { n: 'Music or clock', s: [[23, 1, 7, 0], [4, 0, 7, 0], [23, 2, 8, 0], [6, 0, 8, 0]],
-      d: 'For one button: the 1st press plays the music, the 2nd pauses it and shows the clock.' },
-    { n: 'Sleep timer', x: '30 MIN', s: [[46, 0, 0, 18000], [23, 2, 1, 0], [14, 1, 0, 0]], d: 'After 30 minutes it pauses the music and goes to standby.' },
-    { n: 'Welcome home', x: 'WELCOME', t: 4, s: [[14, 2, 0, 0], [46, 0, 0, 0], [3, 0, 0, 0]], d: 'When the iPhone comes back: the panel wakes up and says welcome.' },
-    { n: 'Gone', t: 5, s: [[14, 1, 0, 0]], d: 'When the iPhone goes away: standby.' },
+  const HOLD = new Set([12, 13, 26, 27, 38, 39]);     // these keep going while the button is held
+  const G = s => '<svg viewBox="0 0 48 32">' + s + '</svg>';
+  const MODES = [
+    { name: 'Every mode', tint: '#d9cfee', when: 'What a button does in a mode that has nothing of its own for it.',
+      g: G('<rect x="14" y="2" width="20" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><g fill="currentColor"><circle cx="20" cy="10" r="2.5"/><circle cx="28" cy="10" r="2.5"/><circle cx="20" cy="18" r="2.5"/><circle cx="28" cy="18" r="2.5"/></g>') },
+    { name: 'Music', tint: '#d99bff', when: 'While the music shows on the panel.', first: ["The iPhone's music", 'Music scenes'],
+      g: G('<g fill="currentColor"><rect x="9" y="16" width="5" height="14" rx="2"/><rect x="17" y="6" width="5" height="24" rx="2"/><rect x="25" y="12" width="5" height="18" rx="2"/><rect x="33" y="3" width="5" height="27" rx="2"/></g>') },
+    { name: 'Fire', tint: '#ff9a4d', when: 'While the fire shows.', first: ['Fire'],
+      g: G('<path d="M24 30c-7 0-11-4.6-11-10.5 0-5 3.4-8 5.6-11 .5 3.4 2.4 5.2 4 5.8C22 9.6 24.6 5 28.5 2c-.6 4.8 1.4 7.8 3.5 10.4 1.8 2.3 3 4.6 3 7.4C35 25.6 31 30 24 30z" fill="currentColor"/>') },
+    { name: 'Clock', tint: '#ffc46b', when: 'While the clock shows.', first: ['Clock'],
+      g: G('<circle cx="24" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 8v8l6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>') },
+    { name: 'Dim clock', tint: '#d8a25c', when: 'While the dim clock shows.', first: ['Clock'],
+      g: G('<circle cx="24" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3.5"/><path d="M24 8v8l6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>') },
+    { name: 'Badge', tint: '#73f0c4', when: 'While the badge (how many new) shows.', first: ['Notifications'],
+      g: G('<rect x="9" y="7" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="32" cy="8" r="6" fill="currentColor"/>') },
+    { name: 'Stars', tint: '#a9c0ff', when: 'While the stars show.',
+      g: G('<path d="M15 5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM33 13l1.5 4.5L39 19l-4.5 1.5L33 25l-1.5-4.5L27 19l4.5-1.5z" fill="currentColor"/><circle cx="31" cy="5" r="2" fill="currentColor"/><circle cx="17" cy="27" r="1.6" fill="currentColor"/>') },
+    { name: 'Glow', tint: '#ffb4c8', when: 'While the glow shows.',
+      g: G('<circle cx="24" cy="16" r="14" fill="currentColor" opacity=".18"/><circle cx="24" cy="16" r="9" fill="currentColor" opacity=".38"/><circle cx="24" cy="16" r="4.5" fill="currentColor"/>') },
+    { name: 'Dark', tint: '#9a92a6', when: 'While the panel is dark (the Dark look).',
+      g: G('<rect x="11" y="3" width="26" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 4"/>') },
+    { name: 'Notification', tint: '#76cdff', when: 'While a notification or a call shows.', first: ['Notifications'],
+      g: G('<path d="M10 4h28a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H23l-8 5v-5h-5a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>') },
+    { name: 'Alarm', tint: '#ff7d90', when: 'While the alarm rings, the sunrise or the night light.', first: ['Alarm'],
+      g: G('<path d="M24 4c-6 0-10 4.4-10 10.5V21l-3 4h26l-3-4v-6.5C34 8.4 30 4 24 4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M20.5 27.5a3.5 3.5 0 0 0 7 0z" fill="currentColor"/>') },
+    { name: 'Standby', tint: '#b8b0c4', when: 'While the panel is in standby (off).', first: ['Panel'],
+      g: G('<path d="M17 8.5A11 11 0 1 0 31 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M24 2.5v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>') },
   ];
   const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
     ['DOWN', '▼︎'], ['VOL-', 'Vol −'], ['UP', '▲︎'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
@@ -803,53 +788,27 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const TRIGS = [['a', 'Press'], ['h', 'Hold'], ['d', 'Double press']];
   const nice = n => (RB.find(([k]) => k === n) || [n, n])[1].replace('▼︎', 'Down').replace('▲︎', 'Up');
   const map = () => (S.irmap && S.irmap.map) || [];
-  const macs = () => (S.irmac && S.irmac.mac) || [];
   const feelV = (k, d) => (S.irs && S.irs[k] !== undefined ? S.irs[k] : d);
   const secs = ms => (ms / 1000).toFixed(ms % 100 ? 2 : ms % 1000 ? 1 : 0) + ' s';
-  const hhmm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  const waitTxt = w => { const s = w / 10; return s < 60 ? (s % 1 ? s.toFixed(1) : s) + ' s' : s < 3600 ? (s / 60 | 0) + ' min' + (s % 60 ? ' ' + Math.round(s % 60) + ' s' : '') : '1 hour'; };
-  function actName(a, v = 0, inMac = false, x = '') {
-    if (a >= A.MAC0) { const m = macs()[a - A.MAC0]; return 'Macro: ' + (m ? m.n : '?'); }
-    if (a === A.NONE) return inMac ? 'Just wait' : 'Nothing';
-    if (a === A.BRIGHT) return 'Brightness to ' + (v || 50) + '%';
-    if (a === A.SAY) return x ? 'Show “' + x + '”' : 'Show the words';
-    if (a === A.END) return 'Stop here';
-    if (SW[a]) return SW[a][inMac ? Math.min(v, 2) : 0];
+  function actName(a) {
     for (const [g, l] of ACTS) for (const [k, t] of l) if (k === a) return g === 'Looks' && k >= 3 ? 'Look: ' + t : g === 'Fire' ? 'Fire: ' + t.toLowerCase() : t;
     return 'Nothing';
   }
-  function daysTxt(d) {
-    d = d || 127;
-    if (d === 127) return 'every day';
-    if (d === 31) return 'Monday to Friday';
-    if (d === 96) return 'at weekends';
-    return DAYS.filter((_, i) => d >> i & 1).join(', ');
-  }
-  const trigTxt = m => (m.t === 1 ? 'At ' + hhmm(m.tv) + ', ' + daysTxt(m.days) : TRIG[m.t] || TRIG[0]) + (m.t && m.off ? ' (paused)' : '');
-  // the buttons that run macro i: "EQ (hold)"
-  const usedOn = i => {
-    const out = [];
-    for (const x of map()) for (const [k, l] of TRIGS) if (x[k] === A.MAC0 + i) out.push(nice(x.n) + (k === 'a' ? '' : ' (' + l.toLowerCase() + ')'));
-    return out;
-  };
-  // a drawing of the ELEGOO remote: its buttons carry data-k (the name on the list)
-  function makeRemote(tap, mini) {
-    const r = el('div', { class: 'remote' + (mini ? ' mini' : ''), role: 'group', 'aria-label': 'The remote' });
+  function makeRemote(tap) {
+    const r = el('div', { class: 'remote', role: 'group', 'aria-label': 'The remote' });
     RB.forEach(([k, l]) => r.append(el('button', { type: 'button', 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '',
       'aria-label': nice(k), onclick: () => tap(k) }, l)));
     return r;
   }
+  const glyph = (m, cls = 'rglyph') => { const d = el('span', { class: cls, 'aria-hidden': 'true', style: 'color:' + MODES[m].tint }); d.innerHTML = MODES[m].g; return d; };
   const svg = s => { const d = el('span', { class: 'rglyph', 'aria-hidden': 'true' }); d.innerHTML = s; return d; };
 
   // ---- the screens: each one built once; draw() fills it from the board's state
   const HUB = { title: () => 'Remote', node: el('div'), draw() {} };
-  const BTN = { title: () => 'Buttons', node: el('div'), draw() {} };
-  const MACS = { title: () => 'Macros', node: el('div'), draw() {} };
-  const MAC = { title: () => (draft && draft.n) || 'Macro', node: el('div'), draw() {} };
-  const STEP = { title: () => 'Step ' + (sk + 1), node: el('div'), draw() {} };
+  const MODE = { title: () => MODES[mode].name, node: el('div'), draw() {} };
   const FEEL = { title: () => 'Feel', node: el('div'), draw() {} };
   const REC = { title: () => 'Receiver', node: el('div'), draw() {} };
-  let draft = null, mi = -1, sk = 0;                  // the macro being changed (a copy: what is sent), its place; the step
+  let mode = 0, sel = 0, trig = 'a';                  // the mode being set, the button, which way of pressing
 
   const sR = el('div', { class: 'sec rsec' });
   const crumb = el('div', { class: 'rcrumb' }), strip = el('div', { class: 'rstat' }), view = el('div', { class: 'rview' });
@@ -863,7 +822,11 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const prev = stack[stack.length - 2];
       crumb.append(el('button', { class: 'rback', type: 'button', onclick: back, 'aria-label': 'Back to ' + prev.title() }, '‹ ' + prev.title()));
     }
+    if (top() === MODE) crumb.append(glyph(mode, 'rglyph sm'));
     crumb.append(el('h2', { class: stack.length > 1 ? 'rtitle' : '' }, top().title()));
+    const tinted = top() === MODE;
+    sR.classList.toggle('tinted', tinted);
+    if (tinted) sR.style.setProperty('--tint', MODES[mode].tint); else sR.style.removeProperty('--tint');
   }
   function show(dir) {
     drawCrumb();
@@ -876,15 +839,16 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   }
   function go(s, ...args) { if (s.enter) s.enter(...args); stack.push(s); show(1); }
   function back() { if (stack.length > 1) { stack.pop(); show(-1); } }
-  const redraw = () => { if (top()) { drawCrumb(); top().draw(); } };
-  on('irmap', redraw); on('irmac', redraw); on('irs', redraw);
+  const redraw = () => { if (top()) top().draw(); };
+  on('irmap', () => { if (top() === MODE && mode) get('/irlay?m=' + mode, 'irlay'); redraw(); });
+  on('irlay', redraw); on('irlayc', redraw); on('irs', redraw);
 
-  // ---- the strip: a macro running, the lock, the last press, a new button
-  const runRow = el('div', { class: 'rrun', hidden: '' }), runTxt = el('span');
-  runRow.append(el('i', { class: 'led' }), runTxt, b('Stop', () => get('/irmacset?stop=1', 'irmac').then(() => get('/ir', 'ir')), 'btn quiet sm'));
+  // ---- the strip: the mode now, the lock, the last press, a new button
+  const nowRow = el('div', { class: 'rnow' });
   const lockRow = el('div', { class: 'rlock', hidden: '' }, el('span', {}, 'The remote is locked: only a button set to Lock works.'),
     b('Open it', () => send('/irset?lock=0', 'irs', true), 'btn quiet sm'));
-  const lastP = el('p', { class: 'rlast' });
+  const lastRow = el('div', { class: 'rlast' }), lastP = el('span'), lastGo = b('', () => {}, 'btn quiet sm');
+  lastRow.append(lastP, lastGo);
   const addBox = el('div', { class: 'irnew', hidden: '' });
   const addName = el('input', { class: 'field', maxlength: 11, placeholder: 'Its name', 'aria-label': 'Name for the new button' });
   let addHit = null;
@@ -893,340 +857,175 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       if (!addHit) return;
       get('/irset?' + qs({ add: 1, p: addHit.pi, k: addHit.k, n: addName.value.trim() || addHit.name, a: 0 }), 'irmap').then(j => {
         addBox.hidden = true; addName.value = '';
-        if (j) { if (top() !== BTN) go(BTN); pickBtn(j.map.length - 1); toast('Added: now tap what it does'); }
+        if (j) { openMode(0, j.map.length - 1, 'a'); toast('Added: now tap what it does'); }
       });
     }, 'btn go')));
-  strip.append(runRow, lockRow, lastP, addBox);
-  const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
+  strip.append(nowRow, lockRow, lastRow, addBox);
   const ago = t => t < 600 ? (t / 10).toFixed(t < 100 ? 1 : 0) + ' s ago' : Math.round(t / 600) + ' min ago';
+  const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
   const didTxt = l => l.i < 0 ? 'not on the list' : l.wait ? 'waiting…' : l.blk ? 'locked' : (l.trig ? TRIGS[l.trig][1].toLowerCase() + ': ' : '') + actName(l.act).toLowerCase();
-  const LOG = [];                                     // what the receiver saw, the newest first
+  // a mode's screen, with a button and a way of pressing picked
+  function openMode(m, i, t) {
+    if (top() === MODE && mode === m) { pickBtn(i); trig = t || trig; MODE.draw(); return; }
+    while (stack.length > 1) stack.pop();
+    go(MODE, m, i, t);
+  }
+  const LOG = [];
   let seen = -1, trigSeen = -1;
   on('ir', j => {
-    const l = j.last, mc = j.mac || { run: -1 };
-    runRow.hidden = !(mc.run >= 0);
-    if (mc.run >= 0) {
-      const m = macs()[mc.run];
-      runTxt.textContent = (m ? m.n : 'A macro') + ' runs: step ' + Math.max(1, mc.step) + ' of ' + mc.of + (mc.left ? ', the next in ' + waitTxt(mc.left) : '') + (mc.round ? ', round ' + (mc.round + 1) : '');
-    }
+    const l = j.last, now = j.now ?? 0;
+    nowRow.textContent = '';
+    nowRow.append(el('i', { style: 'background:' + MODES[now].tint }), el('span', {}, 'Showing now: ' + (now ? MODES[now].name : 'Auto')));
     lockRow.hidden = !j.lock;
     lastP.textContent = !j.on ? 'The receiver is off.' : !l ? 'No button seen yet. Point the remote at the receiver.' :
-      'Last: ' + nice(l.name) + (l.rep ? ' (held)' : '') + ', ' + didTxt(l) + ', ' + ago(l.ago) + '.';
-    if (l && j.n !== seen) {
-      if (seen >= 0 || l.ago < 15) { LOG.unshift({ n: j.n, name: l.name, code: l.p + ' ' + hx(l.a) + ':' + hx(l.c), at: Date.now() - l.ago * 100 }); LOG.length = Math.min(LOG.length, 14); }
-    }
-    if (l && LOG[0] && LOG[0].n === j.n) LOG[0].did = didTxt(l);
+      'Last: ' + nice(l.name) + (l.rep ? ' (held)' : '') + (l.i >= 0 ? ' in ' + MODES[l.mode || 0].name.toLowerCase() : '') + ', ' + didTxt(l) + ', ' + ago(l.ago) + '.';
+    const there = l && l.i >= 0 && !(top() === MODE && mode === (l.mode || 0));
+    lastGo.hidden = !there;
+    if (there) { lastGo.textContent = 'Set it in ' + MODES[l.mode || 0].name; lastGo.onclick = () => openMode(l.mode || 0, l.i, 'ahd'[l.trig] || 'a'); }
+    if (l && j.n !== seen && (seen >= 0 || l.ago < 15)) { LOG.unshift({ n: j.n, name: l.name, code: l.p + ' ' + hx(l.a) + ':' + hx(l.c), at: Date.now() - l.ago * 100 }); LOG.length = Math.min(LOG.length, 14); }
+    if (l && LOG[0] && LOG[0].n === j.n) LOG[0].did = (l.i >= 0 ? MODES[l.mode || 0].name + ', ' : '') + didTxt(l);
     const fresh = l && l.ago < 15 && (j.n !== seen || l.rep);
     if (fresh) {
       sR.querySelectorAll('.remote [data-k="' + CSS.escape(l.name) + '"]').forEach(k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 600); });
       if (j.n !== seen && l.i < 0) { addHit = l; addBox.hidden = false; addName.placeholder = l.name; }
-      if (j.n !== seen && l.i >= 0 && top() === BTN) pickBtn(l.i);   // pressed on the remote: that one, here
+      if (j.n !== seen && l.i >= 0 && top() === MODE && mode === (l.mode || 0)) pickBtn(l.i);   // pressed here: that one
     }
-    if (l && l.i >= 0 && !l.wait && l.ago < 30 && trigSeen !== j.n && top() === BTN) { trigSeen = j.n; trig = 'ahd'[l.trig] || 'a'; BTN.draw(); }
+    if (l && l.i >= 0 && !l.wait && l.ago < 30 && trigSeen !== j.n && top() === MODE && mode === (l.mode || 0)) { trigSeen = j.n; trig = 'ahd'[l.trig] || 'a'; MODE.draw(); }
     seen = j.n;
-    if (top() === MAC) MAC.live(mc);
     if (top() === REC) REC.draw();
     if (top() === HUB) HUB.draw();
   });
 
-  // ---- HUB: four ways in
+  // ---- HUB: the modes, then the feel and the receiver
   {
+    const grid = el('div', { class: 'mgrid' }), sums = [];
+    MODES.forEach((m, k) => {
+      const sum = el('span', { class: 'msum' });
+      sums.push(sum);
+      grid.append(el('button', { type: 'button', class: 'mtile' + (k ? '' : ' all'), 'data-m': k, style: '--tint:' + m.tint, onclick: () => go(MODE, k) },
+        glyph(k), el('b', {}, m.name), sum));
+    });
     const tiles = el('div', { class: 'rtiles' });
-    const tile = (title, glyph, s) => { const sum = el('span', { class: 'rsum' }); tiles.append(el('button', { type: 'button', class: 'rtile', onclick: () => go(s) }, svg(glyph), el('b', {}, title), sum)); return sum; };
-    const sB = tile('Buttons', '<svg viewBox="0 0 48 32"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="5"/><circle cx="24" cy="9" r="5"/><circle cx="9" cy="24" r="5"/><circle cx="24" cy="24" r="5"/><circle cx="39" cy="24" r="5"/></g><circle cx="39" cy="9" r="5" fill="var(--amber)"/></svg>', BTN);
-    const sM = tile('Macros', '<svg viewBox="0 0 48 32"><path d="M8 16H40" stroke="var(--edge)" stroke-width="2"/><g fill="var(--mint)"><circle cx="8" cy="16" r="5"/></g><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="16" r="5"/><circle cx="40" cy="16" r="5"/></g></svg>', MACS);
+    const tile = (title, g, s) => { const sum = el('span', { class: 'rsum' }); tiles.append(el('button', { type: 'button', class: 'rtile', onclick: () => go(s) }, svg(g), el('b', {}, title), sum)); return sum; };
     const sF = tile('Feel', '<svg viewBox="0 0 48 32"><path d="M3 25H11V8H25V25H31V8H35V25H45" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 3V30" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 3"/></svg>', FEEL);
-    const sR2 = tile('Receiver', '<svg viewBox="0 0 48 32"><circle cx="10" cy="16" r="5" fill="var(--rose)"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 9a10 10 0 0 1 0 14"/><path d="M27 5a16 16 0 0 1 0 22"/><path d="M34 2a21 21 0 0 1 0 28"/></g></svg>', REC);
-    HUB.node.append(el('p', { class: 'hint' }, 'Each button on the remote does three things: a press, a hold and a double press. Macros string actions together, from a button or by themselves.'),
-      ir.toggle('IR receiver', 'on'), tiles);
+    const sRc = tile('Receiver', '<svg viewBox="0 0 48 32"><circle cx="10" cy="16" r="5" fill="var(--rose)"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 9a10 10 0 0 1 0 14"/><path d="M27 5a16 16 0 0 1 0 22"/><path d="M34 2a21 21 0 0 1 0 28"/></g></svg>', REC);
+    HUB.node.append(el('p', { class: 'hint' }, 'What a button does depends on what the panel shows. Pick a mode to set its buttons: a press, a hold and a double press. What a mode leaves alone works as in every mode.'),
+      ir.toggle('IR receiver', 'on'), grid, tiles);
     HUB.draw = () => {
-      const m = map(), ms = macs();
-      const holds = m.filter(x => x.h).length, dbls = m.filter(x => x.d).length;
-      sB.textContent = m.length + ' on the list' + (holds || dbls ? ', ' + [holds && holds + ' with a hold', dbls && dbls + ' with a double press'].filter(Boolean).join(', ') : '');
-      const auto = ms.filter(x => x.t && !x.off).length;
-      sM.textContent = ms.length ? ms.length + (ms.length === 1 ? ' macro' : ' macros') + (auto ? ', ' + auto + ' by themselves' : '') : 'None yet. Start from an idea.';
+      const c = (S.irlayc && S.irlayc.cnt) || [], now = S.ir ? S.ir.now ?? -1 : -1;
+      sums.forEach((s, k) => {
+        s.textContent = k ? (c[k] ? c[k] + (c[k] === 1 ? ' own action' : ' own actions') : 'As in every mode') : map().length + ' buttons';
+        grid.children[k].classList.toggle('now', k === now);
+      });
       sF.textContent = S.irs ? 'Hold ' + secs(S.irs.hold) + ', double press ' + secs(S.irs.dbl) + (S.irs.lock ? ', locked' : '') : '';
       const r = S.ir;
-      sR2.textContent = r ? (r.on ? 'GPIO ' + r.pin + ', ' + r.n + (r.n === 1 ? ' press' : ' presses') + ' seen' : 'Off') : '';
+      sRc.textContent = r ? (r.on ? 'GPIO ' + r.pin + ', ' + r.n + (r.n === 1 ? ' press' : ' presses') + ' seen' : 'Off') : '';
     };
   }
 
-  // ---- BUTTONS: tap one on the drawing (or press it), pick Press, Hold or Double press, tap what it does
-  let sel = 0, trig = 'a';
-  const pickBtn = i => { if (i >= 0 && i < map().length) { sel = i; BTN.draw(); } };
+  // ---- a MODE: tap a button on the drawing (or press it), pick Press, Hold or Double press, tap what it does
+  const pickBtn = i => { if (i >= 0 && i < map().length) { sel = i; MODE.draw(); } };
   {
+    const when = el('p', { class: 'hint mwhen' });
     const remote = makeRemote(k => pickBtn(map().findIndex(m => m.n === k)));
+    const legend = el('p', { class: 'hint rlegend' });
     const head = el('div', { class: 'ihead' });
     const seg = el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Which way of pressing' });
-    TRIGS.forEach(([k, l]) => seg.append(el('button', { type: 'button', role: 'tab', 'data-t': k, onclick: () => { trig = k; BTN.draw(); } }, el('b', {}, l), el('small'))));
+    TRIGS.forEach(([k, l]) => seg.append(el('button', { type: 'button', role: 'tab', 'data-t': k, onclick: () => { trig = k; MODE.draw(); } }, el('b', {}, l), el('small'))));
     const trigHint = el('p', { class: 'hint' });
-    const macBox = el('div', { class: 'ipick' }), pickBox = el('div', { class: 'ipick' });
+    const sameBox = el('div', { class: 'ipick' });
+    const sameChip = el('button', { class: 'chip same', type: 'button', 'data-a': SAME });
+    sameBox.append(el('p', { class: 'ig' }, 'In this mode'), el('div', { class: 'chips' }, sameChip));
+    const pickBox = el('div', { class: 'ipick' });
+    const groups = {};
     for (const [g, l] of ACTS) {
       const chips = el('div', { class: 'chips' });
-      for (const [v, t] of l) chips.append(el('button', { class: 'chip', type: 'button', 'data-a': v }, (SW[v] ? SW[v][0] : t) + (HOLD.has(v) ? ' ↻' : '')));
-      pickBox.append(el('p', { class: 'ig' }, g), chips);
+      for (const [v, t] of l) chips.append(el('button', { class: 'chip', type: 'button', 'data-a': v }, t + (HOLD.has(v) ? ' ↻' : '')));
+      groups[g] = el('div', {}, el('p', { class: 'ig' }, g), chips);
     }
+    const lay = () => (mode && S.irlay && S.irlay.m === mode ? S.irlay.l : null);
+    // what button i does in this mode, and whether that is the mode's own
+    const eff = (i, t) => { const l = lay(), ti = 'ahd'.indexOf(t), m = map()[i]; if (l && l[i] && l[i][ti] !== SAME) return [l[i][ti], true]; return [m ? m[t] : 0, false]; };
     const setAct = v => {
       const m = map()[sel];
       if (!m) return;
-      const tl = TRIGS.find(([k]) => k === trig)[1];
-      get('/irset?' + qs({ i: sel, [trig]: v }), 'irmap').then(() => toast(nice(m.n) + ', ' + tl.toLowerCase() + ': ' + actName(v)));
+      const tl = TRIGS.find(([k]) => k === trig)[1].toLowerCase();
+      const say = () => toast(nice(m.n) + ', ' + tl + (mode ? ' in ' + MODES[mode].name.toLowerCase() : '') + ': ' + (v === SAME ? 'as in every mode' : actName(v)));
+      if (mode) get('/irset?' + qs({ m: mode, i: sel, [trig]: v }), 'irlay').then(() => { say(); get('/irlay', 'irlayc'); });
+      else get('/irset?' + qs({ i: sel, [trig]: v }), 'irmap').then(say);
     };
-    const tapAct = e => { const c = e.target.closest('[data-a]'); if (c) setAct(+c.dataset.a); };
-    pickBox.onclick = tapAct; macBox.onclick = tapAct;
+    const tap = e => { const c = e.target.closest('[data-a]'); if (c) setAct(+c.dataset.a); };
+    pickBox.onclick = tap; sameBox.onclick = tap;
     const removeBtn = b('Take this button off the list', () => {
       const m = map()[sel];
-      if (m && confirm('Take ' + m.n + ' off the list?')) get('/irset?del=' + sel, 'irmap').then(() => pickBtn(0));
+      if (m && confirm('Take ' + m.n + ' off the list (in every mode)?')) get('/irset?del=' + sel, 'irmap').then(() => pickBtn(0));
     }, 'btn warn');
-    const insp = el('div', { class: 'insp' }, head, seg, trigHint, macBox, pickBox, el('p', { class: 'hint' }, '↻ keeps going while the button is held.'), removeBtn);
-    const legend = el('p', { class: 'hint rlegend' }, el('i', { class: 'lh' }), 'has a hold', el('i', { class: 'ld' }), 'has a double press');
+    const insp = el('div', { class: 'insp' }, head, seg, trigHint, sameBox, pickBox, el('p', { class: 'hint' }, '↻ keeps going while the button is held.'), removeBtn);
+    const overT = el('p', { class: 'ig', style: 'margin-top:16px' });
     const overview = el('div', { class: 'ilist', role: 'list' });
-    BTN.node.append(el('div', { class: 'irwrap' }, el('div', {}, remote, legend), insp), el('p', { class: 'ig', style: 'margin-top:16px' }, 'Every button'), overview,
-      el('div', { class: 'btns', style: 'margin:12px 0' }, b("Back to the ELEGOO remote's buttons", () => {
-        if (confirm("Put the ELEGOO remote's 21 buttons and their first actions back? Holds, double presses and the buttons of other remotes come off.")) get('/irset?reset=1', 'irmap').then(() => pickBtn(0));
-      }, 'btn quiet')));
-    BTN.draw = () => {
+    const resetBox = el('div', { class: 'btns', style: 'margin:12px 0' });
+    MODE.node.append(when, el('div', { class: 'irwrap' }, el('div', {}, remote, legend), insp), overT, overview, resetBox);
+    MODE.enter = (m, i, t) => {
+      mode = m; trig = t || 'a';
+      if (i !== undefined && i >= 0) sel = i;
+      if (m) get('/irlay?m=' + m, 'irlay');
+      resetBox.textContent = '';
+      if (m) resetBox.append(
+        b('This mode’s first set', () => { if (confirm('Put ' + MODES[m].name + '’s own buttons back as they were at the start?')) get('/irset?m=' + m + '&first=1', 'irlay').then(() => get('/irlay', 'irlayc')); }, 'btn quiet'),
+        b('All as in every mode', () => { if (confirm('Let every button in ' + MODES[m].name + ' work as in every mode?')) get('/irset?m=' + m + '&clear=1', 'irlay').then(() => get('/irlay', 'irlayc')); }, 'btn quiet'));
+      else resetBox.append(b("Back to the ELEGOO remote's buttons", () => {
+        if (confirm("Put the ELEGOO remote's 21 buttons back as at the start, in every mode and each mode's own? Buttons of other remotes come off.")) get('/irset?reset=1', 'irmap').then(() => { pickBtn(0); get('/irlay', 'irlayc'); });
+      }, 'btn quiet'));
+    };
+    MODE.draw = () => {
       const all = map();
       if (sel >= all.length) sel = 0;
-      const m = all[sel];
+      const m = all[sel], M = MODES[mode];
+      when.textContent = M.when;
+      legend.textContent = '';
+      const li = (c, t) => el('span', {}, el('i', { class: c }), t);
+      if (mode) legend.append(li('lo', 'its own here'), li('lh', 'hold'), li('ld', 'double press'));
+      else legend.append(li('lh', 'has a hold'), li('ld', 'has a double press'));
       remote.querySelectorAll('[data-k]').forEach(k => {
-        const x = all.find(y => y.n === k.dataset.k && y.p === 0);
+        const i = all.findIndex(y => y.n === k.dataset.k && y.p === 0);
+        const own = i >= 0 && mode && TRIGS.some(([t]) => eff(i, t)[1]);
         k.classList.toggle('sel', !!m && k.dataset.k === m.n);
-        k.classList.toggle('has-h', !!(x && x.h)); k.classList.toggle('has-d', !!(x && x.d));
+        k.classList.toggle('own', !!own);
+        k.classList.toggle('has-h', i >= 0 && !!eff(i, 'h')[0]); k.classList.toggle('has-d', i >= 0 && !!eff(i, 'd')[0]);
       });
       if (!m) { head.textContent = 'No buttons on the list.'; return; }
-      head.innerHTML = '<span class="hint" style="margin:0">Button</span><b>' + esc(nice(m.n)) + '</b>';
-      seg.querySelectorAll('[data-t]').forEach(s => { const on = s.dataset.t === trig; s.classList.toggle('on', on); s.setAttribute('aria-selected', on); s.querySelector('small').textContent = actName(m[s.dataset.t]); });
+      head.innerHTML = '<span class="hint" style="margin:0">Button' + (mode ? ' in ' + esc(M.name.toLowerCase()) : '') + '</span><b>' + esc(nice(m.n)) + '</b>';
+      seg.querySelectorAll('[data-t]').forEach(s => {
+        const on = s.dataset.t === trig, [a, own] = eff(sel, s.dataset.t);
+        s.classList.toggle('on', on); s.setAttribute('aria-selected', on);
+        s.querySelector('small').textContent = actName(a) + (mode && !own ? ' (every mode)' : '');
+      });
+      const [cur, own] = eff(sel, trig);
       const hs = secs(feelV('hold', 600)), ds = secs(feelV('dbl', 400));
-      trigHint.textContent = trig === 'a' ? (m.h || m.d ? 'This button has a hold or a double press, so its press acts when you let go' + (m.d ? ' (and a moment later, in case a second press comes).' : '.') : 'Acts the moment you press.')
-        : trig === 'h' ? 'Keep the button pressed for ' + hs + ' (change it under Feel).' : 'Two presses within ' + ds + '. Its single press then waits that long.';
-      const cur = m[trig];
-      macBox.textContent = '';
-      if (macs().length) {
-        const chips = el('div', { class: 'chips' });
-        macs().forEach((x, i) => chips.append(el('button', { class: 'chip mac' + (cur === A.MAC0 + i ? ' on' : ''), type: 'button', 'data-a': A.MAC0 + i }, x.n)));
-        macBox.append(el('p', { class: 'ig' }, 'Your macros'), chips);
-      }
-      pickBox.querySelectorAll('[data-a]').forEach(c => c.classList.toggle('on', +c.dataset.a === cur));
-      removeBtn.hidden = RB.some(([k]) => k === m.n) && m.p === 0;
+      const hasHD = !!(eff(sel, 'h')[0] || eff(sel, 'd')[0]);
+      trigHint.textContent = trig === 'a' ? (hasHD ? 'This button has a hold or a double press here, so its press acts when you let go.' : 'Acts the moment you press.')
+        : trig === 'h' ? 'Keep it pressed for ' + hs + ' (Feel sets how long).' : 'Two presses within ' + ds + '. Its single press then waits that long.';
+      sameBox.hidden = !mode;
+      sameChip.textContent = 'As in every mode: ' + actName(m[trig]);
+      sameChip.classList.toggle('on', !!mode && !own);
+      pickBox.textContent = '';
+      const order = [...(M.first || []), ...ACTS.map(([g]) => g).filter(g => !(M.first || []).includes(g))];
+      order.forEach(g => pickBox.append(groups[g]));
+      pickBox.querySelectorAll('[data-a]').forEach(c => c.classList.toggle('on', (own || !mode) && +c.dataset.a === cur));
+      removeBtn.hidden = !!mode || (RB.some(([k]) => k === m.n) && m.p === 0);
+      overT.textContent = mode ? 'Every button in ' + M.name.toLowerCase() : 'Every button, in every mode';
       overview.textContent = '';
       all.forEach((x, i) => {
-        const more = [x.h && 'Hold: ' + actName(x.h), x.d && 'Twice: ' + actName(x.d)].filter(Boolean);
-        overview.append(el('button', { type: 'button', role: 'listitem', class: i === sel ? 'sel' : '', onclick: () => pickBtn(i) },
-          el('b', {}, nice(x.n)), el('span', {}, actName(x.a), ...more.map(t => el('small', {}, t)))));
+        const r = TRIGS.map(([t, l]) => [t, l, ...eff(i, t)]);
+        const ownAny = r.some(q => q[3]);
+        const more = r.filter(([t, , a]) => t !== 'a' && a).map(([t, , a, o]) => el('small', { class: o ? 'o' : '' }, (t === 'h' ? 'Hold: ' : 'Twice: ') + actName(a)));
+        overview.append(el('button', { type: 'button', role: 'listitem', class: (i === sel ? 'sel ' : '') + (mode && ownAny ? 'own' : ''), onclick: () => pickBtn(i) },
+          el('b', {}, nice(x.n)), el('span', { class: r[0][3] ? 'o' : '' }, actName(r[0][2]), ...more)));
       });
     };
   }
 
-  // ---- MACROS: the list, ideas to start from
-  function stepsQ(s) { return s.map(x => x.join('.')).join(','); }
-  function newMacro(t) {
-    if (macs().length >= ((S.irmac && S.irmac.max) || 12)) { toast('12 macros is the most. Delete one first.'); return; }
-    const q = { i: -1, n: t.n || 'Macro ' + (macs().length + 1), x: t.x || '', t: t.t || 0, tv: t.tv ?? 1320, days: t.days ?? 127, rep: t.rep ?? 1, off: 0, s: stepsQ(t.s) };
-    get('/irmacset?' + qs(q), 'irmac').then(j => {
-      if (!j || !j.mac) return;
-      go(MAC, j.mac.length - 1);
-      toast(t.t ? 'Added. It runs ' + trigTxt(j.mac[j.mac.length - 1]).toLowerCase() + '.' : 'Added. Run it here, or put it on a button.');
-    });
-  }
-  {
-    const count = el('p', { class: 'hint' }), list = el('div', { class: 'mlist' });
-    const ideas = el('div', { class: 'ideas' });
-    IDEAS.forEach(t => ideas.append(el('button', { type: 'button', class: 'idea', onclick: () => newMacro(t) }, el('b', {}, t.n), el('span', {}, t.d))));
-    MACS.node.append(count, list, el('div', { class: 'btns', style: 'margin:12px 0 4px' }, b('New macro', () => newMacro({ s: [[1, 0, 0, 0]] }), 'btn go')),
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'Start from an idea (you can change everything after)'), ideas);
-    MACS.draw = () => {
-      const ms = macs(), run = S.ir && S.ir.mac ? S.ir.mac.run : -1;
-      count.textContent = ms.length ? ms.length + ' of ' + ((S.irmac && S.irmac.max) || 12) + '. One runs at a time: starting one stops the one running.' : 'No macros yet. Make a new one, or start from an idea below.';
-      list.textContent = '';
-      ms.forEach((m, i) => {
-        const on = usedOn(i);
-        const row = el('div', { class: 'mrow' + (run === i ? ' run' : '') },
-          el('button', { type: 'button', class: 'mopen', onclick: () => go(MAC, i) }, el('b', {}, m.n), el('span', {}, trigTxt(m)),
-            el('small', {}, m.s.length + (m.s.length === 1 ? ' step' : ' steps') + (on.length ? ', on ' + on.join(', ') : ''))));
-        if (m.t) row.append(el('button', { type: 'button', class: 'sw' + (m.off ? '' : ' on'), 'aria-label': (m.off ? 'Switch on ' : 'Pause ') + m.n, 'aria-pressed': m.off ? 'false' : 'true',
-          onclick: () => get('/irmacset?' + qs({ i, off: m.off ? 0 : 1 }), 'irmac') }));
-        row.append(el('button', { type: 'button', class: 'mrun', 'aria-label': (run === i ? 'Stop ' : 'Run ') + m.n,
-          onclick: () => get(run === i ? '/irmacset?stop=1' : '/irmacset?run=' + i, 'irmac').then(() => get('/ir', 'ir')) }, run === i ? '■' : '▶'));
-        list.append(row);
-      });
-    };
-  }
-
-  // ---- one MACRO: how it starts, its steps on a line, how often, on which buttons
-  function saveMac(now = true) {
-    if (!draft) return;
-    send('/irmacset?' + qs({ i: mi, n: draft.n, x: draft.x, t: draft.t, tv: draft.tv, days: draft.days || 127, rep: draft.rep, off: draft.off, s: stepsQ(draft.s) }), 'irmac', now);
-  }
-  {
-    const name = el('input', { class: 'field', maxlength: 13, 'aria-label': 'The macro\'s name' });
-    name.oninput = () => { draft.n = name.value; drawCrumb(); saveMac(false); };
-    name.onchange = () => saveMac();
-    const trigBox = el('div', { class: 'chips' });
-    const TRIG_CHIP = ['From a button or here', 'At a time', 'The music starts', 'The music stops', 'The iPhone comes', 'The iPhone goes',
-      'A notification arrives', 'The alarm rings', 'MATRIX switches on'];
-    TRIG_CHIP.forEach((t, k) => trigBox.append(el('button', { type: 'button', class: 'chip', 'data-t': k, onclick: () => { draft.t = k; saveMac(); MAC.draw(); } }, t)));
-    const time = el('input', { type: 'time', class: 'field', style: 'width:130px', 'aria-label': 'At' });
-    time.onchange = () => { const [h, m] = time.value.split(':').map(Number); if (!isNaN(h)) { draft.tv = h * 60 + m; saveMac(); MAC.draw(); } };
-    const dayBox = el('div', { class: 'chips' });
-    DAYS.forEach((d, k) => dayBox.append(el('button', { type: 'button', class: 'chip', onclick: () => { let v = (draft.days || 127) ^ (1 << k); if (!v) v = 1 << k; draft.days = v; saveMac(); MAC.draw(); } }, d)));
-    const timeBox = el('div', {}, el('div', { class: 'row' }, el('label', {}, 'At'), time), dayBox);
-    const offRow = el('div', { class: 'row' }, el('label', {}, 'Runs by itself'), el('button', { type: 'button', class: 'sw', 'aria-label': 'Runs by itself', onclick: () => { draft.off = draft.off ? 0 : 1; saveMac(); MAC.draw(); } }));
-    const tl = el('ol', { class: 'tl', 'aria-label': 'The steps' });
-    const repBox = el('div', { class: 'chips' });
-    REPS.forEach(([v, t]) => repBox.append(el('button', { type: 'button', class: 'chip', 'data-v': v, onclick: () => { draft.rep = v; saveMac(); MAC.draw(); } }, t)));
-    const words = el('input', { class: 'field', maxlength: 23, placeholder: 'GOOD NIGHT', 'aria-label': 'The words' });
-    words.oninput = () => { draft.x = words.value; saveMac(false); drawTl(); };
-    words.onchange = () => saveMac();
-    const wordsBox = el('div', {}, el('p', { class: 'ig' }, 'The words for “Show the words”'), words, el('p', { class: 'hint' }, 'Short words in capitals show best on the panel, like GOOD NIGHT.'));
-    // on a button: pick press, hold or double press, then tap buttons on a small remote
-    let ptrig = 'a';
-    const pseg = el('div', { class: 'seg slim', role: 'tablist', 'aria-label': 'Put it on a' });
-    TRIGS.forEach(([k, l]) => pseg.append(el('button', { type: 'button', role: 'tab', 'data-t': k, onclick: () => { ptrig = k; MAC.draw(); } }, el('b', {}, l))));
-    const putOn = name => {
-      const i = map().findIndex(x => x.n === name);
-      if (i < 0) return;
-      const has = map()[i][ptrig] === A.MAC0 + mi;
-      get('/irset?' + qs({ i, [ptrig]: has ? 0 : A.MAC0 + mi }), 'irmap').then(() => toast(nice(name) + ', ' + TRIGS.find(([k]) => k === ptrig)[1].toLowerCase() + (has ? ': nothing' : ': ' + draft.n)));
-    };
-    const mini = makeRemote(putOn, true);
-    const others = el('div', { class: 'chips' });
-    others.onclick = e => { const c = e.target.closest('[data-k]'); if (c) putOn(c.dataset.k); };
-    const onTxt = el('p', { class: 'hint' });
-    const runB = b('Run it now', () => get((S.ir && S.ir.mac && S.ir.mac.run === mi) ? '/irmacset?stop=1' : '/irmacset?run=' + mi, 'irmac').then(() => get('/ir', 'ir')), 'btn go');
-    MAC.node.append(
-      el('p', { class: 'ig', style: 'margin-top:4px' }, 'Name'), name,
-      el('p', { class: 'ig' }, 'It starts when'), trigBox, timeBox, offRow,
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'Its steps, from the top (tap one to change it)'), tl,
-      el('p', { class: 'ig' }, 'Then'), repBox, wordsBox,
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'On the remote'), onTxt, pseg,
-      el('div', { class: 'puton' }, mini, el('p', { class: 'hint' }, 'Tap a button to put this macro on it; tap it again to take it off.')), others,
-      el('div', { class: 'btns', style: 'margin:16px 0 12px' }, runB,
-        b('Make a copy', () => get('/irmacset?dup=' + mi, 'irmac').then(j => { if (j && j.mac) { stack.pop(); go(MAC, j.mac.length - 1); toast('A copy' + (draft.t ? ' (paused)' : '')); } }), 'btn quiet'),
-        b('Delete', () => { if (confirm('Delete ' + draft.n + '? Buttons that run it then do nothing.')) get('/irmacset?del=' + mi, 'irmac').then(() => { get('/irmap', 'irmap'); draft = null; back(); }); }, 'btn warn')));
-    function startTxt() {
-      if (draft.t) return trigTxt(draft);
-      const on = usedOn(mi);
-      return on.length ? 'From ' + on.join(', ') + ', or Run it now' : 'From a button, or Run it now';
-    }
-    const endTxt = () => draft.rep === 1 ? 'Done' : draft.rep === 0 ? 'Then again, until stopped' : 'Then again, ' + draft.rep + ' times in all';
-    function drawTl() {
-      tl.textContent = '';
-      tl.append(el('li', { class: 'tcap tstart' }, el('span', { class: 'node' }), el('span', {}, startTxt())));
-      draft.s.forEach(([a, v, c, w], k) => tl.append(el('li', { class: 'st', 'data-k': k }, el('span', { class: 'node' }),
-        el('button', { type: 'button', class: 'tcard', 'aria-label': 'Step ' + (k + 1) + ': ' + actName(a, v, true, draft.x) },
-          c ? el('span', { class: 'if' }, IFTXT[c]) : null, el('b', {}, actName(a, v, true, draft.x)), el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
-        w ? el('span', { class: 'wait' }, 'then wait ' + waitTxt(w)) : null)));
-      if (draft.s.length < ((S.irmac && S.irmac.steps) || 8))
-        tl.append(el('li', { class: 'tadd' }, el('span', { class: 'node' }), b('Add a step', () => { draft.s.push([1, 0, 0, 0]); saveMac(); go(STEP, draft.s.length - 1); }, 'btn quiet')));
-      tl.append(el('li', { class: 'tcap tend' }, el('span', { class: 'node' }), el('span', {}, endTxt())));
-      MAC.live(S.ir && S.ir.mac);
-    }
-    tl.onclick = e => { const c = e.target.closest('.tcard'); if (c) go(STEP, +c.parentNode.dataset.k); };
-    MAC.enter = i => { mi = i; const m = macs()[i]; draft = m ? JSON.parse(JSON.stringify(m)) : null; ptrig = 'a'; };
-    MAC.live = mc => {
-      const on = !!(mc && mc.run === mi);
-      tl.querySelectorAll('.st').forEach(li => li.classList.toggle('run', on && +li.dataset.k === mc.step - 1));
-      runB.textContent = on ? 'Stop it' : 'Run it now';
-    };
-    MAC.draw = () => {
-      if (!draft) { back(); return; }
-      if (document.activeElement !== name) name.value = draft.n;
-      if (document.activeElement !== words) words.value = draft.x || '';
-      trigBox.querySelectorAll('[data-t]').forEach(c => c.classList.toggle('on', +c.dataset.t === draft.t));
-      timeBox.hidden = draft.t !== 1;
-      if (document.activeElement !== time) time.value = hhmm(draft.tv || 0);
-      [...dayBox.children].forEach((c, k) => c.classList.toggle('on', !!((draft.days || 127) >> k & 1)));
-      offRow.hidden = !draft.t;
-      const sw = offRow.querySelector('.sw');
-      sw.classList.toggle('on', !draft.off); sw.setAttribute('aria-pressed', draft.off ? 'false' : 'true');
-      repBox.querySelectorAll('[data-v]').forEach(c => c.classList.toggle('on', +c.dataset.v === draft.rep));
-      wordsBox.hidden = !draft.s.some(s => s[0] === A.SAY);
-      pseg.querySelectorAll('[data-t]').forEach(s => { const on = s.dataset.t === ptrig; s.classList.toggle('on', on); s.setAttribute('aria-selected', on); });
-      const all = map();
-      mini.querySelectorAll('[data-k]').forEach(k => { const x = all.find(y => y.n === k.dataset.k && y.p === 0); k.classList.toggle('sel', !!x && x[ptrig] === A.MAC0 + mi); k.classList.toggle('other', !!x && x[ptrig] >= A.MAC0 && x[ptrig] !== A.MAC0 + mi); });
-      others.textContent = '';
-      all.filter(x => !(x.p === 0 && RB.some(([k]) => k === x.n))).forEach(x => others.append(el('button', { type: 'button', class: 'chip' + (x[ptrig] === A.MAC0 + mi ? ' on' : ''), 'data-k': x.n }, nice(x.n))));
-      const on = usedOn(mi);
-      onTxt.textContent = on.length ? 'Runs from ' + on.join(', ') + '.' : 'Not on a button yet.';
-      drawTl();
-    };
-  }
-
-  // ---- one STEP: what it does, only if, then wait
-  {
-    const actBox = el('div', { class: 'ipick' });
-    const groups = [IN_MACRO, ...ACTS.map(([g, l]) => [g, l.filter(([v]) => v !== A.MSTOP && v !== A.NONE)])].filter(([, l]) => l.length);
-    for (const [g, l] of groups) {
-      const chips = el('div', { class: 'chips' });
-      for (const [v, t] of l) chips.append(el('button', { class: 'chip', type: 'button', 'data-a': v }, t));
-      actBox.append(el('p', { class: 'ig' }, g), chips);
-    }
-    const st = () => draft.s[sk];
-    actBox.onclick = e => {
-      const c = e.target.closest('[data-a]');
-      if (!c) return;
-      const a = +c.dataset.a;
-      st()[0] = a; st()[1] = a === A.BRIGHT ? 50 : SW[a] ? 1 : 0;
-      if (a === A.NONE && !st()[3]) st()[3] = 100;    // just wait: 10 s to begin with
-      saveMac(); STEP.draw();
-    };
-    const vBox = el('div', { class: 'vbox' });
-    const condBox = el('div', { class: 'chips' });
-    COND.forEach((t, k) => condBox.append(el('button', { type: 'button', class: 'chip', 'data-c': k, onclick: () => { st()[2] = k; saveMac(); STEP.draw(); } }, t)));
-    const waitBox = el('div', { class: 'chips' });
-    WAITS.forEach(([w, t]) => waitBox.append(el('button', { type: 'button', class: 'chip', 'data-w': w, onclick: () => { st()[3] = w; saveMac(); STEP.draw(); } }, t)));
-    const exact = el('input', { type: 'number', class: 'field', min: 0, max: 3600, step: 0.1, style: 'width:120px', 'aria-label': 'Wait in seconds' });
-    exact.onchange = () => { const s = Math.max(0, Math.min(3600, +exact.value || 0)); st()[3] = Math.round(s * 10); saveMac(); STEP.draw(); };
-    const what = el('p', { class: 'stepnow' });
-    const up = b('Move up', () => move(-1), 'btn quiet'), down = b('Move down', () => move(1), 'btn quiet');
-    function move(d) {
-      const j = sk + d;
-      if (j < 0 || j >= draft.s.length) return;
-      [draft.s[sk], draft.s[j]] = [draft.s[j], draft.s[sk]];
-      sk = j; saveMac(); drawCrumb(); STEP.draw();
-    }
-    STEP.node.append(what, el('p', { class: 'ig' }, 'It does'), actBox,
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'Only if'), condBox,
-      el('p', { class: 'hint' }, 'When it is not so, this step is passed over (its wait too).'),
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'Then wait'), waitBox, el('div', { class: 'row' }, el('label', {}, 'Or exactly, in seconds'), exact),
-      el('div', { class: 'btns', style: 'margin:16px 0 12px' }, b('Done', back, 'btn go'), up, down,
-        b('Remove this step', () => { draft.s.splice(sk, 1); saveMac(); back(); }, 'btn warn')));
-    STEP.enter = k => { sk = k; };
-    STEP.draw = () => {
-      if (!draft || !st()) { back(); return; }
-      const [a, v, c, w] = st();
-      what.textContent = (c ? IFTXT[c] + ': ' : '') + actName(a, v, true, draft.x) + (w ? ', then wait ' + waitTxt(w) : '');
-      actBox.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', +x.dataset.a === a));
-      vBox.textContent = '';
-      const picked = actBox.querySelector('.chip.on');
-      if (picked) picked.parentNode.after(vBox); else actBox.after(vBox);
-      if (SW[a]) {
-        const labs = a === A.PLAY ? SW[a] : ['On / off (the other way)', 'On', 'Off'];
-        const chips = el('div', { class: 'chips' });
-        labs.forEach((t, k) => chips.append(el('button', { type: 'button', class: 'chip' + (v === k ? ' on' : ''), onclick: () => { st()[1] = k; saveMac(); STEP.draw(); } }, t)));
-        vBox.append(el('p', { class: 'ig' }, 'Which way'), chips);
-      } else if (a === A.BRIGHT) {
-        const o = el('output'), r = el('input', { type: 'range', min: 5, max: 100, step: 5, 'aria-label': 'Brightness' });
-        r.value = v || 50; o.textContent = r.value + '%';
-        r.oninput = () => { o.textContent = r.value + '%'; st()[1] = +r.value; saveMac(false); what.textContent = actName(A.BRIGHT, +r.value, true); };
-        r.onchange = () => saveMac();
-        vBox.append(el('div', { class: 'slide' }, el('div', { class: 'lab' }, el('span', {}, 'Brightness'), o), r));
-      } else if (a === A.SAY) {
-        const t = el('input', { class: 'field', maxlength: 23, placeholder: 'GOOD NIGHT', 'aria-label': 'The words', value: draft.x || '' });
-        t.oninput = () => { draft.x = t.value; saveMac(false); what.textContent = actName(A.SAY, 0, true, draft.x); };
-        t.onchange = () => saveMac();
-        vBox.append(el('p', { class: 'ig' }, 'The words (one set for the whole macro)'), t);
-      } else if (a === A.NONE) vBox.append(el('p', { class: 'hint' }, 'It only waits: pick how long below.'));
-      else if (a === A.END) vBox.append(el('p', { class: 'hint' }, 'The macro ends here. With “only if”: it ends only then.'));
-      condBox.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', +x.dataset.c === c));
-      waitBox.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', +x.dataset.w === w));
-      if (document.activeElement !== exact) exact.value = w / 10;
-      up.disabled = sk === 0; down.disabled = sk === draft.s.length - 1;
-    };
-  }
-
-  // ---- FEEL: the timing, drawn; what shows a press; the lock; the night
+  // ---- FEEL: the timing, drawn; what shows a press; the lock
   {
     const dia = el('div', { class: 'feeldia' });
     const ms = v => (v / 1000).toFixed(2) + ' s';
@@ -1237,10 +1036,9 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     FEEL.node.append(el('p', { class: 'hint' }, 'How a press, a hold and a double press are told apart, for a button that has a hold or a double press. The drawing follows the sliders.'),
       dia, sl.hold, sl.dbl, sl.rdel, sl.rms,
       el('p', { class: 'ig', style: 'margin-top:18px' }, 'What shows a press'),
-      fe.toggle('The blue light blinks', 'fled'), fe.toggle('A dot lights in the panel’s top right corner', 'fpan'), fe.toggle('The little screen shows the button and what it did', 'foled'),
+      fe.toggle('The blue light blinks', 'fled'), fe.toggle('A dot lights in the panel’s top right corner', 'fpan'), fe.toggle('The little screen shows the mode, the button and what it did', 'foled'),
       el('p', { class: 'ig', style: 'margin-top:18px' }, 'Lock'), fe.toggle('The remote is locked', 'lock'),
-      el('p', { class: 'hint' }, 'While locked, only a button set to Lock works. Put Lock on a hold, so it is not pressed by chance. Macros still run.'),
-      el('p', { class: 'ig', style: 'margin-top:18px' }, 'The night, for “only at night” in macros'), fe.time('From', 'nf'), fe.time('Until', 'nt'));
+      el('p', { class: 'hint' }, 'While locked, only a button set to Lock works. Put Lock on a hold in every mode, so it is not pressed by chance.'));
     const cur = k => { const r = sl[k].querySelector('input'); return +r.value || feelV(k, 0); };
     function drawDia() {
       const hold = cur('hold') / 1000, dbl = cur('dbl') / 1000, rdel = cur('rdel') / 1000, rms = cur('rms') / 1000;
@@ -1302,7 +1100,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 })();
 // ================================================================ tabs, polling, connecting
 let tab = localStorage.getItem('mx.tab') || 'music';
-const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ir', 'ir'], ['/irmap', 'irmap'], ['/irs', 'irs'], ['/irmac', 'irmac']] };
+const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ir', 'ir'], ['/irmap', 'irmap'], ['/irs', 'irs'], ['/irlay', 'irlayc']] };
 function showTab(t) {
   tab = TABS[t] ? t : 'music';
   localStorage.setItem('mx.tab', tab);
