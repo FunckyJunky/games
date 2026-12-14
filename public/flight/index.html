@@ -1543,7 +1543,12 @@ if (!U.idle30) { U.autoHide = true; U.autoHideS = '30'; U.idle30 = 1; saveU(); }
 /* ---------- the sticks fade away after 10 s without a touch, and come back with the next touch anywhere on the screen
    (they stay where they were: a touch on a faded stick brings it back and takes it at once) ---------- */
 const STICK_IDLE = 10000; let lastTouch = performance.now();
-const wakeSticks = () => { lastTouch = performance.now(); document.body.classList.remove('sticksIdle'); };
+let offHint = -1e9;
+const wakeSticks = () => {
+  lastTouch = performance.now(); document.body.classList.remove('sticksIdle');
+  // sticks switched off and no controller to fly with: say where they are (at most every 30 s)
+  if (U.touch === false && started && lastTouch - offHint > 30000) { try { if (!rawPads().length && scheme() !== 'motion') { offHint = lastTouch; toast('Touch sticks are off: Settings › Touch sticks', 3500); } } catch { } }
+};
 const watchTouch = w => { try { for (const t of ['pointerdown', 'touchstart', 'mousedown']) w.addEventListener(t, wakeSticks, { capture: true, passive: true }); } catch { } };
 // the 3D view is its own page: a touch there counts too. It is hooked up again and again (the same listener twice is ignored),
 // so a view that finished loading before this script, or reloaded itself, can never leave the sticks asleep
@@ -1735,6 +1740,10 @@ setInterval(() => {
   const gb = $('#bGyro'); if (gb) { gb.classList.toggle('off', mode !== 'look'); gb.querySelector('span').textContent = mode === 'look' ? 'GYRO' : 'TOUCH'; }
   if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
 }, 500);
+// "Touch sticks" used to show as off while the sticks were on (never set = on), so tapping it to switch them on could switch them off:
+// it now always shows the truth, and anyone caught by that gets the sticks back once
+if (U.touch == null) U.touch = true;
+if (!U.touchFix1) { U.touchFix1 = 1; if (matchMedia('(pointer: coarse)').matches) U.touch = true; saveU(); }
 document.body.classList.add('single'); touchUiSync();
 
 /* ---------- moving faster than 15 km/h (by GPS): ride along in a car or a train; aboard, the camera bar at the top ---------- */
