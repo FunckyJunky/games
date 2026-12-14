@@ -156,16 +156,6 @@
     "added": "2026-11-23T14:30"
   },
   {
-    "id": "error-cube",
-    "title": "ERROR-CUBE",
-    "dos": "CUBE",
-    "description": "The ERROR-DOS cube (Waveshare ESP32-S3 2.16in AMOLED): your cubes, their settings, live video and sound from your phone, web apps to open on them, and new firmware.",
-    "path": "cube/",
-    "folder": "apps",
-    "logo": "pocket",
-    "added": "2026-11-25T19:30"
-  },
-  {
     "id": "flash",
     "title": "FLASH.EXE",
     "dos": "FLASH",
@@ -182,16 +172,6 @@
     "description": "Night fell and the 8 lanterns went out. Walk from the meadow to the hill, light them all and bring back the dawn. Link your lamp in LAMP.EXE and it takes the colour of the light you stand in: campfire, fireflies, lake, crystal cave, lava, the neon street.",
     "path": "lamp/game/",
     "folder": "games",
-    "logo": "lamp",
-    "added": "2026-11-26T18:30"
-  },
-  {
-    "id": "lamp",
-    "title": "LAMP.EXE",
-    "dos": "LAMP",
-    "description": "Your RGB lamp from anywhere: the colour remote with its gradient, a live view of what the lamp shows, brightness and effects, and the presses of the real remote. Talks to the IR-LAMP board (an ESP32 with an IR LED) by its link code.",
-    "path": "lamp/",
-    "folder": "apps",
     "logo": "lamp",
     "added": "2026-11-26T18:30"
   },
@@ -224,26 +204,6 @@
     "folder": "games",
     "logo": "lamp",
     "added": "2026-11-26T19:30"
-  },
-  {
-    "id": "lamp-alarm",
-    "title": "ALARM.EXE",
-    "dos": "ALARM",
-    "description": "Wake-up light for your RGB lamp: a sunrise from deep red to full light before the alarm, workdays or once, a fade-out to fall asleep. The alarms run on the IR-LAMP board itself; OFF on the real remote stops them.",
-    "path": "lamp/alarm/",
-    "folder": "apps",
-    "logo": "lamp",
-    "added": "2026-11-26T19:30"
-  },
-  {
-    "id": "lamp-show",
-    "title": "SHOW.EXE",
-    "dos": "SHOW",
-    "description": "Light show generator for your RGB lamp: pick how often each colour comes, the order (random, cycle, walk, rhythm), the speed with tap tempo, fades between colours, a slow brightness wave, and now and then the lamp's own effects. Presets, surprise shows, save and share.",
-    "path": "lamp/show/",
-    "folder": "apps",
-    "logo": "lamp",
-    "added": "2026-11-26T20:30"
   },
   {
     "id": "beat-cube",
@@ -314,26 +274,6 @@
     "folder": "games",
     "logo": "mortem",
     "added": "2026-12-07T00:30"
-  },
-  {
-    "id": "rubber-man",
-    "title": "THE RUBBER MAN",
-    "dos": "RUBBER",
-    "description": "A spoken ink-noir cyber cartoon. A widow brings detective Jack Quill a wedding photo with a pink smudge where her husband should be. In neon-wired Inkwell City people don't go missing: they glitch out and get erased. Hold up the lens to win back their names and to tear apart the Ministry's monsters (brass Watcher drones, Hounds made of neighbours' reports, the Card Wraith), catch pages from a book fire, hide from the Rubber Man. Five chapters, each with the real history behind it, four endings. About 45 minutes; best sideways with sound on.",
-    "path": "games/rubber-man/",
-    "folder": "games",
-    "logo": "rubber",
-    "added": "2026-12-07T01:35"
-  },
-  {
-    "id": "nova",
-    "title": "NOVA.EXE",
-    "dos": "NOVA",
-    "description": "A sci-fi story told by NOVA, the soft-voiced AI of the deep-range vessel Meridian, on a fully simulated monochrome CRT terminal: switch it on, watch the BIOS boot, type at the C:\\ prompt. Her 3D particle lips talk in glowing ASCII art, and every scene pops open in its own terminal window as 3D ASCII art. She learns who you are and writes it into the story; every choice has consequences and is remembered, even across runs. Take the controls when it gets tight: the Meridian flies sideways. Type HELP for help, SETTINGS for the BIOS-style setup (phosphor colour incl. crimson, CRT, layout, voice, sound); FLY to practise; INSTALL puts it on your home screen as an app. Best with sound on.",
-    "path": "games/nova/",
-    "folder": "games",
-    "logo": "nova",
-    "added": "2026-12-07T07:30"
   },
   {
     "id": "echo",
