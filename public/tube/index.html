@@ -512,6 +512,33 @@ body.desk:not(.tv):not(.full) #upnext{display:flex}
 @keyframes unIn{from{opacity:0;transform:translateX(40px) rotateY(-35deg)}}
 body.full.idle,body.full.idle *{cursor:none!important}
 @media (max-width:560px){#feed .bar .fullB{display:none!important}}
+/* ---- VIDEO WINDOWS (desktop): a video in its own window, move it by the bar, scale it by the corner ---- */
+#wins{position:fixed;inset:0;z-index:55;pointer-events:none}
+.vwin{position:absolute;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;border:3px double var(--fg);background:#000;box-shadow:8px 8px 0 var(--deep),0 0 24px var(--glow);animation:winIn .38s cubic-bezier(.2,.85,.3,1.15)}
+.vwin .vt{flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 3px 0 8px;background:var(--fg);color:var(--bg);text-shadow:none;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;font-size:18px}
+.vwin:not(.front) .vt{background:var(--dim)}
+.vwin .vtt{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vwin .vb{display:flex;gap:3px;flex:none}
+.vwin .vb button{width:28px;height:24px;display:grid;place-items:center;background:var(--bg);color:var(--fg);border:1px solid var(--bg);font:inherit;font-size:17px;line-height:1;cursor:pointer;padding:0}
+.vwin .vb button:hover{background:#000;box-shadow:0 0 8px var(--glow)}
+.vwin .vbody{position:relative;flex:1;min-height:0;background:#000}
+.vwin .vbody iframe,.vwin .vbody>div:first-child{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vwin .vshield{position:absolute;inset:0;display:none}
+#wins.drag .vshield{display:block}
+#wins.drag .vwin{transition:none}
+.vwin .vgrip{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;
+  background:linear-gradient(135deg,transparent 46%,var(--fg) 46%,var(--fg) 54%,transparent 54%,transparent 66%,var(--fg) 66%,var(--fg) 74%,transparent 74%)}
+.vwin .vsz{position:absolute;right:8px;bottom:8px;z-index:2;padding:0 6px;background:#000;border:1px solid var(--fg);font-size:15px;display:none}
+#wins.drag .vwin.act .vsz{display:block}
+.vwin.max{transition:left .25s,top .25s,width .25s,height .25s}
+.vwin.closing{animation:winOut .22s ease-in forwards;pointer-events:none}
+@keyframes winIn{0%{opacity:0;transform:perspective(900px) scale(.35) rotateX(45deg)}100%{opacity:1;transform:none}}
+@keyframes winOut{to{opacity:0;transform:perspective(900px) scale(.6) rotateX(-30deg)}}
+.winb{display:none}
+body.desk .winb{display:grid;position:absolute;right:6px;top:6px;z-index:3;place-items:center;width:36px;height:28px;background:rgba(0,0,0,.82);border:2px solid var(--fg);color:var(--fg);font-size:19px;line-height:1;cursor:pointer;
+  opacity:0;transform:translateY(-5px);transition:opacity .15s,transform .15s,background .12s}
+body.desk .vcard:hover .winb,body.desk .row:hover .winb,body.desk .un:hover .winb,body.desk .winb:focus-visible{opacity:1;transform:none}
+body.desk .winb:hover{background:var(--fg);color:var(--bg);text-shadow:none}
 /* ---- transitions ---- */
 #sweep{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;opacity:0;background:var(--fg);box-shadow:0 0 18px 6px var(--glow)}
 #sweep.go{animation:sweep .45s cubic-bezier(.4,0,.2,1)}
@@ -643,6 +670,7 @@ body.full.idle,body.full.idle *{cursor:none!important}
     <button class="fk" id="k16" type="button"><b>▦</b>next 16<i class="kb">G</i></button>
     <button class="fk deskOnly" id="kMap" type="button" title="EXP map (E)"><b>◈</b><span>map</span><i class="kb">E</i></button>
     <button class="fk" id="kSnd" type="button"><b id="sndIcon">♪</b><span id="sndTxt">sound</span><i class="kb">M</i></button>
+    <button class="fk deskOnly" id="kWin" type="button" title="This video in its own window (W)"><b>⧉</b><span>window</span><i class="kb">W</i></button>
     <button class="fk deskOnly" id="kTV" type="button" title="TV mode (T)"><b>▣</b><span>tv</span><i class="kb">T</i></button>
     <button class="fk fsOnly" id="kFull" type="button" title="Full screen (F)"><b>⛶</b><span>full</span><i class="kb">F</i></button>
   </div>
@@ -668,6 +696,7 @@ body.full.idle,body.full.idle *{cursor:none!important}
   <div class="wrap" id="meBody"></div>
 </section>
 <div id="imp" class="impo" hidden><div class="win"><div class="ttl"><span>IMPORT.EXE</span><span>■</span></div><div id="impBody"></div></div></div>
+<div id="wins"></div>
 <div id="toast" role="status"></div>
 <div id="sweep" aria-hidden="true"></div>
 
@@ -1136,11 +1165,12 @@ $('#qF').addEventListener('submit',async e=>{
     const j=await getJ('/api/yt/search?n=20&q='+encodeURIComponent(q));
     lastRes=(j.items||[]).filter(v=>!v.live&&!bad.has(v.id));lastQuery=q;
     m.textContent=lastRes.length?lastRes.length+' FOUND · tap one to start your feed':'Nothing found. Try other words.';
-    $('#res').innerHTML=lastRes.map((v,i)=>'<button type="button" class="row" data-i="'+i+'" style="animation-delay:'+(i*35)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,'mqdefault')+'">'+
+    $('#res').innerHTML=lastRes.map((v,i)=>'<button type="button" class="row" data-i="'+i+'" style="animation-delay:'+(i*35)+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,'mqdefault')+'">'+'<span class="winb" role="button" tabindex="0" title="Open in its own window" data-win="'+esc(v.id)+'">⧉</span>'+
       (v.dur?'<span class="d">'+esc(v.dur)+'</span>':'')+'</span><span><span class="t">'+esc(v.title)+'</span><span class="c" style="display:block">'+esc(v.channel)+(v.views?' · '+fmtV(v.views):'')+'</span></span></button>').join('');
   }catch(err){m.className='msg bad';m.textContent='YouTube search is not answering right now. Try again in a bit.'}
 });
 $('#res').addEventListener('click',e=>{
+  const wb=e.target.closest('.winb');if(wb){e.stopPropagation();const v=lastRes.find(x=>x.id===wb.dataset.win);if(v)openWin(v);return}
   const b=e.target.closest('.row');if(!b)return;
   startFeed(lastRes[+b.dataset.i],lastQuery);
 });
@@ -1151,7 +1181,7 @@ let HT=S.tab||'home',HV={},homeIds=new Set(),homeN=0;
 function vcard(v,o){
   o=o||{};const d=v.dur||(v.d?fmt(v.d):''),ch=v.channel||'',sub=!!(P.subs&&P.subs[ch]);
   HV[v.id]=v;
-  return '<div class="vcard" role="button" tabindex="0" data-id="'+esc(v.id)+'"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,o.small?'mqdefault':'hqdefault')+'">'+
+  return '<div class="vcard" role="button" tabindex="0" data-id="'+esc(v.id)+'"><span class="im"><img loading="lazy" alt="" src="'+thumb(v.id,o.small?'mqdefault':'hqdefault')+'">'+'<span class="winb" role="button" tabindex="0" title="Open in its own window" data-win="'+esc(v.id)+'">⧉</span>'+
     (o.m?'<span class="m">'+o.m+'</span>':'')+(d?'<span class="d">'+esc(d)+'</span>':v.short?'<span class="d">SHORT</span>':'')+(o.w!=null?'<span class="w" style="width:'+o.w+'%"></span>':'')+'</span>'+
     '<span class="mt"><span class="t">'+esc(v.title)+'</span><span class="cl"><span>'+esc(ch)+(o.sub2?' · '+esc(o.sub2):v.views&&!o.small?' · '+fmtV(v.views):'')+(v.ago&&!o.sub2?' · '+esc(v.ago):'')+'</span>'+
     (o.x?'<button type="button" class="xbtn" data-x="'+o.x+'" aria-label="Remove">'+(o.x==='like'?'♥':o.x==='fave'?'★':'✕')+'</button>':ch?'<button type="button" class="subb'+(sub?' on':'')+'" data-sub="'+esc(ch)+'">'+(sub?'✓ Sub':'+ Sub')+'</button>':'')+'</span>'+
@@ -1286,6 +1316,7 @@ function subscribe(ch,on){
   const s0=$('#tabs [data-tab=subs] .n');if(s0)s0.textContent=Object.keys(P.subs).length||'';
 }
 $('#home').addEventListener('click',e=>{
+  const wb=e.target.closest('.winb');if(wb){e.stopPropagation();const v=HV[wb.dataset.win];if(v)openWin(v);return}
   if(e.target.closest('#contBtn')){go('feed');playCur(true);return}
   if(e.target.closest('#instHome')){if(installEv)doInstall();else{openMe();setTimeout(()=>{const w=$('#instBox');if(w)w.scrollIntoView({behavior:'smooth'})},60)}return}
   const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();subscribe(sb.dataset.sub);return}
@@ -1328,11 +1359,12 @@ function renderUpNext(force){
   const key=list.map(x=>x.v.id).join(',');if(key===renderUpNext.key&&!force)return;
   const same=key===renderUpNext.key;renderUpNext.key=key;if(same)return;
   $('#unN').textContent=A.reel?'◉ your channels':list.length+' lined up';
-  $('#unList').innerHTML=list.length?list.map((x,i)=>'<button type="button" class="un" data-id="'+esc(x.v.id)+'" data-f="'+x.f+'" style="--d:'+Math.min(i,12)*45+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(x.v.id,'mqdefault')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'+
+  $('#unList').innerHTML=list.length?list.map((x,i)=>'<button type="button" class="un" data-id="'+esc(x.v.id)+'" data-f="'+x.f+'" style="--d:'+Math.min(i,12)*45+'ms"><span class="im"><img loading="lazy" alt="" src="'+thumb(x.v.id,'mqdefault')+'"><span class="winb" role="button" title="Open in its own window" data-win="'+esc(x.v.id)+'">⧉</span><span class="n">'+String(i+1).padStart(2,'0')+'</span>'+
     (x.v.dur?'<span class="d">'+esc(x.v.dur)+'</span>':x.v.short?'<span class="d">SHORT</span>':'')+'</span><span class="mt"><span class="tt">'+esc(x.v.title)+'</span><span class="by">'+esc(x.v.channel||'')+'</span>'+
     (x.c?'<span class="by">'+esc(why(x.c))+'</span>':'')+'</span></button>').join(''):'<p class="note" style="padding:8px">FINDING MORE FOR YOU<span class="cur">_</span></p>';
 }
 $('#unList').addEventListener('click',e=>{
+  const wb=e.target.closest('.winb');if(wb){e.stopPropagation();const c=A.pool.get(wb.dataset.win),v=c?c.v:sess.hist.find(x=>x.id===wb.dataset.win);if(v)openWin(v);return}
   const b=e.target.closest('.un');if(!b||busyGo)return;
   const id=b.dataset.id;
   anim(b,[{transform:'none'},{transform:'translateX(-30px) scale(1.05)',opacity:.4}],{duration:220});
@@ -1804,6 +1836,7 @@ addEventListener('keydown',e=>{
   else if(k==='m'){$('#kSnd').click()}
   else if(k==='/'||k==='s'){e.preventDefault();go('find')}
   else if(k==='t'){setDeskTV(!deskTV)}
+  else if(k==='w'&&document.body.classList.contains('desk')){winFromFeed()}
 
 });
 
@@ -2041,6 +2074,100 @@ $('#kNext').addEventListener('click',()=>go1(1));
 $('#kPlay').addEventListener('click',()=>togglePlay());
 $('#kMap').addEventListener('click',()=>openExplore());
 $('#kTV').addEventListener('click',()=>setDeskTV(!deskTV));
+// ---------------------------------------------------------------- VIDEO WINDOWS (desktop)
+// ⧉ on a card / in the feed (W) opens the video in its own window on top of everything: drag the bar to move it,
+// the corner to scale it, □ = big / back, ▣ = into the big player, ⇱ = out of the browser into a window of its own
+// (Picture-in-Picture where Chrome/Edge can, else a pop-up), ✕ = close. Up to 4 at once; the last place and size are kept.
+const WINS=[];let winZ=10,winN=0,wDrag=null;
+const winH=(o,w)=>Math.round((w-6)/o.ar)+36;
+function winPlace(o,b){
+  const W0=innerWidth,H0=innerHeight,w=Math.round(clamp(b.w,240,Math.max(240,W0-8)));let h=winH(o,w);
+  const x=Math.round(clamp(b.x,-(w-90),W0-90)),y=Math.round(clamp(b.y,0,H0-34));
+  Object.assign(o.el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});o.box={x,y,w};
+}
+function focusWin(o){if(!o)return;o.el.style.zIndex=++winZ;WINS.forEach(x=>x.el.classList.toggle('front',x===o))}
+function winTime(o){try{const t=o.p&&o.p.getCurrentTime&&o.p.getCurrentTime();if(t>0)return t}catch(e){}return o.at+(Date.now()-o.t0)/1000}
+function openWin(v,at){
+  if(!v||!/^[\w-]{11}$/.test(v.id))return;
+  const ex=WINS.find(o=>o.v.id===v.id);if(ex){focusWin(ex);anim(ex.el,[{transform:'scale(1.04)'},{transform:'none'}],{duration:220});return}
+  if(WINS.length>=4)closeWin(WINS[0]);
+  const last=readL('feed.winbox',null),W0=innerWidth,H0=innerHeight,ar=v.short?9/16:16/9;
+  let w=last&&last.w||Math.min(640,W0*0.42);if(v.short)w=Math.min(w,(H0-120)*ar+6);
+  const o={v:vmin(v),ar,at:at||0,t0:Date.now(),id:'wv'+(++winN),el:document.createElement('div'),p:null};
+  const h0=Math.round((w-6)/ar)+36,off=WINS.length*30;
+  const x=last&&last.x!=null?last.x+off:W0-w-34-off,y=last&&last.y!=null?last.y+off:H0-h0-34-off;
+  o.el.className='vwin';
+  o.el.innerHTML='<div class="vt" title="Drag to move · double click = big / back"><span class="vtt">▓ '+esc(v.title)+'</span><span class="vb">'+
+    '<button type="button" data-a="pop" title="Out of the browser, into a window of its own">⇱</button>'+
+    '<button type="button" data-a="feed" title="Play it in the big player">▣</button>'+
+    '<button type="button" data-a="max" title="Big / back">□</button>'+
+    '<button type="button" data-a="x" title="Close">✕</button></span></div>'+
+    '<div class="vbody"><div id="'+o.id+'"></div><div class="vshield"></div></div><i class="vgrip" title="Drag to scale"></i><span class="vsz"></span>';
+  $('#wins').appendChild(o.el);WINS.push(o);winPlace(o,{x,y,w});focusWin(o);
+  const vars={autoplay:1,start:Math.floor(o.at),playsinline:1,rel:0,iv_load_policy:3,fs:1};if(/^https?:$/.test(location.protocol))vars.origin=location.origin;
+  const mk=()=>{try{o.p=new YT.Player(o.id,{width:'100%',height:'100%',videoId:v.id,playerVars:vars,events:{onReady:e=>{try{e.target.playVideo()}catch(err){}},onError:()=>toast('This one can\'t play in a window. Try ▣.')}})}catch(e){}};
+  if(window.YT&&YT.Player)mk();else{const t=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(t);if(WINS.includes(o))mk()}},300)}
+  if(P){learn(o.v,0.6,[]);P.seen[v.id]=DAY();touch()}
+  if(!openWin.told){openWin.told=1;toast('⧉ DRAG THE BAR TO MOVE · THE CORNER TO SCALE',2600)}
+  return o;
+}
+function closeWin(o){
+  const i=WINS.indexOf(o);if(i<0)return;WINS.splice(i,1);
+  try{o.p&&o.p.destroy&&o.p.destroy()}catch(e){}
+  o.el.classList.add('closing');setTimeout(()=>o.el.remove(),RM.matches?0:230);
+  if(WINS.length)focusWin(WINS[WINS.length-1]);
+}
+function winMax(o){
+  if(o.prev){o.el.classList.add('max');winPlace(o,o.prev);o.prev=null}
+  else{o.prev={...o.box};o.el.classList.add('max');const w=Math.min(innerWidth-40,(innerHeight-90)*o.ar+6);winPlace(o,{x:(innerWidth-w)/2,y:44,w})}
+  setTimeout(()=>o.el.classList.remove('max'),280);
+}
+async function popOut(o){
+  const t=Math.floor(winTime(o)),v=o.v,url='/tube/win.html?v='+v.id+'&t='+t+'&title='+encodeURIComponent(v.title);
+  const r=o.el.getBoundingClientRect(),W0=Math.round(r.width),H0=Math.round(r.height-30);
+  if(window.documentPictureInPicture){
+    try{
+      const pw=await documentPictureInPicture.requestWindow({width:W0,height:H0});
+      const d=pw.document;d.title=v.title+' · ERROR-TUBE';d.body.style.cssText='margin:0;background:#000;overflow:hidden';
+      const f=d.createElement('iframe');f.src=location.origin+url;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+      f.style.cssText='border:0;width:100vw;height:100vh;display:block';d.body.appendChild(f);
+      closeWin(o);toast('⇱ OUT ON ITS OWN · move and scale it anywhere on your screen',2600);return;
+    }catch(e){}
+  }
+  const w=window.open(url,'et_'+v.id,'popup,width='+W0+',height='+H0+',left='+Math.round(screenX+r.left)+',top='+Math.round(screenY+r.top+30));
+  if(w){closeWin(o);toast('⇱ OPENED IN ITS OWN WINDOW',2200)}else toast('The browser blocked the window: allow pop-ups for error.blue.',3200);
+}
+$('#wins').addEventListener('click',e=>{
+  const b=e.target.closest('.vb button');if(!b)return;const o=WINS.find(x=>x.el.contains(b));if(!o)return;
+  const a=b.dataset.a;
+  if(a==='x')closeWin(o);
+  else if(a==='max')winMax(o);
+  else if(a==='pop')popOut(o);
+  else if(a==='feed'){const t=winTime(o),v=o.v;closeWin(o);resumeAt=Math.max(0,t-1);lastQuery='';startFeed(v,'')}
+});
+$('#wins').addEventListener('dblclick',e=>{if(e.target.closest('.vb'))return;const bar=e.target.closest('.vt');if(!bar)return;const o=WINS.find(x=>x.el.contains(bar));if(o)winMax(o)});
+$('#wins').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.vwin');if(!el)return;const o=WINS.find(x=>x.el===el);if(!o)return;
+  focusWin(o);
+  if(e.target.closest('.vb'))return;
+  const grip=e.target.closest('.vgrip'),bar=e.target.closest('.vt');if(!grip&&!bar)return;
+  e.preventDefault();
+  wDrag={o,id:e.pointerId,mode:grip?'size':'move',x:e.clientX,y:e.clientY,b:{...o.box}};
+  $('#wins').classList.add('drag');el.classList.add('act');
+});
+addEventListener('pointermove',e=>{
+  if(!wDrag||e.pointerId!==wDrag.id)return;
+  const d=wDrag,dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!d.moved&&Math.hypot(dx,dy)<4)return;d.moved=true;
+  if(d.mode==='move')winPlace(d.o,{x:d.b.x+dx,y:d.b.y+dy,w:d.b.w});
+  else{const g=Math.abs(dx)>Math.abs(dy*d.o.ar)?dx:dy*d.o.ar;winPlace(d.o,{x:d.b.x,y:d.b.y,w:d.b.w+g});d.o.el.querySelector('.vsz').textContent=d.o.box.w+'×'+(winH(d.o,d.o.box.w)-36)}
+});
+const wEnd=e=>{if(!wDrag||e.pointerId!==wDrag.id)return;const o=wDrag.o,moved=wDrag.moved;wDrag=null;$('#wins').classList.remove('drag');o.el.classList.remove('act');if(moved){o.prev=null;writeL('feed.winbox',o.box)}};
+addEventListener('pointerup',wEnd);addEventListener('pointercancel',wEnd);
+addEventListener('resize',()=>WINS.forEach(o=>winPlace(o,o.box)));
+// from the feed: this video, from where it is, into a window (the big player pauses)
+function winFromFeed(){const v=curV();if(!v)return;const t=curT||0;pauseV();userPaused=true;openWin(v,t)}
+$('#kWin').addEventListener('click',winFromFeed);
 function syncPlay(){const b=$('#kPlay');if(!b)return;const on=ytState===1;b.querySelector('b').textContent=on?'▌▌':'►';b.querySelector('span').textContent=on?'pause':'play'}
 $('#tvBtn').addEventListener('click',()=>setDeskTV(true));
 addEventListener('orientationchange',()=>setTimeout(()=>{if(mode==='feed')layout()},250));

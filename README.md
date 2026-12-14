@@ -90,7 +90,11 @@ public/                 the website
                         windows, toasts, the info line and every list/grid animate (anim(), animList() waves cards in as they
                         scroll into view, 3D tilt + glint under the mouse; NEXT 16 tiles fly in, float, lean to the mouse, count
                         their match up, fly apart around the one you pick, flip on Reroll); none with prefers-reduced-motion.
-                        EXPLORE › ⌕ List opens the same wall with that topic's videos (↻ More; tap = a feed from it). IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
+                        VIDEO WINDOWS (desktop): ⧉ on a card / search
+                        result / UP NEXT, or W in the feed, opens the video in its own DOS window over everything (its own YouTube
+                        player with controls): drag the bar = move, the corner = scale (16:9 kept), double click / □ = big, ▣ = into
+                        the big player, ⇱ = out of the browser (Document Picture-in-Picture, else a pop-up of tube/win.html), ✕;
+                        up to 4, the last place and size kept (feed.winbox). EXPLORE › ⌕ List opens the same wall with that topic's videos (↻ More; tap = a feed from it). IMPORT FROM YOUTUBE: error.blue/tube/#ytimport=<gzip+base64url JSON {v, subs:[channel],
                         liked:[[id,title,channel,dur]], home:[[id,title,channel]]}> (read from your signed-in YouTube pages) waits in
                         feed.ytimp until you are logged in, then IMPORT.EXE asks (short link: #ytimp=CODE, the data waits 3 days on the
                         server, POST/GET /api/feed/stash, table feed_stash); yes = subs, likes, taste words / channels /

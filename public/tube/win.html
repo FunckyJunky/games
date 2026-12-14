@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>ERROR-TUBE</title>
+<!-- ERROR-TUBE: one video in its own window (opened from ⇱ on a video window). ?v=ID&t=seconds&title=… -->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"VT323",ui-monospace,Consolas,monospace}
+#yt,#yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#snd{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;display:none;padding:4px 14px;border:2px solid #39ff78;background:#000;color:#39ff78;font:inherit;font-size:20px;cursor:pointer;box-shadow:0 0 12px rgba(57,255,120,.6)}
+#snd.on{display:block}
+#bad{position:absolute;inset:0;display:none;place-items:center;color:#39ff78;font-size:22px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div id="yt"></div>
+<button id="snd" type="button">♪ CLICK FOR SOUND</button>
+<div id="bad">THIS VIDEO CAN'T PLAY HERE.<br>Open it on YouTube instead.</div>
+<script>
+'use strict';
+const q=new URLSearchParams(location.search),id=q.get('v')||'',t=Math.max(0,Math.floor(+q.get('t')||0));
+if(q.get('title'))document.title=q.get('title')+' · ERROR-TUBE';
+let P=null;
+window.onYouTubeIframeAPIReady=()=>{
+  if(!/^[\w-]{11}$/.test(id))return;
+  P=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,
+    playerVars:{autoplay:1,start:t,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
+    events:{
+      onReady:()=>{P.playVideo();setTimeout(()=>{if(P.getPlayerState()!==1){P.mute();P.playVideo();document.getElementById('snd').classList.add('on')}},1500)},
+      onError:()=>{document.getElementById('bad').style.display='grid'}
+    }});
+};
+document.getElementById('snd').addEventListener('click',e=>{if(P){P.unMute();P.setVolume(100);P.playVideo()}e.currentTarget.classList.remove('on')});
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+</script>
+</body>
+</html>
