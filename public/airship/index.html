@@ -396,11 +396,20 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 #rideBar button.on{background:var(--acc);color:#fff}
 #rideBar button[data-cam=off]{padding:8px 11px;color:#fff;background:rgba(255,77,77,.25)}
 body.riding #sticks,body.riding #holdPad{display:none!important}
+/* the phone laid flat: the map is big, and the sticks stay (faded until you touch the screen), so you can fly from the map */
+body.flatMap.touchUi:not(.riding):not(.vr):not(.h-sticks) #sticks{display:block!important}
+body.flatMap.touchUi.motion.hold:not(.riding):not(.vr) #holdPad{display:flex!important}
 body.autoHid #rideBar{opacity:0!important;pointer-events:none!important}
 @media (max-height:520px){#rideBar{top:calc(env(safe-area-inset-top) + 96px)}#rideBar button{padding:7px 10px;font-size:12px}}
 
 /* night vision: the interface in the goggles' green, the menus in tactical red (kept dark, so your eyes stay used to the dark) */
-body.nv :is(#mapBox,#pipOpen,#bar,#warn,#setFloat,.rail,#tele,#rideBar,#sticks,#holdPad,#toast,#rotate){filter:url(#fNvg)}
+body.nv :is(#mapBox,#pipOpen,#bar,#warn,#setFloat,.rail,#tele,#rideBar,#toast,#rotate){filter:url(#fNvg)}
+/* the sticks get their green straight from colours, not from the filter: a filter over the sticks can make Safari drop them altogether */
+body.nv .stick{border-color:rgba(77,255,89,.4);background:radial-gradient(circle,rgba(77,255,89,.04) 0,rgba(77,255,89,.1) 62%,rgba(77,255,89,.2) 100%)}
+body.nv .stick::before,body.nv .stick::after{background:rgba(77,255,89,.28)}
+body.nv .stick i{background:radial-gradient(circle at 40% 35%,#8dff97,rgba(66,226,80,.8))}
+body.nv .stick.on{border-color:#4dff59}
+body.nv #holdPad{background:rgba(77,255,89,.12);border-color:rgba(77,255,89,.5);color:#4dff59}body.nv #holdPad small{color:rgba(77,255,89,.7)}body.nv #holdPad.on{background:rgba(77,255,89,.45);border-color:#8dff97}
 body.nv :is(#set,#album,#search,#mSheet,#ridePick){filter:url(#fRed)}
 body.nv :is(#set,#album,#mSheet,#ridePick){background:rgba(4,4,4,.94)!important}
 body.nv .box.pip{border-color:rgba(120,255,120,.7)}
@@ -1043,7 +1052,9 @@ applyHide();
   setInterval(() => {
     try { const vw = typeof view !== 'undefined' && view && !view.closed ? view : null; if (vw && vw.document && !vw.__poked) { vw.__poked = true; for (const t of ['pointerdown', 'keydown', 'touchstart']) vw.addEventListener(t, poke, { capture: true, passive: true }); } } catch (e) { /* another window */ }
     try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected && (g.buttons.some(b => b.pressed || b.value > 0.3) || g.axes.some(v => Math.abs(v) > 0.25))) { poke(); break; } } catch (e) { }   // a controller in use counts as a touch
-    const busy = !!document.querySelector('.drawer.open') || !!document.querySelector('#search.open') || !$('#mSheet').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
+    const a = api(), ready = !!(a && a.earth && a.earth.E && a.earth.E.ready);   // the world still loading counts as busy too
+    const busy = !ready || !!document.querySelector('.drawer.open') || !!document.querySelector('#search.open') || !$('#mSheet').hidden || (typeof $('#launch') !== 'undefined' && $('#launch') && !$('#launch').hidden);
+    if (busy) lastAct = performance.now();   // the time only counts from when you are back in the world (closing a menu never hides everything at once)
     if (U.autoHide && !busy && performance.now() - lastAct > (+U.autoHideS || 5) * 1000) document.body.classList.add('autoHid'); else if (!U.autoHide || busy) document.body.classList.remove('autoHid');
   }, 400); }
 
@@ -1535,10 +1546,16 @@ if (!U.idle30) { U.autoHide = true; U.autoHideS = '30'; U.idle30 = 1; saveU(); }
    (they stay where they were: a touch on a faded stick brings it back and takes it at once) ---------- */
 const STICK_IDLE = 10000; let lastTouch = performance.now();
 const wakeSticks = () => { lastTouch = performance.now(); document.body.classList.remove('sticksIdle'); };
-const watchTouch = w => { try { for (const t of ['pointerdown', 'touchstart']) w.addEventListener(t, wakeSticks, { capture: true, passive: true }); } catch { } };
-watchTouch(window);
-$('#scene').addEventListener('load', () => { try { watchTouch($('#scene').contentWindow); } catch { } });   // the 3D view is its own page: a touch there counts too
+const watchTouch = w => { try { for (const t of ['pointerdown', 'touchstart', 'mousedown']) w.addEventListener(t, wakeSticks, { capture: true, passive: true }); } catch { } };
+// the 3D view is its own page: a touch there counts too. It is hooked up again and again (the same listener twice is ignored),
+// so a view that finished loading before this script, or reloaded itself, can never leave the sticks asleep
+const watchView = () => { try { const w = $('#scene').contentWindow; if (w) watchTouch(w); } catch { } };
+watchTouch(window); watchView(); $('#scene').addEventListener('load', watchView);
 setInterval(() => {
+  watchView();
+  const a = api(), w = a && a.earth && a.earth.E;
+  // the 10 s only count once you are in the world: on the start screen and while the world is still loading the sticks stay
+  if (!started || !w || !w.ready) lastTouch = performance.now();
   if (touch.on[0] || touch.on[1] || document.querySelector('#holdPad.on')) lastTouch = performance.now();   // a finger still on a stick
   if (performance.now() - lastTouch > STICK_IDLE) document.body.classList.add('sticksIdle');
 }, 400);
@@ -1699,9 +1716,11 @@ addMedia = function (m) {
 };
 
 /* ---------- status of the sensors (Phone tab, top bar) ---------- */
+// the touch sticks are on screen unless you switched them off (or wear the phone as VR): set first, so nothing else can keep them away
+const touchUiSync = () => document.body.classList.toggle('touchUi', U.touch !== false && !document.body.classList.contains('vr'));
 setInterval(() => {
-  const a = api(), st = a && a.earth.phone ? a.earth.phone.state() : null;
-  document.body.classList.toggle('touchUi', U.touch !== false && !document.body.classList.contains('vr'));
+  touchUiSync();
+  const a = api(), st = a && a.earth && a.earth.phone ? a.earth.phone.state() : null;
   if (U.gps !== false && started) startGps(); else if (U.gps === false && gps.watch != null) stopGps();
   const g = $('#sGps'); g.className = 'stat ' + (gps.fix ? (gps.fix.acc < 25 ? 'ok' : '') : 'off'); g.querySelector('span').textContent = gps.fix ? '±' + Math.round(gps.fix.acc) + ' m' : gps.err || (U.gps === false ? 'off' : '…');
   $('#phGps').textContent = gps.fix ? '±' + Math.round(gps.fix.acc) + ' m' : gps.err || (U.gps === false ? 'off' : 'waiting');
@@ -1718,7 +1737,7 @@ setInterval(() => {
   const gb = $('#bGyro'); if (gb) { gb.classList.toggle('off', mode !== 'look'); gb.querySelector('span').textContent = mode === 'look' ? 'GYRO' : 'TOUCH'; }
   if (sc !== sens.sc) { sens.sc = sc; tiltNeutral(); segOn('#schemeSeg', sc); }
 }, 500);
-document.body.classList.add('single');
+document.body.classList.add('single'); touchUiSync();
 
 /* ---------- moving faster than 15 km/h (by GPS): ride along in a car or a train; aboard, the camera bar at the top ---------- */
 const ride = { last: null, kmh: 0, fast: 0, slow: 0, snooze: 0 };
@@ -1755,21 +1774,25 @@ if ($('#ridePick')) {
 
 /* ---------- the phone laid flat (on a table, screen up): the map opens big and follows the drone; picked up again, back to the camera ---------- */
 if (U.flatMap == null) { U.flatMap = true; saveU(); syncUi(); }
-const flat = { since: 0, up: 0, on: false, main: null, follow: null };
+const flat = { since: 0, up: 0, on: false };
+// your own screen setup is kept in U.flatPrev while the phone lies down, so a save in between (or closing the app) can never leave the map stuck big
+if (U.flatPrev) { U.main = U.flatPrev.main || 'cam'; if (U.flatPrev.follow != null) U.follow = U.flatPrev.follow; delete U.flatPrev; saveU(); layout(); syncUi(); }
 function flatOn() {
-  flat.on = true; flat.since = 0; flat.main = U.main; flat.follow = U.follow; U.follow = true;   // (only for now: your saved screen setup stays as it was)
-  if (U.main !== 'map') { U.main = 'map'; layout(); } syncUi(); toast('Phone down: the map follows the drone', 2000);
+  flat.on = true; flat.since = 0; U.flatPrev = { main: U.main, follow: U.follow }; U.follow = true;
+  U.main = 'map'; saveU(); layout(); document.body.classList.add('flatMap'); syncUi(); toast('Phone down: the map follows the drone', 2000);
 }
 function flatOff() {
-  flat.on = false; flat.up = 0;
-  if (flat.main && U.main !== flat.main) { U.main = flat.main; layout(); }
-  if (flat.follow != null) U.follow = flat.follow; flat.main = flat.follow = null; syncUi();
+  flat.on = false; flat.up = 0; document.body.classList.remove('flatMap');
+  const p = U.flatPrev; delete U.flatPrev;
+  if (p) { if (U.main !== p.main) U.main = p.main || 'cam'; if (p.follow != null) U.follow = p.follow; }
+  saveU(); layout(); syncUi();
 }
 addEventListener('deviceorientation', e => {
   if (e.beta == null) return;
   if (!U.flatMap || !started || document.body.classList.contains('vr')) { if (flat.on) flatOff(); flat.since = 0; return; }
   const now = performance.now(), b = Math.abs(e.beta), g = Math.abs(e.gamma || 0);
-  if (!flat.on) { if (b < 10 && g < 10) { flat.since = flat.since || now; if (now - flat.since > 1200) flatOn(); } else flat.since = 0; }   // flat and still for a moment
+  const hands = touch.on[0] || touch.on[1] || now - lastTouch < 4000;   // still flying with the sticks (a phone on your lap or the table): that is not "put down"
+  if (!flat.on) { if (b < 10 && g < 10 && !hands) { flat.since = flat.since || now; if (now - flat.since > 1200) flatOn(); } else flat.since = 0; }   // flat, untouched and still for a moment
   else if (b > 25 || g > 25) { flat.up = flat.up || now; if (now - flat.up > 350) flatOff(); } else flat.up = 0;   // picked up
 });
 
