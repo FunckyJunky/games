@@ -853,7 +853,7 @@ async function subFetch(ch){
     const j=await getJ('/api/yt/search?n=20&sort=new&q='+encodeURIComponent(ch));
     const items=(j.items||[]).filter(v=>sameCh(v.channel,ch)&&!v.live).map(vmin);
     SUBV[ch]={at:Date.now(),items};
-    const keep={};for(const k of Object.keys(P.subs||{}))if(SUBV[k])keep[k]=SUBV[k];writeL('feed.subv',keep);
+    const keep={};Object.keys(P.subs||{}).filter(k=>SUBV[k]).sort((a,b)=>SUBV[b].at-SUBV[a].at).slice(0,80).forEach(k=>keep[k]=SUBV[k]);writeL('feed.subv',keep);
     addCands(items,{q:'◉ '+ch});
   }catch(e){}
   finally{delete subFetch.busy[ch];A.busy--;refresh();if(mode==='find'&&HT==='subs')renderTab()}
@@ -1037,11 +1037,15 @@ function renderTab(){
     h.push('<div class="thead"><h2>◉ SUBS</h2><small>'+subs.length+' channel'+(subs.length===1?'':'s')+'</small></div>');
     h.push('<form id="subF" class="qbar"><span class="pr">◉</span><input id="subQ" autocomplete="off" placeholder="subscribe to a channel_" aria-label="Channel name"><button class="key" type="submit" style="font-size:20px">+ SUB</button></form>');
     if(subs.length){
-      h.push('<div class="subchips">'+subs.map(ch=>'<span class="chip" aria-pressed="'+(subFilter===ch)+'" data-ch="'+esc(ch)+'">◉ '+esc(ch)+'<i data-unsub="'+esc(ch)+'" role="button" aria-label="Unsubscribe">✕</i></span>').join('')+'</div>');
+      const shown=subAll?subs:subs.slice(0,40);if(subFilter&&!shown.includes(subFilter))shown.unshift(subFilter);
+      h.push('<div class="subchips">'+shown.map(ch=>'<span class="chip" aria-pressed="'+(subFilter===ch)+'" data-ch="'+esc(ch)+'">◉ '+esc(ch)+'<i data-unsub="'+esc(ch)+'" role="button" aria-label="Unsubscribe">✕</i></span>').join('')+
+        (subs.length>40?'<button type="button" class="chip" id="subAll">'+(subAll?'LESS ▴':'ALL '+subs.length+' ▾')+'</button>':'')+'</div>');
       let items=[];for(const ch of subs)if((!subFilter||subFilter===ch)&&SUBV[ch])items=items.concat(SUBV[ch].items.map(v=>Object.assign({},v,{channel:v.channel||ch})));
       items=items.filter(v=>!bad.has(v.id)).sort((a,b)=>(a.age==null?1e9:a.age)-(b.age==null?1e9:b.age));
-      const loading=subs.some(ch=>!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3);
-      if(loading)subs.forEach(ch=>{if(!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3)subFetch(ch)});
+      // fetch a few channels at a time (you may follow hundreds): the chosen one, else the top 30 by order and liking
+      const stale=ch=>!SUBV[ch]||Date.now()-SUBV[ch].at>30*60e3;
+      const want=(subFilter?[subFilter]:subs.slice(0,30)).filter(stale),loading=want.length>0;
+      subQueue(want);
       h.push(items.length?'<div class="vlist">'+items.slice(0,60).map((v,i)=>vcard(v,{i,w:P.seen[v.id]?100:null})).join('')+'</div>':'<div class="empty2">'+(loading?'TUNING IN TO YOUR CHANNELS<span class="cur">_</span>':'No new videos found for these channels.')+'</div>');
     }else h.push('<div class="empty2">No channels yet. Tap <b>+ SUB</b> next to a channel name in the feed or on HOME, or type a channel above. Their newest videos show up here, and the feed shows you more of them.</div>');
   }else{
@@ -1053,7 +1057,11 @@ function renderTab(){
   el.innerHTML=h.join('');
   tb.forEach(b=>{const k={liked:'likes',faves:'faves',subs:'subs'}[b.dataset.tab];let s0=b.querySelector('.n');if(k){if(!s0){s0=document.createElement('span');s0.className='n';b.appendChild(s0)}s0.textContent=n(k)||''}});
 }
-let subFilter='',homeCat='';
+let subFilter='',homeCat='',subAll=false;
+function subQueue(list){   // 3 at a time
+  const q=subQueue.q=subQueue.q||[];for(const ch of list)if(!q.includes(ch))q.push(ch);
+  const run=()=>{while((subQueue.n||0)<3&&q.length){const ch=q.shift();if((subFetch.busy||{})[ch]||(SUBV[ch]&&Date.now()-SUBV[ch].at<30*60e3))continue;subQueue.n=(subQueue.n||0)+1;subFetch(ch).finally(()=>{subQueue.n--;run()})}};run();
+}
 // more videos for one subject: from the words it learned from you, or from its EXPLORE topics
 function catFetch(cat){
   catFetch.at=catFetch.at||{};if(Date.now()-(catFetch.at[cat]||0)<12000)return;catFetch.at[cat]=Date.now();
@@ -1099,7 +1107,8 @@ $('#home').addEventListener('click',e=>{
   if(e.target.closest('#instHome')){if(installEv)doInstall();else{$('#me').classList.add('on');renderMe();setTimeout(()=>{const w=$('#instBox');if(w)w.scrollIntoView({behavior:'smooth'})},60)}return}
   const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();subscribe(sb.dataset.sub);return}
   const un=e.target.closest('[data-unsub]');if(un){e.stopPropagation();subscribe(un.dataset.unsub,false);return}
-  const chip=e.target.closest('.subchips .chip');if(chip){subFilter=subFilter===chip.dataset.ch?'':chip.dataset.ch;renderTab();return}
+  if(e.target.closest('#subAll')){subAll=!subAll;renderTab();return}
+  const chip=e.target.closest('.subchips .chip[data-ch]');if(chip){subFilter=subFilter===chip.dataset.ch?'':chip.dataset.ch;renderTab();return}
   const cc=e.target.closest('#catChips .chip');
   if(cc){homeCat=cc.dataset.cat;$$('#catChips .chip').forEach(b=>{const on=b===cc;b.classList.toggle('mine',on);b.setAttribute('aria-pressed',String(on))});
     $('#hList').innerHTML='';homeIds=new Set();homeN=0;homeGrow(12);if(homeCat&&$$('#hList .vcard').length<8)catFetch(homeCat);if(homeCat)nudge([],homeCat,0.05);return}
@@ -2269,7 +2278,7 @@ async function ytImportCheck(){
 function ytImportOffer(){
   const d=readL('feed.ytimp',null);if(!d||!P)return;
   const n=k=>(d[k]||[]).length;
-  $('#impBody').innerHTML='<p class="note" style="font-size:20px;opacity:1">From your YouTube account, for <b>'+esc(acct.name)+'</b>:</p><ul><li>◉ '+n('subs')+' channels you subscribe to → SUBS</li><li>♥ '+n('liked')+' liked videos → LIKED</li><li>★ '+n('home')+' videos YouTube recommends you now → FOR YOU</li></ul>'+
+  $('#impBody').innerHTML='<p class="note" style="font-size:20px;opacity:1">From your YouTube account, for <b>'+esc(acct.name)+'</b>:</p><ul><li>◉ '+n('subs')+' channels you subscribe to → SUBS</li><li>♥ '+n('liked')+' liked videos → LIKED'+(n('liked')>300?' (the newest 300 are kept there; all of them teach your taste)':'')+'</li><li>★ '+n('home')+' videos YouTube recommends you now → FOR YOU</li></ul>'+
     '<p class="note">All of it teaches your taste: words, channels and subjects. It is saved in your profile, so your phone gets it too.</p>'+
     '<div class="acts" style="margin-top:12px"><button type="button" class="key" id="impYes" style="background:var(--fg);color:var(--bg);text-shadow:none">⇩ Import</button><button type="button" class="key" id="impNo">Not now</button></div>';
   $('#imp').hidden=false;
@@ -2289,7 +2298,7 @@ function ytImport(d){
   for(const v of home)bump(v,0.35);
   addCands(home,{q:'your YouTube home'});
   trimProf();touch();push();refresh();
-  return {ns,nl,nh:home.length};
+  return {ns,nl:Math.min(nl,300),nh:home.length};
 }
 $('#imp').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;

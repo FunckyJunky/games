@@ -6,7 +6,7 @@
 //   PUT  /api/feed/user  {name, pin, profile, updated} -> {ok, updated}  (newest wins)
 //        when the server holds a newer profile: {ok: false, updated, profile}
 //
-//   POST /api/feed/stash {data}   -> {code}   a YouTube import waiting to be picked up (max 120 KB, kept 3 days)
+//   POST /api/feed/stash {data}   -> {code}   a YouTube import waiting to be picked up (max 450 KB, kept 3 days)
 //   GET  /api/feed/stash?c=CODE   -> {data}   (no name or PIN: the data only lands in a profile after
 //        that user logs in on the page and says yes in IMPORT.EXE)
 //
@@ -70,7 +70,7 @@ async function auth(env, body, create) {
 
 const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 
-const STASH_MAX = 120 * 1024, STASH_MS = 3 * 24 * 3600 * 1000;
+const STASH_MAX = 450 * 1024, STASH_MS = 3 * 24 * 3600 * 1000;
 let stashReady = null;
 function stashDb(env) {
   if (!stashReady) {
