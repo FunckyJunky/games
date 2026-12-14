@@ -1,4 +1,4 @@
-// MATRIX 1.4: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
+// MATRIX 1.5: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -15,7 +15,7 @@
 //    error.blue/c3/matrix) sets everything over the USB cable: "@@<id> /path?k=v" -> "@@<id> {json}": /hi /s /f,
 //    DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire /napps /nmute, ALARM /as /aset /acmd
 //    /aapps /awake, REMOTE /ir /irset.
-//  - A remote control (ir.h): an IR receiver on GPIO 20 (3V3, GND). The ELEGOO kit remote's buttons by name, any other
+//  - A remote control (ir.h): an IR receiver on GPIO 4 (3V3, GND). The ELEGOO kit remote's buttons by name, any other
 //    remote's by code; the OLED and the web app show each press. What the buttons do comes later (irPressed).
 //  - BOOT: click = stop the alarm / the notification, else the next look; double-click = night light; triple-click =
 //    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off.

@@ -1,4 +1,4 @@
-// ir.h: an IR receiver for a remote control. A VS1838B / TSOP38238 (or a 3-pin receiver module) on GPIO 20, powered from
+// ir.h: an IR receiver for a remote control. A VS1838B / TSOP38238 (or a 3-pin receiver module) on GPIO 4, powered from
 // 3V3 (never 5V: its output would be 5 V on the C3's pin). Reads NEC (the ELEGOO 21-key kit remote, most small remotes),
 // Samsung and Sony, and tells any other remote's buttons apart by the shape of their signal.
 // The ELEGOO remote's buttons have names (POWER, VOL+, 0-9...): the OLED shows each press, the web app lights it up on a
@@ -9,7 +9,7 @@
 
 #define IR_MAXD 140                                 // edges kept for one frame (Sony 20-bit: 42, NEC: 68)
 const uint8_t IR_PINS[] = { 0, 1, 2, 4, 7, 10, 20, 21 };
-uint8_t irPin = 20, irPinOn = 255;
+uint8_t irPin = 4, irPinOn = 255;
 bool irOn = true;
 
 volatile uint16_t irDur[IR_MAXD], irDone[IR_MAXD];
@@ -118,10 +118,10 @@ void irAttach() {
 }
 void irLoad() {
   Preferences p;
-  if (p.begin("c3matrix", true)) { irOn = p.getBool("iron", true); irPin = p.getUChar("irpin", 20); p.end(); }
+  if (p.begin("c3matrix", true)) { irOn = p.getBool("iron", true); irPin = p.getUChar("irpin", 4); p.end(); }
   bool ok = false;
   for (uint8_t q : IR_PINS) ok |= q == irPin;
-  if (!ok) irPin = 20;
+  if (!ok) irPin = 4;
   irAttach();
 }
 void irSave() { Preferences p; if (p.begin("c3matrix", false)) { p.putBool("iron", irOn); p.putUChar("irpin", irPin); p.end(); } }

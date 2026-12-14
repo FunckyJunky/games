@@ -23,7 +23,7 @@ The tempo: tapped on the web app, or the DEFAULT TEMPO.
 
 ## Remote control (ir.h)
 
-An IR receiver (VS1838B / TSOP38238, or a 3-pin module) on GPIO 20 (pin selectable), powered from 3V3. An interrupt times
+An IR receiver (VS1838B / TSOP38238, or a 3-pin module) on GPIO 4 (pin selectable), powered from 3V3. An interrupt times
 every edge; frames decode as NEC (the ELEGOO 21-key kit remote: its buttons by name), Samsung, Sony, or a fingerprint of
 the signal for anything else. Held buttons repeat. Each press shows on the OLED and in the web app (Device > Remote).
 What the buttons do goes in `irPressed()`.

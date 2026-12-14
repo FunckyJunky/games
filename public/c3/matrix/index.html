@@ -641,7 +641,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
   P.append(s3);
   // the remote control: an IR receiver; each press lights up on a drawing of the ELEGOO remote
-  const sR = sec('Remote', "An IR receiver on GPIO 20, with 3V3 and GND next to it. Press a button on the ELEGOO remote: it lights up here and shows on the board's little screen. What each button does comes later.");
+  const sR = sec('Remote', "An IR receiver on GPIO 4, powered from 3V3 and GND. Press a button on the ELEGOO remote: it lights up here and shows on the board's little screen. What each button does comes later.");
   const ir = part('ir', '/irset', j => j);
   const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
     ['DOWN', '\u25BC\uFE0E'], ['VOL-', 'Vol \u2212'], ['UP', '\u25B2\uFE0E'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
