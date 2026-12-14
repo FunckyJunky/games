@@ -1,4 +1,4 @@
-// MATRIX 1.5: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
+// MATRIX 1.6: NOTIFY MATRIX, ALARM MATRIX and MUSIC MATRIX in one app, set from its web app over USB.
 // ESP32-C3 0.42" OLED board + 16x16 WS2812B panel (DIN on GPIO3). Install it in Chrome at error.blue/c3/flash (MATRIX).
 //
 //  - Bluetooth: pair it once with the iPhone (Settings > Bluetooth > MATRIX > Pair, then Allow notifications). One link
@@ -16,7 +16,7 @@
 //    DEVICE /ds /dset /dcmd, MUSIC /ms /mc /mt /mset, NOTIFY /ns /nset /ncmd /fire /napps /nmute, ALARM /as /aset /acmd
 //    /aapps /awake, REMOTE /ir /irset.
 //  - A remote control (ir.h): an IR receiver on GPIO 4 (3V3, GND). The ELEGOO kit remote's buttons by name, any other
-//    remote's by code; the OLED and the web app show each press. What the buttons do comes later (irPressed).
+//    remote's by code; each button does what the web app sets (Device > Remote: about 40 actions), the OLED shows it.
 //  - BOOT: click = stop the alarm / the notification, else the next look; double-click = night light; triple-click =
 //    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off.
 //  - The OLED: what shows, the notification as text, the song, the fire's time left, the clock, the links.
@@ -69,6 +69,12 @@ void lookPicked() {
 }
 void nextLook() {
   dev.mode = (uint8_t)((dev.mode + 1) % LOOK_N);
+  lookPicked();
+  devSaveSoon();
+  lookNoteUntil = millis() + 1800;
+}
+void prevLook() {
+  dev.mode = (uint8_t)((dev.mode + LOOK_N - 1) % LOOK_N);
   lookPicked();
   devSaveSoon();
   lookNoteUntil = millis() + 1800;
@@ -279,7 +285,11 @@ void drawOled(uint32_t now) {
   else if ((int32_t)(rotNoteUntil - now) > 0) { snprintf(l, sizeof l, "TURN %d", dev.rot * 90); oledBig(l, 22); }
   else if ((int32_t)(lookNoteUntil - now) > 0) { oled.drawStr(0, 14, "LOOK:"); oledBig(LOOK_NAMES[dev.mode], 28); }
   else if ((int32_t)(stbyNoteUntil - now) > 0) oledBig(standby ? "STANDBY" : "ON", 24);
-  else if ((int32_t)(irNoteUntil - now) > 0) { oled.drawStr(0, 14, irLast.repeat ? "REMOTE (HELD)" : "REMOTE"); oledBig(irLastName, 30); }
+  else if ((int32_t)(irNoteUntil - now) > 0) {      // a remote's button: which, and what it did
+    oled.drawStr(0, 14, irLast.repeat ? "REMOTE (HELD)" : "REMOTE");
+    oledBig(irLastName, 28);
+    oled.drawStr(0, 36, irLastBind < 0 ? "NOT ON THE LIST" : ACT_NAMES[irLastAct]);
+  }
   else if (alarmActive()) {
     oledBig(aState == S_NIGHT ? "NIGHT" : aState == S_SUNRISE ? "SUNRISE" : "ALARM", 22);
     oledLines(aState == S_NIGHT ? "BOOT: OFF" : alarmLabel, 29, 1);
@@ -473,7 +483,7 @@ const Route ROUTES[] = {
   {"/ms", webMusicState}, {"/mc", webMusicCmd}, {"/mt", webMusicTempo}, {"/mset", webMusicSet},
   {"/ns", webNotify}, {"/nset", webNotifySet}, {"/ncmd", webNotifyCmd}, {"/fire", webFire}, {"/napps", webNotifyApps}, {"/nmute", webNotifyMute},
   {"/as", webAlarm}, {"/aset", webAlarmSet}, {"/acmd", webAlarmCmd}, {"/aapps", webAlarmApps}, {"/awake", webAlarmWake},
-  {"/ir", webIr}, {"/irset", webIrSet},
+  {"/ir", webIr}, {"/irmap", webIrMap}, {"/irset", webIrSet},
 };
 static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 static String urlDec(const char *s, size_t n) {

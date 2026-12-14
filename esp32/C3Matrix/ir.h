@@ -1,10 +1,15 @@
 // ir.h: an IR receiver for a remote control. A VS1838B / TSOP38238 (or a 3-pin receiver module) on GPIO 4, powered from
 // 3V3 (never 5V: its output would be 5 V on the C3's pin). Reads NEC (the ELEGOO 21-key kit remote, most small remotes),
 // Samsung and Sony, and tells any other remote's buttons apart by the shape of their signal.
-// The ELEGOO remote's buttons have names (POWER, VOL+, 0-9...): the OLED shows each press, the web app lights it up on a
-// drawing of the remote. What each button does comes later: irPressed() below is the one place for it.
-//   /ir                  {on, pin, n, last:{name, p, a, c, rep, ago} | null}
+// Every button does what it is set to do (the web app: Device > Remote): one of the IR_ACT actions below. The ELEGOO
+// remote's 21 buttons are on the list from the start (with a set of actions to begin with); buttons of any other remote
+// are added from the web app, with a name. Saved in "c3matrix" ("irmap"). The OLED shows each press and what it did.
+//   /ir                  {on, pin, n, last:{name, p, pi, k, i, act, a, c, rep, ago} | null}     (polled: light)
+//   /irmap               {map:[{p, k, n, a}]}   every button on the list and its action
 //   /irset?on=0|1&pin=   the receiver on / off, its pin (0 1 2 4 7 10 20 21)
+//          ?i=&a=        button i does action a        ?i=&n=   its name
+//          ?add=1&p=&k=&n=&a=   a button of another remote (p, k from /ir's last)     ?del=i   off the list
+//          ?reset=1      the ELEGOO remote's buttons and actions as at the start
 #pragma once
 
 #define IR_MAXD 140                                 // edges kept for one frame (Sony 20-bit: 42, NEC: 68)
@@ -40,8 +45,50 @@ const IrName ELEGOO[] = {
   {0x16, "0"}, {0x19, "EQ"}, {0x0D, "ST/REPT"},
   {0x0C, "1"}, {0x18, "2"}, {0x5E, "3"}, {0x08, "4"}, {0x1C, "5"}, {0x5A, "6"}, {0x42, "7"}, {0x52, "8"}, {0x4A, "9"},
 };
+// ---------------------------------------------------------------- what a button can do
+enum {
+  A_NONE, A_LOOK_NEXT, A_LOOK_PREV, A_LOOK0,                                  // A_LOOK0 + LOOK_*: that look
+  A_BRIGHTER = A_LOOK0 + LOOK_N, A_DIMMER, A_STANDBY, A_TURN,
+  A_STOP, A_NIGHT, A_TEST_ALARM, A_TEST_SUN,
+  A_NOTE_AGAIN, A_NOTE_TEST, A_MUTE,
+  A_PLAY, A_SONG_NEXT, A_SONG_PREV, A_LOUDER, A_SOFTER,
+  A_SCENE_NEXT, A_SCENE_PREV, A_SHAKE, A_UNDO, A_TAP, A_COLOURS,
+  A_FIRE_LIGHT, A_FIRE_OUT, A_FIRE_ADD, A_FIRE_LOG, A_FIRE_POKE, A_FIRE_BLOW, A_FIRE_MM,
+  A_TIME,
+  A_N
+};
+// for the OLED (the web app has its own words)
+const char *const ACT_NAMES[A_N] = {
+  "NOTHING", "NEXT LOOK", "PREVIOUS LOOK", "LOOK AUTO", "LOOK MUSIC", "LOOK FIRE", "LOOK CLOCK", "LOOK DIM CLOCK",
+  "LOOK BADGE", "LOOK STARS", "LOOK GLOW", "LOOK DARK",
+  "BRIGHTER", "DIMMER", "STANDBY", "TURN 90", "STOP", "NIGHT LIGHT", "TEST ALARM", "TEST SUNRISE",
+  "LAST ONE AGAIN", "TEST NOTIFICATION", "MUTE NOTIFICATIONS",
+  "PLAY / PAUSE", "NEXT SONG", "PREVIOUS SONG", "LOUDER", "SOFTER",
+  "NEXT SCENE", "PREVIOUS SCENE", "RANDOM LOOK", "LAST LOOK BACK", "TAP THE BEAT", "NEXT COLOURS",
+  "LIGHT THE FIRE", "FIRE OUT", "FIRE +10 MIN", "THROW ON A LOG", "POKE THE FIRE", "BLOW", "MARSHMALLOW",
+  "SHOW THE TIME",
+};
+static_assert(sizeof(ACT_NAMES) / sizeof(ACT_NAMES[0]) == A_N, "one name per action");
+static bool actRepeats(uint8_t a) { return a == A_BRIGHTER || a == A_DIMMER || a == A_LOUDER || a == A_SOFTER || a == A_FIRE_BLOW; }
+
+struct IrBind { uint8_t p, a; char n[12]; uint32_t k; };   // protocol, action, name, key (addr << 8 | cmd, or the code)
+#define IR_BINDS 48
+#define IR_MAP_VER 1
+IrBind irMap[IR_BINDS];
+uint8_t irMapN = 0;
+// the ELEGOO remote, to begin with (each one can be changed)
+const uint8_t ELEGOO_ACT[21] = {
+  A_STANDBY, A_BRIGHTER, A_STOP,
+  A_SONG_PREV, A_PLAY, A_SONG_NEXT,
+  A_LOOK_PREV, A_DIMMER, A_LOOK_NEXT,
+  A_LOOK0 + LOOK_AUTO, A_SHAKE, A_NOTE_AGAIN,
+  A_LOOK0 + LOOK_MUSIC, A_LOOK0 + LOOK_FIRE, A_LOOK0 + LOOK_CLOCK, A_LOOK0 + LOOK_DIM, A_LOOK0 + LOOK_BADGE,
+  A_LOOK0 + LOOK_STARS, A_LOOK0 + LOOK_GLOW, A_LOOK0 + LOOK_DARK, A_NIGHT,
+};
 IrHit irLast;
 char irLastName[16] = "";
+int irLastBind = -1;
+uint8_t irLastAct = A_NONE;
 uint32_t irLastAt = 0, irCount = 0, irNoteUntil = 0;
 bool irHave = false;
 
@@ -102,10 +149,129 @@ void irNameOf(const IrHit &h, char *out, size_t cap) {
   else snprintf(out, cap, "%s %02X:%02X", h.proto == IRP_SAMSUNG ? "SAMS" : IRP_NAMES[h.proto], h.addr & 0xFF, h.cmd);
 }
 
-// ---------------------------------------------------------------- what a button does: the place for it (later)
-// name: the ELEGOO button's name ("VOL+", "5"...) or the code ("NEC 04:1A", "#1A2B3C4D"); repeat: held down
-void irPressed(const IrHit &h, const char *name, bool repeat) {
-  (void)h; (void)name; (void)repeat;
+// ---------------------------------------------------------------- the list of buttons
+static uint32_t irKey(const IrHit &h) { return h.proto == IRP_NEC || h.proto == IRP_SAMSUNG ? (uint32_t)h.addr << 8 | h.cmd : h.code; }
+int irFind(uint8_t p, uint32_t k) { for (int i = 0; i < irMapN; i++) if (irMap[i].p == p && irMap[i].k == k) return i; return -1; }
+void irMapDefaults() {
+  irMapN = 0;
+  for (int i = 0; i < 21; i++) {
+    IrBind &b = irMap[irMapN++];
+    memset(&b, 0, sizeof b);
+    b.p = IRP_NEC; b.k = ELEGOO[i].cmd; b.a = ELEGOO_ACT[i];
+    strlcpy(b.n, ELEGOO[i].name, sizeof b.n);
+  }
+}
+void irMapSave() {
+  Preferences pr;
+  if (!pr.begin("c3matrix", false)) return;
+  uint8_t head[2] = { IR_MAP_VER, irMapN };
+  pr.putBytes("irmaph", head, 2);
+  static const uint8_t none = 0;                   // an empty list is kept as one byte
+  if (irMapN) pr.putBytes("irmap", irMap, irMapN * sizeof(IrBind)); else pr.putBytes("irmap", &none, 1);
+  pr.end();
+}
+void irMapLoad() {
+  irMapDefaults();
+  Preferences pr;
+  if (!pr.begin("c3matrix", true)) return;
+  uint8_t head[2];
+  if (pr.getBytes("irmaph", head, 2) == 2 && head[0] == IR_MAP_VER && head[1] <= IR_BINDS) {
+    static IrBind tmp[IR_BINDS];
+    size_t want = head[1] ? head[1] * sizeof(IrBind) : 1;
+    if (pr.getBytesLength("irmap") == want && pr.getBytes("irmap", tmp, want) == want) {
+      memcpy(irMap, tmp, head[1] * sizeof(IrBind));
+      irMapN = head[1];
+      for (int i = 0; i < irMapN; i++) { irMap[i].n[sizeof(irMap[i].n) - 1] = 0; if (irMap[i].a >= A_N) irMap[i].a = A_NONE; }
+    }
+  }
+  pr.end();
+}
+
+// ---------------------------------------------------------------- doing it
+void nextLook();                                    // the .ino (further down)
+void prevLook();
+void route(char *p);
+void runQuiet(const char *pathq) {                  // a request of the web app's, done here, its answer dropped
+  char q[64];
+  strlcpy(q, pathq, sizeof q);
+  String sink;
+  replyTo = &sink;
+  route(q);
+  replyTo = nullptr;
+}
+void irDo(uint8_t a) {
+  char q[48];
+  if (a >= A_LOOK0 && a < A_LOOK0 + LOOK_N) { snprintf(q, sizeof q, "/dset?mode=%d", a - A_LOOK0); runQuiet(q); return; }
+  switch (a) {
+    case A_LOOK_NEXT: nextLook(); break;
+    case A_LOOK_PREV: prevLook(); break;
+    case A_BRIGHTER: case A_DIMMER: {
+      int b = dev.bright + (a == A_BRIGHTER ? 1 : -1) * max(4, dev.bright / 8);
+      dev.bright = (uint8_t)constrain(b, 10, 255);
+      devSaveSoon();
+      break;
+    }
+    case A_STANDBY: standby = !standby; break;
+    case A_TURN: runQuiet("/dcmd?c=rotate"); break;
+    case A_STOP:
+      if (alarmLit() || aState == S_NIGHT) alarmStop();
+      else if (na::active()) { if (na::play.phase == na::PH_CALL && callUid) ancs::act(callUid, false); na::stop(); }
+      break;
+    case A_NIGHT: nightLight(aState != S_NIGHT); break;
+    case A_TEST_ALARM: runQuiet("/acmd?c=test&v=10"); break;
+    case A_TEST_SUN: runQuiet("/acmd?c=sunrise&v=30"); break;
+    case A_NOTE_AGAIN: runQuiet("/ncmd?c=replay"); break;
+    case A_NOTE_TEST: runQuiet("/ncmd?c=test&cat=4&app=Messages&who=MATRIX&t=Hello%20from%20the%20remote"); break;
+    case A_MUTE: snprintf(q, sizeof q, "/nset?dnd=%d", dnd ? 0 : 1); runQuiet(q); break;
+    case A_PLAY: runQuiet("/mc?c=2"); break;
+    case A_SONG_NEXT: runQuiet("/mc?c=3"); break;
+    case A_SONG_PREV: runQuiet("/mc?c=4"); break;
+    case A_LOUDER: runQuiet("/mc?c=5"); break;
+    case A_SOFTER: runQuiet("/mc?c=6"); break;
+    case A_SCENE_NEXT: case A_SCENE_PREV: case A_COLOURS: {
+      netLockTake(); uint8_t sc = apps.scene, pal = apps.mpal; netLockGive();
+      if (a == A_COLOURS) snprintf(q, sizeof q, "/mset?mpal=%d", (pal + 1) % 9);
+      else snprintf(q, sizeof q, "/mset?scene=%d", (sc + (a == A_SCENE_NEXT ? 1 : SC_N - 1)) % SC_N);
+      runQuiet(q);
+      break;
+    }
+    case A_SHAKE: runQuiet("/mset?shake=1"); break;
+    case A_UNDO: runQuiet("/mset?undo=1"); break;
+    case A_TAP: runQuiet("/mt?tap=1"); break;
+    case A_FIRE_LIGHT: fireDo("light", -1); break;
+    case A_FIRE_OUT: fireDo("out", 0); break;
+    case A_FIRE_ADD: fireDo("add", 10); break;
+    case A_FIRE_LOG: fireDo("wood", fs::WOOD_LOG); break;
+    case A_FIRE_POKE: fireDo("poke", 0); break;
+    case A_FIRE_BLOW: fireDo("blow", 400); break;
+    case A_FIRE_MM: fireDo("mm", 0); break;
+    case A_TIME: {
+      int32_t d, sec;
+      if (!localNow(d, sec)) break;
+      int hh = sec / 3600, mm = sec / 60 % 60;
+      if (!dev.h24) hh = hh % 12 == 0 ? 12 : hh % 12;
+      char t[8];
+      snprintf(t, sizeof t, "%d:%02d", hh, mm);
+      playTest(CAT_OTHER, "", "", t, "");
+      haveLast = false;
+      break;
+    }
+    default: break;
+  }
+}
+// a press: what its button on the list does (held: only the ones that make sense again and again, every 150 ms)
+void irPressed(const IrHit &h, int bind, bool repeat, uint32_t now) {
+  static uint32_t downAt = 0, lastRep = 0;
+  (void)h;
+  irLastBind = bind;
+  irLastAct = bind >= 0 ? irMap[bind].a : A_NONE;
+  if (!repeat) downAt = now;
+  if (bind < 0 || irLastAct == A_NONE) return;
+  if (repeat) {
+    if (!actRepeats(irLastAct) || now - downAt < 400 || now - lastRep < 150) return;
+    lastRep = now;
+  }
+  irDo(irLastAct);
 }
 
 void irAttach() {
@@ -117,6 +283,7 @@ void irAttach() {
   irPinOn = irPin;
 }
 void irLoad() {
+  irMapLoad();
   Preferences p;
   if (p.begin("c3matrix", true)) { irOn = p.getBool("iron", true); irPin = p.getUChar("irpin", 4); p.end(); }
   bool ok = false;
@@ -148,12 +315,13 @@ void irStep(uint32_t now) {
     rep = h.repeat = true;                          // Sony and Samsung send the whole frame again while held
   }
   char name[16];
-  irNameOf(h, name, sizeof name);
+  int bind = irFind(h.proto, irKey(h));
+  if (bind >= 0) strlcpy(name, irMap[bind].n, sizeof name); else irNameOf(h, name, sizeof name);
   irLast = h; irHave = true; irLastAt = now;
   strlcpy(irLastName, name, sizeof irLastName);
   if (!rep) { irCount++; Serial.printf("[ir] %s (%s %04X:%02X)\n", name, IRP_NAMES[h.proto], h.addr, h.cmd); }
   irNoteUntil = now + 1200;
-  irPressed(h, name, rep);
+  irPressed(h, bind, rep, now);
 }
 
 void webIr() {
@@ -163,6 +331,8 @@ void webIr() {
   o += ",\"last\":";
   if (irHave) {
     o += "{\"name\":"; jstr(o, irLastName);
+    o += ",\"pi\":"; o += irLast.proto; o += ",\"k\":"; o += irKey(irLast);
+    o += ",\"i\":"; o += irLastBind; o += ",\"act\":"; o += irLastAct;
     o += ",\"p\":\""; o += IRP_NAMES[irLast.proto];
     o += "\",\"a\":"; o += irLast.addr; o += ",\"c\":"; o += irLast.cmd;
     o += ",\"rep\":"; o += irLast.repeat ? 1 : 0;
@@ -172,10 +342,53 @@ void webIr() {
   o += '}';
   webJson(o);
 }
+String irMapJson() {
+  String o = "{\"map\":[";
+  for (int i = 0; i < irMapN; i++) {
+    if (i) o += ',';
+    o += "{\"p\":"; o += irMap[i].p; o += ",\"k\":"; o += irMap[i].k;
+    o += ",\"n\":"; jstr(o, irMap[i].n); o += ",\"a\":"; o += irMap[i].a; o += '}';
+  }
+  o += "],\"max\":"; o += IR_BINDS; o += '}';
+  return o;
+}
+void webIrMap() { webJson(irMapJson()); }
+static void cleanName(String n, char *out, size_t cap) {
+  n.trim();
+  for (unsigned i = 0; i < n.length(); i++) if ((uint8_t)n[i] < 0x20 || n[i] == '"' || n[i] == '\\') n[i] = ' ';
+  strlcpy(out, n.c_str(), cap);
+}
 void webIrSet() {
-  if (reqHas("on")) irOn = argInt("on", 0, 1, 1);
-  if (reqHas("pin")) { int p = argInt("pin", 0, 21, irPin); for (uint8_t q : IR_PINS) if (q == p) irPin = p; }
-  irAttach();
-  irSave();
-  webIr();
+  bool map = false;
+  if (reqHas("on") || reqHas("pin")) {
+    if (reqHas("on")) irOn = argInt("on", 0, 1, 1);
+    if (reqHas("pin")) { int p = argInt("pin", 0, 21, irPin); for (uint8_t q : IR_PINS) if (q == p) irPin = p; }
+    irAttach();
+    irSave();
+  }
+  if (reqHas("reset")) { irMapDefaults(); map = true; }
+  else if (reqHas("add")) {                         // a button of another remote
+    int p = argInt("p", 0, IRP_OTHER, -1);
+    uint32_t k = strtoul(reqArg("k").c_str(), nullptr, 10);
+    if (p >= 0 && irFind(p, k) < 0 && irMapN < IR_BINDS) {
+      IrBind &b = irMap[irMapN++];
+      memset(&b, 0, sizeof b);
+      b.p = p; b.k = k; b.a = argInt("a", 0, A_N - 1, A_NONE);
+      cleanName(reqArg("n"), b.n, sizeof b.n);
+      if (!b.n[0]) snprintf(b.n, sizeof b.n, "BUTTON %d", irMapN);
+    }
+    map = true;
+  } else if (reqHas("del")) {
+    int i = argInt("del", 0, IR_BINDS - 1, -1);
+    if (i >= 0 && i < irMapN) { memmove(&irMap[i], &irMap[i + 1], (irMapN - i - 1) * sizeof(IrBind)); irMapN--; }
+    map = true;
+  } else if (reqHas("i")) {
+    int i = argInt("i", 0, IR_BINDS - 1, -1);
+    if (i >= 0 && i < irMapN) {
+      if (reqHas("a")) irMap[i].a = argInt("a", 0, A_N - 1, irMap[i].a);
+      if (reqHas("n")) { char n[12]; cleanName(reqArg("n"), n, sizeof n); if (n[0]) strlcpy(irMap[i].n, n, sizeof irMap[i].n); }
+    }
+    map = true;
+  }
+  if (map) { irMapSave(); webIrMap(); } else webIr();
 }

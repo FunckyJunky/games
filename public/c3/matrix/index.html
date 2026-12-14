@@ -111,10 +111,20 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .nets button{display:flex;justify-content:space-between;text-align:left;border:1px solid var(--edge);background:transparent;border-radius:var(--r2);padding:10px 12px}
 .nets small{color:var(--mute)}
 .remote{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;background:#141118;border-radius:26px;padding:18px 20px;max-width:230px;margin:12px 0}
-.remote span{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#2c2734;color:var(--ink);text-align:center;line-height:1.1;padding:2px;transition:background .7s,color .7s,box-shadow .7s}
+.remote button{aspect-ratio:1;border:0;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#2c2734;color:var(--ink);text-align:center;line-height:1.1;padding:2px;transition:background .7s,color .7s,box-shadow .7s}
 .remote .num{background:#d9cfee;color:#211c27;font-weight:600;font-size:16px}
 .remote .pwr{background:#e0475b;color:#fff}
-.remote span.hit{background:var(--amber);color:#2a1d07;box-shadow:0 0 18px var(--amber);transition:none}
+.remote button.hit{background:var(--amber);color:#2a1d07;box-shadow:0 0 18px var(--amber);transition:none}
+.rgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start;margin:4px 0}
+.rgrid .remote{margin:0;position:sticky;top:70px}
+@media(max-width:640px){.rgrid{grid-template-columns:minmax(0,1fr)}.rgrid .remote{position:static;margin:0 auto}}
+.irows{display:flex;flex-direction:column}
+.irow{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:9px;transition:background .8s}
+.irow b{flex:0 0 104px;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow select{flex:1;min-width:0;padding:8px 10px;min-height:40px}
+.irow .btn{min-height:40px;padding:8px 10px}
+.irow.hit{background:#4a3a1c;transition:none}
+.irnew{background:var(--sheet2);border-radius:var(--r2);padding:12px;margin:8px 0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
@@ -640,28 +650,82 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   s3.append(d.toggle('The little screen', 'oled'), d.toggle('Screen upside down', 'oflip'), d.toggle('24-hour clock', 'h24'), d.toggle('Blue light blinks on a notification', 'led'),
     d.slide('Tempo when the song\'s own is unknown', 'bpm', 60, 200, v => v + ' bpm'));
   P.append(s3);
-  // the remote control: an IR receiver; each press lights up on a drawing of the ELEGOO remote
-  const sR = sec('Remote', "An IR receiver on GPIO 4, powered from 3V3 and GND. Press a button on the ELEGOO remote: it lights up here and shows on the board's little screen. What each button does comes later.");
+  // the remote control: every button on the list does what is picked here; a press lights it up (drawing and list)
+  const sR = sec('Remote', "An IR receiver on GPIO 4, powered from 3V3 and GND. Pick what each button does. Press a button on the remote to find it here: it lights up.");
   const ir = part('ir', '/irset', j => j);
+  const ACTS = [
+    ['', [[0, 'Nothing']]],
+    ['Looks', [[1, 'Next look'], [2, 'Previous look'], [3, 'Look: Auto'], [4, 'Look: Music'], [5, 'Look: Fire'], [6, 'Look: Clock'], [7, 'Look: Dim clock'],
+      [8, 'Look: Badge'], [9, 'Look: Stars'], [10, 'Look: Glow'], [11, 'Look: Dark']]],
+    ['Panel', [[12, 'Brighter (hold)'], [13, 'Dimmer (hold)'], [14, 'Standby on / off'], [15, 'Turn 90°']]],
+    ['Alarm', [[16, 'Stop the alarm or notification'], [17, 'Night light on / off'], [18, 'Test the alarm'], [19, 'Test a sunrise']]],
+    ['Notifications', [[20, 'The last one again'], [21, 'A test notification'], [22, 'Mute on / off']]],
+    ["The iPhone's music", [[23, 'Play / pause'], [24, 'Next song'], [25, 'Previous song'], [26, 'Louder (hold)'], [27, 'Softer (hold)']]],
+    ['Music scenes', [[28, 'Next scene'], [29, 'Previous scene'], [30, 'Random look'], [31, 'Back to the last look'], [32, 'Tap the beat'], [33, 'Next colours']]],
+    ['Fire', [[34, 'Light the fire'], [35, 'Put it out'], [36, '+10 minutes'], [37, 'Throw on a log'], [38, 'Poke it'], [39, 'Blow on it (hold)'], [40, 'Roast a marshmallow']]],
+    ['Other', [[41, 'Show the time']]],
+  ];
+  const actName = a => { for (const [, l] of ACTS) for (const [v, t] of l) if (v === a) return t; return 'Nothing'; };
+  const actSelect = (val, onch, label) => {
+    const sel = el('select', { class: 'field', 'aria-label': label });
+    for (const [g, l] of ACTS) {
+      const parent = g ? el('optgroup', { label: g }) : sel;
+      for (const [v, t] of l) parent.append(el('option', { value: v }, t));
+      if (g) sel.append(parent);
+    }
+    sel.value = val;
+    sel.onchange = () => onch(+sel.value);
+    return sel;
+  };
   const RB = [['POWER', 'Power'], ['VOL+', 'Vol +'], ['FUNC/STOP', 'Func / Stop'], ['PREV', 'Prev'], ['PLAY/PAUSE', 'Play'], ['NEXT', 'Next'],
-    ['DOWN', '\u25BC\uFE0E'], ['VOL-', 'Vol \u2212'], ['UP', '\u25B2\uFE0E'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
+    ['DOWN', '▼︎'], ['VOL-', 'Vol −'], ['UP', '▲︎'], ['0', '0'], ['EQ', 'EQ'], ['ST/REPT', 'St / Rept'],
     ...'123456789'.split('').map(n => [n, n])];
   const remote = el('div', { class: 'remote', 'aria-label': 'The remote' });
-  RB.forEach(([k, l]) => remote.append(el('span', { 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '' }, l)));
+  RB.forEach(([k, l]) => remote.append(el('button', { type: 'button', 'data-k': k, class: /^[0-9]$/.test(k) ? 'num' : k === 'POWER' ? 'pwr' : '', 'aria-label': 'Find ' + k + ' on the list', onclick: () => showRow(rowByName(k), true) }, l)));
+  const rows = el('div', { class: 'irows' });
   const lastP = el('p', { class: 'hint', 'aria-live': 'polite' });
-  sR.append(ir.toggle('IR receiver', 'on'), remote, lastP, el('p', { class: 'hint' }, 'The receiver on another pin'),
-    ir.chips('pin', ['0', '1', '2', '4', '7', '10', '20', '21'], { vals: [0, 1, 2, 4, 7, 10, 20, 21] }));
+  const addBox = el('div', { class: 'irnew', hidden: '' });
+  const addName = el('input', { class: 'field', maxlength: 11, placeholder: 'Its name', 'aria-label': 'Name for the new button' });
+  let addHit = null;
+  addBox.append(el('p', { style: 'margin:0 0 8px' }, 'This button is not on the list yet. Give it a name and add it:'),
+    el('div', { class: 'row', style: 'margin:0' }, addName, b('Add it', () => {
+      if (!addHit) return;
+      get('/irset?' + qs({ add: 1, p: addHit.pi, k: addHit.k, n: addName.value.trim() || addHit.name, a: 0 }), 'irmap').then(() => { addBox.hidden = true; addName.value = ''; toast('Added: now pick what it does'); });
+    }, 'btn go')));
+  sR.append(ir.toggle('IR receiver', 'on'), el('div', { class: 'rgrid' }, remote, el('div', {}, rows)), lastP, addBox,
+    el('div', { class: 'btns', style: 'margin:12px 0' }, b("Back to the ELEGOO remote's buttons", () => { if (confirm("Put the ELEGOO remote's 21 buttons and their first actions back? Buttons of other remotes come off the list.")) get('/irset?reset=1', 'irmap'); }, 'btn quiet')),
+    el('p', { class: 'hint' }, 'The receiver on another pin'), ir.chips('pin', ['0', '1', '2', '4', '7', '10', '20', '21'], { vals: [0, 1, 2, 4, 7, 10, 20, 21] }));
+  const rowByName = n => [...rows.children].find(r => r.dataset.n === n);
+  function showRow(r, focus) {
+    if (!r) return;
+    r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit'); setTimeout(() => r.classList.remove('hit'), 900);
+    r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (focus) r.querySelector('select').focus({ preventScroll: true });
+  }
+  on('irmap', j => {
+    rows.textContent = '';
+    j.map.forEach((m, i) => {
+      const elegoo = m.p === 0 && m.k < 256 && RB.some(([k]) => k === m.n);
+      const row = el('div', { class: 'irow', 'data-n': m.n, 'data-i': i },
+        el('b', {}, m.n),
+        actSelect(m.a, a => get('/irset?' + qs({ i, a }), 'irmap').then(() => toast(m.n + ': ' + actName(a))), 'What ' + m.n + ' does'));
+      if (!elegoo) row.append(el('button', { class: 'btn quiet', type: 'button', 'aria-label': 'Take ' + m.n + ' off the list', onclick: () => { if (confirm('Take ' + m.n + ' off the list?')) get('/irset?del=' + i, 'irmap'); } }, 'Remove'));
+      rows.append(row);
+    });
+  });
   const hx = v => v.toString(16).toUpperCase().padStart(2, '0');
   const ago = t => t < 600 ? (t / 10).toFixed(t < 100 ? 1 : 0) + ' s ago' : Math.round(t / 600) + ' min ago';
   let seen = -1;
   on('ir', j => {
     const l = j.last;
-    const known = l && !/^(NEC|SAMS|SONY|OTHER) |^#/.test(l.name);
     lastP.textContent = !j.on ? 'The receiver is off.' : !l ? 'No button seen yet. Point the remote at the receiver.' :
-      'Last: ' + l.name + (known ? ' (' + l.p + ' ' + hx(l.a) + ':' + hx(l.c) + ')' : '') + ', ' + ago(l.ago) + (l.rep ? ', held' : '') + '. ' + j.n + ' presses since the start.';
-    if (l && l.ago < 15 && (j.n !== seen || l.rep)) {
-      const b = remote.querySelector('[data-k="' + CSS.escape(l.name) + '"]');
-      if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 600); }
+      'Last: ' + l.name + (l.i >= 0 ? ', ' + actName(l.act).toLowerCase() : '') + ', ' + ago(l.ago) + (l.rep ? ', held' : '') + ' (' + l.p + ' ' + hx(l.a) + ':' + hx(l.c) + '). ' + j.n + ' presses since the start.';
+    const fresh = l && l.ago < 15 && (j.n !== seen || l.rep);
+    if (fresh) {
+      const k = remote.querySelector('[data-k="' + CSS.escape(l.name) + '"]');
+      if (k) { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 600); }
+      if (j.n !== seen && l.i >= 0) showRow(rows.children[l.i], false);
+      if (j.n !== seen && l.i < 0) { addHit = l; addBox.hidden = false; addName.placeholder = l.name; }
     }
     seen = j.n;
   });
@@ -682,7 +746,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 })();
 // ================================================================ tabs, polling, connecting
 let tab = localStorage.getItem('mx.tab') || 'music';
-const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ir', 'ir']] };
+const TABS = { music: [['/ms', 'm']], notify: [['/ns', 'n']], fire: [['/ns', 'n']], alarm: [['/as', 'a']], device: [['/ds', 'd'], ['/ir', 'ir'], ['/irmap', 'irmap']] };
 function showTab(t) {
   tab = TABS[t] ? t : 'music';
   localStorage.setItem('mx.tab', tab);
