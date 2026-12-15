@@ -390,6 +390,16 @@ public/                 the website
                         (on by default). Pronunciation line (English- or Dutch-style), English meaning, practice mode, 60 s
                         silence timer. The sentences are in the D array at the top of the script in index.html.
                         Installable web app (manifest.webmanifest, sw.js, icons): opens offline, portrait, full screen
+  other/farewell/       Farewell interpreter trainer (error.blue/other/farewell): the ORANGE COY farewell speech (ATF-C 15),
+                        to interpret live into Ukrainian. PRACTICE: the English sentence is read aloud, a beep, then a ring
+                        counts the time to interpret it (from the Ukrainian model's syllables x Generous/Normal/Ceremony);
+                        Done ends early. After: straight on / peek at the model / model + rate (Good/Shaky/Missed, "Weak
+                        ones" deck). Mic: Record me (MediaRecorder, kept in memory) or Check me (uk-UA speech-to-text,
+                        marks which key words of the model were heard). Applause/coins cues, Lt Col part with practice
+                        lines in another voice. SCRIPT (EN/UA, notes, cover mode), WORDS (glossary, Lt Col lines, quiz),
+                        STAGE (black teleprompter for the ceremony, tap right/left). Speaker he/she switches verb forms.
+                        Text in SECS / LTC_RAW / GLOSS at the top of the script; terms match other/speach. Installable,
+                        noindex, not in the ERROR-DOS menu.
   other/mend/           Mind, was Mend (error.blue/other/mend; error.blue/other/mind forwards here): for a broken heart and loneliness. Not in the ERROR-DOS menu or
                         games.json on purpose (noindex too), reachable by link only. Kintsugi heart that fills with gold
                         per kind act today, days since it ended, feelings, breathing, unsent letters, "remember why",

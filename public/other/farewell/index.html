@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#12150e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Farewell">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/other/farewell/manifest.webmanifest">
+<link rel="icon" href="/other/farewell/icon-192.png">
+<link rel="apple-touch-icon" href="/other/farewell/apple-touch-icon.png">
+<title>Farewell · interpreter trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet coach for a live interpreter — hear it, say it, next
+   IDEA: the ORANGE COY field case from the opening-speech trainer, now with a stopwatch ring
+   PICTURE: one big ring that counts your interpreting time, the Ukrainian model under it
+   COLOUR and TYPE: olive-black ground, paper ink, signal orange; Oswald labels, IBM Plex Sans text (Cyrillic)
+   LAYOUT: tabs at the bottom (thumb), run controls just above, the ring in the middle */
+:root{color-scheme:dark;--bg:#12150e;--panel:#1c2116;--panel2:#242b1c;--line:#2e3624;--ink:#f2eee2;--muted:#a3a690;--dim:#6f7462;--or:#ff7a1a;--or2:#ffb070;--ok:#b7d46f;--bad:#ff6150;--sk:1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+svg{flex:none}
+.lbl{font:500 13px/1 Oswald,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+#app{height:100dvh;max-width:760px;margin:0 auto;display:grid;grid-template-rows:auto 1fr auto;padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:4px;padding:8px 8px 4px 16px}
+.brand{font:600 17px/1 Oswald,sans-serif;letter-spacing:.03em;color:var(--or);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--muted);font-weight:500;margin-left:6px}
+.ib{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.ib:active{background:var(--panel)}
+.ib svg{width:22px;height:22px}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:6px 16px 28px;-webkit-overflow-scrolling:touch}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;padding:9px 0 8px;font:500 12px/1 Oswald,sans-serif;letter-spacing:.08em;color:var(--dim);display:grid;justify-items:center;gap:5px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--or)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.btn:active{filter:brightness(1.25)}
+.btn svg{width:20px;height:20px}
+.btn.pri{background:var(--or);border-color:var(--or);color:#1a1206;font-weight:600}
+.btn.big{width:100%;min-height:56px;font-size:18px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+h1{font:600 30px/1.08 Oswald,sans-serif;margin:8px 0 6px;letter-spacing:.01em}
+h2{font:600 20px/1.2 Oswald,sans-serif;margin:0}
+.sub{color:var(--muted);margin:0 0 16px}
+.hint{color:var(--dim);font-size:14px;margin:10px 0 0}
+
+/* segmented options */
+.opt{margin:14px 0 0}
+.opt>.lbl{display:block;margin:0 0 7px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:38px;padding:0 6px;font-size:14px;color:var(--muted);line-height:1.15}
+.seg button.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--or)}
+.seg button:disabled{opacity:.35}
+select.sel{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 0;font-size:14px;color:var(--muted)}
+.stats b{font-family:Oswald,sans-serif;font-weight:600;font-size:17px;margin-right:4px}
+.c-ok{color:var(--ok)}.c-mid{color:var(--or2)}.c-bad{color:var(--bad)}
+
+/* run */
+#run{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:0 16px}
+.rinfo{display:flex;align-items:center;gap:10px;padding:4px 0 0}
+.rinfo .lbl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rcount{font:500 16px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.prog{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--or);width:0;transition:width .3s}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;overflow-y:auto;padding:10px 2px;gap:12px;user-select:none;-webkit-user-select:none}
+#stage::before,#stage::after{content:"";flex:1 1 0;min-height:0}
+.who{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font:500 13px/1 Oswald,sans-serif;letter-spacing:.1em;color:var(--muted)}
+.who.lt{color:var(--or2);border-color:#5a3d22}
+.phase{font:600 clamp(30px,9vw,46px)/1 Oswald,sans-serif;letter-spacing:.04em;margin:0}
+.phase.or{color:var(--or)}
+.waves{display:flex;gap:7px;align-items:center;height:70px}
+.waves i{width:9px;border-radius:9px;background:var(--or);animation:wv 1s ease-in-out infinite}
+.waves i:nth-child(1){animation-delay:-.2s}.waves i:nth-child(2){animation-delay:-.5s}.waves i:nth-child(3){animation-delay:-.1s}.waves i:nth-child(4){animation-delay:-.7s}.waves i:nth-child(5){animation-delay:-.35s}
+@keyframes wv{0%,100%{height:14px;opacity:.55}50%{height:66px;opacity:1}}
+.paused .waves i{animation-play-state:paused}
+.ensay{font-size:clamp(19px,5vw,24px);line-height:1.4;color:var(--muted);margin:0;max-width:34em}
+.ring{position:relative;width:min(62vw,250px,34vh);aspect-ratio:1;border:0;background:none;padding:0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .rb{fill:none;stroke:var(--line);stroke-width:12}
+.ring .rf{fill:none;stroke:var(--or);stroke-width:12;stroke-linecap:round;stroke-dasharray:615.75;stroke-dashoffset:0;transition:stroke .3s}
+.ring.late .rf{stroke:var(--bad)}
+.ring .rc{position:absolute;inset:0;display:grid;place-content:center;gap:4px}
+.ring b{font:600 clamp(48px,14vw,72px)/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.ring small{color:var(--muted);font-size:14px}
+.help{font-size:clamp(20px,5.4vw,26px);line-height:1.35;margin:0;color:var(--or2);max-width:30em}
+.heard{font-size:15px;color:var(--muted);font-style:italic;margin:0;max-width:30em;min-height:1.4em}
+.recdot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--bad)}
+.recdot::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--bad);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.done{min-width:60%}
+.model{font-size:calc(var(--sz,1)*clamp(24px,6.6vw,34px));line-height:1.25;font-weight:500;margin:0;text-wrap:pretty;max-width:26em}
+.model .hit{color:var(--ok)}
+.model .miss{color:var(--bad);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.ensm{font-size:16px;color:var(--muted);margin:0;max-width:34em}
+.note{font-size:14px;line-height:1.45;color:var(--or2);margin:0;max-width:34em}
+.score{font:600 15px/1 Oswald,sans-serif;letter-spacing:.06em;color:var(--muted)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:440px}
+.rate button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.rate .r0{color:var(--bad)}.rate .r1{color:var(--or2)}.rate .r2{color:var(--ok)}
+.mini{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.drain{width:100%;max-width:440px;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.drain i{display:block;height:100%;width:100%;background:var(--or2);transform-origin:left}
+.cueic{width:96px;height:96px;color:var(--or)}
+.ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 0 10px}
+.ctrl button{height:52px;border:1px solid var(--line);background:var(--panel);border-radius:14px;display:grid;place-items:center;color:var(--ink)}
+.ctrl button svg{width:24px;height:24px}
+.ctrl button:active{background:var(--panel2)}
+.sum{width:100%;max-width:440px;text-align:left}
+.sum .row2{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.sum .row2 b{font-family:Oswald,sans-serif;font-weight:600}
+
+/* script */
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px;position:sticky;top:-6px;background:var(--bg);padding:8px 0;z-index:2}
+.tools .seg{flex:1}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 0 8px;font:600 15px/1 Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--or)}
+.sh span+span{color:var(--dim);text-transform:none;letter-spacing:.02em}
+.ln{padding:12px 0;border-bottom:1px solid var(--line)}
+.ln .en{margin:0;color:var(--muted);font-size:15px}
+.ln .ua{margin:4px 0 0;font-size:19px;line-height:1.4;font-weight:500;transition:filter .2s}
+.covered .ln .ua{filter:blur(9px);opacity:.6;cursor:pointer}
+.covered .ln.open .ua{filter:none;opacity:1}
+.ln .note{margin-top:6px}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.acts button{min-height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.acts button svg{width:16px;height:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);margin-left:auto}
+.dot.r0{background:var(--bad)}.dot.r1{background:var(--or2)}.dot.r2{background:var(--ok)}
+.cueln{padding:12px 14px;margin:10px 0;border-radius:12px;border:1px dashed #4a4030;color:var(--or2);font-style:italic}
+.cueln small{display:block;color:var(--dim);font-style:normal;margin-top:2px}
+
+/* words */
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.gl span:first-child{color:var(--muted);font-size:15px}
+.gl span:last-child{font-weight:500}
+.gl:active{background:var(--panel)}
+.flash{min-height:260px;display:grid;place-content:center;text-align:center;gap:14px;margin:12px 0;cursor:pointer}
+.flash .fe{font:600 28px/1.2 Oswald,sans-serif}
+.flash .fu{font-size:24px;font-weight:500;color:var(--or2)}
+
+/* stage (teleprompter for the ceremony) */
+#stg{position:fixed;inset:0;z-index:30;background:#000;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left))}
+#stg.dim{--ink:#8a8676;--muted:#5d5c52;--or:#9a5424;--or2:#8c6a4c}
+.sbar{display:flex;align-items:center;gap:2px;padding-top:6px}
+.sbar .grow{flex:1;text-align:center;font:500 16px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted)}
+#stTap{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 4px}
+#stTap .zl{position:absolute;inset:0 65% 0 0;z-index:1}
+#stTap .zr{position:absolute;inset:0 0 0 35%;z-index:1}
+.sen{font-size:calc(var(--sk)*18px);color:var(--muted);margin:0;line-height:1.4}
+.sua{font-size:calc(var(--sk)*var(--ls,1)*clamp(28px,8vw,46px));line-height:1.22;font-weight:500;margin:0;color:var(--ink);text-wrap:pretty}
+.slat{font-size:calc(var(--sk)*16px);color:var(--or2);font-style:italic;margin:0}
+.scue{font:600 calc(var(--sk)*34px)/1.1 Oswald,sans-serif;color:var(--or);margin:0;letter-spacing:.04em}
+.ssec{font:500 13px/1 Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--or)}
+.snext{font-size:calc(var(--sk)*14px);color:var(--dim);margin:0;padding:8px 2px 10px;border-top:1px solid #1c1c1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sprog{height:3px;background:#1c1c1c;border-radius:3px;overflow:hidden}
+.sprog i{display:block;height:100%;background:var(--or);width:0}
+#stLtc{position:relative;z-index:2;align-self:flex-start}
+
+/* sheets */
+.back{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:760px;max-height:88dvh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:6px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-6px;background:var(--bg);padding:10px 0 6px;z-index:2}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;accent-color:var(--or)}
+.jl{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 2px;font-size:15px}
+.jl small{display:block;color:var(--dim);font-size:13px}
+.jl.cur{color:var(--or)}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+#intro .in{max-width:520px;margin:0 auto}
+.badge{display:inline-block;font:500 13px/1 Oswald,sans-serif;letter-spacing:.12em;color:var(--or);border:1px solid #5a3d22;border-radius:99px;padding:6px 12px}
+.how{list-style:none;padding:0;margin:20px 0 24px;display:grid;gap:10px}
+.how li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.how b{font:600 20px/1.2 Oswald,sans-serif;color:var(--or)}
+.icon-lg{display:block;margin:6px 0 18px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+@media (min-height:760px){.ring{width:min(66vw,270px,34vh)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">FAREWELL<span>ATF-C 15 · ORANGE COY</span></div>
+    <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </header>
+  <main>
+    <section class="view" id="vPractice">
+      <div id="idle">
+        <h1>Hear it. Say it in Ukrainian.</h1>
+        <p class="sub">The voice reads one sentence in English, then the ring gives you time to interpret it. Tap <b>Done</b> when you finish, or let the time run out.</p>
+        <div class="opt"><span class="lbl">Practise</span>
+          <div class="seg" data-k="deck"><button data-v="speech">Speech</button><button data-v="ltc">Lt Col</button><button data-v="weak" id="weakBtn">Weak ones</button><button data-v="mix">Shuffled</button></div>
+        </div>
+        <div class="opt" id="fromWrap"><span class="lbl">Start at</span><select class="sel" id="from"></select></div>
+        <div class="opt" id="chunkWrap"><span class="lbl">How much at once</span>
+          <div class="seg" data-k="chunk"><button data-v="1">1 sentence</button><button data-v="2">2 sentences</button><button data-v="p">Whole part</button></div>
+        </div>
+        <div class="opt"><span class="lbl">Time to interpret</span>
+          <div class="seg" data-k="time"><button data-v="gen">Generous</button><button data-v="norm">Normal</button><button data-v="tight">Ceremony</button></div>
+        </div>
+        <div class="opt"><span class="lbl">After your turn</span>
+          <div class="seg" data-k="after"><button data-v="flow">Straight on</button><button data-v="peek">Peek at model</button><button data-v="rate">Model + rate</button></div>
+        </div>
+        <div class="opt"><span class="lbl">Microphone</span>
+          <div class="seg" data-k="mic"><button data-v="off">Off</button><button data-v="rec" id="micRec">Record me</button><button data-v="check" id="micChk">Check me</button></div>
+          <p class="hint" id="micHint"></p>
+        </div>
+        <div style="margin-top:18px"><button class="btn pri big" id="start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Start</button></div>
+        <div class="stats" id="stats"></div>
+      </div>
+      <div id="run" hidden>
+        <div>
+          <div class="rinfo"><span class="lbl" id="rsec"></span><span id="rcount"></span></div>
+          <div class="prog"><i id="rprog"></i></div>
+        </div>
+        <div id="stage"></div>
+        <div class="ctrl">
+          <button id="cStop" aria-label="Stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button id="cBack" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button id="cAgain" aria-label="Hear it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+          <button id="cPause" aria-label="Pause"></button>
+          <button id="cSkip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="vScript" hidden></section>
+    <section class="view" id="vWords" hidden></section>
+    <section class="view" id="vStageInfo" hidden>
+      <h1>Stage</h1>
+      <p class="sub">For the ceremony itself. Black screen, big Ukrainian, the English line above it so you can follow the Major. Tap the right side for next, the left side for back. The screen stays on.</p>
+      <button class="btn pri big" id="stOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Open stage view</button>
+      <div class="opt"><span class="lbl">Show</span>
+        <div class="seg" data-k="stEn"><button data-v="1">English + Ukrainian</button><button data-v="0">Ukrainian only</button></div>
+      </div>
+      <div class="opt"><span class="lbl">Latin letters under the Ukrainian</span>
+        <div class="seg" data-k="lat"><button data-v="off">Off</button><button data-v="en">English-style</button><button data-v="nl">Dutch-style</button></div>
+      </div>
+      <p class="hint">The Major may change words or skip a line on the day. The English line is there so you can see where he is; interpret what he says, not what is printed.</p>
+      <div class="card" style="margin-top:18px">
+        <h2>On the day</h2>
+        <ul class="how" style="margin:12px 0 0">
+          <li><b>1</b><span>Open stage view before he starts; turn the phone to Do Not Disturb.</span></li>
+          <li><b>2</b><span>Applause and the coins: stay quiet until it dies down.</span></li>
+          <li><b>3</b><span>The Lt Col speech is not in the script. Tap <i>Lt Col lines</i> on that card for the likely phrases.</span></li>
+          <li><b>4</b><span>The interpreters part is about you — interpret it straight, it is his thank-you.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <nav class="tabs">
+    <button data-t="vPractice" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>PRACTICE</button>
+    <button data-t="vScript"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>SCRIPT</button>
+    <button data-t="vWords"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M7 9h1M16 9h1"/></svg>WORDS</button>
+    <button data-t="vStageInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>STAGE</button>
+  </nav>
+</div>
+
+<div id="stg" hidden>
+  <div>
+    <div class="sbar">
+      <button class="ib" id="sx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="ib" id="sList" aria-label="Jump to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      <span class="grow" id="sCount"></span>
+      <button class="ib" id="sMinus" aria-label="Smaller text"><svg viewBox="0 0 24 24" fill="currentColor"><text x="4" y="18" font-size="13" font-family="Oswald,sans-serif">A−</text></svg></button>
+      <button class="ib" id="sPlus" aria-label="Bigger text"><svg viewBox="0 0 24 24" fill="currentColor"><text x="1" y="19" font-size="17" font-family="Oswald,sans-serif">A+</text></svg></button>
+      <button class="ib" id="sDim" aria-label="Dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="sprog"><i id="sProg"></i></div>
+  </div>
+  <div id="stTap"><div class="zl" id="zl"></div><div class="zr" id="zr"></div><div id="sBody" style="display:flex;flex-direction:column;gap:14px"></div></div>
+  <p class="snext" id="sNext"></p>
+</div>
+
+<div class="back" id="sheet" hidden><div class="sheet" id="sheetIn"></div></div>
+
+<div id="intro">
+  <div class="in">
+    <svg class="icon-lg" width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+      <rect width="76" height="76" rx="18" fill="#1c2116"/>
+      <path d="M12 18h30a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5H24l-8 7v-7h-4a5 5 0 0 1-5-5V23a5 5 0 0 1 5-5z" fill="#ff7a1a"/>
+      <path d="M38 34h26a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-3v7l-8-7H38a5 5 0 0 1-5-5V39a5 5 0 0 1 5-5z" fill="#f2eee2"/>
+      <text x="27" y="34" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="13" fill="#1a1206">EN</text>
+      <text x="51" y="50" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="13" fill="#12150e">UA</text>
+    </svg>
+    <span class="badge" id="introKick">ORANGE COY · FAREWELL</span>
+    <h1 style="margin-top:14px">Interpreter trainer</h1>
+    <p class="sub" lang="uk" style="margin:0">Прощальна церемонія · ATF-C 15</p>
+    <ul class="how">
+      <li><b>1</b><span><b style="font:inherit;color:var(--ink)">Listen.</b> The Major's sentence is read aloud in English.</span></li>
+      <li><b>2</b><span><b style="font:inherit;color:var(--ink)">Interpret.</b> A beep, then the ring counts your time. Say it in Ukrainian.</span></li>
+      <li><b>3</b><span><b style="font:inherit;color:var(--ink)">Check.</b> See the model rendering, or keep going like on the day.</span></li>
+    </ul>
+    <button class="btn pri big" id="go">Start</button>
+    <button class="btn big" id="inst" style="margin-top:10px" hidden>Install as app</button>
+    <p class="hint" id="iosHint" hidden>To install on iPhone: Share → Add to Home Screen.</p>
+    <p class="hint">Turn the ringer on and the volume up: the voice is the speaker. Headphones work best with the microphone on.</p>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   THE SPEECH — Farewell Ceremony ATF-C 15, ORANGE COY (2 pages)
+   L(english, ukrainian model, note, how the voice should say the English)
+   C(kind, label, note)  kind: clap | coins | ltc
+   {he form|she form} switches with the speaker setting.
+   Words match the opening speech (other/speach): Ленін, відданість справі …
+   ========================================================================= */
+const L=(en,ua,note,sp)=>({en,ua,note:note||"",sp:sp||""});
+const C=(cue,en,note)=>({cue,en,ua:"",note:note||""});
+const SECS=[
+{t:"Opening",u:"Вступ",it:[
+ L("Dobre vezi, cadets.","Добрий вечір, курсанти!","He says this in (rough) Ukrainian and means «Добрий вечір». Let it land: repeat it cleanly, or stay quiet and start at the next line. In daytime it is «Добрий день»."),
+ L("Welcome, everyone.","Вітаю всіх."),
+ L("Three weeks ago, I welcomed you here in Lehnin.","Три тижні тому я {вітав|вітала} вас тут, у Леніні.","Lehnin = «Ленін», as in the opening speech."),
+ L("It has been an intense few weeks.","Це були напружені тижні.","intense → напружені (or насичені)"),
+ L("We have learned a lot, and we have seen you grow.","Ми багато чого навчилися — і бачили, як ви зростали."),
+ L("Today we say goodbye.","Сьогодні ми прощаємося."),
+ L("First, I want to thank you for your hard work and your willingness to learn.","Насамперед хочу подякувати вам за наполегливу працю та бажання вчитися.")
+]},
+{t:"Expectations",u:"Очікування",it:[
+ L("On the first day, I told you what we expected from you.","Першого дня я {сказав|сказала} вам, чого ми від вас очікуємо."),
+ L("I spoke about commitment, discipline, safety, teamwork and responsibility.","Я {говорив|говорила} про відданість справі, дисципліну, безпеку, командну роботу та відповідальність.","The same five words as in the opening speech — the cadets will recognise them."),
+ L("I saw many good examples of these over the past three weeks.","За ці три тижні я {бачив|бачила} багато гарних прикладів цього."),
+ L("You helped each other and listened to feedback.","Ви допомагали одне одному й дослухалися до зауважень.","feedback → зауваження (or «зворотний зв'язок»)"),
+ L("When something needed to improve, we talked about it.","Коли щось треба було покращити, ми про це говорили."),
+ L("I appreciate that you often took that feedback and used it to do better.","Я ціную, що ви часто брали ці зауваження до уваги й використовували їх, щоб ставати кращими.")
+]},
+{t:"Training",u:"Підготовка",it:[
+ L("In the past few weeks you had lessons in weapons and medical training.","За ці кілька тижнів у вас були заняття з вогневої та медичної підготовки.","weapons training → вогнева підготовка"),
+ L("We also covered UAS Awareness, Ammunition Awareness and basic combat skills.","Також ми пройшли загрози з боку БПЛА, поводження з боєприпасами та базові бойові навички.","UAS Awareness → загрози з боку БПЛА (as in the opening). Ammunition Awareness → поводження з боєприпасами.","We also covered U.A.S. Awareness, Ammunition Awareness and basic combat skills."),
+ L("We worked on the basics and explained the principles and why they matter.","Ми працювали над основами й пояснювали принципи — і чому вони важливі."),
+ L("Our trainings philosophy is that we want you to understand how to do something and why you do it that way.","Наша філософія навчання: ми хочемо, щоб ви розуміли, як щось робити і чому саме так.","","Our training philosophy is that we want you to understand how to do something, and why you do it that way."),
+ L("We want you to think for yourselves, take the initiative when plans change and take responsibility for your team.","Ми хочемо, щоб ви мислили самостійно, проявляли ініціативу, коли плани змінюються, і брали на себе відповідальність за свою команду."),
+ L("You practised drills, and we gave you difficult exercises so you could practise under pressure.","Ви відпрацьовували дії, а ми давали вам складні вправи, щоб ви вчилися діяти під тиском.","drills → відпрацювання дій · under pressure → під тиском"),
+ L("When things get confusing, remember the basics and why they matter.","Коли ситуація стає заплутаною, згадуйте основи — і чому вони важливі.")
+]},
+{t:"Leadership",u:"Лідерство",it:[
+ L("As future officers, you will make your own decisions.","Як майбутні офіцери ви самі ухвалюватимете рішення."),
+ L("Keep the bigger picture in mind.","Тримайте в голові загальну картину."),
+ L("Understand the situation your people are working in and what your decisions mean for them.","Розумійте, в яких умовах працюють ваші люди і що ваші рішення означають для них."),
+ L("Take the time to explain why you made a decision.","Знаходьте час, щоб пояснити, чому ви ухвалили рішення."),
+ L("Listen when someone tells you they are worried about something.","Вислуховуйте, коли хтось каже вам, що його щось турбує."),
+ L("And when you get it wrong, say so.","А коли помиляєтеся — визнавайте це."),
+ L("That is how you build trust.","Саме так ви будуєте довіру."),
+ L("Because every team is built on trust.","Бо кожна команда тримається на довірі.","The core line of the speech — slow down and land it.")
+]},
+{t:"Interpreters",u:"Перекладачі",it:[
+ L("During every trainingday, our interpreters helped us understand each other.","Кожного навчального дня наші перекладачі допомагали нам розуміти одне одного.","This part is about you. Interpret it like any other line: «наші перекладачі», in his first person.","During every training day, our interpreters helped us understand each other."),
+ L("We could not have run this course without you.","Без вас ми не змогли б провести цей курс."),
+ L("It was sometimes hard to find the right words for military terms or to explain what we meant.","Іноді було важко знайти правильні слова для військових термінів або пояснити, що ми мали на увазі."),
+ L("You did it with patience and humour.","Ви робили це з терпінням і гумором."),
+ L("Thank you.","Дякую вам."),
+ L("Please give our interpreters a round of applause.","Будь ласка, привітаймо наших перекладачів оплесками."),
+ C("clap","Applause","Wait until it dies down.")
+]},
+{t:"Instructors",u:"Інструктори",it:[
+ L("I also want to thank my instructors.","Також хочу подякувати своїм інструкторам."),
+ L("Much of your work happened before the first lesson of the day and after the last one.","Велика частина вашої роботи відбувалася до першого заняття дня й після останнього."),
+ L("I saw how much time you spent getting ready.","Я {бачив|бачила}, скільки часу ви витрачали на підготовку."),
+ L("I also saw how you changed a lesson when the group needed something different.","Також я {бачив|бачила}, як ви змінювали заняття, коли групі було потрібно щось інше."),
+ L("Thank you for your hard work.","Дякую вам за наполегливу працю."),
+ L("You can be proud of what you did here.","Ви можете пишатися тим, що зробили тут.")
+]},
+{t:"Awards",u:"Нагородження",it:[
+ L("It is now time for the Best Man Awards.","А тепер — час нагородити найкращих курсантів.","Best Man = best cadet here. Not «шафер» (the wedding best man)."),
+ L("Each winner will receive an EUMAM HUB-N coin.","Кожен переможець отримає пам'ятну монету EUMAM HUB-N.","coin → пам'ятна монета. Say «EUMAM HUB-N» the way he does.","Each winner will receive a EUMAM hub N coin."),
+ L("These awards recognise cadets who stood out for their hard work, their attitude and the way they helped others.","Цими нагородами відзначають курсантів, які вирізнялися наполегливою працею, своїм ставленням і тим, як допомагали іншим."),
+ L("Could all the cadets nominated for an award please come forward?","Прошу всіх курсантів, номінованих на нагороду, вийти вперед."),
+ C("coins","Coins handed out","Nothing to interpret. If names are read out, leave them."),
+ L("Please give them a warm round of applause.","Будь ласка, тепло привітаймо їх оплесками."),
+ C("clap","Applause","Wait until it dies down."),
+ L("Congratulations.","Вітаю!"),
+ L("You can now return to your platoons.","Тепер можете повернутися до своїх взводів."),
+ L("I would now like to give the floor to the LT-Colonel.","А тепер я {хотів би|хотіла б} надати слово підполковнику.","LT-Colonel → підполковник. If he adds a name: «підполковнику …».","I would now like to give the floor to the Lieutenant Colonel."),
+ C("ltc","Lt Col speech — not in the script","Unscripted. Practise it with the Lt Col lines."),
+ L("Thank you!","Дякую!","To the Lt Col. «Дякую, пане підполковнику!» works too.")
+]},
+{t:"Farewell",u:"Прощання",it:[
+ L("Cadets, you will soon return to Ukraine to continue your training as officers.","Курсанти, незабаром ви повернетеся в Україну, щоб продовжити свою підготовку як майбутні офіцери.","«в Україну» — never «на Україну»."),
+ L("You will see your families and friends again.","Ви знову побачите своїх рідних і друзів."),
+ L("You are going home to your homecountry where war is still part of daily life.","Ви повертаєтеся додому, у свою країну, де війна досі є частиною повсякденного життя.","Calm and a bit slower from here.","You are going home to your home country, where war is still part of daily life."),
+ L("There will be uncertainty and difficult moments ahead.","Попереду будуть невизначеність і важкі моменти."),
+ L("Keep supporting each other, as you have done here.","Підтримуйте одне одного й надалі, як ви робили це тут."),
+ L("You have come a long way in three weeks.","За три тижні ви пройшли довгий шлях."),
+ L("You have trained hard, and you have trained well.","Ви тренувалися наполегливо — і тренувалися добре.","Keep the repetition: it is the rhythm of the line."),
+ L("It has been an honour to spend these three weeks with you.","Для мене було честю провести з вами ці три тижні."),
+ L("I wish you a safe journey home and all the best with the rest of your training and preparation to become officers.","Бажаю вам безпечної дороги додому та всього найкращого в подальшому навчанні й підготовці до офіцерської служби."),
+ L("Take good care of each other.","Бережіть одне одного."),
+ L("Platoon commanders, you may now hand out the certificates.","Командири взводів, можете вручати сертифікати.","Ends like the opening speech: «Командири взводів, можете …»")
+]}
+];
+
+/* The Lt Col speaks off-script: lines a farewell speech like this often has */
+const LTC_RAW=[
+ ["On behalf of the Netherlands armed forces, I want to congratulate you.","Від імені Збройних сил Нідерландів я хочу привітати вас."],
+ ["I am proud of what you have achieved here.","Я пишаюся тим, чого ви тут досягли."],
+ ["You are the future leaders of the Armed Forces of Ukraine.","Ви — майбутні лідери Збройних Сил України."],
+ ["We stand with Ukraine, today and in the future.","Ми поруч з Україною — сьогодні й надалі."],
+ ["This training is part of the EU military assistance mission, EUMAM.","Ця підготовка — частина Місії ЄС з військової допомоги Україні, EUMAM."],
+ ["Your instructors told me a lot about your motivation.","Ваші інструктори багато розповідали мені про вашу мотивацію."],
+ ["An officer leads by example.","Офіцер веде за собою власним прикладом."],
+ ["Look after your soldiers, and they will look after you.","Дбайте про своїх солдатів — і вони дбатимуть про вас."],
+ ["Never stop learning.","Ніколи не припиняйте вчитися."],
+ ["Our thoughts are with you and your families.","Наші думки — з вами та вашими родинами."],
+ ["I wish you strength, courage and wisdom.","Бажаю вам сили, мужності й мудрості."],
+ ["We hope to see you again, in better times.","Сподіваємося побачитися з вами знову — у кращі часи."],
+ ["Your country can be proud of you.","Ваша країна може вами пишатися."],
+ ["It was an honour for us to train you.","Для нас було честю навчати вас."],
+ ["The Netherlands will continue to support Ukraine.","Нідерланди й надалі підтримуватимуть Україну."],
+ ["You showed great discipline and team spirit.","Ви показали чудову дисципліну й командний дух."],
+ ["I would like to thank Major Bart and his team.","Я {хотів би|хотіла б} подякувати майору Барту та його команді."],
+ ["Remember what you learned here, and pass it on to your soldiers.","Пам'ятайте, чого ви тут навчилися, і передавайте це своїм солдатам."],
+ ["The coming months will not be easy.","Найближчі місяці будуть непростими."],
+ ["Stay safe.","Бережіть себе."],
+ ["Training never stops, not even in war.","Навчання не припиняється ніколи — навіть під час війни."],
+ ["Good luck, and God bless you.","Щасти вам, і хай береже вас Бог."],
+ ["Slava Ukraini!","Слава Україні!","The cadets answer «Героям слава!» — no need to interpret that."],
+ ["Thank you for your attention.","Дякую за увагу."]
+];
+
+const GLOSS=[
+ ["cadet · cadets","курсант · курсанти"],["platoon","взвод"],["platoon commanders","командири взводів"],["company (Coy)","рота"],
+ ["Lieutenant Colonel","підполковник"],["Major","майор"],["instructors","інструктори"],["interpreters","перекладачі"],["future officers","майбутні офіцери"],
+ ["weapons training","вогнева підготовка"],["medical training","медична підготовка"],["UAS (drones)","БПЛА (дрони)"],["UAS Awareness","загрози з боку БПЛА"],
+ ["Ammunition Awareness","поводження з боєприпасами"],["basic combat skills","базові бойові навички"],["drills","відпрацювання дій"],["exercises","вправи"],
+ ["under pressure","під тиском"],["feedback","зауваження · зворотний зв'язок"],["commitment","відданість справі"],["discipline","дисципліна"],["safety","безпека"],
+ ["teamwork","командна робота"],["responsibility","відповідальність"],["take the initiative","проявляти ініціативу"],["the bigger picture","загальна картина"],
+ ["trust","довіра"],["hard work","наполеглива праця"],["willingness to learn","бажання вчитися"],["attitude","ставлення"],
+ ["Best Man Awards","нагородження найкращих курсантів"],["coin (challenge coin)","пам'ятна монета"],["nominated","номіновані"],["come forward","вийти вперед"],
+ ["a round of applause","оплески"],["give the floor to","надати слово (кому)"],["certificates","сертифікати"],["hand out","вручати"],
+ ["a safe journey home","безпечної дороги додому"],["uncertainty","невизначеність"],["daily life","повсякденне життя"],
+ ["It has been an honour","Для мене було честю"],["Take good care of each other","Бережіть одне одного"]
+];
+
+const ITEMS=[];SECS.forEach((s,si)=>s.it.forEach(x=>{x.si=si;x.id="f"+ITEMS.length;x.idx=ITEMS.length;ITEMS.push(x)}));
+const LTC=LTC_RAW.map((a,i)=>({en:a[0],ua:a[1],note:a[2]||"",sp:"",lt:true,si:-1,id:"l"+i}));
+const LINES=ITEMS.filter(x=>!x.cue);
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id);
+const KEY="farewell-tolk-v1";
+const S={deck:"speech",from:0,chunk:"1",time:"norm",after:"peek",mic:"off",help:"off",showEn:"0",model:"0",beep:"1",clap:"1",ltcN:"3",sp:"m",lt:"m",rate:"0.95",voice:"",stEn:"1",lat:"off",sk:1,dim:false,pos:0,cover:"0"};
+let R={};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o){Object.assign(S,o.S||{});R=o.R||{}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,R}))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uaOf=it=>it.ua.replace(/\{([^|}]*)\|([^}]*)\}/g,(m,a,b)=>((it.lt?S.lt:S.sp)==="f"?b:a));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const syl=s=>(s.toLowerCase().match(/[аеєиіїоуюя]/g)||[]).length;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
+const IC={
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+ clap:'<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 46l14-14a6 6 0 0 1 8 8L44 52"/><path d="M40 40l16-16a6 6 0 0 1 8 8L48 48"/><path d="M48 48l12-12a6 6 0 0 1 8 8L54 58"/><path d="M28 52l10-10M22 62c-4 14 10 26 24 20l18-14"/><path d="M70 16l4-8M80 24l8-4M62 12V4"/></svg>',
+ coin:'<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5"><circle cx="48" cy="48" r="32"/><circle cx="48" cy="48" r="22" stroke-dasharray="4 5"/><path d="M48 34l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" stroke-linejoin="round"/></svg>',
+ mic:'<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><rect x="38" y="14" width="20" height="40" rx="10"/><path d="M26 44a22 22 0 0 0 44 0M48 66v14M36 80h24"/></svg>'
+};
+
+/* ---------- voices ---------- */
+let VO=[];
+function loadVoices(){try{VO=speechSynthesis.getVoices()||[]}catch(e){VO=[]}if(!$("sheet").hidden&&$("vsel"))fillVoices()}
+if("speechSynthesis" in window){loadVoices();try{speechSynthesis.addEventListener("voiceschanged",loadVoices)}catch(e){speechSynthesis.onvoiceschanged=loadVoices}}
+const PREF=[/daniel/i,/uk english male/i,/arthur/i,/oliver/i,/ryan/i,/george/i,/thomas/i,/aaron/i,/fred/i,/male/i];
+function enRank(){const list=VO.filter(v=>/^en/i.test(v.lang));const sc=v=>{let s=0;PREF.forEach((r,i)=>{if(r.test(v.name))s+=60-i*3});if(/en[-_]GB/i.test(v.lang))s+=12;if(v.localService)s+=2;return s};return list.sort((a,b)=>sc(b)-sc(a))}
+function majorVoice(){if(S.voice){const v=VO.find(x=>x.name===S.voice);if(v)return v}return enRank()[0]||null}
+function ltVoice(){const m=majorVoice();return enRank().find(v=>v!==m)||m}
+function ukVoice(){return VO.find(v=>/^uk/i.test(v.lang))||null}
+let curSay=null,sayTok=0;
+function say(text,kind){return new Promise(res=>{
+ if(!("speechSynthesis" in window)||!text){res();return}
+ if(kind==="uk"&&!ukVoice()&&VO.length){res();return}
+ const my=++sayTok;let done=false,fb=0;
+ const fin=()=>{if(done)return;done=true;clearTimeout(fb);if(curSay===fin)curSay=null;res()};
+ const u=new SpeechSynthesisUtterance(text);let v;
+ if(kind==="uk"){v=ukVoice();u.lang="uk-UA";u.rate=Math.min(1,+S.rate)}
+ else{v=kind==="lt"?ltVoice():majorVoice();u.lang=v?v.lang:"en-GB";u.rate=+S.rate;if(kind==="lt"&&v===majorVoice())u.pitch=.8}
+ if(v)u.voice=v;
+ u.onend=fin;u.onerror=fin;
+ fb=setTimeout(fin,text.length*(kind==="uk"?100:85)/u.rate+3000);
+ curSay=fin;
+ try{speechSynthesis.cancel()}catch(e){}
+ setTimeout(()=>{if(my!==sayTok){fin();return}try{speechSynthesis.speak(u)}catch(e){fin()}},80);
+})}
+function hush(){sayTok++;try{speechSynthesis.cancel()}catch(e){}if(curSay){const f=curSay;curSay=null;f()}}
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+function beep(){if(S.beep!=="1")return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(880,t+.09);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.01);g.gain.setValueAtTime(.22,t+.17);g.gain.linearRampToValueAtTime(0,t+.22);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.25)}
+let clapSrc=null;
+function applause(sec){
+ if(S.clap!=="1")return;const a=ac();if(!a)return;
+ const sr=a.sampleRate,n=Math.floor(sr*sec),b=a.createBuffer(1,n,sr),d=b.getChannelData(0),L=Math.floor(sr*.025),dk=sr*.005;
+ for(let c=0;c<36;c++){let t=Math.random()*.5;const per=.17+Math.random()*.12,g=.35+Math.random()*.65;
+  while(t<sec){const env=Math.min(1,t/.5)*Math.min(1,(sec-t)/1.4),s=Math.floor(t*sr);
+   for(let k=0;k<L&&s+k<n;k++)d[s+k]+=(Math.random()*2-1)*Math.exp(-k/dk)*g*env*.09;
+   t+=per*(.85+Math.random()*.3)}}
+ const src=a.createBufferSource(),hp=a.createBiquadFilter(),gn=a.createGain();src.buffer=b;hp.type="highpass";hp.frequency.value=650;gn.gain.value=.9;
+ src.connect(hp).connect(gn).connect(a.destination);src.start();clapSrc=src;
+}
+function stopClap(){if(clapSrc){try{clapSrc.stop()}catch(e){}clapSrc=null}}
+
+/* ---------- wake lock ---------- */
+let WL=null,wantWake=false;
+async function wake(on){wantWake=on;try{if(on&&navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>{WL=null})}if(!on&&WL){await WL.release();WL=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(wantWake)wake(true)}else if(RUN&&!RUN.paused)pauseRun()});
+
+/* ---------- microphone: record me / check me ---------- */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+const TAKES={};
+let MR=null,MS=null,SRI=null;
+async function startMic(u){
+ if(!RUN)return;const R0=RUN,key=u.items.map(x=>x.id).join("+");R0.key=key;R0.heard="";
+ if(S.mic==="rec"&&canRec){
+  try{
+   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+   if(RUN!==R0||R0.phase!=="go"){st.getTracks().forEach(t=>t.stop());return}
+   MS=st;const ch=[],mr=new MediaRecorder(st);MR=mr;
+   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(ch.length){if(TAKES[key])URL.revokeObjectURL(TAKES[key]);TAKES[key]=URL.createObjectURL(new Blob(ch,{type:mr.mimeType||"audio/mp4"}));const b=$("myTake");if(b&&RUN&&RUN.key===key)b.hidden=false}};
+   mr.start();const d=$("recd");if(d)d.hidden=false;
+  }catch(e){toast("No microphone access, so recording is off");S.mic="off";save();marks()}
+ }else if(S.mic==="check"&&SRC){
+  let fin="";const r=new SRC();r.lang="uk-UA";r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{let im="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+" ";else im+=x[0].transcript}
+   if(RUN===R0&&R0.key===key){R0.heard=(fin+im).trim();const h=$("heard");if(h)h.textContent=R0.heard?"“"+R0.heard+"”":"";if(R0.phase==="review")drawCheck()}};
+  r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){toast("Check me needs microphone and speech access");SRI=null}};
+  r.onend=()=>{if(SRI===r&&RUN===R0&&R0.phase==="go"){try{r.start()}catch(e){}}};
+  SRI=r;try{r.start();const d=$("recd");if(d){d.hidden=false;d.textContent="listening"}}catch(e){}
+ }
+}
+function stopMic(){if(MR){try{if(MR.state!=="inactive")MR.stop()}catch(e){}MR=null}else if(MS){MS.getTracks().forEach(t=>t.stop())}MS=null;if(SRI){const r=SRI;SRI=null;try{r.stop()}catch(e){}}const d=$("recd");if(d)d.hidden=true}
+
+/* how much of the model did you say? (word stems, so endings may differ) */
+const STOP=new Set("і й та та що як це ці цей ця ми ви вас вам нам нас для про до на у в з із зі за по а але бо щоб які який яка тут їх вони він його мене ваш ваша ваше ваші вашої ваших вашу свою своїх своїм свої своєю й же ще вже то не".split(" "));
+const norm=s=>s.toLowerCase().replace(/[’ʼ`]/g,"'");
+const stem=w=>w.length<=4?w:w.slice(0,Math.max(4,Math.min(6,w.length-2)));
+function coverage(model,heard){
+ const hw=(norm(heard).match(/[\p{L}']+/gu)||[]);
+ const parts=model.split(/([\p{L}'’ʼ]+)/u);let tot=0,hit=0;
+ const html=parts.map((p,i)=>{if(i%2===0)return esc(p);const w=norm(p);if(w.length<3||STOP.has(w))return esc(p);tot++;const st=stem(w);const ok=hw.some(h=>h.startsWith(st)||(h.length>=4&&st.startsWith(stem(h))));if(ok)hit++;return '<span class="'+(ok?"hit":"miss")+'">'+esc(p)+"</span>"}).join("");
+ return{html,pct:tot?Math.round(hit*100/tot):0};
+}
+
+/* ---------- practice run ---------- */
+let RUN=null;
+const MULT={gen:1.6,norm:1.25,tight:1};
+const durOf=u=>Math.max(3,Math.round(u.items.reduce((a,it)=>a+syl(uaOf(it))/3.2+1.3,0)*MULT[S.time]));
+const peekMs=u=>Math.min(9000,2600+u.items.reduce((a,it)=>a+syl(uaOf(it)),0)*90);
+function buildQueue(deck,from){
+ const q=[];
+ if(deck==="speech"){
+  let cur=[];const flush=()=>{if(cur.length){q.push({items:cur});cur=[]}};
+  ITEMS.forEach(it=>{if(it.idx<from)return;
+   if(it.cue){flush();q.push({cue:it});if(it.cue==="ltc"&&+S.ltcN>0)shuffle(LTC).slice(0,+S.ltcN).forEach(l=>q.push({items:[l]}));return}
+   if(cur.length&&(cur[0].si!==it.si||(S.chunk!=="p"&&cur.length>=+S.chunk)))flush();cur.push(it)});
+  flush();
+ }else if(deck==="ltc")shuffle(LTC).forEach(l=>q.push({items:[l]}));
+ else if(deck==="weak")LINES.concat(LTC).filter(it=>R[it.id]&&R[it.id].l<2).forEach(it=>q.push({items:[it]}));
+ else shuffle(LINES).forEach(it=>q.push({items:[it]}));
+ return q;
+}
+function startRun(deck,from){
+ ac();const q=buildQueue(deck,from||0);
+ if(!q.length){toast(deck==="weak"?"No weak ones yet — rate some lines first":"Nothing to practise");return}
+ RUN={deck,q,i:0,tok:0,phase:"",paused:false,t0:Date.now(),st:{n:0,ontime:0,used:0,allowed:0,r:[0,0,0]}};
+ tab("vPractice");$("idle").hidden=true;$("run").hidden=false;$("vPractice").style.overflow="hidden";$("vPractice").scrollTop=0;
+ wake(true);play();
+}
+function stopRun(){if(!RUN)return;RUN.tok++;RUN=null;hush();stopMic();stopClap();wake(false);$("run").hidden=true;$("idle").hidden=false;$("vPractice").style.overflow="";drawStats()}
+function pauseRun(){if(!RUN)return;RUN.paused=true;RUN.tok++;hush();stopMic();stopClap();drawPause();$("stage").classList.add("paused");
+ const lab=$("stage").querySelector(".phase");if(lab){lab.textContent="PAUSED";lab.classList.remove("or")}}
+function drawPause(){$("cPause").innerHTML=RUN&&RUN.paused?IC.play:IC.pause;$("cPause").setAttribute("aria-label",RUN&&RUN.paused?"Resume":"Pause")}
+function info(){
+ const u=RUN.q[RUN.i],it=u.cue||u.items[0];
+ $("rsec").textContent=it.lt?"Lt Col (unscripted)":(SECS[it.si].t+" · "+SECS[it.si].u);
+ $("rcount").textContent=(RUN.i+1)+" / "+RUN.q.length;
+ $("rprog").style.width=(RUN.i/RUN.q.length*100)+"%";
+}
+async function play(){
+ const R0=RUN;if(!R0)return;const tok=++R0.tok;hush();stopMic();stopClap();
+ R0.paused=false;drawPause();$("stage").classList.remove("paused");
+ const u=R0.q[R0.i];if(!u){finish();return}
+ const alive=()=>RUN===R0&&R0.tok===tok&&!R0.paused;
+ info();
+ if(u.cue){
+  drawCue(u.cue);
+  if(u.cue.cue==="clap")applause(5.5);
+  const nextIsLt=R0.q[R0.i+1]&&R0.q[R0.i+1].items&&R0.q[R0.i+1].items[0].lt;
+  await waitNext(u.cue.cue==="ltc"&&nextIsLt?3200:5500,alive);if(!alive())return;stopClap();R0.i++;return play();
+ }
+ R0.phase="listen";drawListen(u);
+ for(let k=0;k<u.items.length;k++){const it=u.items[k];await say(it.sp||it.en,it.lt?"lt":"en");if(!alive())return;if(k<u.items.length-1){await sleep(450);if(!alive())return}}
+ await sleep(120);if(!alive())return;
+ R0.phase="go";const allowed=durOf(u);drawGo(u,allowed);beep();startMic(u);
+ const used=await countdown(allowed,alive);if(!alive()||used<0)return;
+ stopMic();
+ R0.st.n++;R0.st.used+=used;R0.st.allowed+=allowed;if(used<allowed-.05)R0.st.ontime++;
+ if(S.after==="flow"){await sleep(500);if(!alive())return;R0.i++;return play()}
+ R0.phase="review";drawReview(u,used,allowed);
+ if(S.model==="1")for(const it of u.items){await say(uaOf(it),"uk");if(!alive())return}
+ await waitNext(S.after==="rate"?0:peekMs(u),alive);if(!alive())return;
+ R0.i++;play();
+}
+function countdown(sec,alive){return new Promise(res=>{
+ const t0=performance.now();let done=false;
+ const end=v=>{if(done)return;done=true;clearInterval(iv);if(RUN)RUN.done=null;res(v)};
+ RUN.done=()=>end((performance.now()-t0)/1000);
+ const iv=setInterval(()=>{if(!alive()){end(-1);return}const el=(performance.now()-t0)/1000;ring(el,sec);if(el>=sec)end(sec)},100);
+ ring(0,sec);
+})}
+function ring(el,sec){const f=$("rf"),s=$("rs");if(!f)return;f.style.strokeDashoffset=(615.75*Math.min(1,el/sec)).toFixed(1);s.textContent=Math.max(0,Math.ceil(sec-el));$("ringb").classList.toggle("late",sec-el<=3)}
+/* ms=0: wait for a tap. Otherwise a draining bar; tapping the card holds it */
+function waitNext(ms,alive){return new Promise(res=>{
+ let done=false,held=!ms;const t0=performance.now();
+ const end=()=>{if(done)return;done=true;clearInterval(iv);if(RUN){RUN.next=null;RUN.hold=null}res()};
+ RUN.next=end;RUN.hold=()=>{if(held)return;held=true;const d=$("drain");if(d)d.hidden=true;const n=$("nextBtn");if(n)n.hidden=false};
+ const iv=setInterval(()=>{if(!alive()){end();return}if(held)return;const p=(performance.now()-t0)/ms;const d=$("drain");if(d)d.firstChild.style.transform="scaleX("+Math.max(0,1-p)+")";if(p>=1)end()},80);
+})}
+function who(u){const lt=u.items?u.items[0].lt:false;return '<span class="who'+(lt?" lt":"")+'">'+(lt?"LT COL":"MAJOR")+"</span>"}
+function drawListen(u){
+ const en=u.items.map(it=>esc(it.en)).join(" ");
+ $("stage").innerHTML=who(u)+'<p class="phase">LISTEN</p><div class="waves"><i></i><i></i><i></i><i></i><i></i></div>'+(S.showEn==="1"?'<p class="ensay">'+en+"</p>":"");
+}
+function helpText(u){
+ if(S.help==="off")return"";
+ const ua=u.items.map(uaOf).join(" ");
+ if(S.help==="full")return'<p class="help" lang="uk">'+esc(ua)+"</p>";
+ const w=ua.split(/\s+/);return'<p class="help" lang="uk">'+esc(w.slice(0,3).join(" "))+(w.length>3?" …":"")+"</p>";
+}
+function drawGo(u,sec){
+ $("stage").innerHTML=who(u)+'<p class="phase or">IN UKRAINIAN</p>'+
+ '<button class="ring" id="ringb" aria-label="Done"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="98" class="rb"/><circle cx="110" cy="110" r="98" class="rf" id="rf"/></svg><span class="rc"><b id="rs">'+sec+'</b><small>seconds</small></span></button>'+
+ helpText(u)+'<span class="recdot" id="recd" hidden>recording</span>'+(S.mic==="check"?'<p class="heard" id="heard"></p>':"")+
+ '<button class="btn pri big done" id="doneBtn">Done ›</button>';
+ $("ringb").onclick=$("doneBtn").onclick=()=>RUN&&RUN.done&&RUN.done();
+}
+function drawReview(u,used,allowed){
+ const ua=u.items.map(uaOf).join(" "),en=u.items.map(it=>esc(it.en)).join(" "),notes=u.items.map(it=>it.note).filter(Boolean);
+ const late=used>=allowed-.05,len=ua.length,sz=len<60?1.1:len<130?1:len<220?.86:.74;
+ const key=RUN.key,ids=u.items.map(it=>it.id);
+ $("stage").innerHTML=
+  '<p class="ensm">'+en+"</p>"+
+  '<p class="model" id="model" lang="uk" style="--sz:'+sz+'">'+esc(ua)+"</p>"+
+  (S.mic==="check"?'<p class="score" id="score"></p><p class="heard" id="heard"></p>':"")+
+  notes.map(n=>'<p class="note">'+esc(n)+"</p>").join("")+
+  '<p class="score">'+(late?'<span class="c-bad">TIME RAN OUT</span>':'DONE IN '+used.toFixed(1)+' S OF '+allowed)+"</p>"+
+  '<div class="mini"><button class="btn sm" id="hearModel">'+IC.spk+"Model</button>"+(S.mic==="rec"?'<button class="btn sm" id="myTake"'+(TAKES[key]?"":" hidden")+">"+IC.play+"My take</button>":"")+'<button class="btn sm" id="hearEn">'+IC.spk+"English</button></div>"+
+  '<div class="rate"><button class="r0" data-r="0">Missed</button><button class="r1" data-r="1">Shaky</button><button class="r2" data-r="2">Good</button></div>'+
+  (S.after==="peek"?'<div class="drain" id="drain"><i></i></div>':"")+
+  '<button class="btn big" id="nextBtn"'+(S.after==="peek"?" hidden":"")+">Next ›</button>";
+ if(S.mic==="check")drawCheck();
+ $("hearModel").onclick=e=>{e.stopPropagation();hold();say(ua,"uk").then(()=>{});if(!ukVoice())toast("No Ukrainian voice on this device")};
+ $("hearEn").onclick=e=>{e.stopPropagation();hold();say(u.items.map(it=>it.sp||it.en).join(" "),u.items[0].lt?"lt":"en")};
+ const mt=$("myTake");if(mt)mt.onclick=e=>{e.stopPropagation();hold();const k=RUN&&RUN.key;if(k&&TAKES[k]){hush();new Audio(TAKES[k]).play().catch(()=>toast("Could not play the recording"))}};
+ $("stage").querySelectorAll(".rate button").forEach(b=>b.onclick=e=>{e.stopPropagation();const v=+b.dataset.r;ids.forEach(id=>{const o=R[id]||{n:0};o.n++;o.l=v;R[id]=o});RUN.st.r[v]++;save();RUN.next&&RUN.next()});
+ $("nextBtn").onclick=e=>{e.stopPropagation();RUN&&RUN.next&&RUN.next()};
+ $("model").onclick=hold;
+}
+function hold(){if(RUN&&RUN.hold)RUN.hold()}
+function drawCheck(){
+ const u=RUN.q[RUN.i];if(!u||!u.items)return;const m=$("model");if(!m)return;
+ const c=coverage(u.items.map(uaOf).join(" "),RUN.heard||"");m.innerHTML=c.html;
+ const s=$("score");if(s)s.innerHTML=RUN.heard?'KEY WORDS HEARD: <span class="'+(c.pct>=75?"c-ok":c.pct>=45?"c-mid":"c-bad")+'">'+c.pct+"%</span>":"NOTHING HEARD";
+ const h=$("heard");if(h)h.textContent=RUN.heard?"“"+RUN.heard+"”":"";
+}
+function drawCue(c){
+ const ic=c.cue==="clap"?IC.clap:c.cue==="coins"?IC.coin:IC.mic;
+ $("stage").innerHTML='<span class="cueic">'+ic+'</span><p class="phase or">'+esc(c.en.toUpperCase())+'</p><p class="ensm">'+esc(c.note)+(c.cue==="ltc"&&+S.ltcN>0?" Here come "+S.ltcN+" practice lines in another voice.":"")+'</p><button class="btn" id="nextBtn">Skip ›</button>';
+ $("nextBtn").onclick=()=>RUN&&RUN.next&&RUN.next();
+}
+function finish(){
+ const R0=RUN,st=R0.st,mins=Math.round((Date.now()-R0.t0)/60000);
+ $("rprog").style.width="100%";$("rcount").textContent=R0.q.length+" / "+R0.q.length;
+ const weak=LINES.concat(LTC).filter(it=>R[it.id]&&R[it.id].l<2).length;
+ $("stage").innerHTML='<p class="phase or">DONE</p><div class="sum card">'+
+  '<div class="row2"><span>Turns interpreted</span><b>'+st.n+"</b></div>"+
+  '<div class="row2"><span>Finished inside the time</span><b>'+st.ontime+" / "+st.n+"</b></div>"+
+  '<div class="row2"><span>Time used of time given</span><b>'+(st.allowed?Math.round(st.used/st.allowed*100):0)+"%</b></div>"+
+  ((st.r[0]+st.r[1]+st.r[2])?'<div class="row2"><span>Your ratings</span><b><span class="c-ok">'+st.r[2]+'</span> · <span class="c-mid">'+st.r[1]+'</span> · <span class="c-bad">'+st.r[0]+"</span></b></div>":"")+
+  '<div class="row2" style="border:0"><span>Minutes</span><b>'+Math.max(1,mins)+"</b></div></div>"+
+  '<div class="mini" style="width:100%;max-width:440px;display:grid;gap:8px">'+(weak?'<button class="btn pri big" id="fWeak">Practise weak ones ('+weak+")</button>":"")+'<button class="btn big" id="fAgain">Again</button><button class="btn big" id="fClose">Close</button></div>';
+ wake(false);RUN.phase="end";
+ if($("fWeak"))$("fWeak").onclick=()=>{stopRun();S.deck="weak";save();marks();startRun("weak",0)};
+ $("fAgain").onclick=()=>{const d=R0.deck,f=S.deck==="speech"?+S.from:0;stopRun();startRun(d,f)};
+ $("fClose").onclick=stopRun;
+}
+$("stage").addEventListener("click",e=>{if(RUN&&RUN.phase==="review"&&!e.target.closest("button"))hold()});
+$("cStop").onclick=stopRun;
+$("cBack").onclick=()=>{if(!RUN)return;RUN.i=Math.max(0,RUN.i-1);play()};
+$("cSkip").onclick=()=>{if(!RUN)return;if(RUN.i<RUN.q.length)RUN.i++;play()};
+$("cAgain").onclick=()=>{if(!RUN)return;if(RUN.i>=RUN.q.length)RUN.i=RUN.q.length-1;play()};
+$("cPause").onclick=()=>{if(!RUN)return;if(RUN.paused||RUN.phase==="end"){if(RUN.phase!=="end")play()}else pauseRun()};
+drawPause();
+document.addEventListener("keydown",e=>{
+ if(!$("stg").hidden){if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();stStep(1)}else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();stStep(-1)}else if(e.key==="Escape")closeStage();return}
+ if(!RUN||e.target.tagName==="SELECT"||e.target.tagName==="INPUT")return;
+ if(e.key===" "||e.key==="Enter"){e.preventDefault();if(RUN.done)RUN.done();else if(RUN.next)RUN.next()}
+ else if(e.key==="ArrowRight")$("cSkip").click();else if(e.key==="ArrowLeft")$("cBack").click();
+ else if(e.key==="r"||e.key==="R")$("cAgain").click();else if(e.key==="p"||e.key==="P")$("cPause").click();else if(e.key==="Escape")stopRun();
+});
+
+/* ---------- idle screen ---------- */
+function marks(){
+ document.querySelectorAll(".seg[data-k]").forEach(sg=>{const k=sg.dataset.k;sg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",String(S[k])===b.dataset.v))});
+ $("fromWrap").hidden=$("chunkWrap").hidden=S.deck!=="speech";
+ $("micRec").disabled=!canRec;$("micChk").disabled=!SRC;
+ $("micHint").textContent=S.mic==="rec"?"Each turn is recorded so you can play back your take next to the model. Nothing is uploaded.":S.mic==="check"?"Speech-to-text listens in Ukrainian and marks which key words of the model it heard. A rough guide, not a grade.":(!SRC?"Check me is not available in this browser.":"");
+}
+document.querySelectorAll(".seg[data-k]").forEach(sg=>sg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S[sg.dataset.k]=b.dataset.v;save();marks();if(sg.dataset.k==="stEn"||sg.dataset.k==="lat")renderStage()}));
+(function(){let h="";SECS.forEach((s,si)=>{const f=ITEMS.find(x=>x.si===si);h+='<option value="'+f.idx+'">'+(si+1)+". "+esc(s.t)+" — "+esc(s.u)+"</option>"});$("from").innerHTML=h;
+ if(!ITEMS[+S.from])S.from=0;$("from").value=String(S.from);
+ if(![...$("from").options].some(o=>o.value===String(S.from))){const it=ITEMS[+S.from];const o=document.createElement("option");o.value=String(S.from);o.textContent="Line "+(+S.from+1)+": "+it.en.slice(0,40)+"…";$("from").appendChild(o);$("from").value=String(S.from)}})();
+$("from").onchange=()=>{S.from=+$("from").value;save()};
+$("start").onclick=()=>startRun(S.deck,S.deck==="speech"?+S.from:0);
+function drawStats(){
+ let g=0,m=0,b=0;LINES.concat(LTC).forEach(it=>{const r=R[it.id];if(!r)return;if(r.l===2)g++;else if(r.l===1)m++;else b++});
+ $("weakBtn").textContent="Weak ones"+((m+b)?" ("+(m+b)+")":"");
+ $("stats").innerHTML=(g+m+b)?'<span><b class="c-ok">'+g+'</b>good</span><span><b class="c-mid">'+m+'</b>shaky</span><span><b class="c-bad">'+b+'</b>missed</span><span><b>'+(LINES.length+LTC.length-g-m-b)+"</b>not rated yet</span>":'<span>'+LINES.length+' lines in the speech · '+LTC.length+' Lt Col practice lines</span>';
+}
+
+/* ---------- script ---------- */
+function renderScript(){
+ let h='<div class="tools"><div class="seg" data-x="cover"><button data-v="0">Show Ukrainian</button><button data-v="1">Cover it</button></div></div>';
+ SECS.forEach((s,si)=>{
+  h+='<h3 class="sh"><span>'+(si+1)+". "+esc(s.t)+'</span><span lang="uk">'+esc(s.u)+"</span></h3>";
+  s.it.forEach(it=>{
+   if(it.cue){h+='<div class="cueln">['+esc(it.en)+"]<small>"+esc(it.note)+"</small></div>";return}
+   const r=R[it.id];
+   h+='<div class="ln" data-i="'+it.idx+'"><p class="en">'+esc(it.en)+'</p><p class="ua" lang="uk">'+esc(uaOf(it))+"</p>"+(it.note?'<p class="note">'+esc(it.note)+"</p>":"")+
+    '<div class="acts"><button data-a="en">'+IC.spk+'EN</button><button data-a="uk">'+IC.spk+'UA</button><button data-a="go">'+IC.play+'Practise from here</button><span class="dot'+(r?" r"+r.l:"")+'"></span></div></div>';
+  });
+ });
+ h+='<p class="hint" style="margin-top:22px">Dots: green good, orange shaky, red missed (your last rating in Practice).</p>';
+ const v=$("vScript");v.innerHTML=h;v.classList.toggle("covered",S.cover==="1");
+ v.querySelectorAll('.seg[data-x="cover"] button').forEach(b=>b.classList.toggle("on",S.cover===b.dataset.v));
+}
+$("vScript").addEventListener("click",e=>{
+ const sb=e.target.closest('.seg[data-x="cover"] button');if(sb){S.cover=sb.dataset.v;save();renderScript();return}
+ const ln=e.target.closest(".ln");if(!ln)return;const it=ITEMS[+ln.dataset.i];const b=e.target.closest("button[data-a]");
+ if(!b){if(S.cover==="1")ln.classList.toggle("open");return}
+ ac();
+ if(b.dataset.a==="en")say(it.sp||it.en,"en");
+ else if(b.dataset.a==="uk"){if(!ukVoice())toast("No Ukrainian voice on this device");say(uaOf(it),"uk")}
+ else{S.deck="speech";S.from=it.idx;save();marks();const sel=$("from");if(![...sel.options].some(o=>o.value===String(it.idx))){const o=document.createElement("option");o.value=String(it.idx);o.textContent="Line "+(it.idx+1)+": "+it.en.slice(0,40)+"…";sel.appendChild(o)}sel.value=String(it.idx);startRun("speech",it.idx)}
+});
+
+/* ---------- words ---------- */
+let W={tab:"gl",q:null,qi:0,show:false,known:0};
+function renderWords(){
+ let h='<div class="tools"><div class="seg" data-w="1"><button data-v="gl">Glossary</button><button data-v="lt">Lt Col lines</button><button data-v="quiz">Quiz</button></div></div>';
+ if(W.tab==="gl"){h+='<p class="hint" style="margin:4px 0 6px">Tap a word to hear the Ukrainian.</p>';GLOSS.forEach((g,i)=>{h+='<div class="gl" data-g="'+i+'"><span>'+esc(g[0])+'</span><span lang="uk">'+esc(g[1])+"</span></div>"})}
+ else if(W.tab==="lt"){
+  h+='<p class="sub" style="margin:6px 0 4px">The Lt Col speaks off-script. These are lines a farewell speech like his often has — practise them so the vocabulary is ready.</p><button class="btn pri big" id="ltGo">'+IC.play+"Practise Lt Col lines</button>";
+  h+='<div class="opt"><span class="lbl">Lt Col is</span><div class="seg" data-k2="lt"><button data-v="m">he</button><button data-v="f">she</button></div></div>';
+  LTC.forEach((it,i)=>{h+='<div class="ln" data-l="'+i+'"><p class="en">'+esc(it.en)+'</p><p class="ua" lang="uk">'+esc(uaOf(it))+"</p>"+(it.note?'<p class="note">'+esc(it.note)+"</p>":"")+'<div class="acts"><button data-a="en">'+IC.spk+'EN</button><button data-a="uk">'+IC.spk+"UA</button></div></div>"});
+ }else{
+  if(!W.q){W.q=shuffle(GLOSS.map((g,i)=>i));W.qi=0;W.show=false;W.known=0}
+  if(W.qi>=W.q.length){h+='<div class="card flash"><span class="fe">'+W.known+" / "+W.q.length+'</span><span class="ensm">known first time</span><button class="btn pri" id="qAgain">Shuffle again</button></div>'}
+  else{const g=GLOSS[W.q[W.qi]];
+   h+='<div class="card flash" id="qCard"><span class="lbl">'+(W.qi+1)+" / "+W.q.length+'</span><span class="fe">'+esc(g[0])+"</span>"+(W.show?'<span class="fu" lang="uk">'+esc(g[1])+"</span>":'<span class="ensm">Say it in Ukrainian, then tap</span>')+"</div>";
+   if(W.show)h+='<div class="rate" style="grid-template-columns:1fr 1fr;max-width:none"><button class="r0" id="qNo">Again later</button><button class="r2" id="qYes">Knew it</button></div>';}
+ }
+ const v=$("vWords");v.innerHTML=h;
+ v.querySelectorAll('.seg[data-w] button').forEach(b=>b.classList.toggle("on",W.tab===b.dataset.v));
+ v.querySelectorAll('.seg[data-k2] button').forEach(b=>b.classList.toggle("on",S.lt===b.dataset.v));
+}
+$("vWords").addEventListener("click",e=>{
+ const t=e.target;ac();
+ const sb=t.closest(".seg[data-w] button");if(sb){W.tab=sb.dataset.v;if(W.tab==="quiz")W.q=null;renderWords();$("vWords").scrollTop=0;return}
+ const k2=t.closest(".seg[data-k2] button");if(k2){S.lt=k2.dataset.v;save();renderWords();return}
+ const g=t.closest(".gl");if(g){say(GLOSS[+g.dataset.g][1].replace(/·/g,","),"uk");if(!ukVoice())toast("No Ukrainian voice on this device");return}
+ if(t.closest("#ltGo")){startRun("ltc",0);return}
+ const b=t.closest("button[data-a]");if(b){const it=LTC[+b.closest(".ln").dataset.l];if(b.dataset.a==="en")say(it.en,"lt");else say(uaOf(it),"uk");return}
+ if(t.closest("#qCard")&&!W.show){W.show=true;say(GLOSS[W.q[W.qi]][1].replace(/·/g,","),"uk");renderWords();return}
+ if(t.closest("#qYes")){W.known++;W.qi++;W.show=false;renderWords();return}
+ if(t.closest("#qNo")){W.q.push(W.q[W.qi]);W.qi++;W.show=false;renderWords();return}
+ if(t.closest("#qAgain")){W.q=null;renderWords()}
+});
+
+/* ---------- stage (teleprompter) ---------- */
+const TR={
+ en:{"а":"a","б":"b","в":"v","г":"h","ґ":"g","д":"d","е":"e","є":"ye","ж":"zh","з":"z","и":"y","і":"i","ї":"yi","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ь":"","ю":"yu","я":"ya"},
+ nl:{"а":"a","б":"b","в":"w","г":"h","ґ":"g","д":"d","е":"e","є":"je","ж":"zj","з":"z","и":"i","і":"ie","ї":"jie","й":"j","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"oe","ф":"f","х":"ch","ц":"ts","ч":"tsj","ш":"sj","щ":"sjtsj","ь":"","ю":"joe","я":"ja"}
+};
+function translit(s,k){const m=TR[k],low=s.toLowerCase();let o="";const CY=/[а-яіїєґ]/;
+ for(let i=0;i<s.length;i++){const c=s[i],l=low[i];
+  if(low.startsWith("ться",i)){o+=k==="nl"?"tsja":"tsya";i+=3;continue}
+  if(l==="ь"&&low[i+1]==="о"){o+=k==="nl"?"jo":"yo";i++;continue}
+  if("'’ʼ".includes(c)&&CY.test(low[i-1]||"")&&CY.test(low[i+1]||""))continue;
+  if(l in m){const r=m[l];o+=r&&c!==l?r[0].toUpperCase()+r.slice(1):r;continue}
+  o+=c}
+ return o}
+function renderStage(){
+ if($("stg").hidden)return;
+ S.pos=Math.max(0,Math.min(ITEMS.length-1,+S.pos||0));
+ const it=ITEMS[S.pos],nx=ITEMS[S.pos+1];
+ $("stg").classList.toggle("dim",!!S.dim);$("stg").style.setProperty("--sk",S.sk);
+ $("sCount").textContent=(S.pos+1)+" / "+ITEMS.length;$("sProg").style.width=((S.pos+1)/ITEMS.length*100)+"%";
+ let h='<span class="ssec">'+esc(SECS[it.si].t)+" · "+esc(SECS[it.si].u)+"</span>";
+ if(it.cue){h+='<p class="scue">['+esc(it.en)+"]</p>"+'<p class="sen">'+esc(it.note)+"</p>";if(it.cue==="ltc")h+='<button class="btn" id="stLtc">Lt Col lines</button>'}
+ else{const ua=uaOf(it),len=ua.length,ls=len<40?1.15:len<90?1:len<150?.86:.74;
+  if(S.stEn==="1")h+='<p class="sen">'+esc(it.en)+"</p>";
+  h+='<p class="sua" lang="uk" style="--ls:'+ls+'">'+esc(ua)+"</p>";
+  if(S.lat!=="off")h+='<p class="slat">'+esc(translit(ua,S.lat))+"</p>"}
+ $("sBody").innerHTML=h;
+ $("sNext").textContent=nx?"next: "+(nx.cue?"["+nx.en+"]":nx.en):"end of the speech";
+ const lb=$("stLtc");if(lb)lb.onclick=e=>{e.stopPropagation();ltcSheet()};
+ save();
+}
+function stStep(d){S.pos=Math.max(0,Math.min(ITEMS.length-1,S.pos+d));renderStage()}
+function openStage(){$("stg").hidden=false;wake(true);renderStage();try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{})}catch(e){}}
+function closeStage(){$("stg").hidden=true;if(!RUN)wake(false);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+$("stOpen").onclick=openStage;$("sx").onclick=closeStage;
+$("zl").onclick=()=>stStep(-1);$("zr").onclick=()=>stStep(1);
+$("sMinus").onclick=()=>{S.sk=Math.max(.7,Math.round((S.sk-.1)*10)/10);renderStage()};
+$("sPlus").onclick=()=>{S.sk=Math.min(1.8,Math.round((S.sk+.1)*10)/10);renderStage()};
+$("sDim").onclick=()=>{S.dim=!S.dim;renderStage()};
+let sx0=null;$("stTap").addEventListener("touchstart",e=>{sx0=e.touches[0].clientX},{passive:true});
+$("stTap").addEventListener("touchend",e=>{if(sx0==null)return;const dx=e.changedTouches[0].clientX-sx0;sx0=null;if(Math.abs(dx)>60){e.preventDefault();stStep(dx<0?1:-1)}});
+$("sList").onclick=()=>{
+ let h='<div class="hd"><h2>Jump to</h2><button class="ib" data-close>'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+ let last=-1;ITEMS.forEach(it=>{if(it.si!==last){last=it.si;h+='<h3 class="sh"><span>'+esc(SECS[it.si].t)+'</span><span lang="uk">'+esc(SECS[it.si].u)+"</span></h3>"}h+='<button class="jl'+(it.idx===S.pos?" cur":"")+'" data-j="'+it.idx+'">'+(it.cue?"["+esc(it.en)+"]":esc(it.en))+"</button>"});
+ sheet(h,el=>{const b=el.closest("[data-j]");if(b){S.pos=+b.dataset.j;closeSheet();renderStage()}});
+ setTimeout(()=>{const c=$("sheetIn").querySelector(".cur");if(c)c.scrollIntoView({block:"center"})},30);
+};
+function ltcSheet(){
+ let h='<div class="hd"><h2>Lt Col lines</h2><button class="ib" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+ LTC.forEach(it=>{h+='<div class="ln"><p class="en">'+esc(it.en)+'</p><p class="ua" lang="uk">'+esc(uaOf(it))+"</p></div>"});
+ sheet(h,()=>{});
+}
+
+/* ---------- settings ---------- */
+function sheet(html,onclick){$("sheetIn").innerHTML=html;$("sheet").hidden=false;$("sheetIn").scrollTop=0;$("sheetIn").onclick=e=>{if(e.target.closest("[data-close]")){closeSheet();return}onclick&&onclick(e.target)}}
+function closeSheet(){$("sheet").hidden=true}
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
+function segH(k,opts){return'<div class="seg" data-s="'+k+'">'+opts.map(o=>'<button data-v="'+o[0]+'"'+(String(S[k])===o[0]?' class="on"':"")+">"+o[1]+"</button>").join("")+"</div>"}
+function fillVoices(){
+ const sel=$("vsel");if(!sel)return;const en=enRank(),nl=VO.filter(v=>/^nl/i.test(v.lang));
+ let h='<option value="">Automatic'+(en[0]?" ("+esc(en[0].name)+")":"")+"</option>";
+ en.forEach(v=>h+='<option value="'+esc(v.name)+'">'+esc(v.name)+" · "+esc(v.lang)+"</option>");
+ nl.forEach(v=>h+='<option value="'+esc(v.name)+'">'+esc(v.name)+" · "+esc(v.lang)+" (Dutch accent)</option>");
+ sel.innerHTML=h;sel.value=S.voice||"";
+ const u=$("ukv");if(u)u.textContent=ukVoice()?"Ukrainian voice: "+ukVoice().name:"No Ukrainian voice on this device — the model is shown but not read aloud.";
+}
+$("gear").onclick=()=>{
+ const h='<div class="hd"><h2>Settings</h2><button class="ib" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+ '<div class="opt"><span class="lbl">The Major (verb forms: я сказав / сказала)</span>'+segH("sp",[["m","he"],["f","she"]])+"</div>"+
+ '<div class="opt"><span class="lbl">The Lt Col</span>'+segH("lt",[["m","he"],["f","she"]])+"</div>"+
+ '<div class="opt"><span class="lbl">Speaker voice</span><select class="sel" id="vsel"></select></div>'+
+ '<div class="opt"><span class="lbl">Speaking speed</span>'+segH("rate",[["0.8","Slow"],["0.95","Normal"],["1.08","Fast"]])+"</div>"+
+ '<div class="opt"><span class="lbl">While you interpret, show</span>'+segH("help",[["off","Nothing"],["start","First words"],["full","Full model"]])+"</div>"+
+ '<div class="opt"><span class="lbl">Show the English text while listening</span>'+segH("showEn",[["0","No, just hear it"],["1","Yes"]])+"</div>"+
+ '<div class="opt"><span class="lbl">Read the Ukrainian model aloud after your turn</span>'+segH("model",[["0","No"],["1","Yes"]])+"</div>"+
+ '<div class="opt"><span class="lbl">Lt Col part in the speech run</span>'+segH("ltcN",[["0","Skip"],["3","3 lines"],["6","6 lines"]])+"</div>"+
+ '<div class="opt"><span class="lbl">Sounds</span>'+'<label class="chk"><span>Beep when it is your turn</span><input type="checkbox" data-c="beep"'+(S.beep==="1"?" checked":"")+'></label><label class="chk"><span>Applause sound</span><input type="checkbox" data-c="clap"'+(S.clap==="1"?" checked":"")+"></label></div>"+
+ '<p class="hint" id="ukv"></p>'+
+ '<p class="hint">With “Record me” on an iPhone, headphones keep the voice loud. Recordings stay on this phone until you close the page.</p>'+
+ '<div style="margin-top:18px"><button class="btn big" id="reset">Clear my ratings</button></div>';
+ sheet(h,el=>{
+  const b=el.closest(".seg[data-s] button");
+  if(b){const k=b.closest(".seg").dataset.s;S[k]=b.dataset.v;save();b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));if(k==="sp"||k==="lt"){renderScript();renderWords()}if(k==="rate"){ac();say("Good evening, cadets.","en")}return}
+  if(el.closest("#reset")){if(confirm("Clear all your Good / Shaky / Missed ratings?")){R={};save();drawStats();renderScript();toast("Ratings cleared")}}
+ });
+ fillVoices();
+ $("vsel").onchange=()=>{S.voice=$("vsel").value;save();ac();say("Good evening, cadets. Welcome, everyone.","en")};
+ $("sheetIn").querySelectorAll("input[data-c]").forEach(c=>c.onchange=()=>{S[c.dataset.c]=c.checked?"1":"0";save()});
+};
+
+/* ---------- tabs ---------- */
+function tab(id){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));document.querySelectorAll("main .view").forEach(v=>v.hidden=v.id!==id);if(id==="vScript")renderScript();if(id==="vWords")renderWords()}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{if(RUN&&b.dataset.t!=="vPractice"&&!RUN.paused&&RUN.phase!=="end")pauseRun();tab(b.dataset.t)});
+
+/* ---------- intro, install ---------- */
+$("introKick").textContent="ORANGE COY · "+LINES.length+" SENTENCES";
+$("go").onclick=()=>{ac();try{if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}catch(e){}$("intro").hidden=true};
+let BIP=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();BIP=e;$("inst").hidden=false});
+$("inst").onclick=async()=>{if(!BIP)return;BIP.prompt();try{await BIP.userChoice}catch(e){}BIP=null;$("inst").hidden=true};
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!standalone)$("iosHint").hidden=false;
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/other/farewell/sw.js").catch(()=>{});
+
+marks();drawStats();
+</script>
+</body>
+</html>
