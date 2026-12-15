@@ -644,6 +644,22 @@ Its source is built from parts (engine, specs, UI) into this one file; edit the 
 - **Skins**: `SKINS` in the script plus `[data-skin=...]` CSS blocks: opz, dos, cyber, news, retro.
 - Saved in localStorage `jambox.dos.v1` (old 4-track saves are upgraded on load by `normTracks`).
 
+## TIMELINE.EXE (error.blue/timeline)
+
+Everything made since 26 October 2026 on one page (`public/timeline/index.html`, APPS tab, logo `timeline`).
+
+- **Sections**: the six eras, a calendar of things made per day (tap a day to open it in the log), what kind of
+  work it was plus the busiest days, the site's updates per day (stacked by kind, hover or tap a bar, a table under
+  it), the devices on the desk, every style tried (each tile drawn in its own style) and the log itself with kind
+  filters, milestones, new devices and search. `#d-12-07` opens a day straight away.
+- **Adding to it**: the log is written by hand in the page: `EV` (one line per thing made: date, kind, title,
+  text, link, `{s:1}` for a milestone, `{d:'name'}` for a device it came with), `DEV`, `STY` and `ERA`. Kinds have
+  fixed colours (APP, XR, GAME, BOARD, TOOL), checked together for colour-blind separation on the black background.
+- **The update chart**: `python3 tools/timeline-build.py` counts the commits per day from this repo's git history,
+  sorts each by its message and rewrites the `COMMITS` line (`--plus-one` counts the commit about to be made).
+  A shallow clone undercounts: `git fetch --depth=3000 --filter=blob:none origin main` first.
+- "ON THE MENU" counts `games.json` live. Private and unlisted projects are left out of the log on purpose.
+
 ## TRAINS (error.blue/trains)
 
 Every NS train in the Netherlands live on a map (`public/trains/index.html`, relay in `src/trains.js`).

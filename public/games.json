@@ -294,5 +294,15 @@
     "folder": "apps",
     "added": "2026-12-14T00:20",
     "logo": "train"
+  },
+  {
+    "id": "timeline",
+    "title": "TIMELINE.EXE",
+    "dos": "TIMELINE",
+    "description": "Everything made since 26 October 2026, day by day: six eras, a calendar of busy days, the site's updates per day, every device on the desk, every style tried, and the full log with filters and search.",
+    "path": "timeline/",
+    "folder": "apps",
+    "logo": "timeline",
+    "added": "2026-12-15T17:40"
   }
 ]

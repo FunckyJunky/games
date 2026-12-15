@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TIMELINE.EXE · 51 days of making on error.blue</title>
+<meta name="description" content="Everything made with Claude since 26 October 2026: games, web apps, firmware, glasses apps, devices and styles, day by day.">
+<meta name="theme-color" content="#020604">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%272%27 fill=%27%23031208%27/%3E%3Cpath d=%27M2 8h12M4 5v6M8 3v10M12 6v4%27 stroke=%27%2339ff7a%27 stroke-width=%271.4%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* TIMELINE.EXE: everything made since 26 Oct 2026, on one page. The data lives in EV (the log), DEV (devices),
+     STY (styles) and ERA below; the update chart reads COMMITS, counted from this repo's git history at build time
+     (tools/timeline-build.py). To add a day: add a line to EV. */
+  :root { --bg: #020604; --panel: #04110a; --ink: #39ff7a; --hi: #b8ffd0; --dim: #1f9a4c; --line: #1b7a3c; --faint: #0d3a1d;
+    /* kinds: fixed order, validated together on this background (dataviz validate_palette, dark, all checks pass) */
+    --k-app: #0aac23; --k-xr: #9887ef; --k-game: #e76624; --k-board: #338ced; --k-tool: #e24d8b;
+    /* the heat ramp: one hue, dark to bright */
+    --h0: #06170c; --h1: #0f4a24; --h2: #17803a; --h3: #26c257; --h4: #7dffaa; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 22px/1.2 'VT323', ui-monospace, Menlo, Consolas, monospace;
+    text-shadow: 0 0 5px rgba(57,255,122,.35);
+    background-image: radial-gradient(circle at 50% -10%, rgba(57,255,122,.10), transparent 60%), radial-gradient(rgba(57,255,122,.06) 1px, transparent 1.4px);
+    background-size: 100% 100%, 22px 22px; background-attachment: fixed; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.14) 2px 3px); }
+  a { color: var(--hi); }
+  button { font: inherit; color: inherit; }
+  .menubar { position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--ink); color: var(--bg); text-shadow: none; padding: 3px 14px; padding-top: max(3px, env(safe-area-inset-top)); }
+  .menubar a { color: inherit; text-decoration: none; }
+  .menubar a:hover { text-decoration: underline; }
+  .menubar nav { display: flex; gap: 14px; }
+  @media (max-width: 560px) { .menubar nav .opt { display: none; } }
+  main { max-width: 1120px; margin: 0 auto; padding: 6px 16px 70px; }
+  section { margin: 34px 0 0; }
+  h2 { font-weight: normal; font-size: 26px; margin: 0 0 12px; color: var(--hi); display: flex; align-items: center; gap: 10px; letter-spacing: .06em; }
+  h2::before { content: '═══'; color: var(--line); }
+  h2::after { content: ''; flex: 1; border-top: 3px double var(--line); }
+  h2 small { font-size: 18px; color: var(--dim); text-shadow: none; letter-spacing: 0; }
+  @media (max-width: 640px) { h2 { flex-wrap: wrap; row-gap: 0; } h2::after { display: none; } h2 small { flex-basis: 100%; } }
+  .card { background: rgba(4,17,10,.82); border: 2px solid var(--line); padding: 12px 14px 14px; position: relative; }
+  .card h2 { font-size: 23px; }
+  .note { color: var(--dim); font-size: 18px; text-shadow: none; margin: 8px 0 0; }
+
+  /* ---------- the top ---------- */
+  .path { margin: 18px 0 0; color: var(--dim); font-size: 22px; }
+  .path .cur { display: inline-block; width: .55em; height: 1em; background: var(--ink); vertical-align: -0.15em; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  h1 { font-weight: normal; font-size: clamp(52px, 11vw, 112px); line-height: .9; margin: 6px 0 4px; color: var(--hi); letter-spacing: .02em;
+    text-shadow: 0 0 6px rgba(57,255,122,.7), 0 0 26px rgba(57,255,122,.35); }
+  h1 .n { color: var(--ink); }
+  .lead { margin: 6px 0 0; max-width: 46em; font-size: 23px; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 20px 0 0; }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  .stat { border: 2px solid var(--line); background: rgba(4,17,10,.8); padding: 6px 10px 8px; }
+  .stat b { display: block; font-weight: normal; font-size: 50px; line-height: 1; color: var(--hi); }
+  .stat span { display: block; color: var(--dim); font-size: 18px; text-shadow: none; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 480px) { .stat { padding: 6px 8px 8px; } .stat b { font-size: 42px; } .stat span { font-size: 16px; letter-spacing: 0; } }
+
+  /* ---------- eras ---------- */
+  .eras { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .era { display: block; text-decoration: none; color: inherit; border: 2px solid var(--line); background: rgba(4,17,10,.85); padding: 6px 8px 8px; min-width: 0;
+    transition: border-color .15s, transform .15s; }
+  .era:hover, .era:focus-visible { border-color: var(--ink); transform: translateY(-2px); outline: none; }
+  .era .no { color: var(--dim); font-size: 18px; }
+  .era .nm { display: block; color: var(--hi); font-size: 22px; line-height: 1; margin: 2px 0 4px; overflow-wrap: anywhere; }
+  .era .dt { display: block; color: var(--dim); font-size: 17px; text-shadow: none; }
+  .era .mk { display: block; font-size: 17px; color: var(--ink); margin: 2px 0 0; }
+  .era .bar { height: 8px; margin: 6px 0 0; display: flex; gap: 2px; }
+  .era .bar i { display: block; height: 100%; border-radius: 1px; }
+  @media (max-width: 900px) { .eras { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .eras { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- heat map + kinds ---------- */
+  .two { display: grid; grid-template-columns: 1fr 1.05fr; gap: 14px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .heat { display: grid; grid-template-columns: 26px repeat(8, 1fr); gap: 4px; align-items: center; max-width: 520px; }
+  .heat .mh { font-size: 16px; color: var(--dim); text-shadow: none; text-align: left; white-space: nowrap; overflow: visible; }
+  .heat .wd { font-size: 16px; color: var(--dim); text-shadow: none; }
+  .cell { aspect-ratio: 1; border-radius: 3px; background: var(--h0); border: 1px solid #0b2b16; cursor: pointer; position: relative; padding: 0;
+    display: grid; place-items: center; font-size: 15px; color: rgba(2,6,4,.75); text-shadow: none; transition: transform .1s; }
+  .cell:hover, .cell:focus-visible { transform: scale(1.12); outline: 2px solid var(--hi); outline-offset: 1px; z-index: 2; }
+  .cell.v1 { background: var(--h1); color: var(--hi); } .cell.v2 { background: var(--h2); } .cell.v3 { background: var(--h3); } .cell.v4 { background: var(--h4); }
+  .cell.fut { background: transparent; border: 1px dashed #0b2b16; cursor: default; }
+  .cell.today { outline: 2px solid var(--hi); outline-offset: 1px; }
+  .cell.e0 { background: var(--h0); color: transparent; }
+  .heatkey { display: flex; align-items: center; gap: 5px; margin: 10px 0 0; font-size: 17px; color: var(--dim); text-shadow: none; flex-wrap: wrap; }
+  .heatkey i { width: 16px; height: 16px; border-radius: 3px; display: inline-block; border: 1px solid #0b2b16; }
+  .kinds { display: flex; flex-direction: column; gap: 9px; margin: 4px 0 0; }
+  .kr { display: grid; grid-template-columns: 9.5em 1fr 2.2em; gap: 8px; align-items: center; }
+  .kr .lb { font-size: 19px; color: var(--hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kr .lb::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--c); margin-right: 7px; vertical-align: 0; }
+  .kr .tr { height: 18px; background: rgba(57,255,122,.05); position: relative; }
+  .kr .tr i { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: 0 4px 4px 0; width: 0; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .kr .n { text-align: right; font-size: 22px; color: var(--hi); }
+  .busy { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .busy li { display: grid; grid-template-columns: 5.2em 1fr; gap: 10px; cursor: pointer; }
+  .busy li:hover b { text-decoration: underline; }
+  .busy b { font-weight: normal; color: var(--hi); font-size: 22px; line-height: 1; }
+  .busy b small { display: block; color: var(--dim); font-size: 16px; text-shadow: none; }
+  .busy span { font-size: 18px; line-height: 1.15; color: #8fe3ae; text-shadow: none; }
+  .kinds .sub { font-size: 16px; color: var(--dim); text-shadow: none; grid-column: 1 / -1; margin: -6px 0 0 1.35em; }
+
+  /* ---------- update chart ---------- */
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 18px; color: var(--hi); margin: 0 0 6px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--c); margin-right: 6px; }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: 'VT323', monospace; fill: var(--dim); font-size: 15px; }
+  .chart .grid { stroke: rgba(57,255,122,.12); stroke-width: 1; }
+  .chart .col:hover .hit, .chart .col.on .hit { fill: rgba(184,255,208,.07); }
+  details.table { margin: 10px 0 0; font-size: 18px; }
+  details.table summary { cursor: pointer; color: var(--dim); text-shadow: none; }
+  details.table table { border-collapse: collapse; margin: 6px 0 0; width: 100%; max-width: 560px; }
+  details.table th, details.table td { border-bottom: 1px solid var(--faint); padding: 1px 8px; text-align: right; }
+  details.table th:first-child, details.table td:first-child { text-align: left; }
+  details.table th { color: var(--hi); font-weight: normal; }
+
+  /* ---------- devices ---------- */
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
+  .dv { border: 2px solid var(--line); background: rgba(4,17,10,.85); padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; cursor: pointer; }
+  .dv:hover, .dv:focus-visible { border-color: var(--ink); outline: none; }
+  .dv svg { width: 100%; height: 64px; color: var(--ink); filter: drop-shadow(0 0 4px rgba(57,255,122,.45)); margin: 2px 0 4px; }
+  .dv .d { font-size: 16px; color: var(--dim); text-shadow: none; }
+  .dv .t { font-size: 22px; color: var(--hi); line-height: 1; }
+  .dv .w { font-size: 17px; color: var(--ink); opacity: .85; text-shadow: none; }
+
+  /* ---------- styles ---------- */
+  .styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .sw { border: 2px solid var(--line); background: var(--panel); display: flex; flex-direction: column; overflow: hidden; }
+  .sw .pv { height: 104px; position: relative; overflow: hidden; display: grid; place-items: center; text-shadow: none; }
+  .sw .cap { padding: 5px 8px 7px; border-top: 2px solid var(--line); }
+  .sw .cap b { display: block; font-weight: normal; color: var(--hi); font-size: 20px; line-height: 1; }
+  .sw .cap span { display: block; font-size: 16px; line-height: 1.15; margin-top: 2px; color: var(--dim); text-shadow: none; }
+  /* every preview is drawn in its own style */
+  .s-pixel { background: repeating-conic-gradient(#1d2b53 0 25%, #22305e 0 50%) 0 0/12px 12px; }
+  .s-pixel em { font: 40px/1 'VT323', monospace; font-style: normal; color: #ffec27; text-shadow: 3px 3px 0 #ab5236, -1px -1px 0 #000; letter-spacing: 2px; image-rendering: pixelated; }
+  .s-dots { background: #0b0702; }
+  .s-dots em { font: 900 40px/1 Arial, Helvetica, sans-serif; font-style: normal; letter-spacing: 2px; color: transparent;
+    background: radial-gradient(circle, #ffb000 44%, transparent 52%) 0 0/5px 5px; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 4px rgba(255,160,0,.6)); }
+  .s-instr { background: radial-gradient(circle at 30% 20%, #c9a25a, #6b4b1e 70%); }
+  .s-instr .dial { width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle, #f4ead0 58%, #2c2010 60% 64%, #b38a43 66%);
+    position: relative; box-shadow: inset 0 0 0 4px #f4ead0, 0 2px 4px rgba(0,0,0,.5); }
+  .s-instr .dial::before { content: ''; position: absolute; left: 50%; top: 14%; width: 2px; height: 37%; background: #8a1d12; transform-origin: 50% 100%; transform: rotate(38deg); animation: needle 4s ease-in-out infinite alternate; }
+  .s-instr .dial::after { content: 'ALT'; position: absolute; inset: auto 0 18% 0; text-align: center; font: 10px Georgia, serif; color: #2c2010; letter-spacing: 1px; }
+  @keyframes needle { to { transform: rotate(-30deg); } }
+  .s-dos { background: #020604; }
+  .s-dos em { font: 34px/1 'VT323', monospace; font-style: normal; color: #39ff7a; text-shadow: 0 0 6px rgba(57,255,122,.8); }
+  .s-dos em::after { content: '_'; animation: blink 1s steps(1) infinite; }
+  .s-ink { background: radial-gradient(ellipse at 30% 70%, rgba(40,40,40,.22), transparent 55%), #efe6d2; }
+  .s-ink em { font: 700 38px/1 Georgia, 'Times New Roman', serif; font-style: normal; color: #161412; letter-spacing: 3px; filter: blur(.3px); }
+  .s-ink i { position: absolute; right: 14px; bottom: 12px; width: 18px; height: 18px; background: #c0281c; border-radius: 2px; }
+  .s-neon { background: linear-gradient(transparent 55%, rgba(255,0,170,.18)), repeating-linear-gradient(90deg, rgba(0,255,255,.18) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(0deg, rgba(255,0,200,.18) 0 1px, transparent 1px 14px), #0c0418; }
+  .s-neon em { font: 700 38px/1 'Trebuchet MS', Arial, sans-serif; font-style: italic; color: #fff; text-shadow: 0 0 4px #ff2bd6, 0 0 14px #ff2bd6, 3px 0 0 rgba(0,255,255,.8); }
+  .s-paper-news { background: #f1ead8; color: #111; flex-direction: column; }
+  .s-paper-news em { font: 700 20px/1 Georgia, 'Times New Roman', serif; text-align: center; width: 88%; font-style: normal; border-top: 3px double #111; border-bottom: 3px double #111; padding: 4px 2px; letter-spacing: 1px; }
+  .s-paper-news u { display: block; text-decoration: none; height: 26px; width: 78%; margin: 6px auto 0; background: repeating-linear-gradient(90deg, transparent 0 31%, #111 31% 32%), repeating-linear-gradient(0deg, #8a8476 0 1px, transparent 1px 5px); opacity: .7; }
+  .s-opz { background: #d8d8d4; gap: 8px; grid-auto-flow: column; }
+  .s-opz i { width: 26px; height: 26px; border-radius: 50%; display: block; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 2px rgba(0,0,0,.3); }
+  .s-opz i:nth-child(1) { background: #3b7bdc; } .s-opz i:nth-child(2) { background: #45b864; } .s-opz i:nth-child(3) { background: #e88aa6; } .s-opz i:nth-child(4) { background: #ef7a2c; }
+  .s-lined { background: linear-gradient(90deg, transparent 22px, rgba(220,60,60,.5) 22px 23px, transparent 23px), repeating-linear-gradient(0deg, #fbfaf4 0 17px, #9cc0e6 17px 18px); }
+  .s-lined em { font: 30px/1 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; font-style: normal; color: #1b2a6b; transform: rotate(-4deg); }
+  .s-crimson { background: #050000; }
+  .s-crimson em { font: 900 30px/1 'Courier New', monospace; text-align: center; font-style: normal; color: transparent; letter-spacing: 1px;
+    background: radial-gradient(circle, #e0162b 46%, transparent 54%) 0 0/4px 4px; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 3px rgba(224,22,43,.7)); }
+  .s-noir { background: radial-gradient(circle at 50% 45%, #d9cba4 30%, #5a4c34 75%, #120e08); }
+  .s-noir em { font: 900 28px/.95 Impact, 'Arial Black', sans-serif; font-style: normal; color: #0d0b08; text-align: center; letter-spacing: 1px; }
+  .s-crayon { background: repeating-linear-gradient(0deg, #fff 0 15px, #c8dcf0 15px 16px); }
+  .s-crayon em { font: 34px/1 'Chalkduster', 'Comic Sans MS', cursive; font-style: normal; color: #6a1fa8; transform: rotate(-7deg) skewX(-6deg);
+    text-shadow: 1px 1px 0 #3a0d63, -1px 0 0 rgba(106,31,168,.4), 2px -1px 0 rgba(255,60,60,.35); }
+  .s-crt { background: radial-gradient(ellipse at center, #0b2a14 0%, #031007 70%, #000 100%); border-radius: 18px / 26px; margin: 6px; height: 92px; }
+  .s-crt em { font: 28px/1 'VT323', monospace; font-style: normal; color: #b6ffb0; text-shadow: 0 0 2px #fff, 0 0 10px #39ff7a, 0 0 22px #39ff7a; }
+  .s-crt::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px); }
+  .s-ps1 { background: linear-gradient(#6c8fb0 0 34%, #2c5675 34% 52%, #1d4462 52% 70%, #12304a 70%); }
+  .s-ps1::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(rgba(255,255,255,.08) 0 25%, transparent 0 50%) 0 0/4px 4px; }
+  .s-ps1 em { font: 700 24px/1 'Courier New', monospace; font-style: normal; color: #fff8e0; text-shadow: 2px 2px 0 #0a1a28; position: relative; image-rendering: pixelated; }
+  .s-rail { background: #efe3c4; }
+  .s-rail svg { width: 100%; height: 100%; }
+
+  /* ---------- the log ---------- */
+  .tools { position: sticky; top: 30px; z-index: 20; background: var(--bg); padding: 8px 0 8px; border-bottom: 2px solid var(--line); margin: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid var(--line); background: transparent; padding: 0 9px 1px; cursor: pointer; font-size: 19px; color: var(--ink); line-height: 1.25; }
+  .chip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); text-shadow: none; }
+  .chip[aria-pressed="true"] i { box-shadow: 0 0 0 1px var(--bg); }
+  .find { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }
+  .find input { flex: 1; min-width: 0; font: inherit; font-size: 23px; color: var(--hi); background: transparent; border: 0; border-bottom: 1px dashed var(--line); outline: 0; caret-color: var(--ink); text-shadow: inherit; padding: 0 2px; }
+  .find input::placeholder { color: var(--line); }
+  .find .cnt { color: var(--dim); font-size: 18px; text-shadow: none; white-space: nowrap; }
+  .erah { margin: 30px 0 8px; padding: 8px 12px 10px; border: 2px solid var(--ink); background: linear-gradient(90deg, rgba(57,255,122,.14), transparent 70%); scroll-margin-top: 140px; }
+  .erah .no { color: var(--dim); }
+  .erah b { display: block; font-weight: normal; font-size: 34px; line-height: 1; color: var(--hi); }
+  .erah p { margin: 4px 0 0; font-size: 20px; max-width: 48em; }
+  .day { display: grid; grid-template-columns: 118px 1fr; gap: 0 18px; position: relative; scroll-margin-top: 140px; }
+  .day::before { content: ''; position: absolute; left: 127px; top: 0; bottom: 0; border-left: 2px dotted var(--line); }
+  .day .dl { padding: 12px 12px 0 0; text-align: right; color: var(--dim); font-size: 19px; text-shadow: none; position: relative; }
+  .day .dl b { display: block; font-weight: normal; color: var(--hi); font-size: 30px; line-height: .95; text-shadow: 0 0 5px rgba(57,255,122,.35); }
+  .day .dl::after { content: ''; position: absolute; right: -15px; top: 21px; width: 10px; height: 10px; background: var(--bg); border: 2px solid var(--ink); transform: rotate(45deg); }
+  .day.flash .dl b { animation: dayflash 1.6s ease-out; }
+  @keyframes dayflash { 0%, 30% { color: var(--bg); background: var(--hi); } 100% { background: transparent; } }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; padding: 8px 0 10px 8px; }
+  @media (max-width: 640px) {
+    .day { grid-template-columns: 1fr; }
+    .day::before { left: 6px; }
+    .day .dl { text-align: left; padding: 14px 0 0 24px; display: flex; align-items: baseline; gap: 8px; }
+    .day .dl b { font-size: 26px; }
+    .day .dl::after { left: 1px; right: auto; top: 22px; }
+    .items { grid-template-columns: 1fr; padding-left: 22px; }
+    .tools { top: 28px; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; }
+  }
+  .it { border: 2px solid var(--faint); border-left: 6px solid var(--c); background: rgba(4,17,10,.9); padding: 6px 10px 8px; position: relative;
+    opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease, border-color .15s; }
+  .it.in { opacity: 1; transform: none; }
+  .it:hover { border-color: var(--line); border-left-color: var(--c); }
+  .it.star { border-color: var(--line); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c); }
+  .it .tag { display: inline-block; font-size: 15px; line-height: 1.1; padding: 1px 5px 0; background: var(--c); color: #020604; text-shadow: none; letter-spacing: .05em; }
+  .it .st { font-size: 15px; color: var(--hi); margin-left: 6px; letter-spacing: .05em; }
+  .it h3 { font-weight: normal; margin: 3px 0 2px; font-size: 26px; line-height: 1; color: var(--hi); }
+  .it p { margin: 0; font-size: 19px; line-height: 1.15; color: #8fe3ae; text-shadow: none; }
+  .it .ft { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; font-size: 17px; }
+  .it .ft a { text-decoration: none; border-bottom: 1px dotted var(--hi); }
+  .it .ft a:hover { background: var(--hi); color: var(--bg); text-shadow: none; }
+  .it .ft .dvc { color: var(--dim); text-shadow: none; }
+  .empty { color: var(--dim); padding: 30px 0; text-align: center; display: none; }
+  mark { background: var(--hi); color: var(--bg); text-shadow: none; }
+
+  footer { margin: 50px 0 0; padding: 14px 0 0; border-top: 3px double var(--line); color: var(--dim); font-size: 18px; text-shadow: none; }
+  footer p { margin: 0 0 6px; max-width: 60em; }
+
+  #tip { position: fixed; z-index: 50; pointer-events: none; max-width: 300px; background: #020604; border: 2px solid var(--ink); padding: 6px 9px 7px;
+    font-size: 18px; line-height: 1.15; color: var(--ink); opacity: 0; transition: opacity .1s; box-shadow: 0 0 18px -4px rgba(57,255,122,.6); }
+  #tip.on { opacity: 1; }
+  #tip b { font-weight: normal; color: var(--hi); display: block; font-size: 20px; margin-bottom: 2px; }
+  #tip .r { display: flex; justify-content: space-between; gap: 14px; }
+  #tip .r span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; }
+  #tip ul { margin: 2px 0 0; padding: 0 0 0 14px; }
+  .top { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 25; border: 2px solid var(--ink); background: var(--bg); padding: 0 10px 1px; font-size: 20px; text-decoration: none; color: var(--ink); opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .top.on { opacity: 1; pointer-events: auto; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="menubar">
+  <a class="back" href="/" data-errordos-back>&lt; ERROR-DOS</a>
+  <nav><a class="opt" href="#eras">ERAS</a><a class="opt" href="#devices">DEVICES</a><a class="opt" href="#styles">STYLES</a><a href="#log">LOG</a></nav>
+</header>
+<main>
+  <section class="hero" style="margin-top:0">
+    <p class="path">C:\ERROR\LOG&gt; TIMELINE.EXE /ALL <span class="cur"></span></p>
+    <h1><span class="n" id="dayn">51</span> DAYS<br>OF MAKING</h1>
+    <p class="lead">Every day since 26 October: projects, systems that kept getting better, new devices on the desk and new styles to try. All of it made together with Claude, on one page.</p>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section id="eras">
+    <h2>SIX ERAS <small>tap one to jump there</small></h2>
+    <div class="eras" id="eraBox"></div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>EVERY DAY</h2>
+      <div class="heat" id="heat" role="grid" aria-label="Things made per day, 26 October to 20 December 2026"></div>
+      <div class="heatkey"><span>things made that day:</span><span>0</span><i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><span>5+</span></div>
+      <p class="note">Tap a day to open it in the log.</p>
+    </div>
+    <div class="card">
+      <h2>WHAT KIND</h2>
+      <div class="kinds" id="kinds"></div>
+      <p class="note" id="kindnote"></p>
+      <h2 style="margin-top:16px">BUSIEST DAYS</h2>
+      <ol class="busy" id="busy"></ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ERROR.BLUE UPDATES <small>per day, since the site went live on 15 Nov</small></h2>
+    <div class="legend" id="clegend"></div>
+    <div class="chart" id="chart"></div>
+    <details class="table"><summary>Show as a table</summary><div id="ctable"></div></details>
+    <p class="note" id="cnote"></p>
+  </section>
+
+  <section id="devices">
+    <h2>DEVICES ON THE DESK <small>by the day they first came up</small></h2>
+    <div class="shelf" id="shelf"></div>
+  </section>
+
+  <section id="styles">
+    <h2>STYLES TRIED <small>each tile drawn in its own style</small></h2>
+    <div class="styles" id="styleBox"></div>
+  </section>
+
+  <section id="log">
+    <h2>THE LOG</h2>
+    <div class="tools">
+      <div class="chips" id="chips"></div>
+      <label class="find"><span>C:\&gt;</span><input id="q" type="search" placeholder="find a project, a device, a word…" autocomplete="off" spellcheck="false"><span class="cnt" id="cnt"></span></label>
+    </div>
+    <div id="list"></div>
+    <p class="empty" id="empty">NOTHING FOUND. TRY ANOTHER WORD.</p>
+  </section>
+
+  <footer>
+    <p>Made from your past chats with Claude, your notes and the git history of error.blue. Dates are the day the work happened or was last updated; long projects show up on the day they started or took a big step.</p>
+    <p>A few private projects are left out on purpose. Links open the live page on error.blue where there is one.</p>
+    <p>C:\ERROR\LOG&gt; _</p>
+  </footer>
+</main>
+<a class="top" id="top" href="#">▲ TOP</a>
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+'use strict';
+const COMMITS = [["11-15",5,0,4,0],["11-16",12,0,30,1],["11-17",0,11,4,0],["11-18",0,14,3,0],["11-19",1,0,0,3],["11-20",2,0,0,4],["11-22",2,0,0,3],["11-23",0,0,0,18],["11-24",17,0,22,3],["11-25",4,0,0,6],["11-26",0,0,1,15],["11-27",2,0,2,7],["11-30",5,0,6,5],["12-01",0,0,17,19],["12-02",3,0,10,32],["12-03",5,0,4,21],["12-04",1,0,2,1],["12-05",0,0,1,1],["12-06",26,0,4,1],["12-07",4,0,14,2],["12-08",0,0,0,9],["12-09",0,0,0,16],["12-10",2,0,0,20],["12-11",0,0,0,11],["12-12",0,0,0,2],["12-13",2,0,2,12],["12-14",12,0,8,8],["12-15",1,0,0,0]];   // [MM-DD, app, xr, game, board] from git log (tools/timeline-build.py)
+
+const KINDS = [   // fixed order = fixed colour; never re-coloured by filters
+  { id: 'APP',   name: 'WEB APP',          tag: 'WEB APP', c: 'var(--k-app)',   sub: 'apps on error.blue and in the browser' },
+  { id: 'XR',    name: 'GLASSES+HANDHELD', tag: 'XR/HANDHELD', c: 'var(--k-xr)', sub: 'Meta and XREAL glasses, FunKey S, ERROR-PAD' },
+  { id: 'GAME',  name: 'GAME',             tag: 'GAME',    c: 'var(--k-game)',  sub: 'story games, 3D worlds, multiplayer' },
+  { id: 'BOARD', name: 'BOARD+FIRMWARE',   tag: 'BOARD',   c: 'var(--k-board)', sub: 'ESP32 boards, cubes, panels, screens' },
+  { id: 'TOOL',  name: 'TOOL',             tag: 'TOOL',    c: 'var(--k-tool)',  sub: 'Windows apps and one-off helpers' }
+];
+const K = Object.fromEntries(KINDS.map(k => [k.id, k]));
+
+const ERA = [
+  { from: '10-26', to: '11-02', name: 'PIXEL DAYS', text: 'Pixel-art games straight from photos and songs, the first ESP32-C3 boards, and De Tolk running from its own WiFi.' },
+  { from: '11-03', to: '11-14', name: 'THE FUNKEY ERA', text: 'A keychain handheld becomes a whole platform: LEVIATHAN, synths, a world atlas, and the DOS launcher that later becomes ERROR-DOS.' },
+  { from: '11-15', to: '11-22', name: 'ERROR.BLUE IS BORN', text: 'An own domain on Cloudflare. ERROR-DOS, multiplayer games, and a home for apps on the Meta glasses.' },
+  { from: '11-23', to: '12-03', name: 'THE HARDWARE EMPIRE', text: 'Home Front screens, nine cube firmwares under ERROR-BIOS, a fire you blow on from another device, boards that update themselves.' },
+  { from: '12-04', to: '12-07', name: 'STORIES & SOUND', text: 'DJ decks, an endless YouTube, and a burst of spoken story games: BIOS hell, ink noir, CRT terminals, Voltaire in crayon.' },
+  { from: '12-08', to: '12-15', name: 'NEW SCREENS', text: 'A reflective LCD, a round knob, e-paper and a 16×16 panel get their own programs. Trains go live. All flashers move into one home.' }
+];
+
+// the log: [MM-DD, kind, title, text, link, opts]  opts: s = milestone, d = device it came with
+const EV = [
+  ['10-26','GAME','Het Huis','A pixel-art house to walk through: nine rooms, people to talk to, sleep, shower and eat, day and night.'],
+  ['10-26','APP','Sensor Deck','Every sensor of the phone as a sci-fi cockpit: artificial horizon, gyro rings, sound spectrum, GPS radar.'],
+  ['10-26','GAME','TOLK on PICO-8','The interpreter platformer squeezed into a 128×128 PICO-8 cart: deadlines, Dutch commands, smoke breaks.'],
+  ['10-26','TOOL','Zoom Points','A photo viewer with saved zoom points and a slideshow that flies from point to point.'],
+  ['10-26','TOOL','1-bit portrait','A photo crushed into a 40×70 black-and-white bitmap, ready for a tiny screen.'],
+  ['10-26','XR','XREAL head tracking','Finding out how the XREAL One Pro streams its gyro, to use the glasses as a controller.','',{d:'XREAL One Pro'}],
+  ['10-26','BOARD','De Tolk on a chip','The game served from an ESP32-C3 that opens its own WiFi network. Connect, and the game pops up.','',{s:1,d:'ESP32-C3 OLED'}],
+  ['10-30','GAME','De Tolk 3D','Three levels from a song: coffee runs in the barracks, shouted Dutch commands to translate, a word battle. From now on the 3D version is the main one.'],
+  ['10-30','GAME','Nose Boop Buddies','A silly pixel game about two friends, redrawn in profile so their noses can meet.'],
+  ['10-30','GAME','Breach Demo','A pixel-art team stacks up on a door. Day, night, and one big BREACH button.'],
+  ['10-30','GAME','Old Man & the Sea','Walk the village, fight the marlin and the sharks. Plus a visual book that turns any text into looping pixel scenes.'],
+  ['10-30','GAME','Isotherm','Trade the weather: go long or short on the temperature, in a weather-station terminal.'],
+  ['10-31','BOARD','Stepper over WiFi','A 28BYJ-48 stepper turned from a web page the ESP32 serves itself.'],
+  ['11-01','BOARD','Remote scanner','IR and 433 MHz sniffers with a web page, and the lesson that the board needs a real IR receiver.'],
+  ['11-02','BOARD','Two-screen games','SPUD YEET!, FROG FEUD!, QUACK ATTACK 3D and G36 RANGE across two OLED boards, plus a weather station and a news bot that reacts to headlines.'],
+
+  ['11-03','XR','FunKey S','A keychain-sized Linux handheld arrives. The start of a dozen homebrew OPKs.','',{d:'FunKey S'}],
+  ['11-03','GAME','Dot Flight','PICO-8 in a round orange LED-dot look: animated test menu, 3D maze, flight sim with dogfights, a Dutch/Ukrainian learning game.'],
+  ['11-07','GAME','LEVIATHAN','A calm, story-driven airship game in an alternate 1962. Walk the 260 m ship, fly it heavy, land it yourself.','',{s:1}],
+  ['11-09','XR','ToneLink','The FunKey sends data as short sound codes; a web page listens through the microphone.'],
+  ['11-09','GAME','Dotville','100 money-hungry dots with farms, bakeries and taverns: a live economy you can tweak and break.'],
+  ['11-09','TOOL','IR camera reader','Hold a remote to the phone camera: the rolling shutter turns the IR blinks into a readable code.'],
+  ['11-10','APP','Pip','A companion that learns about you through yes, no and sliders. On the FunKey it becomes a neon "command centre of my life".'],
+  ['11-12','XR','FK-DOS launcher','An own FunKey launcher that looks like an old DOS terminal with glitches. This look becomes ERROR-DOS.','',{s:1}],
+  ['11-12','XR','World Engine + Leviathan','The endless Wanderland landscape and the airship become one game: walk through the ship while it flies.'],
+  ['11-12','XR','ChordPad & OP-S','Pocket synths: chords on the D-pad, dubstep drums, an OP-Z-style tracker with its own manual.'],
+  ['11-12','XR','World Atlas & news','A 3D globe of world statistics and a daily news presenter, both on a 240×240 screen.'],
+
+  ['11-15','APP','error.blue goes live','Own domain on Cloudflare, with scores, multiplayer rooms and music. The first guests: Pixel Wall and Leviathan Voyage.','/',{s:1}],
+  ['11-16','APP','ERROR-DOS + ERROR-CHAT','The menu is redesigned as FK-DOS, then everything is renamed ERROR. A chat with its own keyboard. The site installs as an app.','/apps/error-chat/',{s:1}],
+  ['11-16','GAME','Туса У Берліні','Friends meet at their café in Berlin: multiplayer, a real radio, a hand-drawn ink-wash look.','/tusa/'],
+  ['11-16','GAME','Вгадай що?!','A 3D TV quiz show with seasons, episodes and a leaderboard per episode.','/vgadai/'],
+  ['11-16','GAME','Studio 3D','The FunKey music studio as one online room everyone can jam in.','/music3d/'],
+  ['11-16','GAME','Mistwalkers','A misty 3D world for three explorers. It keeps growing: tents, flowers, instruments, a drone, VR.','/games/mistwalkers/'],
+  ['11-17','XR','Glasses home','The Meta Ray-Ban Display gets a home on error.blue: Target HUD, Dot Flight, SYNTH.EXE, Yaro-Vission with a CON page.','/glasses/',{d:'Meta Ray-Ban Display'}],
+  ['11-18','XR','More glasses apps','GEOLOCK, DEVIL.EXE (a devil chases you over GPS), DRUNK.EXE, ROOM404, COMS, and gifts left on GPS spots.','/glasses/'],
+  ['11-18','GAME','Friend Radar & Space Rifle','Phone games that find each other, and play with the compass and your steps.','/radar/'],
+  ['11-18','XR','VR mode','Mistwalkers and Leviathan Voyage in stereo 3D on the XREAL One Pro, with calibration.'],
+  ['11-19','BOARD','ERROR-OLED','A C3 OLED shows who is online on error.blue and sends messages to ERROR-CHAT.'],
+  ['11-20','GAME','Tussen de Linies','The interpreter game for ERROR-DOS: be in the right spot when instructors and trainees all talk at once. Multiplayer.','/games/tussen-de-linies/'],
+  ['11-20','TOOL','Face Zoom Viewer','A Windows photo viewer that zooms to faces, turns photos by the face, and tags names.'],
+  ['11-21','BOARD','First LED panel','A 16×16 WS2812B panel lights up on a C3 board.','',{d:'16×16 LED panel'}],
+  ['11-22','BOARD','pocket.DOS','A 1.47" ESP32-S3 board loads one-button apps from error.blue: NEON FLIGHT, DOT WALK, ERROR-CHAT.','/pocket/',{d:'ESP32-S3 1.47" LCD'}],
+
+  ['11-23','BOARD','Home Front','Screens at home show web apps sent from the phone: COMM, CLOCK, ETA, and a 3D fox that feels the screen move.','/thuisfront/',{s:1}],
+  ['11-24','APP','Funda EYE','Watches one house listing: price history, views, the neighbours, and a 3D map of values.','/other/funda/'],
+  ['11-24','GAME','MApP','Your 150 m as a glitchy neon city built from GPS. On a road you get a light bike; players within 200 m meet.','/map/'],
+  ['11-24','BOARD','Matrix3D','Ray-marched 3D animations on the 16×16 matrix, driven by an ESP32 DevKit.','',{d:'ESP32 DevKit'}],
+  ['11-25','APP','Speech trainer','A speech one sentence at a time. Tilt the phone for the next one while a voice reads along.','/other/speach/'],
+  ['11-25','BOARD','ERROR-CUBE','The AMOLED cube gets a DOS firmware: 3D menu, music and video players, maps, screensavers, updates over WiFi.','/flash/',{s:1,d:'AMOLED 2.16" cube'}],
+  ['11-26','BOARD','IR-LAMP','An ESP32 learns the RGB lamp\'s remote. Lamplighter and three more games light the real lamp.','/lamp/game/'],
+  ['11-26','BOARD','PICO-CUBE','A second cube firmware: a PICO-8 player with carts from error.blue.','/pico8/'],
+  ['11-27','BOARD','EAR-CUBE','Two microphones and live speech-to-text into an ERROR-CHAT channel.','/ear/'],
+  ['11-27','BOARD','DREAM-CUBE','Say something and the cube shows it as a tiny animated 3D world. Music turns it into a light show.','/dream/'],
+  ['11-27','XR','ERROR-PAD','A 4" Linux handheld gets ROCKNIX with an ERROR-DOS shell baked into the card.','',{d:'GATBGEFU handheld'}],
+  ['11-29','APP','BeerOS','A web app only a drunk person can read: sharp at five beers, scrambled when sober.'],
+  ['11-30','GAME','FLIGHT','The Real World drone game on one phone screen, with traffic, waypoints and street lights at night.','/flight/'],
+  ['11-30','APP','BEAT-CUBE','Four tracks that listen, find the beat and key, and play along. Double tap to vary.','/beat/'],
+  ['11-30','APP','Jam Box','Upload a song: it rebuilds the drum loops and an 8×8 pad of melodic samples from it.','/jambox/'],
+  ['11-30','BOARD','NEWS-CUBE','A morning paper lands on the cube every day: news as mini games, read aloud, offline all day.','/news/',{s:1}],
+  ['12-01','BOARD','ERROR-BIOS','A base system that loads the cube\'s firmwares from the SD card like apps.','/flash/'],
+  ['12-01','BOARD','MUSIC-CUBE','An MP3 player firmware with visualizers, screensavers and tilt-to-change volume.'],
+  ['12-01','BOARD','TOLK-CUBE','A Dutch ↔ Ukrainian dictionary with a military glossary, printed like an old newspaper.','/tolk/'],
+  ['12-01','GAME','Hangar','Airship LZ 130 Pathfinder in its hangar, built frame by frame from annotated screenshots.','/hangar/'],
+  ['12-02','BOARD','LOG-CUBE fire','The cube becomes a log: blow into it, shake it, strike a match, and the fire on the LED matrix answers.','/thuisfront/',{s:1}],
+  ['12-02','APP','Jam Box 5-Track','An OP-Z-style groove station: sing into the sequencer, perform mode, dubstep and lo-fi.','/jam/'],
+  ['12-02','BOARD','ERROR-LINK','C3 boards fetch new code from error.blue by themselves: CAMPFIRE, BIRD.EXE, SIGNAL.','/c3/'],
+  ['12-03','BOARD','C6 AMOLED + chat','A new Home Front screen with a chat and keyboard in a paper-and-pen skin.','/thuisfront/amoled/flash/',{d:'C6 AMOLED 1.8"'}],
+
+  ['12-04','GAME','Airship','Board Pathfinder 100 m above the real world and fly it. Leviathan Voyage gets its own Real World, with GLOVIA, the ship\'s AI.','/airship/'],
+  ['12-06','APP','Mind Map Daily','A one-minute daily check-in that draws a map of how your mind works.','/mind/'],
+  ['12-06','APP','CROSSFADE','Two YouTube decks and a crossfader, then a full 3D DJ deck when the phone turns.','/mix/'],
+  ['12-06','APP','ERROR-TUBE','Endless YouTube that learns from you. Turn the phone and it becomes an old tube TV.','/tube/',{s:1}],
+  ['12-07','GAME','POST MORTEM','Crush an old BIOS into liquid ink, down the nine circles of hell. With unicorns.','/games/post-mortem/'],
+  ['12-07','GAME','THE RUBBER MAN','An ink-noir cartoon mystery with real history between the chapters.'],
+  ['12-07','GAME','NOVA.EXE','A sci-fi story with an AI voice, particle lips and a fully realistic CRT terminal.'],
+  ['12-07','GAME','ECHO.EXE','Something inside an old terminal begs you not to go. Spoken, glitched and spooky.','/games/echo/'],
+  ['12-07','GAME','Candide','Voltaire as a 2D side-scroller drawn like a scary child\'s crayon nightmare, fully narrated.'],
+  ['12-07','GAME','The Far Current','An old fisherman\'s story in PS1 graphics, with words that leap out of the water.'],
+
+  ['12-08','TOOL','Loopdeck','A Windows MP4 loop player: loops per video, bounce mode, a wall of loops playing at once.'],
+  ['12-08','BOARD','RLCD 4.2"','A reflective screen gets a Chrome flasher and programs: CLOCK, VISUAL, MUSIC.EXE, VOYAGE.EXE.','/rlcd/',{d:'RLCD 4.2"'}],
+  ['12-09','BOARD','RADIO.EXE','Live air traffic control through the RLCD\'s speaker, with a scanner that finds busy stations.','/rlcd/'],
+  ['12-09','BOARD','EARTH + DOOMSDAY','A globe on the round knob display, then a strategy game about destroying it.','/knob/',{d:'Rotary knob 2.1"'}],
+  ['12-09','BOARD','E-paper clock','A 2.13" e-ink clock with weather, slimmed down to one face so the battery lasts.','/eink/',{d:'E-paper 2.13"'}],
+  ['12-10','APP','SLEEVE','A YouTube link becomes an MP3 with album art.'],
+  ['12-10','BOARD','MP3.EXE','The RLCD plays songs from its card, wakes you with one, and has its own remote page.','/rlcd/mp3/'],
+  ['12-11','BOARD','C3 panel apps','MUSIC, NOTIFY, FLIGHT and ALARM MATRIX on a C3 with a 16×16 panel. The flash page becomes an app menu.','/c3/flash/'],
+  ['12-12','BOARD','Vape power','A disposable vape\'s battery and charger reused to power an ESP32 and a servo.','',{d:'Vape battery'}],
+  ['12-13','BOARD','WORLD.EXE','A planet built by your songs, scanned and planned ahead.','/rlcd/'],
+  ['12-13','APP','FLASH.EXE','Every board flasher as an app on one home screen.','/flash/',{s:1}],
+  ['12-13','XR','Real World','Fly a drone or walk a 3D world made from real map data, on the glasses, with the GPD\'s controller.','',{d:'GPD WIN Mini'}],
+  ['12-14','APP','TRAINS','Every NS train live on a map, in DOS, 1930s and NS styles, and in 3D.','/trains/'],
+  ['12-14','BOARD','MATRIX 1.9','Notifications, alarm and music in one panel app, run from an IR remote.','/c3/flash/',{d:'IR remote kit'}],
+  ['12-14','APP','Body Designer','The first piece of an anatomy app: a 3D human body to shape and explore.'],
+  ['12-15','APP','TIMELINE.EXE','This page. Everything in one place.','/timeline/',{s:1}]
+];
+
+const DEV = [   // [MM-DD, name, icon, what it does now, jump-to title]
+  ['10-26','XREAL One Pro','glasses','Head tracking, VR modes, the Real World game'],
+  ['10-26','ESP32-C3 OLED ×2','oled','72×40 screens: games, ERROR-OLED, campfires'],
+  ['11-03','FunKey S','handheld','Keychain handheld with a dozen homebrew OPKs'],
+  ['11-17','Meta Ray-Ban Display','glasses','A whole app home at /glasses'],
+  ['11-21','16×16 LED panels','panel','Fire, music word art, notifications'],
+  ['11-22','ESP32-S3 1.47" LCD','lcd','pocket.DOS, the first Home Front screen'],
+  ['11-24','ESP32 DevKit','board','LED matrix brain, IR lamp remote, servo'],
+  ['11-25','AMOLED 2.16" cube','cube','Nine firmwares under ERROR-BIOS'],
+  ['11-27','GATBGEFU handheld','handheld','ROCKNIX with ERROR-PAD'],
+  ['12-03','C6 AMOLED 1.8"','pocket','Home Front screen with a keyboard chat'],
+  ['12-08','RLCD 4.2"','rlcd','Clock, radio, MP3, WORLD.EXE'],
+  ['12-09','Rotary knob 2.1"','knob','EARTH.EXE and DOOMSDAY.EXE'],
+  ['12-09','E-paper 2.13"','eink','A battery clock with weather'],
+  ['12-12','Vape battery','battery','A LiPo and charger for ESP32 + servo'],
+  ['12-13','GPD WIN Mini','laptop','Laptop with a controller, for the Real World'],
+  ['12-14','IR remote kit','remote','Runs MATRIX 1.9']
+];
+
+const STY = [   // [MM-DD, name, preview class, where]
+  ['10-26','Pixel art','pixel','Het Huis, De Tolk'],
+  ['11-03','PICO-8 orange dots','dots','Dot Flight'],
+  ['11-07','Scientific instrument','instr','LEVIATHAN\'s touch remote'],
+  ['11-12','DOS + glitches','dos','FK-DOS, then ERROR-DOS'],
+  ['11-16','Ink wash & washi','ink','Туса У Берліні'],
+  ['11-24','Neon cyberpunk','neon','MApP'],
+  ['11-30','Old newspaper','paper-news','NEWS-CUBE, TOLK-CUBE'],
+  ['12-02','OP-Z knobs','opz','Jam Box 5-Track'],
+  ['12-03','Paper & pen','lined','Home Front chat'],
+  ['12-07','Crimson dot matrix','crimson','POST MORTEM'],
+  ['12-07','Ink-noir rubber hose','noir','THE RUBBER MAN'],
+  ['12-07','Crayon nightmare','crayon','Candide'],
+  ['12-07','CRT phosphor','crt','NOVA.EXE, ECHO.EXE'],
+  ['12-07','PS1 low-poly','ps1','The Far Current'],
+  ['12-14','1930s railway map','rail','TRAINS']
+];
+const PREVIEW = {
+  pixel: '<em>HET HUIS</em>', dots: '<em>DOT</em>', instr: '<span class="dial"></span>', dos: '<em>C:\\&gt;</em>', ink: '<em>ТУСА</em><i></i>',
+  neon: '<em>MApP</em>', 'paper-news': '<em>THE DAILY CUBE</em><u></u>', opz: '<i></i><i></i><i></i><i></i>', lined: '<em>hi there ✎</em>',
+  crimson: '<em>POST<br>MORTEM</em>', noir: '<em>THE<br>RUBBER<br>MAN</em>', crayon: '<em>Candide!</em>', crt: '<em>&gt; HELP ME_</em>', ps1: '<em>FAR CURRENT</em>',
+  rail: '<svg viewBox="0 0 170 104" aria-hidden="true"><path d="M-5 78 C40 70 60 30 110 34 S160 20 180 12" fill="none" stroke="#b3261e" stroke-width="5"/><path d="M-5 30 C40 40 70 86 120 80 S170 64 180 66" fill="none" stroke="#1f4f8f" stroke-width="5"/><path d="M60 -5 C66 40 90 60 96 110" fill="none" stroke="#2c6e3a" stroke-width="4" stroke-dasharray="9 4"/><g fill="#efe3c4" stroke="#111" stroke-width="2.2"><circle cx="67" cy="49" r="5.5"/><circle cx="110" cy="34" r="5.5"/><circle cx="119" cy="80" r="5.5"/></g><text x="8" y="98" font-family="Georgia,serif" font-size="11" fill="#2a2418" letter-spacing="1">SPOORWEGEN 1930</text></svg>'
+};
+
+// ---------- helpers ----------
+const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], WD = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const D = md => new Date(Date.UTC(2026, +md.slice(0, 2) - 1, +md.slice(3)));
+const fmt = md => { const d = D(md); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+const fmtL = md => { const d = D(md); return WD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+const add = (md, n) => { const d = D(md); d.setUTCDate(d.getUTCDate() + n); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+const daysBetween = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = id => document.getElementById(id);
+const eraOf = md => ERA.findIndex(e => md >= e.from && md <= e.to);
+const START = '10-26', LAST = '12-15';
+const now = new Date(), nowMd = now.getFullYear() === 2026 ? String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') : LAST;
+const TODAY = nowMd > LAST ? LAST : nowMd < START ? LAST : nowMd;
+const byDay = {}; EV.forEach((e, i) => (byDay[e[0]] = byDay[e[0]] || []).push(i));
+
+// ---------- tooltip ----------
+const tip = $('tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.classList.add('on');
+  const r = tip.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  let lx = x + 14, ly = y + 14;
+  if (lx + r.width > W - 8) lx = x - r.width - 14;
+  if (lx < 8) lx = 8;
+  if (ly + r.height > H - 8) ly = y - r.height - 14;
+  tip.style.left = lx + 'px'; tip.style.top = Math.max(8, ly) + 'px';
+}
+const hideTip = () => tip.classList.remove('on');
+addEventListener('scroll', hideTip, { passive: true });
+
+// ---------- stats ----------
+const nDays = daysBetween(START, LAST) + 1;
+$('dayn').textContent = nDays;
+const commitTotal = COMMITS.reduce((s, r) => s + r[1] + r[2] + r[3] + r[4], 0);
+const STATS = [
+  [nDays, 'DAYS'], [EV.length, 'THINGS MADE'], [DEV.length, 'DEVICES'], [31, 'ON THE MENU'], [commitTotal, 'UPDATES'], [STY.length, 'STYLES']
+];
+$('stats').innerHTML = STATS.map((s, i) => `<div class="stat"><b data-to="${s[0]}" id="st${i}">0</b><span>${s[1]}</span></div>`).join('');
+function countUp() {
+  const t0 = performance.now(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function step(t) {
+    const p = reduce ? 1 : Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3);
+    document.querySelectorAll('.stat b').forEach(b => { b.textContent = Math.round(+b.dataset.to * e); });
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+countUp();
+// how many programs the ERROR-DOS menu lists right now
+fetch('/games.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(g => {
+  if (Array.isArray(g)) { const b = $('st3'); b.dataset.to = g.length; b.textContent = g.length; }
+}).catch(() => {});
+
+// ---------- eras ----------
+$('eraBox').innerHTML = ERA.map((e, i) => {
+  const n = daysBetween(e.from, e.to) + 1, cnt = {};
+  EV.forEach(v => { if (eraOf(v[0]) === i) cnt[v[1]] = (cnt[v[1]] || 0) + 1; });
+  const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
+  const bar = KINDS.filter(k => cnt[k.id]).map(k => `<i style="flex:${cnt[k.id]};background:${k.c}" title="${k.name}: ${cnt[k.id]}"></i>`).join('');
+  return `<a class="era" href="#era${i}"><span class="no">ERA 0${i + 1} · ${n} DAYS</span><span class="nm">${e.name}</span><span class="dt">${fmt(e.from)} – ${fmt(e.to)}</span><span class="mk">${tot} made · ${(tot / n).toFixed(1)} a day</span><span class="bar" aria-hidden="true">${bar}</span></a>`;
+}).join('');
+
+// ---------- heat map ----------
+(function () {
+  const h = $('heat'); let html = '<span></span>';
+  for (let w = 0; w < 8; w++) { const md = add(START, w * 7); const d = D(md); html += `<span class="mh">${w === 0 || d.getUTCDate() <= 7 ? MON[d.getUTCMonth()] + ' ' : ''}${d.getUTCDate()}</span>`; }
+  for (let r = 0; r < 7; r++) {
+    html += `<span class="wd">${['M', '', 'W', '', 'F', '', 'S'][r]}</span>`;
+    for (let w = 0; w < 8; w++) {
+      const md = add(START, w * 7 + r), n = (byDay[md] || []).length, fut = md > TODAY;
+      const v = fut ? 'fut' : n === 0 ? 'e0' : n === 1 ? 'v1' : n === 2 ? 'v2' : n <= 4 ? 'v3' : 'v4';
+      html += `<button class="cell ${v}${md === TODAY ? ' today' : ''}" data-md="${md}" ${fut ? 'tabindex="-1" aria-hidden="true"' : `aria-label="${fmtL(md)}: ${n} made"`}>${n && !fut ? n : ''}</button>`;
+    }
+  }
+  h.innerHTML = html;
+  h.addEventListener('pointermove', ev => {
+    const c = ev.target.closest('.cell'); if (!c || c.classList.contains('fut') || ev.pointerType !== 'mouse') return hideTip();
+    const md = c.dataset.md, list = byDay[md] || [];
+    showTip(`<b>${fmtL(md)}</b>${list.length ? '<ul>' + list.map(i => `<li>${esc(EV[i][2])}</li>`).join('') + '</ul>' : 'nothing logged'}`, ev.clientX, ev.clientY);
+  });
+  h.addEventListener('pointerleave', hideTip);
+  h.addEventListener('click', ev => { const c = ev.target.closest('.cell'); if (!c || c.classList.contains('fut')) return; hideTip(); goDay(c.dataset.md); });
+})();
+
+// ---------- kinds ----------
+(function () {
+  const cnt = {}; EV.forEach(e => cnt[e[1]] = (cnt[e[1]] || 0) + 1);
+  const max = Math.max(...Object.values(cnt));
+  $('kinds').innerHTML = KINDS.map(k => `<div class="kr" style="--c:${k.c}"><span class="lb">${k.name}</span><span class="tr"><i data-w="${(cnt[k.id] || 0) / max * 100}"></i></span><span class="n">${cnt[k.id] || 0}</span><span class="sub">${k.sub}</span></div>`).join('');
+  const stars = EV.filter(e => e[5] && e[5].s).length;
+  $('kindnote').textContent = `${stars} of them were milestones: they changed what came after. They're marked ★ in the log.`;
+  const top3 = Object.keys(byDay).sort((a, b) => byDay[b].length - byDay[a].length || (a < b ? -1 : 1)).slice(0, 3);
+  $('busy').innerHTML = top3.map(md => `<li data-md="${md}"><b>${fmt(md)}<small>${byDay[md].length} made</small></b><span>${byDay[md].map(i => esc(EV[i][2])).join(' · ')}</span></li>`).join('');
+  $('busy').addEventListener('click', ev => { const li = ev.target.closest('li'); if (li) goDay(li.dataset.md); });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('.tr i').forEach(i => i.style.width = i.dataset.w + '%'); io.disconnect(); } }));
+  io.observe($('kinds'));
+})();
+
+// ---------- update chart ----------
+(function () {
+  const KC = [['APP', 1], ['XR', 2], ['GAME', 3], ['BOARD', 4]];
+  $('clegend').innerHTML = KC.map(([id]) => `<span style="--c:${K[id].c}">${K[id].name}</span>`).join('');
+  const map = Object.fromEntries(COMMITS.map(r => [r[0], r]));
+  const days = []; for (let md = '11-15'; md <= LAST; md = add(md, 1)) days.push(md);
+  const tot = md => { const r = map[md]; return r ? r[1] + r[2] + r[3] + r[4] : 0; };
+  const ch = $('chart'); let on = null, lastW = 0;
+  function draw() {
+    const W = Math.max(300, Math.round(ch.clientWidth || 1000)); if (W === lastW) return; lastW = W;
+    const H = W < 600 ? 230 : 300, L = 30, R = 6, T = 10, B = 30, iw = W - L - R, ih = H - T - B;
+    const max = Math.max(...days.map(tot)), top = Math.ceil(max / 10) * 10, bw = iw / days.length, gap = Math.max(1.5, bw * 0.2);
+    const y = v => T + ih - v / top * ih;
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Updates to error.blue per day, 15 Nov to ${fmt(LAST)}, by kind. Busiest day ${max} updates.">`;
+    for (let v = 0; v <= top; v += 10) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    days.forEach((md, i) => {
+      const r = map[md] || [md, 0, 0, 0, 0], x = L + i * bw + gap / 2, w = bw - gap, rad = Math.min(3, w / 2);
+      let acc = 0, segs = '';
+      const parts = KC.filter(([, j]) => r[j] > 0);
+      parts.forEach(([id, j], pi) => {
+        const v = r[j], y0 = y(acc + v), hgt = y(acc) - y0, gh = Math.max(0, hgt - (pi > 0 ? 2 : 0));   // 2px surface gap between pieces
+        segs += pi === parts.length - 1 && gh > rad + 1
+          ? `<path d="M${x},${y0 + gh} V${y0 + rad} Q${x},${y0} ${x + rad},${y0} H${x + w - rad} Q${x + w},${y0} ${x + w},${y0 + rad} V${y0 + gh} Z" fill="${K[id].c}"/>`
+          : `<rect x="${x}" y="${y0}" width="${w}" height="${gh}" fill="${K[id].c}"/>`;
+        acc += v;
+      });
+      const d = D(md), lab = ((d.getUTCDay() === 1 && i > 2) || i === 0) ? `<text x="${x + w / 2}" y="${H - B + 18}" text-anchor="${i === 0 ? 'start' : 'middle'}">${d.getUTCDate()}${i === 0 || d.getUTCDate() <= 7 ? ' ' + MON[d.getUTCMonth()] : ''}</text>` : '';
+      s += `<g class="col" data-md="${md}"><rect class="hit" x="${L + i * bw}" y="${T}" width="${bw}" height="${ih}" fill="transparent"/>${segs}${lab}</g>`;
+    });
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="2"/></svg>`;
+    ch.innerHTML = s; on = null;
+  }
+  draw();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+  const show = ev => {
+    const g = ev.target.closest('.col'); if (!g) return;
+    if (on) on.classList.remove('on'); on = g; g.classList.add('on');
+    const md = g.dataset.md, r = map[md] || [md, 0, 0, 0, 0], t = tot(md);
+    showTip(`<b>${fmtL(md)} · ${t} update${t === 1 ? '' : 's'}</b>` + KC.slice().reverse().filter(([, j]) => r[j]).map(([id, j]) => `<div class="r" style="--c:${K[id].c}"><span>${K[id].name}</span>${r[j]}</div>`).join(''), ev.clientX, ev.clientY);
+  };
+  ch.addEventListener('pointermove', show);
+  ch.addEventListener('pointerdown', show);
+  ch.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'mouse') return; hideTip(); if (on) on.classList.remove('on'); });
+  document.addEventListener('pointerdown', ev => { if (!ev.target.closest('#chart')) { hideTip(); if (on) on.classList.remove('on'); } });
+  $('ctable').innerHTML = '<table><tr><th>DAY</th>' + KC.map(([id]) => `<th>${K[id].tag}</th>`).join('') + '<th>ALL</th></tr>' +
+    days.filter(tot).map(md => { const r = map[md]; return `<tr><td>${fmtL(md)}</td>${KC.map(([, j]) => `<td>${r[j]}</td>`).join('')}<td>${tot(md)}</td></tr>`; }).join('') + '</table>';
+  // the sentence under the chart, worked out from the numbers so it stays true after a rebuild
+  const dec = days.filter(md => md.startsWith('12')), dAll = dec.reduce((a, md) => a + tot(md), 0), dBoard = dec.reduce((a, md) => a + (map[md] ? map[md][4] : 0), 0);
+  const busiest = days.slice().sort((a, b) => tot(b) - tot(a))[0];
+  $('cnote').textContent = `Counted from the site's own git history: every update pushed to error.blue, sorted by what it touched. The busiest day was ${fmtL(busiest)} with ${tot(busiest)} updates. In December ${dBoard} of ${dAll} updates (${Math.round(dBoard / dAll * 100)}%) went into boards and firmware.`;
+})();
+
+// ---------- devices ----------
+const ICON = {
+  glasses: '<rect x="6" y="14" width="22" height="14" rx="5"/><rect x="36" y="14" width="22" height="14" rx="5"/><path d="M28 19 Q32 15 36 19 M6 17 L1 13 M58 17 L63 13"/>',
+  oled: '<rect x="14" y="6" width="36" height="28" rx="2"/><rect x="21" y="11" width="22" height="12"/><path d="M19 34v4M25 34v4M31 34v4M37 34v4M43 34v4"/><circle cx="45" cy="28" r="2"/>',
+  handheld: '<rect x="18" y="2" width="28" height="36" rx="5"/><rect x="23" y="7" width="18" height="14"/><path d="M27 27v6M24 30h6"/><circle cx="38" cy="28" r="1.8"/><circle cx="41" cy="32" r="1.8"/>',
+  panel: '<rect x="14" y="2" width="36" height="36" rx="1"/><g stroke-width="3" stroke-linecap="round"><path d="M20 8h0M26 8h0M32 8h0M38 8h0M44 8h0M20 14h0M26 14h0M32 14h0M38 14h0M44 14h0M20 20h0M26 20h0M32 20h0M38 20h0M44 20h0M20 26h0M26 26h0M32 26h0M38 26h0M44 26h0M20 32h0M26 32h0M32 32h0M38 32h0M44 32h0"/></g>',
+  lcd: '<rect x="4" y="12" width="56" height="18" rx="3"/><rect x="10" y="15" width="34" height="12"/><circle cx="52" cy="21" r="2.5"/>',
+  board: '<rect x="8" y="8" width="48" height="24" rx="2"/><rect x="26" y="13" width="14" height="14"/><path d="M12 4v4M18 4v4M24 4v4M30 4v4M36 4v4M42 4v4M48 4v4M12 32v4M18 32v4M24 32v4M30 32v4M36 32v4M42 32v4M48 32v4M56 17h5v6h-5"/>',
+  cube: '<path d="M32 3 L54 12 L54 30 L32 38 L10 30 L10 12 Z M10 12 L32 21 L54 12 M32 21 V38"/><path d="M14 17 L28 23 L28 33 L14 27 Z"/>',
+  pocket: '<rect x="16" y="4" width="32" height="32" rx="8"/><rect x="21" y="9" width="22" height="22" rx="4"/><path d="M48 13v5M48 22v5"/>',
+  rlcd: '<rect x="8" y="3" width="48" height="34" rx="3"/><rect x="13" y="8" width="38" height="24"/><path d="M17 14h12M17 19h20M17 24h8"/>',
+  knob: '<circle cx="32" cy="20" r="17"/><circle cx="32" cy="20" r="11"/><path d="M32 9v5"/><path d="M15 20h-4M53 20h-4"/>',
+  eink: '<rect x="6" y="6" width="52" height="28" rx="2"/><path d="M12 14h18M12 20h26M12 26h12"/><path d="M44 12a5 5 0 1 0 6 7a4 4 0 1 1 -6 -7z"/>',
+  battery: '<rect x="10" y="10" width="40" height="20" rx="3"/><rect x="50" y="15" width="4" height="10"/><path d="M33 13l-7 8h6l-3 7 8-9h-6z"/>',
+  laptop: '<rect x="14" y="4" width="36" height="24" rx="2"/><rect x="18" y="8" width="28" height="16"/><path d="M8 32h48l-4 5H12z"/><path d="M22 30h4M38 30h4"/>',
+  remote: '<rect x="22" y="2" width="20" height="36" rx="4"/><circle cx="32" cy="8" r="2"/><path d="M27 15h2M32 15h2M37 15h0M27 20h2M32 20h2M37 20h0M27 25h2M32 25h2M37 25h0M27 30h2M32 30h2M37 30h0" stroke-width="2.4" stroke-linecap="round"/>'
+};
+$('shelf').innerHTML = DEV.map(d => `<a class="dv" href="#d-${d[0]}" data-md="${d[0]}"><svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${ICON[d[2]]}</svg><span class="d">${fmtL(d[0])}</span><span class="t">${esc(d[1])}</span><span class="w">${esc(d[3])}</span></a>`).join('');
+$('shelf').addEventListener('click', ev => { const a = ev.target.closest('.dv'); if (!a) return; ev.preventDefault(); goDay(a.dataset.md); });
+
+// ---------- styles ----------
+$('styleBox').innerHTML = STY.map(s => `<div class="sw"><div class="pv s-${s[2]}" aria-hidden="true">${PREVIEW[s[2]]}</div><div class="cap"><b>${esc(s[1])}</b><span>${fmt(s[0])} · ${esc(s[3])}</span></div></div>`).join('');
+
+// ---------- the log ----------
+const state = { kind: 'ALL', q: '' };
+const CHIPS = [{ id: 'ALL', name: 'ALL' }, ...KINDS.map(k => ({ id: k.id, name: k.tag, c: k.c })), { id: 'STAR', name: '★ MILESTONES' }, { id: 'DEV', name: '▣ NEW DEVICES' }];
+$('chips').innerHTML = CHIPS.map(c => `<button class="chip" data-k="${c.id}" aria-pressed="${c.id === 'ALL'}" ${c.c ? `style="--c:${c.c}"` : ''}>${c.c ? '<i></i>' : ''}${c.name}</button>`).join('');
+$('chips').addEventListener('click', ev => {
+  const b = ev.target.closest('.chip'); if (!b) return;
+  state.kind = b.dataset.k;
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+  render();
+});
+let qt; $('q').addEventListener('input', ev => { clearTimeout(qt); qt = setTimeout(() => { state.q = ev.target.value.trim(); render(); }, 120); });
+
+function hl(text) {
+  const t = esc(text); if (!state.q) return t;
+  const q = esc(state.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return t.replace(new RegExp('(' + q + ')', 'ig'), '<mark>$1</mark>');
+}
+function keep(e) {
+  const o = e[5] || {};
+  if (state.kind === 'STAR' && !o.s) return false;
+  if (state.kind === 'DEV' && !o.d) return false;
+  if (!['ALL', 'STAR', 'DEV'].includes(state.kind) && e[1] !== state.kind) return false;
+  if (state.q) { const q = state.q.toLowerCase(); if (!(e[2] + ' ' + e[3] + ' ' + (o.d || '') + ' ' + K[e[1]].tag).toLowerCase().includes(q)) return false; }
+  return true;
+}
+let io2;
+function render() {
+  const shown = EV.map((e, i) => [e, i]).filter(([e]) => keep(e));
+  $('cnt').textContent = shown.length + ' / ' + EV.length;
+  $('empty').style.display = shown.length ? 'none' : 'block';
+  let html = '', era = -1, day = '';
+  shown.forEach(([e]) => {
+    const ei = eraOf(e[0]);
+    if (ei !== era) {
+      if (day) html += '</div></div>'; day = '';
+      era = ei; const E = ERA[ei];
+      html += `<div class="erah" id="era${ei}"><span class="no">ERA 0${ei + 1} · ${fmt(E.from)} – ${fmt(E.to)}</span><b>${E.name}</b><p>${E.text}</p></div>`;
+    }
+    if (e[0] !== day) {
+      if (day) html += '</div></div>';
+      day = e[0]; const d = D(day);
+      html += `<div class="day" id="d-${day}"><div class="dl"><b>${d.getUTCDate()} ${MON[d.getUTCMonth()]}</b>${WD[d.getUTCDay()]}</div><div class="items">`;
+    }
+    const k = K[e[1]], o = e[5] || {};
+    html += `<article class="it${o.s ? ' star' : ''}" style="--c:${k.c}"><span class="tag">${k.tag}</span>${o.s ? '<span class="st">★ MILESTONE</span>' : ''}${o.d ? '<span class="st">▣ NEW DEVICE</span>' : ''}` +
+      `<h3>${hl(e[2])}</h3><p>${hl(e[3])}</p>` +
+      ((e[4] || o.d) ? `<div class="ft">${e[4] ? `<a href="${e[4]}">▶ error.blue${e[4] === '/' ? '' : e[4].replace(/\/$/, '')}</a>` : ''}${o.d ? `<span class="dvc">▣ ${hl(o.d)}</span>` : ''}</div>` : '') + `</article>`;
+  });
+  if (day) html += '</div></div>';
+  $('list').innerHTML = html;
+  if (io2) io2.disconnect();
+  io2 = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io2.unobserve(x.target); } }), { rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('.it').forEach(a => io2.observe(a));
+}
+render();
+
+function goDay(md) {
+  if (!document.getElementById('d-' + md)) {        // a filter hides that day: show everything again
+    state.kind = 'ALL'; state.q = ''; $('q').value = '';
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === 'ALL'));
+    render();
+  }
+  let el = document.getElementById('d-' + md);
+  if (!el) {                                        // nothing logged that day: go to the next day that has something
+    const next = Object.keys(byDay).sort().find(d => d >= md); if (next) el = document.getElementById('d-' + next);
+  }
+  if (!el) return;
+  el.querySelectorAll('.it').forEach(a => a.classList.add('in'));
+  el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+document.addEventListener('click', ev => {   // era links scroll inside the log, with filters reset if needed
+  const a = ev.target.closest('a.era'); if (!a) return;
+  const id = a.getAttribute('href').slice(1);
+  if (!document.getElementById(id)) { state.kind = 'ALL'; state.q = ''; $('q').value = ''; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === 'ALL')); render(); }
+  ev.preventDefault(); document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+if (location.hash && /^#d-\d\d-\d\d$/.test(location.hash)) setTimeout(() => goDay(location.hash.slice(3)), 50);
+
+const topBtn = $('top');
+addEventListener('scroll', () => topBtn.classList.toggle('on', scrollY > 900), { passive: true });
+topBtn.addEventListener('click', ev => { ev.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
+window.__tl = { EV, DEV, STY, COMMITS, goDay };
+})();
+</script>
+<script src="/lib/appback.js" defer></script>
+</body>
+</html>
