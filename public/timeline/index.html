@@ -311,7 +311,7 @@
 
   <footer>
     <p>Made from your past chats with Claude, your notes and the git history of error.blue. Dates are the day the work happened or was last updated; long projects show up on the day they started or took a big step.</p>
-    <p>A few private projects are left out on purpose. Links open the live page on error.blue where there is one.</p>
+    <p>Links open the live page on error.blue where there is one. Projects that live elsewhere, or are kept unlisted, have no link.</p>
     <p>C:\ERROR\LOG&gt; _</p>
   </footer>
 </main>
@@ -321,7 +321,7 @@
 <script>
 (function () {
 'use strict';
-const COMMITS = [["11-15",5,0,4,0],["11-16",12,0,30,1],["11-17",0,11,4,0],["11-18",0,14,3,0],["11-19",1,0,0,3],["11-20",2,0,0,4],["11-22",2,0,0,3],["11-23",0,0,0,18],["11-24",17,0,22,3],["11-25",4,0,0,6],["11-26",0,0,1,15],["11-27",2,0,2,7],["11-30",5,0,6,5],["12-01",0,0,17,19],["12-02",3,0,10,32],["12-03",5,0,4,21],["12-04",1,0,2,1],["12-05",0,0,1,1],["12-06",26,0,4,1],["12-07",4,0,14,2],["12-08",0,0,0,9],["12-09",0,0,0,16],["12-10",2,0,0,20],["12-11",0,0,0,11],["12-12",0,0,0,2],["12-13",2,0,2,12],["12-14",12,0,8,8],["12-15",1,0,0,0]];   // [MM-DD, app, xr, game, board] from git log (tools/timeline-build.py)
+const COMMITS = [["11-15",5,0,4,0],["11-16",12,0,30,1],["11-17",0,11,4,0],["11-18",0,14,3,0],["11-19",1,0,0,3],["11-20",2,0,0,4],["11-22",2,0,0,3],["11-23",0,0,0,18],["11-24",17,0,22,3],["11-25",4,0,0,6],["11-26",0,0,1,15],["11-27",2,0,2,7],["11-30",5,0,6,5],["12-01",0,0,17,19],["12-02",3,0,10,32],["12-03",5,0,4,21],["12-04",1,0,2,1],["12-05",0,0,1,1],["12-06",26,0,4,1],["12-07",4,0,14,2],["12-08",0,0,0,9],["12-09",0,0,0,16],["12-10",2,0,0,20],["12-11",0,0,0,11],["12-12",0,0,0,2],["12-13",2,0,2,12],["12-14",12,0,8,8],["12-15",2,0,0,0]];   // [MM-DD, app, xr, game, board] from git log (tools/timeline-build.py)
 
 const KINDS = [   // fixed order = fixed colour; never re-coloured by filters
   { id: 'APP',   name: 'WEB APP',          tag: 'WEB APP', c: 'var(--k-app)',   sub: 'apps on error.blue and in the browser' },
@@ -415,6 +415,7 @@ const EV = [
   ['12-04','GAME','Airship','Board Pathfinder 100 m above the real world and fly it. Leviathan Voyage gets its own Real World, with GLOVIA, the ship\'s AI.','/airship/'],
   ['12-06','APP','Mind Map Daily','A one-minute daily check-in that draws a map of how your mind works.','/mind/'],
   ['12-06','APP','CROSSFADE','Two YouTube decks and a crossfader, then a full 3D DJ deck when the phone turns.','/mix/'],
+  ['12-06','APP','Mend → Mind','A private companion for a broken heart and loneliness: daily check-ups, a spoken daily report, a training tab, a 3D heart of points.'],
   ['12-06','APP','ERROR-TUBE','Endless YouTube that learns from you. Turn the phone and it becomes an old tube TV.','/tube/',{s:1}],
   ['12-07','GAME','POST MORTEM','Crush an old BIOS into liquid ink, down the nine circles of hell. With unicorns.','/games/post-mortem/'],
   ['12-07','GAME','THE RUBBER MAN','An ink-noir cartoon mystery with real history between the chapters.'],
@@ -428,6 +429,7 @@ const EV = [
   ['12-09','BOARD','RADIO.EXE','Live air traffic control through the RLCD\'s speaker, with a scanner that finds busy stations.','/rlcd/'],
   ['12-09','BOARD','EARTH + DOOMSDAY','A globe on the round knob display, then a strategy game about destroying it.','/knob/',{d:'Rotary knob 2.1"'}],
   ['12-09','BOARD','E-paper clock','A 2.13" e-ink clock with weather, slimmed down to one face so the battery lasts.','/eink/',{d:'E-paper 2.13"'}],
+  ['12-10','TOOL','Bird Finder & Feeder','Browser add-ons for live webcam rooms: search them by tag, price and more in one grid, and send timed tips within a set budget.'],
   ['12-10','APP','SLEEVE','A YouTube link becomes an MP3 with album art.'],
   ['12-10','BOARD','MP3.EXE','The RLCD plays songs from its card, wakes you with one, and has its own remote page.','/rlcd/mp3/'],
   ['12-11','BOARD','C3 panel apps','MUSIC, NOTIFY, FLIGHT and ALARM MATRIX on a C3 with a 16×16 panel. The flash page becomes an app menu.','/c3/flash/'],
@@ -437,6 +439,7 @@ const EV = [
   ['12-13','XR','Real World','Fly a drone or walk a 3D world made from real map data, on the glasses, with the GPD\'s controller.','',{d:'GPD WIN Mini'}],
   ['12-14','APP','TRAINS','Every NS train live on a map, in DOS, 1930s and NS styles, and in 3D.','/trains/'],
   ['12-14','BOARD','MATRIX 1.9','Notifications, alarm and music in one panel app, run from an IR remote.','/c3/flash/',{d:'IR remote kit'}],
+  ['12-14','APP','TriSearch','One search across three adult video sites at once: filter by words, length and tags, duplicates removed, all in one grid.'],
   ['12-14','APP','Body Designer','The first piece of an anatomy app: a 3D human body to shape and explore.'],
   ['12-15','APP','TIMELINE.EXE','This page. Everything in one place.','/timeline/',{s:1}]
 ];

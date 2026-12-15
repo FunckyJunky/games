@@ -658,7 +658,7 @@ Everything made since 26 October 2026 on one page (`public/timeline/index.html`,
 - **The update chart**: `python3 tools/timeline-build.py` counts the commits per day from this repo's git history,
   sorts each by its message and rewrites the `COMMITS` line (`--plus-one` counts the commit about to be made).
   A shallow clone undercounts: `git fetch --depth=3000 --filter=blob:none origin main` first.
-- "ON THE MENU" counts `games.json` live. Private and unlisted projects are left out of the log on purpose.
+- "ON THE MENU" counts `games.json` live. Unlisted projects (like other/mend) are in the log without a link.
 
 ## TRAINS (error.blue/trains)
 
