@@ -205,13 +205,20 @@ function cleanQ(x) {
   if (type === "scale") return { q, type, area, low: one(x.low, 30) || "not at all", high: one(x.high, 30) || "completely" };
   return { q, type, area };
 }
+// at most n sentences and about max letters: she speaks, so it has to stay short (Llama tends to ramble)
+function short(t, n, max) {
+  const ss = str(t, 3000).replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')]*\s*|[^.!?]+$/g) || [];
+  let out = "";
+  for (const x of ss.slice(0, n)) { if (out && (out + x).length > max) break; out += x; }
+  return out.trim() || str(t, max);
+}
 function cleanRound(p) {
   const pt = obj(p.portrait);
   const questions = arr(p.questions).map(cleanQ).filter(Boolean).slice(0, 5);
   if (!questions.length) throw new Error("no questions in the answer");
   return {
-    said: str(p.said, 1400),
-    boost: one(p.boost, 180),
+    said: short(p.said, 4, 560),
+    boost: short(p.boost, 1, 160),
     headline: one(p.headline, 140),
     strengths: arr(p.strengths).map((x) => one(x, 90)).filter(Boolean).slice(0, 8),
     portrait: { who: str(pt.who, 700), life: str(pt.life, 700), now: str(pt.now, 700) },
