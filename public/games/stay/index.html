@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stay</title>
+<meta name="claude:search" content="Stay is a playful self-help game for the moment you feel the urge to pull away from someone you are getting close to. You start a mission against a cute alarm-clock monster called The Alarm, breathe, name the feeling and the fear, bust its tricks and pick a small brave move, earning XP, levels, streaks and trophies while a bridge between two little creatures is built plank by plank. Also has a quest map of closeness steps, copyable slow-down messages and a private journal. Gamified like a habit or language-learning app, with sunset colours and chunky buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff1e6,#1b0f1e);--ink:light-dark(#2b1530,#fbe8ef);--soft:light-dark(#76586f,#c8a9c1);--card:light-dark(#fff,#2a1830);--line:light-dark(#f2d4c6,#45293f);--coral:#ff5a4e;--coralD:#c7392f;--sun:#ffd23f;--sunD:#d9a400;--plum:#5b2a55;--plumD:#3a1838;--mint:#6fd08c;--pink:#ffb3c7;--hi:light-dark(#d23b2f,#ff8f82);--sel:light-dark(#fff3c4,#3e2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;line-height:1.08;margin:0 0 .4em;font-weight:600}
+h2{font-size:clamp(28px,5vw,40px)}h3{font-size:20px}
+p{margin:0 0 .8em;max-width:68ch}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.cb{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 22px;border:0;border-radius:18px;background:var(--sun);color:var(--plumD);font:600 18px Fredoka,Nunito,sans-serif;text-decoration:none;box-shadow:0 5px 0 var(--sunD);transition:transform .08s,box-shadow .08s}
+.cb:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sunD)}
+.cb.red{background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coralD)}.cb.red:active{box-shadow:0 1px 0 var(--coralD)}
+.cb.ghost{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line);outline:2px solid var(--line);outline-offset:-2px}.cb.ghost:active{box-shadow:0 1px 0 var(--line)}
+.cb:disabled{opacity:.55;cursor:default}
+.lnk{background:none;border:0;color:var(--hi);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px;display:inline-flex;align-items:center}
+.muted{color:var(--soft)}.small{font-size:14px}
+.xpchip{display:inline-block;background:var(--sun);color:var(--plumD);font:600 14px Fredoka,sans-serif;border-radius:999px;padding:2px 10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#fx{display:none}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{position:sticky;top:0;z-index:30;background:var(--plumD);color:#fff;padding:8px max(4vw,12px)}
+.hudIn{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{font:700 24px Fredoka,sans-serif;color:#fff;text-decoration:none;margin-right:4px}
+.lv{flex:1;display:flex;align-items:center;gap:10px}
+.medal{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff1a8,var(--sun) 60%,var(--sunD));color:var(--plumD);font:700 19px Fredoka,sans-serif;box-shadow:0 3px 0 #a87f00}
+.lvT{flex:1;line-height:1.1}
+.lvT b{font:600 15px Fredoka,sans-serif;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xpbar{height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden;margin:4px 0 2px}
+.xpbar i{display:block;height:100%;border-radius:5px;background:var(--sun);transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.lvT small{font-size:13px;opacity:.85}
+.streak{display:flex;align-items:center;gap:2px;font:600 18px Fredoka,sans-serif}
+.streak svg{width:24px;height:24px}
+.snd{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center}
+.snd svg{width:22px;height:22px}
+@media(max-width:400px){.logo:not(.dos){display:none}}
+.logo.dos{font-size:16px;min-height:44px;display:inline-flex;align-items:center;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.1)}
+</style>
+<header class="hud">
+  <div class="hudIn">
+    <a class="logo" id="logo" href="#home">Stay</a>
+    <div class="lv"><span class="medal" id="lvN">1</span><div class="lvT"><b id="lvTitle">Escape artist</b><div class="xpbar"><i id="xpFill" style="width:0"></i></div><small id="xpTxt">0 / 150 XP</small></div></div>
+    <div class="streak" title="Day streak" aria-label="Day streak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-5 3-6.5.3 2 1.2 3 2.4 3.6C11 8 11 5 12 2z" fill="#ff8a3d"/><path d="M12 12c.8 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2.6 3-5z" fill="#ffd23f"/></svg><b id="stk">0</b></div>
+    <button type="button" class="snd" id="snd" aria-label="Sound effects" aria-pressed="true"></button>
+  </div>
+</header>
+
+<main>
+<style>
+.scene{position:relative;background:#ff8a74}
+#world{display:block;width:100%;height:clamp(230px,62.5vw,440px)}
+#world .nm{fill:#fff;font:600 15px Fredoka,sans-serif;text-anchor:middle}
+.cloud{animation:drift 26s linear infinite}.c2{animation-duration:34s;animation-direction:reverse}
+@keyframes drift{50%{transform:translateX(26px)}}
+.blob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}.b2{animation-delay:-1.3s}
+@keyframes bob{50%{transform:translateY(-5px) scaleY(1.03)}}
+.eyes{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}.b2 .eyes{animation-delay:-2s}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.plank.new{animation:drop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.sceneTxt{position:absolute;left:max(5vw,16px);top:14px;right:16px;color:var(--plumD)}
+.sceneTxt h1{font-size:clamp(30px,6vw,50px);margin:0}
+.sceneTxt p{font-weight:700;margin:2px 0 0;font-size:15px}
+.go{width:100%;flex-direction:column;gap:0;min-height:76px;font-size:22px;margin-top:-6px;animation:nudge 2.8s ease-in-out infinite}
+.go small{font:600 14px Nunito,sans-serif;opacity:.92}
+@keyframes nudge{0%,80%,100%{transform:none}88%{transform:scale(1.025)}}
+.sec{font-size:24px;margin:34px 0 12px;display:flex;align-items:baseline;gap:10px}
+.sec small{font:600 15px Nunito,sans-serif;color:var(--soft)}
+.quest{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:24px;padding:18px;box-shadow:0 5px 0 var(--line)}
+.quest .node{width:64px;height:64px}
+.quest h3{margin:0 0 4px}.quest p{margin:0 0 10px}
+.acts{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.node{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font:700 24px Fredoka,sans-serif;background:var(--card);color:var(--soft);box-shadow:0 5px 0 var(--line),inset 0 0 0 3px var(--line);position:relative;z-index:1}
+.node.done{background:var(--sun);color:var(--plumD);box-shadow:0 5px 0 var(--sunD)}
+.node.next{background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coralD);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px}
+.tro{text-align:center;font-size:13px;line-height:1.3}
+.tro .m{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:700 24px Fredoka,sans-serif;background:radial-gradient(circle at 35% 30%,#fff1a8,var(--sun) 60%,var(--sunD));color:var(--plumD);box-shadow:0 4px 0 #a87f00}
+.tro b{display:block;font:600 15px Fredoka,sans-serif}
+.tro.off .m{background:var(--line);color:var(--soft);box-shadow:none}
+.tro.off b{color:var(--soft)}
+.fortune{margin-top:34px;background:var(--plum);color:#fff;border-radius:24px;padding:22px 22px 14px}
+.fortune p.e{font-weight:700;opacity:.8;margin-bottom:4px}
+.fortune q{display:block;font:600 clamp(20px,3vw,26px)/1.3 Fredoka,sans-serif;quotes:"“" "”";margin-bottom:6px}
+.fortune .lnk{color:var(--sun);padding:0}
+</style>
+<section id="v-home" data-view>
+  <div class="scene">
+    <svg id="world" viewBox="0 0 400 250" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Two little creatures on two cliffs, with a rope bridge being built between them plank by plank">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2a6"/><stop offset="1" stop-color="#ff8a74"/></linearGradient>
+        <linearGradient id="hillF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27884"/><stop offset="1" stop-color="#d65c7a"/></linearGradient>
+        <radialGradient id="gy" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff5bd"/><stop offset=".6" stop-color="#ffd23f"/><stop offset="1" stop-color="#e3a600"/></radialGradient>
+        <radialGradient id="gk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe6ee"/><stop offset=".6" stop-color="#ffb3c7"/><stop offset="1" stop-color="#e8809f"/></radialGradient>
+      </defs>
+      <rect width="400" height="250" fill="url(#sky)"/>
+      <circle cx="200" cy="96" r="54" fill="#ffeaa8" opacity=".35"/><circle cx="200" cy="96" r="34" fill="#ffe27a"/>
+      <g class="cloud" fill="#fff" opacity=".75"><ellipse cx="60" cy="96" rx="26" ry="9"/><ellipse cx="74" cy="89" rx="15" ry="10"/></g>
+      <g class="cloud c2" fill="#fff" opacity=".7"><ellipse cx="330" cy="80" rx="30" ry="10"/><ellipse cx="315" cy="72" rx="15" ry="10"/></g>
+      <path d="M0 168Q60 128 130 152T260 142T400 152V250H0Z" fill="#f7a08e" opacity=".85"/>
+      <path d="M0 196Q80 166 170 190T400 182V250H0Z" fill="url(#hillF)"/>
+      <path d="M0 158H128Q142 158 142 172V250H0Z" fill="#5b2a55"/><path d="M126 158Q142 158 142 172V250H128Z" fill="#3a1838"/>
+      <path d="M0 155H131Q139 155 141 163H0Z" fill="#6fd08c"/>
+      <path d="M400 158H272Q258 158 258 172V250H400Z" fill="#5b2a55"/><path d="M274 158Q258 158 258 172V250H272Z" fill="#7a3a72"/>
+      <path d="M400 155H269Q261 155 259 163H400Z" fill="#6fd08c"/>
+      <circle cx="30" cy="200" r="3" fill="#ffd23f" opacity=".7"/><circle cx="368" cy="206" r="3" fill="#ffd23f" opacity=".7"/>
+      <rect x="133" y="138" width="6" height="22" rx="2" fill="#8a5a33"/><rect x="261" y="138" width="6" height="22" rx="2" fill="#8a5a33"/>
+      <g id="planks"></g>
+      <path d="M136 141Q200 168 264 141" fill="none" stroke="#8a5a33" stroke-width="2.5" stroke-linecap="round"/>
+      <g class="blob b1"><ellipse cx="88" cy="136" rx="25" ry="22" fill="url(#gy)"/><ellipse cx="79" cy="126" rx="7" ry="4" fill="#fff" opacity=".6"/><g class="eyes"><ellipse cx="82" cy="134" rx="3.2" ry="4.4" fill="#2b1530"/><ellipse cx="98" cy="134" rx="3.2" ry="4.4" fill="#2b1530"/></g><ellipse cx="76" cy="143" rx="4" ry="2.6" fill="#ff8fa8"/><ellipse cx="104" cy="143" rx="4" ry="2.6" fill="#ff8fa8"/><path d="M86 143q4 4 8 0" stroke="#2b1530" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <g class="blob b2"><ellipse cx="312" cy="136" rx="25" ry="22" fill="url(#gk)"/><ellipse cx="303" cy="126" rx="7" ry="4" fill="#fff" opacity=".6"/><g class="eyes"><ellipse cx="304" cy="134" rx="3.2" ry="4.4" fill="#2b1530"/><ellipse cx="320" cy="134" rx="3.2" ry="4.4" fill="#2b1530"/></g><ellipse cx="298" cy="143" rx="4" ry="2.6" fill="#ff7f9c"/><ellipse cx="326" cy="143" rx="4" ry="2.6" fill="#ff7f9c"/><path d="M308 143q4 4 8 0" stroke="#2b1530" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <text class="nm" x="88" y="182">you</text><text class="nm" x="312" y="182">them</text>
+    </svg>
+    <div class="sceneTxt"><h1>Build the bridge</h1><p id="bridgeTxt"></p></div>
+  </div>
+  <div class="band" style="padding-top:0">
+    <div class="wrap">
+      <button type="button" class="cb red go" id="startSos"><span id="goT">I want to pull away</span><small id="goS">Start a mission · win up to +170 XP</small></button>
+      <h2 class="sec">Today’s quest</h2>
+      <div class="quest" id="today"></div>
+      <h2 class="sec">Trophies <small id="trophyN"></small></h2>
+      <div class="trophies" id="trophies"></div>
+      <div class="fortune"><p class="e small">Something kind to tell yourself</p><q id="kindQ"></q><button type="button" class="lnk" id="kindNext">Another one</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.arena{background:linear-gradient(#ffd2a6,#ff8a74);color:var(--plumD);padding:12px max(5vw,16px) 0}
+.arenaIn{max-width:720px;margin:0 auto}
+#stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:6px}
+.st{position:relative;text-align:center;font:600 13px Fredoka,sans-serif}
+.st::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:4px;background:rgba(58,24,56,.2)}
+.st:first-child::before{display:none}
+.st.ok::before,.st.cur::before{background:var(--plumD)}
+.st i{position:relative;display:grid;place-items:center;width:28px;height:28px;margin:0 auto 2px;border-radius:50%;background:#fff6ef;border:3px solid rgba(58,24,56,.25);font-style:normal;font-size:14px}
+.st.ok i{background:var(--plumD);border-color:var(--plumD);color:var(--sun)}
+.st.cur i{background:var(--sun);border-color:var(--plumD)}
+.st em{font-style:normal;display:block}
+@media(max-width:460px){.st em{visibility:hidden;height:0}.st.cur em{visibility:visible;height:auto;white-space:nowrap}}
+.boss{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:8px 16px;align-items:end}
+.boss svg{display:block;width:100%;height:auto}
+.mon.mad .body{animation:shake .32s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.mon .zz{fill:var(--plumD);font:700 22px Fredoka,sans-serif;opacity:.7}
+.hp{padding-bottom:22px}
+.hpL{display:flex;justify-content:space-between;gap:8px;font:600 18px Fredoka,sans-serif;white-space:nowrap}
+.hpbar{height:16px;border-radius:8px;background:rgba(58,24,56,.18);overflow:hidden;margin:6px 0 8px;box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
+.hpbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(#ff7b6f,var(--coral));transition:width .4s cubic-bezier(.3,1.4,.5,1)}
+.say{display:inline-block;background:#fff6ef;border-radius:16px 16px 16px 4px;padding:8px 12px;font-weight:700;font-size:15px;color:var(--plumD)}
+.sos{max-width:720px;margin:0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
+.chip{min-height:46px;padding:8px 16px;border-radius:16px;border:0;background:var(--card);box-shadow:0 4px 0 var(--line),inset 0 0 0 2px var(--line);font-weight:700;text-align:left;transition:transform .08s}
+.chip:active{transform:translateY(3px)}
+.chip[aria-pressed=true]{background:var(--sun);color:var(--plumD);box-shadow:0 4px 0 var(--sunD)}
+.opts{display:grid;gap:12px;margin:12px 0 22px}
+.opt{display:block;width:100%;text-align:left;padding:14px 18px;border-radius:20px;border:0;background:var(--card);box-shadow:0 5px 0 var(--line),inset 0 0 0 2px var(--line);transition:transform .08s}
+.opt:active{transform:translateY(3px)}
+.opt b{display:block;font:600 18px Fredoka,sans-serif}.opt span{color:var(--soft);font-size:15px}
+.opt[aria-pressed=true]{background:var(--sel);box-shadow:0 5px 0 var(--sunD),inset 0 0 0 3px var(--sun)}
+label{display:block;font-weight:700;margin:20px 0 8px}
+input:not([type]),textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);resize:vertical}
+input[type=range]{width:100%;accent-color:var(--coral);height:44px;margin:0}
+.uv{font:700 28px Fredoka,sans-serif;color:var(--hi);margin-left:6px}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.breath{display:grid;place-items:center;height:200px}
+.ring{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e3f8e9,var(--mint) 70%);box-shadow:0 8px 0 -2px rgba(58,24,56,.15);transform:scale(.62)}
+.ring.on{animation:br 10s ease-in-out infinite}
+@keyframes br{0%{transform:scale(.62)}40%{transform:scale(1)}100%{transform:scale(.62)}}
+.bt{text-align:center;font:600 18px Fredoka,sans-serif;margin:0 auto 12px;min-height:1.6em}
+.center{text-align:center}
+.navrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:32px;flex-wrap:wrap}
+.tpl{border:3px dashed var(--line);border-radius:20px;padding:16px 18px;background:var(--card)}
+.tpl .q{font-size:17px}
+.tip{background:var(--sel);border-radius:18px;padding:14px 16px;font-weight:600}
+.win{text-align:center}.win p{margin-inline:auto}
+.xpl{max-width:380px;margin:18px auto;background:var(--card);border-radius:20px;padding:10px 18px;box-shadow:0 5px 0 var(--line);text-align:left}
+.xpl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:2px dashed var(--line)}
+.xpl b{font:600 18px Fredoka,sans-serif;color:var(--hi)}
+.xpl .tot{border:0;font:600 20px Fredoka,sans-serif}.xpl .tot b{font-size:26px}
+.row2{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+</style>
+<section id="v-sos" data-view hidden>
+  <div class="arena">
+    <div class="arenaIn">
+      <div id="stages"></div>
+      <div class="boss"><div id="mon"></div><div class="hp"><div class="hpL"><span>The Alarm</span><span id="hpT">6/10</span></div><div class="hpbar"><i id="hpFill"></i></div><span class="say" id="say"></span></div></div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="sos">
+      <div id="sosBody"></div>
+      <div class="navrow" id="sosNav">
+        <button type="button" class="cb ghost" id="back">Back</button>
+        <button type="button" class="lnk" id="restart">Start over</button>
+        <button type="button" class="cb" id="next">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.meter{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin:16px 0 8px}
+.meter i{display:block;height:100%;background:var(--sun);border-radius:8px}
+#qmap{position:relative;list-style:none;margin:24px 0 0;padding:0}
+#trail{position:absolute;left:0;top:0;pointer-events:none}
+.qrow{display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0}
+.qcard{background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 5px 0 var(--line);position:relative;z-index:1}
+.qcard h3{margin:0 0 2px;font-size:19px}.qcard p{margin:0 0 8px}
+.qmeta{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.cb.sm{min-height:46px;font-size:16px;padding:8px 18px}
+@media(max-width:480px){.qrow{grid-template-columns:84px minmax(0,1fr)}.qrow .node{width:52px;height:52px;font-size:20px}}
+.pups{background:var(--plumD);color:#fbe8ef}
+.pups .muted{color:#d8bdd2}
+.tpls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
+.tcard{background:var(--plum);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:12px;justify-content:space-between;box-shadow:0 5px 0 #24101f}
+.tcard p{margin:0}.tcard .q{font-size:17px}
+.tcard .cb{align-self:flex-start}
+</style>
+<section id="v-quests" data-view hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2>Quest map</h2>
+      <p>Real-life quests that make closeness a little less scary. Start at the top; each one asks a bit more. Do them as often as you like: every time you do one and nothing terrible happens, the Alarm gets a little quieter.</p>
+      <div id="ladProg"></div>
+      <ul id="qmap"><svg id="trail" aria-hidden="true"></svg></ul>
+    </div>
+  </div>
+  <div class="band pups">
+    <div class="wrap">
+      <h2>Power-ups: messages for slowing down</h2>
+      <p class="muted">Saying it out loud keeps the door open; disappearing closes it. Change the words so they sound like you.</p>
+      <div class="tpls" id="tpls"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 8px}
+.stat{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 5px 0 var(--line)}
+.stat b{display:block;font:700 clamp(28px,6vw,42px)/1 Fredoka,sans-serif;color:var(--hi);margin-bottom:4px}
+.stat span{font-size:14px;color:var(--soft);display:block;line-height:1.3}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px 40px;margin:28px 0 30px}
+.ins h3{font-size:18px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:0 0 10px;font-size:15px}
+.row .tr{grid-column:1/-1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.row .tr span{display:block;height:100%;background:var(--coral);border-radius:6px}
+.entry{background:var(--card);border-radius:20px;padding:16px 18px;margin-bottom:16px;box-shadow:0 5px 0 var(--line)}
+.entry .hd{display:flex;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;align-items:center}
+.entry time{font-weight:700}
+.urge{font:700 20px Fredoka,sans-serif;color:var(--hi)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tags span{background:var(--sel);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
+.entry p{margin:4px 0}
+.entry summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.empty{background:var(--card);border-radius:24px;padding:28px;text-align:center;box-shadow:0 5px 0 var(--line)}
+.empty p{margin-inline:auto}
+</style>
+<section id="v-journal" data-view hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2 id="logTitle">Journal</h2>
+      <p class="muted" id="logSub"></p>
+      <div class="stats" id="stats"></div>
+      <div id="insights"></div>
+      <div id="list"></div>
+      <p style="margin-top:20px"><button type="button" class="cb ghost" id="copyLog" hidden>Copy journal as text</button></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.learn{max-width:760px}
+.learn h3{font-size:24px;margin-top:36px}
+.learn ul{padding-left:1.2em;margin:0 0 1em}.learn li{margin-bottom:8px;max-width:66ch}
+.foe{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:24px;padding:16px;box-shadow:0 5px 0 var(--line);margin:18px 0}
+@media(max-width:480px){.foe{grid-template-columns:84px minmax(0,1fr)}}
+.foe p{margin:0}
+.cycle{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 8px}
+.cycle span{padding:10px 14px;border-radius:16px;background:var(--card);box-shadow:0 4px 0 var(--line);font-weight:700}
+.cycle span.k{background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coralD)}
+.cycle i{font-style:normal;color:var(--soft);font-weight:700}
+.kinds q{display:block;font:600 19px/1.35 Fredoka,sans-serif;padding:14px 0;border-bottom:2px dashed var(--line);quotes:"“" "”"}
+</style>
+<section id="v-guide" data-view hidden>
+  <div class="band">
+    <div class="wrap learn">
+      <h2>How the game works</h2>
+      <p>When you feel the pull to back off from someone you like, start a mission. Each one takes a few minutes and earns XP. Real-life quests earn XP too. Every 10 planks finish a bridge and take you up a level, from Escape artist all the way to Secure.</p>
+      <div class="foe"><div id="foeMon"></div><p><b>The Alarm</b> is the part of you that panics when someone gets close. It isn’t evil. It learned, maybe long ago, that <em>getting close means getting hurt</em>, and now it rings every time feelings grow. You can’t smash it, but you can calm it down and stop letting it make your choices.</p></div>
+
+      <h3>Why closeness can feel like danger</h3>
+      <p>When someone starts to matter, they also get the power to hurt you. If closeness once came with disappointment, criticism or unpredictability, your nervous system learned to treat it as a threat. Psychologists call this pattern avoidant attachment. It’s common, and it can change: people become more secure over time, especially when staying close keeps turning out to be safe.</p>
+
+      <h3>The loop you’re breaking</h3>
+      <div class="cycle"><span>Closeness grows</span><i>→</i><span class="k">The Alarm rings</span><i>→</i><span>You pull away</span><i>→</i><span>Short relief</span><i>→</i><span>Loneliness or guilt</span><i>→</i><span>Closeness again</span></div>
+      <p class="small muted">Missions happen at the red step: catching the Alarm before it turns into pulling away.</p>
+
+      <h3>The Alarm’s favourite tricks</h3>
+      <ul>
+        <li>Suddenly noticing small flaws: how they text, laugh or dress</li>
+        <li>“I’m just not ready for something serious”</li>
+        <li>Thinking about an ex, or an imaginary person who would be “perfect”</li>
+        <li>Going quiet, replying slowly, keeping plans vague</li>
+        <li>Pulling back right after a really good moment together</li>
+        <li>Feeling crowded by ordinary requests for contact</li>
+        <li>Feeling numb or “meh” where there used to be excitement</li>
+      </ul>
+
+      <h3>What actually helps</h3>
+      <ul>
+        <li><b>Notice and name it.</b> “This is the Alarm, not the truth about them.”</li>
+        <li><b>Delay.</b> The urge peaks and passes. Don’t make decisions about the relationship at the peak.</li>
+        <li><b>Small moves toward them</b> instead of big leaps or sudden exits.</li>
+        <li><b>Say it out loud.</b> Slowing down with words keeps the connection; disappearing breaks it.</li>
+        <li><b>Practise often.</b> Each time you stay and it turns out okay, the old rule gets weaker.</li>
+        <li><b>Get a teammate.</b> Attachment-focused therapy, emotionally focused therapy (EFT) and schema therapy work directly on this pattern and go much deeper than any game.</li>
+      </ul>
+
+      <h3>Kind words for yourself</h3>
+      <div class="kinds" id="kinds"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.foot{padding-block:8px 24px}.foot p{margin:0 0 6px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--plumD);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;color:#d8bdd2;text-decoration:none;font:600 13px Fredoka,sans-serif;border-radius:14px}
+.tabs svg{width:24px;height:24px}
+.tabs a[aria-current=page]{color:var(--plumD);background:var(--sun)}
+#toasts{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:50;display:grid;gap:8px;justify-items:center;pointer-events:none;width:min(92vw,420px)}
+.toast{background:var(--plumD);color:#fff;font:600 17px Fredoka,sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 5px 0 rgba(0,0,0,.25);animation:tin .5s cubic-bezier(.3,1.6,.5,1),tout .4s 2.4s forwards;text-align:center}
+.toast.xp{background:var(--sun);color:var(--plumD)}.toast.badge{background:var(--coral)}
+@keyframes tin{from{transform:translateY(-20px) scale(.8);opacity:0}}@keyframes tout{to{opacity:0;transform:translateY(-10px)}}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:55}
+#fx i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--x),108vh) rotate(var(--r))}}
+.over{position:fixed;inset:0;z-index:58;background:rgba(27,15,30,.65);display:grid;place-items:center;padding:16px}
+.pop{background:var(--card);border-radius:28px;padding:28px 24px;text-align:center;max-width:360px;width:100%;box-shadow:0 8px 0 var(--line);animation:tin .5s cubic-bezier(.3,1.6,.5,1)}
+.pop .medal{width:96px;height:96px;font-size:44px;margin:0 auto 14px}
+</style>
+<footer class="band foot">
+  <div class="wrap">
+    <p class="small" id="status">Connecting…</p>
+    <p class="small muted">Stay is a self-help game, not therapy or a diagnosis. If this pattern keeps costing you relationships, a therapist who works with attachment can help you go much deeper.</p>
+  </div>
+</footer>
+<nav class="tabs" id="nav" aria-label="Sections">
+  <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Base</a>
+  <a href="#quests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3M6 4h12l-2.5 4L18 12H6"/></svg>Quests</a>
+  <a href="#journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg>Journal</a>
+  <a href="#guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Guide</a>
+</nav>
+<div id="toasts" aria-live="polite"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="over" id="lvup" hidden role="dialog" aria-modal="true" aria-labelledby="lvupT"><div class="pop"><div class="medal" id="lvupN">2</div><h2 id="lvupT">Level up!</h2><p id="lvupP"></p><button type="button" class="cb" id="lvupOk">Let’s go</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const FEEL=[['crowded','Crowded or suffocated'],['meh','Suddenly bored or “meh”'],['irritated','Irritated by little things'],['scared','Scared or on edge'],['numb','Numb or shut down'],['run','Like I want to run'],['notenough','Not good enough for them'],['guilty','Guilty']];
+const FEAR=[['hurt','Getting hurt or rejected','If I let myself fall, it will hurt more when it ends.'],['trapped','Losing myself or my freedom','Closeness will swallow my space and my choices.'],['seen','Being seen and found lacking','Up close, they’ll find something they don’t like.'],['depend','Needing someone','If I rely on them, I’ll be let down.'],['repeat','History repeating','It went wrong before, so it will again.'],['unsure','I’m not sure yet','That’s okay. Noticing is enough for now.']];
+const MOVES=[['flaw','Zooming in on a small flaw'],['ready','Telling myself I’m not ready'],['other','Thinking about an ex or someone “better”'],['quiet','Going quiet or replying slowly'],['vague','Keeping plans vague'],['after','Pulling back right after a good moment'],['busy','Suddenly being “too busy”']];
+const CHOICE=[['wait','Wait 24 hours','Make no decisions about this relationship until tomorrow.'],['slow','Slow down out loud','Tell them you like them and need a slower pace.'],['space','Take space, with a return time','Rest alone tonight and say when you’ll be back.'],['share','Share one true thing','Let them see a little more of you.'],['toward','One small step toward them','A message, a compliment, a plan.'],['pulled','I pulled away anyway','Honest move. Noticing it is how it starts to change.']];
+const TPL={slow:'I really like you, and I’m someone who needs a slower pace when things start to feel real. It’s not about you. I want to keep seeing you.',space:'I need a quiet evening to recharge tonight, but I’m thinking of you. Can I call you tomorrow?',share:'Can I tell you something a bit vulnerable? When I start to really like someone, part of me wants to pull away. I’m working on it, and I don’t want to do that with you.',toward:'I had a really good time with you. Just wanted you to know.'};
+const TPLN={slow:'Slow-down shield',space:'Recharge with a return time',share:'The brave confession',toward:'Tiny step forward'};
+const LADDER=[['reply','Reply instead of waiting','Answer their message within the hour, even if it’s short.'],['day','Share an ordinary moment','Tell them one small thing about your day.'],['appreciate','Say what you like','Name one thing you appreciate about them, out loud or in a text.'],['linger','Stay a little longer','When you feel the urge to leave, stay ten more minutes.'],['plan','Make the next plan','Be the one who suggests when you’ll see each other again.'],['ask','Ask for something small','A call, a favour, a bit of help. Let them give.'],['worry','Share a worry','Tell them about something you’re unsure or anxious about.'],['miss','Say you missed them','Or whatever true feeling is there. Short is fine.'],['help','Let them help','Accept their help without brushing it off.'],['pattern','Tell them about the pattern','Explain that you sometimes pull away, and that you’re working on it.']].map(([id,t,d])=>({id,t,d}));
+const KIND=['I’m allowed to want closeness and be scared of it at the same time.','This feeling is old. The person in front of me is new.','I don’t have to decide anything tonight.','Pulling away protected me once. I can thank it and still stay.','Going slow is not the same as leaving.','Being seen is uncomfortable, not dangerous.','I can take space without disappearing.'];
+const STEPS=['Breathe','Name it','Fear','Tricks','Move','Check'];
+const TITLES=['Escape artist','Curious','Brave','Open','Steady','Warm','Close','Secure'];
+const BADGES=[['first','First mission','Finish your first mission','1',g=>g.n>=1],['wave','Wave rider','Beat the urge by 4 or more','≈',g=>g.maxDrop>=4],['honest','Honest player','Log a time you pulled away anyway','♥',g=>g.honest],['voice','Said it out loud','Choose to slow down or share','“',g=>g.voice],['fears','Fear finder','Name 3 different fears','?',g=>g.fears>=3],['five','Five missions','Finish 5 missions','5',g=>g.n>=5],['ten','Ten missions','Finish 10 missions','10',g=>g.n>=10],['s3','On a roll','Keep a 3-day streak','3',g=>g.best>=3],['s7','Week of courage','Keep a 7-day streak','7',g=>g.best>=7],['q5','Halfway bridge','Try 5 different quests','½',g=>g.tried>=5],['q10','Bridge builder','Try all 10 quests','★',g=>g.tried>=10],['lv5','Steady','Reach level 5','✦',g=>g.l>=5]];
+const lab=(arr,id)=>(arr.find(a=>a[0]===id)||[0,id])[1];
+const fmtDT=ms=>new Date(ms).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const fmtD=ms=>new Date(ms).toLocaleDateString([],{day:'numeric',month:'short'});
+const dk=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const pk=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+
+/* ---------- storage (same keys and paths as before) ---------- */
+const KEY='stay.v1',ON='Your progress is saved privately to your account.',OFF='Saving on this device only.';
+const S={entries:[],ladder:{},dbE:[],dbL:{},pend:[],pl:{},db:null,uid:null,live:false};
+const readLocal=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
+const putLocal=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+{const L=readLocal();S.entries=Array.isArray(L.entries)?L.entries:[];S.ladder=L.ladder&&typeof L.ladder==='object'?L.ladder:{}}
+const status=t=>{$('#status').textContent=t};
+const sortE=a=>a.sort((x,y)=>y.at-x.at);
+const merged=()=>{const ids=new Set(S.dbE.map(e=>e.id));return sortE([...S.dbE,...S.pend.filter(e=>!ids.has(e.id))])};
+const stash=e=>{const L=readLocal();L.entries=[...(L.entries||[]).filter(x=>x.id!==e.id),e];putLocal(L);S.pend=[...S.pend.filter(x=>x.id!==e.id),e]};
+async function saveEntry(e){
+  S.entries=sortE([e,...S.entries.filter(x=>x.id!==e.id)]);
+  renderAll();
+  if(S.live){try{await S.db.doc(`data/users/${S.uid}/${e.id}`).set(e)}catch(err){stash(e);status('Saved on this device for now; it will sync to your account later.')}}
+  else putLocal({entries:S.entries,ladder:S.ladder});
+}
+async function delEntry(id){
+  S.entries=S.entries.filter(e=>e.id!==id);S.pend=S.pend.filter(e=>e.id!==id);
+  if(S.live){const L=readLocal();if(L.entries){L.entries=L.entries.filter(e=>e.id!==id);putLocal(L)}}
+  else putLocal({entries:S.entries,ladder:S.ladder});
+  renderAll();
+  if(S.live){try{await S.db.doc(`data/users/${S.uid}/${id}`).delete()}catch(err){status('Couldn’t delete that from your account. Try again later.')}}
+}
+async function setRung(id,n){
+  const prev=S.ladder[id]||{n:0},up=n>(prev.n||0),days=Array.isArray(prev.days)?[...prev.days]:[];
+  if(up)days.push(dk(Date.now()));else if(days.length&&days[days.length-1]===dk(Date.now()))days.pop();
+  const v={id,n:Math.max(0,n),last:up?Date.now():(prev.last||Date.now()),days:days.slice(-90)};
+  S.ladder={...S.ladder,[id]:v};renderAll();
+  if(S.live){try{await S.db.doc(`data/users/${S.uid}/lists/ladder/${id}`).set(v)}catch(err){status('Couldn’t save that quest to your account. Try again later.')}}
+  else putLocal({entries:S.entries,ladder:S.ladder});
+}
+async function migrate(){
+  const L=readLocal(),ents=Array.isArray(L.entries)?L.entries:[],lad=L.ladder||{};
+  if(!ents.length&&!Object.keys(lad).length)return;
+  const ids=new Set(S.dbE.map(e=>e.id));let ok=true;
+  for(const e of ents){if(e&&e.id&&!ids.has(e.id)){try{await S.db.doc(`data/users/${S.uid}/${e.id}`).set(e)}catch(x){ok=false}}}
+  for(const [k,v] of Object.entries(lad)){if(v&&(v.n||0)>(S.dbL[k]?.n||0)){try{await S.db.doc(`data/users/${S.uid}/lists/ladder/${k}`).set({id:k,n:v.n,last:v.last||Date.now(),days:v.days||[]})}catch(x){ok=false}}}
+  if(ok){try{localStorage.removeItem(KEY)}catch(x){}S.pend=[];S.pl={}}
+}
+async function connect(){
+  const c=window.claude;
+  if(!c||typeof c.use!=='function'){status(OFF);return}
+  const t=setTimeout(()=>{if(!S.live)status(OFF)},10000);
+  try{
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    const uid=db&&user?await user.id():null;
+    if(!uid){clearTimeout(t);status(OFF);return}
+    S.db=db;S.uid=uid;
+    let fe=false,fl=false,mig=false;
+    const goLive=()=>{if(!S.live){S.live=true;const L=readLocal();S.pend=Array.isArray(L.entries)?L.entries:[];S.pl=L.ladder||{}}};
+    const tryMig=()=>{if(fe&&fl&&!mig){mig=true;migrate()}};
+    db.collection('data/users/'+uid).onSnapshot(snap=>{
+      clearTimeout(t);goLive();
+      S.dbE=snap.docs.map(d=>d.data()).filter(e=>e&&e.id&&e.at);
+      S.entries=merged();
+      if(!(snap.metadata&&snap.metadata.fromCache))fe=true;
+      status(ON);renderAll();tryMig();
+    },()=>{clearTimeout(t);if(!S.live)status(OFF)});
+    db.collection('data/users/'+uid+'/lists/ladder').onSnapshot(snap=>{
+      goLive();
+      const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.id)m[v.id]=v});
+      S.dbL=m;const l={...m};
+      for(const [k,v] of Object.entries(S.pl)){if(v&&(v.n||0)>(m[k]?.n||0))l[k]=v}
+      S.ladder=l;
+      if(!(snap.metadata&&snap.metadata.fromCache))fl=true;
+      renderAll();tryMig();
+    },()=>{});
+  }catch(e){clearTimeout(t);if(!S.live)status(OFF)}
+}
+
+/* ---------- game rules ---------- */
+const need=l=>100+50*l;
+function lvl(xp){let l=1,r=xp;while(r>=need(l)){r-=need(l);l++}return{l,rest:r,need:need(l)}}
+const title=l=>TITLES[Math.min(l,TITLES.length)-1];
+function entryXP(e){
+  const drop=Math.max(0,(+e.before||0)-(+e.after||0));
+  const parts=[['Mission complete',50],drop?[`Urge beaten by ${drop}`,drop*10]:null,e.breathed?['Breath bonus',10]:null,(e.what||e.fact||e.friend||e.kind)?['Wrote it down',10]:null].filter(Boolean);
+  return{parts,total:parts.reduce((a,p)=>a+p[1],0)};
+}
+function streaks(days){
+  let best=0,run=0,prev=null;
+  [...days].sort().forEach(k=>{const d=pk(k);run=prev&&Math.round((d-prev)/864e5)===1?run+1:1;prev=d;best=Math.max(best,run)});
+  let cur=0;const d=new Date();d.setHours(12,0,0,0);
+  if(!days.has(dk(d.getTime())))d.setDate(d.getDate()-1);
+  while(days.has(dk(d.getTime()))){cur++;d.setDate(d.getDate()-1)}
+  return{cur,best};
+}
+function game(){
+  const E=S.entries,R=Object.values(S.ladder).filter(Boolean);
+  const xp=E.reduce((a,e)=>a+entryXP(e).total,0)+R.reduce((a,v)=>a+(v.n||0)*30+((v.n||0)>0?20:0),0);
+  const days=new Set(E.map(e=>dk(e.at)));
+  R.forEach(v=>{if((v.n||0)>0){(Array.isArray(v.days)?v.days:[]).forEach(d=>days.add(d));if(v.last)days.add(dk(v.last))}});
+  return{xp,...lvl(xp),...streaks(days),n:E.length,steps:R.reduce((a,v)=>a+(v.n||0),0),
+    maxDrop:E.reduce((m,e)=>Math.max(m,(+e.before||0)-(+e.after||0)),0),honest:E.some(e=>e.choice==='pulled'),
+    voice:E.some(e=>e.choice==='slow'||e.choice==='share'),fears:new Set(E.flatMap(e=>e.fears||[]).filter(f=>f!=='unsure')).size,
+    tried:LADDER.filter(s=>S.ladder[s.id]&&S.ladder[s.id].n>0).length};
+}
+
+/* ---------- effects ---------- */
+let AC=null;
+const sndOn=()=>{try{return localStorage.getItem('stay.sound')!=='off'}catch(e){return true}};
+function tone(fs,dur=.1,type='triangle'){
+  if(!sndOn())return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime+.01;
+    fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),s=t0+i*dur;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+dur*1.8);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+dur*2)})}catch(e){}
+}
+const sfx={tap:()=>tone([620],.05,'sine'),xp:()=>tone([660,990],.08),win:()=>tone([523,659,784,1047],.12),lvl:()=>tone([523,659,784,1047,1319,1568],.1),zap:()=>tone([300,220],.08,'square')};
+function drawSnd(){const on=sndOn();$('#snd').setAttribute('aria-pressed',String(on));$('#snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`}
+function toast(t,cls){const el=document.createElement('div');el.className='toast '+(cls||'');el.textContent=t;$('#toasts').append(el);setTimeout(()=>el.remove(),2900)}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const C=['#ffd23f','#ff5a4e','#6fd08c','#ffb3c7','#7fc8ff','#ffffff'];let h='';
+  for(let i=0;i<70;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${C[i%C.length]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.4).toFixed(2)}s;--r:${Math.round(Math.random()*720-360)}deg;--x:${Math.round(Math.random()*120-60)}px"></i>`;
+  $('#fx').innerHTML=h;setTimeout(()=>{$('#fx').innerHTML=''},3800);
+}
+function levelUp(g){$('#lvupN').textContent=g.l;$('#lvupT').textContent=`Level ${g.l}!`;$('#lvupP').innerHTML=`A whole bridge built. You’re now <b>${title(g.l)}</b>.`;$('#lvup').hidden=false;confetti();sfx.lvl();$('#lvupOk').focus()}
+$('#lvupOk').addEventListener('click',()=>{$('#lvup').hidden=true});
+function celebrate(g0,quiet){
+  const g1=game(),gain=g1.xp-g0.xp;
+  if(gain>0&&!quiet){toast(`+${gain} XP`,'xp');sfx.xp()}
+  const nb=BADGES.filter(b=>b[4](g1)&&!b[4](g0));
+  nb.forEach((b,i)=>setTimeout(()=>{toast(`Trophy unlocked: ${b[1]}`,'badge');sfx.xp()},700+i*900));
+  if(g1.l>g0.l)setTimeout(()=>levelUp(g1),quiet?1400:500);
+}
+
+/* ---------- HUD, world, home ---------- */
+let lastPlanks=null;
+function renderHud(g){
+  $('#lvN').textContent=g.l;$('#lvTitle').textContent=`Level ${g.l} · ${title(g.l)}`;
+  $('#xpFill').style.width=(g.rest/g.need*100).toFixed(1)+'%';$('#xpTxt').textContent=`${g.rest} / ${g.need} XP`;
+  $('#stk').textContent=g.cur;
+}
+function drawPlanks(g){
+  const k=Math.min(10,Math.floor(g.rest/g.need*10));let h='';
+  for(let i=0;i<10;i++){const x=142+(i+.5)*11.6,t=(x-200)/58,y=158+12*(1-t*t);
+    h+=i<k?`<g class="plank${lastPlanks!=null&&i>=lastPlanks?' new':''}" style="transform-box:fill-box"><rect x="${(x-5).toFixed(1)}" y="${(y-1).toFixed(1)}" width="10" height="7" rx="1.5" fill="#c98a4b"/><rect x="${(x-5).toFixed(1)}" y="${(y-1).toFixed(1)}" width="10" height="2.2" rx="1" fill="#e9b273"/><line x1="${x.toFixed(1)}" y1="${(y-1).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(144+26*(1-((x-200)/64)**2)*.55).toFixed(1)}" stroke="#8a5a33" stroke-width="1"/></g>`
+      :`<rect x="${(x-5).toFixed(1)}" y="${(y-1).toFixed(1)}" width="10" height="7" rx="1.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2" opacity=".75"/>`}
+  $('#planks').innerHTML=h;lastPlanks=k;
+  $('#bridgeTxt').textContent=`Bridge ${g.l}: ${k} of 10 planks. Missions and quests add planks.`;
+}
+let kindI=Math.floor(Math.random()*KIND.length);
+function nextQuest(){return LADDER.find(s=>!(S.ladder[s.id]&&S.ladder[s.id].n))||LADDER.slice().sort((a,b)=>S.ladder[a.id].n-S.ladder[b.id].n)[0]}
+function renderHome(g){
+  const nx=nextQuest(),r=S.ladder[nx.id]||{n:0};
+  $('#today').innerHTML=`<div class="node${r.n?' done':' next'}">${r.n?'✓':'★'}</div><div><h3>${nx.t}</h3><p>${nx.d}</p><div class="acts"><button type="button" class="cb sm" data-did="${nx.id}">I did it! +${r.n?30:50} XP</button><a class="lnk" href="#quests">Quest map</a></div></div>`;
+  const busy=draft&&step>0&&step<6;
+  $('#goT').textContent=busy?'Continue your mission':'I want to pull away';
+  $('#goS').textContent=busy?`You were at step ${step+1} of 6`:'Start a mission · win up to +170 XP';
+  const got=BADGES.filter(b=>b[4](g)).length;
+  $('#trophyN').textContent=`${got} of ${BADGES.length}`;
+  $('#trophies').innerHTML=BADGES.map(b=>{const on=b[4](g);return `<div class="tro${on?'':' off'}"><div class="m" aria-hidden="true">${on?b[3]:'?'}</div><b>${b[1]}</b><span class="muted">${b[2]}</span></div>`}).join('');
+  $('#kindQ').textContent=KIND[kindI];
+}
+
+/* ---------- quests ---------- */
+const OFF_X=[0,26,48,26];
+function renderQuests(g){
+  $('#ladProg').innerHTML=`<div class="meter"><i style="width:${g.tried*10}%"></i></div><p><b>${g.tried} of ${LADDER.length}</b> quests tried · done ${g.steps} ${g.steps===1?'time':'times'} in total</p>`;
+  const nx=nextQuest().id;
+  const rows=LADDER.map((s,i)=>{const r=S.ladder[s.id]||{n:0};return `<li class="qrow"><div><div class="node${r.n?' done':s.id===nx?' next':''}" style="margin-left:${OFF_X[i%4]}px">${r.n?'✓':s.id===nx?'★':'•'}</div></div><div class="qcard"><h3>${s.t}</h3><p>${s.d}</p><div class="qmeta"><span class="xpchip">+30 XP</span>${r.n?`<span class="small muted">Done ${r.n}× · last on ${fmtD(r.last)}</span>`:'<span class="xpchip">+20 first time</span>'}</div><div class="acts"><button type="button" class="cb sm${r.n?' ghost':''}" data-did="${s.id}">${r.n?'Did it again':'I did it!'}</button>${r.n?`<button type="button" class="lnk" data-undo="${s.id}">Undo</button>`:''}</div></div></li>`}).join('');
+  $$('#qmap .qrow').forEach(n=>n.remove());
+  $('#qmap').insertAdjacentHTML('beforeend',rows);
+  drawTrail();
+}
+function drawTrail(){
+  const w=$('#qmap'),svg=$('#trail');if(!w||!svg||!w.offsetWidth)return;
+  const r=w.getBoundingClientRect(),pts=$$('#qmap .node').map(n=>{const b=n.getBoundingClientRect();return[b.left-r.left+b.width/2,b.top-r.top+b.height/2]});
+  svg.setAttribute('width',r.width);svg.setAttribute('height',r.height);svg.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);
+  if(pts.length<2){svg.innerHTML='';return}
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],my=(b+e)/2;d+=` C${a} ${my} ${c} ${my} ${c} ${e}`}
+  svg.innerHTML=`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/>`;
+}
+const trailRO=new ResizeObserver(drawTrail);trailRO.observe($('#qmap'));
+
+/* ---------- journal ---------- */
+function bars(t,counts,arr){
+  const rows=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);if(!rows.length)return '';
+  const max=rows[0][1];
+  return `<div><h3>${t}</h3>${rows.map(([k,v])=>`<div class="row"><span>${esc(lab(arr,k))}</span><b>${v}</b><div class="tr"><span style="width:${v/max*100}%"></span></div></div>`).join('')}</div>`;
+}
+const count=(E,k)=>E.reduce((m,e)=>{(Array.isArray(e[k])?e[k]:e[k]?[e[k]]:[]).forEach(v=>m[v]=(m[v]||0)+1);return m},{});
+function renderJournal(g){
+  const E=S.entries,n=E.length;
+  const avg=n?E.reduce((a,e)=>a+(+e.before||0)-(+e.after||0),0)/n:null;
+  $('#stats').innerHTML=[[n,n===1?'mission played':'missions played'],[g.xp,'XP earned'],[g.best,'best day streak'],[avg==null?'–':avg.toFixed(1),'average urge beaten']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#copyLog').hidden=!n;
+  if(!n){$('#logTitle').textContent='Journal';$('#logSub').textContent='Every mission you finish shows up here, with patterns over time.';$('#insights').innerHTML='';
+    $('#list').innerHTML=`<div class="empty"><h3>No missions yet</h3><p>Next time you feel the pull to back off, tap “I want to pull away” on the home screen. A mission takes a few minutes.</p><a class="cb red" href="#sos">Start a mission</a></div>`;return}
+  const b=E.reduce((a,e)=>a+(+e.before||0),0)/n,a=E.reduce((s,e)=>s+(+e.after||0),0)/n;
+  $('#logTitle').textContent=n<2?'Your first mission is in':b>a?`On a mission, the urge drops from ${b.toFixed(1)} to ${a.toFixed(1)}`:`The urge averages ${b.toFixed(1)} before and ${a.toFixed(1)} after`;
+  $('#logSub').textContent='Urge is rated out of 10. Newest missions first.';
+  $('#insights').innerHTML=`<div class="ins">${bars('What’s underneath',count(E,'fears'),FEAR)}${bars('How it feels',count(E,'feelings'),FEEL)}${bars('Alarm tricks you caught',count(E,'moves'),MOVES)}${bars('Moves you picked',count(E,'choice'),CHOICE)}</div>`;
+  $('#list').innerHTML=E.map(e=>{
+    const tags=[...(e.feelings||[]).map(f=>lab(FEEL,f)),...(e.fears||[]).map(f=>lab(FEAR,f))];
+    const notes=[['What happened',e.what],['What they actually did',e.fact],['What I’d tell a friend',e.friend],['Kind words',e.kind]].filter(x=>x[1]);
+    return `<article class="entry"><div class="hd"><time>${esc(fmtDT(e.at))}</time><span><span class="urge">${esc(e.before)} → ${esc(e.after)}</span> <span class="xpchip">+${entryXP(e).total} XP</span></span></div>
+    ${e.who?`<p><b>About:</b> ${esc(e.who)}</p>`:''}
+    ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+    ${(e.moves||[]).length?`<p class="small muted">Tricks caught: ${(e.moves||[]).map(m=>esc(lab(MOVES,m))).join(', ')}</p>`:''}
+    ${e.choice?`<p><b>Move:</b> ${esc(lab(CHOICE,e.choice))}</p>`:''}
+    ${notes.length?`<details><summary>Notes</summary>${notes.map(([l,v])=>`<p><b>${l}:</b> ${esc(v)}</p>`).join('')}</details>`:''}
+    <button type="button" class="lnk" data-del="${esc(e.id)}">Delete</button></article>`}).join('');
+}
+const logText=()=>S.entries.map(e=>[fmtDT(e.at),`Urge ${e.before} → ${e.after}`,e.who&&`About: ${e.who}`,(e.feelings||[]).length&&`Felt: ${e.feelings.map(f=>lab(FEEL,f)).join(', ')}`,(e.fears||[]).length&&`Fear: ${e.fears.map(f=>lab(FEAR,f)).join(', ')}`,(e.moves||[]).length&&`Tricks caught: ${e.moves.map(f=>lab(MOVES,f)).join(', ')}`,e.choice&&`Move: ${lab(CHOICE,e.choice)}`,e.what&&`What happened: ${e.what}`,e.fact&&`What they actually did: ${e.fact}`,e.friend&&`What I’d tell a friend: ${e.friend}`,e.kind&&`Kind words: ${e.kind}`].filter(Boolean).join('\n')).join('\n\n');
+
+/* ---------- the Alarm ---------- */
+function monster(u){
+  const s=(.55+u*.045).toFixed(3),mood=u>=7?'mad':u>=3?'grr':'zz';
+  const eyes=mood==='zz'?'<path d="M80 102q8 6 16 0M104 102q8 6 16 0" stroke="#2b1530" stroke-width="4" fill="none" stroke-linecap="round"/>':'<circle cx="88" cy="102" r="7" fill="#2b1530"/><circle cx="112" cy="102" r="7" fill="#2b1530"/><circle cx="90.5" cy="99.5" r="2.3" fill="#fff"/><circle cx="114.5" cy="99.5" r="2.3" fill="#fff"/>';
+  const brows=mood==='mad'?'<path d="M76 85l20 8M124 85l-20 8" stroke="#2b1530" stroke-width="5" stroke-linecap="round"/>':mood==='grr'?'<path d="M78 88h17M105 88h17" stroke="#2b1530" stroke-width="4" stroke-linecap="round"/>':'';
+  const mouth=mood==='mad'?'<path d="M84 126l6-6 6 6 6-6 6 6 6-6" stroke="#2b1530" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>':mood==='grr'?'<path d="M88 126q12-7 24 0" stroke="#2b1530" stroke-width="4" fill="none" stroke-linecap="round"/>':'<ellipse cx="100" cy="124" rx="5" ry="4" fill="#2b1530"/>';
+  return `<svg viewBox="0 0 200 190" class="mon ${mood}" role="img" aria-label="The Alarm, a round alarm-clock monster, urge ${u} of 10"><defs><radialGradient id="mg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a85"/><stop offset=".6" stop-color="#ff5a4e"/><stop offset="1" stop-color="#cf3a31"/></radialGradient></defs><ellipse cx="100" cy="180" rx="${30+u*3}" ry="7" fill="#2b1530" opacity=".2"/><g style="transform:scale(${s});transform-origin:100px 180px"><g class="body"><path d="M60 44L48 30M140 44l12-14" stroke="#5b2a55" stroke-width="6" stroke-linecap="round"/><circle cx="56" cy="52" r="20" fill="#ffd23f"/><circle cx="144" cy="52" r="20" fill="#ffd23f"/><path d="M44 48a14 14 0 0 1 20-9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><rect x="72" y="152" width="14" height="28" rx="7" fill="#b8322a"/><rect x="114" y="152" width="14" height="28" rx="7" fill="#b8322a"/><circle cx="100" cy="106" r="60" fill="url(#mg)"/><circle cx="100" cy="110" r="44" fill="#fff6ef"/><path d="M60 84a48 48 0 0 1 24-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".45"/>${brows}${eyes}<circle cx="73" cy="117" r="6" fill="#ffb3c7"/><circle cx="127" cy="117" r="6" fill="#ffb3c7"/>${mouth}</g></g>${mood==='zz'?'<text x="148" y="70" class="zz">z</text><text x="164" y="50" class="zz" style="font-size:16px">z</text>':''}</svg>`;
+}
+const SAY={mad:'Run! They’re getting way too close!',grr:'Hmm. Are you sure about this person?',zz:'…zzz. Fine. Stay, then.'};
+function drawBoss(){
+  const u=step>=5&&draft.after!=null?draft.after:draft.before,mood=u>=7?'mad':u>=3?'grr':'zz';
+  $('#mon').innerHTML=monster(u);$('#hpT').textContent=`${u}/10`;$('#hpFill').style.width=u*10+'%';
+  $('#say').textContent=step>5?'Zzz… you win this round.':SAY[mood];
+}
+
+/* ---------- mission flow ---------- */
+let draft=null,step=0,bT=null;
+const newDraft=()=>({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),before:6,after:null,feelings:[],fears:[],moves:[],who:'',what:'',fact:'',friend:'',choice:'',kind:'',breathed:false});
+const snap=()=>{try{window.claude?.hot?.snapshot?.(()=>({draft,step}))}catch(e){}};
+const chips=(k,arr)=>`<div class="chips">${arr.map(([id,t])=>`<button type="button" class="chip" data-k="${k}" data-v="${id}" aria-pressed="${draft[k].includes(id)}">${t}</button>`).join('')}</div>`;
+const opts=(k,arr,one)=>`<div class="opts">${arr.map(([id,t,d])=>`<button type="button" class="opt" data-k="${k}" data-v="${id}"${one?' data-one':''} aria-pressed="${one?draft[k]===id:draft[k].includes(id)}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+const ta=(id,l,ph,rows=3)=>`<label for="${id}">${l}</label><textarea id="${id}" rows="${rows}" placeholder="${ph}">${esc(draft[id])}</textarea>`;
+const slider=(id,l)=>`<label for="${id}">${l} <b class="uv" id="${id}V">${draft[id]}</b><span class="muted"> / 10</span></label><input type="range" id="${id}" min="0" max="10" step="1" value="${draft[id]}"><div class="scale"><span>barely there</span><span>overwhelming</span></div>`;
+function renderSos(){
+  stopBreath();
+  $('#stages').hidden=step>5;
+  $('#stages').innerHTML=STEPS.map((s,i)=>`<span class="st${i<step?' ok':''}${i===step?' cur':''}"><i>${i<step?'✓':''}</i><em>${s}</em></span>`).join('');
+  let h='';
+  if(step===0)h=`<h2 tabindex="-1">The Alarm just went off</h2><p>It’s loud, but it isn’t in charge. The urge is a wave: it rises, peaks and passes. Breathe with the circle for a minute to weaken it.</p><div class="breath"><div class="ring" id="ring"></div></div><p class="bt" id="bText">${draft.breathed?'Breath bonus earned. Nice.':'Breathe in as it grows, out as it shrinks.'}</p><div class="center"><button type="button" class="cb ghost" id="bStart">${draft.breathed?'Breathe again':'Start 1-minute breath · +10 XP'}</button></div>${slider('before','How loud is the Alarm right now?')}`;
+  else if(step===1)h=`<h2 tabindex="-1">Name it to tame it</h2><p class="muted">What does it feel like? Pick everything that fits. There are no wrong answers.</p>${chips('feelings',FEEL)}<label for="who">Who is this about? <span class="muted" style="font-weight:400">Optional: a name or initial</span></label><input id="who" value="${esc(draft.who)}" autocomplete="off">${ta('what','What just happened?','For example: they asked me to meet their friends this weekend.')}`;
+  else if(step===2)h=`<h2 tabindex="-1">Find the fear it’s guarding</h2><p class="muted">The Alarm always protects you from something. What might it be this time?</p>${opts('fears',FEAR)}`;
+  else if(step===3)h=`<h2 tabindex="-1">Catch its tricks</h2><p>When the Alarm rings, your mind starts finding reasons to leave. Spot any of these right now?</p>${chips('moves',MOVES)}${ta('fact','What did they actually do or say?','Only the facts, the way a camera would see it.',2)}${ta('friend','If a friend told you this, what would you say to them?','',2)}`;
+  else if(step===4)h=`<h2 tabindex="-1">Pick your move</h2><p class="muted">You can take space and still stay connected. Every choice counts, even the honest one.</p>${opts('choice',CHOICE,true)}<div id="tplBox"></div>`;
+  else if(step===5){if(draft.after==null)draft.after=draft.before;h=`<h2 tabindex="-1">Final check</h2><p class="muted">Every point the urge drops is +10 XP.</p>${slider('after','The Alarm is now at')}<p class="tip" id="dropMsg" style="margin-top:16px"></p>${ta('kind','One kind sentence to yourself','For example: I’m allowed to go slow.',2)}`}
+  else{const ex=entryXP(draft),g=game();h=`<div class="win"><h2 tabindex="-1">Mission complete!</h2><p>${draft.before>draft.after?`The Alarm went from ${draft.before} to ${draft.after}, and you didn’t have to run to make it quieter.`:'You paused instead of acting on the urge. That’s the whole game, even when the feeling doesn’t shift right away.'}</p><div class="xpl">${ex.parts.map(([l,v])=>`<div><span>${l}</span><b>+${v}</b></div>`).join('')}<div class="tot"><span>Total</span><b>+${ex.total} XP</b></div></div><p class="muted">Level ${g.l} · ${title(g.l)} · ${g.need-g.rest} XP to the next bridge</p><div class="row2"><a class="cb" href="#home">Back to base</a><a class="cb ghost" href="#journal">See journal</a></div></div>`}
+  $('#sosBody').innerHTML=h;
+  $('#sosNav').hidden=step>5;
+  $('#back').textContent=step===0?'Not now':'Back';
+  $('#restart').hidden=step===0;
+  $('#next').textContent=step===5?'Finish mission':'Next';
+  $('#next').classList.toggle('red',step===5);
+  drawBoss();
+  if(step===4)showTpl();
+  if(step===5)dropMsg();
+}
+function showTpl(){
+  const box=$('#tplBox');if(!box)return;const k=draft.choice;
+  box.innerHTML=TPL[k]?`<div class="tpl"><p class="small muted">Power-up: you could send something like this, in your own words.</p><p class="q">${TPL[k]}</p><button type="button" class="cb sm ghost" data-copy="${k}">Copy message</button></div>`:k==='wait'?'<p class="tip">Sleep on it. If you still want distance tomorrow, you can choose then, calmly, instead of while the Alarm is ringing.</p>':k==='pulled'?'<p class="tip">You noticed it, and that matters. Next time, try a mission a little earlier, or send one short message so the door stays open.</p>':'';
+}
+function dropMsg(){
+  const el=$('#dropMsg');if(!el)return;const d=draft.before-draft.after;
+  el.textContent=d>0?`Down ${d} ${d===1?'point':'points'}: +${d*10} XP. That’s the wave passing.`:d===0?'About the same, and that’s okay. You paused instead of acting on it.':'It got louder. That happens sometimes. Be gentle with yourself; you can try again later.';
+}
+function startBreath(){
+  const r=$('#ring'),t=$('#bText'),b=$('#bStart');if(!r)return;stopBreath();
+  void r.offsetWidth;r.classList.add('on');b.disabled=true;const t0=Date.now();
+  bT=setInterval(()=>{const s=(Date.now()-t0)/1000;
+    if(s>=60){stopBreath();b.disabled=false;b.textContent='Breathe again';if(!draft.breathed){draft.breathed=true;toast('Breath bonus +10 XP','xp');sfx.xp();snap()}t.textContent='Done. Notice how loud the Alarm is now.';return}
+    t.textContent=`${s%10<4?'Breathe in':'Breathe out'} · ${Math.ceil(60-s)}s`},250);
+}
+function stopBreath(){clearInterval(bT);bT=null;const r=$('#ring');if(r)r.classList.remove('on')}
+
+/* ---------- routing ---------- */
+const VIEWS=['home','sos','quests','journal','guide'],ALIAS={practice:'quests',log:'journal',learn:'guide'};
+function route(){
+  let v=location.hash.slice(1);v=ALIAS[v]||v;if(!VIEWS.includes(v))v='home';
+  $$('[data-view]').forEach(s=>s.hidden=s.id!=='v-'+v);
+  $$('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(v==='sos'?'home':v)?'page':'false'));
+  if(v==='sos'){if(!draft||step>5){draft=newDraft();step=0}renderSos()}
+  else{stopBreath();if(step>5){draft=null;step=0}renderHome(game())}
+  if(v==='quests')requestAnimationFrame(drawTrail);
+  window.scrollTo(0,0);snap();
+}
+function renderAll(){const g=game();renderHud(g);drawPlanks(g);renderHome(g);renderQuests(g);renderJournal(g)}
+
+/* ---------- events ---------- */
+async function copy(text,btn){
+  const old=btn.textContent;
+  try{await navigator.clipboard.writeText(text);btn.textContent='Copied!';sfx.tap()}catch(e){btn.textContent='Copy blocked: press and hold the text'}
+  setTimeout(()=>{btn.textContent=old},2200);
+}
+$('#snd').addEventListener('click',()=>{try{localStorage.setItem('stay.sound',sndOn()?'off':'on')}catch(e){}drawSnd();sfx.tap()});
+$('#startSos').addEventListener('click',()=>{sfx.zap();if(!draft||step>5){draft=newDraft();step=0}if(location.hash==='#sos')route();else location.hash='sos'});
+$('#kindNext').addEventListener('click',()=>{kindI=(kindI+1)%KIND.length;$('#kindQ').textContent=KIND[kindI];sfx.tap()});
+$('#next').addEventListener('click',()=>{
+  if(step===5){if(draft.after==null)draft.after=draft.before;const g0=game();const e={...draft,feelings:[...draft.feelings],fears:[...draft.fears],moves:[...draft.moves],at:Date.now()};step=6;saveEntry(e);renderSos();confetti();sfx.win();celebrate(g0,true)}
+  else{step++;renderSos();sfx.tap()}
+  window.scrollTo(0,0);$('#sosBody h2')?.focus({preventScroll:true});snap();
+});
+$('#back').addEventListener('click',()=>{if(step===0)location.hash='home';else{step--;renderSos();window.scrollTo(0,0)}snap()});
+$('#restart').addEventListener('click',()=>{draft=newDraft();step=0;renderSos();window.scrollTo(0,0);snap()});
+$('#sosBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');
+  if(b){const k=b.dataset.k,v=b.dataset.v;sfx.tap();
+    if(b.hasAttribute('data-one')){draft[k]=draft[k]===v?'':v;$$(`#sosBody [data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===draft[k])));showTpl()}
+    else{const a=draft[k],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);b.setAttribute('aria-pressed',String(i<0))}
+    snap();return}
+  if(e.target.closest('#bStart'))startBreath();
+});
+$('#sosBody').addEventListener('input',e=>{
+  const t=e.target;if(!t.id||!draft||!(t.id in draft))return;
+  if(t.type==='range'){draft[t.id]=+t.value;$('#'+t.id+'V').textContent=t.value;drawBoss();if(t.id==='after')dropMsg()}else draft[t.id]=t.value;
+  snap();
+});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-copy]');if(c){copy(TPL[c.dataset.copy],c);return}
+  const d=e.target.closest('[data-did]');if(d){const id=d.dataset.did,g0=game();setRung(id,((S.ladder[id]&&S.ladder[id].n)||0)+1);celebrate(g0);return}
+  const u=e.target.closest('[data-undo]');if(u){const id=u.dataset.undo;setRung(id,((S.ladder[id]&&S.ladder[id].n)||0)-1);return}
+  const x=e.target.closest('[data-del]');
+  if(x){if(x.dataset.armed){delEntry(x.dataset.del)}else{x.dataset.armed='1';x.textContent='Tap again to delete';setTimeout(()=>{if(x.isConnected){delete x.dataset.armed;x.textContent='Delete'}},3000)}}
+});
+$('#copyLog').addEventListener('click',e=>copy(logText(),e.currentTarget));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lvup').hidden)$('#lvup').hidden=true});
+addEventListener('hashchange',route);
+addEventListener('claude:export',ev=>ev.detail.setRows('#list',S.entries.map(e=>({Date:fmtDT(e.at),'Urge before':String(e.before),'Urge after':String(e.after),XP:String(entryXP(e).total),About:e.who||'',Felt:(e.feelings||[]).map(f=>lab(FEEL,f)).join(', '),Fears:(e.fears||[]).map(f=>lab(FEAR,f)).join(', '),'Tricks caught':(e.moves||[]).map(f=>lab(MOVES,f)).join(', '),Move:e.choice?lab(CHOICE,e.choice):'','What happened':e.what||'','What they actually did':e.fact||'','What I’d tell a friend':e.friend||'','Kind words':e.kind||''}))));
+
+$('#tpls').innerHTML=Object.keys(TPL).map(k=>`<div class="tcard"><p class="small muted">${TPLN[k]}</p><p class="q">${TPL[k]}</p><button type="button" class="cb sm" data-copy="${k}">Copy message</button></div>`).join('');
+$('#kinds').innerHTML=KIND.map(k=>`<q>${k}</q>`).join('');
+$('#foeMon').innerHTML=monster(7);
+drawSnd();
+if(/(^|\.)error\.blue$/.test(location.hostname)){const l=$('#logo');l.href='/';l.textContent='‹ DOS';l.classList.add('dos');l.setAttribute('data-errordos-back','');l.setAttribute('aria-label','Back to ERROR-DOS')}
+
+function start(d){
+  if(d&&d.draft&&typeof d.draft==='object'){draft=d.draft;step=d.step|0}
+  renderAll();route();connect();
+}
+const H=window.claude?.hot;
+if(H&&typeof H.ready==='function')H.ready(start);else start(H?.data??{});
+}
+</script>
+</body>
+</html>

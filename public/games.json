@@ -304,5 +304,15 @@
     "folder": "apps",
     "logo": "timeline",
     "added": "2026-12-15T17:40"
+  },
+  {
+    "id": "stay",
+    "title": "Stay",
+    "dos": "STAY",
+    "description": "A playful game for the moment you feel the urge to pull away from someone you like. Fight The Alarm, a little alarm-clock monster that grows with the urge: breathe, name the feeling, find the fear, catch its tricks and pick a brave move. Earn XP, levels, streaks and trophies while a bridge between you and them is built plank by plank. Real-life quests, copyable slow-down messages and a private journal. Progress stays on your phone.",
+    "path": "games/stay/",
+    "folder": "games",
+    "logo": "stay",
+    "added": "2026-12-17T17:30"
   }
 ]
