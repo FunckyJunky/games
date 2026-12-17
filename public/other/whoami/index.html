@@ -716,8 +716,8 @@ function drawYou(){const p=S.portrait,no='Not sure yet. Answer a few more questi
  $('#ptWho').textContent=p.who||no;$('#ptLife').textContent=p.life||no;$('#ptNow').textContent=p.now||no;$('#ptAt').textContent=p.at?'Updated '+agoS(p.at):'';$('#ptSay').hidden=!p.who;
  const k=known(),c=cover();$('#meters').innerHTML=AREAS.map(([a,l])=>`<div class="ar"><span>${l}</span><span class="vbar"><i style="width:${Math.round(k.per[a]*100)}%"></i></span><b>${c[a]}</b></div>`).join('');
  const g=S.answers.filter(a=>a.type==='guess'),cnt=x=>g.filter(a=>a.a===x).length;
- $('#stats').innerHTML=`<span><b>${S.answers.length}</b> answers</span><span><b>${S.rounds.length}</b> rounds</span>${g.length?`<span>guesses: <b>${cnt('Right')}</b> right, <b>${cnt('Partly')}</b> partly, <b>${cnt('Wrong')}</b> wrong</span>`:''}`;
- $('#sY').textContent=S.rounds.length?`${S.rounds.length} ROUNDS`:'';
+ $('#stats').innerHTML=`<span><b>${S.answers.length}</b> answer${S.answers.length===1?'':'s'}</span><span><b>${S.rounds.length}</b> round${S.rounds.length===1?'':'s'}</span>${g.length?`<span>guesses: <b>${cnt('Right')}</b> right, <b>${cnt('Partly')}</b> partly, <b>${cnt('Wrong')}</b> wrong</span>`:''}`;
+ $('#sY').textContent=S.rounds.length?`${S.rounds.length} ROUND${S.rounds.length===1?'':'S'}`:'';
  $('#facts').innerHTML=S.facts.length?S.facts.map((f,i)=>`<li><span>${esc(f)}</span><button type="button" class="x" data-fx="${i}" aria-label="Not true">×</button></li>`).join(''):'<li class="sub">Nothing yet. After the first round with the cloud on, I start remembering.</li>';
  $('#logS').textContent=`All your answers (${S.answers.length})`;if($('#logD').open)drawLog();drawKnown()}
 function drawLog(){$('#alog').innerHTML=S.answers.slice().reverse().slice(0,400).map(a=>`<li><span><span class="tag">${esc(AL[a.area]||a.area||'')}</span>${esc(a.q)}<br><b style="font-weight:400;color:var(--acc)">${esc(a.a)}</b>${a.note?`<br><span class="sub">${esc(a.note)}</span>`:''}</span><button type="button" class="x" data-ax="${esc(a.id)}" aria-label="Delete this answer">×</button></li>`).join('')||'<li class="sub">No answers yet.</li>'}
@@ -810,7 +810,8 @@ $('#bkSave').onclick=async()=>{const d=new Date(),name=`whoami-backup-${d.getFul
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#bkMsg').textContent='Backup saved.';S.lastBackup=Date.now();saveLocal();drawBackup()};
 $('#bkLoad').onclick=()=>{const i=$('#restIn');i.value='';i.click()};
 $('#restIn').onchange=async()=>{const f=$('#restIn').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='whoami'||!j.data)throw 0;const before=S.answers.length;merge(j.data);save();drawAll();$('#bkMsg').textContent=`Restored. ${S.answers.length-before} answers added.`}catch(e){$('#bkMsg').textContent='That isn’t a WHOAMI backup.'}};
-function drawBackup(){$('#bkInfo').textContent=`${S.answers.length} answers, ${S.rounds.length} rounds, ${S.advice.length} pieces of advice.${S.lastBackup?' Last backup '+agoS(S.lastBackup)+'.':''}`}
+const pl=(n,one,many)=>n+' '+(n===1?one:many||one+'s');
+function drawBackup(){$('#bkInfo').textContent=`${pl(S.answers.length,'answer')}, ${pl(S.rounds.length,'round')}, ${pl(S.advice.length,'piece','pieces')} of advice.${S.lastBackup?' Last backup '+agoS(S.lastBackup)+'.':''}`}
 let rsArm=0;
 $('#reset').onclick=()=>{if(Date.now()-rsArm>5000){rsArm=Date.now();$('#reset').textContent='Tap again to erase';setTimeout(()=>{$('#reset').textContent='Erase this phone'},5000);return}
  stopSpeak();gpsStop();try{localStorage.removeItem(K)}catch(e){}S={};fresh();drawAll();location.hash='ask';$('#reset').textContent='Erase this phone';toast('Erased. Start again whenever you like.')};
