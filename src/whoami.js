@@ -218,7 +218,7 @@ function cleanRound(p) {
   if (!questions.length) throw new Error("no questions in the answer");
   return {
     said: short(p.said, 4, 560),
-    boost: short(p.boost, 1, 160),
+    boost: short(p.boost, 2, 160),
     headline: one(p.headline, 140),
     strengths: arr(p.strengths).map((x) => one(x, 90)).filter(Boolean).slice(0, 8),
     portrait: { who: str(pt.who, 700), life: str(pt.life, 700), now: str(pt.now, 700) },
