@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>WHOAMI</title>
+<meta name="theme-color" content="#031208">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WHOAMI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/other/whoami/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/other/whoami/icon-192.png">
+<link rel="apple-touch-icon" href="/other/whoami/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* WHOAMI.EXE in the ERROR-DOS voice: green phosphor on black, VT323, scanlines, [ BUTTONS ], double borders.
+   The picture: a 3D head of points of light that fills in as WHOAMI learns who you are; a scan line runs over it. */
+:root{color-scheme:dark;--bg:#031208;--ink:#39ff7a;--mute:#2bbf5e;--panel:#05190c;--line:#1b7a3c;--acc:#b8ffcc;--seam:#d4ffe0;--dim:#0e4d22;--warn:#ffd23f;--glow:rgba(57,255,122,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:22px/1.32 VT323,ui-monospace,Menlo,monospace;text-shadow:0 0 5px var(--glow);overflow-x:clip;overflow-wrap:break-word;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.24) 0 1px,transparent 1px 3px)}
+h1,h2,h3,h4{font-family:inherit;font-weight:400;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+h2{font-size:clamp(40px,10vw,54px)}h3{font-size:30px;color:var(--acc)}
+p{margin:0}ul,ol{margin:0;padding:0;list-style:none}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--seam);outline-offset:2px}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:7}
+.wrap{max-width:720px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+.top{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand{font-size:clamp(38px,11vw,52px);line-height:1}.brand::after{content:"_";animation:blink 1s steps(1) infinite}
+.sub{color:var(--mute);font-size:20px}
+.card{background:var(--panel);border:3px double var(--line);padding:18px;display:grid;gap:12px;align-content:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 12px;border:2px solid var(--ink);background:transparent;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;font-size:22px;border-radius:0}
+.btn::before{content:"[\00a0"}.btn::after{content:"\00a0]"}
+.btn.pri,.btn:active{background:var(--ink);color:var(--bg);text-shadow:none}
+.btn:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lnk{background:none;border:0;padding:8px 0;min-height:44px;color:var(--acc);font-size:21px;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:4px 12px;border:2px solid var(--line);background:transparent;font-size:20px;border-radius:0;text-transform:uppercase}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);text-shadow:none}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);background:var(--bg);color:var(--ink);caret-color:var(--ink);font:22px/1.3 VT323,ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:0;resize:vertical}
+textarea:focus,input:focus{border-color:var(--ink);outline:none}
+.tg{display:flex;gap:12px;align-items:flex-start;font-size:20px}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:2px 0 0;border:2px solid var(--ink);background:transparent;display:grid;place-items:center;border-radius:0}
+.tg input:checked{background:var(--ink)}
+.tg input:checked::after{content:"X";color:var(--bg);font:24px/1 VT323,monospace;text-shadow:none}
+.view{display:none}.view.on{display:block}
+.vbar{border:1px solid var(--line);height:16px;padding:2px}
+.vbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--seam) 0 8px,transparent 8px 10px);transition:width .3s}
+.say1,.spk{flex:none;width:46px;height:46px;display:grid;place-items:center;border:2px solid var(--line);background:transparent;color:var(--ink);padding:0;border-radius:0}
+.say1:active,.say1.on{background:var(--ink);color:var(--bg)}
+.say1 svg,.spk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.spk{border-color:var(--ink)}.spk .x{display:none}.spk.off .x{display:inline}.spk.off .w{display:none}.spk.off{color:var(--mute);border-color:var(--line)}
+.say1.busy svg{animation:blink .6s steps(1) infinite}
+/* the head */
+.headbox{position:relative;border:3px double var(--line);background:radial-gradient(70% 60% at 50% 45%,#06240f,var(--bg) 75%);overflow:hidden;touch-action:pan-y}
+.headbox canvas{display:block;width:100%;height:210px}
+#v-you .headbox canvas{height:320px}
+.hk{position:absolute;left:10px;right:10px;top:6px;display:flex;justify-content:space-between;font-size:20px;color:var(--acc);pointer-events:none}
+.hk2{top:auto;bottom:6px;color:var(--mute);font-size:18px}
+.hl{font-size:24px;color:var(--acc);min-height:1.3em}
+.hl:not(:empty)::before{content:"> "}
+/* questions */
+.qzt{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qzq{font:34px/1.12 VT323,ui-monospace,Menlo,monospace;color:var(--ink);min-height:2.3em}
+.gl{color:var(--warn);font-size:22px;letter-spacing:.06em}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.ch{display:grid;gap:8px}
+.yn button,.sc button,.g3 button,.ch button{min-height:62px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:30px/1 VT323,ui-monospace,Menlo,monospace;text-transform:uppercase;border-radius:0;padding:4px}
+.ch button{min-height:54px;font-size:26px;text-align:left;padding:6px 14px;text-transform:none}
+.ch button::before{content:"> ";color:var(--mute)}
+.g3 button{font-size:24px;letter-spacing:0;overflow-wrap:normal}
+#qA .row{margin-top:12px}
+.quick .btn{white-space:nowrap;font-size:21px;padding:6px 4px}
+.yn button[aria-pressed=true],.sc button[aria-pressed=true],.g3 button[aria-pressed=true],.ch button[aria-pressed=true],.yn button:active,.sc button:active,.g3 button:active,.ch button:active{background:var(--ink);color:var(--bg);text-shadow:none}
+.ch button[aria-pressed=true]::before{color:var(--bg)}
+.qzk{display:flex;justify-content:space-between;gap:12px;font-size:18px;color:var(--mute)}
+.qzk span:last-child{text-align:right}
+.qzn{display:flex;justify-content:space-between;gap:12px}
+.mic{display:flex;align-items:center;gap:12px}
+.mic .btn{flex:none}
+.lvl{flex:1;height:18px;border:1px solid var(--line);padding:2px}
+.lvl i{display:block;height:100%;width:0;background:var(--ink);transition:width .08s}
+.rt{flex:none;font-size:22px;color:var(--acc);min-width:3em;text-align:right}
+.rec.on{background:var(--warn);border-color:var(--warn);color:var(--bg);text-shadow:none;animation:blink 1s steps(1) infinite}
+.shot{display:flex;gap:12px;align-items:center}
+.shot img{width:96px;height:96px;object-fit:cover;border:2px solid var(--line);flex:none;filter:saturate(.3) sepia(.4) hue-rotate(70deg)}
+pre.log{margin:0;font:22px/1.35 VT323,ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--ink);min-height:8em}
+pre.log .cur::after{content:"_";animation:blink 1s steps(1) infinite}
+.said{font-size:26px;line-height:1.25;white-space:pre-wrap}
+.adv li{border-top:1px dashed var(--line);padding:10px 0;display:grid;gap:4px}
+.adv li:first-child{border-top:0}
+.adv b{color:var(--acc);font-weight:400;font-size:24px;text-transform:uppercase}
+.tag{display:inline-block;border:1px solid var(--line);padding:0 6px;font-size:17px;color:var(--mute);margin-right:6px;text-transform:uppercase}
+.care{border:3px double var(--warn);padding:12px;color:var(--warn);text-shadow:none}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;border-bottom:1px dashed var(--line);padding:7px 0;font-size:21px}
+.lines li:last-child{border-bottom:0}
+.x{width:40px;height:40px;border:2px solid var(--line);background:transparent;color:var(--mute);font:24px/1 VT323,monospace;padding:0;border-radius:0}
+.x:active{background:var(--ink);color:var(--bg)}
+.meters{display:grid;gap:8px}
+.ar{display:grid;grid-template-columns:5.4em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:20px}
+.ar b{font-weight:400;text-align:right;color:var(--acc)}
+.pt h4{font-size:22px;color:var(--mute)}
+.pt p{font-size:23px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:20px;color:var(--mute)}
+.stats b{color:var(--acc);font-weight:400}
+.sense{gap:10px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sw{min-width:92px;min-height:46px;border:2px solid var(--line);background:transparent;color:var(--mute);font:22px/1 VT323,monospace;border-radius:0;text-transform:uppercase}
+.sw[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);text-shadow:none}
+.st{font-size:20px;color:var(--acc)}
+.code{font-size:28px;letter-spacing:.06em;border:2px dashed var(--ink);padding:8px 12px;text-align:center;user-select:all;-webkit-user-select:all}
+details{border-top:1px dashed var(--line);padding-top:8px}
+summary{font-size:21px;cursor:pointer;color:var(--acc);text-transform:uppercase}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:3px double var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+nav.tabs a{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:56px;color:var(--mute);text-decoration:none;font-size:18px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg);text-shadow:none}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs .dot{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 4px;background:var(--warn);color:var(--bg);font-size:16px;line-height:18px;text-shadow:none}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:8;display:flex;gap:6px;align-items:center;background:var(--ink);color:var(--bg);text-shadow:none;padding:6px 8px 6px 16px;transition:.25s;max-width:calc(100% - 32px);font-size:21px}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{min-height:40px;background:none;border:0;color:var(--bg);text-decoration:underline;padding:0 10px;font-size:21px;text-transform:uppercase}
+@media(min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
+</style>
+</head>
+<body>
+<div class="sbar" aria-hidden="true"></div>
+<header class="top">
+  <div><div class="brand">WHOAMI</div><div class="sub" id="prompt">C:\WHOAMI&gt;</div></div>
+  <button type="button" class="spk" id="spk" aria-label="Voice is on. Tap to mute" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</header>
+<main>
+
+<!-- ASK: the endless questions -->
+<section class="view on" id="v-ask"><div class="wrap">
+  <div class="headbox"><canvas id="hA" aria-label="A head made of points of light. The more WHOAMI knows about you, the more points light up."></canvas>
+    <div class="hk"><span id="kA">KNOWN 0%</span><span id="rA"></span></div></div>
+  <p class="hl" id="hlA"></p>
+
+  <div class="card" id="intro" hidden>
+    <h3>Who are you?</h3>
+    <p>I ask you questions. One at a time, and I keep going. From your answers I work out who you are, what your life is about and what you're doing, and I tell you what I'd do in your place.</p>
+    <p class="sub">Answer with a tap. Some questions you answer by talking, some with a photo. Skip anything. Every five questions I tell you what I think and ask better ones.</p>
+    <label class="tg"><input type="checkbox" id="inCloud" checked><span>Let the AI on error.blue think about my answers. They're stored there under a private code only this phone knows. Without it I only ask from my own list.</span></label>
+    <p class="sub">Later you can let me use your location, microphone and camera too, under SENSES.</p>
+    <div class="row"><button class="btn pri" type="button" id="inGo">Start</button><button class="lnk" type="button" id="inCode">I have a code</button></div>
+  </div>
+
+  <div class="card" id="qc" hidden>
+    <div class="qzt"><span class="sub" id="qN"></span><button type="button" class="say1" id="qSay" aria-label="Read the question aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+    <div class="vbar"><i id="qBar"></i></div>
+    <p class="gl" id="qG" hidden>&gt; MY GUESS. AM I RIGHT?</p>
+    <p class="qzq" id="qQ" aria-live="polite"></p>
+    <div id="qA"></div>
+    <div id="noteW" hidden><textarea id="note" rows="2" placeholder="A few words more (optional)" aria-label="Note"></textarea></div>
+    <div class="qzn"><button class="lnk" type="button" id="qBack">Back</button><button class="lnk" type="button" id="qNote">+ Note</button><button class="lnk" type="button" id="qSkip">Skip</button></div>
+  </div>
+
+  <div class="card" id="think" hidden>
+    <h3>Thinking</h3>
+    <pre class="log" id="log"></pre>
+  </div>
+
+  <div class="card" id="ins" hidden>
+    <div class="qzt"><div><h3>What I think now</h3><p class="sub" id="insN"></p></div><button type="button" class="say1" id="insSay" aria-label="Read it aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+    <p class="said" id="insT"></p>
+    <div class="care" id="insCare" hidden>Please talk to someone today: a friend, your doctor, or 113 (chat at 113.nl, or call 0800-0113, free). In an emergency, call 112. You don't have to carry this alone.</div>
+    <div id="insAdvW" hidden><h4 class="sub">New advice</h4><ul class="adv" id="insAdv"></ul></div>
+    <div class="card" id="insSense" hidden style="border-style:dashed">
+      <p>I'd learn faster if I could notice things myself: where you go, the sound around you, what you show me.</p>
+      <div class="row"><a class="btn" href="#senses">Switch on senses</a><button class="lnk" type="button" id="insSenseNo">Not now</button></div>
+    </div>
+    <div class="row"><button class="btn pri" type="button" id="insGo">Next questions</button><a class="lnk" href="#you">My portrait</a></div>
+  </div>
+
+  <div class="card" id="err" hidden>
+    <h3>Hmm</h3>
+    <p id="errT"></p>
+    <div class="row"><button class="btn pri" type="button" id="errRe">Try again</button><button class="btn" type="button" id="errOwn">Keep asking me</button></div>
+  </div>
+
+  <div class="quick" id="quick" hidden>
+    <button class="btn" type="button" id="qShow">Show me</button>
+    <button class="btn" type="button" id="qTell">Tell me</button>
+  </div>
+
+  <div class="card" id="free" hidden>
+    <div class="qzt"><h3 id="frH"></h3><button type="button" class="x" id="frX" aria-label="Close">×</button></div>
+    <p class="sub" id="frS"></p>
+    <div id="frA"></div>
+  </div>
+
+  <div id="focusW" hidden><p class="sub" style="margin-bottom:6px">Ask me about</p><div class="chips" id="focus"></div></div>
+</div></section>
+
+<!-- YOU: the portrait -->
+<section class="view" id="v-you"><div class="wrap">
+  <div class="headbox"><canvas id="hY" aria-hidden="true"></canvas>
+    <div class="hk"><span id="kY">KNOWN 0%</span><button type="button" class="say1" id="ptSay" aria-label="Read my portrait aloud" style="pointer-events:auto"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+    <div class="hk hk2"><span>DRAG TO TURN</span><span id="sY"></span></div></div>
+  <p class="hl" id="hlY"></p>
+  <div class="stats" id="stats"></div>
+  <div class="two">
+    <div class="card pt" id="pt">
+      <div><h4>Who you are</h4><p id="ptWho"></p></div>
+      <div><h4>What your life is about</h4><p id="ptLife"></p></div>
+      <div><h4>What you're doing now</h4><p id="ptNow"></p></div>
+      <p class="sub" id="ptAt"></p>
+    </div>
+    <div class="card"><h3>How well I know you</h3><div class="meters" id="meters"></div><p class="sub">It never reaches 100%. Nobody is ever fully known.</p></div>
+  </div>
+  <div class="card">
+    <h3>What I know</h3>
+    <p class="sub">Wrong? Tap × and I'll stop believing it.</p>
+    <ul class="lines" id="facts"></ul>
+  </div>
+  <div class="card">
+    <h3>Tell me something</h3>
+    <p class="sub">Anything about you I should know. Talk or type.</p>
+    <div id="tellBox"></div>
+  </div>
+  <div class="card">
+    <details id="logD"><summary id="logS">All your answers</summary><ul class="lines" id="alog" style="margin-top:8px"></ul></details>
+  </div>
+</div></section>
+
+<!-- ADVICE -->
+<section class="view" id="v-advice"><div class="wrap">
+  <div class="qzt"><div><h2>Advice</h2><p class="sub">What I'd do in your place. Tell me how it goes: I'll build on it.</p></div><button type="button" class="say1" id="advSay" aria-label="Read the open advice aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+  <ul class="sv" id="advL" style="display:grid;gap:14px"></ul>
+</div></section>
+
+<!-- SENSES -->
+<section class="view" id="v-senses"><div class="wrap">
+  <div><h2>Senses</h2><p class="sub">What I may notice myself. Only while WHOAMI is open on your screen: a web app can't do anything in the background. Each one is off until you switch it on.</p></div>
+  <div class="card sense" data-s="gps">
+    <div class="sh"><h3>Location</h3><button type="button" class="sw" data-sw="gps" aria-pressed="false">Off</button></div>
+    <p class="sub">Where you are and go, rounded to about 1 km, so I can notice your routines: home, days out, how far you travel, walking or riding. The place name comes from BigDataCloud and the weather from Open-Meteo (they get the rounded spot only).</p>
+    <p class="st" id="sGps"></p>
+    <div class="row"><button class="lnk" type="button" data-forget="gps">Forget my places</button></div>
+  </div>
+  <div class="card sense" data-s="mic">
+    <div class="sh"><h3>Microphone</h3><button type="button" class="sw" data-sw="mic" aria-pressed="false">Off</button></div>
+    <p class="sub">Answer by talking. What you say is turned into text by Whisper on error.blue; the sound itself isn't kept. With this on I'll sometimes ask you to tell me something in your own words.</p>
+    <p class="st" id="sMic"></p>
+  </div>
+  <div class="card sense" data-s="snd">
+    <div class="sh"><h3>Sound around you</h3><button type="button" class="sw" data-sw="snd" aria-pressed="false">Off</button></div>
+    <p class="sub">After each round I listen for 3 seconds to how loud it is where you are (quiet room, street, busy place). Only a number, measured on this phone; nothing is recorded or sent.</p>
+    <p class="st" id="sSnd"></p>
+    <div class="row"><button class="lnk" type="button" data-forget="snd">Forget</button></div>
+  </div>
+  <div class="card sense" data-s="cam">
+    <div class="sh"><h3>Camera</h3><button type="button" class="sw" data-sw="cam" aria-pressed="false">Off</button></div>
+    <p class="sub">Show me what you're doing. The AI looks at a photo once and keeps only a short description; the photo isn't stored. With this on I'll sometimes ask you to show me something.</p>
+    <p class="st" id="sCam"></p>
+  </div>
+  <div class="card sense" data-s="clock">
+    <div class="sh"><h3>Clock and phone</h3><button type="button" class="sw" data-sw="clock" aria-pressed="false">Off</button></div>
+    <p class="sub">When you open WHOAMI (are you a night owl?), and which phone and languages you use. No permission needed.</p>
+    <p class="st" id="sClock"></p>
+    <div class="row"><button class="lnk" type="button" data-forget="clock">Forget</button></div>
+  </div>
+  <p class="sub" id="sNote"></p>
+</div></section>
+
+<!-- SAVE -->
+<section class="view" id="v-save"><div class="wrap">
+  <div><h2>Save</h2><p class="sub">Everything stays on this phone. The cloud keeps a copy and lets the AI think.</p></div>
+  <div class="card">
+    <div class="sh"><h3>Cloud</h3><span class="st" id="clSt"></span></div>
+    <p class="sub" id="clInfo"></p>
+    <div id="clOn" class="sv" style="display:grid;gap:10px" hidden>
+      <p class="sub">Your private code. Write it down: it's the only way back to your data on another phone or after a reset.</p>
+      <div class="code" id="clCode"></div>
+      <div class="row"><button class="btn" type="button" id="clCopy">Copy code</button><button class="btn" type="button" id="clSync">Sync now</button></div>
+      <div class="row"><button class="lnk" type="button" id="clOff">Turn off on this phone</button><button class="lnk" type="button" id="clDel">Delete cloud copy</button></div>
+    </div>
+    <div id="clOffBox" style="display:grid;gap:10px">
+      <button class="btn pri" type="button" id="clEnable">Turn on the cloud</button>
+      <form id="clLink" style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;margin:0"><input type="text" id="clIn" placeholder="Have a code? Enter it" aria-label="Your WHOAMI code" autocomplete="off" autocapitalize="characters"><button class="btn" type="submit">Link</button></form>
+    </div>
+    <p class="sub" id="clMsg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h3>Voice</h3>
+    <div class="chips" id="voices"></div>
+    <label class="tg"><input type="checkbox" id="vQ"><span>Read every question aloud</span></label>
+    <label class="tg"><input type="checkbox" id="vAuto"><span>Tell me what you think after each round</span></label>
+    <p class="sub">Voice by Deepgram Aura on error.blue. Without the cloud your phone's own voice reads.</p>
+  </div>
+  <div class="card">
+    <h3>Backup</h3>
+    <p class="sub" id="bkInfo"></p>
+    <div class="row"><button class="btn" type="button" id="bkSave">Save a backup file</button><button class="btn" type="button" id="bkLoad">Restore</button></div>
+    <p class="sub" id="bkMsg" aria-live="polite"></p>
+  </div>
+  <div class="card" id="inst">
+    <h3>On your home screen</h3>
+    <p class="sub" id="instT"></p>
+  </div>
+  <div class="card">
+    <h3>Start over</h3>
+    <p class="sub">Erases everything WHOAMI knows on this phone. The cloud copy stays until you delete it above.</p>
+    <div class="row"><button class="btn" type="button" id="reset">Erase this phone</button></div>
+  </div>
+  <p class="sub" style="text-align:center">WHOAMI.EXE &middot; error.blue</p>
+</div></section>
+
+</main>
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <a href="#ask" data-v="ask"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V15"/><path d="M12 18.5v.5"/><rect x="3" y="3" width="18" height="18"/></svg>Ask</a>
+  <a href="#you" data-v="you"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.5"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>You</a>
+  <a href="#advice" data-v="advice"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/><path d="M3 3h18v18H3z"/></svg>Advice<span class="dot" id="advDot" hidden></span></a>
+  <a href="#senses" data-v="senses"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/></svg>Senses</a>
+  <a href="#save" data-v="save"><svg viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg>Save</a>
+</div></nav>
+<div id="toast" role="status"><span id="toastT"></span><button type="button" id="toastU">Undo</button></div>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="picIn" accept="image/*" hidden>
+<input type="file" id="restIn" accept="application/json,.json" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K='whoami.v1',API='/api/whoami';
+const ONSITE=/(^|\.)error\.blue$|workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const AREAS=[['who','Who'],['life','Life'],['now','Now'],['work','Work'],['people','People'],['body','Body'],['mind','Mind'],['future','Future']];
+const AL=Object.fromEntries(AREAS),AK=AREAS.map(a=>a[0]);
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const O=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},A=a=>Array.isArray(a)?a:[];
+let S={};
+const fresh=()=>{S.started=!!S.started;S.answers=A(S.answers);S.skipped=A(S.skipped);S.rounds=A(S.rounds);S.portrait=O(S.portrait);S.facts=A(S.facts);S.wrong=A(S.wrong);S.advice=A(S.advice);
+ S.batch=Object.assign({qs:[],i:0,src:'bank'},O(S.batch));S.phase=S.phase||'ask';S.last=O(S.last);S.focus=S.focus||'';
+ S.senses=Object.assign({on:{},places:[],names:{},sound:[],opens:[],wx:null,asked:false},O(S.senses));S.senses.on=Object.assign({gps:false,mic:false,snd:false,cam:false,clock:false},O(S.senses.on));
+ S.cloud=Object.assign({on:false,code:'',at:0},O(S.cloud));S.vox=Object.assign({voice:'athena',q:true,auto:true,mute:false},O(S.vox))};
+try{S=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){S={}}
+fresh();
+const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{saveLocal();pushSoon()};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pad=n=>String(n).padStart(2,'0');
+const agoS=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+let tt=null;
+function toast(msg,undo){const t=$('#toast');$('#toastT').textContent=msg;const u=$('#toastU');u.hidden=!undo;u.onclick=()=>{if(undo)undo();t.classList.remove('on')};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)}
+
+/* ---------------------------------------------------------------- questions of my own (no cloud, or when the AI can't think) */
+const STARTER=[
+ {q:'What takes up most of your days right now?',type:'choice',area:'now',options:['Work','Study','Looking for work','Caring for someone','My own projects']},
+ {q:'Who do you live with?',type:'choice',area:'life',options:['Alone','A partner','Family','Friends','Something else']},
+ {q:'How happy are you with your life right now?',type:'scale',area:'life',low:'Not at all',high:'Very happy'},
+ {q:'Tell me in a few sentences who you are.',type:'voice',area:'who'},
+ {q:'Is something big changing in your life right now?',type:'yn',area:'future'}];
+const BANK=[
+ ['who','yn','Do you see yourself more as a thinker than a doer?'],['who','scale','How much do you care what other people think of you?','Not at all','A lot'],
+ ['who','choice','Which matters most to you?',['Freedom','Security','Love','Making things','Respect']],['who','yn','Do you often feel different from the people around you?'],
+ ['who','scale','How easily do you get bored?','Hardly ever','Very easily'],['who','voice','Tell me something you believe that most people don’t.'],
+ ['life','yn','Do you live in the place where you grew up?'],['life','scale','How settled does your life feel right now?','Up in the air','Very settled'],
+ ['life','choice','Which word fits your life this year?',['Building','Surviving','Changing','Waiting','Enjoying']],['life','yn','Did one event change the direction of your life?'],
+ ['life','voice','Tell me where you come from and how you ended up where you are.'],
+ ['now','choice','What are you doing right now, apart from this?',['Working','Resting','On the way','With people','Nothing much']],
+ ['now','scale','How busy are you these days?','Very calm','Overloaded'],['now','yn','Are you working on a project of your own right now?'],
+ ['now','voice','Tell me what you did today, from the moment you woke up.'],['now','photo','Show me what’s in front of you right now.'],['now','yn','Is there something you keep putting off?'],
+ ['work','yn','Do you enjoy the work you do?'],['work','scale','How much is money on your mind lately?','Not at all','All the time'],
+ ['work','choice','What are you best at?',['People','Making things','Ideas','Organising','Fixing problems']],['work','yn','Would you do your work even if it didn’t pay?'],
+ ['work','yn','Do you teach yourself new skills?'],
+ ['people','choice','How many people could you call at 3 at night?',['None','One','Two or three','More']],['people','choice','Are you in a relationship right now?',['Yes','No','It’s complicated']],
+ ['people','scale','How close are you to your family?','Not close','Very close'],['people','yn','Do you prefer a few deep friendships to many light ones?'],
+ ['people','scale','How lonely have you felt lately?','Not at all','Very'],
+ ['body','scale','How well do you sleep these days?','Badly','Very well'],['body','yn','Do you move or exercise most days?'],
+ ['body','choice','When do you have the most energy?',['Morning','Afternoon','Evening','Late at night']],['body','yn','Do you spend more than four hours a day on screens outside work?'],
+ ['body','scale','How much energy do you have these days?','Empty','Full'],
+ ['mind','scale','How much do you worry?','Hardly','Constantly'],['mind','yn','When something goes wrong, do you blame yourself first?'],
+ ['mind','choice','What do you do when you’re stressed?',['Work harder','Withdraw','Talk to someone','Distract myself','Move']],
+ ['mind','yn','Do you think more about the past than the future?'],['mind','voice','Tell me what’s been on your mind most this week.'],
+ ['future','yn','Do you know what you want your life to look like in five years?'],['future','scale','How hopeful are you about your future?','Not at all','Very'],
+ ['future','choice','What would you change first if you could?',['My work','Where I live','My health','My relationships','How I spend time']],
+ ['future','yn','Is there a dream you’ve given up on?'],['future','voice','Tell me about something you really want, even if it sounds silly.'],
+ ['future','photo','Show me something you made or are making.']
+].map(([area,type,q,a,b])=>type==='scale'?{area,type,q,low:a,high:b}:type==='choice'?{area,type,q,options:a}:{area,type,q});
+const askedSet=()=>new Set([...S.answers.map(a=>a.q),...S.skipped.map(x=>x.q)]);
+function cover(){const c={};for(const k of AK)c[k]=0;for(const a of S.answers)if(c[a.area]!==undefined)c[a.area]++;return c}
+function bankBatch(){const asked=askedSet(),c=cover(),out=[];let pool=BANK.filter(q=>!asked.has(q.q)&&(q.type!=='photo'||S.senses.on.cam));
+ const take=q=>{out.push(q);pool=pool.filter(x=>x!==q)};
+ if(S.focus)pool.filter(q=>q.area===S.focus).slice(0,3).forEach(take);
+ while(out.length<5&&pool.length){const w=q=>c[q.area]+out.filter(x=>x.area===q.area).length*3+Math.random();take(pool.reduce((m,q)=>w(q)<w(m)?q:m))}
+ return out.map(q=>({...q,id:rid()}))}
+
+/* ---------------------------------------------------------------- knowing: per area 1 - e^(-n/8), never 100% */
+const known=()=>{const c=cover();const per={};let s=0;for(const k of AK){per[k]=1-Math.exp(-c[k]/8);s+=per[k]}return{per,all:Math.min(.99,s/AK.length)}};
+
+/* ---------------------------------------------------------------- the head: ~1700 points on a head-shaped surface */
+const HEAD=(()=>{
+ const N=2100,P=new Float32Array(N*3),NM=new Float32Array(N*3),RK=new Float32Array(N);let n=0;const C=[];
+ const E=(x,y,z,rx,ry,rz)=>{const a=x/rx,b=y/ry,c=z/rz;return(Math.sqrt(a*a+b*b+c*c)-1)*Math.min(rx,ry,rz)};
+ const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
+ const smax=(a,b,k)=>-smin(-a,-b,k);
+ function f(x,y,z){const ax=Math.abs(x);
+  let d=E(x,y-.25,z+.05,.66,.78,.8);
+  d=smin(d,E(x,y+.27,z-.1,.5,.58,.62),.3);
+  d=smin(d,E(x,y+.62,z-.26,.25,.15,.22),.2);
+  d=smin(d,E(x,y+.08,z-.7,.09,.2,.2),.08);
+  d=smin(d,E(ax-.65,y+.03,z+.02,.07,.17,.12),.08);
+  d=smin(d,E(x,y+1.0,z+.08,.3,.52,.31),.25);
+  d=smin(d,E(ax-.25,y-.15,z-.64,.18,.055,.09),.06);
+  d=smax(d,-E(ax-.24,y-.03,z-.7,.13,.08,.13),.04);
+  d=smin(d,E(ax-.24,y-.03,z-.6,.08,.06,.07),.015);
+  d=smin(d,E(x,y+.37,z-.66,.16,.05,.07),.05);
+  d=smax(d,-E(x,y+.375,z-.74,.15,.012,.06),.01);
+  return d}
+ const ga=Math.PI*(3-Math.sqrt(5));
+ const M=7000;for(let i=0;i<M;i++){const yy=1-(i+.5)/M*2,r=Math.sqrt(1-yy*yy),th=i*ga,dx=Math.cos(th)*r,dz=Math.sin(th)*r,dy=yy;
+  let t=2.2;while(t>.02&&f(dx*t,dy*t,dz*t)>0)t-=.012;if(t<=.02)continue;let lo=t,hi=t+.012;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(f(dx*m,dy*m,dz*m)>0)hi=m;else lo=m}
+  const x=dx*lo,y=dy*lo,z=dz*lo;if(y<-1.36)continue;const e=.004;
+  let nx=f(x+e,y,z)-f(x-e,y,z),ny=f(x,y+e,z)-f(x,y-e,z),nz=f(x,y,z+e)-f(x,y,z-e);const l=Math.hypot(nx,ny,nz)||1;
+  if(z<.15&&Math.random()>.42)continue;C.push([x,y,z,nx/l,ny/l,nz/l])}
+ for(let i=C.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[C[i],C[j]]=[C[j],C[i]]}
+ for(const c of C.slice(0,N)){P[n*3]=c[0];P[n*3+1]=c[1];P[n*3+2]=c[2];NM[n*3]=c[3];NM[n*3+1]=c[4];NM[n*3+2]=c[5];RK[n]=Math.random();n++}
+ return{n,P,NM,RK}})();
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function headView(cv){
+ const g=cv.getContext('2d');let W=0,H=0,raf=0,t=Math.random()*10,last=0,yaw=0,drag=null,dragYaw=0,mode='idle',talk=0,flash=0;
+ const st={known:0};
+ function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=Math.round(r.width*d);H=Math.round(r.height*d);if(W&&H&&(cv.width!==W||cv.height!==H)){cv.width=W;cv.height=H}}
+ const lit=['#0e4d22','#1b7a3c','#2bbf5e','#39ff7a','#8dffb0','#d4ffe0'],dimC=['#0a3517','#0d431c','#115222','#156229'];
+ function draw(){if(!W||!H)return;g.clearRect(0,0,W,H);
+  const sp=mode==='think'?3.2:1,auto=RM.matches?0:Math.sin(t*.35)*.85;const ya=auto+dragYaw,pi=.06+(RM.matches?0:Math.sin(t*.23)*.07);
+  const cy=Math.cos(ya),sy=Math.sin(ya),cp=Math.cos(pi),spn=Math.sin(pi);
+  const s=Math.min(W*.4,H*.35),ox=W/2,oy=H*.44,beam=Math.sin(t*.9*sp)*1.15;const px=Math.max(1.4,s/90);
+  const lx=-.45,ly=.55,lz=.7;
+  for(let i=0;i<HEAD.n;i++){const x0=HEAD.P[i*3],y0=HEAD.P[i*3+1],z0=HEAD.P[i*3+2];
+   let x=x0*cy+z0*sy,z=-x0*sy+z0*cy,y=y0*cp-z*spn;z=y0*spn+z*cp;
+   const n0=HEAD.NM[i*3],n1=HEAD.NM[i*3+1],n2=HEAD.NM[i*3+2];let nx=n0*cy+n2*sy,nz=-n0*sy+n2*cy,ny=n1*cp-nz*spn;nz=n1*spn+nz*cp;
+   const pf=4/(4-z),X=ox+x*s*pf,Y=oy-y*s*pf,dz=.8+z*.25;
+   const face=nz,sh=Math.max(0,nx*lx+ny*ly+nz*lz);const on=HEAD.RK[i]<st.known;
+   const nearB=Math.abs(y0-beam)<.035;
+   if(face<-.15&&!nearB){g.fillStyle=on?'#0f4a1f':'#08280f';g.fillRect(X,Y,px*.8,px*.8);continue}
+   let c;
+   if(nearB)c=on?'#ffffff':'#8dffb0';
+   else if(on){let b=.12+.8*Math.pow(sh,1.4)+.4*Math.pow(1-Math.abs(face),3);if(talk)b*=.75+.25*Math.sin(t*22+i*.7);if(flash>0&&HEAD.RK[i]>st.known-.06)b=1;c=lit[Math.min(5,Math.max(0,Math.round(b*5)))]}
+   else c=dimC[Math.min(3,Math.round(Math.min(1,.15+sh*.7+.6*Math.pow(1-Math.abs(face),3))*3))];
+   g.fillStyle=c;const q=(nearB?px*1.5:on?px*1.15:px*.85)*dz;g.fillRect(X-q/2,Y-q/2,q,q)}
+  g.fillStyle='rgba(141,255,176,.10)';g.fillRect(0,oy-beam*s-1,W,2)}
+ const want=()=>cv.offsetParent!==null&&!document.hidden;
+ function frame(ts){raf=0;if(!want())return;const dt=Math.min(.05,last?(ts-last)/1000:1/60);last=ts;if(!RM.matches)t+=dt;if(flash>0)flash-=dt;size();draw();if(!RM.matches)raf=requestAnimationFrame(frame)}
+ function wake(){if(!raf&&want()){last=0;if(RM.matches){size();draw()}else raf=requestAnimationFrame(frame)}}
+ cv.parentElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y0:dragYaw};flash=.6});
+ addEventListener('pointermove',e=>{if(drag)dragYaw=drag.y0+(e.clientX-drag.x)/120;if(drag&&RM.matches){size();draw()}});
+ addEventListener('pointerup',()=>{drag=null});
+ return{wake,set(k){st.known=k;flash=.8;if(RM.matches){size();draw()}},mode(m){mode=m},talk(v){talk=v},size}}
+const HA=headView($('#hA')),HY=headView($('#hY'));
+document.addEventListener('visibilitychange',()=>{HA.wake();HY.wake()});
+addEventListener('resize',()=>{HA.wake();HY.wake()});
+
+/* ---------------------------------------------------------------- the voice: Deepgram Aura on error.blue, else the phone's own */
+const SILENT='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAACAAAA/oAR0dHR0dHR0dHR0dHYmJiYmJiYmJiYmJifHx8fHx8fHx8fHx8fJaWlpaWlpaWlpaWlrGxsbGxsbGxsbGxsbHLy8vLy8vLy8vLy8vl5eXl5eXl5eXl5eXl////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQC1AAAAAAAAAP6yysejgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+const VOX=[['athena','Athena'],['asteria','Asteria'],['luna','Luna'],['stella','Stella'],['orion','Orion'],['perseus','Perseus']];
+const vox=new Audio();vox.preload='auto';vox.setAttribute('playsinline','');
+let vx={on:false,key:'',list:[],urls:[],i:0,btn:null},vxCache=new Map();
+function unlockVox(){if(vx.on)return;try{vox.dataset.n='-1';vox.src=SILENT;const p=vox.play();if(p)p.catch(()=>{})}catch(e){}}
+function pieces(text){const ss=text.match(/[^.!?]+[.!?]+["”')\]]*\s*|[^.!?]+$/g)||[text],out=[];let cur='';
+ for(const x of ss){const t=x.trim();if(!t)continue;const lim=out.length?700:260;if(cur&&(cur+' '+t).length>lim){out.push(cur);cur=t}else cur=cur?cur+' '+t:t}
+ if(cur)out.push(cur);return out.map(c=>c.slice(0,1900))}
+async function vxFetch(text){const r=await fetch(API+'/voice',{method:'POST',headers:{'content-type':'application/json','x-whoami-code':S.cloud.code},body:JSON.stringify({text,voice:S.vox.voice})});
+ if(!r.ok){let e={};try{e=await r.json()}catch(x){}throw new Error(e.error||'The voice isn’t available right now.')}return URL.createObjectURL(await r.blob())}
+const setBtn=(b,on)=>{if(b)b.classList.toggle('on',!!on)};
+function stopSpeak(){const b=vx.btn;vx.on=false;vx.btn=null;try{vox.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}setBtn(b,false);HA.talk(0);HY.talk(0)}
+function speak(text,btn){if(!text||S.vox.mute)return;stopSpeak();if(!cloudOK()){phoneVoice(text,btn);return}
+ const key=S.vox.voice+'|'+text,urls=vxCache.get(key)||[];vxCache.set(key,urls);vx={on:true,key,list:pieces(text),urls,i:0,btn};setBtn(btn,true);piece(0)}
+async function piece(i){vx.i=i;if(i>=vx.list.length){stopSpeak();return}const k=vx.key,list=vx.list,btn=vx.btn;if(btn)btn.classList.add('busy');
+ try{const u=vx.urls[i]||(vx.urls[i]=await vxFetch(list[i]));if(!vx.on||vx.key!==k||vx.i!==i)return;vox.dataset.n=String(i);vox.src=u;await vox.play();if(btn)btn.classList.remove('busy');HA.talk(1);HY.talk(1);
+  if(i+1<list.length&&!vx.urls[i+1]){const urls=vx.urls;vxFetch(list[i+1]).then(u=>{urls[i+1]=urls[i+1]||u}).catch(()=>{})}}
+ catch(e){if(btn)btn.classList.remove('busy');if(!vx.on||vx.key!==k)return;stopSpeak();if(e&&e.name==='NotAllowedError'){toast('Tap the speaker to listen');return}phoneVoice(list.slice(i).join(' '),btn)}}
+vox.onended=()=>{if(vx.on&&vox.dataset.n===String(vx.i))piece(vx.i+1)};
+function toggleSpeak(text,btn){if(vx.on&&vx.btn===btn){stopSpeak();return}unlockVox();const was=S.vox.mute;S.vox.mute=false;speak(text,btn);S.vox.mute=was}
+function preSay(text){if(!cloudOK()||!text||S.vox.mute)return;const key=S.vox.voice+'|'+text;if(vxCache.has(key))return;const urls=[];vxCache.set(key,urls);
+ pieces(text).forEach((p,i)=>vxFetch(p).then(u=>{urls[i]=urls[i]||u}).catch(()=>{vxCache.delete(key)}))}
+function phoneVoice(text,btn){try{if(!('speechSynthesis' in window))return false;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+ const pick=['Daniel','Samantha','Karen','Moira','Serena','Fiona','Ava','Aria','Jenny','Female'].map(n=>vs.find(v=>v.name.includes(n))).find(Boolean)||vs[0];
+ speechSynthesis.cancel();vx={on:true,key:'phone',list:[],urls:[],i:0,btn};setBtn(btn,true);HA.talk(1);HY.talk(1);
+ const parts=pieces(text);parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);if(pick)u.voice=pick;u.rate=1;if(i===parts.length-1)u.onend=()=>{if(vx.key==='phone')stopSpeak()};speechSynthesis.speak(u)});return true}catch(e){return false}}
+$('#spk').onclick=()=>{S.vox.mute=!S.vox.mute;saveLocal();if(S.vox.mute)stopSpeak();else unlockVox();drawSpk()};
+function drawSpk(){const b=$('#spk');b.classList.toggle('off',S.vox.mute);b.setAttribute('aria-pressed',String(!S.vox.mute));b.setAttribute('aria-label',S.vox.mute?'Voice is muted. Tap to unmute':'Voice is on. Tap to mute')}
+
+/* ---------------------------------------------------------------- the microphone: talk, and Whisper turns it into text */
+let AC=null;
+const actx=()=>{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
+document.addEventListener('pointerdown',()=>{tapped=true;if(S.senses.on.snd||S.senses.on.mic)actx();else if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})},true);
+let tapped=false;
+const REC={on:false};
+async function recStart(onLevel){const ac=actx();if(!ac)throw new Error('This browser can’t record.');
+ const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+ if(ac.state==='suspended')await ac.resume();const src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),chunks=[];
+ pr.onaudioprocess=e=>{if(!REC.on)return;const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]*d[i];if(onLevel)onLevel(Math.sqrt(s/(d.length/4)))};
+ src.connect(pr);pr.connect(ac.destination);Object.assign(REC,{on:true,st,pr,src,chunks,rate:ac.sampleRate,t0:Date.now()});
+ if(!S.senses.on.mic){S.senses.on.mic=true;save();drawSenses()}}
+function recStop(){if(!REC.on)return null;REC.on=false;try{REC.pr.disconnect();REC.src.disconnect()}catch(e){}REC.st.getTracks().forEach(t=>t.stop());
+ const len=REC.chunks.reduce((n,c)=>n+c.length,0),all=new Float32Array(len);let o=0;for(const c of REC.chunks){all.set(c,o);o+=c.length}
+ const ratio=REC.rate/16000,n=Math.floor(len/ratio),pcm=new Int16Array(n);
+ for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.max(a+1,Math.min(len,Math.floor((i+1)*ratio)));let s=0;for(let j=a;j<b;j++)s+=all[j];pcm[i]=Math.max(-1,Math.min(1,s/(b-a)))*32767}
+ const b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(p,s)=>{for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);new Int16Array(b,44).set(pcm);
+ return{blob:new Blob([b],{type:'audio/wav'}),secs:n/16000}}
+async function transcribe(blob){let r;try{r=await fetch('/api/stt?task=transcribe&id=WHOAMI',{method:'POST',headers:{'content-type':'audio/wav'},body:blob})}catch(e){throw new Error('No connection. Type it instead.')}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error==='daily limit reached'?'Speech to text is used up for today. Type it instead.':j.error==='too long'?'That was too long. Keep it under a minute.':'I couldn’t hear that. Try again, or type it.');return String(j.text||'').trim()}
+// a SPEAK button with a level bar and timer that writes into a text box
+function micUI(box,ta){box.innerHTML=`<div class="mic"><button type="button" class="btn rec">● Speak</button><span class="lvl"><i></i></span><span class="rt"></span></div><p class="sub mm" aria-live="polite"></p>`;
+ const b=box.querySelector('.rec'),lv=box.querySelector('.lvl i'),rt=box.querySelector('.rt'),mm=box.querySelector('.mm');let tick=null,busy=false;
+ const stop=async()=>{clearInterval(tick);b.classList.remove('on');b.textContent='● Speak';lv.style.width='0';const r=recStop();if(!r)return;if(r.secs<.6){mm.textContent='That was very short. Hold on a bit longer.';rt.textContent='';return}
+  busy=true;b.disabled=true;mm.textContent='Listening back…';try{const t=await transcribe(r.blob);if(!t){mm.textContent='I heard nothing clear. Try again, closer to the phone.'}else{ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+t;ta.dispatchEvent(new Event('input'));mm.textContent='Got it. Fix anything I misheard.'}}catch(e){mm.textContent=e.message}busy=false;b.disabled=false;rt.textContent=''};
+ b.onclick=async()=>{if(busy)return;if(REC.on){stop();return}stopSpeak();mm.textContent='';
+  try{await recStart(x=>{lv.style.width=Math.min(100,x*400)+'%'})}catch(e){mm.textContent=e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site in your phone’s settings, or type instead.':(e.message||'The microphone didn’t start.');return}
+  b.classList.add('on');b.textContent='■ Stop';const t0=Date.now();tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);rt.textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=55)stop()},250)};
+ return{stop:()=>{if(REC.on)stop()}}}
+
+/* sound around you: 3 seconds of loudness, measured here, only the number kept */
+async function ambient(){if(!S.senses.on.snd||REC.on||!navigator.mediaDevices)return;let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){S.senses.sndErr=e&&e.name==='NotAllowedError'?'blocked':'failed';drawSenses();return}
+ try{const ac=actx();if(ac.state==='suspended')await ac.resume().catch(()=>{});const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=2048;src.connect(an);const buf=new Float32Array(an.fftSize);let sum=0,k=0;const t0=performance.now();
+  while(performance.now()-t0<3000){await sleep(100);an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;sum+=s/buf.length;k++}
+  src.disconnect();const db=Math.round(10*Math.log10(sum/Math.max(1,k)+1e-12));
+  if(k&&db>-110){const label=db<-58?'very quiet':db<-47?'quiet':db<-37?'some sound':db<-27?'lively, voices or traffic':'loud';S.senses.sound.push({t:Date.now(),db,label});if(S.senses.sound.length>200)S.senses.sound.splice(0,S.senses.sound.length-200);S.senses.sndErr='';save();drawSenses()}}
+ finally{st.getTracks().forEach(t=>t.stop())}}
+
+/* ---------------------------------------------------------------- the camera: a photo becomes a description; the photo isn't kept */
+function pickPhoto(cam){return new Promise(res=>{const inp=cam?$('#camIn'):$('#picIn');inp.value='';inp.onchange=()=>res(inp.files&&inp.files[0]||null);inp.click()})}
+async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That isn’t a photo I can open.'));i.src=url});
+ const k=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return{data:c.toDataURL('image/jpeg',.78),thumb:url}}catch(e){URL.revokeObjectURL(url);throw e}}
+async function see(data,q){if(!cloudOK())throw new Error('To look at photos I need the cloud. Turn it on under SAVE.');let r;
+ try{r=await fetch(API+'/see',{method:'POST',headers:{'content-type':'application/json','x-whoami-code':S.cloud.code},body:JSON.stringify({image:data,q:q||''})})}catch(e){throw new Error('No connection. Try again in a moment.')}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||'I couldn’t see the photo.');return j.desc}
+function camUI(box,q,onDone){box.innerHTML=`<div class="row"><button type="button" class="btn pri" data-c="1">Camera</button><button type="button" class="btn" data-c="0">Pick a photo</button></div>
+ <div class="shot" hidden><img alt=""><p class="sub sm"></p></div><textarea rows="3" hidden aria-label="What I see in the photo"></textarea><div class="row"><button type="button" class="btn pri ok" hidden>Save answer</button></div>`;
+ const shot=box.querySelector('.shot'),img=shot.querySelector('img'),sm=shot.querySelector('.sm'),ta=box.querySelector('textarea'),ok=box.querySelector('.ok');
+ box.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{stopSpeak();const f=await pickPhoto(b.dataset.c==='1');if(!f)return;if(!S.senses.on.cam){S.senses.on.cam=true;save();drawSenses()}
+  ta.hidden=true;ok.hidden=true;shot.hidden=false;sm.textContent='Looking…';try{const p=await shrink(f);img.src=p.thumb;const d=await see(p.data,q);sm.textContent='What I see. Fix it if I’m wrong:';ta.value=d;ta.hidden=false;ok.hidden=false;speak('I see '+d.replace(/^./,c=>c.toLowerCase()),null)}catch(e){sm.textContent=e.message}});
+ ok.onclick=()=>{const d=ta.value.trim();if(d)onDone(d)}}
+
+/* ---------------------------------------------------------------- location: rounded to ~1 km, named, with the weather */
+let watchId=null,lastFix=null;
+const dist=(a,b,c,d)=>{const R=6371e3,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
+const modeOf=(v,acc)=>v==null||acc>80?'':v<.6?'still':v<2.6?'walking':v<7?'cycling or running':v<45?'in a car, bus or train':'travelling fast (train or plane)';
+const cellK=(la,lo)=>la.toFixed(2)+','+lo.toFixed(2);
+const cellName=p=>S.senses.names[cellK(p.la,p.lo)]||`around ${p.la.toFixed(2)}, ${p.lo.toFixed(2)}`;
+function gpsStart(){if(!S.senses.on.gps||!('geolocation' in navigator)||watchId!==null||document.hidden)return;
+ watchId=navigator.geolocation.watchPosition(onFix,e=>{S.senses.gpsErr=e.code===1?'blocked':'no fix';drawSenses();if(e.code===1)gpsStop()},{enableHighAccuracy:true,maximumAge:60000,timeout:30000})}
+function gpsStop(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
+function onFix(p){const c=p.coords,t=p.timestamp||Date.now();let v=c.speed!=null&&c.speed>=0?c.speed:null;
+ if(v==null&&lastFix){const dt=(t-lastFix.t)/1000;if(dt>8&&dt<900)v=dist(lastFix.la,lastFix.lo,c.latitude,c.longitude)/dt}
+ lastFix={t,la:c.latitude,lo:c.longitude};S.senses.gpsErr='';const mode=modeOf(v,c.accuracy);S.senses.now={t,mode};
+ const P=S.senses.places,la=+c.latitude.toFixed(2),lo=+c.longitude.toFixed(2),L=P[P.length-1];
+ if(L&&L.la===la&&L.lo===lo&&t-L.t<20*60000){if(mode&&L.m!==mode){L.m=mode;saveLocal()}if($('#v-senses').classList.contains('on'))drawSenses();return}
+ P.push({t,la,lo,m:mode});if(P.length>800)P.splice(0,P.length-800);nameCell(la,lo);weather(la,lo);save();drawSenses()}
+async function nameCell(la,lo){const k=cellK(la,lo);if(S.senses.names[k])return;
+ try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=en`)).json();
+  const parts=[j.locality&&j.locality!==j.city?j.locality:'',j.city||j.principalSubdivision||'',j.countryCode||''].filter(Boolean);if(parts.length){S.senses.names[k]=parts.join(', ');const ks=Object.keys(S.senses.names);if(ks.length>400)delete S.senses.names[ks[0]];saveLocal();drawSenses()}}catch(e){}}
+const WMO={0:'clear sky',1:'mostly clear',2:'partly cloudy',3:'overcast',45:'fog',48:'fog',51:'light drizzle',53:'drizzle',55:'heavy drizzle',61:'light rain',63:'rain',65:'heavy rain',66:'freezing rain',67:'freezing rain',71:'light snow',73:'snow',75:'heavy snow',77:'snow grains',80:'showers',81:'showers',82:'heavy showers',85:'snow showers',86:'snow showers',95:'thunderstorm',96:'thunderstorm with hail',99:'thunderstorm with hail'};
+async function weather(la,lo){const w=S.senses.wx;if(w&&Date.now()-w.t<30*60000&&w.k===cellK(la,lo))return;
+ try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,is_day&timezone=auto`)).json();const c=j.current;
+  if(c){S.senses.wx={t:Date.now(),k:cellK(la,lo),temp:Math.round(c.temperature_2m),txt:WMO[c.weather_code]||'',day:!!c.is_day};saveLocal();drawSenses()}}catch(e){}}
+function gpsOnce(){return new Promise(res=>{if(!S.senses.on.gps||!('geolocation' in navigator))return res();navigator.geolocation.getCurrentPosition(p=>{onFix(p);res()},()=>res(),{enableHighAccuracy:false,maximumAge:120000,timeout:6000})})}
+
+/* clock */
+function noteOpen(){if(!S.senses.on.clock)return;const o=S.senses.opens,l=o[o.length-1];if(!l||Date.now()-l>20*60000){o.push(Date.now());if(o.length>500)o.splice(0,o.length-500);saveLocal()}}
+const device=()=>{const u=navigator.userAgent;const d=/iPhone/.test(u)?'iPhone':/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':/Linux/.test(u)?'Linux':'device';return d+(standalone?', installed as an app':'')};
+const PARTS=[['night',0,6],['morning',6,12],['afternoon',12,18],['evening',18,24]];
+function clockText(){const o=S.senses.opens.filter(t=>Date.now()-t<30*864e5);if(!o.length)return'';const c={night:0,morning:0,afternoon:0,evening:0};let we=0;
+ for(const t of o){const d=new Date(t),h=d.getHours();for(const[p,a,b]of PARTS)if(h>=a&&h<b)c[p]++;if(d.getDay()===0||d.getDay()===6)we++}
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);return`Opened WHOAMI ${o.length} time${o.length===1?'':'s'} in 30 days, mostly in the ${top[0][0]} (${top[0][1]}×)${c.night?`, ${c.night}× between midnight and 6`:''}${we?`, ${we}× at the weekend`:''}.`}
+
+/* what the phone noticed, as a few lines for the AI (the clues, never exact spots) */
+function topCell(list,not){const m=new Map();for(const p of list){const k=cellK(p.la,p.lo);if(k===not)continue;const o=m.get(k)||{k,n:0,p};o.n++;m.set(k,o)}return[...m.values()].sort((a,b)=>b.n-a.n)}
+function senseSummary(){const L=[],o=S.senses.on,now=Date.now();
+ if(o.gps){const P=S.senses.places.filter(p=>now-p.t<30*864e5);
+  if(P.length){const last=P[P.length-1],nm=S.senses.now;L.push(`Location ${now-last.t>3600e3?'last seen '+agoS(last.t):'now'}: ${cellName(last)}${nm&&now-nm.t<15*60000&&nm.mode?', '+nm.mode:''}.`);
+   const nights=topCell(P.filter(p=>{const h=new Date(p.t).getHours();return h>=22||h<7})),home=nights[0];
+   if(home)L.push(`Where the phone usually is at night: ${cellName(home.p)} (${home.n}×).`);
+   const days=topCell(P.filter(p=>{const d=new Date(p.t),h=d.getHours(),w=d.getDay();return w>0&&w<6&&h>=9&&h<18}),home&&home.k);
+   if(days[0])L.push(`On weekdays between 9 and 6${home?', apart from that':''}: ${cellName(days[0].p)} (${days[0].n}×).`);
+   const all=topCell(P);L.push(`Different areas in 30 days: ${all.length}. Most seen: ${all.slice(0,8).map(x=>`${cellName(x.p)} ${x.n}×`).join('; ')}.`);
+   if(home){const far=P.reduce((m,p)=>Math.max(m,dist(home.p.la,home.p.lo,p.la,p.lo)),0);if(far>3000)L.push(`Farthest from the night place: about ${Math.round(far/1000)} km.`)}
+   const ms={};for(const p of P)if(p.m)ms[p.m]=(ms[p.m]||0)+1;const mk=Object.entries(ms);if(mk.length)L.push('How they were moving when seen: '+mk.map(([m,n])=>`${m} ${n}×`).join(', ')+'.')}
+  else L.push('Location is on, nothing recorded yet.')
+  const w=S.senses.wx;if(w&&now-w.t<6*3600e3)L.push(`Weather there: ${w.temp}°C, ${w.txt}${w.day?'':', dark'}.`)}
+ if(o.snd){const s=S.senses.sound.slice(-6);if(s.length)L.push('Sound around them (loudness only): '+s.map(x=>`${agoS(x.t)}: ${x.label}`).join('; ')+'.')}
+ if(o.clock){const c=clockText();if(c)L.push(c);L.push(`Phone: ${device()}. Languages: ${(navigator.languages||[navigator.language]).slice(0,3).join(', ')}. Time zone: ${tzName()}.`)}
+ return L.join('\n')}
+const tzName=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
+
+/* ---------------------------------------------------------------- asking */
+const cur=()=>S.batch.qs[S.batch.i];
+let noteOn=false,sel=null,mic=null,lastSaid='',typing=false;
+const sayQ=q=>q.type==='guess'?`My guess. ${q.q} Am I right?`:q.type==='scale'?`${q.q} From 1, ${String(q.low||'').toLowerCase()}, to 5, ${String(q.high||'').toLowerCase()}.`:q.type==='choice'?`${q.q} ${q.options.slice(0,-1).join(', ')}, or ${q.options[q.options.length-1]}.`:q.q;
+const prevAns=q=>S.answers.find(a=>a.bq===q.id);
+function showQ(){const L=S.batch.qs,i=S.batch.i,q=L[i];if(!q){endBatch();return}
+ if(mic)mic.stop();mic=null;sel=null;const pa=prevAns(q);
+ $('#qN').textContent=`Q ${i+1} of ${L.length} · ${(AL[q.area]||'').toUpperCase()}`;$('#qBar').style.width=(i/L.length*100)+'%';
+ $('#qG').hidden=q.type!=='guess';$('#qQ').textContent=q.q;
+ noteOn=!!(pa&&pa.note);$('#noteW').hidden=!noteOn;$('#note').value=pa&&pa.note||'';
+ $('#qNote').hidden=q.type==='voice'||q.type==='photo';$('#qBack').style.visibility=i?'visible':'hidden';
+ const pv=pa?pa.v:undefined,P=v=>`aria-pressed="${pv===v}"`,A=$('#qA');
+ if(q.type==='yn')A.innerHTML=`<div class="yn"><button type="button" data-v="1" ${P(true)}>Yes</button><button type="button" data-v="0" ${P(false)}>No</button></div>`;
+ else if(q.type==='guess')A.innerHTML=`<div class="g3">${['Right','Partly','Wrong'].map(x=>`<button type="button" data-v="${x}" ${P(x)}>${x}</button>`).join('')}</div>`;
+ else if(q.type==='scale'){let h='<div class="sc">';for(let v=1;v<=5;v++)h+=`<button type="button" data-v="${v}" ${P(v)} aria-label="${v}${v===1?', '+esc(q.low):v===5?', '+esc(q.high):''}">${v}</button>`;A.innerHTML=h+`</div><div class="qzk"><span>1 = ${esc(q.low)}</span><span>5 = ${esc(q.high)}</span></div>`}
+ else if(q.type==='choice')A.innerHTML=`<div class="ch">${q.options.map(o=>`<button type="button" data-v="${esc(o)}" ${P(o)}>${esc(o)}</button>`).join('')}</div>`;
+ else if(q.type==='voice'){A.innerHTML=`<div class="mb"></div><textarea id="vAns" rows="4" placeholder="${S.senses.on.mic?'…or type here':'Type here, or tap SPEAK'}" aria-label="Your answer"></textarea><div class="row"><button type="button" class="btn pri" id="vOk">Save answer</button></div>`;
+  const ta=$('#vAns');ta.value=pa?pa.a:'';mic=micUI(A.querySelector('.mb'),ta);$('#vOk').onclick=()=>{const t=ta.value.trim();if(!t){ta.focus();return}commit(t)}}
+ else if(q.type==='photo'){A.innerHTML='<div class="cb"></div>';camUI(A.querySelector('.cb'),q.q,d=>commit(d))}
+ if(noteOn&&['yn','guess','scale','choice'].includes(q.type))nextBtn();
+ if(S.vox.q&&!S.vox.mute&&tapped&&lastSaid!==q.id&&$('#v-ask').classList.contains('on')){lastSaid=q.id;speak(sayQ(q),$('#qSay'))}
+ for(const k of [i+1,i+2])if(L[k]&&S.vox.q)preSay(sayQ(L[k]))}
+function nextBtn(){if($('#qNext'))return;const d=document.createElement('div');d.className='row';d.innerHTML='<button type="button" class="btn pri" id="qNext">Next</button>';$('#qA').append(d);$('#qNext').onclick=()=>{const q=cur(),pa=prevAns(q);if(sel!==null)commit(sel);else if(pa){pa.note=$('#note').value.trim();save();go(1)}}}
+$('#qA').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const q=cur();if(!q)return;unlockVox();
+ const v=q.type==='yn'?b.dataset.v==='1':q.type==='scale'?+b.dataset.v:b.dataset.v;
+ $$('#qA [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ if(noteOn){sel=v;nextBtn();return}setTimeout(()=>commit(v),180)});
+function commit(v){const q=cur();if(!q)return;
+ const a={id:rid(),t:Date.now(),bq:q.id,q:q.q,type:q.type,area:q.area,v,src:S.batch.src};
+ a.a=q.type==='yn'?(v?'Yes':'No'):q.type==='scale'?`${v} of 5`:String(v);
+ if(q.type==='scale'){a.lo=q.low;a.hi=q.high}if(q.type==='choice')a.opts=q.options;
+ const n=$('#note').value.trim();if(noteOn&&n)a.note=n;
+ const i=S.answers.findIndex(x=>x.bq===q.id);if(i>=0)S.answers[i]=a;else S.answers.push(a);
+ S.skipped=S.skipped.filter(x=>x.bq!==q.id);save();drawKnown();go(1)}
+function go(d){stopSpeak();S.batch.i=Math.max(0,S.batch.i+d);saveLocal();if(S.batch.i>=S.batch.qs.length)endBatch();else showQ()}
+$('#qBack').onclick=()=>go(-1);
+$('#qSkip').onclick=()=>{const q=cur();if(!q)return;S.answers=S.answers.filter(x=>x.bq!==q.id);if(!S.skipped.some(x=>x.bq===q.id))S.skipped.push({t:Date.now(),bq:q.id,q:q.q,area:q.area});if(S.skipped.length>300)S.skipped=S.skipped.slice(-300);save();drawKnown();go(1)};
+$('#qNote').onclick=()=>{noteOn=!noteOn;$('#noteW').hidden=!noteOn;if(noteOn){$('#note').focus();const pa=prevAns(cur());if(pa||sel!==null)nextBtn()}};
+$('#qSay').onclick=()=>{const q=cur();if(q)toggleSpeak(sayQ(q),$('#qSay'))};
+
+/* the end of a round: the AI thinks (or I keep asking from my own list) */
+let thinking=false;
+function endBatch(){$('#qBar').style.width='100%';if(cloudOK())think();else{S.batch={qs:bankBatch(),i:0,src:'bank'};S.phase='insight';S.last={n:0,said:'',offline:true,at:Date.now()};save();drawAsk()}}
+function nowInfo(){const d=new Date();return{day:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,time:`${pad(d.getHours())}:${pad(d.getMinutes())}`,tz:d.getTimezoneOffset()}}
+async function think(){if(thinking)return;thinking=true;S.phase='think';saveLocal();drawAsk();HA.mode('think');
+ const lastN=S.answers.slice(-5).length,g=S.answers.filter(a=>a.type==='guess'),gr=g.filter(a=>a.a==='Right').length,anySense=Object.entries(S.senses.on).some(([k,v])=>v&&k!=='mic'&&k!=='cam');
+ const lines=[`> READING YOUR LAST ${lastN} ANSWERS`,`> COMPARING WITH ${Math.max(0,S.answers.length-lastN)} EARLIER ANSWERS`];
+ if(anySense)lines.push('> LOOKING AT WHAT YOUR PHONE NOTICED');if(g.length)lines.push(`> CHECKING MY GUESSES: ${gr} OF ${g.length} RIGHT`);lines.push('> UPDATING YOUR PORTRAIT','> CHOOSING WHAT TO ASK NEXT');
+ const log=$('#log');let k=0;const show=()=>{log.innerHTML=lines.slice(0,k+1).map((l,i)=>`<span${i===k?' class="cur"':''}>${esc(l)}</span>`).join('\n')};show();
+ const iv=setInterval(()=>{if(k<lines.length-1){k++;show()}},1700);
+ try{await Promise.race([Promise.all([gpsOnce(),ambient()]),sleep(4500)]);
+  const j=await api('POST','/round',{data:payload(),now:nowInfo(),focus:S.focus,senses:senseSummary(),can:{mic:!!S.senses.on.mic,cam:!!S.senses.on.cam}});
+  clearInterval(iv);applyRound(j)}
+ catch(e){clearInterval(iv);S.phase='error';S.last=Object.assign(O(S.last),{err:e.message||'Something went wrong.'});saveLocal();drawAsk()}
+ thinking=false;HA.mode('idle')}
+function applyRound(j){const r=j.round,now=Date.now(),n=S.rounds.length+1;
+ S.rounds.push({n,t:now,said:r.said,care:!!r.care,mind:j.mind||''});if(S.rounds.length>100)S.rounds=S.rounds.slice(-100);
+ S.portrait={headline:r.headline||S.portrait.headline||'',who:r.portrait&&r.portrait.who||'',life:r.portrait&&r.portrait.life||'',now:r.portrait&&r.portrait.now||'',at:now};
+ if(r.facts&&r.facts.length)S.facts=r.facts.filter(f=>!S.wrong.includes(f));
+ const ids=[];for(const a of A(r.advice)){const id=rid();S.advice.push({id,t:a.t,d:a.d||'',area:a.area||'now',at:now,st:'new',n});ids.push(id)}
+ S.last={n,said:r.said,care:!!r.care,adv:ids,at:now,mind:j.mind||''};
+ S.batch={qs:A(r.questions).map(q=>({...q,id:rid()})),i:0,src:'ai'};S.phase='insight';save();drawAll();
+ typeOut($('#insT'),r.said||'');if(S.vox.auto&&!S.vox.mute)speak(insScript(),$('#insSay'));
+ if(S.batch.qs[0]&&S.vox.q)preSay(sayQ(S.batch.qs[0]))}
+function insScript(){const l=S.last;if(!l||!l.said)return'';const P=[l.said];const adv=S.advice.filter(a=>A(l.adv).includes(a.id));
+ adv.forEach((a,i)=>P.push(`${i?'And':'My advice'}: ${a.t.replace(/[.!]?$/,'.')} ${a.d}`));if(l.care)P.push('Please talk to someone today. A friend, your doctor, or a helpline. You don’t have to carry this alone.');
+ P.push('Tap next when you’re ready.');return P.join(' ')}
+let typeT=null;
+function typeOut(el,text){clearInterval(typeT);typing=false;if(RM.matches){el.textContent=text;return}let i=0;el.textContent='';typing=true;typeT=setInterval(()=>{i+=3;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(typeT);typing=false}},40)}
+$('#insGo').onclick=()=>{unlockVox();stopSpeak();if(!S.batch.qs.length)S.batch={qs:bankBatch(),i:0,src:'bank'};S.phase='ask';save();drawAsk()};
+$('#insSay').onclick=()=>toggleSpeak(insScript()||S.last.said,$('#insSay'));
+$('#insSenseNo').onclick=()=>{S.senses.asked=true;saveLocal();$('#insSense').hidden=true};
+$('#errRe').onclick=()=>{unlockVox();think()};
+$('#errOwn').onclick=()=>{S.batch={qs:bankBatch(),i:0,src:'bank'};S.phase='ask';save();drawAsk()};
+
+/* show me / tell me, any time */
+function openFree(kind){const f=$('#free');f.hidden=false;$('#frH').textContent=kind==='show'?'Show me':'Tell me';
+ $('#frS').textContent=kind==='show'?'A photo of what you’re doing, where you are, or something that matters to you. I keep only a description.':'Anything on your mind, about your day, your plans, your people. Talk or type.';
+ const A=$('#frA');if(kind==='show')camUI(A,'',d=>{addFree('photo',d);closeFree();toast('Thanks. I’ll think about that next round.')});
+ else{A.innerHTML='<div class="mb"></div><textarea rows="4" id="frT" aria-label="Tell me"></textarea><div class="row"><button type="button" class="btn pri" id="frOk">Save</button></div>';const ta=$('#frT');freeMic=micUI(A.querySelector('.mb'),ta);$('#frOk').onclick=()=>{const t=ta.value.trim();if(!t)return;addFree('told',t);closeFree();toast('Noted. I’ll think about that next round.')}}
+ f.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'nearest'})}
+let freeMic=null;
+function closeFree(){if(freeMic)freeMic.stop();freeMic=null;$('#free').hidden=true;$('#frA').innerHTML=''}
+function addFree(type,text){S.answers.push({id:rid(),t:Date.now(),q:type==='photo'?'(they showed you this on their own)':'(they told you this on their own)',type,area:type==='photo'?'now':'who',a:text,src:'self'});save();drawKnown();drawYou()}
+$('#qShow').onclick=()=>openFree('show');$('#qTell').onclick=()=>openFree('tell');$('#frX').onclick=closeFree;
+
+/* focus */
+function drawFocus(){$('#focus').innerHTML=[['','Anything'],...AREAS].map(([k,l])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${S.focus===k}">${l}</button>`).join('')}
+$('#focus').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.focus=b.dataset.f;saveLocal();drawFocus();toast(S.focus?`Next round I’ll ask about ${AL[S.focus].toLowerCase()}.`:'I’ll ask about anything.')};
+
+/* first start */
+$('#inGo').onclick=()=>{unlockVox();if($('#inCloud').checked&&ONSITE)enableCloud();S.started=true;S.batch={qs:STARTER.map(q=>({...q,id:rid()})),i:0,src:'bank'};S.phase='ask';save();if(cloudOK())push();drawAll()};
+$('#inCode').onclick=()=>{location.hash='save';setTimeout(()=>$('#clIn').focus(),200)};
+
+function drawKnown(){const k=known();const p=Math.round(k.all*100);$('#kA').textContent=`KNOWN ${p}%`;$('#kY').textContent=`KNOWN ${p}%`;HA.set(k.all);HY.set(k.all);
+ $('#rA').textContent=S.started?`ROUND ${S.rounds.length+1}`:'';const h=S.portrait.headline||'';$('#hlA').textContent=h;$('#hlY').textContent=h}
+function drawAsk(){const st=S.started;$('#intro').hidden=st;
+ const ph=st?S.phase:'';$('#qc').hidden=ph!=='ask';$('#think').hidden=ph!=='think';$('#ins').hidden=ph!=='insight';$('#err').hidden=ph!=='error';
+ $('#quick').hidden=!st||ph==='think';$('#focusW').hidden=!st;$('#inCloud').closest('label').hidden=!ONSITE;
+ if(ph==='ask'){if(!S.batch.qs.length)S.batch={qs:bankBatch(),i:0,src:'bank'};if(!REC.on)showQ()}
+ if(ph==='think'&&!thinking){think();return}
+ if(ph==='insight'){const l=S.last;$('#insN').textContent=l.offline?'Cloud off':`After round ${l.n}${l.mind?' · '+l.mind:''}`;
+  if(!typing)$('#insT').textContent=l.offline?(S.batch.qs.length?'The cloud is off, so I can’t think about your answers yet. I’ll keep asking from my own list. Turn the cloud on under SAVE to let me work you out.':'I’ve asked everything on my own list. Turn on the cloud under SAVE and I’ll think up new questions about you.'):(l.said||'');
+  $('#insCare').hidden=!l.care;const adv=S.advice.filter(a=>A(l.adv).includes(a.id));$('#insAdvW').hidden=!adv.length;
+  $('#insAdv').innerHTML=adv.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.d)}</span></li>`).join('');$('#insSay').hidden=!l.said;
+  $('#insSense').hidden=S.senses.asked||Object.values(S.senses.on).some(Boolean)||S.rounds.length<1}
+ if(ph==='error')$('#errT').textContent=S.last.err||'Something went wrong.';
+ drawKnown()}
+
+/* ---------------------------------------------------------------- YOU */
+function drawYou(){const p=S.portrait,no='Not sure yet. Answer a few more questions.';
+ $('#ptWho').textContent=p.who||no;$('#ptLife').textContent=p.life||no;$('#ptNow').textContent=p.now||no;$('#ptAt').textContent=p.at?'Updated '+agoS(p.at):'';$('#ptSay').hidden=!p.who;
+ const k=known(),c=cover();$('#meters').innerHTML=AREAS.map(([a,l])=>`<div class="ar"><span>${l}</span><span class="vbar"><i style="width:${Math.round(k.per[a]*100)}%"></i></span><b>${c[a]}</b></div>`).join('');
+ const g=S.answers.filter(a=>a.type==='guess'),cnt=x=>g.filter(a=>a.a===x).length;
+ $('#stats').innerHTML=`<span><b>${S.answers.length}</b> answers</span><span><b>${S.rounds.length}</b> rounds</span>${g.length?`<span>guesses: <b>${cnt('Right')}</b> right, <b>${cnt('Partly')}</b> partly, <b>${cnt('Wrong')}</b> wrong</span>`:''}`;
+ $('#sY').textContent=S.rounds.length?`${S.rounds.length} ROUNDS`:'';
+ $('#facts').innerHTML=S.facts.length?S.facts.map((f,i)=>`<li><span>${esc(f)}</span><button type="button" class="x" data-fx="${i}" aria-label="Not true">×</button></li>`).join(''):'<li class="sub">Nothing yet. After the first round with the cloud on, I start remembering.</li>';
+ $('#logS').textContent=`All your answers (${S.answers.length})`;if($('#logD').open)drawLog();drawKnown()}
+function drawLog(){$('#alog').innerHTML=S.answers.slice().reverse().slice(0,400).map(a=>`<li><span><span class="tag">${esc(AL[a.area]||a.area||'')}</span>${esc(a.q)}<br><b style="font-weight:400;color:var(--acc)">${esc(a.a)}</b>${a.note?`<br><span class="sub">${esc(a.note)}</span>`:''}</span><button type="button" class="x" data-ax="${esc(a.id)}" aria-label="Delete this answer">×</button></li>`).join('')||'<li class="sub">No answers yet.</li>'}
+$('#logD').ontoggle=()=>{if($('#logD').open)drawLog()};
+$('#facts').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;const i=+b.dataset.fx,f=S.facts[i];if(f==null)return;S.facts.splice(i,1);S.wrong.push(f);save();drawYou();
+ toast('I won’t believe that any more',()=>{S.wrong=S.wrong.filter(x=>x!==f);S.facts.splice(i,0,f);save();drawYou()})};
+$('#alog').onclick=e=>{const b=e.target.closest('[data-ax]');if(!b)return;const i=S.answers.findIndex(a=>a.id===b.dataset.ax);if(i<0)return;const [a]=S.answers.splice(i,1);save();drawLog();drawYou();
+ toast('Answer deleted',()=>{S.answers.splice(i,0,a);save();drawLog();drawYou()})};
+$('#ptSay').onclick=()=>{const p=S.portrait;toggleSpeak([p.headline?`Here’s who I think you are. ${p.headline.replace(/[.!]?$/,'.')}`:'',p.who,p.life,p.now].filter(Boolean).join(' '),$('#ptSay'))};
+(function(){const box=$('#tellBox');box.innerHTML='<div class="mb"></div><textarea rows="3" id="tellT" aria-label="Tell me something"></textarea><div class="row"><button type="button" class="btn pri" id="tellOk">Save</button></div>';
+ micUI(box.querySelector('.mb'),$('#tellT'));$('#tellOk').onclick=()=>{const t=$('#tellT').value.trim();if(!t)return;addFree('told',t);$('#tellT').value='';toast('Noted. I’ll use it next round.')}})();
+
+/* ---------------------------------------------------------------- ADVICE */
+const ST=[['doing','Doing it'],['done','Done'],['no','Not for me']];
+function drawAdvice(){const L=S.advice.slice().reverse();
+ $('#advL').innerHTML=L.length?L.map(a=>`<li class="card"><div><span class="tag">${esc(AL[a.area]||a.area)}</span><span class="sub">${esc(agoS(a.at))}</span></div><b style="font-weight:400;font-size:26px;color:var(--acc);text-transform:uppercase">${esc(a.t)}</b><p>${esc(a.d)}</p><div class="chips">${ST.map(([k,l])=>`<button type="button" class="chip" data-ad="${esc(a.id)}" data-st="${k}" aria-pressed="${a.st===k}">${l}</button>`).join('')}</div></li>`).join(''):'<li class="sub">No advice yet. Answer a round or two with the cloud on, and I’ll tell you what I’d do in your place.</li>';
+ const n=S.advice.filter(a=>a.st==='new').length;$('#advDot').hidden=!n;$('#advDot').textContent=n;$('#advSay').hidden=!S.advice.some(a=>a.st==='new'||a.st==='doing')}
+$('#advL').onclick=e=>{const b=e.target.closest('[data-ad]');if(!b)return;const a=S.advice.find(x=>x.id===b.dataset.ad);if(!a)return;a.st=a.st===b.dataset.st?'seen':b.dataset.st;a.su=Date.now();save();drawAdvice()};
+$('#advSay').onclick=()=>{const L=S.advice.filter(a=>a.st==='new'||a.st==='doing').slice(-5);toggleSpeak(L.length?'Here’s what I’d do in your place. '+L.map(a=>`${a.t.replace(/[.!]?$/,'.')} ${a.d}`).join(' '):'',$('#advSay'))};
+
+/* ---------------------------------------------------------------- SENSES */
+function drawSenses(){const o=S.senses.on;$$('[data-sw]').forEach(b=>{const on=!!o[b.dataset.sw];b.setAttribute('aria-pressed',String(on));b.textContent=on?'On':'Off'});
+ const P=S.senses.places,l=P[P.length-1],w=S.senses.wx;
+ $('#sGps').textContent=S.senses.gpsErr==='blocked'?'Location is blocked. Allow it for this site (iPhone: Settings > Privacy > Location Services > Safari Websites), then switch it on again.':o.gps?(l?`Last: ${cellName(l)}, ${agoS(l.t)}${S.senses.now&&S.senses.now.mode&&Date.now()-S.senses.now.t<900e3?', '+S.senses.now.mode:''}${w?` · ${w.temp}°C ${w.txt}`:''} · ${(n=>n+' area'+(n===1?'':'s'))(new Set(P.map(p=>cellK(p.la,p.lo))).size)} so far`:'Waiting for a fix…'):(P.length?`${P.length} places kept`:'');
+ $('#sMic').textContent=o.mic?'Tap SPEAK on any spoken question, or TELL ME.':'';
+ const s=S.senses.sound,ls=s[s.length-1];$('#sSnd').textContent=S.senses.sndErr==='blocked'?'The microphone is blocked for this site. Allow it in your phone’s settings.':o.snd?(ls?`Last: ${ls.label}, ${agoS(ls.t)} · ${s.length} reading${s.length===1?"":"s"}`:'First reading after the next round.'):'';
+ const ph=S.answers.filter(a=>a.type==='photo');$('#sCam').textContent=o.cam?`${ph.length} photo${ph.length===1?'':'s'} described so far.${ph.length?' Last: '+ph[ph.length-1].a:''}`:'';
+ $('#sClock').textContent=o.clock?(clockText()||'Counting from now.')+` On a ${device()}.`:'';
+ $('#sNote').textContent=isIOS?'On iPhone, WHOAMI only notices things while it’s open on your screen. Installed on the home screen it asks once per sense.':''}
+$$('[data-sw]').forEach(b=>b.onclick=async()=>{const k=b.dataset.sw,on=!S.senses.on[k];
+ if(!on){S.senses.on[k]=false;if(k==='gps')gpsStop();if(k==='mic'&&S.senses.on.snd)S.senses.on.snd=false;save();drawSenses();return}
+ if(k==='gps'){if(!('geolocation' in navigator)){toast('This browser has no location.');return}S.senses.on.gps=true;S.senses.gpsErr='';S.senses.asked=true;save();drawSenses();gpsStart();return}
+ if(k==='mic'||k==='snd'){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){toast(e&&e.name==='NotAllowedError'?'The microphone is blocked for this site.':'The microphone didn’t start.');return}
+  S.senses.on.mic=true;if(k==='snd'){S.senses.on.snd=true;S.senses.sndErr=''}S.senses.asked=true;save();drawSenses();if(k==='snd')ambient();return}
+ S.senses.on[k]=true;S.senses.asked=true;if(k==='clock')noteOpen();save();drawSenses()});
+$$('[data-forget]').forEach(b=>b.onclick=()=>{const k=b.dataset.forget,s=S.senses;
+ if(k==='gps'){const keep={places:s.places,names:s.names,wx:s.wx};s.places=[];s.names={};s.wx=null;s.now=null;save();drawSenses();toast('Places forgotten',()=>{Object.assign(s,keep);save();drawSenses()})}
+ if(k==='snd'){const keep=s.sound;s.sound=[];save();drawSenses();toast('Sound readings forgotten',()=>{s.sound=keep;save();drawSenses()})}
+ if(k==='clock'){const keep=s.opens;s.opens=[];save();drawSenses();toast('Forgotten',()=>{s.opens=keep;save();drawSenses()})}});
+
+/* ---------------------------------------------------------------- SAVE: cloud, voice, backup */
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>ALPH[x%32]).join('');
+const showCode=c=>(c.match(/.{1,4}/g)||[]).join('-');
+const cloudOK=()=>ONSITE&&S.cloud.on&&!!S.cloud.code;
+const payload=()=>{const o={...S};delete o.cloud;delete o.vox;return o};
+async function api(method,path,body){const b=body?JSON.stringify(body):undefined;let r;
+ try{r=await fetch(API+path,{method,headers:{'content-type':'application/json','x-whoami-code':S.cloud.code},body:b,keepalive:!!b&&b.length<60000&&method==='PUT'})}catch(e){throw new Error('No connection. Your answers are safe on this phone.')}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('The cloud answered '+r.status+'.'));return j}
+let pt=null;
+function pushSoon(){if(!cloudOK())return;clearTimeout(pt);pt=setTimeout(push,4000)}
+async function push(){clearTimeout(pt);if(!cloudOK())return;try{await api('PUT','/data',{data:payload()});S.cloud.at=Date.now();saveLocal();drawCloud()}catch(e){$('#clMsg').textContent=e.message}}
+async function pull(){if(!cloudOK())return;try{const j=await api('GET','/data');if(j.data)merge(j.data);saveLocal();drawAll();await push()}catch(e){$('#clMsg').textContent=e.message}}
+function enableCloud(){if(!S.cloud.code)S.cloud.code=newCode();S.cloud.on=true;saveLocal();drawCloud()}
+function merge(b){b=O(b);const by=(a,k)=>{const m=new Map();for(const x of A(a))if(x)m.set(k(x),x);return m};
+ const un=(mine,theirs,k,pick)=>{const m=by(mine,k);for(const x of A(theirs)){if(!x)continue;const y=m.get(k(x));if(!y)m.set(k(x),x);else if(pick)m.set(k(x),pick(y,x))}return[...m.values()]};
+ S.answers=un(S.answers,b.answers,x=>x.id||(x.t+'|'+x.q)).filter(x=>x&&x.q).sort((x,y)=>x.t-y.t);
+ S.skipped=un(S.skipped,b.skipped,x=>x.t+'|'+x.q).sort((x,y)=>x.t-y.t);
+ S.rounds=un(S.rounds,b.rounds,x=>String(x.t)).sort((x,y)=>x.t-y.t);S.rounds.forEach((r,i)=>r.n=i+1);
+ S.advice=un(S.advice,b.advice,x=>x.id,(m,t)=>(t.su||0)>(m.su||0)?t:m).sort((x,y)=>x.at-y.at);
+ S.wrong=[...new Set([...S.wrong,...A(b.wrong)])];
+ if((O(b.portrait).at||0)>(S.portrait.at||0)){S.portrait=O(b.portrait);S.facts=A(b.facts).filter(f=>!S.wrong.includes(f))}
+ const bs=O(b.senses);S.senses.places=un(S.senses.places,bs.places,x=>String(x.t)).sort((x,y)=>x.t-y.t);S.senses.sound=un(S.senses.sound,bs.sound,x=>String(x.t)).sort((x,y)=>x.t-y.t);
+ S.senses.opens=[...new Set([...S.senses.opens,...A(bs.opens)])].sort((x,y)=>x-y);S.senses.names=Object.assign({},O(bs.names),S.senses.names);
+ if(b.started&&!S.started){S.started=true;S.batch=Object.assign({qs:[],i:0,src:'bank'},O(b.batch));S.phase=b.phase==='think'?'ask':(b.phase||'ask');S.last=O(b.last);S.focus=b.focus||''}
+ if(S.phase==='ask'&&!A(S.batch.qs).length)S.batch={qs:bankBatch(),i:0,src:'bank'};fresh()}
+function drawCloud(){const on=cloudOK();
+ if(!ONSITE){$('#clInfo').textContent='The cloud, the AI and the voice work on WHOAMI’s own page: error.blue/other/whoami.';$('#clOn').hidden=true;$('#clOffBox').hidden=true;$('#clSt').textContent='';return}
+ $('#clOn').hidden=!on;$('#clOffBox').hidden=on;
+ $('#clInfo').textContent=on?'Your answers are copied to error.blue a few seconds after each change. The AI that thinks about you runs there (Claude, or Llama on Cloudflare).':'Off: I only ask from my own list and can’t think about your answers. Turn it on, or link a code from another phone.';
+ $('#clSt').textContent=on?(S.cloud.at?'Synced '+agoS(S.cloud.at):'Not synced yet'):'Off';$('#clCode').textContent=showCode(S.cloud.code)}
+$('#clEnable').onclick=async()=>{enableCloud();$('#clMsg').textContent='The cloud is on. Write down your code.';await push();drawAsk()};
+$('#clLink').onsubmit=async e=>{e.preventDefault();const c=$('#clIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{24}$/.test(c)){$('#clMsg').textContent='That code doesn’t look right. It has 24 letters and digits.';return}
+ const old=S.cloud.code,was=S.cloud.on;S.cloud.code=c;S.cloud.on=true;
+ try{const j=await api('GET','/data');if(!j.data)$('#clMsg').textContent='Nothing is stored under that code yet. It’s linked now; this phone’s answers go there.';else{merge(j.data);$('#clMsg').textContent='Linked. Everything under that code is on this phone now.'}$('#clIn').value='';saveLocal();drawAll();await push()}
+ catch(err){S.cloud.code=old;S.cloud.on=was;saveLocal();$('#clMsg').textContent=err.message;drawCloud()}};
+$('#clSync').onclick=async()=>{$('#clMsg').textContent='Syncing…';await pull();if(!/^No/.test($('#clMsg').textContent))$('#clMsg').textContent='Synced.'};
+$('#clCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showCode(S.cloud.code));$('#clMsg').textContent='Code copied.'}catch(e){$('#clMsg').textContent='Select the code above and copy it.'}};
+$('#clOff').onclick=()=>{S.cloud.on=false;saveLocal();drawCloud();drawAsk();$('#clMsg').textContent='Off on this phone. The cloud copy stays; link the code again to turn it back on.'};
+let delArm=0;
+$('#clDel').onclick=async()=>{if(Date.now()-delArm>5000){delArm=Date.now();$('#clDel').textContent='Tap again to delete';setTimeout(()=>{$('#clDel').textContent='Delete cloud copy'},5000);return}
+ delArm=0;$('#clDel').textContent='Delete cloud copy';try{await api('DELETE','/data');S.cloud={on:false,code:'',at:0};saveLocal();drawCloud();drawAsk();$('#clMsg').textContent='The cloud copy is deleted. Everything on this phone stays.'}catch(e){$('#clMsg').textContent=e.message}};
+$('#voices').innerHTML=VOX.map(([v,l])=>`<button type="button" class="chip" data-vv="${v}">${l}</button>`).join('');
+function drawVoice(){$$('#voices .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.vv===S.vox.voice)));$('#vQ').checked=!!S.vox.q;$('#vAuto').checked=!!S.vox.auto}
+$('#voices').onclick=e=>{const b=e.target.closest('[data-vv]');if(!b)return;S.vox.voice=b.dataset.vv;saveLocal();drawVoice();unlockVox();const was=S.vox.mute;S.vox.mute=false;speak('Hello. This is how I sound.',null);S.vox.mute=was};
+$('#vQ').onchange=e=>{S.vox.q=e.target.checked;saveLocal()};$('#vAuto').onchange=e=>{S.vox.auto=e.target.checked;saveLocal()};
+$('#bkSave').onclick=async()=>{const d=new Date(),name=`whoami-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+ const blob=new Blob([JSON.stringify({app:'whoami',v:1,at:Date.now(),data:payload()},null,1)],{type:'application/json'});
+ try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'WHOAMI backup'});$('#bkMsg').textContent='Backup shared.';S.lastBackup=Date.now();saveLocal();drawBackup();return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#bkMsg').textContent='Backup saved.';S.lastBackup=Date.now();saveLocal();drawBackup()};
+$('#bkLoad').onclick=()=>{const i=$('#restIn');i.value='';i.click()};
+$('#restIn').onchange=async()=>{const f=$('#restIn').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='whoami'||!j.data)throw 0;const before=S.answers.length;merge(j.data);save();drawAll();$('#bkMsg').textContent=`Restored. ${S.answers.length-before} answers added.`}catch(e){$('#bkMsg').textContent='That isn’t a WHOAMI backup.'}};
+function drawBackup(){$('#bkInfo').textContent=`${S.answers.length} answers, ${S.rounds.length} rounds, ${S.advice.length} pieces of advice.${S.lastBackup?' Last backup '+agoS(S.lastBackup)+'.':''}`}
+let rsArm=0;
+$('#reset').onclick=()=>{if(Date.now()-rsArm>5000){rsArm=Date.now();$('#reset').textContent='Tap again to erase';setTimeout(()=>{$('#reset').textContent='Erase this phone'},5000);return}
+ stopSpeak();gpsStop();try{localStorage.removeItem(K)}catch(e){}S={};fresh();drawAll();location.hash='ask';$('#reset').textContent='Erase this phone';toast('Erased. Start again whenever you like.')};
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('#inst').hidden=!ONSITE||standalone;$('#instT').textContent=isIOS?'In Safari: tap Share, then Add to Home Screen. The home-screen app keeps its own storage, so link your cloud code there once (above).':'Open the browser menu and choose Install app, or Add to Home screen.';
+if(ONSITE&&'serviceWorker' in navigator)navigator.serviceWorker.register('/other/whoami/sw.js',{scope:'/other/whoami/'}).catch(()=>{});
+
+/* ---------------------------------------------------------------- views */
+const VIEWS=['ask','you','advice','senses','save'];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='ask';
+ $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ $$('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v!=='ask'){if(mic)mic.stop()}
+ if(v==='you')drawYou();if(v==='advice'){drawAdvice();let ch=false;for(const a of S.advice)if(a.st==='new'){a.st='seen';ch=true}if(ch){saveLocal();setTimeout(()=>{$('#advDot').hidden=true},0)}}
+ if(v==='senses')drawSenses();if(v==='save'){drawCloud();drawVoice();drawBackup()}
+ HA.wake();HY.wake();scrollTo(0,0)}
+addEventListener('hashchange',route);
+function drawAll(){drawSpk();drawFocus();drawAsk();drawYou();drawAdvice();drawSenses();drawCloud();drawVoice();drawBackup()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gpsStop();stopSpeak()}else{noteOpen();gpsStart();if(cloudOK()&&Date.now()-(S.cloud.at||0)>60000)pull()}});
+window.__whoami={get S(){return S},think,applyRound,senseSummary,bankBatch,known};
+drawAll();route();noteOpen();gpsStart();
+if(cloudOK())pull();
+}
+</script>
+</body>
+</html>

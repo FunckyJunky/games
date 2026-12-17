@@ -63,6 +63,7 @@ import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
 import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
+import { handleWhoami } from "./whoami.js";
 import { handleNova } from "./nova.js";
 import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
@@ -1078,6 +1079,8 @@ export default {
       if (path.startsWith("/api/feed/")) return await handleFeed(request, env, url);
       // Mend (error.blue/other/mend): cloud copy and daily reports (src/mend.js)
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
+      // WHOAMI.EXE (error.blue/other/whoami): cloud copy, the rounds of questions, the eyes and the voice (src/whoami.js)
+      if (path === "/api/whoami" || path.startsWith("/api/whoami/")) return await handleWhoami(request, env, url);
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)

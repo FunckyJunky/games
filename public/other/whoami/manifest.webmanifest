@@ -1,0 +1,17 @@
+{
+  "id": "/other/whoami/",
+  "name": "WHOAMI",
+  "short_name": "WHOAMI",
+  "description": "Keeps asking you questions to work out who you are, what your life is about and what you're doing, and tells you what it would do in your place.",
+  "start_url": "/other/whoami/",
+  "scope": "/other/whoami/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#031208",
+  "theme_color": "#031208",
+  "icons": [
+    { "src": "/other/whoami/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/other/whoami/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/other/whoami/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
