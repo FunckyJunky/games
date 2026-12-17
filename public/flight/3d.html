@@ -4483,15 +4483,21 @@ const api = {
     if (fix && S.home.moving !== false && performance.now() - fix.at < 30000) {
       let x = (fix.lon - w.center[1]) * w.mLon, z = -(fix.lat - w.center[0]) * 110540;
       // between fixes: carry on at the speed and heading the phone reports (or that we measured), so a car or train glides
-      const age = Math.min(3, (performance.now() - fix.at) / 1000), sp = fix.speed != null ? fix.speed : H.speed;
-      const ux = fix.heading != null ? Math.sin(fix.heading * D2R) : Math.sin(H.heading), uz = fix.heading != null ? -Math.cos(fix.heading * D2R) : Math.cos(H.heading);   // GPS heading: clockwise from north
+      if (fix.at !== H.fixAt) {   // a new fix: measure the speed from the last one too (when the phone gives none)
+        const fx = (fix.lon - w.center[1]) * w.mLon, fz = -(fix.lat - w.center[0]) * 110540, lf = H.lastFix, dtf = lf ? (fix.at - lf.at) / 1000 : 0;
+        if (lf && dtf > 0.3 && dtf < 6) { const lx = (lf.lon - w.center[1]) * w.mLon, lz = -(lf.lat - w.center[0]) * 110540; H.mvx = (fx - lx) / dtf; H.mvz = (fz - lz) / dtf; }
+        H.lastFix = { lat: fix.lat, lon: fix.lon, at: fix.at }; H.fixAt = fix.at;
+      }
+      const age = Math.min(3, (performance.now() - fix.at) / 1000), sp = fix.speed != null ? fix.speed : Math.hypot(H.mvx || 0, H.mvz || 0);
+      const mh = Math.hypot(H.mvx || 0, H.mvz || 0) > 0.5 ? Math.atan2(H.mvx, H.mvz) : H.heading;
+      const ux = fix.heading != null ? Math.sin(fix.heading * D2R) : Math.sin(mh), uz = fix.heading != null ? -Math.cos(fix.heading * D2R) : Math.cos(mh);   // GPS heading: clockwise from north
       if (sp > 1.5 && age > 0) { x += ux * sp * age; z += uz * sp * age; }
       if (Math.max(Math.abs(x), Math.abs(z)) < w.rOut - 30) {
         // standing still: the GPS wanders a few metres; keep home where it is until you really move
         const dead = Math.max(3, Math.min(12, (fix.acc || 8) * 0.5));
         if (sp <= 1.5 && H.anchor && H.anchor.c === w.center[0] + ',' + w.center[1] && Math.hypot(x - H.anchor.x, z - H.anchor.z) < dead) { x = H.anchor.x; z = H.anchor.z; }
         else H.anchor = { x, z, c: w.center[0] + ',' + w.center[1] };
-        return { x, z, src: 'gps', w, fast: sp > 4, acc: fix.acc };
+        return { x, z, src: 'gps', w, fast: sp > 4, acc: fix.acc, gvx: sp > 0.8 ? ux * sp : 0, gvz: sp > 0.8 ? uz * sp : 0 };
       }
     }
     if (D.on) return { x: D.home.x, z: D.home.z, src: 'takeoff', w };
@@ -4510,11 +4516,20 @@ const api = {
     lastCenter = w.center;
     // smooth the GPS, estimate speed and direction
     const jump = Math.hypot(tg.x - H.x, tg.z - H.z) > 120 || !H.ok;
-    const px = H.x, pz = H.z;
-    if (jump) { H.x = tg.x; H.z = tg.z; } else { const k = Math.min(1, dt * (tg.src === 'gps' ? (tg.fast ? 3 : 1.2) : 6)); H.x += (tg.x - H.x) * k; H.z += (tg.z - H.z) * k; }
+    const px = H.x, pz = H.z, rdt = H.lt ? Math.min(0.5, Math.max(0, (now - H.lt) / 1000)) : 0; H.lt = now;   // real time: frames can be slow, the GPS is not
+    if (jump) { H.x = tg.x; H.z = tg.z; H.vx = tg.gvx || 0; H.vz = tg.gvz || 0; }
+    else if (tg.src === 'gps') {
+      // a smooth glide: carried along at the speed the phone reports, and gently pulled onto the GPS point (critically damped),
+      // so a late, missing or corrected fix never makes it surge or jerk (and nothing that follows it does either)
+      const w = tg.fast ? 0.9 : 1.6;
+      for (let left = rdt; left > 1e-4;) { const h = Math.min(left, 0.04); left -= h;
+        H.vx += (w * w * (tg.x - H.x) + 2 * w * (tg.gvx - H.vx)) * h; H.vz += (w * w * (tg.z - H.z) + 2 * w * (tg.gvz - H.vz)) * h;
+        H.x += H.vx * h; H.z += H.vz * h; }
+    } else {
+      const k = Math.min(1, dt * 6); H.x += (tg.x - H.x) * k; H.z += (tg.z - H.z) * k;
+      if (rdt > 0) { H.vx += ((H.x - px) / rdt - H.vx) * Math.min(1, rdt * 2); H.vz += ((H.z - pz) / rdt - H.vz) * Math.min(1, rdt * 2); }
+    }
     H.ok = true; H.src = tg.src; H.acc = tg.acc || 20;
-    const rdt = H.lt ? (now - H.lt) / 1000 : 0; H.lt = now;   // real time: frames can be slow, the GPS is not
-    if (!jump && rdt > 0 && rdt < 4) { H.vx += ((H.x - px) / rdt - H.vx) * Math.min(1, rdt * 2); H.vz += ((H.z - pz) / rdt - H.vz) * Math.min(1, rdt * 2); }
     H.speed = Math.hypot(H.vx, H.vz); if (H.speed > 0.5) H.heading = Math.atan2(H.vx, H.vz);
     // the drone's home moves with your phone
     if (D.on && tg.src === 'gps') { const r = earth.roofAt ? earth.roofAt(H.x, H.z) : null; D.home.x = H.x; D.home.z = H.z; D.home.y = Math.max(earth.ground(H.x, H.z), r ?? -1e9) + 0.25; }
@@ -4595,13 +4610,13 @@ const api = {
     }
     // keep it in the middle of the picture: aim at its middle (a little ahead when it moves), turn the drone and tilt the gimbal
     // straight at it, quick enough that nothing lags behind; your look-around is set aside while it tracks (see the drone camera)
-    const ap = aimPoint(), ex = ap.x + H.vx * 0.12 - D.pos.x, ez = ap.z + H.vz * 0.12 - D.pos.z, ed = Math.hypot(ex, ez);
-    if (ed > 0.3) D.yaw = wrapA(D.yaw + wrapA(Math.atan2(-ex, -ez) - D.yaw) * Math.min(1, dt * 12));
+    const ap = aimPoint(), ex = ap.x - D.pos.x, ez = ap.z - D.pos.z, ed = Math.hypot(ex, ez);
+    if (ed > 0.3) D.yaw = wrapA(D.yaw + wrapA(Math.atan2(-ex, -ez) - D.yaw) * Math.min(1, dt * 8));
     D.yawRate = 0; D.trackAim = true; const yw = 0;
     // a building in between: climb until it shows again, come back down once it's clear
     if (earth.roofAt) T.up = clamp((T.up || 0) + (clearLine(D.pos, ap, 0) ? (clearLine(D.pos, ap, -4) ? -2.5 : 0) : 9) * dt, 0, 90);
     const gim = clamp(-Math.atan2(D.pos.y - ap.y, Math.max(0.5, ed)), -Math.PI / 2, 0.35);
-    D.gimbal += (gim - D.gimbal) * Math.min(1, dt * 12);
+    D.gimbal += (gim - D.gimbal) * Math.min(1, dt * 8);
     void hy; void dist;
     if (mode === 'lock') return yw;   // you fly with the sticks, the camera keeps looking at home (forward = towards it)
     if (D.hit && D.hit !== T.hit) { T.hit = D.hit; T.h = Math.min(100, T.h + 6); if (T.mode === 'circle') T.r = Math.min(150, T.r + 3); }   // bumped into something: go higher (and wider)
@@ -4612,8 +4627,9 @@ const api = {
       if (veh && H.speed > 0.8) T.bear += wrapA(H.yaw + Math.PI - T.bear) * Math.min(1, dt * 1.6);   // a car or train: stay right behind it, along the road or the rails
       else if (H.speed > 0.8) T.bear += wrapA(H.heading + Math.PI - T.bear) * Math.min(1, dt * 0.6);   // swing in behind when you move
       const ex = S.home.avatar === 'train' ? 26 : veh ? 5 : 0, eh = S.home.avatar === 'train' ? 8 : veh ? 2 : 0;   // a bit further back and higher for something long
-      const tx = hx + Math.sin(T.bear) * (T.dist + ex), tz = hz + Math.cos(T.bear) * (T.dist + ex);
-      want.set((tx - D.pos.x) * 1.4 + H.vx, (gy + T.h + (T.up || 0) + eh - D.pos.y) * 1.2, (tz - D.pos.z) * 1.4 + H.vz);
+      const fast = clamp(H.speed - 3, 0, 40), back = T.dist + ex + fast * 0.45, up = T.h + eh + fast * 0.15;   // faster: further back and a bit higher (calmer, more road ahead in view)
+      const tx = hx + Math.sin(T.bear) * back, tz = hz + Math.cos(T.bear) * back;
+      want.set((tx - D.pos.x) * 0.8 + H.vx, (gy + up + (T.up || 0) - D.pos.y) * 1.2, (tz - D.pos.z) * 0.8 + H.vz);   // carried along at its speed, the gap closed gently
     } else {   // circle
       T.r = clamp(T.r - inp.fwdIn * 8 * dt, 4, 150); T.h = clamp(T.h + inp.thr * 4 * dt, 2, 100); T.sp = clamp(T.sp + inp.sideIn * 3 * dt, 1, 15);
       const dir = S.home.circleDir < 0 ? -1 : 1; T.a += dir * T.sp / T.r * dt;
