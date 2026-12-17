@@ -38,6 +38,9 @@
 
   #logo { position: absolute; z-index: 1; display: block; }
   #flow { position: absolute; z-index: 1; display: none; touch-action: none; }
+  /* GRID view (BETA): the tiles, and the picked program's animation large behind the whole screen */
+  #grid { position: absolute; z-index: 1; display: none; touch-action: none; }
+  #bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; display: none; opacity: .42; pointer-events: none; }
   #boxes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   .box { position: absolute; border: 3px double var(--fg); box-shadow: 0 0 6px var(--glow), inset 0 0 6px var(--glow); }
   .box.panel { background: var(--bg); }
@@ -132,8 +135,10 @@
 <body>
 <div id="tube">
   <div id="crt">
+    <canvas id="bg"></canvas>
     <canvas id="logo"></canvas>
     <canvas id="flow"></canvas>
+    <canvas id="grid"></canvas>
     <div id="boxes"></div>
     <div id="text"></div>
     <div id="glitch"></div>
@@ -183,6 +188,9 @@ try {
   }
 } catch (e) {}
 const S = Object.assign({ color: 0, glitch: 1, curved: true, sound: true, boot: 0, full: false, view: 0 }, store.get('errordos-settings', {}));
+// VIEW: 0 = the DOS list, 1 = 3D (cards in a row), 2 = GRID (BETA: tiles, the picked one's animation behind the screen)
+const VIEWS = ['DOS', '3D', 'GRID BETA'], VIEW_KEY = ['DOS', '3D', 'GRID'];
+S.view = [0, 1, 2].includes(S.view) ? S.view : (S.view ? 1 : 0);
 const stats = store.get('errordos-stats', {});
 function saveSettings() { store.set('errordos-settings', S); }
 
@@ -193,7 +201,12 @@ const $ = id => document.getElementById(id);
 const tube = $('tube'), crt = $('crt'), textEl = $('text'), boxesEl = $('boxes'), glitchEl = $('glitch');
 const logoCv = $('logo'), lctx = logoCv.getContext('2d');
 const flowCv = $('flow'), fctx = flowCv.getContext('2d');
+const gridCv = $('grid'), gctx = gridCv.getContext('2d');
+const bgCv = $('bg'), bctx = bgCv.getContext('2d');
 const noiseCv = $('noise'), nctx = noiseCv.getContext('2d');
+// GRID view state (drawn by drawGrid further down)
+const GR = { thumbs: new Map(), live: null, scroll: 0, vel: 0, drag: null, ensure: true, tiles: [], cols: 4,
+  open: 1, from: null, kind: null, zoom: 0, maxScroll: 0, geo: null, folder: -1, budget: 0 };
 
 let COLS = 40, ROWS = 32, CW = 10, LH = 20, PADX = 12, PADY = 10, WIDE = false, LAY = null;
 let charRatio = 0.4;
@@ -278,12 +291,19 @@ function placeLogo() {
   const b = LAY.logo;
   const r = cellRect(b.r0 + 1, b.c0 + 1, b.r1 - 1, b.c1 - 1);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const cv = S.view ? flowCv : logoCv;
+  const cv = S.view === 2 ? gridCv : S.view ? flowCv : logoCv;
   cv.style.left = r.x + 'px'; cv.style.top = r.y + 'px';
   cv.style.width = r.w + 'px'; cv.style.height = r.h + 'px';
   cv.width = Math.round(r.w * dpr); cv.height = Math.round(r.h * dpr);
   logoCv.style.display = S.view ? 'none' : 'block';
-  flowCv.style.display = S.view ? 'block' : 'none';
+  flowCv.style.display = S.view === 1 ? 'block' : 'none';
+  gridCv.style.display = bgCv.style.display = S.view === 2 ? 'block' : 'none';
+  if (S.view === 2) {
+    // the background covers the whole tube; on a big screen it is drawn smaller and stretched (soft, and quick)
+    const W = tube.offsetWidth, H = tube.offsetHeight, k = Math.min(1, 1000 / Math.max(W, H, 1));
+    bgCv.width = Math.max(1, Math.round(W * k)); bgCv.height = Math.max(1, Math.round(H * k));
+    GR.thumbs.clear(); GR.live = null; GR.kind = null;
+  }
   L.reveal = 0;
 }
 
@@ -299,6 +319,8 @@ function applyColors() {
   tube.classList.toggle('flat', !S.curved);
   lctx.fillStyle = COL.bg; lctx.fillRect(0, 0, logoCv.width, logoCv.height);
   fctx.fillStyle = COL.bg; fctx.fillRect(0, 0, flowCv.width, flowCv.height);
+  bctx.fillStyle = COL.bg; bctx.fillRect(0, 0, bgCv.width, bgCv.height);
+  GR.thumbs.clear(); GR.live = null;
   if (typeof FL !== 'undefined') FL.cards.forEach(k => { k.fresh = true; });
   dirty = true;
 }
@@ -1304,16 +1326,17 @@ function tearCanvas(c, cv, W, H) {
     c.drawImage(cv, 0, y, W, h, dx, y, W, h);
   }
 }
-// a program's 3D logo and its title, into any canvas
-function paintScene(c, W, H, g, t, noGlow) {
+// a program's 3D logo and its title, into any canvas.
+// opt (GRID view): noTitle = the picture only; the lens fits any shape (a square tile, a tall phone screen)
+function paintScene(c, W, H, g, t, noGlow, opt) {
   const scene = SCENES[g.logo];
   c.strokeStyle = COL.fg; c.fillStyle = COL.fg;
   c.lineWidth = Math.max(1, W / 420);
-  c.shadowColor = COL.fg; c.shadowBlur = noGlow ? 0 : W / 90;
+  c.shadowColor = COL.fg; c.shadowBlur = noGlow ? 0 : (opt ? Math.min(W, H * 1.4) : W) / 90;
   if (scene) {
     const seg = [], quads = [];
     const cam = scene(t, seg, quads);
-    const f = H * 1.25, cx = W * 0.5, cy = H * 0.58;
+    const f = opt ? Math.min(H * 1.25, W * 0.94) : H * 1.25, cx = W * 0.5, cy = H * (opt ? 0.55 : 0.58);
     const P = p => {
       let q = [p[0], p[1] - cam.ty, p[2]];
       q = rotY(q, cam.yaw); q = rotX(q, cam.pitch);
@@ -1339,7 +1362,7 @@ function paintScene(c, W, H, g, t, noGlow) {
     drawSynthwave(c, W, H, t);
   }
   c.shadowBlur = 0;
-  drawTitle(c, W, H, g.title, t);
+  if (!(opt && opt.noTitle)) drawTitle(c, W, H, g.title, t);
 }
 function drawSynthwave(c, W, H, t) {
   const hz = H * 0.62, cx = W * 0.5, r = H * 0.3;
@@ -1547,11 +1570,184 @@ function flowPick(i) {
   sel[F] = n; marquee = 0; SND.move(); dirty = true;
   store.set('errordos-sel', { folder, sel });
 }
-function setView(on) {
-  S.view = on ? 1 : 0; saveSettings();
+// V / VIEW in setup: DOS > 3D > GRID (BETA) > DOS
+function setView(v) {
+  S.view = ((v % 3) + 3) % 3; saveSettings();
   layout(); applyColors();
   FL.folder = -1; FL.drag = null;
+  GR.folder = -1; GR.drag = null; GR.kind = null;
   SND.move(); glitch('tear');
+}
+
+// ===================================================================
+// GRID view (BETA): every program of the folder as a tile with its 3D logo,
+// like a phone's home screen. The picked tile plays its logo, and its
+// animation opens out of the tile, large, behind the whole screen. Tap a tile
+// to pick it, tap it again (or ENTER) to start it. Drag up/down to scroll,
+// swipe sideways for the next folder. The tiles get as big as the folder
+// allows; past the most columns the grid scrolls.
+// ===================================================================
+function gridGeom(n, W, H) {
+  const pad = Math.max(6, Math.round(Math.min(W, H) * 0.025)), lab = Math.max(14, Math.round(LH * 0.95));
+  const minC = WIDE ? 4 : 3, maxC = WIDE ? 8 : 5;
+  let G = null;
+  // fewest columns where every tile fits: the picture may get a bit lower than square (down to 72%) to fit
+  for (let cols = minC; cols <= maxC; cols++) {
+    const tw = Math.floor((W - pad * (cols + 1)) / cols), rows = Math.ceil(Math.max(1, n) / cols);
+    const room = Math.floor((H - pad * (rows + 1)) / rows) - lab;
+    const ih = room >= tw * 0.72 ? Math.min(tw, room) : tw;
+    G = { cols, tw, ih, th: ih + lab, pad, lab, rows };
+    G.total = pad + rows * (G.th + pad);
+    if (G.total <= H) break;
+  }
+  G.y0 = G.total < H ? Math.floor((H - G.total) / 2) : 0;
+  return G;
+}
+function tileXY(G, i) {
+  const col = i % G.cols, row = Math.floor(i / G.cols);
+  return { x: G.pad + col * (G.tw + G.pad), y: G.y0 + G.pad + row * (G.th + G.pad) - GR.scroll };
+}
+// a still of a program's logo for its tile, made once (a few per frame, so nothing stalls)
+function thumbFor(g, px, py) {
+  const k = GR.thumbs.get(g.id);
+  if (k && k.cv.width === px && k.cv.height === py) return k.cv;
+  if (GR.budget <= 0) return k ? k.cv : null;
+  GR.budget--;
+  const cv = document.createElement('canvas'); cv.width = px; cv.height = py;
+  const c = cv.getContext('2d');
+  c.save(); paintScene(c, px, py, g, 2.6 + (g.id.length % 5) * 0.7, false, { noTitle: true }); c.restore();
+  GR.thumbs.set(g.id, { cv });
+  return cv;
+}
+// the picked tile plays its logo, with the same afterglow as the logo window
+function liveTile(g, px, py) {
+  let k = GR.live;
+  if (!k || k.id !== g.id || k.cv.width !== px || k.cv.height !== py) {
+    const cv = document.createElement('canvas'); cv.width = px; cv.height = py;
+    k = GR.live = { id: g.id, cv, c: cv.getContext('2d'), fresh: true };
+  }
+  const c = k.c;
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.fillStyle = k.fresh ? COL.bg : hexA(COL.bg, 0.3);
+  c.fillRect(0, 0, px, py); k.fresh = false;
+  c.save(); paintScene(c, px, py, g, L.t, false, { noTitle: true }); c.restore();
+  return k.cv;
+}
+function drawGrid(dt) {
+  const W = gridCv.width, H = gridCv.height, c = gctx;
+  if (!W || !H) return;
+  L.t += dt;
+  const dpr = W / Math.max(1, gridCv.clientWidth), cw = W / dpr, chh = H / dpr;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0;
+  c.clearRect(0, 0, W, H);
+  GR.tiles = [];
+  if (mode === 'boot' || mode === 'off') { drawGridBg(dt, null); return; }
+  const F = FOLDERS[folder], list = folders[F], n = list.length, G = gridGeom(n, cw, chh);
+  GR.geo = G; GR.cols = G.cols;
+  GR.maxScroll = Math.max(0, G.total - chh);
+  if (GR.folder !== folder) { GR.folder = folder; GR.scroll = 0; GR.vel = 0; GR.ensure = true; GR.kind = null; }
+
+  // scrolling: a finger moves it directly; after that it glides, and springs back at the ends.
+  // Picking a tile with the keys brings its row into view.
+  if (!GR.drag) {
+    const s = sel[F], row = Math.floor(s / G.cols);
+    if (GR.ensure && n) {
+      const top = G.y0 + G.pad + row * (G.th + G.pad), want = Math.min(GR.scroll, top - G.pad);
+      let tgt = Math.max(want, top + G.th + G.pad - chh);
+      tgt = Math.max(0, Math.min(GR.maxScroll, tgt));
+      GR.scroll += (tgt - GR.scroll) * Math.min(1, dt * 10);
+      GR.vel = 0;
+      if (Math.abs(tgt - GR.scroll) < 0.5) { GR.scroll = tgt; GR.ensure = false; }
+    } else {
+      GR.scroll += GR.vel * dt; GR.vel *= Math.pow(0.03, dt);
+      if (Math.abs(GR.vel) < 5) GR.vel = 0;
+      if (GR.scroll < 0) { GR.scroll += (0 - GR.scroll) * Math.min(1, dt * 12); if (GR.vel < 0) GR.vel *= 0.5; }
+      else if (GR.scroll > GR.maxScroll) { GR.scroll += (GR.maxScroll - GR.scroll) * Math.min(1, dt * 12); if (GR.vel > 0) GR.vel *= 0.5; }
+    }
+  }
+  GR.zoom += ((mode === 'run' ? 1 : 0) - GR.zoom) * Math.min(1, dt * 4);
+  GR.budget = 4;
+
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const kres = Math.min(dpr, 2), px = Math.max(16, Math.round(G.tw * kres)), py = Math.max(12, Math.round(G.ih * kres));
+  c.font = Math.round(G.lab * 0.95) + 'px VT323, monospace';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  let from = null;
+  for (let i = 0; i < n; i++) {
+    const { x, y } = tileXY(G, i);
+    if (y + G.th < -2 || y > chh + 2) continue;
+    const g = list[i], on = i === sel[F];
+    const a = on ? 1 : 1 - GR.zoom * 0.9;
+    c.globalAlpha = a;
+    c.fillStyle = hexA(COL.bg, on ? 0.9 : 0.62);
+    c.fillRect(x, y, G.tw, G.ih);
+    const img = on ? liveTile(g, px, py) : thumbFor(g, px, py);
+    if (img) { c.globalAlpha = a * (on ? 1 : 0.8); c.drawImage(img, x, y, G.tw, G.ih); c.globalAlpha = a; }
+    else { c.fillStyle = COL.dim; c.fillText(dosName(g), x + G.tw / 2, y + G.ih / 2); }
+    c.strokeStyle = on ? COL.fg : COL.dim; c.lineWidth = on ? 2 : 1;
+    if (on) { c.shadowColor = COL.fg; c.shadowBlur = 10; }
+    c.strokeRect(x + 0.5, y + 0.5, G.tw - 1, G.ih - 1);
+    c.shadowBlur = 0;
+    // the name under it: the picked one inverted, as in the DOS list
+    const ly = y + G.ih + 2, lh = G.lab - 3;
+    if (on) { c.fillStyle = COL.fg; c.fillRect(x, ly, G.tw, lh); c.fillStyle = COL.bg; }
+    else c.fillStyle = COL.fg;
+    let name = dosName(g);
+    while (name.length > 3 && c.measureText(name).width > G.tw - 4) name = name.slice(0, -1);
+    c.fillText(name, x + G.tw / 2, ly + lh / 2 + 1);
+    GR.tiles.push({ i, x, y, w: G.tw, h: G.th });
+    if (on) from = { x, y, w: G.tw, h: G.ih };
+  }
+  c.globalAlpha = 1;
+  // more above / below: a small arrow at the right edge
+  const arrow = (yy, up) => { c.beginPath(); c.moveTo(cw - 12, yy + (up ? 5 : -5)); c.lineTo(cw - 4, yy + (up ? 5 : -5)); c.lineTo(cw - 8, yy + (up ? -3 : 3)); c.closePath(); c.fill(); };
+  c.fillStyle = COL.fg;
+  if (GR.scroll > 2) arrow(8, true);
+  if (GR.scroll < GR.maxScroll - 2) arrow(chh - 8, false);
+  if (!n) { c.fillStyle = COL.fg; c.fillText('File not found', cw / 2, chh / 2); }
+
+  // the picked tile's place on the background, where its animation opens from
+  let fr = null;
+  if (from) {
+    const s = bgCv.width / Math.max(1, crt.clientWidth), gl = parseFloat(gridCv.style.left) || 0, gt = parseFloat(gridCv.style.top) || 0;
+    fr = { x: (gl + from.x) * s, y: (gt + from.y) * s, w: from.w * s, h: from.h * s };
+  }
+  drawGridBg(dt, fr);
+}
+// the picked program's animation, large behind the whole screen. When the pick
+// changes it opens out of its tile (a growing window with a bright frame) while
+// the last one fades away in the afterglow. Starting a program brings it up full.
+function drawGridBg(dt, from) {
+  const W = bgCv.width, H = bgCv.height, c = bctx;
+  if (!W || !H) return;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0;
+  c.fillStyle = hexA(COL.bg, mode === 'boot' ? 1 : 0.22);
+  c.fillRect(0, 0, W, H);
+  const g = current();
+  if (!g || mode === 'boot' || mode === 'off') return;
+  if (GR.kind !== g.id) { GR.kind = g.id; GR.open = 0; GR.from = from; L.lit = []; }
+  GR.open = Math.min(1, GR.open + dt * 2.2);
+  const e = 1 - Math.pow(1 - GR.open, 3), f0 = GR.from || { x: W * 0.4, y: H * 0.4, w: W * 0.2, h: H * 0.2 };
+  const r = { x: f0.x * (1 - e), y: f0.y * (1 - e), w: f0.w + (W - f0.w) * e, h: f0.h + (H - f0.h) * e };
+  c.save();
+  c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+  paintScene(c, W, H, g, L.t, false, { noTitle: true });
+  c.restore();
+  if (GR.open < 1) {
+    c.strokeStyle = COL.fg; c.lineWidth = Math.max(2, W / 300);
+    c.shadowColor = COL.fg; c.shadowBlur = 14; c.globalAlpha = 1 - e * 0.7;
+    c.strokeRect(r.x, r.y, r.w, r.h);
+    c.shadowBlur = 0; c.globalAlpha = 1;
+  }
+  tearCanvas(c, bgCv, W, H);
+  // bright while it opens, then it settles down behind the tiles
+  const op = Math.min(1, 0.48 + (1 - e) * 0.4 + GR.zoom * 0.52) * (mode === 'setup' || mode === 'info' ? 0.6 : 1);
+  if (op.toFixed(2) !== bgCv.style.opacity) bgCv.style.opacity = op.toFixed(2);
+}
+function gridTileAt(x, y) {
+  for (const t of GR.tiles) if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) return t.i;
+  return -1;
 }
 
 // ===================================================================
@@ -1719,7 +1915,8 @@ function drawMain3D() {
   tabsLine(LAY.tabs);
   const p = LAY.panel;
   box(p.r0, p.c0, p.r1, p.c1, g ? dosName(g) + '.HTM' : 'NO PROGRAM');
-  if (!list.length) put(Math.floor((p.r0 + p.r1) / 2), Math.floor(COLS / 2) - 7, 'File not found', '');
+  if (S.view === 2) put(p.r1, p.c0 + 2, ' GRID BETA ', 'm');
+  if (!list.length) { if (S.view !== 2) put(Math.floor((p.r0 + p.r1) / 2), Math.floor(COLS / 2) - 7, 'File not found', ''); }
   else put(p.r0, p.c1 - 2 - (' ' + (sel[F] + 1) + '/' + list.length + ' ').length, ' ' + (sel[F] + 1) + '/' + list.length + ' ', 'm');
   if (g) {
     const name = g.title.toUpperCase(), r = LAY.caption;
@@ -1755,8 +1952,12 @@ function tabsLine(t) {
 }
 
 function fkeyBar() {
-  const view = ['V', S.view ? 'DOS' : '3D', () => setView(!S.view)];
-  const keys = S.view
+  const view = ['V', VIEW_KEY[(S.view + 1) % 3], () => setView(S.view + 1)];
+  const keys = S.view === 2
+    ? (WIDE
+      ? [['ENTER', 'Run', run], ['<>^v', 'Pick', () => select(sel[FOLDERS[folder]] + 1)], ['PG', 'Dir', () => setFolder((folder + 1) % FOLDERS.length)], ['I', 'Info', openInfo], view, ['ESC', 'Setup', openSetup], ['G', 'Glitch', () => burst(5)]]
+      : [['ENTER', 'Run', run], ['I', 'Info', openInfo], view, ['ESC', 'Setup', openSetup]])
+    : S.view
     ? (WIDE
       ? [['ENTER', 'Run', run], ['<>', 'Scroll', () => select(sel[FOLDERS[folder]] + 1)], ['^v', 'Dir', () => setFolder((folder + 1) % FOLDERS.length)], ['I', 'Info', openInfo], view, ['ESC', 'Setup', openSetup], ['G', 'Glitch', () => burst(5)]]
       : [['ENTER', 'Run', run], ['I', 'Info', openInfo], view, ['ESC', 'Setup', openSetup]])
@@ -1774,15 +1975,15 @@ function fkeyBar() {
 
 function setFolder(i) {
   if (mode !== 'main' || i === folder) return;
-  if (S.view) { FL.slideDir = i > folder ? 1 : -1; FL.slide = 1; }
+  if (S.view === 1) { FL.slideDir = i > folder ? 1 : -1; FL.slide = 1; }
   folder = i; SND.move(); L.tear = 6; glitch('tear'); dirty = true;
 }
 function select(i) {
   const F = FOLDERS[folder], list = folders[F];
   if (!list.length) return;
   const n = Math.max(0, Math.min(list.length - 1, i));
-  if (n === sel[F]) { SND.thud(); if (S.view && i !== n) FL.v += (i > n ? 1 : -1) * 4.5; return; }
-  sel[F] = n; marquee = 0; SND.move(); L.tear = S.view ? 0 : 8; dirty = true;
+  if (n === sel[F]) { SND.thud(); if (S.view === 1 && i !== n) FL.v += (i > n ? 1 : -1) * 4.5; return; }
+  sel[F] = n; marquee = 0; SND.move(); L.tear = S.view ? 0 : 8; dirty = true; GR.ensure = true;
   store.set('errordos-sel', { folder, sel });
 }
 function nextColor() { S.color = (S.color + 1) % SCHEMES.length; saveSettings(); applyColors(); glitch('static'); }
@@ -1790,7 +1991,7 @@ function nextColor() { S.color = (S.color + 1) % SCHEMES.length; saveSettings();
 // ----- setup -----
 function setupRows() {
   return [
-    ['VIEW', S.view ? '3D' : 'DOS', () => setView(!S.view)],
+    ['VIEW', VIEWS[S.view], d => setView(S.view + d)],
     ['COLOUR', SCHEMES[S.color].name, d => { S.color = (S.color + d + SCHEMES.length) % SCHEMES.length; applyColors(); }],
     ['GLITCH', GLITCH[S.glitch], d => { S.glitch = (S.glitch + d + 4) % 4; scheduleGlitch(performance.now()); }],
     ['SCREEN', S.curved ? 'CURVED' : 'FLAT', () => { S.curved = !S.curved; applyColors(); }],
@@ -2161,10 +2362,20 @@ function key(k) {
   if (mode === 'info') { if (k === 'enter' || k === 'back' || k === 'esc' || k === 'info') closeOverlay(); return; }
   if (mode !== 'main') return;
   const F = FOLDERS[folder];
-  if (k === 'view') return setView(!S.view);
+  if (k === 'view') return setView(S.view + 1);
+  // GRID view: the arrows move over the tiles, PgUp/PgDn (or the bumpers) to another folder
+  if (S.view === 2) {
+    const C = GR.cols, n = folders[F].length;
+    if (k === 'left') return select(sel[F] - 1);
+    if (k === 'right') return select(sel[F] + 1);
+    if (k === 'up') return sel[F] >= C ? select(sel[F] - C) : SND.thud();
+    if (k === 'down') return Math.floor(sel[F] / C) < Math.floor((n - 1) / C) ? select(Math.min(n - 1, sel[F] + C)) : SND.thud();
+    if (k === 'pgup') return setFolder((folder + FOLDERS.length - 1) % FOLDERS.length);
+    if (k === 'pgdn') return setFolder((folder + 1) % FOLDERS.length);
+  }
   // 3D view: Left/Right along the row, Up/Down to another folder
-  if (S.view && (k === 'left' || k === 'right')) k = k === 'left' ? 'up' : 'down';
-  else if (S.view && (k === 'up' || k === 'down')) k = k === 'up' ? 'left' : 'right';
+  if (S.view === 1 && (k === 'left' || k === 'right')) k = k === 'left' ? 'up' : 'down';
+  else if (S.view === 1 && (k === 'up' || k === 'down')) k = k === 'up' ? 'left' : 'right';
   if (k === 'up') select(sel[F] - 1);
   else if (k === 'down') select(sel[F] + 1);
   else if (k === 'left') setFolder((folder + FOLDERS.length - 1) % FOLDERS.length);
@@ -2199,8 +2410,20 @@ tube.addEventListener('pointerdown', e => {
   const r = Math.floor((e.clientY - rect.top) / LH), c = Math.floor((e.clientX - rect.left) / CW);
   const hit = hits.find(h => h.r === r && c >= h.c0 && c <= h.c1) || hits.find(h => h.all);
   if (hit) { e.preventDefault(); hit.act(); dirty = true; return; }
+  // GRID view: drag to scroll, swipe sideways for a folder, tap a tile
+  if (S.view === 2 && mode === 'main') {
+    const fr = gridCv.getBoundingClientRect();
+    if (e.clientX >= fr.left && e.clientX <= fr.right && e.clientY >= fr.top && e.clientY <= fr.bottom) {
+      e.preventDefault();
+      const now = performance.now();
+      GR.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, s0: GR.scroll, t0: now, ly: GR.scroll, lt: now, v: 0, axis: null, fx: fr.left, fy: fr.top };
+      GR.vel = 0;
+      try { tube.setPointerCapture(e.pointerId); } catch (er) {}
+      return;
+    }
+  }
   // 3D view: the row follows a finger or the mouse along the panel
-  if (S.view && mode === 'main') {
+  if (S.view === 1 && mode === 'main') {
     const fr = flowCv.getBoundingClientRect();
     if (e.clientX >= fr.left && e.clientX <= fr.right && e.clientY >= fr.top && e.clientY <= fr.bottom) {
       e.preventDefault();
@@ -2213,6 +2436,19 @@ tube.addEventListener('pointerdown', e => {
   swipeStart = { x: e.clientX, y: e.clientY };
 });
 tube.addEventListener('pointermove', e => {
+  const gd = GR.drag;
+  if (gd && e.pointerId === gd.id) {
+    const dx = e.clientX - gd.x0, dy = e.clientY - gd.y0;
+    if (!gd.axis && Math.hypot(dx, dy) > 8) gd.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+    if (gd.axis !== 'y') return;
+    GR.ensure = false;
+    let s = gd.s0 - dy;
+    if (s < 0) s *= 0.35; else if (s > GR.maxScroll) s = GR.maxScroll + (s - GR.maxScroll) * 0.35;   // stretchy at the ends
+    const now = performance.now(), dts = (now - gd.lt) / 1000;
+    if (dts > 0.004) { gd.v = gd.v * 0.4 + 0.6 * (s - gd.ly) / dts; gd.ly = s; gd.lt = now; }
+    GR.scroll = s;
+    return;
+  }
   const dr = FL.drag;
   if (!dr || e.pointerId !== dr.id) return;
   const dx = e.clientX - dr.x0, dy = e.clientY - dr.y0;
@@ -2226,7 +2462,25 @@ tube.addEventListener('pointermove', e => {
   FL.pos = p; FL.v = 0;
   flowPick(Math.round(p));
 });
+function gridRelease(e, cancel) {
+  const gd = GR.drag;
+  if (!gd || e.pointerId !== gd.id) return false;
+  GR.drag = null;
+  if (cancel) return true;
+  const dx = e.clientX - gd.x0;
+  if (gd.axis === 'y') GR.vel = performance.now() - gd.lt > 120 ? 0 : gd.v;
+  else if (gd.axis === 'x') { if (Math.abs(dx) > 40) setFolder((folder + (dx < 0 ? 1 : FOLDERS.length - 1)) % FOLDERS.length); }
+  else if (performance.now() - gd.t0 < 500) {
+    // a tap: the picked tile starts, another tile gets picked (and its animation opens behind)
+    const i = gridTileAt(e.clientX - gd.fx, e.clientY - gd.fy), F = FOLDERS[folder];
+    if (i >= 0 && i === sel[F]) run();
+    else if (i >= 0) select(i);
+  }
+  dirty = true;
+  return true;
+}
 function flowRelease(e, cancel) {
+  if (gridRelease(e, cancel)) return true;
   const dr = FL.drag;
   if (!dr || e.pointerId !== dr.id) return false;
   FL.drag = null;
@@ -2253,6 +2507,11 @@ tube.addEventListener('pointercancel', e => flowRelease(e, true));
 tube.addEventListener('wheel', e => {
   if (!S.view || mode !== 'main') return;
   e.preventDefault();
+  if (S.view === 2) {
+    GR.ensure = false; GR.vel = 0;
+    GR.scroll = Math.max(0, Math.min(GR.maxScroll, GR.scroll + e.deltaY * (e.deltaMode === 1 ? 30 : 1)));
+    return;
+  }
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   FL.wheel += d * (e.deltaMode === 1 ? 30 : 1);
   if (Math.abs(FL.wheel) >= 60) { select(sel[FOLDERS[folder]] + Math.sign(FL.wheel)); FL.wheel = 0; }
@@ -2283,7 +2542,7 @@ function pollPad(now) {
       enter: b(0), back: b(1), info: b(2), view: b(3), color: b(6), pgup: b(4), pgdn: b(5), glitch: b(8), setup: b(9),
     };
     const prev = padPrev[p.index] || {};
-    const rep = S.view ? ['left', 'right'] : ['up', 'down'];
+    const rep = S.view === 2 ? ['left', 'right', 'up', 'down'] : S.view ? ['left', 'right'] : ['up', 'down'];
     for (const k in state) {
       if (state[k] && !prev[k]) { key(k); if (rep.includes(k)) padRepeat = now + 380; }
       else if (state[k] && rep.includes(k) && now > padRepeat) { key(k); padRepeat = now + 110; }
@@ -2309,9 +2568,9 @@ function frame(now) {
     render();
     lastText = now;
   }
-  if (S.view) drawFlow(dt); else drawLogo(dt);
+  if (S.view === 2) drawGrid(dt); else if (S.view) drawFlow(dt); else drawLogo(dt);
   logoCv.style.visibility = (mode === 'setup' || mode === 'info' || mode === 'boot') ? 'hidden' : 'visible';
-  flowCv.style.visibility = mode === 'boot' ? 'hidden' : 'visible';
+  flowCv.style.visibility = gridCv.style.visibility = bgCv.style.visibility = mode === 'boot' ? 'hidden' : 'visible';
   drawStatic();
   if (now > nextGlitch && (mode === 'main' || mode === 'setup')) { glitch(); scheduleGlitch(now); }
   requestAnimationFrame(frame);

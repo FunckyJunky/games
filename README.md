@@ -7,8 +7,10 @@ Every push to `main` is deployed automatically.
 
 ```
 public/                 the website
-  index.html            game menu (ERROR-DOS): the DOS list, or the 3D view (V, or VIEW in setup):
-                        a large panel with every program's 3D logo as a card, scrolling sideways in 3D
+  index.html            game menu (ERROR-DOS): the DOS list, the 3D view or the GRID view (V cycles them, or VIEW in setup):
+                        3D = a large panel with every program's 3D logo as a card, scrolling sideways in 3D;
+                        GRID (BETA, S.view 2) = the folder as tiles with still logos (the picked one plays live); the
+                        picked program's animation opens out of its tile, large, behind the whole screen (#bg canvas)
   games.json            list of games shown on the menu
   lib/gamelab.js        helper for scores, saves, multiplayer and music
   games/
