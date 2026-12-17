@@ -385,7 +385,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 #ridePick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:65;width:min(380px,86vw);padding:16px 16px 12px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.55);text-align:center;display:flex;flex-direction:column;gap:6px}
 #ridePick[hidden]{display:none}
 #ridePick b{font-size:17px}#ridePick small{color:var(--dim);font-size:13px}
-#ridePick .rpRow{display:flex;gap:10px;margin-top:6px}
+#ridePick .rpRow{display:flex;gap:8px;margin-top:6px}
 #ridePick .rpRow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid var(--line);font-weight:800;font-size:15px}
 #ridePick .rpRow button svg{width:38px;height:38px;fill:#fff}
 #ridePick .rpRow button:active{background:var(--acc)}
@@ -463,7 +463,7 @@ body.nv .box.pip{border-color:rgba(120,255,120,.7)}
     <canvas id="radar" width="256" height="256"></canvas>
     <div class="col"><div class="v"><small>H.S</small><span id="tHS">0.0</span><em id="uHS">m/s</em></div><div class="v"><small>V.S</small><span id="tVS">0.0</span><em id="uVS">m/s</em></div></div>
   </div>
-<div id="ridePick" hidden><b>You are moving at <span id="rideKmh">0</span> km/h</b><small>Ride along in 3D?</small><div class="rpRow"><button data-ride="car"><svg viewBox="0 0 24 24"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V16a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-3.5A1.5 1.5 0 0 1 4.5 11zm2.2 0h9.6l-1.2-3.3a.8.8 0 0 0-.7-.5H9.1a.8.8 0 0 0-.7.5z"/></svg><span>Car</span></button><button data-ride="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-2.4 2.9L19 20h-2.2l-1.2-2H8.4l-1.2 2H5l1.4-2.1A3 3 0 0 1 4 15V6a3 3 0 0 1 3-3zm-.5 3.2v4.3h4.7V6.2zm6.3 0v4.3h4.7V6.2zM8 13.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm8 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><span>Train</span></button></div><button class="rpNo" data-ride="no">Not now</button></div><div id="rideBar" hidden><button data-cam="inside">Inside</button><button data-cam="behind">Behind</button><button data-cam="above">Above</button><button data-cam="side">Side</button><button data-cam="off" title="Get out">✕</button></div>
+<div id="ridePick" hidden><b>You are moving at <span id="rideKmh">0</span> km/h</b><small>Ride along in 3D?</small><div class="rpRow"><button data-ride="car"><svg viewBox="0 0 24 24"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V16a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-3.5A1.5 1.5 0 0 1 4.5 11zm2.2 0h9.6l-1.2-3.3a.8.8 0 0 0-.7-.5H9.1a.8.8 0 0 0-.7.5z"/></svg><span>Car</span></button><button data-ride="bus"><svg viewBox="0 0 24 24"><path d="M6 2.5h12A2.5 2.5 0 0 1 20.5 5v12a2 2 0 0 1-1.5 1.94V20.5a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1V19h-7v1.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1.56A2 2 0 0 1 3.5 17V5A2.5 2.5 0 0 1 6 2.5zM6 6v6h12V6zm.6-2.4a.6.6 0 0 0 0 1.2h10.8a.6.6 0 0 0 0-1.2zM7.5 14.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm9 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><span>Bus</span></button><button data-ride="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-2.4 2.9L19 20h-2.2l-1.2-2H8.4l-1.2 2H5l1.4-2.1A3 3 0 0 1 4 15V6a3 3 0 0 1 3-3zm-.5 3.2v4.3h4.7V6.2zm6.3 0v4.3h4.7V6.2zM8 13.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm8 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><span>Train</span></button></div><button class="rpNo" data-ride="no">Not now</button></div><div id="rideBar" hidden><button data-cam="inside">Inside</button><button data-cam="behind">Behind</button><button data-cam="above">Above</button><button data-cam="side">Side</button><button data-cam="off" title="Get out">✕</button></div>
   <div id="sticks"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <button id="vrExit">leave VR</button>
   <div id="holdPad"><b>HOLD</b><small>to fly</small></div>
@@ -616,7 +616,7 @@ body.nv .box.pip{border-color:rgba(120,255,120,.7)}
         <div class="row"><span>Use GPS<small>shows where you are on the map</small></span><button class="tog" data-u="gps"></button></div>
         <div class="row"><span>Walk with your real position<small>on foot you go where your phone is</small></span><button class="tog" data-k="phone.follow"></button></div>
         <div class="row"><span>Map when the phone lies flat<small>put it down (on a table): the map opens and follows the drone · pick it up: back to the camera</small></span><button class="tog" data-u="flatMap"></button></div>
-        <div class="row"><span>Ride along<small>a car or a train that goes where your phone goes (asked by itself above 15 km/h)</small></span><div class="seg"><button id="bRideCar">Car</button><button id="bRideTrain">Train</button></div></div>
+        <div class="row"><span>Ride along<small>a car, bus or train that goes where your phone goes, on the road or the rails (asked by itself above 15 km/h)</small></span><div class="seg"><button id="bRideCar">Car</button><button id="bRideBus">Bus</button><button id="bRideTrain">Train</button></div></div>
         <div class="btns"><button class="btn" id="bGpsGo">Build the world where I am</button></div>
         <div class="sec">Walking</div>
         <div class="row"><span>Step walking<small>walk (or march on the spot) to walk forward</small></span><button class="tog" data-k="stepWalk"></button></div>
@@ -1446,7 +1446,7 @@ function tick() {
   let st; try { st = a.status(); } catch (e) { return; }
   const w = st.where, rd = st.ride || {}, sh = st.ship || {}, d = sh.on ? sh : rd.on ? rd : st.drone || {}; lastWhere = w;
   // status pill
-  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed', car: (d.waiting ? 'Car · building the world' : 'Car · ' + Math.round(d.kmh || 0) + ' km/h'), train: (d.waiting ? 'Train · building the world' : 'Train · ' + Math.round(d.kmh || 0) + ' km/h') }[d.state] || 'In Flight') : 'Ready to Take Off (GPS)';
+  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed', car: (d.waiting ? 'Car · building the world' : 'Car · ' + Math.round(d.kmh || 0) + ' km/h'), train: (d.waiting ? 'Train · building the world' : 'Train · ' + Math.round(d.kmh || 0) + ' km/h'), bus: (d.waiting ? 'Bus · building the world' : 'Bus · ' + Math.round(d.kmh || 0) + ' km/h') }[d.state] || 'In Flight') : 'Ready to Take Off (GPS)';
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
   $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
   // battery
@@ -1776,7 +1776,7 @@ function rideSync() {
 if ($('#ridePick')) {
   $('#ridePick').addEventListener('click', e => { const b = e.target.closest('[data-ride]'); if (!b) return; if (b.dataset.ride === 'no') { ride.snooze = Date.now() + 600000; $('#ridePick').hidden = true; return; } rideGo(b.dataset.ride); });
   $('#rideBar').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; const a = api(); if (!a || !a.earth.ride) return; if (b.dataset.cam === 'off') a.earth.ride.stop(); else a.earth.ride.cam(b.dataset.cam); rideSync(); });
-  if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); }
+  if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); if ($('#bRideBus')) $('#bRideBus').onclick = () => rideGo('bus'); }
   setInterval(() => { rideSync(); rideCheck(); }, 500);
 }
 

@@ -385,7 +385,7 @@ body.vr #vrExit{display:block;position:absolute;left:50%;top:0;transform:transla
 #ridePick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:65;width:min(380px,86vw);padding:16px 16px 12px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.55);text-align:center;display:flex;flex-direction:column;gap:6px}
 #ridePick[hidden]{display:none}
 #ridePick b{font-size:17px}#ridePick small{color:var(--dim);font-size:13px}
-#ridePick .rpRow{display:flex;gap:10px;margin-top:6px}
+#ridePick .rpRow{display:flex;gap:8px;margin-top:6px}
 #ridePick .rpRow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid var(--line);font-weight:800;font-size:15px}
 #ridePick .rpRow button svg{width:38px;height:38px;fill:#fff}
 #ridePick .rpRow button:active{background:var(--acc)}
@@ -1448,7 +1448,7 @@ function tick() {
   let st; try { st = a.status(); } catch (e) { return; }
   const w = st.where, rd = st.ride || {}, sh = st.ship || {}, d = sh.on ? sh : rd.on ? rd : st.drone || {}; lastWhere = w;
   // status pill
-  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed', car: (d.waiting ? 'Car · building the world' : 'Car · ' + Math.round(d.kmh || 0) + ' km/h'), train: (d.waiting ? 'Train · building the world' : 'Train · ' + Math.round(d.kmh || 0) + ' km/h') }[d.state] || 'In Flight') : 'On foot · the airship button takes you aboard';
+  const stTxt = !w.ready ? (w.loading ? 'Scanning the world…' : 'No world') : d.on ? ({ takeoff: 'Taking off', landing: 'Landing', rth: 'Returning to Home', qs: 'QuickShot · ' + (d.qs ? d.qs.name : ''), flying: 'In Flight (GPS)', ship: 'Airship · ' + Math.round(d.kmh || 0) + ' km/h', shipLanded: 'Airship · landed', car: (d.waiting ? 'Car · building the world' : 'Car · ' + Math.round(d.kmh || 0) + ' km/h'), train: (d.waiting ? 'Train · building the world' : 'Train · ' + Math.round(d.kmh || 0) + ' km/h'), bus: (d.waiting ? 'Bus · building the world' : 'Bus · ' + Math.round(d.kmh || 0) + ' km/h') }[d.state] || 'In Flight') : 'On foot · the airship button takes you aboard';
   $('#status').textContent = stTxt; $('#status').className = 'pill ' + (!w.ready ? 'warn' : d.battery < 20 && d.on ? 'bad' : d.state === 'rth' || d.state === 'landing' ? 'warn' : '');
   $('#modeBtn').textContent = d.mode === 'F' ? 'FPV' : d.mode || 'N'; $('#modeBtn').classList.toggle('fpvMode', d.mode === 'F');
   // battery
@@ -1778,7 +1778,7 @@ function rideSync() {
 if ($('#ridePick')) {
   $('#ridePick').addEventListener('click', e => { const b = e.target.closest('[data-ride]'); if (!b) return; if (b.dataset.ride === 'no') { ride.snooze = Date.now() + 600000; $('#ridePick').hidden = true; return; } rideGo(b.dataset.ride); });
   $('#rideBar').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; const a = api(); if (!a || !a.earth.ride) return; if (b.dataset.cam === 'off') a.earth.ride.stop(); else a.earth.ride.cam(b.dataset.cam); rideSync(); });
-  if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); }
+  if ($('#bRideCar')) { $('#bRideCar').onclick = () => rideGo('car'); $('#bRideTrain').onclick = () => rideGo('train'); if ($('#bRideBus')) $('#bRideBus').onclick = () => rideGo('bus'); }
   setInterval(() => { rideSync(); rideCheck(); }, 500);
 }
 

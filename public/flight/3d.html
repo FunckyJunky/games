@@ -3841,7 +3841,7 @@ const api = {
       const dirYaw = lookFly ? camYaw() : D.yaw, fx = -Math.sin(dirYaw), fz = -Math.cos(dirYaw);
       const n = Math.hypot(fwdIn, sideIn) > 1 ? Math.hypot(fwdIn, sideIn) : 1;
       want.set((fx * fwdIn - fz * sideIn) / n * m.h, Math.max(-1, Math.min(1, thr)) * m.up, (fz * fwdIn + fx * sideIn) / n * m.h);
-      const ty = earth.track && earth.track(dt, want, { fwdIn, sideIn, thr, yawIn, m });   // lock on / follow / circle the home point (realworld_home.js)
+      D.trackAim = false; const ty = earth.track && earth.track(dt, want, { fwdIn, sideIn, thr, yawIn, m });   // lock on / follow / circle the home point (realworld_home.js)
       if (ty != null) yawWant = ty;
     }
     if (fpv) fpvStep(dt, thr, yawIn, fwdIn, sideIn);   // FPV mode: rates, thrust and gravity, no GPS hold
@@ -3898,7 +3898,7 @@ const api = {
     } else {
       camera.quaternion.copy(qY);
       if (S.fpv.gimbalMode === 'fpv') camera.quaternion.multiply(qT.setFromEuler(eT.set(D.tiltP, 0, D.tiltR, 'YXZ')));
-      camera.quaternion.multiply(qG).multiply(qRel);
+      camera.quaternion.multiply(qG); if (!D.trackAim || glasses) camera.quaternion.multiply(qRel);   // tracking: what it follows stays in the middle (your look-around waits)
     }
     // keep the walker and the map in step with the drone
     player.pos.x = D.pos.x; player.pos.z = D.pos.z; player.gy = g2; player.h = D.pos.y - g2; player.yaw = D.yaw;
@@ -4259,6 +4259,54 @@ const api = {
     }
     return best;
   }
+  /* ---------- map matching: the road (or track) you are really on ---------- */
+  // From the GPS point, your course and the road you were on a moment ago: near, pointing your way, the right way down a
+  // one-way road (so on a motorway you get your own carriageway), and you stay on your road unless another clearly fits better.
+  // st keeps the last match between calls; who: 'car', 'bus' or 'train'. Global metres in, global metres out.
+  const WIDTH = { motorway: 14, trunk: 12, primary: 10, secondary: 9, tertiary: 8, residential: 6.5, unclassified: 6, living_street: 5, service: 4, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 6.5, tertiary_link: 6.5, busway: 6.5, road: 6 };
+  const PEN = { car: { service: 1.4, living_street: 0.5, busway: 4 }, bus: { service: 2.2, living_street: 1, busway: -0.4, residential: 0.3 } };
+  const endKey = p => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2);
+  const touches = (A, B) => { const a0 = endKey(A.pts[0]), a1 = endKey(A.pts[A.pts.length - 1]), b0 = endKey(B.pts[0]), b1 = endKey(B.pts[B.pts.length - 1]); return a0 === b0 || a0 === b1 || a1 === b0 || a1 === b1; };
+  function match(st, kinds, gx, gz, head, r, sig, who) {
+    const c0 = Math.floor(gx / CELL), r0 = Math.floor(gz / CELL), n = Math.ceil(r / CELL), seen = new Set(), prevL = st.m ? st.m.L : null, pen = PEN[who] || {};
+    let best = null, bc = 1e9;
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const c = NET.grid.get((c0 + i) + ',' + (r0 + j)); if (!c) continue;
+      for (let k = 0; k < c.length; k += 2) {
+        const li = c[k], sI = c[k + 1], kk = li * 8192 + sI; if (seen.has(kk)) continue; seen.add(kk);
+        const L = NET.lines[li]; if (!kinds.includes(L.kind)) continue;
+        const [ax, az] = L.pts[sI], [bx, bz] = L.pts[sI + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+        const t = clamp(((gx - ax) * dx + (gz - az) * dz) / l2, 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - gx, pz - gz);
+        if (d > r) continue;
+        let cost = (d / sig) ** 2, dir;
+        if (head != null) { const fw = Math.cos(wrapA(head - Math.atan2(dx, dz))); dir = fw >= 0 ? 1 : -1; cost += (1 - Math.abs(fw)) * 7; if (L.ow && dir !== L.ow) cost += 9; }   // along the road, and never the wrong way down a one-way road
+        else dir = st.m && st.m.L === L ? st.m.dir : L.ow || 1;
+        if (L.side) cost += 1.5;   // sidings and yards
+        if (L.kind === 'tram' && kinds.includes('rail')) cost += 0.8;
+        if (L.under) cost += 0.8;   // a tunnel only when it clearly fits
+        if (L.kind === 'road') cost += pen[L.hw] || 0;
+        if (prevL) { if (L === prevL) cost -= 1.6; else if (touches(L, prevL)) cost -= 0.7; }   // stay on your road; turning onto one that joins it is easy
+        if (cost < bc) { bc = cost; best = { L, s: sI, t, x: px, z: pz, dx, dz, dir, d, cost }; }
+      }
+    }
+    st.m = best; return best;
+  }
+  const laneOff = (L, who) => {   // keep right: how far from the middle of the road (0 on rails)
+    if (L.kind !== 'road') return 0;
+    const w = L.w || WIDTH[L.hw] || 6;
+    if (L.ow) return L.lanes >= 2 || w >= 9 ? Math.min(w * 0.2, who === 'bus' ? 2.6 : 2.2) : 0;
+    return clamp(w / 4, 1.3, w >= 12 ? 4.2 : 2.8);
+  };
+  // the same in world metres: → { x, z, fx, fz (direction of travel), m } on the road or the rails, or null where there's none near
+  function snapWorld(st, who, x, z, head, acc) {
+    if (!NET.ref) return null;
+    const w = earth.where(), [gx, gz] = toG(w, x, z), a = clamp(acc || 20, 5, 80), train = who === 'train';
+    const m = match(st, train ? ['rail', 'tram'] : ['road'], gx, gz, head, train ? clamp(a * 2 + 40, 60, 220) : clamp(a * 1.6 + 20, 35, 110), clamp(a, 8, 45), who);
+    if (!m) return null;
+    const l = Math.hypot(m.dx, m.dz) || 1, fx = m.dx / l * m.dir, fz = m.dz / l * m.dir, off = laneOff(m.L, who), [sx, sz] = fromG(w, m.x - fz * off, m.z + fx * off);
+    return { x: sx, z: sz, fx, fz, m };
+  }
+
   // a point a distance back along a line (for the carriages behind the locomotive)
   function along(L, s, t, dist, dir) {
     let x = L.pts[s][0] + (L.pts[s + 1][0] - L.pts[s][0]) * t, z = L.pts[s][1] + (L.pts[s + 1][1] - L.pts[s][1]) * t, left = dist;
@@ -4426,6 +4474,7 @@ const api = {
     avKind = k; lightMats.length = 0;
     const a = S.home.avatar;
     avatar = a === 'person' ? makePerson() : a === 'car' ? makeCar(false) : a === 'bus' ? makeCar(true) : a === 'train' ? makeTrain(S.home.train === 'de' ? 'de' : 'nl') : makeMarker();
+    avatar.userData.h = a === 'person' ? 1.75 : a === 'car' ? 1.5 : a === 'bus' ? 3.1 : a === 'train' ? 4 : 1.6;   // its height: the drone aims at its middle
     grp.add(avatar); stSig = '';
   }
   function target() {
@@ -4442,7 +4491,7 @@ const api = {
         const dead = Math.max(3, Math.min(12, (fix.acc || 8) * 0.5));
         if (sp <= 1.5 && H.anchor && H.anchor.c === w.center[0] + ',' + w.center[1] && Math.hypot(x - H.anchor.x, z - H.anchor.z) < dead) { x = H.anchor.x; z = H.anchor.z; }
         else H.anchor = { x, z, c: w.center[0] + ',' + w.center[1] };
-        return { x, z, src: 'gps', w, fast: sp > 4 };
+        return { x, z, src: 'gps', w, fast: sp > 4, acc: fix.acc };
       }
     }
     if (D.on) return { x: D.home.x, z: D.home.z, src: 'takeoff', w };
@@ -4463,7 +4512,7 @@ const api = {
     const jump = Math.hypot(tg.x - H.x, tg.z - H.z) > 120 || !H.ok;
     const px = H.x, pz = H.z;
     if (jump) { H.x = tg.x; H.z = tg.z; } else { const k = Math.min(1, dt * (tg.src === 'gps' ? (tg.fast ? 3 : 1.2) : 6)); H.x += (tg.x - H.x) * k; H.z += (tg.z - H.z) * k; }
-    H.ok = true; H.src = tg.src;
+    H.ok = true; H.src = tg.src; H.acc = tg.acc || 20;
     const rdt = H.lt ? (now - H.lt) / 1000 : 0; H.lt = now;   // real time: frames can be slow, the GPS is not
     if (!jump && rdt > 0 && rdt < 4) { H.vx += ((H.x - px) / rdt - H.vx) * Math.min(1, rdt * 2); H.vz += ((H.z - pz) / rdt - H.vz) * Math.min(1, rdt * 2); }
     H.speed = Math.hypot(H.vx, H.vz); if (H.speed > 0.5) H.heading = Math.atan2(H.vx, H.vz);
@@ -4472,12 +4521,11 @@ const api = {
     // where the avatar stands: on the road, on the rails, or right on the spot
     const a = S.home.avatar; let ax = H.x, az = H.z, yaw = H.heading; H.snap = null;
     if ((a === 'car' || a === 'bus' || a === 'train') && NET.ref) {
-      const [gx, gz] = toG(w, H.x, H.z), sn = nearest(a === 'train' ? ['rail', 'tram'] : ['road'], gx, gz, a === 'train' ? 250 : 80);
-      if (sn) {
-        H.snap = sn;[ax, az] = fromG(w, sn.x, sn.z);
-        const sy = Math.atan2(sn.dx, -sn.dz) * 0, ry = Math.atan2(sn.dx, sn.dz); void sy;
-        const fwdOk = Math.cos(wrapA(ry - (H.speed > 0.5 ? H.heading : H.yaw))) >= 0;
-        yaw = fwdOk ? ry : ry + Math.PI;
+      const sw = snapWorld(H.mst || (H.mst = {}), a, H.x, H.z, H.speed > 1.2 ? H.heading : null, H.acc);
+      if (sw) {
+        H.snap = sw.m; ax = sw.x; az = sw.z;
+        const ry = Math.atan2(sw.fx, sw.fz);
+        yaw = H.speed > 1.2 || Math.cos(wrapA(ry - H.yaw)) >= 0 ? ry : ry + Math.PI;   // moving: the way you go along it; standing: as it was
       }
     }
     if (a === 'person') yaw = D.on ? Math.atan2(D.pos.x - H.ax, D.pos.z - H.az) : H.heading;
@@ -4525,17 +4573,36 @@ const api = {
   /* ---------- the drone keeps you in the picture: lock on, follow, or circle ---------- */
   const T = { mode: 'off', dist: 14, h: 9, bear: 0, a: 0, r: 16, sp: 4 };
   const TRACKS = ['off', 'lock', 'follow', 'circle'], TNAME = { off: 'Tracking off', lock: 'Lock on: the camera stays on you', follow: 'Follow me', circle: 'Circle me' };
+  const aimV = new THREE.Vector3(), aimW = new THREE.Vector3();
+  function aimPoint() {   // the middle of what the drone follows: a person's chest, the middle of the car or bus, the middle of the whole train
+    const ud = avatar.userData, cars = ud.train && ud.cars;
+    if (cars && cars.length && H.snap) {
+      avatar.updateMatrixWorld(true); cars[0].getWorldPosition(aimV); cars[cars.length - 1].getWorldPosition(aimW);
+      return aimV.add(aimW).multiplyScalar(0.5).setY(Math.max(aimV.y, earth.ground(aimV.x, aimV.z)) + 2.2);
+    }
+    const h = ud.h || 1.2, a = S.home.avatar;
+    return aimV.set(H.ax, H.ay + (a === 'person' ? h * 0.72 : a === 'marker' ? h : h * 0.55), H.az);
+  }
+  const clearLine = (p, a, dy) => { for (let k = 1; k < 10; k++) { const f = k / 10, x = p.x + (a.x - p.x) * f, z = p.z + (a.z - p.z) * f, y = p.y + dy * (1 - f) + (a.y - p.y - dy) * f, r = earth.roofAt(x, z); if (r != null && r > y - 0.5) return false; } return true; };
   earth.track = (dt, want, inp) => {
     const mode = S.home.track;
-    if (mode === 'off' || !H.ok) { T.mode = 'off'; return null; }
+    if (mode === 'off' || !H.ok) { T.mode = 'off'; D.trackAim = false; return null; }
     const hx = H.ax, hz = H.az, hy = H.ay + (avatar.userData.h || 1.2), dx = hx - D.pos.x, dz = hz - D.pos.z, dist = Math.hypot(dx, dz);
     if (mode !== T.mode) {   // start from where the drone is now
+      T.up = 0;
       T.mode = mode; T.bear = Math.atan2(D.pos.x - hx, D.pos.z - hz); T.a = T.bear;   // from where the drone is now, out to your settings
       T.dist = +S.home.followDist || 14; T.r = +S.home.circleRadius || 16; T.h = mode === 'circle' ? +S.home.circleHeight || 10 : +S.home.followHeight || 9; T.sp = +S.home.circleSpeed || 4; T.hit = D.hit;
     }
-    const yw = clamp(wrapA(Math.atan2(-dx, -dz) - D.yaw) * 3, -2.2, 2.2);
-    const gim = clamp(-Math.atan2(D.pos.y - hy, Math.max(0.5, dist)), -Math.PI / 2, 0.35);
-    D.gimbal += (gim - D.gimbal) * Math.min(1, dt * 3);
+    // keep it in the middle of the picture: aim at its middle (a little ahead when it moves), turn the drone and tilt the gimbal
+    // straight at it, quick enough that nothing lags behind; your look-around is set aside while it tracks (see the drone camera)
+    const ap = aimPoint(), ex = ap.x + H.vx * 0.12 - D.pos.x, ez = ap.z + H.vz * 0.12 - D.pos.z, ed = Math.hypot(ex, ez);
+    if (ed > 0.3) D.yaw = wrapA(D.yaw + wrapA(Math.atan2(-ex, -ez) - D.yaw) * Math.min(1, dt * 12));
+    D.yawRate = 0; D.trackAim = true; const yw = 0;
+    // a building in between: climb until it shows again, come back down once it's clear
+    if (earth.roofAt) T.up = clamp((T.up || 0) + (clearLine(D.pos, ap, 0) ? (clearLine(D.pos, ap, -4) ? -2.5 : 0) : 9) * dt, 0, 90);
+    const gim = clamp(-Math.atan2(D.pos.y - ap.y, Math.max(0.5, ed)), -Math.PI / 2, 0.35);
+    D.gimbal += (gim - D.gimbal) * Math.min(1, dt * 12);
+    void hy; void dist;
     if (mode === 'lock') return yw;   // you fly with the sticks, the camera keeps looking at home (forward = towards it)
     if (D.hit && D.hit !== T.hit) { T.hit = D.hit; T.h = Math.min(100, T.h + 6); if (T.mode === 'circle') T.r = Math.min(150, T.r + 3); }   // bumped into something: go higher (and wider)
     const gy = earth.ground(hx, hz);
@@ -4546,18 +4613,18 @@ const api = {
       else if (H.speed > 0.8) T.bear += wrapA(H.heading + Math.PI - T.bear) * Math.min(1, dt * 0.6);   // swing in behind when you move
       const ex = S.home.avatar === 'train' ? 26 : veh ? 5 : 0, eh = S.home.avatar === 'train' ? 8 : veh ? 2 : 0;   // a bit further back and higher for something long
       const tx = hx + Math.sin(T.bear) * (T.dist + ex), tz = hz + Math.cos(T.bear) * (T.dist + ex);
-      want.set((tx - D.pos.x) * 1.4 + H.vx, (gy + T.h + eh - D.pos.y) * 1.2, (tz - D.pos.z) * 1.4 + H.vz);
+      want.set((tx - D.pos.x) * 1.4 + H.vx, (gy + T.h + (T.up || 0) + eh - D.pos.y) * 1.2, (tz - D.pos.z) * 1.4 + H.vz);
     } else {   // circle
       T.r = clamp(T.r - inp.fwdIn * 8 * dt, 4, 150); T.h = clamp(T.h + inp.thr * 4 * dt, 2, 100); T.sp = clamp(T.sp + inp.sideIn * 3 * dt, 1, 15);
       const dir = S.home.circleDir < 0 ? -1 : 1; T.a += dir * T.sp / T.r * dt;
       const tx = hx + Math.sin(T.a) * T.r, tz = hz + Math.cos(T.a) * T.r;
-      want.set((tx - D.pos.x) * 1.5 + Math.cos(T.a) * T.sp * dir + H.vx, (gy + T.h - D.pos.y) * 1.2, (tz - D.pos.z) * 1.5 - Math.sin(T.a) * T.sp * dir + H.vz);
+      want.set((tx - D.pos.x) * 1.5 + Math.cos(T.a) * T.sp * dir + H.vx, (gy + T.h + (T.up || 0) - D.pos.y) * 1.2, (tz - D.pos.z) * 1.5 - Math.sin(T.a) * T.sp * dir + H.vz);
     }
     const hs = Math.hypot(want.x, want.z), cap = Math.max(earth.drone.MODES.S.h * 1.6, H.speed * 1.4 + 8); if (hs > cap) { want.x *= cap / hs; want.z *= cap / hs; }   // keeps up with a train
     return yw;
   };
 
-  earth.net = { NET, nearest, along, toG, fromG, CELL, grp, lightMats, std, box, glow };   // for the traffic
+  earth.net = { NET, nearest, along, toG, fromG, CELL, grp, lightMats, std, box, glow, match, laneOff, snapWorld };   // for the traffic
   earth.home = {
     TRACKS, TNAME,
     state() {
@@ -5207,8 +5274,9 @@ const api = {
 
 /* ================= RIDE (error.blue/flight): a car or a train that goes where your phone goes ================= */
 // Inserted into flight/3d.html (not the Airship app). The app page asks when your GPS moves faster than 15 km/h, then calls
-// earth.ride.start('car' | 'train'). She follows your GPS fixes (smoothed, run on between them), and the camera can be
-// inside (driver's seat, train cab), behind, above or beside her. Your phone or a drag still looks round from there.
+// earth.ride.start('car' | 'bus' | 'train'). She follows your GPS fixes (smoothed, run on between them) and keeps to the road
+// (car, bus: your side of it) or the rails (train), matched from the map; the camera can be inside (driver's seat, train cab),
+// behind, above or beside her. Your phone or a drag still looks round from there.
 {
   const E = earth.E;
   S.ride = Object.assign({ cam: 'behind' }, S.ride || {});
@@ -5268,6 +5336,26 @@ const api = {
       cams: { behind: [0, 3.0, 9], above: [0, 46, 16], side: [7.5, 1.6, 2.5], look: [0, 0.9, 0] } };
   }
 
+  function buildBus() {   // a city bus: 12 m, the driver on the left at the front
+    const g = new THREE.Group(), paint = M(0xe9ebe6, { roughness: 0.42, metalness: 0.15 }), band = M(0x1f6fb8, { roughness: 0.45, metalness: 0.15 });
+    g.add(side([[6.0, 0.38], [6.08, 2.95], [5.86, 3.18], [-6.0, 3.18], [-6.0, 0.38]], 2.5, 0.06, paint));
+    g.add(box(2.56, 1.05, 10.3, GLASS, 0, 2.28, 0.45)); g.add(box(2.57, 0.28, 11.6, band, 0, 1.0, 0));   // the windows, a coloured band
+    g.add(plane(2.3, 1.75, GLASS, 0, 2.1, -6.12, 0, Math.PI)); g.add(plane(2.3, 0.3, M(0x111111, { emissive: 0xffb020, emissiveIntensity: 1.1 }), 0, 2.95, -6.13, 0, Math.PI));   // windscreen, destination sign (facing out: from the driver's seat you look through)
+    for (const sx of [-1, 1]) { g.add(box(0.34, 0.16, 0.05, M(0xfff6dc, { emissive: 0xfff2c8, emissiveIntensity: 1.2 }), sx * 0.95, 0.75, -6.1)); g.add(box(0.3, 0.3, 0.05, M(0xc81e1e, { emissive: 0xb01010, emissiveIntensity: 0.9 }), sx * 1.0, 1.0, 6.05)); }
+    for (const sx of [-1, 1]) for (const z of [-3.8, 3.4]) { const w = wheel(0.5, 0.3); w.position.set(sx * 1.08, 0.5, z); g.add(w); wheels.push(w); }
+    g.add(box(2.48, 0.3, 0.12, DARK, 0, 0.5, -6.04)); g.add(box(2.48, 0.3, 0.12, DARK, 0, 0.5, 6.04));
+    // inside: the driver's place and the seats behind
+    g.add(box(1.1, 0.5, 0.55, INNER, -0.68, 1.4, -5.45)); g.add(box(2.4, 0.18, 0.4, INNER, 0, 1.6, -5.7));
+    { const sw = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 8, 28), INNER2); sw.position.set(-0.7, 1.62, -5.0); sw.rotation.x = -1.0; g.add(sw); }
+    g.add(plane(2.4, 11.8, INNER, 0, 0.62, 0, -Math.PI / 2)); g.add(plane(2.4, 11.8, INNER2, 0, 3.0, 0, Math.PI / 2));   // floor, ceiling
+    for (const sx of [-1, 1]) g.add(plane(11.8, 0.95, INNER, sx * 1.22, 1.15, 0, 0, -sx * Math.PI / 2));   // the walls under the windows (facing in)
+    g.add(box(0.5, 0.6, 0.5, INNER2, -0.68, 1.0, -4.5));
+    for (let z = -2.6; z < 5.6; z += 1.0) for (const sx of [-1, 1]) { g.add(box(0.85, 0.12, 0.45, INNER2, sx * 0.68, 1.08, z)); g.add(box(0.85, 0.55, 0.1, INNER2, sx * 0.68, 1.4, z + 0.24)); }
+    for (const z of [-3.5, 0.5, 4.5]) g.add(box(0.05, 2.3, 0.05, CHROME, 0.12, 1.8, z));   // poles to hold on to
+    return { group: g, eye: new THREE.Vector3(-0.68, 2.25, -4.6), len: 12,
+      cams: { behind: [0, 5.2, 20], above: [0, 64, 22], side: [11, 2.4, 3], look: [0, 1.7, 0] } };
+  }
+
   function buildTrain() {
     const g = new THREE.Group(), white = M(0xeef0ee, { roughness: 0.38, metalness: 0.2 }), red = M(0xc8102e, { roughness: 0.4, metalness: 0.2 });
     const coach = L => { const u = new THREE.Group();
@@ -5296,7 +5384,7 @@ const api = {
     // (the loco's front bogie runs on your GPS point; each carriage follows on the track behind it)
     let s = parts[0].L / 2 - 3.2; units = parts.map((p, i) => { if (i) s += parts[i - 1].L / 2 + 1.0 + p.L / 2; g.add(p.u); return { obj: p.u, s, half: p.L / 2 - 3.2 }; });
     return { group: g, eye: new THREE.Vector3(0.3, 2.95, -6.5), len: s + 10,
-      cams: { behind: [0, 11, 36], above: [0, 110, 45], side: [22, 4, 14], look: [0, 2.2, 2] } };
+      cams: { behind: [0, 11, 36], above: [0, 110, 40], side: [24, 5, 38], look: [0, 2.2, 2] } };
   }
 
   /* ---------- where she is: the GPS fixes, smoothed and run on between them ---------- */
@@ -5321,10 +5409,14 @@ const api = {
     return out.set(px + dx * left, 0, pz + dz * left);
   };
 
+  // the road (car, bus) or the rails (train) under her: matched from the map (realworld_home.js), the GPS only says how far along
+  const mst = {};
+  const snapTo = (x, z, head) => { const N = earth.net, f = fixes[fixes.length - 1]; return N && N.snapWorld ? N.snapWorld(mst, R.kind, x, z, head, f ? f.acc : 25) : null; };
+
   function place(dt) {
     const g = earth.ground(R.pos.x, R.pos.z);
-    if (R.kind === 'car') {
-      const f = 1.4, sx = Math.sin(R.head), cz = -Math.cos(R.head);
+    if (R.kind !== 'train') {
+      const f = R.kind === 'bus' ? 3.8 : 1.4, sx = Math.sin(R.head), cz = -Math.cos(R.head);
       const hF = earth.ground(R.pos.x + sx * f, R.pos.z + cz * f), hB = earth.ground(R.pos.x - sx * f, R.pos.z - cz * f);
       const hL = earth.ground(R.pos.x - cz * 0.8, R.pos.z + sx * 0.8), hR = earth.ground(R.pos.x + cz * 0.8, R.pos.z - sx * 0.8);
       model.group.position.set(R.pos.x, (hF + hB) / 2, R.pos.z); model.group.rotation.set(Math.atan2(hF - hB, 2 * f), -R.head, Math.atan2(hL - hR, 1.6) * 0.6, 'YXZ');
@@ -5336,7 +5428,7 @@ const api = {
         u.obj.rotation.set(Math.atan2(ga - gb, d), -Math.atan2(tA.x - tB.x, -(tA.z - tB.z)), 0, 'YXZ');
       }
     }
-    const r = R.kind === 'car' ? 0.34 : 0.48; for (const w of wheels) w.rotation.x -= R.speed * (R.rdt || dt) / r;
+    const r = R.kind === 'car' ? 0.34 : 0.5; for (const w of wheels) w.rotation.x -= R.speed * (R.rdt || dt) / r;
     return g;
   }
 
@@ -5355,7 +5447,8 @@ const api = {
     }
     if (camera.near < 0.29) { camera.near = 0.3; camera.updateProjectionMatrix(); }
     const c = model.cams[camMode] || model.cams.behind, lk = model.cams.look;
-    local(c[0], c[1], c[2], camP); local(lk[0], lk[1], camMode === 'above' ? lk[2] - c[2] * 0.25 : lk[2], camT);
+    local(c[0], c[1], c[2], camP); local(lk[0], lk[1], lk[2], camT);   // she stays in the middle of the picture
+    if (R.kind === 'train' && camMode !== 'behind' && units.length > 1) { const a = units[0].obj.position, b = units[units.length - 1].obj.position; camT.set((a.x + b.x) / 2, (a.y + b.y) / 2 + lk[1], (a.z + b.z) / 2); }   // from above or the side: the middle of the whole train
     const gC = earth.ground(camP.x, camP.z) + 1.2; if (camP.y < gC) camP.y = gC;
     if (R.snap) camera.position.copy(camP); else camera.position.lerp(camP, 1 - Math.exp(-(R.rdt || dt) * 3.5));
     m4.lookAt(camera.position, camT, UPV); camera.quaternion.setFromRotationMatrix(m4).multiply(qRel);
@@ -5374,7 +5467,14 @@ const api = {
       prev.copy(R.pos);
       if (t) { const d = Math.hypot(t.x - R.pos.x, t.z - R.pos.z); if (d > 200) { R.pos.copy(t); path.length = 0; R.snap = true; } else R.pos.lerp(t, 1 - Math.exp(-rdt * (R.kind === 'train' ? 1.6 : 2.4))); }
       R.vel.lerp(tv, 1 - Math.exp(-rdt * 2)); R.speed = Math.hypot(R.vel.x, R.vel.z);
-      if (R.speed > 1.2) R.head += wrapA(Math.atan2(R.vel.x, -R.vel.z) - R.head) * (1 - Math.exp(-rdt * (R.kind === 'train' ? 1.2 : 2.5)));
+      // onto the road / the rails: the pull towards the GPS only moves her along it, she never leaves it (none near: she goes where the GPS goes)
+      const sn = snapTo(R.pos.x, R.pos.z, R.speed > 1.5 ? Math.atan2(R.vel.x, R.vel.z) : null);
+      R.road = sn ? (sn.m.L.name || sn.m.L.hw || sn.m.L.kind) : null;
+      if (sn) {
+        if (Math.hypot(sn.x - R.pos.x, sn.z - R.pos.z) > 60) R.snap = true;
+        R.pos.x = sn.x; R.pos.z = sn.z;
+        R.head += wrapA(Math.atan2(sn.fx, -sn.fz) - R.head) * (1 - Math.exp(-rdt * (R.kind === 'train' ? 4 : 6)));   // she points along it
+      } else if (R.speed > 1.2) R.head += wrapA(Math.atan2(R.vel.x, -R.vel.z) - R.head) * (1 - Math.exp(-rdt * (R.kind === 'train' ? 1.2 : 2.5)));
       { const dd = Math.hypot(R.pos.x - prev.x, R.pos.z - prev.z); if (dd < 100) R.dist += dd; }
       R.rdt = rdt;
       if (!path.length || Math.hypot(path[0].x - R.pos.x, path[0].z - R.pos.z) > 1.5) { path.unshift({ x: R.pos.x, z: R.pos.z }); if (path.length > 160) path.pop(); }
@@ -5397,13 +5497,13 @@ const api = {
     if (!E.ready) { toast('Wait until the world has loaded'); return false; }
     if (R.on) R.stop(true);
     if (earth.D && earth.D.on) { earth.D.on = false; earth.D.state = 'landed'; earth.D.vel.set(0, 0, 0); }
-    wheels = []; units = []; const m = kind === 'train' ? buildTrain() : buildCar(); model = m; scene.add(m.group);
+    wheels = []; units = []; for (const k in mst) delete mst[k]; const m = kind === 'train' ? buildTrain() : kind === 'bus' ? buildBus() : buildCar(); model = m; scene.add(m.group);
     R.kind = kind; R.on = true; R.dist = 0; R.tl = 0; R.t0 = performance.now(); R.speed = 0; R.vel.set(0, 0, 0); R.snap = true; path.length = 0;
     const f = fixes[fixes.length - 1], w = earth.where();
     if (f) { toXZ(f.lat, f.lon, R.pos); if (Math.max(Math.abs(R.pos.x), Math.abs(R.pos.z)) > w.rOut - 80) { R.wait = true; earth.go({ lat: f.lat, lon: f.lon, name: 'Where I am' }); } }
     else R.pos.set(player.pos.x, 0, player.pos.z);   // no GPS yet: she waits where you stand
     R.head = -player.yaw; R.baseY = earth.ground(R.pos.x, R.pos.z); E.drone = true; hud.dirty = true;
-    toast(kind === 'train' ? 'Train: she follows your GPS. Choose the camera at the top.' : 'Car: she follows your GPS. Choose the camera at the top.', 4000);
+    toast({ train: 'Train: she follows your GPS on the rails.', bus: 'Bus: she follows your GPS on the road.', car: 'Car: she follows your GPS on the road.' }[kind] + ' Choose the camera at the top.', 4000);
     return true;
   };
   R.stop = quiet => {
@@ -5417,7 +5517,7 @@ const api = {
   R.cam = mode => { if (!['inside', 'behind', 'above', 'side'].includes(mode)) return camMode; camMode = S.ride.cam = mode; save(); R.snap = mode === 'inside'; return camMode; };
   R.state = () => {
     const f = fixes[fixes.length - 1];
-    return { on: R.on, kind: R.kind, state: R.on ? R.kind : 'off', mode: R.kind === 'train' ? 'TRAIN' : 'CAR', cam: camMode, kmh: R.speed * 3.6, hs: R.speed, vs: 0, h: 0, d: R.dist,
+    return { on: R.on, kind: R.kind, state: R.on ? R.kind : 'off', mode: (R.kind || 'car').toUpperCase(), road: R.road || null, cam: camMode, kmh: R.speed * 3.6, hs: R.speed, vs: 0, h: 0, d: R.dist,
       flightTime: R.on ? (performance.now() - R.t0) / 1000 : 0, battery: 100, endless: true, distLim: false, home: null, yaw: -R.head, warn: '',
       gpsAge: f ? (performance.now() - f.t) / 1000 : null, waiting: !!R.wait };
   };
