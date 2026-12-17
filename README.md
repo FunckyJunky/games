@@ -438,6 +438,16 @@ public/                 the website
                         high}; answers saved on tap. A finished drill is rated 1-5 (d.rate). Old check-ups still read fine
   other/mind/           Forwards to Mind at error.blue/other/mend (keeps its #view). Internal names stay "mend" (path, API,
                         localStorage "mend.v1", backups app:"mend") so installs, data and cloud codes keep working
+  other/stay/           Stay (error.blue/other/stay): a playful game for the moment you want to pull away from someone you're
+                        getting close to (avoidant attachment). Not in the ERROR-DOS menu or games.json, noindex, link only.
+                        MISSION (#sos): fight "The Alarm" (alarm-clock monster, size and mood follow the urge 0-10): breathe
+                        1 min (+10 XP), name the feeling, find the fear, catch its tricks, pick a move (copyable slow-down
+                        messages), final urge check. QUESTS (#quests): 10 closeness steps on a winding map, +30 XP (+20 the
+                        first time). JOURNAL (#journal): stats, bars of fears/feelings/tricks/moves, every mission, copy as
+                        text. GUIDE (#guide). XP -> levels (Escape artist ... Secure), day streak, 12 trophies, a bridge
+                        between "you" and "them" built plank by plank (10 planks = 1 level). Sound effects (WebAudio,
+                        stay.sound). Same file as the Claude artifact: there it saves to the account (claude.use db); here
+                        it saves in localStorage "stay.v1" on the phone only.
   other/whoami/         ASTRA.EXE (was WHOAMI.EXE; path, API /api/whoami, localStorage "whoami.v1" and backups app:"whoami"
                         keep the old name): a female life coach (fit, motivated, caring, mysterious, funny, playfully flirty,
                         never sexual) who gets to know you, gives feedback, lifts your spirit and gives one step at a time.
