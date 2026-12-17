@@ -430,6 +430,10 @@ public/                 the website
                         falls back to the phone's own voice
                         Look: ERROR-DOS green phosphor on black (VT323, #39ff7a on #031208, scanlines, [ BUTTONS ], double
                         borders); while the music plays it turns DOS blue (#0010a0) with an amber glow. Icon: green pixel heart
+                        Check-up (Dec 2026): yes/no and scale answers only, one question at a time, each read aloud (sayOne,
+                        next ones preloaded): 11 fixed questions (o 0-10, slq, lon, exT, hope 1-5; eat, mv, tk, exL, exC, self
+                        yes/no) plus the open questions from the last report. Report questions are {q, type: yn|scale, low,
+                        high}; answers saved on tap. A finished drill is rated 1-5 (d.rate). Old check-ups still read fine
   other/mind/           Forwards to Mind at error.blue/other/mend (keeps its #view). Internal names stay "mend" (path, API,
                         localStorage "mend.v1", backups app:"mend") so installs, data and cloud codes keep working
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).

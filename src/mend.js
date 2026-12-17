@@ -93,12 +93,19 @@ function context(d, day, tz, letters) {
   L.push("", "WHAT YOU KNEW ABOUT THEM BEFORE TODAY:", prof.length ? prof.map((x) => "- " + x).join("\n") : "(nothing yet: this may be the first report)");
 
   const ans = arr(d.answers).filter((a) => a && a.q && a.a).slice(-25);
-  L.push("", "THEIR ANSWERS TO YOUR EARLIER QUESTIONS (oldest first):", ans.length ? ans.map((a) => `Q (${dayOf(a.t || 0)}): ${one(a.q, 240)}\nA: ${one(a.a, 700)}`).join("\n") : "(none yet)");
+  L.push("", "THEIR ANSWERS TO YOUR EARLIER QUESTIONS (yes/no or 1-5; oldest first):", ans.length ? ans.map((a) => `Q (${dayOf(a.t || 0)}): ${one(a.q, 240)}\nA: ${one(a.a, 700)}`).join("\n") : "(none yet)");
 
   const cus = obj(d.checkups);
   const cuLines = days.filter((k) => cus[k]).map((k) => {
     const c = obj(cus[k]);
     const parts = [`${k}${k === day ? " (TODAY)" : ""}: overall ${Math.max(0, Math.min(10, Number(c.o) || 0))}/10`];
+    const n5 = (v) => Math.max(1, Math.min(5, Number(v) || 1)), yn = (v, y, n) => (v === true ? y : v === false ? n : "");
+    if (c.slq != null) parts.push(`slept ${n5(c.slq)}/5`);
+    for (const x of [yn(c.eat, "ate properly", "didn't eat properly"), yn(c.mv, "moved their body", "didn't move"), yn(c.tk, "really talked to someone", "talked to no one")]) if (x) parts.push(x);
+    if (c.lon != null) parts.push(`lonely ${n5(c.lon)}/5`);
+    if (c.exT != null) parts.push(`thought about the ex ${n5(c.exT)}/5`);
+    for (const x of [yn(c.exL, "looked at the ex's profile or photos", "didn't look at the ex's profile"), yn(c.exC, "texted or called the ex", "didn't contact the ex"), yn(c.self, "did something kind for themselves", "did nothing kind for themselves")]) if (x) parts.push(x);
+    if (c.hope != null) parts.push(`hopeful about tomorrow ${n5(c.hope)}/5`);
     for (const f of ["sl", "eat", "mv", "tk"]) if (CU[f][c[f]]) parts.push(CU[f][c[f]]);
     const ex = arr(c.ex).map((x) => CU.ex[x]).filter(Boolean);
     if (ex.length) parts.push("about the ex: " + ex.join(", "));
@@ -107,7 +114,7 @@ function context(d, day, tz, letters) {
     if (c.note) parts.push(`on their mind: "${one(c.note, 700)}"`);
     return parts.join("; ");
   });
-  L.push("", "DAILY CHECK-UPS, LAST 14 DAYS (newest first):", cuLines.length ? cuLines.join("\n") : "(none)");
+  L.push("", "DAILY CHECK-UPS, LAST 14 DAYS (newest first; scales are 1-5, overall 0-10):", cuLines.length ? cuLines.join("\n") : "(none)");
 
   const moods = {};
   for (const x of arr(d.moodLog)) { const k = dayOf(x && x.t); if (inRange.has(k) && MOOD[x.id]) (moods[k] = moods[k] || []).push(MOOD[x.id]); }
@@ -135,12 +142,12 @@ function context(d, day, tz, letters) {
   const prev = Object.keys(reps).filter((k) => DAY_RE.test(k) && k < day).sort().reverse().slice(0, 3);
   L.push("", "YOUR EARLIER REPORTS (newest first):", prev.length ? prev.map((k) => {
     const r = obj(reps[k]);
-    return `${k}: "${one(r.title, 90)}". Tips: ${arr(r.tips).map((t) => one(t && t.t, 70)).join("; ")}. Asked: ${arr(r.questions).map((q) => one(q, 200)).join(" | ")}`;
+    return `${k}: "${one(r.title, 90)}". Tips: ${arr(r.tips).map((t) => one(t && t.t, 70)).join("; ")}. Asked: ${arr(r.questions).map((q) => one(typeof q === "string" ? q : q && q.q, 200)).join(" | ")}`;
   }).join("\n") : "(none: this is the first report)");
 
   const tr = obj(d.train);
   const tk = days.filter((k) => tr[k]).slice(0, 7);
-  L.push("", "TRAINING DRILLS, LAST 7 DAYS (newest first):", tk.length ? tk.map((k) => `${k}: ` + arr(obj(tr[k]).drills).map((x) => `[${x && x.done ? "done" : "not done"}] ${one(x && x.area, 12)}: ${one(x && x.title, 70)}${x && x.note ? ` (their note: "${one(x.note, 200)}")` : ""}`).join("; ")).join("\n") : "(none yet)");
+  L.push("", "TRAINING DRILLS, LAST 7 DAYS (newest first):", tk.length ? tk.map((k) => `${k}: ` + arr(obj(tr[k]).drills).map((x) => `[${x && x.done ? "done" : "not done"}] ${one(x && x.area, 12)}: ${one(x && x.title, 70)}${x && x.rate ? ` (how it went: ${Math.round(Number(x.rate))}/5, 5 = easy)` : x && x.note ? ` (their note: "${one(x.note, 200)}")` : ""}`).join("; ")).join("\n") : "(none yet)");
 
   if (letters) {
     const j = arr(d.journal).filter((x) => x && x.text).slice(0, 4);
@@ -153,16 +160,17 @@ const SYSTEM = `You write the daily report in Mind, a private app for one person
 
 How to write:
 - Speak to them as "you", in plain warm English, like a wise friend who is also a good therapist. Write in another language only if their own entries are clearly in that language.
-- Be specific: use their own words, days and numbers. Look across the days, not only today: sleep, food, moving, talking to people, contact with the ex, mood, what keeps coming back.
+- Be specific: use their own answers, days and numbers. Look across the days, not only today: sleep, food, moving, talking to people, contact with the ex, mood, what keeps coming back.
 - Be honest. Never flatter, never lecture, never diagnose. If something is unhealthy (no sleep, not eating, checking the ex all the time, total isolation), say so kindly and clearly.
 - Build on what you already knew and on their answers. Show them you remember.
 - Tips: 2 to 4, small, concrete, doable tomorrow, tied to what you saw. No generic advice lists.
-- Questions: 2 or 3 deeper questions that help you understand who they are over time: their history, family, friendships, earlier relationships, what love means to them, what they need, what they avoid, what they want their life to become. One question at a time per item, gentle but real. Never repeat a question they already answered; go deeper on what they told you.
+- Questions: 2 or 3 deeper questions that help you understand who they are over time: their history, family, friendships, earlier relationships, what love means to them, what they need, what they avoid, what they want their life to become. They answer only with yes or no, or on a scale from 1 to 5, so every question must be answerable that way: never "what", "why" or "how" open questions. For a scale, say what 1 and 5 mean. Gentle but real. Never repeat a question they already answered; use their earlier answers to go one step deeper.
+- The check-up itself is yes/no and scales too (sleep, food, moving, talking, loneliness, thinking about the ex, checking or contacting the ex, kindness to themselves, hope). There is no free text: read the numbers and the yes/no answers closely and across the days.
 - Profile: what you now know about them, updated from the previous profile. Short lines, only things they said or clear patterns in their entries. No guesses about diagnoses. At most 12 lines.
 - Safety: if anything suggests hopelessness, self-harm or not wanting to live, set "care" to true and say clearly and warmly in the reflection that they deserve support today, from someone they trust, a doctor, or a helpline (113 or 0800-0113 in the Netherlands, 112 in an emergency). Otherwise "care" is false.
 
 Answer with one JSON object only, no other text, in exactly this shape:
-{"title":"a short title for today, at most 8 words","reflection":"2 or 3 short paragraphs, separated by a blank line","patterns":["1 to 4 short observations about how things are moving across the days"],"tips":[{"t":"short tip","d":"one or two sentences"}],"questions":["2 or 3 questions"],"profile":["short lines"],"care":false}`;
+{"title":"a short title for today, at most 8 words","reflection":"2 or 3 short paragraphs, separated by a blank line","patterns":["1 to 4 short observations about how things are moving across the days"],"tips":[{"t":"short tip","d":"one or two sentences"}],"questions":[{"q":"a yes/no question","type":"yn"},{"q":"a question answered from 1 to 5","type":"scale","low":"what 1 means","high":"what 5 means"}],"profile":["short lines"],"care":false}`;
 
 // JSON from a model: the object in the answer, with raw line breaks inside strings repaired
 function firstJson(t) {
@@ -184,6 +192,15 @@ function firstJson(t) {
   }
   try { return JSON.parse(out); } catch (e) { return null; }
 }
+// a report question is yes/no or a 1-5 scale; a plain string from the model becomes one of those
+function cleanQ(x) {
+  if (typeof x === "string") x = { q: x };
+  if (!x || typeof x !== "object") return null;
+  const q = one(x.q || x.question, 260);
+  if (!q) return null;
+  const yesNo = x.type === "yn" || (x.type !== "scale" && /^(do|did|does|are|is|was|were|have|has|had|can|could|would|will|should)\b/i.test(q));
+  return yesNo ? { q, type: "yn" } : { q, type: "scale", low: one(x.low, 40) || "not at all", high: one(x.high, 40) || "completely" };
+}
 function cleanReport(p) {
   const list = (a, k, n) => arr(a).map((x) => str(x, n)).filter(Boolean).slice(0, k);
   return {
@@ -192,7 +209,7 @@ function cleanReport(p) {
       reflection: str(p.reflection, 3200),
       patterns: list(p.patterns, 4, 280),
       tips: arr(p.tips).map((x) => typeof x === "string" ? { t: one(x, 90), d: "" } : { t: one(x && x.t, 90), d: str(x && x.d, 360) }).filter((x) => x.t || x.d).slice(0, 4),
-      questions: list(p.questions, 3, 260),
+      questions: arr(p.questions).map(cleanQ).filter(Boolean).slice(0, 3),
       care: p.care === true || p.care === "true",
     },
     profile: list(p.profile, 14, 200),
