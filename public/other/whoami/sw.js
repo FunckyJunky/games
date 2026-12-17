@@ -1,7 +1,7 @@
-/* WHOAMI.EXE (error.blue/other/whoami) as an installed web app.
+/* ASTRA.EXE (was WHOAMI.EXE; error.blue/other/whoami) as an installed web app.
    - opens without a connection: the page, icons and fonts are kept (never /api: the cloud, the AI and the voice are always live)
    - the page always comes from the network first, so updates show straight away */
-const CACHE = "whoami-v1";
+const CACHE = "whoami-v2";
 const SHELL = ["/other/whoami/", "/other/whoami/manifest.webmanifest", "/other/whoami/icon-192.png", "/other/whoami/icon-512.png", "/other/whoami/icon-maskable-512.png", "/other/whoami/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

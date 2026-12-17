@@ -436,26 +436,25 @@ public/                 the website
                         high}; answers saved on tap. A finished drill is rated 1-5 (d.rate). Old check-ups still read fine
   other/mind/           Forwards to Mind at error.blue/other/mend (keeps its #view). Internal names stay "mend" (path, API,
                         localStorage "mend.v1", backups app:"mend") so installs, data and cloud codes keep working
-  other/whoami/         WHOAMI.EXE (error.blue/other/whoami): keeps asking questions to work out who you are, what your life is
-                        about and what you're doing, and gives advice. Built like Mind (same save, voice and one-question-at-a-
-                        time style), not in the ERROR-DOS menu or games.json, noindex. ASK: rounds of 5 questions (yn, 1-5
-                        scale, choice, guess = Right/Partly/Wrong, voice = spoken or typed, photo), each read aloud; after each
-                        round /api/whoami/round (src/whoami.js: Claude with ANTHROPIC_API_KEY, model WHOAMI_MODEL, default
-                        claude-sonnet-5-5, else Llama 3.3 70B) writes what it thinks now (read aloud), a headline, a portrait
-                        (who / life / now), facts, 0-2 advice and the next 5 questions. 40 rounds a day per code, WHOAMI_DAY_ROUNDS
-                        (400) for all. First round and fallbacks come from the page's own list (STARTER, BANK). "Ask me about"
-                        focus chips; SHOW ME (photo) and TELL ME (talk) any time. YOU: a 3D head of ~2100 points that lights up
-                        as it knows more (per area 1-e^(-n/8), never 100%), portrait, meters, facts with × = not true (S.wrong),
-                        all answers. ADVICE: doing / done / not for me, sent back to the mind. SENSES (each off until switched
-                        on, only while open): location (watchPosition, rounded to 0.01°, names from BigDataCloud's client
-                        reverse geocoder, weather from Open-Meteo; home/day places, distance, walking/riding from speed),
-                        microphone (answers as 16 kHz WAV to /api/stt, Whisper), sound around you (3 s loudness after each
-                        round, only the number), camera (/api/whoami/see: Claude, else Llama 3.2 Vision / LLaVA, description
-                        only, photo not kept), clock and phone (when it's opened). The page sends these as a short summary
-                        ("senses") with each round. Cloud: private 24-letter code (hash = D1 key, whoami_user), header
-                        X-Whoami-Code, /api/whoami/data GET PUT DELETE. Voice: /api/whoami/voice, Deepgram Aura (athena by
-                        default; asteria, luna, stella, orion, perseus), cached 30 days. localStorage "whoami.v1", backup
-                        app:"whoami". Installable (manifest.webmanifest, sw.js, icons rendered from the head itself)
+  other/whoami/         ASTRA.EXE (was WHOAMI.EXE; path, API /api/whoami, localStorage "whoami.v1" and backups app:"whoami"
+                        keep the old name): a female life coach (fit, motivated, caring, mysterious, funny, playfully flirty,
+                        never sexual) who gets to know you, gives feedback, lifts your spirit and gives one step at a time.
+                        Built like Mind, not in the ERROR-DOS menu or games.json, noindex. Rounds: a mood check-in (1-5) + 4
+                        questions, yes/no or 1-5 only, each read aloud (Deepgram Aura, female voices: asteria default, luna,
+                        stella, athena, hera). After each round /api/whoami/round (src/whoami.js: Claude with ANTHROPIC_API_KEY,
+                        model WHOAMI_MODEL, default claude-sonnet-5-5, else Llama 3.3 70B) writes her coaching ("said"), a
+                        "boost" line, headline, portrait, strengths, facts, 1-2 next steps and 4 questions. 40 rounds a day
+                        per code, WHOAMI_DAY_ROUNDS (400) for all. Her setting sense (SENSE tab): location (watchPosition,
+                        rounded to 0.01°, names from BigDataCloud's client reverse geocoder, weather from Open-Meteo; home and
+                        work learned from night / weekday-daytime places or marked by hand), time (day, part of day; when she's
+                        opened), microphone (4 s after each round, classified on the phone: quiet, voices, music, traffic hum,
+                        loud; never during her voice; no audio leaves the phone; TELL HER talks via /api/stt), camera (SHOW
+                        HER, /api/whoami/see, description only). The page sends "setting" (now) and "senses" (patterns) with
+                        each round. YOU: her face of ~2600 points (eyes, brows, lips glow; long hair; the jaw moves when she
+                        speaks) lights up as she knows you more; strengths, mood graph from the check-ins, portrait, facts
+                        with × = not true. STEPS: doing / done (a win, she cheers) / not for me. Cloud: private 24-letter code,
+                        header X-Whoami-Code, D1 whoami_user. other/astra/ forwards here. Installable (manifest, sw.js
+                        whoami-v2, icons rendered from her face)
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
