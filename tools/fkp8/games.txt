@@ -1,0 +1,5 @@
+# id | name | carts (first one starts) | author | where it's from | licence | comment (launcher)
+pwr|Pico World Race|pwr.p8.png|PAK-9|https://www.lexaloffle.com/bbs/?tid=46495 (pak-9.itch.io/pico-world-race)|CC BY-NC-SA 4.0 (PICO-8 BBS: CC4-BY-NC-SA)|PICO-8 racer by PAK-9: d-pad steer, A gas, B brake/drift
+lowmemsky|Low Mem Sky|lowmemsky.p8.png|Paul Nicholas (Liquidream)|https://www.lexaloffle.com/bbs/?pid=70309 (liquidream.itch.io/low-mem-sky-jam-version)|all rights reserved by the author (no licence given); for your own FunKey only|PICO-8 No Man's Sky demake by Liquidream
+winterwood|Winterwood|winterwood.p8.png|Henry "Jusiv" Stadolnik|https://www.lexaloffle.com/bbs/?tid=40927 (jusiv.itch.io/winterwood)|all rights reserved by the author (no licence given); for your own FunKey only|PICO-8 winter walk by Jusiv: d-pad walk, A/B turn the camera
+airpico|Air Pico|mot_airpico.p8.png mot_airpicogame.p8.png|Mot|https://www.lexaloffle.com/bbs/?pid=167867|CC BY-NC-SA 4.0 (PICO-8 BBS: CC4-BY-NC-SA)|PICO-8 cozy flight sim by Mot

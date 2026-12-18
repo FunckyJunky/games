@@ -1672,3 +1672,10 @@ A firmware push is ~220 MB: if GitHub refuses one push as too big, push the part
 The script needs `unsquashfs`. It takes the id from the OPK's file name (or `--id`), the name and category from its
 desktop file and the icon from inside it, keeps the first `about` and `shot` it was given, and raises the minor version
 when the file changed. The same file twice changes nothing.
+
+## PICO-8 games on the FunKey (tools/fkp8)
+
+`tools/fkp8/` builds one FunKey OPK per PICO-8 game: the cart plus fkp8, a FunKey build of fake-08 (MIT) with its own
+host (240×240 SMOOTH/SHARP scaling, buttons, saves in /mnt/FunKey/.fkp8, lid / Instant Play, draw skipping when late,
+fixes for the FunKey's broken libm). See tools/fkp8/README.md. Published here: Pico World Race (PAK-9) and Air Pico
+(Mot), both CC BY-NC-SA 4.0. Only carts whose licence allows sharing go on error.blue.

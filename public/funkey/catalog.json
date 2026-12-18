@@ -2,6 +2,36 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "airpico",
+      "name": "Air Pico",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "Mot's cozy PICO-8 flight sim: deliveries, charters and crop dusting over the Pico Isles, 3 planes to unlock. D-pad fly, A + d-pad throttle/rudder, B + d-pad trim/flaps. By Mot, CC BY-NC-SA 4.0",
+      "category": "game",
+      "desktop": "airpico.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/airpico.opk",
+      "size": 679936,
+      "sha256": "83b5a75f7d83522f0dd1febaca12218895ba63e47f189059eed63f85bf1f9b0b",
+      "icon": "icons/airpico.png",
+      "shot": "shots/airpico.png"
+    },
+    {
+      "id": "pwr",
+      "name": "Pico World Race",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "PAK-9's PICO-8 racer around the world: 8 opponents, 20 tokens a race, progress saved. D-pad steer, A gas, B brake/drift, START menu. By PAK-9, CC BY-NC-SA 4.0",
+      "category": "game",
+      "desktop": "pwr.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/pwr.opk",
+      "size": 671744,
+      "sha256": "2d6d130c1e029363a52a93b7fe32ea6179820b42b717cc3b644621d67b826961",
+      "icon": "icons/pwr.png",
+      "shot": "shots/pwr.png"
+    },
+    {
       "id": "news",
       "name": "NEWS",
       "version": "1.0",
@@ -48,7 +78,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T15:50Z",
+  "updated": "2026-12-18T16:12Z",
   "errorsync": {
     "version": "1.4",
     "url": "errorsync/errorsync-windows.zip",
