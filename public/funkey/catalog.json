@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-18",
-      "about": "Walk the real Den Helder in 3D from OpenStreetMap, or fly a drone over it: shops, traffic, real-time sun",
+      "about": "Walk the real Den Helder in 3D, or fly a drone over it",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 20934656,
-      "sha256": "977c7b594066b04ca4ba1416cadd9a5f9240c725d33dacb2ab83f9adda541a9a",
+      "size": 23252992,
+      "sha256": "f4dc2257d003cd45c6c6d9bd926997ea21ee64dbb6b2226c061d5150dbe9002a",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "First version: the whole town from OpenStreetMap, walking and drone, cars, buses, cyclists, people, storefronts, real clock or set time, weather"
+      "notes": "Den Helder 1.1: refined walls along the real building outlines, buildings styled by construction year, the 1908 water tower as a real 3D model, NS Intercity and Sprinter trains every 15 minutes, the bus station with waiting buses and 126 bus stops with shelters, seagulls, busy shopping streets by day, view distance up to 9 km, drone flight modes and camera filters (B&W, sepia, night vision, thermal, VHS, fisheye, cinema bars), map labels you point at, McDonald's drive-thru pylon."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T20:59Z",
+  "updated": "2026-12-18T21:27Z",
   "errorsync": {
     "version": "1.5.2",
     "url": "errorsync/errorsync-windows.zip",
