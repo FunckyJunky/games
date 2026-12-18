@@ -4,18 +4,18 @@
     {
       "id": "pocketdos",
       "name": "Pocket-Dos",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-18",
-      "about": "A Windows-style desktop with a D-pad mouse: Explorer, Notepad (English and Ukrainian), Paint, Media Player, Minesweeper, DOS Prompt. With the error.dos 1.5 firmware it becomes the start screen.",
+      "about": "A Windows-style desktop with a D-pad mouse and 8 skins (DOS, BIOS, Cyberpunk, Mac, Terminal, Workbench...); with the error.dos firmware it becomes the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 233472,
-      "sha256": "174bb407c94dfdd4784ec9baaeef721e053b59197bd67738b473ee0c8d9ed2d2",
+      "size": 266240,
+      "sha256": "8aad30600bc47d0e8951da5f364da23bd046f1ddace35dc7896a66911d11dbb8",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "First version"
+      "notes": "8 skins, music over games and apps, Music Options, cover art, right-click menus, apps and games on the desktop"
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T21:52Z",
+  "updated": "2026-12-18T22:06Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "1.5",
+      "version": "1.6",
       "built": "2026-12-18",
-      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos: a Windows-style desktop with a D-pad mouse as a second start screen",
-      "file": "FunKey-rootfs-errordos-1.5.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-1.5.fwu",
-      "size": 223731712,
-      "sha256": "718a3473a31e00f8122f1899d9a79de230fc98dd60953b51435a8e32f2a55458",
+      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.1: a Windows-style desktop with 8 skins as a second start screen",
+      "file": "FunKey-rootfs-errordos-1.6.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-1.6.fwu",
+      "size": 223800320,
+      "sha256": "a14f54fbd163b3af0af45d2e67ebc45fd93ab482fb79f06c141e32012cfa7d9c",
       "parts": [
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.000",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.000",
           "size": 25165824,
-          "sha256": "f2b1103229a6192d7e0e5c5d672d7e1cc59e20ddd97d09cd51069ce63b69e376"
+          "sha256": "311a1154f156648b7ff86561e1a30db8a5ea0b5c5381783562197be07d39469a"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.001",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.001",
           "size": 25165824,
-          "sha256": "1b86f1caab5416b6c5f58cc0dd7137ce51c1913e868fcabad6a4e9661fb6ce12"
+          "sha256": "d5b929b7f18669e01fc61590ddd32062edfc46ad147cc620a797bb686ed56ace"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.002",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.002",
           "size": 25165824,
-          "sha256": "8565269c5ef085afee92d488acc4fd974a8d3c18c06da76d6399c861f269f5d2"
+          "sha256": "629d7dc1c479c725560591d6b974ebc05d56dcca24dd8c9223534c73200b43bd"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.003",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.003",
           "size": 25165824,
-          "sha256": "c2b72cc0aac25cc9d29ec7fdcd3d09e4c35ce2e8b5d5d558923a66f9a0e7997c"
+          "sha256": "92ee6e68f78b1935d8afe6277200682fc20a898ec09e16943854a1f840ab513a"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.004",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.004",
           "size": 25165824,
-          "sha256": "0773eb9168bd1767347b5ebe0b0f3bad49045af77f5ca9a97b0e1fd720699d66"
+          "sha256": "14633c5bb74aa56e6a3d77dc3ad5e83e6e9217316ff1afa85ddbd8774d49f89a"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.005",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.005",
           "size": 25165824,
-          "sha256": "e44c897a448b16391b825c9b33f9e1768f4dd30e80a89c1c9ae3d6707bc5ea90"
+          "sha256": "74f0695f38ca178481d93ef95d2b2847cdf19acb98df56a23a4cde7ff39ce725"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.006",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.006",
           "size": 25165824,
-          "sha256": "27fa1569df7b75810beb6bf484dd60bb6515ace4f86f0fb2080fd91065b8de0a"
+          "sha256": "bd01bcf33a7313b579ed65ef8e0c1ee8b9917f6516d3a7b5179625d60a8d4892"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.007",
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.007",
           "size": 25165824,
-          "sha256": "76ea00ed441f702ea0fcf7bfeba4832d745b5fb27052223dd817e5a98d6fd1a4"
+          "sha256": "46a7108d060447fb676061257611a7909c59154286097f1cdc259081af4351dd"
         },
         {
-          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.008",
-          "size": 22405120,
-          "sha256": "dcab6b906dec6044a3d8e03f415fca2b1de8edac43053546ddd0316b7e7ece09"
+          "path": "fwparts/errordos-1.6/FunKey-rootfs-errordos-1.6.fwu.008",
+          "size": 22473728,
+          "sha256": "c5571482b9a119e3ecb39c1c0ca9110a11bb429d6d5026f4f9d1bdda08ffbda2"
         }
       ],
-      "notes": "Adds Pocket-Dos (switch in Pocket-Dos > Shut Down, or with its app in RUN.EXE); everything from 1.4 stays, including the sync progress on the FunKey",
+      "notes": "Pocket-Dos 1.1: 8 skins, music over games (Fn+R pause, Fn+L next), music options, cover art, right-click menus, apps and games on the desktop; error.dos 1.4 unchanged",
       "shot": "shots/errordos.png"
     }
   ]
