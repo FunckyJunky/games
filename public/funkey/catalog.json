@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "pocketdos",
+      "name": "Pocket-Dos",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "A Windows-style desktop with a D-pad mouse: Explorer, Notepad (English and Ukrainian), Paint, Media Player, Minesweeper, DOS Prompt. With the error.dos 1.5 firmware it becomes the start screen.",
+      "category": "app",
+      "desktop": "pocketdos.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/pocketdos.opk",
+      "size": 233472,
+      "sha256": "174bb407c94dfdd4784ec9baaeef721e053b59197bd67738b473ee0c8d9ed2d2",
+      "icon": "icons/pocketdos.png",
+      "shot": "shots/pocketdos.png",
+      "notes": "First version"
+    },
+    {
       "id": "denhelder",
       "name": "Den Helder",
       "version": "1.0",
@@ -254,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T20:17Z",
+  "updated": "2026-12-18T20:26Z",
   "errorsync": {
     "version": "1.5.1",
     "url": "errorsync/errorsync-windows.zip",
@@ -267,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "1.4",
+      "version": "1.5",
       "built": "2026-12-18",
-      "about": "The green-CRT operating system for the FunKey S: home views, looks, clock faces, music over games, RUN.EXE grids, EMU.EXE",
-      "file": "FunKey-rootfs-errordos-1.4.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-1.4.fwu",
-      "size": 223273472,
-      "sha256": "7fda7749f197b97687a8645ded3d8e4f0c432858b29d0890bed6812efd76ec7d",
+      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos: a Windows-style desktop with a D-pad mouse as a second start screen",
+      "file": "FunKey-rootfs-errordos-1.5.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-1.5.fwu",
+      "size": 223731712,
+      "sha256": "718a3473a31e00f8122f1899d9a79de230fc98dd60953b51435a8e32f2a55458",
       "parts": [
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.000",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.000",
           "size": 25165824,
-          "sha256": "656c39d58a9cd87222abbf579efd1f6377a4e9cfd9c25ed2e8d41d721d84663b"
+          "sha256": "f2b1103229a6192d7e0e5c5d672d7e1cc59e20ddd97d09cd51069ce63b69e376"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.001",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.001",
           "size": 25165824,
-          "sha256": "f35f18cdd6013d35957d40ebd4c2ef8ffbe2ddbb77504f0ae1beaac956376e1a"
+          "sha256": "1b86f1caab5416b6c5f58cc0dd7137ce51c1913e868fcabad6a4e9661fb6ce12"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.002",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.002",
           "size": 25165824,
-          "sha256": "7664ddff9206945462d24023ca40056498fcc9180d5f78c358b3216d2bfe744c"
+          "sha256": "8565269c5ef085afee92d488acc4fd974a8d3c18c06da76d6399c861f269f5d2"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.003",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.003",
           "size": 25165824,
-          "sha256": "6eea02b68b67426bd0d3ec1798a2efcfa41ddfb6c72ea852b137e6581e5c0139"
+          "sha256": "c2b72cc0aac25cc9d29ec7fdcd3d09e4c35ce2e8b5d5d558923a66f9a0e7997c"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.004",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.004",
           "size": 25165824,
-          "sha256": "2315922cbfc30b448ea6015586c061ddde3d0c5c8e9d329ee9685350a2053047"
+          "sha256": "0773eb9168bd1767347b5ebe0b0f3bad49045af77f5ca9a97b0e1fd720699d66"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.005",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.005",
           "size": 25165824,
-          "sha256": "bd4bb2eb8f37ee8eceed1a0533e539343edc7ea10fbf93d494ce994d16c1584b"
+          "sha256": "e44c897a448b16391b825c9b33f9e1768f4dd30e80a89c1c9ae3d6707bc5ea90"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.006",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.006",
           "size": 25165824,
-          "sha256": "0fbf0c3cd463ebf03a95d9b5ecd5840f95b349344e81ab1f24dd6d271e711cec"
+          "sha256": "27fa1569df7b75810beb6bf484dd60bb6515ace4f86f0fb2080fd91065b8de0a"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.007",
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.007",
           "size": 25165824,
-          "sha256": "0bcab9e201d35216b4dd4bb2b7737131f33400f54d6072c1552ffed78222533c"
+          "sha256": "76ea00ed441f702ea0fcf7bfeba4832d745b5fb27052223dd817e5a98d6fd1a4"
         },
         {
-          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.008",
-          "size": 21946880,
-          "sha256": "bdae8d37365d6899c8e559c4168985b30624a31cf08b68d3576e39df91060d5c"
+          "path": "fwparts/errordos-1.5/FunKey-rootfs-errordos-1.5.fwu.008",
+          "size": 22405120,
+          "sha256": "dcab6b906dec6044a3d8e03f415fca2b1de8edac43053546ddd0316b7e7ece09"
         }
       ],
-      "notes": "USB.EXE shows error.sync's progress while it syncs: SYNCING with %, step and file, then SYNCED",
+      "notes": "Adds Pocket-Dos (switch in Pocket-Dos > Shut Down, or with its app in RUN.EXE); everything from 1.4 stays, including the sync progress on the FunKey",
       "shot": "shots/errordos.png"
     }
   ]
