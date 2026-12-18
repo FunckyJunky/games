@@ -48,14 +48,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T13:27Z",
+  "updated": "2026-12-18T14:54Z",
   "errorsync": {
-    "version": "1.2",
+    "version": "1.3",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 3720248,
-    "sha256": "20a9be2b5929be4cd43e7ed0f1fd93a9c6619144249a6d05c97105d748bfee24",
+    "size": 8661232,
+    "sha256": "2df124d321975b33a7d45989f271e7d697c54fe2a1e3f7a3c6988c12a707f50c",
     "built": "2026-12-18",
-    "notes": "Firmware from error.blue: shows which error.dos the FunKey runs and updates it (optionally by itself)"
+    "notes": "Plug the FunKey in and it syncs by itself; built-in video and music converter (no FFmpeg to install); videos converted ahead in the background; can start with Windows"
   },
   "firmware": [
     {
