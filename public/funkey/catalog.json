@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "denhelder",
+      "name": "Den Helder",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "Walk the real Den Helder in 3D from OpenStreetMap, or fly a drone over it: shops, traffic, real-time sun",
+      "category": "game",
+      "desktop": "denhelder.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/denhelder.opk",
+      "size": 20934656,
+      "sha256": "977c7b594066b04ca4ba1416cadd9a5f9240c725d33dacb2ab83f9adda541a9a",
+      "icon": "icons/denhelder.png",
+      "shot": "shots/denhelder.png",
+      "notes": "First version: the whole town from OpenStreetMap, walking and drone, cars, buses, cyclists, people, storefronts, real clock or set time, weather"
+    },
+    {
       "id": "dottolk",
       "name": "DOT Tolk",
       "version": "1.0",
@@ -238,7 +254,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T20:01Z",
+  "updated": "2026-12-18T20:17Z",
   "errorsync": {
     "version": "1.5.1",
     "url": "errorsync/errorsync-windows.zip",
