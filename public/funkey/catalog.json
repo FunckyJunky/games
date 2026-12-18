@@ -78,74 +78,74 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T17:15Z",
+  "updated": "2026-12-18T19:27Z",
   "errorsync": {
-    "version": "1.4.1",
+    "version": "1.5",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8726805,
-    "sha256": "480649f458e66e22412ee8d677d001eeab58789f6c88e9a9e76b5ed9bf078406",
+    "size": 8777259,
+    "sha256": "e3f4cba1e24821f68588414a3936aa7eb937f2578b274e778bb8e2ce636b2936",
     "built": "2026-12-18",
-    "notes": "Long file names no longer push the window wider: they are cut with … and show in full on hover; web-style names (%D0%92…) shown readable in the task line"
+    "notes": "Mini window that syncs as soon as the FunKey is plugged in; progress on the FunKey screen (error.dos 1.4); videos fill the screen exactly, about 40% smaller, loud sound"
   },
   "firmware": [
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "1.3",
+      "version": "1.4",
       "built": "2026-12-18",
       "about": "The green-CRT operating system for the FunKey S: home views, looks, clock faces, music over games, RUN.EXE grids, EMU.EXE",
-      "file": "FunKey-rootfs-errordos-1.3.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-1.3.fwu",
-      "size": 223267840,
-      "sha256": "7aba6ef298cdc83440606add7ad2576c3345767296e1e9390a36d8f10572e5f0",
+      "file": "FunKey-rootfs-errordos-1.4.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-1.4.fwu",
+      "size": 223273472,
+      "sha256": "7fda7749f197b97687a8645ded3d8e4f0c432858b29d0890bed6812efd76ec7d",
       "parts": [
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.000",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.000",
           "size": 25165824,
-          "sha256": "731d603ea7a774c405a501043ea3a6c0d7c53eb52237b15a7f726fdfa8011b03"
+          "sha256": "656c39d58a9cd87222abbf579efd1f6377a4e9cfd9c25ed2e8d41d721d84663b"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.001",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.001",
           "size": 25165824,
-          "sha256": "a77f47c4508e2deab13716f3a16df968a5d58eb677da10c1fd7910ed2dc004d6"
+          "sha256": "f35f18cdd6013d35957d40ebd4c2ef8ffbe2ddbb77504f0ae1beaac956376e1a"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.002",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.002",
           "size": 25165824,
-          "sha256": "2c8cb8a800e742b100df638c5d1f562a492c2fd3e477186167e31e56d5d78e2e"
+          "sha256": "7664ddff9206945462d24023ca40056498fcc9180d5f78c358b3216d2bfe744c"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.003",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.003",
           "size": 25165824,
-          "sha256": "b3e999bb840c4907462f88fcc2d6740af47425a551e5e81842c6884267547f12"
+          "sha256": "6eea02b68b67426bd0d3ec1798a2efcfa41ddfb6c72ea852b137e6581e5c0139"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.004",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.004",
           "size": 25165824,
-          "sha256": "8a364c78db2e006b7d759233f855e12841464074b47db2a8dd3d1de1581520de"
+          "sha256": "2315922cbfc30b448ea6015586c061ddde3d0c5c8e9d329ee9685350a2053047"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.005",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.005",
           "size": 25165824,
-          "sha256": "b81471ece3baf6bf0d0f7c4cd40752db014778dedbcac0bb5cfd73c94651980a"
+          "sha256": "bd4bb2eb8f37ee8eceed1a0533e539343edc7ea10fbf93d494ce994d16c1584b"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.006",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.006",
           "size": 25165824,
-          "sha256": "95505bc6752a05c74d1d61d34935c2ca72aab2ae455949cfd677bd0e33db4e45"
+          "sha256": "0fbf0c3cd463ebf03a95d9b5ecd5840f95b349344e81ab1f24dd6d271e711cec"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.007",
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.007",
           "size": 25165824,
-          "sha256": "a022d6d64be632fc30d1730ecc9337eff13e98b6546c8d64c84346fcc5a5539d"
+          "sha256": "0bcab9e201d35216b4dd4bb2b7737131f33400f54d6072c1552ffed78222533c"
         },
         {
-          "path": "fwparts/errordos-1.3/FunKey-rootfs-errordos-1.3.fwu.008",
-          "size": 21941248,
-          "sha256": "68dea3fc32c6959bb47fabea76da1cd06f08a83eba5f90aca887e0696f214982"
+          "path": "fwparts/errordos-1.4/FunKey-rootfs-errordos-1.4.fwu.008",
+          "size": 21946880,
+          "sha256": "bdae8d37365d6899c8e559c4168985b30624a31cf08b68d3576e39df91060d5c"
         }
       ],
-      "notes": "error.sync sees which error.dos is installed; lid options, RUN.EXE layouts and EMU.EXE (from 1.2)",
+      "notes": "USB.EXE shows error.sync's progress while it syncs: SYNCING with %, step and file, then SYNCED",
       "shot": "shots/errordos.png"
     }
   ]
