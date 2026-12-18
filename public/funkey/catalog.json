@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "news",
+      "name": "NEWS",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "The news from error.sync: front page, globe, weather, read aloud",
+      "category": "app",
+      "desktop": "news.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/news.opk",
+      "size": 8302592,
+      "sha256": "335b39b7d6d561cd2e5127d4b6e27c7b45118c48b7da5a8dd3ff85b32008d160",
+      "icon": "icons/news.png",
+      "shot": "shots/news.png",
+      "notes": "Two looks (old newspaper, error.dos), 3D globe, categories, weather pages, read-aloud with three voices"
+    },
+    {
       "id": "pulsesync",
       "name": "PULSE SYNC",
       "version": "1.0",
@@ -32,7 +48,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T12:26Z",
+  "updated": "2026-12-18T13:22Z",
   "errorsync": {
     "version": "1.1",
     "url": "errorsync/errorsync-windows.zip",
