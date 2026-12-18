@@ -270,14 +270,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T21:27Z",
+  "updated": "2026-12-18T21:38Z",
   "errorsync": {
-    "version": "1.5.2",
+    "version": "1.5.3",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8800385,
-    "sha256": "ede4f503353210e567e9cabdd6d6027552b68a54483ce4cceeed52016c00c127",
+    "size": 8800701,
+    "sha256": "4384656d88bd51fca9764a72771db17fdcba9933218d02b6e810c2e0399051a0",
     "built": "2026-12-18",
-    "notes": "The Firmware page chooses the start screen: error.dos or Pocket-Dos, with a picture of each. On older firmware one click updates to error.dos 1.5 and switches."
+    "notes": "The names on the Firmware page's start-screen cards (error.dos, Pocket-Dos) always stay inside their cards, at any window size and Windows scaling."
   },
   "firmware": [
     {
