@@ -78,14 +78,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T16:12Z",
+  "updated": "2026-12-18T17:15Z",
   "errorsync": {
-    "version": "1.4",
+    "version": "1.4.1",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8726714,
-    "sha256": "6840c89af00e40232ad1a59ee4ff571edcfc9d39a3e9a4c927e7bfcc83604a73",
+    "size": 8726805,
+    "sha256": "480649f458e66e22412ee8d677d001eeab58789f6c88e9a9e76b5ed9bf078406",
     "built": "2026-12-18",
-    "notes": "Music made for the FunKey speaker: every song equally loud and loud, mono, no deep bass (Loud / Louder / Loudest); also for the sound of videos"
+    "notes": "Long file names no longer push the window wider: they are cut with … and show in full on hover; web-style names (%D0%92…) shown readable in the task line"
   },
   "firmware": [
     {
