@@ -238,14 +238,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T19:53Z",
+  "updated": "2026-12-18T19:57Z",
   "errorsync": {
-    "version": "1.5",
+    "version": "1.5.1",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8777259,
-    "sha256": "e3f4cba1e24821f68588414a3936aa7eb937f2578b274e778bb8e2ce636b2936",
+    "size": 8794770,
+    "sha256": "132e14d5665e7f947ae36dde19de46d87deeb3ac378feaaf1b3f85ceaebe138e",
     "built": "2026-12-18",
-    "notes": "Mini window that syncs as soon as the FunKey is plugged in; progress on the FunKey screen (error.dos 1.4); videos fill the screen exactly, about 40% smaller, loud sound"
+    "notes": "A title bar in the error.sync style: the name in the error.dos font, the FunKey on a double rule, pixel buttons for Mini, minimize, maximize and close, in your colour theme. Setup can switch back to the Windows title bar."
   },
   "firmware": [
     {
