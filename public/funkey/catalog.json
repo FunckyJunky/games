@@ -270,14 +270,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T21:38Z",
+  "updated": "2026-12-18T21:52Z",
   "errorsync": {
-    "version": "1.5.3",
+    "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8800701,
-    "sha256": "4384656d88bd51fca9764a72771db17fdcba9933218d02b6e810c2e0399051a0",
+    "size": 8813331,
+    "sha256": "d2b0c8b56f802a521c5e87a60ab874222cc6faaa2e91e4e85e126f10a2b2c142",
     "built": "2026-12-18",
-    "notes": "The names on the Firmware page's start-screen cards (error.dos, Pocket-Dos) always stay inside their cards, at any window size and Windows scaling."
+    "notes": "Music and Videos by date: months newest first, days with times, tick a whole month. Names from web addresses or garbled Cyrillic shown readable."
   },
   "firmware": [
     {
