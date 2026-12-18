@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FUNKEY S · apps for the FunKey S · error.blue</title>
+<title>FUNKEY S · apps and firmware for the FunKey S · error.blue</title>
 <link rel="icon" href="icons/reel.png">
 <style>
   /* FUNKEY S: every OPK published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) and the
@@ -53,8 +53,8 @@
 <body>
 <div class="bar"><a href="/">&#9664; ERROR-DOS</a><b>FUNKEY S</b><span class="sp"></span><a href="/flash/#funkey">FLASH.EXE</a></div>
 <main>
-  <h1>FunKey S apps</h1>
-  <p class="lead">Every OPK made for the FunKey S, ready to download. With error.sync on Windows and Auto OPK upload on, they go onto the FunKey by themselves, and so do their updates.</p>
+  <h1>FunKey S apps &amp; firmware</h1>
+  <p class="lead">Every OPK made for the FunKey S, and the error.dos firmware, ready to download. With error.sync on Windows they go onto the FunKey by themselves (Auto OPK upload, Firmware updates by themselves), and so do their updates.</p>
 
   <section class="panel" id="errorsync"><h2>error.sync <b>for Windows</b></h2>
     <div class="es"><img src="icons/errorsync.png" alt="">
@@ -64,6 +64,12 @@
       <li>On the FunKey: <span class="hi">MENU → MOUNT USB</span> (error.dos: the USB tile), then plug it in.</li>
       <li>Apps page: tick <span class="hi">Auto OPK upload</span>. New apps from this page arrive by themselves.</li>
     </ol>
+  </section>
+
+  <section class="panel" id="firmware"><h2>Firmware <b id="fwcount"></b></h2>
+    <div class="apps" id="fw"><p class="muted">Loading the catalog…</p></div>
+    <p class="muted">With error.sync: the <span class="hi">Firmware</span> page, <span class="hi">Update the FunKey</span>. It downloads the update, checks it (SHA-256 and every part) and puts it on the card; tick <span class="hi">Firmware updates by themselves</span> and new versions arrive on their own.
+      Without error.sync: copy the .fwu to the top of the FunKey's drive (MENU → MOUNT USB), eject, then choose <span class="hi">EJECT USB</span> on the FunKey. Recovery installs it in a few minutes; games, saves and settings stay.</p>
   </section>
 
   <section class="panel"><h2>Apps <b id="count"></b></h2>
@@ -84,6 +90,21 @@ const fresh = (d) => d && (Date.now() - new Date(d + 'T12:00:00Z')) < 14 * 864e5
     ? `<p><span class="hi">Version ${esc(es.version)}</span> <span class="muted">· ${esc(es.built)} · ${size(es.size)}</span>${es.notes ? '<br><span class="new">New: ' + esc(es.notes) + '</span>' : ''}</p>
        <a class="btn big" href="${esc(es.url)}" download>Download error.sync</a>`
     : '<p class="muted">Not published yet.</p>';
+  const fws = cat.firmware || [];
+  document.getElementById('fwcount').textContent = fws.length;
+  document.getElementById('fw').innerHTML = fws.map((f) => `
+    <article class="app" id="${esc(f.id)}">
+      <span class="ic" style="display:grid;place-items:center;color:var(--yel)">FWU</span>
+      <div>
+        <h3>${esc(f.name)}</h3>
+        <p><span class="tag">v${esc(f.version)}</span><span class="tag">firmware</span>${fresh(f.built) ? '<span class="new">new</span>' : ''}</p>
+        <p>${esc(f.about)}</p>
+        ${f.notes ? `<p class="new">New: ${esc(f.notes)}</p>` : ''}
+        <p class="muted">${esc(f.built)} · ${size(f.size)} · ${esc(f.file)}<br>SHA-256 <span style="word-break:break-all">${esc(f.sha256)}</span></p>
+        <a class="btn" href="${esc(f.url)}">Download ${esc(f.file)}</a>
+      </div>
+      ${f.shot ? `<img class="shot" src="${esc(f.shot)}" alt="${esc(f.name)} on the FunKey" loading="lazy">` : '<span></span>'}
+    </article>`).join('') || '<p>No firmware yet.</p>';
   const apps = cat.programs || [];
   document.getElementById('count').textContent = apps.length;
   document.getElementById('apps').innerHTML = apps.map((a) => `

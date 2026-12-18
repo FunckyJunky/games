@@ -3,6 +3,8 @@
 #
 #   tools/funkey-opkpub.sh <app.opk> [--id ID] [--version V] [--about TEXT] [--notes TEXT] [--shot screen.png] [--folder Applications]
 #   tools/funkey-opkpub.sh --errorsync <errorsync-windows.zip> --version V [--notes TEXT]
+#   tools/funkey-opkpub.sh --firmware <FunKey-rootfs-x.fwu> --id errordos --name error.dos --version V \
+#                          [--about TEXT] [--notes TEXT] [--shot screen.png]
 #
 # An app: copies the OPK to public/funkey/opk/<id>.opk, its 32x32 icon (named by Icon= in its .funkey-s.desktop) to
 # public/funkey/icons/<id>.png and the screenshot to public/funkey/shots/<id>.png, and writes its entry in
@@ -11,6 +13,12 @@
 # same file again changes nothing. New apps go to the top of the list.
 # error.sync: copies the zip to public/funkey/errorsync/errorsync-windows.zip and writes the "errorsync" entry, so older
 # copies of error.sync say a new one is out.
+# Firmware: a .fwu is ~220 MB, too big for one of the site's files (25 MiB each), so it is cut into 24 MiB parts in
+# public/funkey/fwparts/<id>-<version>/ (the older version's parts are removed: one firmware per id) and the
+# catalog's "firmware" list gets {id, name, version, built, about, notes, file, url: firmware/<file>, size, sha256,
+# shot, parts:[{path, size, sha256}]}. error.blue/funkey/firmware/<file> joins the parts back into the one file as it
+# sends it (src/index.js funkeyFirmware), so error.sync and the page only see one download. Commit and push the parts
+# in a few pushes if one is refused as too big (catalog.json last).
 # Needs unsquashfs (squashfs-tools 4.4 or newer; setup-funkey-env.sh builds it). Push to main to publish.
 set -e
 G=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,6 +28,7 @@ G = sys.argv[1]
 ap = argparse.ArgumentParser(prog='funkey-opkpub.sh')
 ap.add_argument('opk', nargs='?')
 ap.add_argument('--errorsync')
+ap.add_argument('--firmware'); ap.add_argument('--name')
 ap.add_argument('--id'); ap.add_argument('--version'); ap.add_argument('--about'); ap.add_argument('--notes')
 ap.add_argument('--shot'); ap.add_argument('--folder', default='Applications')
 a = ap.parse_args(sys.argv[2:])
@@ -46,7 +55,49 @@ if a.errorsync:
     if a.notes: cat['errorsync']['notes'] = a.notes
     save(); print(f"published error.sync {a.version}"); sys.exit(0)
 
-if not a.opk: sys.exit('give an .opk (or --errorsync)')
+if a.firmware:
+    fw = a.firmware
+    fn = os.path.basename(fw)
+    if not re.fullmatch(r'FunKey-[A-Za-z0-9._-]+\.fwu', fn): sys.exit('the file must be named FunKey-<something>.fwu')
+    if not a.id or not re.fullmatch(r'[a-z0-9._-]{1,64}', a.id): sys.exit('--id is needed (for example errordos)')
+    if not a.version or not re.fullmatch(r'[0-9A-Za-z._-]{1,32}', a.version): sys.exit('--version is needed')
+    if open(fw, 'rb').read(6) not in (b'070702', b'070701'): sys.exit(fn + ' is not a SWUpdate (.fwu) file')
+    h = sha(fw); size = os.path.getsize(fw)
+    lst = cat.setdefault('firmware', [])
+    old = next((x for x in lst if x['id'] == a.id), None)
+    PART = 24 * 1024 * 1024                       # the site's files may be 25 MiB at most
+    pdir = os.path.join(F, 'fwparts')
+    os.makedirs(pdir, exist_ok=True)
+    # one firmware per id on the site: the older version's parts go
+    for d in os.listdir(pdir):
+        if d.startswith(a.id + '-') and d != f'{a.id}-{a.version}':
+            shutil.rmtree(os.path.join(pdir, d)); print('removed the parts of', d)
+    vdir = os.path.join(pdir, f'{a.id}-{a.version}')
+    if os.path.isdir(vdir): shutil.rmtree(vdir)
+    os.makedirs(vdir)
+    parts = []
+    with open(fw, 'rb') as f:
+        k = 0
+        while True:
+            chunk = f.read(PART)
+            if not chunk: break
+            pn = f'{fn}.{k:03d}'
+            open(os.path.join(vdir, pn), 'wb').write(chunk)
+            parts.append({"path": f'fwparts/{a.id}-{a.version}/{pn}', "size": len(chunk), "sha256": hashlib.sha256(chunk).hexdigest()})
+            k += 1
+    os.makedirs(os.path.join(F, 'shots'), exist_ok=True)
+    e = {"id": a.id, "name": a.name or (old or {}).get('name') or a.id, "version": a.version, "built": now.strftime('%Y-%m-%d'),
+         "about": a.about or (old or {}).get('about', ''), "file": fn, "url": f'firmware/{fn}',
+         "size": size, "sha256": h, "parts": parts}
+    if a.notes: e['notes'] = a.notes
+    if a.shot:
+        shutil.copy(a.shot, os.path.join(F, 'shots', a.id + '.png')); e['shot'] = f'shots/{a.id}.png'
+    elif old and old.get('shot'): e['shot'] = old['shot']
+    if old: lst[lst.index(old)] = e
+    else: lst.insert(0, e)
+    save(); print(f"published {e['name']} {a.version} firmware: {size} bytes in {len(parts)} parts, sha256 {h[:12]}…"); sys.exit(0)
+
+if not a.opk: sys.exit('give an .opk (or --errorsync / --firmware)')
 opk = a.opk
 names = subprocess.run(['unsquashfs', '-l', '-d', '', opk], capture_output=True, text=True, check=True).stdout.split()
 names = [n.lstrip('/') for n in names if n.strip() and n.strip() != 'squashfs-root']

@@ -170,8 +170,9 @@ public/                 the website
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
-  funkey/               FunKey S apps (error.blue/funkey): catalog.json, the OPKs, error.sync for Windows; written by
-                        tools/funkey-opkpub.sh, read by error.sync (Auto OPK upload) and FLASH.EXE (FUNKEY S)
+  funkey/               FunKey S apps and firmware (error.blue/funkey): catalog.json, the OPKs, the error.dos firmware
+                        in parts (fwparts/, joined by src/index.js at /funkey/firmware/<file>), error.sync for Windows;
+                        written by tools/funkey-opkpub.sh, read by error.sync (Auto OPK upload, firmware) and FLASH.EXE
   vgadai/               Вгадай що?! (quiz show)
   games/mistwalkers/    Mistwalkers (3D walk for three, built from the World Tester project)
   games/stay/           STAY (error.blue/games/stay, short link error.blue/stay; GAMES tab, logo `stay`): a playful game for the
@@ -1646,16 +1647,27 @@ checks again every 30 minutes. FLASH.EXE shows the same list under FUNKEY S.
   .desktop file name), checks `sha256` before anything goes onto the card, and puts new apps in `folder`.
 - `public/funkey/opk/<id>.opk`, `icons/<id>.png` (the OPK's own icon), `shots/<id>.png` (a 240×240 screen at 2×),
   `errorsync/errorsync-windows.zip`.
-- `public/funkey/index.html`: the page (Norton blue like error.sync): error.sync download, every app with screenshot and
-  a Download button; `/funkey/#<id>` jumps to one.
+- `firmware:[{id, name, version, built, about, notes, file, url, size, sha256, shot, parts:[{path, size, sha256}]}]`:
+  the error.dos firmware (.fwu, ~220 MB). It is kept as 24 MiB parts in `public/funkey/fwparts/<id>-<version>/` (the
+  site's files may be 25 MiB at most); `url` is `firmware/<file>`: error.blue/funkey/firmware/<file> goes to the Worker
+  first (run_worker_first, src/index.js funkeyFirmware), which joins the parts into one download with the real
+  Content-Length (HEAD gives the size). error.sync 1.2+ shows it on its Firmware page, compares `version` with what
+  error.dos writes to the card (`FunKey/.errordos/release.txt`, error.dos 1.3+), checks `sha256` and puts it on the card.
+- `public/funkey/index.html`: the page (Norton blue like error.sync): error.sync download, the firmware, every app with
+  screenshot and a Download button; `/funkey/#<id>` jumps to one.
 
 Publishing (run from the repo root, then commit `public/funkey` and push; Cloudflare deploys main):
 
 ```bash
 tools/funkey-opkpub.sh app.opk --about "One line: what it does" --shot screen-480.png --notes "What's new"
 tools/funkey-opkpub.sh app.opk --version 2.0 --folder Games      # optional: own version / folder
-tools/funkey-opkpub.sh --errorsync errorsync-windows.zip --version 1.1 --notes "What's new"
+tools/funkey-opkpub.sh --errorsync errorsync-windows.zip --version 1.2 --notes "What's new"
+tools/funkey-opkpub.sh --firmware FunKey-rootfs-errordos-1.3.fwu --id errordos --name error.dos --version 1.3 \
+    --about "One line" --notes "What's new" --shot screen-480.png   # parts + catalog entry; older parts removed
 ```
+
+A firmware push is ~220 MB: if GitHub refuses one push as too big, push the parts in two or three commits and
+`catalog.json` last (the page and error.sync only see the new version once the catalog names it).
 
 The script needs `unsquashfs`. It takes the id from the OPK's file name (or `--id`), the name and category from its
 desktop file and the icon from inside it, keeps the first `about` and `shot` it was given, and raises the minor version

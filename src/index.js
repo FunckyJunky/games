@@ -945,6 +945,46 @@ export class OnlineBoard extends DurableObject {
   }
 }
 
+// FunKey S firmware (error.blue/funkey/firmware/FunKey-*.fwu). A .fwu is ~220 MB and the site's files may be
+// 25 MiB at most, so tools/funkey-opkpub.sh --firmware cuts it into parts (public/funkey/fwparts/) and lists them in
+// the catalog. This joins them back into one download as it sends it (with Content-Length, so error.sync and
+// browsers see the real size). HEAD answers the size only.
+async function funkeyFirmware(request, env, ctx, path) {
+  const name = decodeURIComponent(path.slice("/funkey/firmware/".length));
+  const nf = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain" } });
+  if (!/^FunKey-[A-Za-z0-9._-]+\.fwu$/.test(name)) return nf();
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Use GET", { status: 405 });
+  const r = await env.ASSETS.fetch(new Request(new URL("/funkey/catalog.json", request.url)));
+  if (!r.ok) return new Response("The catalog is missing", { status: 502 });
+  const cat = await r.json();
+  const fw = (cat.firmware || []).find((f) => f.file === name);
+  const parts = fw && Array.isArray(fw.parts) ? fw.parts : [];
+  if (!fw || !parts.length || parts.some((p) => !/^fwparts\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(p.path))) return nf();
+  const total = parts.reduce((a, p) => a + p.size, 0);
+  const headers = {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": String(total),
+    "Content-Disposition": `attachment; filename="${name}"`,
+    "Cache-Control": "public, max-age=300",
+    "X-SHA256": fw.sha256 || "",
+  };
+  if (request.method === "HEAD") return new Response(null, { headers });
+  const { readable, writable } = new FixedLengthStream(total);
+  ctx.waitUntil((async () => {
+    try {
+      for (const p of parts) {
+        const res = await env.ASSETS.fetch(new Request(new URL("/funkey/" + p.path, request.url)));
+        if (!res.ok || !res.body) throw new Error("part missing: " + p.path);
+        await res.body.pipeTo(writable, { preventClose: true });
+      }
+      await writable.close();
+    } catch (e) {
+      await writable.abort(e).catch(() => {});
+    }
+  })());
+  return new Response(readable, { headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -952,6 +992,7 @@ export default {
 
     try {
       if (path === "/api/health") return json({ ok: true });
+      if (path.startsWith("/funkey/firmware/")) return await funkeyFirmware(request, env, ctx, path);
       if (path === "/api/mind/reminder.ics") return mindReminder(url);
 
       if (path === "/api/scores") return await handleScores(request, env, url);
