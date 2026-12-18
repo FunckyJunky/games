@@ -9,6 +9,7 @@ One OPK per game: the cart(s) plus **fkp8**, a FunKey build of the open-source P
 | `airpico.opk` | Air Pico by Mot (two carts that load each other) | CC BY-NC-SA 4.0 | yes |
 | `lowmemsky.opk` | Low Mem Sky by Paul Nicholas (Liquidream) | none given (all rights reserved) | no, own FunKey only |
 | `winterwood.opk` | Winterwood by Henry "Jusiv" Stadolnik | none given (all rights reserved) | no, own FunKey only |
+| `dotmatrix.opk`, `dotmaze3d.opk`, `dotflight3d.opk`, `dotfighter3d.opk`, `dotzoom3d.opk`, `dotstrike3d.opk`, `dotsocrates.opk`, `dottolk3d.opk`, `dotpatrol.opk`, `dottolk.opk` | the DOT series: error.blue's own PICO-8 games on a 32×32 LED dot display (made with Claude) | the author's own | yes |
 
 ## On the FunKey
 
@@ -38,6 +39,7 @@ tools/get_fake08.sh                           # fake-08 at the pinned commit + z
 export PATH=/opt/sdl12/bin:$PATH && make      # fkp8 for the PC (tests)
 export PATH=/opt/FunKey-sdk-2.3.0/bin:$PATH && make funkey   # fkp8.funkey
 tools/mkopk.sh                                # opk/<id>.opk for every line of games.txt
+tools/mkopk.sh dotstrike3d dottolk            # only these ids
 ```
 
 A new game: put its cart(s) in `carts/`, a 32×32 icon in `opk/icons/<id>.png`, a line in `games.txt`, run `tools/mkopk.sh`. If its licence allows sharing, publish it with `tools/funkey-opkpub.sh opk/<id>.opk --about "…" --shot shot.png` in the error.blue repo.
@@ -49,6 +51,8 @@ A new game: put its cart(s) in `carts/`, a 32×32 icon in `opk/icons/<id>.png`, 
 **Test hooks** (PC and qemu): `FK_FRAMES=n` (unthrottled), `FK_KEYS="start+len:KEYS,…"` (L R U D O X P S F M), `FK_SHOTS=dir` with `FK_SHOT=f1,f2` or `FK_SHOT_EVERY=n` (240×240 PNGs), `FK_WAV=file` (sound rendered per frame), `FK_PROF=1`, `FK_SCREEN=smooth|sharp`, `FK_HOME`.
 
 ## Tested (2026-12-18, without the device)
+
+- The DOT carts (.p8 text carts: sprite-sheet canvas via `poke(0x5f55,0)`, LED dots poked to screen RAM, secret palette, P8SCII wide/tall text, sfx built at run time, DOT Tolk's custom font with Ukrainian letters) played headless on the PC build with scripted buttons: boot, menus, play, maps, drills, word games; 0.06–0.17 ms per frame on average.
 
 - All four games played headless on the PC with scripted buttons: menus, races, planets, the walk, flights; sound rendered (all four make sound).
 - The FunKey binary under qemu with the FunKey's C library, run from the unpacked OPKs: frames identical to the PC build for Pico World Race (all compared frames); the other three differ only where the games use the clock (`t()`) or the C library's `rand()` (noise channel). Saves written; START menu and "exit game"; SHARP/SMOOTH and the FPS readout; lid signal → saves written and exit.

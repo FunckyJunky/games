@@ -1,10 +1,11 @@
 #!/bin/bash
-# mkopk.sh - one OPK per line of games.txt: fkp8.funkey + the carts + icon + desktop file + licences
+# mkopk.sh [id ...] - one OPK per line of games.txt (or only the ids given): fkp8.funkey + the carts + icon + desktop file + licences
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p opk
 grep -v '^#' games.txt | while IFS='|' read -r id name carts author from licence comment; do
     [ -n "$id" ] || continue
+    if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$id"; then continue; fi
     d=build/opk/$id; rm -rf "$d"; mkdir -p "$d"
     cp fkp8.funkey "$d/fkp8"
     for c in $carts; do cp "carts/$c" "$d/$c"; done
