@@ -270,14 +270,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T20:26Z",
+  "updated": "2026-12-18T20:59Z",
   "errorsync": {
-    "version": "1.5.1",
+    "version": "1.5.2",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8794783,
-    "sha256": "3f2a4bf99a6e28deea30b048fa3b47e427f1352f5f0883c3fa5a2a1d4a6cd53b",
+    "size": 8800385,
+    "sha256": "ede4f503353210e567e9cabdd6d6027552b68a54483ce4cceeed52016c00c127",
     "built": "2026-12-18",
-    "notes": "A title bar in the error.sync style: the name in the error.dos font, the FunKey on a double rule, pixel buttons for Mini, minimize, maximize and close, in your colour theme. Setup can switch back to the Windows title bar."
+    "notes": "The Firmware page chooses the start screen: error.dos or Pocket-Dos, with a picture of each. On older firmware one click updates to error.dos 1.5 and switches."
   },
   "firmware": [
     {
