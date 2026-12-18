@@ -1,0 +1,44 @@
+{
+  "device": "FunKey S",
+  "programs": [
+    {
+      "id": "pulsesync",
+      "name": "PULSE SYNC",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "Your news, synced by error.sync: headlines, desks, coverage and mood, topics, weather, QR codes to read on the phone",
+      "category": "app",
+      "desktop": "pulsesync.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/pulsesync.opk",
+      "size": 81920,
+      "sha256": "6fe8b71fa20a1c808d5d0120515fac6eb0346fe4b43f6c4039c3da24eaa1be11",
+      "icon": "icons/pulsesync.png",
+      "shot": "shots/pulsesync.png"
+    },
+    {
+      "id": "reel",
+      "name": "REEL",
+      "version": "1.0",
+      "built": "2026-12-18",
+      "about": "Plays the videos error.sync puts in Videos/: a carousel of thumbnails, resume where you stopped, sound-synced playback",
+      "category": "app",
+      "desktop": "reel.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/reel.opk",
+      "size": 102400,
+      "sha256": "1165bbeb2458ebf05a86c19fda44dfbd4b8b4225007c92a8283ea3a279f98a2d",
+      "icon": "icons/reel.png",
+      "shot": "shots/reel.png"
+    }
+  ],
+  "updated": "2026-12-18T12:26Z",
+  "errorsync": {
+    "version": "1.1",
+    "url": "errorsync/errorsync-windows.zip",
+    "size": 3726427,
+    "sha256": "29adaa8ba9cdee9265a167c5956cae5f4ebd0d1dff5b81e2139bf61c73e6fa85",
+    "built": "2026-12-18",
+    "notes": "Apps from error.blue: Auto OPK upload installs and updates them on the FunKey"
+  }
+}

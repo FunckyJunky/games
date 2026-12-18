@@ -170,6 +170,8 @@ public/                 the website
                         window.__feed is for tests. One self-contained index.html
   tusa/                 Туса У Берліні
   music3d/              STUDIO 3D (the FunKey game, as WebAssembly), at error.blue/music3d
+  funkey/               FunKey S apps (error.blue/funkey): catalog.json, the OPKs, error.sync for Windows; written by
+                        tools/funkey-opkpub.sh, read by error.sync (Auto OPK upload) and FLASH.EXE (FUNKEY S)
   vgadai/               Вгадай що?! (quiz show)
   games/mistwalkers/    Mistwalkers (3D walk for three, built from the World Tester project)
   games/stay/           STAY (error.blue/games/stay, short link error.blue/stay; GAMES tab, logo `stay`): a playful game for the
@@ -1632,3 +1634,29 @@ things to learn and a brand-new game of the day (a JavaScript file). It checks i
   in it. The weather comes live from `/api/news/weather?lat=&lon=` (src/news.js).
 - **In a browser:** error.blue/news (read it), /cube/apps/run.html?app=news (play it).
 
+## FunKey S apps (error.blue/funkey)
+
+Every OPK made for the FunKey S is published here, and error.sync (the Windows program that syncs the FunKey) reads the
+list: with **Auto OPK upload** on it installs new apps and updates on the FunKey by itself when it is plugged in, and
+checks again every 30 minutes. FLASH.EXE shows the same list under FUNKEY S.
+
+- `public/funkey/catalog.json`: `{device, updated, errorsync:{version,url,size,sha256,built,notes}, programs:[{id, name,
+  version, built, about, category, desktop, folder, opk, size, sha256, icon, shot, notes}]}`. Paths are relative to the
+  catalog. error.sync compares `version` (dotted numbers) with the copy on the card (matched by `desktop`, the OPK's
+  .desktop file name), checks `sha256` before anything goes onto the card, and puts new apps in `folder`.
+- `public/funkey/opk/<id>.opk`, `icons/<id>.png` (the OPK's own icon), `shots/<id>.png` (a 240×240 screen at 2×),
+  `errorsync/errorsync-windows.zip`.
+- `public/funkey/index.html`: the page (Norton blue like error.sync): error.sync download, every app with screenshot and
+  a Download button; `/funkey/#<id>` jumps to one.
+
+Publishing (run from the repo root, then commit `public/funkey` and push; Cloudflare deploys main):
+
+```bash
+tools/funkey-opkpub.sh app.opk --about "One line: what it does" --shot screen-480.png --notes "What's new"
+tools/funkey-opkpub.sh app.opk --version 2.0 --folder Games      # optional: own version / folder
+tools/funkey-opkpub.sh --errorsync errorsync-windows.zip --version 1.1 --notes "What's new"
+```
+
+The script needs `unsquashfs`. It takes the id from the OPK's file name (or `--id`), the name and category from its
+desktop file and the icon from inside it, keeps the first `about` and `shot` it was given, and raises the minor version
+when the file changed. The same file twice changes nothing.

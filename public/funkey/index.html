@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUNKEY S · apps for the FunKey S · error.blue</title>
+<link rel="icon" href="icons/reel.png">
+<style>
+  /* FUNKEY S: every OPK published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) and the
+     error.sync download. Norton Commander blue, like error.sync, which reads the same catalog for its
+     Auto OPK upload. error.blue/funkey/#<id> jumps to one app. */
+  :root { --bg: #0a1a8a; --bg2: #07125f; --fg: #c9d1e6; --dim: #8e9ccc; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
+  a { color: var(--yel); }
+  .bar { position: sticky; top: 0; z-index: 3; display: flex; gap: 18px; align-items: center; background: var(--bar); color: #000; padding: 6px 14px; }
+  .bar a { color: #000; text-decoration: none; }
+  .bar a:hover { text-decoration: underline; }
+  .bar b { font-weight: normal; letter-spacing: .08em; }
+  .bar .sp { flex: 1; }
+  main { max-width: 1080px; margin: 0 auto; padding: 26px 18px 60px; }
+  h1 { margin: 0 0 6px; font: 44px/1 "Cascadia Mono", Consolas, monospace; color: var(--yel); letter-spacing: .02em; }
+  .lead { color: var(--dim); margin: 0 0 26px; max-width: 72ch; }
+  .panel { position: relative; border: 4px double var(--frame); padding: 20px 18px 16px; margin: 0 0 30px; }
+  .panel > h2 { position: absolute; top: -.85em; left: 14px; margin: 0; padding: 0 8px; background: var(--bg); font: inherit; color: var(--frame); }
+  .panel > h2 b { color: var(--yel); font-weight: normal; }
+  .btn { display: inline-block; background: var(--btn); color: #000; text-decoration: none; padding: 4px 14px; box-shadow: 4px 4px 0 #000; margin: 4px 6px 4px 0; white-space: nowrap; }
+  .btn:hover { background: var(--frame); }
+  .btn.big { padding: 9px 22px; font-size: 17px; }
+  .muted { color: var(--dim); }
+  .hi { color: var(--hi); }
+  ol { padding-left: 2.4em; margin: 10px 0 0; }
+  li { margin: 4px 0; }
+  li::marker { color: var(--yel); }
+  .es { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .es img { width: 96px; height: 96px; image-rendering: pixelated; }
+  .apps { display: flex; flex-direction: column; }
+  .app { display: grid; grid-template-columns: 72px minmax(0, 1fr) 200px; gap: 18px; padding: 18px 4px; border-bottom: 1px dashed color-mix(in srgb, var(--frame) 45%, transparent); }
+  .app:last-child { border-bottom: 0; }
+  .app:target { outline: 2px solid var(--yel); outline-offset: 4px; }
+  .app .ic { width: 64px; height: 64px; image-rendering: pixelated; background: var(--bg2); }
+  .app h3 { margin: 0 0 4px; font: inherit; font-size: 17px; color: var(--hi); }
+  .tag { display: inline-block; background: var(--bg2); color: var(--yel); padding: 0 6px; margin-right: 6px; }
+  .shot { width: 200px; height: 200px; image-rendering: pixelated; background: #000; border: 1px solid var(--frame); }
+  .new { color: var(--yel); }
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 64px minmax(0, 1fr); }
+    .shot { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 1; max-width: 360px; }
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar"><a href="/">&#9664; ERROR-DOS</a><b>FUNKEY S</b><span class="sp"></span><a href="/flash/#funkey">FLASH.EXE</a></div>
+<main>
+  <h1>FunKey S apps</h1>
+  <p class="lead">Every OPK made for the FunKey S, ready to download. With error.sync on Windows and Auto OPK upload on, they go onto the FunKey by themselves, and so do their updates.</p>
+
+  <section class="panel" id="errorsync"><h2>error.sync <b>for Windows</b></h2>
+    <div class="es"><img src="icons/errorsync.png" alt="">
+      <div id="esinfo"><p class="muted">Loading…</p></div></div>
+    <ol>
+      <li>Download, right-click the zip, <span class="hi">Extract All</span>, run <span class="hi">errorsync.exe</span> (if Windows warns: More info, Run anyway).</li>
+      <li>On the FunKey: <span class="hi">MENU → MOUNT USB</span> (error.dos: the USB tile), then plug it in.</li>
+      <li>Apps page: tick <span class="hi">Auto OPK upload</span>. New apps from this page arrive by themselves.</li>
+    </ol>
+  </section>
+
+  <section class="panel"><h2>Apps <b id="count"></b></h2>
+    <div class="apps" id="apps"><p class="muted">Loading the catalog…</p></div>
+    <p class="muted">Without error.sync: copy the .opk into the <span class="hi">Applications</span> folder on the FunKey (MENU → MOUNT USB), eject, and it shows up in the launcher.</p>
+  </section>
+</main>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+const fresh = (d) => d && (Date.now() - new Date(d + 'T12:00:00Z')) < 14 * 864e5;
+(async () => {
+  let cat;
+  try { cat = await (await fetch('catalog.json', { cache: 'no-store' })).json(); }
+  catch (e) { document.getElementById('apps').innerHTML = '<p>The catalog could not be read.</p>'; return; }
+  const es = cat.errorsync;
+  document.getElementById('esinfo').innerHTML = es
+    ? `<p><span class="hi">Version ${esc(es.version)}</span> <span class="muted">· ${esc(es.built)} · ${size(es.size)}</span>${es.notes ? '<br><span class="new">New: ' + esc(es.notes) + '</span>' : ''}</p>
+       <a class="btn big" href="${esc(es.url)}" download>Download error.sync</a>`
+    : '<p class="muted">Not published yet.</p>';
+  const apps = cat.programs || [];
+  document.getElementById('count').textContent = apps.length;
+  document.getElementById('apps').innerHTML = apps.map((a) => `
+    <article class="app" id="${esc(a.id)}">
+      ${a.icon ? `<img class="ic" src="${esc(a.icon)}" alt="">` : '<span class="ic"></span>'}
+      <div>
+        <h3>${esc(a.name)}</h3>
+        <p><span class="tag">v${esc(a.version)}</span><span class="tag">${esc(a.category)}</span>${fresh(a.built) ? '<span class="new">new</span>' : ''}</p>
+        <p>${esc(a.about)}</p>
+        ${a.notes ? `<p class="new">New: ${esc(a.notes)}</p>` : ''}
+        <p class="muted">${esc(a.built)} · ${size(a.size)} · goes in ${esc(a.folder || 'Applications')}/</p>
+        <a class="btn" href="${esc(a.opk)}" download="${esc(a.id)}.opk">Download ${esc(a.id)}.opk</a>
+      </div>
+      ${a.shot ? `<img class="shot" src="${esc(a.shot)}" alt="${esc(a.name)} on the FunKey" loading="lazy">` : '<span></span>'}
+    </article>`).join('') || '<p>No apps yet.</p>';
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+})();
+</script>
+</body>
+</html>

@@ -275,10 +275,23 @@ const BOARDS = [
     src: { type: 'manifest', url: '/thuisfront/flash/manifest.json', name: 'HOME FRONT', link: '/thuisfront/flash/',
       about: 'a Home Front screen: text, photos, GIFs, CLOCK, ETA, FOX', tag: 'replaces pocket.DOS' },
     links: [['HOME FRONT', '/thuisfront/']] },
+
+  { id: 'funkey', exe: 'FUNKEY.EXE', name: 'FUNKEY S', big: true, icon: 'funkey', flasher: '/funkey/',
+    board: 'FunKey S keychain console (Allwinner V3s)', chip: 'ARM Cortex-A7', screen: '1.54" IPS, 240×240',
+    updates: 'OPK apps over USB: error.sync on Windows puts new ones on by itself (Auto OPK upload), or copy them into Applications/',
+    theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
+    src: { type: 'programs', url: '/funkey/catalog.json', link: (p) => '/funkey/#' + p.id },
+    links: [['error.sync for Windows', '/funkey/#errorsync']] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------
 const ICONS = {
+  funkey: `<rect x="29" y="2" width="38" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="35" y="7" width="26" height="22" fill="currentColor" opacity=".18"/><path d="M38 21l5-6 4 4 5-7 6 9" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="29" y="37" width="38" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>
+    <path d="M38 47v12M32 53h12" stroke="currentColor" stroke-width="4"/>
+    <circle cx="57" cy="47" r="2.6" fill="currentColor"/><circle cx="62" cy="53" r="2.6" fill="currentColor"/><circle cx="52" cy="53" r="2.6" fill="currentColor"/><circle cx="57" cy="59" r="2.6" fill="currentColor"/>
+    <path d="M33 35.5h30" stroke="currentColor" stroke-width="1.5" opacity=".6"/>`,
   rlcd: `<rect x="10" y="6" width="76" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="3"/>
     <rect x="17" y="12" width="62" height="38" fill="currentColor" opacity=".12"/>
     <g style="--scan:34px"><path class="scan" d="M18 13h60" stroke="currentColor" stroke-width="2" opacity=".6"/></g>
