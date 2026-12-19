@@ -270,14 +270,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T15:35Z",
+  "updated": "2026-12-19T17:00Z",
   "errorsync": {
-    "version": "1.5.4",
+    "version": "1.5.5",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8813331,
-    "sha256": "d2b0c8b56f802a521c5e87a60ab874222cc6faaa2e91e4e85e126f10a2b2c142",
-    "built": "2026-12-18",
-    "notes": "Music and Videos by date: months newest first, days with times, tick a whole month. Names from web addresses or garbled Cyrillic shown readable."
+    "size": 8811210,
+    "sha256": "b62e733e2bc5128aa11d6de3cd62ad7405dbfab22b919d66b75b95fb71265233",
+    "built": "2026-12-19",
+    "notes": "The start screen has pocket.dos 3.0, the 70s desktop of error.dos firmware 2.1 and newer, with its own picture and Update and switch."
   },
   "firmware": [
     {
