@@ -4,18 +4,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.0.4",
+      "version": "3.0.5",
       "built": "2026-12-19",
-      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck with visualizers, Video Player, flip clock - and a D-pad mouse; with error.dos firmware 2.5 it is the start screen",
+      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck with visualizers, Video Player, flip clock - and a D-pad mouse; with error.dos firmware 2.6 it is the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 593920,
-      "sha256": "f4e8adc884d778a3434ef2df68859f3490d53a5e45c7d28f687bace8c57c83d3",
+      "size": 598016,
+      "sha256": "8731660f949b9f1aa71f0368d179a9c74abecd15421bdea06df1bcc69f39e701",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Tape Deck visualizers: a little one on the cassette label (click the cassette for the next: Bars, Wave, Mirror, Hi-fi, Label) and six full-screen ones on a double click (Rainbow Bars, Sunburst, Groove Hills, Vinyl Rings, Lava Lamp, Scope): A play/pause, left/right style, L/R song, up/down volume, B back."
+      "notes": "Music plays over games (Settings > Sound, or the Tape Deck's menu; on by default): the Tape Deck keeps playing under the game's sound; in the game Fn+R plays/pauses, Fn+L skips, the song shows at the top. Removing a desktop icon says the app stays on the card. Tape Deck visualizers on the cassette and full screen."
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T15:23Z",
+  "updated": "2026-12-19T15:35Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.5",
+      "version": "2.6",
       "built": "2026-12-19",
       "about": "The green-CRT operating system for the FunKey S, now with pocket.dos 3.0 by error.blue systems: a funky 70s desktop with Windows 11 smarts as the start screen (Pocket-Dos 1.4 stays as Classic)",
-      "file": "FunKey-rootfs-errordos-2.5.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.5.fwu",
-      "size": 225131008,
-      "sha256": "caabbd97e28eb0051cdbac6ec5ab28620a872ddd271b45c10d89bcad0ba516e5",
+      "file": "FunKey-rootfs-errordos-2.6.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.6.fwu",
+      "size": 225137152,
+      "sha256": "6ef0dbaa8086c4b5785465039e2009b741dfb8abf7233b54168b9b7c35c2ac8c",
       "parts": [
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.000",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.000",
           "size": 25165824,
-          "sha256": "5c85af367663333b417090695ac26386b25ce86ab811448cac4100a7e7c08711"
+          "sha256": "e1f4958b0f05dc2465beca99a8717f9f27771eb5648176a2551ad9a886056686"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.001",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.001",
           "size": 25165824,
-          "sha256": "46ab33f2fc83142cae09c3a7d2c3e78fd97bde7e4b239ac8a32f642462fd0623"
+          "sha256": "f82e7a10fbeb4f0fa170b384b86d17cf27f98668a4a7beacdaf6013e1fab6223"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.002",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.002",
           "size": 25165824,
-          "sha256": "25953578e919e93d8fdc604a95ca72fcdf58e3d4b2c41a85ddccdcfe122fdae2"
+          "sha256": "2c9d6974ee3eac3d1fe6021a0a877ec01e7d43ac75db10ba6f2afa8ac220ddc1"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.003",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.003",
           "size": 25165824,
-          "sha256": "f4614a16a9176b8bda50e0f3b68fa1a1b6d451aa4a828dc1eb564cc5d626b044"
+          "sha256": "a8e58e4f83c459de6dd14e906ba31157c2f94d7025a716c89f2b0ba645ed0418"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.004",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.004",
           "size": 25165824,
-          "sha256": "984dbf7228fddf43f76971c38b8897be63e1b642cb25f3609b778f1ca9085827"
+          "sha256": "143be5dbbb8409b6bb563703115bca4959d89179272c5e9ee0ad6a8c51c4d599"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.005",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.005",
           "size": 25165824,
-          "sha256": "cb2ad2815cdec3631c6625824287647bc7635a0902e147b6d1c479509ee9c557"
+          "sha256": "f54badcd0f501629f3cf34a3d6e24f25b30cc6f58ed402d723fbf3bb16334c55"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.006",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.006",
           "size": 25165824,
-          "sha256": "e3c07575bfe822660ed4b9abe13e218524acd168cc0eb4bdc4d9c4fe726325fc"
+          "sha256": "e9bbf47c6c8e225cdb472c7d6cb9998005a725e3c52e243700194a8580f0c252"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.007",
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.007",
           "size": 25165824,
-          "sha256": "557e8e1eb04fe79b50412750cbe7670b2b6cbdd5a648bb0567dbf0e2b0d6591f"
+          "sha256": "98ecd0f80afd55134ac005d9b5fedae28d0d31279b68937b8033f5f78768c6d1"
         },
         {
-          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.008",
-          "size": 23804416,
-          "sha256": "a4c725edde7596ea76a0993386dbb8f1b1232c2c81581be1d8873f0184a1d63d"
+          "path": "fwparts/errordos-2.6/FunKey-rootfs-errordos-2.6.fwu.008",
+          "size": 23810560,
+          "sha256": "c74d04faa3e72ce2eff068a139441b321725fb1dcffe7f0c063eab1de12937bb"
         }
       ],
-      "notes": "pocket.dos 3.0.4: Tape Deck visualizers on the cassette and full screen.",
+      "notes": "pocket.dos 3.0.5: music plays over games, Tape Deck visualizers.",
       "shot": "shots/errordos.png"
     }
   ]
