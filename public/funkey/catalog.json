@@ -4,18 +4,18 @@
     {
       "id": "pocketdos",
       "name": "Pocket-Dos",
-      "version": "1.2",
-      "built": "2026-12-18",
+      "version": "1.3",
+      "built": "2026-12-19",
       "about": "A Windows-style desktop with a D-pad mouse and 10 skins (Win 11, DOS, BIOS, Cyberpunk, Mac, Terminal...); with the error.dos firmware it becomes the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 315392,
-      "sha256": "5e5d3923afac604de2ce09a407b0774baa8a2d623b10c54c496f0536d2284cf6",
+      "size": 360448,
+      "sha256": "fdcfa3c8a639eb86b170fc1de954529e3fe6077df4dfcf6f4c3662b0fa98c967",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Win 11 Light and Dark skins, 14 new wallpapers, A left click and B right click, Video Player, Fn+R music panel, remove or hide desktop icons"
+      "notes": "Win 11 Start menu, Quick Settings, Settings (taskbar, colours, background), 12 Win 11 wallpapers, snapping: edges, Snap Layouts, Snap Assist, split resize, X + D-pad, Task View"
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-18T23:06Z",
+  "updated": "2026-12-19T00:18Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "1.7",
-      "built": "2026-12-18",
-      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.2: a Windows-style desktop with 10 skins as a second start screen",
-      "file": "FunKey-rootfs-errordos-1.7.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-1.7.fwu",
-      "size": 223891968,
-      "sha256": "af58d98b33e5fae3255e535a2ed44bc841365ecb4629be2587415116020a1a61",
+      "version": "1.8",
+      "built": "2026-12-19",
+      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.3: a Windows-style desktop with 10 skins as a second start screen",
+      "file": "FunKey-rootfs-errordos-1.8.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-1.8.fwu",
+      "size": 223986688,
+      "sha256": "6721958794ae442520484fc7ee012ca125bb0b2f3260ac1483ba880c9c1d723c",
       "parts": [
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.000",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.000",
           "size": 25165824,
-          "sha256": "fadcef20b6a03649424248a6290fd22a8444653acc16316aef2d15174694c4a1"
+          "sha256": "c0b4279044fa273517ee6e61d1d528ec670dac1af4252e9e9ed2b3fdb56a6aaf"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.001",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.001",
           "size": 25165824,
-          "sha256": "2ec624d92b655b6e78fc2005ce72c013dd147c27819e9f13d9f217a21cfc5328"
+          "sha256": "1b0d8e14b4752e38f09df083f8cb66224e314f6be8269edb1bffa01c4fc8627d"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.002",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.002",
           "size": 25165824,
-          "sha256": "446a76a3757aae56aabb530dfa66608e9b2b76ef37796f45b99719efdfbb0c15"
+          "sha256": "0bc2cb4e232fa9e109a0389e69ca2d6e1785f730416402adc2c0396075233da0"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.003",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.003",
           "size": 25165824,
-          "sha256": "418fe4cbddaae0e19d1979fc5b562205f0b95926218e3b3c3bf403bc71d8f2a1"
+          "sha256": "70b1aac456f2e75c546b9d125a577ee59e5d68b1cfc761a1f03269056f1f3475"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.004",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.004",
           "size": 25165824,
-          "sha256": "4ce546c55ceb3e7fb9283491ac27b43e4620a50eb8499fbe1af6d6abe6b74ccd"
+          "sha256": "1879dd594e3328a61f23987ad1e9331a372f4ff7aa5fd8822408b907e3b04832"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.005",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.005",
           "size": 25165824,
-          "sha256": "9ec1c0e1cad70c70f3f05723424d0fa5791d7d8f23d9d089dddd98b935dab037"
+          "sha256": "a173f453dcbab72b5f5b6bf052eb2db793fadce8debd9a848b1d0326cdf69c3a"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.006",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.006",
           "size": 25165824,
-          "sha256": "dd5d0c159cb2550d191edb3c8d94534c701a41da16bde4f4dc31b4309d914abf"
+          "sha256": "2581b9acb84c67042f1cd68beca0c43b9025cc9396978631c63228b2279ed7b5"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.007",
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.007",
           "size": 25165824,
-          "sha256": "095526c1d728119437a2bf9a3f95c5adbd227624f9e9fa419b7d61e7ec597976"
+          "sha256": "b88b7f97a9a2ef2451e7472e90179fc458858c6065c507e3f6cd56152e4d0e39"
         },
         {
-          "path": "fwparts/errordos-1.7/FunKey-rootfs-errordos-1.7.fwu.008",
-          "size": 22565376,
-          "sha256": "69f678faa33de3c91ae744a3d3061d0557771a06ef6d0f0ee0019ec8fdd2d5b7"
+          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.008",
+          "size": 22660096,
+          "sha256": "6a943cd7a7e5c141397f136b1d4c9a82e348238bb2726dd61f02b76678fa5532"
         }
       ],
-      "notes": "Pocket-Dos 1.2: Win 11 Light and Dark skins, 14 new wallpapers, A left click and B right click, a Video Player for .mpg, Fn+R music panel, removable desktop icons; error.dos 1.4 unchanged",
+      "notes": "Pocket-Dos 1.3: Win 11 Start menu, Quick Settings, Settings app with taskbar options, 12 Win 11 wallpapers, window snapping (Snap Layouts, Snap Assist, X + D-pad, Task View); error.dos 1.4 unchanged",
       "shot": "shots/errordos.png"
     }
   ]
