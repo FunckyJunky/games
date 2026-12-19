@@ -141,14 +141,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T19:09Z",
+  "updated": "2026-12-19T19:25Z",
   "errorsync": {
-    "version": "1.5.5",
+    "version": "1.5.6",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 8811210,
-    "sha256": "b62e733e2bc5128aa11d6de3cd62ad7405dbfab22b919d66b75b95fb71265233",
+    "size": 12180045,
+    "sha256": "f57d324297af77fa5b93ca1ee6b47a4df7e2d835d97b9295e2bc052dde593ad7",
     "built": "2026-12-19",
-    "notes": "The start screen has pocket.dos 3.0, the 70s desktop of error.dos firmware 2.1 and newer, with its own picture and Update and switch."
+    "notes": "Fixes Microsoft Defender flagging error.sync as a virus (a false alarm): FFmpeg and WebView2Loader.dll are now separate files in the download, keep them next to errorsync.exe."
   },
   "firmware": [
     {
