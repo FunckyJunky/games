@@ -1155,3 +1155,13 @@ function mksfx()
   poke(a+65,tonum(p[2]),#p-2,0)
  end
 end
+
+-->8
+-- dot games collection: back
+-- to the list from the pause
+-- menu (added when packed)
+dg_init=_init
+function _init()
+ dg_init()
+ menuitem(5,"all dot games",function() load"dotgames.p8" end)
+end

@@ -920,3 +920,13 @@ function mksfx()
  mk(16,2,{{12,2,2},{13,2,2}})
  poke(0x3200+16*68+66,0,2)
 end
+
+-->8
+-- dot games collection: back
+-- to the list from the pause
+-- menu (added when packed)
+dg_init=_init
+function _init()
+ dg_init()
+ menuitem(5,"all dot games",function() load"dotgames.p8" end)
+end

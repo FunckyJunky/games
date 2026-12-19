@@ -950,3 +950,13 @@ function mksfx()
  mk(14,10,{{36,2,5},{34,2,5},{31,2,5},{24,2,5,5}}) -- game over
  mk(15,1,{{60,4,3}})                      -- tick
 end
+
+-->8
+-- dot games collection: back
+-- to the list from the pause
+-- menu (added when packed)
+dg_init=_init
+function _init()
+ dg_init()
+ menuitem(5,"all dot games",function() load"dotgames.p8" end)
+end

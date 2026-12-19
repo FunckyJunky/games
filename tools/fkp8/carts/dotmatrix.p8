@@ -530,3 +530,13 @@ function mksfx()
  mk(6,4,h)                                -- power up
  mk(7,2,{{55,3,3},{60,3,2,5}})            -- switch
 end
+
+-->8
+-- dot games collection: back
+-- to the list from the pause
+-- menu (added when packed)
+dg_init=_init
+function _init()
+ dg_init()
+ menuitem(5,"all dot games",function() load"dotgames.p8" end)
+end

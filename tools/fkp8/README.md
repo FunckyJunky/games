@@ -9,7 +9,7 @@ One OPK per game: the cart(s) plus **fkp8**, a FunKey build of the open-source P
 | `airpico.opk` | Air Pico by Mot (two carts that load each other) | CC BY-NC-SA 4.0 | yes |
 | `lowmemsky.opk` | Low Mem Sky by Paul Nicholas (Liquidream) | none given (all rights reserved) | no, own FunKey only |
 | `winterwood.opk` | Winterwood by Henry "Jusiv" Stadolnik | none given (all rights reserved) | no, own FunKey only |
-| `dotmatrix.opk`, `dotmaze3d.opk`, `dotflight3d.opk`, `dotfighter3d.opk`, `dotzoom3d.opk`, `dotstrike3d.opk`, `dotsocrates.opk`, `dottolk3d.opk`, `dotpatrol.opk`, `dottolk.opk` | the DOT series: error.blue's own PICO-8 games on a 32×32 LED dot display (made with Claude) | the author's own | yes |
+| `dotgames.opk` | DOT Games: all 10 DOT games (error.blue's own PICO-8 games on a 32×32 LED dot display, made with Claude) in one app, with a game list (`dotgames.p8`) | the author's own | yes |
 
 ## On the FunKey
 
@@ -39,8 +39,10 @@ tools/get_fake08.sh                           # fake-08 at the pinned commit + z
 export PATH=/opt/sdl12/bin:$PATH && make      # fkp8 for the PC (tests)
 export PATH=/opt/FunKey-sdk-2.3.0/bin:$PATH && make funkey   # fkp8.funkey
 tools/mkopk.sh                                # opk/<id>.opk for every line of games.txt
-tools/mkopk.sh dotstrike3d dottolk            # only these ids
+tools/mkopk.sh dotgames                       # only these ids
 ```
+
+**DOT Games:** `dotgames.p8` is the list; it starts a game with `load("<cart>.p8")`. The DOT carts in `carts/` are the project's carts with a pause-menu item "all dot games" (slot 5) added by `tools/dotpack.py <dot carts> carts/`, which loads the list again (fake-08's own load breadcrumb is added in the old cart's sandbox, where its helper doesn't exist, so it never shows). New DOT versions: run `tools/dotpack.py` on them, then `tools/mkopk.sh dotgames`. Lines starting with `__` end a .p8's code section in fake-08, so the added code avoids them.
 
 A new game: put its cart(s) in `carts/`, a 32×32 icon in `opk/icons/<id>.png`, a line in `games.txt`, run `tools/mkopk.sh`. If its licence allows sharing, publish it with `tools/funkey-opkpub.sh opk/<id>.opk --about "…" --shot shot.png` in the error.blue repo.
 
@@ -52,6 +54,7 @@ A new game: put its cart(s) in `carts/`, a 32×32 icon in `opk/icons/<id>.png`, 
 
 ## Tested (2026-12-18, without the device)
 
+- DOT Games: the list → each game → START → all dot games → the list (no boot, last game kept) → the next game, also from the unpacked OPK; DOT Tolk's font and Ukrainian cards after `load()`.
 - The DOT carts (.p8 text carts: sprite-sheet canvas via `poke(0x5f55,0)`, LED dots poked to screen RAM, secret palette, P8SCII wide/tall text, sfx built at run time, DOT Tolk's custom font with Ukrainian letters) played headless on the PC build with scripted buttons: boot, menus, play, maps, drills, word games; 0.06–0.17 ms per frame on average.
 
 - All four games played headless on the PC with scripted buttons: menus, races, planets, the walk, flights; sound rendered (all four make sound).
