@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T15:06Z",
+  "updated": "2026-12-19T15:22Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.4",
+      "version": "2.5",
       "built": "2026-12-19",
       "about": "The green-CRT operating system for the FunKey S, now with pocket.dos 3.0 by error.blue systems: a funky 70s desktop with Windows 11 smarts as the start screen (Pocket-Dos 1.4 stays as Classic)",
-      "file": "FunKey-rootfs-errordos-2.4.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.4.fwu",
-      "size": 225109504,
-      "sha256": "bfb493fed5ca1eba7d33a626766de3f3ef9f65c789fd073eed3f5ba7856268ce",
+      "file": "FunKey-rootfs-errordos-2.5.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.5.fwu",
+      "size": 225131008,
+      "sha256": "caabbd97e28eb0051cdbac6ec5ab28620a872ddd271b45c10d89bcad0ba516e5",
       "parts": [
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.000",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.000",
           "size": 25165824,
-          "sha256": "883e0e2b0697b6cc35eb8de5d2bac10bee34215d93570e86f2e875e4c45cc57a"
+          "sha256": "5c85af367663333b417090695ac26386b25ce86ab811448cac4100a7e7c08711"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.001",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.001",
           "size": 25165824,
-          "sha256": "07af4e99cdeee58dc17488d3fae4f53455c96e7b4c810216a63c6460ba1f9e8a"
+          "sha256": "46ab33f2fc83142cae09c3a7d2c3e78fd97bde7e4b239ac8a32f642462fd0623"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.002",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.002",
           "size": 25165824,
-          "sha256": "05a14829dfcfe20795b7869a705f9407d9bae99148b8d1ad9300eab62df54e00"
+          "sha256": "25953578e919e93d8fdc604a95ca72fcdf58e3d4b2c41a85ddccdcfe122fdae2"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.003",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.003",
           "size": 25165824,
-          "sha256": "f257e5d82187c65be64198a1f5208d2807cdf36d0aeb4889ba2ad8673b1df561"
+          "sha256": "f4614a16a9176b8bda50e0f3b68fa1a1b6d451aa4a828dc1eb564cc5d626b044"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.004",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.004",
           "size": 25165824,
-          "sha256": "11ce23a4aafff2f5fefeef57198205b6f1d36d908e06caf5977ee96aff3189ae"
+          "sha256": "984dbf7228fddf43f76971c38b8897be63e1b642cb25f3609b778f1ca9085827"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.005",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.005",
           "size": 25165824,
-          "sha256": "ec6731b26d35b5e66a29f992338d23a0322341dd6a4bd35553996b763a101576"
+          "sha256": "cb2ad2815cdec3631c6625824287647bc7635a0902e147b6d1c479509ee9c557"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.006",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.006",
           "size": 25165824,
-          "sha256": "7c14727c333ae7714ae12e74bc12930be62aa6ad0cbf07b679597b2eec05483c"
+          "sha256": "e3c07575bfe822660ed4b9abe13e218524acd168cc0eb4bdc4d9c4fe726325fc"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.007",
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.007",
           "size": 25165824,
-          "sha256": "cf71b73b2b22109d6564a7514243b9f28059ce3662fa737dd2bb622d6fe07326"
+          "sha256": "557e8e1eb04fe79b50412750cbe7670b2b6cbdd5a648bb0567dbf0e2b0d6591f"
         },
         {
-          "path": "fwparts/errordos-2.4/FunKey-rootfs-errordos-2.4.fwu.008",
-          "size": 23782912,
-          "sha256": "cb50550c340f428a87910163a11a016cbeeeea4d0a8e4cb0dd881c90ba55384c"
+          "path": "fwparts/errordos-2.5/FunKey-rootfs-errordos-2.5.fwu.008",
+          "size": 23804416,
+          "sha256": "a4c725edde7596ea76a0993386dbb8f1b1232c2c81581be1d8873f0184a1d63d"
         }
       ],
-      "notes": "pocket.dos 3.0.3: desktop shortcuts with their own pictures, and moving desktop icons with the D-pad.",
+      "notes": "pocket.dos 3.0.4: Tape Deck visualizers on the cassette and full screen.",
       "shot": "shots/errordos.png"
     }
   ]
