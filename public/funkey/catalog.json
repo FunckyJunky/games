@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.2",
+      "version": "1.3",
       "built": "2026-12-19",
-      "about": "Walk the real Den Helder in 3D, or fly a drone over it",
+      "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23261184,
-      "sha256": "2d535097c9489147423e447bc64a90fc313f8b0cc7850c7e96c241478d02eada",
+      "size": 23097344,
+      "sha256": "c2d77ffac843d8caa17f20e26b8057dfbbbcaef12f9a086e7288c413d3f0a0b6",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Den Helder 1.2: the ground now shows when the drone flies high, new drone buttons (Y/A slide left/right, X/B up/down, L/R camera, L+R come back), a home point on the map that the drone flies back to, rain, storm (with lightning), windy and fog weather, umbrellas in the rain, and many more seagulls."
+      "notes": "Den Helder 1.3: real roofs for all 46,000 buildings (3DBAG heights and shapes, colours from the aerial photos), detailed facades (doors, sills, frames, lintels), kerbs, zebra crossings, lane lines, benches, bins, traffic lights and signs from OpenStreetMap, straighter walls and shores, half-metre detail near you, a far-view cache that makes it faster, and new modes in the menu: walking, bicycle, seagull and drone, each with its own settings."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T12:16Z",
+  "updated": "2026-12-19T13:45Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
