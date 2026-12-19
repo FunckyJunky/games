@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.5",
+      "version": "1.6",
       "built": "2026-12-19",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23552000,
-      "sha256": "7b6a36692fa9e0419bdf68f92fc462a0012b2aec5c8d4cea660b9a4b83be8de3",
+      "size": 23556096,
+      "sha256": "798ee1c6542bfb8b22c8da7726a90c1bdf19dca85ba91d62e0aa62bdf58a56b6",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Smoother seagull: gusts smoothed, the bird and the camera ease instead of jerking, stronger damping, sliding along walls and skimming the ground. CLASSIC flight (the simple flight of 1.3) is back as a choice next to EASY and REAL, with its cruise speed."
+      "notes": "MENU opens quick settings: switch between walking, bicycle, seagull and drone, plus weather, time and volume. New sound settings with a level for each group of sounds and a switch for the recordings. The drone's motors and blades are heard again over the wind."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T14:50Z",
+  "updated": "2026-12-19T14:57Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
