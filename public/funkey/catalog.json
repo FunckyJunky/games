@@ -3,19 +3,19 @@
   "programs": [
     {
       "id": "pocketdos",
-      "name": "Pocket-Dos",
-      "version": "1.4",
+      "name": "pocket.dos",
+      "version": "3.0",
       "built": "2026-12-19",
-      "about": "A Windows-style desktop with a D-pad mouse and 10 skins (Win 11, DOS, BIOS, Cyberpunk, Mac, Terminal...); with the error.dos firmware it becomes the start screen",
+      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck, flip clock - and a D-pad mouse; with error.dos firmware 2.1 it is the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 372736,
-      "sha256": "387df50f32f45cd0233b97a88cdfdc0344543859a596aefad50419f2eeccfe83",
+      "size": 516096,
+      "sha256": "ada5762a7026be57684043412955b2d5ac174fee18b6fb16e6d59d3e293b6f6a",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Full-screen music visualizers: double-click the visualizer, L/R switch (Spectrum, Oscilloscope, Ring, Waterfall, Starfield, Tunnel, VU Meter, Mountains); the screen saver shows them while music plays"
+      "notes": "New from scratch: 70s colours and fonts, see-through glass, snap layouts, task view (MENU), Start (Fn), Escape (Y), Enter (X), L/R scroll; Settings for the taskbar, notifications, mouse and buttons; every window fits at any size. Pocket-Dos 1.4 stays inside as Classic."
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T13:45Z",
+  "updated": "2026-12-19T13:58Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.0",
+      "version": "2.1",
       "built": "2026-12-19",
-      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.4: a Windows-style desktop with 10 skins as a second start screen",
-      "file": "FunKey-rootfs-errordos-2.0.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.0.fwu",
-      "size": 224007168,
-      "sha256": "8d16a59872a1457f1b31429cb867293b95026271bf7e7250ea5421645d53c627",
+      "about": "The green-CRT operating system for the FunKey S, now with pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts as the start screen (Pocket-Dos 1.4 stays as Classic)",
+      "file": "FunKey-rootfs-errordos-2.1.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.1.fwu",
+      "size": 224971776,
+      "sha256": "f4d14f42da0c44629adeb55e5b893c814fb5afadd40b26fc78d0990341e9203a",
       "parts": [
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.000",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.000",
           "size": 25165824,
-          "sha256": "613b9c4dbe9cf47ec29c41528567517a790a81dcc6165a3c4f4d0b228c76ccc8"
+          "sha256": "5bf6c45069a203bb1b7ffe03f039ebc56c3607b5caee58c099a67ea7383393df"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.001",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.001",
           "size": 25165824,
-          "sha256": "1b0dd0a63e53fa43c555d4811ddaebd2ec8c2867b88e0764d036110bfb07493d"
+          "sha256": "22d437535ac4228487b715e537cf1a05be58241bbd00439c9ebe7658b6ea23dd"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.002",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.002",
           "size": 25165824,
-          "sha256": "48b480f67be918fa9d4df1dd6d2be3ccceafe0e34b82174742cd045d635de8c5"
+          "sha256": "075a059382699a65e82157a4450c5ab4ba49d3420ce6280475d84f730bda34bc"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.003",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.003",
           "size": 25165824,
-          "sha256": "82b7536c6b550639946eaf1446511b8fb90b934ed83765b69acf22971f9b519b"
+          "sha256": "90963dd5f03a7ecf8b840f86365a5fb15580dec8b454e9dcfead87dd849ccdb9"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.004",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.004",
           "size": 25165824,
-          "sha256": "748a4791bdb3d5c26f5a19cf168744483f94ab0e7e6eb3dd54db0906017d0c08"
+          "sha256": "996bc88da823c4f95ce52ac9e703a91db87d619366e91e06e51404953d7944dc"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.005",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.005",
           "size": 25165824,
-          "sha256": "7651c8a884a458b29530fdce1c3f0a31f142fffd38573367ea1c992a472f2a37"
+          "sha256": "3fc44d45f868eca245b943fe3870087e78ea2de92933592e84fc87a3b91d7a90"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.006",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.006",
           "size": 25165824,
-          "sha256": "0a7b34a0783766a33b6b3d20056b27e61069c16e78268f9172cb5ad0ec68ee28"
+          "sha256": "e426a10151355c975c6f51713d5ba3f13c46ce441ae656c5acf7743d940ab842"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.007",
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.007",
           "size": 25165824,
-          "sha256": "b387fe283a7e328efd8e2d6d58dbd2aba8bd42374e4e0b8d38ee4efb500bd273"
+          "sha256": "7dc238e9c441541051f3ee844fc672b76d078e6ffa89858aecca4856f697344c"
         },
         {
-          "path": "fwparts/errordos-2.0/FunKey-rootfs-errordos-2.0.fwu.008",
-          "size": 22680576,
-          "sha256": "9c17acaf6790311685d703e1823c5ca2891340ef9eb5c551c6304ce004f5a5e6"
+          "path": "fwparts/errordos-2.1/FunKey-rootfs-errordos-2.1.fwu.008",
+          "size": 23645184,
+          "sha256": "bfbdd1534f65de770d2e6783f0b13903559bbb3b5c3cb6123d0ae52d7213e52c"
         }
       ],
-      "notes": "Pocket-Dos 1.4: full-screen music visualizers (double-click the visualizer, L/R switch between 8) and a screen saver that shows them while music plays; error.dos 1.4 unchanged",
+      "notes": "pocket.dos 3.0 is the start screen; switch in its Settings, Start screen. Fn: Start, MENU: task view, X: Enter, Y: Escape, L/R: scroll - all changeable in Settings, Controls.",
       "shot": "shots/errordos.png"
     }
   ]
