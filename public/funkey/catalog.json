@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.1",
-      "built": "2026-12-18",
+      "version": "1.2",
+      "built": "2026-12-19",
       "about": "Walk the real Den Helder in 3D, or fly a drone over it",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23252992,
-      "sha256": "f4dc2257d003cd45c6c6d9bd926997ea21ee64dbb6b2226c061d5150dbe9002a",
+      "size": 23261184,
+      "sha256": "2d535097c9489147423e447bc64a90fc313f8b0cc7850c7e96c241478d02eada",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Den Helder 1.1: refined walls along the real building outlines, buildings styled by construction year, the 1908 water tower as a real 3D model, NS Intercity and Sprinter trains every 15 minutes, the bus station with waiting buses and 126 bus stops with shelters, seagulls, busy shopping streets by day, view distance up to 9 km, drone flight modes and camera filters (B&W, sepia, night vision, thermal, VHS, fisheye, cinema bars), map labels you point at, McDonald's drive-thru pylon."
+      "notes": "Den Helder 1.2: the ground now shows when the drone flies high, new drone buttons (Y/A slide left/right, X/B up/down, L/R camera, L+R come back), a home point on the map that the drone flies back to, rain, storm (with lightning), windy and fog weather, umbrellas in the rain, and many more seagulls."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T01:07Z",
+  "updated": "2026-12-19T12:16Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
