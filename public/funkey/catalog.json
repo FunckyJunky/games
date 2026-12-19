@@ -4,18 +4,18 @@
     {
       "id": "pocketdos",
       "name": "Pocket-Dos",
-      "version": "1.3",
+      "version": "1.3.1",
       "built": "2026-12-19",
       "about": "A Windows-style desktop with a D-pad mouse and 10 skins (Win 11, DOS, BIOS, Cyberpunk, Mac, Terminal...); with the error.dos firmware it becomes the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 360448,
-      "sha256": "fdcfa3c8a639eb86b170fc1de954529e3fe6077df4dfcf6f4c3662b0fa98c967",
+      "size": 364544,
+      "sha256": "11452de47457d40f9e240d659f31877403dfdac5a6e66befa07bf0bf4208d889",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Win 11 Start menu, Quick Settings, Settings (taskbar, colours, background), 12 Win 11 wallpapers, snapping: edges, Snap Layouts, Snap Assist, split resize, X + D-pad, Task View"
+      "notes": "The pointer moves the moment you press the D-pad (no more wait), by real time; faster Win 11 menus and flyouts"
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T00:18Z",
+  "updated": "2026-12-19T00:45Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "1.8",
+      "version": "1.9",
       "built": "2026-12-19",
-      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.3: a Windows-style desktop with 10 skins as a second start screen",
-      "file": "FunKey-rootfs-errordos-1.8.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-1.8.fwu",
-      "size": 223986688,
-      "sha256": "6721958794ae442520484fc7ee012ca125bb0b2f3260ac1483ba880c9c1d723c",
+      "about": "The green-CRT operating system for the FunKey S, plus Pocket-Dos 1.3.1: a Windows-style desktop with 10 skins as a second start screen",
+      "file": "FunKey-rootfs-errordos-1.9.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-1.9.fwu",
+      "size": 223988224,
+      "sha256": "9596619a828550ff5f1f0293f9b4ef10fc8070b54d3b823a3b25cbed58d6295e",
       "parts": [
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.000",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.000",
           "size": 25165824,
-          "sha256": "c0b4279044fa273517ee6e61d1d528ec670dac1af4252e9e9ed2b3fdb56a6aaf"
+          "sha256": "4bb5187d0d292f8fc6ea1efb1546542da6c86ac5fbafa204d7f2b3630c243924"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.001",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.001",
           "size": 25165824,
-          "sha256": "1b0d8e14b4752e38f09df083f8cb66224e314f6be8269edb1bffa01c4fc8627d"
+          "sha256": "3168f695022fd0f1cb7b180c1e634e922738ba5f2a15f5ff3096eb20204eb450"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.002",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.002",
           "size": 25165824,
-          "sha256": "0bc2cb4e232fa9e109a0389e69ca2d6e1785f730416402adc2c0396075233da0"
+          "sha256": "c0a2d7f79fdcad3b7c15ab34cfbdff05ff050a38faa75a7c9c237a8392fe4787"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.003",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.003",
           "size": 25165824,
-          "sha256": "70b1aac456f2e75c546b9d125a577ee59e5d68b1cfc761a1f03269056f1f3475"
+          "sha256": "91554fdb92525b78af86c7f1912965a4de3f5e6f34927a6b797c45e00ef1cbd2"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.004",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.004",
           "size": 25165824,
-          "sha256": "1879dd594e3328a61f23987ad1e9331a372f4ff7aa5fd8822408b907e3b04832"
+          "sha256": "e079a850b2839aeef8a01f5e4c99befca4ad373f1ea007eab8c792e114a44a82"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.005",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.005",
           "size": 25165824,
-          "sha256": "a173f453dcbab72b5f5b6bf052eb2db793fadce8debd9a848b1d0326cdf69c3a"
+          "sha256": "d1a33ee5d03862fd21b27bf947f10a75cd747dc774ac4314ea567b5fb85b76fa"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.006",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.006",
           "size": 25165824,
-          "sha256": "2581b9acb84c67042f1cd68beca0c43b9025cc9396978631c63228b2279ed7b5"
+          "sha256": "834ba693f5be96025646fd5b063e94f97d5d76d7d1fdbd54676e4ee9b579f4d2"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.007",
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.007",
           "size": 25165824,
-          "sha256": "b88b7f97a9a2ef2451e7472e90179fc458858c6065c507e3f6cd56152e4d0e39"
+          "sha256": "2b3df7e29781140304b1e7f2b0c398b7c6834063b1ef8ca55d9520fe63786f70"
         },
         {
-          "path": "fwparts/errordos-1.8/FunKey-rootfs-errordos-1.8.fwu.008",
-          "size": 22660096,
-          "sha256": "6a943cd7a7e5c141397f136b1d4c9a82e348238bb2726dd61f02b76678fa5532"
+          "path": "fwparts/errordos-1.9/FunKey-rootfs-errordos-1.9.fwu.008",
+          "size": 22661632,
+          "sha256": "760f96cf3cabe6919831d25df45f82adc3004331c3a490efe0ae7a7378aad2a6"
         }
       ],
-      "notes": "Pocket-Dos 1.3: Win 11 Start menu, Quick Settings, Settings app with taskbar options, 12 Win 11 wallpapers, window snapping (Snap Layouts, Snap Assist, X + D-pad, Task View); error.dos 1.4 unchanged",
+      "notes": "Pocket-Dos 1.3.1: the D-pad pointer moves at once and smoothly speeds up; faster Win 11 menus and flyouts; error.dos 1.4 unchanged",
       "shot": "shots/errordos.png"
     }
   ]
