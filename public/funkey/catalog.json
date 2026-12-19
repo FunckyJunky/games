@@ -4,18 +4,18 @@
     {
       "id": "dotgames",
       "name": "DOT Games",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-19",
-      "about": "All 10 DOT games in one app, on a 32x32 LED dot display: Maze 3D, Flight, Fighter, Zoom 3D, Strike, Socrates, Tolk 3D, Patrol, Tolk and Matrix. Up/down pick a game, A plays it; in a game, START > all dot games goes back to the list. DOT series by error.blue, made with Claude.",
+      "about": "All 10 DOT games: Maze, Flight, Fighter, Zoom, Strike, Socrates, Tolk 3D, Patrol, Tolk, Matrix. Up/down pick, A play; START > all dot games = back",
       "category": "game",
       "desktop": "dotgames.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/dotgames.opk",
       "size": 700416,
-      "sha256": "6f68313fac4e8ed4a7f2f4f346999c32e7dd180a25dfd4c688e2fba293b9f5a2",
+      "sha256": "b35c995214585df128123ee6f4ccbb3aa2030a09203ad6aff4f4b6b947f93626",
       "icon": "icons/dotgames.png",
       "shot": "shots/dotgames.png",
-      "notes": "All ten DOT games in one app with a game list (replaces the ten separate DOT apps)"
+      "notes": "Fix: DOT Games starts now (the player in 1.0 wasn't marked as a program, so the FunKey couldn't run it)"
     },
     {
       "id": "pocketdos",
@@ -126,7 +126,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T18:58Z",
+  "updated": "2026-12-19T19:06Z",
   "errorsync": {
     "version": "1.5.5",
     "url": "errorsync/errorsync-windows.zip",

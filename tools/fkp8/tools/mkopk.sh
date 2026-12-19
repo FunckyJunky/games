@@ -8,6 +8,7 @@ grep -v '^#' games.txt | while IFS='|' read -r id name carts author from licence
     if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$id"; then continue; fi
     d=build/opk/$id; rm -rf "$d"; mkdir -p "$d"
     cp fkp8.funkey "$d/fkp8"
+    chmod 755 "$d/fkp8"   # the FunKey only starts it as a program (a copy can lose the x bit)
     for c in $carts; do cp "carts/$c" "$d/$c"; done
     cp "opk/icons/$id.png" "$d/$id.png"
     first=${carts%% *}
