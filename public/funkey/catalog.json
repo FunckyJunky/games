@@ -4,18 +4,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.0.1",
+      "version": "3.0.2",
       "built": "2026-12-19",
-      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck, flip clock - and a D-pad mouse; with error.dos firmware 2.2 it is the start screen",
+      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck, Video Player, flip clock - and a D-pad mouse; with error.dos firmware 2.3 it is the start screen",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 524288,
-      "sha256": "62b9b52a24750893bccf707c73c9fe82a922c649f08e23b7fccb0420f8544df7",
+      "size": 581632,
+      "sha256": "b4ef47065bdb3b797d0beb4c357597249ff35d7976bc0a09775d544d659992ba",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Animated boot: error.blue's BIOS loads a DOS and its letters fly into the logo. Monitor styles (amber, green, black & white, sepia...), scan lines, curved glass, grain, flicker and glitches in Settings, Display. Settings for the taskbar, notifications, mouse and buttons; every window fits at any size."
+      "notes": "Video Player (window or full screen), Apps in sections with every console and its games, console icons, games as an icon grid, drag and drop to the desktop, folders and the trash, double-click opens, MENU opens a full-screen multitask view. Fixed: the FunKey's own apps (Commander, emulators, Power Off...) now show their names and icons."
     },
     {
       "id": "denhelder",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T14:30Z",
+  "updated": "2026-12-19T14:47Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
@@ -283,61 +283,61 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.2",
+      "version": "2.3",
       "built": "2026-12-19",
       "about": "The green-CRT operating system for the FunKey S, now with pocket.dos 3.0 by error.blue systems: a funky 70s desktop with Windows 11 smarts as the start screen (Pocket-Dos 1.4 stays as Classic)",
-      "file": "FunKey-rootfs-errordos-2.2.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.2.fwu",
-      "size": 224985600,
-      "sha256": "af9c6eaf1f18a141b2bf12d8213841578faa221ba536961f1ee394eda4cc1f05",
+      "file": "FunKey-rootfs-errordos-2.3.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.3.fwu",
+      "size": 225106944,
+      "sha256": "292cbcb8b618e621651bc5fa31b14ee99e8ef5fef470c794fb3829850813f2b8",
       "parts": [
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.000",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.000",
           "size": 25165824,
-          "sha256": "72966f248f717bb32989d9af84a8e4d6873503eb065d8fc10a2614a1e9626ce7"
+          "sha256": "d567b5fed8c2170d4a5888eeda6d2738754ad0aa812983b628d4efd01e4789bb"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.001",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.001",
           "size": 25165824,
-          "sha256": "4e13b127c4e2c9b2e54c21bca960e8e27c42836cdabb4bd6b62006a54482fbb3"
+          "sha256": "525ff3c6a1e8ce45d21a00c2ca9c8866659b34611022e96f8d7e7029c72c1100"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.002",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.002",
           "size": 25165824,
-          "sha256": "40c5e759184c9868f9fee0733e29d5b15c1d7cb266bd67aa6d878f95f2dc8473"
+          "sha256": "640783e5142799bc5f0c8c84d53d6bac491089ab3343316153f43ef5b6d88cee"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.003",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.003",
           "size": 25165824,
-          "sha256": "95efd226296021458e858054c46857f39b85980ef7b028d412a045a74704f8f0"
+          "sha256": "72d8291463415fdad9a7d678d93c1f074af76a2a06524083440c49a3237c1397"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.004",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.004",
           "size": 25165824,
-          "sha256": "12f3be4d17d1f6607b4347a948d13831c73dd0ad00e33e71ac0f814f1092d416"
+          "sha256": "bd0a74c9ec7e04f386da300639dbd6c6b1cb3e812f7e54416b1fa39685fc72e3"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.005",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.005",
           "size": 25165824,
-          "sha256": "bc02353e56bdbec3b0c523ae2cd619b01e685bf8a38110980a87a5fc7cf67360"
+          "sha256": "5dd2ecbf20f361ae74447637b5550b3c987a52f4549e1eb2396730555201fae8"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.006",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.006",
           "size": 25165824,
-          "sha256": "0b1c3c1096f9182f3a201605c67ca5bf04207b2f15408a3e569bf2f0fbb45295"
+          "sha256": "8273311452cfa26597c8f00cea6ae396dab7f368bfa6d5b9a9b2fb27cb006868"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.007",
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.007",
           "size": 25165824,
-          "sha256": "4ad6964a9cc640fa718b228303f2d7e9b23794fbf9c6d5bfc2b3e5c978379849"
+          "sha256": "b3b97d632fde05ba40ff4744c632c2f26bd48b035eb1c2b1f2c54d3c5da04bc7"
         },
         {
-          "path": "fwparts/errordos-2.2/FunKey-rootfs-errordos-2.2.fwu.008",
-          "size": 23659008,
-          "sha256": "3189e33cc230a62b29b13cb78f77084c284d51c6f3f443cb3ccd1d25fd046aa1"
+          "path": "fwparts/errordos-2.3/FunKey-rootfs-errordos-2.3.fwu.008",
+          "size": 23780352,
+          "sha256": "b6ef7dd2515a2f397e9bf31b4e1958f934fb9f5d3c2a36ea240bedf003105b00"
         }
       ],
-      "notes": "pocket.dos 3.0 is the start screen, with an animated boot; switch in its Settings, Start screen. Fn: Start, MENU: task view, X: Enter, Y: Escape, L/R: scroll - all changeable in Settings, Controls.",
+      "notes": "pocket.dos 3.0 with a Video Player, console icons, games as icons, drag and drop, sorted Apps and a full-screen multitask view on MENU.",
       "shot": "shots/errordos.png"
     }
   ]
