@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.3",
+      "version": "1.4",
       "built": "2026-12-19",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23097344,
-      "sha256": "c2d77ffac843d8caa17f20e26b8057dfbbbcaef12f9a086e7288c413d3f0a0b6",
+      "size": 23547904,
+      "sha256": "f197d362ffdd904aeeb9ab8af7598fffe459e99e83025332f803081febb50215",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Den Helder 1.3: real roofs for all 46,000 buildings (3DBAG heights and shapes, colours from the aerial photos), detailed facades (doors, sills, frames, lintels), kerbs, zebra crossings, lane lines, benches, bins, traffic lights and signs from OpenStreetMap, straighter walls and shores, half-metre detail near you, a far-view cache that makes it faster, and new modes in the menu: walking, bicycle, seagull and drone, each with its own settings."
+      "notes": "A real seagull: lift and drag from the air, flapping and stamina, stalls, ground effect. Wind matters: slow into it, fast with it, updrafts at dunes and dikes, thermals on sunny days. Land, walk, swim and take off again. Seagull HUD, vario and controls page. Recorded rain, after-rain, wind and gull calls, looping seamlessly. Trees and lamps moved out of the canals onto the quays."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T14:08Z",
+  "updated": "2026-12-19T14:30Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
