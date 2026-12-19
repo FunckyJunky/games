@@ -20,18 +20,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.4",
+      "version": "1.5",
       "built": "2026-12-19",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23547904,
-      "sha256": "f197d362ffdd904aeeb9ab8af7598fffe459e99e83025332f803081febb50215",
+      "size": 23552000,
+      "sha256": "7b6a36692fa9e0419bdf68f92fc462a0012b2aec5c8d4cea660b9a4b83be8de3",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "A real seagull: lift and drag from the air, flapping and stamina, stalls, ground effect. Wind matters: slow into it, fast with it, updrafts at dunes and dikes, thermals on sunny days. Land, walk, swim and take off again. Seagull HUD, vario and controls page. Recorded rain, after-rain, wind and gull calls, looping seamlessly. Trees and lamps moved out of the canals onto the quays."
+      "notes": "Smoother seagull: gusts smoothed, the bird and the camera ease instead of jerking, stronger damping, sliding along walls and skimming the ground. CLASSIC flight (the simple flight of 1.3) is back as a choice next to EASY and REAL, with its cruise speed."
     },
     {
       "id": "dottolk",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T14:47Z",
+  "updated": "2026-12-19T14:50Z",
   "errorsync": {
     "version": "1.5.4",
     "url": "errorsync/errorsync-windows.zip",
