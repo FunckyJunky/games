@@ -4,18 +4,18 @@
     {
       "id": "onair",
       "name": "ON AIR",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-20",
-      "about": "Podcast radio: plays the podcasts error.sync puts in Music/Podcasts, on a 1950s tube radio's glass dial",
+      "about": "Podcast radio and TV: plays the podcasts error.sync puts in Music/Podcasts on a 1950s tube radio, and video podcasts on a 1950s TV",
       "category": "app",
       "desktop": "onair.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/onair.opk",
-      "size": 147456,
-      "sha256": "876491068de8838f0024c1c39c9788e7cfe7be25f83003684fa3606e7c21caa2",
+      "size": 167936,
+      "sha256": "3f2a7645c6a09ecada55c2b6af24a95f6c5ee71770e562fb2171a37758b85dbf",
       "icon": "icons/onair.png",
       "shot": "shots/onair.png",
-      "notes": "1.0: the shows as stations on a backlit dial (L/R tunes, with a crackle), a green magic eye, the programme guide with every episode, where each was left is kept, speed 0.8-2x with the pitch kept, skip and wind, sleep timer, the screen dims while it plays, lid close resumes."
+      "notes": "1.1: video podcasts on a 1950s TV. When error.sync 1.8 brings a video podcast (for example tagesschau), the radio turns into a TV set with a round-cornered picture tube, and the picture plays in step with the sound (skips, winding, speed and pause too). TV stations are marked on the dial and in the programme guide."
     },
     {
       "id": "fk12",
@@ -100,18 +100,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.5",
+      "version": "3.6",
       "built": "2026-12-20",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 1134592,
-      "sha256": "f466a45115d7283829ff3946c9aa93d2e887e43133e7bc70f6606784188fc750",
+      "size": 1138688,
+      "sha256": "9d455d3cb5353539de45b336b6b1fd67ab614c26fa1f1389b30d64cb981b2881",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "3.5: a longer start-up animation (22 seconds, into the first verse of Pocket Desktop). It opens on the FunKey's board with its copper lighting up, the parts fly together on \"Power on.\", then the interface plays to the beat: the clock, windows with a right-click menu and a notification, the app grid with a search bar and badges, the Tape Deck, C:\\ typed on the on-screen keyboard, the logo, your wallpaper sharpening from big pixels, the Start menu with your own Start icon and profile picture, Quick Settings, dragging and snapping, and it lands as your desktop. Any button skips. Also: no screen saver while a video plays, and pausing a video lets the music play."
+      "notes": "3.6: Latest podcast in the Tape Deck (on top of the song list and in its right-click menu): plays the newest podcast you haven't heard from where you left it, and remembers where you stop, shared with ON AIR and NEWS. Comes built into error.dos firmware 3.4."
     },
     {
       "id": "denhelder",
@@ -162,18 +162,18 @@
     {
       "id": "news",
       "name": "NEWS",
-      "version": "1.0",
-      "built": "2026-12-18",
-      "about": "The news from error.sync: front page, globe, weather, read aloud",
+      "version": "1.1",
+      "built": "2026-12-20",
+      "about": "The news from error.sync, read aloud, and its podcasts while you read",
       "category": "app",
       "desktop": "news.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/news.opk",
-      "size": 8302592,
-      "sha256": "335b39b7d6d561cd2e5127d4b6e27c7b45118c48b7da5a8dd3ff85b32008d160",
+      "size": 8331264,
+      "sha256": "02c88d018cc3c4f303a47636daee4af56aa42272186e19a8ef8ed1da6aa514c4",
       "icon": "icons/news.png",
       "shot": "shots/news.png",
-      "notes": "Two looks (old newspaper, error.dos), 3D globe, categories, weather pages, read-aloud with three voices"
+      "notes": "1.1: podcasts while you read. A new PODCASTS page (L/R, after the Wireless) plays the episodes error.sync puts in Music/Podcasts; the podcast keeps playing while you read the other pages, waits while NEWS reads aloud, and carries on where ON AIR left it."
     },
     {
       "id": "pulsesync",
@@ -206,79 +206,79 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T15:30Z",
+  "updated": "2026-12-20T16:27Z",
   "errorsync": {
-    "version": "1.7.0",
+    "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12287528,
-    "sha256": "c4c4864dfc82fb73246696b1d120aefeb053cbbec53e17bc6a03ebd6b0c7ada4",
+    "size": 12299195,
+    "sha256": "3e2cbd6351335818f3f6236398b24dac811835950dbeddc0b1743eca41faea27",
     "built": "2026-12-20",
-    "notes": "1.7.0: podcasts, on the News page. error.sync fetches today's episodes of the NOS podcasts by itself (NOS De Dag on; Met het Oog op Morgen and Lang verhaal kort one click away, or add any podcast feed), makes them ready for the FunKey speaker (clear, loud, mono, small) and puts them into Music/Podcasts at every sync, taking older episodes off by itself. They play in error.dos, pocket.dos and skull.ray like music."
+    "notes": "1.8.0: video podcasts. A podcast whose episodes are videos works like any other: the sound goes onto the FunKey as an MP3, and a small picture file next to it plays on ON AIR's TV. Two video podcasts are suggested (off): tagesschau 20 Uhr and tagesschau in 100 Sekunden. A show can keep only its newest episode."
   },
   "firmware": [
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "3.3",
+      "version": "3.4",
       "built": "2026-12-20",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-3.3.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-3.3.fwu",
-      "size": 229972992,
-      "sha256": "60160c007154241191ac499b442bbe821f3596e875bf9f1237e6761e54bb4dd5",
+      "file": "FunKey-rootfs-errordos-3.4.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-3.4.fwu",
+      "size": 229983744,
+      "sha256": "ea2373789fdd338c9270fa26d2217e256d3ce60e65e72a3993ecce3c840c514a",
       "parts": [
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.000",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.000",
           "size": 25165824,
-          "sha256": "cf1b19f5faf6ee80c7b44a0d94c3400f4aa292971122438703ce70cb57c4695e"
+          "sha256": "c0f8a286ee970bc0f376626abb94cc62c002fe15b572714d09ae0b3eafe035cc"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.001",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.001",
           "size": 25165824,
-          "sha256": "ab4b6d94c87230d3caeebf60563e843ffeb927e9c31b2aae8055263f1a268a90"
+          "sha256": "6cc829e56dbab3a28789b5e9ff6e694cab44a757eb622a3b62b68356e9f1822c"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.002",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.002",
           "size": 25165824,
-          "sha256": "0b3a3d12183715a1a6498545198b6de8594cf7a8bdeabb177eee150cdf1bd141"
+          "sha256": "974ec63e45a41f710ccd935fff6218178c460f8e046f1245df85681ebe09cff3"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.003",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.003",
           "size": 25165824,
-          "sha256": "16ef4371140c5e28ece47faae3c12f75d2177c56245a252ab7e62cadaeeeaf86"
+          "sha256": "62c86a37143c8f72c41e2584b0af93f6a4b9a68a302c5ffa187829658ab9fff3"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.004",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.004",
           "size": 25165824,
-          "sha256": "058c60ee3bcf9a3bb4ce162be31592c71f0d44b89363df2761804968b7b0f9b0"
+          "sha256": "5df5cacd31363a269644066190581dad8c8feac5ee24ab79a86843f7f4e1a3f8"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.005",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.005",
           "size": 25165824,
-          "sha256": "c81a065eb8c2877de6d5dc702d7704c03a0e127a64d0113e9f170af8636ae007"
+          "sha256": "cdebf0b8a6fdf9977ba254569d2de5d5c5646fd794617d969ec783b3a9d657c4"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.006",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.006",
           "size": 25165824,
-          "sha256": "db6097a8708a1e772d935beea50b7aaf361bb3f8b01e3945890d7e44b646ef84"
+          "sha256": "85a1681925df08cccfe2fb21347525eb7e29ca116a321813eb163f2606dd7db2"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.007",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.007",
           "size": 25165824,
-          "sha256": "f5bc661048fc5a4f6ad7a0d1fd6c2bf46c30d3a82c2df82fcbee28e3834f6273"
+          "sha256": "83fb4c17badd1a0c883cbe33ee7537863f9b18760c888c3183c497ef4f79a423"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.008",
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.008",
           "size": 25165824,
-          "sha256": "49692345e8db0e6aa3a5f6dc17d5776b5a285545455324c35815bd5d57109b13"
+          "sha256": "39716f45876818542ea26efb538c15650154dd1c2ba03acf0105c4cc9828f413"
         },
         {
-          "path": "fwparts/errordos-3.3/FunKey-rootfs-errordos-3.3.fwu.009",
-          "size": 3480576,
-          "sha256": "f86b581e5200f12f652a6e45df5ce3edb1517d6709b5bb30fea26de42894043c"
+          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.009",
+          "size": 3491328,
+          "sha256": "736d8384a9258ecfc3df0a2d075e70fa689ca95557040a4d78688e43c507b982"
         }
       ],
-      "notes": "pocket.dos 3.5 inside: a longer start-up animation with the song Pocket Desktop (22 seconds into the first verse): the FunKey builds itself from its board's glowing copper, then the Start menu, Quick Settings, the keyboard, windows, menus and snapping flow to the beat until they land as your desktop. Also: no screen saver while a video plays, and the music can play while a video is paused.",
+      "notes": "pocket.dos 3.6 inside: the Tape Deck has a Latest podcast button (on top of the song list and in its right-click menu). It plays the newest podcast you haven't heard from where you left it, and remembers where you stopped, shared with ON AIR and NEWS. Everything from 3.3 stays (the long start-up animation, videos and music).",
       "shot": "shots/errordos.png"
     }
   ]
