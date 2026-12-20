@@ -68,18 +68,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.0.6",
+      "version": "3.1",
       "built": "2026-12-20",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 598016,
-      "sha256": "3aab29d3ab8501df2c27a71c498b11e7fda08f2cbeb2428d6a34a68e593335cd",
+      "size": 622592,
+      "sha256": "66f53d4786b528bb0f6c9bdf351ce7bb015c3128d2c866fddb59206d116a408c",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Power, Switch OS: start error.dos, pocket.dos 2.0 or skull.ray (all four on error.dos firmware 2.8). Settings, Start screen lists all of them."
+      "notes": "3.1: six living wallpapers (Spiral Trip, Sun Rays, Disco Ball, Flower Shower, Groovy Flow, Starry Night), the Trash can leave the desktop, glass you can set (and glass windows), rich materials (linen, brushed metal Tape Deck, wooden shelves), buttons and switches you can press, glossy icons, Opera GX edges, cut corners, neon glow and GX title bars, and paper animations: windows curl away like a sheet."
     },
     {
       "id": "denhelder",
@@ -174,7 +174,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T00:42Z",
+  "updated": "2026-12-20T01:13Z",
   "errorsync": {
     "version": "1.6.0",
     "url": "errorsync/errorsync-windows.zip",
@@ -187,66 +187,66 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.8",
+      "version": "2.9",
       "built": "2026-12-20",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-2.8.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.8.fwu",
-      "size": 230627328,
-      "sha256": "b22a4fa28b67fb50b84b304d255c449a578881682b6d5facb28496c8f34a4d39",
+      "file": "FunKey-rootfs-errordos-2.9.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.9.fwu",
+      "size": 230674944,
+      "sha256": "df4521ef104782d47e5b4325d3131f50a4eb4d4a1b9c4b1062955d5562602132",
       "parts": [
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.000",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.000",
           "size": 25165824,
-          "sha256": "0eb5fb286b5289dbad544ad46126ab40e27b486b72d925f92eb095e7bce50a69"
+          "sha256": "55b9f5fc4f35aaa40c329ce18baaf40d266c7f9ec6e39a342ec8f7eb680cd60d"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.001",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.001",
           "size": 25165824,
-          "sha256": "a113af4a6353886c377b33f40c9231a6742ca954a5e534236238ee82aba0901e"
+          "sha256": "00a43453639c173b49deba46d415eda46de87b1d8cdc121671313264d0424aa4"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.002",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.002",
           "size": 25165824,
-          "sha256": "2d6739b626f9b609573ffeb4e4a24b955a187e53dec40aadc22f3352d88fbf4b"
+          "sha256": "b05d9eaf2f756ed15b4b3735f849859abf14cf5566f4f6930f3b9400f554815b"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.003",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.003",
           "size": 25165824,
-          "sha256": "9ba87ce90cc1f1590319adbbc85191a305c250efe88692ada44fbb8574ce873a"
+          "sha256": "66698d891e4a4d3cfe83f1f8a989e978cf2080de6e12f0becd68db65a6f48bf4"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.004",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.004",
           "size": 25165824,
-          "sha256": "c5cb8fc84bca079578562fe8e144f82bdd8e9b127667887f7ca5010b99dd92bb"
+          "sha256": "415c875f4d94fd6170c3b29f6c06835950c6b8142d2912e4b397d7e9cfc2f911"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.005",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.005",
           "size": 25165824,
-          "sha256": "5f695b3882ced1e722d7e00f64ab6ece526d869ddff4d7d61db17f50187cc744"
+          "sha256": "3b6969ed762f30ea838799d7f44b2d82355b37446364cedfafe1866c5c91f4b6"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.006",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.006",
           "size": 25165824,
-          "sha256": "546f86cb5f88329e8ed32926f627e0f30a9b912323b9cf631c076ef1d23b9241"
+          "sha256": "9d8a82ab920becf0681bc8ebeed2ef1de5b80f9159f784f66ca9a36469a924fd"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.007",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.007",
           "size": 25165824,
-          "sha256": "8c1a3caf1d6f9fbcbb84ad03f5841ac6c84c6fea24b6875ee1eeee162c492000"
+          "sha256": "c1c9b0607fa9fbc0b8bd7b976ccf28bc0a17ebc3e53b1ad48667e8ba83ac3a34"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.008",
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.008",
           "size": 25165824,
-          "sha256": "e5b8a76a99b342aa148c731d314a9796cd1143379133a904731e4bbf4808b966"
+          "sha256": "c7a13d89a5f88c11c241a3993d63ba1719a3915580fd7b26cde216a9d0d662cc"
         },
         {
-          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.009",
-          "size": 4134912,
-          "sha256": "a770acea188804c9f608e3a03bd082f9d34892a57174036f401b626d0b8bedb2"
+          "path": "fwparts/errordos-2.9/FunKey-rootfs-errordos-2.9.fwu.009",
+          "size": 4182528,
+          "sha256": "bf3ad776d57c54d6379aff6a1ca79f03681f84281a18581a05c87dcea5546692"
         }
       ],
-      "notes": "2.8: four start screens, each with Switch OS: error.dos 1.5 (MENU, SWITCH OS), pocket.dos 2.0 = Pocket-Dos 1.5 as a start screen of its own, pocket.dos 3.0.6 and Skull Ray OS 1.1 (Power, Switch OS), plus the OS Switch app. The update keeps the start screen you chose.",
+      "notes": "2.9: pocket.dos 3.1 - six living wallpapers, the Trash can leave the desktop, glass you can set, rich materials, pressable buttons and chrome switches, glossy icons, Opera GX edges and paper animations. Everything else as 2.8: error.dos 1.5, pocket.dos 2.0, Skull Ray OS 1.1, OS Switch; the update keeps the start screen you chose.",
       "shot": "shots/errordos.png"
     }
   ]
