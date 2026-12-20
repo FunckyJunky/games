@@ -84,18 +84,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.3",
+      "version": "3.4",
       "built": "2026-12-20",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 983040,
-      "sha256": "be78025dc3015c6560e9db4ea6b49765761051d03f3f0d1cd19ee60482ac60fd",
+      "size": 987136,
+      "sha256": "090d6035f874f1530c03b4d3819b72e680cb7763cf4109e5e1ce9d5324d65bfe",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "3.3: everything in 3.2 (the music start-up animation, the Tape Deck track list, yellow resize grips) plus picture filters (contrast, brightness, gamma, glow, saturation) in Settings, Display; 16 screen savers with a full-screen gallery: new ones, three that move with the music, and ones from error.dos, pocket.dos 2.0 and skull.ray; and the Video Player's library with preview pictures, putting episodes (Show - s01e04 Title) in show and season folders labelled by their names."
+      "notes": "3.4: choose your Start button icon (12 of them: rainbow, FunKey, peace, disco ball, skull, cassette, vinyl, your initial and more) and your profile picture (12, or one of your own photos: in Photos press the person button, or B on a picture) in Settings, Personalise; the Start button picker is on the Taskbar page too, and tapping your picture in the Start menu opens Personalise. Plus everything in 3.3: the music start-up animation, picture filters, 16 screen savers and the video library."
     },
     {
       "id": "denhelder",
@@ -190,7 +190,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T02:20Z",
+  "updated": "2026-12-20T02:31Z",
   "errorsync": {
     "version": "1.6.0",
     "url": "errorsync/errorsync-windows.zip",
@@ -203,66 +203,66 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "3.1",
+      "version": "3.2",
       "built": "2026-12-20",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-3.1.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-3.1.fwu",
-      "size": 231399424,
-      "sha256": "68b57b7d330ffee757569a379b5b6cce62a156b8a95bb63935d7177417cf7739",
+      "file": "FunKey-rootfs-errordos-3.2.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-3.2.fwu",
+      "size": 231411712,
+      "sha256": "311a103a75bb34f1c7181247eea58373f24b6eb9d3874d6a1a33992a86b94de0",
       "parts": [
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.000",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.000",
           "size": 25165824,
-          "sha256": "550a52340db8b0bdf8a89e26f206635a587e0c56b891afe128865a157e2c3049"
+          "sha256": "269aedcf7f92b7f3dce45863020e5563250b3bdcff86d2561bd54fa52d76a2e7"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.001",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.001",
           "size": 25165824,
-          "sha256": "2be94dbce146bfd01a901f78c2df983114a52d3189a3d50fe2dab045ecdfdf9a"
+          "sha256": "959172d8f1396c89d9895b2d7e97b424b7b96daaab60f408af8f908bfa9a3167"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.002",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.002",
           "size": 25165824,
-          "sha256": "1489b009261f4d2c48295df7dcde50f7ea2ddc2e5177a6d6d41a511f694542d7"
+          "sha256": "a468cb174c890254336b7ca68de8362be7cf9f7a01c1ce4045cceb8e67a75201"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.003",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.003",
           "size": 25165824,
-          "sha256": "55329ad57d5753514009a1eefe187c144b02066d66d94d1d7b999d5c12f3413a"
+          "sha256": "db7169b8943c2351e01ae77e2a3ddb2013a09232cd8d666ec7a601a098a915c0"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.004",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.004",
           "size": 25165824,
-          "sha256": "28fe25319d82acfb285f51a78533a28b6608a21810a0125f87d7c396090caa1a"
+          "sha256": "4ec90d992f2679e16ffdf5732cc99bf735411bc431e37d957ade711ba0e50997"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.005",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.005",
           "size": 25165824,
-          "sha256": "7abc93d2557d9065c9e2111bbc0e0542db726d724f3a2bc1272e8ef0dd343847"
+          "sha256": "68951a742cf237eb9ca5fb524ad6639be17d7a1ccbbbf9c5135992d46295c525"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.006",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.006",
           "size": 25165824,
-          "sha256": "1b4f6a61b94c8692f5805603014a9ec8f69b805c002f900de89ba359dad73d3e"
+          "sha256": "6cbc0830df6e43ce2a57bf28dd6d8c851d86d848e7bc4e9e0ffc10ef324683c1"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.007",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.007",
           "size": 25165824,
-          "sha256": "dbba16248ba0f0017c9280078f7339c0384a724cadc9c8ee1ce74f19506b89fb"
+          "sha256": "de3b2d4dc2fd5bce8052b2c2f228d1e5d7aedb3eff2860fa6b87400aedc02198"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.008",
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.008",
           "size": 25165824,
-          "sha256": "f993e1947faf01682a51a4f281742b2e1191e2a79fe898bece10c1820641a198"
+          "sha256": "b7e85357c69b97f29f6dd703831369bf5d7220efea6df6be02c0873dc4eadbe5"
         },
         {
-          "path": "fwparts/errordos-3.1/FunKey-rootfs-errordos-3.1.fwu.009",
-          "size": 4907008,
-          "sha256": "53239d7572357070f0645c4f4f18d28c5d2742b89fbc43e5f249fbb3f68867c9"
+          "path": "fwparts/errordos-3.2/FunKey-rootfs-errordos-3.2.fwu.009",
+          "size": 4919296,
+          "sha256": "378454fde88b5eb13f798f71a00ab2e97ecb0d67dc49f42959a1e0471f9eadea"
         }
       ],
-      "notes": "3.1: pocket.dos 3.3 - the music start-up animation from 3.0, plus picture filters (contrast, brightness, gamma, glow, saturation), 16 screen savers with a gallery (musical ones, and ones from error.dos, pocket.dos 2.0 and skull.ray) and a video library with preview pictures and show and season folders. Everything else as 3.0; the update keeps the start screen you chose.",
+      "notes": "3.2: pocket.dos 3.4 - pick the Start button icon and your profile picture (or use one of your own photos) in Settings, Personalise. Still has 3.1's music start-up animation, picture filters, 16 screen savers and video library. Everything else as 3.1; the update keeps the start screen you chose.",
       "shot": "shots/errordos.png"
     }
   ]
