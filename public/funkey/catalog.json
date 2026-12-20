@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "fk12",
+      "name": "FK-12 rhythm",
+      "version": "1.0",
+      "built": "2026-12-20",
+      "about": "Pocket drum machine after the PO-12: 16 sounds, 16 punch-in effects, 16 patterns with chains, write mode and live record",
+      "category": "app",
+      "desktop": "fk12.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/fk12.opk",
+      "size": 45056,
+      "sha256": "48ea931b3f78206cbc71780ba86787c5ea71e5b3897238a6f990bc33f58e8943",
+      "icon": "icons/fk12.png",
+      "shot": "shots/fk12.png",
+      "notes": "First release: 16 synthesized sounds, 16 effects, patterns and chains, knob recording, per-step notes, step repeats, speaker bass"
+    },
+    {
       "id": "osswitch",
       "name": "OS Switch",
       "version": "1.0",
@@ -174,7 +190,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T01:59Z",
+  "updated": "2026-12-20T02:13Z",
   "errorsync": {
     "version": "1.6.0",
     "url": "errorsync/errorsync-windows.zip",
