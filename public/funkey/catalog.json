@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "poly3d",
+      "name": "Poly 3D",
+      "version": "1.0",
+      "built": "2026-12-20",
+      "about": "3D modelling: box-model with extrude, inset and loop cut, mirror and smooth, colours; saves OBJ for Blender",
+      "category": "app",
+      "desktop": "poly3d.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/poly3d.opk",
+      "size": 118784,
+      "sha256": "f22983e99089b1ce0b47380ac77a3a15b8483b9920a70b68f3b98b2e17de0e49",
+      "icon": "icons/poly3d.png",
+      "shot": "shots/poly3d.png",
+      "notes": "First version: Opera GX-style look, 8 example models, OBJ import/export"
+    },
+    {
       "id": "skullray",
       "name": "Skull Ray OS",
       "version": "1.0",
@@ -141,7 +157,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-19T19:25Z",
+  "updated": "2026-12-20T00:32Z",
   "errorsync": {
     "version": "1.5.6",
     "url": "errorsync/errorsync-windows.zip",
