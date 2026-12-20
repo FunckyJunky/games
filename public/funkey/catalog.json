@@ -190,14 +190,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T03:07Z",
+  "updated": "2026-12-20T14:45Z",
   "errorsync": {
-    "version": "1.6.0",
+    "version": "1.7.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12186000,
-    "sha256": "13ac5ea49e2cda9f5f0f8b85321e338645b7e679e88793c1608dfd601b5219b4",
+    "size": 12287528,
+    "sha256": "c4c4864dfc82fb73246696b1d120aefeb053cbbec53e17bc6a03ebd6b0c7ada4",
     "built": "2026-12-20",
-    "notes": "The Firmware page knows the four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray, each with a picture and Update and switch."
+    "notes": "1.7.0: podcasts, on the News page. error.sync fetches today's episodes of the NOS podcasts by itself (NOS De Dag on; Met het Oog op Morgen and Lang verhaal kort one click away, or add any podcast feed), makes them ready for the FunKey speaker (clear, loud, mono, small) and puts them into Music/Podcasts at every sync, taking older episodes off by itself. They play in error.dos, pocket.dos and skull.ray like music."
   },
   "firmware": [
     {
