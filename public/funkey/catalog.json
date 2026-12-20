@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "osswitch",
+      "name": "OS Switch",
+      "version": "1.0",
+      "built": "2026-12-20",
+      "about": "Switch the FunKey's start screen: error.dos, pocket.dos 2.0, pocket.dos 3.0 or skull.ray, each with a picture of its screen",
+      "category": "app",
+      "desktop": "osswitch.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/osswitch.opk",
+      "size": 147456,
+      "sha256": "bf5f4de2c24931957f44b43f0a258cca6bb7e2d9f6a9eb0e754914ee715d3d79",
+      "icon": "icons/osswitch.png",
+      "shot": "shots/osswitch.png",
+      "notes": "New: one app in every OS's app list to switch between the four start screens (error.dos firmware 2.8)."
+    },
+    {
       "id": "poly3d",
       "name": "Poly 3D",
       "version": "1.0",
@@ -20,17 +36,18 @@
     {
       "id": "skullray",
       "name": "Skull Ray OS",
-      "version": "1.0",
-      "built": "2026-12-19",
-      "about": "Skull Ray OS: a dark 70s skull desktop with Opera GX-style controls - living wallpapers (Skull Rays, Skull Lava), Files, Apps, Games, RETROPUNK PLAYER, SKULL CONTROL, Terminal. Runs as an app; with error.dos firmware 2.7 it is the start screen. By error.blue systems, by Oleksiy",
+      "version": "1.1",
+      "built": "2026-12-20",
+      "about": "A dark 70s skull desktop by error.blue",
       "category": "app",
       "desktop": "skullray.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/skullray.opk",
-      "size": 3616768,
-      "sha256": "b8ad214990571c73bc3f0ea3fb5435c55650fa6695189a97c129f8a7cf6c63a1",
+      "size": 3620864,
+      "sha256": "57f9f084e4f57bf50dfd224cd09494c3c32afe68ddfd0b438fe6d5b039df5747",
       "icon": "icons/skullray.png",
-      "shot": "shots/skullray.png"
+      "shot": "shots/skullray.png",
+      "notes": "Power, Switch OS: pocket.dos 2.0 joins error.dos, pocket.dos 3.0, RetroFE and GMenu2X (firmware 2.8). error.sync reads the firmware right."
     },
     {
       "id": "dotgames",
@@ -51,18 +68,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.0.5",
-      "built": "2026-12-19",
-      "about": "pocket.dos 3.0: a funky 70s desktop with Windows 11 smarts - snapping windows, Start, Quick Settings, widgets, Tape Deck with visualizers, Video Player, flip clock - and a D-pad mouse; with error.dos firmware 2.6 it is the start screen",
+      "version": "3.0.6",
+      "built": "2026-12-20",
+      "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
       "size": 598016,
-      "sha256": "8731660f949b9f1aa71f0368d179a9c74abecd15421bdea06df1bcc69f39e701",
+      "sha256": "3aab29d3ab8501df2c27a71c498b11e7fda08f2cbeb2428d6a34a68e593335cd",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "Music plays over games (Settings > Sound, or the Tape Deck's menu; on by default): the Tape Deck keeps playing under the game's sound; in the game Fn+R plays/pauses, Fn+L skips, the song shows at the top. Removing a desktop icon says the app stays on the card. Tape Deck visualizers on the cassette and full screen."
+      "notes": "Power, Switch OS: start error.dos, pocket.dos 2.0 or skull.ray (all four on error.dos firmware 2.8). Settings, Start screen lists all of them."
     },
     {
       "id": "denhelder",
@@ -157,79 +174,79 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T00:32Z",
+  "updated": "2026-12-20T00:42Z",
   "errorsync": {
-    "version": "1.5.6",
+    "version": "1.6.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12180045,
-    "sha256": "f57d324297af77fa5b93ca1ee6b47a4df7e2d835d97b9295e2bc052dde593ad7",
-    "built": "2026-12-19",
-    "notes": "Fixes Microsoft Defender flagging error.sync as a virus (a false alarm): FFmpeg and WebView2Loader.dll are now separate files in the download, keep them next to errorsync.exe."
+    "size": 12186000,
+    "sha256": "13ac5ea49e2cda9f5f0f8b85321e338645b7e679e88793c1608dfd601b5219b4",
+    "built": "2026-12-20",
+    "notes": "The Firmware page knows the four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray, each with a picture and Update and switch."
   },
   "firmware": [
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "2.7",
-      "built": "2026-12-19",
-      "about": "The green-CRT operating system for the FunKey S, now starting into Skull Ray OS 1.0 by error.blue systems: a dark 70s skull desktop with Opera GX-style controls and a SKULL RAY boot animation (pocket.dos 3.0, error.dos, RetroFE and GMenu2X stay switchable)",
-      "file": "FunKey-rootfs-errordos-2.7.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-2.7.fwu",
-      "size": 230475776,
-      "sha256": "a34c65d94a9e939d121057f9178825e371d9f7043382dfb957ca67cfc4a637c4",
+      "version": "2.8",
+      "built": "2026-12-20",
+      "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
+      "file": "FunKey-rootfs-errordos-2.8.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-2.8.fwu",
+      "size": 230627328,
+      "sha256": "b22a4fa28b67fb50b84b304d255c449a578881682b6d5facb28496c8f34a4d39",
       "parts": [
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.000",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.000",
           "size": 25165824,
-          "sha256": "8c47f11f1d455718bd4440b9b6b2f20f87a532adeb79e09897e7b23d128be212"
+          "sha256": "0eb5fb286b5289dbad544ad46126ab40e27b486b72d925f92eb095e7bce50a69"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.001",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.001",
           "size": 25165824,
-          "sha256": "303ba7687c4ea1c590d5ce9ed76191ebf8bc41205860d6e07fca2129a6cc0815"
+          "sha256": "a113af4a6353886c377b33f40c9231a6742ca954a5e534236238ee82aba0901e"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.002",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.002",
           "size": 25165824,
-          "sha256": "8491700cd7d599196117f6a57d555c858b253a4e2c2afc37cb6cf51a3db28d1a"
+          "sha256": "2d6739b626f9b609573ffeb4e4a24b955a187e53dec40aadc22f3352d88fbf4b"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.003",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.003",
           "size": 25165824,
-          "sha256": "c69b0e3d2c4d3d72de201cac653cd82dd5b3c176e8cd585d28d3563abb62864b"
+          "sha256": "9ba87ce90cc1f1590319adbbc85191a305c250efe88692ada44fbb8574ce873a"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.004",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.004",
           "size": 25165824,
-          "sha256": "872ce68e30e44e77190294539764ae4969be6f8cfc88b164daf2881389cb4d72"
+          "sha256": "c5cb8fc84bca079578562fe8e144f82bdd8e9b127667887f7ca5010b99dd92bb"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.005",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.005",
           "size": 25165824,
-          "sha256": "544037ffab6315d3f57eb8429a73d4194885a9ff3f42ae6c2a387dfac9c50cd2"
+          "sha256": "5f695b3882ced1e722d7e00f64ab6ece526d869ddff4d7d61db17f50187cc744"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.006",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.006",
           "size": 25165824,
-          "sha256": "04f0a07625ac839f85dd00c65f1ef43e131f5ddb02724626bae8e11f4e48a2a1"
+          "sha256": "546f86cb5f88329e8ed32926f627e0f30a9b912323b9cf631c076ef1d23b9241"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.007",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.007",
           "size": 25165824,
-          "sha256": "b3635ce3c93642946a2940c51dc0fdba7385e7951ba705430532acc381eb0a6f"
+          "sha256": "8c1a3caf1d6f9fbcbb84ad03f5841ac6c84c6fea24b6875ee1eeee162c492000"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.008",
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.008",
           "size": 25165824,
-          "sha256": "7107d03e1bafb999a5e414182e2a152e23dc8652087daef2dcc96b1af818c8bb"
+          "sha256": "e5b8a76a99b342aa148c731d314a9796cd1143379133a904731e4bbf4808b966"
         },
         {
-          "path": "fwparts/errordos-2.7/FunKey-rootfs-errordos-2.7.fwu.009",
-          "size": 3983360,
-          "sha256": "80cb01bb03e4627e08501785338c848539ce879499b3d849e238124b21bc4e80"
+          "path": "fwparts/errordos-2.8/FunKey-rootfs-errordos-2.8.fwu.009",
+          "size": 4134912,
+          "sha256": "a770acea188804c9f608e3a03bd082f9d34892a57174036f401b626d0b8bedb2"
         }
       ],
-      "notes": "2.7: Skull Ray OS 1.0 is the start screen. Everything from 2.6 stays: pocket.dos 3.0, Pocket-Dos 1.4 Classic, error.dos. The Skull Ray OS app switches back to it from any other start screen.",
+      "notes": "2.8: four start screens, each with Switch OS: error.dos 1.5 (MENU, SWITCH OS), pocket.dos 2.0 = Pocket-Dos 1.5 as a start screen of its own, pocket.dos 3.0.6 and Skull Ray OS 1.1 (Power, Switch OS), plus the OS Switch app. The update keeps the start screen you chose.",
       "shot": "shots/errordos.png"
     }
   ]
