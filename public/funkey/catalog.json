@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "onair",
+      "name": "ON AIR",
+      "version": "1.0",
+      "built": "2026-12-20",
+      "about": "Podcast radio: plays the podcasts error.sync puts in Music/Podcasts, on a 1950s tube radio's glass dial",
+      "category": "app",
+      "desktop": "onair.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/onair.opk",
+      "size": 147456,
+      "sha256": "876491068de8838f0024c1c39c9788e7cfe7be25f83003684fa3606e7c21caa2",
+      "icon": "icons/onair.png",
+      "shot": "shots/onair.png",
+      "notes": "1.0: the shows as stations on a backlit dial (L/R tunes, with a crackle), a green magic eye, the programme guide with every episode, where each was left is kept, speed 0.8-2x with the pitch kept, skip and wind, sleep timer, the screen dims while it plays, lid close resumes."
+    },
+    {
       "id": "fk12",
       "name": "FK-12 rhythm",
       "version": "1.0",
@@ -190,7 +206,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T14:45Z",
+  "updated": "2026-12-20T15:30Z",
   "errorsync": {
     "version": "1.7.0",
     "url": "errorsync/errorsync-windows.zip",
