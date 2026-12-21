@@ -100,18 +100,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.6",
-      "built": "2026-12-20",
+      "version": "3.7",
+      "built": "2026-12-21",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 1138688,
-      "sha256": "9d455d3cb5353539de45b336b6b1fd67ab614c26fa1f1389b30d64cb981b2881",
+      "size": 1179648,
+      "sha256": "1022e519cc3a8f00053b4819da4d5742b110f952c8be31deef344befcaac47c6",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "3.6: Latest podcast in the Tape Deck (on top of the song list and in its right-click menu): plays the newest podcast you haven't heard from where you left it, and remembers where you stop, shared with ON AIR and NEWS. Comes built into error.dos firmware 3.4."
+      "notes": "3.7: Pro dark theme and theme tiles (Light, Night, Pro, Pro GX); brighter, high-contrast icons; Settings Home page and a tidier Personalise; Screen savers page with a live preview, mix, speed, dim, big clock; Tape Deck Deck look (black, silver or walnut deck, 6 cassette colours, neon reels, LED meters, roomy list, big buttons); pin and unpin apps in the Start menu; copy, cut, paste, delete and rename buttons in My FunKey; windows open with Swoop or TV tube and close with TV off, menus pop, switches slide, Start icons cascade in; the pointer stays put when menus open; easier resize grip. Comes built into error.dos firmware 3.5."
     },
     {
       "id": "denhelder",
@@ -206,7 +206,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-20T16:27Z",
+  "updated": "2026-12-21T02:25Z",
   "errorsync": {
     "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
@@ -219,66 +219,66 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "3.4",
-      "built": "2026-12-20",
+      "version": "3.5",
+      "built": "2026-12-21",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-3.4.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-3.4.fwu",
-      "size": 229983744,
-      "sha256": "ea2373789fdd338c9270fa26d2217e256d3ce60e65e72a3993ecce3c840c514a",
+      "file": "FunKey-rootfs-errordos-3.5.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-3.5.fwu",
+      "size": 230063104,
+      "sha256": "717f7a1cbf379af1818ee8897817a5ad5e274f2040623b80c62bac3d53572eb6",
       "parts": [
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.000",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.000",
           "size": 25165824,
-          "sha256": "c0f8a286ee970bc0f376626abb94cc62c002fe15b572714d09ae0b3eafe035cc"
+          "sha256": "b1eefbe57f67ca202186ada981ae902c9271e66790c1eb809772f87f37d7ecad"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.001",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.001",
           "size": 25165824,
-          "sha256": "6cc829e56dbab3a28789b5e9ff6e694cab44a757eb622a3b62b68356e9f1822c"
+          "sha256": "f22b8893f049c07be35729040be5b816265a06903e4f5ce1a6f7eaf3fd5b62ac"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.002",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.002",
           "size": 25165824,
-          "sha256": "974ec63e45a41f710ccd935fff6218178c460f8e046f1245df85681ebe09cff3"
+          "sha256": "414ebf96d9e51481277a1c5d8a31e15fb0d848ccf73df2647bdc0c1ca1a89a6f"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.003",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.003",
           "size": 25165824,
-          "sha256": "62c86a37143c8f72c41e2584b0af93f6a4b9a68a302c5ffa187829658ab9fff3"
+          "sha256": "be19a9839bafbd35e663c7f7c78935985d2cfe63607941019a8f924dea006bbf"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.004",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.004",
           "size": 25165824,
-          "sha256": "5df5cacd31363a269644066190581dad8c8feac5ee24ab79a86843f7f4e1a3f8"
+          "sha256": "94a2555db1aa778368b9682f34f3471099c7ee50de3f65baa8f2a0bc8d279663"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.005",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.005",
           "size": 25165824,
-          "sha256": "cdebf0b8a6fdf9977ba254569d2de5d5c5646fd794617d969ec783b3a9d657c4"
+          "sha256": "f92d22d6db178df2e7a6d6c0934400e909daa3e77c687554dea46347663c63ca"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.006",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.006",
           "size": 25165824,
-          "sha256": "85a1681925df08cccfe2fb21347525eb7e29ca116a321813eb163f2606dd7db2"
+          "sha256": "84ed41ac65213337dba73c85d792f1d09b2c81c6048046fb0ac84a411dd9d83d"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.007",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.007",
           "size": 25165824,
-          "sha256": "83fb4c17badd1a0c883cbe33ee7537863f9b18760c888c3183c497ef4f79a423"
+          "sha256": "13bef93c2436a2a3d5eb1b993e05781cd30ab535d60b9b117e73aa2327445426"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.008",
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.008",
           "size": 25165824,
-          "sha256": "39716f45876818542ea26efb538c15650154dd1c2ba03acf0105c4cc9828f413"
+          "sha256": "ebd3ccf77fcf9244e9955d2ba823968e14ab7b50dfd02d895b13282810a74c26"
         },
         {
-          "path": "fwparts/errordos-3.4/FunKey-rootfs-errordos-3.4.fwu.009",
-          "size": 3491328,
-          "sha256": "736d8384a9258ecfc3df0a2d075e70fa689ca95557040a4d78688e43c507b982"
+          "path": "fwparts/errordos-3.5/FunKey-rootfs-errordos-3.5.fwu.009",
+          "size": 3570688,
+          "sha256": "6f81501747da5b675620a6e493bb2b1a2e48f05f108c476417b66bf81279a5b7"
         }
       ],
-      "notes": "pocket.dos 3.6 inside: the Tape Deck has a Latest podcast button (on top of the song list and in its right-click menu). It plays the newest podcast you haven't heard from where you left it, and remembers where you stopped, shared with ON AIR and NEWS. Everything from 3.3 stays (the long start-up animation, videos and music).",
+      "notes": "pocket.dos 3.7 inside: a Pro dark theme (Light, Night, Pro and Pro GX), brighter icons, a new Settings Home page, Screen savers with a live preview under Personalise, a Deck look for the Tape Deck, pin and unpin apps in the Start menu, copy, paste and delete buttons in My FunKey, new window and menu animations, and the pointer no longer jumps when a menu opens. Latest podcast and everything from 3.6 stays.",
       "shot": "shots/errordos.png"
     }
   ]
