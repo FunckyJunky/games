@@ -222,14 +222,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T17:13Z",
+  "updated": "2026-12-21T17:22Z",
   "errorsync": {
-    "version": "1.8.0",
+    "version": "1.9.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12299195,
-    "sha256": "3e2cbd6351335818f3f6236398b24dac811835950dbeddc0b1743eca41faea27",
-    "built": "2026-12-20",
-    "notes": "1.8.0: video podcasts. A podcast whose episodes are videos works like any other: the sound goes onto the FunKey as an MP3, and a small picture file next to it plays on ON AIR's TV. Two video podcasts are suggested (off): tagesschau 20 Uhr and tagesschau in 100 Sekunden. A show can keep only its newest episode."
+    "size": 12388572,
+    "sha256": "b21539a8b4f7704115c8b68049b5fa667aeb818b93ba5e6f04e4cf895ac5c291",
+    "built": "2026-12-21",
+    "notes": "The drop box: drop videos and songs on error.sync (or right-click them in Explorer: Put on the FunKey) and they are made ready for the FunKey straight away, also while it isn't plugged in, and go onto it the next time it is. Picked songs and videos stay with their own syncs."
   },
   "firmware": [
     {
