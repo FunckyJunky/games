@@ -20,18 +20,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.5",
+      "version": "1.6",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 24018944,
-      "sha256": "92fecc8d31968659ff936a59bccf86b1bcafec9d89952ed946d4e6caef84e1cf",
+      "size": 24039424,
+      "sha256": "98a04050baa09c0f1e48877b38cfe83428ac205f6e573b261a632b94598ac846",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "The edge of the world: a storm past the map that pushes you back (fog, rain, wind, lightning, tornadoes); the weather returns when you come back. Drone compass marks at every heading."
+      "notes": "The new storm edge round Den Helder. UFOs: a sighting only counts within 30 m of the craft, or with a photo that shows enough of it (20% by default, set in Settings, UFOs)."
     },
     {
       "id": "onair",
@@ -148,18 +148,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "2.0",
+      "version": "2.1",
       "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23994368,
-      "sha256": "5bc7e3bcf56400f065072f195e24e44d2d6113fe6b0ff3cf7795a3763b52d6d7",
+      "size": 24010752,
+      "sha256": "c035930c6cfba38bdfb85a5fb3873d9dd0593cb9fd1f0abdb38b202cac6bcb19",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "The edge of the world: past the map the land and sea go on flat, but a storm builds the further out you go: fog, rain, wind against you, lightning and tornadoes push you back; come back in and the weather is as it was. Drone compass marks at every heading."
+      "notes": "The storm round the edge now follows two lines round Den Helder: past the inner one it starts gently and grows smoothly (fog, rain, wind, lightning, tornadoes) and near the outer one nobody gets any further - walking, cycling, as a gull or by drone."
     },
     {
       "id": "airpico",
@@ -238,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T19:44Z",
+  "updated": "2026-12-21T20:46Z",
   "errorsync": {
     "version": "1.9.1",
     "url": "errorsync/errorsync-windows.zip",
