@@ -4,18 +4,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.2",
+      "version": "1.3",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23953408,
-      "sha256": "f92c32baef07a01ec1b11c4ff8447e42096655ede07a3f6f96d3065ffbdbe8e3",
+      "size": 23957504,
+      "sha256": "88dd9bd8148a3debe0bcabdd7c0e1ae1dae20343d39293db14dc4623940e3261",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "X-Helder 1.2: a home to walk into. On the Zeeloodsenlaan, walk up to the glass street door of 30-44 and press UP: climb the stairwell to the second floor and go into a furnished flat modelled from photos. Watch for UFOs through the windows or from the balcony (the walls hide them, and the lamps flicker when one is near). MENU > Go home takes you straight there."
+      "notes": "X-Helder 1.3: the drone comes down much faster (up to 18 m/s high up, gently near the ground). The screen no longer jumps and fills with snow near the bell-shaped craft: that interference is now off, and can be switched on again (milder) under UFO settings > Screen glitch. Big craft seen close up are drawn with the depth of every pixel."
     },
     {
       "id": "onair",
@@ -132,7 +132,7 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.7",
+      "version": "1.8",
       "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
@@ -140,10 +140,10 @@
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
       "size": 23941120,
-      "sha256": "d9f3ca7c0887bf2e3bddea2085de29110e6be77180464374f52f949a8a406985",
+      "sha256": "3bc79cdc176a60c46c6484593e9d526d73ced4e6a565f573ce1dda8f833b9875",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Den Helder 1.7: a home to walk into. On the Zeeloodsenlaan, walk up to the glass street door of 30-44 and press UP: climb the stairwell to the second floor and go through the yellow door into a furnished flat (hall, kitchen with balcony, living room, two bedrooms, bathroom, toilet), modelled from photos, with the real town outside the windows and the lights on when it gets dark. MENU > Go home takes you straight there. The entrance and the balconies above it are now drawn from the street."
+      "notes": "Den Helder 1.8: the drone comes down much faster. Holding B it sinks 6 m/s near the ground and speeds up the higher you are, up to 18 m/s (Cine 3 to 9, Sport 8 to 24), slowing gently in the last few metres; coming home it lands about twice as quickly. From 200 m to the ground now takes about 16 s."
     },
     {
       "id": "airpico",
@@ -222,7 +222,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T16:58Z",
+  "updated": "2026-12-21T17:13Z",
   "errorsync": {
     "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
