@@ -20,18 +20,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.6",
+      "version": "1.7",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 24039424,
-      "sha256": "98a04050baa09c0f1e48877b38cfe83428ac205f6e573b261a632b94598ac846",
+      "size": 23924736,
+      "sha256": "cbb7fb8c4116db2fc20ae524b0f89b554c7e290a91a7d19d5a2dc3ad3e181545",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "The new storm edge round Den Helder. UFOs: a sighting only counts within 30 m of the craft, or with a photo that shows enough of it (20% by default, set in Settings, UFOs)."
+      "notes": "The Wadden east of Den Helder (the Balgzand) is sea now, not sand, as in Den Helder 2.2."
     },
     {
       "id": "onair",
@@ -148,18 +148,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "2.1",
+      "version": "2.2",
       "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 24010752,
-      "sha256": "c035930c6cfba38bdfb85a5fb3873d9dd0593cb9fd1f0abdb38b202cac6bcb19",
+      "size": 23900160,
+      "sha256": "8eaf3b01211738ccbc4a5be318a00baed5eba319f2b431b09782a26b3ef215bd",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "The storm round the edge now follows two lines round Den Helder: past the inner one it starts gently and grows smoothly (fog, rain, wind, lightning, tornadoes) and near the outer one nobody gets any further - walking, cycling, as a gull or by drone."
+      "notes": "The Wadden east of Den Helder (the Balgzand) is sea now, not sand: the tidal flats were drawn as dry land."
     },
     {
       "id": "airpico",
@@ -238,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T20:46Z",
+  "updated": "2026-12-21T21:49Z",
   "errorsync": {
     "version": "1.9.1",
     "url": "errorsync/errorsync-windows.zip",
