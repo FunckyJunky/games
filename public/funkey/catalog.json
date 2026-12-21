@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "xhelder",
+      "name": "X-Helder",
+      "version": "1.0",
+      "built": "2026-12-21",
+      "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
+      "category": "game",
+      "desktop": "xhelder.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/xhelder.opk",
+      "size": 23605248,
+      "sha256": "5e3199ffea4d71ddca18520b90c8832efbb15c3b9a71ef982039b218b65ad06c",
+      "icon": "icons/xhelder.png",
+      "shot": "shots/xhelder.png",
+      "notes": "X-Helder 1.0, the UFO edition of Den Helder: eight kinds of UFO with their own behaviour (saucer, bell, cigar, egg, black triangle, boomerang, Tic Tac, sphere), a Field Guide to fill with sightings and your best photo of each (START takes a photo, hold START for the map), a UFO detector, abductions with missing time, and an engraved navy-and-cream print look (or Den Helder's colours)."
+    },
+    {
       "id": "onair",
       "name": "ON AIR",
       "version": "1.1",
@@ -206,7 +222,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T02:25Z",
+  "updated": "2026-12-21T12:44Z",
   "errorsync": {
     "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
