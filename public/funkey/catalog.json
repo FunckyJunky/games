@@ -4,18 +4,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.1",
+      "version": "1.2",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23646208,
-      "sha256": "f772d70b23de448fcb2314e4906c2f6e8adbb014085d7045a99ea69d190a7ce3",
+      "size": 23953408,
+      "sha256": "f92c32baef07a01ec1b11c4ff8447e42096655ede07a3f6f96d3065ffbdbe8e3",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "X-Helder 1.1: sketch filter removed (full colour), START opens the map again, FN takes photos (hold FN for the menu). Every kind now comes in three varieties, plus two new kinds: USOs under the sea and ghost ships in their own fog. Watchers with alien eyes stand in the streets, UFOs crash in the fields (smoking wrecks, taken away by a saucer), saucers make crop circles and take cows, and new behaviours throughout. The Field Guide has 12 pages."
+      "notes": "X-Helder 1.2: a home to walk into. On the Zeeloodsenlaan, walk up to the glass street door of 30-44 and press UP: climb the stairwell to the second floor and go into a furnished flat modelled from photos. Watch for UFOs through the windows or from the balcony (the walls hide them, and the lamps flicker when one is near). MENU > Go home takes you straight there."
     },
     {
       "id": "onair",
@@ -132,18 +132,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.6",
-      "built": "2026-12-19",
+      "version": "1.7",
+      "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23556096,
-      "sha256": "798ee1c6542bfb8b22c8da7726a90c1bdf19dca85ba91d62e0aa62bdf58a56b6",
+      "size": 23941120,
+      "sha256": "d9f3ca7c0887bf2e3bddea2085de29110e6be77180464374f52f949a8a406985",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "MENU opens quick settings: switch between walking, bicycle, seagull and drone, plus weather, time and volume. New sound settings with a level for each group of sounds and a switch for the recordings. The drone's motors and blades are heard again over the wind."
+      "notes": "Den Helder 1.7: a home to walk into. On the Zeeloodsenlaan, walk up to the glass street door of 30-44 and press UP: climb the stairwell to the second floor and go through the yellow door into a furnished flat (hall, kitchen with balcony, living room, two bedrooms, bathroom, toilet), modelled from photos, with the real town outside the windows and the lights on when it gets dark. MENU > Go home takes you straight there. The entrance and the balconies above it are now drawn from the street."
     },
     {
       "id": "airpico",
@@ -222,7 +222,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T15:17Z",
+  "updated": "2026-12-21T16:58Z",
   "errorsync": {
     "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
