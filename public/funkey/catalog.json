@@ -4,18 +4,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.3",
+      "version": "1.4",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23957504,
-      "sha256": "88dd9bd8148a3debe0bcabdd7c0e1ae1dae20343d39293db14dc4623940e3261",
+      "size": 24014848,
+      "sha256": "6ad0074b48e1d63f6b1586a9af887fda9e9ccc8c97e122e88420628872183ecc",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "X-Helder 1.3: the drone comes down much faster (up to 18 m/s high up, gently near the ground). The screen no longer jumps and fills with snow near the bell-shaped craft: that interference is now off, and can be switched on again (milder) under UFO settings > Screen glitch. Big craft seen close up are drawn with the depth of every pixel."
+      "notes": "The UFO log: every craft you saw, where, when, how close, how long, your photo and what it did, with totals and the sightings on the map; plus all of Den Helder 1.9: one settings menu on MENU, FN functions (photo, UFO log, field guide, home), HELDER weather, the drone by height, a waypoint, the new bicycle, softer steps, boats and the TESO ferry, the windmill fixed, wind turbines"
     },
     {
       "id": "onair",
@@ -132,18 +132,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "1.8",
+      "version": "1.9",
       "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23941120,
-      "sha256": "3bc79cdc176a60c46c6484593e9d526d73ced4e6a565f573ce1dda8f833b9875",
+      "size": 23990272,
+      "sha256": "35bedaf2f72c79f2ad1302c1fb56c6adcc9edf35573834422c3f9f3b2ee47c11",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Den Helder 1.8: the drone comes down much faster. Holding B it sinks 6 m/s near the ground and speeds up the higher you are, up to 18 m/s (Cine 3 to 9, Sport 8 to 24), slowing gently in the last few metres; coming home it lands about twice as quickly. From 200 m to the ground now takes about 16 s."
+      "notes": "One settings menu on MENU and a function button on FN; HELDER weather; the drone climbs and descends by its height; a waypoint on the map; the bicycle pedalled with A, rolling on, brakes, bell, look; softer footsteps; 1,422 boats from the aerial photos and the TESO ferry to Texel on its timetable; the windmill fixed; the wind turbines"
     },
     {
       "id": "airpico",
@@ -222,7 +222,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T17:22Z",
+  "updated": "2026-12-21T18:17Z",
   "errorsync": {
     "version": "1.9.0",
     "url": "errorsync/errorsync-windows.zip",
