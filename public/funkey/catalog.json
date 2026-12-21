@@ -4,18 +4,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23605248,
-      "sha256": "5e3199ffea4d71ddca18520b90c8832efbb15c3b9a71ef982039b218b65ad06c",
+      "size": 23646208,
+      "sha256": "f772d70b23de448fcb2314e4906c2f6e8adbb014085d7045a99ea69d190a7ce3",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "X-Helder 1.0, the UFO edition of Den Helder: eight kinds of UFO with their own behaviour (saucer, bell, cigar, egg, black triangle, boomerang, Tic Tac, sphere), a Field Guide to fill with sightings and your best photo of each (START takes a photo, hold START for the map), a UFO detector, abductions with missing time, and an engraved navy-and-cream print look (or Den Helder's colours)."
+      "notes": "X-Helder 1.1: sketch filter removed (full colour), START opens the map again, FN takes photos (hold FN for the menu). Every kind now comes in three varieties, plus two new kinds: USOs under the sea and ghost ships in their own fog. Watchers with alien eyes stand in the streets, UFOs crash in the fields (smoking wrecks, taken away by a saucer), saucers make crop circles and take cows, and new behaviours throughout. The Field Guide has 12 pages."
     },
     {
       "id": "onair",
@@ -222,7 +222,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T12:44Z",
+  "updated": "2026-12-21T15:17Z",
   "errorsync": {
     "version": "1.8.0",
     "url": "errorsync/errorsync-windows.zip",
