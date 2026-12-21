@@ -1,0 +1,13 @@
+{
+  "name": "SNAKE INSTALLER for the ESP32-S3-DevKitC-1",
+  "version": "1.0",
+  "built": "2026-12-21",
+  "chip": "ESP32-S3",
+  "md5": "626d04486ade9351e336618e0aa1d33f",
+  "parts": [
+    {
+      "path": "snake-installer.bin",
+      "offset": 0
+    }
+  ]
+}

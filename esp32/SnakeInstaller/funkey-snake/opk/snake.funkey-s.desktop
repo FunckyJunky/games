@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Snake
+Comment=Classic snake, sent by the ESP32-S3
+Exec=snake
+Icon=snake
+Categories=games;
+Terminal=false
+Type=Application
+

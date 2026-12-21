@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUNKEY DOCK · flash with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230a1a8a%27/%3E%3Cpath d=%27M3 11h4V7h5V4%27 fill=%27none%27 stroke=%27%2355ffff%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* FUNKEY DOCK · FLASH WITH CHROME: puts SNAKE INSTALLER on an ESP32-S3-DevKitC-1 over USB, from Chrome or Edge on a
+     computer (Web Serial + esptool-js from /cube/flash). The firmware is in this folder (manifest.json + one merged .bin
+     at 0x0); its source is esp32/SnakeInstaller. The board is a USB host: a FunKey S in MOUNT USB on the micro-USB cable
+     wired to its pins gets SNAKE copied into Applications/. Own builds can be dropped in instead. */
+  :root { --bg: #0a1a8a; --card: #0d209e; --line: #2b40c0; --ink: #55ffff; --hi: #ffffff; --dim: #8e9ccc; --err: #ff8080; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(85,255,255,.35); }
+  main { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+  h1 { background: var(--ink); color: var(--bg); text-shadow: none; font-weight: normal; font-size: 28px; margin: 0 -16px 12px; padding: 6px 16px; letter-spacing: .04em; }
+  .sub { color: var(--dim); margin: 0 0 10px; }
+  .card { border: 2px solid var(--line); padding: 10px 14px; margin-top: 14px; background: var(--card); }
+  h2 { font-weight: normal; font-size: 24px; margin: 0 0 6px; color: var(--hi); }
+  button { font: inherit; font-size: 24px; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); padding: 6px 16px; cursor: pointer;
+    box-shadow: 0 0 8px rgba(85,255,255,.3), inset 0 0 8px rgba(85,255,255,.25); min-height: 44px; }
+  button.big { width: 100%; font-size: 30px; padding: 10px; background: var(--ink); color: var(--bg); text-shadow: none; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible, label.drop:focus-within { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  .dim { color: var(--dim); text-shadow: none; }
+  label.drop { display: block; border: 2px dashed var(--line); padding: 10px; text-align: center; color: var(--dim); cursor: pointer; margin-top: 8px; }
+  label.drop.over { border-color: var(--ink); color: var(--ink); }
+  label.drop input { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
+  td { padding: 3px 8px 3px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td.r { text-align: right; white-space: nowrap; color: var(--dim); padding-right: 0; }
+  .wire { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; margin-right: 6px; vertical-align: -1px; }
+  #state { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  #state.ok { color: var(--ink); } #state.err { color: var(--err); }
+  .bar { height: 10px; border: 1px solid var(--line); margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--dim); max-height: 260px; overflow: auto; margin-top: 8px; text-shadow: none; }
+  ol { padding-left: 34px; margin: 4px 0; } li { margin: 3px 0; }
+  a { color: var(--hi); }
+</style>
+</head>
+<body>
+<main>
+  <h1>FUNKEY DOCK · FLASH WITH CHROME<a href="/flash/" class="allfl" style="float:right;color:inherit;text-decoration:none;font-size:.78em;line-height:1.6;letter-spacing:0" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></h1>
+  <p class="sub">SNAKE INSTALLER on an <b>ESP32-S3-DevKitC-1</b>, with Chrome or Edge on a computer. The board then puts the
+    SNAKE game on a FunKey S plugged into the micro-USB cable on its pins.</p>
+
+  <section class="card">
+    <h2>1 · USB</h2>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim" style="margin:6px 0 0">Plug the board's <b>UART</b> USB-C port (also marked COM) into this computer, press ALLOW USB
+      and pick <i>CP2102N</i> or <i>USB-SERIAL CH343</i> (COMx). Leave its other USB-C port empty: that one is wired to the same pins
+      as the FunKey cable.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · FIRMWARE</h2>
+    <div id="fwinfo">Loading the firmware from error.blue…</div>
+    <table id="parts"></table>
+    <label class="drop" id="drop">Own build? Drop the .bin files here
+      <input type="file" id="file" accept=".bin" multiple>
+    </label>
+    <div class="row"><button id="site" style="display:none">USE THE ONE FROM ERROR.BLUE</button></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · FLASH</h2>
+    <button class="big" id="flash" disabled>FLASH THE BOARD</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state"></div>
+    <p class="dim">It doesn't connect? Hold BOOT, press and let go of RST, let go of BOOT, then FLASH again. Close any other
+      serial monitor first: only one program can use the port.</p>
+  </section>
+
+  <section class="card">
+    <h2>4 · THE FUNKEY CABLE</h2>
+    <p class="dim" style="margin:0">Cut a micro-USB cable (a data cable, not charge-only) about 15 cm from its micro-USB plug, strip the
+      four wires and connect them to the board's pins:</p>
+    <table>
+      <tr><td><span class="wire" style="background:#e53935"></span>red</td><td>5V</td><td class="r">power for the FunKey</td></tr>
+      <tr><td><span class="wire" style="background:#111"></span>black</td><td>G</td><td class="r">ground</td></tr>
+      <tr><td><span class="wire" style="background:#2fbf5a"></span>green</td><td>20</td><td class="r">D+</td></tr>
+      <tr><td><span class="wire" style="background:#f2f2f2"></span>white</td><td>19</td><td class="r">D−</td></tr>
+    </table>
+    <p class="dim" style="margin:6px 0 0">Some cables use other colours: check with a multimeter which wire goes to which pin of the plug.
+      Power the board from a phone charger or a good USB port: the FunKey charges from it too.</p>
+  </section>
+
+  <section class="card">
+    <h2>5 · PUT SNAKE ON THE FUNKEY</h2>
+    <ol>
+      <li>The board's LED blinks <b>blue</b>: it waits for a FunKey.</li>
+      <li>On the FunKey: press Menu, pick <b>MOUNT USB</b>, press A twice.</li>
+      <li>Plug the FunKey into the micro-USB cable. The LED turns <b>yellow</b> while it copies, then <b>green</b>.</li>
+      <li>On the FunKey: <b>EJECT USB</b>. SNAKE is in <b>Applications</b>.</li>
+    </ol>
+    <p class="dim" style="margin:6px 0 0">Red blinking = something went wrong: SERIAL LOG says what. Already there = green straight away.</p>
+    <div class="row"><button id="mon">SERIAL LOG</button></div>
+    <div id="log"></div>
+  </section>
+
+  <p class="dim">SNAKE on the FunKey: D-pad steers, A starts, Start pauses, Menu quits; the best score stays on the card. It is also at
+    <a href="/funkey/#snake">error.blue/funkey</a>. Only an ESP32-S3 is flashed. Uses
+    <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif and Espressif's USB host mass-storage driver. The
+    firmware is in the games repo at esp32/SnakeInstaller.</p>
+</main>
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the DevKitC-1's UART port: CP2102N (v1.0) or CH343 (v1.1); Espressif's own USB in case it is plugged in there
+const FILTERS = [{ usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x303a }, { usbVendorId: 0x0403 }];
+const VIDS = FILTERS.map(f => f.usbVendorId);
+// where each part goes on an ESP32-S3 (ESP-IDF's and Arduino's names)
+const ADDR = [[/merged|installer/i, 0x0], [/bootloader/i, 0x0], [/partition/i, 0x8000], [/boot_app0/i, 0xe000], [/\.bin$/i, 0x10000]];
+let parts = [], fwNote = '', fromSite = true, busy = false, askedOther = '', mon = null;
+
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
+function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
+function bar(f) { $('fill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+const terminal = { clean() {}, writeLine(s) { log(s); }, write(s) { log(s); } };
+const kb = n => (n / 1024).toFixed(0) + ' KB';
+const hex = n => '0x' + n.toString(16);
+
+function show() {
+  const tb = $('parts');
+  tb.innerHTML = '';
+  for (const p of parts) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = p.name;
+    const b = document.createElement('td'); b.className = 'r'; b.textContent = hex(p.address) + ' · ' + kb(p.data.byteLength);
+    tr.append(a, b); tb.append(tr);
+  }
+  $('fwinfo').textContent = parts.length ? fwNote : 'No firmware loaded.';
+  $('site').style.display = fromSite ? 'none' : '';
+  $('flash').disabled = busy || !parts.length;
+  document.body.dataset.fw = parts.length ? fwNote : '';
+}
+
+// ---------- the firmware on error.blue ----------
+async function loadSite() {
+  try {
+    const m = await (await fetch('manifest.json', { cache: 'no-store' })).json();
+    const got = [];
+    for (const p of m.parts) {
+      const r = await fetch(p.path + '?v=' + encodeURIComponent(m.version), { cache: 'no-store' });
+      if (!r.ok) throw new Error(p.path + ': ' + r.status);
+      got.push({ name: p.path, address: p.offset, data: await r.arrayBuffer() });
+    }
+    if (!got.length || new Uint8Array(got[0].data)[0] !== 0xE9) throw new Error('the firmware looks broken');
+    if (m.md5 && got.length === 1 && md5(new Uint8Array(got[0].data)) !== m.md5) throw new Error('the firmware did not arrive whole (md5)');
+    parts = got; fromSite = true;
+    fwNote = 'SNAKE INSTALLER v' + m.version + ' for the ESP32-S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
+    $('flash').textContent = 'FLASH SNAKE INSTALLER v' + m.version;
+    document.body.dataset.version = m.version;
+  } catch (e) {
+    parts = []; fwNote = '';
+    $('fwinfo').textContent = "Couldn't load the firmware from error.blue: " + (e.message || e);
+  }
+  show();
+}
+$('site').onclick = loadSite;
+
+async function load(files) {
+  const list = [...files].filter(f => /\.bin$/i.test(f.name));
+  if (!list.length) { state('Those are not .bin files.', 'err'); return; }
+  const got = [];
+  for (const f of list) {
+    const address = ADDR.find(([re]) => re.test(f.name))[1];
+    const data = await f.arrayBuffer();
+    if (new Uint8Array(data)[0] !== 0xE9 && !/partition|boot_app0/i.test(f.name)) { state(f.name + " doesn't look like ESP32 firmware.", 'err'); return; }
+    got.push({ name: f.name, address, data });
+  }
+  const merged = got.filter(p => /merged|installer/i.test(p.name)), rest = got.filter(p => !/merged|installer/i.test(p.name));
+  parts = (rest.length ? rest : merged.slice(0, 1)).sort((a, b) => a.address - b.address);
+  fromSite = false;
+  fwNote = 'Own build: ' + parts.map(p => p.name).join(', ');
+  $('flash').textContent = 'FLASH THE BOARD';
+  show();
+  state('Firmware loaded. Press FLASH.', 'ok');
+}
+$('file').onchange = e => { if (e.target.files.length) load(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); load(e.dataTransfer.files); });
+
+// ---------- USB ----------
+async function ports() {
+  if (!('serial' in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter(p => VIDS.includes(p.getInfo().usbVendorId));
+}
+async function showAllowed() {
+  const ps = await ports();
+  $('allowed').textContent = ps.length ? 'USB OK · this page may use ' + ps.length + ' port' + (ps.length > 1 ? 's' : '') : 'Not allowed yet.';
+  $('allow').textContent = ps.length ? 'ALLOW ANOTHER PORT' : 'ALLOW USB';
+}
+if (!('serial' in navigator)) {
+  state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
+  for (const b of ['allow', 'mon']) $(b).disabled = true;
+} else {
+  navigator.serial.addEventListener('connect', showAllowed);
+  navigator.serial.addEventListener('disconnect', showAllowed);
+}
+showAllowed();
+$('allow').onclick = async () => {
+  try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the board (CP2102N or CH343, COMx).' : String(e.message || e), 'err'); }
+  showAllowed();
+};
+async function pickPort() {
+  const ps = await ports();
+  if (!ps.length) return navigator.serial.requestPort({ filters: FILTERS });
+  let want = null;
+  try { want = JSON.parse(localStorage.getItem('dockPort') || 'null'); } catch (_) {}
+  const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
+  return same || ps.find(p => p.getInfo().usbVendorId !== 0x303a) || ps[ps.length - 1];
+}
+
+// ---------- SERIAL LOG: what the board prints ----------
+async function monStop() {
+  if (!mon) return;
+  const m = mon; mon = null;
+  try { await m.reader.cancel(); } catch (_) {}
+  try { m.reader.releaseLock(); } catch (_) {}
+  try { await m.port.close(); } catch (_) {}
+  $('mon').textContent = 'SERIAL LOG';
+}
+async function monStart() {
+  if (mon) return mon;
+  const port = await pickPort();
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (_) {}   // (don't reset the chip)
+  const reader = port.readable.getReader();
+  mon = { port, reader };
+  $('mon').textContent = 'STOP LOG';
+  (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const l of lines) log(l.replace(/\r$/, '').replace(/\x1b\[[0-9;]*m/g, ''));
+      }
+    } catch (_) {}
+  })();
+  return mon;
+}
+$('mon').onclick = async () => {
+  if (busy) return;
+  try { if (mon) await monStop(); else { await monStart(); log('--- serial log (115200) ---'); } }
+  catch (e) { state(/open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close the other serial monitor.' : String(e.message || e), 'err'); }
+};
+
+// ---------- FLASH ----------
+$('flash').onclick = async () => {
+  if (busy || !parts.length) return;
+  busy = true; show(); $('log').textContent = ''; bar(0);
+  await monStop();
+  let transport = null, loader = null, ok = false;
+  try {
+    const port = await pickPort();
+    transport = new Transport(port, false);
+    loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
+    state('Connecting…');
+    try { await loader.main(); }
+    catch (e) {
+      throw new Error(/open|busy|access|lock/i.test(String(e))
+        ? 'The port is busy. Close any other serial monitor and try again.'
+        : "Can't reach the board: " + (e.message || e) + '. Hold BOOT, press and let go of RST, let go of BOOT, then FLASH again.');
+    }
+    const chip = loader.chip.CHIP_NAME || '';
+    let mac = '';
+    try { mac = await loader.chip.readMac(loader); } catch (_) {}
+    log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
+    if (chip !== 'ESP32-S3') throw new Error('That is an ' + (chip || 'unknown chip') + ', not an ESP32-S3. ' +
+      (chip === 'ESP32-C3' ? 'The C3 can\'t be a USB host, so it can\'t do this job. ' : '') + 'Nothing was written.');
+    const known = localStorage.getItem('dockMac');
+    if (known && mac && known !== mac && askedOther !== mac) {
+      askedOther = mac;
+      throw new Error('This is a different ESP32-S3 (' + mac + ') than the one flashed last time (' + known + '). Nothing was written. ' +
+        'Press FLASH again to flash this one anyway.');
+    }
+    const sum = parts.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    await loader.writeFlash({
+      fileArray: parts.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => {
+        const before = parts.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + parts[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (parts.length > 1 ? ' (part ' + (i + 1) + '/' + parts.length + ')' : ''));
+      },
+      calculateMD5Hash: data => md5(data),
+    });
+    bar(1);
+    if (mac) localStorage.setItem('dockMac', mac);
+    const info = port.getInfo();
+    localStorage.setItem('dockPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The board restarts and blinks blue.', 'ok');
+    document.body.dataset.flashed = String(Date.now());
+    ok = true;
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the board (CP2102N or CH343, COMx).', 'err');
+    else state(String((e && e.message) || e), 'err');
+  } finally {
+    if (loader) { try { await loader.after('hard_reset'); } catch (_) {} }
+    if (transport) { try { await transport.disconnect(); } catch (_) {} }
+    busy = false; show();
+  }
+  if (ok) {                                       // show what it says while it starts
+    await sleep(1500);
+    try { await monStart(); log('--- the board starts ---'); } catch (_) {}
+  }
+};
+
+loadSite();
+</script>
+</body>
+</html>

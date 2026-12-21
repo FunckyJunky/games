@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "snake",
+      "name": "Snake",
+      "version": "1.0",
+      "built": "2026-12-21",
+      "about": "Classic snake: D-pad steers, A starts, Start pauses. The first game the FunKey dock's ESP32-S3 puts on.",
+      "category": "game",
+      "desktop": "snake.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/snake.opk",
+      "size": 8192,
+      "sha256": "151dabf5e7c803f53d86868cb5bef83eb1c5e2a243ce373238e272313e2cbc7c",
+      "icon": "icons/snake.png",
+      "shot": "shots/snake.png",
+      "notes": "First version"
+    },
+    {
       "id": "xhelder",
       "name": "X-Helder",
       "version": "1.5",
@@ -222,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T19:08Z",
+  "updated": "2026-12-21T19:44Z",
   "errorsync": {
     "version": "1.9.1",
     "url": "errorsync/errorsync-windows.zip",

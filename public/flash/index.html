@@ -199,6 +199,7 @@
       <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board</span>
       <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
       <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
+      <span>CP2102N / CH343</span><span class="dim">FUNKEY DOCK (ESP32-S3-DevKitC-1, its UART port)</span>
     </div>
   </details>
   <footer class="site">Versions are read live from each flasher. <span id="checked"></span></footer>
@@ -282,10 +283,26 @@ const BOARDS = [
     theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
     src: { type: 'programs', url: '/funkey/catalog.json', link: (p) => '/funkey/#' + p.id },
     links: [['error.sync for Windows', '/funkey/#errorsync']] },
+
+  { id: 'dock', exe: 'DOCK.EXE', name: 'FUNKEY DOCK', icon: 'dock', flasher: '/dock/flash/',
+    board: 'ESP32-S3-DevKitC-1 · micro-USB cable on 5V, G, 20, 19', chip: 'ESP32-S3', screen: 'RGB LED',
+    updates: 'USB from the flasher (the UART port)',
+    theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
+    src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'SNAKE INSTALLER', link: '/dock/flash/',
+      about: 'the board as USB host: puts SNAKE on a FunKey S in MOUNT USB', tag: 'first step of the sync dock' },
+    links: [['SNAKE for the FunKey', '/funkey/#snake']] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------
 const ICONS = {
+  dock: `<rect x="4" y="20" width="50" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="20" y="27" width="16" height="16" fill="currentColor" opacity=".25"/><rect x="4" y="29" width="7" height="12" fill="currentColor" opacity=".6"/>
+    <path d="M10 16v4M16 16v4M22 16v4M28 16v4M34 16v4M40 16v4M46 16v4M10 50v4M16 50v4M22 50v4M28 50v4M34 50v4M40 50v4M46 50v4" stroke="currentColor" stroke-width="2"/>
+    <path d="M54 35c8 0 6 14 13 14" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="67" y="22" width="24" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="67" y="44" width="24" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M71 26h16v12H71z" fill="currentColor" opacity=".25"/><path d="M73 51v7M69.5 54.5h7" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="85" cy="51" r="1.6" fill="currentColor"/><circle cx="85" cy="57" r="1.6" fill="currentColor"/>`,
   funkey: `<rect x="29" y="2" width="38" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>
     <rect x="35" y="7" width="26" height="22" fill="currentColor" opacity=".18"/><path d="M38 21l5-6 4 4 5-7 6 9" fill="none" stroke="currentColor" stroke-width="2"/>
     <rect x="29" y="37" width="38" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>
