@@ -20,18 +20,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.8",
+      "version": "1.9",
       "built": "2026-12-21",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23949312,
-      "sha256": "5a097960ebc8e7e7e639402d2e5d51fbf8c1651d3bd83d4d746125392b5f6f69",
+      "size": 23977984,
+      "sha256": "a15f734ebbf6d32cdbabe37ec7b6a2da5af4bd6a21ef344128d04d30225bf828",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "Submarine surfaces and dives at sea; TESO ferry every 15 min; new station; Tonijn at the Marinemuseum"
+      "notes": "The mothership rises out of the sea at night and crosses the town; seasons and SNOW weather"
     },
     {
       "id": "onair",
@@ -148,18 +148,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "2.3",
+      "version": "2.4",
       "built": "2026-12-21",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23924736,
-      "sha256": "1047381880485a07e3cfb52fb01b5ad16bc55c531a6c337910f880e597955d63",
+      "size": 23953408,
+      "sha256": "53471e307aa35f025547416b27163edd82ad925f11b353258646eb3bc3abfa4d",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Submarine surfaces and dives at sea; TESO ferry every 15 min; new station; Tonijn at the Marinemuseum"
+      "notes": "Seasons: bare trees in winter; SNOW weather that builds up on trees, roofs, ground and objects"
     },
     {
       "id": "airpico",
@@ -238,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-21T22:13Z",
+  "updated": "2026-12-21T23:00Z",
   "errorsync": {
     "version": "1.9.1",
     "url": "errorsync/errorsync-windows.zip",
