@@ -319,7 +319,8 @@ public/                 the website
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
   dock/flash/           FUNKEY DOCK · FLASH WITH CHROME (error.blue/dock/flash): BRICKS INSTALLER for a Seeed XIAO ESP32S3
                         (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller built with -DDOCK_BOARD=XIAO), with a
-                        wiring drawing (FunKey on the XIAO's USB-C, charger 5 V through a diode on its 5V pin). Web Serial + esptool-js from /cube/flash, only an ESP32-S3, then a serial log.
+                        wiring drawing (power-only cable in the USB-C; the FunKey's micro-USB cable on the 5V and GND pins and
+                        the D+/D- test pads underneath). Web Serial + esptool-js from /cube/flash, only an ESP32-S3, then a serial log.
                         FLASH.EXE lists it as FUNKEY DOCK.
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,

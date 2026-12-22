@@ -8,10 +8,12 @@ which is only on this firmware (not on error.blue/funkey), so the test shows tha
   (the default build). The ESP32-C3 can't do this: it has no USB host.
 - Flash it with Chrome or Edge at **error.blue/dock/flash** (FLASH.EXE: FUNKEY DOCK). After the first flash the
   firmware holds the USB-C as host, so to flash again: hold B while plugging it in. The page has the wiring drawing.
-- XIAO wiring: the FunKey goes into the XIAO's USB-C with a USB-C to micro-USB cable (its USB data lines reach no
-  pin). 5 V from a phone charger (a cut USB cable) goes to the 5V pin through a Schottky diode (1N5817/SS14, stripe
-  toward the XIAO), black to GND. The XIAO's 5V pin is the USB-C's VBUS, so the FunKey gets 5 V from it. On battery
-  the 5V pin is dead, so the battery pads stay empty.
+- XIAO wiring (the user's way round): the USB-C only brings power, from a charger through a power-only cable. A cut
+  micro-USB cable to the FunKey is soldered on: red → 5V pin, black → GND pin (front), green → D+ test pad, white →
+  D− test pad (underneath; the same nets as the USB-C's data lines, GPIO20/19, the only place the S3's USB comes out).
+  The 5V pin is the USB-C's VBUS, so the FunKey gets the charger's 5 V. A data cable to a computer, or a charger that
+  joins D+ and D−, on the USB-C would spoil the link. On battery the 5V pin is dead, so the battery pads stay empty.
+  (Also works: the FunKey into the USB-C with a USB-C to micro-USB cable, 5 V into the 5V pin through a Schottky diode.)
 - XIAO USER LED (GPIO21, on when low): short blink every 2 s = waiting, fast blinking = copying, on = done (EJECT USB
   on the FunKey), 3 quick blinks + pause = error. The log goes to UART0 (D6/D7), 115200.
 - DevKitC-1 wiring, a cut micro-USB cable: red → 5V (J1 pin 21), black → G (J1 pin 22), green (D+) → 20 (J3 pin

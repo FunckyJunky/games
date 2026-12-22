@@ -7,10 +7,11 @@
  * Applications/<GAME_FILE>. To carry another game: replace main/game.opk
  * and change GAME_FILE and GAME_TITLE below.
  *
- * XIAO ESP32S3: its USB-C is the only way to GPIO19/20, so the FunKey plugs
- * into it with a USB-C to micro-USB cable, and 5 V from a charger goes into
- * the 5V pin (through a Schottky diode); on the XIAO the 5V pin is the USB-C's
- * VBUS, so the FunKey gets its 5 V from there. The USER LED (GPIO21) shows:
+ * XIAO ESP32S3: GPIO19/20 only come out on the USB-C and on the D- and D+
+ * test pads underneath. The FunKey's micro-USB cable: red -> 5V pin, black ->
+ * GND, green -> D+ pad, white -> D- pad; the USB-C then only brings power (a
+ * power-only cable from a charger). The 5V pin is the USB-C's VBUS, so the
+ * FunKey gets its 5 V from there. The USER LED (GPIO21) shows:
  *   short blink every 2 s   waiting for the FunKey
  *   fast blinking           copying
  *   on                      done: press EJECT USB on the FunKey
