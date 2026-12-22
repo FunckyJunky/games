@@ -20,18 +20,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "1.9",
-      "built": "2026-12-21",
+      "version": "2.0",
+      "built": "2026-12-22",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 23977984,
-      "sha256": "a15f734ebbf6d32cdbabe37ec7b6a2da5af4bd6a21ef344128d04d30225bf828",
+      "size": 24092672,
+      "sha256": "2f57792a1948a276181aae6c2be2e4b63821f1c718b14e824c975c2e1f048af2",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "The mothership rises out of the sea at night and crosses the town; seasons and SNOW weather"
+      "notes": "Thermal camera finds things: PHANTOM and LURKER craft, hot alien hideouts with dishes, hidden crop circles; the KRAKEN at the sea dike; the SEA GIANT walks through town (never your flat), with helicopters and jets; Lange Jaap to walk up: switch its light off and every UFO and monster leaves; the MOTH lands on its lantern; clock follows the FunKey"
     },
     {
       "id": "onair",
@@ -148,18 +148,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "2.4",
-      "built": "2026-12-21",
+      "version": "2.5",
+      "built": "2026-12-22",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
-      "size": 23953408,
-      "sha256": "53471e307aa35f025547416b27163edd82ad925f11b353258646eb3bc3abfa4d",
+      "size": 24064000,
+      "sha256": "50a0a57b9a8bce9d17599c9795f29e09bd87fdc7fa13c2db5aadaa635b7cc3c8",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Seasons: bare trees in winter; SNOW weather that builds up on trees, roofs, ground and objects"
+      "notes": "Lange Jaap lighthouse: walk in and climb all 15 floors to the lamp room and the gallery, and switch the light off and on in the watch room; the clock follows the FunKey's own time"
     },
     {
       "id": "airpico",
@@ -238,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-22T13:58Z",
+  "updated": "2026-12-22T17:03Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
