@@ -153,13 +153,22 @@
   <section class="card">
     <h2>5 · PUT BRICKS ON THE FUNKEY</h2>
     <ol>
-      <li>Charger in: the XIAO's <b>USER LED</b> gives a short blink every 2 seconds. It waits for a FunKey.</li>
-      <li>On the FunKey: press Menu, pick <b>MOUNT USB</b>, press A twice.</li>
-      <li>Plug the FunKey into the cable. The LED blinks fast while it copies, then stays <b>on</b>.</li>
+      <li>Charger in: the XIAO's small <b>USER LED</b> (not the red charge light) blinks <b>once</b> every 2 seconds. It waits for a FunKey.</li>
+      <li>Plug the FunKey in. Within a few seconds the LED blinks <b>twice</b> every 2 seconds: the XIAO has found the FunKey.</li>
+      <li>On the FunKey: <b>MOUNT USB</b> (pocket.dos: <b>Connect to a PC</b>). The LED blinks fast while it copies, then stays <b>on</b>.</li>
       <li>On the FunKey: <b>EJECT USB</b>. BRICKS is in <b>Applications</b>.</li>
     </ol>
-    <p class="dim" style="margin:6px 0 0">Three quick blinks and a pause = something went wrong: unplug the FunKey, check it is in MOUNT
-      USB, plug it in again. Already there = the LED is on straight away.</p>
+    <table>
+      <tr><td>LED</td><td>means</td></tr>
+      <tr><td>1 blink every 2 s</td><td>no FunKey on the data wires yet</td></tr>
+      <tr><td>2 blinks every 2 s</td><td>FunKey found: choose MOUNT USB on it</td></tr>
+      <tr><td>fast blinking</td><td>copying</td></tr>
+      <tr><td>on</td><td>done: EJECT USB on the FunKey</td></tr>
+      <tr><td>3 quick blinks</td><td>the copy went wrong: unplug and try again</td></tr>
+    </table>
+    <p class="dim" style="margin:6px 0 0">The FunKey only allows MOUNT USB after the XIAO has set it up over the data wires. If the FunKey
+      says <i>Connect to a PC</i> and the LED keeps blinking once, the XIAO can't reach it: check the green and white joints (swap them
+      to try), and that the charger leg's green and white are cut and taped off.</p>
     <div id="log"></div>
   </section>
 
