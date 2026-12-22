@@ -7,12 +7,15 @@ export const FRAMES = (() => { const all = [TAIL + 1.2, 8, 14], b = [...RINGS, 2
 const winFacet = k => k == 3 || k == 31 || k == 1 || k == 33; // facets 35-45 deg (A deck) and 15-25 deg (B deck), both sides
 
 const hwA = x => hw(x, DECK.A);
+// hatches for the two boarding stairs, let into the belly
+export const HATCH = [173.12, 174.04, .62, 3.1];
 export function buildSkin(ship) {
+  if (!M.skinIn.userData.wear) wearOn(M.skinIn, .15, .2, 0); for (const m of [M.skin, M.skinIn]) { const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `if(vWp.y<4.&&vWp.x>${HATCH[0]}&&vWp.x<${HATCH[1]}&&abs(vWp.z)>${HATCH[2]}&&abs(vWp.z)<${HATCH[3]})discard;\n#include <map_fragment>`); }; m.customProgramCacheKey = () => key + 'hatch'; }
   const X = [TAIL, ...FRAMES, 245.9, 246.6, NOSE], P = [], N = [], U = [], C = [], I = [];
   // finer steps in the ends, so the curve of the nose is smooth
   const xs = []; for (let i = 0; i < X.length - 1; i++) { const n = X[i] > 218 || X[i] < 33 ? 3 : 1; for (let k = 0; k < n; k++) xs.push(X[i] + (X[i + 1] - X[i]) * k / n); } xs.push(NOSE);
   for (let k = 0; k < 36; k++) for (let i = 0; i < xs.length - 1; i++) {
-    const a = xs[i], b = xs[i + 1]; if (winFacet(k) && a > 172.9 && b < 188.1) continue;
+    const a = xs[i], b = xs[i + 1]; if (winFacet(k) && a > 172.9 && b < 188.1) continue; const dr = PODS.find(p => p.gx > a && p.gx < b && k == (p.s > 0 ? p.k : 34 - p.k)); if (dr) { doorPanel(dr, a, b, k); continue; }
     const q = [corner(a, k), corner(b, k), corner(b, k + 1), corner(a, k + 1)], o = P.length / 3;
     const n = q[1].clone().sub(q[0]).add(q[2].clone().sub(q[3])).cross(q[3].clone().sub(q[0]).add(q[2].clone().sub(q[1]))).normalize().negate();
     const mid = V(0, q[0].y + q[2].y, q[0].z + q[2].z); if (n.dot(mid) < 0) n.negate();
@@ -20,6 +23,7 @@ export function buildSkin(ship) {
       U.push(j < 2 ? 0 : 1, xx / 5); const up = (p.y / 20 + 1) / 2, d = .82 + .13 * up + .05 * Math.sin(k * 7.3 + Math.floor(a / 15) * 3.1); C.push(d, d, d * 1.005); });
     I.push(o, o + 2, o + 1, o, o + 3, o + 2);
   }
+  function doorPanel(q, a, b, k) { const lo = q.s > 0 ? k : k + 1, hi = q.s > 0 ? k + 1 : k, at = (x, t) => corner(x, lo).lerp(corner(x, hi), t), x0 = q.gx - .46, x1 = q.gx + .46; for (const [xa, xb, ta, tb] of [[a, x0, 0, 1], [x1, b, 0, 1], [x0, x1, 0, q.t0], [x0, x1, q.t1, 1]]) { const p = [at(xa, ta), at(xb, ta), at(xb, tb), at(xa, tb)], o = P.length / 3, n = p[0].clone().add(p[2]).setX(0).normalize(); p.forEach((e, j) => { P.push(e.x, e.y, e.z); N.push(n.x, n.y, n.z); U.push(j < 2 ? ta : tb, e.x / 5); C.push(.93, .93, .93); }); I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
   // make sure every triangle faces outwards
   { const p = g.attributes.position, ix = g.index, A = V(), B = V(), D = V(); for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b).sub(A); D.fromBufferAttribute(p, c).sub(A); if (B.cross(D).dot(V(0, A.y, A.z)) < 0) { ix.setX(i + 1, c); ix.setX(i + 2, b); } } }
@@ -27,7 +31,7 @@ export function buildSkin(ship) {
   const m = new THREE.Mesh(g, M.skin); m.castShadow = m.receiveShadow = true; G.add(m); const mi = new THREE.Mesh(g, M.skinIn); G.add(mi);
 
   // window bands of the passenger decks: glass, bars and the cloth round them. t runs up the facet.
-  const b = new Batch('bands'), bi = new Batch('bandsIn');
+  const b36 = new Batch('bars36'), b = new Batch('bands'), bi = new Batch('bandsIn');
   for (const [k, t0, t1, rows, cream] of [[3, .27, .84, 2, 1], [31, .27, .84, 2, 1], [1, .1, .52, 1, 0], [33, .1, .52, 1, 0]]) {
     const right = k < 18, P = (x, t, off = 0) => { const A = corner(x, right ? k : k + 1, off), B = corner(x, right ? k + 1 : k, off); return A.lerp(B, t); };
     const sheet = (xa, xb, a, c) => { const cr = cream ? (c <= t0 ? 'dado' : 'fabric') : 'greyW'; const o = [P(xa, a), P(xb, a), P(xb, c), P(xa, c)], D = cream ? -.5 : -.3, q = [P(xa, a, D), P(xb, a, D), P(xb, c, D), P(xa, c, D)]; right ? (b.quad('podskin', o[1], o[0], o[3], o[2]), bi.quad(cr, q[0], q[1], q[2], q[3])) : (b.quad('podskin', o[0], o[1], o[2], o[3]), bi.quad(cr, q[1], q[0], q[3], q[2])); };
@@ -35,13 +39,13 @@ export function buildSkin(ship) {
     for (let i = 0; i < 3; i++) for (const [a, c] of [[0, t0], [t1, 1]]) sheet(F[i], F[i + 1], a, c);
     if (cream) for (let i = 0; i < 3; i++) { const e = x => P(x, .01, -.56), fl = x => [x, DECK.A - .02, (right ? 1 : -1) * Math.min(Math.abs(e(x).z), Math.abs(P(x, 0).z), hwA(x) - .07)]; bi.quad('dado', P(F[i], .06, -.5), P(F[i + 1], .06, -.5), e(F[i + 1]), e(F[i])); bi.quad('dado', e(F[i]), e(F[i + 1]), fl(F[i + 1]), fl(F[i])); }
     else for (let i = 0; i < 3; i++) { const z = (right ? 1 : -1) * DECK.Bz; bi.quad('greyW', [F[i], DECK.B - .03, z], [F[i + 1], DECK.B - .03, z], P(F[i + 1], .03, -.32), P(F[i], .03, -.32)); }
-    for (let i = 0; i < 3; i++) { const a = F[i] + .32, e = F[i + 1] - .32, n = 5; sheet(F[i], a, t0, t1); sheet(e, F[i + 1], t0, t1);
+    for (let i = 0; i < 3; i++) { const a = F[i] + .32, e = F[i + 1] - .32; sheet(F[i], a, t0, t1); sheet(e, F[i + 1], t0, t1);
       for (const t of [t0, t1]) bi.quad(cream ? 'fabric' : 'greyW', P(a, t), P(e, t), P(e, t, cream ? -.5 : -.3), P(a, t, cream ? -.5 : -.3)); for (const x of [a, e]) bi.quad(cream ? 'fabric' : 'greyW', P(x, t0), P(x, t1), P(x, t1, cream ? -.5 : -.3), P(x, t0, cream ? -.5 : -.3));
-      for (let r = 0; r <= rows; r++) { const t = t0 + (t1 - t0) * r / rows; b.rod('alu', P(a, t), P(e, t), .028, 4); }
-      for (let c = 0; c <= n; c++) { const x = a + (e - a) * c / n; b.rod('alu', P(x, t0), P(x, t1), .024, 4); }
-      b.quad('glass', P(a, t0, -.01), P(e, t0, -.01), P(e, t1, -.01), P(a, t1, -.01)); }
+      const n = 5, inw = V(0, -P((a + e) / 2, .5).y, -P((a + e) / 2, .5).z).normalize(); if (cream) { for (let c = 0; c < n; c++) { const x = a + (e - a) * c / n, y = a + (e - a) * (c + 1) / n; b.pane([P(x, t0), P(y, t0), P(y, t1), P(x, t1)], inw, { m: .045, r: .1, th: .07, riv: .14 }); } for (let c = 0; c <= n; c++) { const x = a + (e - a) * c / n; b.quad('gm', P(x, t0, -.06), P(x, t1, -.06), P(x, t1, -.16), P(x, t0, -.16)); } b36.rod('alu', P(a, (t0 + t1) / 2), P(e, (t0 + t1) / 2), .024, 4);
+        b.rod('cast', P(a - .2, t0 + .07, -.62), P(e + .2, t0 + .07, -.62), .021, 10); for (const u of [.08, .5, .92]) b.path('cast', [P(a + (e - a) * u, t0 + .07, -.62), P(a + (e - a) * u, t0 + .01, -.6), P(a + (e - a) * u, t0 - .02, -.52)], .014, 7); }
+      else { for (let r = 0; r <= rows; r++) { const t = t0 + (t1 - t0) * r / rows; b.rod('alu', P(a, t), P(e, t), .028, 4); } for (let c = 0; c <= n; c++) { const x = a + (e - a) * c / n; b.rod('alu', P(x, t0), P(x, t1), .024, 4); } b.quad('glass', P(a, t0, -.01), P(e, t0, -.01), P(e, t1, -.01), P(a, t1, -.01)); } }
   }
-  b.build(G); bi.build(G, { cast: false });
+  b.build(G); bi.build(G, { cast: false }); G.userData.b36 = b36.build(G);
 
   // nose cone with the mooring spindle, and the bow's little windows
   const nb = new Batch('nose'); nb.rod('steel', [246.4, 0, 0], [247.9, 0, 0], .2, 10, .11); nb.sph('steel', 248, 0, 0, .24); for (const z of [-1, 1]) nb.torus('steel', 246.6, 0, 0, .55, .05, 'x', 18);
@@ -72,7 +76,9 @@ export async function buildLetters(ship) {
 export function buildFrame(ship) {
   const b = new Batch('frame'), lines = [], L = (a, c) => lines.push(a.x, a.y, a.z, c.x, c.y, c.z), main = new Set(RINGS), OFF = -.3;
   const inDeck = (x, k) => x > 173.2 && x < 187.8 && (k % 36 <= 5 || k % 36 >= 32);
-  for (let k = 0; k < 36; k++) for (let i = 0; i < FRAMES.length - 1; i++) { const a = FRAMES[i], c = FRAMES[i + 1]; if (R(a) < 1.6 && k % 3) continue; if (winFacet(k % 36) && a > 172.9 && c < 188.1 && 0) continue; b.girder('girder', corner(a, k, OFF), corner(c, k, OFF), .26, V(0, 1, 0).applyAxisAngle(V(1, 0, 0), 0)); }
+  for (let k = 0; k < 36; k++) for (let i = 0; i < FRAMES.length - 1; i++) { const a = FRAMES[i], c = FRAMES[i + 1]; if (R(a) < 1.6 && k % 3) continue; if (winFacet(k % 36) && a > 172.9 && c < 188.1 && 0) continue; { const cut = (k % 36 == 0 || k % 36 == 35) && a > 172.9 && a < 173.1; b.girder('girder', corner(cut ? 174.22 : a, k, OFF), corner(c, k, OFF), .26, V(0, 1, 0).applyAxisAngle(V(1, 0, 0), 0)); } }
+  for (const k of [34, 35, 36]) b.girder('girder', corner(174.22, k, OFF), corner(174.22, k + 1, OFF), .24);
+  for (const s of [-1, 1]) { const [x0, x1, z0, z1] = HATCH, P = (x, z) => { const a = Math.asin(z / R(x)) / D2R; return onHull(x, s * a, -.01); }; for (const x of [x0, x1]) { const q = Array.from({ length: 7 }, (_, i) => P(x, z0 + (z1 - z0) * i / 6)); b.path('alu', q, .03, 8); } for (const z of [z0, z1]) b.rod('alu', P(x0, z), P(x1, z), .03, 8); }
   for (const x of FRAMES) {
     const r = R(x); if (r < 1) continue;
     if (!main.has(x)) { for (let k = 0; k < 36; k++) if (!inDeck(x, k)) b.girder('girder', corner(x, k, OFF - .1), corner(x, k + 1, OFF - .1), .24, V(1, 0, 0)); continue; }
@@ -97,7 +103,10 @@ export function buildFrame(ship) {
     for (const s of [-1, 1]) { b.rod('alu', [a, 1.42, s * .95], [c, 1.42, s * .95], .17, 14); for (let x = a; x < c; x += .6) b.torus('steel', x, 1.42, s * .95, .173, .008, 'x', 16); b.rod('alu', [a, -1.45, s * .85], [c, -1.45, s * .85], .12, 12); }
     for (let x = a; x < c - 1; x += 2.5) for (const s of [-1, 1]) { const e = Math.min(c, x + 2.5), q = 1.9; for (const [f, g2] of [[-.62, .62], [.62, -.62]]) b.rod('steel', [x, Math.sin(f) * q, s * Math.cos(f) * q], [e, Math.sin(g2) * q, s * Math.cos(g2) * q], .008, 4); b.sph('lamp', x + 1.25, 1.62, 0, .05, 1.5, 8); b.cyl('steel', x + 1.25, 1.72, 0, .05, .07, 10); } for (let x = a; x < c; x += 2.5) { hoop(x); for (const s of [-1, 1]) { b.rod('alu', [x + .2, -.95, s * .4], [x + .2, .02, s * .4], .021, 8); b.sph('alu', x + .2, .03, s * .4, .025, 1, 6); const e = Math.min(c, x + 2.5) + .2; for (const [y, dp] of [[0, .13], [-.45, .11]]) { let p = null; for (let i = 0; i <= 6; i++) { const t = i / 6, q = [x + .2 + (e - x - .2) * t, y - dp * 4 * t * (1 - t), s * .4]; if (p) chain(p, q); p = q; } } } if (Math.round((x - a) / 2.5) % 2 == 0) for (const s of [-1, 1]) { b.sph('lamp', x, .5, s * 1.6, .045, 1.3, 8); b.cyl('brass', x, .585, s * 1.6, .035, .05, 8); for (let i = 0; i < 6; i++) { const an = i * 1.047; b.path('brass', [[x, .58, s * 1.6], [x + Math.cos(an) * .065, .5, s * 1.6 + Math.sin(an) * .065], [x, .41, s * 1.6]], .004, 3); } } }
     b.box('perf', (a + c) / 2, -.93, 0, c - a, .012, .6); for (const s of [-1, 1]) { b.box('alu', (a + c) / 2, -.9, s * .31, c - a, .09, .015); for (let i = 0; i < 4; i++) b.rod(['alu', 'greyM', 'brass', 'steel'][i], [a, -1.12 - i * .012, s * (.52 + i * .075)], [c, -1.12 - i * .012, s * (.52 + i * .075)], .014 + i * .004, 5); } }
-  floor(RINGS[0], RINGS[14], -.3, .3, -.92);
+  // both ends: blank flanges on the shafts, a rail across
+  for (const [x, d] of [[RINGS[0], -1], [RINGS[14], 1]]) { for (const s of [-1, 1]) for (const [y, z, r] of [[1.42, .95, .17], [-1.45, .85, .12]]) { b.rod('cast', [x, y, s * z], [x + d * .03, y, s * z], r + .05, 24); b.rod('cast', [x + d * .03, y, s * z], [x + d * .06, y, s * z], r * .6, 18); for (let i = 0; i < 10; i++) { const a = i * .628; b.rod('chrome', [x + d * .03, y + Math.cos(a) * (r + .028), s * z + Math.sin(a) * (r + .028)], [x + d * .045, y + Math.cos(a) * (r + .028), s * z + Math.sin(a) * (r + .028)], .011, 6); } }
+    for (const y of [0, -.45]) b.rod('alu', [x, y, -.4], [x, y, .4], .018, 8); for (const s of [-1, 1]) b.rod('alu', [x, -.95, s * .4], [x, .02, s * .4], .021, 8); hoop(x); }
+  floor(RINGS[0] + .12, RINGS[14] - .12, -.3, .3, -.92);
   for (let x = 24; x < 232; x += 9) lamp(x, 1.2, 0, '#ffd092', 3, 10);
   
   // valves: 14 manoeuvring and 14 automatic, just over the walkway
@@ -112,7 +121,7 @@ export function buildFrame(ship) {
 export function buildCells(ship) {
   const G = new THREE.Group(); G.name = 'cells'; ship.add(G); const ends = [3.5, ...RINGS, 244.6];
   for (let c = 0; c < 16; c++) {
-    const sh = c == 0 || c == 15 ? .08 : 2.2, a = ends[c] + .5, e = ends[c + 1] - .5, nx = 14, na = 72, P = [], U = [], I = [];
+    const sh = c == 0 || c == 15 ? .08 : 2.2, a = ends[c] + ([92, 140].includes(ends[c]) ? 2.1 : .5), e = ends[c + 1] - .5, nx = 14, na = 72, P = [], U = [], I = [];
     const lim = (x, th, r) => { // the cells rest on the keel tunnel and on the roof of the passenger decks
       const cy = -Math.cos(th), sz = Math.abs(Math.sin(th)); if (cy >= 0) return r;
       let y0 = keelY(x) + 3.0, s = .62, w = 0; const inD = e > 173.2 && a < 187.8; if (inD) { y0 = DECK.Atop + .45; s = 0; }
@@ -164,44 +173,91 @@ export function buildFins(ship) {
 }
 
 /* ---------- engine cars: DB 602 V-16, 6.2 m long, four-bladed propeller behind ---------- */
-export const PODS = [[140, 62, 1], [140, 62, -1], [92, 42, 1], [92, 42, -1]].map(([x, a, s]) => { const r = R(x) + 2.75; return { x, a, s, y: -Math.cos(a * D2R) * r, z: Math.sin(a * D2R) * r * s }; });
+// a doorway in the skin for each: facet k, from yd up; the gangway runs straight across to the car's own door
+export const PODS = [[140, 62, 1], [140, 62, -1], [92, 42, 1], [92, 42, -1]].map(([x, a, s]) => { const r = R(x) + 2.75; const k = a > 50 ? 5 : 3, gx = x + 1.52, c = corner(gx, k), d = corner(gx, k + 1), yd = c.y + .1, t = (yd - c.y) / (d.y - c.y), t1 = Math.min(.97, t + 2.05 / (d.y - c.y)); return { x, a, s, k, gx, yd, t0: t, t1, dz: (c.z + (d.z - c.z) * t) * s, y: -Math.cos(a * D2R) * r, z: Math.sin(a * D2R) * r * s }; });
 function podR(u) { return Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u - .52) / .52, 2.5)), .62); } // u: 0 tail .. 1 front
+import { dials, gauge } from './car.js';
+const ENG = ['eng1', 'eng2', 'eng3', 'eng4', 'eng5', 'eng6'];
+const podA = x => podR((x + 3.1) / 6.2); // the car's section is a squarish oval: half height 1.42 r, half width 1.02 r
+const podW = (x, y, q = 0) => { const r = podA(x) - q, v = Math.abs((y + .05) / (r * 1.42)); return v >= 1 ? 0 : r * 1.02 * Math.pow(1 - Math.pow(v, 2.6), 1 / 2.6); }; // half width at height y
+const podAt = (x, t, q = 0) => { const c = -Math.cos(t), s = Math.sin(t), k = 1 / Math.pow(Math.pow(Math.abs(c), 2.6) + Math.pow(Math.abs(s), 2.6), 1 / 2.6), r = podA(x) - q; return [x, c * k * r * 1.42 - .05, s * k * r * 1.02]; };
+// openings: [x, y, half width, half height, side]; side 1 = away from the ship, -1 = the ship's side
+export const PDOOR = [1.52, -.1, .36, .92, -1]; const PWIN = [[1.52, .5, .25, .19, 1], [-.12, .56, .27, .17, 1], [-.12, .56, .27, .17, -1]], COWL = 2.7;
 export function buildPods(ship) {
   const G = new THREE.Group(); G.name = 'pods'; ship.add(G); const props = [], pods = [];
   // the shell (separate, so it can be cut open)
   const P = [], U = [], I = [], nx = 26, na = 32; for (let i = 0; i <= nx; i++) { const u = i / nx, x = -3.1 + 6.2 * u, r = Math.max(u < .5 ? .26 : 0, podR(u)); for (let j = 0; j <= na; j++) { const t = j / na * Math.PI * 2, c = -Math.cos(t), s = Math.sin(t), sq = 1 / Math.pow(Math.pow(Math.abs(c), 2.6) + Math.pow(Math.abs(s), 2.6), 1 / 2.6); P.push(x, c * sq * r * 1.42 - .05, s * sq * r * 1.02); U.push(j / na * 4, x / 1.6); } } for (let i = 0; i < nx; i++) for (let j = 0; j < na; j++) { const p = i * (na + 1) + j, q = p + na + 1; I.push(p, p + 1, q, p + 1, q + 1, q); }
   const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shell.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); shell.setIndex(I); shell.computeVertexNormals();
+  // door, windows and the radiator mouth are cut out of the sheet exactly, in the shader
+  const cutOut = (m, side) => { const base = m.onBeforeCompile, key = m.customProgramCacheKey(), holes = [PDOOR, ...PWIN].map(h => `vec2 h=abs(vLp.xy-vec2(${h[0].toFixed(3)},${h[1].toFixed(3)}))-vec2(${(h[2] - .1).toFixed(3)},${(h[3] - .1).toFixed(3)});if(vLp.z*${(h[4] * side).toFixed(1)}>.2&&length(max(h,0.))<.1)discard;`); m.onBeforeCompile = (sh, r) => { base(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;').replace('#include <map_fragment>', `if(vLp.x>${COWL})discard;${holes.map(h => '{' + h + '}').join('')}\n#include <map_fragment>`); }; m.customProgramCacheKey = () => key + 'pod' + side; };
   const blade = (() => { // twisted, about 6 m across
     const P = [], I = [], n = 14, m = 8; for (let i = 0; i <= n; i++) { const r = .22 + 2.78 * i / n, c = (.2 + .2 * Math.sin(Math.min(1, i / n * 1.25) * Math.PI * .8)) * (i == n ? .35 : 1), tw = Math.atan2(3.6, 6.28 * Math.max(r, .5)) , t = .075 * (1 - i / n) + .012; for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, u = Math.cos(a) * c, v = Math.sin(a) * t; P.push(u * Math.sin(tw) + v * Math.cos(tw), r, u * Math.cos(tw) - v * Math.sin(tw)); } } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = i * (m + 1) + j, q = p + m + 1; I.push(p, q, p + 1, p + 1, q, q + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; })();
   PODS.forEach((q, n) => {
     const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.y = q.s * 1.6 * D2R; G.add(g); q.group = g;
-    const mat = M.podskin.clone(); wearOn(mat, .3, .7, 1); mat.side = THREE.DoubleSide; const sh = new THREE.Mesh(shell, mat); sh.castShadow = sh.receiveShadow = true; g.add(sh); q.shell = mat; q.shellMesh = sh;
+    const mat = M.podskin.clone(); wearOn(mat, .3, .7, 1); mat.side = THREE.DoubleSide; cutOut(mat, q.s); const sh = new THREE.Mesh(shell, mat); sh.castShadow = sh.receiveShadow = true; g.add(sh); q.shell = mat; q.shellMesh = sh;
     const e = new Batch('podout'); // front shutters, windows, exhausts
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .39, rr = .82; e.box('greyM', 2.86, Math.cos(a) * rr * .9 - .05, Math.sin(a) * rr * .66, .05, .5, .5, 0, 0, 0); } e.rod('dark', [2.86, -.05, 0], [3.0, -.05, 0], .62, 20, .5); for (let i = -4; i <= 4; i++) e.box('alu', 3.02, i * .11 - .05, 0, .02, .02, Math.sqrt(Math.max(0, .27 - i * i * .0121)) * 1.9);
-    for (const s of [-1, 1]) { for (const x of [.7, 1.45]) { e.box('glassO', x, .5, s * .985, .5, .42, .05); e.box('alu', x, .27, s * .99, .58, .04, .05); } e.path('steel', [[-.9, .72, s * .88], [-1.1, .8, s * 1.12], [-2.1, .72, s * 1.1]], .09, 8); }
+    { const N = 40, ring = (x, k) => Array.from({ length: N + 1 }, (_, i) => podAt(x, i / N * Math.PI * 2, k)); const L = ring(COWL, 0); for (let i = 0; i < N; i++) { e.rod('podskin', L[i], L[i + 1], .045, 10); const a = ring(COWL - .09, .0)[i], c = ring(COWL - .09, 0)[i + 1]; e.quad('dark', [a[0], -.05, 0], a, c, [a[0], -.05, 0]); e.quad('dark', [a[0], -.05, 0], c, a, [a[0], -.05, 0]); }
+      for (let y = -.78; y < .7; y += .098) { const w = podW(COWL, y) - .03; if (w > .12) e.box('gm', COWL - .02, y, 0, .085, .012, w * 2, 0, 0, .62); } for (const z of [-.3, 0, .3]) { let h = .1; while (podW(COWL, h) > Math.abs(z) + .03 && h < .8) h += .02; e.rod('cast', [COWL + .035, -h - .08, z], [COWL + .035, h - .02, z], .012, 8); } }
+    // round-cornered frames laid on the skin
+    const frame = ([x, y, w, h, sd], m, r, o = .1, d = 0) => { const pts = []; for (const [cx, cy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= 5; k++) { const a = (a0 + k / 5) * Math.PI / 2, X = x + cx * (w - o) + Math.cos(a) * o, Y = y + cy * (h - o) + Math.sin(a) * o; pts.push([X, Y, sd * q.s * (podW(X, Y) + d)]); } pts.push(pts[0]); e.path(m, pts, r, 8); return pts; };
+    for (const h of PWIN) { const p = frame(h, 'cast', .02); frame([h[0], h[1], h[2] - .018, h[3] - .018, h[4]], 'rubber', .009, .09); const c = [h[0], h[1], h[4] * q.s * podW(h[0], h[1])]; for (let i = 0; i < p.length - 1; i++) e.quad('glass', c, p[i], p[i + 1], c); } frame(PDOOR, 'cast', .026); 
+    // exhausts leave through the shoulders and lead aft
+    for (const s of [-1, 1]) { e.tube('exh', [[-1.2, .12, s * .66], [-1.2, .4, s * .72], [-1.22, .66, s * .84], [-1.45, .8, s * 1.02], [-1.85, .8, s * 1.06], [-2.35, .74, s * 1.02]], .07, 14); const z = podW(-1.24, .7); e.torus('cast', -1.27, .7, s * (z + .01), .1, .018, 'z', 20); }
     e.rod('podskin', [-3.0, 0, 0], [-3.62, 0, 0], .3, 16, .2); e.build(g);
     const pr = new THREE.Group(); pr.position.set(-3.55, 0, 0); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(blade, M.propwood); m.rotation.x = i * Math.PI / 2 + .3; m.castShadow = true; pr.add(m); } const hb = new Batch('hub'); hb.rod('steel', [.14, 0, 0], [-.18, 0, 0], .27, 16); hb.rod('chrome', [-.18, 0, 0], [-.45, 0, 0], .2, 14, .05); hb.build(pr); g.add(pr); props.push(pr);
-    const en = new Batch('engine'); engine(en); q.engine = en.build(g, { cast: false });
+    const en = new Batch('engine'); engine(en, q.s); q.engine = en.build(g, { cast: false });
     // struts and the gangway from the hull
     const s = new Batch('struts'), loc = p => p.clone(), top = V(q.x, q.y, q.z), hullP = (dx, a) => onHull(q.x + dx, q.s * a, -.1);
-    for (const dx of [-1.9, 1.9]) { for (const da of [-7.5, 7.5]) s.rod('podskin', hullP(dx * 1.15, q.a + da), V(q.x + dx * .72, q.y + (da > 0 ? 1.0 : .1), q.z - q.s * (da > 0 ? .1 : .72)), .075, 8); }
-    s.girder('blue', hullP(0, q.a + 1), V(q.x, q.y + .75, q.z - q.s * .55), .5); for (const d of [-.36, .36]) s.rod('alu', hullP(d, q.a + 4), V(q.x + d, q.y + 1.5, q.z - q.s * .4), .02, 5);
+    for (const [x, y, z, dx, da] of [[-1.37, 1.0, .3, -2.2, 7.5], [1.2, 1.13, .3, 2.2, 7.5], [-1.37, 0, 0, -2.2, -7.5], [2.2, .1, 0, 2.7, -7.5]]) { const g2 = p => new THREE.Vector3(...p).applyAxisAngle(V(0, 1, 0), q.s * 1.6 * D2R).add(top), w = -q.s * podW(x, y), a = hullP(dx, q.a + da), c = g2([x, y, w]), d = a.clone().sub(c).normalize(); s.rod('podskin', a, c, .07, 12); s.rod('cast', c.clone().addScaledVector(d, -.02), c.clone().addScaledVector(d, .09), .12, 16, .08); s.rod('cast', a.clone().addScaledVector(d, -.12), a.clone().addScaledVector(d, .02), .08, 16, .13); }
+    { const px = q.x + 1.52, pz = q.z - q.s * .92, py = q.y - 1.0, A = V(q.gx, q.yd, q.dz - q.s * .1), B = V(px, py, pz), d = B.clone().sub(A), L = d.length(), n = V(-d.z, 0, d.x).normalize(), m = A.clone().add(B).multiplyScalar(.5); // outside gangway to the car's door
+      s.atM(new THREE.Matrix4().lookAt(B, A, V(0, 1, 0)).setPosition(m), () => { s.box('plank', 0, -.03, 0, .84, .04, L + .1); for (const k of [-.4, .4]) s.box('blue', k, -.1, 0, .05, .14, L + .1); }); for (const k of [-.43, .43]) { const a = A.clone().addScaledVector(n, k), b = B.clone().addScaledVector(n, k), u = V(0, .95, 0); s.rod('alu', a.clone().add(u), b.clone().add(u), .018, 6); for (const t of [.02, .5, .98]) { const p = a.clone().lerp(b, t); s.rod('alu', p, p.clone().add(u), .014, 5); } }
+      const c = (x, t) => corner(x, q.s > 0 ? q.k : 35 - q.k).lerp(corner(x, q.s > 0 ? q.k + 1 : 34 - q.k), t); for (const x of [q.gx - .46, q.gx + .46]) s.rod('alu', c(x, q.t0), c(x, q.t1), .035, 6); for (const t of [q.t0, q.t1]) s.rod('alu', c(q.gx - .46, t), c(q.gx + .46, t), .035, 6); }
     s.build(G);
   });
   return { G, props };
 }
-function engine(b) {
-  b.box('steel', -.35, -.42, 0, 2.5, .5, .72); for (const s of [-1, 1]) { b.at(-.35, -.02, 0, 0, () => 0); const rx = -s * 25 * D2R; b.atM(new THREE.Matrix4().makeRotationX(s * 25 * D2R).setPosition(-.35, -.3, 0), () => { b.box('steel', 0, .38, 0, 2.4, .55, .34); b.box('alu', 0, .73, 0, 2.5, .18, .36); for (let i = 0; i < 8; i++) { const x = -1.05 + i * .3; b.box('dark', x, .42, s * .185, .19, .3, .04); b.rod('brass', [x, .62, s * .19], [x, .3, s * .24], .012, 5); b.cyl('chrome', x, .84, 0, .03, .05, 6); b.box('chrome', x + .15, .73, 0, .015, .2, .38); } b.rod('steel', [-1.2, .55, -s * .26], [1.25, .55, -s * .26], .075, 10); }); }
-  b.rod('chrome', [-1.5, .5, 0], [1.1, .5, 0], .08, 10); b.rod('alu', [-1.6, -.35, 0], [-2.1, -.18, 0], .42, 20, .3); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; b.rod('steel', [-1.6, -.35 + Math.cos(a) * .41, Math.sin(a) * .41], [-2.08, -.18 + Math.cos(a) * .3, Math.sin(a) * .3], .018, 4); } b.rod('steel', [-2.1, 0, 0], [-3.3, 0, 0], .09, 10);
-  for (const s of [-1, 1]) { b.girder('blue', V(-2.6, -.8, s * .42), V(2.2, -.95, s * .42), .16); for (const x of [-1.4, 0, 1.2]) b.rod('blue', [x, -.9, s * .42], [x, -.4, s * .36], .035, 5); }
-  b.box('plank', .4, -1.02, 0, 4.4, .04, 1.3); b.box('dark', 2.35, -.05, 0, .28, 1.5, 1.2); for (let i = 0; i < 12; i++) b.box('greyM', 2.2, -.7 + i * .12, 0, .02, .03, 1.15); // radiator
-  b.rod('brass', [1.5, .2, -.55], [1.5, .78, -.55], .13, 12); b.cyl('alu', 1.75, .1, .5, .2, .8, 12); b.box('black', 1.95, .55, 0, .1, .5, .7); for (let i = 0; i < 6; i++) b.rod('enamel', [1.9, .42 + (i % 2) * .22, -.24 + (i >> 1) * .24], [1.88, .42 + (i % 2) * .22, -.24 + (i >> 1) * .24], .08, 14);
-  // exhaust branches into a collector, gear case, oil filters, ribs, gauge board, tools
-  for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) { const x = -1.4 + i * .3; b.path('exh', [[x, .18, s * .42], [x, .16, s * .58], [x - .06, .1, s * .64]], .045, 8); } b.rod('exh', [-1.5, .1, s * .64], [.85, .1, s * .64], .075, 12); }
-  b.rod('steel', [-1.62, -.2, 0], [-1.5, -.2, 0], .52, 26); for (let i = 0; i < 16; i++) b.sph('chrome', -1.63, -.2 + Math.cos(i * .393) * .47, Math.sin(i * .393) * .47, .018, 1, 6); for (const s of [-1, 1]) b.rod('steel', [-1.7, .1, s * .36], [-1.5, .1, s * .36], .16, 16);
-  for (const [x, s] of [[.95, 1], [.95, -1]]) { b.cyl('brass', x, -.42, s * .5, .075, .24, 14); b.cyl('alu', x, -.28, s * .5, .08, .04, 14); b.sph('brass', x, -.54, s * .5, .075, .7, 12); }
-  for (const x of [-1.7, -.6, .45, 1.4, 2.05]) { const u = (x + 3.1) / 6.2, r = podR(u) - .03, n = 26, P = (k, q) => { const t = k / n * Math.PI * 2, c = -Math.cos(t), s = Math.sin(t), sq = 1 / Math.pow(Math.pow(Math.abs(c), 2.6) + Math.pow(Math.abs(s), 2.6), 1 / 2.6); return [c * sq * (r - q) * 1.42 - .05, s * sq * (r - q) * 1.02]; }; for (let k = 0; k < n; k++) { const a = P(k, 0), c = P(k + 1, 0), d = P(k + 1, .1), e = P(k, .1); b.quad('drill', [x, ...e], [x, ...a], [x, ...c], [x, ...d], [0, k * 1.5, 1, k * 1.5 + 1.5]); b.rod('alu', [x, ...e], [x, ...d], .01, 4); } }
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.rod('alu', [-1.7, 1.02 - i * .0, s * (.2 + i * .2)], [2.05, 1.02, s * (.2 + i * .2)], .012, 4);
-  b.box('wood', .9, .55, -.86, .7, .34, .03); for (let i = 0; i < 3; i++) b.rod('enamel', [.68 + i * .22, .6, -.84], [.68 + i * .22, .6, -.825], .085, 18), b.torus('black', .68 + i * .22, .6, -.825, .085, .012, 'z', 18), b.rod('redP', [.68 + i * .22, .6, -.82], [.68 + i * .22 + .05, .65, -.82], .005, 4); b.box('wood', .9, .2, .84, .8, .05, .06); for (let i = 0; i < 7; i++) b.rod('steel', [.58 + i * .1, .26, .82], [.58 + i * .1, .02 - (i % 3) * .05, .82], .014, 5);
-  b.box('redS', 1.15, -.45, .62, .35, .08, .35); b.torus('alu', .9, .35, -.8, .13, .015, 'z', 16);
+function engine(b, S) { // S: the side away from the ship; the door is on the other
+  const T = Math.PI * 2, out = S, inn = -S, X0 = -1.65, FY = -1.02;
+  // floor plates that end at the skin, on two bearers
+  for (let i = 0; i < 14; i++) { const a = X0 + (2.16 - X0) * i / 14, c = X0 + (2.16 - X0) * (i + 1) / 14, wa = podW(a, FY) - .015, wc = podW(c, FY) - .015; b.quad('tread', [a, FY, -wa], [a, FY, wa], [c, FY, wc], [c, FY, -wc]); b.quad('gmd', [a, FY - .02, -wa], [c, FY - .02, -wc], [c, FY - .02, wc], [a, FY - .02, wa]); }
+  for (const s of [-1, 1]) { b.box('gmd', -.45, -.955, s * .42, 2.5, .13, .07); b.box('gm', -.45, -.89, s * .42, 2.5, .012, .11); for (const x of [-1.45, -.35, .7]) { b.rbox('cast', x, -.8, s * .385, .16, .18, .12, .02); for (const d of [-.05, .05]) b.cyl('chrome', x + d, -.878, s * .455, .012, .02, 6); } }
+  // crankcase
+  b.rbox('cast', -.35, -.42, 0, 2.5, .52, .7, .07); b.rbox('gmd', -.35, -.76, 0, 2.25, .22, .5, .08);
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { b.box('gmd', -1.5 + i * .29, -.42, s * .355, .035, .46, .03); if (i < 8) { b.rbox('gm', -1.355 + i * .29, -.46, s * .355, .2, .26, .03, .012); for (const [u, v] of [[-.08, -.1], [.08, -.1], [-.08, .1], [.08, .1]]) b.sph('chrome', -1.355 + i * .29 + u, -.46 + v, s * .373, .011, 1, 6); } }
+  // two banks of eight barrels under rocker covers
+  for (const s of [-1, 1]) b.atM(new THREE.Matrix4().makeRotationX(s * 25 * D2R).setPosition(-.35, -.3, 0), () => {
+    b.box('gmd', 0, .2, 0, 2.4, .1, .38); b.box('cast', 0, .6, 0, 2.4, .06, .36);
+    for (let i = 0; i < 8; i++) { const x = -1.05 + i * .3; b.cyl('dark', x, .41, 0, .128, .36, 20); for (let k = 0; k < 7; k++) b.cyl('steel', x, .27 + k * .048, 0, .145, .012, 20); b.rbox('gm', x, .73, 0, .275, .2, .34, .045); b.cyl('cast', x, .84, 0, .06, .03, 16); b.cyl('chrome', x, .865, 0, .025, .04, 6); for (const [u, v] of [[-.1, -.13], [.1, -.13], [-.1, .13], [.1, .13]]) b.cyl('chrome', x + u, .834, v, .013, .02, 6); for (const u of [-.07, .07]) b.rod('chrome', [x + u, .22, -s * .165], [x + u, .6, -s * .165], .011, 8); } });
+  // fuel pump in the vee, one line to each cylinder head
+  const L = (x, y, z, s) => { const a = s * 25 * D2R; return [x - .35, -.3 + y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; };
+  b.rbox('cast', -.35, .06, 0, 1.9, .16, .17, .04); b.rod('gmd', [-1.2, .24, 0], [.58, .24, 0], .03, 12);
+  for (let i = 0; i < 8; i++) { const x = -1.05 + i * .3; b.cyl('gmd', x - .35, .16, 0, .03, .08, 12); for (const s of [-1, 1]) { const p = [x - .35, .2, s * .02], q = L(x, .885, 0, s); b.tube('brass', [p, [p[0] + .03, .42, s * .05], [q[0], q[1] + .06, q[2] - s * .07], q], .008, 6, 14); } }
+  // near end: timing case with hub and bolts, two magnetos, oil filters, coolant pipes to the radiator
+  b.rod('cast', [.86, -.24, 0], [.99, -.24, 0], .45, 36); b.rod('gm', [.99, -.24, 0], [1.04, -.24, 0], .38, 36, .33); b.rod('gmd', [1.04, -.24, 0], [1.085, -.24, 0], .18, 28, .14); b.rod('chrome', [1.085, -.24, 0], [1.11, -.24, 0], .045, 6);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * T; b.rod('chrome', [.985, -.24 + Math.cos(a) * .415, Math.sin(a) * .415], [1.005, -.24 + Math.cos(a) * .415, Math.sin(a) * .415], .014, 6); }
+  for (const s of [-1, 1]) { b.rbox('black', .95, .24, s * .13, .2, .15, .13, .03); b.rod('gmd', [.82, .22, s * .13], [.86, .22, s * .13], .05, 16); for (let k = 0; k < 4; k++) { const q = L(1.05 - k * .3, .8, -s * .17, s); b.tube('rubber', [[1.05, .24 + (k % 2) * .05, s * (.1 + (k >> 1) * .05)], [1.08, .4, s * .12], [.92 - k * .02, .44 + k * .012, s * .13], [q[0] + .04, q[1] + .05, q[2]], q], .007, 5, 20); }
+    b.cyl('obrass', .96, -.52, s * .58, .07, .24, 18); b.cyl('cast', .96, -.385, s * .58, .078, .035, 18); b.sph('obrass', .96, -.64, s * .58, .07, .6, 14); b.tube('obrass', [[.96, -.37, s * .58], [.96, -.31, s * .57], [.93, -.29, s * .5], [.93, -.29, s * .42]], .014, 8); b.tube('obrass', [[.89, -.55, s * .58], [.8, -.62, s * .52], [.6, -.64, s * .47], [-1.3, -.64, s * .47]], .014, 8); b.box('gmd', .96, -.86, s * .58, .1, .3, .06);
+    const p = L(1.185, .72, 0, s), x1 = 1.98; b.rod('cast', [p[0] - .01, p[1], p[2]], [p[0] + .03, p[1], p[2]], .062, 16); b.tube('gm', [p, [p[0] + .09, p[1] + .02, p[2]], [p[0] + .13, p[1] + .16, p[2]], [p[0] + .14, .84, s * .34], [p[0] + .24, 1.02, s * .34], [1.3, 1.07, s * .34], [1.75, 1.03, s * .34], [2.02, .9, s * .33], [2.1, .7, s * .33], [2.12, .42, s * .33], [2.16, .37, s * .33]], .034, 14, 80); }
+  // exhaust: a branch from every barrel into a lagged collector
+  for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) { const x = -1.05 + i * .3, p = L(x, .52, s * .13, s); b.tube('exh', [p, [p[0], p[1] - .0, p[2] + s * .07], [p[0] - .02, .13, s * .6], [p[0] - .05, .12, s * .66]], .04, 10, 12); } b.rod('exh', [-1.5, .12, s * .66], [.78, .12, s * .66], .065, 16); for (const x of [-1.5, .78]) b.rod('cast', [x - .012, .12, s * .66], [x + .012, .12, s * .66], .085, 16); }
+  // reduction gear and shaft to the propeller
+  b.rod('steel', [-1.72, -.2, 0], [-1.58, -.2, 0], .5, 32); for (let i = 0; i < 16; i++) b.sph('chrome', -1.725, -.2 + Math.cos(i / 16 * T) * .46, Math.sin(i / 16 * T) * .46, .016, 1, 6); b.rod('cast', [-1.72, -.2, 0], [-2.2, -.03, 0], .4, 28, .26); b.rod('chrome', [-2.2, -.01, 0], [-3.2, 0, 0], .08, 16);
+  // drilled ribs, flanged, clear of door and windows
+  for (const x of [-1.7, -.66, .42, 1.04, 2.0]) { const n = 40; for (let k = 0; k < n; k++) { const a = k / n * T, c = (k + 1) / n * T, A = podAt(x, a, .012), C = podAt(x, c, .012), D = podAt(x, c, .095), E = podAt(x, a, .095); if (Math.max(A[1], C[1]) < FY) continue; b.quad('drill', E, A, C, D, [0, k * 1.25, 1, k * 1.25 + 1.25]); b.rod('alu', E, D, .009, 6); const w = .022, f = p => [[p[0] - w, p[1], p[2]], [p[0] + w, p[1], p[2]]], [a1, a2] = f(A), [c1, c2] = f(C); b.quad('gmd', a1, a2, c2, c1); b.quad('gmd', c1, c2, a2, a1); } }
+  // three service pipes a side run inside the ribs, clipped to each one
+  for (const s of [-1, 1]) [[2.5, 'gm', .014], [2.62, 'obrass', .01], [2.74, 'gm', .014]].forEach(([t, m, r]) => { const xs = [-1.7, -1.2, -.66, -.1, .42, 1.04, 1.5, 2.0], P = xs.map(x => podAt(x, s * t, .118)); b.tube(m, P, r, 8, 40); for (const x of [-1.7, -.66, .42, 1.04, 2.0]) { const p = podAt(x, s * t, .118), q = podAt(x, s * t, .09); b.rod('cast', [x - .015, p[1], p[2]], [x + .015, p[1], p[2]], r + .008, 10); b.rod('cast', p, q, .007, 6); } });
+  // bulkhead with the radiator, and the car's own instruments facing the mechanic
+  { const x = 2.2, n = 40; for (let k = 0; k < n; k++) { const a = podAt(x, k / n * T, .01), c = podAt(x, (k + 1) / n * T, .01); b.quad('gmd', [x, -.05, 0], c, a, [x, -.05, 0]); b.quad('gmd', [x, -.05, 0], a, c, [x, -.05, 0]); } b.rbox('cast', 2.17, -.2, 0, .06, 1.16, .96, .02); b.box('dark', 2.137, -.2, 0, .01, 1.06, .86); for (let i = 0; i < 26; i++) b.box('gm', 2.128, -.7 + i * .04, 0, .014, .006, .86); for (const z of [-.29, 0, .29]) b.box('cast', 2.122, -.2, z, .012, 1.06, .022);
+    b.at(2.1, .52, 0, -Math.PI / 2, () => { b.rbox('bake', 0, 0, .0, .52, .34, .03, .02); for (const [u, v] of [[-.22, -.14], [.22, -.14], [-.22, .14], [.22, .14]]) { b.rod('cast', [u, v, -.1], [u, v, .02], .012, 8); } ENG.forEach((d, i) => gauge(b, d, -.165 + (i % 3) * .165, i < 3 ? .078 : -.078, .015, .062, .02)); }); }
+  // away from the ship: gauge board, fuel cock with its wheel on a bracket, engine telegraph, tools under the window
+  const face = (x, y, d, f) => b.at(x, y, S * (podW(x, y) - d), S > 0 ? Math.PI : 0, f);
+  face(.73, .5, .15, () => { b.box('wood', 0, 0, 0, .5, .3, .024); for (const u of [-.21, .21]) for (const v of [-.11, .11]) b.rod('cast', [u, v, -.12], [u, v, .018], .01, 8); gauge(b, ENG[0], -.15, .03, .012, .07, .025); gauge(b, ENG[1], .02, .03, .012, .07, .025); gauge(b, ENG[2], .17, .03, .012, .055, .025); for (let i = 0; i < 4; i++) { b.cyl('obrass', -.17 + i * .11, -.1, .03, .012, .04, 8); b.rod('bake', [-.17 + i * .11, -.075, .03], [-.17 + i * .11, -.075, .065], .008, 8); } });
+  face(1.52, .03, .2, () => { b.box('cast', 0, 0, -.17, .1, .26, .014); b.rod('cast', [0, 0, -.17], [0, 0, -.06], .035, 16, .026); b.rod('chrome', [0, 0, -.06], [0, 0, .015], .012, 10); b.torus('alu', 0, 0, 0, .125, .013, 'z', 36); b.rod('cast', [0, 0, -.018], [0, 0, .018], .028, 16); for (let i = 0; i < 5; i++) { const a = i / 5 * T; b.rod('alu', [0, 0, 0], [Math.cos(a) * .122, Math.sin(a) * .122, 0], .008, 8); } b.tube('obrass', [[0, -.03, -.12], [0, -.16, -.12], [-.02, -.3, -.13], [-.02, -.66, -.17]], .014, 8); });
+  b.at(1.86, .2, S * .5, -Math.PI / 2, () => { b.rbox('cast', 0, 0, 0, .2, .26, .09, .03); b.disc(dials[ENG[0]], 0, .03, .047, .08); b.rod('obrass', [0, .03, .05], [.05, .09, .056], .008, 6); b.sph('redP', .055, .096, .058, .014, 1, 10); b.rod('cast', [0, -.13, 0], [0, -1.21, 0], .02, 12); b.rod('cast', [0, -1.22, 0], [0, -1.2, 0], .08, 18); });
+  for (const s of [out, inn]) { const x = -.12, z = s * (podW(x, .24) - .05); b.box('wood', x, .24, z, .84, .05, .05); for (let i = 0; i < 9; i++) { const u = x - .36 + i * .09, l = .1 + (i * 7 % 5) * .02, w = z - s * .034; b.rod('chrome', [u, .25, w], [u, .25 - l, w], .008, 8); b.rod('steel', [u, .25 - l, w - s * .002], [u, .25 - l, w + s * .002], .018, 6); b.torus('chrome', u, .268, w, .016, .005, 'z', 12); } }
+  // fire extinguisher, inspection lamp, oil can and rag on the ship's side; folding seat
+  { const z = inn * (podW(.72, -.3) - .1); b.cyl('redP', .72, -.3, z, .062, .34, 20); b.sph('redP', .72, -.13, z, .062, .7, 14); b.cyl('obrass', .72, -.07, z, .018, .06, 10); b.tube('rubber', [[.72, -.06, z], [.78, -.05, z], [.8, -.14, z], [.79, -.34, z]], .009, 6); for (const y of [-.4, -.22]) b.torus('cast', .72, y, z, .066, .006, 'y', 22); b.box('cast', .72, -.31, z - inn * -.075, .05, .26, .02); }
+  b.rbox('leather', 1.3, -.56, out * .6, .3, .05, .28, .02); b.box('gm', 1.3, -.595, out * .6, .28, .015, .26); b.rod('gm', [1.3, -.6, out * .56], [1.3, -1.0, out * .7], .016, 8); b.rod('gm', [1.3, -.6, out * .72], [1.3, -.62, out * (podW(1.3, -.62) - .04)], .016, 8);
+  for (const x of [-1.15, .72, 1.52]) { b.cyl('cast', x, podAt(x, Math.PI, .02)[1] - .02, 0, .06, .05, 16); b.sph('lamp', x, podAt(x, Math.PI, .02)[1] - .07, 0, .042, 1.2, 12); }
+  b.tube('rubber', [[-1.15, 1.2, 0], [-.6, podAt(-.6, Math.PI, .1)[1] - .01, 0], [.42, podAt(.42, Math.PI, .1)[1] - .012, 0], [1.04, podAt(1.04, Math.PI, .1)[1] - .012, 0], [1.52, podAt(1.52, Math.PI, .04)[1], 0]], .008, 6, 40);
 }

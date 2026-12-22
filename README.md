@@ -363,6 +363,9 @@ public/                 the website
                         Layouts follow the plans on airships.net. Two looks (setLook): warm wood and bare metal (default) and "1936" (the
                         colour photographs). Layers skin / cutaway / cells / frame, time slider (sun and shadows), doors, engines.
                         localStorage hindenburg.v1; ?at=<place id> opens at a place, ?plain switches the post effects off.
+                        Full FPV button (or F): full screen, no panels, mouse captured, WASD/Shift/Space/C/E.
+                        js/walk.bin = where a body does NOT fit (Int16 triples x/.07, level y/.4, z/.07; level 0 = hangar floor on a .2 grid),
+                        worked out from the drawn meshes. Rebuild it with tools/hindenburg/bake.py after moving any geometry.
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
                         (manifest.webmanifest, icons, /sw.js; SET → FULL SCREEN / INSTALL APP, iPhone: Add to Home Screen): the 150 m around you, rebuilt from OpenStreetMap as a glitchy low-poly neon

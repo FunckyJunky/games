@@ -66,6 +66,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 #hint p{margin:0 0 8px}
 #hint button{margin-top:4px;background:var(--ink);color:var(--paper);font-weight:600;height:42px;padding:0 20px}
 [hidden]{display:none!important}
+#out,#hop,#duck{display:none;position:fixed;z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid rgba(239,231,211,.5);background:rgba(27,38,48,.22);color:var(--paper);font-size:22px;line-height:1;opacity:.75}
+#out{right:var(--r);top:max(10px,env(safe-area-inset-top));width:44px;height:44px}#hop{right:calc(var(--r) + 8px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px)}#duck{right:calc(var(--r) + 8px);bottom:max(14px,env(safe-area-inset-bottom))}#duck.on{background:var(--red)}
+@media (pointer:coarse){body.fpv #out,body.fpv #hop,body.fpv #duck{display:block}}
+body.fpv #top,body.fpv #tools,body.fpv #dock,body.fpv #hint{display:none}
+body.fpv #go{border-radius:4px;bottom:22%;background:rgba(16,23,29,.55);box-shadow:none;padding:9px 15px;border:1px solid rgba(239,231,211,.5)}
+#keys{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;color:var(--paper);background:rgba(16,23,29,.55);padding:8px 16px;white-space:pre-wrap;text-align:center;max-width:calc(100vw - 32px)}
 body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none}
 #top,#tools,#dock{transition:opacity .3s}
 @media (max-width:620px){#list ul{columns:1}#info span{font-size:14px}#tools{width:88px}#tools button{height:38px;padding:0 10px;font-size:14px}#title b{font-size:22px;padding-right:12px}#mode button{padding:0 12px;min-width:56px}#strip{height:62px}#go{bottom:270px}}
@@ -84,7 +90,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 <div id="tools" class="card">
   <button data-l="skin">Skin</button><button data-l="cut">Cutaway</button><button data-l="cells">Gas cells</button><button data-l="frame">Frame</button>
   <div class="gap"></div>
-  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tFull">Full</button>
+  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tFull">Full FPV</button>
 </div>
 <div id="dock" class="card">
   <div id="cap"><button id="prev" aria-label="Previous place">‹</button><button id="info" aria-label="All places"><b></b><span></span></button><button id="next" aria-label="Next place">›</button></div>
@@ -92,6 +98,8 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
   <canvas id="strip" aria-label="Side view of the ship: tap to go there"></canvas>
 </div>
 <button id="go" hidden></button>
+<div id="keys" hidden></div>
+<button id="out" aria-label="Leave full screen">×</button><button id="hop" aria-label="Jump">↑</button><button id="duck" aria-label="Crouch">↓</button>
 <div id="joy" hidden><b></b></div>
 <div id="hint" class="card" hidden></div>
 <div id="list" hidden><div class="card"></div></div>
