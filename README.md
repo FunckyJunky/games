@@ -717,7 +717,7 @@ Everything made since 26 October 2026 on one page (`public/timeline/index.html`,
 
 ## CLAUDE.EXE (error.blue/claude)
 
-What is new with Claude, one page (`public/claude/index.html`, own manifest, APPS tab, logo `claude`). Facts checked 22 Dec 2026.
+What is new with Claude, one page (`public/claude/index.html`, own manifest). Not in the ERROR-DOS menu, reachable by link only (its logo scene `claude` is still in `public/index.html`). Facts checked 22 Dec 2026.
 
 - **Promo**: `SC` is the list of scenes (a word `w` or a shape `s`, two caption lines `c`), 3 s each; 1500 dots spring from
   one to the next. Music is Web Audio, started by the tap. PROMO in the top bar plays it again.
