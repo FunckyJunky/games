@@ -5,7 +5,7 @@
   "chip": "ESP32-S3",
   "board": "Seeed XIAO ESP32S3",
   "game": "BRICKS (Applications/bricks.opk)",
-  "md5": "3c0ebd1795a24a1cab0e617b14b2b457",
+  "md5": "37f8c6b26825898d1d4f4b164ed34346",
   "parts": [
     {
       "path": "dock-installer.bin",
