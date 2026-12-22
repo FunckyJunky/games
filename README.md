@@ -715,6 +715,16 @@ Everything made since 26 October 2026 on one page (`public/timeline/index.html`,
   A shallow clone undercounts: `git fetch --depth=3000 --filter=blob:none origin main` first.
 - "ON THE MENU" counts `games.json` live. Unlisted projects (like other/mend) are in the log without a link.
 
+## CLAUDE.EXE (error.blue/claude)
+
+What is new with Claude, one page (`public/claude/index.html`, own manifest, APPS tab, logo `claude`). Facts checked 22 Dec 2026.
+
+- **Promo**: `SC` is the list of scenes (a word `w` or a shape `s`, two caption lines `c`), 3 s each; 1500 dots spring from
+  one to the next. Music is Web Audio, started by the tap. PROMO in the top bar plays it again.
+- **Map**: `HUBS` holds the features (`id`, name, date, plans `p`, `free`, `nl:false` + `eu` note where it isn't in the EU,
+  text, tip, source link). Each `id` needs a small drawing with the same name in `DEMO`. `/claude/#duet` opens one straight away.
+- **Level up** = `BENCH` (Opus 5.5, Opus 5.6, Sonnet 5.6), **Family** = `REL` (release dates), **About me** = `ME`.
+
 ## TRAINS (error.blue/trains)
 
 Every NS train in the Netherlands live on a map (`public/trains/index.html`, relay in `src/trains.js`).

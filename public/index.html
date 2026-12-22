@@ -1316,7 +1316,22 @@ function sceneEcho(t, seg) {
   }
   return { yaw: Math.sin(t * 0.3) * 0.4, pitch: 0.16, dist: 9.2, ty: 1.7 };
 }
-const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber, nova: sceneNova, echo: sceneEcho, flash: sceneFlash, train: sceneTrain, timeline: sceneTimeline, stay: sceneStay };
+const CLAUDE_DOTS = Array.from({ length: 44 }, (_, i) => { const y = 1 - (i + 0.5) / 22, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+const CLAUDE_NET = CLAUDE_DOTS.flatMap((p, i) => CLAUDE_DOTS.map((q, j) => [i, j, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])]).filter(e => e[1] > i && e[2] < 0.6));
+function sceneClaude(t, seg, quads) {
+  // CLAUDE.EXE: a breathing brain-ball of linked dots; six rings of new things circle it and sparks run out to them
+  const cy = 1.7, P = CLAUDE_DOTS.map(p => { const b = 1.25 * (1 + 0.08 * Math.sin(t * 2 + p[1] * 4 + p[0] * 3)), q = rotY(p, t * 0.3); return [q[0] * b, cy + q[1] * b, q[2] * b]; });
+  for (const [i, j] of CLAUDE_NET) seg.push([P[i], P[j]]);
+  for (let k = 0; k < 6; k++) {
+    const a = k / 6 * 6.2832 - t * 0.35, x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1, y = cy + Math.sin(k * 2.1 + t * 0.8) * 0.8, r = 0.34, s = 0.12;
+    for (let j = 0; j < 10; j++) { const u = j / 10 * 6.2832, v = (j + 1) / 10 * 6.2832; seg.push([[x + Math.cos(u) * r, y + Math.sin(u) * r, z], [x + Math.cos(v) * r, y + Math.sin(v) * r, z]]); }
+    quads.push({ p: [[x - s, y - s, z], [x + s, y - s, z], [x + s, y + s, z], [x - s, y + s, z]], alpha: 0.5 + 0.5 * Math.sin(t * 4 + k) ** 2 });
+    const f = 0.42 + 0.46 * ((t * 0.7 + k * 0.37) % 1), g = f + 0.07;
+    seg.push([[x * f, cy + (y - cy) * f, z * f], [x * g, cy + (y - cy) * g, z * g]]);
+  }
+  return { yaw: Math.sin(t * 0.2) * 0.3, pitch: 0.24, dist: 9.4, ty: 1.6 };
+}
+const SCENES = { flight: sceneFlight, hop: sceneHop, party: scenParty, wall: sceneWall, ship: sceneShip, chat: sceneChat, tusa: sceneTusa, vgadai: sceneVgadai, studio: sceneStudio, mist: sceneMist, tolk: sceneTolk, pocket: scenePocket, home: sceneHome, zone: sceneZone, lamp: sceneLamp, beat: sceneBeat, jam: sceneJam, jam4: sceneJam4, mind: sceneMind, mix: sceneMix, feed: sceneFeed, tube: sceneFeed, mortem: sceneMortem, rubber: sceneRubber, nova: sceneNova, echo: sceneEcho, flash: sceneFlash, train: sceneTrain, timeline: sceneTimeline, claude: sceneClaude, stay: sceneStay };
 
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);

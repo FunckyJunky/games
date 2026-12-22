@@ -1,0 +1,16 @@
+{
+  "id": "/claude/",
+  "name": "CLAUDE.EXE",
+  "short_name": "Claude.exe",
+  "description": "An interactive map of what is new with Claude, made by Claude.",
+  "start_url": "/claude/",
+  "scope": "/claude/",
+  "display": "standalone",
+  "background_color": "#020604",
+  "theme_color": "#020604",
+  "icons": [
+    { "src": "/claude/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/claude/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/claude/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

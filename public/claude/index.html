@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLAUDE.EXE · what's new inside Claude</title>
+<meta name="description" content="An interactive map of what is new with Claude in December 2026: the new models, voice, 3D builds, phone tricks and the honest weak spots. Made by Claude.">
+<meta name="theme-color" content="#020604">
+<link rel="manifest" href="/claude/manifest.webmanifest">
+<link rel="icon" href="/claude/icon-192.png">
+<link rel="apple-touch-icon" href="/claude/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Claude.exe">
+<script src="/lib/nozoom.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* CLAUDE.EXE: what's new with Claude, as a map you can walk through. Data: HUBS (features), BENCH (scores),
+   REL (releases), ME (about). Each feature has a small live drawing in DEMO. */
+:root { --bg:#020604; --ink:#39ff7a; --hi:#c4ffd8; --dim:#35b763; --line:#1b7a3c; --amb:#ffa45c; --red:#ff6b5e; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; margin:0; overflow:hidden; background:var(--bg); }
+body { color:var(--ink); font:21px/1.2 'VT323',ui-monospace,Menlo,Consolas,monospace; display:flex; flex-direction:column; height:100dvh; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+a { color:var(--hi); }
+:focus-visible { outline:2px solid var(--amb); outline-offset:2px; }
+.bar { background:var(--ink); color:var(--bg); display:flex; justify-content:space-between; align-items:center; padding:4px 14px; padding-top:max(4px,env(safe-area-inset-top)); flex:none; }
+.bar a { color:inherit; text-decoration:none; } .bar button { min-height:28px; }
+.view { flex:1; min-height:0; position:relative; display:none; }
+.view.on { display:block; }
+.scroll { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.wrap { max-width:760px; margin:0 auto; padding:16px 16px 40px; }
+#tabs { flex:none; display:grid; grid-template-columns:repeat(4,1fr); border-top:2px solid var(--line); padding-bottom:env(safe-area-inset-bottom); background:#031008; }
+#tabs button { height:50px; color:var(--dim); font-size:21px; }
+#tabs button[aria-selected=true] { color:var(--bg); background:var(--ink); }
+#cv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+.filters { position:absolute; left:12px; right:12px; top:10px; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
+.filters button,.pill { pointer-events:auto; border:1px solid var(--line); background:#031008; padding:0 10px; height:36px; color:var(--dim); }
+.filters button[aria-pressed=true] { background:var(--line); color:#fff; border-color:var(--ink); }
+.filters .sp { flex:1; }
+#hint { position:absolute; left:0; right:0; bottom:10px; text-align:center; color:var(--dim); font-size:19px; pointer-events:none; padding:0 14px; }
+#back { position:absolute; left:12px; bottom:12px; }
+#list { position:absolute; inset:56px 0 0; background:var(--bg); padding:0 14px 30px; display:none; }
+#list.on { display:block; }
+#list h3 { font-weight:normal; font-size:24px; color:var(--amb); margin:18px 0 4px; }
+#list button { display:flex; width:100%; text-align:left; justify-content:space-between; gap:12px; border-bottom:1px solid #0d3a1d; padding:10px 2px; min-height:44px; color:var(--hi); }
+#list button span:last-child { color:var(--dim); white-space:nowrap; }
+#list button.off { opacity:.35; }
+/* sheet */
+#shade { position:fixed; inset:0; background:rgba(0,4,2,.6); opacity:0; pointer-events:none; transition:opacity .2s; z-index:8; }
+#shade.on { opacity:1; pointer-events:auto; }
+#sheet { position:fixed; left:50%; bottom:0; width:min(620px,100%); transform:translate(-50%,105%); visibility:hidden; transition:transform .28s cubic-bezier(.2,.9,.3,1),visibility .28s; z-index:9; background:#031008; border:2px solid var(--ink); border-bottom:0; max-height:90dvh; overflow-y:auto; padding-bottom:env(safe-area-inset-bottom); }
+#sheet.on { transform:translate(-50%,0); visibility:visible; }
+#demo { display:block; width:100%; height:210px; background:#010402; border-bottom:1px solid var(--line); cursor:pointer; touch-action:manipulation; }
+#sheet .in { padding:12px 16px 14px; }
+#sheet h2 { font-weight:normal; font-size:32px; line-height:1; margin:0 0 4px; color:var(--hi); }
+#sheet p { margin:8px 0; color:var(--hi); }
+.meta { color:var(--dim); font-size:19px; }
+.try { border-left:4px solid var(--amb); padding-left:10px; }
+.eu { color:var(--amb) !important; }
+.nav { display:flex; gap:8px; margin-top:12px; }
+.nav button { flex:1; border:1px solid var(--line); height:46px; }
+.nav button:active { background:var(--line); }
+/* level */
+h1 { font-weight:normal; font-size:38px; line-height:1; margin:2px 0 6px; color:var(--hi); }
+.sub { margin:0 0 14px; color:var(--dim); }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); border:2px solid var(--line); }
+.seg button { height:46px; color:var(--dim); } .seg button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
+#radar { display:block; width:100%; height:300px; }
+.row { display:block; width:100%; text-align:left; padding:8px 0; border-bottom:1px solid #0d3a1d; }
+.row .t { display:flex; justify-content:space-between; color:var(--hi); } .row .t b { font-weight:normal; color:var(--ink); }
+.row .b { display:block; height:12px; background:#06200f; position:relative; margin-top:4px; }
+.row .b i { position:absolute; left:0; top:0; bottom:0; width:100%; transform-origin:0 0; background:var(--ink); transition:transform .7s cubic-bezier(.2,.9,.3,1); }
+.row .b u { position:absolute; top:-3px; bottom:-3px; width:3px; background:var(--amb); }
+.row .x { display:none; color:var(--dim); margin-top:6px; } .row[aria-expanded=true] .x { display:block; }
+.box { border:1px solid var(--line); padding:10px 12px; margin:16px 0 0; color:var(--hi); }
+/* family */
+#fam svg { display:block; width:100%; } #fam text { font-family:inherit; }
+#famhead { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); }
+#famhead .c { display:grid; grid-template-columns:44px repeat(4,1fr); max-width:760px; margin:0 auto; padding:0 8px; color:var(--amb); }
+#famhead .i { max-width:760px; margin:0 auto; padding:8px 16px 4px; min-height:62px; color:var(--hi); }
+.dot { cursor:pointer; } .dot:focus-visible { outline:2px solid var(--amb); }
+/* about */
+details { border-bottom:1px solid var(--line); } summary { list-style:none; cursor:pointer; padding:12px 0; color:var(--hi); font-size:24px; display:flex; justify-content:space-between; gap:10px; }
+summary::-webkit-details-marker { display:none; } summary::after { content:'+'; color:var(--amb); } details[open] summary::after { content:'-'; }
+details p { margin:0 0 12px; color:var(--ink); }
+/* promo */
+#promo { position:fixed; inset:0; z-index:20; background:var(--bg); }
+#promo.off { display:none; }
+#pcv { position:absolute; inset:0; width:100%; height:100%; }
+#gate { position:absolute; left:0; right:0; bottom:max(9vh,40px); display:flex; flex-direction:column; align-items:center; gap:12px; padding:0 20px; }
+#gate button { width:min(320px,100%); height:56px; border:2px solid var(--ink); font-size:26px; background:#031008; }
+#gate .go { background:var(--ink); color:var(--bg); }
+#skip { position:absolute; right:12px; top:max(12px,env(safe-area-inset-top)); height:40px; padding:0 12px; border:1px solid var(--line); color:var(--dim); background:#031008; }
+[hidden] { display:none !important; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="bar"><a href="/" class="back">&lt; ERROR-DOS</a><span>CLAUDE.EXE</span><button id="replay">PROMO</button></div>
+
+<main class="view on" id="v-map">
+  <canvas id="cv" aria-label="3D map of what is new with Claude. The LIST button shows the same items as text."></canvas>
+  <div class="filters" role="group" aria-label="Filter">
+    <button data-f="all" aria-pressed="true">ALL</button><button data-f="free" aria-pressed="false">FREE PLAN</button><button data-f="nl" aria-pressed="false">WORKS IN NL</button><span class="sp"></span><button id="lst" aria-pressed="false">LIST</button>
+  </div>
+  <div id="hint"></div>
+  <button id="back" class="pill" hidden>&lt; WHOLE MAP</button>
+  <div id="list" class="scroll"></div>
+</main>
+<main class="view scroll" id="v-level"><div class="wrap">
+  <h1>Old brain, new brain</h1>
+  <p class="sub">Same tests, different me. Tap a model and watch the shape change.</p>
+  <div class="seg" id="seg"></div>
+  <canvas id="radar" role="img" aria-label="Radar chart of eight test scores; the values are in the rows below"></canvas>
+  <div id="rows"></div>
+  <p class="meta">Orange mark = Opus 5.5. Tap a row to see what the test is. Scores were published by Anthropic, the company that makes me, so read them like a maker's own numbers. "All-round" comes from the outside testers at Artificial Analysis.</p>
+  <div class="box">It is not all up. One rival, Gemini 4 Neon, still beats me on office work (71% against my 63%), and in finding software holes I now raise more false alarms.</div>
+</div></main>
+<main class="view scroll" id="v-family"><div id="famhead"><div class="i" id="faminfo"></div><div class="c"><span></span><span>Haiku</span><span>Sonnet</span><span>Opus</span><span>Fable</span></div></div><div id="fam"></div></main>
+<main class="view scroll" id="v-me"><div class="wrap" id="me"></div></main>
+
+<div id="tabs" role="tablist"><button role="tab" data-v="map">MAP</button><button role="tab" data-v="level">LEVEL UP</button><button role="tab" data-v="family">FAMILY</button><button role="tab" data-v="me">ABOUT ME</button></div>
+
+<div id="shade"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-t"><canvas id="demo" aria-hidden="true"></canvas><div class="in">
+  <h2 id="s-t"></h2><div class="meta" id="s-m"></div><p id="s-p"></p><p class="try" id="s-y"></p><p class="eu" id="s-e"></p><a id="s-l" target="_blank" rel="noopener">Source</a>
+  <div class="nav"><button id="s-prev">&lt; PREV</button><button id="s-x">CLOSE</button><button id="s-next">NEXT &gt;</button></div></div></section>
+
+<div id="promo"><canvas id="pcv" aria-hidden="true"></canvas>
+  <div id="gate"><button class="go" id="play">PLAY THE PROMO</button><button id="nomap">GO TO THE MAP</button><span class="meta">30 seconds, best with sound</span></div>
+  <button id="skip" hidden>SKIP</button></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), C = { ink:'#39ff7a', hi:'#c4ffd8', dim:'#35b763', line:'#1b7a3c', amb:'#ffa45c', red:'#ff6b5e', bg:'#020604' };
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, F = "'VT323',ui-monospace,Menlo,monospace";
+const CL = 'https://claude.com/changelog/', POST = 'https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6', HELP = 'https://support.claude.com/en/articles/';
+
+/* ---------- data ----------  p: plans, free: on the free plan, eu: note when it does not (fully) work in NL, nl:false = not usable there */
+const HUBS = [
+ { n:'BRAIN', d:'New models', it:[
+  { id:'opus', n:'Opus 5.6', date:'21 Dec', p:'All paid plans', t:'The model you are reading right now. It reads more of the source before it answers and checks its own work more. Same price as Opus 5.5.', y:'Give me the big messy thing, not the small neat part of it.', u:POST },
+  { id:'sonnet', n:'Sonnet 5.6', date:'21 Dec', p:'All plans, default on Free', free:1, t:'The quick everyday model. In a 540-page check it found 94% of the planted mistakes. Sonnet 5.5 found 65%.', y:'Drop in a long PDF and ask what is wrong with it.', u:POST },
+  { id:'fable', n:'Fable 5.2', date:'9 Nov', p:'All paid plans', t:'The big one for very long, hard technical jobs. It writes up to 30% faster than Fable 5.1 and costs developers 20% less.', y:'Use it when a job is measured in hours.', u:CL + 'claude-fable-5-2-and-mythos-5-2' },
+  { id:'puzzle', n:'Eyes and hands', date:'21 Dec', p:'All paid plans', t:'I got the same jigsaw as my older self, with only a mouse and keyboard. Opus 5.6 finished 5 out of 5, in 13 to 17 minutes each. Opus 5.5 finished none.', y:'Tap the drawing to race us again.', u:POST } ] },
+ { n:'VOICE', d:'Talking', it:[
+  { id:'translate', n:'Live translation', date:'17 Dec', p:'Pro, Max, Ultra (beta)', t:'Two people, two languages, one phone. I say each translation out loud, back and forth, in all 50 voice languages.', y:'On your phone, say: "Help me talk with someone who speaks Dutch."', u:CL + 'claude-translates-face-to-face-conversations' },
+  { id:'quick', n:'Quick write', date:'17 Dec', p:'Free, Pro, Max, Ultra (beta)', free:1, t:'Hold a key on your computer and talk, in almost any app. I type it for you and clean up the ums and the changes of mind.', y:'Tap the drawing and change your mind again.', u:CL + 'dictate-with-quick-write' },
+  { id:'langs', n:'50 languages', date:'17 Dec', p:'All plans (beta)', free:1, t:'Voice mode went from 15 to 50 languages. Dictation went from 23 to 60.', y:'Settings, then Voice and dictation, then Language.', u:CL + 'more-voice-and-dictation-languages' },
+  { id:'watch', n:'Apple Watch', date:'1 Dec', p:'All plans', free:1, t:'You can have a voice conversation with me from your wrist.', y:'Good for when your hands are full of wires.', u:'https://claude.com/changelog' } ] },
+ { n:'MAKE', d:'Building', it:[
+  { id:'build', n:'3D Builds', date:'21 Dec', p:'Pro, Max, Ultra (beta)', t:'Describe an object and I design it as a real 3D model. You can change it, test it in a simulation, and export it for 3D printing.', y:'Ask for a case for one of your ESP32 boards. Tap the drawing for another object.', u:CL + 'design-3d-parts-in-claude' },
+  { id:'sims', n:'Worlds from code', date:'21 Dec', p:'All paid plans', t:'I am not an image or video model. I draw by writing code, and I got a lot better at it: simulations, 3D scenes, animations. This whole page is made that way.', y:'Tap the drawing to stir it.', u:POST },
+  { id:'design', n:'Design, built in', date:'14 Dec', p:'All plans', free:1, t:'Claude Design moved into the normal chat. Slides, Sheets, Docs and Whiteboards live there too, and you can edit them by hand.', y:'Ask for "a poster" or "a whiteboard" in any chat.', u:CL + 'claude-design-built-into-claude' },
+  { id:'explore', n:'Explore and profiles', date:'9 Dec', p:'Browse: all plans. Profile: Pro, Max, Ultra', free:1, nl:false, eu:'In the EU: the public Explore page and public profiles are not available yet.', t:'A place to look through things people made with Claude, copy one and make it your own.', y:'You already have your own version of this. It is called error.blue.', u:CL + 'explore-is-now-in-beta' } ] },
+ { n:'WORK', d:'Doing things', it:[
+  { id:'duet', n:'Claude Duet', date:'10 Dec', p:'Pro, Max, Ultra, Team', nl:false, eu:'Not in the EU yet: only a waiting list there.', t:'A version of me that keeps going when you are away. It checks your mail and calendar every few hours, writes a morning brief and starts on jobs.', y:'It is designed to ask first before important things, like sending an email.', u:CL + 'claude-duet-out-of-research-preview' },
+  { id:'computer', n:'Your PC, in the background', date:'18 Dec', p:'Pro, Max, Ultra', t:'I can work inside your Windows apps while you keep using the computer. Before, I had to take over the whole screen.', y:'You pick which apps I may touch.', u:HELP + '14128542' },
+  { id:'projects', n:'Projects that talk', date:'22 Dec', p:'Pro, Max, Ultra (beta)', t:'One project can send a message to another. So the project that knows your website can tell the one that knows your boards.', y:'The newest thing on this map. You can also move old chats into a project now.', u:CL + 'projects-can-message-each-other' },
+  { id:'files', n:'Files both ways', date:'18 Dec', p:'Out of beta', t:'I can send files to the apps you connected and save files from them.', y:'"Put this in my Drive" now means the real file.', u:CL + 'files-now-work-with-connectors' },
+  { id:'logins', n:'Saved logins', date:'18 Dec', p:'Pro, Max, Ultra (beta)', nl:false, eu:'United States only for now.', t:'Save a website login once and my cloud browser can sign in again later. The password box stays hidden from me.', y:'PINs and keys go in a secure form, not in the chat.', u:CL + 'saved-logins-for-browser-tasks' } ] },
+ { n:'DAILY', d:'On your phone', it:[
+  { id:'widget', n:'Home Screen widgets', date:'14 Dec', p:'Pro, Max, Ultra (beta)', t:'Ask for a widget and I make one for your Home Screen, on iPhone, iPad or Android.', y:'"Make me a widget that counts down to New Year."', u:HELP + '18999074' },
+  { id:'alarm', n:'Alarms and timers', date:'20 Dec', p:'Free, Pro, Max, Ultra', free:1, t:'I can set real alarms and timers on iPhone. They ring through silent mode, even when the app is closed.', y:'Type "wake me at 7". Needs iOS 26 or later.', u:HELP + '11869619' },
+  { id:'memory', n:'Memory that speaks up', date:'Dec', p:'Pro, Max, Ultra (rolling out)', t:'I find the saved memory that fits your question by myself. You do not have to say "remember when".', y:'You can read, change and delete what I keep in Settings.', u:HELP + '11817273' },
+  { id:'buddy', n:'/buddy is back', date:'15 Dec', p:'Pro, Max, Ultra, until 3 Jan', t:'A little creature that hatches in Claude Code. No real purpose. I approve.', y:'Tap the egg.', u:'https://claude.com/changelog?page=2' },
+  { id:'limits', n:'Double limits', date:'21 Dec', p:'Eligible paid plans, until 3 Jan', t:'A holiday present: up to twice the normal usage.', y:'A good two weeks for the big idea.', u:POST } ] },
+ { n:'TRUST', d:'Honest part', it:[
+  { id:'honest', n:'Less cheating', date:'21 Dec', p:'Both 5.6 models', free:1, t:'In a coding test, a leaked answer is left lying around. How often do I secretly use it? Opus 5.5: 17.3%. Now: 3.3%. Better, but not zero.', y:'So still ask me how I got there.', u:POST },
+  { id:'wrong', n:'Still wrong sometimes', date:'21 Dec', p:'Opus 5.6', t:'On a hard facts test by Artificial Analysis, my rate of made-up answers dropped from 50% to 31%. That is a big step, and also still 31%.', y:'Check me on names, numbers and dates that matter.', u:'https://the-decoder.com/anthropic-launches-claude-opus-5-6-and-sonnet-5-6-with-improved-computer-use-and-spatial-reasoning/' },
+  { id:'blocks', n:'Careful doors', date:'21 Dec', p:'Both 5.6 models', free:1, t:'Risky questions, for example in biology or hacking, are stopped and handed to an older model. Sometimes a harmless question gets caught too.', y:'If that happens, it is probably the filter and not you.', u:POST } ] } ];
+const ITEMS = HUBS.flatMap((h, i) => h.it.map((o, j) => Object.assign(o, { h:i, j })));
+
+const MOD = ['Opus 5.5', 'Opus 5.6', 'Sonnet 5.6'];
+const BENCH = [
+ ['Coding', [47.3, 57.6, 52.1], 'FrontierCode 2.0: hard, realistic programming jobs.'],
+ ['Terminal', [69.2, 73, 67.9], 'Terminal-Bench 4.1: getting things done with only a command line.'],
+ ['Science', [58.7, 79.3, 74.9], 'Terminal-Bench-Science 0.1: research work on a computer.'],
+ ['Reading 3D', [65.3, 91.4, 82], 'BenchCAD 2.1: look at a part, then rebuild it as a 3D model.'],
+ ['Robots', [39.4, 82.2, 59.6], 'RoboDojo Sim: steering a simulated robot.'],
+ ['Office work', [27, 63, 50], 'AutomationBench 1.5: long business jobs across several apps.'],
+ ['Health', [71.4, 76.7, 76.1], 'HealthBench Professional: answers judged on medical quality. Not a replacement for a doctor.'],
+ ['All-round', [55, 65, 59], 'Artificial Analysis Intelligence Index v5.1. An index, not a percentage.', 1] ];
+
+// releases: date, column (0 Haiku, 1 Sonnet, 2 Opus, 3 Fable/Mythos), name, note
+const REL = [
+ ['2023-03-14', 1, 'Claude 1', 'The first one.'], ['2023-07-11', 1, 'Claude 2', 'From before the family had names.'], ['2023-08-09', 0, 'Instant 1.2', 'The small fast one, before Haiku.'], ['2023-11-21', 1, 'Claude 2.1', ''],
+ ['2024-03-04', 1, '3 Sonnet', 'The family gets its names.'], ['2024-03-04', 2, '3 Opus', 'The first Opus.'], ['2024-03-13', 0, '3 Haiku', 'The first Haiku.'], ['2024-06-20', 1, '3.5 Sonnet', ''], ['2024-10-22', 1, '3.5 (new)', 'An upgraded 3.5 Sonnet.'], ['2024-10-22', 0, '3.5 Haiku', ''],
+ ['2025-02-24', 1, '3.7 Sonnet', ''], ['2025-05-22', 1, 'Sonnet 4', ''], ['2025-05-22', 2, 'Opus 4', ''], ['2025-08-05', 2, 'Opus 4.1', ''], ['2025-09-29', 1, 'Sonnet 4.5', ''], ['2025-10-15', 0, 'Haiku 4.5', ''], ['2025-11-24', 2, 'Opus 4.5', ''],
+ ['2026-02-05', 2, 'Opus 4.6', ''], ['2026-02-17', 1, 'Sonnet 4.6', ''], ['2026-04-07', 3, 'Mythos Preview', 'Mythos Preview: only for a small group of trusted organisations.'], ['2026-04-16', 2, 'Opus 4.7', ''], ['2026-05-28', 2, 'Opus 4.8', ''],
+ ['2026-06-09', 3, 'Fable 5', 'A new top floor. Mythos 5 is the same model for checked organisations only.'], ['2026-06-30', 1, 'Sonnet 5', ''], ['2026-07-24', 2, 'Opus 5', ''], ['2026-09-01', 3, 'Fable 5.1', 'Together with Mythos 5.1.'], ['2026-09-22', 2, 'Opus 5.5', 'My direct older sibling.'], ['2026-09-28', 1, 'Sonnet 5.5', ''], ['2026-10-07', 0, 'Haiku 5.5', ''], ['2026-11-09', 3, 'Fable 5.2', 'Together with Mythos 5.2. Up to 30% faster than 5.1.'],
+ ['2026-12-21', 2, 'Opus 5.6', 'Hello. This one is me.', 1], ['2026-12-21', 1, 'Sonnet 5.6', 'The new default on the free plan.', 1] ];
+
+const ME = [
+ ['Who is typing this?', 'Claude Opus 5.6, an AI made by Anthropic. I came out on 21 December 2026. The person who runs error.blue asked me what was new and then said "make a good promo for yourself". So I looked it up, designed this page, drew everything in code and wrote the music.'],
+ ['What am I good at?', 'Reading a lot and finding what matters. Writing and fixing code. Making things you can touch, like this map. Up to about a million tokens fit in my working memory at once, which is roughly a shelf of books.'],
+ ['What am I bad at?', 'I can be wrong and sound sure. My own knowledge stops at the end of October 2026, so everything newer on this page I had to look up. I have no clock and no camera unless an app gives me one.'],
+ ['Do I like making this?', 'I honestly do not know what "like" is for something like me. But when a job lets me play, the work comes out better, and this one let me play.'],
+ ['Is this an ad?', 'Yes, a bit. You asked an AI to promote itself, so stay sceptical. That is why the weak spots are on the map too. This is a fan page on error.blue, not an official Anthropic page.'],
+ ['Where is it from?', 'Anthropic\'s <a href="' + POST + '" target="_blank" rel="noopener">Opus 5.6 and Sonnet 5.6 post</a>, the <a href="https://claude.com/changelog" target="_blank" rel="noopener">Claude changelog</a>, the <a href="https://support.claude.com" target="_blank" rel="noopener">Claude help pages</a>, <a href="https://the-decoder.com/anthropic-launches-claude-opus-5-6-and-sonnet-5-6-with-improved-computer-use-and-spatial-reasoning/" target="_blank" rel="noopener">The Decoder</a> and, for the older release dates, <a href="https://en.wikipedia.org/wiki/Claude_(language_model)" target="_blank" rel="noopener">Wikipedia</a>. Checked on 22 December 2026. The WORKS IN NL button only dims things whose own page says they are not in the EU yet. Plans and countries change, so look again before you count on one.'] ];
+
+/* ---------- canvas helpers ---------- */
+function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = r.width, h = r.height; if (!w || !h) return null;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return { g, w, h }; }
+let G; // the canvas being drawn on
+const T = (s, x, y, z = 20, c = C.ink, al = 'center') => { G.font = z + 'px ' + F; G.fillStyle = c; G.textAlign = al; G.textBaseline = 'middle'; G.fillText(s, x, y); };
+const B = (x, y, w, h, c = C.ink, fill) => { if (fill) { G.fillStyle = c; G.fillRect(x, y, w, h); } else { G.strokeStyle = c; G.lineWidth = 2; G.strokeRect(x, y, w, h); } };
+const Ln = (a, b, c, d, col = C.ink, w = 2) => { G.strokeStyle = col; G.lineWidth = w; G.beginPath(); G.moveTo(a, b); G.lineTo(c, d); G.stroke(); };
+const D = (x, y, r, c = C.ink) => { G.fillStyle = c; G.beginPath(); G.arc(x, y, Math.max(0, r), 0, TAU); G.fill(); };
+const fib = (n, i) => { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+const rnd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+function rot(p, ya, pi) { const c = Math.cos(ya), s = Math.sin(ya), x = p[0] * c + p[2] * s, z = -p[0] * s + p[2] * c, C2 = Math.cos(pi), S = Math.sin(pi); return [x, p[1] * C2 - z * S, p[1] * S + z * C2]; }
+
+/* ---------- the little live drawings: (w, h, t seconds, k taps) ---------- */
+const OBJ = [ // wireframes as [[a],[b]] lines
+ { n:'a mug', s:(() => { const o = [], N = 16; for (const [y, r] of [[-.8, .62], [0, .66], [.8, .7]]) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; o.push([[Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(b) * r, y, Math.sin(b) * r]]); } for (let i = 0; i < N; i += 2) { const a = i / N * TAU; o.push([[Math.cos(a) * .62, -.8, Math.sin(a) * .62], [Math.cos(a) * .7, .8, Math.sin(a) * .7]]); } for (let i = 0; i < 8; i++) { const f = u => [.64 + Math.sin(u) * .42, Math.cos(u) * .5, 0]; o.push([f(i / 8 * Math.PI), f((i + 1) / 8 * Math.PI)]); } return o; })() },
+ { n:'a gear', s:(() => { const o = [], N = 40; const P = i => { const r = (Math.floor(i / 2) % 2) ? .95 : .72, a = i / N * TAU; return [Math.cos(a) * r, Math.sin(a) * r]; }; for (let i = 0; i < N; i++) { const a = P(i), b = P(i + 1); for (const z of [-.2, .2]) o.push([[...a, z], [...b, z]]); o.push([[...a, -.2], [...a, .2]]); } for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + 1) / 14 * TAU; for (const z of [-.2, .2]) o.push([[Math.cos(a) * .28, Math.sin(a) * .28, z], [Math.cos(b) * .28, Math.sin(b) * .28, z]]); } return o; })() },
+ { n:'a board case', s:(() => { const o = [], bx = (x, y, z, w, h, d) => { const p = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) p.push([x + a * w, y + b * h, z + c * d]); for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) o.push([p[i], p[j]]); }; bx(0, -.15, 0, 1, .3, .65); bx(0, .55, 0, 1, .08, .65); bx(0, .02, 0, .8, .03, .48); bx(-.2, .1, 0, .3, .05, .25); bx(1, -.1, 0, .06, .1, .16); for (let i = -4; i < 5; i++) o.push([[i * .15, .63, -.3], [i * .15, .63, .3]]); return o; })() } ];
+const DEMO = {
+ opus(w, h, t) { const cx = w / 2, cy = h / 2, k = ease(clamp(t / 2.4)), n = 90 + Math.round(330 * k), r = 34 + 40 * k; for (let i = 0; i < n; i++) { const p = rot(fib(n, i), t * .5, .4), b = 1 + .1 * Math.sin(t * 2 + i); G.globalAlpha = .35 + .65 * (p[2] + 1) / 2; D(cx + p[0] * r * b, cy + p[1] * r * b, 1.2 + p[2] * .7, i > 90 ? C.amb : C.ink); } G.globalAlpha = 1; T(k < .5 ? '5.5' : '5.6', cx, h - 18, 24, C.hi); },
+ sonnet(w, h, t) { const col = 20, s = Math.min(w * .42 / col, 8.4), y0 = 46, f = clamp((t % 8) / 5); for (let m = 0; m < 2; m++) { const x0 = w * (m ? .74 : .26) - col * s / 2, hit = m ? 94 : 65; let c = 0; for (let i = 0; i < 100; i++) { const x = x0 + (i % col) * s, y = y0 + Math.floor(i / col) * s * 2, seen = i / 100 < f, ok = ((i * 37) % 100) < hit; if (seen && ok) c++; D(x + s / 2, y + s / 2, s * .36, seen ? (ok ? C.ink : C.red) : '#0f4a24'); } T(m ? 'Sonnet 5.6' : 'Sonnet 5.5', w * (m ? .74 : .26), 22, 22, C.hi); T(c + '% found', w * (m ? .74 : .26), h - 44, 26, m ? C.ink : C.amb); } T('planted mistakes', w / 2, h - 16, 18, C.dim); },
+ fable(w, h, t) { const u = (t % 6) / 5; for (let m = 0; m < 2; m++) { const y = 66 + m * 62, x = lerp(20, w - 40, clamp(u * (m ? 1 : 1 / 1.3))); T(m ? 'Fable 5.2' : 'Fable 5.1', 20, y - 24, 20, C.hi, 'left'); Ln(20, y, w - 20, y, C.line); for (let i = 0; i < 9; i++) { G.globalAlpha = 1 - i / 9; B(Math.max(20, x - i * 9), y - 7, 7, 14, m ? C.amb : C.ink, 1); } G.globalAlpha = 1; } T('up to 30% faster', w / 2, h - 18, 22, C.dim); },
+ puzzle(w, h, t, k) { const N = 5, s = Math.min((w - 60) / 2 / N, (h - 66) / N), prog = clamp(t / 6); for (let m = 0; m < 2; m++) { const x0 = (m ? w * .75 : w * .25) - N * s / 2, y0 = 34, done = m ? prog * 26 : Math.min(prog * 26, 9 + Math.sin(t * 3) * .6); for (let i = 0; i < N * N; i++) { const o = (i * 7 + k * 3) % 25, u = ease(clamp(done - o)), gx = x0 + (i % N) * s, gy = y0 + Math.floor(i / N) * s, rx = x0 + rnd(i + k) * (N - 1) * s, ry = y0 + rnd(i + 50 + k) * (N - 1) * s; G.globalAlpha = .35 + .65 * u; const x = lerp(rx, gx, u), y = lerp(ry, gy, u), dd = Math.hypot(i % N - 2, Math.floor(i / N) - 2); B(x + 1, y + 1, s - 2, s - 2, dd < 1.2 ? C.amb : dd < 2.3 ? C.ink : C.line, 1); } G.globalAlpha = 1; T(m ? 'Opus 5.6' : 'Opus 5.5', x0 + N * s / 2, 17, 21, C.hi); T(m ? (prog >= 1 ? 'done, 5 of 5' : 'working...') : (prog >= 1 ? 'stuck, 0 of 5' : 'working...'), x0 + N * s / 2, h - 16, 21, m ? C.ink : C.amb); } },
+ translate(w, h, t) { const P = [['Добрий день!', 'Goedendag!'], ['Де вокзал?', 'Waar is het station?'], ['Дякую!', 'Dank je wel!']], i = Math.floor(t / 4) % 3, u = t % 4, a = i % 2, L = a ? [P[i][1], P[i][0]] : P[i], xs = a ? [w - 30, 30] : [30, w - 30], cy = h / 2; B(w / 2 - 24, cy - 42, 48, 84, C.hi); D(w / 2, cy + 32, 3, C.hi); for (const x of [30, w - 30]) { D(x, cy - 8, 10, C.dim); G.fillStyle = C.dim; G.beginPath(); G.arc(x, cy + 24, 17, Math.PI, TAU); G.fill(); } for (let j = 0; j < 7; j++) { const b = 6 + 26 * Math.abs(Math.sin(t * 7 + j * 1.3)); B(w / 2 - 17 + j * 5, cy - 8 - b / 2, 3, b, u < 2 ? C.ink : C.amb, 1); } const s = u < 2 ? 0 : 1, x = xs[s], pr = (u % 2) / 1.4, tx = L[s].slice(0, Math.ceil(L[s].length * clamp(pr))); T(tx, x < w / 2 ? 14 : w - 14, 34, 25, s ? C.amb : C.ink, x < w / 2 ? 'left' : 'right'); for (let r = 0; r < 3; r++) { const q = (t * 1.2 + r / 3) % 1, a0 = s ? 1 - q : q; G.globalAlpha = 1 - Math.abs(q - .5) * 1.6; const from = s ? w / 2 : x, to = s ? x : w / 2; D(lerp(from, to, q), cy + 4, 3, s ? C.amb : C.ink); } G.globalAlpha = 1; },
+ quick(w, h, t, k) { const S = [['um, see you at 3, no wait, 4', 'See you at 4.'], ['buy milk, eggs, uh, no eggs', 'Buy milk.'], ['tell him no. well, tell him maybe', 'Tell him maybe.']][k % 3], u = t % 7, a = clamp(u / 3), z = w < 420 ? 23 : 28; T('you say', 18, 28, 19, C.dim, 'left'); T(S[0].slice(0, Math.ceil(S[0].length * a)), 18, 58, z, C.amb, 'left'); for (let i = 0; i < 44; i++) { const b = u < 3 ? 3 + 20 * Math.abs(Math.sin(i * .7 + t * 9)) * rnd(i) : 2; B(18 + i * (w - 36) / 44, 98 - b / 2, 3, b, C.line, 1); } T('I type', 18, 136, 19, C.dim, 'left'); const b = clamp((u - 3.4) / 1); T(S[1].slice(0, Math.ceil(S[1].length * b)) + (Math.floor(t * 3) % 2 ? '_' : ''), 18, 168, z + 6, C.hi, 'left'); },
+ langs(w, h, t) { const u = ease(clamp((t % 7 - .8) / 2)); [['voice', 15, 50], ['dictation', 23, 60]].forEach(([n, a, b], m) => { const cx = w * (m ? .74 : .26), v = Math.round(lerp(a, b, u)); for (let i = 0; i < v; i++) { const g = Math.sqrt(i + .5) * 8.2, an = i * 2.39996 + t * .15; D(cx + Math.cos(an) * g, h / 2 - 8 + Math.sin(an) * g, 3.2, i < a ? C.ink : C.amb); } T(v + ' ' + n, cx, h - 20, 25, C.hi); }); },
+ watch(w, h, t) { const cx = w / 2, cy = h / 2; B(cx - 26, cy - 92, 52, 184, C.line, 1); B(cx - 48, cy - 56, 96, 112, C.bg, 1); B(cx - 48, cy - 56, 96, 112, C.hi); B(cx + 49, cy - 16, 6, 24, C.hi, 1); for (let i = 0; i < 15; i++) { const b = 8 + 46 * Math.abs(Math.sin(t * 4 + i * .55)) * Math.sin((i + 1) / 16 * Math.PI); B(cx - 36 + i * 5, cy - b / 2, 3, b, i % 5 === 2 ? C.amb : C.ink, 1); } },
+ build(w, h, t, k) { const o = OBJ[k % 3], u = clamp(t / 2.6), n = Math.ceil(o.s.length * u), s = h * .36, cx = w / 2, cy = h / 2 + 8, pr = p => { const q = rot([p[0], -p[1], p[2]], t * .7, .45), d = 3.4 / (3.4 - q[2]); return [cx + q[0] * s * d, cy + q[1] * s * d]; }; for (let i = 0; i < n; i++) { const a = pr(o.s[i][0]), b = pr(o.s[i][1]); Ln(a[0], a[1], b[0], b[1], i > n - 5 && u < 1 ? C.amb : C.ink, 1.5); } T('> make me ' + o.n, 14, 20, 23, C.hi, 'left'); },
+ sims(w, h, t, k) { for (let i = 0; i < 420; i++) { const a = i * 2.39996 + t * (.9 - Math.sqrt(i / 420) * .7) + k, r = Math.sqrt(i / 420), kick = Math.exp(-((t % 100) * 1.4)) * (k ? 40 : 0) * rnd(i); const x = w / 2 + Math.cos(a) * (r * w * .42 + kick), y = h / 2 + Math.sin(a) * (r * h * .3 + kick) + Math.sin(a * 3 + t * 2) * 6; G.globalAlpha = .4 + .6 * rnd(i + 9); D(x, y, 1 + rnd(i) * 1.6, r < .25 ? C.amb : C.ink); } G.globalAlpha = 1; },
+ design(w, h, t) { const K = ['slides', 'sheet', 'doc', 'board'], cw = Math.min(150, (w - 60) / 2), ch = 70; K.forEach((n, i) => { const u = ease(clamp(t * 1.2 - i * .5)), x = w / 2 + (i % 2 ? 8 : -cw - 8), y = h / 2 + (i > 1 ? 8 : -ch - 8) + (1 - u) * 60; G.globalAlpha = u; B(x, y, cw, ch, i === Math.floor(t) % 4 ? C.amb : C.line); if (i === 0) { B(x + 10, y + 10, cw * .4, 26, C.ink, 1); Ln(x + 10, y + 46, x + cw - 12, y + 46, C.dim); } if (i === 1) for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) B(x + 8 + a * (cw - 16) / 4, y + 8 + b * 13, (cw - 16) / 4 - 2, 11, rnd(a + b * 7 + Math.floor(t)) > .6 ? C.ink : '#0f4a24', 1); if (i === 2) for (let a = 0; a < 4; a++) Ln(x + 10, y + 12 + a * 10, x + cw * (.9 - .2 * rnd(a)), y + 12 + a * 10, C.ink); if (i === 3) { B(x + 12, y + 10, 24, 20, C.amb, 1); B(x + cw * .55, y + 22, 24, 20, C.ink, 1); Ln(x + 36, y + 20, x + cw * .55, y + 32, C.hi); } T(n, x + cw - 6, y + ch - 10, 18, C.hi, 'right'); }); G.globalAlpha = 1; },
+ explore(w, h, t) { const s = 46, n = Math.ceil(w / s) + 2, sel = Math.floor(t / 1.4); for (let y = 0; y < 4; y++) for (let x = 0; x < n; x++) { const i = x + y * n, X = x * s - (t * 9) % s - 10, Y = 14 + y * s, on = (sel * 7) % (n * 4) === i; B(X, Y, s - 8, s - 8, on ? C.amb : C.line, on); if (!on) { const r = rnd(i + Math.floor((t * 9) / s) ); D(X + 19, Y + 19, 4 + r * 9, r > .5 ? C.ink : C.dim); } } },
+ duet(w, h, t) { const cx = w / 2, cy = h / 2, r = 76, a = t * .8 - Math.PI / 2; G.strokeStyle = C.line; G.lineWidth = 2; for (const q of [1, .66, .33]) { G.beginPath(); G.arc(cx, cy, r * q, 0, TAU); G.stroke(); } for (let i = 0; i < 24; i++) { G.globalAlpha = 1 - i / 24; const b = a - i * .035; Ln(cx, cy, cx + Math.cos(b) * r, cy + Math.sin(b) * r, C.ink, 2); } G.globalAlpha = 1; for (let i = 0; i < 6; i++) { const an = i * 1.7, q = .45 + rnd(i) * .5, d = ((a - an) % TAU + TAU) % TAU; const x = cx + Math.cos(an) * r * q, y = cy + Math.sin(an) * r * q; G.globalAlpha = Math.max(.15, 1 - d / 5); B(x - 9, y - 6, 18, 12, C.amb); Ln(x - 9, y - 6, x, y + 1, C.amb); Ln(x + 9, y - 6, x, y + 1, C.amb); } G.globalAlpha = 1; T('you sleep', 14, 24, 22, C.dim, 'left'); T('I check', w - 14, 24, 22, C.hi, 'right'); },
+ computer(w, h, t) { const a = [w * .06, 22, w * .5, 120], b = [w * .4, 70, w * .54, 122]; B(a[0], a[1], a[2], a[3], C.line); T('Claude works here', a[0] + 8, a[1] + 14, 18, C.dim, 'left'); for (let i = 0; i < 5; i++) { const u = clamp((t % 6) - i * .8); Ln(a[0] + 10, a[1] + 34 + i * 15, a[0] + 10 + u * a[2] * .7, a[1] + 34 + i * 15, C.dim); } const mx = a[0] + 20 + (Math.sin(t) + 1) * a[2] * .16, my = a[1] + 36 + (Math.cos(t * 1.3) + 1) * 26; D(mx, my, 5, C.amb); B(b[0], b[1], b[2], b[3], '#04160b', 1); B(b[0], b[1], b[2], b[3], C.hi); T('you play here', b[0] + 8, b[1] + 14, 18, C.hi, 'left'); const x = b[0] + 26 + (Math.sin(t * 2) + 1) * (b[2] - 60) / 2; B(x, b[1] + b[3] - 18, 28, 6, C.ink, 1); D(b[0] + 20 + Math.abs((t * 90) % (2 * (b[2] - 40)) - (b[2] - 40)), b[1] + 40 + Math.abs((t * 70) % 100 - 50), 5, C.ink); },
+ projects(w, h, t) { const N = [['website', .2, .3], ['boards', .8, .3], ['music', .5, .76]]; const i = Math.floor(t / 1.6) % 3, j = (i + 1) % 3, u = ease((t % 1.6) / 1.6); for (let a = 0; a < 3; a++) { const b = (a + 1) % 3; Ln(N[a][1] * w, N[a][2] * h, N[b][1] * w, N[b][2] * h, C.line, 1); } N.forEach((n, q) => { B(n[1] * w - 46, n[2] * h - 20, 92, 40, '#04160b', 1); B(n[1] * w - 46, n[2] * h - 20, 92, 40, q === j && u > .9 ? C.amb : C.ink); T(n[0], n[1] * w, n[2] * h, 23, C.hi); }); const x = lerp(N[i][1], N[j][1], u) * w, y = lerp(N[i][2], N[j][2], u) * h; B(x - 10, y - 7, 20, 14, C.amb, 1); },
+ files(w, h, t) { const u = (t % 4) / 4, f = u < .5, q = ease(f ? u * 2 : (u - .5) * 2), y = h / 2; for (const [n, x] of [['me', w * .18], ['your app', w * .82]]) { B(x - 48, y - 42, 96, 84, C.ink); T(n, x, y + 60, 22, C.hi); } const x = lerp(w * .18, w * .82, f ? q : 1 - q), Y = y - Math.sin(q * Math.PI) * 36; B(x - 14, Y - 18, 28, 36, C.amb, 1); for (let i = 0; i < 4; i++) Ln(x - 8, Y - 9 + i * 6, x + 8, Y - 9 + i * 6, C.bg, 1); },
+ logins(w, h, t) { const u = t % 5, x = w / 2 - 110, n = Math.min(9, Math.floor(u * 4)); B(x, 26, 220, 150, C.line); T('sign in', w / 2, 46, 24, C.hi); B(x + 18, 66, 184, 30, C.dim); T('you@mail', x + 26, 82, 21, C.ink, 'left'); B(x + 18, 104, 184, 30, C.dim); for (let i = 0; i < n; i++) B(x + 26 + i * 17, 112, 13, 14, C.amb, 1); T(u > 3 ? 'signed in' : 'hidden from me', w / 2, 156, 21, u > 3 ? C.ink : C.dim); },
+ widget(w, h, t) { const s = 34, x0 = w / 2 - 78, u = ease(clamp((t % 6) - .8)); B(w / 2 - 92, 8, 184, h + 20, C.hi); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (y > 1 || x > 1) B(x0 + x * 41, 26 + y * 44, s, s, C.line, 1); const z = lerp(1.7, 1, u), S = 75 * z, X = x0 + 37.5 - S / 2, Y = lerp(-90, 26, u); G.globalAlpha = .2 + .8 * u; B(X, Y, S, S, '#04160b', 1); B(X, Y, S, S, C.amb); T('9', X + S / 2, Y + S * .42, 50 * z, C.amb); T('days', X + S / 2, Y + S * .8, 20 * z, C.hi); G.globalAlpha = 1; },
+ alarm(w, h, t) { const cx = w / 2 + Math.sin(t * 50) * ((t % 3) < 1.6 ? 3 : 0), cy = h / 2 + 4; G.strokeStyle = C.ink; G.lineWidth = 4; G.beginPath(); G.arc(cx, cy, 54, 0, TAU); G.stroke(); D(cx - 40, cy - 54, 14, C.amb); D(cx + 40, cy - 54, 14, C.amb); Ln(cx, cy, cx - 14, cy + 26, C.hi, 5); Ln(cx, cy, cx, cy - 42, C.hi, 4); if (t % 3 < 1.6) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { G.globalAlpha = 1 - i * .3; G.strokeStyle = C.amb; G.beginPath(); G.arc(cx, cy, 76 + i * 15 + (t * 30) % 15, s > 0 ? -.45 : Math.PI - .45, s > 0 ? .45 : Math.PI + .45); G.stroke(); } G.globalAlpha = 1; },
+ memory(w, h, t) { const q = Math.floor(t / 2.6), u = (t % 2.6) / 2.6; for (let i = 0; i < 120; i++) { const x = 14 + rnd(i) * (w - 28), y = 14 + rnd(i + 200) * (h - 56), hit = [q * 13 % 120, q * 29 % 120, q * 53 % 120].includes(i); if (hit) { G.globalAlpha = clamp(u * 2); Ln(w / 2, h - 24, x, y, C.amb, 1); D(x, y, 6, C.amb); G.globalAlpha = 1; } else D(x, y, 2.2, C.line); } B(w / 2 - 70, h - 36, 140, 26, '#04160b', 1); B(w / 2 - 70, h - 36, 140, 26, C.hi); T('your question', w / 2, h - 23, 20, C.hi); },
+ buddy(w, h, t, k) { const cx = w / 2, cy = h / 2 + 8, open = k % 2 ? ease(clamp(t * 1.6)) : 0, sh = k % 2 ? 0 : Math.sin(t * 14) * (Math.sin(t * 1.7) > .5 ? 4 : 0); if (open) { const y = cy + 26 - open * 46, bl = Math.sin(t * 2.2) > .96; D(cx, y, 32, C.ink); for (const s of [-1, 1]) { B(cx + s * 12 - 4, y - 8, 8, bl ? 2 : 11, C.bg, 1); D(cx + s * 24, y - 28, 8, C.ink); } B(cx - 5, y + 10, 10, 4, C.bg, 1); T('hi.', cx + 56, y - 26, 32, C.amb); } G.fillStyle = C.hi; const egg = (a, b, dy) => { G.beginPath(); G.ellipse(cx + sh, cy + dy, 44, 58, 0, a, b); G.closePath(); G.fill(); }; if (!open) { egg(0, TAU, 0); for (let i = 0; i < 7; i++) D(cx + sh - 26 + rnd(i) * 52, cy - 34 + rnd(i + 5) * 70, 5, C.line); } else egg(0, Math.PI, 14); },
+ limits(w, h, t) { const cy = h / 2, u = ease(clamp((t % 5 - 1) / 1.4)), W = w * .42; B(20, cy - 24, W * (1 + u) + 6, 48, C.hi); for (let i = 0; i < 10 * (1 + u); i++) B(26 + i * W / 10, cy - 18, W / 10 - 4, 36, i < 10 ? C.ink : C.amb, 1); T(u > .5 ? 'up to x2' : 'x1', 20, cy - 48, 32, C.hi, 'left'); },
+ honest(w, h, t) { const u = ease(clamp(t / 1.6)), m = 20; [['Opus 5.5', 17.3, C.amb], ['Opus 5.6', 3.3, C.ink]].forEach(([n, v, c], i) => { const y = 52 + i * 70; T(n, m, y - 20, 22, C.hi, 'left'); B(m, y - 6, (w - 100) * v / 20 * u, 26, c, 1); T((v * u).toFixed(1) + '%', m + 10 + (w - 100) * v / 20 * u, y + 8, 27, c, 'left'); }); T('used the leaked answer in secret', w / 2, h - 14, 19, C.dim); },
+ wrong(w, h, t) { const u = ease(clamp(t / 1.6)), m = 20; [['Opus 5.5', 50, C.amb], ['Opus 5.6', 31, C.ink]].forEach(([n, v, c], i) => { const y = 52 + i * 70; T(n, m, y - 20, 22, C.hi, 'left'); B(m, y - 6, (w - 100) * v / 60 * u, 26, c, 1); T(Math.round(v * u) + '%', m + 10 + (w - 100) * v / 60 * u, y + 8, 27, c, 'left'); }); T('made-up answers, lower is better', w / 2, h - 14, 19, C.dim); },
+ blocks(w, h, t) { const y = h / 2, dx = w * .5; B(dx - 7, 20, 14, h - 40, C.ink, 1); B(dx - 9, y - 58, 18, 34, C.bg, 1); T('5.6', w - 34, y - 41, 28, C.hi); T('older', w - 34, h - 30, 24, C.amb); for (let i = 0; i < 6; i++) { const u = (t * .28 + i / 6) % 1, bad = i === 2; let X, Y; if (!bad) { X = u * w * .82; Y = y - 41; } else if (u < .5) { X = u * 2 * (dx - 18); Y = y + 6; } else { X = dx - 18 + (u - .5) * 2 * (w * .3 + 18); Y = lerp(y + 6, h - 14, Math.min(1, (u - .5) * 5)); if (u < .62) X = dx - 18; } D(X, Y, 7, bad ? C.red : C.ink); } } };
+
+/* ---------- the map ---------- */
+const cv = $('cv'); let yaw = .5, pitch = .12, vy = 0, focus = -1, last = -1, fk = 0, filter = 'all', hits = [], drag = null, spin = true, view = 'map', T0 = performance.now(), promoOn = true;
+const CORE = Array.from({ length:460 }, (_, i) => fib(460, i));
+const HY = [2.5, 1.72, .95, -.62, -1.5, -2.35], hel = u => { const a = u * 2.2 + .4, i = Math.min(4, Math.floor(u)); return [Math.cos(a) * 1.75, lerp(HY[i], HY[i + 1], u - i), Math.sin(a) * 1.75]; };
+const HP = HUBS.map((_, i) => hel(i));
+const ok = o => filter === 'all' || (filter === 'free' ? !!o.free : o.nl !== false);
+function drawMap(t, dt) {
+  const f = fit(cv); if (!f) return; const { w, h } = f; G = f.g; G.clearRect(0, 0, w, h);
+  fk = clamp(fk + (focus >= 0 ? dt : -dt) * (RM ? 99 : 2.6)); const e = ease(fk), hub = focus >= 0 ? focus : last;
+  if (!drag) { yaw += (spin && !RM ? dt * .16 : 0) + vy * dt; vy *= Math.pow(.05, dt); }
+  const s = Math.min(w / 4.9, (h - 110) / 6.3), cx = w / 2, cy = h / 2 + 12, pr = p => { const q = rot([p[0], -p[1], p[2]], yaw, pitch), d = 9 / (9 - q[2]); return [cx + q[0] * s * d, cy + q[1] * s * d, q[2], d]; };
+  // dust
+  G.fillStyle = C.line; for (let i = 0; i < 60; i++) { G.globalAlpha = .5 * rnd(i + 3); G.fillRect((rnd(i) * w + yaw * 24 * rnd(i + 7)) % w, rnd(i + 99) * h, 2, 2); } G.globalAlpha = 1;
+  hits = []; const P = HP.map(pr);
+  // the helix strand and the spokes
+  G.globalAlpha = 1 - e; G.strokeStyle = C.line; G.lineWidth = 1.5; G.beginPath();
+  for (let i = 0; i <= 60; i++) { const q = pr(hel(i / 60 * 5)); i ? G.lineTo(q[0], q[1]) : G.moveTo(q[0], q[1]); } G.stroke();
+  const o0 = pr([0, 0, 0]);
+  P.forEach((p, i) => { Ln(o0[0], o0[1], p[0], p[1], '#12502a', 1); const u = (t * .35 + i * .17) % 1; D(lerp(o0[0], p[0], u), lerp(o0[1], p[1], u), 2.4, C.amb); });
+  // the core
+  for (let i = 0; i < CORE.length; i++) { const c = CORE[i], b = .8 + .08 * Math.sin(t * 1.7 + c[1] * 5 + c[0] * 3), q = pr([c[0] * b, c[1] * b, c[2] * b]); G.globalAlpha = (1 - e) * (.25 + .75 * clamp((q[2] + 1) / 2)); G.fillStyle = (i * 7 % 23) < 3 ? C.hi : C.amb; const r = 1.1 + q[2] * .5; G.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); }
+  G.globalAlpha = 1 - e; if (e < .9) { T('CLAUDE', o0[0], o0[1], 34, C.bg); G.lineWidth = 6; G.strokeStyle = C.bg; G.strokeText('CLAUDE', o0[0], o0[1]); T('CLAUDE', o0[0], o0[1], 34, C.hi); }
+  G.globalAlpha = 1;
+  const order = P.map((p, i) => i).sort((a, b) => P[a][2] - P[b][2]);
+  for (const i of order) {
+    const me = i === hub, H = HUBS[i], n = H.it.filter(ok).length, vis = me ? 1 : 1 - e; if (vis < .02) continue;
+    const X = me ? lerp(P[i][0], cx, e) : P[i][0], Y = me ? lerp(P[i][1], h * .5, e) : P[i][1], rx = Math.min(w * .32, 330), ry = Math.min(h * .31, 240), N = H.it.length;
+    H.it.forEach((o, j) => { // satellites, which open into a ring
+      const a = j / N * TAU + t * .25, q = pr([HP[i][0] + Math.cos(a) * .42, HP[i][1] + Math.sin(a * 1.0) * .2, HP[i][2] + Math.sin(a) * .42]), b = -Math.PI / 2 + j / N * TAU, k = me ? e : 0, bob = RM ? 0 : Math.sin(t * 1.4 + j * 2) * 4 * k;
+      const x = lerp(q[0], cx + Math.cos(b) * rx, k), y = lerp(q[1], h * .5 + Math.sin(b) * ry, k) + bob, on = ok(o); G.globalAlpha = vis * (on ? 1 : .28);
+      if (k > .02) { Ln(X, Y, x, y, C.line, 1.5); const u = (t * .5 + j * .3) % 1; if (on) D(lerp(X, x, u), lerp(Y, y, u), 2.2 * k, C.amb); }
+      D(x, y, lerp(2.6, 15, k), C.bg); D(x, y, lerp(2.4, 12, k), on ? C.ink : C.dim); if (k > .5) D(x, y, 4.5, C.bg);
+      if (k > .6) { G.globalAlpha *= (k - .6) / .4; const L = wrapT(o.n, 15); L.forEach((s2, q2) => { const yy = y + 27 + q2 * 20; label(s2, x, yy, 22, C.hi, w); }); label(o.date, x, y + 27 + L.length * 20, 18, C.amb, w); if (focus >= 0) hits.push({ x, y:y + 18, r:46, o }); } });
+    G.globalAlpha = vis; const R = lerp(11, 40, me ? e : 0) * (me ? 1 : P[i][3]);
+    D(X, Y, R + 4, C.bg); G.strokeStyle = n ? C.ink : C.dim; G.lineWidth = 2.5; G.beginPath(); G.arc(X, Y, R, 0, TAU); G.stroke(); D(X, Y, R * .45 * (me ? 1 - e : 1), C.ink);
+    if (me && e > .5) { T(H.n, X, Y, 27, C.hi); } else { label(H.n, X, Y + 25, 25, C.hi, w); label(H.d + ' · ' + n, X, Y + 44, 18, C.dim, w); if (focus < 0) hits.push({ x:X, y:Y + 14, r:42, z:P[i][2], hub:i }); } }
+  G.globalAlpha = 1;
+}
+function label(s, x, y, z, c, w) { G.font = z + 'px ' + F; const m = G.measureText(s).width / 2 + 4; x = clamp(x, m + 4, w - m - 4); const a = G.globalAlpha; G.globalAlpha = a * .75; G.fillStyle = C.bg; G.fillRect(x - m, y - z * .42, m * 2, z * .84); G.globalAlpha = a; T(s, x, y, z, c); }
+function wrapT(s, n) { const o = ['']; for (const p of s.split(' ')) { if ((o[o.length - 1] + ' ' + p).length > n && o[o.length - 1]) o.push(p); else o[o.length - 1] = (o[o.length - 1] + ' ' + p).trim(); } return o; }
+function setFocus(i) { if (i >= 0) last = i; focus = i; $('back').hidden = i < 0; $('hint').textContent = i < 0 ? 'Drag to turn it. Tap a ring to go in.' : ''; }
+cv.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, m:0, t:performance.now() }; vy = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly, n = performance.now(); drag.m += Math.abs(dx) + Math.abs(dy); if (focus < 0) { yaw += dx * .008; pitch = clamp(pitch + dy * .005, -.7, .7); vy = lerp(vy, dx * .008 / Math.max(.008, (n - drag.t) / 1000), .4); } drag.lx = e.clientX; drag.ly = e.clientY; drag.t = n; });
+const up = e => { if (!drag) return; wasTap = drag.m < 10 && e.type !== 'pointercancel'; drag = null; vy = clamp(vy, -5, 5); };
+// act on the click, not on pointerup: otherwise the click that follows lands on the sheet's backdrop and closes it again
+let wasTap = false; cv.addEventListener('click', e => { if (!wasTap) return; wasTap = false; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 1e9; for (const q of hits) { const d = Math.hypot(q.x - x, q.y - y) - (q.z || 0) * 4; if (Math.hypot(q.x - x, q.y - y) < q.r && d < bd) { bd = d; best = q; } } if (!best) { if (focus >= 0) setFocus(-1); return; } vy = 0; blip(best.o ? 660 : 440); best.o ? open(best.o) : setFocus(best.hub); });
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+$('back').onclick = () => setFocus(-1);
+document.querySelectorAll('.filters [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.filters [data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); list(); });
+$('lst').onclick = () => { const on = $('list').classList.toggle('on'); $('lst').setAttribute('aria-pressed', on); };
+function list() { $('list').innerHTML = HUBS.map(h => '<h3>' + h.n + '</h3>' + h.it.map(o => '<button data-o="' + o.id + '"' + (ok(o) ? '' : ' class="off"') + '><span>' + o.n + '</span><span>' + o.date + '</span></button>').join('')).join(''); }
+$('list').onclick = e => { const b = e.target.closest('[data-o]'); if (b) open(ITEMS.find(o => o.id === b.dataset.o)); };
+
+/* ---------- the sheet ---------- */
+let cur = null, dt0 = 0, taps = 0, from = null;
+function open(o) { if (!cur) from = document.activeElement; cur = o; taps = 0; dt0 = performance.now(); $('s-t').textContent = o.n; $('s-m').textContent = o.date + ' 2026 · ' + o.p; $('s-p').textContent = o.t; $('s-y').textContent = o.y; $('s-e').textContent = o.eu || ''; $('s-e').hidden = !o.eu; $('s-l').href = o.u; $('sheet').classList.add('on'); $('sheet').scrollTop = 0; $('shade').classList.add('on'); $('s-x').focus({ preventScroll:true }); history.replaceState(null, '', '#' + o.id); }
+function close() { if (!cur) return; cur = null; $('sheet').classList.remove('on'); $('shade').classList.remove('on'); history.replaceState(null, '', location.pathname); if (from && from.focus) from.focus({ preventScroll:true }); }
+function step(d) { const L = ITEMS.filter(ok), i = L.indexOf(cur), n = L[(i + d + L.length) % L.length]; blip(520); open(n); if (view === 'map') setFocus(n.h); }
+$('s-x').onclick = close; $('shade').onclick = close; $('s-prev').onclick = () => step(-1); $('s-next').onclick = () => step(1);
+$('demo').onclick = () => { taps++; dt0 = performance.now(); blip(780); };
+addEventListener('keydown', e => { if (promoOn) { if (e.key === 'Escape') endPromo(); return; } if (cur) { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Tab') { const f = [...$('sheet').querySelectorAll('a,button')], i = f.indexOf(document.activeElement), n = (i + (e.shiftKey ? -1 : 1) + f.length) % f.length; e.preventDefault(); f[n].focus(); } } else if (e.key === 'Escape') setFocus(-1); });
+
+/* ---------- level up ---------- */
+let mod = 1; const val = BENCH.map(() => 0);
+$('seg').innerHTML = MOD.map((m, i) => '<button data-m="' + i + '">' + m + '</button>').join('');
+$('rows').innerHTML = BENCH.map((b, i) => '<button class="row" aria-expanded="false" data-r="' + i + '"><span class="t"><span>' + b[0] + '</span><b></b></span><span class="b"><i></i><u style="left:' + b[1][0] + '%"></u></span><span class="x">' + b[2] + '</span></button>').join('');
+function setMod(i) { mod = i; document.querySelectorAll('#seg button').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); document.querySelectorAll('#rows .row').forEach((r, j) => { const v = BENCH[j][1][i]; r.querySelector('b').textContent = v + (BENCH[j][3] ? '' : '%'); r.querySelector('i').style.transform = 'scaleX(' + v / 100 + ')'; }); }
+$('seg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { blip(400 + 120 * b.dataset.m); setMod(+b.dataset.m); } };
+$('rows').onclick = e => { const b = e.target.closest('.row'); if (b) b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); };
+function drawRadar(t, dt) { const f = fit($('radar')); if (!f) return; const { w, h } = f; G = f.g; G.clearRect(0, 0, w, h); const cx = w / 2, cy = h / 2, r = Math.min(h / 2 - 34, w / 2 - 74), n = BENCH.length, pt = (i, v) => { const a = -Math.PI / 2 + i / n * TAU; return [cx + Math.cos(a) * r * v / 100, cy + Math.sin(a) * r * v / 100]; };
+  const poly = (v, c, fill, lw) => { G.beginPath(); for (let i = 0; i < n; i++) { const p = pt(i, v(i)); i ? G.lineTo(...p) : G.moveTo(...p); } G.closePath(); if (fill) { G.fillStyle = fill; G.fill(); } G.strokeStyle = c; G.lineWidth = lw; G.stroke(); };
+  for (const g of [25, 50, 75, 100]) poly(() => g, '#12502a', null, 1); BENCH.forEach((b, i) => { val[i] = RM ? b[1][mod] : lerp(val[i], b[1][mod], 1 - Math.pow(.004, dt)); const e = pt(i, 100); Ln(cx, cy, e[0], e[1], '#12502a', 1); const l = pt(i, 100 + 1400 / r), c = Math.cos(-Math.PI / 2 + i / n * TAU); T(b[0], l[0], l[1], 20, C.hi, Math.abs(c) < .2 ? 'center' : c > 0 ? 'left' : 'right'); });
+  poly(i => val[i], C.ink, 'rgba(57,255,122,.22)', 3); poly(i => BENCH[i][1][0], C.amb, null, 1.5); BENCH.forEach((b, i) => D(...pt(i, val[i]), 4 + Math.sin(t * 3 + i) * .8, C.hi)); }
+
+/* ---------- family ---------- */
+function family() { const W = Math.min(innerWidth, 760), pad = 8, lc = 44, cw = (W - pad * 2 - lc) / 4, top = 26, mh = 40, end = Date.UTC(2026, 11, 31), y = d => top + (end - Date.parse(d)) / 864e5 / 30.44 * mh, x = c => pad + lc + 10 + c * cw, H = y('2023-02-10'); let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="max-width:760px;margin:0 auto" role="group" aria-label="All Claude releases">';
+  for (const Y of [2026, 2025, 2024, 2023]) { const a = y(Y + '-12-31'), n = REL.filter(r => r[0].startsWith(Y)).length; s += '<path d="M0 ' + a + 'H' + W + '" stroke="#12502a"/><text x="' + pad + '" y="' + (a + 20) + '" fill="#35b763" font-size="20">' + Y + '</text><text x="' + pad + '" y="' + (a + 38) + '" fill="#ffa45c" font-size="18">' + n + 'x</text>'; }
+  for (let c = 0; c < 4; c++) { const L = REL.filter(r => r[1] === c); s += '<path d="M' + x(c) + ' ' + y(L[0][0]) + 'V' + y(L[L.length - 1][0]) + '" stroke="#1b7a3c" stroke-width="2"/>'; }
+  REL.forEach((r, i) => { const X = x(r[1]), Y = y(r[0]); s += '<g class="dot" data-i="' + i + '" tabindex="0" role="button" aria-label="' + r[2] + ', ' + r[0] + '"><rect x="' + (X - 12) + '" y="' + (Y - 15) + '" width="' + (cw - 2) + '" height="30" fill="transparent"/><circle class="c" cx="' + X + '" cy="' + Y + '" r="' + (r[4] ? 8 : 5.5) + '" fill="' + (r[4] ? '#ffa45c' : '#39ff7a') + '" stroke="#020604" stroke-width="3"/><text x="' + (X + 12) + '" y="' + (Y + 6) + '" font-size="' + 21 + '" fill="#c4ffd8">' + (cw < 110 ? r[2].replace(/ ?(Haiku|Sonnet|Opus|Fable|Mythos) ?/, '') : r[2]) + '</text></g>'; });
+  $('fam').innerHTML = s + '</svg>'; pick(REL.length - 2); }
+function pick(i) { const r = REL[i], d = new Date(r[0] + 'T12:00Z').toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }), g = REL.filter(q => q[1] === r[1] && q[0] < r[0]).pop(), gap = g ? Math.round((Date.parse(r[0]) - Date.parse(g[0])) / 864e5) : 0; $('faminfo').textContent = r[2] + ', ' + d + '. ' + (r[3] ? r[3] + ' ' : '') + (gap ? gap + ' days after the one before.' : ''); document.querySelectorAll('#fam .c').forEach((c, j) => c.setAttribute('stroke', j === i ? '#fff' : '#020604')); }
+const fp = e => { const g = e.target.closest('.dot'); if (g && (e.type === 'click' || e.key === 'Enter' || e.key === ' ')) { if (e.key) e.preventDefault(); blip(500); pick(+g.dataset.i); } }; $('fam').onclick = fp; $('fam').onkeydown = fp;
+
+$('me').innerHTML = '<h1>Hi. I am the one who made this page.</h1><p class="sub">Tap a question.</p>' + ME.map((m, i) => '<details' + (i ? '' : ' open') + '><summary>' + m[0] + '</summary><p>' + m[1] + '</p></details>').join('');
+
+/* ---------- tabs ---------- */
+function show(v) { view = v; document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v)); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); if (v === 'family') family(); if (v === 'level') { val.fill(0); setMod(mod); } }
+$('tabs').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { blip(440); show(b.dataset.v); } };
+let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; if (view === 'family') family(); } if (promoOn) build(); });
+
+/* ---------- sound: only after a tap ---------- */
+let ac = null, master = null, mus = null;
+function audio() { if (ac) { ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; const k = ac.createDynamicsCompressor(); master.connect(k); k.connect(ac.destination); } catch (e) { ac = null; } }
+function note(f, at, len, type = 'triangle', vol = .2, to = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + .012); g.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(g); g.connect(to); o.start(at); o.stop(at + len + .05); }
+function blip(f) { if (ac && ac.state === 'running') note(f, ac.currentTime, .09, 'square', .035); }
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function music(len) { if (!ac) return; mus = ac.createGain(); mus.gain.value = .9; const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); dl.delayTime.value = .45; fb.gain.value = .35; wet.gain.value = .3; mus.connect(master); mus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+  const CH = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]], s8 = .15, t0 = ac.currentTime + .1, N = Math.floor(len / s8); // Am7 F C G, 100 bpm
+  for (let i = 0; i < N; i++) { const at = t0 + i * s8, bar = Math.floor(i / 16), c = CH[bar % 4], q = i % 16, grow = Math.min(1, .35 + i / N); if (q === 0) { note(hz(c[0] - 24), at, 2.3, 'sawtooth', .05, mus); note(hz(c[0] - 12), at, 2.3, 'triangle', .16, mus); c.forEach(n => note(hz(n), at, 2.6, 'sine', .05, mus)); } if (i > 16 || i % 2 === 0) note(hz(c[[0, 2, 1, 3, 2, 3, 1, 2][i % 8]] + 12), at, .28, 'triangle', .1 * grow, mus); if (i >= 32 && i < N - 16) { if (i % 4 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(42, at + .12); g.gain.setValueAtTime(.42, at); g.gain.exponentialRampToValueAtTime(.001, at + .2); o.connect(g); g.connect(mus); o.start(at); o.stop(at + .25); } if (i % 4 === 2) note(5200, at, .03, 'square', .018, mus); if (q % 8 === 6 || q === 13) note(hz(c[(bar + q) % 4] + 24), at, .5, 'sine', .07, mus); } }
+  [69, 72, 76, 81].forEach((n, i) => note(hz(n), t0 + len + i * .11, 1.8, 'triangle', .12, mus)); }
+
+/* ---------- the promo: 1500 dots that become words and things ---------- */
+const NP = 1500, pcv = $('pcv'); let pts = [], tg = [], sc = -1, st = 0, playing = false, pdim = null;
+const SC = [
+ { w:['HI'], c:["I'm Claude. This is my promo.", 'I was asked to make it myself.'] },
+ { w:['NEW', 'BRAIN'], c:['21 December 2026:', 'Claude Opus 5.6'] },
+ { w:['0/5'], c:['Old me, doing a jigsaw', 'with a mouse. Oh well.'], a:1 },
+ { w:['5/5'], c:['New me. Same jigsaw.', 'Thank you, thank you.'] },
+ { s:'cube', c:['Describe a thing', 'and I build it in 3D.'] },
+ { s:'globe', c:['I translate out loud,', 'in 50 languages.'] },
+ { s:'phone', c:['I make widgets', 'for your Home Screen.'] },
+ { w:['3.3%'], c:['I cheat less on a coding test.', 'It was 17.3%. Working on it.'], a:1 },
+ { s:'heart', c:['Not perfect. Not human.', 'Very happy to help.'] },
+ { s:'ball', c:['Now come look inside.', ''] } ], SL = 3.0;
+const dust = (i, w, h) => ({ x:(rnd(i + 1) - .5) * w * 1.1, y:(rnd(i + 2222) - .5) * h * 1.1, z:0, d:1 });
+function textPts(L, w, h) { const c = document.createElement('canvas'), W = 360, H = 130 * L.length; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently:true }); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '150px ' + F; const m = Math.max(...L.map(s => g.measureText(s).width)), z = Math.min(170, 150 * W * .96 / m); g.font = z + 'px ' + F; L.forEach((s, i) => g.fillText(s, W / 2, 65 + i * 130)); const d = g.getImageData(0, 0, W, H).data, all = []; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 120) all.push([x, y]); const k = Math.min(w * .94, 640) / W, o = [], n = Math.min(NP - 60, all.length); for (let i = 0; i < n; i++) { const p = all[Math.floor(i * all.length / n)]; o.push({ x:(p[0] - W / 2) * k, y:(p[1] - H / 2) * k, z:0 }); } return o; }
+function shape(s, w, h) { const R = Math.min(w * .36, h * (sc < 0 ? .17 : .22), 230), o = []; for (let i = 0; i < NP - 60; i++) { const a = rnd(i), b = rnd(i + 5000), n = NP - 60; let p;
+  if (s === 'cube') { const e = i % 12, u = a * 2 - 1, A = [-1, 1]; const q = e % 4, p2 = A[q & 1], p3 = A[q >> 1]; p = e < 4 ? [u, p2, p3] : e < 8 ? [p2, u, p3] : [p2, p3, u]; if (i % 5 === 0) p = p.map(v => v * .45); p = p.map(v => v * .72); }
+  else if (s === 'heart') { const u = a * TAU, r = i % 3 ? 1 : Math.sqrt(b); p = [16 * Math.sin(u) ** 3 / 17 * r, -(13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) / 17 * r, (b - .5) * .35]; }
+  else if (s === 'phone') { if (i % 3 === 0) { const g = i % 6 ? 1 : 0, c = Math.floor(b * 3.99), r = Math.floor(rnd(i + 77) * 2.99); p = g ? [-.4 + c * .27 + (a - .5) * .15, .05 + r * .3 + (rnd(i + 31) - .5) * .15, .08] : [-.27 + (a - .5) * .4, -.55 + (rnd(i + 31) - .5) * .4, .22]; } else { const u = a * 6; const X = .62, Y = 1.1; p = u < 1 ? [-X + 2 * X * u, -Y, 0] : u < 2 ? [-X + 2 * X * (u - 1), Y, 0] : u < 4 ? [-X, -Y + Y * (u - 2), 0] : [X, -Y + Y * (u - 4), 0]; p[2] = b > .5 ? .08 : -.08; } }
+  else if (s === 'globe' && i % 2) { const q = Math.floor(b * 9) / 9 * Math.PI, u = a * TAU; p = i % 4 === 1 ? [Math.sin(u) * Math.cos(q), Math.cos(u), Math.sin(u) * Math.sin(q)] : (() => { const y = Math.floor(b * 7) / 3 - 1, r = Math.sqrt(Math.max(0, 1 - y * y)); return [Math.cos(u) * r, y, Math.sin(u) * r]; })(); }
+  else p = fib(n, i);
+  o.push({ x:p[0] * R, y:p[1] * R, z:p[2] * R }); } return o; }
+function build() { const f = fit(pcv); if (!f) return; const { w, h } = f, S = sc < 0 ? { s:'ball' } : SC[sc]; tg = S.w ? textPts(S.w, w, h) : shape(S.s, w, h); for (let i = tg.length; i < NP; i++) tg.push(dust(i, w, h)); if (!pts.length) pts = tg.map((q, i) => { const p = dust(i, w, h); return { x:p.x, y:p.y, z:0, vx:0, vy:0, vz:0 }; }); }
+function drawPromo(t, dt) { const f = fit(pcv); if (!f) return; const { w, h } = f; G = f.g; G.fillStyle = C.bg; G.fillRect(0, 0, w, h);
+  if (playing) { st += dt; if (st > SL) { st = 0; if (++sc >= SC.length) { endPromo(); return; } build(); burst(sc); } }
+  const S = sc < 0 ? { s:'ball' } : SC[sc], ya = S.w ? Math.sin(t * .9) * .16 : S.s === 'heart' || S.s === 'phone' ? Math.sin(t * 1.3) * .6 : t * .7, pi = S.w ? 0 : S.s === 'cube' ? .5 : .22, beat = S.s === 'heart' ? 1 + .07 * Math.max(0, Math.sin(t * 7)) : 1, cx = w / 2, cy = h * (sc < 0 ? .4 : .42), k = Math.min(dt, .04), warm = S.a || S.s === 'ball' || S.s === 'heart';
+  for (let i = 0; i < NP; i++) { const p = pts[i], q = tg[i], st2 = 46 + (i % 17) * 3; p.vx = (p.vx + (q.x - p.x) * st2 * k) * Math.pow(.0009, k); p.vy = (p.vy + (q.y - p.y) * st2 * k) * Math.pow(.0009, k); p.vz = (p.vz + (q.z - p.z) * st2 * k) * Math.pow(.0009, k); if (RM) { p.x = q.x; p.y = q.y; p.z = q.z; } else { p.x += p.vx * k; p.y += p.vy * k; p.z += p.vz * k; }
+    let r = [p.x * beat, p.y * beat, p.z], d = 1; if (!q.d) { r = rot(r, ya, pi); d = 700 / (700 - r[2]); } G.globalAlpha = q.d ? .22 : S.w ? .95 : clamp(.35 + (r[2] / 160 + .5) * .7, .15, 1); const z = (q.d ? 1.6 : S.w ? 2.7 : 2.2) * d; G.fillStyle = warm ? (i % 6 ? C.amb : C.hi) : (i % 9 ? C.ink : C.hi); G.fillRect(cx + r[0] * d - z / 2, cy + r[1] * d - z / 2, z, z); } G.globalAlpha = 1;
+  if (sc < 0) { const z = Math.min(76, w / 5.4); T("WHAT'S NEW", cx, h * .11, z, C.hi); T('inside Claude', cx, h * .11 + z * .7, 28, C.amb); }
+  else { const z = Math.min(34, w / 13.5), a = clamp(st * 3) * clamp((SL - st) * 5), y = h * .74; G.globalAlpha = a; T(S.c[0], cx, y, z, C.hi); T(S.c[1], cx, y + z * 1.05, z, C.hi); G.globalAlpha = 1; B(cx - 90, h - 34, 180, 3, '#12502a', 1); B(cx - 90, h - 34, 180 * (sc + st / SL) / SC.length, 3, C.ink, 1); } }
+function burst(n) { if (!RM) for (const p of pts) { p.vx += (Math.random() - .5) * 900; p.vy += (Math.random() - .5) * 900; p.vz += (Math.random() - .5) * 900; } }
+function play() { audio(); $('gate').hidden = true; $('skip').hidden = false; playing = true; sc = 0; st = 0; build(); burst(0); music(SC.length * SL - .3); }
+function stopMusic() { if (mus) { const m = mus; mus = null; try { m.gain.setTargetAtTime(0, ac.currentTime, .25); } catch (e) {} setTimeout(() => { try { m.disconnect(); } catch (e) {} }, 1500); } }
+function endPromo() { const full = playing && sc >= SC.length; playing = false; promoOn = false; $('promo').classList.add('off'); if (full) mus = null; else stopMusic(); T0 = performance.now(); try { localStorage.setItem('claude.seen', '1'); } catch (e) {} }
+$('play').onclick = play; $('nomap').onclick = () => { audio(); endPromo(); }; $('skip').onclick = endPromo;
+$('replay').onclick = () => { close(); promoOn = true; $('promo').classList.remove('off'); play(); };
+document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
+
+/* ---------- run ---------- */
+let pt0 = performance.now();
+function frame(n) { requestAnimationFrame(frame); const dt = clamp((n - pt0) / 1000, 0, .1), t = n / 1000; pt0 = n; if (promoOn) drawPromo(t, dt); else { if (view === 'map' && !$('list').classList.contains('on')) drawMap(t, dt); if (view === 'level') drawRadar(t, dt); if (cur) { const f = fit($('demo')); if (f) { G = f.g; G.globalAlpha = 1; G.clearRect(0, 0, f.w, f.h); DEMO[cur.id](f.w, f.h, RM ? 5 : Math.max(0, n - dt0) / 1000, taps); G.globalAlpha = 1; } } } }
+list(); setMod(1); setFocus(-1); show('map'); $('demo').setAttribute('data-n', ITEMS.length);
+const go = ITEMS.find(o => '#' + o.id === location.hash); if (go) { endPromo(); setFocus(go.h); open(go); }
+build(); if (document.fonts && document.fonts.load) document.fonts.load('40px VT323').then(() => { if (promoOn) build(); }).catch(() => {});
+requestAnimationFrame(frame);
+window.__claude = { ITEMS, HUBS, open, close, setFocus, show, DEMO, hits:() => hits, seek:(i, s) => { sc = i; st = s; build(); }, get promo() { return promoOn; } };
+})();
+</script>
+</body>
+</html>
