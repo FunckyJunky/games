@@ -238,14 +238,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-22T13:56Z",
+  "updated": "2026-12-22T13:58Z",
   "errorsync": {
-    "version": "1.9.1",
+    "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12440805,
-    "sha256": "0ea555222f9e21edc89e69bdc81711c40569206156fa0b3d829537d47033029b",
-    "built": "2026-12-21",
-    "notes": "Converted songs keep their album covers: the picture inside the song, or a cover.jpg / folder.jpg / front.jpg beside it, goes into the FunKey's MP3, for pocket.dos 3.8's song list and visualizer. Songs converted before get their cover without being converted again; the first music sync after updating puts them on the FunKey once more."
+    "size": 12507853,
+    "sha256": "54d880a2caa9e75ae1cfe43e36a5b6cff698323e0c5cbdaa39bbade1a8e30d71",
+    "built": "2026-12-22",
+    "notes": "Nothing is made twice, nothing is on the FunKey twice: songs and videos are known by their content, so picking, unpicking and picking again, renaming or moving them, or a changed file date never converts them again, and a song renamed on the PC is renamed on the FunKey instead of copied again. The same song picked twice or also dropped goes on once; doubles from earlier are cleaned up. A picked folder that's missing (drive unplugged, deleted) never makes a sync remove its songs; a renamed one stays picked. Convert ahead always shows what the next sync has to do, songs before videos."
   },
   "firmware": [
     {
