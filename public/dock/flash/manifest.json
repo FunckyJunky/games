@@ -1,10 +1,11 @@
 {
-  "name": "BRICKS INSTALLER for the ESP32-S3-DevKitC-1",
-  "version": "1.1",
+  "name": "BRICKS INSTALLER for the Seeed XIAO ESP32S3",
+  "version": "1.2",
   "built": "2026-12-22",
   "chip": "ESP32-S3",
+  "board": "Seeed XIAO ESP32S3",
   "game": "BRICKS (Applications/bricks.opk)",
-  "md5": "7409d662dc5f2e1e4def06728475481c",
+  "md5": "3c0ebd1795a24a1cab0e617b14b2b457",
   "parts": [
     {
       "path": "dock-installer.bin",

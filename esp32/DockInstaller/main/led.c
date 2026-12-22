@@ -1,8 +1,24 @@
-/* led.c - the ESP32-S3-DevKitC-1's WS2812 RGB LED, through the RMT peripheral.
- * Board v1.0 has it on GPIO48, v1.1 on GPIO38; this drives both pins. */
+/* led.c - the status LED: a plain LED on the XIAO ESP32S3, the WS2812 on the DevKitC-1. */
 #include "led.h"
+#include "driver/gpio.h"
 #include "driver/rmt_tx.h"
-#include "esp_log.h"
+
+#ifdef DOCK_XIAO
+
+#define LED_PIN 21                      /* USER LED, on when the pin is low */
+void led_init(void)
+{
+    gpio_reset_pin(LED_PIN);
+    gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT);
+    gpio_set_level(LED_PIN, 1);
+}
+void led_show(int on, uint8_t r, uint8_t g, uint8_t b)
+{
+    (void)r; (void)g; (void)b;
+    gpio_set_level(LED_PIN, on ? 0 : 1);
+}
+
+#else
 
 static const int pins[2] = { 48, 38 };
 static rmt_channel_handle_t chan[2];
@@ -29,12 +45,14 @@ void led_init(void)
     }
 }
 
-void led_set(uint8_t r, uint8_t g, uint8_t b)
+void led_show(int on, uint8_t r, uint8_t g, uint8_t b)
 {
-    uint8_t grb[3] = { g, r, b };
+    uint8_t grb[3] = { on ? g : 0, on ? r : 0, on ? b : 0 };
     rmt_transmit_config_t tc = { .loop_count = 0 };
     for (int i = 0; i < 2; i++)
         if (chan[i]) rmt_transmit(chan[i], enc, grb, sizeof grb, &tc);
     for (int i = 0; i < 2; i++)
         if (chan[i]) rmt_tx_wait_all_done(chan[i], 100);
 }
+
+#endif

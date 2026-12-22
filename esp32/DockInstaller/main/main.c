@@ -1,4 +1,5 @@
-/* main.c - FunKey dock game installer, on an ESP32-S3-DevKitC-1.
+/* main.c - FunKey dock game installer, on a Seeed XIAO ESP32S3 (build with
+ * -DDOCK_BOARD=XIAO) or an ESP32-S3-DevKitC-1 (the default).
  *
  * The ESP32-S3 is the USB host. When a FunKey in MOUNT USB mode is plugged
  * into the micro-USB cable on GPIO19/20, it mounts the FunKey's card and
@@ -6,19 +7,19 @@
  * Applications/<GAME_FILE>. To carry another game: replace main/game.opk
  * and change GAME_FILE and GAME_TITLE below.
  *
- * Wiring (a cut micro-USB cable):
- *   red   -> 5V      (the FunKey needs 5 V before it will talk USB)
- *   black -> G
- *   green -> GPIO20  (D+)
- *   white -> GPIO19  (D-)
- * Power the board through its UART port (marked UART or COM). Leave its other
- * USB port (marked USB) empty: it is wired to the same GPIO19/20.
+ * XIAO ESP32S3: its USB-C is the only way to GPIO19/20, so the FunKey plugs
+ * into it with a USB-C to micro-USB cable, and 5 V from a charger goes into
+ * the 5V pin (through a Schottky diode); on the XIAO the 5V pin is the USB-C's
+ * VBUS, so the FunKey gets its 5 V from there. The USER LED (GPIO21) shows:
+ *   short blink every 2 s   waiting for the FunKey
+ *   fast blinking           copying
+ *   on                      done: press EJECT USB on the FunKey
+ *   3 quick blinks, pause   something went wrong
  *
- * The RGB LED shows what it is doing:
- *   blue, blinking   waiting for the FunKey
- *   yellow           copying
- *   green            done: press EJECT USB on the FunKey
- *   red, blinking    something went wrong (the log on the UART port says what)
+ * DevKitC-1, a cut micro-USB cable: red -> 5V, black -> G, green -> GPIO20
+ * (D+), white -> GPIO19 (D-); power through its UART port, leave its USB port
+ * empty. Its RGB LED: blue = waiting, yellow = copying, green = done, red = error.
+ * The log goes to UART0 (the DevKitC's UART port; D6/D7 on the XIAO), 115200.
  */
 #include <stdio.h>
 #include <string.h>
@@ -53,16 +54,19 @@ static volatile state_t state = ST_WAIT;
 typedef struct { int connected; uint8_t address; msc_host_device_handle_t handle; } msg_t;
 static QueueHandle_t q;
 
-/* ---- LED ----------------------------------------------------------- */
+/* ---- LED: one pattern per state, readable on a one-colour LED too ---- */
 static void led_task(void *arg)
 {
     for (int t = 0;; t++) {
+        int on = 0;
+        uint8_t r = 0, g = 0, b = 0;
         switch (state) {
-        case ST_WAIT:  if (t % 10 < 2) led_set(0, 0, 40); else led_set(0, 0, 0); break;
-        case ST_COPY:  led_set(40, 30, 0); break;
-        case ST_DONE:  led_set(0, 40, 0); break;
-        case ST_ERROR: if (t % 4 < 2) led_set(50, 0, 0); else led_set(0, 0, 0); break;
+        case ST_WAIT:  on = t % 20 < 2; b = 40; break;                    /* short blink every 2 s */
+        case ST_COPY:  on = t % 2 == 0; r = 40; g = 30; break;            /* fast blinking */
+        case ST_DONE:  on = 1; g = 40; break;                             /* on */
+        case ST_ERROR: on = t % 20 < 6 && t % 2 == 0; r = 50; break;      /* 3 quick blinks, pause */
         }
+        led_show(on, r, g, b);
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }

@@ -196,10 +196,9 @@
         its driver (search for "CH340 driver" or "CP210x driver").</li>
     </ul>
     <div class="ports">
-      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board</span>
+      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board, FUNKEY DOCK (XIAO ESP32S3)</span>
       <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
       <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
-      <span>CP2102N / CH343</span><span class="dim">FUNKEY DOCK (ESP32-S3-DevKitC-1, its UART/COM port)</span>
     </div>
   </details>
   <footer class="site">Versions are read live from each flasher. <span id="checked"></span></footer>
@@ -285,8 +284,8 @@ const BOARDS = [
     links: [['error.sync for Windows', '/funkey/#errorsync']] },
 
   { id: 'dock', exe: 'DOCK.EXE', name: 'FUNKEY DOCK', icon: 'dock', flasher: '/dock/flash/',
-    board: 'ESP32-S3-DevKitC-1 · micro-USB cable on 5V, G, 20, 19', chip: 'ESP32-S3', screen: 'RGB LED',
-    updates: 'USB from the flasher (the UART port)',
+    board: 'Seeed XIAO ESP32S3 · FunKey on its USB-C, 5 V on its 5V pin', chip: 'ESP32-S3', screen: 'USER LED',
+    updates: 'USB-C from the flasher (hold B while plugging in)',
     theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
     src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'BRICKS INSTALLER', link: '/dock/flash/',
       about: 'the board as USB host: puts BRICKS on a FunKey S in MOUNT USB', tag: 'first step of the sync dock' },

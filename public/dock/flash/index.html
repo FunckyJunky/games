@@ -7,11 +7,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230a1a8a%27/%3E%3Cpath d=%27M3 11h4V7h5V4%27 fill=%27none%27 stroke=%27%2355ffff%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
-  /* FUNKEY DOCK · FLASH WITH CHROME: puts BRICKS INSTALLER on an ESP32-S3-DevKitC-1 over USB, from Chrome or Edge on a
+  /* FUNKEY DOCK · FLASH WITH CHROME: puts BRICKS INSTALLER on a Seeed XIAO ESP32S3 over USB, from Chrome or Edge on a
      computer (Web Serial + esptool-js from /cube/flash). The firmware is in this folder (manifest.json + one merged .bin
      at 0x0); its source is esp32/DockInstaller. The board is a USB host: a FunKey S in MOUNT USB on the micro-USB cable
-     wired to its pins gets the game copied into Applications/. Section 4 draws where the four wires go (J1 21/22, J3
-     19/20 on the DevKitC-1). Own builds can be dropped in instead. */
+     in its USB-C gets the game copied into Applications/ (5 V from a charger goes in at the 5V pin, which on the XIAO is
+     the USB-C's VBUS). Section 4 draws the wiring. Own builds can be dropped in instead. */
   :root { --bg: #0a1a8a; --card: #0d209e; --line: #2b40c0; --ink: #55ffff; --hi: #ffffff; --dim: #8e9ccc; --err: #ff8080; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(85,255,255,.35); }
@@ -33,7 +33,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 3px 8px 3px 0; border-top: 1px solid var(--line); vertical-align: top; }
   td.r { text-align: right; white-space: nowrap; color: var(--dim); padding-right: 0; }
-  .schem { display: block; width: 100%; max-width: 560px; margin: 8px auto 0; font-family: 'VT323', ui-monospace, monospace; }
+  .schem { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; font-family: 'VT323', ui-monospace, monospace; }
   .schem text { text-shadow: none; }
   .wire { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; margin-right: 6px; vertical-align: -1px; }
   #state { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
@@ -48,16 +48,15 @@
 <body>
 <main>
   <h1>FUNKEY DOCK · FLASH WITH CHROME<a href="/flash/" class="allfl" style="float:right;color:inherit;text-decoration:none;font-size:.78em;line-height:1.6;letter-spacing:0" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></h1>
-  <p class="sub">BRICKS INSTALLER on an <b>ESP32-S3-DevKitC-1</b>, with Chrome or Edge on a computer. The board then puts the
-    BRICKS game on a FunKey S plugged into the micro-USB cable on its pins. BRICKS is only in this firmware, so when it shows
-    up on the FunKey, the ESP32 put it there.</p>
+  <p class="sub">BRICKS INSTALLER on a <b>Seeed XIAO ESP32S3</b>, with Chrome or Edge on a computer. The XIAO then puts the
+    BRICKS game on a FunKey S plugged into its USB-C. BRICKS is only in this firmware, so when it shows up on the FunKey,
+    the ESP32 put it there.</p>
 
   <section class="card">
     <h2>1 · USB</h2>
     <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
-    <p class="dim" style="margin:6px 0 0">Plug the board's <b>UART</b> port (marked UART or COM) into this computer, press ALLOW USB
-      and pick <i>CP2102N</i> or <i>USB-SERIAL CH343</i> (COMx). Leave its other port (marked USB) empty: that one is wired to the
-      same pins as the FunKey cable.</p>
+    <p class="dim" style="margin:6px 0 0">Unplug the charger wires first. Plug the XIAO's USB-C into this computer, press ALLOW USB
+      and pick <i>USB JTAG/serial debug unit</i> (COMx). Not in the list? Unplug it, hold the <b>B</b> button, plug it in, let go of B.</p>
   </section>
 
   <section class="card">
@@ -75,88 +74,85 @@
     <button class="big" id="flash" disabled>FLASH THE BOARD</button>
     <div class="bar"><i id="fill"></i></div>
     <div id="state"></div>
-    <p class="dim">It doesn't connect? Hold BOOT, press and let go of RST, let go of BOOT, then FLASH again. Close any other
-      serial monitor first: only one program can use the port.</p>
+    <p class="dim">It doesn't connect? Unplug the XIAO, hold <b>B</b>, plug it in, let go of B, then FLASH again. Once BRICKS
+      INSTALLER is on it, this is always the way back in: the firmware hands its USB-C to the FunKey. Close any other serial
+      monitor first: only one program can use the port.</p>
   </section>
 
   <section class="card" id="wiring">
-    <h2>4 · WIRING: WHERE THE FOUR WIRES GO</h2>
-    <p class="dim" style="margin:0">Cut a micro-USB cable (a data cable, not charge-only) about 15 cm from its micro-USB plug and strip
-      the four wires. All four go to pins next to the USB ports: the last two of the left row (J1) and pins 19 and 20 of the
-      right row (J3). Board seen from the top, antenna up:</p>
-    <svg class="schem" viewBox="0 0 660 748" role="img" aria-label="Wiring: red to 5V and black to G on the left header J1 (its last two pins, next to the USB ports); green to pin 20 and white to pin 19 on the right header J3; the four wires join in the micro-USB cable to the FunKey">
-      <rect x="196" y="26" width="248" height="480" rx="10" fill="#0b1460" stroke="#2b40c0" stroke-width="2"/>
-      <rect x="262" y="34" width="116" height="202" rx="4" fill="#c9ccd2"/>
-      <rect x="262" y="34" width="116" height="38" rx="4" fill="#0b1460" stroke="#c9ccd2" stroke-width="2"/>
-      <path d="M272 62v-18h12v18h12v-18h12v18h12v-18h12v18h12v-18h12v18" fill="none" stroke="#c9ccd2" stroke-width="2"/>
-      <text x="320" y="140" text-anchor="middle" font-size="17" fill="#0a1a8a">ESP32-S3</text>
-      <text x="320" y="160" text-anchor="middle" font-size="14" fill="#0a1a8a">WROOM-1</text>
-      <text x="320" y="90" text-anchor="middle" font-size="13" fill="#0a1a8a">antenna end</text>
-      <text x="216" y="20" text-anchor="middle" font-size="15" fill="#55ffff">J1</text>
-      <text x="424" y="20" text-anchor="middle" font-size="15" fill="#55ffff">J3</text>
-      <rect x="314" y="436" width="12" height="12" rx="2" fill="#ffffff" opacity=".85"/>
-      <text x="320" y="428" text-anchor="middle" font-size="13" fill="#8e9ccc">RGB LED</text>
-      <rect x="246" y="494" width="50" height="26" rx="5" fill="#c9ccd2"/>
-      <rect x="344" y="494" width="50" height="26" rx="5" fill="#c9ccd2"/>
-      <text x="271" y="540" text-anchor="middle" font-size="15" fill="#ffffff">UART/COM</text>
-      <text x="369" y="540" text-anchor="middle" font-size="15" fill="#ffffff">USB</text>
-      <text x="271" y="556" text-anchor="middle" font-size="13" fill="#55ffff">computer or</text>
-      <text x="271" y="570" text-anchor="middle" font-size="13" fill="#55ffff">charger here</text>
-      <text x="369" y="556" text-anchor="middle" font-size="13" fill="#ff8080">leave</text>
-      <text x="369" y="570" text-anchor="middle" font-size="13" fill="#ff8080">empty</text>
-      <circle cx="216" cy="62" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="62" r="1.6" fill="#8e9ccc"/><text x="232" y="66" text-anchor="start" font-size="14" fill="#8e9ccc">3V3</text><circle cx="424" cy="62" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="62" r="1.6" fill="#8e9ccc"/><text x="408" y="66" text-anchor="end" font-size="14" fill="#8e9ccc">G</text><circle cx="216" cy="82" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="82" r="1.6" fill="#8e9ccc"/><text x="232" y="86" text-anchor="start" font-size="14" fill="#8e9ccc">3V3</text><circle cx="424" cy="82" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="82" r="1.6" fill="#8e9ccc"/><text x="408" y="86" text-anchor="end" font-size="14" fill="#8e9ccc">TX</text><circle cx="216" cy="102" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="102" r="1.6" fill="#8e9ccc"/><text x="232" y="106" text-anchor="start" font-size="14" fill="#8e9ccc">RST</text><circle cx="424" cy="102" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="102" r="1.6" fill="#8e9ccc"/><text x="408" y="106" text-anchor="end" font-size="14" fill="#8e9ccc">RX</text><circle cx="216" cy="122" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="122" r="1.6" fill="#8e9ccc"/><text x="232" y="126" text-anchor="start" font-size="14" fill="#8e9ccc">4</text><circle cx="424" cy="122" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="122" r="1.6" fill="#8e9ccc"/><text x="408" y="126" text-anchor="end" font-size="14" fill="#8e9ccc">1</text><circle cx="216" cy="142" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="142" r="1.6" fill="#8e9ccc"/><text x="232" y="146" text-anchor="start" font-size="14" fill="#8e9ccc">5</text><circle cx="424" cy="142" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="142" r="1.6" fill="#8e9ccc"/><text x="408" y="146" text-anchor="end" font-size="14" fill="#8e9ccc">2</text><circle cx="216" cy="162" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="162" r="1.6" fill="#8e9ccc"/><text x="232" y="166" text-anchor="start" font-size="14" fill="#8e9ccc">6</text><circle cx="424" cy="162" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="162" r="1.6" fill="#8e9ccc"/><text x="408" y="166" text-anchor="end" font-size="14" fill="#8e9ccc">42</text><circle cx="216" cy="182" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="182" r="1.6" fill="#8e9ccc"/><text x="232" y="186" text-anchor="start" font-size="14" fill="#8e9ccc">7</text><circle cx="424" cy="182" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="182" r="1.6" fill="#8e9ccc"/><text x="408" y="186" text-anchor="end" font-size="14" fill="#8e9ccc">41</text><circle cx="216" cy="202" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="202" r="1.6" fill="#8e9ccc"/><text x="232" y="206" text-anchor="start" font-size="14" fill="#8e9ccc">15</text><circle cx="424" cy="202" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="202" r="1.6" fill="#8e9ccc"/><text x="408" y="206" text-anchor="end" font-size="14" fill="#8e9ccc">40</text><circle cx="216" cy="222" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="222" r="1.6" fill="#8e9ccc"/><text x="232" y="226" text-anchor="start" font-size="14" fill="#8e9ccc">16</text><circle cx="424" cy="222" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="222" r="1.6" fill="#8e9ccc"/><text x="408" y="226" text-anchor="end" font-size="14" fill="#8e9ccc">39</text><circle cx="216" cy="242" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="242" r="1.6" fill="#8e9ccc"/><text x="232" y="246" text-anchor="start" font-size="14" fill="#8e9ccc">17</text><circle cx="424" cy="242" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="242" r="1.6" fill="#8e9ccc"/><text x="408" y="246" text-anchor="end" font-size="14" fill="#8e9ccc">38</text><circle cx="216" cy="262" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="262" r="1.6" fill="#8e9ccc"/><text x="232" y="266" text-anchor="start" font-size="14" fill="#8e9ccc">18</text><circle cx="424" cy="262" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="262" r="1.6" fill="#8e9ccc"/><text x="408" y="266" text-anchor="end" font-size="14" fill="#8e9ccc">37</text><circle cx="216" cy="282" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="282" r="1.6" fill="#8e9ccc"/><text x="232" y="286" text-anchor="start" font-size="14" fill="#8e9ccc">8</text><circle cx="424" cy="282" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="282" r="1.6" fill="#8e9ccc"/><text x="408" y="286" text-anchor="end" font-size="14" fill="#8e9ccc">36</text><circle cx="216" cy="302" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="302" r="1.6" fill="#8e9ccc"/><text x="232" y="306" text-anchor="start" font-size="14" fill="#8e9ccc">3</text><circle cx="424" cy="302" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="302" r="1.6" fill="#8e9ccc"/><text x="408" y="306" text-anchor="end" font-size="14" fill="#8e9ccc">35</text><circle cx="216" cy="322" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="322" r="1.6" fill="#8e9ccc"/><text x="232" y="326" text-anchor="start" font-size="14" fill="#8e9ccc">46</text><circle cx="424" cy="322" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="322" r="1.6" fill="#8e9ccc"/><text x="408" y="326" text-anchor="end" font-size="14" fill="#8e9ccc">0</text><circle cx="216" cy="342" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="342" r="1.6" fill="#8e9ccc"/><text x="232" y="346" text-anchor="start" font-size="14" fill="#8e9ccc">9</text><circle cx="424" cy="342" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="342" r="1.6" fill="#8e9ccc"/><text x="408" y="346" text-anchor="end" font-size="14" fill="#8e9ccc">45</text><circle cx="216" cy="362" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="362" r="1.6" fill="#8e9ccc"/><text x="232" y="366" text-anchor="start" font-size="14" fill="#8e9ccc">10</text><circle cx="424" cy="362" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="362" r="1.6" fill="#8e9ccc"/><text x="408" y="366" text-anchor="end" font-size="14" fill="#8e9ccc">48</text><circle cx="216" cy="382" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="382" r="1.6" fill="#8e9ccc"/><text x="232" y="386" text-anchor="start" font-size="14" fill="#8e9ccc">11</text><circle cx="424" cy="382" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="382" r="1.6" fill="#8e9ccc"/><text x="408" y="386" text-anchor="end" font-size="14" fill="#8e9ccc">47</text><circle cx="216" cy="402" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="402" r="1.6" fill="#8e9ccc"/><text x="232" y="406" text-anchor="start" font-size="14" fill="#8e9ccc">12</text><circle cx="424" cy="402" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="402" r="1.6" fill="#8e9ccc"/><text x="408" y="406" text-anchor="end" font-size="14" fill="#8e9ccc">21</text><circle cx="216" cy="422" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="422" r="1.6" fill="#8e9ccc"/><text x="232" y="426" text-anchor="start" font-size="14" fill="#8e9ccc">13</text><circle cx="424" cy="422" r="8" fill="#2fbf5a" stroke="#ffffff" stroke-width="2"/><text x="408" y="427" text-anchor="end" font-size="17" fill="#ffffff">20</text><circle cx="216" cy="442" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="216" cy="442" r="1.6" fill="#8e9ccc"/><text x="232" y="446" text-anchor="start" font-size="14" fill="#8e9ccc">14</text><circle cx="424" cy="442" r="8" fill="#f2f2f2" stroke="#ffffff" stroke-width="2"/><text x="408" y="447" text-anchor="end" font-size="17" fill="#ffffff">19</text><circle cx="216" cy="462" r="8" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/><text x="232" y="467" text-anchor="start" font-size="17" fill="#ffffff">5V</text><circle cx="424" cy="462" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="462" r="1.6" fill="#8e9ccc"/><text x="408" y="466" text-anchor="end" font-size="14" fill="#8e9ccc">G</text><circle cx="216" cy="482" r="8" fill="#141414" stroke="#ffffff" stroke-width="2"/><text x="232" y="487" text-anchor="start" font-size="17" fill="#ffffff">G</text><circle cx="424" cy="482" r="5" fill="none" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="424" cy="482" r="1.6" fill="#8e9ccc"/><text x="408" y="486" text-anchor="end" font-size="14" fill="#8e9ccc">G</text>
-      <path d="M216 462H110V612H292" fill="none" stroke="#ff4d4d" stroke-width="4"/>
-      <path d="M216 482H130V600H292" fill="none" stroke="#8e9ccc" stroke-width="6"/>
-      <path d="M216 482H130V600H292" fill="none" stroke="#141414" stroke-width="3.5"/>
-      <path d="M424 422H530V612H348" fill="none" stroke="#2fbf5a" stroke-width="4"/>
-      <path d="M424 442H510V600H348" fill="none" stroke="#f2f2f2" stroke-width="4"/>
-      <circle cx="216" cy="462" r="8" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/>
-      <circle cx="216" cy="482" r="8" fill="#141414" stroke="#ffffff" stroke-width="2"/>
-      <circle cx="424" cy="422" r="8" fill="#2fbf5a" stroke="#ffffff" stroke-width="2"/>
-      <circle cx="424" cy="442" r="8" fill="#f2f2f2" stroke="#ffffff" stroke-width="2"/>
-      <text x="102" y="520" text-anchor="end" font-size="16" fill="#ff8080">RED</text>
-      <text x="102" y="536" text-anchor="end" font-size="16" fill="#ff8080">to 5V</text>
-      <text x="102" y="560" text-anchor="end" font-size="16" fill="#cfd6e6">BLACK</text>
-      <text x="102" y="576" text-anchor="end" font-size="16" fill="#cfd6e6">to G</text>
-      <text x="540" y="400" font-size="16" fill="#7fe39a">GREEN</text>
-      <text x="540" y="416" font-size="16" fill="#7fe39a">to 20 (D+)</text>
-      <text x="540" y="470" font-size="16" fill="#ffffff">WHITE</text>
-      <text x="540" y="486" font-size="16" fill="#ffffff">to 19 (D−)</text>
-      <rect x="292" y="590" width="56" height="32" rx="6" fill="#2a2a2e" stroke="#8e9ccc" stroke-width="1.5"/>
-      <rect x="312" y="622" width="16" height="28" fill="#2a2a2e"/>
-      <rect x="298" y="650" width="44" height="34" rx="4" fill="#222226" stroke="#8e9ccc" stroke-width="1.5"/>
-      <rect x="306" y="684" width="28" height="12" fill="#c9ccd2"/>
-      <text x="356" y="664" font-size="16" fill="#ffffff">micro-USB plug</text>
-      <text x="356" y="680" font-size="16" fill="#ffffff">to the FunKey</text>
-      <text x="330" y="718" text-anchor="middle" font-size="14" fill="#8e9ccc">micro-USB plug pins, seen from the front:</text>
-      <text x="330" y="736" text-anchor="middle" font-size="14" fill="#8e9ccc">1 VBUS red · 2 D− white · 3 D+ green · 4 ID · 5 GND black</text>
+    <h2>4 · WIRING</h2>
+    <p class="dim" style="margin:0">On the XIAO, the USB data lines only go to its USB-C, so the FunKey plugs in there. Its 5V pin is the
+      same wire as the USB-C's 5 V, so 5 V from a charger soldered onto that pin powers the XIAO and the FunKey. Two wires to solder:</p>
+    <svg class="schem" viewBox="20 0 630 400" role="img" aria-label="Wiring for the XIAO ESP32S3: the FunKey plugs into the XIAO's USB-C with a USB-C to micro-USB cable; a cut USB cable from a phone charger brings 5 V: red through a Schottky diode to the 5V pin, black to GND">
+      <rect x="40" y="22" width="104" height="100" rx="12" fill="#3aa04a" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="62" y="40" width="60" height="44" rx="4" fill="#0b1a0e"/>
+      <text x="92" y="110" text-anchor="middle" font-size="15" fill="#ffffff">FunKey S</text>
+      <rect x="144" y="64" width="12" height="12" fill="#c9ccd2"/>
+      <rect x="156" y="58" width="26" height="24" rx="3" fill="#222226" stroke="#8e9ccc" stroke-width="1.5"/>
+      <path d="M182 70H330V90" fill="none" stroke="#2a2a2e" stroke-width="7"/>
+      <path d="M182 70H330V90" fill="none" stroke="#8e9ccc" stroke-width="1.5" stroke-dasharray="2 5"/>
+      <rect x="310" y="90" width="40" height="30" rx="4" fill="#222226" stroke="#8e9ccc" stroke-width="1.5"/>
+      <rect x="317" y="120" width="26" height="14" rx="3" fill="#c9ccd2"/>
+      <text x="256" y="60" text-anchor="middle" font-size="15" fill="#55ffff">USB-C to micro-USB cable</text>
+      <rect x="241" y="134" width="178" height="210" rx="12" fill="#111" stroke="#2b40c0" stroke-width="2"/>
+      <rect x="312" y="128" width="36" height="22" rx="4" fill="#c9ccd2"/>
+      <rect x="272" y="192" width="116" height="118" rx="4" fill="#c9ccd2"/>
+      <text x="330" y="246" text-anchor="middle" font-size="17" fill="#0a1a8a">ESP32-S3</text>
+      <text x="330" y="264" text-anchor="middle" font-size="13" fill="#0a1a8a">XIAO</text>
+      <rect x="270" y="146" width="16" height="12" rx="2" fill="#8e9ccc"/><text x="278" y="174" text-anchor="middle" font-size="14" fill="#ffffff">R</text>
+      <rect x="374" y="146" width="16" height="12" rx="2" fill="#8e9ccc"/><text x="382" y="174" text-anchor="middle" font-size="14" fill="#ffffff">B</text>
+      <rect x="296" y="160" width="10" height="6" fill="#ffb020"/><text x="330" y="182" text-anchor="middle" font-size="12" fill="#ffb020">USER LED</text>
+      <circle cx="268" cy="326" r="6" fill="#d4a94a"/><text x="282" y="330" font-size="12" fill="#8e9ccc">antenna</text>
+      <circle cx="250" cy="176" r="7" fill="#d4a94a"/><circle cx="250" cy="176" r="2.5" fill="#0b1460"/><text x="232" y="181" text-anchor="end" font-size="15" fill="#8e9ccc">D0</text><circle cx="410" cy="176" r="9" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/><circle cx="250" cy="202" r="7" fill="#d4a94a"/><circle cx="250" cy="202" r="2.5" fill="#0b1460"/><text x="232" y="207" text-anchor="end" font-size="15" fill="#8e9ccc">D1</text><circle cx="410" cy="202" r="9" fill="#141414" stroke="#ffffff" stroke-width="2"/><circle cx="250" cy="228" r="7" fill="#d4a94a"/><circle cx="250" cy="228" r="2.5" fill="#0b1460"/><text x="232" y="233" text-anchor="end" font-size="15" fill="#8e9ccc">D2</text><circle cx="410" cy="228" r="7" fill="#d4a94a" stroke="none" stroke-width="2"/><circle cx="410" cy="228" r="2.5" fill="#0b1460"/><text x="428" y="233" font-size="15" fill="#8e9ccc">3V3</text><circle cx="250" cy="254" r="7" fill="#d4a94a"/><circle cx="250" cy="254" r="2.5" fill="#0b1460"/><text x="232" y="259" text-anchor="end" font-size="15" fill="#8e9ccc">D3</text><circle cx="410" cy="254" r="7" fill="#d4a94a" stroke="none" stroke-width="2"/><circle cx="410" cy="254" r="2.5" fill="#0b1460"/><text x="428" y="259" font-size="15" fill="#8e9ccc">D10</text><circle cx="250" cy="280" r="7" fill="#d4a94a"/><circle cx="250" cy="280" r="2.5" fill="#0b1460"/><text x="232" y="285" text-anchor="end" font-size="15" fill="#8e9ccc">D4</text><circle cx="410" cy="280" r="7" fill="#d4a94a" stroke="none" stroke-width="2"/><circle cx="410" cy="280" r="2.5" fill="#0b1460"/><text x="428" y="285" font-size="15" fill="#8e9ccc">D9</text><circle cx="250" cy="306" r="7" fill="#d4a94a"/><circle cx="250" cy="306" r="2.5" fill="#0b1460"/><text x="232" y="311" text-anchor="end" font-size="15" fill="#8e9ccc">D5</text><circle cx="410" cy="306" r="7" fill="#d4a94a" stroke="none" stroke-width="2"/><circle cx="410" cy="306" r="2.5" fill="#0b1460"/><text x="428" y="311" font-size="15" fill="#8e9ccc">D8</text><circle cx="250" cy="332" r="7" fill="#d4a94a"/><circle cx="250" cy="332" r="2.5" fill="#0b1460"/><text x="232" y="337" text-anchor="end" font-size="15" fill="#8e9ccc">D6</text><circle cx="410" cy="332" r="7" fill="#d4a94a" stroke="none" stroke-width="2"/><circle cx="410" cy="332" r="2.5" fill="#0b1460"/><text x="428" y="337" font-size="15" fill="#8e9ccc">D7</text>
+      <path d="M410 176H486" fill="none" stroke="#ff4d4d" stroke-width="4"/>
+      <path d="M520 176H600V150" fill="none" stroke="#ff4d4d" stroke-width="4"/>
+      <path d="M490 164V188" stroke="#ffffff" stroke-width="4"/><path d="M516 164L492 176L516 188Z" fill="#ffffff"/>
+      <path d="M486 176H520" stroke="#ffffff" stroke-width="2"/>
+      <path d="M410 202H620V150" fill="none" stroke="#8e9ccc" stroke-width="6"/>
+      <path d="M410 202H620V150" fill="none" stroke="#141414" stroke-width="3.5"/>
+      <circle cx="410" cy="176" r="9" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="410" cy="202" r="9" fill="#141414" stroke="#ffffff" stroke-width="2"/>
+      <text x="428" y="168" font-size="15" fill="#ffffff">5V</text>
+      <text x="428" y="196" font-size="15" fill="#ffffff">GND</text>
+      <text x="503" y="214" text-anchor="middle" font-size="13" fill="#ffffff">diode</text>
+      <text x="503" y="150" text-anchor="middle" font-size="12" fill="#8e9ccc">stripe</text>
+      <text x="503" y="161" text-anchor="middle" font-size="12" fill="#8e9ccc">to XIAO</text>
+      <rect x="592" y="120" width="36" height="30" rx="4" fill="#e2e2e4"/>
+      <rect x="598" y="98" width="24" height="22" fill="#c9ccd2"/>
+      <text x="610" y="88" text-anchor="middle" font-size="13" fill="#ffffff">USB-A</text>
+      <text x="560" y="116" text-anchor="end" font-size="14" fill="#55ffff">to a phone</text>
+      <text x="560" y="131" text-anchor="end" font-size="14" fill="#55ffff">charger (5 V)</text>
+      <text x="460" y="250" font-size="15" fill="#ff8080">RED to 5V,</text>
+      <text x="460" y="266" font-size="15" fill="#ff8080">through the diode</text>
+      <text x="460" y="290" font-size="15" fill="#cfd6e6">BLACK to GND</text>
+      <text x="330" y="372" text-anchor="middle" font-size="14" fill="#8e9ccc">Top view, USB-C up.</text>
+      <text x="330" y="390" text-anchor="middle" font-size="14" fill="#8e9ccc">Nothing goes on the D pins or on the battery pads underneath.</text>
     </svg>
     <table>
-      <tr><td><span class="wire" style="background:#e53935"></span>red</td><td>5V · J1 pin 21</td><td class="r">power for the FunKey</td></tr>
-      <tr><td><span class="wire" style="background:#111"></span>black</td><td>G · J1 pin 22</td><td class="r">ground</td></tr>
-      <tr><td><span class="wire" style="background:#2fbf5a"></span>green</td><td>20 · J3 pin 19</td><td class="r">D+</td></tr>
-      <tr><td><span class="wire" style="background:#f2f2f2"></span>white</td><td>19 · J3 pin 20</td><td class="r">D−</td></tr>
+      <tr><td>FunKey</td><td>USB-C to micro-USB cable</td><td class="r">data + 5 V, into the XIAO's USB-C</td></tr>
+      <tr><td><span class="wire" style="background:#e53935"></span>red</td><td>5V pin, through the diode</td><td class="r">stripe toward the XIAO</td></tr>
+      <tr><td><span class="wire" style="background:#111"></span>black</td><td>GND pin</td><td class="r">ground</td></tr>
     </table>
     <ul class="dim" style="margin:8px 0 0;padding-left:22px">
-      <li>Go by the labels printed next to the pins (5V, G, 20, 19): some copies of the board put things in other places. Which
-        port is UART/COM and which is USB is printed next to them too.</li>
-      <li>Board with pins already on it? No soldering on the board: solder each cable wire to a female jumper wire, cover the joint
-        with heat-shrink, and push the jumpers onto the pins.</li>
-      <li>Some cables use other colours: check with a multimeter which wire goes to which pin of the plug (see under the drawing).</li>
-      <li>Power the board from a phone charger or a good USB port: the FunKey charges from it too.</li>
+      <li>The red and black wires: cut an old USB cable (USB-A end into a phone charger) and strip them.</li>
+      <li>Diode: a Schottky diode such as 1N5817 or SS14, the striped end toward the XIAO. Seeed asks for one on the 5V pin, so a
+        computer on the USB-C never gets the charger's 5 V. No diode? Then never connect the computer while the charger is on.</li>
+      <li>Flash first (sections 1 to 3) with the charger unplugged, then connect the charger and the FunKey.</li>
+      <li>The red light next to the USB-C is the XIAO's charge LED, not the status light. A battery doesn't help here: on battery
+        the 5V pin has no 5 V, and the FunKey needs it.</li>
     </ul>
   </section>
 
   <section class="card">
     <h2>5 · PUT BRICKS ON THE FUNKEY</h2>
     <ol>
-      <li>The board's LED blinks <b>blue</b>: it waits for a FunKey.</li>
+      <li>Charger in: the XIAO's <b>USER LED</b> gives a short blink every 2 seconds. It waits for a FunKey.</li>
       <li>On the FunKey: press Menu, pick <b>MOUNT USB</b>, press A twice.</li>
-      <li>Plug the FunKey into the micro-USB cable. The LED turns <b>yellow</b> while it copies, then <b>green</b>.</li>
+      <li>Plug the FunKey into the cable. The LED blinks fast while it copies, then stays <b>on</b>.</li>
       <li>On the FunKey: <b>EJECT USB</b>. BRICKS is in <b>Applications</b>.</li>
     </ol>
-    <p class="dim" style="margin:6px 0 0">Red blinking = something went wrong: SERIAL LOG says what. Already there = green straight away.</p>
-    <div class="row"><button id="mon">SERIAL LOG</button></div>
+    <p class="dim" style="margin:6px 0 0">Three quick blinks and a pause = something went wrong: unplug the FunKey, check it is in MOUNT
+      USB, plug it in again. Already there = the LED is on straight away.</p>
     <div id="log"></div>
   </section>
 
@@ -171,12 +167,12 @@ import { md5 } from '/cube/flash/md5.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// the DevKitC-1's UART port: CP2102N (v1.0) or CH343 (v1.1); Espressif's own USB in case it is plugged in there
-const FILTERS = [{ usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x303a }, { usbVendorId: 0x0403 }];
+// the XIAO ESP32S3's USB-C is the chip's own USB (Espressif, 0x303a)
+const FILTERS = [{ usbVendorId: 0x303a }];
 const VIDS = FILTERS.map(f => f.usbVendorId);
 // where each part goes on an ESP32-S3 (ESP-IDF's and Arduino's names)
 const ADDR = [[/merged|installer/i, 0x0], [/bootloader/i, 0x0], [/partition/i, 0x8000], [/boot_app0/i, 0xe000], [/\.bin$/i, 0x10000]];
-let parts = [], fwNote = '', fromSite = true, busy = false, askedOther = '', mon = null;
+let parts = [], fwNote = '', fromSite = true, busy = false, askedOther = '';
 
 function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
 function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
@@ -213,7 +209,7 @@ async function loadSite() {
     if (!got.length || new Uint8Array(got[0].data)[0] !== 0xE9) throw new Error('the firmware looks broken');
     if (m.md5 && got.length === 1 && md5(new Uint8Array(got[0].data)) !== m.md5) throw new Error('the firmware did not arrive whole (md5)');
     parts = got; fromSite = true;
-    fwNote = 'BRICKS INSTALLER v' + m.version + ' for the ESP32-S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
+    fwNote = 'BRICKS INSTALLER v' + m.version + ' for the XIAO ESP32S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
     $('flash').textContent = 'FLASH BRICKS INSTALLER v' + m.version;
     document.body.dataset.version = m.version;
   } catch (e) {
@@ -260,7 +256,7 @@ async function showAllowed() {
 }
 if (!('serial' in navigator)) {
   state("This browser can't talk to USB boards. Use Chrome or Edge on a computer.", 'err');
-  for (const b of ['allow', 'mon']) $(b).disabled = true;
+  $('allow').disabled = true;
 } else {
   navigator.serial.addEventListener('connect', showAllowed);
   navigator.serial.addEventListener('disconnect', showAllowed);
@@ -268,7 +264,7 @@ if (!('serial' in navigator)) {
 showAllowed();
 $('allow').onclick = async () => {
   try { await navigator.serial.requestPort({ filters: FILTERS }); state('USB allowed.', 'ok'); }
-  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick the board (CP2102N or CH343, COMx).' : String(e.message || e), 'err'); }
+  catch (e) { state(e && e.name === 'NotFoundError' ? 'No port picked. Press ALLOW USB again and pick USB JTAG/serial debug unit (COMx).' : String(e.message || e), 'err'); }
   showAllowed();
 };
 async function pickPort() {
@@ -277,52 +273,14 @@ async function pickPort() {
   let want = null;
   try { want = JSON.parse(localStorage.getItem('dockPort') || 'null'); } catch (_) {}
   const same = want && ps.find(p => p.getInfo().usbVendorId === want.v && p.getInfo().usbProductId === want.p);
-  return same || ps.find(p => p.getInfo().usbVendorId !== 0x303a) || ps[ps.length - 1];
+  return same || ps[ps.length - 1];
 }
 
-// ---------- SERIAL LOG: what the board prints ----------
-async function monStop() {
-  if (!mon) return;
-  const m = mon; mon = null;
-  try { await m.reader.cancel(); } catch (_) {}
-  try { m.reader.releaseLock(); } catch (_) {}
-  try { await m.port.close(); } catch (_) {}
-  $('mon').textContent = 'SERIAL LOG';
-}
-async function monStart() {
-  if (mon) return mon;
-  const port = await pickPort();
-  await port.open({ baudRate: 115200 });
-  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (_) {}   // (don't reset the chip)
-  const reader = port.readable.getReader();
-  mon = { port, reader };
-  $('mon').textContent = 'STOP LOG';
-  (async () => {
-    const dec = new TextDecoder();
-    let buf = '';
-    try {
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split('\n'); buf = lines.pop();
-        for (const l of lines) log(l.replace(/\r$/, '').replace(/\x1b\[[0-9;]*m/g, ''));
-      }
-    } catch (_) {}
-  })();
-  return mon;
-}
-$('mon').onclick = async () => {
-  if (busy) return;
-  try { if (mon) await monStop(); else { await monStart(); log('--- serial log (115200) ---'); } }
-  catch (e) { state(/open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close the other serial monitor.' : String(e.message || e), 'err'); }
-};
 
 // ---------- FLASH ----------
 $('flash').onclick = async () => {
   if (busy || !parts.length) return;
   busy = true; show(); $('log').textContent = ''; bar(0);
-  await monStop();
   let transport = null, loader = null, ok = false;
   try {
     const port = await pickPort();
@@ -333,7 +291,7 @@ $('flash').onclick = async () => {
     catch (e) {
       throw new Error(/open|busy|access|lock/i.test(String(e))
         ? 'The port is busy. Close any other serial monitor and try again.'
-        : "Can't reach the board: " + (e.message || e) + '. Hold BOOT, press and let go of RST, let go of BOOT, then FLASH again.');
+        : "Can't reach the board: " + (e.message || e) + '. Unplug the XIAO, hold B, plug it in, let go of B, then FLASH again.');
     }
     const chip = loader.chip.CHIP_NAME || '';
     let mac = '';
@@ -362,20 +320,16 @@ $('flash').onclick = async () => {
     if (mac) localStorage.setItem('dockMac', mac);
     const info = port.getInfo();
     localStorage.setItem('dockPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
-    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. The board restarts and blinks blue.', 'ok');
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. Unplug the XIAO from the computer now.', 'ok');
     document.body.dataset.flashed = String(Date.now());
     ok = true;
   } catch (e) {
-    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick the board (CP2102N or CH343, COMx).', 'err');
+    if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick USB JTAG/serial debug unit (COMx).', 'err');
     else state(String((e && e.message) || e), 'err');
   } finally {
     if (loader) { try { await loader.after('hard_reset'); } catch (_) {} }
     if (transport) { try { await transport.disconnect(); } catch (_) {} }
     busy = false; show();
-  }
-  if (ok) {                                       // show what it says while it starts
-    await sleep(1500);
-    try { await monStart(); log('--- the board starts ---'); } catch (_) {}
   }
 };
 
