@@ -1,16 +1,18 @@
-/* main.c - SNAKE installer for the FunKey S, on an ESP32-S3-DevKitC-1.
+/* main.c - FunKey dock game installer, on an ESP32-S3-DevKitC-1.
  *
  * The ESP32-S3 is the USB host. When a FunKey in MOUNT USB mode is plugged
  * into the micro-USB cable on GPIO19/20, it mounts the FunKey's card and
- * copies snake.opk (built into this firmware) to Applications/snake.opk.
+ * copies the game built into this firmware (main/game.opk, now BRICKS) to
+ * Applications/<GAME_FILE>. To carry another game: replace main/game.opk
+ * and change GAME_FILE and GAME_TITLE below.
  *
  * Wiring (a cut micro-USB cable):
  *   red   -> 5V      (the FunKey needs 5 V before it will talk USB)
  *   black -> G
  *   green -> GPIO20  (D+)
  *   white -> GPIO19  (D-)
- * Power the board through its "UART" USB-C port. Leave its other USB-C port
- * (the one marked USB) empty: it is wired to the same GPIO19/20.
+ * Power the board through its UART port (marked UART or COM). Leave its other
+ * USB port (marked USB) empty: it is wired to the same GPIO19/20.
  *
  * The RGB LED shows what it is doing:
  *   blue, blinking   waiting for the FunKey
@@ -34,14 +36,16 @@
 #include "usb/msc_host_vfs.h"
 #include "led.h"
 
-static const char *TAG = "snake";
+static const char *TAG = "dock";
 
+#define GAME_FILE  "bricks.opk"
+#define GAME_TITLE "BRICKS"
 #define MNT        "/fk"
 #define APP_DIR    MNT "/Applications"
-#define APP_FILE   APP_DIR "/snake.opk"
+#define APP_FILE   APP_DIR "/" GAME_FILE
 
-extern const uint8_t opk_start[] asm("_binary_snake_opk_start");
-extern const uint8_t opk_end[]   asm("_binary_snake_opk_end");
+extern const uint8_t opk_start[] asm("_binary_game_opk_start");
+extern const uint8_t opk_end[]   asm("_binary_game_opk_end");
 
 typedef enum { ST_WAIT, ST_COPY, ST_DONE, ST_ERROR } state_t;
 static volatile state_t state = ST_WAIT;
@@ -103,11 +107,11 @@ static int same_file(const char *path, const uint8_t *data, size_t len)
     return same && pos == len;
 }
 
-static esp_err_t copy_snake(void)
+static esp_err_t copy_game(void)
 {
     const size_t len = opk_end - opk_start;
     if (same_file(APP_FILE, opk_start, len)) {
-        ESP_LOGI(TAG, "snake.opk is already on the FunKey");
+        ESP_LOGI(TAG, GAME_FILE " is already on the FunKey");
         return ESP_OK;
     }
     if (mkdir(APP_DIR, 0775) != 0 && errno != EEXIST) {
@@ -126,7 +130,7 @@ static esp_err_t copy_snake(void)
     fsync(fileno(f));
     fclose(f);
     if (!same_file(APP_FILE, opk_start, len)) { ESP_LOGE(TAG, "the copy doesn't match, try again"); return ESP_FAIL; }
-    ESP_LOGI(TAG, "copied snake.opk (%u bytes) to Applications/", (unsigned)len);
+    ESP_LOGI(TAG, "copied " GAME_FILE " (%u bytes) to Applications/", (unsigned)len);
     return ESP_OK;
 }
 
@@ -146,7 +150,7 @@ void app_main(void)
         .callback = msc_event,
     };
     ESP_ERROR_CHECK(msc_host_install(&mcfg));
-    ESP_LOGI(TAG, "SNAKE installer ready (%u-byte OPK). On the FunKey: Menu -> MOUNT USB, then plug it in.",
+    ESP_LOGI(TAG, GAME_TITLE " installer ready (%u-byte OPK). On the FunKey: Menu -> MOUNT USB, then plug it in.",
              (unsigned)(opk_end - opk_start));
 
     msc_host_device_handle_t dev = NULL;
@@ -166,11 +170,11 @@ void app_main(void)
                 ESP_LOGE(TAG, "can't read the card's file system (is the FunKey in MOUNT USB?)");
                 vfs = NULL; state = ST_ERROR; continue;
             }
-            esp_err_t r = copy_snake();
+            esp_err_t r = copy_game();
             msc_host_vfs_unregister(vfs);      /* writes everything out before the FunKey ejects */
             vfs = NULL;
             state = r == ESP_OK ? ST_DONE : ST_ERROR;
-            if (r == ESP_OK) ESP_LOGI(TAG, "done: press EJECT USB on the FunKey, SNAKE is in Applications");
+            if (r == ESP_OK) ESP_LOGI(TAG, "done: press EJECT USB on the FunKey, " GAME_TITLE " is in Applications");
         } else {
             ESP_LOGI(TAG, "FunKey unplugged");
             if (vfs) { msc_host_vfs_unregister(vfs); vfs = NULL; }

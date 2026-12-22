@@ -199,7 +199,7 @@
       <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board</span>
       <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
       <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
-      <span>CP2102N / CH343</span><span class="dim">FUNKEY DOCK (ESP32-S3-DevKitC-1, its UART port)</span>
+      <span>CP2102N / CH343</span><span class="dim">FUNKEY DOCK (ESP32-S3-DevKitC-1, its UART/COM port)</span>
     </div>
   </details>
   <footer class="site">Versions are read live from each flasher. <span id="checked"></span></footer>
@@ -288,9 +288,9 @@ const BOARDS = [
     board: 'ESP32-S3-DevKitC-1 · micro-USB cable on 5V, G, 20, 19', chip: 'ESP32-S3', screen: 'RGB LED',
     updates: 'USB from the flasher (the UART port)',
     theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
-    src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'SNAKE INSTALLER', link: '/dock/flash/',
-      about: 'the board as USB host: puts SNAKE on a FunKey S in MOUNT USB', tag: 'first step of the sync dock' },
-    links: [['SNAKE for the FunKey', '/funkey/#snake']] },
+    src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'BRICKS INSTALLER', link: '/dock/flash/',
+      about: 'the board as USB host: puts BRICKS on a FunKey S in MOUNT USB', tag: 'first step of the sync dock' },
+    links: [['Wiring drawing', '/dock/flash/#wiring']] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------

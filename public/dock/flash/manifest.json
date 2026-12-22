@@ -1,12 +1,13 @@
 {
-  "name": "SNAKE INSTALLER for the ESP32-S3-DevKitC-1",
-  "version": "1.0",
-  "built": "2026-12-21",
+  "name": "BRICKS INSTALLER for the ESP32-S3-DevKitC-1",
+  "version": "1.1",
+  "built": "2026-12-22",
   "chip": "ESP32-S3",
-  "md5": "626d04486ade9351e336618e0aa1d33f",
+  "game": "BRICKS (Applications/bricks.opk)",
+  "md5": "7409d662dc5f2e1e4def06728475481c",
   "parts": [
     {
-      "path": "snake-installer.bin",
+      "path": "dock-installer.bin",
       "offset": 0
     }
   ]

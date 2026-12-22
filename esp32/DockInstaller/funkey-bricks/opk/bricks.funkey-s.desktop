@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Bricks
+Comment=Break all the bricks with the ball
+Exec=bricks
+Icon=bricks
+Categories=games;
+Terminal=false
+Type=Application
+
