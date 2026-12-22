@@ -132,7 +132,7 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.9",
+      "version": "3.9.1",
       "built": "2026-12-22",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
@@ -140,10 +140,10 @@
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
       "size": 1224704,
-      "sha256": "a179717f19fd7d40fe520dfbffe0e17c0cf2b31aff31f83d43480af12d6ef512",
+      "sha256": "c26969ec9e21111d4d91e8184cfcc20aaa8eab76735322f0cb55b3180871c578",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "3.9: the Tape Deck has no title bar: a deck top panel (PD-90 STEREO CASSETTE DECK) with the window keys set into it and a power light, and the deck moves the window; a realistic cassette (smoky shell, screws, index label in blue pen, orange band with side A and the window, head opening with rollers; new Smoke colour); Meters: Needles, Album art (big, sharp, the time on it) or Off; a scrollable shelf of album and single covers under the deck (‹ › handles; a click plays it) or the window fits the deck; list mode with one compact header so many more songs fit; a tap of the D-pad scrolls the list, holding it glides past; covers made again when a song changes. Comes built into error.dos firmware 3.7."
+      "notes": "The small Tape Deck has a top panel with the window buttons, so they never cover the cassette. At the smallest size the Tape Deck is only a cassette, without buttons: tap plays or pauses, drag moves it, double tap makes it big, B has the menu (now with Close)."
     },
     {
       "id": "denhelder",
@@ -238,7 +238,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-22T12:17Z",
+  "updated": "2026-12-22T13:56Z",
   "errorsync": {
     "version": "1.9.1",
     "url": "errorsync/errorsync-windows.zip",
@@ -251,66 +251,66 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "3.7",
+      "version": "3.8",
       "built": "2026-12-22",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-3.7.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-3.7.fwu",
-      "size": 230151680,
-      "sha256": "78ca74dca04d61209c082405cb83c34fbce1781f7ac9e694f80f265303224304",
+      "file": "FunKey-rootfs-errordos-3.8.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-3.8.fwu",
+      "size": 230154752,
+      "sha256": "7b29f3359722de4a95d72bd9003997e8452b033f29355649d5c0c2ab43ae5a36",
       "parts": [
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.000",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.000",
           "size": 25165824,
-          "sha256": "3e049786669fa9748a473986f21aa17da00478f3e98f35a0c7e12905a3f535d2"
+          "sha256": "88e547ff16374a8016879aef359b73e9943c75f4999da4fb605832a05383a746"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.001",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.001",
           "size": 25165824,
-          "sha256": "df4fe555fca7f826eab8bb10e3e24f67f13d7f47c6ba7845ada68347ccc3dfb1"
+          "sha256": "875ebddf76e7e7f2f6bce76491d87b1a5cde9af6cbaba64f8f8d1f4a96b8aad9"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.002",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.002",
           "size": 25165824,
-          "sha256": "74a281bcee4ecd23b89613b7901c53caf539cf582dd0eac1136a7714db88aa82"
+          "sha256": "49249ea3888a66e21e41c585e7eb9bb8851ce7ab490249e3b657a1a40babe563"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.003",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.003",
           "size": 25165824,
-          "sha256": "85b1959c18682c748a10adda03c7dbec5b3751f5be0e74b9f3297a22e9dbc062"
+          "sha256": "ca4de11d44afb3a2dc8bdc8159623ca94742315ecefb9860ad1a58d82d95ddd9"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.004",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.004",
           "size": 25165824,
-          "sha256": "fc7404190976cd0b8e59aab06a365f7c09c1b2efcfce37d7e56c9d0d7d0e598f"
+          "sha256": "ab370f2354ade21c6f6631c3c68aff5cd6a528cdfb9b6f78446e5dde3c9f9152"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.005",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.005",
           "size": 25165824,
-          "sha256": "bf20a92338b6632009eb73dab3fc17f3039c3894f99c050f1516f28d4026888d"
+          "sha256": "9814b5cbd5842b00d505e08aae06a3699de835228fb3008591c67247457beb28"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.006",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.006",
           "size": 25165824,
-          "sha256": "2c499ff4ad113b41429863471cc5eb978f8ea7146d86cd4c55d5673d1cb446ab"
+          "sha256": "85f1f60a2714819f91e9ac54a0e974ee1749a0af8d8c733acd48078af79be142"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.007",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.007",
           "size": 25165824,
-          "sha256": "473cd871b5e010f549c21cbef235eb2d92b69780f728e218734a797b190ca86d"
+          "sha256": "b4ef65680ab590deb23dc4b349c2ba133d6c781637e01a64a8a7f5dae31a7318"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.008",
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.008",
           "size": 25165824,
-          "sha256": "5d4c2c3219184c7a9a27b5bf4f76fa41841963f3a8e7e1669778b4303af4849b"
+          "sha256": "3bf1a80a005317e549468f6581af3a0d6cf3ec733cf719ddb8ebaf33071e5354"
         },
         {
-          "path": "fwparts/errordos-3.7/FunKey-rootfs-errordos-3.7.fwu.009",
-          "size": 3659264,
-          "sha256": "371d6f4585e3c6b9474901f392d3783f5a888500f6265335208ba3c1bbca8ce7"
+          "path": "fwparts/errordos-3.8/FunKey-rootfs-errordos-3.8.fwu.009",
+          "size": 3662336,
+          "sha256": "8ca6a764684e584d09a3a1ff1715627b27606c2318dbd7df05e3bc0f1bb088db"
         }
       ],
-      "notes": "pocket.dos 3.9 inside: the Tape Deck without a title bar (a real deck panel with its own window keys and a power light), a realistic cassette, album art in place of the meters, a shelf of album covers under the deck, a much more compact list mode, and the song list no longer grabs the pointer when the D-pad passes it. Covers are made again when error.sync brings a song back with its cover. Everything from 3.8 stays.",
+      "notes": "pocket.dos 3.9.1: the small Tape Deck has a top panel with the window buttons, so they never cover the cassette; at the smallest size the Tape Deck is only a cassette (tap plays or pauses, drag moves it, double tap makes it big)",
       "shot": "shots/errordos.png"
     }
   ]
