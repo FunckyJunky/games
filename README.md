@@ -366,6 +366,7 @@ public/                 the website
                         Full FPV button (or F): full screen, no panels, mouse captured, WASD/Shift/Space/C/E.
                         js/walk.bin = where a body does NOT fit (Int16 triples x/.07, level y/.4, z/.07; level 0 = hangar floor on a .2 grid),
                         worked out from the drawn meshes. Rebuild it with tools/hindenburg/bake.py after moving any geometry.
+                        Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
                         (manifest.webmanifest, icons, /sw.js; SET → FULL SCREEN / INSTALL APP, iPhone: Add to Home Screen): the 150 m around you, rebuilt from OpenStreetMap as a glitchy low-poly neon
