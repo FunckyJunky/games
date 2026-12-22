@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hindenburg">
+<meta name="theme-color" content="#1b2630">
+<title>LZ 129 Hindenburg</title>
+<meta name="description" content="Walk through the airship Hindenburg at full size, in her hangar.">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+@font-face{font-family:Jost;font-weight:400;src:url(fonts/jost-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Jost;font-weight:600;src:url(fonts/jost-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Fraktur;src:url(fonts/fraktur.woff2) format("woff2");font-display:swap}
+:root{--paper:#efe7d3;--ink:#1b2630;--red:#a3171b;--mute:#5f6a70;--line:rgba(27,38,48,.24);--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2630;color:var(--ink);font:400 15px/1.4 Jost,"Century Gothic",Futura,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.card{background:var(--paper);box-shadow:0 2px 14px rgba(10,16,22,.35)}
+#top{position:fixed;left:var(--l);right:var(--r);top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#title{display:flex;align-items:center;height:44px;text-decoration:none;color:var(--ink)}
+#title i{width:38px;height:44px;display:grid;place-items:center;border-right:1px solid var(--line);font-style:normal;font-size:22px}
+#title b{font:400 25px/1 Fraktur,serif;color:var(--red);padding:3px 14px 0 12px}
+#mode{display:flex;height:44px}
+#mode button{padding:0 16px;min-width:64px;font-weight:600}
+#mode button.on{background:var(--ink);color:var(--paper)}
+#tools{position:fixed;right:var(--r);top:calc(max(10px,env(safe-area-inset-top)) + 54px);display:flex;flex-direction:column;width:98px;z-index:4}
+#tools button{height:40px;padding:0 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14.5px}
+#tools button:last-child{border:0}
+#tools button.on{background:var(--red);color:var(--paper);font-weight:600}
+#tools .gap{height:7px;background:var(--ink);opacity:.9}
+#dock{position:fixed;left:var(--l);right:var(--r);bottom:max(10px,env(safe-area-inset-bottom));z-index:5;max-width:1120px;margin:0 auto}
+#cap{display:grid;grid-template-columns:44px 1fr 44px;align-items:stretch}
+#cap>button{font-size:22px;border-right:1px solid var(--line)}
+#cap>button:last-child{border-right:0;border-left:1px solid var(--line)}
+#info{padding:8px 14px 9px;text-align:left;min-height:56px;width:100%}
+#info b{font-weight:600;font-size:16.5px;line-height:1.25;display:block}
+#info span{display:block;color:#39454e;font-size:14.5px;line-height:1.36;max-width:78ch}
+#dock.min #info span{display:none}
+#sunbar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;border-top:1px solid var(--line);font-size:14.5px}#sunbar b{font-weight:600;min-width:42px;text-align:right}#hour{flex:1;min-width:0;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none}#hour::-webkit-slider-runnable-track{height:3px;background:var(--ink)}#hour::-moz-range-track{height:3px;background:var(--ink)}#hour::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}#hour::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
+#strip{display:block;width:100%;height:74px;border-top:1px solid var(--line);cursor:pointer;touch-action:none}
+#go{position:fixed;left:50%;bottom:250px;transform:translateX(-50%);z-index:6;background:var(--red);color:var(--paper);font-weight:600;padding:13px 20px;box-shadow:0 2px 14px rgba(10,16,22,.45);max-width:calc(100vw - 32px)}
+#go small{opacity:.8;font-weight:400;margin-left:8px}
+#list{position:fixed;inset:0;z-index:20;background:rgba(18,26,34,.62);display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#list>div{width:min(680px,100%);max-height:100%;overflow:auto;touch-action:pan-y;padding:16px 20px 20px;-webkit-overflow-scrolling:touch}
+#list h2{font-size:15px;font-weight:600;color:var(--red);margin:16px 0 4px}
+#list h2:first-child{margin-top:0}
+#list ul{list-style:none;margin:0;padding:0;columns:2;column-gap:22px}
+#list li button{width:100%;text-align:left;min-height:40px;padding:6px 0;border-bottom:1px solid var(--line)}
+#list li button.on{font-weight:600;color:var(--red)}
+#list p{margin:16px 0 0;color:#39454e;font-size:14px;line-height:1.45}
+#joy{position:fixed;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:2px solid rgba(239,231,211,.6);background:rgba(27,38,48,.2);z-index:4;pointer-events:none}
+#joy b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--paper)}
+#fade{position:fixed;inset:0;background:#10171d;opacity:0;pointer-events:none;transition:opacity .28s;z-index:3}
+#fade.on{opacity:1}
+#load{position:fixed;inset:0;z-index:40;background:var(--paper);display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;transition:opacity .7s;padding:20px}
+#load b{font:400 clamp(44px,13vw,92px)/1 Fraktur,serif;color:var(--red)}
+#load svg{width:min(560px,84vw);height:auto}
+#load span{color:#39454e;min-height:1.4em}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;padding:16px 20px;width:min(360px,calc(100vw - 32px))}
+#hint p{margin:0 0 8px}
+#hint button{margin-top:4px;background:var(--ink);color:var(--paper);font-weight:600;height:42px;padding:0 20px}
+[hidden]{display:none!important}
+body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none}
+#top,#tools,#dock{transition:opacity .3s}
+@media (max-width:620px){#list ul{columns:1}#info span{font-size:14px}#tools{width:88px}#tools button{height:38px;padding:0 10px;font-size:14px}#title b{font-size:22px;padding-right:12px}#mode button{padding:0 12px;min-width:56px}#strip{height:62px}#go{bottom:270px}}
+@media (max-height:480px){#dock{max-width:760px}#info span{display:none}#sunbar{height:32px}#dock.min #sunbar,#dock.min #strip{display:none}#strip{height:46px}#info{min-height:40px;padding:9px 14px}#tools{top:max(10px,env(safe-area-inset-top));right:calc(var(--r) + 160px);flex-direction:row;width:auto}#tools button{border:0;border-right:1px solid var(--line);padding:0 10px;height:44px;font-size:13.5px}#tools .gap{width:5px;height:44px}#go{bottom:150px}#title b{display:none}#title i{border:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the airship"></canvas>
+<div id="fade"></div>
+<div id="top">
+  <a id="title" class="card" href="/" aria-label="Back to ERROR-DOS" data-errordos-back><i>‹</i><b>Hindenburg</b></a>
+  <div id="mode" class="card"><button data-m="orbit">Orbit</button><button data-m="walk">Walk</button></div>
+</div>
+<div id="tools" class="card">
+  <button data-l="skin">Skin</button><button data-l="cut">Cutaway</button><button data-l="cells">Gas cells</button><button data-l="frame">Frame</button>
+  <div class="gap"></div>
+  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tFull">Full</button>
+</div>
+<div id="dock" class="card">
+  <div id="cap"><button id="prev" aria-label="Previous place">‹</button><button id="info" aria-label="All places"><b></b><span></span></button><button id="next" aria-label="Next place">›</button></div>
+  <label id="sunbar"><span>Time</span><input id="hour" type="range" min="5" max="22" step="0.1" aria-label="Time of day"><b id="clock"></b></label>
+  <canvas id="strip" aria-label="Side view of the ship: tap to go there"></canvas>
+</div>
+<button id="go" hidden></button>
+<div id="joy" hidden><b></b></div>
+<div id="hint" class="card" hidden></div>
+<div id="list" hidden><div class="card"></div></div>
+<div id="load"><b>Hindenburg</b><svg viewBox="0 0 250 52" id="loadship"></svg><span id="loadT">Opening the hangar</span></div>
+<script type="module" src="js/main.js"></script>
+<script src="/lib/appback.js" defer></script>
+</body>
+</html>

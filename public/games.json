@@ -314,5 +314,15 @@
     "folder": "games",
     "logo": "stay",
     "added": "2026-12-17T17:30"
+  },
+  {
+    "id": "hindenburg",
+    "title": "Hindenburg",
+    "dos": "HINDENBG",
+    "description": "The airship LZ 129 at full size in her hangar at Frankfurt, built from the deck plans and photographs. Walk her rooms: control car, dining room, lounge, cabins, smoking room, kitchen, keel, the walkway between the gas cells, an engine car. Cut her open, take off the skin, move the sun with the time slider. Phone, mouse or controller.",
+    "path": "hindenburg/",
+    "folder": "apps",
+    "logo": "ship",
+    "added": "2026-12-22T21:30"
   }
 ]

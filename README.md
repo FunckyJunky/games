@@ -355,6 +355,15 @@ public/                 the website
                         (realworld_hangar.js) that can be flown into, movable from the map. Generated files: built from
                         the XREAL "Real World" project (build_realworld.py + flight/build_flight.py), so a change there
                         and a rebuild replaces them
+  hindenburg/           HINDENBURG (error.blue/hindenburg, APPS tab, logo `ship`): LZ 129 at full size in Airship Hangar 1, Frankfurt.
+                        three.js 0.187 (jsDelivr), no build step, plain modules in js/: core (hull radius, materials, batcher, floors and
+                        solids for walking), hull (skin, frame, gas cells, fins, engine cars), decks (A and B deck), car (control car),
+                        keel, props (luggage, coats, tools), hangar, paint (wall paintings), post (AO, glow, tone), places (the list), main.
+                        x = the ship's own ring numbers in metres (tail 2, nose 247), y from her axis, z = starboard.
+                        Layouts follow the plans on airships.net. Two looks (setLook): warm wood and bare metal (default) and "1936" (the
+                        colour photographs). Layers skin / cutaway / cells / frame, time slider (sun and shadows), doors, engines.
+                        localStorage hindenburg.v1; ?at=<place id> opens at a place, ?plain switches the post effects off.
+                        Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
                         (manifest.webmanifest, icons, /sw.js; SET → FULL SCREEN / INSTALL APP, iPhone: Add to Home Screen): the 150 m around you, rebuilt from OpenStreetMap as a glitchy low-poly neon
                         city. GPS = where you are, phone sensors = where you look (or drag), FREE = walk with the stick/WASD.
