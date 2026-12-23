@@ -71,14 +71,16 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 @media (pointer:coarse){body.fpv #out,body.fpv #hop,body.fpv #duck{display:block}}
 body.fpv #top,body.fpv #tools,body.fpv #dock,body.fpv #hint{display:none}
 body.fpv #go{border-radius:4px;bottom:22%;background:rgba(16,23,29,.55);box-shadow:none;padding:9px 15px;border:1px solid rgba(239,231,211,.5)}
+#list .folk li{padding:7px 0;break-inside:avoid}#list .folk b{display:block;font-weight:600}#list .folk button small{display:block;opacity:.72;font-size:.86em;font-weight:400}#info em{font-style:normal;font-weight:600}#keys b{font-weight:600}
 #keys{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;color:var(--paper);background:rgba(16,23,29,.55);padding:8px 16px;white-space:pre-wrap;text-align:center;max-width:calc(100vw - 32px)}
 body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none}
 #top,#tools,#dock{transition:opacity .3s}
 @media (max-width:620px){#list ul{columns:1}#info span{font-size:14px}#tools{width:88px}#tools button{height:38px;padding:0 10px;font-size:14px}#title b{font-size:22px;padding-right:12px}#mode button{padding:0 12px;min-width:56px}#strip{height:62px}#go{bottom:270px}}
+@media (min-width:621px) and (min-height:481px) and (max-height:800px){#tools button{height:auto;min-height:0;padding:4px 12px;font-size:14px;line-height:1.35}}
 @media (max-height:480px){#dock{max-width:760px}#info span{display:none}#sunbar{height:32px}#dock.min #sunbar,#dock.min #strip{display:none}#strip{height:46px}#info{min-height:40px;padding:9px 14px}#tools{top:max(10px,env(safe-area-inset-top));right:calc(var(--r) + 160px);flex-direction:row;width:auto}#tools button{border:0;border-right:1px solid var(--line);padding:0 10px;height:44px;font-size:13.5px}#tools .gap{width:5px;height:44px}#go{bottom:150px}#title b{display:none}#title i{border:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=d7c77b68","./js/core.js":"./js/core.js?v=d7c77b68","./js/decks.js":"./js/decks.js?v=d7c77b68","./js/hangar.js":"./js/hangar.js?v=d7c77b68","./js/hull.js":"./js/hull.js?v=d7c77b68","./js/keel.js":"./js/keel.js?v=d7c77b68","./js/land.js":"./js/land.js?v=d7c77b68","./js/paint.js":"./js/paint.js?v=d7c77b68","./js/places.js":"./js/places.js?v=d7c77b68","./js/post.js":"./js/post.js?v=d7c77b68","./js/props.js":"./js/props.js?v=d7c77b68"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=b8e06286","./js/core.js":"./js/core.js?v=b8e06286","./js/decks.js":"./js/decks.js?v=b8e06286","./js/hangar.js":"./js/hangar.js?v=b8e06286","./js/hull.js":"./js/hull.js?v=b8e06286","./js/keel.js":"./js/keel.js?v=b8e06286","./js/land.js":"./js/land.js?v=b8e06286","./js/manifest.js":"./js/manifest.js?v=b8e06286","./js/paint.js":"./js/paint.js?v=b8e06286","./js/people.js":"./js/people.js?v=b8e06286","./js/pictures.js":"./js/pictures.js?v=b8e06286","./js/places.js":"./js/places.js?v=b8e06286","./js/post.js":"./js/post.js?v=b8e06286","./js/props.js":"./js/props.js?v=b8e06286"}}</script>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of the airship"></canvas>
@@ -90,7 +92,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 <div id="tools" class="card">
   <button data-l="skin">Skin</button><button data-l="cut">Cutaway</button><button data-l="cells">Gas cells</button><button data-l="frame">Frame</button>
   <div class="gap"></div>
-  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tFull">Full FPV</button>
+  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tPeople">People</button><button id="tFull">Full FPV</button>
 </div>
 <div id="dock" class="card">
   <div id="cap"><button id="prev" aria-label="Previous place">‹</button><button id="info" aria-label="All places"><b></b><span></span></button><button id="next" aria-label="Next place">›</button></div>
@@ -104,7 +106,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 <div id="hint" class="card" hidden></div>
 <div id="list" hidden><div class="card"></div></div>
 <div id="load"><b>Hindenburg</b><svg viewBox="0 0 250 52" id="loadship"></svg><span id="loadT">Opening the hangar</span></div>
-<script type="module" src="js/main.js?v=d7c77b68"></script>
+<script type="module" src="js/main.js?v=b8e06286"></script>
 <script src="/lib/appback.js" defer></script>
 </body>
 </html>

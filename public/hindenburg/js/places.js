@@ -28,7 +28,7 @@ export const PLACES = [
   { id: 'electric', g: 'Keel', n: 'Electrical room', w: [146.4, 0, -.95, -30, -12], k: 1, t: 'Two diesels drove generators of 35 kW; either could run the ship alone. Thick aluminium walls and an air lock kept hydrogen out.' },
   { id: 'cargo', g: 'Keel', n: 'Luggage and freight', w: [144.5, 0, 0, 158, -6], k: 1, t: 'Up to 11 tonnes of freight, mail and luggage. She even carried motor cars.' },
   { id: 'workshop', g: 'Keel', n: 'Workshop', w: [154.3, 0, -1.0, -128, -14], k: 1, t: 'A bench, a vice and the engine drawings on the wall: repairs were done in flight. The furnishing here is made up to fit; the plans only say “work rooms”.' },
-  { id: 'bunks', g: 'Keel', n: 'Crew’s bunks', w: [163.1, 0, .55, 90, -8], k: 1, t: 'Two-berth cabins with cloth walls, along the walkway. 52 beds for the crew in all.' },
+  { id: 'bunks', g: 'Keel', n: 'Crew’s bunks', w: [163.1, 0, .55, 90, -8], k: 1, t: 'Four-berth rooms with cloth walls, along the walkway. 48 of the crew of 60 sleep here; every berth has its owner.' },
   { id: 'keel', g: 'Keel', n: 'Keel walkway', w: [130, 0, 0, 178, -2], k: 1, t: 'The way to work: fuel and water drums on both sides, pipes overhead, ladders up at rings 62, 123.5 and 188.' },
   { id: 'axial', g: 'Keel', n: 'Axial walkway', w: [112, -.92, 0, 2, 0], t: 'Straight through the middle of the gas cells, from end to end. The valves sit just above it.' },
   { id: 'enginein', g: 'Keel', n: 'Inside an engine car', w: [141.8, 0, .34, 192, -16], pod: 0, f: 78, t: 'A mechanic stood here at all times. The Daimler-Benz V-16 diesel gives up to 1,200 hp; orders came by telegraph from the control room.' },
