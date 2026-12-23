@@ -1,5 +1,5 @@
 // Along the keel walkway: radio room, electrical room, crew's and officers' bunks, freight, mail, tanks, the tail steering station, the bow.
-import { THREE, Batch, R, RINGS, keelY, floor, solid, lamp, links, cell, onHull, Y0, D2R, rnd, wall } from './core.js';
+import { THREE, Batch, R, RINGS, keelY, floor, solid, lamp, lamps, links, cell, onHull, Y0, D2R, rnd, wall } from './core.js';
 import { dials, wheel, luiks } from './car.js'; import { PODS, HATCH2, finHalf } from './hull.js'; import { ramp } from './core.js';
 const P2 = Math.PI / 2;
 export function motorcar(b, x, y, z, ry, c = 'black') { // a 1930s saloon
@@ -13,7 +13,7 @@ export function buildKeel(ship) {
   // walkway: narrow boards on the lattice, a wire each side
   const run = (a, c) => { for (let x = a; x < c; x += 2.5) { const e = Math.min(c, x + 2.5), y0 = k(x), y1 = k(e), l = Math.hypot(e - x, y1 - y0); b.box('plank', (x + e) / 2, (y0 + y1) / 2 - .03, 0, l + .02, .05, .92, 0, 0, Math.atan2(y1 - y0, e - x)); } floor(a, c, -.42, .42, (x) => k(x)); };
   run(34.62, 173.1); run(187.9, 203.9); run(204.95, 231.5); floor(203.8, 205.05, -.42, .42, x => k(x));
-  for (let x = 30; x < 231; x += 6.5) if (x < 172 || x > 189) { b.cyl('alu', x, k(x) + 2.25, 0, .05, .06, 8); b.sph('lamp', x, k(x) + 2.2, 0, .055); lamp(x, k(x) + 2, 0, '#ffe0a0', 4.5, 8); }
+  for (let x = 30; x < 231; x += 6.5) if (x < 172 || x > 189) { b.cyl('alu', x, k(x) + 2.25, 0, .05, .06, 8); b.sph('lamp', x, k(x) + 2.2, 0, .055); { const l = lamps.length; lamp(x, k(x) + 2, 0, '#ffe0a0', 9, 13); lamps[l].row = 1; } }
   // hand rails: along every open stretch of the walkway and round every platform. Gaps only where a door, ladder or gangway is.
   { const rail = (a, c, y0) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .3) return; const n = Math.max(1, Math.round(L / 1.3)), Y = x => y0 ?? k(x), at = (t, h) => { const x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t; return [x, Y(x) + h, z]; }; b.path('alu', Array.from({ length: n + 1 }, (_, i) => at(i / n, .96)), .019, 10); b.path('alu', Array.from({ length: n + 1 }, (_, i) => at(i / n, .5)), .012, 8); for (const e of [0, 1]) b.sph('alu', ...at(e, .96), .019, 1, 10);
       for (let i = 0; i <= n; i++) { const p = at(i / n, 0); b.rod('alu', p, [p[0], p[1] + .96, p[2]], .015, 8); b.box('cast', p[0], p[1] + .008, p[2], .07, .016, .06); } for (let i = 0; i < n; i++) { const p = at(i / n, .05), q = at((i + 1) / n, .05); b.quad('gm', [p[0], p[1] - .045, p[2]], [q[0], q[1] - .045, q[2]], [q[0], q[1] + .04, q[2]], [p[0], p[1] + .04, p[2]]); } };

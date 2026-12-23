@@ -159,7 +159,7 @@ export function makeMaterials() {
   const I = .32; // rooms get less of the hall's reflected light
   const inn = (color, o = {}) => std({ color, roughness: .85, envMapIntensity: I, ...o });
   M.skin = std({ map: T.skin, bumpMap: T.skinB, bumpScale: 2.4, roughness: .5, metalness: .38, vertexColors: true });
-  M.skinIn = inn('#b9a696', { map: T.skin, side: THREE.BackSide, roughness: .95, envMapIntensity: .5 });      // red-brown inside against the sun
+  M.skinIn = inn('#b9a696', { map: T.skin, side: THREE.BackSide, roughness: .95, envMapIntensity: .5 }); M.skinIn.defines = { ...M.skinIn.defines, HL_NOSUN: '' };      // red-brown inside against the sun
   M.podskin = std({ color: '#c0c4c3', roughness: .42, metalness: .5, map: T.paint });
   M.girder = std({ color: '#5f8fb8', map: T.lattice, alphaTest: .45, side: THREE.DoubleSide, roughness: .45, metalness: .55 });
   M.blue = std({ color: '#5684ab', roughness: .45, metalness: .5 });

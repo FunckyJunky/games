@@ -379,6 +379,8 @@ public/                 the website
                         js/art.js + art.json: posters, photos and prints, and where they hang. tools/hindenburg/hang.py finds flat free walls, cut.py and loose.py look for things cut by walls and beams that end in the air.
                         js/map.js: the cutaway map (M). The deeper cut into the rooms is in gi.js (clipping_planes_fragment).
                         js/systems.js: the Systems view. Things are node(), what runs between them is edge(); both read ship.js.
+                        gi.js hl: no daylight inside the hull; the lamp rows of keel and axial walkway are worked out for the whole length in the shader (positions must match keel.js and hull.js).
+                        systems.js setTech(): the technician view (T), the same systems drawn through the walls while walking.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app

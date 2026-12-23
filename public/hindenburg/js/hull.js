@@ -1,5 +1,5 @@
 // Skin, lattice frame, gas cells, axial walkway, fins and engine cars.
-import { THREE, wearOn, TAIL, NOSE, RINGS, DECK, R, corner, onHull, hw, keelY, Batch, M, T, tex, canvas, floor, lamp, D2R, Y0, rnd, cell, solid } from './core.js';
+import { THREE, wearOn, TAIL, NOSE, RINGS, DECK, R, corner, onHull, hw, keelY, Batch, M, T, tex, canvas, floor, lamp, lamps, D2R, Y0, rnd, cell, solid } from './core.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // every ring: 15 main ones and two lighter ones between each pair
@@ -114,7 +114,7 @@ export function buildFrame(ship) {
   for (const [x, d] of [[RINGS[0], -1], [RINGS[14], 1]]) { for (const s of [-1, 1]) for (const [y, z, r] of [[1.42, .95, .17], [-1.15, 1.25, .12]]) { b.rod('cast', [x, y, s * z], [x + d * .03, y, s * z], r + .05, 24); b.rod('cast', [x + d * .03, y, s * z], [x + d * .06, y, s * z], r * .6, 18); for (let i = 0; i < 10; i++) { const a = i * .628; b.rod('chrome', [x + d * .03, y + Math.cos(a) * (r + .028), s * z + Math.sin(a) * (r + .028)], [x + d * .045, y + Math.cos(a) * (r + .028), s * z + Math.sin(a) * (r + .028)], .011, 6); } }
     for (const y of [0, -.45]) b.rod('alu', [x, y, -.4], [x, y, .4], .018, 8); for (const s of [-1, 1]) b.rod('alu', [x, -.95, s * .4], [x, .02, s * .4], .021, 8); hoop(x); }
   floor(RINGS[0] + .12, RINGS[14] - .12, -.3, .3, -.92);
-  for (let x = 24; x < 232; x += 9) lamp(x, 1.2, 0, '#ffd092', 3, 10);
+  for (let x = 24; x < 232; x += 9) { lamp(x, 1.2, 0, '#ffd092', 5.45, 11); lamps.at(-1).row = 1; }
   
   // ladders at rings 62, 123.5 and 188
   for (const x of LAD) { const X = x + .5, Z = .8, y0 = keelY(X) - (x == 188 ? .1 : 0), yt = -.93, zo = 1.12, x1 = x + 1.3; for (const s of [-1, 1]) { b.tube('alu', [[X, y0, Z + s * .22], [X, -3, Z + s * .22], [X, yt + .8, Z + s * .22], [X - .05, yt + 1.0, Z + s * .22], [X - .17, yt + 1.06, Z + s * .22], [X - .27, yt + 1.02, Z + s * .22], [X - .3, 0, Z + s * .22]] /* over and down onto the landing's own rail */, .024, 10, 60); } for (let y = y0 + .3; y < yt + .75; y += .3) b.rod('alu', [X, y, Z - .22], [X, y, Z + .22], .015, 8);
