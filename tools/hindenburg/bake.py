@@ -4,9 +4,9 @@ src=open('/home/claude/test/reach.py').read(); js=src.split("JS='''")[1].split("
 JS='''(()=>{const h=__h,Y0=22.9,G=.07,T3=h.THREE;h.baked.clear();
 const bk=(a,l,c)=>(a*8192+c+4096)*128+l,key=(x,y,z)=>bk(Math.round(x/G),Math.round(y/.4),Math.round(z/G));
 function flood(){const seen=new Map(),q=[];const add=(x,y,z)=>{x=Math.round(x/G)*G;z=Math.round(z/G)*G;const k=key(x,y,z);if(seen.has(k))return;if(y<.3&&(x<172||x>214||Math.abs(z)>9))return;seen.set(k,y);q.push([x,y,z])};
- const ok=(X,Z,y,X0,Z0)=>{const f=h.floorAt(X,Z,y);return Number.isNaN(f)||h.hits(X,Z,f)&&!h.hits(X0,Z0,y)?NaN:f};add(212,0,3);
+ const ok=(X,Z,y,X0,Z0)=>{const f=h.floorAt(X,Z,y);return Number.isNaN(f)||h.hits(X,Z,f)?NaN:f};const free=(x,y,z)=>{if(!h.hits(x,z,y))return add(x,y,z);for(let d=.07;d<1.3;d+=.07)for(let i=0;i<16;i++){const X=x+Math.cos(i*.3927)*d,Z=z+Math.sin(i*.3927)*d,g=h.floorAt(X,Z,y);if(!Number.isNaN(g)&&!h.hits(X,Z,g))return add(X,g,Z)}};add(212,0,3);
  while(q.length){const [x,y,z]=q.pop();for(const [dx,dz] of [[G,0],[-G,0],[0,G],[0,-G]]){const f=ok(x+dx,z+dz,y,x,z);if(!Number.isNaN(f))add(x+dx,f,z+dz)}
-  for(const l of h.links)for(const [e,o,r] of [['a','b',l.ra],['b','a',l.rb]]){const t=l[e],u=l[o];if(Math.abs(t[0]-x)<1.4&&Math.hypot(t[0]-x,t[2]-z)<Math.min(1.35,r||9)&&Math.abs(t[1]+Y0-y)<.7){const f=h.floorAt(u[0],u[2],u[1]+Y0);if(!Number.isNaN(f))add(u[0],f,u[2])}}}
+  for(const l of h.links)for(const [e,o,r] of [['a','b',l.ra],['b','a',l.rb]]){const t=l[e],u=l[o];if(Math.abs(t[0]-x)<1.4&&Math.hypot(t[0]-x,t[2]-z)<Math.min(1.35,r||9)&&Math.abs(t[1]+Y0-y)<.7){const f=h.floorAt(u[0],u[2],u[1]+Y0);if(!Number.isNaN(f))free(u[0],f,u[2])}}}
  return seen}
 const s1=flood();const cols=new Map();for(const [k,y] of s1){if(y<.3)continue;const c=Math.floor(k/128);(cols.get(c)||cols.set(c,[]).get(c)).push(y)}
 const out=new Map(),gnd=new Set(),v=[0,1,2].map(()=>new T3.Vector3()),L=new T3.Vector3(),RR=.125,who={};

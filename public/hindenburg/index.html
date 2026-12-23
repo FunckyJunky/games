@@ -72,6 +72,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 body.fpv #top,body.fpv #tools,body.fpv #dock,body.fpv #hint{display:none}
 body.fpv #go{border-radius:4px;bottom:22%;background:rgba(16,23,29,.55);box-shadow:none;padding:9px 15px;border:1px solid rgba(239,231,211,.5)}
 #list .folk li{padding:7px 0;break-inside:avoid}#list .folk b{display:block;font-weight:600}#list .folk button small{display:block;opacity:.72;font-size:.86em;font-weight:400}#list .folk li{display:grid;grid-template-columns:1fr auto;column-gap:8px}#list .folk li b{grid-column:1/3}#list .folk li .sp{width:auto;min-width:48px;padding:6px 8px;color:var(--red);text-align:right}#info em{font-style:normal;font-weight:600}#keys b{font-weight:600}
+#mis,#way,#do,#sup{display:none;position:fixed;z-index:7}body.fpv #mis:not([hidden]),body.fpv #way:not([hidden]),body.fpv #do:not([hidden]){display:block}#mis{left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,calc(100vw - 28px));background:rgba(16,23,29,.72);color:var(--paper);padding:10px 16px 12px;text-align:center;line-height:1.36;font-size:15px;border-top:3px solid #ffcf1f}#mis i{font-style:normal;font-size:13px;opacity:.75}#mis b{display:block;font-weight:600;font-size:19px;margin:1px 0 3px}#mis span{display:block}#mis.ok{border-color:#79c46b}#mis button{display:none}
+#way{left:50%;top:calc(50% + 74px);transform:translateX(-50%);text-align:center;color:#ffdf5e;font-weight:600;text-shadow:0 1px 5px #000,0 0 2px #000;pointer-events:none;white-space:nowrap}#way p{margin:2px 0 0}#way svg{fill:#ffcf1f;filter:drop-shadow(0 1px 3px #000);transition:transform .12s}
+#do{left:50%;top:calc(50% + 62px);transform:translateX(-50%);background:linear-gradient(90deg,#ffe58a calc(var(--k,0)*100%),#ffcf1f 0);color:#1b2630;font-weight:600;font-size:17px;padding:11px 20px;min-width:150px;min-height:44px;white-space:pre;box-shadow:0 2px 14px rgba(0,0,0,.5)}body.fpv:has(#do:not([hidden])) #tip,body.fpv:has(#way:not([hidden])) #tip{top:calc(50% + 128px)}
+#sup{left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);background:#ffcf1f;color:#1b2630;font-weight:600;padding:11px 18px;min-height:44px}#sup small{margin-left:9px;opacity:.65}body.fpv #sup.show{display:block}body.fpv:has(#mis:not([hidden])) #sup{display:none!important}
 #tip{position:fixed;z-index:7;max-width:min(330px,calc(100vw - 28px));background:var(--paper);color:var(--ink);padding:9px 13px 10px;box-shadow:0 2px 14px rgba(10,16,22,.45);pointer-events:none;font-size:14.5px;line-height:1.36}#tip b{display:block;font-weight:600;font-size:15.5px}
 body.fpv #tip{left:50%;top:calc(50% + 34px);transform:translateX(-50%);background:rgba(16,23,29,.72);color:var(--paper);box-shadow:none;text-align:center}
 #eye{display:none}body.fpv #eye{display:block;position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.45);z-index:6;pointer-events:none}
@@ -83,7 +87,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 @media (max-height:480px){#dock{max-width:760px}#info span{display:none}#sunbar{height:32px}#dock.min #sunbar,#dock.min #strip{display:none}#strip{height:46px}#info{min-height:40px;padding:9px 14px}#tools{top:max(10px,env(safe-area-inset-top));right:calc(var(--r) + 160px);flex-direction:row;width:auto}#tools button{border:0;border-right:1px solid var(--line);padding:0 10px;height:44px;font-size:13.5px}#tools .gap{width:5px;height:44px}#go{bottom:150px}#title b{display:none}#title i{border:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=103e1dbd","./js/core.js":"./js/core.js?v=103e1dbd","./js/decks.js":"./js/decks.js?v=103e1dbd","./js/hangar.js":"./js/hangar.js?v=103e1dbd","./js/hull.js":"./js/hull.js?v=103e1dbd","./js/keel.js":"./js/keel.js?v=103e1dbd","./js/land.js":"./js/land.js?v=103e1dbd","./js/manifest.js":"./js/manifest.js?v=103e1dbd","./js/paint.js":"./js/paint.js?v=103e1dbd","./js/people.js":"./js/people.js?v=103e1dbd","./js/pictures.js":"./js/pictures.js?v=103e1dbd","./js/places.js":"./js/places.js?v=103e1dbd","./js/post.js":"./js/post.js?v=103e1dbd","./js/props.js":"./js/props.js?v=103e1dbd","./js/stations.js":"./js/stations.js?v=103e1dbd","./js/tips.js":"./js/tips.js?v=103e1dbd"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=ac963756","./js/core.js":"./js/core.js?v=ac963756","./js/decks.js":"./js/decks.js?v=ac963756","./js/hangar.js":"./js/hangar.js?v=ac963756","./js/hull.js":"./js/hull.js?v=ac963756","./js/keel.js":"./js/keel.js?v=ac963756","./js/land.js":"./js/land.js?v=ac963756","./js/manifest.js":"./js/manifest.js?v=ac963756","./js/paint.js":"./js/paint.js?v=ac963756","./js/people.js":"./js/people.js?v=ac963756","./js/pictures.js":"./js/pictures.js?v=ac963756","./js/places.js":"./js/places.js?v=ac963756","./js/post.js":"./js/post.js?v=ac963756","./js/props.js":"./js/props.js?v=ac963756","./js/startup.js":"./js/startup.js?v=ac963756","./js/stations.js":"./js/stations.js?v=ac963756","./js/tips.js":"./js/tips.js?v=ac963756"}}</script>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of the airship"></canvas>
@@ -95,7 +99,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 <div id="tools" class="card">
   <button data-l="skin">Skin</button><button data-l="cut">Cutaway</button><button data-l="cells">Gas cells</button><button data-l="frame">Frame</button>
   <div class="gap"></div>
-  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tPeople">People</button><button id="tFull">Full FPV</button>
+  <button id="tDoor">Doors</button><button id="tNight">Night</button><button id="tOld">1936</button><button id="tRun">Engines</button><button id="tPeople">People</button><button id="tUp">Start up</button><button id="tFull">Full FPV</button>
 </div>
 <div id="dock" class="card">
   <div id="cap"><button id="prev" aria-label="Previous place">‹</button><button id="info" aria-label="All places"><b></b><span></span></button><button id="next" aria-label="Next place">›</button></div>
@@ -103,13 +107,13 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
   <canvas id="strip" aria-label="Side view of the ship: tap to go there"></canvas>
 </div>
 <button id="go" hidden></button>
-<div id="tip" hidden><b></b><span></span></div><i id="eye"></i><div id="keys" hidden></div>
+<div id="mis" hidden><i></i><b></b><span></span><button id="again">From the start</button></div><div id="way" hidden><svg width="30" height="30" viewBox="-15 -15 30 30"><path d="M0-12 9 8 0 3-9 8z"/></svg><p></p></div><button id="do" hidden></button><button id="sup">Start up the ship<small>G</small></button><div id="tip" hidden><b></b><span></span></div><i id="eye"></i><div id="keys" hidden></div>
 <button id="out" aria-label="Leave full screen">×</button><button id="hop" aria-label="Jump">↑</button><button id="duck" aria-label="Crouch">↓</button>
 <div id="joy" hidden><b></b></div>
 <div id="hint" class="card" hidden></div>
 <div id="list" hidden><div class="card"></div></div>
 <div id="load"><b>Hindenburg</b><svg viewBox="0 0 250 52" id="loadship"></svg><span id="loadT">Opening the hangar</span></div>
-<script type="module" src="js/main.js?v=103e1dbd"></script>
+<script type="module" src="js/main.js?v=ac963756"></script>
 <script src="/lib/appback.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+# all drawn triangles inside the ship near where people walk -> c/tris.bin ; class 0 plain wall, 1 pictures/glass/anything not to cover
+from shot import *
+import base64
+JS='''()=>{const h=__h,T=h.THREE,out=[];h.scene.updateMatrixWorld(true);const v=[0,1,2].map(()=>new T.Vector3());h.scene.traverse(m=>{if(!m.isMesh||!m.geometry?.attributes?.position||m.isInstancedMesh)return;for(let q=m;q;q=q.parent)if(q.name=='slide')return;const c=/mural|map|atlas|folk|glass|skin|cloth|tweed|leather/i.test(m.material.name||'')?1:0,P=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:P.count;for(let i=0;i<n;i+=3){for(let q=0;q<3;q++)v[q].fromBufferAttribute(P,I?I.getX(i+q):i+q).applyMatrix4(m.matrixWorld);const y=Math.max(v[0].y,v[1].y,v[2].y);if(y<.8||Math.min(v[0].x,v[1].x,v[2].x)>240||Math.max(v[0].x,v[1].x,v[2].x)<20||Math.min(v[0].y,v[1].y,v[2].y)>16)continue;for(const p of v)out.push(p.x,p.y,p.z);out.push(c)}});const n=out.length/10,b=new ArrayBuffer(n*40),F=new Float32Array(b),J=new Int32Array(b);for(let i=0;i<n;i++){for(let k=0;k<9;k++)F[i*10+k]=out[i*10+k];J[i*10+9]=out[i*10+9]}window.__b=new Uint8Array(b);return [__b.length,__pods.map(p=>[p.x,p.y,p.z,p.s,p.gx,p.yd,p.dz]),[66,160,201,205,150,210,217,60,124].map(x=>[x,h.keelY(x)])]}'''
+with sync_playwright() as p:
+    b,pg=open_page(p); pg.set_default_timeout(300000); n,pods,k=pg.evaluate(JS); print(n,pods,k); f=open('c/tris.bin','wb')
+    for i in range(0,n,6000000): f.write(base64.b64decode(pg.evaluate("i=>{const u=__b.subarray(i,i+6000000);let s='';for(let k=0;k<u.length;k+=30000)s+=String.fromCharCode(...u.subarray(k,k+30000));return btoa(s)}",i)))
+    f.close(); b.close()
