@@ -1,0 +1,5 @@
+# what drawn geometry is in a box: near.py x0 x1 y0 y1 z0 z1 (ship y)
+from shot import *
+import sys
+with sync_playwright() as p:
+    b,pg=open_page(p); print(pg.evaluate("""([a,b,c,d,e,f])=>{const h=__h,T=h.THREE,B=new T.Box3(new T.Vector3(a,c+22.9,e),new T.Vector3(b,d+22.9,f)),o={};h.scene.updateMatrixWorld(true);h.scene.traverse(m=>{if(!m.isMesh||!m.geometry?.attributes?.position||m.isInstancedMesh)return;const P=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:P.count,t=new T.Triangle();for(let i=0;i<n;i+=3){[t.a,t.b,t.c].forEach((v,q)=>v.fromBufferAttribute(P,I?I.getX(i+q):i+q).applyMatrix4(m.matrixWorld));if(B.intersectsTriangle(t)){const k=(m.parent?.name||'')+':'+(m.name||m.material.name),r=o[k]||(o[k]=[0,new T.Box3()]);r[0]++;[t.a,t.b,t.c].forEach(v=>r[1].expandByPoint(v))}}});return Object.entries(o).map(([k,r])=>k+' '+r[0]+' '+[...r[1].min.toArray(),...r[1].max.toArray()].map((v,i)=>(i%3==1?v-22.9:v).toFixed(2)).join(' ')).join('\\n')}""",[float(v) for v in sys.argv[1:]])); b.close()

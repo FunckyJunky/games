@@ -77,7 +77,8 @@ export async function buildLetters(ship) {
 }
 
 export function buildFrame(ship) {
-  const b = new Batch('frame'), lines = [], L = (a, c) => lines.push(a.x, a.y, a.z, c.x, c.y, c.z), main = new Set(RINGS), OFF = -.3;
+  const b = new Batch('frame'), lines = [], L = (a, c) => { // no wire through the keel walkway or through the passenger decks
+    for (let i = 0; i <= 60; i++) { const t = i / 60, x = a.x + (c.x - a.x) * t, y = a.y + (c.y - a.y) * t, z = Math.abs(a.z + (c.z - a.z) * t), k = y - keelY(x); if (z < 1.5 && k > -.35 && k < 2.72 || PODS.some(q => Math.abs(x - q.gx) < .8 && z > 1 && z < q.dz + 2 && Math.abs(y - keelY(x) - (q.yd - keelY(x)) * Math.min(1, z / q.dz) - 1) < 1.4) || x > 172.9 && x < 188.15 && z < 13.2 && y > -19.6 && y < DECK.Atop + .2) return; } lines.push(a.x, a.y, a.z, c.x, c.y, c.z); }, main = new Set(RINGS), OFF = -.3;
   const inDeck = (x, k) => x > 173.2 && x < 187.8 && (k % 36 <= 5 || k % 36 >= 32);
   for (let k = 0; k < 36; k++) for (let i = 0; i < FRAMES.length - 1; i++) { const a = FRAMES[i], c = FRAMES[i + 1]; if (R(a) < 1.6 && k % 3) continue; if (winFacet(k % 36) && a > 172.9 && c < 188.1 && 0) continue; { const cut = (k % 36 == 0 || k % 36 == 35) && a > 172.9 && a < 173.1; b.girder('girder', corner(cut ? 174.22 : a, k, OFF), corner(c, k, OFF), .26, V(0, 1, 0).applyAxisAngle(V(1, 0, 0), 0)); } }
   for (const k of [34, 35, 36]) b.girder('girder', corner(174.22, k, OFF), corner(174.22, k + 1, OFF), .24);
@@ -112,8 +113,6 @@ export function buildFrame(ship) {
   floor(RINGS[0] + .12, RINGS[14] - .12, -.3, .3, -.92);
   for (let x = 24; x < 232; x += 9) lamp(x, 1.2, 0, '#ffd092', 3, 10);
   
-  // valves: 14 manoeuvring and 14 automatic, just over the walkway
-  for (let i = 1; i < 15; i++) { const x = (RINGS[i - 1] + RINGS[i]) / 2; for (const s of [-1, 1]) { b.rod('brass', [x + s * 1.2, 1.12, .3], [x + s * 1.2, 1.24, .3], .17, 18); b.torus('alu', x + s * 1.2, 1.12, .3, .18, .015, 'y', 18); b.rod('alu', [x + s * 1.2, 1.12, .3], [x + s * 1.2, .5, .5], .006, 4); } }
   // ladders at rings 62, 123.5 and 188
   for (const x of LAD) { const X = x + .5, Z = .8, y0 = keelY(X) - (x == 188 ? .1 : 0), yt = -.93, zo = 1.12, x1 = x + 1.3; for (const s of [-1, 1]) { b.tube('alu', [[X, y0, Z + s * .22], [X, -3, Z + s * .22], [X, yt + .8, Z + s * .22], [X - .06, yt + 1.0, Z + s * .22], [X - .2, yt + 1.05, Z + s * .22]], .024, 10, 60); } for (let y = y0 + .3; y < yt + .75; y += .3) b.rod('alu', [X, y, Z - .22], [X, y, Z + .22], .015, 8);
     // landing at the top: framed opening beside the walkway, railed on the open sides; a board at the foot
@@ -184,7 +183,13 @@ export function buildFins(ship) {
 // a doorway in the skin for each: facet k, from yd up; the gangway runs straight across to the car's own door
 export const PODS = [[140, 62, 1], [140, 62, -1], [92, 42, 1], [92, 42, -1]].map(([x, a, s]) => { const r = R(x) + 2.75; const k = a > 50 ? 5 : 3, gx = x + 1.52, c = corner(gx, k), d = corner(gx, k + 1), yd = c.y + .1, t = (yd - c.y) / (d.y - c.y), t1 = Math.min(.97, t + 2.05 / (d.y - c.y)); return { x, a, s, k, gx, yd, t0: t, t1, dz: (c.z + (d.z - c.z) * t) * s, y: -Math.cos(a * D2R) * r, z: Math.sin(a * D2R) * r * s }; });
 function podR(u) { return Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u - .52) / .52, 2.5)), .62); } // u: 0 tail .. 1 front
-import { dials, gauge } from './car.js';
+import { dials, gauge, luiks } from './car.js';
+// a roller door of slats: closed it fills its opening, open it is wound up on a drum over the head, so it never swings into anything.
+// at(e, v): the point on the inside of the opening, e = -1 / 1 for its two sides, v = height from 0 to 1 (a little over 1 for the drum)
+function shutter(ship, at, H, near) { const g = new THREE.Group(), n = Math.round(H / .085), im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.shut ||= Object.assign(M.podskin.clone(), { name: 'shut' }), n + 1), q = new Batch('luik'), X = V(), Y = V(), Z = V(), m = new THREE.Matrix4(), sc = V(), c = V(); g.name = 'slide'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); ship.add(g);
+  const D = at(-1, 1.045), E = at(1, 1.045), up = V(), ends = [D.clone().lerp(E, -.02), D.clone().lerp(E, 1.02)]; q.rod('gm', D, E, .062, 20); for (const e of ends) q.rod('cast', e, e.clone().lerp(D.clone().lerp(E, .5), .03), .075, 20); for (const e of [-1, 1]) q.path('gmd', Array.from({ length: 9 }, (_, i) => at(e * 1.015, i / 8 * 1.02)), .014, 6); q.build(g);
+  const set = t => { t = t * t * (3 - 2 * t); for (let i = 0; i <= n; i++) { const v = i / n + t, a = at(-1, v), b = at(1, v), low = i == 0; if (v > 1.03 && !low) { im.setMatrixAt(i, m.makeScale(0, 0, 0)); continue; } const w = Math.min(v, .985), p = low ? at(-1, w) : a, o = low ? at(1, w) : b; X.copy(o).sub(p); const L = X.length(); X.normalize(); up.copy(at(0, Math.min(w + .02, 1.03))).sub(at(0, w)).normalize(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); c.copy(p).add(o).multiplyScalar(.5); m.makeBasis(X, Y, Z).scale(sc.set(L, H / n * (low ? .7 : .9), low ? .034 : .016)).setPosition(c); im.setMatrixAt(i, m); } im.instanceMatrix.needsUpdate = true; };
+  const o = { t: 0, near, set, id: 'roll' }; set(0); luiks.push(o); }
 const ENG = ['eng1', 'eng2', 'eng3', 'eng4', 'eng5', 'eng6'];
 const podA = x => podR((x + 3.1) / 6.2); // the car's section is a squarish oval: half height 1.42 r, half width 1.02 r
 const podW = (x, y, q = 0) => { const r = podA(x) - q, v = Math.abs((y + .05) / (r * 1.42)); return v >= 1 ? 0 : r * 1.02 * Math.pow(1 - Math.pow(v, 2.6), 1 / 2.6); }; // half width at height y
@@ -217,8 +222,12 @@ export function buildPods(ship) {
     // struts and the gangway from the hull
     const s = new Batch('struts'), loc = p => p.clone(), top = V(q.x, q.y, q.z), hullP = (dx, a) => onHull(q.x + dx, q.s * a, -.1);
     for (const [x, y, z, dx, da] of [[-1.37, 1.0, .3, -2.2, 7.5], [1.2, 1.13, .3, 2.2, 7.5], [-1.37, 0, 0, -2.2, -7.5], [2.2, .1, 0, 2.7, -7.5]]) { const g2 = p => new THREE.Vector3(...p).applyAxisAngle(V(0, 1, 0), q.s * 1.6 * D2R).add(top), w = -q.s * podW(x, y), a = hullP(dx, q.a + da), c = g2([x, y, w]), d = a.clone().sub(c).normalize(); s.rod('podskin', a, c, .07, 12); s.rod('cast', c.clone().addScaledVector(d, -.02), c.clone().addScaledVector(d, .09), .12, 16, .08); s.rod('cast', a.clone().addScaledVector(d, -.12), a.clone().addScaledVector(d, .02), .08, 16, .13); }
-    { const px = q.x + 1.52, pz = q.z - q.s * .92, py = q.y - 1.0, A = V(q.gx, q.yd, q.dz - q.s * .1), B = V(px, py, pz), d = B.clone().sub(A), L = d.length(), n = V(-d.z, 0, d.x).normalize(), m = A.clone().add(B).multiplyScalar(.5); // outside gangway to the car's door
-      s.atM(new THREE.Matrix4().lookAt(B, A, V(0, 1, 0)).setPosition(m), () => { s.box('plank', 0, -.03, 0, .84, .04, L + .1); for (const k of [-.4, .4]) s.box('blue', k, -.1, 0, .05, .14, L + .1); }); for (const k of [-.43, .43]) { const a = A.clone().addScaledVector(n, k), b = B.clone().addScaledVector(n, k), u = V(0, .95, 0); s.rod('alu', a.clone().add(u), b.clone().add(u), .018, 6); for (const t of [.02, .5, .98]) { const p = a.clone().lerp(b, t); s.rod('alu', p, p.clone().add(u), .014, 5); } }
+    { const [dx, dy, w, h] = PDOOR, ax = V(0, 1, 0), an = q.s * 1.6 * D2R, top2 = V(q.x, q.y, q.z), wz = q.z - q.s * .95;
+      shutter(ship, (e, v) => { const y = dy - h + .01 + v * (h * 2 - .02), x = dx + e * (w + .03); return V(x, y, -q.s * (podW(x, y) - (v > 1.03 ? .12 : .035))).applyAxisAngle(ax, an).add(top2); }, h * 2, p => Math.abs(p.x - q.x - dx) < 1.1 && Math.abs(p.z - wz) < 1.15 && Math.abs(p.y - Y0 - q.y + 1) < 1);
+      const lo = q.s > 0 ? q.k : 35 - q.k, hi = q.s > 0 ? q.k + 1 : 34 - q.k, C = (x, t) => corner(x, lo).lerp(corner(x, hi), t), nn = V(0, C(q.gx, .5).y, C(q.gx, .5).z).normalize(), T = v => q.t0 + (q.t1 - q.t0) * (.015 + v * .97);
+      shutter(ship, (e, v) => C(q.gx + e * .425, T(v)).addScaledVector(nn, v > 1.03 ? -.13 : -.02), C(q.gx, q.t0).distanceTo(C(q.gx, q.t1)), p => Math.abs(p.x - q.gx) < 1 && Math.abs(p.y - Y0 - q.yd) < 1.3 && p.z * q.s > q.dz - 1.5 && p.z * q.s < q.dz + 1.75); }
+    { const cc = corner(q.gx, q.k), dd = corner(q.gx, q.k + 1), sl = (dd.z - cc.z) / (dd.y - cc.y) * .95, px = q.x + 1.52, pz = q.z - q.s * .92, py = q.y - 1.0, A = V(q.gx, q.yd, q.dz - q.s * .1), B = V(px, py, pz), d = B.clone().sub(A), L = d.length(), n = V(-d.z, 0, d.x).normalize(), m = A.clone().add(B).multiplyScalar(.5); // outside gangway to the car's door
+      s.atM(new THREE.Matrix4().lookAt(B, A, V(0, 1, 0)).setPosition(m), () => { s.box('plank', 0, -.03, 0, .84, .04, L + .1); for (const k of [-.4, .4]) s.box('blue', k, -.1, 0, .05, .14, L + .1); }); for (const k of [-.43, .43]) { const f0 = (sl + .22) / Math.abs(pz - A.z), a0 = A.clone().addScaledVector(n, k), b = B.clone().addScaledVector(n, k), a = a0.clone().lerp(b, f0), u = V(0, .95, 0); { const i0 = V(q.gx + Math.sign(k) * .35, q.yd + .95, q.dz), i1 = i0.clone().setZ(i0.z + q.s * (sl - .16)); if (sl > .3) { s.rod('alu', i0, i1, .018, 8); s.rod('alu', i1, i1.clone().setY(q.yd), .013, 8); s.sph('alu', i1.x, i1.y, i1.z, .018, 1, 8); } } s.rod('alu', a.clone().add(u), b.clone().add(u), .018, 6); for (const t of [.01, .5, .98]) { const p = a.clone().lerp(b, t); s.rod('alu', p, p.clone().add(u), .014, 5); } }
       const c = (x, t) => corner(x, q.s > 0 ? q.k : 35 - q.k).lerp(corner(x, q.s > 0 ? q.k + 1 : 34 - q.k), t); for (const x of [q.gx - .46, q.gx + .46]) s.rod('alu', c(x, q.t0), c(x, q.t1), .035, 6); for (const t of [q.t0, q.t1]) s.rod('alu', c(q.gx - .46, t), c(q.gx + .46, t), .035, 6); }
     s.build(G);
   });
