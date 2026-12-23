@@ -27,6 +27,7 @@ static void loadSettings() {
   Preferences p;
   p.begin("microset", true);
   S.res = p.getInt("res", S.res); S.q = p.getInt("q", S.q); S.flip = p.getBool("flip", false); S.mirror = p.getBool("mirror", false);
+  S.night = p.getInt("night", 0); S.ev = p.getInt("ev", 0);
   S.bat = constrain(p.getInt("bmode", 0), 0, 2); S.cap = p.getInt("cap", S.cap); S.low = p.getInt("low", S.low); S.fps = p.getInt("fps", S.fps);
   S.cal = p.getFloat("cal", 1.0f);
   p.end();
@@ -34,7 +35,7 @@ static void loadSettings() {
 void saveSettings() {
   Preferences p;
   p.begin("microset", false);
-  p.putInt("res", S.res); p.putInt("q", S.q); p.putBool("flip", S.flip); p.putBool("mirror", S.mirror);
+  p.putInt("res", S.res); p.putInt("q", S.q); p.putBool("flip", S.flip); p.putBool("mirror", S.mirror); p.putInt("night", S.night); p.putInt("ev", S.ev);
   p.putInt("bmode", S.bat); p.putInt("cap", S.cap); p.putInt("low", S.low); p.putInt("fps", S.fps); p.putFloat("cal", S.cal);
   p.end();
 }

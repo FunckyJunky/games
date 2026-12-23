@@ -5,10 +5,10 @@
     {
       "id": "micro",
       "name": "MICRO.OCO",
-      "version": "1.1",
+      "version": "1.2",
       "built": "2026-12-23",
       "about": "The camera, live over WiFi in its own web app with a login code: the picture, the battery and the signal. The camera only runs while somebody watches (the orange light is on then). Remembers four WiFi networks.",
-      "md5": "20029a9f6f1ee4e794756ebf0bfb4144",
+      "md5": "aaa8cb9766924592a1ae9cbc2f299ced",
       "parts": [
         {
           "path": "programs/micro/bootloader.bin",

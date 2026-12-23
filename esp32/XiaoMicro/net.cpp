@@ -28,6 +28,7 @@ static char msg[64] = "", ssid[34] = "", ip[20] = "";
 static volatile int why = 0;
 static uint32_t lastRx = 0, lastPing = 0, lastSt = 0, lastPic = 0, lastAck = 0, calmAt = 0;
 static bool hello = false;
+static float sendMs = 0, sendKb = 0;               // how the pictures get out, for the app
 static String code, key;
 static bool fresh = false;
 
@@ -151,7 +152,8 @@ static bool wsSend(uint8_t op, const uint8_t* d, size_t n) {
 static bool sendJson(JsonDocument& d) { String s; serializeJson(d, s); return wsSend(1, (const uint8_t*)s.c_str(), s.length()); }
 static void status(JsonDocument& d) {
   d["bat"] = battery::percent(); d["mv"] = battery::milli(); d["bm"] = S.bat; d["usb"] = battery::usb() ? 1 : 0; d["rssi"] = (int)WiFi.RSSI(); d["wifi"] = ssid;
-  d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0;
+  d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0; d["night"] = S.night; d["ev"] = S.ev;
+  d["tx"] = (int)sendMs; d["kb"] = (int)(sendKb + 0.5f);
   d["low"] = battery::percent() >= 0 && battery::percent() <= S.low + 7 ? 1 : 0; d["ver"] = MO_VERSION;
 }
 static bool sendStatus() { JsonDocument d; d["t"] = "st"; status(d); lastSt = millis(); return sendJson(d); }
@@ -194,7 +196,7 @@ static bool wsOpen() {
 }
 static void changed() {                            // settings that came from the app
   saveSettings();
-  cam::orient();
+  cam::look();
 }
 static bool frame() {                              // one frame in; false = the link broke
   uint8_t h[2];
@@ -227,6 +229,8 @@ static bool frame() {                              // one frame in; false = the 
     S.res = constrain(r, 0, 3); S.q = constrain(q, 0, 2);
     if (!d["flip"].isNull()) S.flip = (d["flip"] | 0) != 0;
     if (!d["mirror"].isNull()) S.mirror = (d["mirror"] | 0) != 0;
+    S.night = constrain(d["night"] | S.night, 0, 2);
+    S.ev = constrain(d["ev"] | S.ev, -2, 2);
     if (again) { cam::off(); ahead = 0; }
     changed();
     return sendStatus();
@@ -252,7 +256,10 @@ static bool picture() {                            // one picture out, when it's
   lastPic = now;
   if (!ahead) lastAck = now;
   ahead = ahead + 1;
+  uint32_t t0 = millis();
   bool ok = f->len < 100 || wsSend(2, f->buf, f->len);
+  sendMs = sendMs * 0.8f + (millis() - t0) * 0.2f;
+  sendKb = sendKb * 0.8f + f->len / 1024.0f * 0.2f;
   if (f->len < 100) ahead = ahead - 1;
   esp_camera_fb_return(f);
   return ok;

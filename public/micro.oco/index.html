@@ -65,6 +65,16 @@
   #bar svg { width: 24px; height: 24px; }
   svg .s { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+  /* ---- image: under the picture, so you see what a slider does ---- */
+  #panel { background: var(--up); border-top: 2px solid var(--gold); padding: 10px 16px; max-height: 46vh; overflow: auto; }
+  #sl { margin-top: 6px; } #sl label { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; }
+  #sl output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 3px no-repeat; touch-action: pan-y; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); border: 5px solid var(--up); box-shadow: 0 0 0 2px var(--gold); }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--gold); border: 4px solid var(--up); }
+  input[type=range]:focus-visible { outline: 2px solid var(--gold); } input[type=range]:disabled { opacity: .35; }
+  #panel .two { margin-top: 8px; } .two.flat { margin-top: 0; } .two button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+
   /* ---- settings ---- */
   #sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
   #sheet > div { background: var(--up); border-top: 2px solid var(--gold); width: 100%; max-width: 560px; max-height: 88%; overflow: auto; padding: 14px 18px calc(var(--b) + 18px); }
@@ -86,6 +96,7 @@
     #top { position: absolute; z-index: 1; left: 0; right: 0; background: rgba(12,12,11,.6); min-height: 0; padding-top: calc(var(--t) + 6px); padding-bottom: 6px; }
     #bar { position: absolute; z-index: 1; right: var(--r); top: 50%; transform: translateY(-50%); width: 66px; margin: 0; padding: 4px 0; grid-template-columns: 1fr; background: rgba(12,12,11,.7); border-radius: 12px 0 0 12px; }
     #bar button { min-height: 50px; }
+    #panel { position: absolute; z-index: 1; left: var(--l); bottom: 0; width: min(340px, 50vw); max-height: calc(100% - 44px); }
   }
   @media (prefers-reduced-motion: reduce) { .shake { animation: none; } #eye .iris { transition: none; } }
 </style>
@@ -111,11 +122,17 @@
     <div class="stat" id="bat"><svg viewBox="0 0 36 18"><rect x="1" y="1" width="30" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="32.5" y="5.5" width="3" height="7" rx="1" fill="currentColor"/><rect id="fill" x="4" y="4" width="0" height="10" fill="currentColor"/><path id="bolt" d="M18 2l-7 8h5l-1 6 7-8h-5z" fill="#dcb36b" stroke="#0c0c0b" stroke-width="1.2" hidden/></svg><span id="batt">–</span></div>
   </header>
   <div id="stage"><canvas id="pic" width="640" height="480"></canvas><div id="note"><b id="nb"></b><span id="ns"></span></div></div>
+  <div id="panel" hidden role="group" aria-label="Image">
+    <div class="pick" data-night><button data-v="0">Day</button><button data-v="1">Night</button><button data-v="2">Extra dark</button></div>
+    <p class="tip" id="ntip" hidden></p>
+    <div id="sl"></div>
+    <div class="two"><button id="reset">Reset</button><button id="pdone" class="main">Done</button></div>
+  </div>
   <nav id="bar">
     <button id="play"><svg viewBox="0 0 24 24"><path class="s" id="playi" d="M8 5v14M16 5v14"/></svg><span id="playt">Pause</span></button>
     <button id="snap"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>Photo</button>
-    <button id="turn"><svg viewBox="0 0 24 24"><path class="s" d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg>Turn</button>
-    <button id="fit" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fill</button>
+    <button id="moon" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Night</button>
+    <button id="adj" aria-pressed="false" aria-expanded="false"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>Image</button>
     <button id="set"><svg viewBox="0 0 24 24"><path class="s" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="s" cx="16" cy="7" r="2.6"/><circle class="s" cx="8" cy="17" r="2.6"/></svg>Settings</button>
   </nav>
 </main>
@@ -127,6 +144,8 @@
   <div class="pick" data-k="res"><button data-v="0">320</button><button data-v="1">640</button><button data-v="2">800</button><button data-v="3">1280</button></div>
   <h2>Detail</h2>
   <div class="pick" data-k="q"><button data-v="0">Smoother</button><button data-v="1">Normal</button><button data-v="2">Sharper</button></div>
+  <h2>On this screen</h2>
+  <div class="two flat"><button id="turn">Turn a quarter</button><button id="fit" aria-pressed="false">Fill the screen</button></div>
   <h2>Camera is mounted</h2>
   <div class="pick" data-k="flip"><button data-v="0">Upright</button><button data-v="1">Upside down</button></div>
   <h2>Mirror</h2>
@@ -144,7 +163,83 @@ const store = {
 };
 let key = store.get('key'), typed = '', ws = null, inside = false, paused = false, dev = { on: false }, retry = 0, waitT = 0, retryT = 0;
 let turn = Number(store.get('turn')) || 0, fill = store.get('fill') === '1';
-const cv = $('pic'), cx = cv.getContext('2d');
+const cv = $('pic');
+// ---------- the picture's look, on this phone (WebGL: Safari has no canvas filters) ----------
+// slider: [name, from, to, usual]; ev goes to the camera, the others work here
+const SL = { ev: ['Exposure', -2, 2, 0], light: ['Brightness', -100, 100, 0], shadow: ['Shadows', -100, 100, 0], contrast: ['Contrast', -100, 100, 0],
+  color: ['Colour', -100, 100, 0], warm: ['Warmth', -100, 100, 0], sharp: ['Sharpness', 0, 100, 0], calm: ['Less noise', 0, 100, 0] };
+let look = {}; try { look = JSON.parse(store.get('look')) || {}; } catch (e) {}
+for (const k in SL) if (typeof look[k] !== 'number') look[k] = SL[k][3];
+let night = Number(store.get('night')) || 0, boost = 1, dark = 0;    // boost, dark: found in the picture itself at night
+const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, alpha: false, antialias: false });
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const MIX = 'precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform float k;void main(){gl_FragColor=mix(texture2D(a,v),texture2D(b,vec2(v.x,1.-v.y)),k);}';
+const LOOK = `precision highp float;varying vec2 v;uniform sampler2D a;uniform vec2 px;uniform float turn,light,shadow,contrast,color,warm,sharp,boost,dark;
+void main(){
+  vec2 u=v; if(turn==1.)u=vec2(1.-v.y,v.x); else if(turn==2.)u=1.-v; else if(turn==3.)u=vec2(v.y,1.-v.x);
+  vec3 c=texture2D(a,u).rgb;
+  if(sharp>0.){vec3 n=texture2D(a,u+vec2(px.x,0.)).rgb+texture2D(a,u-vec2(px.x,0.)).rgb+texture2D(a,u+vec2(0.,px.y)).rgb+texture2D(a,u-vec2(0.,px.y)).rgb;c+=(c-n*.25)*sharp*2.;}
+  c=max(c-dark,0.)*boost; if(boost>1.)c=c*(1.+c/9.)/(1.+c*.45);
+  c*=pow(2.,light*1.5);
+  c*=vec3(1.+warm*.3,1.+warm*.04,1.-warm*.3);
+  c=pow(max(c,0.),vec3(pow(2.,-shadow*1.2)));
+  c=(c-.5)*(contrast>0.?1.+contrast*1.5:1.+contrast*.8)+.5;
+  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,color>0.?1.+color*1.5:1.+color);
+  gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
+let G = null;
+function setup() {
+  const prog = (fs) => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); }
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('shader');
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+    return { p, u };
+  };
+  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  G = { mix: prog(MIX), look: prog(LOOK), src: tex(), acc: [tex(), tex()], fb: [gl.createFramebuffer(), gl.createFramebuffer()], w: 0, h: 0, i: 0 };
+}
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G = null; });
+const tiny = document.createElement('canvas'); tiny.width = 32; tiny.height = 24; const tc = tiny.getContext('2d', { willReadFrequently: true });
+function measure(bm) {                               // night: how dark is it? Lift it to a normal brightness, gently
+  if (!night) { boost = 1; dark = 0; return; }
+  tc.drawImage(bm, 0, 0, 32, 24);
+  const d = tc.getImageData(0, 0, 32, 24).data, l = [];
+  for (let i = 0; i < d.length; i += 4) l.push((d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255);
+  l.sort((a, b) => a - b);
+  const lo = Math.min(.1, l[38] * .8), mean = l.reduce((a, b) => a + b, 0) / l.length;
+  const want = Math.max(1, Math.min(night === 2 ? 12 : 7, .3 / Math.max(.01, mean - lo)));
+  const f = boost === 1 ? 1 : .15; boost += (want - boost) * f; dark += (lo - dark) * f;
+}
+function take(bm) {                                  // a new picture, blended with the last ones when "less noise" is on
+  if (!gl || gl.isContextLost()) return;
+  if (!G) setup();
+  const w = bm.width, h = bm.height, first = G.w !== w || G.h !== h;
+  if (first) {
+    G.w = w; G.h = h;
+    for (let i = 0; i < 2; i++) { gl.bindTexture(gl.TEXTURE_2D, G.acc[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb[i]); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.acc[i], 0); }
+  }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.acc[G.i]);
+  G.i ^= 1; gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb[G.i]); gl.viewport(0, 0, w, h);
+  gl.useProgram(G.mix.p); gl.uniform1i(G.mix.u.a, 0); gl.uniform1i(G.mix.u.b, 1); gl.uniform1f(G.mix.u.k, first ? 1 : 1 - look.calm / 100 * .85);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  measure(bm); draw();
+}
+function draw() {
+  if (!G || !G.w) return;
+  const t = turn % 2, w = t ? G.h : G.w, h = t ? G.w : G.h;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; layout(); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.acc[G.i]);
+  const u = G.look.u; gl.useProgram(G.look.p); gl.uniform1i(u.a, 0); gl.uniform2f(u.px, 1 / G.w, 1 / G.h); gl.uniform1f(u.turn, turn);
+  for (const k of ['light', 'shadow', 'contrast', 'color', 'warm', 'sharp']) gl.uniform1f(u[k], look[k] / 100);
+  gl.uniform1f(u.boost, boost); gl.uniform1f(u.dark, dark);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
 let lastPic = 0, watchAt = 0, times = [], drawn = false;
 
 // ---------- the login ----------
@@ -215,7 +310,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.t === 'in') { key = m.key; store.set('key', key); retry = 0; enter(); }
     else if (m.t === 'no') refused(m);
-    else if (m.t === 'dev') { const was = dev.on; dev = m; if (m.on && !was) watchAt = Date.now(); show(); }
+    else if (m.t === 'dev') { const was = dev.on; dev = m; if (m.on && !was) watchAt = Date.now(); follow(); sliders(); show(); }
   };
   s.onclose = () => {
     if (ws !== s) return;
@@ -248,9 +343,7 @@ async function picture(s, buf) {
   try {
     const bm = await createImageBitmap(new Blob([buf], { type: 'image/jpeg' }));
     if (!paused) {
-      const t = turn % 2, w = t ? bm.height : bm.width, h = t ? bm.width : bm.height;
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; layout(); }
-      cx.setTransform(1, 0, 0, 1, 0, 0); cx.translate(w / 2, h / 2); cx.rotate(turn * Math.PI / 2); cx.drawImage(bm, -bm.width / 2, -bm.height / 2);
+      take(bm);
       lastPic = Date.now(); times.push(lastPic); drawn = true;
       if (!$('note').hidden) show();
     }
@@ -300,11 +393,8 @@ setInterval(show, 1000);
 // ---------- buttons ----------
 $('play').onclick = () => { paused = !paused; watch(); show(); };
 $('turn').onclick = () => {
-  const old = document.createElement('canvas'); old.width = cv.width; old.height = cv.height; old.getContext('2d').drawImage(cv, 0, 0);
   turn = (turn + 1) % 4; store.set('turn', turn);
-  cv.width = old.height; cv.height = old.width;
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.translate(cv.width / 2, cv.height / 2); cx.rotate(Math.PI / 2); cx.drawImage(old, -old.width / 2, -old.height / 2);
-  layout();
+  draw(); layout();
 };
 $('fit').onclick = () => { fill = !fill; store.set('fill', fill ? '1' : '0'); $('fit').setAttribute('aria-pressed', fill); layout(); };
 $('fit').setAttribute('aria-pressed', fill);
@@ -317,11 +407,40 @@ $('snap').onclick = () => cv.toBlob(async (b) => {
 function sheet() {
   const f = [['WiFi', dev.on ? dev.wifi || '–' : '–'], ['Signal', dev.on && dev.rssi ? dev.rssi + ' dBm' : '–'],
     ['Battery', dev.on ? (dev.bm === 1 ? 'about ' + dev.bat + '% (estimated)' : dev.bat >= 0 ? dev.bat + '% · ' + (dev.mv / 1000).toFixed(2) + ' V' : dev.bm ? 'no reading, check the resistors' : 'none, on USB power') : '–'], ['Camera', dev.on ? (dev.cam || 'none') + ' · version ' + dev.ver : 'offline']];
+  if (dev.on && dev.kb) f.push(['Sending', dev.kb + ' KB in ' + (dev.tx / 1000).toFixed(2) + ' s per picture']);
   $('facts').replaceChildren(...f.flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
   $('full').hidden = !(dev.on && dev.bm === 1);
-  for (const p of document.querySelectorAll('.pick')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
+  for (const p of document.querySelectorAll('.pick[data-k]')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
 }
-for (const p of document.querySelectorAll('.pick')) p.onclick = (e) => {
+// ---------- image: night and the sliders ----------
+const toCam = (o) => { if (dev.on && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'set', ...o })); };
+const oldFw = () => dev.on && dev.night === -1;      // firmware before 1.2 has no night of its own
+for (const k in SL) {
+  const [n, a, b] = SL[k], l = document.createElement('label'), r = document.createElement('input'), o = document.createElement('output');
+  r.type = 'range'; r.min = a; r.max = b; r.id = 's-' + k; r.setAttribute('aria-label', n);
+  r.oninput = () => { look[k] = Number(r.value); store.set('look', JSON.stringify(look)); if (k !== 'ev') draw(); sliders(); };
+  r.onchange = () => { if (k === 'ev') toCam({ ev: look.ev }); };
+  l.append(n, r, o); $('sl').append(l);
+}
+function sliders() {
+  for (const k in SL) { const r = $('s-' + k), v = look[k]; if (Number(r.value) !== v) r.value = v; r.nextSibling.textContent = v > 0 && SL[k][1] < 0 ? '+' + v : v; }
+  $('s-ev').disabled = !dev.on || oldFw();
+  for (const b of document.querySelector('[data-night]').children) b.setAttribute('aria-pressed', Number(b.dataset.v) === night);
+  $('moon').setAttribute('aria-pressed', night > 0);
+  $('ntip').hidden = !(oldFw() || night);
+  $('ntip').textContent = oldFw() ? 'Night only brightens the picture here for now. Put MICRO.OCO 1.2 on the camera (error.blue/xiao) and it collects more light itself.' : 'In the dark the camera takes longer per picture, so movement gets slower and blurrier.';
+}
+function setNight(n) { night = n; store.set('night', n); boost = 1; toCam({ night: n }); if (dev.on && !oldFw()) dev.night = n; if (!n) { dark = 0; draw(); } sliders(); }
+$('moon').onclick = () => setNight(night ? 0 : 1);
+document.querySelector('[data-night]').onclick = (e) => { const b = e.target.closest('button'); if (b) setNight(Number(b.dataset.v)); };
+function panel(on) { $('panel').hidden = !on; $('adj').setAttribute('aria-pressed', on); $('adj').setAttribute('aria-expanded', on); layout(); }
+$('adj').onclick = () => panel($('panel').hidden);
+$('pdone').onclick = () => panel(false);
+$('reset').onclick = () => { for (const k in SL) look[k] = SL[k][3]; store.set('look', JSON.stringify(look)); toCam({ ev: 0 }); draw(); sliders(); };
+// the camera remembers night and exposure: a second phone, or this one later, shows what is set
+function follow() { if (!dev.on || oldFw()) return; if (night !== dev.night) { night = dev.night; store.set('night', night); boost = 1; } if (document.activeElement !== $('s-ev')) look.ev = dev.ev; }
+sliders();
+for (const p of document.querySelectorAll('.pick[data-k]')) p.onclick = (e) => {
   const b = e.target.closest('button'); if (!b || !dev.on || !ws) return;
   ws.send(JSON.stringify({ t: 'set', [p.dataset.k]: Number(b.dataset.v) })); dev[p.dataset.k] = Number(b.dataset.v); watchAt = Date.now(); sheet();
 };
@@ -330,7 +449,7 @@ $('full').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"full"}
 $('done').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('tip').hidden = true;
-$('out').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"out"}'); key = null; store.set('key', null); if (ws) { ws.onclose = null; ws = null; } drawn = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); door(); };
+$('out').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"out"}'); key = null; store.set('key', null); if (ws) { ws.onclose = null; ws = null; } drawn = false; if (G) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); G.w = 0; } door(); };
 
 dots();
 if (key) { inside = true; $('door').hidden = true; $('view').hidden = false; show(); connect(); }

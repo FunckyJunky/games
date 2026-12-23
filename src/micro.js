@@ -10,13 +10,14 @@
 // The login code is NOT in this repo (it is public): it is typed on the flash page (error.blue/xiao), goes to the board over
 // USB, and the board tells it to us here. Kept as a salted hash. Changing it signs every browser out.
 //   dev  -> server  {t:"hi", key, code, fresh, ver, ...status}   fresh 1: the code was typed over USB just now (ends a lockout)
-//                   {t:"st", ...status}     status = bat (percent, -1 = unknown), bm (0 USB only, 1 estimated, 2 measured), mv, usb, rssi, wifi, ip, cam, res, q, flip, mirror
+//                   {t:"st", ...status}     status = bat (percent, -1 = unknown), bm (0 USB only, 1 estimated, 2 measured), mv, usb, rssi, wifi, ip, cam, res, q, flip, mirror, night (-1 = firmware before 1.2), ev,
+//                                           kb (a picture's size), tx (ms to send one)
 //                   binary                  one JPEG picture, only while somebody watches
 //                   "ping" every 25 s -> "pong" without waking this object
 //   server -> dev   {t:"ok"} / {t:"no", e}, {t:"view", n} (how many watch: 0 = camera off), {t:"a"} per picture (it sends at most
 //                   a few ahead), {t:"set", ...}
 //   page -> server  {t:"auth", key} or {t:"auth", code} first; {t:"watch", on}, {t:"a"} per picture shown,
-//                   {t:"set", res, q, flip, mirror}, {t:"full"} (battery charged: the estimate starts again), {t:"out"} (sign this browser out)
+//                   {t:"set", res, q, flip, mirror, night, ev}, {t:"full"} (battery charged: the estimate starts again), {t:"out"} (sign this browser out)
 //   server -> page  {t:"in", key} / {t:"no", e, wait}, {t:"dev", on, ...status}, binary pictures
 import { DurableObject } from "cloudflare:workers";
 
@@ -123,7 +124,8 @@ export class MicroCam extends DurableObject {
   status(m) {
     return { bat: num(m.bat, -1, 100, -1), mv: num(m.mv, 0, 6000, 0), bm: num(m.bm, 0, 2, 0), usb: m.usb ? 1 : 0, rssi: num(m.rssi, -120, 0, 0),
       wifi: String(m.wifi || "").slice(0, 32), cam: String(m.cam || "").slice(0, 12), res: num(m.res, 0, 3, 1), q: num(m.q, 0, 2, 1),
-      flip: m.flip ? 1 : 0, mirror: m.mirror ? 1 : 0, low: m.low ? 1 : 0, ver: String(m.ver || "").slice(0, 12) };
+      flip: m.flip ? 1 : 0, mirror: m.mirror ? 1 : 0, night: m.night == null ? -1 : num(m.night, 0, 2, 0), ev: num(m.ev, -2, 2, 0),
+      kb: num(m.kb, 0, 999, 0), tx: num(m.tx, 0, 60000, 0), low: m.low ? 1 : 0, ver: String(m.ver || "").slice(0, 12) };
   }
   async fromDev(ws, a, m) {
     if (m.t === "hi") {
@@ -206,6 +208,8 @@ export class MicroCam extends DurableObject {
       if ("q" in m) s.q = num(m.q, 0, 2, 1);
       if ("flip" in m) s.flip = m.flip ? 1 : 0;
       if ("mirror" in m) s.mirror = m.mirror ? 1 : 0;
+      if ("night" in m) s.night = num(m.night, 0, 2, 0);
+      if ("ev" in m) s.ev = num(m.ev, -2, 2, 0);
       if (d) this.send(d, s);
       return;
     }

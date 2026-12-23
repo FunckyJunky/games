@@ -1,12 +1,14 @@
 // MICRO.OCO: what the parts share. See XiaoMicro.ino.
 #pragma once
 #include <Arduino.h>
-#define MO_VERSION "1.1"
+#define MO_VERSION "1.2"
 
 struct Settings {
   // camera
   int res = 1, q = 1;                 // 0 320x240, 1 640x480, 2 800x600, 3 1280x720 · 0 small, 1 normal, 2 sharp
   bool flip = false, mirror = false;
+  int night = 0;                      // 0 off, 1 night, 2 extra dark: the sensor may take longer and amplify more
+  int ev = 0;                         // exposure -2..2
   // battery
   int bat = 0;                        // 0 USB only, 1 a battery without resistors (estimated), 2 with two resistors on D0 (measured)
   int cap = 500;                      // mAh (only for the page's estimate)
@@ -34,7 +36,7 @@ bool on(bool forShot = false);        // power it up with the settings
 void off();                           // standby: the sensor can't be switched off on this board
 bool isOn();
 const char* name();                   // OV2640, OV3660, "" = none found
-void orient();
+void look();                          // flip, mirror, night, exposure
 }
 
 namespace net {

@@ -12,6 +12,8 @@ A Seeed XIAO ESP32S3 Sense (8 MB flash, 8 MB PSRAM, OV2640 or OV3660) as a WiFi 
   FULL and never puts it to sleep), or a measured battery (mode 2): the XIAO can't measure its own battery. Two equal resistors from battery + to D0 (GPIO1) and D0 to GND, then
   pick it on the flash page. Under the limit it sleeps and looks again every 15 minutes. USB shows only for a computer,
   a plain charger can't be seen.
+- **Night** (`night` 0/1/2, set from the app): a higher gain ceiling and extra frame time for the exposure, so fewer pictures a
+  second in the dark. The app adds its own brightening on top. The lens has an infrared filter: it still needs a little light.
 - **Light:** USER LED (GPIO21, on = LOW) is on while the camera runs.
 
 Build (core 3.3.13, ArduinoJson 7):

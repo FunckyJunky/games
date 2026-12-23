@@ -7,12 +7,23 @@ static char nm[12] = "";
 bool isOn() { return up; }
 const char* name() { return nm; }
 
-void orient() {
+void look() {
   sensor_t* s = up ? esp_camera_sensor_get() : nullptr;
   if (!s) return;
   bool turned = s->id.PID == OV3660_PID;      // this one sits the other way up
   s->set_vflip(s, S.flip != turned);
   s->set_hmirror(s, S.mirror);
+  if (s->id.PID == OV2640_PID) {
+    s->set_ae_level(s, S.ev);
+    s->set_gainceiling(s, S.night == 2 ? GAINCEILING_128X : S.night ? GAINCEILING_32X : GAINCEILING_8X);
+    // COM1 bits 7:6 let the exposure run into extra frames: 0, 3 or 7 of them. Only when it's dark, by itself.
+    s->set_reg(s, 0x103, 0xC0, S.night == 2 ? 0xC0 : S.night ? 0x80 : 0);
+    s->set_reg(s, 0x10F, 0x08, S.night ? 0x08 : 0);
+  } else {
+    s->set_ae_level(s, S.ev * 2);
+    s->set_gainceiling(s, (gainceiling_t)(S.night ? 511 : 248));
+    s->set_aec2(s, S.night > 0);
+  }
 }
 bool on(bool forShot) {
   if (up) return true;
@@ -41,7 +52,7 @@ bool on(bool forShot) {
     if (s->id.PID == OV3660_PID) { s->set_reg(s, 0x3008, 0x40, 0); s->set_brightness(s, 1); s->set_saturation(s, -2); }
     else if (s->id.PID == OV2640_PID) s->set_reg(s, 0x109, 0x10, 0);
   }
-  orient();
+  look();
   digitalWrite(21, LOW);                       // the orange USER LED: the camera is looking
   return true;
 }
