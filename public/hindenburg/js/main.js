@@ -211,7 +211,7 @@ function tick(dt) {
   { const c = camera.position, o = S.mode == 'orbit' && (c.x > 256 || Math.abs(c.z) > 28 || c.x < -12 || c.y > 50); for (const d of P.hall.doors) d.visible = !o; P.hall.HB.visible = true; }
 }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0), real = t - last; last = t; if (document.hidden) return; tick(dt); draw();
-  if (++frames > 90) { slow = slow * .95 + (real > 30 ? 1 : 0) * .05; if (slow > .6 && dpr > .85) { dpr = Math.max(.85, dpr * .85); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 0; frames = 0; } else if (slow > .6 && fx) { fx = false; slow = 0; frames = 0; } } }
+  if (++frames > 90) { slow = slow * .95 + (real > 30 ? 1 : 0) * .05; if (slow > .6 && pool.length > 5) { while (pool.length > 5) scene.remove(pool.pop()); pool.forEach((l, i) => { if (i) l.castShadow = false; }); slow = 0; frames = 0; } else if (slow > .6 && dpr > .85) { dpr = Math.max(.85, dpr * .85); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 0; frames = 0; } else if (slow > .6 && fx) { fx = false; slow = 0; frames = 0; } } }
 (async () => {
   try {
     const t0 = performance.now(), wl = loadWalk(); await build(); await wl; post = makePost(renderer, touch);
