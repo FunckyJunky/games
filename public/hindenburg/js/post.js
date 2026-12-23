@@ -22,7 +22,8 @@ gl_FragColor=vec4(vec3(O),1.);}`, { d: null, pi: new THREE.Matrix4(), px: new TH
 #include <colorspace_fragment>
 gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;}`, { t: null, a: null, b: null, seed: 0 }); mF.toneMapped = true;
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); }; let W = 0, H = 0, fr = 0;
-  return { render(scene, camera) {
+  return { async prepare(scene, camera) { renderer.setRenderTarget(main); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }, // all shaders at once, side by side, instead of one by one at the first look
+    render(scene, camera) {
     renderer.getDrawingBufferSize(size); if (size.x != W || size.y != H) { W = size.x; H = size.y; main.setSize(W, H); const h = [W >> 1, H >> 1]; ao.setSize(...h); ao2.setSize(...h); b1.setSize(W >> 2, H >> 2); b2.setSize(W >> 2, H >> 2); }
     const d = main.depthTexture; renderer.setRenderTarget(main); renderer.render(scene, camera);
     let U = mAO.uniforms; U.d.value = d; U.pi.value.copy(camera.projectionMatrixInverse); U.px.value.set(1 / W, 1 / H); U.pr.value = camera.projectionMatrix.elements[5] * .5; pass(mAO, ao);

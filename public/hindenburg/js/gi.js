@@ -7,6 +7,8 @@ const W = 102, H = 20, D = 202, data = new Uint8Array(W * H * D * 4), T = new Sh
 export const gi = { L: { x: 1, y: 1, z: 1, w: 0 }, S: { x: 1, y: 1, z: 1, w: .55 } }; // L: lamps on the decks, lamps in the car, window light, switched on; S: colour of the daylight, shine
 const U = { giT: { value: T }, giL: { value: gi.L }, giS: { value: gi.S } }; Object.assign(THREE.ShaderLib.standard.uniforms, U); Object.assign(THREE.ShaderLib.physical.uniforms, U);
 const C = THREE.ShaderChunk, put = (k, a, b) => { if (!C[k].includes(a)) return console.warn('gi: no place in', k); C[k] = C[k].replace(a, b); };
+const fresh = new URLSearchParams(location.search).get('fresh'); // ?fresh=1234 measures the first visit: no shader comes from the browser's cache
+if (fresh) C.common += `\nconst float FR${+fresh} = ${+fresh}.;\n`;
 C.lights_physical_pars_fragment += `
 #if defined( STANDARD ) && ! defined( GI_OFF )
 #define GI_ON
