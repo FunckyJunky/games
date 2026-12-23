@@ -76,6 +76,7 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
   .two button { min-height: 48px; border: 1px solid var(--line); border-radius: 9px; }
   .two .main { background: var(--print); color: var(--mask); border-color: var(--print); }
+  #full { width: 100%; min-height: 46px; margin-top: 12px; border: 1px solid var(--gold); border-radius: 9px; color: var(--gold); }
   .tip { color: var(--dim); margin: 12px 0 0; }
 
   @media (orientation: landscape) and (max-height: 500px) {
@@ -121,6 +122,7 @@
 
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div>
   <dl id="facts"></dl>
+  <button id="full" hidden>I just charged it: battery is full</button>
   <h2>Picture size</h2>
   <div class="pick" data-k="res"><button data-v="0">320</button><button data-v="1">640</button><button data-v="2">800</button><button data-v="3">1280</button></div>
   <h2>Detail</h2>
@@ -285,8 +287,8 @@ function show() {
   $('sig').className = 'stat' + (n === 1 ? ' bad' : '');
   const p = d ? d.bat : -1;
   $('fill').setAttribute('width', p >= 0 ? Math.max(1.5, 24 * p / 100) : 0);
-  $('bolt').toggleAttribute('hidden', !(d && d.usb));
-  $('batt').textContent = p >= 0 ? p + '%' : d && d.usb ? 'USB' : '–';
+  $('bolt').toggleAttribute('hidden', !(d && (d.usb || !d.bm)));
+  $('batt').textContent = p >= 0 ? (d.bm === 1 ? '~' : '') + p + '%' : d && (d.usb || !d.bm) ? 'USB' : '–';
   $('bat').className = 'stat' + (p >= 0 && p <= 20 && !d.usb ? ' bad' : '');
   $('playt').textContent = paused ? 'Play' : 'Pause';
   $('playi').setAttribute('d', paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14');
@@ -314,8 +316,9 @@ $('snap').onclick = () => cv.toBlob(async (b) => {
 }, 'image/jpeg', 0.95);
 function sheet() {
   const f = [['WiFi', dev.on ? dev.wifi || '–' : '–'], ['Signal', dev.on && dev.rssi ? dev.rssi + ' dBm' : '–'],
-    ['Battery', dev.on ? (dev.bat >= 0 ? dev.bat + '% · ' + (dev.mv / 1000).toFixed(2) + ' V' : 'not measured (set it up on the flash page)') : '–'], ['Camera', dev.on ? (dev.cam || 'none') + ' · version ' + dev.ver : 'offline']];
+    ['Battery', dev.on ? (dev.bm === 1 ? 'about ' + dev.bat + '% (estimated)' : dev.bat >= 0 ? dev.bat + '% · ' + (dev.mv / 1000).toFixed(2) + ' V' : dev.bm ? 'no reading, check the resistors' : 'none, on USB power') : '–'], ['Camera', dev.on ? (dev.cam || 'none') + ' · version ' + dev.ver : 'offline']];
   $('facts').replaceChildren(...f.flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
+  $('full').hidden = !(dev.on && dev.bm === 1);
   for (const p of document.querySelectorAll('.pick')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
 }
 for (const p of document.querySelectorAll('.pick')) p.onclick = (e) => {
@@ -323,6 +326,7 @@ for (const p of document.querySelectorAll('.pick')) p.onclick = (e) => {
   ws.send(JSON.stringify({ t: 'set', [p.dataset.k]: Number(b.dataset.v) })); dev[p.dataset.k] = Number(b.dataset.v); watchAt = Date.now(); sheet();
 };
 $('set').onclick = () => { $('sheet').hidden = false; sheet(); $('done').focus(); };
+$('full').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"full"}'); };
 $('done').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('tip').hidden = true;

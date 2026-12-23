@@ -8,8 +8,9 @@ A Seeed XIAO ESP32S3 Sense (8 MB flash, 8 MB PSRAM, OV2640 or OV3660) as a WiFi 
   WiFi modem sleep. The certificate is always checked: the login code goes over this link.
 - **Who owns the app:** the first board with a login code. Another board (or this one after a full erase) takes over only with
   the same code. The code is never in the repo or in the firmware. Never print it or the WiFi password on the serial port.
-- **Battery:** the XIAO can't measure its own battery. Two equal resistors from battery + to D0 (GPIO1) and D0 to GND, then
-  tick the box on the flash page. Under the limit it sleeps and looks again every 15 minutes. USB shows only for a computer,
+- **Power:** USB-C only (mode 0), a battery without resistors (mode 1, the percentage is estimated from typical currents since
+  FULL and never puts it to sleep), or a measured battery (mode 2): the XIAO can't measure its own battery. Two equal resistors from battery + to D0 (GPIO1) and D0 to GND, then
+  pick it on the flash page. Under the limit it sleeps and looks again every 15 minutes. USB shows only for a computer,
   a plain charger can't be seen.
 - **Light:** USER LED (GPIO21, on = LOW) is on while the camera runs.
 

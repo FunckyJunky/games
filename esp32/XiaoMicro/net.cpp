@@ -150,7 +150,7 @@ static bool wsSend(uint8_t op, const uint8_t* d, size_t n) {
 }
 static bool sendJson(JsonDocument& d) { String s; serializeJson(d, s); return wsSend(1, (const uint8_t*)s.c_str(), s.length()); }
 static void status(JsonDocument& d) {
-  d["bat"] = battery::percent(); d["mv"] = battery::milli(); d["usb"] = battery::usb() ? 1 : 0; d["rssi"] = (int)WiFi.RSSI(); d["wifi"] = ssid;
+  d["bat"] = battery::percent(); d["mv"] = battery::milli(); d["bm"] = S.bat; d["usb"] = battery::usb() ? 1 : 0; d["rssi"] = (int)WiFi.RSSI(); d["wifi"] = ssid;
   d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0;
   d["low"] = battery::percent() >= 0 && battery::percent() <= S.low + 7 ? 1 : 0; d["ver"] = MO_VERSION;
 }
@@ -220,7 +220,8 @@ static bool frame() {                              // one frame in; false = the 
     const char* e = d["e"] | "";
     state(REFUSED, !strcmp(e, "other") ? "another board is linked, and the login code is a different one" : !strcmp(e, "wait") ? "too many wrong codes, try later" : "login code: 4 to 12 digits");
     return false;
-  } else if (!strcmp(t, "set")) {
+  } else if (!strcmp(t, "full")) { battery::full(); return sendStatus(); }
+  else if (!strcmp(t, "set")) {
     int r = d["res"] | S.res, q = d["q"] | S.q;
     bool again = r != S.res || q != S.q;
     S.res = constrain(r, 0, 3); S.q = constrain(q, 0, 2);

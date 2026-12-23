@@ -1,14 +1,14 @@
 // MICRO.OCO: what the parts share. See XiaoMicro.ino.
 #pragma once
 #include <Arduino.h>
-#define MO_VERSION "1.0"
+#define MO_VERSION "1.1"
 
 struct Settings {
   // camera
   int res = 1, q = 1;                 // 0 320x240, 1 640x480, 2 800x600, 3 1280x720 · 0 small, 1 normal, 2 sharp
   bool flip = false, mirror = false;
   // battery
-  bool bat = false;                   // a battery with its two resistors on D0
+  int bat = 0;                        // 0 USB only, 1 a battery without resistors (estimated), 2 with two resistors on D0 (measured)
   int cap = 500;                      // mAh (only for the page's estimate)
   int low = 8;                        // percent: below this it goes to sleep to save the cell
   int fps = 10;                       // at most this many pictures a second on battery; 0 = as fast as it goes
@@ -20,7 +20,8 @@ void saveSettings();
 namespace battery {
 void begin();
 void tick();                          // every loop
-int percent();                        // 0..100, -1 = not measured
+int percent();                        // 0..100, -1 = unknown
+void full();                          // estimated: it was just charged
 int milli();                          // the cell, mV
 bool usb();                           // a computer on the USB-C (a plain charger can't be seen)
 bool empty();                         // below the limit for a while

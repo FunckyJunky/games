@@ -102,21 +102,22 @@
   </section>
 
   <section id="s-bat">
-    <h2>7 · BATTERY</h2>
-    <label class="chk"><input type="checkbox" id="bon"> <span>A battery is fitted, with the two resistors to D0 (drawing below)</span></label>
+    <h2>7 · POWER AND BATTERY</h2>
+    <label>How is it powered? <select id="bon"><option value="0">USB-C only (charger, power bank, computer)</option><option value="1">Battery, no resistors: percentage is estimated</option><option value="2">Battery with two resistors: percentage is measured</option></select></label>
+    <p class="dim" id="bwhy"></p><div id="bopts">
     <div class="grid2">
       <label>Battery size (mAh) <input type="number" id="bcap" min="20" max="20000" value="500"></label>
-      <label>Go to sleep below <select id="blow"><option value="5">5%</option><option value="8" selected>8%</option><option value="15">15%</option><option value="25">25%</option></select></label>
+      <label id="lowl">Go to sleep below <select id="blow"><option value="5">5%</option><option value="8" selected>8%</option><option value="15">15%</option><option value="25">25%</option></select></label>
       <label>Pictures a second on battery <select id="bfps"><option value="3">3 (longest)</option><option value="5">5</option><option value="10" selected>10</option><option value="0">as many as it can</option></select></label>
       <label>Rough time while watching <input type="text" id="best" readonly tabindex="-1"></label>
-    </div>
-    <div class="row"><button class="main" id="bsave">SAVE BATTERY</button><button id="bread">READ BATTERY</button></div>
+    </div></div>
+    <div class="row"><button class="main" id="bsave">SAVE</button><button id="bread">READ BATTERY</button><button id="bfull">BATTERY IS FULL NOW</button></div>
     <p class="msg" id="bmsg" role="status"></p>
-    <details><summary>Calibrate with a multimeter</summary>
+    <details id="cald"><summary>Calibrate with a multimeter</summary>
       <p>Measure the battery on its + and − while the board runs, and type what you read.</p>
       <div class="row"><input type="number" id="volt" step="0.01" min="2.8" max="4.4" placeholder="3.92" aria-label="Measured volts" style="width:130px"> V <button id="cal">CALIBRATE</button></div></details>
 
-    <h2 style="margin-top:18px">WIRING</h2>
+    <div id="wiring"><h2 style="margin-top:18px">WIRING</h2>
     <svg class="schem" viewBox="0 0 640 380" role="img" aria-label="Bottom of the XIAO: battery minus to the pad marked minus, battery plus to the pad marked plus. One 220 kilo-ohm resistor from battery plus to D0, another 220 kilo-ohm resistor from D0 to GND.">
       <g font-family="VT323, monospace" font-size="19" fill="#f1eee6">
         <rect x="232" y="42" width="190" height="236" rx="16" fill="#1d1d1a" stroke="#4a4639" stroke-width="2"/>
@@ -135,23 +136,23 @@
         <path d="M371 136H318V348H592V330" fill="none" stroke="#7fa8ff" stroke-width="4"/>
         <text x="466" y="292" fill="#ff6b5a" text-anchor="middle">+</text><text x="603" y="348" fill="#7fa8ff">−</text>
         <!-- resistors -->
-        <path d="M450 300V164H540V144" fill="none" stroke="#ff6b5a" stroke-width="3"/><circle cx="450" cy="300" r="5" fill="#ff6b5a"/>
-        <rect x="530" y="94" width="20" height="50" fill="#d9c79a"/><text x="560" y="125">220k</text>
+        <g class="rs"><path d="M450 300V164H540V144" fill="none" stroke="#ff6b5a" stroke-width="3"/><circle cx="450" cy="300" r="5" fill="#ff6b5a"/>
+        <rect x="530" y="94" width="20" height="50" fill="#d9c79a"/><text class="rs" x="560" y="125">220k</text>
         <path d="M540 94V76H417" fill="none" stroke="#a9dc8a" stroke-width="3"/>
         <circle cx="470" cy="76" r="5" fill="#a9dc8a"/>
         <path d="M470 76V12H130V40" fill="none" stroke="#a9dc8a" stroke-width="3"/>
         <rect x="120" y="40" width="20" height="50" fill="#d9c79a"/><text x="110" y="71" text-anchor="end">220k</text>
-        <path d="M130 90V106H237" fill="none" stroke="#7fa8ff" stroke-width="3"/>
-        <text x="20" y="180" fill="#ff6b5a">red: battery +</text><text x="20" y="204" fill="#7fa8ff">blue: − / GND</text><text x="20" y="228" fill="#a9dc8a">green: to D0</text>
+        <path d="M130 90V106H237" fill="none" stroke="#7fa8ff" stroke-width="3"/></g>
+        <text x="20" y="180" fill="#ff6b5a">red: battery +</text><text x="20" y="204" fill="#7fa8ff">blue: − / GND</text><text class="rs" x="20" y="228" fill="#a9dc8a">green: to D0</text>
       </g>
     </svg>
     <ol>
       <li><b>Battery:</b> its − to the pad marked −, its + to the pad marked +. Check the marks and your battery's wires with a multimeter first: swapped wires break the board.</li>
-      <li><b>Two equal resistors</b> (220k, 200k or 100k): one from battery + to <b>D0</b>, one from <b>D0</b> to <b>GND</b>. The board charges a battery but can't measure it by itself; without them the app shows no percentage.</li>
-      <li>Never connect battery + straight to D0: it takes 3.3 V at most.</li>
+      <li class="rs"><b>Two equal resistors</b> (220k, 200k or 100k): one from battery + to <b>D0</b>, one from <b>D0</b> to <b>GND</b>. The board charges a battery but can't measure it by itself; without them the app shows no percentage.</li>
+      <li class="rs">Never connect battery + straight to D0: it takes 3.3 V at most.</li>
       <li>Use a single 3.7 V LiPo cell with a protection circuit. It charges through the USB-C, slowly.</li>
       <li>Solder with the USB unplugged. Put tape or heat-shrink over the bare wires.</li>
-    </ol>
+    </ol></div>
   </section>
 
   <section>
@@ -383,11 +384,22 @@ $('shot').onclick = () => job('smsg', async () => {
 // ---------- battery ----------
 function rough() { const f = Number($('bfps').value), h = Number($('bcap').value) * 0.85 / (f === 3 ? 130 : f === 5 ? 150 : f === 10 ? 180 : 220); $('best').value = !(h > 0) ? '' : h < 1.5 ? 'about ' + Math.round(h * 12) * 5 + ' minutes' : 'about ' + (Math.round(h * 2) / 2) + ' hours'; }
 $('bcap').oninput = $('bfps').onchange = rough; rough();
+function mode() {
+  const m = $('bon').value;
+  $('bwhy').textContent = m === '0' ? 'Nothing to solder. The app shows USB in place of a percentage. Some power banks switch themselves off because the board uses so little.'
+    : m === '1' ? 'Only the two battery wires. The board counts down from full using the battery size, so it can be well off. After every charge press BATTERY IS FULL NOW, here or in the app. It cannot see an empty battery, so use one with a protection circuit.'
+    : 'Two extra resistors let the board measure the battery and go to sleep before it is empty.';
+  $('bopts').hidden = $('wiring').hidden = m === '0'; $('bfull').hidden = m !== '1'; $('bread').hidden = m === '0'; $('cald').hidden = $('lowl').hidden = m !== '2';
+  for (const e of document.querySelectorAll('.rs')) e.style.display = m === '2' ? '' : 'none';
+}
+$('bon').onchange = mode; mode();
+$('bfull').onclick = () => job('bmsg', async () => { await find(); await last('FULL', /^OK FULL/); await readBat(); });
 function pickOpt(id, v) { const s = $(id); if (![...s.options].some((o) => o.value === v)) s.add(new Option(v + (id === 'blow' ? '%' : ''), v)); s.value = v; }
 async function readBat() {
   const [p, mv, usb, on, cap, low, fps] = (await last('BAT', /^BAT /)).slice(4).split('|');
-  $('bon').checked = on === '1'; $('bcap').value = cap; pickOpt('blow', low); pickOpt('bfps', fps); rough();
-  if (on !== '1') msg('bmsg', 'No battery set.');
+  $('bon').value = on; mode(); $('bcap').value = cap; pickOpt('blow', low); pickOpt('bfps', fps); rough();
+  if (on === '0') msg('bmsg', 'Set to USB power.');
+  else if (on === '1') msg('bmsg', 'About ' + p + '%, estimated.', 'ok');
   else if (p === '-1') msg('bmsg', 'D0 reads ' + (mv / 1000).toFixed(2) + " V: that isn't a battery. Check the two resistors and the battery wires.", 'err');
   else msg('bmsg', p + '% · ' + (mv / 1000).toFixed(2) + ' V' + (usb === '1' ? ' · on USB, so it reads a little high' : ''), 'ok');
 }
@@ -395,8 +407,8 @@ $('bread').onclick = () => job('bmsg', async () => { await find(); await readBat
 $('bsave').onclick = () => job('bmsg', async () => {
   const cap = Math.round(Number($('bcap').value));
   if (!(cap >= 20 && cap <= 20000)) return msg('bmsg', 'Battery size: 20 to 20000 mAh.', 'err');
-  await find(); await last(['BATSET ' + ($('bon').checked ? 1 : 0), cap, $('blow').value, $('bfps').value].join('|'), /^OK BATSET/);
-  msg('bmsg', 'Saved. Measuring…', 'ok'); await sleep(3000); await readBat();
+  await find(); await last(['BATSET ' + ($('bon').value), cap, $('blow').value, $('bfps').value].join('|'), /^OK BATSET/);
+  msg('bmsg', 'Saved…', 'ok'); await sleep(3000); await readBat();
 });
 $('cal').onclick = () => job('bmsg', async () => {
   const mv = Math.round(Number($('volt').value.replace(',', '.')) * 1000);

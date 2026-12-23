@@ -9,8 +9,9 @@
 //   WIFI <name><TAB><password>  remembers it (the last four) and joins; WIFI OFF forgets them all
 //   CODE <4 to 12 digits>       the web app's login code (never printed back)
 //   LINK                        LINK <state>|<wifi>|<ip>|<dBm>|<watching>|<message> (also by itself when it changes)
-//   BAT                         BAT <percent, -1 = none>|<mV>|<usb>|<on>|<mAh>|<low %>|<fps>|<cal>
-//   BATSET <on>|<mAh>|<low %>|<fps>   the battery's settings
+//   BAT                         BAT <percent, -1 = none>|<mV>|<usb>|<mode>|<mAh>|<low %>|<fps>|<cal>
+//   BATSET <mode>|<mAh>|<low %>|<fps>   mode 0 USB only, 1 battery (estimated), 2 battery + two resistors on D0
+//   FULL                        mode 1: the battery is full now
 //   CAL <mV>                    what a multimeter says right now (0 = forget)
 //   SHOT                        SHOT <camera> <base64 JPEG>
 //   RESTART
@@ -26,7 +27,7 @@ static void loadSettings() {
   Preferences p;
   p.begin("microset", true);
   S.res = p.getInt("res", S.res); S.q = p.getInt("q", S.q); S.flip = p.getBool("flip", false); S.mirror = p.getBool("mirror", false);
-  S.bat = p.getBool("bat", false); S.cap = p.getInt("cap", S.cap); S.low = p.getInt("low", S.low); S.fps = p.getInt("fps", S.fps);
+  S.bat = constrain(p.getInt("bmode", 0), 0, 2); S.cap = p.getInt("cap", S.cap); S.low = p.getInt("low", S.low); S.fps = p.getInt("fps", S.fps);
   S.cal = p.getFloat("cal", 1.0f);
   p.end();
 }
@@ -34,7 +35,7 @@ void saveSettings() {
   Preferences p;
   p.begin("microset", false);
   p.putInt("res", S.res); p.putInt("q", S.q); p.putBool("flip", S.flip); p.putBool("mirror", S.mirror);
-  p.putBool("bat", S.bat); p.putInt("cap", S.cap); p.putInt("low", S.low); p.putInt("fps", S.fps); p.putFloat("cal", S.cal);
+  p.putInt("bmode", S.bat); p.putInt("cap", S.cap); p.putInt("low", S.low); p.putInt("fps", S.fps); p.putFloat("cal", S.cal);
   p.end();
 }
 
@@ -100,7 +101,7 @@ static void command(const String& c) {
   else if (c.startsWith("BATSET ")) {
     int on, cap, low, fps;
     if (sscanf(c.c_str() + 7, "%d|%d|%d|%d", &on, &cap, &low, &fps) != 4) { Serial.println("ERR BATSET"); return; }
-    S.bat = on != 0; S.cap = constrain(cap, 20, 20000); S.low = constrain(low, 2, 40); S.fps = constrain(fps, 0, 20);
+    S.bat = constrain(on, 0, 2); S.cap = constrain(cap, 20, 20000); S.low = constrain(low, 2, 40); S.fps = constrain(fps, 0, 20);
     saveSettings();
     Serial.println("OK BATSET");
   } else if (c.startsWith("CAL ")) {
@@ -116,7 +117,8 @@ static void command(const String& c) {
     saveSettings();
     battery::begin();
     Serial.println("OK CAL");
-  } else if (c == "SHOT") net::shot();
+  } else if (c == "FULL") { battery::full(); Serial.println("OK FULL"); }
+  else if (c == "SHOT") net::shot();
   else if (c == "RESTART") { Serial.println("OK RESTART"); delay(100); ESP.restart(); }
   else if (c.length()) Serial.println("ERR ?");
 }
@@ -129,7 +131,7 @@ void setup() {
   Serial.setTxTimeoutMs(20);                       // nobody listening: don't wait
   loadSettings();
   battery::begin();
-  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER && S.bat) {
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER && S.bat == 2) {
     delay(400);                                    // (a computer on the USB-C shows after a moment)
     int mv = battery::readNow();
     if (mv > 2500 && mv < 4500 && battery::toPercent(mv) < S.low + 5 && !battery::usb()) nap();
