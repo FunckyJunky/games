@@ -369,6 +369,10 @@ public/                 the website
                         js/manifest.js lists the 110 invented people aboard (50 passengers, 60 crew); people.js furnishes each berth from it, pictures.js draws their wall pictures.
                         js/stations.js: a seat for each passenger, a work place for each crewman, the wall maps. js/tips.js: name and function of every control (box + text).
                         js/startup.js: the 22-step start-up in FPV with the yellow line. js/nav.json is its route network: run tools/hindenburg/nav.py after every bake.
+                        js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
+                        and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
+                        js/labels.js + labels.json: the name plates. After moving an instrument run tools/hindenburg/plates.py, which finds a free flat place for each.
+                        tools/hindenburg/use.py uses every control once and reports dead ones.
                         tools/hindenburg/mis.py plays the whole start-up by following the line; run it after moving walls, doors or controls.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)

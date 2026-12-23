@@ -228,6 +228,8 @@ const WUV = { fabric: .5, ceil: .5, linen: 1.1, leather: .5, seatM: .5, blueS: .
 const UP = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 const gBox = new THREE.BoxGeometry(1, 1, 1), cylCache = {}, SPH = {};
 const gCyl = (n, t = 1, open = false) => cylCache[n + '_' + t + open] ||= new THREE.CylinderGeometry(t, 1, 1, n, 1, open);
+export const LIVE = [], PARTS = {}; // dials with a needle, and parts that move
+const liveOn = (B, uv, m, r) => (B.live ||= []).push({ n: uv.live, uv, m: B.top.clone().multiply(m), r });
 export class Batch {
   constructor(name) { this.name = name; this.parts = {}; this.stack = [new THREE.Matrix4()]; }
   get top() { return this.stack[this.stack.length - 1]; }
@@ -263,8 +265,8 @@ export class Batch {
   sph(mat, x, y, z, r, sy = 1, n = 10, sz = 1) { SPH[n] ||= new THREE.SphereGeometry(1, n, Math.max(5, n * .6 | 0)); return this.geo(mat, SPH[n], _m.compose(_v.set(x, y, z), _q.identity(), _s.set(r, r * sy, r * sz))); }
   torus(mat, x, y, z, r, t, axis = 'x', n = 24, arc = Math.PI * 2, e = null) { const g = new THREE.TorusGeometry(r, t, 6, n, arc); if (axis == 'x') g.rotateY(Math.PI / 2); if (axis == 'y') g.rotateX(Math.PI / 2); if (e) g.applyMatrix4(_m.makeRotationFromEuler(e)); return this.geo(mat, g, _m.makeTranslation(x, y, z)); }
   // a picture from the atlas: centre, size, facing (ry) and tilt (rx)
-  pic(uv, x, y, z, w, h, ry = 0, rx = 0, mat = 'atlas', rz = 0) { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) ? uv[2] : uv[0], u.getY(i) ? uv[3] : uv[1]); _q.setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); return this.geo(mat, g, _m.compose(_v.set(x, y, z), _q, _s.set(1, 1, 1))); }
-  disc(uv, x, y, z, r, ry = 0, rx = 0) { const g = new THREE.CircleGeometry(r, 32), u = g.attributes.uv, k = .985; for (let i = 0; i < u.count; i++) u.setXY(i, uv[0] + (uv[2] - uv[0]) * (.5 + (u.getX(i) - .5) * k), uv[1] + (uv[3] - uv[1]) * (.5 + (u.getY(i) - .5) * k)); _q.setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')); return this.geo('atlas', g, _m.compose(_v.set(x, y, z), _q, _s.set(1, 1, 1))); }
+  pic(uv, x, y, z, w, h, ry = 0, rx = 0, mat = 'atlas', rz = 0) { if (uv.live) { const f = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)); liveOn(this, uv, f, w / 2 * 55 / 59); } const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) ? uv[2] : uv[0], u.getY(i) ? uv[3] : uv[1]); _q.setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); return this.geo(mat, g, _m.compose(_v.set(x, y, z), _q, _s.set(1, 1, 1))); }
+  disc(uv, x, y, z, r, ry = 0, rx = 0) { if (uv.live) { liveOn(this, uv, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)), r); if (uv.card) return this; } const g = new THREE.CircleGeometry(r, 32), u = g.attributes.uv, k = .985; for (let i = 0; i < u.count; i++) u.setXY(i, uv[0] + (uv[2] - uv[0]) * (.5 + (u.getX(i) - .5) * k), uv[1] + (uv[3] - uv[1]) * (.5 + (u.getY(i) - .5) * k)); _q.setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')); return this.geo('atlas', g, _m.compose(_v.set(x, y, z), _q, _s.set(1, 1, 1))); }
   quad(mat, a, b, c, d, uv = [0, 0, 1, 1]) { const g = new THREE.BufferGeometry(), V = [a, b, c, d].map(p => Array.isArray(p) ? p : [p.x, p.y, p.z]); g.setAttribute('position', new THREE.Float32BufferAttribute(V.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return this.geo(mat, g); }
   // triangular lattice girder between two points
   girder(mat, a, b, w, up) {
@@ -274,7 +276,14 @@ export class Batch {
     for (let i = 0; i < 3; i++) { const p = c[i], q = c[(i + 1) % 3], nn = p.clone().add(q).normalize(), o = P.length / 3; for (const [e, f, u, v] of [[A, p, 0, 0], [A, q, 1, 0], [B, q, 1, v1], [B, p, 0, v1]]) { P.push(e.x + f.x, e.y + f.y, e.z + f.z); N.push(nn.x, nn.y, nn.z); U.push(u, v); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return this.geo(mat, g);
   }
+  // a needle over a dial that is part of a larger picture
+  hand(n, x, y, z, r, ry, o) { liveOn(this, { live: n, lo: 0, hi: 1, white: 1, a0: 3.6, a1: 5.8, ...o }, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(ry)), r); return this; }
+  // a small display, written by instruments.js
+  screen(id, x, y, z, w, h, ry = 0) { liveOn(this, { live: 'screen', id, w, h }, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(ry)), 0); return this; }
+  // a part that moves: f builds it round its own pivot; instruments.js turns PARTS[id].g
+  part(id, x, y, z, f) { const q = new Batch('move'), g = new THREE.Group(), p = new THREE.Group(); f(q); p.name = 'slide'; p.big = /^(ru|el|w)/.test(id); p.matrixAutoUpdate = false; p.matrix.copy(this.top).multiply(new THREE.Matrix4().makeTranslation(x, y, z)); p.add(g); (this.moving ||= []).push([p, q, g]); PARTS[id] = { g, p }; return this; }
   build(parent, o = {}) {
+    for (const l of this.live || []) { l.parent = parent; LIVE.push(l); } this.live = null; for (const [p, q, g] of this.moving || []) { q.build(g); parent.add(p); } this.moving = null;
     const G = new THREE.Group(); G.name = this.name;
     const jobs = []; for (const k in this.parts) { if (!o.chunk) { jobs.push([k, this.parts[k]]); continue; } const c = {}; for (const g of this.parts[k]) { const p = g.attributes.position; let x = 0; for (let i = 0; i < p.count; i += Math.max(1, p.count >> 3)) x += p.getX(i); (c[Math.floor(x / Math.ceil(p.count / Math.max(1, p.count >> 3)) / o.chunk)] ||= []).push(g); } for (const i in c) jobs.push([k, c[i]]); }
     for (const [k, list] of jobs) {
