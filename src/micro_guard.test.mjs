@@ -1,0 +1,32 @@
+// g++ -O2 -o /tmp/mt esp32/XiaoMicro/test/motion_test.cpp && /tmp/mt > /tmp/walk.txt && node src/micro_guard.test.mjs
+import fs from "node:fs";
+import { Track, maskOf, cleanZone, START, unturn, readSeen, decide, inZone, cellsOf, along, GW, GH, DEFAULTS } from "./micro_guard.js";
+let bad = 0;
+const T = (n, c, x) => { console.log(c ? "ok  " : "FAIL", n, c ? "" : JSON.stringify(x)); if (!c) bad++; };
+const [, closer, away] = fs.readFileSync("/tmp/walk.txt", "utf8").split(/closer\n|away\n/).map((s) => s.trim().split("\n"));
+const all = cleanZone({ poly: [[.1, 0], [.7, 0], [.7, 1], [.1, 1]], arrow: [[.3, .3], [.4, .9]] });
+const run = (l) => { const t = new Track(); let at = -1; l.forEach((h, i) => { const r = t.add(h, all, 1, 1000 + i * 400); if (r.closer && at < 0) at = i; }); return { at, ...t.sum() }; };
+const c = run(closer), a = run(away);
+T("detector's walk towards the camera", c.at > 0 && c.at < 12, c);
+T("the walk away isn't", a.at < 0, a);
+T("the start area is fine", cleanZone(START));
+const area = cellsOf(maskOf(START)).length / (GW * GH); T("the start area covers a sensible part", area > .15 && area < .4, area);
+T("mask is 300 digits", maskOf(START).length === 300);
+// somebody on the owner's path, camera on its side: the feet go from far (right) to near (left)
+const fig = (k, y = .54) => { const x0 = .85 - .65 * k, w = .1 + .5 * k; let s = ""; for (let i = 0; i < GW * GH; i += 4) { let v = 0; for (let j = 0; j < 4; j++) { const x = ((i + j) % GW + .5) / GW, yy = (Math.floor((i + j) / GW) + .5) / GH; v = v << 1 | (x > x0 && x < x0 + w && Math.abs(yy - y) < .03 + .07 * k ? 1 : 0); } s += v.toString(16); } return s; };
+const and = (h) => { const m = maskOf(START); return [...h].map((c, i) => (parseInt(c, 16) & parseInt(m[i], 16)).toString(16)).join(""); };
+const walk = (f, n = 14) => { const t = new Track(); let hit = 0; for (let i = 0; i < n; i++) hit |= t.add(and(f(i / (n - 1))), START, 1, i * 450).closer; return !!hit; };
+T("down the owner's path", walk((k) => fig(k)));
+T("up the owner's path isn't", !walk((k) => fig(1 - k)));
+T("standing still, moving a bit, isn't", !walk((k) => fig(.5 + .03 * Math.sin(k * 40))));
+T("crossing the path isn't", !walk((k) => fig(.4, .35 + .4 * k)));
+T("unturn undoes the turn", JSON.stringify(unturn([.4, .8, .6, .95], 3)) === "[0.05,0.4,0.2,0.6]", unturn([.4, .8, .6, .95], 3));
+const p = readSeen([{ label: "person", score: .9, box: { xmin: 96, ymin: 100, xmax: 144, ymax: 260 } }], { w: 240, h: 320 }, 3);
+T("a person read and in the area", p.person && inZone(START, p.items, 3), p);
+const cat = readSeen([{ label: "cat", score: .9, box: { xmin: 0, ymin: 0, xmax: 9, ymax: 9 } }], { w: 240, h: 320 }, 0);
+const go = { n: 9, closer: true, close: false };
+T("closer in the dark tells", decide(DEFAULTS, go, null) === "closer" && decide(DEFAULTS, go, readSeen([], { w: 1, h: 1 }, 0)) === "closer");
+T("a cat doesn't", decide(DEFAULTS, go, cat) === "");
+T("only when sure", decide({ ...DEFAULTS, sure: 1 }, go, null) === "" && decide({ ...DEFAULTS, sure: 1 }, go, p) === "closer");
+T("bad zones", !cleanZone({ poly: [[0, 0], [0, 0], [0, 0]], arrow: [[0, 0], [1, 1]] }) && !cleanZone(null) && !cleanZone({ poly: [[0, 0], [1, 0], [1, 1]], arrow: [[0, 0], [0, 0]] }));
+process.exit(bad);

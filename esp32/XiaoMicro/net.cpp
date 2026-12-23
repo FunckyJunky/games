@@ -8,6 +8,7 @@
 #include <base64.h>
 #include "certs.h"
 #include "esp_camera.h"
+#include "motion.h"
 #include "mbedtls/platform.h"
 
 #define HOST "error.blue"
@@ -18,7 +19,7 @@ struct Cred { String s, p; };
 static Cred creds[4];
 static int nCred = 0;
 static WiFiClientSecure tls;
-static const size_t RX_MAX = 1024;
+static const size_t RX_MAX = 1500;
 static uint8_t rx[RX_MAX + 1];
 enum { NOWIFI, JOINING, NOCODE, LINKING, ONLINE, REFUSED };
 static const char* const NAMES[] = {"NO WIFI", "JOINING", "NO CODE", "LINKING", "ONLINE", "REFUSED"};
@@ -28,6 +29,13 @@ static char msg[64] = "", ssid[34] = "", ip[20] = "";
 static volatile int why = 0;
 static uint32_t lastRx = 0, lastPing = 0, lastSt = 0, lastPic = 0, lastAck = 0, calmAt = 0;
 static bool hello = false;
+// the guard (src/micro_guard.js decides; here is only what moves, and a picture for the AI when it asks)
+static bool guard = false, wantAi = false;
+static int gSens = 1, gTurn = 0;
+static bool gMask[Motion::N];
+static Motion motion;
+static uint32_t lastLook = 0;
+static bool wasMoving = false;
 static float sendMs = 0, sendKb = 0;               // how the pictures get out, for the app
 static String code, key;
 static bool fresh = false;
@@ -152,7 +160,7 @@ static bool wsSend(uint8_t op, const uint8_t* d, size_t n) {
 static bool sendJson(JsonDocument& d) { String s; serializeJson(d, s); return wsSend(1, (const uint8_t*)s.c_str(), s.length()); }
 static void status(JsonDocument& d) {
   d["bat"] = battery::percent(); d["mv"] = battery::milli(); d["bm"] = S.bat; d["usb"] = battery::usb() ? 1 : 0; d["rssi"] = (int)WiFi.RSSI(); d["wifi"] = ssid;
-  d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0; d["night"] = S.night; d["ev"] = S.ev;
+  d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0; d["night"] = S.night; d["ev"] = S.ev; d["gd"] = guard ? 1 : 0;
   d["tx"] = (int)sendMs; d["kb"] = (int)(sendKb + 0.5f);
   d["low"] = battery::percent() >= 0 && battery::percent() <= S.low + 7 ? 1 : 0; d["ver"] = MO_VERSION;
 }
@@ -222,7 +230,19 @@ static bool frame() {                              // one frame in; false = the 
     const char* e = d["e"] | "";
     state(REFUSED, !strcmp(e, "other") ? "another board is linked, and the login code is a different one" : !strcmp(e, "wait") ? "too many wrong codes, try later" : "login code: 4 to 12 digits");
     return false;
-  } else if (!strcmp(t, "full")) { battery::full(); return sendStatus(); }
+  } else if (!strcmp(t, "guard")) {                // on, sens, turn (quarters clockwise until it's upright), mask (hex, 4 cells a digit)
+    bool on = (d["on"] | 0) != 0;
+    const char* m = d["mask"] | "";
+    int len = strlen(m);
+    for (int i = 0; i < Motion::N; i++) {
+      char c = i / 4 < len ? m[i / 4] : 'f';
+      int v = c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
+      gMask[i] = v >> (3 - (i & 3)) & 1;
+    }
+    gSens = constrain(d["sens"] | 1, 0, 2); gTurn = (d["turn"] | 0) & 3;
+    if (on != guard) { guard = on; motion.reset(); wasMoving = false; if (!on) calmAt = millis(); return sendStatus(); }
+  } else if (!strcmp(t, "snap")) wantAi = guard || views > 0;
+  else if (!strcmp(t, "full")) { battery::full(); return sendStatus(); }
   else if (!strcmp(t, "set")) {
     int r = d["res"] | S.res, q = d["q"] | S.q;
     bool again = r != S.res || q != S.q;
@@ -231,16 +251,76 @@ static bool frame() {                              // one frame in; false = the 
     if (!d["mirror"].isNull()) S.mirror = (d["mirror"] | 0) != 0;
     S.night = constrain(d["night"] | S.night, 0, 2);
     S.ev = constrain(d["ev"] | S.ev, -2, 2);
-    if (again) { cam::off(); ahead = 0; }
+    if (again) { cam::off(); ahead = 0; motion.reset(); }
     changed();
     return sendStatus();
   }
   return true;
 }
+// what moves in the guard's area, a few times a second: {t:"mv", c: the cells, 4 to a hex digit}; once more when it's over
+static bool lookFor(camera_fb_t* f) {
+  uint32_t now = millis();
+  if (!guard || now - lastLook < 330) return true;
+  lastLook = now;
+  static uint8_t* px = (uint8_t*)heap_caps_malloc(200 * 200 * 2, MALLOC_CAP_SPIRAM);
+  int div = f->width <= 320 ? 4 : 8, w = f->width / div, h = f->height / div;
+  if (!px || w * h > 200 * 200 || w < Motion::W || h < Motion::H || !cam::small(f->buf, f->len, f->width, f->height, div, px)) return true;
+  motion.look(px, w, h, gSens, cam::be);
+  int n = 0;
+  char c[Motion::N / 4 + 1];
+  for (int i = 0; i < Motion::N; i += 4) {
+    int v = 0;
+    for (int k = 0; k < 4; k++) { bool m = motion.moved[i + k] && gMask[i + k]; v = v << 1 | m; n += m; }
+    c[i / 4] = "0123456789abcdef"[v];
+  }
+  c[Motion::N / 4] = 0;
+  bool moving = n >= 3;
+  if (!moving && !wasMoving) return true;
+  wasMoving = moving;
+  JsonDocument d;
+  d["t"] = "mv"; d["c"] = moving ? c : "";
+  return sendJson(d);
+}
+// a picture for the AI: about 320 wide, turned upright, brightened when it's dark. {t:"ai"} and then the JPEG
+static bool sendAi(camera_fb_t* f) {
+  wantAi = false;
+  int div = f->width <= 320 ? 1 : 2, w = f->width / div, h = f->height / div;
+  size_t n = (size_t)w * h;
+  uint8_t* a = (uint8_t*)heap_caps_malloc(n * 2, MALLOC_CAP_SPIRAM), *b = (uint8_t*)heap_caps_malloc(n * 2, MALLOC_CAP_SPIRAM), *j = nullptr;
+  size_t jn = 0;
+  bool ok = true;
+  if (a && b && cam::small(f->buf, f->len, f->width, f->height, div, a)) {
+    int hist[64] = {0}, lo = 0, hi = 63, s = 0, hiB = cam::be ? 0 : 1;
+    for (size_t i = 0; i < n; i++) hist[((a[2 * i + hiB] << 3) | (a[2 * i + 1 - hiB] >> 5)) & 63]++;       // green
+    while (lo < 20 && (s += hist[lo]) < (int)(n / 20)) lo++;
+    s = 0;
+    while (hi > lo + 6 && (s += hist[hi]) < (int)(n / 30)) hi--;                       // (a few lamps don't count)
+    float g = constrain(56.0f / (hi - lo), 1.0f, 6.0f), base = g > 1.05f ? lo : 0;
+    uint8_t G6[64], G5[32];
+    for (int i = 0; i < 64; i++) G6[i] = constrain((int)((i - base) * g + .5f), 0, 63);
+    for (int i = 0; i < 32; i++) G5[i] = constrain((int)((i - base / 2) * g + .5f), 0, 31);
+    int W = gTurn & 1 ? h : w, H = gTurn & 1 ? w : h;
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) {
+        int rx = gTurn == 1 ? y : gTurn == 2 ? w - 1 - x : gTurn == 3 ? w - 1 - y : x, ry = gTurn == 1 ? h - 1 - x : gTurn == 2 ? h - 1 - y : gTurn == 3 ? x : y;
+        const uint8_t* p = a + 2 * (ry * w + rx);
+        int v = p[hiB] << 8 | p[1 - hiB], o = G5[v >> 11] << 11 | G6[v >> 5 & 63] << 5 | G5[v & 31];
+        uint8_t* q = b + 2 * (y * W + x);
+        q[0] = o >> 8; q[1] = o;
+      }
+    if (fmt2jpg(b, n * 2, W, H, PIXFORMAT_RGB565, 75, &j, &jn) && jn < 200000) {
+      static const char AI[] = "{\"t\":\"ai\"}";
+      ok = wsSend(1, (const uint8_t*)AI, sizeof AI - 1) && wsSend(2, j, jn);
+    }
+  }
+  free(a); free(b); free(j);
+  return ok;
+}
 static bool picture() {                            // one picture out, when it's time; false = the link broke
   uint32_t now = millis();
-  if (ahead >= 3) { if (now - lastAck > 6000) { ahead = 0; lastAck = now; } return true; }
-  int cap = S.bat && !battery::usb() && S.fps ? S.fps : 20;
+  if (views > 0 && ahead >= 3) { if (now - lastAck > 6000) { ahead = 0; lastAck = now; } return true; }
+  bool live = views > 0;
+  int cap = !live ? 4 : S.bat && !battery::usb() && S.fps ? S.fps : 20;
   if (now - lastPic < 1000u / cap) return true;
   static uint32_t failAt = 0;
   if (!cam::isOn()) {
@@ -249,11 +329,14 @@ static bool picture() {                            // one picture out, when it's
     WiFi.setSleep(false);
     if (!cam::on()) { failAt = millis(); return sendStatus(); }
     failAt = 0;
+    motion.reset();
     return sendStatus();
   }
   camera_fb_t* f = esp_camera_fb_get();
   if (!f) { cam::off(); return true; }
   lastPic = now;
+  if (f->len >= 100 && !(lookFor(f) && (!wantAi || sendAi(f)))) { esp_camera_fb_return(f); return false; }
+  if (!live) { esp_camera_fb_return(f); return true; }
   if (!ahead) lastAck = now;
   ahead = ahead + 1;
   uint32_t t0 = millis();
@@ -281,10 +364,11 @@ static void doShot() {
   }
   if (!was) cam::off();
 }
-static void drop() { tls.stop(); hello = false; views = 0; ahead = 0; }
+static void drop() { tls.stop(); hello = false; views = 0; ahead = 0; guard = false; wantAi = false; }
 
 static void task(void*) {
   uint32_t next = 0, back = 2000;
+  cam::findOrder();
   cam::on(true);                                   // is it there? Then to standby
   cam::off();
   for (;;) {
@@ -320,9 +404,11 @@ static void task(void*) {
     if (ok && !hello && now - lastRx > 15000) ok = false;
     if (ok && hello) {
       back = 2000;
-      if (views > 0) ok = picture();
+      if (views > 0 || guard) ok = picture();
       else if (cam::isOn() && now - calmAt > 4000) cam::off();
       if (ok && now - lastSt > (views > 0 ? 5000u : 60000u)) ok = sendStatus();
+      if (guard && !views) { if (!WiFi.getSleep()) WiFi.setSleep(true); delay(15); }
+      else if (views && WiFi.getSleep()) WiFi.setSleep(false);
       if (!cam::isOn() && !views) { cpu(80); if (!WiFi.getSleep()) WiFi.setSleep(true); delay(20); }
     }
     if (!ok) { drop(); if (st != REFUSED) { state(LINKING, "the link broke"); next = millis() + back; back = min<uint32_t>(back * 2, 60000); } }
@@ -343,6 +429,6 @@ void scan() { wantScan = true; }
 void newWifi() { wantWifi = true; }
 void newCode() { wantCode = true; }
 void shot() { wantShot = true; }
-bool resting() { return views == 0; }
+bool resting() { return views == 0 && !guard; }
 void bye() { wantBye = true; for (int i = 0; i < 300 && !saidBye; i++) delay(20); }
 }

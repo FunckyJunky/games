@@ -7,6 +7,21 @@ static char nm[12] = "";
 bool isOn() { return up; }
 const char* name() { return nm; }
 
+// the decoder's byte order isn't documented, the encoder's is (high byte first): a red square goes in and comes out again
+bool be = true;
+void findOrder() {
+  static uint8_t red[16 * 16 * 2], back[16 * 16 * 2];
+  for (int i = 0; i < 256; i++) { red[2 * i] = 0xF8; red[2 * i + 1] = 0; }
+  uint8_t* j = nullptr;
+  size_t n = 0;
+  if (fmt2jpg(red, sizeof red, 16, 16, PIXFORMAT_RGB565, 90, &j, &n) && jpg2rgb565(j, n, back, JPG_SCALE_NONE)) be = back[2 * 136] > back[2 * 136 + 1];
+  free(j);
+}
+bool small(const uint8_t* jpg, size_t len, int w, int h, int div, uint8_t* out) {
+  (void)w; (void)h;
+  return jpg2rgb565(jpg, len, out, div == 8 ? JPG_SCALE_8X : div == 4 ? JPG_SCALE_4X : div == 2 ? JPG_SCALE_2X : JPG_SCALE_NONE);
+}
+
 void look() {
   sensor_t* s = up ? esp_camera_sensor_get() : nullptr;
   if (!s) return;

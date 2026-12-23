@@ -59,8 +59,8 @@
   #note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px;
     background: rgba(12, 12, 11, .72); }
   #note b { font-size: 19px; font-weight: 600; } #note span { color: var(--dim); max-width: 36ch; }
-  #bar { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 560px; width: 100%; margin: 0 auto; padding: 6px calc(var(--r) + 6px) calc(var(--b) + 8px) calc(var(--l) + 6px); }
-  #bar button { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; border-radius: 10px; }
+  #bar { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 560px; width: 100%; margin: 0 auto; padding: 6px calc(var(--r) + 6px) calc(var(--b) + 8px) calc(var(--l) + 6px); }
+  #bar button { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; border-radius: 10px; }
   #bar button:active, #bar button[aria-pressed=true] { color: var(--gold); }
   #bar svg { width: 24px; height: 24px; }
   svg .s { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -75,10 +75,22 @@
   input[type=range]:focus-visible { outline: 2px solid var(--gold); } input[type=range]:disabled { opacity: .35; }
   #panel .two { margin-top: 8px; } .two.flat { margin-top: 0; } .two button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
 
+  /* ---- the guard ---- */
+  #over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } #over.pen { pointer-events: auto; touch-action: none; cursor: crosshair; }
+  #word { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(12,12,11,.88); border-left: 3px solid var(--gold); padding: 9px 12px; font-size: 14px; -webkit-user-select: text; user-select: text; }
+  #pen { background: var(--up); border-top: 2px solid var(--gold); padding: 10px 14px calc(var(--b) + 10px); } #pen p { margin: 0 0 8px; } #pen .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  #pen button { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; } #pen .main { background: var(--gold); color: var(--mask); border-color: var(--gold); font-weight: 700; } #pen button:disabled { opacity: .35; }
+  .sheet .big { width: 100%; min-height: 54px; border-radius: 10px; background: var(--up); border: 2px solid var(--gold); color: var(--gold); font-size: 17px; font-weight: 700; } .sheet .big[aria-pressed=true] { background: var(--gold); color: var(--mask); }
+  .one { width: 100%; min-height: 48px; margin-top: 8px; border: 1px solid var(--line); border-radius: 9px; } .one[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+  .warn { color: var(--gold); margin: 10px 0 0; }
+  #evs { display: grid; gap: 8px; } #evs button { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; text-align: left; min-height: 62px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  #evs .im { width: 62px; height: 62px; background: #000 center / cover; } #evs small { color: var(--dim); display: block; font-size: 13px; }
+  #big { position: fixed; inset: 0; z-index: 4; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; } #big img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+
   /* ---- settings ---- */
-  #sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
-  #sheet > div { background: var(--up); border-top: 2px solid var(--gold); width: 100%; max-width: 560px; max-height: 88%; overflow: auto; padding: 14px 18px calc(var(--b) + 18px); }
-  #sheet h2 { font-size: 15px; font-weight: 600; margin: 14px 0 7px; }
+  .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
+  .sheet > div { background: var(--up); border-top: 2px solid var(--gold); width: 100%; max-width: 560px; max-height: 88%; overflow: auto; padding: 14px 18px calc(var(--b) + 18px); }
+  .sheet h2 { font-size: 15px; font-weight: 600; margin: 14px 0 7px; }
   .pick { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
   .pick button { flex: 1; min-height: 46px; border-left: 1px solid var(--line); font-size: 14px; } .pick button:first-child { border-left: 0; }
   .pick button[aria-pressed=true] { background: var(--gold); color: var(--mask); font-weight: 700; }
@@ -95,7 +107,8 @@
     #view { display: block; } #stage { position: absolute; inset: 0; }
     #top { position: absolute; z-index: 1; left: 0; right: 0; background: rgba(12,12,11,.6); min-height: 0; padding-top: calc(var(--t) + 6px); padding-bottom: 6px; }
     #bar { position: absolute; z-index: 1; right: var(--r); top: 50%; transform: translateY(-50%); width: 66px; margin: 0; padding: 4px 0; grid-template-columns: 1fr; background: rgba(12,12,11,.7); border-radius: 12px 0 0 12px; }
-    #bar button { min-height: 50px; }
+    #bar button { min-height: 46px; } #top { padding-right: calc(var(--r) + 80px); } #word { right: calc(var(--r) + 76px); }
+    #pen { position: absolute; z-index: 1; left: var(--l); bottom: 0; width: min(330px, 46vw); }
     #panel { position: absolute; z-index: 1; left: var(--l); bottom: 0; width: min(340px, 50vw); max-height: calc(100% - 44px); }
   }
   @media (prefers-reduced-motion: reduce) { .shake { animation: none; } #eye .iris { transition: none; } }
@@ -121,23 +134,52 @@
     <div class="stat" id="sig"><svg viewBox="0 0 24 18"><g id="bars"><rect x="0" y="13" width="4" height="5"/><rect x="6" y="9" width="4" height="9"/><rect x="12" y="5" width="4" height="13"/><rect x="18" y="0" width="4" height="18"/></g></svg><span id="sigt">–</span></div>
     <div class="stat" id="bat"><svg viewBox="0 0 36 18"><rect x="1" y="1" width="30" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="32.5" y="5.5" width="3" height="7" rx="1" fill="currentColor"/><rect id="fill" x="4" y="4" width="0" height="10" fill="currentColor"/><path id="bolt" d="M18 2l-7 8h5l-1 6 7-8h-5z" fill="#dcb36b" stroke="#0c0c0b" stroke-width="1.2" hidden/></svg><span id="batt">–</span></div>
   </header>
-  <div id="stage"><canvas id="pic" width="640" height="480"></canvas><div id="note"><b id="nb"></b><span id="ns"></span></div></div>
+  <div id="stage"><canvas id="pic" width="640" height="480"></canvas><canvas id="over"></canvas><div id="note"><b id="nb"></b><span id="ns"></span></div><p id="word" role="status" hidden></p></div>
   <div id="panel" hidden role="group" aria-label="Image">
     <div class="pick" data-night><button data-v="0">Day</button><button data-v="1">Night</button><button data-v="2">Extra dark</button></div>
     <p class="tip" id="ntip" hidden></p>
     <div id="sl"></div>
     <div class="two"><button id="reset">Reset</button><button id="pdone" class="main">Done</button></div>
   </div>
+  <div id="pen" hidden><p id="pent"></p><div class="three"><button id="pno">Cancel</button><button id="pre">Again</button><button id="pok" class="main">Save</button></div></div>
   <nav id="bar">
     <button id="play"><svg viewBox="0 0 24 24"><path class="s" id="playi" d="M8 5v14M16 5v14"/></svg><span id="playt">Pause</span></button>
     <button id="snap"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>Photo</button>
     <button id="moon" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Night</button>
     <button id="adj" aria-pressed="false" aria-expanded="false"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>Image</button>
-    <button id="set"><svg viewBox="0 0 24 24"><path class="s" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="s" cx="16" cy="7" r="2.6"/><circle class="s" cx="8" cy="17" r="2.6"/></svg>Settings</button>
+    <button id="eyeb" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><circle cx="12" cy="11" r="2.8" fill="currentColor"/></svg>Guard</button>
+    <button id="set"><svg viewBox="0 0 24 24"><path class="s" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="s" cx="16" cy="7" r="2.6"/><circle class="s" cx="8" cy="17" r="2.6"/></svg>Setup</button>
   </nav>
 </main>
 
-<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div>
+<div id="gsheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Guard"><div>
+  <button id="gon" class="big" aria-pressed="false">Guard is off</button>
+  <p class="warn" id="gwarn" hidden></p>
+  <h2>Tell me when</h2>
+  <div class="pick" data-g="what"><button data-v="closer">Someone comes closer</button><button data-v="person">I see a person</button><button data-v="move">Anything moves</button></div>
+  <p class="tip" id="gwhat"></p>
+  <button class="one" id="sure" aria-pressed="false">Only when the AI is sure it's a person</button>
+  <h2>Area and direction</h2>
+  <button class="one" id="draw" style="margin-top:0">Draw the area and the arrow</button>
+  <h2>This phone</h2>
+  <button class="one" id="bell" style="margin-top:0" aria-pressed="false">Send notifications to this phone</button>
+  <button class="one" id="try" hidden>Send a test</button>
+  <p class="tip" id="btip" role="status"></p>
+  <h2>Sensitivity</h2>
+  <div class="pick" data-g="sens"><button data-v="0">Low</button><button data-v="1">Normal</button><button data-v="2">High</button></div>
+  <h2>At most one notification every</h2>
+  <div class="pick" data-g="quiet"><button data-v="1">1 min</button><button data-v="5">5 min</button><button data-v="15">15 min</button><button data-v="60">1 hour</button></div>
+  <h2>Analyse the picture</h2>
+  <button class="one" id="an" style="margin-top:0" aria-pressed="false">Show what the AI recognises</button>
+  <button class="one" id="ask">Describe what you see</button>
+  <h2>Last seen</h2>
+  <div id="evs"></div>
+  <p class="tip">Kept for a week, at most 40.</p>
+  <div class="two"><button id="gclear">Delete all</button><button id="gdone" class="main">Done</button></div>
+</div></div>
+<div id="big" hidden role="dialog" aria-label="Picture"><img id="bigi" alt="What the camera saw"></div>
+
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div>
   <dl id="facts"></dl>
   <button id="full" hidden>I just charged it: battery is full</button>
   <h2>Picture size</h2>
@@ -161,6 +203,7 @@ const store = {
   get(k) { try { return localStorage.getItem('oco.' + k); } catch (e) { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('oco.' + k) : localStorage.setItem('oco.' + k, v); } catch (e) {} },
 };
+let gd = null, an = false, seen = null, drawing = null;
 let key = store.get('key'), typed = '', ws = null, inside = false, paused = false, dev = { on: false }, retry = 0, waitT = 0, retryT = 0;
 let turn = Number(store.get('turn')) || 0, fill = store.get('fill') === '1';
 const cv = $('pic');
@@ -265,7 +308,7 @@ function press(k) {
   if (k !== 'go' && typed.length === 1) say('Login code');
 }
 addEventListener('keydown', (e) => {
-  if (!$('sheet').hidden) { if (e.key === 'Escape') $('sheet').hidden = true; return; }
+  if (e.key === 'Escape') { $('big').hidden = $('sheet').hidden = $('gsheet').hidden = true; return; }
   if ($('door').hidden || $('keys').children[0].disabled || e.ctrlKey || e.metaKey) return;
   if (/^\d$/.test(e.key)) press(e.key);
   else if (e.key === 'Backspace') press('del');
@@ -277,7 +320,7 @@ function sendCode() {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'auth', code: pending })); else connect();
 }
 function door(t, bad) {
-  inside = false; $('door').hidden = false; $('view').hidden = true; $('sheet').hidden = true;
+  inside = false; $('door').hidden = false; $('view').hidden = true; $('sheet').hidden = $('gsheet').hidden = $('big').hidden = true;
   typed = ''; pending = ''; dots(); lock(false); say(t || 'Login code', bad);
 }
 function span(s) { return s < 90 ? s + ' seconds' : s < 5400 ? Math.round(s / 60) + ' minutes' : Math.round(s / 3600) + ' hours'; }
@@ -310,7 +353,9 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.t === 'in') { key = m.key; store.set('key', key); retry = 0; enter(); }
     else if (m.t === 'no') refused(m);
-    else if (m.t === 'dev') { const was = dev.on; dev = m; if (m.on && !was) watchAt = Date.now(); follow(); sliders(); show(); }
+    else if (m.t === 'gd') { const first = !gd; gd = m; guardUi(); if (first && location.hash === '#log') openGuard(true); }
+    else if (heard[m.t]) heard[m.t](m);
+    else if (m.t === 'dev') { const was = dev.on; dev = m; if (m.on && !was) watchAt = Date.now(); follow(); sliders(); guardUi(); show(); }
   };
   s.onclose = () => {
     if (ws !== s) return;
@@ -330,6 +375,7 @@ function watch() {
   if (ws && ws.readyState === 1 && inside) ws.send(JSON.stringify({ t: 'watch', on: on ? 1 : 0 }));
   if (on) watchAt = Date.now();
   if (on) awake();
+  if (on && an && ws && ws.readyState === 1 && inside) ws.send('{"t":"an","on":1}');
 }
 document.addEventListener('visibilitychange', () => {
   if (!key) return;
@@ -355,6 +401,7 @@ function layout() {
   const r = $('stage').getBoundingClientRect(); if (!r.width) return;
   const k = (fill ? Math.max : Math.min)(r.width / cv.width, r.height / cv.height);
   cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px';
+  overlay();
 }
 addEventListener('resize', layout);
 new ResizeObserver(layout).observe($('stage'));
@@ -364,7 +411,8 @@ function show() {
   if (!inside) return;
   const now = Date.now(), fresh = drawn && now - lastPic < 5000;
   times = times.filter((t) => now - t < 3000);
-  if (paused) note('Paused', 'The camera is off while nobody watches.');
+  if (drawing) note('');
+  else if (paused) note('Paused', 'The camera is off while nobody watches.');
   else if (dev.on && fresh) note('');
   else if (!ws || ws.readyState !== 1) note('Connecting…', '');
   else if (!dev.on) note('The camera is offline', dev.last && dev.last.low ? 'Its battery was low. Charge it over USB-C.' : 'Is it switched on and near your WiFi? This page picks it up by itself.');
@@ -394,6 +442,7 @@ setInterval(show, 1000);
 $('play').onclick = () => { paused = !paused; watch(); show(); };
 $('turn').onclick = () => {
   turn = (turn + 1) % 4; store.set('turn', turn);
+  if (gd) toCam({ t: 'guard', turn });               // the AI has to see people upright, like you do
   draw(); layout();
 };
 $('fit').onclick = () => { fill = !fill; store.set('fill', fill ? '1' : '0'); $('fit').setAttribute('aria-pressed', fill); layout(); };
@@ -413,7 +462,7 @@ function sheet() {
   for (const p of document.querySelectorAll('.pick[data-k]')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
 }
 // ---------- image: night and the sliders ----------
-const toCam = (o) => { if (dev.on && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'set', ...o })); };
+const toCam = (o) => { if ((dev.on || o.t) && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'set', ...o })); };
 const oldFw = () => dev.on && dev.night === -1;      // firmware before 1.2 has no night of its own
 for (const k in SL) {
   const [n, a, b] = SL[k], l = document.createElement('label'), r = document.createElement('input'), o = document.createElement('output');
@@ -449,7 +498,158 @@ $('full').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"full"}
 $('done').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('tip').hidden = true;
-$('out').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"out"}'); key = null; store.set('key', null); if (ws) { ws.onclose = null; ws = null; } drawn = false; if (G) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); G.w = 0; } door(); };
+$('out').onclick = async () => {
+  try { const s = await mySub(); if (s) await s.unsubscribe(); } catch (e) {}
+  if (ws && ws.readyState === 1) ws.send('{"t":"out"}'); key = null; store.set('key', null); if (ws) { ws.onclose = null; ws = null; } drawn = false; if (G) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); G.w = 0; } door(); };
+
+
+// ---------- the guard ----------
+const heard = {
+  see(m) { if (an) seen = { at: Date.now(), items: m.items, ok: m.ok }; overlay(); if (an) word(!m.ok ? 'The AI did not answer (or its looks for today are used up).' : m.items.length ? [...new Set(m.items.map((i) => i.l))].join(', ') : 'The AI recognises nothing right now.', 5000); },
+  alert(m) { word(m.title + (m.person ? '' : m.why === 'closer' ? ' (movement, the AI is not sure)' : ''), 15000); if (navigator.vibrate) navigator.vibrate(200); if (!$('gsheet').hidden) toCam({ t: 'log' }); },
+  said(m) { $('ask').disabled = false; word(m.text || (m.e === 'limit' ? 'That was the last description for today.' : m.e === 'nopic' ? 'The camera sent no picture. It needs MICRO.OCO 1.3 or newer.' : 'The AI did not answer. Try again in a moment.'), 30000); },
+  log(m) { events(m.list); },
+  pic(m) { const w = pics.get(m.at); if (w) { pics.delete(m.at); w(m.jpg); } },
+  tried(m) { $('btip').textContent = m.n ? 'Sent. It should be here in a few seconds.' : "It didn't get through. Turn notifications off and on again here."; },
+  oops(m) { word(m.e === 'zone' ? 'That area is too small. Draw it again.' : 'This phone could not be added.', 6000); },
+};
+const pics = new Map();
+let wordT = 0;
+function word(t, ms) { $('word').textContent = t; $('word').hidden = !t; clearTimeout(wordT); if (ms) wordT = setTimeout(() => { $('word').hidden = true; }, ms); }
+
+// places: the camera's own picture <-> the turned one on the screen (fractions)
+const toScreen = ([x, y]) => (turn === 1 ? [1 - y, x] : turn === 2 ? [1 - x, 1 - y] : turn === 3 ? [y, 1 - x] : [x, y]);
+const toRaw = ([X, Y]) => (turn === 1 ? [Y, 1 - X] : turn === 2 ? [1 - X, 1 - Y] : turn === 3 ? [1 - Y, X] : [X, Y]);
+const ov = $('over'), oc = ov.getContext('2d');
+function overlay() {
+  const s = $('stage').getBoundingClientRect(), c = cv.getBoundingClientRect(), r = window.devicePixelRatio || 1;
+  if (!s.width) return;
+  if (ov.width !== Math.round(s.width * r) || ov.height !== Math.round(s.height * r)) { ov.width = Math.round(s.width * r); ov.height = Math.round(s.height * r); }
+  oc.setTransform(r, 0, 0, r, 0, 0); oc.clearRect(0, 0, s.width, s.height); oc.lineJoin = oc.lineCap = 'round';
+  const at = (p) => { const [x, y] = toScreen(p); return [c.left - s.left + x * c.width, c.top - s.top + y * c.height]; };
+  const line = (pts, close) => { oc.beginPath(); pts.forEach((p, i) => { const [x, y] = at(p); if (i) oc.lineTo(x, y); else oc.moveTo(x, y); }); if (close) oc.closePath(); };
+  const arrow = (a, b) => {
+    line([a, b]); oc.stroke();
+    const [x0, y0] = at(a), [x1, y1] = at(b), g = Math.atan2(y1 - y0, x1 - x0);
+    oc.beginPath(); for (const d of [2.6, -2.6]) { oc.moveTo(x1, y1); oc.lineTo(x1 + 18 * Math.cos(g + d), y1 + 18 * Math.sin(g + d)); } oc.stroke();
+  };
+  const z = drawing ? drawing : gd && gd.on ? gd.zone : null;
+  if (z) {
+    oc.strokeStyle = '#dcb36b'; oc.lineWidth = drawing ? 4 : 2; oc.globalAlpha = drawing ? 1 : .55;
+    if (z.poly && z.poly.length > 1) { line(z.poly, !drawing || drawing.step > 0); if (!drawing || drawing.step > 0) { oc.fillStyle = 'rgba(220,179,107,.13)'; oc.fill(); } oc.stroke(); }
+    if (z.arrow && z.arrow.length === 2) arrow(...z.arrow);
+    oc.globalAlpha = 1;
+  }
+  if (an && seen && Date.now() - seen.at < 6000 && !drawing) {
+    oc.font = '600 13px ui-monospace, Menlo, monospace'; oc.lineWidth = 2;
+    for (const i of seen.items) {
+      const a = at([i.b[0], i.b[1]]), b = at([i.b[2], i.b[3]]), x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+      oc.strokeStyle = oc.fillStyle = i.l === 'person' ? '#ff7a66' : '#f1eee6'; oc.strokeRect(x, y, w, h);
+      const t = i.l + ' ' + i.s + '%', tw = oc.measureText(t).width + 10, ty = Math.max(0, y - 20); oc.fillRect(x, ty, tw, 20); oc.fillStyle = '#0c0c0b'; oc.fillText(t, x + 5, ty + 14.5);
+    }
+  }
+}
+setInterval(() => { if (an) overlay(); }, 1000);
+
+// draw: first around the path, then the arrow
+function penText() {
+  $('pent').textContent = drawing.step === 0 ? '1 of 2: draw a line around the path with your finger.' : drawing.step === 1 ? '2 of 2: draw an arrow the way people walk, from far away towards the camera.' : 'Good like this?';
+  $('pok').disabled = drawing.step < 2;
+}
+function pen(on) { drawing = on ? { step: 0, poly: [], arrow: [] } : null; $('pen').hidden = !on; $('bar').hidden = on; layout(); ov.classList.toggle('pen', on); if (on) { $('note').hidden = true; panel(false); penText(); } overlay(); }
+$('draw').onclick = () => { $('gsheet').hidden = true; pen(true); };
+$('pno').onclick = () => pen(false);
+$('pre').onclick = () => pen(true);
+$('pok').onclick = () => { toCam({ t: 'guard', zone: { poly: drawing.poly, arrow: drawing.arrow }, turn }); pen(false); openGuard(); };
+const where = (e) => { const c = cv.getBoundingClientRect(), k = (v) => Math.max(0, Math.min(1, v)); return toRaw([k((e.clientX - c.left) / c.width), k((e.clientY - c.top) / c.height)]).map((v) => Math.round(v * 1000) / 1000); };
+let stroke = null;
+ov.onpointerdown = (e) => { if (!drawing || drawing.step > 1) return; ov.setPointerCapture(e.pointerId); stroke = [where(e)]; if (!drawing.step) drawing.poly = stroke; e.preventDefault(); };
+ov.onpointermove = (e) => { if (!stroke) return; const p = where(e), l = stroke[stroke.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > .012) stroke.push(p); if (drawing.step === 1) drawing.arrow = [stroke[0], p]; overlay(); };
+ov.onpointerup = ov.onpointercancel = () => {
+  if (!stroke) return;
+  const s = stroke; stroke = null;
+  if (drawing.step === 0) {
+    const n = Math.ceil(s.length / 45), p = s.filter((_, i) => i % n === 0);
+    let area = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; });
+    if (p.length < 3 || Math.abs(area) / 2 < .01) { drawing.poly = []; $('pent').textContent = 'That was too small. Draw all the way around the path.'; }
+    else { drawing.poly = p; drawing.step = 1; penText(); }
+  } else if (drawing.arrow.length === 2 && Math.hypot(drawing.arrow[0][0] - drawing.arrow[1][0], drawing.arrow[0][1] - drawing.arrow[1][1]) > .1) { drawing.step = 2; penText(); }
+  else { drawing.arrow = []; $('pent').textContent = 'A longer arrow, please.'; }
+  overlay();
+};
+
+// notifications on this phone
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/micro.oco/sw.js', { scope: '/micro.oco/' }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open === 'log' && inside) openGuard(true); });
+}
+async function reg() { return navigator.serviceWorker.getRegistration('/micro.oco/'); }
+async function mySub() { if (!canPush) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; }
+let bellOn = false;
+async function bell() {
+  let s = null; try { s = await mySub(); } catch (e) {}
+  bellOn = !!s && Notification.permission === 'granted';
+  $('bell').setAttribute('aria-pressed', bellOn); $('bell').textContent = bellOn ? 'This phone gets notifications' : 'Send notifications to this phone'; $('try').hidden = !bellOn;
+  $('bell').disabled = !canPush;
+  $('btip').textContent = !canPush ? (iPhone && !installed ? 'On iPhone this only works from the Home Screen: open this page in Safari, Share, Add to Home Screen. Then open micro.oco from there, type the code and come back here.' : "This browser can't show notifications.") : bellOn ? '' : Notification.permission === 'denied' ? 'Notifications are blocked. Allow them for micro.oco in your phone\'s settings.' : '';
+  guardUi();
+}
+$('bell').onclick = async () => {
+  try {
+    if (bellOn) { const s = await mySub(); if (s) { toCam({ t: 'unsub', endpoint: s.endpoint }); await s.unsubscribe(); } return bell(); }
+    if (await Notification.requestPermission() !== 'granted') return bell();
+    $('btip').textContent = 'One moment…';
+    const r = await navigator.serviceWorker.register('/micro.oco/sw.js', { scope: '/micro.oco/' });
+    for (let i = 0; i < 40 && !r.active; i++) await new Promise((f) => setTimeout(f, 100));
+    const k = (await (await fetch('/api/push')).json()).key, b = atob((k + '==='.slice((k.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, (c) => c.charCodeAt(0)) });
+    toCam({ t: 'sub', sub: s.toJSON() });
+    await bell();
+  } catch (e) { await bell(); $('btip').textContent = "That didn't work: " + (e.message || e); }
+};
+$('try').onclick = () => { $('btip').textContent = 'Sending…'; toCam({ t: 'try' }); };
+
+// the sheet
+const oldGuard = () => dev.on && !(dev.gd >= 0);
+function guardUi() {
+  if (!gd) return;
+  $('eyeb').setAttribute('aria-pressed', !!gd.on); $('gon').setAttribute('aria-pressed', !!gd.on); $('gon').textContent = gd.on ? 'Guard is on' : 'Turn the guard on';
+  for (const p of document.querySelectorAll('[data-g]')) for (const b of p.children) b.setAttribute('aria-pressed', b.dataset.v === String(gd[p.dataset.g]));
+  $('sure').setAttribute('aria-pressed', !!gd.sure); $('sure').hidden = gd.what !== 'closer';
+  $('gwhat').textContent = gd.what === 'closer' ? 'Movement through the area in the direction of the arrow. Works in the dark too. Walking away does not count.' : gd.what === 'person' ? 'The AI has to recognise a person in the area. That needs enough light.' : 'Everything that moves in the area: people, animals, curtains.';
+  const w = oldGuard() ? 'The camera needs MICRO.OCO 1.3 first: flash it on error.blue/xiao.' : !gd.phones ? 'No phone gets notifications yet. Switch it on below.' : !gd.left ? "The AI's looks for today are used up. Movement still counts." : '';
+  $('gwarn').hidden = !w; $('gwarn').textContent = w;
+  $('an').setAttribute('aria-pressed', an);
+  overlay();
+}
+function openGuard(low) { $('sheet').hidden = true; $('gsheet').hidden = false; panel(false); bell(); toCam({ t: 'log' }); if (low === true) setTimeout(() => $('evs').scrollIntoView({ block: 'center' }), 300); if (location.hash) history.replaceState(null, '', location.pathname); }
+$('eyeb').onclick = openGuard;
+$('gdone').onclick = () => { $('gsheet').hidden = true; };
+$('gsheet').onclick = (e) => { if (e.target === $('gsheet')) $('gsheet').hidden = true; };
+$('gon').onclick = () => toCam({ t: 'guard', on: gd && gd.on ? 0 : 1, turn });
+for (const p of document.querySelectorAll('[data-g]')) p.onclick = (e) => { const b = e.target.closest('button'); if (b) toCam({ t: 'guard', [p.dataset.g]: b.dataset.v }); };
+$('sure').onclick = () => toCam({ t: 'guard', sure: gd.sure ? 0 : 1 });
+$('an').onclick = () => { an = !an; seen = null; toCam({ t: 'an', on: an ? 1 : 0 }); guardUi(); if (an) { $('gsheet').hidden = true; word(oldGuard() ? 'This needs MICRO.OCO 1.3 on the camera.' : 'Looking…', 8000); } else word(''); };
+$('ask').onclick = () => { $('gsheet').hidden = true; $('ask').disabled = true; setTimeout(() => { $('ask').disabled = false; }, 30000); word('Looking…', 30000); toCam({ t: 'ask' }); };
+$('gclear').onclick = () => { if (confirm('Delete all pictures and entries?')) toCam({ t: 'clear' }); };
+const WHY = { closer: 'Someone comes closer', person: 'A person', move: 'Movement', animal: 'An animal' };
+const jpgs = new Map();
+function events(list) {
+  if (!list.length) { const p = document.createElement('p'); p.className = 'tip'; p.textContent = 'Nothing yet.'; return $('evs').replaceChildren(p); }
+  $('evs').replaceChildren(...list.map((e) => {
+    const b = document.createElement('button'), i = document.createElement('span'), t = document.createElement('span'), s = document.createElement('small'), d = new Date(e.at);
+    i.className = 'im'; t.textContent = WHY[e.why] || e.why;
+    s.textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + (e.why === 'closer' && !e.person ? ' · AI not sure' : '');
+    t.append(s); b.append(i, t);
+    const get = () => { if (jpgs.has(e.at)) return Promise.resolve(jpgs.get(e.at)); return new Promise((r) => { pics.set(e.at, (j) => { jpgs.set(e.at, j); r(j); }); toCam({ t: 'pic', at: e.at }); }); };
+    if (e.pic) { get().then((j) => { if (j) i.style.backgroundImage = 'url(data:image/jpeg;base64,' + j + ')'; }); b.onclick = async () => { const j = await get(); if (j) { $('bigi').src = 'data:image/jpeg;base64,' + j; $('big').hidden = false; } }; }
+    return b;
+  }));
+}
+$('big').onclick = () => { $('big').hidden = true; };
 
 dots();
 if (key) { inside = true; $('door').hidden = true; $('view').hidden = false; show(); connect(); }

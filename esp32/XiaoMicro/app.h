@@ -1,7 +1,7 @@
 // MICRO.OCO: what the parts share. See XiaoMicro.ino.
 #pragma once
 #include <Arduino.h>
-#define MO_VERSION "1.2"
+#define MO_VERSION "1.3"
 
 struct Settings {
   // camera
@@ -36,6 +36,9 @@ bool on(bool forShot = false);        // power it up with the settings
 void off();                           // standby: the sensor can't be switched off on this board
 bool isOn();
 const char* name();                   // OV2640, OV3660, "" = none found
+bool small(const uint8_t* jpg, size_t len, int w, int h, int div, uint8_t* out);   // RGB565, div 1, 2, 4, 8
+extern bool be;                       // and which byte of it comes first (found out at the start)
+void findOrder();
 void look();                          // flip, mirror, night, exposure
 }
 

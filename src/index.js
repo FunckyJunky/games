@@ -52,7 +52,7 @@ export { VoyageLink } from "./voyage_link.js";
 import { handleVoyageLink } from "./voyage_link.js";
 export { RlcdLink } from "./rlcd_link.js";
 export { MicroCam } from "./micro.js";
-import { handleMicro } from "./micro.js";
+import { handleMicro, setMicroPush } from "./micro.js";
 import { handleRlcdLink } from "./rlcd_link.js";
 import { setHfPush } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
@@ -835,6 +835,8 @@ async function handlePush(request, env, url) {
 const fundaPush = (env) => ({ send: sendPush, ok: (endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
 // and so does HOME FRONT (a screen wrote in its CHAT: src/homefront.js)
 setHfPush({ send: sendPush, ok: pushEndpointOk });
+// MICRO.OCO: somebody is coming closer (src/micro.js)
+setMicroPush({ send: sendPush, ok: pushEndpointOk });
 // someone typed their name in TUSA: tell every other phone that asked for it
 // (at most once every 10 minutes per friend, so reconnecting doesn't spam)
 const TUSA_HELLO = {
