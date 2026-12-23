@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>micro.oco</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="micro.oco">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  /* MICRO.OCO: the web app of the XIAO ESP32S3 Sense camera (esp32/XiaoMicro, server src/micro.js). It isn't listed anywhere on
+     error.blue. A login code (set on the flash page, error.blue/xiao) opens it; then this browser stays signed in.
+     Colours: the board's own. Black solder mask, white print, the gold of its pads. */
+  :root { --mask: #0c0c0b; --up: #191917; --line: #37352f; --print: #f1eee6; --dim: #9d998d; --gold: #dcb36b; --bad: #ff7a66;
+    --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); }
+  * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--mask); color: var(--print); overflow: hidden; overscroll-behavior: none; }
+  body { font: 500 15px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---- login ---- */
+  #door { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    padding: calc(var(--t) + 16px) 16px calc(var(--b) + 16px); }
+  #eye { width: min(230px, 56vw, 26vh); height: auto; overflow: visible; }
+  #eye .iris { transition: r .25s cubic-bezier(.2, .8, .3, 1); }
+  #door h1 { font-size: 21px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  #dots { height: 14px; display: flex; gap: 10px; }
+  #dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); }
+  #say { min-height: 2.7em; max-width: 34ch; margin: 0; text-align: center; color: var(--dim); }
+  #say.bad { color: var(--bad); }
+  #keys { display: grid; grid-template-columns: repeat(3, minmax(64px, 84px)); gap: 10px; }
+  #keys button { height: clamp(46px, 8.6vh, 64px); font-size: 24px; background: var(--up); border: 1px solid var(--line); border-radius: 10px; }
+  #keys button:active { background: var(--gold); color: var(--mask); }
+  #keys .go { background: var(--gold); color: var(--mask); font-size: 16px; font-weight: 700; border-color: var(--gold); }
+  #keys .del { font-size: 16px; }
+  #keys button:disabled { opacity: .35; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+  /* ---- the picture ---- */
+  #view { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #top { display: flex; align-items: center; gap: 16px; padding: calc(var(--t) + 8px) calc(var(--r) + 14px) 8px calc(var(--l) + 14px); min-height: calc(var(--t) + 46px); }
+  #live { display: flex; align-items: center; gap: 8px; margin-right: auto; white-space: nowrap; }
+  #live i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  #live.on i { background: var(--gold); }
+  .stat { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stat svg { height: 17px; width: auto; display: block; }
+  .stat.bad { color: var(--bad); }
+  #stage { flex: 1; position: relative; min-height: 0; overflow: hidden; background: #000; }
+  #stage canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px;
+    background: rgba(12, 12, 11, .72); }
+  #note b { font-size: 19px; font-weight: 600; } #note span { color: var(--dim); max-width: 36ch; }
+  #bar { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 560px; width: 100%; margin: 0 auto; padding: 6px calc(var(--r) + 6px) calc(var(--b) + 8px) calc(var(--l) + 6px); }
+  #bar button { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; border-radius: 10px; }
+  #bar button:active, #bar button[aria-pressed=true] { color: var(--gold); }
+  #bar svg { width: 24px; height: 24px; }
+  svg .s { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- settings ---- */
+  #sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
+  #sheet > div { background: var(--up); border-top: 2px solid var(--gold); width: 100%; max-width: 560px; max-height: 88%; overflow: auto; padding: 14px 18px calc(var(--b) + 18px); }
+  #sheet h2 { font-size: 15px; font-weight: 600; margin: 14px 0 7px; }
+  .pick { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .pick button { flex: 1; min-height: 46px; border-left: 1px solid var(--line); font-size: 14px; } .pick button:first-child { border-left: 0; }
+  .pick button[aria-pressed=true] { background: var(--gold); color: var(--mask); font-weight: 700; }
+  #facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 0; color: var(--dim); } #facts dd { margin: 0; color: var(--print); text-align: right; overflow-wrap: anywhere; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .two button { min-height: 48px; border: 1px solid var(--line); border-radius: 9px; }
+  .two .main { background: var(--print); color: var(--mask); border-color: var(--print); }
+  .tip { color: var(--dim); margin: 12px 0 0; }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    #door { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto auto; gap: 8px 30px; justify-items: center; align-content: center; padding-left: calc(var(--l) + 16px); }
+    #keys { grid-column: 2; grid-row: 1 / 5; }
+    #view { display: block; } #stage { position: absolute; inset: 0; }
+    #top { position: absolute; z-index: 1; left: 0; right: 0; background: rgba(12,12,11,.6); min-height: 0; padding-top: calc(var(--t) + 6px); padding-bottom: 6px; }
+    #bar { position: absolute; z-index: 1; right: var(--r); top: 50%; transform: translateY(-50%); width: 66px; margin: 0; padding: 4px 0; grid-template-columns: 1fr; background: rgba(12,12,11,.7); border-radius: 12px 0 0 12px; }
+    #bar button { min-height: 50px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } #eye .iris { transition: none; } }
+</style>
+</head>
+<body>
+<main id="door">
+  <svg id="eye" viewBox="0 0 230 90" aria-hidden="true">
+    <circle cx="28" cy="45" r="22" fill="none" stroke="#dcb36b" stroke-width="7"/>
+    <circle cx="202" cy="45" r="22" fill="none" stroke="#dcb36b" stroke-width="7"/>
+    <path d="M139 21A34 34 0 1 0 139 69" fill="none" stroke="#f1eee6" stroke-width="9"/>
+    <circle class="iris" id="iris" cx="115" cy="45" r="7" fill="#f1eee6"/>
+  </svg>
+  <h1>micro.oco</h1>
+  <div id="dots" role="status" aria-label="no digits yet"></div>
+  <p id="say" role="alert">Login code</p>
+  <div id="keys"></div>
+</main>
+
+<main id="view" hidden>
+  <header id="top">
+    <div id="live"><i></i><span id="livet">…</span></div>
+    <div class="stat" id="sig"><svg viewBox="0 0 24 18"><g id="bars"><rect x="0" y="13" width="4" height="5"/><rect x="6" y="9" width="4" height="9"/><rect x="12" y="5" width="4" height="13"/><rect x="18" y="0" width="4" height="18"/></g></svg><span id="sigt">–</span></div>
+    <div class="stat" id="bat"><svg viewBox="0 0 36 18"><rect x="1" y="1" width="30" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="32.5" y="5.5" width="3" height="7" rx="1" fill="currentColor"/><rect id="fill" x="4" y="4" width="0" height="10" fill="currentColor"/><path id="bolt" d="M18 2l-7 8h5l-1 6 7-8h-5z" fill="#dcb36b" stroke="#0c0c0b" stroke-width="1.2" hidden/></svg><span id="batt">–</span></div>
+  </header>
+  <div id="stage"><canvas id="pic" width="640" height="480"></canvas><div id="note"><b id="nb"></b><span id="ns"></span></div></div>
+  <nav id="bar">
+    <button id="play"><svg viewBox="0 0 24 24"><path class="s" id="playi" d="M8 5v14M16 5v14"/></svg><span id="playt">Pause</span></button>
+    <button id="snap"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>Photo</button>
+    <button id="turn"><svg viewBox="0 0 24 24"><path class="s" d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg>Turn</button>
+    <button id="fit" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fill</button>
+    <button id="set"><svg viewBox="0 0 24 24"><path class="s" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="s" cx="16" cy="7" r="2.6"/><circle class="s" cx="8" cy="17" r="2.6"/></svg>Settings</button>
+  </nav>
+</main>
+
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div>
+  <dl id="facts"></dl>
+  <h2>Picture size</h2>
+  <div class="pick" data-k="res"><button data-v="0">320</button><button data-v="1">640</button><button data-v="2">800</button><button data-v="3">1280</button></div>
+  <h2>Detail</h2>
+  <div class="pick" data-k="q"><button data-v="0">Smoother</button><button data-v="1">Normal</button><button data-v="2">Sharper</button></div>
+  <h2>Camera is mounted</h2>
+  <div class="pick" data-k="flip"><button data-v="0">Upright</button><button data-v="1">Upside down</button></div>
+  <h2>Mirror</h2>
+  <div class="pick" data-k="mirror"><button data-v="0">Off</button><button data-v="1">On</button></div>
+  <p class="tip" id="tip">To install it on iPhone: open this page in Safari, Share, Add to Home Screen.</p>
+  <div class="two"><button id="out">Sign out</button><button id="done" class="main">Done</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem('oco.' + k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('oco.' + k) : localStorage.setItem('oco.' + k, v); } catch (e) {} },
+};
+let key = store.get('key'), typed = '', ws = null, inside = false, paused = false, dev = { on: false }, retry = 0, waitT = 0, retryT = 0;
+let turn = Number(store.get('turn')) || 0, fill = store.get('fill') === '1';
+const cv = $('pic'), cx = cv.getContext('2d');
+let lastPic = 0, watchAt = 0, times = [], drawn = false;
+
+// ---------- the login ----------
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go']) {
+  const b = document.createElement('button');
+  b.textContent = k === 'del' ? 'Erase' : k === 'go' ? 'Open' : k;
+  if (k.length > 1) b.className = k;
+  b.onclick = () => press(k);
+  $('keys').append(b);
+}
+function say(t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; }
+function dots() {
+  $('dots').innerHTML = '<i></i>'.repeat(typed.length);
+  $('dots').setAttribute('aria-label', typed.length + ' digits');
+  $('iris').setAttribute('r', String(7 + Math.min(typed.length, 6) * 2.4));     // the eye opens with every digit
+}
+function lock(on) { for (const b of $('keys').children) b.disabled = on; }
+function press(k) {
+  if (k === 'del') typed = typed.slice(0, -1);
+  else if (k === 'go') { if (typed.length < 4) return say('The code has at least 4 digits.', true); return sendCode(); }
+  else if (typed.length < 12) typed += k;
+  dots();
+  if (k !== 'go' && typed.length === 1) say('Login code');
+}
+addEventListener('keydown', (e) => {
+  if (!$('sheet').hidden) { if (e.key === 'Escape') $('sheet').hidden = true; return; }
+  if ($('door').hidden || $('keys').children[0].disabled || e.ctrlKey || e.metaKey) return;
+  if (/^\d$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('del');
+  else if (e.key === 'Enter') { e.preventDefault(); press('go'); }
+});
+let pending = '';
+function sendCode() {
+  pending = typed; lock(true); say('Opening…');
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'auth', code: pending })); else connect();
+}
+function door(t, bad) {
+  inside = false; $('door').hidden = false; $('view').hidden = true; $('sheet').hidden = true;
+  typed = ''; pending = ''; dots(); lock(false); say(t || 'Login code', bad);
+}
+function span(s) { return s < 90 ? s + ' seconds' : s < 5400 ? Math.round(s / 60) + ' minutes' : Math.round(s / 3600) + ' hours'; }
+function refused(m) {
+  if (m.e === 'key' || m.e === 'newcode') { key = null; store.set('key', null); return door(m.e === 'newcode' ? 'The login code was changed. Type the new one.' : 'Login code'); }
+  door(m.e === 'setup' ? 'No camera is linked yet. Put it on WiFi and set the login code with the flash page first.'
+    : m.wait ? 'Too many wrong codes.' : 'That is not the code.', true);
+  $('keys').classList.remove('shake'); void $('keys').offsetWidth; $('keys').classList.add('shake');
+  clearInterval(waitT);
+  if (m.wait) {
+    let end = Date.now() + m.wait * 1000; lock(true);
+    const f = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) { clearInterval(waitT); lock(false); say('Login code'); } else say('Too many wrong codes. Try again in ' + span(s) + '.', true); };
+    f(); waitT = setInterval(f, 1000);
+  }
+}
+
+// ---------- the link ----------
+function connect() {
+  clearTimeout(retryT);
+  if (ws) { ws.onclose = ws.onmessage = null; try { ws.close(); } catch (e) {} }
+  const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/micro/ws?role=page');
+  s.binaryType = 'arraybuffer';
+  s.onopen = () => {
+    if (key) s.send(JSON.stringify({ t: 'auth', key }));
+    else if (pending) s.send(JSON.stringify({ t: 'auth', code: pending }));
+  };
+  s.onmessage = (e) => {
+    if (typeof e.data !== 'string') return picture(s, e.data);
+    if (e.data === 'pong') return;
+    const m = JSON.parse(e.data);
+    if (m.t === 'in') { key = m.key; store.set('key', key); retry = 0; enter(); }
+    else if (m.t === 'no') refused(m);
+    else if (m.t === 'dev') { const was = dev.on; dev = m; if (m.on && !was) watchAt = Date.now(); show(); }
+  };
+  s.onclose = () => {
+    if (ws !== s) return;
+    ws = null;
+    if (!key) { if (pending) door("Can't reach error.blue. Try again.", true); return; }
+    dev = { ...dev, on: false, broke: true }; if (inside) show();
+    if (!document.hidden) retryT = setTimeout(connect, Math.min(15000, 800 * 2 ** retry++));
+  };
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
+function enter() {
+  inside = true; $('door').hidden = true; $('view').hidden = false; typed = pending = ''; dots(); lock(false);
+  layout(); watch(); show();
+}
+function watch() {
+  const on = !paused && !document.hidden;
+  if (ws && ws.readyState === 1 && inside) ws.send(JSON.stringify({ t: 'watch', on: on ? 1 : 0 }));
+  if (on) watchAt = Date.now();
+  if (on) awake();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!key) return;
+  if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 0; connect(); } else watch();
+});
+let wl = null;
+async function awake() { try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+
+// ---------- the picture ----------
+async function picture(s, buf) {
+  try {
+    const bm = await createImageBitmap(new Blob([buf], { type: 'image/jpeg' }));
+    if (!paused) {
+      const t = turn % 2, w = t ? bm.height : bm.width, h = t ? bm.width : bm.height;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; layout(); }
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.translate(w / 2, h / 2); cx.rotate(turn * Math.PI / 2); cx.drawImage(bm, -bm.width / 2, -bm.height / 2);
+      lastPic = Date.now(); times.push(lastPic); drawn = true;
+      if (!$('note').hidden) show();
+    }
+    bm.close();
+  } catch (e) {}
+  if (s.readyState === 1) s.send('{"t":"a"}');
+}
+function layout() {
+  const r = $('stage').getBoundingClientRect(); if (!r.width) return;
+  const k = (fill ? Math.max : Math.min)(r.width / cv.width, r.height / cv.height);
+  cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px';
+}
+addEventListener('resize', layout);
+new ResizeObserver(layout).observe($('stage'));
+
+function note(b, s) { $('note').hidden = !b; $('nb').textContent = b || ''; $('ns').textContent = s || ''; }
+function show() {
+  if (!inside) return;
+  const now = Date.now(), fresh = drawn && now - lastPic < 5000;
+  times = times.filter((t) => now - t < 3000);
+  if (paused) note('Paused', 'The camera is off while nobody watches.');
+  else if (dev.on && fresh) note('');
+  else if (!ws || ws.readyState !== 1) note('Connecting…', '');
+  else if (!dev.on) note('The camera is offline', dev.last && dev.last.low ? 'Its battery was low. Charge it over USB-C.' : 'Is it switched on and near your WiFi? This page picks it up by itself.');
+  else if (!dev.cam) note('The board sees no camera', 'Press its little camera board and the flat cable down firmly, then restart it.');
+  else if (now - watchAt < 9000) note('Starting the camera…', '');
+  else note('No picture', 'The camera is online but sends nothing. The signal may be too weak: try a smaller picture in Settings.');
+  $('live').className = dev.on && fresh && !paused ? 'on' : '';
+  $('livet').textContent = !dev.on ? 'Offline' : paused ? 'Paused' : fresh ? 'Live ' + Math.round(times.length / 3) + ' fps' : 'Online';
+  const d = dev.on ? dev : null, rs = d ? d.rssi : 0, n = !rs ? 0 : rs >= -55 ? 4 : rs >= -67 ? 3 : rs >= -75 ? 2 : 1;
+  [...$('bars').children].forEach((x, i) => x.setAttribute('opacity', i < n ? 1 : 0.25));
+  [...$('bars').children].forEach((x) => x.setAttribute('fill', 'currentColor'));
+  $('sigt').textContent = rs ? rs + ' dBm' : '–';
+  $('sig').className = 'stat' + (n === 1 ? ' bad' : '');
+  const p = d ? d.bat : -1;
+  $('fill').setAttribute('width', p >= 0 ? Math.max(1.5, 24 * p / 100) : 0);
+  $('bolt').toggleAttribute('hidden', !(d && d.usb));
+  $('batt').textContent = p >= 0 ? p + '%' : d && d.usb ? 'USB' : '–';
+  $('bat').className = 'stat' + (p >= 0 && p <= 20 && !d.usb ? ' bad' : '');
+  $('playt').textContent = paused ? 'Play' : 'Pause';
+  $('playi').setAttribute('d', paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14');
+  $('snap').disabled = !drawn;
+  if (!$('sheet').hidden) sheet();
+}
+setInterval(show, 1000);
+
+// ---------- buttons ----------
+$('play').onclick = () => { paused = !paused; watch(); show(); };
+$('turn').onclick = () => {
+  const old = document.createElement('canvas'); old.width = cv.width; old.height = cv.height; old.getContext('2d').drawImage(cv, 0, 0);
+  turn = (turn + 1) % 4; store.set('turn', turn);
+  cv.width = old.height; cv.height = old.width;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.translate(cv.width / 2, cv.height / 2); cx.rotate(Math.PI / 2); cx.drawImage(old, -old.width / 2, -old.height / 2);
+  layout();
+};
+$('fit').onclick = () => { fill = !fill; store.set('fill', fill ? '1' : '0'); $('fit').setAttribute('aria-pressed', fill); layout(); };
+$('fit').setAttribute('aria-pressed', fill);
+$('snap').onclick = () => cv.toBlob(async (b) => {
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const f = new File([b], `micro.oco ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.jpg`, { type: 'image/jpeg' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}, 'image/jpeg', 0.95);
+function sheet() {
+  const f = [['WiFi', dev.on ? dev.wifi || '–' : '–'], ['Signal', dev.on && dev.rssi ? dev.rssi + ' dBm' : '–'],
+    ['Battery', dev.on ? (dev.bat >= 0 ? dev.bat + '% · ' + (dev.mv / 1000).toFixed(2) + ' V' : 'not measured (set it up on the flash page)') : '–'], ['Camera', dev.on ? (dev.cam || 'none') + ' · version ' + dev.ver : 'offline']];
+  $('facts').replaceChildren(...f.flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
+  for (const p of document.querySelectorAll('.pick')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
+}
+for (const p of document.querySelectorAll('.pick')) p.onclick = (e) => {
+  const b = e.target.closest('button'); if (!b || !dev.on || !ws) return;
+  ws.send(JSON.stringify({ t: 'set', [p.dataset.k]: Number(b.dataset.v) })); dev[p.dataset.k] = Number(b.dataset.v); watchAt = Date.now(); sheet();
+};
+$('set').onclick = () => { $('sheet').hidden = false; sheet(); $('done').focus(); };
+$('done').onclick = () => { $('sheet').hidden = true; };
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('tip').hidden = true;
+$('out').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"out"}'); key = null; store.set('key', null); if (ws) { ws.onclose = null; ws = null; } drawn = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); door(); };
+
+dots();
+if (key) { inside = true; $('door').hidden = true; $('view').hidden = false; show(); connect(); }
+</script>
+</body>
+</html>

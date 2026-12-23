@@ -322,6 +322,12 @@ public/                 the website
                         the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger 5 V through a diode on its 5V
                         pin), the WiFi setup (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
                         FLASH.EXE lists it as ERROR.SYNC DOCK.
+  xiao/                 XIAO.EXE (error.blue/xiao): Chrome/Edge flasher for the Seeed XIAO ESP32S3 Sense (the one with the camera).
+                        programs.json written by tools/xiao-fwpub.sh. MICRO.OCO (esp32/XiaoMicro): WiFi search + password, the
+                        app's login code, a camera test, battery settings and wiring, all over the cable.
+  micro.oco/            MICRO.OCO (error.blue/micro.oco): the web app of that camera, live picture, battery, signal. NOT listed in
+                        games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
+                        public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,
                         eink/ programs.json, the cube's cube/bios/catalog.json + each firmware.json, the C3 page's app menu

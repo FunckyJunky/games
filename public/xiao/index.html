@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XIAO.EXE · flash the XIAO ESP32S3 Sense with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230c0c0b%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%274.5%27 fill=%27none%27 stroke=%27%23dcb36b%27 stroke-width=%272%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%271.5%27 fill=%27%23f1eee6%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* XIAO.EXE (error.blue/xiao): puts programs on the Seeed XIAO ESP32S3 Sense (the small one with the camera) over its USB-C,
+     from Chrome or Edge on a computer (Web Serial + esptool-js from /cube/flash). programs.json is written by
+     tools/xiao-fwpub.sh. For MICRO.OCO (esp32/XiaoMicro) it then does the setup over the same cable: the board searches for
+     WiFi and you type the password, the web app's login code (only ever kept on the board and as a hash on the server: this
+     page and the repo are public), a camera test, and the battery (settings and the wiring).
+     Colours: the board's own, black mask, white print, gold pads. */
+  :root { --bg: #0c0c0b; --card: #161614; --line: #4a4639; --ink: #f1eee6; --dim: #a8a395; --gold: #dcb36b; --err: #ff8a78; --ok: #a9dc8a; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 740px; margin: 0 auto; padding: 0 16px 48px; }
+  .menubar { background: var(--gold); color: var(--bg); display: flex; justify-content: space-between; gap: 12px; padding: 4px 16px; font-size: 24px; }
+  .menubar a { color: inherit; text-decoration: none; }
+  h1 { font-weight: normal; font-size: 36px; margin: 18px 0 2px; }
+  p { margin: 6px 0; } .dim { color: var(--dim); } a { color: var(--gold); }
+  section { border: 2px solid var(--line); background: var(--card); padding: 10px 14px 14px; margin-top: 16px; }
+  h2 { font-weight: normal; font-size: 26px; margin: 0 0 4px; color: var(--gold); }
+  button { font: inherit; font-size: 23px; background: transparent; color: var(--ink); border: 2px solid var(--gold); padding: 4px 14px; min-height: 44px; cursor: pointer; }
+  button.big { width: 100%; font-size: 30px; padding: 8px; margin-top: 8px; } button.main { background: var(--gold); color: var(--bg); }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  input[type=text], input[type=password], input[type=number], select { font: inherit; width: 100%; background: #000; color: var(--ink); border: 2px solid var(--line); padding: 6px 10px; min-height: 44px; border-radius: 0; }
+  label { display: block; margin-top: 10px; } label.chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  label.chk input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--gold); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+  #nets { display: grid; gap: 6px; margin-top: 8px; }
+  #nets button { display: flex; justify-content: space-between; gap: 12px; text-align: left; border-color: var(--line); overflow-wrap: anywhere; } #nets button.on { border-color: var(--gold); background: #2b261a; }
+  .bars { letter-spacing: -1px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; white-space: pre; align-self: center; }
+  .msg { min-height: 1.3em; margin: 8px 0 0; } .ok { color: var(--ok); } .err { color: var(--err); }
+  .bar { height: 14px; border: 2px solid var(--line); margin-top: 10px; } .bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+  #test img { display: block; width: 100%; max-width: 420px; margin-top: 10px; border: 2px solid var(--line); }
+  #open { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } #qr { width: 150px; background: #fff; padding: 8px; } #qr svg { display: block; width: 100%; height: auto; }
+  .schem { display: block; width: 100%; margin-top: 10px; background: #0c0c0b; border: 2px solid var(--line); }
+  #log { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--dim); max-height: 240px; overflow: auto; margin-top: 8px; }
+  ol { padding-left: 26px; margin: 6px 0; } li { margin: 4px 0; } summary { cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="menubar"><span>XIAO.EXE</span><a href="/flash/" class="allfl" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></div>
+<main>
+  <h1>XIAO ESP32S3 SENSE</h1>
+  <p class="dim">Seeed's thumb-sized board with a camera. Flash it with Chrome or Edge on a computer; WiFi, login code and battery are set over the same cable.</p>
+
+  <section>
+    <h2>1 · USB</h2>
+    <p>Plug the board's USB-C into this computer with a data cable.</p>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim">Pick <i>USB JTAG/serial debug unit</i>. Not in the list? Unplug the board, hold its tiny <b>B</b> button (next to the USB-C, under the camera), plug it in, let go.</p>
+  </section>
+
+  <section>
+    <h2>2 · FLASH</h2>
+    <p id="fw">Loading the program…</p>
+    <button class="big main" id="flash" disabled>FLASH</button>
+    <div class="bar"><i id="fill"></i></div>
+    <p class="msg" id="state" role="status"></p>
+    <p class="dim">Updating keeps the WiFi, the login code and the settings.</p>
+  </section>
+
+  <section id="s-wifi">
+    <h2>3 · WIFI</h2>
+    <div class="row"><button id="scan">SEARCH FOR WIFI</button><button id="forget">FORGET ALL WIFI</button></div>
+    <div id="nets"></div>
+    <form id="wform"><label>WiFi name <input type="text" id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32"></label>
+      <label>Password <input type="password" id="pass" autocomplete="off" maxlength="64"></label>
+      <label class="chk"><input type="checkbox" id="showpw"> <span>Show the password</span></label>
+      <div class="row"><button class="main" id="join">CONNECT</button></div></form>
+    <p class="msg" id="wmsg" role="status"></p>
+    <p class="dim">It remembers four networks and joins the strongest, so you can add your phone's hotspot too. 2.4 GHz only.</p>
+  </section>
+
+  <section id="s-code">
+    <h2>4 · LOGIN CODE</h2>
+    <p>The code that opens micro.oco: 4 to 12 digits. More digits are safer, it's a camera.</p>
+    <form id="cform"><div class="row"><input type="password" id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" aria-label="Login code" style="width:200px"><button class="main">SET CODE</button></div></form>
+    <p class="msg" id="cmsg" role="status"></p>
+    <p class="dim">A new code signs every phone and browser out.</p>
+  </section>
+
+  <section id="test">
+    <h2>5 · CAMERA</h2>
+    <div class="row"><button id="shot">TEST THE CAMERA</button></div>
+    <p class="msg" id="smsg" role="status"></p>
+    <img id="simg" alt="Test picture from the board's camera" hidden>
+  </section>
+
+  <section id="s-app">
+    <h2>6 · MICRO.OCO</h2>
+    <p id="amsg" class="msg" role="status">The link to the app appears here once the board is online.</p>
+    <div id="open" hidden><div id="qr"></div><div><a class="go" href="/micro.oco/" target="_blank" rel="noopener">error.blue/micro.oco</a>
+      <p class="dim">Scan it with your phone, type the login code. On iPhone: Share, Add to Home Screen.</p></div></div>
+  </section>
+
+  <section id="s-bat">
+    <h2>7 · BATTERY</h2>
+    <label class="chk"><input type="checkbox" id="bon"> <span>A battery is fitted, with the two resistors to D0 (drawing below)</span></label>
+    <div class="grid2">
+      <label>Battery size (mAh) <input type="number" id="bcap" min="20" max="20000" value="500"></label>
+      <label>Go to sleep below <select id="blow"><option value="5">5%</option><option value="8" selected>8%</option><option value="15">15%</option><option value="25">25%</option></select></label>
+      <label>Pictures a second on battery <select id="bfps"><option value="3">3 (longest)</option><option value="5">5</option><option value="10" selected>10</option><option value="0">as many as it can</option></select></label>
+      <label>Rough time while watching <input type="text" id="best" readonly tabindex="-1"></label>
+    </div>
+    <div class="row"><button class="main" id="bsave">SAVE BATTERY</button><button id="bread">READ BATTERY</button></div>
+    <p class="msg" id="bmsg" role="status"></p>
+    <details><summary>Calibrate with a multimeter</summary>
+      <p>Measure the battery on its + and − while the board runs, and type what you read.</p>
+      <div class="row"><input type="number" id="volt" step="0.01" min="2.8" max="4.4" placeholder="3.92" aria-label="Measured volts" style="width:130px"> V <button id="cal">CALIBRATE</button></div></details>
+
+    <h2 style="margin-top:18px">WIRING</h2>
+    <svg class="schem" viewBox="0 0 640 380" role="img" aria-label="Bottom of the XIAO: battery minus to the pad marked minus, battery plus to the pad marked plus. One 220 kilo-ohm resistor from battery plus to D0, another 220 kilo-ohm resistor from D0 to GND.">
+      <g font-family="VT323, monospace" font-size="19" fill="#f1eee6">
+        <rect x="232" y="42" width="190" height="236" rx="16" fill="#1d1d1a" stroke="#4a4639" stroke-width="2"/>
+        <rect x="278" y="22" width="98" height="30" rx="5" fill="#c9ccd2"/><text x="327" y="43" text-anchor="middle" fill="#0c0c0b">USB-C</text>
+        <g fill="#dcb36b">
+          <circle cx="237" cy="76" r="8"/><circle cx="237" cy="106" r="8"/><circle cx="237" cy="136" r="8"/><circle cx="237" cy="166" r="8"/><circle cx="237" cy="196" r="8"/><circle cx="237" cy="226" r="8"/><circle cx="237" cy="256" r="8"/>
+          <circle cx="417" cy="76" r="8"/><circle cx="417" cy="106" r="8"/><circle cx="417" cy="136" r="8"/><circle cx="417" cy="166" r="8"/><circle cx="417" cy="196" r="8"/><circle cx="417" cy="226" r="8"/><circle cx="417" cy="256" r="8"/>
+          <rect x="356" y="128" width="30" height="16"/><rect x="356" y="156" width="30" height="16"/></g>
+        <text x="252" y="82" fill="#a8a395">5V</text><text x="252" y="112">GND</text><text x="252" y="142" fill="#a8a395">3V3</text>
+        <text x="402" y="82" text-anchor="end">D0</text>
+        <text x="396" y="142" text-anchor="middle">−</text><text x="396" y="171" text-anchor="middle">+</text><text x="342" y="160" text-anchor="middle" font-size="17">BAT</text>
+        <text x="282" y="222" text-anchor="middle" fill="#a8a395">bottom</text><text x="282" y="242" text-anchor="middle" fill="#a8a395">side</text>
+        <!-- battery -->
+        <rect x="484" y="268" width="126" height="62" rx="6" fill="#2b261a" stroke="#dcb36b" stroke-width="2"/><text x="547" y="296" text-anchor="middle">LiPo 3.7 V</text><text x="547" y="317" text-anchor="middle" fill="#a8a395">1 cell</text>
+        <path d="M371 164V300H484" fill="none" stroke="#ff6b5a" stroke-width="4"/>
+        <path d="M371 136H318V348H592V330" fill="none" stroke="#7fa8ff" stroke-width="4"/>
+        <text x="466" y="292" fill="#ff6b5a" text-anchor="middle">+</text><text x="603" y="348" fill="#7fa8ff">−</text>
+        <!-- resistors -->
+        <path d="M450 300V164H540V144" fill="none" stroke="#ff6b5a" stroke-width="3"/><circle cx="450" cy="300" r="5" fill="#ff6b5a"/>
+        <rect x="530" y="94" width="20" height="50" fill="#d9c79a"/><text x="560" y="125">220k</text>
+        <path d="M540 94V76H417" fill="none" stroke="#a9dc8a" stroke-width="3"/>
+        <circle cx="470" cy="76" r="5" fill="#a9dc8a"/>
+        <path d="M470 76V12H130V40" fill="none" stroke="#a9dc8a" stroke-width="3"/>
+        <rect x="120" y="40" width="20" height="50" fill="#d9c79a"/><text x="110" y="71" text-anchor="end">220k</text>
+        <path d="M130 90V106H237" fill="none" stroke="#7fa8ff" stroke-width="3"/>
+        <text x="20" y="180" fill="#ff6b5a">red: battery +</text><text x="20" y="204" fill="#7fa8ff">blue: − / GND</text><text x="20" y="228" fill="#a9dc8a">green: to D0</text>
+      </g>
+    </svg>
+    <ol>
+      <li><b>Battery:</b> its − to the pad marked −, its + to the pad marked +. Check the marks and your battery's wires with a multimeter first: swapped wires break the board.</li>
+      <li><b>Two equal resistors</b> (220k, 200k or 100k): one from battery + to <b>D0</b>, one from <b>D0</b> to <b>GND</b>. The board charges a battery but can't measure it by itself; without them the app shows no percentage.</li>
+      <li>Never connect battery + straight to D0: it takes 3.3 V at most.</li>
+      <li>Use a single 3.7 V LiPo cell with a protection circuit. It charges through the USB-C, slowly.</li>
+      <li>Solder with the USB unplugged. Put tape or heat-shrink over the bare wires.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>LOG</h2>
+    <div class="row"><button id="mon">SERIAL LOG</button><button id="restart">RESTART THE BOARD</button></div>
+    <div id="log"></div>
+  </section>
+  <p class="dim">The board also needs its little antenna clicked on: without it the WiFi is weak. The orange light is on while somebody watches. Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif.</p>
+</main>
+<script src="/lib/qrcode.js"></script>
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const FILTERS = [{ usbVendorId: 0x303a }, { usbVendorId: 0x2886 }];     // the chip's own USB (Espressif); Seeed's factory program
+let prog = null, parts = [], busy = false, mon = null;
+const listeners = new Set();
+
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 40000) l.textContent = l.textContent.slice(-30000); l.scrollTop = l.scrollHeight; }
+function msg(id, t, cls = '') { $(id).textContent = t; $(id).className = 'msg ' + cls; }
+const none = "The board doesn't answer. Is MICRO.OCO on it (step 2), and is it plugged in?";
+function oops(e) {
+  if (e && e.name === 'NotFoundError') return 'No port picked. Press ALLOW USB and pick USB JTAG/serial debug unit.';
+  if (/no answer/.test(String(e))) return none;
+  return /open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close any other serial monitor or flasher tab.' : String((e && e.message) || e);
+}
+
+// ---------- the program ----------
+(async () => {
+  try {
+    const m = await (await fetch('programs.json', { cache: 'no-store' })).json();
+    prog = m.programs.find((p) => p.id === new URLSearchParams(location.search).get('p')) || m.programs[0];
+    for (const p of prog.parts) {
+      const r = await fetch(p.path + '?v=' + prog.md5, { cache: 'no-store' });
+      if (!r.ok) throw new Error(p.path + ' ' + r.status);
+      parts.push({ address: p.offset, data: new Uint8Array(await r.arrayBuffer()) });
+    }
+    if (md5(parts[parts.length - 1].data) !== prog.md5) throw new Error("the program didn't arrive whole, reload the page");
+    $('fw').textContent = prog.name + ' ' + prog.version + '. ' + prog.about;
+    $('flash').textContent = 'FLASH ' + prog.name + ' ' + prog.version;
+    $('flash').disabled = !('serial' in navigator);
+  } catch (e) { parts = []; $('fw').textContent = "Couldn't load the program: " + (e.message || e); }
+})();
+
+// ---------- USB ----------
+async function ports() { return 'serial' in navigator ? (await navigator.serial.getPorts()).filter((p) => FILTERS.some((f) => f.usbVendorId === p.getInfo().usbVendorId)) : []; }
+async function allowed() { const n = (await ports()).length; $('allowed').textContent = n ? 'USB OK' : 'not allowed yet'; $('allow').textContent = n ? 'ALLOW ANOTHER PORT' : 'ALLOW USB'; }
+if (!('serial' in navigator)) {
+  for (const b of document.querySelectorAll('main button')) b.disabled = true;
+  msg('state', "This browser can't reach USB boards. Open this page in Chrome or Edge on a computer, not on a phone.", 'err');
+  $('allowed').textContent = 'needs Chrome or Edge on a computer';
+} else {
+  navigator.serial.addEventListener('connect', allowed);
+  navigator.serial.addEventListener('disconnect', () => { allowed(); monStop(); });
+  allowed();
+}
+let chosen = null;
+$('allow').onclick = async () => { try { chosen = await navigator.serial.requestPort({ filters: FILTERS }); await monStop(); msg('state', 'USB allowed.', 'ok'); } catch (e) { msg('state', oops(e), 'err'); } allowed(); };
+async function pick() {
+  const ps = await ports();
+  if (chosen && ps.includes(chosen)) return chosen;
+  return ps.length ? ps[ps.length - 1] : (chosen = await navigator.serial.requestPort({ filters: FILTERS }));
+}
+async function monStop() {
+  const m = mon; if (!m) return; mon = null;
+  try { await m.reader.cancel(); } catch (_) {} try { m.reader.releaseLock(); } catch (_) {} try { await m.port.close(); } catch (_) {}
+  $('mon').textContent = 'SERIAL LOG';
+}
+let opening = null;
+async function monStart() {
+  if (mon) return mon;
+  return opening || (opening = (async () => {
+    const port = await pick();
+    await port.open({ baudRate: 115200, bufferSize: 65536 });
+    try { await port.setSignals({ requestToSend: false }); await port.setSignals({ dataTerminalReady: false }); } catch (_) {}   // (don't reset the chip)
+    const reader = port.readable.getReader(), me = mon = { port, reader };
+    $('mon').textContent = 'STOP LOG';
+    (async () => {
+      const dec = new TextDecoder(); let buf = '';
+      try {
+        for (;;) {
+          const { value, done } = await reader.read(); if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const ls = buf.split('\n'); buf = ls.pop();
+          for (const r of ls) { const l = r.replace(/\r$/, ''); log(l.startsWith('SHOT ') ? 'SHOT (' + l.length + ' characters)' : l); heard(l); for (const f of [...listeners]) f(l); }
+        }
+      } catch (_) {}
+      if (mon === me) monStop();
+    })();
+    return me;
+  })().finally(() => { opening = null; }));
+}
+async function send(line) { const w = (await monStart()).port.writable.getWriter(); try { await w.write(new TextEncoder().encode(line + '\n')); } finally { w.releaseLock(); } }
+// send a line, give back what came until a line matches
+function ask(line, end, ms = 3000) {
+  return new Promise((ok, no) => {
+    const got = [], f = (l) => { got.push(l); if (end.test(l)) { fin(); ok(got); } };
+    const t = setTimeout(() => { fin(); no(new Error('no answer')); }, ms), fin = () => { listeners.delete(f); clearTimeout(t); };
+    listeners.add(f); send(line).catch((e) => { fin(); no(e); });
+  });
+}
+const last = async (...a) => { const g = await ask(...a); return g[g.length - 1]; };
+async function find(tries = 3) {
+  for (let i = 0; ; i++) {
+    try { return (await last('HELLO', /^MICRO\.OCO [\d.]+\|/, 1500)).match(/^MICRO\.OCO ([\d.]+)\|(.*)\|([01])\|(\d+)$/); }
+    catch (e) { if (i >= tries - 1 || (e.name === 'NotFoundError')) throw e; await sleep(500); }
+  }
+}
+// one job at a time, with its buttons off
+async function job(id, f) {
+  if (busy) return; busy = true;
+  const bs = [...document.querySelectorAll('main button')].filter((b) => !b.disabled); bs.forEach((b) => { b.disabled = true; });
+  try { await f(); } catch (e) { msg(id, oops(e), 'err'); }
+  bs.forEach((b) => { b.disabled = false; }); busy = false;
+}
+$('mon').onclick = async () => { if (mon) return monStop(); try { await monStart(); await send('LINK'); } catch (e) { log(oops(e)); } };
+$('restart').onclick = () => job('state', async () => { await find(); await ask('RESTART', /^OK RESTART/); });
+
+// ---------- flash ----------
+$('flash').onclick = async () => {
+  let done = false;
+  await job('state', async () => {
+    await monStop();
+    $('fill').style.width = 0;
+    let tr = null, ld = null;
+    try {
+      const port = await pick();
+      tr = new Transport(port, false);
+      ld = new ESPLoader({ transport: tr, baudrate: 921600, romBaudrate: 115200, terminal: { clean() {}, writeLine: log, write: log } });
+      msg('state', 'Connecting…');
+      try { await ld.main(); } catch (e) { throw /open|busy|access|lock/i.test(String(e)) ? e : new Error("Can't reach the board. Unplug it, hold B, plug it in, let go of B, then FLASH again."); }
+      const chip = ld.chip.CHIP_NAME;
+      if (chip !== 'ESP32-S3') throw new Error('That is an ' + chip + ', not the XIAO ESP32S3. Nothing was written.');
+      let mac = ''; try { mac = await ld.chip.readMac(ld); } catch (_) {}
+      let known = null; try { known = localStorage.getItem('xiaoMac'); } catch (_) {}
+      if (mac && mac !== known && !confirm((known ? 'This is a different ESP32-S3 than last time.' : 'Flash this ESP32-S3?') + '\n\n' + mac + '\n\nOnly go on if the camera board is the one plugged in: everything on it is replaced.')) throw new Error('Stopped. Nothing was written.');
+      const sum = parts.reduce((n, p) => n + p.data.length, 0);
+      await ld.writeFlash({ fileArray: parts.map((p) => ({ data: p.data, address: p.address })), flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+        reportProgress: (i, w, t) => { const f = (parts.slice(0, i).reduce((n, p) => n + p.data.length, 0) + parts[i].data.length * w / t) / sum; $('fill').style.width = f * 100 + '%'; msg('state', 'Writing ' + Math.round(f * 100) + '%'); },
+        calculateMD5Hash: (d) => md5(d) });
+      $('fill').style.width = '100%';
+      try { if (mac) localStorage.setItem('xiaoMac', mac); } catch (_) {}
+      done = true; msg('state', 'Written and checked. Starting…', 'ok');
+    } finally {
+      if (ld) try { await ld.after('hard_reset'); } catch (_) {}
+      if (tr) try { await tr.disconnect(); } catch (_) {}
+    }
+  });
+  if (!done) return;
+  await sleep(2500);
+  await job('state', async () => {
+    let h;
+    try { h = await find(8); } catch (e) { msg('state', "Written, but the board didn't start by itself. Unplug it, plug it back in, then press SEARCH FOR WIFI.", 'err'); return; }
+    msg('state', 'MICRO.OCO ' + h[1] + ' is running.', 'ok');
+    hello(h);
+    if (h[4] === '0') { $('s-wifi').scrollIntoView({ behavior: 'smooth', block: 'start' }); await search(); } else await send('LINK');
+    await readBat();
+  });
+};
+function hello(h) { msg('cmsg', h[3] === '1' ? 'A login code is set.' : 'No login code yet: the app stays closed until you set one.', h[3] === '1' ? 'ok' : ''); }
+
+// ---------- WiFi ----------
+async function search() {
+  msg('wmsg', 'The board is searching…');
+  const nets = (await ask('SCAN', /^END SCAN/, 25000)).map((l) => l.match(/^NET (-?\d+)\|(\d+)\|([01])\|(.*)$/)).filter(Boolean);
+  $('nets').textContent = '';
+  if (!nets.length) return msg('wmsg', 'It sees no WiFi. Is the antenna clicked on? It only uses 2.4 GHz.', 'err');
+  for (const [, db, , open, name] of nets) {
+    const b = document.createElement('button'), a = document.createElement('span'), s = document.createElement('span');
+    a.textContent = name + (open === '1' ? ' (open)' : ''); s.className = 'bars'; s.textContent = db > -60 ? '▂▄▆█' : db > -70 ? '▂▄▆ ' : db > -80 ? '▂▄  ' : '▂   '; s.title = db + ' dBm';
+    b.type = 'button'; b.append(a, s);
+    b.onclick = () => { $('ssid').value = name; $('pass').value = ''; for (const c of $('nets').children) c.classList.toggle('on', c === b); if (open === '1') $('join').focus(); else $('pass').focus(); msg('wmsg', open === '1' ? 'No password needed: press CONNECT.' : 'Type the password for ' + name + '.'); };
+    $('nets').append(b);
+  }
+  msg('wmsg', 'Pick your WiFi.', 'ok');
+}
+$('scan').onclick = () => job('wmsg', async () => { hello(await find()); await search(); });
+$('showpw').onchange = () => { $('pass').type = $('showpw').checked ? 'text' : 'password'; };
+$('wform').onsubmit = (e) => { e.preventDefault(); job('wmsg', async () => {
+  const s = $('ssid').value, p = $('pass').value;
+  if (!s) return msg('wmsg', 'Search and pick your WiFi first.', 'err');
+  if (p && p.length < 8) return msg('wmsg', 'A WiFi password has at least 8 characters.', 'err');
+  const te = new TextEncoder(); if (/[\t\r\n]/.test(s + p) || te.encode(s).length > 32) return msg('wmsg', "The board can't use that name or password.", 'err');
+  await find();
+  msg('wmsg', 'Joining ' + s + '…');
+  await ask('WIFI ' + s + '\t' + p, /^OK WIFI/);
+  let l;
+  try { l = await waitLink((x) => ['NO CODE', 'LINKING', 'ONLINE', 'REFUSED'].includes(x[1]) || /password|not in reach|could not/.test(x[6]), 30000); }
+  catch (_) { return msg('wmsg', 'No answer about the WiFi yet. Look in the log below.', 'err'); }
+  if (l[1] === 'JOINING') return msg('wmsg', /password/.test(l[6]) ? 'It could not join: the password looks wrong.' : /reach/.test(l[6]) ? s + ' is not in reach of the board.' : 'It could not join ' + s + '. Check the password.', 'err');
+  $('pass').value = ''; msg('wmsg', 'Connected to ' + l[2] + ' (' + l[4] + ' dBm).', 'ok');
+  if (l[1] === 'NO CODE') { $('s-code').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('code').focus(); }
+}); };
+$('forget').onclick = () => { if (confirm('Forget every WiFi network on the board?')) job('wmsg', async () => { await find(); await ask('WIFI OFF', /^OK WIFI OFF/); msg('wmsg', 'Forgotten.', 'ok'); }); };
+const LINK = /^LINK ([^|]*)\|(.*)\|([^|]*)\|(-?\d+)\|(\d+)\|([^|]*)$/;
+function waitLink(want, ms) { return new Promise((ok, no) => { const f = (l) => { const m = l.match(LINK); if (m && want(m)) { listeners.delete(f); clearTimeout(t); ok(m); } }, t = setTimeout(() => { listeners.delete(f); no(new Error('no answer')); }, ms); listeners.add(f); }); }
+function heard(l) {
+  const m = l.match(LINK); if (!m) return;
+  const st = m[1], why = m[6], on = st === 'ONLINE';
+  $('open').hidden = !on;
+  msg('amsg', on ? 'The camera is online.' : st === 'NO WIFI' ? 'Waiting for WiFi (step 3).' : st === 'NO CODE' ? 'On WiFi. Now set a login code (step 4).' : st === 'REFUSED' ? 'error.blue refused this board: ' + why + '.' : (st === 'JOINING' ? 'WiFi: ' : 'error.blue: ') + (why || '…'), on ? 'ok' : st === 'REFUSED' ? 'err' : '');
+}
+{ const q = qrcode(0, 'M'); q.addData(location.origin + '/micro.oco/'); q.make(); $('qr').innerHTML = q.createSvgTag(4, 0); }
+
+// ---------- login code ----------
+$('cform').onsubmit = (e) => { e.preventDefault(); job('cmsg', async () => {
+  const c = $('code').value;
+  if (!/^\d{4,12}$/.test(c)) return msg('cmsg', '4 to 12 digits, please.', 'err');
+  await find();
+  const wait = waitLink((m) => m[1] === 'ONLINE' || m[1] === 'REFUSED' || m[1] === 'NO WIFI', 25000).catch(() => null);
+  await ask('CODE ' + c, /^OK CODE/);
+  $('code').value = ''; msg('cmsg', 'Code saved on the board. Linking…', 'ok');
+  await send('LINK');
+  const m = await wait;
+  if (m && m[1] === 'ONLINE') { msg('cmsg', 'Login code set.', 'ok'); $('s-app').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (m && m[1] === 'REFUSED') msg('cmsg', 'error.blue refused it: ' + m[6] + '.', 'err');
+  else msg('cmsg', 'Code saved on the board. It is used as soon as the board is online.', 'ok');
+}); };
+
+// ---------- camera ----------
+$('shot').onclick = () => job('smsg', async () => {
+  await find(); msg('smsg', 'Taking a picture…');
+  const l = await last('SHOT', /^(SHOT|ERR SHOT) /, 15000);
+  if (l.startsWith('ERR')) { $('simg').hidden = true; return msg('smsg', 'No camera found. Press the camera board and the flat cable (black clip closed) down, then RESTART THE BOARD.', 'err'); }
+  const [, cam, b64] = l.match(/^SHOT (\S+) (\S+)/);
+  $('simg').src = 'data:image/jpeg;base64,' + b64; $('simg').hidden = false; msg('smsg', 'The camera works (' + cam + ').', 'ok');
+});
+
+// ---------- battery ----------
+function rough() { const f = Number($('bfps').value), h = Number($('bcap').value) * 0.85 / (f === 3 ? 130 : f === 5 ? 150 : f === 10 ? 180 : 220); $('best').value = !(h > 0) ? '' : h < 1.5 ? 'about ' + Math.round(h * 12) * 5 + ' minutes' : 'about ' + (Math.round(h * 2) / 2) + ' hours'; }
+$('bcap').oninput = $('bfps').onchange = rough; rough();
+function pickOpt(id, v) { const s = $(id); if (![...s.options].some((o) => o.value === v)) s.add(new Option(v + (id === 'blow' ? '%' : ''), v)); s.value = v; }
+async function readBat() {
+  const [p, mv, usb, on, cap, low, fps] = (await last('BAT', /^BAT /)).slice(4).split('|');
+  $('bon').checked = on === '1'; $('bcap').value = cap; pickOpt('blow', low); pickOpt('bfps', fps); rough();
+  if (on !== '1') msg('bmsg', 'No battery set.');
+  else if (p === '-1') msg('bmsg', 'D0 reads ' + (mv / 1000).toFixed(2) + " V: that isn't a battery. Check the two resistors and the battery wires.", 'err');
+  else msg('bmsg', p + '% · ' + (mv / 1000).toFixed(2) + ' V' + (usb === '1' ? ' · on USB, so it reads a little high' : ''), 'ok');
+}
+$('bread').onclick = () => job('bmsg', async () => { await find(); await readBat(); });
+$('bsave').onclick = () => job('bmsg', async () => {
+  const cap = Math.round(Number($('bcap').value));
+  if (!(cap >= 20 && cap <= 20000)) return msg('bmsg', 'Battery size: 20 to 20000 mAh.', 'err');
+  await find(); await last(['BATSET ' + ($('bon').checked ? 1 : 0), cap, $('blow').value, $('bfps').value].join('|'), /^OK BATSET/);
+  msg('bmsg', 'Saved. Measuring…', 'ok'); await sleep(3000); await readBat();
+});
+$('cal').onclick = () => job('bmsg', async () => {
+  const mv = Math.round(Number($('volt').value.replace(',', '.')) * 1000);
+  if (!(mv >= 2800 && mv <= 4400)) return msg('bmsg', 'Type the volts you measured, between 2.80 and 4.40.', 'err');
+  await find(); const r = await last('CAL ' + mv, /^(OK|ERR) CAL/);
+  if (r.startsWith('ERR')) return msg('bmsg', 'That is too far from what the board measures (' + (Number((r.match(/(\d+) mV/) || [])[1]) / 1000).toFixed(2) + ' V). Check the resistors: they must be equal.', 'err');
+  await readBat();
+});
+</script>
+</body>
+</html>

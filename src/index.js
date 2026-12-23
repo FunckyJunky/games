@@ -51,6 +51,8 @@ export { HomeFront } from "./homefront.js";
 export { VoyageLink } from "./voyage_link.js";
 import { handleVoyageLink } from "./voyage_link.js";
 export { RlcdLink } from "./rlcd_link.js";
+export { MicroCam } from "./micro.js";
+import { handleMicro } from "./micro.js";
 import { handleRlcdLink } from "./rlcd_link.js";
 import { setHfPush } from "./homefront.js";
 import { handleFunda, fundaCron } from "./funda.js";
@@ -1100,6 +1102,8 @@ export default {
       if (path.startsWith("/api/voyage/link/")) return await handleVoyageLink(request, env, url, () => isUnlocked(request, env, "leviathan-voyage"));
       // RLCD LINK: error.blue/rlcd and a program on the RLCD board over WiFi (MP3.EXE: its songs) (src/rlcd_link.js)
       if (path.startsWith("/api/rlcd/link/")) return await handleRlcdLink(request, env, url);
+      // MICRO.OCO: the XIAO ESP32S3 Sense camera and its web app (src/micro.js)
+      if (path.startsWith("/api/micro/")) return handleMicro(request, env, url);
       // TOLK-CUBE: "Translate online" (Workers AI, src/tolk.js)
       if (path.startsWith("/api/tolk/")) return await handleTolk(request, env, url, ctx);
       // NEWS: the paper of the day and the list of days, fresh from the deploy every time (src/news.js)

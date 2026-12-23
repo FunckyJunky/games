@@ -1,0 +1,6 @@
+{
+  "id": "micro",
+  "name": "MICRO.OCO",
+  "versionDefine": "MO_VERSION",
+  "about": "The camera, live over WiFi in its own web app with a login code: the picture, the battery and the signal. The camera only runs while somebody watches (the orange light is on then). Remembers four WiFi networks."
+}

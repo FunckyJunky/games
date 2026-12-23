@@ -290,10 +290,21 @@ const BOARDS = [
     src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'ERROR.SYNC DOCK', link: '/dock/flash/',
       about: 'syncs a FunKey S in MOUNT USB with error.blue over WiFi: news, apps, error.dos firmware', tag: 'error.sync without a PC' },
     links: [['Wiring drawing', '/dock/flash/#wiring'], ['WiFi setup', '/dock/flash/#wifi']] },
+  { id: 'xiao', exe: 'XIAO.EXE', name: 'XIAO CAMERA', icon: 'xiao', flasher: '/xiao/',
+    board: 'Seeed XIAO ESP32S3 Sense', chip: 'ESP32-S3', screen: 'no screen: OV2640 camera, microphone',
+    updates: 'USB from the flasher; WiFi, login code and battery are set over the cable',
+    theme: { bg: '#0c0c0b', card: '#161614', ink: '#dcb36b', hi: '#f1eee6', dim: '#a8a395', line: '#4a4639', shot: '#000000' },
+    src: { type: 'programs', url: '/xiao/programs.json', link: (p) => '/xiao/?p=' + p.id },
+    links: [['WiFi setup', '/xiao/#s-wifi'], ['Battery and wiring', '/xiao/#s-bat']] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------
 const ICONS = {
+  xiao: `<rect x="22" y="12" width="52" height="58" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="37" y="2" width="22" height="13" rx="2" fill="currentColor" opacity=".45"/>
+    <rect x="33" y="21" width="30" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="48" cy="36" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="48" cy="36" r="4" fill="currentColor"/>
+    <path d="M30 59h36M30 64h36" stroke="currentColor" stroke-width="2" opacity=".6"/>
+    <path d="M18 22v3M18 30v3M18 38v3M18 46v3M18 54v3M78 22v3M78 30v3M78 38v3M78 46v3M78 54v3" stroke="currentColor" stroke-width="5"/>`,
   dock: `<rect x="4" y="20" width="50" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>
     <rect x="20" y="27" width="16" height="16" fill="currentColor" opacity=".25"/><rect x="4" y="29" width="7" height="12" fill="currentColor" opacity=".6"/>
     <path d="M10 16v4M16 16v4M22 16v4M28 16v4M34 16v4M40 16v4M46 16v4M10 50v4M16 50v4M22 50v4M28 50v4M34 50v4M40 50v4M46 50v4" stroke="currentColor" stroke-width="2"/>
