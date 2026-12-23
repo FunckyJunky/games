@@ -1,10 +1,11 @@
 // Puts everyone in manifest.js aboard: who sleeps where, what they brought, what hangs on their wall, whose name is on the door.
 import { THREE, DECK, keelY, lamp, Y0, D2R, rnd } from './core.js';
 import { CABINS, OFFICERS, COMMANDER, STEWARD, CREW, ABOUT } from './manifest.js';
-import { PICS } from './pictures.js';
+import { PICS } from './pictures.js'; import { buildStations } from './stations.js';
 const P2 = Math.PI / 2, { A, B, Atop } = DECK;
 const parse = t => t.trim().split('\n').map(l => { const [name, age, home, work, likes, trait, coat, items] = l.split('|'); return { name, age: +age, home, work, likes, trait, coat, items: items.split(',') }; });
 export const ROOMS = []; // { n, g, who: [people], box: [x0, x1, z0, z1, y], w: [x, y, z, yaw, pitch] }
+export const spotAt = p => { let b = null, d = .95; for (const r of ROOMS) for (const q of r.who) { const w = (q.seat || q.post)?.w; if (!w || Math.abs(p.y - Y0 - w[1]) > .7) continue; const e = Math.hypot(p.x - w[0], p.z - w[2]); if (e < d) { d = e; b = q; } } return b; };
 export const roomAt = p => ROOMS.find(r => p.x > r.box[0] && p.x < r.box[1] && p.z > r.box[2] && p.z < r.box[3] && Math.abs(p.y - Y0 - r.box[4]) < .6);
 export const tell = p => `${p.age}, from ${p.home}: ${p.work}. Likes ${p.likes}. Character: ${p.trait}.`;
 
@@ -181,5 +182,6 @@ export function buildPeople(b, M, k) { // b: the batch of loose things; k: the m
 
   /* ---------- left where they sit or work ---------- */
   const all = ROOMS.flatMap(r => r.who); for (const [id, who, x, fl, z, ry, h] of ABOUT) { const y = fl == 'A' ? A : fl == 'B' ? B : fl == 'K' ? keelY(x) : fl; put(id, [x, y + h, z, ry]); if (who && !all.find(p => p.name == who)) lost.push('nobody: ' + who); }
+  lost.push(...buildStations(b, M, all, { put, cel, pic, hue, PICS, I, cloth, k })); for (const p of all) if (!p.seat && !p.post) lost.push(p.name + ' has no seat or post');
   if (lost.length) console.warn('no room for', lost.join(' ')); tx.needsUpdate = true; return { all, lost };
 }

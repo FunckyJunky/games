@@ -136,6 +136,4 @@ Christian Behr|31|Siegen|mechanic, car 4|sketching bolts|every bolt|denim|sketch
 Ferdinand Loos|59|Friedrichshafen|keel fitter, workshop|has flown on every ship|will tell you about each|denim|airship,tools,pipe,photo`],
 ];
 // Things people have left where they work or sit: item, who, [x, ship floor, z], turn, height above the floor
-export const ABOUT = [
-  ['knitting', 'Frieda Krämer', 180.02, 'A', 8.45, 0, .49], ['chess', 'Edmund Fairleigh', 178.4, 'A', 7.75, .4, .69], ['sketch', 'Klara Reuss', 184.4, 'A', 7.55, .6, .69], ['doll', 'Eva Delgado', 178.3, 'A', 5.85, 0, .49],
-];
+export const ABOUT = [];
