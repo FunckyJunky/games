@@ -23,9 +23,9 @@ gl_FragColor=vec4(vec3(O),1.);}`, { d: null, pi: new THREE.Matrix4(), px: new TH
 gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;}`, { t: null, a: null, b: null, seed: 0 }); mF.toneMapped = true;
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); }; let W = 0, H = 0, fr = 0;
   return { async prepare(scene, camera, tell) { renderer.setRenderTarget(main); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } const L = renderer.info.programs, t = tell && setInterval(() => { try { tell(L.filter(q => q.isReady()).length / L.length); } catch (e) { clearInterval(t); } }, 160); await p; clearInterval(t); }, // all shaders at once, side by side, instead of one by one at the first look
-    render(scene, camera) {
+    render(scene, camera, under) { // under(rt): draws what lies far behind the scene first; the depth is wiped after it
     renderer.getDrawingBufferSize(size); if (size.x != W || size.y != H) { W = size.x; H = size.y; main.setSize(W, H); const h = [W >> 1, H >> 1]; ao.setSize(...h); ao2.setSize(...h); b1.setSize(W >> 2, H >> 2); b2.setSize(W >> 2, H >> 2); }
-    const d = main.depthTexture; renderer.setRenderTarget(main); renderer.render(scene, camera);
+    const d = main.depthTexture; renderer.setRenderTarget(main); if (under) { under(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = true; } else renderer.render(scene, camera);
     let U = mAO.uniforms; U.d.value = d; U.pi.value.copy(camera.projectionMatrixInverse); U.px.value.set(1 / W, 1 / H); U.pr.value = camera.projectionMatrix.elements[5] * .5; pass(mAO, ao);
     U = mBl.uniforms; U.d.value = d; U.n.value = camera.near; U.f.value = camera.far; U.t.value = ao.texture; U.dir.value.set(2 / W, 0); pass(mBl, ao2); U.t.value = ao2.texture; U.dir.value.set(0, 2 / H); pass(mBl, ao);
     mBr.uniforms.t.value = main.texture; mBr.uniforms.px.value.set(1 / W, 1 / H); pass(mBr, b1); for (const k of [1, 2.2]) { mG.uniforms.t.value = b1.texture; mG.uniforms.dir.value.set(4 * k / W, 0); pass(mG, b2); mG.uniforms.t.value = b2.texture; mG.uniforms.dir.value.set(0, 4 * k / H); pass(mG, b1); }
