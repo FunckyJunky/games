@@ -1,7 +1,7 @@
 // Light that has bounced: worked out beforehand by tools/hindenburg/gi.py on a grid of points in the passenger decks and the control car.
 // Each point knows how much lamp light and window light reaches it, in which colour and mainly from where, and what part of the lamps it can see.
 // Every surface in there takes its soft light from this grid instead of one flat fill, so there is shade under the tables and the carpet colours the walls.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { keelY, Y0 } from './core.js';
 class Shared extends THREE.Data3DTexture { clone() { return this; } }
 const W = 102, H = 20, D = 202, data = new Uint8Array(W * H * D * 4), T = new Shared(data, W, H, D); T.format = THREE.RGBAFormat; T.minFilter = T.magFilter = THREE.LinearFilter; T.unpackAlignment = 1; T.needsUpdate = true;
 export const gi = { L: { x: 1, y: 1, z: 1, w: 0 }, S: { x: 1, y: 1, z: 1, w: .55 } }; // L: lamps on the decks, lamps in the car, window light, switched on; S: colour of the daylight, shine
@@ -28,10 +28,14 @@ put('lights_fragment_begin', `getPointLightInfo( pointLight, geometryPosition, d
 		#if defined( GI_ON ) && ( ! defined( USE_SHADOWMAP ) || ( UNROLLED_LOOP_INDEX >= NUM_POINT_LIGHT_SHADOWS ) )
 		directLight.color *= giV;
 		#endif`);
+const both = (...L) => L.flatMap(([a, b]) => [[a, b, 1], [a, b, -1]]), ROOM = [...both([66, 68.6], [68.8, 71.4], [159, 161.6], [161.8, 164.4], [164.6, 167.2], [167.4, 170], [209.5, 212.1], [212.4, 215]), [215.3, 217.9, 1], [215.6, 218.6, -1], [199.8, 203.6, 1], [199.8, 203.2, -1], [144.6, 150.6, -1], [151.5, 155.3, -1]]; // rooms beside the walkway, as in keel.js
 // the map cuts deeper where there are rooms, so that one looks into them and not at the corridor's wall (only the map uses two clipping planes)
 C.clipping_planes_fragment += `
 #if NUM_CLIPPING_PLANES > 1
-{ vec3 q=transpose(mat3(viewMatrix))*(-vClipPosition)+cameraPosition;float d=-q.z*sign(cameraPosition.z); if(q.x>172.9&&q.x<188.1){if(q.y>4.3&&q.y<9.35&&d<(q.y>6.72?5.46:.66))discard;}
+{ vec3 q=transpose(mat3(viewMatrix))*(-vClipPosition)+cameraPosition;float d=-q.z*sign(cameraPosition.z);
+if(q.x>172.5&&q.x<188.5&&(abs(q.x-172.9)<.4||abs(q.x-188.1)<.4)&&q.y>4.44&&q.y<6.5&&d<4.5)discard; // the bulkheads, where the walkway goes through them into the deck
+if(q.x>172.9&&q.x<188.1){if(q.y>4.44&&q.y<9.35&&d<(q.y>6.72?5.46:.66))discard;} // the corridor keeps its floor
+${ROOM.map(([a, b, s]) => `else if(q.x>${(a - .03).toFixed(2)}&&q.x<${(b + .03).toFixed(2)}&&cameraPosition.z*${s}.<0.&&d<.64&&q.y>${(keelY((a + b) / 2) + Y0 - .5).toFixed(3)}&&q.y<${(keelY((a + b) / 2) + Y0 + 2.2).toFixed(3)})discard;`).join('\n')} // in front of a room neither its wall nor the sloping walkway: one sees its own level floor
 else if(q.x>58.&&q.y<14.&&d<.64&&d>.452&&!(q.x>199.&&q.x<210.&&q.y<5.45))discard; }
 #endif
 `;
