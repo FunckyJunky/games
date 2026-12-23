@@ -1,0 +1,19 @@
+// Who answers to whom, and the way an order takes. The chief's cases (chief.js) and the talk keep to this.
+export const BOSS = { Brandt: 'Hellwig', Achtermann: 'Hellwig', Albers: 'Hellwig', Weill: 'Hellwig', Ostertag: 'Hellwig', Krull: 'Hellwig', Lorenzen: 'Hellwig', Ritter: 'Brandt', Tann: 'Brandt', Lang: 'Brandt', Papke: 'Krull',
+  Steffen: 'Ritter', Hein: 'Ritter', Eck: 'Ritter', Thiede: 'Tann', Moll: 'Tann', Arndt: 'Krull', Stolz: 'Krull', Harder: 'Ostertag', Loos: 'Harder', Nolte: 'Ostertag', Hunold: 'Nolte', Fuchs: 'Nolte', Krenz: 'Harder', 'Preuß': 'Harder', Voss: 'Harder', Reich: 'Harder',
+  'Bähr': 'Krenz', Mai: 'Krenz', Lutz: 'Preuß', Graf: 'Preuß', Ahrens: 'Voss', Kindl: 'Voss', Wolf: 'Reich', Behr: 'Reich', Maurer: 'Lang', Teich: 'Lang', Beck: 'Lang', 'Kühn': 'Lang', Carstens: 'Maurer', 'Weiß': 'Weill',
+  Huber: 'Lorenzen', Raab: 'Lorenzen', Engel: 'Lorenzen', Sauer: 'Lorenzen', Kampmann: 'Lorenzen', Pohl: 'Huber', Seifert: 'Huber', Winkler: 'Huber', Zahn: 'Pohl', Dorn: 'Pohl', Lessing: 'Raab', Fink: 'Raab', 'Brühl': 'Raab', Kern: 'Raab', Ohl: 'Sauer', Stamm: 'Sauer', Rohr: 'Sauer', Frost: 'Kampmann' };
+export const under = id => Object.keys(BOSS).filter(k => BOSS[k] == id), line = id => { const o = []; for (let b = BOSS[id]; b; b = BOSS[b]) o.push(b); return o; }, rank = id => line(id).length;
+// the departments, in the order of the ship: name, head, what it is for
+export const DEPTS = [['Bridge', 'Brandt', 'The first officer runs the watches, the wheels, the gas and the ballast.'], ['Navigation and weather', 'Achtermann', 'Where she is, where she ought to be, and what the wind will do.'], ['Wireless and post', 'Krull', 'Weather maps, bearings, telegrams and the mail.'], ['Engines and electricity', 'Ostertag', 'Four engine cars, two generators, fuel, oil and water.'], ['Hull and gas cells', 'Lang', 'The skin, the frame, sixteen cells and their valves.'], ['Passengers and kitchen', 'Lorenzen', 'Cabins, dining room, bar and range.'], ['Doctor', 'Weill', 'The sick bay. In matters of health even the captain obeys him.']];
+export const inDept = h => { const o = [], go = (id, d) => { o.push([id, d]); for (const k of under(id)) if (!DEPTS.some(q => q[1] == k)) go(k, d + 1); }; go(h, 0); if (h == 'Achtermann') o.push(['Albers', 0]); return o; };
+export const deptOf = id => id == 'Hellwig' ? null : id == 'Albers' ? DEPTS[1] : DEPTS.find(q => inDept(q[1]).some(e => e[0] == id));
+// how each kind of order goes. @w officer of the watch, @h man at the rudder, @e man at the elevators, @n navigator on duty, @r wireless on duty, @g engineer on duty, @c mechanics on duty, @k electrician on duty, @i rigger on duty
+export const WAYS = [
+  ['Course', ['@n', 'Hellwig', '@w', '@h'], 'The navigator proposes, the captain decides, the officer of the watch says it to the man at the rudder. He repeats it aloud, so that nobody has misheard.'],
+  ['Height', ['Hellwig', '@w', '@e'], 'The same way to the elevator wheel. Climbing costs gas, so high ground is the captain’s affair.'],
+  ['Engines', ['@w', '@c'], 'By the engine telegraph, one lever for each car, straight to the four mechanics. Each car answers with its own pointer. No detour, because it is urgent.'],
+  ['Gas and water', ['Hellwig', '@w'], 'Only the control car lets out gas or ballast, and the captain wants to know of every kilogram.'],
+  ['Something breaks', ['@g', '@w', '@g', '@k', '@i'], 'Whoever finds it telephones the control car. The officer of the watch decides and sends an engineer, an electrician or a rigger. The man who has mended it reports back, and it goes into the log.'],
+  ['Weather', ['@r', 'Albers', 'Hellwig'], 'The wireless room takes down the map, the weather officer reads it, the captain chooses the way round.'],
+  ['Passengers', ['Lorenzen', 'Raab', 'Huber', 'Sauer', 'Kampmann'], 'The chief steward gives out the day in the morning. Dining room, kitchen and cabins each pass it on to their own people.']];

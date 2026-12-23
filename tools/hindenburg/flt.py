@@ -1,0 +1,7 @@
+# what stays below the ship when she flies: everything that is not hers
+from vy import *
+if __name__=='__main__':
+  with sync_playwright() as p:
+    b,pg=start(p,900,520); pg.evaluate("__h.voy.jump(8)"); pg.wait_for_timeout(300); pg.evaluate("for(let i=0;i<30;i++)__h.tick(.05)")
+    print(pg.evaluate("""()=>{const h=__h,T=h.THREE,out=[],v=new T.Vector3();h.scene.updateMatrixWorld();const seen=q=>{for(let p=q;p;p=p.parent)if(!p.visible)return 0;return 1};h.scene.traverse(q=>{if(!q.isMesh||!q.geometry.attributes.position||!seen(q))return;let par=[];for(let p=q.parent;p;p=p.parent)par.push(p.name||p.type);if(par.includes('hangar'))return;const inst=q.isInstancedMesh,P=q.geometry.attributes.position,B={};let n=0;const M=q.matrixWorld,I=new T.Matrix4();for(let k=0;k<(inst?q.count:1);k++){let mm=M;if(inst){q.getMatrixAt(k,I);mm=M.clone().multiply(I)}for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(mm);const r=h.keelY?0:0;if(v.y<1.9&&Math.abs(v.y)<5){n++;const c=Math.round(v.x/1.5)*1.5+','+Math.round(v.z/1.5)*1.5;(B[c]||=[9,-9,0]);const b=B[c];b[0]=Math.min(b[0],v.y);b[1]=Math.max(b[1],v.y);b[2]++}}}if(n)out.push(q.name+' | '+par.slice(0,3).join('>')+' | '+n+' | '+Object.entries(B).slice(0,14).map(([k,b])=>k+' y'+b[0].toFixed(1)+'..'+b[1].toFixed(1)+' n'+b[2]).join('  '))});return out.join('\\n')}"""))
+    pg.evaluate("(()=>{const h=__h,D=(h.voy.setView('outside'),h.voy.drone);D.open(new h.THREE.Vector3(240,-3,-16),new h.THREE.Vector3(170,2,6));h.tick(.01);h.draw()})()"); pg.screenshot(path='s/flt.jpg',type='jpeg'); b.close()

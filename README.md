@@ -405,6 +405,15 @@ public/                 the website
                         Landing wheels: S.leg/leg2 (1 down, 0 up), doing.gear(), js/gear.js (bays, doors, legs, wheels), levers lg0/lg1, lamps lgl0/lgl1.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
+                        Voyage extras: board.js the book (B/J, Menu): story board, crew, ship, places, saved voyages. It shows only what was lived:
+                        tales.js holds the texts (CHAPTERS with beats, TALES per scene, LIVES per person in parts), keyed by script lines and scene names.
+                        save.js: localStorage hindenburg.saves (8), pictures in IndexedDB hindenburg/pics. Phases 8 and 9 resume at the same hour, others at their beginning.
+                        ranks.js: who answers to whom and how an order travels. spots.js: places on the d-pad / keys 1-4 (hindenburg.spots).
+                        chart.js + coast.js (Natural Earth 1:50m): the chart on the table and in the book; TRACK = hour, lon, lat. drone.js: the drone.
+                        field.js: the airfield round the hall (outside the hangar only in a voyage). js/wall.bin: the real walls (Int16 x/.07, level, z/.07):
+                        crew may brush past chairs, never walls. Rebuild with tools/hindenburg/wbake.py after moving walls (after bake.py).
+                        crew.js `walls` keeps people out of walls, `drawn` is where a person is shown (still while standing). Tests in tools/hindenburg:
+                        mv2.py (waiting, asking, given up), wstep.py (steps through walls), jit.py (trembling), cam.py (camera jumps), whole.py (all parts).
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
                         (manifest.webmanifest, icons, /sw.js; SET → FULL SCREEN / INSTALL APP, iPhone: Add to Home Screen): the 150 m around you, rebuilt from OpenStreetMap as a glitchy low-poly neon
                         city. GPS = where you are, phone sensors = where you look (or drag), FREE = walk with the stick/WASD.
