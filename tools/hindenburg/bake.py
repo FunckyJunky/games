@@ -17,7 +17,7 @@ h.scene.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry?.attributes?.position
   if(na*nb>4e5&&!groundish)continue;
   for(let s=0;s<=na;s++){const u=s/na;for(let t=0;t<=nb;t++){const w=t/nb;if(u+w>1.0001)break;const x=a.x+(b.x-a.x)*u+(c.x-a.x)*w,y=a.y+(b.y-a.y)*u+(c.y-a.y)*w,z=a.z+(b.z-a.z)*u+(c.z-a.z)*w;
    if(y<1.72){if(y>.45)gnd.add(bk(Math.floor(x/.2),0,Math.floor(z/.2)));if(y<1)continue}
-   if(o.name?.startsWith('skin')||o.material.name?.startsWith('skin')||nm.includes('skin')){const H=h.HATCH;if(y<4&&x>H[0]&&x<H[1]&&Math.abs(z)>H[2]&&Math.abs(z)<H[3])continue}if(pod){o.worldToLocal(L.set(x,y,z));if(L.x>2.7||L.z*pod.s<0&&Math.abs(L.x-D[0])<D[2]&&Math.abs(L.y-D[1])<D[3])continue}
+   if(o.name?.startsWith('skin')||o.material.name?.startsWith('skin')||nm.includes('skin')){const H=h.HATCH;if(y<4&&x>H[0]&&x<H[1]&&Math.abs(z)>H[2]&&Math.abs(z)<H[3])continue;const Q=h.HATCH2;if(y<16&&x>Q[0]&&x<Q[1]&&Math.abs(z)<Q[2])continue}if(h.HOLES.some(q=>q[0].some(k=>nm.includes(k))&&x>q[1]&&x<q[2]&&y>q[3]&&y<q[4]&&Math.abs(z)<q[5]))continue;if(pod){o.worldToLocal(L.set(x,y,z));if(L.x>2.7||L.z*pod.s<0&&Math.abs(L.x-D[0])<D[2]&&Math.abs(L.y-D[1])<D[3])continue}
    const ci=Math.round(x/G),cj=Math.round(z/G);for(let e=-2;e<=2;e++)for(let f=-2;f<=2;f++){const ys=cols.get((ci+e)*8192+cj+f+4096);if(!ys)continue;const ex=(ci+e)*G-x,ez=(cj+f)*G-z;if(ex*ex+ez*ez>RR*RR)continue;for(const fy of ys)if(y>fy+.42&&y<fy+1.7){const k=bk(ci+e,Math.round(fy/.4),cj+f);if(!out.has(k))out.set(k,nm)}}}}}});
 for(const k of out.keys())h.baked.add(k);
 const s2=flood(),G2=G;const seen={has:k=>s2.has(k)};

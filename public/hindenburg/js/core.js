@@ -27,6 +27,11 @@ export function R(x) {
   return RMAX * ((2 * t3 - 3 * t2 + 1) * HR[i] + (t3 - 2 * t2 + t) * h * HM[i] + (3 * t2 - 2 * t3) * HR[i + 1] + (t3 - t2) * h * HM[i + 1]);
 }
 // 36-sided: corner k sits 5 + 10k degrees from the bottom, counted towards starboard
+// height of the drawn (flat-sided) skin of the belly at x, z
+export const skinY = (x, z) => { z = Math.abs(z); for (let k = 0; k < 9; k++) { const a = corner(x, k - 1), b = corner(x, k); if (z <= b.z) return a.y + (b.y - a.y) * (z - a.z) / (b.z - a.z); } return 0; };
+// openings cut through a material, world boxes [x0, x1, y0, y1, half width in z]
+export const HOLES = [];
+export const cutBox = (names, h) => { HOLES.push([names, ...h]); for (const nm of names) { if (!M[nm].userData.wear) wearOn(M[nm], .3, .7, 1); const m = M[nm], base = m.onBeforeCompile, key = m.customProgramCacheKey(), f = v => v.toFixed(3); m.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `if(vWp.x>${f(h[0])}&&vWp.x<${f(h[1])}&&vWp.y>${f(h[2])}&&vWp.y<${f(h[3])}&&abs(vWp.z)<${f(h[4])})discard;\n#include <map_fragment>`); }; m.customProgramCacheKey = () => key + 'cut'; } };
 export const corner = (x, k, off = 0) => { const a = (5 + 10 * k) * D2R, r = R(x) + off; return new THREE.Vector3(x, -Math.cos(a) * r, Math.sin(a) * r); };
 export const onHull = (x, deg, off = 0) => { const a = deg * D2R, k = Math.floor((deg - 5) / 10), m = (10 + 10 * k) * D2R, r = R(x) * Math.cos(5 * D2R) / Math.cos(a - m) + off; return new THREE.Vector3(x, -Math.cos(a) * r, Math.sin(a) * r); };
 // half width of the hull at height y

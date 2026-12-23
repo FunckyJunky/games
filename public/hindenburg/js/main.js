@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { setLook, wearOn, makeTextures, initAtlas, makeMaterials, atlasTex, M, T, R, Y0, RINGS, TAIL, NOSE, D2R, floors, solids, lamps, links, keelY } from './core.js';
+import { HOLES, setLook, wearOn, makeTextures, initAtlas, makeMaterials, atlasTex, M, T, R, Y0, RINGS, TAIL, NOSE, D2R, floors, solids, lamps, links, keelY } from './core.js';
 import { paintAll } from './paint.js';
-import { buildSkin, buildLetters, buildFrame, buildCells, buildFins, buildPods, PODS, PDOOR, HATCH } from './hull.js';
+import { buildSkin, buildLetters, buildFrame, buildCells, buildFins, buildPods, PODS, PDOOR, HATCH, HATCH2 } from './hull.js';
 import { buildDecks } from './decks.js';
-import { buildCar, drawDials } from './car.js';
+import { buildCar, drawDials, luiks } from './car.js';
 import { buildKeel } from './keel.js';
 import { buildHangar, H } from './hangar.js';
 import { PLACES } from './places.js';
@@ -104,7 +104,7 @@ let link = { id: '' };
 async function fade(f) { if (busy) return; busy = true; $('#fade').classList.add('on'); await new Promise(r => setTimeout(r, 300)); f(); await new Promise(r => setTimeout(r, 90)); $('#fade').classList.remove('on'); busy = false; }
 // ladders are climbed for real: to the foot, up the rungs, off at the top
 let climb = null;
-function take() { if (!link.L || climb) return; const [l, e] = link.L, t = l[e == 'a' ? 'b' : 'a'], p = me.p, ls = l.l || [t[0], t[2]], y1 = t[1] + Y0; climb = { pts: [p.clone(), new THREE.Vector3(ls[0], p.y, ls[1]), new THREE.Vector3(ls[0], y1, ls[1]), new THREE.Vector3(t[0], y1, t[2])], i: 0, v: Math.abs(y1 - p.y) > 8 ? 4.2 : 1.9 }; me.v.set(0, 0); caption(null); $('#go').hidden = true; link = { id: '' }; }
+function take() { if (!link.L || climb) return; const [l, e] = link.L, t = l[e == 'a' ? 'b' : 'a'], p = me.p, ls = l.l || [t[0], t[2]], y1 = t[1] + Y0; climb = { luik: l.luik, pts: [p.clone(), new THREE.Vector3(ls[0], p.y, ls[1]), new THREE.Vector3(ls[0], y1, ls[1]), new THREE.Vector3(t[0], y1, t[2])], i: 0, v: Math.abs(y1 - p.y) > 8 ? 4.2 : 1.9 }; me.v.set(0, 0); caption(null); $('#go').hidden = true; link = { id: '' }; }
 function climbing(dt) { const c = climb, b = c.pts[c.i + 1]; let s = (c.i == 1 ? c.v : 1.6) * dt; const d = me.p.distanceTo(b); if (d <= s) { me.p.copy(b); if (++c.i >= c.pts.length - 1) { climb = null; const h = floorAt(me.p.x, me.p.z, me.p.y); if (!Number.isNaN(h)) me.p.y = h; settle(); } } else me.p.addScaledVector(b.clone().sub(me.p), s / d); me.eye = me.p.y; me.bob += c.i == 1 ? dt * 7 : dt * 5; }
 
 /* ---------- places ---------- */
@@ -172,7 +172,7 @@ function tick(dt) {
   sunFocus();
   { const o = S.mode == 'orbit' && Math.abs(camera.position.z) > 27.5, s = Math.sign(camera.position.z); hallPlane.normal.set(0, 0, -s); hallPlane.constant = o ? 26.2 : 999; }
   for (const p of P.pods.props) { p.userData.w = (p.userData.w || 0) + ((S.run ? 14 : 0) - (p.userData.w || 0)) * Math.min(1, dt * .8); p.rotation.x += p.userData.w * dt; }
-  P.decks.moveDoors(S.mode == 'walk' ? me.p : null, dt);
+  { P.decks.moveDoors(S.mode == 'walk' ? me.p : null, dt); for (const o of luiks) { const up = (S.mode != 'walk' ? o.id == 1 : climb?.luik == o.id || o.near(me.p)) ? 1 : 0; if (o.t != up) { o.t += Math.sign(up - o.t) * Math.min(Math.abs(up - o.t), dt * 2.4); o.set(o.t); sun.shadow.needsUpdate = true; } } }
   if (S.layer == 'cut') { const s = camera.position.z < -4 ? -1 : camera.position.z > 4 ? 1 : cutSide; if (s != cutSide) { cutSide = s; plane.normal.set(0, 0, -s); setLayer('cut'); } }
   const inside = S.mode == 'walk' && me.p.y > .3; if ((lt += dt) > .22) { lt = 0; relight(); drawStrip(); const d = camera.position.distanceTo(new THREE.Vector3(190, 6, 0)); P.decks.F.visible = P.props.visible = d < 90 || S.layer != 'skin' || inside; }
   for (const l of pool) { const n = l.userData.l, t = n ? n.i * (n.d > 20 ? (S.night ? 1 : .0) : 1) : 0; l.intensity += (t - l.intensity) * Math.min(1, dt * 7); }
@@ -186,7 +186,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - la
     const t0 = performance.now(), wl = loadWalk(); await build(); await wl; post = makePost(renderer, touch);
     sun.castShadow = true; sun.shadow.autoUpdate = false; sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); sun.shadow.radius = 1.6;
     setHour(S.hour); setDoors(S.doors, true); setRun(S.run); setStyle(S.warm); if (!TEST) S.layer = 'skin'; setLayer(S.layer); addEventListener('resize', resize); await document.fonts.ready.catch(() => { }); resize(); jump(S.place); relight();
-    window.__pods = PODS; window.__h = { baked, HATCH, enter, leave, hop, PDOOR, THREE, scene, camera, renderer, orbit, me, S, P, jump, setLayer, setHour, sunFocus, sun, setDoors, setStyle, tick, floors, solids, links, floorAt, hits, get link() { return link; }, take, get climb() { return climb; }, tryMove, PLACES, relight, pool, setMode, keys, lamps, ms: performance.now() - t0, frame: (n = 40) => { for (let i = 0; i < n; i++) tick(.05); draw(); } };
+    window.__pods = PODS; window.__h = { baked, HATCH, HATCH2, HOLES, luiks, enter, leave, hop, PDOOR, THREE, scene, camera, renderer, orbit, me, S, P, jump, setLayer, setHour, sunFocus, sun, setDoors, setStyle, tick, floors, solids, links, floorAt, hits, get link() { return link; }, take, get climb() { return climb; }, tryMove, PLACES, relight, pool, setMode, keys, lamps, ms: performance.now() - t0, frame: (n = 40) => { for (let i = 0; i < n; i++) tick(.05); draw(); } };
     if (!TEST) { draw(); requestAnimationFrame(loop); } const l = $('#load'); l.style.opacity = 0; setTimeout(() => l.remove(), TEST ? 0 : 750); document.body.dataset.ready = 1;
   } catch (e) { console.error(e); $('#loadT').textContent = 'The 3D view could not start here: ' + e.message; }
 })();
