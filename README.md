@@ -317,11 +317,11 @@ public/                 the website
                         SPOT: point at a player you can see and the compass fixes their direction (mutual spots averaged,
                         fades after 3 min). Steps + compass move you between GPS fixes (dead reckoning)
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
-  dock/flash/           FUNKEY DOCK · FLASH WITH CHROME (error.blue/dock/flash): BRICKS INSTALLER for a Seeed XIAO ESP32S3
-                        (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller built with -DDOCK_BOARD=XIAO), with a
-                        wiring drawing (FunKey on the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger
-                        5 V through a diode on its 5V pin). Web Serial + esptool-js from /cube/flash, only an ESP32-S3, then a serial log.
-                        FLASH.EXE lists it as FUNKEY DOCK.
+  dock/flash/           ERROR.SYNC DOCK · FLASH WITH CHROME (error.blue/dock/flash): the dock firmware 2.0 for a Seeed XIAO ESP32S3
+                        (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller), with the wiring drawing (FunKey on
+                        the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger 5 V through a diode on its 5V
+                        pin), the WiFi setup (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
+                        FLASH.EXE lists it as ERROR.SYNC DOCK.
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,
                         eink/ programs.json, the cube's cube/bios/catalog.json + each firmware.json, the C3 page's app menu
@@ -561,7 +561,7 @@ lib/online.js         "I'm in this game" beacon for the who's-online list (GET /
 esp32/                  ERROR-OLED: ESP32-C3 + OLED box that shows who's online in which game and does ERROR-CHAT
                         (see esp32/README.md)
 esp32/HomeFront/        HOME FRONT firmware for the ESP32-S3 1.47" LCD board (see esp32/HomeFront/README.md)
-esp32/DockInstaller/    FUNKEY DOCK step 1: a Seeed XIAO ESP32S3 as USB host copies a game (now BRICKS) onto a FunKey S (ESP-IDF; see its README)
+esp32/DockInstaller/    ERROR.SYNC DOCK: a Seeed XIAO ESP32S3 on WiFi syncs a FunKey S with error.blue (news, apps, error.dos firmware) (ESP-IDF; see its README)
 esp32/IrLamp/           IR-LAMP firmware: ESP32 + IR receiver + IR LED, learns remotes, links to error.blue/lamp (see its README)
 esp32/ErrorCube/        ERROR-CUBE firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.16 (see esp32/ErrorCube/README.md)
 esp32/LogCube/          LOG-CUBE: double tap, hold 5 s = a log on the matrix's fire; shake = poke, blow = fan (see its README)

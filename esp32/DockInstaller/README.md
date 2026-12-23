@@ -1,41 +1,53 @@
-# FUNKEY DOCK INSTALLER (FunKey dock, step 1)
+# ERROR.SYNC DOCK (FunKey dock firmware 2.0)
 
-An ESP32-S3 as the FunKey S's USB host: it copies one game, built into the firmware, onto a FunKey in MOUNT USB.
-The first step of the error.sync dock (an ESP32 that syncs the FunKey from error.blue). It now carries **BRICKS**,
-which is only on this firmware (not on error.blue/funkey), so the test shows that the ESP32 put it there.
+A Seeed XIAO ESP32S3 that syncs a FunKey S with error.blue over WiFi, without a PC. Plug the FunKey into the dock,
+choose MOUNT USB on it, and the dock puts on what error.sync on a PC would:
 
-- Board: the user's **Seeed XIAO ESP32S3** (`idf.py -DDOCK_BOARD=XIAO build`); an ESP32-S3-DevKitC-1 also works
-  (the default build). The ESP32-C3 can't do this: it has no USB host.
-- Flash it with Chrome or Edge at **error.blue/dock/flash** (FLASH.EXE: FUNKEY DOCK). After the first flash the
-  firmware holds the USB-C as host, so to flash again: hold B while plugging it in. The page has the wiring drawing.
-- XIAO wiring (the user's way round): the USB-C only brings power, from a charger through a power-only cable. A cut
-  micro-USB cable to the FunKey is soldered on: red → 5V pin, black → GND pin (front), green → D+ test pad, white →
-  D− test pad (underneath; the same nets as the USB-C's data lines, GPIO20/19, the only place the S3's USB comes out).
-  The 5V pin is the USB-C's VBUS, so the FunKey gets the charger's 5 V. A data cable to a computer, or a charger that
-  joins D+ and D−, on the USB-C would spoil the link. On battery the 5V pin is dead, so the battery pads stay empty.
-  (Also works: the FunKey into the USB-C with a USB-C to micro-USB cable, 5 V into the 5V pin through a Schottky diode.)
-- XIAO USER LED (GPIO21, on when low): short blink every 2 s = waiting, fast blinking = copying, on = done (EJECT USB
-  on the FunKey), 3 quick blinks + pause = error. The log goes to UART0 (D6/D7), 115200.
-- DevKitC-1 wiring, a cut micro-USB cable: red → 5V (J1 pin 21), black → G (J1 pin 22), green (D+) → 20 (J3 pin
-  19), white (D−) → 19 (J3 pin 20); power through its UART port, leave its USB port empty. RGB LED (GPIO48 on v1.0,
-  GPIO38 on v1.1): blue = waiting, yellow = copying, green = done, red = error; same blink patterns.
-- It writes `Applications/<GAME_FILE>`, then reads it back and compares. If the same file is already there it only
-  shows green.
+- **news**: `News/edition.txt`, today's error.blue paper and the weather in error.sync's edition format (from
+  `error.blue/api/news/funkey`, src/news.js), for NEWS, PULSE SYNC and pocket.dos. It replaces an edition error.sync
+  made only when the paper is newer; its own edition gets new weather after an hour.
+- **apps**: every app in `error.blue/funkey/catalog.json`. New ones go into their folder (`Applications/<id>.opk`),
+  newer versions replace the old file wherever it is (top folder and first-level folders, matched by file name; a
+  file with the catalog's SHA-256 anywhere counts as there). An app taken off the card stays off.
+- **firmware**: a newer error.dos `.fwu` at the top of the card, from its 24 MiB parts (each checked by SHA-256, the
+  whole file too, then read back from the card), only for a FunKey whose `FunKey/.errordos/release.txt` says it runs
+  the error.dos firmware, never next to another waiting `.fwu`, and a version taken off the card is not put back. A cut
+  download carries on next time from the parts already on the card. Recovery installs it at EJECT USB.
+
+Everything goes through `.part` files and is checked against the catalog's SHA-256 before it takes the place of
+anything. It writes `FunKey/.errorsync/progress.txt` like error.sync (error.dos's USB.EXE shows it) and keeps its notes
+in `FunKey/.errorsync/dock.txt` (what it put on, apps taken off, the firmware it put on).
+
+**WiFi setup:** with no WiFi saved (or when it can't join, or 10 minutes after holding B for 3 s) the dock opens an
+open WiFi **ERROR-DOCK** with a captive setup page (`main/portal.html`, at 192.168.4.1): the networks it sees, the
+password, and what to sync (apps / news / firmware, all on to start with). Saved in NVS (namespace `dock`).
+
+**The yellow USER LED** (GPIO21, PWM): fades in and out = setup page open; fast flicker = joining the WiFi; slow,
+slow, fast, pause = on the WiFi, waiting; 2 short blinks = FunKey found, choose MOUNT USB; 3 fast 1 slow = syncing;
+on = done (A Done / EJECT USB on the FunKey); 5 very fast + pause = went wrong, tries again in a minute. While the
+FunKey stays in MOUNT USB it looks again every 30 minutes. The log goes to UART0 (D6/D7), 115200.
+
+**Wiring** (error.blue/dock/flash, section 4): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
+5 V from a charger into the 5V pin through a Schottky diode, and GND. **Flash** it at error.blue/dock/flash with
+Chrome or Edge; once it runs, its USB-C is the FunKey's, so hold B while plugging it into the computer to flash again.
 
 ```
-main/                 the firmware (ESP-IDF 5.4): main.c (USB host + copy), led.c (WS2812 over RMT), game.opk embedded
-components/           usb_host_msc 1.3.1 from espressif/esp-usb (Apache-2.0, LICENCE inside), used without the
-                      component manager
-funkey-bricks/        BRICKS, the game it carries now (SDL 1.2): make / make test / make funkey (FunKey SDK 2.3.0)
-funkey-snake/         SNAKE, the first test game (also on error.blue/funkey)
+main/main.c       USB host (waits for MOUNT USB, opens the FunKey's card), the B button, when to sync, the light
+main/sync.c       the sync itself (plain C + POSIX files; also builds on a PC, see test/)
+main/net.c        HTTPS downloads (esp_http_client + certificate bundle), streamed onto the card with SHA-256
+main/wifi.c       WiFi, the ERROR-DOCK setup page (captive portal: DNS + HTTP), settings in NVS
+main/portal.html  the setup page
+main/led.c        the light's patterns (LEDC PWM on the XIAO; the WS2812 on a DevKitC-1)
+components/       usb_host_msc 1.3.1 (espressif/esp-usb, Apache-2.0) and dns_server (ESP-IDF's captive portal
+                  example, Unlicense/CC0), used without the component manager
+test/             the sync on a PC with a folder as the card and a made-up error.blue (make; see its Makefile)
+funkey-bricks/    BRICKS and SNAKE, the games the 1.x installer firmware carried (1.3 is in git history)
+funkey-snake/
 ```
 
-Another game: put its .opk in main/game.opk and set GAME_FILE and GAME_TITLE at the top of main/main.c.
-Build: ESP-IDF v5.4.1, `IDF_COMPONENT_MANAGER=0 idf.py -B build -DDOCK_BOARD=XIAO set-target esp32s3 build`, then one
-file for the flasher:
-`esptool.py --chip esp32s3 merge_bin -o dock-installer.bin --flash_mode dio --flash_size 2MB --flash_freq 80m
-0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/dock_installer.bin`,
-copy it to public/dock/flash/ and update the version, md5 and game in its manifest.json. Games for the dock test are
-not published on error.blue/funkey (error.sync would put them on the FunKey first).
-
-Not tested on a real FunKey yet (SNAKE version 2026-12-21, BRICKS version 2026-12-22).
+Build: ESP-IDF v5.4.1, `IDF_COMPONENT_MANAGER=0 idf.py set-target esp32s3 build` (XIAO by default;
+`-DDOCK_BOARD=DEVKITC` for an ESP32-S3-DevKitC-1), then one file for the flasher:
+`esptool.py --chip esp32s3 merge_bin -o dock-installer.bin --flash_mode dio --flash_size 8MB --flash_freq 80m
+0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/errorsync_dock.bin`,
+copy it to public/dock/flash/ and update the version and md5 in its manifest.json. 8 MB flash, 3 MB app partition,
+the XIAO's 8 MB octal PSRAM (it carries on without one).

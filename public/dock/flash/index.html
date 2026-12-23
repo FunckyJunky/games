@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FUNKEY DOCK · flash with Chrome</title>
+<title>ERROR.SYNC DOCK · flash with Chrome</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230a1a8a%27/%3E%3Cpath d=%27M3 11h4V7h5V4%27 fill=%27none%27 stroke=%27%2355ffff%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
-  /* FUNKEY DOCK · FLASH WITH CHROME: puts BRICKS INSTALLER on a Seeed XIAO ESP32S3 over USB, from Chrome or Edge on a
-     computer (Web Serial + esptool-js from /cube/flash). The firmware is in this folder (manifest.json + one merged .bin
-     at 0x0); its source is esp32/DockInstaller. The board is a USB host: a FunKey S in MOUNT USB on the micro-USB cable
-     in its USB-C gets the game copied into Applications/ (5 V from a charger goes in at the 5V pin through a diode; on
-     the XIAO the 5V pin is the USB-C's VBUS, so the FunKey gets it too). Section 4 draws the wiring, with how to make the
-     USB-C to micro-USB cable. Own builds can be dropped in instead. */
+  /* ERROR.SYNC DOCK · FLASH WITH CHROME: puts the dock firmware on a Seeed XIAO ESP32S3 over USB, from Chrome or Edge on
+     a computer (Web Serial + esptool-js from /cube/flash). The firmware is in this folder (manifest.json + one merged .bin
+     at 0x0); its source is esp32/DockInstaller. The board joins the WiFi (set on its own setup page, WiFi ERROR-DOCK) and
+     is the USB host of a FunKey S in MOUNT USB on the cable in its USB-C: it syncs the news, the apps of error.blue/funkey
+     and a newer error.dos firmware onto it (5 V from a charger goes in at the 5V pin through a diode; on the XIAO the 5V
+     pin is the USB-C's VBUS, so the FunKey gets it too). Section 4 draws the wiring, with how to make the USB-C to
+     micro-USB cable; 5 and 6 are the WiFi setup and the sync with the light's patterns. Own builds can be dropped in. */
   :root { --bg: #0a1a8a; --card: #0d209e; --line: #2b40c0; --ink: #55ffff; --hi: #ffffff; --dim: #8e9ccc; --err: #ff8080; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(85,255,255,.35); }
@@ -48,10 +49,10 @@
 </head>
 <body>
 <main>
-  <h1>FUNKEY DOCK · FLASH WITH CHROME<a href="/flash/" class="allfl" style="float:right;color:inherit;text-decoration:none;font-size:.78em;line-height:1.6;letter-spacing:0" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></h1>
-  <p class="sub">BRICKS INSTALLER on a <b>Seeed XIAO ESP32S3</b>, with Chrome or Edge on a computer. The XIAO then puts the
-    BRICKS game on a FunKey S plugged into its USB-C. BRICKS is only in this firmware, so when it shows up on the FunKey,
-    the ESP32 put it there.</p>
+  <h1>ERROR.SYNC DOCK · FLASH WITH CHROME<a href="/flash/" class="allfl" style="float:right;color:inherit;text-decoration:none;font-size:.78em;line-height:1.6;letter-spacing:0" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></h1>
+  <p class="sub">The error.sync dock on a <b>Seeed XIAO ESP32S3</b>, flashed with Chrome or Edge on a computer. The XIAO
+    joins your WiFi and syncs a FunKey S plugged into its USB-C with error.blue, without a PC: the news, the apps of
+    error.blue/funkey (new ones and updates) and a newer error.dos firmware.</p>
 
   <section class="card">
     <h2>1 · USB</h2>
@@ -76,8 +77,8 @@
     <button class="big" id="flash" disabled>FLASH THE BOARD</button>
     <div class="bar"><i id="fill"></i></div>
     <div id="state"></div>
-    <p class="dim">It doesn't connect? Unplug the XIAO, hold <b>B</b>, plug it in, let go of B, then FLASH again. Once BRICKS
-      INSTALLER is on it, this is always the way back in: the firmware hands its USB-C to the FunKey. Close any other serial
+    <p class="dim">It doesn't connect? Unplug the XIAO, hold <b>B</b>, plug it in, let go of B, then FLASH again. Once the dock
+      firmware is on it, this is always the way back in: the firmware hands its USB-C to the FunKey. Close any other serial
       monitor first: only one program can use the port.</p>
   </section>
 
@@ -150,32 +151,48 @@
     </ul>
   </section>
 
-  <section class="card">
-    <h2>5 · PUT BRICKS ON THE FUNKEY</h2>
+  <section class="card" id="wifi">
+    <h2>5 · WIFI</h2>
     <ol>
-      <li>Charger in: the XIAO's small <b>USER LED</b> (not the red charge light) blinks <b>once</b> every 2 seconds. It waits for a FunKey.</li>
-      <li>Plug the FunKey in. Within a few seconds the LED blinks <b>twice</b> every 2 seconds: the XIAO has found the FunKey.</li>
-      <li>On the FunKey: <b>MOUNT USB</b> (pocket.dos: <b>Connect to a PC</b>). The LED blinks fast while it copies, then stays <b>on</b>.</li>
-      <li>On the FunKey: <b>EJECT USB</b>. BRICKS is in <b>Applications</b>.</li>
+      <li>Charger in (no FunKey yet). The yellow <b>USER LED</b> (not the red charge light) slowly fades in and out: the setup page is open.</li>
+      <li>On your phone, join the WiFi <b>ERROR-DOCK</b> (open, no password). Its setup page opens by itself; if not, go to <b>192.168.4.1</b>.</li>
+      <li>Tap your WiFi, type its password, press <b>CONNECT</b>. Below that you choose what to sync: apps, news, firmware updates (all on to start with).</li>
+      <li>The light flickers while it joins, then goes <b>slow, slow, fast, pause</b>: the dock is on your WiFi. ERROR-DOCK goes away by itself two minutes later.</li>
+    </ol>
+    <p class="dim" style="margin:6px 0 0">Wrong password, or the WiFi changed? The page comes back by itself when the dock can't
+      join, or hold the <b>B</b> button on the dock for 3 seconds: ERROR-DOCK is there for 10 minutes.</p>
+  </section>
+
+  <section class="card">
+    <h2>6 · SYNC THE FUNKEY</h2>
+    <ol>
+      <li>Plug the FunKey into the dock. The light blinks <b>twice</b> every 2 seconds: the dock found it.</li>
+      <li>On the FunKey: <b>MOUNT USB</b> (pocket.dos: <b>Connect to a PC</b>). The light goes <b>3 fast, 1 slow</b> while it syncs with error.blue; the FunKey counts what it receives.</li>
+      <li>The light stays <b>on</b>: done. Press <b>A Done</b> on the FunKey (error.dos: EJECT USB). A firmware update installs now, at EJECT USB.</li>
     </ol>
     <table>
-      <tr><td>LED</td><td>means</td></tr>
-      <tr><td>1 blink every 2 s</td><td>no FunKey on the data wires yet</td></tr>
-      <tr><td>2 blinks every 2 s</td><td>FunKey found: choose MOUNT USB on it</td></tr>
-      <tr><td>fast blinking</td><td>copying</td></tr>
-      <tr><td>on</td><td>done: EJECT USB on the FunKey</td></tr>
-      <tr><td>3 quick blinks</td><td>the copy went wrong: unplug and try again</td></tr>
+      <tr><td>the yellow light</td><td>means</td></tr>
+      <tr><td>fades in and out</td><td>setup page open: join WiFi ERROR-DOCK</td></tr>
+      <tr><td>fast flicker</td><td>joining your WiFi</td></tr>
+      <tr><td>slow, slow, fast, pause</td><td>on your WiFi, waiting for the FunKey</td></tr>
+      <tr><td>2 short blinks</td><td>FunKey found: choose MOUNT USB on it</td></tr>
+      <tr><td>3 fast, 1 slow</td><td>syncing with error.blue</td></tr>
+      <tr><td>on</td><td>done: A Done / EJECT USB on the FunKey</td></tr>
+      <tr><td>5 very fast, pause</td><td>something went wrong; tries again in a minute</td></tr>
     </table>
-    <p class="dim" style="margin:6px 0 0">The FunKey only allows MOUNT USB after the XIAO has set it up over the data wires. If the FunKey
-      says <i>Connect to a PC</i> and the LED keeps blinking once, the XIAO can't reach it: check the green and white joints (swap them
-      to try), and that the charger leg's green and white are cut and taped off.</p>
+    <p class="dim" style="margin:6px 0 0">What it puts on, like error.sync on a PC: <b>News/edition.txt</b> (today's error.blue paper and
+      the weather, for NEWS, PULSE SYNC and pocket.dos), every app of <a href="/funkey/">error.blue/funkey</a> that isn't on the FunKey
+      yet and newer versions in place of the old file (an app you delete on the FunKey stays deleted), and a newer
+      <b>error.dos firmware</b> at the top of the card, only for a FunKey that already runs error.dos (about 220 MB: that sync takes
+      a while, and carries on where it stopped if it's cut off). Every download is checked against error.blue's SHA-256. Its notes
+      are in FunKey/.errorsync/dock.txt.</p>
+    <p class="dim" style="margin:6px 0 0">The light keeps blinking twice after MOUNT USB? Then the dock can't reach the FunKey's
+      data wires: check the green and white joints of the cable (swap them to try).</p>
     <div id="log"></div>
   </section>
 
-  <p class="dim">BRICKS on the FunKey: Left/Right move the paddle (hold A or B for faster), A launches the ball, Start pauses, Menu
-    quits; the best score stays on the card. Only an ESP32-S3 is flashed. Uses
-    <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif and Espressif's USB host mass-storage driver. The
-    firmware is in the games repo at esp32/DockInstaller.</p>
+  <p class="dim">Only an ESP32-S3 is flashed. Uses <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif and
+    Espressif's USB host mass-storage driver. The firmware is in the games repo at esp32/DockInstaller.</p>
 </main>
 <script type="module">
 import { ESPLoader, Transport } from '/cube/flash/esptool.js';
@@ -225,8 +242,8 @@ async function loadSite() {
     if (!got.length || new Uint8Array(got[0].data)[0] !== 0xE9) throw new Error('the firmware looks broken');
     if (m.md5 && got.length === 1 && md5(new Uint8Array(got[0].data)) !== m.md5) throw new Error('the firmware did not arrive whole (md5)');
     parts = got; fromSite = true;
-    fwNote = 'BRICKS INSTALLER v' + m.version + ' for the XIAO ESP32S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
-    $('flash').textContent = 'FLASH BRICKS INSTALLER v' + m.version;
+    fwNote = 'ERROR.SYNC DOCK v' + m.version + ' for the XIAO ESP32S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
+    $('flash').textContent = 'FLASH ERROR.SYNC DOCK v' + m.version;
     document.body.dataset.version = m.version;
   } catch (e) {
     parts = []; fwNote = '';

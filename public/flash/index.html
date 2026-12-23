@@ -283,13 +283,13 @@ const BOARDS = [
     src: { type: 'programs', url: '/funkey/catalog.json', link: (p) => '/funkey/#' + p.id },
     links: [['error.sync for Windows', '/funkey/#errorsync']] },
 
-  { id: 'dock', exe: 'DOCK.EXE', name: 'FUNKEY DOCK', icon: 'dock', flasher: '/dock/flash/',
+  { id: 'dock', exe: 'DOCK.EXE', name: 'ERROR.SYNC DOCK', icon: 'dock', flasher: '/dock/flash/',
     board: 'Seeed XIAO ESP32S3 · FunKey on its USB-C, charger 5 V on its 5V pin', chip: 'ESP32-S3', screen: 'USER LED',
     updates: 'USB-C from the flasher (hold B while plugging in)',
     theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
-    src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'BRICKS INSTALLER', link: '/dock/flash/',
-      about: 'the board as USB host: puts BRICKS on a FunKey S in MOUNT USB', tag: 'first step of the sync dock' },
-    links: [['Wiring drawing', '/dock/flash/#wiring']] },
+    src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'ERROR.SYNC DOCK', link: '/dock/flash/',
+      about: 'syncs a FunKey S in MOUNT USB with error.blue over WiFi: news, apps, error.dos firmware', tag: 'error.sync without a PC' },
+    links: [['Wiring drawing', '/dock/flash/#wiring'], ['WiFi setup', '/dock/flash/#wifi']] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------
