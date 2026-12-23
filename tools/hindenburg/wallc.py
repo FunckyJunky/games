@@ -1,0 +1,19 @@
+# do bodies go through walls, tables, seats? bone lines (not skins) against every triangle of the ship near people. args: phase secs ...
+from vy import *
+import sys
+PRE="""async()=>{const h=__h;h.voy.B=(await import('./js/folk.js')).B;const T=h.THREE,C=.5,G=new Map();let n=0;const v=[new T.Vector3,new T.Vector3,new T.Vector3];h.scene.updateMatrixWorld(true);
+ const skip=o=>{for(let q=o;q;q=q.parent)if(q.name=='crew'||q.name=='things'||!q.visible)return 1;return o.isInstancedMesh||o.isSkinnedMesh||(o.material&&(o.material.transparent&&o.material.opacity<.2))};
+ h.scene.traverse(o=>{if(!o.isMesh||skip(o)||!o.geometry.attributes.position)return;const g=o.geometry,p=g.attributes.position,ix=g.index,N=ix?ix.count:p.count;if(N>6e6)return;if(/luik|gwlid|bridge/.test((o.name||'')+(o.parent?.name||'')))return;const nm=(o.name||'')+'/'+(o.parent?.name||'')+'/'+(o.material?.name||'');for(let i=0;i+2<N;i+=3){for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(o.matrixWorld);const lo=[0,1,2].map(a=>Math.min(v[0].getComponent(a),v[1].getComponent(a),v[2].getComponent(a))),hi=[0,1,2].map(a=>Math.max(v[0].getComponent(a),v[1].getComponent(a),v[2].getComponent(a)));if(hi[0]<20||lo[0]>245||hi[1]<2||lo[1]>25||hi[2]<-24||lo[2]>24)continue;const c=lo.map(a=>Math.floor(a/C)),d=hi.map(a=>Math.floor(a/C));if((d[0]-c[0]+1)*(d[1]-c[1]+1)*(d[2]-c[2]+1)>400)continue;const t=[v[0].x,v[0].y,v[0].z,v[1].x,v[1].y,v[1].z,v[2].x,v[2].y,v[2].z,nm];n++;for(let x=c[0];x<=d[0];x++)for(let y=c[1];y<=d[1];y++)for(let z=c[2];z<=d[2];z++){const k=x*1e6+y*1e3+z+500;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(t)}}});
+ window.__hitTri=(a,b)=>{const k0=[a.x,a.y,a.z].map(q=>Math.floor(q/C)),k1=[b.x,b.y,b.z].map(q=>Math.floor(q/C)),dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;for(let x=Math.min(k0[0],k1[0]);x<=Math.max(k0[0],k1[0]);x++)for(let y=Math.min(k0[1],k1[1]);y<=Math.max(k0[1],k1[1]);y++)for(let z=Math.min(k0[2],k1[2]);z<=Math.max(k0[2],k1[2]);z++){const l=G.get(x*1e6+y*1e3+z+500);if(l)for(const t of l){const e1x=t[3]-t[0],e1y=t[4]-t[1],e1z=t[5]-t[2],e2x=t[6]-t[0],e2y=t[7]-t[1],e2z=t[8]-t[2],px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-12)continue;const f=1/det,sx=a.x-t[0],sy=a.y-t[1],sz=a.z-t[2],u=f*(sx*px+sy*py+sz*pz);if(u<0||u>1)continue;const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,w=f*(dx*qx+dy*qy+dz*qz);if(w<0||u+w>1)continue;const r=f*(e2x*qx+e2y*qy+e2z*qz);if(r>=0&&r<=1)return t[9]}}return null};return n}"""
+JS="""secs=>{const h=__h,v=h.voy,C=v.crew,B=v.B,o={};h.SET.crewFar=1e9;C.all=1;const V=()=>new h.THREE.Vector3(),S=[['hips','neck'],['neck','head'],['aL','fL'],['fL','hL'],['aR','fR'],['fR','hR'],['tL','kL'],['kL','nL'],['tR','kR'],['kR','nR']];for(let i=0;i<secs*20;i++){h.tick(.05);if(i%20)continue;for(const a of C.list){if(a.hide||a.climb||a.p.y<2.5)continue;for(const [x,y] of S){const p=V().setFromMatrixPosition(a.f.bones[B[x]].matrixWorld),q=V().setFromMatrixPosition(a.f.bones[B[y]].matrixWorld);if(x=='neck')q.y+=.12;const m=__hitTri(p,q);if(m){const k=[a.v>.1?'walk':a.way+(a.down?'*':''),(a.v>.1?'':(a.doing||[])[0]||''),x,m].join(' ');const e=o[k]||=[0,'',a.id];e[0]++;e[1]=p.toArray().map(n=>n.toFixed(2)).join(',')}}}}return o}"""
+if __name__=='__main__':
+  with sync_playwright() as p:
+    b,pg=start(p,300,200); print('triangles',pg.evaluate(PRE)); A=sys.argv[1:]
+    for ph,secs in zip(A[::2],A[1::2]):
+        pg.evaluate(f"__h.voy.jump({ph})"); pg.wait_for_timeout(250); T={}
+        for k in range(0,int(secs),10):
+            for q,e in pg.evaluate(JS,10).items(): t=T.setdefault(q,[0,'','']); t[0]+=e[0]; t[1:]=e[1:]
+            pg.wait_for_timeout(3)
+        print('phase',ph,'looks',secs,'bones through something per look %.2f'%(sum(t[0] for t in T.values())/int(secs)))
+        for q,t in sorted(T.items(),key=lambda q:-q[1][0])[:45]: print('  ',q,t)
+    b.close()

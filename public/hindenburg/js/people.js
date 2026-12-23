@@ -146,7 +146,7 @@ export function buildPeople(b, M, k) { // b: the batch of loose things; k: the m
 
   /* ---------- the 25 passenger cabins ---------- */
   const pax = parse(CABINS), pO = (188 - 174.06) / 7, pI = (188 - 176.2) / 6, cab = []; for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) if (!(s < 0 && i == 3)) cab.push([188 - pO * (i + 1), pO, s * 3.4, s, i == 6]); for (let i = 0; i < 6; i++) cab.push([188 - pI * (i + 1), pI, s * 2.45, -s]); }
-  cab.forEach(([lo, w, z, d, flip], i) => { const who = pax.slice(i * 2, i * 2 + 2), mx = x => flip ? 2 * lo + w - x : x, zf = z + d * 1.95;
+  b.apart(() => cab.forEach(([lo, w, z, d, flip], i) => { const who = pax.slice(i * 2, i * 2 + 2), mx = x => flip ? 2 * lo + w - x : x, zf = z + d * 1.95;
     room({ n: `Cabin ${i + 1}`, g: 'Passengers', who, box: [lo, lo + w, Math.min(z, zf), Math.max(z, zf), A], w: [mx(lo + .46), A, z + d * .24, (flip ? 180 - 58 : 58) * d, -16] });
     b.pic(card(who.map(p => p.name), 190, 60, 17), lo + .86, A + 1.49, z - d * .032, .21, .066, d > 0 ? Math.PI : 0, 0, 'folk');
     b.atM(flip ? new THREE.Matrix4().makeScale(-1, 1, 1).setPosition(2 * lo + w, 0, 0) : new THREE.Matrix4(), () => { const Z = q => z + d * q, hi = lo + w, he = hi > 187.9 ? 187.955 : hi, f = d > 0 ? 0 : Math.PI, back = f + Math.PI, bx = hi - .42;
@@ -156,7 +156,7 @@ export function buildPeople(b, M, k) { // b: the batch of loose things; k: the m
         k.coat(cloth(p.coat), lo + .14, A + 1.72, Z(u ? .79 : .33), P2, p.age < 16 ? .62 : 1.02); rod('brass', [lo + .05, A + 1.77, Z(u ? .79 : .33)], [lo + .14, A + 1.77, Z(u ? .79 : .33)], .008, 6); if (!p.items.includes('quilt')) throwOn(p, bx, y + .588, Z(.82), .72, .86); nth++; });
       
       who.forEach(p => settle(p, S)); who.forEach((p, u) => { if (p.W.length > 1) return; cards(he - .041, A + u + (u ? 1.0 : .98), Z(1.55), -P2, 2); nth++; }); let q = i; for (const s of S.T.splice(0)) if (s[1] > A + .6 && (q++ % 5)) set(s, filler[q % 7]); if (S.F.length) { const s = S.F.shift(); k.shoes(s[0], s[1] - .004, s[2], .4, who[0].age % 2 ? 'suit1' : 'suit2'); } });
-  });
+  }));
 
   /* ---------- rooms along the keel ---------- */
   const keelRoom = (x0, s, who, title, off) => { const w = 2.6, y = keelY(x0 + w / 2), xm = x0 + w / 2, inn = s > 0 ? Math.PI : 0, mm = [x0, x0 + w, Math.min(s * .5, s * 3.2), Math.max(s * .5, s * 3.2), y];

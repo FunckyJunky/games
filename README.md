@@ -392,6 +392,15 @@ public/                 the website
                         js/car.js drives[]: gear and running chain of both wheels, turned in instruments.js. gr.py checks that gear and wheel agree.
                         Names in b.part() must be unique in the whole ship (core.js warns). back.py: is there a wall behind every telephone; flo.py: what moves when the wheels turn.
                         js/main.js gasUp(): loading screen, 16 gas cells filled by real progress.
+                        Voyage mode (js/voyage.js, loaded on demand; ?test=1 gives __h.voyage(), __h.voy.jump(phase)). One plan, several files:
+                          script.js + journey.js: the written story, part by part (cam/fx/do/until/lines). chief.js: what breaks under way (state in ship.js S.f), who notices, orders, mends, reports, and the log.
+                          duties.js: watches and each man's own work. routine.js: team jobs by the clock, handing over the watch. talk.js: unwritten small talk.
+                          crew.js: walking, ladders, places (spots), poses. space.js: nobody overlaps, ever (push apart, else go back one step). stand.js: where to stand so nothing is reached through.
+                          folk.js bodies, audio.js sound, settings.js, world/real/frankfurt/city/newyork.js country and towns, tower.js mast, bow door, bridge.
+                          Voices: tools/hindenburg/voices.py speaks every line that has no file yet (Kokoro model + accents); run it after changing any line.
+                          Checks: vy.py (pictures), cap.py (bodies against bodies), wallc.py (bodies against the ship), stand.py (writes stand.js; run after moving furniture or controls).
+                          Not history: the docking at the Empire State Building, the crossing from Frankfurt in May 1936 with crew only, all names. Hall direction (264 deg) is an estimate.
+                        Landing wheels: S.leg/leg2 (1 down, 0 up), doing.gear(), js/gear.js (bays, doors, legs, wheels), levers lg0/lg1, lamps lgl0/lgl1.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app

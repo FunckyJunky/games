@@ -1,0 +1,26 @@
+# finds for every place of work the spot from which nobody's arms, legs or body go through anything -> js/stand.js
+from wallc import *
+import json
+RUN="""async([i0,i1])=>{const h=__h,v=h.voy,C=v.crew,B=v.B,T=h.THREE,a=v.by.Hein,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);const D=await import('./js/duties.js'),R=await import('./js/routine.js'),K=await import('./js/chief.js'),CR=await import('./js/crew.js');
+ const W={},add=(s,w)=>{if(/^(win|mess|bunk)/.test(s)&&0)return;(W[s]||=new Set).add(w)};for(const o of[D.JOBS,D.CHECK,D.STATION])for(const k in o)for(const e of o[k].split(' ')){const[s,w]=e.split(':');add(s,w)}for(const w of R.WORK)for(const s of w.s.flat()){const[p,q]=s.split(' ')[1].split(':');add(p,q)}for(const c of K.CASES)for(const l of c.s){const m=/^[!&]@\\w+ ([^:]+):(\\w+)/.exec(l);if(m)add(m[1],m[2])}for(const s in CR.spots())if(/^(win|wc|wash|bridge|gear)/.test(s)){add(s,'look');add(s,'stand')}
+ const ids=Object.keys(W).filter(s=>CR.spots()[s]&&!CR.spots()[s].seat).slice(i0,i1),out={};C.stop(a);a.down=null;a.climb=null;a.talk=null;a.gaze=null;a.turn=0;a.ox=a.oz=0;a.nearG=9;a.nearO=null;a.gdL=a.gdR=0;a.v=0;a.gl=null;a.tk=0;
+ const L=[['hips','neck'],['neck','head'],['aL','fL'],['fL','hL'],['aR','fR'],['fR','hR'],['tL','kL'],['kL','nL'],['tR','kR'],['kR','nR']],O=[[0,0],[.11,0],[-.11,0],[0,.11],[0,-.1]];
+ const cost=(S,p,ways,ts)=>{let c=0,det={};const yaw=Math.atan2(S.T.x-p.x,S.T.z-p.z);for(const w of ways)for(const t of ts){a.p.copy(p);a.yaw=a.tyaw=yaw;a.way=S.low&&w=='wrench'?'low':w;a.t=t;a.hands=/feel|look|bino|chart|phone|sew/.test(w)?null:S.H;a.lookAt=S.L||(w=='look'||w=='bino'?null:S.T);a.snap=true;a.f.rL=a.f.rR=0;C.pose(a,.02);a.snap=true;C.pose(a,.02);if(a.hands)for(const q of a.hands){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>.62)c+=(d-.62)*2}
+   for(const[x,y]of L){const P=V().setFromMatrixPosition(a.f.bones[B[x]].matrixWorld),Q=V().setFromMatrixPosition(a.f.bones[B[y]].matrixWorld);if(x=='neck')Q.y+=.12;const n=x=='hips'?5:1;for(let i=0;i<n;i++){const[u,z]=O[i],s=Math.sin(yaw),k=Math.cos(yaw),ox=u*k+z*s,oz=-u*s+z*k;const m=__hitTri(V(P.x+ox,P.y+(n>1?.06:0),P.z+oz),V(Q.x+ox,Q.y-(n>1?.05:0),Q.z+oz));if(m){c+=x=='hips'||x=='neck'?1.5:/^t|^k/.test(x)?1:.8;det[x+' '+w+' '+m]=1}}}}return[c/ways.length/ts.length,Object.keys(det)]};
+ for(const id of ids){const S=C.spot(id),b=S.at.clone(),ways=[...W[id]],ts=[1.3,3.1,5.6,8.2];S.T||=V(...S.t);let[c0,d0]=cost(S,b,ways,ts),best=b,bc=c0;if(c0>.02){for(let r=1;r<=6;r++)for(let j=0;j<16;j++){const x=b.x+Math.cos(j*.3927)*r*.06,z=b.z+Math.sin(j*.3927)*r*.06,y=h.floorAt(x,z,b.y+.1);if(Number.isNaN(y)||Math.abs(y-b.y)>.35||h.hits(x,z,y)&&!h.hits(b.x,b.z,b.y))continue;const p=V(x,y,z);const pen=r*.06*.35;if(pen>=bc)continue;const[c]=cost(S,p,ways,ts);if(c+pen<bc){bc=c+pen;best=p}}}const[c1,d1]=cost(S,best,ways,ts);out[id]=[c0,c1,best.toArray(),b.toArray(),d1.slice(0,3)]}return out}"""
+SEAT="""async()=>{const h=__h,v=h.voy,C=v.crew,B=v.B,T=h.THREE,a=v.by.Hein,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);const CR=await import('./js/crew.js');const L=[['hips','neck'],['neck','head'],['aL','fL'],['fL','hL'],['aR','fR'],['fR','hR'],['tL','kL'],['kL','nL'],['tR','kR'],['kR','nR']],out={};C.stop(a);a.climb=a.talk=a.gaze=null;a.turn=0;a.ox=a.oz=0;a.gdL=a.gdR=0;a.v=0;a.gl=null;a.tk=0;a.hands=null;a.lookAt=null;a.nearG=9;a.nearO=null;
+ for(const k in CR.SEATS)CR.SEATS[k].forEach((q,i)=>{const s=C.seatOf(k,i),dir=V(Math.sin(s.yaw),0,Math.cos(s.yaw)),cost=(f,e)=>{let c=0,d={};a.down={stand:s.stand};a.yaw=a.tyaw=s.yaw;for(const w of['sit','eat','sitwork','read'])for(const t of[1.3,3.1,5.6]){a.p.copy(s.p).addScaledVector(dir,f);a.p.y+=e;a.way=w;a.t=t;a.snap=true;C.pose(a,.02);a.snap=true;C.pose(a,.02);for(const[x,y]of L){const P=V().setFromMatrixPosition(a.f.bones[B[x]].matrixWorld),Q=V().setFromMatrixPosition(a.f.bones[B[y]].matrixWorld);if(x=='neck')Q.y+=.12;const m=__hitTri(P,Q);if(m){c+=1;d[x+' '+w+' '+m]=1}}}return[c/12,Object.keys(d)]};const c0=cost(0,0);let bc=c0[0],b=[0,0];for(let f=-.3;f<=.31;f+=.05)for(let e=-.06;e<=.13;e+=.03){const c=cost(f,e)[0]+Math.abs(f)*.3+Math.abs(e)*.8;if(c<bc-.001){bc=c;b=[f,e]}}out[k+i]=[c0[0],bc,b,c0[1].slice(0,5),cost(...b)[1].slice(0,4)]});a.down=null;return out}"""
+with sync_playwright() as p:
+    b,pg=start(p,300,200); print('triangles',pg.evaluate(PRE)); pg.evaluate("__h.voy.jump(3)"); pg.wait_for_timeout(250); pg.evaluate("__h.tick(.05)"); A={}; i=0
+    print('seats'); [print('  ',k,v) for k,v in pg.evaluate(SEAT).items()]
+    while True:
+        r=pg.evaluate(RUN,[i,i+6]); i+=6; pg.wait_for_timeout(3)
+        if not r: break
+        A.update(r)
+    b.close()
+json.dump(A,open('stand.json','w'))
+print(len(A),'places, cost before %.1f after %.1f'%(sum(v[0] for v in A.values()),sum(v[1] for v in A.values())))
+for k,v in sorted(A.items(),key=lambda q:-q[1][1])[:40]: print(k,'%.2f -> %.2f'%(v[0],v[1]),[round(x,2) for x in v[2]],'from',[round(x,2) for x in v[3]],v[4])
+
+ch={k:[round(x,3) for x in v[2]] for k,v in A.items() if v[2]!=v[3]}
+open('/home/claude/games/public/hindenburg/js/stand.js','w').write('// Where one stands at each place of work so that nobody reaches or leans through anything. Found by tools/hindenburg/stand.py, which tries every pose used there against the whole ship.\nexport const STAND = '+json.dumps(ch,separators=(',',':'))+';\n')

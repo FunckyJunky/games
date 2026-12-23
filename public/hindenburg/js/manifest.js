@@ -81,9 +81,9 @@ Tilo Seifert|26|Meissen|pastry cook|sugar flowers|vain about his meringue|linen|
 Peter Zahn|15|Offenbach|kitchen boy|comics and bread crusts|peels, dreams, trips over|sack|football,ball,harmonica,teddy`],
   ['Galley and bar', `
 Max Engel|41|Mainz|barman of the smoking room|other people’s secrets|charming; nobody passes his door lit|suit2|cocktail,whisky,cards,dice
-Rudi Kern|29|Koblenz|pantry steward|juggling plates|has dropped one, once|uni|circus,ball,newspaper
+Rory Kern|29|Cork, Ireland|pantry steward|juggling plates|came with a circus; has dropped one plate, once|uni|circus,ball,newspaper
 Josef Winkler|38|Trier|butcher and larder|bowling|counts sausages in his sleep|denim|calendar,knives,medal
-Hans Dorn|22|Worms|dish washer|singing, loud|cleanest hands aboard|sack|music,harmonica,slippers`],
+Seán Dorn|22|Dublin, Ireland|dish washer|singing, loud|cleanest hands aboard; the others say Hans|sack|music,harmonica,slippers`],
   ['Dining stewards', `
 Wilhelm Raab|45|Baden-Baden|head of the dining room|wine he cannot afford|walks without a sound|uni|wine,whisky,shoebrush,books
 Karl Lessing|27|Weimar|dining steward|reciting poetry|falls in love every crossing|uni|girl,letters,novel,flowers
@@ -98,7 +98,7 @@ Matthias Rohr|18|Gießen|cabin boy|collecting hotel labels|has seen it all, he s
 Elfriede Kampmann|44|Marburg|stewardess|crime novels, strong tea|unshockable|uni|family,novel,tea,quilt
 Johanna Weiß|30|Heidelberg|nurse|mountain huts|quick, tidy, fearless|linen|mountain,steth,thermos,boots
 Berta Kühn|48|Augsburg|sailmaker; mends the skin|patchwork|stitches faster than she talks|plum|sewing,quilt,buttons,cat
-Lina Frost|23|Lübeck|linen keeper and children’s maid|puppets|invents a story per child|rose|puppet,doll,drawing,knitting`],
+Lina Frost|23|Galway, Ireland|linen keeper and children’s maid|puppets|a sailor’s daughter; invents a story per child|rose|puppet,doll,drawing,knitting`],
   ['Riggers', `
 Jörg Maurer|35|Lindau|rigger, gas cells|climbing|no fear, many scars|sack|mountain,iceaxe,rope
 Simon Teich|29|Überlingen|rigger, valves|whittling|finds every leak by ear|denim|owl,whittle,harmonica

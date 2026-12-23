@@ -13,8 +13,10 @@ const hwA = x => hw(x, DECK.A);
 export const HATCH = [173.12, 174.04, .62, 3.1];
 // and one for the ladder between the keel and the steering station in the lower fin
 export const HATCH2 = [33.76, 34.6, .44];
+// the bow door, used when she lies at a mast: x0 sill (y0 above the axis), x1 its forward edge, w half its width
+export const BOW = { x0: 236.95, x1: 240.55, w: .52, y0: 15.55 - Y0, y1: 0, mid: 238.8 };
 export function buildSkin(ship) {
-  if (!M.skinIn.userData.wear) wearOn(M.skinIn, .15, .2, 0); for (const m of [M.skin, M.skinIn]) { const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `if(vWp.y<4.&&vWp.x>${HATCH[0]}&&vWp.x<${HATCH[1]}&&abs(vWp.z)>${HATCH[2]}&&abs(vWp.z)<${HATCH[3]}||vWp.y<16.&&vWp.x>${HATCH2[0]}&&vWp.x<${HATCH2[1]}&&abs(vWp.z)<${HATCH2[2]})discard;\n#include <map_fragment>`); }; m.customProgramCacheKey = () => key + 'hatch'; }
+  if (!M.skinIn.userData.wear) wearOn(M.skinIn, .15, .2, 0); for (const m of [M.skin, M.skinIn]) { const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `if(vWp.y<4.&&vWp.x>${HATCH[0]}&&vWp.x<${HATCH[1]}&&abs(vWp.z)>${HATCH[2]}&&abs(vWp.z)<${HATCH[3]}||vWp.y<16.&&vWp.x>${HATCH2[0]}&&vWp.x<${HATCH2[1]}&&abs(vWp.z)<${HATCH2[2]}||vWp.y<20.&&vWp.x>${BOW.x0.toFixed(2)}&&vWp.x<${BOW.x1.toFixed(2)}&&abs(vWp.z)<${BOW.w.toFixed(2)})discard;\n#include <map_fragment>`); }; m.customProgramCacheKey = () => key + 'hatch'; }
   const X = [TAIL, ...FRAMES, 245.9, 246.6, NOSE], P = [], N = [], U = [], C = [], I = [];
   // finer steps in the ends, so the curve of the nose is smooth
   const xs = []; for (let i = 0; i < X.length - 1; i++) { const n = X[i] > 218 || X[i] < 33 ? 3 : 1; for (let k = 0; k < n; k++) xs.push(X[i] + (X[i + 1] - X[i]) * k / n); } xs.push(NOSE);
@@ -124,7 +126,7 @@ export function buildFrame(ship) {
     b.box('plank', x + .75, y0 - .03, .8, 1.3, .05, .72); for (const q of [.3, .65]) lamp(x + .9, y0 + (yt - y0) * q, .2, '#ffdca0', 4, 9); }
   const G = b.build(ship, { cast: true, chunk: 24 }); G.name = 'frame';
   // a line has no side for the light to fall on: it takes what the ship's lamps give at that spot, so in the dark it is dark
-  const litWire = m => { m.onBeforeCompile = sh => { sh.uniforms.hl = { value: hl }; sh.uniforms.hlR = { value: HLR }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;').replace('#include <project_vertex>', '#include <project_vertex>\nvWw=(modelMatrix*vec4(transformed,1.)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;uniform vec4 hl;uniform vec2 hlR[126];').replace('#include <opaque_fragment>', `if(hl.x>.5){vec3 p=vWw;float l=.012+hl.y*.12;float i=clamp(p.x*.5,0.,124.99);int k=int(i);float ky=mix(hlR[k].y,hlR[k+1].y,fract(i));for(int q=0;q<3;q++){float x=30.+6.5*(floor((p.x-30.)/6.5)+float(q)-.5);x=30.+6.5*floor((x-30.)/6.5+.5);if(x<30.||x>231.||(x>172.&&x<189.))continue;float r=distance(p,vec3(x,ky,0.));float w=clamp(1.-r/13.,0.,1.);l+=.9*w*w/(1.+r*r*.35)*hl.z;}for(int q=0;q<3;q++){float x=24.+9.*(floor((p.x-24.)/9.+.5)+float(q)-1.);if(x<24.||x>231.)continue;float r=distance(p,vec3(x,24.1,0.));float w=clamp(1.-r/11.,0.,1.);l+=.6*w*w/(1.+r*r*.35)*hl.z;}outgoingLight*=min(1.,l*1.5);diffuseColor.a*=smoothstep(.0,.12,l);}\n#include <opaque_fragment>`); }; return m; };
+  const litWire = m => { m.onBeforeCompile = sh => { sh.uniforms.hl = { value: hl }; sh.uniforms.hlR = { value: HLR }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;').replace('#include <project_vertex>', '#include <project_vertex>\nvWw=(modelMatrix*vec4(transformed,1.)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;uniform vec4 hl;uniform vec2 hlR[126];').replace('#include <opaque_fragment>', `if(vWw.x>236.9&&vWw.x<240.6&&abs(vWw.z)<.62&&vWw.y<19.5)discard;/* no wires across the bow door */if(hl.x>.5){vec3 p=vWw;float l=.012+hl.y*.12;float i=clamp(p.x*.5,0.,124.99);int k=int(i);float ky=mix(hlR[k].y,hlR[k+1].y,fract(i));for(int q=0;q<3;q++){float x=30.+6.5*(floor((p.x-30.)/6.5)+float(q)-.5);x=30.+6.5*floor((x-30.)/6.5+.5);if(x<30.||x>231.||(x>172.&&x<189.))continue;float r=distance(p,vec3(x,ky,0.));float w=clamp(1.-r/13.,0.,1.);l+=.9*w*w/(1.+r*r*.35)*hl.z;}for(int q=0;q<3;q++){float x=24.+9.*(floor((p.x-24.)/9.+.5)+float(q)-1.);if(x<24.||x>231.)continue;float r=distance(p,vec3(x,24.1,0.));float w=clamp(1.-r/11.,0.,1.);l+=.6*w*w/(1.+r*r*.35)*hl.z;}outgoingLight*=min(1.,l*1.5);diffuseColor.a*=smoothstep(.0,.12,l);}\n#include <opaque_fragment>`); }; return m; };
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); const lm = new THREE.LineSegments(lg, M.wire = new THREE.LineBasicMaterial({ color: '#aeb9c2', transparent: true, opacity: .42 }), litWire(M.wire)); G.add(lm);
   return G;
 }
@@ -179,8 +181,8 @@ export function buildFins(ship) {
   M.finskin = M.skin.clone(); wearOn(M.finskin, .22, .25, 1); M.finskin.side = THREE.DoubleSide; M.finskin.name = 'finskin';
   wing((x, h, t) => V(x, h, t), TIP.up); wing((x, h, t) => V(x, -h, t), TIP.down); wing((x, h, t) => V(x, t, h), TIP.side); wing((x, h, t) => V(x, t, -h), TIP.side);
   const finframe = ff.build(ship); 
-  // tail wheel and the bumper round it, windows of the emergency steering station in the lower fin
-  const b = new Batch('tail'); b.rod('steel', [38.5, -20.2, 0], [38.5, -22.0, 0], .16, 10); b.torus('rubber', 38.5, -22.32, 0, .4, .18, 'z', 24); b.rod('steel', [38.5, -22.32, -.22], [38.5, -22.32, .22], .2, 12); b.sph('podskin', 38.4, -20.6, 0, 1.9, .3, 14, .45);
+  // windows of the emergency steering station in the lower fin
+  const b = new Batch('tail'); 
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const y = -17.6; b.box('glassO', 34.6 + i * .95, y, s * 1.18, .75, .75, .5); b.box('alu', 34.6 + i * .95, y - .42, s * 1.24, .85, .06, .44); }
   b.build(ship); return { G, hinges, finframe };
 }
