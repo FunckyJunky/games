@@ -1,0 +1,6 @@
+# turn both wheels, use every control near them: which moving part in the car leaves its place?
+from shot import *
+with sync_playwright() as p:
+    b,pg=open_page(p,960,620); pg.on('console',lambda m:print('LOG',m.text[:200])); pg.reload(); pg.wait_for_function('document.body.dataset.ready',timeout=100000); pg.evaluate("__h.S.seen=true;__h.setMode('walk')")
+    print(pg.evaluate("""(async()=>{const h=__h,T=h.THREE,u=performance.getEntriesByType('resource').map(e=>e.name).find(n=>/core\\.js/.test(n)),{PARTS}=await import(u);const c=()=>{h.scene.updateMatrixWorld();const o={};for(const k in PARTS){const g=PARTS[k].g,p=new T.Vector3().setFromMatrixPosition(g.matrixWorld);if(p.x<200||p.x>212||p.y>6)continue;const bx=new T.Box3().setFromObject(g);if(bx.isEmpty())continue;const q=bx.getCenter(new T.Vector3());o[k]=[q,g.visible,p]}return o};const f=p=>p.toArray().map(v=>v.toFixed(2)).join();
+    h.me.p.set(206.8,2.85,-.6);for(let i=0;i<20;i++)h.tick(.05);const a=c(),out=[Object.keys(a).join(' ')];for(const v of [12,-15]){h.ST.ruT=h.ST.elT=v;h.ST.ru=h.ST.el=v;for(let i=0;i<60;i++)h.tick(.05);const b=c();for(const k in b){const d=a[k]?b[k][0].distanceTo(a[k][0]):9;if(d>.03||a[k]&&a[k][1]!=b[k][1])out.push(v+' '+k+' moved '+d.toFixed(2)+' centre '+f(b[k][0])+' pivot '+f(b[k][2]))}}return out.join('\\n')})()""")); sys.exit()

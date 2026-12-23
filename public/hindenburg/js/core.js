@@ -287,7 +287,7 @@ export class Batch {
   // a small display, written by instruments.js
   screen(id, x, y, z, w, h, ry = 0) { liveOn(this, { live: 'screen', id, w, h }, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(ry)), 0); return this; }
   // a part that moves: f builds it round its own pivot; instruments.js turns PARTS[id].g
-  part(id, x, y, z, f) { const q = new Batch('move'), g = new THREE.Group(), p = new THREE.Group(); f(q); p.name = 'slide'; p.big = /^(ru|el|w)/.test(id); p.matrixAutoUpdate = false; p.matrix.copy(this.top).multiply(new THREE.Matrix4().makeTranslation(x, y, z)); p.add(g); (this.moving ||= []).push([p, q, g]); PARTS[id] = { g, p }; return this; }
+  part(id, x, y, z, f) { const q = new Batch('move'), g = new THREE.Group(), p = new THREE.Group(); f(q); p.name = 'slide'; p.big = /^(ru|el|w)/.test(id); p.matrixAutoUpdate = false; p.matrix.copy(this.top).multiply(new THREE.Matrix4().makeTranslation(x, y, z)); p.add(g); (this.moving ||= []).push([p, q, g]); if (PARTS[id]) console.warn('two moving parts named ' + id); PARTS[id] = { g, p }; return this; }
   build(parent, o = {}) { this.par = parent;
     for (const l of this.live || []) { l.parent = parent; LIVE.push(l); } this.live = null; for (const [p, q, g] of this.moving || []) { q.build(g); parent.add(p); } this.moving = null;
     const G = new THREE.Group(); G.name = this.name;

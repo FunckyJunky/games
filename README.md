@@ -384,6 +384,7 @@ public/                 the website
                         js/plant.js: machinery and lines the systems need (air heater, tanks, ballast bags, rudder motors, hoses and cable from the hangar wall, belly searchlight).
                           AT holds every position; systems.js draws its lines to those points. tools/hindenburg/ends.py lists points of the technician view that touch nothing.
                         js/car.js drives[]: gear and running chain of both wheels, turned in instruments.js. gr.py checks that gear and wheel agree.
+                        Names in b.part() must be unique in the whole ship (core.js warns). back.py: is there a wall behind every telephone; flo.py: what moves when the wheels turn.
                         js/main.js gasUp(): loading screen, 16 gas cells filled by real progress.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
