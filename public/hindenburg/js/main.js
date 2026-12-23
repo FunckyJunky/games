@@ -26,7 +26,7 @@ const finPath = (X, Y, s) => `M${X(53)},${Y(s * R(53))}C${X(44)},${Y(s * 19)} ${
 
 /* ---------- renderer ---------- */
 const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-let dpr = Math.min(devicePixelRatio || 1, touch ? 1.75 : 2); renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.localClippingEnabled = true;
+let dpr = Math.min(devicePixelRatio || 1, touch ? 1.75 : 1.25); renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.localClippingEnabled = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .06, 1800), orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true; orbit.dampingFactor = .07; orbit.maxPolarAngle = Math.PI * .497; orbit.minDistance = 3; orbit.maxDistance = 330; orbit.zoomSpeed = .9;
 const say = t => { $('#loadT').textContent = t; return new Promise(r => TEST ? r() : requestAnimationFrame(() => setTimeout(r, 0))); };
 
@@ -211,7 +211,7 @@ function tick(dt) {
   { const c = camera.position, o = S.mode == 'orbit' && (c.x > 256 || Math.abs(c.z) > 28 || c.x < -12 || c.y > 50); for (const d of P.hall.doors) d.visible = !o; P.hall.HB.visible = true; }
 }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0), real = t - last; last = t; if (document.hidden) return; tick(dt); draw();
-  if (++frames > 90) { slow = slow * .95 + (real > 30 ? 1 : 0) * .05; if (slow > .6 && pool.length > 5) { while (pool.length > 5) scene.remove(pool.pop()); pool.forEach((l, i) => { if (i) l.castShadow = false; }); slow = 0; frames = 0; } else if (slow > .6 && dpr > .85) { dpr = Math.max(.85, dpr * .85); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 0; frames = 0; } else if (slow > .6 && fx) { fx = false; slow = 0; frames = 0; } } }
+  if (++frames > 90) { slow = slow * .95 + (real > 30 ? 1 : 0) * .05; if (slow > .6 && dpr > .85) { dpr = Math.max(.85, dpr * .85); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 0; frames = 0; } else if (slow > .6 && pool.length > 5) { while (pool.length > 5) scene.remove(pool.pop()); pool.forEach((l, i) => { if (i) l.castShadow = false; }); slow = 0; frames = 0; } else if (slow > .6 && fx) { fx = false; slow = 0; frames = 0; } } }
 (async () => {
   try {
     const t0 = performance.now(), wl = loadWalk(); await build(); await wl; post = makePost(renderer, touch);
