@@ -381,6 +381,10 @@ public/                 the website
                         js/systems.js: the Systems view. Things are node(), what runs between them is edge(); both read ship.js.
                         gi.js hl: no daylight inside the hull; the lamp rows of keel and axial walkway are worked out for the whole length in the shader (positions must match keel.js and hull.js).
                         systems.js setTech(): the technician view (T), the same systems drawn through the walls while walking.
+                        js/plant.js: machinery and lines the systems need (air heater, tanks, ballast bags, rudder motors, hoses and cable from the hangar wall, belly searchlight).
+                          AT holds every position; systems.js draws its lines to those points. tools/hindenburg/ends.py lists points of the technician view that touch nothing.
+                        js/car.js drives[]: gear and running chain of both wheels, turned in instruments.js. gr.py checks that gear and wheel agree.
+                        js/main.js gasUp(): loading screen, 16 gas cells filled by real progress.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app

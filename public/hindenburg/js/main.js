@@ -9,7 +9,7 @@ import { buildKeel } from './keel.js';
 import { buildHangar, H } from './hangar.js';
 import { PLACES } from './places.js';
 import { buildProps } from './props.js';
-import { ROOMS, roomAt, spotAt, tell } from './people.js'; import { tipAt, TIPS } from './tips.js'; import { STEPS, target, loadNet, route, nodeAt, makeGuide, makeSound } from './startup.js';
+import { ROOMS, roomAt, spotAt, tell } from './people.js'; import { tipAt, TIPS, plantTips } from './tips.js'; import { AT } from './plant.js'; import { STEPS, target, loadNet, route, nodeAt, makeGuide, makeSound } from './startup.js';
 import { ship as ST, tickShip, calls, doing, ORDERS, power } from './ship.js'; import { buildInstruments, tickInstruments, lampK, use, verb, reading } from './instruments.js'; import { buildLabels } from './labels.js';
 import { makeMap } from './map.js'; import { makeSystems } from './systems.js'; import { gi, giLoad, hl } from './gi.js'; import { buildArt, artNames } from './art.js';
 import { makePost } from './post.js';
@@ -24,13 +24,15 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, map:
 /* ---------- side view of the ship, for the loading page and the strip ---------- */
 const outline = (X, Y) => { const u = [], d = []; for (let x = TAIL; x <= NOSE; x += 2.45) { u.push(`${X(x).toFixed(1)},${Y(R(x)).toFixed(1)}`); d.unshift(`${X(x).toFixed(1)},${Y(-R(x)).toFixed(1)}`); } return 'M' + u.join('L') + 'L' + d.join('L') + 'Z'; };
 const finPath = (X, Y, s) => `M${X(53)},${Y(s * R(53))}C${X(44)},${Y(s * 19)} ${X(40)},${Y(s * 21.5)} ${X(35)},${Y(s * 21.6)}L${X(15.6)},${Y(s * 21.6)}L${X(14)},${Y(s * 7.5)}Z`;
-{ const X = x => x, Y = y => 26 - y; $('#loadship').innerHTML = `<g fill="none" stroke="#1b2630" stroke-width=".7"><path d="${outline(X, Y)}"/><path d="${finPath(X, Y, 1)}"/><path d="${finPath(X, Y, -1)}"/>${RINGS.map(r => `<path stroke-width=".3" d="M${r},${Y(R(r))}V${Y(-R(r))}"/>`).join('')}<path d="M200,${Y(-17.6)}l1.5,2.6h7l1.2,-4"/></g>`; }
+{ const X = x => x, Y = y => 26 - y; $('#loadship').innerHTML = `<g fill="none" stroke="currentColor" stroke-width=".7"><path d="${outline(X, Y)}"/><path d="${finPath(X, Y, 1)}"/><path d="${finPath(X, Y, -1)}"/>${RINGS.map(r => `<path stroke-width=".3" d="M${r},${Y(R(r))}V${Y(-R(r))}"/>`).join('')}<path d="M200,${Y(-17.6)}l1.5,2.6h7l1.2,-4"/></g>`; }
 
 /* ---------- renderer ---------- */
 const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 let dpr = Math.min(devicePixelRatio || 1, touch ? 1.75 : 1.25); renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.localClippingEnabled = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .06, 1800), orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true; orbit.dampingFactor = .07; orbit.maxPolarAngle = Math.PI * .497; orbit.minDistance = 3; orbit.maxDistance = 330; orbit.zoomSpeed = .9;
-const say = t => { $('#loadT').textContent = t; return new Promise(r => TEST ? r() : requestAnimationFrame(() => setTimeout(r, 0))); };
+// the loading screen: one gas cell after the other fills with hydrogen, from the top down, as light gas does. Ten for the building, the last six for the shaders, by how many are really ready
+const gasUp = (() => { const box = $('#loadG'), E = [3.5, ...RINGS, 244.6], C = []; for (let i = 0; i < 16; i++) { const a = E[i] + .55, e = E[i + 1] - .55, m = Math.max(...Array.from({ length: 9 }, (_, k) => R(a + (e - a) * k / 8))) - .7, d = document.createElement('div'), f = document.createElement('i'), up = [], dn = []; for (let k = 0; k <= 8; k++) { const u = k / 8, r = Math.max(.3, R(a + (e - a) * u) - .7 - (k == 0 || k == 8 ? .9 : 0)); up.push(`${u * 100}% ${50 - r / m * 50}%`); dn.unshift(`${u * 100}% ${50 + r / m * 50}%`); } d.style.cssText = `left:${a / 2.5}%;width:${(e - a) / 2.5}%;top:${(26 - m) / .52}%;height:${m / .26}%;clip-path:polygon(${[...up, ...dn].join()})`; d.append(f); box.append(d); C.push(f); } let n = 0; return v => { v = Math.min(16, v); while (n < Math.floor(v + 1e-6)) C[n++].style.transform = 'none'; if (n < 16) C[n].style.transform = `translateY(${-101 + (v - n) * 100}%)`; $('#loadC').textContent = v < 16 ? `Gas cell ${Math.floor(v) + 1} of 16` : 'All 16 gas cells full'; }; })();
+let stage = 0; const say = (t, full) => { $('#loadT').textContent = t; gasUp(full ?? Math.min(10, stage++ + .999)); return new Promise(r => TEST ? r() : requestAnimationFrame(() => setTimeout(r, 34))); };
 
 const ship = new THREE.Group(); ship.position.y = Y0; scene.add(ship);
 const sun = new THREE.DirectionalLight('#fff0d4', 4.2), hemi = new THREE.HemisphereLight('#dfe8ee', '#77705f', 1.0); scene.add(sun, sun.target, hemi);
@@ -49,7 +51,7 @@ async function build() {
   await say('Hanging the sixteen gas cells'); P.cells = buildCells(ship);
   drawDials(); await say('Fitting the engines'); P.pods = buildPods(ship);
   await say('Furnishing the passenger decks'); P.decks = buildDecks(ship);
-  await say('Setting the instruments'); P.car = buildCar(ship); P.keel = buildKeel(ship); P.props = buildProps(ship); await say('Hanging the pictures'); P.art = await buildArt(ship, new URL('art.json' + new URL(import.meta.url).search, import.meta.url)); await say('Setting the needles'); P.inst = buildInstruments(ship, P); await buildLabels(scene, new URL('labels.json' + new URL(import.meta.url).search, import.meta.url));
+  await say('Setting the instruments'); P.car = buildCar(ship); P.keel = buildKeel(ship); plantTips(AT); P.props = buildProps(ship); await say('Hanging the pictures'); P.art = await buildArt(ship, new URL('art.json' + new URL(import.meta.url).search, import.meta.url)); await say('Setting the needles'); P.inst = buildInstruments(ship, P); await buildLabels(scene, new URL('labels.json' + new URL(import.meta.url).search, import.meta.url));
   await say('Building the hangar'); P.hall = buildHangar(scene); atlasTex.needsUpdate = true;
   // the cut runs along the middle; the side you look from is taken away
   const cut = [P.skin, P.letters, P.cells, P.frame, P.decks.CW]; for (const g of cut) g.traverse(o => { if (o.material) { if (![M.skin, M.skinIn, M.cell, M.girder, M.wire].includes(o.material)) { const w = o.material.userData.wear; o.material = o.material.clone(); if (w) wearOn(o.material, ...w); } parts.push(o.material); } });
@@ -247,7 +249,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - la
     const t0 = performance.now(), wl = loadWalk(); await build(); await wl; post = makePost(renderer, touch);
     sun.castShadow = true; sun.shadow.autoUpdate = false; sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); sun.shadow.radius = 1.6;
     TEST ? setHour(10.5) : toNow(); setDoors(S.doors, true); setRun(S.run); setStyle(S.warm); if (!TEST) S.layer = 'skin'; setLayer(S.layer); addEventListener('resize', resize); await document.fonts.ready.catch(() => { }); resize(); jump(S.place); relight();
-    if (!q.has('plain')) { await say('Lighting the lamps. The first visit takes a little longer.'); scene.updateMatrixWorld(); const tc = performance.now(); if (!TEST || q.has('fresh')) await post.prepare(scene, camera); window.__prep = performance.now() - tc | 0; }
+    if (!q.has('plain')) { await say('Lighting the lamps. The first visit takes a little longer.', 10); scene.updateMatrixWorld(); const tc = performance.now(); if (!TEST || q.has('fresh')) await post.prepare(scene, camera, f => gasUp(10 + f * 5.99)); gasUp(16); if (!TEST) await new Promise(r => setTimeout(r, 450)); window.__prep = performance.now() - tc | 0; }
     window.__pods = PODS; window.__h = { get map() { return map; }, get sys() { return sys; }, openMap, setNext, nextPoint, mapRoute, get dest() { return dest; }, gi, giLoad, PICS, PRIMS, M, artNames, ST, use, verb, reading, power, ORDERS, tickShip, turnIt, baked, HATCH, HATCH2, HOLES, luiks, mis, STEPS, target, startUp, stopUp, act, nextStep, clearWay, get guide() { return guide; }, rooms: ROOMS, tipAt, TIPS, aim, settle, keelY, enter, leave, hop, PDOOR, THREE, scene, camera, renderer, orbit, me, S, P, jump, setLayer, setHour, toNow, gameHour, sunFocus, sun, setDoors, setStyle, tick, floors, solids, links, floorAt, hits, get link() { return link; }, take, get climb() { return climb; }, tryMove, PLACES, relight, pool, setMode, keys, lamps, ms: performance.now() - t0, frame: (n = 40) => { for (let i = 0; i < n; i++) tick(.05); draw(); } };
     if (!TEST) { draw(); requestAnimationFrame(loop); } const l = $('#load'); l.style.opacity = 0; setTimeout(() => l.remove(), TEST ? 0 : 750); document.body.dataset.ready = 1; try { sessionStorage.removeItem('hbTry'); } catch (e) { }
   } catch (e) { console.error(e); $('#loadT').textContent = 'The 3D view could not start here: ' + e.message; }
