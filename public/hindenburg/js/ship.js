@@ -12,7 +12,7 @@ export const power = k => (S.volt > 60 && S.sw[k]) ? S.volt / 220 : 0; // what a
 export const calls = { }; // main.js hangs sounds and pictures on these: bell(n, f), hiss(s, f, v), click(), morse(), ...
 const say = (n, ...a) => calls[n]?.(...a);
 
-export function tickShip(dt, hour) { S.sec += dt; S.t = hour * 3600 + S.sec; const h = (S.t / 3600) % 24;
+export function tickShip(dt, hour) { S.sec += dt; S.t = hour * 3600; const h = (S.t / 3600) % 24;
   // the air in the hangar on a day in May
   S.temp = go(S.temp, 12.5 + 5.5 * Math.sin((h - 9.5) / 24 * 6.283), dt * .5); S.hum = go(S.hum, clamp(92 - (S.temp - 7) * 3.4, 35, 95), dt * .3); S.baro = 1016.4 + Math.sin(S.t / 5200) * 2.1; S.gas = go(S.gas, S.temp + 1.4 + (h > 8 && h < 19 ? 1.6 : 0), dt * .05);
   // current: the hangar's cable, or the ship's own diesels

@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 #info b{font-weight:600;font-size:16.5px;line-height:1.25;display:block}
 #info span{display:block;color:#39454e;font-size:14.5px;line-height:1.36;max-width:78ch}
 #dock.min #info span{display:none}
-#sunbar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;border-top:1px solid var(--line);font-size:14.5px}#sunbar b{font-weight:600;min-width:42px;text-align:right}#hour{flex:1;min-width:0;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none}#hour::-webkit-slider-runnable-track{height:3px;background:var(--ink)}#hour::-moz-range-track{height:3px;background:var(--ink)}#hour::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}#hour::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
+#sunbar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;border-top:1px solid var(--line);font-size:14.5px}#now{height:44px;margin:-3px -14px -3px 0;padding:0 14px;border:0;border-left:1px solid var(--line);background:none;color:#a3171b;font:600 14.5px Jost,sans-serif;white-space:nowrap;cursor:pointer}#now[hidden]{display:none}#sunbar b{font-weight:600;min-width:42px;text-align:right}#hour{flex:1;min-width:0;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none}#hour::-webkit-slider-runnable-track{height:3px;background:var(--ink)}#hour::-moz-range-track{height:3px;background:var(--ink)}#hour::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}#hour::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
 #strip{display:block;width:100%;height:74px;border-top:1px solid var(--line);cursor:pointer;touch-action:none}
 #go{position:fixed;left:50%;bottom:250px;transform:translateX(-50%);z-index:6;background:var(--red);color:var(--paper);font-weight:600;padding:13px 20px;box-shadow:0 2px 14px rgba(10,16,22,.45);max-width:calc(100vw - 32px)}
 #go small{opacity:.8;font-weight:400;margin-left:8px}
@@ -87,7 +87,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 @media (max-height:480px){#dock{max-width:760px}#info span{display:none}#sunbar{height:32px}#dock.min #sunbar,#dock.min #strip{display:none}#strip{height:46px}#info{min-height:40px;padding:9px 14px}#tools{top:max(10px,env(safe-area-inset-top));right:calc(var(--r) + 160px);flex-direction:row;width:auto}#tools button{border:0;border-right:1px solid var(--line);padding:0 10px;height:44px;font-size:13.5px}#tools .gap{width:5px;height:44px}#go{bottom:150px}#title b{display:none}#title i{border:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=398c6d93","./js/core.js":"./js/core.js?v=398c6d93","./js/decks.js":"./js/decks.js?v=398c6d93","./js/hangar.js":"./js/hangar.js?v=398c6d93","./js/hull.js":"./js/hull.js?v=398c6d93","./js/instruments.js":"./js/instruments.js?v=398c6d93","./js/keel.js":"./js/keel.js?v=398c6d93","./js/labels.js":"./js/labels.js?v=398c6d93","./js/land.js":"./js/land.js?v=398c6d93","./js/manifest.js":"./js/manifest.js?v=398c6d93","./js/paint.js":"./js/paint.js?v=398c6d93","./js/people.js":"./js/people.js?v=398c6d93","./js/pictures.js":"./js/pictures.js?v=398c6d93","./js/places.js":"./js/places.js?v=398c6d93","./js/post.js":"./js/post.js?v=398c6d93","./js/props.js":"./js/props.js?v=398c6d93","./js/ship.js":"./js/ship.js?v=398c6d93","./js/startup.js":"./js/startup.js?v=398c6d93","./js/stations.js":"./js/stations.js?v=398c6d93","./js/tips.js":"./js/tips.js?v=398c6d93"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/car.js":"./js/car.js?v=2db77697","./js/core.js":"./js/core.js?v=2db77697","./js/decks.js":"./js/decks.js?v=2db77697","./js/hangar.js":"./js/hangar.js?v=2db77697","./js/hull.js":"./js/hull.js?v=2db77697","./js/instruments.js":"./js/instruments.js?v=2db77697","./js/keel.js":"./js/keel.js?v=2db77697","./js/labels.js":"./js/labels.js?v=2db77697","./js/land.js":"./js/land.js?v=2db77697","./js/manifest.js":"./js/manifest.js?v=2db77697","./js/paint.js":"./js/paint.js?v=2db77697","./js/people.js":"./js/people.js?v=2db77697","./js/pictures.js":"./js/pictures.js?v=2db77697","./js/places.js":"./js/places.js?v=2db77697","./js/post.js":"./js/post.js?v=2db77697","./js/props.js":"./js/props.js?v=2db77697","./js/ship.js":"./js/ship.js?v=2db77697","./js/startup.js":"./js/startup.js?v=2db77697","./js/stations.js":"./js/stations.js?v=2db77697","./js/tips.js":"./js/tips.js?v=2db77697"}}</script>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of the airship"></canvas>
@@ -103,7 +103,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 </div>
 <div id="dock" class="card">
   <div id="cap"><button id="prev" aria-label="Previous place">‹</button><button id="info" aria-label="All places"><b></b><span></span></button><button id="next" aria-label="Next place">›</button></div>
-  <label id="sunbar"><span>Time</span><input id="hour" type="range" min="5" max="22" step="0.1" aria-label="Time of day"><b id="clock"></b></label>
+  <label id="sunbar"><span>Time</span><input id="hour" type="range" min="0" max="23.9" step="0.1" aria-label="Time of day"><b id="clock"></b><button id="now" type="button" hidden>Real time</button></label>
   <canvas id="strip" aria-label="Side view of the ship: tap to go there"></canvas>
 </div>
 <button id="go" hidden></button>
@@ -113,7 +113,7 @@ body.clean #top,body.clean #tools,body.clean #dock{opacity:0;pointer-events:none
 <div id="hint" class="card" hidden></div>
 <div id="list" hidden><div class="card"></div></div>
 <div id="load"><b>Hindenburg</b><svg viewBox="0 0 250 52" id="loadship"></svg><span id="loadT">Opening the hangar</span></div>
-<script type="module" src="js/main.js?v=398c6d93"></script>
+<script type="module" src="js/main.js?v=2db77697"></script>
 <script src="/lib/appback.js" defer></script>
 </body>
 </html>
