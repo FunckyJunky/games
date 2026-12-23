@@ -374,6 +374,11 @@ public/                 the website
                         js/labels.js + labels.json: the name plates. After moving an instrument run tools/hindenburg/plates.py, which finds a free flat place for each.
                         tools/hindenburg/use.py uses every control once and reports dead ones.
                         tools/hindenburg/mis.py plays the whole start-up by following the line; run it after moving walls, doors or controls.
+                        js/hull.js bridge(): the engine car's door and the lowest panel of the hull door fall outwards and meet; together they are the way across.
+                        js/gi.js + gi.bin, gi36.bin: bounced light on a grid. After changing rooms or lamps: gcc -O3 -march=native -ffast-math -fopenmp tools/hindenburg/gi.c -lm, then gi.py 64.
+                        js/art.js + art.json: posters, photos and prints, and where they hang. tools/hindenburg/hang.py finds flat free walls, cut.py and loose.py look for things cut by walls and beams that end in the air.
+                        js/map.js: the cutaway map (M). The deeper cut into the rooms is in gi.js (clipping_planes_fragment).
+                        js/systems.js: the Systems view. Things are node(), what runs between them is edge(); both read ship.js.
                         Before every push run tools/hindenburg/stamp.py (puts one version on all modules, so cached old files never mix with new ones).
                         Separate from hangar/ (the PATHFINDER)
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
