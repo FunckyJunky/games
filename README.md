@@ -395,6 +395,9 @@ public/                 the website
                         live/: the second screen (error.blue/hindenburg/live, phone first): story, ship cut open with the crew, crew overview. js/link.js in the game sends
                         p/d/w/g/s/pic over room hindenburg/<CODE> (lib/gamelab.js) only while somebody looks; Menu > On your phone gives QR and code. live/ship.js is
                         taken from the drawn ship: when decks or crew change, make it anew (CREW must keep the order of crew.list).
+                        js/serve.js + serve-say.js: "Serve aboard", the voyage played as one of the 60. The player IS that actor (a.you): crew.js hands him his order
+                        queue (crew.you), so team jobs, reliefs and repairs wait for him. debt per system -> woes (WOES), nobody knows what nobody saw (wit, tell, visit).
+                        Saved in game.serve / game.late. serve-say.js is plain text for node (voices.py); test/srv.py style bots drive me + S.pts.
                         js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
                         and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
                         js/labels.js + labels.json: the name plates. After moving an instrument run tools/hindenburg/plates.py, which finds a free flat place for each.
