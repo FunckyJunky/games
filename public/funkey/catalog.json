@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "aftermath",
+      "name": "Rainglow Aftermath",
+      "version": "1.0",
+      "built": "2026-12-24",
+      "about": "Neon city on a lagoon after the end: explore on foot, fly a 3D drone car, Juno at your side",
+      "category": "game",
+      "desktop": "aftermath.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/aftermath.opk",
+      "size": 458752,
+      "sha256": "a81a271a670cefaf6ca9edf5205ff2e3f8888f2ede98fa2a611189e44f470747",
+      "icon": "icons/aftermath.png",
+      "shot": "shots/aftermath.png",
+      "notes": "First release on error.blue. New city: the Neon Tower, skywalks, Signal Church, City Hospital, burger, sushi and taco bars, the Bulwar, cherry-blossom parks and pigeons. Drone car as a 3D model with a spaceship cockpit (down cam, radar), fisheye, longer view distance, sky layers (fog, clouds, mist, sun rays), stackable filters with outline width."
+    },
+    {
       "id": "wanderland",
       "name": "Wanderland",
       "version": "1.0",
@@ -254,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-24T20:28Z",
+  "updated": "2026-12-24T21:31Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
