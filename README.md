@@ -403,6 +403,8 @@ public/                 the website
                         side by side 3D (post.render's part, camera.userData.skew); the page is moved into #eyeL and copied to #eyeR.
                         xrMode vr/half/screen (U), Y levels, R straight ahead; xrDot: an open window hangs in space (style.translate) and #xdot in the middle presses what is under it.
                         js/world.js: uniform rz (SET.real) switches the twelve realism steps of the country, sea, clouds, sky and trees; 0 is exactly the old look.
+                        live/ pages: My post (serve.js S.phone, message m: task, offers, questions, mishaps, record), Crew, Ship (map, systems from message y, weather), Tasks, Story.
+                        The phone can act: be, pick, ans, order, eve, follow, beside, fav, pause (voyage.js act). Test both together with tools/hindenburg/lv.py.
                         #sail: the sheet that covers the hall while the voyage loads. Screen display: #vinfo top right, one person top left, #vbar hides itself.
                         js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
                         and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
