@@ -4,290 +4,270 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b2630">
-<title>How the Hindenburg was typed</title>
-<meta name="description" content="The coding tricks behind the walk-through airship LZ 129 Hindenburg, with eight small machines to play with.">
+<title>How the Hindenburg was coded</title>
+<meta name="description" content="The coding tricks behind the walk-in airship LZ 129 Hindenburg, each with a small working demonstration to play with.">
+<meta property="og:title" content="How the Hindenburg was coded">
+<meta property="og:description" content="An airship made of code. Eight tricks, each one to play with.">
 <link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" href="../fonts/jost-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Jost;font-weight:400;src:url(../fonts/jost-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Jost;font-weight:600;src:url(../fonts/jost-600.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Fraktur;src:url(../fonts/fraktur.woff2) format("woff2");font-display:swap}
-:root{--paper:#efe7d3;--ink:#1b2630;--night:#111a22;--red:#a3171b;--gold:#e9c06a;--soft:#39454e;--line:rgba(27,38,48,.24);--pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+:root{--paper:#efe7d3;--card:#f7f1e2;--ink:#1b2630;--deep:#121b23;--red:#a3171b;--soft:#39454e;--gold:#d9ac52;--line:rgba(27,38,48,.24);--pad:max(18px,env(safe-area-inset-left),4vw)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.5 Jost,"Century Gothic",Futura,sans-serif;overflow-x:hidden}
-button,input{font:inherit;color:inherit}
-canvas{display:block;width:100%;user-select:none;-webkit-user-select:none}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-main :focus-visible{outline-color:var(--red)}
-.night :focus-visible,.panel :focus-visible{outline-color:var(--gold)}
+html{scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.5 Jost,"Century Gothic",Futura,sans-serif;overflow-x:clip}
+h1,h2,p,figure{margin:0}
+h1,h2,b,button{font-weight:600}
+a{color:inherit}
+button{font-family:inherit;font-size:17px;line-height:1.2;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+canvas{display:block;width:100%}
+[hidden]{display:none!important}
 
-/* the bar: the ship herself shows how far down the page you are */
-#bar{position:sticky;top:0;z-index:10;display:flex;align-items:stretch;height:52px;background:var(--paper);box-shadow:0 2px 14px rgba(10,16,22,.35);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-#bar a{display:flex;align-items:center;text-decoration:none;color:var(--ink);white-space:nowrap}
-#home{border-right:1px solid var(--line);padding:3px 16px 0 14px;font:400 24px/1 Fraktur,serif}
-#bar #home{color:var(--red)}
-#home i{font:400 22px/1 Jost,sans-serif;color:var(--ink);margin:-3px 12px 0 0}
-#bar #go{background:var(--red);color:var(--paper);font-weight:600;padding:0 20px}
-#how{flex:1;min-width:0;padding:5px 14px}
-#how svg{display:block;width:100%;height:100%}
+#bar{position:sticky;top:0;z-index:9;display:flex;height:52px;background:var(--paper);border-bottom:1px solid var(--line);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#bar .home{display:flex;align-items:center;gap:10px;padding:0 16px 0 14px;text-decoration:none;border-right:1px solid var(--line);font-size:22px}
+#bar .home b{font:400 24px/1 Fraktur,serif;color:var(--red);padding-top:3px}
+#trip{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0 14px}
+#trip svg{width:100%;max-width:520px;height:40px;overflow:visible}
 
-/* poster */
-#poster{position:relative;height:min(860px,calc(100svh - 52px));min-height:600px;background:#14222e;color:var(--paper);overflow:hidden}
-#poster canvas{position:absolute;inset:0;height:100%}
-#poster div{position:absolute;left:max(var(--pad),calc(50% - 600px));bottom:clamp(36px,8vh,84px);width:min(560px,calc(100% - 40px))}
-h1{font-size:clamp(44px,6.6vw,92px);line-height:.96;font-weight:600;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
-#poster p{margin:0 0 24px;font-size:20px;line-height:1.45;max-width:23em}
-.btn{display:inline-block;background:var(--red);color:var(--paper);font-weight:600;text-decoration:none;padding:12px 22px;min-height:48px;margin:0 8px 8px 0;border:0;cursor:pointer}
-.btn.alt{background:var(--paper);color:var(--ink)}
-@media (hover:hover){.btn:hover{filter:brightness(1.12)}}
+#hero{position:relative;height:calc(100svh - 52px);min-height:560px;max-height:1000px;background:var(--paper);overflow:hidden}
+#hero canvas{position:absolute;inset:0;height:100%}
+#hero .say{position:absolute;left:0;right:0;bottom:0;padding:0 var(--pad) clamp(22px,4vh,44px);color:var(--paper)}
+h1{font-size:clamp(46px,6.5vw,112px);line-height:.92;letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance}
+#hero p{max-width:52ch;margin:18px 0 0;font-size:clamp(17px,1.5vw,20px);line-height:1.45}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:10px 22px;background:var(--red);color:var(--paper);font-weight:600;text-decoration:none}
+.go:hover{background:#bd2226}
+#hero .go{margin-top:20px}
 
-section{padding:clamp(60px,9vw,120px) var(--pad)}
-.in{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);align-items:start}
-.night{background:var(--night);color:var(--paper)}
-h2{font-size:clamp(32px,3.6vw,46px);line-height:1.05;font-weight:600;letter-spacing:-.012em;margin:0 0 18px;text-wrap:balance}
-.say p{margin:0 0 14px;max-width:36em}
-.fact{border-top:3px solid var(--red);padding-top:12px;margin-top:24px!important;font-size:16.5px;line-height:1.45}
-.fact b{font-weight:600}
-.night .fact{border-color:var(--gold)}
-#sum{padding-top:clamp(48px,6vw,80px);padding-bottom:0}
-#sum p{max-width:1200px;margin:0 auto;font-size:clamp(23px,2.7vw,35px);line-height:1.32;text-wrap:pretty}
-#sum b{font-weight:600;color:var(--red);font-variant-numeric:tabular-nums}
+.ch{padding:clamp(64px,10vh,120px) var(--pad)}
+.ch>div{max-width:1280px;margin:0 auto;display:grid;gap:26px 56px;grid-template-columns:minmax(0,1fr)}
+.ch.dark{background:var(--ink);color:var(--paper);--line:rgba(239,231,211,.26);--soft:#c3cbcc}
+h2{font-size:clamp(32px,4.3vw,58px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
+.txt p{max-width:60ch;margin-top:16px}
+.fact{color:var(--soft);font-size:17px;line-height:1.4}
+.fact b{display:block;color:var(--red);font-size:clamp(40px,4.4vw,62px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dark .fact b{color:var(--gold)}
+.see{display:inline-block;margin-top:18px;font-weight:600;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:var(--red);padding:6px 0}
+.dark .see{text-decoration-color:var(--gold)}
+@media (min-width:980px){.ch>div{grid-template-columns:minmax(300px,4fr) minmax(0,8fr);align-items:start}.wide{grid-column:1/-1}.wide .txt{display:grid;grid-template-columns:8fr 4fr;gap:0 56px}.wide h2{grid-column:1/-1}}
 
-/* demo panels: flat cards, like the ones in the game */
-.panel{background:var(--ink);color:var(--paper);box-shadow:0 2px 14px rgba(10,16,22,.35);min-width:0}
-.night .panel{background:#1d2c38}
-.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px 14px;border-top:1px solid rgba(239,231,211,.2);font-size:16px}
-.ctl label{display:flex;align-items:center;gap:12px;flex:1 1 240px;min-height:44px}
-.ctl label span{white-space:nowrap}
-.ctl button{background:rgba(239,231,211,.13);border:0;min-height:44px;padding:0 16px;cursor:pointer;color:var(--paper)}
-.ctl button.main{background:var(--red);font-weight:600}
-.ctl button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600}
-@media (hover:hover){.ctl button:not([aria-pressed=true]):hover{background:#3a4f5f}.ctl button.main:not([aria-pressed=true]):hover{background:#c02025!important}}
-.set{display:flex;flex-wrap:wrap;gap:2px}
-.out{padding:12px 16px 0;margin:0;font-size:16px;line-height:1.4;min-height:3.4em}
-.out b{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:44px;background:none;margin:0;cursor:pointer;touch-action:pan-y}
-input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(239,231,211,.5)}
-input[type=range]::-moz-range-track{height:3px;background:rgba(239,231,211,.5)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:30px;margin-top:-13.5px;background:var(--red);border:2px solid var(--paper);border-radius:0}
-input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--red);border:2px solid var(--paper);border-radius:0}
-.grab{cursor:grab}.grab:active{cursor:grabbing}
+.demo{position:relative;min-width:0;background:var(--card);color:var(--ink);box-shadow:0 2px 14px rgba(10,16,22,.28)}
+.demo.night{background:var(--deep);color:var(--paper);--line:rgba(239,231,211,.2)}
+.pic{position:relative;overflow:hidden}
+.ctl{display:flex;flex-wrap:wrap;align-items:stretch;border-top:1px solid var(--line)}
+.ctl>button,.seg button{min-height:50px;padding:0 18px;border-right:1px solid var(--line)}
+.ctl>button:hover,.seg button:hover{background:rgba(163,23,27,.1)}
+.night .ctl>button:hover,.night .seg button:hover{background:rgba(239,231,211,.12)}
+.ctl .main{background:var(--red)!important;color:var(--paper)}
+.ctl .main:hover{background:#bd2226!important}
+.seg{display:flex;flex:0 1 auto}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.night .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.ctl label{flex:1 1 260px;display:flex;align-items:center;gap:14px;min-height:50px;padding:0 18px;font-size:16px}
+.note{padding:12px 18px 14px;border-top:1px solid var(--line);font-size:16.5px;line-height:1.4;min-height:51px}
+input[type=range]{flex:1;min-width:0;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:currentColor}
+input[type=range]::-moz-range-track{height:3px;background:currentColor}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11.5px;border-radius:50%;background:var(--red);border:3px solid var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:21px;height:21px;border-radius:50%;background:var(--red);border:3px solid var(--paper)}
+.grab{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;touch-action:none;cursor:grab;border-radius:50%;display:grid;place-items:center;z-index:2;user-select:none;-webkit-user-select:none}
+.grab:active{cursor:grabbing}
+.grab svg{width:44px;height:44px;pointer-events:none;overflow:visible}
 
-#count{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(239,231,211,.2)}
-#count div{padding:10px 16px;min-width:0}#count div+div{border-left:1px solid rgba(239,231,211,.2)}
-#count b{display:block;font-size:clamp(24px,3.4vw,40px);line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
-#count span{font-size:15px;line-height:1.25;display:block}
+#hullC{height:clamp(210px,27vw,370px);touch-action:pan-y;cursor:grab}
+#lineC{height:120px;touch-action:none;cursor:ns-resize;border-top:1px solid var(--line)}
+.lineT{padding:10px 18px 0;font-size:16px;color:var(--soft)}
+#engC{height:clamp(300px,46vw,520px);touch-action:pan-y;cursor:grab}
+.count{position:absolute;left:18px;top:14px;pointer-events:none;font-size:16px;line-height:1.25}
+.count b{display:block;font-size:clamp(46px,7vw,84px);line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#paintC{width:auto;max-width:100%;height:clamp(300px,50vw,560px);margin:0 auto;object-fit:contain}
+#rayBox{aspect-ratio:16/9}
+#rayC{height:100%;position:absolute;inset:0}
+#wipe{position:relative;aspect-ratio:16/9;overflow:hidden}
+#wipe img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wipe .off{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#wipe i{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:var(--paper)}
+#wipe span{position:absolute;bottom:12px;background:rgba(18,27,35,.8);color:var(--paper);padding:4px 11px;font-size:16px}
+#lampC{height:clamp(230px,30vw,360px)}
 
-#paint{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
-#code{position:relative;min-height:0;contain:size}
-#paint pre{margin:0;padding:18px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;color:#b9c4c9}
-#paint pre span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#paint pre span:last-child{color:var(--gold)}
-#pc{padding:18px}#pc canvas{aspect-ratio:100/140;box-shadow:0 3px 18px rgba(0,0,0,.5)}
+#shipP{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+#shipP>*{background:var(--deep)}
+#shipP figure{padding:12px 8px 10px;text-align:center;font-size:16px}
+#shipP svg{width:100%;max-width:190px;display:block;margin:0 auto}
+@media (min-width:640px){#shipP{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.orders button{padding:0 13px}
+@media (max-width:560px){.orders,.seg.full{flex:1 1 100%;border-bottom:1px solid var(--line)}.orders button,.seg.full button{flex:1;padding:0 4px;font-size:16px}.ctl>button{flex:1 1 auto}}
 
-.stack{display:grid;gap:28px}
-#cmp{position:relative;aspect-ratio:1200/750;overflow:hidden;background:#241a14}
-#cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cmp #ib{clip-path:inset(0 0 0 var(--x,50%))}
-#cmp i{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:var(--paper);pointer-events:none}
-#cmp i:after{content:"‹ ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);font:600 20px/44px Jost;width:52px;text-align:center}
-#cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
-#cmp:focus-within{outline:3px solid var(--gold)}
-#cmp span{position:absolute;bottom:12px;background:rgba(17,26,34,.82);padding:3px 11px;font-size:16px;pointer-events:none}
-#cmp span:nth-of-type(1){left:12px}#cmp span:nth-of-type(2){right:12px}
+#planBox{aspect-ratio:1200/765}
+#planC{height:100%;position:absolute;inset:0;touch-action:manipulation;cursor:crosshair}
+#wallBox{height:clamp(270px,36vw,420px)}
+#wallC{height:100%;position:absolute;inset:0}
 
-.wide{grid-template-columns:minmax(0,1fr)}
-.wide .say{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(28px,5vw,72px)}
-.wide .say h2{grid-column:1/-1}
-.wide .say .fact{margin-top:0!important}
-#eng{display:grid;grid-template-columns:minmax(0,1fr) 300px}
-#eng .ctl{flex-direction:column;align-items:stretch;flex-wrap:nowrap;border-top:0;border-left:1px solid rgba(239,231,211,.2);gap:8px}
-#eng .ctl p{margin:4px 0 0}
-#eng .ctl button{text-align:left}#eng .set button{flex:1 1 auto;padding:0 8px;text-align:center}
-#eng .out{grid-column:1/-1;border-top:1px solid rgba(239,231,211,.2);padding-bottom:12px;min-height:3.2em}
-#soon{display:inline-block;background:var(--gold);color:var(--ink);font-weight:600;font-size:16px;line-height:1;padding:8px 12px;margin:0 0 16px!important}
-
-#end{background:var(--red);color:var(--paper);text-align:left}
-#end>div{max-width:1200px;margin:0 auto}
-#end h2{font-size:clamp(38px,5.6vw,76px);line-height:1;max-width:14em}
-#end p{max-width:35em;margin:0 0 26px;font-size:20px}
-#end .btn{background:var(--ink)}#end .btn.alt{background:var(--paper)}
-footer{background:var(--ink);color:#d9d2bf;padding:36px var(--pad) max(40px,env(safe-area-inset-bottom));font-size:15.5px;line-height:1.5}
-footer p{max-width:1200px;margin:0 auto 12px}footer p span{display:block;max-width:52em}
-noscript p{padding:20px}
-
-@media (max-width:900px){
- body{font-size:17.5px}.in,.wide .say{grid-template-columns:minmax(0,1fr)}
- .wide .say .fact{margin-top:10px!important}
- section{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
- .panel{margin:0 -6px}
- #eng{grid-template-columns:minmax(0,1fr)}#eng .ctl{border-left:0;border-top:1px solid rgba(239,231,211,.2)}
-}
-@media (max-width:620px){
- #home{padding:3px 10px 0 10px;font-size:20px}#home i{margin-right:8px}#bar #go{padding:0 13px}#how{padding:5px 9px}
- #poster{min-height:560px}#poster div{bottom:26px;left:16px;width:calc(100% - 32px)}#poster p{font-size:18px;margin-bottom:18px;max-width:none}
- #count div{padding:9px 10px}#count span{font-size:14px}
- #paint{grid-template-columns:minmax(0,1fr)}#pc{padding:16px 16% 10px}#paint pre{height:122px;padding:6px 16px 12px;font-size:12px}
- .ctl{padding:10px 12px 12px}.ctl button{padding:0 13px}.out{padding:10px 12px 0}
-}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#end{background:var(--red);color:var(--paper)}
+#end h2{max-width:18ch;font-size:clamp(38px,6.4vw,88px)}
+#end p{max-width:62ch;margin-top:20px}
+#end .go{background:var(--paper);color:var(--ink);margin-top:26px}
+#end .go:hover{background:#fff}
+#end .small{font-size:16px;margin-top:44px;padding-top:18px;border-top:1px solid rgba(239,231,211,.4)}
+#end>div{display:block}
+@media (max-width:560px){body{font-size:17px}.note{min-height:74px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
-<header id="bar">
-  <a id="home" href="../" aria-label="Back to the Hindenburg"><i>‹</i>Hindenburg</a>
-  <div id="how" aria-hidden="true"><svg viewBox="0 0 250 46" preserveAspectRatio="xMidYMid meet"></svg></div>
-  <a id="go" href="../">Board her</a>
-</header>
+<nav id="bar"><a class="home" href="../" aria-label="Back to the airship"><span aria-hidden="true">‹</span><b>Hindenburg</b></a><div id="trip" aria-hidden="true"></div></nav>
 
 <main>
-<div id="poster">
-  <canvas id="c0" aria-hidden="true"></canvas>
-  <div>
-    <h1>This airship is made of typing</h1>
-    <p>LZ 129 Hindenburg, 245 metres long, to walk through in your browser. Claude, an AI, wrote her out as code, together with the human behind error.blue. Here is how, with eight small machines to play with.</p>
-    <a class="btn" href="../">Board the ship</a><a class="btn alt" href="#hull">Show me the tricks</a>
-  </div>
-</div>
-
-<section id="sum"><p>She has <b>77,002</b> separate parts, <b>246</b> lamps and <b>110</b> invented people with their own beds and belongings. Downloaded 3D models: <b>0</b>. Downloaded pictures: <b>0</b>. The first version was saved on the evening of 22 December 2026; <b>22</b> more followed before the next day’s tea.</p></section>
-
-<section id="hull"><div class="in">
+<header id="hero">
+  <canvas aria-hidden="true"></canvas>
   <div class="say">
-    <h2>A ship from 23 numbers</h2>
-    <p>Nobody drew this hull. Claude wrote down how thick the ship is at 23 places, and a formula draws the smoothest line through them. Spin that line round and you have an airship.</p>
-    <p>Pull the red points up or down. Walls, windows and rings in the game all ask this same formula where the skin is.</p>
-    <p class="fact"><b>In the ship:</b> 36 flat sides and 15 main rings, like the real one, and 41.2 metres across at the widest point.</p>
+    <h1>An airship made of code</h1>
+    <p>LZ 129 Hindenburg, 245 metres long, open to walk through. No 3D models are downloaded: your own browser builds her from 1.5 megabytes of code, written by Claude, an AI. This page is Claude showing off. Please touch everything.</p>
+    <a class="go" href="../">Walk aboard</a>
   </div>
-  <div class="panel">
-    <canvas id="c1" class="grab" style="height:clamp(230px,34vw,400px)" role="img" aria-label="The hull, drawn from the formula. Drag to turn it."></canvas>
-    <canvas id="c1b" style="height:128px" role="img" aria-label="The 23 points of the outline. Drag a point up or down."></canvas>
-    <p class="out" id="o1"></p>
-    <div class="ctl"><label><span>Build</span><input id="r1" type="range" min="0" max="1" step=".002" value="0" aria-label="How much of the hull is built"></label><button id="b1">Back to the real one</button></div>
+</header>
+
+<section class="ch" id="hull"><div>
+  <div class="txt">
+    <h2>Twenty-three numbers make the hull</h2>
+    <p>Each number says how thick the ship is at one spot between tail and nose. A smooth curve goes through them, and every ring gets 36 flat sides.</p>
+    <p>The frame, the cotton skin and the gas cells all ask that same curve how wide the ship is right here. So they always fit each other, even if you bend it.</p>
+    <a class="see" href="../?at=axial">Stand inside the frame</a>
+  </div>
+  <div class="demo">
+    <div class="pic"><canvas id="hullC" role="img" aria-label="The hull in three dimensions. Drag sideways to turn it."></canvas></div>
+    <div class="ctl"><label>Build <input id="hullS" type="range" min="0" max="1000" value="1000" aria-label="How far the ship is built"></label><button id="hullR">Straighten her</button></div>
+    <p class="lineT">Pull a dot up or down. The ship follows.</p>
+    <canvas id="lineC" tabindex="0" role="img" aria-label="The 23 numbers as dots on a curve. Left and right arrows choose a dot, up and down move it."></canvas>
+    <p class="note" id="hullN" aria-live="polite"></p>
   </div>
 </div></section>
 
-<section id="melt"><div class="in">
-  <div class="say">
-    <h2>Melting thousands of parts into one</h2>
-    <p>Every separate object costs the computer a little phone call to its graphics chip: “now draw this”. Thousands of calls for each picture, dozens of pictures a second, and your laptop starts to sound like an airship too.</p>
-    <p>So parts of the same material are melted together before you arrive. Same ship, one call. The figures under this skeleton are real, measured while you watch.</p>
-    <p class="fact"><b>In the ship:</b> those 77,002 parts end up in 1,829 pieces. Standing at the wheel in the control car, your computer draws only 295 of them.</p>
+<section class="ch dark" id="melt"><div>
+  <div class="txt">
+    <h2>Seventy-seven thousand pieces, melted</h2>
+    <p>Every bolt in the ship is its own little shape. A graphics chip hates that: it wants few orders, and does not mind if each one is big.</p>
+    <p>So before the doors open, all pieces of the same material are glued together. In the control car, 13,069 pieces become 37.</p>
+    <p class="fact" style="margin-top:26px"><b>77,434</b> pieces in the whole game, luggage not counted, melted into 1,179 shapes.</p>
+    <a class="see" href="../?at=control">See the control car</a>
   </div>
-  <div class="panel">
-    <canvas id="c2" class="grab" style="height:clamp(270px,38vw,460px)" role="img" aria-label="The frame of the airship in 3D. Drag to turn it."></canvas>
-    <div id="count"><div><b id="n1">0</b><span>parts</span></div><div><b id="n2">0</b><span>calls per picture</span></div><div><b id="n3">0</b><span>milliseconds to make them</span></div></div>
-    <div class="ctl"><button class="main" id="b2" disabled>Put her together</button><span id="o2" role="status">Fetching the 3D library…</span></div>
-  </div>
-</div></section>
-
-<section id="art"><div class="in">
-  <div class="say">
-    <h2>Paintings that are really recipes</h2>
-    <p>The wood, the carpet, the posters and the big world map are not picture files. Each is a list of instructions: a circle here, a triangle there, now sixty specks of dust.</p>
-    <p>Slide back to see a poster un-paint itself, one instruction at a time. The next one is painted fresh on your own device.</p>
-    <p class="fact"><b>In the ship:</b> 36 different posters, paintings and prints hang in 80 places. A small program went looking for bare wall to put them on.</p>
-  </div>
-  <div class="panel">
-    <div id="paint"><div id="pc"><canvas id="c3" role="img" aria-label="A travel poster, painted by code"></canvas></div><pre id="code" aria-hidden="true"></pre></div>
-    <div class="ctl"><label><span>Brush strokes</span><input id="r3" type="range" min="0" max="100" value="100" aria-label="Number of brush strokes"></label><button class="main" id="b3">Paint another</button></div>
+  <div class="demo night">
+    <div class="pic"><canvas id="engC" role="img" aria-label="A sixteen-cylinder engine made of small parts. Drag sideways to turn it."></canvas>
+      <p class="count"><b id="engN">…</b><span id="engT">orders to the chip for one picture</span></p></div>
+    <div class="ctl"><button class="main" id="engB">Melt it</button></div>
+    <p class="note" id="engM">Loading the engine.</p>
   </div>
 </div></section>
 
-<section id="light" class="night"><div class="in">
-  <div class="say">
-    <h2>Light that bounces</h2>
-    <p>Light does not stop at the first thing it hits. It jumps on, and takes some colour with it: that is why the right half of this cabin glows warm from its own wood. The left half does without the trick.</p>
-    <p>Counting all those jumps live is too much work for a phone. So a small program worked it out beforehand, and the ship carries the answer along like a packed lunch.</p>
-    <p class="fact"><b>In the ship:</b> 95,880 points in the rooms each sent out 64 rays of light, and every ray could hop up to five times.</p>
-    <p>Below is the same sum in miniature. Drag the lamp behind the table and watch the light find its way.</p>
+<section class="ch" id="paint"><div>
+  <div class="txt">
+    <h2>Every picture is painted while you wait</h2>
+    <p>The game downloads no pictures at all. Wood grain, carpets, rivets, posters and sea charts are painted by code when you come in, stroke by stroke, the way a very fast and very patient painter would do it.</p>
+    <p class="fact" style="margin-top:26px"><b>43</b> painted canvases, together 41 million dots, were hanging in the ship when I counted.</p>
+    <a class="see" href="../?at=lounge">Look at the lounge</a>
   </div>
-  <div class="stack">
-    <div class="panel">
-      <div id="cmp"><img id="ia" src="img/cabin0.webp" alt="A cabin in the game with flat light" width="1200" height="750" loading="lazy"><img id="ib" src="img/cabin1.webp" alt="The same cabin with bounced light" width="1200" height="750" loading="lazy"><i></i><span>Flat</span><span>Bounced</span><input type="range" min="0" max="100" value="46" step=".1" aria-label="Compare flat and bounced light"></div>
-      <div class="ctl"><div class="set" id="s4"><button data-r="cabin" aria-pressed="true">Cabin</button><button data-r="dining" aria-pressed="false">Dining room</button><button data-r="writing" aria-pressed="false">Writing room</button></div></div>
+  <div class="demo night">
+    <div class="pic"><canvas id="paintC" width="1024" height="1024" role="img" aria-label="A picture being painted by code"></canvas></div>
+    <div class="ctl"><div class="seg full" id="paintK"><button data-k="veneer">Wood</button><button data-k="deco">Carpet</button><button data-k="rivet">Metal</button><button data-k="poster">Poster</button></div>
+    <label><input id="paintS" type="range" min="0" max="1000" value="0" aria-label="How far the picture is painted"></label></div>
+    <p class="note" id="paintN" aria-live="off"></p>
+  </div>
+</div></section>
+
+<section class="ch dark" id="light"><div>
+  <div class="txt">
+    <h2>Light that has already bounced</h2>
+    <p>Real light hits the red carpet, turns a little red and goes on to the wall. Following it takes far too long to do live, so a small C program does it beforehand and saves the answer in a file of 816 kilobytes.</p>
+    <p>Here is a flat little version that does the work live. Drag the lamp, and look at the room behind the wall.</p>
+    <p class="fact" style="margin-top:26px"><b>95,880</b> points in the rooms, each looking around among 1.4 million triangles.</p>
+  </div>
+  <div class="demo night">
+    <div class="pic" id="rayBox"><canvas id="rayC" role="img" aria-label="Two rooms cut open, lit by one lamp"></canvas><div class="grab" id="rayL" tabindex="0" role="button" aria-label="Lamp. Drag it, or use the arrow keys."><svg viewBox="-22 -22 44 44"><circle r="11" fill="#fff3cf" stroke="#1b2630" stroke-width="2"/><path d="M-19 0h-4M19 0h4M0-19v-4M0 19v4M-13-13l-3-3M13-13l3-3M-13 13l-3 3M13 13l3 3" stroke="#fff3cf" stroke-width="2.5" stroke-linecap="round"/></svg></div></div>
+    <div class="ctl"><div class="seg full" id="rayK"><button data-b="0">Lamp only</button><button data-b="1">One bounce</button><button data-b="5">Five bounces</button></div></div>
+    <p class="note" id="rayN"></p>
+  </div>
+  <div class="demo night wide">
+    <div id="wipe" style="--x:50%"><img src="img/light-on.webp" width="1200" height="675" loading="lazy" alt="The dining room in the evening, warm far into the back"><img class="off" src="img/light-off.webp" width="1200" height="675" loading="lazy" alt="The same dining room without bounced light, grey at the back"><i></i><span style="left:12px">Without</span><span style="right:12px">With</span></div>
+    <div class="ctl"><label>The real dining room <input id="wipeS" type="range" min="0" max="100" value="50" aria-label="Compare the dining room without and with bounced light"></label></div>
+  </div>
+</div></section>
+
+<section class="ch" id="lamps"><div>
+  <div class="wide"><div class="txt">
+    <h2>247 lamps, eight light bulbs</h2>
+    <p>A lamp that throws real light costs a lot of work. So there are only eight real ones on a computer, four on a phone. About four times a second they are handed to the lamps that matter most where you stand, and the lamps far away make do with cheaper tricks.</p>
+    <p>Walk through the ship and watch the bulbs being carried along behind you.</p>
+  </div></div>
+  <div class="demo night wide">
+    <div class="pic"><canvas id="lampC" role="img" aria-label="Side view of the ship with her lamps"></canvas></div>
+    <div class="ctl"><label>Walk <input id="lampS" type="range" min="24" max="236" step="0.1" value="60" aria-label="Where you walk, from tail to nose"></label><div class="seg" id="lampK"><button data-n="8">Computer: 8</button><button data-n="4">Phone: 4</button></div></div>
+    <p class="note" id="lampN"></p>
+  </div>
+</div></section>
+
+<section class="ch dark" id="engine"><div>
+  <div class="txt">
+    <h2>She really runs</h2>
+    <p>The needles are not a film. Behind them is one small machine made of sums: engines, generators, fuses, water, gas, rudders and compass, all leaning on each other. Every dial reads it and every lever changes it.</p>
+    <p>This panel runs on a copy of the game’s own engine-room file. Start her up.</p>
+    <p class="fact" style="margin-top:26px"><b>153</b> controls can be used in the game. A script tried every one. None was dead.</p>
+    <a class="see" href="../?at=enginein">Climb into an engine car</a>
+  </div>
+  <div class="demo night">
+    <div id="shipP">
+      <figure id="dRpm"></figure><figure id="dOil"></figure><figure id="dWat"></figure><figure id="dVol"></figure>
+      <figure id="dTel"></figure><figure id="dAir"></figure><figure id="dProp"></figure><figure id="dLamp"></figure>
     </div>
-    <div class="panel">
-      <canvas id="c4" class="grab" style="aspect-ratio:5/3" tabindex="0" role="img" aria-label="A small room seen from the side, with a lamp. Drag the lamp, or use the arrow keys."></canvas>
-      <div class="ctl"><div class="set" id="s4b"><button data-b="0" aria-pressed="false">No bounce</button><button data-b="1" aria-pressed="false">One</button><button data-b="5" aria-pressed="true">Five hops</button></div><span id="o4"></span></div>
+    <div class="ctl"><button id="eFuel" aria-pressed="false">Open the fuel</button><button id="eStart" class="main">Starting air</button><div class="seg orders" id="eOrd" role="group" aria-label="Order to the engine"><button data-o="0">Stop</button><button data-o="1">Idle</button><button data-o="2">Slow</button><button data-o="3">Half</button><button data-o="4">Cruise</button></div></div>
+    <div class="ctl"><button id="eShore" aria-pressed="true">Unplug the hangar cable</button><button id="eGen" aria-pressed="false">Start the generator</button></div>
+    <p class="note" id="eN" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section class="ch" id="robot"><div>
+  <div class="wide"><div class="txt">
+    <h2>A robot checks that you can get everywhere</h2>
+    <p>One wrong chair and a cabin is locked for ever. So a tester works out every spot where a person fits, spreads through the ship like spilled water, up the ladders too, and reports each room it cannot reach. This is the real passenger deck and the real map of where you can stand.</p>
+    <p>Tap the plan to put a suitcase in somebody’s way.</p>
+    <p class="fact" style="margin-top:22px"><b>93 of 94</b> places were reached when it ran for this page. The one it missed is behind the bar. The barman is pleased.</p>
+  </div></div>
+  <div class="demo wide">
+    <div class="pic" id="planBox"><canvas id="planC" role="img" aria-label="The passenger deck seen from above, with a robot walking through it. Tap to put down a suitcase."></canvas></div>
+    <div class="ctl"><button class="main" id="planGo">Send the robot</button><button id="planCase">Drop a suitcase</button><button id="planX">Clear the luggage</button></div>
+    <p class="note" id="planN" aria-live="polite"></p>
+  </div>
+  <p class="wide" style="max-width:76ch">Other testers have other jobs. One plays the whole start-up, all 22 steps, by following the yellow line on the floor, and it got to the end. One looks for beams that end in thin air. It found 133, most of them at the tail. It is not a flattering robot.</p>
+</div></section>
+
+<section class="ch dark" id="next"><div>
+  <div class="txt">
+    <h2>Walls that swallow sound</h2>
+    <p>The ship now flies from Frankfurt to New York with a crew of sixty, and they talk. Every sound aboard has a place. Between it and your ear come the distance and the walls, and a wall takes the high notes first.</p>
+    <p>This is a small model of that. Drag the wall between the engine and the ear.</p>
+    <p class="fact" style="margin-top:26px"><b>1,662</b> lines are spoken by computer voices. Everything else you hear on the voyage is made from noise and tones.</p>
+    <a class="see" href="../">Fly along in voyage mode</a>
+  </div>
+  <div class="demo night">
+    <div class="pic" id="wallBox"><canvas id="wallC" role="img" aria-label="An engine, a wall and an ear seen from above"></canvas>
+      <div class="grab" id="wSrc" tabindex="0" role="button" aria-label="Engine. Drag it, or use the arrow keys."><svg viewBox="-22 -22 44 44"><circle r="17" fill="#a3171b"/><path d="M0 0C-7-3-6-14 0-15 6-14 3-6 0 0 3-7 14-6 15 0 14 6 6 3 0 0 7 3 6 14 0 15-6 14-3 6 0 0-3 7-14 6-15 0-14-6-6-3 0 0" fill="#efe7d3"/></svg></div>
+      <div class="grab" id="wWall" tabindex="0" role="button" aria-label="Wall. Drag it, or use the arrow keys."><svg viewBox="-22 -22 44 44"><path d="M-14-5l-6 5 6 5M14-5l6 5-6 5" fill="none" stroke="#1b2630" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="grab" id="wEar" tabindex="0" role="button" aria-label="Ear. Drag it, or use the arrow keys."><svg viewBox="-22 -22 44 44"><circle r="17" fill="#efe7d3"/><path d="M-6-3c0-9 13-9 13 0 0 6-6 6-6 11 0 5-6 5-7 1M-2-3c0-4 5-4 5 0 0 2-3 2-3 4" fill="none" stroke="#1b2630" stroke-width="2.6" stroke-linecap="round"/></svg></div>
     </div>
+    <div class="ctl"><button class="main" id="wB" aria-pressed="false">Let me hear it</button></div>
+    <p class="note" id="wN" aria-live="off"></p>
   </div>
 </div></section>
 
-<section id="lamps" class="night" style="padding-top:0"><div class="in wide">
-  <div class="say">
-    <h2>246 lamps, eight light bulbs</h2>
-    <p>A real light in a 3D game is expensive, so the ship owns only eight. As you walk, they rush ahead and slip into the nearest lamps, always one step before you notice. It is the oldest trick in theatre: one crew, many costumes.</p>
-    <p class="fact"><b>In the ship:</b> phones make do with four. Twelve of the 246 lamps hang outside, in the hangar. The two long rows of lamps down the hull are added by a short sum, so they still shine in the distance.</p>
-  </div>
-  <div class="panel">
-    <canvas id="c5" class="grab" style="height:clamp(300px,34vw,400px)" role="img" aria-label="Side view of the ship with its lamps. The eight nearest to the visitor burn."></canvas>
-    <div class="ctl"><label><span>Walk</span><input id="r5" type="range" min="28" max="230" step=".1" value="196" aria-label="Where the visitor walks"></label><div class="set" id="s5"><button data-n="8" aria-pressed="true">Computer, 8</button><button data-n="4" aria-pressed="false">Phone, 4</button></div></div>
-  </div>
-</div></section>
-
-<section id="engine"><div class="in wide">
-  <div class="say">
-    <h2>Dials that tell the truth</h2>
-    <p>The needles in this ship are not painted on. Behind the walls runs one small program that knows the engines, the current, the ballast water, the gas and the compass. Dials read it, levers change it. Pull out the hangar cable and the lamps really do go out.</p>
-    <p class="fact"><b>In the ship:</b> this is no imitation: the panel below runs a copy of the game’s own engine program. In the game, 153 controls are wired to it. Engines warm up about ten times faster than in life, because you have things to do.</p>
-  </div>
-  <div class="panel" id="eng">
-    <canvas id="c6" style="height:clamp(450px,38vw,470px)" role="img" aria-label="An engine car with its propeller, five dials and a lamp"></canvas>
-    <div class="ctl">
-      <button id="e1" aria-pressed="false">Fuel tap</button>
-      <button id="e2" class="main">Starting air</button>
-      <p>Order from the bridge</p>
-      <div class="set" id="e3"><button data-o="0" aria-pressed="true">Stop</button><button data-o="1" aria-pressed="false">Idle</button><button data-o="2" aria-pressed="false">Slow</button><button data-o="3" aria-pressed="false">Half</button><button data-o="4" aria-pressed="false">Cruise</button></div>
-      <p>Current</p>
-      <button id="e4" aria-pressed="true">Hangar cable</button>
-      <button id="e5" aria-pressed="false">Ship’s own generator</button>
-      <button id="e6" aria-pressed="true">Lamp fuse</button>
-    </div>
-    <p class="out" id="o6" role="status"></p>
-  </div>
-</div></section>
-
-<section id="robot"><div class="in">
-  <div class="say">
-    <h2>A robot walks the ship first</h2>
-    <p>With this many rooms, something is always blocked by a chair. So before you visit, a program takes a step of 14 centimetres in every direction, then again from each new spot, until it has stood everywhere a person can stand.</p>
-    <p>This is the real plan of the passenger deck. Tap to put wardrobes in the way, then send the robot out and read its complaints.</p>
-    <p class="fact"><b>In the ship:</b> on 23 December it reached 93 of its 94 checkpoints. The missing one is behind the bar. The barman says that is not a bug.</p>
-    <p>It has colleagues. One plays the whole 22-step start-up by itself, one pulls every lever, and one hunts for beams that end in mid-air. That last one checked all 77,002 parts and still has 127 complaints, so nobody gets to rest.</p>
-  </div>
-  <div class="panel">
-    <canvas id="c7" style="aspect-ratio:172/114;cursor:pointer" role="img" aria-label="Plan of A deck. Tap to place a wardrobe."></canvas>
-    <p class="out" id="o7" role="status"></p>
-    <div class="ctl"><button class="main" id="b7">Send the robot</button><button id="b7b">Block a corridor</button><button id="b7c">Clear wardrobes</button></div>
-  </div>
-</div></section>
-
-<section id="sound" class="night"><div class="in">
-  <div class="say">
-    <p id="soon">Coming soon</p>
-    <h2>Walls you can hear</h2>
-    <p>A wall swallows the high notes and lets the low ones through. That is how you know your neighbour’s music only by its bass. The ship will soon do the same with every engine, voice and piano.</p>
-    <p>Drag the wall between the engine and the ear. It makes no sound until you ask.</p>
-    <p class="fact"><b>In the works:</b> a voyage from Frankfurt to New York, with a crew of 60 who have their own routines, needs and voices, a landscape without an end, and New York as it was in 1936.</p>
-  </div>
-  <div class="panel">
-    <canvas id="c8" class="grab" style="aspect-ratio:8/5" role="img" aria-label="An engine, a wall and an ear. Drag the wall or the ear."></canvas>
-    <div class="ctl"><button class="main" id="b8" aria-pressed="false">Turn the sound on</button><label><span>Wall</span><input id="r8" type="range" min="0" max="1" step=".005" value=".08" aria-label="Move the wall into the way"></label></div>
-  </div>
-</div></section>
-
-<section id="end"><div>
-  <h2>She is better from the inside</h2>
-  <p>Claude is available for airships, spreadsheets and wedding speeches. Prefers airships.</p>
-  <a class="btn" href="../">Board the ship</a><a class="btn alt" href="../?at=control">Straight to the control car</a>
+<section class="ch" id="end"><div>
+  <h2>That is how you fold a ship into text</h2>
+  <p>The first version was saved on 22 December 2026 at 21:11. The one measured on this page was saved on 24 December, before breakfast. The human behind error.blue had the idea and gives the orders, Claude writes the code, and the robots complain about both.</p>
+  <a class="go" href="../">Walk aboard</a>
+  <p class="small">All numbers here were measured in the game’s code on 24 December 2026. This page uses three pictures, all taken inside the game. The 110 people aboard are invented. The real ship burned at Lakehurst on 6 May 1937, and 36 people died.</p>
 </div></section>
 </main>
-<footer>
-  <p><span>The figures were measured in the running game and its code on 23 December 2026. The game keeps growing, so they will drift. The people aboard are invented.</span></p>
-  <p><span>The real LZ 129 burned at Lakehurst on 6 May 1937, and 36 people died. This ship stays in one piece, so that you can still walk through her.</span></p>
-</footer>
-<script type="module" src="about.js?v=1"></script>
+<script type="module" src="js/about.js?v=2"></script>
 </body>
 </html>
