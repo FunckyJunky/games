@@ -413,7 +413,7 @@ public/                 the website
                         tools/hindenburg/mis.py plays the whole start-up by following the line; run it after moving walls, doors or controls.
                         js/hull.js bridge(): the engine car's door and the lowest panel of the hull door fall outwards and meet; together they are the way across.
                         js/gi.js + gi.bin, gi36.bin: bounced light on a grid. After changing rooms or lamps: gcc -O3 -march=native -ffast-math -fopenmp tools/hindenburg/gi.c -lm, then gi.py 64.
-                        js/art.js + art.json: posters, photos and prints, and where they hang. tools/hindenburg/hang.py finds flat free walls, cut.py and loose.py look for things cut by walls and beams that end in the air.
+                        js/art.js + art.json: posters, photos and prints, and where they hang. tools/hindenburg/hang.py finds flat free walls, cop.py finds signs lying exactly in the plane of a wall, cut.py and loose.py look for things cut by walls and beams that end in the air.
                         js/map.js: the cutaway map (M). The deeper cut into the rooms is in gi.js (clipping_planes_fragment).
                         js/systems.js: the Systems view. Things are node(), what runs between them is edge(); both read ship.js.
                         gi.js hl: no daylight inside the hull; the lamp rows of keel and axial walkway are worked out for the whole length in the shader (positions must match keel.js and hull.js).
