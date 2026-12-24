@@ -412,6 +412,12 @@ public/                 the website
                         chart.js + coast.js (Natural Earth 1:50m): the chart on the table and in the book; TRACK = hour, lon, lat. drone.js: the drone.
                         field.js: the airfield round the hall (outside the hangar only in a voyage). js/wall.bin: the real walls (Int16 x/.07, level, z/.07):
                         crew may brush past chairs, never walls. Rebuild with tools/hindenburg/wbake.py after moving walls (after bake.py).
+                        meals.js: dishes piece by piece, menu by day and hour (DAYS), the board in the mess; the static table (part `laid`) is hidden in a voyage.
+                        sleep.js: nightclothes, sleeping positions, a blanket draped over the figure as it lies.
+                        Ladders (crew.js mayClimb/queue, space.js free): one direction at a time, the far end is cleared first, two men and then the other
+                        side; whoever has not moved for 7 s (16 s in a queue) is let through by everybody. Test: ldr.py.
+                        Start: main.js `ask` asks before anything is loaded (voyage or explore, new or saved). Look of start page, book and settings: the
+                        newspaper block at the end of the CSS (Old Standard, OFL). `?test=1&ask=1` asks in tests too (askt.py).
                         crew.js `walls` keeps people out of walls, `drawn` is where a person is shown (still while standing). Tests in tools/hindenburg:
                         mv2.py (waiting, asking, given up), wstep.py (steps through walls), jit.py (trembling), cam.py (camera jumps), whole.py (all parts).
   map/                  MApP (was ZONE; error.blue/map, ONLINE tab, logo `zone`; error.blue/zone forwards here). Full screen web app
