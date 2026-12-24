@@ -327,6 +327,11 @@ public/                 the website
                         app's login code, a camera test, battery settings and wiring, all over the cable.
   dawn/                 Dawn drone (error.blue/dawn): drone race through 14 gates over a lake at sunrise, Three.js, one file. Not in games.json,
                         so not on the home page. Installable (manifest, sw.js "dawn-v1"); best time in localStorage "dawn-drone-best".
+  opz/                  MINI MIX for OP-Z (error.blue/opz): generates kick, snare, hats, bass, melody, chords and sends them to an OP-Z
+                        over BLE-MIDI on channels 1, 2, 3, 5, 6, 8 (the OP-Z listens per track position). NOT listed in games.json on
+                        purpose (noindex). One file. iPhone needs the Bluefy browser (Safari has no Web Bluetooth); Web MIDI is the
+                        fallback elsewhere. gen() = patterns, genForm() = intro/build/drop, notesAt() = what sounds on a step,
+                        packets()/pump() = BLE-MIDI. localStorage "opz-mix".
   micro.oco/            MICRO.OCO (error.blue/micro.oco): the web app of that camera, live picture, battery, signal. NOT listed in
                         games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
                         public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).
