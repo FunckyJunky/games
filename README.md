@@ -1216,6 +1216,24 @@ pine woods, in 3D. Listed in ERROR-DOS under ONLINE (MISTWALK), with the `mist` 
   afternoon (clear sky with the sun held at 4:30 pm on your screen only, `state.viewHour`; the clock,
   night events and other explorers' time carry on). The sky changes over about 3 seconds when picked
   Sound is on by default and starts with your first tap or key
+- Realism in 12 steps (Settings > Graphics > Realism; each its own switch, saved as `wt.r12`, a string of
+  twelve 1/0; "Show one by one" turns them all off and back on one every 2 s, then restores your choice):
+  1 procedural noise (four-octave grain, moss low on trunks and on the shaded side, lichen, needles and
+  leaves on the forest floor, rock streaks, grain in cloth in the object's own space), 2 normal mapping
+  (the same masks as bumps, from their slope on screen, `rBump`), 3 roughness map (worn, mossy, dusty and
+  wet spots; puddles in hollows in the rain), 4 ambient occlusion (the screen-space pass on its own, also
+  without global illumination), 5 soft shadows (the sun and moon cascades, `shadow.intensity`), 6
+  subsurface scattering (light through leaves, candle wax lit from the flames with red travelling
+  furthest, a warm band in skin), 7 planar reflection (lakes mirror the world: a second render from below
+  the water with an oblique near plane, only while water is in view, at half size, a third and every other
+  frame on phones; screen-space reflections stay for wet ground), 8 water caustics (moving lines of light
+  on the lake bed down to about 5 m), 9 Fresnel rim light (edges facing the sun while you look toward it,
+  from the light they really get, so never in shade or on flat ground), 10 volumetric fog (24 steps along
+  each view ray through the nearest shadow cascade at quarter size: beams between the trunks, shadowed
+  misty air darker), 11 emissive bloom (threshold 1 on screen, so only lights glow), 12 ACES filmic tone
+  mapping. Shared uniforms `uRNoise uRNorm uRRough uRSSS uRCaus uRRim` (no shader is rebuilt when you
+  switch). On a slow device (lowest sharpness and still under ~24 fps for three checks) 7 and 10 go off for
+  that visit, with a note. Source for the game is now kept in `tools/mistwalkers/` (see its README)
 - settings in tabs (Mistwalkers): Game (camp info, change explorer or camp, change your look, keys),
   Graphics (quality and phone fix, lighting and map, picture, lens, draw distances, copy my settings),
   World (time, weather, forests), Sound (music for everyone, hearing distance, volume, ambient sound),
