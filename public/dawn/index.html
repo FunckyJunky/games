@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dawn drone</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/dawn/manifest.webmanifest">
+<link rel="icon" href="/dawn/icon-192.png">
+<link rel="apple-touch-icon" href="/dawn/apple-touch-icon.png">
+<meta name="theme-color" content="#d99a6c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dawn drone">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#d99a6c;color:#fff;font:500 17px/1.4 'Saira Semi Condensed',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:#14202b;background:#fff;border:0;border-radius:6px;min-height:44px;padding:8px 16px;cursor:pointer}
+:focus-visible{outline:3px solid #14202b;outline-offset:-5px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<style>
+#hud{position:fixed;top:12px;left:14px;font-size:20px;line-height:1.15;text-shadow:0 1px 6px #000a;font-variant-numeric:tabular-nums}#hud b{display:block;font-size:40px;line-height:1}
+#bar{position:fixed;top:12px;right:14px;display:flex;gap:8px;z-index:3}
+#mark{position:fixed;left:0;top:0;text-align:center;font-size:15px;text-shadow:0 1px 5px #000c;pointer-events:none;will-change:transform}#mark svg{display:block;margin:auto}
+#flash{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:34px;font-weight:700;text-shadow:0 2px 14px #0009;pointer-events:none;opacity:0;transition:opacity .35s}
+.stick{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#fff3;border:2px solid #fff9;touch-action:none}.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffd}.stick span{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:14px;text-shadow:0 1px 4px #000b;white-space:nowrap}
+#left{left:18px}#right{right:18px}
+@media(max-width:560px){#hud{top:66px}#bar button{padding:8px 12px}}
+</style>
+<div id="hud" hidden><b id="time">0:00.0</b><span id="gates"></span><br><span id="air"></span></div>
+<div id="mark" hidden><svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3 27 24 15 18 3 24Z" fill="#7ff4ff" stroke="#0b2a33" stroke-width="1.5" stroke-linejoin="round"/></svg><span></span></div>
+<div id="flash" role="status"></div>
+<div class="stick" id="left" hidden><span>Up, down, turn</span><i></i></div><div class="stick" id="right" hidden><span>Fly</span><i></i></div>
+<div id="bar"><button id="view" hidden>Camera</button><button id="sound" hidden aria-pressed="true">Sound on</button><button id="open" aria-expanded="false">Realism</button></div>
+<style>
+#card::before{content:'';position:fixed;z-index:-1;left:0;top:0;bottom:0;width:min(760px,130vw);background:linear-gradient(90deg,#1a1210b0,#1a121070 45%,#1a121000);pointer-events:none}
+#card{position:fixed;left:clamp(16px,6vw,90px);bottom:clamp(24px,10vh,110px);max-width:min(470px,calc(100vw - 32px));text-shadow:0 1px 12px #000a}
+h1{font-size:clamp(46px,9vw,84px);line-height:.95;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}#card p{margin:0 0 16px;font-size:18px}#card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0 0 18px;font-size:16px}dt{font-weight:700}dd{margin:0}
+#go{font-size:21px;font-weight:700;padding:12px 34px;background:#ff5a26;color:#1c0a02;text-shadow:none}#go:disabled{opacity:.75;cursor:wait}
+@media(max-height:520px){#card{bottom:12px}#card dl{font-size:14px;margin-bottom:10px}h1{font-size:40px;margin-bottom:4px}#card p{font-size:15px;margin-bottom:8px}}
+</style>
+<main id="card"><h1 id="head">Dawn drone</h1><p id="intro">Take off from the jetty and fly through 14 gates, over the lake and through the forest, before the mist lifts.</p>
+<dl id="keys"><dt>Keyboard</dt><dd>W S fly, A D turn, Q E slide, Space and Shift for up and down</dd><dt>Gamepad</dt><dd>Left stick: up, down, turn. Right stick: fly</dd><dt>Phone</dt><dd>The same two sticks, on screen</dd></dl><button id="go" disabled>Growing the forest…</button></main>
+<style>
+#panel{position:fixed;right:14px;top:66px;width:min(330px,calc(100vw - 28px));max-height:calc(100dvh - 84px);overflow-y:auto;background:#fffdf8;color:#14202b;border-radius:8px;padding:10px;touch-action:pan-y;z-index:4}
+#panel nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}#panel nav button{background:#14202b;color:#fff;padding:6px;font-size:15px}
+#panel label{display:grid;grid-template-columns:24px 1fr;gap:0 8px;padding:5px 4px;min-height:44px;align-items:center;cursor:pointer;line-height:1.2}#panel input{width:20px;height:20px;accent-color:#d8430f;grid-row:span 2}#panel small{grid-column:2;font-size:13.5px;opacity:.78}#slow{font-size:14px;margin:4px}
+</style>
+<aside id="panel" hidden aria-label="Realism techniques"><nav><button id="one">One by one</button><button id="allon">All on</button><button id="alloff">All off</button></nav><div id="steps"></div><p id="slow" hidden></p></aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>addEventListener('error',()=>{const g=document.getElementById('go');if(g.disabled)g.textContent='The 3D world could not start here'});</script>
+<script type="module">
+import * as $pkg0 from 'three';
+import * as $pkg1 from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as $pkg2 from 'three/addons/utils/BufferGeometryUtils.js';
+import * as $pkg3 from 'three/addons/postprocessing/Pass.js';
+import * as $pkg4 from 'three/addons/postprocessing/EffectComposer.js';
+import * as $pkg5 from 'three/addons/postprocessing/RenderPass.js';
+import * as $pkg6 from 'three/addons/postprocessing/ShaderPass.js';
+import * as $pkg7 from 'three/addons/postprocessing/SMAAPass.js';
+import * as $pkg8 from 'three/addons/postprocessing/OutputPass.js';
+import * as $pkg9 from 'three/addons/postprocessing/UnrealBloomPass.js';
+import * as $pkg10 from 'three/addons/objects/Reflector.js';
+// ==================== steps.js ====================
+const $steps1 = (() => {
+const STEPS = [
+  ['noise', 'Procedural noise', 'Moss, sand, rock and bark, all made from code'], ['normal', 'Normal mapping', 'Small bumps on ground, rock and water'], ['rough', 'Roughness map', 'Wet shore shines, dry grass does not'],
+  ['ao', 'Ambient occlusion', 'Dark contact under rocks, jetty and drone'], ['shadow', 'Soft directional shadows', 'The low sun throws long tree shadows'], ['sss', 'Subsurface scattering', 'Sunlight glows through leaves and grass'],
+  ['mirror', 'Planar reflection', 'The lake mirrors sky and trees'], ['caustic', 'Water caustics', 'Moving light on the lake bed and jetty'], ['rim', 'Fresnel rim light', 'A golden edge on everything facing the sun'],
+  ['fog', 'Volumetric fog', 'Sunbeams through the morning mist'], ['bloom', 'Emissive bloom', 'Sun, gates and lamps glow'], ['aces', 'ACES filmic tone mapping', 'The sunrise keeps its colour'],
+].map(([id, name, say]) => ({ id, name, say }));
+return { STEPS };
+})();
+
+// ==================== nature.js ====================
+const $nature2 = (() => {
+const THREE = $pkg0;
+// ---- repeatable noise, used for the shape of the land and for the texture tile
+const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const vnoise = (x, y, wrap = 0) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = (n) => (wrap ? ((n % wrap) + wrap) % wrap : n), a = hash(w(i), w(j)), b = hash(w(i + 1), w(j)), c = hash(w(i), w(j + 1)), d = hash(w(i + 1), w(j + 1)); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const fbm = (x, y, o = 4, wrap = 0) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, y, wrap); t += a; a *= 0.5; x *= 2; y *= 2; wrap *= 2; } return s / t; };
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+const SUN = new THREE.Vector3(0.3, 0.31, -1).normalize();
+const SIZE = 340;
+const sunAngle = Math.atan2(SUN.x, -SUN.z);
+/** Height of the land in metres; the lake surface is 0. */
+function height(x, z) {
+  const r = Math.hypot(x, z * 1.1), d = r - (35 + 20 * (fbm(x * 0.022 + 5, z * 0.022 + 9, 3) - 0.5));
+  if (d < 0) return -4.6 * smooth(0, 17, -d) + d * 0.05;
+  let a = Math.atan2(x, -z) - sunAngle; a = Math.atan2(Math.sin(a), Math.cos(a));
+  const gap = 1 - 0.86 * Math.exp(-a * a * 5), ridge = 1 - Math.abs(fbm(x * 0.018, z * 0.018 + 40, 4) * 2 - 1);
+  return Math.min(d * 0.15, 2.4) + (fbm(x * 0.035 + 20, z * 0.035, 3) - 0.35) * 9 * smooth(5, 34, d) * 0.8 + (fbm(x * 0.24, z * 0.24, 2) - 0.5) * 0.5 * smooth(1, 6, d) + smooth(80, 152, r) * (26 + ridge * ridge * 62) * gap;
+}
+const slopeAt = (x, z) => Math.hypot(height(x + 0.7, z) - height(x - 0.7, z), height(x, z + 0.7) - height(x, z - 0.7)) / 1.4;
+
+/** One tile feeds every natural surface: r = soft, g = cracked, b = patches, a = grain. The second texture is its bumps. */
+function makeTile(n = 512) {
+  const c = new Uint8Array(n * n * 4), h = new Float32Array(n * n), b = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = i / n, v = j / n, k = j * n + i, soft = fbm(u * 6, v * 6, 6, 6), crack = 1 - Math.abs(fbm(u * 9 + 0, v * 9, 5, 9) * 2 - 1), patch = fbm(u * 3, v * 3, 3, 3), grain = hash(i, j);
+    c.set([soft * 255, crack ** 3 * 255, smooth(0.35, 0.65, patch) * 255, grain * 255], k * 4); h[k] = soft * 0.75 - crack ** 6 * 0.18 + grain * 0.02;
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = (h[j * n + (i + n - 1) % n] - h[j * n + (i + 1) % n]) * 26, y = (h[((j + n - 1) % n) * n + i] - h[((j + 1) % n) * n + i]) * 26, l = Math.hypot(x, y, 1); b.set([(x / l * 0.5 + 0.5) * 255, (y / l * 0.5 + 0.5) * 255, (0.5 / l + 0.5) * 255, 255], k * 4); }
+  const tex = (d) => { const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  return [tex(c), tex(b)];
+}
+const tiles = makeTile();
+const TILE = tiles[0];
+const BUMPS = tiles[1];
+const U = { uN: { value: 1 }, uB: { value: 1 }, uR: { value: 1 }, uS: { value: 1 }, uC: { value: 1 }, uE: { value: 1 }, uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: new THREE.Color('#ffb673') }, tTile: { value: TILE }, tBumps: { value: BUMPS }, uDrone: { value: new THREE.Vector4() }, uCenter: { value: new THREE.Vector3() }, tLand: { value: null } };
+
+const HEAD = /* glsl */`
+  varying vec3 vW, vNg; uniform float uN, uB, uR, uS, uC, uE, uTime; uniform vec3 uSun, uSunCol; uniform vec4 uDrone; uniform sampler2D tTile, tBumps;
+  float nh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float nn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(nh(i), nh(i + vec3(1,0,0)), f.x), mix(nh(i + vec3(0,1,0)), nh(i + vec3(1,1,0)), f.x), f.y), mix(mix(nh(i + vec3(0,0,1)), nh(i + vec3(1,0,1)), f.x), mix(nh(i + vec3(0,1,1)), nh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float web(vec2 p, float t) { p += 0.35 * vec2(nn(vec3(p * 0.7, t * 0.6)), nn(vec3(p.yx * 0.7 + 5.0, t * 0.6))); float a = abs(nn(vec3(p, t)) - 0.5), b = abs(nn(vec3(p.yx * 1.13 + 7.3, t * 1.2 + 4.0)) - 0.5); return pow(1.0 - clamp(a * 2.5, 0.0, 1.0), 8.0) + pow(1.0 - clamp(b * 2.5, 0.0, 1.0), 8.0) * 0.8; }
+  vec2 side() { vec3 a = abs(vNg); return a.y > max(a.x, a.z) ? vW.xz : a.x > a.z ? vW.zy : vW.xy; }
+  float roughHere = 0.85;`;
+const COLOUR = {
+  land: /* glsl */`
+    float steep = smoothstep(0.62, 0.8, max(abs(vNg.x), abs(vNg.z))); vec2 sd = abs(vNg.x) > abs(vNg.z) ? vW.zy : vW.xy;
+    vec4 far4 = texture2D(tTile, vW.xz * 0.021), mid = mix(texture2D(tTile, vW.xz * 0.11), texture2D(tTile, sd * 0.05), steep), near4 = mix(texture2D(tTile, vW.xz * 0.53), texture2D(tTile, sd * 0.21), steep);
+    float n = mix(0.5, far4.r * 0.45 + mid.r * 0.35 + near4.r * 0.2, uN), slope = 1.0 - normalize(vNg).y;
+    float rock = max(smoothstep(0.17, 0.3, slope + (n - 0.5) * 0.4), smoothstep(26.0, 40.0, vW.y + (n - 0.5) * 60.0)), sand = 1.0 - smoothstep(0.3, 1.0, vW.y + (n - 0.5) * 2.4), snow = smoothstep(44.0, 52.0, vW.y + (n - 0.5) * 50.0) * smoothstep(0.62, 0.36, slope);
+    vec3 grass = mix(vec3(0.075, 0.105, 0.03), vec3(0.19, 0.165, 0.06), mix(0.4, far4.b, uN)); grass = mix(grass, vec3(0.13, 0.08, 0.04), smoothstep(0.45, 0.8, mid.b * near4.r * 1.6) * uN * 0.8); grass *= mix(1.0, 0.65 + near4.r * 0.7, uN);
+    vec3 stone = mix(vec3(0.23, 0.215, 0.2), mix(vec3(0.1, 0.095, 0.09), vec3(0.36, 0.33, 0.29), mid.r * 0.5 + near4.r * 0.5) * (1.0 - near4.g * 0.45), uN), beach = vec3(0.4, 0.32, 0.21) * mix(1.0, 0.65 + near4.r * 0.5 + near4.a * 0.18, uN);
+    vec3 c = mix(mix(grass, beach, sand), stone, rock); c = mix(c, vec3(0.78, 0.8, 0.86), snow);
+    float wet = 1.0 - smoothstep(0.03, 0.3, vW.y + (n - 0.5) * 0.5), deep = max(0.0, -vW.y); c *= mix(1.0, 0.48, wet) * exp(-deep * vec3(0.62, 0.24, 0.2)); diffuseColor.rgb = c;
+    roughHere = mix(0.82, mix(0.93 - near4.g * 0.2, 0.2 + near4.r * 0.25, wet), uR); roughHere = mix(roughHere, 0.45 + mid.r * 0.4, rock * uR * (1.0 - wet));`,
+  rock: /* glsl */`
+    vec4 mid = texture2D(tTile, side() * 0.17), near4 = texture2D(tTile, side() * 0.7); float moss = smoothstep(0.35, 0.75, normalize(vNg).y + (mid.r - 0.5) * 1.3) * smoothstep(0.2, 0.7, vW.y);
+    vec3 c = mix(vec3(0.24, 0.225, 0.21), mix(vec3(0.09), vec3(0.4, 0.37, 0.33), mid.r * 0.5 + near4.r * 0.5) * (1.0 - near4.g * 0.4), uN); c = mix(c, mix(vec3(0.13, 0.16, 0.03), vec3(0.09, 0.13, 0.02), near4.r), moss * uN);
+    float wet = 1.0 - smoothstep(0.1, 0.45, vW.y + (mid.r - 0.5) * 0.5); diffuseColor.rgb *= c * mix(1.0, 0.45, wet); roughHere = mix(0.8, mix(0.55 + near4.r * 0.4, 0.18, wet), uR);`,
+  bark: /* glsl */`vec4 b4 = texture2D(tTile, vec2(atan(vNg.z, vNg.x) * 0.5, vW.y * 0.16)); diffuseColor.rgb *= mix(1.0, 0.45 + b4.r * 0.9 - b4.g * 0.4, uN); roughHere = mix(0.8, 0.65 + b4.r * 0.3, uR);`,
+  leaf: /* glsl */`vec4 leafTex = texture2D(map, vMapUv); float lod = max(0.0, log2(max(length(dFdx(vMapUv * 512.0)), length(dFdy(vMapUv * 512.0))))); diffuseColor.rgb *= mix(vec3(0.33), leafTex.rgb, uN); diffuseColor.a = leafTex.a * (1.0 + lod * 0.16); roughHere = mix(0.8, 0.5 + leafTex.g * 0.4, uR);`,
+  grass: /* glsl */`roughHere = 0.75;`,
+};
+const BUMP = {
+  land: 'vec2 b = (texture2D(tBumps, vW.xz * 0.53).xy * 2.0 - 1.0) * 0.55 + (texture2D(tBumps, vW.xz * 0.11).xy * 2.0 - 1.0) * 0.75; normal = normalize(normal + (viewMatrix * vec4(b.x, 0.0, b.y, 0.0)).xyz * uB * smoothstep(-1.5, 0.0, vW.y));',
+  rock: 'vec2 b = (texture2D(tBumps, side() * 0.7).xy * 2.0 - 1.0) * 0.8 + (texture2D(tBumps, side() * 0.17).xy * 2.0 - 1.0); vec3 a3 = abs(vNg); vec3 push = a3.y > max(a3.x, a3.z) ? vec3(b.x, 0.0, b.y) : a3.x > a3.z ? vec3(0.0, b.y, b.x) : vec3(b, 0.0); normal = normalize(normal + (viewMatrix * vec4(push, 0.0)).xyz * uB);',
+  bark: 'vec2 b = texture2D(tBumps, vec2(atan(vNg.z, vNg.x) * 0.5, vW.y * 0.16)).xy * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(b.x * vNg.z, b.y * 0.4, -b.x * vNg.x, 0.0)).xyz * uB);',
+};
+/** Teach a standard material to be one of: land, rock, bark, leaf, grass. The switches are plain numbers, so nothing recompiles. */
+function nature(material, kind, vertex = '') {
+  material.customProgramCacheKey = () => `nature-${kind}`;
+  material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vNg; ${vertex ? 'attribute vec4 place; attribute vec3 tint; varying vec3 vTint; uniform sampler2D tLand; uniform vec3 uCenter; uniform float uTime; uniform vec4 uDrone;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 at = vec4(transformed, 1.0); vec3 facing = objectNormal;
+          #ifdef USE_INSTANCING
+            at = instanceMatrix * at; facing = mat3(instanceMatrix) * facing;
+          #endif
+          vW = (modelMatrix * at).xyz; vNg = normalize(mat3(modelMatrix) * facing); }`);
+    const plant = kind === 'leaf' || kind === 'grass';
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}\n${kind === 'grass' ? 'varying vec3 vTint;' : ''}`)
+      .replace('#include <map_fragment>', `${COLOUR[kind]}${kind === 'grass' ? 'diffuseColor.rgb = vTint;' : ''}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughHere;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${plant ? 'normal = normalize((viewMatrix * vec4(vNg, 0.0)).xyz);' : ''}${BUMP[kind] ?? ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 toEye = normalize(cameraPosition - vW), nW = inverseTransformDirection(normal, viewMatrix); float edge = pow(1.0 - clamp(dot(toEye, nW), 0.0, 1.0), 3.0), into = max(dot(-toEye, uSun), 0.0);
+        ${plant ? `float through = pow(into, 3.0) * 1.5 + 0.22; totalEmissiveRadiance += diffuseColor.rgb * uSunCol * vec3(1.25, 1.15, 0.6) * through * uS * ${kind === 'grass' ? '1.2' : '1.5'};` : ''}
+        ${kind === 'land' ? '' : `totalEmissiveRadiance += uSunCol * edge * pow(clamp(dot(nW, uSun) * 0.5 + 0.5, 0.0, 1.0), 2.0) * (0.25 + into) * uE * ${plant ? '0.12' : '0.55'};`}
+        ${kind === 'land' ? `float down = max(0.0, -vW.y); if (vW.y < 0.02) { totalEmissiveRadiance += diffuseColor.rgb * uSunCol * web(vW.xz * 1.15, uTime * 0.55) * 3.4 * exp(-down * 0.55) * smoothstep(0.0, 0.25, down) * uC; totalEmissiveRadiance += vec3(0.004, 0.035, 0.04) * (1.0 - exp(-down * 0.5)); }` : ''}
+        ${kind === 'rock' || kind === 'bark' ? 'if (vW.y < 2.4) totalEmissiveRadiance += diffuseColor.rgb * uSunCol * web(side() * 1.5, uTime * 0.55) * smoothstep(1.9, 0.1, vW.y) * (1.0 - 0.7 * clamp(nW.y, 0.0, 1.0)) * 1.3 * uC;' : ''}
+      }`);
+  };
+  return material;
+}
+
+/** Paint on a canvas, then fill the see-through pixels with the average colour so edges do not turn dark. */
+function card(draw, n = 512) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); draw(g, n);
+  const d = g.getImageData(0, 0, n, n).data, out = new Uint8Array(d.length), m = [0, 0, 0]; let k = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; k++; }
+  for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 120; for (let j = 0; j < 3; j++) out[i + j] = on ? d[i + j] : m[j] / k; out[i + 3] = d[i + 3]; }
+  const t = new THREE.DataTexture(out, n, n); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+const needles = () => card((g, n) => { const R = random(4); g.lineCap = 'round';
+  const twig = (x, y, a, l, w) => { const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l; for (let i = 0; i < l / 4.6; i++) { const t = i / (l / 4.6), px = x + (ex - x) * t, py = y + (ey - y) * t, s = (R() > 0.5 ? 1 : -1), b = a + s * (0.55 + R() * 0.5), len = (1 - t * 0.5) * (15 + R() * 13); g.strokeStyle = `hsl(${88 + R() * 50},${20 + R() * 16}%,${17 + R() * 24}%)`; g.lineWidth = 3.1; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(b) * len, py + Math.sin(b) * len); g.stroke(); } g.strokeStyle = '#4a3423'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); };
+  for (let i = 0; i < 9; i++) { const y = 24 + i * 50 + R() * 12, l = (1 - i / 10) * 200 + 34; for (const s of [-1, 1]) twig(n / 2, y, Math.PI / 2 - s * (0.95 - i * 0.045 + (R() - 0.5) * 0.25), l * (0.8 + R() * 0.3), 3); } twig(n / 2, 4, Math.PI / 2, n - 40, 6); });
+const leaves = () => card((g, n) => { const R = random(9); for (let i = 0; i < 9; i++) { g.strokeStyle = '#5a4130'; g.lineWidth = 3; g.beginPath(); g.moveTo(n / 2, n / 2); g.lineTo(n * (0.1 + R() * 0.8), n * (0.1 + R() * 0.8)); g.stroke(); }
+  for (let i = 0; i < 105; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * n * 0.45, s = 12 + R() * 13; g.save(); g.translate(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); g.rotate(R() * 6.28); g.fillStyle = `hsl(0,0%,${50 + R() * 42}%)`; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.85, s, 0); g.quadraticCurveTo(0, s * 0.85, -s, 0); g.fill(); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.stroke(); g.restore(); } });
+/** Join many bent cards into one plant. Each: at, out (direction), up, length, width, droop, normal. */
+function cards(list) {
+  const P = [], N = [], T = [], I = []; const X = new THREE.Vector3(), p = new THREE.Vector3();
+  for (const c of list) { const base = P.length / 3; X.crossVectors(c.out, c.up).normalize();
+    for (let j = 0; j <= 2; j++) for (const s of [-1, 1]) { const v = j / 2; p.copy(c.at).addScaledVector(c.out, v * c.length).addScaledVector(X, s * c.width / 2); p.y -= v * v * c.droop; P.push(p.x, p.y, p.z); N.push(c.normal.x, c.normal.y, c.normal.z); T.push(s * 0.5 + 0.5, v); }
+    for (let j = 0; j < 2; j++) { const a = base + j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); return g;
+}
+return { random, SUN, SIZE, height, slopeAt, TILE, BUMPS, U, nature, needles, leaves, cards };
+})();
+
+// ==================== surface-maps.js ====================
+const $surfaceMaps4 = (() => {
+const { BufferAttribute, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2 } = $pkg0;
+/**
+ * surface-maps.js - procedural PBR surfaces for Three.js, no image files.
+ *
+ * Every surface starts from shared masks (scratches, chips, stains, puddles). One mask drives
+ * colour, relief, roughness and metalness together, so a scratch that shows bare steel is also
+ * a groove and also catches the light differently. Unrelated noise per channel is what makes
+ * generated textures look like camouflage.
+ *
+ *   import { surface, metresUV } from './surface-maps.js';
+ *   const paint = surface('paintedMetal', { color: 0x56663a, wear: 0.5, seed: 3 });
+ *   mesh.material = new MeshStandardMaterial(paint.props);   // works with both renderers
+ *   metresUV(mesh.geometry, 1.5);                            // one tile = 1.5 metres
+ *
+ * Works in WebGLRenderer and WebGPURenderer.
+ */
+
+
+// ------------------------------------------------------------------ helpers
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const mix = (a, b, t) => a + (b - a) * t;
+const step = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+function random(seed) { // mulberry32: repeatable, so a scene looks the same on every load
+  let a = (seed * 2654435761) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Tileable fractal noise, roughly 0..1 with mean 0.5. fx/fy are cells per tile, so unequal values stretch it. */
+function noise(n, fx, fy, octaves, seed) {
+  const out = new Float32Array(n * n);
+  let amp = 0.5, total = 0;
+  for (let o = 0; o < octaves; o++, fx *= 2, fy *= 2, amp *= 0.5) {
+    if (fx > n / 2 || fy > n / 2) break;
+    const rnd = random(seed * 31 + o + 1), grid = Float32Array.from({ length: fx * fy }, rnd);
+    const x0 = new Int32Array(n), x1 = new Int32Array(n), sx = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const g = (i / n) * fx, k = Math.floor(g); x0[i] = k; x1[i] = (k + 1) % fx; sx[i] = step(0, 1, g - k); }
+    for (let j = 0; j < n; j++) {
+      const g = (j / n) * fy, k = Math.floor(g), a = k * fx, b = ((k + 1) % fy) * fx, sy = step(0, 1, g - k);
+      for (let i = 0; i < n; i++) {
+        const top = mix(grid[a + x0[i]], grid[a + x1[i]], sx[i]), bottom = mix(grid[b + x0[i]], grid[b + x1[i]], sx[i]);
+        out[j * n + i] += amp * mix(top, bottom, sy);
+      }
+    }
+    total += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= total;
+  return out;
+}
+
+/** Push one field around with another so edges turn ragged instead of blobby. */
+function warp(n, field, by, amount) {
+  const out = new Float32Array(n * n), px = amount * n;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i, k2 = ((j + (n >> 1)) % n) * n + ((i + (n >> 2)) % n);
+    const x = (Math.round(i + (by[k] - 0.5) * px) + n * 4) % n, y = (Math.round(j + (by[k2] - 0.5) * px) + n * 4) % n;
+    out[k] = field[y * n + x];
+  }
+  return out;
+}
+
+/** The value that `share` of the field lies above: ask for "8% chipped" and get 8%. */
+function cutoff(field, share) {
+  const s = Float32Array.from({ length: 4096 }, (_, i) => field[Math.floor((i / 4096) * field.length)]).sort();
+  return s[Math.floor(clamp(1 - share) * 4095)];
+}
+
+/** Tapered line scratches. */
+function scratches(n, { count, min = 0.03, max = 0.25, width = 1, angle = null, spread = Math.PI, seed }) {
+  const out = new Float32Array(n * n), rnd = random(seed);
+  for (let s = 0; s < count; s++) {
+    let x = rnd() * n, y = rnd() * n;
+    const length = mix(min, max, rnd() ** 2) * n, depth = mix(0.35, 1, rnd()), w = width * mix(0.6, 1.4, rnd());
+    let a = angle === null ? rnd() * Math.PI * 2 : angle + (rnd() - 0.5) * spread;
+    const bend = (rnd() - 0.5) * 0.004;
+    for (let t = 0; t < length; t += 0.5) {
+      x += Math.cos(a) * 0.5; y += Math.sin(a) * 0.5; a += bend;
+      const taper = Math.sin(Math.PI * clamp(t / length)) ** 0.5, r = Math.ceil(w);
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const cx = Math.floor(x) + dx, cy = Math.floor(y) + dy;
+        const v = depth * taper * clamp(1 - Math.hypot(cx + 0.5 - x, cy + 0.5 - y) / (w + 0.5));
+        const k = ((cy % n + n) % n) * n + ((cx % n + n) % n);
+        if (v > out[k]) out[k] = v;
+      }
+    }
+  }
+  return out;
+}
+
+/** Small round pits. */
+function pits(n, count, radius, seed) {
+  const out = new Float32Array(n * n), rnd = random(seed);
+  for (let s = 0; s < count; s++) {
+    const x = rnd() * n, y = rnd() * n, r = radius * mix(0.4, 1.5, rnd() ** 2), R = Math.ceil(r);
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const cx = Math.floor(x) + dx, cy = Math.floor(y) + dy, v = 1 - step(r * 0.4, r, Math.hypot(cx + 0.5 - x, cy + 0.5 - y));
+      const k = ((cy % n + n) % n) * n + ((cx % n + n) % n);
+      if (v > out[k]) out[k] = v;
+    }
+  }
+  return out;
+}
+
+/** Stains that run downhill from a mask. */
+function drips(n, from, seed, reach = 0.985) {
+  const out = new Float32Array(n * n), rnd = random(seed), strength = Float32Array.from({ length: n }, () => (rnd() > 0.55 ? rnd() : 0));
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (let pass = 0; pass < 2; pass++) for (let j = n - 1; j >= 0; j--) {
+      v = Math.max(v * reach, from[j * n + i] * strength[i]);
+      out[j * n + i] = v;
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ surfaces
+// Each returns a function that fills p = { r, g, b, rough, metal, height, ao } for pixel k.
+// Colours are sRGB 0..1. Height is 0..1 and is turned into a normal map using `relief`.
+
+const SURFACES = {
+  /** Painted steel: chips to bare metal with a rust rim, scratches, rust runs, grime. */
+  paintedMetal(n, { color, wear, seed, edges }) {
+    const broad = noise(n, 3, 3, 4, seed), fine = noise(n, 48, 48, 3, seed + 1), ragged = noise(n, 14, 14, 5, seed + 2);
+    const chipField = warp(n, noise(n, 5, 5, 5, seed + 3), ragged, 0.12);
+    // Panel chips and edge wear get separate budgets, otherwise the edges use up all the damage.
+    const share = wear * 0.12, at = cutoff(chipField, share), core = cutoff(chipField, share * 0.45);
+    const chip = chipField.map((v) => (wear ? step(at, at + 0.012, v) : 0)), bare = chipField.map((v) => (wear ? step(core, core + 0.015, v) : 0));
+    if (edges && wear) edgeWear(n, ragged, chip, bare, 0.004 + 0.06 * wear);
+    const light = scratches(n, { count: 150 * wear, max: 0.35, width: n / 700, seed: seed + 4 });
+    const deep = scratches(n, { count: 55 * wear, min: 0.04, max: 0.3, width: n / 440, seed: seed + 5 });
+    const run = drips(n, chip, seed + 6, 1 - 7 / n);
+    return {
+      relief: 0.0035,
+      at(k, p) {
+        const steel = Math.max(bare[k], step(0.6, 0.85, deep[k])), c = chip[k];
+        const rust = clamp(c - steel), tone = mix(0.86, 1.1, broad[k]) * mix(0.97, 1.03, fine[k]), grime = step(0.5, 0.85, broad[k]) * wear;
+        tint(p, color, tone * (1 - 0.35 * grime));
+        blend(p, [0.68, 0.68, 0.6], light[k] * 0.45);
+        blend(p, [0.3, 0.15, 0.07], run[k] * 0.55 * wear);
+        blend(p, [mix(0.2, 0.36, ragged[k]), mix(0.1, 0.17, ragged[k]), 0.06], rust);
+        blend(p, [0.6, 0.6, 0.6], steel);
+        p.metal = steel;
+        p.rough = mix(mix(0.42 + 0.22 * fine[k] + 0.25 * grime + 0.2 * light[k] + 0.25 * run[k], 0.92, rust), 0.26 + 0.3 * ragged[k], steel);
+        p.height = 0.75 + 0.05 * fine[k] - 0.5 * c - 0.35 * deep[k] - 0.1 * light[k] + 0.18 * rust * ragged[k];
+        p.ao = 1 - 0.35 * rust;
+      },
+    };
+  },
+
+  /** Concrete. `wet` (0..1) floods the low areas: darker, glossy and flat, with a damp rim. */
+  concrete(n, { color, wear, wet, seed }) {
+    const broad = noise(n, 2, 2, 5, seed), mid = noise(n, 9, 9, 5, seed + 1), fine = noise(n, 90, 90, 2, seed + 2);
+    const pool = warp(n, noise(n, 2, 2, 4, seed + 3), mid, 0.1), pore = pits(n, 260, n / 260, seed + 4);
+    const ridge = noise(n, 2, 2, 6, seed + 5), where = noise(n, 2, 2, 2, seed + 6), some = cutoff(where, 0.12 + 0.6 * wear);
+    const at = cutoff(pool, wet), rim = cutoff(pool, Math.min(1, wet * 1.25 + 0.03));
+    return {
+      relief: 0.003,
+      at(k, p) {
+        // Distance to the contour in pixels (value / gradient) keeps the crack hairline-thin everywhere.
+        const right = k % n === n - 1 ? k - n + 1 : k + 1, above = (k + n) % (n * n);
+        const far = Math.abs(ridge[k] - 0.5) / (Math.hypot(ridge[right] - ridge[k], ridge[above] - ridge[k]) + 1e-4);
+        const crack = wear ? (1 - step(0.4, n / 420, far)) * step(some, some + 0.08, where[k]) : 0;
+        const water = wet ? step(at, at + 0.03, pool[k]) : 0, damp = wet ? step(rim, at + 0.015, pool[k]) : 0;
+        tint(p, color, mix(0.72, 1.2, broad[k]) * mix(0.88, 1.12, mid[k]) * mix(0.93, 1.07, fine[k]) * (1 - 0.4 * pore[k]) * (1 - 0.6 * crack));
+        const soak = 1 - 0.5 * damp; p.r *= soak; p.g *= soak; p.b *= soak * 1.02;
+        p.rough = mix(mix(0.78 + 0.2 * mid[k], 0.5, damp), 0.045 + 0.05 * fine[k], water);
+        p.height = mix(0.6 + 0.22 * mid[k] + 0.1 * fine[k] - 0.35 * pore[k] - 0.5 * crack, 0.6, water);
+        p.ao = 1 - 0.5 * crack;
+      },
+    };
+  },
+
+  /** Wood with grain along U. `planks` splits it into boards across V; 0 gives one solid piece. */
+  wood(n, { color, wear, planks, seed }) {
+    const boards = Math.max(1, planks), rnd = random(seed);
+    const board = Array.from({ length: boards }, () => ({ shift: Math.floor(rnd() * n), tone: mix(0.84, 1.12, rnd()), joint: Math.floor(rnd() * n) }));
+    const fibre = noise(n, 4, 128, 2, seed), wave = noise(n, 2, 5, 2, seed + 1), pore = noise(n, 12, 200, 1, seed + 2);
+    const mark = scratches(n, { count: 40 * wear, max: 0.2, width: n / 900, angle: 0, spread: 0.8, seed: seed + 3 });
+    return {
+      relief: 0.0011,
+      at(k, p) {
+        const x = k % n, y = (k / n) | 0, v = (y / n) * boards, b = board[v | 0], f = v % 1, s = ((y * n) + (x + b.shift) % n);
+        const across = Math.min(f, 1 - f) * (n / boards), along = Math.abs(((x - b.joint + n * 1.5) % n) - n / 2);
+        const gap = planks ? Math.max(1 - step(0.6, 2.2, across), 1 - step(0.6, 1.8, along)) : 0;
+        const ring = 0.5 + 0.5 * Math.sin((v * (planks ? 3 : 14) + wave[s] * 6) * Math.PI * 2), dark = clamp(0.3 * ring + 0.7 * fibre[s]);
+        tint(p, color, b.tone * mix(1.13, 0.74, dark) * (1 - 0.1 * step(0.62, 0.8, pore[s])));
+        blend(p, [0.85, 0.75, 0.6], mark[k] * 0.2);
+        blend(p, [0.07, 0.045, 0.03], gap * 0.85);
+        p.rough = clamp(0.4 + 0.24 * dark + 0.18 * mark[k] + 0.4 * gap + 0.12 * (wave[k] - 0.5));
+        p.height = 0.75 - 0.16 * dark - 0.12 * step(0.6, 0.8, pore[s]) - 0.7 * gap - 0.15 * mark[k];
+        p.ao = 1 - 0.6 * gap;
+      },
+    };
+  },
+
+  /** Woven cloth. `wrinkle` (0..1) adds broad soft folds to the relief. */
+  fabric(n, { color, wrinkle, threads, seed }) {
+    const fuzz = noise(n, 100, 100, 2, seed), slub = noise(n, 6, threads, 1, seed + 1), slub2 = noise(n, threads, 6, 1, seed + 2);
+    const bend = noise(n, 5, 5, 3, seed + 4), fold = warp(n, noise(n, 3, 4, 3, seed + 3), bend, 0.2);
+    return {
+      relief: 0.0012 + 0.03 * wrinkle,
+      at(k, p) {
+        const u = ((k % n) / n) * threads, v = (((k / n) | 0) / n) * threads, over = ((u | 0) + (v | 0)) & 1;
+        const a = Math.sin((u % 1) * Math.PI), b = Math.sin((v % 1) * Math.PI), thread = over ? a * (0.55 + 0.45 * b) : b * (0.55 + 0.45 * a);
+        tint(p, color, mix(0.74, 1.08, thread) * mix(0.9, 1.1, over ? slub2[k] : slub[k]) * mix(0.93, 1.07, fuzz[k]));
+        p.rough = 0.86 + 0.12 * fuzz[k];
+        const crease = 1 - Math.abs(2 * fold[k] - 1);
+        p.height = mix(0.4 + 0.5 * thread + 0.08 * fuzz[k], crease + (0.03 * thread), clamp(wrinkle * 1.6));
+        p.ao = mix(0.72, 1, thread);
+      },
+    };
+  },
+
+  /** Chunky knit: columns of V-shaped stitches. `threads` is the number of columns. */
+  knit(n, { color, threads, seed }) {
+    const cols = Math.max(4, Math.round(threads / 4)), fuzz = noise(n, 110, 110, 2, seed), broad = noise(n, 4, 4, 3, seed + 1);
+    return {
+      relief: 0.009,
+      at(k, p) {
+        const u = ((k % n) / n) * cols, side = Math.abs((u % 1) * 2 - 1), row = (((k / n) | 0) / n) * cols * 1.25 + side * 0.75;
+        const loop = Math.sin((row % 1) * Math.PI) ** 0.7, limb = Math.sin(clamp(side * 0.92 + 0.08) * Math.PI) ** 0.6, yarn = loop * limb;
+        const ply = 0.5 + 0.5 * Math.sin((row * 3 + side * 4) * Math.PI * 2);
+        tint(p, color, mix(0.5, 1.1, yarn) * mix(0.94, 1.04, ply) * mix(0.9, 1.1, fuzz[k]) * mix(0.92, 1.08, broad[k]));
+        p.rough = 0.92 + 0.07 * fuzz[k];
+        p.height = 0.8 * yarn + 0.07 * ply * yarn + 0.1 * fuzz[k];
+        p.ao = mix(0.5, 1, yarn);
+      },
+    };
+  },
+
+  /** Short pile carpet or felt. */
+  carpet(n, { color, seed }) {
+    const tuft = noise(n, 128, 128, 1, seed), clump = noise(n, 40, 40, 2, seed + 1), tread = noise(n, 3, 3, 3, seed + 2);
+    return {
+      relief: 0.006,
+      at(k, p) {
+        tint(p, color, mix(0.68, 1.2, tuft[k]) * mix(0.88, 1.12, clump[k]) * mix(0.9, 1.1, tread[k]));
+        p.rough = 0.97; p.height = 0.65 * tuft[k] + 0.35 * clump[k]; p.ao = mix(0.65, 1, tuft[k]);
+      },
+    };
+  },
+
+  /** Painted wall: roller texture, faint uneven tone, a few scuffs. */
+  plaster(n, { color, wear, seed }) {
+    const roller = noise(n, 60, 60, 3, seed), broad = noise(n, 2, 2, 4, seed + 1), scuff = scratches(n, { count: 14 * wear, max: 0.12, width: n / 500, seed: seed + 2 });
+    const dirt = noise(n, 5, 5, 5, seed + 3);
+    return {
+      relief: 0.0011,
+      at(k, p) {
+        tint(p, color, mix(0.95, 1.04, broad[k]) * mix(0.985, 1.015, roller[k]) * (1 - 0.1 * wear * step(0.5, 0.95, dirt[k])) * (1 - 0.12 * scuff[k]));
+        p.rough = 0.8 + 0.14 * roller[k] - 0.12 * scuff[k]; p.height = 0.5 + 0.4 * roller[k] + 0.1 * broad[k] - 0.15 * scuff[k]; p.ao = 1;
+      },
+    };
+  },
+
+  /** Clean manufactured surface (plastic, lacquer, ceramic). No damage at wear 0: only uneven gloss and faint waviness. */
+  coat(n, { color, gloss, wear, seed }) {
+    const wave = noise(n, 14, 14, 2, seed), smudge = warp(n, noise(n, 4, 4, 4, seed + 1), wave, 0.15), grain = noise(n, 120, 120, 1, seed + 2);
+    const hair = scratches(n, { count: 60 * wear, max: 0.15, width: n / 1100, seed: seed + 3 });
+    return {
+      relief: 0.00025,
+      at(k, p) {
+        tint(p, color, mix(0.99, 1.01, smudge[k]));
+        p.rough = clamp(1 - gloss + 0.16 * (smudge[k] - 0.5) + 0.05 * (grain[k] - 0.5) + 0.25 * hair[k], 0.03, 1);
+        p.height = 0.5 + 0.35 * wave[k] + 0.12 * grain[k] - 0.4 * hair[k]; p.ao = 1;
+      },
+    };
+  },
+
+  /** Brushed or machined metal with the brushing along U. */
+  brushedMetal(n, { color, gloss, wear, seed }) {
+    const brush = noise(n, 2, 200, 1, seed), brush2 = noise(n, 5, 120, 2, seed + 1), smudge = noise(n, 4, 4, 4, seed + 2);
+    const mark = scratches(n, { count: 40 * wear, max: 0.2, width: n / 900, seed: seed + 3 });
+    return {
+      relief: 0.0004,
+      at(k, p) {
+        const s = 0.5 * brush[k] + 0.5 * brush2[k];
+        tint(p, color, mix(0.93, 1.05, s) * (1 - 0.1 * mark[k]));
+        p.metal = 1; p.rough = clamp(1 - gloss + 0.22 * (s - 0.5) + 0.18 * (smudge[k] - 0.5) + 0.2 * mark[k], 0.05, 1);
+        p.height = 0.5 + 0.5 * s - 0.5 * mark[k]; p.ao = 1;
+      },
+    };
+  },
+};
+
+const DEFAULTS = {
+  paintedMetal: { color: 0x56663a, wear: 0.5 }, concrete: { color: 0x8b8d8a, wear: 0.4 }, wood: { color: 0xb98a5a, wear: 0.2 },
+  fabric: { color: 0xd9d4c8 }, knit: { color: 0x9a8f82 }, carpet: { color: 0xb8a78a }, plaster: { color: 0xd8d6cf, wear: 0.2 },
+  coat: { color: 0xeeeeee, gloss: 0.65 }, brushedMetal: { color: 0xb8bcc2, gloss: 0.65 },
+};
+
+function tint(p, c, k) { p.r = c[0] * k; p.g = c[1] * k; p.b = c[2] * k; }
+function blend(p, c, t) { p.r = mix(p.r, c[0], t); p.g = mix(p.g, c[1], t); p.b = mix(p.b, c[2], t); }
+/** Wear along the border of a 0..1 face. Each side samples different noise, so opposite edges do not match. */
+function edgeWear(n, ragged, chip, bare, width) {
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i, sides = [i, n - 1 - i, j, n - 1 - j];
+    for (let s = 0; s < 4; s++) {
+      const d = sides[s] / n;
+      if (d > width * 2.5) continue;
+      const reach = width * clamp((ragged[(k + s * 7919 * n + s * 131) % (n * n)] - 0.36) * 5, 0, 2.2);
+      chip[k] = Math.max(chip[k], 1 - step(reach * 0.93, reach + 0.002, d));
+      bare[k] = Math.max(bare[k], 1 - step(reach * 0.6, reach * 0.72 + 0.002, d));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ public API
+
+/**
+ * Build a surface. Options: color, wear 0..1, seed, size (512; use 1024 for close-ups), relief
+ * (multiplier on bumpiness), plus: wet (concrete), planks (wood), wrinkle and threads (fabric, knit),
+ * gloss (coat, brushedMetal), edges (paintedMetal on objects whose faces each map 0..1, like crates).
+ *
+ * Returns { props, map, normalMap, ormMap, dispose }. Spread `props` into a MeshStandardMaterial.
+ */
+function surface(kind, options = {}) {
+  if (!SURFACES[kind]) throw new Error(`surface: unknown kind "${kind}". Use one of ${Object.keys(SURFACES).join(', ')}.`);
+  const o = { wear: 0, wet: 0, planks: 0, wrinkle: 0, threads: 64, gloss: 0.5, edges: false, seed: 1, size: 512, relief: 1, ...DEFAULTS[kind], ...options };
+  const n = o.size, rgb = new Color(o.color).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+  const { relief, at } = SURFACES[kind](n, { ...o, color: [rgb.r, rgb.g, rgb.b] });
+
+  const colour = new Uint8Array(n * n * 4), orm = new Uint8Array(n * n * 4), normal = new Uint8Array(n * n * 4), height = new Float32Array(n * n);
+  const p = { r: 0, g: 0, b: 0, rough: 0.5, metal: 0, height: 0.5, ao: 1 }, byte = (v) => clamp(v) * 255 + 0.5;
+  for (let k = 0, i = 0; k < n * n; k++, i += 4) {
+    p.metal = 0;
+    at(k, p);
+    colour[i] = byte(p.r); colour[i + 1] = byte(p.g); colour[i + 2] = byte(p.b); colour[i + 3] = 255;
+    orm[i] = byte(p.ao); orm[i + 1] = byte(p.rough); orm[i + 2] = byte(p.metal); orm[i + 3] = 255;
+    height[k] = p.height;
+  }
+  const slope = relief * o.relief * n * 0.5;
+  for (let j = 0, i = 0; j < n; j++) {
+    const up = ((j + 1) % n) * n, down = ((j - 1 + n) % n) * n, row = j * n;
+    for (let x = 0; x < n; x++, i += 4) {
+      const dx = (height[row + (x - 1 + n) % n] - height[row + (x + 1) % n]) * slope;
+      const dy = (height[down + x] - height[up + x]) * slope, l = 1 / Math.hypot(dx, dy, 1);
+      normal[i] = byte(dx * l * 0.5 + 0.5); normal[i + 1] = byte(dy * l * 0.5 + 0.5); normal[i + 2] = byte(l * 0.5 + 0.5); normal[i + 3] = 255;
+    }
+  }
+
+  const texture = (data, colorSpace) => Object.assign(new DataTexture(data, n, n), {
+    colorSpace, wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter,
+    generateMipmaps: true, anisotropy: 8, needsUpdate: true,
+  });
+  const map = texture(colour, SRGBColorSpace), normalMap = texture(normal, NoColorSpace), ormMap = texture(orm, NoColorSpace);
+  return {
+    map, normalMap, ormMap,
+    // roughness and metalness multiply the maps, so they must stay at 1 for the maps to mean anything.
+    props: { map, normalMap, normalScale: new Vector2(1, 1), roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness: 1, metalness: 1 },
+    repeat(x, y = x) { for (const t of [map, normalMap, ormMap]) t.repeat.set(x, y); return this; },
+    dispose() { for (const t of [map, normalMap, ormMap]) t.dispose(); },
+  };
+}
+
+/**
+ * Give flat-sided geometry (boxes, planes, extrusions) UVs measured in metres, so a 6 m wall and a
+ * 0.4 m shelf share the same grain size. Only UVs change; vertices stay as they were. Pass the
+ * mesh's scale if it is not 1. Not for spheres or organic shapes: use repeat() there.
+ */
+function metresUV(geometry, tile = 1, scale = { x: 1, y: 1, z: 1 }) {
+  const { position, normal } = geometry.attributes, uv = new Float32Array(position.count * 2);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) * scale.x, y = position.getY(i) * scale.y, z = position.getZ(i) * scale.z;
+    const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i)), nz = Math.abs(normal.getZ(i));
+    const [u, v] = nx >= ny && nx >= nz ? [z, y] : ny >= nz ? [x, z] : [x, y];
+    uv[i * 2] = u / tile; uv[i * 2 + 1] = v / tile;
+  }
+  geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+  return geometry;
+}
+
+const SURFACE_KINDS = Object.keys(SURFACES);
+return { surface, metresUV, SURFACE_KINDS };
+})();
+
+// ==================== world.js ====================
+const $world4 = (() => {
+const THREE = $pkg0;
+const { RoundedBoxGeometry } = $pkg1;
+const { mergeVertices } = $pkg2;
+const { surface, metresUV } = $surfaceMaps4;
+const { SIZE, SUN, TILE, BUMPS, U, cards, height, leaves, nature, needles, random, slopeAt } = $nature2;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// x, z, height above ground or water
+const COURSE = [[3, 20, 2.4], [-7, 0, 1.7], [-21, -19, 2.6], [-39, -36, 4.6], [-59, -20, 5.5], [-64, 5, 6], [-51, 30, 7], [-29, 53, 8], [2, 63, 6.5], [32, 55, 5.5], [50, 28, 5], [45, 0, 4], [25, -8, 1.9], [9, 12, 2.2]];
+const GATES = COURSE.map(([x, z, up]) => V(x, Math.max(0, height(x, z)) + up, z));
+const ROUTE = new THREE.CatmullRomCurve3(GATES, true, 'centripetal');
+const trail = ROUTE.getSpacedPoints(260);
+
+function buildWorld(light) {
+  const scene = new THREE.Scene(), solid = [], R = random(77), dense = light ? 0.6 : 1;
+  // ---- land
+  const seg = light ? 170 : 220, land = new THREE.PlaneGeometry(SIZE, SIZE, seg, seg).rotateX(-Math.PI / 2), p = land.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i))); land.computeVertexNormals();
+  const ground = new THREE.Mesh(land, nature(new THREE.MeshStandardMaterial(), 'land')); ground.receiveShadow = ground.castShadow = true; scene.add(ground);
+  const n = 256, h = new Uint16Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = THREE.DataUtils.toHalfFloat(height(((i + 0.5) / n - 0.5) * SIZE, ((j + 0.5) / n - 0.5) * SIZE));
+  const map = new THREE.DataTexture(h, n, n, THREE.RedFormat, THREE.HalfFloatType); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true; U.tLand.value = map;
+
+  // ---- sky
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uSun: U.uSun, tTile: U.tTile, uTime: U.uTime, uHot: { value: 1 } },
+    vertexShader: 'varying vec3 vD; void main() { vD = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vD; uniform vec3 uSun; uniform sampler2D tTile; uniform float uTime, uHot;
+      void main() { vec3 d = normalize(vD); float s = max(dot(d, uSun), 0.0), up = max(d.y, 0.0), toward = pow(max(dot(normalize(d.xz + 1e-4), normalize(uSun.xz)) * 0.5 + 0.5, 0.0), 2.0);
+        vec3 low = mix(vec3(0.42, 0.4, 0.58), vec3(1.35, 0.6, 0.24), toward), c = mix(low, vec3(0.085, 0.19, 0.44), 1.0 - exp(-up * 3.6));
+        vec2 at = d.xz / (d.y + 0.16) * 0.09 + vec2(uTime * 0.0012, 0.0); float a = texture2D(tTile, at).r * 0.65 + texture2D(tTile, at * 3.1 + 0.3).r * 0.35, cloud = smoothstep(0.5, 0.72, a) * smoothstep(0.02, 0.2, d.y);
+        c = mix(c, mix(vec3(0.62, 0.5, 0.58), vec3(1.7, 0.95, 0.55), toward * 0.8 + 0.2 * smoothstep(0.75, 0.5, a)), cloud * 0.75);
+        c += vec3(1.0, 0.5, 0.2) * (pow(s, 12.0) * 0.5 + pow(s, 90.0) * 1.3) + vec3(1.0, 0.78, 0.5) * smoothstep(0.99935, 0.9997, s) * 26.0 * uHot; gl_FragColor = vec4(c, 1.0); }` }));
+  sky.userData.effect = true; sky.renderOrder = -5; sky.frustumCulled = false; scene.add(sky);
+
+  // ---- water: clear near your feet, mirror in the distance
+  const waves = BUMPS.clone(); waves.repeat.set(17, 17); waves.needsUpdate = true;
+  const wet = new THREE.MeshStandardMaterial({ color: '#04181b', roughness: 0.07, metalness: 0, normalMap: waves, normalScale: new THREE.Vector2(0.13, 0.13), transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  wet.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uDrone: U.uDrone, uTime: U.uTime, uB: U.uB });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWat;').replace('#include <project_vertex>', '#include <project_vertex>\nvWat = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWat; uniform vec4 uDrone; uniform float uTime, uB;').replace('#include <normal_fragment_maps>', `vec3 flatNormal = normal;
+      #include <normal_fragment_maps>
+      { vec2 d = vWat.xz - uDrone.xz; float r = length(d) + 0.001; normal = normalize(mix(flatNormal, normal, uB) + (viewMatrix * vec4(d.x / r, 0.0, d.y / r, 0.0)).xyz * sin(r * 7.0 - uTime * 16.0) * exp(-r * 0.75) * uDrone.w * 0.35); }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.a = mix(0.16, 0.97, pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0));'); };
+  wet.customProgramCacheKey = () => 'lake';
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), wet); water.rotation.x = -Math.PI / 2; water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
+
+  // ---- trees
+  const pineCards = [], leafCards = [];
+  for (let i = 0; i < 17; i++) { const t = i / 16, reach = 2.3 * (1 - t) ** 0.8 + 0.3, count = Math.round(11 - t * 6); for (let k = 0; k < count; k++) { const a = i * 2.4 + k / count * 6.283 + R() * 0.3, out = V(Math.cos(a), 0.12 - (1 - t) * 0.22, Math.sin(a)).normalize(); pineCards.push({ at: V(0, 1.3 + t * 7.0, 0), out, up: V(0, 1, 0), length: reach * (0.9 + R() * 0.25), width: reach * 0.72, droop: reach * 0.22, normal: V(out.x, 0.75, out.z).normalize() }); } }
+  for (const a of [0, 1.05, 2.1]) pineCards.push({ at: V(0, 7.6, 0), out: V(0, 1, 0), up: V(Math.cos(a), 0, Math.sin(a)), length: 1.7, width: 0.8, droop: 0, normal: V(0, 1, 0) });
+  for (let i = 0; i < 120; i++) { const q = V(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize(), r = 0.55 + R() * 0.45, out = V(R() * 2 - 1, R() * 1.4 - 0.7, R() * 2 - 1).normalize(), at = V(q.x * 1.75 * r, 4.6 + q.y * 1.75 * r, q.z * 1.75 * r); leafCards.push({ at: at.addScaledVector(out, -0.62), out, up: Math.abs(out.y) > 0.8 ? V(1, 0, 0) : V(0, 1, 0.3), length: 1.25, width: 1.25, droop: 0.1, normal: V(q.x, q.y * 0.8 + 0.35, q.z).normalize() }); }
+  const spots = { pine: [], leafy: [] }, taken = new Map(), key = (x, z) => `${Math.round(x / 3)},${Math.round(z / 3)}`;
+  const clear = (x, z, gap) => trail.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > gap * gap) && Math.hypot(x - 40, z - 66) > 9 && !(Math.abs(x - 5) < 4 && z > 20 && z < 50);
+  for (let i = 0; i < 9000 && spots.pine.length < 760 * dense; i++) { const a = R() * 6.283, r = 38 + Math.sqrt(R()) * 108, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z); if (y < 0.9 || y > 36 || slopeAt(x, z) > 0.95 || taken.has(key(x, z)) || !clear(x, z, 3.4)) continue; taken.set(key(x, z), 1); const s = 0.75 + R() * 0.75; (y < 8 && r < 90 && R() < 0.27 ? spots.leafy : spots.pine).push([x, y, z, s, R() * 6.28, R()]); if (r < 104) solid.push([x, z, 0.32 * s, y + 6 * s]); }
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = V(0, 1, 0), tone = new THREE.Color();
+  const plantAll = (list, geometry, material, colour) => { const mesh = new THREE.InstancedMesh(geometry, material, list.length); list.forEach(([x, y, z, s, a, c], i) => { mesh.setMatrixAt(i, m4.compose(V(x, y - 0.15, z), q4.setFromAxisAngle(up, a), V(s, s * (0.9 + c * 0.25), s))); mesh.setColorAt(i, tone.set(colour(c))); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
+  const foliage = (map) => nature(new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide }), 'leaf'), stem = (g) => g.translate(0, 0, 0);
+  const autumn = ['#b8692a', '#b58f35', '#9c4a2c', '#8f8a3c', '#c0813a'];
+  const pines = plantAll(spots.pine, cards(pineCards), foliage(needles()), (c) => `hsl(${62 + c * 60},${14 + c * 14}%,${62 + c * 26}%)`), crowns = plantAll(spots.leafy, cards(leafCards), foliage(leaves()), (c) => autumn[Math.floor(c * 5)]);
+  pines.userData.effect = crowns.userData.effect = true;                                       // see-through cards would look solid to the occlusion pass
+  plantAll(spots.pine, stem(new THREE.CylinderGeometry(0.03, 0.2, 8.4, 8).translate(0, 4.2, 0)), nature(new THREE.MeshStandardMaterial(), 'bark'), () => '#5b4030');
+  plantAll(spots.leafy, stem(new THREE.CylinderGeometry(0.06, 0.17, 5, 8).translate(0, 2.5, 0)), nature(new THREE.MeshStandardMaterial(), 'bark'), () => '#a9a196');
+
+  // ---- rocks
+  for (let k = 0; k < 3; k++) {
+    let g = mergeVertices(new THREE.IcosahedronGeometry(1, 5).deleteAttribute('uv').deleteAttribute('normal')); const a = g.attributes.position, w = V(0, 0, 0), cuts = Array.from({ length: 9 }, () => [V(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize(), 0.55 + R() * 0.3]);
+    for (let i = 0; i < a.count; i++) { w.fromBufferAttribute(a, i); for (const [d, far] of cuts) { const over = w.dot(d) - far; if (over > 0) w.addScaledVector(d, -over * 0.86); } a.setXYZ(i, w.x, w.y * 0.78, w.z); } g.computeVertexNormals();
+    const list = []; for (let i = 0; i < 2600 && list.length < 62 * dense; i++) { const t = R() * 6.283, r = 30 + R() * 62, x = Math.cos(t) * r, z = Math.sin(t) * r, y = height(x, z); if (y < -0.9 || (y > 1.1 && R() > 0.16) || !clear(x, z, 3.5)) continue; const s = 0.25 + R() ** 2.5 * 1.7; list.push([x, y + 0.15 - s * 0.12, z, s, R() * 6.28, R()]); if (s > 0.8) solid.push([x, z, s * 0.8, y + s * 0.8]); }
+    plantAll(list, g, nature(new THREE.MeshStandardMaterial(), 'rock'), (c) => `hsl(${28 + c * 14},8%,${78 + c * 20}%)`);
+  }
+
+  // ---- grass and drifting leaves: a patch that follows you, wrapped around the camera
+  const field = (count, geometry, vertex, tint, kind) => {
+    const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; Object.assign(g.attributes, geometry.attributes); const at = new Float32Array(count * 4), col = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { at.set([R(), R(), R(), R()], i * 4); tint(tone, R); col.set([tone.r, tone.g, tone.b], i * 3); }
+    g.setAttribute('place', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('tint', new THREE.InstancedBufferAttribute(col, 3)); g.instanceCount = count;
+    const m = nature(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), 'grass', vertex); m.customProgramCacheKey = () => kind;
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.effect = true; mesh.layers.set(1); scene.add(mesh); return mesh;
+  };
+  const tuft = (() => { const P = [], N = [], r = random(3); for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d, t = r() * 6.28, w = 0.022, h2 = 0.32 + r() * 0.34, lx = Math.cos(t + 1.6) * 0.16, lz = Math.sin(t + 1.6) * 0.16, cx = Math.cos(t) * w, cz = Math.sin(t) * w; P.push(x - cx, 0, z - cz, x + cx, 0, z + cz, x + lx * 0.4 + cx * 0.7, h2 * 0.6, z + lz * 0.4 + cz * 0.7, x - cx, 0, z - cz, x + lx * 0.4 + cx * 0.7, h2 * 0.6, z + lz * 0.4 + cz * 0.7, x + lx, h2, z + lz); for (let k = 0; k < 6; k++) N.push(lx * 1.5, 1, lz * 1.5); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex([...Array(P.length / 3).keys()]); return g; })();
+  const grass = field(light ? 9000 : 21000, tuft, /* glsl */`
+    { const float S = 46.0; vec2 c = uCenter.xz + (mod(place.xy * S - uCenter.xz, S) - S * 0.5); c = uCenter.xz + (mod(place.xy * S - uCenter.xz + S * 0.5, S) - S * 0.5); float gy = texture2D(tLand, c / ${SIZE.toFixed(1)} + 0.5).r, e = 1.5 / ${SIZE.toFixed(1)};
+      float sl = length(vec2(texture2D(tLand, c / ${SIZE.toFixed(1)} + 0.5 + vec2(e, 0.0)).r - gy, texture2D(tLand, c / ${SIZE.toFixed(1)} + 0.5 + vec2(0.0, e)).r - gy)) / 1.5;
+      float s = smoothstep(0.55, 1.1, gy) * smoothstep(0.75, 0.5, sl) * smoothstep(0.5, 0.4, length(c - uCenter.xz) / S) * (0.6 + place.z * 0.8) * 1.25; float a = place.w * 6.283; mat2 r = mat2(cos(a), -sin(a), sin(a), cos(a));
+      vec2 fromDrone = c - uDrone.xz; float wash = exp(-dot(fromDrone, fromDrone) * 0.12) * uDrone.w, bend = transformed.y * transformed.y; transformed.xz = r * transformed.xz; transformed *= s;
+      transformed.xz += bend * s * (vec2(0.35, 0.2) * sin(uTime * 1.7 + c.x * 0.35 + c.y * 0.22) + normalize(fromDrone + 0.001) * wash * (2.2 + sin(uTime * 30.0 + place.z * 20.0) * 0.6));
+      transformed += vec3(c.x, gy - 0.04, c.y); vTint = tint * (0.45 + 0.9 * smoothstep(0.0, 0.5, position.y)); }`, (c, r) => c.setHSL(0.135 + r() * 0.12, 0.34 + r() * 0.2, 0.1 + r() * 0.1), 'grass-field');
+  field(light ? 90 : 170, new THREE.PlaneGeometry(0.1, 0.07), /* glsl */`
+    { const vec3 S = vec3(26.0, 11.0, 26.0); vec3 fall = place.xyz * S + vec3(uTime * 0.8 + sin(uTime + place.w * 20.0) * 0.5, -uTime * (0.5 + place.w * 0.5), sin(uTime * 0.8 + place.w * 40.0) * 0.6); vec3 c = uCenter + mod(fall - uCenter + S * 0.5, S) - S * 0.5;
+      float a = uTime * (1.0 + place.w * 2.0) + place.x * 30.0; transformed.yz = mat2(cos(a), -sin(a), sin(a), cos(a)) * transformed.yz; transformed.xy = mat2(cos(a * 0.7), -sin(a * 0.7), sin(a * 0.7), cos(a * 0.7)) * transformed.xy; transformed += c; vTint = tint; }`, (c, r) => c.set(autumn[Math.floor(r() * 5)]), 'leaf-fall');
+
+  // ---- jetty and cabin, from the skill's ready-made surfaces
+  const made = new THREE.Group(); scene.add(made); const standard = (kind, o) => new THREE.MeshStandardMaterial(surface(kind, { size: 512, ...o }).props), wood = standard('wood', { color: 0x8a6a48, wear: 0.6, planks: 1, seed: 5 }), logs = standard('wood', { color: 0x7a4e2c, wear: 0.4, planks: 5, seed: 8 }), roof = standard('wood', { color: 0x3c3a3e, wear: 0.6, planks: 6, seed: 3 }), stone = standard('concrete', { color: 0x8b857c, wear: 0.5, seed: 2 });
+  const put = (g, m, x, y, z, parent = made) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }, plank = (w, hh, d, tile = 1) => metresUV(new THREE.BoxGeometry(w, hh, d), tile);
+  let shore = 50; while (height(5, shore) > 0.45 && shore > 20) shore -= 0.25; const end = shore - 9;
+  for (let z = end; z < shore + 1.5; z += 0.3) put(plank(2.1, 0.07, 0.26), wood, 5 + (R() - 0.5) * 0.05, 0.62, z).rotation.y = (R() - 0.5) * 0.03;
+  for (let z = end + 0.3; z < shore + 1; z += 2.4) for (const s of [-0.95, 0.95]) put(new THREE.CylinderGeometry(0.09, 0.1, 5, 14), wood, 5 + s, -1.3, z);
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb04a').multiplyScalar(6) }), lights = [];
+  for (const s of [-0.95, 0.95]) { put(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 12), wood, 5 + s, 1.3, end + 0.3); const b = put(new THREE.SphereGeometry(0.1, 16, 12), glow, 5 + s, 2.1, end + 0.3); b.castShadow = false; put(new THREE.ConeGeometry(0.17, 0.13, 14), roof, 5 + s, 2.26, end + 0.3); }
+  const cabin = new THREE.Group(), cy = height(40, 66) + 0.5; cabin.position.set(40, cy, 66); cabin.rotation.y = -2.45; made.add(cabin);
+  put(plank(7.4, 2, 5.6, 1.5), stone, 0, -0.95, 0, cabin); put(plank(6.6, 3, 4.8, 1.4), logs, 0, 1.55, 0, cabin); for (const s of [-1, 1]) { const o = put(plank(7.8, 0.16, 3.9, 1.6), roof, 0, 4.0, s * 1.55, cabin); o.rotation.x = s * 0.72; for (const e of [-1, 1]) put(new THREE.PlaneGeometry(1.05, 1.0), glow, e * 1.75, 1.75, s * 2.42, cabin).rotation.y = s < 0 ? Math.PI : 0; }
+  for (const e of [-1, 1]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 2.4, 0, 0, -2.4, 0, 2.1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 0.6], 2)); g.computeVertexNormals(); const m = put(g, logs, e * 3.3, 3.05, 0, cabin); m.material = logs.clone(); m.material.side = THREE.DoubleSide; }
+  put(plank(1.1, 2.1, 0.1, 1), roof, 0, 1.1, 2.44, cabin); for (const x of [-1.75, 1.75]) for (const o of [[1.2, 0.09, 0, 0.55], [1.2, 0.09, 0, -0.55], [0.07, 1.1, 0, 0], [0.09, 1.1, 0.58, 0], [0.09, 1.1, -0.58, 0]]) put(plank(o[0], o[1], 0.09), wood, x + o[2], 1.75 + o[3], 2.45, cabin); put(plank(0.8, 2.6, 0.8, 1), stone, 1.9, 5.0, 0.6, cabin); solid.push([40, 66, 4.2, cy + 5.4]);
+  return { scene, water, waves, sky, made, solid, grass, start: V(5, 1.02, end + 1.4), jetty: V(5, 0, end + 3) };
+}
+
+/** The drone: dark shell, orange stripe, four ducts, lamps. */
+function buildDrone() {
+  const d = new THREE.Group(), mat = (k, o) => new THREE.MeshStandardMaterial(surface(k, { size: 256, ...o }).props), shell = mat('coat', { color: 0xe9e6df, gloss: 0.75, wear: 0.15 }), black = mat('coat', { color: 0x1d2126, gloss: 0.6, wear: 0.2 }), orange = mat('paintedMetal', { color: 0xf0561d, wear: 0.15, seed: 4 }), metal = mat('brushedMetal', { gloss: 0.7 });
+  const put = (g, m, x, y, z, p = d) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !m.isMeshBasicMaterial; p.add(o); return o; }, lamp = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
+  put(new RoundedBoxGeometry(0.3, 0.13, 0.56, 4, 0.055), shell, 0, 0, 0); put(new RoundedBoxGeometry(0.2, 0.06, 0.4, 3, 0.025), black, 0, 0.075, 0.03); put(new RoundedBoxGeometry(0.31, 0.035, 0.16, 3, 0.015), orange, 0, 0.03, -0.13);
+  put(new THREE.SphereGeometry(0.075, 24, 18), black, 0, -0.075, -0.27); put(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 24), metal, 0, -0.075, -0.33).rotation.x = Math.PI / 2; put(new THREE.CircleGeometry(0.028, 20), lamp('#9adfff', 2.2), 0, -0.075, -0.357).rotation.y = Math.PI;
+  const blur = new THREE.MeshBasicMaterial({ color: '#c8ccd2', transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }), props = [];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const px = x * 0.42, pz = z * 0.36, arm = put(new THREE.CapsuleGeometry(0.027, 0.36, 6, 14), black, x * 0.25, 0.015, z * 0.24); arm.rotation.set(Math.PI / 2, 0, -x * z * 0.98 + (z > 0 ? 0 : 0)); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(px - x * 0.1, 0.05, pz - z * 0.14).normalize());
+    put(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 20), black, px, 0.05, pz); put(new THREE.CylinderGeometry(0.018, 0.012, 0.16, 10), black, px, -0.07, pz); put(new THREE.SphereGeometry(0.017, 12, 8), lamp(z < 0 ? '#ffffff' : x < 0 ? '#ff2a1a' : '#23ff6a', 7), px, -0.15, pz).userData.lamp = true;
+    const rotor = new THREE.Group(); rotor.position.set(px, 0.115, pz); d.add(rotor); props.push(rotor); for (const a of [0, Math.PI]) { const b = put(new THREE.BoxGeometry(0.22, 0.006, 0.026), black, Math.cos(a) * 0.115, 0, Math.sin(a) * 0.115, rotor); b.rotation.x = 0.25; }
+    const disc = put(new THREE.CircleGeometry(0.235, 32), blur, px, 0.118, pz); disc.rotation.x = -Math.PI / 2; disc.userData.effect = true;
+  }
+  d.userData.props = props; d.scale.setScalar(1.25); return d;
+}
+return { GATES, ROUTE, buildWorld, buildDrone };
+})();
+
+// ==================== mist.js ====================
+const $mist5 = (() => {
+const THREE = $pkg0;
+const { Pass, FullScreenQuad } = $pkg3;
+const { U } = $nature2;
+/** Step 10 at landscape size: march from the eye through the morning mist and ask the sun's shadow map at every step whether that air is lit. */
+class MistPass extends Pass {
+  constructor(camera, sun, steps = 14) {
+    super(); this.camera = camera; this.sun = sun;
+    this.uniforms = { tDiffuse: { value: null }, tDepth: { value: null }, tShadow: { value: null }, uHas: { value: 0 }, uShadow: { value: sun.shadow.matrix }, uBack: { value: camera.projectionMatrixInverse }, uWorld: { value: camera.matrixWorld }, uEye: { value: new THREE.Vector3() }, uSun: U.uSun, uSunCol: U.uSunCol, uTime: U.uTime, tTile: U.tTile };
+    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <packing>
+        varying vec2 vUv; uniform sampler2D tDiffuse, tDepth, tShadow, tTile; uniform float uHas, uTime; uniform mat4 uShadow, uBack, uWorld; uniform vec3 uEye, uSun, uSunCol;
+        float jit(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+        void main() {
+          vec4 src = texture2D(tDiffuse, vUv); float z = texture2D(tDepth, vUv).r; vec4 v = uBack * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 at = (uWorld * vec4(v.xyz / v.w, 1.0)).xyz, dir = at - uEye; float far = length(dir), reach = min(far, 150.0); dir /= far;
+          float c = dot(dir, uSun), g = 0.74, phase = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.085 + 0.05, clear = 1.0, j = jit(gl_FragCoord.xy + floor(uTime * 24.0) * 5.588), last = 0.0; vec3 sum = vec3(0.0), sky = mix(vec3(0.17, 0.2, 0.3), vec3(0.42, 0.24, 0.14), pow(max(c, 0.0), 2.0));
+          for (int i = 0; i < ${steps}; i++) {
+            float k = (float(i) + j) / float(${steps}), t = k * k * reach, len = t - last; last = t; vec3 p = uEye + dir * t;
+            float cloud = texture2D(tTile, p.xz * 0.0085 + vec2(uTime * 0.0035, p.y * 0.012)).r, thick = (0.022 * exp(-max(p.y, 0.0) * 0.19) * smoothstep(0.32, 0.7, cloud) * 1.6 + 0.0017) ;
+            float lit = 1.0; vec4 s = uShadow * vec4(p, 1.0); if (uHas > 0.5 && all(greaterThan(s.xyz, vec3(0.01))) && all(lessThan(s.xyz, vec3(0.99)))) lit = step(s.z - 0.003, unpackRGBAToDepth(texture2D(tShadow, s.xy)));
+            float keep = exp(-thick * len); sum += clear * (1.0 - keep) * (sky + uSunCol * vec3(1.0, 0.76, 0.5) * phase * lit * 5.2); clear *= keep;
+          }
+          vec3 col = src.rgb; if (z < 0.99999) col = mix(mix(vec3(0.42, 0.4, 0.52), vec3(1.2, 0.58, 0.28), pow(max(c, 0.0), 2.0)), col, exp(-max(far - 40.0, 0.0) * 0.005));
+          gl_FragColor = vec4(col * clear + sum, src.a);
+        }` }));
+  }
+  render(renderer, write, read) { const u = this.uniforms; u.tDiffuse.value = read.texture; u.tDepth.value = read.depthTexture; const s = this.sun.shadow; u.tShadow.value = s.map?.texture ?? null; u.uHas.value = s.map && s.intensity > 0 ? 1 : 0; this.camera.getWorldPosition(u.uEye.value); renderer.setRenderTarget(this.renderToScreen ? null : write); this.quad.render(renderer); }
+  dispose() { this.quad.material.dispose(); this.quad.dispose(); }
+}
+return { MistPass };
+})();
+
+// ==================== light-rig.js ====================
+const $lightRig6 = (() => {
+const { AdditiveBlending, BackSide, BoxGeometry, Color, DataTexture, DoubleSide, Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, Vector3 } = $pkg0;
+/**
+ * light-rig.js - motivated light for Three.js. Works with WebGLRenderer and WebGPURenderer.
+ *
+ *   softShadow(light, options)      real shadows with soft edges
+ *   roomLight(pmrem, options)       a reflection environment built from bright panels in a dark room
+ *   lightShaft(options)             a dusty beam of light
+ *   pickQuality(), dropIfSlow()     high/low tier, and an automatic step down when frames are slow
+ */
+
+
+/**
+ * Turn on shadows for a Directional, Spot or Point light. `softness` is the blur radius in shadow
+ * texels: 2 is hard sun, 4-6 a window or lamp, 8+ an overcast sky or large panel. `area` is the
+ * half-width of the lit region in metres (directional only); keep it tight, because the texels
+ * are spread over it.
+ *
+ * `still: true` draws the shadow map once instead of every frame, a large saving when neither the light
+ * nor the objects move (a point light redraws the scene six times). After moving or loading something,
+ * set light.shadow.needsUpdate = true.
+ */
+function softShadow(light, { softness = 5, size = 2048, area = 8, near = 0.1, far = 40, still = false } = {}) {
+  light.castShadow = true;
+  const { shadow } = light;
+  shadow.mapSize.set(size, size);
+  shadow.radius = softness;
+  shadow.bias = -0.0002;
+  shadow.normalBias = 0.02; // stops striped self-shadowing without lifting shadows off the ground
+  const c = shadow.camera;
+  c.near = near; c.far = far;
+  if (light.isDirectionalLight) { c.left = c.bottom = -area; c.right = c.top = area; }
+  c.updateProjectionMatrix();
+  shadow.autoUpdate = !still;
+  shadow.needsUpdate = true;
+  return light;
+}
+
+/**
+ * Materials only read as metal, lacquer or wet stone when they have something with contrast to
+ * reflect. This builds that something out of your own lights: a dark room with bright panels.
+ *
+ *   scene.environment = roomLight(new PMREMGenerator(renderer), {
+ *     walls: 0x0b0d10,
+ *     panels: [{ at: [0, 4, -6], size: [3, 2], color: 0xbfd4ff, power: 12 }],   // the window
+ *   });
+ *
+ * Put the panels where the scene's real light sources are. With WebGPURenderer, import
+ * PMREMGenerator from 'three/webgpu' and call this after `await renderer.init()`.
+ */
+function roomLight(pmrem, { walls = 0x101114, panels = [], blur = 0.02 } = {}) {
+  const room = new Scene(), box = new BoxGeometry(), plane = new PlaneGeometry();
+  const shell = new Mesh(box, new MeshBasicMaterial({ color: walls, side: BackSide }));
+  shell.scale.setScalar(30);
+  room.add(shell);
+  for (const { at, size = [2, 2], color = 0xffffff, power = 5 } of panels) {
+    const m = new Mesh(plane, new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide }));
+    m.position.set(...at); m.scale.set(size[0], size[1], 1); m.lookAt(0, 0, 0);
+    room.add(m);
+  }
+  const { texture } = pmrem.fromScene(room, blur);
+  room.traverse((o) => o.material?.dispose());
+  box.dispose(); plane.dispose();
+  return texture;
+}
+
+/**
+ * A soft beam with drifting dust, from `from` to `to` (metres). It is one camera-facing card, so it
+ * costs almost nothing. Call shaft.update(camera, seconds) every frame. Pair it with a real
+ * SpotLight along the same line, or the beam will not light anything.
+ */
+function lightShaft({ from = [0, 4, 0], to = [0, 0, 0], top = 0.5, bottom = 1.1, color = 0xcfe2ff, strength = 0.25, dust = 70 } = {}) {
+  const a = new Vector3(...from), b = new Vector3(...to), length = a.distanceTo(b), axis = a.clone().sub(b).normalize();
+  const group = new Group();
+  group.name = 'light shaft';
+  group.position.copy(a).add(b).multiplyScalar(0.5);
+  group.userData.effect = true; // look.mjs leaves effects out of the vertex count
+
+  const n = 128, data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n, k = (y * n + x) * 4;
+    const streak = 0.93 + 0.07 * Math.sin(u * 9 + 1);
+    const glow = Math.cos(u * Math.PI / 2) ** 2 * streak * Math.min(1, (1 - v) * 14) * (0.25 + 0.75 * v) * Math.min(1, v * 5);
+    data[k] = data[k + 1] = data[k + 2] = glow * 255; data[k + 3] = 255;
+  }
+  const map = new DataTexture(data, n, n);
+  map.magFilter = map.minFilter = LinearFilter; map.needsUpdate = true;
+  const additive = { blending: AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide, fog: false };
+
+  // Stacked rows keep the texture straight although the card is narrower at the top.
+  const card = new PlaneGeometry(1, length, 1, 12), p = card.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 2 * (bottom + (top - bottom) * (p.getY(i) / length + 0.5)));
+  const beam = new Mesh(card, new MeshBasicMaterial({ map, color: new Color(color).multiplyScalar(strength), ...additive }));
+  beam.frustumCulled = false; beam.renderOrder = 10;
+  group.add(beam);
+
+  let motes = null;
+  if (dust) {
+    motes = new InstancedMesh(new PlaneGeometry(0.007, 0.007), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength * 5), ...additive }), dust);
+    const m = new Matrix4(), q = new Quaternion(), at = new Vector3(), one = new Vector3(), up = new Vector3(0, 1, 0);
+    for (let i = 0; i < dust; i++) {
+      const h = (i + 0.5) / dust, turn = i * 2.39996, r = (bottom + (top - bottom) * h) * 0.75 * Math.sqrt((i * 0.618) % 1);
+      at.set(Math.cos(turn) * r, (h - 0.5) * length, Math.sin(turn) * r);
+      m.compose(at, q.setFromAxisAngle(up, turn), one.setScalar(0.5 + ((i * 0.37) % 1)));
+      motes.setMatrixAt(i, m);
+    }
+    motes.frustumCulled = false; motes.renderOrder = 11;
+    group.add(motes);
+  }
+
+  const toCamera = new Vector3(), side = new Vector3(), front = new Vector3(), basis = new Matrix4();
+  group.update = (camera, seconds = 0) => {
+    toCamera.setFromMatrixPosition(camera.matrixWorld).sub(group.position);
+    side.crossVectors(axis, toCamera).normalize(); front.crossVectors(side, axis);
+    beam.quaternion.setFromRotationMatrix(basis.makeBasis(side, axis, front));
+    if (motes) {
+      motes.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis);
+      motes.rotateY(seconds * 0.03);
+      motes.position.copy(axis).multiplyScalar(Math.sin(seconds * 0.15) * 0.08);
+    }
+  };
+  return group;
+}
+
+/** 'low' for phones, tablets and very small machines; 'high' otherwise. `?quality=low` overrides it. */
+function pickQuality() {
+  const asked = new URLSearchParams(location.search).get('quality');
+  if (asked === 'low' || asked === 'high') return asked;
+  return matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high';
+}
+
+/** Pixel ratio cap per tier. Above 2 nobody sees the difference, but every pass pays for it. */
+const pixelRatio = (quality) => Math.min(devicePixelRatio, quality === 'low' ? 1.25 : 2);
+
+/**
+ * Call the returned function once per frame. If the typical frame is slower than `fps` it calls
+ * `onSlow` once. The first second is ignored, because shaders are still compiling then.
+ */
+function dropIfSlow(onSlow, { fps = 50, frames = 90 } = {}) {
+  let last = 0, start = 0, done = false;
+  const times = [];
+  return () => {
+    if (done) return;
+    const now = performance.now();
+    start ||= now;
+    if (now - start > 1000 && last && now - last < 250) times.push(now - last); // longer gaps are tab switches
+    last = now;
+    if (times.length < frames) return;
+    done = true;
+    if (times.sort((x, y) => x - y)[frames >> 1] > 1000 / fps) onSlow();
+  };
+}
+return { softShadow, roomLight, lightShaft, pickQuality, pixelRatio, dropIfSlow };
+})();
+
+// ==================== webgl-finish.js ====================
+const $webglFinish7 = (() => {
+const { AgXToneMapping, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Vector2, WebGLRenderTarget } = $pkg0;
+const { EffectComposer } = $pkg4;
+const { RenderPass } = $pkg5;
+const { ShaderPass } = $pkg6;
+const { SMAAPass } = $pkg7;
+const { OutputPass } = $pkg8;
+const { UnrealBloomPass } = $pkg9;
+const { Reflector } = $pkg10;
+/**
+ * webgl-finish.js - stage 3 for WebGLRenderer with EffectComposer. For existing projects.
+ *
+ *   import { N8AOPass } from 'n8ao';                                            // any version, needed on r188+
+ *   import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';         // or this, up to r187
+ *
+ *   const floor  = reflectiveFloor(floorMesh);                                  // optional
+ *   const finish = createFinish({ renderer, scene, camera, AOPass: N8AOPass, floors: [floor], quality });
+ *   renderer.setAnimationLoop(() => finish.render());
+ *   addEventListener('resize', () => { ...camera and renderer...; finish.resize(innerWidth, innerHeight); });
+ *
+ * Order: scene -> occlusion -> bloom -> tone mapping -> anti-aliasing -> vignette and grain.
+ */
+
+
+
+
+
+
+
+
+
+const FilmShader = {
+  uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.3 }, uGrain: { value: 0.035 }, uTime: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; uniform float uVignette, uGrain, uTime; varying vec2 vUv;
+    float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main() {
+      vec4 source = texture2D(tDiffuse, vUv);
+      vec3 c = source.rgb;
+      c *= 1.0 - smoothstep(0.3, 0.85, length((vUv - 0.5) * vec2(1.15, 1.0))) * uVignette;
+      float noise = hash(gl_FragCoord.xy + floor(uTime * 24.0) * 37.0) - 0.5;
+      c += noise * uGrain * mix(1.0, 0.35, dot(c, vec3(0.2126, 0.7152, 0.0722))) * source.a;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), source.a); // keeps a see-through canvas see-through
+    }`,
+};
+
+/**
+ * quality   'high' | 'low'. Low drops occlusion, bloom and mirrors; tone mapping, vignette and grain stay.
+ * AOPass    N8AOPass or GTAOPass. Passed in so this file does not force a dependency on you.
+ * ao        { radius, strength }: radius in metres, about the size of the gaps you want darkened.
+ * bloom     { strength, radius, threshold } or false. Threshold 1 means only real light sources glow.
+ * grade     { exposure, vignette, grain, toneMapping }
+ */
+function createFinish({ renderer, scene, camera, AOPass = null, quality = 'high', floors = [], ao = {}, bloom = {}, grade = {} }) {
+  const { radius = 0.5, strength = 1.2 } = ao;
+  renderer.toneMapping = grade.toneMapping ?? AgXToneMapping; // OutputPass reads these two from the renderer
+  renderer.toneMappingExposure = grade.exposure ?? 1;
+
+  const size = renderer.getSize(new Vector2()), high = quality === 'high';
+  // Multisampling every buffer in the chain is expensive; the high tier smooths edges with SMAA instead.
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: high ? 0 : 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(size.x, size.y);
+
+  const useAO = high && AOPass, occlusion = useAO ? new AOPass(scene, camera, size.x, size.y) : null;
+  const replacesRender = !!occlusion?.configuration; // N8AOPass draws the scene itself, GTAOPass does not
+  if (!replacesRender) composer.addPass(new RenderPass(scene, camera));
+  if (occlusion) {
+    if (replacesRender) Object.assign(occlusion.configuration, { aoRadius: radius, distanceFalloff: 1, intensity: strength * 2.5, halfRes: true, aoSamples: 12, denoiseSamples: 6, gammaCorrection: false });
+    else {
+      // Half resolution: occlusion is soft anyway, and this is the most expensive pass.
+      const setSize = occlusion.setSize.bind(occlusion);
+      occlusion.setSize = (width, height) => setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+      occlusion.updateGtaoMaterial({ radius, scale: strength, samples: 10 });
+      occlusion.blendIntensity = 1;
+      // The pass draws every mesh as if it were solid, so a light beam would darken the floor and walls around it.
+      // So would a picture used as the sky: before r175 this pass sees it as a solid sheet at the centre of the scene.
+      const draw = occlusion.render.bind(occlusion);
+      occlusion.render = (...args) => {
+        const hidden = [], sky = scene.background;
+        if (sky?.isTexture) scene.background = null;
+        scene.traverse((o) => { if (o.visible && (o.userData.effect || o.isSprite)) { o.visible = false; hidden.push(o); } });
+        try { draw(...args); } finally { scene.background = sky; for (const o of hidden) o.visible = true; }
+      };
+    }
+    composer.addPass(occlusion);
+  }
+  // Before r188 the bloom pass fills in the empty parts of a see-through canvas, hiding the page behind it.
+  const seeThrough = !scene.background && renderer.getClearAlpha() < 1;
+  if (bloom && high && !seeThrough) composer.addPass(new UnrealBloomPass(size.clone(), bloom.strength ?? 0.25, bloom.radius ?? 0.6, bloom.threshold ?? 1));
+  composer.addPass(new OutputPass());
+  if (high) composer.addPass(new SMAAPass());
+  const film = new ShaderPass(FilmShader);
+  film.uniforms.uVignette.value = grade.vignette ?? 0.3;
+  film.uniforms.uGrain.value = grade.grain ?? 0.035;
+  composer.addPass(film);
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const f of floors) f.setEnabled(high);
+  return {
+    composer, film: film.uniforms,
+    render() {
+      if (high) for (const f of floors) f.update(renderer, scene, camera);
+      if (!still) film.uniforms.uTime.value = performance.now() / 1000;
+      composer.render();
+    },
+    resize(width, height) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); },
+    dispose() { for (const p of composer.passes) p.dispose?.(); composer.dispose(); },
+  };
+}
+
+/**
+ * Make a flat mesh mirror the scene where its roughness map says it is wet or polished, and stay dry
+ * where it is rough. The mesh has to be a PlaneGeometry facing its local +Z; lay one just above a
+ * thick floor. This renders the scene a second time, so use one per view.
+ *
+ * It extends the mesh's own MeshStandardMaterial and keeps an onBeforeCompile that is already there.
+ */
+function reflectiveFloor(mesh, { strength = 1, blur = 5, wobble = 0.02, scale = 0.5 } = {}) {
+  const dpr = Math.min(devicePixelRatio, 2);
+  const side = (v) => MathUtils.ceilPowerOfTwo(v * dpr * scale); // mipmaps blur evenly at power-of-two sizes
+  const mirror = new Reflector(mesh.geometry, { textureWidth: side(innerWidth), textureHeight: side(innerHeight), clipBias: 0.001 });
+  const image = mirror.getRenderTarget().texture;
+  image.generateMipmaps = true; image.minFilter = LinearMipmapLinearFilter; image.magFilter = LinearFilter;
+
+  const uniforms = {
+    tMirror: { value: image }, uMirrorMatrix: mirror.material.uniforms.textureMatrix,
+    uMirrorK: { value: strength }, uMirrorBlur: { value: blur }, uMirrorWobble: { value: wobble },
+  };
+  const before = mesh.material.onBeforeCompile, key = `${mesh.material.customProgramCacheKey()}|mirror`;
+  mesh.material.customProgramCacheKey = () => key;
+  mesh.material.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 uMirrorMatrix; varying vec4 vMirror;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMirror = uMirrorMatrix * vec4(position, 1.0);');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tMirror; uniform float uMirrorK, uMirrorBlur, uMirrorWobble; varying vec4 vMirror;')
+      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+      {
+        vec2 at = vMirror.xy / vMirror.w;
+        #ifdef USE_NORMALMAP_TANGENTSPACE
+          at += (texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0) * uMirrorWobble;
+        #endif
+        float lod = roughnessFactor * uMirrorBlur, r = roughnessFactor * 0.02 + 0.0008;
+        vec3 image = textureLod(tMirror, at, lod).rgb * 2.0 + textureLod(tMirror, at + r * vec2(1.0, 0.4), lod).rgb + textureLod(tMirror, at + r * vec2(-0.4, 1.0), lod).rgb
+                   + textureLod(tMirror, at + r * vec2(-1.0, -0.4), lod).rgb + textureLod(tMirror, at + r * vec2(0.4, -1.0), lod).rgb;
+        float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
+        float fresnel = mix(0.06, 1.0, pow(1.0 - facing, 3.0)); // softer than physical, so puddles read from standing height
+        float wet = 1.0 - smoothstep(0.1, 0.55, roughnessFactor);
+        totalEmissiveRadiance += image / 6.0 * fresnel * wet * uMirrorK;
+      }`);
+  };
+  mesh.material.needsUpdate = true;
+
+  return {
+    strength: uniforms.uMirrorK,
+    setEnabled(on) { uniforms.uMirrorK.value = on ? strength : 0; },
+    update(renderer, scene, camera) {
+      mesh.updateWorldMatrix(true, false);
+      camera.updateMatrixWorld();
+      mirror.matrixWorld.copy(mesh.matrixWorld);
+      const shown = mesh.visible;
+      mesh.visible = false;
+      mirror.onBeforeRender(renderer, scene, camera);
+      mesh.visible = shown;
+    },
+    dispose() { mirror.dispose(); },
+  };
+}
+return { createFinish, reflectiveFloor };
+})();
+
+// ==================== realism.js ====================
+const $realism8 = (() => {
+const { AdditiveBlending, BoxGeometry, Color, ConeGeometry, DataTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, SRGBColorSpace, Vector3 } = $pkg0;
+/**
+ * realism.js - the parts of the 12 steps that the cinematic-3d files do not cover. WebGLRenderer, Three.js r166+.
+ *
+ *   const tricks = lightTricks(scene, { rim: {...}, caustics: {...} });   // steps 8 and 9, before bounceLight()
+ *   const wax    = waxMaterial({ flame: new Vector3(0, 0.4, 0) });        // step 6
+ *   const beam   = lightBeam({ from, axis, length: 2 }); scene.add(beam); // step 10
+ *   const pane   = windowShadow(moon, { width: 2.2, height: 1.9 }); scene.add(pane); // step 5
+ *   const maps   = mapSwitch(scene);                                      // steps 1-3 on and off without new shaders
+ *   each frame: tricks.update(t); beam.update(t);
+ */
+
+
+const NOISE = /* glsl */`
+  float rlHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float rlNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(rlHash(i), rlHash(i + vec3(1,0,0)), f.x), mix(rlHash(i + vec3(0,1,0)), rlHash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(rlHash(i + vec3(0,0,1)), rlHash(i + vec3(1,0,1)), f.x), mix(rlHash(i + vec3(0,1,1)), rlHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+const COMMON = '#include <common>', PROJECT = '#include <project_vertex>', EMISSIVE = '#include <emissivemap_fragment>';
+const worldPosition = (shader, name) => { shader.vertexShader = shader.vertexShader.replace(COMMON, `${COMMON}\nvarying vec3 ${name};`).replace(PROJECT, `${PROJECT}
+  { vec4 rlAt = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      rlAt = instanceMatrix * rlAt;
+    #endif
+    ${name} = (modelMatrix * rlAt).xyz; }`); };
+
+/**
+ * Fresnel rim light and water caustics in every MeshStandardMaterial of the scene. Call it once, after the
+ * materials exist and before reflectiveFloor() and bounceLight(), which wrap the same hook.
+ * rim: { strength, color, from }        from = direction towards the light that makes the rim
+ * caustics: { at, strength, color, reach, scale, speed }   at = the water; leave out for no caustics
+ */
+function lightTricks(scene, { rim = {}, caustics = null, skip = [] } = {}) {
+  const c = caustics ?? {}, uniforms = {
+    rlRim: { value: rim.strength ?? 0.85 }, rlRimColor: { value: new Color(rim.color ?? 0x3873ff) }, rlRimFrom: { value: (rim.from ?? new Vector3(0.8, 0.45, -0.35)).clone().normalize() },
+    rlWater: { value: caustics ? c.strength ?? 1.5 : 0 }, rlWaterColor: { value: new Color(c.color ?? 0x9ef2ff) }, rlWaterAt: { value: c.at?.clone() ?? new Vector3() },
+    rlReach: { value: c.reach ?? 1 }, rlScale: { value: c.scale ?? 5.5 }, rlClock: { value: 0 },
+  }, seen = new Set(skip);
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); patch(m); } });
+  function patch(material) {
+    const before = material.onBeforeCompile, key = `${material.customProgramCacheKey()}|tricks`;
+    material.customProgramCacheKey = () => key;
+    material.onBeforeCompile = function (shader, renderer) {
+      before.call(this, shader, renderer); Object.assign(shader.uniforms, uniforms); worldPosition(shader, 'rlWorld');
+      shader.fragmentShader = shader.fragmentShader.replace(COMMON, `${COMMON}
+        varying vec3 rlWorld; uniform float rlRim, rlWater, rlReach, rlScale, rlClock; uniform vec3 rlRimColor, rlRimFrom, rlWaterColor, rlWaterAt; ${NOISE}
+        float rlWeb(vec2 p, float t) {                    // two folding sheets of light, bright along the folds
+          float a = abs(rlNoise(vec3(p, t)) - 0.5), b = abs(rlNoise(vec3(p.yx * 1.13 + 7.3, t * 1.2 + 4.0)) - 0.5);
+          return pow(1.0 - clamp(a * 2.6, 0.0, 1.0), 9.0) + pow(1.0 - clamp(b * 2.6, 0.0, 1.0), 9.0) * 0.8;
+        }`).replace(EMISSIVE, `${EMISSIVE}
+        {
+          vec3 n = inverseTransformDirection(normal, viewMatrix);
+          float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0), side = clamp(dot(n, rlRimFrom) * 0.6 + 0.4, 0.0, 1.0);
+          totalEmissiveRadiance += rlRimColor * edge * side * side * (1.0 - smoothstep(0.8, 0.97, n.y)) * rlRim;   // not on tabletops and floors
+          if (rlWater > 0.0) {
+            float ring = smoothstep(rlReach, rlReach * 0.25, length((rlWorld - rlWaterAt) * vec3(1.0, 1.3, 1.0)));
+            totalEmissiveRadiance += diffuseColor.rgb * rlWaterColor * rlWeb((rlWorld.xz + rlWorld.y * vec2(0.56, 0.78)) * rlScale, rlClock) * ring * ring * mix(0.35, 1.0, clamp(n.y, 0.0, 1.0)) * rlWater;
+          }
+        }`);
+    };
+    material.needsUpdate = true;
+  }
+  return { rim: uniforms.rlRim, caustics: uniforms.rlWater, update(t) { uniforms.rlClock.value = t * (c.speed ?? 0.45); } };
+}
+
+/** Subsurface scattering for wax, soap, skin-like or jade things with a light source inside or close by. `size` = roughly how far light gets, in metres. */
+function waxMaterial({ color = 0xefe0c4, flame = new Vector3(), size = 0.3, strength = 1, roughness = 0.45, tint = [2.3, 1.55, 0.9] } = {}) {
+  const material = new MeshStandardMaterial({ color, roughness }), uniforms = { rlFlame: { value: flame }, rlWax: { value: strength }, rlSize: { value: size } };
+  material.userData.wax = uniforms;                       // material.userData.wax.rlWax.value = flicker
+  material.customProgramCacheKey = () => `wax|${tint}`;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms); worldPosition(shader, 'rlWaxAt');
+    shader.fragmentShader = shader.fragmentShader.replace(COMMON, `${COMMON}\nvarying vec3 rlWaxAt; uniform vec3 rlFlame; uniform float rlWax, rlSize;`).replace(EMISSIVE, `${EMISSIVE}
+      { float path = distance(rlWaxAt, rlFlame) / rlSize, thin = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
+        totalEmissiveRadiance += exp(-path * vec3(1.0, 2.2, 5.0)) * vec3(${tint.map((v) => v.toFixed(3)).join(', ')}) * (0.75 + 0.6 * thin * thin) * rlWax; }   // red travels furthest`);
+  };
+  return material;
+}
+
+/**
+ * Volumetric fog inside one light cone, marched step by step. `from` = the bulb, `axis` = where it points,
+ * `mouth` = radius of the shade at the bulb. The camera should stay outside the cone. Pair it with a real SpotLight.
+ */
+function lightBeam({ from, axis, length = 2, spread = 0.52, mouth = 0.18, color = 0xffad5c, strength = 0.62, steps = 24, floor = 0 } = {}) {
+  const dir = axis.clone().normalize(), back = mouth / spread, whole = length + back, top = from.clone().addScaledVector(dir, -back), g = new ConeGeometry(whole * spread, whole, 40);
+  g.translate(0, -whole / 2, 0);
+  const uniforms = { uTop: { value: top }, uAxis: { value: dir }, uColor: { value: new Color(color) }, uK: { value: strength }, uClock: { value: 0 } };
+  const beam = new Mesh(g, new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms,
+    vertexShader: 'varying vec3 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vAt; uniform vec3 uTop, uAxis, uColor; uniform float uK, uClock; ${NOISE}
+      void main() {
+        vec3 dir = normalize(vAt - cameraPosition); float size = ${(length * 0.95 / steps).toFixed(4)}, sum = 0.0; vec3 p = vAt + dir * size * rlHash(vec3(gl_FragCoord.xy, 1.0));   // jitter hides the steps
+        for (int i = 0; i < ${steps}; i++) {
+          vec3 d = p - uTop; float along = dot(d, uAxis), off = length(d - uAxis * along) / max(along * ${spread.toFixed(3)}, 0.001);
+          if (p.y > ${floor.toFixed(3)} && along > ${back.toFixed(3)}) {
+            float cloud = 0.45 + 1.6 * rlNoise(p * 3.2 + vec3(uClock * 0.12, -uClock * 0.05, 0.0)) * rlNoise(p * 7.0 - vec3(0.0, uClock * 0.1, 0.0));
+            sum += smoothstep(1.0, 0.25, off) * cloud / (0.25 + along * along * 1.1);
+          }
+          p += dir * size;
+        }
+        gl_FragColor = vec4(uColor * sum * size * uK, 1.0);
+      }`,
+  }));
+  beam.position.copy(top); beam.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), dir); beam.renderOrder = 10; beam.name = 'light beam';
+  beam.userData.effect = true;                            // keeps it out of the occlusion pass and the bounce light
+  beam.strength = uniforms.uK; beam.update = (t) => { uniforms.uClock.value = t; };
+  return beam;
+}
+
+/** An unseen window frame between a DirectionalLight and its target: only its shadow shows. Set the light's position and target first. */
+function windowShadow(light, { width = 2.2, height = 1.9, bars = 1, near = 0.62, wall = 6 } = {}) {
+  const frame = new Group(), unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false }), W = width / 2, H = height / 2;
+  const parts = [[wall, wall * 2, -W - wall / 2, 0], [wall, wall * 2, W + wall / 2, 0], [width, wall, 0, H + wall / 2], [width, wall, 0, -H - wall / 2], [width, 0.08, 0, 0.1]];
+  for (let i = 1; i <= bars; i++) parts.push([0.09, height, -W + width * i / (bars + 1), 0]);
+  for (const [w, h, x, y] of parts) { const m = new Mesh(new BoxGeometry(w, h, 0.05), unseen); m.position.set(x, y, 0); m.castShadow = true; m.userData.effect = true; frame.add(m); }
+  light.updateWorldMatrix(true, false); light.target.updateWorldMatrix(true, false);
+  const from = new Vector3().setFromMatrixPosition(light.matrixWorld), to = new Vector3().setFromMatrixPosition(light.target.matrixWorld);
+  frame.position.copy(to).lerp(from, near); frame.lookAt(from); return frame;
+}
+
+/** Swap colour, normal and roughness maps for flat 1x1 stand-ins, so steps 1 to 3 can be switched without compiling a new shader. */
+function mapSwitch(scene) {
+  const dot = (r, g, b, space) => { const t = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (space) t.colorSpace = space; t.needsUpdate = true; return t; };
+  const flatNormal = dot(128, 128, 255), kept = [], seen = new Set();
+  const average = (t, space) => { const d = t?.image?.data; if (!d) return dot(200, 128, 0, space); let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 388) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return dot(r / n, g / n, b / n, space); };
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && m.map && m.normalMap && m.roughnessMap && !seen.has(m)) {
+    seen.add(m); kept.push({ m, map: m.map, normal: m.normalMap, orm: m.roughnessMap, flat: average(m.map, SRGBColorSpace), even: average(m.roughnessMap), packed: m.metalnessMap === m.roughnessMap, ao: m.aoMap === m.roughnessMap });
+  } });
+  return {
+    noise(on) { for (const k of kept) k.m.map = on ? k.map : k.flat; },
+    normal(on) { for (const k of kept) k.m.normalMap = on ? k.normal : flatNormal; },
+    rough(on) { for (const k of kept) { const t = on ? k.orm : k.even; k.m.roughnessMap = t; if (k.packed) k.m.metalnessMap = t; if (k.ao) k.m.aoMap = t; } },
+  };
+}
+return { lightTricks, waxMaterial, lightBeam, windowShadow, mapSwitch };
+})();
+
+// ==================== this page ====================
+const { STEPS } = $steps1;
+const { SUN, U, height } = $nature2;
+const { GATES, ROUTE, buildDrone, buildWorld } = $world4;
+const { MistPass } = $mist5;
+const { softShadow, dropIfSlow } = $lightRig6;
+const { createFinish, reflectiveFloor } = $webglFinish7;
+const { lightTricks, mapSwitch } = $realism8;
+
+import * as THREE from 'three';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+
+
+
+
+
+
+
+
+const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+await new Promise((ok) => setTimeout(ok, 60));                       // let the title appear before the heavy part
+
+// ---- world
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.3 : 1.25)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement);
+const world = buildWorld(touch), { scene, water } = world, drone = buildDrone(); scene.add(drone);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.08, 1200); camera.layers.enable(1);
+const sun = softShadow(new THREE.DirectionalLight('#ffc188', 5.2), { softness: 3.5, size: touch ? 1536 : 2048, area: 40, near: 1, far: 190 }); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0006; scene.add(sun, sun.target);
+const pmrem = new THREE.PMREMGenerator(renderer), dome = new THREE.Scene(), copy = world.sky.clone(); world.sky.material.uniforms.uHot.value = 0; dome.add(copy); const soil = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: '#2b2a1c' })); soil.rotation.x = -Math.PI / 2; soil.position.y = -30; dome.add(soil);
+scene.environment = pmrem.fromScene(dome, 0.02, 1, 1000).texture; scene.environmentIntensity = 0.62; world.sky.material.uniforms.uHot.value = 1;
+const maps = mapSwitch(scene), warm = { color: 0xffb066, from: SUN, strength: 0.8 }, tricks = [lightTricks(world.made, { rim: { ...warm, strength: 0.45 }, caustics: { at: world.jetty, reach: 11, scale: 2.4, strength: 0.9, color: 0xffd9a0 } }), lightTricks(drone, { rim: warm })];
+const lake = reflectiveFloor(water, { strength: 1, blur: 5, wobble: 0.03, scale: touch ? 0.35 : 0.5 });
+
+// gates: only the next one burns bright
+const bright = new THREE.MeshBasicMaterial({ color: new THREE.Color('#38e6ff').multiplyScalar(4) }), dim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfeef5').multiplyScalar(0.5), transparent: true, opacity: 0.45 }), hoop = new THREE.TorusGeometry(2.3, 0.07, 10, 72);
+const gates = GATES.map((at, i) => { const g = new THREE.Mesh(hoop, dim), a = GATES[(i + 13) % 14], b = GATES[(i + 1) % 14]; g.position.copy(at); g.lookAt(at.x + b.x - a.x, at.y, at.z + b.z - a.z); g.userData.effect = true; scene.add(g); return g; });
+
+// ---- the 12 steps, each a switch
+const on = Object.fromEntries(STEPS.map((s) => [s.id, true])); let finish, mist;
+const floor = { setEnabled() {}, update: (...a) => { if (on.mirror && camera.position.y < 60) lake.update(...a); } };
+function start() {
+  finish = createFinish({ renderer, scene, camera, floors: [floor], AOPass: GTAOPass, ao: { radius: 0.7, strength: 1.25 }, bloom: { strength: 0.22, radius: 0.65, threshold: 2.6 }, grade: { exposure: 0.92, vignette: 0.28, grain: 0.02, toneMapping: THREE.ACESFilmicToneMapping } });
+  const c = finish.composer; for (const t of [c.renderTarget1, c.renderTarget2]) t.depthTexture = new THREE.DepthTexture(t.width, t.height, THREE.UnsignedIntType);
+  mist = new MistPass(camera, sun, touch ? 11 : 15); c.insertPass(mist, 1);                 // straight after the scene, while its depth is still in the buffer apply();
+}
+function apply() {
+  U.uN.value = +on.noise; U.uB.value = +on.normal; U.uR.value = +on.rough; maps.noise(on.noise); maps.normal(on.normal); maps.rough(on.rough);
+  for (const p of finish.composer.passes) { if ('blendIntensity' in p) p.enabled = on.ao; if ('highPassUniforms' in p) p.enabled = on.bloom; } mist.enabled = on.fog;
+  sun.shadow.intensity = +on.shadow; U.uS.value = +on.sss; U.uC.value = +on.caustic; tricks[0].caustics.value = on.caustic ? 0.9 : 0; U.uE.value = +on.rim; tricks[0].rim.value = on.rim ? 0.45 : 0; tricks[1].rim.value = on.rim ? 0.8 : 0; lake.setEnabled(on.mirror);
+  renderer.toneMapping = on.aces ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+}
+start();
+$('steps').innerHTML = STEPS.map((s, i) => `<label><input type="checkbox" id="s-${s.id}" checked><span>${i + 1}. ${s.name}</span><small>${s.say}</small></label>`).join('');
+let tour = 0; const boxes = () => { for (const s of STEPS) $(`s-${s.id}`).checked = on[s.id]; };
+function set(change, words) { for (const s of STEPS) on[s.id] = change(s, on[s.id]); apply(); boxes(); if (words) flash(words, 1700); }
+const halt = () => { clearTimeout(tour); tour = 0; $('one').textContent = 'One by one'; };
+function step(i) { set((s) => STEPS.indexOf(s) <= i, i < 0 ? 'Everything off' : `${i + 1}. ${STEPS[i].name}`); $('one').textContent = 'Stop'; if (i < 11) tour = setTimeout(() => step(i + 1), 2200); else halt(); }
+$('steps').addEventListener('change', (e) => { halt(); on[e.target.id.slice(2)] = e.target.checked; apply(); });
+$('one').onclick = () => (tour ? halt() : step(-1)); $('allon').onclick = () => { halt(); set(() => true, 'All 12 on'); }; $('alloff').onclick = () => { halt(); set(() => false, 'Everything off'); };
+$('open').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('open').setAttribute('aria-expanded', !p.hidden); $('open').textContent = p.hidden ? 'Realism' : 'Close'; };
+let watch = dropIfSlow(() => { renderer.setPixelRatio(Math.min(devicePixelRatio, 0.85)); fit(); watch = dropIfSlow(() => { on.ao = false; world.grass.geometry.instanceCount >>= 1; apply(); boxes(); $('slow').hidden = false; $('slow').textContent = 'This device was struggling, so ambient occlusion is off and the grass is thinner.'; }, { fps: 27 }); }, { fps: 40 });
+function fit() { camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 74 : 62; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); finish.resize(innerWidth, innerHeight); } addEventListener('resize', fit); fit();
+
+// ---- controls: each source gives fly (forward), slide, turn, lift between -1 and 1
+const keys = new Set(), stick = { left: [0, 0], right: [0, 0] }; let first = false;
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys.add(e.code); if (playing && e.code === 'KeyC') swap(); if (playing && e.code === 'KeyR') take(); });
+addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+for (const id of ['left', 'right']) { const el = $(id), nub = el.querySelector('i'); let who = null; const move = (e) => { const r = el.getBoundingClientRect(); let x = (e.clientX - r.left - 66) / 52, y = (e.clientY - r.top - 66) / 52; const l = Math.max(1, Math.hypot(x, y)); x /= l; y /= l; stick[id] = [x, y]; nub.style.transform = `translate(${x * 42}px,${y * 42}px)`; }, end = () => { who = null; stick[id] = [0, 0]; nub.style.transform = ''; };
+  el.addEventListener('pointerdown', (e) => { who = e.pointerId; el.setPointerCapture(who); move(e); }); el.addEventListener('pointermove', (e) => { if (e.pointerId === who) move(e); }); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
+let padHeld = {};
+function read() {
+  const k = (...c) => (c.some((v) => keys.has(v)) ? 1 : 0), dead = (v) => (Math.abs(v) < 0.12 ? 0 : v * Math.abs(v)); let fly = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), turn = k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight'), slide = k('KeyE') - k('KeyQ'), lift = k('Space') - k('ShiftLeft', 'ShiftRight', 'KeyX');
+  lift -= dead(stick.left[1]); turn -= dead(stick.left[0]); fly -= dead(stick.right[1]); slide += dead(stick.right[0]);
+  let pads = []; try { pads = navigator.getGamepads?.() ?? []; } catch { /* the frame does not allow gamepads */ }
+  for (const p of pads) if (p?.connected && p.axes.length > 3) { lift -= dead(p.axes[1]); turn -= dead(p.axes[0]); fly -= dead(p.axes[3]); slide += dead(p.axes[2]); const hit = (i) => { const was = padHeld[i]; padHeld[i] = p.buttons[i]?.pressed; return padHeld[i] && !was; }; if (hit(0) && !playing && !$('go').disabled) take(); if (hit(3) && playing) swap(); if (hit(9) && playing) take(); break; }
+  return { fly: clamp(fly, -1, 1), slide: clamp(slide, -1, 1), turn: clamp(turn, -1, 1), lift: clamp(lift, -1, 1) };
+}
+const swap = () => { first = !first; }; $('view').onclick = swap;
+
+// ---- sound: four detuned rotors and wind, made on the spot
+let audio = null, loud = true;
+function hum() { if (audio) { audio.ctx.resume(); return; } try { const ctx = new (window.AudioContext ?? window.webkitAudioContext)(), out = ctx.createGain(), soft = ctx.createBiquadFilter(), rotors = []; out.gain.value = 0.0; soft.type = 'lowpass'; soft.frequency.value = 900; soft.connect(out).connect(ctx.destination); for (const d of [0, 1.7, 3.1, 4.6]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 95 + d; g.gain.value = 0.16; o.connect(g).connect(soft); o.start(); rotors.push([o, d]); }
+  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), wind = ctx.createGain(); n.buffer = b; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 500; nf.Q.value = 0.6; wind.gain.value = 0; n.connect(nf).connect(wind).connect(ctx.destination); n.start(); audio = { ctx, out, rotors, wind, soft }; } catch { audio = null; } }
+function tone(list, gap = 0.09, kind = 'triangle') { if (!audio || !loud) return; list.forEach((f, i) => { const { ctx } = audio, o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * gap; o.type = kind; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5); }); }
+$('sound').onclick = () => { loud = !loud; $('sound').textContent = loud ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', loud); };
+
+// ---- the game
+let playing = false, clock = 0, next = 0, yaw = 0, shake = 0, flying = false; const pos = world.start.clone(), vel = V(), tilt = V(), eye = V(), look = V(), tmp = V();
+let best = null; try { best = +localStorage.getItem('dawn-drone-best') || null; } catch { /* storage may be off */ }
+const say = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+let hush = 0; function flash(words, ms = 1100) { $('flash').textContent = words; $('flash').style.opacity = 1; clearTimeout(hush); hush = setTimeout(() => { $('flash').style.opacity = 0; }, ms); }
+function light() { gates.forEach((g, i) => { g.material = i === next ? bright : dim; g.visible = !playing || i >= next; g.scale.setScalar(1); }); }
+function take() { hum(); document.activeElement?.blur(); playing = true; flying = false; clock = 0; next = 0; yaw = 0; vel.set(0, 0, 0); tilt.set(0, 0, 0); pos.copy(world.start); eye.copy(pos).add(V(0, 1.3, 3.8)); look.copy(pos); light(); $('card').hidden = true; for (const i of ['hud', 'view', 'sound', 'mark']) $(i).hidden = false; for (const i of ['left', 'right']) $(i).hidden = !touch; flash(touch ? 'Push the left stick up to take off' : 'Space to take off', 2600); }
+$('go').onclick = take;
+function finishRun() { playing = false; const record = !best || clock < best; if (record) { best = clock; try { localStorage.setItem('dawn-drone-best', best); } catch { /* not kept */ } } tone([523, 659, 784, 1047, 1319], 0.12); $('head').textContent = say(clock); $('intro').textContent = record ? 'Your best flight so far. All 14 gates.' : `All 14 gates. Your best is still ${say(best)}.`; $('keys').hidden = true; $('go').textContent = 'Fly again'; $('card').hidden = false; for (const i of ['hud', 'view', 'mark', 'left', 'right']) $(i).hidden = true; ride = (12.7 / 14); light(); }
+function bump(power) { if (power < 1.2) return; shake = Math.min(1, power * 0.08); tone([90, 60], 0.03, 'square'); }
+
+function fly(dt) {
+  const c = read(); if (!flying) { if (c.lift > 0.2 || c.fly || c.slide) { flying = true; } else return; }
+  clock += dt; yaw += c.turn * dt * 1.9; const s = Math.sin(yaw), k = Math.cos(yaw), top = 15, want = tmp.set((-s * c.fly + k * c.slide * 0.75) * top, c.lift * 7, (-k * c.fly - s * c.slide * 0.75) * top), ease = 1 - Math.exp(-dt * 2.1); vel.x += (want.x - vel.x) * ease; vel.z += (want.z - vel.z) * ease; vel.y += (want.y - vel.y) * (1 - Math.exp(-dt * 4));
+  pos.addScaledVector(vel, dt); const over = V().copy(pos).sub(GATES[next]);
+  const jetty = Math.abs(pos.x - 5) < 1.4 && Math.abs(pos.z - world.jetty.z) < 6, low = Math.max(0.35, height(pos.x, pos.z) + 0.4, jetty ? 1.0 : -9); if (pos.y < low) { bump(-vel.y + Math.hypot(vel.x, vel.z) * 0.12); pos.y = low; vel.y = Math.max(0, vel.y); vel.x *= 0.96; vel.z *= 0.96; } if (pos.y > 38) { pos.y = 38; vel.y = Math.min(0, vel.y); }
+  const r = Math.hypot(pos.x, pos.z); if (r > 100) { pos.x *= 100 / r; pos.z *= 100 / r; if (r > 100.4) flash('Turn back to the lake'); }
+  for (const [x, z, rad, tall] of world.solid) { const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz), m = rad + 0.5; if (d < m && pos.y < tall) { const nx = dx / (d || 1), nz = dz / (d || 1), hit = -(vel.x * nx + vel.z * nz); pos.x = x + nx * m; pos.z = z + nz * m; if (hit > 0) { vel.x += nx * hit * 1.5; vel.z += nz * hit * 1.5; bump(hit); } } }
+  const g = gates[next]; if (over.length() < 2.5) { next++; tone([660 + next * 30, 990 + next * 45]); if (next === 14) return finishRun(); flash(`${next} of 14`, 800); light(); } else if (over.length() < 5) { /* close: the marker hides itself */ }
+  const f = -(vel.x * s + vel.z * k), side = vel.x * k - vel.z * s; tilt.x = lerp(tilt.x, -f * 0.03, ease * 2); tilt.z = lerp(tilt.z, -side * 0.035 + c.turn * 0.12 * Math.min(1, Math.abs(f) / 6), ease * 2);
+}
+// between games the drone flies the course by itself
+let ride = 12.55 / 14; const ahead = V();
+function demoRide(dt) { ride = (ride + dt * (calm ? 0.004 : 0.0125)) % 1; ROUTE.getPointAt(ride, pos); ROUTE.getPointAt((ride + 0.012) % 1, ahead); const w = Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)), d = Math.atan2(Math.sin(w - yaw), Math.cos(w - yaw)); yaw += d * Math.min(1, dt * 2); vel.copy(ahead).sub(pos).normalize().multiplyScalar(5); tilt.set(-0.16, 0, clamp(d * 1.2, -0.35, 0.35)); }
+
+const proj = V();
+function frame(dt, t) {
+  if (playing) fly(dt); else demoRide(dt); const still = playing && !flying;
+  drone.position.copy(pos); if (!still) drone.position.y += Math.sin(t * 2.3) * 0.025; drone.rotation.set(tilt.x, yaw, tilt.z, 'YXZ'); drone.userData.props.forEach((p, i) => { p.rotation.y += (still ? 0 : 41) * dt * (i % 3 ? 1 : -1); });
+  const speed = vel.length(), s = Math.sin(yaw), k = Math.cos(yaw), portrait = camera.aspect < 0.8;
+  if (first && playing) { eye.set(pos.x - s * 0.5, pos.y - 0.05, pos.z - k * 0.5); camera.position.copy(eye); camera.rotation.set(tilt.x * 0.55 - 0.04, yaw, tilt.z * 0.6, 'YXZ'); drone.visible = false; }
+  else { drone.visible = true; const back = portrait ? 4.4 : 3.3, goal = tmp.set(pos.x + s * back, pos.y + 1.05, pos.z + k * back); goal.y = Math.max(goal.y, height(goal.x, goal.z) + 0.6, 0.45); eye.lerp(goal, window.__HOLD ? 1 : 1 - Math.exp(-dt * 5)); camera.position.copy(eye); look.set(pos.x - s * 3, pos.y + 0.35, pos.z - k * 3); if (!playing && !portrait) look.addScaledVector(V(k, 0, -s), -2.3); camera.lookAt(look); camera.rotateZ(tilt.z * -0.18); }
+  if (shake > 0.01 && !calm) { camera.position.x += Math.sin(t * 90) * shake * 0.08; camera.position.y += Math.cos(t * 77) * shake * 0.08; shake *= Math.exp(-dt * 6); }
+  const area = 80 / sun.shadow.mapSize.x, ax = Math.round((camera.position.x - s * 20) / area / 8) * area * 8, az = Math.round((camera.position.z - k * 20) / area / 8) * area * 8; sun.target.position.set(ax, 2, az); sun.position.copy(sun.target.position).addScaledVector(SUN, 95);
+  U.uTime.value = t; U.uCenter.value.copy(camera.position); U.uCenter.value.x -= s * 17; U.uCenter.value.z -= k * 17; const ground = Math.max(0, height(pos.x, pos.z)); U.uDrone.value.set(pos.x, pos.y, pos.z, still ? 0 : clamp(1.25 - (pos.y - ground) * 0.32, 0, 1)); tricks[0].update(t); world.waves.offset.set(t * 0.011, t * 0.017);
+  const pulse = 1 + Math.sin(t * 5) * 0.03; gates[next % 14]?.scale.setScalar(playing ? pulse : 1);
+  camera.updateMatrixWorld(); finish.render(); watch();
+  if (audio) { const q = audio.ctx.currentTime, live = playing && loud && !document.hidden; audio.out.gain.setTargetAtTime(live && flying ? 0.05 + Math.min(0.03, speed * 0.002) : 0, q, 0.12); audio.wind.gain.setTargetAtTime(live ? 0.006 + Math.min(0.06, speed * 0.004) : 0, q, 0.2); for (const [o, d] of audio.rotors) o.frequency.setTargetAtTime(96 + d + speed * 4.2 + vel.y * 5, q, 0.08); }
+  if (playing) { $('time').textContent = say(clock); $('gates').textContent = `Gate ${next + 1} of 14`; $('air').textContent = `${Math.round(speed * 3.6)} km/h, ${Math.max(0, pos.y - ground).toFixed(0)} m up`;
+    proj.copy(GATES[next]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > 0, far = GATES[next].distanceTo(pos); proj.applyMatrix4(camera.projectionMatrix); let x = proj.x, y = proj.y; if (behind) { x = -x; y = -y; } const out = behind || Math.abs(x) > 0.86 || Math.abs(y) > 0.8, m = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.78, 0.001); if (out) { x /= m; y /= m; } const a = Math.atan2(x * camera.aspect, y), el = $('mark'); el.style.opacity = out || far > 14 ? 1 : 0; el.style.transform = `translate(calc(${(x + 1) / 2 * innerWidth}px - 50%),calc(${(1 - y) / 2 * innerHeight}px - 50%))`; el.firstChild.style.transform = `rotate(${out ? a : Math.PI}rad)`; el.lastChild.textContent = `${Math.round(far)} m`; }
+}
+light(); ROUTE.getPointAt(ride, pos); ROUTE.getPointAt(ride + 0.012, ahead); yaw = Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)); eye.copy(pos).add(V(Math.sin(yaw) * 3.5, 1.2, Math.cos(yaw) * 3.5));
+let was = performance.now(); frame(0.016, was / 1000);
+$('go').disabled = false; $('go').textContent = 'Fly'; if (best) $('intro').textContent += ` Your best time is ${say(best)}.`;
+if (!window.__HOLD) renderer.setAnimationLoop(() => { const now = performance.now(), dt = Math.min(0.05, (now - was) / 1000); was = now; frame(dt, now / 1000); });
+window.demo = { set, frame, fly, get vel() { return vel; }, get yaw() { return yaw; }, get clock() { return clock; }, take, keys, on, get pos() { return pos; }, get next() { return next; }, get playing() { return playing; }, go(u) { ride = u; ROUTE.getPointAt(u, pos); ROUTE.getPointAt((u + 0.012) % 1, ahead); yaw = Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)); }, gates: GATES };
+</script>
+<!-- Contains code from the cinematic-3d skill.
+MIT License
+
+Copyright (c) 2026 ShawnLYZ
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<script src="/lib/appback.js" defer></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/dawn/sw.js",{scope:"/dawn/"}).catch(()=>{});</script>
+</body></html>

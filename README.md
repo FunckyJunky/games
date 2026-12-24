@@ -325,6 +325,8 @@ public/                 the website
   xiao/                 XIAO.EXE (error.blue/xiao): Chrome/Edge flasher for the Seeed XIAO ESP32S3 Sense (the one with the camera).
                         programs.json written by tools/xiao-fwpub.sh. MICRO.OCO (esp32/XiaoMicro): WiFi search + password, the
                         app's login code, a camera test, battery settings and wiring, all over the cable.
+  dawn/                 Dawn drone (error.blue/dawn): drone race through 14 gates over a lake at sunrise, Three.js, one file. Not in games.json,
+                        so not on the home page. Installable (manifest, sw.js "dawn-v1"); best time in localStorage "dawn-drone-best".
   micro.oco/            MICRO.OCO (error.blue/micro.oco): the web app of that camera, live picture, battery, signal. NOT listed in
                         games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
                         public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).

@@ -1,0 +1,15 @@
+{
+  "id": "/dawn/",
+  "name": "Dawn drone",
+  "short_name": "Dawn drone",
+  "description": "Fly a drone through 14 gates over a mountain lake at sunrise.",
+  "start_url": "/dawn/",
+  "scope": "/dawn/",
+  "display": "fullscreen",
+  "background_color": "#d99a6c",
+  "theme_color": "#d99a6c",
+  "icons": [
+    { "src": "/dawn/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/dawn/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
