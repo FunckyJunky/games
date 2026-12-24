@@ -380,6 +380,8 @@ public/                 the website
                         crew.js seal()/outside()/guard(): once the hatches are shut (gang() in voyage.js) no way leads through the control-car ladder, the
                         gangways or the hall floor; they only shut when nobody is outside; guard() puts anybody without a floor back where he last stood.
                         Input: SET.ctrl auto/key/pad, SET.padId; walking with the mouse caught = S.fpv (S.fs: with full screen), main.js enter()/leave()/relock().
+                        js/float.js + floatsim.js: "How she floats", the page about the gas and ballast board (error.blue/hindenburg/#floats, start page, ship's paper,
+                        E or H at the board): ten lessons, free flight, what one pull sets going. floatsim.js is the physics alone; window.__flo for tests.
                         js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
                         and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
                         js/labels.js + labels.json: the name plates. After moving an instrument run tools/hindenburg/plates.py, which finds a free flat place for each.
