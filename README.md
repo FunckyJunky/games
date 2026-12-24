@@ -405,6 +405,10 @@ public/                 the website
                         js/world.js: uniform rz (SET.real) switches the twelve realism steps of the country, sea, clouds, sky and trees; 0 is exactly the old look.
                         live/ pages: My post (serve.js S.phone, message m: task, offers, questions, mishaps, record), Crew, Ship (map, systems from message y, weather), Tasks, Story. Crew opens on Now: task, post, standby, relaxing, asleep (st5 in live.js), with Take over on every row.
                         The phone can act: be, pick, ans, order, eve, follow, beside, fav, pause (voyage.js act). Test both together with tools/hindenburg/lv.py.
+                        js/owner.js: the guest is the owner. Orders to the captain (height, speed, course, stand still, land, cast off, a way on the world map, withdraw), his objections, and free flight away from the timetable:
+                        O.G is the real place on the globe, O.free says she has left the plan, O.gap and O.shift put the clock right when she comes back. New York as a destination leads into the ending of the story.
+                        js/owner-say.js: what is answered (all spoken: tools/hindenburg/voices.py) and how each order is divided into tasks (JOB, same words as routine.js). js/earth.js: land.js coastlines, real airfields, high ground, planner with fuel stops.
+                        js/worldmap.js: the map of the world, the same one in the game, on the chart table and in live/. Tests: tools/hindenburg/ow.py a|b|c|d and lo.py (from the phone).
                         #sail: the sheet that covers the hall while the voyage loads. Screen display: #vinfo top right, one person top left, #vbar hides itself.
                         js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
                         and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
