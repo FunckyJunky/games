@@ -203,6 +203,10 @@ body.padeye:not(.mapon) #eye{display:block;position:fixed;left:50%;top:50%;width
 <div id="s2" hidden><h1>Which voyage?</h1><div id="startL"></div><p><button id="goB">‹ Back</button></p></div></div></div>
 <div id="list" hidden><div class="card"></div></div>
 <div id="load"><b>Hindenburg</b><div id="loadB"><div id="loadG"></div><svg viewBox="0 0 250 52" id="loadship"></svg></div><span id="loadT">Opening the hangar</span><small id="loadC"></small></div>
+<script type="module">
+// no 3D in this browser: say so, and still open the page that needs none
+if (!document.createElement('canvas').getContext('webgl2')) { const t = document.querySelector('#loadT'), open = async () => (await import('./js/float.js')).openFloat({ close: { name: 'Back' } }), b = document.createElement('button'); t.textContent = 'This browser shows no 3D pictures. Switch on hardware acceleration in its settings, or try another browser.'; b.textContent = 'How she floats works without 3D ›'; b.style.cssText = 'display:block;margin:18px auto 0;min-height:44px;padding:0 18px;border:1px solid currentColor;font:inherit;color:inherit;background:none;cursor:pointer'; b.onclick = open; t.after(b); if (location.hash == '#floats') open(); }
+</script>
 <script type="module" src="js/main.js?v=e0e5987c"></script>
 <script src="/lib/appback.js" defer></script>
 </body>
