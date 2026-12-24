@@ -1,5 +1,6 @@
 // The story, told. For the story board (board.js): what each part of the voyage was about, scene by scene, and who the sixty people are.
 // Nothing here is shown before the player has lived it: a piece of a chapter appears when its line has been spoken (k: how that line begins), a scene when it has been played, a person when one has met him.
+import { TOLD } from './plans.js'; import { wxTold } from './weather.js';
 export const CHAPTERS = {
   brief: { t: 'The briefing', x: 'A May morning in 1936, a little before ten, in the great hall at Frankfurt. The crew has lined up beside the ship with its bags. There will be no passengers this time. That is why the captain can say aloud what he wants to try.', b: [
     { k: 'Brandt> Herr Kapitän, I report', t: 'Fifty-nine, all present', x: 'Konrad Brandt, first officer, presents the crew. He is the only man on board who may make a joke before the captain has had his say, and he uses it. Fifty-nine people and the captain: that is everybody who is needed to carry a house of the air across an ocean, feed it, warm it, steer it and mend it.' },
@@ -247,3 +248,6 @@ export const LIVES = {
   Nolte: ['Electrician, and a chess player.', 'He thinks for a day about one move, and for a second about a fuse.', 'His shoulder has hurt since the war. The doctor asks about it between two moves, so that it does not sound like a question.'],
   Fuchs: ['He looks after the generators, and after one tomato plant.', 'He comes from Bochum, where everything he planted turned grey with coal dust.', 'The plant stands in the warm air of the diesel. He has promised the first tomato to four different people.'],
   Loos: ['Keel fitter. At fifty-nine he has flown on every ship there was.', 'He looks after the fuel and the water, and has a story from 1910 for every occasion.', 'He was there when the first passenger ship came down in a forest, and he went up again a year later. Somebody had to look for the hat, he says.'] };
+
+// what everybody has lived for himself, the circles of friends, and the thread of the eighty-fourth sausage (plans.js)
+Object.assign(TALES, TOLD, wxTold);

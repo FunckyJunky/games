@@ -424,6 +424,17 @@ public/                 the website
                         sleep.js: nightclothes, sleeping positions, a blanket draped over the figure as it lies.
                         Ladders (crew.js mayClimb/queue, space.js free): one direction at a time, the far end is cleared first, two men and then the other
                         side; whoever has not moved for 7 s (16 s in a queue) is let through by everybody. Test: ldr.py.
+                        Own scripts, friends, tasks: plans.js holds the text (PLANS: 60 people, what each wants and three steps with hour,
+                        partners, place, lines; THREAD: the cat; CIRCLES: 14 circles of friends). voyage.js plays the steps (due, ownStep,
+                        lives2; game.own = steps behind, game.told = really happened), evenings.js the circles (real Skat, Yacht, dominoes,
+                        chess, song; "nip" hides its flask when an officer or the player comes within 8 m). No alcohol before a watch.
+                        tasks.js: one model of every task (order, chain, steps, progress, what it keeps in order: SYS). A system runs down by
+                        the hour, finished work fills it, the lowest breaks first (chief.js C.due). RT.begin(w, {you}) = the player's order.
+                        taskpage.js draws Tasks and the chain of command for the paper (board.js) and the phone (live/) from snap().
+                        weather.js: eleven weathers by hour of the crossing with their general plan (same words as the faults in chief.js),
+                        fall.js: rain, snow, hail, rainbow, icebergs. New text needs `python3 tools/hindenburg/voices.py`; the song is
+                        tools/hindenburg/song.py. Text modules that script.js imports must not import three (voices.py runs them in node).
+                        works.js + worksim.js: "How she works" (error.blue/hindenburg/#works): one sim per system and the whole ship as a net.
                         Start: main.js `ask` asks before anything is loaded (voyage or explore, new or saved). Look of start page, book and settings: the
                         newspaper block at the end of the CSS (Old Standard, OFL). `?test=1&ask=1` asks in tests too (askt.py).
                         crew.js `walls` keeps people out of walls, `drawn` is where a person is shown (still while standing). Tests in tools/hindenburg:

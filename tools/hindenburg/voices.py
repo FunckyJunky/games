@@ -5,10 +5,10 @@ import json,os,subprocess,sys,re,numpy as np,soundfile as sf,sherpa_onnx,tempfil
 H=os.path.dirname(os.path.abspath(__file__)); P=H+'/../../public/hindenburg/'; OUT=P+'voice/'; os.makedirs(OUT,exist_ok=True); D=os.environ.get('KOKORO','/home/claude/tts/kokoro-multi-lang-v1_0')+'/'
 js="import('"+os.path.abspath(P+'js/script.js')+"').then(m=>console.log(JSON.stringify(m.allLines().map(l=>({...l,v:m.VOICE[l.who]||null,acc:m.accentOf(l.who),st:m.STYLE[l.who]||null,say:m.SAY.reduce((t,[a,b])=>t.replace(a,b),l.text)})))))"
 with tempfile.TemporaryDirectory() as t:
-    open(t+'/package.json','w').write('{"type":"module"}'); [open(t+'/'+f,'w').write(open(P+'js/'+f).read()) for f in ('script.js','journey.js','talk.js','chief.js','routine.js','duties.js')]; js=js.replace(os.path.abspath(P+'js/script.js'),t+'/script.js'); L=json.loads(subprocess.check_output(['node','--input-type=module','-e',js]))
+    open(t+'/package.json','w').write('{"type":"module"}'); [open(t+'/'+f,'w').write(open(P+'js/'+f).read()) for f in ('script.js','journey.js','talk.js','chief.js','routine.js','duties.js','plans.js','tasks.js','weather.js','ranks.js')]; js=js.replace(os.path.abspath(P+'js/script.js'),t+'/script.js'); L=json.loads(subprocess.check_output(['node','--input-type=module','-e',js]))
 want={l['id'] for l in L}; miss=[l['who'] for l in L if not l['v']]; assert not miss,('no voice for',miss)
 for f in os.listdir(OUT):
-    if f[:-4] not in want: os.remove(OUT+f)
+    if f!='song' and f[:-4] not in want: os.remove(OUT+f)
 L=list({l['id']:l for l in L}.values()); FIRST=os.environ.get('ONLY','').split(','); new=[l for l in L if not os.path.exists(OUT+l['id']+'.mp3') and (FIRST==[''] or l['id'] in FIRST)]; print(len(L),'lines,',len(new),'new',flush=True)
 if new:
     # words the model's word list does not have: names by hand, the rest by rule. (Without this it leaves such words out without saying so.)
