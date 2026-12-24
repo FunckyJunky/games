@@ -382,6 +382,9 @@ public/                 the website
                         Input: SET.ctrl auto/key/pad, SET.padId; walking with the mouse caught = S.fpv (S.fs: with full screen), main.js enter()/leave()/relock().
                         js/float.js + floatsim.js: "How she floats", the page about the gas and ballast board (error.blue/hindenburg/#floats, start page, ship's paper,
                         E or H at the board): ten lessons, free flight, what one pull sets going. floatsim.js is the physics alone; window.__flo for tests.
+                        live/: the second screen (error.blue/hindenburg/live, phone first): story, ship cut open with the crew, crew overview. js/link.js in the game sends
+                        p/d/w/g/s/pic over room hindenburg/<CODE> (lib/gamelab.js) only while somebody looks; Menu > On your phone gives QR and code. live/ship.js is
+                        taken from the drawn ship: when decks or crew change, make it anew (CREW must keep the order of crew.list).
                         js/ship.js: the ship's running state (engines, current, gas, water, rudders, compass, air, time). js/instruments.js: needles, displays, moving controls,
                         and the USE table: [label name, verb, what E does, live reading]. A dial goes live by drawing it with dials.X; a moving part with Batch.part(id).
                         js/labels.js + labels.json: the name plates. After moving an instrument run tools/hindenburg/plates.py, which finds a free flat place for each.
