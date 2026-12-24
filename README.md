@@ -332,6 +332,9 @@ public/                 the website
                         purpose (noindex). One file. iPhone needs the Bluefy browser (Safari has no Web Bluetooth); Web MIDI is the
                         fallback elsewhere. gen() = patterns, genForm() = intro/build/drop, notesAt() = what sounds on a step,
                         packets()/pump() = BLE-MIDI. localStorage "opz-mix".
+                        Bluefy: no name filters (empty list), write calls may be missing or hang, so findWays()/pump() switch between
+                        them and soundCheck() asks what is heard. Learn = takes the drum note from a key on the OP-Z. MIDI tester
+                        (tRun/tHit): one channel through notes 0-127. OP-Z already paired with iOS: use Web MIDI Browser.
   micro.oco/            MICRO.OCO (error.blue/micro.oco): the web app of that camera, live picture, battery, signal. NOT listed in
                         games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
                         public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).

@@ -95,6 +95,9 @@ details ol{margin:0 0 12px;padding-left:22px}details li{margin:0 0 8px}
 .sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;flex:none;transition:background .15s}
 .sw input::after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
 .sw input:checked{background:var(--ok)}.sw input:checked::after{left:23px}
+#tnow{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--m)}#tnow b{font-size:32px;line-height:1}#tnow span{color:var(--smute);font-size:14px}
+.oct,.key{grid-template-columns:repeat(6,1fr);--c:var(--ok)}.ed.oct button,.ed.key button{background:var(--key);color:var(--ink);box-shadow:0 2px 0 var(--keysh);font-size:14px;height:44px}
+.ed.key button.sh{background:var(--off);color:#fff}.ed.oct button.hit,.ed.key button.hit{background:var(--ok);color:#06230f}
 /* thumb bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .bar>div{max-width:592px;margin:auto;display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center}
@@ -127,13 +130,24 @@ details ol{margin:0 0 12px;padding-left:22px}details li{margin:0 0 8px}
  <label class="br">BPM<input type="range" id="bpmr" min="60" max="200" step="1"></label>
  <div class="seg" id="mode"><button data-m="mix">Play the mix</button><button data-m="loop">Loop 4 bars</button></div>
  <section id="tracks"></section>
+ <details id="tester"><summary>MIDI tester</summary>
+  <div class="dt" style="padding-top:0">
+   <div class="two"><label>Channel<div class="stp"><button class="k" id="tcm" aria-label="Channel down">&minus;</button><output id="tch"></output><button class="k" id="tcp" aria-label="Channel up">+</button></div></label>
+   <label>Speed<input type="range" id="tsp" min="1" max="12" value="4"></label></div>
+   <div class="scr" id="tnow" aria-live="off"><b id="tn">C-1</b><span id="ti">note 0</span></div>
+   <div class="ed oct" id="toc"></div>
+   <div class="ed key" id="tky"></div>
+   <div class="row"><button class="k" id="trun" style="flex:1">Play all notes</button><button class="k" id="tuse"></button></div>
+   <p class="hint" id="tlink"></p>
+  </div></details>
  <details id="setup"><summary>OP-Z setup and sync</summary>
   <ol>
    <li>On the OP-Z, hold <b>tempo + screen</b> to open its MIDI settings.</li>
    <li>Turn <b>key 1 off</b> (channel one to active). If it's on, the kick plays on whichever track you have selected.</li>
-   <li>Turn <b>key 2 on</b> (incoming MIDI) and <b>key 4 on</b> (MIDI clock in).</li>
-   <li>Close the OP-Z app if it's open, press the Bluetooth button on the back until it flashes, then tap Connect OP-Z here.</li>
+   <li>Turn <b>key 2 on</b> (incoming MIDI). Without it the OP-Z ignores this app. Turn <b>key 4 on</b> too (MIDI clock in).</li>
+   <li>Disconnect the OP-Z in iPhone Settings, GarageBand and the OP-Z app: it talks to one app at a time. Hold the Bluetooth button under the OP-Z until it flashes, then tap Connect OP-Z here in Bluefy.</li>
   </ol>
+  <p class="hint" style="padding:0 0 12px"><b>Connection:</b> <span id="link"></span></p>
   <label class="sw"><span>Phone sound<small>Hear the mix on this phone</small></span><input type="checkbox" id="snd"></label>
   <label class="sw"><span>Send tempo<small>The OP-Z follows this BPM</small></span><input type="checkbox" id="clk"></label>
   <label class="sw"><span>Start the OP-Z too<small>Its own pattern plays along. Turn on to record the mix into the OP-Z.</small></span><input type="checkbox" id="trn"></label>
@@ -273,21 +287,49 @@ function packets(evs){ // BLE-MIDI: header, then timestamp + message, 20 bytes a
   p.push(128|ts&127,...e.m);if(e.m[0]!==0xF8)p.clock=false}
  return res;
 }
+// iPhone browsers differ in which write call they have, and which one really reaches the OP-Z. So: know them all,
+// give up on one that hangs or fails, and let the sound check step to the next.
+const wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('no answer')),ms))]);
+let ways=[],way=0,fails=0,nSent=0,nRecv=0,lastErr='',lastIn='',learn=null;
+function findWays(c){
+ const p=c.properties||{},w=[];
+ for(const[n,f]of[['fast','writeValueWithoutResponse'],['standard','writeValue'],['confirmed','writeValueWithResponse']])if(typeof c[f]==='function')w.push([n,d=>c[f](d)]);
+ if(p.write===true&&p.writeWithoutResponse===false)w.reverse();
+ return w;
+}
 async function pump(){
  if(sending)return;sending=true;
  while(out.length&&chr){
   if(out.length>24)for(let k=out.length-1;k>=0;k--)if(out[k].clock)out.splice(k,1);
-  const d=new Uint8Array(out.shift());
-  try{chr.properties&&chr.properties.writeWithoutResponse&&chr.writeValueWithoutResponse?await chr.writeValueWithoutResponse(d):await chr.writeValue(d)}
-  catch(e){if(!ble||!ble.gatt.connected)break;await new Promise(r=>setTimeout(r,4))}
+  const p=out.shift();
+  try{await wait(ways[way][1](new Uint8Array(p)),700);nSent++;fails=0}
+  catch(e){lastErr=String(e&&e.message||e);if(!chr||!ble||ble.gatt.connected===false)break;
+   if(++fails>=3&&ways.length>1){way=(way+1)%ways.length;fails=0}
+   p.tries=(p.tries||0)+1;if(!p.clock&&p.tries<7)out.unshift(p);await new Promise(r=>setTimeout(r,8))}
  }
  sending=false;
 }
-function send(evs){if(!evs.length)return;if(chr){out.push(...packets(evs));pump()}else if(port)for(const e of evs)port.send(e.m)}
+function gotMidi(m){ // something was played on the OP-Z itself
+ nRecv++;if((m[0]&0xF0)!==0x90||!m[2])return;
+ const i=TR.findIndex(x=>x.ch===(m[0]&15)+1);lastIn=(i<0?'channel '+((m[0]&15)+1):TR[i].name)+', note '+m[1];
+ if(learn&&i===learn.i){S.t[i][learn.k]=m[1];learn=null;save();drawTracks()}
+}
+function onBle(e){
+ const v=e.target.value;if(!v)return;const b=new Uint8Array(v.buffer,v.byteOffset||0,v.byteLength);let i=1,st=0;
+ while(i<b.length){
+  if(b[i]&128){i++;if(b[i]&128){const x=b[i++];if(x>=0xF8){gotMidi([x]);continue}st=x}}
+  if(!st||st>=0xF0||i>=b.length)return;
+  const n=(st&0xE0)===0xC0?1:2;gotMidi([st,...b.slice(i,i+n)]);i+=n}
+}
+function send(evs){if(!evs.length)return;if(chr){out.push(...packets(evs));pump()}else if(port)for(const e of evs){port.send(e.m);nSent++}}
 async function openBle(){
- const srv=await ble.gatt.connect(),s=await srv.getPrimaryService(SVC),c=await s.getCharacteristic(CHR);
- try{await c.readValue()}catch(e){} // a first read lets the phone pair if the OP-Z asks for it
- chr=c;out.length=0;
+ const srv=await wait(ble.gatt.connect(),15000),sv=await wait(srv.getPrimaryService(SVC),8000),c=await wait(sv.getCharacteristic(CHR),8000);
+ // Listening to the OP-Z also makes the phone pair with it if that is needed. Never wait for ever on it.
+ let ok=false;try{c.addEventListener('characteristicvaluechanged',onBle);await wait(c.startNotifications(),5000);ok=true}catch(e){lastErr='listen: '+(e&&e.message||e)}
+ if(!ok)try{await wait(c.readValue(),2000)}catch(e){}
+ ways=findWays(c);if(way>=ways.length)way=0;fails=0;
+ if(!ways.length)throw Error('this browser cannot send Bluetooth data');
+ out.length=0;chr=c;
 }
 async function lost(){
  chr=null;out.length=0;if(!wantBle)return ui();
@@ -298,30 +340,55 @@ async function lost(){
 function status(c,t){$('conn').className='k '+c;$('conn').lastElementChild.textContent=t}
 function say(html,btns){const m=$('msg');m.hidden=!html;m.innerHTML='';if(!html)return;const p=document.createElement('p');p.style.margin=0;p.textContent=html;m.append(p);
  const d=document.createElement('div');d.className='row';for(const[t,f]of[...(btns||[]),['Close',()=>say('')]]){const b=document.createElement('button');b.className='k';b.textContent=t;b.onclick=f;d.append(b)}m.append(d)}
+const IOS=/iPhone|iPad|iPod|Bluefy/i.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
 async function connect(any){
  if(live()){stop();wantBle=false;if(ble&&ble.gatt.connected)ble.gatt.disconnect();chr=null;port=null;S.snd=true;return ui()}
  if(navigator.bluetooth&&navigator.bluetooth.requestDevice){
   try{
-   ble=await navigator.bluetooth.requestDevice(any===true?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{services:[SVC]},{namePrefix:'OP-Z'},{namePrefix:'op-z'}],optionalServices:[SVC]});
-   status('wait','Connecting');
+   ble=await navigator.bluetooth.requestDevice(any===true||IOS?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{services:[SVC]},{namePrefix:'OP-Z'},{namePrefix:'op-z'}],optionalServices:[SVC]});
+   status('wait','Connecting');say('');way=0;nSent=nRecv=0;lastErr=lastIn='';
    ble.addEventListener('gattserverdisconnected',lost);
    wantBle=false;await openBle();wantBle=true;connected();
   }catch(e){ui();
-   if(e&&e.name==='NotFoundError')say('No OP-Z picked. Press the Bluetooth button on the back of the OP-Z until it flashes, and close the OP-Z app: it can only talk to one app at a time.',[['Try again',()=>connect()],['Show all devices',()=>connect(true)]]);
-   else say('Could not open Bluetooth MIDI on that device ('+(e&&e.message||e)+').',[['Try again',()=>connect()]])}
+   if(e&&e.name==='NotFoundError')say('No OP-Z picked. If it is missing from the list, the iPhone is already holding it: disconnect it in Settings, GarageBand and the OP-Z app, press the Bluetooth button under the OP-Z until it flashes, and try again.',[['Try again',()=>connect()],['Show all devices',()=>connect(true)]]);
+   else say('Could not open MIDI on that device ('+(e&&e.message||e)+'). If the OP-Z is connected in iPhone Settings, GarageBand or the OP-Z app, disconnect it there first.',[['Try again',()=>connect()]])}
   return;
  }
  if(navigator.requestMIDIAccess){
-  try{const a=await navigator.requestMIDIAccess(),o=[...a.outputs.values()],z=o.find(x=>/op.?z/i.test(x.name||''));
+  try{const a=await navigator.requestMIDIAccess(),ls=x=>x&&x.values?[...x.values()]:typeof x==='function'?x.call(a):[],o=ls(a.outputs),z=o.find(x=>/op.?z/i.test(x.name||''));
+   for(const x of ls(a.inputs))x.onmidimessage=e=>gotMidi(e.data);
    if(z){port=z;return connected()}
    if(o.length)return say('Which one is the OP-Z?',o.slice(0,6).map(x=>[x.name||'MIDI port',()=>{port=x;connected()}]));
    return say('No MIDI device found. Pair the OP-Z with this device over Bluetooth or USB first, then try again.');
   }catch(e){}}
- say('Safari cannot use Bluetooth MIDI. Open this page in the free Bluefy browser and it connects from there. Until then you can listen on the phone.',[
-  ['Get Bluefy',()=>location.href='https://apps.apple.com/app/id1492822055'],
+ say('This browser cannot send MIDI, even when the iPhone itself is connected to the OP-Z. Open this page in one of these free browsers. If the OP-Z is already connected to your iPhone: Web MIDI Browser. If it is not: Bluefy.',[
+  ['Web MIDI Browser',()=>location.href='https://apps.apple.com/app/web-midi-browser/id953846217'],
+  ['Bluefy',()=>location.href='https://apps.apple.com/app/id1492822055'],
   ['Copy page link',async e=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);e.target.textContent='Copied'}catch(x){prompt('Copy this link',u)}}]]);
 }
-function connected(){S.snd=false;$('snd').checked=false;save();ui();say('Connected. The sound now comes from the OP-Z. If a track stays silent, open OP-Z setup below.')}
+// Phone sound stays on until the OP-Z is really heard.
+let tried=0;
+function connected(){tried=0;ui();soundCheck()}
+const testAll=()=>[3,4,5,0,1,2].forEach((i,k)=>setTimeout(()=>audition(i),k*450));
+function soundCheck(){
+ if(playing)stop();testAll();
+ say('Connected. Six test sounds are going to the OP-Z now: bass, melody, chords, kick, snare, hats. Do you hear them from the OP-Z?',[
+  ['Yes',()=>{S.snd=false;ui();say('')}],['Only some',()=>help(true)],['No',noSound],['Again',soundCheck]]);
+}
+function noSound(){
+ if(chr&&++tried<ways.length){way=(way+1)%ways.length;fails=0;
+  testAll();return say('Trying another way of sending ('+ways[way][0]+'). Do you hear the OP-Z now?',[['Yes',()=>{S.snd=false;ui();say('')}],['No',noSound]])}
+ help(false);
+}
+function help(some){
+ $('setup').open=true;
+ if(some)say('The link works. If the kick is missing, turn off key 1 in the OP-Z MIDI settings. If a drum is missing, open that track here, tap Learn, and press a drum key on the OP-Z.');
+ else if(!nSent)say('Nothing is leaving the phone'+(lastErr?' ('+lastErr+')':'')+'. Turn the OP-Z off and on, disconnect it in every other app, and connect again.');
+ else say('The phone is sending ('+nSent+' packets), but the OP-Z is not playing them. On the OP-Z, hold tempo + screen and check that key 2 (incoming MIDI) is lit. Then press a key on the OP-Z: the Connection line under OP-Z setup should show it.');
+ $('setup').scrollIntoView({block:'start'});
+}
+setInterval(()=>{const l=$('link');if(!$('setup').open)return;
+ l.textContent=!live()?'Not connected in this page. The phone plays the sound.':(chr?'Bluetooth ('+ways[way][0]+')':'MIDI port '+(port.name||''))+'. Sent '+nSent+', received '+nRecv+'.'+(lastIn?' Last key on the OP-Z: '+lastIn+'.':'')+(lastErr?' Last error: '+lastErr+'.':'')},400);
 
 /* ---------- phone sound ---------- */
 let AC,bus,noise;
@@ -373,7 +440,7 @@ function tick(){
 }
 let endAt=0;
 function start(){
- if(playing)return;if(S.snd)audio();
+ if(playing)return;if(tOn)tStop();if(S.snd)audio();
  if(S.mode==='loop')step=0;else if(step>=total()*16)step=0;
  step-=step%16;endAt=0;shown.length=0;nextT=performance.now()+60;playing=true;
  if(live()&&S.trn&&S.clk)push(nextT-2,[0xFA]);
@@ -414,7 +481,7 @@ function detail(i){const T=S.t[i],st=(k,l,v)=>`<label>${l}<div class="stp"><butt
  return`<div class="dt"><div class="bars">${[0,1,2,3].map(b=>`<button class="k${b===edBar?' on':''}" data-a="bar" data-b="${b}">Bar ${b+1}</button>`).join('')}<button class="k" data-a="copy">Use for all</button></div>
  <div class="ed">${Array.from({length:16},(_,x)=>`<button data-a="step" data-x="${x}" aria-label="Step ${x+1}"></button>`).join('')}</div>
  <div class="two"><label>Busy<input type="range" min="10" max="100" value="${T.busy}" data-r="busy"></label><label>Volume<input type="range" min="20" max="127" value="${T.vol}" data-r="vol"></label></div>
- ${i<3?`<div class="two">${st('n1',i===2?'Closed hat sound':'Sound','note '+T.n1)}${i===2?st('n2','Open hat sound','note '+T.n2):''}</div><p class="hint">Each note is a different sample in the OP-Z kit. Step through to hear them.</p>`
+ ${i<3?`<div class="two">${st('n1',i===2?'Closed hat sound':'Sound','note '+T.n1)}${i===2?st('n2','Open hat sound','note '+T.n2):''}</div><div class="row"><button class="k${learn&&learn.k==='n1'?' on':''}" data-a="learn1">Learn${i===2?' closed':''}</button>${i===2?`<button class="k${learn&&learn.k==='n2'?' on':''}" data-a="learn2">Learn open</button>`:''}</div><p class="hint">${learn?'Now press a '+TR[i].name.toLowerCase()+' key on the OP-Z.':'Each note is a different sample. Step through them, or tap Learn and press the one you want on the OP-Z.'}</p>`
  :`<div class="two">${st('oct','Octave',T.oct>0?'+'+T.oct:T.oct)}</div>`}</div>`}
 function label(i,x){const e=S.t[i].pat[edBar*16+x];if(!e||i<3)return e&&i===2&&e.o?'open':'';const m=S.mode,mu=S.t[i].mute;S.mode='loop';S.t[i].mute=false;const n=notesAt(i,edBar*16+x);S.mode=m;S.t[i].mute=mu;return i===5?KEYS[mod(S.key+scaleNote(S.prog[edBar]),12)]:KEYS[n[0].n%12]}
 function refresh(){ // everything that follows the playing bar
@@ -464,7 +531,8 @@ let taps=[];$('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-ta
 $('mode').onclick=e=>{const m=e.target.dataset.m;if(!m||m===S.mode)return;S.mode=m;jump=-1;step=step%16;shown.length=0;ui();cur=-1;draw()};
 $('map').onclick=e=>{const b=e.target.closest('button');if(!b)return;const at=S.form.slice(0,+b.dataset.j).reduce((x,f)=>x+f.b,0);if(S.mode!=='mix'){S.mode='mix';step=at*16+step%16;ui()}else if(playing)jump=at;else step=at*16;cur=-1;draw()};
 $('tracks').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('.tr').dataset.i,T=S.t[i],a=b.dataset.a;
- if(a==='open'){open=open===i?-1:i;edBar=cur>=0?(cur>>4)%4:0;return drawTracks()}
+ if(a==='learn1'||a==='learn2'){const k='n'+a[5];learn=learn&&learn.k===k?null:{i,k};return drawTracks()}
+ if(a==='open'){learn=null;open=open===i?-1:i;edBar=cur>=0?(cur>>4)%4:0;return drawTracks()}
  if(a==='new'){mark();T.seed=seed();gen(i);save();return refresh()}
  if(a==='mute'){T.mute=!T.mute;save();return refresh()}
  if(a==='bar'){edBar=+b.dataset.b;return drawTracks()}
@@ -480,13 +548,39 @@ $('tracks').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const 
  const m=/^(n1|n2|oct)([+-])$/.exec(a);if(m){const d=m[2]==='+'?1:-1;T[m[1]]=m[1]==='oct'?clamp(T.oct+d,-2,2):clamp(T[m[1]]+d,0,127);if(m[1]!=='oct')audition(i,T[m[1]]);
   b.parentNode.querySelector('output').textContent=m[1]==='oct'?(T.oct>0?'+'+T.oct:T.oct):'note '+T[m[1]];save()}
 };
+/* ---------- MIDI tester: walks one channel through every note, octave by octave ---------- */
+let tCh=1,tN=36,tOn=false,tTimer;
+const nName=n=>KEYS[n%12]+(Math.floor(n/12)-1);
+function tHit(n){
+ tN=n;const t=performance.now(),len=Math.min(240,800/+$('tsp').value);
+ if(live()){push(t,[0x90|tCh-1,n,100]);push(t+len,[0x80|tCh-1,n,0])}
+ else{audio();const i=TR.findIndex(x=>x.ch===tCh);voice(i<0?4:i,{n,v:100},AC.currentTime+.02,len/1000)}
+ tDraw();
+}
+function tDraw(){
+ const o=Math.floor(tN/12),i=TR.findIndex(x=>x.ch===tCh);
+ $('tch').textContent=tCh+(i<0?'':' '+TR[i].name);$('tn').textContent=nName(tN);$('ti').textContent='note '+tN+' of 127';
+ [...$('toc').children].forEach((b,k)=>b.classList.toggle('hit',k===o));[...$('tky').children].forEach((b,k)=>{b.classList.toggle('hit',k===tN%12);b.disabled=o*12+k>127});
+ $('trun').textContent=tOn?'Stop':'Play all notes';$('tuse').hidden=i<0||i>2;$('tuse').textContent='Use for '+(TR[i]||TR[0]).name.toLowerCase();
+ $('tlink').textContent=live()?'Notes go to the OP-Z. Tap an octave to start from there.':'Not connected: you hear the phone, not the OP-Z.';
+}
+function tStop(){tOn=false;clearTimeout(tTimer);tDraw()}
+function tRun(from){if(playing)stop();clearTimeout(tTimer);tOn=true;let n=from;(function go(){if(!tOn)return;if(n>127)return tStop();tHit(n++);tTimer=setTimeout(go,1000/+$('tsp').value)})()}
+$('toc').innerHTML=Array.from({length:11},(_,k)=>`<button aria-label="Octave ${k-1}">C${k-1}</button>`).join('');
+$('tky').innerHTML=KEYS.map(k=>`<button class="${k.length>1?'sh':''}">${k}</button>`).join('');
+$('toc').onclick=e=>{const k=[...$('toc').children].indexOf(e.target);if(k<0)return;tOn?tRun(k*12):tHit(Math.min(127,k*12+tN%12))};
+$('tky').onclick=e=>{const k=[...$('tky').children].indexOf(e.target);if(k<0)return;if(tOn)tStop();tHit(Math.floor(tN/12)*12+k)};
+$('trun').onclick=()=>tOn?tStop():tRun(0);
+$('tcm').onclick=()=>{tCh=tCh>1?tCh-1:16;if(tOn)tDraw();else tHit(tN)};$('tcp').onclick=()=>{tCh=tCh<16?tCh+1:1;if(tOn)tDraw();else tHit(tN)};
+$('tuse').onclick=()=>{const i=TR.findIndex(x=>x.ch===tCh);if(i<0||i>2)return;mark();S.t[i].n1=tN;save();drawTracks();$('tuse').textContent='Saved: note '+tN};
+$('tester').ontoggle=()=>{if(!$('tester').open)tStop();else tDraw()};
 let busyMark=false;
 $('tracks').addEventListener('input',e=>{const r=e.target.dataset.r;if(!r)return;const i=+e.target.closest('.tr').dataset.i;if(r==='busy'&&!busyMark){mark();busyMark=true}
  S.t[i][r]=+e.target.value;if(r==='busy'){const p=S.prog;gen(i);S.prog=p;refresh()}save()});
 $('tracks').addEventListener('change',()=>busyMark=false);
 for(const k of['snd','clk','trn','rep'])$(k).onchange=e=>{S[k]=e.target.checked;if(k==='snd'&&S.snd)audio();save()};
 $('panic').onclick=()=>{hush();if(live())for(const x of TR)send(Array.from({length:128},(_,n)=>({t:performance.now(),m:[0x80|x.ch-1,n,0]})))};
-$('test').onclick=()=>TR.forEach((x,i)=>setTimeout(()=>audition(i),i*450));
+$('test').onclick=testAll;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})});
 addEventListener('pagehide',()=>{if(playing)stop()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/^(BUTTON|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName)){e.preventDefault();playing?stop():start()}});
