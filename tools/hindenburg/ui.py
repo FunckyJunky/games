@@ -1,11 +1,11 @@
-from shot import *
-import subprocess
+from srv import *
 with sync_playwright() as p:
-    f=[]
-    for w,h in [(1280,640),(390,780),(844,390)]:
-        b,pg=open_page(p,w,h); pg.screenshot(path=f's/u{w}a.png'); pg.evaluate("document.querySelector('#tPeople').click()"); pg.wait_for_timeout(300); pg.screenshot(path=f's/u{w}b.png')
-        pg.evaluate("document.querySelectorAll('[data-r]')[4].click();__h.frame(20)"); pg.wait_for_timeout(300); pg.screenshot(path=f's/u{w}c.png'); f+=[f's/u{w}{k}.png' for k in 'abc']
-        if w==1280:
-            pg.evaluate("__h.enter();__h.keys;window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));__h.frame(3)"); pg.wait_for_timeout(500); pg.screenshot(path='s/ue.png'); f+=['s/ue.png']; print(pg.evaluate("[__h.renderer.info.memory.geometries,document.querySelector('#keys').hidden,document.querySelector('#keys').innerText]"))
-        b.close()
-    subprocess.run(['montage',*f,'-tile','4x','-geometry','620x420+4+4','sh3.jpg'])
+    b,pg=open_page(p,1280,760); pg.wait_for_timeout(500)
+    pg.evaluate("window.__r=null;void __h.ask().then(r=>{window.__r=r})"); pg.wait_for_timeout(1500); pg.screenshot(path='s/ui1.jpg',type='jpeg',quality=85)
+    pg.click('#goR'); pg.wait_for_timeout(700); pg.click('#roleL button[data-r="Krenz"]'); pg.wait_for_timeout(300); pg.screenshot(path='s/ui2.jpg',type='jpeg',quality=85)
+    print(pg.evaluate("document.querySelector('#roleC').innerText.slice(0,900)+' | H '+document.querySelector('#start').scrollHeight"))
+    pg.set_viewport_size({'width':1024,'height':640}); pg.wait_for_timeout(300); pg.screenshot(path='s/ui3.jpg',type='jpeg',quality=85)
+    pg.set_viewport_size({'width':1280,'height':760}); pg.click('#roleC button[data-from="way"]'); pg.wait_for_timeout(600); print('R',pg.evaluate("JSON.stringify(window.__r)"))
+    pg.evaluate("r=>__h.voyage(null,r.role)",{'role':{'id':'Steffen','from':'way'}}); pg.wait_for_timeout(300); pg.evaluate(BOT); r=go(pg,75,200,False); print(r['task']); pic(pg,'ui4')
+    pg.keyboard.press('KeyG'); pg.wait_for_timeout(700); pg.screenshot(path='s/ui5.jpg',type='jpeg',quality=85)
+    b.close()
