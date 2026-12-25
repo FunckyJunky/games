@@ -66,8 +66,8 @@ function onPos(g) {
 }
 function arrived(r, first) {
   const p = r.arrived, l = b.label(p); ripple(); feel('curious', 6);
-  if (state == 'on') app(r.fresh ? `they are at a place you have never seen before: ${l}. Ask what it is.` : `they just arrived at ${l}.`);
-  else if (state == 'off' && !first) $('said').textContent = r.fresh || !p.name ? "This place is new to me. Where are we?" : `${p.name}. What are you doing here today?`;
+  if (state == 'on' && !mayStart()) conv.sendContextualUpdate(`They just arrived at ${l}${r.fresh ? ', a place you have never seen before' : ''}. Do not say anything about it by yourself.`); else if (state == 'on' && (put('self', Date.now()), 1)) app(r.fresh ? `they are at a place you have never seen before: ${l}. Ask what it is.` : `they just arrived at ${l}.`);
+  else if (state == 'off' && !first) tellLine(r.fresh || !p.name ? 'This place is new to me. Where are we?' : `${p.name}. What are you doing here today?`);
 }
 function locate(on) {
   if (watch) navigator.geolocation.clearWatch(watch); watch = 0; if (!on || !navigator.geolocation) return here();
@@ -103,7 +103,7 @@ let rideT = 0, rideBusy = false, guessed = { t: 0, x: '' };
 // a habit by bus: look up what leaves now before the talk starts, so she knows it already
 async function guess() { const u = !b.riding() && b.usual(), f = b.fix; if (!u?.p.by || !f || Date.now() - f.t > 5 * MIN) return ''; if (Date.now() - guessed.t < 3 * MIN && guessed.p == u.p.id) return guessed.x; const j = await busAsk({ la: f.la.toFixed(4), lo: f.lo.toFixed(4), tla: u.p.la.toFixed(4), tlo: u.p.lo.toFixed(4) }), t = j.trips?.find(t => t.go > Date.now() - MIN); guessed = { t: Date.now(), p: u.p.id, x: t ? ` If they go to ${u.p.name} now: ${tripText(t)} You do not follow it yet: once they say they go, call find_bus.` : '' }; return guessed.x; }
 // in a talk she says it, and then the phone does not need to
-function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(order); r.done.push(k); keep(true); } else if (state == 'off' && line) $('said').textContent = line; }
+function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(order); r.done.push(k); keep(true); } else if (state == 'off' && line) tellLine(line); }
 async function rideTick() {
   const r = b.riding(); if (!r) return rideLook(); if (document.visibilityState != 'visible' || rideBusy) return; const T = r.trip, R = rides(T), f = b.fix && Date.now() - b.fix.t < 90e3 ? b.fix : null; r.i ??= 0; let g = R[r.i], now = Date.now();
   if (f && far(f, [r.la, r.lo]) < 120 && now > R[0].a) { b.unfollow(); keep(true); return rideLook(); }
@@ -177,7 +177,7 @@ async function listenRoom() { const r = await ear(); return r.loud ? `You listen
 const PHOTOS = new Map(); let picking = 0, lastPhoto = '', shownT = 0;
 const photoUrl = i => { if (!PHOTOS.has(i)) PHOTOS.set(i, api('photo?id=' + i).then(r => r.ok ? r.blob() : null).then(x => x ? /-d$/.test(i) ? onPaper(x) : URL.createObjectURL(x) : '').catch(() => { PHOTOS.delete(i); return ''; })); return PHOTOS.get(i); };
 // a drawing without its white paper, soft at the edges: only ink and colour are left, so it stands on the page of the book
-async function onPaper(blob) { const im = await createImageBitmap(blob), { inkOnly } = await import('./look/lens.js'); return URL.createObjectURL(await new Promise(r => inkOnly(im).toBlob(r, 'image/png'))); }
+async function onPaper(blob) { const im = await createImageBitmap(blob), { inkOnly } = await import('./look/lens.js?2'); return URL.createObjectURL(await new Promise(r => inkOnly(im).toBlob(r, 'image/png'))); }
 async function shrink(file) {   // drawn again, at most 1280 px: small enough to send, and without the place and camera data a phone hides in it
   const u = URL.createObjectURL(file), im = new Image(); im.src = u;
   try { await im.decode(); for (const [side, q] of [[1280, .82], [1024, .7], [800, .6]]) { const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); const f = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (f && f.size < 650000) return f; } return null; } finally { URL.revokeObjectURL(u); }
@@ -187,7 +187,7 @@ const PHOTO_ASK = '(app: they show you this photo. Look well. React to it like a
 // her drawing of it for the logbook: by the drawing AI from the words, else a pen sketch of the photo made here
 async function illustrate(i, jpg, words) {
   let art = null; if (words) try { const j = await (await api('photo', { method: 'POST', body: JSON.stringify({ id: i, draw: words }) })).json(); if (j.ok) art = await (await fetch('data:image/jpeg;base64,' + j.jpg)).blob(); } catch {}
-  if (!art) try { const im = await createImageBitmap(jpg), { sketch } = await import('./look/lens.js'); art = await new Promise(r => sketch(im).toBlob(r, 'image/jpeg', .85)); if (!(await (await api('photo', { method: 'POST', body: JSON.stringify({ id: i, art: await b64(art) }) })).json()).ok) return; } catch (e) { return console.warn('sketch', e); }
+  if (!art) try { const im = await createImageBitmap(jpg), { sketch } = await import('./look/lens.js?2'); art = await new Promise(r => sketch(im).toBlob(r, 'image/jpeg', .85)); if (!(await (await api('photo', { method: 'POST', body: JSON.stringify({ id: i, art: await b64(art) }) })).json()).ok) return; } catch (e) { return console.warn('sketch', e); }
   const m = b.S.moments.find(m => m.id == i && !m.del); if (!m) return; m.g = 1; m.at = Math.max(Date.now(), m.at + 1); const u = await onPaper(art); PHOTOS.set(i + '-d', Promise.resolve(u)); if (lastPhoto == i && !$('shown').hidden) { $('shown').src = u; $('shown').classList.add('drawn'); clearTimeout(shownT); shownT = setTimeout(() => { $('shown').hidden = true; }, 25e3); } keep(true); draw();
 }
 
@@ -196,9 +196,9 @@ let cam = null;
 async function openCam(face = 'environment') {
   if (cam?.busy) return; if (cam) closeCam(true); const me = cam = { busy: true, face, open: 0 }; picking = Date.now(); const v = $('camv'); $('cam').hidden = false; $('camsnap').disabled = true;
   try {
-    const [st, { lens }] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: face }, width: { ideal: 1920 }, height: { ideal: 1080 } } }), import('./look/lens.js')]); if (cam != me) return st.getTracks().forEach(t => t.stop());
-    me.st = st; me.busy = false; v.srcObject = st; await v.play(); if (cam != me) return; if (!me.l) { const c = $('camc').cloneNode(); $('camc').replaceWith(c); me.l = lens(c, v); } me.mirror = (st.getVideoTracks()[0].getSettings?.().facingMode || face) == 'user'; $('camsnap').disabled = false; const t0 = performance.now(), night = $('talkv').classList.contains('night');
-    const go = t => { if (cam != me || me.shut) return; me.l.draw(still ? 1 : Math.min(1, (t - t0) / 700) ** .7, night, me.mirror); me.raf = requestAnimationFrame(go); }; me.raf = requestAnimationFrame(go);
+    const [st, { lens }] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: face }, width: { ideal: 1920 }, height: { ideal: 1080 } } }), import('./look/lens.js?2')]); if (cam != me) return st.getTracks().forEach(t => t.stop());
+    me.st = st; me.busy = false; v.srcObject = st; await v.play(); if (cam != me) return; if (!me.l) { const c = $('camc').cloneNode(); $('camc').replaceWith(c); me.l = lens(c, v); } me.mirror = (st.getVideoTracks()[0].getSettings?.().facingMode || face) == 'user'; $('camsnap').disabled = false; const t0 = performance.now();
+    const go = t => { if (cam != me || me.shut) return; me.l.draw(still ? 1 : Math.min(1, (t - t0) / 700) ** .7, tone, me.mirror); me.raf = requestAnimationFrame(go); }; me.raf = requestAnimationFrame(go);
   } catch (e) { console.warn('camera', e); if (cam == me) { closeCam(); picking = Date.now(); $('snapf').value = ''; $('snapf').click(); } }   // no camera, or not allowed: a picture from the phone then
 }
 function closeCam(keep_) { const c = cam; cam = null; if (!keep_) { $('cam').hidden = true; picking = 0; heard = Date.now(); } if (!c) return; c.shut = true; cancelAnimationFrame(c.raf); c.st?.getTracks().forEach(t => t.stop()); $('camv').srcObject = null; c.l?.end(); }
@@ -208,10 +208,10 @@ async function snapNow() {
 }
 $('camsnap').onclick = snapNow; $('camx').onclick = () => closeCam(); $('camflip').onclick = () => openCam(cam?.face == 'user' ? 'environment' : 'user');
 async function showPhoto(file, dots) {
-  const jpg = await shrink(file).catch(() => null); picking = 0; if (!jpg) { $('said').textContent = "I can't open that picture. Try another one."; return; }
+  const jpg = await shrink(file).catch(() => null); picking = 0; if (!jpg) { tellLine("I can't open that picture. Try another one."); return; }
   const i = lastPhoto = b.photo().id, B = b, url = URL.createObjectURL(jpg); PHOTOS.set(i, Promise.resolve(url)); $('shown').src = dots || url; $('shown').classList.remove('drawn'); $('shown').hidden = false; clearTimeout(shownT); shownT = setTimeout(() => { $('shown').hidden = true; }, 60e3); heard = Date.now(); keep(); draw();
   const saved_ = b64(jpg).then(x => api('photo', { method: 'POST', body: JSON.stringify({ id: i, jpg: x }) })).then(r => r.json()).catch(() => ({ error: 'No connection with error.blue.' })).then(j => {
-    if (b != B) return j; if (j.ok) { if (j.more) b.photoWords(i, j.short, j.more); illustrate(i, jpg, j.draw); } else { b.drop('moments', i); $('shown').hidden = true; $('said').textContent = 'The photo was not saved. ' + (j.error || ''); } keep(true); draw(); return j; });
+    if (b != B) return j; if (j.ok) { if (j.more) b.photoWords(i, j.short, j.more); illustrate(i, jpg, j.draw); } else { b.drop('moments', i); $('shown').hidden = true; tellLine('The photo was not saved. ' + (j.error || '')); } keep(true); draw(); return j; });
   if (state == 'off') begin(false); for (let n = 0; n < 60 && state != 'on'; n++) await new Promise(r => setTimeout(r, 300)); if (state != 'on') return; const c = conv;
   try { const { fileId } = await c.uploadFile(new File([jpg], 'photo.jpg', { type: 'image/jpeg' })); if (conv == c) c.sendMultimodalMessage({ text: PHOTO_ASK, fileId }); }
   catch (e) { console.warn('photo', e); const j = await saved_; if (conv == c && state == 'on') app(j.more ? `they show you a photo. A program looked at it for you and it can be wrong: ${j.more} React in one or two short sentences, and call save_photo.` : j.ok ? 'they show you a photo, and it is saved, but you could not see it. Say so, and ask what is on it.' : 'they wanted to show you a photo, but it did not arrive. Say so in a few words.'); }
@@ -220,21 +220,46 @@ $('snap').onclick = () => openCam(); addEventListener('keydown', e => { if (e.ke
 $('snapf').onchange = () => { const f = $('snapf').files[0]; if (f) showPhoto(f); else picking = 0; }; $('snapf').addEventListener('cancel', () => { picking = 0; });
 function bigPhoto(m) {
   $('pimg').removeAttribute('src'); photoUrl(m.f).then(u => { if (u) $('pimg').src = u; }); $('part').hidden = !m.g; if (m.g) photoUrl(m.f + '-d').then(u => { if (u) $('part').src = u; }); $('ptx').textContent = m.x.replace(/^Photo: /, ''); $('pwhen').textContent = `${cap(dayName(m.t, Date.now()))}, ${hm(m.t)}${b.place(m.p) ? ', ' + b.label(b.place(m.p)) : ''}`; $('pmore').textContent = m.d || '';
-  $('pdel').onclick = async () => { if (await ask('Delete this photo?', 'It goes away here and on error.blue.', 'Delete')) { b.drop('moments', m.id); PHOTOS.delete(m.f); keep(true); $('pdlg').close(); draw(); } }; $('pdlg').showModal();
+  $('pdel').onclick = async () => { if (await ask('Delete this photo?', 'It goes away here and on error.blue.', 'Delete')) { b.drop('moments', m.id); PHOTOS.delete(m.f); keep(true); $('phdlg').close(); draw(); } }; $('phdlg').showModal();
 }
 
 /* ---------- when it is quiet she says something herself, or asks how they are ---------- */
+// she starts something by herself at most once in half an hour, never in the quiet hours, and not today any more after "not now". Her bus stop is the exception
+const mins = x => { const m = /^(\d\d?):(\d\d)/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : 0; }, inQuiet = () => { if (!opt.qh) return false; const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), [a, z] = opt.qh.map(mins); return a < z ? n >= a && n < z : n >= a || n < z; };
+const hushed = () => inQuiet() || opt.nn == dayId(Date.now()), mayStart = () => !hushed() && Date.now() - get('self', 0) > 30 * MIN;
+const TOUR = 'they see your new screen for the first time. Explain it in three short sentences, in your own words: swipe up and your journal slides in; swipe down for the map of their places; hold a finger on your dots for the settings. And they can just say it too, such as "open the journal".';
 let heard = 0, spoke = 0, mused = 0, topics = []; const GAPS = [18, 30, 45, 60, 80, 100];   // seconds of silence before each next remark; after the last one she leaves them in peace
 const loud = () => { try { return !typed && !muted && conv.getInputVolume() > .12; } catch { return false; } };
 setInterval(() => {
   const now = Date.now(); if (state != 'on' || film || left || picking || document.visibilityState != 'visible' || (mode == 'speaking' && !silent)) { heard = now; return; }
-  if (opt.muse === false) { if (now - heard > 280e3) stop('Tap the dots when you want to talk.'); return; }
+  const often = opt.muse == 'often';
+  if (!opt.toured && !hushed() && now - heard > 3500 && talk.length) { opt.toured = 1; saveOpt(); heard = now; return app(TOUR); }
+  if (opt.muse === false || opt.muse == 'never' || hushed() || !often) {
+    if (!often && !hushed() && opt.muse !== false && opt.muse != 'never' && now - heard > 25e3 && !$('sayt').value.trim() && !loud() && mayStart()) { heard = now; return muse(); }
+    if (now - heard > 240e3) stop('Tap the dots when you want to talk.'); return;
+  }
   if ($('sayt').value.trim() || loud()) { heard = Math.max(heard, now - 1e4); return; } if (now - heard < GAPS[Math.min(mused, GAPS.length - 1)] * 1000) return; heard = now;
   if (mused >= GAPS.length) return stop('I leave you in peace. Tap the dots when you want me.');
-  const L = b.musings(opt.news === false ? [] : news).filter(x => !topics.includes(x)), x = L[Math.random() < .5 ? 0 : Math.floor(Math.random() * L.length)] || 'anything you really want to say'; topics = [...topics, x].slice(-5); mused++;
-  // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
-  app(`it is quiet. ${mused % 2 ? `Say something by yourself, in one or two short sentences, about ${x}. A remark or an opinion, not a question: they do not have to answer.` : `Reflect on what you know about them, starting from ${x}: put into words, softly and as a guess, what it may mean to them. Then ask one open question about what they are thinking about or how they feel right now. Two or three short sentences together. If your last question is still open, do not push: say one gentle thing instead.`} Only real things from what you know, and nothing you said before. Do not mention the silence and do not ask if they are there. Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
+  muse();
 }, 1000);
+function muse() {
+  const L = b.musings(opt.news === false ? [] : news).filter(x => !topics.includes(x)), x = L[Math.random() < .5 ? 0 : Math.floor(Math.random() * L.length)] || 'anything you really want to say'; topics = [...topics, x].slice(-5); mused++; put('self', Date.now()); const turn_ = get('turn', 0); put('turn', turn_ + 1);
+  // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
+  app(`it is quiet. ${turn_ % 2 == 0 ? `Say something by yourself, in one or two short sentences, about ${x}. A remark or an opinion, not a question: they do not have to answer.` : `Reflect on what you know about them, starting from ${x}: put into words, softly and as a guess, what it may mean to them. Then ask one open question about what they are thinking about or how they feel right now. Two or three short sentences together. If your last question is still open, do not push: say one gentle thing instead.`} Only real things from what you know, and nothing you said before. Do not mention the silence and do not ask if they are there. Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
+}
+
+/* ---------- subtitles: only the sentence she is saying, small at the bottom ---------- */
+let sub = null, subE = [], subT = 0;
+const saidEl = $('said'), offLine = (ms = 0) => { clearTimeout(subT); subT = setTimeout(() => { saidEl.classList.add('off'); saidEl.classList.remove('on'); }, ms); };
+// a line of the app itself, such as "Tap the dots to talk": it stays until something else happens
+function tellLine(x) { sub = null; clearTimeout(subT); if (!x) return offLine(); saidEl.textContent = x; saidEl.classList.remove('off'); saidEl.classList.add('on'); }
+const showSub = x => { if (saidEl.textContent != x || !saidEl.classList.contains('on')) { saidEl.textContent = x; saidEl.classList.remove('off'); saidEl.classList.add('on'); } clearTimeout(subT); };
+function subtitle(x) {
+  if (silent) return tellLine(x); if (opt.subs === false) { subE = []; return tellLine(''); }
+  const l = (x.match(/[^.!?…\n]+[.!?…]*["”»')]*\s*/g) || [x]).map(y => y.trim()).filter(y => /[\p{L}\p{N}]/u.test(y)); if (!l.length) return; const f = follower(l); sub = { l, f, t: Date.now(), spoke: false }; subE.forEach(a => f.letters(a)); subE = []; if (mode == 'speaking') { f.voice(performance.now()); sub.spoke = true; }
+}
+const subLetters = a => { if (sub && !sub.done) sub.f.letters(a); else subE = [...subE, a].slice(-40); }, subMode = m => { if (!sub) return; if (m == 'speaking') { sub.f.voice(performance.now()); sub.spoke = true; } else if (sub.spoke) { sub.done = true; showSub(sub.l[sub.f.now()[0]]); offLine(1700); } };
+setInterval(() => { if (sub && !sub.done && sub.spoke) showSub(sub.l[sub.f.now()[0]]); else if (sub && !sub.spoke && Date.now() - sub.t > 6000) { showSub(sub.l.at(-1)); sub.done = true; offLine(4000); } }, 120);
 
 /* ---------- talking ---------- */
 let conv = null, state = 'off', mode = 'listening', muted = false, run = 0, talk = [], t0 = 0, typed = false, wake = null, pend = get('pend', []);
@@ -256,11 +281,11 @@ const tools = {
 };
 function say(me, s) {
   heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; } if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
-  talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
+  talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
 }
 function set(s, line) {
   state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Pause Glovia'); $('sayf').hidden = !(s == 'on' && typed);
-  if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
+  if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) tellLine(line);
 }
 const noMic = e => /NotAllowed|Permission denied|NotFound|Requested device/i.test((e?.name || '') + (e?.message || e || ''));
 const why = e => /quota|limit|credit|concurren/i.test(String(e?.message || e || '')) ? "My talking time is used up for now. Try again later, or check your ElevenLabs plan." : "I can't reach my voice right now. Check your internet, then tap the dots.";
@@ -313,17 +338,17 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
     else if (!silent && auto && !await soundOk()) { if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(true); }, { once: true, capture: true }); return; }
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
-    const first = tale ? tale.first : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
+    const first = tale ? tale.first : !hi && hushed() ? '' : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     let soon = ''; if (!tale) soon = await Promise.race([guess().catch(() => ''), new Promise(r => setTimeout(r, 2200, ''))]); if (me != run) return drop(); rideTick();
     if (asText && !silent) quietMic = hush();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(silent ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(silent ? { conversation: { textOnly: true } } : {}) },
-      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + soon + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
-      onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale?.mode(mode); }, ...(tale ? { onAudioAlignment: a => tale.letters(a) } : {}),
+      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + soon + eyeNow() + rulesText() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
+      onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error', cut = !bad && !tale && Date.now() - t0 > 9.5 * MIN && Date.now() - spoke < 3 * MIN; if (cut) setTimeout(() => begin(true), 300); end(cut ? 'One second.' : bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) }).finally(() => quietMic?.back());
-    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (back && !hi) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (back && !hi && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -347,15 +372,15 @@ const begin = auto => { if (state == 'off' && opt.met && document.visibilityStat
 // one tap: wake her or pause her. Two taps: pocket mode
 let tapAt = 0, tapWait = 0;
 $('sky').onclick = e => {
-  e.stopPropagation(); const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') return begin(false);
+  e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') return begin(false);
   if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(() => { if (state != 'off') stop('Paused. Tap the dots to talk.'); }, 360);
 };
 // pocket mode: a black screen that takes no touches but two quick ones on the dots. The talk goes on, and the phone stays awake for it
 let inPocket = false, pocketTap = null, pocketWake = null, pocketT = 0;
 async function pocket(on) {
-  if (on == inPocket) return; inPocket = on; $('pocket').hidden = !on; document.querySelector('meta[name=theme-color]').content = on ? '#000000' : '#e2452b'; document.documentElement.classList.toggle('pocketed', on); clearTimeout(pocketT); pocketTap = null; heard = Date.now();
+  if (on == inPocket) return; inPocket = on; $('pocket').hidden = !on; document.querySelector('meta[name=theme-color]').content = on ? '#000000' : '#07060b'; document.documentElement.classList.toggle('pocketed', on); clearTimeout(pocketT); pocketTap = null; heard = Date.now();
   if (!on) { pocketWake?.release?.().catch(() => {}); pocketWake = null; return $('sky').focus({ preventScroll: true }); }
-  if (cam) closeCam(); $('pocketh').classList.remove('gone'); pocketT = setTimeout(() => $('pocketh').classList.add('gone'), 3500); pocketLook(); $('pocketb').focus(); await stayAwake();
+  if (cam) closeCam(); if (view != 'talkv') show('talkv'); $('pocketh').classList.remove('gone'); pocketT = setTimeout(() => $('pocketh').classList.add('gone'), 3500); pocketLook(); $('pocketb').focus(); await stayAwake();
 }
 async function stayAwake() { if (!inPocket) return; try { const w = await navigator.wakeLock?.request('screen'); if (inPocket) pocketWake = w; else w?.release(); } catch {} }
 function pocketLook() { if (!inPocket) return; $('pocket').dataset.s = state != 'on' ? state : mode == 'speaking' ? 'talk' : 'hear'; $('pocketb').setAttribute('aria-label', `Pocket mode. ${state == 'on' ? 'Glovia is with you' : 'Glovia is paused'}. Tap twice to go back.`); const t = Date.now() / 6e4; $('pocketd').style.transform = `translate(${Math.round(Math.sin(t) * 14)}px,${Math.round(Math.cos(t * .7) * 18)}px)`; }   // it wanders a little, so nothing burns into the screen
@@ -372,7 +397,7 @@ function returned() { clearTimeout(leftT); if (state == 'on' && left) { if (Date
 addEventListener('pagehide', () => { if (cam) closeCam(); if (state != 'off') stop('Tap the dots to talk.'); });
 $('quiet').checked = !!opt.quiet; $('quiet').onchange = () => { opt.quiet = $('quiet').checked; saveOpt(); if (state != 'off') stop('One second.'); begin(false); };
 $('loud').checked = opt.loud !== false; $('loud').onchange = () => { opt.loud = $('loud').checked; saveOpt(); if (typed && state != 'off') { stop('One second.'); begin(false); } };
-$('muse').checked = opt.muse !== false; $('muse').onchange = () => { opt.muse = $('muse').checked; saveOpt(); heard = Date.now(); };
+$('muse').value = opt.muse === false ? 'never' : ['often', 'never'].includes(opt.muse) ? opt.muse : 'rare'; $('muse').onchange = () => { opt.muse = $('muse').value; saveOpt(); heard = Date.now(); };
 $('bell').value = opt.bell || 'off'; $('bell').onchange = () => setBell($('bell').value);
 $('belltry').onclick = async () => { $('belltry').disabled = true; $('bellst').textContent = 'She is thinking of something.'; try { const r = await bellPost({ op: 'try', who: who_(), tz: zone() }); $('bellst').textContent = r.text ? `${r.on ? 'Sent' : 'She would send'}: "${r.text}"` : r.error == 'enough' ? 'That was enough for today.' : 'She had nothing to say. Talk to her a bit first.'; } catch { $('bellst').textContent = 'That did not work. Check your internet and try again.'; } $('belltry').disabled = false; };
 if (opt.bell == 'all' || opt.bell == 'reminders') navigator.serviceWorker?.register('sw.js', { scope: '/other/glovia/' }).catch(() => {});
@@ -398,35 +423,43 @@ const feel = (m, s = 9) => { if (MOODS[m]) { mood = m; moodT = performance.now()
 function hearTone(s) { const tag = /\[([^\]]+)\]/.exec(s)?.[1] || '', t = tag && TONE.find(x => x[0].test(tag)); feel(t ? t[1] : /\?\s*$/.test(s) ? 'curious' : /!/.test(s) ? 'lively' : 'calm', 6 + s.length / 14); }
 const restMood = () => { const h = new Date().getHours(); return state == 'wait' || thinking ? 'thinking' : state == 'on' ? 'curious' : h >= 23 || h < 6 ? 'sleepy' : 'calm'; };
 let bd = null;   // the dots as lit beads (look/beads.js); flat dots until those are there, or where 3D is missing
-import('./look/beads.js').then(m => { const c = $('beads'), q = m.createBeads(c, P.length); q.size(cv.clientWidth || 300, cv.clientHeight || 300); cx.clearRect(0, 0, W, H); bd = q; if (still) paint(0); }).catch(e => console.warn('beads', e));
-const cv = $('dots'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = 12, P = [], G = { ...MOODS.calm };
+import('./look/beads.js?2').then(m => { const c = $('beads'), q = m.createBeads(c, P.length); q.size(cv.clientWidth || 300, cv.clientHeight || 300, CYF); cx.clearRect(0, 0, W, H); bd = q; if (still) paint(0); }).catch(e => console.warn('beads', e));
+const CYF = .44, cv = $('dots'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = 12, P = [], G = { ...MOODS.calm };
 for (let r = 0; r <= N; r++) for (let k = 0, m = r * 6 || 1; k < m; k++) P.push({ r, u: r / N, a: k / m * Math.PI * 2 + r * .13, x: 0, y: 0, vx: 0, vy: 0, q: 0, s: Math.random() });
-let W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
-const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (W && H) bd?.size(W, H); if (still) paint(0); }); sizer.observe(cv);
+let spread = 1, haloR = 0, W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
+const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (W && H) bd?.size(W, H, CYF); if (still) paint(0); }); sizer.observe(cv);
+const halo = $('halo');
 const ripple = () => { ring = 0; };   // one wave from the middle outwards: something happened (she answers the call, you arrive somewhere)
-for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { const r = cv.getBoundingClientRect(); if (n == 'pointerdown' || e.pointerType == 'mouse' || e.buttons) touch = { x: e.clientX - r.left - W / 2, y: e.clientY - r.top - H / 2 }; });
+for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { const r = cv.getBoundingClientRect(); if (n == 'pointerdown' || e.pointerType == 'mouse' || e.buttons) touch = { x: e.clientX - r.left - W / 2, y: e.clientY - r.top - H * CYF }; });
 for (const n of ['pointerup', 'pointerleave', 'pointercancel']) cv.addEventListener(n, () => touch = null);
-const lerp = (a, z, f) => a + (z - a) * f, CD = [42, 13, 8], CS = [255, 246, 238], CL = [255, 217, 184];
+const lerp = (a, z, f) => a + (z - a) * f;
+// her base colour is the hour of the day: soft gold in the morning, deep blue at night, slowly from one to the other
+const HOURS = [[0, 70, 98, 214], [5, 74, 100, 212], [6.5, 214, 160, 130], [8, 255, 205, 122], [11, 255, 220, 158], [14.5, 250, 228, 190], [17.5, 246, 190, 140], [19.5, 190, 152, 214], [22, 92, 118, 226], [24, 70, 98, 214]];
+const hourTone = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60, i = HOURS.findIndex(x => x[0] > h), a = HOURS[i - 1], z = HOURS[i], f = (h - a[0]) / (z[0] - a[0]); return [1, 2, 3].map(k => lerp(a[k], z[k], f)); };
+let tone = hourTone(), tint = null, toneCss = 0;   // tint: {rgb, k}, the colour of their mood and how strong it is
+function toneNow() { const a = hourTone(), k = tint?.k || 0; return a.map((v, i) => lerp(v, tint ? tint.rgb[i] : v, k)); }
 function paint(t) {
   const dt = Math.min(.05, (t - prev) / 1000 || 0), on = state == 'on', talking = on && mode == 'speaking', T = t / 1000; prev = t; let to = 0, bars = null;
   if (t > moodT) mood = restMood(); for (const k in G) if (k != 'ln') G[k] = lerp(G[k], MOODS[mood][k], .035); if (G.ln != MOODS[mood].ln) { G.lb *= .8; if (G.lb < .03) G.ln = MOODS[mood].ln; }
   if (on && conv && !typed) try { to = talking ? conv.getOutputVolume() : muted ? 0 : conv.getInputVolume(); if (talking) bars = conv.getOutputByteFrequencyData(); } catch {}
-  if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1);
-  turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W, H) * .42, st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
-  if (!bd) cx.clearRect(0, 0, W, H); const c = [0, 1, 2].map(i => lerp(CD[i], lerp(CL[i], CS[i], hue), mix) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
+  if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1); spread = lerp(spread, talking ? .82 + Math.min(1, lvl) * .62 : 1, talking ? .16 : .05);   // loud words push her dots apart, soft ones draw them in
+  turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W * .335, H * .24, 230), st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
+  { const q = toneNow(), f = still ? 1 : Math.min(1, dt * .5); tone = tone.map((v, i) => lerp(v, q[i], f)); if (t - toneCss > 400 || !toneCss) { toneCss = t || 1; document.documentElement.style.setProperty('--tone', tone.map(Math.round).join(' ')); } }
+  const hears = on && conv && !typed && !muted && !left; haloR = lerp(haloR || R * 1.36, R * (1.3 + (hears && !talking ? lvl * .16 : 0) + Math.max(0, spread - 1) * .7), still ? 1 : .14); halo.classList.toggle('on', !!hears); halo.style.transform = `scale(${(haloR / 100).toFixed(4)})`;
+  if (!bd) cx.clearRect(0, 0, W, H); const c = tone.map(v => Math.min(255, lerp(v * .42, lerp(v * .92, v * .8 + 60, hue), mix)) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
   for (const p of P) {
     const u = p.u, a = p.a + (still ? 0 : turn * (p.r % 2 ? 1 : -1) + G.tw * u * .5 * Math.sin(phase * .6)), f = bars?.length ? bars[Math.min(bars.length - 1, u * bars.length * .7 | 0)] / 255 : 0;
     const wave = still ? .5 : .5 + .5 * Math.sin(on && !talking ? T * 2.2 + u * 7 : phase * .9 - u * 5), front = Math.exp(-(((u - ring) * 5) ** 2));   // listening: the waves run inwards, to her
-    const d = p.r * st * (G.wd + (still ? 0 : G.br * Math.sin(phase)) + beat * .035) + (still ? 0 : st * (G.jt * Math.sin(T * 1.1 + p.s * 6.3) + (G.lb * 1.3 + lvl * 1.3) * Math.sin(p.a * G.ln + phase * 1.3) * u + f * 1.3 * u + front * 1.1));
+    const d = p.r * st * spread * (G.wd + (still ? 0 : G.br * Math.sin(phase)) + beat * .035) + (still ? 0 : st * (G.jt * Math.sin(T * 1.1 + p.s * 6.3) + (G.lb * 1.3 + lvl * 1.3) * Math.sin(p.a * G.ln + phase * 1.3) * u + f * 1.3 * u + front * 1.1));
     const lean = (1 - u * u) * st, gx = Math.cos(a) * d + G.lx * lean * Math.sin(phase * .45), gy = Math.sin(a) * d + G.ly * lean, q = st * G.dz * (.14 + .10 * wave + beat * .06 + lvl * .15 * (1 - u * .4) + f * .18 + front * .14);
     if (still) { p.x = gx; p.y = gy; p.q = q; } else {
       if (touch) { const dx = p.x - touch.x, dy = p.y - touch.y, l = Math.hypot(dx, dy) || 1, z = R * .38; if (l < z) { const k = (1 - l / z) * 1.5; p.vx += dx / l * k; p.vy += dy / l * k; } }
       p.vx = (p.vx + (gx - p.x) * .05) * .78; p.vy = (p.vy + (gy - p.y) * .05) * .78; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .22); }
-    if (bd) continue; const x = W / 2 + p.x, y = H / 2 + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
+    if (bd) continue; const x = W / 2 + p.x, y = H * CYF + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
   }
   if (bd) bd.draw(P, st, c); else cx.fill();
 }
-if (!still) (function loop(t) { if (W && !inPocket && !cam && document.visibilityState == 'visible' && (!$('talkv').hidden || innerWidth >= 900)) paint(t || 0); requestAnimationFrame(loop); })(0);
+if (!still) (function loop(t) { if (W && !inPocket && !cam && document.visibilityState == 'visible' && (view == 'talkv' || Date.now() - viewT < 700 || slide)) paint(t || 0); requestAnimationFrame(loop); })(0);
 
 /* ---------- places ---------- */
 let L = null, map = null, layer = null, meMark = null, pick = null;
@@ -588,7 +621,7 @@ const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $
 const whoName = () => { document.querySelector('.top h1').textContent = sailor() ? 'Barnaby' : 'Glovia'; $('sayt').setAttribute('aria-label', $('sayt').placeholder = `Type to ${sailor() ? 'Barnaby' : 'Glovia'}`); };
 $('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0]; whoName();
 const saveOpt = () => put('opt', opt);
-$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') { stop('One second.'); begin(false); } }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
+$('voice').onchange = () => { const on = state != 'off'; setVoice($('voice').value); if (on) begin(false); }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
 $('myname').onchange = () => { b.S.name = { x: $('myname').value.trim().slice(0, 40), at: Date.now() }; keep(true); };
 $('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.replace(/\D/g, ''); $('eyec').value = ''; if (v.length < 4) return; $('eyest').textContent = 'Connecting.'; const r = await eye(false, v); drawSetup(); if (!oco.key) $('eyest').textContent = r.e == 'login' ? 'That code is not right.' : eyeWords[r.e] || 'It did not work. Try again.'; };
 $('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
@@ -612,18 +645,89 @@ $('usecode').onclick = async () => {
   try { const r = await fetch('/api/glo/data', { headers: { 'x-glo-code': c } }), j = await r.json(); if (!r.ok || !j.data) return note('Nothing is saved under that code.'); clearTimeout(pushT); wipe(); code = c; put('code', c); await pull(); } catch { note('No connection. Try again.'); }
 };
 $('export').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.stringify(b.S, null, 1)], { type: 'application/json' })), a = el('a'); a.href = u; a.download = `glovia-${dayId(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); };
-$('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); $('said').textContent = 'Everything is erased. We start fresh.'; } catch { note('Not erased: no connection with error.blue. Try again.'); } };
+$('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); tellLine('Everything is erased. We start fresh.'); } catch { note('Not erased: no connection with error.blue. Try again.'); } };
 
 /* ---------- all together ---------- */
 function drawReminders() { const U = b.upcoming(); $('rems').replaceChildren(...U.map(({ r, t }) => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); x.setAttribute('aria-label', 'Delete ' + r.x); x.onclick = () => { b.drop('reminders', r.id); keep(true); draw(); }; li.append(el('span', '', `${cap(dayName(t, Date.now()))} ${hm(t)}${r.rep ? `, ${r.rep}` : ''}: ${r.x}`), x); return li; })); if (!U.length) $('rems').append(el('li', 'soft', 'No reminders. Say: remind me at six to call my mother.')); }
+$('ride').onclick = async () => { const r = b.riding(); if (r && await ask('Stop following this trip?', `${r.to}. She then no longer warns you about it.`, 'Stop following')) $('ridex').onclick(); };
 $('ridex').onclick = () => { b.unfollow(); keep(true); rideLook(); if (state == 'on') conv.sendContextualUpdate('They took the trip off the screen: you no longer follow it.'); };
-function draw() { rideLook(); if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
-function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
-for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
-const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');
+function draw() { rideLook(); if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('privv').hidden) drawPriv(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
+/* ---------- one screen: her. The rest slides over it: the journal from below, the places from above, other pages fade in ---------- */
+const FROM = { lifev: 1, placesv: -1 }; let view = 'talkv', viewT = 0, slide = null, gone = false;   // gone: the finger that just left was a swipe or a hold, not a tap
+const off = v => FROM[v] ? `translateY(${FROM[v] * 100}%)` : 'translateY(0)', put_ = (e, t, o, fast) => { e.style.transition = fast ? 'none' : ''; e.style.transform = t; e.style.opacity = o; };
+function reveal(v) { const e = $(v); clearTimeout(e.bye); e.style.pointerEvents = ''; if (e.hidden) { e.hidden = false; put_(e, off(v), FROM[v] ? 1 : 0, true); } }
+function conceal(v) { const e = $(v); if (e.hidden) return; e.style.pointerEvents = 'none'; put_(e, off(v), FROM[v] ? 1 : 0, still); clearTimeout(e.bye); e.bye = setTimeout(() => { e.hidden = true; }, still ? 0 : 430); }
+function show(v) {
+  if (v == view && !slide) return draw(); const was = view; view = v; viewT = Date.now(); for (const q of document.querySelectorAll('nav [data-v]')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current');
+  if (was != 'talkv' && was != v) conceal(was); $('talkv').inert = v != 'talkv'; if (v == 'talkv') { $('sky').focus({ preventScroll: true }); return; }
+  reveal(v); draw(); const e = $(v); e.getBoundingClientRect(); put_(e, 'none', 1, still); if (v == 'placesv') openMap(); if (v != 'lifev') e.scrollTop = 0;
+}
+const goBack = () => { if (!$('wheel').hidden) return wheel(false); for (const d of document.querySelectorAll('dialog[open]')) if (d.id != 'intro') return d.close(); if (cam) return closeCam(); show('talkv'); };
+for (const q of document.querySelectorAll('[data-v]')) q.onclick = () => show(q.dataset.v); for (const q of document.querySelectorAll('.pclose,.grab')) q.onclick = () => { if (!gone) show('talkv'); gone = false; }; $('navset').onclick = () => wheel(true);
+// a finger that pulls: v = the page it moves, dir = 1 when that page lies below her, -1 above. Opening and closing are the same movement
+const lift = (v, y) => { const h = innerHeight, d = FROM[v], open = slide.open, p = Math.max(0, Math.min(1, open ? 1 - Math.max(0, y * d) / h : Math.max(0, -y * d) / h)); slide.p = p; put_($(v), `translateY(${d * (1 - p) * 100}%)`, 1, true); };
+function pulls(el, pickV, ok) {
+  let a = null; el.addEventListener('pointerdown', e => { if (e.isPrimary && !(e.button > 0) && (!ok || ok(e))) a = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; gone = false; });
+  addEventListener('pointermove', e => {
+    if (!a || e.pointerId != a.id) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (!a.v) { const far_ = Math.hypot(dx, dy); if (far_ > 7) clearTimeout(holdT); if (far_ < 12) return; if (Math.abs(dy) < Math.abs(dx) * 1.15) { a = null; return; } a.v = pickV(dy); if (!a.v) { a = null; return; } gone = true; slide = { open: view == a.v }; if (!slide.open) { reveal(a.v); draw(); if (a.v == 'placesv') openMap(); } a.y0 = dy; }
+    lift(a.v, dy - a.y0);
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const q = a; if (!q || e.pointerId != q.id) return; a = null; if (!q.v) return; const v = (e.clientY - q.y) / Math.max(1, e.timeStamp - q.t), fast = Math.abs(v) > .45, open = slide.open, yes = n == 'pointerup' && (open ? slide.p < .82 || fast : slide.p > .16 || fast), to = yes != open; slide = null; if (open == to) put_($(q.v), to ? 'none' : off(q.v), 1, still); else show(to ? q.v : 'talkv'); if (!to && !open) conceal(q.v); viewT = Date.now(); setTimeout(() => { gone = false; }, 350); });
+}
+pulls($('talkv'), dy => cam || inPocket ? null : dy < 0 ? 'lifev' : 'placesv', e => view == 'talkv' && !e.target.closest('input,button,#ride,#cam'));
+pulls($('lifev'), dy => dy > 0 && !hold ? 'lifev' : null, () => view == 'lifev');
+pulls($('mapgrab'), dy => dy < 0 ? 'placesv' : null, () => view == 'placesv');
+$('lifev').addEventListener('click', e => { if (gone) { e.stopPropagation(); e.preventDefault(); gone = false; } }, true);
+addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select,dialog') || inPocket || film) return; if (e.key == 'Escape' && (view != 'talkv' || !$('wheel').hidden) && !cam) goBack(); else if (view == 'talkv' && $('wheel').hidden && !cam) { if (e.key == 'ArrowUp') show('lifev'); else if (e.key == 'ArrowDown') show('placesv'); } });
+{ let w = 0; $('talkv').addEventListener('wheel', e => { if (cam || Date.now() - w < 900 || Math.abs(e.deltaY) < 25) return; w = Date.now(); show(e.deltaY > 0 ? 'lifev' : 'placesv'); }, { passive: true }); }
+
+/* ---------- hold a finger on her dots: the settings ---------- */
+let holdT = 0; const LANGS = { follow: 'Follow me', en: 'English', nl: 'Nederlands', uk: 'Українська' }, LANGN = { en: 'English', nl: 'Dutch', uk: 'Ukrainian' };
+$('sky').addEventListener('pointerdown', e => { clearTimeout(holdT); if (!e.isPrimary || e.button > 0 || Math.hypot(e.clientX - W / 2, e.clientY - H * CYF) > Math.max(120, Math.min(W * .335, H * .24) * 1.4)) return; holdT = setTimeout(() => { gone = true; touch = null; navigator.vibrate?.(12); wheel(true); }, 520); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(holdT)); $('talkv').addEventListener('contextmenu', e => e.preventDefault());
+const bgirl = () => VOICES.find(v => v[0] == opt.lady && v[0] != PIRATE)?.[0] || VOICES[0][0];
+function setVoice(v) { if (v != PIRATE) opt.lady = v; opt.voice = v; saveOpt(); $('voice').value = v; whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') stop('One second.'); }
+function sampleVoice(v) { if (v != opt.voice) setVoice(v); else if (state != 'off') stop('One second.'); tapped = v == PIRATE ? 'Arrr! Barnaby here. This be me voice, salted and slightly rusty. Shall we sail on together?' : "It's me, Glovia. This is how I sound. Shall we go on like this?"; begin(false); }
+const setSubs = on => { opt.subs = on; saveOpt(); if (!on) tellLine(''); }, setLang = l => { opt.lang = l; saveOpt(); if (state == 'on') conv.sendContextualUpdate(langRule()); };
+const langRule = () => opt.lang && LANGN[opt.lang] ? `LANGUAGE: always speak ${LANGN[opt.lang]}, whatever language they use.` : 'LANGUAGE: speak the language they speak at that moment, English, Dutch or Ukrainian, and change along with them at once, also in the middle of a talk.';
+const rulesText = () => ' ' + langRule() + (hushed() ? ` QUIET NOW${opt.nn == dayId(Date.now()) ? ' (they said "not now" today)' : ' (quiet hours)'}: do not start any subject by yourself and do not greet. Only answer, shortly.` : '');
+const setQuiet = (a, z) => { opt.qh = a ? [a, z] : null; saveOpt(); };
+const WHEEL = {
+  main: () => [['mic', 'Voice', sailor() ? 'Barnaby' : 'Glovia', () => wheel('voice')], ['subs', 'Subtitles', opt.subs === false ? 'Off' : 'On', () => { setSubs(opt.subs === false); wheel('main'); }], ['moon', 'Quiet hours', opt.qh ? opt.qh.join('-') : 'Off', () => { wheel(false); if (opt.qh) [$('qa').value, $('qb').value] = opt.qh; $('qdlg').returnValue = ''; $('qdlg').showModal(); }], ['lang', 'Language', LANGS[opt.lang || 'follow'], () => wheel('lang')], ['shield', 'Privacy', '', () => { wheel(false); show('privv'); }], ['photo', 'Photo', '', () => { wheel(false); openCam(); }], ['sliders', 'More', '', () => { wheel(false); show('setupv'); }]],
+  voice: () => [['dots', 'Glovia', 'hear her', () => { wheel(false); sampleVoice(bgirl()); }, !sailor()], ['dots', 'Barnaby', 'hear him', () => { wheel(false); sampleVoice(PIRATE); }, sailor()]],
+  lang: () => Object.entries(LANGS).map(([k, n]) => ['lang', n, '', () => { setLang(k); wheel(false); }, (opt.lang || 'follow') == k])
+};
+function wheel(w) {
+  const box = $('wheel'); if (!w) { box.classList.remove('on'); setTimeout(() => { if (!box.classList.contains('on')) box.hidden = true; }, still ? 0 : 320); if (view == 'talkv') $('sky').focus({ preventScroll: true }); return; }
+  const L = WHEEL[w === true ? 'main' : w](), n = L.length, d = n > 4 ? Math.min(96, innerWidth * .245) : Math.min(124, innerWidth * .31), rx = Math.min((innerWidth - d) / 2 - 8, n > 4 ? 172 : 118), ry = n > 4 ? Math.min(rx * 1.22, innerHeight * .44 - d / 2 - 12) : rx; box.style.setProperty('--d', d + 'px'); box.querySelectorAll('button').forEach(q => q.remove());
+  L.forEach(([i, t, sub_, go, is], k) => { const a = (n == 2 ? k * Math.PI + Math.PI : -Math.PI / 2 + k / n * Math.PI * 2), q = el('button', is ? 'is' : ''); q.type = 'button'; q.style.setProperty('--x', Math.cos(a) * rx + 'px'); q.style.setProperty('--y', Math.sin(a) * ry + 'px'); q.style.transitionDelay = still ? '0s' : k * 28 + 'ms'; q.append(ico(i), el('span', '', t)); if (sub_) q.append(el('small', '', sub_)); q.onclick = e => { e.stopPropagation(); go(); }; box.append(q); });
+  box.hidden = false; box.getBoundingClientRect(); box.classList.add('on'); box.querySelector('button').focus({ preventScroll: true });
+}
+$('wheel').addEventListener('click', e => { if (gone) { gone = false; return; } if (e.target == $('wheel') || e.target == $('wheelh')) wheel(false); });
+$('qdlg').onclose = () => { const v = $('qdlg').returnValue; if (v == 'on') setQuiet($('qa').value || '22:00', $('qb').value || '08:00'); else if (v == 'off') setQuiet(null); };
+// deleting: a day with everything of it, a place, a person. Asked once
+function drawPriv() {
+  const row = (t, q, how) => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); x.setAttribute('aria-label', 'Delete ' + t); x.onclick = async () => { if (await ask(q, 'It goes away on this phone and on error.blue. This cannot be undone.', 'Delete')) { how(); keep(true); draw(); } }; li.append(el('span', '', t), x); return li; }, fill = (i, l, none) => $(i).replaceChildren(...(l.length ? l : [el('li', 'soft', none)]));
+  fill('pvd', b.dayList().map(k => { const n = new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return row(n, `Delete ${n}?`, () => b.dropDay(k)); }), 'No days yet.');
+  fill('pvp', b.top().map(({ p }) => row(b.label(p), `Delete ${b.label(p)}?`, () => b.drop('places', p.id))), 'No places yet.'); fill('pvw', b.folk().map(p => row(p.name, `Delete ${p.name}?`, () => b.drop('people', p.id))), 'Nobody yet.');
+}
+/* ---------- and everything by voice (tool app_do) ---------- */
+let sure = '';
+const DO = {
+  open_journal: x => { const k = b.dayOf(x); if (k) day = k, pg = 0; show('lifev'); return 'The journal is open.' + (x && !k ? ' That day is not in it, so it shows the newest page.' : ''); }, open_star_map: () => { show('placesv'); return 'Their places are on the screen.'; }, open_settings: () => { goBack(); wheel(true); return 'The settings are open around you.'; }, open_more: () => { show('setupv'); return 'The page with all other settings is open.'; },
+  show_person: x => { const p = b.findPerson(x); if (!p) return `You do not know anybody called ${x}.`; profile(p); return `${p.name} is on the screen.`; }, go_back: () => { goBack(); return 'Back to you.'; },
+  subtitles_on: () => (setSubs(true), 'Subtitles are on.'), subtitles_off: () => (setSubs(false), 'Subtitles are off.'), quiet_hours: x => { const m = /(\d\d?)(?::(\d\d))?\D+(\d\d?)(?::(\d\d))?/.exec(x || ''); if (!m) { setQuiet(null); return 'There are no quiet hours now.'; } const f = (h, q) => String(Math.min(23, +h)).padStart(2, '0') + ':' + (q || '00'); setQuiet(f(m[1], m[2]), f(m[3], m[4])); return `Quiet hours are from ${opt.qh[0]} to ${opt.qh[1]}.`; },
+  not_now: () => { opt.nn = dayId(Date.now()); saveOpt(); return 'You start nothing by yourself any more today. Say okay in two words and be quiet.'; }, talk_again: () => { opt.nn = ''; saveOpt(); return 'You may start talking by yourself again.'; }, talk_more: () => { opt.muse = 'often'; $('muse').value = 'often'; saveOpt(); return 'You talk more often by yourself from now on.'; }, talk_less: () => { opt.muse = 'rare'; $('muse').value = 'rare'; saveOpt(); return 'You say something by yourself at most every half hour.'; },
+  language: x => { const l = /dutch|nederl|нід|голл/i.test(x) ? 'nl' : /ukr|укр|oekr/i.test(x) ? 'uk' : /engl|англ/i.test(x) ? 'en' : 'follow'; setLang(l); return langRule(); }, voice: x => { const p = /pirate|sailor|barnaby|piraat|пірат/i.test(x), v = p ? PIRATE : bgirl(); if (v == opt.voice) return 'You already are that one.'; setTimeout(() => sampleVoice(v), 1800); return 'Say goodbye in three words: the other one takes over in two seconds.'; },
+  take_photo: () => { goBack(); openCam(); return 'The camera is open. They press the round button.'; }, pocket_mode: () => { goBack(); setTimeout(() => pocket(true), 300); return 'The screen goes black. Two quick taps on your dots bring you back.'; }, type_mode: () => { setTimeout(() => { $('quiet').checked = true; $('quiet').onchange(); }, 1500); return 'They can type to you now.'; },
+  notifications_on: () => { show('setupv'); return 'Their phone wants a touch for this. The page is open: choose it under Notifications.'; },
+  delete_place: x => erase_('place', x, b.ownPlace(x) || b.placeLike(x), p => [b.label(p), () => b.drop('places', p.id)]), delete_person: x => erase_('person', x, b.findPerson(x), p => [p.name, () => b.drop('people', p.id)]), delete_day: x => erase_('day', x, b.dayOf(x), k => [new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), () => b.dropDay(k)])
+};
+function erase_(kind, x, found, how) { if (!found) return `Nothing found: there is no ${kind} "${x}".`; const [n, go] = how(found), k = kind + n; if (sure != k) { sure = k; setTimeout(() => { if (sure == k) sure = ''; }, 9e4); return `Not deleted yet. Ask them once if you should really delete the ${kind} "${n}". Only after a clear yes, call this again in the same way.`; } sure = ''; go(); keep(true); draw(); return `Deleted: the ${kind} "${n}". Do not mention it again.`; }
+tools.app_do = ({ do: d, what }) => { const f = DO[String(d || '')]; if (!f) return 'The app cannot do that.'; try { return f(String(what || '').trim()); } catch (e) { console.warn('app_do', e); return 'That did not work.'; } };
 $('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(); locate(true); begin(false); }; $('gono').onclick = () => { opt.met = true; saveOpt(); $('intro').close(); here(); begin(false); };
 $('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
-window.__glo = { feel, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
+window.__glo = { feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
 }
