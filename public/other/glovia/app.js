@@ -281,7 +281,28 @@ setInterval(() => {
   if (mused >= GAPS.length) { stop('I leave you in peace. Tap the dots when you want me.'); rested = true; return; }
   muse();
 }, 1000);
+// half a minute of a real song, when she is done talking. Her ears are closed meanwhile, or she would take the words for theirs
+let tune = null;
+function hushSong(line) { const t = tune; if (!t) return false; tune = null; clearInterval(t.iv); t.a.pause(); t.a.removeAttribute('src'); if (state == 'on' && !typed) conv.setMicMuted(muted = false); heard = Date.now(); if (line !== undefined) tellLine(line); return true; }
+async function playSong({ song, artist } = {}) {
+  if (!song) return hushSong('') ? 'The music is off.' : 'No music was playing.'; const j = await api('song?' + new URLSearchParams({ q: song, a: artist || '' })).then(r => r.json()).catch(() => ({ error: 'busy' }));
+  if (!j.ok) return j.error == 'none' ? 'That song was not found. Say so in a few words, or name one other song that certainly exists, once.' : 'The music does not work now. Just name the song instead.'; hushSong();
+  const a = new Audio(j.u), t = tune = { a, iv: 0, n: 0 }; a.preload = 'auto'; a.volume = .6; let calm = 0; const t1 = Date.now();
+  t.iv = setInterval(async () => { if (tune != t) return clearInterval(t.iv); if (state != 'on' || Date.now() - t1 > 30e3) { clearInterval(t.iv); return void hushSong(); } calm = mode == 'speaking' ? 0 : calm + 1; if (calm < 7 || Date.now() - t1 < 1500) return; clearInterval(t.iv);
+    if (!typed) conv.setMicMuted(muted = true); try { await a.play(); } catch { hushSong('Your phone did not let the music play.'); return; } if (tune != t) return; const s = el('span', '', `${j.t}, ${j.a}. `), l = el('a', '', 'Apple Music'); sub = null; clearTimeout(subT); if (j.l) { l.href = j.l; l.target = '_blank'; l.rel = 'noopener'; } saidEl.replaceChildren(s, j.l ? l : 'Tap to stop.'); saidEl.classList.remove('off'); saidEl.classList.add('on');
+    t.iv = setInterval(() => { heard = Date.now(); if (state != 'on' || a.ended) hushSong(''); }, 400); }, 100);
+  return `Found: "${j.t}" by ${j.a}. Half a minute of it plays as soon as you stop talking. Say one short sentence, then be quiet.`;
+}
+// now and then something else than a remark: a day from before, or a small surprise. True when she did
+function treat(now = Date.now()) {
+  if (now - get('flash', 0) > 3 * 864e5) { const f = b.flashback(now); if (f && f.k != get('flashk', '')) { put('flash', now); put('flashk', f.k); put('self', now); mused++; app(`${f.w} (${dayName(b.bounds(f.k)[0] + 432e5, now)}) this is what you have about their day: "${f.x}" Bring it back as a little story, in two or three short sentences, starting with "${f.w}" in your own words. Only what is written there: no detail of your own.${langHint()}`); return true; } }
+  const m = b.felt(now), h = new Date(now).getHours(), sad = m && ['sad', 'stressed', 'tired'].includes(m.x), busy_ = (m && m.x == 'focused') || b.here().p?.kind == 'work' || b.riding(); if (sad || busy_ || h < 10 || h >= 22 || talk.length < 2 || now - get('treat', now - 3 * 864e5) < 4 * 864e5 || Math.random() < .5) return false;
+  const joke = get('treatn', 0) % 2; put('treatn', get('treatn', 0) + 1); put('treat', now); put('self', now); mused++;
+  app(joke ? sailor() ? 'a little surprise: tell them one short, silly joke of the sea, as if it just came to you.' : `a little surprise: Barnaby, the old pirate, calls in for one short joke. Say in a few words that somebody wants to say something, then let him tell one short, silly sea joke inside <Barnaby> and </Barnaby>, then react to it in a few words.${langHint()}`
+    : `a little surprise: a song. Think of one real, well-known song that fits ${m ? `their mood (${m.x})` : 'this moment'}, what you know of their taste, the weather and the hour. Call play_song with it, and say in one short sentence why this one.${langHint()}`); return true;
+}
 function muse() {
+  if (treat()) return;
   const L = b.musings(opt.news === false ? [] : news).filter(x => !topics.includes(x)), x = L[Math.random() < .5 ? 0 : Math.floor(Math.random() * L.length)] || 'anything you really want to say'; topics = [...topics, x].slice(-5); mused++; put('self', Date.now()); const turn_ = get('turn', 0); put('turn', turn_ + 1);
   // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
   app(`it is quiet. ${turn_ % 2 == 0 ? `Say something by yourself, in one or two short sentences, about ${x}. A remark or an opinion, not a question: they do not have to answer.` : `Reflect on what you know about them, starting from ${x}: put into words, softly and as a guess, what it may mean to them. Then ask one open question about what they are thinking about or how they feel right now. Two or three short sentences together. If your last question is still open, do not push: say one gentle thing instead.`} Only real things from what you know, and nothing you said before. Do not mention the silence and do not ask if they are there. Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
@@ -334,12 +355,12 @@ const tools = {
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
   save_photo: ({ what, place_name }) => { if (!lastPhoto) return 'There is no photo to write about.'; const r = b.photoWords(lastPhoto, what, '', true); if (place_name && b.here().p && !b.here().p.name) b.namePlace(place_name, ''); keep(true); draw(); return r; },
   set_mood: ({ mood: m, strength }) => { if (!FEELS[m] && m != 'neutral') return 'Not a mood you know.'; b.feels(m, Math.max(1, Math.min(3, Math.round(+strength || 1)))); keep(); return 'ok'; },
-  on_the_bus: onTheBus, around_me: aroundMe, lives_at: livesAt,
+  play_song: playSong, on_the_bus: onTheBus, around_me: aroundMe, lives_at: livesAt,
   look_camera: lookCamera,
   listen_room: listenRoom
 };
 function say(me, s) {
-  heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; const l = whichLang(s); if (l && l != opt.heard) { opt.heard = l; saveOpt(); } } if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
+  heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; const l = whichLang(s); if (l && l != opt.heard) { opt.heard = l; saveOpt(); } } if (!me) { hearTone(s); s = EL.stripAudioTags(s).replace(/<\/?[\p{L}]+>/gu, ''); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
   talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
 }
 function set(s, line) {
@@ -429,13 +450,13 @@ async function think() {   // after a talk: what she learned, who came up, and t
   thinking = false;
 }
 // No buttons: she starts when the app opens and stops when it closes. A tap on the dots pauses her or wakes her.
-const stop = line => { const c = conv; if (state == 'on') end(line); else { run++; set('off', line); } c?.endSession(); };
+const stop = line => { hushSong(); const c = conv; if (state == 'on') end(line); else { run++; set('off', line); } c?.endSession(); };
 const begin = auto => { if (state == 'off' && opt.met && document.visibilityState == 'visible') start(!!opt.quiet, auto); };
 // one tap: wake her or pause her. Two taps: pocket mode
 let tapAt = 0, tapWait = 0;
 $('sky').onclick = e => {
   e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') return begin(false);
-  if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(() => { if (state != 'off') stop('Paused. Tap the dots to talk.'); }, 360);
+  if (hushSong('')) { tapAt = 0; return; } if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(() => { if (state != 'off') stop('Paused. Tap the dots to talk.'); }, 360);
 };
 // pocket mode: a black screen that takes no touches but two quick ones on the dots. The talk goes on, and the phone stays awake for it
 let inPocket = false, pocketTap = null, pocketWake = null, pocketT = 0;

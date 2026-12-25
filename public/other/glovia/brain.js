@@ -172,6 +172,15 @@
     felt(now = Date.now()) { const m = live(this.S.moods).at(-1); return m && now - m.t < 12 * HOUR && m.x != 'neutral' ? m : null; }
     // where they are probably heading in the next hours, from habit
     heading(now = Date.now()) { for (let h = 0; h <= 3; h++) { const u = this.usual(now + h * HOUR, now); if (u) return u; } return null; }
+    // the same day a year, some months or a week ago, when something really happened. Longest ago first
+    flashback(now = Date.now()) {
+      const D = on(now), y = D.getFullYear(), m = D.getMonth(), d = D.getDate(), at = (Y, M, dd, w) => { const x = new Date(Y, M, dd, 12); return x.getDate() == dd ? { k: dayId(+x - Z), w } : null; }, L = [at(y - 1, m, d, 'a year ago today'), ...Array.from({ length: 11 }, (_, i) => 11 - i).map(n => at(y, m - n, d, n == 1 ? 'a month ago today' : `${n} months ago today`)), { k: dayId(this.bounds(dayId(now))[0] + 12 * HOUR - 7 * DAY), w: 'a week ago today' }].filter(Boolean);
+      for (const { k, w } of L) {
+        const [s, e] = this.bounds(k), page = live(this.S.days).find(x => x.id == k)?.x || '', ms = live(this.S.moments).filter(x => x.t >= s && x.t < e), out = live(this.S.visits).filter(v => v.a < e && v.s >= s).map(v => this.place(v.p)).filter(p => p && p.name && p.kind != 'home' && p.kind != 'work');
+        if (page.length > 40 || ms.length || out.length) return { k, w, x: [page.slice(0, 600), this.dayText(k).slice(0, 600)].filter(Boolean).join(' | ') };
+      }
+      return null;
+    }
     // a page of some days ago worth coming back to
     earlier(now = Date.now()) { const l = live(this.S.days).filter(d => { const a = (now - this.bounds(d.id)[0]) / DAY; return a >= 2 && a < 8 && d.x.length > 40; }); if (!l.length) return null; const d = l[Math.floor(now / HOUR) % l.length]; return { k: d.id, x: d.x.slice(0, 500) }; }
     // where they mostly go next from here around this hour, on this kind of day: {p, n} or null. Twice at least, and more often than not
