@@ -92,7 +92,7 @@
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
       "size": 25600000,
-      "sha256": "cca283d13595d6929d590ee35eff0b00ed7bbc2d69100010089797db99ae5add",
+      "sha256": "b2378131ada9ee8d1561d273a2bbf41b53274c284a91b43a25fc75d27c619220",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
       "notes": "The quest week: every weekday an event, a story chapter of 3 steps and 4 side tasks (FN, then Y: the quest log). Radio X-Helder in Dutch (Settings, QUESTS): the day's news when you start and when a new day begins, and each task explained when you track it. New: the demon gull, the Tonijn sailing, the Wadden running dry, the flying windmill, the finale at Lange Jaap with two endings."
@@ -302,7 +302,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T14:28Z",
+  "updated": "2026-12-25T14:30Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
