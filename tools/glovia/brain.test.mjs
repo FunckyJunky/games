@@ -15,4 +15,12 @@ const c = merge(empty(), JSON.parse(JSON.stringify(b.S))); assert.match(b.forget
 const m = merge(c, b.S); assert.equal(live(m.facts).length, 0, 'deleted stays deleted after a merge'); assert(!JSON.stringify(m.facts).includes('football'), 'and its words are gone');
 const p = new Brain(b.S), t = Date.now() + 1e4, Z = { la: 52.5, lo: 5 }; p.pings([{ ...Z, t }, { ...Z, t: t + 60 * M }, { la: 52.6, lo: 5.2, t: t + 90 * M }]); assert.equal(live(p.S.places).length, 3, 'two pings make a place, one does not'); assert.equal(p.pings([{ ...Z, t }]), 0, 'a ping counts once');
 p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.S.places[0].id)); for (const f of ['about', 'placesText', 'recent', 'insights', 'now']) assert.equal(typeof p[f](), 'string');
+{ // people and the journal
+  const q = new Brain(), n = new Date(); n.setHours(12, 0, 0, 0); const now = +n, y = now - 864e5, k = Glo.dayId(y);
+  q.person('sister', 'sister', 'Lives in Utrecht.'); q.person('Anna', 'sister', 'Works at a school.'); assert.equal(live(q.S.people).length, 1, 'the sister gets her name'); assert.equal(q.S.people[0].name, 'Anna'); assert.equal(q.S.people[0].notes.length, 2);
+  q.person('Anna de Vries'); assert.equal(q.S.people[0].name, 'Anna de Vries'); q.person('Mark', 'colleague'); q.person('Tom', 'colleague'); assert.equal(live(q.S.people).length, 3, 'two colleagues stay two people'); assert.match(q.about(), /Anna de Vries \(sister\)/); assert.match(q.recall('Anna'), /Utrecht/);
+  assert.equal(q.unwritten(now), ''); q.moment('Lunch with Mark', y); assert.equal(q.unwritten(now), k); q.learn({ diary: 'You had lunch with Mark.', people: [{ name: 'Mark', rel: '', note: '' }] }, now, k); assert.equal(q.unwritten(now), ''); assert(q.findPerson('mark').days.includes(k));
+  q.write(k, 'My own words.', true); q.learn({ diary: 'Something else.' }, now, k); assert.equal(live(q.S.days)[0].x, 'My own words.'); assert.match(q.forget('Mark'), /Deleted/);
+  const old = JSON.parse(JSON.stringify(q.S)); delete old.people; assert.equal(live(merge(old, q.S).people).length, live(q.S.people).length, 'data from before the people log still loads');
+}
 console.log('brain ok\n' + b.now() + '\n' + b.recent(14, T + 9e7).slice(0, 300));

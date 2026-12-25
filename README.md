@@ -594,8 +594,11 @@ public/                 the website
                         voice.js = ElevenLabs' client (bundled); she is the ElevenLabs agent "Glovia" (id in app.js; prompt, tools and
                         limits live there: only pages on error.blue, 40 talks a day, one at a time, no recording, text kept 1 day).
                         The page starts each talk with {{now}} {{about}} {{places}} {{recent}} {{insights}} and her first words, and runs
-                        her tools: remember, log_moment, name_place, recall, forget, look_around, look_camera.
-                        brain.js = places (a minute still within ~100 m), visits, moments, facts, diary, merging of devices; test it with
+                        her tools: remember, log_moment, name_place, recall, forget, look_around, look_camera,
+                        listen_room, save_person. No talk buttons: she starts when the page opens (or at the first touch, where the
+                        browser keeps sound off), stops 15 s after it is left or after 60 s of silence; a tap on the dots pauses.
+                        brain.js = places (a minute still within ~100 m), visits, moments, facts, people, the journal (one entry a day; a day the
+                        person edited has own:1 and is never rewritten; missed days are written at the next visit), merging of devices; test it with
                         node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
                         by the [tone] each reply starts with. src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends

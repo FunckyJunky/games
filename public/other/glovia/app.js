@@ -127,6 +127,7 @@ const tools = {
   remember: ({ fact, area }) => { const r = b.remember(fact, area); keep(); draw(); return r; },
   log_moment: ({ doing }) => { const r = b.moment(doing); keep(); draw(); return r; },
   name_place: ({ name, kind }) => { const r = b.namePlace(name, KINDS.includes(kind) ? kind : ''); keep(); names(); draw(); here(); return r; },
+  save_person: ({ name, relation, note }) => { const r = b.person(name, relation, note); keep(); draw(); return r; },
   recall: ({ query }) => b.recall(String(query ?? '')),
   forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
@@ -165,12 +166,16 @@ async function start(asText, auto) {   // auto: started by opening the app, not 
 function end(line) {
   const m = Math.max(1, Math.round((Date.now() - t0) / MIN)), said = talk.some(x => x.startsWith('Them: ')); run++; set('off', line);
   if (!typed) { const k = dayId(Date.now()).slice(0, 7), u = get('use', {}); put('use', { k, m: (u.k == k ? u.m : 0) + (Date.now() - t0) / MIN }); }
-  if (said) { const t = Date.now(); b.S.talks.push({ id: t.toString(36), t, m, at: t }); pend.push(talk.join('\n').slice(-12000)); pend = pend.slice(-5); put('pend', pend); keep(); think(); } draw();
+  if (said) { const t = Date.now(); b.S.talks.push({ id: t.toString(36), t, m, at: t }); pend.push({ d: dayId(t0), x: talk.join('\n').slice(-12000) }); pend = pend.slice(-5); put('pend', pend); keep(); think(); } draw();
 }
 let thinking = false;
-async function think() {   // after a talk she thinks about it; without one, once a day, she looks at the last weeks
-  if (thinking || !b.S.talks.length) return; const daily = dayId(b.S.mind.at || 0) != dayId(Date.now()) && dayId(get('tried', 0)) != dayId(Date.now()); if (!pend.length && !daily) return; thinking = true;
-  try { while (true) { const t = pend[0] || '', r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now() }) }); put('tried', Date.now()); if (!r.ok) break; const j = await r.json(); b.learn(j); keep(); if (t) { pend.shift(); put('pend', pend); } draw(); if (!pend.length) break; } } catch {}
+async function think() {   // after a talk: what she learned, who came up, and the journal of that day. Later also days that passed without a talk
+  if (thinking) return; thinking = true; const gave = new Set();
+  try { for (let n = 0; n < 8; n++) {
+    const q = pend[0], t = q ? q.x || String(q) : '', k = q ? q.d || dayId(Date.now()) : b.unwritten(); if (!k || (!q && gave.has(k))) break; if (!q) gave.add(k);
+    const r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now(), day: `${k} (${dayName(b.bounds(k)[0], Date.now())})`, events: b.dayText(k), journal: live(b.S.days).find(x => x.id == k)?.x || '' }) });
+    if (!r.ok) break; b.learn(await r.json(), Date.now(), k); keep(); if (q) { pend.shift(); put('pend', pend); } draw();
+  } } catch {}
   thinking = false;
 }
 // No buttons: she starts when the app opens and stops when it closes. A tap on the dots pauses her or wakes her.
@@ -250,11 +255,31 @@ function drawPlaces() {
   if (!t.length) $('plist').append(el('li', 'soft', opt.loc ? 'No places yet. Stay somewhere for a minute with the app open and it shows up here.' : 'Turn on location in Setup and your places show up here.')); marks();
 }
 
-/* ---------- life ---------- */
+/* ---------- people ---------- */
+let who = null, wrote = '';
+const daysAgo = k => dayName(b.bounds(k)[0], Date.now());
+function editPerson(p) { who = p; $('wtitle').textContent = p ? p.name : 'Somebody new'; $('winfo').textContent = p?.days.length ? `Came up on ${p.days.length} day${p.days.length == 1 ? '' : 's'}, last ${daysAgo(p.days.at(-1))}.` : ''; $('wname').value = p?.name || ''; $('wrel').value = p?.rel || ''; $('wnotes').value = p?.notes.join('\n') || ''; $('wdrop').hidden = !p; $('wdlg').returnValue = ''; $('wdlg').showModal(); }
+$('wdlg').onclose = () => {
+  const v = $('wdlg').returnValue, name = $('wname').value.trim(), l = $('wnotes').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30);
+  if (v == 'drop' && who) b.drop('people', who.id); else if (v == 'save' && name) { if (!who) { const d = b.findPerson(name); b.person(name, $('wrel').value, ''); who = b.findPerson(name); if (d) l.unshift(...who.notes); else who.days = []; } else who.name = name; who.rel = $('wrel').value.trim(); who.notes = [...new Set(l)]; who.at = Date.now() + 1; } else return; keep(true); draw();
+};
+$('wadd').onclick = () => editPerson(null);
+function drawPeople() {
+  const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(ico('person'), el('b', '', p.name), el('span', '', p.days.length ? daysAgo(p.days.at(-1)) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => editPerson(p); li.append(q); return li; }));
+  if (!l.length) $('wlist').append(el('li', 'soft', 'Nobody yet. Tell Glovia about the people in your life and they show up here.'));
+}
+
+/* ---------- journal ---------- */
 let back = 0;
+const goDay = k => { const n = new Date(); n.setHours(12, 0, 0, 0); back = Math.max(0, Math.round((n - (b.bounds(k)[0] + 432e5)) / 864e5)); drawLife(); $('lifev').scrollTop = 0; };
+$('jedit').onclick = () => { const s = new Date(); s.setHours(12, 0, 0, 0); s.setDate(s.getDate() - back); wrote = dayId(+s); $('jtext').value = live(b.S.days).find(x => x.id == wrote)?.x || ''; $('jdlg').returnValue = ''; $('jdlg').showModal(); };
+$('jdlg').onclose = () => { if ($('jdlg').returnValue != 'save') return; const x = $('jtext').value.trim(); if (x == (live(b.S.days).find(y => y.id == wrote)?.x || '')) return; b.write(wrote, x, true); keep(true); draw(); };
+$('jsave').onclick = () => { const D = live(b.S.days).map(y => { const P = live(b.S.people).filter(p => p.days.includes(y.id)).map(p => p.name), ev = b.dayText(y.id); return `${new Date(b.bounds(y.id)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\n${y.x}${P.length ? '\n\nPeople: ' + P.join(', ') : ''}${ev ? '\n\n' + ev : ''}`; }); const u = URL.createObjectURL(new Blob([D.join('\n\n\n')], { type: 'text/plain' })), a = el('a'); a.href = u; a.download = `journal-${dayId(Date.now())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); };
 function drawLife() {
-  const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
-  const y = live(b.S.days).find(x => x.id == dayId(+s)); $('diary').hidden = !y; $('diary').textContent = y?.x || '';
+  const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()), k = dayId(+s); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
+  const y = live(b.S.days).find(x => x.id == k), ev = b.timeline(+s, +e).length; $('diary').className = y ? '' : 'none'; $('diary').textContent = y ? y.x : back ? ev ? 'Not written yet.' : 'Nothing was written on this day.' : 'She writes this after you talk.'; face($('jedit'), 'note', y ? 'Edit' : 'Write it myself');
+  const P = live(b.S.people).filter(p => p.days.includes(k)); $('dwho').replaceChildren(...P.map(p => { const q = el('button', 'chip'); q.append(ico('person'), el('span', '', p.name)); q.onclick = () => editPerson(p); return q; }));
+  const O = live(b.S.days).filter(x => x.id != k).reverse().slice(0, 30); $('jold').hidden = !O.length; $('jlist').replaceChildren(...O.map(x => { const li = el('li'), q = el('button'), n = daysAgo(x.id); q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', x.x)); q.onclick = () => goDay(x.id); li.append(q); return li; }));
   const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); li.append(el('time', '', hm(Math.max(r.t, +s))), ico(r.v ? r.p.name ? r.p.kind : 'pin' : 'note'), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
   if (!R.length) $('tl').append(el('li', 'soft', '')), $('tl').firstChild.style.display = 'block', $('tl').firstChild.textContent = back ? 'Nothing saved for this day.' : 'Nothing yet today. Tell Glovia what you are doing.';
   $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
@@ -286,7 +311,7 @@ $('export').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.strin
 $('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); $('said').textContent = 'Everything is erased. We start fresh.'; } catch { note('Not erased: no connection with error.blue. Try again.'); } };
 
 /* ---------- all together ---------- */
-function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('setupv').hidden) drawSetup(); }
+function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) drawSetup(); }
 function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
 for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
 const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');

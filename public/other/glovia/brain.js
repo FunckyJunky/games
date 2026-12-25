@@ -4,14 +4,15 @@
 //   visits  {id, p, a, s, at}      at place p from a until last seen at s
 //   moments {id, t, x, p, at}      what they were doing
 //   facts   {id, t, x, area, at}   lasting things
-//   days    {id:"2026-12-25", x, at}   her diary line of a day
+//   people  {id, t, name, rel, notes:[], days:["2026-12-25"], at}   who is in their life, and the days they came up
+//   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -25,7 +26,7 @@
   function merge(a, b) {
     const o = empty(); a = a || o; b = b || o;
     for (const k of LISTS) { const m = new Map(); for (const x of [...(a[k] || []), ...(b[k] || [])]) { const y = m.get(x.id); if (!y || x.at > y.at) m.set(x.id, x); } o[k] = [...m.values()]; }
-    o.visits.sort((x, y) => (x.a || 0) - (y.a || 0)); for (const k of ['places', 'moments', 'facts', 'talks']) o[k].sort((x, y) => (x.t || 0) - (y.t || 0)); o.days.sort((x, y) => x.id < y.id ? -1 : 1);
+    o.visits.sort((x, y) => (x.a || 0) - (y.a || 0)); for (const k of ['places', 'moments', 'facts', 'talks', 'people']) o[k].sort((x, y) => (x.t || 0) - (y.t || 0)); o.days.sort((x, y) => x.id < y.id ? -1 : 1);
     o.name = (a.name?.at || 0) >= (b.name?.at || 0) ? a.name || o.name : b.name; o.mind = (a.mind?.at || 0) >= (b.mind?.at || 0) ? a.mind || o.mind : b.mind; o.pinged = Math.max(a.pinged || 0, b.pinged || 0); return o;
   }
 
@@ -70,18 +71,36 @@
       const n = norm(x), same = live(this.S.facts).find(f => norm(f.x) == n); if (same) return 'You knew that already.';
       this.S.facts.push({ id: id(now), t: now, x, area: AREAS[area] ? area : 'other', at: now }); return 'Saved.';
     }
+    findPerson(name, rel) { const n = norm(name), a = live(this.S.people), f = n.split(' ')[0]; if (!n) return null;
+      return a.find(p => norm(p.name) == n) || (n == f ? (m => m.length == 1 ? m[0] : null)(a.filter(p => norm(p.name).split(' ')[0] == f)) : a.find(p => norm(p.name) == f)) || (rel ? a.find(p => norm(p.name) == norm(rel)) : null) || null; }
+    person(name, rel, x, t = Date.now()) {   // new or known; "sister" becomes "Anna" once the name is there
+      name = text(name, 60); rel = text(rel, 40); x = text(x, 200); if (!name) return 'No name was given.'; if (norm(name) == norm(this.S.name.x)) return 'That is their own name.';
+      const now = Date.now(), k = dayId(t); let p = this.findPerson(name, rel); const old = !!p;
+      if (!p) this.S.people.push(p = { id: id(now), t: now, name: name[0].toUpperCase() + name.slice(1), rel: '', notes: [], days: [], at: now });
+      if (old && (norm(p.name) == norm(rel) || norm(name).startsWith(norm(p.name) + ' '))) p.name = name; if (rel && norm(rel) != norm(p.name)) p.rel = rel;
+      if (x && !p.notes.some(y => norm(y) == norm(x))) p.notes = [...p.notes, x].slice(-30); if (!p.days.includes(k)) p.days = [...p.days, k].sort().slice(-400);
+      p.at = Math.max(now, p.at + (old ? 1 : 0)); return `${p.name} is in the people log.`;
+    }
+    folk() { return live(this.S.people).sort((a, b) => (b.days.at(-1) || '') < (a.days.at(-1) || '') ? -1 : (b.days.at(-1) || '') > (a.days.at(-1) || '') ? 1 : b.days.length - a.days.length); }
+    folkText(max = 40) { return this.folk().slice(0, max).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}${p.notes.length ? ': ' + p.notes.slice(-6).join(' ') : ''}`).join('\n'); }
+    // the journal: everything known about one day, and which past day still has to be written
+    bounds(k) { const s = new Date(k + 'T00:00:00'), e = new Date(s); e.setDate(e.getDate() + 1); return [+s, +e]; }
+    dayText(k) { return this.timeline(...this.bounds(k)).map(x => x.v ? `${hm(Math.max(x.v.a, this.bounds(k)[0]))} to ${hm(Math.min(x.v.s, this.bounds(k)[1] - 1))} at ${this.label(x.p)}` : `${hm(x.t)} ${x.m.x}${x.p ? ` (at ${this.label(x.p)})` : ''}`).join('\n'); }
+    unwritten(now = Date.now(), days = 7) { for (let i = 1; i <= days; i++) { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = dayId(+d), y = this.S.days.find(x => x.id == k); if (y && (y.own || y.del)) continue; const e = this.bounds(k)[1], r = this.timeline(...this.bounds(k)); if (r.length && (!y || r.some(x => Math.min(x.v ? x.v.s : x.t, e) > y.at + 30 * MIN))) return k; } return ''; }
+    write(k, x, own, now = Date.now()) { x = String(x ?? '').trim().slice(0, 4000); const i = this.S.days.findIndex(y => y.id == k), y = x ? { id: k, x, at: now, ...(own ? { own: 1 } : {}) } : { id: k, at: now, del: 1 }; if (i >= 0) this.S.days[i] = y; else if (x) this.S.days.push(y); this.S.days.sort((a, b) => a.id < b.id ? -1 : 1); }
     drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
     score(q, s) { const w = norm(s).split(' '), k = norm(q).split(' ').filter(x => x.length > 2); return k.length ? k.filter(x => w.some(y => y.startsWith(x.slice(0, Math.max(3, x.length - 1))))).length / k.length : 0; }
     forget(what) {
-      const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
+      const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x]), ...live(this.S.people).map(x => ['people', { id: x.id, x: x.name }])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
       if (!all.length) return 'Nothing saved matches that, so nothing was deleted.'; const [, l, x] = all[0]; this.drop(l, x.id); return `Deleted: "${x.x}".`;
     }
     recall(q, now = Date.now()) {
       const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\btoday\b/i.test(q) ? dayId(now) : /\byesterday\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
       for (const f of live(this.S.facts)) put(this.score(q, f.x), f.t, `Fact: ${f.x}`);
+      for (const p of live(this.S.people)) put(d ? +p.days.includes(d) : this.score(q, [p.name, p.rel, ...p.notes].join(' ')) || (/\b(people|who|friends|family)\b/i.test(q) ? .5 : 0), p.t, `Person: ${p.name}${p.rel ? ` (${p.rel})` : ''}. ${p.notes.join(' ')} Came up on ${p.days.slice(-4).join(', ')}.`);
       for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}`);
       for (const v of live(this.S.visits)) { const p = this.place(v.p); if (p) put(d ? +(dayId(v.a) == d || dayId(v.s) == d) : this.score(q, [p.name, p.kind, p.geo?.name, p.geo?.street, p.geo?.city].join(' ')), v.a, `${dayId(v.a)} from ${hm(v.a)}, seen until ${hm(v.s)}: at ${this.label(p)}`); }
-      for (const x of live(this.S.days)) put(d ? +(x.id == d) : this.score(q, x.x), Date.parse(x.id), `Diary ${x.id}: ${x.x}`);
+      for (const x of live(this.S.days)) put(d ? +(x.id == d) : this.score(q, x.x), Date.parse(x.id), `Journal ${x.id}: ${x.x}`);
       R.sort((a, b) => b[0] - a[0] || b[1] - a[1]); const top = R.slice(0, 14).sort((a, b) => a[1] - b[1]).map(r => r[2]); return top.length ? `Today is ${dayId(now)}. Found:\n${top.join('\n')}` : `Nothing saved about "${text(q, 60)}".`;
     }
 
@@ -94,16 +113,17 @@
       if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.`);
       const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');
     }
-    about() { const f = live(this.S.facts), n = this.S.name.x; return [n ? `Name: ${n}.` : 'You do not know their name yet. Ask it.', ...Object.keys(AREAS).map(a => [a, f.filter(x => x.area == a).slice(-22)]).filter(r => r[1].length).map(([a, r]) => `${AREAS[a]}: ${r.map(x => x.x).join(' ')}`)].join('\n').slice(0, 6500); }
+    about() { const f = live(this.S.facts), n = this.S.name.x; return [n ? `Name: ${n}.` : 'You do not know their name yet. Ask it.', ...Object.keys(AREAS).map(a => [a, f.filter(x => x.area == a).slice(-22)]).filter(r => r[1].length).map(([a, r]) => `${AREAS[a]}: ${r.map(x => x.x).join(' ')}`)].join('\n').slice(0, 5000) + (live(this.S.people).length ? '\nPeople in their life:\n' + this.folkText().slice(0, 3000) : ''); }
     stats(i) { const v = live(this.S.visits).filter(x => x.p == i); return { n: v.length, ms: v.reduce((s, x) => s + x.s - x.a, 0), last: v.reduce((s, x) => Math.max(s, x.s), 0) }; }
     top() { return live(this.S.places).map(p => ({ p, ...this.stats(p.id) })).sort((a, b) => b.ms - a.ms || b.n - a.n); }
     placesText(now = Date.now()) { return this.top().slice(0, 22).map(({ p, n, ms, last }) => `${this.label(p)} (${p.name ? p.kind : 'no name yet'}${p.geo?.city ? ', ' + p.geo.city : ''}): ${n} visit${n == 1 ? '' : 's'}, ${long(ms)} in total, last ${last ? dayName(last, now) : 'unknown'}`).join('\n') || 'None yet.'; }
     timeline(from, to) { return [...live(this.S.visits).filter(v => v.s >= from && v.a < to && this.place(v.p)).map(v => ({ t: v.a, v, p: this.place(v.p) })), ...live(this.S.moments).filter(m => m.t >= from && m.t < to).map(m => ({ t: m.t, m, p: this.place(m.p) }))].sort((a, b) => a.t - b.t); }
-    recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - i); const e = new Date(s); e.setDate(e.getDate() + 1); const r = this.timeline(+s, +e), y = live(this.S.days).find(x => x.id == dayId(+s)); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
+    recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - i); const e = new Date(s); e.setDate(e.getDate() + 1); const r = this.timeline(+s, +e), y = live(this.S.days).find(x => x.id == dayId(+s)); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x.slice(0, 500) + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
     insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
-    learn(r, now = Date.now()) {
+    learn(r, now = Date.now(), k = dayId(now)) {
       for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);
-      if (r.diary) { const k = dayId(now), o = this.S.days.find(x => x.id == k); if (o) { delete o.del; o.x = text(r.diary, 400); o.at = now; } else this.S.days.push({ id: k, x: text(r.diary, 400), at: now }); }
+      for (const p of r.people || []) this.person(p.name, p.rel, p.note, this.bounds(k)[0] + 12 * HOUR);
+      if (r.diary && !this.S.days.find(x => x.id == k)?.own) this.write(k, text(r.diary, 1500), false, now);
       if (r.insights?.length || r.ask?.length) this.S.mind = { list: (r.insights || []).slice(0, 4), ask: (r.ask || []).slice(0, 3), at: now };
     }
     // her first words, from where and when it is
