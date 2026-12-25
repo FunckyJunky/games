@@ -42,6 +42,9 @@
   const late = g => Math.round((g.a - g.s) / MIN), word = g => `${g.k == 'ride' ? 'line' : g.k} ${g.l}`, stopAt = (g, x = g.f) => x + (g.tr && x == g.f ? `, ${g.k == 'train' ? 'platform' : 'stand'} ${g.tr}` : '');
   const live_ = g => g.x ? 'CANCELLED' : !g.rt ? 'by the timetable, no live information' : late(g) > 0 ? `${late(g)} min late, planned ${hm(g.s)}` : late(g) < 0 ? `${-late(g)} min early` : 'on time';
   const tripText = (t, now = Date.now()) => t.legs.map((g, i) => g.w ? i ? `then walk ${Math.max(1, Math.round((g.b - g.a) / MIN))} min` : `leave at ${hm(t.go)} (${t.go - now < MIN ? 'now' : 'in ' + long(t.go - now)}), walk ${Math.max(1, Math.round((g.b - g.a) / MIN))} min (${g.m} m) to the stop` : `${word(g)} towards ${g.d} at ${hm(g.a)} from ${stopAt(g)} (${live_(g)}), get off at ${g.t} at ${hm(g.b)} (${g.n} stop${g.n == 1 ? '' : 's'}${g.p ? `, the stop before it is ${g.p}` : ''})`).join('; ') + `. There at ${hm(t.end)}.`;
+  // clock times the way they are said out loud, so that nobody turns 16:41 into "twenty to five": sixteen forty-one
+  const W = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), num = n => n < 20 ? W[n] : ['twenty', 'thirty', 'forty', 'fifty'][Math.floor(n / 10) - 2] + (n % 10 ? '-' + W[n % 10] : '');
+  const spoken = t => { const d = on(t), h = d.getHours(), m = d.getMinutes(); return num(h) + (m ? ` ${m < 10 ? 'oh ' : ''}${num(m)}` : " o'clock"); };
   const rides = t => (t?.legs || []).filter(g => !g.w);
 
   class Brain {
@@ -213,5 +216,5 @@
   }
   // Barnaby takes her place when they pick him: his own name and first words, and this note at the front of {{now}} for the agent (its prompt: CHARACTER)
   const SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
-  root.Glo = { SAILOR, tripText, rides, late, word, stopAt, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+  root.Glo = { SAILOR, tripText, spoken, rides, late, word, stopAt, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
 })(typeof window == 'undefined' ? globalThis : window);

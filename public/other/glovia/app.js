@@ -83,7 +83,7 @@ function here() {
 }
 
 /* ---------- the bus: she looks it up, follows it and says when it matters (src/glo_bus.js) ---------- */
-const { rides, tripText, late, word, stopAt } = Glo, Cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', far = (f, p) => f ? dist(f, { la: p[0], lo: p[1] }) : 1e9;
+const { rides, tripText, spoken, late, word, stopAt } = Glo, Cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', far = (f, p) => f ? dist(f, { la: p[0], lo: p[1] }) : 1e9;
 const busAsk = o => api('bus?' + new URLSearchParams(Object.entries(o).filter(([, v]) => v))).then(r => r.json()).catch(() => ({ ok: false, error: 'busy' }));
 const BUS_NO = { enough: 'That was enough looking up for today. Tell them to use 9292 for now.', where: 'You do not know where they are.', from: 'The place where they start was not found. Ask for the address or the stop, with the town.', to: 'That place was not found. Ask for the address or the stop, with the town.', busy: 'The travel service does not answer now. Say so, and try again in a minute.' };
 const spotNow = () => { const f = b.fix; if (f && Date.now() - f.t < 2 * MIN) return f; const old = f && Date.now() - f.t < 20 * MIN ? f : null; return !opt.loc || !navigator.geolocation ? old : new Promise(r => navigator.geolocation.getCurrentPosition(g => r({ t: Date.now(), la: g.coords.latitude, lo: g.coords.longitude, ac: g.coords.accuracy }), () => r(old), { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 })); };
@@ -96,7 +96,8 @@ async function findBus({ to, at, arrive_by, from, stop_following } = {}) {
   if (j.near) return j.near.length ? `Leaving around ${j.from || 'them'} (it is ${hm(now)}):\n` + j.near.slice(0, 10).map(g => `${hm(g.a)} ${word(g)} towards ${g.d}, from ${stopAt(g)}${f ? `, ${Math.round(far(f, g.fp) / 10) * 10} m away` : ''}: ${g.x ? 'CANCELLED' : !g.rt ? 'by the timetable' : late(g) > 0 ? `${late(g)} min late` : 'on time'}`).join('\n') : 'Nothing leaves from a stop near them soon.';
   const name = own?.name || j.to || to, l = j.trips.filter(t => !rides(t).some(g => g.x) && t.go > now - MIN), foot = j.foot ? ` Walking all the way takes ${j.foot} min.` : ''; if (!l.length) return `No bus, tram or train found to ${name} around that time.${foot}`;
   b.follow(name, own?.la ?? j.at[0], own?.lo ?? j.at[1], l[0]); const r = b.S.ride; if (l[0].go - now < 5 * MIN) r.done.push('go'); rideT = now; keep(true); rideLook(); draw();
-  return `It is ${hm(now)}. The place found: ${name}. The trip you follow from now on: ${tripText(l[0], now)}${foot}${l.length > 1 ? ` Later ones: ${l.slice(1, 3).map(t => `${rides(t).map(word).join(' and ')}, leave ${hm(t.go)}, there ${hm(t.end)}`).join('; ')}.` : ''}${opt.bell == 'all' || opt.bell == 'reminders' ? '' : ' Their notifications are off, so you can only warn them while the app is open.'}`;
+  const g1 = rides(l[0])[0];
+  return `TELL THEM NOW, in ${sailor() ? "Barnaby's own pirate voice, in " : ''}one or two short sentences, only this: ${word(g1)} from ${g1.f} at "${spoken(g1.a)}"${late(g1) > 0 ? `, ${late(g1)} min late` : ''}, ${l[0].go - now < 2 * MIN ? 'leave right now' : l[0].legs[0].w ? `start walking at "${spoken(l[0].go)}"` : 'from the stop where they are'}. Say the times exactly like that, never with "to" or "past". The rest is for when they ask. It is ${hm(now)}. The place found: ${name}. The trip you follow from now on: ${tripText(l[0], now)}${foot}${l.length > 1 ? ` Later ones: ${l.slice(1, 3).map(t => `${rides(t).map(word).join(' and ')}, leave ${hm(t.go)}, there ${hm(t.end)}`).join('; ')}.` : ''}${opt.bell == 'all' || opt.bell == 'reminders' ? '' : ' Their notifications are off, so you can only warn them while the app is open.'}`;
 }
 let rideT = 0, rideBusy = false, guessed = { t: 0, x: '' };
 // a habit by bus: look up what leaves now before the talk starts, so she knows it already
@@ -111,15 +112,15 @@ async function rideTick() {
     if (j.ok) {
       const was = r.told ?? late(g), d = j.leg.a - g.a, e = j.leg.b - g.b; if (r.i == 0) T.go += d; if (r.i == R.length - 1) T.end += e; Object.assign(g, j.leg); if (d || e) keep();
       if (g.x) { r.off = 1; rideTell(r, 'x' + r.i, `${word(g)} of ${hm(g.s)} is cancelled. Tell them, and call find_bus for ${r.to} now.`, `${Cap(word(g))} of ${hm(g.s)} is cancelled.`); }
-      else if (!r.on && Math.abs(late(g) - was) >= 2) { r.told = late(g); if (state == 'on') app(late(g) > 0 ? `${word(g)} is ${late(g)} min late now: it leaves ${g.f} at ${hm(g.a)}.` : `${word(g)} is back on time: it leaves ${g.f} at ${hm(g.a)}.`); }
+      else if (!r.on && Math.abs(late(g) - was) >= 2) { r.told = late(g); if (state == 'on') app(late(g) > 0 ? `${word(g)} is ${late(g)} min late now: it leaves ${g.f} at "${spoken(g.a)}".` : `${word(g)} is back on time: it leaves ${g.f} at "${spoken(g.a)}".`); }
       const n = R[r.i + 1]; if (n && n.a < g.b + MIN) rideTell(r, 'c' + r.i, `they may miss the change to ${word(n)} at ${hm(n.a)}, because they only get to ${g.t} at ${hm(g.b)}. Tell them, and look for another way with find_bus when they are there.`);
     }
   }
   if (g && !r.off) {
-    const d = far(f, g.fp), z = far(f, g.tp), fast = !!f && f.sp > 4; if (r.i == 0 && !r.on && now > T.go - 2 * MIN && now < g.a && d > 100) rideTell(r, 'go', `time to leave: ${word(g)} leaves ${g.f} at ${hm(g.a)}${late(g) > 0 ? `, ${late(g)} min late` : ''}. Tell them now.`, `Time to go. ${Cap(word(g))} leaves at ${hm(g.a)}.`);
+    const d = far(f, g.fp), z = far(f, g.tp), fast = !!f && f.sp > 4; if (r.i == 0 && !r.on && now > T.go - 2 * MIN && now < g.a && d > 100) rideTell(r, 'go', `time to leave: ${word(g)} leaves ${g.f} at "${spoken(g.a)}"${late(g) > 0 ? `, ${late(g)} min late` : ''}. Tell them now.`, `Time to go. ${Cap(word(g))} leaves at ${hm(g.a)}.`);
     if (!r.on && now > g.a - MIN && (fast && d > 250 || !f && now > g.a + MIN)) { r.on = 1; if (fast) b.moment(`Took ${word(g)} from ${g.f} to ${g.t}`); keep(); }
     else if (!r.on && f && now > g.a + 3 * MIN) rideTell(r, 'm' + r.i, `${word(g)} should have left ${g.f} at ${hm(g.a)}, and they do not seem to be on it. Ask in a few words if they missed it. If so, call find_bus again.`);
-    if (r.on && (z < 450 || g.b - now < 90e3)) rideTell(r, 'off' + r.i, `the next stop is theirs: they get off at ${g.t}.${R[r.i + 1] ? ` Then ${word(R[r.i + 1])} at ${hm(R[r.i + 1].a)} from ${stopAt(R[r.i + 1])}.` : ''} Tell them now.`, `Next stop is yours: ${g.t}.`);
+    if (r.on && (z < 450 || g.b - now < 90e3)) rideTell(r, 'off' + r.i, `the next stop is theirs: they get off at ${g.t}.${R[r.i + 1] ? ` Then ${word(R[r.i + 1])} at "${spoken(R[r.i + 1].a)}" from ${stopAt(R[r.i + 1])}.` : ''} Tell them now.`, `Next stop is yours: ${g.t}.`);
     if (r.on && (z < 80 && !fast || now > g.b + (f ? 5 : 1) * MIN)) { r.i++; r.on = 0; delete r.told; keep(); }
   }
   rideLook();
