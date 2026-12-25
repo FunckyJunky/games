@@ -1,0 +1,9 @@
+// node tools/glovia/walk.test.mjs
+await import("../../public/other/glovia/walk.js"); const { decode } = await import("../../src/glo_walk.js"); const W = globalThis.GloWalk; let bad = 0; const T = (n, c, x) => { console.log(c ? "ok  " : "FAIL", n, c ? "" : JSON.stringify(x)); if (!c) bad++; };
+T("polyline as in Google's example", JSON.stringify(decode("_p~iF~ps|U_ulLnnqC_mqNvxq`@")) === "[[38.5,-120.2],[40.7,-120.95],[43.252,-126.453]]", decode("_p~iF~ps|U_ulLnnqC_mqNvxq`@"));
+const o = [52.96, 4.76], P = (n, e) => [o[0] + n / 111195, o[1] + e / (111195 * Math.cos(o[0] * Math.PI / 180))], it = (t, n, e, x = "") => ({ t, d: "", x, la: P(n, e)[0], lo: P(n, e)[1] });
+const items = [it("A", 400, 0, "a park"), it("B", 400, 400, "a fort from the war"), it("C", 0, 420, "a harbour"), it("D", 900, 900), it("E", 20, 20)];
+const a = W.pick(items, o, 30); T("half an hour is about 2 km", a && a.m > 1500 && a.m < 2700, a); T("not the thing they stand next to", !a.stops.some((s) => s.t == "E")); T("history goes to the fort", W.pick(items, o, 25, "history").stops.some((s) => s.t == "B")); T("nothing around: no route", W.pick([], o, 30) === null);
+const g = { m: 600, s: 480, w: [P(0, 0), P(150, 0), P(300, 0), P(300, 150), P(300, 300)], st: [{ n: "Dijkweg", m: 300, i: 0 }, { n: "Kerkstraat", m: 300, i: 2 }] };
+T("a right turn", W.turnAt(g.w, 2) === "right", W.turnAt(g.w, 2)); const h = W.along(g.w, P(200, 4)); T("on the way", h.off < 6 && Math.abs(h.left - 400) < 4, h); const n = W.next(g, h); T("the turn is 100 m away", n.n === "Kerkstraat" && Math.abs(n.away - 100) < 12, n);
+T("off the way", W.along(g.w, P(150, -90)).off > 85); T("words", W.words(g) === "along Dijkweg, heading north, then after 300 m right into Kerkstraat", W.words(g)); T("without streets", /straight line to the east/.test(W.words(W.plain(P(0, 0), P(0, 300))))); process.exit(bad ? 1 : 0);

@@ -18,6 +18,7 @@
 //   GET POST /api/glo/photo                a photo they show her: kept here, and what is in it (src/glo_photo.js)
 //   GET    /api/glo/bus?...                  which bus, tram or train to take and how late it is (src/glo_bus.js)
 //   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
+//   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
@@ -26,6 +27,7 @@
 
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
+import { walk } from "./glo_walk.js";
 import { gloClaude } from "./glo_claude.js";
 import { bell, ring } from "./glo_bell.js";
 import { bus } from "./glo_bus.js";
@@ -250,6 +252,9 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/around" && method === "GET") {
     const la = num(url.searchParams.get("la")), lo = num(url.searchParams.get("lo")); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
     try { return json(await around(env, la, lo, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo around", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
+  if (path === "/api/glo/walk" && method === "GET") {
+    try { return json(await walk(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo walk", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
   }
   if (path === "/api/glo/bus" && method === "GET") {
     try { return json(await bus(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo bus", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
