@@ -565,7 +565,7 @@ function drawStars() {
   const p = starId && b.place(starId); if (starId && !p) starCard(null); $('starsay').textContent = t.length ? '' : opt.loc ? 'No stars yet. Stay somewhere for a minute with Glovia open, and it lights up here.' : 'Turn on location under More, and your places light up here.';
 }
 async function openStars() {
-  starCard(null); if (!smap) { try { skyP ||= import('./look/stars.js?1'); const m = await skyP; smap ||= m.createStars($('stars'), { still, onPick: starTap, onSky: () => starCard(null) }); } catch (e) { console.warn('stars', e); skyP = null; if (view == 'placesv') show('listv'); return; } }
+  starCard(null); if (!smap) { try { skyP ||= import('./look/stars.js?1'); const m = await skyP; smap ||= m.createStars($('stars'), { still, onPick: starTap, onSky: () => starCard(null) }); } catch (e) { console.warn('stars', e); skyP = null; if (view == 'placesv') { show('listv'); lcame = 'talkv'; } return; } }
   if (view != 'placesv') return; drawStars(); smap.open(); if (b.S.places.some(p => !p.del) && !get('starred', 0)) { $('starsay').textContent = 'Two fingers go closer. Tap a star and I tell you what happened there.'; setTimeout(() => { put('starred', 1); if (view == 'placesv') drawStars(); }, 9000); }
 }
 function starCard(p) { starId = p?.id || ''; $('starc').hidden = !p; if (!p) return; const T = b.tale(p); $('starn').textContent = b.label(p); $('stari').textContent = `${T.n} visit${T.n == 1 ? '' : 's'}, ${long(T.ms)} in total${T.last ? `, last ${dayName(T.last, Date.now())}` : ''}`; $('starx').textContent = T.l.length ? T.l.at(-1).x : ''; $('starx').hidden = !T.l.length; $('starc').scrollTop = 0; }
