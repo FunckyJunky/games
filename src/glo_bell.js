@@ -29,7 +29,7 @@ export class GloviaBell {
     if (m.op === "sync" && !s.mode && !m.reminders.length) return json({ ok: true, on: false });
     s.k = m.k;
     if (m.op === "sync") { s.rem = m.reminders; s.talked = Math.max(s.talked, m.talked || 0); }
-    if (m.op === "set") {
+    if (m.op === "set" || m.op === "try") {
       if (["off", "reminders", "all"].includes(m.mode)) { if (m.mode !== s.mode) s.think = 0; s.mode = m.mode; }
       if (m.who) s.who = m.who === "sailor" ? "sailor" : "glovia"; if (m.tz) s.tz = String(m.tz).slice(0, 60);
       const u = m.sub, k = (u && u.keys) || {};
