@@ -31,6 +31,8 @@ export function compile(src) {
   };
   const act = (s, where) => { const w = s.trim().split(/\s+/), k = w.shift().toLowerCase(); if (!ACTS.includes(k)) throw Error(`${where}: "${k}" is not something you can do. There are: ${ACTS.join(', ')}`); if (k == 'tune') { let bpm = 96; if (/^bpm/i.test(w[0] || '')) { bpm = cl(+(w[0].slice(3) || w.splice(1, 1)[0]) || 96, 40, 220); w.shift(); } return { k, notes: notes(w, where), bpm }; } if (k == 'set') { const q = (w[0] || '').toLowerCase(), v = +w[1]; if (!Object.hasOwn(THINGS, q) || v !== v) throw Error(`${where}: write "set thing number". Things: ${Object.entries(THINGS).map(([a, [b, c]]) => `${a} (${b} to ${c})`).join(', ')}`); return { k, q, v: cl(v, ...THINGS[q]) }; } if (k == 'react') return { k, q: (w[0] || '').toLowerCase() }; return { k, v: cl(w[0] === undefined ? .4 : +w[0] || 0, 0, 1) }; };
   const names = () => [...Object.keys(BODY), 'left.up', 'left.out', 'left.bend', 'right.up', 'right.out', 'right.bend', ...Object.keys(ROOMV)];
+  // a picture may also be written over more lines: "shape 300:" and then x = .., y = .., z = .. below it
+  src = src.replace(/^([ \t]*shape[ \t]+\d+[ \t]*:?)[ \t]*((?:x|y|z)[ \t]*=[^\n;]*;?)?[ \t]*((?:\n[ \t]*[xyz][ \t]*=[^\n]*)+)/gim, (m, a, b, c) => a.replace(/:?$/, ': ') + [b, ...c.trim().split('\n')].filter(Boolean).map(q => q.trim().replace(/;$/, '')).join('; '));
   src.split('\n').forEach((raw, ln) => {
     const s = raw.replace(/(#(?![0-9a-g]*\d)|\/\/).*$/i, '').trim().replace(/;$/, ''), where = `Line ${ln + 1}`; if (!s) return; let m;
     if (m = /^time\s+([\d.]+)$/i.exec(s)) { P.len = cl(+m[1] || 6, 1, 40); return; }
