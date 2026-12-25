@@ -381,9 +381,17 @@ function yarn() {
   if (mine) put('yarned', yarned = [...yarned, x].slice(-18)); else topics = [...topics, x].slice(-5);
   app(`it is quiet and you go on talking by yourself, as an old man does. ${n && n < 4 ? 'If your last words lead somewhere, follow them a little further; else start' : 'Start'} about ${x}. ${mine ? 'It is about your own life, made up but fitting with it.' : 'Only real things from what you know about them.'} ${['Two or three sentences.', 'Four or five sentences, a small story with an ending.', 'One or two sentences, as if to yourself.'][n % 3]} ${n % 4 == 3 ? 'End with one real, simple question to them.' : 'No question: they do not have to answer.'} Nothing you said before. Do not mention the silence and do not ask if they are there.${langHint()} Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
 }
+// a deep one: something they left open earlier, or late in the evening one big question. At most once in two days, only when they are at ease and there was a real talk
+const BIG = ['what they miss from earlier, and what they do not miss at all', 'where they would like to be in five years, on an ordinary Tuesday', 'which choice made them who they are now', 'who knows them best, and what that person would say about this year', 'what they would do if nobody had an opinion about it', 'when they last felt really at home somewhere', 'what they are prouder of than they ever say', 'what they would tell themselves ten years ago', 'what they keep putting off, and what is behind it', 'which language they feel in, and which one they think in', 'what a good life needs, and what it can do without', 'what they learned from somebody who is not around any more'];
+function deepOne(now = Date.now()) {
+  if (whoIs() != 'glovia' || opt.muse == 'never' || !talk.some(x => x.startsWith('Them: ')) || b.riding() || b.here().p?.kind == 'work' || now - get('deep', 0) < 2 * 864e5) return false; const m = b.felt(now); if (m && ['sad', 'stressed', 'tired'].includes(m.x)) return false; const h = new Date(now).getHours(), late_ = h >= 20 || h < 1;
+  const was = get('deepo', []), o = b.open_().find(x => now - x.t > 2 * 864e5 && !was.includes(x.id)); if (!o && !late_) return false; put('deep', now); put('self', now); mused++;
+  if (o) { put('deepo', [...was, o.id].slice(-40)); app(`a calm moment. Come back to something they left open ${dayName(o.t, now)}: "${o.x}" Ask in one or two short, soft sentences how that is now, and say that you remembered it. Then listen; ask on before you say what you think. If they wave it away, let it go at once.${langHint()}`); return true; }
+  const w = get('bigs', []), L = BIG.filter(x => !w.includes(x)), x = (L.length ? L : BIG)[Math.random() * (L.length || BIG.length) | 0]; put('bigs', [...w, x].slice(-9)); app(`it is late and quiet${cot ? ' by the fire' : ''}, the hour for one big question. Ask them about ${x}. One soft, open question, with half a sentence before it on why you wonder. No answer of your own yet. Then listen, and ask on.${langHint()}`); return true;
+}
 let yarned = get('yarned', []);
 async function muse() {
-  if (ship() && Math.random() < .5) return hjMuse();
+  if (ship() && Math.random() < .5) return hjMuse(); if (deepOne()) return;
   if (treat() || await tease(Date.now())) return; if (state != 'on') return;
   const L = b.musings(opt.news === false ? [] : news).filter(x => !topics.includes(x)), x = L[Math.random() < .5 ? 0 : Math.floor(Math.random() * L.length)] || 'anything you really want to say'; topics = [...topics, x].slice(-5); mused++; put('self', Date.now()); const turn_ = get('turn', 0); put('turn', turn_ + 1);
   // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
@@ -554,7 +562,7 @@ async function think() {   // after a talk: what she learned, who came up, and t
   if (thinking) return; thinking = true; const gave = new Set(), B = b;
   try { for (let n = 0; n < 8; n++) {
     const q = pend[0], t = q ? q.x || String(q) : '', k = q ? q.d || dayId(Date.now()) : b.unwritten(); if (!k || (!q && gave.has(k))) break; if (!q) gave.add(k);
-    const r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now(), day: `${k} (${dayName(b.bounds(k)[0], Date.now())})`, events: b.dayText(k), journal: live(b.S.days).find(x => x.id == k)?.x || '' }) });
+    const r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), open: b.openText(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now(), day: `${k} (${dayName(b.bounds(k)[0], Date.now())})`, events: b.dayText(k), journal: live(b.S.days).find(x => x.id == k)?.x || '' }) });
     if (!r.ok) break; const j = await r.json(); if (b != B) break; b.learn(j, Date.now(), k); keep(); if (q) { pend.shift(); put('pend', pend); } draw();
   } } catch {}
   thinking = false;
@@ -1153,6 +1161,6 @@ $('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(
 $('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
-window.__glo = { hj: () => hj, hjMuse, music: () => music, harm: () => harm, looks, openLooks, beep, dock, alarm, chirp, arrived, tease, Glo_: Glo, stars: () => smap, feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
+window.__glo = { deepOne, hj: () => hj, hjMuse, music: () => music, harm: () => harm, looks, openLooks, beep, dock, alarm, chirp, arrived, tease, Glo_: Glo, stars: () => smap, feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
 applyLook(LK);
 }

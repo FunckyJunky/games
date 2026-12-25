@@ -35,4 +35,7 @@ p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.
   q.follow('Office', 52.96, 4.75, trip, now); assert.match(q.now(now), /going to Office.*leave at 08:41 \(in 11 min\), walk 3 min.*bus 30 towards Den Helder Station at 08:44.*4 min late, planned 08:40.*get off at Station at 08:54/); assert.equal(q.S.places[1].by, 'bus 30'); assert.match(q.hello(now), /Still going to Office\? Bus 30/);
   const o = merge(JSON.parse(JSON.stringify(q.S)), empty()); assert.equal(o.ride.to, 'Office', 'the trip goes along to another phone'); assert(q.unfollow(now)); assert.equal(merge(o, q.S).ride.del, 1); assert.match(q.now(now), /usually go from Home to Office \(2 times seen\), last time by bus 30/); assert.equal(q.riding(now), null);
 }
+{ // what they left open comes back, and goes away when it is settled
+  const q = new Glo.Brain(); q.learn({ open: ['You doubted whether starting your own bureau is wise.'] }, T); assert.match(q.openText(T + 3 * 864e5), /own bureau/); assert.match(Glo.CAST.glovia.note(q), /STILL OPEN.*own bureau/s); assert.doesNotMatch(q.lore('glovia'), /own bureau/); q.learn({ closed: ['You doubted whether starting your own bureau is wise.'] }, T + 9); assert.equal(q.openText(), '');
+}
 console.log('brain ok\n' + b.now() + '\n' + b.recent(14, T + 9e7).slice(0, 300));
