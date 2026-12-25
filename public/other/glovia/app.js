@@ -138,22 +138,29 @@ function say(me, s) {
   talk.push((me ? 'Them: ' : 'Glovia: ') + s); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
 }
 function set(s, line) {
-  state = s; face($('talk'), s == 'on' ? 'bye' : 'mic', s == 'wait' ? 'Calling her' : s == 'on' ? 'Bye' : 'Talk'); $('talk').disabled = s == 'wait'; $('type').hidden = s != 'off'; $('mute').hidden = s != 'on' || typed; $('sayf').hidden = !(s == 'on' && typed);
-  if (s == 'off') { conv = null; muted = false; face($('mute'), 'micoff', 'Mute mic'); $('mute').setAttribute('aria-pressed', 'false'); wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
+  state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Pause Glovia'); $('sayf').hidden = !(s == 'on' && typed);
+  if (s == 'off') { conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
 }
-const why = e => { const m = String(e?.message || e || ''), n = (e?.name || '') + m; return /NotAllowed|Permission denied/i.test(n) ? 'I need your microphone. Allow it for this page, or tap Type.' : /NotFound|Requested device/i.test(n) ? "I can't find a microphone. Tap Type to write to me." : /quota|limit|credit|concurren/i.test(m) ? "My talking time is used up for now. Try again later, or check your ElevenLabs plan." : "I can't reach my voice right now. Check your internet and try again."; };
-async function start(asText) {
-  const me = ++run; typed = asText; talk = []; set('wait', 'One second.');
+const noMic = e => /NotAllowed|Permission denied|NotFound|Requested device/i.test((e?.name || '') + (e?.message || e || ''));
+const why = e => /quota|limit|credit|concurren/i.test(String(e?.message || e || '')) ? "My talking time is used up for now. Try again later, or check your ElevenLabs plan." : "I can't reach my voice right now. Check your internet, then tap the dots.";
+// Browsers may keep sound off until the first touch: remember every sound engine and wake it on a touch.
+const engines = []; if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); engines.push(this); } };
+addEventListener('pointerdown', () => { for (const a of engines) if (a.state == 'suspended') a.resume().catch(() => {}); }, true);
+async function soundOk() { const a = new AudioContext(); try { await Promise.race([a.resume(), new Promise(r => setTimeout(r, 500))]); return a.state == 'running'; } finally { engines.splice(engines.indexOf(a), 1); a.close().catch(() => {}); } }
+async function start(asText, auto) {   // auto: started by opening the app, not by a touch
+  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run; typed = asText; talk = []; set('wait', 'One second.');
   try {
-    if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
+    if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
+      if (auto && !await soundOk()) { drop(); if (me == run) set('off', 'Tap anywhere and I start talking.'); addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
+      if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
     const first = b.hello();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
       dynamicVariables: { now: b.now() + eyeNow(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
       onMessage: m => say((m.role ?? m.source) == 'user', m.message), onModeChange: m => { mode = m.mode; },
-      onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Talk soon!'); } }, onError: m => console.warn('glovia', m) });
-    if (me != run) return c.endSession(); conv = c; t0 = Date.now(); set('on'); ripple(); if (asText) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {});
-  } catch (e) { if (me == run) set('off', why(e)); }
+      onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) });
+    drop(); if (me != run) return c.endSession(); conv = c; if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {});
+  } catch (e) { drop(); if (me != run) return; if (!asText && noMic(e)) { $('sayt').placeholder = 'No microphone. Type to Glovia'; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
   const m = Math.max(1, Math.round((Date.now() - t0) / MIN)), said = talk.some(x => x.startsWith('Them: ')); run++; set('off', line);
@@ -166,9 +173,16 @@ async function think() {   // after a talk she thinks about it; without one, onc
   try { while (true) { const t = pend[0] || '', r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now() }) }); put('tried', Date.now()); if (!r.ok) break; const j = await r.json(); b.learn(j); keep(); if (t) { pend.shift(); put('pend', pend); } draw(); if (!pend.length) break; } } catch {}
   thinking = false;
 }
-$('talk').onclick = () => { if (state == 'off') start(false); else if (state == 'on') { const c = conv; end('Good talk. Tell me later how it went.'); c.endSession(); } };
-$('type').onclick = () => start(true);
-$('mute').onclick = () => { muted = !muted; conv.setMicMuted(muted); face($('mute'), muted ? 'mic' : 'micoff', muted ? 'Unmute mic' : 'Mute mic'); $('mute').setAttribute('aria-pressed', muted); };
+// No buttons: she starts when the app opens and stops when it closes. A tap on the dots pauses her or wakes her.
+const stop = line => { const c = conv; if (state == 'on') end(line); else { run++; set('off', line); } c?.endSession(); };
+const begin = auto => { if (state == 'off' && opt.met && document.visibilityState == 'visible') start(!!opt.quiet, auto); };
+$('sky').onclick = e => { e.stopPropagation(); state == 'off' ? begin(false) : stop('Paused. Tap the dots to talk.'); };
+$('sky').onkeydown = e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); $('sky').click(); } };
+let left = 0, leftT = 0; const GRACE = 15e3;   // a quick look at another app keeps the talk, with her microphone off
+function away() { if (state != 'on') { if (state == 'wait') stop('Tap the dots to talk.'); return; } left = Date.now(); if (!typed) conv.setMicMuted(muted = true); clearTimeout(leftT); leftT = setTimeout(() => stop('Tap the dots to talk.'), GRACE); }
+function returned() { clearTimeout(leftT); if (state == 'on' && left) { if (Date.now() - left < GRACE) { if (!typed) conv.setMicMuted(muted = false); } else stop('One second.'); } left = 0; begin(true); }
+addEventListener('pagehide', () => { if (state != 'off') stop('Tap the dots to talk.'); });
+$('quiet').checked = !!opt.quiet; $('quiet').onchange = () => { opt.quiet = $('quiet').checked; saveOpt(); if (state != 'off') stop('One second.'); begin(false); };
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
 
 /* ---------- her: rings of dots, each a particle on a spring. Her mood decides how they move ---------- */
@@ -276,9 +290,9 @@ function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden
 function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
 for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
 const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');
-$('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(); locate(true); }; $('gono').onclick = () => { opt.met = true; saveOpt(); $('intro').close(); here(); };
-$('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else locate(opt.loc);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); } else if (dirty) { clearTimeout(pushT); push(); } });
+$('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(); locate(true); begin(false); }; $('gono').onclick = () => { opt.met = true; saveOpt(); $('intro').close(); here(); begin(false); };
+$('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
 window.__glo = { feel, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; } };
 }
