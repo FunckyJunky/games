@@ -3,9 +3,11 @@
 //   GET    /api/glo/music                 -> {ok, on, songs: [{id, t, a, al, m, n, d, at}], bytes, max, ticket}   on: is the storage there. ticket: for /play, half a day
 //   PUT    /api/glo/music/file?id=<sha256>&t=&a=&al=&at=&d=   the MP3 itself as the body   -> {ok}   storage checks the sha256
 //   POST   /api/glo/music {set: [{id, t, a, m}]}   other names or a mood          POST {drop: [ids]}   away with them
+//   POST   /api/glo/music {door: 1 | 0}   a password for other music players (src/glo_dav.js), or none   -> {ok, pass}
 //   POST   /api/glo/music {moods: 1}      a mood for up to 40 songs that have none, from title and artist   -> {ok, left}
 //   GET    /api/glo/music/play/<ticket>/<id>   the song, in pieces (Range), for an <audio>, which cannot send the code
 // The free storage is 10 GB a month for the whole site: ALL stops before it.
+import { door, hasDoor, burnDoor } from "./glo_dav.js";
 export const MOODS = ["happy", "calm", "sad", "energetic", "party", "dreamy", "focus", "love", "dark"];
 const ALL = 9.5e9, ONE = 95e6, SONGS = 4000, LIFE = 12 * 36e5, LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -20,12 +22,17 @@ const table = (env) => (ready ||= env.DB.batch([
 export async function play(request, env, rest) {
   const [h, id] = rest.split("/"); if (!/^[0-9a-f]{48}$/.test(h || "") || !ID.test(id || "") || !env.MUSIC) return json({ error: "no such song" }, 404);
   await table(env); const w = await env.DB.prepare(`SELECT k FROM glo_ticket WHERE h = ? AND until > ?`).bind(h, Date.now()).first(); if (!w) return json({ error: "ask for the list again" }, 403);
-  const head = await env.MUSIC.head(place(w.k, id)); if (!head) return json({ error: "no such song" }, 404);
+  return sendSong(request, env, w.k, id);
+}
+export const songsOf = async (env, k) => { await table(env); return (await env.DB.prepare(`SELECT id, t, a, al, m, n, d, at FROM glo_song WHERE k = ? ORDER BY at DESC, id`).bind(k).all()).results || []; };
+/** the song itself, whole or a piece of it (Range) */
+export async function sendSong(request, env, k, id) {
+  const head = await env.MUSIC.head(place(k, id)); if (!head) return json({ error: "no such song" }, 404);
   const all = head.size, m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || ""); let a = 0, z = all - 1;
   if (m && (m[1] || m[2])) { if (m[1]) { a = +m[1]; if (m[2]) z = Math.min(z, +m[2]); } else a = Math.max(0, all - +m[2]); if (a > z || a >= all) return new Response(null, { status: 416, headers: { "content-range": `bytes */${all}` } }); }
   const H = { "content-type": "audio/mpeg", "accept-ranges": "bytes", "content-length": String(z - a + 1), "cache-control": "private, max-age=43200", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", ...(m ? { "content-range": `bytes ${a}-${z}/${all}` } : {}) };
   if (request.method === "HEAD") return new Response(null, { status: m ? 206 : 200, headers: H });
-  const o = await env.MUSIC.get(place(w.k, id), { range: { offset: a, length: z - a + 1 } }); return o ? new Response(o.body, { status: m ? 206 : 200, headers: H }) : json({ error: "no such song" }, 404);
+  const o = await env.MUSIC.get(place(k, id), { range: { offset: a, length: z - a + 1 } }); return o ? new Response(o.body, { status: m ? 206 : 200, headers: H }) : json({ error: "no such song" }, 404);
 }
 
 async function moods(env, k, take) {
@@ -42,7 +49,7 @@ export async function music(request, env, k, url, take) {
   if (path === "/api/glo/music" && method === "GET") {
     const l = (await env.DB.prepare(`SELECT id, t, a, al, m, n, d, at FROM glo_song WHERE k = ? ORDER BY at DESC`).bind(k).all()).results || [], now = Date.now(); let ticket = "";
     if (env.MUSIC && l.length && q.get("list") !== "1") { ticket = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join(""); await env.DB.batch([env.DB.prepare(`DELETE FROM glo_ticket WHERE until < ?`).bind(now), env.DB.prepare(`INSERT INTO glo_ticket (h, k, until) VALUES (?, ?, ?)`).bind(ticket, k, now + LIFE)]); }
-    return json({ ok: true, on: !!env.MUSIC, songs: l, bytes: l.reduce((s, x) => s + x.n, 0), max: ALL, ticket });
+    return json({ ok: true, on: !!env.MUSIC, songs: l, bytes: l.reduce((s, x) => s + x.n, 0), max: ALL, ticket, door: await hasDoor(env, k) });
   }
   if (path === "/api/glo/music/file" && method === "PUT") {
     if (!env.MUSIC) return json({ error: "The music storage is not switched on yet." }, 503);
@@ -60,12 +67,13 @@ export async function music(request, env, k, url, take) {
     if (b.moods) try { return json(await moods(env, k, take)); } catch (e) { console.log("glo moods", one(e && e.message, 120)); return json({ ok: false, error: "busy" }); }
     if (Array.isArray(b.drop)) { const l = b.drop.filter((x) => ID.test(x)).slice(0, 500); if (l.length) { if (env.MUSIC) await env.MUSIC.delete(l.map((x) => place(k, x))); for (let i = 0; i < l.length; i += 50) await env.DB.batch(l.slice(i, i + 50).map((x) => env.DB.prepare(`DELETE FROM glo_song WHERE k = ? AND id = ?`).bind(k, x))); } return json({ ok: true, gone: l.length }); }
     if (Array.isArray(b.set)) { const l = b.set.filter((x) => x && ID.test(x.id)).slice(0, 50); if (l.length) await env.DB.batch(l.map((x) => env.DB.prepare(`UPDATE glo_song SET t = COALESCE(?, t), a = COALESCE(?, a), m = COALESCE(?, m) WHERE k = ? AND id = ?`).bind(one(x.t, 160) || null, x.a == null ? null : one(x.a, 120), MOODS.includes(x.m) ? x.m : null, k, x.id))); return json({ ok: true }); }
+    if ("door" in b) return json(await door(env, k, !!b.door));
     return json({ error: "nothing to do" }, 400);
   }
   return json({ error: "no such thing" }, 404);
 }
 /** erase everything: also the songs */
 export async function burnMusic(env, k) {
-  await table(env); if (env.MUSIC) for (let c; ;) { const l = await env.MUSIC.list({ prefix: k + "/", cursor: c }); if (l.objects.length) await env.MUSIC.delete(l.objects.map((o) => o.key)); if (!l.truncated) break; c = l.cursor; }
+  await table(env); await burnDoor(env, k); if (env.MUSIC) for (let c; ;) { const l = await env.MUSIC.list({ prefix: k + "/", cursor: c }); if (l.objects.length) await env.MUSIC.delete(l.objects.map((o) => o.key)); if (!l.truncated) break; c = l.cursor; }
   await env.DB.batch([env.DB.prepare(`DELETE FROM glo_song WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ticket WHERE k = ?`).bind(k)]);
 }

@@ -45,6 +45,7 @@
 //   GET  /api/rlcd/link/ws?code=X&role=dev|page   RLCD LINK: error.blue/rlcd and the RLCD board's MP3.EXE over WiFi (src/rlcd_link.js)
 //   *    /api/sleeve/...                       SLEEVE: YouTube -> MP3 with album art, passed to the owner's laptop (src/sleeve.js)
 //   *    /api/glo/...                          Glovia, the voice companion: her private memory (src/glo.js)
+//   *    /dav/...                              Glovia's music for other music players, read only (WebDAV, src/glo_dav.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -63,6 +64,7 @@ import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleGlovia } from "./glovia.js";
 import { handleGlo } from "./glo.js";
+import { handleDav } from "./glo_dav.js";
 import { setGloPush } from "./glo_bell.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
@@ -1002,6 +1004,7 @@ export default {
 
     try {
       if (path === "/api/health") return json({ ok: true });
+      if (path === "/dav" || path.startsWith("/dav/")) return await handleDav(request, env, url);
       if (path.startsWith("/funkey/firmware/")) return await funkeyFirmware(request, env, ctx, path);
       if (path === "/api/mind/reminder.ics") return mindReminder(url);
 
