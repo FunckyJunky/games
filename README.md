@@ -608,6 +608,10 @@ public/                 the website
                         her dots as lit beads, film.js "Play this day" (told out loud: teller() in app.js has the agent tell the page live, the film follows the voice letter by letter), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
                         surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Looks = looks.js: one list with
                         every setting of how it looks (key, kind, default), the panel, and the ready-made sets; app.js applyLook() passes them to the
+                        cabin/ = her log cabin in the woods (three.js, own page in an iframe, ?app), her home since Dec 2026: room.js
+                        builds it, body.js is her body on a skeleton, main.js the light, the weather, the ink lines, where she
+                        walks and what the app may ask (window.cottage, the same words as the cottage). Looks > Cottage > Her
+                        home switches between the two. Bump v= in app.js and main.js?N in cabin/index.html after changes.
                         cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
                         voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js. The record player there
                         cottage/mini.js = the small language in which she programs herself (tool make_it): formulas for her body, dots, light,
