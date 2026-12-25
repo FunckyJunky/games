@@ -5,6 +5,8 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#e2452b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Glovia"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script type="importmap">{"imports":{"three":"/map/three.module.min.js"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="look/fonts/caveat-latin-500-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="look/fonts/caveat-latin-700-normal.woff2">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
 @font-face{font-family:Caveat;font-weight:500;font-display:swap;src:url(look/fonts/caveat-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
@@ -121,5 +123,5 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 <dialog id="adlg" aria-label="All days"><h2>All days</h2><ul id="jlist"></ul><div class="row"><button class="btn" id="aclose">Close</button><button class="btn quiet" id="jsave"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Download</span></button></div></dialog>
 <dialog id="jdlg" class="card"><form method="dialog"><h2>Journal</h2><label class="field"><span>This day in your words</span><textarea id="jtext" rows="10" maxlength="4000"></textarea></label><p class="soft" style="margin-top:8px">After you change a day, she leaves it as you wrote it.</p><div class="row"><button class="btn" value="save">Save</button><button class="btn quiet" value="no">Cancel</button></div></form></dialog>
 <dialog id="ask"><form method="dialog"><h2 id="aq"></h2><p id="at"></p><label class="field" id="afield"><span>Code</span><input id="ain" autocomplete="off" autocapitalize="characters"></label><div class="row"><button class="btn" value="yes" id="ayes"></button><button class="btn quiet" value="no">Cancel</button></div></form></dialog>
-<script src="voice.js"></script><script src="/micro.oco/ear.js"></script><script src="brain.js?6"></script><script src="app.js?8"></script>
+<script src="voice.js"></script><script src="/micro.oco/ear.js"></script><script src="brain.js?6"></script><script src="app.js?9"></script>
 </body></html>
