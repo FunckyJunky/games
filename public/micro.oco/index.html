@@ -198,7 +198,7 @@
   <div class="pick" data-k="mirror"><button data-v="0">Off</button><button data-v="1">On</button></div>
   <h2>Claude's eyes</h2>
   <p class="tip" id="eyt" style="margin-top:0" role="status"></p>
-  <button class="one" id="eym">Let Claude look through this camera</button>
+  <button class="one" id="eym">Let Claude look and listen here</button>
   <div id="eyl" hidden>
     <button class="one" id="eyc">Copy the link</button>
     <ol class="tip steps"><li>Easiest on a computer: open this page there and copy the link. It is shown only this once.</li><li>Open claude.ai/plugins, press Add, then Add custom connector.</li><li>Name: my eyes. Paste the link. If it asks how to sign in: No sign-in.</li><li>Turn it on in a chat and ask: what do you see?</li></ol>
@@ -542,11 +542,11 @@ $('out').onclick = async () => {
 let eyLink = '';
 const heard = {
   upd(m) { word({ '': 'The camera is getting ' + m.ver + '. It is back in about a minute.', off: 'The camera is offline.', usb: 'This time it has to go over USB: open error.blue/xiao on a computer.', same: 'It already has the newest program.', none: 'No new program found.' }[m.e], 12000); },
-  claude() { word('Claude is looking through the camera.', 6000); },
+  claude(m) { word(m.ear ? 'Claude is listening through the camera.' : 'Claude is looking through the camera.', 6000); },
   eyes(m) {
     if (m.link) { eyLink = location.origin + m.link; $('eyc').textContent = 'Copy the link'; } else if (!m.on) eyLink = '';
-    $('eyt').textContent = !m.on ? 'With this, Claude can see what the camera sees when you talk to it.' : m.at ? 'On. Claude looked ' + m.n + (m.n === 1 ? ' time' : ' times') + ', last on ' + new Date(m.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : "On. Claude hasn't looked yet.";
-    $('eyl').hidden = !eyLink; $('eyo').hidden = !m.on; $('eym').hidden = !!eyLink; $('eym').textContent = m.on ? 'Make a new link (the old one stops)' : 'Let Claude look through this camera';
+    $('eyt').textContent = !m.on ? 'With this, Claude can see what the camera sees when you talk to it, and listen for a few seconds when you ask.' : m.at ? 'On. Claude looked ' + m.n + (m.n === 1 ? ' time' : ' times') + ', last on ' + new Date(m.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : "On. Claude hasn't looked yet.";
+    $('eyl').hidden = !eyLink; $('eyo').hidden = !m.on; $('eym').hidden = !!eyLink; $('eym').textContent = m.on ? 'Make a new link (the old one stops)' : 'Let Claude look and listen here';
   },
   see(m) { if (an) seen = { at: Date.now(), items: m.items, ok: m.ok }; overlay(); if (an) word(!m.ok ? 'The AI did not answer (or its looks for today are used up).' : m.items.length ? [...new Set(m.items.map((i) => i.l))].join(', ') : 'The AI recognises nothing right now.', 5000); },
   alert(m) { word(m.title + (m.person ? '' : m.why === 'closer' ? ' (movement, the AI is not sure)' : ''), 15000); if (navigator.vibrate) navigator.vibrate(200); if (!$('gsheet').hidden) toCam({ t: 'log' }); },

@@ -339,7 +339,8 @@ public/                 the website
                         games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
                         public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).
                         Guard: a notification when somebody comes closer along a drawn path (src/micro_guard.js).
-                        Claude's eyes: a private MCP link for a custom connector in Claude (src/micro.js, "mcp"). check.jpg is
+                        Claude's eyes: a private MCP link for a custom connector in Claude (src/micro.js, "mcp"): look, watch,
+                        listen (words + loudness, src/micro_ear.js; the sound is not kept), recent_alerts. check.jpg is
                         the CC0 cat from scikit-image, for /api/micro/check.
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,
