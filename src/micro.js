@@ -24,6 +24,10 @@
 //   page -> server  {t:"guard", on, what, sens, quiet, sure, turn, zone}, {t:"sub", sub} / {t:"unsub", endpoint} / {t:"try"} (notifications),
 //                   {t:"log"}, {t:"pic", at}, {t:"clear"}, {t:"an", on} (show what the AI recognises), {t:"ask"} (describe the picture)
 //   server -> page  {t:"gd", ...guard, phones, left}, {t:"see", items, w, h}, {t:"alert", ...}, {t:"log", list}, {t:"pic", at, jpg}, {t:"said", text}
+//   Claude's eyes: POST /api/micro/claude/<secret>   an MCP server (Streamable HTTP, no sign-in: the secret in the address is the
+//                   key) for a custom connector in Claude. Tools: look, watch, recent_alerts. Only reading.
+//   page -> server  {t:"eyes"} / {t:"eyes", make: 1} (a new link, the old one stops) / {t:"eyes", off: 1}
+//   server -> page  {t:"eyes", on, at (last look), n, link (only right after making it: we keep a hash)}, {t:"claude"} (it looks now)
 //   GET /api/micro/check          does the AI answer? (no pictures of anybody in it)
 //   server -> page  {t:"in", key} / {t:"no", e, wait}, {t:"dev", on, ...status}, binary pictures
 import { DurableObject } from "cloudflare:workers";
@@ -36,6 +40,18 @@ const EYES = "@cf/facebook/detr-resnet-50", TALK = "@cf/meta/llama-3.2-11b-visio
 // Workers AI is shared with the rest of the site (10,000 free neurons a day; a look is under 1, a description about 50)
 const LOOKS_DAY = 3000, ASKS_DAY = 40, LOG_MAX = 40, LOG_DAYS = 7, PHONES_MAX = 10;
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const EYES_DAY = 500;
+const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+const TOOLS = [
+  { name: "look", title: "Look through the camera", annotations: { title: "Look through the camera", ...READ }, inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    description: "Take a picture right now with the person's own live camera (micro.oco) and see it. Use it whenever they ask what you see, or ask about something in front of the camera. Takes 1 to 10 seconds." },
+  { name: "watch", title: "Watch for a few seconds", annotations: { title: "Watch for a few seconds", ...READ },
+    inputSchema: { type: "object", properties: { seconds: { type: "integer", minimum: 2, maximum: 15, description: "How long to watch (default 6)" } }, additionalProperties: false },
+    description: "See four pictures spread over a few seconds, to follow a movement or what somebody is doing." },
+  { name: "recent_alerts", title: "Last guard alerts", annotations: { title: "Last guard alerts", ...READ },
+    inputSchema: { type: "object", properties: { count: { type: "integer", minimum: 1, maximum: 5, description: "How many (default 3)" } }, additionalProperties: false },
+    description: "The last times the camera's guard noticed somebody coming closer, with time and picture. For questions like 'was anybody here?'." },
+];
 const say = { closer: ["Someone is coming closer", "A person is walking towards the camera."], person: ["Someone is there", "The camera sees a person."],
   move: ["Something moves", "Movement in front of the camera."], animal: ["An animal moves", "It looks like an animal."] };
 
@@ -51,6 +67,7 @@ const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !==
 
 export function handleMicro(request, env, url) {
   if (url.pathname === "/api/micro/check" && request.method === "GET") return env.MICRO.get(env.MICRO.idFromName("check")).fetch(request);
+  if (url.pathname.startsWith("/api/micro/claude/")) return env.MICRO.get(env.MICRO.idFromName("main")).fetch(request);
   if (url.pathname !== "/api/micro/ws") return json({ error: "not found" }, 404);
   if (request.headers.get("Upgrade") !== "websocket") return json({ error: "WebSocket only" }, 426);
   const role = url.searchParams.get("role");
@@ -70,6 +87,8 @@ export class MicroCam extends DurableObject {
     this.track = new Track();
     this.busy = false;                             // the AI is looking
     this.seen = null;                              // what it saw last {at, items, person, animal, jpg}
+    this.hold = 0;                                 // Claude looks: the camera stays on until then
+    this.last2 = null;                             // the newest live picture {at, u}
     this.sent = new Map();                         // page socket -> pictures on their way to it
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.blockConcurrencyWhile(async () => {
@@ -79,6 +98,7 @@ export class MicroCam extends DurableObject {
       this.g = { ...DEFAULTS, ...((await ctx.storage.get("guard")) || {}) };
       this.subs = (await ctx.storage.get("subs")) || [];       // [{endpoint, p256dh, auth, kh}]
       this.used = (await ctx.storage.get("used")) || { day: "", looks: 0, asks: 0 };
+      this.eyes = (await ctx.storage.get("eyes")) || null;     // Claude's link {h: hash, at, n, day, d}
       this.told = (await ctx.storage.get("told")) || 0;        // when the last notification went out
     });
   }
@@ -99,7 +119,7 @@ export class MicroCam extends DurableObject {
     return { on: true, ...this.att(d).st };
   }
   tellPages() { const m = JSON.stringify({ t: "dev", ...this.info() }); for (const p of this.pages()) this.send(p, m); }
-  tellDev() { const d = this.dev(); if (d) this.send(d, { t: "view", n: this.watchers().length }); }
+  tellDev() { const d = this.dev(); if (d) this.send(d, { t: "view", n: this.watchers().length + (this.hold > Date.now() ? 1 : 0) }); }
 
   // ---- wrong codes. Counted before the check, so many at once don't slip through.
   wait(ip) {
@@ -128,6 +148,8 @@ export class MicroCam extends DurableObject {
 
   async fetch(request) {
     if (new URL(request.url).pathname === "/api/micro/check") return this.check();
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/micro/claude/")) return this.mcp(request, path.slice(18));
     const role = new URL(request.url).searchParams.get("role");
     const all = this.open(role).filter((w) => !this.att(w).ok);
     if (all.length >= PAGES_MAX) { try { all[0].close(1013, "too many"); } catch (e) {} }     // the oldest that never signed in
@@ -141,7 +163,11 @@ export class MicroCam extends DurableObject {
     const a = this.att(ws);
     if (typeof msg !== "string") {
       if (a.role !== "dev") return;
-      if (a.ok && this.aiNext) { this.aiNext = false; return this.look(msg); }
+      if (a.ok && this.aiNext) {
+        this.aiNext = false;
+        if (this.eyeSnap) { const u = new Uint8Array(msg); this.eyeSnap = false; if (u[0] === 0xff && u[1] === 0xd8 && u.length < FRAME_MAX) this.shot = { at: Date.now(), u }; return; }
+        return this.look(msg);
+      }
       return this.picture(ws, a, msg);
     }
     if (msg.length > 6000) return;
@@ -168,8 +194,8 @@ export class MicroCam extends DurableObject {
       else if (this.own.key === kh) {
         const same = (await sha(this.own.salt + code)) === this.own.code;
         if (!same) {                                // a new code: every browser signs in again
-          this.own = fresh; this.keys = []; this.subs = [];
-          await this.ctx.storage.put({ own: fresh, keys: [], subs: [] });
+          this.own = fresh; this.keys = []; this.subs = []; this.eyes = null;
+          await this.ctx.storage.put({ own: fresh, keys: [], subs: [], eyes: null });
           for (const p of this.pages()) { this.send(p, { t: "no", e: "newcode" }); try { p.close(1000, "new code"); } catch (e) {} }
         }
         if (!same || m.fresh) { this.bad = { day: Date.now(), n: 0, ip: {} }; await this.ctx.storage.put("bad", this.bad); }
@@ -203,6 +229,10 @@ export class MicroCam extends DurableObject {
     this.send(ws, '{"t":"a"}');
     const u = new Uint8Array(buf);
     if (u.length > FRAME_MAX || u.length < 100 || u[0] !== 0xff || u[1] !== 0xd8) return;
+    if (this.hold) {
+      if (this.hold > Date.now()) this.last2 = { at: Date.now(), u };
+      else { this.hold = 0; this.last2 = null; this.tellDev(); }        // nobody looks any more: off
+    }
     this.analyse();
     for (const p of this.watchers()) {              // a slow page skips pictures, it doesn't fall behind
       const n = this.sent.get(p) || { n: 0, at: 0 }, now = Date.now();
@@ -330,6 +360,18 @@ export class MicroCam extends DurableObject {
       },
       an: async () => { ws.serializeAttachment({ ...a, an: m.on ? 1 : 0 }); if (m.on) this.anAt = 0; },
       ask: async () => this.describe(ws),
+      eyes: async () => {
+        let link = "";
+        if (m.off) { this.eyes = null; await st.put("eyes", null); }
+        else if (m.make) {
+          const k = rnd(24);
+          this.eyes = { h: await sha(k), at: 0, n: 0, day: "", d: 0 };
+          await st.put("eyes", this.eyes);
+          link = "/api/micro/claude/" + k;
+        }
+        this.tell(this.eyesInfo());
+        if (link) this.send(ws, { ...this.eyesInfo(), link });
+      },
     }[m.t];
     if (!work) return false;
     this.ctx.waitUntil(work().catch((e) => console.log("micro " + m.t, String(e))));
@@ -419,6 +461,98 @@ export class MicroCam extends DurableObject {
       this.send(ws, { t: "said", text: text.trim().slice(0, 500), e: text ? "" : "ai" });
     } finally { this.asking = false; }
   }
+  // ---------- Claude's eyes ----------
+  eyesInfo() { return { t: "eyes", on: !!this.eyes, at: this.eyes ? this.eyes.at : 0, n: this.eyes ? this.eyes.n : 0 }; }
+  async mcp(request, key) {
+    if (!KEY.test(key) || !this.eyes || (await sha(key)) !== this.eyes.h) return json({ error: "not found" }, 404);
+    if (request.method === "DELETE") return new Response(null, { status: 204 });
+    if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+    const text = await request.text();
+    let m;
+    try { if (text.length > 100000) throw 0; m = JSON.parse(text); } catch (e) { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+    const one = async (r) => {
+      if (!r || typeof r !== "object" || r.id === undefined || r.id === null || !r.method) return null;      // a notification, or an answer
+      const ok = (result) => ({ jsonrpc: "2.0", id: r.id, result }), no = (code, message) => ({ jsonrpc: "2.0", id: r.id, error: { code, message } });
+      const p = r.params || {};
+      if (r.method === "initialize") return ok({
+        protocolVersion: ["2025-11-25", "2025-06-18", "2025-03-26"].includes(p.protocolVersion) ? p.protocolVersion : "2025-06-18",
+        capabilities: { tools: {} }, serverInfo: { name: "micro.oco", title: "micro.oco camera", version: "1.0.0" },
+        instructions: "This is the person's own small live camera (micro.oco). It works as your eyes: when they ask what you see, or talk about something in front of the camera ('what is this?', 'look', 'can you see me?'), call look and answer from the picture. Take a new picture for each new question about the present. Say so when a picture is too dark or blurry.",
+      });
+      if (r.method === "ping") return ok({});
+      if (r.method === "tools/list") return ok({ tools: TOOLS });
+      if (r.method === "tools/call") {
+        if (!TOOLS.some((t) => t.name === p.name)) return no(-32602, "Unknown tool");
+        try { return ok(await this.use(p.name, p.arguments || {})); }
+        catch (e) { console.log("micro claude", String(e).slice(0, 200)); return ok({ isError: true, content: [{ type: "text", text: "The camera did not manage that. Try once more." }] }); }
+      }
+      return no(-32601, "Method not found");
+    };
+    if (Array.isArray(m)) { const l = (await Promise.all(m.slice(0, 10).map(one))).filter(Boolean); return l.length ? json(l) : new Response(null, { status: 202 }); }
+    const r = await one(m);
+    return r ? json(r) : new Response(null, { status: 202 });
+  }
+  async use(name, args) {
+    const words = (text) => ({ type: "text", text }), pic = (u) => ({ type: "image", data: b64(u), mimeType: "image/jpeg" });
+    const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const e = this.eyes, day = new Date().toISOString().slice(0, 10);
+    if (e.day !== day) { e.day = day; e.d = 0; }
+    if (e.d >= EYES_DAY) return { isError: true, content: [words("That was the last look for today (" + EYES_DAY + " a day).")] };
+    e.d++; e.n++; e.at = Date.now();
+    await this.ctx.storage.put("eyes", e);
+    if (name === "recent_alerts") {
+      const l = (await this.log()).slice(0, num(args.count, 1, 5, 3)), out = [words((this.g.on ? "The guard is on." : "The guard is off.") + (l.length ? "" : " No alerts are kept."))];
+      for (const x of l) {
+        out.push(words(when(x.at) + ": " + (say[x.why] || [x.why])[0] + (x.person ? "" : " (the AI was not sure it is a person)")));
+        const u = x.pic && (await this.ctx.storage.get("pic:" + x.at));
+        if (u) out.push(pic(new Uint8Array(u)));
+      }
+      return { content: out };
+    }
+    const d = this.dev();
+    if (!d || !this.alive(d)) return { isError: true, content: [words("The camera is offline. It may be unplugged, out of battery or out of reach of its WiFi.")] };
+    const st = this.att(d).st || {}, warm = this.hold > Date.now() || this.watchers().length > 0, t0 = Date.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const v = f(); if (v) return v; await sleep(80); } return null; };
+    this.tell({ t: "claude" }); this.tell(this.eyesInfo());
+    const span = name === "watch" ? num(args.seconds, 2, 15, 6) : 0;
+    this.keepOn(span * 1000 + 25000);
+    // a cold camera needs a moment to get used to the light
+    const first = await until(() => this.last2 && this.last2.at >= t0 && this.last2, 12000);
+    if (!first) return { isError: true, content: [words(st.cam ? "The camera is online but no picture came. The WiFi signal may be too weak (" + st.rssi + " dBm). Try once more." : "The board is online but sees no camera.")] };
+    if (!warm) await sleep(st.night > 0 ? 3000 : 1800);
+    const live = async () => { const t = Date.now(); const l = await until(() => this.last2 && this.last2.at >= t && this.last2, 5000); return (l || this.last2 || first).u; };
+    const upright = async () => {                    // firmware 1.3 turns and brightens it itself
+      if (st.gd < 0) return null;
+      const t = Date.now(); this.eyeSnap = true; this.send(d, '{"t":"snap"}');
+      const s = await until(() => !this.eyeSnap && this.shot && this.shot.at >= t && this.shot, 4000);
+      this.eyeSnap = false;
+      return s ? s.u : null;
+    };
+    const side = ["", " The camera is mounted on its side: turn this picture a quarter clockwise in your mind.", " The camera is mounted upside down: turn this picture around in your mind.", " The camera is mounted on its side: turn this picture a quarter counterclockwise in your mind."][this.g.turn];
+    const out = [words("Taken now, " + when(Date.now()) + (st.night > 0 ? ", night mode" : "") + ".")];
+    if (name === "watch") {
+      const n = 4, gap = span * 1000 / (n - 1);
+      for (let i = 0; i < n; i++) {
+        const t = Date.now(), up = await upright(), u = up || (await live());
+        out.push(words(`Picture ${i + 1} of ${n}, after ${(Math.max(0, t - t0) / 1000).toFixed(1)} s.` + (up ? "" : side)), pic(u));
+        if (i < n - 1) await sleep(Math.max(0, gap - (Date.now() - t)));
+      }
+    } else {
+      const u = await live(), up = await upright();
+      if (up) out.push(words("Small, turned upright and brightened when dark:"), pic(up), words("The same view as the camera has it, with more detail." + side), pic(u));
+      else out.push(words("As the camera has it." + side), pic(u));
+    }
+    this.keepOn(25000);                              // stay warm for the next question
+    return { content: out };
+  }
+  keepOn(ms) {
+    const was = this.hold > Date.now();
+    this.hold = Math.max(this.hold, Date.now() + ms);
+    if (!was) this.tellDev();
+    clearTimeout(this.holdT);
+    this.holdT = setTimeout(() => { if (this.hold) { this.hold = 0; this.last2 = null; this.tellDev(); } }, this.hold - Date.now() + 100);
+  }
+
   // GET /api/micro/check, in an object of its own: at most one real try in 10 minutes
   async check() {
     if (!this.chk || Date.now() - this.chk.at > 600000) {

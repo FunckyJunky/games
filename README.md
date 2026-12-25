@@ -338,7 +338,8 @@ public/                 the website
   micro.oco/            MICRO.OCO (error.blue/micro.oco): the web app of that camera, live picture, battery, signal. NOT listed in
                         games.json, the timeline or anywhere else (the owner's wish; noindex). The login code is not in this
                         public repo: it is set on the flash page and kept as a hash in the MICRO Durable Object (src/micro.js).
-                        Guard: a notification when somebody comes closer along a drawn path (src/micro_guard.js). check.jpg is
+                        Guard: a notification when somebody comes closer along a drawn path (src/micro_guard.js).
+                        Claude's eyes: a private MCP link for a custom connector in Claude (src/micro.js, "mcp"). check.jpg is
                         the CC0 cat from scikit-image, for /api/micro/check.
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,

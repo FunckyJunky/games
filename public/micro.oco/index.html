@@ -87,6 +87,8 @@
   #evs .im { width: 62px; height: 62px; background: #000 center / cover; } #evs small { color: var(--dim); display: block; font-size: 13px; }
   #big { position: fixed; inset: 0; z-index: 4; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; } #big img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
 
+  .steps { padding-left: 22px; } .steps li { margin: 3px 0; }
+
   /* ---- settings ---- */
   .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
   .sheet > div { background: var(--up); border-top: 2px solid var(--gold); width: 100%; max-width: 560px; max-height: 88%; overflow: auto; padding: 14px 18px calc(var(--b) + 18px); }
@@ -192,6 +194,15 @@
   <div class="pick" data-k="flip"><button data-v="0">Upright</button><button data-v="1">Upside down</button></div>
   <h2>Mirror</h2>
   <div class="pick" data-k="mirror"><button data-v="0">Off</button><button data-v="1">On</button></div>
+  <h2>Claude's eyes</h2>
+  <p class="tip" id="eyt" style="margin-top:0" role="status"></p>
+  <button class="one" id="eym">Let Claude look through this camera</button>
+  <div id="eyl" hidden>
+    <button class="one" id="eyc">Copy the link</button>
+    <ol class="tip steps"><li>Easiest on a computer: open this page there and copy the link. It is shown only this once.</li><li>Open claude.ai/plugins, press Add, then Add custom connector.</li><li>Name: my eyes. Paste the link. If it asks how to sign in: No sign-in.</li><li>Turn it on in a chat and ask: what do you see?</li></ol>
+    <p class="warn">Keep this link secret: whoever has it can see your camera.</p>
+  </div>
+  <button class="one" id="eyo" hidden>Close Claude's eyes</button>
   <p class="tip" id="tip">To install it on iPhone: open this page in Safari, Share, Add to Home Screen.</p>
   <div class="two"><button id="out">Sign out</button><button id="done" class="main">Done</button></div>
 </div></div>
@@ -493,8 +504,14 @@ for (const p of document.querySelectorAll('.pick[data-k]')) p.onclick = (e) => {
   const b = e.target.closest('button'); if (!b || !dev.on || !ws) return;
   ws.send(JSON.stringify({ t: 'set', [p.dataset.k]: Number(b.dataset.v) })); dev[p.dataset.k] = Number(b.dataset.v); watchAt = Date.now(); sheet();
 };
-$('set').onclick = () => { $('sheet').hidden = false; sheet(); $('done').focus(); };
+$('set').onclick = () => { $('sheet').hidden = false; toCam({ t: 'eyes' }); sheet(); $('done').focus(); };
 $('full').onclick = () => { if (ws && ws.readyState === 1) ws.send('{"t":"full"}'); };
+$('eym').onclick = () => toCam({ t: 'eyes', make: 1 });
+$('eyo').onclick = () => { if (confirm("Close Claude's eyes? The link stops working.")) toCam({ t: 'eyes', off: 1 }); };
+$('eyc').onclick = async () => {
+  try { await navigator.clipboard.writeText(eyLink); $('eyc').textContent = 'Copied'; }
+  catch (e) { prompt('Copy this link:', eyLink); }
+};
 $('done').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('tip').hidden = true;
@@ -504,7 +521,14 @@ $('out').onclick = async () => {
 
 
 // ---------- the guard ----------
+let eyLink = '';
 const heard = {
+  claude() { word('Claude is looking through the camera.', 6000); },
+  eyes(m) {
+    if (m.link) { eyLink = location.origin + m.link; $('eyc').textContent = 'Copy the link'; } else if (!m.on) eyLink = '';
+    $('eyt').textContent = !m.on ? 'With this, Claude can see what the camera sees when you talk to it.' : m.at ? 'On. Claude looked ' + m.n + (m.n === 1 ? ' time' : ' times') + ', last on ' + new Date(m.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : "On. Claude hasn't looked yet.";
+    $('eyl').hidden = !eyLink; $('eyo').hidden = !m.on; $('eym').hidden = !!eyLink; $('eym').textContent = m.on ? 'Make a new link (the old one stops)' : 'Let Claude look through this camera';
+  },
   see(m) { if (an) seen = { at: Date.now(), items: m.items, ok: m.ok }; overlay(); if (an) word(!m.ok ? 'The AI did not answer (or its looks for today are used up).' : m.items.length ? [...new Set(m.items.map((i) => i.l))].join(', ') : 'The AI recognises nothing right now.', 5000); },
   alert(m) { word(m.title + (m.person ? '' : m.why === 'closer' ? ' (movement, the AI is not sure)' : ''), 15000); if (navigator.vibrate) navigator.vibrate(200); if (!$('gsheet').hidden) toCam({ t: 'log' }); },
   said(m) { $('ask').disabled = false; word(m.text || (m.e === 'limit' ? 'That was the last description for today.' : m.e === 'nopic' ? 'The camera sent no picture. It needs MICRO.OCO 1.3 or newer.' : 'The AI did not answer. Try again in a moment.'), 30000); },
