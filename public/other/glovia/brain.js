@@ -2,7 +2,7 @@
 // (tools/glovia/brain.test.mjs). Everything is one object, S, saved on the phone and copied to /api/glo/data.
 //   places  {id, name, kind, la, lo, geo:{name,type,street,area,city,country}, t, at}
 //   visits  {id, p, a, s, at}      at place p from a until last seen at s
-//   moments {id, t, x, p, at, f, d, by}   what they were doing. A photo they showed: f = its id in /api/glo/photo, d = what is in it, by: Glovia's own words
+//   moments {id, t, x, p, at, f, d, by}   what they were doing. A photo they showed: f = its id in /api/glo/photo, g = there is a drawing of it too (<f>-d), d = what is in it, by: Glovia's own words
 //   facts   {id, t, x, area, at}   lasting things
 //   people  {id, t, name, rel, bond, notes:[], days:["2026-12-25"], at}   who is in their life, how the two are together, and the days they came up
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
