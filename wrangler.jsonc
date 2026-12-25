@@ -36,6 +36,9 @@
     }
   ],
 
+  // Their own music for Glovia (src/glo_music.js). R2: the first 10 GB is free, the app stops at 9.5 GB.
+  "r2_buckets": [{ "binding": "MUSIC", "bucket_name": "glovia-music" }],
+
   // Workers AI: speech to text for EAR-CUBE (/api/stt, src/stt.js). The free allowance is 10,000 neurons a day.
   "ai": { "binding": "AI" },
 
