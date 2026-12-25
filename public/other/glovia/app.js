@@ -289,7 +289,7 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
     const first = tale ? tale.first : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
-    if (!busy) await Promise.race([Promise.all([Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
+    await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     let soon = ''; if (!tale) soon = await Promise.race([guess().catch(() => ''), new Promise(r => setTimeout(r, 2200, ''))]); if (me != run) return drop(); rideTick();
     if (asText && !silent) quietMic = hush();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(silent ? { textOnly: true } : {}), clientTools: tools,
