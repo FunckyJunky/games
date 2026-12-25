@@ -606,6 +606,8 @@ public/                 the website
                         her dots as lit beads, film.js "Play this day" (told out loud: teller() in app.js has the agent tell the page live, the film follows the voice letter by letter), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
                         surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Looks = looks.js: one list with
                         every setting of how it looks (key, kind, default), the panel, and the ready-made sets; app.js applyLook() passes them to the
+                        cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
+                        voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js.
                         drawings; only what differs is kept (glovia.opt look, this device). People = lanterns.js, 15 drawing styles in styles.js,
                         drawn by look/style/ (the owner's stylized-3d, MIT). Barnaby, the old
                         pirate sailor, is a choice in Setup (SAILOR in brain.js). Harmen (HARMEN, YARNS): his life is fixed text, the storm night opens one piece a week, and he talks by himself after 7 s of quiet (yarn() in app.js). Glovia is also a coach (heart() in brain.js): goals with one small step (tool goal), what gives energy (energy()), and the week on Sunday evening (EVENING in app.js). In the Claude app: a private MCP link from Setup

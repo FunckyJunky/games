@@ -586,7 +586,7 @@ const MOODS = {
 const TONE = [[/laugh|giggl|chuckl|amus|teas|playful|mischiev/i, 'amused'], [/excit|happy|cheer|energ|proud|surpris|enthus/i, 'lively'], [/curious|intrigu|interest|wonder/i, 'curious'], [/soft|gentl|warm|car(ing|e)|tender|whisper|sympath|reassur/i, 'caring'], [/think|thought|hmm|paus|sigh/i, 'thinking'], [/serious|concern|worr|calm|sad|firm/i, 'serious']];
 let mood = 'calm', moodT = 0;
 const feel = (m, s = 9) => { if (MOODS[m]) { mood = m; moodT = performance.now() + s * 1000; } };
-function hearTone(s) { const tag = /\[([^\]]+)\]/.exec(s)?.[1] || '', t = tag && TONE.find(x => x[0].test(tag)); feel(t ? t[1] : /\?\s*$/.test(s) ? 'curious' : /!/.test(s) ? 'lively' : 'calm', 6 + s.length / 14); }
+function hearTone(s) { cotTone(s); const tag = /\[([^\]]+)\]/.exec(s)?.[1] || '', t = tag && TONE.find(x => x[0].test(tag)); feel(t ? t[1] : /\?\s*$/.test(s) ? 'curious' : /!/.test(s) ? 'lively' : 'calm', 6 + s.length / 14); }
 const restMood = () => { const h = new Date().getHours(); return state == 'wait' || thinking ? 'thinking' : state == 'on' ? 'curious' : h >= 23 || h < 6 ? 'sleepy' : 'calm'; };
 /* ---------- Looks (looks.js): what they chose, passed on to the drawings ---------- */
 let LK = { ...LOOK, ...opt.look }; const hueRgb = (h, sat, l = .74) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
@@ -598,6 +598,7 @@ function applyLook(o, key) {
   S.setProperty('--vig', LK.vignette); S.setProperty('--grain', LK.grain * .34); $('fx').hidden = !LK.vignette && !LK.grain; S.setProperty('--sub', LK.subSize + 'px'); S.setProperty('--round', LK.round + 'px'); document.documentElement.classList.toggle('subback', LK.subBack);
   if (LK.accent == LOOK.accent) { S.removeProperty('--red'); S.removeProperty('--link'); } else { S.setProperty('--red', `hsl(${LK.accent} 72% 52%)`); S.setProperty('--link', `hsl(${LK.accent} 90% 76%)`); }
   if (lan) { lan.tune({ ripple: LK.ripple, light: LK.light, sway: LK.sway, mirror: LK.mirror, mist: LK.fog, sparks: LK.sparks, names: LK.names }); if (was != LK.style || key == 'style') styleLan(); else if (key == 'count' || !key) { lanSig = ''; if (view == 'peoplev') drawWater(b.folk()); } }
+  if (!key || ['cottage', 'cstyle', 'fireK', 'voiceK', 'sparkK', 'lampK', 'loose', 'selfmove', 'beadSize', 'glow', 'move', 'ownHue', 'hue', 'sat'].includes(key)) setTimeout(cotSync);
   bk?.look({ cover: LK.cover, desk: LK.desk, paper: LK.paper, lamp: LK.lamp, when: LK.when }); smap?.look({ size: LK.starSize, twinkle: LK.twinkle, far: LK.far, air: LK.air, links: LK.links });
 }
 const styleLan = () => { const s = STYLES[LK.style] || STYLES.real; lan.style(s.def); document.documentElement.dataset.lan = !s.def ? 'real' : s.def.ink ? 'light' : 'dark'; lanSig = ''; if (view == 'peoplev') drawWater(b.folk()); else if (view == 'personv' && who) lan.one($('vdots'), lanternOf(who), who.days.length); };
@@ -631,6 +632,7 @@ function paint(t) {
   const hears = on && conv && !typed && !muted && !left; haloR = lerp(haloR || R * 1.36, R * (1.3 + (hears && !talking ? lvl * .16 : 0) + Math.max(0, spread - 1) * .7), still ? 1 : .14); halo.classList.toggle('on', !!hears && LK.halo); halo.style.transform = `scale(${(haloR / 100).toFixed(4)})`;
   { const w = whoIs(); if (w != look) { look = w; lookT = t; } } const sea = look == 'fisher', ringed = look == 'ship', closing = ringed && Date.now() - docked < 26e3; gap = lerp(gap, closing ? 0 : .7, still ? 1 : Math.min(1, dt * (closing ? .9 : .5)));
   const step = Math.floor(T / 3) + (1 - Math.pow(1 - Math.min(1, (T / 3 % 1) * 5), 3));   // the ring turns in small exact steps
+  if (cot) return cot.frame(lvl, talking, on);
   if (!bd) cx.clearRect(0, 0, W, H); const c = tone.map(v => Math.min(255, lerp(v * .62, lerp(v * .92, v * .8 + 60, hue), mix)) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
   for (const p of P) {
     if (ringed) {   // a thin sharp ring of three fine lines, open at one side; her voice draws an exact wave on it
@@ -651,6 +653,35 @@ function paint(t) {
   if (bd) bd.draw(P, st, c); else cx.fill();
 }
 if (!still) (function loop(t) { if (W && !inPocket && !cam && document.visibilityState == 'visible' && (view == 'talkv' || Date.now() - viewT < 700 || slide)) paint(t || 0); requestAnimationFrame(loop); })(0);
+
+/* ---------- the cottage: another room for her, behind the same screen (cottage/index.html). It only draws: here is what it hears and what it tells ---------- */
+let cot = null, cotF = null, cotAsk = 0, cotSig = '', cotHi = false, cotWay = false, cotTalk = 0;   // cot: its handle, as soon as the room is there
+const cotWant = () => LK.cottage && whoIs() == 'glovia', cotLook = () => ({ style: LK.cstyle, fireK: LK.fireK, voiceK: LK.voiceK, sparkK: LK.sparkK, lampK: LK.lampK, loose: LK.loose, self: LK.selfmove, beadSize: LK.beadSize, glow: LK.glow, move: LK.move, ownHue: LK.ownHue, hue: LK.hue, sat: LK.sat });
+const cotDo = n => { try { cot?.react(n); } catch (e) { console.warn('cottage', e); } };
+function cotSync() {
+  const want = cotWant(); if (want && !cotF) { const f = cotF = el('iframe'); f.title = 'Her cottage'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = 'cottage/index.html?app&v=1' + (LK.quality != 'auto' ? '&quality=' + LK.quality : ''); $('cotw').hidden = false; $('cotw').replaceChildren(f); clearTimeout(cotAsk); cotAsk = setTimeout(() => { if (cotF == f && !cot) { cotOff(); looks.set({ cottage: false }); tellLine('The cottage does not open on this phone right now. I am back in my dots.'); } }, 40e3); }
+  if (!want && cotF) cotOff(); if (!cot) return; cot.set(cotLook()); cotWorld();
+}
+function cotOff() { clearTimeout(cotAsk); const f = cotF; cotF = cot = null; cotSig = ''; document.documentElement.classList.remove('cot'); $('cotback').hidden = $('cotstop').hidden = true; setTimeout(() => { if (cotF) return; f?.remove(); $('cotw').hidden = true; }, still ? 0 : 950); }
+// the weather, the hour, where they are and their own photos
+function cotWorld() {
+  if (!cot) return; const h = new Date().getHours(), w = b.wx, i = w ? wxIcon(w) : '', day = w ? !!w.day : h >= 7 && h < 19, when = day && h < 18 ? 'morning' : h >= 22 || h < 6 ? 'night' : 'evening', sig = [when, i].join(); if (sig != cotSig) { const first = !cotSig, was = cotSig.split(',')[1]; cotSig = sig; cot.set({ when, rain: i == 'rain' || i == 'storm' }); cot.storm(i == 'storm'); if (!first && i != was) setTimeout(cotDo, 900, i == 'storm' ? 'storm' : i == 'rain' ? 'rain' : i == 'sun' ? 'sun' : ''); }
+  const way = !!b.here().way; if (way != cotWay) { cotWay = way; if (way) cotDo('away'); }
+  const P = live(b.S.moments).filter(m => m.f).sort((x, y) => y.t - x.t).slice(0, 3); Promise.all(P.map(async m => ({ id: m.id, url: await photoUrl(m.f) }))).then(l => cot?.photos(l.filter(x => x.url))).catch(() => {});
+}
+setInterval(() => { if (cot && document.visibilityState == 'visible') cotWorld(); }, MIN / 2);
+setInterval(() => { if (!cot) return; cot.sleep(!(view == 'talkv' || slide) || inPocket || !!cam || !!film || document.visibilityState != 'visible'); $('cotstop').hidden = state != 'on' || view != 'talkv'; }, 250);
+// what her words do to her body, next to the feeling that colours her dots
+const cotTone = s => { if (!cot) return; const t = /\[([^\]]+)\]/.exec(s)?.[1] || '', f = [[/laugh|giggl|chuckl|snort/i, 'laugh'], [/gasp|surpris|shock/i, 'surprise'], [/proud|cheer/i, 'proud'], [/sing|hum/i, 'sing'], [/yawn|sleep|tired/i, 'sleepy'], [/soft|gentl|sympath|sad|tender/i, 'sad'], [/think|hmm|paus/i, 'think'], [/sigh|bored/i, 'shrug'], [/whisper|excit/i, 'excited']].find(x => x[0].test(t)); if (f) cotDo(f[1]); else if (/^(no|nee|ні)\b[,. ]/i.test(s)) cotDo('no'); else if (/^(yes|yeah|exactly|ja|precies|так)\b[,. !]/i.test(s)) cotDo('nod'); };
+globalThis.cottageSays = (k, x) => {
+  if (k == 'touch') { for (const a of engines) if (a.state == 'suspended') a.resume().catch(() => {}); return; }
+  if (k == 'ready') { clearTimeout(cotAsk); cot = cotF?.contentWindow.cottage || null; if (!cot || !cotWant()) return cotOff(); cot.set(cotLook()); cotWorld(); document.documentElement.classList.add('cot'); if (saidEl.textContent == FIRE) tellLine(''); if (state == 'on') setTimeout(cotDo, 900, 'hello'); return; }
+  if (!cot || view != 'talkv') return; if (k == 'hold') { navigator.vibrate?.(12); gone = false; wheel(true); } else if (k == 'swipe') show(x == 'up' ? 'lifev' : 'placesv'); else if (k == 'tap') $('sky').click(); else if (k == 'zoom') $('cotback').hidden = !x; else if (k == 'stars') show('placesv');
+  else if (k == 'photo') { const m = x && live(b.S.moments).find(q => q.id == x); if (m) bigPhoto(m); else tellLine('Show me a photo, and it gets a frame here.'); }
+  else if (k == 'month') { const n = new Date(), d = b.dayList().find(q => { const D = new Date(b.bounds(q)[0]); return D.getMonth() == x && n - D < 330 * 864e5; }); if (d) { day = d; pg = 0; show('lifev'); } else tellLine('That book is still empty.'); }
+};
+$('cotback').onclick = () => cot?.near(false); $('cotstop').onclick = () => $('sky').click();
+const FIRE = 'One moment. I am lighting the fire.', setCot = on => { if (on && whoIs() != 'glovia') { looks.set({ cottage: true }); return tellLine("The cottage is Glovia's home. Choose her voice and you find her there."); } looks.set({ cottage: on }); if (on) tellLine(FIRE); };
 
 /* ---------- places ---------- */
 let L = null, map = null, layer = null, meMark = null, pick = null;
@@ -918,7 +949,7 @@ let holdT = 0; const LANGS = { follow: 'Follow me', en: 'English', nl: 'Nederlan
 $('sky').addEventListener('pointerdown', e => { clearTimeout(holdT); if (!e.isPrimary || e.button > 0 || Math.hypot(e.clientX - W / 2, e.clientY - H * CYF) > Math.max(120, Math.min(W * .335, H * .24) * 1.4)) return; holdT = setTimeout(() => { gone = true; touch = null; navigator.vibrate?.(12); wheel(true); }, 520); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(holdT)); $('talkv').addEventListener('contextmenu', e => e.preventDefault());
 const bgirl = () => VOICES.find(v => v[0] == opt.lady && !WHO[v[0]])?.[0] || VOICES[0][0];
-function setVoice(v) { if (!WHO[v]) opt.lady = v; opt.voice = v; saveOpt(); $('voice').value = v; whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') stop('One second.'); }
+function setVoice(v) { if (!WHO[v]) opt.lady = v; opt.voice = v; saveOpt(); $('voice').value = v; whoName(); setTimeout(cotSync); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') stop('One second.'); }
 const SAMPLE = { sailor: 'Arrr! Barnaby here. This be me voice, salted and slightly rusty. Shall we sail on together?', glovia: "It's me, Glovia. This is how I sound. Shall we go on like this?", fisher: "[sighs] Nou... Harmen. [grumpy] This is what forty years of salt wind does to a voice. [pause] Could be worse.", ship: 'Captain on deck. This is H J three, computer of this ship. Voice test: complete. Shall we proceed?' };
 function sampleVoice(v) { if (v != opt.voice) setVoice(v); else if (state != 'off') stop('One second.'); tapped = SAMPLE[whoIs(v)]; begin(false); }
 const setSubs = on => { opt.subs = on; saveOpt(); if (!on) tellLine(''); }, setLang = l => { opt.lang = l; saveOpt(); if (state == 'on') conv.sendContextualUpdate(langRule()); };
@@ -926,7 +957,7 @@ const langRule = () => opt.lang && LANGN[opt.lang] ? `LANGUAGE: always speak ${L
 const rulesText = () => ' ' + langRule() + (hushed() ? ` QUIET NOW${opt.nn == dayId(Date.now()) ? ' (they said "not now" today)' : ' (quiet hours)'}: do not start any subject by yourself and do not greet. Only answer, shortly.` : '');
 const setQuiet = (a, z) => { opt.qh = a ? [a, z] : null; saveOpt(); };
 const WHEEL = {
-  main: () => [['mic', 'Voice', me_().n, () => wheel('voice')], ['subs', 'Subtitles', opt.subs === false ? 'Off' : 'On', () => { setSubs(opt.subs === false); wheel('main'); }], ['moon', 'Quiet hours', opt.qh ? opt.qh.join('-') : 'Off', () => { wheel(false); if (opt.qh) [$('qa').value, $('qb').value] = opt.qh; $('qdlg').returnValue = ''; $('qdlg').showModal(); }], ['lang', 'Language', LANGS[opt.lang || 'follow'], () => wheel('lang')], ['shield', 'Privacy', '', () => { wheel(false); show('privv'); }], ['spark', 'Looks', '', openLooks], ['photo', 'Photo', '', () => { wheel(false); openCam(); }], ['sliders', 'More', '', () => { wheel(false); show('setupv'); }]],
+  main: () => [['mic', 'Voice', me_().n, () => wheel('voice')], ['subs', 'Subtitles', opt.subs === false ? 'Off' : 'On', () => { setSubs(opt.subs === false); wheel('main'); }], ['moon', 'Quiet hours', opt.qh ? opt.qh.join('-') : 'Off', () => { wheel(false); if (opt.qh) [$('qa').value, $('qb').value] = opt.qh; $('qdlg').returnValue = ''; $('qdlg').showModal(); }], ['lang', 'Language', LANGS[opt.lang || 'follow'], () => wheel('lang')], ['shield', 'Privacy', '', () => { wheel(false); show('privv'); }], ['spark', 'Looks', '', openLooks], ['home', 'Cottage', LK.cottage ? 'On' : 'Off', () => { wheel(false); setCot(!LK.cottage); }], ['photo', 'Photo', '', () => { wheel(false); openCam(); }], ['sliders', 'More', '', () => { wheel(false); show('setupv'); }]],
   voice: () => [['glovia', 'hear her'], ['sailor', 'hear him'], ['fisher', 'hear him'], ['ship', 'hear her']].map(([w, t]) => ['dots', Glo.CAST[w].n, t, () => { wheel(false); sampleVoice(voiceOf(w)); }, whoIs() == w]),
   lang: () => Object.entries(LANGS).map(([k, n]) => ['lang', n, '', () => { setLang(k); wheel(false); }, (opt.lang || 'follow') == k])
 };
@@ -952,6 +983,7 @@ const DO = {
   subtitles_on: () => (setSubs(true), 'Subtitles are on.'), subtitles_off: () => (setSubs(false), 'Subtitles are off.'), quiet_hours: x => { const m = /(\d\d?)(?::(\d\d))?\D+(\d\d?)(?::(\d\d))?/.exec(x || ''); if (!m) { setQuiet(null); return 'There are no quiet hours now.'; } const f = (h, q) => String(Math.min(23, +h)).padStart(2, '0') + ':' + (q || '00'); setQuiet(f(m[1], m[2]), f(m[3], m[4])); return `Quiet hours are from ${opt.qh[0]} to ${opt.qh[1]}.`; },
   not_now: () => { opt.nn = dayId(Date.now()); saveOpt(); return 'You start nothing by yourself any more today. Say okay in two words and be quiet.'; }, talk_again: () => { opt.nn = ''; saveOpt(); return 'You may start talking by yourself again.'; }, talk_more: () => { opt.hushH = 0; opt.muse = 'often'; $('muse').value = 'often'; saveOpt(); return 'You talk more often by yourself from now on.'; }, talk_less: () => { opt.hushH = 1; opt.muse = 'rare'; $('muse').value = 'rare'; saveOpt(); return 'You say something by yourself at most every half hour.'; },
   language: x => { const l = /dutch|nederl|нід|голл/i.test(x) ? 'nl' : /ukr|укр|oekr/i.test(x) ? 'uk' : /engl|англ/i.test(x) ? 'en' : 'follow'; setLang(l); return langRule(); }, sounds: x => { opt.beeps = !/off|uit|вимк|no|geen/i.test(x); saveOpt(); return opt.beeps ? 'The system sounds are on.' : 'The system sounds are off.'; }, voice: x => { const w = /pirate|sailor|barnaby|piraat|пірат|барнабі/i.test(x) ? 'sailor' : /fisher|harmen|visser|рибал|гармен|хармен/i.test(x) ? 'fisher' : /ship|computer|hj|schip|комп|корабел/i.test(x) ? 'ship' : 'glovia', v = voiceOf(w); if (v == opt.voice) return 'You already are that one.'; setTimeout(() => sampleVoice(v), 1800); return 'Say goodbye in three words: the other one takes over in two seconds.'; },
+  cottage: x => { const k = Object.keys(STYLES).find(q => String(x || '').toLowerCase().replace(/[^a-z]/g, '').includes(STYLES[q].n.toLowerCase().replace(/[^a-z]/g, ''))); if (/^(off|uit|leave|dots|вимк)/i.test(x || '')) { setCot(false); return 'You are back in your dots on the black screen.'; } if (view != 'talkv') show('talkv'); setCot(true); if (k) looks.set({ cstyle: k }); return `You are in your Irish cottage now: a fire, your green chair, a window with their real weather.${k ? ` It is drawn as ${STYLES[k].n}.` : ''}`; },
   take_photo: () => { goBack(); openCam(); return 'The camera is open. They press the round button.'; }, pocket_mode: () => { goBack(); setTimeout(() => pocket(true), 300); return 'The screen goes black. Two quick taps on your dots bring you back.'; }, type_mode: () => { setTimeout(() => { $('quiet').checked = true; $('quiet').onchange(); }, 1500); return 'They can type to you now.'; },
   notifications_on: () => { show('setupv'); return 'Their phone wants a touch for this. The page is open: choose it under Notifications.'; },
   delete_place: x => erase_('place', x, b.ownPlace(x) || b.placeLike(x), p => [b.label(p), () => b.drop('places', p.id)]), delete_person: x => erase_('person', x, b.findPerson(x), p => [p.name, () => b.drop('people', p.id)]), delete_day: x => erase_('day', x, b.dayOf(x), k => [new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), () => b.dropDay(k)])
