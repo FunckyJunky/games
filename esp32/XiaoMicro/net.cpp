@@ -3,16 +3,22 @@
 #include "app.h"
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <Update.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <base64.h>
 #include "certs.h"
 #include "esp_camera.h"
+#include "esp_ota_ops.h"
 #include "motion.h"
 #include "mbedtls/platform.h"
 
 #define HOST "error.blue"
 #define PATH_WS "/api/micro/ws?role=dev"
+#define PATH_FW "/api/micro/fw"
+
+// a program that came over WiFi has to reach error.blue once before it stays; otherwise the next restart brings the old one back
+extern "C" bool verifyRollbackLater() { return true; }
 
 namespace net {
 struct Cred { String s, p; };
@@ -37,6 +43,8 @@ static Motion motion;
 static uint32_t lastLook = 0;
 static bool wasMoving = false;
 static float sendMs = 0, sendKb = 0;               // how the pictures get out, for the app
+static bool ears = false;                          // somebody listens
+static String newFw;                               // the md5 of a new program to fetch
 static String code, key;
 static bool fresh = false;
 
@@ -163,6 +171,7 @@ static void status(JsonDocument& d) {
   d["cam"] = cam::name(); d["res"] = S.res; d["q"] = S.q; d["flip"] = S.flip ? 1 : 0; d["mirror"] = S.mirror ? 1 : 0; d["night"] = S.night; d["ev"] = S.ev; d["gd"] = guard ? 1 : 0;
   d["tx"] = (int)sendMs; d["kb"] = (int)(sendKb + 0.5f);
   d["low"] = battery::percent() >= 0 && battery::percent() <= S.low + 7 ? 1 : 0; d["ver"] = MO_VERSION;
+  d["mic"] = mic::works() ? 1 : 0; d["ota"] = 1;
 }
 static bool sendStatus() { JsonDocument d; d["t"] = "st"; status(d); lastSt = millis(); return sendJson(d); }
 
@@ -225,7 +234,9 @@ static bool frame() {                              // one frame in; false = the 
   const char* t = d["t"] | "";
   if (!strcmp(t, "a")) { if (ahead > 0) ahead = ahead - 1; lastAck = millis(); }
   else if (!strcmp(t, "view")) { views = d["n"] | 0; ahead = 0; calmAt = millis(); printState(); }
-  else if (!strcmp(t, "ok")) { hello = true; fresh = false; state(ONLINE); }
+  else if (!strcmp(t, "ok")) { hello = true; fresh = false; state(ONLINE); esp_ota_mark_app_valid_cancel_rollback(); }
+  else if (!strcmp(t, "ear")) { ears = (d["on"] | 0) != 0; if (ears) mic::on(); else mic::off(); calmAt = millis(); }
+  else if (!strcmp(t, "up")) { String m = d["md5"] | ""; if (m.length() == 32) newFw = m; }
   else if (!strcmp(t, "no")) {
     const char* e = d["e"] | "";
     state(REFUSED, !strcmp(e, "other") ? "another board is linked, and the login code is a different one" : !strcmp(e, "wait") ? "too many wrong codes, try later" : "login code: 4 to 12 digits");
@@ -316,6 +327,60 @@ static bool sendAi(camera_fb_t* f) {
   free(a); free(b); free(j);
   return ok;
 }
+static bool sound() {                              // what the microphone heard; false = the link broke
+  static uint8_t* b = (uint8_t*)heap_caps_malloc(8 + mic::PART, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  size_t n = b ? mic::next(b) : 0;
+  return !n || wsSend(2, b, n);
+}
+// a new program from error.blue, over the same checked connection; the md5 came over the signed-in link. Then it restarts.
+static void update(const String& md5) {
+  state(LINKING, "getting the new program");
+  cpu(240);
+  WiFi.setSleep(false);
+  tls.setCACert(ROOT_CAS);
+  tls.setHandshakeTimeout(12);
+  String why;
+  if (!tls.connect(HOST, 443)) why = "no connection";
+  else {
+    tls.print("GET " PATH_FW " HTTP/1.1\r\nHost: " HOST "\r\nAccept-Encoding: identity\r\nCache-Control: no-cache\r\nConnection: close\r\nUser-Agent: MICRO.OCO/" MO_VERSION "\r\n\r\n");
+    String line;
+    bool ok = false, end = false, first = true;
+    size_t len = 0;
+    uint32_t t0 = millis();
+    while (!end && millis() - t0 < 15000) {
+      if (!tls.available()) { if (!tls.connected()) break; delay(2); continue; }
+      char c = tls.read();
+      if (c == '\r') continue;
+      if (c != '\n') { if (line.length() < 200) line += c; continue; }
+      if (first) { ok = line.indexOf(" 200") > 0; first = false; }
+      else if (!line.length()) end = true;
+      line.toLowerCase();
+      if (line.startsWith("content-length:")) len = line.substring(15).toInt();
+      line = "";
+    }
+    if (!ok || !end || len < 200000) why = "error.blue did not send it";
+    else if (!Update.begin(len)) why = "no room for it";
+    else {
+      Update.setMD5(md5.c_str());
+      static uint8_t b[4096];
+      size_t got = 0;
+      t0 = millis();
+      while (got < len && millis() - t0 < 20000) {
+        int n = tls.available() > 0 ? tls.read(b, min(sizeof b, len - got)) : 0;
+        if (n <= 0) { if (!tls.connected()) break; delay(2); continue; }
+        if (Update.write(b, n) != (size_t)n) break;
+        got += n;
+        t0 = millis();
+      }
+      if (got == len && Update.end()) { Serial.println("UPDATED, restarting"); tls.stop(); delay(300); ESP.restart(); }
+      why = got == len ? "the program came in damaged" : "the download stopped";
+      Update.abort();
+    }
+  }
+  tls.stop();
+  Serial.println("UPDATE FAILED " + why);
+  state(LINKING, "the update failed, still on the old program");
+}
 static bool picture() {                            // one picture out, when it's time; false = the link broke
   uint32_t now = millis();
   if (views > 0 && ahead >= 3) { if (now - lastAck > 6000) { ahead = 0; lastAck = now; } return true; }
@@ -364,7 +429,7 @@ static void doShot() {
   }
   if (!was) cam::off();
 }
-static void drop() { tls.stop(); hello = false; views = 0; ahead = 0; guard = false; wantAi = false; }
+static void drop() { tls.stop(); hello = false; views = 0; ahead = 0; guard = false; wantAi = false; ears = false; mic::off(); }
 
 static void task(void*) {
   uint32_t next = 0, back = 2000;
@@ -404,12 +469,16 @@ static void task(void*) {
     if (ok && !hello && now - lastRx > 15000) ok = false;
     if (ok && hello) {
       back = 2000;
-      if (views > 0 || guard) ok = picture();
+      if (newFw.length()) { String m = newFw; newFw = ""; drop(); cam::off(); delay(300); update(m); next = millis() + 1000; continue; }
+      if (ears) { cpu(240); ok = sound(); }
+      if (!ok) ;
+      else if (views > 0 || guard) ok = picture();
       else if (cam::isOn() && now - calmAt > 4000) cam::off();
       if (ok && now - lastSt > (views > 0 ? 5000u : 60000u)) ok = sendStatus();
-      if (guard && !views) { if (!WiFi.getSleep()) WiFi.setSleep(true); delay(15); }
+      if (ears) { if (WiFi.getSleep()) WiFi.setSleep(false); }
+      else if (guard && !views) { if (!WiFi.getSleep()) WiFi.setSleep(true); delay(15); }
       else if (views && WiFi.getSleep()) WiFi.setSleep(false);
-      if (!cam::isOn() && !views) { cpu(80); if (!WiFi.getSleep()) WiFi.setSleep(true); delay(20); }
+      if (!cam::isOn() && !views && !ears) { cpu(80); if (!WiFi.getSleep()) WiFi.setSleep(true); delay(20); }
     }
     if (!ok) { drop(); if (st != REFUSED) { state(LINKING, "the link broke"); next = millis() + back; back = min<uint32_t>(back * 2, 60000); } }
   }
@@ -429,6 +498,6 @@ void scan() { wantScan = true; }
 void newWifi() { wantWifi = true; }
 void newCode() { wantCode = true; }
 void shot() { wantShot = true; }
-bool resting() { return views == 0 && !guard; }
+bool resting() { return views == 0 && !guard && !ears; }
 void bye() { wantBye = true; for (int i = 0; i < 300 && !saidBye; i++) delay(20); }
 }

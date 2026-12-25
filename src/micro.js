@@ -28,6 +28,10 @@
 //                   key) for a custom connector in Claude. Tools: look, watch, recent_alerts. Only reading.
 //   page -> server  {t:"eyes"} / {t:"eyes", make: 1} (a new link, the old one stops) / {t:"eyes", off: 1}
 //   server -> page  {t:"eyes", on, at (last look), n, link (only right after making it: we keep a hash)}, {t:"claude"} (it looks now)
+//   The microphone (firmware 1.4): only while a signed-in page asks for it.
+//   page -> server  {t:"ear", on}           server -> dev  {t:"ear", on}
+//   dev  -> server -> those pages  binary "OCOA", number (2 bytes), loudness (2), then 4000 bytes: a quarter of a second, mu-law, 16 kHz
+//   New firmware over WiFi (from 1.4): page -> server {t:"update"}, server -> dev {t:"up", md5}; the board fetches GET /api/micro/fw
 //   GET /api/micro/check          does the AI answer? (no pictures of anybody in it)
 //   server -> page  {t:"in", key} / {t:"no", e, wait}, {t:"dev", on, ...status}, binary pictures
 import { DurableObject } from "cloudflare:workers";
@@ -67,6 +71,7 @@ const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !==
 
 export function handleMicro(request, env, url) {
   if (url.pathname === "/api/micro/check" && request.method === "GET") return env.MICRO.get(env.MICRO.idFromName("check")).fetch(request);
+  if (url.pathname === "/api/micro/fw" && request.method === "GET") return firmware(env, url);
   if (url.pathname.startsWith("/api/micro/claude/")) return env.MICRO.get(env.MICRO.idFromName("main")).fetch(request);
   if (url.pathname !== "/api/micro/ws") return json({ error: "not found" }, 404);
   if (request.headers.get("Upgrade") !== "websocket") return json({ error: "WebSocket only" }, 426);
@@ -74,6 +79,15 @@ export function handleMicro(request, env, url) {
   if (role !== "dev" && role !== "page") return json({ error: "role: dev or page" }, 400);
   return env.MICRO.get(env.MICRO.idFromName("main")).fetch(request);
 }
+
+// the newest program, whole and with its length (the same file the flash page uses)
+async function firmware(env, url) {
+  const r = await env.ASSETS.fetch(new Request(new URL("/xiao/programs/micro/micro.bin", url)));
+  if (!r.ok) return json({ error: "not there" }, 404);
+  const b = await r.arrayBuffer();
+  return new Response(b, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(b.byteLength), "Cache-Control": "no-store, no-transform" } });
+}
+const newer = (a, b) => { const x = String(a).split("."), y = String(b).split("."); return (x[0] - y[0] || (x[1] || 0) - (y[1] || 0)) > 0; };
 
 // who is typing: an IPv6 home has a whole /64
 function addrOf(request) {
@@ -108,6 +122,8 @@ export class MicroCam extends DurableObject {
   dev() { return this.open("dev").find((w) => this.att(w).ok) || null; }
   pages() { return this.open("page").filter((w) => this.att(w).ok); }
   watchers() { return this.pages().filter((w) => this.att(w).watch); }
+  listeners() { return this.pages().filter((w) => this.att(w).ear); }
+  tellEar() { const d = this.dev(); if (d) this.send(d, { t: "ear", on: this.listeners().length ? 1 : 0 }); }
   // the board is there while it pings (the pings don't wake us, but their time is kept)
   alive(ws) {
     const p = this.ctx.getWebSocketAutoResponseTimestamp(ws);
@@ -163,6 +179,10 @@ export class MicroCam extends DurableObject {
     const a = this.att(ws);
     if (typeof msg !== "string") {
       if (a.role !== "dev") return;
+      if (msg.byteLength > 8 && msg.byteLength < 9000 && new DataView(msg).getUint32(0) === 0x4f434f41) {      // "OCOA": sound
+        if (a.ok) for (const p of this.listeners()) this.send(p, msg);
+        return;
+      }
       if (a.ok && this.aiNext) {
         this.aiNext = false;
         if (this.eyeSnap) { const u = new Uint8Array(msg); this.eyeSnap = false; if (u[0] === 0xff && u[1] === 0xd8 && u.length < FRAME_MAX) this.shot = { at: Date.now(), u }; return; }
@@ -182,7 +202,7 @@ export class MicroCam extends DurableObject {
     return { bat: num(m.bat, -1, 100, -1), mv: num(m.mv, 0, 6000, 0), bm: num(m.bm, 0, 2, 0), usb: m.usb ? 1 : 0, rssi: num(m.rssi, -120, 0, 0),
       wifi: String(m.wifi || "").slice(0, 32), cam: String(m.cam || "").slice(0, 12), res: num(m.res, 0, 3, 1), q: num(m.q, 0, 2, 1),
       flip: m.flip ? 1 : 0, mirror: m.mirror ? 1 : 0, night: m.night == null ? -1 : num(m.night, 0, 2, 0), ev: num(m.ev, -2, 2, 0), gd: m.gd == null ? -1 : m.gd ? 1 : 0,
-      kb: num(m.kb, 0, 999, 0), tx: num(m.tx, 0, 60000, 0), low: m.low ? 1 : 0, ver: String(m.ver || "").slice(0, 12) };
+      kb: num(m.kb, 0, 999, 0), tx: num(m.tx, 0, 60000, 0), low: m.low ? 1 : 0, ver: String(m.ver || "").slice(0, 12), mic: m.mic ? 1 : 0, ota: m.ota ? 1 : 0 };
   }
   async fromDev(ws, a, m) {
     if (m.t === "hi") {
@@ -214,6 +234,7 @@ export class MicroCam extends DurableObject {
       this.aiNext = false;
       this.tellDev();
       this.tellGuard();
+      this.tellEar();
       this.tellPages();
       return;
     }
@@ -267,6 +288,20 @@ export class MicroCam extends DurableObject {
       this.tellDev();
       if (m.on) this.send(ws, { t: "dev", ...this.info() });
       return;
+    }
+    if (m.t === "ear") {
+      const cur = this.att(ws);
+      ws.serializeAttachment({ ...cur, ear: m.on ? 1 : 0 });
+      this.tellEar();
+      return;
+    }
+    if (m.t === "update") {                          // the board fetches the newest program itself
+      const d = this.dev(), st = d && this.alive(d) ? this.att(d).st || {} : null;
+      let p = null;
+      try { p = (await (await this.env.ASSETS.fetch(new Request("https://error.blue/xiao/programs.json"))).json()).programs.find((x) => x.id === "micro"); } catch (e) {}
+      const e = !st ? "off" : !st.ota ? "usb" : !p ? "none" : !newer(p.version, st.ver) ? "same" : "";
+      if (!e) this.send(d, { t: "up", md5: p.md5 });
+      return this.send(ws, { t: "upd", e, ver: p ? p.version : "" });
     }
     if (m.t === "set") {
       const d = this.dev(), s = { t: "set" };
@@ -571,8 +606,9 @@ export class MicroCam extends DurableObject {
       if (a.ok) { this.last = a.st; ws.serializeAttachment({ ...a, ok: 0 }); this.tellPages(); }
     } else {
       this.sent.delete(ws);
-      ws.serializeAttachment({ ...a, ok: 0, watch: 0 });
+      ws.serializeAttachment({ ...a, ok: 0, watch: 0, ear: 0 });
       if (a.watch) this.tellDev();
+      if (a.ear) this.tellEar();
     }
   }
   async webSocketClose(ws) { const a = this.att(ws); try { ws.close(); } catch (e) {} this.gone(ws, a); }

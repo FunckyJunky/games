@@ -599,8 +599,8 @@ public/                 the website
                         node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
                         by the [tone] each reply starts with. src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
-                        the place while the app is closed. Her eyes = the MICRO.OCO camera ({t:"ask"}, login shared as oco.key);
-                        that board's firmware has no microphone code yet, so she only hears through the page.
+                        the place while the app is closed. Her eyes and ears = the MICRO.OCO camera (login shared as oco.key):
+                        {t:"ask"} for a picture in words, {t:"ear"} for 8 seconds of sound, written down by /api/stt (tool listen_room).
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other

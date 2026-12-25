@@ -59,7 +59,7 @@
   #note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px;
     background: rgba(12, 12, 11, .72); }
   #note b { font-size: 19px; font-weight: 600; } #note span { color: var(--dim); max-width: 36ch; }
-  #bar { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 560px; width: 100%; margin: 0 auto; padding: 6px calc(var(--r) + 6px) calc(var(--b) + 8px) calc(var(--l) + 6px); }
+  #bar { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 560px; width: 100%; margin: 0 auto; padding: 6px calc(var(--r) + 6px) calc(var(--b) + 8px) calc(var(--l) + 6px); }
   #bar button { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; border-radius: 10px; }
   #bar button:active, #bar button[aria-pressed=true] { color: var(--gold); }
   #bar svg { width: 24px; height: 24px; }
@@ -147,6 +147,7 @@
   <nav id="bar">
     <button id="play"><svg viewBox="0 0 24 24"><path class="s" id="playi" d="M8 5v14M16 5v14"/></svg><span id="playt">Pause</span></button>
     <button id="snap"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>Photo</button>
+    <button id="ears" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M4 10v4h4l5 4V6L8 10zM16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>Sound</button>
     <button id="moon" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Night</button>
     <button id="adj" aria-pressed="false" aria-expanded="false"><svg viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>Image</button>
     <button id="eyeb" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="s" d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><circle cx="12" cy="11" r="2.8" fill="currentColor"/></svg>Guard</button>
@@ -183,6 +184,7 @@
 
 <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Settings"><div>
   <dl id="facts"></dl>
+  <button class="one" id="upd" hidden>Update the camera</button>
   <button id="full" hidden>I just charged it: battery is full</button>
   <h2>Picture size</h2>
   <div class="pick" data-k="res"><button data-v="0">320</button><button data-v="1">640</button><button data-v="2">800</button><button data-v="3">1280</button></div>
@@ -207,6 +209,7 @@
   <div class="two"><button id="out">Sign out</button><button id="done" class="main">Done</button></div>
 </div></div>
 
+<script src="ear.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -359,7 +362,7 @@ function connect() {
     else if (pending) s.send(JSON.stringify({ t: 'auth', code: pending }));
   };
   s.onmessage = (e) => {
-    if (typeof e.data !== 'string') return picture(s, e.data);
+    if (typeof e.data !== 'string') { if (!OcoEar.is(e.data)) return picture(s, e.data); if (player) player.add(OcoEar.pcm(e.data)); return; }
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.t === 'in') { key = m.key; store.set('key', key); retry = 0; enter(); }
@@ -385,6 +388,7 @@ function watch() {
   const on = !paused && !document.hidden;
   if (ws && ws.readyState === 1 && inside) ws.send(JSON.stringify({ t: 'watch', on: on ? 1 : 0 }));
   if (on) watchAt = Date.now();
+  if (player) tellEars();
   if (on) awake();
   if (on && an && ws && ws.readyState === 1 && inside) ws.send('{"t":"an","on":1}');
 }
@@ -392,6 +396,19 @@ document.addEventListener('visibilitychange', () => {
   if (!key) return;
   if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 0; connect(); } else watch();
 });
+// ---------- the sound (firmware 1.4) ----------
+let player = null, latest = '';
+fetch('/xiao/programs.json').then((r) => r.json()).then((j) => { latest = j.programs.find((p) => p.id === 'micro').version; }).catch(() => {});
+const older = (a, b) => { const x = String(a || '0').split('.'), y = String(b || '0').split('.'); return (x[0] - y[0] || (x[1] || 0) - (y[1] || 0)) < 0; };
+function ears(on) {
+  if (on && !dev.on) return word('The camera is offline.');
+  if (on && !dev.mic) return word(dev.ota ? 'The microphone does not answer.' : 'For sound the camera needs its new program. Put it on USB and open error.blue/xiao.', 8000);
+  if (on && !player) player = OcoEar.player(); else if (!on && player) { player.stop(); player = null; }
+  $('ears').setAttribute('aria-pressed', String(!!player)); tellEars();
+}
+const tellEars = () => { if (ws && ws.readyState === 1 && inside) ws.send(JSON.stringify({ t: 'ear', on: player && !paused && !document.hidden ? 1 : 0 })); };
+$('ears').onclick = () => ears(!player);
+$('upd').onclick = () => { ws.send('{"t":"update"}'); $('upd').disabled = true; setTimeout(() => { $('upd').disabled = false; }, 90000); };
 let wl = null;
 async function awake() { try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
@@ -470,6 +487,7 @@ function sheet() {
   if (dev.on && dev.kb) f.push(['Sending', dev.kb + ' KB in ' + (dev.tx / 1000).toFixed(2) + ' s per picture']);
   $('facts').replaceChildren(...f.flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
   $('full').hidden = !(dev.on && dev.bm === 1);
+  $('upd').hidden = !(dev.on && latest && older(dev.ver, latest)); $('upd').textContent = dev.ota ? 'Update the camera to ' + latest : 'New program ' + latest + ': put the camera on USB and open error.blue/xiao';
   for (const p of document.querySelectorAll('.pick[data-k]')) for (const b of p.children) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === dev[p.dataset.k])); b.disabled = !dev.on; }
 }
 // ---------- image: night and the sliders ----------
@@ -523,6 +541,7 @@ $('out').onclick = async () => {
 // ---------- the guard ----------
 let eyLink = '';
 const heard = {
+  upd(m) { word({ '': 'The camera is getting ' + m.ver + '. It is back in about a minute.', off: 'The camera is offline.', usb: 'This time it has to go over USB: open error.blue/xiao on a computer.', same: 'It already has the newest program.', none: 'No new program found.' }[m.e], 12000); },
   claude() { word('Claude is looking through the camera.', 6000); },
   eyes(m) {
     if (m.link) { eyLink = location.origin + m.link; $('eyc').textContent = 'Copy the link'; } else if (!m.on) eyLink = '';

@@ -68,7 +68,7 @@ bool on(bool forShot) {
     else if (s->id.PID == OV2640_PID) s->set_reg(s, 0x109, 0x10, 0);
   }
   look();
-  digitalWrite(21, LOW);                       // the orange USER LED: the camera is looking
+  led();
   return true;
 }
 void off() {
@@ -80,6 +80,7 @@ void off() {
   }
   esp_camera_deinit();
   up = false;
-  digitalWrite(21, HIGH);
+  led();
 }
 }
+void led() { digitalWrite(21, cam::isOn() || mic::isOn() ? LOW : HIGH); }

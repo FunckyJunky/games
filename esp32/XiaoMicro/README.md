@@ -18,7 +18,11 @@ A Seeed XIAO ESP32S3 Sense (8 MB flash, 8 MB PSRAM, OV2640 or OV3660) as a WiFi 
   background three times a second and sends the cells that move; `src/micro_guard.js` decides if that is somebody coming closer.
   On {t:"snap"} the board sends a 320 wide picture for the AI (Workers AI, detr-resnet-50), turned upright and brightened. Tests:
   `test/motion_test.cpp`, `src/micro_guard.test.mjs`. The camera runs all the time then: that costs battery.
-- **Light:** USER LED (GPIO21, on = LOW) is on while the camera runs (also for the guard).
+- **Microphone** (1.4, `mic.cpp`): PDM, clock GPIO42, data GPIO41, 16 kHz. Runs only while a signed-in page asks ({t:"ear"}). Loudness is
+  evened out, then mu-law, 16 KB a second in pieces of 4000 bytes behind "OCOA" + number + loudness. Pages: `public/micro.oco/ear.js`.
+- **Updates over WiFi** (from 1.4): a signed-in page sends {t:"update"}, the server answers the board {t:"up", md5} and the board fetches
+  `/api/micro/fw`. The new program must reach error.blue once, or the next restart brings the old one back.
+- **Light:** USER LED (GPIO21, on = LOW) is on while the camera runs (also for the guard) or the microphone listens (`led()`).
 
 Build (core 3.3.13, ArduinoJson 7):
 

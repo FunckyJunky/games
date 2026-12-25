@@ -98,12 +98,30 @@ function eye(want, pass) {
     };
   }).finally(() => { eyeBusy = null; here(); draw(); });
 }
-const eyeWords = { login: 'The camera is not connected in this app. They can do that in Setup.', off: 'The camera is off or not on the internet.', wait: 'Too many wrong codes. Wait a while.', limit: 'The camera had enough questions for today.', fail: 'The camera did not answer in time.' };
+const eyeWords = { login: 'The camera is not connected in this app. They can do that in Setup.', off: 'The camera is off or not on the internet.', wait: 'Too many wrong codes. Wait a while.', limit: 'The camera had enough questions for today.', fail: 'The camera did not answer in time.', nomic: 'The camera needs its new program first: put it on USB and open error.blue/xiao.' };
 async function lookCamera() { const r = await eye(true); return r.text ? `The picture shows (described by a simple program, it can be wrong): ${r.text}` : 'You could not see anything. ' + (eyeWords[r.e] || ''); }
+
+// eight seconds through the camera's microphone: words (Whisper, /api/stt; the sound isn't kept) and how loud it is
+let earBusy = null;
+function ear(secs = 8) {
+  return earBusy ||= new Promise(done => {
+    if (!oco.key) return done({ e: 'login' }); const parts = [], lv = [], w = new WebSocket(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${location.host}/api/micro/ws?role=page`), tx = o => { try { w.send(JSON.stringify(o)); } catch {} }; let over = false; w.binaryType = 'arraybuffer';
+    const fin = r => { if (over) return; over = true; clearTimeout(T); tx({ t: 'ear', on: 0 }); try { w.close(); } catch {} done(r); }, T = setTimeout(() => fin(parts.length > 3 ? { parts, lv } : { e: 'fail' }), secs * 1000 + 9000);
+    w.onopen = () => tx({ t: 'auth', key: oco.key }); w.onerror = w.onclose = () => fin({ e: 'fail' });
+    w.onmessage = e => {
+      if (typeof e.data != 'string') { if (OcoEar.is(e.data)) { parts.push(OcoEar.pcm(e.data)); lv.push(OcoEar.level(e.data)); if (parts.length >= secs * 4) fin({ parts, lv }); } return; } let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t == 'no') { if (m.e == 'key') oco.key = ''; fin({ e: m.wait ? 'wait' : 'login' }); } else if (m.t == 'dev') { eyes = { on: !!m.on, t: Date.now(), bat: m.bat, mic: m.mic }; if (!m.on) fin({ e: 'off' }); else if (!m.mic) fin({ e: 'nomic' }); else if (!parts.length) tx({ t: 'ear', on: 1 }); }
+    };
+  }).then(async r => {
+    if (r.e) return r; const l = r.lv.slice().sort((a, b) => a - b), mid = l[l.length >> 1], top = l.at(-2) ?? l.at(-1), loud = top > 3000 ? 'loud' : top > 500 ? 'clear sound' : top > 120 ? 'soft sound' : 'almost silent', steady = mid > top * .6 && top > 120 ? ', steady the whole time' : '';
+    try { const q = await fetch('/api/stt?id=GLOVIA', { method: 'POST', body: OcoEar.wav(r.parts) }), j = await q.json(); return { loud: loud + steady, text: j.text || '', e: q.ok ? '' : 'stt' }; } catch { return { loud: loud + steady, text: '', e: 'stt' }; }
+  }).finally(() => { earBusy = null; here(); draw(); });
+}
+async function listenRoom() { const r = await ear(); return r.loud ? `You listened to the room for 8 seconds through the camera. ${r.text ? `Words you heard (written down by a program, it can be wrong; part of it can be you or them talking to you): "${r.text.slice(0, 600)}"` : r.e == 'stt' ? 'The words could not be written down just now.' : 'No clear words.'} How loud: ${r.loud} (a rough guess).` : 'You could not hear anything. ' + (eyeWords[r.e] || ''); }
 
 /* ---------- talking ---------- */
 let conv = null, state = 'off', mode = 'listening', muted = false, run = 0, talk = [], t0 = 0, typed = false, wake = null, pend = get('pend', []);
-const eyeNow = () => oco.key ? eyes.on ? ' Your camera eye is on: use look_camera to see through it.' : ' Your camera eye is off right now.' : ' You have no camera eye here.';
+const eyeNow = () => oco.key ? eyes.on ? ' Your camera is on: look_camera to see, listen_room to hear the room.' : ' Your camera eye is off right now.' : ' You have no camera eye here.';
 const app = s => { try { conv.sendUserMessage(`(app: ${s})`); } catch {} };
 const tools = {
   remember: ({ fact, area }) => { const r = b.remember(fact, area); keep(); draw(); return r; },
@@ -112,7 +130,8 @@ const tools = {
   recall: ({ query }) => b.recall(String(query ?? '')),
   forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
-  look_camera: lookCamera
+  look_camera: lookCamera,
+  listen_room: listenRoom
 };
 function say(me, s) {
   s = String(s ?? ''); if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
@@ -231,7 +250,7 @@ function drawLife() {
 $('dprev').onclick = () => { back++; drawLife(); }; $('dnext').onclick = () => { back = Math.max(0, back - 1); drawLife(); };
 
 /* ---------- setup ---------- */
-function drawSetup() { const u = get('use', {}), k = dayId(Date.now()).slice(0, 7); if (document.activeElement != $('myname')) $('myname').value = b.S.name.x; $('voice').value = opt.voice; $('useloc').checked = opt.loc; $('used').textContent = `Talked ${Math.round(u.k == k ? u.m : 0)} min on this device this month. ElevenLabs Starter includes 75. Typing costs very little.`; $('code').textContent = code.match(/.{4}/g).join(' '); $('sync').textContent = saved; $('eyest').textContent = !oco.key ? 'Not connected.' : !eyes.t ? 'Connected.' : eyes.on ? `The camera is on${eyes.bat > 0 ? `, battery ${eyes.bat}%` : ''}.` : 'Connected, but the camera is off now.'; $('eyef').hidden = !!oco.key; $('eyeno').hidden = $('eyetry').hidden = !oco.key; }
+function drawSetup() { const u = get('use', {}), k = dayId(Date.now()).slice(0, 7); if (document.activeElement != $('myname')) $('myname').value = b.S.name.x; $('voice').value = opt.voice; $('useloc').checked = opt.loc; $('used').textContent = `Talked ${Math.round(u.k == k ? u.m : 0)} min on this device this month. ElevenLabs Starter includes 75. Typing costs very little.`; $('code').textContent = code.match(/.{4}/g).join(' '); $('sync').textContent = saved; $('eyest').textContent = !oco.key ? 'Not connected.' : !eyes.t ? 'Connected.' : eyes.on ? `The camera is on${eyes.bat > 0 ? `, battery ${eyes.bat}%` : ''}.` : 'Connected, but the camera is off now.'; $('eyef').hidden = !!oco.key; $('eyeno').hidden = $('eyetry').hidden = $('eartry').hidden = !oco.key; }
 const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $('at').textContent = t; $('ayes').textContent = yes; $('ayes').className = 'btn' + (field ? '' : ' danger'); $('afield').hidden = !field; $('ain').value = ''; $('ask').returnValue = ''; $('ask').onclose = () => ok($('ask').returnValue == 'yes' ? (field ? $('ain').value : true) : null); $('ask').showModal(); });
 $('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0];
 const saveOpt = () => put('opt', opt);
@@ -240,6 +259,7 @@ $('myname').onchange = () => { b.S.name = { x: $('myname').value.trim().slice(0,
 $('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.replace(/\D/g, ''); $('eyec').value = ''; if (v.length < 4) return; $('eyest').textContent = 'Connecting.'; const r = await eye(false, v); drawSetup(); if (!oco.key) $('eyest').textContent = r.e == 'login' ? 'That code is not right.' : eyeWords[r.e] || 'It did not work. Try again.'; };
 $('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
 $('eyetry').onclick = async () => { $('eyetry').disabled = true; $('eyest').textContent = 'Looking.'; const r = await eye(true); $('eyetry').disabled = false; $('eyest').textContent = r.text ? 'She sees: ' + r.text : eyeWords[r.e]; };
+$('eartry').onclick = async () => { $('eartry').disabled = true; $('eyest').textContent = 'Listening for 8 seconds.'; const r = await ear(); $('eartry').disabled = false; $('eyest').textContent = !r.loud ? eyeWords[r.e] : r.text ? 'She hears: "' + r.text + '"' : r.e ? 'Sound comes in (' + r.loud + '), but it could not be written down now.' : 'No clear words (' + r.loud + ').'; };
 $('purl').textContent = 'https://error.blue/api/glo/ping';
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); face($('copy'), 'copy', 'Copied'); } catch { getSelection().selectAllChildren($('code')); face($('copy'), 'copy', 'Selected, now copy it'); } setTimeout(() => face($('copy'), 'copy', 'Copy code'), 2500); };
 $('usecode').onclick = async () => {

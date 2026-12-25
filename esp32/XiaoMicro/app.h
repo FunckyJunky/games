@@ -1,7 +1,7 @@
 // MICRO.OCO: what the parts share. See XiaoMicro.ino.
 #pragma once
 #include <Arduino.h>
-#define MO_VERSION "1.3"
+#define MO_VERSION "1.4"
 
 struct Settings {
   // camera
@@ -41,6 +41,16 @@ extern bool be;                       // and which byte of it comes first (found
 void findOrder();
 void look();                          // flip, mirror, night, exposure
 }
+
+namespace mic {
+static const int PART = 4000;         // a quarter of a second, 8 bit mu-law, 16 kHz
+void on();
+void off();
+bool isOn();
+bool works();
+size_t next(uint8_t* out);            // out: 8 + PART bytes; 0 = nothing ready
+}
+void led();                           // the orange light: on while the camera looks or the microphone listens
 
 namespace net {
 void begin();
