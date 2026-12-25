@@ -4,7 +4,7 @@
 //   visits  {id, p, a, s, at}      at place p from a until last seen at s
 //   moments {id, t, x, p, at}      what they were doing
 //   facts   {id, t, x, area, at}   lasting things
-//   people  {id, t, name, rel, notes:[], days:["2026-12-25"], at}   who is in their life, and the days they came up
+//   people  {id, t, name, rel, bond, notes:[], days:["2026-12-25"], at}   who is in their life, how the two are together, and the days they came up
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
@@ -73,16 +73,22 @@
     }
     findPerson(name, rel) { const n = norm(name), a = live(this.S.people), f = n.split(' ')[0]; if (!n) return null;
       return a.find(p => norm(p.name) == n) || (n == f ? (m => m.length == 1 ? m[0] : null)(a.filter(p => norm(p.name).split(' ')[0] == f)) : a.find(p => norm(p.name) == f)) || (rel ? a.find(p => norm(p.name) == norm(rel)) : null) || null; }
-    person(name, rel, x, t = Date.now()) {   // new or known; "sister" becomes "Anna" once the name is there
+    person(name, rel, x, t = Date.now(), bond = '') {   // new or known; "sister" becomes "Anna" once the name is there
       name = text(name, 60); rel = text(rel, 40); x = text(x, 200); if (!name) return 'No name was given.'; if (norm(name) == norm(this.S.name.x)) return 'That is their own name.';
       const now = Date.now(), k = dayId(t); let p = this.findPerson(name, rel); const old = !!p;
       if (!p) this.S.people.push(p = { id: id(now), t: now, name: name[0].toUpperCase() + name.slice(1), rel: '', notes: [], days: [], at: now });
-      if (old && (norm(p.name) == norm(rel) || norm(name).startsWith(norm(p.name) + ' '))) p.name = name; if (rel && norm(rel) != norm(p.name)) p.rel = rel;
+      if (old && (norm(p.name) == norm(rel) || norm(name).startsWith(norm(p.name) + ' '))) p.name = name; if (rel && norm(rel) != norm(p.name)) p.rel = rel; if (text(bond, 300) && !p.own) p.bond = text(bond, 300);
       if (x && !p.notes.some(y => norm(y) == norm(x))) p.notes = [...p.notes, x].slice(-30); if (!p.days.includes(k)) p.days = [...p.days, k].sort().slice(-400);
       p.at = Math.max(now, p.at + (old ? 1 : 0)); return `${p.name} is in the people log.`;
     }
+    // where somebody came up: a line per day, from the journal or from what was logged, and the places
+    story(p) {
+      const f = norm(p.name).split(' ')[0], r = norm(p.rel), hit = s => { const w = norm(s).split(' '); return w.includes(f) || (r && !r.includes(' ') && w.includes(r)); }, M = live(this.S.moments).filter(m => hit(m.x));
+      const days = [...new Set([...p.days, ...M.map(m => dayId(m.t))])].sort().reverse().map(k => { const y = live(this.S.days).find(d => d.id == k), s = y ? (y.x.match(/[^.!?\n]+[.!?]*/g) || []).filter(hit).join(' ').replace(/\s+/g, ' ').trim() : ''; return { k, x: s || M.filter(m => dayId(m.t) == k).map(m => m.x).join('. ') }; });
+      return { days, places: [...new Set(M.map(m => this.place(m.p)).filter(Boolean))] };
+    }
     folk() { return live(this.S.people).sort((a, b) => (b.days.at(-1) || '') < (a.days.at(-1) || '') ? -1 : (b.days.at(-1) || '') > (a.days.at(-1) || '') ? 1 : b.days.length - a.days.length); }
-    folkText(max = 40) { return this.folk().slice(0, max).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}${p.notes.length ? ': ' + p.notes.slice(-6).join(' ') : ''}`).join('\n'); }
+    folkText(max = 40) { return this.folk().slice(0, max).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}${p.bond ? ': ' + p.bond : ''}${p.notes.length ? ': ' + p.notes.slice(-6).join(' ') : ''}`).join('\n'); }
     // the journal: everything known about one day, and which past day still has to be written
     bounds(k) { const s = new Date(k + 'T00:00:00'), e = new Date(s); e.setDate(e.getDate() + 1); return [+s, +e]; }
     dayText(k) { return this.timeline(...this.bounds(k)).map(x => x.v ? `${hm(Math.max(x.v.a, this.bounds(k)[0]))} to ${hm(Math.min(x.v.s, this.bounds(k)[1] - 1))} at ${this.label(x.p)}` : `${hm(x.t)} ${x.m.x}${x.p ? ` (at ${this.label(x.p)})` : ''}`).join('\n'); }
@@ -97,7 +103,7 @@
     recall(q, now = Date.now()) {
       const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\btoday\b/i.test(q) ? dayId(now) : /\byesterday\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
       for (const f of live(this.S.facts)) put(this.score(q, f.x), f.t, `Fact: ${f.x}`);
-      for (const p of live(this.S.people)) put(d ? +p.days.includes(d) : this.score(q, [p.name, p.rel, ...p.notes].join(' ')) || (/\b(people|who|friends|family)\b/i.test(q) ? .5 : 0), p.t, `Person: ${p.name}${p.rel ? ` (${p.rel})` : ''}. ${p.notes.join(' ')} Came up on ${p.days.slice(-4).join(', ')}.`);
+      for (const p of live(this.S.people)) put(d ? +p.days.includes(d) : this.score(q, [p.name, p.rel, ...p.notes].join(' ')) || (/\b(people|who|friends|family)\b/i.test(q) ? .5 : 0), p.t, `Person: ${p.name}${p.rel ? ` (${p.rel})` : ''}. ${p.bond ? p.bond + ' ' : ''}${p.notes.join(' ')} Came up on ${p.days.slice(-4).join(', ')}.`);
       for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}`);
       for (const v of live(this.S.visits)) { const p = this.place(v.p); if (p) put(d ? +(dayId(v.a) == d || dayId(v.s) == d) : this.score(q, [p.name, p.kind, p.geo?.name, p.geo?.street, p.geo?.city].join(' ')), v.a, `${dayId(v.a)} from ${hm(v.a)}, seen until ${hm(v.s)}: at ${this.label(p)}`); }
       for (const x of live(this.S.days)) put(d ? +(x.id == d) : this.score(q, x.x), Date.parse(x.id), `Journal ${x.id}: ${x.x}`);
@@ -122,7 +128,7 @@
     insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
     learn(r, now = Date.now(), k = dayId(now)) {
       for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);
-      for (const p of r.people || []) this.person(p.name, p.rel, p.note, this.bounds(k)[0] + 12 * HOUR);
+      for (const p of r.people || []) this.person(p.name, p.rel, p.note, this.bounds(k)[0] + 12 * HOUR, p.bond);
       if (r.diary && !this.S.days.find(x => x.id == k)?.own) this.write(k, text(r.diary, 1500), false, now);
       if (r.insights?.length || r.ask?.length) this.S.mind = { list: (r.insights || []).slice(0, 4), ask: (r.ask || []).slice(0, 3), at: now };
     }

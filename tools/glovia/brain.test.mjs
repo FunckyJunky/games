@@ -21,6 +21,7 @@ p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.
   q.person('Anna de Vries'); assert.equal(q.S.people[0].name, 'Anna de Vries'); q.person('Mark', 'colleague'); q.person('Tom', 'colleague'); assert.equal(live(q.S.people).length, 3, 'two colleagues stay two people'); assert.match(q.about(), /Anna de Vries \(sister\)/); assert.match(q.recall('Anna'), /Utrecht/);
   assert.equal(q.unwritten(now), ''); q.moment('Lunch with Mark', y); assert.equal(q.unwritten(now), k); q.learn({ diary: 'You had lunch with Mark.', people: [{ name: 'Mark', rel: '', note: '' }] }, now, k); assert.equal(q.unwritten(now), ''); assert(q.findPerson('mark').days.includes(k));
   q.write(k, 'My own words.', true); q.learn({ diary: 'Something else.' }, now, k); assert.equal(live(q.S.days)[0].x, 'My own words.'); assert.match(q.forget('Mark'), /Deleted/);
+  q.learn({ people: [{ name: 'Tom', rel: '', note: '', bond: 'You work together and laugh a lot.' }] }, now, k); q.moment('Coffee with Tom', y); const tom = q.findPerson('Tom'); assert.match(tom.bond, /laugh/); assert.match(q.story(tom).days.find(d => d.k == k).x, /Coffee/); assert.match(q.about(), /laugh a lot/);
   const old = JSON.parse(JSON.stringify(q.S)); delete old.people; assert.equal(live(merge(old, q.S).people).length, live(q.S.people).length, 'data from before the people log still loads');
 }
 console.log('brain ok\n' + b.now() + '\n' + b.recent(14, T + 9e7).slice(0, 300));

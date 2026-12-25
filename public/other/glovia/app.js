@@ -258,14 +258,23 @@ function drawPlaces() {
 /* ---------- people ---------- */
 let who = null, wrote = '';
 const daysAgo = k => dayName(b.bounds(k)[0], Date.now());
-function editPerson(p) { who = p; $('wtitle').textContent = p ? p.name : 'Somebody new'; $('winfo').textContent = p?.days.length ? `Came up on ${p.days.length} day${p.days.length == 1 ? '' : 's'}, last ${daysAgo(p.days.at(-1))}.` : ''; $('wname').value = p?.name || ''; $('wrel').value = p?.rel || ''; $('wnotes').value = p?.notes.join('\n') || ''; $('wdrop').hidden = !p; $('wdlg').returnValue = ''; $('wdlg').showModal(); }
+function editPerson(p) { who = p; $('wtitle').textContent = p ? p.name : 'Somebody new'; $('winfo').textContent = p?.days.length ? `Came up on ${p.days.length} day${p.days.length == 1 ? '' : 's'}, last ${daysAgo(p.days.at(-1))}.` : ''; $('wname').value = p?.name || ''; $('wrel').value = p?.rel || ''; $('wbond').value = p?.bond || ''; $('wnotes').value = p?.notes.join('\n') || ''; $('wdrop').hidden = !p; $('wdlg').returnValue = ''; $('wdlg').showModal(); }
 $('wdlg').onclose = () => {
   const v = $('wdlg').returnValue, name = $('wname').value.trim(), l = $('wnotes').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30);
-  if (v == 'drop' && who) b.drop('people', who.id); else if (v == 'save' && name) { if (!who) { const d = b.findPerson(name); b.person(name, $('wrel').value, ''); who = b.findPerson(name); if (d) l.unshift(...who.notes); else who.days = []; } else who.name = name; who.rel = $('wrel').value.trim(); who.notes = [...new Set(l)]; who.at = Date.now() + 1; } else return; keep(true); draw();
+  if (v == 'drop' && who) b.drop('people', who.id); else if (v == 'save' && name) { if (!who) { const d = b.findPerson(name); b.person(name, $('wrel').value, ''); who = b.findPerson(name); if (d) l.unshift(...who.notes); else who.days = []; } else who.name = name; who.rel = $('wrel').value.trim(); const w = $('wbond').value.trim(); if (w != (who.bond || '')) { who.bond = w; if (w) who.own = 1; else delete who.own; } who.notes = [...new Set(l)]; who.at = Date.now() + 1; } else return; keep(true); draw();
 };
 $('wadd').onclick = () => editPerson(null);
+// the profile: who it is, how the two are together, what she knows, when and where they came up
+function profile(p) {
+  who = p; const s = b.story(p), sec = (t, i, ...c) => { const h = el('h3'); h.append(ico(i), document.createTextNode(t)); return [h, ...c]; }, list = l => { const u = el('ul', 'plain'); u.append(...l.map(x => el('li', '', x))); return u; };
+  $('vname').textContent = p.name; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
+  const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { $('vdlg').close(); show('lifev'); goDay(d.k); }; li.append(q); return li; }));
+  $('vbody').replaceChildren(...sec('You and ' + p.name, 'heart', el('p', p.bond ? '' : 'soft', p.bond || 'Glovia writes this when she has heard more.')), ...sec('What Glovia knows', 'spark', p.notes.length ? list(p.notes) : el('p', 'soft', 'Nothing yet.')),
+    ...(s.places.length ? sec('Places', 'pin', list(s.places.map(x => b.label(x)))) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); $('vdlg').showModal(); $('vdlg').scrollTop = 0;
+}
+$('vedit').onclick = () => { $('vdlg').close(); editPerson(who); }; $('vclose').onclick = () => $('vdlg').close();
 function drawPeople() {
-  const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(ico('person'), el('b', '', p.name), el('span', '', p.days.length ? daysAgo(p.days.at(-1)) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => editPerson(p); li.append(q); return li; }));
+  const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(ico('person'), el('b', '', p.name), el('span', '', p.days.length ? daysAgo(p.days.at(-1)) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => profile(p); li.append(q); return li; }));
   if (!l.length) $('wlist').append(el('li', 'soft', 'Nobody yet. Tell Glovia about the people in your life and they show up here.'));
 }
 
@@ -278,7 +287,7 @@ $('jsave').onclick = () => { const D = live(b.S.days).map(y => { const P = live(
 function drawLife() {
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()), k = dayId(+s); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
   const y = live(b.S.days).find(x => x.id == k), ev = b.timeline(+s, +e).length; $('diary').className = y ? '' : 'none'; $('diary').textContent = y ? y.x : back ? ev ? 'Not written yet.' : 'Nothing was written on this day.' : 'She writes this after you talk.'; face($('jedit'), 'note', y ? 'Edit' : 'Write it myself');
-  const P = live(b.S.people).filter(p => p.days.includes(k)); $('dwho').replaceChildren(...P.map(p => { const q = el('button', 'chip'); q.append(ico('person'), el('span', '', p.name)); q.onclick = () => editPerson(p); return q; }));
+  const P = live(b.S.people).filter(p => p.days.includes(k)); $('dwho').replaceChildren(...P.map(p => { const q = el('button', 'chip'); q.append(ico('person'), el('span', '', p.name)); q.onclick = () => profile(p); return q; }));
   const O = live(b.S.days).filter(x => x.id != k).reverse().slice(0, 30); $('jold').hidden = !O.length; $('jlist').replaceChildren(...O.map(x => { const li = el('li'), q = el('button'), n = daysAgo(x.id); q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', x.x)); q.onclick = () => goDay(x.id); li.append(q); return li; }));
   const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); li.append(el('time', '', hm(Math.max(r.t, +s))), ico(r.v ? r.p.name ? r.p.kind : 'pin' : 'note'), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
   if (!R.length) $('tl').append(el('li', 'soft', '')), $('tl').firstChild.style.display = 'block', $('tl').firstChild.textContent = back ? 'Nothing saved for this day.' : 'Nothing yet today. Tell Glovia what you are doing.';
