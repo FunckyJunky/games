@@ -302,14 +302,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T15:16Z",
+  "updated": "2026-12-25T21:00Z",
   "errorsync": {
-    "version": "1.9.2",
+    "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 12507853,
-    "sha256": "54d880a2caa9e75ae1cfe43e36a5b6cff698323e0c5cbdaa39bbade1a8e30d71",
-    "built": "2026-12-22",
-    "notes": "Nothing is made twice, nothing is on the FunKey twice: songs and videos are known by their content, so picking, unpicking and picking again, renaming or moving them, or a changed file date never converts them again, and a song renamed on the PC is renamed on the FunKey instead of copied again. The same song picked twice or also dropped goes on once; doubles from earlier are cleaned up. A picked folder that's missing (drive unplugged, deleted) never makes a sync remove its songs; a renamed one stays picked. Convert ahead always shows what the next sync has to do, songs before videos."
+    "size": 13310871,
+    "sha256": "e29ad1665c781c9c00319535484fd9b19c123b7b0a4cc7cb4283df0934f8db10",
+    "built": "2026-12-25",
+    "notes": "New page Glovia: send your own music to Glovia. Pick songs or folders, and she plays them when you ask."
   },
   "firmware": [
     {

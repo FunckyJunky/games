@@ -20,6 +20,7 @@
 //   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
 //   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
+//   GET PUT POST /api/glo/music...         their own MP3s, kept privately in R2 (src/glo_music.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
@@ -32,6 +33,7 @@ import { gloClaude } from "./glo_claude.js";
 import { bell, ring } from "./glo_bell.js";
 import { bus } from "./glo_bus.js";
 import { photo, sweep, burn } from "./glo_photo.js";
+import { music, play, burnMusic } from "./glo_music.js";
 
 const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
@@ -176,6 +178,11 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo") return json({ ok: true, mind: env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "llama" : "" });
   if (!env.DB) return json({ error: "No database on this site." }, 503);
   if (path.startsWith("/api/glo/claude/")) { await tables(env); return gloClaude(request, env, path.slice(16)); }
+  if (path.startsWith("/api/glo/music/play/")) return method === "GET" || method === "HEAD" ? play(request, env, path.slice(20)) : json({ error: "GET" }, 405);
+  if (path === "/api/glo/music" || path.startsWith("/api/glo/music/")) {   // before the body is read: a song is big
+    const code = clean(request.headers.get("x-glo-code")); if (!CODE_RE.test(code)) return json({ error: "That code doesn't look right." }, 400);
+    await tables(env); const k = await keyOf(code); return music(request, env, k, url, (what, mine, all) => take(env, k, what, mine, all));
+  }
   let b = {};
   if (method === "POST" || method === "PUT") {
     const t = await request.text();
@@ -215,7 +222,7 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at) });
     }
     if (method === "DELETE") {
-      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k);
+      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k);
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });
