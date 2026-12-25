@@ -14,12 +14,14 @@
 //   POST   /api/glo/think {talk, about, recent, places, now, day, events, journal}  -> {ok, facts, people, diary, insights, ask}   after a talk (or once a day):
 //                                        what was learned, who came up, the journal of `day`, patterns, what to ask next. 30 a day per code, 200 for all.
 //                                        Claude when the site has a key (ANTHROPIC_API_KEY), else Llama 3.3 70B on Workers AI
+//   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
 // D1: glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
 import { gloClaude } from "./glo_claude.js";
 
+const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
 const MAX_DATA = 1800000, THINK_CODE = 30, THINK_ALL = 200, WHERE_CODE = 150, WHERE_ALL = 1500, PING_CODE = 300;
 const LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -56,6 +58,31 @@ export async function take(env, k, what, mine, all) {
   const day = new Date().toISOString().slice(0, 10), add = env.DB.prepare(`INSERT INTO glo_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1 RETURNING n`);
   const r = await env.DB.batch([add.bind(day, what + ":" + k), add.bind(day, what + ":all")]);
   return r[0].results[0].n <= mine && r[1].results[0].n <= all;
+}
+export async function news(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_news (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`).run();
+  const row = await env.DB.prepare(`SELECT at, data FROM glo_news WHERE id = 1`).first(), now = Date.now(), old = row ? JSON.parse(row.data) : [];
+  if (row && now - row.at < 5 * 60e3) return old;
+  const keep = (l) => l.filter((c) => c.t > 0 && c.x && !/^\s*Merge /.test(c.x)).map((c) => ({ t: c.t, x: one(c.x, 240) }));
+  const ways = [
+    async () => {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits?per_page=80`, { headers: { "user-agent": "error.blue", accept: "application/vnd.github+json" } }); if (!r.ok) throw new Error("api " + r.status);
+      return keep(arr(await r.json()).map((c) => ({ t: Date.parse(c.commit.committer.date), x: c.commit.message.split("\n")[0] })));
+    },
+    // the plain feed, for when the list says we asked too often: only the last twenty, so they go on top of what we had
+    async () => {
+      const r = await fetch(`https://github.com/${REPO}/commits/main.atom`, { headers: { "user-agent": "error.blue" } }); if (!r.ok) throw new Error("feed " + r.status);
+      const un = (x) => x.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+      const l = keep([...(await r.text()).matchAll(/<entry>[\s\S]*?<\/entry>/g)].map(([e]) => ({ t: Date.parse((/<updated>([^<]+)</.exec(e) || [])[1]), x: un((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1] || "") }))), last = l.length ? l[l.length - 1].t : 0;
+      return [...l, ...old.filter((x) => x.t < last)];
+    },
+  ];
+  for (const way of ways) try {
+    const l = (await way()).sort((a, b) => b.t - a.t).slice(0, 80);
+    if (l.length) { await env.DB.prepare(`INSERT OR REPLACE INTO glo_news (id, at, data) VALUES (1, ?, ?)`).bind(now, JSON.stringify(l)).run(); return l; }
+  } catch (e) { console.log("glo news", one(e && e.message, 100)); }
+  await env.DB.prepare(`UPDATE glo_news SET at = ? WHERE id = 1`).bind(now).run();
+  return old;
 }
 export async function readRow(env, k) {
   const row = await env.DB.prepare(`SELECT at, data FROM glo_user WHERE k = ?`).bind(k).first();
@@ -178,6 +205,8 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true });
     }
   }
+  // what was made lately: the notes under the changes of this site, from its public GitHub page
+  if (path === "/api/glo/projects" && method === "GET") return json({ ok: true, items: await news(env) });
   // the private address for the connector in Claude: one per person, a new one replaces the old one. Only its hash is kept
   if (path === "/api/glo/link") {
     if (method === "GET") { const l = await env.DB.prepare(`SELECT at FROM glo_link WHERE k = ?`).bind(k).first(); return json({ ok: true, at: l ? l.at : 0 }); }

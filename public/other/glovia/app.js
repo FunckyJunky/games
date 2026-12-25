@@ -32,7 +32,8 @@ async function push() {
   } catch { dirty = true; note('Kept on this device. It goes to error.blue when there is internet.'); clearTimeout(pushT); pushT = setTimeout(push, 45000); }
   busy = false; draw();
 }
-async function pull() {
+const pull = () => { pull.t = Date.now(); return pull.now = pullData(); };   // pull.now: the last look, so a talk can wait for it
+async function pullData() {
   try {
     const r = await api('data'), j = await r.json(); if (!r.ok) throw 0;
     if (!j.data && base) { wipe(); note('This code was erased on another device, so it is empty here too.'); return; }
@@ -42,7 +43,7 @@ async function pull() {
   } catch { note('No connection with error.blue now. Everything is kept on this device.'); }
 }
 function wipe() { linked = null; $('linkbox').hidden = true; talk = []; if (state != 'off') stop('Tap the dots to talk.'); b = new Brain();   // a talk that is still going is forgotten too
-  base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
+  base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use', 'last', 'news']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
 
 /* ---------- where: position, street names, weather ---------- */
 let watch = 0, locErr = '', nameBusy = false;
@@ -138,7 +139,7 @@ const tools = {
 };
 function say(me, s) {
   s = String(s ?? ''); if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
-  talk.push((me ? 'Them: ' : 'Glovia: ') + s); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
+  talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
 }
 function set(s, line) {
   state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Pause Glovia'); $('sayf').hidden = !(s == 'on' && typed);
@@ -150,19 +151,29 @@ const why = e => /quota|limit|credit|concurren/i.test(String(e?.message || e || 
 const engines = []; if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); engines.push(this); } };
 addEventListener('pointerdown', () => { for (const a of engines) if (a.state == 'suspended') a.resume().catch(() => {}); }, true);
 async function soundOk() { const a = new AudioContext(); try { await Promise.race([a.resume(), new Promise(r => setTimeout(r, 500))]); return a.state == 'running'; } finally { engines.splice(engines.indexOf(a), 1); a.close().catch(() => {}); } }
+// what Claude made for them in other chats: the site's own list of changes. Read when the page opens and every few minutes while they talk
+let news = get('news', []), newsT = 0;
+async function readNews() { if (opt.news === false || Date.now() - newsT < 4 * MIN) return; newsT = Date.now(); try { const j = await (await api('projects')).json(); if (!j.items?.length) return; const top = news[0]?.t || 0, fresh = j.items.filter(x => x.t > top); news = j.items; put('news', news); if (top && fresh.length && state == 'on') conv.sendContextualUpdate('New from their projects, just now: ' + fresh.slice(0, 4).map(x => x.x).join(' | ')); } catch { newsT = 0; } }
+const projects = () => { const x = opt.news === false ? '' : b.projectsText(news); return x ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${x}` : ''; };
+setInterval(() => { if (document.visibilityState == 'visible') readNews(); }, 5 * MIN);
+// back within a short while: no greeting, the talk goes on. The last lines stay on this device for that
+const SOON = 45 * MIN, lastTalk = () => { const l = get('last', null); return l && l.who == opt.voice && Date.now() - l.t < SOON && l.l.some(x => x.startsWith('Them: ')) ? l : null; };
+let thread = [];
 async function start(asText, auto, tale) {   // auto: started by opening the app, not by a touch
-  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run; typed = asText; talk = []; set('wait', 'One second.');
+  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, back = tale ? null : lastTalk(); typed = asText; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
   try {
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
-    const first = tale ? tale.first : sailor() ? ahoy() : b.hello();
+    const first = tale ? tale.first : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
+    // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
+    if (!busy) await Promise.race([Promise.all([Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
-      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
+      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
       onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale?.mode(mode); }, ...(tale ? { onAudioAlignment: a => tale.letters(a) } : {}),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) });
-    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, asText); } if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, asText); } if (back) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -190,6 +201,7 @@ function away() { if (film) shut(); if (state != 'on') { if (state == 'wait') st
 function returned() { clearTimeout(leftT); if (state == 'on' && left) { if (Date.now() - left < GRACE) { if (!typed) conv.setMicMuted(muted = false); } else stop('One second.'); } left = 0; begin(true); }
 addEventListener('pagehide', () => { if (state != 'off') stop('Tap the dots to talk.'); });
 $('quiet').checked = !!opt.quiet; $('quiet').onchange = () => { opt.quiet = $('quiet').checked; saveOpt(); if (state != 'off') stop('One second.'); begin(false); };
+$('follow').checked = opt.news !== false; $('follow').onchange = () => { opt.news = $('follow').checked; saveOpt(); newsT = 0; readNews(); };
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
 
 /* ---------- her: rings of dots, each a particle on a spring. Her mood decides how they move ---------- */

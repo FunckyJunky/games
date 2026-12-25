@@ -6,13 +6,14 @@
 //   facts   {id, t, x, area, at}   lasting things
 //   people  {id, t, name, rel, bond, notes:[], days:["2026-12-25"], at}   who is in their life, how the two are together, and the days they came up
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
+//   projects {id, t, name, x, at}  what a chat in Claude says it is working on now
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -128,6 +129,14 @@
     placesText(now = Date.now()) { return this.top().slice(0, 22).map(({ p, n, ms, last }) => `${this.label(p)} (${p.name ? p.kind : 'no name yet'}${p.geo?.city ? ', ' + p.geo.city : ''}): ${n} visit${n == 1 ? '' : 's'}, ${long(ms)} in total, last ${last ? dayName(last, now) : 'unknown'}`).join('\n') || 'None yet.'; }
     timeline(from, to) { return [...live(this.S.visits).filter(v => v.s >= from && v.a < to && this.place(v.p)).map(v => ({ t: v.a, v, p: this.place(v.p) })), ...live(this.S.moments).filter(m => m.t >= from && m.t < to).map(m => ({ t: m.t, m, p: this.place(m.p) }))].sort((a, b) => a.t - b.t); }
     recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const k = dayId(this.bounds(dayId(now))[0] + 12 * HOUR - i * DAY), [s, e] = this.bounds(k), r = this.timeline(s, e), y = live(this.S.days).find(x => x.id == k); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x.slice(0, 500) + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
+    // their projects, for her: news = [{t, x}] are the notes under each change on the site (/api/glo/projects), newest first
+    project(name, x, t = Date.now()) { name = text(name, 60); x = text(x, 400); if (!name || !x) return 'A project and a few words are needed.'; const id_ = 'p-' + norm(name).replace(/ /g, '-'), i = this.S.projects.findIndex(p => p.id == id_), p = { id: id_, t, name, x, at: t }; if (i >= 0) this.S.projects[i] = p; else this.S.projects.push(p); return `Glovia knows about ${name} now.`; }
+    projectsText(news = [], now = Date.now(), max = 3200) {
+      const when = t => `${dayName(t, now)} ${hm(t)}`, G = new Map(), seen = live(this.S.talks).at(-1)?.t || 0;
+      for (const n of news) { if (now - n.t > 10 * DAY) continue; const m = /^([^:]{2,40}):\s+(.+)$/s.exec(n.x), k = m ? m[1].replace(/ (\d+\.)+\d+$/, '') : 'The site', g = G.get(norm(k)) || { k, l: [] }; g.l.push({ t: n.t, x: m ? m[2] : n.x }); G.set(norm(k), g); }
+      const busy = live(this.S.projects).filter(p => now - p.t < 3 * DAY).sort((a, b) => b.t - a.t).slice(0, 8).map(p => `${p.name}, being worked on (${when(p.t)}): ${p.x}`);
+      return [...busy, ...[...G.values()].slice(0, 9).map(g => `${g.k}: ${g.l.slice(0, 5).map(i => `${i.t > seen && seen ? 'NEW ' : ''}${when(i.t)}: ${i.x.slice(0, 200)}`).join(' | ')}${g.l.length > 5 ? ` | and ${g.l.length - 5} earlier changes` : ''}`)].join('\n').slice(0, max);
+    }
     insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
     learn(r, now = Date.now(), k = dayId(now)) {
       for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);

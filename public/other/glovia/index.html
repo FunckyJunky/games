@@ -91,6 +91,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
   <label class="field"><span>Who you talk to</span><select id="voice"></select></label>
   <label class="check"><input type="checkbox" id="useloc"> Use my location while the app is open</label>
   <label class="check"><input type="checkbox" id="quiet"> Type instead of talking</label>
+  <label class="check"><input type="checkbox" id="follow"> She follows what I make with Claude</label>
   <p id="used" class="soft"></p>
   <h3><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Her eyes and ears</h3>
   <p>With your micro.oco camera on, Glovia takes a look when a talk starts and whenever you ask, up to 40 times a day. She can also listen to the room for 8 seconds. She gets it in words; pictures and sound are not kept. The orange light on the camera is on while she looks or listens.</p>
@@ -128,5 +129,5 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 <dialog id="wdlg"><form method="dialog"><h2 id="wtitle"></h2><p id="winfo" class="soft"></p><label class="field"><span>Name</span><input id="wname" maxlength="60" autocomplete="off"></label><label class="field"><span>Who is it to you?</span><input id="wrel" maxlength="40" autocomplete="off" placeholder="Sister, colleague, neighbour"></label><label class="field"><span>You and this person</span><textarea id="wbond" rows="3" maxlength="300"></textarea></label><label class="field"><span>What she knows, one thing per line</span><textarea id="wnotes" rows="5"></textarea></label><div class="row"><button class="btn" value="save">Save</button><button class="btn quiet" value="no">Cancel</button><button class="btn quiet" id="wdrop" value="drop">Delete</button></div></form></dialog>
 <dialog id="jdlg" class="card"><form method="dialog"><h2>Journal</h2><label class="field"><span>This day in your words</span><textarea id="jtext" rows="10" maxlength="4000"></textarea></label><p class="soft" style="margin-top:8px">After you change a day, she leaves it as you wrote it.</p><div class="row"><button class="btn" value="save">Save</button><button class="btn quiet" value="no">Cancel</button></div></form></dialog>
 <dialog id="ask"><form method="dialog"><h2 id="aq"></h2><p id="at"></p><label class="field" id="afield"><span>Code</span><input id="ain" autocomplete="off" autocapitalize="characters"></label><div class="row"><button class="btn" value="yes" id="ayes"></button><button class="btn quiet" value="no">Cancel</button></div></form></dialog>
-<script src="voice.js"></script><script src="/micro.oco/ear.js"></script><script src="brain.js?7"></script><script src="app.js?13"></script>
+<script src="voice.js"></script><script src="/micro.oco/ear.js"></script><script src="brain.js?8"></script><script src="app.js?15"></script>
 </body></html>
