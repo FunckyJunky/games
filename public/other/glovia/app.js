@@ -394,7 +394,7 @@ function set(s, line) {
   if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) tellLine(line);
 }
 const noMic = e => /NotAllowed|Permission denied|NotFound|Requested device/i.test((e?.name || '') + (e?.message || e || ''));
-const why = e => /daily limit/i.test(String(e?.message || e || '')) ? 'We reached the number of talks for one day. Tomorrow I am back.' : /concurren/i.test(String(e?.message || e || '')) ? 'I am still in another talk. Try again in a minute.' : /quota|limit|credit/i.test(String(e?.message || e || '')) ? "My ElevenLabs credits are used up. I can still write: More, Type instead of talking." : "I can't reach my voice right now. Check your internet, then tap the dots.";
+const why = e => /daily limit/i.test(String(e?.message || e || '')) ? 'We reached the number of talks for one day. Tomorrow I am back.' : /concurren/i.test(String(e?.message || e || '')) ? 'I am still in another talk. Try again in a minute.' : /quota|limit|credit/i.test(String(e?.message || e || '')) ? "My ElevenLabs credits are used up. They come back with your next ElevenLabs month." : "I can't reach my voice right now. Check your internet, then tap the dots.";
 // Browsers may keep sound off until the first touch: remember every sound engine and wake it on a touch.
 const engines = []; if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); engines.push(this); } };
 addEventListener('pointerdown', () => { for (const a of engines) if (a.state == 'suspended') a.resume().catch(() => {}); }, true);
