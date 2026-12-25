@@ -318,7 +318,7 @@ async function think() {   // after a talk: what she learned, who came up, and t
 // No buttons: she starts when the app opens and stops when it closes. A tap on the dots pauses her or wakes her.
 const stop = line => { const c = conv; if (state == 'on') end(line); else { run++; set('off', line); } c?.endSession(); };
 const begin = auto => { if (state == 'off' && opt.met && document.visibilityState == 'visible') start(!!opt.quiet, auto); };
-$('sky').onclick = e => { e.stopPropagation(); state == 'off' ? begin(false) : stop('Paused. Tap the dots to talk.'); };
+$('sky').onclick = e => { e.stopPropagation(); if (state == 'wait' && Date.now() - heard < 500) return; state == 'off' ? begin(false) : stop('Paused. Tap the dots to talk.'); };
 $('sky').onkeydown = e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); $('sky').click(); } };
 let left = 0, leftT = 0; const GRACE = 15e3;   // a quick look at another app keeps the talk, with her microphone off
 function away() { if (film) shut(); if (state != 'on') { if (state == 'wait') stop('Tap the dots to talk.'); return; } left = Date.now(); if (!typed) conv.setMicMuted(muted = true); clearTimeout(leftT); leftT = setTimeout(() => stop('Tap the dots to talk.'), picking ? 4 * MIN : GRACE); }   // taking a photo can take a while
