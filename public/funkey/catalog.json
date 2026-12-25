@@ -52,18 +52,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "2.1",
-      "built": "2026-12-24",
+      "version": "2.2",
+      "built": "2026-12-25",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
       "size": 24096768,
-      "sha256": "9742041489245f582bfc5f0ce6480bdea23e296a62121f140071e14c5c06e588",
+      "sha256": "75fe31426b7464ffcebf4baa1192b56f5430af487e322be1e0a586f495458357",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "Thermal camera much faster (it read the finest map for land kilometres away); Lange Jaap: no more getting stuck on the stairs (solid handrails, slide along every wall, way back down from the lamp room through its opening, headroom under each floor); the beams now shine out of the lantern; the switch hint shows the new state"
+      "notes": "Lange Jaap's light is back: lit every time you start, on from dusk, a steady lamp glow and glowing beams sweeping from the lantern, seen even with the tower behind you"
     },
     {
       "id": "onair",
@@ -180,18 +180,18 @@
     {
       "id": "denhelder",
       "name": "Den Helder",
-      "version": "2.6",
-      "built": "2026-12-24",
+      "version": "2.7",
+      "built": "2026-12-25",
       "about": "The real Den Helder in 3D: walk, cycle, fly as a seagull or a drone",
       "category": "game",
       "desktop": "denhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/denhelder.opk",
       "size": 24068096,
-      "sha256": "aef70d8d33dddcf1df0d79d52ba2b8bc1cce9526087f73fe1b42ccd753e058c4",
+      "sha256": "034c07b830bd09e977316bc9b8ed33f5dc8f797a9e4f63e89601e36cdadffa6d",
       "icon": "icons/denhelder.png",
       "shot": "shots/denhelder.png",
-      "notes": "Lange Jaap: no more getting stuck on the stairs (solid handrails, slide along every wall, way back down from the lamp room through its opening, headroom under each floor); the beams now shine out of the lantern, and go off with the switch; thermal drone camera much faster"
+      "notes": "Lange Jaap's light is back: lit every time you start, on from dusk, a steady lamp glow and glowing beams sweeping from the lantern, seen even with the tower behind you"
     },
     {
       "id": "airpico",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-24T22:12Z",
+  "updated": "2026-12-25T01:04Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
