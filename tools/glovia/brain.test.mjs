@@ -18,6 +18,7 @@ p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.
 { // people and the journal
   const q = new Brain(), n = new Date(); n.setHours(12, 0, 0, 0); const now = +n, y = now - 864e5, k = Glo.dayId(y);
   q.person('sister', 'sister', 'Lives in Utrecht.'); q.person('Anna', 'sister', 'Works at a school.'); assert.equal(live(q.S.people).length, 1, 'the sister gets her name'); assert.equal(q.S.people[0].name, 'Anna'); assert.equal(q.S.people[0].notes.length, 2);
+  q.person('Anna', '', 'lives in Utrecht'); q.person('Anna', '', 'works at a school. Has two cats'); assert.equal(q.S.people[0].notes.length, 2, 'the same thing is kept once'); assert.match(q.S.people[0].notes[1], /^Works.*cats/);
   q.person('Anna de Vries'); assert.equal(q.S.people[0].name, 'Anna de Vries'); q.person('Mark', 'colleague'); q.person('Tom', 'colleague'); assert.equal(live(q.S.people).length, 3, 'two colleagues stay two people'); assert.match(q.about(), /Anna de Vries \(sister\)/); assert.match(q.recall('Anna'), /Utrecht/);
   assert.equal(q.unwritten(now), ''); q.moment('Lunch with Mark', y); assert.equal(q.unwritten(now), k); q.learn({ diary: 'You had lunch with Mark.', people: [{ name: 'Mark', rel: '', note: '' }] }, now, k); assert.equal(q.unwritten(now), ''); assert(q.findPerson('mark').days.includes(k));
   q.write(k, 'My own words.', true); q.learn({ diary: 'Something else.' }, now, k); assert.equal(live(q.S.days)[0].x, 'My own words.'); assert.match(q.forget('Mark'), /Deleted/);
