@@ -605,7 +605,7 @@ public/                 the website
                         leather book (Three.js; words stay real text on the page, snap() paints them on the sheet while it turns), beads.js
                         her dots as lit beads, film.js "Play this day" (told out loud: teller() in app.js has the agent tell the page live, the film follows the voice letter by letter), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
                         surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Barnaby, the old
-                        pirate sailor, is a choice in Setup (SAILOR in brain.js). In the Claude app: a private MCP link from Setup
+                        pirate sailor, is a choice in Setup (SAILOR in brain.js). Harmen (HARMEN, YARNS): his life is fixed text, the storm night opens one piece a week, and he talks by himself after 7 s of quiet (yarn() in app.js). In the Claude app: a private MCP link from Setup
                         (src/glo_claude.js), Claude plays her and keeps the same log, people and journal. Notifications: src/glo_bell.js. Photos: src/glo_photo.js (D1 glo_photo). Buses and trains: src/glo_bus.js (Transitous). src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
                         the place while the app is closed. Her eyes and ears = the MICRO.OCO camera (login shared as oco.key):
