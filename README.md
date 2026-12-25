@@ -1817,6 +1817,15 @@ The script needs `unsquashfs`. It takes the id from the OPK's file name (or `--i
 desktop file and the icon from inside it, keeps the first `about` and `shot` it was given, and raises the minor version
 when the file changed. The same file twice changes nothing.
 
+### LAST LIGHT (tools/lastlight)
+
+A FunKey S game in C (SDL 1.2, software HDR renderer, no GPU): `sea.h` renderer and the FILM / INK / PIXEL looks, `things.h` ships, reefs,
+the Pilot and the harbour, `audio.h` sound, `main.c` the seven nights (`SH[]` is the list of ships), `test.h` the test player.
+- `bash build.sh` builds `/tmp/lastlight-build/` (`tst`, `lastlight`, `lastlight.opk`); needs libsdl1.2-dev, squashfs-tools and the FunKey SDK 2.3.0 in /opt.
+- `tst looks DIR` pictures of every scene, `tst bot 1 0` plays the whole game with the buttons, `tst fuzz SEED N`, `tst bench`,
+  `LL_VID=v.rgb LL_WAV=v.raw tst trailer` records the trailer.
+- Voices: `lines.txt` + `cast.txt` -> `python3 mkvoice.py` -> `voices.bin`, `voices.h` (Piper en_GB VCTK, CC BY 4.0).
+
 ## PICO-8 games on the FunKey (tools/fkp8)
 
 `tools/fkp8/` builds one FunKey OPK per PICO-8 game: the cart plus fkp8, a FunKey build of fake-08 (MIT) with its own

@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "lastlight",
+      "name": "LAST LIGHT",
+      "version": "1.0",
+      "built": "2026-12-25",
+      "about": "You keep the lighthouse. Ships sail only in your light, and so does the thing behind them. Seven nights, four endings, radio voices.",
+      "category": "game",
+      "desktop": "lastlight.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/lastlight.opk",
+      "size": 1433600,
+      "sha256": "982cb40af8182811f92eca5fd6525c3e502013d5ee3164bcf752ac73223271f6",
+      "icon": "icons/lastlight.png",
+      "shot": "shots/lastlight.png",
+      "notes": "First release. LEFT/RIGHT turn the lamp, L/R swing it fast, UP/DOWN far or near, A horn, hold B shutter, hold Y look behind, X the log. Three looks: FILM, INK, PIXEL. Voices: Piper, VCTK (CC BY 4.0)."
+    },
+    {
       "id": "summers",
       "name": "Ten Thousand Summers",
       "version": "1.0",
@@ -286,7 +302,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T01:50Z",
+  "updated": "2026-12-25T03:48Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",

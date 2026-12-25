@@ -1,0 +1,39 @@
+# id | voice | text      (voice k = the keeper, no radio on it)
+N1A|k|First night. The boat left me on the rock an hour ago. The lamp is lit.
+N1B|k|They only sail while I hold the light on them. In the dark, the current takes them to the reef.
+N2A|k|Second night. Something was standing in the water, behind the Marit. I did not write it down.
+N2B|k|It only walks while I light it.
+N3A|k|Third night. The Marit is tied up in my harbour. I can see her from the window.
+N4A|k|Fourth night. Fog. We laid the table for everyone. Nobody put out a plate for me.
+N5A|k|Fifth night. Somebody walks the stairs. When I turn around, the steps stop.
+N6A|k|Sixth night. Storm. Count them, every time. Count the crew. Read the lamps.
+N7A|k|Seventh night. Nobody is expected.
+MARIT1|m1|Lighthouse, this is Marit. Three aboard. We are to your north. Please hurry.
+MARIT2|m1|Cold hands, happy hearts. Open the chain, keeper.
+PROV1|f1|Providence calling. Two of us, to your west. I can't see my own bow.
+PROV2|f1|Is that your light? It's beautiful. Let us in.
+ANNA1|m2|Anna Kobus, four aboard, in the north east. Keeper. Is there another boat behind us?
+ANNA2|m2|Open up. Please. And don't shine it behind us again.
+GULL1|m3|Silver Gull. Just me tonight. South west of you, and drifting.
+GULL2|m3|One old man and a thermos. Let me in, would you?
+BRAN1|m4|Brandaris, five aboard, north west. We hear a ship's bell. But there is no ship.
+BRAN2|m4|Five souls. All counted. Twice.
+TERN1|f2|Tern here, two aboard, to your south. We saw a man, standing. Standing on the water.
+TERN2|f2|Don't ask me what we saw. Just open.
+DOLF1|m5|Dolfijn, four aboard, west. We can't see your light! Make it narrow, keeper!
+DOLF2|m5|There you are. Oh God. There you are.
+ELMO1|f3|Saint Elmo. Two aboard. North. We are not cold.
+ELMO2|f3|We are not cold. Open.
+WILH1|f4|Wilhelmina, three aboard, north east. My crew is asleep. Hold it steady.
+WILH2|f4|They slept through all of it. Let us in, keeper.
+NIGH1|m6|Nightingale. Six aboard. South west. Everyone is on deck. Everyone is waving.
+NIGH2|m6|We can see you. We are waving. Wave back.
+ORPH1|f5|Orpheus, six aboard, north west! Don't look back! Keep it on us!
+ORPH2|f5|Is it still there? No. Don't tell me.
+CAST1|m7|Castor, two aboard, north. My brother is right behind me, on the Pollux.
+CAST2|m7|The Pollux is coming in too. Wait for him, will you?
+POLL1|m8|Pollux. Two aboard. East. My brother is right behind me.
+POLL2|m8|Two aboard. Two. Count us.
+KEEP1|k|Lighthouse. This is the keeper. My boat turned over, the first night.
+KEEP2|k|I have been in the water for a week.
+KEEP3|k|Who is up there? Who is holding my light?

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=LAST LIGHT
+Comment=You keep the lighthouse. Something follows the ships.
+Exec=lastlight
+Icon=lastlight
+Categories=games;
+Terminal=false
+Type=Application
