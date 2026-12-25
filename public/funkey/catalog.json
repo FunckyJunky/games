@@ -84,18 +84,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "2.3",
+      "version": "2.4",
       "built": "2026-12-25",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 25600000,
-      "sha256": "b2378131ada9ee8d1561d273a2bbf41b53274c284a91b43a25fc75d27c619220",
+      "size": 25796608,
+      "sha256": "eb1496f9c280abb987394c7a712a4a85776bc55df5d0a15be2f89632c77bde8a",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "The quest week: every weekday an event, a story chapter of 3 steps and 4 side tasks (FN, then Y: the quest log). Radio X-Helder in Dutch (Settings, QUESTS): the day's news when you start and when a new day begins, and each task explained when you track it. New: the demon gull, the Tonijn sailing, the Wadden running dry, the flying windmill, the finale at Lange Jaap with two endings."
+      "notes": "Always know where to go: what you track is on the map and the corner map, a column of light and a diamond mark it in town, and in Lange Jaap the card says which floor. Every step and task now has a details page with a picture, a little map, and step-by-step HOW with the buttons; START opens the map at the place."
     },
     {
       "id": "onair",
@@ -302,7 +302,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T14:30Z",
+  "updated": "2026-12-25T15:16Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
