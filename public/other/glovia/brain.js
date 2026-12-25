@@ -2,19 +2,20 @@
 // (tools/glovia/brain.test.mjs). Everything is one object, S, saved on the phone and copied to /api/glo/data.
 //   places  {id, name, kind, la, lo, geo:{name,type,street,area,city,country}, t, at}
 //   visits  {id, p, a, s, at}      at place p from a until last seen at s
-//   moments {id, t, x, p, at}      what they were doing
+//   moments {id, t, x, p, at, f, d, by}   what they were doing. A photo they showed: f = its id in /api/glo/photo, d = what is in it, by: Glovia's own words
 //   facts   {id, t, x, area, at}   lasting things
 //   people  {id, t, name, rel, bond, notes:[], days:["2026-12-25"], at}   who is in their life, how the two are together, and the days they came up
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   projects {id, t, name, x, at}  what a chat in Claude says it is working on now
 //   reminders {id, t, x, rep, z, at}  rep: '', 'daily' or 'weekly'; z: how far their clock was ahead of UTC then
+//   ride    {at, to, la, lo, trip, done:[], del}   the bus, tram or train trip she follows now (trip: src/glo_bus.js); done: what was already said
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
   const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -34,8 +35,14 @@
     const o = empty(); a = a || o; b = b || o;
     for (const k of LISTS) { const m = new Map(); for (const x of [...(a[k] || []), ...(b[k] || [])]) { const y = m.get(x.id); if (!y || x.at > y.at) m.set(x.id, x); } o[k] = [...m.values()]; }
     o.visits.sort((x, y) => (x.a || 0) - (y.a || 0)); for (const k of ['places', 'moments', 'facts', 'talks', 'people']) o[k].sort((x, y) => (x.t || 0) - (y.t || 0)); o.days.sort((x, y) => x.id < y.id ? -1 : 1);
-    o.name = (a.name?.at || 0) >= (b.name?.at || 0) ? a.name || o.name : b.name; o.mind = (a.mind?.at || 0) >= (b.mind?.at || 0) ? a.mind || o.mind : b.mind; o.pinged = Math.max(a.pinged || 0, b.pinged || 0); return o;
+    o.name = (a.name?.at || 0) >= (b.name?.at || 0) ? a.name || o.name : b.name; o.mind = (a.mind?.at || 0) >= (b.mind?.at || 0) ? a.mind || o.mind : b.mind; o.ride = (a.ride?.at || 0) >= (b.ride?.at || 0) ? a.ride || o.ride : b.ride; o.pinged = Math.max(a.pinged || 0, b.pinged || 0); return o;
   }
+
+  // a trip in words, for her. Whole minutes, so that nobody is told to go too late
+  const late = g => Math.round((g.a - g.s) / MIN), word = g => `${g.k == 'ride' ? 'line' : g.k} ${g.l}`, stopAt = (g, x = g.f) => x + (g.tr && x == g.f ? `, ${g.k == 'train' ? 'platform' : 'stand'} ${g.tr}` : '');
+  const live_ = g => g.x ? 'CANCELLED' : !g.rt ? 'by the timetable, no live information' : late(g) > 0 ? `${late(g)} min late, planned ${hm(g.s)}` : late(g) < 0 ? `${-late(g)} min early` : 'on time';
+  const tripText = (t, now = Date.now()) => t.legs.map((g, i) => g.w ? i ? `then walk ${Math.max(1, Math.round((g.b - g.a) / MIN))} min` : `leave at ${hm(t.go)} (${t.go - now < MIN ? 'now' : 'in ' + long(t.go - now)}), walk ${Math.max(1, Math.round((g.b - g.a) / MIN))} min (${g.m} m) to the stop` : `${word(g)} towards ${g.d} at ${hm(g.a)} from ${stopAt(g)} (${live_(g)}), get off at ${g.t} at ${hm(g.b)} (${g.n} stop${g.n == 1 ? '' : 's'}${g.p ? `, the stop before it is ${g.p}` : ''})`).join('; ') + `. There at ${hm(t.end)}.`;
+  const rides = t => (t?.legs || []).filter(g => !g.w);
 
   class Brain {
     constructor(state) { this.S = state ? merge(empty(), state) : empty(); this.cand = null; this.fix = null; this.way = null; this.wx = null; }
@@ -72,6 +79,9 @@
     ground() { const h = this.here(); if (h.p) return h.p; if (!this.fix || h.way) return null; if (!this.cand) this.cand = { ...this.fix }; return this.settle().arrived; }
     namePlace(name, kind, p = this.ground()) { name = text(name, 60); if (!p) return 'I cannot tell where they are right now, so the place was not saved.'; if (!name) return 'No name was given.'; p.name = name; if (kind) p.kind = kind; p.at = Date.now(); return `This place is now called "${name}".`; }
     moment(x, t = Date.now()) { x = text(x, 300); if (!x) return 'Nothing was written.'; const h = this.here(t), l = live(this.S.moments).at(-1); if (l && norm(l.x) == norm(x) && t - l.t < HOUR) return 'Already in the diary.'; this.S.moments.push({ id: id(t), t, x, p: h.p?.id || '', at: t }); return 'Written in the diary.'; }
+    // a photo they show her: first without words, those come when somebody has looked at it
+    photo(t = Date.now()) { const h = this.here(t), i = id(t), m = { id: i, t, x: 'A photo', p: h.p?.id || '', f: i, at: t }; this.S.moments.push(m); return m; }
+    photoWords(i, x, d, by) { const m = this.S.moments.find(m => m.id == i && !m.del); if (!m) return 'That photo is not in the journal.'; x = text(x, 240); if (x && (by || !m.by)) m.x = 'Photo: ' + x; if (d) m.d = text(d, 700); if (by) m.by = 1; m.at = Math.max(Date.now(), m.at + 1); return 'Written with the photo.'; }
     remember(x, area) {
       x = text(x, 240); if (!x) return 'Nothing was saved.'; const now = Date.now();
       if (area == 'name') { this.S.name = { x: text(x.replace(/^(their|his|her|the) name is /i, '').replace(/[.!]$/, ''), 40), at: now }; return `Their name is ${this.S.name.x}.`; }
@@ -112,10 +122,36 @@
       const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\btoday\b/i.test(q) ? dayId(now) : /\byesterday\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
       for (const f of live(this.S.facts)) put(this.score(q, f.x), f.t, `Fact: ${f.x}`);
       for (const p of live(this.S.people)) put(d ? +p.days.includes(d) : this.score(q, [p.name, p.rel, ...p.notes].join(' ')) || (/\b(people|who|friends|family)\b/i.test(q) ? .5 : 0), p.t, `Person: ${p.name}${p.rel ? ` (${p.rel})` : ''}. ${p.bond ? p.bond + ' ' : ''}${p.notes.join(' ')} Came up on ${p.days.slice(-4).join(', ')}.`);
-      for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}`);
+      for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + (m.d || '') + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}${m.d ? ` (${m.d})` : ''}`);
       for (const v of live(this.S.visits)) { const p = this.place(v.p); if (p) put(d ? +(dayId(v.a) == d || dayId(v.s) == d) : this.score(q, [p.name, p.kind, p.geo?.name, p.geo?.street, p.geo?.city].join(' ')), v.a, `${dayId(v.a)} from ${hm(v.a)}, seen until ${hm(v.s)}: at ${this.label(p)}`); }
       for (const x of live(this.S.days)) put(d ? +(x.id == d) : this.score(q, x.x), Date.parse(x.id), `Journal ${x.id}: ${x.x}`);
       R.sort((a, b) => b[0] - a[0] || b[1] - a[1]); const top = R.slice(0, 14).sort((a, b) => a[1] - b[1]).map(r => r[2]); return top.length ? `Today is ${dayId(now)}. Found:\n${top.join('\n')}` : `Nothing saved about "${text(q, 60)}".`;
+    }
+
+    // a clock time they said, as the next moment it is that late
+    clockTime(s, now = Date.now()) { const m = /^(\d\d?):(\d\d)/.exec(String(s || '').trim()); if (!m || +m[1] > 23 || +m[2] > 59) return 0; const t = this.bounds(dayId(now))[0] + (+m[1] * 60 + +m[2]) * MIN; return t < now - 10 * MIN ? t + DAY : t; }
+    ownPlace(q) { const n = norm(q).replace(/^(my|the|to) /, ''), l = live(this.S.places).filter(p => p.name); if (!n) return null; return l.find(p => norm(p.name) == n) || l.find(p => p.kind == n && l.filter(x => x.kind == n).length == 1) || null; }
+    // the trip she follows, as long as it lasts
+    riding(now = Date.now()) { const r = this.S.ride; return r && !r.del && r.trip && now < r.trip.end + 15 * MIN ? r : null; }
+    follow(to, la, lo, trip, now = Date.now()) { this.S.ride = { at: Math.max(now, (this.S.ride?.at || 0) + 1), to: text(to, 80), la, lo, trip, done: [] }; const p = this.ownPlace(to), g = rides(trip)[0]; if (p && g) { p.by = word(g); p.at = Math.max(now, p.at + 1); } }
+    unfollow(now = Date.now()) { const was = this.riding(now); this.S.ride = { at: Math.max(now, (this.S.ride?.at || 0) + 1), del: 1 }; return was; }
+    // what she could say when it is quiet: only subjects she knows something about, the freshest first
+    musings(news = [], now = Date.now()) {
+      const L = [], w = this.here(now), k = dayId(now), T = this.timeline(...this.bounds(k)).filter(x => x.m), M = live(this.S.moments).filter(m => now - m.t < 14 * DAY && dayId(m.t) != k), F = live(this.S.facts), P = this.folk();
+      if (T.length || live(this.S.visits).filter(v => dayId(v.s) == k).length > 1) L.push('their day so far: what you make of it, how it adds up');
+      if (w.p || w.way) L.push(`where they are now (${w.p ? this.label(w.p) : 'on the move'})${this.wx ? ' and the weather there' : ''}: what you notice, or how often they are here`);
+      if (this.projectsText(news, now)) L.push('one precise thing in one of their projects: a real opinion, with a dry joke');
+      if (M.length) L.push('something from the last days that you still think about');
+      if (F.length) L.push('one thing you know about them, and what it says about them, kindly and with a wink');
+      if (P.length) L.push(`somebody in their life, for example ${P[Math.floor(now / 6e5) % Math.min(P.length, 4)].name}`);
+      if (this.S.mind.list?.length) L.push('a pattern you noticed in how they live'); L.push('a small thought of your own: something you wonder about, that fits this hour of the day'); return L;
+    }
+    // where they mostly go next from here around this hour, on this kind of day: {p, n} or null. Twice at least, and more often than not
+    usual(now = Date.now()) {
+      const w = this.here(now), last = this.last(), from = w.p || (w.way && last && now - last.s < HOUR ? this.place(last.p) : null); if (!from) return null;
+      const end = t => { const d = on(t).getDay(); return d == 0 || d == 6; }, hour = t => { const d = on(t); return d.getHours() * 60 + d.getMinutes(); }, V = live(this.S.visits).filter(v => this.place(v.p)).sort((a, b) => a.a - b.a), C = new Map(); let all = 0;
+      for (let i = 0; i < V.length - 1; i++) { const v = V[i], q = V[i + 1]; if (v.p != from.id || q.p == v.p || q.a - v.s > 3 * HOUR || now - v.s > 60 * DAY || end(v.s) != end(now)) continue; let d = Math.abs(hour(v.s) - hour(now)); d = Math.min(d, 1440 - d); if (d > 75) continue; all++; C.set(q.p, (C.get(q.p) || 0) + 1); }
+      const top = [...C].sort((a, b) => b[1] - a[1])[0], p = top && this.place(top[0]); return p && p.name && top[1] >= 2 && top[1] / all > .5 ? { p, n: top[1], from } : null;
     }
 
     /* ---- in words, for her ---- */
@@ -125,6 +161,7 @@
       else if (w.way) L.push(`They are on the move: ${w.way}.`); else if (w.spot) L.push('They are at a spot you have never seen before. Ask where they are.'); else L.push('You cannot see where they are right now (no location).');
       if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
       if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.`);
+      const R = this.riding(now), S_ = !R && this.usual(now); if (R) L.push(`THEIR TRIP: they are going to ${R.to}, and you follow it: ${tripText(R.trip, now)}`); else if (S_) L.push(`Around this time they usually go from ${this.label(S_.from)} to ${S_.p.name} (${S_.n} times seen)${S_.p.by ? `, last time by ${S_.p.by}` : ''}. It is a habit, not a fact for today.`);
       const U = this.upcoming(now).slice(0, 8); if (U.length) L.push(`Reminders you keep for them: ${U.map(u => `${dayName(u.t, now)} ${hm(u.t)}${u.r.rep ? ` (${u.r.rep})` : ''}: ${u.r.x}`).join('; ')}.`);
       const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');
     }
@@ -159,11 +196,13 @@
     // the old sailor's first words
     ahoy(now = Date.now(), r = Math.random()) {
       const n = this.S.name.x ? ' ' + this.S.name.x : '', w = this.here(now), t = this.S.talks.some(x => !x.del), one = a => a[Math.floor(r * a.length) % a.length];
+      const R = this.riding(now); if (R && (t || n)) return `[laughs] Ahoy${n}! Bound for ${R.to}, are we? I've me good eye on ${word(rides(R.trip)[0])}.`;
       return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : on(now).getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${this.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]);
     }
     // her first words, from where and when it is
     hello(now = Date.now(), r = Math.random()) {
       const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = on(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
+      const R = this.riding(now), u = !R && w.way && this.usual(now); if (R && (t || n)) return `[happy] Hey${N}. ${R.trip.go > now + 2 * MIN ? `Still going to ${R.to}?` : `On our way to ${R.to}, then.`} ${word(rides(R.trip)[0])[0].toUpperCase() + word(rides(R.trip)[0]).slice(1)}, I've got my eye on it.`; if (u) return `[curious] Hey${N}. On the move. Off to ${u.p.name}${u.p.by ? `, ${u.p.by} again` : ''}?`;
       if (!t && !n) return "[warmly] Hi. I'm Glovia. Good to finally meet you. What should I call you?";
       if (w.way) return one([`[curious] Hi${N}. We're on the move. Where are you headed?`, `[playful] Hey${N}. Going somewhere good?`]);
       if (w.spot || (w.p && !w.p.name)) return one([`[curious] Hey${N}. I don't know this place yet. Where are we?`, `[curious] Hi${N}. This is new. What brings you here?`]);
@@ -174,5 +213,5 @@
   }
   // Barnaby takes her place when they pick him: his own name and first words, and this note at the front of {{now}} for the agent (its prompt: CHARACTER)
   const SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
-  root.Glo = { SAILOR, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+  root.Glo = { SAILOR, tripText, rides, late, word, stopAt, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
 })(typeof window == 'undefined' ? globalThis : window);

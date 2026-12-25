@@ -25,4 +25,13 @@ p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.
   q.learn({ people: [{ name: 'Tom', rel: '', note: '', bond: 'You work together and laugh a lot.' }] }, now, k); q.moment('Coffee with Tom', y); const tom = q.findPerson('Tom'); assert.match(tom.bond, /laugh/); assert.match(q.story(tom).days.find(d => d.k == k).x, /Coffee/); assert.match(q.about(), /laugh a lot/);
   const old = JSON.parse(JSON.stringify(q.S)); delete old.people; assert.equal(live(merge(old, q.S).people).length, live(q.S.people).length, 'data from before the people log still loads');
 }
+{ // the bus: habits, her own places, a trip in words
+  const q = new Brain(); q.remember('Sam', 'name'); const now = new Date(2026, 11, 16, 8, 30).getTime(), D = 864e5, P = (id, name, kind, la) => q.S.places.push({ id, name, kind, la, lo: 4.75, geo: null, t: 1, at: 1 }), V = (p, d, a, z) => q.S.visits.push({ id: p + d + a, p, a: now - d * D + a * M, s: now - d * D + z * M, at: 1 });
+  P('h', 'Home', 'home', 52.94); P('w', 'Office', 'work', 52.96); P('g', 'Gym', 'sport', 52.95); for (const d of [1, 2]) { V('h', d, -300, 5); V('w', d, 40, 400); } V('h', 0, -400, -1); q.fix = { t: now, la: 52.94, lo: 4.75, ac: 10 };
+  assert.equal(q.usual(now).p.id, 'w', 'home to work around half past eight'); assert.equal(q.usual(now + 6 * 36e5), null, 'not in the afternoon'); assert.equal(q.ownPlace('my work').id, 'w'); assert.equal(q.ownPlace('home').id, 'h'); assert.equal(q.ownPlace('Schagen'), null);
+  assert.equal(q.clockTime('09:15', now), now + 45 * M); assert.equal(q.clockTime('07:00', now), now - 90 * M + D); assert.equal(q.clockTime('25:00', now), 0);
+  const g = { k: 'bus', l: '30', d: 'Den Helder Station', id: 'x', f: 'Drs. Bijlweg', t: 'Station', a: now + 14 * M, s: now + 10 * M, b: now + 24 * M, rt: 1, x: 0, tr: '', n: 10, p: 'Van Galenstraat' }, trip = { go: now + 11 * M, end: now + 25 * M, ch: 0, legs: [{ w: 1, a: now + 11 * M, b: now + 14 * M, m: 158 }, g, { w: 1, a: g.b, b: g.b + M, m: 60 }] };
+  q.follow('Office', 52.96, 4.75, trip, now); assert.match(q.now(now), /going to Office.*leave at 08:41 \(in 11 min\), walk 3 min.*bus 30 towards Den Helder Station at 08:44.*4 min late, planned 08:40.*get off at Station at 08:54/); assert.equal(q.S.places[1].by, 'bus 30'); assert.match(q.hello(now), /Still going to Office\? Bus 30/);
+  const o = merge(JSON.parse(JSON.stringify(q.S)), empty()); assert.equal(o.ride.to, 'Office', 'the trip goes along to another phone'); assert(q.unfollow(now)); assert.equal(merge(o, q.S).ride.del, 1); assert.match(q.now(now), /usually go from Home to Office \(2 times seen\), last time by bus 30/); assert.equal(q.riding(now), null);
+}
 console.log('brain ok\n' + b.now() + '\n' + b.recent(14, T + 9e7).slice(0, 300));

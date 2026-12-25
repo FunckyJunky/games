@@ -1,13 +1,15 @@
 // glo_bell.js: Glovia's notifications. One Durable Object per person (GloviaBell) with one alarm clock, set to whatever comes first:
 //   - a reminder they asked for (S.reminders in her memory, brain.js), to the minute;
+//   - a bus, tram or train trip she follows (S.ride): time to leave, with the delay of that moment, a cancelled ride, and one stop before theirs;
 //   - her own idea to write something ("all"): a remark about one of their projects, a question still open, or just hi. At most two a day,
 //     between ten and nine in the evening, not within four hours of a talk, and less and less when nobody answers.
 // What she writes comes from her own ElevenLabs agent as a short written talk (say), so it sounds like her; Workers AI is the spare.
 // Phones sign up with Web Push from Setup (public/other/glovia/sw.js shows the message). index.js lends its sender: setGloPush.
 import "../public/other/glovia/brain.js";
 import { readRow, news, ask } from "./glo.js";
+import { again } from "./glo_bus.js";
 
-const { Brain, SAILOR, clock, live, nextTime } = globalThis.Glo;
+const { Brain, SAILOR, clock, live, nextTime, rides, late, word, hm } = globalThis.Glo;
 const AGENT = "agent_4701mapmymjbfda8gbejy671zdnv", HOUR = 36e5, FROM = 10, TO = 21, A_DAY = 2, TRIES = 8, PHONES = 6;
 let PUSH = null; export function setGloPush(p) { PUSH = p; }
 const json = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8" } });
@@ -18,7 +20,7 @@ export function ahead(tz) { try { const p = Object.fromEntries(new Intl.DateTime
 
 export async function bell(env, k, msg) { const r = await env.GLOBELL.get(env.GLOBELL.idFromName(k)).fetch("https://bell/", { method: "POST", body: JSON.stringify({ ...msg, k }) }); return r.json(); }
 /** after every save of her memory: the reminders and when they last talked */
-export const ring = (env, k, data) => bell(env, k, { op: "sync", reminders: live(data.reminders || []).map(({ id, t, x, rep, z }) => ({ id, t, x, rep, z })).slice(-60), talked: live(data.talks || []).reduce((m, x) => Math.max(m, x.t || 0), 0) }).catch((e) => { console.log("glo bell", String(e).slice(0, 120)); return {}; });
+export const ring = (env, k, data) => bell(env, k, { op: "sync", reminders: live(data.reminders || []).map(({ id, t, x, rep, z }) => ({ id, t, x, rep, z })).slice(-60), ride: data.ride && !data.ride.del && data.ride.trip ? data.ride : null, talked: live(data.talks || []).reduce((m, x) => Math.max(m, x.t || 0), 0) }).catch((e) => { console.log("glo bell", String(e).slice(0, 120)); return {}; });
 
 export class GloviaBell {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -26,9 +28,9 @@ export class GloviaBell {
     const m = await request.json(), st = this.ctx.storage;
     if (m.op === "clear") { await st.deleteAlarm(); await st.deleteAll(); return json({ ok: true }); }
     const s = (await st.get("s")) || { mode: "", who: "glovia", tz: "", subs: [], rem: [], sent: [], rung: [], talked: 0, think: 0 };
-    if (m.op === "sync" && !s.mode && !m.reminders.length) return json({ ok: true, on: false });
+    if (m.op === "sync" && !s.mode && !m.reminders.length && !m.ride) return json({ ok: true, on: false });
     s.k = m.k;
-    if (m.op === "sync") { s.rem = m.reminders; s.talked = Math.max(s.talked, m.talked || 0); }
+    if (m.op === "sync") { s.rem = m.reminders; if (!m.ride || !s.ride || m.ride.at !== s.ride.at) s.ride = m.ride; else s.ride.done = [...new Set([...s.ride.done, ...m.ride.done])]; s.talked = Math.max(s.talked, m.talked || 0); }
     if (m.op === "set" || m.op === "try") {
       if (["off", "reminders", "all"].includes(m.mode)) { if (m.mode !== s.mode) s.think = 0; s.mode = m.mode; }
       if (m.who) s.who = m.who === "sailor" ? "sailor" : "glovia"; if (m.tz) s.tz = String(m.tz).slice(0, 60);
@@ -51,8 +53,23 @@ export class GloviaBell {
   later(s, wait) { const z = ahead(s.tz), t = Date.now() + wait + Math.random() * 5 * HOUR, d = new Date(t + z), h = d.getUTCHours() + d.getUTCMinutes() / 60; if (h >= FROM && h < TO) return t; const n = new Date(d); if (h >= TO) n.setUTCDate(n.getUTCDate() + 1); n.setUTCHours(FROM, 0, 0, 0); return n.getTime() - z + Math.random() * 5 * HOUR; }
   async plan(s) {
     const now = Date.now(), z = ahead(s.tz), on = s.subs.length && s.mode !== "off"; if (on && s.mode === "all" && !(s.think > now)) s.think = this.later(s, 3 * HOUR);
-    const all = on ? s.rem.map((r) => nextTime(r, now - 1, z)).filter(Boolean) : []; if (on && s.mode === "all") all.push(s.think);
+    const all = on ? s.rem.map((r) => nextTime(r, now - 1, z)).filter(Boolean) : []; if (on && s.mode === "all") all.push(s.think); if (on) all.push(...this.stops(s).map((x) => x.t).filter((t) => t > now - 5 * 60e3));
     if (all.length) await this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...all))); else await this.ctx.storage.deleteAlarm();
+  }
+  // what is still to be said about their trip: leaving (four minutes before), and per ride the last stop before theirs
+  stops(s) {
+    const T = s.ride && s.ride.trip, R = rides(T); if (!R.length) return []; const l = [{ k: "go", t: T.go - 4 * 60e3, g: R[0] }, ...R.map((g, i) => ({ k: "off" + i, t: g.b - 2 * 60e3, g, next: R[i + 1] }))];
+    return l.filter((x) => !s.ride.done.includes(x.k));
+  }
+  // one of them is due: look how late the ride is now, then say it, or wait for a late one. True when it was dealt with
+  async trip(s, x) {
+    const T = s.ride.trip, g = x.g, arr = s.who === "sailor" ? "Arr! " : ""; let n = null; try { n = await again(this.env, g.id, g.fi, g.ti, g.s); } catch (e) {}
+    if (n) { const d = n.a - g.a; if (x.k === "go") T.go += d; Object.assign(g, n); }
+    if (g.x) { s.ride.done.push("go", ...rides(T).map((_, i) => "off" + i)); await this.send(s, `${arr}${word(g)[0].toUpperCase() + word(g).slice(1)} of ${hm(g.s)} is cancelled. Tap here and I look for another way to ${s.ride.to}.`, "reminder"); return; }
+    const due = x.k === "go" ? T.go - 4 * 60e3 : g.b - 2 * 60e3; if (due > Date.now() + 45e3) return;                 // it is late: later then
+    s.ride.done.push(x.k); if (Date.now() - due > 5 * 60e3) return;
+    const w = late(g) > 0 ? `, ${late(g)} min late` : "";
+    await this.send(s, x.k === "go" ? `${arr}Time to go. ${word(g)[0].toUpperCase() + word(g).slice(1)} to ${g.d} leaves ${g.f} at ${hm(g.a)}${w}.` : `${arr}Next stop is yours: ${g.t}, around ${hm(g.b)}.${x.next ? ` Then ${word(x.next)} at ${hm(x.next.a)}.` : ""}`, "reminder");
   }
   async alarm() {
     const st = this.ctx.storage, s = await st.get("s"); if (!s) return; const now = Date.now(), z = ahead(s.tz), on = s.subs.length && s.mode !== "off";
@@ -60,6 +77,7 @@ export class GloviaBell {
       const t = nextTime(r, now - 10 * 60e3, z), key = r.id + ":" + t; if (!t || t > now + 1500 || s.rung.includes(key)) continue;       // up to ten minutes late still counts
       s.rung = [...s.rung, key].slice(-80); await st.put("s", s); await this.send(s, s.who === "sailor" ? `Arr! Ye asked me to remind ye: ${r.x}` : `You asked me to remind you: ${r.x}`, "reminder");
     }
+    if (on) { clock(z); for (const x of this.stops(s)) if (x.t <= now + 1500) await this.trip(s, x); }
     if (on && s.mode === "all" && s.think && s.think <= now + 1500) {
       const day = (t) => new Date(t + z).toISOString().slice(0, 10), mine = s.sent.filter((x) => x.kind === "idea"), today = mine.filter((x) => day(x.t) === day(now)).length, quiet = mine.filter((x) => x.t > s.talked).length, last = mine.length ? mine[mine.length - 1].t : 0;
       s.think = 0;
@@ -67,7 +85,7 @@ export class GloviaBell {
       else { await st.put("s", s); try { const x = await this.idea(s); if (x) await this.send(s, x, "idea"); } catch (e) { console.log("glo idea", String(e).slice(0, 160)); } s.think = this.later(s, quiet ? 10 * HOUR : 5 * HOUR); }
     }
     // what came in while she was writing
-    const f = await st.get("s"); if (!f) return; f.sent = s.sent; f.rung = s.rung; f.think = s.think; f.subs = f.subs.filter((x) => !(s.dead || []).includes(x.endpoint)); await this.plan(f); await st.put("s", f);
+    const f = await st.get("s"); if (!f) return; f.sent = s.sent; f.rung = s.rung; if (f.ride && s.ride && f.ride.at === s.ride.at) f.ride = { ...s.ride, done: [...new Set([...s.ride.done, ...f.ride.done])] }; f.think = s.think; f.subs = f.subs.filter((x) => !(s.dead || []).includes(x.endpoint)); await this.plan(f); await st.put("s", f);
   }
   async send(s, text, kind) {
     const msg = { title: s.who === "sailor" ? "Barnaby" : "Glovia", body: text, tag: kind === "reminder" ? "glo-" + Date.now() : "glo-hi", url: "/other/glovia/#hi=" + encodeURIComponent(text) }; s.dead = s.dead || [];
