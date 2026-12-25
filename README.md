@@ -608,6 +608,9 @@ public/                 the website
                         every setting of how it looks (key, kind, default), the panel, and the ready-made sets; app.js applyLook() passes them to the
                         cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
                         voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js. The record player there
+                        cottage/mini.js = the small language in which she programs herself (tool make_it): formulas for her body, dots, light,
+                        tunes, habits. Read by our own parser, never run as JavaScript. Kept in her memory (S.skills). Her favourites in
+                        their music: S.loved (tool my_music). src/glo_music.js study() gives new songs a kind, energy and subject (cron).
                         turns with their own music (cottage.record); a tap plays or stops it.
                         drawings; only what differs is kept (glovia.opt look, this device). People = lanterns.js, 15 drawing styles in styles.js,
                         drawn by look/style/ (the owner's stylized-3d, MIT). The lanterns: how far one floats
