@@ -36,18 +36,18 @@
     {
       "id": "wanderland",
       "name": "Wanderland",
-      "version": "1.1",
+      "version": "1.2",
       "built": "2026-12-25",
-      "about": "An endless world built around you as you go: mountains, cliffs, forests, lakes and rivers, towns, castles and farms, caves, weather. Walk, fly an FPV drone (tricks, acro mode, race courses) or take the helm of the Leviathan airship.",
+      "about": "An endless world built around you as you go: mountains, cliffs, forests, lakes and rivers, towns, castles and farms, caves, weather. Walk, fly a drone (camera drone, FPV angle and acro, race courses) or take the helm of the Leviathan airship.",
       "category": "game",
       "desktop": "wanderland.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/wanderland.opk",
-      "size": 176128,
-      "sha256": "aad5bebdc3ad4d73a3e5c065939e34c0f3bdc14dc4b9dc58bbb33e364363c97c",
+      "size": 180224,
+      "sha256": "d542432eed3cc8f3ef4d3d42143bb241b3ea53b7294de864c6f171a1a6665cc0",
       "icon": "icons/wanderland.png",
       "shot": "shots/wanderland.png",
-      "notes": "Much faster. Fixes the slowdown of 1.0 (a Leviathan left far away made the river network be worked out again every frame). Building the world is quicker than ever: rivers and lakes now cost less than the old noise rivers did."
+      "notes": "Normal drone controls: D-pad forward/back and turn, X up, B down, Y/A sideways, L/R gimbal down/up. Real flight physics: it leans to speed up and brake, carries its momentum, holds its place and height, leans into the wind, lands softly. Speeds Cine, Standard, Sport in Drone skills."
     },
     {
       "id": "snake",
@@ -286,7 +286,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T01:45Z",
+  "updated": "2026-12-25T01:50Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
