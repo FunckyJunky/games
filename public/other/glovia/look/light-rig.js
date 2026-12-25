@@ -125,6 +125,7 @@ export function lightShaft({ from = [0, 4, 0], to = [0, 0, 0], top = 0.5, bottom
 
 /** 'low' for phones, tablets and very small machines; 'high' otherwise. `?quality=low` overrides it. */
 export function pickQuality() {
+  if (globalThis.gloQuality) return globalThis.gloQuality;   // chosen in Looks
   const asked = new URLSearchParams(location.search).get('quality');
   if (asked === 'low' || asked === 'high') return asked;
   return matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high';

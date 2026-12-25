@@ -7,7 +7,7 @@ import { softShadow, roomLight, pickQuality, pixelRatio } from './light-rig.js';
 import { windowShadow } from './realism.js';
 
 export const LINE = 30;                                   // px between the lines; everything on the page is a whole number of lines high
-const PAPER = '#fbe3ae', RULE = 'rgba(110,80,60,.24)', ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+let PAPER = '#fbe3ae'; const RULE = 'rgba(110,80,60,.24)', ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export function createBook(canvas) {
   const low = pickQuality() === 'low', gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
@@ -83,12 +83,15 @@ export function createBook(canvas) {
   const place = (far = 0) => { cam.position.set(at[0] * (1 - far), at[1] * (1 - far) - far * D * .42, D * (1 + far * .62)); cam.rotation.set(Math.atan(far * .42 / (1 + far * .62)), 0, far * -.05); };
   const draw = () => { sun.shadow.needsUpdate = true; gl.render(scene, cam); };
 
+  const LK = { cover: '#8a2a1c', desk: '#7a5236', paper: '#fbe3ae', lamp: 1, when: 'auto' }; let baked = [LK.cover, LK.desk].join();
   const api = {
+    /** what is chosen in Looks: leather, desk, paper, how bright, and the light: auto, day or candle */
+    look(o) { const was = JSON.stringify(LK); Object.assign(LK, o); if (JSON.stringify(LK) == was) return; if (baked != [LK.cover, LK.desk].join()) { const q = surface('plaster', { color: new T.Color(LK.cover).getHex(), seed: 4, size: S, relief: 2.4, wear: .5 }), w = surface('wood', { color: new T.Color(LK.desk).getHex(), seed: 7, size: 512, wear: .25, planks: 3 }), swap = (m, p) => { for (const k of ['repeat', 'offset']) p.map[k].copy(m.map[k]); m.map = p.map; m.needsUpdate = true; }; swap(M.cover, q.props); swap(M.desk, w.props); baked = [LK.cover, LK.desk].join(); } PAPER = LK.paper; if (R) { job?.end(); build(); place(); } api.light(...lit); },
     /** view size and where the page lies in it, all in px; top: where the first line starts */
     layout(w, h, r) { W = w; H = h; R = r; gl.setPixelRatio(low ? 1.5 : pixelRatio('high')); gl.setSize(w, h, false); cam.aspect = w / h; D = h / 200 / Math.tan(cam.fov * Math.PI / 360); cam.updateProjectionMatrix(); at = [(w / 2 - r.x - r.w / 2) / 100, -(h / 2 - r.y - r.h / 2) / 100]; job?.end(); build(); place(); draw(); },
     /** daylight through the window, or a lamp in the evening */
-    light(day, grey) { lit = [day, grey];
-      sun.color.set(day ? grey ? 0xe8eefc : 0xfff0d6 : 0x8fa4d8); sun.intensity = day ? grey ? 2.1 : 2.7 : .35; sun.shadow.intensity = day ? grey ? .35 : .5 : .6; fill.color.set(day ? 0xdfe8ff : 0xffc890); fill.intensity = day ? .75 : .35; lamp.intensity = day ? 0 : 3; gl.toneMappingExposure = day ? 1.12 : 1.05;
+    light(day, grey) { lit = [day, grey]; if (LK.when != 'auto') { day = LK.when == 'day'; grey = false; }
+      sun.color.set(day ? grey ? 0xe8eefc : 0xfff0d6 : 0x8fa4d8); sun.intensity = day ? grey ? 2.1 : 2.7 : .35; sun.shadow.intensity = day ? grey ? .35 : .5 : .6; fill.color.set(day ? 0xdfe8ff : 0xffc890); fill.intensity = day ? .75 : .35; lamp.intensity = day ? 0 : 3; gl.toneMappingExposure = (day ? 1.12 : 1.05) * LK.lamp;
       scene.environment?.dispose(); scene.environment = roomLight(pm, { walls: day ? 0x3a332c : 0x120c09, panels: day ? [{ at: [-9, 9, 9], size: [6, 7], color: 0xfff2dc, power: 5 }] : [{ at: [6, 9, 9], size: [2, 2], color: 0xffb468, power: 16 }] }); scene.environmentIntensity = day ? .55 : .4; if (R) draw();
     },
     snap,

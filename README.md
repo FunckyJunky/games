@@ -604,7 +604,10 @@ public/                 the website
                         by the [tone] each reply starts with. look/ = how it looks: book.js the journal as a 3D
                         leather book (Three.js; words stay real text on the page, snap() paints them on the sheet while it turns), beads.js
                         her dots as lit beads, film.js "Play this day" (told out loud: teller() in app.js has the agent tell the page live, the film follows the voice letter by letter), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
-                        surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Barnaby, the old
+                        surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Looks = looks.js: one list with
+                        every setting of how it looks (key, kind, default), the panel, and the ready-made sets; app.js applyLook() passes them to the
+                        drawings; only what differs is kept (glovia.opt look, this device). People = lanterns.js, 15 drawing styles in styles.js,
+                        drawn by look/style/ (the owner's stylized-3d, MIT). Barnaby, the old
                         pirate sailor, is a choice in Setup (SAILOR in brain.js). Harmen (HARMEN, YARNS): his life is fixed text, the storm night opens one piece a week, and he talks by himself after 7 s of quiet (yarn() in app.js). Glovia is also a coach (heart() in brain.js): goals with one small step (tool goal), what gives energy (energy()), and the week on Sunday evening (EVENING in app.js). In the Claude app: a private MCP link from Setup
                         (src/glo_claude.js), Claude plays her and keeps the same log, people and journal. Notifications: src/glo_bell.js. Photos: src/glo_photo.js (D1 glo_photo). Buses and trains: src/glo_bus.js (Transitous). Walks with a route and a theme: walk.js + src/glo_walk.js, tourStep() in app.js checks every position; node tools/glovia/walk.test.mjs. src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
