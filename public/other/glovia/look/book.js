@@ -7,7 +7,7 @@ import { softShadow, roomLight, pickQuality, pixelRatio } from './light-rig.js';
 import { windowShadow } from './realism.js';
 
 export const LINE = 30;                                   // px between the lines; everything on the page is a whole number of lines high
-const PAPER = '#fdecc8', RULE = 'rgba(110,80,60,.24)', ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const PAPER = '#fbe3ae', RULE = 'rgba(110,80,60,.24)', ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export function createBook(canvas) {
   const low = pickQuality() === 'low', gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });

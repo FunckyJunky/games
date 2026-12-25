@@ -489,18 +489,27 @@ const daysAgo = k => dayName(b.bounds(k)[0], Date.now());
 function editPerson(p) { who = p; $('wtitle').textContent = p ? p.name : 'Somebody new'; $('winfo').textContent = p?.days.length ? `Came up on ${p.days.length} day${p.days.length == 1 ? '' : 's'}, last ${daysAgo(p.days.at(-1))}.` : ''; $('wname').value = p?.name || ''; $('wrel').value = p?.rel || ''; $('wbond').value = p?.bond || ''; $('wnotes').value = p?.notes.join('\n') || ''; $('wdrop').hidden = !p; $('wdlg').returnValue = ''; $('wdlg').showModal(); }
 $('wdlg').onclose = () => {
   const v = $('wdlg').returnValue, name = $('wname').value.trim(), l = $('wnotes').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30);
-  if (v == 'drop' && who) b.drop('people', who.id); else if (v == 'save' && name) { if (!who) { const d = b.findPerson(name); b.person(name, $('wrel').value, ''); who = b.findPerson(name); if (d) l.unshift(...who.notes); else who.days = []; } else who.name = name; who.rel = $('wrel').value.trim(); const w = $('wbond').value.trim(); if (w != (who.bond || '')) { who.bond = w; if (w) who.own = 1; else delete who.own; } who.notes = [...new Set(l)]; who.at = Date.now() + 1; } else return; keep(true); draw();
+  if (v == 'drop' && who) b.drop('people', who.id); else if (v == 'save' && name) { if (!who) { const d = b.findPerson(name); b.person(name, $('wrel').value, ''); who = b.findPerson(name); if (d) l.unshift(...who.notes); else who.days = []; } else who.name = name; who.rel = $('wrel').value.trim(); const w = $('wbond').value.trim(); if (w != (who.bond || '')) { who.bond = w; if (w) who.own = 1; else delete who.own; } who.notes = [...new Set(l)]; who.at = Date.now() + 1; } else return; keep(true); draw(); if (view == 'personv' && v == 'save') profile(who);
 };
 $('wadd').onclick = () => editPerson(null);
 // the profile: who it is, how the two are together, what she knows, when and where they came up
 function profile(p) {
   who = p; const s = b.story(p), sec = (t, i, ...c) => { const h = el('h3'); h.append(ico(i), document.createTextNode(t)); return [h, ...c]; }, list = l => { const u = el('ul', 'plain'); u.append(...l.map(x => el('li', '', x))); return u; };
-  $('vdots').replaceChildren(emblem(p, 176)); $('vname').textContent = p.name; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
-  const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { $('vdlg').close(); goDay(d.k); show('lifev'); }; li.append(q); return li; }));
+  const nm = $('vname'); nm.textContent = p.name; nm.style.animation = 'none'; nm.offsetWidth; nm.style.animation = ''; $('vseen').textContent = s.days.length ? `On ${s.days.length} day${s.days.length == 1 ? '' : 's'} in your journal, last ${daysAgo(s.days[0].k)}` : 'Not in your journal yet'; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
+  const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { goDay(d.k); show('lifev'); }; li.append(q); return li; }));
   $('vbody').replaceChildren(...sec('You and ' + p.name, 'heart', el('p', p.bond ? '' : 'soft', p.bond || 'Glovia writes this when she has heard more.')), ...sec('What Glovia knows', 'spark', p.notes.length ? list(p.notes) : el('p', 'soft', 'Nothing yet.')),
-    ...(s.places.length ? sec('Places', 'pin', list(s.places.map(x => b.label(x)))) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); $('vdlg').showModal(); $('vdlg').scrollTop = 0;
+    ...(s.places.length ? sec('Places', 'pin', list(s.places.map(x => b.label(x)))) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); if (view != 'personv') came = view; show('personv'); $('personv').scrollTop = 0; sparks(s.days.map(d => d.k));
 }
-$('vedit').onclick = () => { $('vdlg').close(); editPerson(who); }; $('vclose').onclick = () => $('vdlg').close();
+$('vedit').onclick = () => editPerson(who); $('vclose').onclick = () => goBack();
+// one little light for every day with them, the newest nearest to the middle and the brightest. More lights: more often together
+let sparkRun = 0, came = 'talkv';
+function sparks(days) {
+  const c = document.querySelector('#vdots canvas'), x = c.getContext('2d'), run = ++sparkRun, D = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, n = Math.min(days.length, 260), now = Date.now(), st = Math.min(26, Math.min(w, h * 1.25) * .47 / Math.sqrt(Math.max(9, n))); c.width = w * D; c.height = h * D; x.scale(D, D);
+  const g = document.createElement('canvas'); g.width = g.height = 64; const q = g.getContext('2d'), rgb = tone.map(Math.round).join(','), G = q.createRadialGradient(32, 32, 0, 32, 32, 32); G.addColorStop(0, 'rgba(255,255,255,1)'); G.addColorStop(.16, `rgba(${rgb},.95)`); G.addColorStop(.34, `rgba(${rgb},.28)`); G.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = G; q.fillRect(0, 0, 64, 64);
+  const P = Array.from({ length: n }, (_, i) => { const a = i * 2.39996, r = st * Math.sqrt(i + .4), age = (now - b.bounds(days[i])[0]) / 864e5; return { x: w / 2 + Math.cos(a) * r, y: h * .56 + Math.sin(a) * r * .82, k: .35 + .65 * Math.exp(-age / 45), s: (i * 7919 % 97) / 97, t: i / Math.max(1, n) * .9 }; }), t0 = performance.now();
+  (function go(t) { if (run != sparkRun || view != 'personv') return; const T = (t - t0) / 1000; x.clearRect(0, 0, w, h); x.globalCompositeOperation = 'lighter'; for (const p of P) { const on = still ? 1 : Math.max(0, Math.min(1, (T - p.t) * 1.4)), z = st * (.95 + .5 * p.k) * (.6 + .4 * on); x.globalAlpha = on * p.k * (still ? 1 : .78 + .22 * Math.sin(T * (.6 + p.s) + p.s * 40)); x.drawImage(g, p.x - z, p.y - z, z * 2, z * 2); } if (!still) requestAnimationFrame(go); })(still ? t0 + 5000 : t0);
+}
+{ let y = 0, up = false; $('personv').addEventListener('touchstart', e => { y = e.touches[0].clientY; up = $('personv').scrollTop < 4; }, { passive: true }); $('personv').addEventListener('touchend', e => { if (up && e.changedTouches[0].clientY - y > 90) goBack(); }, { passive: true }); }
 function drawPeople() {
   const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(emblem(p, 88), el('b', '', p.name), el('span', '', p.days.length ? shortDay(b.bounds(p.days.at(-1))[0] + 432e5) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => profile(p); li.append(q); return li; }));
   $('youbox').hidden = false; $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
@@ -521,14 +530,20 @@ function sheetOf(k) {
     const p = el('p', 'ink with'), dl = el('button', '', 'Download the journal'); dl.onclick = saveBook; p.append(dl); return [el('h3', 'dname', 'All days'), u, p];
   }
   const [s, e] = b.bounds(k), y = live(b.S.days).find(x => x.id == k), R = b.timeline(s, e), P = live(b.S.people).filter(p => p.days.includes(k)), D = new Date(s), today = k == dayId(Date.now()), out = [], w = $('leaf').clientWidth - 40, n = Math.max(1, Math.floor((w + 12) / 118));
-  out.push(el('h3', 'dname', D.toLocaleDateString('en-GB', { weekday: 'long' })), el('p', 'ddate', D.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + (today ? ', today' : '')));
+  out.push(el('p', 'ddate', D.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')));
   const V = [...new Map(R.filter(r => r.v).map(r => [r.p.id, r])).values()].slice(0, n);
   if (V.length) { const box = el('div', 'stamps'); V.forEach((r, i) => { const f = el('figure'), im = el('img'); im.src = pics[KINDS.includes(r.p.kind) ? r.p.kind : 'other'].src; im.dataset.k = KINDS.includes(r.p.kind) ? r.p.kind : 'other'; im.alt = ''; im.width = 96; im.height = 72; f.dataset.r = [-3, 2, -1.5][i % 3]; im.style.transform = `rotate(${f.dataset.r}deg)`; f.append(im, el('figcaption', '', b.label(r.p))); box.append(f); }); out.push(box); }
   const all = R.filter(r => r.m?.f).map(r => r.m), F = all.filter(m => !m.g); for (const m of all.filter(m => m.g)) { const f = el('figure', 'art'), im = el('img'); photoUrl(m.f + '-d').then(u => { if (u) im.src = u; }); im.alt = 'Drawing: ' + m.x.replace(/^Photo: /, ''); im.dataset.art = 1; f.append(im, el('figcaption', '', m.x.replace(/^Photo: /, ''))); f.onclick = () => bigPhoto(m); out.push(f); } for (let q = 0; q < F.length; q += n) { const box = el('div', 'stamps'); F.slice(q, q + n).forEach((m, i) => { const f = el('figure', 'pho'), im = el('img'); photoUrl(m.f).then(u => { if (u) im.src = u; }); im.alt = m.x; f.dataset.r = [2, -2.5, 1.5][i % 3]; im.style.transform = `rotate(${f.dataset.r}deg)`; f.append(im, el('figcaption', '', m.x.replace(/^Photo: /, ''))); f.onclick = () => bigPhoto(m); box.append(f); }); out.push(box); }
-  if (y) for (const x of y.x.split(/\n+/)) out.push(el('p', 'ink', x)); else out.push(el('p', 'ink faint', today ? R.length ? 'She writes this page after you talk.' : 'An empty page. Tell Glovia about your day and she writes it here.' : 'Not written yet.'));
+  if (y) for (const x of y.x.split(/\n+/)) out.push(named(x)); else out.push(el('p', 'ink faint', today ? R.length ? 'She writes this page after you talk.' : 'An empty page. Tell Glovia about your day and she writes it here.' : 'Not written yet.'));
   if (P.length) { const p = el('p', 'ink with', 'With '); P.forEach((q, i) => { const u = el('button', '', q.name); u.onclick = () => profile(q); p.append(...(i ? [i == P.length - 1 ? ' and ' : ', '] : []), u); }); out.push(p); }
   if (R.length) { const u = el('ul', 'log'); u.append(...R.map(r => { const li = el('li'), q = el('button'), t = r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x; q.append(el('time', '', hm(Math.max(r.t, s))), el('span', '', t)); q.onclick = async () => { if (r.m?.f) return bigPhoto(r.m); if (await ask('Take this out?', t, 'Take it out')) { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); } }; li.append(q); return li; })); out.push(u); }
   return out;
+}
+// a page in words, with the names of people she knows as links to them
+function named(x) {
+  const p = el('p', 'ink'), P = live(b.S.people).map(q => [norm(q.name).split(' ')[0], q]).filter(r => r[0].length > 1); let t = '';
+  for (const w of x.split(/([\p{L}\p{M}'’-]+)/u)) { const q = /\p{Lu}/u.test(w[0] || '') && P.find(r => { const k = norm(w); return k == r[0] || k == r[0] + 's'; }); if (!q) { t += w; continue; } if (t) p.append(t); t = ''; const u = el('button', 'nm', w); u.onclick = () => profile(q[1]); p.append(u); }
+  if (t) p.append(t); return p;
 }
 function setPage(n) { const w = $('flow').clientWidth; pages = Math.max(1, Math.round(($('flow').scrollWidth + GAP) / (w + GAP))); pg = Math.max(0, Math.min(pages - 1, n)); $('flow').style.transform = `translateX(${-pg * (w + GAP)}px)`; }
 function drawLife() {
@@ -555,7 +570,7 @@ const daylight = () => { const h = new Date().getHours(); return b.wx ? !!b.wx.d
 function lay() { if (!bk || $('lifev').hidden) return; const v = $('lifev').getBoundingClientRect(), r = $('leaf').getBoundingClientRect(), k = [v.width, v.height, r.left - v.left, r.top - v.top, r.width, r.height].join(); if (k == lay.k) return; lay.k = k; bk.layout(v.width, v.height, { x: r.left - v.left, y: r.top - v.top, w: r.width, h: r.height, top: 18 }); }
 function book() {
   bkWait = (async () => {
-    try { await Promise.all([document.fonts.load('500 26px Caveat'), document.fonts.load('700 46px Caveat')]).catch(() => {}); const m = await import('./look/book.js?4'); bk = m.createBook($('bookc')); lay(); const l = [daylight(), !!b.wx && !/sun|moon/.test(wxIcon(b.wx))]; sky = l.join(); bk.light(...l); $('lifev').classList.add('gl'); setPage(pg); buttons(); if (!still && !$('lifev').hidden && !hold) { $('leaf').classList.add('turning'); await bk.open(); $('leaf').classList.remove('turning'); } }
+    try { await Promise.all([document.fonts.load('500 26px Caveat'), document.fonts.load('700 46px Caveat')]).catch(() => {}); const m = await import('./look/book.js?5'); bk = m.createBook($('bookc')); lay(); const l = [daylight(), !!b.wx && !/sun|moon/.test(wxIcon(b.wx))]; sky = l.join(); bk.light(...l); $('lifev').classList.add('gl'); setPage(pg); buttons(); if (!still && !$('lifev').hidden && !hold) { $('leaf').classList.add('turning'); await bk.open(); $('leaf').classList.remove('turning'); } }
     catch (e) { console.warn('book', e); bk = null; } })();
   new ResizeObserver(() => { if ($('lifev').hidden) return; lay(); setPage(pg); buttons(); }).observe($('lifev'));
 }
@@ -651,7 +666,7 @@ $('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All pla
 function drawReminders() { const U = b.upcoming(); $('rems').replaceChildren(...U.map(({ r, t }) => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); x.setAttribute('aria-label', 'Delete ' + r.x); x.onclick = () => { b.drop('reminders', r.id); keep(true); draw(); }; li.append(el('span', '', `${cap(dayName(t, Date.now()))} ${hm(t)}${r.rep ? `, ${r.rep}` : ''}: ${r.x}`), x); return li; })); if (!U.length) $('rems').append(el('li', 'soft', 'No reminders. Say: remind me at six to call my mother.')); }
 $('ride').onclick = async () => { const r = b.riding(); if (r && await ask('Stop following this trip?', `${r.to}. She then no longer warns you about it.`, 'Stop following')) $('ridex').onclick(); };
 $('ridex').onclick = () => { b.unfollow(); keep(true); rideLook(); if (state == 'on') conv.sendContextualUpdate('They took the trip off the screen: you no longer follow it.'); };
-function draw() { rideLook(); if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('privv').hidden) drawPriv(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
+function draw() { rideLook(); if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (view == 'personv' && who && !live(b.S.people).some(q => q.id == who.id)) goBack(); if (!$('privv').hidden) drawPriv(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
 /* ---------- one screen: her. The rest slides over it: the journal from below, the places from above, other pages fade in ---------- */
 const FROM = { lifev: 1, placesv: -1 }; let view = 'talkv', viewT = 0, slide = null, gone = false;   // gone: the finger that just left was a swipe or a hold, not a tap
 const off = v => FROM[v] ? `translateY(${FROM[v] * 100}%)` : 'translateY(0)', put_ = (e, t, o, fast) => { e.style.transition = fast ? 'none' : ''; e.style.transform = t; e.style.opacity = o; };
@@ -662,8 +677,8 @@ function show(v) {
   if (was != 'talkv' && was != v) conceal(was); $('talkv').inert = v != 'talkv'; if (v == 'talkv') { $('sky').focus({ preventScroll: true }); return; }
   reveal(v); draw(); const e = $(v); e.getBoundingClientRect(); put_(e, 'none', 1, still); if (v == 'placesv') openMap(); if (v != 'lifev') e.scrollTop = 0;
 }
-const goBack = () => { if (!$('wheel').hidden) return wheel(false); for (const d of document.querySelectorAll('dialog[open]')) if (d.id != 'intro') return d.close(); if (cam) return closeCam(); show('talkv'); };
-for (const q of document.querySelectorAll('[data-v]')) q.onclick = () => show(q.dataset.v); for (const q of document.querySelectorAll('.pclose,.grab')) q.onclick = () => { if (!gone) show('talkv'); gone = false; }; $('navset').onclick = () => wheel(true);
+const goBack = () => { if (!$('wheel').hidden) return wheel(false); for (const d of document.querySelectorAll('dialog[open]')) if (d.id != 'intro') return d.close(); if (cam) return closeCam(); show(view == 'personv' ? came : 'talkv'); };
+for (const q of document.querySelectorAll('[data-v]')) q.onclick = () => show(q.dataset.v); for (const q of document.querySelectorAll('.pclose:not(#vclose),.grab')) q.onclick = () => { if (!gone) show('talkv'); gone = false; }; $('navset').onclick = () => wheel(true);
 // a finger that pulls: v = the page it moves, dir = 1 when that page lies below her, -1 above. Opening and closing are the same movement
 const lift = (v, y) => { const h = innerHeight, d = FROM[v], open = slide.open, p = Math.max(0, Math.min(1, open ? 1 - Math.max(0, y * d) / h : Math.max(0, -y * d) / h)); slide.p = p; put_($(v), `translateY(${d * (1 - p) * 100}%)`, 1, true); };
 function pulls(el, pickV, ok) {
