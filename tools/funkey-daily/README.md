@@ -15,7 +15,11 @@ Oleksiy asked (2026-12-25) for a new game in error.sync every morning at 07:00. 
 4. Publish: `tools/funkey-opkpub.sh <id>.opk --version 1.0 --about "..." --notes "..." --shot screen-480.png`, commit `funkey: <id> 1.0`, push to main, wait for the check run to succeed, then read the live catalog. If main moved: fetch --unshallow, rebase, take their catalog.json and run opkpub again.
 5. Add a line to GAMES.md in the same commit.
 
+## The trailer
+Oleksiy asked (2026-12-25) that every game starts with a short trailer: 20-35 seconds before the title screen, drawn live by the game's own engine (no video file), with its own music, camera moves, cuts and a few big words, ending on the title. It shows the mood and the best looks, but not the ending, the twist or any solution. Any button skips it. It plays by itself on the first start only; after that the title screen has "trailer" to watch it again. Never play it when the game resumes after lid close.
+
 ## Must be true before publishing
+- The trailer looked at as a row of frames, plays on both builds, can be skipped, and spoils nothing.
 - A test player that only follows the on-screen guide finishes the game (button presses only), on the PC build and on the FunKey build under qemu.
 - AddressSanitizer/UBSan clean over that playthrough and over random buttons.
 - Frames looked at as pictures: every place, menus, text fits, nothing covers the guide line.
