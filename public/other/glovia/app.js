@@ -82,6 +82,43 @@ function here() {
   const hr = new Date().getHours(); $('talkv').classList.toggle('night', b.wx ? !b.wx.day : hr >= 21 || hr < 7);
 }
 
+/* ---------- by herself: their stop, somebody near, what they walk past. One thing in 30 minutes, the stop apart ---------- */
+// resting: the talk ended because it was quiet, not because they paused her. Then she may wake up to say something that matters
+let rested = false, wakeUp = ''; const takeWake = () => { const x = wakeUp; wakeUp = ''; return x; };
+function wakeWith(order) { if (state != 'off' || !rested || !opt.met || document.visibilityState != 'visible' || film || cam) return false; wakeUp = order; begin(true); return true; }
+function bySelf(order) { const now = Date.now(); if (state == 'on') { if (mode == 'speaking' || now - heard < 8e3 || loud() || $('sayt').value.trim()) return false; heard = now; put('self', now); app(order + langHint()); return true; } if (!wakeWith(order + langHint())) return false; put('self', now); return true; }
+let fastT = 0, walkT = 0, walkAt = null;
+setInterval(async () => {
+  const now = Date.now(), way = b.here().way || '', r = b.riding(); fastT = /fast/.test(way) ? fastT || now : 0; walkT = /walking/.test(way) ? walkT || now : 0;
+  const near_ = get('near', {}); let ch = false; for (const k in near_) { const p = b.S.people.find(p => p.id == k && !p.del), s = p && b.spotOf(p); if (!s || (b.fix && now - b.fix.t < MIN && dist(b.fix, s) > 1500)) { delete near_[k]; ch = true; } } if (ch) put('near', near_);
+  if (!opt.loc || opt.muse == 'never' || opt.muse === false || film || cam || picking || document.visibilityState != 'visible' || !mayStart() || r?.on) return;
+  // in something fast, and she does not know what: a bus? Once per ride
+  if (fastT) { if (!r && now - fastT > 90e3 && now - get('fast', 0) > 2 * 36e5 && state == 'on' && bySelf('they are moving fast now: a car, a bus or a train. Ask in a few words if they are on a bus or train and where they get off, so you can tell them in time. If they say so: on_the_bus. If they drive, wish them a good ride and be quiet.')) put('fast', now); return; }
+  // somebody they know lives near: once per visit to that area
+  const h = new Date().getHours(), c = h >= 9 && h < 21 && b.close().find(x => !near_[x.p.id]);
+  if (c && c.m > 90) { const l = c.p.days.at(-1), ago = l ? Math.round((b.bounds(dayId(now))[0] - b.bounds(l)[0]) / 864e5) : 0; if (bySelf(`they are about ${Math.round(c.m / 50) * 50} m from ${c.p.name}${c.p.rel ? ` (${c.p.rel})` : ''}, at ${c.s.x}. ${ago > 1 ? `The last time ${c.p.name} came up was ${ago} days ago. ` : ''}Suggest popping in, in one light sentence, as an idea and not a duty. Only what you really know about ${c.p.name}.`)) put('near', { ...near_, [c.p.id]: now }); return; }
+  // walking along: something real about what is here
+  if (walkT && now - walkT > MIN && b.fix && !(walkAt && now - walkAt.t < 10 * MIN && dist(walkAt, b.fix) < 300)) { walkAt = { ...b.fix, t: now }; const told = get('told', []), i = ((await facts(b.fix)) || []).find(x => x.m < 450 && x.x.length > 80 && !told.includes(x.t)); if (i && mayStart()) { if (bySelf(`they are walking, and ${i.t} is about ${Math.max(10, Math.round(i.m / 10) * 10)} m away. The encyclopedia says: "${i.x}" Tell them one nice thing from it, in one or two sentences, like a friend walking along. Only what is written there. Do not say which side it is on.`)) put('told', [...told, i.t].slice(-300)); else walkAt = null; } }
+}, 5000);
+const facts = f => api(`around?la=${f.la.toFixed(5)}&lo=${f.lo.toFixed(5)}`).then(r => r.json()).then(j => j.ok ? j.items : null).catch(() => null);
+async function aroundMe() {
+  const f = await spotNow(); if (!f) return 'You do not know where they are: location is off or not found yet.'; const [l, w] = await Promise.all([facts(f), api(`where?la=${f.la.toFixed(4)}&lo=${f.lo.toFixed(4)}`).then(r => r.json()).catch(() => null)]), s = w?.ok ? [w.name, w.street, w.area, w.city].filter(Boolean).join(', ') : '';
+  if (l?.length) put('told', [...get('told', []), ...l.slice(0, 2).map(x => x.t)].slice(-300));
+  return `${s ? `The map says they are at: ${s}.` : 'The map does not know this spot.'} ${!l ? 'The encyclopedia does not answer now.' : !l.length ? 'The encyclopedia has nothing within a kilometre.' : `The encyclopedia, nearest first:\n${l.slice(0, 8).map(x => `- ${x.t}${x.d ? ` (${x.d})` : ''}, ${x.m} m away: ${x.x}`).join('\n')}`}\nTell only what is written here, one thing at a time. If they ask more than this, say honestly that you are not sure.`;
+}
+async function onTheBus({ get_off_at: to, over } = {}) {
+  const r = b.riding(); if (over) { const was = b.unfollow(); keep(true); rideLook(); return was ? 'Bus mode is off.' : 'Okay.'; }
+  if (r && (!to || norm(to).split(' ').some(w => w.length > 3 && norm(r.to + ' ' + rides(r.trip).map(g => g.t).join(' ')).includes(w)))) { r.on = 1; if (!r.done.includes('go')) r.done.push('go'); keep(true); rideLook(); stayAwake(); return `You follow it: they get off at ${rides(r.trip)[r.i || 0]?.t || r.to}. Say okay in a few words, then be quiet until the app tells you.`; }
+  if (!to) return 'Ask at which stop they get off, in a few words, then call this again.'; const f = await spotNow(), own = b.ownPlace(to), j = own ? { ok: true, name: own.name, at: [own.la, own.lo] } : await busAsk({ find: to, ...(f ? { la: f.la.toFixed(4), lo: f.lo.toFixed(4) } : {}) }); if (!j.ok) return BUS_NO[j.error] || BUS_NO.busy;
+  b.board(j.name, j.at[0], j.at[1]); keep(true); rideLook(); stayAwake(); return `You watch the road: ${j.name}${f ? `, still ${far(f, j.at) > 950 ? `${Math.round(far(f, j.at) / 1000)} km` : `${Math.round(far(f, j.at) / 50) * 50} m`} in a straight line` : ''}. ${f ? '' : 'But location is off, so you cannot see when they are there. Tell them. '}Say in one short sentence that you will tell them in time, and that Glovia must stay open for it. Then be quiet.`;
+}
+async function livesAt({ person, address, forget_it } = {}) {
+  let p = b.findPerson(person || ''); if (forget_it) { if (!p?.lives) return 'You did not know that.'; delete p.lives; p.at = Math.max(Date.now(), p.at + 1); keep(true); draw(); return `Forgotten where ${p.name} lives.`; }
+  if (!person) return 'Who?'; let s; const f = await spotNow(); if (address) { const own = b.ownPlace(address), j = own ? { ok: true, name: own.name, at: [own.la, own.lo] } : await busAsk({ find: address, ...(f ? { la: f.la.toFixed(4), lo: f.lo.toFixed(4) } : {}) }); if (!j.ok) return j.error == 'to' ? 'That address was not found. Ask for street and town.' : BUS_NO.busy; s = { x: j.name, la: j.at[0], lo: j.at[1] }; }
+  else { if (!f) return 'You do not know where they are now. Ask for the address.'; const h = b.here().p; s = { x: h ? b.label(h) : 'where they were together', la: +f.la.toFixed(5), lo: +f.lo.toFixed(5) }; }
+  if (!p) { b.person(person); p = b.findPerson(person); } p.lives = s; p.at = Math.max(Date.now(), p.at + 1); const t = Date.now(); put('near', { ...get('near', {}), [p.id]: t }); keep(true); draw(); return `Kept: ${p.name} is at ${s.x}. If that is not the right place, ask.`;
+}
+
 /* ---------- the bus: she looks it up, follows it and says when it matters (src/glo_bus.js) ---------- */
 const { rides, tripText, spoken, late, word, stopAt } = Glo, Cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', far = (f, p) => f ? dist(f, { la: p[0], lo: p[1] }) : 1e9;
 const busAsk = o => api('bus?' + new URLSearchParams(Object.entries(o).filter(([, v]) => v))).then(r => r.json()).catch(() => ({ ok: false, error: 'busy' }));
@@ -103,11 +140,11 @@ let rideT = 0, rideBusy = false, guessed = { t: 0, x: '' };
 // a habit by bus: look up what leaves now before the talk starts, so she knows it already
 async function guess() { const u = !b.riding() && b.usual(), f = b.fix; if (!u?.p.by || !f || Date.now() - f.t > 5 * MIN) return ''; if (Date.now() - guessed.t < 3 * MIN && guessed.p == u.p.id) return guessed.x; const j = await busAsk({ la: f.la.toFixed(4), lo: f.lo.toFixed(4), tla: u.p.la.toFixed(4), tlo: u.p.lo.toFixed(4) }), t = j.trips?.find(t => t.go > Date.now() - MIN); guessed = { t: Date.now(), p: u.p.id, x: t ? ` If they go to ${u.p.name} now: ${tripText(t)} You do not follow it yet: once they say they go, call find_bus.` : '' }; return guessed.x; }
 // in a talk she says it, and then the phone does not need to
-function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(order); r.done.push(k); keep(true); } else if (state == 'off' && line) tellLine(line); }
+function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(order); r.done.push(k); keep(true); } else if (state == 'off') { if (line) tellLine(line); if (rested && /^(go|off)/.test(k) && wakeWith(order)) { r.done.push(k); keep(true); } } }
 async function rideTick() {
-  const r = b.riding(); if (!r) return rideLook(); if (document.visibilityState != 'visible' || rideBusy) return; const T = r.trip, R = rides(T), f = b.fix && Date.now() - b.fix.t < 90e3 ? b.fix : null; r.i ??= 0; let g = R[r.i], now = Date.now();
-  if (f && far(f, [r.la, r.lo]) < 120 && now > R[0].a) { b.unfollow(); keep(true); return rideLook(); }
-  if (g && !r.off && now - rideT > (r.on ? 90e3 : g.a - now < 30 * MIN ? MIN : 5 * MIN)) {
+  const r = b.riding(); if (!r) return rideLook(); if (r.on) stayAwake(); if (document.visibilityState != 'visible' || rideBusy) return; const T = r.trip, R = rides(T), f = b.fix && Date.now() - b.fix.t < 90e3 ? b.fix : null; r.i ??= 0; let g = R[r.i], now = Date.now();
+  if (f && far(f, [r.la, r.lo]) < 120 && now > R[0].a) { if (r.free) rideTell(r, 'off0', `they are at ${r.to}: this is where they get off. Tell them now.`, `This is your stop: ${r.to}.`); b.unfollow(); keep(true); return rideLook(); }
+  if (g && !r.off && !r.free && now - rideT > (r.on ? 90e3 : g.a - now < 30 * MIN ? MIN : 5 * MIN)) {
     rideT = now; rideBusy = true; const j = await busAsk({ ride: g.id, f: g.fi, t: g.ti, s: g.s }); rideBusy = false; if (b.S.ride != r) return; now = Date.now();
     if (j.ok) {
       const was = r.told ?? late(g), d = j.leg.a - g.a, e = j.leg.b - g.b; if (r.i == 0) T.go += d; if (r.i == R.length - 1) T.end += e; Object.assign(g, j.leg); if (d || e) keep();
@@ -118,18 +155,18 @@ async function rideTick() {
   }
   if (g && !r.off) {
     const d = far(f, g.fp), z = far(f, g.tp), fast = !!f && f.sp > 4; if (r.i == 0 && !r.on && now > T.go - 2 * MIN && now < g.a && d > 100) rideTell(r, 'go', `time to leave: ${word(g)} leaves ${g.f} at "${spoken(g.a)}"${late(g) > 0 ? `, ${late(g)} min late` : ''}. Tell them now.`, `Time to go. ${Cap(word(g))} leaves at ${hm(g.a)}.`);
-    if (!r.on && now > g.a - MIN && (fast && d > 250 || !f && now > g.a + MIN)) { r.on = 1; if (fast) b.moment(`Took ${word(g)} from ${g.f} to ${g.t}`); keep(); }
+    if (!r.on && now > g.a - MIN && (fast && d > 250 || !f && now > g.a + MIN)) { r.on = 1; if (fast) b.moment(`Took ${word(g)} from ${g.f} to ${g.t}`); keep(); if (state == 'on') conv.sendContextualUpdate('BUS MODE: they are on it now. Talk little: answer in one short sentence, ask nothing, start nothing. The app tells you when their stop is coming.'); }
     else if (!r.on && f && now > g.a + 3 * MIN) rideTell(r, 'm' + r.i, `${word(g)} should have left ${g.f} at ${hm(g.a)}, and they do not seem to be on it. Ask in a few words if they missed it. If so, call find_bus again.`);
-    if (r.on && (z < 450 || g.b - now < 90e3)) rideTell(r, 'off' + r.i, `the next stop is theirs: they get off at ${g.t}.${R[r.i + 1] ? ` Then ${word(R[r.i + 1])} at "${spoken(R[r.i + 1].a)}" from ${stopAt(R[r.i + 1])}.` : ''} Tell them now.`, `Next stop is yours: ${g.t}.`);
-    if (r.on && (z < 80 && !fast || now > g.b + (f ? 5 : 1) * MIN)) { r.i++; r.on = 0; delete r.told; keep(); }
+    if (r.on && (z < Math.min(3000, Math.max(450, (f?.sp || 0) * 75)) || g.b - now < 90e3)) rideTell(r, 'off' + r.i, `the next stop is theirs: they get off at ${g.t}.${R[r.i + 1] ? ` Then ${word(R[r.i + 1])} at "${spoken(R[r.i + 1].a)}" from ${stopAt(R[r.i + 1])}.` : ''} Tell them now.`, `Next stop is yours: ${g.t}.`);
+    if (r.on && (z < 80 && !fast || now > g.b + (f ? 5 : 1) * MIN)) { if (r.free) b.unfollow(); else { r.i++; r.on = 0; delete r.told; } keep(); }
   }
   rideLook();
 }
 function rideLook() {
-  const r = b.riding(), box = $('ride'); box.hidden = !r; if (!r) return; const now = Date.now(), T = r.trip, R = rides(T), g = R[r.i || 0], min = t => Math.max(0, Math.round((t - now) / MIN)), town = s => s.replace(/^[^,]+, /, '');
+  const r = b.riding(), box = $('ride'); box.hidden = !r; if (!r?.on && !inPocket && pocketWake) { pocketWake.release?.().catch(() => {}); pocketWake = null; } if (!r) return; const now = Date.now(), T = r.trip, R = rides(T), g = R[r.i || 0], min = t => Math.max(0, Math.round((t - now) / MIN)), town = s => s.replace(/^[^,]+, /, '');
   const how = g && (g.x ? 'cancelled' : !g.rt ? 'timetable' : late(g) > 0 ? `${late(g)} min late` : 'on time'); $('rideno').textContent = g ? g.l || Cap(g.k) : ''; $('rideno').hidden = !g; box.classList.toggle('bad', !!g && (!!g.x || late(g) > 1));
   $('ride1').textContent = !g ? `Walk to ${r.to}` : g.x ? 'Cancelled' : r.on ? `Get off at ${town(g.t)}` : !(r.i > 0) && T.go > now ? min(T.go) ? `Leave in ${long(T.go - now)}` : 'Leave now' : min(g.a) ? `Leaves in ${long(g.a - now)}` : 'Leaves now';
-  $('ride2').textContent = !g ? `There at ${hm(T.end)}` : r.on ? `Around ${hm(g.b)}` : `${hm(g.a)} from ${town(g.f)}, ${how}`;
+  $('ride2').textContent = r.free ? 'I tell you in time' : !g ? `There at ${hm(T.end)}` : r.on ? `Around ${hm(g.b)}` : `${hm(g.a)} from ${town(g.f)}, ${how}`;
 }
 setInterval(rideTick, 10e3);
 
@@ -234,13 +271,14 @@ setInterval(() => {
   const now = Date.now(); if (state != 'on' || film || left || picking || document.visibilityState != 'visible' || (mode == 'speaking' && !silent)) { heard = now; return; }
   const often = opt.muse == 'often';
   if (!opt.toured && !hushed() && now - heard > 3500 && talk.length) { opt.toured = 1; saveOpt(); heard = now; return app(TOUR); }
+  if (b.aboard()) { if (now - heard > 100e3) { stop(b.riding()?.on ? 'I wake up for your stop.' : 'Tap the dots when you want to talk.'); rested = true; } return; }
   if (!hushed() && opt.muse !== false && opt.muse != 'never' && new Date().getHours() >= 19 && get('diary', '') != dayId(now) && now - heard > 20e3 && !loud() && mayStart()) { put('diary', dayId(now)); put('self', now); heard = now; return app(DIARY()); }
   if (opt.muse === false || opt.muse == 'never' || hushed() || !often) {
-    if (!often && !hushed() && opt.muse !== false && opt.muse != 'never' && now - heard > 25e3 && !$('sayt').value.trim() && !loud() && mayStart()) { heard = now; return muse(); }
-    if (now - heard > 240e3) stop('Tap the dots when you want to talk.'); return;
+    if (!often && !hushed() && opt.muse !== false && opt.muse != 'never' && now - heard > 25e3 && !$('sayt').value.trim() && !loud() && mayStart() && !(walkT && (now - walkT < 90e3 || now - get('self', 0) < 30 * MIN + 25e3))) { heard = now; return muse(); }   // on a walk, what is around them goes first
+    if (now - heard > 240e3) { stop('Tap the dots when you want to talk.'); rested = true; } return;
   }
   if ($('sayt').value.trim() || loud()) { heard = Math.max(heard, now - 1e4); return; } if (now - heard < GAPS[Math.min(mused, GAPS.length - 1)] * 1000) return; heard = now;
-  if (mused >= GAPS.length) return stop('I leave you in peace. Tap the dots when you want me.');
+  if (mused >= GAPS.length) { stop('I leave you in peace. Tap the dots when you want me.'); rested = true; return; }
   muse();
 }, 1000);
 function muse() {
@@ -296,6 +334,7 @@ const tools = {
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
   save_photo: ({ what, place_name }) => { if (!lastPhoto) return 'There is no photo to write about.'; const r = b.photoWords(lastPhoto, what, '', true); if (place_name && b.here().p && !b.here().p.name) b.namePlace(place_name, ''); keep(true); draw(); return r; },
   set_mood: ({ mood: m, strength }) => { if (!FEELS[m] && m != 'neutral') return 'Not a mood you know.'; b.feels(m, Math.max(1, Math.min(3, Math.round(+strength || 1)))); keep(); return 'ok'; },
+  on_the_bus: onTheBus, around_me: aroundMe, lives_at: livesAt,
   look_camera: lookCamera,
   listen_room: listenRoom
 };
@@ -351,7 +390,7 @@ function hush() {
   D.getUserMedia = async () => d.stream.clone(); return { back() { D.getUserMedia = was; }, end() { D.getUserMedia = was; try { o.stop(); a.close(); } catch {} } };
 }
 async function start(asText, auto, tale) {   // auto: started by opening the app, not by a touch
-  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, hi = tale ? '' : takeHi(), back = tale ? null : lastTalk(); typed = asText; silent = asText && opt.loud === false; heard = Date.now(); mused = 0; quietMic?.end(); quietMic = null; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
+  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, hi = tale ? '' : takeHi(), due = tale ? '' : takeWake(), back = tale ? null : lastTalk(); typed = asText; silent = asText && opt.loud === false; heard = Date.now(); mused = 0; quietMic?.end(); quietMic = null; rested = false; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
   try {
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
@@ -359,7 +398,7 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
     else if (!silent && auto && !await soundOk()) { if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(true); }, { once: true, capture: true }); return; }
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
     if (!tale && !hi && !back && opt.loc && !b.wx && new Date().getHours() < 12 && get('opened', '') != dayId(Date.now())) await Promise.race([Promise.resolve(spotNow()).then(f => { if (f && !b.fix) b.fix = f; return weather(); }), new Promise(r => setTimeout(r, 2600))]).catch(() => {}); if (me != run) return drop();
-    const open_ = tale || hi || back ? null : opening();
+    const open_ = tale || hi ? null : due ? { x: due } : back ? null : opening();
     const first = tale ? tale.first : !hi && hushed() || open_ ? '' : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
@@ -371,7 +410,7 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
       onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error', cut = !bad && !tale && Date.now() - t0 > 9.5 * MIN && Date.now() - spoke < 3 * MIN; if (cut) setTimeout(() => begin(true), 300); end(cut ? 'One second.' : bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) }).finally(() => quietMic?.back());
     drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (!tale && !hushed()) put('self', Date.now()); if (open_) { c.sendUserMessage(`(app: ${open_.x}${langHint()})`); }
-    if (back && !hi && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    if (back && !hi && !open_ && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -405,7 +444,7 @@ async function pocket(on) {
   if (!on) { pocketWake?.release?.().catch(() => {}); pocketWake = null; return $('sky').focus({ preventScroll: true }); }
   if (cam) closeCam(); if (view != 'talkv') show('talkv'); $('pocketh').classList.remove('gone'); pocketT = setTimeout(() => $('pocketh').classList.add('gone'), 3500); pocketLook(); $('pocketb').focus(); await stayAwake();
 }
-async function stayAwake() { if (!inPocket) return; try { const w = await navigator.wakeLock?.request('screen'); if (inPocket) pocketWake = w; else w?.release(); } catch {} }
+async function stayAwake() { const need = () => inPocket || b.riding()?.on; if (!need() || (pocketWake && !pocketWake.released)) return; try { const w = await navigator.wakeLock?.request('screen'); if (need()) pocketWake = w; else w?.release(); } catch {} }
 function pocketLook() { if (!inPocket) return; $('pocket').dataset.s = state != 'on' ? state : mode == 'speaking' ? 'talk' : 'hear'; $('pocketb').setAttribute('aria-label', `Pocket mode. ${state == 'on' ? 'Glovia is with you' : 'Glovia is paused'}. Tap twice to go back.`); const t = Date.now() / 6e4; $('pocketd').style.transform = `translate(${Math.round(Math.sin(t) * 14)}px,${Math.round(Math.cos(t * .7) * 18)}px)`; }   // it wanders a little, so nothing burns into the screen
 setInterval(pocketLook, 250);
 $('pocket').addEventListener('pointerdown', e => {
@@ -516,12 +555,13 @@ $('wdlg').onclose = () => {
 };
 $('wadd').onclick = () => editPerson(null);
 // the profile: who it is, how the two are together, what she knows, when and where they came up
+const forgetSpot = p => { const q = el('button', 'plainb', `Forget where ${p.name} lives`); q.type = 'button'; q.onclick = () => { livesAt({ person: p.name, forget_it: true }); profile(b.S.people.find(x => x.id == p.id)); }; return q; };
 function profile(p) {
   who = p; const s = b.story(p), sec = (t, i, ...c) => { const h = el('h3'); h.append(ico(i), document.createTextNode(t)); return [h, ...c]; }, list = l => { const u = el('ul', 'plain'); u.append(...l.map(x => el('li', '', x))); return u; };
   const nm = $('vname'); nm.textContent = p.name; nm.style.animation = 'none'; nm.offsetWidth; nm.style.animation = ''; $('vseen').textContent = s.days.length ? `On ${s.days.length} day${s.days.length == 1 ? '' : 's'} in your journal, last ${daysAgo(s.days[0].k)}` : 'Not in your journal yet'; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
   const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { goDay(d.k); show('lifev'); }; li.append(q); return li; }));
   $('vbody').replaceChildren(...sec('You and ' + p.name, 'heart', el('p', p.bond ? '' : 'soft', p.bond || 'Glovia writes this when she has heard more.')), ...sec('What Glovia knows', 'spark', p.notes.length ? list(p.notes) : el('p', 'soft', 'Nothing yet.')),
-    ...(s.places.length ? sec('Places', 'pin', list(s.places.map(x => b.label(x)))) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); if (view != 'personv') came = view; show('personv'); $('personv').scrollTop = 0; sparks(s.days.map(d => d.k));
+    ...(s.places.length || p.lives ? sec('Places', 'pin', list([...new Set([...(p.lives ? [p.lives.x] : []), ...s.places.map(x => b.label(x))])]), ...(p.lives ? [forgetSpot(p)] : [])) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); if (view != 'personv') came = view; show('personv'); $('personv').scrollTop = 0; sparks(s.days.map(d => d.k));
 }
 $('vedit').onclick = () => editPerson(who); $('vclose').onclick = () => goBack();
 // one little light for every day with them, the newest nearest to the middle and the brightest. More lights: more often together

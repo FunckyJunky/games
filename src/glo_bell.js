@@ -20,7 +20,7 @@ export function ahead(tz) { try { const p = Object.fromEntries(new Intl.DateTime
 
 export async function bell(env, k, msg) { const r = await env.GLOBELL.get(env.GLOBELL.idFromName(k)).fetch("https://bell/", { method: "POST", body: JSON.stringify({ ...msg, k }) }); return r.json(); }
 /** after every save of her memory: the reminders and when they last talked */
-export const ring = (env, k, data) => bell(env, k, { op: "sync", reminders: live(data.reminders || []).map(({ id, t, x, rep, z }) => ({ id, t, x, rep, z })).slice(-60), ride: data.ride && !data.ride.del && data.ride.trip ? data.ride : null, talked: live(data.talks || []).reduce((m, x) => Math.max(m, x.t || 0), 0) }).catch((e) => { console.log("glo bell", String(e).slice(0, 120)); return {}; });
+export const ring = (env, k, data) => bell(env, k, { op: "sync", reminders: live(data.reminders || []).map(({ id, t, x, rep, z }) => ({ id, t, x, rep, z })).slice(-60), ride: data.ride && !data.ride.del && !data.ride.free && data.ride.trip ? data.ride : null, talked: live(data.talks || []).reduce((m, x) => Math.max(m, x.t || 0), 0) }).catch((e) => { console.log("glo bell", String(e).slice(0, 120)); return {}; });
 
 export class GloviaBell {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }

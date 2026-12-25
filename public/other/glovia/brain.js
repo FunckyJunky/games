@@ -144,6 +144,16 @@
     // the trip she follows, as long as it lasts
     riding(now = Date.now()) { const r = this.S.ride; return r && !r.del && r.trip && now < r.trip.end + 15 * MIN ? r : null; }
     follow(to, la, lo, trip, now = Date.now()) { this.S.ride = { at: Math.max(now, (this.S.ride?.at || 0) + 1), to: text(to, 80), la, lo, trip, done: [] }; const p = this.ownPlace(to), g = rides(trip)[0]; if (p && g) { p.by = word(g); p.at = Math.max(now, p.at + 1); } }
+    // already in a bus: only where they get off is known, so she watches the distance
+    board(to, la, lo, now = Date.now()) { const f = this.fix, at = Math.max(now, (this.S.ride?.at || 0) + 1), end = now + 3 * HOUR; return this.S.ride = { at, to: text(to, 80), la, lo, free: 1, on: 1, i: 0, done: ['go'], trip: { go: now, end, ch: 0, legs: [{ k: 'bus', l: '', d: '', id: '', f: '', t: text(to, 80), fi: '', ti: '', fp: f ? [f.la, f.lo] : [la, lo], tp: [la, lo], a: now, s: now, b: end, rt: 0, x: 0, tr: '', n: 0, p: '' }] } }; }
+    aboard(now = Date.now()) { return !!this.riding(now)?.on || /fast/.test(this.here(now).way || ''); }
+    // where somebody can be found: what was told, else a place that carries their name
+    spotOf(p) { if (p.lives) return p.lives; const n = norm(p.name).split(' ')[0], r = norm(p.rel), hit = w => w.includes(n) || (r && !r.includes(' ') && w.includes(r)), q = live(this.S.places).find(q => q.name && q.kind != 'home' && q.kind != 'work' && hit(norm(q.name).split(' ').map(w => w.replace(/s$/, ''))) ) || live(this.S.places).find(q => q.name && q.kind != 'home' && q.kind != 'work' && hit(norm(q.name).split(' '))); return q ? { x: q.name, la: q.la, lo: q.lo } : null; }
+    // people within a walk of here, nearest first. Not next door to their own home or work: that is every day
+    close(now = Date.now(), r = 800) {
+      const f = this.fix, h = this.here(now).p; if (!f || now - f.t > 5 * MIN || h?.kind == 'home' || h?.kind == 'work') return []; const own = live(this.S.places).filter(p => p.kind == 'home' || p.kind == 'work');
+      return live(this.S.people).map(p => ({ p, s: this.spotOf(p) })).filter(x => x.s && !own.some(o => dist(o, x.s) < 400)).map(x => ({ ...x, m: Math.round(dist(f, x.s)) })).filter(x => x.m < r).sort((a, b) => a.m - b.m);
+    }
     unfollow(now = Date.now()) { const was = this.riding(now); this.S.ride = { at: Math.max(now, (this.S.ride?.at || 0) + 1), del: 1 }; return was; }
     // what she could say when it is quiet: only subjects she knows something about, the freshest first
     musings(news = [], now = Date.now()) {
@@ -180,7 +190,7 @@
       if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
       if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.${this.wx.f ? ` Today: ${this.wx.f}.` : ''}`);
       const F = this.felt(now); if (F) L.push(`The mood you last noticed: ${['a little ', '', 'very '][F.k - 1] || ''}${F.x}, ${long(now - F.t)} ago.`);
-      const R = this.riding(now), S_ = !R && this.usual(now); if (R) L.push(`THEIR TRIP: they are going to ${R.to}, and you follow it: ${tripText(R.trip, now)}`); else if (S_) L.push(`Around this time they usually go from ${this.label(S_.from)} to ${S_.p.name} (${S_.n} times seen)${S_.p.by ? `, last time by ${S_.p.by}` : ''}. It is a habit, not a fact for today.`);
+      const R = this.riding(now), S_ = !R && this.usual(now); if (R) L.push(R.free ? `THEIR TRIP: they are in a bus or train and get off at ${R.to}. You do not know the line or the times.` : `THEIR TRIP: they are going to ${R.to}, and you follow it: ${tripText(R.trip, now)}`), R.on && L.push('BUS MODE: they are on it now. Talk little: answer in one short sentence, ask nothing, start nothing. The app tells you when their stop is coming; then say it at once.'); else if (S_) L.push(`Around this time they usually go from ${this.label(S_.from)} to ${S_.p.name} (${S_.n} times seen)${S_.p.by ? `, last time by ${S_.p.by}` : ''}. It is a habit, not a fact for today.`);
       const U = this.upcoming(now).slice(0, 8); if (U.length) L.push(`Reminders you keep for them: ${U.map(u => `${dayName(u.t, now)} ${hm(u.t)}${u.r.rep ? ` (${u.r.rep})` : ''}: ${u.r.x}`).join('; ')}.`);
       const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');
     }
@@ -215,13 +225,13 @@
     // the old sailor's first words
     ahoy(now = Date.now(), r = Math.random()) {
       const n = this.S.name.x ? ' ' + this.S.name.x : '', w = this.here(now), t = this.S.talks.some(x => !x.del), one = a => a[Math.floor(r * a.length) % a.length];
-      const R = this.riding(now); if (R && (t || n)) return `[laughs] Ahoy${n}! Bound for ${R.to}, are we? I've me good eye on ${word(rides(R.trip)[0])}.`;
+      const R = this.riding(now); if (R && !R.free && (t || n)) return `[laughs] Ahoy${n}! Bound for ${R.to}, are we? I've me good eye on ${word(rides(R.trip)[0])}.`;
       return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : on(now).getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${this.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]);
     }
     // her first words, from where and when it is
     hello(now = Date.now(), r = Math.random()) {
       const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = on(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
-      const R = this.riding(now), u = !R && w.way && this.usual(now); if (R && (t || n)) return `[happy] Hey${N}. ${R.trip.go > now + 2 * MIN ? `Still going to ${R.to}?` : `On our way to ${R.to}, then.`} ${word(rides(R.trip)[0])[0].toUpperCase() + word(rides(R.trip)[0]).slice(1)}, I've got my eye on it.`; if (u) return `[curious] Hey${N}. On the move. Off to ${u.p.name}${u.p.by ? `, ${u.p.by} again` : ''}?`;
+      const R = this.riding(now), u = !R && w.way && this.usual(now); if (R && !R.free && (t || n)) return `[happy] Hey${N}. ${R.trip.go > now + 2 * MIN ? `Still going to ${R.to}?` : `On our way to ${R.to}, then.`} ${word(rides(R.trip)[0])[0].toUpperCase() + word(rides(R.trip)[0]).slice(1)}, I've got my eye on it.`; if (u) return `[curious] Hey${N}. On the move. Off to ${u.p.name}${u.p.by ? `, ${u.p.by} again` : ''}?`;
       if (!t && !n) return "[warmly] Hi. I'm Glovia. Good to finally meet you. What should I call you?";
       if (w.way) return one([`[curious] Hi${N}. We're on the move. Where are you headed?`, `[playful] Hey${N}. Going somewhere good?`]);
       if (w.spot || (w.p && !w.p.name)) return one([`[curious] Hey${N}. I don't know this place yet. Where are we?`, `[curious] Hi${N}. This is new. What brings you here?`]);

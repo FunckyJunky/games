@@ -5,6 +5,7 @@
 // really makes, at most 60 plans a day per person and 400 for all, answers kept 40 seconds.
 //   GET /api/glo/bus?la=&lo=&tla=&tlo=[&at=ms | &by=ms]  -> {ok, trips: [trip]}    from here to there, also &to=words and &from=words
 //   GET /api/glo/bus?la=&lo=                              -> {ok, near: [...]}     what leaves around here
+//   GET /api/glo/bus?find=words[&la=&lo=]              -> {ok, name, at: [la, lo]}   where is that
 //   GET /api/glo/bus?ride=<id>&f=<stop>&t=<stop>&s=ms     -> {ok, leg: {a, b, rt, x, tr}}   one ride again: how late is it now
 // trip {go, end, ch, legs: [walk {w:1, a, b, m} | ride {k:"bus", l:"30", d:headsign, id, f, t, fi, ti, fp, tp, a, s, b, rt, x, tr, n, p}]}
 //   times in ms; a = leaves, s = should have left, b = arrives, m = metres, rt = live, x = cancelled, tr = platform, n = stops, p = the stop before theirs
@@ -53,6 +54,7 @@ export async function again(env, id, f, t, s) {
 export async function bus(env, q, take) {
   const n = (k) => { const x = q.get(k); return x === null || x === "" ? NaN : Number(x); }, spot = (a, b) => { const la = n(a), lo = n(b); return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [+la.toFixed(4), +lo.toFixed(4)] : null; };
   if (q.get("ride")) { if (!(await take("ul", LOOK_ONE, LOOK_ALL))) return { ok: false, error: "enough" }; const g = await again(env, one(q.get("ride"), 120), one(q.get("f"), 80), one(q.get("t"), 80), n("s") || Date.now()); return g ? { ok: true, leg: g } : { ok: false, error: "gone" }; }
+  if (q.get("find")) { if (!(await take("u", PLAN_ONE, PLAN_ALL))) return { ok: false, error: "enough" }; const p = await find(env, one(q.get("find"), 100), spot("la", "lo")); return p ? { ok: true, name: p.name, at: p.at } : { ok: false, error: "to" }; }
   if (!(await take("u", PLAN_ONE, PLAN_ALL))) return { ok: false, error: "enough" };
   let from = spot("la", "lo"), to = spot("tla", "tlo"); const names = {};
   if (q.get("from")) { const p = await find(env, one(q.get("from"), 100), from); if (!p) return { ok: false, error: "from" }; from = p.at; names.from = p.name; }

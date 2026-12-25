@@ -17,11 +17,13 @@
 //   POST   /api/glo/bell {op, ...}           notifications on her phone: reminders, and a message from her (src/glo_bell.js)
 //   GET POST /api/glo/photo                a photo they show her: kept here, and what is in it (src/glo_photo.js)
 //   GET    /api/glo/bus?...                  which bus, tram or train to take and how late it is (src/glo_bus.js)
+//   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
 // D1: glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
+import { around } from "./glo_around.js";
 import { gloClaude } from "./glo_claude.js";
 import { bell, ring } from "./glo_bell.js";
 import { bus } from "./glo_bus.js";
@@ -240,6 +242,10 @@ export async function handleGlo(request, env, url) {
     try { return await where(env, k, la, lo); } catch (e) { return json({ ok: false, error: "The map didn't answer." }, 502); }
   }
   if (path === "/api/glo/photo") return photo(request, env, k, url, b, (what, mine, all) => take(env, k, what, mine, all));
+  if (path === "/api/glo/around" && method === "GET") {
+    const la = num(url.searchParams.get("la")), lo = num(url.searchParams.get("lo")); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
+    try { return json(await around(env, la, lo, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo around", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
   if (path === "/api/glo/bus" && method === "GET") {
     try { return json(await bus(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo bus", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
   }
