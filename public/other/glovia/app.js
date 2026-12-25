@@ -43,7 +43,8 @@ async function pull() {
     if (dirty || !j.data) { dirty = true; push(); } draw();
   } catch { note('No connection with error.blue now. Everything is kept on this device.'); }
 }
-function wipe() { b = new Brain(); base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use', 'told']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
+function wipe() { talk = []; if (state != 'off') stop('Tap the dots to talk.'); b = new Brain();   // a talk that is still going is forgotten too
+  base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
 
 /* ---------- where: position, street names, weather ---------- */
 let watch = 0, locErr = '', nameBusy = false;
@@ -157,13 +158,13 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
-    const first = tale ? tale.first : sailor() ? ahoy() : b.hello(); let hush = 0;
+    const first = tale ? tale.first : sailor() ? ahoy() : b.hello();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
       dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
-      onMessage: m => say((m.role ?? m.source) == 'user', m.message), onModeChange: m => { mode = m.mode; if (tale) { clearTimeout(hush); if (mode == 'speaking') tale.g.voice(); else if (tale.g.on) hush = setTimeout(() => tale.g.finish(), 1100); } }, ...(tale ? { onAudioAlignment: a => tale.g.letters(a) } : {}),
+      onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale?.mode(mode); }, ...(tale ? { onAudioAlignment: a => tale.letters(a) } : {}),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) });
-    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) c.setMicMuted(muted = true); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, asText); } if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -173,11 +174,11 @@ function end(line) {
 }
 let thinking = false;
 async function think() {   // after a talk: what she learned, who came up, and the journal of that day. Later also days that passed without a talk
-  if (thinking) return; thinking = true; const gave = new Set();
+  if (thinking) return; thinking = true; const gave = new Set(), B = b;
   try { for (let n = 0; n < 8; n++) {
     const q = pend[0], t = q ? q.x || String(q) : '', k = q ? q.d || dayId(Date.now()) : b.unwritten(); if (!k || (!q && gave.has(k))) break; if (!q) gave.add(k);
     const r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now(), day: `${k} (${dayName(b.bounds(k)[0], Date.now())})`, events: b.dayText(k), journal: live(b.S.days).find(x => x.id == k)?.x || '' }) });
-    if (!r.ok) break; b.learn(await r.json(), Date.now(), k); keep(); if (q) { pend.shift(); put('pend', pend); } draw();
+    if (!r.ok) break; const j = await r.json(); if (b != B) break; b.learn(j, Date.now(), k); keep(); if (q) { pend.shift(); put('pend', pend); } draw();
   } } catch {}
   thinking = false;
 }
@@ -344,20 +345,28 @@ $('jdlg').onclose = () => { if ($('jdlg').returnValue != 'save') return; const x
 $('jall').onclick = () => day == LIST ? flip(1, [written().at(-1), 0]) : flip(-1, [LIST, 0]);
 function saveBook() { const D = live(b.S.days).map(y => { const P = live(b.S.people).filter(p => p.days.includes(y.id)).map(p => p.name), ev = b.dayText(y.id); return `${new Date(b.bounds(y.id)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\n${y.x}${P.length ? '\n\nPeople: ' + P.join(', ') : ''}${ev ? '\n\n' + ev : ''}`; }); const u = URL.createObjectURL(new Blob([D.join('\n\n\n')], { type: 'text/plain' })), a = el('a'); a.href = u; a.download = `journal-${dayId(Date.now())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
 // play this day: look/film.js makes a short film of what the page knows
-// and she tells it (or the old sailor does): /api/glo/tell writes the day as a story in their own way, the agent speaks it as its first words,
-// and the film follows the voice. After it she is simply there, listening. Without a microphone, or when typing is on, the film plays silent.
+// and she tells it (or the old sailor does), live: the agent opens, gets the page as a message from the app, and tells it in their own way. The film
+// follows the voice. After it they are simply there, listening. Without a microphone, or when typing is on, the same story plays as text.
 const wait = ms => new Promise(r => setTimeout(r, ms)), bare = x => EL.stripAudioTags(x).replace(/\s+/g, ' ').trim(), letters = x => norm(x).replace(/ /g, '');
-async function story(k) {
-  const y = live(b.S.days).find(x => x.id == k)?.x || '', ev = b.dayText(k), who = sailor() ? 'sailor' : 'glovia', id = [k, who, norm(y + ev)].join('|'), kept = get('told', []).find(x => x.id == id); if (kept) return kept.l;
-  const people = live(b.S.people).filter(p => p.days.includes(k)).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}`).join(', '), r = await api('tell', { method: 'POST', body: JSON.stringify({ who, day: new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), name: b.S.name.x, journal: y, events: ev, people }) });
-  if (!r.ok) throw Error('tell ' + r.status); const l = (await r.json()).lines; put('told', [{ id, l }, ...get('told', [])].slice(0, 8)); return l;
+const cut = x => (bare(x).match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) || []).map(q => q.trim()).filter(Boolean).reduce((a, q) => { const l = a.at(-1); if (l && (l.length < 28 || q.length < 14) && l.length + q.length < 130) a[a.length - 1] = l + ' ' + q; else a.push(q); return a; }, []).slice(0, 12);
+function teller(k, heard) {
+  const wd = new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long' }), n = b.S.name.x, people = live(b.S.people).filter(p => p.days.includes(k)).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}`).join(', '), day_ = k == dayId(Date.now()) ? 'today' : `${daysAgo(k)}`;
+  const say_ = `tell them the story of ${day_} now, out loud, as a friend who gives the day back to them. This one time you may talk longer: six to eight short sentences in a row, in the order it happened, fully in your own character${sailor() ? ', with two or three real jokes with a punchline and your parrot in it' : ', with your dry humour'}. Say everything that happened, name the places and the people, and close the day kindly. Do not ask a question, use no tools, and invent nothing about their day. If something in it is sad or serious, tell that part softly and without a joke. The journal page: "${(live(b.S.days).find(x => x.id == k)?.x || 'empty').replace(/"/g, "'").slice(0, 3000)}" What was logged: ${b.dayText(k).replace(/\n/g, '; ').slice(0, 1500) || 'nothing'}. People: ${people || 'nobody'}.`;
+  let c = null, phase = 0, g = null, quiet = 0, early = [], t0 = 0; const go = () => { if (phase || !c) return; phase = 1; c.sendUserMessage(`(app: ${say_})`); };
+  return {
+    first: sailor() ? `[laughs] Arrr, sit down${n ? ', ' + n : ''}, and let old Barnaby tell ye about ${day_ == 'today' ? 'today' : 'yer ' + wd}!` : `[playful] Right${n ? ', ' + n : ''}. Get comfortable. This was ${day_ == 'today' ? 'today' : 'your ' + wd}.`,
+    ready(x, asText) { c = x; if (asText) go(); },
+    text(x) { if (!phase || g) return; const l = cut(x); if (!l.length) return; g = follower(l); early.forEach(a => g.letters(a)); if (t0) g.voice(t0); heard(l, g); },
+    letters(a) { if (phase) g ? g.letters(a) : early.push(a); },
+    mode(m) { clearTimeout(quiet); if (m == 'speaking') { if (phase) { t0 ||= performance.now(); g?.voice(t0); } } else quiet = setTimeout(() => { if (!phase) go(); else if (g?.on) g.finish(); }, phase ? 1100 : 350); }
+  };
 }
 // where the voice is: which line, and how far in it. Exact when the voice sends the time of each letter, else reckoned from its usual speed
 function follower(lines) {
   const L = lines.map(x => letters(bare(x))), N = L.map((_, i) => L.slice(0, i).join('').length), all = L.join('').length, at = []; let t0 = 0, len = 0, tag = false, done = 0;
   return {
     letters(a) { const c = a.chars || [], s = a.char_start_times_ms || a.charStartTimesMs || [], d = a.char_durations_ms || a.charDurationsMs || a.charsDurationsMs || []; c.forEach((x, i) => { if (x == '[') tag = true; if (!tag && letters(x)) at.push(len + (s[i] || 0)); if (x == ']') tag = false; }); if (c.length) len += (s[c.length - 1] || 0) + (d[c.length - 1] || 0); },
-    voice() { t0 ||= performance.now(); }, finish() { done ||= performance.now(); }, get on() { return !!t0; }, get over() { return !!done; },
+    voice(t) { t0 ||= t || performance.now(); }, finish() { done ||= performance.now(); }, get on() { return !!t0; }, get over() { return !!done; },
     now() { if (!t0) return [0, 0]; let n; const t = performance.now() - t0; if (at.length > 8) { n = at.findIndex(x => x > t); if (n < 0) n = at.length; } else n = t / 1000 * 12.5; if (done) n = all; n = Math.min(n, all); let i = N.findLastIndex(x => x <= n); return [i, Math.min(1, (n - N[i]) / Math.max(1, L[i].length))]; }
   };
 }
@@ -369,9 +378,11 @@ $('jplay').onclick = async () => {
     const m = await import('./look/film.js'), make = lines => m.film($('filmc'), { title: wd, date: D.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), stops: lines == plain || !stops.length ? stops : lines.map((x, i) => stops.find(q => norm(q.name).length > 3 && norm(x).includes(norm(q.name))) || stops[Math.round(i * (stops.length - 1) / Math.max(1, lines.length - 1))]), lines, people: P, end: `That was ${wd}.` }, pics); if (me.stop) return;
     let f = make(plain), v = null, t = 0, prev = 0, w = 0, ready = false; const who = sailor() ? 'Barnaby' : 'Glovia';
     (async () => {
-      const c = opt.quiet ? null : conv; if (!opt.quiet && state != 'off') stop('One second.'); try { const l = (await Promise.all([story(k), Promise.resolve(c?.endSession()).catch(() => {}).then(() => wait(c ? 700 : 0))]))[0]; if (me.stop) return; const g = follower(l); if (!opt.quiet && await start(false, true, { first: l.join(' '), g })) { if (me.stop) return; v = g; me.told = true; } f = make(l.map(bare)); } catch (x) { console.warn('story', x); }
-      ready = true;
-    })();
+      const c = conv; if (state != 'off') stop('One second.'); await Promise.resolve(c?.endSession()).catch(() => {}); if (c) await wait(700); if (me.stop) return;
+      const T = text => teller(k, (l, g) => { if (me.stop) return; f = make(l); if (!text) { v = g; me.told = true; } ready = true; });
+      if (!(!opt.quiet && await start(false, true, T(false)))) { if (me.stop) return; me.text = true; if (!await start(true, true, T(true))) ready = true; }
+      await wait(25000); if (!ready) { ready = true; if (!me.stop) stop('Tap the dots to talk.'); }
+    })().catch(x => { console.warn('story', x); ready = true; });
     (function step(now) {
       if (me.stop) return; const dt = Math.min(.1, (now - prev) / 1000 || 0), S = f.shots, last = S.at(-1); prev = now;
       if (!ready || (v && !v.on && w < 40)) { w += dt; t = Math.min(1.5, t + dt); }                       // the title, until the voice begins
@@ -382,7 +393,7 @@ $('jplay').onclick = async () => {
   } catch (x) { console.warn('film', x); shut(); note('The film could not start. Check your internet.'); }
 };
 // the film is over: she stays and listens. Closed halfway: she stops too
-function shut(end) { const f = film; if (!f) return; f.stop = true; film = null; $('film').hidden = true; if (end === true) { if (f.told && state == 'on' && !left) conv.setMicMuted(muted = false); } else if (f.told || state == 'wait') stop('Tap the dots to talk.'); }
+function shut(end) { const f = film; if (!f) return; f.stop = true; film = null; $('film').hidden = true; if (end === true) { if (f.told && state == 'on' && !left) conv.setMicMuted(muted = false); else if (f.text && state != 'off') stop('Tap the dots to talk.'); } else if (f.told || f.text || state != 'off') stop('Tap the dots to talk.'); }
 $('filmx').onclick = () => shut(); addEventListener('keydown', e => { if (e.key == 'Escape' && film) shut(); });
 
 /* ---------- setup ---------- */

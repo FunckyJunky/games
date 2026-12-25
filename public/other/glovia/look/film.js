@@ -31,6 +31,7 @@ export function film(cv, day, pics) {
       x.shadowColor = 'rgba(50,20,8,.4)'; x.shadowBlur = 26 * d; x.shadowOffsetY = 10 * d; x.fillStyle = '#fffaf0'; x.fillRect(-206, -160, 412, 372); x.shadowColor = 'transparent'; const im = pics[st.kind] || pics.other; x.imageSmoothingEnabled = false; if (im?.complete && im.naturalWidth) x.drawImage(im, -192, -146, 384, 288);
       x.fillStyle = '#2c2745'; x.textAlign = 'center'; x.font = `700 38px ${HAND}`; let n = st.name; while (n.length > 4 && x.measureText(n).width > 380) n = n.slice(0, -2).trimEnd() + '…'; x.fillText(n, 0, 178); x.font = `500 25px ${HAND}`; x.fillStyle = '#8a5a4a'; x.fillText(st.time, 0, 203); x.restore(); });
     x.restore();
+    if (!day.stops.length) dots(W / 2 + Math.sin(t * .4) * 6, cy, Math.min(W, H) * .036, clamp((t - 2) / 2), '#c43d25', t);   // no places that day: she is in the picture herself
     // light: a lamp over the table, dark at the edges
     let g = x.createRadialGradient(W * .42, cy * .8, 0, W / 2, cy, Math.hypot(W, H) * .62); g.addColorStop(0, 'rgba(255,214,150,.16)'); g.addColorStop(.55, 'rgba(60,22,8,.05)'); g.addColorStop(1, 'rgba(34,10,4,.62)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     const fs = clamp(W / 15, 25, 38); x.textAlign = 'center';

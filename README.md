@@ -602,7 +602,7 @@ public/                 the website
                         node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
                         by the [tone] each reply starts with. look/ = how it looks: book.js the journal as a 3D
                         leather book (Three.js; words stay real text on the page, snap() paints them on the sheet while it turns), beads.js
-                        her dots as lit beads, film.js "Play this day" (told out loud: /api/glo/tell writes the story, the agent speaks it as its first message, the film follows its letters), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
+                        her dots as lit beads, film.js "Play this day" (told out loud: teller() in app.js has the agent tell the page live, the film follows the voice letter by letter), stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
                         surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Barnaby, the old
                         pirate sailor, is a choice in Setup (SAILOR in app.js). src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
