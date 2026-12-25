@@ -5,6 +5,7 @@ const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwho
 const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
 const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+const ico = (n, c) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); e.setAttribute('class', c || 'i'); e.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + n); e.append(u); return e; }, face = (b, n, t) => b.replaceChildren(ico(n), el('span', '', t));   // a button's icon and words
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('glovia.' + k)) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem('glovia.' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(24))].map(x => A[x % 32]).join(''); };   // 32 letters: every one equally likely
 let code = get('code', ''); if (!/^[A-HJ-NP-Z2-9]{24}$/.test(code)) put('code', code = newCode());
@@ -49,6 +50,7 @@ async function names() {   // ask what the unnamed spots are called, one at a ti
   nameBusy = false;
 }
 const WX = c => c == 0 ? 'clear' : c < 3 ? 'some clouds' : c == 3 ? 'cloudy' : c < 50 ? 'fog' : c < 58 ? 'drizzle' : c < 68 ? 'rain' : c < 78 ? 'snow' : c < 83 ? 'rain showers' : c < 87 ? 'snow showers' : 'thunderstorm';
+const wxIcon = w => /snow/.test(w.x) ? 'snow' : /thunder/.test(w.x) ? 'storm' : /rain|drizzle/.test(w.x) ? 'rain' : w.x == 'fog' ? 'fog' : w.x == 'clear' ? w.day ? 'sun' : 'moon' : 'cloud';
 async function weather() {
   const f = b.fix; if (!f || (b.wx && Date.now() - b.wx.t < 20 * MIN && dist(b.wx, f) < 15000)) return;
   try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${f.la.toFixed(2)}&longitude=${f.lo.toFixed(2)}&current=temperature_2m,weather_code,is_day`)).json(), c = j.current; b.wx = { t: Date.now(), la: f.la, lo: f.lo, x: WX(c.weather_code), c: Math.round(c.temperature_2m), day: c.is_day }; put('wx', b.wx); draw(); } catch {}
@@ -70,7 +72,10 @@ function locate(on) {
 }
 setInterval(() => { if (document.visibilityState == 'visible' && b.fix && !b.way && Date.now() - b.fix.t < 4 * MIN) { const r = b.feed({ ...b.fix, t: Date.now(), sp: 0 }); if (r) { names(); arrived(r); draw(); } keep(); here(); } }, MIN / 2);   // standing still sends no new positions
 function here() {
-  const h = b.here(), w = b.wx ? `, ${b.wx.c}° ${b.wx.x}` : ''; $('where').textContent = (h.p ? b.label(h.p) : h.way ? 'On the move' : h.spot ? 'A new spot' : opt.loc ? 'Looking for you' : locErr || 'Location is off') + (h.p || h.way || h.spot ? w : '') + (eyes.on && Date.now() - eyes.t < 3 * MIN ? ', camera on' : '');
+  const h = b.here(), row = (n, t) => { const r = el('span'); r.append(ico(n), el('b', '', t)); return r; }, R = [];
+  // short: a name, else the street without the city
+  R.push(h.p ? row(KINDS.includes(h.p.kind) && h.p.name ? h.p.kind : 'pin', h.p.name || h.p.geo?.name || h.p.geo?.street || h.p.geo?.city || 'New place') : h.way ? row('go', 'On the move') : h.spot ? row('pin', 'New place') : row(opt.loc ? 'pin' : 'nopin', opt.loc ? 'Looking for you' : locErr || 'Location is off'));
+  if (b.wx && (h.p || h.way || h.spot)) R.push(row(wxIcon(b.wx), `${b.wx.c}°`)); if (eyes.on && Date.now() - eyes.t < 3 * MIN) R.push(row('eye', 'Camera on')); $('where').replaceChildren(...R);
   const hr = new Date().getHours(); $('talkv').classList.toggle('night', b.wx ? !b.wx.day : hr >= 21 || hr < 7);
 }
 
@@ -114,8 +119,8 @@ function say(me, s) {
   talk.push((me ? 'Them: ' : 'Glovia: ') + s); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
 }
 function set(s, line) {
-  state = s; $('talk').textContent = s == 'wait' ? 'Calling her' : s == 'on' ? 'Bye' : 'Talk'; $('talk').disabled = s == 'wait'; $('type').hidden = s != 'off'; $('mute').hidden = s != 'on' || typed; $('sayf').hidden = !(s == 'on' && typed);
-  if (s == 'off') { conv = null; muted = false; $('mute').textContent = 'Mute mic'; $('mute').setAttribute('aria-pressed', 'false'); wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
+  state = s; face($('talk'), s == 'on' ? 'bye' : 'mic', s == 'wait' ? 'Calling her' : s == 'on' ? 'Bye' : 'Talk'); $('talk').disabled = s == 'wait'; $('type').hidden = s != 'off'; $('mute').hidden = s != 'on' || typed; $('sayf').hidden = !(s == 'on' && typed);
+  if (s == 'off') { conv = null; muted = false; face($('mute'), 'micoff', 'Mute mic'); $('mute').setAttribute('aria-pressed', 'false'); wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
 }
 const why = e => { const m = String(e?.message || e || ''), n = (e?.name || '') + m; return /NotAllowed|Permission denied/i.test(n) ? 'I need your microphone. Allow it for this page, or tap Type.' : /NotFound|Requested device/i.test(n) ? "I can't find a microphone. Tap Type to write to me." : /quota|limit|credit|concurren/i.test(m) ? "My talking time is used up for now. Try again later, or check your ElevenLabs plan." : "I can't reach my voice right now. Check your internet and try again."; };
 async function start(asText) {
@@ -144,7 +149,7 @@ async function think() {   // after a talk she thinks about it; without one, onc
 }
 $('talk').onclick = () => { if (state == 'off') start(false); else if (state == 'on') { const c = conv; end('Good talk. Tell me later how it went.'); c.endSession(); } };
 $('type').onclick = () => start(true);
-$('mute').onclick = () => { muted = !muted; conv.setMicMuted(muted); $('mute').textContent = muted ? 'Unmute mic' : 'Mute mic'; $('mute').setAttribute('aria-pressed', muted); };
+$('mute').onclick = () => { muted = !muted; conv.setMicMuted(muted); face($('mute'), muted ? 'mic' : 'micoff', muted ? 'Unmute mic' : 'Mute mic'); $('mute').setAttribute('aria-pressed', muted); };
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
 
 /* ---------- her: rings of dots, each a particle on a spring. Her mood decides how they move ---------- */
@@ -208,7 +213,7 @@ function marks() { if (!layer) return; layer.clearLayers(); for (const { p, ms }
 function edit(p) { pick = p; const s = b.stats(p.id); $('ptitle').textContent = b.label(p); $('pinfo').textContent = `${s.n} visit${s.n == 1 ? '' : 's'}, ${long(s.ms)} in total. ${[p.geo?.street, p.geo?.city].filter(Boolean).join(', ')}`; $('pname').value = p.name; $('pkind').value = p.kind; $('pdlg').showModal(); }
 $('pdlg').onclose = () => { const v = $('pdlg').returnValue; if (v == 'save') { pick.name = $('pname').value.trim(); pick.kind = $('pkind').value; pick.at = Date.now(); } else if (v == 'drop') b.drop('places', pick.id); else return; keep(true); draw(); here(); };
 function drawPlaces() {
-  const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; q.append(el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? dayName(last, Date.now()) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
+  const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; q.append(ico(p.name ? p.kind : 'pin'), el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? dayName(last, Date.now()) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
   if (!t.length) $('plist').append(el('li', 'soft', opt.loc ? 'No places yet. Stay somewhere for a minute with the app open and it shows up here.' : 'Turn on location in Setup and your places show up here.')); marks();
 }
 
@@ -217,10 +222,10 @@ let back = 0;
 function drawLife() {
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
   const y = live(b.S.days).find(x => x.id == dayId(+s)); $('diary').hidden = !y; $('diary').textContent = y?.x || '';
-  const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x', 'Delete'); li.append(el('time', '', hm(Math.max(r.t, +s))), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
+  const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); li.append(el('time', '', hm(Math.max(r.t, +s))), ico(r.v ? r.p.name ? r.p.kind : 'pin' : 'note'), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
   if (!R.length) $('tl').append(el('li', 'soft', '')), $('tl').firstChild.style.display = 'block', $('tl').firstChild.textContent = back ? 'Nothing saved for this day.' : 'Nothing yet today. Tell Glovia what you are doing.';
   $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
-  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x', 'Delete'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
+  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
   $('facts').replaceChildren(...(box.length ? box : [el('p', 'soft', 'Nothing yet. She learns it while you talk.')]));
 }
 $('dprev').onclick = () => { back++; drawLife(); }; $('dnext').onclick = () => { back = Math.max(0, back - 1); drawLife(); };
@@ -236,7 +241,7 @@ $('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.
 $('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
 $('eyetry').onclick = async () => { $('eyetry').disabled = true; $('eyest').textContent = 'Looking.'; const r = await eye(true); $('eyetry').disabled = false; $('eyest').textContent = r.text ? 'She sees: ' + r.text : eyeWords[r.e]; };
 $('purl').textContent = 'https://error.blue/api/glo/ping';
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('code')); $('copy').textContent = 'Selected, now copy it'; } setTimeout(() => $('copy').textContent = 'Copy code', 2500); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); face($('copy'), 'copy', 'Copied'); } catch { getSelection().selectAllChildren($('code')); face($('copy'), 'copy', 'Selected, now copy it'); } setTimeout(() => face($('copy'), 'copy', 'Copy code'), 2500); };
 $('usecode').onclick = async () => {
   const v = await ask('Use another code', 'This device then shows what Glovia knows under that code. What is on this device now stays on error.blue under the old code, so keep that one if you need it.', 'Use it', true); if (v == null) return; const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!/^[A-HJ-NP-Z2-9]{24}$/.test(c)) return note("That code doesn't look right. It has 24 letters and digits."); if (c == code) return;
