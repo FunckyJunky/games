@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Ten Thousand Summers
+Comment=A little machine, an old hill and a wheel
+Exec=summers
+Icon=summers
+Categories=games;
+Terminal=false
+Type=Application
+

@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "summers",
+      "name": "Ten Thousand Summers",
+      "version": "1.0",
+      "built": "2026-12-25",
+      "about": "A little machine, an old hill and a wheel. No spoilers.",
+      "category": "game",
+      "desktop": "summers.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/summers.opk",
+      "size": 135168,
+      "sha256": "7a8b80da777462316da284f5a390bce1447aaf2e669994e7bf1b6dbcb76e0119",
+      "icon": "icons/summers.png",
+      "shot": "shots/summers.png",
+      "notes": "First release. Best played without knowing anything about it."
+    },
+    {
       "id": "aftermath",
       "name": "Rainglow Aftermath",
       "version": "1.0",
@@ -270,7 +286,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T01:34Z",
+  "updated": "2026-12-25T01:45Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
