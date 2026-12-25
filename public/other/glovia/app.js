@@ -131,6 +131,7 @@ const tools = {
   log_moment: ({ doing }) => { const r = b.moment(doing); keep(); draw(); return r; },
   name_place: ({ name, kind }) => { const r = b.namePlace(name, KINDS.includes(kind) ? kind : ''); keep(); names(); draw(); here(); return r; },
   save_person: ({ name, relation, note }) => { const r = b.person(name, relation, note); keep(); draw(); return r; },
+  remind_me: ({ what, at, in_minutes, repeat }) => { const n = b.S.reminders.length, r = b.remind(what, at, in_minutes, repeat); if (b.S.reminders.length > n) { keep(true); draw(); if (!(opt.bell == 'all' || opt.bell == 'reminders')) return r + ' But notifications are off on this phone, so it only works while the app is open. Tell them to turn them on in Setup.'; } return r; },
   recall: ({ query }) => b.recall(String(query ?? '')),
   forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
@@ -156,24 +157,46 @@ let news = get('news', []), newsT = 0;
 async function readNews() { if (opt.news === false || Date.now() - newsT < 4 * MIN) return; newsT = Date.now(); try { const j = await (await api('projects')).json(); if (!j.items?.length) return; const top = news[0]?.t || 0, fresh = j.items.filter(x => x.t > top); news = j.items; put('news', news); if (top && fresh.length && state == 'on') conv.sendContextualUpdate('New from their projects, just now: ' + fresh.slice(0, 4).map(x => x.x).join(' | ')); } catch { newsT = 0; } }
 const projects = () => { const x = opt.news === false ? '' : b.projectsText(news); return x ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${x}` : ''; };
 setInterval(() => { if (document.visibilityState == 'visible') readNews(); }, 5 * MIN);
+// a notification of hers was tapped: the talk starts with those words
+let tapped = ''; const takeHi = () => { const x = tapped; tapped = ''; return x; };
+const readHash = () => { const m = /^#hi=(.+)/.exec(location.hash); if (m) { try { tapped = decodeURIComponent(m[1]).slice(0, 260); } catch {} history.replaceState(null, '', location.pathname); } }; readHash();
+navigator.serviceWorker?.addEventListener('message', e => { const x = String(e.data?.hi || '').slice(0, 260); if (!x) return; show('talkv'); if (state == 'on') return app(`they tapped your notification: "${x}". Go on from there.`); tapped = x; if (state == 'wait') stop('One second.'); begin(true); });
+// a reminder that comes due during a talk: she says it herself
+let dueT = Date.now(); setInterval(() => { const now = Date.now(); if (state == 'on') for (const { r, t } of b.upcoming(dueT)) if (t <= now) app(`it is time for a reminder they asked for: "${r.x}". Tell them now, in one sentence.`); dueT = now; }, 4e3);
+// notifications: off, only reminders, or also a message from her now and then (src/glo_bell.js)
+const bellPost = o => api('bell', { method: 'POST', body: JSON.stringify(o) }).then(r => r.json()), who_ = () => sailor() ? 'sailor' : 'glovia', zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function setBell(mode) {
+  const say_ = x => { $('bellst').textContent = x; }; let ok = false;
+  try {
+    if (mode == 'off') { const s = await (await navigator.serviceWorker?.getRegistration('/other/glovia/'))?.pushManager?.getSubscription(); if (s) { await bellPost({ op: 'unsub', endpoint: s.endpoint }); await s.unsubscribe(); } opt.bell = 'off'; saveOpt(); say_('No notifications on this phone.'); ok = true; }
+    else {
+      if (!canPush()) return say_('First put Glovia on your home screen (Share, Add to Home Screen) and open her from there. Then it works.');
+      if (await Notification.requestPermission() != 'granted') return say_('Your phone does not allow it. Turn on notifications for Glovia in the settings of your phone.');
+      say_('One second.'); const reg = await navigator.serviceWorker.register('sw.js', { scope: '/other/glovia/' }); await navigator.serviceWorker.ready; const key = (await (await fetch('/api/push')).json()).key, raw = atob(key.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(key.length / 4) * 4, '='));
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); dirty = true; await push();
+      const r = await bellPost({ op: 'set', mode, who: who_(), tz: zone(), sub: sub.toJSON() }); if (!r.ok) throw 0; opt.bell = mode; saveOpt(); say_(mode == 'all' ? 'On. She writes twice a day at most, between 10 and 21.' : 'On, for reminders only.'); ok = true;
+    }
+  } catch (e) { console.warn('bell', e); say_('That did not work. Check your internet and try again.'); } finally { if (!ok) $('bell').value = opt.bell || 'off'; $('belltry').hidden = !(opt.bell == 'all' || opt.bell == 'reminders'); }
+}
 // back within a short while: no greeting, the talk goes on. The last lines stay on this device for that
 const SOON = 45 * MIN, lastTalk = () => { const l = get('last', null); return l && l.who == opt.voice && Date.now() - l.t < SOON && l.l.some(x => x.startsWith('Them: ')) ? l : null; };
 let thread = [];
 async function start(asText, auto, tale) {   // auto: started by opening the app, not by a touch
-  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, back = tale ? null : lastTalk(); typed = asText; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
+  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, hi = tale ? '' : takeHi(), back = tale ? null : lastTalk(); typed = asText; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
   try {
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
-    const first = tale ? tale.first : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
+    const first = tale ? tale.first : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     if (!busy) await Promise.race([Promise.all([Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
-      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
+      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
       onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale?.mode(mode); }, ...(tale ? { onAudioAlignment: a => tale.letters(a) } : {}),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) });
-    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, asText); } if (back) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, asText); } if (back && !hi) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -201,6 +224,9 @@ function away() { if (film) shut(); if (state != 'on') { if (state == 'wait') st
 function returned() { clearTimeout(leftT); if (state == 'on' && left) { if (Date.now() - left < GRACE) { if (!typed) conv.setMicMuted(muted = false); } else stop('One second.'); } left = 0; begin(true); }
 addEventListener('pagehide', () => { if (state != 'off') stop('Tap the dots to talk.'); });
 $('quiet').checked = !!opt.quiet; $('quiet').onchange = () => { opt.quiet = $('quiet').checked; saveOpt(); if (state != 'off') stop('One second.'); begin(false); };
+$('bell').value = opt.bell || 'off'; $('bell').onchange = () => setBell($('bell').value); $('belltry').hidden = !(opt.bell == 'all' || opt.bell == 'reminders');
+$('belltry').onclick = async () => { $('belltry').disabled = true; $('bellst').textContent = 'She is thinking of something.'; try { const r = await bellPost({ op: 'try' }); $('bellst').textContent = r.text ? `Sent: "${r.text}"` : r.error == 'enough' ? 'That was enough for today.' : 'She had nothing to say. Talk to her a bit first.'; } catch { $('bellst').textContent = 'That did not work. Check your internet and try again.'; } $('belltry').disabled = false; };
+if (opt.bell == 'all' || opt.bell == 'reminders') navigator.serviceWorker?.register('sw.js', { scope: '/other/glovia/' }).catch(() => {});
 $('follow').checked = opt.news !== false; $('follow').onchange = () => { opt.news = $('follow').checked; saveOpt(); newsT = 0; readNews(); };
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
 
@@ -412,7 +438,7 @@ const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $
 const whoName = () => { document.querySelector('.top h1').textContent = sailor() ? 'Barnaby' : 'Glovia'; $('sayt').setAttribute('aria-label', $('sayt').placeholder = `Type to ${sailor() ? 'Barnaby' : 'Glovia'}`); };
 $('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0]; whoName();
 const saveOpt = () => put('opt', opt);
-$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); whoName(); if (state != 'off') { stop('One second.'); begin(false); } }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
+$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') { stop('One second.'); begin(false); } }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
 $('myname').onchange = () => { b.S.name = { x: $('myname').value.trim().slice(0, 40), at: Date.now() }; keep(true); };
 $('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.replace(/\D/g, ''); $('eyec').value = ''; if (v.length < 4) return; $('eyest').textContent = 'Connecting.'; const r = await eye(false, v); drawSetup(); if (!oco.key) $('eyest').textContent = r.e == 'login' ? 'That code is not right.' : eyeWords[r.e] || 'It did not work. Try again.'; };
 $('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
@@ -439,7 +465,8 @@ $('export').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.strin
 $('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); $('said').textContent = 'Everything is erased. We start fresh.'; } catch { note('Not erased: no connection with error.blue. Try again.'); } };
 
 /* ---------- all together ---------- */
-function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) { drawSetup(); linkLook(); } }
+function drawReminders() { const U = b.upcoming(); $('rems').replaceChildren(...U.map(({ r, t }) => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); x.setAttribute('aria-label', 'Delete ' + r.x); x.onclick = () => { b.drop('reminders', r.id); keep(true); draw(); }; li.append(el('span', '', `${cap(dayName(t, Date.now()))} ${hm(t)}${r.rep ? `, ${r.rep}` : ''}: ${r.x}`), x); return li; })); if (!U.length) $('rems').append(el('li', 'soft', 'No reminders. Say: remind me at six to call my mother.')); }
+function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
 function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
 for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
 const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');

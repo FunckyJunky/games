@@ -51,7 +51,8 @@
       { "name": "HF", "class_name": "HomeFront" },
       { "name": "VLINK", "class_name": "VoyageLink" },
       { "name": "RLINK", "class_name": "RlcdLink" },
-      { "name": "MICRO", "class_name": "MicroCam" }
+      { "name": "MICRO", "class_name": "MicroCam" },
+      { "name": "GLOBELL", "class_name": "GloviaBell" }
     ]
   },
   "migrations": [
@@ -64,7 +65,8 @@
     { "tag": "v7", "new_sqlite_classes": ["HomeFront"] },
     { "tag": "v8", "new_sqlite_classes": ["VoyageLink"] },
     { "tag": "v9", "new_sqlite_classes": ["RlcdLink"] },
-    { "tag": "v10", "new_sqlite_classes": ["MicroCam"] }
+    { "tag": "v10", "new_sqlite_classes": ["MicroCam"] },
+    { "tag": "v11", "new_sqlite_classes": ["GloviaBell"] }
   ],
 
   // FUNDA WATCH (error.blue/other/funda): every 30 minutes, see if funda.nl is due to be read

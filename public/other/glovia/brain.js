@@ -7,13 +7,14 @@
 //   people  {id, t, name, rel, bond, notes:[], days:["2026-12-25"], at}   who is in their life, how the two are together, and the days they came up
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   projects {id, t, name, x, at}  what a chat in Claude says it is working on now
+//   reminders {id, t, x, rep, z, at}  rep: '', 'daily' or 'weekly'; z: how far their clock was ahead of UTC then
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -24,6 +25,9 @@
   const two = n => String(n).padStart(2, '0'), dayId = t => { const d = on(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, hm = t => { const d = on(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
   const long = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(m / 1440)} days`; };
   const dayName = (t, now) => { const k = dayId(t); return k == dayId(now) ? 'today' : k == dayId(now - DAY) ? 'yesterday' : on(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
+
+  // when a reminder rings next after `now`, or 0. zone: how far their clock is ahead of UTC now, so nine o'clock stays nine o'clock
+  const nextTime = (r, now, zone) => { const step = r.rep == 'daily' ? DAY : r.rep == 'weekly' ? 7 * DAY : 0; if (!step) return r.t > now ? r.t : 0; let t = r.t + (zone == null || r.z == null ? 0 : r.z - zone); if (t <= now) t += Math.ceil((now - t + 1) / step) * step; return t; };
 
   // two copies become one: for every item the newest wins
   function merge(a, b) {
@@ -101,7 +105,7 @@
     drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
     score(q, s) { const w = norm(s).split(' '), k = norm(q).split(' ').filter(x => x.length > 2); return k.length ? k.filter(x => w.some(y => y.startsWith(x.slice(0, Math.max(3, x.length - 1))))).length / k.length : 0; }
     forget(what) {
-      const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x]), ...live(this.S.people).map(x => ['people', { id: x.id, x: x.name }])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
+      const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x]), ...live(this.S.people).map(x => ['people', { id: x.id, x: x.name }]), ...this.upcoming().map(({ r }) => ['reminders', r])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
       if (!all.length) return 'Nothing saved matches that, so nothing was deleted.'; const [, l, x] = all[0]; this.drop(l, x.id); return `Deleted: "${x.x}".`;
     }
     recall(q, now = Date.now()) {
@@ -121,6 +125,7 @@
       else if (w.way) L.push(`They are on the move: ${w.way}.`); else if (w.spot) L.push('They are at a spot you have never seen before. Ask where they are.'); else L.push('You cannot see where they are right now (no location).');
       if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
       if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.`);
+      const U = this.upcoming(now).slice(0, 8); if (U.length) L.push(`Reminders you keep for them: ${U.map(u => `${dayName(u.t, now)} ${hm(u.t)}${u.r.rep ? ` (${u.r.rep})` : ''}: ${u.r.x}`).join('; ')}.`);
       const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');
     }
     about() { const f = live(this.S.facts), n = this.S.name.x; return [n ? `Name: ${n}.` : 'You do not know their name yet. Ask it.', ...Object.keys(AREAS).map(a => [a, f.filter(x => x.area == a).slice(-22)]).filter(r => r[1].length).map(([a, r]) => `${AREAS[a]}: ${r.map(x => x.x).join(' ')}`)].join('\n').slice(0, 5000) + (live(this.S.people).length ? '\nPeople in their life:\n' + this.folkText().slice(0, 3000) : ''); }
@@ -129,6 +134,13 @@
     placesText(now = Date.now()) { return this.top().slice(0, 22).map(({ p, n, ms, last }) => `${this.label(p)} (${p.name ? p.kind : 'no name yet'}${p.geo?.city ? ', ' + p.geo.city : ''}): ${n} visit${n == 1 ? '' : 's'}, ${long(ms)} in total, last ${last ? dayName(last, now) : 'unknown'}`).join('\n') || 'None yet.'; }
     timeline(from, to) { return [...live(this.S.visits).filter(v => v.s >= from && v.a < to && this.place(v.p)).map(v => ({ t: v.a, v, p: this.place(v.p) })), ...live(this.S.moments).filter(m => m.t >= from && m.t < to).map(m => ({ t: m.t, m, p: this.place(m.p) }))].sort((a, b) => a.t - b.t); }
     recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const k = dayId(this.bounds(dayId(now))[0] + 12 * HOUR - i * DAY), [s, e] = this.bounds(k), r = this.timeline(s, e), y = live(this.S.days).find(x => x.id == k); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x.slice(0, 500) + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
+    remind(what, at, inMin, rep, now = Date.now()) {
+      const x = text(what, 160), m = /^(?:(\d{4}-\d\d-\d\d)[ T])?(\d\d?):(\d\d)/.exec(String(at || '').trim()); if (!x) return 'It is not clear what to remind them of.';
+      let t = +inMin > 0 ? now + inMin * MIN : m ? this.bounds(m[1] || dayId(now))[0] + (+m[2] * 60 + +m[3]) * MIN : 0; if (!t) return 'No time was given. Ask when.'; if (!m?.[1] && t <= now && !(+inMin > 0)) t += DAY;
+      rep = /^(daily|weekly)$/.test(rep) ? rep : ''; if (t <= now && !rep) return 'That time is already past. Ask for another time.'; if (t > now + 400 * DAY) return 'That is too far away.';
+      this.S.reminders.push({ id: id(now), t, x, rep, z: Z - new Date(now).getTimezoneOffset() * MIN, at: now }); return `Set: "${x}", ${rep ? `${rep} at ${hm(t)}, first ` : ''}${dayName(t, now)} at ${hm(t)}.`;
+    }
+    upcoming(now = Date.now()) { return live(this.S.reminders).map(r => ({ r, t: nextTime(r, now, Z - new Date(now).getTimezoneOffset() * MIN) })).filter(x => x.t).sort((a, b) => a.t - b.t); }
     // their projects, for her: news = [{t, x}] are the notes under each change on the site (/api/glo/projects), newest first
     project(name, x, t = Date.now()) { name = text(name, 60); x = text(x, 400); if (!name || !x) return 'A project and a few words are needed.'; const id_ = 'p-' + norm(name).replace(/ /g, '-'), i = this.S.projects.findIndex(p => p.id == id_), p = { id: id_, t, name, x, at: t }; if (i >= 0) this.S.projects[i] = p; else this.S.projects.push(p); return `Glovia knows about ${name} now.`; }
     projectsText(news = [], now = Date.now(), max = 3200) {
@@ -162,5 +174,5 @@
   }
   // Barnaby takes her place when they pick him: his own name and first words, and this note at the front of {{now}} for the agent (its prompt: CHARACTER)
   const SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
-  root.Glo = { SAILOR, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+  root.Glo = { SAILOR, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
 })(typeof window == 'undefined' ? globalThis : window);

@@ -53,6 +53,7 @@ export { VoyageLink } from "./voyage_link.js";
 import { handleVoyageLink } from "./voyage_link.js";
 export { RlcdLink } from "./rlcd_link.js";
 export { MicroCam } from "./micro.js";
+export { GloviaBell } from "./glo_bell.js";
 import { handleMicro, setMicroPush } from "./micro.js";
 import { handleRlcdLink } from "./rlcd_link.js";
 import { setHfPush } from "./homefront.js";
@@ -62,6 +63,7 @@ import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleGlovia } from "./glovia.js";
 import { handleGlo } from "./glo.js";
+import { setGloPush } from "./glo_bell.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
@@ -839,6 +841,8 @@ const fundaPush = (env) => ({ send: sendPush, ok: (endpoint) => pushEndpointOk(e
 setHfPush({ send: sendPush, ok: pushEndpointOk });
 // MICRO.OCO: somebody is coming closer (src/micro.js)
 setMicroPush({ send: sendPush, ok: pushEndpointOk });
+// GLOVIA: a reminder, or something she wants to say (src/glo_bell.js)
+setGloPush({ send: sendPush, ok: (env, endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
 // someone typed their name in TUSA: tell every other phone that asked for it
 // (at most once every 10 minutes per friend, so reconnecting doesn't spam)
 const TUSA_HELLO = {

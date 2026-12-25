@@ -14,12 +14,14 @@
 //   POST   /api/glo/think {talk, about, recent, places, now, day, events, journal}  -> {ok, facts, people, diary, insights, ask}   after a talk (or once a day):
 //                                        what was learned, who came up, the journal of `day`, patterns, what to ask next. 30 a day per code, 200 for all.
 //                                        Claude when the site has a key (ANTHROPIC_API_KEY), else Llama 3.3 70B on Workers AI
+//   POST   /api/glo/bell {op, ...}           notifications on her phone: reminders, and a message from her (src/glo_bell.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
 // D1: glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
 import { gloClaude } from "./glo_claude.js";
+import { bell, ring } from "./glo_bell.js";
 
 const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
@@ -136,7 +138,7 @@ async function think(env, b) {
   return ask(env, SYSTEM, user, shape, 0.4);
 }
 // one JSON answer: Claude when the site has a key, else Llama. use() turns it into what we keep, or null when it is no good
-async function ask(env, system, user, use, warm) {
+export async function ask(env, system, user, use, warm) {
   const errs = [];
   if (env.ANTHROPIC_API_KEY) try {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -196,14 +198,21 @@ export async function handleGlo(request, env, url) {
       const w = base ? await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(at, base + 1), s, k, base).run()
         : await env.DB.prepare(`INSERT INTO glo_user (k, at, data) VALUES (?, ?, ?) ON CONFLICT(k) DO NOTHING`).bind(k, at, s).run();
       if (!w.meta.changes) return json({ error: "changed", ...(await readRow(env, k)) }, 409);
+      if (b.data.reminders || b.data.talks) await ring(env, k, b.data);
       if (Number(b.seen) > 0) await env.DB.prepare(`DELETE FROM glo_ping WHERE k = ? AND t <= ?`).bind(k, Number(b.seen)).run();
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at) });
     }
     if (method === "DELETE") {
+      await bell(env, k, { op: "clear" }).catch(() => {});
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });
     }
+  }
+  // notifications: {op: "set", mode, who, tz, sub} {op: "unsub", endpoint} {op: "try"}
+  if (path === "/api/glo/bell" && method === "POST") {
+    if (!["set", "unsub", "try"].includes(b.op)) return json({ error: "no such thing" }, 400); if (b.op === "try" && !(await take(env, k, "b", 8, 100))) return json({ ok: false, error: "enough" });
+    return json(await bell(env, k, { op: b.op, mode: one(b.mode, 10), who: one(b.who, 10), tz: one(b.tz, 60), endpoint: one(b.endpoint, 600), ...(b.sub ? { sub: obj(b.sub) } : {}) }));
   }
   // what was made lately: the notes under the changes of this site, from its public GitHub page
   if (path === "/api/glo/projects" && method === "GET") return json({ ok: true, items: await news(env) });
