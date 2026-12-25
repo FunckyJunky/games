@@ -1,14 +1,14 @@
 // Harmen the fisherman, sculpted in 3D and shown as dots.
 // Pass 1 traces a solid 3D figure (one small picture, a few samples per dot).
 // Pass 2 turns that picture into round dots. He is solid, so nothing behind him shines through.
-// const h = Harmen(canvas); h.size(); h.draw(seconds, {talk, storm, flash, blink, yaw, pitch, sun, dusk, moon, rain, snow, wind, cloud, fog, beam})
+// const h = Harmen(canvas); h.size(); h.draw(seconds, {talk, storm, flash, blink, yaw, pitch, sun, dusk, moon, rain, snow, wind, cloud, fog, beam, hd, pan, suna, moona, ferry})   hd: the way the phone looks, in degrees
 (() => {
 const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const SCENE = `#version 300 es
 precision highp float;out vec4 o;
-uniform vec2 R;uniform float T,talk,storm,flash,blink,yaw,pitch,sun,dusk,moon,rain,snow,wind,cloud,fog,beam,view,brow,smirk,gturn,gtilt,ruff;uniform vec2 gaze,sway;uniform vec4 cam;
+uniform vec2 R;uniform float T,talk,storm,flash,blink,yaw,pitch,sun,dusk,moon,rain,snow,wind,cloud,fog,beam,view,brow,smirk,gturn,gtilt,ruff;uniform vec2 gaze,sway;uniform vec4 cam;uniform sampler2D town,boat;uniform float hd,pan,suna,moona,ferry,lampb;
 #define sat(x) clamp(x,0.,1.)
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -149,19 +149,22 @@ vec3 skyc(float y){ // y 0 horizon .. 1 top
   vec3 nt=mix(vec3(.045,.062,.082),vec3(.012,.017,.026),y),dy=mix(vec3(.60,.70,.76),vec3(.25,.38,.49),y),gr=mix(vec3(.44,.49,.52),vec3(.27,.31,.345),y);
   vec3 c=mix(nt,mix(dy,gr,cloud),sun);
   c+=dusk*(1.-.75*cloud)*mix(vec3(.55,.24,.08),vec3(.10,.05,.10),sqrt(y));return c;}
+// Den Helder stands around him: a picture of 360 degrees, 43 degrees to one unit. rel(b): how far to the side a compass bearing is
+float rel(float b){return (mod(b-hd+180.,360.)-180.)/43.;}
+vec4 twn(float x,float y){return texture(town,vec2((hd+x*43.)/360.,clamp(y/.8496,.001,.999)))*step(y,.846);}
 vec3 back(vec2 u,float asp){
-  float hz=-.13;vec3 c;float ang=T*.62;vec2 L=vec2(-asp*.70,.44);
+  float hz=.05;vec3 c;float ang=T*.62,px0=pan/43.;vec2 L=vec2(rel(lampb),hz+.80);vec2 uw=u+vec2(px0,0.);
   vec3 fogc=skyc(.0);
   if(u.y>hz){
     float y=sat((u.y-hz)/1.15);c=skyc(y);
-    vec2 g=floor(u*62.);float sr=h1(g);c+=step(.984,sr)*(.35+.65*h1(g+3.))*(.6+.4*sin(T*1.5+sr*900.))*(1.-sun)*(1.-.75*dusk)*(1.-cloud)*smoothstep(.1,.35,y);
-    vec2 mp=vec2(asp*.62,.76);float md=length(u-mp);
+    vec2 g=floor(uw*62.);float sr=h1(g);c+=step(.984,sr)*(.35+.65*h1(g+3.))*(.6+.4*sin(T*1.5+sr*900.))*(1.-sun)*(1.-.75*dusk)*(1.-cloud)*smoothstep(.1,.35,y)*step(.1,length(u-vec2(rel(moona),.80)));
+    vec2 mp=vec2(rel(moona),.80);float md=length(u-mp);
     float disc=smoothstep(.088,.08,md)*(1.-.35*fb(u*22.));
     float ph=smoothstep(-.012,.012,length(u-mp-vec2(.17*(moon*2.-1.)*sign(.5-moon+.001),.0))-.09);
     c+=(1.-sun)*(1.-dusk)*(1.-cloud*.85)*(disc*mix(ph,1.,smoothstep(.2,.8,moon))*vec3(.85,.9,.95)+.10*moon*exp(-md*4.));
-    vec2 sp=vec2(asp*.55,.12+.75*sun);float sd=length(u-sp);c+=sat(sun+dusk)*(1.-cloud*.9)*(smoothstep(.1,.085,sd)*vec3(.9,.82,.62)+.22*exp(-sd*3.5)*vec3(1.,.8,.55));
-    float n=fb(vec2(u.x*1.3+T*(.02+.09*wind),u.y*3.2+1.)),m=smoothstep(.75-.55*cloud,.98-.45*cloud,n+.12);
-    vec3 cc=mix(vec3(.075,.092,.11),mix(vec3(.86,.89,.9),vec3(.36,.40,.43),sat(cloud*.55+rain*.4+storm*.4)),sun)*(.55+.75*fb(u*4.+vec2(T*.03,3.)));
+    vec2 sp=vec2(rel(suna),.16+.75*sun);float sd=length(u-sp);c+=sat(sun+dusk)*(1.-cloud*.9)*(smoothstep(.1,.085,sd)*vec3(.9,.82,.62)+.22*exp(-sd*3.5)*vec3(1.,.8,.55));
+    float n=fb(vec2(uw.x*1.3+T*(.02+.09*wind),u.y*3.2+1.)),m=smoothstep(.75-.55*cloud,.98-.45*cloud,n+.12);
+    vec3 cc=mix(vec3(.075,.092,.11),mix(vec3(.86,.89,.9),vec3(.36,.40,.43),sat(cloud*.55+rain*.4+storm*.4)),sun)*(.55+.75*fb(uw*4.+vec2(T*.03,3.)));
     c=mix(c,cc+flash*.5,m*(.35+.6*cloud));
     // lighthouse: beam first, then the tower over it
     float bx=cos(ang),tw=sin(ang);vec2 d=u-L;float sd2=d.x*sign(bx),len=abs(bx)*2.6;
@@ -169,21 +172,31 @@ vec3 back(vec2 u,float asp){
     float bm=smoothstep(wd,wd*.25,abs(d.y+.02*sd2))*step(0.,sd2)*exp(-sd2*.85)*smoothstep(len,len*.4,sd2)*abs(bx);
     c+=beam*bm*(.42+.3*(rain+fog)*fb(vec2(u.x*5.-T*.6,u.y*9.)))*vec3(.92,.97,1.);
     float gl=pow(max(0.,tw),6.);
-    float tz=smoothstep(.0,-.6,d.y),wdt=mix(.026,.046,tz);
-    float tower=step(abs(d.x),wdt)*step(d.y,-.045);
-    vec3 tc=mix(vec3(.15,.18,.205),vec3(.62,.66,.68),sun*.8+dusk*.15)*(mod(floor((d.y+2.)*7.5),2.)>.5?1.:.45)*(1.-.45*smoothstep(-.6,1.,d.x/wdt));
-    c=mix(c,tc,tower);
-    c=mix(c,vec3(.03)+.12*sun,step(abs(d.x),.045)*step(abs(d.y+.05),.009)+step(abs(d.x),.03-.8*max(0.,d.y-.035))*step(abs(d.y-.05),.018));
+    // the town: walls in the light of the hour, windows and lamps when it is dark, everything far away a little lost in the haze
+    float lamps=1.-smoothstep(.25,.75,sun);vec4 w4=twn(u.x,u.y-hz);
+    float gust=.75+.25*sin(T*3.+u.x*30.);
+    float tb=mod(hd+u.x*43.,360.),glow=lamps*smoothstep(112.,150.,tb)*smoothstep(262.,222.,tb)*exp(-(u.y-hz)*4.2);c+=glow*vec3(.115,.10,.078)*(1.+.8*(cloud+fog));
+    vec3 wall=mix(vec3(.05,.062,.078)+vec3(.46,.52,.58)*w4.r*(.66+.34*moon*(1.-cloud)),vec3(.07,.085,.095)+vec3(.64,.67,.67)*w4.r*mix(1.,.72,cloud),sun)+dusk*(1.-cloud)*vec3(.20,.09,.03)*w4.r;
+    wall=mix(wall,skyc(.06),.10+.16*rain+.2*snow);
+    vec3 lit=w4.g*lamps*vec3(1.08,.93,.66)*(.92+.08*gust)+w4.b*(.12+1.3*step(.72,fract(T*.42+floor((hd+u.x*43.)/9.)*.37)))*vec3(1.,.62,.5);
+    c=mix(c,wall+lit*1.05,smoothstep(.35,.65,w4.a));
+    c+=lamps*(1.-w4.a)*.10*(twn(u.x+.012,u.y-hz-.012).g+twn(u.x-.012,u.y-hz-.012).g+twn(u.x,u.y-hz+.016).g)*vec3(1.,.86,.6);
+    // the ferry goes to Texel and back
+    vec2 fq=vec2((u.x-rel(ferry))/.50+.5,(u.y-hz+.016)/.1875);if(fq.x>0.&&fq.x<1.&&fq.y<1.){vec4 f4=texture(boat,vec2(fq.x,clamp(fq.y,0.,1.)));vec3 fc=mix(vec3(.05,.06,.075)+vec3(.40,.44,.47)*f4.r,vec3(.08)+vec3(.92,.94,.95)*f4.r,sun)+f4.g*lamps*vec3(1.1,.96,.7);c=mix(c,fc,smoothstep(.35,.65,f4.a));}
     c+=beam*(smoothstep(.028,.012,length(d*vec2(1.,.8)))*(.6+.7*gl)+(.09+.75*gl)*exp(-length(d)*(13.-7.*gl)));
   }else{
-    float z=1./(hz-u.y+.045),x=u.x*z;float am=.5+wind*.5+storm*.7;
+    float z=1./(hz-u.y+.045),x=uw.x*z;float am=.5+wind*.5+storm*.7;
     float w=sin(z*2.6-T*(1.+wind)+1.5*ns(vec2(x*.7,z*.5+T*.15)))*.5+.5;w=mix(w,ns(vec2(x*2.2+T*.3,z*3.-T*.9)),.45);
     vec3 sc=skyc(.25);c=sc*(.34+.55*w*w*(.55+.6*am));
     c+=smoothstep(.72-.1*am,.95,w)*(.08+.5*am)*mix(vec3(.12,.14,.16),vec3(.72,.76,.78),sun*.9+dusk*.2)*(.4+.9*ns(vec2(x*7.,z*5.)));
-    float px=(1.-sun)*moon*(1.-cloud)*exp(-pow((u.x-asp*.62)*5.,2.))+sat(sun+dusk)*(1.-cloud)*.8*exp(-pow((u.x-asp*.55)*4.,2.));
+    float px=(1.-sun)*moon*(1.-cloud)*exp(-pow((u.x-rel(moona))*5.,2.))+sat(sun+dusk)*(1.-cloud)*.8*exp(-pow((u.x-rel(suna))*4.,2.));
     c+=px*smoothstep(.45,.9,w)*.6;
     c+=beam*max(0.,sin(ang))*exp(-pow((u.x-L.x)*7.,2.))*smoothstep(.4,.9,w)*.5;
-    c=mix(fogc,c,sat((hz-u.y)*7.+.25));
+    // the town upside down in the water, broken by the waves
+    float dy=hz-u.y,wb=(ns(vec2(uw.x*16.,dy*60.-T*1.7))-.5)*(.02+dy*.12);vec4 m4=twn(u.x+wb,dy*1.35+abs(wb));float lm=1.-smoothstep(.25,.75,sun);
+    c=mix(c,c*.55+.10*m4.r,m4.a*exp(-dy*5.)*.75*(1.-.5*wind));
+    float str=0.;for(int i=0;i<4;i++)str+=twn(u.x+wb*1.6,dy*.35+.035+float(i)*.035).g;c+=lm*str*.17*exp(-dy*4.5)*(.35+.9*w)*vec3(1.,.86,.6);
+    c=mix(fogc,c,sat(dy*9.+.45));
   }
   c+=flash*vec3(.35,.4,.45);
   return mix(c,fogc*1.05+.02,fog*.72);}
@@ -225,7 +238,7 @@ void main(){
     vec3 lt=kc*nk*sh*ks+amb*ao+vec3(.10,.115,.13)*(1.-sun)*max(0.,dot(n,normalize(vec3(.6,-.12,.8))))*ao*(id<3.?2.1:id>6.5&&id<9.8?2.6:1.3);
     lt*=.42+.58*ao;
     // the lighthouse only ever reaches him from behind: an edge of light
-    float ang=T*.62,tw=sin(ang);vec3 bl=normalize(vec3(-.86,.16,-.42));float fr=pow(1.-max(0.,dot(n,-rd)),2.2);
+    float ang=T*.62,tw=sin(ang);float la=(lampb-hd)*.0174533;vec3 bl=normalize(vec3(sin(la),.16,-cos(la)*.7));float fr=pow(1.-max(0.,dot(n,-rd)),2.2);
     float rm=max(0.,dot(n,bl)+.12)*fr*beam*(.35+2.6*pow(max(0.,tw),3.));
     vec3 skyr=skyc(.35)*fr*(.55+1.1*sun)*ao;
     vec3 hv=normalize(kd-rd);float wet=1.+rain*1.4+storm*.4;
@@ -254,10 +267,13 @@ window.Harmen = cv => {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: !!window.__keep });
   if (!gl) return null;
   const mk = src => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, src]].forEach(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n) } return { p, u } };
-  const A = mk(SCENE), B = mk(DOTS), tx = gl.createTexture(), fb = gl.createFramebuffer();
+  const A = mk(SCENE), B = mk(DOTS), tx = gl.createTexture(), pics = [1, 2].map(() => gl.createTexture()), fb = gl.createFramebuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   let gw, gh, ss = 2, slow = 0;
+  // the pictures around him: the town (goes round) and the ferry. Empty until they are drawn
+  const put = (i, c) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, pics[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (c) gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, c ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, i ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.activeTexture(gl.TEXTURE0); }; put(0); put(1);
   const me = {
+    town(c, ferry) { put(0, c); put(1, ferry); },
     size() { const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; const cell = Math.max(2.7, Math.sqrt(w * h / 42000)); gw = Math.round(w / cell); gh = Math.round(h / cell); me.asp = w / h; gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gw * ss, gh * ss, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0) },
     // a phone that cannot keep up gets one sample per dot instead of four
     pace(ms) { slow = ms > 55 ? slow + 1 : Math.max(0, slow - 1); if (slow > 20 && ss > 1) { ss = 1; slow = 0; me.size() } },
@@ -279,7 +295,7 @@ window.Harmen = cv => {
     },
     draw(t, v) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, gw * ss, gh * ss); gl.useProgram(A.p); gl.uniform2f(A.u.R, gw * ss, gh * ss); gl.uniform1f(A.u.T, t); gl.uniform1f(A.u.view, Math.max(1.0, .66 / me.asp));
-      for (const k of ['talk', 'storm', 'flash', 'blink', 'yaw', 'pitch', 'sun', 'dusk', 'moon', 'rain', 'snow', 'wind', 'cloud', 'fog', 'beam', 'brow', 'smirk', 'gturn', 'gtilt', 'ruff']) gl.uniform1f(A.u[k], v[k] || 0);
+      for (const k of ['talk', 'storm', 'flash', 'blink', 'yaw', 'pitch', 'sun', 'dusk', 'moon', 'rain', 'snow', 'wind', 'cloud', 'fog', 'beam', 'brow', 'smirk', 'gturn', 'gtilt', 'ruff', 'hd', 'pan', 'suna', 'moona', 'ferry']) gl.uniform1f(A.u[k], v[k] || 0); gl.uniform1f(A.u.lampb, 243); gl.uniform1i(A.u.town, 1); gl.uniform1i(A.u.boat, 2);
       gl.uniform2f(A.u.gaze, ...(v.gaze || [0, 0])); gl.uniform2f(A.u.sway, ...(v.sway || [0, 0])); gl.uniform4f(A.u.cam, ...(v.cam || [0, 0, 0, 0]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(B.p); gl.uniform2f(B.u.G, gw, gh); gl.uniform2f(B.u.V, cv.width, cv.height); gl.uniform1f(B.u.sun, v.sun || 0); gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -298,6 +314,8 @@ window.HarmenSky = () => {
     const dec = -23.44 * rad * Math.cos(2 * Math.PI * (doy + 10) / 365), el = Math.asin(Math.sin(52.5 * rad) * Math.sin(dec) + Math.cos(52.5 * rad) * Math.cos(dec) * Math.cos((hr - 12) * 15 * rad)) / rad;
     const e = when == 'day' ? 30 : when == 'dusk' ? -1 : when == 'night' ? -30 : up ?? el, w = typeof weather == 'object' ? weather : W[weather] || W.clear, age = ((d / 864e5 - 10962.76) / 29.53059) % 1;
     const to = { sun: sm(-7, 9, e) * (1 - .3 * (w.storm || 0)), dusk: sm(-11, -2, e) * (1 - sm(1, 11, e)), moon: (1 - Math.cos(age * 2 * Math.PI)) / 2, cloud: w.cloud || 0, rain: w.rain || 0, snow: w.snow || 0, wind: w.wind || 0, storm: w.storm || 0, fog: w.fog || 0, beam: Math.max(1 - sm(-2, 8, e), .8 * (w.fog || 0), .5 * (w.storm || 0)) };
+    // where the sun and the moon stand on the compass
+    const ha = (hr - 12) * 15 * rad, saz = Math.atan2(-Math.sin(ha) * Math.cos(dec), Math.sin(dec) * Math.cos(52.96 * rad) - Math.cos(ha) * Math.cos(dec) * Math.sin(52.96 * rad)) / rad; cur.suna = (saz + 360) % 360; cur.moona = (hr * 15 - age * 360 + 720) % 360;
     const k = cur.sun === null ? 1 : 1 - Math.exp(-dt * 1.4); for (const q in to) cur[q] = (cur[q] || 0) + (to[q] - (cur[q] || 0)) * k; return cur
   }
 };
