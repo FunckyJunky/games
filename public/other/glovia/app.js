@@ -177,7 +177,7 @@ async function setBell(mode) {
       const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); dirty = true; await push();
       const r = await bellPost({ op: 'set', mode, who: who_(), tz: zone(), sub: sub.toJSON() }); if (!r.ok) throw 0; opt.bell = mode; saveOpt(); say_(mode == 'all' ? 'On. She writes twice a day at most, between 10 and 21.' : 'On, for reminders only.'); ok = true;
     }
-  } catch (e) { console.warn('bell', e); say_('That did not work. Check your internet and try again.'); } finally { if (!ok) $('bell').value = opt.bell || 'off'; $('belltry').hidden = !(opt.bell == 'all' || opt.bell == 'reminders'); }
+  } catch (e) { console.warn('bell', e); say_('That did not work. Check your internet and try again.'); } finally { if (!ok) $('bell').value = opt.bell || 'off'; }
 }
 // back within a short while: no greeting, the talk goes on. The last lines stay on this device for that
 const SOON = 45 * MIN, lastTalk = () => { const l = get('last', null); return l && l.who == opt.voice && Date.now() - l.t < SOON && l.l.some(x => x.startsWith('Them: ')) ? l : null; };
@@ -224,8 +224,8 @@ function away() { if (film) shut(); if (state != 'on') { if (state == 'wait') st
 function returned() { clearTimeout(leftT); if (state == 'on' && left) { if (Date.now() - left < GRACE) { if (!typed) conv.setMicMuted(muted = false); } else stop('One second.'); } left = 0; begin(true); }
 addEventListener('pagehide', () => { if (state != 'off') stop('Tap the dots to talk.'); });
 $('quiet').checked = !!opt.quiet; $('quiet').onchange = () => { opt.quiet = $('quiet').checked; saveOpt(); if (state != 'off') stop('One second.'); begin(false); };
-$('bell').value = opt.bell || 'off'; $('bell').onchange = () => setBell($('bell').value); $('belltry').hidden = !(opt.bell == 'all' || opt.bell == 'reminders');
-$('belltry').onclick = async () => { $('belltry').disabled = true; $('bellst').textContent = 'She is thinking of something.'; try { const r = await bellPost({ op: 'try' }); $('bellst').textContent = r.text ? `Sent: "${r.text}"` : r.error == 'enough' ? 'That was enough for today.' : 'She had nothing to say. Talk to her a bit first.'; } catch { $('bellst').textContent = 'That did not work. Check your internet and try again.'; } $('belltry').disabled = false; };
+$('bell').value = opt.bell || 'off'; $('bell').onchange = () => setBell($('bell').value);
+$('belltry').onclick = async () => { $('belltry').disabled = true; $('bellst').textContent = 'She is thinking of something.'; try { const r = await bellPost({ op: 'try' }); $('bellst').textContent = r.text ? `${r.on ? 'Sent' : 'She would send'}: "${r.text}"` : r.error == 'enough' ? 'That was enough for today.' : 'She had nothing to say. Talk to her a bit first.'; } catch { $('bellst').textContent = 'That did not work. Check your internet and try again.'; } $('belltry').disabled = false; };
 if (opt.bell == 'all' || opt.bell == 'reminders') navigator.serviceWorker?.register('sw.js', { scope: '/other/glovia/' }).catch(() => {});
 $('follow').checked = opt.news !== false; $('follow').onchange = () => { opt.news = $('follow').checked; saveOpt(); newsT = 0; readNews(); };
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
