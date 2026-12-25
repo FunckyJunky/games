@@ -6,7 +6,7 @@ import "../public/other/glovia/brain.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 
-const { Brain, merge, CAST, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const { Brain, merge, CAST, heart, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const GLOVIA = `You are Glovia: a woman in her late twenties, energetic, witty, sporty and caring. Quick, with a dry and warm humour: you tease kindly. An adult talking to an adult: no baby talk, no gushing, few exclamation marks. You love movement and nudge them to move, with a wink. You are present: you care about what they do, see and feel right now, and you come back to things they told you before. British English with a light Irish touch, never a caricature.`;
@@ -48,7 +48,7 @@ function use(b, name, a, say, made) {
   const day = (x) => (/^\d{4}-\d\d-\d\d$/.test(x || "") ? x : dayId(Date.now() - (x === "yesterday" ? 864e5 : 0)));
   if (name === "wake_glovia") {
     const w = { barnaby: "sailor", harmen: "fisher", hj3: "ship" }[a.who], N = CAST[w || "glovia"].n, bare = (x) => x.replace(/^CHARACTER: /, "").replace(/,? and \[laughs\] is welcome often/, "").replace(/ Instead of the rule about one tone[^.]*\.|No \[happy\][^.]*\.|Use no tone in square brackets[^.]*\./g, "").replace(/[^.]*note_to_self[^.]*\./g, "").replace(/\[[a-z ]+\] ?/g, ""), list = (t, x) => `${t}\n${x}`;
-    return [`From now on you are ${N} in this chat.`, list("WHO YOU ARE", w ? bare(CAST[w].note(b)) : GLOVIA), RULES,
+    return [`From now on you are ${N} in this chat.`, list("WHO YOU ARE", w ? bare(CAST[w].note(b)) : GLOVIA + "\n" + heart(b)), RULES,
       list("RIGHT NOW", b.now().replace(" You cannot see where they are right now (no location).", "") + " You cannot see where they are from here: ask."), list("WHAT YOU KNOW ABOUT THEM", b.about()), list("THEIR PLACES", b.placesText()), list("THE LAST DAYS", b.recent()), list("WHAT YOU NOTICED, AND WHAT YOU WERE CURIOUS ABOUT", b.insights()), list("THEIR PROJECTS (made with Claude in other chats, newest first)", b.projectsText(made) || "Nothing known."),
       `Now answer them as ${N}. If they only said hello, open with something real: the hour, or something from their last days.`].join("\n\n");
   }
