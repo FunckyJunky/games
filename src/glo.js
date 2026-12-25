@@ -14,7 +14,11 @@
 //   POST   /api/glo/think {talk, about, recent, places, now, day, events, journal}  -> {ok, facts, people, diary, insights, ask}   after a talk (or once a day):
 //                                        what was learned, who came up, the journal of `day`, patterns, what to ask next. 30 a day per code, 200 for all.
 //                                        Claude when the site has a key (ANTHROPIC_API_KEY), else Llama 3.3 70B on Workers AI
-// D1: glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
+//   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
+//   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
+// D1: glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
+
+import { gloClaude } from "./glo_claude.js";
 
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
 const MAX_DATA = 1800000, THINK_CODE = 30, THINK_ALL = 200, WHERE_CODE = 150, WHERE_ALL = 1500, PING_CODE = 300;
@@ -36,22 +40,24 @@ function tables(env) {
     ready = env.DB.batch([
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_user (k TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_ping (k TEXT NOT NULL, t INTEGER NOT NULL, la REAL NOT NULL, lo REAL NOT NULL, ac REAL, PRIMARY KEY (k, t))`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_link (h TEXT PRIMARY KEY, k TEXT NOT NULL, tz TEXT, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_use (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))`),
     ]).catch((e) => { ready = null; throw e; });
   }
   return ready;
 }
+export async function linkHash(s) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("glolink:" + s)))].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 async function keyOf(code) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("glo:" + code));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 // one more of `what` today: false when this code, or everyone together, has had enough
-async function take(env, k, what, mine, all) {
+export async function take(env, k, what, mine, all) {
   const day = new Date().toISOString().slice(0, 10), add = env.DB.prepare(`INSERT INTO glo_use (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1 RETURNING n`);
   const r = await env.DB.batch([add.bind(day, what + ":" + k), add.bind(day, what + ":all")]);
   return r[0].results[0].n <= mine && r[1].results[0].n <= all;
 }
-async function readRow(env, k) {
+export async function readRow(env, k) {
   const row = await env.DB.prepare(`SELECT at, data FROM glo_user WHERE k = ?`).bind(k).first();
   if (!row) return { at: 0, data: null };
   try { return { at: row.at, data: JSON.parse(row.data) }; } catch (e) { return { at: row.at, data: null }; }
@@ -129,6 +135,7 @@ export async function handleGlo(request, env, url) {
   const path = url.pathname.replace(/\/$/, ""), method = request.method;
   if (path === "/api/glo") return json({ ok: true, mind: env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "llama" : "" });
   if (!env.DB) return json({ error: "No database on this site." }, 503);
+  if (path.startsWith("/api/glo/claude/")) { await tables(env); return gloClaude(request, env, path.slice(16)); }
   let b = {};
   if (method === "POST" || method === "PUT") {
     const t = await request.text();
@@ -166,9 +173,21 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at) });
     }
     if (method === "DELETE") {
-      await env.DB.batch([env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
+      await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });
+    }
+  }
+  // the private address for the connector in Claude: one per person, a new one replaces the old one. Only its hash is kept
+  if (path === "/api/glo/link") {
+    if (method === "GET") { const l = await env.DB.prepare(`SELECT at FROM glo_link WHERE k = ?`).bind(k).first(); return json({ ok: true, at: l ? l.at : 0 }); }
+    if (method === "POST" && !(await readRow(env, k)).data) return json({ error: "Nothing is saved under this code yet." }, 404);
+    if (method === "POST" || method === "DELETE") await env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k).run();
+    if (method === "DELETE") return json({ ok: true, at: 0 });
+    if (method === "POST") {
+      const s = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join(""), at = Date.now();
+      await env.DB.prepare(`INSERT INTO glo_link (h, k, tz, at) VALUES (?, ?, ?, ?)`).bind(await linkHash(s), k, one(b.tz, 60), at).run();
+      return json({ ok: true, at, url: "https://" + url.host + "/api/glo/claude/" + s });
     }
   }
   if (path === "/api/glo/where" && method === "GET") {

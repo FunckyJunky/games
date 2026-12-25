@@ -2,9 +2,7 @@
 {
 const AGENT = 'agent_4701mapmymjbfda8gbejy671zdnv';   // only answers pages on error.blue (its allowlist), 40 talks a day, one at a time
 const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Old pirate sailor, full of jokes']];
-// the old sailor is somebody else, not only another voice: he gets his own name, first words and a note for the agent (see its prompt: CHARACTER)
-const PIRATE = VOICES.at(-1)[0], sailor = () => opt.voice == PIRATE, SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
-const ahoy = () => { const n = b.S.name.x ? ' ' + b.S.name.x : '', w = b.here(), t = b.S.talks.some(x => !x.del), one = a => a[Math.random() * a.length | 0]; return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : new Date().getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${b.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]); };
+const PIRATE = VOICES.at(-1)[0], sailor = () => opt.voice == PIRATE, SAILOR = Glo.SAILOR, ahoy = () => b.ahoy();   // the old sailor is somebody else, not only another voice (brain.js)
 const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
 const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
@@ -43,7 +41,7 @@ async function pull() {
     if (dirty || !j.data) { dirty = true; push(); } draw();
   } catch { note('No connection with error.blue now. Everything is kept on this device.'); }
 }
-function wipe() { talk = []; if (state != 'off') stop('Tap the dots to talk.'); b = new Brain();   // a talk that is still going is forgotten too
+function wipe() { linked = null; $('linkbox').hidden = true; talk = []; if (state != 'off') stop('Tap the dots to talk.'); b = new Brain();   // a talk that is still going is forgotten too
   base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
 
 /* ---------- where: position, street names, weather ---------- */
@@ -410,6 +408,15 @@ $('eyetry').onclick = async () => { $('eyetry').disabled = true; $('eyest').text
 $('eartry').onclick = async () => { $('eartry').disabled = true; $('eyest').textContent = 'Listening for 8 seconds.'; const r = await ear(); $('eartry').disabled = false; $('eyest').textContent = !r.loud ? eyeWords[r.e] : r.text ? 'She hears: "' + r.text + '"' : r.e ? 'Sound comes in (' + r.loud + '), but it could not be written down now.' : 'No clear words (' + r.loud + ').'; };
 $('purl').textContent = 'https://error.blue/api/glo/ping';
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); face($('copy'), 'copy', 'Copied'); } catch { getSelection().selectAllChildren($('code')); face($('copy'), 'copy', 'Selected, now copy it'); } setTimeout(() => face($('copy'), 'copy', 'Copy code'), 2500); };
+// the link that lets Claude be her (src/glo_claude.js). It is shown once: the site keeps only its hash
+let linked = null; const linkSay = at => { linked = at; $('linkoff').hidden = !at; face($('linkmake'), 'key', at ? 'Make a new link' : 'Make a private link'); $('linkst').textContent = at ? `Connected since ${dayName(at, Date.now())}.` : ''; };
+const linkLook = () => { if (linked == null) { linked = 0; api('link').then(r => r.json()).then(j => linkSay(j.at || 0)).catch(() => { linked = null; }); } };
+$('linkmake').onclick = async () => {
+  if (linked && !(await ask('Make a new link?', 'The old link stops working, so you have to put the new one in Claude.', 'Make a new link'))) return; $('linkmake').disabled = true; $('linkst').textContent = 'One second.';
+  try { dirty = true; await push(); const r = await api('link', { method: 'POST', body: JSON.stringify({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) }), j = await r.json(); if (!r.ok) throw 0; linkSay(j.at); $('linkst').textContent = 'Your link is ready.'; $('linkurl').textContent = j.url; $('linkbox').hidden = false; } catch { $('linkst').textContent = 'No link was made. Check your internet and try again.'; } $('linkmake').disabled = false;
+};
+$('linkcopy').onclick = async () => { try { await navigator.clipboard.writeText($('linkurl').textContent); face($('linkcopy'), 'copy', 'Copied'); } catch { getSelection().selectAllChildren($('linkurl')); face($('linkcopy'), 'copy', 'Selected, now copy it'); } setTimeout(() => face($('linkcopy'), 'copy', 'Copy the link'), 2500); };
+$('linkoff').onclick = async () => { if (!(await ask('Remove the link?', 'Claude can then no longer read or write what Glovia knows.', 'Remove the link'))) return; try { if (!(await api('link', { method: 'DELETE' })).ok) throw 0; $('linkbox').hidden = true; linkSay(0); $('linkst').textContent = 'The link is off.'; } catch { $('linkst').textContent = 'Not removed: no connection. Try again.'; } };
 $('usecode').onclick = async () => {
   const v = await ask('Use another code', 'This device then shows what Glovia knows under that code. What is on this device now stays on error.blue under the old code, so keep that one if you need it.', 'Use it', true); if (v == null) return; const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!/^[A-HJ-NP-Z2-9]{24}$/.test(c)) return note("That code doesn't look right. It has 24 letters and digits."); if (c == code) return;
@@ -420,7 +427,7 @@ $('export').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.strin
 $('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); $('said').textContent = 'Everything is erased. We start fresh.'; } catch { note('Not erased: no connection with error.blue. Try again.'); } };
 
 /* ---------- all together ---------- */
-function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) drawSetup(); }
+function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (!$('setupv').hidden) { drawSetup(); linkLook(); } }
 function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
 for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
 const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');

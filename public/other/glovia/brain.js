@@ -18,9 +18,11 @@
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
   const live = a => a.filter(x => !x.del);
   const dist = (a, b) => { const r = Math.PI / 180, x = (b.lo - a.lo) * r * Math.cos((a.la + b.la) / 2 * r), y = (b.la - a.la) * r; return Math.hypot(x, y) * 6371000; };
-  const two = n => String(n).padStart(2, '0'), dayId = t => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, hm = t => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+  // Z: how far the person's clock is ahead of this machine's. 0 on their phone; the server (src/glo_talk.js), whose clock is UTC, sets it
+  let Z = 0; const on = t => new Date(t + Z);
+  const two = n => String(n).padStart(2, '0'), dayId = t => { const d = on(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, hm = t => { const d = on(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
   const long = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(m / 1440)} days`; };
-  const dayName = (t, now) => { const k = dayId(t); return k == dayId(now) ? 'today' : k == dayId(now - DAY) ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const dayName = (t, now) => { const k = dayId(t); return k == dayId(now) ? 'today' : k == dayId(now - DAY) ? 'yesterday' : on(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
 
   // two copies become one: for every item the newest wins
   function merge(a, b) {
@@ -91,9 +93,9 @@
     folk() { return live(this.S.people).sort((a, b) => (b.days.at(-1) || '') < (a.days.at(-1) || '') ? -1 : (b.days.at(-1) || '') > (a.days.at(-1) || '') ? 1 : b.days.length - a.days.length); }
     folkText(max = 40) { return this.folk().slice(0, max).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}${p.bond ? ': ' + p.bond : ''}${p.notes.length ? ': ' + p.notes.slice(-6).join(' ') : ''}`).join('\n'); }
     // the journal: everything known about one day, and which past day still has to be written
-    bounds(k) { const s = new Date(k + 'T00:00:00'), e = new Date(s); e.setDate(e.getDate() + 1); return [+s, +e]; }
+    bounds(k) { const s = new Date(k + 'T00:00:00'), e = new Date(s); e.setDate(e.getDate() + 1); return [s - Z, e - Z]; }
     dayText(k) { return this.timeline(...this.bounds(k)).map(x => x.v ? `${hm(Math.max(x.v.a, this.bounds(k)[0]))} to ${hm(Math.min(x.v.s, this.bounds(k)[1] - 1))} at ${this.label(x.p)}` : `${hm(x.t)} ${x.m.x}${x.p ? ` (at ${this.label(x.p)})` : ''}`).join('\n'); }
-    unwritten(now = Date.now(), days = 7) { for (let i = 1; i <= days; i++) { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = dayId(+d), y = this.S.days.find(x => x.id == k); if (y && (y.own || y.del)) continue; const e = this.bounds(k)[1], r = this.timeline(...this.bounds(k)); if (r.length && (!y || r.some(x => Math.min(x.v ? x.v.s : x.t, e) > y.at + 30 * MIN))) return k; } return ''; }
+    unwritten(now = Date.now(), days = 7) { for (let i = 1; i <= days; i++) { const d = on(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = dayId(d - Z), y = this.S.days.find(x => x.id == k); if (y && (y.own || y.del)) continue; const e = this.bounds(k)[1], r = this.timeline(...this.bounds(k)); if (r.length && (!y || r.some(x => Math.min(x.v ? x.v.s : x.t, e) > y.at + 30 * MIN))) return k; } return ''; }
     write(k, x, own, now = Date.now()) { x = String(x ?? '').trim().slice(0, 4000); const i = this.S.days.findIndex(y => y.id == k), y = x ? { id: k, x, at: now, ...(own ? { own: 1 } : {}) } : { id: k, at: now, del: 1 }; if (i >= 0) this.S.days[i] = y; else if (x) this.S.days.push(y); this.S.days.sort((a, b) => a.id < b.id ? -1 : 1); }
     drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
     score(q, s) { const w = norm(s).split(' '), k = norm(q).split(' ').filter(x => x.length > 2); return k.length ? k.filter(x => w.some(y => y.startsWith(x.slice(0, Math.max(3, x.length - 1))))).length / k.length : 0; }
@@ -113,7 +115,7 @@
 
     /* ---- in words, for her ---- */
     now(now = Date.now()) {
-      const d = new Date(now), h = d.getHours(), part = h < 5 ? 'deep night' : h < 9 ? 'early morning' : h < 12 ? 'morning' : h < 14 ? 'around noon' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'late evening', w = this.here(now), L = [`It is ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${hm(now)} (${part}).`];
+      const d = on(now), h = d.getHours(), part = h < 5 ? 'deep night' : h < 9 ? 'early morning' : h < 12 ? 'morning' : h < 14 ? 'around noon' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'late evening', w = this.here(now), L = [`It is ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${hm(now)} (${part}).`];
       if (w.p) { const n = this.stats(w.p.id).n, g = w.p.geo || {}; L.push(`They are at ${w.p.name ? `"${w.p.name}" (${w.p.kind})` : `a place without a name yet: ${this.label(w.p)}${g.type ? ` (${g.type})` : ''}. Ask what this place is`}${g.city && !this.label(w.p).includes(g.city) ? `, ${g.city}` : ''}. ${n > 1 ? `Visit number ${n}.` : 'First time you see them here.'}${w.v ? ` Here for ${long(now - w.v.a)}.` : ''}`); }
       else if (w.way) L.push(`They are on the move: ${w.way}.`); else if (w.spot) L.push('They are at a spot you have never seen before. Ask where they are.'); else L.push('You cannot see where they are right now (no location).');
       if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
@@ -125,7 +127,7 @@
     top() { return live(this.S.places).map(p => ({ p, ...this.stats(p.id) })).sort((a, b) => b.ms - a.ms || b.n - a.n); }
     placesText(now = Date.now()) { return this.top().slice(0, 22).map(({ p, n, ms, last }) => `${this.label(p)} (${p.name ? p.kind : 'no name yet'}${p.geo?.city ? ', ' + p.geo.city : ''}): ${n} visit${n == 1 ? '' : 's'}, ${long(ms)} in total, last ${last ? dayName(last, now) : 'unknown'}`).join('\n') || 'None yet.'; }
     timeline(from, to) { return [...live(this.S.visits).filter(v => v.s >= from && v.a < to && this.place(v.p)).map(v => ({ t: v.a, v, p: this.place(v.p) })), ...live(this.S.moments).filter(m => m.t >= from && m.t < to).map(m => ({ t: m.t, m, p: this.place(m.p) }))].sort((a, b) => a.t - b.t); }
-    recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - i); const e = new Date(s); e.setDate(e.getDate() + 1); const r = this.timeline(+s, +e), y = live(this.S.days).find(x => x.id == dayId(+s)); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x.slice(0, 500) + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
+    recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const k = dayId(this.bounds(dayId(now))[0] + 12 * HOUR - i * DAY), [s, e] = this.bounds(k), r = this.timeline(s, e), y = live(this.S.days).find(x => x.id == k); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x.slice(0, 500) + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
     insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
     learn(r, now = Date.now(), k = dayId(now)) {
       for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);
@@ -133,9 +135,14 @@
       if (r.diary && !this.S.days.find(x => x.id == k)?.own) this.write(k, text(r.diary, 1500), false, now);
       if (r.insights?.length || r.ask?.length) this.S.mind = { list: (r.insights || []).slice(0, 4), ask: (r.ask || []).slice(0, 3), at: now };
     }
+    // the old sailor's first words
+    ahoy(now = Date.now(), r = Math.random()) {
+      const n = this.S.name.x ? ' ' + this.S.name.x : '', w = this.here(now), t = this.S.talks.some(x => !x.del), one = a => a[Math.floor(r * a.length) % a.length];
+      return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : on(now).getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${this.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]);
+    }
     // her first words, from where and when it is
     hello(now = Date.now(), r = Math.random()) {
-      const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = new Date(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
+      const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = on(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
       if (!t && !n) return "[warmly] Hi. I'm Glovia. Good to finally meet you. What should I call you?";
       if (w.way) return one([`[curious] Hi${N}. We're on the move. Where are you headed?`, `[playful] Hey${N}. Going somewhere good?`]);
       if (w.spot || (w.p && !w.p.name)) return one([`[curious] Hey${N}. I don't know this place yet. Where are we?`, `[curious] Hi${N}. This is new. What brings you here?`]);
@@ -144,5 +151,7 @@
       return one([`[happy] Hey${N}. What are you up to right now?`, `[curious] Hi${N}. Where are you, and what are you doing?`]);
     }
   }
-  root.Glo = { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+  // Barnaby takes her place when they pick him: his own name and first words, and this note at the front of {{now}} for the agent (its prompt: CHARACTER)
+  const SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
+  root.Glo = { SAILOR, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
 })(typeof window == 'undefined' ? globalThis : window);
