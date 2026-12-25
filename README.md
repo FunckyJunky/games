@@ -600,6 +600,8 @@ public/                 the website
                         browser keeps sound off), stops 15 s after it is left or after 60 s of silence; a tap on the dots pauses.
                         brain.js = places (a minute still within ~100 m), visits, moments, facts, people, the journal (one entry a day; a day the
                         person edited has own:1 and is never rewritten; missed days are written at the next visit), merging of devices; test it with
+                        Music: beats.js measures every song once (glo_beat), music.beat() drives the cottage, the dots, Harmen
+                        and HJ-3. look/harmen.js = Harmen as a traced 3D figure in dots, look/hj3.js = HJ-3's panel, one lamp per LED.
                         node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
                         by the [tone] each reply starts with. look/ = how it looks: book.js the journal as a 3D
                         leather book (Three.js; words stay real text on the page, snap() paints them on the sheet while it turns), beads.js
