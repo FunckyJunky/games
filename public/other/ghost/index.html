@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Ghost Delivery, https://error.blue/other/ghost/ . Not in the home menu. Spoken lines are in v/ (ElevenLabs); lines without a file use the phone's own voice.
+     Needs https (for GPS). It loads three.js from cdn.jsdelivr.net and fonts from fonts.googleapis.com / fonts.gstatic.com, and asks these
+     servers for streets: overpass-api.de, overpass.private.coffee, overpass.kumi.systems. A content or permissions policy on the site must allow
+     them, and must allow geolocation. Levels, distances, fade times and stories are all in the part named levels.js below. -->
+<meta charset="utf-8">
+<title>Ghost Delivery</title>
+<meta name="claude:search" content="A phone walking game in a misty blue 3D town. The player finds lost ghosts near them, hears their short story, walks them to a real place before they fade, and collects memory photos. Eight levels, a demo town to play by touch, and GPS play when hosted. Also known as a ghost courier or location game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1d4b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ghost Delivery"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@400;700&family=Averia+Serif+Libre:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--slip:#e2edfd;--ink:#13265a;--dim:#46608f;--line:#a9c1e6;--red:#c23f3b;--night:#0c1b49;--mist:#cfe2ff;--top:env(safe-area-inset-top,0px);--low:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--mist);font:16px/1.45 "Averia Sans Libre",Verdana,sans-serif;overscroll-behavior:none}
+h1,h2,h3{font-family:"Averia Serif Libre",Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}p{margin:0}
+button{font:700 17px/1.2 "Averia Sans Libre",Verdana,sans-serif;border:0;border-radius:10px;min-height:48px;padding:10px 18px;cursor:pointer;color:var(--ink);background:var(--slip)}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd28a;outline-offset:3px}button.red{background:var(--red);color:#fff}button.plain{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0c1b49cc,#0c1b4900 17%,#0c1b4900 60%,#0c1b49b8)}
+/* top */
+#bar{position:fixed;inset:calc(var(--top) + 10px) 12px auto;display:flex;align-items:flex-start;gap:8px}
+#bar div{flex:1;text-shadow:0 1px 6px #0c1b49;padding-top:3px}#bar strong{display:block;font:700 18px/1.1 "Averia Serif Libre",Georgia,serif;color:#fff}#bar span{font-size:14px}
+#bar button{min-height:44px;padding:6px 13px;font-size:15px;background:#dfebffe8}
+#demo{position:fixed;top:calc(var(--top) + 64px);left:12px;font-size:14px;color:#fff;background:#c23f3bdd;border-radius:6px;padding:3px 9px}
+#toast{position:fixed;top:calc(var(--top) + 98px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(88vw,420px);background:#0c1b49e6;color:#fff;border-radius:10px;padding:10px 16px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#toast.on{opacity:1}
+/* label above the place */
+#tag{position:fixed;left:0;top:0;pointer-events:none;will-change:transform}#tag b{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;background:#fff;color:var(--ink);font-size:14px;line-height:1.2;border-radius:7px;padding:5px 10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}#tag i{position:absolute;width:0;height:0;border:11px solid transparent;border-left:17px solid #fff;margin:-11px 0 0 -8px}
+/* the delivery slip */
+#slip{position:fixed;left:50%;bottom:calc(var(--low) + 12px);transform:translateX(-50%);width:min(440px,calc(100vw - 20px));color:var(--ink);filter:drop-shadow(0 8px 20px #07103199)}
+#slip>div{background:var(--slip);padding:18px 18px 14px;-webkit-mask:radial-gradient(5px at 50% 0,#0000 98%,#000) 50% 0/16px 100%;mask:radial-gradient(5px at 50% 0,#0000 98%,#000) 50% 0/16px 100%;border-radius:0 0 12px 12px}
+#slip .to{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:end}#slip small{font-size:14px;color:var(--dim);line-height:1.3}
+#where{font:700 21px/1.12 "Averia Serif Libre",Georgia,serif;overflow-wrap:anywhere}#far{font:700 38px/.95 "Averia Serif Libre",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}#far u{text-decoration:none;font-size:20px;margin-left:2px}
+#glow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:11px;font-size:14px}#glow div{height:12px;border-radius:9px;background:#bcd0ee;overflow:hidden}#glow div i{display:block;height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#3f78d8,#7fc4ff);transform-origin:0 50%}#glow.low div i{background:var(--red)}#glow p{grid-column:1/-1;color:var(--dim);min-height:20px}
+#slip .do{display:flex;gap:8px;margin-top:10px}#slip .do button{flex:1;background:#c8daf6}#slip .do .red{background:var(--red)}
+#eyes{text-align:center;font-size:14px;color:var(--dim);margin-top:9px}
+/* sheets */
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;overflow:auto;padding:calc(var(--top) + 22px) 22px calc(var(--low) + 22px);-webkit-overflow-scrolling:touch}.sheet>*{width:100%;max-width:460px;margin-inline:auto}
+#start{background:linear-gradient(#0c1b4966,#0c1b4900 34%,#0c1b4999 58%,#0c1b49f2 76%)}#start h1{font-size:clamp(54px,17vw,84px);line-height:.88;color:#fff;letter-spacing:-.02em;text-shadow:0 0 34px #8fc6ff}#start .gap{flex:1;min-height:150px}#start p{color:#e4eeff;font-size:17px;text-wrap:pretty}#start .go{display:grid;gap:10px;margin:18px auto 14px}#start small{font-size:14px;line-height:1.45;color:#c4d8f8}#start a{color:inherit}
+.full{background:var(--night)}.full header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.full h2{font-size:34px;color:#fff}.full>p{margin-bottom:16px}
+#album{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#album button{padding:8px 8px 10px;border-radius:3px;background:#f3f7ff;text-align:left;font-size:15px;line-height:1.2;display:block}#album canvas,#album .none{display:block;width:100%;aspect-ratio:1;margin-bottom:8px}#album .none{background:#1f377a}#album button:disabled{background:#2a4588;color:#b7cdf3;cursor:default}
+#levels{list-style:none;padding:0;margin:0}#levels li{border-top:1px solid #35559f}#levels button{width:100%;text-align:left;background:none;color:inherit;border-radius:0;padding:13px 0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-weight:400;font-size:15px;line-height:1.4}#levels b{font:700 20px/1.15 "Averia Serif Libre",Georgia,serif;color:#fff}#levels em{font-style:normal;color:#ffd28a;text-align:right}#levels span{grid-column:1/-1}#levels button:disabled{cursor:default}#levels button:disabled b{color:#9db6e2}
+.card{background:#07103199;justify-content:center;align-items:center}.card>div{background:#f3f7ff;color:var(--ink);padding:16px 16px 20px;border-radius:4px;max-width:370px}.card canvas{width:100%;display:block;margin-bottom:14px}.card h2{font-size:29px;margin-bottom:8px}.card p{margin-bottom:12px}.card small{display:block;font-size:14px;color:var(--dim);margin-bottom:12px}.card button{width:100%;margin-top:8px}.card button:not(.red){background:#c8daf6}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(min-width:760px){#slip{left:24px;transform:none}#start{background:linear-gradient(90deg,#0c1b49f0,#0c1b4966 50%,#0c1b4900)}#start>*{margin-inline:4vw}}
+#say{position:fixed;top:calc(var(--top) + 62px);right:12px;display:flex;gap:6px}#say button{min-height:44px;padding:6px 12px;font-size:14px;background:#dfebffe8}
+body.hear #toast,body.hear #card p,body.hear #eyes{display:none}#toast{top:calc(var(--top) + 116px)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D map of the streets around you"></canvas><div id="shade"></div>
+<div id="tag" hidden><b></b><i hidden></i></div>
+<div id="bar" hidden><div><strong id="lvName"></strong><span id="lvInfo"></span></div><button id="bAlbum">Memories</button><button id="bLevels">Levels</button></div>
+<div id="demo" hidden>Demo: invented town, no GPS</div>
+<div id="say" hidden><button id="bVoice">Voice on</button><button id="bText">Captions off</button></div>
+<div id="toast" role="status"></div>
+<section id="slip" hidden><div>
+  <div class="to"><small id="what"></small><small id="hint"></small><div id="where"></div><div id="far"></div></div>
+  <div id="glow" hidden><span>Light</span><div><i></i></div><p id="mood"></p></div>
+  <div class="do"><button id="bPause">Pause</button><button id="bView">Centre map</button></div>
+  <p id="eyes">Look up while you walk.</p>
+</div></section>
+<section id="start" class="sheet"><h1>Ghost<br>Delivery</h1><div class="gap"></div>
+  <p>Lost ghosts are waiting in the streets around you. Walk to one, hear its story, and bring it where it needs to be before its light goes out.</p>
+  <div class="go"><button class="red" id="goGps">Walk outside with GPS</button><button id="goDemo">Try the demo town</button></div>
+  <small id="gpsNote" hidden></small>
+  <small id="privacy">Look up while you walk, and stay on the pavement. Your location stays on this phone. Only a rounded position, about 100 metres rough, goes to the map server to fetch the streets. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map © OpenStreetMap contributors</a></small></section>
+<section id="book" class="sheet full" hidden><header><h2>Memories</h2><button data-close>Close</button></header><p id="count"></p><div id="album"></div></section>
+<section id="list" class="sheet full" hidden><header><h2>Levels</h2><button data-close>Close</button></header><p>New memories open bigger ghosts.</p><ul id="levels"></ul></section>
+<section id="card" class="sheet card" hidden role="dialog" aria-modal="true"><div><canvas hidden></canvas><h2></h2><small></small><p></p><button class="red" id="cYes"></button><button id="cNo" hidden></button></div></section>
+<script>setTimeout(() => { if (!window.ghostReady) { const n = document.getElementById('gpsNote'); n.hidden = false; n.textContent = 'The 3D part did not load. Check your connection and open the page again.'; } }, 12000);</script>
+<script type="module">
+import * as $pkg0 from 'three';
+// ==================== geo.js ====================
+const $geo1 = (() => {
+/* geo.js - turns OpenStreetMap data into streets, places and a safe walking network. No drawing here. 1 unit = 1 metre, north is -z. */
+const toLocal = (o, lat, lon) => [(lon - o.lon) * 111320 * Math.cos(o.lat * Math.PI / 180), -(lat - o.lat) * 110540];
+const toGeo = (o, x, z) => [o.lat - z / 110540, o.lon + x / (111320 * Math.cos(o.lat * Math.PI / 180))];
+const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+
+/** Only a rounded position (about 100 m) goes to the map server. */
+function mapQuery(lat, lon) {
+  const a = lat.toFixed(3), o = lon.toFixed(3), near = `(around:240,${a},${o})`, far = `(around:460,${a},${o})`;
+  const box = `${(+a - 0.0045).toFixed(4)},${(+o - 0.0075).toFixed(4)},${(+a + 0.0045).toFixed(4)},${(+o + 0.0075).toFixed(4)}`;
+  return `[out:json][timeout:25];(way${far}[highway];way${near}[building];way${far}[railway~"^(rail|light_rail|narrow_gauge)$"];way${far}[waterway~"^(river|canal|stream)$"];way${far}[natural~"^(water|coastline)$"];way${near}[leisure~"^(park|garden)$"];way${near}[landuse~"^(grass|forest|recreation_ground)$"];node${near}[natural=tree];node${near}[highway=street_lamp];node${far}[highway~"^(bus_stop|crossing|traffic_signals)$"];nw${far}[amenity~"^(place_of_worship|cafe|library|theatre|cinema|post_box|bench|fountain|clock|public_bookcase)$"];nw${far}[shop~"^(bakery|florist|books)$"];nw${far}[historic~"^(memorial|monument)$"];nw${far}[tourism=artwork];);out geom qt;rel${far}[natural=water];out geom(${box}) qt;`;
+}
+
+const WIDTH = { motorway: 14, trunk: 12, primary: 10, secondary: 9, tertiary: 8, unclassified: 6, residential: 6, living_street: 5.5, service: 3.6, pedestrian: 5, footway: 2.2, path: 2, cycleway: 2.4, track: 2.6, steps: 2.2 };
+const WALK = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'unclassified', 'residential', 'living_street', 'service', 'pedestrian', 'footway', 'path', 'cycleway', 'track', 'steps']);
+const PATHS = new Set(['path', 'track', 'footway', 'cycleway', 'steps', 'service']);
+const BUSY = new Set(['primary', 'primary_link', 'secondary', 'secondary_link']);
+const yes = (v) => v === 'yes' || v === 'designated' || v === 'permissive';
+function speed(v) { const n = parseInt(v, 10); return isNaN(n) ? 0 : /mph/.test(v) ? n * 1.6 : n; }
+
+function mayWalk(t) {
+  if (!WALK.has(t.highway) || t.area === 'yes') return false;
+  if (t.foot === 'no' || t.foot === 'private' || t.indoor === 'yes' || t.tunnel === 'yes' || t.construction) return false;
+  if (['no', 'private', 'customers', 'military'].includes(t.access) && !yes(t.foot)) return false;
+  if (['driveway', 'parking_aisle', 'drive-through', 'emergency_access'].includes(t.service)) return false;
+  const paved = yes(t.foot) || /both|left|right|yes|separate/.test(`${t.sidewalk ?? ''}${t['sidewalk:both'] ?? ''}`);
+  if (speed(t.maxspeed) >= 60 && !paved) return false;                    // fast road without a pavement
+  if (BUSY.has(t.highway) && t.sidewalk === 'no' && !yes(t.foot)) return false;
+  return true;
+}
+
+function kindOf(t) {
+  if (t.highway === 'bus_stop') return 'bus stop';
+  if (t.amenity === 'place_of_worship') return t.religion && t.religion !== 'christian' ? 'house of prayer' : 'church';
+  if (t.shop === 'bakery') return 'bakery';
+  if (t.shop === 'florist') return 'flower shop';
+  if (t.shop === 'books' || t.amenity === 'public_bookcase' || t.amenity === 'library') return t.amenity === 'library' ? 'library' : 'book place';
+  if (t.amenity === 'post_box') return 'post box';
+  if (['cafe', 'theatre', 'cinema', 'bench', 'fountain', 'clock'].includes(t.amenity)) return t.amenity;
+  if (t.historic === 'memorial' || t.historic === 'monument') return 'monument';
+  if (t.tourism === 'artwork') return 'artwork';
+  if (t.natural === 'tree') return 'tree';
+  if (t.leisure === 'park') return 'park';
+  return null;
+}
+
+const cross = (a, b, c, d) => { // do segments ab and cd meet?
+  const s = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const s1 = s(a, b, c), s2 = s(a, b, d), s3 = s(c, d, a), s4 = s(c, d, b);
+  return ((s1 >= 0) !== (s2 >= 0)) && ((s3 >= 0) !== (s4 >= 0));
+};
+
+/** Water, railways and motorways. Any street that touches one of these is cut there. */
+class Barriers {
+  constructor() { this.cells = new Map(); this.size = 40; }
+  each(a, b, f) {
+    const s = this.size;
+    for (let i = Math.floor(Math.min(a[0], b[0]) / s); i <= Math.floor(Math.max(a[0], b[0]) / s); i++)
+      for (let j = Math.floor(Math.min(a[1], b[1]) / s); j <= Math.floor(Math.max(a[1], b[1]) / s); j++) if (f(`${i},${j}`)) return true;
+    return false;
+  }
+  add(pts) { for (let i = 1; i < pts.length; i++) { const seg = [pts[i - 1], pts[i]]; if (dist(...seg[0], ...seg[1]) > 5000) continue; this.each(seg[0], seg[1], (k) => { (this.cells.get(k) ?? this.cells.set(k, []).get(k)).push(seg); }); } }
+  blocks(a, b) { return this.each(a, b, (k) => (this.cells.get(k) ?? []).some(([c, d]) => cross(a, b, c, d))); }
+}
+
+function joinRings(parts) { // outer pieces of a lake into closed rings, where the data is complete
+  const rings = [], open = parts.map((p) => p.slice()); const same = (a, b) => dist(...a, ...b) < 0.5;
+  while (open.length) {
+    let r = open.pop();
+    for (let moved = true; moved && !same(r[0], r.at(-1));) {
+      moved = false;
+      for (let i = 0; i < open.length; i++) {
+        const p = open[i];
+        if (same(r.at(-1), p[0])) r = r.concat(p.slice(1)); else if (same(r.at(-1), p.at(-1))) r = r.concat(p.slice(0, -1).reverse()); else continue;
+        open.splice(i, 1); moved = true; break;
+      }
+    }
+    rings.push({ pts: r, closed: r.length > 3 && same(r[0], r.at(-1)) });
+  }
+  return rings;
+}
+
+function readMap(elements, origin) {
+  const m = { buildings: [], roads: [], rails: [], water: [], banks: [], green: [], trees: [], lamps: [], crossings: [], places: [], nodes: new Map(), barriers: new Barriers() };
+  const at = (p) => toLocal(origin, p.lat, p.lon), walk = [];
+  for (const e of elements) {
+    const t = e.tags ?? {};
+    if (e.type === 'relation') {
+      if (t.natural !== 'water') continue;
+      const parts = [];
+      for (const w of e.members ?? []) {
+        if (!w.geometry) continue;
+        let run = []; const flush = () => { if (run.length > 1) { if (w.role !== 'inner') parts.push(run); m.barriers.add(run); } run = []; };
+        for (const p of w.geometry) p ? run.push(at(p)) : flush();
+        flush();
+      }
+      for (const r of joinRings(parts)) r.closed ? m.water.push(r.pts) : m.banks.push(r.pts);
+      continue;
+    }
+    if (e.type === 'node') {
+      const [x, z] = at(e);
+      if (t.natural === 'tree') m.trees.push([x, z]);
+      if (t.highway === 'street_lamp') m.lamps.push([x, z]);
+      if (t.highway === 'crossing' || t.highway === 'traffic_signals') m.crossings.push([x, z]);
+      const kind = kindOf(t); if (kind) m.places.push({ kind, name: t.name, x, z });
+      continue;
+    }
+    const pts = (e.geometry ?? []).filter(Boolean).map(at); if (pts.length < 2) continue;
+    const closed = pts.length > 3 && dist(...pts[0], ...pts.at(-1)) < 0.5;
+    if (t.building && closed) {
+      const levels = parseFloat(t['building:levels']), h = parseFloat(t.height) || (levels ? levels * 3 + 1.5 : 0);
+      m.buildings.push({ id: e.id, pts: pts.slice(0, -1), h: h || 6 + (e.id % 7) * 0.7, church: t.amenity === 'place_of_worship' || t.building === 'church' });
+    }
+    const kind = kindOf(t);
+    if (kind) { const n = closed ? pts.length - 1 : pts.length; let x = 0, z = 0; for (let i = 0; i < n; i++) { x += pts[i][0] / n; z += pts[i][1] / n; } m.places.push({ kind, name: t.name, x, z, wide: true }); }
+    if (closed && (t.leisure || t.landuse)) m.green.push(pts.slice(0, -1));
+    if (t.natural === 'water' && t.tunnel == null) { m.barriers.add(pts); if (closed) m.water.push(pts.slice(0, -1)); }
+    if (t.natural === 'coastline') { m.barriers.add(pts); m.banks.push(pts); }
+    if (t.waterway && !t.tunnel) { m.barriers.add(pts); m.banks.push(pts); }
+    if (t.railway && !t.tunnel) { m.barriers.add(pts); m.rails.push(pts); }
+    if (t.highway) {
+      const cls = t.highway.replace('_link', '');
+      if (cls === 'motorway' || cls === 'trunk') { if (!t.tunnel) m.barriers.add(pts); }
+      if (t.area !== 'yes' && WIDTH[cls] && t.tunnel !== 'yes') m.roads.push({ pts, cls, w: WIDTH[cls], name: t.name, lit: t.lit === 'yes' });
+      if (mayWalk(t)) walk.push({ e, t, pts, cls });
+    }
+  }
+  // the walking network
+  const N = m.nodes, node = (id, p) => N.get(id) ?? N.set(id, { id, x: p[0], z: p[1], next: [], names: new Set(), busy: false, dim: true, bridge: false }).get(id);
+  for (const { e, t, pts, cls } of walk) {
+    const busy = BUSY.has(t.highway), dim = t.lit === 'no' || (t.lit == null && PATHS.has(cls)); // dim: not used after dark
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], len = dist(...a, ...b), ia = e.nodes?.[i - 1] ?? `${a}`, ib = e.nodes?.[i] ?? `${b}`;
+      if (!len) continue;
+      const steps = Math.ceil(len / 20); let prev = node(ia, a);
+      for (let s = 1; s <= steps; s++) {
+        const p = [a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps], n = s === steps ? node(ib, b) : node(`${e.id}:${i}:${s}`, p);
+        for (const q of [prev, n]) { if (t.name) q.names.add(t.name); if (busy) q.busy = true; if (!dim) q.dim = false; if (t.bridge) q.bridge = true; }
+        if (!m.barriers.blocks([prev.x, prev.z], [n.x, n.z])) { const d = dist(prev.x, prev.z, n.x, n.z), cost = d * (busy ? 1.5 : 1); prev.next.push([n, d, cost, dim]); n.next.push([prev, d, cost, dim]); }
+        prev = n;
+      }
+    }
+    if (t.bridge && t.bridge !== 'no' && cls !== 'service') { const ends = [pts[0], pts.at(-1)]; for (const p of ends) m.places.push({ kind: 'bridge', name: t['bridge:name'] || (t.name ? `${t.name} bridge` : undefined), x: p[0], z: p[1] }); }
+  }
+  for (const n of N.values()) { // street corners are the places that always exist
+    if (n.names.size > 1 && n.next.length > 2) { const [a, b] = n.names; m.places.push({ kind: 'corner', name: `${a} and ${b}`, x: n.x, z: n.z }); }
+  }
+  return m;
+}
+
+function nearestNode(m, x, z, night = false, reach = 70) {
+  const list = [];
+  for (const n of m.nodes.values()) { if (!n.next.length || (night && n.dim)) continue; const d = dist(n.x, n.z, x, z); if (d < reach) list.push([d, n]); }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, n] of list.slice(0, 30)) if (!m.barriers.blocks([x, z], [n.x, n.z])) return n;
+  return null;
+}
+
+/** Walking distance from one point to everything around it, along streets that are allowed. */
+function walkFrom(m, start, max = 1200, night = false) {
+  const best = new Map([[start, { d: 0, cost: 0, prev: null }]]), done = new Set(), heap = [[0, start]];
+  const push = (v) => { heap.push(v); for (let i = heap.length - 1; i;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return top; };
+  while (heap.length) {
+    const [, n] = pop(); if (done.has(n)) continue; done.add(n); const here = best.get(n);
+    for (const [q, d, cost, dim] of n.next) {
+      if (night && dim) continue;
+      const c = here.cost + cost; if (here.d + d > max || c >= (best.get(q)?.cost ?? Infinity)) continue;
+      best.set(q, { d: here.d + d, cost: c, prev: n }); push([c, q]);
+    }
+  }
+  return best;
+}
+function pathTo(best, n) { const out = []; for (let k = n; k; k = best.get(k)?.prev) out.push([k.x, k.z]); return out.reverse(); }
+
+const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
+
+/** A calm spot for a ghost to wait: about `want` metres away on foot, not on a busy road and not at a crossing. */
+function ghostSpot(m, best, want, rnd = Math.random) {
+  const from = best.keys().next().value;
+  for (const slack of [0.3, 0.6, 1.2]) {
+    const ok = [...best].filter(([n, b]) => Math.abs(b.d - want) < want * slack && b.d > 18 && dist(n.x, n.z, from.x, from.z) > 26 && !n.busy && !n.bridge && !m.crossings.some((c) => dist(...c, n.x, n.z) < 14));
+    if (ok.length) { const [n, b] = pick(ok, rnd); return { x: n.x, z: n.z, node: n, d: b.d }; }
+  }
+  return null;
+}
+
+const LONE = { tree: 'a tree', bench: 'a bench', 'post box': 'the post box', 'bus stop': 'the bus stop', church: 'the church', 'house of prayer': 'the house of prayer', bridge: 'the foot of the bridge', park: 'the park', monument: 'the monument', artwork: 'the artwork', cafe: 'the café', clock: 'the clock', bakery: 'the bakery', 'flower shop': 'the flower shop', library: 'the library', 'book place': 'the book shelf', theatre: 'the theatre', cinema: 'the cinema', fountain: 'the fountain' };
+function describe(p, node) {
+  const street = [...node.names][0];
+  if (p.kind === 'corner') return `the corner of ${p.name}`;
+  if (p.kind === 'spot') return street ? `a quiet spot on ${street}` : 'a quiet spot on this path';
+  const lone = LONE[p.kind] ?? `the ${p.kind}`;
+  if (p.kind === 'bridge') return p.name ? `the foot of ${p.name}` : lone + (street ? ` on ${street}` : '');
+  if (p.name && p.kind !== 'tree' && p.kind !== 'bench') return p.kind === 'bus stop' ? `the bus stop “${p.name}”` : `${p.name} (${p.kind})`;
+  return street ? `${lone} on ${street}` : lone;
+}
+
+/** A real place at a good walking distance. First what the ghost wants, then anything, then a street corner. */
+function findPlace(m, best, [min, max], wants = [], used = new Set(), rnd = Math.random) {
+  const nodes = [...best].filter(([n]) => n.next.length), key = (p) => `${p.kind}:${Math.round(p.x)}:${Math.round(p.z)}`;
+  const snap = (p) => { let hit = null, d0 = p.wide ? 48 : 28; for (const [n, b] of nodes) { const d = dist(n.x, n.z, p.x, p.z); if (d < d0 && !m.barriers.blocks([n.x, n.z], [p.x, p.z])) { d0 = d; hit = { ...p, node: n, d: b.d, px: n.x, pz: n.z }; } } return hit; };
+  const usual = m.places.filter((p) => !used.has(key(p)));
+  const tries = [[usual.filter((p) => wants.includes(p.kind)), 1, 1], [usual.filter((p) => wants.includes(p.kind)), 0.6, 1.5], [usual.filter((p) => p.kind !== 'corner'), 1, 1], [usual.filter((p) => p.kind === 'corner'), 1, 1], [usual, 0.5, 1.6]];
+  for (const [list, lo, hi] of tries) {
+    const near = list.map(snap).filter((p) => p && p.d >= min * lo && p.d <= max * hi);
+    if (near.length) { const p = pick(near, rnd); return { ...p, key: key(p), label: describe(p, p.node), wanted: wants.includes(p.kind) }; }
+  }
+  const any = nodes.filter(([n, b]) => b.d >= min * 0.5 && b.d <= max && !n.busy);
+  if (!any.length) return null;
+  const [n, b] = pick(any, rnd), p = { kind: 'spot', x: n.x, z: n.z, px: n.x, pz: n.z, node: n, d: b.d };
+  return { ...p, key: key(p), label: describe(p, n), wanted: false };
+}
+
+/** Height of the sun in degrees. Below -4 the street lamps are on: that is "after dark" here. */
+function sunHeight(date, lat, lon) {
+  const r = Math.PI / 180, d = date / 864e5 - 10957.5, g = r * (357.529 + 0.98560028 * d), L = r * (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)), e = r * 23.439;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)), hour = r * ((18.697374558 + 24.06570982441908 * d) * 15 + lon) - ra;
+  return Math.asin(Math.sin(r * lat) * Math.sin(dec) + Math.cos(r * lat) * Math.cos(dec) * Math.cos(hour)) / r;
+}
+return { toLocal, toGeo, dist, mapQuery, mayWalk, kindOf, readMap, nearestNode, walkFrom, pathTo, ghostSpot, findPlace, sunHeight };
+})();
+
+// ==================== levels.js ====================
+const $levels2 = (() => {
+/* levels.js - the whole design of the game in one place: levels, ghosts, stories. Change numbers here.
+   first: metres to the ghost. trip: metres for each part of the walk. grace: seconds you may stand still for free.
+   fade: seconds from full light to gone, after the grace. unlock: memories needed. */
+const LEVELS = [
+  { name: 'Your own street', rule: 'One small ghost, one short walk. Learn how it works.', unlock: 0, first: 50, trip: [35, 80], stops: 1, grace: 60, fade: 180 },
+  { name: 'Picky ghosts', rule: 'They only want one kind of place: a bakery, a bridge, a church.', unlock: 3, first: 60, trip: [100, 220], stops: 1, grace: 55, fade: 170 },
+  { name: 'Better together', rule: 'Two friends lost each other. Fetch the second one, then bring both to the same place.', unlock: 6, first: 60, trip: [90, 190], stops: 2, friend: true, grace: 50, fade: 160 },
+  { name: 'Shy ghosts', rule: 'They get scared when you hurry. Walk calmly: above 7 km/h they fade.', unlock: 8, first: 70, trip: [180, 320], stops: 1, shy: true, grace: 50, fade: 150 },
+  { name: 'The unfinished round', rule: 'Three stops in the right order. At every stop the ghost gets all its light back.', unlock: 10, first: 70, trip: [130, 240], stops: 3, grace: 45, fade: 140 },
+  { name: 'Night ghosts', rule: 'Only after dark. Street lamps scare them, so they hide in your bag. Under a lamp they never fade.', unlock: 12, first: 50, trip: [100, 200], stops: 1, night: true, grace: 45, fade: 130 },
+  { name: 'The big ones', rule: 'Large, slow and heavy with memories. Two long walks. They grow at every stop.', unlock: 14, first: 80, trip: [240, 380], stops: 2, big: true, grace: 45, fade: 130 },
+  { name: 'The last round', rule: 'Three stops, and then back to where you started. The longest walk ends at home.', unlock: 16, first: 80, trip: [220, 340], stops: 4, home: true, big: true, grace: 45, fade: 120 },
+];
+
+/* hat: cap, tall, ears, bow, hood, none. pic: the drawing on the memory photo (see photos.js). */
+const GHOSTS = [
+  { id: 'wim', level: 0, name: 'Wim', who: 'the old postman', hat: 'cap', tint: '#cfe9ff', wants: ['post box', 'bus stop'], story: 'I walked this round for forty years. On my last day it rained, and I went home early. One letter is still in my bag.', memory: 'The last letter', text: 'It was only a birthday card. She kept it on the shelf for years, and always said the post was never late.', pic: 'letter' },
+  { id: 'button', level: 0, name: 'Button', who: 'somebody’s cat', hat: 'ears', tint: '#e6e0ff', wants: ['tree', 'bench'], story: 'Mrrp. I know every wall here. I only forgot which one was mine.', memory: 'The warm wall', text: 'A brick wall that kept the sun until nine in the evening. Someone put a saucer there every day.', pic: 'cat' },
+  { id: 'plum', level: 0, name: 'Mrs Plum', who: 'waiting for the rain to stop', hat: 'bow', tint: '#d3f5f0', wants: ['bus stop', 'bench'], story: 'I said I would wait until it was dry. It has been dry for some time now, hasn’t it? Walk with me.', memory: 'One umbrella', text: 'A stranger held his umbrella over her for three stops. He got very wet. They were married in June.', pic: 'umbrella' },
+  { id: 'otto', level: 1, name: 'Otto', who: 'a baker with flour on his sleeves', hat: 'tall', tint: '#fff0dc', wants: ['bakery', 'cafe'], story: 'Not a shop. Not a kiosk. Somewhere with a warm oven, please. I left the bread in.', memory: 'Four in the morning', text: 'The whole street asleep, one yellow window, and the smell of bread going out under the door.', pic: 'loaf' },
+  { id: 'lena', level: 1, name: 'Lena', who: 'the bridge keeper', hat: 'cap', tint: '#c4e4ff', wants: ['bridge', 'fountain'], story: 'I opened it eleven times a day and never once walked across. Take me to the foot of it. That is close enough.', memory: 'The boat with the piano', text: 'It came through at dusk, a man playing on the deck. She forgot to ask for the toll.', pic: 'bridge' },
+  { id: 'agnes', level: 1, name: 'Agnes', who: 'second row of the choir', hat: 'hood', tint: '#e3dcff', wants: ['church', 'house of prayer', 'theatre'], story: 'I moved my lips for two years, because I was sure I sang badly. I would like to try it once, out loud.', memory: 'The high note', text: 'Nobody turned around. The woman beside her only smiled, and sang a little louder too.', pic: 'choir' },
+  { id: 'marek', level: 1, name: 'Marek', who: 'driver of the last bus', hat: 'cap', tint: '#cfe0ff', wants: ['bus stop'], story: 'I always waited one minute longer than I was allowed. Let us go and see if somebody is still coming.', memory: 'The extra minute', text: 'She came running with one shoe in her hand. He was reading his paper, as if he had all night.', pic: 'bus' },
+  { id: 'fien', level: 2, name: 'Fien', who: 'one half of the twins', hat: 'bow', friend: 'Floor', tint: '#ffe0ee', wants: ['park', 'tree', 'fountain'], story: 'We were playing hide and seek, and Floor is much too good at it. Help me find her?', memory: 'Found you', text: 'She had been behind the first tree all along. She could not stop giggling, and that is how it ended.', pic: 'twins' },
+  { id: 'chess', level: 2, name: 'Mr Vos', who: 'one move from winning', hat: 'tall', friend: 'Mr de Haas', tint: '#dbe8ff', wants: ['cafe', 'bench', 'library'], story: 'He went to get his coat, and I went to look for him. The board is still standing there. It is my turn, you know.', memory: 'The long game', text: 'Every Thursday for thirty-one years. Neither of them kept score. Both of them said they did.', pic: 'chess' },
+  { id: 'ida', level: 3, name: 'Ida', who: 'a librarian who loved quiet', hat: 'none', tint: '#d5f3ea', wants: ['library', 'book place', 'bench'], story: 'Slowly, please. No running. You may whisper if you like.', memory: 'The note in the book', text: 'Page 112: “If you got this far, you are my kind of person.” She wrote back on page 113.', pic: 'book' },
+  { id: 'ravi', level: 3, name: 'Ravi', who: 'a painter who hid his paintings', hat: 'cap', tint: '#ffe6d6', wants: ['artwork', 'monument', 'cafe'], story: 'Please do not look at me too much. I am bringing one picture out tonight. Only one.', memory: 'The blue door', text: 'He painted the same door every winter. The people who lived there never knew how carefully somebody had looked.', pic: 'easel' },
+  { id: 'clock', level: 3, name: 'Noor', who: 'apprentice to the clockmaker', hat: 'hood', tint: '#d7e4ff', wants: ['clock', 'church', 'monument'], story: 'Fast people make me nervous. They are how clocks get broken. Let us take our time.', memory: 'Two minutes past', text: 'She set one clock wrong on purpose, so that her friend would always have a reason to be late.', pic: 'watch' },
+  { id: 'jet', level: 4, name: 'Jet', who: 'the paper girl', hat: 'cap', tint: '#fff2cf', wants: ['bus stop', 'cafe', 'corner'], story: 'Three papers left! I know the order. If I do it in the wrong order, the dogs get confused.', memory: 'The headline', text: 'It said FIRST SNOW in very big letters. By the time she was finished, everybody had already seen it.', pic: 'papers' },
+  { id: 'lamp', level: 4, name: 'Joris', who: 'the lamplighter', hat: 'tall', tint: '#ffe7bd', wants: ['corner', 'monument', 'bridge'], story: 'They light themselves now, I hear. Still. I would like to walk past three of them and say good evening.', memory: 'Good evening, lamp', text: 'He gave each one a name. The crooked one on the corner was called Mother.', pic: 'lantern' },
+  { id: 'fish', level: 4, name: 'Trijn', who: 'who sold herring from a cart', hat: 'bow', tint: '#cdf0ff', wants: ['fountain', 'cafe', 'church', 'bench'], story: 'Three customers never paid me. I do not want the money. I only want to wave.', memory: 'On the house', text: 'She knew very well who could not pay. She always counted wrong for them, and always in their favour.', pic: 'fish' },
+  { id: 'moth', level: 5, name: 'Ezra', who: 'a collector of moths', hat: 'none', tint: '#e8e2ff', wants: ['cafe', 'bus stop', 'corner'], story: 'Too bright, too bright! Let me sit in your bag when we pass a lamp. You stay in the light. It is better for you.', memory: 'The white moth', text: 'It landed on his sleeve and stayed for an hour. He did not catch it. He never told anyone.', pic: 'moth' },
+  { id: 'watch', level: 5, name: 'Bram', who: 'the night watchman', hat: 'cap', tint: '#cfdcff', wants: ['church', 'theatre', 'corner', 'bus stop'], story: 'I checked every door in this street, every night. All but one. Shall we?', memory: 'All is well', text: 'He said it aloud at every corner, very softly. People slept better, and never knew why.', pic: 'key' },
+  { id: 'star', level: 5, name: 'Suri', who: 'who counted stars', hat: 'hood', tint: '#d9f0ff', wants: ['bench', 'monument', 'corner'], story: 'The lamps wash out the sky, so I hide from them. I got to four thousand and eleven.', memory: 'Four thousand and twelve', text: 'The next one was not a star at all. It was the window of someone who was also awake.', pic: 'star' },
+  { id: 'bell', level: 6, name: 'Goliath', who: 'the bell ringer', hat: 'hood', tint: '#d2dcff', wants: ['church', 'clock', 'theatre'], story: 'I AM SORRY. I AM LOUD. The bells did that. Walk ahead, and I will come slowly.', memory: 'The day it rang by itself', text: 'A storm took the rope out of his hands. The whole town came outside to listen, and stood there together.', pic: 'bell' },
+  { id: 'act', level: 6, name: 'Madame Celeste', who: 'who played every queen', hat: 'tall', tint: '#ffdfe4', wants: ['theatre', 'cinema', 'cafe', 'monument'], story: 'A small audience tonight. Good. The small ones listen. Escort me, dear. Slowly, so that they can see the dress.', memory: 'The empty seat', text: 'Row F, seat nine. She played every evening to that one chair, and one evening it was taken.', pic: 'mask' },
+  { id: 'last', level: 7, name: 'The Postmistress', who: 'who knows where everybody lives', hat: 'tall', tint: '#f2f8ff', wants: ['post box', 'church', 'bus stop', 'park', 'bridge'], story: 'You are the new courier. I have read your work. Three last addresses, and then I will walk you to your own door.', memory: 'Your address', text: 'On the last envelope, in her neat hand, is the place where you began. Under it: “Delivered. Thank you.”', pic: 'home' },
+];
+return { LEVELS, GHOSTS };
+})();
+
+// ==================== rules.js ====================
+const $rules3 = (() => {
+/* rules.js - how light, walking and stopping work. Plain numbers, so it can be tested without a phone. */
+const newLight = () => ({ light: 1, still: 0, state: 'bright' });
+
+/** One moment of carrying a ghost.
+ *  now: { moving, kmh, frozen (paused, story open, weak GPS, page hidden), crossing (near a mapped crossing), lamp } */
+function carry(s, dt, level, now) {
+  if (now.frozen) { s.state = 'held'; return s; }
+  if (level.night && now.lamp) { s.state = 'hiding'; s.still = 0; return s; }                       // safe under a lamp
+  if (level.shy && now.moving && now.kmh > 7) { s.light = Math.max(0, s.light - dt / 45); s.state = 'scared'; s.still = 0; return s; }
+  if (now.moving) { s.still = 0; s.light = Math.min(1, s.light + dt / 40); s.state = 'bright'; return s; }
+  s.still += dt;
+  const grace = level.grace + (now.crossing ? 75 : 0);                                              // waiting to cross is never a mistake
+  if (s.still < grace) { s.state = 'waiting'; return s; }
+  s.light = Math.max(0, s.light - dt / level.fade); s.state = s.light <= 0 ? 'lost' : 'fading';
+  return s;
+}
+
+/** Works out walking from rough GPS points: compares now with about 12 seconds ago. */
+class Steps {
+  constructor() { this.list = []; }
+  clear() { this.list = []; }
+  add(t, x, z, acc = 8) { this.list.push({ t, x, z, acc }); while (this.list.length > 2 && t - this.list[0].t > 14) this.list.shift(); }
+  read(t) {
+    const a = this.list[0], b = this.list.at(-1);
+    if (!a || a === b || t - b.t > 8) return { moving: false, kmh: 0, sure: this.list.length > 0 && t - b.t < 20 };
+    const d = Math.hypot(a.x - b.x, a.z - b.z), sec = Math.max(1, b.t - a.t), need = Math.max(3.5, Math.min(12, b.acc * 0.5)) * Math.min(1, sec / 9);
+    return { moving: d > need && d / sec > 0.45, kmh: sec > 5 ? d / sec * 3.6 : 0, sure: b.acc < 45 };
+  }
+}
+const openLevels = (memories) => (total => (lv) => total >= lv.unlock)(memories);
+return { newLight, carry, Steps, openLevels };
+})();
+
+// ==================== town.js ====================
+const $town4 = (() => {
+/* town.js - "Lantern Hill", an invented town for the demo. It is written in the same format as real map data,
+   so the demo and the real game run on exactly the same code. */
+function demoTown() {
+  const out = [], K = 110540, KX = 111320; let id = 1;
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const ll = ([x, z]) => ({ lat: -z / K, lon: x / KX });
+  const way = (pts, tags, nodes) => out.push({ type: 'way', id: ++id, nodes: nodes ?? pts.map(() => ++id), geometry: pts.map(ll), tags });
+  const dot = (p, tags) => out.push({ type: 'node', id: ++id, ...ll(p), tags });
+  const W = 72, H = 64, R = 5;                                                        // blocks, gently bent so it looks grown
+  const P = (i, j) => [i * W + Math.sin(j * 0.9 + i * 0.3) * 13 + Math.sin(i * 1.7) * 7, j * H + Math.sin(i * 0.8 + 1) * 15 + Math.cos(j * 1.3) * 5];
+  const nid = (i, j) => 100000 + (i + 20) * 100 + (j + 20);
+  const rows = ['Harbour Road', 'Moth Lane', 'Candle Row', 'Old Bell Street', 'Foxglove Street', 'Lantern Street', 'Tinker Street', 'Quiet Lane', 'Mill Street', 'Heron Street', 'North Road'];
+  const cols = ['West Wall', 'Ferry Lane', 'Copper Street', 'Thimble Lane', 'Plum Street', 'Post Street', 'Feather Lane', 'Baker’s Row', 'Canal Side', 'Far Quay', 'East Wall'];
+  const wet = 2.5;                                                                    // the canal runs between columns 2 and 3
+  for (let j = -R; j <= R; j++) { const across = j === -2 || j === 2;
+    const run = (a, b, t = {}) => { const p = [], n = []; for (let i = a; i <= b; i++) { p.push(P(i, j)); n.push(nid(i, j)); } way(p, { highway: Math.abs(j) === R ? 'secondary' : 'residential', sidewalk: 'both', lit: 'yes', name: rows[j + R], ...t }, n); };
+    run(-R, 2); run(3, R); if (across) run(2, 3, { bridge: 'yes' }); }
+  for (let i = -R; i <= R; i++) { const p = [], n = []; for (let j = -R; j <= R; j++) { p.push(P(i, j)); n.push(nid(i, j)); } way(p, { highway: i % 3 === 0 ? 'living_street' : 'residential', lit: 'yes', name: cols[i + R] }, n); }
+  const mid = (j, o) => { const a = P(2, j), b = P(3, j); return [a[0] + (b[0] - a[0]) * o, a[1] + (b[1] - a[1]) * o]; };
+  const left = [], right = []; for (let j = -R - 1; j <= R + 1; j += 0.5) { left.push(mid(j, 0.32)); right.push(mid(j, 0.68)); }
+  const canal = [...left, ...right.reverse()]; canal.push(canal[0]); way(canal, { natural: 'water' });
+  way([P(-R - 1, -R - 0.7), P(0, -R - 0.7), P(R + 1, -R - 0.7)], { railway: 'rail' });
+
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) {
+    if (i === 2) continue;
+    const c = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], m = c.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]);
+    const inset = (p, d) => { const l = Math.hypot(p[0] - m[0], p[1] - m[1]); return lerp(p, m, d / l); }, q = c.map((p) => inset(p, 11));
+    if ((i === -2 && j === -1) || (i === 1 && j === 1)) {                              // parks
+      way([...q, q[0]], { leisure: 'park', name: i === 1 ? 'Heron Garden' : 'Candle Park' });
+      way([c[0], m, c[2]], { highway: 'footway', lit: 'yes', name: i === 1 ? 'Heron Garden' : 'Candle Park' }, [nid(i, j), ++id, nid(i + 1, j + 1)]);
+      for (let k = 0; k < 16; k++) { const p = lerp(lerp(q[0], q[1], rnd()), lerp(q[3], q[2], rnd()), rnd()); if (Math.hypot(p[0] - m[0], p[1] - m[1]) > 5) dot(p, { natural: 'tree' }); }
+      dot([m[0] + 3, m[1] + 3], i === 1 ? { amenity: 'fountain', name: 'Heron Fountain' } : { amenity: 'bench' }); continue;
+    }
+    if (i === 0 && j === -2) {                                                         // the church on its square
+      const [x, z] = m; way([[x - 8, z - 15], [x + 8, z - 15], [x + 8, z + 13], [x - 8, z + 13], [x - 8, z - 15]], { building: 'church', amenity: 'place_of_worship', religion: 'christian', name: 'Old Bell Church', height: '15' });
+      way([[x - 4.5, z + 13], [x + 4.5, z + 13], [x + 4.5, z + 22], [x - 4.5, z + 22], [x - 4.5, z + 13]], { building: 'tower', height: '27' });
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) dot([x + s * 17, z - 14 + k * 13], { natural: 'tree' }); continue;
+    }
+    for (let s = 0; s < 4; s++) {                                                      // terraces along every side
+      const a = q[s], b = q[(s + 1) % 4], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, nx = -uz, nz = ux;
+      for (let t = s % 2 ? 11 : 0; t < len - (s % 2 ? 16 : 6);) {
+        const w = 6.5 + rnd() * 5, d = 9 + rnd() * 2; if (rnd() < 0.1) { t += w; continue; }
+        const w2 = Math.min(w, len - t), p = (u, v) => [a[0] + ux * (t + u) + nx * v, a[1] + uz * (t + u) + nz * v];
+        const pts = [p(0, 0), p(w2, 0), p(w2, d), p(0, d)]; if (w2 > 4) way([...pts, pts[0]], { building: 'yes', height: (5.5 + rnd() * 5).toFixed(1) }); t += w + 0.15;
+      }
+    }
+    if (rnd() < 0.6) dot(m, { natural: 'tree' });
+  }
+  for (let j = -R; j < R; j++) for (const o of [0.2, 0.8]) for (const t of [0.25, 0.75]) dot(lerp(mid(j, o), mid(j + 1, o), t), { natural: 'tree' });
+  const side = (i, j, di, dj, t, off) => { const a = P(i, j), b = P(i + di, j + dj), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) / l * off, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) / l * off]; };
+  const put = (spot, tags) => dot(side(...spot), tags);
+  put([0, 0, 1, 0, 0.75, 6], { amenity: 'post_box' }); put([-1, 0, 0, 1, 0.8, 5], { highway: 'bus_stop', name: 'Lantern Street' }); put([0, 0, 0, -1, 0.85, 5], { amenity: 'bench' });
+  put([1, -1, 1, 0, 0.5, 7], { shop: 'bakery', name: 'Warm Crumbs' }); put([-2, 1, 1, 0, 0.5, 7], { shop: 'bakery', name: 'Little Oven' }); put([-1, 2, 1, 0, 0.4, 7], { amenity: 'cafe', name: 'The Blue Cup' });
+  put([-2, -2, 1, 0, 0.6, 7], { amenity: 'library', name: 'Thimble Library' }); put([1, 3, 1, 0, 0.5, 7], { amenity: 'theatre', name: 'The Curtain' }); put([-3, 2, 1, 0, 0.5, 7], { shop: 'books', name: 'Last Page' });
+  put([-3, -1, 0, 1, 0.5, 6], { historic: 'monument', name: 'The Stone Courier' }); put([0, 2, 0, 1, 0.5, 6], { tourism: 'artwork', name: 'Paper Bird' }); put([2, -2, 0, 1, 0.4, 6], { highway: 'bus_stop', name: 'Canal Side' });
+  put([1, -3, 0, 1, 0.6, 6], { amenity: 'post_box' }); put([-3, 3, 1, 0, 0.5, 6], { highway: 'bus_stop', name: 'Mill Street' }); put([0, -3, 1, 0, 0.4, 7], { amenity: 'clock', name: 'Harbour Clock' }); put([-1, -2, 0, 1, 0.5, 6], { amenity: 'bench' });
+  dot(P(0, 0), { highway: 'crossing' }); dot(P(-1, -2), { highway: 'crossing' });
+  return out;
+}
+const DEMO_START = [6, 20];
+return { demoTown, DEMO_START };
+})();
+
+// ==================== photos.js ====================
+const $photos5 = (() => {
+/* photos.js - the small "photos" you collect, painted in code. 300 x 300, blue dusk with one warm thing in it. */
+const D = '#16275c', M = '#3f63a8', L = '#a9cdf5', W = '#ffd28a', P = '#f4f8ff', R = '#e5685c';
+function photo(canvas, pic) {
+  const S = 300; canvas.width = canvas.height = S; const g = canvas.getContext('2d');
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, dot = (x, y, r, c, ry = r, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, a, 0, 7); g.fill(); };
+  const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); };
+  const line = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+  const arc = (c, w, x, y, r, a, b) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };
+  const glow = (x, y, r, c = '255,205,130', a = 0.75) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(0, 0, S, S); };
+  const text = (s, x, y, size, c) => { g.fillStyle = c; g.font = `700 ${size}px "Averia Serif Libre", Georgia, serif`; g.textAlign = 'center'; g.fillText(s, x, y); };
+  const sky = g.createLinearGradient(0, 0, 0, S); sky.addColorStop(0, '#1b347c'); sky.addColorStop(0.7, '#6f9cdb'); sky.addColorStop(1, '#a7c8ee'); g.fillStyle = sky; g.fillRect(0, 0, S, S);
+  const floor = (c = '#28478f', y = 220) => { box(0, y, S, S - y, c); box(0, y, S, 3, 'rgba(255,255,255,.22)'); };
+  const street = () => { for (const [x, w, h] of [[-10, 62, 120], [54, 48, 92], [104, 56, 132], [162, 50, 100], [214, 60, 126], [276, 40, 90]]) { box(x, 220 - h, w, h, D); poly(D, [x - 4, 220 - h], [x + w / 2, 196 - h], [x + w + 4, 220 - h]); } floor(); };
+  const stars = (n) => { for (let i = 0; i < n; i++) dot((i * 97) % 300, (i * 53) % 190, 1 + (i % 3) * 0.7, P); };
+  const person = (x, y, s, c = D) => { poly(c, [x - 13 * s, y], [x - 8 * s, y - 50 * s], [x + 8 * s, y - 50 * s], [x + 13 * s, y]); dot(x, y - 60 * s, 11 * s, c); };
+  ({
+    letter() { floor('#5a3f55', 190); glow(150, 170, 170); g.save(); g.translate(150, 165); g.rotate(-0.1); box(-88, -58, 176, 116, P); poly('#dbe7fb', [-88, -58], [0, 18], [88, -58]); line('#9db6dd', 3, [-88, -58], [0, 18], [88, -58]); dot(0, 16, 17, R); dot(0, 16, 9, '#b84a43'); g.restore(); },
+    cat() { box(0, 0, S, S, '#33539b'); g.translate(0, 26); box(0, -30, S, 60, '#33539b'); for (let r = 0; r < 9; r++) for (let k = -1; k < 6; k++) box(k * 60 + (r % 2) * 30, r * 25 + 78, 56, 21, r % 3 ? '#4667b0' : '#5273bb'); glow(210, 90, 190); box(0, 66, S, 14, D); dot(140, 40, 42, D, 28); dot(186, 22, 19, D); poly(D, [172, 14], [174, -8], [186, 6]); poly(D, [188, 6], [200, -8], [202, 14]); line(D, 10, [104, 50], [90, 90], [98, 122], [88, 138]); dot(182, 20, 2.6, W); dot(193, 20, 2.6, W); dot(240, 62, 25, P, 7); },
+    umbrella() { street(); for (let i = 0; i < 46; i++) { const x = (i * 71) % 310, y = (i * 47) % 215; line('rgba(230,242,255,.5)', 1.5, [x, y], [x - 6, y + 20]); } person(130, 252, 1.3); person(172, 252, 1.15, '#22397a'); line(P, 4, [152, 210], [152, 118]); g.fillStyle = R; g.beginPath(); g.arc(152, 134, 74, Math.PI, 0); g.fill(); for (const x of [-49, 0, 49]) dot(152 + x, 136, 25, '#28478f', 10); },
+    loaf() { street(); glow(150, 175, 130); box(96, 108, 108, 112, D); box(108, 122, 84, 66, W); for (const x of [128, 150, 172]) dot(x, 172, 13, '#b8713c', 9); box(108, 182, 84, 6, '#7d4a2b'); for (const x of [118, 150, 182]) line('rgba(255,255,255,.55)', 4, [x, 98], [x + 8, 82], [x - 4, 66], [x + 6, 48]); },
+    bridge() { box(0, 190, S, 110, '#234184'); for (let i = 0; i < 9; i++) box(20 + i * 31, 210 + (i * 17) % 70, 34, 3, 'rgba(200,225,255,.4)'); box(0, 158, 72, 60, D); box(228, 158, 72, 60, D); g.save(); g.translate(70, 160); g.rotate(-0.75); box(0, -10, 108, 12, D); g.restore(); g.save(); g.translate(230, 160); g.rotate(0.75); box(-108, -10, 108, 12, D); g.restore(); poly('#0f1c48', [96, 232], [206, 232], [190, 258], [112, 258]); box(128, 208, 42, 24, '#0f1c48'); person(188, 232, 0.62); glow(150, 214, 60); },
+    choir() { box(0, 0, S, S, D); g.fillStyle = '#e9f3ff'; g.beginPath(); g.moveTo(90, 180); g.lineTo(90, 100); g.quadraticCurveTo(95, 40, 150, 18); g.quadraticCurveTo(205, 40, 210, 100); g.lineTo(210, 180); g.fill(); const c = [R, W, '#7db4f0', '#a58be0', '#7fd0c2']; for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) if (i % 3 || k > 1) box(98 + i * 27, 50 + k * 26, 22, 22, c[(i * 2 + k) % 5]); glow(150, 110, 170, '230,240,255', 0.35); for (let i = 0; i < 7; i++) { person(24 + i * 42, 300, 1.25, i === 3 ? '#e8efff' : '#0f1c48'); if (i === 3) dot(24 + i * 42, 228, 4, D, 6); } },
+    bus() { street(); glow(110, 170, 150); box(34, 116, 196, 112, R); dot(42, 124, 14, R); box(48, 134, 34, 40, W); box(90, 134, 34, 40, W); box(132, 134, 34, 40, W); box(178, 134, 38, 84, '#ffe9bf'); person(66, 192, 0.62); box(34, 190, 144, 5, '#b9473f'); dot(76, 228, 19, '#0f1c48'); dot(192, 228, 19, '#0f1c48'); person(264, 256, 0.95); },
+    twins() { floor('#2d5f86', 200); box(108, 40, 42, 180, D); dot(130, 40, 86, '#28508c', 62); dot(70, 66, 40, '#28508c'); dot(190, 62, 44, '#28508c'); person(92, 252, 1.05, '#f4d9e8'); person(170, 252, 1.05, '#f4d9e8'); for (const x of [92, 170]) { poly(R, [x, 176], [x - 13, 168], [x - 13, 184]); poly(R, [x, 176], [x + 13, 168], [x + 13, 184]); } },
+    chess() { floor('#5a3f55', 190); glow(150, 150, 190); for (let r = 0; r < 5; r++) for (let k = 0; k < 8; k++) { const y = 200 + r * 20, w = 26 + r * 4; box(150 + (k - 4) * w, y, w, 20, (r + k) % 2 ? P : D); } const pawn = (x, y, s, c) => { dot(x, y - 40 * s, 11 * s, c); poly(c, [x - 6 * s, y - 34 * s], [x + 6 * s, y - 34 * s], [x + 13 * s, y], [x - 13 * s, y]); dot(x, y, 16 * s, c, 5 * s); }; pawn(98, 236, 1.2, D); pawn(140, 262, 1.4, D); pawn(212, 250, 2, P); line(P, 8, [212, 162], [212, 134]); line(P, 8, [202, 146], [222, 146]); },
+    book() { floor('#4a3a63', 200); glow(150, 150, 180); poly(P, [150, 130], [40, 112], [30, 222], [150, 246]); poly('#e3ecfb', [150, 130], [260, 112], [270, 222], [150, 246]); line('#9db6dd', 3, [150, 130], [150, 246]); for (let i = 0; i < 5; i++) { line('#a8bfe4', 3, [56, 136 + i * 17], [132, 149 + i * 17]); if (i < 2) line('#a8bfe4', 3, [168, 149 + i * 17], [244, 136 + i * 17]); } line(R, 3.5, [170, 200], [184, 192], [192, 204], [206, 190], [216, 200], [238, 188]); },
+    easel() { box(0, 0, S, S, '#4a6cb3'); floor('#d5e4f8', 226); line('#3a2c4b', 8, [96, 282], [148, 40], [204, 282]); box(68, 62, 164, 158, P); box(80, 74, 140, 134, '#c9d9f2'); box(118, 96, 62, 112, '#2f62c0'); box(124, 104, 22, 44, '#3f78d8'); box(152, 104, 22, 44, '#3f78d8'); dot(170, 162, 4, W); for (let i = 0; i < 28; i++) dot((i * 83) % 300, (i * 59) % 280, 2.6, P); },
+    watch() { glow(150, 150, 190); dot(150, 156, 98, '#c99b57'); dot(150, 156, 86, P); arc('#c99b57', 9, 150, 44, 15, 0, 7); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; line(D, i % 3 ? 3 : 7, [150 + Math.sin(a) * 70, 156 - Math.cos(a) * 70], [150 + Math.sin(a) * 78, 156 - Math.cos(a) * 78]); } line(D, 8, [150, 156], [118, 122]); line(R, 5, [150, 156], [164, 92]); dot(150, 156, 8, D); },
+    papers() { street(); for (let i = 0; i < 40; i++) dot((i * 71) % 300, (i * 43) % 300, 3, P); g.save(); g.translate(150, 172); g.rotate(0.07); box(-84, -72, 168, 146, '#dfe8f7'); box(-88, -78, 168, 146, P); text('FIRST SNOW', -4, -44, 25, D); box(-76, -32, 70, 62, '#7fa3d8'); dot(-40, 0, 14, P); for (let i = 0; i < 6; i++) box(4, -30 + i * 13, 68, 5, '#a8bfe4'); for (let i = 0; i < 2; i++) box(-76, 40 + i * 12, 148, 5, '#a8bfe4'); g.restore(); },
+    lantern() { street(); glow(150, 92, 160); line(D, 9, [156, 262], [150, 112]); poly(D, [118, 66], [182, 66], [150, 40]); poly(W, [122, 68], [178, 68], [168, 112], [132, 112]); dot(150, 92, 9, P, 14); person(214, 262, 1); line(D, 5, [216, 212], [172, 124]); },
+    fish() { floor('#7a4b57', 206); box(40, 176, 220, 60, '#8c5a52'); for (let i = 0; i < 3; i++) { const y = 128 + i * 26, x = 150 + (i - 1) * 14; dot(x, y, 64, i % 2 ? '#cfe2fa' : P, 16); poly(L, [x + 56, y], [x + 88, y - 17], [x + 88, y + 17]); dot(x - 44, y - 3, 3.6, D); arc('#8fb2e0', 2.5, x - 30, y, 11, -1, 1); } box(40, 206, 220, 10, '#6d423f'); box(178, 218, 66, 32, P); text('FREE', 211, 241, 21, R); },
+    moth() { box(0, 0, S, S, '#1a2f70'); glow(150, 130, 170, '220,235,255', 0.6); box(0, 212, S, 60, '#40609f'); box(0, 212, 40, 60, P); for (const s of [-1, 1]) { poly(P, [150, 118], [150 + s * 98, 66], [150 + s * 90, 134], [150, 168]); poly('#dbe7fb', [150, 158], [150 + s * 68, 150], [150 + s * 48, 206], [150, 192]); dot(150 + s * 64, 104, 11, '#9fbfe9'); dot(150 + s * 64, 104, 5, D); line(P, 3, [150, 112], [150 + s * 24, 80]); } dot(150, 156, 9, '#c9d9f2', 44); },
+    key() { box(0, 0, S, S, '#22397a'); box(70, 30, 160, 270, '#35559f'); box(84, 46, 58, 100, '#2a4588'); box(158, 46, 58, 100, '#2a4588'); box(84, 164, 58, 110, '#2a4588'); box(158, 164, 58, 110, '#2a4588'); glow(204, 160, 110); arc(W, 9, 204, 134, 21, 0, 7); line(W, 9, [204, 156], [204, 224]); line(W, 9, [204, 210], [222, 210]); line(W, 9, [204, 222], [218, 222]); },
+    star() { box(0, 0, S, S, '#142556'); stars(70); street(); box(118, 118, 26, 26, W); glow(131, 131, 70); person(244, 256, 0.95, '#0f1c48'); line('#0f1c48', 7, [226, 212], [196, 184]); },
+    bell() { box(0, 0, S, S, '#33539b'); poly('#22397a', [0, 0], [60, 0], [60, 300], [0, 300]); poly('#22397a', [240, 0], [300, 0], [300, 300], [240, 300]); box(0, 20, S, 22, D); glow(150, 140, 160); g.save(); g.translate(150, 40); g.rotate(0.22); g.fillStyle = '#d9a75c'; g.beginPath(); g.moveTo(-26, 8); g.quadraticCurveTo(-44, 100, -76, 142); g.lineTo(76, 142); g.quadraticCurveTo(44, 100, 26, 8); g.fill(); box(-76, 136, 152, 13, '#b8863f'); dot(0, 158, 15, '#7d4a2b'); g.restore(); for (let i = 0; i < 9; i++) person(20 + i * 33, 306, 0.6 + (i % 3) * 0.1, '#0f1c48'); },
+    mask() { box(0, 0, S, S, '#7a2f45'); for (let i = 0; i < 9; i++) box(i * 36, 0, 16, 178, '#93394f'); glow(150, 120, 150); dot(150, 104, 52, P, 62); dot(131, 92, 9, D, 6); dot(169, 92, 9, D, 6); arc(D, 5, 150, 112, 22, 0.35, 2.8); for (let r = 0; r < 3; r++) for (let i = -1; i < 7; i++) { const x = 24 + i * 48 + r * 14, y = 204 + r * 34; g.fillStyle = r === 1 && i === 3 ? W : '#3a1830'; g.beginPath(); g.arc(x, y, 19, Math.PI, 0); g.fill(); g.fillRect(x - 19, y, 38, 40); } },
+    home() { street(); box(86, 84, 128, 142, '#35559f'); poly(D, [72, 90], [150, 34], [228, 90]); glow(150, 190, 130); box(128, 150, 44, 76, W); box(100, 104, 28, 32, W); box(172, 104, 28, 32, W); box(136, 226, 28, 18, P); dot(163, 190, 3, D); person(196, 262, 0.95, '#e8f3ff'); },
+  }[pic] ?? stars)(40); g.setTransform(1, 0, 0, 1, 0, 0);
+  const v = g.createRadialGradient(150, 150, 90, 150, 150, 215); v.addColorStop(0, 'rgba(10,20,60,0)'); v.addColorStop(1, 'rgba(10,20,60,.5)'); g.fillStyle = v; g.fillRect(0, 0, S, S);
+}
+return { photo };
+})();
+
+// ==================== recipe.js ====================
+const $recipe8 = (() => {
+const { Box3, Vector3 } = $pkg0;
+/**
+ * recipe.js - what a style is made of. Plain data, shared by both engines (webgl.js and webgpu.js).
+ *
+ * A recipe only lists what differs from the defaults below, so a short one is fine:
+ *   { name: 'Cut paper', light: { tones: [{ multiply: '#8d86b8' }, { at: 0.35 }] }, surface: { kind: 'paper' } }
+ *
+ * Sizes are in CSS pixels, angles in degrees, colours in '#rrggbb'. Everything else is 0..1 unless noted.
+ * Lengths inside the scene (colour.distance, surface.relief.size) are counted in "reaches": 1 is the distance from
+ * the camera to the middle of the scene when the style starts. So recipes fit a teacup as well as a town.
+ */
+
+
+const DEFAULTS = {
+  name: 'Untitled',
+
+  // 1. LIGHT - how brightness is simplified. Tones run from darkest to lightest; `at` is the light level (0..1)
+  // where a tone begins. Each tone is the object's own colour x `multiply`, moved towards `replace` by `amount`.
+  light: {
+    tones: [{ multiply: '#7f7aa8' }, { at: 0.12 }],
+    soft: 0.03,        // width of the step between tones: 0.01 cut with a knife, 0.3 airbrushed
+    ragged: 0,         // breaks up the step like a dry brush
+    raggedSize: 26,
+    fill: 0,           // form inside the shade: what faces up stays a little lighter. 0.2 to 0.35 when much of the picture is in shadow
+    own: 0,            // with tones that `replace`: how far dark things (eyes, tyres, hair) stay dark
+    stain: 0.3,        // how much coloured lamps tint what they light
+    exposure: 1,       // raise it if too much of the scene falls into the darkest tone
+    highlight: null,   // { color: '#ffffff', size: 0.5, amount: 1 }  shiny materials only (roughness below 0.75)
+    rim: null,         // { color: '#ffffff', width: 0.35, amount: 0.6 }  an edge of light
+  },
+
+  // 2. COLOUR
+  colour: {
+    saturation: 1, contrast: 1,
+    lift: 0,           // thins dark colours, as if painted transparently on white: 0.3 to 0.6 for watercolour and pastel
+    repaint: null,     // { '#oldcolour or mesh or material name': '#newcolour' }
+    keep: [],          // names or colours that stay themselves and are only shaded: a brand colour, or the one accent in an ink drawing
+    palette: null,     // ['#..', ...] up to 16: the only colours allowed in the finished picture
+    background: null,  // '#hex', or ['#top', ..., '#bottom']. Null leaves it alone. Ignored on a see-through canvas over a page
+    distance: null,    // { color: '#f2ecdc', from: 1.2, to: 4, steps: 0, amount: 1 }  far things fade, in reaches
+  },
+
+  // 3. LINES - null for none
+  lines: null,
+  // 4. MARKS - a list, drawn in order
+  marks: [],
+
+  // 5. SURFACE - what the picture is made on or of
+  surface: {
+    kind: 'none',      // 'paper' | 'canvas' | 'none'
+    amount: 0.5, color: '#ffffff', size: 1,
+    bleed: 0,          // pixels that colour wanders over the edge, as in watercolour
+    edge: 0,           // darker rim where a patch of colour ends, as in watercolour
+    relief: null,      // { amount: 0.4, size: 0.03 } dents pressed into every object (clay). Size in reaches
+  },
+
+  // 6. SHAPE - a note for you: what to do with shapes.js before createStyle(). The engine ignores it.
+  shape: null,
+
+  // 7. PRINT AND LENS
+  print: {
+    paint: 0,          // 2..8: smears detail into flat dabs of paint
+    inks: null,        // ['#00aeef', '#ec008c', '#ffe600', '#1b1420']: rebuild the picture from 1 to 4 inks on `paper`
+    paper: '#ffffff',
+    screen: null,      // { kind: 'dots' | 'lines' | 'grain', size: 6, angle: 15, amount: 1 }  how the inks are laid down
+    shift: 0,          // pixels the ink plates are out of line. Without inks: how far the colours slip from their outlines
+    wear: 0,           // small gaps where the ink did not take
+    glow: null,        // { amount: 0.6, size: 24, from: 0.7 }  light spilling from bright places: lamps, neon, glass
+    frame: null,       // { color: '#f4ead6', width: 18, ragged: 60 }  bare paper around the picture; ragged like a brush running out
+    pixel: 0,          // 2..8: size of one fat pixel
+    jitter: false,     // with pixel: corners snap to the grid, like early consoles
+    dither: 0,         // with a palette: mixes neighbouring colours in a checkered pattern
+    vignette: 0, grain: 0,
+  },
+
+  // 8. MOVEMENT - motion.js has stepped animation and ghosts
+  movement: {
+    boil: 0,           // redraws per second of lines and ragged edges: 0 still, 4 to 8 lively
+  },
+};
+
+const LINE_DEFAULTS = {
+  color: '#1b1620',    // null: a darker version of the colour underneath
+  width: 1.6,
+  vary: 0.4,           // thick and thin, like pressure on a brush
+  varySize: 40,
+  dry: 0,              // gaps where the brush ran out of ink
+  wobble: 0,           // pixels the line strays from the true edge
+  wobbleSize: 70,
+  repeat: 1,           // 2 or 3: drawn over again, slightly off, like a sketch
+  outline: 1, depth: 1, crease: 0.6, // strength of: object borders, overlaps inside one object, folds
+  creaseAngle: 35,     // folds sharper than this get a line
+  amount: 1,
+};
+
+const MARK_DEFAULTS = {
+  kind: 'hatch',       // 'dots' | 'hatch' | 'cross' | 'stipple' | 'strokes' | 'wash' | 'custom'
+  tile: null, cells: null, // for 'custom': a canvas that repeats, and how many marks fit across it (see markCanvas in painter.js)
+  on: 'shade',         // 'shade' | 'light' | 'all'
+  size: 7,             // pixels between marks. They stay this size at any distance and still stick to the object
+  angle: 40,
+  density: 0.5,        // for on: 'all'
+  reach: 0.55,         // how far marks spread from the darkest (or lightest) part
+  own: 0,              // with on: 'shade', how far naturally dark objects get marks too. Use it when marks carry all the tone
+  color: null,         // null: a darker (on light: lighter) version of the colour underneath
+  amount: 1,
+  anchor: 'surface',   // 'surface' sticks to objects, 'page' stays put like dots on printed paper
+};
+
+const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function merge(base, over, path) {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over ?? {})) {
+    if (!(k in base)) { console.warn(`stylized-3d: "${path}${k}" is not a recipe setting, so it does nothing.`); continue; }
+    out[k] = isObject(base[k]) && isObject(v) ? merge(base[k], v, `${path}${k}.`) : v;
+  }
+  return out;
+}
+
+/** Fill in the defaults and catch mistakes that would otherwise fail silently. */
+function readRecipe(recipe = {}) {
+  const r = merge(DEFAULTS, recipe, '');
+  r.lines = r.lines && merge(LINE_DEFAULTS, r.lines, 'lines.');
+  r.marks = (r.marks ?? []).map((m) => merge(MARK_DEFAULTS, m, 'marks.'));
+  const tones = r.light.tones.map((t, i) => ({ at: i ? 0.5 : 0, multiply: '#ffffff', replace: '#000000', amount: 0, ...t }));
+  if (tones.length > 5) throw new Error('stylized-3d: at most five tones.');
+  tones.forEach((t, i) => { if (i && t.at <= tones[i - 1].at) throw new Error(`stylized-3d: tone ${i + 1} has to start above tone ${i}. "at" goes from dark to light.`); });
+  r.light.tones = tones;
+  if (r.colour.palette && r.colour.palette.length > 16) throw new Error('stylized-3d: at most 16 palette colours.');
+  if (r.print.inks) {
+    const bright = (hex) => rgb(hex).reduce((s, v) => s + v, 0);
+    if (r.print.inks.length > 4) throw new Error('stylized-3d: at most four inks.');
+    if (r.print.inks.length > 1 && r.print.inks.some((k) => bright(k) >= bright(r.print.paper))) throw new Error('stylized-3d: ink can only darken paper, so every ink has to be darker than print.paper. For light on dark use one ink, or no inks and a dark background with light lines and marks.');
+  }
+  if (r.print.screen) r.print.screen = { kind: 'dots', size: 6, angle: 15, amount: 1, ...r.print.screen };
+  if (r.colour.distance) r.colour.distance = { color: '#ffffff', from: 1.2, to: 4, steps: 0, amount: 1, ...r.colour.distance };
+  if (r.light.highlight) r.light.highlight = { color: '#ffffff', size: 0.5, amount: 1, ...r.light.highlight };
+  if (r.light.rim) r.light.rim = { color: '#ffffff', width: 0.35, amount: 0.6, ...r.light.rim };
+  if (r.print.glow) r.print.glow = { amount: 0.6, size: 24, from: 0.7, ...r.print.glow };
+  if (r.print.frame) r.print.frame = { color: '#f4ead6', width: 18, ragged: 60, ...r.print.frame };
+  if (r.surface.relief) r.surface.relief = { amount: 0.4, size: 0.03, ...r.surface.relief };
+  return r;
+}
+
+/** For slower machines and phones: the same look with fewer steps. */
+function lighten(r) { r.print.paint = 0; if (r.lines) r.lines.repeat = 1; return r; }
+/**
+ * Watches the frame rate and says when to save work, in four steps: 1 leaves out extra sharpness, 2 the refinements
+ * nobody misses, 3 draws at 80% size, 4 at 66%, and only if it would otherwise stay below 40 frames a second. Dots and
+ * thin lines suffer from the last two, so they come last. A machine that is far behind skips a step. Only steady drawing
+ * counts, twice in a row: pages that draw on demand, background tabs and hiccups are ignored. It never goes back up,
+ * so nothing flutters.
+ */
+function pace(change) {
+  let last = 0, sum = 0, n = 0, level = 0, wait = 25, slow = 0;
+  return () => {
+    const now = performance.now(), gap = now - last; last = now;
+    if (gap > 150 || level > 3) { sum = n = 0; return; }
+    if (wait-- > 0) return;
+    sum += gap;
+    if (++n < 20) return;
+    const usual = sum / n; sum = n = 0;
+    slow = usual > (level > 2 ? 25 : 18.8) ? slow + 1 : 0;
+    if (slow > 1) { slow = 0; wait = 12; level = Math.min(usual > 27 && level < 2 ? level + 2 : level + 1, 4); change(level); }
+  };
+}
+function pickQuality() { return matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high'; }
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const linear = (hex) => rgb(hex).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+
+/**
+ * How much of each ink reproduces a colour. Inks on paper multiply, so in logarithms they add up, and the
+ * amounts are a small least-squares problem. Returns one row per ink: amount = dot(row, -log(colour / paper)).
+ * A single ink simply follows darkness. A fourth ink is black and takes over what the other three share.
+ */
+function separateInks(inks, paper) {
+  const p = rgb(paper), solve = inks.slice(0, 3);
+  if (solve.length === 1) return [[0, 0, 0]];
+  const A = solve.map((ink) => rgb(ink).map((v, i) => -Math.log(Math.max(0.02, Math.min(1, v / Math.max(p[i], 0.02))))));
+  const n = A.length, dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const M = A.map((a, i) => [...A.map((b, j) => dot(a, b) + (i === j ? 1e-3 : 0)), ...A.map((_, j) => +(i === j))]);
+  for (let i = 0; i < n; i++) { // Gauss-Jordan
+    const d = M[i][i];
+    M[i] = M[i].map((v) => v / d);
+    for (let k = 0; k < n; k++) if (k !== i) { const f = M[k][i]; M[k] = M[k].map((v, c) => v - f * M[i][c]); }
+  }
+  return M.map((row) => [0, 1, 2].map((c) => row.slice(n).reduce((s, v, j) => s + v * A[j][c], 0)));
+}
+
+/** Each plate slips in its own direction; the last and darkest one stays, because it carries the drawing. */
+function plateOffsets(count, shift) {
+  return Array.from({ length: count }, (_, i) => (i === count - 1 && count > 1 ? [0, 0] : [Math.cos(i * 2.4 + 2.6) * shift, Math.sin(i * 2.4 + 2.6) * shift]));
+}
+
+/** The tone of an evenly lit surface, for things that need no light. Brighter tones are for pools of lamplight. */
+const plainTone = (tones) => tones.filter((t) => t.at <= 0.6).at(-1);
+/** How bright a tone is, for things that keep their own colour. */
+const toneLevel = (t) => { const c = linear(t.replace), m = linear(t.multiply), luma = (v) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; return luma(m) * (1 - t.amount) + luma(c) * t.amount; };
+
+/** The middle of the scene, half its size, and how far the camera is from it. Skies and endless grounds do not count. */
+function measure(scene, camera) {
+  scene.updateMatrixWorld(true); camera.updateMatrixWorld();
+  const boxes = [], size = new Vector3(), box = new Box3(), small = new Box3();
+  scene.traverseVisible((o) => {
+    if (!o.isMesh || o.userData.effect || o.userData.style?.skip || !o.geometry?.attributes?.position) return;
+    const b = new Box3().setFromObject(o); if (!b.isEmpty()) boxes.push({ o, b, span: b.getSize(size).length() });
+  });
+  const spans = boxes.map((x) => x.span).sort((a, b) => a - b), usual = spans[Math.floor(spans.length * 0.75)] ?? 1;
+  const real = boxes.filter((x) => x.span < usual * 25);
+  for (const x of real) box.union(x.b);
+  const wide = Math.max(...(box.isEmpty() ? [1] : box.getSize(size).toArray())) || 1;
+  for (const x of real) { x.huge = real.length >= 4 && Math.max(...x.b.getSize(size).toArray()) > wide * 0.55; if (!x.huge) small.union(x.b); }
+  if (small.isEmpty()) small.copy(box.isEmpty() ? new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)) : box);
+  const centre = small.getCenter(new Vector3()), eye = new Vector3().setFromMatrixPosition(camera.matrixWorld);
+  return { boxes: real, centre, radius: small.getSize(size).length() / 2, reach: Math.max(1e-3, centre.distanceTo(eye)), inside: box.containsPoint(eye) };
+}
+
+/** The strongest light decides where form comes from. Returns its direction or position, and its level at `centre`. */
+function findKeyLight(scene, centre) {
+  let best = null;
+  scene.traverseVisible((o) => {
+    if (!o.isDirectionalLight && !o.isSpotLight && !o.isPointLight) return;
+    const e = o.matrixWorld.elements, at = [e[12], e[13], e[14]];
+    const far = Math.hypot(at[0] - centre.x, at[1] - centre.y, at[2] - centre.z);
+    const c = o.color, luma = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const level = o.intensity * luma / (o.isDirectionalLight ? 1 : Math.max(0.05, far) ** (o.decay ?? 2));
+    const score = level * (o.castShadow ? 2 : 1) * (o.userData.key ? 1000 : 1);
+    if (!best || score > best.score) best = { light: o, level, score };
+  });
+  return best;
+}
+
+/** Which objects take part. `object.userData.style = { skip, lines, group, marks, shadow }` overrides the guesses. */
+function sortObject(o) {
+  const own = o.userData.style ?? {};
+  const mats = [o.material].flat().filter(Boolean);
+  const solid = o.isMesh && mats.some((m) => !m.transparent || m.alphaTest > 0 || m.opacity > 0.9) && mats.every((m) => m.depthWrite !== false);
+  const sky = mats.length > 0 && mats.every((m) => m.side === 1 && !m.isMeshStandardMaterial);
+  // Things without lines still cover the lines behind them, so they take part as `solid`.
+  const cut = mats.some((m) => m.alphaTest > 0 || (m.transparent && (m.map || m.alphaMap)));
+  return { skip: !!own.skip, cut, solid: own.lines ?? (solid && !sky && !own.skip) ? true : solid && !sky, lines: own.lines ?? (solid && !sky && !own.skip), group: own.group ?? null };
+}
+const MUTE = 1 / 255; // the number of everything that hides lines but has none itself
+function lineId(o, { lines, group }) {
+  if (!lines) return MUTE;
+  let n = o.id;
+  if (group !== null) { n = 7; for (const ch of String(group)) n = (n * 31 + ch.charCodeAt(0)) % 65521; }
+  return ((n * 47) % 251 + 3) / 255; // neighbours in the scene graph land far apart
+}
+
+/** Repaint by name or colour, and remember how to undo it. */
+function repaint(material, meshName, table) {
+  if (!table || !material.color) return null;
+  const hex = `#${material.color.getHexString()}`;
+  const next = table[material.name] ?? table[meshName] ?? table[hex] ?? table[hex.toUpperCase()];
+  if (!next) return null;
+  const was = material.color.clone();
+  material.color.set(next);
+  return () => material.color.copy(was);
+}
+const kept = (material, meshName, keep) => keep.some((k) => k === material.name || k === meshName || (material.color && k.toLowerCase() === `#${material.color.getHexString()}`));
+return { DEFAULTS, LINE_DEFAULTS, MARK_DEFAULTS, readRecipe, lighten, pace, pickQuality, rgb, linear, separateInks, plateOffsets, plainTone, toneLevel, measure, findKeyLight, sortObject, MUTE, lineId, repaint, kept };
+})();
+
+// ==================== painter.js ====================
+const $painter9 = (() => {
+const { BackSide, CanvasTexture, Mesh, MeshBasicMaterial, RepeatWrapping, SphereGeometry, SRGBColorSpace } = $pkg0;
+/**
+ * painter.js - pictures painted in code, on a canvas, so nothing has to be downloaded. Works with both engines.
+ *
+ *   const sky = skyDome(paintSky({ stops: ['#3f7fc4', '#bfe3f2'], clouds: { count: 9 }, hills: [{ color: '#7fae9a', at: 0.52 }] }));
+ *   scene.add(sky);
+ *   const map = asTexture(paintOver(drawing, { size: 26 }), { repeat: [4, 4] });     // any drawing turned into brush strokes
+ */
+
+
+function canvas(width, height = width) { const c = document.createElement('canvas'); c.width = width; c.height = height; return c; }
+function random(seed = 1) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Smooth noise that repeats every `period` cells, so textures tile without a seam. */
+function tileNoise(period, seed = 1) {
+  const next = random(seed), grid = Float32Array.from({ length: period * period }, next), ease = (t) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const X = Math.floor(x), Y = Math.floor(y), u = ease(x - X), v = ease(y - Y), wrap = (n) => ((n % period) + period) % period;
+    const g = (i, j) => grid[wrap(Y + j) * period + wrap(X + i)];
+    return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v;
+  };
+}
+
+/** Random dots, arranged so that one lookup gives two neighbouring slices of three-dimensional noise. The engines use it. */
+function noiseData(px = 256) {
+  const next = random(99), a = Uint8Array.from({ length: px * px }, () => next() * 256), data = new Uint8Array(px * px * 4);
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { const i = (y * px + x) * 4; data[i] = a[y * px + x]; data[i + 1] = a[((y + 239) % px) * px + (x + 37) % px]; data[i + 3] = 255; }
+  return data;
+}
+
+/** Red is height, green is the light catching it. The engines read both. */
+function paperCanvas(kind = 'paper', px = 512) {
+  const c = canvas(px), g = c.getContext('2d'), image = g.createImageData(px, px), h = new Float32Array(px * px);
+  const layers = kind === 'canvas' ? [[16, 0.08], [64, 0.1], [256, 0.2]] : [[8, 0.07], [64, 0.1], [256, 0.26], [512, 0.36]];
+  const noise = layers.map(([n], i) => tileNoise(n, i + 5));
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    let v = 0;
+    layers.forEach(([n, k], i) => { v += (noise[i](x / px * n, y / px * n) - 0.5) * k; });
+    if (kind === 'canvas') { const p = Math.PI * 2 / 6.4, X = x + noise[1](x / 8, y / 8) * 2.2, Y = y + noise[1](y / 8 + 9, x / 8) * 2.2, over = Math.sin(X * p / 2) * Math.sin(Y * p / 2) > 0; v += (over ? Math.sin(X * p) : Math.sin(Y * p)) * 0.09; }
+    h[y * px + x] = v;
+  }
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    const v = h[y * px + x], lit = v - h[((y + 1) % px) * px + (x + 1) % px], i = (y * px + x) * 4;
+    image.data[i] = 128 + v * 170; image.data[i + 1] = 128 + lit * 105; image.data[i + 2] = 128; image.data[i + 3] = 255;
+  }
+  g.putImageData(image, 0, 0);
+  return c;
+}
+
+function gradientCanvas(colors, height = 512) {
+  const c = canvas(4, height), g = c.getContext('2d'), fill = g.createLinearGradient(0, 0, 0, height);
+  colors.forEach((k, i) => fill.addColorStop(i / Math.max(1, colors.length - 1), k));
+  g.fillStyle = fill; g.fillRect(0, 0, 4, height);
+  return c;
+}
+
+function asTexture(c, { repeat = null, color = true } = {}) {
+  const t = new CanvasTexture(c);
+  if (color) t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+
+/**
+ * Repaint a drawing with brush strokes, from big and loose to small and careful, the way a painter works.
+ * size: width of the largest stroke. layers: 1 loose, 3 finished. angle: a number, or (x, y) => radians.
+ * shake: how much the colour of each stroke wanders. wrap: strokes cross the border, for textures that tile.
+ */
+function paintOver(source, { size = 28, layers = 3, angle = 0.5, swing = 0.7, shake = 0.07, length = 3.2, cover = 1.6, wrap = false, seed = 3 } = {}) {
+  const { width: w, height: h } = source, out = canvas(w, h), g = out.getContext('2d'), next = random(seed);
+  const from = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  g.drawImage(source, 0, 0);
+  const tips = [0, 1, 2, 3].map((n) => brushTip(random(seed + n)));
+  const tinted = canvas(tips[0].width, tips[0].height), t = tinted.getContext('2d');
+  for (let layer = 0; layer < layers; layer++) {
+    const wide = size / 1.9 ** layer, long = wide * length, count = Math.min(26000, Math.round(w * h / (wide * long) * cover * (layer ? 0.75 : 1.4)));
+    for (let i = 0; i < count; i++) {
+      const x = next() * w, y = next() * h, p = (Math.floor(y) * w + Math.floor(x)) * 4;
+      if (from[p + 3] < 20) continue;
+      const lift = 1 + (next() - 0.5) * 2 * shake, drift = () => (next() - 0.5) * 255 * shake * 0.5;
+      const paint = `rgb(${[0, 1, 2].map((k) => Math.max(0, Math.min(255, from[p + k] * lift + drift())) | 0)})`;
+      t.globalCompositeOperation = 'copy'; t.drawImage(tips[(next() * 4) | 0], 0, 0);
+      t.globalCompositeOperation = 'source-in'; t.fillStyle = paint; t.fillRect(0, 0, tinted.width, tinted.height);
+      const a = (typeof angle === 'function' ? angle(x / w, y / h) : angle) + (next() - 0.5) * swing;
+      const put = (X, Y) => { g.save(); g.translate(X, Y); g.rotate(a); g.drawImage(tinted, -long / 2, -wide / 2, long, wide); g.restore(); };
+      put(x, y);
+      if (wrap) { const X = x < long ? w : x > w - long ? -w : 0, Y = y < long ? h : y > h - long ? -h : 0; if (X) put(x + X, y); if (Y) put(x, y + Y); if (X && Y) put(x + X, y + Y); }
+    }
+  }
+  return out;
+}
+
+/** One dab of a bristle brush, white on nothing. */
+function brushTip(next = random(1), w = 96, h = 30) {
+  const c = canvas(w, h), g = c.getContext('2d');
+  for (let y = 0; y < h; y++) {
+    const edge = Math.sqrt(Math.max(0, 1 - ((y + 0.5) / h * 2 - 1) ** 2)), start = (1 - edge) * w * 0.25 + next() * w * 0.08, end = w - (1 - edge) * w * 0.25 - next() * w * 0.3 * (0.4 + next());
+    g.fillStyle = `rgba(255,255,255,${(0.62 + next() * 0.38).toFixed(2)})`; g.fillRect(start, y, end - start, 1.25);
+  }
+  return c;
+}
+
+/**
+ * A backdrop that wraps around the scene. Heights run from 0 (straight up) to 1 (straight down); the horizon is 0.5.
+ * stops:  sky colours from the top to the horizon. ground: colour below it.
+ * clouds: { count, colors: [light, middle, shade], from, to, size }
+ * hills:  [{ color, at, height, rough, mist, trees }] from far to near
+ * sun:    { color, x, y, size, rings }
+ * brush:  settings for paintOver(), or null to leave flat shapes (cut paper, comics, screen prints)
+ */
+function paintSky({ width = 2048, height = 1024, stops = ['#4f8fd0', '#cfe8f2'], ground = null, clouds = null, hills = [], sun = null, brush = { size: 30 }, seed = 7 } = {}) {
+  const c = canvas(width, height), g = c.getContext('2d'), next = random(seed), H = height, W = width;
+  const sky = g.createLinearGradient(0, 0, 0, H * 0.52);
+  stops.forEach((k, i) => sky.addColorStop(i / Math.max(1, stops.length - 1), k));
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (sun) {
+    const x = (sun.x ?? 0.5) * W, y = (sun.y ?? 0.35) * H, s = (sun.size ?? 0.06) * H;
+    for (let i = sun.rings ?? 0; i > 0; i--) { g.globalAlpha = 0.16; g.fillStyle = sun.color ?? '#fff3c4'; g.beginPath(); g.arc(x, y, s * (1 + i * 0.45), 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = sun.color ?? '#fff3c4'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
+  }
+  if (clouds) {
+    const [light, middle, shade] = clouds.colors ?? ['#ffffff', '#dfeaf4', '#a9c3dc'];
+    for (let i = 0; i < (clouds.count ?? 8); i++) {
+      const x = ((i + next() * 0.7) / (clouds.count ?? 8)) * W, t = next(), y = ((clouds.from ?? 0.16) + t * ((clouds.to ?? 0.42) - (clouds.from ?? 0.16))) * H, s = (clouds.size ?? 0.11) * H * (1.25 - t * 0.7);
+      const puffs = Array.from({ length: 15 }, () => { const a = (next() - 0.5) * 2; return [a * s * 1.7, -next() * s * (1 - a * a) * 0.95, s * (0.3 + next() * 0.38) * (1 - Math.abs(a) * 0.45)]; });
+      for (const wrap of [-W, 0, W]) for (const [color, dx, dy, k] of [[shade, 0, 0.16, 1], [middle, -0.05, 0.03, 0.95], [light, -0.14, -0.14, 0.76]]) {
+        g.fillStyle = color; g.beginPath();
+        for (const [px, py, r] of puffs) { const X = x + wrap + px + dx * s, Y = y + py + dy * s; g.moveTo(X + r * k, Y); g.arc(X, Y, r * k, 0, 7); }
+        g.fill();
+      }
+    }
+  }
+  if (ground) { g.fillStyle = ground; g.fillRect(0, H * 0.5, W, H * 0.5); }
+  hills.forEach((hill, n) => {
+    const noise = tileNoise(64, seed + n * 11 + 1), at = (hill.at ?? 0.5) * H, tall = (hill.height ?? 0.09) * H, rough = hill.rough ?? 0.5;
+    const top = (x) => { const u = x / W; let v = 0, k = 1, f = 4; for (let o = 0; o < 5; o++) { v += (noise(u * f % 64, o * 3.3) - 0.5) * k; k *= 0.35 + rough * 0.3; f *= 2; } return at - (v + 0.5) * tall; };
+    g.fillStyle = hill.color; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 3) g.lineTo(x, top(x));
+    g.lineTo(W, H); g.fill();
+    if (hill.trees) for (let x = 0; x < W; x += 3 + next() * 9) { const s = (3 + next() * 7) * (H / 1024) * hill.trees, y = top(x) + 2; g.beginPath(); g.moveTo(x - s * 0.45, y); g.lineTo(x, y - s * 2.1); g.lineTo(x + s * 0.45, y); g.fill(); }
+    if (hill.mist) { const m = g.createLinearGradient(0, at - tall * 0.5, 0, at + tall * 0.9), k = hill.mist; m.addColorStop(0, `${k}00`); m.addColorStop(1, k); g.fillStyle = m; g.fillRect(0, at - tall * 0.5, W, H - at + tall); }
+  });
+  return brush ? paintOver(c, { angle: (x, y) => (y > 0.5 ? 0.1 : 0.25 + Math.sin(x * 19) * 0.5), wrap: true, ...brush }) : c;
+}
+
+/**
+ * Hang a backdrop around the scene. `span` is how many degrees of height the picture covers: about 1.5 times the
+ * camera's field of view keeps strokes and clouds in proportion. The picture repeats sideways, and `turn` (radians)
+ * moves the sun into view.
+ */
+function skyDome(source, { radius = 80, turn = 0, span = 60 } = {}) {
+  const map = asTexture(source), across = Math.max(1, Math.round(360 / (span * source.width / source.height)));
+  map.wrapS = RepeatWrapping; map.repeat.set(across, 180 / span); map.offset.y = 0.5 - 90 / span;
+  const dome = new Mesh(new SphereGeometry(radius, 64, 32), new MeshBasicMaterial({ map, side: BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  dome.rotation.y = turn; dome.scale.x = -1; dome.renderOrder = -1000; dome.frustumCulled = false;
+  dome.userData = { style: { skip: true }, effect: true };
+  dome.onBeforeRender = (_r, _s, camera) => { dome.position.setFromMatrixPosition(camera.matrixWorld); dome.updateMatrixWorld(); dome.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, dome.matrixWorld); };
+  return dome;
+}
+
+/** Cells per tile: how many marks fit side by side in one repeat. */
+const TILE = { dots: 16, hatch: 32, cross: 32, stipple: 24, strokes: 10, wash: 6 };
+
+/**
+ * The marks. Each is a grey tile that says how dark a place must be before it gets ink: black dots of the tile
+ * appear first, white ones last. 'strokes' and 'wash' hold shades of paint instead. To invent a mark, draw a
+ * tile like this yourself (stars, crosses, letters) and pass it as { kind: 'custom', tile: canvas, cells: 8 }.
+ */
+function markCanvas(kind, px = 512, seed = 11) {
+  const c = canvas(px), g = c.getContext('2d', { willReadFrequently: true }), n = TILE[kind], unit = px / n, next = random(seed);
+  if (kind === 'strokes') {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, px, px);
+    const tips = [0, 1, 2, 3, 4].map((i) => brushTip(random(seed + i), 128, 34)), ink = canvas(128, 34), t = ink.getContext('2d');
+    for (let i = 0; i < n * n * 5; i++) {
+      const x = next() * px, y = next() * px, v = Math.round(255 * (0.12 + next() * 0.76)), long = unit * (2.6 + next() * 1.8), wide = unit * (0.85 + next() * 0.5), a = (next() - 0.5) * 0.7;
+      t.globalCompositeOperation = 'copy'; t.drawImage(tips[(next() * 5) | 0], 0, 0);
+      t.globalCompositeOperation = 'source-in'; t.fillStyle = `rgb(${v},${v},${v})`; t.fillRect(0, 0, 128, 34);
+      for (const X of [-px, 0, px]) for (const Y of [-px, 0, px]) {
+        if (x + X < -long || x + X > px + long || y + Y < -long || y + Y > px + long) continue;
+        g.save(); g.translate(x + X, y + Y); g.rotate(a); g.drawImage(ink, -long / 2, -wide / 2, long, wide); g.restore();
+      }
+    }
+    return c;
+  }
+  const image = g.createImageData(px, px), put = (x, y, v) => { const i = (y * px + x) * 4, b = Math.max(0, Math.min(255, v * 255)); image.data[i] = image.data[i + 1] = image.data[i + 2] = b; image.data[i + 3] = 255; };
+  if (kind === 'dots') for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) put(x, y, Math.hypot(x / unit % 1 - 0.5, y / unit % 1 - 0.5) / 0.72);
+  else if (kind === 'wash') {
+    const a = tileNoise(6, seed), b = tileNoise(24, seed + 1), d = tileNoise(96, seed + 2), e = tileNoise(12, seed + 3);
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const u = x / px, v = y / px, w = (e(u * 12, v * 12) - 0.5) * 0.16, U = u + w, V = v + (e(v * 12 + 5, u * 12) - 0.5) * 0.16;
+      const pool = a((U + 1) * 6, (V + 1) * 6) * 0.58 + b((U + 1) * 24, (V + 1) * 24) * 0.27 + d(u * 96, v * 96) * 0.15;
+      put(x, y, 0.5 + (pool - 0.5) * 1.7);
+    }
+  } else if (kind === 'stipple') {
+    const spots = Array.from({ length: n * n }, (_, i) => [(i % n) + next(), Math.floor(i / n) + next(), next(), 0.2 + next() * 0.16]), grid = Array.from({ length: n * n }, () => []);
+    for (const s of spots) grid[(Math.floor(s[1]) % n) * n + (Math.floor(s[0]) % n)].push(s);
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const X = x / unit, Y = y / unit; let v = 1;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const [sx, sy, order, r] of grid[((Math.floor(Y) + j + n) % n) * n + ((Math.floor(X) + i + n) % n)]) {
+        const dx = Math.abs(X - sx), dy = Math.abs(Y - sy), far = Math.hypot(Math.min(dx, n - dx), Math.min(dy, n - dy));
+        v = Math.min(v, order * 0.94 + 0.03 + Math.max(0, far - r) * 7);
+      }
+      put(x, y, v);
+    }
+  } else { // hatch, cross: no hand draws a perfectly straight line, and every stroke starts, ends and presses differently
+    const sway = tileNoise(4, seed), shiver = tileNoise(16, seed + 1), rows = Array.from({ length: n }, () => ({ cut: next(), parts: 1 + Math.floor(next() * 2.4), press: [next(), next(), next(), next()] }));
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const Y = y / unit + (sway(x / px * 4, y / px * 4) - 0.5) * 1.8 + (shiver(x / px * 16, y / px * 16) - 0.5) * 0.35 + n, row = rows[Math.floor(Y) % n], along = (x / px + row.cut) % 1 * row.parts, t = along % 1;
+      const ends = Math.min(1, t / 0.05) * Math.min(1, (1 - t) / 0.22), press = 0.62 + 0.38 * row.press[Math.floor(along)];
+      put(x, y, Math.abs(Y % 1 - 0.5) / (0.47 * press * (0.35 + 0.65 * ends)));
+    }
+  }
+  g.putImageData(image, 0, 0);
+  return c;
+}
+return { canvas, random, tileNoise, noiseData, paperCanvas, gradientCanvas, asTexture, paintOver, brushTip, paintSky, skyDome, TILE, markCanvas };
+})();
+
+// ==================== webgl.js ====================
+const $webgl9 = (() => {
+const { CanvasTexture, Color, DataTexture, DepthTexture, DirectionalLight, DoubleSide, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, REVISION, RepeatWrapping, ShaderChunk, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget } = $pkg0;
+const { findKeyLight, kept, lighten, lineId, linear, measure, pace, plainTone, plateOffsets, readRecipe, repaint, rgb, separateInks, sortObject, toneLevel } = $recipe8;
+const { gradientCanvas, markCanvas, noiseData, paperCanvas, TILE } = $painter9;
+/**
+ * webgl.js - the style engine for WebGLRenderer (three r160 and later).
+ *
+ *   import { createStyle } from './stylized/webgl.js';
+ *   const style = createStyle({ renderer, scene, camera, recipe });
+ *   renderer.setAnimationLoop(() => style.render());          // replaces renderer.render(scene, camera)
+ *   addEventListener('resize', () => { ...camera, renderer.setSize()...; style.resize(); });
+ *   style.set(otherRecipe);  style.dispose();                 // dispose() gives the scene back as it was
+ *
+ * Order: surfaces (tones, marks) -> dabs of paint -> lines and distance -> inks, palette, paper.
+ * Materials are extended in place, so code that changes a colour or a texture later keeps working.
+ * New objects are picked up by themselves.
+ */
+
+
+
+
+const LINE_LAYER = 30, CUT_LAYER = 29;
+const f = (n) => { const s = String(+(+n).toFixed(5)); return /[.e]/.test(s) ? s : `${s}.0`; };
+const v2 = (a) => `vec2(${a.map(f).join(', ')})`;
+const v3 = (a) => `vec3(${a.map(f).join(', ')})`;
+const rad = (deg) => deg * Math.PI / 180;
+
+const NOISE = /* glsl */`
+  float sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float sNoise(vec2 p) {
+    vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+    return mix(mix(sHash(i), sHash(i + vec2(1, 0)), u.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), u.x), u.y);
+  }
+  uniform sampler2D uNoise; // one lookup in place of eight hashes
+  float sNoise3(vec3 p) {
+    vec3 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+    vec2 v = textureLod(uNoise, (mod(i.xy + vec2(37.0, 239.0) * i.z, 256.0) + u.xy + 0.5) / 256.0, 0.0).rg;
+    return mix(v.x, v.y, u.z);
+  }
+  // A pattern stuck to a surface would shrink with distance; one stuck to the screen would slide over the
+  // surface. This picks the power-of-two scale nearest to the wanted pixel size and fades between two of them.
+  // Both have to read the same pattern, or a seam shows where one scale hands over to the next.
+  vec2 sLevel(float unitsPerPixel, float size) { float l = log2(max(unitsPerPixel * size, 1e-7)); return vec2(exp2(floor(l)), smoothstep(0.15, 0.85, fract(l))); }
+  float sStick(vec3 p, float unitsPerPixel, float size) {
+    vec2 l = sLevel(unitsPerPixel, size);
+    return mix(sNoise3(p / l.x), sNoise3(p / (l.x * 2.0)), l.y);
+  }
+`;
+
+// ---------------------------------------------------------------- marks, drawn on surfaces
+
+const MARK_CODE = /* glsl */`
+  // Read a mark tile from three sides and blend by which way the surface faces. The derivatives are passed in,
+  // because the scale jumps by two between levels and the graphics card would blur the tile along every jump.
+  float sTile(sampler2D t, vec3 p, vec3 gx, vec3 gy, vec3 w, float k, mat2 turn) {
+    float v = 0.0; turn /= k;
+    if (w.x > 0.02) v += w.x * textureGrad(t, turn * p.zy, turn * gx.zy, turn * gy.zy).r;
+    if (w.y > 0.02) v += w.y * textureGrad(t, turn * p.xz, turn * gx.xz, turn * gy.xz).r;
+    if (w.z > 0.02) v += w.z * textureGrad(t, turn * p.xy, turn * gx.xy, turn * gy.xy).r;
+    return v;
+  }
+  float sSwap(float a, float b, float t) { return mix(a, b, smoothstep(a - 0.04, a + 0.04, t * 1.1 - 0.05)); } // dab by dab, so dabs stay crisp
+  float sCover(float d) { d = clamp(d, 0.0, 1.0); return mix(0.783 * sqrt(d), 1.0, smoothstep(0.7, 1.0, d)); } // half dark means half covered by dots
+  float sInk(float tile, float dark, float soft) { return smoothstep(tile - soft, tile + soft, dark) * smoothstep(0.0, 0.04, dark); }
+`;
+const KINDS = ['dots', 'hatch', 'cross', 'stipple', 'strokes', 'wash', 'custom'];
+
+function markCode(m, i) {
+  if (!KINDS.includes(m.kind)) throw new Error(`stylized-3d: marks[${i}].kind is "${m.kind}". Use ${KINDS.join(', ')}.`);
+  const where = {
+    shade: `1.0 - (1.0 - smoothstep(${f(m.reach)}, 0.0, sLight)) * (1.0 - ${f(m.own)} * (1.0 - pow(dot(base, vec3(0.2126, 0.7152, 0.0722)), 0.45)))`,
+    light: `smoothstep(${f(1 - m.reach)}, 1.0, sLight)`, all: f(m.density),
+  }[m.on];
+  if (!where) throw new Error(`stylized-3d: marks[${i}].on is "${m.on}". Use shade, light or all.`);
+  const paint = m.kind === 'strokes' || m.kind === 'wash', size = m.kind === 'wash' ? m.size * 1.6 : m.size, cells = m.cells ?? TILE[m.kind], soft = `(${f(Math.min(0.3, (m.kind === 'dots' ? 1.0 : 1.2) / size))} / max(uDpr, 0.8))`, dark = (d) => (m.kind === 'dots' ? `sCover(${d})` : d);
+  const turn = (deg) => `mat2(${[Math.cos(rad(deg)), -Math.sin(rad(deg)), Math.sin(rad(deg)), Math.cos(rad(deg))].map((v) => f(v / cells)).join(', ')})`;
+  const read = (deg) => (m.anchor === 'page' ? `texture2D(uMark${i}, ${turn(deg)} * gl_FragCoord.xy / (uDpr * ${f(size)})).r`
+    : `${m.kind === 'strokes' ? 'sSwap' : 'mix'}(sTile(uMark${i}, sP + sSeed, sGx, sGy, sW, l.x, ${turn(deg)}), sTile(uMark${i}, sP + sSeed, sGx, sGy, sW, l.x * 2.0, ${turn(deg)}), l.y)`);
+  const ink = paint ? 'v' : m.kind === 'cross' ? `max(sInk(v, min(1.0, d * 1.35), ${soft}), sInk(${read(m.angle + 68)}, d * 2.0 - 1.0, ${soft}))` : `sInk(v, ${dark('d')}, ${soft})`;
+  const colour = m.color ? v3(linear(m.color)) : m.on === 'light' ? 'mix(c, vec3(1.0), 0.6)' : 'c * c * 0.35';
+  return `if (uMarks > 0.5) { float d = ${where}; vec2 l = sLevel(sUnits, ${f(size)}); float v = ${read(m.angle)}; ${
+    paint && m.color === null // paint gets lighter as well as darker
+      ? `float t = (v - 0.5) * 2.0 * ${f(m.amount)} * ${m.on === 'all' ? '1.0' : 'd'}; c = t < 0.0 ? mix(c, c * mix(vec3(0.42), c, 0.6), -t) : mix(c, sqrt(max(c, 0.0)), t * 0.42);`
+      : `c = mix(c, ${colour}, ${paint ? `smoothstep(0.42, 0.6, v + (d - 0.5) * 0.8)` : ink} * ${f(m.amount)});`} }`;
+}
+
+function surfaceCode(r) {
+  const { light: L, marks, surface, colour } = r, tones = L.tones;
+  const tone = (t, i) => `(uTonesOn > 1.5 ? diffuseColor.rgb * ${f(toneLevel(t))} : uTonesOn > 0.5 ? uTones[${i}] : mix(base * ${v3(linear(t.multiply))}, ${v3(linear(t.replace))}${L.own ? ' * sOwn' : ''}, ${f(t.amount)}))`;
+  return /* glsl */`
+    {
+      vec3 sSeed = vec3(uSeed * 17.13, uSeed * 5.71, uSeed * 11.37);
+      vec3 sP = vRest, sN = vRestNormal;
+      if (dot(sN, sN) < 1e-6) sN = cross(dFdx(vRest), dFdy(vRest));
+      sN = normalize(sN + 1e-7);
+      float sUnits = uUnits * (isOrthographic ? 1.0 : max(vViewPosition.z, 1e-4));
+      vec3 lamp = reflectedLight.directDiffuse * PI / uKey;
+      float sLight = clamp(dot(lamp, vec3(0.2126, 0.7152, 0.0722)) * ${f(L.exposure)}, 0.0, 1.0);
+      ${L.fill ? `sLight = max(sLight, (dot(normal, uUp) * 0.5 + 0.5) * ${f(L.fill)});` : ''}
+      // The noise is limited by how fast the light changes, or flat walls near a tone's threshold would come out in blotches.
+      ${L.ragged ? `float sEdge = sLight + min(1.0, fwidth(sLight) * ${f(L.raggedSize * 0.9)} * uDpr) * (sStick(sP + sSeed, sUnits, ${f(L.raggedSize)}) * 0.65 + sStick(sP + sSeed + 5.0, sUnits, ${f(L.raggedSize * 0.3)}) * 0.35 - 0.5) * ${f(L.ragged * 0.7)};` : 'float sEdge = sLight;'}
+      vec3 base = diffuseColor.rgb;
+      vec3 glow = totalEmissiveRadiance / max(1.0, max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)));
+      ${colour.saturation !== 1 ? `base = max(mix(vec3(dot(base, vec3(0.2126, 0.7152, 0.0722))), base, ${f(colour.saturation)}), 0.0); glow = max(mix(vec3(dot(glow, vec3(0.2126, 0.7152, 0.0722))), glow, ${f(colour.saturation)}), 0.0);` : ''}
+      ${colour.lift ? `{ float top = max(base.r, max(base.g, base.b)); base = mix(base, vec3(1.0), ${f(colour.lift)} * smoothstep(0.0, 0.05, top) * (1.0 - sqrt(top) * 0.6)); }` : ''}
+      ${L.own ? `float sOwn = mix(1.0, smoothstep(0.0, 0.18, dot(base, vec3(0.2126, 0.7152, 0.0722))), ${f(L.own)});` : ''}
+      float sAa = min(fwidth(sEdge), 0.25);
+      vec3 c = ${tone(tones[0], 0)};
+      ${tones.slice(1).map((t, i) => `c = mix(c, ${tone(t, i + 1)}, smoothstep(${f(t.at)} - ${f(L.soft / 2)} - sAa * 0.5, ${f(t.at)} + ${f(L.soft / 2)} + sAa * 0.5, sEdge));`).join('\n      ')}
+      c *= mix(vec3(1.0), lamp / max(max(lamp.r, max(lamp.g, lamp.b)), 1e-4), ${f(L.stain)} * smoothstep(0.0, 0.25, sLight));
+      vec3 sEye = normalize(vViewPosition);
+      ${marks.length ? 'vec3 sGx = dFdx(sP), sGy = dFdy(sP), sW = pow(abs(sN), vec3(6.0)); sW /= sW.x + sW.y + sW.z;' : ''}
+      ${marks.map(markCode).join('\n      ')}
+      ${L.highlight ? `if (uShine > 0.0) {
+        vec3 toLamp = normalize(uLamp.xyz + vViewPosition * uLamp.w);
+        float h = pow(max(dot(normal, normalize(toLamp + sEye)), 0.0), mix(400.0, 6.0, sqrt(${f(L.highlight.size)} * uShine))), ha = fwidth(h) + 0.01;
+        c = mix(c, ${v3(linear(L.highlight.color))}, smoothstep(0.55 - ha, 0.55 + ha, h) * smoothstep(0.02, 0.12, sLight) * ${f(L.highlight.amount)});
+      }` : ''}
+      ${L.rim ? `{ float rim = 1.0 - abs(dot(normal, sEye)), ra = fwidth(rim) + ${f(L.soft / 2)};
+        c = mix(c, ${v3(linear(L.rim.color))}, smoothstep(${f(1 - L.rim.width)} - ra, ${f(1 - L.rim.width)} + ra, rim) * ${f(L.rim.amount)} * mix(0.25, 1.0, sLight)); }` : ''}
+      outgoingLight = c + glow;
+    }`;
+}
+
+/** Windows, screens and signs that glow by themselves: no light to simplify, but the same colours. */
+function dressUnlit(material, r, key) {
+  const own = ['onBeforeCompile', 'customProgramCacheKey'].map((k) => [k, Object.hasOwn(material, k), material[k]]), before = material.onBeforeCompile, oldKey = material.customProgramCacheKey();
+  const top = plainTone(r.light.tones), { saturation, lift } = r.colour;
+  material.customProgramCacheKey = () => `${key}|unlit|${oldKey}`;
+  material.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`{
+        vec3 base = max(mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))), outgoingLight, ${f(saturation)}), 0.0);
+        base = mix(base, vec3(1.0), ${f(lift)} * 0.6 * (1.0 - max(base.r, max(base.g, base.b))));
+        outgoingLight = mix(base * ${v3(linear(top.multiply))}, ${v3(linear(top.replace))}, ${f(top.amount)});
+      }
+      #include <opaque_fragment>`);
+  };
+  material.needsUpdate = true;
+  return () => { for (const [k, mine, value] of own) { if (mine) material[k] = value; else delete material[k]; } material.dispose(); };
+}
+
+/** Ground that shows nothing but shadows, common under products: give it the style's edge, and its dots or hatching. */
+function dressShadow(material, r, shared, key) {
+  const own = ['onBeforeCompile', 'customProgramCacheKey'].map((k) => [k, Object.hasOwn(material, k), material[k]]), i = r.marks.findIndex((m) => m.on === 'shade' && m.kind !== 'strokes' && m.kind !== 'wash'), m = r.marks[i], s = f(Math.max(0.04, r.light.soft / 2));
+  const cells = m && (m.cells ?? TILE[m.kind]), a = m && rad(m.angle), k = m && 1 / cells, was = material.opacity;
+  if (m) material.opacity = Math.max(was, 0.85); // dots are solid ink; it is their spacing that makes them light
+  material.customProgramCacheKey = () => `${key}|shadow`;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shared);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform float uDpr; ${m ? `uniform sampler2D uMark${i};` : ''}`)
+      .replace('opacity * ( 1.0 - getShadowMask() ) );', /* glsl */`opacity * smoothstep(0.5 - ${s}, 0.5 + ${s}, 1.0 - getShadowMask()) );
+        ${m ? `{ float t = texture2D(uMark${i}, mat2(${[Math.cos(a) * k, -Math.sin(a) * k, Math.sin(a) * k, Math.cos(a) * k].map(f).join(', ')}) * gl_FragCoord.xy / (uDpr * ${f(m.size)})).r, e = ${f(1.1 / m.size)} / max(uDpr, 0.8); gl_FragColor = vec4(${v3(linear(m.color ?? (r.lines && r.lines.color) ?? '#1b1620'))}, gl_FragColor.a * smoothstep(t - e, t + e, ${m.kind === 'dots' ? '0.6' : '0.5'})); }` : ''}`);
+  };
+  material.needsUpdate = true;
+  return () => { for (const [n, mine, value] of own) { if (mine) material[n] = value; else delete material[n]; } material.opacity = was; material.dispose(); };
+}
+
+/** Extend one lit material. Returns a function that undoes it. */
+function dress(material, r, shared, key, keep, marks) {
+  const own = ['onBeforeCompile', 'customProgramCacheKey'].map((k) => [k, Object.hasOwn(material, k), material[k]]);
+  const was = { transmission: material.transmission, transparent: material.transparent, opacity: material.opacity };
+  if (material.transmission > 0) Object.assign(material, { transmission: 0, transparent: true, opacity: 0.35 }); // glass, as an illustrator would paint it
+  const custom = material.userData.tones, count = r.light.tones.length;
+  const uniforms = {
+    ...shared,
+    uMarks: { value: marks ? 1 : 0 },
+    uTonesOn: { value: custom ? 1 : keep ? 2 : 0 },
+    uTones: { value: Array.from({ length: count }, (_, i) => new Color(custom?.[Math.min(i, custom.length - 1)] ?? '#000000')) },
+    uShine: { value: material.userData.shine ?? (material.roughness === undefined ? (material.isMeshPhongMaterial ? 0.5 : 0) : Math.min(1, Math.max(0, (0.75 - material.roughness) / 0.55))) },
+  };
+  const before = material.onBeforeCompile, oldKey = material.customProgramCacheKey();
+  const relief = r.surface.relief;
+  material.customProgramCacheKey = () => `${key}|${oldKey}`;
+  material.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest, vRestNormal; uniform vec2 uGrid;')
+      .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+        {
+          vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)), o = vec3(0.0);
+          #ifdef USE_INSTANCING
+            s *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); o = instanceMatrix[3].xyz;
+          #endif
+          vRest = position * s + o; vRestNormal = normal;
+        }`)
+      .replace('#include <project_vertex>', `#include <project_vertex>${r.print.pixel && r.print.jitter ? SNAP : ''}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vRest, vRestNormal; uniform vec4 uLamp; uniform vec3 uUp; uniform float uKey, uUnits, uDpr, uSeed, uShine, uTonesOn, uReach, uMarks; uniform vec3 uTones[${count}];
+        ${r.marks.map((_, i) => `uniform sampler2D uMark${i};`).join(' ')}
+        ${NOISE}${r.marks.length ? MARK_CODE : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${relief ? /* glsl */`
+        {
+          float h = (sNoise3(vRest / (uReach * ${f(relief.size)})) + sNoise3(vRest / (uReach * ${f(relief.size * 1.7)}) + 9.0)) * uReach * ${f(relief.amount * relief.size * 0.32)};
+          vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+        }` : ''}`)
+      // Lighting is worked out on white, so that brightness can be simplified before colour comes in.
+      .replace(/#include <lights_(physical|lambert|phong|toon)_fragment>/, (chunk) => `${chunk}\nmaterial.diffuseColor = vec3(1.0);${
+        /diffuseContribution/.test(ShaderChunk.lights_physical_pars_fragment) && chunk.includes('physical') ? ' material.diffuseContribution = vec3(1.0);' : ''}`)
+      .replace('#include <opaque_fragment>', `${surfaceCode(r)}\n#include <opaque_fragment>`);
+  };
+  material.needsUpdate = true;
+  return () => {
+    for (const [k, mine, value] of own) { if (mine) material[k] = value; else delete material[k]; }
+    if (was.transmission > 0) Object.assign(material, was);
+    material.dispose(); // frees its shaders; without this, going back to an earlier style would run it with stale values
+  };
+}
+const SNAP = '\n  if (gl_Position.w > 0.0) gl_Position.xy = floor(gl_Position.xy / gl_Position.w * uGrid + 0.5) / uGrid * gl_Position.w;';
+
+// ---------------------------------------------------------------- the pass that knows what is where
+
+/**
+ * Normal in rgb, object number in alpha. Works on any material, skinned, morphed or instanced. A geometry may carry a
+ * `piece` attribute (1, 2, 3... per corner) to get lines between flat parts of one object: tiles, planks, patches.
+ */
+function idMaterial(jitter, cutOut = false) {
+  const m = new ShaderMaterial({
+    side: DoubleSide, blending: NoBlending,
+    uniforms: { uId: { value: 0 }, uCut: { value: 0 }, uMap: { value: null }, uAlphaMap: { value: null }, uUse: { value: new Vector2() }, uMapT: { value: new Matrix4() }, uGrid: { value: new Vector2(1, 1) } },
+    vertexShader: /* glsl */`
+      #include <common>
+      #include <batching_pars_vertex>
+      #include <morphtarget_pars_vertex>
+      #include <skinning_pars_vertex>
+      #include <logdepthbuf_pars_vertex>
+      attribute float piece; varying float vPiece;
+      varying vec3 vN; varying vec2 vMapUv0; uniform vec2 uGrid;
+      void main() {
+        vMapUv0 = uv; vPiece = piece;
+        #include <batching_vertex>
+        #include <beginnormal_vertex>
+        ${ShaderChunk.morphinstance_vertex ? '#include <morphinstance_vertex>' : ''}
+        #include <morphnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <defaultnormal_vertex>
+        vN = transformedNormal;
+        #include <begin_vertex>
+        #include <morphtarget_vertex>
+        #include <skinning_vertex>
+        #include <project_vertex>
+        ${jitter ? SNAP : ''}
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
+      varying float vPiece; varying vec3 vN; varying vec2 vMapUv0; uniform float uId, uCut; uniform sampler2D uMap, uAlphaMap; uniform vec2 uUse;
+      void main() {
+        #include <logdepthbuf_fragment>
+        ${cutOut ? `float a = 1.0; // kept apart: a shader that may discard is slower for everything it draws
+        if (uUse.x > 0.5) a *= texture2D(uMap, vMapUv0).a;
+        if (uUse.y > 0.5) a *= texture2D(uAlphaMap, vMapUv0).g;
+        if (a < uCut) discard;` : ''}
+        gl_FragColor = vec4(normalize(vN) * (gl_FrontFacing ? 0.5 : -0.5) + 0.5, vPiece > 0.5 ? (mod(floor(uId * 255.0 + 0.5) + floor(vPiece + 0.5) * 47.0, 251.0) + 3.0) / 255.0 : uId);
+      }`,
+  });
+  m.onBeforeRender = (_r, _s, _c, _g, object, group) => {
+    const source = Array.isArray(object.material) ? object.material[group?.materialIndex ?? 0] : object.material, u = m.uniforms;
+    u.uId.value = object.userData.sId ?? 0;
+    const cut = source?.alphaTest || (source?.transparent && (source.map || source.alphaMap) ? 0.5 : 0);
+    u.uCut.value = cut; u.uMap.value = cut ? source.map ?? null : null; u.uAlphaMap.value = cut ? source.alphaMap ?? null : null;
+    u.uUse.value.set(+!!u.uMap.value, +!!u.uAlphaMap.value);
+    m.uniformsNeedUpdate = true;
+  };
+  return m;
+}
+
+// ---------------------------------------------------------------- full-screen passes
+
+const QUAD_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const screenPass = (uniforms, fragmentShader) => new ShaderMaterial({ uniforms, vertexShader: QUAD_VERTEX, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending });
+
+/** Flat dabs: of eight wedges around a pixel, the calmest one sets the colour, so edges stay and detail goes. */
+const paintPass = (size) => screenPass({ tColor: { value: null }, uRes: { value: new Vector2() }, uDpr: { value: 1 } }, /* glsl */`
+  uniform sampler2D tColor; uniform vec2 uRes; uniform float uDpr; varying vec2 vUv;
+  void main() {
+    vec4 middle = texture2D(tColor, vUv); vec4 sum = vec4(0.0); float total = 0.0;
+    for (int k = 0; k < 8; k++) {
+      vec4 mean = middle; vec3 sq = middle.rgb * middle.rgb; float n = 1.0;
+      for (int j = 0; j < 5; j++) {
+        float a = float(k) * 0.785398 + (mod(float(j), 2.0) - 0.5) * 0.42, r = (float(j) + 1.0) / 5.0 * ${f(size)} * uDpr;
+        vec4 s = texture2D(tColor, vUv + vec2(cos(a), sin(a)) * r / uRes);
+        mean += s; sq += s.rgb * s.rgb; n += 1.0;
+      }
+      mean /= n; vec3 spread = abs(sq / n - mean.rgb * mean.rgb);
+      float w = 1.0 / (1e-5 + pow(spread.r + spread.g + spread.b, 2.0));
+      sum += mean * w; total += w;
+    }
+    gl_FragColor = sum / total;
+  }`);
+
+function linePass(r) {
+  const L = r.lines, D = r.colour.distance, crisp = r.print.pixel > 0;
+  const line = L && /* glsl */`
+    // On a flat surface, depth changes at a constant rate across the screen. So the middle of three points in a row
+    // tells whether something overlaps, without working out any positions, and floors seen at a low angle stay clean.
+    float edgeAt(vec2 uv, float radius) {
+      vec2 map = uRes * uFine, spot = (floor(uv * map) + 0.5) / map;
+      vec4 here = textureLod(tIds, spot, 0.0); vec3 n = here.rgb * 2.0 - 1.0;
+      float d = textureLod(tDepth, spot, 0.0).r, sum = 0.0, far = uLens.y / (d * 2.0 - 1.0 + uLens.x);
+      float pixels = uDpr / uUnits / (radius + 1.0) * (uOrtho > 0.5 ? 2.0 / abs(uLens.x) : 2.0 * abs(far / uLens.y));
+      ${[0, 1, 2, 3].map((k) => /* glsl */`{ // written out four times, because graphics drivers handle texture reads in loops badly
+        vec2 o = floor(${v2([Math.cos(k * 0.785398), Math.sin(k * 0.785398)])} * radius * uFine + 0.5) / map;
+        vec4 one = textureLod(tIds, spot + o, 0.0), two = textureLod(tIds, spot - o, 0.0);
+        vec2 free = vec2(abs(one.a - 0.00392) > 0.001 && one.a + here.a > 0.003, abs(two.a - 0.00392) > 0.001 && two.a + here.a > 0.003); // things without lines hide them
+        float gap = abs(textureLod(tDepth, spot + o, 0.0).r + textureLod(tDepth, spot - o, 0.0).r - 2.0 * d) * pixels;
+        float overlap = smoothstep(6.0, 14.0, gap) * free.x * free.y * ${f(L.depth)};
+        vec2 border = step(0.002, abs(vec2(one.a, two.a) - here.a));
+        vec2 fold = smoothstep(${f(Math.cos(rad(Math.max(2, L.creaseAngle - 6))))}, ${f(Math.cos(rad(L.creaseAngle + 6)))}, vec2(dot(n, one.rgb * 2.0 - 1.0), dot(n, two.rgb * 2.0 - 1.0))) * (1.0 - border);
+        sum += dot(max(border * ${f(L.outline)}, max(vec2(overlap), fold * ${f(L.crease)})), free);
+      }`).join('')}
+      sum *= step(0.001, abs(here.a - 0.00392));
+      return ${crisp ? 'step(0.9, sum)' : 'smoothstep(0.3, 2.6, sum)'};
+    }`;
+  const strokes = L && Array.from({ length: Math.max(1, Math.round(L.repeat)) }, (_, i) => /* glsl */`{
+      vec2 uv = vUv${L.wobble || i ? ` + (vec2(sNoise(page / ${f(L.wobbleSize)} + ${f(i * 13.7)} + uSeed * 7.0), sNoise(page / ${f(L.wobbleSize)} + ${f(40 + i * 9.1)} + uSeed * 7.0)) - 0.5) * ${f(2 * Math.max(L.wobble, i ? 2.5 : 0) * (i ? 1.6 : 1))} * uDpr / uRes` : ''};
+      ink = max(ink, edgeAt(uv, radius) * ${f(i ? 0.75 : 1)});
+    }`).join('\n');
+  return screenPass({
+    uNoise: { value: null }, tColor: { value: null }, tIds: { value: null }, tDepth: { value: null }, uRes: { value: new Vector2() }, uUnproject: { value: new Matrix4() },
+    uToWorld: { value: new Matrix4() }, uUnits: { value: 0 }, uOrtho: { value: 0 }, uDpr: { value: 1 }, uSeed: { value: 0 }, uReach: { value: 1 }, uFine: { value: 1 }, uLens: { value: new Vector2() },
+  }, /* glsl */`
+    uniform vec2 uLens; uniform float uFine; uniform sampler2D tColor, tIds, tDepth; uniform vec2 uRes; uniform mat4 uUnproject, uToWorld; uniform float uUnits, uOrtho, uDpr, uSeed, uReach; varying vec2 vUv;
+    ${NOISE}
+    vec3 viewPos(vec2 uv) { vec4 p = uUnproject * vec4(vec3(uv, texture2D(tDepth, uv).r) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+    float uUnitsAt(vec3 p) { return uUnits / uDpr * (uOrtho > 0.5 ? 1.0 : max(-p.z, 1e-4)); }
+    ${line || ''}
+    void main() {
+      vec4 c = texture2D(tColor, vUv${L && r.print.shift && !r.print.inks ? ` + vec2(-0.8, 0.6) * ${f(r.print.shift)} * uDpr / uRes` : ''});
+      vec3 p = viewPos(vUv); vec2 page = gl_FragCoord.xy / uDpr;
+      float far = 0.0, solid = step(0.002, texture2D(tIds, vUv).a);
+      ${D ? `far = smoothstep(${f(D.from)}, ${f(D.to)}, length(p) / uReach) * solid; ${D.steps ? `far = floor(far * ${f(D.steps)} + 0.5) / ${f(D.steps)};` : ''} far *= ${f(D.amount)};` : ''}
+      ${L ? `float ink = 0.0;
+      vec3 w = (uToWorld * vec4(p, 1.0)).xyz; float units = uUnitsAt(p) * uDpr;
+      float press = solid > 0.5 ? sStick(w + uSeed * 3.0, units, ${f(L.varySize)}) : sNoise(page / ${f(L.varySize)} + uSeed * 3.0);
+      float wide = max(0.3, ${f(L.width / 2)} * uDpr * (1.0 + (press - 0.5) * ${f(2.4 * L.vary)}));
+      float radius = max(1.0, wide); // thinner than this would skip pixels and break up, so finer lines get fainter instead
+      ${strokes}
+      ${L.dry ? `float bristle = solid > 0.5 ? sStick(w * 1.0 + 31.0, units, 5.0) : sNoise(page / 5.0); ink *= 1.0 - ${f(L.dry)} * smoothstep(0.42, 0.62, bristle * 0.55 + (1.0 - press) * 0.45);` : ''}
+      ink *= ${f(L.amount)} * mix(0.35, 1.0, min(1.0, wide)) * (1.0 - far * 0.85);` : ''}
+      ${D ? `c.rgb = mix(c.rgb, ${v3(linear(D.color))} * c.a, far);` : ''}
+      ${L ? `c.rgb = mix(c.rgb, ${L.color ? v3(linear(L.color)) : 'c.rgb * c.rgb * 0.3'}, ink); c.a = max(c.a, ink);` : ''}
+      gl_FragColor = c;
+    }`);
+}
+
+function printPass(r) {
+  const { print: P, surface: S, colour: C } = r, inks = P.inks, paper = rgb(P.paper), pixel = P.pixel;
+  const rows = inks && separateInks(inks, P.paper), offsets = inks && plateOffsets(inks.length, P.shift);
+  const spread = [0, 30, 60, 45], paperOn = S.kind !== 'none';
+  const plate = inks && ((i) => {
+    const at = P.shift ? `uv + ${v2(offsets[i])} * uDpr / uRes` : 'uv', a = rad((P.screen?.angle ?? 0) + spread[i]);
+    const amount = inks.length === 1 ? '1.0 - dot(s, vec3(0.299, 0.587, 0.114))' : i < 3 ? `dot(a, ${v3(rows[i])})` : '0.0';
+    const q = P.screen && `mat2(${f(Math.cos(a))}, ${f(-Math.sin(a))}, ${f(Math.sin(a))}, ${f(Math.cos(a))}) * page / ${f(P.screen.size)}`;
+    const cell = P.screen && { dots: `vec2 q = ${q} * 3.14159; float h = 0.5 + 0.25 * (cos(q.x * 2.0) + cos(q.y * 2.0)), soft = ${f(1.3 / P.screen.size)} / uDpr + 0.02;`,
+      lines: `vec2 q = ${q}; float h = abs(fract(q.y + (sNoise(q * vec2(0.2, 0.7)) - 0.5) * 0.25) - 0.5) * 2.0, soft = ${f(1.6 / P.screen.size)} / uDpr + 0.02;`,
+      grain: `float h = sNoise(page * ${f(3.4 / P.screen.size)} + ${f(i * 37)}) * 0.55 + sHash(floor(page * uDpr) + ${f(i * 91)}) * 0.45, soft = 0.16;` }[P.screen.kind];
+    return /* glsl */`{ vec3 s = source(${at}).rgb, a = -log(clamp(s / ${v3(paper.map((v) => Math.max(v, 0.02)))}, 0.02, 1.0)); float k = clamp(${amount}, 0.0, 1.0);
+      ${inks.length === 4 ? (i < 3 ? `float dark = smoothstep(0.75, 0.05, max(s.r, max(s.g, s.b))); k *= 1.0 - dark * 0.8;` : `k = smoothstep(0.62, 0.04, max(s.r, max(s.g, s.b)));`) : ''}
+      ${P.screen ? `{ ${cell} k = mix(k, smoothstep(h - soft, h + soft, k * 1.06 - 0.03), ${f(P.screen.amount)}); }` : ''}
+      out_ *= mix(vec3(1.0), ${v3(rgb(inks[i]).map((v, c) => Math.min(1, v / Math.max(paper[c], 0.02))))}, k); }`;
+  });
+  const single = inks?.length === 1 && luma(rgb(inks[0])) > luma(paper); // light ink on dark paper cannot multiply
+  const palette = C.palette && [...new Set([...C.palette, ...C.keep.filter((k) => /^#/.test(k))])];
+  return screenPass({
+    uNoise: { value: null }, tColor: { value: null }, tPaper: { value: null }, tGlow: { value: null }, uClear: { value: 0 }, uRes: { value: new Vector2() }, uDpr: { value: 1 }, uSeed: { value: 0 }, uLow: { value: new Vector2() },
+  }, /* glsl */`
+    uniform sampler2D tColor, tPaper, tGlow; uniform vec2 uRes, uLow; uniform float uDpr, uSeed, uClear; varying vec2 vUv;
+    ${NOISE}
+    vec3 toScreen(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+    vec4 source(vec2 uv) { vec4 s = texture2D(tColor, uv); return vec4(toScreen(s.a > 0.0 ? s.rgb / s.a : vec3(1.0)), s.a); }
+    ${palette ? /* glsl */`
+    float bayer(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+    vec3 lab(vec3 s) {
+      vec3 c = pow(s, vec3(2.2));
+      vec3 m = pow(mat3(0.4122, 0.2119, 0.0883, 0.5363, 0.6807, 0.2817, 0.0515, 0.1074, 0.6300) * c + 1e-6, vec3(1.0 / 3.0));
+      return mat3(0.2105, 1.9780, 0.0259, 0.7936, -2.4286, 0.7828, -0.0041, 0.4506, -0.8087) * m;
+    }` : ''}
+    void main() {
+      ${pixel ? 'vec2 uv = (floor(vUv * uLow) + 0.5) / uLow, page = floor(vUv * uLow);' : 'vec2 uv = vUv, page = gl_FragCoord.xy / uDpr;'}
+      ${S.bleed ? `uv += (vec2(sNoise(page / 22.0), sNoise(page / 22.0 + 51.0)) - 0.5) * ${f(1.4 * S.bleed)} * uDpr / uRes + (vec2(sNoise(page / 5.0), sNoise(page / 5.0 + 17.0)) - 0.5) * ${f(0.6 * S.bleed)} * uDpr / uRes;` : ''}
+      vec4 src = source(uv); vec3 c = src.rgb; float alpha = src.a;
+      ${P.glow ? `{ vec3 g = toScreen(texture2D(tGlow, uv).rgb); c = 1.0 - (1.0 - c) * (1.0 - g * ${f(P.glow.amount)}); alpha = max(alpha, max(g.r, max(g.g, g.b)) * ${f(P.glow.amount)} * uClear); }` : ''}
+      ${S.edge ? /* glsl */`{
+        float around = 0.0, own = dot(c, vec3(0.299, 0.587, 0.114));
+        for (int k = 0; k < 8; k++) { float a = float(k) * 0.785398; around += dot(source(uv + vec2(cos(a), sin(a)) * 3.2 * uDpr / uRes).rgb, vec3(0.299, 0.587, 0.114)); }
+        c *= 1.0 - ${f(S.edge * 0.75)} * smoothstep(0.015, 0.16, around / 8.0 - own);
+      }` : ''}
+      ${paperOn ? `vec3 fibre = texture2D(tPaper, page / ${f(512 * S.size)}).rgb;` : ''}
+      ${inks ? (single
+    ? `{ vec3 s = source(uv).rgb; float k = 1.0 - dot(s, vec3(0.299, 0.587, 0.114)); c = mix(${v3(paper)}, ${v3(rgb(inks[0]))}, smoothstep(0.04, 0.8, k)); }`
+    : `{ vec3 out_ = ${v3(paper)}; ${inks.map((_, i) => plate(i)).join('\n      ')} c = out_; }`) : ''}
+      ${C.contrast !== 1 ? `c = clamp((c - 0.5) * ${f(C.contrast)} + 0.5, 0.0, 1.0);` : ''}
+      ${P.wear ? `{ float gone = smoothstep(${f(1.02 - P.wear * 0.36)}, ${f(1.06 - P.wear * 0.36)}, sNoise(page / 1.9) * 0.6 + sNoise(page / 26.0 + 9.0) * 0.5); c = mix(c, ${v3(inks ? paper : rgb(S.color))}, gone); alpha *= 1.0 - gone * uClear; }` : ''}
+      ${P.frame ? /* glsl */`{ vec2 all = uRes / uDpr, far = min(page, all - page), side = step(all * 0.5, page) * 40.0; // dry streaks at the ends of the strokes, calmer along them
+        float ends = far.x - ${f(P.frame.width)} - ${f(P.frame.ragged)} * (pow(sNoise(vec2(page.y / 6.0, side.x)), 2.0) * 0.75 + pow(sNoise(vec2(page.y / 34.0, side.x + 7.0)), 2.0) * 0.6);
+        float along = far.y - ${f(P.frame.width)} - ${f(P.frame.ragged * 0.16)} * sNoise(vec2(page.x / 14.0, side.y));
+        c = mix(${v3(rgb(P.frame.color))}, c, smoothstep(0.0, 1.4, min(ends, along))); alpha = max(alpha, 1.0 - smoothstep(0.0, 1.4, min(ends, along))); }` : ''}
+      ${paperOn ? `{ float body = 1.0 - min(c.r, min(c.g, c.b)); // paint gathers in the hollows of the paper, so bare paper stays quiet
+        c = clamp(c + (fibre.r - 0.5) * ${f(S.amount)} * mix(0.12, 0.5, body) + (fibre.g - 0.5) * ${f(S.amount * 0.35)}, 0.0, 1.0) * ${v3(rgb(S.color))}; }` : ''}
+      ${P.grain ? `c += (sHash(page * uDpr + uSeed * 91.0) - 0.5) * ${f(P.grain)};` : ''}
+      ${P.vignette ? `c *= 1.0 - smoothstep(0.35, 0.85, length(vUv - 0.5)) * ${f(P.vignette)};` : ''}
+      ${palette ? /* glsl */`{
+        ${P.dither ? `c = clamp(c + (bayer(page * 0.5) * 0.25 + bayer(page) - 0.47) * ${f(P.dither * 0.28)}, 0.0, 1.0);` : ''}
+        vec3 pal[${palette.length}]; ${palette.map((h, i) => `pal[${i}] = ${v3(rgb(h))};`).join(' ')}
+        vec3 own = lab(c), pick = c; float best = 1e9;
+        for (int i = 0; i < ${palette.length}; i++) { vec3 d = lab(pal[i]) - own; float e = dot(d, d * vec3(1.0, 1.6, 1.6)); if (e < best) { best = e; pick = pal[i]; } }
+        c = pick;
+      }` : ''}
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0) * alpha, alpha);
+    }`);
+}
+/** Bright places, blurred at a quarter of the size: once sideways, once upwards. */
+const glowPass = (G, first) => screenPass({ tColor: { value: null }, uStep: { value: new Vector2() }, uPixel: { value: new Vector2() } }, /* glsl */`
+  uniform sampler2D tColor; uniform vec2 uStep, uPixel; varying vec2 vUv;
+  void main() {
+    vec3 sum = vec3(0.0); float total = 0.0;
+    for (int i = -6; i <= 6; i++) {
+      float x = float(i) / 6.0, w = exp(-x * x * 3.2); vec2 at = vUv + uStep * x; vec3 c = texture2D(tColor, at).rgb;
+      ${first ? `c = max(c, max(texture2D(tColor, at + uPixel * vec2(1.4, 1.4)).rgb, texture2D(tColor, at - uPixel * vec2(1.4, 1.4)).rgb)); // or thin lines would slip through
+      c = min(c, 1.0); c *= smoothstep(${f(G.from * G.from)}, 1.0, max(c.r, max(c.g, c.b)));` : ''}
+      sum += c * w; total += w;
+    }
+    gl_FragColor = vec4(sum / total, 1.0);
+  }`);
+const luma = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+
+// ---------------------------------------------------------------- putting it together
+
+/** quality: 'auto' draws smaller when the machine cannot keep up, 'high' never does, 'low' is for phones (see pickQuality in recipe.js). */
+function createStyle({ renderer, scene, camera, recipe, quality = 'auto' }) {
+  const quad = new Mesh(new PlaneGeometry(2, 2)), quadCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const noise = new DataTexture(noiseData(), 256, 256); noise.wrapS = noise.wrapT = RepeatWrapping; noise.minFilter = noise.magFilter = LinearFilter; noise.needsUpdate = true;
+  const shared = { uNoise: { value: noise }, uLamp: { value: new Vector4(0, 1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uKey: { value: 1 }, uUnits: { value: 0.001 }, uDpr: { value: 1 }, uSeed: { value: 0 }, uReach: { value: 1 }, uGrid: { value: new Vector2(1, 1) } };
+  const size = new Vector2(), at = new Vector3();
+  let r, undo = [], dressed = new Map(), passes = {}, targets = {}, addedLight = null, key = null, checked = 0, view = camera, cuts = false, saving = quality === 'low' ? 2 : 0, paper = null;
+  const keepPace = quality === 'auto' ? pace((level) => { saving = level; finish(); resize(); }) : () => {};
+
+  /** The full-screen passes. Built again when the engine has to save work. */
+  function finish() {
+    for (const k of ['ids', 'idsCut', 'lines', 'paint', 'glowA', 'glowB', 'print']) { passes[k]?.dispose(); delete passes[k]; }
+    const s = saving > 1 ? lighten({ ...r, print: { ...r.print }, lines: r.lines && { ...r.lines } }) : r;
+    if (s.lines || s.colour.distance) { passes.ids = idMaterial(s.print.pixel && s.print.jitter); passes.idsCut = idMaterial(s.print.pixel && s.print.jitter, true); passes.lines = linePass(s); }
+    if (s.print.paint) passes.paint = paintPass(s.print.paint);
+    if (s.print.glow) { passes.glowA = glowPass(s.print.glow, true); passes.glowB = glowPass(s.print.glow, false); }
+    passes.print = printPass(s);
+    for (const p of [passes.lines, passes.print]) if (p) p.uniforms.uNoise.value = noise;
+    passes.print.uniforms.tPaper.value = paper;
+    scene.userData.stylized = { name: r.name, saving };
+  }
+
+  function set(next) {
+    clear();
+    r = readRecipe(next);
+    const surfaceKey = `stylized|${JSON.stringify([r.light, r.marks.map((m) => ({ ...m, tile: null })), r.surface.relief, r.colour.saturation, r.colour.lift, r.print.pixel > 0 && r.print.jitter])}`;
+    passes.key = surfaceKey;
+    paper = null;
+    if (r.surface.kind !== 'none') { paper = new CanvasTexture(paperCanvas(r.surface.kind)); paper.wrapS = paper.wrapT = RepeatWrapping; const t = paper; undo.push(() => t.dispose()); }
+    finish();
+    r.marks.forEach((m, i) => {
+      const t = new CanvasTexture(m.tile ?? markCanvas(m.kind)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4;
+      shared[`uMark${i}`] = { value: t }; undo.push(() => { t.dispose(); delete shared[`uMark${i}`]; });
+    });
+    const seeThrough = !scene.background && renderer.getClearAlpha() < 1;
+    if (r.colour.background && !seeThrough) {
+      const was = scene.background, b = [r.colour.background].flat();
+      if (b.length === 1) scene.background = new Color(b[0]);
+      else { const t = new CanvasTexture(gradientCanvas(b)); t.colorSpace = SRGBColorSpace; scene.background = t; undo.push(() => t.dispose()); }
+      undo.push(() => { scene.background = was; });
+    }
+    checked = 0;
+    resize();
+  }
+
+  /** Dress whatever is new, number every object for the line pass, and find the light that gives the form. */
+  function survey() {
+    cuts = false;
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const part = sortObject(o);
+      if (part.solid && passes.ids && o.layers.test(view.layers)) { o.layers.enable(part.cut ? CUT_LAYER : LINE_LAYER); o.userData.sId ??= lineId(o, part); cuts ||= part.cut; } else { o.layers.disable(LINE_LAYER); o.layers.disable(CUT_LAYER); }
+      if (part.skip) return;
+      for (const m of [o.material].flat()) {
+        if (!m || dressed.has(m)) continue;
+        if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshBasicMaterial || m.isShadowMaterial)) { dressed.set(m, null); continue; }
+        const keep = kept(m, o.name, r.colour.keep);
+        if (!keep) { const back = repaint(m, o.name, r.colour.repaint); if (back) undo.push(back); }
+        dressed.set(m, m.isShadowMaterial ? dressShadow(m, r, shared, passes.key) : m.isMeshBasicMaterial ? dressUnlit(m, r, passes.key) : dress(m, r, shared, passes.key, keep, o.userData.style?.marks !== false && m.userData.style?.marks !== false));
+      }
+    });
+    if (checked++ % 30 === 0) {
+      const { centre, reach } = measure(scene, view);
+      if (checked === 1 && !scene.userData.reach) shared.uReach.value = reach; // once, or fades would shift while the camera moves
+      key = findKeyLight(scene, centre);
+      if (!key) {
+        console.warn('stylized-3d: no directional, spot or point light, so there is nothing to shape the tones. Added one from the upper left; put your own in its place.');
+        addedLight = new DirectionalLight('#ffffff', 3); addedLight.position.set(-3, 5, 4); scene.add(addedLight); addedLight.updateMatrixWorld();
+        key = findKeyLight(scene, centre);
+      }
+    }
+    shared.uUp.value.set(0, 1, 0).transformDirection(view.matrixWorldInverse);
+    if (key) {
+      shared.uKey.value = Math.max(1e-4, key.level);
+      const l = key.light;
+      at.setFromMatrixPosition(l.matrixWorld);
+      if (l.isDirectionalLight) { at.sub(new Vector3().setFromMatrixPosition(l.target.matrixWorld)).normalize().transformDirection(view.matrixWorldInverse); shared.uLamp.value.set(at.x, at.y, at.z, 0); } else { at.applyMatrix4(view.matrixWorldInverse); shared.uLamp.value.set(at.x, at.y, at.z, 1); }
+    }
+  }
+
+  function draw(material, target) { quad.material = material; renderer.setRenderTarget(target); renderer.render(quad, quadCamera); }
+
+  function render(which = view) {
+    view = which; keepPace();
+    if (view.parent === null) view.updateMatrixWorld();
+    const now = r.movement.boil && !still ? Math.floor(performance.now() / 1000 * r.movement.boil) % 64 : 0;
+    shared.uSeed.value = now;
+    survey();
+    const h = targets.color.height, dpr = shared.uDpr.value, p11 = view.projectionMatrix.elements[5];
+    shared.uUnits.value = 2 / (p11 * h) * dpr; // scene units per CSS pixel, one unit away
+    const screen = renderer.getRenderTarget();
+
+    renderer.setRenderTarget(targets.color);
+    renderer.render(scene, view);
+    let picture = targets.color.texture, spare = 0;
+    const next = () => targets.swap[spare++ % 2];
+
+    if (passes.paint) {
+      const u = passes.paint.uniforms, out = next();
+      u.tColor.value = picture; u.uRes.value.copy(size); u.uDpr.value = dpr;
+      draw(passes.paint, out); picture = out.texture;
+    }
+    if (passes.lines) {
+      const was = { override: scene.overrideMaterial, background: scene.background, mask: view.layers.mask, shadows: renderer.shadowMap.autoUpdate, alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new Color()) };
+      scene.overrideMaterial = passes.ids; scene.background = null; renderer.shadowMap.autoUpdate = false;
+      passes.ids.uniforms.uGrid.value.copy(shared.uGrid.value); passes.idsCut.uniforms.uGrid.value.copy(shared.uGrid.value);
+      view.layers.set(LINE_LAYER);
+      renderer.setClearColor(new Color(0.5, 0.5, 1), 0);
+      renderer.setRenderTarget(targets.ids); renderer.clear(); renderer.render(scene, view);
+      if (cuts) { const auto = renderer.autoClear; renderer.autoClear = false; scene.overrideMaterial = passes.idsCut; view.layers.set(CUT_LAYER); renderer.render(scene, view); renderer.autoClear = auto; }
+      scene.overrideMaterial = was.override; scene.background = was.background; view.layers.mask = was.mask;
+      renderer.shadowMap.autoUpdate = was.shadows; renderer.setClearColor(was.color, was.alpha);
+      const u = passes.lines.uniforms, out = next();
+      u.tColor.value = picture; u.tIds.value = targets.ids.texture; u.tDepth.value = targets.ids.depthTexture;
+      u.uRes.value.copy(size); u.uUnproject.value.copy(view.projectionMatrixInverse); u.uToWorld.value.copy(view.matrixWorld);
+      if (scene.userData.reach) shared.uReach.value = scene.userData.reach; // Ghost Delivery: the mist follows the zoom
+      u.uUnits.value = shared.uUnits.value; u.uOrtho.value = view.isOrthographicCamera ? 1 : 0; u.uDpr.value = dpr; u.uSeed.value = now; u.uReach.value = shared.uReach.value;
+      u.uFine.value = targets.ids.width / size.x; u.uLens.value.set(view.projectionMatrix.elements[10], view.projectionMatrix.elements[14]);
+      draw(passes.lines, out); picture = out.texture;
+    }
+    if (passes.glowA) {
+      const reach = r.print.glow.size * dpr, a = passes.glowA.uniforms, b = passes.glowB.uniforms;
+      a.tColor.value = picture; a.uPixel.value.set(1 / size.x, 1 / size.y); a.uStep.value.set(reach / size.x, 0); draw(passes.glowA, targets.glow[0]);
+      b.tColor.value = targets.glow[0].texture; b.uStep.value.set(0, reach / size.y); draw(passes.glowB, targets.glow[1]);
+      passes.print.uniforms.tGlow.value = targets.glow[1].texture;
+    }
+    const u = passes.print.uniforms;
+    u.uClear.value = !scene.background && renderer.getClearAlpha() < 1 ? 1 : 0;
+    u.tColor.value = picture; u.uLow.value.copy(size); u.uSeed.value = now;
+    if (r.print.pixel) { u.uRes.value.copy(size); u.uDpr.value = 1; } else { renderer.getDrawingBufferSize(u.uRes.value); u.uDpr.value = renderer.getPixelRatio(); }
+    draw(passes.print, screen);
+  }
+
+  function free() { for (const t of [targets.color, targets.ids, ...(targets.swap ?? []), ...(targets.glow ?? [])]) t?.dispose(); }
+  function resize() {
+    free();
+    const px = r.print.pixel, css = renderer.getSize(new Vector2()), full = Math.min(renderer.getPixelRatio(), quality === 'low' ? 1.25 : 2);
+    const dpr = px ? 1 : saving > 2 ? Math.min(full, saving > 3 ? 0.66 : 0.8) : saving ? Math.min(full, 1.25) : full;
+    size.set(Math.max(1, Math.floor(css.x * dpr / (px || 1))), Math.max(1, Math.floor(css.y * dpr / (px || 1))));
+    const filter = px ? NearestFilter : LinearFilter, make = (o) => new WebGLRenderTarget(size.x, size.y, { colorSpace: SRGBColorSpace, minFilter: filter, magFilter: filter, depthBuffer: false, ...o });
+    targets.color = make({ depthBuffer: true, samples: px || (saving > 1 && r.lines) ? 0 : 4 });
+    targets.swap = [make(), make()];
+    targets.glow = passes.glowA ? [0, 1].map(() => new WebGLRenderTarget(Math.ceil(size.x / 4), Math.ceil(size.y / 4), { colorSpace: SRGBColorSpace, depthBuffer: false })) : null;
+    // On ordinary screens the map of objects is drawn at double size, so that lines can end between two pixels.
+    if (passes.lines) {
+      const k = !px && !saving && dpr < 1.5 ? 2 : 1;
+      targets.ids = new WebGLRenderTarget(size.x * k, size.y * k, { minFilter: NearestFilter, magFilter: NearestFilter });
+      targets.ids.depthTexture = new DepthTexture(size.x * k, size.y * k, UnsignedIntType);
+    } else targets.ids = null;
+    shared.uDpr.value = dpr; shared.uGrid.value.copy(size).multiplyScalar(0.5);
+  }
+
+  function clear() {
+    for (const back of dressed.values()) back?.();
+    dressed = new Map();
+    for (const back of undo.reverse()) back();
+    undo = [];
+    for (const p of Object.values(passes)) p.dispose?.();
+    passes = {};
+    scene.traverse((o) => { if (o.isMesh) { o.layers.disable(LINE_LAYER); o.layers.disable(CUT_LAYER); delete o.userData.sId; } });
+    addedLight?.removeFromParent(); addedLight = null;
+  }
+
+  set(recipe);
+  return {
+    set, render, resize,
+    get recipe() { return r; },
+    dispose() { clear(); free(); delete scene.userData.stylized; quad.geometry.dispose(); noise.dispose(); },
+  };
+}
+return { createStyle };
+})();
+
+// ==================== look.js ====================
+const $look10 = (() => {
+/* look.js - the style recipe: "moonlit gouache". Made with the stylized-3d skill.
+   1 Light:   three flat tones from one moon; the shade goes to violet-blue, never to black.
+   2 Colour:  blue is the paper; distance fades into pale mist; only windows, lamps and ghosts are bright.
+   3 Lines:   thin moonlight on edges, broken like dry chalk, no dark outlines.
+   4 Marks:   loose brush strokes, weak.
+   5 Surface: a little paper.
+   6 Shape:   as mapped, with simple roofs.
+   7 Print:   glow spills from bright places.
+   8 Movement: smooth and slow, because ghosts float. */
+const look = {
+  name: 'Moonlit gouache',
+  light: { tones: [{ multiply: '#4a5aa6' }, { at: 0.16, multiply: '#8fa6e0' }, { at: 0.55, multiply: '#ffffff' }], soft: 0.06, ragged: 0.35, raggedSize: 24, fill: 0.3, stain: 0.55 },
+  colour: { saturation: 1.05, background: ['#081336', '#162e68', '#4a78bd'], distance: { color: '#3c68ae', from: 1.1, to: 2.9, amount: 0.92 } },
+  lines: { color: '#a9ccff', width: 1, vary: 0.7, dry: 0.35, crease: 0.55, depth: 0.7, amount: 0.55 },
+  marks: [{ kind: 'strokes', on: 'all', size: 16, angle: 30, amount: 0.22 }],
+  surface: { kind: 'paper', amount: 0.22, color: '#dfe9ff' },
+  print: { glow: { amount: 0.75, size: 20, from: 0.62 }, vignette: 0.28 },
+};
+return { look };
+})();
+
+// ==================== world.js ====================
+const $world10 = (() => {
+const { Scene, PerspectiveCamera, WebGLRenderer, BufferGeometry, BufferAttribute, Mesh, MeshLambertMaterial, MeshBasicMaterial, ShaderMaterial, InstancedMesh, Object3D, Color, Vector2, Vector3, ShapeUtils, LatheGeometry, SphereGeometry, ConeGeometry, CylinderGeometry, PlaneGeometry, BoxGeometry, CircleGeometry, RingGeometry, IcosahedronGeometry, Group, DirectionalLight, PointLight, CanvasTexture, PCFShadowMap, AdditiveBlending, DoubleSide, DynamicDrawUsage, SRGBColorSpace } = $pkg0;
+const { createStyle } = $webgl9;
+const { pickQuality } = $recipe8;
+const { look } = $look10;
+/* world.js - builds the misty 3D town, the courier, the ghosts and the trail. */
+
+
+
+
+
+const C = (h) => new Color(h);
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+class Shape { // collects triangles into one mesh
+  constructor() { this.p = []; this.c = []; this.k = []; this.n = 0; }
+  tri(a, b, c, col, piece = 1) { this.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) { this.c.push(col.r, col.g, col.b); this.k.push(piece); } }
+  quad(a, b, c, d, col, piece) { this.tri(a, b, c, col, piece); this.tri(a, c, d, col, piece); }
+  poly(pts, y, col, piece) { const v = pts.map((p) => new Vector2(p[0], p[1])); let t; try { t = ShapeUtils.triangulateShape(v, []); } catch { return; } for (const [a, b, c] of t) { const q = [pts[a], pts[b], pts[c]], up = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) < 0; const f = (p) => [p[0], y, p[1]]; up ? this.tri(f(q[0]), f(q[1]), f(q[2]), col, piece) : this.tri(f(q[0]), f(q[2]), f(q[1]), col, piece); } }
+  ribbon(pts, w, y, col, piece) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.01) continue;
+      const nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2;
+      this.quad([a[0] + nx, y, a[1] + nz], [b[0] + nx, y, b[1] + nz], [b[0] - nx, y, b[1] - nz], [a[0] - nx, y, a[1] - nz], col, piece);
+      for (let k = 0; k < 6; k++) { const s = k / 6 * 6.283, e = (k + 1) / 6 * 6.283; this.tri([b[0], y, b[1]], [b[0] + Math.cos(e) * w / 2, y, b[1] + Math.sin(e) * w / 2], [b[0] + Math.cos(s) * w / 2, y, b[1] + Math.sin(s) * w / 2], col, piece); }
+    }
+  }
+  geometry() { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(this.c), 3)); g.setAttribute('piece', new BufferAttribute(new Float32Array(this.k), 1)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
+}
+
+const ghostVertex = `uniform float uTime, uWave; varying vec3 vN, vV; varying float vY;
+void main(){ vec3 p = position; vY = p.y; float low = smoothstep(1.4, 0.0, p.y) * uWave; float a = atan(p.z, p.x);
+ p.xz *= 1.0 + low * 0.16 * sin(a * 5.0 + uTime * 2.2); p.y += low * 0.16 * sin(a * 4.0 - uTime * 2.8); p.x += low * 0.18 * sin(uTime * 1.3); p.z += low * 0.14 * cos(uTime * 1.1);
+ vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+const ghostFragment = `uniform vec3 uTint; uniform float uLight, uFade; varying vec3 vN, vV; varying float vY;
+void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6); float up = smoothstep(-0.1, 1.6, vY);
+ vec3 c = mix(uTint * 0.72, vec3(1.0), f * 0.75 + up * 0.25) * mix(0.5, 1.12, uLight);
+ float a = mix(0.35, 0.94, up) * mix(0.22, 1.0, uLight) + f * 0.35 * uLight; gl_FragColor = vec4(c, clamp(a, 0.0, 1.0) * uFade);
+ #include <colorspace_fragment>
+}`;
+
+const lathe = new LatheGeometry([[0, 2.75], [0.32, 2.7], [0.6, 2.5], [0.78, 2.18], [0.83, 1.8], [0.84, 1.3], [0.9, 0.8], [1.02, 0.3], [1.12, 0]].reverse().map((p) => new Vector2(...p)), 28);
+const ball = new SphereGeometry(1, 14, 10);
+
+function makeGhost(tint = '#d8efff', hat = 'none') {
+  const g = new Group(), u = { uTime: { value: 0 }, uWave: { value: 1 }, uTint: { value: C(tint) }, uLight: { value: 1 }, uFade: { value: 1 } };
+  const skin = new ShaderMaterial({ uniforms: u, vertexShader: ghostVertex, fragmentShader: ghostFragment, transparent: true, depthWrite: true, side: DoubleSide });
+  const cloth = new ShaderMaterial({ uniforms: { ...u, uWave: { value: 0 } }, vertexShader: ghostVertex, fragmentShader: ghostFragment, transparent: true });
+  const ink = new MeshBasicMaterial({ color: '#142556', transparent: true });
+  const add = (geo, mat, x, y, z, sx = 1, sy = sx, sz = sx, rz = 0) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; m.userData.style = { skip: true, shadow: false }; g.add(m); return m; };
+  add(lathe, skin, 0, 0, 0);
+  add(ball, skin, 0.92, 1.35, 0.25, 0.2, 0.42, 0.2, 0.7); add(ball, skin, -0.92, 1.35, 0.25, 0.2, 0.42, 0.2, -0.7);
+  const eyes = [add(ball, ink, 0.26, 2.05, 0.7, 0.115, 0.18, 0.07), add(ball, ink, -0.26, 2.05, 0.7, 0.115, 0.18, 0.07), add(ball, ink, 0, 1.72, 0.8, 0.09, 0.07, 0.05)];
+  if (hat === 'cap') { add(ball, cloth, 0, 2.62, -0.04, 0.68, 0.3, 0.68); add(ball, cloth, 0, 2.5, 0.52, 0.42, 0.06, 0.32); }
+  if (hat === 'tall') { add(new CylinderGeometry(0.5, 0.44, 0.85, 16), cloth, 0, 3.05, 0); add(new CylinderGeometry(0.8, 0.8, 0.07, 20), cloth, 0, 2.64, 0); }
+  if (hat === 'bow') { add(new ConeGeometry(0.24, 0.5, 10), cloth, 0.28, 2.8, 0.1, 1, 1, 1, 1.45); add(new ConeGeometry(0.24, 0.5, 10), cloth, -0.28, 2.8, 0.1, 1, 1, 1, -1.45); add(ball, cloth, 0, 2.8, 0.12, 0.13); }
+  if (hat === 'ears') { add(new ConeGeometry(0.24, 0.52, 8), cloth, 0.4, 2.8, 0, 1, 1, 1, -0.25); add(new ConeGeometry(0.24, 0.52, 8), cloth, -0.4, 2.8, 0, 1, 1, 1, 0.25); }
+  if (hat === 'hood') add(new ConeGeometry(0.8, 1.15, 18), cloth, 0, 2.95, -0.1, 1, 1, 1, 0.08);
+  g.userData = { u, ink, eyes, phase: Math.random() * 9 };
+  g.userData.live = (t, light, fade = 1) => { u.uTime.value = t + g.userData.phase; u.uLight.value = light; u.uFade.value = fade; ink.opacity = fade * (0.35 + 0.65 * light); const blink = Math.sin(t * 0.9 + g.userData.phase) > 0.985 ? 0.02 : 0.18; eyes[0].scale.y = eyes[1].scale.y = blink; };
+  g.userData.free = () => { g.removeFromParent(); skin.dispose(); cloth.dispose(); ink.dispose(); };
+  return g;
+}
+
+function createWorld(canvas) {
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  const scene = new Scene(), camera = new PerspectiveCamera(38, 1, 4, 900);
+  const paint = () => new MeshLambertMaterial({ vertexColors: true });
+  const solid = (cast) => { const m = new Mesh(new BufferGeometry(), paint()); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+  const ground = new Mesh(new CircleGeometry(900, 40), new MeshLambertMaterial({ color: '#1a3168' })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.12; ground.receiveShadow = true; ground.userData.style = { lines: false }; scene.add(ground);
+  const flat = solid(false), houses = solid(true); flat.userData.style = { lines: false };
+  const panes = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true })); panes.frustumCulled = false; panes.userData.style = { lines: false, marks: false }; scene.add(panes);
+  const crownMat = new MeshLambertMaterial({ color: '#2c6584' }), trunkMat = new MeshLambertMaterial({ color: '#2b3f78' }), postMat = new MeshLambertMaterial({ color: '#2a3c74' }), bulbMat = new MeshBasicMaterial({ color: '#ffd79a' });
+  const crownGeo = new IcosahedronGeometry(1, 1), trunkGeo = new CylinderGeometry(0.22, 0.32, 1, 6), postGeo = new CylinderGeometry(0.1, 0.16, 1, 6), bulbGeo = new SphereGeometry(0.42, 8, 6);
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t; })();
+  const soft = (color, opacity, add = true) => new MeshBasicMaterial({ map: haloTex, color, opacity, transparent: true, depthWrite: false, ...(add ? { blending: AdditiveBlending } : {}) });
+  const plane = new PlaneGeometry(1, 1), lampPool = soft('#ffad55', 0.5); let extras = [];
+  const own = (m) => { m.userData.style = { skip: true, shadow: false }; m.userData.effect = true; return m; };
+
+  const moon = new DirectionalLight('#dbe6ff', 3); moon.castShadow = true; moon.userData.key = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.6;
+  Object.assign(moon.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 20, far: 520 }); scene.add(moon, moon.target);
+  const lantern = new PointLight('#ffcf8a', 260, 34, 2); scene.add(lantern);
+
+  // the courier: a small coat, a cap, a bag and a lantern
+  const courier = new Group(), part = (geo, col, x, y, z, s = [1, 1, 1], r = 0) => { const m = new Mesh(geo, new MeshLambertMaterial({ color: col })); m.position.set(x, y, z); m.scale.set(...s); m.rotation.z = r; m.castShadow = true; courier.add(m); return m; };
+  part(new CylinderGeometry(0.42, 1, 1.9, 12), '#d8574f', 0, 1.35, 0); part(ball, '#f1d3bd', 0, 2.72, 0, [0.5, 0.52, 0.5]); part(ball, '#8f2f3c', 0, 3.02, -0.04, [0.58, 0.28, 0.58]); part(ball, '#8f2f3c', 0, 2.95, 0.46, [0.36, 0.06, 0.26]);
+  part(new BoxGeometry(0.5, 0.75, 0.95), '#c79a63', 0.86, 1.25, -0.1, [1, 1, 1], 0.16); const feet = [part(ball, '#1c2a5c', 0.34, 0.24, 0.1, [0.26, 0.22, 0.42]), part(ball, '#1c2a5c', -0.34, 0.24, 0.1, [0.26, 0.22, 0.42])];
+  const lamp = new Mesh(new SphereGeometry(0.3, 10, 8), new MeshBasicMaterial({ color: '#fff0c4' })); lamp.position.set(-0.98, 1.5, 0.5); lamp.userData.style = { lines: false }; courier.add(lamp); courier.scale.setScalar(1.55); scene.add(courier);
+  const mark = own(new Mesh(new RingGeometry(3.1, 3.5, 40), new MeshBasicMaterial({ color: '#ffe3b0', transparent: true, opacity: 0.7, depthWrite: false }))); mark.rotation.x = -Math.PI / 2; mark.position.y = 0.4; scene.add(mark);
+
+  // the place to go: a pale column of light and rings on the ground
+  const goal = new Group(), beamMat = new ShaderMaterial({ uniforms: { uC: { value: C('#ff8f80') }, uT: { value: 0 } }, vertexShader: 'varying float vY; varying vec3 vN, vV; void main(){ vY = uv.y; vec4 m = modelViewMatrix * vec4(position,1.); vN = normalMatrix * normal; vV = -m.xyz; gl_Position = projectionMatrix * m; }', fragmentShader: 'uniform vec3 uC; uniform float uT; varying float vY; varying vec3 vN, vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uC, pow(1. - vY, 1.7) * e * (.55 + .12 * sin(uT * 2.))); }', transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
+  goal.add(own(new Mesh(new CylinderGeometry(3, 3.4, 46, 24, 1, true).translate(0, 23, 0), beamMat)));
+  const rings = [0, 1, 2].map(() => { const r = own(new Mesh(new RingGeometry(0.92, 1, 48), new MeshBasicMaterial({ color: '#ffb2a4', transparent: true, depthWrite: false, side: DoubleSide }))); r.rotation.x = -Math.PI / 2; r.position.y = 0.45; goal.add(r); return r; });
+  goal.visible = false; scene.add(goal);
+
+  // glowing trail and the dotted way
+  const MAX = 1400, trailPts = [], tg = new BufferGeometry(); tg.setAttribute('position', new BufferAttribute(new Float32Array(MAX * 6), 3).setUsage(DynamicDrawUsage)); tg.setAttribute('color', new BufferAttribute(new Float32Array(MAX * 6), 3).setUsage(DynamicDrawUsage));
+  { const ix = []; for (let i = 0; i < MAX - 1; i++) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); tg.setIndex(ix); tg.setDrawRange(0, 0); }
+  const trail = own(new Mesh(tg, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }))); trail.frustumCulled = false; scene.add(trail);
+  const dots = own(new InstancedMesh(new CircleGeometry(0.75, 10).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0.75, depthWrite: false }), 260)); dots.count = 0; dots.frustumCulled = false; scene.add(dots);
+
+  const mist = Array.from({ length: 12 }, (_, i) => { const m = own(new Mesh(plane, soft('#8fb8ee', 0.1 + hash(i) * 0.06, false))); m.scale.set(150 + hash(i + 3) * 90, 34 + hash(i + 5) * 18, 1); m.userData.at = [(hash(i + 9) - 0.5) * 380, 7 + hash(i + 11) * 7, (hash(i + 13) - 0.5) * 380]; scene.add(m); return m; });
+  const halo = own(new Mesh(plane, soft('#a8dcff', 0.5))); halo.visible = false; scene.add(halo);
+
+  const o = new Object3D();
+  function instances(geo, mat, list, place, opts = {}) { if (!list.length) return; const m = new InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); place(p, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = !!opts.cast; m.frustumCulled = false; if (opts.own) own(m); if (opts.plain) m.userData.style = { lines: false, marks: false }; scene.add(m); extras.push(m); }
+
+  function build(map) {
+    for (const m of extras) { m.removeFromParent(); m.dispose(); } extras = [];
+    const f = new Shape(), h = new Shape(), w = new Shape();
+    const road = C('#3a5796'), path = C('#5479ba'), green = C('#1f4f6b'), water = C('#0b1a4a'), shore = C('#7fa8e0'), rail = C('#1f3266');
+    for (const g of map.green) f.poly(g, 0, green, 2);
+    for (const p of map.water) { f.poly(p, 0.03, water, 3); f.ribbon([...p, p[0]], 0.9, 0.05, shore, 4); }
+    for (const p of map.banks) f.ribbon(p, 5, 0.04, water, 3);
+    for (const p of map.rails) { f.ribbon(p, 4.4, 0.06, rail, 5); f.ribbon(p, 0.5, 0.09, shore, 6); }
+    for (const r of map.roads) { f.ribbon(r.pts, r.w + 2.4, 0.1, path, 7); }
+    for (const r of map.roads) if (r.w > 3) f.ribbon(r.pts, r.w - 0.6, 0.14, road, 8);
+    const walls = ['#4263a6', '#5272b4', '#3d5a98', '#5d7ab8', '#4f60a6', '#466fa5'].map(C), roofs = ['#2a3c7e', '#35407f', '#243f78', '#3a3878'].map(C), warm = [C('#ffbe5e'), C('#ffa845'), C('#ffd383')], cold = C('#a9d0ff');
+    let piece = 1, glass = 0;
+    for (const b of map.buildings) {
+      const pts = b.pts, n = pts.length, high = Math.min(b.church ? 26 : 19, b.h), seed = b.id, wall = walls[Math.floor(hash(seed) * walls.length)], roof = roofs[Math.floor(hash(seed + 1) * roofs.length)];
+      let area = 0; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; } const ring = area > 0 ? pts : pts.slice().reverse(); area = Math.abs(area / 2); if (area < 8) continue;
+      piece = piece % 200 + 1; const top = piece % 200 + 1;
+      const pitched = n === 4 && area < 420, eave = pitched ? high * 0.72 : high;
+      for (let i = 0; i < n; i++) {
+        const a = ring[i], c = ring[(i + 1) % n], len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < 0.2) continue;
+        h.quad([a[0], 0, a[1]], [a[0], eave, a[1]], [c[0], eave, c[1]], [c[0], 0, c[1]], wall, piece);
+        if (len > 3.4 && glass < 5200) { // lit windows
+          const ux = (c[0] - a[0]) / len, uz = (c[1] - a[1]) / len, ox = uz * 0.07, oz = -ux * 0.07, cols = Math.min(8, Math.floor(len / 2.6)), rows = Math.min(5, Math.floor(eave / 2.9));
+          for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const q = hash(seed * 1.7 + i * 13 + r * 5.1 + k * 31); if (q > 0.3) continue; glass++;
+            const t = (k + 0.5) * len / cols, y = 1 + r * 2.8, col = q < 0.05 ? cold : warm[Math.floor(q * 60) % 3], ww = 0.5, p = (s) => [a[0] + ux * (t + s) + ox, a[1] + uz * (t + s) + oz], l = p(-ww), e = p(ww);
+            w.quad([l[0], y, l[1]], [l[0], y + 1.35, l[1]], [e[0], y + 1.35, e[1]], [e[0], y, e[1]], col, 1); }
+        }
+      }
+      if (pitched) { // a simple roof with the ridge along the long side
+        const L = (i) => Math.hypot(ring[(i + 1) % 4][0] - ring[i][0], ring[(i + 1) % 4][1] - ring[i][1]), s = L(0) + L(2) > L(1) + L(3) ? 0 : 1, p = [0, 1, 2, 3].map((k) => ring[(s + k) % 4]);
+        const cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2, ov = p.map((q) => [q[0] + (q[0] - cx) * 0.05, q[1] + (q[1] - cz) * 0.05]), M = (a, b) => [(a[0] + b[0]) / 2, high + 0.8, (a[1] + b[1]) / 2], y = (q) => [q[0], eave - 0.1, q[1]], r1 = M(ov[1], ov[2]), r0 = M(ov[3], ov[0]);
+        h.quad(y(ov[0]), r0, r1, y(ov[1]), roof, top); h.quad(y(ov[2]), r1, r0, y(ov[3]), roof, top + 1); h.tri(y(ov[1]), r1, y(ov[2]), wall, piece); h.tri(y(ov[3]), r0, y(ov[0]), wall, piece);
+      } else h.poly(ring, high, roof, top);
+      if (b.church && n > 3) { // a small spire, so that churches are easy to find
+        const c = ring.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]), e = 4, q = [[-e, -e], [e, -e], [e, e], [-e, e]].map(([x, z]) => [c[0] + x, high + 3, c[1] + z]);
+        for (let i = 0; i < 4; i++) { const a = q[i], d = q[(i + 1) % 4]; h.quad([a[0], 0, a[2]], a, d, [d[0], 0, d[2]], wall, 201); h.tri(a, [c[0], high + 19, c[1]], d, roof, 202 + i % 2); }
+      }
+    }
+    for (const [m, s] of [[flat, f], [houses, h], [panes, w]]) { m.geometry.dispose(); m.geometry = s.geometry(); }
+    const trees = map.trees.slice(0, 700);
+    instances(trunkGeo, trunkMat, trees, ([x, z]) => { o.position.set(x, 1.4, z); o.scale.set(1, 2.8, 1); }, { cast: true });
+    instances(crownGeo, crownMat, trees.flatMap((t, i) => [0, 1, 2].map((k) => [t, i, k])), ([[x, z], i, k]) => { const r = 1.5 + hash(i * 3 + k) * 1.1, a = k * 2.1 + i; o.position.set(x + Math.cos(a) * 1, 3.7 + k * 0.9 + hash(i) * 0.6, z + Math.sin(a) * 1); o.scale.set(r, r * 0.95, r); o.rotation.y = i; }, { cast: true });
+    const lamps = map.lamps.slice(); // lamps from the map, plus some along streets that the map calls lit
+    if (lamps.length < 12) for (const r of map.roads) if (r.lit && r.w > 4) { let run = 14, s = 1; for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); while (run < l) { const t = run / l, k = (r.w / 2 + 1.5) * s / l; lamps.push([a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) * k, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) * k]); s = -s; run += 36; } run -= l; } }
+    const shown = lamps.slice(0, 420); map.shownLamps = lamps;
+    instances(postGeo, postMat, shown, ([x, z]) => { o.position.set(x, 2.4, z); o.scale.set(1, 4.8, 1); });
+    instances(bulbGeo, bulbMat, shown, ([x, z]) => o.position.set(x, 5, z), { plain: true });
+    instances(plane, lampPool, shown, ([x, z]) => { o.position.set(x, 0.3, z); o.rotation.x = -Math.PI / 2; o.scale.set(13, 13, 1); }, { own: true });
+    moonAt = null;
+  }
+
+  let style = null, moonAt = null; const eye = new Vector3(), aim = new Vector3(), v = new Vector3();
+  const view = { yaw: 0.5, pitch: 0.8, zoom: 150, lift: 0.08 };
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 40 : 34; camera.updateProjectionMatrix(); style?.resize(); }
+  function look3d(x, z) {
+    aim.set(x - Math.sin(view.yaw) * -0, 2, z); const r = view.zoom, cp = Math.cos(view.pitch);
+    aim.x += -Math.sin(view.yaw) * r * view.lift; aim.z += -Math.cos(view.yaw) * r * view.lift;
+    eye.set(aim.x + Math.sin(view.yaw) * r * cp, 2 + r * Math.sin(view.pitch), aim.z + Math.cos(view.yaw) * r * cp); camera.position.copy(eye); camera.lookAt(aim);
+    if (!moonAt || Math.hypot(moonAt[0] - x, moonAt[1] - z) > 12) { moonAt = [x, z]; moon.position.set(x - 150, 210, z + 95); moon.target.position.set(x, 0, z); moon.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
+  }
+  function draw(t) {
+    for (const m of mist) { const [x, y, z] = m.userData.at, wrap = (a, c) => ((a - c + 190) % 380 + 380) % 380 - 190 + c; m.position.set(wrap(x + t * 1.6, aim.x), y, wrap(z, aim.z)); m.quaternion.copy(camera.quaternion); }
+    halo.quaternion.copy(camera.quaternion); beamMat.uniforms.uT.value = t;
+    rings.forEach((r, i) => { const k = (t * 0.35 + i / 3) % 1; r.scale.setScalar(2 + k * (goal.userData.reach ?? 18)); r.material.opacity = (1 - k) * 0.8; });
+    if (!style) style = createStyle({ renderer, scene, camera, recipe: look, quality: pickQuality() === 'low' ? 'low' : 'auto' });
+    scene.userData.reach = view.zoom; style.render();
+  }
+  return {
+    scene, camera, renderer, courier, feet, mark, goal, halo, lantern, view, build, resize, look3d, draw, trail,
+    project(x, y, z) { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, behind: v.z > 1 }; },
+    ground(px, py) { v.set(px * 2 - 1, 1 - py * 2, 0.5).unproject(camera).sub(camera.position); if (v.y > -0.01) return null; const k = -camera.position.y / v.y; return [camera.position.x + v.x * k, camera.position.z + v.z * k]; },
+    addTrail(x, z, light) {
+      const l = trailPts.at(-1); if (l && Math.hypot(l[0] - x, l[1] - z) < 1.6) return; if (l && Math.hypot(l[0] - x, l[1] - z) > 30) trailPts.push([l[0], l[1], -1], [x, z, -1]); trailPts.push([x, z, light]); while (trailPts.length > MAX) trailPts.shift();
+      const p = tg.attributes.position, c = tg.attributes.color, n = trailPts.length;
+      for (let i = 0; i < n; i++) { const a = trailPts[Math.max(0, i - 1)], b = trailPts[Math.min(n - 1, i + 1)], q = trailPts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d * 0.85, nz = (b[0] - a[0]) / d * 0.85, k = (0.3 + 0.7 * Math.max(0, 1 - (n - i) / 160)) * (q[2] === -1 ? 0 : q[2] ? 1 : 0.55);
+        p.setXYZ(i * 2, q[0] + nx, 0.5, q[1] + nz); p.setXYZ(i * 2 + 1, q[0] - nx, 0.5, q[1] - nz); for (const s of [0, 1]) c.setXYZ(i * 2 + s, 0.28 * k, 0.72 * k, k); }
+      p.needsUpdate = c.needsUpdate = true; tg.setDrawRange(0, Math.max(0, (n - 1) * 6));
+    },
+    clearTrail() { trailPts.length = 0; tg.setDrawRange(0, 0); },
+    showWay(pts) { let i = 0, run = 4; if (pts) for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; run < l && i < 260; run += 5) { o.position.set(a[0] + (b[0] - a[0]) * run / l, 0.42, a[1] + (b[1] - a[1]) * run / l); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); dots.setMatrixAt(i++, o.matrix); } run -= l; } dots.count = i; dots.instanceMatrix.needsUpdate = true; },
+  };
+}
+return { makeGhost, createWorld };
+})();
+
+// ==================== this page ====================
+const { toLocal, toGeo, dist, mapQuery, readMap, nearestNode, walkFrom, pathTo, ghostSpot, findPlace, sunHeight } = $geo1;
+const { LEVELS, GHOSTS } = $levels2;
+const { carry, newLight, Steps } = $rules3;
+const { demoTown, DEMO_START } = $town4;
+const { photo } = $photos5;
+const { createWorld, makeGhost } = $world10;
+/* main.js - the game itself: position, ghosts, light, screens. */
+
+
+
+
+
+
+
+const $ = (id) => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; };
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const CATCH = 18, DELIVER = 20;                               // metres: close enough, so nobody has to step onto the road
+const world = createWorld($('view'));
+const G = { mode: 'intro', phase: 'none', level: 0, paused: false, open: 0, me: { x: 0, z: 0 }, at: { x: 0, z: 0 }, heading: 0, acc: 5, map: null, origin: { lat: 0, lon: 0 }, centre: { x: 0, z: 0 }, ghost: null, friend: null, target: null, stop: 0, light: newLight(), way: null, goto: null, used: new Set(), lastFix: 0, home: null, drag: 0 };
+const steps = new Steps();
+
+/* ---------- saved progress: only memories and settings, never places ---------- */
+const store = () => (G.mode === 'demo' ? 'ghostdelivery.demo.v1' : 'ghostdelivery.v1');
+let save = { got: [], level: null };
+const load = () => { save = { got: [], level: null }; try { const s = JSON.parse(localStorage.getItem(store())); if (Array.isArray(s?.got)) save = { got: s.got.filter((id) => GHOSTS.some((g) => g.id === id)), level: Number.isInteger(s.level) && LEVELS[s.level] ? s.level : null }; } catch { /* no storage: play on without it */ } };
+const keep = () => { try { localStorage.setItem(store(), JSON.stringify(save)); } catch { /* same */ } };
+const isOpen = (i) => G.mode === 'demo' || save.got.length >= LEVELS[i].unlock;
+const isNight = () => { if (G.mode !== 'gps') return true; const [la, lo] = toGeo(G.origin, G.me.x, G.me.z); return sunHeight(Date.now(), la, lo) < -4; };
+
+/* ---------- sound and touch ---------- */
+let audio = null;
+const tone = (f, at = 0, len = 1.2, vol = 0.12, type = 'sine') => { if (!audio) return; const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + 0.05); };
+const chime = (list, gap = 0.13) => list.forEach((f, i) => { tone(f, i * gap, 1.6); tone(f * 2.01, i * gap, 0.9, 0.04); });
+const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* not on this phone */ } };
+let toastEnd = 0; const toast = (s, sec = 3.6, quiet) => { if (!quiet) say(s, { cut: false }); $('toast').textContent = s; $('toast').classList.add('on'); toastEnd = performance.now() + sec * 1000; };
+
+/* ---------- voices: a recorded file when there is one, else the phone's own voice ---------- */
+const CLIPS = new Set('almost,button-bench,button-bye,button-fading,button-memory,button-story,button-tree,delivered,fading,fast,left,level1,level2,level3,level4,level5,level6,level7,level8,lost,near,paused,plum-bench,plum-bus-stop,plum-bye,plum-fading,plum-memory,plum-story,right,weak,welcome,wim-bus-stop,wim-bye,wim-fading,wim-memory,wim-post-box,wim-story'.split(','));
+const WOMEN = new Set(['plum', 'lena', 'agnes', 'fien', 'ida', 'clock', 'jet', 'fish', 'star', 'act', 'last']);
+const V = { on: true, text: false, q: [], now: null, run: 0, timer: 0, el: new Audio() };
+try { const o = JSON.parse(localStorage.getItem('ghostdelivery.voice')); if (o) { V.on = o.on !== false; V.text = !!o.text; } } catch { /* defaults */ }
+const synth = window.speechSynthesis;
+function voiceFor(who) {                                       // steady: the same ghost always sounds the same
+  const all = (synth?.getVoices() ?? []).filter((v) => /^en/i.test(v.lang) && !/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i.test(v.name));
+  if (!who) return { v: all.find((v) => /Daniel|Arthur|UK English Male/i.test(v.name)) ?? all.find((v) => /GB/.test(v.lang)) ?? all[0], pitch: 0.95, rate: 0.98 };
+  const i = GHOSTS.findIndex((g) => g.id === who), w = WOMEN.has(who), named = all.filter((v) => (w ? /Samantha|Karen|Moira|Tessa|Serena|Kate|Martha|Catherine|Nicky|Female|Zira|Hazel/i : /Daniel|Arthur|Gordon|Rishi|Aaron|Oliver|Tom|\bMale|David|George/i).test(v.name)), list = named.length ? named : all;
+  return { v: list[i % (list.length || 1)], pitch: (w ? 1.12 : 0.72) + (i * 7 % 5) * 0.09, rate: 0.84 + (i * 3 % 4) * 0.05 };
+}
+function hush() { V.run++; V.q = []; V.now = null; clearTimeout(V.timer); V.el.pause(); synth?.cancel(); }
+function say(text, { clip, who, cut = true, then } = {}) {
+  if (!V.on) return; if (cut) hush(); V.q.push({ text, clip: clip?.replaceAll(' ', '-'), who, then }); if (V.q.length > 8) V.q.shift(); if (!V.now) nextLine();
+}
+function nextLine() {
+  const it = V.q.shift(); V.now = it ?? null; if (!it) return; const id = ++V.run;
+  const done = () => { if (id !== V.run) return; clearTimeout(V.timer); V.run++; V.now = null; it.then?.(); if (!V.now) nextLine(); };
+  const phone = () => { if (id !== V.run) return; clearTimeout(V.timer);
+    if (!synth) { document.body.classList.remove('hear'); return done(); }
+    const u = new SpeechSynthesisUtterance(it.text.replace(/[“”()]/g, ' ')), p = voiceFor(it.who); u.lang = p.v?.lang ?? 'en-GB'; if (p.v) u.voice = p.v; u.pitch = p.pitch; u.rate = p.rate; u.onend = done; u.onerror = done; V.keep = u;
+    synth.speak(u); V.timer = setTimeout(done, 3500 + it.text.length * 115); };
+  if (it.clip && CLIPS.has(it.clip)) { V.el.onended = done; V.el.onerror = phone; V.el.src = `v/${it.clip}.mp3`; V.timer = setTimeout(phone, 8000); V.el.onplaying = () => { clearTimeout(V.timer); V.timer = setTimeout(done, 25000); }; V.el.play().catch(phone); } else phone();
+}
+const unlock = () => { if (!V.on || !synth) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); synth.getVoices(); };   // iPhones need the first tap for this
+function voiceButtons() { $('bVoice').textContent = V.on ? 'Voice on' : 'Voice off'; $('bText').textContent = V.text ? 'Captions on' : 'Captions off'; $('bText').hidden = !V.on; document.body.classList.toggle('hear', V.on && !V.text); try { localStorage.setItem('ghostdelivery.voice', JSON.stringify({ on: V.on, text: V.text })); } catch { /* fine */ } }
+$('bVoice').onclick = () => { V.on = !V.on; if (!V.on) hush(); voiceButtons(); if (V.on) { unlock(); whereTo(); } }; $('bText').onclick = () => { V.text = !V.text; voiceButtons(); }; voiceButtons();
+function whereTo() {
+  const t = G.target; if (!t) return; const d = G.way?.d ?? dist(G.me.x, G.me.z, t.x, t.z), far = d > 950 ? `${(d / 1000).toFixed(1)} kilometres` : `${Math.max(10, Math.round(d / 10) * 10)} metres`;
+  G.near = d < 60; say(`${t.type === 'deliver' || t.type === 'stop' ? `To ${t.label}. ` : ''}About ${far}, to the ${compass()}.`, { cut: false });
+}
+function askPlace() {
+  const t = G.target, g = G.ghost.def, L = LEVELS[G.level], who = g.id;
+  if (t.type === 'friend') say(`Help me find ${g.friend} first.`, { who, cut: false });
+  else if (t.wanted === false && !L.home) say(`There is no perfect place nearby. But ${t.label} is fine too.`, { who, cut: false });
+  else say(t.label === 'where you began' ? 'Now take me back to where you began.' : `Take me to ${t.label}, please.`, { who, clip: `${who}-${t.kind}`, cut: false });
+  whereTo();
+}
+/** Says "turn left" or "turn right" once, shortly before each real bend. */
+function guide() {
+  const p = G.way?.pts; if (!p || V.now || !(G.phase === 'seek' || G.phase === 'carry')) return;
+  if (!G.near && G.way.d < 40) { G.near = true; return say('You are almost there.', { clip: 'almost' }); }
+  if (p.length < 3) return; const [a, b, c] = p, d = dist(...a, ...b); if (d < 4 || d > 20 || dist(...b, ...c) < 8) return;
+  const key = `${Math.round(b[0] / 6)}:${Math.round(b[1] / 6)}`; if (G.turn === key) return;
+  const x1 = b[0] - a[0], z1 = b[1] - a[1], x2 = c[0] - b[0], z2 = c[1] - b[1], turn = Math.atan2(x1 * z2 - z1 * x2, x1 * x2 + z1 * z2) * 180 / Math.PI;
+  if (Math.abs(turn) < 40 || Math.abs(turn) > 150) return; G.turn = key; say(turn > 0 ? 'Turn right.' : 'Turn left.', { clip: turn > 0 ? 'right' : 'left' });
+}
+
+/* ---------- the map ---------- */
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+async function fetchMap(x, z, say) {
+  const [la, lo] = toGeo(G.origin, x, z), body = new URLSearchParams({ data: mapQuery(la, lo) });
+  for (let i = 0; i < 6; i++) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 28000);
+    try { const r = await fetch(SERVERS[i % SERVERS.length], { method: 'POST', body, signal: stop.signal, referrerPolicy: 'strict-origin' }); if (r.ok) { const j = await r.json(); if (j.elements?.length) return j.elements; if (!j.remark) return []; } } catch { /* busy or offline: next server */ } finally { clearTimeout(timer); }
+    say?.(`The map server is busy. Trying again (${i + 2 > 6 ? 6 : i + 2} of 6)…`); await wait(2 + i);
+  }
+  throw new Error('no map');
+}
+let loading = false;
+async function refreshMap() {
+  if (loading || G.mode !== 'gps') return; loading = true; const c = { ...G.me };
+  try { const e = await fetchMap(c.x, c.z); if (e.length && G.mode === 'gps') { G.map = readMap(e, G.origin); G.centre = c; world.build(G.map); G.way = null; } } catch { toast('No new map right now. I will try again soon.'); G.retry = performance.now() + 40000; } finally { loading = false; }
+}
+
+/* ---------- ghosts ---------- */
+const reach = () => (LEVELS[G.level].big ? 1.35 : 1);
+const lonely = () => { const i = G.level, all = GHOSTS.filter((g) => g.level === i), left = all.filter((g) => !save.got.includes(g.id)); const from = left.length ? left : all; return from[Math.floor(Math.random() * from.length)]; };
+function around(from = null, night = isNight()) { const n = from ?? nearestNode(G.map, G.me.x, G.me.z, night); return n ? walkFrom(G.map, n, 1300, night) : null; }
+function dropGhosts() { for (const k of ['ghost', 'friend']) { G[k]?.body.userData.free(); G[k] = null; } world.goal.visible = false; world.halo.visible = false; world.showWay(null); G.target = null; G.way = null; }
+
+function chooseLevel() {
+  if (save.level != null && isOpen(save.level)) return save.level;
+  const night = isNight(), open = LEVELS.map((_, i) => i).filter((i) => isOpen(i) && (!LEVELS[i].night || night) && GHOSTS.some((g) => g.level === i && !save.got.includes(g.id)));
+  if (open.length) return open[0];                             // the first level that still has a story for you
+  return LEVELS.findLastIndex((l, i) => isOpen(i) && (!l.night || night));
+}
+function nextGhost(sameLevel = false, who = null) {
+  dropGhosts(); if (!sameLevel) G.level = chooseLevel(); const L = LEVELS[G.level], best = around(), spot = best && ghostSpot(G.map, best, who ? 40 : L.first);
+  hud(); show('slip', true);
+  if (!spot) { G.phase = 'stuck'; card({ title: 'No safe spot here', text: 'I cannot find a ghost that you can reach on foot without crossing water, a railway or a fast road. Walk to another street and try again.', yes: 'Try again', onYes: () => nextGhost(sameLevel, who) }); return; }
+  const g = who ?? lonely(), body = makeGhost(g.tint, g.hat); body.position.set(spot.x, 1, spot.z); body.scale.setScalar(2.1 * reach()); world.scene.add(body);
+  G.ghost = { def: g, body, x: spot.x, z: spot.z, grow: 1 }; G.home ??= { x: G.me.x, z: G.me.z }; G.stop = 0; G.light = newLight();
+  setTarget({ type: 'find', x: spot.x, z: spot.z, px: spot.x, pz: spot.z, label: `${g.name}, ${g.who}`, d: spot.d }); G.phase = 'seek';
+  if (G.toldLevel !== G.level) { G.toldLevel = G.level; say(`Level ${G.level + 1}. ${L.name}. ${L.rule}`, { clip: `level${G.level + 1}`, cut: false }); }
+  toast(who ? `${g.name} is waiting close by.` : 'A ghost is near. Follow the dots.', 3.6, true); if (who) say(`${g.name} is waiting close by.`, { cut: false }); else say('A ghost is near. Follow the dots, and I will tell you where to turn.', { clip: 'near', cut: false }); whereTo();
+}
+const faceTarget = () => { if (G.target) { const a = Math.atan2(G.me.x - G.target.x, G.me.z - G.target.z); G.turnTo = a; G.drag = performance.now() + 5000; } };
+function setTarget(t) { G.target = t; G.way = null; world.goal.position.set(t.x, 0, t.z); world.goal.visible = t.type !== 'find'; world.goal.userData.reach = DELIVER; route(true); hud(); faceTarget(); }
+function nextStop() {
+  const L = LEVELS[G.level], g = G.ghost.def, last = G.stop === L.stops - 1, night = isNight() || !!L.night;
+  if (L.home && last) { setTarget({ type: 'deliver', x: G.home.x, z: G.home.z, px: G.home.x, pz: G.home.z, label: 'where you began' }); return true; }
+  const best = around(null, night) ?? around(null, isNight()); if (!best) return false;
+  if (L.friend && G.stop === 0) { const s = ghostSpot(G.map, best, (L.trip[0] + L.trip[1]) / 2); if (s) { const b = makeGhost(g.tint, g.hat); b.position.set(s.x, 1, s.z); b.scale.setScalar(2.1); world.scene.add(b); G.friend = { body: b, x: s.x, z: s.z, with: false, grow: 1 }; setTarget({ type: 'friend', x: s.x, z: s.z, px: s.x, pz: s.z, label: g.friend }); return true; } }
+  const p = findPlace(G.map, best, L.trip, g.wants, G.used); if (!p) return false; G.used.add(p.key); if (G.used.size > 30) G.used.delete([...G.used][0]);
+  setTarget({ type: last ? 'deliver' : 'stop', ...p }); return true;
+}
+function meet() {
+  const g = G.ghost.def, L = LEVELS[G.level]; G.phase = 'meet'; buzz([60, 60, 120]); chime([392, 523, 659]);
+  card({ title: g.name, small: g.who, text: g.story, voice: [[`I am ${g.name}, ${g.who}. ${g.story}`, { clip: `${g.id}-story`, who: g.id }]], auto: true, yes: 'Walk with me', onYes: () => {
+    if (!nextStop()) { toast('No good place near here. Walk a little and try again.'); G.phase = 'seek'; G.snooze = performance.now() + 15000; return; }
+    G.phase = 'carry'; G.light = newLight(); steps.clear(); hud(); const t = G.target; askPlace();
+    toast(t.type === 'friend' ? `Find ${g.friend} first.` : t.wanted === false && !L.home ? `No perfect place nearby, so ${g.name} says: ${t.label} is fine too.` : `${g.name} wants to go to ${t.label}.`, 5, true);
+  } });
+}
+function arrive() {
+  const L = LEVELS[G.level], t = G.target; buzz([80, 50, 80]);
+  if (t.type === 'friend') { G.friend.with = true; chime([523, 659, 784]); toast(`${G.ghost.def.friend} is with you now. Bring them home together.`, 4.5); }
+  if (t.type === 'stop') { chime([440, 587, 740]); if (L.big) { G.ghost.grow += 0.22; } toast(`Stop ${G.stop + 1} of ${L.stops} done. Full light again.`, 4); }
+  if (t.type === 'deliver') { const g = G.ghost.def; say('Yes. This is the place. Thank you, and goodbye.', { who: g.id, clip: `${g.id}-bye` }); G.phase = 'rise'; G.rise = 0; world.showWay(null); show('tag', false); chime([523, 659, 784, 1047, 1319], 0.17); buzz([60, 80, 60, 80, 200]); return; }
+  G.stop++; G.light = newLight(); if (!nextStop()) { toast('No next place found near here. Walk on a little.'); G.phase = 'search'; } else askPlace();
+}
+function finish() {
+  const g = G.ghost.def, fresh = !save.got.includes(g.id), before = LEVELS.filter((_, i) => isOpen(i)).length; if (fresh) save.got.push(g.id); keep();
+  const after = LEVELS.filter((_, i) => isOpen(i)).length; if (LEVELS[G.level].home) G.home = null; G.phase = 'done';
+  const chosen = save.level != null && GHOSTS.every((q) => q.level !== save.level || save.got.includes(q.id)); if (chosen) save.level = null; keep();
+  card({ voice: [['Delivered. Listen. It is leaving you a memory.', { clip: 'delivered', cut: false }], [`${g.memory}. ${g.text}`, { clip: `${g.id}-memory`, who: g.id, cut: false }], ...(after > before ? [[`New level: ${LEVELS[after - 1].name}.`, { cut: false }]] : []), ['Tap the red button for the next ghost.', { cut: false }]], pic: g.pic, title: g.memory, small: `${g.name}, ${g.who} · ${fresh ? `memory ${save.got.length} of ${GHOSTS.length}` : 'you know this one already'}`, text: g.text + (after > before ? ` New level: ${LEVELS[after - 1].name}.` : ''), yes: 'Next ghost', onYes: () => nextGhost(), no: 'Stop for now', onNo: () => { dropGhosts(); G.phase = 'rest'; hud(); } });
+  dropGhosts(); hud();
+}
+function slipAway() { const g = G.ghost.def; buzz(300); chime([330, 262, 196], 0.22); G.phase = 'lost'; dropGhosts(); card({ voice: [['The light went out, and your ghost drifted off. It is not angry. It waits close by, and you can try again.', { clip: 'lost' }]], title: `${g.name} went out`, text: 'The light was gone, so your ghost drifted off. It is not angry. It waits close by, and you can try again.', yes: 'Go and find it', onYes: () => nextGhost(true, g) }); }
+
+/* ---------- route along allowed streets ---------- */
+let routeAt = 0;
+function route(force) {
+  if (!G.target || !G.map || (!force && performance.now() < routeAt)) return; routeAt = performance.now() + 2500; const night = isNight(), best = around(null, night), end = best && (best.has(G.target.node) ? G.target.node : nearestNode(G.map, G.target.px, G.target.pz, night, 40));
+  const hit = end && best.get(end); G.way = null;
+  if (hit) { const pts = [[G.me.x, G.me.z], ...pathTo(best, end)]; if (pts.length > 2 && dist(...pts[0], ...pts[2]) < dist(...pts[1], ...pts[2]) + 4) pts.splice(1, 1); let d = 0; for (let i = 1; i < pts.length; i++) d += dist(...pts[i - 1], ...pts[i]); G.way = { pts, d }; } // do not send people back to a corner they just passed
+  world.showWay(G.way?.pts);
+}
+
+/* ---------- screens ---------- */
+function card({ pic, title, small = '', text, yes, onYes, no, onNo, voice, auto }) {
+  const c = $('card'), cv = c.querySelector('canvas'); cv.hidden = !pic; if (pic) photo(cv, pic); c.querySelector('h2').textContent = title; c.querySelector('small').textContent = small; c.querySelector('small').hidden = !small; c.querySelector('p').textContent = text;
+  $('cYes').textContent = yes; $('cNo').hidden = !no; $('cNo').textContent = no ?? ''; if (c.hidden) G.open++; c.hidden = false; $('cYes').focus({ preventScroll: true });
+  const shut = (f) => () => { c.hidden = true; G.open--; steps.clear(); f?.(); }; const me = card.n = (card.n ?? 0) + 1, go = shut(onYes); $('cYes').onclick = () => { hush(); go(); }; $('cNo').onclick = () => { hush(); shut(onNo)(); };
+  const lines = voice ?? [[`${title}. ${text}`, {}]]; lines.forEach(([s, o], i) => say(s, auto && i === lines.length - 1 ? { ...o, then: () => setTimeout(() => { if (card.n === me && !c.hidden && V.on) go(); }, 900) } : o)); // the story ends, and the walk goes on by itself
+}
+function hud() {
+  const L = LEVELS[G.level], t = G.target, resting = G.phase === 'rest'; $('lvName').textContent = L.name; $('lvInfo').textContent = `Level ${G.level + 1} · ${save.got.length} of ${GHOSTS.length} memories`;
+  $('what').textContent = resting ? 'No ghost with you' : !t ? '' : t.type === 'find' ? 'A lost ghost' : t.type === 'friend' ? 'Find the friend' : t.type === 'stop' ? `Bring ${G.ghost?.def.name} to stop ${G.stop + 1} of ${L.stops}` : `Bring ${G.ghost?.def.name} to`;
+  $('where').textContent = resting ? 'The streets are quiet' : t?.label ?? 'Looking for a place…'; $('glow').hidden = G.phase !== 'carry'; $('bView').textContent = resting ? 'Next ghost' : 'Centre map'; $('bPause').hidden = resting; if (resting) { $('far').textContent = ''; $('hint').textContent = ''; }
+}
+const moods = { bright: 'Walking keeps the light on.', waiting: 'Standing still is fine for a while.', fading: 'The light is fading. Walk on when it is safe.', hiding: 'Hiding from the lamp in your bag. No fading here.', scared: 'Too fast! Slow down a little.', held: 'On hold.', lost: '' };
+function pause(on, why) {
+  if (G.paused === on) return; G.paused = on; steps.clear();
+  if (on) card({ voice: [why ? ['You are moving fast, so I stopped the game. Your ghost will wait.', { clip: 'fast' }] : ['Paused. Nothing fades. Take your bus, or wait for the traffic.', { clip: 'paused' }]], title: 'Paused', text: why ?? 'Nothing fades. Take your bus, wait for traffic, drink something warm.', yes: 'Go on', onYes: () => { pause(false); if (G.target && G.phase !== 'done' && dist(G.me.x, G.me.z, G.target.x, G.target.z) > 900) { const g = G.ghost?.def; toast('You travelled far. Your ghost came along.'); if (g) nextGhost(true, g); } } });
+}
+function album() {
+  $('count').textContent = `${save.got.length} of ${GHOSTS.length} found.`; const box = $('album'); box.textContent = '';
+  for (const g of GHOSTS) { const has = save.got.includes(g.id), b = document.createElement('button'), s = document.createElement('span'); if (has) { const c = document.createElement('canvas'); photo(c, g.pic); b.append(c); s.textContent = g.memory; b.onclick = () => card({ pic: g.pic, title: g.memory, small: `${g.name}, ${g.who}`, text: g.text, voice: [[`${g.memory}. ${g.text}`, { clip: `${g.id}-memory`, who: g.id }]], yes: 'Close' }); } else { const d = document.createElement('div'); d.className = 'none'; b.append(d); s.textContent = `Level ${g.level + 1}, not found yet`; b.disabled = true; } b.append(s); box.append(b); }
+}
+function levelList() {
+  const ul = $('levels'); ul.textContent = '';
+  LEVELS.forEach((L, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), e = document.createElement('em'), s = document.createElement('span'), all = GHOSTS.filter((g) => g.level === i), got = all.filter((g) => save.got.includes(g.id)).length, open = isOpen(i), dark = !L.night || isNight();
+    n.textContent = `${i + 1}. ${L.name}`; e.textContent = !open ? `needs ${L.unlock} memories` : !dark ? 'wait until dark' : `${got} of ${all.length}`; const legs = L.home ? L.stops - 1 : L.stops; s.textContent = `${L.rule} ${legs > 1 ? `${legs} walks` : 'One walk'} of about ${L.trip[0]} to ${L.trip[1]} metres.`; b.disabled = !open || !dark;
+    b.onclick = () => { save.level = i; keep(); closeSheets(); nextGhost(); }; b.append(n, e, s); li.append(b); ul.append(li); });
+}
+const sheet = (id, fill) => { fill(); if ($(id).hidden) G.open++; show(id, true); }, closeSheets = () => { for (const id of ['book', 'list']) if (!$(id).hidden) { show(id, false); G.open--; } steps.clear(); };
+$('bAlbum').onclick = () => sheet('book', album); $('bLevels').onclick = () => sheet('list', levelList); $('bPause').onclick = () => pause(true);
+$('bView').onclick = () => { if (G.phase === 'rest') return nextGhost(); G.drag = 0; world.view.zoom = 150; faceTarget(); }; document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = closeSheets; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+
+/* ---------- touch: turn, zoom, and in the demo tap to walk ---------- */
+const touches = new Map(); let moved = 0, pinch = 0;
+const cv = $('view');
+cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 1) moved = 0; pinch = 0; });
+cv.addEventListener('pointermove', (e) => { const p = touches.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; touches.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+  if (touches.size > 1) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) world.view.zoom = Math.min(230, Math.max(48, world.view.zoom * pinch / d)); pinch = d; moved = 99; return; }
+  if (moved > 8) { G.turnTo = null; world.view.yaw -= dx * 0.006; world.view.pitch = Math.min(1.35, Math.max(0.45, world.view.pitch + dy * 0.004)); G.drag = performance.now() + 9000; } });
+const up = (e) => { if (touches.delete(e.pointerId) && e.type === 'pointerup' && !touches.size && moved < 8 && G.mode === 'demo' && !G.open) { const p = world.ground(e.clientX / innerWidth, e.clientY / innerHeight); if (p) walkTo(p); } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', (e) => { e.preventDefault(); world.view.zoom = Math.min(230, Math.max(48, world.view.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+function walkTo([x, z]) { const best = around(null, false); let hit = null, d0 = 60; if (best) for (const n of best.keys()) { const d = dist(n.x, n.z, x, z); if (d < d0) { d0 = d; hit = n; } } if (!hit) return toast('You cannot walk there.'); G.goto = pathTo(best, hit); if (G.goto.length > 1 && dist(...G.goto[1], G.me.x, G.me.z) < dist(...G.goto[0], ...G.goto[1])) G.goto.shift(); }
+
+/* ---------- GPS ---------- */
+let awake = null; const stayAwake = async () => { try { awake = await navigator.wakeLock?.request('screen'); } catch { awake = null; } };
+document.addEventListener('visibilitychange', () => { steps.clear(); if (!document.hidden && G.mode === 'gps') stayAwake(); });
+const hostedByClaude = /claude|anthropic/.test(location.hostname) || location.origin === 'null' && location.protocol !== 'file:';
+const gpsPossible = () => isSecureContext && 'geolocation' in navigator && !hostedByClaude && document.featurePolicy?.allowsFeature?.('geolocation') !== false;
+let watcher = null, fastSince = 0;
+function onFix(p) {
+  if (G.mode !== 'gps') return; const { latitude, longitude, accuracy } = p.coords, now = performance.now(); G.acc = accuracy; if (accuracy > 80 && G.lastFix) return;
+  const [x, z] = toLocal(G.origin, latitude, longitude), k = !G.lastFix || dist(x, z, G.at.x, G.at.z) > 60 ? 1 : 0.6; G.at = { x: G.at.x + (x - G.at.x) * k, z: G.at.z + (z - G.at.z) * k }; G.lastFix = now; steps.add(now / 1000, x, z, accuracy);
+  const s = steps.read(now / 1000); if (s.kmh > 14) { fastSince ||= now; if (now - fastSince > 6000 && !G.open && !G.paused) { fastSince = 0; pause(true, 'You are moving fast, so I stopped the game. Please do not play while you drive or cycle. Your ghost will wait.'); } } else fastSince = 0;
+}
+function gpsProblem(err) { hush(); G.mode = 'intro'; if (watcher != null) navigator.geolocation.clearWatch(watcher); watcher = null; startBusy(false); const n = $('gpsNote'); n.hidden = false; setTimeout(() => say(n.textContent)); n.textContent = err?.code === 1 ? 'Location is switched off for this page. Allow it in your browser settings, or play the demo town.' : err?.message === 'no map' ? 'The map server does not answer right now. Try again in a minute, or play the demo town.' : err?.message === 'empty' ? 'There are no mapped streets here. Try again in another place, or play the demo town.' : 'I could not find your position. Go outside, away from high walls, and try again. Or play the demo town.'; }
+const startBusy = (s) => { $('goGps').disabled = $('goDemo').disabled = !!s; $('goGps').textContent = s || 'Walk outside with GPS'; };
+async function startGps() {
+  sound(); unlock(); say('Lost ghosts are waiting in the streets around you. Walk to one, hear its story, and bring it where it needs to be, before its light goes out. And look up while you walk.', { clip: 'welcome' }); $('gpsNote').hidden = true; startBusy('Finding you…');
+  let first; try { first = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 25000, maximumAge: 5000 })); } catch (e) { return gpsProblem(e); }
+  G.mode = 'gps'; G.origin = { lat: first.coords.latitude, lon: first.coords.longitude }; G.at = { x: 0, z: 0 }; G.me = { x: 0, z: 0 }; G.lastFix = 0; G.home = null; G.centre = { x: 0, z: 0 }; load(); startBusy('Drawing your streets…');
+  try { const e = await fetchMap(0, 0, startBusy); if (!e.length) throw new Error('empty'); G.map = readMap(e, G.origin); } catch (e) { return gpsProblem(e.message === 'empty' ? e : new Error('no map')); }
+  watcher = navigator.geolocation.watchPosition(onFix, (e) => { if (e.code === 1) { toast('Location was switched off.'); G.lastFix = 1; } }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 }); onFix(first); stayAwake(); begin();
+}
+function startDemo() { sound(); unlock(); say('Lost ghosts are waiting in the streets around you. Walk to one, hear its story, and bring it where it needs to be, before its light goes out. And look up while you walk.', { clip: 'welcome' }); G.mode = 'demo'; load(); G.origin = { lat: 0, lon: 0 }; G.map = readMap(demoTown(), G.origin); G.me = { x: DEMO_START[0], z: DEMO_START[1] }; const n = nearestNode(G.map, G.me.x, G.me.z); if (n) G.me = { x: n.x, z: n.z }; G.at = { ...G.me }; G.home = null; begin(); say('This is a demo town. Tap a street to walk there.', { cut: false }); }
+function sound() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { audio = null; } }
+function begin() { startBusy(false); show('start', false); show('bar', true); show('say', true); show('demo', G.mode === 'demo'); world.clearTrail(); world.build(G.map); world.view.zoom = 150; world.view.pitch = 0.82; nextGhost(); if (G.mode === 'demo') setTimeout(() => toast('Tap a street to walk there. Drag to look around.', 5, true), 1200); }
+$('goGps').onclick = startGps; $('goDemo').onclick = startDemo;
+if (!gpsPossible()) { show('goGps', false); $('goDemo').classList.add('red'); show('gpsNote', true); $('gpsNote').textContent = 'This copy is a demo in an invented town. Walking with real GPS needs the hosted version.'; $('privacy').firstChild.textContent = 'This demo does not use your location. '; $('privacy').querySelector('a').hidden = true; }
+
+/* ---------- every frame ---------- */
+const near = (list, r) => list?.some((p) => Math.abs(p[0] - G.me.x) < r && Math.abs(p[1] - G.me.z) < r && dist(...p, G.me.x, G.me.z) < r);
+let last = performance.now(), slow = 0, walkCycle = 0, warned = false;
+function tick(now) {
+  requestAnimationFrame(tick); const dt = Math.min(0.25, (now - last) / 1000); last = now; const t = now / 1000, W = world; if (document.hidden) return;
+  if (toastEnd && now > toastEnd) { $('toast').classList.remove('on'); toastEnd = 0; }
+  if (G.mode === 'intro') { W.view.yaw = 0.55 + Math.sin(t * 0.05) * 0.35; W.look3d(G.me.x, G.me.z); { const a = W.view.yaw, f = 17, r = 3.5; introGhost.position.set(G.me.x - Math.sin(a) * f + Math.cos(a) * r, 9 + Math.sin(t) * 0.8, G.me.z - Math.cos(a) * f - Math.sin(a) * r); } W.mark.position.set(G.me.x, 0.4, G.me.z); introGhost.rotation.y = W.view.yaw + Math.sin(t * 0.6) * 0.3; introGhost.userData.live(t, 1); place(W.courier, G.me.x, G.me.z); W.lantern.position.set(G.me.x - 1, 4, G.me.z + 1); halo(introGhost, 1); W.draw(t); return; }
+  // where am I
+  let speed = 0; const old = { ...G.me };
+  if (G.mode === 'demo') {
+    if (G.goto?.length && !G.open && !G.paused) { let go = 5.2 * dt; while (go > 0 && G.goto.length) { const [x, z] = G.goto[0], d = dist(x, z, G.me.x, G.me.z); if (d <= go) { G.me = { x, z }; G.goto.shift(); go -= d; } else { G.me.x += (x - G.me.x) / d * go; G.me.z += (z - G.me.z) / d * go; go = 0; } } }
+    speed = dist(old.x, old.z, G.me.x, G.me.z) / Math.max(dt, 0.001);
+  } else { const k = 1 - Math.exp(-dt * 2.2); G.me.x += (G.at.x - G.me.x) * k; G.me.z += (G.at.z - G.me.z) * k; speed = dist(old.x, old.z, G.me.x, G.me.z) / Math.max(dt, 0.001); }
+  const read = G.mode === 'demo' ? { moving: speed > 0.5, kmh: speed > 0.5 ? 4.7 : 0, sure: true } : steps.read(t);
+  if (speed > 0.4) { const h = Math.atan2(G.me.x - old.x, G.me.z - old.z); let d = ((h - G.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI; G.heading += d * Math.min(1, dt * 5); if (now > G.drag) { d = ((G.heading + Math.PI - W.view.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI; W.view.yaw += d * Math.min(1, dt * 0.9); } }
+  if (G.turnTo != null) { const d = ((G.turnTo - W.view.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI; W.view.yaw += d * Math.min(1, dt * 2.2); if (Math.abs(d) < 0.03) G.turnTo = null; }
+  walkCycle += Math.min(speed, 4) * dt * 2.4; place(W.courier, G.me.x, G.me.z); W.courier.rotation.y = G.heading; W.courier.position.y = Math.abs(Math.sin(walkCycle)) * 0.3; W.feet[0].position.z = 0.1 + Math.sin(walkCycle) * 0.4; W.feet[1].position.z = 0.1 - Math.sin(walkCycle) * 0.4; W.mark.position.set(G.me.x, 0.4, G.me.z);
+  W.lantern.position.set(G.me.x + Math.sin(G.heading - 0.9) * 1.8, 3.6, G.me.z + Math.cos(G.heading - 0.9) * 1.8);
+  const busy = G.open > 0 || G.paused, L = LEVELS[G.level], g = G.ghost;
+  if (!busy && (G.mode === 'demo' || (read.sure && G.acc < 45))) W.addTrail(G.me.x, G.me.z, G.phase === 'carry');
+  // rules
+  if (G.phase === 'seek' && !busy && now > (G.snooze ?? 0) && dist(G.me.x, G.me.z, g.x, g.z) < Math.min(28, Math.max(CATCH, G.mode === 'gps' ? G.acc * 0.7 : 0))) meet();
+  if (G.phase === 'search' && !busy && now > (G.snooze ?? 0)) { G.snooze = now + 5000; if (nextStop()) { G.phase = 'carry'; hud(); askPlace(); } }
+  let hidden = false;
+  if (G.phase === 'carry') {
+    const lost = G.mode === 'gps' && (!read.sure || G.acc > 45);
+    carry(G.light, dt, L, { ...read, frozen: busy || lost, crossing: near(G.map.crossings, 28), lamp: L.night && near(G.map.shownLamps, 13) }); hidden = G.light.state === 'hiding';
+    $('glow').querySelector('i').style.transform = `scaleX(${G.light.light})`; $('glow').classList.toggle('low', G.light.light < 0.35); const m = lost && !busy ? 'GPS is weak here. Your ghost holds on.' : moods[G.light.state]; if ($('mood').textContent !== m) $('mood').textContent = m;
+    if (G.light.light < 0.35 && !warned) { warned = true; buzz([40, 80, 40]); tone(330, 0, 1, 0.1); toast(`${g.def.name} is getting thin. Walk on when it is safe.`, 4, true); say('I am getting thin. Shall we walk on, when it is safe?', { who: g.def.id, clip: `${g.def.id}-fading` }); } if (G.light.light > 0.6) warned = false;
+    if (G.light.state === 'scared' && now > (G.hurry ?? 0)) { G.hurry = now + 12000; say('Too fast! Please, slow down a little.', { who: g.def.id }); }
+    if (lost && !busy && now > (G.weak ?? 0)) { G.weak = now + 60000; say('The signal is weak here. Your ghost holds on.', { clip: 'weak', cut: false }); }
+    if (G.light.state === 'lost') return slipAway();
+    if (!busy && dist(G.me.x, G.me.z, G.target.x, G.target.z) < DELIVER + (G.target.wide ? 8 : 0) || !busy && G.target.node && dist(G.me.x, G.me.z, G.target.px, G.target.pz) < 14) arrive();
+  }
+  // ghosts follow, float and rise
+  const face = (b, x, z) => { b.rotation.y = Math.atan2(x - b.position.x, z - b.position.z); };
+  if (g) {
+    const b = g.body, size = 2.1 * reach() * g.grow; let light = G.light.light, fade = 1, s = size;
+    if (G.phase === 'seek' || G.phase === 'meet') { b.position.y = 1.6 + Math.sin(t * 1.3) * 0.6; b.rotation.y = W.view.yaw + Math.sin(t * 0.5) * 0.25; light = 0.9; }
+    else if (G.phase === 'carry' || G.phase === 'search') { follow(b, 5.6 + size * 0.5, 0.75, dt, hidden ? 1 : 0); b.position.y = hidden ? 1.4 : 1.8 + Math.sin(t * 1.6) * 0.5; s = hidden ? size * 0.35 : size; if (speed > 0.5) face(b, G.me.x + Math.sin(G.heading) * 20, G.me.z + Math.cos(G.heading) * 20); else b.rotation.y += (((W.view.yaw - b.rotation.y + Math.PI * 5) % (Math.PI * 2)) - Math.PI) * dt * 1.5; }
+    else if (G.phase === 'rise') { G.rise += dt; const k = G.rise / 4.2; b.position.x += (G.target.x - b.position.x) * dt * 1.6; b.position.z += (G.target.z - b.position.z) * dt * 1.6; b.position.y = 1.8 + k * k * 46; b.rotation.y += dt * 1.6; fade = Math.min(1, (1 - k) * 2.2); light = 1; if (k >= 1) return finish(); }
+    b.scale.setScalar(b.scale.x + (s - b.scale.x) * Math.min(1, dt * 4)); b.userData.live(t, light, Math.max(0, fade)); halo(b, light * fade * (hidden ? 0.4 : 1));
+    if (G.friend) { const f = G.friend.body; if (G.friend.with && G.phase !== 'rise') follow(f, 7, -0.75, dt, 0); if (G.phase === 'rise') { f.position.x += (G.target.x + 4 - f.position.x) * dt * 1.6; f.position.z += (G.target.z - f.position.z) * dt * 1.6; } f.position.y = G.phase === 'rise' ? b.position.y - 2 : 1.7 + Math.sin(t * 1.5 + 2) * 0.5; f.rotation.y = G.friend.with ? b.rotation.y : W.view.yaw; f.userData.live(t, light, Math.max(0, fade)); }
+  }
+  W.look3d(G.me.x, G.me.z); if (!busy) route(); label(); W.draw(t);
+  if (now > slow) { slow = now + 500; if (!busy) guide(); if (G.target) { const d = G.way ? Math.max(0, G.way.d) : dist(G.me.x, G.me.z, G.target.x, G.target.z), far = d > 995 ? [(d / 1000).toFixed(1), 'km'] : [Math.max(0, Math.round(d / 5) * 5), 'm']; $('far').innerHTML = `${far[0]}<u>${far[1]}</u>`; $('hint').textContent = compass(); }
+    if (G.mode === 'gps' && now > (G.retry ?? 0) && dist(G.me.x, G.me.z, G.centre.x, G.centre.z) > 150) refreshMap(); }
+}
+const place = (o, x, z) => { o.position.x = x; o.position.z = z; };
+function follow(b, far, side, dt, close) { const a = G.heading + Math.PI + side, r = close ? 1.6 : far, x = G.me.x + Math.sin(a) * r, z = G.me.z + Math.cos(a) * r, k = 1 - Math.exp(-dt * 2.4); b.position.x += (x - b.position.x) * k; b.position.z += (z - b.position.z) * k; }
+function halo(b, k) { const h = world.halo; h.visible = k > 0.02; const s = b.scale.x * 6.6; h.scale.set(s, s, 1); h.position.set(b.position.x, b.position.y + b.scale.x * 1.4, b.position.z); h.material.opacity = 0.42 * k; }
+function compass() { const a = Math.atan2(G.target.x - G.me.x, -(G.target.z - G.me.z)) * 180 / Math.PI; return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((a + 360) / 45) % 8]; }
+function label() {
+  const t = G.target, on = t && !G.open && (G.phase === 'seek' || G.phase === 'carry'); show('tag', !!on); if (!on) return; const p = world.project(t.x, t.type === 'find' || t.type === 'friend' ? 9.5 : 12, t.z), w = innerWidth, h = innerHeight, el = $('tag'), b = el.children[0], i = el.children[1];
+  let x = p.x * w, y = p.y * h; if (p.behind) { x = w - x; y = h * 2; } const lo = toastEnd ? 178 : 128, hi = h - ($('slip').offsetHeight + 34), out = x < 22 || x > w - 22 || y < lo || y > hi; i.hidden = !out; b.hidden = out;
+  if (out) { const cx = w / 2, cy = (lo + hi) / 2, dx = x - cx, dy = y - cy, k = Math.min((w / 2 - 24) / Math.abs(dx || 1), (hi - lo) / 2 / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; i.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; }
+  else { const s = t.type === 'find' ? 'lost ghost' : t.label; if (b.textContent !== s) b.textContent = s; const half = b.offsetWidth / 2 + 8; x = Math.min(w - half, Math.max(half, x)); }
+  el.style.transform = `translate(${x}px,${y}px)`;
+}
+
+/* ---------- opening picture: the demo town ---------- */
+const introGhost = makeGhost('#d8efff', 'cap'); introGhost.scale.setScalar(3.1); world.scene.add(introGhost);
+G.map = readMap(demoTown(), G.origin); G.me = { x: -4, z: 4 }; world.build(G.map); world.view.zoom = 66; world.view.pitch = 0.62; world.resize(); addEventListener('resize', world.resize);
+const gone = setInterval(() => { if (G.mode === 'gps' || G.mode === 'demo') { introGhost.userData.free(); world.halo.visible = false; clearInterval(gone); } }, 50);
+if (location.hash === '#debug') window.game = { V, G, world, LEVELS, GHOSTS, steps, nextGhost, arrive, walkTo, save: () => save };
+window.ghostReady = true;
+requestAnimationFrame(tick);
+</script>
+</body></html>
