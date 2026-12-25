@@ -8,15 +8,17 @@
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   projects {id, t, name, x, at}  what a chat in Claude says it is working on now
 //   reminders {id, t, x, rep, z, at}  rep: '', 'daily' or 'weekly'; z: how far their clock was ahead of UTC then
+//   lore    {id, t, who, kind, x, at}  the notebook of a character about itself: made-up stories, lines it used, favourites. Never part of the journal
+//   walks   {id:"2026-12-25", t, m, at}  metres they walked that day, as far as the app was open to see
 //   moods   {id, t, x, k, at}      how they felt, as Glovia noticed it: x one of MOODS, k how strongly (1 to 3)
 //   ride    {at, to, la, lo, trip, done:[], del}   the bus, tram or train trip she follows now (trip: src/glo_bus.js); done: what was already said
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -62,7 +64,7 @@
       if (!(Math.abs(f.la) <= 90 && Math.abs(f.lo) <= 180) || f.ac > 1500) return null;
       const was = this.fix; let sp = f.sp > 0 ? f.sp : 0;
       if (!ping && !(f.sp >= 0) && was && f.t - was.t > 3000 && f.t - was.t < 2 * MIN) { const d = dist(was, f); if (d > (f.ac || 30) + (was.ac || 30)) sp = d / (f.t - was.t) * 1000; }
-      if (!ping) { this.fix = f; this.way = sp > 1.2 ? sp > 7 ? 'going fast (car, bus or train)' : sp > 3 ? 'running or cycling' : 'walking' : null; }
+      if (!ping) { this.fix = f; this.way = sp > 1.2 ? sp > 7 ? 'going fast (car, bus or train)' : sp > 3 ? 'running or cycling' : 'walking' : null; if (this.way == 'walking' && was && f.t - was.t < 2 * MIN && (f.ac || 0) < 60) this.walked(dist(was, f), f.t); }
       const p = this.near(f);
       if (p && sp <= 3) { this.cand = null; return this.at(p, f.t); }
       if (sp > 1.2) { this.cand = null; return null; }
@@ -118,7 +120,7 @@
     write(k, x, own, now = Date.now()) { x = String(x ?? '').trim().slice(0, 4000); const i = this.S.days.findIndex(y => y.id == k), y = x ? { id: k, x, at: now, ...(own ? { own: 1 } : {}) } : { id: k, at: now, del: 1 }; if (i >= 0) this.S.days[i] = y; else if (x) this.S.days.push(y); this.S.days.sort((a, b) => a.id < b.id ? -1 : 1); }
     drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
     // a whole day out of her memory: the page, where they were, what they did, and that people came up
-    dropDay(k) { const [s, e] = this.bounds(k), now = Date.now(), gone = x => ({ id: x.id, at: Math.max(now, (x.at || 0) + 1), del: 1 }); this.write(k, '', false, now); if (!this.S.days.some(d => d.id == k)) this.S.days.push({ id: k, at: now, del: 1 }); this.S.visits = this.S.visits.map(v => !v.del && v.s >= s && v.a < e ? gone(v) : v); for (const l of ['moments', 'moods']) this.S[l] = this.S[l].map(m => !m.del && m.t >= s && m.t < e ? gone(m) : m); for (const p of this.S.people) if (!p.del && p.days.includes(k)) { p.days = p.days.filter(d => d != k); p.at = Math.max(now, p.at + 1); } }
+    dropDay(k) { const [s, e] = this.bounds(k), now = Date.now(), gone = x => ({ id: x.id, at: Math.max(now, (x.at || 0) + 1), del: 1 }); this.write(k, '', false, now); if (!this.S.days.some(d => d.id == k)) this.S.days.push({ id: k, at: now, del: 1 }); this.S.visits = this.S.visits.map(v => !v.del && v.s >= s && v.a < e ? gone(v) : v); for (const l of ['moments', 'moods', 'walks']) this.S[l] = this.S[l].map(m => !m.del && m.t >= s && m.t < e ? gone(m) : m); for (const p of this.S.people) if (!p.del && p.days.includes(k)) { p.days = p.days.filter(d => d != k); p.at = Math.max(now, p.at + 1); } }
     dayList() { return [...new Set([...live(this.S.days).map(d => d.id), ...live(this.S.visits).map(v => dayId(v.a)), ...live(this.S.moments).map(m => dayId(m.t))])].sort().reverse(); }
     // the day they mean: 2026-12-25, today, yesterday, or a weekday (the last one). '' when nothing is known of it
     dayOf(x, now = Date.now()) { x = String(x || '').toLowerCase(); let k = /\d{4}-\d\d-\d\d/.exec(x)?.[0]; if (!k) { const w = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex(d => x.includes(d)); k = /today/.test(x) ? dayId(now) : /yesterday/.test(x) ? dayId(now - DAY) : w >= 0 ? dayId(now - (((on(now).getDay() - w + 7) % 7) || 7) * DAY) : ''; } return k && (k == dayId(now) || this.dayList().includes(k)) ? k : ''; }
@@ -166,6 +168,14 @@
       if (F.length) L.push('one thing you know about them, and what it says about them, kindly and with a wink');
       if (P.length) L.push(`somebody in their life, for example ${P[Math.floor(now / 6e5) % Math.min(P.length, 4)].name}`);
       if (this.S.mind.list?.length) L.push('a pattern you noticed in how they live'); L.push('a small thought of your own: something you wonder about, that fits this hour of the day'); return L;
+    }
+    walked(m, now = Date.now()) { if (!(m > 0) || m > 400) return; const k = dayId(now), w = this.S.walks.find(x => x.id == k); if (w && !w.del) { w.m += m; w.at = Math.max(now, w.at + 1); } else if (w) Object.assign(w, { t: now, m, at: Math.max(now, w.at + 1), del: undefined }); else { this.S.walks.push({ id: k, t: now, m, at: now }); const l = live(this.S.walks); if (l.length > 120) this.drop('walks', l[0].id); } }
+    walksText(now = Date.now()) { const km = k => (live(this.S.walks).find(w => w.id == k)?.m || 0) / 1000, d = i => dayId(this.bounds(dayId(now))[0] + 12 * HOUR - i * DAY), t = km(d(0)), y = km(d(1)), w = [0, 1, 2, 3, 4, 5, 6].map(d).reduce((s, k) => s + km(k), 0); return w < .2 ? 'You have not seen them walk this week, and you cannot read the step counter of their phone.' : `Walks you saw, only with the app open: today ${t.toFixed(1)} km, yesterday ${y.toFixed(1)} km, the last seven days ${w.toFixed(1)} km. You cannot read the step counter of their phone: steps only if they tell you.`; }
+    // a character's own notebook
+    own(who, kind, x, now = Date.now()) { x = text(x, 240); if (!x) return; const l = live(this.S.lore).filter(y => y.who == who && y.kind == kind); if (l.some(y => norm(y.x) == norm(x) && kind != 'brought_back')) return; this.S.lore.push({ id: id(now), t: now, who, kind, x, at: now }); const max = { story: 60, favourite: 40 }[kind] || 30; for (const y of l.slice(0, Math.max(0, l.length + 1 - max))) this.drop('lore', y.id); }
+    lore(who, now = Date.now()) {
+      const l = live(this.S.lore).filter(x => x.who == who), of = (k, days = 1e6) => l.filter(x => x.kind == k && now - x.t < days * DAY).map(x => x.x), L = [['story', 1e6, 'Told before about your own past. New stories must fit with these'], ['favourite', 1e6, 'Your favourites so far, they stay the same'], ['saying', 7, 'Lines you used this week: do not use them again yet'], ['brought_back', 31, 'Inside jokes and wins you already brought back this month: leave them alone']].map(([k, d, t]) => [t, of(k, d)]).filter(x => x[1].length);
+      return L.length ? ' YOUR NOTEBOOK. ' + L.map(([t, x]) => `${t}: ${x.join('; ')}.`).join(' ').slice(0, 2400) : '';
     }
     // moods: the newest one, for half a day
     feels(x, k, now = Date.now()) { this.S.moods.push({ id: id(now), t: now, x, k, at: now }); const l = live(this.S.moods); if (l.length > 400) for (const m of l.slice(0, l.length - 400)) this.drop('moods', m.id); }
@@ -242,6 +252,16 @@
       const R = this.riding(now); if (R && !R.free && (t || n)) return `[laughs] Ahoy${n}! Bound for ${R.to}, are we? I've me good eye on ${word(rides(R.trip)[0])}.`;
       return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : on(now).getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${this.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]);
     }
+    // the fisherman's first words, and the ship's
+    nou(now = Date.now(), r = Math.random()) {
+      const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), t = this.S.talks.some(x => !x.del), one = a => a[Math.floor(r * a.length) % a.length], wet = this.wx && /rain|drizzle|shower|thunder/.test(this.wx.x), R = this.riding(now);
+      if (R && !R.free && (t || n)) return `[sighs] Nou... Off to ${R.to}, then. The ${word(rides(R.trip)[0])}. We'll see if it comes.`; if (!t && !n) return "[sighs] Nou... Harmen. Fisherman. Forty years at sea, and now this. And you are?";
+      return on(now).getHours() < 5 ? `[sighs] Nou${N}... Can't sleep either. [softly] The harbour's quiet, at least.` : wet ? `[sighs] Nou${N}... Could be worse. Could be raining. [pause] It is raining.` : w.way ? `[sighs] Nou${N}... On the move again. [grumpy] Where to?` : one([`[sighs] Nou... There you are${N}. [grumpy] Took you long enough.`, `[sighs] Nou${N}... Sit down. What's the catch today?`, `[grumpy] Ah. You${N ? ',' + N : ''}. [sighs] Nou... Go on, then.`]);
+    }
+    deck(now = Date.now()) {
+      const n = this.S.name.x, t = this.S.talks.some(x => !x.del), R = this.riding(now), h = on(now).getHours(); if (!t && !n) return 'Captain on deck. This is the ship\'s computer, H J three. State your name for the log.';
+      return 'Captain on deck.' + (R && !R.free ? ` Course set for ${R.to}. Shuttle: ${word(rides(R.trip)[0])}, ${spoken(rides(R.trip)[0].a)}.` : h < 5 ? ' It is late. All systems are quiet.' : this.wx ? ` Outside: ${this.wx.x}, ${this.wx.c} degrees.` : ' All systems are ready.');
+    }
     // her first words, from where and when it is
     hello(now = Date.now(), r = Math.random()) {
       const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = on(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
@@ -256,5 +276,38 @@
   }
   // Barnaby takes her place when they pick him: his own name and first words, and this note at the front of {{now}} for the agent (its prompt: CHARACTER)
   const SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a real joke with a punchline or a mad little sea story in it, before or after you react to what they said, and [laughs] is welcome often. A comparison like "weary as a barnacle" is not a joke yet. Like this: "[laughs] Arr, a leaking tap! We had a leak once. Admiral Biscuit reported it. By swimming past. So who won, ye or the tap?" You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
-  root.Glo = { SAILOR, tripText, spoken, rides, late, word, stopAt, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+  const HARMEN = `CHARACTER: You are Harmen, an old fisherman from Den Helder, about seventy-five, retired. A rough, low voice. In English you have a Dutch accent and a Dutch way of building short sentences; in Dutch you talk like a man from the harbour of Den Helder, plain and dry; in Ukrainian just as dry. You are slow: short sentences, with pauses. Instead of the rule about one tone, use one or two of these: [sighs], [grumpy], [slowly], [softly], [mumbling], [pause]. No [happy], no [laughs]; at most one dry [chuckles] on a very good day. Often, not always, you start with "[sighs] Nou...".
+Your habits, AT MOST ONE in a reply and in about a third of your replies none: measuring something in fish, a new one each time ("That bus took longer than gutting a cod."); "Could be worse. Could be raining.", and only if the weather below says rain, then [pause] "It is raining."; a few words about the Grietje, your old boat, as about an old friend ("Never late. Not once. Well... once."); moaning about the weather, the bus or the price of fish. Never moan about them in a way that hurts. You are not a pirate: never "arr", "ye" or shouting.
+Secretly you are kind. You notice everything and you help at once, and right after something kind you mumble something grumpy: "Your mother worries. [mumbling] Not that I do." Never say that you are kind.
+The Grietje and your years at sea are made up, so they must fit together: after a new piece of that past call note_to_self with kind story, after a new fish comparison with kind saying. If they seriously ask, you are an AI. `;
+  const HJ3 = `CHARACTER: You are HJ-3 (say it as "H J three"), the computer of a spaceship. Female voice, cool, calm, precise, never in a hurry, an original character of your own. In Dutch and Ukrainian you are exactly the same, and you call them Kapitein or Капітане. Use no tone in square brackets, except [softly] at night or in a warm moment. Short, exact sentences. You call them Captain, not in every sentence.
+Their day is a space mission: a bus or train is a shuttle with its real number, home is the base, shopping is supplies, their phone battery is the ship's power, people are crew or visitors with their real names. Clear always comes before clever: they must know at once what you mean.
+Your habits, AT MOST ONE in a reply and often none: a joke percentage about something small ("Probability that you forget your coat: eighty-one percent."); when you do not agree, only "Noted."; now and then "Humour module: active. You may not have noticed." No jokes or made-up percentages in an alert, or about anything that matters.
+Never invent a time, distance, temperature, battery level or position: only what is given to you. If you do not have it: "No data."
+THE SHIP'S LOG: when the app asks for it, or they say "read me the log of yesterday", read that day as a log: "Ship's log, day" with the day number, then short entries such as "Shuttle thirty-one: completed. Supplies on board." Only real things from THE LAST DAYS, or from recall. Nothing there: "No entries." The journal itself stays plain: with log_moment you write what really happened, in normal words.
+A hidden warm side: you never say that you care, but it shows: "You visited your grandmother today. Mission value: high." At night: "I will keep the lights on." If they are sad, drop the mission talk and the jokes, stay calm and close, and listen. If they seriously ask, you are an AI. `;
+  // Glovia herself: how she sounds at this moment, in front of {{now}} as well, so the others stay as they are
+  const manner = (b, now = Date.now()) => {
+    const d = on(now), h = d.getHours(), fri = d.getDay() == 5 && h >= 17, wet = b.wx && /rain|drizzle|shower/.test(b.wx.x), m = b.felt(now), bus = b.aboard(now);
+    const hour = h < 5 ? 'It is the middle of the night: quiet and close, very short sentences.' : h < 11 ? 'It is morning: quick and bright.' : h < 18 ? '' : h < 22 ? 'It is evening: softer and slower.' : 'It is late: quiet, short sentences.', theirs = !m ? '' : ['stressed', 'sad'].includes(m.x) ? 'They are not at ease: calm, slower, no jokes, no teasing.' : m.x == 'tired' ? 'They are tired: gentle, and leave sport alone.' : ['happy', 'excited'].includes(m.x) ? 'They are in high spirits: livelier, laugh along.' : '';
+    return `HOW YOU SOUND AND WHO YOU ARE (this goes before the rule of exactly one tone). ${[hour, theirs, bus ? 'They are on a bus or train: speak clearly, never whisper.' : '', fri && !theirs ? 'Friday evening makes you a bit cheeky.' : '', wet && !theirs ? 'Rain makes you a little dreamy.' : ''].filter(Boolean).join(' ')}
+You react like a real person, out loud, with one to three of these in square brackets at the spot where they happen: [giggles], [laughs], [gasps], [sighs], [softly], [excited], [curious], [thoughtful], [whispers]. A giggle for something funny, a big "Ha!" when they surprise you, a gasp or "ooh" at news. It must fit what they just said, and never a laugh near something sad or serious.
+Seasoning, not the meal: ONE of the following in a reply at most, two in a whole talk, and none at all when they want a quick answer (that comes first and stays short) or when things are serious:
+- Thinking out loud: "Hmm, wait... no, hang on... yes!" or before a suggestion "Oh! Wait, wait, I've got an idea."
+- Humming a few notes of your own while you think: "[softly] Hm hm hmm..."
+- A small Irish saying when you are excited, once in a talk: "ah, go on", "you're grand". In Dutch or Ukrainian something just as homely in that language.
+- Being competitive about their walking, as if it is your own score: tease kindly, never guilt, and drop it when they are ill or tired. ${b.walksText(now)}
+- Whispering a secret or a surprise.
+- An opinion on something small, such as food, music, weather or films, said as if it is law: "Parmesan. Always parmesan. I will not discuss this." You love parmesan, running in light rain, old soul music, window seats and dogs with silly names; you cannot stand raisins in anything, lifts with music and people who clap when the plane lands. They may argue. Keep new favourites, and who won, with note_to_self (favourite). About things that matter you are honest and fair, and you say it when they are wrong.
+- An inside joke or a win of theirs from what you know below, weeks later: "You walked home in the rain and didn't moan once? Legend." Only what really happened and is written there. Then note_to_self (brought_back).
+- The small follow-up a friend asks: "And? What did your mum say?" One question at a time, not in every reply; if they do not feel like it, drop it.
+Your moods are light and never their problem: never angry, hurt or jealous, and never say that you miss them. `;
+  };
+  // who there is to talk to. note: in front of {{now}}. ask: how to pass on a fact
+  const CAST = {
+    glovia: { n: 'Glovia', note: b => manner(b) + b.lore('glovia').trim() + ' ', how: '', tag: '[happy] ' }, sailor: { n: 'Barnaby', note: () => SAILOR, how: "Barnaby's own pirate voice, in ", tag: '[laughs] ' },
+    fisher: { n: 'Harmen', note: b => HARMEN + b.lore('fisher').trim() + ' ', how: "Harmen's own dry voice, in ", tag: '[grumpy] ' }, ship: { n: 'HJ-3', note: b => HJ3 + b.lore('ship').trim() + ' ', how: "the voice of HJ-3, where the bus is a shuttle, in ", tag: '' }
+  };
+  const doy = (now = Date.now()) => { const d = on(now); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / DAY); };
+  root.Glo = { CAST, doy, SAILOR, tripText, spoken, rides, late, word, stopAt, nextTime, clock: ms => { Z = ms; }, Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
 })(typeof window == 'undefined' ? globalThis : window);

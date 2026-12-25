@@ -1,8 +1,8 @@
 // app.js: Glovia's page. brain.js knows, voice.js (ElevenLabs) talks, this shows it and keeps the three together.
 {
 const AGENT = 'agent_4701mapmymjbfda8gbejy671zdnv';   // only answers pages on error.blue (its allowlist), 40 talks a day, one at a time
-const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Old pirate sailor, full of jokes']];
-const PIRATE = VOICES.at(-1)[0], sailor = () => opt.voice == PIRATE, SAILOR = Glo.SAILOR, ahoy = () => b.ahoy();   // the old sailor is somebody else, not only another voice (brain.js)
+const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Barnaby, old pirate sailor, full of jokes'], ['auTM4D8JAd5p9HqAhtQ7', 'Harmen, grumpy fisherman from Den Helder'], ['weA4Q36twV5kwSaTEL0Q', 'HJ-3, the ship computer']];
+const WHO = { PPzYpIqttlTYA83688JI: 'sailor', auTM4D8JAd5p9HqAhtQ7: 'fisher', weA4Q36twV5kwSaTEL0Q: 'ship' }, whoIs = (v = opt.voice) => WHO[v] || 'glovia', voiceOf = w => w == 'glovia' ? bgirl() : Object.keys(WHO).find(v => WHO[v] == w), me_ = () => Glo.CAST[whoIs()], sailor = () => whoIs() == 'sailor', ship = () => whoIs() == 'ship';   // the old sailor is somebody else, not only another voice (brain.js)
 const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
 const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
@@ -66,6 +66,8 @@ function onPos(g) {
 }
 function arrived(r, first) {
   const p = r.arrived, l = b.label(p); ripple(); feel('curious', 6);
+  // HJ-3: every time they come back to the base
+  if (ship() && p.kind == 'home' && !first && r.before && (r.before.p != p.id || Date.now() - r.before.s > 20 * MIN) && !hushed()) { const o = 'they just came home. Say only: "Docking complete. Welcome back to base, Captain."' + langHint(); if (state == 'on') { dock(); return app(o); } if (wakeWith(o)) return dock(); }
   if (state == 'on' && !mayStart()) conv.sendContextualUpdate(`They just arrived at ${l}${r.fresh ? ', a place you have never seen before' : ''}. Do not say anything about it by yourself.`); else if (state == 'on' && (put('self', Date.now()), 1)) app(r.fresh ? `they are at a place you have never seen before: ${l}. Ask what it is.` : `they just arrived at ${l}.`);
   else if (state == 'off' && !first) tellLine(r.fresh || !p.name ? 'This place is new to me. Where are we?' : `${p.name}. What are you doing here today?`);
 }
@@ -134,13 +136,13 @@ async function findBus({ to, at, arrive_by, from, stop_following } = {}) {
   const name = own?.name || j.to || to, l = j.trips.filter(t => !rides(t).some(g => g.x) && t.go > now - MIN), foot = j.foot ? ` Walking all the way takes ${j.foot} min.` : ''; if (!l.length) return `No bus, tram or train found to ${name} around that time.${foot}`;
   b.follow(name, own?.la ?? j.at[0], own?.lo ?? j.at[1], l[0]); const r = b.S.ride; if (l[0].go - now < 5 * MIN) r.done.push('go'); rideT = now; keep(true); rideLook(); draw();
   const g1 = rides(l[0])[0];
-  return `TELL THEM NOW, in ${sailor() ? "Barnaby's own pirate voice, in " : ''}one or two short sentences, only this: ${word(g1)} from ${g1.f} at "${spoken(g1.a)}"${late(g1) > 0 ? `, ${late(g1)} min late` : ''}, ${l[0].go - now < 2 * MIN ? 'leave right now' : l[0].legs[0].w ? `start walking at "${spoken(l[0].go)}"` : 'from the stop where they are'}. Say the times exactly like that, never with "to" or "past". The rest is for when they ask. It is ${hm(now)}. The place found: ${name}. The trip you follow from now on: ${tripText(l[0], now)}${foot}${l.length > 1 ? ` Later ones: ${l.slice(1, 3).map(t => `${rides(t).map(word).join(' and ')}, leave ${hm(t.go)}, there ${hm(t.end)}`).join('; ')}.` : ''}${opt.bell == 'all' || opt.bell == 'reminders' ? '' : ' Their notifications are off, so you can only warn them while the app is open.'}`;
+  return `TELL THEM NOW, in ${me_().how}one or two short sentences, only this: ${word(g1)} from ${g1.f} at "${spoken(g1.a)}"${late(g1) > 0 ? `, ${late(g1)} min late` : ''}, ${l[0].go - now < 2 * MIN ? 'leave right now' : l[0].legs[0].w ? `start walking at "${spoken(l[0].go)}"` : 'from the stop where they are'}. Say the times exactly like that, never with "to" or "past". The rest is for when they ask. It is ${hm(now)}. The place found: ${name}. The trip you follow from now on: ${tripText(l[0], now)}${foot}${l.length > 1 ? ` Later ones: ${l.slice(1, 3).map(t => `${rides(t).map(word).join(' and ')}, leave ${hm(t.go)}, there ${hm(t.end)}`).join('; ')}.` : ''}${opt.bell == 'all' || opt.bell == 'reminders' ? '' : ' Their notifications are off, so you can only warn them while the app is open.'}`;
 }
 let rideT = 0, rideBusy = false, guessed = { t: 0, x: '' };
 // a habit by bus: look up what leaves now before the talk starts, so she knows it already
 async function guess() { const u = !b.riding() && b.usual(), f = b.fix; if (!u?.p.by || !f || Date.now() - f.t > 5 * MIN) return ''; if (Date.now() - guessed.t < 3 * MIN && guessed.p == u.p.id) return guessed.x; const j = await busAsk({ la: f.la.toFixed(4), lo: f.lo.toFixed(4), tla: u.p.la.toFixed(4), tlo: u.p.lo.toFixed(4) }), t = j.trips?.find(t => t.go > Date.now() - MIN); guessed = { t: Date.now(), p: u.p.id, x: t ? ` If they go to ${u.p.name} now: ${tripText(t)} You do not follow it yet: once they say they go, call find_bus.` : '' }; return guessed.x; }
 // in a talk she says it, and then the phone does not need to
-function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(order); r.done.push(k); keep(true); } else if (state == 'off') { if (line) tellLine(line); if (rested && /^(go|off)/.test(k) && wakeWith(order)) { r.done.push(k); keep(true); } } }
+function rideTell(r, k, order, line) { if (r.done.includes(k)) return; if (state == 'on') { app(alarm(order)); r.done.push(k); keep(true); } else if (state == 'off') { if (line) tellLine(line); if (rested && /^(go|off)/.test(k) && wakeWith(alarm(order, false))) { r.done.push(k); keep(true); } } }
 async function rideTick() {
   const r = b.riding(); if (!r) return rideLook(); if (r.on) stayAwake(); if (document.visibilityState != 'visible' || rideBusy) return; const T = r.trip, R = rides(T), f = b.fix && Date.now() - b.fix.t < 90e3 ? b.fix : null; r.i ??= 0; let g = R[r.i], now = Date.now();
   if (f && far(f, [r.la, r.lo]) < 120 && now > R[0].a) { if (r.free) rideTell(r, 'off0', `they are at ${r.to}: this is where they get off. Tell them now.`, `This is your stop: ${r.to}.`); b.unfollow(); keep(true); return rideLook(); }
@@ -155,6 +157,7 @@ async function rideTick() {
   }
   if (g && !r.off) {
     const d = far(f, g.fp), z = far(f, g.tp), fast = !!f && f.sp > 4; if (r.i == 0 && !r.on && now > T.go - 2 * MIN && now < g.a && d > 100) rideTell(r, 'go', `time to leave: ${word(g)} leaves ${g.f} at "${spoken(g.a)}"${late(g) > 0 ? `, ${late(g)} min late` : ''}. Tell them now.`, `Time to go. ${Cap(word(g))} leaves at ${hm(g.a)}.`);
+    if (ship() && r.i == 0 && !r.on && r.done.includes('go') && g.a - now < 3 * MIN && now < g.a && d > 150) rideTell(r, 'go2', `second and last call: ${word(g)} leaves in ${Math.max(1, Math.round((g.a - now) / MIN))} min, and they are still ${Math.round(d / 50) * 50} m from the stop.`);
     if (!r.on && now > g.a - MIN && (fast && d > 250 || !f && now > g.a + MIN)) { r.on = 1; if (fast) b.moment(`Took ${word(g)} from ${g.f} to ${g.t}`); keep(); if (state == 'on') conv.sendContextualUpdate('BUS MODE: they are on it now. Talk little: answer in one short sentence, ask nothing, start nothing. The app tells you when their stop is coming.'); }
     else if (!r.on && f && now > g.a + 3 * MIN) rideTell(r, 'm' + r.i, `${word(g)} should have left ${g.f} at ${hm(g.a)}, and they do not seem to be on it. Ask in a few words if they missed it. If so, call find_bus again.`);
     if (r.on && (z < Math.min(3000, Math.max(450, (f?.sp || 0) * 75)) || g.b - now < 90e3)) rideTell(r, 'off' + r.i, `the next stop is theirs: they get off at ${g.t}.${R[r.i + 1] ? ` Then ${word(R[r.i + 1])} at "${spoken(R[r.i + 1].a)}" from ${stopAt(R[r.i + 1])}.` : ''} Tell them now.`, `Next stop is yours: ${g.t}.`);
@@ -298,14 +301,36 @@ function treat(now = Date.now()) {
   if (now - get('flash', 0) > 3 * 864e5) { const f = b.flashback(now); if (f && f.k != get('flashk', '')) { put('flash', now); put('flashk', f.k); put('self', now); mused++; app(`${f.w} (${dayName(b.bounds(f.k)[0] + 432e5, now)}) this is what you have about their day: "${f.x}" Bring it back as a little story, in two or three short sentences, starting with "${f.w}" in your own words. Only what is written there: no detail of your own.${langHint()}`); return true; } }
   const m = b.felt(now), h = new Date(now).getHours(), sad = m && ['sad', 'stressed', 'tired'].includes(m.x), busy_ = (m && m.x == 'focused') || b.here().p?.kind == 'work' || b.riding(); if (sad || busy_ || h < 10 || h >= 22 || talk.length < 2 || now - get('treat', now - 3 * 864e5) < 4 * 864e5 || Math.random() < .5) return false;
   const joke = get('treatn', 0) % 2; put('treatn', get('treatn', 0) + 1); put('treat', now); put('self', now); mused++;
-  app(joke ? sailor() ? 'a little surprise: tell them one short, silly joke of the sea, as if it just came to you.' : `a little surprise: Barnaby, the old pirate, calls in for one short joke. Say in a few words that somebody wants to say something, then let him tell one short, silly sea joke inside <Barnaby> and </Barnaby>, then react to it in a few words.${langHint()}`
+  app(joke && whoIs() != 'glovia' ? 'a little surprise: tell them one short thing that is funny in your own way, as if it just came to you. Made up is fine, about their life not.' : joke ? `a little surprise: Barnaby, the old pirate, calls in for one short joke. Say in a few words that somebody wants to say something, then let him tell one short, silly sea joke inside <Barnaby> and </Barnaby>, then react to it in a few words.${langHint()}`
     : `a little surprise: a song. Think of one real, well-known song that fits ${m ? `their mood (${m.x})` : 'this moment'}, what you know of their taste, the weather and the hour. Call play_song with it, and say in one short sentence why this one.${langHint()}`); return true;
 }
-function muse() {
-  if (treat()) return;
+async function muse() {
+  if (treat() || await tease(Date.now())) return; if (state != 'on') return;
   const L = b.musings(opt.news === false ? [] : news).filter(x => !topics.includes(x)), x = L[Math.random() < .5 ? 0 : Math.floor(Math.random() * L.length)] || 'anything you really want to say'; topics = [...topics, x].slice(-5); mused++; put('self', Date.now()); const turn_ = get('turn', 0); put('turn', turn_ + 1);
   // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
   app(`it is quiet. ${turn_ % 2 == 0 ? `Say something by yourself, in one or two short sentences, about ${x}. A remark or an opinion, not a question: they do not have to answer.` : `Reflect on what you know about them, starting from ${x}: put into words, softly and as a guess, what it may mean to them. Then ask one open question about what they are thinking about or how they feel right now. Two or three short sentences together. If your last question is still open, do not push: say one gentle thing instead.`} Only real things from what you know, and nothing you said before. Do not mention the silence and do not ask if they are there. Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
+}
+
+/* ---------- HJ-3: sounds of a ship, made here, and how the ring looks ---------- */
+let amber = 0, docked = 0, bctx = null, spokeUp = false;
+function beep(kind) {
+  if (opt.beeps === false || silent) return; try { bctx ||= new AudioContext(); const a = bctx, t = a.currentTime + .02, one = (f, at, len, v, type = 'sine') => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(v, t + at + Math.min(.02, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + at + len); o.connect(g).connect(a.destination); o.start(t + at); o.stop(t + at + len + .05); };
+    if (a.state == 'suspended') a.resume().catch(() => {}); if (kind == 'alert') { one(740, 0, .16, .06); one(988, .2, .22, .06); } else if (kind == 'dock') { one(98, 0, 1.9, .11); one(147, .12, 1.7, .06); one(196, .3, 1.5, .035); } else one(1175, 0, .09, .03); beep.n = (beep.n || 0) + 1; beep.last = kind; } catch {}
+}
+const dock = () => { beep('dock'); docked = Date.now(); spokeUp = true; };
+// something that matters, in the ship's way. For the others it stays as it is
+function alarm(order, sound = true) { if (!ship()) return order; amber = Date.now(); if (sound) { beep('alert'); spokeUp = true; } return `${order} This is an alert of the ship: start with "Warning.", then what and when, calm and exact, in one or two short sentences. No joke, no percentage.`; }
+// one soft beep when she starts to speak
+const chirp = m => { if (m != 'speaking') spokeUp = false; else if (ship() && !spokeUp) { spokeUp = true; beep('talk'); } };
+let volt = null; navigator.getBattery?.().then(q => { volt = q; }).catch(() => {});
+const power = () => ship() ? ` The ship's power (the battery of their phone): ${volt ? `${Math.round(volt.level * 100)} percent${volt.charging ? ', charging' : ''}` : 'no data, this phone does not share it'}. Today is day ${Glo.doy()} of the year.` : '';
+// really bad weather: once a day, only from the ship
+setInterval(() => { const w = b.wx; if (!ship() || state != 'on' || hushed() || !w || get('storm', '') == dayId(Date.now()) || mode == 'speaking') return; const gale = +(/wind up to (\d+)/.exec(w.f || '')?.[1] || 0); if (!/thunder/.test(w.x + (w.f || '')) && gale < 75) return; put('storm', dayId(Date.now())); app(alarm(`bad weather today: now ${w.x}, ${w.c} degrees. The day: ${w.f}. Tell them.`)); }, 7000);
+// about once a week Glovia keeps a secret for a day: something true about where they are. The next day she tells it
+const secret = () => { const t = get('tease', null); return t && whoIs() == 'glovia' ? ` YOUR SECRET, about ${t.n}: "${t.x}" You ${dayId(t.t) == dayId(Date.now()) ? 'promised to tell it tomorrow. If they say "tell me now", tell it' : 'promised to tell it today: do it in this talk, when it fits'}. Then note_to_self (secret_told).` : ''; };
+async function tease(now) {
+  const f = b.fix; if (whoIs() != 'glovia' || !f || get('tease', null) || now - get('teased', now - 5 * 864e5) < 7 * 864e5) return false; const told = get('told', []), i = ((await facts(f)) || []).find(x => x.m < 900 && x.x.length > 90 && !told.includes(x.t)); put('teased', i ? now : now - 6 * 864e5); if (!i || state != 'on') return false;
+  put('tease', { t: now, n: i.t, x: i.x }); put('told', [...told, i.t].slice(-300)); put('self', now); mused++; app(`a cliffhanger: you found something out about a place near them, ${i.t}: "${i.x}" Do NOT tell it now. Whisper in one or two short sentences that you found something out about something ${i.m < 300 ? 'very close by' : 'in the neighbourhood'}, and that you tell them tomorrow. It is something nice, nothing to worry about. If they say "tell me now", tell it, only what is written here, and note_to_self (secret_told).${langHint()}`); return true;
 }
 
 /* ---------- how she opens: by the moment of the day, in the language they spoke last ---------- */
@@ -318,7 +343,7 @@ function opening() {
   if (h >= 19 && get('diary', '') != k) { put('diary', k); return { k: 'evening', x: DIARY() }; }
   return inLang() != 'en' ? { k: 'hello', x: 'they just opened you. Say hello in one short sentence that fits this moment and what you know, as you would to a friend.' } : null;
 }
-const DIARY = () => `it is evening, and time for their diary. Ask in one short, warm sentence how their day was${b.S.moments.some(m => !m.del && dayId(m.t) == dayId(Date.now())) ? ', and name one real thing you know of it' : ''}. Then let them talk as long as they like. Ask at most two short questions about what is not clear yet, one at a time: what happened, with whom, how it felt. Keep every real thing with log_moment, in their words. When they are done, say in one sentence what kind of day you will write down.`;
+const DIARY = () => (ship() ? `it is evening. First read the ship's log of today, day ${Glo.doy()}, in three to five short entries, only from this: "${(b.dayText(dayId(Date.now())) || 'no entries').replace(/\n/g, '; ').slice(0, 1500)}". Then: ` : '') + `it is evening, and time for their diary. Ask in one short, warm sentence how their day was${b.S.moments.some(m => !m.del && dayId(m.t) == dayId(Date.now())) ? ', and name one real thing you know of it' : ''}. Then let them talk as long as they like. Ask at most two short questions about what is not clear yet, one at a time: what happened, with whom, how it felt. Keep every real thing with log_moment, in their words. When they are done, say in one sentence what kind of day you will write down.`;
 
 /* ---------- the colour of their mood lies over the colour of the hour ---------- */
 const FEELS = { relaxed: [84, 146, 255], happy: [255, 212, 84], excited: [255, 132, 40], loving: [255, 122, 158], focused: [96, 222, 190], tired: [150, 132, 206], sad: [112, 116, 206], stressed: [255, 92, 76] };
@@ -356,12 +381,13 @@ const tools = {
   save_photo: ({ what, place_name }) => { if (!lastPhoto) return 'There is no photo to write about.'; const r = b.photoWords(lastPhoto, what, '', true); if (place_name && b.here().p && !b.here().p.name) b.namePlace(place_name, ''); keep(true); draw(); return r; },
   set_mood: ({ mood: m, strength }) => { if (!FEELS[m] && m != 'neutral') return 'Not a mood you know.'; b.feels(m, Math.max(1, Math.min(3, Math.round(+strength || 1)))); keep(); return 'ok'; },
   play_song: playSong, on_the_bus: onTheBus, around_me: aroundMe, lives_at: livesAt,
+  note_to_self: ({ kind, text: x }) => { if (kind == 'secret_told') put('tease', null); else if (['story', 'saying', 'favourite', 'brought_back'].includes(kind)) { b.own(whoIs(), kind, x); keep(); } return 'ok'; },
   look_camera: lookCamera,
   listen_room: listenRoom
 };
 function say(me, s) {
   heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; const l = whichLang(s); if (l && l != opt.heard) { opt.heard = l; saveOpt(); } } if (!me) { hearTone(s); s = EL.stripAudioTags(s).replace(/<\/?[\p{L}]+>/gu, ''); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
-  talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
+  talk.push((me ? 'Them: ' : `${me_().n}: `) + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
 }
 function set(s, line) {
   state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Pause Glovia'); $('sayf').hidden = !(s == 'on' && typed);
@@ -384,9 +410,9 @@ let tapped = ''; const takeHi = () => { const x = tapped; tapped = ''; return x;
 const readHash = () => { const m = /^#hi=(.+)/.exec(location.hash); if (m) { try { tapped = decodeURIComponent(m[1]).slice(0, 260); } catch {} history.replaceState(null, '', location.pathname); } }; readHash();
 navigator.serviceWorker?.addEventListener('message', e => { const x = String(e.data?.hi || '').slice(0, 260); if (!x) return; show('talkv'); if (state == 'on') return app(`they tapped your notification: "${x}". Go on from there.`); tapped = x; if (state == 'wait') stop('One second.'); begin(true); });
 // a reminder that comes due during a talk: she says it herself
-let dueT = Date.now(); setInterval(() => { const now = Date.now(); if (state == 'on') for (const { r, t } of b.upcoming(dueT)) if (t <= now) app(`it is time for a reminder they asked for: "${r.x}". Tell them now, in one sentence.`); dueT = now; }, 4e3);
+let dueT = Date.now(); setInterval(() => { const now = Date.now(); if (state == 'on') for (const { r, t } of b.upcoming(dueT)) if (t <= now) app(alarm(`it is time for a reminder they asked for: "${r.x}". Tell them now, in one sentence.`)); dueT = now; }, 4e3);
 // notifications: off, only reminders, or also a message from her now and then (src/glo_bell.js)
-const bellPost = o => api('bell', { method: 'POST', body: JSON.stringify(o) }).then(r => r.json()), who_ = () => sailor() ? 'sailor' : 'glovia', zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const bellPost = o => api('bell', { method: 'POST', body: JSON.stringify(o) }).then(r => r.json()), who_ = () => whoIs(), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 async function setBell(mode) {
   const say_ = x => { $('bellst').textContent = x; }; let ok = false;
@@ -402,7 +428,7 @@ async function setBell(mode) {
   } catch (e) { console.warn('bell', e); say_('That did not work. Check your internet and try again.'); } finally { if (!ok) $('bell').value = opt.bell || 'off'; }
 }
 // back within a short while: no greeting, the talk goes on. The last lines stay on this device for that
-const SOON = 45 * MIN, lastTalk = () => { const l = get('last', null); return l && l.who == opt.voice && Date.now() - l.t < SOON && l.l.some(x => x.startsWith('Them: ')) ? l : null; };
+const SOON = 45 * MIN, lastTalk = () => { const l = get('last', null); return l && Date.now() - l.t < SOON && l.l.some(x => x.startsWith('Them: ')) ? l : null; };
 let thread = [];
 let silent = false, quietMic = null;   // silent: she only writes, without her voice
 // a microphone that hears nothing: they type, she still talks, and the real one stays off
@@ -420,19 +446,19 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
     if (!tale && !hi && !back && opt.loc && !b.wx && new Date().getHours() < 12 && get('opened', '') != dayId(Date.now())) await Promise.race([Promise.resolve(spotNow()).then(f => { if (f && !b.fix) b.fix = f; return weather(); }), new Promise(r => setTimeout(r, 2600))]).catch(() => {}); if (me != run) return drop();
     const open_ = tale || hi ? null : due ? { x: due } : back ? null : opening();
-    const first = tale ? tale.first : !hi && hushed() || open_ ? '' : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
+    const first = tale ? tale.first : !hi && hushed() || open_ ? '' : hi ? (/^\[/.test(hi) ? '' : me_().tag) + hi : back ? '' : { sailor: () => b.ahoy(), fisher: () => b.nou(), ship: () => b.deck(), glovia: () => b.hello() }[whoIs()](), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     let soon = ''; if (!tale) soon = await Promise.race([guess().catch(() => ''), new Promise(r => setTimeout(r, 2200, ''))]); if (me != run) return drop(); rideTick();
     if (asText && !silent) quietMic = hush();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(silent ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first, ...(LANGN[opt.lang] ? { language: opt.lang } : {}) }, tts: { voiceId: opt.voice }, ...(silent ? { conversation: { textOnly: true } } : {}) },
-      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + soon + eyeNow() + rulesText() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
-      onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
+      dynamicVariables: { now: me_().note(b) + power() + '\n' + b.now() + secret() + soon + eyeNow() + rulesText() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now.${back.who == opt.voice ? '' : ` It was with ${Glo.CAST[whoIs(back.who)].n}, and you take over now: you know all of it, but you talk in your own way.`} Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
+      onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; chirp(mode); tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error', cut = !bad && !tale && Date.now() - t0 > 9.5 * MIN && Date.now() - spoke < 3 * MIN; if (cut) setTimeout(() => begin(true), 300); end(cut ? 'One second.' : bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) }).finally(() => quietMic?.back());
     drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (!tale && !hushed()) put('self', Date.now()); if (open_) { c.sendUserMessage(`(app: ${open_.x}${langHint()})`); }
     if (back && !hi && !open_ && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
-  } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
+  } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${me_().n}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
   const m = Math.max(1, Math.round((Date.now() - t0) / MIN)), said = talk.some(x => x.startsWith('Them: ')); run++; set('off', line);
@@ -509,8 +535,9 @@ let bd = null;   // the dots as lit beads (look/beads.js); flat dots until those
 import('./look/beads.js?2').then(m => { const c = $('beads'), q = m.createBeads(c, P.length); q.size(cv.clientWidth || 300, cv.clientHeight || 300, CYF); cx.clearRect(0, 0, W, H); bd = q; if (still) paint(0); }).catch(e => console.warn('beads', e));
 const CYF = .44, cv = $('dots'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = 12, P = [], G = { ...MOODS.calm };
 for (let r = 0; r <= N; r++) for (let k = 0, m = r * 6 || 1; k < m; k++) P.push({ r, u: r / N, a: k / m * Math.PI * 2 + r * .13, x: 0, y: 0, vx: 0, vy: 0, q: 0, s: Math.random() });
-let spread = 1, haloR = 0, W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
+let look = whoIs(), lookT = -1e9, gap = .7, spread = 1, haloR = 0, W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
 const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (W && H) bd?.size(W, H, CYF); if (still) paint(0); }); sizer.observe(cv);
+P.forEach((p, i) => { p.i = i; }); const front_ = v => Math.exp(-(((v - (T0() * .22 % 1)) * 9) ** 2)), T0 = () => performance.now() / 1000;
 const halo = $('halo');
 const ripple = () => { ring = 0; };   // one wave from the middle outwards: something happened (she answers the call, you arrive somewhere)
 for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { const r = cv.getBoundingClientRect(); if (n == 'pointerdown' || e.pointerType == 'mouse' || e.buttons) touch = { x: e.clientX - r.left - W / 2, y: e.clientY - r.top - H * CYF }; });
@@ -520,24 +547,33 @@ const lerp = (a, z, f) => a + (z - a) * f;
 const HOURS = [[0, 70, 98, 214], [5, 74, 100, 212], [6.5, 214, 160, 130], [8, 255, 205, 122], [11, 255, 220, 158], [14.5, 250, 228, 190], [17.5, 246, 190, 140], [19.5, 190, 152, 214], [22, 92, 118, 226], [24, 70, 98, 214]];
 const hourTone = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60, i = HOURS.findIndex(x => x[0] > h), a = HOURS[i - 1], z = HOURS[i], f = (h - a[0]) / (z[0] - a[0]); return [1, 2, 3].map(k => lerp(a[k], z[k], f)); };
 let tone = hourTone(), tint = null, toneCss = 0;   // tint: {rgb, k}, the colour of their mood and how strong it is
-function toneNow() { const a = hourTone(), k = tint?.k || 0; return a.map((v, i) => lerp(v, tint ? tint.rgb[i] : v, k)); }
+const SEA = [122, 150, 178], ICE = [138, 208, 255], AMBER = [255, 166, 48];
+function toneNow() { const w = whoIs(); if (w == 'ship' && Date.now() - amber < 11e3) return AMBER; const a = w == 'fisher' ? SEA : w == 'ship' ? ICE : hourTone(), k = (tint?.k || 0) * (w == 'fisher' || w == 'ship' ? .3 : 1); return a.map((v, i) => lerp(v, tint ? tint.rgb[i] : v, k)); }
 function paint(t) {
   const dt = Math.min(.05, (t - prev) / 1000 || 0), on = state == 'on', talking = on && mode == 'speaking', T = t / 1000; prev = t; let to = 0, bars = null;
   if (t > moodT) mood = restMood(); for (const k in G) if (k != 'ln') G[k] = lerp(G[k], MOODS[mood][k], .035); if (G.ln != MOODS[mood].ln) { G.lb *= .8; if (G.lb < .03) G.ln = MOODS[mood].ln; }
   if (on && conv && !typed) try { to = talking ? conv.getOutputVolume() : muted ? 0 : conv.getInputVolume(); if (talking) bars = conv.getOutputByteFrequencyData(); } catch {}
   if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1); spread = lerp(spread, talking ? .82 + Math.min(1, lvl) * .62 : 1, talking ? .16 : .05);   // loud words push her dots apart, soft ones draw them in
-  turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W * .335, H * .24, 230), st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
-  { const q = toneNow(), f = still ? 1 : Math.min(1, dt * .22); tone = tone.map((v, i) => lerp(v, q[i], f)); if (t - toneCss > 400 || !toneCss) { toneCss = t || 1; document.documentElement.style.setProperty('--tone', tone.map(Math.round).join(' ')); } }
+  turn += G.sp * dt * (look == 'fisher' ? .25 : 1); phase += G.bs * dt * (look == 'fisher' ? .45 : 1); ring += dt * 1.5; const R = Math.min(W * .335, H * .24, 230), st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
+  { const q = toneNow(), f = still ? 1 : Math.min(1, dt * (Date.now() - amber < 14e3 || t - lookT < 6000 ? 1.6 : .22)); tone = tone.map((v, i) => lerp(v, q[i], f)); if (t - toneCss > 400 || !toneCss) { toneCss = t || 1; document.documentElement.style.setProperty('--tone', tone.map(Math.round).join(' ')); } }
   const hears = on && conv && !typed && !muted && !left; haloR = lerp(haloR || R * 1.36, R * (1.3 + (hears && !talking ? lvl * .16 : 0) + Math.max(0, spread - 1) * .7), still ? 1 : .14); halo.classList.toggle('on', !!hears); halo.style.transform = `scale(${(haloR / 100).toFixed(4)})`;
+  { const w = whoIs(); if (w != look) { look = w; lookT = t; } } const sea = look == 'fisher', ringed = look == 'ship', closing = ringed && Date.now() - docked < 26e3; gap = lerp(gap, closing ? 0 : .7, still ? 1 : Math.min(1, dt * (closing ? .9 : .5)));
+  const step = Math.floor(T / 3) + (1 - Math.pow(1 - Math.min(1, (T / 3 % 1) * 5), 3));   // the ring turns in small exact steps
   if (!bd) cx.clearRect(0, 0, W, H); const c = tone.map(v => Math.min(255, lerp(v * .42, lerp(v * .92, v * .8 + 60, hue), mix)) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
   for (const p of P) {
+    if (ringed) {   // a thin sharp ring of three fine lines, open at one side; her voice draws an exact wave on it
+      const n = p.i, l = n % 3, v = Math.floor(n / 3) / Math.ceil(P.length / 3), a = -Math.PI / 2 + gap / 2 + v * (Math.PI * 2 - gap) + (still ? 0 : step * .1047), f = bars?.length ? bars[Math.min(bars.length - 1, Math.abs(v - .5) * 1.3 * bars.length | 0)] / 255 : typed && talking ? .35 + .35 * Math.sin(v * 38 + T * 9) : 0;
+      const d = R * (1 + (l - 1) * .034) + (still ? 0 : (l - 1) * f * st * 1.5 + (l == 2 ? front_(v) * st * .8 : 0)), gx = Math.cos(a) * d, gy = Math.sin(a) * d, q = st * (l == 1 ? .115 : .06) * (1 + f * .7 + lvl * .4);
+      if (still) { p.x = gx; p.y = gy; p.q = q; } else { p.vx = (p.vx + (gx - p.x) * .13) * .66; p.vy = (p.vy + (gy - p.y) * .13) * .66; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .3); }
+      if (!bd) { const x = W / 2 + p.x, y = H * CYF + p.y; cx.moveTo(x + p.q, y); cx.arc(x, y, Math.max(.6, p.q), 0, 6.2832); } continue;
+    }
     const u = p.u, a = p.a + (still ? 0 : turn * (p.r % 2 ? 1 : -1) + G.tw * u * .5 * Math.sin(phase * .6)), f = bars?.length ? bars[Math.min(bars.length - 1, u * bars.length * .7 | 0)] / 255 : 0;
     const wave = still ? .5 : .5 + .5 * Math.sin(on && !talking ? T * 2.2 + u * 7 : phase * .9 - u * 5), front = Math.exp(-(((u - ring) * 5) ** 2));   // listening: the waves run inwards, to her
     const d = p.r * st * spread * (G.wd + (still ? 0 : G.br * Math.sin(phase)) + beat * .035) + (still ? 0 : st * (G.jt * Math.sin(T * 1.1 + p.s * 6.3) + (G.lb * 1.3 + lvl * 1.3) * Math.sin(p.a * G.ln + phase * 1.3) * u + f * 1.3 * u + front * 1.1));
-    const lean = (1 - u * u) * st, gx = Math.cos(a) * d + G.lx * lean * Math.sin(phase * .45), gy = Math.sin(a) * d + G.ly * lean, q = st * G.dz * (.14 + .10 * wave + beat * .06 + lvl * .15 * (1 - u * .4) + f * .18 + front * .14);
-    if (still) { p.x = gx; p.y = gy; p.q = q; } else {
+    const lean = (1 - u * u) * st, gx = Math.cos(a) * d + G.lx * lean * Math.sin(phase * .45), gy_ = Math.sin(a) * d * (sea ? .92 : 1) + G.ly * lean, sw = sea && !still ? st * ((.75 + lvl * .8) * Math.sin(Math.cos(a) * d * .021 + T * .55) + .4 * Math.sin(Math.cos(a) * d * .05 - T * .37 + u)) : 0, q = st * G.dz * (sea ? .92 + .16 * Math.sin(Math.cos(a) * d * .021 + T * .55 + 1.2) : 1) * (.14 + .10 * wave + beat * .06 + lvl * .15 * (1 - u * .4) + f * .18 + front * .14);
+    if (still) { p.x = gx; p.y = gy_; p.q = q; } else {
       if (touch) { const dx = p.x - touch.x, dy = p.y - touch.y, l = Math.hypot(dx, dy) || 1, z = R * .38; if (l < z) { const k = (1 - l / z) * 1.5; p.vx += dx / l * k; p.vy += dy / l * k; } }
-      p.vx = (p.vx + (gx - p.x) * .05) * .78; p.vy = (p.vy + (gy - p.y) * .05) * .78; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .22); }
+      p.vx = (p.vx + (gx - p.x) * .05) * .78; p.vy = (p.vy + (gy_ + sw - p.y) * .05) * .78; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .22); }
     if (bd) continue; const x = W / 2 + p.x, y = H * CYF + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
   }
   if (bd) bd.draw(P, st, c); else cx.fill();
@@ -685,10 +721,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), bare = x => EL.stripAudi
 const cut = x => (bare(x).match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) || []).map(q => q.trim()).filter(Boolean).reduce((a, q) => { const l = a.at(-1); if (l && (l.length < 28 || q.length < 14) && l.length + q.length < 130) a[a.length - 1] = l + ' ' + q; else a.push(q); return a; }, []).slice(0, 12);
 function teller(k, heard) {
   const wd = new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long' }), n = b.S.name.x, people = live(b.S.people).filter(p => p.days.includes(k)).map(p => `${p.name}${p.rel ? ` (${p.rel})` : ''}`).join(', '), day_ = k == dayId(Date.now()) ? 'today' : `${daysAgo(k)}`;
-  const say_ = `tell them the story of ${day_} now, out loud, as a friend who gives the day back to them. This one time you may talk longer: six to eight short sentences in a row, in the order it happened, fully in your own character${sailor() ? ', with two or three real jokes with a punchline and your parrot in it' : ', with your dry humour'}. Say everything that happened, name the places and the people, and close the day kindly. Do not ask a question, use no tools, and invent nothing about their day. If something in it is sad or serious, tell that part softly and without a joke. The journal page: "${(live(b.S.days).find(x => x.id == k)?.x || 'empty').replace(/"/g, "'").slice(0, 3000)}" What was logged: ${b.dayText(k).replace(/\n/g, '; ').slice(0, 1500) || 'nothing'}. People: ${people || 'nobody'}.`;
+  const say_ = `tell them the story of ${day_} now, out loud, as a friend who gives the day back to them. This one time you may talk longer: six to eight short sentences in a row, in the order it happened, fully in your own character${sailor() ? ', with two or three real jokes with a punchline and your parrot in it' : ship() ? `, as the ship's log of day ${Glo.doy(b.bounds(k)[0] + 432e5)}` : ', with your dry humour'}. Say everything that happened, name the places and the people, and close the day kindly. Do not ask a question, use no tools, and invent nothing about their day. If something in it is sad or serious, tell that part softly and without a joke. The journal page: "${(live(b.S.days).find(x => x.id == k)?.x || 'empty').replace(/"/g, "'").slice(0, 3000)}" What was logged: ${b.dayText(k).replace(/\n/g, '; ').slice(0, 1500) || 'nothing'}. People: ${people || 'nobody'}.`;
   let c = null, phase = 0, g = null, quiet = 0, early = [], t0 = 0; const go = () => { if (phase || !c) return; phase = 1; c.sendUserMessage(`(app: ${say_})`); };
   return {
-    first: sailor() ? `[laughs] Arrr, sit down${n ? ', ' + n : ''}, and let old Barnaby tell ye about ${day_ == 'today' ? 'today' : 'yer ' + wd}!` : `[playful] Right${n ? ', ' + n : ''}. Get comfortable. This was ${day_ == 'today' ? 'today' : 'your ' + wd}.`,
+    first: ship() ? `Ship's log, day ${Glo.doy(b.bounds(k)[0] + 432e5)}.` : whoIs() == 'fisher' ? `[sighs] Nou${n ? ' ' + n : ''}... Sit down. ${day_ == 'today' ? 'Today' : 'Your ' + wd}, then.` : sailor() ? `[laughs] Arrr, sit down${n ? ', ' + n : ''}, and let old Barnaby tell ye about ${day_ == 'today' ? 'today' : 'yer ' + wd}!` : `[playful] Right${n ? ', ' + n : ''}. Get comfortable. This was ${day_ == 'today' ? 'today' : 'your ' + wd}.`,
     ready(x, asText) { c = x; if (asText) go(); },
     text(x) { if (!phase || g) return; const l = cut(x); if (!l.length) return; g = follower(l); early.forEach(a => g.letters(a)); if (t0) g.voice(t0); heard(l, g); },
     letters(a) { if (phase) g ? g.letters(a) : early.push(a); },
@@ -710,7 +746,7 @@ $('jplay').onclick = async () => {
   const D = new Date(s), P = live(b.S.people).filter(p => p.days.includes(k)).map(p => ({ name: p.name, rel: p.rel, dots: emblem(p, 168) })), wd = D.toLocaleDateString('en-GB', { weekday: 'long' }), me = film = { stop: false, told: false }; $('film').hidden = false; $('filmx').focus();
   try {
     const m = await import('./look/film.js'), make = lines => m.film($('filmc'), { title: wd, date: D.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), stops: lines == plain || !stops.length ? stops : lines.map((x, i) => stops.find(q => norm(q.name).length > 3 && norm(x).includes(norm(q.name))) || stops[Math.round(i * (stops.length - 1) / Math.max(1, lines.length - 1))]), lines, people: P, end: `That was ${wd}.` }, pics); if (me.stop) return;
-    let f = make(plain), v = null, t = 0, prev = 0, w = 0, ready = false; const who = sailor() ? 'Barnaby' : 'Glovia';
+    let f = make(plain), v = null, t = 0, prev = 0, w = 0, ready = false; const who = me_().n;
     (async () => {
       const c = conv; if (state != 'off') stop('One second.'); await Promise.resolve(c?.endSession()).catch(() => {}); if (c) await wait(700); if (me.stop) return;
       const T = text => teller(k, (l, g) => { if (me.stop) return; f = make(l); if (!text) { v = g; me.told = true; } ready = true; });
@@ -733,7 +769,7 @@ $('filmx').onclick = () => shut(); addEventListener('keydown', e => { if (e.key 
 /* ---------- setup ---------- */
 function drawSetup() { const u = get('use', {}), k = dayId(Date.now()).slice(0, 7); if (document.activeElement != $('myname')) $('myname').value = b.S.name.x; $('voice').value = opt.voice; $('useloc').checked = opt.loc; $('used').textContent = `Talked ${Math.round(u.k == k ? u.m : 0)} min on this device this month. ElevenLabs Starter includes 75. Typing costs very little when she only writes.`; $('code').textContent = code.match(/.{4}/g).join(' '); $('sync').textContent = saved; $('eyest').textContent = !oco.key ? 'Not connected.' : !eyes.t ? 'Connected.' : eyes.on ? `The camera is on${eyes.bat > 0 ? `, battery ${eyes.bat}%` : ''}.` : 'Connected, but the camera is off now.'; $('eyef').hidden = !!oco.key; $('eyeno').hidden = $('eyetry').hidden = $('eartry').hidden = !oco.key; }
 const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $('at').textContent = t; $('ayes').textContent = yes; $('ayes').className = 'btn' + (field ? '' : ' danger'); $('afield').hidden = !field; $('ain').value = ''; $('ask').returnValue = ''; $('ask').onclose = () => ok($('ask').returnValue == 'yes' ? (field ? $('ain').value : true) : null); $('ask').showModal(); });
-const whoName = () => { document.querySelector('.top h1').textContent = sailor() ? 'Barnaby' : 'Glovia'; $('sayt').setAttribute('aria-label', $('sayt').placeholder = `Type to ${sailor() ? 'Barnaby' : 'Glovia'}`); };
+const whoName = () => { document.querySelector('.top h1').textContent = me_().n; $('sayt').setAttribute('aria-label', $('sayt').placeholder = `Type to ${me_().n}`); };
 $('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0]; whoName();
 const saveOpt = () => put('opt', opt);
 $('voice').onchange = () => { const on = state != 'off'; setVoice($('voice').value); if (on) begin(false); }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
@@ -801,16 +837,17 @@ addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select
 let holdT = 0; const LANGS = { follow: 'Follow me', en: 'English', nl: 'Nederlands', uk: 'Українська' }, LANGN = { en: 'English', nl: 'Dutch', uk: 'Ukrainian' };
 $('sky').addEventListener('pointerdown', e => { clearTimeout(holdT); if (!e.isPrimary || e.button > 0 || Math.hypot(e.clientX - W / 2, e.clientY - H * CYF) > Math.max(120, Math.min(W * .335, H * .24) * 1.4)) return; holdT = setTimeout(() => { gone = true; touch = null; navigator.vibrate?.(12); wheel(true); }, 520); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(holdT)); $('talkv').addEventListener('contextmenu', e => e.preventDefault());
-const bgirl = () => VOICES.find(v => v[0] == opt.lady && v[0] != PIRATE)?.[0] || VOICES[0][0];
-function setVoice(v) { if (v != PIRATE) opt.lady = v; opt.voice = v; saveOpt(); $('voice').value = v; whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') stop('One second.'); }
-function sampleVoice(v) { if (v != opt.voice) setVoice(v); else if (state != 'off') stop('One second.'); tapped = v == PIRATE ? 'Arrr! Barnaby here. This be me voice, salted and slightly rusty. Shall we sail on together?' : "It's me, Glovia. This is how I sound. Shall we go on like this?"; begin(false); }
+const bgirl = () => VOICES.find(v => v[0] == opt.lady && !WHO[v[0]])?.[0] || VOICES[0][0];
+function setVoice(v) { if (!WHO[v]) opt.lady = v; opt.voice = v; saveOpt(); $('voice').value = v; whoName(); if (opt.bell && opt.bell != 'off') bellPost({ op: 'set', who: who_(), tz: zone() }).catch(() => {}); if (state != 'off') stop('One second.'); }
+const SAMPLE = { sailor: 'Arrr! Barnaby here. This be me voice, salted and slightly rusty. Shall we sail on together?', glovia: "It's me, Glovia. This is how I sound. Shall we go on like this?", fisher: "[sighs] Nou... Harmen. [grumpy] This is what forty years of salt wind does to a voice. [pause] Could be worse.", ship: 'Captain on deck. This is H J three, computer of this ship. Voice test: complete. Shall we proceed?' };
+function sampleVoice(v) { if (v != opt.voice) setVoice(v); else if (state != 'off') stop('One second.'); tapped = SAMPLE[whoIs(v)]; begin(false); }
 const setSubs = on => { opt.subs = on; saveOpt(); if (!on) tellLine(''); }, setLang = l => { opt.lang = l; saveOpt(); if (state == 'on') conv.sendContextualUpdate(langRule()); };
 const langRule = () => opt.lang && LANGN[opt.lang] ? `LANGUAGE: always speak ${LANGN[opt.lang]}, whatever language they use.` : 'LANGUAGE: speak the language they speak at that moment, English, Dutch or Ukrainian, and change along with them at once, also in the middle of a talk.';
 const rulesText = () => ' ' + langRule() + (hushed() ? ` QUIET NOW${opt.nn == dayId(Date.now()) ? ' (they said "not now" today)' : ' (quiet hours)'}: do not start any subject by yourself and do not greet. Only answer, shortly.` : '');
 const setQuiet = (a, z) => { opt.qh = a ? [a, z] : null; saveOpt(); };
 const WHEEL = {
-  main: () => [['mic', 'Voice', sailor() ? 'Barnaby' : 'Glovia', () => wheel('voice')], ['subs', 'Subtitles', opt.subs === false ? 'Off' : 'On', () => { setSubs(opt.subs === false); wheel('main'); }], ['moon', 'Quiet hours', opt.qh ? opt.qh.join('-') : 'Off', () => { wheel(false); if (opt.qh) [$('qa').value, $('qb').value] = opt.qh; $('qdlg').returnValue = ''; $('qdlg').showModal(); }], ['lang', 'Language', LANGS[opt.lang || 'follow'], () => wheel('lang')], ['shield', 'Privacy', '', () => { wheel(false); show('privv'); }], ['photo', 'Photo', '', () => { wheel(false); openCam(); }], ['sliders', 'More', '', () => { wheel(false); show('setupv'); }]],
-  voice: () => [['dots', 'Glovia', 'hear her', () => { wheel(false); sampleVoice(bgirl()); }, !sailor()], ['dots', 'Barnaby', 'hear him', () => { wheel(false); sampleVoice(PIRATE); }, sailor()]],
+  main: () => [['mic', 'Voice', me_().n, () => wheel('voice')], ['subs', 'Subtitles', opt.subs === false ? 'Off' : 'On', () => { setSubs(opt.subs === false); wheel('main'); }], ['moon', 'Quiet hours', opt.qh ? opt.qh.join('-') : 'Off', () => { wheel(false); if (opt.qh) [$('qa').value, $('qb').value] = opt.qh; $('qdlg').returnValue = ''; $('qdlg').showModal(); }], ['lang', 'Language', LANGS[opt.lang || 'follow'], () => wheel('lang')], ['shield', 'Privacy', '', () => { wheel(false); show('privv'); }], ['photo', 'Photo', '', () => { wheel(false); openCam(); }], ['sliders', 'More', '', () => { wheel(false); show('setupv'); }]],
+  voice: () => [['glovia', 'hear her'], ['sailor', 'hear him'], ['fisher', 'hear him'], ['ship', 'hear her']].map(([w, t]) => ['dots', Glo.CAST[w].n, t, () => { wheel(false); sampleVoice(voiceOf(w)); }, whoIs() == w]),
   lang: () => Object.entries(LANGS).map(([k, n]) => ['lang', n, '', () => { setLang(k); wheel(false); }, (opt.lang || 'follow') == k])
 };
 function wheel(w) {
@@ -834,7 +871,7 @@ const DO = {
   show_person: x => { const p = b.findPerson(x); if (!p) return `You do not know anybody called ${x}.`; profile(p); return `${p.name} is on the screen.`; }, go_back: () => { goBack(); return 'Back to you.'; },
   subtitles_on: () => (setSubs(true), 'Subtitles are on.'), subtitles_off: () => (setSubs(false), 'Subtitles are off.'), quiet_hours: x => { const m = /(\d\d?)(?::(\d\d))?\D+(\d\d?)(?::(\d\d))?/.exec(x || ''); if (!m) { setQuiet(null); return 'There are no quiet hours now.'; } const f = (h, q) => String(Math.min(23, +h)).padStart(2, '0') + ':' + (q || '00'); setQuiet(f(m[1], m[2]), f(m[3], m[4])); return `Quiet hours are from ${opt.qh[0]} to ${opt.qh[1]}.`; },
   not_now: () => { opt.nn = dayId(Date.now()); saveOpt(); return 'You start nothing by yourself any more today. Say okay in two words and be quiet.'; }, talk_again: () => { opt.nn = ''; saveOpt(); return 'You may start talking by yourself again.'; }, talk_more: () => { opt.muse = 'often'; $('muse').value = 'often'; saveOpt(); return 'You talk more often by yourself from now on.'; }, talk_less: () => { opt.muse = 'rare'; $('muse').value = 'rare'; saveOpt(); return 'You say something by yourself at most every half hour.'; },
-  language: x => { const l = /dutch|nederl|нід|голл/i.test(x) ? 'nl' : /ukr|укр|oekr/i.test(x) ? 'uk' : /engl|англ/i.test(x) ? 'en' : 'follow'; setLang(l); return langRule(); }, voice: x => { const p = /pirate|sailor|barnaby|piraat|пірат/i.test(x), v = p ? PIRATE : bgirl(); if (v == opt.voice) return 'You already are that one.'; setTimeout(() => sampleVoice(v), 1800); return 'Say goodbye in three words: the other one takes over in two seconds.'; },
+  language: x => { const l = /dutch|nederl|нід|голл/i.test(x) ? 'nl' : /ukr|укр|oekr/i.test(x) ? 'uk' : /engl|англ/i.test(x) ? 'en' : 'follow'; setLang(l); return langRule(); }, sounds: x => { opt.beeps = !/off|uit|вимк|no|geen/i.test(x); saveOpt(); return opt.beeps ? 'The system sounds are on.' : 'The system sounds are off.'; }, voice: x => { const w = /pirate|sailor|barnaby|piraat|пірат|барнабі/i.test(x) ? 'sailor' : /fisher|harmen|visser|рибал|гармен|хармен/i.test(x) ? 'fisher' : /ship|computer|hj|schip|комп|корабел/i.test(x) ? 'ship' : 'glovia', v = voiceOf(w); if (v == opt.voice) return 'You already are that one.'; setTimeout(() => sampleVoice(v), 1800); return 'Say goodbye in three words: the other one takes over in two seconds.'; },
   take_photo: () => { goBack(); openCam(); return 'The camera is open. They press the round button.'; }, pocket_mode: () => { goBack(); setTimeout(() => pocket(true), 300); return 'The screen goes black. Two quick taps on your dots bring you back.'; }, type_mode: () => { setTimeout(() => { $('quiet').checked = true; $('quiet').onchange(); }, 1500); return 'They can type to you now.'; },
   notifications_on: () => { show('setupv'); return 'Their phone wants a touch for this. The page is open: choose it under Notifications.'; },
   delete_place: x => erase_('place', x, b.ownPlace(x) || b.placeLike(x), p => [b.label(p), () => b.drop('places', p.id)]), delete_person: x => erase_('person', x, b.findPerson(x), p => [p.name, () => b.drop('people', p.id)]), delete_day: x => erase_('day', x, b.dayOf(x), k => [new Date(b.bounds(k)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), () => b.dropDay(k)])
@@ -845,5 +882,5 @@ $('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(
 $('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
-window.__glo = { stars: () => smap, feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
+window.__glo = { beep, dock, alarm, chirp, arrived, tease, Glo_: Glo, stars: () => smap, feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
 }

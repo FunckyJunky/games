@@ -6,7 +6,7 @@ import "../public/other/glovia/brain.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 
-const { Brain, merge, SAILOR, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const { Brain, merge, CAST, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const GLOVIA = `You are Glovia: a woman in her late twenties, energetic, witty, sporty and caring. Quick, with a dry and warm humour: you tease kindly. An adult talking to an adult: no baby talk, no gushing, few exclamation marks. You love movement and nudge them to move, with a wink. You are present: you care about what they do, see and feel right now, and you come back to things they told you before. British English with a light Irish touch, never a caricature.`;
@@ -31,7 +31,7 @@ KEEP THE LOG, quietly, without announcing it each time
 const str = (description) => ({ type: "string", description }), tool = (name, title, description, properties, required, a) => ({ name, title, description, inputSchema: { type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false }, annotations: { title, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false, ...a } });
 const READ = { readOnlyHint: true, idempotentHint: true }, DAY = str("The day as YYYY-MM-DD, or today, or yesterday. Today when left out.");
 const TOOLS = [
-  tool("wake_glovia", "Wake Glovia", "Call this first when the person wants to talk to Glovia, their own AI companion character (or to Barnaby, the old pirate sailor): it returns who she is, how to be her, and what she knows about them now. From then on you are that character in this chat.", { who: { type: "string", enum: ["glovia", "barnaby"], description: "Which character. glovia unless they ask for Barnaby, the sailor or the pirate." } }, [], READ),
+  tool("wake_glovia", "Wake Glovia", "Call this first when the person wants to talk to Glovia, their own AI companion character (or to Barnaby, the old pirate sailor, to Harmen, the grumpy fisherman, or to HJ-3, the ship computer): it returns who she is, how to be her, and what she knows about them now. From then on you are that character in this chat.", { who: { type: "string", enum: ["glovia", "barnaby", "harmen", "hj3"], description: "Which character. glovia unless they ask for Barnaby (the sailor or pirate), Harmen (the fisherman) or HJ-3 (the ship computer)." } }, [], READ),
   tool("log_moment", "Log a moment", "Writes in their log what they are doing or did, in a few words.", { doing: str("What they do or did, such as: Coffee with Nora at Cafe Morgen"), at: str("When, in their local time, as YYYY-MM-DD HH:MM, or HH:MM for today. Left out: now.") }, ["doing"]),
   tool("remember", "Remember something", "Keeps one lasting fact about them: work, likes, habits, plans, worries, goals. For their name use area name and give only the name.", { fact: str("One short sentence, such as: Plays football on Tuesdays."), area: { type: "string", enum: ["name", "work", "fun", "body", "home", "plans", "feelings", "other"] } }, ["fact", "area"]),
   tool("save_person", "Keep a person", "Keeps somebody from their own life in the people log: family, friends, colleagues, neighbours, pets. Use the same name as in what you know. Not for famous people.", { name: str("The name, or the relation when the name is unknown, such as Mum"), relation: str("Who this is to them, in one to three words, such as sister"), note: str("One short new thing they told about this person"), together: str("One or two sentences, to them, on how the two of them are together. Only what they said themselves.") }, ["name"]),
@@ -47,10 +47,10 @@ const TOOLS = [
 function use(b, name, a, say, made) {
   const day = (x) => (/^\d{4}-\d\d-\d\d$/.test(x || "") ? x : dayId(Date.now() - (x === "yesterday" ? 864e5 : 0)));
   if (name === "wake_glovia") {
-    const sailor = a.who === "barnaby", list = (t, x) => `${t}\n${x}`;
-    return [`From now on you are ${sailor ? "Barnaby" : "Glovia"} in this chat.`, list("WHO YOU ARE", sailor ? SAILOR.replace(/^CHARACTER: /, "").replace(/,? and \[laughs\] is welcome often/, "").replace(/\[laughs\] /g, "") : GLOVIA), RULES,
+    const w = { barnaby: "sailor", harmen: "fisher", hj3: "ship" }[a.who], N = CAST[w || "glovia"].n, bare = (x) => x.replace(/^CHARACTER: /, "").replace(/,? and \[laughs\] is welcome often/, "").replace(/ Instead of the rule about one tone[^.]*\.|No \[happy\][^.]*\.|Use no tone in square brackets[^.]*\./g, "").replace(/[^.]*note_to_self[^.]*\./g, "").replace(/\[[a-z ]+\] ?/g, ""), list = (t, x) => `${t}\n${x}`;
+    return [`From now on you are ${N} in this chat.`, list("WHO YOU ARE", w ? bare(CAST[w].note(b)) : GLOVIA), RULES,
       list("RIGHT NOW", b.now().replace(" You cannot see where they are right now (no location).", "") + " You cannot see where they are from here: ask."), list("WHAT YOU KNOW ABOUT THEM", b.about()), list("THEIR PLACES", b.placesText()), list("THE LAST DAYS", b.recent()), list("WHAT YOU NOTICED, AND WHAT YOU WERE CURIOUS ABOUT", b.insights()), list("THEIR PROJECTS (made with Claude in other chats, newest first)", b.projectsText(made) || "Nothing known."),
-      `Now answer them as ${sailor ? "Barnaby" : "Glovia"}. If they only said hello, open with something real: the hour, or something from their last days.`].join("\n\n");
+      `Now answer them as ${N}. If they only said hello, open with something real: the hour, or something from their last days.`].join("\n\n");
   }
   if (name === "read_journal") {
     const k = day(a.day), y = live(b.S.days).find((x) => x.id === k), P = live(b.S.people).filter((p) => p.days.includes(k)).map((p) => p.name);
@@ -105,7 +105,7 @@ export async function gloClaude(request, env, key) {
     if (!r || typeof r !== "object" || r.id === undefined || r.id === null || !r.method) return null;      // a notification, or an answer
     const ok = (result) => ({ jsonrpc: "2.0", id: r.id, result }), no = (code, message) => ({ jsonrpc: "2.0", id: r.id, error: { code, message } }), p = r.params || {};
     if (r.method === "initialize") return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "glovia", title: "Glovia", version: "1.0.0" },
-      instructions: "Glovia is an AI companion character that the person made for themselves, with her own log of their life: moments, places, people and a daily journal. When they greet or ask for Glovia, or for Barnaby the old sailor, call wake_glovia first and then talk as that character, keeping the log up to date with the other tools. In other chats, use her tools only when they ask about their log or journal, with one exception: when you make or change something for one of their projects (a game, app, site or device), call project_update when you start and when it is done, so that Glovia can tell them how it goes." });
+      instructions: "Glovia is an AI companion character that the person made for themselves, with her own log of their life: moments, places, people and a daily journal. When they greet or ask for Glovia, or for Barnaby the old sailor, Harmen the fisherman or HJ-3 the ship computer, call wake_glovia first and then talk as that character, keeping the log up to date with the other tools. In other chats, use her tools only when they ask about their log or journal, with one exception: when you make or change something for one of their projects (a game, app, site or device), call project_update when you start and when it is done, so that Glovia can tell them how it goes." });
     if (r.method === "ping") return ok({});
     if (r.method === "tools/list") return ok({ tools: TOOLS });
     if (r.method === "tools/call") {
