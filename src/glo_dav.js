@@ -28,9 +28,9 @@ function tree(songs) {
   return { T, kids };
 }
 const seen = new Map();   // a player asks for a song in many pieces: the list is kept for a minute
-async function listOf(env, k, fresh) { const c = seen.get(k); if (c && !fresh && Date.now() - c.at < 60e3) return c; const x = { at: Date.now(), ...tree(await songsOf(env, k)) }; if (seen.size > 30) seen.clear(); seen.set(k, x); return x; }
+async function listOf(env, k, fresh, life = 60e3) { const c = seen.get(k); if (c && !fresh && Date.now() - c.at < life) return c; const x = { at: Date.now(), ...tree(await songsOf(env, k)) }; if (seen.size > 30) seen.clear(); seen.set(k, x); return x; }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), href = (p, dir) => "/dav" + p.split("/").map(encodeURIComponent).join("/") + (dir ? "/" : "");
-const entry = (p, v) => `<D:response><D:href>${esc(href(p, v.dir))}</D:href><D:propstat><D:prop><D:displayname>${esc(p.split("/").pop() || "Glovia music")}</D:displayname>${v.dir ? "<D:resourcetype><D:collection/></D:resourcetype>" : `<D:resourcetype/><D:getcontentlength>${v.n}</D:getcontentlength><D:getcontenttype>audio/mpeg</D:getcontenttype><D:getetag>"${v.id.slice(0, 32)}"</D:getetag><D:creationdate>${new Date(v.at).toISOString()}</D:creationdate><D:getlastmodified>${new Date(v.at).toUTCString()}</D:getlastmodified>`}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
+const entry = (p, v) => `<D:response><D:href>${esc(href(p, v.dir))}</D:href><D:propstat><D:prop><D:displayname>${esc(p.split("/").pop() || "Glovia music")}</D:displayname>${v.dir ? "<D:resourcetype><D:collection/></D:resourcetype>" : `<D:resourcetype/><D:getcontentlength>${v.n}</D:getcontentlength><D:getcontenttype>audio/mpeg</D:getcontenttype><D:getetag>"${v.id.slice(0, 32)}${v.v ? "-" + v.v.toString(36) : ""}"</D:getetag><D:creationdate>${new Date(v.at).toISOString()}</D:creationdate><D:getlastmodified>${new Date(Math.max(v.at, v.v || 0)).toUTCString()}</D:getlastmodified>`}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
 
 export async function handleDav(request, env, url) {
   const m = request.method, say = (s, t, h) => new Response(m === "HEAD" ? null : t, { status: s, headers: { "content-type": "text/plain; charset=utf-8", ...H, ...h } });
@@ -41,8 +41,8 @@ export async function handleDav(request, env, url) {
   if (!["PROPFIND", "GET", "HEAD"].includes(m)) return say(403, "This music can only be played here, not changed.");
   if (!env.MUSIC) return say(503, "The music storage is not switched on yet.");
   let p; try { p = decodeURIComponent(url.pathname.slice(4)).normalize("NFC").replace(/\/+$/, ""); } catch (e) { return say(400, "That address is not right."); }
-  let L = await listOf(env, w.k, m === "PROPFIND" && !p), v = L.T.get(p); if (!v) { L = await listOf(env, w.k, true); v = L.T.get(p); } if (!v) return say(404, "There is nothing with that name.");
+  let L = await listOf(env, w.k, m === "PROPFIND" && !p, m === "PROPFIND" ? 4e3 : 60e3), v = L.T.get(p); if (!v) { L = await listOf(env, w.k, true); v = L.T.get(p); } if (!v) return say(404, "There is nothing with that name.");
   if (m === "PROPFIND") { const kids = v.dir && request.headers.get("depth") !== "0" ? (L.kids.get(p) || []) : []; return new Response(`<?xml version="1.0" encoding="utf-8"?>\n<D:multistatus xmlns:D="DAV:">${[p, ...kids].map((x) => entry(x, L.T.get(x))).join("")}</D:multistatus>`, { status: 207, headers: { ...H, DAV: "1", "content-type": "application/xml; charset=utf-8" } }); }
-  return v.dir ? say(200, (L.kids.get(p) || []).map((x) => x.split("/").pop()).join("\n")) : sendSong(request, env, w.k, v.id);
+  return v.dir ? say(200, (L.kids.get(p) || []).map((x) => x.split("/").pop()).join("\n")) : sendSong(request, env, w.k, v.id, true);
 }
 export async function burnDoor(env, k) { await table(env); await env.DB.prepare(`DELETE FROM glo_dav WHERE k = ?`).bind(k).run(); seen.delete(k); }
