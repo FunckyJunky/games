@@ -455,7 +455,7 @@ function say(me, s) {
   talk.push((me ? 'Them: ' : `${me_().n}: `) + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
 }
 function set(s, line) {
-  state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Pause Glovia'); $('sayf').hidden = !(s == 'on' && typed);
+  state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Get her attention'); $('sayf').hidden = !(s == 'on' && typed);
   if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) tellLine(line);
 }
 const noMic = e => /NotAllowed|Permission denied|NotFound|Requested device/i.test((e?.name || '') + (e?.message || e || ''));
@@ -502,7 +502,7 @@ function hush() {
   D.getUserMedia = async () => d.stream.clone(); return { back() { D.getUserMedia = was; }, end() { D.getUserMedia = was; try { o.stop(); a.close(); } catch {} } };
 }
 async function start(asText, auto, tale) {   // auto: started by opening the app, not by a touch
-  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, hi = tale ? '' : takeHi(), due = tale ? '' : takeWake(), back = tale ? null : lastTalk(); typed = asText; silent = asText && opt.loud === false; heard = Date.now(); mused = 0; quietMic?.end(); quietMic = null; rested = false; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
+  let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, tap_ = byTap && !tale, hi = tale ? '' : takeHi(), due = tale ? '' : takeWake(), back = tale ? null : lastTalk(); typed = asText; silent = asText && opt.loud === false; heard = Date.now(); mused = 0; quietMic?.end(); quietMic = null; rested = false; talk = []; thread = back ? back.l : []; set('wait', 'One second.');
   try {
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
@@ -510,7 +510,7 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
     else if (!silent && auto && !await soundOk()) { if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(true); }, { once: true, capture: true }); return; }
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
     if (!tale && !hi && !back && opt.loc && !b.wx && new Date().getHours() < 12 && get('opened', '') != dayId(Date.now())) await Promise.race([Promise.resolve(spotNow()).then(f => { if (f && !b.fix) b.fix = f; return weather(); }), new Promise(r => setTimeout(r, 2600))]).catch(() => {}); if (me != run) return drop();
-    const open_ = tale || hi ? null : due ? { x: due } : back ? null : opening();
+    const open_ = tale || hi ? null : due ? { x: due } : back ? null : tap_ && get('opened', '') == dayId(Date.now()) ? { x: POKE() } : opening();
     const first = tale ? tale.first : !hi && hushed() || open_ ? '' : hi ? (/^\[/.test(hi) ? '' : me_().tag) + hi : back ? '' : { sailor: () => b.ahoy(), fisher: () => b.nou(), ship: () => b.deck(), glovia: () => b.hello() }[whoIs()](), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
@@ -522,7 +522,7 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
       onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; chirp(mode); tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error', cut = !bad && !tale && Date.now() - t0 > 9.5 * MIN && Date.now() - spoke < 3 * MIN; if (cut) setTimeout(() => begin(true), 300); if (tour) setTimeout(() => { rested = true; }, 0); end(cut ? 'One second.' : bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) }).finally(() => quietMic?.back());
     drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (!tale && !hushed()) put('self', Date.now()); if (open_) { c.sendUserMessage(`(app: ${open_.x}${langHint()})`); }
-    if (back && !hi && !open_ && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open. Say it the way only ${me_().n} would.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    if (back && !hi && !open_ && tap_) { pokeT = Date.now(); app(POKE()); } else if (back && !hi && !open_ && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open. Say it the way only ${me_().n} would.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${me_().n}`; tapped ||= hi; wakeUp ||= due; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -543,11 +543,14 @@ async function think() {   // after a talk: what she learned, who came up, and t
 // No buttons: she starts when the app opens and stops when it closes. A tap on the dots pauses her or wakes her.
 const stop = line => { hushSong(); const c = conv; if (state == 'on') end(line); else { run++; set('off', line); } c?.endSession(); };
 const begin = auto => { if (music?.playing) { if (auto) return; music.pause(); } if (state == 'off' && opt.met && document.visibilityState == 'visible') start(!!opt.quiet, auto); };
-// one tap: wake her or pause her. Two taps: pocket mode
+// one tap asks for her attention: "Yes? What's up?". The small microphone pauses her. Two taps: pocket mode
+let pokeT = 0, byTap = false;
+const POKE = () => `they just tapped you once, like a tap on the shoulder. They want your attention, nothing more. React with ONE very short line of two to six words, in your own way and in their language, such as "Oh, what's up?", "Yes? What is it?" or "Hm? I'm here.", a different one each time. Do not greet, do not introduce yourself, do not sum up or go on with what you were talking about, do not start a subject. Then stop and listen.${langHint()}`;
+const poke = () => { const n = Date.now(); if (state != 'on' || film || n - pokeT < 5000) return; pokeT = heard = n; app(POKE()); };
 let tapAt = 0, tapWait = 0;
 $('sky').onclick = e => {
-  e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') return begin(false);
-  if (hushSong('')) { tapAt = 0; return; } if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(() => { if (state != 'off') stop('Paused. Tap the dots to talk.'); }, 360);
+  e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') { byTap = true; begin(false); byTap = false; return; }
+  if (hushSong('')) { tapAt = 0; return; } if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(poke, 360);
 };
 // pocket mode: a black screen that takes no touches but two quick ones on the dots. The talk goes on, and the phone stays awake for it
 let inPocket = false, pocketTap = null, pocketWake = null, pocketT = 0;
@@ -667,10 +670,10 @@ let cot = null, cotF = null, cotAsk = 0, cotSig = '', cotHi = false, cotWay = fa
 const cotWant = () => LK.cottage && whoIs() == 'glovia', cotLook = () => ({ style: LK.cstyle, fireK: LK.fireK, voiceK: LK.voiceK, sparkK: LK.sparkK, lampK: LK.lampK, loose: LK.loose, self: LK.selfmove, beadSize: LK.beadSize, glow: LK.glow, move: LK.move, ownHue: LK.ownHue, hue: LK.hue, sat: LK.sat });
 const cotDo = n => { try { cot?.react(n); } catch (e) { console.warn('cottage', e); } };
 function cotSync() {
-  const want = cotWant(); if (want && !cotF) { const f = cotF = el('iframe'); f.title = 'Her cottage'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = 'cottage/index.html?app&v=1' + (LK.quality != 'auto' ? '&quality=' + LK.quality : ''); $('cotw').hidden = false; $('cotw').replaceChildren(f); clearTimeout(cotAsk); cotAsk = setTimeout(() => { if (cotF == f && !cot) { cotOff(); looks.set({ cottage: false }); tellLine('The cottage does not open on this phone right now. I am back in my dots.'); } }, 40e3); }
+  const want = cotWant(); if (want && !cotF) { const f = cotF = el('iframe'); f.title = 'Her cottage'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = 'cottage/index.html?app&v=3' + (LK.quality != 'auto' ? '&quality=' + LK.quality : ''); $('cotw').hidden = false; $('cotw').replaceChildren(f); clearTimeout(cotAsk); cotAsk = setTimeout(() => { if (cotF == f && !cot) { cotOff(); looks.set({ cottage: false }); tellLine('The cottage does not open on this phone right now. I am back in my dots.'); } }, 40e3); }
   if (!want && cotF) cotOff(); if (!cot) return; cot.set(cotLook()); cotWorld();
 }
-function cotOff() { clearTimeout(cotAsk); const f = cotF; cotF = cot = null; cotSig = ''; document.documentElement.classList.remove('cot'); $('cotback').hidden = $('cotstop').hidden = true; setTimeout(() => { if (cotF) return; f?.remove(); $('cotw').hidden = true; }, still ? 0 : 950); }
+function cotOff() { clearTimeout(cotAsk); const f = cotF; cotF = cot = null; cotSig = ''; document.documentElement.classList.remove('cot'); $('cotback').hidden = true; setTimeout(() => { if (cotF) return; f?.remove(); $('cotw').hidden = true; }, still ? 0 : 950); }
 // the weather, the hour, where they are and their own photos
 function cotWorld() {
   if (!cot) return; const h = new Date().getHours(), w = b.wx, i = w ? wxIcon(w) : '', day = w ? !!w.day : h >= 7 && h < 19, when = day && h < 18 ? 'morning' : h >= 22 || h < 6 ? 'night' : 'evening', sig = [when, i].join(); if (sig != cotSig) { const first = !cotSig, was = cotSig.split(',')[1]; cotSig = sig; cot.set({ when, rain: i == 'rain' || i == 'storm' }); cot.storm(i == 'storm'); if (!first && i != was) setTimeout(cotDo, 900, i == 'storm' ? 'storm' : i == 'rain' ? 'rain' : i == 'sun' ? 'sun' : ''); }
@@ -678,17 +681,17 @@ function cotWorld() {
   const P = live(b.S.moments).filter(m => m.f).sort((x, y) => y.t - x.t).slice(0, 3); Promise.all(P.map(async m => ({ id: m.id, url: await photoUrl(m.f) }))).then(l => cot?.photos(l.filter(x => x.url))).catch(() => {});
 }
 setInterval(() => { if (cot && document.visibilityState == 'visible') cotWorld(); }, MIN / 2);
-setInterval(() => { if (!cot) return; cot.sleep(!(view == 'talkv' || slide) || inPocket || !!cam || !!film || document.visibilityState != 'visible'); $('cotstop').hidden = state != 'on' || view != 'talkv'; }, 250);
+setInterval(() => { $('cotstop').hidden = state != 'on' || view != 'talkv'; if (!cot) return; cot.sleep(!(view == 'talkv' || slide) || inPocket || !!cam || !!film || document.visibilityState != 'visible'); }, 250);
 // what her words do to her body, next to the feeling that colours her dots
 const cotTone = s => { if (!cot) return; const t = /\[([^\]]+)\]/.exec(s)?.[1] || '', f = [[/laugh|giggl|chuckl|snort/i, 'laugh'], [/gasp|surpris|shock/i, 'surprise'], [/proud|cheer/i, 'proud'], [/sing|hum/i, 'sing'], [/yawn|sleep|tired/i, 'sleepy'], [/soft|gentl|sympath|sad|tender/i, 'sad'], [/think|hmm|paus/i, 'think'], [/sigh|bored/i, 'shrug'], [/whisper|excit/i, 'excited']].find(x => x[0].test(t)); if (f) cotDo(f[1]); else if (/^(no|nee|ні)\b[,. ]/i.test(s)) cotDo('no'); else if (/^(yes|yeah|exactly|ja|precies|так)\b[,. !]/i.test(s)) cotDo('nod'); };
 globalThis.cottageSays = (k, x) => {
   if (k == 'touch') { for (const a of engines) if (a.state == 'suspended') a.resume().catch(() => {}); return; }
   if (k == 'ready') { clearTimeout(cotAsk); cot = cotF?.contentWindow.cottage || null; if (!cot || !cotWant()) return cotOff(); cot.set(cotLook()); cotWorld(); document.documentElement.classList.add('cot'); if (saidEl.textContent == FIRE) tellLine(''); if (state == 'on') setTimeout(cotDo, 900, 'hello'); return; }
-  if (!cot || view != 'talkv') return; if (k == 'hold') { navigator.vibrate?.(12); gone = false; wheel(true); } else if (k == 'swipe') show(x == 'up' ? 'lifev' : 'placesv'); else if (k == 'tap') $('sky').click(); else if (k == 'zoom') $('cotback').hidden = !x; else if (k == 'stars') show('placesv');
+  if (!cot || view != 'talkv') return; if (k == 'hold') { navigator.vibrate?.(12); gone = false; wheel(true); } else if (k == 'swipe') show(x == 'up' ? 'lifev' : 'placesv'); else if (k == 'tap') $('sky').click(); else if (k == 'poke') poke(); else if (k == 'zoom') $('cotback').hidden = !x; else if (k == 'stars') show('placesv');
   else if (k == 'photo') { const m = x && live(b.S.moments).find(q => q.id == x); if (m) bigPhoto(m); else tellLine('Show me a photo, and it gets a frame here.'); }
   else if (k == 'month') { const n = new Date(), d = b.dayList().find(q => { const D = new Date(b.bounds(q)[0]); return D.getMonth() == x && n - D < 330 * 864e5; }); if (d) { day = d; pg = 0; show('lifev'); } else tellLine('That book is still empty.'); }
 };
-$('cotback').onclick = () => cot?.near(false); $('cotstop').onclick = () => $('sky').click();
+$('cotback').onclick = () => cot?.near(false); $('cotstop').onclick = () => { if (state != 'off') stop('Paused. Tap the dots to talk.'); };
 const FIRE = 'One moment. I am lighting the fire.', setCot = on => { if (on && whoIs() != 'glovia') { looks.set({ cottage: true }); return tellLine("The cottage is Glovia's home. Choose her voice and you find her there."); } looks.set({ cottage: on }); if (on) tellLine(FIRE); };
 
 /* ---------- places ---------- */
