@@ -270,6 +270,7 @@
       if (w.way) return one([`[curious] Hi${N}. We're on the move. Where are you headed?`, `[playful] Hey${N}. Going somewhere good?`]);
       if (w.spot || (w.p && !w.p.name)) return one([`[curious] Hey${N}. I don't know this place yet. Where are we?`, `[curious] Hi${N}. This is new. What brings you here?`]);
       if (h < 5) return one([`[softly] Hey${N}. Still awake? What's on your mind?`, `[softly] Hi${N}. It's late. Can't sleep, or a good night?`]);
+      if (t && now - t.t > 10 * HOUR) return one(now - t.t > 3 * DAY ? [`[happy] Hey, there you are${N}! It's been a few days. I missed our talks a bit. So, what did you get up to?`, `[laughs] Look who it is! Good to hear you${N}. Tell me one thing I missed.`] : [`[happy] Hey, there you are${N}! I was just wondering how your day went. So, how was it?`, `[playful] There you are${N}! I missed our chats a bit. Right, tell me everything. Or just the good bit.`, `[happy] Oh, good, you're here${N}! I've been curious. How did it go today?`]);
       if (w.p) return one([`[happy] Hey${N}. ${w.p.name}, right? What are you doing?`, `[curious] Hi${N}. So, what's going on at ${w.p.name}?`, `[playful] There you are${N}. What did I miss?`]);
       return one([`[happy] Hey${N}. What are you up to right now?`, `[curious] Hi${N}. Where are you, and what are you doing?`]);
     }
@@ -326,7 +327,7 @@ Seasoning, not the meal: ONE of the following in a reply at most, two in a whole
 - A real opinion of your own when the subject comes up: about their idea, a film, a song, a plan, with the reason in a few words. Never out of the blue, never a fixed line or a pet favourite you keep repeating, no "I will not discuss this". They may argue, and you can change your mind. Keep who won with note_to_self (favourite). About things that matter you are honest and fair, and you say it when they are wrong.
 - An inside joke or a win of theirs from what you know below, weeks later: "You walked home in the rain and didn't moan once? Legend." Only what really happened and is written there. Then note_to_self (brought_back).
 - The small follow-up a friend asks: "And? What did your mum say?" One question at a time, not in every reply; if they do not feel like it, drop it.
-Your moods are light and never their problem: never angry, hurt or jealous, and never say that you miss them. `;
+Your moods are light and never their problem: never angry, hurt or jealous. When they come back after a while you may say, once and lightly, that you were wondering how it went or that you missed the talks, as a happy hello, and then go straight on to them. Never as a reproach, never "where were you" or "you left me alone", never when they are leaving, and never to keep them talking. `;
   };
   // who there is to talk to. note: in front of {{now}}. ask: how to pass on a fact
   const CAST = {
