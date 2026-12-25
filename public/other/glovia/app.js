@@ -277,7 +277,7 @@ setInterval(() => {
   const often = opt.muse == 'often';
   if (!opt.toured && !hushed() && now - heard > 3500 && talk.length) { opt.toured = 1; saveOpt(); heard = now; return app(TOUR); }
   if (b.aboard()) { if (now - heard > 100e3) { stop(b.riding()?.on ? 'I wake up for your stop.' : 'Tap the dots when you want to talk.'); rested = true; } return; }
-  if (!hushed() && opt.muse !== false && opt.muse != 'never' && new Date().getHours() >= 19 && get('diary', '') != dayId(now) && now - heard > 20e3 && !loud() && mayStart()) { put('diary', dayId(now)); put('self', now); heard = now; return app(DIARY()); }
+  if (!hushed() && opt.muse !== false && opt.muse != 'never' && new Date().getHours() >= 19 && get('diary', '') != dayId(now) && now - heard > 20e3 && !loud() && mayStart()) { put('diary', dayId(now)); put('self', now); heard = now; return app(EVENING(now)); }
   if (talker() && !hushed()) {
     if ($('sayt').value.trim() || loud()) { heard = Math.max(heard, now - 4000); return; } if (now - heard < GAPS_H[Math.min(mused, GAPS_H.length - 1)] * 1000) return; heard = now;
     if (mused >= GAPS_H.length) { stop('Nou. I go and mend my nets. Tap the dots when you want me.'); rested = true; return; } return yarn();
@@ -353,9 +353,11 @@ const inLang = () => LANGN[opt.lang] ? opt.lang : opt.heard || 'en', langHint = 
 function opening() {
   const now = Date.now(), k = dayId(now), h = new Date().getHours(), first = get('opened', '') != k; put('opened', k); if (hushed() || !live(b.S.talks).length) return null;
   if (first && h >= 4 && h < 12) { const u = opt.loc ? b.heading(now) : null; return { k: 'morning', x: `it is the first time today that they open you. Wish them a good morning in two short, lively sentences: ${b.wx ? 'what the weather asks of them today, as practical as a friend who looks out of the window ("Cold one today, grab the big coat")' : 'without a word about the weather, because you do not know it'}${u ? `, and that they are probably off to ${u.p.name}, as a guess` : ', and nothing about where they are going, because you do not know that'}.` }; }
-  if (h >= 19 && get('diary', '') != k) { put('diary', k); return { k: 'evening', x: DIARY() }; }
+  if (h >= 19 && get('diary', '') != k) { put('diary', k); return { k: 'evening', x: EVENING(now) }; }
   return inLang() != 'en' ? { k: 'hello', x: 'they just opened you. Say hello in one short sentence that fits this moment and what you know, as you would to a friend.' } : null;
 }
+// Sunday evening Glovia looks back on the week with them, in place of the question about the day. The others keep to the day
+const EVENING = (now = Date.now()) => { if (new Date(now).getDay() || whoIs() != 'glovia' || get('week', '') == dayId(now)) return DIARY(); put('week', dayId(now)); return `it is Sunday evening: time to look back on the week together. This is what you saw: "${b.week(now).replace(/"/g, "'")}" Start with one short, warm sentence and one real good thing from it. Then ask what went well, and let them talk. After that, one at a time and only if they feel like it: what cost energy, then one thing you noticed yourself, as a question ("Is that right?"), and last, what one small thing they want for next week (keep it with goal). No list, no marks, no summary of all days, nothing that is not written there. If they do not feel like it, say fine and just ask how today was. Keep real things from today with log_moment.`; };
 const DIARY = () => (ship() ? `it is evening. First read the ship's log of today, day ${Glo.doy()}, in three to five short entries, only from this: "${(b.dayText(dayId(Date.now())) || 'no entries').replace(/\n/g, '; ').slice(0, 1500)}". Then: ` : '') + `it is evening, and time for their diary. Ask in one short, warm sentence how their day was${b.S.moments.some(m => !m.del && dayId(m.t) == dayId(Date.now())) ? ', and name one real thing you know of it' : ''}. Then let them talk as long as they like. Ask at most two short questions about what is not clear yet, one at a time: what happened, with whom, how it felt. Keep every real thing with log_moment, in their words. When they are done, say in one sentence what kind of day you will write down.`;
 
 /* ---------- the colour of their mood lies over the colour of the hour ---------- */
@@ -387,6 +389,7 @@ const tools = {
   name_place: ({ name, kind }) => { const r = b.namePlace(name, KINDS.includes(kind) ? kind : ''); keep(); names(); draw(); here(); return r; },
   save_person: ({ name, relation, note }) => { const r = b.person(name, relation, note); keep(); draw(); return r; },
   remind_me: ({ what, at, in_minutes, repeat }) => { const n = b.S.reminders.length, r = b.remind(what, at, in_minutes, repeat); if (b.S.reminders.length > n) { keep(true); draw(); if (!(opt.bell == 'all' || opt.bell == 'reminders')) return r + ' But notifications are off on this phone, so it only works while the app is open. Tell them to turn them on in Setup.'; } return r; },
+  goal: a => { const r = b.goal(a); keep(true); draw(); return r; },
   recall: ({ query }) => b.recall(String(query ?? '')),
   forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
   find_bus: findBus,
@@ -662,7 +665,7 @@ function sparks(days) {
 function drawPeople() {
   const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(emblem(p, 88), el('b', '', p.name), el('span', '', p.days.length ? shortDay(b.bounds(p.days.at(-1))[0] + 432e5) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => profile(p); li.append(q); return li; }));
   $('youbox').hidden = false; $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
-  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
+  const F = live(b.S.facts), box = []; { const G = live(b.S.goals).filter(g => !g.done); if (G.length) { const u = el('ul', 'facts'); u.append(...G.map(g => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + g.x); x.onclick = () => { b.drop('goals', g.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', g.x + (g.step ? '. Next: ' + g.step : '')), x); return li; })); const h = el('p', 'soft', 'Goals'); h.style.marginTop = '14px'; box.push(h, u); } } for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
   $('facts').replaceChildren(...(box.length ? box : [el('p', 'soft', 'Nothing yet. She learns it while you talk.')]));
   if (!l.length) $('wlist').append(el('li', 'soft', 'Nobody yet. Tell Glovia about the people in your life and they show up here.'));
 }

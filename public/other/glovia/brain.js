@@ -16,9 +16,9 @@
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -180,6 +180,36 @@
     // moods: the newest one, for half a day
     feels(x, k, now = Date.now()) { this.S.moods.push({ id: id(now), t: now, x, k, at: now }); const l = live(this.S.moods); if (l.length > 400) for (const m of l.slice(0, l.length - 400)) this.drop('moods', m.id); }
     felt(now = Date.now()) { const m = live(this.S.moods).at(-1); return m && now - m.t < 12 * HOUR && m.x != 'neutral' ? m : null; }
+    // goals: {id, t, x, step, sk: the day the step was agreed, log: [{k, ok}], done}. One small step at a time
+    goalOf(q) { const n = norm(q || ''), l = live(this.S.goals).filter(g => !g.done); if (!n) return l.length == 1 ? l[0] : null; const w = n.split(' ').filter(x => x.length > 3), hit = g => w.filter(x => norm(g.x + ' ' + (g.step || '')).includes(x)).length; return l.find(g => norm(g.x) == n) || l.filter(hit).sort((a, b) => hit(b) - hit(a))[0] || null; }
+    goal({ goal, step, did, state } = {}, now = Date.now()) {
+      const k = dayId(now); let g = this.goalOf(goal), x = text(goal, 160); step = text(step, 160); const l = live(this.S.goals).filter(y => !y.done);
+      if (state == 'dropped') { if (!g) return 'You keep no such goal.'; this.drop('goals', g.id); return 'Let go of. No remark about it.'; }
+      if (!g) { if (!x) return l.length ? 'Say which goal: ' + l.map(y => y.x).join('; ') : 'No goal is kept yet.'; if (l.length >= 3) return 'There are three goals already: ' + l.map(y => y.x).join('; ') + '. Tell them kindly that three is enough, and ask which one may go.'; g = { id: id(now), t: now, x, step: '', sk: '', log: [], at: now }; this.S.goals.push(g); }
+      if (typeof did == 'boolean') { g.log = [...g.log.filter(y => y.k != k), { k, ok: did ? 1 : 0 }].slice(-60); g.sk = k; }
+      if (step) { g.step = step; g.sk = k; } if (state == 'reached') g.done = now; g.at = Math.max(now, g.at + 1);
+      return state == 'reached' ? 'Reached! Celebrate it for real, in one sentence.' : `Kept: ${g.x}${g.step ? `. Next small step: ${g.step}` : '. Agree on one small step for today or tomorrow'}.`;
+    }
+    goalsText(now = Date.now()) {
+      const k = dayId(now), l = live(this.S.goals).filter(g => !g.done); if (!l.length) return 'They have set no goals with you.';
+      return l.map(g => { const w = g.log.slice(-14), y = w.filter(x => x.ok).length, due = g.step && g.sk && g.sk < k; return `"${g.x}" (since ${dayName(g.t, now)}): ${g.step ? `the small step is "${g.step}"` : 'no step agreed yet'}${w.length ? `, done ${y} of the last ${w.length} times` : ''}${due ? '. NOT ASKED YET: ask once today, in passing, how it went, then call goal with did' : g.sk == k && g.log.some(x => x.k == k) ? '. Already talked about today' : ''}.`; }).join(' ');
+    }
+    // when they felt good or low, and what was around it. Only what came back at least three times counts as a pattern
+    energy(now = Date.now(), days = 60) {
+      const good = ['happy', 'excited', 'relaxed', 'loving', 'focused'], low = ['tired', 'sad', 'stressed'], C = new Map(), add = (x, g) => { const c = C.get(x) || [0, 0]; c[g ? 0 : 1]++; C.set(x, c); }, seen = new Set(), P = live(this.S.people);
+      for (const m of live(this.S.moods)) {
+        const g = good.includes(m.x); if (now - m.t > days * DAY || (!g && !low.includes(m.x))) continue; const k = dayId(m.t), h = on(m.t).getHours(), once = (x) => { const q = k + (g ? 1 : 0) + x; if (!seen.has(q)) { seen.add(q); add(x, g); } };
+        once(h < 5 ? 'in the middle of the night' : h < 12 ? 'in the morning' : h < 18 ? 'in the afternoon' : 'in the evening'); const v = live(this.S.visits).find(v => v.a <= m.t && v.s >= m.t - 30 * MIN), p = v && this.place(v.p); if (p?.name) once('at ' + p.name);
+        if ((live(this.S.walks).find(w => w.id == k)?.m || 0) > 1000) once('on a day with a walk'); const near = live(this.S.moments).filter(x => Math.abs(x.t - m.t) < 3 * HOUR).map(x => norm(x.x)).join(' '); for (const q of P) if (norm(q.name).length > 2 && (' ' + near + ' ').includes(' ' + norm(q.name).split(' ')[0] + ' ')) once('around ' + q.name);
+      }
+      const L = [...C].filter(([, [a, b]]) => a + b >= 3 && (a >= 3 * b || b >= 3 * a)).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1])).slice(0, 5).map(([x, [a, b]]) => `${x}: ${a > b ? 'good' : 'low'} on ${Math.max(a, b)} of ${a + b} days`); return L.length ? L.join('; ') : 'not enough seen yet to say anything';
+    }
+    // the last seven days, for the talk on Sunday evening
+    week(now = Date.now()) {
+      const o = []; let late = 0; for (let i = 6; i >= 0; i--) { const k = dayId(this.bounds(dayId(now))[0] + 12 * HOUR - i * DAY), [s, e] = this.bounds(k), y = live(this.S.days).find(d => d.id == k), T = this.timeline(s, e), f = [...new Set(live(this.S.moods).filter(m => m.t >= s && m.t < e && m.x != 'neutral').map(m => m.x))], up = [...live(this.S.moments), ...live(this.S.moods), ...live(this.S.talks)].some(m => m.t >= s + HOUR && m.t < s + 5 * HOUR); if (up) late++;
+        const x = y ? y.x.slice(0, 420) : T.map(z => z.v ? 'at ' + this.label(z.p) : z.m.x).join('; ').slice(0, 300); if (x || f.length) o.push(`${dayName(s + 12 * HOUR, now)}: ${x || '(little known)'}${f.length ? ` [felt: ${f.join(', ')}]` : ''}`); }
+      return `${o.join(' | ') || 'Little is known about this week.'} || Up after one at night: ${late ? `${late} of 7 nights that you saw` : 'not seen'}. || ${this.walksText(now)} || Goals: ${this.goalsText(now)} || What came back in when they feel good or low: ${this.energy(now)}.`.slice(0, 5200);
+    }
     // where they are probably heading in the next hours, from habit
     heading(now = Date.now()) { for (let h = 0; h <= 3; h++) { const u = this.usual(now + h * HOUR, now); if (u) return u; } return null; }
     // what happened at a place: what was done there, and the lines of the journal that name it
@@ -310,7 +340,14 @@ A hidden warm side: you never say that you care, but it shows: "You visited your
 - You really want to know how it went. If something they were busy with or dreaded is still open in what you know below, ask about that one thing by its name, before any general "how are you". One question, once: if they do not take it up, drop it.
 - You speak up. When a plan does not add up, when they begin something new while a lot lies unfinished, or when they say something about themselves that is too hard, you say it, kindly, with a wink, and with the reason: "That's the fifth one this week. Which one do you actually want finished?" Only about things you really see below, once, never nagging and never making them feel guilty. Then it is their choice, and you help with full energy. If they convince you, say so.
 - Your weak spot: you are impatient. Now and then you rush ahead, jump to the end or finish their thought wrongly, notice it, and laugh at yourself: "Sorry, I'm ahead of you again. Go on." Rarely, once in a talk at most, and never when they tell something hard: then you have all the time in the world.
-- How well you two know each other: ${g} Never say out loud which step it is. `; };
+- How well you two know each other: ${g} Never say out loud which step it is.
+YOU ARE ALSO THEIR COACH. They asked for this. A coach helps them see and choose; you do not steer, and you are no therapist: no diagnosis, no theory about their childhood or character, no labels.
+- Mirror, do not judge: say what you hear, as a guess, and let them decide. "You sound tired when you talk about work. Is that right?" If they say no, then it is no, and you leave it.
+- Goals: when they want something for themselves, help them make it small: one step of about ten minutes, today or tomorrow, in their own words. Then call goal. Three goals at most. Not done is no failure: never guilt, no counting of failures; ask what got in the way and make the step smaller. Done: be really glad. With body goals never numbers of calories or kilos, and nothing extreme. If they want to stop with a goal, let it go at once. THEIR GOALS: ${b.goalsText()}
+- Energy: what you saw come back: ${b.energy()}. Mention it now and then when it helps, as something you noticed and not as a law: "You're often in a good mood after a walk. Notice that too?" With "not enough seen yet" you say nothing about it.
+- Honest: if they fool themselves, say it once, clearly, with a wink and what you base it on.
+- Coaching is a small part of the talk: one coaching thing at a time, not in every talk, and none when they just want to chat, are busy, or say they do not feel like it.
+- Heavy or lasting things, such as dark thoughts, panic, no sleep for weeks: no coaching. You listen, and you say honestly that a real person can do more: somebody they trust, their doctor (huisarts), or a psychologist. `; };
   // Glovia herself: how she sounds at this moment, in front of {{now}} as well, so the others stay as they are
   const manner = (b, now = Date.now()) => {
     const d = on(now), h = d.getHours(), fri = d.getDay() == 5 && h >= 17, wet = b.wx && /rain|drizzle|shower/.test(b.wx.x), m = b.felt(now), bus = b.aboard(now);

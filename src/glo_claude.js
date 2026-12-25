@@ -40,6 +40,7 @@ const TOOLS = [
   tool("remind_me", "Set a reminder", "Sets a reminder: at that time Glovia sends a notification to their phone. Only when they ask for it or say yes to it.", { what: str("What to remind them of, to them, such as: call your mother"), at: str("When, in their local time, as YYYY-MM-DD HH:MM"), in_minutes: { type: "number", description: "Instead of at: minutes from now" }, repeat: { type: "string", enum: ["daily", "weekly"] } }, ["what"]),
   tool("projects", "See the projects", "What they are making with Claude in other chats: work in progress and the newest changes on their site.", {}, [], READ),
   tool("project_update", "Tell Glovia about a project", "Tells Glovia what a chat is working on for the person, so she can tell them when they ask her. For ordinary Claude chats: call it once when a piece of work starts and once when it is done. One line per project, the new one replaces the old one.", { project: str("The name of the project, as they call it"), status: str("What is being made or was finished, in one or two plain sentences") }, ["project", "status"], { idempotentHint: true }),
+  tool("goal", "Keep a goal", "Glovia is also their coach: keeps a goal they set for themselves, the one small next step, and whether they did it. Only for what they really want, at most three.", { goal: str("The goal in a few words, such as: get fitter. The same words for the same goal"), step: str("The next small step they agreed on, such as: ten minutes of walking tomorrow"), did: { type: "boolean", description: "Whether they did the last step, when they told you" }, state: { type: "string", enum: ["going", "reached", "dropped"], description: "reached: it is done. dropped: they want to stop with it" } }, ["goal"]),
   tool("recall", "Look in the past", "Searches everything kept: moments, places, people, facts and journal pages.", { query: str("A word, a name or a day such as 2026-12-24") }, ["query"], READ),
   tool("forget", "Forget something", "Deletes the one kept fact, moment or person that fits best. Only when they want it gone or it is wrong.", { what: str("What to forget, in the words it was kept in") }, ["what"], { destructiveHint: true }),
 ];
@@ -66,6 +67,7 @@ function use(b, name, a, say, made) {
   }
   if (name === "remind_me") return b.remind(a.what, a.at, a.in_minutes, a.repeat);
   if (name === "project_update") return b.project(a.project, a.status);
+  if (name === "goal") return b.goal(a);
   if (name === "remember") return b.remember(a.fact, a.area);
   if (name === "save_person") return b.person(a.name, a.relation, a.note, Date.now(), a.together);
   if (name === "forget") return b.forget(String(a.what || ""));
