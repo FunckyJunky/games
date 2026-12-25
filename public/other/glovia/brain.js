@@ -25,7 +25,7 @@
   // Z: how far the person's clock is ahead of this machine's. 0 on their phone; the server (src/glo_talk.js), whose clock is UTC, sets it
   let Z = 0; const on = t => new Date(t + Z);
   const two = n => String(n).padStart(2, '0'), dayId = t => { const d = on(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, hm = t => { const d = on(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
-  const long = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(m / 1440)} days`; };
+  const long = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : (n => `${n} day${n == 1 ? '' : 's'}`)(Math.round(m / 1440)); };
   const dayName = (t, now) => { const k = dayId(t); return k == dayId(now) ? 'today' : k == dayId(now - DAY) ? 'yesterday' : on(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
 
   // when a reminder rings next after `now`, or 0. zone: how far their clock is ahead of UTC now, so nine o'clock stays nine o'clock
@@ -172,6 +172,11 @@
     felt(now = Date.now()) { const m = live(this.S.moods).at(-1); return m && now - m.t < 12 * HOUR && m.x != 'neutral' ? m : null; }
     // where they are probably heading in the next hours, from habit
     heading(now = Date.now()) { for (let h = 0; h <= 3; h++) { const u = this.usual(now + h * HOUR, now); if (u) return u; } return null; }
+    // what happened at a place: what was done there, and the lines of the journal that name it
+    tale(p, now = Date.now()) {
+      const s = this.stats(p.id), M = live(this.S.moments).filter(m => m.p == p.id).slice(-14), n = norm(p.name), D = n.length > 3 ? live(this.S.days).flatMap(d => (d.x.match(/[^.!?\n]+[.!?]*/g) || []).filter(x => norm(x).includes(n)).map(x => ({ t: this.bounds(d.id)[0] + 12 * HOUR, x: x.trim() }))).slice(-8) : [], V = live(this.S.visits).filter(v => v.p == p.id).sort((a, b) => a.a - b.a);
+      const l = [...M.map(m => ({ t: m.t, x: m.x })), ...D].sort((a, b) => a.t - b.t); return { ...s, l, first: V[0]?.a || 0, x: [`${this.label(p)}${p.name ? ` (${p.kind})` : ''}: ${s.n} visit${s.n == 1 ? '' : 's'}, ${long(s.ms)} in total${V[0] ? `, first ${dayName(V[0].a, now)}, last ${dayName(s.last, now)}` : ''}.`, ...l.map(y => `${dayName(y.t, now)}: ${y.x}`)].join('\n').slice(0, 2600) };
+    }
     // the same day a year, some months or a week ago, when something really happened. Longest ago first
     flashback(now = Date.now()) {
       const D = on(now), y = D.getFullYear(), m = D.getMonth(), d = D.getDate(), at = (Y, M, dd, w) => { const x = new Date(Y, M, dd, 12); return x.getDate() == dd ? { k: dayId(+x - Z), w } : null; }, L = [at(y - 1, m, d, 'a year ago today'), ...Array.from({ length: 11 }, (_, i) => 11 - i).map(n => at(y, m - n, d, n == 1 ? 'a month ago today' : `${n} months ago today`)), { k: dayId(this.bounds(dayId(now))[0] + 12 * HOUR - 7 * DAY), w: 'a week ago today' }].filter(Boolean);

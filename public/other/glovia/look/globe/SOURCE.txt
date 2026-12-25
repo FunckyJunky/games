@@ -1,0 +1,1 @@
+world.bin and europe.bin: made by tools/glovia/land.mjs from Natural Earth (public domain, naturalearthdata.com), packed as world-atlas 2 (ISC, Copyright 2013-2019 Michael Bostock).

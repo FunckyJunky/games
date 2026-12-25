@@ -62,7 +62,7 @@ function onPos(g) {
   const c = g.coords, f = { t: Date.now(), la: c.latitude, lo: c.longitude, ac: c.accuracy, sp: c.speed }; locErr = '';
   const first = !b.fix, n = b.S.visits.length, r = b.feed(f); weather();
   if (r) { names(); keep(); arrived(r, first); } else if (Date.now() - (onPos.k || 0) > MIN) { onPos.k = Date.now(); keep(); }
-  here(); if (!$('placesv').hidden) me(); if (r || n != b.S.visits.length) draw();
+  here(); if (!$('listv').hidden) me(); if (!$('placesv').hidden) drawStars(); if (r || n != b.S.visits.length) draw();
 }
 function arrived(r, first) {
   const p = r.arrived, l = b.label(p); ripple(); feel('curious', 6);
@@ -264,7 +264,7 @@ function bigPhoto(m) {
 // she starts something by herself at most once in half an hour, never in the quiet hours, and not today any more after "not now". Her bus stop is the exception
 const mins = x => { const m = /^(\d\d?):(\d\d)/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : 0; }, inQuiet = () => { if (!opt.qh) return false; const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), [a, z] = opt.qh.map(mins); return a < z ? n >= a && n < z : n >= a || n < z; };
 const hushed = () => inQuiet() || opt.nn == dayId(Date.now()), mayStart = () => !hushed() && Date.now() - get('self', 0) > 30 * MIN;
-const TOUR = 'they see your new screen for the first time. Explain it in three short sentences, in your own words: swipe up and your journal slides in; swipe down for the map of their places; hold a finger on your dots for the settings. And they can just say it too, such as "open the journal".';
+const TOUR = 'they see your new screen for the first time. Explain it in three short sentences, in your own words: swipe up and your journal slides in; swipe down for the star map of their places, where they can tap a star; hold a finger on your dots for the settings. And they can just say it too, such as "open the journal".';
 let heard = 0, spoke = 0, mused = 0, topics = []; const GAPS = [18, 30, 45, 60, 80, 100];   // seconds of silence before each next remark; after the last one she leaves them in peace
 const loud = () => { try { return !typed && !muted && conv.getInputVolume() > .12; } catch { return false; } };
 setInterval(() => {
@@ -556,7 +556,23 @@ function fit() { const a = b.top().slice(0, 12).map(x => [x.p.la, x.p.lo]); if (
 function me() { if (!map || !b.fix) return; const c = [b.fix.la, b.fix.lo]; if (meMark) meMark.setLatLng(c); else meMark = L.marker(c, { icon: icon(18, 'me'), zIndexOffset: 999, title: 'You' }).addTo(map); }
 function marks() { if (!layer) return; layer.clearLayers(); for (const { p, ms } of b.top()) L.marker([p.la, p.lo], { icon: icon(Math.round(18 + Math.min(26, Math.sqrt(ms / 36e5) * 4)), ''), title: b.label(p) }).on('click', () => edit(p)).addTo(layer); me(); }
 function edit(p) { pick = p; const s = b.stats(p.id); $('ptitle').textContent = b.label(p); $('pinfo').textContent = `${s.n} visit${s.n == 1 ? '' : 's'}, ${long(s.ms)} in total. ${[p.geo?.street, p.geo?.city].filter(Boolean).join(', ')}`; $('pname').value = p.name; $('pkind').value = p.kind; $('pdlg').showModal(); }
+$('stare').onclick = () => { const p = b.place(starId); if (p) edit(p); };
 $('pdlg').onclose = () => { const v = $('pdlg').returnValue; if (v == 'save') { pick.name = $('pname').value.trim(); pick.kind = $('pkind').value; pick.at = Date.now(); } else if (v == 'drop') b.drop('places', pick.id); else return; keep(true); draw(); here(); };
+// the star map: look/stars.js draws, here is what is on it. A tapped star: she tells what happened there
+let smap = null, skyP = null, starId = '';
+function drawStars() {
+  if (!smap) return; const t = b.top().slice(0, 400), m = Math.max(1, ...t.map(x => x.n)), M = Math.max(1, ...t.map(x => x.ms)); smap.set(t.map(({ p, n, ms }) => ({ id: p.id, name: b.label(p), city: p.geo?.city || '', la: p.la, lo: p.lo, s: +Math.min(1, .12 + .5 * Math.log1p(n) / Math.log1p(m) + .38 * Math.sqrt(ms / M)).toFixed(3) })).sort((a, b) => b.s - a.s), b.fix && Date.now() - b.fix.t < 20 * MIN ? b.fix : null, tone);
+  const p = starId && b.place(starId); if (starId && !p) starCard(null); $('starsay').textContent = t.length ? '' : opt.loc ? 'No stars yet. Stay somewhere for a minute with Glovia open, and it lights up here.' : 'Turn on location under More, and your places light up here.';
+}
+async function openStars() {
+  starCard(null); if (!smap) { try { skyP ||= import('./look/stars.js?1'); const m = await skyP; smap ||= m.createStars($('stars'), { still, onPick: starTap, onSky: () => starCard(null) }); } catch (e) { console.warn('stars', e); skyP = null; if (view == 'placesv') show('listv'); return; } }
+  if (view != 'placesv') return; drawStars(); smap.open(); if (b.S.places.some(p => !p.del) && !get('starred', 0)) { $('starsay').textContent = 'Two fingers go closer. Tap a star and I tell you what happened there.'; setTimeout(() => { put('starred', 1); if (view == 'placesv') drawStars(); }, 9000); }
+}
+function starCard(p) { starId = p?.id || ''; $('starc').hidden = !p; if (!p) return; const T = b.tale(p); $('starn').textContent = b.label(p); $('stari').textContent = `${T.n} visit${T.n == 1 ? '' : 's'}, ${long(T.ms)} in total${T.last ? `, last ${dayName(T.last, Date.now())}` : ''}`; $('starx').textContent = T.l.length ? T.l.at(-1).x : ''; $('starx').hidden = !T.l.length; $('starc').scrollTop = 0; }
+function starTap(id) {
+  const p = b.place(id); if (!p) return; starCard(p); const T = b.tale(p), order = `they tapped the star of ${b.label(p)} on the star map of their places. Tell them what happened there, as a little story in two or three short sentences. Only what is written here, nothing of your own:\n${T.x}\n${T.l.length ? '' : 'You know nothing more than that they were there. Say when, and ask what they remember of it.'}${langHint()}`;
+  if (state == 'on') { hushSong(); app(order); } else if (state == 'off' && opt.met) { wakeUp = order; begin(false); }
+}
 function drawPlaces() {
   const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; { const im = el('img', 'stamp'); im.src = pics[KINDS.includes(p.kind) ? p.kind : 'other'].src; im.alt = ''; q.append(im); } q.append(el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? shortDay(last) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
   if (!t.length) $('plist').append(el('li', 'soft', opt.loc ? 'No places yet. Stay somewhere for a minute with the app open and it shows up here.' : 'Turn on location in Setup and your places show up here.')); marks();
@@ -750,25 +766,26 @@ $('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All pla
 function drawReminders() { const U = b.upcoming(); $('rems').replaceChildren(...U.map(({ r, t }) => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); x.setAttribute('aria-label', 'Delete ' + r.x); x.onclick = () => { b.drop('reminders', r.id); keep(true); draw(); }; li.append(el('span', '', `${cap(dayName(t, Date.now()))} ${hm(t)}${r.rep ? `, ${r.rep}` : ''}: ${r.x}`), x); return li; })); if (!U.length) $('rems').append(el('li', 'soft', 'No reminders. Say: remind me at six to call my mother.')); }
 $('ride').onclick = async () => { const r = b.riding(); if (r && await ask('Stop following this trip?', `${r.to}. She then no longer warns you about it.`, 'Stop following')) $('ridex').onclick(); };
 $('ridex').onclick = () => { b.unfollow(); keep(true); rideLook(); if (state == 'on') conv.sendContextualUpdate('They took the trip off the screen: you no longer follow it.'); };
-function draw() { rideLook(); if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (view == 'personv' && who && !live(b.S.people).some(q => q.id == who.id)) goBack(); if (!$('privv').hidden) drawPriv(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
+function draw() { rideLook(); if (!$('listv').hidden) drawPlaces(); if (!$('placesv').hidden) drawStars(); if (!$('lifev').hidden) drawLife(); if (!$('peoplev').hidden) drawPeople(); if (view == 'personv' && who && !live(b.S.people).some(q => q.id == who.id)) goBack(); if (!$('privv').hidden) drawPriv(); if (!$('setupv').hidden) { drawSetup(); linkLook(); drawReminders(); } }
 /* ---------- one screen: her. The rest slides over it: the journal from below, the places from above, other pages fade in ---------- */
 const FROM = { lifev: 1, placesv: -1 }; let view = 'talkv', viewT = 0, slide = null, gone = false;   // gone: the finger that just left was a swipe or a hold, not a tap
 const off = v => FROM[v] ? `translateY(${FROM[v] * 100}%)` : 'translateY(0)', put_ = (e, t, o, fast) => { e.style.transition = fast ? 'none' : ''; e.style.transform = t; e.style.opacity = o; };
 function reveal(v) { const e = $(v); clearTimeout(e.bye); e.style.pointerEvents = ''; if (e.hidden) { e.hidden = false; put_(e, off(v), FROM[v] ? 1 : 0, true); } }
 function conceal(v) { const e = $(v); if (e.hidden) return; e.style.pointerEvents = 'none'; put_(e, off(v), FROM[v] ? 1 : 0, still); clearTimeout(e.bye); e.bye = setTimeout(() => { e.hidden = true; }, still ? 0 : 430); }
 function show(v) {
-  if (v == view && !slide) return draw(); const was = view; view = v; viewT = Date.now(); for (const q of document.querySelectorAll('nav [data-v]')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current');
-  if (was != 'talkv' && was != v) conceal(was); $('talkv').inert = v != 'talkv'; if (v == 'talkv') { $('sky').focus({ preventScroll: true }); return; }
-  reveal(v); draw(); const e = $(v); e.getBoundingClientRect(); put_(e, 'none', 1, still); if (v == 'placesv') openMap(); if (v != 'lifev') e.scrollTop = 0;
+  if (v == view && !slide) return draw(); const was = view; if (v == 'listv') lcame = was; view = v; viewT = Date.now(); for (const q of document.querySelectorAll('nav [data-v]')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current');
+  if (was != 'talkv' && was != v) conceal(was); $('talkv').inert = v != 'talkv'; if (v == 'talkv') { smap?.close(); $('sky').focus({ preventScroll: true }); return; }
+  reveal(v); draw(); const e = $(v); e.getBoundingClientRect(); put_(e, 'none', 1, still); if (was == 'placesv') smap?.close(); if (v == 'listv') openMap(); if (v == 'placesv') openStars(); if (v != 'lifev') e.scrollTop = 0;
 }
-const goBack = () => { if (!$('wheel').hidden) return wheel(false); for (const d of document.querySelectorAll('dialog[open]')) if (d.id != 'intro') return d.close(); if (cam) return closeCam(); show(view == 'personv' ? came : 'talkv'); };
-for (const q of document.querySelectorAll('[data-v]')) q.onclick = () => show(q.dataset.v); for (const q of document.querySelectorAll('.pclose:not(#vclose),.grab')) q.onclick = () => { if (!gone) show('talkv'); gone = false; }; $('navset').onclick = () => wheel(true);
+const goBack = () => { if (!$('wheel').hidden) return wheel(false); for (const d of document.querySelectorAll('dialog[open]')) if (d.id != 'intro') return d.close(); if (cam) return closeCam(); show(view == 'personv' ? came : view == 'listv' ? lcame : 'talkv'); };
+let lcame = 'talkv'; $('listclose').onclick = () => goBack();
+for (const q of document.querySelectorAll('[data-v]')) q.onclick = () => show(q.dataset.v); for (const q of document.querySelectorAll('.pclose:not(#vclose,#listclose),.grab')) q.onclick = () => { if (!gone) show('talkv'); gone = false; }; $('navset').onclick = () => wheel(true);
 // a finger that pulls: v = the page it moves, dir = 1 when that page lies below her, -1 above. Opening and closing are the same movement
 const lift = (v, y) => { const h = innerHeight, d = FROM[v], open = slide.open, p = Math.max(0, Math.min(1, open ? 1 - Math.max(0, y * d) / h : Math.max(0, -y * d) / h)); slide.p = p; put_($(v), `translateY(${d * (1 - p) * 100}%)`, 1, true); };
 function pulls(el, pickV, ok) {
   let a = null; el.addEventListener('pointerdown', e => { if (e.isPrimary && !(e.button > 0) && (!ok || ok(e))) a = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; gone = false; });
   addEventListener('pointermove', e => {
-    if (!a || e.pointerId != a.id) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (!a.v) { const far_ = Math.hypot(dx, dy); if (far_ > 7) clearTimeout(holdT); if (far_ < 12) return; if (Math.abs(dy) < Math.abs(dx) * 1.15) { a = null; return; } a.v = pickV(dy); if (!a.v) { a = null; return; } gone = true; slide = { open: view == a.v }; if (!slide.open) { reveal(a.v); draw(); if (a.v == 'placesv') openMap(); } a.y0 = dy; }
+    if (!a || e.pointerId != a.id) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (!a.v) { const far_ = Math.hypot(dx, dy); if (far_ > 7) clearTimeout(holdT); if (far_ < 12) return; if (Math.abs(dy) < Math.abs(dx) * 1.15) { a = null; return; } a.v = pickV(dy); if (!a.v) { a = null; return; } gone = true; slide = { open: view == a.v }; if (!slide.open) { reveal(a.v); draw(); if (a.v == 'placesv') drawStars(); } a.y0 = dy; }
     lift(a.v, dy - a.y0);
   });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const q = a; if (!q || e.pointerId != q.id) return; a = null; if (!q.v) return; const v = (e.clientY - q.y) / Math.max(1, e.timeStamp - q.t), fast = Math.abs(v) > .45, open = slide.open, yes = n == 'pointerup' && (open ? slide.p < .82 || fast : slide.p > .16 || fast), to = yes != open; slide = null; if (open == to) put_($(q.v), to ? 'none' : off(q.v), 1, still); else show(to ? q.v : 'talkv'); if (!to && !open) conceal(q.v); viewT = Date.now(); setTimeout(() => { gone = false; }, 350); });
@@ -813,7 +830,7 @@ function drawPriv() {
 /* ---------- and everything by voice (tool app_do) ---------- */
 let sure = '';
 const DO = {
-  open_journal: x => { const k = b.dayOf(x); if (k) day = k, pg = 0; show('lifev'); return 'The journal is open.' + (x && !k ? ' That day is not in it, so it shows the newest page.' : ''); }, open_star_map: () => { show('placesv'); return 'Their places are on the screen.'; }, open_settings: () => { goBack(); wheel(true); return 'The settings are open around you.'; }, open_more: () => { show('setupv'); return 'The page with all other settings is open.'; },
+  open_journal: x => { const k = b.dayOf(x); if (k) day = k, pg = 0; show('lifev'); return 'The journal is open.' + (x && !k ? ' That day is not in it, so it shows the newest page.' : ''); }, open_star_map: () => { show('placesv'); return 'The star map of their places is on the screen. When they tap a star, the app tells you which.'; }, open_settings: () => { goBack(); wheel(true); return 'The settings are open around you.'; }, open_more: () => { show('setupv'); return 'The page with all other settings is open.'; },
   show_person: x => { const p = b.findPerson(x); if (!p) return `You do not know anybody called ${x}.`; profile(p); return `${p.name} is on the screen.`; }, go_back: () => { goBack(); return 'Back to you.'; },
   subtitles_on: () => (setSubs(true), 'Subtitles are on.'), subtitles_off: () => (setSubs(false), 'Subtitles are off.'), quiet_hours: x => { const m = /(\d\d?)(?::(\d\d))?\D+(\d\d?)(?::(\d\d))?/.exec(x || ''); if (!m) { setQuiet(null); return 'There are no quiet hours now.'; } const f = (h, q) => String(Math.min(23, +h)).padStart(2, '0') + ':' + (q || '00'); setQuiet(f(m[1], m[2]), f(m[3], m[4])); return `Quiet hours are from ${opt.qh[0]} to ${opt.qh[1]}.`; },
   not_now: () => { opt.nn = dayId(Date.now()); saveOpt(); return 'You start nothing by yourself any more today. Say okay in two words and be quiet.'; }, talk_again: () => { opt.nn = ''; saveOpt(); return 'You may start talking by yourself again.'; }, talk_more: () => { opt.muse = 'often'; $('muse').value = 'often'; saveOpt(); return 'You talk more often by yourself from now on.'; }, talk_less: () => { opt.muse = 'rare'; $('muse').value = 'rare'; saveOpt(); return 'You say something by yourself at most every half hour.'; },
@@ -828,5 +845,5 @@ $('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(
 $('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
-window.__glo = { feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
+window.__glo = { stars: () => smap, feel, show, wheel, get view() { return view; }, opt, tellLine, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
 }
