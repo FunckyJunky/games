@@ -600,7 +600,11 @@ public/                 the website
                         brain.js = places (a minute still within ~100 m), visits, moments, facts, people, the journal (one entry a day; a day the
                         person edited has own:1 and is never rewritten; missed days are written at the next visit), merging of devices; test it with
                         node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
-                        by the [tone] each reply starts with. src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
+                        by the [tone] each reply starts with. look/ = how it looks: book.js the journal as a 3D
+                        leather book (Three.js; words stay real text on the page, snap() paints them on the sheet while it turns), beads.js
+                        her dots as lit beads, film.js "Play this day", stamps/ pixel-art places (made with pixelcore), Caveat (OFL),
+                        surface-maps/light-rig/realism.js from cinematic-3d (MIT). No 3D: flat paper and flat dots. Barnaby, the old
+                        pirate sailor, is a choice in Setup (SAILOR in app.js). src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
                         glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
                         the place while the app is closed. Her eyes and ears = the MICRO.OCO camera (login shared as oco.key):
                         {t:"ask"} for a picture in words, {t:"ear"} for 8 seconds of sound, written down by /api/stt (tool listen_room).

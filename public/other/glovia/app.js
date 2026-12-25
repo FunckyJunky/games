@@ -1,9 +1,12 @@
 // app.js: Glovia's page. brain.js knows, voice.js (ElevenLabs) talks, this shows it and keeps the three together.
 {
 const AGENT = 'agent_4701mapmymjbfda8gbejy671zdnv';   // only answers pages on error.blue (its allowlist), 40 talks a day, one at a time
-const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny']];
+const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Old pirate sailor, full of jokes']];
+// the old sailor is somebody else, not only another voice: he gets his own name, first words and a note for the agent (see its prompt: CHARACTER)
+const PIRATE = VOICES.at(-1)[0], sailor = () => opt.voice == PIRATE, SAILOR = `CHARACTER: You are Barnaby, a crazy old sailor, about seventy-five, with the soul of an old pirate. You talk like one: "arr", "aye", "ye", "me hearty", "shiver me timbers", but always clear enough to follow. You joke all the time: silly sea jokes, bad puns, tall tales about your seasick parrot Admiral Biscuit, your wooden leg that floats better than your boat, and the cook nobody dares to name. Every reply has a joke or a funny picture in it, and [laughs] is welcome often. You are loud and cheerful, never crude, never mean. Everything on land is like a ship to you: a flat is a cabin, an office is a galley, a bad boss is a storm. Under the noise you have a big warm heart: you really want to know how they are, and when something is sad or serious the jokes stop at once and you are a wise, kind old man. Your sea stories are jokes: if they seriously ask, you are an AI. `;
+const ahoy = () => { const n = b.S.name.x ? ' ' + b.S.name.x : '', w = b.here(), t = b.S.talks.some(x => !x.del), one = a => a[Math.random() * a.length | 0]; return !t && !n ? "[laughs] Arrr! Barnaby's the name. Old, loud, and mostly seaworthy. And who be ye?" : w.way ? `[laughs] Ahoy${n}! We're moving! Did ye check the map, or did me parrot draw it again?` : new Date().getHours() < 5 ? `[softly] Arr${n}, still on night watch? Even me parrot's asleep. What keeps ye up?` : one([`[laughs] Arrr, there ye are${n}! I sent the parrot to look for ye. He got seasick. What are ye up to?`, `[playful] Ahoy${n}! Me wooden leg said ye'd come. It's never right, but today it is! What's the news?`, `[laughs] Shiver me timbers, it's ${b.S.name.x || 'ye'}! Quick, before the soup escapes again: how be your day?`]); };
 const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
-const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
+const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const ico = (n, c) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); e.setAttribute('class', c || 'i'); e.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + n); e.append(u); return e; }, face = (b, n, t) => b.replaceChildren(ico(n), el('span', '', t));   // a button's icon and words
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('glovia.' + k)) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem('glovia.' + k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -154,14 +157,14 @@ async function start(asText, auto) {   // auto: started by opening the app, not 
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop();
       if (auto && !await soundOk()) { drop(); if (me == run) set('off', 'Tap anywhere and I start talking.'); addEventListener('click', () => { if (state == 'off') start(false); }, { once: true, capture: true }); return; }
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
-    const first = b.hello();
+    const first = sailor() ? ahoy() : b.hello();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
       overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
-      dynamicVariables: { now: b.now() + eyeNow(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
+      dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + eyeNow(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
       onMessage: m => say((m.role ?? m.source) == 'user', m.message), onModeChange: m => { mode = m.mode; },
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) });
     drop(); if (me != run) return c.endSession(); conv = c; if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {});
-  } catch (e) { drop(); if (me != run) return; if (!asText && noMic(e)) { $('sayt').placeholder = 'No microphone. Type to Glovia'; return start(true, auto); } set('off', why(e)); }
+  } catch (e) { drop(); if (me != run) return; if (!asText && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
   const m = Math.max(1, Math.round((Date.now() - t0) / MIN)), said = talk.some(x => x.startsWith('Them: ')); run++; set('off', line);
@@ -208,10 +211,12 @@ let mood = 'calm', moodT = 0;
 const feel = (m, s = 9) => { if (MOODS[m]) { mood = m; moodT = performance.now() + s * 1000; } };
 function hearTone(s) { const tag = /\[([^\]]+)\]/.exec(s)?.[1] || '', t = tag && TONE.find(x => x[0].test(tag)); feel(t ? t[1] : /\?\s*$/.test(s) ? 'curious' : /!/.test(s) ? 'lively' : 'calm', 6 + s.length / 14); }
 const restMood = () => { const h = new Date().getHours(); return state == 'wait' || thinking ? 'thinking' : state == 'on' ? 'curious' : h >= 23 || h < 6 ? 'sleepy' : 'calm'; };
+let bd = null;   // the dots as lit beads (look/beads.js); flat dots until those are there, or where 3D is missing
+import('./look/beads.js').then(m => { const c = $('beads'), q = m.createBeads(c, P.length); q.size(cv.clientWidth || 300, cv.clientHeight || 300); cx.clearRect(0, 0, W, H); bd = q; if (still) paint(0); }).catch(e => console.warn('beads', e));
 const cv = $('dots'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = 12, P = [], G = { ...MOODS.calm };
 for (let r = 0; r <= N; r++) for (let k = 0, m = r * 6 || 1; k < m; k++) P.push({ r, u: r / N, a: k / m * Math.PI * 2 + r * .13, x: 0, y: 0, vx: 0, vy: 0, q: 0, s: Math.random() });
 let W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
-const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (still) paint(0); }); sizer.observe(cv);
+const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (W && H) bd?.size(W, H); if (still) paint(0); }); sizer.observe(cv);
 const ripple = () => { ring = 0; };   // one wave from the middle outwards: something happened (she answers the call, you arrive somewhere)
 for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { const r = cv.getBoundingClientRect(); if (n == 'pointerdown' || e.pointerType == 'mouse' || e.buttons) touch = { x: e.clientX - r.left - W / 2, y: e.clientY - r.top - H / 2 }; });
 for (const n of ['pointerup', 'pointerleave', 'pointercancel']) cv.addEventListener(n, () => touch = null);
@@ -222,7 +227,7 @@ function paint(t) {
   if (on && conv && !typed) try { to = talking ? conv.getOutputVolume() : muted ? 0 : conv.getInputVolume(); if (talking) bars = conv.getOutputByteFrequencyData(); } catch {}
   if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1);
   turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W, H) * .42, st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
-  cx.clearRect(0, 0, W, H); const c = [0, 1, 2].map(i => lerp(CD[i], lerp(CL[i], CS[i], hue), mix) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
+  if (!bd) cx.clearRect(0, 0, W, H); const c = [0, 1, 2].map(i => lerp(CD[i], lerp(CL[i], CS[i], hue), mix) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
   for (const p of P) {
     const u = p.u, a = p.a + (still ? 0 : turn * (p.r % 2 ? 1 : -1) + G.tw * u * .5 * Math.sin(phase * .6)), f = bars?.length ? bars[Math.min(bars.length - 1, u * bars.length * .7 | 0)] / 255 : 0;
     const wave = still ? .5 : .5 + .5 * Math.sin(on && !talking ? T * 2.2 + u * 7 : phase * .9 - u * 5), front = Math.exp(-(((u - ring) * 5) ** 2));   // listening: the waves run inwards, to her
@@ -231,9 +236,9 @@ function paint(t) {
     if (still) { p.x = gx; p.y = gy; p.q = q; } else {
       if (touch) { const dx = p.x - touch.x, dy = p.y - touch.y, l = Math.hypot(dx, dy) || 1, z = R * .38; if (l < z) { const k = (1 - l / z) * 1.5; p.vx += dx / l * k; p.vy += dy / l * k; } }
       p.vx = (p.vx + (gx - p.x) * .05) * .78; p.vy = (p.vy + (gy - p.y) * .05) * .78; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .22); }
-    const x = W / 2 + p.x, y = H / 2 + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
+    if (bd) continue; const x = W / 2 + p.x, y = H / 2 + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
   }
-  cx.fill();
+  if (bd) bd.draw(P, st, c); else cx.fill();
 }
 if (!still) (function loop(t) { if (W && document.visibilityState == 'visible' && (!$('talkv').hidden || innerWidth >= 900)) paint(t || 0); requestAnimationFrame(loop); })(0);
 
@@ -251,12 +256,16 @@ function marks() { if (!layer) return; layer.clearLayers(); for (const { p, ms }
 function edit(p) { pick = p; const s = b.stats(p.id); $('ptitle').textContent = b.label(p); $('pinfo').textContent = `${s.n} visit${s.n == 1 ? '' : 's'}, ${long(s.ms)} in total. ${[p.geo?.street, p.geo?.city].filter(Boolean).join(', ')}`; $('pname').value = p.name; $('pkind').value = p.kind; $('pdlg').showModal(); }
 $('pdlg').onclose = () => { const v = $('pdlg').returnValue; if (v == 'save') { pick.name = $('pname').value.trim(); pick.kind = $('pkind').value; pick.at = Date.now(); } else if (v == 'drop') b.drop('places', pick.id); else return; keep(true); draw(); here(); };
 function drawPlaces() {
-  const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; q.append(ico(p.name ? p.kind : 'pin'), el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? dayName(last, Date.now()) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
+  const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; { const im = el('img', 'stamp'); im.src = pics[KINDS.includes(p.kind) ? p.kind : 'other'].src; im.alt = ''; q.append(im); } q.append(el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? shortDay(last) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
   if (!t.length) $('plist').append(el('li', 'soft', opt.loc ? 'No places yet. Stay somewhere for a minute with the app open and it shows up here.' : 'Turn on location in Setup and your places show up here.')); marks();
 }
 
 /* ---------- people ---------- */
 let who = null, wrote = '';
+// everybody gets a sign of their own: a ring of dots, its shape and colour made from the name
+const INKS = ['#c43d25', '#b8791f', '#2f7266', '#3b4a8c', '#6d7a2f', '#7d3f6b', '#9c5130', '#40708f'];
+function emblem(p, px) { let s = 7; for (const c of norm(p.name)) s = (s * 31 + c.codePointAt(0)) % 2147483646 + 1; const r = () => (s = s * 16807 % 2147483647) / 2147483647, c = el('canvas', 'emblem'), x = c.getContext('2d'); r(); c.width = c.height = px; const ink = INKS[r() * INKS.length | 0], n = 2 + r() * 5 | 0, am = .12 + r() * .3, tw = r() * 2 - 1, ph = r() * 6.28, big = r() < .5, u = px / 13; x.fillStyle = ink; for (let q = 0; q <= 5; q++) for (let i = 0, m = q * 6 || 1; i < m; i++) { const a = i / m * 6.2832 + q * .13 + tw * q * .16, d = q * u * (1 + am * Math.sin(a * n + ph) * q / 5) / (1 + am * .8), z = u * (big ? .42 - q * .045 : .2 + q * .04); x.beginPath(); x.arc(px / 2 + Math.cos(a) * d, px / 2 + Math.sin(a) * d, z, 0, 7); x.fill(); } c.setAttribute('aria-hidden', 'true'); return c; }
+const shortDay = t => { const n = Date.now(), k = dayId(t); return k == dayId(n) ? 'today' : k == dayId(n - 864e5) ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 const daysAgo = k => dayName(b.bounds(k)[0], Date.now());
 function editPerson(p) { who = p; $('wtitle').textContent = p ? p.name : 'Somebody new'; $('winfo').textContent = p?.days.length ? `Came up on ${p.days.length} day${p.days.length == 1 ? '' : 's'}, last ${daysAgo(p.days.at(-1))}.` : ''; $('wname').value = p?.name || ''; $('wrel').value = p?.rel || ''; $('wbond').value = p?.bond || ''; $('wnotes').value = p?.notes.join('\n') || ''; $('wdrop').hidden = !p; $('wdlg').returnValue = ''; $('wdlg').showModal(); }
 $('wdlg').onclose = () => {
@@ -267,42 +276,85 @@ $('wadd').onclick = () => editPerson(null);
 // the profile: who it is, how the two are together, what she knows, when and where they came up
 function profile(p) {
   who = p; const s = b.story(p), sec = (t, i, ...c) => { const h = el('h3'); h.append(ico(i), document.createTextNode(t)); return [h, ...c]; }, list = l => { const u = el('ul', 'plain'); u.append(...l.map(x => el('li', '', x))); return u; };
-  $('vname').textContent = p.name; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
-  const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { $('vdlg').close(); show('lifev'); goDay(d.k); }; li.append(q); return li; }));
+  $('vdots').replaceChildren(emblem(p, 176)); $('vname').textContent = p.name; $('vrel').textContent = p.rel ? p.rel[0].toUpperCase() + p.rel.slice(1) : 'Not known yet who this is to you';
+  const days = el('ul', 'vdays'); days.append(...s.days.slice(0, 40).map(d => { const li = el('li'), q = el('button'), n = daysAgo(d.k); q.type = 'button'; q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', d.x || 'Came up while you talked.')); q.onclick = () => { $('vdlg').close(); goDay(d.k); show('lifev'); }; li.append(q); return li; }));
   $('vbody').replaceChildren(...sec('You and ' + p.name, 'heart', el('p', p.bond ? '' : 'soft', p.bond || 'Glovia writes this when she has heard more.')), ...sec('What Glovia knows', 'spark', p.notes.length ? list(p.notes) : el('p', 'soft', 'Nothing yet.')),
     ...(s.places.length ? sec('Places', 'pin', list(s.places.map(x => b.label(x)))) : []), ...(s.days.length ? sec('Days', 'book', days) : [])); $('vdlg').showModal(); $('vdlg').scrollTop = 0;
 }
 $('vedit').onclick = () => { $('vdlg').close(); editPerson(who); }; $('vclose').onclick = () => $('vdlg').close();
 function drawPeople() {
-  const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(ico('person'), el('b', '', p.name), el('span', '', p.days.length ? daysAgo(p.days.at(-1)) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => profile(p); li.append(q); return li; }));
+  const l = b.folk(); $('wlist').replaceChildren(...l.map(p => { const li = el('li'), q = el('button'); q.append(emblem(p, 88), el('b', '', p.name), el('span', '', p.days.length ? shortDay(b.bounds(p.days.at(-1))[0] + 432e5) : ''), el('span', 'w', [p.rel, p.notes.at(-1)].filter(Boolean).join('. '))); q.onclick = () => profile(p); li.append(q); return li; }));
+  $('youbox').hidden = false; $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
+  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
+  $('facts').replaceChildren(...(box.length ? box : [el('p', 'soft', 'Nothing yet. She learns it while you talk.')]));
   if (!l.length) $('wlist').append(el('li', 'soft', 'Nobody yet. Tell Glovia about the people in your life and they show up here.'));
 }
 
-/* ---------- journal ---------- */
-let back = 0;
-const goDay = k => { const n = new Date(); n.setHours(12, 0, 0, 0); back = Math.max(0, Math.round((n - (b.bounds(k)[0] + 432e5)) / 864e5)); drawLife(); $('lifev').scrollTop = 0; };
-$('jedit').onclick = () => { const s = new Date(); s.setHours(12, 0, 0, 0); s.setDate(s.getDate() - back); wrote = dayId(+s); $('jtext').value = live(b.S.days).find(x => x.id == wrote)?.x || ''; $('jdlg').returnValue = ''; $('jdlg').showModal(); };
-$('jdlg').onclose = () => { if ($('jdlg').returnValue != 'save') return; const x = $('jtext').value.trim(); if (x == (live(b.S.days).find(y => y.id == wrote)?.x || '')) return; b.write(wrote, x, true); keep(true); draw(); };
-$('jsave').onclick = () => { const D = live(b.S.days).map(y => { const P = live(b.S.people).filter(p => p.days.includes(y.id)).map(p => p.name), ev = b.dayText(y.id); return `${new Date(b.bounds(y.id)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\n${y.x}${P.length ? '\n\nPeople: ' + P.join(', ') : ''}${ev ? '\n\n' + ev : ''}`; }); const u = URL.createObjectURL(new Blob([D.join('\n\n\n')], { type: 'text/plain' })), a = el('a'); a.href = u; a.download = `journal-${dayId(Date.now())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); };
-function drawLife() {
-  const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()), k = dayId(+s); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
-  const y = live(b.S.days).find(x => x.id == k), ev = b.timeline(+s, +e).length; $('diary').className = y ? '' : 'none'; $('diary').textContent = y ? y.x : back ? ev ? 'Not written yet.' : 'Nothing was written on this day.' : 'She writes this after you talk.'; face($('jedit'), 'note', y ? 'Edit' : 'Write it myself');
-  const P = live(b.S.people).filter(p => p.days.includes(k)); $('dwho').replaceChildren(...P.map(p => { const q = el('button', 'chip'); q.append(ico('person'), el('span', '', p.name)); q.onclick = () => profile(p); return q; }));
-  const O = live(b.S.days).filter(x => x.id != k).reverse().slice(0, 30); $('jold').hidden = !O.length; $('jlist').replaceChildren(...O.map(x => { const li = el('li'), q = el('button'), n = daysAgo(x.id); q.append(el('b', '', n[0].toUpperCase() + n.slice(1)), el('span', '', x.x)); q.onclick = () => goDay(x.id); li.append(q); return li; }));
-  const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x'); x.append(ico('trash')); li.append(el('time', '', hm(Math.max(r.t, +s))), ico(r.v ? r.p.name ? r.p.kind : 'pin' : 'note'), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
-  if (!R.length) $('tl').append(el('li', 'soft', '')), $('tl').firstChild.style.display = 'block', $('tl').firstChild.textContent = back ? 'Nothing saved for this day.' : 'Nothing yet today. Tell Glovia what you are doing.';
-  $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
-  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; x.append(ico('trash')); li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
-  $('facts').replaceChildren(...(box.length ? box : [el('p', 'soft', 'Nothing yet. She learns it while you talk.')]));
+/* ---------- journal: a book. look/book.js draws it, the words are ordinary text laid on its page ---------- */
+const pics = Object.fromEntries(KINDS.map(k => { const i = new Image(); i.src = `look/stamps/${k}.png`; return [k, i]; })), GAP = 60, cap = s => s[0].toUpperCase() + s.slice(1);
+let day = dayId(Date.now()), pg = 0, pages = 1, bk = null, bkWait = null, sky = '', hold = null, film = null;
+const written = () => [...new Set([...live(b.S.days).map(x => x.id), ...live(b.S.moments).map(m => dayId(m.t)), ...live(b.S.visits).filter(v => b.place(v.p)).map(v => dayId(v.a)), dayId(Date.now())])].filter(k => k <= dayId(Date.now())).sort();
+const goDay = k => { day = k; pg = 0; drawLife(); };
+function sheetOf(k) {
+  const [s, e] = b.bounds(k), y = live(b.S.days).find(x => x.id == k), R = b.timeline(s, e), P = live(b.S.people).filter(p => p.days.includes(k)), D = new Date(s), today = k == dayId(Date.now()), out = [], w = $('leaf').clientWidth - 40, n = Math.max(1, Math.floor((w + 12) / 118));
+  out.push(el('h3', 'dname', D.toLocaleDateString('en-GB', { weekday: 'long' })), el('p', 'ddate', D.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + (today ? ', today' : '')));
+  const V = [...new Map(R.filter(r => r.v).map(r => [r.p.id, r])).values()].slice(0, n);
+  if (V.length) { const box = el('div', 'stamps'); V.forEach((r, i) => { const f = el('figure'), im = el('img'); im.src = pics[KINDS.includes(r.p.kind) ? r.p.kind : 'other'].src; im.dataset.k = KINDS.includes(r.p.kind) ? r.p.kind : 'other'; im.alt = ''; im.width = 96; im.height = 72; f.dataset.r = [-3, 2, -1.5][i % 3]; im.style.transform = `rotate(${f.dataset.r}deg)`; f.append(im, el('figcaption', '', b.label(r.p))); box.append(f); }); out.push(box); }
+  if (y) for (const x of y.x.split(/\n+/)) out.push(el('p', 'ink', x)); else out.push(el('p', 'ink faint', today ? R.length ? 'She writes this page after you talk.' : 'An empty page. Tell Glovia about your day and she writes it here.' : 'Not written yet.'));
+  if (P.length) { const p = el('p', 'ink with', 'With '); P.forEach((q, i) => { const u = el('button', '', q.name); u.onclick = () => profile(q); p.append(...(i ? [i == P.length - 1 ? ' and ' : ', '] : []), u); }); out.push(p); }
+  if (R.length) { const u = el('ul', 'log'); u.append(...R.map(r => { const li = el('li'), q = el('button'), t = r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x; q.append(el('time', '', hm(Math.max(r.t, s))), el('span', '', t)); q.onclick = async () => { if (await ask('Take this out?', t, 'Take it out')) { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); } }; li.append(q); return li; })); out.push(u); }
+  return out;
 }
-$('dprev').onclick = () => { back++; drawLife(); }; $('dnext').onclick = () => { back = Math.max(0, back - 1); drawLife(); };
+function setPage(n) { const w = $('flow').clientWidth; pages = Math.max(1, Math.round(($('flow').scrollWidth + GAP) / (w + GAP))); pg = Math.max(0, Math.min(pages - 1, n)); $('flow').style.transform = `translateX(${-pg * (w + GAP)}px)`; }
+function drawLife() {
+  if (hold) return; const D = written(); if (!D.includes(day)) day = D.findLast(k => k <= day) || D.at(-1); $('flow').replaceChildren(...sheetOf(day)); setPage(pg); buttons(); if (!bkWait) book(); else if (bk) { lay(); const l = [daylight(), !!b.wx && !/sun|moon/.test(wxIcon(b.wx))].join(); if (l != sky) bk.light(...(sky = l).split(',').map(x => x == 'true')); }
+}
+function buttons() { const D = written(), i = D.indexOf(day); $('dprev').disabled = !pg && i <= 0; $('dnext').disabled = pg == pages - 1 && i == D.length - 1; }
+const beyond = d => { if (d > 0 ? pg < pages - 1 : pg > 0) return [day, pg + d]; const D = written(), k = D[D.indexOf(day) + d]; return k && [k, 0]; };
+// the hand on the page: old and new page become pictures, the sheet between them turns
+function grab(d) {
+  const to = beyond(d); if (!to || hold) return null; const from = [day, pg], go = ([k, n]) => { if (k != day) { day = k; $('flow').replaceChildren(...sheetOf(k)); } setPage(n); };
+  if (!bk || still) { go(to); buttons(); return null; }
+  const was = bk.snap($('leafin'), pics); go(to); const next = bk.snap($('leafin'), pics); $('leaf').classList.add('turning'); const h = bk.turn(d, was, next);
+  return hold = { set: h.set, async drop(done) { await h.go(done); if (!done) go(from); $('leaf').classList.remove('turning'); h.end(); hold = null; buttons(); } };
+}
+const flip = d => grab(d)?.drop(true);
+$('dprev').onclick = () => flip(-1); $('dnext').onclick = () => flip(1);
+{ let a = null; const L = $('leaf');   // swipe: the page follows the finger
+  L.addEventListener('pointerdown', e => { if (e.isPrimary && !hold) a = { x: e.clientX, y: e.clientY, t: e.timeStamp, h: null, d: 0 }; });
+  addEventListener('pointermove', e => { if (!a || !e.isPrimary) return; const dx = e.clientX - a.x; if (!a.d) { if (Math.abs(dx) < 12) return; if (Math.abs(e.clientY - a.y) > Math.abs(dx)) { a = null; return; } a.d = dx < 0 ? 1 : -1; a.h = grab(a.d); if (!a.h) { a = null; return; } } a.p = Math.max(0, Math.min(1, -dx * a.d / L.clientWidth)); a.h.set(a.p); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const q = a; a = null; if (q?.h) { L.addEventListener('click', c => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); setTimeout(() => L.dispatchEvent(new Event('click')), 0); q.h.drop(n == 'pointerup' && (q.p > .3 || (e.timeStamp - q.t < 350 && q.p > .06))); } });
+  $('lifev').addEventListener('keydown', e => { if (e.key == 'ArrowRight') flip(1); else if (e.key == 'ArrowLeft') flip(-1); });
+}
+const daylight = () => { const h = new Date().getHours(); return b.wx ? !!b.wx.day : h >= 7 && h < 19; };
+function lay() { if (!bk || $('lifev').hidden) return; const v = $('lifev').getBoundingClientRect(), r = $('leaf').getBoundingClientRect(), k = [v.width, v.height, r.left - v.left, r.top - v.top, r.width, r.height].join(); if (k == lay.k) return; lay.k = k; bk.layout(v.width, v.height, { x: r.left - v.left, y: r.top - v.top, w: r.width, h: r.height, top: 18 }); }
+function book() {
+  bkWait = (async () => {
+    try { await Promise.all([document.fonts.load('500 26px Caveat'), document.fonts.load('700 46px Caveat')]).catch(() => {}); const m = await import('./look/book.js'); bk = m.createBook($('bookc')); lay(); const l = [daylight(), !!b.wx && !/sun|moon/.test(wxIcon(b.wx))]; sky = l.join(); bk.light(...l); $('lifev').classList.add('gl'); setPage(pg); buttons(); if (!still && !$('lifev').hidden && !hold) { $('leaf').classList.add('turning'); await bk.open(); $('leaf').classList.remove('turning'); } }
+    catch (e) { console.warn('book', e); bk = null; } })();
+  new ResizeObserver(() => { if ($('lifev').hidden) return; lay(); setPage(pg); buttons(); }).observe($('lifev'));
+}
+$('jedit').onclick = () => { wrote = day; $('jtext').value = live(b.S.days).find(x => x.id == wrote)?.x || ''; $('jdlg').returnValue = ''; $('jdlg').showModal(); };
+$('jdlg').onclose = () => { if ($('jdlg').returnValue != 'save') return; const x = $('jtext').value.trim(); if (x == (live(b.S.days).find(y => y.id == wrote)?.x || '')) return; b.write(wrote, x, true); keep(true); draw(); };
+$('jall').onclick = () => { const O = written().reverse(); $('jlist').replaceChildren(...O.map(k => { const li = el('li'), q = el('button'), x = live(b.S.days).find(y => y.id == k)?.x || b.dayText(k).split('\n').join(', ') || 'An empty page.'; q.append(el('b', '', cap(daysAgo(k))), el('span', '', x)); q.onclick = () => { $('adlg').close(); goDay(k); }; li.append(q); return li; })); $('adlg').showModal(); };
+$('aclose').onclick = () => $('adlg').close();
+$('jsave').onclick = () => { const D = live(b.S.days).map(y => { const P = live(b.S.people).filter(p => p.days.includes(y.id)).map(p => p.name), ev = b.dayText(y.id); return `${new Date(b.bounds(y.id)[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n\n${y.x}${P.length ? '\n\nPeople: ' + P.join(', ') : ''}${ev ? '\n\n' + ev : ''}`; }); const u = URL.createObjectURL(new Blob([D.join('\n\n\n')], { type: 'text/plain' })), a = el('a'); a.href = u; a.download = `journal-${dayId(Date.now())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); };
+// play this day: look/film.js makes a short film of what the page knows
+$('jplay').onclick = async () => {
+  const [s, e] = b.bounds(day), y = live(b.S.days).find(x => x.id == day), R = b.timeline(s, e), stops = R.filter(r => r.v).map(r => ({ name: b.label(r.p), time: hm(Math.max(r.t, s)), kind: r.p.kind, la: r.p.la, lo: r.p.lo })).filter((x, i, l) => !i || x.name != l[i - 1].name).slice(0, 8);
+  const lines = (y ? y.x.match(/[^.!?\n]+[.!?]*/g) || [] : R.filter(r => r.m).map(r => r.m.x)).map(x => x.trim()).filter(Boolean).slice(0, 10); if (!lines.length && !stops.length) return note('There is nothing on this page yet.');
+  const D = new Date(s), P = live(b.S.people).filter(p => p.days.includes(day)).map(p => ({ name: p.name, rel: p.rel, dots: emblem(p, 168) })); $('film').hidden = false; $('filmx').focus();
+  try { const m = await import('./look/film.js'), f = m.film($('filmc'), { title: D.toLocaleDateString('en-GB', { weekday: 'long' }), date: D.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), stops, lines, people: P, end: `That was ${D.toLocaleDateString('en-GB', { weekday: 'long' })}.` }, pics), t0 = performance.now(); film = { f, stop: false }; const me = film; (function step(t) { if (me.stop) return; const s = (t - t0) / 1000; f.draw(Math.max(0, Math.min(f.total, s))); if (s < f.total + .6) requestAnimationFrame(step); else shut(); })(t0); } catch (e) { console.warn('film', e); shut(); note('The film could not start. Check your internet.'); }
+};
+const shut = () => { if (film) film.stop = true; film = null; $('film').hidden = true; }; $('filmx').onclick = shut; addEventListener('keydown', e => { if (e.key == 'Escape' && film) shut(); });
 
 /* ---------- setup ---------- */
 function drawSetup() { const u = get('use', {}), k = dayId(Date.now()).slice(0, 7); if (document.activeElement != $('myname')) $('myname').value = b.S.name.x; $('voice').value = opt.voice; $('useloc').checked = opt.loc; $('used').textContent = `Talked ${Math.round(u.k == k ? u.m : 0)} min on this device this month. ElevenLabs Starter includes 75. Typing costs very little.`; $('code').textContent = code.match(/.{4}/g).join(' '); $('sync').textContent = saved; $('eyest').textContent = !oco.key ? 'Not connected.' : !eyes.t ? 'Connected.' : eyes.on ? `The camera is on${eyes.bat > 0 ? `, battery ${eyes.bat}%` : ''}.` : 'Connected, but the camera is off now.'; $('eyef').hidden = !!oco.key; $('eyeno').hidden = $('eyetry').hidden = $('eartry').hidden = !oco.key; }
 const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $('at').textContent = t; $('ayes').textContent = yes; $('ayes').className = 'btn' + (field ? '' : ' danger'); $('afield').hidden = !field; $('ain').value = ''; $('ask').returnValue = ''; $('ask').onclose = () => ok($('ask').returnValue == 'yes' ? (field ? $('ain').value : true) : null); $('ask').showModal(); });
-$('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0];
+const whoName = () => { document.querySelector('.top h1').textContent = sailor() ? 'Barnaby' : 'Glovia'; $('sayt').setAttribute('aria-label', $('sayt').placeholder = `Type to ${sailor() ? 'Barnaby' : 'Glovia'}`); };
+$('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0]; whoName();
 const saveOpt = () => put('opt', opt);
-$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
+$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); whoName(); if (state != 'off') { stop('One second.'); begin(false); } }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
 $('myname').onchange = () => { b.S.name = { x: $('myname').value.trim().slice(0, 40), at: Date.now() }; keep(true); };
 $('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.replace(/\D/g, ''); $('eyec').value = ''; if (v.length < 4) return; $('eyest').textContent = 'Connecting.'; const r = await eye(false, v); drawSetup(); if (!oco.key) $('eyest').textContent = r.e == 'login' ? 'That code is not right.' : eyeWords[r.e] || 'It did not work. Try again.'; };
 $('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
@@ -328,5 +380,5 @@ $('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(
 $('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else { locate(opt.loc); begin(true); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); returned(); } else { away(); if (dirty) { clearTimeout(pushT); push(); } } });
 navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
-window.__glo = { feel, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; } };
+window.__glo = { feel, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; }, get book() { return bk; }, grab };
 }
