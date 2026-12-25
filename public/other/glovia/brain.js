@@ -8,14 +8,15 @@
 //   days    {id:"2026-12-25", x, at, own}   the journal of a day; own: they wrote it themselves, she leaves it alone
 //   projects {id, t, name, x, at}  what a chat in Claude says it is working on now
 //   reminders {id, t, x, rep, z, at}  rep: '', 'daily' or 'weekly'; z: how far their clock was ahead of UTC then
+//   moods   {id, t, x, k, at}      how they felt, as Glovia noticed it: x one of MOODS, k how strongly (1 to 3)
 //   ride    {at, to, la, lo, trip, done:[], del}   the bus, tram or train trip she follows now (trip: src/glo_bus.js); done: what was already said
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -117,7 +118,7 @@
     write(k, x, own, now = Date.now()) { x = String(x ?? '').trim().slice(0, 4000); const i = this.S.days.findIndex(y => y.id == k), y = x ? { id: k, x, at: now, ...(own ? { own: 1 } : {}) } : { id: k, at: now, del: 1 }; if (i >= 0) this.S.days[i] = y; else if (x) this.S.days.push(y); this.S.days.sort((a, b) => a.id < b.id ? -1 : 1); }
     drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
     // a whole day out of her memory: the page, where they were, what they did, and that people came up
-    dropDay(k) { const [s, e] = this.bounds(k), now = Date.now(), gone = x => ({ id: x.id, at: Math.max(now, (x.at || 0) + 1), del: 1 }); this.write(k, '', false, now); if (!this.S.days.some(d => d.id == k)) this.S.days.push({ id: k, at: now, del: 1 }); this.S.visits = this.S.visits.map(v => !v.del && v.s >= s && v.a < e ? gone(v) : v); this.S.moments = this.S.moments.map(m => !m.del && m.t >= s && m.t < e ? gone(m) : m); for (const p of this.S.people) if (!p.del && p.days.includes(k)) { p.days = p.days.filter(d => d != k); p.at = Math.max(now, p.at + 1); } }
+    dropDay(k) { const [s, e] = this.bounds(k), now = Date.now(), gone = x => ({ id: x.id, at: Math.max(now, (x.at || 0) + 1), del: 1 }); this.write(k, '', false, now); if (!this.S.days.some(d => d.id == k)) this.S.days.push({ id: k, at: now, del: 1 }); this.S.visits = this.S.visits.map(v => !v.del && v.s >= s && v.a < e ? gone(v) : v); for (const l of ['moments', 'moods']) this.S[l] = this.S[l].map(m => !m.del && m.t >= s && m.t < e ? gone(m) : m); for (const p of this.S.people) if (!p.del && p.days.includes(k)) { p.days = p.days.filter(d => d != k); p.at = Math.max(now, p.at + 1); } }
     dayList() { return [...new Set([...live(this.S.days).map(d => d.id), ...live(this.S.visits).map(v => dayId(v.a)), ...live(this.S.moments).map(m => dayId(m.t))])].sort().reverse(); }
     // the day they mean: 2026-12-25, today, yesterday, or a weekday (the last one). '' when nothing is known of it
     dayOf(x, now = Date.now()) { x = String(x || '').toLowerCase(); let k = /\d{4}-\d\d-\d\d/.exec(x)?.[0]; if (!k) { const w = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex(d => x.includes(d)); k = /today/.test(x) ? dayId(now) : /yesterday/.test(x) ? dayId(now - DAY) : w >= 0 ? dayId(now - (((on(now).getDay() - w + 7) % 7) || 7) * DAY) : ''; } return k && (k == dayId(now) || this.dayList().includes(k)) ? k : ''; }
@@ -150,14 +151,22 @@
       if (T.length || live(this.S.visits).filter(v => dayId(v.s) == k).length > 1) L.push('their day so far: what you make of it, how it adds up');
       if (w.p || w.way) L.push(`where they are now (${w.p ? this.label(w.p) : 'on the move'})${this.wx ? ' and the weather there' : ''}: what you notice, or how often they are here`);
       if (this.projectsText(news, now)) L.push('one precise thing in one of their projects: a real opinion, with a dry joke');
+      const E = this.earlier(now); if (E) L.push(`this page from their journal of ${dayName(this.bounds(E.k)[0] + 12 * HOUR, now)}: "${E.x}" Come back to one thing in it: how it went on`);
       if (M.length) L.push('something from the last days that you still think about');
       if (F.length) L.push('one thing you know about them, and what it says about them, kindly and with a wink');
       if (P.length) L.push(`somebody in their life, for example ${P[Math.floor(now / 6e5) % Math.min(P.length, 4)].name}`);
       if (this.S.mind.list?.length) L.push('a pattern you noticed in how they live'); L.push('a small thought of your own: something you wonder about, that fits this hour of the day'); return L;
     }
+    // moods: the newest one, for half a day
+    feels(x, k, now = Date.now()) { this.S.moods.push({ id: id(now), t: now, x, k, at: now }); const l = live(this.S.moods); if (l.length > 400) for (const m of l.slice(0, l.length - 400)) this.drop('moods', m.id); }
+    felt(now = Date.now()) { const m = live(this.S.moods).at(-1); return m && now - m.t < 12 * HOUR && m.x != 'neutral' ? m : null; }
+    // where they are probably heading in the next hours, from habit
+    heading(now = Date.now()) { for (let h = 0; h <= 3; h++) { const u = this.usual(now + h * HOUR, now); if (u) return u; } return null; }
+    // a page of some days ago worth coming back to
+    earlier(now = Date.now()) { const l = live(this.S.days).filter(d => { const a = (now - this.bounds(d.id)[0]) / DAY; return a >= 2 && a < 8 && d.x.length > 40; }); if (!l.length) return null; const d = l[Math.floor(now / HOUR) % l.length]; return { k: d.id, x: d.x.slice(0, 500) }; }
     // where they mostly go next from here around this hour, on this kind of day: {p, n} or null. Twice at least, and more often than not
-    usual(now = Date.now()) {
-      const w = this.here(now), last = this.last(), from = w.p || (w.way && last && now - last.s < HOUR ? this.place(last.p) : null); if (!from) return null;
+    usual(now = Date.now(), real = now) {
+      const w = this.here(real), last = this.last(), from = w.p || (w.way && last && real - last.s < HOUR ? this.place(last.p) : null); if (!from) return null;
       const end = t => { const d = on(t).getDay(); return d == 0 || d == 6; }, hour = t => { const d = on(t); return d.getHours() * 60 + d.getMinutes(); }, V = live(this.S.visits).filter(v => this.place(v.p)).sort((a, b) => a.a - b.a), C = new Map(); let all = 0;
       for (let i = 0; i < V.length - 1; i++) { const v = V[i], q = V[i + 1]; if (v.p != from.id || q.p == v.p || q.a - v.s > 3 * HOUR || now - v.s > 60 * DAY || end(v.s) != end(now)) continue; let d = Math.abs(hour(v.s) - hour(now)); d = Math.min(d, 1440 - d); if (d > 75) continue; all++; C.set(q.p, (C.get(q.p) || 0) + 1); }
       const top = [...C].sort((a, b) => b[1] - a[1])[0], p = top && this.place(top[0]); return p && p.name && top[1] >= 2 && top[1] / all > .5 ? { p, n: top[1], from } : null;
@@ -169,7 +178,8 @@
       if (w.p) { const n = this.stats(w.p.id).n, g = w.p.geo || {}; L.push(`They are at ${w.p.name ? `"${w.p.name}" (${w.p.kind})` : `a place without a name yet: ${this.label(w.p)}${g.type ? ` (${g.type})` : ''}. Ask what this place is`}${g.city && !this.label(w.p).includes(g.city) ? `, ${g.city}` : ''}. ${n > 1 ? `Visit number ${n}.` : 'First time you see them here.'}${w.v ? ` Here for ${long(now - w.v.a)}.` : ''}`); }
       else if (w.way) L.push(`They are on the move: ${w.way}.`); else if (w.spot) L.push('They are at a spot you have never seen before. Ask where they are.'); else L.push('You cannot see where they are right now (no location).');
       if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
-      if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.`);
+      if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.${this.wx.f ? ` Today: ${this.wx.f}.` : ''}`);
+      const F = this.felt(now); if (F) L.push(`The mood you last noticed: ${['a little ', '', 'very '][F.k - 1] || ''}${F.x}, ${long(now - F.t)} ago.`);
       const R = this.riding(now), S_ = !R && this.usual(now); if (R) L.push(`THEIR TRIP: they are going to ${R.to}, and you follow it: ${tripText(R.trip, now)}`); else if (S_) L.push(`Around this time they usually go from ${this.label(S_.from)} to ${S_.p.name} (${S_.n} times seen)${S_.p.by ? `, last time by ${S_.p.by}` : ''}. It is a habit, not a fact for today.`);
       const U = this.upcoming(now).slice(0, 8); if (U.length) L.push(`Reminders you keep for them: ${U.map(u => `${dayName(u.t, now)} ${hm(u.t)}${u.r.rep ? ` (${u.r.rep})` : ''}: ${u.r.x}`).join('; ')}.`);
       const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');

@@ -56,7 +56,7 @@ const WX = c => c == 0 ? 'clear' : c < 3 ? 'some clouds' : c == 3 ? 'cloudy' : c
 const wxIcon = w => /snow/.test(w.x) ? 'snow' : /thunder/.test(w.x) ? 'storm' : /rain|drizzle/.test(w.x) ? 'rain' : w.x == 'fog' ? 'fog' : w.x == 'clear' ? w.day ? 'sun' : 'moon' : 'cloud';
 async function weather() {
   const f = b.fix; if (!f || (b.wx && Date.now() - b.wx.t < 20 * MIN && dist(b.wx, f) < 15000)) return;
-  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${f.la.toFixed(2)}&longitude=${f.lo.toFixed(2)}&current=temperature_2m,weather_code,is_day`)).json(), c = j.current; b.wx = { t: Date.now(), la: f.la, lo: f.lo, x: WX(c.weather_code), c: Math.round(c.temperature_2m), day: c.is_day }; put('wx', b.wx); draw(); } catch {}
+  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${f.la.toFixed(2)}&longitude=${f.lo.toFixed(2)}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,weather_code&timezone=auto&forecast_days=1`)).json(), c = j.current, D = j.daily, n = k => Math.round(D[k][0]); b.wx = { f: D?.temperature_2m_max ? `${WX(D.weather_code[0])}, ${n('temperature_2m_min')} to ${n('temperature_2m_max')} degrees, ${n('precipitation_probability_max')}% chance of rain, wind up to ${n('wind_speed_10m_max')} km an hour` : '', t: Date.now(), la: f.la, lo: f.lo, x: WX(c.weather_code), c: Math.round(c.temperature_2m), day: c.is_day }; put('wx', b.wx); draw(); } catch {}
 }
 function onPos(g) {
   const c = g.coords, f = { t: Date.now(), la: c.latitude, lo: c.longitude, ac: c.accuracy, sp: c.speed }; locErr = '';
@@ -234,6 +234,7 @@ setInterval(() => {
   const now = Date.now(); if (state != 'on' || film || left || picking || document.visibilityState != 'visible' || (mode == 'speaking' && !silent)) { heard = now; return; }
   const often = opt.muse == 'often';
   if (!opt.toured && !hushed() && now - heard > 3500 && talk.length) { opt.toured = 1; saveOpt(); heard = now; return app(TOUR); }
+  if (!hushed() && opt.muse !== false && opt.muse != 'never' && new Date().getHours() >= 19 && get('diary', '') != dayId(now) && now - heard > 20e3 && !loud() && mayStart()) { put('diary', dayId(now)); put('self', now); heard = now; return app(DIARY()); }
   if (opt.muse === false || opt.muse == 'never' || hushed() || !often) {
     if (!often && !hushed() && opt.muse !== false && opt.muse != 'never' && now - heard > 25e3 && !$('sayt').value.trim() && !loud() && mayStart()) { heard = now; return muse(); }
     if (now - heard > 240e3) stop('Tap the dots when you want to talk.'); return;
@@ -247,6 +248,24 @@ function muse() {
   // in turns: a remark they need not answer, then a reflection with one real question about what they think or feel
   app(`it is quiet. ${turn_ % 2 == 0 ? `Say something by yourself, in one or two short sentences, about ${x}. A remark or an opinion, not a question: they do not have to answer.` : `Reflect on what you know about them, starting from ${x}: put into words, softly and as a guess, what it may mean to them. Then ask one open question about what they are thinking about or how they feel right now. Two or three short sentences together. If your last question is still open, do not push: say one gentle thing instead.`} Only real things from what you know, and nothing you said before. Do not mention the silence and do not ask if they are there. Now: ${b.now().replace(/ (You last talked [^.]*ago\.|This is the very first time you talk.*)$/, '')}`);
 }
+
+/* ---------- how she opens: by the moment of the day, in the language they spoke last ---------- */
+const whichLang = s => { if (/[\u0400-\u04ff]/.test(s)) return 'uk'; const w = s.toLowerCase().match(/[a-zà-ÿ']+/g) || [], n = l => w.filter(x => l.includes(x)).length, nl = n(['ik', 'het', 'een', 'niet', 'jij', 'je', 'wat', 'dat', 'maar', 'ook', 'naar', 'voor', 'heb', 'ben', 'zijn', 'waar', 'hoe', 'goed', 'gaan', 'mijn', 'nog', 'met', 'wel', 'deze', 'en']), en = n(['i', 'the', 'a', 'is', 'you', 'what', 'and', 'to', 'my', 'it', 'not', 'how', 'where', 'have', 'going', 'was', 'that', 'of', "i'm", 'are']); return nl > en ? 'nl' : en > nl ? 'en' : ''; };
+const inLang = () => LANGN[opt.lang] ? opt.lang : opt.heard || 'en', langHint = () => inLang() == 'en' ? '' : ` Say it in ${LANGN[inLang()]}.`;
+// the first words of a talk that need thought come from her, not from a list: the morning, the evening, another language. {k, x} or null
+function opening() {
+  const now = Date.now(), k = dayId(now), h = new Date().getHours(), first = get('opened', '') != k; put('opened', k); if (hushed() || !live(b.S.talks).length) return null;
+  if (first && h >= 4 && h < 12) { const u = opt.loc ? b.heading(now) : null; return { k: 'morning', x: `it is the first time today that they open you. Wish them a good morning in two short, lively sentences: ${b.wx ? 'what the weather asks of them today, as practical as a friend who looks out of the window ("Cold one today, grab the big coat")' : 'without a word about the weather, because you do not know it'}${u ? `, and that they are probably off to ${u.p.name}, as a guess` : ', and nothing about where they are going, because you do not know that'}.` }; }
+  if (h >= 19 && get('diary', '') != k) { put('diary', k); return { k: 'evening', x: DIARY() }; }
+  return inLang() != 'en' ? { k: 'hello', x: 'they just opened you. Say hello in one short sentence that fits this moment and what you know, as you would to a friend.' } : null;
+}
+const DIARY = () => `it is evening, and time for their diary. Ask in one short, warm sentence how their day was${b.S.moments.some(m => !m.del && dayId(m.t) == dayId(Date.now())) ? ', and name one real thing you know of it' : ''}. Then let them talk as long as they like. Ask at most two short questions about what is not clear yet, one at a time: what happened, with whom, how it felt. Keep every real thing with log_moment, in their words. When they are done, say in one sentence what kind of day you will write down.`;
+
+/* ---------- the colour of their mood lies over the colour of the hour ---------- */
+const FEELS = { relaxed: [84, 146, 255], happy: [255, 212, 84], excited: [255, 132, 40], loving: [255, 122, 158], focused: [96, 222, 190], tired: [150, 132, 206], sad: [112, 116, 206], stressed: [255, 92, 76] };
+// a strong mood wins from the hour; it wears off over two to four hours
+function moodTint(now = Date.now()) { const m = b.felt(now); if (!m || !FEELS[m.x]) return tint ? { ...tint, k: 0 } : null; const life = (1.2 + m.k) * 36e5, left_ = Math.max(0, 1 - (now - m.t) / life); return { rgb: FEELS[m.x], k: [.4, .72, .96][m.k - 1] * Math.min(1, left_ * 2) }; }
+setInterval(() => { tint = moodTint(); }, 1000);
 
 /* ---------- subtitles: only the sentence she is saying, small at the bottom ---------- */
 let sub = null, subE = [], subT = 0;
@@ -276,11 +295,12 @@ const tools = {
   find_bus: findBus,
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
   save_photo: ({ what, place_name }) => { if (!lastPhoto) return 'There is no photo to write about.'; const r = b.photoWords(lastPhoto, what, '', true); if (place_name && b.here().p && !b.here().p.name) b.namePlace(place_name, ''); keep(true); draw(); return r; },
+  set_mood: ({ mood: m, strength }) => { if (!FEELS[m] && m != 'neutral') return 'Not a mood you know.'; b.feels(m, Math.max(1, Math.min(3, Math.round(+strength || 1)))); keep(); return 'ok'; },
   look_camera: lookCamera,
   listen_room: listenRoom
 };
 function say(me, s) {
-  heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; } if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
+  heard = Date.now(); s = String(s ?? ''); if (me && !/^\(app:/.test(s)) { mused = 0; spoke = heard; const l = whichLang(s); if (l && l != opt.heard) { opt.heard = l; saveOpt(); } } if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
   talk.push((me ? 'Them: ' : 'Glovia: ') + s); thread = [...thread, (me ? 'Them: ' : 'You: ') + s.slice(0, 500)].slice(-16); put('last', { t: Date.now(), who: opt.voice, l: thread }); if (!me) subtitle(s); else if (typed) tellLine('');
 }
 function set(s, line) {
@@ -338,17 +358,20 @@ async function start(asText, auto, tale) {   // auto: started by opening the app
       if (!auto) drop(); }   // when auto, the open microphone is what lets an iPhone play sound: keep it until she is connected
     else if (!silent && auto && !await soundOk()) { if (me == run) set('off', tale ? 'Tap the dots to talk.' : 'Tap anywhere and I start talking.'); if (!tale) addEventListener('click', () => { if (state == 'off') start(true); }, { once: true, capture: true }); return; }
     if (navigator.audioSession) navigator.audioSession.type = asText && !silent ? 'playback' : 'auto';   // typing: then her voice also plays with the phone on silent
-    const first = tale ? tale.first : !hi && hushed() ? '' : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
+    if (!tale && !hi && !back && opt.loc && !b.wx && new Date().getHours() < 12 && get('opened', '') != dayId(Date.now())) await Promise.race([Promise.resolve(spotNow()).then(f => { if (f && !b.fix) b.fix = f; return weather(); }), new Promise(r => setTimeout(r, 2600))]).catch(() => {}); if (me != run) return drop();
+    const open_ = tale || hi || back ? null : opening();
+    const first = tale ? tale.first : !hi && hushed() || open_ ? '' : hi ? '[happy] ' + hi : back ? '' : sailor() ? ahoy() : b.hello(), ago = back && Glo.long(Date.now() - back.t);
     // first what came in from elsewhere: another device, or a chat in Claude. A second and a half at most
     await Promise.race([Promise.all([busy ? 0 : Date.now() - (pull.t || 0) < 20e3 ? pull.now : pull(), news.length ? readNews() && 0 : readNews()]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); if (me != run) return drop();
     let soon = ''; if (!tale) soon = await Promise.race([guess().catch(() => ''), new Promise(r => setTimeout(r, 2200, ''))]); if (me != run) return drop(); rideTick();
     if (asText && !silent) quietMic = hush();
     const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(silent ? { textOnly: true } : {}), clientTools: tools,
-      overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(silent ? { conversation: { textOnly: true } } : {}) },
+      overrides: { agent: { firstMessage: first, ...(LANGN[opt.lang] ? { language: opt.lang } : {}) }, tts: { voiceId: opt.voice }, ...(silent ? { conversation: { textOnly: true } } : {}) },
       dynamicVariables: { now: (sailor() ? SAILOR + '\n' : '') + b.now() + soon + eyeNow() + rulesText() + (tale ? ' You are just telling them the story of a day in their journal, while a film of it plays. When you are done, they may want to talk about it.' : '') + (back ? ` You were in the middle of a talk, ${ago} ago, and they are back now. Go on with it as if there was no break: no greeting, no "welcome back", no asking again what they already told you. The talk so far:\n${back.l.join('\n')}` : '') + (hi ? ' You sent them a notification with exactly your first words, and they tapped it. That is what the talk starts with.' : ''), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() + projects() },
       onMessage: m => { const me_ = (m.role ?? m.source) == 'user'; say(me_, m.message); if (tale && !me_) tale.text(m.message); }, onModeChange: m => { mode = m.mode; tale ? tale.mode(mode) : subMode(mode); }, onAudioAlignment: a => tale ? tale.letters(a) : subLetters(a),
       onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error', cut = !bad && !tale && Date.now() - t0 > 9.5 * MIN && Date.now() - spoke < 3 * MIN; if (cut) setTimeout(() => begin(true), 300); end(cut ? 'One second.' : bad ? why(d.message) : 'Tap the dots when you want to talk.'); } }, onError: m => console.warn('glovia', m) }).finally(() => quietMic?.back());
-    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (back && !hi && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
+    drop(); if (me != run) return void c.endSession(); conv = c; if (tale) { if (!asText) c.setMicMuted(muted = true); tale.ready(c, silent); } if (!tale && !hushed()) put('self', Date.now()); if (open_) { c.sendUserMessage(`(app: ${open_.x}${langHint()})`); }
+    if (back && !hi && !hushed()) c.sendUserMessage(`(app: they are back after ${ago}. Do not greet them. In one short sentence, go on with what you two were talking about: come back to the last thing they said, or to your own question that is still open.)`); if (document.visibilityState != 'visible') away(); t0 = Date.now(); set('on'); ripple(); if (asText && !tale) { $('sayt').focus(); if (!talk.length && first) say(false, first); } if (oco.key && !tale) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {}); return true;
   } catch (e) { drop(); if (me != run) return; if (!asText && !tale && noMic(e)) { $('sayt').placeholder = `No microphone. Type to ${sailor() ? 'Barnaby' : 'Glovia'}`; return start(true, auto); } set('off', why(e)); }
 }
 function end(line) {
@@ -444,7 +467,7 @@ function paint(t) {
   if (on && conv && !typed) try { to = talking ? conv.getOutputVolume() : muted ? 0 : conv.getInputVolume(); if (talking) bars = conv.getOutputByteFrequencyData(); } catch {}
   if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1); spread = lerp(spread, talking ? .82 + Math.min(1, lvl) * .62 : 1, talking ? .16 : .05);   // loud words push her dots apart, soft ones draw them in
   turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W * .335, H * .24, 230), st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
-  { const q = toneNow(), f = still ? 1 : Math.min(1, dt * .5); tone = tone.map((v, i) => lerp(v, q[i], f)); if (t - toneCss > 400 || !toneCss) { toneCss = t || 1; document.documentElement.style.setProperty('--tone', tone.map(Math.round).join(' ')); } }
+  { const q = toneNow(), f = still ? 1 : Math.min(1, dt * .22); tone = tone.map((v, i) => lerp(v, q[i], f)); if (t - toneCss > 400 || !toneCss) { toneCss = t || 1; document.documentElement.style.setProperty('--tone', tone.map(Math.round).join(' ')); } }
   const hears = on && conv && !typed && !muted && !left; haloR = lerp(haloR || R * 1.36, R * (1.3 + (hears && !talking ? lvl * .16 : 0) + Math.max(0, spread - 1) * .7), still ? 1 : .14); halo.classList.toggle('on', !!hears); halo.style.transform = `scale(${(haloR / 100).toFixed(4)})`;
   if (!bd) cx.clearRect(0, 0, W, H); const c = tone.map(v => Math.min(255, lerp(v * .42, lerp(v * .92, v * .8 + 60, hue), mix)) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
   for (const p of P) {
