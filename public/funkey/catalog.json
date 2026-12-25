@@ -84,18 +84,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "2.2",
+      "version": "2.3",
       "built": "2026-12-25",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 24096768,
-      "sha256": "75fe31426b7464ffcebf4baa1192b56f5430af487e322be1e0a586f495458357",
+      "size": 25600000,
+      "sha256": "cca283d13595d6929d590ee35eff0b00ed7bbc2d69100010089797db99ae5add",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "Lange Jaap's light is back: lit every time you start, on from dusk, a steady lamp glow and glowing beams sweeping from the lantern, seen even with the tower behind you"
+      "notes": "The quest week: every weekday an event, a story chapter of 3 steps and 4 side tasks (FN, then Y: the quest log). Radio X-Helder in Dutch (Settings, QUESTS): the day's news when you start and when a new day begins, and each task explained when you track it. New: the demon gull, the Tonijn sailing, the Wadden running dry, the flying windmill, the finale at Lange Jaap with two endings."
     },
     {
       "id": "onair",
@@ -302,7 +302,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T10:11Z",
+  "updated": "2026-12-25T14:28Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
