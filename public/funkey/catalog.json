@@ -20,18 +20,18 @@
     {
       "id": "wanderland",
       "name": "Wanderland",
-      "version": "1.0",
-      "built": "2026-12-24",
+      "version": "1.1",
+      "built": "2026-12-25",
       "about": "An endless world built around you as you go: mountains, cliffs, forests, lakes and rivers, towns, castles and farms, caves, weather. Walk, fly an FPV drone (tricks, acro mode, race courses) or take the helm of the Leviathan airship.",
       "category": "game",
       "desktop": "wanderland.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/wanderland.opk",
       "size": 176128,
-      "sha256": "f0b784c32773479e70ede392538c3d6bfb5e66f000e6aa65ea01d39efc5a663b",
+      "sha256": "aad5bebdc3ad4d73a3e5c065939e34c0f3bdc14dc4b9dc58bbb33e364363c97c",
       "icon": "icons/wanderland.png",
       "shot": "shots/wanderland.png",
-      "notes": "Rivers and lakes that make sense: a real drainage network (brooks join into streams and rivers, lakes fill hollows and overflow, rivers meander and fall where the land drops). Forests with stands of young and old trees, thick and open parts, flower clearings, mushrooms and fairy rings. Drone skills: acro mode, flips and rolls, race courses with gates, chase camera, analog video, battery, failsafe, turtle mode."
+      "notes": "Much faster. Fixes the slowdown of 1.0 (a Leviathan left far away made the river network be worked out again every frame). Building the world is quicker than ever: rivers and lakes now cost less than the old noise rivers did."
     },
     {
       "id": "snake",
@@ -270,7 +270,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T01:04Z",
+  "updated": "2026-12-25T01:34Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",
