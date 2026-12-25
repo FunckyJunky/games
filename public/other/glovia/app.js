@@ -1,7 +1,7 @@
 // app.js: Glovia's page. brain.js knows, voice.js (ElevenLabs) talks, this shows it and keeps the three together.
 {
 const AGENT = 'agent_4701mapmymjbfda8gbejy671zdnv';   // only answers pages on error.blue (its allowlist), 40 talks a day, one at a time
-const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Barnaby, old pirate sailor, full of jokes'], ['auTM4D8JAd5p9HqAhtQ7', 'Harmen, grumpy fisherman from Den Helder'], ['weA4Q36twV5kwSaTEL0Q', 'HJ-3, the ship computer']];
+const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny'], ['PPzYpIqttlTYA83688JI', 'Barnaby, old pirate sailor, full of jokes'], ['auTM4D8JAd5p9HqAhtQ7', 'Harmen, grumpy fisherman from Den Helder'], ['weA4Q36twV5kwSaTEL0Q', 'HJ-3, the ship computer']];
 const WHO = { PPzYpIqttlTYA83688JI: 'sailor', auTM4D8JAd5p9HqAhtQ7: 'fisher', weA4Q36twV5kwSaTEL0Q: 'ship' }, whoIs = (v = opt.voice) => WHO[v] || 'glovia', voiceOf = w => w == 'glovia' ? bgirl() : Object.keys(WHO).find(v => WHO[v] == w), me_ = () => Glo.CAST[whoIs()], sailor = () => whoIs() == 'sailor', ship = () => whoIs() == 'ship';   // the old sailor is somebody else, not only another voice (brain.js)
 const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
 const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
