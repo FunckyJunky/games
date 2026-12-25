@@ -79,7 +79,7 @@
       if (!p) this.S.people.push(p = { id: id(now), t: now, name: name[0].toUpperCase() + name.slice(1), rel: '', notes: [], days: [], at: now });
       if (old && (norm(p.name) == norm(rel) || norm(name).startsWith(norm(p.name) + ' '))) p.name = name; if (rel && norm(rel) != norm(p.name)) p.rel = rel; if (text(bond, 300) && !p.own) p.bond = text(bond, 300);
       const said = w => { const h = new Set(p.notes.flatMap(y => norm(y).split(' '))); return w.every(y => h.has(y)); };
-      if (x && !said(norm(x).split(' '))) p.notes = [...p.notes.filter(y => !norm(x).includes(norm(y))), x[0].toUpperCase() + x.slice(1)].slice(-30);   // nothing she knows already, in other words or as part of a longer line if (!p.days.includes(k)) p.days = [...p.days, k].sort().slice(-400);
+      if (x && !said(norm(x).split(' '))) p.notes = [...p.notes.filter(y => !norm(x).includes(norm(y))), x[0].toUpperCase() + x.slice(1)].slice(-30); if (!p.days.includes(k)) p.days = [...p.days, k].sort().slice(-400);
       p.at = Math.max(now, p.at + (old ? 1 : 0)); return `${p.name} is in the people log.`;
     }
     // where somebody came up: a line per day, from the journal or from what was logged, and the places
