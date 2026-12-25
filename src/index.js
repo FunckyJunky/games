@@ -44,6 +44,7 @@
 //   GET  /api/voyage/link/ws?code=X&role=dev|game  VOYAGE LINK: Leviathan Voyage streams its map and ship to a screen (src/voyage_link.js)
 //   GET  /api/rlcd/link/ws?code=X&role=dev|page   RLCD LINK: error.blue/rlcd and the RLCD board's MP3.EXE over WiFi (src/rlcd_link.js)
 //   *    /api/sleeve/...                       SLEEVE: YouTube -> MP3 with album art, passed to the owner's laptop (src/sleeve.js)
+//   *    /api/glo/...                          Glovia, the voice companion: her private memory (src/glo.js)
 //   GET  /api/health                           quick check that the server runs
 
 import { DurableObject } from "cloudflare:workers";
@@ -60,6 +61,7 @@ import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleGlovia } from "./glovia.js";
+import { handleGlo } from "./glo.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
 import { handleYt } from "./yt.js";
@@ -1128,6 +1130,8 @@ export default {
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
       // WHOAMI.EXE (error.blue/other/whoami): cloud copy, the rounds of questions, the eyes and the voice (src/whoami.js)
       if (path === "/api/whoami" || path.startsWith("/api/whoami/")) return await handleWhoami(request, env, url);
+      // Glovia, the voice companion (error.blue/other/glovia): her memory of places and days (src/glo.js)
+      if (path === "/api/glo" || path.startsWith("/api/glo/")) return await handleGlo(request, env, url);
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)

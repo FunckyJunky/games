@@ -1,0 +1,121 @@
+// brain.js: what Glovia keeps on this phone and how she makes sense of it. No page code here, so it can be tested alone
+// (tools/glovia/brain.test.mjs). Everything is one object, S, saved on the phone and copied to /api/glo/data.
+//   places  {id, name, kind, la, lo, geo:{name,type,street,area,city,country}, t, at}
+//   visits  {id, p, a, s, at}      at place p from a until last seen at s
+//   moments {id, t, x, p, at}      what they were doing
+//   facts   {id, t, x, area, at}   lasting things
+//   days    {id:"2026-12-25", x, at}   her diary line of a day
+//   mind    {list, ask, at}        patterns she noticed, questions for next time
+//   talks   {id, t, m, at}         when they talked and for how many minutes
+// Deleted things keep only {id, at, del:1}, so another phone deletes them too.
+(function (root) {
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], mind: { list: [], ask: [], at: 0 }, pinged: 0 });
+  const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
+  const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+  const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const live = a => a.filter(x => !x.del);
+  const dist = (a, b) => { const r = Math.PI / 180, x = (b.lo - a.lo) * r * Math.cos((a.la + b.la) / 2 * r), y = (b.la - a.la) * r; return Math.hypot(x, y) * 6371000; };
+  const two = n => String(n).padStart(2, '0'), dayId = t => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, hm = t => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+  const long = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(m / 1440)} days`; };
+  const dayName = (t, now) => { const k = dayId(t); return k == dayId(now) ? 'today' : k == dayId(now - DAY) ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
+
+  // two copies become one: for every item the newest wins
+  function merge(a, b) {
+    const o = empty(); a = a || o; b = b || o;
+    for (const k of LISTS) { const m = new Map(); for (const x of [...(a[k] || []), ...(b[k] || [])]) { const y = m.get(x.id); if (!y || x.at > y.at) m.set(x.id, x); } o[k] = [...m.values()]; }
+    o.visits.sort((x, y) => (x.a || 0) - (y.a || 0)); for (const k of ['places', 'moments', 'facts', 'talks']) o[k].sort((x, y) => (x.t || 0) - (y.t || 0)); o.days.sort((x, y) => x.id < y.id ? -1 : 1);
+    o.name = (a.name?.at || 0) >= (b.name?.at || 0) ? a.name || o.name : b.name; o.mind = (a.mind?.at || 0) >= (b.mind?.at || 0) ? a.mind || o.mind : b.mind; o.pinged = Math.max(a.pinged || 0, b.pinged || 0); return o;
+  }
+
+  class Brain {
+    constructor(state) { this.S = state ? merge(empty(), state) : empty(); this.cand = null; this.fix = null; this.way = null; this.wx = null; }
+    place(i) { return this.S.places.find(p => p.id == i && !p.del); }
+    label(p) { if (!p) return 'an unknown spot'; const g = p.geo || {}; return p.name || g.name || [g.street, g.city].filter(Boolean).join(', ') || g.area || g.city || 'a spot without a name'; }
+    near(f) { let b = null, d = 1e9; for (const p of live(this.S.places)) { const q = dist(p, f); if (q < d) { d = q; b = p; } } return b && d <= Math.max(100, Math.min(f.ac || 0, 250)) ? b : null; }
+    last() { let b = null; for (const v of this.S.visits) if (!v.del && this.place(v.p) && (!b || v.s > b.s)) b = v; return b; }
+    // where they are, as far as the last fix tells: {p, v} at a place, or {way} on the move, or {} nowhere known yet
+    here(now = Date.now()) { if (!this.fix || now - this.fix.t > 20 * MIN) return {}; if (this.way) return { way: this.way }; const p = this.near(this.fix), v = this.last(); return p ? { p, v: v && v.p == p.id ? v : null } : { spot: true }; }
+
+    // one position. Says what changed: {arrived: place, fresh: true when it's a new one} or null
+    feed(f, ping) {
+      if (!(Math.abs(f.la) <= 90 && Math.abs(f.lo) <= 180) || f.ac > 1500) return null;
+      const was = this.fix; let sp = f.sp > 0 ? f.sp : 0;
+      if (!ping && !(f.sp >= 0) && was && f.t - was.t > 3000 && f.t - was.t < 2 * MIN) { const d = dist(was, f); if (d > (f.ac || 30) + (was.ac || 30)) sp = d / (f.t - was.t) * 1000; }
+      if (!ping) { this.fix = f; this.way = sp > 1.2 ? sp > 7 ? 'going fast (car, bus or train)' : sp > 3 ? 'running or cycling' : 'walking' : null; }
+      const p = this.near(f);
+      if (p && sp <= 3) { this.cand = null; return this.at(p, f.t); }
+      if (sp > 1.2) { this.cand = null; return null; }
+      if (!p) { if (this.cand && dist(this.cand, f) < Math.max(100, Math.min(f.ac || 0, 250))) { if (f.t - this.cand.t >= (ping ? 5 : 1) * MIN) return this.settle(f.t); } else this.cand = { t: f.t, la: f.la, lo: f.lo }; }
+      return null;
+    }
+    // stood still long enough somewhere new: it's a place
+    settle(t = Date.now()) { const c = this.cand || this.fix; if (!c) return null; const p = { id: id(c.t), name: '', kind: 'other', la: +c.la.toFixed(5), lo: +c.lo.toFixed(5), geo: null, t: c.t, at: t }; this.S.places.push(p); this.cand = null; const r = this.at(p, c.t); this.at(p, t); return { ...r, arrived: p, fresh: true }; }
+    at(p, t) {
+      const v = this.last(); if (v && v.p == p.id && t - v.s < 3 * HOUR) { if (t > v.s) { v.s = t; v.at = Math.max(v.at + 1, t); } return null; }
+      if (v && t < v.s) return null;
+      this.S.visits.push({ id: id(t), p: p.id, a: t, s: t, at: t }); return { arrived: p, fresh: false, before: v };
+    }
+    // places sent by the phone's own automation while the app was closed
+    pings(list) { let n = 0; const keep = this.cand; this.cand = null; for (const g of list) if (g.t > this.S.pinged) { this.feed({ t: g.t, la: g.la, lo: g.lo, ac: g.ac || 60 }, true); this.S.pinged = g.t; n++; } this.cand = keep; return n; }
+
+    // the place under their feet, made now if it isn't there yet (they are telling her what it is)
+    ground() { const h = this.here(); if (h.p) return h.p; if (!this.fix || h.way) return null; if (!this.cand) this.cand = { ...this.fix }; return this.settle().arrived; }
+    namePlace(name, kind, p = this.ground()) { name = text(name, 60); if (!p) return 'I cannot tell where they are right now, so the place was not saved.'; if (!name) return 'No name was given.'; p.name = name; if (kind) p.kind = kind; p.at = Date.now(); return `This place is now called "${name}".`; }
+    moment(x, t = Date.now()) { x = text(x, 300); if (!x) return 'Nothing was written.'; const h = this.here(t), l = live(this.S.moments).at(-1); if (l && norm(l.x) == norm(x) && t - l.t < HOUR) return 'Already in the diary.'; this.S.moments.push({ id: id(t), t, x, p: h.p?.id || '', at: t }); return 'Written in the diary.'; }
+    remember(x, area) {
+      x = text(x, 240); if (!x) return 'Nothing was saved.'; const now = Date.now();
+      if (area == 'name') { this.S.name = { x: text(x.replace(/^(their|his|her|the) name is /i, '').replace(/[.!]$/, ''), 40), at: now }; return `Their name is ${this.S.name.x}.`; }
+      const n = norm(x), same = live(this.S.facts).find(f => norm(f.x) == n); if (same) return 'You knew that already.';
+      this.S.facts.push({ id: id(now), t: now, x, area: AREAS[area] ? area : 'other', at: now }); return 'Saved.';
+    }
+    drop(list, i) { const k = this.S[list].findIndex(x => x.id == i); if (k >= 0) this.S[list][k] = { id: i, at: Date.now(), del: 1 }; if (list == 'places') this.S.visits = this.S.visits.map(v => v.p == i ? { id: v.id, at: Date.now(), del: 1 } : v); }
+    score(q, s) { const w = norm(s).split(' '), k = norm(q).split(' ').filter(x => x.length > 2); return k.length ? k.filter(x => w.some(y => y.startsWith(x.slice(0, Math.max(3, x.length - 1))))).length / k.length : 0; }
+    forget(what) {
+      const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
+      if (!all.length) return 'Nothing saved matches that, so nothing was deleted.'; const [, l, x] = all[0]; this.drop(l, x.id); return `Deleted: "${x.x}".`;
+    }
+    recall(q, now = Date.now()) {
+      const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\btoday\b/i.test(q) ? dayId(now) : /\byesterday\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
+      for (const f of live(this.S.facts)) put(this.score(q, f.x), f.t, `Fact: ${f.x}`);
+      for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}`);
+      for (const v of live(this.S.visits)) { const p = this.place(v.p); if (p) put(d ? +(dayId(v.a) == d || dayId(v.s) == d) : this.score(q, [p.name, p.kind, p.geo?.name, p.geo?.street, p.geo?.city].join(' ')), v.a, `${dayId(v.a)} from ${hm(v.a)}, seen until ${hm(v.s)}: at ${this.label(p)}`); }
+      for (const x of live(this.S.days)) put(d ? +(x.id == d) : this.score(q, x.x), Date.parse(x.id), `Diary ${x.id}: ${x.x}`);
+      R.sort((a, b) => b[0] - a[0] || b[1] - a[1]); const top = R.slice(0, 14).sort((a, b) => a[1] - b[1]).map(r => r[2]); return top.length ? `Today is ${dayId(now)}. Found:\n${top.join('\n')}` : `Nothing saved about "${text(q, 60)}".`;
+    }
+
+    /* ---- in words, for her ---- */
+    now(now = Date.now()) {
+      const d = new Date(now), h = d.getHours(), part = h < 5 ? 'deep night' : h < 9 ? 'early morning' : h < 12 ? 'morning' : h < 14 ? 'around noon' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'late evening', w = this.here(now), L = [`It is ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${hm(now)} (${part}).`];
+      if (w.p) { const n = this.stats(w.p.id).n, g = w.p.geo || {}; L.push(`They are at ${w.p.name ? `"${w.p.name}" (${w.p.kind})` : `a place without a name yet: ${this.label(w.p)}${g.type ? ` (${g.type})` : ''}. Ask what this place is`}${g.city && !this.label(w.p).includes(g.city) ? `, ${g.city}` : ''}. ${n > 1 ? `Visit number ${n}.` : 'First time you see them here.'}${w.v ? ` Here for ${long(now - w.v.a)}.` : ''}`); }
+      else if (w.way) L.push(`They are on the move: ${w.way}.`); else if (w.spot) L.push('They are at a spot you have never seen before. Ask where they are.'); else L.push('You cannot see where they are right now (no location).');
+      if (w.p || w.way || w.spot) { const v = this.last(), q = v && this.place(v.p); if (q && q != w.p) L.push(`Before this they were at ${this.label(q)}, last seen there ${long(now - v.s)} ago.`); }
+      if (this.wx) L.push(`Weather: ${this.wx.x}, ${this.wx.c} degrees.`);
+      const t = live(this.S.talks).at(-1); L.push(t ? `You last talked ${long(now - t.t)} ago.` : 'This is the very first time you talk. Get to know each other.'); return L.join(' ');
+    }
+    about() { const f = live(this.S.facts), n = this.S.name.x; return [n ? `Name: ${n}.` : 'You do not know their name yet. Ask it.', ...Object.keys(AREAS).map(a => [a, f.filter(x => x.area == a).slice(-22)]).filter(r => r[1].length).map(([a, r]) => `${AREAS[a]}: ${r.map(x => x.x).join(' ')}`)].join('\n').slice(0, 6500); }
+    stats(i) { const v = live(this.S.visits).filter(x => x.p == i); return { n: v.length, ms: v.reduce((s, x) => s + x.s - x.a, 0), last: v.reduce((s, x) => Math.max(s, x.s), 0) }; }
+    top() { return live(this.S.places).map(p => ({ p, ...this.stats(p.id) })).sort((a, b) => b.ms - a.ms || b.n - a.n); }
+    placesText(now = Date.now()) { return this.top().slice(0, 22).map(({ p, n, ms, last }) => `${this.label(p)} (${p.name ? p.kind : 'no name yet'}${p.geo?.city ? ', ' + p.geo.city : ''}): ${n} visit${n == 1 ? '' : 's'}, ${long(ms)} in total, last ${last ? dayName(last, now) : 'unknown'}`).join('\n') || 'None yet.'; }
+    timeline(from, to) { return [...live(this.S.visits).filter(v => v.s >= from && v.a < to && this.place(v.p)).map(v => ({ t: v.a, v, p: this.place(v.p) })), ...live(this.S.moments).filter(m => m.t >= from && m.t < to).map(m => ({ t: m.t, m, p: this.place(m.p) }))].sort((a, b) => a.t - b.t); }
+    recent(days = 4, now = Date.now(), max = 5000) { const o = []; for (let i = days - 1; i >= 0; i--) { const s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - i); const e = new Date(s); e.setDate(e.getDate() + 1); const r = this.timeline(+s, +e), y = live(this.S.days).find(x => x.id == dayId(+s)); if (r.length || y) o.push(`${dayName(+s, now)}: ${y ? y.x + ' ' : ''}${r.map(x => x.v ? `[${hm(x.v.a)} to ${hm(x.v.s)} at ${this.label(x.p)}]` : `${hm(x.t)} ${x.m.x}`).join('; ')}`); } return o.join('\n').slice(-max) || 'Nothing yet.'; }
+    insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
+    learn(r, now = Date.now()) {
+      for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);
+      if (r.diary) { const k = dayId(now), o = this.S.days.find(x => x.id == k); if (o) { delete o.del; o.x = text(r.diary, 400); o.at = now; } else this.S.days.push({ id: k, x: text(r.diary, 400), at: now }); }
+      if (r.insights?.length || r.ask?.length) this.S.mind = { list: (r.insights || []).slice(0, 4), ask: (r.ask || []).slice(0, 3), at: now };
+    }
+    // her first words, from where and when it is
+    hello(now = Date.now(), r = Math.random()) {
+      const n = this.S.name.x, N = n ? ' ' + n : '', w = this.here(now), h = new Date(now).getHours(), one = a => a[Math.floor(r * a.length) % a.length], t = live(this.S.talks).at(-1);
+      if (!t && !n) return "[warmly] Hi. I'm Glovia. Good to finally meet you. What should I call you?";
+      if (w.way) return one([`[curious] Hi${N}. We're on the move. Where are you headed?`, `[playful] Hey${N}. Going somewhere good?`]);
+      if (w.spot || (w.p && !w.p.name)) return one([`[curious] Hey${N}. I don't know this place yet. Where are we?`, `[curious] Hi${N}. This is new. What brings you here?`]);
+      if (h < 5) return one([`[softly] Hey${N}. Still awake? What's on your mind?`, `[softly] Hi${N}. It's late. Can't sleep, or a good night?`]);
+      if (w.p) return one([`[happy] Hey${N}. ${w.p.name}, right? What are you doing?`, `[curious] Hi${N}. So, what's going on at ${w.p.name}?`, `[playful] There you are${N}. What did I miss?`]);
+      return one([`[happy] Hey${N}. What are you up to right now?`, `[curious] Hi${N}. Where are you, and what are you doing?`]);
+    }
+  }
+  root.Glo = { Brain, merge, empty, live, dist, dayId, hm, long, dayName, norm, AREAS, LISTS };
+})(typeof window == 'undefined' ? globalThis : window);

@@ -1,0 +1,259 @@
+// app.js: Glovia's page. brain.js knows, voice.js (ElevenLabs) talks, this shows it and keeps the three together.
+{
+const AGENT = 'agent_4701mapmymjbfda8gbejy671zdnv';   // only answers pages on error.blue (its allowlist), 40 talks a day, one at a time
+const VOICES = [['HHgUYJWWgtxj4ev19y6l', 'Irish, warm and confident'], ['cMnMwhoOlFYOQDBWBwU1', 'Irish, young and playful'], ['63T2Z5X6a8FKjTpmpqjH', 'Irish, neutral and clear'], ['iEbJsqzb6jw8MYxZ2xca', 'American, warm and funny']];
+const KINDS = ['home', 'work', 'sport', 'shop', 'food', 'friends', 'family', 'nature', 'travel', 'other'];
+const { Brain, merge, empty, live, dist, dayId, hm, long, dayName, AREAS } = Glo, $ = i => document.getElementById(i), MIN = 6e4;
+const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem('glovia.' + k)) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem('glovia.' + k, JSON.stringify(v)); return true; } catch { return false; } };
+const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(24))].map(x => A[x % 32]).join(''); };   // 32 letters: every one equally likely
+let code = get('code', ''); if (!/^[A-HJ-NP-Z2-9]{24}$/.test(code)) put('code', code = newCode());
+let opt = { voice: VOICES[0][0], loc: false, met: false, ...get('opt', {}) }, b = new Brain(get('data', null)), base = get('base', 0), dirty = get('dirty', false), saved = '';
+b.wx = get('wx', null); if (b.wx && Date.now() - b.wx.t > 36e5) b.wx = null;
+
+/* ---------- keeping it: this device first, then the site ---------- */
+let pushT = 0, busy = false, seen = 0;
+const api = (p, o = {}) => fetch('/api/glo/' + p, { ...o, headers: { 'x-glo-code': code, ...(o.body ? { 'content-type': 'application/json' } : {}) } });
+function keep(now) { dirty = true; put('data', b.S); put('dirty', true); clearTimeout(pushT); pushT = setTimeout(push, now ? 50 : 4000); }
+const note = s => { saved = s; $('sync').textContent = s; };
+function adopt(data) { b.S = merge(b.S, data); put('data', b.S); }
+async function push() {
+  if (busy) return void (pushT = setTimeout(push, 3000)); if (!dirty) return; busy = true;
+  try {
+    for (let i = 0; i < 4; i++) {
+      dirty = false; const r = await api('data', { method: 'PUT', body: JSON.stringify({ data: b.S, base, seen }) }), j = await r.json();
+      if (r.ok) { base = j.at; seen = 0; put('base', base); put('dirty', dirty); note(`Saved on error.blue at ${hm(Date.now())}.`); break; }
+      dirty = true; if (r.status != 409) throw 0;
+      if (!j.data && base) { wipe(); note('This code was erased on another device, so it is empty here too.'); break; }
+      adopt(j.data); base = j.at; put('base', base);
+    }
+  } catch { dirty = true; note('Kept on this device. It goes to error.blue when there is internet.'); clearTimeout(pushT); pushT = setTimeout(push, 45000); }
+  busy = false; draw();
+}
+async function pull() {
+  try {
+    const r = await api('data'), j = await r.json(); if (!r.ok) throw 0;
+    if (!j.data && base) { wipe(); note('This code was erased on another device, so it is empty here too.'); return; }
+    if (j.data) adopt(j.data); base = j.at; put('base', base); note('Up to date with error.blue.');
+    if (j.pings?.length) { const n = b.pings(j.pings); seen = j.pings.at(-1).t; if (n) names(); dirty = true; }
+    if (dirty || !j.data) { dirty = true; push(); } draw();
+  } catch { note('No connection with error.blue now. Everything is kept on this device.'); }
+}
+function wipe() { b = new Brain(); base = 0; dirty = false; seen = 0; for (const k of ['data', 'base', 'dirty', 'pend', 'use']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
+
+/* ---------- where: position, street names, weather ---------- */
+let watch = 0, locErr = '', nameBusy = false;
+async function names() {   // ask what the unnamed spots are called, one at a time
+  if (nameBusy) return; nameBusy = true;
+  try { for (const p of live(b.S.places).filter(p => !p.geo).slice(0, 8)) { const r = await api(`where?la=${p.la}&lo=${p.lo}`), j = await r.json(); if (!j.ok) break; const { ok, error, ...geo } = j; p.geo = geo; p.at = Date.now(); keep(); draw(); await new Promise(r => setTimeout(r, 1200)); } } catch {}
+  nameBusy = false;
+}
+const WX = c => c == 0 ? 'clear' : c < 3 ? 'some clouds' : c == 3 ? 'cloudy' : c < 50 ? 'fog' : c < 58 ? 'drizzle' : c < 68 ? 'rain' : c < 78 ? 'snow' : c < 83 ? 'rain showers' : c < 87 ? 'snow showers' : 'thunderstorm';
+async function weather() {
+  const f = b.fix; if (!f || (b.wx && Date.now() - b.wx.t < 20 * MIN && dist(b.wx, f) < 15000)) return;
+  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${f.la.toFixed(2)}&longitude=${f.lo.toFixed(2)}&current=temperature_2m,weather_code,is_day`)).json(), c = j.current; b.wx = { t: Date.now(), la: f.la, lo: f.lo, x: WX(c.weather_code), c: Math.round(c.temperature_2m), day: c.is_day }; put('wx', b.wx); draw(); } catch {}
+}
+function onPos(g) {
+  const c = g.coords, f = { t: Date.now(), la: c.latitude, lo: c.longitude, ac: c.accuracy, sp: c.speed }; locErr = '';
+  const first = !b.fix, n = b.S.visits.length, r = b.feed(f); weather();
+  if (r) { names(); keep(); arrived(r, first); } else if (Date.now() - (onPos.k || 0) > MIN) { onPos.k = Date.now(); keep(); }
+  here(); if (!$('placesv').hidden) me(); if (r || n != b.S.visits.length) draw();
+}
+function arrived(r, first) {
+  const p = r.arrived, l = b.label(p); ripple(); feel('curious', 6);
+  if (state == 'on') app(r.fresh ? `they are at a place you have never seen before: ${l}. Ask what it is.` : `they just arrived at ${l}.`);
+  else if (state == 'off' && !first) $('said').textContent = r.fresh || !p.name ? "This place is new to me. Where are we?" : `${p.name}. What are you doing here today?`;
+}
+function locate(on) {
+  if (watch) navigator.geolocation.clearWatch(watch); watch = 0; if (!on || !navigator.geolocation) return here();
+  watch = navigator.geolocation.watchPosition(onPos, e => { locErr = e.code == 1 ? 'No permission for location' : ''; if (e.code == 1) { opt.loc = false; } here(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+}
+setInterval(() => { if (document.visibilityState == 'visible' && b.fix && !b.way && Date.now() - b.fix.t < 4 * MIN) { const r = b.feed({ ...b.fix, t: Date.now(), sp: 0 }); if (r) { names(); arrived(r); draw(); } keep(); here(); } }, MIN / 2);   // standing still sends no new positions
+function here() {
+  const h = b.here(), w = b.wx ? `, ${b.wx.c}° ${b.wx.x}` : ''; $('where').textContent = (h.p ? b.label(h.p) : h.way ? 'On the move' : h.spot ? 'A new spot' : opt.loc ? 'Looking for you' : locErr || 'Location is off') + (h.p || h.way || h.spot ? w : '') + (eyes.on && Date.now() - eyes.t < 3 * MIN ? ', camera on' : '');
+  const hr = new Date().getHours(); $('talkv').classList.toggle('night', b.wx ? !b.wx.day : hr >= 21 || hr < 7);
+}
+
+/* ---------- her eyes: the little camera (micro.oco, src/micro.js), when it is on ---------- */
+const oco = { get key() { try { return localStorage.getItem('oco.key') || ''; } catch { return ''; } }, set key(v) { try { v ? localStorage.setItem('oco.key', v) : localStorage.removeItem('oco.key'); } catch {} } };   // the same login as error.blue/micro.oco in this browser
+let eyes = { on: false, t: 0 }, eyeBusy = null;
+// one look: sign in, is the camera there, a picture, in words. {on, text, e: '' | 'login' | 'off' | 'wait' | 'limit' | 'fail'}
+function eye(want, pass) {
+  if (eyeBusy) return eyeBusy;
+  return eyeBusy = new Promise(done => {
+    if (!oco.key && !pass) return done({ on: false, e: 'login' }); let asked = false, on = false; const w = new WebSocket(`${location.protocol == 'https:' ? 'wss' : 'ws'}://${location.host}/api/micro/ws?role=page`), tx = o => { try { w.send(JSON.stringify(o)); } catch {} };
+    const fin = r => { clearTimeout(T); tx({ t: 'watch', on: 0 }); try { w.close(); } catch {} eyes = { on: r.on, t: Date.now(), bat: r.bat }; done(r); }, T = setTimeout(() => fin({ on, e: 'fail' }), 24000);
+    w.onopen = () => tx(pass ? { t: 'auth', code: pass } : { t: 'auth', key: oco.key }); w.onerror = () => fin({ on: false, e: 'fail' }); w.onclose = () => fin({ on, e: 'fail' });
+    w.onmessage = e => {
+      if (typeof e.data != 'string') return tx({ t: 'a' }); let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t == 'in') { oco.key = m.key; tx({ t: 'watch', on: want ? 1 : 0 }); if (!want) setTimeout(() => fin({ on, e: on ? '' : 'off', bat: eyes.bat }), 900); }
+      else if (m.t == 'no') { if (m.e == 'key') oco.key = ''; fin({ on: false, e: m.wait ? 'wait' : 'login' }); }
+      else if (m.t == 'dev') { on = !!m.on; eyes.bat = m.bat; if (want && !on) fin({ on: false, e: 'off' }); else if (want && !asked) { asked = true; setTimeout(() => tx({ t: 'ask' }), 1400); } }
+      else if (m.t == 'said' && asked) fin({ on: true, text: m.text || '', e: m.text ? '' : m.e == 'limit' ? 'limit' : 'fail' });
+    };
+  }).finally(() => { eyeBusy = null; here(); draw(); });
+}
+const eyeWords = { login: 'The camera is not connected in this app. They can do that in Setup.', off: 'The camera is off or not on the internet.', wait: 'Too many wrong codes. Wait a while.', limit: 'The camera had enough questions for today.', fail: 'The camera did not answer in time.' };
+async function lookCamera() { const r = await eye(true); return r.text ? `The picture shows (described by a simple program, it can be wrong): ${r.text}` : 'You could not see anything. ' + (eyeWords[r.e] || ''); }
+
+/* ---------- talking ---------- */
+let conv = null, state = 'off', mode = 'listening', muted = false, run = 0, talk = [], t0 = 0, typed = false, wake = null, pend = get('pend', []);
+const eyeNow = () => oco.key ? eyes.on ? ' Your camera eye is on: use look_camera to see through it.' : ' Your camera eye is off right now.' : ' You have no camera eye here.';
+const app = s => { try { conv.sendUserMessage(`(app: ${s})`); } catch {} };
+const tools = {
+  remember: ({ fact, area }) => { const r = b.remember(fact, area); keep(); draw(); return r; },
+  log_moment: ({ doing }) => { const r = b.moment(doing); keep(); draw(); return r; },
+  name_place: ({ name, kind }) => { const r = b.namePlace(name, KINDS.includes(kind) ? kind : ''); keep(); names(); draw(); here(); return r; },
+  recall: ({ query }) => b.recall(String(query ?? '')),
+  forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
+  look_around: async () => { await weather(); return b.now() + eyeNow(); },
+  look_camera: lookCamera
+};
+function say(me, s) {
+  s = String(s ?? ''); if (!me) { hearTone(s); s = EL.stripAudioTags(s); } s = s.trim(); if (!s || /^\(app:/.test(s)) return;
+  talk.push((me ? 'Them: ' : 'Glovia: ') + s); if (!me) $('said').textContent = s; else if (typed) $('said').textContent = '...';
+}
+function set(s, line) {
+  state = s; $('talk').textContent = s == 'wait' ? 'Calling her' : s == 'on' ? 'Bye' : 'Talk'; $('talk').disabled = s == 'wait'; $('type').hidden = s != 'off'; $('mute').hidden = s != 'on' || typed; $('sayf').hidden = !(s == 'on' && typed);
+  if (s == 'off') { conv = null; muted = false; $('mute').textContent = 'Mute mic'; $('mute').setAttribute('aria-pressed', 'false'); wake?.release?.().catch(() => {}); wake = null; } if (line) $('said').textContent = line;
+}
+const why = e => { const m = String(e?.message || e || ''), n = (e?.name || '') + m; return /NotAllowed|Permission denied/i.test(n) ? 'I need your microphone. Allow it for this page, or tap Type.' : /NotFound|Requested device/i.test(n) ? "I can't find a microphone. Tap Type to write to me." : /quota|limit|credit|concurren/i.test(m) ? "My talking time is used up for now. Try again later, or check your ElevenLabs plan." : "I can't reach my voice right now. Check your internet and try again."; };
+async function start(asText) {
+  const me = ++run; typed = asText; talk = []; set('wait', 'One second.');
+  try {
+    if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
+    const first = b.hello();
+    const c = await EL.Conversation.startSession({ agentId: AGENT, connectionType: 'websocket', ...(asText ? { textOnly: true } : {}), clientTools: tools,
+      overrides: { agent: { firstMessage: first }, tts: { voiceId: opt.voice }, ...(asText ? { conversation: { textOnly: true } } : {}) },
+      dynamicVariables: { now: b.now() + eyeNow(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.insights() },
+      onMessage: m => say((m.role ?? m.source) == 'user', m.message), onModeChange: m => { mode = m.mode; },
+      onDisconnect: d => { if (me == run && state != 'off') { const bad = d?.reason == 'error'; end(bad ? why(d.message) : 'Talk soon!'); } }, onError: m => console.warn('glovia', m) });
+    if (me != run) return c.endSession(); conv = c; t0 = Date.now(); set('on'); ripple(); if (asText) { $('sayt').focus(); if (!talk.length) say(false, first); } if (oco.key) eye(true).then(r => { if (me == run && state == 'on') c.sendContextualUpdate(r.text ? `Your camera eye is on. You just saw (described by a simple program, it can be wrong): ${r.text} Mention it only if it fits.` : `Your camera eye: ${eyeWords[r.e] || 'nothing to see.'}`); }).catch(() => {}); navigator.wakeLock?.request('screen').then(w => { if (state == 'on') wake = w; else w.release(); }).catch(() => {});
+  } catch (e) { if (me == run) set('off', why(e)); }
+}
+function end(line) {
+  const m = Math.max(1, Math.round((Date.now() - t0) / MIN)), said = talk.some(x => x.startsWith('Them: ')); run++; set('off', line);
+  if (!typed) { const k = dayId(Date.now()).slice(0, 7), u = get('use', {}); put('use', { k, m: (u.k == k ? u.m : 0) + (Date.now() - t0) / MIN }); }
+  if (said) { const t = Date.now(); b.S.talks.push({ id: t.toString(36), t, m, at: t }); pend.push(talk.join('\n').slice(-12000)); pend = pend.slice(-5); put('pend', pend); keep(); think(); } draw();
+}
+let thinking = false;
+async function think() {   // after a talk she thinks about it; without one, once a day, she looks at the last weeks
+  if (thinking || !b.S.talks.length) return; const daily = dayId(b.S.mind.at || 0) != dayId(Date.now()) && dayId(get('tried', 0)) != dayId(Date.now()); if (!pend.length && !daily) return; thinking = true;
+  try { while (true) { const t = pend[0] || '', r = await api('think', { method: 'POST', body: JSON.stringify({ talk: t, about: b.about(), places: b.placesText(), recent: b.recent(21, Date.now(), 7000), now: b.now() }) }); put('tried', Date.now()); if (!r.ok) break; const j = await r.json(); b.learn(j); keep(); if (t) { pend.shift(); put('pend', pend); } draw(); if (!pend.length) break; } } catch {}
+  thinking = false;
+}
+$('talk').onclick = () => { if (state == 'off') start(false); else if (state == 'on') { const c = conv; end('Good talk. Tell me later how it went.'); c.endSession(); } };
+$('type').onclick = () => start(true);
+$('mute').onclick = () => { muted = !muted; conv.setMicMuted(muted); $('mute').textContent = muted ? 'Unmute mic' : 'Mute mic'; $('mute').setAttribute('aria-pressed', muted); };
+$('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
+
+/* ---------- her: rings of dots, each a particle on a spring. Her mood decides how they move ---------- */
+// sp turning, br/bs breathing (size, speed), wd width, lb/ln waves around the edge (size, how many), lx/ly leaning, tw twist between rings,
+// jt restlessness, bt heartbeat, dz dot size. She changes mood with the tone she speaks in ([curious], [softly] ...), and by herself with the moment.
+const MOODS = {
+  calm:    { sp: .04, br: .018, bs: 1.5, wd: 1,    lb: .10, ln: 3, lx: 0,   ly: 0,   tw: 0,   jt: .20, bt: 0,   dz: 1 },
+  lively:  { sp: .16, br: .035, bs: 3.2, wd: 1.04, lb: .55, ln: 5, lx: 0,   ly: -.3, tw: .15, jt: .30, bt: 0,   dz: 1.12 },
+  curious: { sp: .06, br: .020, bs: 2.0, wd: 1.02, lb: .30, ln: 2, lx: .55, ly: -.9, tw: .35, jt: .22, bt: 0,   dz: 1.05 },
+  amused:  { sp: .10, br: .030, bs: 4.6, wd: 1.02, lb: .45, ln: 7, lx: 0,   ly: 0,   tw: 0,   jt: .55, bt: 0,   dz: 1.08 },
+  caring:  { sp: .02, br: .010, bs: 1.1, wd: .92,  lb: .05, ln: 2, lx: 0,   ly: .2,  tw: 0,   jt: .10, bt: 1,   dz: 1.10 },
+  thinking:{ sp: .12, br: .012, bs: 1.2, wd: .95,  lb: .12, ln: 3, lx: 0,   ly: 0,   tw: 1.1, jt: .12, bt: 0,   dz: .85 },
+  serious: { sp: .015,br: .008, bs: 1.0, wd: .94,  lb: 0,   ln: 3, lx: 0,   ly: 0,   tw: 0,   jt: .04, bt: 0,   dz: 1 },
+  sleepy:  { sp: .015,br: .035, bs: .7,  wd: .97,  lb: .08, ln: 2, lx: 0,   ly: .7,  tw: 0,   jt: .10, bt: 0,   dz: .82 }
+};
+const TONE = [[/laugh|giggl|chuckl|amus|teas|playful|mischiev/i, 'amused'], [/excit|happy|cheer|energ|proud|surpris|enthus/i, 'lively'], [/curious|intrigu|interest|wonder/i, 'curious'], [/soft|gentl|warm|car(ing|e)|tender|whisper|sympath|reassur/i, 'caring'], [/think|thought|hmm|paus|sigh/i, 'thinking'], [/serious|concern|worr|calm|sad|firm/i, 'serious']];
+let mood = 'calm', moodT = 0;
+const feel = (m, s = 9) => { if (MOODS[m]) { mood = m; moodT = performance.now() + s * 1000; } };
+function hearTone(s) { const tag = /\[([^\]]+)\]/.exec(s)?.[1] || '', t = tag && TONE.find(x => x[0].test(tag)); feel(t ? t[1] : /\?\s*$/.test(s) ? 'curious' : /!/.test(s) ? 'lively' : 'calm', 6 + s.length / 14); }
+const restMood = () => { const h = new Date().getHours(); return state == 'wait' || thinking ? 'thinking' : state == 'on' ? 'curious' : h >= 23 || h < 6 ? 'sleepy' : 'calm'; };
+const cv = $('dots'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = 12, P = [], G = { ...MOODS.calm };
+for (let r = 0; r <= N; r++) for (let k = 0, m = r * 6 || 1; k < m; k++) P.push({ r, u: r / N, a: k / m * Math.PI * 2 + r * .13, x: 0, y: 0, vx: 0, vy: 0, q: 0, s: Math.random() });
+let W = 0, H = 0, lvl = 0, touch = null, mix = 0, hue = 0, turn = 0, phase = 0, ring = 9, prev = 0;
+const sizer = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); if (still) paint(0); }); sizer.observe(cv);
+const ripple = () => { ring = 0; };   // one wave from the middle outwards: something happened (she answers the call, you arrive somewhere)
+for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { const r = cv.getBoundingClientRect(); if (n == 'pointerdown' || e.pointerType == 'mouse' || e.buttons) touch = { x: e.clientX - r.left - W / 2, y: e.clientY - r.top - H / 2 }; });
+for (const n of ['pointerup', 'pointerleave', 'pointercancel']) cv.addEventListener(n, () => touch = null);
+const lerp = (a, z, f) => a + (z - a) * f, CD = [42, 13, 8], CS = [255, 246, 238], CL = [255, 217, 184];
+function paint(t) {
+  const dt = Math.min(.05, (t - prev) / 1000 || 0), on = state == 'on', talking = on && mode == 'speaking', T = t / 1000; prev = t; let to = 0, bars = null;
+  if (t > moodT) mood = restMood(); for (const k in G) if (k != 'ln') G[k] = lerp(G[k], MOODS[mood][k], .035); if (G.ln != MOODS[mood].ln) { G.lb *= .8; if (G.lb < .03) G.ln = MOODS[mood].ln; }
+  if (on && conv && !typed) try { to = talking ? conv.getOutputVolume() : muted ? 0 : conv.getInputVolume(); if (talking) bars = conv.getOutputByteFrequencyData(); } catch {}
+  if (typed && talking) to = .22 + .12 * Math.sin(T * 7); lvl = lerp(lvl, Math.min(1, to * 2.2), .25); mix = lerp(mix, on ? 1 : 0, .06); hue = lerp(hue, talking ? 1 : 0, .1);
+  turn += G.sp * dt; phase += G.bs * dt; ring += dt * 1.5; const R = Math.min(W, H) * .42, st = R / N, bp = (T * .95) % 1, beat = G.bt * (Math.exp(-((bp * 9) ** 2)) + .6 * Math.exp(-(((bp - .27) * 11) ** 2)));
+  cx.clearRect(0, 0, W, H); const c = [0, 1, 2].map(i => lerp(CD[i], lerp(CL[i], CS[i], hue), mix) | 0); cx.fillStyle = `rgb(${c})`; cx.beginPath();
+  for (const p of P) {
+    const u = p.u, a = p.a + (still ? 0 : turn * (p.r % 2 ? 1 : -1) + G.tw * u * .5 * Math.sin(phase * .6)), f = bars?.length ? bars[Math.min(bars.length - 1, u * bars.length * .7 | 0)] / 255 : 0;
+    const wave = still ? .5 : .5 + .5 * Math.sin(on && !talking ? T * 2.2 + u * 7 : phase * .9 - u * 5), front = Math.exp(-(((u - ring) * 5) ** 2));   // listening: the waves run inwards, to her
+    const d = p.r * st * (G.wd + (still ? 0 : G.br * Math.sin(phase)) + beat * .035) + (still ? 0 : st * (G.jt * Math.sin(T * 1.1 + p.s * 6.3) + (G.lb * 1.3 + lvl * 1.3) * Math.sin(p.a * G.ln + phase * 1.3) * u + f * 1.3 * u + front * 1.1));
+    const lean = (1 - u * u) * st, gx = Math.cos(a) * d + G.lx * lean * Math.sin(phase * .45), gy = Math.sin(a) * d + G.ly * lean, q = st * G.dz * (.14 + .10 * wave + beat * .06 + lvl * .15 * (1 - u * .4) + f * .18 + front * .14);
+    if (still) { p.x = gx; p.y = gy; p.q = q; } else {
+      if (touch) { const dx = p.x - touch.x, dy = p.y - touch.y, l = Math.hypot(dx, dy) || 1, z = R * .38; if (l < z) { const k = (1 - l / z) * 1.5; p.vx += dx / l * k; p.vy += dy / l * k; } }
+      p.vx = (p.vx + (gx - p.x) * .05) * .78; p.vy = (p.vy + (gy - p.y) * .05) * .78; p.x += p.vx; p.y += p.vy; p.q = lerp(p.q, q, .22); }
+    const x = W / 2 + p.x, y = H / 2 + p.y, z = Math.max(.6, Math.min(st * .48, p.q)); cx.moveTo(x + z, y); cx.arc(x, y, z, 0, 6.2832);
+  }
+  cx.fill();
+}
+if (!still) (function loop(t) { if (W && document.visibilityState == 'visible' && (!$('talkv').hidden || innerWidth >= 900)) paint(t || 0); requestAnimationFrame(loop); })(0);
+
+/* ---------- places ---------- */
+let L = null, map = null, layer = null, meMark = null, pick = null;
+const load = (t, a) => new Promise((ok, no) => { const e = document.createElement(t); Object.assign(e, a); e.onload = ok; e.onerror = no; document.head.append(e); });
+async function openMap() {
+  if (!map) try { if (!window.L) { await Promise.all([load('link', { rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css' }), load('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js' })]); } L = window.L; if (map) return; $('map').replaceChildren(); map = L.map('map', { zoomControl: false }).setView([52.2, 5.3], 7); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map); layer = L.layerGroup().addTo(map); fit(); } catch { return; }
+  map.invalidateSize(); marks();
+}
+const icon = (s, c) => L.divIcon({ className: '', iconSize: [s, s], html: `<div class="dot ${c}"></div>` });
+function fit() { const a = b.top().slice(0, 12).map(x => [x.p.la, x.p.lo]); if (b.fix) a.push([b.fix.la, b.fix.lo]); if (a.length) map.fitBounds(a, { padding: [30, 30], maxZoom: 15 }); }
+function me() { if (!map || !b.fix) return; const c = [b.fix.la, b.fix.lo]; if (meMark) meMark.setLatLng(c); else meMark = L.marker(c, { icon: icon(18, 'me'), zIndexOffset: 999, title: 'You' }).addTo(map); }
+function marks() { if (!layer) return; layer.clearLayers(); for (const { p, ms } of b.top()) L.marker([p.la, p.lo], { icon: icon(Math.round(18 + Math.min(26, Math.sqrt(ms / 36e5) * 4)), ''), title: b.label(p) }).on('click', () => edit(p)).addTo(layer); me(); }
+function edit(p) { pick = p; const s = b.stats(p.id); $('ptitle').textContent = b.label(p); $('pinfo').textContent = `${s.n} visit${s.n == 1 ? '' : 's'}, ${long(s.ms)} in total. ${[p.geo?.street, p.geo?.city].filter(Boolean).join(', ')}`; $('pname').value = p.name; $('pkind').value = p.kind; $('pdlg').showModal(); }
+$('pdlg').onclose = () => { const v = $('pdlg').returnValue; if (v == 'save') { pick.name = $('pname').value.trim(); pick.kind = $('pkind').value; pick.at = Date.now(); } else if (v == 'drop') b.drop('places', pick.id); else return; keep(true); draw(); here(); };
+function drawPlaces() {
+  const t = b.top(), m = Math.max(1, ...t.map(x => x.ms)); $('plist').replaceChildren(...t.map(({ p, n, ms, last }) => { const li = el('li'), q = el('button'), i = el('i'); i.style.width = Math.max(2, ms / m * 100) + '%'; q.append(el('b', '', b.label(p)), el('span', '', long(ms)), el('span', '', `${p.name ? p.kind + ', ' : ''}${n} visit${n == 1 ? '' : 's'}`), el('span', '', last ? dayName(last, Date.now()) : ''), i); q.onclick = () => edit(p); li.append(q); return li; }));
+  if (!t.length) $('plist').append(el('li', 'soft', opt.loc ? 'No places yet. Stay somewhere for a minute with the app open and it shows up here.' : 'Turn on location in Setup and your places show up here.')); marks();
+}
+
+/* ---------- life ---------- */
+let back = 0;
+function drawLife() {
+  const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - back); const e = new Date(s); e.setDate(e.getDate() + 1); const dn = dayName(+s, Date.now()); $('dname').textContent = dn[0].toUpperCase() + dn.slice(1); $('dnext').disabled = !back;
+  const y = live(b.S.days).find(x => x.id == dayId(+s)); $('diary').hidden = !y; $('diary').textContent = y?.x || '';
+  const R = b.timeline(+s, +e); $('tl').replaceChildren(...R.map(r => { const li = el('li'), x = el('button', 'x', 'Delete'); li.append(el('time', '', hm(Math.max(r.t, +s))), el('span', '', r.v ? `${b.label(r.p)}, ${r.v.s - r.v.a < MIN ? 'seen there' : long(r.v.s - r.v.a)}` : r.m.x), x); if (r.v) li.firstChild.style.fontWeight = 700; x.setAttribute('aria-label', 'Delete ' + (r.v ? b.label(r.p) : r.m.x)); x.onclick = () => { b.drop(r.v ? 'visits' : 'moments', (r.v || r.m).id); keep(true); draw(); }; return li; }));
+  if (!R.length) $('tl').append(el('li', 'soft', '')), $('tl').firstChild.style.display = 'block', $('tl').firstChild.textContent = back ? 'Nothing saved for this day.' : 'Nothing yet today. Tell Glovia what you are doing.';
+  $('mindbox').hidden = !b.S.mind.list?.length; $('mind').replaceChildren(...(b.S.mind.list || []).map(x => el('li', '', x)));
+  const F = live(b.S.facts), box = []; for (const a in AREAS) { const l = F.filter(f => f.area == a); if (!l.length) continue; const u = el('ul', 'facts'); u.append(...l.slice().reverse().map(f => { const li = el('li'), x = el('button', 'x', 'Delete'); x.setAttribute('aria-label', 'Delete ' + f.x); x.onclick = () => { b.drop('facts', f.id); keep(true); draw(); }; li.append(el('span', '', f.x), x); return li; })); const h = el('p', 'soft', AREAS[a]); h.style.marginTop = '14px'; box.push(h, u); }
+  $('facts').replaceChildren(...(box.length ? box : [el('p', 'soft', 'Nothing yet. She learns it while you talk.')]));
+}
+$('dprev').onclick = () => { back++; drawLife(); }; $('dnext').onclick = () => { back = Math.max(0, back - 1); drawLife(); };
+
+/* ---------- setup ---------- */
+function drawSetup() { const u = get('use', {}), k = dayId(Date.now()).slice(0, 7); if (document.activeElement != $('myname')) $('myname').value = b.S.name.x; $('voice').value = opt.voice; $('useloc').checked = opt.loc; $('used').textContent = `Talked ${Math.round(u.k == k ? u.m : 0)} min on this device this month. ElevenLabs Starter includes 75. Typing costs very little.`; $('code').textContent = code.match(/.{4}/g).join(' '); $('sync').textContent = saved; $('eyest').textContent = !oco.key ? 'Not connected.' : !eyes.t ? 'Connected.' : eyes.on ? `The camera is on${eyes.bat > 0 ? `, battery ${eyes.bat}%` : ''}.` : 'Connected, but the camera is off now.'; $('eyef').hidden = !!oco.key; $('eyeno').hidden = $('eyetry').hidden = !oco.key; }
+const ask = (q, t, yes, field) => new Promise(ok => { $('aq').textContent = q; $('at').textContent = t; $('ayes').textContent = yes; $('ayes').className = 'btn' + (field ? '' : ' danger'); $('afield').hidden = !field; $('ain').value = ''; $('ask').returnValue = ''; $('ask').onclose = () => ok($('ask').returnValue == 'yes' ? (field ? $('ain').value : true) : null); $('ask').showModal(); });
+$('voice').append(...VOICES.map(([v, n]) => { const o = el('option', '', n); o.value = v; return o; })); $('pkind').append(...KINDS.map(k => { const o = el('option', '', k[0].toUpperCase() + k.slice(1)); o.value = k; return o; })); if (!VOICES.some(v => v[0] == opt.voice)) opt.voice = VOICES[0][0];
+const saveOpt = () => put('opt', opt);
+$('voice').onchange = () => { opt.voice = $('voice').value; saveOpt(); }; $('useloc').onchange = () => { opt.loc = $('useloc').checked; saveOpt(); locate(opt.loc); if (!opt.loc) { b.fix = null; here(); } };
+$('myname').onchange = () => { b.S.name = { x: $('myname').value.trim().slice(0, 40), at: Date.now() }; keep(true); };
+$('eyef').onsubmit = async e => { e.preventDefault(); const v = $('eyec').value.replace(/\D/g, ''); $('eyec').value = ''; if (v.length < 4) return; $('eyest').textContent = 'Connecting.'; const r = await eye(false, v); drawSetup(); if (!oco.key) $('eyest').textContent = r.e == 'login' ? 'That code is not right.' : eyeWords[r.e] || 'It did not work. Try again.'; };
+$('eyeno').onclick = () => { oco.key = ''; eyes = { on: false, t: 0 }; drawSetup(); };
+$('eyetry').onclick = async () => { $('eyetry').disabled = true; $('eyest').textContent = 'Looking.'; const r = await eye(true); $('eyetry').disabled = false; $('eyest').textContent = r.text ? 'She sees: ' + r.text : eyeWords[r.e]; };
+$('purl').textContent = 'https://error.blue/api/glo/ping';
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('code')); $('copy').textContent = 'Selected, now copy it'; } setTimeout(() => $('copy').textContent = 'Copy code', 2500); };
+$('usecode').onclick = async () => {
+  const v = await ask('Use another code', 'This device then shows what Glovia knows under that code. What is on this device now stays on error.blue under the old code, so keep that one if you need it.', 'Use it', true); if (v == null) return; const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^[A-HJ-NP-Z2-9]{24}$/.test(c)) return note("That code doesn't look right. It has 24 letters and digits."); if (c == code) return;
+  if (dirty) { await push(); if (dirty) return note('First connect to the internet, so nothing on this device gets lost.'); }
+  try { const r = await fetch('/api/glo/data', { headers: { 'x-glo-code': c } }), j = await r.json(); if (!r.ok || !j.data) return note('Nothing is saved under that code.'); clearTimeout(pushT); wipe(); code = c; put('code', c); await pull(); } catch { note('No connection. Try again.'); }
+};
+$('export').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.stringify(b.S, null, 1)], { type: 'application/json' })), a = el('a'); a.href = u; a.download = `glovia-${dayId(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); };
+$('erase').onclick = async () => { if (!(await ask('Erase everything?', 'All places, days and facts go away, on this device and on error.blue. This cannot be undone.', 'Erase everything'))) return; clearTimeout(pushT); try { while (busy) await new Promise(r => setTimeout(r, 200)); const r = await api('data', { method: 'DELETE' }); if (!r.ok) throw 0; const f = b.fix; wipe(); b.fix = f; note('Erased everywhere.'); $('said').textContent = 'Everything is erased. We start fresh.'; } catch { note('Not erased: no connection with error.blue. Try again.'); } };
+
+/* ---------- all together ---------- */
+function draw() { if (!$('placesv').hidden) drawPlaces(); if (!$('lifev').hidden) drawLife(); if (!$('setupv').hidden) drawSetup(); }
+function show(v) { for (const x of document.querySelectorAll('.view')) x.hidden = x.id != v; for (const q of document.querySelectorAll('nav button')) q.dataset.v == v ? q.setAttribute('aria-current', 'page') : q.removeAttribute('aria-current'); draw(); if (v == 'placesv') openMap(); }
+for (const q of document.querySelectorAll('nav button')) q.onclick = () => show(q.dataset.v);
+const wide = matchMedia('(min-width:900px)'); wide.onchange = () => { if (wide.matches && !$('talkv').hidden) show('lifev'); }; if (wide.matches) show('lifev');
+$('go').onclick = () => { opt.loc = opt.met = true; saveOpt(); $('intro').close(); locate(true); }; $('gono').onclick = () => { opt.met = true; saveOpt(); $('intro').close(); here(); };
+$('intro').oncancel = e => e.preventDefault(); if (!opt.met) $('intro').showModal(); else locate(opt.loc);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') { if (opt.loc) { b.cand = null; locate(true); } if (state != 'on') pull(); } else if (dirty) { clearTimeout(pushT); push(); } });
+navigator.storage?.persist?.().catch(() => {}); here(); setInterval(here, MIN); pull().then(think);
+window.__glo = { feel, get mood() { return mood; }, get b() { return b; }, onPos, tools, get state() { return state; }, get code() { return code; } };
+}

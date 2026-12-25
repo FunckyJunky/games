@@ -1,0 +1,18 @@
+// node tools/glovia/brain.test.mjs : a made-up day through Glovia's brain (public/other/glovia/brain.js)
+import '../../public/other/glovia/brain.js'; import assert from 'node:assert';
+const { Brain, merge, live, empty } = globalThis.Glo, M = 6e4, T = new Date(2026, 11, 14, 8, 0).getTime(), H = { la: 52.37, lo: 4.89 }, W = { la: 52.39, lo: 4.93 };
+const b = new Brain(); let r = null;
+for (let i = 0; i <= 40; i++) { const x = b.feed({ ...H, t: T + i * M, ac: 20, sp: 0 }); r ??= x; }
+assert(r?.fresh && live(b.S.places).length == 1, 'home is a place'); assert.equal(b.S.visits[0].s - b.S.visits[0].a, 40 * M);
+for (let i = 1; i < 15; i++) b.feed({ la: H.la + (W.la - H.la) * i / 15, lo: H.lo + (W.lo - H.lo) * i / 15, t: T + (40 + i) * M, ac: 15, sp: 11 });
+assert.equal(live(b.S.places).length, 1, 'driving makes no places'); assert.match(b.now(T + 54 * M), /going fast/);
+for (let i = 0; i < 200; i++) b.feed({ ...W, t: T + (55 + i) * M, ac: 30, sp: null }); assert.equal(live(b.S.places).length, 2);
+for (let i = 0; i < 5; i++) b.feed({ ...H, t: T + (300 + i) * M, ac: 25, sp: 0 }); assert.equal(live(b.S.visits).length, 3, 'home, work, home'); assert.equal(live(b.S.places).length, 2, 'same home');
+b.fix.t = Date.now(); assert.match(b.hello(), /What should I call you/); b.remember('Their name is Sam.', 'name'); assert.equal(b.S.name.x, 'Sam'); assert.match(b.hello(), /Sam.*(know this place|This is new)/);
+b.namePlace('Home', 'home'); assert.equal(b.S.places[0].name, 'Home'); assert.equal(b.remember('Plays football on Tuesdays.', 'fun'), 'Saved.'); assert.match(b.remember('plays football on tuesdays', 'fun'), /already/);
+b.moment('Eating soup'); assert.match(b.recall('football'), /Tuesdays/); assert.match(b.recall('today'), /soup/); assert.match(b.recall('2026-12-14'), /08:00/); assert.match(b.recall('elephant'), /Nothing/);
+const c = merge(empty(), JSON.parse(JSON.stringify(b.S))); assert.match(b.forget('football tuesdays'), /Deleted/); assert.match(b.forget('unicorn'), /nothing was deleted/);
+const m = merge(c, b.S); assert.equal(live(m.facts).length, 0, 'deleted stays deleted after a merge'); assert(!JSON.stringify(m.facts).includes('football'), 'and its words are gone');
+const p = new Brain(b.S), t = Date.now() + 1e4, Z = { la: 52.5, lo: 5 }; p.pings([{ ...Z, t }, { ...Z, t: t + 60 * M }, { la: 52.6, lo: 5.2, t: t + 90 * M }]); assert.equal(live(p.S.places).length, 3, 'two pings make a place, one does not'); assert.equal(p.pings([{ ...Z, t }]), 0, 'a ping counts once');
+p.drop('places', p.S.places[0].id); assert(!live(p.S.visits).some(v => v.p == b.S.places[0].id)); for (const f of ['about', 'placesText', 'recent', 'insights', 'now']) assert.equal(typeof p[f](), 'string');
+console.log('brain ok\n' + b.now() + '\n' + b.recent(14, T + 9e7).slice(0, 300));

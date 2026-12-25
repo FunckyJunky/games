@@ -588,6 +588,19 @@ public/                 the website
                         with × = not true. STEPS: doing / done (a win, she cheers) / not for me. Cloud: private 24-letter code,
                         header X-Whoami-Code, D1 whoami_user. other/astra/ forwards here. Installable (manifest, sw.js
                         whoami-v2, icons rendered from her face)
+  other/glovia/         Glovia (error.blue/other/glovia): a voice companion who gets to know one person: where they are, what they do
+                        there, their days. Energetic, dry humour, caring, grown-up; a friend, never romantic. Not in the ERROR-DOS menu
+                        or games.json, noindex. Not GLOVIA, the ship's AI of Leviathan Voyage (src/glovia.js, /api/glovia/).
+                        voice.js = ElevenLabs' client (bundled); she is the ElevenLabs agent "Glovia" (id in app.js; prompt, tools and
+                        limits live there: only pages on error.blue, 40 talks a day, one at a time, no recording, text kept 1 day).
+                        The page starts each talk with {{now}} {{about}} {{places}} {{recent}} {{insights}} and her first words, and runs
+                        her tools: remember, log_moment, name_place, recall, forget, look_around, look_camera.
+                        brain.js = places (a minute still within ~100 m), visits, moments, facts, diary, merging of devices; test it with
+                        node tools/glovia/brain.test.mjs. app.js = page, map (Leaflet + OpenStreetMap), her dots: 8 moods (MOODS), picked
+                        by the [tone] each reply starts with. src/glo.js = memory (/api/glo/..., private 24-letter code, D1 glo_user,
+                        glo_ping, glo_use), street names, thinking after a talk, and /api/glo/ping for an iPhone Shortcut that sends
+                        the place while the app is closed. Her eyes = the MICRO.OCO camera ({t:"ask"}, login shared as oco.key);
+                        that board's firmware has no microphone code yet, so she only hears through the page.
   lamp/                 LAMP.EXE (error.blue/lamp): the RGB lamp from anywhere, through the IR-LAMP board (esp32/IrLamp).
                         Link code (?code= or typed, localStorage lamp.code), a drawn room with the lamp in its colour and
                         brightness, the 24-key remote with its colour gradient (hold ☀+/☀− to keep dimming), the board's other
