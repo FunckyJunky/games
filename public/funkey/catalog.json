@@ -20,18 +20,18 @@
     {
       "id": "summers",
       "name": "Ten Thousand Summers",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-25",
       "about": "A little machine, an old hill and a wheel. No spoilers.",
       "category": "game",
       "desktop": "summers.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/summers.opk",
-      "size": 135168,
-      "sha256": "7a8b80da777462316da284f5a390bce1447aaf2e669994e7bf1b6dbcb76e0119",
+      "size": 139264,
+      "sha256": "694e6fa70fba7d2d2c1bc23aafadac4ce7378f4b5d3dce3b5d83355c6dc4e9a9",
       "icon": "icons/summers.png",
       "shot": "shots/summers.png",
-      "notes": "First release. Best played without knowing anything about it."
+      "notes": "Clearer: the bottom of the screen always says what to do next, with arrows. Y explains it. Choose what to look for in the almanac, or switch the guide off in the menu. Your saved game keeps working."
     },
     {
       "id": "aftermath",
@@ -302,7 +302,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T03:48Z",
+  "updated": "2026-12-25T10:11Z",
   "errorsync": {
     "version": "1.9.2",
     "url": "errorsync/errorsync-windows.zip",

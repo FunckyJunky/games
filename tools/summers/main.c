@@ -25,7 +25,7 @@ enum { M_TITLE, M_PLAY, M_BOOK, M_PAUSE, M_END };
 static int mode, page, bookc, menu_i, has_save, vol = 2, confirm;
 static float walk, air, detent, spin, idle, run, fade, eraA, toastA, listenA, flash, endt, camwx, camwy, swimt, land_sq, mt; static int era = -1, erashow;
 static uint8_t eraseen[NERA]; static char toastS[96], toastB[64]; static const char *dq[10]; static int dn, di; static float dc; static int after;
-static int tgx, tgT;
+static int guide_on = 1; static float goalA; static const char *goal_last;
 static const char *VN[NV] = { "THE SINGER", "THE MOONBIRD", "THE FIRST FIRE", "THE FOUNDER", "THE GIRL ON THE ROOF", "THE ONE WHO STAYED", "THE TWIN" };
 static const char *VL[NV] = { "I was here.", "I looked up.", "I was warm once.", "I made something.", "I asked the sky a question.", "I stayed.", "I waited with you." };
 static const float VX[NV] = { 1700, 1276, 2118, 2420, 2590, 3230, 662 }, VT0[NV] = { 40, 1300, 2830, 4190, 5800, 6500, 7180 }, VT1[NV] = { 740, 2250, 3270, 4440, 6160, 6610, 8300 };
@@ -40,7 +40,7 @@ static void save_state(void)
     mkdir(sdir, 0755); snprintf(tmp, sizeof tmp, "%s.new", spath); f = fopen(tmp, "w"); if (!f) return;
     fprintf(f, "v1 %f %f %f %d %d %d %f %d %f %f %d %d %d\n", G.x, G.y, G.T, G.voices, G.seen, G.item, G.itemT, G.treeset, G.treeX, G.treeT, G.done ? 1 : 0, G.asked, vol);
     for (i = 0; i < 52; i++) for (j = 0; j < 13; j++) fprintf(f, "%02x", G.vis[i][j]);
-    fprintf(f, "\n"); for (i = 0; i < NERA; i++) fprintf(f, "%d", eraseen[i]); fprintf(f, "\n"); fclose(f); remove(spath); rename(tmp, spath);
+    fprintf(f, "\n"); for (i = 0; i < NERA; i++) fprintf(f, "%d", eraseen[i]); fprintf(f, "\ng %d %d\n", guide_on, G.track); fclose(f); remove(spath); rename(tmp, spath);
 }
 static int load_state(void)
 {
@@ -48,19 +48,20 @@ static int load_state(void)
     if (fscanf(f, "v1 %f %f %f %d %d %d %f %d %f %f %d %d %d", &g.x, &g.y, &g.T, &g.voices, &g.seen, &g.item, &g.itemT, &g.treeset, &g.treeX, &g.treeT, &g.done, &g.asked, &vol) != 13) { fclose(f); return 0; }
     for (i = 0; i < 52; i++) for (j = 0; j < 13; j++) { if (fscanf(f, "%2x", &v) != 1) v = 0; g.vis[i][j] = v; }
     for (i = 0; i < NERA; i++) { if (fscanf(f, "%1d", &j) != 1) j = 0; eraseen[i] = j; }
+    if (fscanf(f, " g %d %d", &i, &j) == 2) { guide_on = i != 0; g.track = j; }
     fclose(f); g.x = clf(g.x, 24, WW - 24); g.T = clf(g.T, 0, 10400); g.y = clf(g.y, -100, 900); vol = vol < 0 ? 0 : vol > 3 ? 3 : vol; g.intro = 1; g.dir = 1; G = g; return 1;
 }
 static void new_game(void)
 {
     int k = G.intro; (void)k; memset(&G, 0, sizeof G); memset(eraseen, 0, sizeof eraseen); G.x = 150; G.T = 10000; G.y = ground(G.x, G.T); G.dir = 1; G.ground = 1; G.intro = 1; G.treeX = -9999; era = -1; fade = 1; eraseen[9] = 0;
-    say(5, "The year ten thousand. The sun is old and the valley is empty.", "You were left here to wait until somebody comes.", "Nobody came.", "There is a wheel in your chest. You have never dared to turn it.", "Hold L.");
+    say(6, "The year ten thousand. The sun is old and the valley is empty.", "You were left here to wait until somebody comes.", "Nobody came.", "But this valley was full of voices once. Seven of them. Find them in their own years, and bring them back to this hill.", "There is a wheel in your chest that turns the years. L turns them back, R turns them forward.", "The words at the bottom always say what to do next. Press Y when you want to know more.");
 }
 static void cam_snap(void) { camwx = G.x; camwy = G.y; }
 
 /* ---- hot spots: what A does here ---- */
 enum { H_NONE, H_SEED, H_PLANT, H_EMBER, H_STAR, H_BLOSSOM, H_V0, H_BELL = H_V0 + NV, H_FRAME, H_SOIL, H_PAINT, H_STONE, H_BONES, H_NEST };
 static int near_(float x, float y, float rx, float ry) { return absf(G.x - x) < rx && absf(G.y - y) < ry; }
-static int plantable(void) { return G.ground && G.plat == P_NONE && G.T > 900 && iceT(G.T) < .05f && ground(G.x, G.T) > sea(G.T) && !(G.x > 200 && G.x < 360) && !(G.x > 540 && G.x < 780) && !(G.x > 2380 && G.x < 3040) && G.x > 60 && G.x < WW - 60 && !(G.T > 8700 && G.T < 10050); }
+static int plantable(void) { return G.ground && G.plat == P_NONE && G.T >= 3640 && iceT(G.T) < .05f && ground(G.x, G.T) > sea(G.T) && !(G.x > 200 && G.x < 360) && !(G.x > 540 && G.x < 780) && !(G.x > 2380 && G.x < 3040) && G.x > 60 && G.x < WW - 60 && !(G.T > 8700 && G.T < 10050); }
 static int hot(float *hx, float *hy)
 {
     float T = G.T, gy; int v;
@@ -85,8 +86,8 @@ static void give_voice(int v) { char b[64]; G.voices |= 1 << v; G.item = v == V_
 static void act(int h)
 {
     switch (h) {
-    case H_SEED: G.item = IT_SEED; G.itemT = 0; sfx(880, .2f, .6f, 2, .2f); sfx(1320, .15f, .8f, 2, .2f); say(1, "A seed of the year-tree. Plant it with A. It asks for two thousand quiet summers."); break;
-    case H_PLANT: G.item = 0; G.treeset = 1; G.treeX = G.x; G.treeT = G.T; sfx(330, .25f, .7f, 1.5f, .2f); toast(G.T < 2420 ? "Planted. But the ice is coming." : "Planted. Stay here and turn the wheel.", ""); break;
+    case H_SEED: G.item = IT_SEED; G.itemT = 0; sfx(880, .2f, .6f, 2, .2f); sfx(1320, .15f, .8f, 2, .2f); say(1, "A seed of the year-tree. Plant it after the ice, in soft soil. In two thousand summers it grows as high as a tower, and lifts whoever stands on it."); break;
+    case H_PLANT: if (G.T < 3640) { toast("Not yet: the ice would kill it.", "plant it after the year 3,640"); sfx(200, .2f, .3f, 1.2f, .5f); break; } G.item = 0; G.treeset = 1; G.treeX = G.x; G.treeT = G.T; sfx(330, .25f, .7f, 1.5f, .2f); toast("Planted. Now hold R.", "stand on it while it grows"); toastA = 2.2f; break;
     case H_EMBER: G.item = IT_EMBER; G.itemT = 0; sfx(200, .3f, .5f, 1.2f, .8f); say(2, "A piece of the mountain's fire. It is warm like a small animal.", "It will not live long: five hundred years, no more."); break;
     case H_STAR: G.item = IT_STAR; G.itemT = 0; sfx(1760, .25f, 2.5f, 2.76f, .4f); say(1, "Star iron. When you tap it, it hums the same note as you."); break;
     case H_BLOSSOM: G.item = IT_BLOSSOM; G.itemT = 0; sfx(1174, .2f, 1.2f, 2, .2f); toast("A blossom. It keeps for nine hundred years.", ""); break;
@@ -105,19 +106,12 @@ static void act(int h)
     case H_BELL: say(4, "Seven voices, and the great bell is still silent.", "You look inside. There is a hook, and nothing on it.", "So that is why he gave you a ring on your head.", "You were never waiting for someone to ring the bell."); after = 100; break;
     }
 }
-/* ---- listening: Y ---- */
+#include "guide.h"
+/* ---- listening: Y explains the next step ---- */
 static void listen(void)
 {
-    int v, best = -1; float bd = 1e9f, tx = 0, tT = 0; const char *hi = ""; char b[64];
-    ringme(G.x > 1700 ? 4 : 0, .4f); listenA = 6; tgT = -1;
-    if (G.voices == 127) { if (!G.done) { tx = 280; tT = 9980; best = 0; } else { toast("The valley hums along.", ""); return; } }
-    else for (v = 0; v < NV; v++) if (!HAS(v)) { float x = VX[v], a = VT0[v] + 30, z = VT1[v] - 30, d; const char *h = "";
-        if (v == V_FIRE && (G.asked & 1) && G.item != IT_EMBER) { x = 2970; a = 2380; z = 2600; h = "in the fire"; } else if (v == V_FIRE) h = "in a cave";
-        if (v == V_FOUNDER && (G.asked & 2) && G.item != IT_STAR) { x = 3290; a = 1260; z = 1600; h = "in the ground"; }
-        if (v == V_STAY && (G.asked & 4) && G.item != IT_BLOSSOM) { if (G.treeset && G.treeT > 2420) { x = G.treeX; a = maxf(G.treeT + 1920, 5900); z = a + 200; h = "in the treetop"; } else { x = 1010; a = 1000; z = 2200; h = "a seed"; } }
-        if (v == V_BIRD) h = "high, high up"; if (v == V_GIRL) h = "on a roof"; if (v == V_TWIN) h = "deep down"; if (v == V_SINGER) h = "in the water";
-        { float t = clf(G.T, a, z); d = absf(x - G.x) + absf(t - G.T) * .45f; if (d < bd) { bd = d; best = v; tx = x; tT = t; hi = h; } } }
-    if (best >= 0) { float dT = tT - G.T, dx = tx - G.x; tgx = (int)tx; tgT = (int)tT; snprintf(b, sizeof b, "%s%s%s", absf(dT) < 30 ? "now" : dT < 0 ? (dT < -2500 ? "long ago" : "earlier") : dT > 2500 ? "much later" : "later", absf(dx) < 60 ? ", right here" : dx < 0 ? ", to the west" : ", to the east", ""); toast(hi[0] ? hi : "something answers", b); }
+    Goal g; ringme(G.x > 1700 ? 4 : 0, .4f); listenA = 9; if (G.done) { toast("The valley hums along.", ""); return; }
+    g = goal(); say(1, g.help);
 }
 /* ---- one step of the world ---- */
 static void step_time(float dt)
@@ -156,6 +150,7 @@ static void step_body(float dt)
     g = ground(G.x, G.T);
     if (G.ground) {
         if (G.plat) { if (plat(G.plat, G.T, &x0, &x1, &py) && G.x >= x0 - 2 && G.x <= x1 + 2) G.y = py; else { G.plat = 0; G.ground = 0; G.vy = 0; } }
+        else if (plat(P_BRIDGE, G.T, &x0, &x1, &py) && G.x >= x0 && G.x <= x1 && G.y >= py - 9 && G.y <= py + 6) { G.plat = P_BRIDGE; G.y = py; }
         else if (G.y - g < 3 * sp * dt + 2) G.y = g; else { G.ground = 0; G.vy = 0; }
     } else {
         G.vy -= (wet ? 92 : 420) * dt; if (wet) G.vy *= 1 - 1.6f * dt; if (wet && G.vy < -60) G.vy = -60; if (G.vy < -340) G.vy = -340;
@@ -202,28 +197,32 @@ static void dialog(const char *s, float ch)
     if (ch > strlen(s) && sn(rt * 6) > -.3f) tri(222, y0 + h - 8, 228, y0 + h - 8, 225, y0 + h - 4, C(0xffe0a0), 1);
 }
 static void yearstr(char *b, float T) { int t = (int)T; if (t >= 10000 && !G.done) t = 10000; if (t >= 1000) sprintf(b, "%d,%03d", t / 1000, t % 1000); else sprintf(b, "%d", t); }
+static float guideT = -1;
 static void dial(void)
 {
-    char b[24]; float a = .45f + .55f * minf(1, maxf(absf(G.vel) / 60, listenA > 0 ? 1 : 0)) , T = G.T; int i, x; if (idle > 6) a *= .4f;
+    char b[24]; float a = .45f + .55f * minf(1, maxf(absf(G.vel) / 60, guideT >= 0 ? 1 : 0)) , T = G.T; int i, x; if (idle > 6) a *= .4f;
     yearstr(b, T); textc(1, -1, b, C(0xfff4dc), a, 1);
     for (i = -7; i < 8; i++) { float t = (fli(T / 100) + i) * 100.f, sx = 120 + (t - T) * .11f, f = a * (1 - absf(sx - 120) / 80); if (f <= 0 || t < 0 || t > TMAX) continue; rect(sx, 25, 1, ((int)t % 500) ? 3 : 6, C(0xfff4dc), f * .8f); } tri(117, 34, 123, 34, 120, 30, C(0xffc860), a);
-    if (listenA > 0 && tgT >= 0) { float d = tgT - T, sx = 120 + clf(d * .11f, -88, 88); disc(sx, 27, 2.4f + sn(rt * 6), C(0x90ffe0), minf(1, listenA)); if (absf(d) > 800) { x = d < 0 ? 24 : 216; tri(x, 22, x, 32, x + (d < 0 ? -7 : 7), 27, C(0x90ffe0), minf(1, listenA)); } }
+    if (guideT >= 0) { float d = guideT - T, sx = 120 + clf(d * .11f, -88, 88); disc(sx, 27, 2.4f + sn(rt * 6), C(0x90ffe0), .95f); if (absf(d) > 800) { x = d < 0 ? 24 : 216; tri(x, 22, x, 32, x + (d < 0 ? -7 : 7), 27, C(0x90ffe0), .95f); } }
 }
 static void hud(void)
 {
-    float hx, hy; int h; const char *hint = 0;
+    float hx, hy; int h, show = !G.done && (guide_on || listenA > 0), i; Goal g; Step st; memset(&st, 0, sizeof st); memset(&g, 0, sizeof g);
+    guideT = -1; if (show) { g = goal(); step_of(&g, &st); if (st.wind) guideT = st.T; if (g.t != goal_last) { if (goal_last && mode == M_PLAY) sfx(784, .08f, .5f, 2, .15f); goal_last = g.t; goalA = 3; } }
     dial();
+    if (!G.done) for (i = 0; i < NV; i++) { float vx = 8, vy = 48 + i * 9; if (HAS(ORDER[i])) { disc(vx, vy, 3.2f, C(0x2a1420), .8f); disc(vx, vy, 2.3f, C(0xffd060), 1); } else ring(vx, vy, 2.4f, 1, C(0xfff0d8), .5f); }
     if (eraA > 0) { float a = minf(1, eraA) * minf(1, 4.2f - minf(eraA, 4.2f) + .3f); const Era *e = &ERA[erashow]; if (!dn) { textc(1, 62, e->n, C(0xffffff), a, 2); textc(0, 90, e->s, C(0xffe8c0), a * .9f, 0); } }
-    if (listenA > 0 && tgT >= 0) { float dx = tgx - G.x, a = minf(1, listenA); if (absf(dx) > 60) { int s = dx > 0 ? 1 : -1, i; for (i = 0; i < 3; i++) { float q = rt * 1.2f + i / 3.f; q -= fli(q); disc(SX(G.x) + s * (16 + q * 60), SY(G.y) - 12, 2.2f * (1 - q) + .5f, C(0x90ffe0), a * (1 - q)); } } }
+    if (show && !dn) {
+        if (st.dir) for (i = 0; i < 3; i++) { float q = rt * .9f + i / 3.f, X; q -= fli(q); X = SX(G.x) + st.dir * (18 + q * 44); tri(X, SY(G.y) - 17, X, SY(G.y) - 7, X + st.dir * 6, SY(G.y) - 12, C(0x90ffe0), .85f * (1 - q) * minf(1, q * 5)); }
+        if (!st.wind && absf(SX(g.x) - 120) < 112 && !g.jump) { float bx = SX(g.x), by = SY(g.y > NOY ? g.y : ground(g.x, G.T)); for (i = 0; i < 2; i++) { float q = rt * .6f + i * .5f; q -= fli(q); ring(bx, by - 8, 5 + q * 20, 1.5f, C(0x90ffe0), .75f * (1 - q)); } }
+        if (st.wind) { float cx = SX(G.x), cy = SY(G.y) - 12, a0 = rt * 2.4f * st.wind; for (i = 0; i < 9; i++) { float a = a0 - i * .16f * st.wind; disc(cx + cs(a) * 19, cy + sn(a) * 19, 2.1f - i * .18f, C(0x90ffe0), .85f - i * .09f); } } }
     if (dn) { dialog(dq[di], dc); return; }
     h = hot(&hx, &hy); if (h && still > .5f) adv_text(SX(hx), SY(hy) + sn(rt * 3) * 1.5f, "A");
-    if (toastA > 0) { float a = minf(1, toastA); int l = lines(toastS), y = 208 - (l > 1) * 16 - (toastB[0] ? 0 : -6), i, k; for (i = -4; i < 26 + (l > 1) * 16 + (toastB[0] ? 4 : -8); i++) if (y + i >= 0) { float f = .55f * a; for (k = 0; k < 1; k++) span(y + i, 0, 240, C(0x080610), f); } if (l > 1) wrap(toastS, y, 999, C(0xfff4e0), a); else textc(0, y, toastS, C(0xfff4e0), a, 0); if (toastB[0]) textc(2, y + 14 + (l > 1) * 16, toastB, C(0xffd080), a * .9f, 0); return; }
-    if (G.T > 9990 && !G.voices && !G.done && idle > 1.5f) hint = "hold L : turn the years back";
-    else if (!G.voices && !(G.seen & 0xfffff) && G.T < 9000 && idle > 3) hint = "B jump   Y listen   R years forward";
-    else if (idle > 14 && !G.done) hint = G.item ? "X puts down what you carry" : (int)(rt / 5) & 1 ? "Y : ring, and listen" : "START : your almanac";
-    if (hint) textc(2, 220, hint, C(0xffe8c0), .5f + .4f * minf(1, idle - 1.5f), 0);
+    if (toastA > 0) { float a = minf(1, toastA); int l = lines(toastS), y = 208 - (l > 1) * 16 - (toastB[0] ? 0 : -6) - (show ? 36 : 0), i; for (i = -4; i < 26 + (l > 1) * 16 + (toastB[0] ? 4 : -8); i++) if (y + i >= 0) span(y + i, 0, 240, C(0x080610), .55f * a); if (l > 1) wrap(toastS, y, 999, C(0xfff4e0), a); else textc(0, y, toastS, C(0xfff4e0), a, 0); if (toastB[0]) textc(2, y + 14 + (l > 1) * 16, toastB, C(0xffd080), a * .9f, 0); if (!show) return; }
+    if (show) { int y; for (y = 207; y < 240; y++) span(y, 0, 240, C(0x080610), .60f); textc(0, 205, g.t, mixc(C(0xfff4e0), C(0xffd060), minf(1, goalA)), 1, 0); textc(2, 222, st.s, C(0x90ffe0), 1, 0); }
+    else if (idle > 6 && !G.done) textc(2, 222, "Y : what now?", C(0xffe8c0), .7f, 0);
 }
-static u32 bookmap[52][100];
+static u32 bookmap[52][100]; static int bsel;
 static void book(void)
 {
     int i, j, y; if (!bookc) { bookc = 1; for (j = 0; j < 52; j++) { float t = j * 200 + 100; Key k = pal(t); for (i = 0; i < 100; i++) { float x = i * 34 + 17, g = ground(x, t), s = sea(t); bookmap[j][i] = g < s ? mixc(k.c[K_WA], k.c[K_WB], (s - g) / 160) : scl(k.c[K_TOP], .62f + minf(.6f, maxf(0, g - 60) / 330)); } } }
@@ -238,7 +237,9 @@ static void book(void)
         for (i = 0; i < NV; i++) if (HAS(i)) { nv++; disc(MX(VX[i]), MY((VT0[i] + VT1[i]) / 2), 4, C(0x2a1420), 1); disc(MX(VX[i]), MY((VT0[i] + VT1[i]) / 2), 2.9f, C(0xffd060), 1); }
         ring(MX(G.x), MY(G.T), 4 + sn(rt * 5), 1.4f, C(0xff6080), 1); disc(MX(G.x), MY(G.T), 1.4f, C(0xffffff), 1);
         text(2, 20, 209, "west", C(0xa090a8), 1, 0); text(2, 220 - tw(2, "east", 0), 209, "east", C(0xa090a8), 1, 0); for (i = 0, j = 0; i < NWON; i++) j += G.seen >> i & 1; snprintf(b, sizeof b, "%d/7 voices   %d/%d sights", nv, j, NWON); textc(2, 222, b, C(0xfff0d8), 1, 0); tri(228, 120, 228, 130, 234, 125, C(0xffe0a0), 1);
-    } else if (page == 1) { textc(1, 2, "VOICES", C(0xffe0a0), 1, 3); for (i = 0, y = 38; i < NV; i++, y += 27) { if (HAS(i)) { text(0, 22, y - 3, VL[i], C(0xfff4e0), 1, 0); text(2, 22, y + 10, VN[i], C(0xc89860), 1, 0); disc(12, y + 6, 3, C(0xffd060), 1); } else { ring(12, y + 6, 3, 1, C(0x605468), 1); for (j = 0; j < 9; j++) disc(24 + j * 7, y + 6, 1, C(0x605468), 1); } }
+    } else if (page == 1) { int cur = tracked(); textc(1, -2, "VOICES", C(0xffe0a0), 1, 3); if (pressed[B_DOWN]) bsel = (bsel + 1) % NV; if (pressed[B_UP]) bsel = (bsel + NV - 1) % NV; if (pressed[B_A] && !HAS(ORDER[bsel])) { G.track = ORDER[bsel] + 1; cur = tracked(); sfx(784, .2f, .6f, 2, .2f); }
+        for (i = 0, y = 32; i < NV; i++, y += 26) { int v = ORDER[i]; if (i == bsel) rect(4, y - 3, 232, 25, C(0x3a2c48), 1); if (HAS(v)) { text(0, 22, y - 4, VL[v], C(0xfff4e0), 1, 0); text(2, 22, y + 8, VN[v], C(0xc89860), 1, 0); disc(12, y + 8, 3, C(0xffd060), 1); } else { text(0, 22, y - 4, VQ[v], v == cur ? C(0x90ffe0) : C(0xb0a4b8), 1, 0); text(2, 22, y + 8, v == cur ? "looking for this one" : "not found yet", C(0x8a7c94), 1, 0); ring(12, y + 8, 3, 1, v == cur ? C(0x90ffe0) : C(0x807088), 1); } }
+        textc(2, 220, "up/down + A : look for this one next", C(0xffe0a0), .9f, 0);
     } else { int n = 0; textc(1, 2, "SIGHTS", C(0xffe0a0), 1, 3); for (i = (page - 2) * 10; i < (page - 1) * 10; i++, n++) { y = 36 + n * 19; if (G.seen >> i & 1) { disc(14, y + 8, 2, C(0xffffff), 1); text(0, 24, y - 1, WON[i].n, C(0xfff4e0), 1, 0); } else { ring(14, y + 8, 2, 1, C(0x605468), 1); for (j = 0; j < 7; j++) disc(27 + j * 7, y + 8, .9f, C(0x605468), 1); } } }
     if (pressed[B_RIGHT] || pressed[B_R]) page = (page + 1) & 3; if (pressed[B_LEFT] || pressed[B_L]) page = (page + 3) & 3;
     if (pressed[B_START] || pressed[B_B] || pressed[B_MENU]) { mode = M_PLAY; pressed[B_B] = 0; }
@@ -274,11 +275,12 @@ static void title(float dt)
 }
 static void pause_(void)
 {
-    static const char *I[4] = { "continue", "sound", "start again", "quit" }; int i; char b[40]; for (i = 0; i < H; i++) span(i, 0, 240, C(0x0a0812), .62f); textc(1, 40, "STILL", C(0xffe0a0), 1, 4);
-    for (i = 0; i < 4; i++) { snprintf(b, sizeof b, "sure? press A again"); if (i == 1) snprintf(b, sizeof b, "< sound %s >", vol == 0 ? "off" : vol == 1 ? "soft" : vol == 2 ? "normal" : "loud"); else if (!(i == 2 && confirm)) snprintf(b, sizeof b, "%s", I[i]); textc(0, 90 + i * 22, b, i == menu_i ? C(0xffffff) : C(0x9a8ca0), 1, 0); if (i == menu_i) disc(120 - tw(0, b, 0) / 2 - 10, 99 + i * 22, 2.4f, C(0xffc860), 1); }
-    textc(2, 206, "L R years   B jump   A touch   Y listen", C(0xa898a8), 1, 0); textc(2, 220, "up/down look   down+B drop", C(0xa898a8), 1, 0);
-    if (pressed[B_DOWN]) { menu_i = (menu_i + 1) & 3; confirm = 0; } if (pressed[B_UP]) { menu_i = (menu_i + 3) & 3; confirm = 0; }
+    static const char *I[5] = { "continue", "sound", "start again", "quit", "" }; int i; char b[40]; for (i = 0; i < H; i++) span(i, 0, 240, C(0x0a0812), .62f); textc(1, 40, "STILL", C(0xffe0a0), 1, 4);
+    for (i = 0; i < 5; i++) { snprintf(b, sizeof b, i == 4 ? "< guide %s >" : "sure? press A again", guide_on ? "on" : "off"); if (i == 1) snprintf(b, sizeof b, "< sound %s >", vol == 0 ? "off" : vol == 1 ? "soft" : vol == 2 ? "normal" : "loud"); else if (i < 4 && !(i == 2 && confirm)) snprintf(b, sizeof b, "%s", I[i]); textc(0, 82 + i * 22, b, i == menu_i ? C(0xffffff) : C(0x9a8ca0), 1, 0); if (i == menu_i) disc(120 - tw(0, b, 0) / 2 - 10, 91 + i * 22, 2.4f, C(0xffc860), 1); }
+    textc(2, 206, "L R years   B jump   A touch   Y what now?", C(0xa898a8), 1, 0); textc(2, 220, "up/down look   down+B drop", C(0xa898a8), 1, 0);
+    if (pressed[B_DOWN]) { menu_i = (menu_i + 1) % 5; confirm = 0; } if (pressed[B_UP]) { menu_i = (menu_i + 4) % 5; confirm = 0; }
     if (menu_i == 1) { if (pressed[B_RIGHT] || pressed[B_A]) vol = (vol + 1) & 3; if (pressed[B_LEFT]) vol = (vol + 3) & 3; if (pressed[B_RIGHT] || pressed[B_LEFT] || pressed[B_A]) { A.master = vol * .333f; ringme(2, .3f); } }
+    else if (menu_i == 4) { if (pressed[B_LEFT] || pressed[B_RIGHT] || pressed[B_A]) guide_on = !guide_on; }
     else if (pressed[B_A]) { if (menu_i == 0) mode = M_PLAY; if (menu_i == 2) { if (confirm) { mode = M_PLAY; new_game(); cam_snap(); } else confirm = 1; } if (menu_i == 3) { save_state(); running = 0; } }
     if (pressed[B_B] || pressed[B_MENU] || pressed[B_START]) mode = M_PLAY; pressed[B_A] = pressed[B_B] = 0;
 }
@@ -298,7 +300,7 @@ static void present(void)
 }
 static void frame(float dt)
 {
-    rt += dt; toastA -= mode == M_PLAY ? dt : 0; eraA -= dt; listenA -= dt; flash = maxf(0, flash - dt * 1.4f); fade = maxf(0, fade - dt * .8f); mt += dt;
+    rt += dt; toastA -= mode == M_PLAY ? dt : 0; eraA -= dt; listenA -= dt; goalA = maxf(0, goalA - dt); flash = maxf(0, flash - dt * 1.4f); fade = maxf(0, fade - dt * .8f); mt += dt;
     if (mode == M_TITLE) title(dt); else if (mode == M_PLAY) { play(dt); if (mode != M_END) render_play(); else ending(0); } else if (mode == M_BOOK) book(); else if (mode == M_PAUSE) { scene(G.T); water(G.T, 1); light_apply(0); pause_(); } else ending(dt);
     if (fade > 0) { int i, a = (int)(fade * 256); for (i = 0; i < W * H; i++) fb[i] = mix(fb[i], C(0), a); }
     set_audio(); if (mode == M_TITLE) A.master = vol * .333f; to565(out);

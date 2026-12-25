@@ -4,7 +4,7 @@
 enum { V_SINGER, V_BIRD, V_FIRE, V_FOUNDER, V_GIRL, V_STAY, V_TWIN, NV };
 enum { IT_NONE, IT_SEED, IT_EMBER, IT_STAR, IT_BLOSSOM };
 typedef struct {
-    float x, y, vy, T, vel, best; int dir, ground, plat, item, seen, voices, treeset, done, intro; float itemT, treeX, treeT; uint8_t vis[52][13]; int asked;
+    float x, y, vy, T, vel, best; int dir, ground, plat, item, seen, voices, treeset, done, intro; float itemT, treeX, treeT; uint8_t vis[52][13]; int asked, track;
 } Game;
 static Game G;
 static float rt;                 /* real seconds */
