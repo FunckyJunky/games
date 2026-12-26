@@ -201,6 +201,10 @@ export async function handleGlo(request, env, url) {
   await tables(env);
   const k = await keyOf(code);
 
+  if (path === "/api/glo/body" && method === "GET") {   // the key to her body (cabin/puppet.js). It is only in the database, never in the code
+    if (!(await env.DB.prepare(`SELECT 1 AS x FROM glo_user WHERE k = ?`).bind(k).first())) return json({ error: "Open the app once first." }, 404);
+    const r = await env.DB.prepare(`SELECT v FROM glo_key WHERE n = 'body'`).first().catch(() => null); return r ? json({ key: r.v }) : json({ error: "not there" }, 404);
+  }
   if (path === "/api/glo/ping" && method === "POST") {
     const la = num(b.lat), lo = num(b.lon), ac = num(b.acc);
     if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180) || (la === 0 && lo === 0)) return json({ error: "send lat and lon" }, 400);
