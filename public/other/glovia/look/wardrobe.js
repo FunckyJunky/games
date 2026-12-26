@@ -22,7 +22,7 @@ export const LOOKS = { grace: {}, doll: {}, tory: {} };
 export const LOOSE = { grace: ['skirt', 'hero'], doll: [], tory: ['swing', 'ruffle', 'frill'] };
 // the painted outfits keep their colours apart (hero.a, swim.a), so that a change in one leaves the other alone
 export const keyOf = (fit, k) => k.length == 1 ? fit + '_' + k : k;
-export const colours = (body, own = {}) => { const fit = fitOf(body, own); return { outfit: fit, ...Object.fromEntries(partsOf(body, own).map(([k, , d]) => { const v = own?.[keyOf(fit, k)]; return [k, /^#[\da-f]{6}$/i.test(v) ? v : d]; })) }; };
+export const colours = (body, own = {}) => { const fit = fitOf(body, own); return { outfit: fit, lit: own?.[fit + '_lit'] ? 1 : 0, ...Object.fromEntries(partsOf(body, own).map(([k, , d]) => { const v = own?.[keyOf(fit, k)]; return [k, /^#[\da-f]{6}$/i.test(v) ? v : d]; })) }; };
 /** a colour in plain words, for what she knows about herself */
 export function colourName(h) { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; if (d < .07) return l < .16 ? 'black' : l > .86 ? 'white' : l < .45 ? 'dark grey' : 'grey'; const q = ((M == r ? (g - b) / d : M == g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360, n = q < 12 || q > 342 ? (l < .4 ? 'wine red' : l > .72 ? 'pink' : 'red') : q < 42 ? (l < .4 ? 'brown' : 'orange') : q < 68 ? 'yellow' : q < 165 ? 'green' : q < 195 ? 'teal' : q < 255 ? 'blue' : q < 292 ? 'purple' : 'pink'; return (n == 'wine red' ? l < .2 ? 'dark ' : '' : l < .32 ? 'dark ' : l > .72 && n != 'pink' ? 'light ' : '') + n; }
 // her hair: the styles themselves are made in cabin/hair.js (MAKE)

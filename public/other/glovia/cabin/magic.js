@@ -44,10 +44,10 @@ void main(){ vec3 p=vec3(0.),n=vec3(0.);bool sk=position.z>.9&&nr==vec3(0.)&&abs
       const p = skirt.points; for (let i = 0, d = S0 * 4, q = 0; i < cols * rows; i++, d += 4, q += 3) { data[d] = p[q]; data[d + 1] = p[q + 1]; data[d + 2] = p[q + 2]; } tex.needsUpdate = true; } };
 }
 /** the ones that fly free: they leave the skirt, drift up and come home, or circle around her */
-function createSparks({ G, U, B, skirt, N }) {
-  const NA = N >> 1, P = new Float32Array(N * 3), W = new Float32Array(N * 3), S = new Float32Array(N), C = new Float32Array(N * 4) , K = new Float32Array(N), ph = new Float32Array(N), loose = new Float32Array(N), out = new Float32Array(N), hue = new Float32Array(N), tw = new Float32Array(N);
+export function createSparks({ G, U, B, skirt, N }) {
+  const NA = skirt ? N >> 1 : N, P = new Float32Array(N * 3), W = new Float32Array(N * 3), S = new Float32Array(N), C = new Float32Array(N * 4) , K = new Float32Array(N), ph = new Float32Array(N), loose = new Float32Array(N), out = new Float32Array(N), hue = new Float32Array(N), tw = new Float32Array(N);
   // where each dot belongs: on the bodice (a place in a triangle), on the skirt (a place in its weave), or floating around her
-  const at = []; const cols = skirt.cols, rows = skirt.rows; for (let i = 0; i < N; i++) { ph[i] = R() * 6.283; tw[i] = 1 + R() * 3.4; hue[i] = R(); const big = R() < .05; S[i] = big ? .034 + .016 * R() : .0105 + .0105 * R() * R();
+  const at = []; const cols = skirt?.cols, rows = skirt?.rows; for (let i = 0; i < N; i++) { ph[i] = R() * 6.283; tw[i] = 1 + R() * 3.4; hue[i] = R(); const big = R() < .05; S[i] = big ? .034 + .016 * R() : .0105 + .0105 * R() * R();
     if (i < N - NA) { const v = Math.pow(R(), .62) * (rows - 1.001), u = R() * cols; at.push([v | 0, u | 0, v % 1, u % 1]); K[i] = mix(150, 42, v / rows) * (.7 + .6 * R()); out[i] = (R() - .5) * .022; }
     else { at.push([R() * 6.283, .1 + R() * 1.45, .2 + .2 * R(), (R() < .5 ? -1 : 1) * (.15 + .35 * R())]); K[i] = 5 + 9 * R(); S[i] *= 1.15; } }
   const geo = new T.BufferGeometry(), pa = new T.BufferAttribute(P, 3), ca = new T.BufferAttribute(C, 4); pa.setUsage(T.DynamicDrawUsage); ca.setUsage(T.DynamicDrawUsage); geo.setAttribute('position', pa); geo.setAttribute('s', new T.BufferAttribute(S, 1)); geo.setAttribute('c', ca); const zon = { value: 0 };
