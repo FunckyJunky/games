@@ -55,7 +55,7 @@ static void mix_(void){float t=seekto();if(cur){if(cur==S_WALK&&aM.end){sseek(&a
  /* music under the time machine */
  int w=cur==S_TM&&app==8&&!menu&&!aM.end;if(w&&!aU.d)sopen(&aU,ap("TMM.mp3"));aU.to=w?1.f:0;if(w)aU.on=1;else if(aU.v<.01f&&aU.d&&app!=8){SDL_LockAudio();aU.on=0;SDL_UnlockAudio();sfree(&aU);}else if(menu)aU.to=.0f;
  /* the song of today: music and singing run side by side, so they stay together however they fade */
- int b=bg();if(b&&!aS.on){if(!aS.d){sopen(&aS,ap("SO.mp3"));sopen(&aV,ap("SOV.mp3"));}sseek(&aS,bgt);sseek(&aV,bgt);SDL_LockAudio();aS.v=0;aV.v=0;aS.on=aS.d!=0;aV.on=aV.d!=0;SDL_UnlockAudio();}
+ int b=bg();if(b&&!aS.on){if(!aS.d){sopen(&aS,ap("SOM.mp3"));sopen(&aV,ap("SOV.mp3"));}sseek(&aS,bgt);sseek(&aV,bgt);SDL_LockAudio();aS.v=0;aV.v=0;aS.on=aS.d!=0;aV.on=aV.d!=0;SDL_UnlockAudio();}
  float deep=app<0?.62f:.42f;if(menu)deep*=.6f;aS.to=b?(b==2?deep*.7f:deep):0;aV.to=b==1?deep*1.05f:0;
  if(aS.on){if(!b&&aS.v<.012f){SDL_LockAudio();aS.on=aV.on=0;SDL_UnlockAudio();}else if(b){float z=(float)aS.pos/ASR;bgpos(z);}}
  int c=chat();if(c>=0&&osnd){static int f=-1;int d=c>=VON;if(f!=d||!aR.d){if(sopen(&aR,ap(d?"dv.mp3":"vo.mp3")))f=d;}if(aR.d){float a=chata(c)-.02f;if(a<0)a=0;sseek(&aR,a);SDL_LockAudio();aR.to=(a+chatl(c)+.1f)*ASR;aR.on=1;SDL_UnlockAudio();}}

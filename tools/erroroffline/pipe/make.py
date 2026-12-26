@@ -116,13 +116,13 @@ for key,out in(('tm','TM'),('dc','DC')):
         else:enc(v+m*(1-.62*talkenv(v)),f'{B}/DC.mp3')
         track(out,packcaps(cards(W)))
     a='TS' if key=='tm' else 'DS';H.append('#define %s %d\n#define %s %.3ff\nstatic const float %s[]={%s};\nstatic const char*%s[]=%s;'%('TN_' if key=='tm' else 'DN',len(S)-1,'TTOT' if key=='tm' else 'DTOT',S[-1],a,','.join('%.3ff'%x for x in S),'TNM' if key=='tm' else 'DNM',ar(c['parts'])))
-# ---------- the song, in two tracks that run side by side: music and singing
+# ---------- the song, in two tracks that run side by side: music (SOM) and singing (SOV); SO is the whole song, for its own screen
 import hashlib
 if PRE:song=f'{PRE}/song.mp3'
 else:song=f'{CACHE}/takes/{date}-{C["song"]}.mp3'
 hs=hashlib.md5(open(song,'rb').read()).hexdigest()[:10];m,v=f'{CACHE}/{hs}-m.wav',f'{CACHE}/{hs}-v.wav'
 if not os.path.exists(v):subprocess.run([sys.executable,HERE+'/stems.py',song,m,v],check=True)
-sm,sv=load(m),load(v);g=.13/np.sqrt(((sm+sv)**2).mean());enc(sm*g,f'{B}/SO.mp3',lufs=None);enc(sv*g,f'{B}/SOV.mp3',lufs=None);SOLEN=len(sm)/SR
+sm,sv=load(m),load(v);g=.13/np.sqrt(((sm+sv)**2).mean());enc((sm+sv)*g*1.15,f'{B}/SO.mp3',lufs=None);enc(sm*g,f'{B}/SOM.mp3',lufs=None);enc(sv*g,f'{B}/SOV.mp3',lufs=None);SOLEN=len(sm)/SR
 if PRE:
     LY=[l.split() for l in open(f'{PRE}/lyr.txt').read().split('\n') if l.strip()];BM=np.fromfile(f'{PRE}/lyr.bin','u1').reshape(-1,38,240);LYC=[(float(l[0]),float(l[1]),[float(x) for x in l[3:]],bm,2) for l,bm in zip(LY,BM)]
     LT_=["Zaterdag, de lucht is grijs","de wind neemt alle meeuwen mee op reis","tweede kerstdag, niemand hoeft op tijd","de haven slaapt, de zee is wijd","Wind boven Den Helder","en ik loop langzaam mee","tien graden en een wolkendek","en al die ruimte van de zee"]

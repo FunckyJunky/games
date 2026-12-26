@@ -11,7 +11,7 @@ Dutch, warm, a little funny, and it reads aloud. The day of 26 December 2026 (ar
 | weather | `weather` | Den Helder (52.96, 4.76), at least 6 days from today: `[day, night, warmest, coldest]`, kinds 0 sun 1 grey 2 rain 3 wind 4 snow. The hut, the window, the sky in the opening and closing shot, Glovia's mood and her greeting all come from it. The light follows the real sunrise by itself |
 | paper | `paper`, take `krant` | 4 pages: the weather of today with a picture; Den Helder + the Netherlands; the world + technique or something cheerful; a hundred years ago with a picture. Real news of the last day with its source on the page and the address in `sources` |
 | letter | `letter`, take `brief` | from 1926/1927 by the date, always marked "verzonnen" by the app. `at` = the second at which each line starts to be written (listen to the word times). Another writer, another place, another feeling |
-| song | take `lied`, `day/song.h` | a song about this day and this weather, 60 s, with singing. The app plays it in two tracks (music and voice, split by itself) |
+| song | take `lied`, `day/song.h` | a song about this day and this weather, 60 s, with singing. The app plays it in two tracks (music and voice, split by itself); the whole song is on its own screen |
 | radio play | `play`, take `hoorspel`, `day/play.h` | the next episode of "De nacht van de Grietje", told by Harmen; ends with "Morgen meer". Read the earlier episodes in days.md: it is one story |
 | question of the day | `question`, take `klein` 0-3 | one good, open question that is not on the list of used ones, three short answers, her reaction to each |
 | greeting | `hello`, take `klein` 4 | one line about today |
