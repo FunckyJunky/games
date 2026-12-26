@@ -11,6 +11,8 @@
 # public/funkey/catalog.json: id (from the desktop file's name), name, about (Comment=), category, version, built, size,
 # sha256. The version goes up by itself (1.0, 1.1, ...) when the OPK changed and --version isn't given; publishing the
 # same file again changes nothing. New apps go to the top of the list.
+# An app bigger than the site's 25 MiB a file is cut into parts (public/funkey/opkparts/<id>/, "parts" in its entry);
+# error.blue/funkey/opk/<id>.opk joins them (src/index.js funkeyOpk), so nothing changes for whoever downloads it.
 # error.sync: copies the zip to public/funkey/errorsync/errorsync-windows.zip and writes the "errorsync" entry, so older
 # copies of error.sync say a new one is out.
 # Firmware: a .fwu is ~220 MB, too big for one of the site's files (25 MiB each), so it is cut into 24 MiB parts in
@@ -115,7 +117,17 @@ h = sha(opk)
 if entry_old and entry_old.get('sha256') == h and not (a.version or a.about or a.notes or a.shot):
     print(f"{d.get('Name', pid)} {entry_old.get('version')}: already published, nothing changed"); sys.exit(0)
 for sub in ('opk', 'icons', 'shots'): os.makedirs(os.path.join(F, sub), exist_ok=True)
-shutil.copy(opk, os.path.join(F, 'opk', pid + '.opk'))
+PART, BIG = 24 * 1024 * 1024, 26000000                      # the site's files may be 25 MiB (26,214,400) at most
+one = os.path.join(F, 'opk', pid + '.opk'); pdir = os.path.join(F, 'opkparts', pid); parts = []
+if os.path.isdir(pdir): shutil.rmtree(pdir)
+if os.path.getsize(opk) <= BIG: shutil.copy(opk, one)
+else:
+    data = open(opk, 'rb').read(); os.makedirs(pdir)
+    if os.path.exists(one): os.remove(one)
+    for k in range(0, len(data), PART):
+        c = data[k:k + PART]; pn = f'{pid}-{h[:12]}.{k // PART:03d}'                 # the sum in the name: never an old part from a cache
+        open(os.path.join(pdir, pn), 'wb').write(c)
+        parts.append({"path": f'opkparts/{pid}/{pn}', "size": len(c), "sha256": hashlib.sha256(c).hexdigest()})
 e = {"id": pid, "name": d.get('Name', pid), "version": a.version or (entry_old['version'] if entry_old and entry_old.get('sha256') == h else bump(entry_old['version']) if entry_old else '1.0'),
      "built": now.strftime('%Y-%m-%d'), "about": a.about or d.get('Comment', ''),
      "category": 'game' if 'game' in cats else 'emulator' if 'emulator' in cats else 'app',
@@ -132,6 +144,7 @@ if a.shot:
 elif entry_old and entry_old.get('shot'):
     e['shot'] = entry_old['shot']
 if a.notes: e['notes'] = a.notes
+if parts: e['parts'] = parts
 if entry_old:
     cat['programs'][cat['programs'].index(entry_old)] = e
 else:

@@ -999,6 +999,65 @@ async function funkeyFirmware(request, env, ctx, path) {
   return new Response(readable, { headers });
 }
 
+// FunKey S apps (error.blue/funkey/opk/<id>.opk). Most are one file of the site. One that is bigger than the site's
+// 25 MiB a file (Sjaak 1990) is cut into parts by tools/funkey-opkpub.sh (public/funkey/opkparts/, "parts" in the
+// catalog) and joined here, at the same address, so error.sync, the dock and the page see one ordinary download.
+// Range works on both kinds.
+async function funkeyOpk(request, env, ctx, path) {
+  const m = /^\/funkey\/opk\/([a-z0-9._-]{1,64})\.opk$/.exec(path);
+  if (!m || (request.method !== "GET" && request.method !== "HEAD")) return env.ASSETS.fetch(request);
+  const r = await env.ASSETS.fetch(new Request(new URL("/funkey/catalog.json", request.url)));
+  const app = r.ok ? ((await r.json()).programs || []).find((p) => p.id === m[1]) : null;
+  const parts = app && Array.isArray(app.parts) ? app.parts : [];
+  if (!parts.length) return env.ASSETS.fetch(request);
+  if (parts.some((p) => !/^opkparts\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(p.path))) return new Response("Not found", { status: 404 });
+  const total = parts.reduce((a, p) => a + p.size, 0);
+  const etag = `"${app.sha256}"`;
+  let from = 0, to = total - 1, status = 200;
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  const ifr = request.headers.get("If-Range");
+  if (rg && (rg[1] || rg[2]) && (!ifr || ifr === etag)) {
+    if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, total - Number(rg[2]));
+    if (from > to) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+    status = 206;
+  }
+  const headers = {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": String(to - from + 1),
+    "Content-Disposition": `attachment; filename="${m[1]}.opk"`,
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Accept-Ranges": "bytes",
+    "ETag": etag,
+  };
+  if (status === 206) headers["Content-Range"] = `bytes ${from}-${to}/${total}`;
+  if (status === 200 && request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: { "ETag": etag } });
+  if (request.method === "HEAD") return new Response(null, { status, headers });
+  const { readable, writable } = new FixedLengthStream(to - from + 1);
+  ctx.waitUntil((async () => {
+    try {
+      let at = 0;
+      for (const p of parts) {
+        const a = Math.max(0, from - at), b = Math.min(p.size, to + 1 - at);
+        at += p.size;
+        if (a >= b) continue;
+        const res = await env.ASSETS.fetch(new Request(new URL("/funkey/" + p.path, request.url)));
+        if (!res.ok || !res.body) throw new Error("part missing: " + p.path);
+        if (a === 0 && b === p.size) { await res.body.pipeTo(writable, { preventClose: true }); continue; }
+        let pos = 0;
+        await res.body.pipeThrough(new TransformStream({ transform(c, q) {
+          const x = Math.max(0, a - pos), y = Math.min(c.byteLength, b - pos);
+          pos += c.byteLength;
+          if (x < y) q.enqueue(c.subarray(x, y));
+        } })).pipeTo(writable, { preventClose: true });
+      }
+      await writable.close();
+    } catch (e) {
+      await writable.abort(e).catch(() => {});
+    }
+  })());
+  return new Response(readable, { status, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1007,6 +1066,7 @@ export default {
     try {
       if (path === "/api/health") return json({ ok: true });
       if (path === "/dav" || path.startsWith("/dav/")) return await handleDav(request, env, url);
+      if (path.startsWith("/funkey/opk/")) return await funkeyOpk(request, env, ctx, path);
       if (path.startsWith("/funkey/firmware/")) return await funkeyFirmware(request, env, ctx, path);
       if (path === "/api/mind/reminder.ics") return mindReminder(url);
 
