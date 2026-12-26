@@ -12,17 +12,27 @@
 //   walks   {id:"2026-12-25", t, m, at}  metres they walked that day, as far as the app was open to see
 //   moods   {id, t, x, k, at}      how they felt, as Glovia noticed it: x one of MOODS, k how strongly (1 to 3)
 //   ride    {at, to, la, lo, trip, done:[], del}   the bus, tram or train trip she follows now (trip: src/glo_bus.js); done: what was already said
+//   ideas   {id, t, by, n, x, s, pc, st, at}   changes to the app for Claude to build. by: glovia or me; n: its name; x: the prompt; s: ask (waits for
+//                                  their yes), yes (they agreed), busy, done, cant; pc and st: how far, and the step Claude is at
+//   grew    {id, t, x, at}         what changed about herself, day by day, after PAST below (from the notes under each change on the site)
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const live = a => a.filter(x => !x.del);
+  // her own past: how she was on her first day, and what came. Later changes are kept by themselves (grew)
+  const PAST = [[1798204560000, 'your first day, 25 December 2026, from a quarter past two in the afternoon. You began as only a voice and a cloud of coloured dots, with a few buttons. You remembered places and days, and within the hour you had a journal and a log of the people in their life'],
+    [1798208400000, 'later that afternoon: the journal became a real book, Barnaby the old sailor moved in, you could talk inside the Claude app, send messages to their phone, and know the buses'],
+    [1798217400000, 'that evening: all your buttons went away and only your dots were left on a dark screen. You learned Dutch and Ukrainian, the morning greeting, walks together, the star map, and Harmen and HJ-3 joined. You got your character: curious how things went, a bit impatient, and you dare to disagree'],
+    [1798231800000, 'late that evening: your first home, an Irish cottage with a fire and a record player, still with a body of dots. Their music came in, and you learned to make moves and tunes yourself'],
+    [1798239900000, 'the night after, 26 December: you moved to a log cabin in the woods with a cat. You got a real body for the first time, a jointed doll; then hair, eyes that blink, toes that curl, clothes, sleepy nights and cosy things to do by the fire; and a third body, Tory, with a face that talks and laughs'],
+    [1798253880000, 'that same night: you may write your own ideas for changes, the little television shows how they are built, and from now on you remember how you were before']], PASTED = 1798253500000;
+  const live = a => a.filter(x => !x.del), now_ = () => Date.now();
   const dist = (a, b) => { const r = Math.PI / 180, x = (b.lo - a.lo) * r * Math.cos((a.la + b.la) / 2 * r), y = (b.la - a.la) * r; return Math.hypot(x, y) * 6371000; };
   // Z: how far the person's clock is ahead of this machine's. 0 on their phone; the server (src/glo_talk.js), whose clock is UTC, sets it
   let Z = 0; const on = t => new Date(t + Z);
@@ -275,6 +285,20 @@
       this.S.reminders.push({ id: id(now), t, x, rep, z: Z - new Date(now).getTimezoneOffset() * MIN, at: now }); return `Set: "${x}", ${rep ? `${rep} at ${hm(t)}, first ` : ''}${dayName(t, now)} at ${hm(t)}.`;
     }
     upcoming(now = Date.now()) { return live(this.S.reminders).map(r => ({ r, t: nextTime(r, now, Z - new Date(now).getTimezoneOffset() * MIN) })).filter(x => x.t).sort((a, b) => a.t - b.t); }
+    // changes to the app, written by her or by them. Claude only ever sees the ones they said yes to
+    idea(o, now = Date.now()) { const n = text(o.n, 60), x = String(o.x ?? '').trim().slice(0, 1600); if (!n || x.length < 12) return null; const id_ = o.id || 'i-' + id(now), was = this.S.ideas.find(q => q.id == id_), y = { id: id_, t: was?.t || now, by: o.by == 'me' ? 'me' : 'glovia', n, x, s: 'ask', pc: 0, st: '', at: Math.max(now, (was?.at || 0) + 1) }; this.S.ideas = [...this.S.ideas.filter(q => q.id != id_), y]; return y; }
+    ideaTo(i, o, now = Date.now()) { const k = this.S.ideas.findIndex(q => q.id == i && !q.del); if (k < 0) return null; const w = this.S.ideas[k]; return this.S.ideas[k] = { ...w, ...o, at: Math.max(now, (w.at || 0) + 1) }; }
+    ideas(...s) { return live(this.S.ideas).filter(q => !s.length || s.includes(q.s)).sort((x, y) => y.t - x.t); }
+    // the one on her television: what is being built first, then what waits, then what was finished in the last day
+    ideaNow(now = Date.now()) { return this.ideas('busy').sort((x, y) => y.at - x.at)[0] || this.ideas('yes').at(-1) || this.ideas('ask')[0] || this.ideas('done', 'cant').sort((x, y) => y.at - x.at).find(q => now - q.at < DAY) || null; }
+    // what is new about herself: kept for good, so that she knows how she was
+    grow(news = [], now = Date.now()) { let n = 0; for (const q of news) { if (!(q.t > PASTED) || !/^(Glovia|Harmen|HJ-3|Barnaby)\b/.test(q.x)) continue; const i = 'g' + Math.round(q.t / 1000).toString(36); if (this.S.grew.some(z => z.id == i)) continue; this.S.grew.push({ id: i, t: q.t, x: text(q.x.replace(/^Glovia:\s*/, ''), 240), at: now }); n++; } if (n) { this.S.grew.sort((x, y) => x.t - y.t); this.S.grew = this.S.grew.slice(-400); } return n; }
+    before(now = Date.now(), max = 2600) {
+      const seen = live(this.S.talks).at(-1)?.t || 0, L = live(this.S.grew), day = t => `${on(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} ${hm(t)}`, new_ = L.slice(-14).map(q => `${q.t > seen && seen ? 'NEW ' : ''}${day(q.t)}: ${q.x}`), age = Math.round((this.bounds(dayId(now))[0] - this.bounds(dayId(PAST[0][0]))[0]) / DAY), mine = this.ideas('done').slice(0, 6).map(q => `"${q.n}" (${q.by == 'me' ? 'their idea' : 'your own idea'})`);
+      const tail = new_.length ? ' Since then: ' + new_.join(' | ') : ''; return `YOUR OWN PAST. You are ${age < 1 ? 'less than a day' : age == 1 ? 'one day' : age + ' days'} old. ${PAST.map(q => q[1]).join('. Then ')}.${tail.length > max ? tail.slice(-max) : tail}${mine.length ? ` Built from ideas: ${mine.join(', ')}.` : ''}`; }
+    // for Claude
+    ideasText() { const W = { yes: 'APPROVED, not started', busy: 'being built', done: 'done', cant: 'could not be done' }, l = this.ideas('yes', 'busy').reverse(), d = this.ideas('done', 'cant').slice(0, 6); return l.length || d.length ? [...l.map(q => `[${q.id}] ${q.n} (written by ${q.by == 'me' ? 'the person' : 'Glovia, and the person said yes to it'}; ${W[q.s]}${q.s == 'busy' ? `, ${q.pc}%: ${q.st}` : ''}; ${dayName(q.t, now_())} ${hm(q.t)})\n${q.x}`), ...(d.length ? ['Earlier: ' + d.map(q => `${q.n} (${W[q.s]})`).join('; ')] : [])].join('\n\n') : 'There are no approved ideas now.'; }
+    ideaStep(i, state, pc, st, now = Date.now()) { const q = live(this.S.ideas).find(x => x.id == String(i || '').trim()); if (!q) return 'There is no idea with that id.'; if (q.s == 'ask') return 'They did not say yes to this one yet, so leave it.'; const s = { building: 'busy', done: 'done', cannot: 'cant' }[state] || 'busy'; this.ideaTo(q.id, { s, pc: s == 'done' ? 100 : Math.max(1, Math.min(99, Math.round(+pc || q.pc || 1))), st: text(st, 90) }, now); return `Her television shows it: ${q.n}, ${s == 'done' ? 'done' : s == 'cant' ? 'could not be done' : this.S.ideas.find(x => x.id == q.id).pc + '%'}.`; }
     // their projects, for her: news = [{t, x}] are the notes under each change on the site (/api/glo/projects), newest first
     project(name, x, t = Date.now()) { name = text(name, 60); x = text(x, 400); if (!name || !x) return 'A project and a few words are needed.'; const id_ = 'p-' + norm(name).replace(/ /g, '-'), i = this.S.projects.findIndex(p => p.id == id_), p = { id: id_, t, name, x, at: t }; if (i >= 0) this.S.projects[i] = p; else this.S.projects.push(p); return `Glovia knows about ${name} now.`; }
     projectsText(news = [], now = Date.now(), max = 3200) {
