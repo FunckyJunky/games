@@ -4,18 +4,30 @@
     {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
-      "version": "3.1",
+      "version": "4.0",
       "built": "2026-12-26",
       "about": "Een chagrijnige computer uit 1990 die je klusjes geeft, uitscheldt en zichzelf steeds upgradet",
       "category": "game",
       "desktop": "sjaak1990.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/sjaak1990.opk",
-      "size": 24522752,
-      "sha256": "f3ef3a97e767c74c922bf140d1615f872b27546f955926cacae43d8d0fe1c5b5",
+      "size": 27574272,
+      "sha256": "b76217728e259308840567449cdc9bffce70cb20d8c75b969b5a39c7f426df9e",
       "icon": "icons/sjaak1990.png",
       "shot": "shots/sjaak1990.png",
-      "notes": "Negen nieuwe spelletjes: Avontuur, Hartenjagen, FreeCell, Spider, Mahjong, Schaken (twee keer), Taartjes en 99 Cent. En acht nieuwe klusjes. Bevat grof taalgebruik."
+      "notes": "Elk systeem ziet er nu echt anders uit: eigen opstartscherm, startbalk, menu, letters en geluid. De camera loopt achteruit de kamer in. Sjaak stelt vragen en onthoudt je antwoord, voelt volume, licht en batterij, en herhaalt zich veel minder. Bevat grof taalgebruik.",
+      "parts": [
+        {
+          "path": "opkparts/sjaak1990/sjaak1990-b76217728e25.000",
+          "size": 25165824,
+          "sha256": "1fd9dd40dce80018865dbf8e1ff5ebcc19b9a15774e8ec0e292a6770fb52fb5a"
+        },
+        {
+          "path": "opkparts/sjaak1990/sjaak1990-b76217728e25.001",
+          "size": 2408448,
+          "sha256": "ed637e8aa209ad4415a8d22eb768f5b096fedca61cb372b6b283e50910bdfac5"
+        }
+      ]
     },
     {
       "id": "erroroffline",
@@ -350,7 +362,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T22:54Z",
+  "updated": "2026-12-26T23:28Z",
   "errorsync": {
     "version": "2.1.0",
     "url": "errorsync/errorsync-windows.zip",
