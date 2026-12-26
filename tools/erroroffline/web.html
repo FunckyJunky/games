@@ -93,8 +93,8 @@ function seen(){if(!on)return;known=Date.now();try{localStorage.setItem(LAST,kno
 function tell(){const n=new Date(),D=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2000,0,1))/864e5);let l=known;try{l=l||+localStorage.getItem(LAST)||0}catch(e){}X.today(D,n.getHours()*60+n.getMinutes()+n.getSeconds()/60,l?Math.min(1e6,Math.max(0,Math.round((n-l)/6e4))):-1)}
 setInterval(()=>{if(!document.hidden)seen()},2e4);addEventListener('pagehide',seen);
 // the song of the day in two tracks that run side by side; the engine says how loud each one is
-let so,sv,un;function under(){const live=on&&!document.hidden&&ac&&so&&sv,m=live?X.vmus():0,v=live?X.vvoc():0,b=m>0||v>0;
- if(b&&!un){const g=[so,sv].map(B=>{const s=ac.createBufferSource(),a=ac.createGain();s.buffer=B;s.loop=true;a.gain.value=0;s.connect(a).connect(ac.destination);return[s,a.gain]}),t=ac.currentTime+.05,p=X.bgat()%so.duration;g.forEach(([s])=>s.start(t,p));un={g,t,p}}
+let so,sv,un,bus;function under(){if(ac&&!bus){const h=ac.createBiquadFilter(),c=ac.createDynamicsCompressor();h.type='highshelf';h.frequency.value=700;h.gain.value=4;c.threshold.value=-8;c.ratio.value=8;h.connect(c).connect(ac.destination);bus=h}const live=on&&!document.hidden&&ac&&so&&sv,m=live?X.vmus():0,v=live?X.vvoc():0,b=m>0||v>0;
+ if(b&&!un){const g=[so,sv].map(B=>{const s=ac.createBufferSource(),a=ac.createGain();s.buffer=B;s.loop=true;a.gain.value=0;s.connect(a).connect(bus);return[s,a.gain]}),t=ac.currentTime+.05,p=X.bgat()%so.duration;g.forEach(([s])=>s.start(t,p));un={g,t,p}}
  if(!un)return;const n=ac.currentTime;un.g[0][1].setTargetAtTime(vol?m:0,n,.3);un.g[1][1].setTargetAtTime(vol?v:0,n,.35);
  if(b){X.bgpos((un.p+Math.max(0,n-un.t))%so.duration);un.z=0}else if((un.z=(un.z||0)+1)>50){un.g.forEach(([s])=>{try{s.stop()}catch(e){}});un=0}}
 // the program: the radio (and on the FunKey a podcast). Every piece is decoded when it is its turn

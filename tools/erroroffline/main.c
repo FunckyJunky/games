@@ -69,7 +69,7 @@ static void mix_(void){float t=seekto();if(cur){if(cur==S_WALK&&aM.end){sseek(&a
  aS.to=vm;aV.to=vv;if(aS.on){if(!b&&aS.v<.012f&&aV.v<.012f){SDL_LockAudio();aS.on=aV.on=0;SDL_UnlockAudio();}else if(b)bgpos((float)aS.pos/ASR);}
  /* the program: a podcast from the card, or the radio */
  {static int file=-1,ser=-1,who=-1;int c=pgcode();if(c&&pgser()!=ser){ser=pgser();int w=c==PG_POD?pgwhich():0;if(c!=file||w!=who||!aB.d){char q[24];snprintf(q,sizeof q,c==PG_SHOW?"SH.mp3":c==PG_TALK?"rb.mp3":c==PG_REC?"SO.mp3":"L%d.mp3",c-PG_REC-1);
-   SDL_LockAudio();aB.on=0;SDL_UnlockAudio();int ok=c==PG_POD?(w>=0&&w<npod&&sopen_(&aB,podp[w],1)):sopen(&aB,ap(q));file=ok?c:-1;who=w;if(ok){aB.v=0;aB_hz=frate(&aB);}else if(c==PG_POD){bgs=P_NONE;podon=-1;}}}
+   SDL_LockAudio();aB.on=0;SDL_UnlockAudio();int ok=c==PG_POD?(w>=0&&w<npod&&sopen_(&aB,podp[w],1)):sopen(&aB,ap(q));file=ok?c:-1;who=w;if(ok){aB.v=0;aB_hz=frate(&aB);aB_kind=c==PG_POD?1:c>=PG_REC?2:0;agc_e=LEV_*LEV_;agc_g=1;}else if(c==PG_POD){bgs=P_NONE;podon=-1;}}}
   float t=pgseek();if(aB.d&&file==c&&c&&hasau){if(t>=0)sseek(&aB,t);float v=vpg();aB.to=v;if(v>0&&!aB.on&&!aB.end)aB.on=1;if(v<=0&&aB.v<.006f)aB.on=0;pgpos(ser,(float)aB.pos/aB_hz,slen_(&aB),aB.end);if(aB.end&&c!=PG_POD)aB.on=0;}
   else if(aB.d){aB.to=0;if(aB.v<.006f){SDL_LockAudio();aB.on=0;SDL_UnlockAudio();if(!c){Str o;SDL_LockAudio();o=aB;memset(&aB,0,sizeof aB);SDL_UnlockAudio();sfree(&o);file=ser=-1;}}}}
  vfire=fire();

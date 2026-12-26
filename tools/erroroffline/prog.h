@@ -2,7 +2,7 @@
  * the machine around it (main.c, web.html) has two players for it: the song in two tracks, and one "program" player for podcast and radio. */
 enum{P_NONE,P_SONG,P_POD,P_RAD};
 enum{PG_NONE,PG_SHOW,PG_TALK,PG_POD,PG_REC=10}; /* what the program player has to load; PG_REC+0 = the song of today, PG_REC+k = record k-1 */
-static int vso=8,vsm=8,vbg=6,vpo=8,vpm=3; /* sliders 0..10: singing, music of the song, everything in the background, podcast, music under the podcast */
+static int vso=8,vsm=8,vbg=6,vpo=9,vpm=5; /* sliders 0..10: singing, music of the song, everything in the background, podcast, music under the podcast */
 static float pgt=0,pgs=-1,pglen_=0,pgfed=0;static int pgc=PG_NONE,pgn=0; /* place, wanted place, length, somebody plays it for real; code and serial number */
 static void pgload(int c,float at){pgc=c;pgn++;pgt=at;pgs=at;pglen_=0;}
 /* ---- the radio that never stops */
@@ -21,17 +21,21 @@ static float rlen(void){return ri?LIBR[ri-1].len:SOLEN;}
 /* ---- how busy the rest is: 0 free, 1 a short remark, 2 somebody reads or tells, 3 something with a sound of its own */
 static int busy(void);
 static float vol_(int v){float x=v/10.f;return x*sqrtf(x);}
+/* podcast and the music under it: equal steps for the ear, 3.2 dB each, and both on 10 = about equally loud on the little speaker (a podcast is brought to one level first, see audio.h) */
+static float vdb(int v){return v?expf(-.3684f*(10-v)):0;}
 static float bgl(void){float b=vol_(vbg)*1.25f;return (app<0?b:b*.72f)*(menu?.6f:1);}
+/* in the hut podcast and music go down together, so their balance stays as it was set; the menu does not touch it, so the sliders can be heard */
+static float hutl(void){return fminf(1,vol_(vbg)*1.7f)*(app<0?1:.72f);}
 static int radlive(void){return app==13&&iv<0;}
 static float env_(void){ /* soft edges for a piece cut out of the show */
  if(rk!=R_PART)return 1;return cl(fminf((pgt-RP[ri])/.3f+.1f,(RP[ri+1]-pgt)/.5f),0,1);}
 /* wanted loudness of: the song's music, its singing, the program; 0 = fade out and wait */
-EXP(vmus) float vmus(void){if(quit>0||mon||!bgs)return 0;float m=vol_(vsm)/vol_(8);if(bgs==P_SONG){if(bgp)return 0;if(app==4)return m*1.1f*(menu?.6f:1);int b=busy();return b==3?0:bgl()*m*(b?.75f:1);}
- if(bgs==P_POD&&!bgp&&vpm){float u=vol_(vpm)*.75f;if(app==3)return u*(menu?.6f:1);int b=busy();return b==3?0:b==2?bgl()*.6f:fminf(u,u*bgl()*1.6f);}return 0;}
-EXP(vvoc) float vvoc(void){if(quit>0||mon||bgs!=P_SONG||bgp)return 0;float m=vol_(vso)/vol_(8);if(app==4)return m*1.1f*(menu?.6f:1);return busy()||app==6?0:bgl()*m;}
+EXP(vmus) float vmus(void){if(quit>0||mon||!bgs)return 0;float m=vol_(vsm)/vol_(8);if(bgs==P_SONG){if(bgp)return 0;if(app==4)return m*.9f*(menu?.8f:1);int b=busy();return b==3?0:bgl()*m*(b?.75f:1);}
+ if(bgs==P_POD&&!bgp&&vpm){float u=vdb(vpm)*1.7f;if(app==3||menu)return u*(app==3?1:hutl());int b=busy();return b==3?0:u*hutl()*(b==2?.5f:1);}return 0;}
+EXP(vvoc) float vvoc(void){if(quit>0||mon||bgs!=P_SONG||bgp)return 0;float m=vol_(vso)/vol_(8);if(app==4)return m*.9f*(menu?.8f:1);return busy()||app==6?0:bgl()*m;}
 EXP(vpg) float vpg(void){if(quit>0||mon||bgp||bgs<P_POD||!pgc)return 0;
- if(bgs==P_RAD){if(radlive())return swait>0?0:1.1f*env_()*(menu?.6f:1);if(app==13)return 0;}else if(app==3)return vol_(vpo)*1.4f*(menu?.6f:1);
- int b=busy();if(b>1)return 0;return bgl()*(bgs==P_POD?vol_(vpo)*1.4f:1.05f*env_())*(b?.32f:1);}
+ if(bgs==P_RAD){if(radlive())return swait>0?0:1.1f*env_()*(menu?.6f:1);if(app==13)return 0;}else if(app==3)return vdb(vpo)*1.4f;
+ int b=busy();if(b>1)return 0;return (bgs==P_POD?hutl()*vdb(vpo)*1.4f:bgl()*1.05f*env_())*(b?.32f:1);}
 EXP(pgcode) int pgcode(void){return bgs>=P_POD?pgc:PG_NONE;}
 EXP(pgser) int pgser(void){return pgn;}
 EXP(pgseek) float pgseek(void){float t=pgs;pgs=-1;return t;}
