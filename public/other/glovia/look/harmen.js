@@ -8,7 +8,7 @@ in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const SCENE = `#version 300 es
 precision highp float;out vec4 o;
-uniform vec2 R;uniform float T,talk,storm,flash,blink,yaw,pitch,sun,dusk,moon,rain,snow,wind,cloud,fog,beam,view,brow,smirk,gturn,gtilt,ruff;uniform vec2 gaze,sway;uniform vec4 cam;uniform sampler2D town,boat;uniform float hd,pan,suna,moona,ferry,lampb;
+uniform vec3 uB,uC,uH;uniform vec2 R;uniform float T,talk,storm,flash,blink,yaw,pitch,sun,dusk,moon,rain,snow,wind,cloud,fog,beam,view,brow,smirk,gturn,gtilt,ruff;uniform vec2 gaze,sway;uniform vec4 cam;uniform sampler2D town,boat;uniform float hd,pan,suna,moona,ferry,lampb;
 #define sat(x) clamp(x,0.,1.)
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -243,7 +243,7 @@ void main(){
     vec3 skyr=skyc(.35)*fr*(.55+1.1*sun)*ao;
     vec3 hv=normalize(kd-rd);float wet=1.+rain*1.4+storm*.4;
     float spc=pow(max(0.,dot(n,hv)),gl)*sp*wet*sh*ks;
-    vec3 c=al*lt*1.18+kc*spc*.55+rm*vec3(.9,.96,1.)*.95+skyr*(.25+sp*.5)+flash*vec3(.6,.66,.7)*(.25+al*max(0.,n.y*.6+.4));
+    vec3 tn=id>1.7&&id<2.6?uB:id>2.8&&id<3.7?uC:id>3.7&&id<4.6?uH:vec3(1.);vec3 c=al*lt*tn*1.18+kc*spc*.55+rm*vec3(.9,.96,1.)*.95+skyr*(.25+sp*.5)+flash*vec3(.6,.66,.7)*(.25+al*max(0.,n.y*.6+.4));
     float line=pow(max(0.,dot(n,normalize(vec3(.8,.35,-.35)))),2.)*fr*.55;c+=line*mix(vec3(.45,.53,.6),vec3(.8),sun)*.55;
     if(snow>0.)c=mix(c,vec3(.75,.8,.84)*(.25+.75*sun+.25*(1.-sun)),snow*smoothstep(.62,.9,n.y)*step(2.8,id)*step(id,4.5)*smoothstep(.3,.6,ns(p.xz*24.+p.y*9.)));
     col=mix(c,skyc(0.),fog*.14);
@@ -269,12 +269,14 @@ window.Harmen = cv => {
   const mk = src => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, src]].forEach(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n) } return { p, u } };
   const A = mk(SCENE), B = mk(DOTS), tx = gl.createTexture(), pics = [1, 2].map(() => gl.createTexture()), fb = gl.createFramebuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  let gw, gh, ss = 2, slow = 0;
+  let gw, gh, ss = 2, slow = 0; let tint = { b: [1, 1, 1], c: [1, 1, 1], h: [1, 1, 1], cell: 1 };
   // the pictures around him: the town (goes round) and the ferry. Empty until they are drawn
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, pics[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (c) gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, c ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, i ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.activeTexture(gl.TEXTURE0); }; put(0); put(1);
   const me = {
+    /** his own colours: { coat, hat, beard: '#rrggbb', cell, light }. What is left out stays the grey that he always was */
+    look(o) { const f = (h, k) => { if (!h) return [1, 1, 1]; const c = [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.7); return c.map(v => v / k); }; tint = { b: f(o.beard, .75), c: f(o.coat, .17), h: f(o.hat, .23), cell: o.cell || 1 }; cv.style.filter = o.light && o.light != 1 ? `brightness(${o.light})` : ''; },
     town(c, ferry) { put(0, c); put(1, ferry); },
-    size() { const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; const cell = Math.max(2.7, Math.sqrt(w * h / 42000)); gw = Math.round(w / cell); gh = Math.round(h / cell); me.asp = w / h; gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gw * ss, gh * ss, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0) },
+    size() { const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; const cell = Math.max(2.7, Math.sqrt(w * h / 42000)) * (tint.cell || 1); gw = Math.round(w / cell); gh = Math.round(h / cell); me.asp = w / h; gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gw * ss, gh * ss, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0) },
     // a phone that cannot keep up gets one sample per dot instead of four
     pace(ms) { slow = ms > 55 ? slow + 1 : Math.max(0, slow - 1); if (slow > 20 && ss > 1) { ss = 1; slow = 0; me.size() } },
     // what he does when he does nothing: breathing, shifting his weight, looking about, blinking, a twitch of the brow; and a hand-held camera
@@ -294,7 +296,7 @@ window.Harmen = cv => {
       }
     },
     draw(t, v) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, gw * ss, gh * ss); gl.useProgram(A.p); gl.uniform2f(A.u.R, gw * ss, gh * ss); gl.uniform1f(A.u.T, t); gl.uniform1f(A.u.view, Math.max(1.0, .66 / me.asp));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, gw * ss, gh * ss); gl.useProgram(A.p); gl.uniform2f(A.u.R, gw * ss, gh * ss); gl.uniform1f(A.u.T, t); gl.uniform3f(A.u.uB, ...tint.b); gl.uniform3f(A.u.uC, ...tint.c); gl.uniform3f(A.u.uH, ...tint.h); gl.uniform1f(A.u.view, Math.max(1.0, .66 / me.asp));
       for (const k of ['talk', 'storm', 'flash', 'blink', 'yaw', 'pitch', 'sun', 'dusk', 'moon', 'rain', 'snow', 'wind', 'cloud', 'fog', 'beam', 'brow', 'smirk', 'gturn', 'gtilt', 'ruff', 'hd', 'pan', 'suna', 'moona', 'ferry']) gl.uniform1f(A.u[k], v[k] || 0); gl.uniform1f(A.u.lampb, 243); gl.uniform1i(A.u.town, 1); gl.uniform1i(A.u.boat, 2);
       gl.uniform2f(A.u.gaze, ...(v.gaze || [0, 0])); gl.uniform2f(A.u.sway, ...(v.sway || [0, 0])); gl.uniform4f(A.u.cam, ...(v.cam || [0, 0, 0, 0]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
