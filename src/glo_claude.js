@@ -3,6 +3,7 @@
 // custom connector in Claude. The secret in the address is the key: it is made in Setup, one per person, and only its hash is kept (glo_link).
 // Her memory is the row in D1 (glo_user) that the page uses too, handled by the page's own brain.js; two writers at once are merged.
 import "../public/other/glovia/brain.js";
+import { allOf } from "./glo_music.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 
@@ -42,6 +43,7 @@ const TOOLS = [
   tool("project_update", "Tell Glovia about a project", "Tells Glovia what a chat is working on for the person, so she can tell them when they ask her. For ordinary Claude chats: call it once when a piece of work starts and once when it is done. One line per project, the new one replaces the old one.", { project: str("The name of the project, as they call it"), status: str("What is being made or was finished, in one or two plain sentences") }, ["project", "status"], { idempotentHint: true }),
   tool("goal", "Keep a goal", "Glovia is also their coach: keeps a goal they set for themselves, the one small next step, and whether they did it. Only for what they really want, at most three.", { goal: str("The goal in a few words, such as: get fitter. The same words for the same goal"), step: str("The next small step they agreed on, such as: ten minutes of walking tomorrow"), did: { type: "boolean", description: "Whether they did the last step, when they told you" }, state: { type: "string", enum: ["going", "reached", "dropped"], description: "reached: it is done. dropped: they want to stop with it" } }, ["goal"]),
   tool("recall", "Look in the past", "Searches everything kept: moments, places, people, facts and journal pages.", { query: str("A word, a name or a day such as 2026-12-24") }, ["query"], READ),
+  tool("my_music", "See their music", "Their own music collection in Glovia: titles, artists, mood, kind of music, tempo in beats a minute, energy and what a song is about. Use it whenever they talk about their music or want a playlist or a tip from their own songs, also in ordinary chats. It cannot play anything.", { find: str("Words from a title, artist, album, kind of music or subject. Left out: an overview and the newest songs"), mood: { type: "string", enum: ["happy", "calm", "sad", "energetic", "party", "dreamy", "focus", "love", "dark"] }, bpm_from: { type: "number", description: "Not slower than this" }, bpm_to: { type: "number", description: "Not faster than this" }, page: { type: "number", description: "The next 60 songs: 2, 3 and so on" } }, [], READ),
   tool("forget", "Forget something", "Deletes the one kept fact, moment or person that fits best. Only when they want it gone or it is wrong.", { what: str("What to forget, in the words it was kept in") }, ["what"], { destructiveHint: true }),
 ];
 
@@ -78,8 +80,20 @@ function use(b, name, a, say, made) {
   }
 }
 
+// what is in their collection, for Claude: names and what is known of them, never the files
+export function musicText(S, a) {
+  const pl = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), q = (s) => { try { return JSON.parse(s.s || "{}"); } catch (e) { return {}; } }, W = pl(a.find).split(/[^\p{L}\p{N}]+/u).filter(Boolean), bpm = (s) => Math.round(q(s).bpm || 0);
+  if (!S.length) return "There is no music of theirs in Glovia yet."; const lo = +a.bpm_from || 0, hi = +a.bpm_to || 1e9;
+  let L = S.filter((s) => (!a.mood || s.m === a.mood) && (!(lo || hi < 1e9) || (bpm(s) && bpm(s) >= lo && bpm(s) <= hi)) && W.every((w) => pl(`${s.t} ${s.a} ${s.al} ${s.g} ${s.x} ${s.w}`).includes(w)));
+  if (!L.length) return `None of their ${S.length} songs fits that.`; const all = L.length, p = Math.max(1, Math.floor(+a.page || 1)); if (!W.length) L = [...L].sort((x, y) => y.at - x.at); L = L.slice((p - 1) * 60, p * 60);
+  const count = (f) => Object.entries(S.reduce((o, s) => { const k = f(s); if (k) o[k] = (o[k] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k} ${n}`).join(", ");
+  const head = !W.length && !a.mood && p === 1 ? `THEIR MUSIC: ${S.length} songs. Moods: ${count((s) => s.m)}. Kinds: ${count((s) => s.g)}. Most songs by: ${count((s) => s.a)}. The tempo is known of ${S.filter(bpm).length}.\n\n` : "";
+  return head + `${all} song${all === 1 ? "" : "s"}${all > L.length ? `, ${(p - 1) * 60 + 1} to ${(p - 1) * 60 + L.length} here` : ""}:\n` + L.map((s) => `"${s.t}"${s.a ? " by " + s.a : ""} (${[s.m, s.g, bpm(s) && bpm(s) + " bpm", s.e && `energy ${s.e} of 5`, s.w && "they wrote: " + String(s.w).slice(0, 160), s.x && "about " + s.x].filter(Boolean).join("; ")})`).join("\n");
+}
+
 async function call(env, l, name, a) {
   if (!(await take(env, l.k, "c", CALLS, 5000))) return { isError: true, t: "That was enough for today." };
+  if (name === "my_music") return { t: musicText(await allOf(env, l.k), a) };
   let r = await readRow(env, l.k); if (!r.data) return { isError: true, t: "Her memory is empty or was erased. They can open her own app once and make a new link there." };
   const made = name === "wake_glovia" || name === "projects" ? await news(env).catch(() => []) : [];
   clock(ahead(l.tz)); const b = new Brain(r.data); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);

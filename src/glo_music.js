@@ -31,6 +31,8 @@ export async function play(request, env, rest) {
   await table(env); const w = await env.DB.prepare(`SELECT k FROM glo_ticket WHERE h = ? AND until > ?`).bind(h, Date.now()).first(); if (!w) return json({ error: "ask for the list again" }, 403);
   return sendSong(request, env, w.k, id);
 }
+/** everything that is known of each song, for Claude */
+export const allOf = async (env, k) => { await table(env); return (await env.DB.prepare(`SELECT s.id, s.t, s.a, s.al, s.m, s.at, t.g, t.e, t.x, w.w, COALESCE(q.s, t.s) AS s FROM glo_song s LEFT JOIN glo_tune t ON t.k = s.k AND t.id = s.id LEFT JOIN glo_beat q ON q.k = s.k AND q.id = s.id LEFT JOIN glo_note w ON w.k = s.k AND w.id = s.id WHERE s.k = ? ORDER BY s.at DESC`).bind(k).all()).results || []; };
 export const songsOf = async (env, k) => { await table(env); return (await env.DB.prepare(`SELECT s.id, s.t, s.a, s.al, s.m, COALESCE(w.n, s.n) AS n, s.d, s.at, CASE WHEN w.n IS NULL THEN 0 ELSE w.at END AS v FROM glo_song s LEFT JOIN glo_note w ON w.k = s.k AND w.id = s.id WHERE s.k = ? ORDER BY s.at DESC, s.id`).bind(k).all()).results || []; };
 /** the song itself, whole or a piece of it (Range). named: with their own names inside, for other players: the new tag comes in the place of the old one */
 export async function sendSong(request, env, k, id, named) {
