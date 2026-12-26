@@ -43,6 +43,11 @@ export async function near(env, at) {
   const j = await ask(env, "v5/stoptimes", { center: at.join(","), radius: "450", n: "14", language: "nl" });
   return arr(j.stopTimes).filter((x) => x.place && x.place.departure && x.pickupDropoffType !== "NOT_ALLOWED").map((x) => ({ k: kind(x.mode), l: one(x.displayName || x.routeShortName, 20), d: one(x.headsign, 60), f: one(x.place.name, 80), tr: one(x.place.track, 12), a: ms(x.place.departure), s: ms(x.place.scheduledDeparture), rt: x.realTime ? 1 : 0, x: x.cancelled || x.tripCancelled || x.place.cancelled ? 1 : 0, fp: pos(x.place) }));
 }
+/** the trains that leave from a station */
+export async function board(env, at) {
+  const j = await ask(env, "v5/stoptimes", { center: at.map((x) => x.toFixed(4)).join(","), radius: "500", n: "40", language: "nl", mode: "RAIL" });
+  return arr(j.stopTimes).filter((x) => x.place && x.place.departure && kind(x.mode) === "train" && x.pickupDropoffType !== "NOT_ALLOWED" && ms(x.place.departure) > Date.now() - 6e4).map((x) => ({ l: one(x.displayName || x.routeShortName, 20), d: one(x.headsign, 60), tr: one(x.place.track, 12), a: ms(x.place.departure), s: ms(x.place.scheduledDeparture), rt: x.realTime ? 1 : 0, x: x.cancelled || x.tripCancelled || x.place.cancelled ? 1 : 0 })).slice(0, 12);
+}
 /** one ride again. A round trip passes a stop twice: the pass closest to the timetable counts */
 export async function again(env, id, f, t, s) {
   const g = arr((await ask(env, "v5/trip", { tripId: id, detailedLegs: "false", language: "nl" })).legs)[0]; if (!g) return null;

@@ -18,6 +18,9 @@
 //   GET POST /api/glo/photo                a photo they show her: kept here, and what is in it (src/glo_photo.js)
 //   GET    /api/glo/bus?...                  which bus, tram or train to take and how late it is (src/glo_bus.js)
 //   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
+//   GET    /api/glo/find?kind=          recipes, words, trains at a station, this day in history (src/glo_find.js)
+//   POST   /api/glo/agenda              the next days from their own calendar address (src/glo_find.js)
+//   GET    /api/glo/shops?la=&lo=&q=  shops near them with opening hours, from OpenStreetMap (src/glo_shops.js)
 //   GET    /api/glo/look?q= or ?t=&a=  looks up a subject or a song, in Wikipedia and music lists (src/glo_look.js)
 //   GET    /api/glo/news?city=&cc=   the news of their town, country and the world (src/glo_news.js)
 //   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
@@ -31,6 +34,8 @@
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
 import { look } from "./glo_look.js";
+import { shops } from "./glo_shops.js";
+import { lookFor, agenda } from "./glo_find.js";
 import { theNews } from "./glo_news.js";
 import { walk } from "./glo_walk.js";
 import { gloClaude } from "./glo_claude.js";
@@ -242,6 +247,9 @@ export async function handleGlo(request, env, url) {
     }
   }
   // notifications: {op: "set", mode, who, tz, sub} {op: "unsub", endpoint} {op: "try"}
+  if (path === "/api/glo/agenda" && method === "POST") {
+    try { return json(await agenda(b, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo agenda", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
   if (path === "/api/glo/bell" && method === "POST") {
     if (!["set", "unsub", "try"].includes(b.op)) return json({ error: "no such thing" }, 400); if (b.op === "try" && !(await take(env, k, "b", 8, 100))) return json({ ok: false, error: "enough" });
     return json(await bell(env, k, { op: b.op, mode: one(b.mode, 10), who: one(b.who, 10), tz: one(b.tz, 60), endpoint: one(b.endpoint, 600), ...(b.sub ? { sub: obj(b.sub) } : {}) }));
@@ -272,6 +280,13 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/around" && method === "GET") {
     const la = num(url.searchParams.get("la")), lo = num(url.searchParams.get("lo")); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
     try { return json(await around(env, la, lo, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo around", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
+  if (path === "/api/glo/find" && method === "GET") {
+    try { return json(await lookFor(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo find", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
+  if (path === "/api/glo/shops" && method === "GET") {
+    const la = num(url.searchParams.get("la")), lo = num(url.searchParams.get("lo")); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
+    try { return json(await shops(env, la, lo, url.searchParams.get("q"), (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo shops", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
   }
   if (path === "/api/glo/look" && method === "GET") {
     try { return json(await look(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo look", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
