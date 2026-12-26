@@ -53,7 +53,7 @@ static void lamp(float x,float y,float r,float R,float G,float B){for(int j=0;j<
 #define N 15
 static const int OX[N]={44,106,166,216,268,330,400,466,518,572,628,680,802,850,742};
 static const char*ON_[N]={"Ochtendkrant","Sterren van vannacht","Brief van gisteren","Podcast","Ochtendlied","Hoorspel","Vraag van Glovia","Dagboek","Tijdmachine","Mini-documentaire","Puzzel van de dag","Geheim kastje","Geluidswandeling","Radioshow","Prikbord"};
-static const char*OS_[N]={"het nieuws in het kort","wat staat er boven je huis?","post uit een andere tijd","luister met de klep dicht","elke dag een nieuw nummer","elke dag een aflevering","ze is nieuwsgierig","wat jullie samen maken","honderd jaar terug","elke dag een onderwerp","elke dag een andere soort","wat is de code vandaag?","even ergens anders zijn","nieuws, weer en het lied","al je gevonden schatten"};
+static const char*OS_[N]={"het nieuws in het kort","wat staat er boven je huis?","post uit een andere tijd","van je eigen kaart","elke dag een nieuw nummer","elke dag een aflevering","ze is nieuwsgierig","wat jullie samen maken","honderd jaar terug","elke dag een onderwerp","elke dag een andere soort","wat is de code vandaag?","even ergens anders zijn","nieuws, weer en het lied","al je gevonden schatten"};
 static int seen[N],nseen=0,answers=0;
 static void bake(void){
  u32 LOG=0x8a5a38;
