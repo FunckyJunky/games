@@ -18,13 +18,14 @@
 //   list    {id, t, x, ok, at}        the shopping list; ok: it is in the basket
 //   prefs   {id: 'opt', o, at}         the settings, so that another phone has them too (app.js: SYNC)
 //   looks   {id, t, n, o, at}          looks they saved: her body, clothes, hair, eyes and the room
+//   outfits {id, t, x, at}            what they wore at an outfit check, in words
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -302,6 +303,9 @@
     // for Claude
     ideasText() { const W = { yes: 'APPROVED, not started', busy: 'being built', done: 'done', cant: 'could not be done' }, l = this.ideas('yes', 'busy').reverse(), d = this.ideas('done', 'cant').slice(0, 6); return l.length || d.length ? [...l.map(q => `[${q.id}] ${q.n} (written by ${q.by == 'me' ? 'the person' : 'Glovia, and the person said yes to it'}; ${W[q.s]}${q.s == 'busy' ? `, ${q.pc}%: ${q.st}` : ''}; ${dayName(q.t, now_())} ${hm(q.t)})\n${q.x}`), ...(d.length ? ['Earlier: ' + d.map(q => `${q.n} (${W[q.s]})`).join('; ')] : [])].join('\n\n') : 'There are no approved ideas now.'; }
     ideaStep(i, state, pc, st, now = Date.now()) { const q = live(this.S.ideas).find(x => x.id == String(i || '').trim()); if (!q) return 'There is no idea with that id.'; if (q.s == 'ask') return 'They did not say yes to this one yet, so leave it.'; const s = { building: 'busy', done: 'done', cannot: 'cant' }[state] || 'busy'; this.ideaTo(q.id, { s, pc: s == 'done' ? 100 : Math.max(1, Math.min(99, Math.round(+pc || q.pc || 1))), st: text(st, 90) }, now); return `Her television shows it: ${q.n}, ${s == 'done' ? 'done' : s == 'cant' ? 'could not be done' : this.S.ideas.find(x => x.id == q.id).pc + '%'}.`; }
+    // what they wore, seen at an outfit check
+    outfit(x, now = Date.now()) { x = text(x, 200); if (x.length < 4) return 'Say in a few words what they wear.'; const l = live(this.S.outfits).at(-1), w = l && now - l.t < 30 * MIN ? l : null, y = { id: w?.id || 'o-' + id(now), t: w?.t || now, x, at: Math.max(now, (w?.at || 0) + 1) }; this.S.outfits = [...this.S.outfits.filter(q => q.id != y.id), y].slice(-300); return 'You remember it.'; }
+    outfits(now = Date.now(), n = 8) { const l = live(this.S.outfits).slice(-n); return l.map(q => `${dayName(q.t, now)}${now - q.t > 6 * DAY ? ' ' + dayId(q.t).slice(0, 4) : ''}: ${q.x}`).join('; '); }
     // the shopping list
     shop(d, items = [], now = Date.now()) {
       const L = () => live(this.S.list), open_ = () => L().filter(q => !q.ok), say = () => { const o = open_(); return o.length ? `On the list now: ${o.map(q => q.x).join(', ')}.` : 'The list is empty.'; }, X = items.map(x => text(x, 60)).filter(Boolean).slice(0, 30), hit = x => L().find(q => norm(q.x) == norm(x)) || L().find(q => norm(x).length > 2 && (norm(q.x).includes(norm(x)) || norm(x).includes(norm(q.x)))), put_ = (q, o) => { const i = this.S.list.findIndex(z => z.id == q.id); this.S.list[i] = { ...q, ...o, at: Math.max(now, (q.at || 0) + 1) }; };
