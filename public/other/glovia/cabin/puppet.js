@@ -2,7 +2,7 @@
 // (her own panels, painted like a suit). Same handle as body.js: pose, B, hand, head, chest. The models were bought: they lie in ./body/*.bin locked (AES-GCM), and the app gets the key
 // from /api/glo/body with their private code. Never put the open files or the key in this repository.
 import * as T from 'three';
-import { mix, cl, ss, V } from './kit.js'; import { createSkirt } from './skirt.js?4'; import { createHair } from './hair.js?3'; import { createFeet, tipOver, NB } from './feet.js?2'; import { createEyes } from './eyes.js?2'; import { createTory, toryMats, toryPictures } from './tory.js?11'; import { createSuits } from './suits.js?4';
+import { mix, cl, ss, V } from './kit.js'; import { createSkirt } from './skirt.js?4'; import { createHair } from './hair.js?3'; import { createFeet, tipOver, NB } from './feet.js?2'; import { createEyes } from './eyes.js?2'; import { createTory, toryMats, toryPictures } from './tory.js?13'; import { createSuits } from './suits.js?4';
 let sd = 5; const R = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
 const KIND = { tory: { nk: [0, 1.408, -.035], hd: [0, 1.59, .02], c: {} }, grace: { seam: 1.5495, amp: .0038, z: [.03, .085], nk: [0, 1.53, -.02], hd: [0, 1.61, .02], c: { head: '#d6b39b', skin: '#d6b39b', limbs: '#d6b39b', top: '#74494f', shorts: '#4a3036', legs: '#4a3036' } }, doll: { seam: 1.5358, amp: .0075, z: [.02, .062], nk: [0, 1.512, -.022], hd: [0, 1.62, 0], c: { head: '#e9ddd0', skin: '#e9ddd0', ball: '#d8c6ac', suit: '#4f6f74', legs: '#3f565f' } } }, CLOTH = '#74494f';
 /** buf: doll.bin */
@@ -50,7 +50,7 @@ if (kind == 'tory') Object.assign(M, toryMats(std)); for (const k in Q.c) M[k] =
 
 /** opens the locked model; key: 64 hex signs */
 export async function openPuppet(kind, key) {
-  const r = await fetch(new URL(`./body/${kind}.bin?2`, import.meta.url)); if (!r.ok) throw new Error('no body'); const a = new Uint8Array(await r.arrayBuffer()), k = await crypto.subtle.importKey('raw', Uint8Array.from(key.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
+  const r = await fetch(new URL(`./body/${kind}.bin?4`, import.meta.url)); if (!r.ok) throw new Error('no body'); const a = new Uint8Array(await r.arrayBuffer()), k = await crypto.subtle.importKey('raw', Uint8Array.from(key.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
   const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12) }, k, a.slice(12)); return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 }
 /** the pictures of a body that has them */
