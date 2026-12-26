@@ -619,6 +619,8 @@ public/                 the website
                         talks then is SLEEPY in brain.js. nod() there = how sleepy, 0 to 1, growing from 20:30 to 2:30: her words (DROWSY, TENDER),
                         the speed, evenness and volume of her voice (nightVoice in app.js), the lamps and how often she takes the sofa.
                         Massage: LOUNGE 'massage' + rub() in cabin/main.js, rubbed() in app.js, toes in puppet.js. Friendly, never sensual
+                        cabin/cosy.js = the other cosy things (brush, blanket, scratch, hand, feet, tea, lean, sheep, stoke, rounds): a place in PLACES,
+                        what a finger does in C.down/move/up, how she moves in C.step; COSY in app.js has her words, backIdea how often she comes with one
                         Her looks: look/wardrobe.js is the list (bodies, outfits with their colours, hair, eyes), app.js drawDress() makes the settings from it. cabin/hair.js: two kinds of hair (smooth, fine) with the same styles. cabin/eyes.js: eyes behind the open sockets, blinking. cabin/feet.js: two joints per toe, and small things her legs do. cabin/suits.js: superhero suit and swimsuit, painted on in the shader. The bought models themselves are never changed
                         cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
                         voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js. The record player there
