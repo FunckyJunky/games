@@ -2,6 +2,7 @@
 // other tools write in the same log, people and journal as her own page. An MCP server (Streamable HTTP) at /api/glo/claude/<secret>, for a
 // custom connector in Claude. The secret in the address is the key: it is made in Setup, one per person, and only its hash is kept (glo_link).
 // Her memory is the row in D1 (glo_user) that the page uses too, handled by the page's own brain.js; two writers at once are merged.
+import { claim } from "./glo_build.js";
 import "../public/other/glovia/brain.js";
 import { allOf } from "./glo_music.js";
 import { readRow, take, linkHash, news } from "./glo.js";
@@ -98,6 +99,7 @@ export function musicText(S, a) {
 async function call(env, l, name, a) {
   if (!(await take(env, l.k, "c", CALLS, 5000))) return { isError: true, t: "That was enough for today." };
   if (name === "my_music") return { t: musicText(await allOf(env, l.k), a) };
+  if (name === "ideas") await claim(env, l.k).catch((e) => console.log("glo claim", String(e).slice(0, 100)));
   let r = await readRow(env, l.k); if (!r.data) return { isError: true, t: "Her memory is empty or was erased. They can open her own app once and make a new link there." };
   const made = name === "wake_glovia" || name === "projects" ? await news(env).catch(() => []) : [];
   clock(ahead(l.tz)); const b = new Brain(r.data); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);

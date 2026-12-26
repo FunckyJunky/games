@@ -34,6 +34,7 @@
 //   POST   /api/glo/pair {n}                 without a code, on the other app: that number -> {code}. 20 tries a day per address
 // D1: glo_pair (h, k, v, at): v = the code, locked with the number itself. glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
+import { build } from "./glo_build.js";   // an approved idea starts its own building
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
 import { look } from "./glo_look.js";
@@ -265,7 +266,8 @@ export async function handleGlo(request, env, url) {
       if (b.data.reminders || b.data.talks || b.data.ride) await ring(env, k, b.data);
       await sweep(env, k, b.data).catch((e) => console.log("glo sweep", one(e && e.message, 100)));
       if (Number(b.seen) > 0) await env.DB.prepare(`DELETE FROM glo_ping WHERE k = ? AND t <= ?`).bind(k, Number(b.seen)).run();
-      return json({ ok: true, at: Math.max(at, base ? base + 1 : at) });
+      const auto = await build(env, k, b.data, take).catch((e) => { console.log("glo build", one(e && e.message, 100)); return false; });
+      return json({ ok: true, at: Math.max(at, base ? base + 1 : at), auto });
     }
     if (method === "DELETE") {
       await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k);
