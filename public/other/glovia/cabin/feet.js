@@ -3,20 +3,21 @@
 import * as T from 'three'; import { mix, cl, ss, V } from './kit.js';
 const TOES = {
   grace: [[.028, .0042, .0295, .0311], [.0447, .0049, .0459, .0258], [.0554, .0025, .0573, .0203], [.0652, -.0039, .0669, .0096], [.074, -.0101, .0759, .0025]],
-  doll: [[.0095, .0436, .0121, .074], [.0236, .0417, .0247, .061], [.0324, .0364, .0343, .0531], [.0407, .0305, .0428, .0429], [.0481, .021, .0502, .0333]]
-}, Y = .01;
+  doll: [[.0095, .0436, .0121, .074], [.0236, .0417, .0247, .061], [.0324, .0364, .0343, .0531], [.0407, .0305, .0428, .0429], [.0481, .021, .0502, .0333]],
+  tory: [[.015, .1131, .0188, .1531], [.0369, .1119, .0359, .1531], [.0531, .1094, .0506, .1498], [.0694, .1056, .0656, .1398], [.0825, .1025, .0775, .129]]
+};
 export const NB = 20;   // two feet, five toes, two joints
 export function createFeet(kind, bones, first) {
-  const L = TOES[kind], len = L.map(q => Math.hypot(q[2] - q[0], q[3] - q[1])), dir = L.map((q, i) => [(q[2] - q[0]) / len[i], (q[3] - q[1]) / len[i]]), mid = .5;
+  const L = TOES[kind], Y = kind == 'tory' ? .013 : .01, top = kind == 'tory' ? .034 : .03, len = L.map(q => Math.hypot(q[2] - q[0], q[3] - q[1])), dir = L.map((q, i) => [(q[2] - q[0]) / len[i], (q[3] - q[1]) / len[i]]), mid = .5;
   const cur = [0, 1].map(() => L.map(() => [0, 0])), A = new T.Matrix4(), Rm = new T.Matrix4(), ax = V(), tr = (m, x, y, z) => m.multiply(A.makeTranslation(x, y, z));
   let t = 0, act = null, at = 0, next = 3; const ball = L.slice(0, 3).reduce((a, q) => a + q[1] / 3, 0), tip = L[0][3], up = V(), p = V();
   const o = {
     ball, tip, squeeze: 0,
     /** gives the front of a foot to its toes */
-    weights(P, I, W) { for (let i = 0; i < P.count; i++) { let w = -1; for (let k = 0; k < 4; k++) if ((I.getComponent(i, k) == 9 || I.getComponent(i, k) == 12) && W.getComponent(i, k) > .6) w = I.getComponent(i, k); if (w < 0 || P.getY(i) > .03) continue; const x = Math.abs(P.getX(i)), z = P.getZ(i); let b = 0, bd = 9, bs = 0;
+    weights(P, I, W) { for (let i = 0; i < P.count; i++) { let w = -1; for (let k = 0; k < 4; k++) if ((I.getComponent(i, k) == 9 || I.getComponent(i, k) == 12) && W.getComponent(i, k) > .6) w = I.getComponent(i, k); if (w < 0 || P.getY(i) > top) continue; const x = Math.abs(P.getX(i)), z = P.getZ(i); let b = 0, bd = 9, bs = 0;
       for (let j = 0; j < 5; j++) { const s = (x - L[j][0]) * dir[j][0] + (z - L[j][1]) * dir[j][1], c = cl(s, 0, 1), u = Math.max(0, Math.min(len[j], s)), d = Math.hypot(x - L[j][0] - dir[j][0] * u, z - L[j][1] - dir[j][1] * u); if (d < bd) { bd = d; b = j; bs = s; } }
       const a = ss(-.005, .005, bs), e = ss(len[b] * mid - .004, len[b] * mid + .004, bs), n = first + (w == 9 ? 0 : 10) + b * 2; I.setXYZW(i, w, n, n + 1, 0); W.setXYZW(i, 1 - a, a * (1 - e), a * e, 0); } },
-    do(n) { act = n; at = t; }, get act() { return act; },
+    do(n) { act = n; at = t; o.side = -1; }, get act() { return act; },
     /** B: her bones; floor: how high the floor is; roll: how far each foot stands over on its toes */
     step(dt, B, floor, roll) {
       t += dt; if (!act && (next -= dt) < 0) { const r = Math.random(); act = r < .45 ? 'curl' : r < .75 ? 'ripple' : r < .88 ? 'big' : 'stretch'; at = t; next = 5 + Math.random() * 9; o.side = Math.random() < .3 ? Math.random() * 2 | 0 : -1; }
