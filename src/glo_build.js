@@ -10,6 +10,8 @@ let ready = null; const tables = (env) => (ready ||= env.DB.batch([
 const mine = async (env, k) => (await env.DB.prepare(`SELECT v FROM glo_key WHERE n = 'buildfor'`).first())?.v === k;
 /** read through the connector: whoever does that first is the one whose ideas are built */
 export async function claim(env, k) { await tables(env); await env.DB.prepare(`INSERT INTO glo_key (n, v) VALUES ('buildfor', ?) ON CONFLICT(n) DO NOTHING`).bind(k).run(); }
+/** is this the owner of the app? Only the owner spends the owner's credits (src/online.js) */
+export async function owner(env, k) { await tables(env); return mine(env, k); }
 /** -> true when approved ideas of this person are built by themselves */
 export async function build(env, k, data, take) {
   if (!env.GLO_BUILD_TOKEN) return false; await tables(env); if (!(await mine(env, k))) return false;

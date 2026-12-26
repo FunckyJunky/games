@@ -28,7 +28,8 @@ function frame({ t, dt, lvl = 0, talking, on, state, bars, mb, mood }) {
   }
 }
 let sayT = 0; const say = (x, ms) => { clearTimeout(sayT); sayEl.textContent = x; sayEl.classList.toggle('on', !!x); if (x && ms) sayT = setTimeout(() => sayEl.classList.remove('on'), ms); };
-const mini = globalThis.gloMini = { frame, tap: null, set(state, line) {   // only words when something is wrong
+const hut = (() => { try { return parent !== window && parent.gloHut || null; } catch { return null; } })();   // error.online: she lives in the hut there. This page is then out of sight, and the hut shows her (public/error.online)
+const mini = globalThis.gloMini = { hut, frame, tap: null, set(state, line) {   // only words when something is wrong
   box.dataset.s = state; $('#minih').setAttribute('aria-label', (state == 'on' ? 'Glovia is with you. Tap to pause her' : state == 'wait' ? 'Glovia is coming' : 'Glovia is paused. Tap to talk') + '. Hold, or arrow up, for camera, photo and writing'); if (state == 'off' && mini.video?.() && !/^One second/.test(line || '')) mini.cam(false);
   if (state == 'off') mini.card?.(null); say(state == 'off' && line && !/^(Tap (the dots|anywhere)|One second)/.test(line) ? line : ''); if (still) for (const d of dots) d.style.opacity = state == 'on' ? 1 : state == 'wait' ? .6 : .32;
 } };

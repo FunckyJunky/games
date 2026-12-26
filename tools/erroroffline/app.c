@@ -10,6 +10,17 @@ static int SIGN=0;static void signpost(float cam,float t);static void dialcode(v
 #define EXP(n)
 #endif
 u8 blob[D_LEN+64];
+/* ONLINE: error.online, the same hut on an iPhone, where the real Glovia is there too (live.h). On the FunKey all of this is nothing */
+#ifdef ONLINE
+#define NAME_ "error.online"
+#define ONL_ 1
+static int lcall=0,lnews=0;static float llvl=0;static char lt[30][1900]; /* 0 what she says now, 1-6 the journal of today and the five days before, 7 a line of the song, 8 a title, 10-29 the news of now, a page each */
+static int lpm=-1,lsong=0,lsdir=1;static float llook=0,lstep=0; /* mouths in a fresh show, another song than the morning song, tilting the phone, walking with it */
+#else
+#define NAME_ "error.offline"
+#define ONL_ 0
+enum{lcall=0,lnews=0,lpm=-1,lsong=0,lsdir=1};static const float llvl=0,llook=0,lstep=0;
+#endif
 static u8 fw[112],fg[112][20][16];
 static float ot=0,mt=0;static int snd=0; /* clock, media clock, sound wanted */
 enum{S_BLIP=S_NTRK,S_OPEN,S_BACK,S_PAGE,S_STOP,S_N0,S_N1,S_N2,S_N3,S_WIN,S_PEN};
@@ -54,7 +65,13 @@ static void lamp(float x,float y,float r,float R,float G,float B){for(int j=0;j<
 #define N 15
 static const int OX[N]={44,106,166,216,268,330,400,466,518,572,628,680,802,850,742};
 static const char*ON_[N]={"Ochtendkrant","Sterren van vannacht","Brief van gisteren","Podcast","Ochtendlied","Hoorspel","Vraag van Glovia","Dagboek","Tijdmachine","Mini-documentaire","Puzzel van de dag","Geheim kastje","Geluidswandeling","Radioshow","Prikbord"};
-static const char*OS_[N]={"het nieuws in het kort","wat staat er boven je huis?","post uit een andere tijd","van je eigen kaart","elke dag een nieuw nummer","elke dag een aflevering","ze is nieuwsgierig","wat jullie samen maken","honderd jaar terug","elke dag een onderwerp","elke dag een andere soort","wat is de code vandaag?","even ergens anders zijn","nieuws, weer en het lied","al je gevonden schatten"};
+static const char*OS_[N]={"het nieuws in het kort","wat staat er boven je huis?","post uit een andere tijd",
+#ifdef ONLINE
+"vers van internet"
+#else
+"van je eigen kaart"
+#endif
+,"elke dag een nieuw nummer","elke dag een aflevering","ze is nieuwsgierig","wat jullie samen maken","honderd jaar terug","elke dag een onderwerp","elke dag een andere soort","wat is de code vandaag?","even ergens anders zijn","nieuws, weer en het lied","al je gevonden schatten"};
 static int seen[N],nseen=0,answers=0;
 static void bake(void){
  u32 LOG=0x8a5a38;
@@ -140,10 +157,10 @@ static float dayl_(void);
 static int obg=1,bgs=0,bgp=0;static float bgt=0,bgm=9; /* bgs: see prog.h */
 static int hi=-1,hn=0,hq[8];static float hit=0;static int ncap=0;
 /* the sun over Den Helder on this date: rise and set in minutes of the clock on the wall (summer time too), so the light in and round the hut is the light outside */
-static int sunday_=-999;static float srise=530,sset=990;static int clockday=DAY_NUM;
-static void sun_(void){if(sunday_==clockday)return;sunday_=clockday;float n=fmodf(clockday+.0f,365.2425f);float de=-.4091f*cosf(6.2832f*(n+10)/365.2425f),x=-1.3255f*tanf(de);float h=acosf(cl(x-.0252f,-1,1))*229.183f,g=6.2832f*(n-1)/365.2425f,eq=229.18f*(.000075f+.001868f*cosf(g)-.032077f*sinf(g)-.014615f*cosf(2*g)-.040849f*sinf(2*g));
+static float slat=1.3255f,snoon=0;static int sunday_=-999;static float srise=530,sset=990;static int clockday=DAY_NUM;
+static void sun_(void){if(sunday_==clockday)return;sunday_=clockday;float n=fmodf(clockday+.0f,365.2425f);float de=-.4091f*cosf(6.2832f*(n+10)/365.2425f),x=-slat*tanf(de);float h=acosf(cl(x-.0252f,-1,1))*229.183f,g=6.2832f*(n-1)/365.2425f,eq=229.18f*(.000075f+.001868f*cosf(g)-.032077f*sinf(g)-.014615f*cosf(2*g)-.040849f*sinf(2*g));
  int summer;{int y=clockday*400LL/146097,d0=y*365+(y+3)/4-(y+99)/100+(y+399)/400;if(clockday<d0){y--;d0=y*365+(y+3)/4-(y+99)/100+(y+399)/400;}int lp=(y%4==0&&y%100)||y%400==0;int m31=d0+58+lp+31,o31=d0+272+lp+31;m31-=(m31+6)%7;o31-=(o31+6)%7;summer=clockday>=m31&&clockday<o31;}
- float noon=720+60-19.0f-eq+(summer?60:0);srise=noon-h;sset=noon+h;}
+ float noon=snoon>0?snoon-eq:720+60-19.0f-eq+(summer?60:0);srise=noon-h;sset=noon+h;}
 static float dayl_(void){float m=nowm;sun_();return ss(srise-38,srise+42,m)*(1-ss(sset-42,sset+38,m));}
 /* red sky: 1 right at sunrise or sunset */
 static float glow_(void){float m=nowm;sun_();float a=(m-srise-4)/34,b=(m-sset+4)/34;return fmaxf(expf(-a*a),expf(-b*b));}
@@ -277,12 +294,20 @@ static float fz=0,fzt=0,dturnt=9,dend=0;static int dlastp=-1,ddir=1,psl=0; /* ca
 static void radio(void);static int mon;static void showstart(void){iv=-1;mt=0;dseek=-1;dkey=0;curcap=-1;loadcap(TB(S_SH));play(S_STOP);radio();}
 #include "prog.h"
 static float BP_[7][2]={{12,16},{90,11},{172,17},{44,68},{132,70},{14,125},{170,127}};
+/* what you did when, and how long: day, minute, thing (15 = just being in the hut), seconds, device (0 FunKey, 1 phone). Glovia knows it, and the pin board shows today as dots */
+typedef struct{int d;short m;signed char a,v;int s;}Use;static Use use_[64];static int nuse=0;static float uset=0;static int useb=-2,usem=0,used=0;
+static void useput(int d,int m,int a,int s,int v){for(int i=0;i<nuse;i++)if(use_[i].d==d&&use_[i].m==m&&use_[i].a==a&&use_[i].v==v){if(s>use_[i].s)use_[i].s=s;return;}if(nuse==64){memmove(use_,use_+1,63*sizeof(Use));nuse--;}int k=nuse++;while(k>0&&(use_[k-1].d>d||(use_[k-1].d==d&&use_[k-1].m>m))){use_[k]=use_[k-1];k--;}use_[k].d=d;use_[k].m=m;use_[k].a=a;use_[k].v=v;use_[k].s=s;}
+static void usestep(float dt){int a=app<0?15:app;if(a!=useb){useb=a;uset=0;usem=(int)nowm;used=clockday;}uset+=dt;static float w=0;w+=dt;if(uset>(a==15?20:6)&&w>4){w=0;useput(used,usem,a,(int)uset,ONL_);}}
+static float dcat=0; /* how far the documentary was: it goes on there, also on the other device */
 static int hold=-1,pend=0,hung=0;static void voxf(int i);
 static void openapp(int a);static void qopen(void);static void qkey(int k,int lr,int ud);static void chill(void);static void say_bye(void);static float podwhere(int i);static int bmode;static void bkey(int k,int lr,int ud);static int bfrom;static int krback=-1;static void slbar(int x,int y,int w,int v,int on);
 static void openapp(int a){app=a;appt=0;mt=0;rd=-1;sub=0;sel=0;playing=1;tried=0;dpick=0;dturn=9;hold=-1;if(a==14&&pend){hold=TRN;BP_[TRN][0]=96;BP_[TRN][1]=66;hung=1;}pend=0;if(cabopen)cabt=100;if(a==10)sel=DAY_PUZ;if(a==14&&hold<0)sel=TRN;if(!seen[a]){seen[a]=1;nseen++;}
- switch(a){case 2:loadcap(TB(S_BR));play(S_BR);break;case 4:loadcap(TB(S_SO));play(S_STOP);if(bgs!=P_SONG){bgs=P_SONG;}bgp=0;bgm=9;mt=bgt;break;case 5:loadcap(TB(S_HO));play(S_HO);fz=fzt=0;break;case 8:loadcap(TB(S_TM));tpau=0;tvt=0;AMB=0;dseek=-1;dkey=0;play(S_TM);break;case 9:loadcap(TB(S_DC));dpau=0;dseek=-1;dkey=0;dturnt=9;dlastp=-1;dend=0;play(S_DC);break;case 12:play(S_WALK);break;case 13:rpau=0;swait=0;dseek=-1;dkey=0;curcap=-1;if(!showseen){bgs=P_NONE;showseen=1;showat=0;iv=DAY_IV;appt=9;loadcap(TB(S_IA));play(S_IA);}
+ switch(a){case 2:loadcap(TB(S_BR));play(S_BR);break;case 4:loadcap(TB(S_SO));play(S_STOP);if(bgs!=P_SONG){bgs=P_SONG;}bgp=0;bgm=9;mt=bgt;break;case 5:loadcap(TB(S_HO));play(S_HO);fz=fzt=0;break;case 8:loadcap(TB(S_TM));tpau=0;tvt=0;AMB=0;dseek=-1;dkey=0;play(S_TM);break;case 9:loadcap(TB(S_DC));dpau=0;dseek=dcat>4?dcat-1:-1;dkey=0;dturnt=9;dlastp=-1;dend=0;play(S_DC);break;case 12:play(S_WALK);break;case 13:rpau=0;swait=0;dseek=-1;dkey=0;curcap=-1;if(!showseen){bgs=P_NONE;showseen=1;showat=0;iv=DAY_IV;appt=9;loadcap(TB(S_IA));play(S_IA);}
   else{iv=-1;loadcap(TB(S_SH));play(S_STOP);if(bgs==P_RAD){bgp=0;break;}if(showat>5&&showat<RTOT-5){showat-=1;radio();swait=VOL_[QV0+28]+.25f;voxf(QV0+28);}else{if(showat>0)showat=showat>RTOT-6?-1:0;radio();}}break;case 6:play(S_STOP);qopen();break;case 0:if(krback>=0){sub=krback;krback=-1;}readp(S_K0+sub);break;case 3:play(S_STOP);psl=npod?podsel:0;break;default:play(S_STOP);playing=0;}}
 static void hello(void);
+#ifdef ONLINE
+static int dv=0;static int dpages(void);static int dreal(void);
+#endif
 EXP(start) void start(void){scr=0;greet=-1;app=-1;act=-1;iris=1.2f;next=-2;hi=-1;}
 static float iall=0;static const int I_WAVE0=6;static void istop(void);static void istart(int k);static void ipick(int n);
 static int mon,mcnt;static int voxq=-1;static float voxt=0,voxl=0;void opening(void);int quitdone(void);
@@ -301,12 +326,22 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
  if(k==K_B){if(app==14&&hold>=0){hold=-1;hung=1;}if(app==11&&cabopen)hung=1;if(app==4||app==3||app==13){if(!obg)bgs=P_NONE;if(app==13&&iv>=0)showat=0;bgm=0;if(app==13&&rpau)bgp=1;}play(S_STOP);if(app==5)chill();go(-1);return;}
  int lr=k==K_L?-1:k==K_R?1:0,ud=k==K_U?-1:k==K_D?1:0;
  switch(app){
-  case 0:if(lr)sub=(sub+lr+NP)%NP;if(lr||k==K_A)readp(S_K0+sub);break;
+  case 0:if(lr)sub=(sub+lr+NP+lnews)%(NP+lnews);if(lr||k==K_A)readp(sub<NP?S_K0+sub:-1);break;
   case 1:break;
   case 3:{int nr_=npod+2;if(ud){psl=(psl+ud+nr_)%nr_;if(psl<npod)podsel=psl;play(S_BLIP);}if(lr){if(psl>=npod)slider(psl==npod?&vpo:&vpm,lr);else if(bgs==P_POD&&podon==podsel){pgt=pgs=cl(pgt+lr*15,0,fmaxf(0,podlen-2));play(S_BLIP);}}
    if(k==K_A&&psl<npod){if(bgs==P_POD&&podon==podsel)bgp^=1;else{podon=podsel;podlen=0;bgs=P_POD;bgp=0;pgload(PG_POD,podwhere(podsel));}bgm=9;}}break;
   case 6:if(bmode)bkey(k,lr,ud);else qkey(k,lr,ud);break;
-  case 7:if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=5){sub=n;dturn=.0f;readp(n?S_D1+n-1:-1);}}if(k==K_A){if(sub)readp(-1);sub=0;dpick=1;sel=0;play(S_BLIP);}}break;
+  case 7:if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=5){sub=n;dturn=.0f;
+#ifdef ONLINE
+   dv=0;readp(n&&!dreal()?S_D1+n-1:-1);
+#else
+   readp(n?S_D1+n-1:-1);
+#endif
+   }}
+#ifdef ONLINE
+   if(ud){int n=dpages();if(dv+ud>=0&&dv+ud<=n){dv+=ud;dturn=.12f;readp(sub&&!dreal()?S_D1+sub-1:-1);}}
+#endif
+   if(k==K_A){if(sub)readp(-1);sub=0;dpick=1;sel=0;play(S_BLIP);}}break;
   case 2:if(k==K_A)openapp(app);break;
   case 4:if(k==K_A){bgp^=1;play(S_BLIP);}if(lr)slider(&vso,lr);if(ud)slider(&vsm,-ud);if(lr||ud)dkey=0;break;
   case 5:if(k==K_A){if(fzt<.5f)openapp(app);else fzt=0;}if(k==K_D&&fabsf(fz-fzt)<.35f&&fzt<2){fzt+=1;if(fzt>1.5f)play(S_STOP);else play(S_BLIP);}if(k==K_U&&fzt>0&&fzt<1.5f){fzt=0;play(S_BLIP);}break;
@@ -327,17 +362,24 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
  }}
 /* ================= small apps ================= */
 #include "day/paper.h"
+#ifdef ONLINE
+static void lkrant(void);static void a_dagr(float dt);static int dreal(void);
+#endif
 static void paperbg(int seed){for(int y=0;y<H;y++)for(int x=0;x<W;x++){float v=9.6f+1.4f*(fbm(x*.03f+seed,y*.03f)-.5f)*2-1.6f*(powf((x-120)/140.f,4)+powf((y-120)/140.f,4));put(x,y,rp(SEP,12,v,x,y));}}
 static void paper_pic(int k);
 static u8 thumb[101][120];static int th=-1;
 static void mkthumb(int w){if(th==w)return;th=w;static u8 kp[H][W][3];memcpy(kp,fb,sizeof fb);paper_pic(w);for(int y=0;y<101;y++)for(int x=0;x<120;x++){int s=0;for(int j=0;j<2;j++)for(int i=0;i<2;i++){u8*p=fb[y*2+j][x*2+i];s+=p[0]*3+p[1]*5+p[2]*2;}thumb[y][x]=cl(s/40*1.55f+8,0,255);}memcpy(fb,kp,sizeof fb);}
 static void hint(const char*s){rect(0,222,W,18,0x140d10);TC(s,221,1,0xd6a24a);}
-static void a_krant(void){const Page*P=&PG[sub];if(P->pic>=0)mkthumb(P->pic);paperbg(1);u32 K=0x2a1c16;TC("DE OFFLINE",0,2,K);rect(8,39,224,1,K);rect(8,41,224,1,K);T(DAY_SHORTY,10,42,1,0x5d412a);T("nummer " CODE,232-tlen("nummer " CODE,1),42,1,0x9a3a2a);rect(8,62,224,1,K);
+static void a_krant(void){
+#ifdef ONLINE
+ if(sub>=NP){lkrant();return;}
+#endif
+ const Page*P=&PG[sub];if(P->pic>=0)mkthumb(P->pic);paperbg(1);u32 K=0x2a1c16;TC("DE OFFLINE",0,2,K);rect(8,39,224,1,K);rect(8,41,224,1,K);T(DAY_SHORTY,10,42,1,0x5d412a);T("nummer " CODE,232-tlen("nummer " CODE,1),42,1,0x9a3a2a);rect(8,62,224,1,K);
  int y=64;for(int k=0;k<2;k++)if(P->h[k]){TC(P->h[k],y,1,K);y+=16;}
  if(P->pic>=0){for(int j=0;j<62;j++)for(int x=0;x<120;x++){int v=thumb[j+PICY[P->pic]][x];put(44+x,j+98,(B4[j&3][x&3]+.5f)*16>v?K:0xead3a9);}for(int i=0;i<122;i++){put(43+i,97,K);put(43+i,160,K);}for(int i=0;i<64;i++){put(43,97+i,K);put(164,97+i,K);}y=162;}else y+=4;
  for(int k=0;k<7&&P->b[k];k++,y+=17)T(P->b[k],P->pic>=0?(tlen(P->b[k],1)>190?24:44):16,y,1,P->b[k][0]=='('?0x7a3b2c:K);
  int tk=reading(),x=P->pic>=0?172:180,y2=P->pic>=0?91:134;float loud=tk?.5f+.5f*sinf(ot*21)*sinf(ot*5.3f):0;glovia(0,0,-1,tk&&sinf(ot*.9f)>.35f?1:0,fmodf(ot,3.7f)<.13f,0,loud);blit(x,y2,1,1,0,0);
- if(tk){cappanel(mt);}else{char s[48];sprintf(s,"< %d van %d >  A lees voor  B terug",sub+1,NP);hint(s);}}
+ if(tk){cappanel(mt);}else{char s[48];sprintf(s,"< %d van %d >  A lees voor  B terug",sub+1,NP+lnews);hint(s);}}
 typedef struct{const char*n;float ra,de,m;const char*s;}Star;
 static const Star SR[]={{"Betelgeuze",5.919f,7.41f,.5f,"rode reus, ontploft ooit"},{"Rigel",5.242f,-8.2f,.1f,"blauw en heel heet"},{"Bellatrix",5.418f,6.35f,1.6f,"schouder van Orion"},{"Mintaka",5.533f,-.3f,2.2f,"gordel van Orion"},{"Alnilam",5.604f,-1.2f,1.7f,"gordel van Orion"},{"Alnitak",5.679f,-1.94f,1.8f,"gordel van Orion"},{"Saiph",5.796f,-9.67f,2.1f,"voet van Orion"},{"Sirius",6.752f,-16.72f,-1.4f,"de helderste van allemaal"},{"Procyon",7.655f,5.22f,.4f,"komt op voor de Hondsster"},{"Aldebaran",4.599f,16.51f,.9f,"het oog van de Stier"},{"Plejaden",3.79f,24.1f,1.6f,"zeven zussen dicht bijeen"},{"Capella",5.278f,46.0f,.1f,"eigenlijk vier sterren"},{"Menkalinan",5.992f,44.95f,1.9f,"in de Voerman"},{"Elnath",5.438f,28.6f,1.7f,"hoorn van de Stier"},{"Castor",7.577f,31.89f,1.6f,"zes sterren samen"},{"Pollux",7.755f,28.03f,1.1f,"de helderste Tweeling"},{"Alhena",6.629f,16.4f,1.9f,"voet van de Tweelingen"},{"Regulus",10.14f,11.97f,1.4f,"het hart van de Leeuw"},{"Dubhe",11.062f,61.75f,1.8f,"wijst naar de Poolster"},{"Merak",11.031f,56.38f,2.4f,"in de Steelpan"},{"Phecda",11.897f,53.69f,2.4f,"in de Steelpan"},{"Megrez",12.257f,57.03f,3.3f,"in de Steelpan"},{"Alioth",12.9f,55.96f,1.8f,"in de Steelpan"},{"Mizar",13.399f,54.93f,2.2f,"twee sterren met een blik"},{"Alkaid",13.792f,49.31f,1.9f,"einde van de steel"},{"Poolster",2.53f,89.26f,2.f,"staat altijd in het noorden"},{"Schedar",.675f,56.54f,2.2f,"in Cassiopeia"},{"Caph",.153f,59.15f,2.3f,"in Cassiopeia"},{"Navi",.945f,60.72f,2.4f,"midden van de W"},{"Ruchbah",1.43f,60.24f,2.7f,"in Cassiopeia"},{"Segin",1.907f,63.67f,3.3f,"in Cassiopeia"},{"Mirfak",3.405f,49.86f,1.8f,"in Perseus"},{"Algol",3.136f,40.96f,2.1f,"de knipperende ster"},{"Hamal",2.12f,23.46f,2.f,"in de Ram"},{"Almach",2.065f,42.33f,2.2f,"in Andromeda"},{"Mirach",1.162f,35.62f,2.1f,"in Andromeda"},{"Alpheratz",.14f,29.09f,2.1f,"hoek van Pegasus"},{"Deneb",20.69f,45.28f,1.2f,"heel ver, heel groot"},{"Wega",18.616f,38.78f,0.f,"laag in het noorden"},{"Kochab",14.845f,74.16f,2.1f,"in de Kleine Beer"}};
 #define NS ((int)(sizeof SR/sizeof*SR))
@@ -379,7 +421,11 @@ static void dme(int x,int y,int arm){de(x,y-31,8,9,0xb0552e,0);db(x-8,y-30,4,15,
 #include "vraag_words.h"
 #include "art/diary.h"
 static void ddraw(int k){DD_[k-1]();}
-static void a_dag(float dt){dturn+=dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++)put(x,y,rp(BRK,7,2.0f+(ns(x*.03f,y*.4f)-.5f)*1.6f,x,y));
+static void a_dag(float dt){dturn+=dt;
+#ifdef ONLINE
+ if(dreal()){a_dagr(dt);return;}
+#endif
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++)put(x,y,rp(BRK,7,2.0f+(ns(x*.03f,y*.4f)-.5f)*1.6f,x,y));
  for(int s=2;s>=0;s--)for(int y=6;y<218;y++)for(int x=14;x<228;x++){if(s){if(x>220)put(x+s*2,y+s,s==2?0xb09468:0xc8ac7c);continue;}float v=9.9f+(fbm(x*.04f+sub*7,y*.04f)-.5f)*1.4f-(x>224||y>214?2:0)-(x<30?(30-x)*.12f:0);u32 c=rp(SEP,12,v,x,y);int L=sub?(y>124&&(y-126)%18==16):((y-34)%19==17&&y>40);if(L&&x>34)c=mix(c,0x7f94b8,.5f);if(x==38)c=mix(c,0xc8505a,.6f);put(x,y,c);}
  for(int y=16;y<214;y+=13){rect(18,y,5,5,0x3b1c1a);rect(10,y+1,11,2,0xb8b8c0);}
  u32 K=0x2f3a66;char s[64];T(DT[sub],46,10,1,0x9a3a44);
@@ -477,6 +523,8 @@ static void a_bord(float dt){if(hold>=0){float v=88*dt;BP_[hold][0]=cl(BP_[hold]
   if(pick){int b=(int)(ot*3)&1;for(int i=0;i<10;i++){u32 g=0xfff2c0;put(x-3-b+i,y-3-b,g);put(x-3-b,y-3-b+i,g);put(x+50+b-i,y-3-b,g);put(x+50+b,y-3-b+i,g);put(x-3-b+i,y+44+b,g);put(x-3-b,y+44+b-i,g);put(x+50+b-i,y+44+b,g);put(x+50+b,y+44+b-i,g);}}}
  if(hold<0)STR_;
  for(int k=0;k<7;k++)if(k!=hold&&(found>>k&1))disc(BP_[k][0]+24,BP_[k][1]+2,3,3,(const u32[]){0x8a1c24,0xd63a3a,0xff8a80},3,1.2f,1);
+ /* your day as dots: yellow = on the FunKey, pink = on the phone; bigger = longer */
+ rect(18,170,204,10,0xf6eeda);rect(18,179,204,1,0xc8b898);for(int h=0;h<=24;h+=6)rect(20+h*200/24-(h==24),171,1,8,h%12?0xd8c8a8:0xb09878);{int any=0;for(int i=0;i<nuse;i++)if(use_[i].d==clockday&&use_[i].a<15){any=1;int X=20+use_[i].m*200/1440,z=use_[i].s>240?3:use_[i].s>60?2:1,Y=use_[i].v?176:173;for(int j=-z;j<=z;j++)for(int k=-z;k<=z;k++)if(j*j+k*k<=z*z)put(X+k,Y+j-(z>2),use_[i].v?0xd85a78:0xd69a20);}if(!any)rect(20+(int)(nowm*200/1440),172,1,6,0xc8505a);}
  rect(0,182,W,58,0x140d10);rect(0,182,W,1,0x4a2a1c);
  if(found>>sel&1){TC(BN[sel],183,1,0xfff0dc);TC(BD[sel],201,1,0xb89a88);}else{TC(found?"nog niet gevonden":"nog leeg",183,1,0xfff0dc);TC(found?"elke dag komt er een bij":"open eerst het geheime kastje",201,1,0xb89a88);}
  if(hold>=0){rect(0,201,W,18,0x140d10);TC("pijltjes: zoek een plek",201,1,0xb89a88);}
@@ -540,7 +588,7 @@ static void newsboard(float t){int p=rpart(t);if(p>5)p=5;float in=cl((t-RP[2])/.
  for(int e=0;e<92;e++){put(66,16+e*78/92,0xd8d0c0);put(67,16+e*78/92,0x2a2430);put(172,16+e*78/92,0x2a2430);put(173,16+e*78/92,0xd8d0c0);}rect(62,12,116,5,0x9a8a7c);rect(62,12,116,1,0xe0d4c4);rect(64,92,112,4,0x9a8a7c);rect(118,96,3,6,0xe0d4c4);
  if(H_<92&&in<1){for(int y=17+H_*80/92;y<100;y++)for(int x=62;x<178;x++)if((y+(int)(ot*9))&1)put(x,y,dk(0x3a2a24,1.0f+.2f*(y&3)));}}
 static void flowt(const char*s,float f,u32 col);
-static void a_show(void){const Intro*I_=iv>=0?&IVD:0;const int lv=I_||rk==R_SHOW||rk==R_PART,tl_=!lv&&rk==R_TALK?BAN[ri][rl]:-1;int p=iv>=0?0:rpart(mt);float so=cl((mt-RSONG)/3,0,1)*(1-cl((mt-RP[RPN-1]+1)/2,0,1)),day=ss(RSONG,RSONG+50,mt);if(!lv){so=rk==R_REC?cl(rtl/2,0,1)*cl((rlen()-pgt)/1.5f,0,1):0;day=1;}int mi=(int)(mt*12),mb=(!rpau&&mi>=0&&mi<(I_?(int)strlen(I_->mo):(int)sizeof RMO-1))?(I_?I_->mo:RMO)[mi]-'0':0;if(tl_>=0){mb=pgt>RBA[tl_]&&pgt<RBA[tl_]+RBL[tl_]&&!rpau&&sinf(ot*19)>-.3f?(tl_<RBH?1:2):0;}int gt=mb&1,ht=mb>>1;
+static void a_show(void){const Intro*I_=iv>=0?&IVD:0;const int lv=I_||rk==R_SHOW||rk==R_PART,tl_=!lv&&rk==R_TALK?BAN[ri][rl]:-1;int p=iv>=0?0:rpart(mt);float so=cl((mt-RSONG)/3,0,1)*(1-cl((mt-RP[RPN-1]+1)/2,0,1)),day=ss(RSONG,RSONG+50,mt);if(!lv){so=rk==R_REC?cl(rtl/2,0,1)*cl((rlen()-pgt)/1.5f,0,1):0;day=1;}int mi=(int)(mt*12),mb=(!rpau&&mi>=0&&mi<(I_?(int)strlen(I_->mo):(int)sizeof RMO-1))?(I_?I_->mo:RMO)[mi]-'0':0;if(tl_>=0){mb=pgt>RBA[tl_]&&pgt<RBA[tl_]+RBL[tl_]&&!rpau&&sinf(ot*19)>-.3f?(tl_<RBH?1:2):0;}if(lpm>=0)mb=lpm;int gt=mb&1,ht=mb>>1;
  for(int y=0;y<202;y++)for(int x=0;x<W;x++){int r_=y%19;float v=2.6f+(r_<2?-1.2f:r_<4?.8f:0)+(ns(x*.03f+y/19*9,y*.4f)-.5f)*1.4f+2.0f*expf(-((x-120)*(x-120)*.6f+(y-60)*(y-60))/7000.f)-1.1f*so;put(x,y,rp(BRK,7,v,x,y));}
  /* window: grey sea outside, and during the song the sun comes up */
  rect(62,20,116,84,0x3a2018);rect(64,22,112,80,0x8a5a38);rect(64,22,112,1,0xc08a5a);static const u32 GY[8]={0x3a4656,0x4a586a,0x5e6d7e,0x76858f,0x8f9ca2,0xa9b3b4,0xc2c8c4,0xd8d8cc};static const u32 DW[8]={0x3c3a5e,0x5a4a72,0x86587a,0xb86e74,0xe08e68,0xf4b468,0xfcd890,0xfff2c0};float q=floorf(ot*12)/12;
@@ -844,9 +892,18 @@ static void marker(int x,int y){int caught=cst==C_REST||cst==C_CATCH;float mv=cl
  if(cst==C_CATCH&&ct_<.5f){float R=1+ct_*4;for(int k=0;k<60;k++){float a=k*.1047f;int X=x+15*R*cosf(a),Y=y+5.4f*R*sinf(a);if(X>=0&&X<W&&Y>166&&Y<202&&(k&1))put(X,Y,0xfff2a0);}}
  if(!caught)for(int j=0;j<5;j++)rect(x-4+j,y-20+j+(int)(2*sinf(ot*6)),9-2*j,1,0xfff2a0);}
 #include "hut2.h"
-static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;mvx+=cl(ax*158-mvx,-900*dt,900*dt);mvy+=cl(ay*46-mvy,-400*dt,400*dt);mkx=cl(mkx+mvx*dt,26,RW-22);mky=cl(mky+mvy*dt,178,196);}
+#ifdef ONLINE
+static void lantaarn(void);static void bezoek(float dt);static float hvt=-1;
+#else
+enum{hvt=-1};
+#endif
+static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
+#ifdef ONLINE
+ if(mkx<70)lsdir=1;else if(mkx>RW-70)lsdir=-1;
+#endif
+ }mvx+=cl(ax*158-mvx,-900*dt,900*dt);mvy+=cl(ay*46-mvy,-400*dt,400*dt);mkx=cl(mkx+mvx*dt,26,RW-22);mky=cl(mky+mvy*dt,178,196);}
  int v=fabsf(mvx)+fabsf(mvy)>3||cst!=C_REST||act>=0||krs;
- wake_+=dt;if(v||menu||iris<1||hi>=0){if(idl&&!(idl==I_CHILL&&!v))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
+ wake_+=dt;if(v||menu||iris<1||hi>=0||lcall||hvt>=0){if(idl&&!(idl==I_CHILL&&!v))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
  else if(idl){idt+=dt;iall+=dt;if(idt>IL[idl]){idl=0;igap=0;}}else{iall+=dt;igap+=dt;if(igap>(icnt?2.4f:3.4f)&&twt<0)ipick(near_());}
  if(twt>=0&&act<0){twt+=dt/1.5f;if(twt>1)twt=-1;}
  if(late>0)late-=dt;
@@ -856,19 +913,22 @@ static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&i
    if(abeat(dt,BT[act][0]))play(act==8||act==11?S_BLIP:S_PAGE);if(abeat(dt,BT[act][1]))play(act==11||act==8?S_BLIP:S_OPEN);
    if(bkr){if(actt>2.3f){act=-1;bkr=0;gdir=1;mkx=gx;}}else if(actt>AL_[act]){int a=act;act=-1;twt=-1;gdir=1;mkx=gx;if(a==0&&h2((int)(nowm*3)+DAY_NUM,icnt+7)%2){krs=1;krp=0;krt=0;krk=5+h2((int)nowm+DAY_NUM,3)%2;if(!seen[0]){seen[0]=1;nseen++;}}else go(a);}}}
  else if(act_)chasestep(dt);
- {float mid=fabsf(mkx-gx)<196?(mkx+gx)*.5f:mkx-sgn(mkx-gx)*98;float want=cl(mid-120+cl(mvx*.10f,-14,14),0,RW-W);cam+=(want-cam)*fminf(1,dt*5);cam=cl(cam,mkx-W+20,mkx-20);cam=cl(cam,0,RW-W);if(fabsf(want-cam)<.4f)cam=want;}
+ {float mid=fabsf(mkx-gx)<196?(mkx+gx)*.5f:mkx-sgn(mkx-gx)*98;float want=cl(mid-120+cl(mvx*.10f,-14,14)+llook,0,RW-W);cam+=(want-cam)*fminf(1,dt*5);cam=cl(cam,mkx-W+20,mkx-20);cam=cl(cam,0,RW-W);if(fabsf(want-cam)<.4f)cam=want;}
  room();int n=near_();
  for(int i=0;i<N;i++){int X=OX[i]-(int)cam;if(X<-10||X>W+10)continue;if(i==n||!seen[i]){static const int TY[N]={84,34,104,108,90,58,54,116,46,54,108,96,108,60,64};int y=TY[i]-12+(int)(2*sinf(ot*4+i));if(i==n){for(int j=0;j<6;j++)rect(X-5+j,y+j,11-2*j,1,0xfff2c0);}else{rect(X-1,y+2,3,1,0xf6d080);rect(X,y+1,1,3,0xf6d080);}}}
  int gsx=(int)gx-(int)cam,fy=(int)gy;if(act<0)marker((int)mkx-(int)cam,(int)mky);
  ipose();int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;
  for(int j=-3;j<=3;j++)for(int i=-13+jump/2;i<=13-jump/2;i++)if(i*i/169.f+j*j/9.f<1&&gsx+i>=0&&gsx+i<W&&fy+j<202&&((i+j)&1)){u8*p=fb[fy+j][gsx+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
  for(int k=0;k<24;k++)if(dua[k]>0){float a=dua[k]/.55f;int R=1+a*4,X=dux[k]-cam,Y=duy[k]-a*7;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++)if(i*i+j*j<=R*R&&(B4[(Y+j)&3][(X+i)&3]+.5f)/16<.8f*(1-a)&&X+i>=0&&X+i<W&&Y+j<202)put(X+i,Y+j,0xd8b898);}
- int talking=hi>=0;glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST)iprops(gsx+idlex,fy);else if(hi<0)cprops(gsx+idlex,fy);sit=arm=0;sway=0;
+ int talking=hi>=0;glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(lcall||hvt>=0?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST)iprops(gsx+idlex,fy);else if(hi<0)cprops(gsx+idlex,fy);sit=arm=0;sway=0;
+#ifdef ONLINE
+ lantaarn();bezoek(dt);
+#endif
  /* top line */
  if(krs==2&&krt<4){const char*z="A meelezen  < > pagina  B stop";TO(z,(W-tlen(z,1))/2,18,1,0xf6d080);}
  else if(bgs&&bgm<3.5f){char z[64];if(bgp)sprintf(z,"Start: %s verder",bgs==P_SONG?"lied":bgs==P_POD?"podcast":"radio");else if(bgs==P_SONG)sprintf(z,"lied speelt door, Start pauze");else snprintf(z,sizeof z,"%.40s",bgs==P_POD&&podon>=0?pod[podon]:rname());int n=strlen(z);while(n&&tlen(z,1)>226)z[--n]=0;TO(z,(W-tlen(z,1))/2,18,1,0xf6d080);}else if(bgs&&!bgp){for(int k=0;k<3;k++)fr_(113+k*5,8-(int)(5*fabsf(sinf(ot*(4+k)+k))),3,2+(int)(5*fabsf(sinf(ot*(4+k)+k))),0xf6d080);}
- if(bgs==P_SONG&&!bgp&&bgm>=3.5f&&!krs&&vvoc()>0)for(int i=0;i<NLY;i++)if(bgt>=LY[i].a&&bgt<LY[i].b){const char*z=LY[i].s;int n=strlen(z);char a[80];if(tlen(z,1)<230){TO(z,(W-tlen(z,1))/2,18,1,0xb8dcf0);break;}int k=n/2;while(k<n&&z[k]!=' ')k++;if(k>78)k=78;memcpy(a,z,k);a[k]=0;TO(a,(W-tlen(a,1))/2,16,1,0xb8dcf0);if(k<n)TO(z+k+1,(W-tlen(z+k+1,1))/2,33,1,0xb8dcf0);break;}
- {char s[24];TO("error.offline",5,-1,1,0xf6d080);sprintf(s,"%d/%d",nseen,N);TO(s,W-5-tlen(s,1),-1,1,0xffe8c8);}
+ if(bgs==P_SONG&&!bgp&&bgm>=3.5f&&!krs&&vvoc()>0&&!lsong)for(int i=0;i<NLY;i++)if(bgt>=LY[i].a&&bgt<LY[i].b){const char*z=LY[i].s;int n=strlen(z);char a[80];if(tlen(z,1)<230){TO(z,(W-tlen(z,1))/2,18,1,0xb8dcf0);break;}int k=n/2;while(k<n&&z[k]!=' ')k++;if(k>78)k=78;memcpy(a,z,k);a[k]=0;TO(a,(W-tlen(a,1))/2,16,1,0xb8dcf0);if(k<n)TO(z+k+1,(W-tlen(z+k+1,1))/2,33,1,0xb8dcf0);break;}
+ {char s[24];TO(NAME_,5,-1,1,0xf6d080);sprintf(s,"%d/%d",nseen,N);TO(s,W-5-tlen(s,1),-1,1,0xffe8c8);}
  if(krs==2&&reading())cappanel(mt);else if(hi>=0)lines(hq[hi]);
  else{rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);if(krs){TC(krs==1?"even gaan zitten...":"De Offline",211,1,0xf6d080);}else if(bkr){TC("Mini-documentaire",202,1,0xf6d080);TC("terug op de plank",220,1,0xb89a88);}else if(act>=0){TC(ON_[act],202,1,0xf6d080);TC("B toch niet",220,1,0x8a6a70);}else if(n>=0){int ok=there();TC(ON_[n],202,1,ok?0xfff0dc:0xa08a84);if(ok){TC(OS_[n],220,1,0xb89a88);T("A",W-15,202,1,((int)(ot*3)&1)?0xffc0c8:0xe08a96);}else TC(late>0?"wacht, ze is er nog niet!":"Glovia komt eraan...",220,1,late>0?0xf6c050:0x7a6660);}else TC("schuif de gele stip",211,1,0xb89a88);if(guide){if(cam>4)T("<",5,211,1,0xd6a24a);if(cam<RW-W-4)T(">",W-13,(n>=0)?220:211,1,0xd6a24a);}}
 }
@@ -893,7 +953,7 @@ static void docturn(float t){float u=ss(0,1,t/.95f);if(ddir<0)u=1-u;float bend=3
  for(int y=0;y<202;y++){int e=e0+(int)((y-100)*.10f*sinf(u*3.1416f)),w=10+bend;for(int x=0;x<W;x++){if(x<e)memcpy(fb[y][x],ddir>0?dsnap[y][x]:fb[y][x],3);else if(x<e+w){float a=(x-e)/(float)w;put(x,y,rp(SEP,12,(a<.12f?6.5f:10.2f-3.2f*a)+((y%9)==4&&a>.2f&&a<.85f?-1.2f:0),x,y));}else{if(ddir<0)memcpy(fb[y][x],dsnap[y][x],3);if(x<e+w+12){u8*q=fb[y][x];float k=.5f+.5f*(x-e-w)/12.f;q[0]*=k;q[1]*=k;q[2]*=k;}}}}
  int X=e0+14+bend*.7f;sit=0;arm=0;sway=2.2f;glovia(floorf(ot*19)/2,1.2f,-1,0,0,1,0);blit(X-36,134,1,ddir>0,0,0);sway=0;}
 static void docu(float dt){if(dend>0){float o=dend;dend+=dt;if(o<1.45f&&dend>=1.45f)play(S_BACK);docend(dend);if(dend>2.75f&&next<-1){bkr=1;act=9;actt=0;gx=mkx=atarget(9);gy=mky=188;gdir=-1;cst=C_REST;twt=-1;idl=0;go(-1);}return;}
- if(mt>DTOT-.8f&&!dpau){dend=.001f;play(S_PAGE);docend(0);return;}
+ if(!dpau)dcat=mt>DTOT-4||mt<4?0:mt;if(mt>DTOT-.8f&&!dpau){dend=.001f;play(S_PAGE);docend(0);return;}
  int p=dpart(mt);float t=mt;if(dlastp>=0&&p!=dlastp){dturnt=0;ddir=p>dlastp?1:-1;}dlastp=p;dturnt+=dt;if(dpau&&t-DS[p]<1.7f)t=DS[p]+1.7f; /* a still that shows the part, not its fade-in */
  SIGN=1;fdc(fminf(dsc(t),63.9f));SIGN=0;if(dturnt<.95f)docturn(dturnt);else memcpy(dsnap,fb,sizeof fb);cappanel(mt);
  float bar=dpau?1:cl((1.7f-dkey)/.4f,0,1);
@@ -929,10 +989,19 @@ static void drawmenu(float dt){mt_+=dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++){
  if(mpg==M_SND){mrowd(0,42,14,212,"Geluid",osnd?"aan":"uit",0);mrowd(1,66,14,212,"Losse opmerkingen",osay?"aan":"uit",0);mrowd(2,90,14,212,"Klikjes",oclk?"aan":"uit",0);mrowd(3,114,14,212,"Speelt door in de hut",obg?"aan":"uit",0);mrowd(4,138,14,212,"Volume",0,1);TC(msel==4?"lied, achtergrond en podcast":msel==3?"lied, podcast en radio":msel==1?"\"hebbes!\" en \"hatsjoe!\"":msel?"de toontjes bij de knoppen":"stemmen, muziek en regen",176,1,0xb89a88);F_="< > wijzig   B terug";}
  if(mpg==M_VOL){static const char*VN_[5]={"Ochtendlied: zang","Ochtendlied: muziek","Op de achtergrond","Podcast","Muziek bij podcast"};static const char*VD_[5]={"0 = alleen de muziek","gitaar en piano","alles wat doorspeelt in de hut","de stem van de podcast","het lied van vandaag, zonder zang"};int*V_[5]={&vso,&vsm,&vbg,&vpo,&vpm};for(int i=0;i<5;i++){int y=40+i*26,on=msel==i;if(on)rect(12,y-1,216,24,0x4a2c3c);T(VN_[i],18,y-3,1,on?0xfff0dc:0xb89a88);slbar(18,y+15,190,*V_[i],on);char b[8];sprintf(b,"%d",*V_[i]);T(b,224-tlen(b,1),y-3,1,on?0xf6d080:0x8a6a70);}TC(VD_[msel],176,1,0xb89a88);F_="< > zachter en harder   B terug";}
  if(mpg==M_SCR){static const char*B2[3]={"donker","gewoon","fel"};mrowd(0,42,14,212,"Helderheid",B2[obri],0);mrowd(1,66,14,212,"Gids",guide?"aan":"uit",0);TC(msel?"pijltjes die de weg wijzen":"donker is fijn in bed",176,1,0xb89a88);F_="< > wijzig   B terug";}
- if(mpg==M_PROG){char b[48];sprintf(b,"%d van %d bekeken",nseen,N);TC(b,46,1,0xfff0dc);for(int i=0;i<N;i++){int x=24+i*13;rect(x,70,10,10,0x120a10);rect(x+1,71,8,8,seen[i]?0xf6d080:0x3a2430);}sprintf(b,answers==1?"1 antwoord voor Glovia":"%d antwoorden voor Glovia",answers);TC(b,92,1,0xe08a96);sprintf(b,"kastje: %s",cabopen?"open":"nog dicht");TC(b,114,1,0xfff0dc);int ps=0;for(int i=0;i<4;i++)ps+=solved[i]>0;sprintf(b,"puzzels: %d van 4",ps);TC(b,136,1,0xfff0dc);TC("Gaat mee met error.sync",172,1,0xb89a88);F_="B terug";}
- if(mpg==M_QUIT){TC("error.offline afsluiten?",56,1,0xfff0dc);TC("Glovia past op het hutje.",78,1,0xb89a88);btn("ja, sluit",34,116,80,msel==0);btn("nee",126,116,80,msel==1);F_="A kies   B terug";}
+ if(mpg==M_PROG){char b[48];sprintf(b,"%d van %d bekeken",nseen,N);TC(b,46,1,0xfff0dc);for(int i=0;i<N;i++){int x=24+i*13;rect(x,70,10,10,0x120a10);rect(x+1,71,8,8,seen[i]?0xf6d080:0x3a2430);}sprintf(b,answers==1?"1 antwoord voor Glovia":"%d antwoorden voor Glovia",answers);TC(b,92,1,0xe08a96);sprintf(b,"kastje: %s",cabopen?"open":"nog dicht");TC(b,114,1,0xfff0dc);int ps=0;for(int i=0;i<4;i++)ps+=solved[i]>0;sprintf(b,"puzzels: %d van 4",ps);TC(b,136,1,0xfff0dc);TC(lcall<0?"":
+#ifdef ONLINE
+ "Glovia krijgt ze meteen"
+#else
+ "Gaat mee met error.sync"
+#endif
+ ,172,1,0xb89a88);F_="B terug";}
+ if(mpg==M_QUIT){TC(NAME_ " afsluiten?",56,1,0xfff0dc);TC("Glovia past op het hutje.",78,1,0xb89a88);btn("ja, sluit",34,116,80,msel==0);btn("nee",126,116,80,msel==1);F_="A kies   B terug";}
  rect(10,208,220,1,0x3a2430);TC(F_,211,1,0xd6a24a);}
 #include "montage.h"
+#ifdef ONLINE
+static void lcap(float dt);
+#endif
 EXP(quitting) int quitting(void){return quit>0;}
 EXP(quitdone) int quitdone(void){return quit>qend+.1f;}
 EXP(menuopen) int menuopen(void){return menu;}
@@ -941,9 +1010,9 @@ EXP(setopt) void setopt(int i,int v){if(v<0)return;if(i>=15){if(i<20&&v<=10)*(in
 EXP(paused) int paused(void){return (app==9&&dpau)||(app==8&&tpau)||(app==13&&iv>=0&&rpau);}
 EXP(seekto) float seekto(void){float t=dseek;dseek=-1;return t;}
 EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;nowm+=dt/60;if(nowm>=1440)nowm-=1440;bgm+=dt;if(menu)dt=0;appt+=dt;if(greet>=0)greet+=dt;if(media>=0)mt=media;else if(!menu&&!((app==9&&dpau)||(app==8&&tpau)||(app==13&&iv>=0&&rpau)))mt+=dt;if(app==4)mt=bgt;if(app==3)mt=pgt;if(app==13&&iv<0)mt=rk==R_SHOW||rk==R_PART?pgt:RTOT-6;if(!menu)prog(dt);dkey+=dt;if(greet>=0&&greet<8.6f&&media>=0&&app<0)greet=media;
- if(swait>0)swait-=real;if(app>=0)voxstep(real);
+ if(scr==0&&quit<=0)usestep(real);if(swait>0)swait-=real;if(app>=0)voxstep(real);
  if(iris<1){iris+=dt/.34f;if(iris>=1&&next>=-1){int a=next;next=-2;iris=1.0001f;if(a<0){app=-1;greet=-1;still=0;}else{greet=-1;openapp(a);}iris=1.0002f;}}
- if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);TCO("error",28,3,0xfff0dc);TCO(".offline",70,3,0xe08a96);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
+ if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);TCO("error",28,3,0xfff0dc);TCO(NAME_+5,70,3,0xe08a96);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
  else if(mon){voxstep(dt);montage_in(dt);}
  else if(app<0){ncap=tslot()==4;voxstep(dt);histep(dt);home(dt);ncap=0;}
  else switch(app){case 0:a_krant();break;case 1:a_ster(dt);break;case 2:a_brief();break;case 3:a_pod();break;
@@ -951,6 +1020,10 @@ EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;
   case 5:a_hoor(dt);break;case 6:if(bmode)a_bank(dt);else a_vraag(dt);break;case 7:a_dag(dt);break;case 8:tmach(dt);break;case 9:docu(dt);break;case 10:a_puz(dt);break;case 11:a_kast(dt);break;case 12:a_gel();break;case 13:if(iv>=0){a_intro();if(mt>IVD.end-.12f)showstart();}else a_show();break;case 14:a_bord(dt);break;}
  if(scr==0&&app>=0){const float LEN[N]={0,0,TR_[S_BR].len,0,0,0,0,0,TTOT-1,0,0,0,0,0,0};if(LEN[app]>0&&!(app==13&&iv>=0)){if(mt>LEN[app]){rect(28,90,184,26,0x140d10);rect(28,90,184,1,0x5a3a48);rect(28,115,184,1,0x5a3a48);TC("A opnieuw    B terug",93,1,0xf6d080);}else if(appt<3.2f&&app!=9&&app!=8&&app!=13)TO("B terug",W-6-tlen("B terug",1),app==8||app==4||app==9?182:app==2?0:182,1,0xf6d080);}}
  float r=1;if(next>=-1&&iris<1)r=1-iris;else if(appt<.34f&&app>=0)r=appt/.34f;if(r<1){float R=r*175;for(int y=0;y<H;y++)for(int x=0;x<W;x++){float dx=x-120,dy=y-112;if(dx*dx+dy*dy>R*R)put(x,y,0x0a0608);}}
+
+#ifdef ONLINE
+ if(scr==0&&!mon&&quit<=0)lcap(real);
+#endif
  if(menu)drawmenu(real);if(quit>0)drawquit(real);
  if(obri!=1)for(int y=0;y<H;y++)for(int x=0;x<W;x++)for(int c=0;c<3;c++){int v=fb[y][x][c];fb[y][x][c]=obri?cl(v*1.18f+6,0,255):v*.6f;}
 }
@@ -983,3 +1056,6 @@ static void unb(u8*d,int o,int n){for(int i=0;i<n;i++)d[i]=(blob[o+(i>>3)]>>(7-(
 EXP(init) void init(void){fm_init();ns_init();for(int c=0;c<112;c++){u8*p=blob+D_FONT+c*44;fw[c]=p[0];for(int j=0;j<20;j++)for(int i=0;i<16;i++)fg[c][j][i]=(p[4+j*2+(i>>3)]>>(7-(i&7)))&1;}
  unb((u8*)land,D_LAND,720*1440);unb((u8*)nl,D_NL,278*240);unb((u8*)sun,D_SUN,169*240);for(int i=0;i<5;i++){VOA[VON+i]=DVA[i];VOL_[VON+i]=DVL[i];}
  na=2400;for(int i=0;i<na;i++)aenv[i]=.35f+.15f*sinf(i*.05f);bake();cam=270;}
+#ifdef ONLINE
+#include "live.h"
+#endif

@@ -7,7 +7,7 @@ static void bpick(void){int sl=tslot(),want=sl<2?1:sl==2?2:3,C[NBQ],n=0;if(bmany
  for(int pass=0;pass<4&&!n;pass++)for(int i=0;i<NBQ;i++){if(basked[i>>5]>>(i&31)&1)continue;int t=BQ[i].t;if(pass<3&&t&&t!=want)continue;if(pass==0&&(t!=want||h2(DAY_NUM+nban,3)%3==0))continue;if(pass<2&&BQ[i].c==blast)continue;C[n++]=i;}
  bq=C[h2(DAY_NUM*1440+(int)nowm+(int)(ot*7),nban*31+5)%n];blast=BQ[bq].c;bsel=0;bph=B_ASK;bt_=bpt=0;qwob=0;voxf(1000+bq);}
 static void bopen(void){bmode=1;bpick();}
-static void bphone(void){bfrom=bmode;bmode=2;qpage=0;voxf(1131);}
+static void bphone(void){if(ONL_)return;bfrom=bmode;bmode=2;qpage=0;voxf(1131);}
 static void bkey(int k,int lr,int ud){if(bmode==2){int n=qrpages();if(lr&&n>1){qpage=(qpage+lr+n)%n;play(S_PAGE);}if(k==K_A&&bfrom!=1){bopen();}else if(k==K_A){bmode=1;}return;}
  if(k==K_X){bphone();play(S_OPEN);return;}
  if(bph==B_ASK){if(ud||lr){bsel=(bsel+(ud?ud:lr)+4)%4;qwob=.3f;play(S_BLIP);}if(k==K_A){bph=B_WRITE;bpt=0;play(S_PEN);}return;}
@@ -49,7 +49,7 @@ static void a_bank(float dt){qwob=fmaxf(0,qwob-dt);if(bmode==2){bqr();return;}bt
   if(r&&arm==1)for(int k=0;k<6;k++){float a=fmodf(bpt*.7f+k*.17f,1);if(bpt>k*.12f&&a<.9f)heart(12+hf(k,3)*46+4*sinf(a*7+k),84-a*30,k&1?0xf6d080:0xe86a86);}}
  arm=0;sway=0;float in=bph==B_ASK?0:cl(bpt/.3f,0,1);if(bph==B_ASK||in<1)bcards();if(in>0)bpaper(bph==B_REACT?1:in,r?99:bpt-.35f);
  if(r)qbubble(BR[brep][0],BR[brep][1],bpt*34,1);else qbubble(Q->q[0],Q->q[1],bt_*30,0);
- if(bph==B_ASK){const char*K_[6]={"A","kies","X","telefoon","B","stop"};qkeys(K_,3);}else{const char*K_[2]={"A",r?"volgende":"..."};qkeys(K_,1);}
+ if(bph==B_ASK){const char*K_[6]={"A","kies",ONL_?"B":"X",ONL_?"stop":"telefoon","B","stop"};qkeys(K_,ONL_?2:3);}else{const char*K_[2]={"A",r?"volgende":"..."};qkeys(K_,1);}
  if(bph==B_WRITE){if(bpt>.7f+strlen(Q->a[bsel])/24.f){bph=B_REACT;bpt=0;brep=mo*6+h2(nban*7+bq,DAY_NUM)%6;voxf(1100+brep);basked[bq>>5]|=1u<<(bq&31);if(nban<128)bans[nban++]=bq<<2|bsel;answers++;}}
  else if(r&&bpt>voxl+.7f&&(bpt>50||voxt>=voxl))bpick();}
 EXP(qrtext) const char*qrtext(void){static char t[160];t[0]=0;if(app==6&&bmode==2&&qrpages())qrlink(qpage,t);return t;}

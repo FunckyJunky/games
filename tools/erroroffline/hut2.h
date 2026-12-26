@@ -39,15 +39,25 @@ static void a_pod(void){int on_=bgs==P_POD,run=on_&&!bgp;for(int y=0;y<222;y++)f
  for(int k=0;k<150;k++){float a=3.1416f*k/149;for(int w=0;w<6;w++)rect(120+(44-w)*cosf(a),52-(46-w)*sinf(a),2,2,w<2?0x9aa6bc:0x4a5468);}for(int s=-1;s<=1;s+=2){disc(120+s*42,62,11,19,(const u32[]){0x5a1c2a,0x8a2c3c,0xc8505a,0xf09a90},4,1.6f,1.4f);disc(120+s*33,62,6,16,(const u32[]){0x1c2030,0x2a3044,0x3c4458,0x4a5468},4,1.4f,1);}
  for(int k=0;k<15;k++){int h=run?4+20*fabsf(sinf(ot*(3+hf(k,1)*4)+k))*hf(k,(int)(ot*8)):2;rect(92+k*4,62-h/2,2,h,0x7fe0c0);}
  if(npod){for(int k=0;k<3&&k<npod;k++){int q=npod<4?k:(podsel+k-1+npod)%npod,on=q==podsel,cur_=on&&psl<npod;char b[30];int n=0;for(const char*s=pod[q];*s&&n<28;s++)b[n++]=*s;b[n]=0;while(n&&tlen(b,1)>206)b[--n]=0;if(on)rect(8,91+k*18,224,18,cur_?0x3a6088:0x22344e);if(on_&&q==podon){rect(13,96+k*18,3,8,run?0x7fe0c0:0xf6d080);}T(b,20,89+k*18,1,cur_?0xfff0dc:on?0xc8d4e0:0x7f9ab0);}
-  rect(20,150,200,4,0x274064);if(podon==podsel&&podlen>0)rect(20,150,200*cl(pgt/podlen,0,1),4,0xe08a96);char t[40];if(on_&&podon==podsel&&podlen>0)sprintf(t,"%d:%02d van %d:%02d",(int)pgt/60,(int)pgt%60,(int)podlen/60,(int)podlen%60);else if(podwhere(podsel)>0)sprintf(t,"verder vanaf %d:%02d",(int)podold/60,(int)podold%60);else sprintf(t,"%d op je kaart",npod);TC(t,154,1,0xd6a24a);}
- else{TC("Nog geen podcasts.",96,1,0xfff0dc);TC("Zet ze met error.sync op de kaart",116,1,0x9fc4d8);TC("(map Music/Podcasts).",133,1,0x9fc4d8);}
+  rect(20,150,200,4,0x274064);if(podon==podsel&&podlen>0)rect(20,150,200*cl(pgt/podlen,0,1),4,0xe08a96);char t[40];if(on_&&podon==podsel&&podlen>0)sprintf(t,"%d:%02d van %d:%02d",(int)pgt/60,(int)pgt%60,(int)podlen/60,(int)podlen%60);else if(podwhere(podsel)>0)sprintf(t,"verder vanaf %d:%02d",(int)podold/60,(int)podold%60);else sprintf(t,ONL_?"%d van internet":"%d op je kaart",npod);TC(t,154,1,0xd6a24a);}
+ else{TC("Nog geen podcasts.",96,1,0xfff0dc);TC(ONL_?"Ik haal ze op van internet.":"Zet ze met error.sync op de kaart",116,1,0x9fc4d8);TC(ONL_?"":"(map Music/Podcasts).",133,1,0x9fc4d8);}
  for(int i=0;i<2;i++){int y=176+i*22,on=psl==npod+i;if(on)rect(8,y-1,224,20,0x3a6088);T(i?"muziek erbij":"podcast",14,y-2,1,on?0xfff0dc:0x9fb4c8);slbar(100,y+6,124,i?vpm:vpo,on);}
  plate(4,4);hint(psl>=npod?"< > zachter en harder   B terug":run&&podon==podsel?"A pauze   < > 15 sec   B speelt door":"^ v kies   A speel   B terug");}
 /* ---- the morning song: goes round until you switch it off ---- */
-static void a_lied(void){float t=fminf(bgt,SOLEN-.1f);song_draw(t);if(bgp)for(int y=0;y<202;y++)for(int x=0;x<W;x++){u8*q=fb[y][x];q[0]*=.45f;q[1]*=.45f;q[2]*=.55f;}panel(t,SOLEN);
+#ifdef ONLINE
+static void lsongcap(void);
+#endif
+static void a_lied(void){float t=lsong?6+fmodf(bgt,SOLEN-9):fminf(bgt,SOLEN-.1f);song_draw(t);if(bgp)for(int y=0;y<202;y++)for(int x=0;x<W;x++){u8*q=fb[y][x];q[0]*=.45f;q[1]*=.45f;q[2]*=.55f;}panel(t,SOLEN);
+#ifdef ONLINE
+ if(lsong)lsongcap();
+#endif
  if(bgp){TCO("uitgezet",84,2,0xf6d080);}
  if(dkey<2.2f&&dkey<appt-.05f&&!bgp){rect(18,138,204,46,0x140d10);rect(18,138,204,1,0x5a3a48);for(int i=0;i<2;i++){T(i?"^v muziek":"<> zang",26,139+i*21,1,0xfff0dc);slbar(110,148+i*21,104,i?vsm:vso,1);}}
- else if(appt<4.2f||bgp){const char*z=bgp?"A aan   B terug":"A uit   <> zang   ^v muziek";TO(z,(W-tlen(z,1))/2,182,1,0xf6d080);}}
+
+#ifdef ONLINE
+ if(appt>4.2f&&appt<9&&!bgp){const char*z="X zing zelf voor morgen";TO(z,(W-tlen(z,1))/2,182,1,0xf6d080);}
+#endif
+ if(!(dkey<2.2f&&dkey<appt-.05f&&!bgp)&&(appt<4.2f||bgp)){const char*z=bgp?"A aan   B terug":"A uit   <> zang   ^v muziek";TO(z,(W-tlen(z,1))/2,182,1,0xf6d080);}}
 /* words in rows, as many cards of two as needed; f 0..1 = how far */
 static void flowt(const char*s,float f,u32 col){static char r[10][64];int n=0,l=0,L[10],tot=strlen(s),c0=0;const char*p=s;r[0][0]=0;
  while(*p&&n<10){const char*e=p;while(*e&&*e!=' ')e++;int k=e-p;char t[64];if(l+k+2>62)k=62-l-2;memcpy(t,r[n],l);if(l)t[l]=' ';memcpy(t+l+(l>0),p,k);t[l+(l>0)+k]=0;if(l&&tlen(t,1)>226){L[n]=c0+l;c0=L[n];if(++n>9)break;l=0;r[n][0]=0;continue;}l+=(l>0)+k;memcpy(r[n],t,l+1);p=e;while(*p==' ')p++;}

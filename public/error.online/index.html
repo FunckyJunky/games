@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>error.online</title>
+<!-- error.online: Mini Glovia's hut from the FunKey S (tools/erroroffline), on the iPhone and online. The engine is the same C code (eo.wasm, built every night with the day),
+     the sound comes out of the FunKey's own OPK. app.js is the machine around it; the real Glovia talks from a hidden m.glovia page of the same site. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2b1420">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="error.online">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#2b1420;--body:#dca03c;--edge:#a9701f;--cream:#fff0dc;--ink:#3a1826}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--cream);font:16px/1.45 "Jersey 10",ui-rounded,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(6px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom));overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#dev{background:var(--body);border-radius:30px;padding:12px 10px 14px;box-shadow:inset 0 3px 0 #f0c070,inset 0 -7px 0 var(--edge),0 14px 34px #0007;touch-action:none}
+#scr{position:relative;background:#120a0c;border-radius:14px;padding:8px;line-height:0;margin:0 auto;width:max-content}
+canvas{display:block;image-rendering:pixelated;border-radius:3px;touch-action:none}
+#go{position:absolute;inset:0;border:0;border-radius:14px;background:#120a0c55;color:var(--cream);font:600 20px/1.3 ui-rounded,system-ui,sans-serif;display:grid;place-items:end center;padding-bottom:5%;cursor:pointer}
+#go span{background:var(--cream);color:var(--ink);border-radius:26px;padding:13px 24px}
+</style></head><body>
+<h1>error.online</h1>
+<div id="dev"><div id="scr"><canvas id="c" width="240" height="240" role="img" aria-label="Het scherm van het hutje"></canvas><button id="go" disabled><span id="gt">Laden</span></button></div>
+<style>
+/* laid out like the FunKey S: menu in the middle under the hinge, X Y A B as a diamond, Fn and Start below */
+#hinge{height:16px;margin:8px -4px 0;border-radius:5px;background:linear-gradient(#a86f1c,#c98a2a 45%,#8f5d14);display:flex}
+#hinge i{flex:1;border-right:2px solid #7d5010}#hinge i:last-child{border:0;flex:.5}#hinge i:nth-child(2){flex:2.2}
+#pad{display:flex;justify-content:space-between;position:relative;padding:12px 0 0;max-width:352px;margin:auto}
+.well{position:relative;width:150px;height:150px;border-radius:50%;background:#cf8f2b;box-shadow:inset 0 3px 7px #8a5a1466}
+#dev button{position:absolute;border:0;padding:0;cursor:pointer;background:#191716;color:#8d8580;font:600 19px/1 ui-rounded,system-ui,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:inset 0 2px 0 #3c3835,0 2px 0 #7a4e10}
+#dev #go{background:#120a0c55;color:var(--cream);font-size:20px;box-shadow:none;font-weight:600}
+#dp button{width:48px;height:48px}
+#dp svg{width:16px;height:16px;fill:#6f6863}
+#L{left:4px;top:51px;border-radius:9px;clip-path:polygon(0 0,66% 0,100% 50%,66% 100%,0 100%)}#R{right:4px;top:51px;border-radius:9px;clip-path:polygon(34% 0,100% 0,100% 100%,34% 100%,0 50%)}
+#U{left:51px;top:4px;border-radius:9px;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%)}#D{left:51px;bottom:4px;border-radius:9px;clip-path:polygon(50% 0,100% 34%,100% 100%,0 100%,0 34%)}
+#dp #L,#dp #R{width:54px}#dp #U,#dp #D{height:54px}
+#dp #L svg{margin-right:14px}#dp #R svg{margin-left:14px}#dp #U svg{margin-bottom:14px}#dp #D svg{margin-top:14px}
+#ab button{width:50px;height:50px;border-radius:50%}
+#X{left:50px;top:3px}#B{left:50px;bottom:3px}#Y{left:3px;top:50px}#A{right:3px;top:50px}
+#ab #A,#ab #B{color:#f6e6c8}
+#dev #M{left:50%;top:0;margin-left:-22px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#191716 0 12px,#c98a2a 13px 100%);box-shadow:inset 0 2px 5px #8a5a1488;z-index:2}
+#mt{position:absolute;left:0;right:0;top:44px;text-align:center;color:#7a4e10;font:600 13px/1 ui-rounded,system-ui,sans-serif;pointer-events:none}
+#low{display:flex;justify-content:space-between;align-items:center;max-width:340px;margin:auto;padding:8px 6px 0;height:52px}
+.holes{width:56px;height:36px;background:radial-gradient(circle,#4a3010 2px,transparent 2.6px) 0 0/18.6px 12px}
+#fs{position:relative;width:132px;height:44px;border-radius:22px;background:#cf8f2b;box-shadow:inset 0 2px 5px #8a5a1466}
+#fs #F{position:absolute;left:22px;top:10px;width:24px;height:24px;border-radius:50%;background:#191716;box-shadow:inset 0 2px 0 #3c3835}
+#fs #S{right:12px;top:0;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#191716 0 12px,transparent 12.6px);box-shadow:none}
+#dev button.on{filter:brightness(1.7);transform:translateY(1px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#dev{min-width:min(366px,100%)}
+#n{max-width:38ch;text-align:center;margin:10px 0 0;color:#e8c9bd;font:16px/1.45 ui-rounded,system-ui,sans-serif}
+/* what the FunKey does not have: a microphone and a camera, where its loudspeaker holes are, and a small lamp on the hinge */
+#dev .on_{position:static;display:grid;place-items:center;width:56px;height:44px;border-radius:14px;background:#191716;color:#f6e6c8}
+#dev .on_ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#dev .on_[aria-pressed=true]{background:#e08a96;color:#2a1018}#dev .on_[aria-busy=true]{animation:wait 1s infinite alternate}@keyframes wait{to{opacity:.45}}
+#hinge{position:relative}#led{position:absolute;right:16px;top:4px;width:8px;height:8px;border-radius:50%;background:#4a2f08;box-shadow:inset 0 0 0 1px #7d5010}#led[data-s=on]{background:#8fe07a;box-shadow:0 0 6px #8fe07a}#led[data-s=talk]{background:#ff8f9c;box-shadow:0 0 8px #ff8f9c}
+#low{max-width:352px}
+#n{min-height:2.9em;margin:8px 0 0;font-size:15px}#n button{border:0;background:none;color:#f6d080;font:inherit;text-decoration:underline;padding:8px;margin:-8px 0;cursor:pointer}
+#glo{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:.01;pointer-events:none;z-index:-1}
+dialog{border:0;border-radius:22px;background:#fff4e2;color:#3a1826;padding:20px;width:min(340px,calc(100% - 28px));font:16px/1.45 ui-rounded,system-ui,sans-serif}dialog::backdrop{background:#1a0a12cc}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.2}dialog p{margin:0 0 14px}dialog input[type=text]{width:100%;min-height:52px;border:2px solid #d9bfa4;border-radius:14px;padding:0 14px;font:600 24px/1 ui-monospace,monospace;letter-spacing:.12em;background:#fff;color:#3a1826}
+dialog button,dialog .row{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:25px;margin-top:10px;background:#f6d080;color:#3a1826;font:650 17px/1.2 ui-rounded,system-ui,sans-serif;cursor:pointer}dialog button.no{background:#efdcc4}#pst{min-height:1.4em;margin:10px 0 0;color:#a8404c}
+</style>
+<div id="hinge" aria-hidden="true"><i></i><i></i><i></i><i></i><b id="led"></b></div>
+<div id="pad"><div id="dp" class="well">
+<button id="U" aria-label="Omhoog"><svg viewBox="0 0 20 20"><path d="M10 4l7 11H3z"/></svg></button><button id="L" aria-label="Links"><svg viewBox="0 0 20 20"><path d="M4 10l11-7v14z"/></svg></button><button id="R" aria-label="Rechts"><svg viewBox="0 0 20 20"><path d="M16 10L5 3v14z"/></svg></button><button id="D" aria-label="Omlaag"><svg viewBox="0 0 20 20"><path d="M10 16L3 5h14z"/></svg></button></div>
+<button id="M" aria-label="Menu: opties"></button><div id="mt" aria-hidden="true">menu</div>
+<div id="ab" class="well"><button id="X" aria-label="X: Glovia doet iets">X</button><button id="Y" aria-label="Y: Glovia zwaait">Y</button><button id="A">A</button><button id="B">B</button></div></div>
+<div id="low"><button id="MIC" class="on_" aria-pressed="false" aria-label="Praat met Glovia"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="fs"><button id="F" aria-label="Fn: instellingen van de telefoon"></button><button id="S" aria-label="Start"></button></div><button id="CAM" class="on_" aria-pressed="false" aria-label="Laat Glovia meekijken"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.500-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg></button></div></div>
+<p id="n" role="status"></p>
+<dialog id="pair"><form method="dialog"><h2>Is dit jouw Glovia?</h2><p>Open de grote Glovia, ga naar Settings, App, m.glovia en tik op Show a number. Typ dat nummer hier. Dat hoeft maar een keer.</p><input id="num" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Het nummer uit de grote Glovia"><p id="pst" role="status"></p><button class="no" value="x">Later</button></form></dialog>
+<dialog id="set"><form method="dialog"><h2>Deze telefoon</h2><button type="button" id="b_bell">Ochtendbericht aan</button><button type="button" id="b_loc">Locatie: waar je bent</button><button type="button" id="b_pair">Koppel met Glovia</button><button class="no" value="x">Klaar</button></form></dialog>
+<script type="module" src="app.js?1"></script></body></html>

@@ -8,14 +8,18 @@
 // Her journal pages follow by themselves (unwritten() in brain.js).
 import "../public/other/glovia/brain.js";
 import { readRow } from "./glo.js";
+import { fromCard } from "./online.js";
+import { used } from "../public/error.online/stand.js";
 const { merge } = globalThis.Glo, DAY = 864e5, one = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f<>]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n), D_ = /^\d{4}-\d\d-\d\d$/, T_ = /^(\d\d?):(\d\d)/;
-const NAME = { erroroffline: "error.offline" };
+const NAME = { erroroffline: "error.offline" }, FROM = { erroronline: "On their phone (error.online)" };   // error.online: the same hut on the phone, public/error.online
 
 const cells = (l) => { const o = []; let c = "", q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (q) { if (h === '"' && l[i + 1] === '"') { c += h; i++; } else if (h === '"') q = false; else c += h; } else if (h === '"' && !c) q = true; else if (h === ",") { o.push(c); c = ""; } else c += h; } return [...o, c]; };
 const said = (q, a) => { q = one(q, 160); a = one(a, 160); return !a ? "" : /[?!.:]$/.test(q) ? `${q} ${a}` : `${q}: ${a}`; };
 /** a file -> [{d: day, h: time or "", x}] */
 export function lines(name, x) {
-  const L = String(x || "").replace(/^\ufeff/, "").split(/\r?\n/).filter((l) => l.trim()), o = []; if (!L.length) return o;
+  const L = String(x || "").replace(/^\ufeff/, "").split(/\r?\n/).filter((l) => l.trim()), o = []; let stand = ""; if (!L.length) return o; for (let i = L.length - 1; i >= 0; i--) if (/^[^\t]*\t#/.test(L[i])) stand ||= (/^[^\t]*\t#stand\t(.+)$/.exec(L.splice(i, 1)[0]) || [])[1] || "";   // "#stand": how the hut stands, for the phone (src/online.js), not for her journal
+  if (!L.length && !stand) return o;
+  if (stand) { const s = stand.replace(/~/g, "\n"); for (const m of new Set([...s.matchAll(/^use (\d+) /gm)].map((q) => +q[1]))) { const x_ = used(s, m, 0); if (x_) o.push({ d: new Date(Date.UTC(2000, 0, 1) + m * DAY).toISOString().slice(0, 10), h: "", x: `Hoe lang: ${x_}` }); } }
   if (/\.tsv$/i.test(name)) { for (const l of L) { const [w, ...r] = l.split("\t"), [d, h = ""] = String(w).trim().split(/[ T]/); if (D_.test(d) && r.length) o.push({ d, h, x: r.length > 1 && r[1].trim() ? said(r[0], r.slice(1).join(" ")) : one(r[0], 300) }); } return o; }
   const H = cells(L[0]).map((s) => s.trim().toLowerCase()), at = (...n) => H.findIndex((h) => n.includes(h)), d_ = at("datum", "dag", "date"), t_ = at("tijd", "time"), q_ = at("vraag", "question"), a_ = at("antwoord", "answer"); if (d_ < 0) return o;
   // the morning questions of error.offline have short column names
@@ -39,7 +43,7 @@ export function home(S, files, ahead, now = Date.now()) {
       const P = [""]; for (const x of e.L) { if (P.at(-1).length + x.length > 640) P.push(""); P[P.length - 1] += (P.at(-1) ? "; " : "") + x; }
       const w = T_.exec(e.h), a = Number(f.at) || 0, t = Math.min(now, w ? e.s + (+w[1] * 60 + +w[2]) * 6e4 : a >= e.s && a < e.s + DAY ? a : e.s + DAY / 2);   // no time in the file: when it was written, or else noon
       P.slice(0, 12).forEach((p, i) => {
-        const id = `fk-${app}-${d}-${i}`, x = `On their FunKey (${NAME[app] || app}), to the small Glovia: ${p}`, k = S.moments.findIndex((m) => m.id === id), old = S.moments[k];
+        const id = `fk-${app}-${d}-${i}`, x = `${FROM[app] || `On their FunKey (${NAME[app] || app})`}, to the small Glovia: ${p}`, k = S.moments.findIndex((m) => m.id === id), old = S.moments[k];
         if (old && (old.del || old.x === x)) return; const m = { id, t: old ? old.t : t + i, x, p: "", fk: 1, at: Math.max(now, (old?.at || 0) + 1) }; if (old) S.moments[k] = m; else S.moments.push(m); days.add(d);
       });
     }
@@ -49,7 +53,7 @@ export function home(S, files, ahead, now = Date.now()) {
 
 export async function funkey(env, k, b) {
   const files = (Array.isArray(b.files) ? b.files : []).filter((f) => f && typeof f.x === "string").slice(0, 20), ahead = Math.abs(Number(b.ahead)) <= 14 * 36e5 ? Number(b.ahead) : 0;
-  let r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Glovia does not know this code. Copy it from the app: More, Your private code." } };
+  await fromCard(env, k, files).catch((e) => console.log("hut card", String(e).slice(0, 100))); let r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Glovia does not know this code. Copy it from the app: More, Your private code." } };
   for (let i = 0; i < 5; i++) {
     const S = merge(r.data, null), days = home(S, files, ahead); if (!days.length) return { o: { ok: true, days: [], news: 0 } };
     const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(S), k, r.at).run(); if (w.meta.changes) return { o: { ok: true, days, news: days.length } };

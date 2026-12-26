@@ -30,6 +30,11 @@ export class GloviaBell {
     const s = (await st.get("s")) || { mode: "", who: "glovia", tz: "", subs: [], rem: [], sent: [], rung: [], talked: 0, think: 0 };
     if (m.op === "sync" && !s.mode && !m.reminders.length && !m.ride) return json({ ok: true, on: false });
     s.k = m.k;
+    if (m.op === "hut") {   // error.online: one message each morning when the new day of the hut is there. Its phones are apart from Glovia's own
+      const u = m.sub, k = (u && u.keys) || {}, h = s.hut || { subs: [], day: "" }; if (m.tz) s.tz = String(m.tz).slice(0, 60);
+      if (u && (!PUSH || !PUSH.ok(this.env, String(u.endpoint || "")) || !/^[A-Za-z0-9_-]{80,100}$/.test(k.p256dh || "") || !/^[A-Za-z0-9_-]{16,32}$/.test(k.auth || ""))) return json({ ok: false, error: "sub" });
+      h.subs = [...h.subs.filter((x) => !u || x.endpoint !== u.endpoint), ...(m.on && u ? [{ endpoint: u.endpoint, p256dh: k.p256dh, auth: k.auth }] : [])].slice(-PHONES); h.at = Math.min(1439, Math.max(0, m.at | 0)); s.hut = h; await this.plan(s); await st.put("s", s); return json({ ok: true, on: !!h.subs.length });
+    }
     if (m.op === "sync") { s.rem = m.reminders; if (!m.ride || !s.ride || m.ride.at !== s.ride.at) s.ride = m.ride; else s.ride.done = [...new Set([...s.ride.done, ...m.ride.done])]; s.talked = Math.max(s.talked, m.talked || 0); }
     if (m.op === "set" || m.op === "try") {
       if (["off", "reminders", "all"].includes(m.mode)) { if (m.mode !== s.mode) s.think = 0; s.mode = m.mode; }
@@ -54,6 +59,9 @@ export class GloviaBell {
   async plan(s) {
     const now = Date.now(), z = ahead(s.tz), on = s.subs.length && s.mode !== "off"; if (on && s.mode === "all" && !(s.think > now)) s.think = this.later(s, 3 * HOUR);
     const all = on ? s.rem.map((r) => nextTime(r, now - 1, z)).filter(Boolean) : []; if (on && s.mode === "all") all.push(s.think); if (on) all.push(...this.stops(s).map((x) => x.t).filter((t) => t > now - 5 * 60e3));
+    if (s.hut && s.hut.subs.length) { const l = new Date(now + z), t = Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) + s.hut.at * 6e4 - z; all.push(s.hut.day === l.toISOString().slice(0, 10) || now > t + 3 * HOUR ? t + 24 * HOUR : t);
+      // and two or three times a week Harmen knocks, at an hour when people are up
+      if (!(s.hut.vis > now - 2 * HOUR)) { const d = new Date(now + z + (1.6 + Math.random() * 1.8) * 24 * HOUR); d.setUTCHours(11 + Math.floor(Math.random() * 9), Math.floor(Math.random() * 60), 0, 0); s.hut.vis = d.getTime() - z; } all.push(Math.max(now + 1000, s.hut.vis)); }
     if (all.length) await this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...all))); else await this.ctx.storage.deleteAlarm();
   }
   // what is still to be said about their trip: leaving (four minutes before), and per ride the last stop before theirs
@@ -84,8 +92,18 @@ export class GloviaBell {
       if (now - s.talked < 4 * HOUR) s.think = this.later(s, 3 * HOUR); else if (today >= A_DAY || now - last < 4 * HOUR) s.think = this.later(s, 8 * HOUR); else if (quiet >= 3 && now - last < 3 * 24 * HOUR) s.think = this.later(s, 24 * HOUR);
       else { await st.put("s", s); try { const x = await this.idea(s); if (x) await this.send(s, x, "idea"); } catch (e) { console.log("glo idea", String(e).slice(0, 160)); } s.think = this.later(s, quiet ? 10 * HOUR : 5 * HOUR); }
     }
+    if (s.hut && s.hut.subs.length) { const l = new Date(now + z), day = l.toISOString().slice(0, 10), mi = l.getUTCHours() * 60 + l.getUTCMinutes(); if (s.hut.day !== day && mi >= s.hut.at - 1 && mi < s.hut.at + 180) await this.morning(s, day);
+      if (s.hut.vis && s.hut.vis <= now + 1500) { const late_ = now > s.hut.vis + 2 * HOUR; s.hut.vis = 0; if (!late_) { const L = ["Klop klop! Harmen staat voor de deur. Hij heeft een vis bij zich.", "Klop klop! Harmen is er. Hij zegt dat hij niets te zeggen heeft, dus dit gaat even duren.", "Klop klop! Harmen vraagt of de koffie al klaar is.", "Klop klop! Harmen staat buiten te mopperen over de wind. Laat je hem binnen?", "Klop klop! Harmen heeft nieuws uit de haven."]; await this.hutPush(s, L[Math.random() * L.length | 0], "harmen"); } } }
     // what came in while she was writing
-    const f = await st.get("s"); if (!f) return; f.sent = s.sent; f.rung = s.rung; if (f.ride && s.ride && f.ride.at === s.ride.at) f.ride = { ...s.ride, done: [...new Set([...s.ride.done, ...f.ride.done])] }; f.think = s.think; f.subs = f.subs.filter((x) => !(s.dead || []).includes(x.endpoint)); await this.plan(f); await st.put("s", f);
+    const f = await st.get("s"); if (!f) return; f.sent = s.sent; f.rung = s.rung; if (f.ride && s.ride && f.ride.at === s.ride.at) f.ride = { ...s.ride, done: [...new Set([...s.ride.done, ...f.ride.done])] }; f.think = s.think; if (f.hut && s.hut) f.hut = { ...f.hut, day: s.hut.day, vis: s.hut.vis, subs: f.hut.subs.filter((x) => !(s.dead || []).includes(x.endpoint)) }; f.subs = f.subs.filter((x) => !(s.dead || []).includes(x.endpoint)); await this.plan(f); await st.put("s", f);
+  }
+  async morning(s, day) {
+    s.hut.day = day; s.dead = s.dead || []; let d = null; try { d = await (await this.env.ASSETS.fetch(new Request("https://error.blue/error.online/day.json"))).json(); } catch (e) {}
+    const body = d && d.date === day ? `Goedemorgen! Je lied staat klaar: "${d.song}". Kom je even in het hutje?` : "Goedemorgen! Het vuur brandt al. Kom je even in het hutje?"; await this.hutPush(s, body, "hut");
+  }
+  async hutPush(s, body, tag) {
+    const msg = { title: tag === "harmen" ? "Harmen" : "Mini Glovia", body, tag, url: "/error.online/" }; s.dead = s.dead || [];
+    const r = await Promise.allSettled(s.hut.subs.map(async (x) => [x, await PUSH.send(this.env, x, msg)])); for (const o of r) if (o.status === "fulfilled" && (o.value[1] === 404 || o.value[1] === 410)) s.dead.push(o.value[0].endpoint);
   }
   async send(s, text, kind) {
     const msg = { title: (CAST[s.who] || CAST.glovia).n, body: text, tag: kind === "reminder" ? "glo-" + Date.now() : "glo-hi", url: "/other/glovia/#hi=" + encodeURIComponent(text) }; s.dead = s.dead || [];

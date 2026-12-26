@@ -1,6 +1,7 @@
 /* error.offline - a morning in a little hut by the sea, new every day (FunKey S, SDL 1.2, 240x240).
  * app.c draws and decides; this file is the machine around it: screen, buttons, sound, clock, card, lid. */
 #include "app.c"
+#include "state.h"
 #include "audio.h"
 #include <dirent.h>
 #include <signal.h>
@@ -12,39 +13,23 @@ static char sdir[400],spath[460],exedir[400];static char**g_argv;static int runn
 static const char*ap(const char*f){static char p[2][560];static int k;k^=1;snprintf(p[k],sizeof p[k],"%s/%s",adir,f);return p[k];}
 /* ---- the clock: civil time without libc's time zone files */
 static int days_(int y,int m,int d){y-=m<=2;int e=y/400,yo=y-e*400,doy=(153*(m+(m>2?-3:9))+2)/5+d-1,doe=yo*365+yo/4-yo/100+doy;return e*146097+doe-730425;} /* 2000-01-01 = 0 */
-static int nday=DAY_NUM;static long nmin=0;static long lastmin=-1;
+static int nday=DAY_NUM;
 static void clock_(void){time_t t=time(0);struct tm*m=localtime(&t);if(!m)return;nday=days_(m->tm_year+1900,m->tm_mon+1,m->tm_mday);if(getenv("EO_TIME")){int h=0,q=0,dd=0;if(sscanf(getenv("EO_TIME"),"%d:%d:%d",&dd,&h,&q)>=2){nday=DAY_NUM+dd;m->tm_hour=h;m->tm_min=q;}}clockday=nday;nmin=(long)nday*1440+m->tm_hour*60+m->tm_min;nowm=m->tm_hour*60+m->tm_min+m->tm_sec/60.f;}
 static void tell_(void){clock_();long g=lastmin>=0?nmin-lastmin:-1;if(g<0&&lastmin>=0)g=0;if(g>1000000)g=1000000;today(nday,nowm,(int)g);}
 /* ---- what is kept on the card */
-static int mask(const int*a,int n){int r=0;for(int i=0;i<n;i++)if(a[i])r|=1<<i;return r;}
 static void save_state(void){char tmp[500];mkdir(sdir,0755);snprintf(tmp,sizeof tmp,"%s.new",spath);FILE*f=fopen(tmp,"w");if(!f)return;clock_();
- fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);
- for(int i=0;i<7;i++)if(hist[i].date){fprintf(f,"day %d",hist[i].date);for(int k=0;k<QN;k++)fprintf(f," %d",hist[i].v[k]);fprintf(f,"\n");}
- fprintf(f,"today %d %d %d %d %d %d %d %d %d\n",DAY_NUM,mask(seen,N),mask(solved,4),pz,qstep,cabopen,showseen,(int)(showat<0?-10:showat*10),answers);fprintf(f,"log %d",nlog);for(int i=0;i<nlog;i++)fprintf(f," %d",logs[i]);
- fprintf(f,"\nsong %d %d %d\nme %d %d\nhi %d\n",bgs,bgp,(int)(bgt*10),(int)gx,(int)gy,hiseen);
- fprintf(f,"bank %u %u %u %u\n",basked[0],basked[1],basked[2],basked[3]);for(int a=0;a<nban;a+=30){fprintf(f,"ans %d",DAY_NUM);for(int i=a;i<nban&&i<a+30;i++)fprintf(f," %d",bans[i]);fprintf(f,"\n");}
- if(podon>=0&&podon<npod&&pgc==PG_POD&&pgt>5){snprintf(podname,sizeof podname,"%s",pod[podon]);podold=pgt>podlen-20&&podlen>0?0:pgt;}if(podname[0])fprintf(f,"pod %d %s\n",(int)podold,podname);fflush(f);fsync(fileno(f));fclose(f);rename(tmp,spath);}
-static void load_state(void){FILE*f=fopen(spath,"r");char l[256];int a[16],q=0,had=0;if(!f)return;for(int i=0;i<16;i++)a[i]=0;
- while(fgets(l,sizeof l,f)){
-  if(!strncmp(l,"opt",3)){char*p=l+3,*e;for(int i=0;i<20;i++){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>=0&&v<100)setopt(i,v);}}
-  else if(sscanf(l,"last %ld",&lastmin)==1);
-  else if(sscanf(l,"set %d %d %d",a,a+1,a+2)==3){if(a[0]==DAY_SET){found=a[1]&((1<<(TRN+1))-1);hung=a[2]&1;had=1;}}
-  else if(sscanf(l,"pin %d %d %d",a,a+1,a+2)==3){if(had&&a[0]>=0&&a[0]<7){BP_[a[0]][0]=cl(a[1],8,182);BP_[a[0]][1]=cl(a[2],10,133);}}
-  else if(sscanf(l,"day %d %d %d %d %d %d %d %d",a,a+1,a+2,a+3,a+4,a+5,a+6,a+7)==8){if(q<7&&a[0]<=DAY_NUM&&a[0]>DAY_NUM-7){if(!q&&a[0]!=DAY_NUM)q=1;if(q<7){hist[q].date=a[0];for(int k=0;k<QN;k++)hist[q].v[k]=a[k+1]<0?0:a[k+1]>=QM[k]?QM[k]-1:a[k+1];q++;}}}
-  else if(sscanf(l,"today %d %d %d %d %d %d %d %d %d",a,a+1,a+2,a+3,a+4,a+5,a+6,a+7,a+8)==9){if(a[0]==DAY_NUM){had|=2;for(int i=0;i<N;i++)if(a[1]>>i&1){seen[i]=1;nseen++;}for(int i=0;i<4;i++)solved[i]=a[2]>>i&1;pz=a[3]<0||a[3]>2?0:a[3];qstep=a[4]<0?0:a[4]>QN?QN:a[4];cabopen=a[5]&1;if(cabopen){cabt=100;dig[0]=CODE_A;dig[1]=CODE_B;dig[2]=CODE_C;}showseen=a[6]&1;showat=a[7]*.1f;answers=a[8];if(hist[0].date==DAY_NUM)for(int k=0;k<QN;k++)qv[k]=hist[0].v[k];}else if(a[0]==DAY_NUM-1&&(a[2]&1))pzy=a[3];}
-  else if(!strncmp(l,"log ",4)&&(had&2)){char*p=l+4;int n=strtol(p,&p,10);for(int i=0;i<n&&i<4;i++){long v=strtol(p,&p,10);if(v>=0&&v<4)logs[nlog++]=v;}}
-  else if((had&2)&&sscanf(l,"song %d %d %d",a,a+1,a+2)==3){bgs=a[0]==P_SONG?P_SONG:P_NONE;bgp=a[1]&1;bgt=a[2]*.1f;if(bgt<0||bgt>SOLEN)bgt=0;}
-  else if((had&2)&&sscanf(l,"me %d %d",a,a+1)==2){gx=mkx=cl(a[0],44,RW-44);gy=mky=cl(a[1],170,198);}
-  else if((had&2)&&sscanf(l,"hi %d",a)==1)hiseen=a[0]&1;
-  else if(sscanf(l,"bank %u %u %u %u",basked,basked+1,basked+2,basked+3)==4)basked[3]&=15;
-  else if(!strncmp(l,"ans ",4)){char*p=l+4,*e;if(strtol(p,&p,10)==DAY_NUM)while(nban<128){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>=0&&v<NBQ*4)bans[nban++]=v;}}
-  else if(!strncmp(l,"pod ",4)){char*p=l+4;podold=strtol(p,&p,10);if(*p==' ')p++;p[strcspn(p,"\n")]=0;snprintf(podname,sizeof podname,"%s",p);}}
- fclose(f);if(found>>TRN&1&&!(had&2))found&=~(1<<TRN);}
+ state_write(f);fflush(f);fsync(fileno(f));fclose(f);rename(tmp,spath);}
+static void load_state(void){FILE*f=fopen(spath,"r");if(!f)return;state_read(f);fclose(f);}
 /* what he tells her goes in one list on the card, a line for each answer: day and time, question, answer. error.sync brings it to the big Glovia
  * (src/glo_funkey.js), the QR of vraag2.h brings the same words to the phone. One file only: two would overwrite each other there. */
 static void tell_her(const char*q,const char*q2,const char*a){char p[480];snprintf(p,sizeof p,"%s/glovia.tsv",sdir);mkdir(sdir,0755);if(access(p,F_OK)){char o[480],n[480];snprintf(o,sizeof o,"%s/antwoorden.csv",sdir);snprintf(n,sizeof n,"%s/antwoorden.oud",sdir);rename(o,n);}
  FILE*f=fopen(p,"a");if(!f)return;char b[256];snprintf(b,sizeof b,"%s%s%s\t%s",q,q2?" ":"",q2?q2:"",a);fprintf(f,"%s %02d:%02d\t",DAY_DATE,(int)nowm/60%24,(int)nowm%60);
- static const char*U="\u00e9\0\u00eb\0\u00ef\0\u00f6\0\u00fc\0\u00e8\0\u00e1\0\u00f3\0\u00e7\0\u00ea\0\u00e0\0\u00c9\0\u20ac\0\u00ed\0\u00fa\0\u00f1";for(const char*c=b;*c;c++){if((u8)*c<128){fputc(*c,f);continue;}const char*u=U;for(int n=(u8)*c-128;n>0&&n<16;n--)u+=strlen(u)+1;fputs(u,f);}fputc('\n',f);fclose(f);}
+ put8(f,b);fputc('\n',f);fclose(f);}
+/* how the hut stands goes along in the same file, as one line that is written anew each time you leave: error.sync brings it to error.blue, where it is put together with the phone
+ * (public/error.online/stand.js). A line that starts with # is never a remark for her journal. */
+static void stand_log(void){char p[480],t[500];snprintf(p,sizeof p,"%s/glovia.tsv",sdir);snprintf(t,sizeof t,"%s/glovia.new",sdir);FILE*s=fopen(spath,"r");if(!s)return;FILE*o=fopen(t,"w");if(!o){fclose(s);return;}
+ FILE*f=fopen(p,"r");static char l[12000];if(f){while(fgets(l,sizeof l,f))if(!strstr(l,"\t#stand\t"))fputs(l,o);fclose(f);}
+ fprintf(o,"%s %02d:%02d\t#stand\t",DAY_DATE,(int)nowm/60%24,(int)nowm%60);int c;while((c=fgetc(s))!=EOF)if(c=='\n')fputc('~',o);else if(c>=128){fputc(0xc0|c>>6,o);fputc(0x80|(c&63),o);}else if(c>31&&c!='~')fputc(c,o);fputc('\n',o);fclose(s);fflush(o);int bad=ferror(o);fsync(fileno(o));fclose(o);if(bad)remove(t);else rename(t,p);}
 static void answers_log(void){static int done=0;if(done||qstep<QN||hist[0].date!=DAY_NUM)return;done=1;char p[480];snprintf(p,sizeof p,"%s/glovia.tsv",sdir);FILE*f=fopen(p,"r");char l[300];int old=0;if(f){while(fgets(l,sizeof l,f))if(!strncmp(l,DAY_DATE,10)&&strstr(l,"\tHoe heb je geslapen?\t"))old=1;fclose(f);}if(old)return;
  for(int i=0;i<QN;i++){char a[80];if(i)snprintf(a,sizeof a,"%s",qlabel(i,qv[i]));else snprintf(a,sizeof a,"%d van 10, %s",qv[0],qlabel(0,qv[0]));tell_her(i<6?QT_[i][0]:DAY_Q[0],i<6?QT_[i][1]:DAY_Q[1],a);}}
 static void bank_log(void){static int done=-1;if(done<0)done=nban;for(;done<nban;done++){const Bq*q=&BQ[bans[done]>>2];tell_her(q->q[0],q->q[1],q->a[bans[done]&3]);}}
@@ -84,7 +69,7 @@ static void quit_for_lid(void){
 #ifdef FUNKEY
  if(system("powerdown handle")){}
 #endif
- save_state();{char p[480];snprintf(p,sizeof p,"%s/resume",sdir);FILE*f=fopen(p,"w");if(f){fprintf(f,"%d %ld\n",DAY_NUM,nmin);fclose(f);}}SDL_CloseAudio();SDL_Quit();
+ save_state();stand_log();{char p[480];snprintf(p,sizeof p,"%s/resume",sdir);FILE*f=fopen(p,"w");if(f){fprintf(f,"%d %ld\n",DAY_NUM,nmin);fclose(f);}}SDL_CloseAudio();SDL_Quit();
 #ifdef FUNKEY
  if(system("keymap default")){}
  execlp("instant_play","instant_play","save",g_argv[0],(char*)NULL);execlp("powerdown","powerdown","now",(char*)NULL);
@@ -124,7 +109,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   tick(dt,media());snd_();mix_();present();answers_log();bank_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}
- save_state();SDL_CloseAudio();SDL_Quit();
+ save_state();stand_log();SDL_CloseAudio();SDL_Quit();
 #ifdef FUNKEY
  if(system("keymap default")){}
 #endif

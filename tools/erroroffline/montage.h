@@ -81,4 +81,4 @@ static void drawquit(float dt){if(quit<=0.0101f){mbye=tslot()==4||tslot()==3&&no
  static u8 k[H][W][3];int mixi=t<a+.12f;if(mixi)memcpy(k,fb,sizeof fb);
  float q=cl((t-a)/(qend-a-.35f),0,1);q=q*q*(3-2*q);float z=5.6f*expf(-2.2f*q);int off=tslot()>=3&&t>qend-.55f;outside(mixf_(WX_,WX_-24,q),mixf_(WY_,166,q),z,2,off?0:1);if(!mixi&&t<qend-.6f&&(voxt<voxl+.2f)){const char*A=BT_[mbye][0],*B=BT_[mbye][1];TCO(A,B?203:211,1,0xfff0dc);if(B)TCO(B,220,1,0xfff0dc);}
  if(mixi){float p=cl((t-a+.05f)/.17f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>p)memcpy(fb[y][x],k[y][x],3);}
- if(t>qend-.35f){float p=(t-qend+.35f)/.33f;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16<p)put(x,y,0x0a0608);if(t>qend+.4f){TC("error.offline is afgesloten",92,1,0xb89a88);TC("A opent hem weer",118,1,0x7a5a60);}}}
+ if(t>qend-.35f){float p=(t-qend+.35f)/.33f;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16<p)put(x,y,0x0a0608);if(t>qend+.4f){TC(NAME_ " is afgesloten",92,1,0xb89a88);TC("A opent hem weer",118,1,0x7a5a60);}}}

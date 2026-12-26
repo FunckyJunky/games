@@ -11,3 +11,5 @@ python3 pipe/phone.py
 NOTES=$(python3 -c "
 import json;D=json.load(open('day/day.json'));print(D.get('notes') or 'De dag van '+D['date'])")
 ../funkey-opkpub.sh build/erroroffline.opk --version "$V" --about "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet." --notes "$NOTES" --shot build/shot-480.png
+
+bash pipe/online.sh   # the same day for the phone: error.blue/error.online

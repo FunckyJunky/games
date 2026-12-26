@@ -28,6 +28,7 @@
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
 //   GET PUT POST /api/glo/music...         their own MP3s, kept privately in R2 (src/glo_music.js)
 //   POST   /api/glo/funkey {ahead, files}    what they told the small Glovia on their FunKey, brought by error.sync (src/glo_funkey.js)
+//   GET /pods, POST /make, POST /say      error.online, Mini Glovia's hut on the phone: podcasts, a fresh show, their voices (src/online.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
@@ -49,6 +50,7 @@ import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
+import { online } from "./online.js";
 
 const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
@@ -56,6 +58,7 @@ const MAX_DATA = 1800000, THINK_CODE = 30, THINK_ALL = 200, WHERE_CODE = 150, WH
 const LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const AREAS = ["name", "people", "work", "fun", "body", "home", "plans", "feelings", "other"];
 
+export const json_ = (...a) => json(...a);
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const one = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const long = (x, n) => String(x ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(-n);
@@ -155,7 +158,7 @@ const SYSTEM = `You are the quiet, thinking side of Glovia, a warm, witty voice 
 - In the talk, "Them:" is the person this is all about. "Someone else:" is another person who was there, recognised by voice (a guess, now and then wrong). What someone else says about themselves is NEVER a fact about them; it can matter for "people" or for the diary, as something that happened around them.
 - "facts": lasting things about them that the talk shows and that are NOT yet in what she knows: work, likes, habits, plans with dates, worries, goals. Third person, one short sentence each ("Plays football on Tuesdays."). At most 6. Only what THEY said or clearly confirmed, never what Glovia said or guessed. Skip small talk and things that are over tomorrow. "area" is one of: people, work, fun, body, home, plans, feelings, other. If they told their name, use area "name" with only the name.
 - "people": everybody from their own life who came up in the talk or in the events of the day: family, friends, colleagues, neighbours, pets. "name" as they say it, or the relation if the name is unknown ("Mum"); for somebody she already knows, exactly the name she uses. "rel" is who it is to them in one to three words, or "". "note" is one short lasting thing they said about this person that she does not know yet, or "". "bond" is one or two sentences, to them, on how the two of them are together, from everything she knows and the talk ("Your older sister. You call every Sunday and she cheers you up."): only what they said themselves, no guesses, no judgement, nothing the person would be hurt to read; "" if there is not enough. No famous people, not Glovia, not the person themselves. At most 8. Facts about these people go here, not in "facts".
-- "diary": the journal entry of THE DAY TO WRITE, to them ("You worked from the cafe and had lunch with Mark."). Three to eight plain sentences in the order it happened: where they were, what they did, who they saw, what they thought or felt about it, and anything they want to remember. Only what the talk and the events really say: never invent, never fill gaps, no advice. A quiet day gets a short entry. Events that start with "On their FunKey" are questions that mini Glovia, the small Glovia on their FunKey, asked them, each with THEIR OWN answer: that is how their day was, in their own words. Work what matters in it into the entry as part of the day ("You were pleasantly tired, gave the day a seven, and got your energy from resting. You left a message for tomorrow."), say once that you told it to mini Glovia, and use up to four sentences more for it. Leave out answers that are only a joke, unless one is nice to remember, never copy the list, and an answer such as "a thing" says too little to write down. Glovia, Barnaby, Harmen and HJ-3 are characters of the app: what they tell about themselves, their boats, parrots, ship and jokes, and any joke percentage, is made up and never belongs in the diary, the facts or the insights. If there is a journal so far, write it again with everything in it that still holds plus what is new. Empty string if there is nothing.
+- "diary": the journal entry of THE DAY TO WRITE, to them ("You worked from the cafe and had lunch with Mark."). Three to eight plain sentences in the order it happened: where they were, what they did, who they saw, what they thought or felt about it, and anything they want to remember. Only what the talk and the events really say: never invent, never fill gaps, no advice. A quiet day gets a short entry. Events that start with "On their FunKey" or "On their phone (error.online)" are questions that mini Glovia, the small Glovia on their FunKey, asked them, each with THEIR OWN answer: that is how their day was, in their own words. Work what matters in it into the entry as part of the day ("You were pleasantly tired, gave the day a seven, and got your energy from resting. You left a message for tomorrow."), say once that you told it to mini Glovia, and use up to four sentences more for it. Leave out answers that are only a joke, unless one is nice to remember, never copy the list, and an answer such as "a thing" says too little to write down. Glovia, Barnaby, Harmen and HJ-3 are characters of the app: what they tell about themselves, their boats, parrots, ship and jokes, and any joke percentage, is made up and never belongs in the diary, the facts or the insights. If there is a journal so far, write it again with everything in it that still holds plus what is new. Empty string if there is nothing.
 - "title": a name for THE DAY TO WRITE, as a chapter in a book: two to six words, warm and concrete, from what really happened ("The bus that waited"). No date, no quotation marks, no joke about anything sad. "" when the day has too little in it.
 - "best": the one moment of that day that mattered most to them, in one short plain sentence, to them. "" when nothing stood out.
 - "insights": up to 4 patterns in how they live that the data really shows: places, times, habits, moods, what gives energy. To them ("You're at the gym most Mondays."). Never diagnose, never judge, no guesses about health, sex, religion or politics. Empty list if there is too little data.
@@ -255,6 +258,7 @@ export async function handleGlo(request, env, url) {
   }
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
+  if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
   if (path === "/api/glo/data") {
     if (method === "GET") {
       const row = await readRow(env, k), p = await env.DB.prepare(`SELECT t, la, lo, ac FROM glo_ping WHERE k = ? ORDER BY t LIMIT 3000`).bind(k).all();
@@ -283,6 +287,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/agenda" && method === "POST") {
     try { return json(await agenda(b, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo agenda", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
   }
+  if (path === "/api/glo/bell" && method === "POST" && b.op === "hut") return json(await bell(env, k, { op: "hut", on: b.on === true, at: Number(b.at) || 450, tz: one(b.tz, 60), sub: b.sub }));   // error.online: the song of the morning is ready
   if (path === "/api/glo/bell" && method === "POST") {
     if (!["set", "unsub", "try"].includes(b.op)) return json({ error: "no such thing" }, 400); if (b.op === "try" && !(await take(env, k, "b", 8, 100))) return json({ ok: false, error: "enough" });
     return json(await bell(env, k, { op: b.op, mode: one(b.mode, 10), who: one(b.who, 10), tz: one(b.tz, 60), endpoint: one(b.endpoint, 600), ...(b.sub ? { sub: obj(b.sub) } : {}) }));
@@ -360,7 +365,7 @@ export async function miniPage(env, url) {
     .on('link[rel="preload"]', { element(e) { e.remove(); } })
     .on("head", { element(e) { e.append('<link rel="stylesheet" href="mini.css?5">', { html: true }); } })
     .on("body script", { element(e) { e.setAttribute("data-was", e.getAttribute("type") || ""); e.setAttribute("type", "text/x-later"); } })
-    .on("body", { element(e) { e.append('<script type="module" src="mini.js?5"></script>', { html: true }); } })
+    .on("body", { element(e) { e.append('<script type="module" src="mini.js?6"></script>', { html: true }); } })
     .transform(page);
   const h = new Headers(r.headers); h.delete("etag"); h.set("Cache-Control", "no-cache"); h.set("X-Robots-Tag", "noindex");
   return new Response(r.body, { status: page.status, headers: h });
