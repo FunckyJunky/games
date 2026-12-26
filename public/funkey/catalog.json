@@ -4,7 +4,7 @@
     {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
-      "version": "1.1",
+      "version": "1.2",
       "built": "2026-12-26",
       "about": "Een chagrijnige computer uit 1990 die niks doet, behalve je op elke knop uitschelden",
       "category": "game",
@@ -12,10 +12,10 @@
       "folder": "Applications",
       "opk": "opk/sjaak1990.opk",
       "size": 17600512,
-      "sha256": "affe87c3ac4f47b8937f0652c68d5d15bbabaa26dff6e0c261e2682f6ec6a435",
+      "sha256": "d7e1a633e4fa46a30d9fd9bda3af88a211cbd12389287f8b3fe88d4861ca72b1",
       "icon": "icons/sjaak1990.png",
       "shot": "shots/sjaak1990.png",
-      "notes": "FN + MENU: echte instellingen met het spel op pauze. Schuiven voor het stemeffect en voor hoe vaak de glitches komen, met luisterknop. Uitzetten kan nog steeds alleen met MENU 2,5 seconde inhouden. Bevat grof taalgebruik."
+      "notes": "FN + MENU: echte instellingen met het spel op pauze. Schuiven voor het stemeffect en voor hoe vaak de glitches komen, met luisterknop, en daar kun je de app ook gewoon afsluiten. Bevat grof taalgebruik."
     },
     {
       "id": "erroroffline",
@@ -350,7 +350,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T20:21Z",
+  "updated": "2026-12-26T20:29Z",
   "errorsync": {
     "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",

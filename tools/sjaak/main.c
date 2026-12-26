@@ -24,7 +24,8 @@ static int key_to_btn(SDLKey k)
 }
 /* ---- brain ---- */
 int run_n; static int last_b = -1, hot, melt, pend = -1, idle_n; static float anger, since, mash, shake, tear, bpop = 9, flinch, blink = 2, after; static Face F = { 0, .2f, 0, 0, 1, -1, 0, 0, 0, 1 };
-static int q_[14], qn, combo, rmc = 6, rmn; static int late; static float ctime_; static u32 heard[8];                                  /* which lines of a pool were used, so all of them come by before one repeats */
+static int q_[14], qn, combo, rmc = 6, rmn; static int late, clean;                                  /* clean: closed politely in the real settings, so nobody was murdered */
+static float ctime_; static u32 heard[8];                                  /* which lines of a pool were used, so all of them come by before one repeats */
 static u32 seed = 1; static u32 rn(void) { seed = seed * 1664525u + 1013904223u; return seed >> 8; }
 static int pick(int pool)
 {
@@ -56,8 +57,8 @@ static int rewire(int b)                                                        
     t = b; if (words(t) || rn() % 4 == 0) { t = rn() % NBTN; while (words(t) || t == B_START) t = (t + 1) % NBTN; } if (t == B_START) t = words(B_A) ? B_L : B_A;
     w = rmn == 1 && presses < 40 ? V_wa : pick(P_WORD); map_[t][0] = w; announce(t, pick(P_INTRO)); return 1;
 }
-static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n%d %d\n", sw_a, sw_b, eff, often); } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
-static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } if (fscanf(f, "%d %d", &v, &w) == 2 && v >= 0 && v <= 10 && w >= 0 && w <= 10) { eff = v; often = w; } } } fclose(f); return 1; }
+static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n%d %d %d\n", sw_a, sw_b, eff, often, clean); } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
+static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } if (fscanf(f, "%d %d", &v, &w) == 2 && v >= 0 && v <= 10 && w >= 0 && w <= 10) { eff = v; often = w; if (fscanf(f, "%d", &v) == 1) clean = v == 1; } } } fclose(f); return 1; }
 #include "ui.h"
 static void tune(float a, float b)                                                  /* a cheeky little drum break of our own: kick, snare, toms, bell */
 {
@@ -255,7 +256,7 @@ int main(int argc, char **argv)
     if (!screen) return 1;
     seed = (u32)time(NULL) * 7 + 3 + presses;
     SDL_ShowCursor(SDL_DISABLE); { SDL_AudioSpec w; memset(&w, 0, sizeof w); w.freq = SR; w.format = AUDIO_S16SYS; w.channels = 1; w.samples = 512; w.callback = audio_cb; if (SDL_OpenAudio(&w, NULL) == 0) SDL_PauseAudio(0); }
-    if (before) { start_(pick(P_BADBOOT)); if (rn() & 1) then_(V_bk); } else { say(V_bo1); save_state(); }          /* he can only have been killed, and he knows */
+    if (before) { start_(pick(P_BADBOOT)); if (!clean && (rn() & 1)) then_(V_bk); clean = 0; save_state(); } else { say(V_bo1); save_state(); }          /* he can only have been killed, and he knows */
     last = SDL_GetTicks(); { int maxf_ = getenv("SJ_FRAMES") ? atoi(getenv("SJ_FRAMES")) : 0, n = 0;
     while (running) {
         uint32_t now = SDL_GetTicks(); float dt = (now - last) * .001f; SDL_Event e; last = now; if (dt > .15f) dt = .15f; if (dt < .001f) dt = .001f; memset(pressed, 0, sizeof pressed);
