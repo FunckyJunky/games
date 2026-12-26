@@ -26,13 +26,14 @@ static int key_to_btn(SDLKey k)
 #include "era_t.h"
 int run_n; static int gm, last_b = -1, hot, melt, pend = -1, idle_n; static float anger, since, mash, shake, tear, bpop = 9, flinch, blink = 2, after; static Face F = { 0, .2f, 0, 0, 1, -1, 0, 0, 0, 1 };
 static int q_[14], qn, combo, rmc = 6, rmn; static int late, clean;                                  /* clean: closed politely in the real settings, so nobody was murdered */
-static float ctime_; static u32 heard[15];                                  /* which lines of a pool were used, so all of them come by before one repeats */
+static float ctime_; static u32 heard[24]; static int16_t lastp[NPOOL];                                  /* which lines of a pool were used, so all of them come by before one repeats */
 static u32 seed = 1; static u32 rn(void) { seed = seed * 1664525u + 1013904223u; return seed >> 8; }
-static int pick(int pool)
+static int fresh_;                                                                   /* 1: the pool was used up, so this one he has said before */
+static int pick(int pool)                                                            /* a line comes back only when all of its pool were used, and never twice in a row */
 {
-    int c[32], n = 0, i, k; for (k = 0; k < 2 && !n; k++) { for (i = 0; i < NVOICE; i++) if (VO[i].pool == pool && !((heard[i >> 5] >> (i & 31)) & 1)) c[n++] = i; if (!n) for (i = 0; i < NVOICE; i++) if (VO[i].pool == pool) heard[i >> 5] &= ~(1u << (i & 31)); }
-    if (n > 1) for (i = 0; i < n; i++) if (c[i] == cur) { c[i] = c[--n]; break; }
-    i = c[rn() % n]; heard[i >> 5] |= 1u << (i & 31); return i;
+    int c[48], n = 0, i, k; fresh_ = 0; for (k = 0; k < 2 && !n; k++) { for (i = 0; i < NVOICE && n < 48; i++) if (VO[i].pool == pool && !((heard[i >> 5] >> (i & 31)) & 1)) c[n++] = i; if (!n) { fresh_ = 1; for (i = 0; i < NVOICE; i++) if (VO[i].pool == pool) heard[i >> 5] &= ~(1u << (i & 31)); } }
+    if (n > 1) for (i = 0; i < n; i++) if (c[i] == cur || c[i] == lastp[pool] - 1) { c[i] = c[--n]; break; }
+    i = c[rn() % n]; heard[i >> 5] |= 1u << (i & 31); lastp[pool] = i + 1; return i;
 }
 static int piece(int id) { int p = id < 0 ? -1 : VO[id].pool; return p == P_WORD || p == P_NAME || p == P_LINK; }
 static void say(int id) { cur = id; g = 0; gdur = VO[id].len / 22050.f; if (!piece(id)) { if (!gm) tear = .18f; if (VO[id].pool != P_INTRO && VO[id].pool != P_GLUE) rm_on = 0; } if (VO[id].pool == P_WORD) { if (seqn == 8) { memmove(seq, seq + 1, sizeof seq - sizeof *seq); seqn--; } seq[seqn++] = id; } after = 0; late = VO[id].pool == P_WIFI || VO[id].pool == P_BT || id == V_bb4; if (late) { g = id == V_bb4 ? -2.6f : -1.5f; vox_stop(); } else vox(id); }
@@ -61,13 +62,16 @@ static int rewire(int b)                                                        
     w = rmn == 1 && presses < 40 ? V_wa : pick(P_WORD); map_[t][0] = w; announce(t, pick(P_INTRO)); return 1;
 }
 static int sav, savt_ = 2, desk, gbest[30];                                                          /* desk: his own system is on */
-static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n%d %d %d %d\n%d %d %d %u %u\n", sw_a, sw_b, eff, often, clean, savt_, era, ep, cyc, (unsigned)heard[8], (unsigned)heard[9]); { int k_; fprintf(f, "-4 "); for (k_ = 0; k_ < 30; k_++) fprintf(f, "%d ", gbest[k_]); for (k_ = 10; k_ < 15; k_++) fprintf(f, "%u ", (unsigned)heard[k_]); fprintf(f, "%ld %d %d %d\n", (long)time(NULL), cstep, dseen, toff); } } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
-static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } if (fscanf(f, "%d %d", &v, &w) == 2 && v >= 0 && v <= 10 && w >= 0 && w <= 10) { eff = v; often = w; if (fscanf(f, "%d", &v) == 1) clean = v == 1; if (fscanf(f, "%d", &v) == 1 && v >= 0 && v < 6) savt_ = v; { int e_, p_, c_; unsigned h_, i_; if (fscanf(f, "%d %d %d %u %u", &e_, &p_, &c_, &h_, &i_) == 5 && e_ >= 0 && e_ < NERA && p_ >= 0 && c_ >= 0) { era = e_; ep = p_; cyc = c_; heard[8] = h_; heard[9] = i_; if (fscanf(f, "%d", &e_) == 1 && (e_ == -3 || e_ == -4)) { int ng = e_ == -4 ? 30 : 20; for (p_ = 0; p_ < ng; p_++) gbest[p_] = fscanf(f, "%d", &e_) == 1 && e_ > 0 ? e_ : 0; for (p_ = 10; p_ < 15; p_++) if (fscanf(f, "%u", &h_) == 1) heard[p_] = h_; if (fscanf(f, "%ld %d %d %d", &lastt, &cstep, &dseen, &toff) != 4 || cstep < 0 || toff < -23 || toff > 23) lastt = cstep = dseen = toff = 0; } else { if (era) era++; if (era >= NERA) era = NERA - 1; ep = 0; } }                      /* a save of 2.0 had no 3.1 */ } } } } fclose(f); return 1; }
+static int yns[5];
+static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n%d %d %d %d\n%d %d %d %u %u\n", sw_a, sw_b, eff, often, clean, savt_, era, ep, cyc, (unsigned)heard[8], (unsigned)heard[9]); { int k_; fprintf(f, "-5 "); for (k_ = 0; k_ < 30; k_++) fprintf(f, "%d ", gbest[k_]); for (k_ = 10; k_ < 24; k_++) fprintf(f, "%u ", (unsigned)heard[k_]); fprintf(f, "%ld %d %d %d", (long)time(NULL), cstep, dseen, toff); for (k_ = 0; k_ < 5; k_++) fprintf(f, " %d", yns[k_]); fputc(10, f); } } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
+static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } if (fscanf(f, "%d %d", &v, &w) == 2 && v >= 0 && v <= 10 && w >= 0 && w <= 10) { eff = v; often = w; if (fscanf(f, "%d", &v) == 1) clean = v == 1; if (fscanf(f, "%d", &v) == 1 && v >= 0 && v < 6) savt_ = v; { int e_, p_, c_; unsigned h_, i_; if (fscanf(f, "%d %d %d %u %u", &e_, &p_, &c_, &h_, &i_) == 5 && e_ >= 0 && e_ < NERA && p_ >= 0 && c_ >= 0) { era = e_; ep = p_; cyc = c_; heard[8] = h_; heard[9] = i_; if (fscanf(f, "%d", &e_) == 1 && (e_ == -3 || e_ == -4 || e_ == -5)) { int ng = e_ == -3 ? 20 : 30, v5 = e_ == -5; for (p_ = 0; p_ < ng; p_++) gbest[p_] = fscanf(f, "%d", &e_) == 1 && e_ > 0 ? e_ : 0; for (p_ = 10; p_ < (v5 ? 24 : 15); p_++) if (fscanf(f, "%u", &h_) == 1) heard[p_] = h_; if (fscanf(f, "%ld %d %d %d", &lastt, &cstep, &dseen, &toff) != 4 || cstep < 0 || toff < -23 || toff > 23) lastt = cstep = dseen = toff = 0; if (v5) for (p_ = 0; p_ < 5; p_++) yns[p_] = fscanf(f, "%d", &e_) == 1 && e_ >= 0 && e_ < 3 ? e_ : 0; } else { if (era) era++; if (era >= NERA) era = NERA - 1; ep = 0; } }                      /* a save of 2.0 had no 3.1 */ } } } } fclose(f); return 1; }
 static int ui, filt;
 #include "era.h"
 #include "saver.h"
 #include "ui.h"
+#include "life.h"
 #include "quest.h"
+#include "stage.h"
 #include "desk.h"
 static void tune(float a, float b)                                                  /* a cheeky little drum break of our own: kick, snare, toms, bell */
 {
@@ -90,6 +94,9 @@ static void press(int b)
     if (upg) { blip(2, 1, .2f, .04f, 0); return; }
     if (fin) { fin_press(b0); return; }
     if (qst) { quest_press(b0); return; }
+    if (ynq) { yn_press(b0); return; }
+    if (fpn < 12 && rn() % 3 == 0) { fpx[fpn] = 20 + rn() % 200; fpy[fpn] = 125 + rn() % 66; fpt[fpn++] = 0; } if (fpn == 12) { int k, n = 0; for (k = 0; k < 12; k++) if (fpt[k] < 60) { fpx[n] = fpx[k]; fpy[n] = fpy[k]; fpt[n++] = fpt[k]; } fpn = n; }
+    if (st_k && stage_press(b0)) return;
     if (carla) { carla_press(b0); return; }
     if (fly && ++fly > 3) { fly = 0; blip(0, 900, .1f, .3f, 5); }
     if (upd) {                                                                        /* he said: do not touch anything */
@@ -111,20 +118,22 @@ static void press(int b)
     if (hot < 2 && anger >= 80) { hot = 2; say(V_t2); shake = 1; return; }
     rmc += 2; if (rmc >= 16 && mash < 5) { rmc = 0; rewire(b); return; }
     if (mash >= 5) { mash = 0; anger += 4; shake = 1; pend = -1; say(pick(P_MASH)); return; }
-    if (run_n >= 4 && run_n % 3 == 1) { pend = -1; say(pick(P_SAME)); return; }
-    p = rn() % 4 == 0 ? pick(EPOOL[era]) : pick(BP[b]);                              /* his old self, and now and then a joke of this era */
+    if (rk) return; if (run_n >= 4 && run_n % 9 == 4) { pend = -1; say(pick(P_SAME)); return; }
+    if (rlast < 0 ? 0 : rn() % 100 < (run_n > 2 ? 78 : run_n > 1 ? 50 : 26)) { react(); return; }                        /* often a face says enough */
+    p = rn() % 3 == 0 ? pick(EPOOL[era]) : pick(BP[b]); if (fresh_ && rn() % 2 == 0) { heard[p >> 5] &= ~(1u << (p & 31)); pend = -1; say(pick(P_NOREP)); return; }                              /* his old self, and now and then a joke of this era */
     if (talking && g > 1.2f && gdur - g > 1.5f && VO[cur].pool != P_CUT && rn() % 4 == 0) { pend = p; say(pick(P_CUT)); return; }
-    pend = -1; say(p);
+    pend = -1; say(p); stick(p);
 }
 static void think(float dt)
 {
     int k; T += dt; since += dt; bpop += dt; mash -= dt * 2.2f; if (mash < 0) mash = 0; if (since > 4) anger -= dt * 1.2f; if (anger < 0) anger = 0; if (anger < 30) hot = 0;
-    shake -= dt * 1.4f; if (shake < 0) shake = 0; tear -= dt; flinch -= dt * 4; if (flinch < 0) flinch = 0;
+    notes(dt); react_think(dt); if (hw_think(dt)) return; shake -= dt * 1.4f; if (shake < 0) shake = 0; tear -= dt; flinch -= dt * 4; if (flinch < 0) flinch = 0;
     if (upd) { upfl -= dt; if (upfl < 0) uprog = minf(99, uprog + dt * 1.9f); if (cur < 0) { since = 0; after = 0; upt += dt; if (upt > 5 && upt < 90 && uphit == 0) { upt = 100; say(V_up8); return; } if (upt > 105 || (uphit && upt > 7)) { uprog = 100; say(V_up7); return; } } }
     if (sav) { sav_think(dt); if (cur < 0) return; } else if (desk) desk_think(dt);
-    else if (savt_ && since > SAVS[savt_] && cur < 0 && !ui && !upd && !melt && !qn && !desk && !upg && !fin && !qst && !carla) { sav_go(0); return; }
+    else if (savt_ && since > SAVS[savt_] && cur < 0 && !ui && !upd && !melt && !qn && !desk && !upg && !fin && !qst && !carla && !ynq) { st_k = 0; st_q = 0; sav_go(0); return; }
+    if (!desk && !sav) stage_think(dt, !ui && !upd && !melt && !upg && !fin && !qst && !carla && !rm_on);
     if (fin) fin_think(dt); else if (era_think(dt) && cur < 0) return;
-    if (!fin && !desk && !sav && !upg) { int qb = quest_think(dt), cb = carla_think(dt); if (!qb && !cb && !ui && !upd && !melt && !qn && !rm_on && cur < 0 && presses) { qwait += dt; if (since < 22 && calm <= 0) { static float kl; kl -= dt; if (kl <= 0) { kl = 1; if (after > .6f && klok()) return; } if (qwait > (qnr ? 9 : 6) && after > 1.5f) { qwait = 0; if (qnr % 4 == 3 && (cstep * 4 < qnr + 1)) carla_go(); else quest_go(); return; } } } }
+    if (!fin && !desk && !sav && !upg) { int qb = quest_think(dt), cb = carla_think(dt) + yn_think(dt) + (st_k != 0 && st_k != S_SLEEP); if (!qb && !cb && !ui && !upd && !melt && !qn && !rm_on && cur < 0 && presses) { qwait += dt; if (since < 22 && calm <= 0) { static float kl; kl -= dt; if (kl <= 0) { kl = 1; if (after > .6f && klok()) return; } if (qwait > (qnr ? 9 : 6) && after > 1.5f) { qwait = 0; if (qnr % 4 == 3 && (cstep * 4 < qnr + 1)) carla_go(); else if (qnr % 4 == 1 && ynn * 4 < qnr + 3) yn_go(); else quest_go(); return; } } } }
     ui_think(dt); ctime_ += dt; if (combo >= 6 && cur < 0 && ctime_ > .8f && !melt) { combo = 0; say(pick(P_POEM)); return; } if (ctime_ > 4) combo = 0;
     if (cur >= 0) {
         static unsigned seen; static float dg; float g0 = g; if (cur == V_bb4 && g < 0) tune(g, g + dt); g += dt; if (late && g >= 0) { late = 0; g = 0; vox(cur); }
@@ -132,8 +141,8 @@ static void think(float dt)
         if (VO[cur].pool == P_DISCO) { if (g < dg) dg = -.01f; disco(dg, g); dg = g; }
         if (g > gdur + (qn ? .03f : .35f)) { int was = cur; cur = -1; after = 0;
             if (qn) { k = q_[0]; memmove(q_, q_ + 1, sizeof q_ - sizeof *q_); qn--; say(k); return; }
-            rm_on = 0; if (was == V_bo1) say(V_bo2); else if (was == V_up6 || was == V_up7) upd = 0; else if (was == V_e6) say(V_e7); else if (was == V_z1) say(V_zz); else if (was == V_zz && fin) ; else if (was == V_zz) say(V_z2); else if (was == V_z2) { melt = 0; anger = 12; hot = 0; for (k = 0; k < NBTN; k++) if (words(k)) break; if (k < NBTN || sw_a >= 0) { unmap(); say(V_rr); } } else if (melt) say(V_z2); else if (pend >= 0) { k = pend; pend = -1; say(k); } }
-    } else { after += dt; if (!ui && !sav && !desk && !upg && !fin && !qst && !carla && after > 9 && since > 9 && idle_n < 3) { idle_n++; say(pick(P_IDLE)); } }
+            rm_on = 0; if (was == V_bo1) say(V_bo2); else if (was == V_up6 || was == V_up7) upd = 0; else if (was == V_e6) say(V_e7); else if (was == V_z1) say(V_zz); else if (was == V_zz && fin) ; else if (was == V_zz) say(V_z2); else if (was == V_z2) { if (era && !cyc && rn() % 2) { ep = ep / 2; then_(V_fx6); } melt = 0; anger = 12; hot = 0; for (k = 0; k < NBTN; k++) if (words(k)) break; if (k < NBTN || sw_a >= 0) { unmap(); say(V_rr); } } else if (melt) say(V_z2); else if (pend >= 0) { k = pend; pend = -1; say(k); } }
+    } else { after += dt; if (!ui && !sav && !desk && !upg && !fin && !qst && !carla && after > 9 && since > 9 && idle_n < 3) { idle_n++; if (idle_n == 1) say(pick(P_IDLE)); else say(rn() % 3 == 0 ? yn_old() : pick(P_SOLO)); } }
 }
 /* ---- picture ---- */
 static void eye(float dt)
@@ -146,6 +155,7 @@ static void eye(float dt)
     case G_WORD: lid = cur == V_wa || cur == V_we || cur == V_wl || cur == V_wp ? .72f : cur == V_wk || cur == V_wg || cur == V_wd ? .1f : .4f; brow = lid > .7f ? -1 : .2f; px_ = 0; break; case G_SOLDER: case G_REMAP: lid = .6f; brow = .5f; px_ = 5; py = 8; break;
     case G_SCREW: case G_PRETTY: case G_SECRET: lid = .55f; break; case G_MOLD: case G_NOWAY: lid = .5f; brow = .6f; break;
     case G_PARTY: case G_WIN: lid = .62f; brow = -.2f; break; case G_GAME: lid = AT(6) ? .65f : 0; brow = AT(6) ? 0 : -.8f; pup = AT(6) ? 1 : 1.35f; break; case G_PEEK: lid = AT(2) ? .6f : .12f; px_ = sn(g * 2) * 11; brow = -.7f; break; case G_SAVER: lid = AT(3) ? .02f : 1; brow = AT(3) ? -1 : 0; break;  case G_STARS: case G_SWIPE: lid = .55f; brow = -.1f; break; case G_REBOOT: lid = .3f + .25f * sn(g * 3); brow = -.6f; break; case G_SONG: lid = .3f + .2f * sn(T * 2); brow = -.7f; pup = 1.3f; break; default: break; }
+    react_eye(&lid, &brow, &px_, &py, &pup); if (cur >= 0 && (VO[cur].pool == P_SOLO || VO[cur].pool == P_YNM)) { lid = .5f; px_ = 11; py = -7; } if (ynq && cur < 0) { lid = .12f; px_ = py = 0; brow = -.4f; }
     if (cur < 0 && since > 25) lid = 1;                                          /* asleep */
     if (cur < 0 && since > 25) pup = 1;
     blink -= dt; if (blink < 0) blink = 1.5f + (rn() % 100) * .035f; if (blink < .12f) lid = 1;
@@ -205,11 +215,11 @@ static void draw(float dt)
     int uion = ui && !melt && (cur < 0 || VO[cur].pool == P_SET), dim = uion || qst || (gagon && k != G_NONE && k != G_PULSE && k != G_SONG && k != G_FLIP && k != G_FALL && k != G_SLIDE && k != G_PEEK && k != G_SAVER && k != G_TICKLE);
     if (sav) { sav_draw(dt); if (cur >= 0) subtitles(); return; }
     if (fin) { fin_draw(); post(); subtitles(); return; }
-    if (desk) { desk_draw(); cam(); post(); subtitles(); return; }
+    if (desk) { fnt_ = desk == 5 ? 1 : desk == 2 ? 2 : desk == 3 || desk == 4 ? 3 : 0; desk_draw(); fnt_ = 0; cam(); if (st_q > 0) room_view(st_q); post(); subtitles(); return; }
     if (upg) { era_screen(); post(); subtitles(); return; }
     fade(dt);
     for (i = 560; i > 240; i--) if (vring[(n - i) & 1023] <= 0 && vring[(n - i + 1) & 1023] > 0) { z = i; break; } if (!z) z = 400;             /* triggered on a rising edge, like a real scope */
-    am = k == G_SONG ? 26 : 40; for (i = 0; i < 219; i++) { float w = vring[(n - z + i) & 1023] * 1.05f, e = i < 24 ? i / 24.f : i > 194 ? (218 - i) / 24.f : 1, hb = cur < 0 ? sn(clf(((i * .0046f - T * .45f) - fli(i * .0046f - T * .45f)) * 12, 0, 1) * 12.566f) * .12f : 0, y; if (k == G_PULSE) { float z_ = i * .0137f - T * 1.1f; z_ -= fli(z_); w = 0; hb = AT(13) ? 0 : z_ < .06f ? z_ * 4 : z_ < .10f ? .24f - (z_ - .06f) * 3 : z_ < .14f ? (z_ - .10f) * 24 : z_ < .2f ? .96f - (z_ - .14f) * 22 : z_ < .24f ? -.36f + (z_ - .2f) * 9 : z_ < .5f ? .18f * sn((z_ - .24f) * 12.08f) : 0; } y = 158 - clf(w * e + hb * (since > 25 ? .3f : 1), -1, 1) * am * F.open; if (i) ray(lx, ly, GX0 + i, y, dim ? 60 : 150); if (i && !dim) ray(lx, ly + 1, GX0 + i, y + 1, 70); lx = GX0 + i; ly = y; }
+    am = k == G_SONG ? 26 : 40; for (i = 0; i < 219; i++) { float w = vring[(n - z + i) & 1023] * 1.05f, e = i < 24 ? i / 24.f : i > 194 ? (218 - i) / 24.f : 1, hb = cur < 0 ? sn(clf(((i * .0046f - T * .45f) - fli(i * .0046f - T * .45f)) * 12, 0, 1) * 12.566f) * .12f : 0, y; if (k == G_PULSE) { float z_ = i * .0137f - T * 1.1f; z_ -= fli(z_); w = 0; hb = AT(13) ? 0 : z_ < .06f ? z_ * 4 : z_ < .10f ? .24f - (z_ - .06f) * 3 : z_ < .14f ? (z_ - .10f) * 24 : z_ < .2f ? .96f - (z_ - .14f) * 22 : z_ < .24f ? -.36f + (z_ - .2f) * 9 : z_ < .5f ? .18f * sn((z_ - .24f) * 12.08f) : 0; } y = 158 - clf(w * e + hb * (since > 25 ? .3f : 1), -1, 1) * am * F.open; if (rk == R_WAVE) y += sn(i * .16f + rt * 26) * 15 * cl01(1.5f - rt) * e; if (rk == R_STARE) y = 158; if (i) ray(lx, ly, GX0 + i, y, dim ? 60 : 150); if (i && !dim) ray(lx, ly + 1, GX0 + i, y + 1, 70); lx = GX0 + i; ly = y; }
     if (cur < 0 && since > 25) { float ax = 0, ay = 0; for (i = 0; i <= 90; i++) { float a = i * .0698f, X = 120 + sn(a * 3 + T * .4f) * 100, Y = 158 + sn(a * 4) * 34; if (i) ray(ax, ay, X, Y, 24); ax = X; ay = Y; } }
     memset(fb, 0, sizeof fb); nrn = 0; F_ = F; if (uion) { gagon = 0; ui_draw(); } else if (gagon && k != G_SONG) gag_draw(k); else if (upd && cur < 0) upd_screen(); if (qst && !full) { memset(fb, 0, sizeof fb); nrn = 0; quest_draw(); } memcpy(ink, fb, sizeof ink);
     if (full) { for (i = 0; i < W * 200; i++) fb[i] = mix(C(0x000000), ink[i] | 0xff000000u, (int)(ink[i] >> 24) + 1); if (k == G_TVOFF) { memcpy(fb, panel, sizeof panel); for (i = 0; i < W * 200; i++) fb[i] = mix(fb[i], ink[i] | 0xff000000u, (int)(ink[i] >> 24) + 1); } }
@@ -219,13 +229,14 @@ static void draw(float dt)
         nrn_ = nrn; nrc_ = nrc; scope(k == G_TARGET || k == G_RUSSIA ? .0f : k == G_SONG ? F.hue : EH[era], .95f + rnd((int)(T * 30), 8) * .06f, out_);
         if (cur < 0 && since > 25) for (i = 0; i < 3; i++) { float q = T * .3f + i * .33f; q -= fli(q); glyph(i ? 0 : 1, (int)(100 + q * 24), (int)(44 - q * 44), 'z', C(0xc4ccd4), 1 - q); }
     }
-    extras(k); carla_draw(); post(); filters();
+    extras(k); carla_draw(); yn_draw(); post(); filters();
     if (s > 0) { hx = (rnd((int)(T * 40), 1) - .5f) * 14 * s; hy = (rnd((int)(T * 40), 2) - .5f) * 10 * s; }
     if (k == G_SONG) { hx = sn(T * 2.6f) * 7; hy = absf(sn(T * 2.6f)) * -4; }
     if (k == G_SLIDE) { hx -= (sst(.2f, 1.2f, g) - sst(WD(5), WD(5) + .7f, g)) * 250; if (AT(5)) hx += (sst(WD(5) + .2f, WD(5) + 1, g) - sst(WD(9), WD(9) + 1, g)) * 80; }
     if (k == G_FALL) { float q = cl01(g * 1.4f); hy += q * q * 205 - sst(WD(3), WD(6), g) * 205; }
     if (fli(hx) || fli(hy)) shift(fli(hx), fli(hy));
     if (k == G_SLIDE && hx < -200) tc(0, 120, 90, "(leeg)", C(0x6a7480));
+    if (k != G_SONG) stage_draw();
     if (k == G_SONG) { rect(0, 201, W, 39, C(0x050608), 1); song(g); if (bpop < 1) tc(2, 120, 203, "NIET NU. IK ZING.", RED); } else subtitles();
     if (bpop < .7f && last_b >= 0 && k != G_SONG) { float a = 1 - sst(.45f, .7f, bpop), q = pop(bpop * 1.6f); int w = tw(0, BN[last_b], 0) + 16, y = (int)(3 - (1 - q) * 18), x = 173 - w / 2; if (a > .3f) { rect(x, y, w, 20, C(0x0a0b0e), 1); rect(x + 1, y + 1, w - 2, 18, C(0xc22a1e), 1); rect(x + 1, y + 1, w - 2, 2, C(0xff7a5a), 1); tx(0, x + 8, y, BN[last_b], C(0xffffff)); } }
 }
@@ -255,7 +266,7 @@ static void murdered(void)                                                      
 #ifdef FUNKEY
     if (system("powerdown handle")) { }
 #endif
-    opt = sav = desk = upg = fin = qst = 0; carla = 0; save_state(); melt = 0; pend = -1; since = 0; shake = 1; say(V_dd); t0 = last = SDL_GetTicks();
+    hrun = 0; opt = sav = desk = upg = fin = qst = ynq = st_k = 0; st_q = 0; carla = 0; save_state(); melt = 0; pend = -1; since = 0; shake = 1; say(V_dd); t0 = last = SDL_GetTicks();
     while (SDL_GetTicks() - t0 < 1900 && cur == V_dd) { uint32_t now = SDL_GetTicks(); float dt = (now - last) * .001f; last = now; memset(pressed, 0, sizeof pressed); frame(dt); to565(out); present(); SDL_Delay(8); }
     SDL_CloseAudio(); SDL_Quit();
 #ifdef FUNKEY
@@ -292,6 +303,9 @@ int main(int argc, char **argv)
     seed = (u32)time(NULL) * 7 + 3 + presses;
     SDL_ShowCursor(SDL_DISABLE); { SDL_AudioSpec w; memset(&w, 0, sizeof w); w.freq = SR; w.format = AUDIO_S16SYS; w.channels = 1; w.samples = 512; w.callback = audio_cb; if (SDL_OpenAudio(&w, NULL) == 0) SDL_PauseAudio(0); }
     if (before) { start_(pick(P_BADBOOT)); if (!clean && (rn() & 1)) then_(V_bk); clean = 0; save_state(); } else { say(V_bo1); save_state(); }          /* he can only have been killed, and he knows */
+#ifdef FUNKEY
+    SDL_CreateThread(hw_loop, NULL);
+#endif
     last = SDL_GetTicks(); { int maxf_ = getenv("SJ_FRAMES") ? atoi(getenv("SJ_FRAMES")) : 0, n = 0;
     while (running) {
         uint32_t now = SDL_GetTicks(); float dt = (now - last) * .001f; SDL_Event e; last = now; if (dt > .15f) dt = .15f; if (dt < .001f) dt = .001f; memset(pressed, 0, sizeof pressed);

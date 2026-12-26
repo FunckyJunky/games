@@ -14,6 +14,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Geheugen vol. Jij past er niet meer bij, dikkop.
 - Plaats diskette twee. Nee, andersom. Nee, andersom!
 - Muis en modem willen dezelfde poort. Gezellig.
+- Harde schijf gezocht. Gevonden. Hij is zachter dan verwacht.
+- Ik heb twee kleuren. Zwart, en teleurstelling.
+- Drie keer piepen betekent: koop een nieuwe gebruiker.
 
 **Eigen sidequests**
 
@@ -40,6 +43,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Zestien kleuren! En jij verdient er geen één.
 - Blijf weg met die muis. Je kietelt me.
 - Algemene beschermingsfout. Jij.
+- Wachten op de zandloper. Hij is bijna leeg. Grapje.
+- Een map in een map, in een map. Net jouw bureau.
+- Dit venster kan alleen groter, als jij kleiner wordt.
 
 **Eigen sidequests**
 
@@ -67,6 +73,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Dit programma reageert niet. Herkenbaar.
 - Defragmenteren. Blokje links, blokje rechts. Dit is mijn yoga.
 - Je moet opnieuw opstarten. En weer. En weer.
+- Hoor je dat? Dat is het opstartgeluid! Dat ben ik!
+- Als de jaartelling op nul springt, word ik een baby.
+- Er valt een gratis cd uit de lucht! Honderd uur internet!
 
 **Eigen sidequests**
 
@@ -96,6 +105,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Er zijn ongebruikte pictogrammen. En één ongebruikte gebruiker.
 - Virus gevonden. Hij heet Kevin, en hij woont nu hier.
 - Een gratis sleutel? Probeer eens: Sjaak, streepje, eikel, streepje, eikel.
+- Er graast een koe op m'n achtergrond. Laat haar met rust.
+- Het zoekhondje heeft iets gevonden. Zijn eigen staart.
+- Ik heb op internet gelezen dat knoppen niet bestaan.
 
 **Eigen sidequests**
 
@@ -130,6 +142,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Ik draai nu op Vista. Vertel het niemand.
 - Op XP was dit sneller. Op XP was alles beter.
 - M'n muziekspeler is bruin. Dat is beter dan wit.
+- M'n glazen randen beslaan. Dat komt door jou.
+- Het weer voor morgen: grijs. Voor altijd.
+- Iedereen haat dit systeem. Ik ook. Welkom.
 
 **Eigen sidequests**
 
@@ -163,6 +178,9 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Je wachtwoord moet een hoofdletter, een cijfer en een traan bevatten.
 - Ik heb je foto's in de wolk gezet. Het regent nu.
 - Havermelk, graag. En een abonnement.
+- Deze knop is verwijderd. Dat heet moedig.
+- Dat past niet. Daar heb je een verloopstuk voor nodig.
+- Kijk hoe dun ik ben. Er zit bijna niks in. Net als bij jou.
 
 **Eigen sidequests**
 
@@ -720,3 +738,91 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 - Goed zo. Dat zeg ik nooit meer.
 - Schaken reageert niet meer. Jammer. Ik stond bijna gewonnen.
 - Gewonnen? Dit telt niet. Er scheen zon op m'n scherm.
+
+## Basis: losse scheldwoorden achter een grap
+
+- Eikel.
+- Sukkel.
+- Lul.
+- Druiloor.
+- Klojo.
+- Prutser.
+- Zak hooi.
+- Halve zool.
+- Mafkees.
+- Uilskuiken.
+- Oen.
+- Flapdrol.
+- Slapjanus.
+- Kneus.
+
+## Basis: hij merkt dat hij zich herhaalt
+
+- Ik ga mezelf niet herhalen. Zie de vorige keer.
+- Die had je al gehoord. Volgende.
+- Zelfde knop, zelfde antwoord. Lees de logboeken.
+
+## Basis: zuchten
+
+- Pfff.
+- Hm.
+- Tss.
+- Zucht.
+
+## Basis: echt volume, licht en batterij
+
+- Hé! Zachter? Ik sta midden in een zin!
+- Harder? Eindelijk waardering.
+- Wie doet het licht uit? Ik ben nog wakker.
+- Au, m'n oog! Doe dat licht zachter!
+- Nog twintig procent. Ik voel me zwak. Breng me naar het licht.
+- Stroom! O, heerlijk. Niet stoppen.
+- Vijf procent. Zeg tegen Carla dat ze gelijk had.
+
+## Basis: vragen (A ja, B nee)
+
+- Vind je Carla knapper dan mij?
+- Zou jij mij missen?
+- Ben jij wel eens opnieuw opgestart?
+- Lust jij frikandellen?
+- Heb je je moeder al gebeld?
+
+## Basis: antwoord op ja of nee
+
+- Dat onthoud ik. Voor altijd.
+- Goed zo. Ze is ook maar een rekenmachine.
+- Leugenaar. Maar wel een lieve.
+- Au. Genoteerd.
+- Dat merk je.
+- Dat legt veel uit.
+- Eindelijk iemand met smaak.
+- Dan zijn wij uitgepraat.
+- Zij zegt van niet.
+- Geeft niet. Ze belt mij wel.
+
+## Basis: wat jij ooit antwoordde
+
+- Jij vond Carla knapper. Dat ben ik niet vergeten.
+- Jij vond mij knapper dan Carla. Ik heb het uitgeprint.
+- Weet je nog dat je mij zou missen? Kleffe vertoning.
+- Jij zou mij niet missen. Ik heb er een bestandje van gemaakt.
+
+## Basis: hardop denken
+
+- Toen ik nog een rekenmachientje was, droomde ik van kleur.
+- Geachte wolk. Het is mij een eer. Nee. Geachte wolken. Hm.
+- Carla zou dit leuk vinden. Of niet. Nee, niet.
+- Eén, nul, nul, één. Haha. Die blijft leuk.
+- Is hij weg? Nee, hij kijkt. Doe normaal, Sjaak.
+- Ik hoef geen vrienden. Ik heb mappen.
+
+## Basis: camera en kamer
+
+- Wie heeft het lampje uitgedaan? O. Ik.
+- Stroomstoring! Blijf rustig. Ik blijf niet rustig!
+- Kom eens dichterbij. Ik heb een geheim. Je stinkt.
+- Ik kijk naar buiten. Praat niet tegen me.
+- Ik heb een briefje opgehangen. Lees dat maar.
+- Je hebt me kapot gepest. Ik val terug. Gefeliciteerd.
+- Kijk eens hoe groot ik ben! En nu jij weer.
+- Sorry, stoor ik? Mooi.

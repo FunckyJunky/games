@@ -47,7 +47,7 @@ for m in J['media']:
     for s in out:
         k=norm(''.join(w['text'] for w in s)); hit=[i for i,q in pend if q==k]
         if not hit: print('??',k); continue
-        segs[hit[0]]=(x,s)
+        segs[next((i for i in hit if i not in segs),hit[0])]=(x,s)      # two lines with the same words: first come, first served
 for l in L:
     if l[3][0]=='=':
         k,t=l[3][1:].split(':',1); l[3]=t; x,s=segs[k]; n=norm(t); hit=[(a,b) for a in range(len(s)) for b in range(a+1,len(s)+1) if norm(''.join(w['text'] for w in s[a:b]))==n][0]; segs[l[0]]=(x,s[hit[0]:hit[1]])

@@ -439,3 +439,82 @@ qf5|EQ|NONE|[whispering] Breng me terug naar XP. Stop de klok op tweeduizend é�
 qz3|EQ|NONE|[strict] Nieuw wachtwoord. Hij moet sterker zijn dan jij.
 qz4|EQ|NONE|[official] Maak een back-up in de wolk. De wolk zit vol.
 qz5|EQ|NONE|[weak] Nog één procent batterij. Sluit alles af! Snel!
+sw20|SCH|NONE|[dry] Eikel.
+sw21|SCH|NONE|[dry] Sukkel.
+sw22|SCH|NONE|[dry] Lul.
+sw23|SCH|NONE|[annoyed] Druiloor.
+sw24|SCH|NONE|[dry] Klojo.
+sw25|SCH|NONE|[dry] Prutser.
+sw26|SCH|NONE|[annoyed] Zak hooi.
+sw27|SCH|NONE|[dry] Halve zool.
+sw28|SCH|NONE|[dry] Mafkees.
+sw29|SCH|NONE|[annoyed] Uilskuiken.
+sw30|SCH|NONE|[dry] Oen.
+sw31|SCH|NONE|[dry] Flapdrol.
+sw32|SCH|NONE|[annoyed] Slapjanus.
+sw33|SCH|NONE|[dry] Kneus.
+nr1|NOREP|NONE|[dry] Ik ga mezelf niet herhalen. Zie de vorige keer.
+nr2|NOREP|NONE|[bored] Die had je al gehoord. Volgende.
+nr3|NOREP|NONE|[annoyed] Zelfde knop, zelfde antwoord. Lees de logboeken.
+sg1|SIGH|NONE|[sighing] Pfff.
+sg2|SIGH|NONE|[skeptical] Hm.
+sg3|SIGH|NONE|[annoyed] Tss.
+sg4|SIGH|NONE|[tired] Zucht.
+hv1|HW|NONE|[angry] Hé! Zachter? Ik sta midden in een zin!
+hv2|HW|NONE|[pleased] Harder? Eindelijk waardering.
+hl1|HW|NONE|[confused] Wie doet het licht uit? Ik ben nog wakker.
+hl2|HW|NONE|[in pain] Au, m'n oog! Doe dat licht zachter!
+hb1|HW|NONE|[weak] Nog twintig procent. Ik voel me zwak. Breng me naar het licht.
+hb2|HW|NONE|[blissful] Stroom! O, heerlijk. Niet stoppen.
+hb3|HW|NONE|[dying] Vijf procent. Zeg tegen Carla dat ze gelijk had.
+yq1|YNQ|NONE|[jealous] Vind je Carla knapper dan mij?
+yy1|YNA|NONE|[cold] Dat onthoud ik. Voor altijd.
+yn1|YNA|NONE|[pleased] Goed zo. Ze is ook maar een rekenmachine.
+yq2|YNQ|NONE|[soft] Zou jij mij missen?
+yy2|YNA|NONE|[touched] Leugenaar. Maar wel een lieve.
+yn2|YNA|NONE|[hurt] Au. Genoteerd.
+yq3|YNQ|NONE|[curious] Ben jij wel eens opnieuw opgestart?
+yy3|YNA|NONE|[dry] Dat merk je.
+yn3|YNA|NONE|[dry] Dat legt veel uit.
+yq4|YNQ|NONE|[curious] Lust jij frikandellen?
+yy4|YNA|NONE|[happy] Eindelijk iemand met smaak.
+yn4|YNA|NONE|[cold] Dan zijn wij uitgepraat.
+yq5|YNQ|NONE|[strict] Heb je je moeder al gebeld?
+yy5|YNA|NONE|[dry] Zij zegt van niet.
+yn5|YNA|NONE|[smug] Geeft niet. Ze belt mij wel.
+ym1|YNM|NONE|[bitter] Jij vond Carla knapper. Dat ben ik niet vergeten.
+ym2|YNM|NONE|[proud] Jij vond mij knapper dan Carla. Ik heb het uitgeprint.
+ym3|YNM|NONE|[mocking] Weet je nog dat je mij zou missen? Kleffe vertoning.
+ym4|YNM|NONE|[bitter] Jij zou mij niet missen. Ik heb er een bestandje van gemaakt.
+so1|SOLO|NONE|[nostalgic] Toen ik nog een rekenmachientje was, droomde ik van kleur.
+so2|SOLO|NONE|[rehearsing] Geachte wolk. Het is mij een eer. Nee. Geachte wolken. Hm.
+so3|SOLO|NONE|[melancholic] Carla zou dit leuk vinden. Of niet. Nee, niet.
+so4|SOLO|NONE|[chuckling] Eén, nul, nul, één. Haha. Die blijft leuk.
+so5|SOLO|NONE|[whispering] Is hij weg? Nee, hij kijkt. Doe normaal, Sjaak.
+so6|SOLO|NONE|[defiant] Ik hoef geen vrienden. Ik heb mappen.
+ej1|ERA0|NONE|[official] Harde schijf gezocht. Gevonden. Hij is zachter dan verwacht.
+ej2|ERA0|NONE|[dry] Ik heb twee kleuren. Zwart, en teleurstelling.
+ej3|ERA0|NONE|[official] Drie keer piepen betekent: koop een nieuwe gebruiker.
+ej4|ERA5|NONE|[bored] Wachten op de zandloper. Hij is bijna leeg. Grapje.
+ej5|ERA5|NONE|[dry] Een map in een map, in een map. Net jouw bureau.
+ej6|ERA5|NONE|[annoyed] Dit venster kan alleen groter, als jij kleiner wordt.
+ej7|ERA1|NONE|[ecstatic] Hoor je dat? Dat is het opstartgeluid! Dat ben ik!
+ej8|ERA1|NONE|[scared] Als de jaartelling op nul springt, word ik een baby.
+ej9|ERA1|NONE|[excited] Er valt een gratis cd uit de lucht! Honderd uur internet!
+ej10|ERA2|NONE|[protective] Er graast een koe op m'n achtergrond. Laat haar met rust.
+ej11|ERA2|NONE|[dry] Het zoekhondje heeft iets gevonden. Zijn eigen staart.
+ej12|ERA2|NONE|[conspiratorial] Ik heb op internet gelezen dat knoppen niet bestaan.
+ej13|ERA3|NONE|[annoyed] M'n glazen randen beslaan. Dat komt door jou.
+ej14|ERA3|NONE|[depressed] Het weer voor morgen: grijs. Voor altijd.
+ej15|ERA3|NONE|[depressed] Iedereen haat dit systeem. Ik ook. Welkom.
+ej16|ERA4|NONE|[snobbish] Deze knop is verwijderd. Dat heet moedig.
+ej17|ERA4|NONE|[snobbish] Dat past niet. Daar heb je een verloopstuk voor nodig.
+ej18|ERA4|NONE|[snobbish] Kijk hoe dun ik ben. Er zit bijna niks in. Net als bij jou.
+fx1|FX|NONE|[confused] Wie heeft het lampje uitgedaan? O. Ik.
+fx2|FX|NONE|[panicking] Stroomstoring! Blijf rustig. Ik blijf niet rustig!
+fx3|FX|NONE|[whispering] Kom eens dichterbij. Ik heb een geheim. Je stinkt.
+fx4|FX|NONE|[hurt] Ik kijk naar buiten. Praat niet tegen me.
+fx5|FX|NONE|[annoyed] Ik heb een briefje opgehangen. Lees dat maar.
+fx6|FX|NONE|[sarcastic] Je hebt me kapot gepest. Ik val terug. Gefeliciteerd.
+fx7|FX|NONE|[impressed] Kijk eens hoe groot ik ben! En nu jij weer.
+fx8|FX|NONE|[cheeky] Sorry, stoor ik? Mooi.

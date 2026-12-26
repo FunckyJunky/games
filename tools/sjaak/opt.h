@@ -5,7 +5,7 @@ static void opt_close(void) { SDL_LockAudio(); VX = vkeep; SDL_UnlockAudio(); op
 static void opt_test(void) { static const int L[] = { V_b2, V_x2, V_h2, V_a1 }; vox(L[osay++ & 3]); }
 static void reborn(void)                                                            /* everything he knows, rewired or remembers is gone; the first start again */
 {
-    vox_stop(); opt = 0; qn = 0; unmap(); rm_on = seqn = combo = rmn = 0; rmc = 6; ctime_ = 0; memset(heard, 0, sizeof heard); presses = run_n = hot = melt = idle_n = 0; last_b = -1; pend = -1;
+    vox_stop(); opt = 0; qn = 0; unmap(); rm_on = seqn = combo = rmn = 0; rmc = 6; ctime_ = 0; memset(heard, 0, sizeof heard); memset(yns, 0, sizeof yns); memset(lastp, 0, sizeof lastp); ynq = ynn = st_k = st_l = st_n = fpn = lampoff = rk = 0; st_q = 0; stw = 32; presses = run_n = hot = melt = idle_n = 0; last_b = -1; pend = -1;
     anger = since = mash = shake = flinch = after = 0; late = clean = 0; ui = us = startn = filt = sav = desk = upg = 0; era = ep = cyc = gm = fin = qst = carla = cstep = dseen = toff = fly = 0; calm = qwait = 0; qnr = 0; lastt = 0; clock_new(); memset(gbest, 0, sizeof gbest); savt_ = 2; ftime = 0; light = 1; lighto = 0; vgain = 1; val[0] = val[1] = 5; val[2] = 10; upd = uphit = 0; upfl = 0; eff = 7; often = 5; F.open = 0; F.knob = 0; bpop = 9;
     start_(V_bo1); save_state();
 }
@@ -17,7 +17,7 @@ static void track(int y, const char *name, const char *val, int v, int std, int 
 static void opt_frame(float dt)
 {
     static const char *E_[] = { "GEWONE VENT", "BIJNA GEWOON", "BEETJE BLIK", "BLIKKERIG", "HALF ROBOT", "ROBOTTIG", "BIJNA SJAAK", "SJAAK", "MEER BLIK", "ROEST", "VOL BLIK" }, *O_[] = { "NOOIT", "ZELDEN", "AF EN TOE", "SOMS", "REGELMATIG", "STANDAARD", "VAAK", "VAKER", "HEEL VAAK", "BIJNA ALTIJD", "KAPOT" };
-    int i, d = pressed[B_RIGHT] - pressed[B_LEFT]; float lx = 0, ly = 0; char b[48]; int e_ = pressed[B_R] - pressed[B_L]; ot += dt; if (e_) { era = (era + e_ + NERA) % NERA; ep = 0; blip(0, 880, .1f, .08f, 2); if (desk || upg || sav || fin || qst || carla) { desk = upg = sav = fin = qst = carla = gm = 0; vkeep.on = 0; cur = -1; late = 0; qn = 0; } } nrn = 0;
+    int i, d = pressed[B_RIGHT] - pressed[B_LEFT]; float lx = 0, ly = 0; char b[48]; int e_ = pressed[B_R] - pressed[B_L]; ot += dt; if (e_) { ynq = st_k = 0; st_q = 0; era = (era + e_ + NERA) % NERA; ep = 0; blip(0, 880, .1f, .08f, 2); if (desk || upg || sav || fin || qst || carla) { desk = upg = sav = fin = qst = carla = gm = 0; vkeep.on = 0; cur = -1; late = 0; qn = 0; } } nrn = 0;
     if (pressed[B_UP]) { osel = (osel + 7) % 8; osure = 0; blip(0, 700, .08f, .03f, 0); } if (pressed[B_DOWN]) { osel = (osel + 1) % 8; osure = 0; blip(0, 700, .08f, .03f, 0); }
     if (d && osel < 2) { volatile int *v = osel ? &often : &eff; int n = *v + d; if (n >= 0 && n <= 10) { *v = n; if (!VX.on) opt_test(); } }
     if (d && osel == 2) { savt_ = (savt_ + d + 6) % 6; blip(0, 600, .08f, .03f, 0); }

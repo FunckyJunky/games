@@ -19,5 +19,14 @@ A sarcastic old computer that does nothing except react to every button, in Dutc
 - `extras()` in `main.c`: fly, one pixel, degauss, tattoo, christmas lights.
 - `saver.h`: fifteen screensavers. Two in five times he has to be shaken awake.
 - `games.h`: twenty-nine games (the card, chess and Mahjong ones in `games2.h`), `GE` says which era has which. `vloek()` is called whenever a ball touches something.
-- `voices.bin`: the plain voice is stored at half the rate, to stay under 25 MB for the site. There is about 2 MB left.
+- `voices.bin`: the plain voice is stored at half the rate, to keep it small. The OPK is above 25 MB since 4.0; `funkey-opkpub.sh` cuts it and `funkeyOpk()` in `src/index.js` joins it.
 - Tests: `tst saver|desk|eras|games|quests DIR`, `tst speed`.
+
+## 4.0: a system per system, the room, less repeating
+- `shell.h`: everything that differs per system: boot screen, own chime (`chime()`), wallpaper, bar, menu, icon layout, pointer, busy pointer, fonts (`fnt_`, from `mkfont2.py`), crash screen, and one toy each (95 falling cd, XP cow and balloons, Vista gadgets and fogged glass, Mac menu bar, dock and adapters, 3.1 double click and window in window, DOS BEL, KLEUR, SCHIJF).
+- `stage.h`: the camera. `S_ROOM` walks back until the whole room is seen (his case differs per era, Carla on the second screen, the window follows the real hour), lamp, note, blown fuse, sulking, secret (close to his eye), and the slow walk back before the screensaver. In a desktop `cpull` does it now and then.
+- `life.h`: `react()` (a face instead of a line), `stick()` (another swear word behind a joke), questions with A and B (`yns[]`, saved), volume, brightness and battery (`hw_loop`, a thread, every 3 s; from `volume get`, `brightness get` and sysfs), notes.
+- `pick()`: a line returns only when its whole pool was used, never twice in a row, sometimes he says so himself (`NOREP`).
+- Save marker is now -5; -3 and -4 still load.
+- Tests: `tst shell DIR`, `tst life DIR`.
+- Not tested on a FunKey: whether `volume get` in the thread hitches the sound.

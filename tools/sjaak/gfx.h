@@ -204,15 +204,16 @@ static void to565(uint16_t *o)                          /* ordered dither, so sk
 
 /* ---- text ---- */
 #include "fonts.h"
+#include "fonts2.h"
+static int fnt_;                                       /* 0 the house fonts, 1 text mode, 2 XP, 3 glass and Mac */
 static int glyph(int f, int x, int y, int c, u32 col, float a)
 {
     const uint8_t *d; int w, h, i, j, adv;
     c &= 255; if (c < 32 || c > 130) c = '?';
     c -= 32;
-    if (f == 0) { d = fs_d + fs_i[c].o; w = fs_i[c].w; adv = fs_i[c].a; h = fs_H; }
-    else if (f == 1) { d = fb_d + fb_i[c].o; w = fb_i[c].w; adv = fb_i[c].a; h = fb_H; }
-    else { d = fc_d + fc_i[c].o; w = fc_i[c].w; adv = fc_i[c].a; h = fc_H; }
-    if (c == 0) return f == 1 ? 9 : 4;
+#define FT(n) { d = n##_d + n##_i[c].o; w = n##_i[c].w; adv = n##_i[c].a; h = n##_H; }
+    if (f == 1) FT(fb) else if (!fnt_) { if (f == 0) FT(fs) else FT(fc) } else if (fnt_ == 1) { if (f == 0) FT(fdb) else FT(fda) } else if (fnt_ == 2) { if (f == 0) FT(fxb) else FT(fxa) } else { if (f == 0) FT(fvb) else FT(fva) }
+    if (c == 0) return f == 1 ? 9 : fnt_ == 1 ? adv : 4;
     if (a > 0) for (j = 0; j < h; j++) for (i = 0; i < w; i++) if (d[j * w + i]) px(x + i - 1, y + j, col, a * d[j * w + i] * (1.12f / 255));
     return adv;
 }
