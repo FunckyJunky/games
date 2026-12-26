@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=HOTEL BAROMETER
+Comment=The weather has to sleep somewhere. You drive the lift.
+Exec=barometer
+Icon=barometer
+Categories=games;
+Terminal=false
+Type=Application
+

@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "barometer",
+      "name": "HOTEL BAROMETER",
+      "version": "1.0",
+      "built": "2026-12-26",
+      "about": "A hotel where the guests are weather, and you drive the lift. Funny, warm, a little mysterious. Bring the right guest to the right floor.",
+      "category": "game",
+      "desktop": "barometer.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/barometer.opk",
+      "size": 2129920,
+      "sha256": "f13bc09b8125e209a5bd7a3f189dfca2e13d157b6d484afb989c8c15fe6beb49",
+      "icon": "icons/barometer.png",
+      "shot": "shots/barometer.png",
+      "notes": "First release. Hold UP/DOWN to ride, let go to stop, LEFT/RIGHT choose a guest, A in or out, B give or talk, Y what now, X guest book, START menu. The guide shows every step, or only clues, or nothing. About 25 minutes, plus things to find. Voices made with ElevenLabs; fonts Limelight and Jersey 10 (SIL OFL)."
+    },
+    {
       "id": "lastlight",
       "name": "LAST LIGHT",
       "version": "1.0",
@@ -302,7 +318,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-25T21:00Z",
+  "updated": "2026-12-26T03:11Z",
   "errorsync": {
     "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",
