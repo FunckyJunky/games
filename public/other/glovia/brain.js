@@ -20,12 +20,13 @@
 //   looks   {id, t, n, o, at}          looks they saved: her body, clothes, hair, eyes and the room. part: only an outfit with its colours and drawings; x: what it is for; w, c: when it was worn, how often
 //   outfits {id, t, x, at}            what they wore at an outfit check, in words
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
-//   talks   {id, t, m, at}         when they talked and for how many minutes
+//   talks   {id, t, m, at, who, g, p}   when they talked, how many minutes, with whom; g = what it was about in a few words, for all four of them; p = what stays between them and `who` alone
+//   thumbs  {id, t, up, x}         a thumb up or down for something she said. mind.story = what is going on with them now
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves', 'thread'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves', 'thread', 'thumbs'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], moves: [], thread: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], moves: [], thread: [], thumbs: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -324,6 +325,16 @@
       const busy = live(this.S.projects).filter(p => now - p.t < 3 * DAY).sort((a, b) => b.t - a.t).slice(0, 8).map(p => `${p.name}, being worked on (${when(p.t)}): ${p.x}`);
       return [...busy, ...[...G.values()].slice(0, 9).map(g => `${g.k}: ${g.l.slice(0, 5).map(i => `${i.t > seen && seen ? 'NEW ' : ''}${when(i.t)}: ${i.x.slice(0, 200)}`).join(' | ')}${g.l.length > 5 ? ` | and ${g.l.length - 5} earlier changes` : ''}`)].join('\n').slice(0, max);
     }
+    /** what a talk was about: g for everybody in the house, p only for the one it was told to */
+    gist(id, g, p) { const t = this.S.talks.find(x => x.id == id && !x.del); if (!t) return; if (g) t.g = text(g, 420); if (p) t.p = text(p, 420); t.at = Math.max(Date.now(), t.at + 1); }
+    /** the story they are in, and what they told the four of them lately, as `who` may know it */
+    storyText(who = 'glovia', now = Date.now()) {
+      const N = { glovia: 'Glovia', sailor: 'Barnaby', fisher: 'Harmen', ship: 'HJ-3' }, L = live(this.S.talks).filter(x => now - x.t < 12 * DAY && (x.g || x.p && x.who == who)).slice(-8), o = [];
+      if (this.S.mind.story) o.push(`THE STORY THEY ARE IN NOW (what is going on with them, and how far it is)\n${this.S.mind.story}`);
+      if (L.length) o.push(`WHAT THEY TOLD LATELY, AND TO WHOM\n${L.map(x => `${dayName(x.t, now)} ${hm(x.t)}, to ${(x.who || 'glovia') == who ? 'you' : N[x.who] || 'Glovia'}: ${x.g || ''}${x.p && x.who == who ? ` [ONLY BETWEEN YOU AND THEM, they asked that. Never tell or hint it to anybody else: ${x.p}]` : ''}`).join('\n')}\nWhat they told one of the others you heard from that one, like people who live in the same house. So you know it, and you may react to it yourself, with your own view: "Harmen told me about your bus this morning." When it fits, one thing, not a list, and never as if you were there.`);
+      const T = live(this.S.thumbs), pick = u => T.filter(x => !!x.up == u).slice(-6).map(x => `"${x.x}"`).join(' '); if (T.length) o.push(`THEIR THUMBS for things you said: more like this, less like that, without a word about it.${pick(true) ? ` UP: ${pick(true)}` : ''}${pick(false) ? ` DOWN: ${pick(false)}` : ''}`);
+      return o.length ? o.join('\n\n') + '\n\n' : '';
+    }
     insights() { const m = this.S.mind; return [...(m.list || []).map(x => 'Noticed: ' + x), ...(m.ask || []).map(x => 'You could ask: ' + x)].join('\n') || 'Nothing yet.'; }
     learn(r, now = Date.now(), k = dayId(now)) {
       for (const f of r.facts || []) if (!(f.area == 'name' && this.S.name.x)) this.remember(f.t, f.area);
@@ -332,7 +343,7 @@
       for (const x of r.closed || []) { const o = this.open_().find(y => norm(y.x) == norm(x)) || this.open_().map(y => [this.score(x, y.x), y]).filter(y => y[0] > .8).sort((a, z) => z[0] - a[0])[0]?.[1]; if (o) this.drop('lore', o.id); }
       for (const x of r.open || []) this.own('glovia', 'open', x, now);
       if (r.title || r.best) { const q = this.sheet(k); this.onSheet(k, { ...(r.title && !q.named ? { title: text(r.title, 60) } : {}), ...(r.best ? { best: text(r.best, 200) } : {}) }, now); }
-      if (r.insights?.length || r.ask?.length) this.S.mind = { list: (r.insights || []).slice(0, 4), ask: (r.ask || []).slice(0, 3), at: now };
+      if (r.insights?.length || r.ask?.length || r.story) this.S.mind = { list: r.insights?.length ? r.insights.slice(0, 4) : this.S.mind.list || [], ask: r.ask?.length ? r.ask.slice(0, 3) : this.S.mind.ask || [], story: text(r.story, 700) || this.S.mind.story || '', at: now };
     }
     // the old sailor's first words
     ahoy(now = Date.now(), r = Math.random()) {

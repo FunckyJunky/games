@@ -1,0 +1,37 @@
+// miniset.js: the settings screen of m.glovia. Most of it travels with her memory, so it is the same on every phone.
+const h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+export function panel(M, close) {
+  const S = M.set_, C = M.conf, root = h('section'); root.id = 'minis'; root.setAttribute('aria-label', 'Settings of m.glovia'); root.onclick = e => e.stopPropagation(); root.addEventListener('pointerdown', e => e.stopPropagation()); let draws = [];
+  const row = (n, small, ...e) => { const r = h('label', 'r'), t = h('span'); t.append(h('b', '', n)); if (small) t.append(h('small', '', small)); r.append(t, ...e); return r; };
+  const sw = (n, small, get, set) => { const i = h('input'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.onchange = () => { set(i.checked); draw(); }; draws.push(() => { i.checked = !!get(); }); return row(n, small, i); };
+  const sel = (n, small, opts, get, set) => { const s = h('select'); for (const [v, t] of opts) s.append(new Option(t, v)); s.onchange = () => { set(s.value); draw(); }; draws.push(() => { s.value = get(); }); return row(n, small, s); };
+  const sl = (n, k, min, max, step, d, show = v => Math.round(v * 100) + '%', cls) => { const r = h('label', 'r s'), o = h('output'), i = h('input', cls); i.type = 'range'; Object.assign(i, { min, max, step }); const get = typeof k == 'string' ? () => C(k) ?? d : k.get, set = typeof k == 'string' ? v => C(k, v) : k.set; i.oninput = () => { set(+i.value); o.textContent = show(+i.value); eg(); }; draws.push(() => { i.value = get(); o.textContent = show(+i.value); }); r.append(h('b', '', n), o, i); return r; };
+  const grp = (t, ...e) => { const g = h('div', 'g'); g.append(...e); root.append(h('h2', '', t), g); return g; }, btn = (t, go) => { const b = h('button', 'b', t); b.type = 'button'; b.onclick = e => { e.preventDefault(); go(b); }; return b; };
+  const head = h('header'), x = btn('Done', close); head.append(h('h1', '', 'Settings'), x); root.append(head);
+  const EG = h('div', 'eg'), sp = h('span'); EG.setAttribute('aria-hidden', 'true'); sp.append(h('i'), h('i'), h('i')); EG.append(sp); root.append(EG); const SH = { row: [[-1, 0], [0, 0], [1, 0]], hill: [[-1, .32], [0, -.42], [1, .32]], stack: [[0, -1], [0, 0], [0, 1]], slope: [[-.8, .62], [0, 0], [.8, -.62]] };
+  const eg = () => { const k = (C('gap') ?? 1) * 54 * .62, z = (C('size') ?? 1) * .62; [...sp.children].forEach((d, i) => { const p = (SH[C('shape')] || SH.row)[i]; d.style.transform = `translate(${p[0] * k}px,${p[1] * k}px) scale(${z})`; }); };
+
+  grp('The dots', sel('Shape', '', [['row', 'In a row'], ['hill', 'Hill'], ['slope', 'Slope'], ['stack', 'Stacked']], () => C('shape') || 'row', v => C('shape', v)), sl('Size', 'size', .5, 2.2, .05, 1), sl('Space between them', 'gap', .6, 1.6, .05, 1), sl('Glow', 'glow', 0, 3, .1, 1), sl('How much they move', 'move', .2, 1.8, .05, 1),
+    sw('A colour of your own', 'Otherwise they follow the time of day', () => C('hue') >= 0, v => C('hue', v ? 38 : -1)), sl('Colour', 'hue', 0, 359, 1, 38, v => v < 0 ? '' : ' ', 'hue')); const hueR = root.querySelector('.hue').closest('.r'); draws.push(() => { hueR.hidden = !(C('hue') >= 0); hueR.style.display = hueR.hidden ? 'none' : ''; });
+
+  const lad = sel('Glovia\'s voice', '', S.ladies(), S.lady, S.lady);
+  grp('Her voice', sel('Who you talk to', '', [['glovia', 'Glovia'], ['sailor', 'Barnaby'], ['fisher', 'Harmen'], ['ship', 'HJ-3']], S.who, S.who), lad, sel('Language', '', Object.entries(S.langs()), S.lang, S.lang), sl('Volume', { get: S.vol, set: S.vol }, 0, 1, .05, 1),
+    sw('Only through earbuds', 'Without them she makes no sound and you read her words', S.ears, S.ears));
+
+  grp('Talking', sw('Starts when you open it', 'Otherwise you tap the dots first', () => C('auto') !== false, v => C('auto', v)), sel('Talks by herself', 'When it is quiet', [['often', 'Often'], ['rare', 'Now and then'], ['never', 'Never']], S.muse, S.muse), sw('Show her words', 'Under the dots', () => C('words'), v => C('words', v)), sl('Size of her words', 'words_', 16, 34, 1, 20, v => v + ' px'), sw('Say it out loud when you write', '', () => C('aloud'), v => C('aloud', v)));
+
+  const tryP = h('p', '', 'Tap on your phone'), tryB = h('div', 'try'); tryP.setAttribute('role', 'status'); tryB.append(tryP);
+  const NAMES = ['Shaken: not now', 'One tap: yes', 'Two taps: no', 'Three taps: say it again']; let t0 = 0; const tryOn = async () => { if (await M.ask()) { M.tried = n => { tryP.textContent = NAMES[n]; clearTimeout(t0); t0 = setTimeout(() => { tryP.textContent = 'Tap on your phone'; }, 2600); return true; }; tryP.textContent = 'Tap on your phone'; setTimeout(() => { if (root.isConnected && !M.motion()?.alive) tryP.textContent = 'This device does not feel movement'; }, 1800); } else tryP.textContent = 'Your phone does not allow it. Close the app, open it again and say yes to movement.'; };
+  const testB = h('div', 'bs'); testB.append(btn('Try the taps', tryOn), btn('Short signal', () => M.signal(false)), btn('Long signal', () => M.signal(true)));
+  const G = grp('Silent pocket', sw('Answer by tapping', 'Tap the dots twice to start it. Your microphone goes off and she asks yes-or-no questions. One tap is yes, two is no, three is again. Shake for not now', S.taps, v => { S.taps(v); if (v) tryOn(); }), sel('How hard you tap', '', [['0', 'Lightly'], ['1', 'Normal'], ['2', 'Firmly']], () => String(C('firm') ?? 1), v => C('firm', +v)),
+    sw('Signals from her', 'Short: I have something, tap once to hear it. Long: important', () => C('buzz') !== false, v => C('buzz', v)), sl('Strength of the signals', 'buzzv', .2, 2, .1, 1), tryB, testB); if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { const s = h('small', '', 'An iPhone does not let a web app vibrate. So you hear the signals as a soft hum in your earbuds.'); s.style.padding = '0 15px 14px'; G.append(s); }
+
+  grp('Answering without your voice', sw('Cards from her', 'She puts yes and no, a slider, swiping, short answers, emoji or a photo button on the screen when that fits', () => C('cards') !== false, v => C('cards', v)));
+
+  grp('Camera', sel('Starts with', '', [['environment', 'The back'], ['user', 'The front']], () => C('side') || 'environment', v => C('side', v)), sw('Says by herself what strikes her', 'While she looks along', () => C('wow') !== false, v => C('wow', v)));
+
+  const vs = h('small'); const vr = sw('Know my voice', '', S.vox, S.vox); vr.querySelector('span').append(vs); draws.push(() => { vs.textContent = S.voxst(); }); const vb = h('div', 'bs'); let sure = 0; vb.append(btn('Learn my voice again', b => { if (Date.now() - sure > 5000) { sure = Date.now(); b.textContent = 'Sure? Tap again'; setTimeout(() => { b.textContent = 'Learn my voice again'; }, 5000); return; } sure = 0; S.relearn(); b.textContent = 'Learn my voice again'; draw(); }));
+  grp('About you', sw('My location', 'While the app is open', S.loc, S.loc), sw('She may swear', 'Now and then, when it fits', S.rude, S.rude), vr, vb);
+  const rb = h('div', 'bs'); rb.style.padding = '22px 0 0'; rb.append(btn('Dots back to normal', () => { for (const [k, v] of [['shape', 'row'], ['size', 1], ['gap', 1], ['glow', 1], ['move', 1], ['hue', -1]]) C(k, v); draw(); })); root.append(rb);
+  function draw() { for (const f of draws) f(); lad.style.display = S.who() == 'glovia' ? '' : 'none'; eg(); } root.redraw = draw; draw(); return root;
+}

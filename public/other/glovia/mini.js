@@ -3,13 +3,14 @@
 // browser, or a number typed over from the big app's settings (an app on an iPhone's home screen has a memory of its own).
 const get = k => { try { return JSON.parse(localStorage.getItem('glovia.' + k)); } catch { return null; } }, put = (k, v) => localStorage.setItem('glovia.' + k, JSON.stringify(v));
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion:reduce)').matches, okCode = c => /^[A-HJ-NP-Z2-9]{24}$/.test(c || '');
-const box = document.createElement('div'); box.id = 'mini'; box.innerHTML = '<video id="miniv" playsinline muted autoplay hidden aria-label="What your camera shares with Glovia"></video><button id="minih" class="mb" aria-label="Glovia"></button><div class="three" aria-hidden="true"><i></i><i></i><i></i></div><div id="minit"><p class="me"></p><p class="her" aria-live="polite"></p></div><p id="minisay" role="status"></p><img id="minip" alt="The photo you showed her" hidden>'
+const box = document.createElement('div'); box.id = 'mini'; box.innerHTML = '<video id="miniv" playsinline muted autoplay hidden aria-label="What your camera shares with Glovia"></video><button id="minih" class="mb" aria-label="Glovia"></button><div class="three" aria-hidden="true"><i></i><i></i><i></i></div><div id="minit"><p class="me"></p><p class="her" aria-live="polite"></p><div id="miniu" hidden></div></div><p id="minisay" role="status"></p><img id="minip" alt="The photo you showed her" hidden>'
   + '<div id="minim" role="group" aria-label="Show or write"></div><div id="minic"></div><form id="miniw" hidden><input id="minix" aria-label="Write to Glovia" placeholder="Write to her" autocomplete="off" enterkeyhint="send"></form>'; document.body.append(box);
 const $ = q => box.querySelector(q), dots = [...box.querySelectorAll('.three i')], sayEl = box.querySelector('#minisay'), GAP = 54;
 
 /* ---------- the three dots ---------- */
 // each one is a small spring. She talks: they hop on the low, middle and high of her voice. She listens: they swell with yours, from the middle out
 const D = [0, 1, 2].map(i => ({ i, x: 0, y: 0, s: 1, a: .3, vx: 0, vy: 0, vs: 0 })), ease = (a, b, k) => a + (b - a) * k; let near = 0, lean = 0;
+const CF = { size: 1, gap: 1, glow: 1, move: 1, shape: 'row' }, SHAPE = { row: [[-1, 0], [0, 0], [1, 0]], hill: [[-1, .32], [0, -.42], [1, .32]], stack: [[0, -1], [0, 0], [0, 1]], slope: [[-.8, .62], [0, 0], [.8, -.62]] };
 function frame({ t, dt, lvl = 0, talking, on, state, bars, mb, mood }) {
   dt = Math.min(.04, dt || .016); near = ease(near, on ? 1 : 0, dt * 5); lean = ease(lean, on && mood == 'curious' ? 1 : 0, dt * 3); const n = bars?.length || 0, beat = mb ? Math.exp(-mb.p * 5) * (.4 + .6 * mb.e) : 0;
   for (const d of D) {
@@ -20,16 +21,16 @@ function frame({ t, dt, lvl = 0, talking, on, state, bars, mb, mood }) {
       let v = lvl; if (n) { const from = [1, 5, 13][d.i], to = [5, 13, 30][d.i]; let q = 0, c = 0; for (let j = Math.floor(from * n / 64); j < to * n / 64; j++) { q += bars[j]; c++; } v = Math.min(1, q / Math.max(1, c) / 255 * [1.05, 1.2, 1.6][d.i]) * Math.min(1, .35 + lvl * 1.4); }
       y = -v * 46 + Math.sin(t * 2.1 + d.i * 2.1) * 2; s = 1 + v * .42; x = o * lvl * 9;
     } else { const w = Math.sin(t * 1.7 - Math.abs(o) * .9), v = Math.max(0, lvl - .04); s = 1 + w * .05 + v * (o ? .34 : .62); x = o * v * 13; a = .82 + v * .18; if (mood == 'caring') s += .12 * Math.exp(-((((t * .95) % 1) * 8) ** 2)); if (mood == 'amused') y = Math.sin(t * 9 + d.i * 1.3) * 3; }
-    y += lean * -o * 8 - beat * (d.i == (mb?.n || 0) % 3 ? 20 : 5); x += o * GAP * near * .06;
+    y *= CF.move; x *= CF.move; s = 1 + (s - 1) * (on ? CF.move : 1); y += lean * -o * 8 - beat * (d.i == (mb?.n || 0) % 3 ? 20 : 5); x += o * GAP * near * .06;
     const K = 210, C = 19; d.vx += ((x - d.x) * K - d.vx * C) * dt; d.vy += ((y - d.y) * K - d.vy * C) * dt; d.vs += ((s - d.s) * K - d.vs * C) * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.s += d.vs * dt; d.a = ease(d.a, a, Math.min(1, dt * 7));
     const q = Math.max(-.16, Math.min(.16, Math.abs(d.vy) / 2600));   // a fast dot stretches a little, like a drop
-    dots[d.i].style.transform = `translate(${((o * GAP + d.x)).toFixed(2)}px,${d.y.toFixed(2)}px) scale(${(d.s * (1 - q)).toFixed(3)},${(d.s * (1 + q)).toFixed(3)})`; dots[d.i].style.opacity = d.a.toFixed(3);
+    dots[d.i].style.transform = `translate(${(SHAPE[CF.shape][d.i][0] * GAP * CF.gap + d.x).toFixed(2)}px,${(SHAPE[CF.shape][d.i][1] * GAP * CF.gap + d.y).toFixed(2)}px) scale(${(CF.size * d.s * (1 - q)).toFixed(3)},${(CF.size * d.s * (1 + q)).toFixed(3)})`; dots[d.i].style.opacity = d.a.toFixed(3);
   }
 }
 let sayT = 0; const say = (x, ms) => { clearTimeout(sayT); sayEl.textContent = x; sayEl.classList.toggle('on', !!x); if (x && ms) sayT = setTimeout(() => sayEl.classList.remove('on'), ms); };
 const mini = globalThis.gloMini = { frame, tap: null, set(state, line) {   // only words when something is wrong
   box.dataset.s = state; $('#minih').setAttribute('aria-label', (state == 'on' ? 'Glovia is with you. Tap to pause her' : state == 'wait' ? 'Glovia is coming' : 'Glovia is paused. Tap to talk') + '. Hold, or arrow up, for camera, photo and writing'); if (state == 'off' && mini.video?.() && !/^One second/.test(line || '')) mini.cam(false);
-  say(state == 'off' && line && !/^(Tap (the dots|anywhere)|One second)/.test(line) ? line : ''); if (still) for (const d of dots) d.style.opacity = state == 'on' ? 1 : state == 'wait' ? .6 : .32;
+  if (state == 'off') mini.card?.(null); say(state == 'off' && line && !/^(Tap (the dots|anywhere)|One second)/.test(line) ? line : ''); if (still) for (const d of dots) d.style.opacity = state == 'on' ? 1 : state == 'wait' ? .6 : .32;
 } };
 
 /* ---------- one tap: awake or paused. Hold: the three dots become three buttons ---------- */
@@ -39,7 +40,7 @@ const where = m => { box.dataset.m = m; spot(); }, words = q => { const t = docu
 const main = $('#minih'); main.onclick = e => { e.stopPropagation(); if (held) { held = false; return; } if (box.dataset.m == 'menu') return where(''); mini.tap?.(); };
 let hold = 0, held = false, px = 0, py = 0; const drop = () => { clearTimeout(hold); hold = 0; };
 main.addEventListener('pointerdown', e => { held = false; px = e.clientX; py = e.clientY; drop(); if (mini.tap && !box.dataset.m) hold = setTimeout(() => { held = true; navigator.vibrate?.(12); where('menu'); }, 430); }); main.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - px, e.clientY - py) > 14) drop(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) main.addEventListener(n, drop); box.addEventListener('contextmenu', e => { if (e.target.id != 'minix') e.preventDefault(); });
-addEventListener('keydown', e => { if (!mini.tap) return; if (e.key == 'Escape') { if (box.dataset.m == 'cam') mini.cam(false); else if (box.dataset.m == 'write') mini.write(false); else where(''); } else if (e.key == 'ArrowUp' && document.activeElement == main) { where('menu'); $('#minim button').focus(); } });
+addEventListener('keydown', e => { if (!mini.tap) return; if (e.key == 'Escape') { if (box.dataset.m == 'set') mini.settings(false); else if (box.dataset.m == 'cam') mini.cam(false); else if (box.dataset.m == 'write') mini.write(false); else where(''); } else if (e.key == 'ArrowUp' && document.activeElement == main) { where('menu'); $('#minim button').focus(); } });
 for (const [icon, name, t, go] of [['eye', 'Share your live camera with her', 'Live', () => mini.cam(true)], ['photo', 'Show her a photo', 'Photo', () => { where(''); mini.pick(); }], ['pen', 'Write to her', 'Write', () => mini.write(true)]]) { const q = btn(icon, name, go); q.dataset.t = t; $('#minim').append(words(q)); }
 // the page fits above the keyboard, and the dots know where to be
 const vv = globalThis.visualViewport; let P = { y: 0, k: 1 }; function spot() { const h = vv?.height || innerHeight; box.style.height = h + 'px'; box.style.top = (vv?.offsetTop || 0) + 'px'; } vv?.addEventListener('resize', spot); vv?.addEventListener('scroll', spot); spot();
@@ -68,7 +69,15 @@ W.prepend(btn('x', 'Stop writing, talk again', () => mini.write(false)), snd); W
 mini.write = on => { if (on == (box.dataset.m == 'write')) return; if (on && st) mini.cam(false); W.hidden = !on; where(on ? 'write' : ''); her.textContent = mine_.textContent = ''; if (on) X.focus(); else X.blur(); mini.type(on); };
 W.onsubmit = async e => { e.preventDefault(); const x = X.value.trim(); if (!x) return; X.value = ''; if (!await mini.send(x)) X.value ||= x; }; W.onclick = e => e.stopPropagation();
 mini.read = on => { if (on) { if (box.dataset.read === undefined) { box.dataset.read = ''; her.textContent = 'No earbuds, so I am quiet. You can read me here.'; mine_.textContent = ''; say(''); } } else { delete box.dataset.read; if (box.dataset.m != 'write') her.textContent = mine_.textContent = ''; } };
-mini.said = (me, x) => { if (box.dataset.m != 'write' && box.dataset.read === undefined) return; if (me) { mine_.textContent = x; her.textContent = ''; } else { her.textContent = x; $('#minit').scrollTop = 0; } }; mini.line = x => say(x, 7000);
+mini.said = (me, x) => { if (box.dataset.m != 'write' && box.dataset.read === undefined) return; if (me) { mine_.textContent = x; her.textContent = ''; } else { her.textContent = x; $('#minit').scrollTop = 0; } U.hidden = me || !mini.thumb; for (const q of U.children) q.classList.remove('on'); };
+const U = $('#miniu'); for (const [o, n, up] of [['👍', 'More like this', true], ['👎', 'Less like this', false]]) { const q = document.createElement('button'); q.type = 'button'; q.textContent = o; q.setAttribute('aria-label', n); q.onclick = e => { e.stopPropagation(); for (const z of U.children) z.classList.toggle('on', z == q); mini.thumb?.(up, her.textContent); }; U.append(q); } mini.line = x => say(x, 7000);
+
+/* ---------- how it looks, and the settings screen ---------- */
+mini.look = c => { for (const k in CF) CF[k] = c[k] ?? (k == 'shape' ? 'row' : 1); if (!SHAPE[CF.shape]) CF.shape = 'row'; if (c.hue >= 0) { const f = n => { const k = (n + c.hue / 30) % 12, l = .74; return Math.round(255 * (l - (c.sat ?? .8) * (1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; box.style.setProperty('--tone', `${f(0)} ${f(8)} ${f(4)}`); } else box.style.removeProperty('--tone'); box.style.setProperty('--glow', CF.glow); box.style.setProperty('--words', (c.words_ ?? 20) + 'px'); if (c.side) side = c.side; mini.loud = !!c.aloud; face(snd, mini.loud ? 'loud' : 'mute', mini.loud ? 'She says it out loud too. Tap for writing only' : 'She answers in writing only. Tap to hear her too'); wordsOn = !!c.words; if (wordsOn) box.dataset.read ??= ''; else if (!quietNow) delete box.dataset.read; };
+let wordsOn = false, quietNow = false; { const was = mini.read; mini.read = on => { quietNow = on; if (!on && wordsOn) { her.textContent = ''; return; } was(on); }; }
+let kc = null; mini.card = e => { kc?.remove(); kc = e; if (e) { if (box.dataset.m == 'menu') where(''); box.append(e); box.dataset.k = ''; if (box.dataset.m != 'write') e.querySelector('.kb:not(.kx),input')?.focus({ preventScroll: true }); } else delete box.dataset.k; };
+let sheet = null; mini.settings = async on => { if (!on) { sheet?.remove(); sheet = null; mini.redraw = null; mini.tried = null; mini.still?.(); return where(''); } if (sheet || !mini.set_) return; const m = await import('./miniset.js?1'); if (sheet) return; where('set'); sheet = m.panel(mini, () => mini.settings(false)); box.append(sheet); mini.redraw = sheet.redraw; sheet.querySelector('button').focus({ preventScroll: true }); };
+I.sliders = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'; { const q = btn('sliders', 'Settings', () => mini.settings(true)); q.id = 'minig'; $('#minim').after(q); }
 /* ---------- whose Glovia is it ---------- */
 const load = async c => { const r = await fetch('/api/glo/data', { headers: { 'x-glo-code': c } }), j = await r.json(); return r.ok && j.data ? j : null; }, used = j => !!j && ((j.data.talks || []).length > 0 || (j.data.people || []).length > 0 || !!j.data.name?.x);
 async function link() {
