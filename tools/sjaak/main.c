@@ -56,8 +56,8 @@ static int rewire(int b)                                                        
     t = b; if (words(t) || rn() % 4 == 0) { t = rn() % NBTN; while (words(t) || t == B_START) t = (t + 1) % NBTN; } if (t == B_START) t = words(B_A) ? B_L : B_A;
     w = rmn == 1 && presses < 40 ? V_wa : pick(P_WORD); map_[t][0] = w; announce(t, pick(P_INTRO)); return 1;
 }
-static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n", sw_a, sw_b); } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
-static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } } } fclose(f); return 1; }
+static void save_state(void) { FILE *f; char t[480]; mkdir(sdir, 0755); snprintf(t, sizeof t, "%s.tmp", spath); if (!(f = fopen(t, "w"))) return; { int i; fprintf(f, "%d ", presses); for (i = 0; i < 8; i++) fprintf(f, "%u ", (unsigned)heard[i]); fputc('\n', f); } { int i; for (i = 0; i < NBTN * 3; i++) fprintf(f, "%d ", map_[i / 3][i % 3]); fprintf(f, "%d %d\n%d %d\n", sw_a, sw_b, eff, often); } fflush(f); fsync(fileno(f)); fclose(f); rename(t, spath); }
+static int load_state(void) { FILE *f = fopen(spath, "r"); unsigned a; int n; if (!f) return 0; if (fscanf(f, "%d", &n) == 1) { presses = n; for (n = 0; n < 8; n++) heard[n] = fscanf(f, "%u", &a) == 1 ? a : 0; for (n = 0; n < NBTN * 3; n++) { int v; if (fscanf(f, "%d", &v) != 1 || v < 0 || v >= NVOICE || VO[v].pool != P_WORD) v = -1; map_[n / 3][n % 3] = (int16_t)v; } { int v, w; if (fscanf(f, "%d %d", &v, &w) == 2 && v >= B_A && v <= B_Y && w >= B_A && w <= B_Y && v != w) { sw_a = v; sw_b = w; } if (fscanf(f, "%d %d", &v, &w) == 2 && v >= 0 && v <= 10 && w >= 0 && w <= 10) { eff = v; often = w; } } } fclose(f); return 1; }
 #include "ui.h"
 static void tune(float a, float b)                                                  /* a cheeky little drum break of our own: kick, snare, toms, bell */
 {
@@ -104,7 +104,9 @@ static void think(float dt)
     if (upd) { upfl -= dt; if (upfl < 0) uprog = minf(99, uprog + dt * 1.9f); if (cur < 0) { since = 0; after = 0; upt += dt; if (upt > 5 && upt < 90 && uphit == 0) { upt = 100; say(V_up8); return; } if (upt > 105 || (uphit && upt > 7)) { uprog = 100; say(V_up7); return; } } }
     ui_think(dt); ctime_ += dt; if (combo >= 6 && cur < 0 && ctime_ > .8f && !melt) { combo = 0; say(pick(P_POEM)); return; } if (ctime_ > 4) combo = 0;
     if (cur >= 0) {
-        if (cur == V_bb4 && g < 0) tune(g, g + dt); if (VO[cur].pool == P_DISCO) disco(g, g + dt); g += dt; if (late && g >= 0) { late = 0; g = 0; vox(cur); }
+        static unsigned seen; static float dg; float g0 = g; if (cur == V_bb4 && g < 0) tune(g, g + dt); g += dt; if (late && g >= 0) { late = 0; g = 0; vox(cur); }
+        if (VX.on && VX.id == cur && !late && cbs != seen) { float v = VX.pos / 22050.f - .02f; g = v > g0 ? v : g0; } seen = cbs;                  /* the voice is the clock, also while it stutters */
+        if (VO[cur].pool == P_DISCO) { if (g < dg) dg = -.01f; disco(dg, g); dg = g; }
         if (g > gdur + (qn ? .03f : .35f)) { int was = cur; cur = -1; after = 0;
             if (qn) { k = q_[0]; memmove(q_, q_ + 1, sizeof q_ - sizeof *q_); qn--; say(k); return; }
             rm_on = 0; if (was == V_bo1) say(V_bo2); else if (was == V_up6 || was == V_up7) upd = 0; else if (was == V_e6) say(V_e7); else if (was == V_z1) say(V_zz); else if (was == V_zz) say(V_z2); else if (was == V_z2) { melt = 0; anger = 12; hot = 0; for (k = 0; k < NBTN; k++) if (words(k)) break; if (k < NBTN || sw_a >= 0) { unmap(); say(V_rr); } } else if (melt) say(V_z2); else if (pend >= 0) { k = pend; pend = -1; say(k); } }
@@ -191,7 +193,17 @@ static void draw(float dt)
     if (k == G_SONG) { rect(0, 201, W, 39, C(0x050608), 1); song(g); if (bpop < 1) tc(2, 120, 203, "NIET NU. IK ZING.", RED); } else subtitles();
     if (bpop < .7f && last_b >= 0 && k != G_SONG) { float a = 1 - sst(.45f, .7f, bpop), q = pop(bpop * 1.6f); int w = tw(0, BN[last_b], 0) + 16, y = (int)(3 - (1 - q) * 18), x = 173 - w / 2; if (a > .3f) { rect(x, y, w, 20, C(0x0a0b0e), 1); rect(x + 1, y + 1, w - 2, 18, C(0xc22a1e), 1); rect(x + 1, y + 1, w - 2, 2, C(0xff7a5a), 1); tx(0, x + 8, y, BN[last_b], C(0xffffff)); } }
 }
-static void frame(float dt) { int i; for (i = 0; i < NBTN; i++) if (pressed[i]) press(i); think(dt); eye(dt); draw(dt); }
+#include "opt.h"
+static int fnw; static float fnr = 9;
+static void frame(float dt)
+{
+    int i; if (opt) { opt_frame(dt); return; }
+    fnr += dt; if (pressed[B_FN]) { fnw = 1; pressed[B_FN] = 0; }                      /* FN speaks when it is let go, so FN + MENU can be held */
+    if (pressed[B_MENU] && (fnw || btn[B_FN] || fnr < .3f)) { pressed[B_MENU] = 0; if (fnr < .3f && !upd && !melt) hush(); fnw = 0; fnr = 9; opt_open(); return; }
+    if (fnw && !btn[B_FN]) { fnw = 0; fnr = 0; pressed[B_FN] = 1; }
+    for (i = 0; i < NBTN; i++) if (pressed[i]) press(i);
+    think(dt); eye(dt); draw(dt);
+}
 /* ---- device ---- */
 static uint16_t out[W * H]; static SDL_Surface *screen; static int scale = 1;
 static void present(void)
@@ -207,7 +219,7 @@ static void murdered(void)                                                      
 #ifdef FUNKEY
     if (system("powerdown handle")) { }
 #endif
-    save_state(); melt = 0; pend = -1; since = 0; shake = 1; say(V_dd); t0 = last = SDL_GetTicks();
+    opt = 0; save_state(); melt = 0; pend = -1; since = 0; shake = 1; say(V_dd); t0 = last = SDL_GetTicks();
     while (SDL_GetTicks() - t0 < 1900 && cur == V_dd) { uint32_t now = SDL_GetTicks(); float dt = (now - last) * .001f; last = now; memset(pressed, 0, sizeof pressed); frame(dt); to565(out); present(); SDL_Delay(8); }
     SDL_CloseAudio(); SDL_Quit();
 #ifdef FUNKEY
@@ -249,7 +261,7 @@ int main(int argc, char **argv)
         uint32_t now = SDL_GetTicks(); float dt = (now - last) * .001f; SDL_Event e; last = now; if (dt > .15f) dt = .15f; if (dt < .001f) dt = .001f; memset(pressed, 0, sizeof pressed);
         while (SDL_PollEvent(&e)) { if (e.type == SDL_QUIT) running = 0; else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) { int b = key_to_btn(e.key.keysym.sym); if (b >= 0) { if (e.type == SDL_KEYDOWN && !btn[b]) pressed[b] = 1; btn[b] = e.type == SDL_KEYDOWN; } } }
         if (lid_c) murdered();
-        frame(dt); if (VX.on && cur == VX.id && !late) { float v = VX.pos / 22050.f - .02f; if (absf(v - g) > .08f) g = v > 0 ? v : 0; }        /* the voice is the clock */
+        frame(dt); 
         to565(out); present(); if (maxf_ && ++n >= maxf_) running = 0;
         { uint32_t sp_ = SDL_GetTicks() - now; if (sp_ < 30) SDL_Delay(30 - sp_); } } }
     save_state(); SDL_CloseAudio(); SDL_Quit();

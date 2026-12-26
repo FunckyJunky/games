@@ -52,7 +52,7 @@ for l in L:
     if l[3][0]=='=':
         k,t=l[3][1:].split(':',1); l[3]=t; x,s=segs[k]; n=norm(t); hit=[(a,b) for a in range(len(s)) for b in range(a+1,len(s)+1) if norm(''.join(w['text'] for w in s[a:b]))==n][0]; segs[l[0]]=(x,s[hit[0]:hit[1]])
 print('missing:',[l[0] for l in L if l[0] not in segs])
-clips={}; KS=['stutter','crush','gate','tape','stutter','static','vocoder']
+clips={}
 for n,(i,pool,gag,t) in enumerate(L):
     x,s=segs[i]; rng=np.random.default_rng(n+7); toks=plain(t).split(' '); old=[]; on=False
     for q in toks:
@@ -72,37 +72,14 @@ for n,(i,pool,gag,t) in enumerate(L):
     y=y/rms(y)*.1; y[:200]*=np.linspace(0,1,200); y[-600:]*=np.linspace(1,0,600)
     y=ff(y,f"aresample=48000,asetrate={int(48000*PITCH)},aresample=48000,atempo={TEMPO/PITCH:.4f},aresample={SR}")
     pos=lambda T:int(max(0,min(len(y)-1,(T-off)/TEMPO*SR)))
-    r,v=robot(y,rng); ws=[pos(T) for T in st]; we=[pos(T) for T in en]; ws[0]=0; res=[]; wt=[]; N=0; last=-SR; gi=n
-    def put(q):
-        global N
-        res.append(q); N+=len(q)
-    for j in range(len(toks)):
-        p=ws[j]; q=ws[j+1] if j+1<len(ws) else len(y); q=max(q,p); first=old[j] and (j==0 or not old[j-1])
-        if first: put(zap(110,rng)); put(beep(1500,40)); put(beep(700,40))
-        wt.append(N/SR)
-        if old[j]:
-            if first:
-                jj=j
-                while jj+1<len(toks) and old[jj+1]: jj+=1
-                e1=ws[jj+1] if jj+1<len(ws) else len(y); o61=vox61(y[p:e1],92); b61=p
-            put(o61[p-b61:q-b61])
-            if j+1==len(toks) or not old[j+1]: put(zap(90,rng))
-            continue
-        kd=None
-        if N-last>1.5*SR and q-p>.12*SR and j>0 and pool not in ('NAME','LINK','WORD','DISCO'): kd=KS[gi%len(KS)]; gi+=1; last=N
-        z=r[p:q]
-        if kd=='stutter':
-            l=min(len(z),int(SR*.085)); g=z[:l]*np.minimum(1,np.minimum(np.arange(l),l-np.arange(l))/100)
-            for _ in range(int(rng.integers(2,5))): put(g); put(np.zeros(int(SR*.02)))
-            put(z)
-        elif kd=='crush': put(np.round(np.repeat(z[::9],9)[:len(z)]*16)/16)
-        elif kd=='gate': put(z*((np.arange(len(z))//int(SR*.032))%2*.9+.1))
-        elif kd=='tape': l=len(z); u=np.linspace(0,1,int(l*1.35)); put(np.interp((l*(u*1.5-.5*u*u)).clip(0,l-1),np.arange(l),z))
-        elif kd=='static': put(zap(120,rng)); put(beep(1240,40)); put(z)
-        elif kd=='vocoder': put(v[p:q])
-        else: put(z)
-    y=np.concatenate(res)
-    clips[i]=(y,toks,old,wt)
+    r,v=robot(y,rng); ws=[pos(T) for T in st]; ws[0]=0                                  # no glitches in here: audio.h makes them while he talks
+    j=0
+    while j<len(toks):
+        if not old[j]: j+=1; continue
+        k=j
+        while k+1<len(toks) and old[k+1]: k+=1
+        e1=ws[k+1] if k+1<len(ws) else len(y); r[ws[j]:e1]=vox61(y[ws[j]:e1],92); j=k+1
+    clips[i]=(r,toks,old,[q/SR for q in ws],y)
 # ---- Daisy Bell (Harry Dacre, 1892, public domain) in the crude voice, slower and lower to the end ----
 def speak(w):
     subprocess.run(['espeak-ng','-v','en-us','-s','150','-p','25','-w',W+'t.wav',w],check=True); q=sh(['ffmpeg','-v','error','-i',W+'t.wav','-ar',str(SR),'-ac','1','-f','f32le','-']); k=np.flatnonzero(np.abs(q)>.01); return q[k[0]:k[-1]+1]
@@ -118,23 +95,24 @@ for i,(w,m,b,sy) in enumerate(S):
     q=ff(q,','.join(c+[f'atempo={r:.4f}'])); q=np.pad(q,(0,max(0,D-len(q))))[:D]; f=np.full(D,440*2**((m-14-12*u-69)/12))
     if i==len(S)-1: f=f*np.geomspace(1,.35,D)
     tk.append(sy); tm.append(P/SR); o+=[vox61(q,f),np.zeros(l-D)]; P+=l
-clips['zz']=(np.concatenate(o),tk,[True]*len(tk),tm); L.append(['zz','SONG','SONG',''])
+clips['zz']=(np.concatenate(o),tk,[True]*len(tk),tm,None); L.append(['zz','SONG','SONG',''])
 ST=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767]
 IX=[-1,-1,-1,-1,2,4,6,8]
+import ctypes
+open(W+'enc.c','w').write('static const int ST[]={%s},IX[]={%s};void enc(const int*y,int n,unsigned char*o){int p=0,i=0,k;for(k=0;k<n;k++){int s=ST[i],d=y[k]-p,c=d<0?8:0,q,e;d=d<0?-d:d;q=d*4/s;if(q>7)q=7;c|=q;e=(s>>3)+(q&4?s:0)+(q&2?s>>1:0)+(q&1?s>>2:0);p+=c&8?-e:e;p=p>32767?32767:p<-32768?-32768:p;i+=IX[q];i=i<0?0:i>88?88:i;if(k&1)o[k>>1]|=c<<4;else o[k>>1]=c;}}'%(','.join(map(str,ST)),','.join(map(str,IX))))
+subprocess.run(['gcc','-O2','-shared','-fPIC','-o',W+'enc.so',W+'enc.c'],check=True); C_=ctypes.CDLL(W+'enc.so')
 def enc(y):
-    p=0;i=0;nib=[]
-    for v in (y*32000).astype(int):
-        st=ST[i]; d=int(v)-p; c=8 if d<0 else 0; q=min(7,abs(d)*4//st); c|=q; dq=(st>>3)+(st if q&4 else 0)+((st>>1) if q&2 else 0)+((st>>2) if q&1 else 0)
-        p=max(-32768,min(32767,p-dq if c&8 else p+dq)); i=max(0,min(88,i+IX[q])); nib.append(c)
-    if len(nib)&1: nib.append(0)
-    return bytes(nib[k]|nib[k+1]<<4 for k in range(0,len(nib),2))
+    q=(y*32000).astype(np.int32); o=np.zeros((len(q)+1)//2,np.uint8); C_.enc(q.ctypes.data_as(ctypes.c_void_p),len(q),o.ctypes.data_as(ctypes.c_void_p)); return o.tobytes()
+def finish(y,drive):
+    y=sosfilt(butter(2,55,'high',fs=SR,output='sos'),y); y=np.tanh(y/rms(y)*.1*drive)*1.05; return y*min(1.9,.97/np.abs(y).max())
 MAP=str.maketrans({'\u00e9':'\x7f','\u00e8':'\x80','\u00eb':'\x81','\u20ac':'\x82'})
 def cstr(s): return ''.join(c if 32<=ord(c)<127 and c not in '"\\' else '\\%03o'%ord(c) for c in s.translate(MAP))
 blob=bytearray(); rows=[]; WT=[]; full=[]; tot=0
 for i,pool,gag,t in L:
-    y,tk,old,wt=clips[i]; y=sosfilt(butter(2,55,'high',fs=SR,output='sos'),y); y=np.tanh(y/rms(y)*.1*2.6)*1.05; y=y/max(1,np.abs(y).max()/.97)*1.0; y=y*min(1.9,.97/np.abs(y).max()); y=res22(y)
-    b=enc(y); rows.append((len(blob),len(b)*2,'P_'+pool,'G_'+gag,len(WT),len(tk),' '.join(('~' if q else '')+w for w,q in zip(tk,old)))); WT+=[int(T*100) for T in wt]; blob+=b; tot+=len(y)/22050; full.append(y); full.append(np.zeros(8000)); print(i,round(len(y)/22050,1),end='  ')
+    y,tk,old,wt,dry=clips[i]; y=finish(y,2.6); b=enc(res22(y)); o2=len(blob)
+    if dry is not None: d=finish(dry,1.5); d=d*min(rms(y)/rms(d),.98/np.abs(d).max()); blob+=enc(res22(d))[:len(b)].ljust(len(b),b'\0')      # his voice without the robot, same clock
+    y=res22(y); rows.append((len(blob),o2,len(b)*2,'P_'+pool,'G_'+gag,len(WT),len(tk),' '.join(('~' if q else '')+w for w,q in zip(tk,old)))); WT+=[int(T*100) for T in wt]; blob+=b; tot+=len(y)/22050; full.append(y); full.append(np.zeros(8000)); print(i,round(len(y)/22050,1),end='  ')
 open('voices.bin','wb').write(blob)
 pools=list(dict.fromkeys(l[1] for l in L)); gags=list(dict.fromkeys(l[2] for l in L))
-open('voices.h','w').write('/* made by mkvoice.py */\nenum { '+', '.join('P_'+p for p in pools)+', NPOOL };\nenum { '+', '.join('G_'+g for g in gags)+', NGAG };\nenum { '+', '.join('V_'+l[0] for l in L)+', NVOICE };\nstatic const struct { int off, len, pool, gag, w0, nw; const char *t; } VO[NVOICE] = {\n'+''.join('  { %d, %d, %s, %s, %d, %d, "%s" },\n'%(r[:6]+(cstr(r[6]),)) for r in rows)+'};\nstatic const uint16_t WT[] = { '+','.join(map(str,WT))+' };\nstatic const int ima_st[89] = { '+','.join(map(str,ST))+' };\n')
+open('voices.h','w').write('/* made by mkvoice.py */\nenum { '+', '.join('P_'+p for p in pools)+', NPOOL };\nenum { '+', '.join('G_'+g for g in gags)+', NGAG };\nenum { '+', '.join('V_'+l[0] for l in L)+', NVOICE };\nstatic const struct { int off, dry, len, pool, gag, w0, nw; const char *t; } VO[NVOICE] = {\n'+''.join('  { %d, %d, %d, %s, %s, %d, %d, "%s" },\n'%(r[:7]+(cstr(r[7]),)) for r in rows)+'};\nstatic const uint16_t WT[] = { '+','.join(map(str,WT))+' };\nstatic const int ima_st[89] = { '+','.join(map(str,ST))+' };\n')
 np.concatenate(full).astype(np.float32).tofile(W+'all.raw'); print('\n',len(L),len(blob),round(tot),'s')

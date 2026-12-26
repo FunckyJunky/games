@@ -4,18 +4,18 @@
     {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-26",
       "about": "Een chagrijnige computer uit 1990 die niks doet, behalve je op elke knop uitschelden",
       "category": "game",
       "desktop": "sjaak1990.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/sjaak1990.opk",
-      "size": 9379840,
-      "sha256": "cf5c6578fdbe68bdf4caa8cfe90935558cedf5c7d9c11da5faea6bf3c25db018",
+      "size": 17600512,
+      "sha256": "affe87c3ac4f47b8937f0652c68d5d15bbabaa26dff6e0c261e2682f6ec6a435",
       "icon": "icons/sjaak1990.png",
       "shot": "shots/sjaak1990.png",
-      "notes": "Eerste versie: 197 opnames, nepvensters, omgebouwde knoppen, instellingen vol streken, webcam, nepupdate en Daisy Bell. MENU sluit hem niet af: MENU 2,5 seconde inhouden is de enige uitweg. Bevat grof taalgebruik."
+      "notes": "FN + MENU: echte instellingen met het spel op pauze. Schuiven voor het stemeffect en voor hoe vaak de glitches komen, met luisterknop. Uitzetten kan nog steeds alleen met MENU 2,5 seconde inhouden. Bevat grof taalgebruik."
     },
     {
       "id": "erroroffline",
@@ -350,7 +350,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T20:02Z",
+  "updated": "2026-12-26T20:21Z",
   "errorsync": {
     "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",
