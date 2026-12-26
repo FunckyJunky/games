@@ -23,9 +23,9 @@
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], moves: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -306,6 +306,9 @@
     // what they wore, seen at an outfit check
     outfit(x, now = Date.now()) { x = text(x, 200); if (x.length < 4) return 'Say in a few words what they wear.'; const l = live(this.S.outfits).at(-1), w = l && now - l.t < 30 * MIN ? l : null, y = { id: w?.id || 'o-' + id(now), t: w?.t || now, x, at: Math.max(now, (w?.at || 0) + 1) }; this.S.outfits = [...this.S.outfits.filter(q => q.id != y.id), y].slice(-300); return 'You remember it.'; }
     outfits(now = Date.now(), n = 8) { const l = live(this.S.outfits).slice(-n); return l.map(q => `${dayName(q.t, now)}${now - q.t > 6 * DAY ? ' ' + dayId(q.t).slice(0, 4) : ''}: ${q.x}`).join('; '); }
+    // moves and poses she learned: x in words, or g {a, h, f} from their hands or from the television
+    moveSave(n, { x, g } = {}, now = Date.now()) { n = text(n, 40); if (!n) return ''; const l = this.moveOf(n, 1), y = { id: l?.id || 'm-' + id(now), n, at: Math.max(now, (l?.at || 0) + 1) }; if (g?.f) y.g = { a: text(g.a, 12), h: text(g.h, 12), f: String(g.f).replace(/[^\w-]/g, '').slice(0, 3000) }; else if (x) y.x = text(x, 300); else return ''; this.S.moves = [...this.S.moves.filter(q => q.id != y.id), y].slice(-60); return n; }
+    moveOf(n, exact) { n = norm(n || ''); if (!n) return null; const l = live(this.S.moves); return l.find(q => norm(q.n) == n) || !exact && l.find(q => norm(q.n).length > 2 && (n.includes(norm(q.n)) || norm(q.n).includes(n) && n.length > 3)) || null; }
     // the shopping list
     shop(d, items = [], now = Date.now()) {
       const L = () => live(this.S.list), open_ = () => L().filter(q => !q.ok), say = () => { const o = open_(); return o.length ? `On the list now: ${o.map(q => q.x).join(', ')}.` : 'The list is empty.'; }, X = items.map(x => text(x, 60)).filter(Boolean).slice(0, 30), hit = x => L().find(q => norm(q.x) == norm(x)) || L().find(q => norm(x).length > 2 && (norm(q.x).includes(norm(x)) || norm(x).includes(norm(q.x)))), put_ = (q, o) => { const i = this.S.list.findIndex(z => z.id == q.id); this.S.list[i] = { ...q, ...o, at: Math.max(now, (q.at || 0) + 1) }; };
