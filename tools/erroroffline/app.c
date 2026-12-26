@@ -138,7 +138,14 @@ static float dayl_(void);
 /* the song of the day can play on, quietly */
 static int obg=1,bgs=0,bgp=0;static float bgt=0,bgm=9;
 static int hi=-1,hn=0,hq[8];static float hit=0;static int ncap=0;
-static float dayl_(void){float m=nowm;return ss(485,560,m)*(1-ss(960,1035,m));}
+/* the sun over Den Helder on this date: rise and set in minutes of the clock on the wall (summer time too), so the light in and round the hut is the light outside */
+static int sunday_=-999;static float srise=530,sset=990;static int clockday=DAY_NUM;
+static void sun_(void){if(sunday_==clockday)return;sunday_=clockday;float n=fmodf(clockday+.0f,365.2425f);float de=-.4091f*cosf(6.2832f*(n+10)/365.2425f),x=-1.3255f*tanf(de);float h=acosf(cl(x-.0252f,-1,1))*229.183f,g=6.2832f*(n-1)/365.2425f,eq=229.18f*(.000075f+.001868f*cosf(g)-.032077f*sinf(g)-.014615f*cosf(2*g)-.040849f*sinf(2*g));
+ int summer;{int y=clockday*400LL/146097,d0=y*365+(y+3)/4-(y+99)/100+(y+399)/400;if(clockday<d0){y--;d0=y*365+(y+3)/4-(y+99)/100+(y+399)/400;}int lp=(y%4==0&&y%100)||y%400==0;int m31=d0+58+lp+31,o31=d0+272+lp+31;m31-=(m31+6)%7;o31-=(o31+6)%7;summer=clockday>=m31&&clockday<o31;}
+ float noon=720+60-19.0f-eq+(summer?60:0);srise=noon-h;sset=noon+h;}
+static float dayl_(void){float m=nowm;sun_();return ss(srise-38,srise+42,m)*(1-ss(sset-42,sset+38,m));}
+/* red sky: 1 right at sunrise or sunset */
+static float glow_(void){float m=nowm;sun_();float a=(m-srise-4)/34,b=(m-sset+4)/34;return fmaxf(expf(-a*a),expf(-b*b));}
 static void litpx(int sx,int y,int rx,float*o){if(rx<0)rx=0;if(rx>=RW)rx=RW-1;float fl=.88f+.10f*ns(ot*7,2)+.05f*ns(ot*17,4);float f=fr[y][rx]*fl;o[0]=lm[y][rx][0]+f*1.10f;o[1]=lm[y][rx][1]+f*.60f;o[2]=lm[y][rx][2]+f*.26f;}
 static void quant(int x,int y,float r,float g,float b){float d=((B4[y&3][x&3]+.5f)/16-.5f)*13;int v[3]={(int)(cl(r+d,0,255)/13)*13+4,(int)(cl(g+d,0,255)/13)*13+4,(int)(cl(b+d,0,255)/13)*13+4};put(x,y,(v[0]>255?255:v[0])<<16|(v[1]>255?255:v[1])<<8|(v[2]>255?255:v[2]));}
 static void room(void){int c=cam;float q=floorf(ot*12)/12;const float dl_=dayl_(),ga_=tslot()==4?.80f:.90f+.16f*dl_;
@@ -271,8 +278,10 @@ static void openapp(int a){app=a;appt=0;mt=0;rd=-1;sub=0;sel=0;playing=1;tried=0
 static void hello(void);
 EXP(start) void start(void){scr=0;greet=-1;app=-1;act=-1;iris=1.2f;next=-2;hi=-1;}
 static float iall=0;static const int I_WAVE0=6;static void istop(void);static void istart(int k);static void ipick(int n);
+static int mon,mcnt;static int voxq=-1;static float voxt=0,voxl=0;void opening(void);int quitdone(void);
 EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris<1)return;
- if(quit>0){if(quit>2.4f&&(k==K_A||k==K_S||k==K_M)){quit=0;start();gapm=0;hello();}return;}
+ if(quit>0){if(quitdone()&&(k==K_A||k==K_S||k==K_M)){quit=0;gapm=0;opening();}return;}
+ if(mon){mon=0;voxl=0;hello();return;}
  if(menu){mkey(k);return;}
  if(k==K_M){menu=1;mpg=msel=0;mt_=0;for(int i=0;i<6;i++)held[i]=0;play(S_OPEN);return;}
  if(app<0&&act<0&&(k==K_X||k==K_Y)&&cst==C_REST&&greet<0){istop();if(k==K_X)ipick(-1);else istart(I_WAVE0);iall=0;return;}
@@ -643,7 +652,7 @@ static void a_intro(void){const Intro*I_=&IVD;float t=mt;int mi=(int)(t*12),gt=(
 }
 /* ================= frame ================= */
 /* her small remarks have a voice: the clip starts with the words */
-static int voxq=-1,voxs=0;static float voxt=0,voxl=0,voxc[VON+8];static const char*voxw=0;static int voxseen=0;
+static int voxs=0;static float voxc[VON+8];static const char*voxw=0;static int voxseen=0;
 static void vox(int i){if(!osay||voxc[i]>0)return;voxq=i;voxt=0;voxl=VOL_[i];voxc[i]=i==16?5.5f:i==15?4:1.0f+VOL_[i];}
 static void voxf(int i){voxq=i;voxt=0;voxl=VOL_[i];}
 static void remark(const char*w){voxseen=1;if(voxw==w)return;voxw=w;for(int i=0;i<VON;i++)if(!strcmp(VOX[i],w)){vox(i);return;}}
@@ -891,18 +900,19 @@ static void drawmenu(float dt){mt_+=dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++){
  if(mpg==M_PROG){char b[48];sprintf(b,"%d van %d bekeken",nseen,N);TC(b,46,1,0xfff0dc);for(int i=0;i<N;i++){int x=24+i*13;rect(x,70,10,10,0x120a10);rect(x+1,71,8,8,seen[i]?0xf6d080:0x3a2430);}sprintf(b,answers==1?"1 antwoord voor Glovia":"%d antwoorden voor Glovia",answers);TC(b,92,1,0xe08a96);sprintf(b,"kastje: %s",cabopen?"open":"nog dicht");TC(b,114,1,0xfff0dc);int ps=0;for(int i=0;i<4;i++)ps+=solved[i]>0;sprintf(b,"puzzels: %d van 4",ps);TC(b,136,1,0xfff0dc);TC("Gaat mee met error.sync",172,1,0xb89a88);F_="B terug";}
  if(mpg==M_QUIT){TC("error.offline afsluiten?",56,1,0xfff0dc);TC("Glovia past op het hutje.",78,1,0xb89a88);btn("ja, sluit",34,116,80,msel==0);btn("nee",126,116,80,msel==1);F_="A kies   B terug";}
  rect(10,208,220,1,0x3a2430);TC(F_,211,1,0xd6a24a);}
-static void drawquit(float dt){quit+=dt;float t=quit;if(t<2.0f){float R=t<.5f?200-t*290:t<1.5f?55:55*(1-(t-1.5f)/.45f);int gsx=(int)gx-(int)cam;if(gsx<60)gsx=60;if(gsx>W-60)gsx=W-60;for(int y=0;y<H;y++)for(int x=0;x<W;x++){float dx=x-gsx,dy=y-((int)gy-28);if(dx*dx+dy*dy>R*R||y>=202)put(x,y,0x0a0608);}if(t>.5f&&t<1.5f){int sl=tslot();TCO(sl==4?"Welterusten.":sl==3?"Tot morgen!":"Tot straks!",84,1,0xfff0dc);if(t-dt<=.5f)vox(sl==4?H0+22:sl==3?H0+23:36);}}
- else{rect(0,0,W,H,0x0a0608);if(t>2.4f){TC("error.offline is afgesloten",92,1,0xb89a88);TC("A opent hem weer",118,1,0x7a5a60);}}}
+#include "montage.h"
 EXP(quitting) int quitting(void){return quit>0;}
+EXP(quitdone) int quitdone(void){return quit>qend+.1f;}
 EXP(menuopen) int menuopen(void){return menu;}
-EXP(opt) int opt(int i){if(i==12)return 0;if(i==13)return osay;if(i==14)return obg;return i<L_N?lk[i]:i==6?oplay:i==7?obub:i==8?osnd:i==9?oclk:i==10?obri:i==11?guide:-1;}
-EXP(setopt) void setopt(int i,int v){if(v<0)return;if(i<L_N)lk[i]=v%LN_[i];else if(i==6)oplay=v%3;else if(i==7)obub=v&1;else if(i==8)osnd=v&1;else if(i==9)oclk=v&1;else if(i==10)obri=v%3;else if(i==11)guide=v&1;else if(i==13)osay=v&1;else if(i==14)obg=v&1;}
+EXP(opt) int opt(int i){if(i==12)return mcnt;if(i==13)return osay;if(i==14)return obg;return i<L_N?lk[i]:i==6?oplay:i==7?obub:i==8?osnd:i==9?oclk:i==10?obri:i==11?guide:-1;}
+EXP(setopt) void setopt(int i,int v){if(v<0)return;if(i<L_N)lk[i]=v%LN_[i];else if(i==6)oplay=v%3;else if(i==7)obub=v&1;else if(i==8)osnd=v&1;else if(i==9)oclk=v&1;else if(i==10)obri=v%3;else if(i==11)guide=v&1;else if(i==12)mcnt=v%40;else if(i==13)osay=v&1;else if(i==14)obg=v&1;}
 EXP(paused) int paused(void){return (app==9&&dpau)||(app==8&&tpau)||(app==13&&(rpau||swait>0))||(app==3&&!playing);}
 EXP(seekto) float seekto(void){float t=dseek;dseek=-1;return t;}
 EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;nowm+=dt/60;if(nowm>=1440)nowm-=1440;bgm+=dt;if(menu)dt=0;appt+=dt;if(greet>=0)greet+=dt;if(media>=0)mt=media;else if(!menu&&!((app==9&&dpau)||(app==8&&tpau)||(app==13&&(rpau||swait>0))))mt+=dt;dkey+=dt;if(greet>=0&&greet<8.6f&&media>=0&&app<0)greet=media;
  if(swait>0)swait-=real;if(app==13&&iv<0&&next<-1&&swait<=0)showat=mt>RTOT-2?0:mt;if(app>=0)voxstep(real);
  if(iris<1){iris+=dt/.34f;if(iris>=1&&next>=-1){int a=next;next=-2;iris=1.0001f;if(a<0){app=-1;greet=-1;still=0;}else{greet=-1;openapp(a);}iris=1.0002f;}}
  if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);TCO("error",28,3,0xfff0dc);TCO(".offline",70,3,0xe08a96);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
+ else if(mon){voxstep(dt);montage_in(dt);}
  else if(app<0){ncap=tslot()==4;voxstep(dt);histep(dt);home(dt);ncap=0;}
  else switch(app){case 0:a_krant();break;case 1:a_ster(dt);break;case 2:a_brief();break;case 3:a_pod();break;
   case 4:song_draw(fminf(mt,SOLEN-.1f));panel(fminf(mt,SOLEN-.1f),SOLEN);break;
@@ -915,7 +925,7 @@ EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;
 EXP(sound) int sound(void){int s=snd;snd=0;return s;}
 /* 1 when the quiet song may sound: not over something that has its own voice or music */
 EXP(bg) int bg(void){ /* the song of today under everything: 0 silent, 1 music and singing, 2 only the music, because somebody is talking */
- if(!bgs||bgp||quit>0||act==13)return 0;if(app<0)return voxt<voxl||hi>=0?2:1;
+ if(!bgs||bgp||quit>0||mon||act==13)return 0;if(app<0)return voxt<voxl||hi>=0?2:1;
  switch(app){case 3:return playing?0:1;case 4:case 8:case 9:case 12:case 13:return 0;case 10:return sub==3?0:1;case 1:case 14:return voxt<voxl?2:1;case 7:return reading()?2:1;case 0:return reading()?2:1;case 11:return cabopen&&mt<TR_[S_KS].len?2:1;}
  return 2;}
 EXP(bgat) float bgat(void){return bgt;}

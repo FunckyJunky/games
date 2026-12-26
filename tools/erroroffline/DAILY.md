@@ -1,0 +1,67 @@
+# error.offline: a new day
+
+Every night one new day is made for Oleksiy, live on error.blue before 06:00 Europe/Paris. error.sync puts it on his FunKey S. Everything in the app is
+Dutch, warm, a little funny, and it reads aloud. The day of 26 December 2026 (art/old/2026-12-26 once day two is made) is the example of the level he wants.
+
+**Read first:** this file, `art/days.md` (every subject used so far: nothing comes back), `day/day.json` and `day/*.h` of the last day.
+
+## What is new every day (all of it, no exceptions)
+| thing | where | what |
+|---|---|---|
+| weather | `weather` | Den Helder (52.96, 4.76), at least 6 days from today: `[day, night, warmest, coldest]`, kinds 0 sun 1 grey 2 rain 3 wind 4 snow. The hut, the window, the sky in the opening and closing shot, Glovia's mood and her greeting all come from it. The light follows the real sunrise by itself |
+| paper | `paper`, take `krant` | 4 pages: the weather of today with a picture; Den Helder + the Netherlands; the world + technique or something cheerful; a hundred years ago with a picture. Real news of the last day with its source on the page and the address in `sources` |
+| letter | `letter`, take `brief` | from 1926/1927 by the date, always marked "verzonnen" by the app. `at` = the second at which each line starts to be written (listen to the word times). Another writer, another place, another feeling |
+| song | take `lied`, `day/song.h` | a song about this day and this weather, 60 s, with singing. The app plays it in two tracks (music and voice, split by itself) |
+| radio play | `play`, take `hoorspel`, `day/play.h` | the next episode of "De nacht van de Grietje", told by Harmen; ends with "Morgen meer". Read the earlier episodes in days.md: it is one story |
+| question of the day | `question`, take `klein` 0-3 | one good, open question that is not on the list of used ones, three short answers, her reaction to each |
+| greeting | `hello`, take `klein` 4 | one line about today |
+| diary | `diary`, take `klein` 5, `art/diary.h` | yesterday's page: three lines and a new drawing `dd_YYYYMMDD()`; and two lines about today |
+| time machine | `tm`, takes `tijd` + `tijdmuziek`, `day/tm.h` | this date a hundred years ago: real weather of that day if it can be found (KNMI De Bilt/Den Helder), real events, 6 parts, about 55-75 s, pictures of its own |
+| documentary | `dc`, takes `docu` + `documuziek`, `day/dc.h` | 8 parts, 70-100 s, one amazing true story with checked facts: nature, space, inventions, sea, people. Glovia tells it, jokes, and stops joking where it is sad |
+| puzzles | `riddle`, `slide_done`, `slide_draw()` in `day/paper.h` | a new riddle with three answers (yesterday's gets its answer by itself), another picture for the sliding puzzle. Melody, tiles and light puzzle change by themselves |
+| cabinet | `code` (given), `treasure`, take `schat`, `art/treasure.h` | find 2-7 of the week: name, one line, a small picture in `bitem`, and `treasure_big`. Seven finds tell one story; after seven a new set starts |
+| sound walk | `walk`, take `wandeling`, `day/walk.h` | another place on earth, its sound (30 s loop) and its picture |
+| radio show | `show`, takes `showg` `showh` `showbed`, `day/news.h` | about 3 minutes + the song: hello and a small fact; Harmen grumbles about the weather; news of Den Helder, the Netherlands and the world with their reactions; a hundred years ago; the song; goodbye |
+| the way in | `way_in`, takes `komg` `komh` `komgeluid`, `day/arrival.h` | Glovia is late for the show again and gets in in a new, silly way |
+| stars | `star_tip` | what is really to be seen tonight (planet, moon, constellation) |
+| notes | `notes` | one line in Dutch for the site: what is in this day |
+
+The questions about sleep, dream, head, lamp, outside and the wish stay the same. The opening gags and goodbyes turn by themselves.
+
+## Steps
+1. Setup: `bash tools/funkey-daily/setup-env.sh` (about 2 minutes; run it in the background), `pip install --break-system-packages numpy pillow sherpa-onnx`.
+2. `cd tools/erroroffline; python3 pipe/prev.py; python3 pipe/newday.py <date>`. It keeps the old day in `art/old/` and lays out day.json with TODO everywhere.
+3. Research (search the web): weather (Open-Meteo), news of Den Helder (noordkop247.nl, noordhollandsdagblad.nl, nhnieuws.nl, regionoordkop.nl), the Netherlands (nos.nl, nu.nl), the world, technique, something
+   cheerful, a hundred years ago, the facts of the documentary, the night sky. Only what a source says. No party politics as a joke, no victims as a joke: serious news is told seriously and short, or left out.
+4. Write all texts and takes in day.json. Dutch as people speak it, short sentences, numbers written out in the takes (the screen shows what the take says).
+   Every take = `paras`, one paragraph for each clip, with tags in English: `[whispers]`, `[laughs]`, `[curious]`, `[grumbles]`. Words at most about 3000 characters a take.
+5. Voices and sound with the ElevenLabs connector, one take each (`generations_count` 1), all in flow `v2cOYzaLG4upvoQ7yBTt` (or a new flow when that fails):
+   - speech: model `eleven_v4`. Glovia = voice `HHgUYJWWgtxj4ev19y6l`, Harmen = voice `auTM4D8JAd5p9HqAhtQ7`. The prompt is exactly the paragraphs joined by an empty line
+     (`python3 pipe/prompts.py` prints every prompt).
+   - music (node type music, `eleven_music_v2_5`): `lied` (60 s, Dutch, with the lyrics in the prompt under "Lyrics:" and the lines also in `lyrics` as [first row, second row]; a gentle grown-up song, lo-fi, folk, jazz, waltz: another style than the last three days),
+     `showbed` (instrumental, 60 s), `tijdmuziek` and `documuziek` (instrumental, 60-90 s, in the mood of the story).
+   - sound (node type sfx, `eleven_text_to_sound_v3`, `duration_seconds`): `wandeling` (30, `loop` true), `komgeluid` (4).
+   - Then `creative_get_flow_run_status` with `_save_result_to_file` true for all session_ids, and `python3 pipe/fetch.py <saved files>`. When it says TRANSCRIBE, call creative_transcribe_audio with that node, save that result
+     too and run fetch.py again. The song always needs a transcription (that gives the time of every word).
+   - A day costs about 5000-9000 credits. Look at account_get_usage first. Never buy credits or a plan. Too few left for the rest of the month: keep voices, reuse the show bed and film music of an earlier day (copy the file in the cache), say so at the end.
+6. `python3 pipe/make.py` makes the sound, the caption cards and `day.gen.h`. It prints the show's parts. Marks: `"marks":{"BOOM":"ontploft"}` in `tm` or `dc` gives `TM_BOOM`/`DC_BOOM`, the second at which that word is heard, for the pictures; `fx` puts a sound on a word.
+7. Pictures, in C, drawn live (no image files): rewrite `day/tm.h` (`tm_draw(t,w)`, `TMFREE`), `day/dc.h` (`dc_draw(t)`), `day/song.h`, `day/play.h`, `day/walk.h`, `day/news.h`, `day/paper.h`, `day/arrival.h`, add to `art/diary.h` and `art/treasure.h`. See "Drawing".
+8. `bash build.sh`, `python3 pipe/look.py` and LOOK at every sheet (build/look-N.png): is each picture what the words say, does nothing hide, is no text cut off, is it as rich as the first day? Improve the weakest pictures. Then `build/tst bench` (data in EO_DATA=build/data): no screen over 2.5 ms on this machine, or the FunKey stutters.
+9. Test: `python3 pipe/check.py <date>` until it says "this day may go out"; a build with `-fsanitize=address,undefined` of `play 12000` and `shots`; `qemu-arm-static -L /opt/armroot build/tst.funkey checks`.
+10. Add the day to `art/days.md`. `bash pipe/pub.sh`. Commit `funkey: erroroffline <version>` and push to main (never force). Main moved: `git fetch --unshallow`, rebase; a conflict in public/funkey/catalog.json: take theirs and run pub.sh again. Change no other app.
+11. Wait for the check run of the commit, read https://error.blue/funkey/catalog.json and compare version and sha256.
+
+## Drawing
+- 240 by 240; the picture is 202 high, below it are the words. `fb` is written with `put(x,y,0xRRGGBB)`. Colour ramps with `rp(RAMP,n,value,x,y)` give the painted, dotted look: SKY 12, SEA 11, RED 8, GRS 9, PTH 8, SEP 12, BRK 7, NAV 8, LND 8, LAV 7, ASH 9, or a ramp of your own.
+- Shapes: `rect disc limb qblob qcloud qsun qglow gull fish`, words `T TO TC TCO title(text,size,x,y,colour,p)`, `num`. Noise `ns fbm hf h2`. Effects `sepia fade shake`. Worlds: `scene(t,loud,wake)` (dike and lighthouse; `OLD=1` = old times), `street`, `fuji`, `globe`, `proj`, `volcano`, maps `land nl sun`. Read base.h and kit.h. Earlier days in `art/old/` may lend a trick, not a picture.
+- Time: move in steps, `float q=floorf(ot*12)/12`. `ot` is the clock, `t` the seconds in the sound; `TS[k]`/`DS[k]` = the start of part k. In the time machine use `w` for what goes on while she pauses.
+- Only the maths of fm.h (sinf and friends are replaced there): the FunKey's own is broken. No malloc, no files, static arrays only.
+- The code of the day (`CODE`) is hidden in most places: `plate(x,y)`, the signpost (`SIGN`), the dial. Keep that up in new pictures.
+- Every picture shows what the words say at that moment. Something always moves. One clear subject, a front and a back, light from one side.
+
+## When something cannot be made
+A day always goes out, in this order of saving: the way in may be 0-4 (ready-made, `"arrival": 1`, no way_in needed); film music and show bed of an earlier day; a radio show without the third news subject is not allowed to be empty: use another real subject.
+No ElevenLabs at all: do not publish a silent day; leave yesterday's day, and say clearly in the last message what was wrong. Never publish old content under a new date.
+
+## Private
+The repository and the site are public. No names of his family, his health, his work, his address or where he is. The diary is Glovia's own invented life. Never write a key or password in a file.

@@ -13,7 +13,7 @@ static const char*ap(const char*f){static char p[2][560];static int k;k^=1;snpri
 /* ---- the clock: civil time without libc's time zone files */
 static int days_(int y,int m,int d){y-=m<=2;int e=y/400,yo=y-e*400,doy=(153*(m+(m>2?-3:9))+2)/5+d-1,doe=yo*365+yo/4-yo/100+doy;return e*146097+doe-730425;} /* 2000-01-01 = 0 */
 static int nday=DAY_NUM;static long nmin=0;static long lastmin=-1;
-static void clock_(void){time_t t=time(0);struct tm*m=localtime(&t);if(!m)return;nday=days_(m->tm_year+1900,m->tm_mon+1,m->tm_mday);if(getenv("EO_TIME")){int h=0,q=0,dd=0;if(sscanf(getenv("EO_TIME"),"%d:%d:%d",&dd,&h,&q)>=2){nday=DAY_NUM+dd;m->tm_hour=h;m->tm_min=q;}}nmin=(long)nday*1440+m->tm_hour*60+m->tm_min;nowm=m->tm_hour*60+m->tm_min+m->tm_sec/60.f;}
+static void clock_(void){time_t t=time(0);struct tm*m=localtime(&t);if(!m)return;nday=days_(m->tm_year+1900,m->tm_mon+1,m->tm_mday);if(getenv("EO_TIME")){int h=0,q=0,dd=0;if(sscanf(getenv("EO_TIME"),"%d:%d:%d",&dd,&h,&q)>=2){nday=DAY_NUM+dd;m->tm_hour=h;m->tm_min=q;}}clockday=nday;nmin=(long)nday*1440+m->tm_hour*60+m->tm_min;nowm=m->tm_hour*60+m->tm_min+m->tm_sec/60.f;}
 static void tell_(void){clock_();int h=(int)(nowm/60),n=h<7||h>=19,d=h<7?nday-1:nday,w=-1,t=9;for(int i=0;i<NSKY;i++)if(SKYF[i].day==d){w=n?SKYF[i].n:SKYF[i].d;t=n?SKYF[i].lo:SKYF[i].hi;}long g=lastmin>=0?nmin-lastmin:-1;if(g<0&&lastmin>=0)g=0;if(g>1000000)g=1000000;tell(nowm,(int)g,w,t);}
 /* ---- what is kept on the card */
 static int mask(const int*a,int n){int r=0;for(int i=0;i<n;i++)if(a[i])r|=1<<i;return r;}
@@ -97,7 +97,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
  screen=SDL_SetVideoMode(240*scale,240*scale,16,SDL_SWSURFACE);SDL_WM_SetCaption("error.offline",NULL);
 #endif
  if(!screen)return 1;SDL_ShowCursor(SDL_DISABLE);{SDL_AudioSpec w;memset(&w,0,sizeof w);w.freq=ASR;w.format=AUDIO_S16SYS;w.channels=1;w.samples=1024;w.callback=audio_cb;if(SDL_OpenAudio(&w,NULL)==0){hasau=1;SDL_PauseAudio(0);}}
- sopen(&aR,ap("vo.mp3"));tell_();start();again();
+ sopen(&aR,ap("vo.mp3"));tell_();opening();
  Uint32 last=SDL_GetTicks(),sv=last;int maxf_=getenv("EO_FRAMES")?atoi(getenv("EO_FRAMES")):0,n=0;
  while(running){Uint32 now=SDL_GetTicks();float dt=(now-last)*.001f;last=now;if(dt>.1f)dt=.1f;if(dt<.001f)dt=.001f;SDL_Event e;
   while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)running=0;else if(e.type==SDL_KEYDOWN||e.type==SDL_KEYUP){int k=key_to(e.key.keysym.sym);if(k>=0){if(e.type==SDL_KEYDOWN&&app>=0&&app!=6)aR.on=0;key(k,e.type==SDL_KEYDOWN);snd_();}}}
@@ -106,7 +106,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   {static const char*ks;static int in=0;if(!in){in=1;ks=getenv("EO_KEYS");}/* for tests: "12.5:A 14:B" = seconds and button; @N puts her at thing N */
    while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYF";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
 #endif
-  tick(dt,media());snd_();mix_();present();answers_log();if(quit>3.2f)running=0;if(maxf_&&++n>=maxf_)running=0;
+  tick(dt,media());snd_();mix_();present();answers_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}
  save_state();SDL_CloseAudio();SDL_Quit();

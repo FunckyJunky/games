@@ -139,6 +139,9 @@ else:
 # ---------- the way in
 if PRE:
     reenc(f'{PRE}/web/i{D["arrival"]}.mp3',f'{B}/IA.mp3');track('IA',prepack(f'i{D["arrival"]}'));s=open(f'{PRE}/intro.h').read();row=s[s.index('IV[5]={\n')+8:].split('},\n')[D['arrival']].rstrip('};\n');H.append('typedef struct{float b,a,c,h,g,l,end;const char*who,*mo;}Intro;\nstatic const Intro IVD='+row+'};')
+elif D['arrival']<5: # one of the ready-made ways in: only when a new one could not be made
+    import gzip;k=D['arrival'];shutil.copy(ROOT+f'/assets/arrivals/{k}.mp3',f'{B}/IA.mp3');z=gzip.decompress(open(ROOT+f'/assets/arrivals/{k}.cap.gz','rb').read());n=struct.unpack('i',z[:4])[0];track('IA',(z[4:4+n],z[4+n:]))
+    H.append('typedef struct{float b,a,c,h,g,l,end;const char*who,*mo;}Intro;\nstatic const Intro IVD='+json.load(open(ROOT+f'/assets/arrivals/{k}.json'))['row']+'};')
 else:
     import show;h,caps,v=show.arrival(D,date,para,f'{CACHE}/takes/{date}-');enc(v,f'{B}/IA.mp3');track('IA',caps);H.append(h)
 H.append('#define DAY_IV %d'%D['arrival'])

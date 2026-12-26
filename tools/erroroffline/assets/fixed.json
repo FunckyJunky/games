@@ -33,6 +33,38 @@
     "[warmly] Dankjewel. Kijk, dit is jouw kaartje van vandaag.",
     "[thinking] Waar waren we? [remembering] O ja!"
    ]
+  },
+  "open": {
+   "voice": "glovia",
+   "paras": [
+    "[startled] Oeps! Jij bent er al!",
+    "[laughing, caught] Haha! Dat heb je niet gezien!",
+    "[embarrassed] Eh... microfoontest.",
+    "[muffled, confused] Wie deed het licht uit?",
+    "[indignant, to a cat] Dat zeg je niet! [sweetly] O, hoi.",
+    "[mouth full] Mmpf! Ik eet niks!",
+    "[waking up, startled] Ik sliep niet! Ik dacht na.",
+    "[alarmed] Ho... ho... [resigned] oeps.",
+    "[surprised] Au! [amused] Goed gemikt van mezelf.",
+    "[shouting, sliding past] Kijk uiiiit!"
+   ]
+  },
+  "doei": {
+   "voice": "glovia",
+   "paras": [
+    "[cheerful] Doei!",
+    "[playful] Tot strakkies!",
+    "[teasing] Later, aardappel!",
+    "[cheerful] Deur dicht, het tocht! Doei!",
+    "[mock offended] Hé! Niet stiekem weggaan! [laughs] Doei.",
+    "[sweet] Ik mis je nu al. [giggles] Grapje. Een beetje.",
+    "[calling after you] Vergeet je jas niet!",
+    "[calling out] Zwaai dan! Doeiii!",
+    "[mischievous] Mooi. Nu zijn alle koekjes van mij.",
+    "[happy] Tot gauw! Ik ruim niks op!",
+    "[sleepy, soft] Slaap lekker.",
+    "[whispers] Welterusten. Ik doe het licht uit."
+   ]
   }
  }
 }
