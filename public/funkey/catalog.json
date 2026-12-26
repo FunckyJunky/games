@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "erroroffline",
+      "name": "error.offline",
+      "version": "2026.12.26",
+      "built": "2026-12-26",
+      "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
+      "category": "app",
+      "desktop": "erroroffline.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/erroroffline.opk",
+      "size": 5976064,
+      "sha256": "f5700e6783a6efe3ce15a32b0436fc973947907547c7e0b6e7f62e8d29987e06",
+      "icon": "icons/erroroffline.png",
+      "shot": "shots/erroroffline.png",
+      "notes": "Dag 1 (26 december): de eerste ochtend. Radioshow met Harmen, Krakatau, 1926, het lied Wind boven Den Helder en een kastje op slot."
+    },
+    {
       "id": "barometer",
       "name": "HOTEL BAROMETER",
       "version": "1.0",
@@ -318,7 +334,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T15:55Z",
+  "updated": "2026-12-26T19:05Z",
   "errorsync": {
     "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",

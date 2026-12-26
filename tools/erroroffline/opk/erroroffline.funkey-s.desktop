@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=error.offline
+Comment=A morning in a little hut by the sea, new every day
+Exec=erroroffline
+Icon=erroroffline
+Categories=applications;
+Terminal=false
+Type=Application
+

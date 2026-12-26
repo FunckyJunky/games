@@ -1,0 +1,38 @@
+{
+ "takes": {
+  "vraag": {
+   "voice": "glovia",
+   "paras": [
+    "[softly, warm] Hoe heb je geslapen?",
+    "[curious] Heb je gedroomd?",
+    "[warm] En welk weer is het in je hoofd?",
+    "[cheerful] Hoe vol is je lampje?",
+    "[curious] Ga je vandaag naar buiten?",
+    "[excited] En waar heb je zin in?",
+    "[sympathetic] Ach... dan doen we vandaag zachtjes aan.",
+    "[content] Dat is best oké.",
+    "[delighted] Als een roosje! Mooi zo.",
+    "[dreamy] Oooh. Bewaar hem goed.",
+    "[giggles] Dat zijn de beste.",
+    "[amused] Dan had je hoofd vrij vannacht.",
+    "[delighted] Zon! Ik schuif naast je.",
+    "[warm] Wolken drijven ook weer over.",
+    "[softly, caring] Kom maar onder mijn paraplu.",
+    "[gentle] Een klein vlammetje. Ook goed.",
+    "[content] Daar kun je een dag op branden.",
+    "[excited] Zo! Jij geeft licht!",
+    "[hopeful] Neem je een schelp voor me mee?",
+    "[cosy] Dan blijven we lekker binnen.",
+    "[thoughtful] We kijken eerst wat de wind doet.",
+    "[excited] Maken! Ik pak de lijm.",
+    "[playful] Nieuws! Jij leest, ik schrik.",
+    "[whispers] Rustig. Ik ben er al stil van.",
+    "[happy] Muziek! Harder!",
+    "[energetic] Bewegen! Wie er het eerst bij de dijk is!",
+    "[warm] Mensen! Doe ze de groetjes.",
+    "[warmly] Dankjewel. Kijk, dit is jouw kaartje van vandaag.",
+    "[thinking] Waar waren we? [remembering] O ja!"
+   ]
+  }
+ }
+}

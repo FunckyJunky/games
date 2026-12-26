@@ -1,0 +1,370 @@
+{
+ "date": "2026-12-26",
+ "edition": 1,
+ "code": "472",
+ "weather": {
+  "2026-12-26": [
+   1,
+   2,
+   10,
+   7
+  ],
+  "2026-12-27": [
+   1,
+   1,
+   11,
+   7
+  ],
+  "2026-12-28": [
+   1,
+   1,
+   11,
+   9
+  ],
+  "2026-12-29": [
+   1,
+   2,
+   10,
+   9
+  ],
+  "2026-12-30": [
+   2,
+   2,
+   10,
+   7
+  ],
+  "2026-12-31": [
+   2,
+   2,
+   7,
+   5
+  ],
+  "2027-01-01": [
+   2,
+   2,
+   6,
+   5
+  ],
+  "2027-01-02": [
+   2,
+   2,
+   6,
+   5
+  ]
+ },
+ "hello": [
+  "Vandaag is dag één.",
+  "Alles is nieuw, en iets zit op slot."
+ ],
+ "paper": [
+  {
+   "head": [
+    "Morgen bewolkt,",
+    "11 graden en flink wat wind"
+   ],
+   "pic": 0,
+   "body": [
+    "Een dag voor een dikke jas.",
+    "Den Helder blijft bijna droog."
+   ],
+   "sources": [
+    "Open-Meteo"
+   ]
+  },
+  {
+   "head": [
+    "Den Helder en Nederland"
+   ],
+   "pic": null,
+   "body": [
+    "Brand in een afvalcontainer",
+    "aan de Zandkreekweg. Uit!",
+    "(Noordkop247)",
+    "Geen vuurwerk dit jaar,",
+    "wel extra politie.",
+    "(Hart van Nederland)"
+   ],
+   "sources": [
+    "https://www.noordkop247.nl",
+    "https://www.hartvannederland.nl"
+   ]
+  },
+  {
+   "head": [
+    "De wereld"
+   ],
+   "pic": null,
+   "body": [
+    "16.000 walvissen vonden bij",
+    "Oost-Groenland een nieuwe",
+    "eetplek. Het water is er",
+    "warmer en vol vis.",
+    "(ScienceDaily)"
+   ],
+   "sources": [
+    "https://www.sciencedaily.com"
+   ]
+  },
+  {
+   "head": [
+    "Honderd jaar geleden:",
+    "Japan heeft een nieuwe keizer"
+   ],
+   "pic": 1,
+   "body": [
+    "Lees verder in de Tijdmachine,",
+    "de grote klok in het hutje."
+   ],
+   "sources": []
+  }
+ ],
+ "star_tip": "vanavond: Orion in het zuiden",
+ "letter": {
+  "lines": [
+   "Helder, 26 dec 1926",
+   "",
+   "Lieve Jan,",
+   "De sloten zijn bevroren.",
+   "Ik heb geschaatst en viel",
+   "drie keer!",
+   "Kom gauw thuis.",
+   "je Marie"
+  ],
+  "at": [
+   0,
+   0,
+   0.1,
+   1.2,
+   4,
+   6,
+   11.2,
+   12.4
+  ]
+ },
+ "play": {
+  "title": "De nacht van de Grietje",
+  "sub": "aflevering 1, boot 4-7-2"
+ },
+ "riddle": {
+  "lines": [
+   "Ik heb steden zonder huizen,",
+   "zee zonder water,",
+   "en bossen zonder bomen."
+  ],
+  "ask": "Wat ben ik?",
+  "answers": [
+   "een droom",
+   "een landkaart",
+   "een sprookje"
+  ],
+  "good": 1,
+  "solution": "Gisteren: het was een landkaart."
+ },
+ "riddle_yesterday": null,
+ "puzzle": 1,
+ "slide_done": "de vuurtoren is weer heel",
+ "levels": [
+  "..|...B........#B..........#L...../../...|",
+  ".#.......#././....B...#..//.L....|.B.B.../",
+  "....#.../B./.#L..///...#.|B.....#.../B/.B."
+ ],
+ "treasure": {
+  "set": 1,
+  "n": 1,
+  "all": [
+   [
+    "koperen vuurtorentje",
+    "onderop staat een halve naam"
+   ]
+  ]
+ },
+ "walk": {
+  "place": "Haven in Japan, 05:40",
+  "line": "Regen op het water. Adem maar uit."
+ },
+ "diary": {
+  "today": [
+   "Vandaag maakten we een",
+   "lied over de wind."
+  ],
+  "before": [
+   [
+    "2026-12-25",
+    [
+     "We verzonnen een spel",
+     "over verdwaalde geesten.",
+     "Niet eng, alleen kwijt."
+    ]
+   ],
+   [
+    "2026-12-24",
+    [
+     "Ik heb lichtjes in de",
+     "boom gehangen. Het hele",
+     "hutje rook naar bos."
+    ]
+   ],
+   [
+    "2026-12-23",
+    [
+     "De meeuw at Harmens",
+     "brood op. Hij was boos.",
+     "Daarna gaf hij de rest."
+    ]
+   ],
+   [
+    "2026-12-22",
+    [
+     "Storm! Lekker binnen.",
+     "Er kwam een kat schuilen.",
+     "Alsof het zijn huis was."
+    ]
+   ],
+   [
+    "2026-12-21",
+    [
+     "De kortste dag, dus de",
+     "langste nacht. Perfect",
+     "om Orion te zoeken."
+    ]
+   ]
+  ]
+ },
+ "question": {
+  "ask": [
+   "Als je één ding van gisteren",
+   "mocht bewaren... wat dan?"
+  ],
+  "tag": "Bewaard",
+  "answers": [
+   "een geur",
+   "een geluid",
+   "een gezicht"
+  ],
+  "reply": [
+   [
+    "Een geur. Die maakt later",
+    "alles weer wakker."
+   ],
+   [
+    "Een geluid. Luister...",
+    "het is er nog."
+   ],
+   [
+    "Een gezicht. Dat is het",
+    "mooiste antwoord."
+   ]
+  ]
+ },
+ "tm": {
+  "parts": [
+   "De klok terug",
+   "26 december 1926",
+   "Een stad met een andere naam",
+   "De Zuiderzee",
+   "Een nieuwe keizer",
+   "Terug naar nu"
+  ]
+ },
+ "dc": {
+  "parts": [
+   "Hoe ver reist geluid?",
+   "Een eiland: Krakatau",
+   "De knal",
+   "De meter in Batavia",
+   "4800 kilometer verder",
+   "Rond de aarde",
+   "De ramp",
+   "Het kind van Krakatau"
+  ]
+ },
+ "show": {
+  "parts": [
+   "Goeiemorgen",
+   "Harmen en het weer",
+   "Nieuws: Den Helder",
+   "Nieuws: Nederland",
+   "Nieuws: de wereld",
+   "Honderd jaar geleden",
+   "Het ochtendlied",
+   "Tot morgen"
+  ],
+  "tags": [
+   "DEN HELDER",
+   "NEDERLAND",
+   "DE WERELD",
+   "1926"
+  ],
+  "sources": [
+   "Noordkop247",
+   "Hart van NL",
+   "ScienceDaily",
+   "tijdmachine"
+  ]
+ },
+ "song": {
+  "name": "Wind boven Den Helder"
+ },
+ "arrival": 0,
+ "takes": {
+  "dag": {
+   "voice": "glovia",
+   "paras": [
+    "[playful, curious] Als je één ding van gisteren mocht bewaren... wat dan?",
+    "[dreamy] Een geur. Die maakt later alles weer wakker.",
+    "[whispers] Een geluid. Luister... het is er nog.",
+    "[touched] Een gezicht. Dat is het mooiste antwoord.",
+    "[mock-serious newsreader] Den Helder en Nederland. Aan de Zandkreekweg stond een ondergrondse afvalcontainer in brand. De brandweer kreeg het vuur uit. [normal] En dit wordt de eerste jaarwisseling met een landelijk vuurwerkverbod. De politie zet extra agenten in.",
+    "[amazed] De wereld! Bij Oost-Groenland hebben zestienduizend walvissen een nieuwe eetplek gevonden. Het water is er warmer, het ijs is weg, en er zwemt volop vis. [giggles] Zestienduizend. Dat is een lange rij.",
+    "[cheerful] Vandaag is dag één. Alles is nieuw, en iets zit op slot."
+   ]
+  },
+  "wandeling": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: soft steady rain at dawn in a small Japanese fishing harbour, drops on wooden boats and calm water, rope creaking, a distant buoy bell, no voices, no music"
+  }
+ },
+ "clips": {
+  "question": [
+   "dag",
+   0
+  ],
+  "replies": [
+   [
+    "dag",
+    1
+   ],
+   [
+    "dag",
+    2
+   ],
+   [
+    "dag",
+    3
+   ]
+  ],
+  "hello": [
+   "dag",
+   6
+  ],
+  "paper": [
+   "pre:k0",
+   [
+    "dag",
+    4
+   ],
+   [
+    "dag",
+    5
+   ],
+   "pre:k2"
+  ],
+  "diary": "pre:d1",
+  "letter": "pre:br",
+  "treasure": "pre:ks",
+  "play": "pre:ho",
+  "walk": "wandeling"
+ },
+ "premade": "/home/claude/song",
+ "notes": "Dag 1 (26 december): de eerste ochtend. Radioshow met Harmen, Krakatau, 1926, het lied Wind boven Den Helder en een kastje op slot."
+}
