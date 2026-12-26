@@ -4,18 +4,18 @@
     {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
-      "version": "3.0",
+      "version": "3.1",
       "built": "2026-12-26",
       "about": "Een chagrijnige computer uit 1990 die je klusjes geeft, uitscheldt en zichzelf steeds upgradet",
       "category": "game",
       "desktop": "sjaak1990.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/sjaak1990.opk",
-      "size": 23429120,
-      "sha256": "01f20f73d393d95872453ebfe8ef155f3b5c9dbba54b0b7ad52953b919943798",
+      "size": 24522752,
+      "sha256": "f3ef3a97e767c74c922bf140d1615f872b27546f955926cacae43d8d0fe1c5b5",
       "icon": "icons/sjaak1990.png",
       "shot": "shots/sjaak1990.png",
-      "notes": "Sjaak geeft nu klusjes. Doe ze goed (of fout, volgens Sjaak) en hij upgradet zichzelf van DOS naar 3.1, 95, XP, Vista en Mac. Daarna komt de finale. Ook nieuw: zijn ex Carla, een camera die in- en uitzoomt, een klok met een mening en vijf nieuwe spelletjes. Bevat grof taalgebruik."
+      "notes": "Negen nieuwe spelletjes: Avontuur, Hartenjagen, FreeCell, Spider, Mahjong, Schaken (twee keer), Taartjes en 99 Cent. En acht nieuwe klusjes. Bevat grof taalgebruik."
     },
     {
       "id": "erroroffline",
@@ -350,7 +350,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T22:33Z",
+  "updated": "2026-12-26T22:54Z",
   "errorsync": {
     "version": "2.1.0",
     "url": "errorsync/errorsync-windows.zip",
