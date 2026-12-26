@@ -18,6 +18,7 @@
 //   GET POST /api/glo/photo                a photo they show her: kept here, and what is in it (src/glo_photo.js)
 //   GET    /api/glo/bus?...                  which bus, tram or train to take and how late it is (src/glo_bus.js)
 //   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
+//   GET    /api/glo/look?q= or ?t=&a=  looks up a subject or a song, in Wikipedia and music lists (src/glo_look.js)
 //   GET    /api/glo/news?city=&cc=   the news of their town, country and the world (src/glo_news.js)
 //   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
@@ -29,6 +30,7 @@
 
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
+import { look } from "./glo_look.js";
 import { theNews } from "./glo_news.js";
 import { walk } from "./glo_walk.js";
 import { gloClaude } from "./glo_claude.js";
@@ -270,6 +272,9 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/around" && method === "GET") {
     const la = num(url.searchParams.get("la")), lo = num(url.searchParams.get("lo")); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
     try { return json(await around(env, la, lo, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo around", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
+  }
+  if (path === "/api/glo/look" && method === "GET") {
+    try { return json(await look(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo look", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
   }
   if (path === "/api/glo/news" && method === "GET") {
     try { return json(await theNews(env, url.searchParams, (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo news", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
