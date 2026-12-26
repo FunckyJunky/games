@@ -762,6 +762,11 @@ if (MINI) {
 }
 function voxForget() { if (vox) vox.forget(); else put('vox', null); voxS = { known: false, part: 0, err: voxS.err }; voxWho = ''; put('voxtry', 0); voxDraw(); } $('s_ears').onchange = () => { opt.ears = $('s_ears').checked; saveOpt(); }; $('s_vox').checked = opt.vox !== false; $('s_vox').onchange = () => { opt.vox = $('s_vox').checked; saveOpt(); if (opt.vox) { put('voxtry', 0); voxCrash = 0; voxGo(); } else { vox?.close(); vox = null; } voxDraw(); }; $('voxnew').onclick = async () => { if (await ask('Learn your voice again?', 'Glovia forgets how you sound and learns it again by herself while you talk.', 'Forget it')) voxForget(); }; voxDraw();
 $('follow').checked = opt.news !== false; $('follow').onchange = () => { opt.news = $('follow').checked; saveOpt(); newsT = 0; readNews(); };
+// typing on a phone: the keyboard would push the whole room up and her out of the picture. So the room gets exactly the part above the keyboard, and she stays in the middle
+{ const vv = window.visualViewport, R = document.documentElement; let kb = false, kT = 0; const fit = () => {
+  const on = !!vv && !MINI && document.activeElement == $('sayt') && innerHeight - vv.height > 120; if (on) { R.style.setProperty('--h', Math.round(vv.height) + 'px'); if (scrollY) scrollTo(0, 0); R.style.setProperty('--kt', Math.round(vv.offsetTop) + 'px'); }
+  if (on == kb) return; kb = on; R.classList.toggle('kb', on); if (!on) { R.style.removeProperty('--h'); R.style.removeProperty('--kt'); scrollTo(0, 0); } cot?.typing?.(on); };
+  const soon = () => { clearTimeout(kT); kT = setTimeout(fit, 40); }; vv?.addEventListener('resize', soon); vv?.addEventListener('scroll', soon); $('sayt').addEventListener('focus', () => { for (const t of [60, 350, 700]) setTimeout(fit, t); }); $('sayt').addEventListener('blur', () => setTimeout(fit, 60)); }
 $('sayf').onsubmit = e => { e.preventDefault(); const s = $('sayt').value.trim(); if (!s || state != 'on') return; conv.sendUserMessage(s); say(true, s); $('sayt').value = ''; };
 
 /* ---------- her: rings of dots, each a particle on a spring. Her mood decides how they move ---------- */
