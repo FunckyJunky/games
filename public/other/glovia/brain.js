@@ -23,9 +23,9 @@
 //   talks   {id, t, m, at}         when they talked and for how many minutes
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
 (function (root) {
-  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves', 'thread'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };
-  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], moves: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
+  const empty = () => ({ app: 'glovia', v: 1, name: { x: '', at: 0 }, places: [], visits: [], moments: [], facts: [], days: [], talks: [], people: [], projects: [], reminders: [], moods: [], lore: [], walks: [], goals: [], skills: [], loved: [], sheets: [], ideas: [], grew: [], list: [], prefs: [], looks: [], outfits: [], moves: [], thread: [], mind: { list: [], ask: [], at: 0 }, ride: { at: 0, del: 1 }, pinged: 0 });
   const id = t => (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
   const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);

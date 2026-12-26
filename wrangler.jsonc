@@ -24,7 +24,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/dav", "/dav/*", "/games/*", "/voyage", "/voyage/*", "/music3d", "/music3d/*", "/thuisfront/dev/ws", "/news/today.json", "/news/days/index.json", "/c3/ch/*", "/c3/flash/*", "/c3/apps/*", "/c3/apps.json", "/funkey/firmware/*"]
+    "run_worker_first": ["/api/*", "/m.glovia", "/m.glovia/", "/other/glovia/m.glovia", "/dav", "/dav/*", "/games/*", "/voyage", "/voyage/*", "/music3d", "/music3d/*", "/thuisfront/dev/ws", "/news/today.json", "/news/days/index.json", "/c3/ch/*", "/c3/flash/*", "/c3/apps/*", "/c3/apps.json", "/funkey/firmware/*"]
   },
 
   // Database for scores and saved progress.

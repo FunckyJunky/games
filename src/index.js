@@ -65,7 +65,7 @@ import { handleStt } from "./stt.js";
 import { handleDream } from "./dream.js";
 import { handleNews, newsFile } from "./news.js";
 import { handleGlovia } from "./glovia.js";
-import { handleGlo } from "./glo.js";
+import { handleGlo, miniPage } from "./glo.js";
 import { handleDav } from "./glo_dav.js";
 import { setGloPush } from "./glo_bell.js";
 import { handleTolk } from "./tolk.js";
@@ -1139,6 +1139,8 @@ export default {
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
       // WHOAMI.EXE (error.blue/other/whoami): cloud copy, the rounds of questions, the eyes and the voice (src/whoami.js)
       if (path === "/api/whoami" || path.startsWith("/api/whoami/")) return await handleWhoami(request, env, url);
+      // m.glovia: the same Glovia as three dots, for on the go
+      if (/^\/(other\/glovia\/)?m\.glovia\/?$/.test(path)) return await miniPage(env, url);
       // Glovia, the voice companion (error.blue/other/glovia): her memory of places and days (src/glo.js)
       if (path === "/api/glo" || path.startsWith("/api/glo/")) return await handleGlo(request, env, url);
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)

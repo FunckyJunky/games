@@ -16,6 +16,7 @@
 //                                        Claude when the site has a key (ANTHROPIC_API_KEY), else Llama 3.3 70B on Workers AI
 //   POST   /api/glo/bell {op, ...}           notifications on her phone: reminders, and a message from her (src/glo_bell.js)
 //   GET POST /api/glo/photo                a photo they show her: kept here, and what is in it (src/glo_photo.js)
+//   POST   /api/glo/see {jpg}              what the live camera of m.glovia shows now, in words; not kept (src/glo_photo.js)
 //   GET    /api/glo/bus?...                  which bus, tram or train to take and how late it is (src/glo_bus.js)
 //   GET    /api/glo/around?la=&lo=   real facts about what is around them, from Wikipedia (src/glo_around.js)
 //   GET    /api/glo/find?kind=          recipes, words, trains at a station, this day in history (src/glo_find.js)
@@ -29,7 +30,9 @@
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
-// D1: glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
+//   POST   /api/glo/pair {}                  with the code: a number of 8 digits for m.glovia, good once and for ten minutes -> {n}
+//   POST   /api/glo/pair {n}                 without a code, on the other app: that number -> {code}. 20 tries a day per address
+// D1: glo_pair (h, k, v, at): v = the code, locked with the number itself. glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
@@ -41,7 +44,7 @@ import { walk } from "./glo_walk.js";
 import { gloClaude } from "./glo_claude.js";
 import { bell, ring } from "./glo_bell.js";
 import { bus } from "./glo_bus.js";
-import { photo, sweep, burn } from "./glo_photo.js";
+import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 
 const REPO = "FunckyJunky/games";
@@ -63,6 +66,7 @@ let ready = null;
 function tables(env) {
   if (!ready) {
     ready = env.DB.batch([
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_pair (h TEXT PRIMARY KEY, k TEXT NOT NULL, v TEXT NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_user (k TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_ping (k TEXT NOT NULL, t INTEGER NOT NULL, la REAL NOT NULL, lo REAL NOT NULL, ac REAL, PRIMARY KEY (k, t))`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_link (h TEXT PRIMARY KEY, k TEXT NOT NULL, tz TEXT, at INTEGER NOT NULL)`),
@@ -75,6 +79,19 @@ export async function linkHash(s) { return [...new Uint8Array(await crypto.subtl
 async function keyOf(code) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("glo:" + code));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+// m.glovia: the small app gets the code by a number they type over from the big one
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""), sha = (s) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+const pairKey = async (n) => crypto.subtle.importKey("raw", await sha("glopairkey:" + n), "AES-GCM", false, ["encrypt", "decrypt"]);
+async function pairNew(env, k, code) {
+  let x; do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= 4200000000); const n = String(x % 1e8).padStart(8, "0"), iv = crypto.getRandomValues(new Uint8Array(12));   // every number equally likely
+  const v = hex(iv) + hex(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await pairKey(n), new TextEncoder().encode(code)));
+  await env.DB.batch([env.DB.prepare(`DELETE FROM glo_pair WHERE k = ? OR at < ?`).bind(k, Date.now() - 6e5), env.DB.prepare(`INSERT OR REPLACE INTO glo_pair (h, k, v, at) VALUES (?, ?, ?, ?)`).bind(hex(await sha("glopair:" + n)), k, v, Date.now())]);
+  return n;
+}
+async function pairUse(env, n) {
+  const r = await env.DB.prepare(`DELETE FROM glo_pair WHERE h = ? RETURNING v, at`).bind(hex(await sha("glopair:" + n))).first(); if (!r || r.at < Date.now() - 6e5) return "";
+  const v = Uint8Array.from(r.v.match(/../g), (x) => parseInt(x, 16)); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: v.slice(0, 12) }, await pairKey(n), v.slice(12)));
 }
 // one more of `what` today: false when this code, or everyone together, has had enough
 export async function take(env, k, what, mine, all) {
@@ -203,6 +220,11 @@ export async function handleGlo(request, env, url) {
     if (t.length > MAX_DATA) return json({ error: "Too much to store in one go." }, 413);
     try { b = obj(JSON.parse(t)); } catch (e) { return json({ error: "send JSON" }, 400); }
   }
+  if (path === "/api/glo/pair" && method === "POST" && b.n !== undefined) {
+    const n = String(b.n).replace(/\D/g, ""); if (n.length !== 8) return json({ error: "That number has 8 digits." }, 400);
+    await tables(env); if (!(await take(env, hex(await sha("glopairip:" + (request.headers.get("cf-connecting-ip") || ""))).slice(0, 24), "n", 20, 500))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    const c = await pairUse(env, n); return c ? json({ ok: true, code: c }) : json({ error: "That number does not work any more. Show a new one in big Glovia." }, 404);
+  }
   const code = clean(request.headers.get("x-glo-code") || (path === "/api/glo/ping" ? b.code : ""));
   if (!CODE_RE.test(code)) return json({ error: "That code doesn't look right." }, 400);
   await tables(env);
@@ -223,6 +245,7 @@ export async function handleGlo(request, env, url) {
     ]);
     return json({ ok: true });
   }
+  if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/data") {
     if (method === "GET") {
       const row = await readRow(env, k), p = await env.DB.prepare(`SELECT t, la, lo, ac FROM glo_ping WHERE k = ? ORDER BY t LIMIT 3000`).bind(k).all();
@@ -241,7 +264,7 @@ export async function handleGlo(request, env, url) {
     }
     if (method === "DELETE") {
       await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k);
-      await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
+      await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_pair WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });
     }
@@ -273,6 +296,7 @@ export async function handleGlo(request, env, url) {
     if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return json({ error: "send la and lo" }, 400);
     try { return await where(env, k, la, lo); } catch (e) { return json({ ok: false, error: "The map didn't answer." }, 502); }
   }
+  if (path === "/api/glo/see" && method === "POST") return see(env, b, (what, mine, all) => take(env, k, what, mine, all));
   if (path === "/api/glo/photo") return photo(request, env, k, url, b, (what, mine, all) => take(env, k, what, mine, all));
   if (path === "/api/glo/song" && method === "GET") {
     try { return json(await song(env, url.searchParams.get("q"), url.searchParams.get("a"), (what, mine, all) => take(env, k, what, mine, all))); } catch (e) { console.log("glo song", one(e && e.message, 100)); return json({ ok: false, error: "busy" }); }
@@ -307,4 +331,27 @@ export async function handleGlo(request, env, url) {
     return r.errs ? json({ error: "I couldn't think just now.", why: r.errs.join("; ").slice(0, 200) }, 502) : json({ ok: true, ...r });
   }
   return json({ error: "no such thing" }, 404);
+}
+
+// m.glovia (error.blue/m.glovia -> /other/glovia/m.glovia): the same page as Glovia, so always the same Glovia, with only three dots on
+// it. Her scripts wait until mini.js knows whose memory it is.
+export async function miniPage(env, url) {
+  if (url.pathname !== "/other/glovia/m.glovia") return new Response(null, { status: 302, headers: { Location: "/other/glovia/m.glovia", "Cache-Control": "no-store" } });
+  const page = await env.ASSETS.fetch(new Request(new URL("/other/glovia/", url)));
+  const set = (o) => ({ element(e) { for (const k in o) e.setAttribute(k, o[k]); } });
+  const r = new HTMLRewriter()
+    .on("html", set({ "data-mini": "link" }))
+    .on("title", { element(e) { e.setInnerContent("m.glovia"); } })
+    .on('meta[name="apple-mobile-web-app-title"]', set({ content: "m.glovia" }))
+    .on('meta[name="theme-color"]', set({ content: "#000000" }))
+    .on('link[rel="manifest"]', set({ href: "m.webmanifest" }))
+    .on('link[rel="apple-touch-icon"]', set({ href: "m-180.png" }))
+    .on('link[rel="icon"]', set({ href: "m-192.png" }))
+    .on('link[rel="preload"]', { element(e) { e.remove(); } })
+    .on("head", { element(e) { e.append('<link rel="stylesheet" href="mini.css?1">', { html: true }); } })
+    .on("body script", { element(e) { e.setAttribute("data-was", e.getAttribute("type") || ""); e.setAttribute("type", "text/x-later"); } })
+    .on("body", { element(e) { e.append('<script type="module" src="mini.js?1"></script>', { html: true }); } })
+    .transform(page);
+  const h = new Headers(r.headers); h.delete("etag"); h.set("Cache-Control", "no-cache"); h.set("X-Robots-Tag", "noindex");
+  return new Response(r.body, { status: page.status, headers: h });
 }
