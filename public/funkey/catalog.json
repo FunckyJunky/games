@@ -100,18 +100,18 @@
     {
       "id": "xhelder",
       "name": "X-Helder",
-      "version": "2.4",
-      "built": "2026-12-25",
+      "version": "2.5",
+      "built": "2026-12-26",
       "about": "UFOs over the real Den Helder: find, track and photograph eight kinds of craft",
       "category": "game",
       "desktop": "xhelder.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/xhelder.opk",
-      "size": 25796608,
-      "sha256": "eb1496f9c280abb987394c7a712a4a85776bc55df5d0a15be2f89632c77bde8a",
+      "size": 25939968,
+      "sha256": "6a86b51e137b2cfde71938d40f58fcc3f5ce10e278e8b498f6d39084cffb98a3",
       "icon": "icons/xhelder.png",
       "shot": "shots/xhelder.png",
-      "notes": "Always know where to go: what you track is on the map and the corner map, a column of light and a diamond mark it in town, and in Lange Jaap the card says which floor. Every step and task now has a details page with a picture, a little map, and step-by-step HOW with the buttons; START opens the map at the place."
+      "notes": "Clearer quests: a how-it-works intro, start the week on Monday or play any day, always a task tracked, a card that says what to do now with the buttons to press when you're there. New quest log with a picture per day and task. On the map, point at any task or place to see it and track it. Five new extras: the ferry's deep light, a detector hunt, a drone race, fries versus the demon gull, and a secret bunker under Kijkduin."
     },
     {
       "id": "onair",
@@ -318,7 +318,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T03:11Z",
+  "updated": "2026-12-26T15:55Z",
   "errorsync": {
     "version": "2.0.0",
     "url": "errorsync/errorsync-windows.zip",
