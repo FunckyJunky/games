@@ -27,6 +27,7 @@
 //   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
 //   GET PUT POST /api/glo/music...         their own MP3s, kept privately in R2 (src/glo_music.js)
+//   POST   /api/glo/funkey {ahead, files}    what they told the small Glovia on their FunKey, brought by error.sync (src/glo_funkey.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
 //   GET POST DELETE /api/glo/link            is there a link for Claude; make one -> {url}; take it away
 //   POST   /api/glo/claude/<secret>          the MCP server behind that link: Claude as Glovia (src/glo_claude.js)
@@ -47,6 +48,7 @@ import { bell, ring } from "./glo_bell.js";
 import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
+import { funkey } from "./glo_funkey.js";
 
 const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
@@ -252,6 +254,7 @@ export async function handleGlo(request, env, url) {
     return json({ ok: true });
   }
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
+  if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
   if (path === "/api/glo/data") {
     if (method === "GET") {
       const row = await readRow(env, k), p = await env.DB.prepare(`SELECT t, la, lo, ac FROM glo_ping WHERE k = ? ORDER BY t LIMIT 3000`).bind(k).all();

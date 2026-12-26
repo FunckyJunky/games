@@ -350,14 +350,14 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T20:46Z",
+  "updated": "2026-12-26T21:01Z",
   "errorsync": {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "url": "errorsync/errorsync-windows.zip",
-    "size": 13310871,
-    "sha256": "e29ad1665c781c9c00319535484fd9b19c123b7b0a4cc7cb4283df0934f8db10",
-    "built": "2026-12-25",
-    "notes": "New page Glovia: send your own music to Glovia. Pick songs or folders, and she plays them when you ask."
+    "size": 13327285,
+    "sha256": "a507e8584da48788df5f24aa8456d282fb8b71b9f8f482dc01a605fa8294e9a2",
+    "built": "2026-12-26",
+    "notes": "What you told the small Glovia on the FunKey now goes to Glovia's journal by itself, every time the FunKey syncs."
   },
   "firmware": [
     {
