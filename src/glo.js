@@ -353,7 +353,7 @@ export async function miniPage(env, url) {
     .on('link[rel="apple-touch-icon"]', set({ href: "m-180.png" }))
     .on('link[rel="icon"]', set({ href: "m-192.png" }))
     .on('link[rel="preload"]', { element(e) { e.remove(); } })
-    .on("head", { element(e) { e.append('<link rel="stylesheet" href="mini.css?4">', { html: true }); } })
+    .on("head", { element(e) { e.append('<link rel="stylesheet" href="mini.css?5">', { html: true }); } })
     .on("body script", { element(e) { e.setAttribute("data-was", e.getAttribute("type") || ""); e.setAttribute("type", "text/x-later"); } })
     .on("body", { element(e) { e.append('<script type="module" src="mini.js?5"></script>', { html: true }); } })
     .transform(page);

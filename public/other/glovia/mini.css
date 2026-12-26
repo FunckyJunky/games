@@ -55,3 +55,5 @@ html[data-mini],html[data-mini] body{background:#000;overflow:hidden}
 @media(prefers-reduced-motion:reduce){#minik,#minik *{animation:none!important;transition:none!important}}
 [data-m=menu] #minisay{display:none}#minis h1,#minis h2{font-family:inherit!important;letter-spacing:0}#minis h2{line-height:1.3;margin:26px 0 8px!important}#minis .eg{box-shadow:0 -12px 0 14px #0b0a0d}#minik .kx{border-radius:50%!important;width:44px;height:44px}.kh p{font-family:inherit}
 #miniu{display:flex;gap:8px;margin-top:14px;pointer-events:auto}#miniu[hidden]{display:none}[data-read]:not([data-m=write]) #miniu{justify-content:center}#miniu button{width:50px;height:46px;border:0;border-radius:23px;background:#1d1916;font-size:20px;cursor:pointer;opacity:.75;padding:0}#miniu .on{opacity:1;background:rgb(var(--tone,255 208 130))}
+/* a message of the app and her own words never stand on top of each other; the thumbs are there only while she can hear them */
+#mini:not([data-s=on]) #miniu{display:none}#mini:not([data-m=write]):has(#minisay.on) #minit{display:none!important}[data-m=write]:has(#minisay.on) #minit{bottom:calc(164px + env(safe-area-inset-bottom,0px))}
