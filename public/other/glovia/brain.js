@@ -17,7 +17,7 @@
 //   grew    {id, t, x, at}         what changed about herself, day by day, after PAST below (from the notes under each change on the site)
 //   list    {id, t, x, ok, at}        the shopping list; ok: it is in the basket
 //   prefs   {id: 'opt', o, at}         the settings, so that another phone has them too (app.js: SYNC)
-//   looks   {id, t, n, o, at}          looks they saved: her body, clothes, hair, eyes and the room
+//   looks   {id, t, n, o, at}          looks they saved: her body, clothes, hair, eyes and the room. part: only an outfit with its colours and drawings; x: what it is for; w, c: when it was worn, how often
 //   outfits {id, t, x, at}            what they wore at an outfit check, in words
 //   mind    {list, ask, at}        patterns she noticed, questions for next time
 //   talks   {id, t, m, at}         when they talked and for how many minutes

@@ -1,11 +1,12 @@
 // wardrobe.js: Glovia's bodies and what can be coloured on each. A new body: add a line here, its model as cabin/body/<key>.bin (locked) and its line in KIND of cabin/puppet.js.
 // A new look (a set of colours) is one line in LOOKS. The settings under "Glovia's appearance" are made from this list.
 // Every body has a few outfits: what can be coloured on each, with its first colours. 'hero' and 'swim' are painted on in cabin/suits.js.
-const HERO = { n: 'Superhero', parts: [['a', 'Suit', '#e8808f'], ['b', 'Collar, gloves and boots', '#fff1e0'], ['c', 'Hearts, belt and edges', '#f2b84b']] }, SWIM = { n: 'Swimsuit', parts: [['a', 'Swimsuit', '#6fbfb4'], ['b', 'Dots', '#fff6e6'], ['c', 'Bow and edges', '#f08a78']] };
-const SKIN = ['skin', 'Tint of her skin', '#ffffff'];
+const SKIN = ['skin', 'Body colour', '#ffffff'];   // white: as she was made
+const HERO = { n: 'Superhero', parts: [['a', 'Suit', '#e8808f'], ['b', 'Collar, gloves and boots', '#fff1e0'], ['c', 'Hearts, belt and edges', '#f2b84b'], SKIN] }, SWIM = { n: 'Swimsuit', parts: [['a', 'Swimsuit', '#6fbfb4'], ['b', 'Dots', '#fff6e6'], ['c', 'Bow and edges', '#f08a78'], SKIN] };
+
 export const BODIES = {
-  grace: { n: 'Doll with a skirt', fits: { skirt: { n: 'Top and skirt', parts: [['skirt', 'Skirt', '#74494f'], ['under', 'Under part', '#4a3036'], ['top', 'Top', '#74494f']] }, hero: HERO, swim: SWIM } },
-  doll: { n: 'Doll in a suit', fits: { suit: { n: 'Suit', parts: [['suit', 'Suit', '#4f6f74'], ['legs', 'Legs', '#3f565f']] }, hero: HERO, swim: SWIM } },
+  grace: { n: 'Doll with a skirt', fits: { skirt: { n: 'Top and skirt', parts: [['skirt', 'Skirt', '#74494f'], ['under', 'Under part', '#4a3036'], ['top', 'Top', '#74494f'], SKIN] }, hero: HERO, swim: SWIM } },
+  doll: { n: 'Doll in a suit', fits: { suit: { n: 'Suit', parts: [['suit', 'Suit', '#4f6f74'], ['legs', 'Legs', '#3f565f'], SKIN] }, hero: HERO, swim: SWIM } },
   tory: { n: 'Tory', fits: {
     magic: { n: 'Magic dress of light', parts: [['a', 'Dots of light', '#ff93d4'], ['b', 'Other dots', '#8fa8ff'], SKIN] },
     swing: { n: 'Pink swing dress', parts: [['a', 'Dress', '#dd9294'], ['b', 'Shorts under it', '#fff5ea'], SKIN] },
