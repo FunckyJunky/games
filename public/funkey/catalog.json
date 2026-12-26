@@ -20,7 +20,7 @@
     {
       "id": "erroroffline",
       "name": "error.offline",
-      "version": "2026.12.26.4",
+      "version": "2026.12.26.5",
       "built": "2026-12-26",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
@@ -28,10 +28,10 @@
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
       "size": 9674752,
-      "sha256": "e5f67babdbdfb428706e1aa6d2f01bfa35d998e53569742e156c70a49e0adc55",
+      "sha256": "1e534cea070ca4fdbf239d8231a522ddf25c64c1e5925ac591ad359828f2585a",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Radio die eindeloos doorgaat, 100 vragen van Glovia met een QR-code naar je telefoon, de krant op de bank, een langer hoorspel met uitzoomen langs het vuur, en schuifjes voor lied en podcast."
+      "notes": "Betere mix voor het kleine speakertje: het lied en de muziek bij de podcast zijn veel beter te horen, elke podcast is even hard, en de schuifjes gaan nu echt van heel zacht tot hard."
     },
     {
       "id": "barometer",
@@ -350,7 +350,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-26T22:16Z",
+  "updated": "2026-12-26T22:33Z",
   "errorsync": {
     "version": "2.1.0",
     "url": "errorsync/errorsync-windows.zip",
