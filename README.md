@@ -612,6 +612,11 @@ public/                 the website
                         builds it, body.js is her body on a skeleton, main.js the light, the weather, the ink lines, where she
                         walks and what the app may ask (window.cottage, the same words as the cottage). Looks > Cottage > Her
                         home switches between the two. Bump v= in app.js and main.js?N in cabin/index.html after changes.
+                        Light: gi.bin holds the bounced light of every lamp apart (gi.js); after moving furniture or lamps run
+                        tools/glovia/cabin-bake.cjs and bump gi.bin?N. Moods of the light: MOODS in main.js, from the song's mood,
+                        from her (app_do cottage "mood calm", "only the fire") or from the settings (opt.mlight). LOUNGE = ways to
+                        hang on the sofa. IN.late (22 to 6 h) = sleepy: small slow gestures, yawns, no dancing by herself; how she
+                        talks then is SLEEPY in brain.js
                         cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
                         voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js. The record player there
                         cottage/mini.js = the small language in which she programs herself (tool make_it): formulas for her body, dots, light,
