@@ -48,12 +48,12 @@ static void bake(void)
     memcpy(panel, fb, sizeof fb);
 }
 static void fade(float dt) { int i, k = (int)(256 * cl01(1 - dt * 11)); for (i = GY0 * W; i < GY1 * W; i++) ph[i] = (ph[i] * k) >> 8; }
-static int lox, loy;
+static int lox, loy, lylim = 200;
 static void lens(const Face *f, float lev)
 {
     int x, y; float g_ = f->glow * f->open, cx = EX + lox + f->px * .95f, cy = EY + loy + f->py * .95f, core = 5.5f * f->pup + lev * 3.5f, sh = cl01(f->lid) * 33, tilt = f->brow * .2f;
     for (y = -50; y <= 50; y++) for (x = -56; x <= 56; x++) {
-        int X = EX + lox + x, Y = EY + loy + y; float r2 = x * x + y * y, r, d, q; u32 c; if ((unsigned)X >= W || Y < 0 || Y >= 200) continue;
+        int X = EX + lox + x, Y = EY + loy + y; float r2 = x * x + y * y, r, d, q; u32 c; if ((unsigned)X >= W || Y < 0 || Y >= lylim) continue;
         if (r2 > 33 * 33) { r = sqrtf(r2); q = 1 - (r - 33) / 24; if (q > 0) { u32 p = fb[Y * W + X]; int a = (int)(q * q * (r < 47 ? 44 : 62) * g_ * (.55f + lev)); int rr = ((p >> 16) & 255) + a; fb[Y * W + X] = (p & 0xff00ffff) | ((rr > 255 ? 255 : rr) << 16); } continue; }      /* red light on the ring and the panel */
         r = sqrtf(r2); d = sqrtf((X - cx) * (X - cx) + (Y - cy) * (Y - cy));
         q = cl01(1 - d / 31); { float v = q * .42f + q * q * .7f + .06f * cl01(1 - r / 33), R = (.17f + v * 1.05f) * (.25f + .75f * g_) + .02f, G = cl01(1 - d / (core + 9)), B = cl01(1 - d / core); G = G * G * .55f + B * .5f; B = B * B * .5f; if (f->hue >= 0) { u32 k = hsv(f->hue, .9f, cl01(R)); c = mixc(k, C(0xffffff), (G * .7f) * g_); } else c = RGB((int)(255 * cl01(R)), (int)(255 * cl01(G * g_ + R * .06f)), (int)(255 * cl01(B * g_ + R * .05f))); }

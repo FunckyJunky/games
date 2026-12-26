@@ -1,12 +1,13 @@
 /* ui.h - the settings.  They work, more or less: Sjaak has been at them.  START (every second time) opens, D-pad and A choose, B goes back. */
 enum { U_NONE, U_MAIN, U_VOL, U_LITE, U_SWR, U_LANG, U_WIFI, U_BT, U_FILT };
 static int ui, us, us0, val[3] = { 5, 5, 10 }, startn, filt; static float ui_t, ftime, light = 1, lighto;
-static const char *UM[] = { "VOLUME", "HELDERHEID", "SCHELDNIVEAU", "TAAL", "WIFI", "BLUETOOTH", "FILTERS", "WEBCAM", "UPDATES", "GRATIS PRIJS!!!", "SJAAK UITZETTEN" };
+static const char *UM[] = { "VOLUME", "HELDERHEID", "SCHELDNIVEAU", "TAAL", "WIFI", "BLUETOOTH", "FILTERS", "WEBCAM", "UPDATES", "GRATIS PRIJS!!!", "SCREENSAVER", "SJAAK-OS", "SPELLETJES", "SJAAK UITZETTEN" };
 static const char *UL[] = { "FRIES", "DUITS", "FRANS", "BINAIR", "ENGELS" };
 const char *UW[5] = { "BUURMAN_KIJKT", "SLOT_OP_DE_DEUR", "SJAAK_5G_SNEL", "GRATIS_1_STREEPJE", "POLITIEBUSJE_4" };
 const char *UB[6] = { "JE MOEDER", "GEHOORAPPARAAT OPA", "TANDENBORSTEL", "KOELKAST BUREN", "BROODROOSTER", "JE EX" };
 const char *UF[7] = { "SCHOONHEID", "ZWART-WIT", "DRONKEN", "WARMTEBEELD", "ZONDER BRIL", "ZAKCOMPUTER '90", "GEEN FILTER" };
-static const char **ui_list(int *n) { switch (ui) { case U_MAIN: *n = 11; return UM; case U_LANG: *n = 5; return UL; case U_WIFI: *n = 5; return UW; case U_BT: *n = 6; return UB; case U_FILT: *n = 7; return UF; default: *n = 0; return UM; } }
+static const char **ui_list(int *n) { switch (ui) { case U_MAIN: *n = 14; return UM; case U_LANG: *n = 5; return UL; case U_WIFI: *n = 5; return UW; case U_BT: *n = 6; return UB; case U_FILT: *n = 7; return UF; default: *n = 0; return UM; } }
+static int dph, dwn, dcmd; static float dt_;
 static void upd_go(void) { upd = 1; uphit = 0; upt = 0; uprog = 41; upfl = 0; qn = 0; start_(V_up1); }
 static void roll(void) { start_(pick(P_BAIT)); then_(pick(P_DISCO)); then_(pick(P_SJAAKT)); }
 static void ui_open(void) { ui = U_MAIN; us = 0; ui_t = 0; start_(pick(P_SET)); }
@@ -29,7 +30,7 @@ static int ui_press(int b)                                                      
     if (b == B_UP || b == B_DOWN) { int d = b == B_UP ? -1 : 1; us0 = us; if (rn() % 7 == 0) d = -d, blip(0, 180, .1f, .1f, -3); us = (us + d + n) % n; return 1; }      /* now and then the wrong way */
     if (b == B_LEFT || b == B_RIGHT) return 1;
     switch (ui) {
-    case U_MAIN: if (us == 10) { ui = 0; start_(pick(P_MENU)); } else if (us == 7) start_(pick(P_CAM)); else if (us == 8) { ui = 0; upd_go(); } else if (us == 9) { ui = 0; roll(); } else { ui = U_VOL + us; us = 0; } break;
+    case U_MAIN: if (us == 13) { ui = 0; start_(pick(P_MENU)); } else if (us == 12) { ui = 0; desk_go(0); if (desk < 5) { dph = 1; dt_ = 8; dwn = 11; } else dcmd = 4; } else if (us == 11) { ui = 0; desk_go(0); } else if (us == 7) start_(pick(P_CAM)); else if (us == 8) { ui = 0; upd_go(); } else if (us == 9) { ui = 0; roll(); } else if (us == 10) { ui = 0; sav_go(0); } else { ui = U_VOL + us; us = 0; } break;
     case U_LANG: start_(V_la1 + us); break;
     case U_WIFI: start_(V_wi1 + us); break;
     case U_BT: start_(V_bt1 + us); break;
@@ -55,7 +56,7 @@ static void ui_draw(void)
         { char b[24]; snprintf(b, sizeof b, "%d VAN 10", v); tc(0, 120, 177, b, v > 10 ? RED : INK); } return;
     }
     L = ui_list(&n); top = us > 2 ? us - 2 : 0; if (top > n - 4) top = n - 4; if (top < 0) top = 0;
-    for (i = 0; i < 4 && top + i < n; i++) { int y = GY0 + 14 + i * 16, on = top + i == us; const char *s = L[top + i]; if (ui == U_MAIN && on && us == 10) s = "SJAAK BLIJFT GEWOON"; if (ui == U_LANG && top + i == 3) s = "01000010"; if (i == 0) bevel(11, GY0 + 12, 217, 67, C(0xffffff), 1); y += 0; if (on) rect(13, y + 1, 206, 15, C(0x000082), 1); tx(0, 20, y - 2, s, on ? C(0xffffff) : INK);
+    for (i = 0; i < 4 && top + i < n; i++) { int y = GY0 + 14 + i * 16, on = top + i == us; const char *s = L[top + i]; if (ui == U_MAIN && on && us == 13) s = "SJAAK BLIJFT GEWOON"; if (ui == U_LANG && top + i == 3) s = "01000010"; if (i == 0) bevel(11, GY0 + 12, 217, 67, C(0xffffff), 1); y += 0; if (on) rect(13, y + 1, 206, 15, C(0x000082), 1); tx(0, 20, y - 2, s, on ? C(0xffffff) : INK);
         if (ui == U_WIFI || ui == U_BT) { int k, st = top + i == 3 ? 1 : 4 - (top + i) % 2; for (k = 0; k < 4; k++) rect(196 + k * 5, y + 13 - k * 3, 3, 2 + k * 3, k < st ? (on ? C(0xffffff) : INK) : C(0xb0b0b0), 1); } }
     bevel(219, (int)(GY0 + 14 + top * 63.f / n), 7, (int)(4 * 63.f / n) + 1, PAPER, 0);
 }

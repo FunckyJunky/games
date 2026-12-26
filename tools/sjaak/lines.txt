@@ -195,3 +195,129 @@ ro3|DISCO|DISCO|[singing enthusiastically, eighties disco] Druk maar op m'n knop
 ro4|DISCO|DISCO|[singing enthusiastically, eighties disco] Schakelaar omhoog, schakelaar omlaag! Ik heb geen ene heup, maar ik dans zo graag!
 ro5|SJAAKT|SJAAKT|[laughing] Gesjaakt! Je bent gesjaakt! Dat je daar nou weer intrapt, sukkel.
 ro6|SJAAKT|SJAAKT|En dat zit nou de hele dag in je kop. Graag gedaan, lul.
+sv1|SAVE|NONE|[tense, whispering] Kom op. De hoek. De hoek! [pause] [disappointed] Kut. Net niet.
+sv2|SAVE|NONE|[dreamy] Ik vlieg door de ruimte. Het is hier helemaal leeg. Net als jouw agenda.
+sv3|SAVE|NONE|[proud] Leidingwerk. Heb ik zelf aangelegd. [pause] Het lekt.
+sv4|SAVE|NONE|Dit is Henk. Henk is een goudvis. Henk doet meer op een dag dan jij.
+sv5|SAVE|NONE|Vliegende frikandellen. Nee, ik weet ook niet waarom. Mooi hè?
+sv6|SAVE|NONE|[sleepy] Eén schaap. Twee schapen. Drie schapen. [yawns] Vier knoppendrukkers.
+sv7|SAVE|NONE|[calm] Noorderlicht. Normaal betaal je daar drieduizend euro voor. En dan regent het.
+sv8|SAVE|NONE|[dry] Bubbels. Leeg vanbinnen en ze knappen om niks. Familie van je?
+sv9|SAVE|NONE|[bored] Linten. Er valt niks te vieren, maar goed.
+sv10|SAVE|NONE|[proud] Lijntjes. Drie weken aan geprogrammeerd. Kijk dan, klootzak!
+sv11|SAVE|NONE|[whispering] Voel je die energie? [pause] [dry] Nee? Ik ook niet. Dat is Vista.
+sv12|SAVE|NONE|[nostalgic] Tekst in drie dimensies. Daar werden mensen vroeger blij van.
+sv13|SAVE|NONE|[cheerful] Vakantiefoto's! Dit ben ik in Den Helder. En dit ben ik, ook in Den Helder.
+sv14|SAVE|NONE|Deze screensaver heet Leeg. Ik heb 'm naar jou vernoemd.
+sv15|SAVE|NONE|[advertising voice] Sjaak Vista. Nu nog trager, met nog meer vragen.
+wk1|WAKE|NONE|[startled, angry] Hé! Ik zat net lekker!
+wk2|WAKE|NONE|[sarcastic] O, kijk nou wie we daar hebben. Meneer Pauze.
+wk3|WAKE|NONE|[snorts awake] Wat? Ik sliep niet. Ik was aan het defragmenteren.
+wk4|WAKE|NONE|[angry] Net nu het spannend werd. Eikel.
+wk5|WAKE|UAC|[official, slow] Een programma wil mij wakker maken. [pause] [angry] Toestaan, of oprotten?
+np1|NAPNO|NONE|[mumbling in his sleep] Nee. Nog vijf minuten.
+np2|NAPNO|NONE|[sleepy, annoyed] Rot op. Ik slaap.
+np3|NAPNO|NONE|[mumbling in his sleep] Eén knop? Daar word ik niet wakker van.
+np4|NAPNO|NONE|[sleepy] Je moet schudden, sukkel. Schudden!
+sh1|SHAKE|NONE|[shouting, shaken] Hé! Hé! Hé! Niet zo schudden!
+sh2|SHAKE|NONE|[nauseous] Ik word zeeziek, man!
+sk1|SHOOK|NONE|[shouting] Oké! Oké! Ik ben wakker! Jezus!
+sk2|SHOOK|NONE|[angry] M'n schroeven liggen los, hufter!
+sk3|SHOOK|NONE|[out of breath] Rustig had ook gekund. Barbaar.
+sk4|SHOOK|NONE|[groaning] Volgens mij zit m'n harde schijf nu achterstevoren.
+dz1|DOZE|NONE|[falling asleep] Mooi. Hij geeft het op. Welterusten, eikel.
+os1|OS|NONE|[confident] Weet je wat? Ik bouw m'n eigen systeem. Hoe moeilijk kan het zijn?
+os2|OS|NONE|[proud] Sjaak vijfennegentig. Dertien diskettes. Nummer negen is stuk.
+os3|OS|NONE|[advertising voice] Sjaak XP. XP staat voor extra prutswerk.
+dk1|DESK|NONE|[possessive] Dit is mijn computer. Niet die van jou. Van mij.
+dk2|DESK|NONE|[angry] Blijf met je tengels van m'n prullenbak!
+dk3|DESK|NONE|[teasing] Pak me dan! Pak me dan! [laughs] Sukkel.
+dk4|DESK|NONE|Even inbellen. Niemand mag nu bellen.
+dk5|DESK|NONE|[disappointed] Je moeder pakte de telefoon op. Verbinding weg.
+dk6|DESK|NONE|[cheerful] Elk vakje is een mijn. Dat scheelt zoeken.
+dk7|DESK|NONE|[mean] Ik ga de schijf wissen. Klik op nee. Als je 'm kan raken.
+dk8|DESK|NONE|[dry] Te laat. Alles weg. Ook je scriptie.
+dk9|DESK|NONE|[surprised, annoyed] Hè, verdomme. Je hebt 'm geraakt.
+dk10|DESK|NONE|[official] Er is een fout opgetreden. [pause] [dry] Jij.
+dk11|DESK|NONE|[smug] Elke keer als je klikt, komen er twee bij. Dat heet vooruitgang.
+dk12|DESK|NONE|[laughing] Geintje. Er was niks aan de hand. Alleen jij.
+dk13|DESK|NONE|[fake friendly] Hoi! Ik ben Schroef. Zo te zien probeer je iets. Zal ik je helpen met stoppen?
+dk14|DESK|NONE|Ik zoek je talent. [pause] [dry] Nul resultaten.
+dk15|DESK|NONE|[official] Muisupdate voltooid. Links is nu rechts.
+dk16|DESK|NONE|[official, calm] U kunt de gebruiker nu veilig uitzetten.
+dk17|DESK|NONE|[disappointed] M'n systeem is vastgelopen. [proud] Precies het origineel!
+dk18|DESK|NONE|[bored] Klik dan. Je hebt een muis. Eindelijk, hè.
+dk19|DESK|NONE|[annoyed] Daar zit niks. Je klikt op behang.
+os4|OS|NONE|[menacing] Sjaak DOS. Geen muis, geen plaatjes, geen genade.
+os5|OS|NONE|[advertising voice] Sjaak Vista. Mooi hè? En zo lekker traag.
+os6|OS|NONE|[advertising voice] Sjaak twaalf. Alles zit in de wolk. Behalve jij.
+ea1|ERA0|DOSP|[sarcastic] Typ maar een commando. O wacht. Je hebt geen toetsenbord.
+ea2|ERA0|MEM|[annoyed] Geheugen vol. Jij past er niet meer bij, dikkop.
+ea3|ERA0|FLOP|[impatient] Plaats diskette twee. Nee, andersom. Nee, andersom!
+ea4|ERA0|PORT|[dry] Muis en modem willen dezelfde poort. Gezellig.
+eb1|ERA1|DRV|[official] Nieuwe hardware gevonden. Een sukkel. Geen driver beschikbaar.
+eb2|ERA1|HANG|[dry] Dit programma reageert niet. Herkenbaar.
+eb3|ERA1|DEFR|[relaxed] Defragmenteren. Blokje links, blokje rechts. Dit is mijn yoga.
+eb4|ERA1|REBO|[tired] Je moet opnieuw opstarten. En weer. En weer.
+ec1|ERA2|REP|[gleeful] Foutrapport verzonden. Ik lees ze voor, op feestjes.
+ec2|ERA2|ICONS|[sarcastic] Er zijn ongebruikte pictogrammen. En één ongebruikte gebruiker.
+ec3|ERA2|KEVIN|[cheerful] Virus gevonden. Hij heet Kevin, en hij woont nu hier.
+ec4|ERA2|KEY|[secretive] Een gratis sleutel? Probeer eens: Sjaak, streepje, eikel, streepje, eikel.
+ed1|ERA3|ZEKER|[suspicious] Weet je het zeker? Weet je zeker dat je het zeker weet?
+ed2|ERA3|GLAS|[proud] Doorzichtige vensters. Zo zie je beter dat er niks achter zit.
+ed3|ERA3|COPY|[official] Nog vier minuten. Nog negen jaar. Nog elf seconden.
+ed4|ERA3|SCORE|[dry] Prestatiecijfer: één komma nul. Dat ben jij, niet ik.
+ee1|ERA4|LLM|[very polite] Als taalmodel mag ik je geen eikel noemen. [pause] [angry] Eikel.
+ee2|ERA4|PREM|[salesman] Deze knop zit in het premium pakket. Negen euro per druk.
+ee3|ERA4|PASS|[official] Je wachtwoord moet een hoofdletter, een cijfer en een traan bevatten.
+ee4|ERA4|CLOUD|[casual] Ik heb je foto's in de wolk gezet. Het regent nu.
+ug1|UPG|NONE|[fed up] Ik ben klaar met die zwarte schermpjes. Ik ga met m'n tijd mee.
+ug2|UPG|NONE|[excited] Nieuw millennium, nieuwe Sjaak. Alles wordt blauw!
+ug3|UPG|NONE|[depressed] Ik ga upgraden naar Vista. Vrijwillig. Ik haat mezelf.
+ug4|UPG|NONE|[smug] Vanaf nu ben ik slim. Zeggen de aandeelhouders.
+ug5|UPG|NONE|[nostalgic] Weet je wat? Vroeger was alles beter. Terug naar negentien negentig.
+ugn|UPG|NONE|[dry] Upgraden? Eerst nog wat meer lijden.
+ugb|UPG|NONE|[proud] Zelfde eikel, nieuw behang.
+cm1|CMD|NONE|Drie bestanden. Twee zijn van mij. Eentje huilt.
+cm2|CMD|NONE|[dry] Help? Er komt niemand.
+cm3|CMD|NONE|[strict] Slechte opdracht. Slechte gebruiker.
+cm4|CMD|NONE|[ominous] Je kan nergens heen.
+cm5|CMD|NONE|[smug] Ik heb die klik al voor je gedaan. Graag gedaan.
+cm6|CMD|NONE|[annoyed] Nee. Vraag het nog eens. Met alsjeblieft.
+bl1|BALL|NONE|[shouting in pain] Au!
+bl2|BALL|NONE|[shouting] Kut!
+bl3|BALL|NONE|[angry] Verdomme!
+bl4|BALL|NONE|[shouting] Lul!
+bl5|BALL|NONE|[angry] Eikel!
+bl6|BALL|NONE|[shouting] Godver!
+bl7|BALL|NONE|[angry] Rot op!
+bl8|BALL|NONE|[shouting] Klootzak!
+bl9|BALL|NONE|[annoyed] Shit!
+bl10|BALL|NONE|[shouting] Hufter!
+bl11|BALL|NONE|[in pain] M'n kop!
+bl12|BALL|NONE|[shouting] Klojo!
+bl13|BALL|NONE|[angry] Hé, kut!
+bl14|BALL|NONE|[in pain] M'n reet!
+bl15|BALL|NONE|[shouting] Sukkel!
+bl16|BALL|NONE|[angry] Kijk uit!
+gl1|LOSE|NONE|Dood. Net als je sociale leven.
+gl2|LOSE|NONE|[dry] Verloren. Wat een verrassing.
+gl3|LOSE|NONE|M'n oma speelt beter. En die is een rekenmachine.
+gl4|LOSE|NONE|[tired] Game over, eikel. Nog een keer?
+gw1|GWIN|NONE|[fake excited] Nieuw record! Het oude was ook slecht.
+gw2|GWIN|NONE|[reluctant] Goed zo. Dat zeg ik nooit meer.
+gs1|GSTART|NONE|[grumpy] Stuiterbal. De bal voelt alles, dus schiet op.
+gs2|GSTART|NONE|[amused] Slang. Hij wordt steeds dikker. Herkenbaar?
+gs3|GSTART|NONE|[dry] Kratjes stapelen. Eindelijk iets waar jij goed in bent.
+gs4|GSTART|NONE|[excited] Bakstenen! Sla ze kapot, sloper!
+gs5|GSTART|NONE|[sly] Hoger of lager? Ik speel vals, dat zeg ik er eerlijk bij.
+gs6|GSTART|NONE|[excited] Van de berg af, op een frikandel. Kijk uit voor de bomen!
+gs7|GSTART|NONE|[nervous] Flipperkast. Die bal, dat ben ik. Dus voorzichtig!
+gs8|GSTART|NONE|[gleeful] Mep Kevin! Hij betaalt toch geen huur.
+gs9|GSTART|NONE|[dry] Klik de reclame weg. Welkom op het internet.
+gs10|GSTART|NONE|[whispering] Wachten. Druk nergens op. Dat kan jij nooit.
+gs11|GSTART|NONE|[hurried] Klik op ja. Nee, op nee. Nee, op ja! Snel!
+gs12|GSTART|NONE|[nervous] Doolhof. Raak de muur niet. Dat doet zeer, lul.
+gs13|GSTART|NONE|[suspicious] Bewijs dat je een mens bent. Ik heb m'n twijfels.
+gs14|GSTART|NONE|[sarcastic] Spring van wolk naar wolk. Dat heet tegenwoordig werken.
+gs15|GSTART|NONE|[warning] Ontwijk de abonnementen. De eerste maand is gratis.

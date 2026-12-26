@@ -5,7 +5,7 @@ __asm__(".section .rodata\n.global vox_data\n.balign 4\nvox_data:\n.incbin \"voi
 typedef struct { float p, dp, env, dec, slide; int kind, on; } Blip;             /* kind 0 square, 1 sine, 2 noise */
 static Blip bl[12]; static int bl_n; static volatile float vgain = 1;
 typedef struct { int pred, idx; } Ima;
-typedef struct { volatile int id, on, pos; Ima a, b; int wi, evt, kc, fx, n, rl, rp, reps, since; uint64_t old; float hold, acc, ph; int hc; float rec[1900]; } Voice;
+typedef struct { volatile int id, on, pos; Ima a, b; int wi, evt, kc, fx, n, rl, rp, reps, since; uint64_t old; float hold, acc, ph, a0, a1; int hc; float rec[1900]; } Voice;
 static Voice VX; static volatile float vlev; static float vring[1024]; static volatile int vri; static volatile unsigned cbs;
 static volatile int eff = 7, often = 5;                                               /* the real settings: 0..10; 7 and 5 are the sound of the approved preview */
 static const float GAPS[11] = { 1e9f, 7, 5, 3.4f, 2.2f, 1.5f, 1.1f, .8f, .5f, .28f, .1f };
@@ -19,7 +19,7 @@ static void vox(int id)
 {
     static Voice n; const char *p; int w = 0; volatile uint8_t sink = 0; uint32_t k; memset(&n, 0, sizeof n); n.id = id; n.kc = VX.kc + 1;
     for (p = VO[id].t; *p; w++) { if (*p == '~' && w < 64) n.old |= 1ull << w; while (*p && *p != ' ') p++; if (*p) p++; }
-    for (k = 0; k < (uint32_t)VO[id].len / 2; k += 4096) { sink += vox_data[VO[id].off + k]; sink += vox_data[VO[id].dry + k]; }        /* from the card now, not while the sound runs */
+    for (k = 0; k < (uint32_t)VO[id].len / 2; k += 4096) { sink += vox_data[VO[id].off + k]; sink += vox_data[VO[id].dry + k / 2]; }        /* from the card now, not while the sound runs */
     n.on = 1; SDL_LockAudio(); VX = n; SDL_UnlockAudio();
 }
 static void vox_stop(void) { SDL_LockAudio(); VX.on = 0; SDL_UnlockAudio(); }
@@ -31,7 +31,7 @@ static inline float ima(Ima *s, int base, int p)
 static float raw(void)                                                              /* the next sample: his own voice and the robot, mixed */
 {
     int p = VX.pos; float a, b, m = eff >= 7 ? 1 : eff / 7.f; if (p >= VO[VX.id].len) { VX.on = 0; return 0; }
-    b = ima(&VX.b, VO[VX.id].off, p); a = VO[VX.id].dry == VO[VX.id].off ? b : ima(&VX.a, VO[VX.id].dry, p); VX.pos = p + 1; VX.since++;
+    b = ima(&VX.b, VO[VX.id].off, p); if (VO[VX.id].dry == VO[VX.id].off) a = b; else if (p & 1) a = (VX.a0 + VX.a1) * .5f; else { VX.a0 = VX.a1; VX.a1 = ima(&VX.a, VO[VX.id].dry, p >> 1); a = VX.a0; } VX.pos = p + 1; VX.since++;
     if (VX.wi < VO[VX.id].nw && p >= WT[VO[VX.id].w0 + VX.wi] * 220) { VX.wi++; VX.evt = 1; }
     return a + (b - a) * m;
 }

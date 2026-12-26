@@ -8,7 +8,7 @@ def norm(s): return ''.join(c for c in s.lower() if c.isalnum())
 def plain(t): return re.sub(r'\s+',' ',re.sub(r'\[.*?\]','',t)).strip()
 def sh(args,inp=None): return np.frombuffer(subprocess.run(args,input=inp,capture_output=True,check=True).stdout,np.float32).astype(float)
 def ff(x,af): return sh(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',af,'-ar',str(SR),'-ac','1','-f','f32le','-'],x.astype(np.float32).tobytes())
-def res22(x): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-ar','22050','-ac','1','-f','f32le','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).astype(float)
+def res22(x,to=22050): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-ar',str(to),'-ac','1','-f','f32le','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).astype(float)
 def bp(x,a,b): return sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),x)
 def env(x,ms=8): return np.maximum(sosfiltfilt(butter(1,1000/ms/6,fs=SR,output='sos'),np.abs(x)),0)
 def rms(x):
@@ -110,7 +110,7 @@ def cstr(s): return ''.join(c if 32<=ord(c)<127 and c not in '"\\' else '\\%03o'
 blob=bytearray(); rows=[]; WT=[]; full=[]; tot=0
 for i,pool,gag,t in L:
     y,tk,old,wt,dry=clips[i]; y=finish(y,2.6); b=enc(res22(y)); o2=len(blob)
-    if dry is not None: d=finish(dry,1.5); d=d*min(rms(y)/rms(d),.98/np.abs(d).max()); blob+=enc(res22(d))[:len(b)].ljust(len(b),b'\0')      # his voice without the robot, same clock
+    if dry is not None: d=finish(dry,1.5); d=d*min(rms(y)/rms(d),.98/np.abs(d).max()); blob+=enc(res22(d,11025))[:len(b)//2+1].ljust(len(b)//2+1,b'\0')      # his voice without the robot, same clock, half the rate
     y=res22(y); rows.append((len(blob),o2,len(b)*2,'P_'+pool,'G_'+gag,len(WT),len(tk),' '.join(('~' if q else '')+w for w,q in zip(tk,old)))); WT+=[int(T*100) for T in wt]; blob+=b; tot+=len(y)/22050; full.append(y); full.append(np.zeros(8000)); print(i,round(len(y)/22050,1),end='  ')
 open('voices.bin','wb').write(blob)
 pools=list(dict.fromkeys(l[1] for l in L)); gags=list(dict.fromkeys(l[2] for l in L))
