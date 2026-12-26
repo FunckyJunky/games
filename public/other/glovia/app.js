@@ -547,21 +547,31 @@ function say(me, s) {
 function set(s, line) {
   if (s == 'wait' && opt.hrest) { opt.hrest = false; saveOpt(); hj?.wake(); hjKnobs(); }
   state = s; $('sky').setAttribute('aria-label', s == 'off' ? 'Talk to Glovia' : 'Get her attention'); $('sayf').hidden = !(s == 'on' && typed);
-  if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; wake?.release?.().catch(() => {}); wake = null; } if (line) tellLine(line); MINI?.set(s, line || '');
+  if (s == 'off') { quietMic?.end(); quietMic = null; conv = null; muted = false; freeSound(); wake?.release?.().catch(() => {}); wake = null; } if (line) tellLine(line); MINI?.set(s, line || '');
 }
 const noMic = e => /NotAllowed|Permission denied|NotFound|Requested device/i.test((e?.name || '') + (e?.message || e || ''));
-const why = e => /daily limit/i.test(String(e?.message || e || '')) ? 'We reached the number of talks for one day. Tomorrow I am back.' : /concurren/i.test(String(e?.message || e || '')) ? 'I am still in another talk. Try again in a minute.' : /quota|limit|credit/i.test(String(e?.message || e || '')) ? "My ElevenLabs credits are used up. They come back with your next ElevenLabs month." : navigator.onLine === false ? 'There is no internet here right now. I come back as soon as it is there.' : `I can't reach my voice right now. Tap the dots to try again. (${String(e?.name && e.name != 'Error' ? e.name : e?.message || (typeof e == 'string' && e) || 'the line broke').replace(/\s+/g, ' ').slice(0, 60)})`;
+const why = e => /daily limit/i.test(String(e?.message || e || '')) ? 'We reached the number of talks for one day. Tomorrow I am back.' : /concurren/i.test(String(e?.message || e || '')) ? 'I am still in another talk. Try again in a minute.' : /quota|limit|credit/i.test(String(e?.message || e || '')) ? "My ElevenLabs credits are used up. They come back with your next ElevenLabs month." : navigator.onLine === false ? 'There is no internet here right now. I come back as soon as it is there.' : stuck(e) ? `The sound of this phone is stuck. Is another app using the microphone, such as a call? Close it, then tap the dots and I start fresh. (${String(e?.message || e?.name || e).replace(/\s+/g, ' ').slice(0, 90)})` : `I can't reach my voice right now. Tap the dots to try again. (${String(e?.name && e.name != 'Error' ? e.name : e?.message || (typeof e == 'string' && e) || 'the line broke').replace(/\s+/g, ' ').slice(0, 60)})`;
 /** starting failed, or the line broke in the middle of a talk (a weak signal, or a phone that was slow to give the microphone): she tries again by herself, twice at most. Without internet she waits for it */
-let redo = { n: 0, t: 0 }; const isLimit = e => /limit|concurren|quota|credit/i.test(String(e?.message || e || ''));
+let redo = { n: 0, t: 0 }, reborn = false; const stuck = e => /InvalidState|NotReadable|audio device/i.test((e?.name || '') + (e?.message || e || ''));   // reborn: the sound stays stuck, only a fresh page helps
+ const isLimit = e => /limit|concurren|quota|credit/i.test(String(e?.message || e || ''));
 function retry(e, asText) {
   if (isLimit(e) || document.visibilityState != 'visible') return false; if (Date.now() - redo.t > 9e4) redo.n = 0; const go = ms => { const me = run; setTimeout(() => { if (run == me && document.visibilityState == 'visible') start(asText, true); }, ms); };
   if (navigator.onLine === false) { run++; set('off', why(e)); const me = run; addEventListener('online', () => { if (run == me) go(900); }, { once: true }); return true; }
-  if (redo.n >= 2) return false; redo = { n: redo.n + 1, t: Date.now() }; run++; conv = null; set('wait', 'The line broke. I try again.'); go(redo.n * 1200); return true;
+  if (redo.n >= 2) { reborn = stuck(e); return false; } redo = { n: redo.n + 1, t: Date.now() }; run++; conv = null; if (stuck(e)) freshSound(); set('wait', 'The line broke. I try again.'); go(redo.n * 1200); return true;
 }
 /** a line that hangs counts as broken. If it still opens later, it is closed again */
 const inTime = p => new Promise((ok, no) => { let late = false; const k = setTimeout(() => { late = true; no(new Error('no answer in 20 seconds')); }, 2e4); p.then(c => { clearTimeout(k); late ? c.endSession() : ok(c); }, x => { clearTimeout(k); no(x); }); });
 // Browsers may keep sound off until the first touch: remember every sound engine and wake it on a touch.
-const engines = []; if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { if (warmed?.c && a[0]?.sampleRate && Date.now() - warmed.t < 15e3) { const c = warmed.c; warmed.c = null; return c; } super(...a); engines.push(this); } };
+const engines = []; if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { if (warmed?.c && a[0]?.sampleRate && Date.now() - warmed.t < 15e3) { const c = warmed.c; warmed.c = null; return c; } super(...a); engines.push(this); }
+  // an iPhone that just changed between playing and listening can refuse to start a sound engine for a moment (InvalidStateError): give it a little time
+  async resume() { for (let n = 0; ; n++) try { return await super.resume(); } catch (e) { if (n > 2 || this.state == 'closed' || e?.name != 'InvalidStateError') throw e; await new Promise(r => setTimeout(r, 250 * (n + 1))); } } };
+/** "playback" (her voice while they type, also with the phone on silent) and the microphone do not go together on an iPhone: with that sound mode still on, every request for the microphone fails with InvalidStateError. So the mode goes back before anybody asks for the microphone, and after every talk */
+function freeSound() { const s = navigator.audioSession; try { if (s && s.type != 'auto' && s.type != 'play-and-record') s.type = 'auto'; } catch {} }
+{ const D = navigator.mediaDevices, was = D?.getUserMedia; if (was) D.getUserMedia = async function (q) {
+  if (!q?.audio) return was.call(D, q); freeSound();
+  for (let n = 0; ; n++) try { return await was.call(D, q); } catch (e) { if (n > 1 || !/^(InvalidState|NotReadable|Abort)Error$/.test(e?.name)) throw e; freeSound(); await new Promise(r => setTimeout(r, 350 * (n + 1))); } }; }
+/** before another try: all her sound engines go, because one that is stuck keeps the next one from starting */
+function freshSound() { freeSound(); for (const a of engines.splice(0)) if (a.state != 'closed' && a != roomAc) a.close().catch(() => {}); bctx = null; }
 // typing with her voice on: an iPhone only lets a sound start inside a touch, or while the microphone is open, and here neither is so when she connects. So the player and its speaker are
 // opened in the touch itself, and voice.js gets those two instead of new ones
 let warmed = null; const AUD = window.Audio; window.Audio = function (...a) { if (!a.length && warmed?.e && !warmed.c && Date.now() - warmed.t < 15e3) { const e = warmed.e; warmed.e = null; return e; } return new AUD(...a); }; window.Audio.prototype = AUD.prototype;
@@ -653,7 +663,7 @@ for (const k of ['remember', 'log_moment', 'save_person', 'set_mood', 'goal']) {
 function thumb(up, x) { x = String(x || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!x) return; const t = Date.now(), old = live(b.S.thumbs).find(q => q.x == x); if (old) b.drop('thumbs', old.id); b.S.thumbs = [...(b.S.thumbs || []), { id: 't-' + t.toString(36), t, up: up ? 1 : 0, x, at: t }].slice(-60); heard = t; keep(); if (state != 'on') return; say(true, up ? '👍' : '👎'); const q = /\?\s*$/.test(x);
   app(`they pressed thumb ${up ? 'UP' : 'DOWN'} under what you just said: "${x}" ${q ? `That was a question, so it is their answer: ${up ? 'yes, or "good"' : 'no, or "not good"'}. If it cannot be answered with yes or no, take it as "${up ? 'I like this, go on' : 'not this, something else'}" and make it easy for them: guess, or ask it again so that a thumb is enough.` : up ? 'They like it: more like that.' : 'Not what they wanted: take it lightly, no long excuse, and try another tone or another subject.'} React at once, in one short, natural sentence, as to a nod or a shake of the head. Do not name the thumb.${langHint()}`); }
 if (MINI) MINI.thumb = thumb;
-async function start(asText, auto, tale) {   if (!auto) redo.n = 0; between = false; undo = []; voxWho = voxSaid = ''; voxTold = false; if (!tale && !asText) setTimeout(voxGo, 7000);   // auto: started by opening the app, not by a touch
+async function start(asText, auto, tale) {   if (!auto) redo.n = 0; reborn = false; between = false; undo = []; voxWho = voxSaid = ''; voxTold = false; if (!tale && !asText) setTimeout(voxGo, 7000);   // auto: started by opening the app, not by a touch
   let mic = null; const drop = () => { mic?.getTracks().forEach(t => t.stop()); mic = null; }, me = ++run, tap_ = byTap && !tale, swap_ = swap && !tale, hi = tale ? '' : takeHi(), due = tale ? '' : takeWake(), back = tale ? null : lastTalk(); typed = asText; silent = asText && (MINI ? !MINI.loud : opt.loud === false); heard = Date.now(); mused = 0; b.rude = opt.rude !== false; quietMic?.end(); quietMic = null; rested = false; talk = []; thread = back ? back.l : []; between = !!back?.sec; set('wait', 'One second.');
   try {
     if (!asText) { if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' }; mic = await navigator.mediaDevices.getUserMedia({ audio: true }); if (me != run) return drop(); await budLook();
@@ -702,10 +712,10 @@ const POKE = () => `they just tapped you once, like a tap on the shoulder. They 
 const poke = () => { const n = Date.now(); if (state != 'on' || film || n - pokeT < 5000) return; pokeT = heard = n; humAt = 0; app(POKE()); };
 let tapAt = 0, tapWait = 0;
 $('sky').onclick = e => {
-  e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') { byTap = true; begin(false); byTap = false; return; }
+  e.stopPropagation(); if (gone) { gone = false; return; } const now = Date.now(); if (now - tapAt < 350) { tapAt = 0; clearTimeout(tapWait); return pocket(true); } tapAt = now; if (state == 'off') { if (reborn) return location.reload(); byTap = true; begin(false); byTap = false; return; }
   if (hushSong('')) { tapAt = 0; return; } if (state == 'wait' && now - heard < 500) return; tapWait = setTimeout(poke, 360);
 };
-if (MINI) MINI.tap = () => { const now = Date.now(); clearTimeout(tapWait); if (now - tapAt < 350) { tapAt = 0; if (opt.taps) pkAsk(); return void pocket(true); } tapAt = now; if (state == 'off') { byTap = true; begin(false); byTap = false; return; } tapWait = setTimeout(() => { if (state != 'off') stop('Tap the dots to talk.'); }, 360); };
+if (MINI) MINI.tap = () => { const now = Date.now(); clearTimeout(tapWait); if (now - tapAt < 350) { tapAt = 0; if (opt.taps) pkAsk(); return void pocket(true); } tapAt = now; if (state == 'off') { if (reborn) return void location.reload(); byTap = true; begin(false); byTap = false; return; } tapWait = setTimeout(() => { if (state != 'off') stop('Tap the dots to talk.'); }, 360); };
 // pocket mode: a black screen that takes no touches but two quick ones on the dots. The talk goes on, and the phone stays awake for it
 let inPocket = false, pocketTap = null, pocketWake = null, pocketT = 0;
 async function pocket(on) {
