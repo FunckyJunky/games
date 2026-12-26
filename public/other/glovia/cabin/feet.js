@@ -20,7 +20,7 @@ export function createFeet(kind, bones, first) {
     do(n) { act = n; at = t; o.side = -1; }, get act() { return act; },
     /** B: her bones; floor: how high the floor is; roll: how far each foot stands over on its toes */
     step(dt, B, floor, roll) {
-      t += dt; if (!act && (next -= dt) < 0) { const r = Math.random(); act = r < .45 ? 'curl' : r < .75 ? 'ripple' : r < .88 ? 'big' : 'stretch'; at = t; next = 5 + Math.random() * 9; o.side = Math.random() < .3 ? Math.random() * 2 | 0 : -1; }
+      t += dt; if (o.quiet) act = null; else if (!act && (next -= dt) < 0) { const r = Math.random(); act = r < .45 ? 'curl' : r < .75 ? 'ripple' : r < .88 ? 'big' : 'stretch'; at = t; next = 5 + Math.random() * 9; o.side = Math.random() < .3 ? Math.random() * 2 | 0 : -1; }
       const a = t - at, dur = { curl: 2.6, ripple: 2.4, big: 1.8, stretch: 2.2 }[act] || 0; if (act && a > dur) act = null; const env = act ? ss(0, .55, a) * (1 - ss(dur - .7, dur, a)) : 0;
       for (const f of [0, 1]) { const M = B[f ? 12 : 9], s = f ? 1 : -1, h = p.set(L[1][0] * s, 0, ball).applyMatrix4(M).y - floor, e = M.elements, down = cl(1 - (h - .012) / .05) * cl((e[5] - .3) / .4), on = act && (o.side == null || o.side < 0 || o.side == f) ? env : 0;
         for (let j = 0; j < 5; j++) { let c = o.squeeze, sp = 0; if (act == 'curl') c = Math.max(c, on); if (act == 'ripple') c = Math.max(c, on * (.5 + .5 * Math.sin(a * 6.5 - (4 - j) * .75))); if (act == 'big') { c = j ? c + on * .35 : c - on * .9 * (.5 - .5 * Math.cos(a * 9)); } if (act == 'stretch') c -= on * .75;
