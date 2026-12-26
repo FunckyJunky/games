@@ -24,6 +24,7 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - **Stuiterbal:** Pong tegen Sjaak. Zijn plankje groeit als hij verliest. De bal vloekt bij alles wat hij raakt. Sjaak: "Stuiterbal. De bal voelt alles, dus schiet op."
 - **Slang:** Slang die bier drinkt en steeds dikker wordt. Sjaak: "Slang. Hij wordt steeds dikker. Herkenbaar?"
 - **Kratjes:** Laat kratjes op tijd los en stapel zo hoog als je kan. Sjaak: "Kratjes stapelen. Eindelijk iets waar jij goed in bent."
+- **Avontuur:** Tekstavontuur met drie keuzes per kamer. Sjaak: "Avontuur. Je staat in een donkere kamer. Dat is gewoon jouw kamer."
 
 **Bij de upgrade:** Ik ben klaar met die zwarte schermpjes. Ik ga met m'n tijd mee.
 
@@ -49,6 +50,7 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 
 - **Patience:** Pak kaarten die een hoger of lager zijn. Sjaak jat af en toe een kaart. Sjaak: "Patience. Ik jat af en toe een kaart. Voor de spanning."
 - **Reversi:** Reversi tegen Sjaak. Af en toe valt er bij hem een steentje om. Sjaak: "Reversi. Ik ben zwart, jij bent de lul."
+- **Hartenjagen:** Hartenjagen tegen Sjaak, Carla en Kevin. Soms schuift Sjaak je stiekem de vrouw toe. Sjaak: "Hartenjagen. Drie tegen één. Raad eens wie die ene is."
 - **Hoger lager:** Raad of de volgende kaart hoger of lager is. Sjaak wisselt soms stiekem. Sjaak: "Hoger of lager? Ik speel vals, dat zeg ik er eerlijk bij."
 
 **Bij de upgrade:** Een startknop! Ik krijg een startknop!
@@ -71,12 +73,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Ik ga inbellen. Eén knop, en mama hangt op.
 - Voer m'n digitale kuiken. Snel, hij kijkt raar.
 - De klok springt naar tweeduizend. Stop hem op tijd!
+- Bouw m'n homepage. Met vlammen. Veel vlammen.
 
 **Spelletjes**
 
 - **Mijnenveger:** Echte mijnenveger. Als je bijna wint, verplaatst Sjaak een mijn. Sjaak: "Mijnenveger. Eén foute klik, en je bent een krater."
-- **Bakstenen:** Sla stenen met scheldwoorden kapot. De bal vloekt bij alles wat hij raakt. Sjaak: "Bakstenen! Sla ze kapot, sloper!"
+- **Freecell:** Echte FreeCell. Sjaak: "FreeCell. Bijna elk potje is op te lossen. Maar niet door jou."
 - **Frikandelslee:** Glij van de berg en ontwijk alles. Verderop komt er een monster achter je aan. Sjaak: "Van de berg af, op een frikandel. Kijk uit voor de bomen!"
+- **Bakstenen:** Sla stenen met scheldwoorden kapot. De bal vloekt bij alles wat hij raakt. Sjaak: "Bakstenen! Sla ze kapot, sloper!"
 
 **Bij de upgrade:** Nieuw millennium, nieuwe Sjaak. Alles wordt blauw!
 
@@ -98,10 +102,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Klik al die ballonnetjes weg.
 - Updates installeren. Nergens aankomen.
 - Even een liedje downloaden. Eén letter per seconde. Hou vast.
+- Kies m'n chatstatus. En niet weer zielig doen.
+- Gooi dat virus weg! Nee, die andere!
 
 **Spelletjes**
 
 - **Flipperkast:** Flipperkast met vier stoters. De bal vloekt bij alles wat hij raakt. Sjaak: "Flipperkast. Die bal, dat ben ik. Dus voorzichtig!"
+- **Spider:** Spider met alleen schoppen. Sjaak: "Spider. Een spin met kaarten. Acht poten, nul vrienden."
+- **Mahjong:** Mahjong: zoek telkens twee dezelfde stenen die vrij liggen. Sjaak: "Mahjong. Zoek twee dezelfde. Dat kan een kleuter."
 - **Mep kevin:** Mep Kevin in 40 seconden. Raak je Sjaak, dan kost dat punten. Sjaak: "Mep Kevin! Hij betaalt toch geen huur."
 - **Pop-ups:** Klik reclame weg voor je scherm vol is. Sjaak: "Klik de reclame weg. Welkom op het internet."
 
@@ -128,13 +136,17 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Toestaan dat toestaan wordt toegestaan?
 - Ik open het startmenu. Even wachten. Ik ben altijd aan het laden.
 - Welk cijfer geef je Vista? Je mening wordt genegeerd.
+- Zoek de juiste driver. Ze heten allemaal onbekend.
+- Breng me terug naar XP. Stop de klok op tweeduizend één.
 
 **Spelletjes**
 
+- **Schaken:** Schaken tegen Sjaak. Eén keer per potje loopt zijn paard rechtdoor. Als hij verliest, reageert het spel niet meer. Sjaak: "Schaken. Ik denk vijf zetten vooruit. Jij denkt aan friet."
+- **Taartjes:** Bak de taart na die besteld is. Sjaak: "Taartjes bakken! De chocola moet nog laden."
+- **Bubbels:** Prik de bubbels. In elke bubbel zit zijn oog. De bal vloekt bij alles wat hij raakt.
+- **Doolhof:** Rol de bal door het doolhof. Na te veel builen is het over. De bal vloekt bij alles wat hij raakt. Sjaak: "Doolhof. Raak de muur niet. Dat doet zeer, lul."
 - **Wachten:** Druk nergens op, terwijl hij je probeert te verleiden. Sjaak: "Wachten. Druk nergens op. Dat kan jij nooit."
 - **Ja of nee:** Lees goed en kies ja of nee voor de tijd om is. Sjaak: "Klik op ja. Nee, op nee. Nee, op ja! Snel!"
-- **Doolhof:** Rol de bal door het doolhof. Na te veel builen is het over. De bal vloekt bij alles wat hij raakt. Sjaak: "Doolhof. Raak de muur niet. Dat doet zeer, lul."
-- **Bubbels:** Prik de bubbels. In elke bubbel zit zijn oog. De bal vloekt bij alles wat hij raakt.
 
 **Bij de upgrade:** Vanaf nu ben ik slim. Zeggen de aandeelhouders.
 
@@ -156,9 +168,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 
 - Zoek het goede verloopstukje, in de la met kabels.
 - Kies een achtergrond. Ze zijn allemaal hetzelfde.
+- Nieuw wachtwoord. Hij moet sterker zijn dan jij.
+- Maak een back-up in de wolk. De wolk zit vol.
+- Nog één procent batterij. Sluit alles af! Snel!
 
 **Spelletjes**
 
+- **Schaken pro:** Schaken met stukken die er allemaal hetzelfde uitzien. Sjaak: "Ik heb de stukken herontworpen. Ze zijn nu allemaal hetzelfde."
+- **99 cent:** Bakstenen van 99 cent per stuk. De bal vloekt bij alles wat hij raakt. Sjaak: "Bakstenen. Elke steen kost negenennegentig cent."
 - **Sjaak store:** Eerst vier keer betalen, dan blijkt het Slang in het wit te zijn.
 - **Ben je mens?:** Kies de juiste plaatjes. Sjaak: "Bewijs dat je een mens bent. Ik heb m'n twijfels."
 - **Wolkenwerk:** Spring zo hoog mogelijk. Grijze wolken gaan stuk. Sjaak: "Spring van wolk naar wolk. Dat heet tegenwoordig werken."
@@ -701,3 +718,5 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 
 - Nieuw record! Het oude was ook slecht.
 - Goed zo. Dat zeg ik nooit meer.
+- Schaken reageert niet meer. Jammer. Ik stond bijna gewonnen.
+- Gewonnen? Dit telt niet. Er scheen zon op m'n scherm.

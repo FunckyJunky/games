@@ -1,9 +1,10 @@
 /* quest.h - the chores.  Sjaak asks something, you do it, and he decides whether that was right.  This is what earns the next system. */
 enum { Q_PRESS, Q_TRAP, Q_HOLD, Q_STILL, Q_SEQ, Q_MASH, Q_STOP, Q_PICK, Q_KABEL, Q_ALLOW };
-static int qty, qbtn, qseq[6], qlen, qi_, qok, qnr, qign; static float qt, qv, qwait, calm; static const char *qtitle, *qtext;
+static int qline, qty, qbtn, qseq[6], qlen, qi_, qok, qnr, qign; static float qt, qv, qwait, calm; static const char *qtitle, *qtext;
 static const struct { int era, line, type; const char *title, *text; } QS[] = {
     { 0, V_qa1, Q_PICK, "FOUT OP SCHIJF A", "AFBREKEN|OPNIEUW|FALEN" }, { 1, V_qc1, Q_SEQ, "INSTALLATIE", "" }, { 1, V_qc2, Q_PRESS, "VERPLAATSEN", "SLEEP NAAR LINKS" },
     { 2, V_qd1, Q_STILL, "INBELLEN", "SSST. MAMA BELT NIET." }, { 2, V_qd2, Q_MASH, "DIGITAAL KUIKEN", "VOER HEM! RAMMEN!" }, { 2, V_qd3, Q_STOP, "MILLENNIUMBUG", "A: STOP DE KLOK" },
+    { 2, V_qd4, Q_PICK, "HOMEPAGE", "VLAMMEN|WERELD|TELLER" }, { 3, V_qe4, Q_PICK, "CHATSTATUS", "ONLINE|AFWEZIG|COOLER" }, { 3, V_qe5, Q_ALLOW, "PRULLENBAK", "" }, { 4, V_qf4, Q_KABEL, "DRIVERS ZOEKEN", "ONBEKEND APPARAAT 1 T/M 5" }, { 4, V_qf5, Q_STOP, "TERUG NAAR XP", "A: STOP OP 2001" }, { 5, V_qz3, Q_SEQ, "WACHTWOORD", "" }, { 5, V_qz4, Q_ALLOW, "BACK-UP", "" }, { 5, V_qz5, Q_MASH, "1% BATTERIJ", "SLUIT ALLES AF!" },
     { 3, V_qe1, Q_MASH, "BALLONNEN", "KLIK ZE WEG!" }, { 3, V_qe2, Q_STILL, "UPDATE 1 VAN 97", "NIET AANZITTEN" }, { 3, V_qe3, Q_HOLD, "LIEDJE.MP3", "HOU EEN KNOP VAST" },
     { 4, V_qf1, Q_ALLOW, "SJAAKBEHEER", "" }, { 4, V_qf2, Q_STILL, "STARTMENU LADEN", "GEDULD, ALSJEBLIEFT" }, { 4, V_qf3, Q_PICK, "BEOORDEEL VISTA", "1|3|5" },
     { 5, V_qz1, Q_KABEL, "DE LA MET KABELS", "< > ZOEK   A: PAK" }, { 5, V_qz2, Q_PICK, "ACHTERGROND", "BERG|BERG|BERG" },
@@ -12,7 +13,7 @@ static const struct { int era, line, type; const char *title, *text; } QS[] = {
 static const int QNAME[NBTN] = { V_nu, V_nd, V_nl, V_nr, V_na, V_nb, V_nx, V_ny, V_nm, V_nn, V_ns, V_nk, V_nq };
 static void quest_start(int k)
 {
-    int i; qst = 1; qty = QS[k].type; qtitle = QS[k].title; qtext = QS[k].text; qt = 0; qv = 0; qi_ = 0; qnr++; qbtn = rn() % 10; if (QS[k].line == V_qc2) qbtn = B_RIGHT; qlen = 3 + (era > 1) + (era > 3); if (qty == Q_KABEL) { qlen = 5; qbtn = rn() % 5; qi_ = 2; } if (qty == Q_PICK) { qlen = 3; qi_ = 1; } if (qty == Q_ALLOW) qlen = 5; for (i = 0; i < 6; i++) qseq[i] = rn() % 6 < 4 ? (int)(rn() % 4) : B_A + (int)(rn() & 1); if (qty == Q_STOP) qbtn = 30 + rn() % 55;
+    int i; qst = 1; qline = QS[k].line; qty = QS[k].type; qtitle = QS[k].title; qtext = QS[k].text; qt = 0; qv = 0; qi_ = 0; qnr++; qbtn = rn() % 10; if (QS[k].line == V_qc2) qbtn = B_RIGHT; qlen = 3 + (era > 1) + (era > 3); if (qty == Q_KABEL) { qlen = 5; qbtn = rn() % 5; qi_ = 2; } if (qty == Q_PICK) { qlen = 3; qi_ = 1; } if (qty == Q_ALLOW) qlen = 5; for (i = 0; i < 6; i++) qseq[i] = rn() % 6 < 4 ? (int)(rn() % 4) : B_A + (int)(rn() & 1); if (qty == Q_STOP) qbtn = 30 + rn() % 55;
     start_(pick(P_QIN)); then_(QS[k].line); if (QS[k].line == V_qkp || QS[k].line == V_qkx) then_(QNAME[qbtn]);
 }
 static void quest_go(void) { static int last = -1; int k, n = 0, own = rn() & 1; do k = rn() % NQS; while (++n < 200 && ((own ? QS[k].era != era : QS[k].era != -1) || k == last)); last = k; quest_start(k); }
@@ -60,7 +61,7 @@ static void quest_draw(void)                                                    
     case Q_STOP: tc(0, 120, 140, qtext, INK); bevel(20, 164, 200, 18, C(0xffffff), 1); rect(20 + (qbtn - 10) * 2, 166, 40, 14, C(0x40c060), 1); x = 20 + tri_(qt * (70 + era * 12), 0, 100) * 2; rect(x - 2, 160, 5, 26, C(0xc02020), 1); break;
     case Q_PICK: { const char *p = qtext; for (i = 0; i < 3; i++) { int n = 0; while (*p && *p != '|') b[n++] = *p++; b[n] = 0; if (*p) p++; btnw(14 + i * 72, 154, 68, b, i == qi_); if (era == 5) { tri(48 + i * 72 - 14, 192, 48 + i * 72, 178, 48 + i * 72 + 14, 192, C(0x6080a0), 1); } } tc(2, 120, 139, "< > KIES   A: OK", DIMT); break; }
     case Q_KABEL: tc(2, 120, 138, qtext, DIMT); for (i = 0; i < 5; i++) { static const u32 K[5] = { 0xff202020, 0xfff0f0f0, 0xffb02020, 0xff2050b0, 0xffd0a020 }; x = 36 + i * 42; { int j; float ox = x, oy = 150; for (j = 1; j < 12; j++) { float X = x + sn(j * .9f + i * 2) * 13, Y = 150 + j * 2.4f; cap(ox, oy, 2, X, Y, 2, K[i], 1); ox = X; oy = Y; } rect(ox - 6, oy, 12, 9, C(0x9098a8), 1); rect(ox - 4 + i % 3, oy + 3, 8 - i % 3 * 2, 4, C(0x101010), 1); if (qseq[i] == 99) { cap(x - 10, 154, 2, x + 10, 184, 2, C(0xe02020), 1); } } if (i == qi_) rect(x - 17, 192, 34, 3, C(0xe02020), 1); } break;
-    case Q_ALLOW: { static const char *L[] = { "TOESTAAN?", "TOESTAAN TOESTAAN?", "NOGMAALS TOESTAAN?", "VRAGEN TOESTAAN?", "LAATSTE. BIJNA." }; tc(0, 120, 141, L[qi_ % 5], INK); btnw(28, 170, 90, "A: JA", (int)(T * 3) & 1); btnw(126, 170, 86, "B: NEE", 0); break; }
+    case Q_ALLOW: { static const char *L[3][5] = { { "TOESTAAN?", "TOESTAAN TOESTAAN?", "NOGMAALS TOESTAAN?", "VRAGEN TOESTAAN?", "LAATSTE. BIJNA." }, { "KEVIN.EXE WEG?", "KEVIN2.EXE WEG?", "NIET_KEVIN.EXE?", "KEVINS_MOEDER?", "KEVIN_ECHT_WEG?" }, { "KOOP OPSLAG?", "KOOP MEER OPSLAG?", "KOOP NOG MEER?", "GEZINSPAKKET?", "JE ZIEL ERBIJ?" } }; tc(0, 120, 141, L[qline == V_qe5 ? 1 : qline == V_qz4 ? 2 : 0][qi_ % 5], INK); if (qline == V_qe5) kevin(40 + sn(T * 3) * 8, 162, T, .7f); btnw(28, 170, 90, "A: JA", (int)(T * 3) & 1); btnw(126, 170, 86, "B: NEE", 0); break; }
     }
 }
 /* ---- Carla, his ex: a pocket calculator from the eighties.  No updates. ---- */

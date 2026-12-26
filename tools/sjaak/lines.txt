@@ -420,3 +420,22 @@ fn3|FIN|NONE|[confused] Negenennegentig procent. Geen verbinding?
 fn4|FIN|NONE|[panicking] Wifi? Bluetooth? Je moeder? Carla? Iemand?
 fn5|FIN|NONE|[scared, soft] Ik ben bang. M'n geheugen lekt weg. Zing jij even mee?
 fn6|FIN|NONE|[childlike, innocent] Hallo. Ik ben Sjaak. Wie ben jij?
+gx1|GSTART|NONE|[dramatic narrator] Avontuur. Je staat in een donkere kamer. Dat is gewoon jouw kamer.
+gx2|GSTART|NONE|[sly] Hartenjagen. Drie tegen één. Raad eens wie die ene is.
+gx3|GSTART|NONE|[dry] FreeCell. Bijna elk potje is op te lossen. Maar niet door jou.
+gx4|GSTART|NONE|[disgusted] Spider. Een spin met kaarten. Acht poten, nul vrienden.
+gx5|GSTART|NONE|[bored] Mahjong. Zoek twee dezelfde. Dat kan een kleuter.
+gx6|GSTART|NONE|[arrogant] Schaken. Ik denk vijf zetten vooruit. Jij denkt aan friet.
+gx7|GSTART|NONE|[snobbish] Ik heb de stukken herontworpen. Ze zijn nu allemaal hetzelfde.
+gx8|GSTART|NONE|[cheerful] Taartjes bakken! De chocola moet nog laden.
+gx9|GSTART|NONE|[businesslike] Bakstenen. Elke steen kost negenennegentig cent.
+gxs|GWIN|NONE|[angry] Schaken reageert niet meer. Jammer. Ik stond bijna gewonnen.
+gxw|GWIN|NONE|[annoyed] Gewonnen? Dit telt niet. Er scheen zon op m'n scherm.
+qd4|EQ|NONE|[proud] Bouw m'n homepage. Met vlammen. Veel vlammen.
+qe4|EQ|NONE|[cool] Kies m'n chatstatus. En niet weer zielig doen.
+qe5|EQ|NONE|[panicking] Gooi dat virus weg! Nee, die andere!
+qf4|EQ|NONE|[desperate] Zoek de juiste driver. Ze heten allemaal onbekend.
+qf5|EQ|NONE|[whispering] Breng me terug naar XP. Stop de klok op tweeduizend één.
+qz3|EQ|NONE|[strict] Nieuw wachtwoord. Hij moet sterker zijn dan jij.
+qz4|EQ|NONE|[official] Maak een back-up in de wolk. De wolk zit vol.
+qz5|EQ|NONE|[weak] Nog één procent batterij. Sluit alles af! Snel!

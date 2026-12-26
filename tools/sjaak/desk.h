@@ -4,8 +4,8 @@ enum { DW_NO, DW_PC, DW_BIN, DW_NET, DW_GAME, DW_FMT, DW_HELP, DW_FIND, DW_ERR, 
 static int dwn, dph, dmenu, dopen, derr, dflee, dboom, dbg, dcl; static float dt_, dwt, mx = 120, my = 90, mhold, inv, bx, by, nx, ny, fp, didle, doff; static uint8_t dsw[6][9];
 static const char *DI[7] = { "DEZE SJAAK", "PRULLENBAK", "INTERNET", "MIJNENVEGER", "NIET KLIKKEN", "HULP", "SPELLETJES" }, *DM[5] = { "ZOEKEN", "SPELLETJES", "SCREENSAVER", "UPGRADEN", "AFSLUITEN" };
 static const int DI_W[7] = { DW_PC, DW_BIN, DW_NET, DW_GAME, DW_FMT, DW_HELP, DW_GAMES };
-#define NDC 10
-static float cz; static int dout; static int dnext, dsure, kev; static float adt, kx[6], kv[6]; static char dl[10][34]; static int dln, dcmd; static float dty; static const char *DC[NDC] = { "DIR", "HELP", "CD ..", "FORMAT C:", "BAL.EXE", "SLANG.EXE", "KRAT.EXE", "RAAD.EXE", "UPGRADE", "EXIT" };
+#define NDC 11
+static float cz; static int dout; static int dnext, dsure, kev; static float adt, kx[6], kv[6]; static char dl[10][34]; static int dln, dcmd; static float dty; static const char *DC[NDC] = { "DIR", "HELP", "CD ..", "FORMAT C:", "BAL.EXE", "SLANG.EXE", "KRAT.EXE", "AVON.EXE", "RAAD.EXE", "UPGRADE", "EXIT" };
 static void dos_put(const char *s) { if (dln == 9) { memmove(dl[0], dl[1], sizeof dl[0] * 8); dln = 8; } snprintf(dl[dln++], sizeof dl[0], "%s", s); }
 static void dbtn(int x, int y, int w, const char *s, int hot);
 #include "games.h"
@@ -19,8 +19,8 @@ static void dos_run(void)
 {
     char b[34]; snprintf(b, sizeof b, "C:/SJAAK>%s", DC[dcmd]); dos_put(b); dty = -1;
     switch (dcmd) { case 0: dos_put(" WROK     TXT   640K"); dos_put(" SCHELD   EXE   999K"); dos_put(" TRAAN    DAT     1K"); start_(V_cm1); break; case 1: dos_put(" HULP IS ONDERWEG."); dos_put(" (NIET WAAR)"); start_(V_cm2); break; case 2: dos_put(" ACHTER DEZE MAP: LEEGTE"); start_(V_cm4); break;
-    case 3: dos_put(" JOUW SPULLEN: GEWIST"); dos_put(" SJAAKS SPULLEN: VEILIG"); shake = .6f; start_(V_dk8); break; case 4: case 5: case 6: dos_put(" LADEN... KRAKEN... KLAAR."); game_go(dcmd - 3); break; case 7: dos_put(" RAAD EEN GETAL, 1 TOT 10"); snprintf(b, sizeof b, " JIJ: %d. FOUT. HET WAS 11.", 1 + (int)(rn() % 10)); dos_put(b); start_(V_cm3); break;
-    case 8: snprintf(b, sizeof b, " LIJDEN: %d%%. TE WEINIG.", (int)minf(99, ep * 100.f / EGOAL)); dos_put(b); start_(V_ugn); break; default: dph = 2; doff = 0; start_(V_dk16); }
+    case 3: dos_put(" JOUW SPULLEN: GEWIST"); dos_put(" SJAAKS SPULLEN: VEILIG"); shake = .6f; start_(V_dk8); break; case 4: case 5: case 6: dos_put(" LADEN... KRAKEN... KLAAR."); game_go(dcmd - 3); break; case 7: dos_put(" LADEN... KRAKEN... KLAAR."); game_go(21); break; case 8: dos_put(" RAAD EEN GETAL, 1 TOT 10"); snprintf(b, sizeof b, " JIJ: %d. FOUT. HET WAS 11.", 1 + (int)(rn() % 10)); dos_put(b); start_(V_cm3); break;
+    case 9: snprintf(b, sizeof b, " LIJDEN: %d%%. TE WEINIG.", (int)minf(99, ep * 100.f / EGOAL)); dos_put(b); start_(V_ugn); break; default: dph = 2; doff = 0; start_(V_dk16); }
 }
 static void dos_press(int b)
 {
@@ -53,7 +53,7 @@ static void desk_click(void)
     if (dwn && in_(210, 22, 22, 20)) { dwn = 0; if (desk == 1 && rn() % 4 == 0) { dph = 0; dt_ = 0; start_(V_eb4); } return; }
     if (dwn == DW_GAME && in_(48, 48, 144, 96)) { if (dboom) { memset(dsw, 0, sizeof dsw); dboom = 0; return; } dsw[(int)(my - 48) / 16][(int)(mx - 48) / 16] = 1; dboom = 1; dwt = 0; shake = 1; blip(2, 1, .8f, .5f, 0); blip(1, 90, .9f, .5f, -3); start_(V_dk6); return; }
     if (dwn == DW_FMT && fp < 100) { if (in_(nx - 22, ny, 44, 20)) { dwn = 0; start_(V_dk9); return; } if (in_(38, 120, 56, 20)) { fp = 100; dwt = 0; start_(V_dk8); shake = .6f; return; } }
-    if (dwn == DW_GAMES) for (i = 0; i < 4 && GE[era][i]; i++) if (in_(20, 43 + i * 29, 200, 28)) { game_go(GE[era][i]); return; }
+    if (dwn == DW_GAMES) for (i = 0; i < 6 && GE[era][i]; i++) if (in_(20, 43 + i * 19, 200, 19)) { game_go(GE[era][i]); return; }
     if (dwn == DW_HELP && dwt > 2) { dwn = 0; inv = 14; start_(V_dk15); return; }
     if (dwn && in_(10, 24, 220, 140)) return;
     for (i = 0; i < 7; i++) { icon_xy(i, &x, &y); if (in_(x - 26, y - 2, 52, 44)) { dopen_(DI_W[i]); return; } }
@@ -127,7 +127,7 @@ static void desk_draw(void)
     case DW_FIND: if (dwin(10, 24, 220, 140, "ZOEKEN: JE TALENT")) { x = 120 + sn(T * 2.1f) * 60; y = 84 + sn(T * 3.3f) * 18; bevel(20, 46, 200, 74, C(0xffffff), 1); if (dwt < 2.6f) { for (i = 0; i < 5; i++) tx(2, 28, 52 + i * 13, i & 1 ? "C:/JIJ/NIKS/NOPPES" : "C:/JIJ/NADA/LEEG", C(0xa0a4ac)); ring(x, y, 13, 3, C(0x404850), 1); disc(x, y, 11, C(0xb8e0ff), .5f); cap(x + 10, y + 10, 3, x + 20, y + 21, 3, C(0x8a5a28), 1); } else { tc(0, 120, 60, "0 RESULTATEN", C(0xd02020)); tc(2, 120, 88, "BEDOELDE JE: \"TEKORT\"?", C(0x2040a0)); } tx(2, 20, 130, "DOORZOCHT: ALLES. ECHT ALLES.", C(0)); tx(2, 20, 146, "TIP: BEGIN OPNIEUW, BIJ JE GEBOORTE", C(0x404048)); } break;
     case DW_ERR: for (i = 0; i < derr; i++) { int X = 14 + (i * 47) % 74, Y = 8 + (i * 31) % 86; if (dwin(X, Y, 150, 76, "FOUT")) { disc(X + 22, Y + 34, 10, C(0xd02020), 1); cap(X + 18, Y + 30, 1.4f, X + 26, Y + 38, 1.4f, C(0xffffff), 1); cap(X + 26, Y + 30, 1.4f, X + 18, Y + 38, 1.4f, C(0xffffff), 1); { static const char *N[] = { "FOUT: JIJ", "FOUT IN FOUT", "NOG EEN FOUT", "FOUT GELUKT", "TE VEEL KLIK" }; tx(0, X + 40, Y + 24, N[i % 5], C(0)); } dbtn(X + 50, Y + 50, 50, "OK", i == derr - 1 && in_(X + 50, Y + 50, 50, 20)); } } break;
     }
-    if (dwn == DW_GAMES && dwin(10, 24, 220, 140, "SPELLETJES")) for (i = 0; i < 4 && GE[era][i]; i++) { int k = GE[era][i] - 1, on = in_(20, 43 + i * 29, 200, 28); rect(20, 43 + i * 29, 200, 28, on ? C(0x0a2a90) : C(0xffffff), 1); tx(0, 28, 41 + i * 29, GN[k], on ? C(0xffffff) : C(0)); snprintf(b, sizeof b, "TOP %d   %s", gbest[k], GH[k]); tx(2, 28, 58 + i * 29, b, on ? C(0xc0d0ff) : C(0x606870)); }
+    if (dwn == DW_GAMES && dwin(10, 24, 220, 140, "SPELLETJES")) for (i = 0; i < 6 && GE[era][i]; i++) { int k = GE[era][i] - 1, on = in_(20, 43 + i * 19, 200, 19); rect(20, 43 + i * 19, 200, 18, on ? C(0x0a2a90) : C(0xffffff), 1); tx(0, 28, 41 + i * 19, GN[k], on ? C(0xffffff) : C(0)); if (gbest[k]) { snprintf(b, sizeof b, "TOP %d", gbest[k]); tx(2, 214 - tw(2, b, 0), 46 + i * 19, b, on ? C(0xc0d0ff) : C(0x606870)); } }
     if (dwn == DW_SURE && dwin(24, 40, 192, 110, "SJAAKBEHEER")) { int sw = dsure & 1; tri(46, 62, 32, 88, 60, 88, C(0xf0c020), 1); tc(0, 46, 68, "!", C(0)); tx(0, 72, 62, dsure == 1 ? "WEET JE HET" : "ECHT HEEL", C(0)); tx(0, 72, 80, "ZEKER?", C(0)); tx(2, 34, 104, dsure == 1 ? "HIJ VRAAGT HET MAAR EEN KEER" : "DIT WAS GELOGEN", C(0x606870)); dbtn(sw ? 40 : 128, 122, 72, "JA", in_(sw ? 40 : 128, 122, 72, 20)); dbtn(sw ? 128 : 40, 122, 72, "NEE", in_(sw ? 128 : 40, 122, 72, 20)); }
     if (dwn == DW_AD && dwin(20, 26, 200, 138, "ALLEEN VANDAAG")) { rect(26, 46, 188, 82, hsv(T * .1f, .55f, .9f), 1); star(56, 84, 22 + sn(T * 5) * 3, C(0xffe040)); tx(0, 88, 54, "KLIKKEN?", C(0)); tx(0, 88, 72, "9 EURO!", C(0xb01010)); tx(2, 88, 96, "NIET KLIKKEN: 12 EURO", C(0)); tx(2, 88, 110, "4,9 STERREN (VAN SJAAK)", C(0)); if (adt > 0) snprintf(b, sizeof b, "NOG %d...", (int)adt + 1); else snprintf(b, sizeof b, "SLUITEN"); dbtn(70, 136, 100, b, adt <= 0 && in_(70, 136, 100, 20)); }
     for (i = 0; i < kev; i++) kevin(kx[i], 168 + sn(T * 8 + i) * 2, T + i, .85f);

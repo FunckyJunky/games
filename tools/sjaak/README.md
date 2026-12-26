@@ -18,6 +18,6 @@ A sarcastic old computer that does nothing except react to every button, in Dutc
 - START: his system, then the joke settings, then only a joke. In the system START always goes back to his face. `cam()` in `desk.h` is the zoom.
 - `extras()` in `main.c`: fly, one pixel, degauss, tattoo, christmas lights.
 - `saver.h`: fifteen screensavers. Two in five times he has to be shaken awake.
-- `games.h`: twenty games, `GE` says which era has which. `vloek()` is called whenever a ball touches something.
+- `games.h`: twenty-nine games (the card, chess and Mahjong ones in `games2.h`), `GE` says which era has which. `vloek()` is called whenever a ball touches something.
 - `voices.bin`: the plain voice is stored at half the rate, to stay under 25 MB for the site. There is about 2 MB left.
 - Tests: `tst saver|desk|eras|games|quests DIR`, `tst speed`.

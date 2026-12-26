@@ -1,17 +1,17 @@
 /* games.h - three real games in every system, fifteen in all.  In the ball games the ball is Sjaak: whatever it touches, he swears.
    One small frame for all of them: game_go starts, game_press gets the buttons, game_think moves, game_draw draws.  B always stops. */
-#define NG 20
-enum { G1_PONG = 1, G2_SLANG, G3_KRAT, G4_STEEN, G5_KAART, G6_SLEE, G7_FLIP, G8_KEVIN, G9_POPUP, G10_WACHT, G11_JANEE, G12_BOL, G13_MENS, G14_WOLK, G15_ABO, G16_MIJN, G17_REV, G18_PAT, G19_APP, G20_BEL };
+#define NG 29
+enum { G1_PONG = 1, G2_SLANG, G3_KRAT, G4_STEEN, G5_KAART, G6_SLEE, G7_FLIP, G8_KEVIN, G9_POPUP, G10_WACHT, G11_JANEE, G12_BOL, G13_MENS, G14_WOLK, G15_ABO, G16_MIJN, G17_REV, G18_PAT, G19_APP, G20_BEL, G21_AVON, G22_HART, G23_FREE, G24_SPIN, G25_MAH, G26_SCHAAK, G27_WIT, G28_TAART, G29_CENT };
 static int gst, gs, gli, gn, gk[90], gq[4]; static float gt, gd, go_, gx[90], gy[90], gu[90], gw[90], qx, qy, pvx, pvy, gz;
-static const char *GN[NG] = { "STUITERBAL", "SLANG", "KRATJES", "BAKSTENEN", "HOGER LAGER", "FRIKANDELSLEE", "FLIPPERKAST", "MEP KEVIN", "POP-UPS", "WACHTEN", "JA OF NEE", "DOOLHOF", "BEN JE MENS?", "WOLKENWERK", "ABONNEMENTEN", "MIJNENVEGER", "REVERSI", "PATIENCE", "SJAAK STORE", "BUBBELS" };
-static const char *GH[NG] = { "OP/NEER", "PIJLTJES", "A: LOSLATEN", "LINKS/RECHTS", "OP: HOGER  NEER: LAGER", "LINKS/RECHTS", "L EN R, OF LINKS/RECHTS", "PIJLTJES + A", "PIJLTJES + A", "NIKS DOEN", "LINKS/RECHTS", "PIJLTJES", "PIJLTJES + A", "LINKS/RECHTS", "LINKS/RECHTS", "A: OPEN   X: VLAG", "PIJLTJES + A", "< > KIES  A: PAK  X: NIEUWE", "A: BETALEN", "PIJLTJES + A: PRIK" };
-static const uint8_t GE[NERA][4] = { { 1, 2, 3, 0 }, { 18, 17, 5, 0 }, { 16, 4, 6, 0 }, { 7, 8, 9, 0 }, { 10, 11, 12, 20 }, { 19, 13, 14, 15 } };          /* which games in which era */
+static const char *GN[NG] = { "STUITERBAL", "SLANG", "KRATJES", "BAKSTENEN", "HOGER LAGER", "FRIKANDELSLEE", "FLIPPERKAST", "MEP KEVIN", "POP-UPS", "WACHTEN", "JA OF NEE", "DOOLHOF", "BEN JE MENS?", "WOLKENWERK", "ABONNEMENTEN", "MIJNENVEGER", "REVERSI", "PATIENCE", "SJAAK STORE", "BUBBELS", "AVONTUUR", "HARTENJAGEN", "FREECELL", "SPIDER", "MAHJONG", "SCHAKEN", "SCHAKEN PRO", "TAARTJES", "99 CENT" };
+static const char *GH[NG] = { "OP/NEER", "PIJLTJES", "A: LOSLATEN", "LINKS/RECHTS", "OP: HOGER  NEER: LAGER", "LINKS/RECHTS", "L EN R, OF LINKS/RECHTS", "PIJLTJES + A", "PIJLTJES + A", "NIKS DOEN", "LINKS/RECHTS", "PIJLTJES", "PIJLTJES + A", "LINKS/RECHTS", "LINKS/RECHTS", "A: OPEN   X: VLAG", "PIJLTJES + A", "< > KIES  A: PAK  X: NIEUWE", "A: BETALEN", "PIJLTJES + A: PRIK", "OP/NEER + A", "< > + A: SPEEL", "A: PAK  X: OMHOOG", "A: PAK  X: DELEN", "PIJLTJES + A", "PIJLTJES + A", "PIJLTJES + A", "< > + A", "LINKS/RECHTS" };
+static const uint8_t GE[NERA][7] = { { 1, 2, 3, 21 }, { 18, 17, 22, 5 }, { 16, 23, 6, 4 }, { 7, 24, 25, 8, 9 }, { 26, 28, 20, 12, 10, 11 }, { 27, 29, 19, 13, 14, 15 } };          /* which games in which era */
 static float fr(void) { return (rn() & 1023) / 1023.f; }
 static int held(int b) { return btn[b] || pressed[b]; }
 static void vloek(void) { blip(1, 190 + fr() * 120, .35f, .07f, -4); blip(2, 1, .10f, .03f, 0); if (cur >= 0 && VO[cur].pool == P_BALL && g < .13f) return; start_(pick(P_BALL)); }      /* the ball touched something */
 static void gover(void) { gst = 1; go_ = 0; ep += 8; blip(0, 240, .3f, .5f, -2); if (gs > gbest[gm - 1]) { gbest[gm - 1] = gs; start_(V_gw1); blip(0, 880, .2f, .4f, 2); save_state(); } else start_(pick(P_LOSE)); }
 static int hurt(void) { shake = .7f; blip(2, 1, .6f, .25f, 0); if (--gli <= 0) { gover(); return 1; } return 0; }
-static void ball0(int up) { gd = 0; if (gm == G1_PONG) { qx = 120; qy = 60 + fr() * 80; pvx = -92; pvy = fr() < .5f ? 60 : -60; } else if (gm == G4_STEEN) { qx = gx[80]; qy = 168; pvx = fr() * 80 - 40; pvy = -105; } else { qx = 60 + fr() * 120; qy = 24; pvx = fr() * 60 - 30; pvy = 10; } (void)up; }
+static void ball0(int up) { gd = 0; if (gm == G1_PONG) { qx = 120; qy = 60 + fr() * 80; pvx = -92; pvy = fr() < .5f ? 60 : -60; } else if (gm == G4_STEEN || gm == G29_CENT) { qx = gx[80]; qy = 168; pvx = fr() * 80 - 40; pvy = -105; } else { qx = 60 + fr() * 120; qy = 24; pvx = fr() * 60 - 30; pvy = 10; } (void)up; }
 static void slang_eten(void) { int i, ok, n = 0; do { gq[0] = rn() % 20; gq[1] = rn() % 15; ok = 1; for (i = 0; i < gn; i++) if ((int)gx[i] == gq[0] && (int)gy[i] == gq[1]) ok = 0; } while (!ok && ++n < 200); }
 static uint8_t mb[108], mz[7][10];                                                             /* bit 0 open to the right, bit 1 open down, bit 7 seen */
 static void maze(void) { int s[70][2], n = 1, x, y, d, k; memset(mz, 0, sizeof mz); s[0][0] = s[0][1] = 0; mz[0][0] = 128; while (n) { static const int8_t D[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; x = s[n - 1][0]; y = s[n - 1][1]; d = rn() & 3; for (k = 0; k < 4; k++, d = (d + 1) & 3) { int X = x + D[d][0], Y = y + D[d][1]; if (X < 0 || Y < 0 || X > 9 || Y > 6 || mz[Y][X]) continue; if (d == 0) mz[y][x] |= 1; if (d == 1) mz[y][x] |= 2; if (d == 2) mz[Y][X] |= 1; if (d == 3) mz[Y][X] |= 2; mz[Y][X] |= 128; s[n][0] = X; s[n][1] = Y; n++; break; } if (k == 4) n--; }
@@ -24,9 +24,11 @@ static int rev(int p, int c, int doit) { static const int8_t D[8][2] = { { 1, 0 
 static int rev_any(int c) { int i; for (i = 0; i < 64; i++) if (rev(i, c, 0)) return 1; return 0; }
 static void pat_new(void) { int i; for (i = 0; i < 35; i++) gk[i] = 1 + rn() % 13; gq[0] = 17; gq[1] = 1 + rn() % 13; gq[2] = 3; gq[3] = 0; }
 static int pat_top(int c) { int r; for (r = 4; r >= 0; r--) if (gk[c * 5 + r]) return c * 5 + r; return -1; }
+static void oogbal(float x, float y, float r); static void vul(u32 a, u32 b);
+#include "games2.h"
 static void game_go(int n)
 {
-    int i; gm = n; gst = 2; gs = 0; gli = 3; gt = gd = go_ = 0; gn = 0; gz = 0; memset(gk, 0, sizeof gk); start_(n < 19 ? V_gs1 + n - 1 : n == 19 ? V_ee2 : V_sv8);
+    int i; gm = n; gst = 2; gs = 0; gli = 3; gt = gd = go_ = 0; gn = 0; gz = 0; memset(gk, 0, sizeof gk); start_(n > 20 ? V_gx1 + n - 21 : n < 19 ? V_gs1 + n - 1 : n == 19 ? V_ee2 : V_sv8);
     switch (n) {
     case G1_PONG: gy[80] = gy[81] = 105; gw[81] = 15; ball0(0); break;
     case G2_SLANG: gn = 4; for (i = 0; i < 4; i++) { gx[i] = 8 - i; gy[i] = 7; } gq[2] = 0; gq[3] = 0; gli = 1; slang_eten(); break;
@@ -36,7 +38,8 @@ static void game_go(int n)
     case G19_APP: gn = 4; for (i = 0; i < 4; i++) { gx[i] = 8 - i; gy[i] = 7; } gq[2] = gq[3] = 0; gli = 1; slang_eten(); break;
     case G20_BEL: mx = 120; my = 100; gli = 9; gn = 8; for (i = 0; i < gn; i++) { gx[i] = 20 + fr() * 200; gy[i] = 210 + i * 26; gw[i] = 9 + fr() * 9; } break;
     case G3_KRAT: gn = 1; gx[0] = 90; gw[0] = 60; gx[89] = 0; gw[89] = 60; pvx = 70; gli = 1; break;
-    case G4_STEEN: gx[80] = 120; for (i = 0; i < 30; i++) gk[i] = 1 + (i / 6); ball0(0); break;
+    default: g2_go(n); break;
+    case G29_CENT: case G4_STEEN: gx[80] = 120; for (i = 0; i < 30; i++) gk[i] = 1 + (i / 6); ball0(0); break;
     case G5_KAART: gq[0] = 2 + rn() % 13; gq[1] = 0; break;
     case G6_SLEE: qx = 120; gn = 14; for (i = 0; i < gn; i++) { gx[i] = 10 + fr() * 220; gy[i] = 230 + i * 26; gk[i] = rn() % 4; } break;
     case G7_FLIP: gu[80] = gu[81] = 0; ball0(0); break;
@@ -76,7 +79,7 @@ static void game_press(int b)
     case G11_JANEE: if (b == B_LEFT || b == B_RIGHT) { int ja = (b == B_LEFT) ^ gq[1], want = gq[0] == 0 || gq[0] == 3; if (ja == want) { gs++; blip(0, 880, .2f, .08f, 0); vraag(); } else { if (!hurt()) vraag(); } } break;
     case G13_MENS: i = gq[1]; if (b == B_LEFT && i < 9 && i % 3) i--; if (b == B_RIGHT && i < 9 && i % 3 < 2) i++; if (b == B_UP) i = i == 9 ? 7 : i > 2 ? i - 3 : i; if (b == B_DOWN) i = i > 5 ? 9 : i + 3; if (b == B_A && gq[1] < 9) { gk[gq[1] + 10] ^= 1; blip(0, 500, .1f, .04f, 0); } gq[1] = i;
         if ((b == B_A && i == 9) || b == B_START) { int ok = 1; for (i = 0; i < 9; i++) if ((gk[i] == gq[0]) != gk[i + 10]) ok = 0; if (ok) { gs++; blip(0, 880, .2f, .2f, 1); captcha(); gq[1] = 4; } else if (!hurt()) { captcha(); gq[1] = 4; } } break;
-    default: break;
+    default: g2_press(b); break;
     }
 }
 static int kaats(float x, float y, float r, float rest, float vx, float vy)          /* the ball against a point with a radius; vx vy: how fast that point moves */
@@ -91,7 +94,7 @@ static const float BUM[4][3] = { { 78, 66, 14 }, { 162, 66, 14 }, { 120, 98, 15 
 static void flip_xy(int k, float *x, float *y) { float a = k ? 3.1416f - .45f + gu[81] * .95f : .45f - gu[80] * .95f; *x = (k ? 166 : 74) + cs(a) * 35; *y = 166 + sn(a) * 35; }
 static void game_think(float dt)
 {
-    int i, k; gt += dt; dt_ = 8; since = 0; didle += dt; if (gst == 1) { go_ += dt; if (didle > 60 && cur < 0) gm = 0; return; } if (gst == 2) { if (gt > 2.6f) gst = 0; return; } gd += dt; if (gm != G10_WACHT && didle > 90) { gm = 0; return; }
+    int i, k; gt += dt; dt_ = 8; since = 0; didle += dt; if (gst == 1) { go_ += dt; if (didle > 60 && cur < 0) gm = 0; return; } if (gst == 2) { if (gt > 2.6f) gst = 0; return; } gd += dt; if (gm != G10_WACHT && didle > (gm > 20 && gm < 29 ? 300 : 90)) { gm = 0; return; }
     switch (gm) {
     case G1_PONG: { float s; gy[80] = clf(gy[80] + (held(B_DOWN) - held(B_UP)) * 135 * dt, 32, 180); s = 62 + gs * 2.2f; gy[81] = clf(gy[81] + clf(qy - gy[81], -s * dt, s * dt), 14 + gw[81], 198 - gw[81]); qx += pvx * dt; qy += pvy * dt;
         if (qy < 18) { qy = 18; pvy = absf(pvy); vloek(); } if (qy > 195) { qy = 195; pvy = -absf(pvy); vloek(); }
@@ -102,7 +105,8 @@ static void game_think(float dt)
     case G19_APP: if (gk[89] < 4) { if (gd > 60) gm = 0; break; }                    /* fall through */
     case G2_SLANG: if (gd > maxf(.075f, .17f - gs * .004f)) { static const int8_t D[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; int X, Y; gd = 0; gq[2] = gq[3]; X = (int)gx[0] + D[gq[2]][0]; Y = (int)gy[0] + D[gq[2]][1]; blip(2, 1, .04f, .01f, 0); if (X < 0 || Y < 0 || X > 19 || Y > 14) { hurt(); break; } for (i = 0; i < gn - 1; i++) if ((int)gx[i] == X && (int)gy[i] == Y) { hurt(); return; } if (X == gq[0] && Y == gq[1]) { gs++; if (gn < 78) gn++; blip(1, 160, .5f, .12f, 5); blip(0, 520 + gs * 20, .12f, .08f, 0); k = 1; } else k = 0; for (i = gn - 1; i > 0; i--) { gx[i] = gx[i - 1]; gy[i] = gy[i - 1]; } gx[0] = X; gy[0] = Y; if (k) slang_eten(); } break;
     case G3_KRAT: gx[89] += pvx * dt; if (gx[89] < 0) { gx[89] = 0; pvx = absf(pvx); } if (gx[89] > 240 - gw[89]) { gx[89] = 240 - gw[89]; pvx = -absf(pvx); } gz += (gn - gz) * minf(1, dt * 6); break;
-    case G4_STEEN: { int hit = 0; gx[80] = clf(gx[80] + (held(B_RIGHT) - held(B_LEFT)) * 165 * dt, 24, 216); if (gd < .5f) { qx = gx[80]; break; } for (k = 0; k < 2; k++) { qx += pvx * dt * .5f; qy += pvy * dt * .5f; if (qx < 5) { qx = 5; pvx = absf(pvx); hit = 1; } if (qx > 235) { qx = 235; pvx = -absf(pvx); hit = 1; } if (qy < 19) { qy = 19; pvy = absf(pvy); hit = 1; }
+    default: g2_think(dt); break;
+    case G29_CENT: case G4_STEEN: { int hit = 0; gx[80] = clf(gx[80] + (held(B_RIGHT) - held(B_LEFT)) * 165 * dt, 24, 216); if (gd < .5f) { qx = gx[80]; break; } for (k = 0; k < 2; k++) { qx += pvx * dt * .5f; qy += pvy * dt * .5f; if (qx < 5) { qx = 5; pvx = absf(pvx); hit = 1; } if (qx > 235) { qx = 235; pvx = -absf(pvx); hit = 1; } if (qy < 19) { qy = 19; pvy = absf(pvy); hit = 1; }
             if (qy > 173 && qy < 184 && pvy > 0 && absf(qx - gx[80]) < 26) { float s = minf(210, 112 + gs * 1.6f); qy = 173; pvx = clf((qx - gx[80]) * 5, -130, 130); pvy = -s; hit = 1; }
             for (i = 0; i < 30; i++) if (gk[i]) { int X = (i % 6) * 40, Y = 28 + (i / 6) * 14; if (qx > X - 4 && qx < X + 44 && qy > Y - 4 && qy < Y + 18) { gk[i] = 0; gs++; hit = 1; blip(2, 1, .35f, .1f, 0); if (qx < X || qx > X + 40) pvx = qx < X ? -absf(pvx) : absf(pvx); else pvy = qy < Y + 7 ? -absf(pvy) : absf(pvy); for (i = 0; i < 30; i++) if (gk[i]) break; if (i == 30) { for (i = 0; i < 30; i++) gk[i] = 1 + i / 6; qy = 168; pvy = -absf(pvy); start_(V_gw2); hit = 0; } break; } } }
         if (hit) vloek(); if (qy > 206) { if (!hurt()) ball0(0); } break; }
@@ -142,6 +146,8 @@ static void game_draw(void)
         vul(C(0xffffff), C(0xffffff)); rect(0, 15, W, 2, C(0xc0c4cc), 1); for (i = gn - 1; i >= 0; i--) { x = gx[i] * 12; y = 17 + gy[i] * 12; rect(x + 1, y + 1, 10, 10, i ? C(0xc8ccd4) : C(0x505860), 1); } disc(gq[0] * 12 + 6, 23 + gq[1] * 12, 5, C(0xe04040), 1); cap(gq[0] * 12 + 6, 18 + gq[1] * 12, .7f, gq[0] * 12 + 9, 15 + gq[1] * 12, .7f, C(0x40a040), 1); break;
     case G2_SLANG: vul(C(0x000000), C(0x000000)); for (j = 0; j < 15; j++) for (i = 0; i < 20; i++) rect(i * 12 + 5, 23 + j * 12, 1, 1, C(0x305030), 1); rect(0, 15, W, 2, C(0x60a060), 1); { const char *s = "SUKKEL"; for (i = gn - 1; i >= 0; i--) { x = gx[i] * 12; y = 17 + gy[i] * 12; rect(x, y, 12, 12, i ? C(0x103a10) : C(0x90ff90), 1); if (i) glyph(2, (int)x + 3, (int)y, s[(i - 1) % 6], C(0x80f080), 1); else { rect(x + 3, y + 3, 2, 3, C(0), 1); rect(x + 7, y + 3, 2, 3, C(0), 1); } } } x = gq[0] * 12 + 6; y = 23 + gq[1] * 12; rect(x - 4, y - 4, 7, 9, C(0xf0b030), 1); rect(x - 4, y - 5, 7, 3, C(0xffffff), 1); ring(x + 4, y, 3, 1, C(0xf0b030), 1); break;
     case G3_KRAT: vul(C(0x000000), C(0x101410)); { float cam = maxf(0, gz - 8) * 14; for (i = 0; i <= gn; i++) { int t = i == gn, k = t ? 89 : i; x = gx[k]; y = 184 - i * 14 + cam; if (y > 200 || y < 10 || (t && gst == 1)) continue; rect(x, y, gw[k], 13, C(0x402008), 1); rect(x + 1, y + 1, gw[k] - 2, 11, t ? C(0xf0c040) : hsv(.07f + (i % 5) * .02f, .7f, .8f), 1); for (j = 6; j < gw[k] - 3; j += 9) rect(x + j, y + 2, 1.5f, 9, C(0x402008), .6f); } } break;
+    default: g2_draw(); break;
+    case G29_CENT: vul(C(0xf6f7fb), C(0xdcdfe8)); for (i = 0; i < 30; i++) if (gk[i]) { int X = (i % 6) * 40, Y = 28 + (i / 6) * 14; rect(X + 1, Y + 1, 38, 12, C(0xc4c8d4), 1); rect(X + 1, Y + 1, 38, 11, C(0xffffff), 1); tc(2, X + 20, Y + 1, "0,99", C(0x2070f0)); } snprintf(b, sizeof b, "JE BETAALDE AL %d,%02d EURO", gs * 99 / 100, gs * 99 % 100); tc(2, 120, 187, b, C(0xb01010)); rect(gx[80] - 24, 178, 48, 7, C(0x2070f0), 1); oogbal(qx, qy, 5); break;
     case G4_STEEN: vul(C(0x003a3a), C(0x006a6a)); { static const char *N[] = { "LUL", "OEN", "KWAL", "MUTS", "EIKEL", "KNOP" }; for (i = 0; i < 30; i++) if (gk[i]) { int X = (i % 6) * 40, Y = 28 + (i / 6) * 14; bevel(X, Y, 40, 14, hsv((i / 6) * .17f, .5f, .9f), 0); tc(2, X + 20, Y + 2, N[(i * 5 + i / 6) % 6], C(0)); } } bevel((int)gx[80] - 24, 178, 48, 9, PAPER, 0); oogbal(qx, qy, 5); break;
     case G5_KAART: vul(C(0x0a6a30), C(0x064a20)); { static const char *N[] = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "B", "V", "H", "A" }; float q = cl01(gd * 3.5f); int v = q < .5f && gq[2] ? gq[2] : gq[0]; float w = 38 * absf(1 - 2 * q); if (gst == 2 || !gq[2]) w = 38, v = gq[0]; bevel(20, 50, 56, 84, C(0x8a1c1c), 0); ring(48, 92, 16, 3, C(0xe0b040), 1); disc(48, 92, 7, C(0xe0b040), 1); rect(140 - w - 1, 41, w * 2 + 2, 104, C(0), 1); rect(140 - w, 42, w * 2, 102, C(0xfcfaf0), 1); if (w > 25) { u32 c = v & 1 ? C(0xc01818) : C(0x101010); tc(1, 140, 72, N[v - 2], c); tx(2, 106, 45, N[v - 2], c); tc(2, 140, 126, v > 10 ? "SJAAK" : "PUNTEN", c); } tri(204, 66, 192, 82, 216, 82, C(0xffffff), 1); tc(2, 204, 85, "HOGER", C(0xffffff)); tri(204, 126, 192, 110, 216, 110, C(0xffffff), 1); tc(2, 204, 98, "LAGER", C(0xffffff)); if (gq[1] && gd < 2.2f) tc(0, 120, 158, "OEPS. KAART VERWISSELD.", C(0xffe060)); } break;
     case G6_SLEE: vul(C(0xe8f2fc), C(0xc8dcf0)); for (i = 0; i < 40; i++) { y = hsh(i, 1) % 200 - gt * 90; y -= fli(y / 200) * 200; rect(hsh(i, 2) % 240, y, 7, 1, C(0xa8c0dc), 1); } for (i = 0; i < gn; i++) { x = gx[i]; y = gy[i]; if (y > 215 || y < 0) continue; if (gk[i] == 3) { disc(x, y, 8, C(0xffffff), 1); ring(x, y, 8, 1, C(0x90a8c0), 1); disc(x, y - 10, 6, C(0xffffff), 1); ring(x, y - 10, 6, 1, C(0x90a8c0), 1); tri(x, y - 11, x, y - 8, x + 8, y - 9, C(0xf08020), 1); disc(x - 2, y - 12, 1, C(0), 1); disc(x + 2, y - 12, 1, C(0), 1); } else if (gk[i] == 2) { ell(x, y, 11, 7, C(0x707880), 1); ell(x - 2, y - 2, 7, 3, C(0xa0a8b0), 1); } else { rect(x - 2, y, 4, 8, C(0x6a4020), 1); tri(x, y - 24, x - 12, y - 4, x + 12, y - 4, C(0x1a6a3a), 1); tri(x, y - 14, x - 14, y + 4, x + 14, y + 4, C(0x24804a), 1); tri(x, y - 24, x - 5, y - 16, x + 5, y - 16, C(0xffffff), 1); } }
