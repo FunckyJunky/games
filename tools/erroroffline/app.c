@@ -931,6 +931,10 @@ EXP(bg) int bg(void){ /* the song of today under everything: 0 silent, 1 music a
 EXP(bgat) float bgat(void){return bgt;}
 EXP(bgpos) void bgpos(float t){bgt=t;}
 EXP(tell) void tell(float minute,int gap,int w,int temp){nowm=minute;gapm=gap;wx=w;wtemp=temp;}
+/* the clock and the forecast in one go: day (0 = 1 January 2000), minute of the day, minutes since the last visit (-1 = never) */
+EXP(today) void today(int day,float minute,int gap){int h=(int)(minute/60),n=h<7||h>=19,d=h<7?day-1:day,w=-1,t=9;clockday=day;for(int i=0;i<NSKY;i++)if(SKYF[i].day==d){w=n?SKYF[i].n:SKYF[i].d;t=n?SKYF[i].lo:SKYF[i].hi;}tell(minute,gap,w,t);}
+EXP(vfixed) int vfixed(void){return VON;}
+EXP(tracks) int tracks(void){return S_NTRK;}
 EXP(again) void again(void){if(scr==0&&app<0&&act<0&&quit<=0&&!menu)hello();}
 EXP(chat) int chat(void){int q=voxq;voxq=-1;return q;}
 EXP(chata) float chata(int i){return VOA[i];}

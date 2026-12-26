@@ -14,7 +14,7 @@ static const char*ap(const char*f){static char p[2][560];static int k;k^=1;snpri
 static int days_(int y,int m,int d){y-=m<=2;int e=y/400,yo=y-e*400,doy=(153*(m+(m>2?-3:9))+2)/5+d-1,doe=yo*365+yo/4-yo/100+doy;return e*146097+doe-730425;} /* 2000-01-01 = 0 */
 static int nday=DAY_NUM;static long nmin=0;static long lastmin=-1;
 static void clock_(void){time_t t=time(0);struct tm*m=localtime(&t);if(!m)return;nday=days_(m->tm_year+1900,m->tm_mon+1,m->tm_mday);if(getenv("EO_TIME")){int h=0,q=0,dd=0;if(sscanf(getenv("EO_TIME"),"%d:%d:%d",&dd,&h,&q)>=2){nday=DAY_NUM+dd;m->tm_hour=h;m->tm_min=q;}}clockday=nday;nmin=(long)nday*1440+m->tm_hour*60+m->tm_min;nowm=m->tm_hour*60+m->tm_min+m->tm_sec/60.f;}
-static void tell_(void){clock_();int h=(int)(nowm/60),n=h<7||h>=19,d=h<7?nday-1:nday,w=-1,t=9;for(int i=0;i<NSKY;i++)if(SKYF[i].day==d){w=n?SKYF[i].n:SKYF[i].d;t=n?SKYF[i].lo:SKYF[i].hi;}long g=lastmin>=0?nmin-lastmin:-1;if(g<0&&lastmin>=0)g=0;if(g>1000000)g=1000000;tell(nowm,(int)g,w,t);}
+static void tell_(void){clock_();long g=lastmin>=0?nmin-lastmin:-1;if(g<0&&lastmin>=0)g=0;if(g>1000000)g=1000000;today(nday,nowm,(int)g);}
 /* ---- what is kept on the card */
 static int mask(const int*a,int n){int r=0;for(int i=0;i<n;i++)if(a[i])r|=1<<i;return r;}
 static void save_state(void){char tmp[500];mkdir(sdir,0755);snprintf(tmp,sizeof tmp,"%s.new",spath);FILE*f=fopen(tmp,"w");if(!f)return;clock_();

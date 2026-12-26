@@ -4,7 +4,8 @@ Every take is recognised by its text: day.json 'takes' says which text belongs t
 import glob,re,difflib
 from lib import *
 D=json.load(open(ROOT+'/day/day.json'));os.makedirs(CACHE+'/takes',exist_ok=True);date=D['date']
-FX=json.load(open(ROOT+'/assets/fixed.json'));T={**{date+'-'+k:v for k,v in D.get('takes',{}).items()},**FX['takes']}
+FX=json.load(open(ROOT+'/assets/fixed.json'));T={date+'-'+k:v for k,v in D.get('takes',{}).items()}
+if '--fixed' in sys.argv:T.update(FX['takes']);sys.argv.remove('--fixed') # the remarks that stay: only after a change in assets/fixed.json
 files=[f for a in sys.argv[1:] for f in (glob.glob(a+'/**/*',recursive=True) if os.path.isdir(a) else [a]) if os.path.isfile(f)]
 med=[];tr=[]
 for f in files:
