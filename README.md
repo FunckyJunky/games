@@ -616,7 +616,9 @@ public/                 the website
                         tools/glovia/cabin-bake.cjs and bump gi.bin?N. Moods of the light: MOODS in main.js, from the song's mood,
                         from her (app_do cottage "mood calm", "only the fire") or from the settings (opt.mlight). LOUNGE = ways to
                         hang on the sofa. IN.late (22 to 6 h) = sleepy: small slow gestures, yawns, no dancing by herself; how she
-                        talks then is SLEEPY in brain.js
+                        talks then is SLEEPY in brain.js. nod() there = how sleepy, 0 to 1, growing from 20:30 to 2:30: her words (DROWSY, TENDER),
+                        the speed, evenness and volume of her voice (nightVoice in app.js), the lamps and how often she takes the sofa.
+                        Massage: LOUNGE 'massage' + rub() in cabin/main.js, rubbed() in app.js, toes in puppet.js. Friendly, never sensual
                         cottage/ = her Irish cottage (three.js, own page in an iframe, ?app): on with the Cottage button in the hold menu or by
                         voice (app_do cottage); Glovia's own voice only. It reports back through cottageSays() in app.js. The record player there
                         cottage/mini.js = the small language in which she programs herself (tool make_it): formulas for her body, dots, light,
