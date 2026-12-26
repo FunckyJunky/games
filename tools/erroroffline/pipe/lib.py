@@ -19,9 +19,6 @@ def rms(s):
 def level(s,to=.16):return s*(to/rms(s))
 def plain(t):return re.sub(r'\s+',' ',re.sub(r'\[[^\]]*\]','',t)).strip()
 def norm(t):return re.sub(r'[^\w]','',t.lower())
-def ascii_(t):
-    """the screen font has accents for the usual Dutch letters only through this table; everything else is an error in check.py"""
-    return t
 def sheet(rows):
     """one caption card: 240x38, every word its own number"""
     a=np.zeros((38,240),'u1');n=1;ys=[11] if len(rows)==1 else [1,18]
@@ -112,3 +109,16 @@ def mouth(tracks,T):
             if len(s) and np.sqrt((s**2).mean())>.05:q|=1<<b
         o+=chr(48+q)
     return o
+# ---------- text for the screen: only letters that the font has
+EX={'é':0,'ë':1,'ï':2,'ö':3,'ü':4,'è':5,'á':6,'ó':7,'ç':8,'ê':9,'à':10,'É':11,'€':12,'í':13,'ú':14,'ñ':15}
+def cs_(s):
+    if s is None:return '0'
+    o=''
+    for c in s.replace('’',"'").replace('‘',"'").replace('“','"').replace('”','"').replace('–','-').replace('—','-').replace('…','...').replace('°','\x7f'):
+        if c in EX:o+='\\%03o'%(128+EX[c])
+        elif c in '"\\':o+='\\'+c
+        elif 32<=ord(c)<127:o+=c
+        elif c=='\x7f':o+='\\177'
+        else:sys.exit(f'the screen font has no {c!r} (in {s!r})')
+    return '"'+o+'"'
+ar=lambda l:'{'+','.join(cs_(x) for x in l)+'}'

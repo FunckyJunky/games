@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Voor Glovia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#2b1420">
+<!-- error.offline (FunKey S) shows a square to scan; it opens this page with today's answers after the #. That part is never sent to the site.
+     Only when he taps the button do they go to his own Glovia, by the same way as error.sync brings them (src/glo_funkey.js), so nothing is there twice. Made by tools/erroroffline. -->
+<style>
+:root{color-scheme:dark;--bg:#2b1420;--paper:#fff4e2;--ink:#3a1826;--rose:#e08a96;--gold:#f6d080;--soft:#8a5a5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--paper);font:17px/1.45 ui-rounded,system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:480px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:30px;line-height:1.15;margin:0;text-wrap:balance}
+.sub{margin:4px 0 0;color:#d9b3ae}
+section{background:var(--paper);color:var(--ink);border-radius:18px;padding:6px 18px}
+dl{margin:0}dl div{padding:12px 0;border-bottom:1px solid #ecd6bf}dl div:last-child{border:0}
+dt{font-size:15px;color:var(--soft)}dd{margin:0;font-weight:650;font-size:18px;overflow-wrap:anywhere}
+button,.b{appearance:none;border:0;border-radius:26px;min-height:52px;padding:0 24px;font:650 18px/1.2 ui-rounded,system-ui,sans-serif;background:var(--gold);color:var(--ink);cursor:pointer;width:100%}
+#go{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 8px 24px #1a0a12aa}button:disabled{opacity:.55}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+form{display:flex;flex-direction:column;gap:10px;background:#43222f;border-radius:18px;padding:16px 18px}
+form[hidden]{display:none}label{font-size:16px}input{min-height:52px;border:0;border-radius:14px;padding:0 16px;font:600 24px/1 ui-monospace,monospace;letter-spacing:.12em;background:#fff;color:var(--ink);width:100%}
+#st{margin:0;min-height:1.45em;color:var(--gold);text-align:center}
+.no{font-size:15px;color:#c79f9c;margin:0;text-align:center}
+</style></head><body><main>
+<header><h1 id="h">Even kijken...</h1><p class="sub" id="d"></p></header>
+<section id="s" hidden><dl id="l"></dl></section>
+<form id="f" hidden><label for="n">Open de grote Glovia, tik op Settings, App, m.glovia, en dan op Show a number. Typ dat nummer hier. Dat hoeft maar een keer.</label><input id="n" inputmode="numeric" autocomplete="off" placeholder="1234 5678" maxlength="9"><button>Koppel deze telefoon</button></form>
+<button id="go" hidden>Stuur naar Glovia</button><p id="st" role="status"></p>
+<p class="no" id="p" hidden>Je antwoorden staan alleen in de link. Ze gaan pas weg als je op de knop tikt, en dan alleen naar jouw eigen Glovia.</p>
+</main><script>
+{
+const $=i=>document.getElementById(i),RE=/^[A-HJ-NP-Z2-9]{24}$/,store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const say=t=>$('st').textContent=t;
+const QM=[11,3,5,6,3,6,3],SL=v=>['heel slecht','onrustig','ging wel','lekker','als een roosje'][v<2?0:v<4?1:v<7?2:v<9?3:4];
+const M=[['Hoe heb je geslapen?',v=>`${v} van 10, ${SL(v)}`],['Heb je gedroomd?',['iets moois','iets raars','niets']],['En welk weer is het in je hoofd?',['zon','half zon','bewolkt','regen','storm']],['Hoe vol is je lampje?',['bijna leeg','een beetje','half','genoeg','bijna vol','helemaal vol']],['Ga je vandaag naar buiten?',['ja!','nee, binnen','misschien']],['En waar heb je zin in?',['iets maken','iets nieuws','rust','muziek','bewegen','mensen zien']]];
+function read(h){const b=atob(h.replace(/-/g,'+').replace(/_/g,'/')),d=Uint8Array.from(b,c=>c.charCodeAt(0));if((d[0]&127)!=1||d.length<7)throw 0;const day=d[1]<<8|d[2],n=d[6];let v=d[3]<<16|d[4]<<8|d[5];const m=[];if(d[0]&128)for(let i=6;i>=0;i--){m[i]=v%QM[i];v=Math.floor(v/QM[i])}
+ const q=[];let p=56;for(let i=0;i<n;i++){let x=0;for(let z=0;z<9;z++,p++)x=x<<1|(d[p>>3]>>(7-(p&7))&1);q.push([x>>2,x&3])}if(p>d.length*8||q.some(x=>x[0]>99))throw 0;return{day,m,q,p:d[7+Math.ceil(n*9/8)]*42||0}}
+let L=[],day='';const own=()=>{let c='';try{c=JSON.parse(store.get('glovia.code')||'""')}catch{}return[store.get('erroroffline.glovia'),c].filter(x=>RE.test(x||''))};
+async function api(p,c,o={}){const r=await fetch('/api/glo/'+p,{...o,headers:{'content-type':'application/json',...(c?{'x-glo-code':c}:{})}});return[r,await r.json().catch(()=>({}))]}
+/* the squares of one day are kept together on this phone: Glovia gets the whole day each time, in the order of the FunKey */
+function whole(){const K='erroroffline.dag';let o=null;try{o=JSON.parse(store.get(K))}catch{}if(!o||o.day!=day)o={day,x:[]};for(const x of L){const w=o.x.findIndex(y=>y.k==x.k);w<0?o.x.push(x):o.x[w]=x}o.x.sort((a,b)=>a.n-b.n);store.set(K,JSON.stringify(o));return o.x}
+async function send(){$('go').disabled=true;say('Even geduld...');try{const X=whole(),b=JSON.stringify({ahead:-new Date().getTimezoneOffset()*6e4,files:[{app:'erroroffline',name:'glovia.tsv',at:Date.now(),x:X.map(x=>`${day}\t${x.q}\t${x.a}`).join('\n')}]});
+  for(const c of own()){const[r]=await api('funkey',c,{method:'POST',body:b});if(r.ok){say(X.length==1?'Gelukt. Glovia heeft je antwoord.':`Gelukt. Glovia heeft je ${X.length} antwoorden van deze dag.`);$('go').hidden=true;return}if(r.status!=404&&r.status!=400)throw 0}
+  $('f').hidden=false;$('go').hidden=true;say('');$('n').focus()}catch{say('Dat lukte niet. Kijk of je internet hebt en probeer het nog eens.')}finally{$('go').disabled=false}}
+$('go').onclick=send;
+$('f').onsubmit=async e=>{e.preventDefault();const n=$('n').value.replace(/\D/g,'');if(n.length!=8)return say('Het nummer heeft 8 cijfers.');say('Even geduld...');try{const[r,j]=await api('pair','',{method:'POST',body:JSON.stringify({n})});if(!r.ok||!RE.test(j.code))return say(r.status==404?'Dat nummer werkt niet meer. Vraag Glovia om een nieuw.':r.status==429?'Te vaak geprobeerd vandaag. Morgen weer.':'Dat nummer klopt niet.');store.set('erroroffline.glovia',j.code);$('f').hidden=true;$('go').hidden=false;send()}catch{say('Geen verbinding. Probeer het nog eens.')}};
+(async()=>{const h=location.hash.slice(1);if(!h){$('h').textContent='Hier komen je antwoorden';$('d').textContent='Open op de FunKey de Vraag van Glovia, druk op X en scan het vierkantje.';return}
+ let R;try{R=read(h)}catch{$('h').textContent='Dit vierkantje kan ik niet lezen';$('d').textContent='Scan het nog een keer op de FunKey.';return}
+ const D=new Date(Date.UTC(2000,0,1)+R.day*864e5);day=D.toISOString().slice(0,10);
+ try{const V=await(await fetch('vragen.json')).json(),T=V.days[day];R.m.forEach((v,i)=>{if(i<6)L.push({k:'m'+i,n:i,q:M[i][0],a:typeof M[i][1]=='function'?M[i][1](v):M[i][1][v]});else if(T)L.push({k:'m6',n:6,q:T.q,a:T.a[v]})});let n=10+R.p;for(const[q,a]of R.q)L.push({k:'q'+q,n:n++,q:V.questions[q].q,a:V.questions[q].a[a]})}catch{$('h').textContent='De vragen kwamen niet binnen';$('d').textContent='Kijk of je internet hebt en laad de pagina opnieuw.';return}
+ $('h').textContent=L.length==1?'Een antwoord voor Glovia':`${L.length} antwoorden voor Glovia`;$('d').textContent=D.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+ for(const x of L){const w=document.createElement('div'),t=document.createElement('dt'),a=document.createElement('dd');t.textContent=x.q;a.textContent=x.a;w.append(t,a);$('l').append(w)}
+ $('s').hidden=$('go').hidden=$('p').hidden=false;history.replaceState(null,'',location.pathname+location.search+location.hash)})();
+addEventListener('hashchange',()=>location.reload());
+}
+</script></body></html>

@@ -1,0 +1,914 @@
+{
+"questions": [
+{
+"q": "Hoe voelt je lijf nu?",
+"a": [
+"licht en soepel",
+"gewoon",
+"stijf",
+"zwaar"
+]
+},
+{
+"q": "Heb je vandaag al water gedronken?",
+"a": [
+"ja, genoeg",
+"een beetje",
+"alleen koffie",
+"nog niet"
+]
+},
+{
+"q": "Waar zit de spanning in je lijf?",
+"a": [
+"schouders",
+"hoofd",
+"buik",
+"nergens"
+]
+},
+{
+"q": "Hoeveel heb je vandaag gelopen?",
+"a": [
+"veel",
+"best wat",
+"een klein stukje",
+"naar de koelkast"
+]
+},
+{
+"q": "Hoe moe ben je nu?",
+"a": [
+"kapot",
+"lekker moe",
+"een beetje",
+"nog klaarwakker"
+]
+},
+{
+"q": "Heb je vandaag diep ademgehaald?",
+"a": [
+"ja",
+"nu wel",
+"ik adem altijd",
+"nee"
+]
+},
+{
+"q": "Ga je op tijd naar bed?",
+"a": [
+"ja",
+"ik ga het proberen",
+"wat is op tijd?",
+"ik denk het niet"
+]
+},
+{
+"q": "Hoe werd je wakker?",
+"a": [
+"vanzelf",
+"door de wekker",
+"door mijn hoofd",
+"door iemand anders"
+]
+},
+{
+"q": "Wat neemt nu de meeste ruimte in je hoofd?",
+"a": [
+"werk",
+"een idee",
+"een zorg",
+"niets bijzonders"
+]
+},
+{
+"q": "Hoe druk is het in je hoofd?",
+"a": [
+"stil",
+"rustig aan",
+"druk",
+"spitsuur"
+]
+},
+{
+"q": "Wat blijft er van vandaag hangen?",
+"a": [
+"een gesprek",
+"een beeld",
+"een gevoel",
+"een liedje"
+]
+},
+{
+"q": "Pieker je ergens over?",
+"a": [
+"nee",
+"een beetje",
+"ja",
+"al dagen"
+]
+},
+{
+"q": "Zou het helpen om erover te praten?",
+"a": [
+"ja, met iemand",
+"ja, met Glovia",
+"nog niet",
+"het is al klaar"
+]
+},
+{
+"q": "Hoe is je humeur vergeleken met vanochtend?",
+"a": [
+"beter",
+"hetzelfde",
+"minder",
+"wisselvallig, als hier"
+]
+},
+{
+"q": "Wat zou je hoofd nu het liefst doen?",
+"a": [
+"niets",
+"iets nieuws leren",
+"opruimen",
+"wegdromen"
+]
+},
+{
+"q": "Was er vandaag een moment dat je even alles vergat?",
+"a": [
+"ja, heerlijk",
+"heel kort",
+"nee",
+"weet ik niet meer"
+]
+},
+{
+"q": "Wat is vandaag het belangrijkste?",
+"a": [
+"iets afmaken",
+"iets beginnen",
+"iemand zien",
+"uitrusten"
+]
+},
+{
+"q": "Hoe vol is je dag?",
+"a": [
+"lekker leeg",
+"precies goed",
+"vol",
+"te vol"
+]
+},
+{
+"q": "Waar zie je vandaag een beetje tegenop?",
+"a": [
+"nergens",
+"een klus",
+"een gesprek",
+"de hele dag"
+]
+},
+{
+"q": "Waar kijk je vandaag naar uit?",
+"a": [
+"iemand zien",
+"iets maken",
+"eten",
+"naar vanavond"
+]
+},
+{
+"q": "Loopt de dag zoals je wilde?",
+"a": [
+"ja, precies",
+"ongeveer",
+"heel anders",
+"nee"
+]
+},
+{
+"q": "Wat kan vandaag ook morgen?",
+"a": [
+"veel eigenlijk",
+"een ding",
+"niets",
+"alles"
+]
+},
+{
+"q": "Wat is de kleinste stap die je nu kunt zetten?",
+"a": [
+"iets opruimen",
+"iemand bellen",
+"even zitten",
+"gewoon beginnen"
+]
+},
+{
+"q": "Wat heb je vandaag afgemaakt?",
+"a": [
+"iets groots",
+"iets kleins",
+"bijna iets",
+"niets, en dat mag"
+]
+},
+{
+"q": "Wat laat je liggen voor morgen?",
+"a": [
+"een klus",
+"een berichtje",
+"een besluit",
+"niets"
+]
+},
+{
+"q": "Wie heb je vandaag gesproken?",
+"a": [
+"vrienden",
+"familie",
+"collega's",
+"nog niemand"
+]
+},
+{
+"q": "Aan wie denk je nu?",
+"a": [
+"iemand dichtbij",
+"iemand ver weg",
+"iemand die ik mis",
+"aan mezelf"
+]
+},
+{
+"q": "Wie zou blij zijn met een berichtje van jou?",
+"a": [
+"iemand dichtbij",
+"een oude vriend",
+"familie",
+"ik weet het al"
+]
+},
+{
+"q": "Heeft iemand je vandaag laten lachen?",
+"a": [
+"ja, hard",
+"een beetje",
+"nee",
+"ik mezelf"
+]
+},
+{
+"q": "Heb jij iemand geholpen vandaag?",
+"a": [
+"ja",
+"iets kleins",
+"nee",
+"ik werd geholpen"
+]
+},
+{
+"q": "Heb je genoeg mensen om je heen vandaag?",
+"a": [
+"precies genoeg",
+"te veel",
+"te weinig",
+"liever alleen"
+]
+},
+{
+"q": "Welk gesprek was het beste vandaag?",
+"a": [
+"een grappig",
+"een diep",
+"een kort",
+"dat met mezelf"
+]
+},
+{
+"q": "Is er iets wat je iemand nog wilt zeggen?",
+"a": [
+"dankjewel",
+"sorry",
+"ik mis je",
+"nee"
+]
+},
+{
+"q": "Bij wie kun je vandaag helemaal jezelf zijn?",
+"a": [
+"bij vrienden",
+"thuis",
+"alleen bij mij",
+"bij niemand echt"
+]
+},
+{
+"q": "Hoeveel zin heb je in je werk vandaag?",
+"a": [
+"veel",
+"gewoon",
+"weinig",
+"ik ben vrij"
+]
+},
+{
+"q": "Hoe gaat het werk?",
+"a": [
+"het loopt",
+"met horten",
+"het zit vast",
+"ik werk niet"
+]
+},
+{
+"q": "Wat was het moeilijkst vandaag?",
+"a": [
+"beginnen",
+"volhouden",
+"mensen",
+"niets was moeilijk"
+]
+},
+{
+"q": "Wat ging er beter dan je dacht?",
+"a": [
+"een klus",
+"een gesprek",
+"de hele dag",
+"niets"
+]
+},
+{
+"q": "Doe je nu iets waar je goed in bent?",
+"a": [
+"ja",
+"ik leer het nog",
+"nee",
+"ik zit op de bank"
+]
+},
+{
+"q": "Heb je vandaag iets geleerd?",
+"a": [
+"ja, iets nuttigs",
+"iets nutteloos",
+"over mezelf",
+"niet vandaag"
+]
+},
+{
+"q": "Wil je hierna pauze of doorgaan?",
+"a": [
+"pauze",
+"doorgaan",
+"iets heel anders",
+"slapen"
+]
+},
+{
+"q": "Wat heb je als laatste gegeten?",
+"a": [
+"iets lekkers",
+"brood",
+"iets uit een zak",
+"nog niets"
+]
+},
+{
+"q": "Heb je ontbeten?",
+"a": [
+"ja, goed",
+"snel iets",
+"koffie telt",
+"nee"
+]
+},
+{
+"q": "Waar heb je trek in?",
+"a": [
+"iets warms",
+"iets zoets",
+"iets hartigs",
+"nergens in"
+]
+},
+{
+"q": "Met wie heb je gegeten?",
+"a": [
+"gezellig samen",
+"alleen",
+"met een scherm",
+"nog niet gegeten"
+]
+},
+{
+"q": "Wat was het lekkerste van vandaag?",
+"a": [
+"het eten",
+"de koffie",
+"de stilte",
+"het laatste koekje"
+]
+},
+{
+"q": "Koffie of thee?",
+"a": [
+"koffie",
+"thee",
+"allebei",
+"water"
+]
+},
+{
+"q": "Ben je vandaag al buiten geweest?",
+"a": [
+"lang",
+"even",
+"alleen voor het raam",
+"nog niet"
+]
+},
+{
+"q": "Wat hoor je nu buiten?",
+"a": [
+"wind",
+"regen",
+"mensen",
+"niets"
+]
+},
+{
+"q": "Hoe ruikt het buiten?",
+"a": [
+"fris",
+"naar regen",
+"naar de zee",
+"naar frituur"
+]
+},
+{
+"q": "Heb je vandaag een vogel gezien?",
+"a": [
+"ja",
+"een meeuw, natuurlijk",
+"niet op gelet",
+"nee"
+]
+},
+{
+"q": "Hoe zag de lucht eruit vandaag?",
+"a": [
+"mooi",
+"grijs",
+"wild",
+"ik keek omlaag"
+]
+},
+{
+"q": "Waar zou je nu willen staan?",
+"a": [
+"op het strand",
+"in een bos",
+"in een stad",
+"precies hier"
+]
+},
+{
+"q": "Wat vind je van het weer van nu?",
+"a": [
+"heerlijk",
+"prima",
+"somber",
+"vraag Harmen"
+]
+},
+{
+"q": "Neem je vandaag een andere weg dan anders?",
+"a": [
+"ja",
+"misschien",
+"nee",
+"ik verdwaal altijd"
+]
+},
+{
+"q": "Aan welk idee wil je verder?",
+"a": [
+"een spel",
+"iets met muziek",
+"iets met de handen",
+"iets heel nieuws"
+]
+},
+{
+"q": "Heb je vandaag iets gemaakt?",
+"a": [
+"ja, iets moois",
+"iets kleins",
+"een begin",
+"niet vandaag"
+]
+},
+{
+"q": "Hoe voelt het om iets te maken?",
+"a": [
+"als vliegen",
+"rustig",
+"als vechten",
+"wisselend"
+]
+},
+{
+"q": "Wat heb je het laatst gerepareerd?",
+"a": [
+"een ding",
+"iets op de computer",
+"een ruzie",
+"niets, het is nog stuk"
+]
+},
+{
+"q": "Welke muziek past bij nu?",
+"a": [
+"rustig",
+"vrolijk",
+"hard",
+"droevig mooi"
+]
+},
+{
+"q": "Wat wil je dit jaar leren?",
+"a": [
+"iets met muziek",
+"een taal",
+"iets bouwen",
+"rust"
+]
+},
+{
+"q": "Welk idee kwam er vandaag langs?",
+"a": [
+"een goed idee",
+"een gek idee",
+"een oud idee",
+"geen"
+]
+},
+{
+"q": "Werk je liever aan een ding of aan tien?",
+"a": [
+"een",
+"tien",
+"drie",
+"eenentwintig"
+]
+},
+{
+"q": "Wat was het beste moment van vandaag?",
+"a": [
+"de ochtend",
+"de middag",
+"de avond",
+"het komt nog"
+]
+},
+{
+"q": "Welk cijfer geef je deze dag?",
+"a": [
+"een negen",
+"een zeven",
+"een vijf",
+"lager"
+]
+},
+{
+"q": "Wat zou je overdoen als het kon?",
+"a": [
+"niets",
+"een gesprek",
+"de ochtend",
+"de hele dag"
+]
+},
+{
+"q": "Waar ben je dankbaar voor vandaag?",
+"a": [
+"iemand",
+"mijn lijf",
+"iets kleins",
+"lastig vandaag"
+]
+},
+{
+"q": "Waar ben je trots op vandaag?",
+"a": [
+"iets wat ik deed",
+"iets wat ik liet",
+"dat ik doorging",
+"nog nergens op"
+]
+},
+{
+"q": "Was het een dag om te onthouden?",
+"a": [
+"ja",
+"een beetje",
+"nee",
+"dat weet je pas later"
+]
+},
+{
+"q": "Wat verraste je vandaag?",
+"a": [
+"iets leuks",
+"iets raars",
+"iemand",
+"niets"
+]
+},
+{
+"q": "Wat nam vandaag de meeste energie?",
+"a": [
+"mensen",
+"werk",
+"mijn hoofd",
+"reizen"
+]
+},
+{
+"q": "Wat gaf je vandaag energie?",
+"a": [
+"mensen",
+"iets maken",
+"buiten zijn",
+"rust"
+]
+},
+{
+"q": "Ben je aardig geweest voor jezelf?",
+"a": [
+"ja",
+"een beetje",
+"niet echt",
+"wie, ik?"
+]
+},
+{
+"q": "Kun je de dag loslaten?",
+"a": [
+"ja, dag dag",
+"bijna",
+"nee",
+"na nog een liedje"
+]
+},
+{
+"q": "Als je een dier was vandaag, welk dan?",
+"a": [
+"een kat",
+"een vogel",
+"een luiaard",
+"een meeuw"
+]
+},
+{
+"q": "Welke kleur heeft vandaag?",
+"a": [
+"blauw",
+"geel",
+"grijs",
+"groen"
+]
+},
+{
+"q": "Als vandaag een film was, wat voor een?",
+"a": [
+"een komedie",
+"een avontuur",
+"een drama",
+"een stille film"
+]
+},
+{
+"q": "Als je nu ergens kon landen, waar?",
+"a": [
+"op de maan",
+"op een eiland",
+"bij iemand thuis",
+"in bed"
+]
+},
+{
+"q": "Welke superkracht had je vandaag nodig?",
+"a": [
+"vliegen",
+"geduld",
+"onzichtbaar zijn",
+"de tijd stilzetten"
+]
+},
+{
+"q": "Een geheim luik in de vloer. Wat ligt eronder?",
+"a": [
+"een schat",
+"oude brieven",
+"sokken",
+"een gang"
+]
+},
+{
+"q": "Welk geluid maakt je dag?",
+"a": [
+"zoemen",
+"fluiten",
+"kraken",
+"zuchten"
+]
+},
+{
+"q": "Als Harmen kookt, eet je mee?",
+"a": [
+"altijd",
+"wat is het?",
+"alleen als het vis is",
+"ik heb al gegeten"
+]
+},
+{
+"q": "Hoe oud voel je je vandaag?",
+"a": [
+"acht",
+"mijn leeftijd",
+"honderd",
+"dat wisselt per uur"
+]
+},
+{
+"q": "Welke deur doe je open?",
+"a": [
+"de rode",
+"de kleine",
+"die op slot zit",
+"de koelkast"
+]
+},
+{
+"q": "Waar kijk je morgen naar uit?",
+"a": [
+"iets leuks",
+"iemand",
+"rust",
+"nog niets"
+]
+},
+{
+"q": "Hoe laat wil je morgen opstaan?",
+"a": [
+"vroeg",
+"gewoon",
+"uitslapen",
+"ligt aan de meeuwen"
+]
+},
+{
+"q": "Wat maakt morgen makkelijker?",
+"a": [
+"nu iets klaarleggen",
+"vroeg slapen",
+"hulp vragen",
+"niets, het komt goed"
+]
+},
+{
+"q": "Waar wil je volgende week tijd voor maken?",
+"a": [
+"mensen",
+"een project",
+"mezelf",
+"buiten"
+]
+},
+{
+"q": "Welke reis zou je willen maken?",
+"a": [
+"naar de zon",
+"naar de bergen",
+"naar vroeger",
+"naar huis"
+]
+},
+{
+"q": "Wat mag er minder in je leven?",
+"a": [
+"haast",
+"piekeren",
+"schermen",
+"spullen"
+]
+},
+{
+"q": "Wat mag er meer in je leven?",
+"a": [
+"rust",
+"lachen",
+"muziek",
+"mensen"
+]
+},
+{
+"q": "Welke gewoonte wil je houden?",
+"a": [
+"wandelen",
+"maken",
+"op tijd slapen",
+"koekjes"
+]
+},
+{
+"q": "Hoe goed ken je jezelf vandaag?",
+"a": [
+"heel goed",
+"redelijk",
+"ik verbaas me",
+"even kwijt"
+]
+},
+{
+"q": "Wat heb je nu nodig?",
+"a": [
+"rust",
+"gezelschap",
+"beweging",
+"een koekje"
+]
+},
+{
+"q": "Durfde je iets, deze week?",
+"a": [
+"ja",
+"bijna",
+"nee",
+"ik ben het van plan"
+]
+},
+{
+"q": "Wat zou een goede vriend nu tegen je zeggen?",
+"a": [
+"doe rustig aan",
+"ga ervoor",
+"bel me",
+"ruim eens op"
+]
+},
+{
+"q": "Zeg je vaker ja of nee?",
+"a": [
+"ja",
+"nee",
+"ja, maar ik bedoel nee",
+"hangt ervan af"
+]
+},
+{
+"q": "Ben je de baas over je tijd vandaag?",
+"a": [
+"ja",
+"half",
+"nee",
+"de kat is de baas"
+]
+},
+{
+"q": "Welk woord past bij deze week?",
+"a": [
+"druk",
+"goed",
+"zwaar",
+"anders"
+]
+},
+{
+"q": "Mag ik dit morgen nog eens vragen?",
+"a": [
+"altijd",
+"liever iets anders",
+"ja, maar korter",
+"verras me"
+]
+}
+],
+"days": {
+"2026-12-26": {
+"q": "Als je één ding van gisteren mocht bewaren... wat dan?",
+"a": [
+"een geur",
+"een geluid",
+"een gezicht"
+]
+}
+}
+}

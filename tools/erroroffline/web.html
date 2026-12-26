@@ -45,6 +45,7 @@ canvas{display:block;image-rendering:pixelated;border-radius:3px;touch-action:no
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #dev{min-width:min(366px,100%)}
 #V{height:44px;border:0;border-radius:22px;padding:0 20px;margin-top:12px;background:#4a2637;color:#fff6ea;font:600 16px/1 ui-rounded,system-ui,sans-serif;cursor:pointer}
+#Q{display:block;margin-top:12px;padding:12px 18px;border-radius:22px;background:#f6d080;color:#3a1826;font:600 16px/1.2 ui-rounded,system-ui,sans-serif;text-decoration:none}#Q[hidden]{display:none}
 #n{max-width:38ch;text-align:center;margin:10px 0 0;color:#e8c9bd;font:16px/1.45 ui-rounded,system-ui,sans-serif}
 </style>
 <div id="hinge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -54,7 +55,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="ab" class="well"><button id="X" aria-label="X: Glovia doet iets">X</button><button id="Y" aria-label="Y: Glovia zwaait">Y</button><button id="A">A</button><button id="B">B</button></div></div>
 <div id="low"><div class="holes" aria-hidden="true"></div><div id="fs"><i id="F" aria-hidden="true"></i><button id="S" aria-label="Start"></button></div><div class="holes" aria-hidden="true"></div></div></div>
 <button id="V" aria-pressed="true">Geluid aan</button>
-<p id="n">Dag 1, 26 december. Schuif de gele stip met de pijltjes, Glovia loopt erachteraan. Open met A, terug met B. De ronde knop in het midden opent de opties. Met X doet ze iets, met Y zwaait ze.</p>
+<a id="Q" hidden target="_blank" rel="noopener">Open je antwoorden op deze telefoon</a>
+<p id="n">Schuif de gele stip met de pijltjes, Glovia loopt erachteraan. Open met A, terug met B. De ronde knop in het midden opent de opties. Met X doet ze iets, met Y zwaait ze. Start pauzeert het lied, de podcast of de radio.</p>
 <script src="engine.js"></script>
 <script>
 {
@@ -71,8 +73,8 @@ function rainOn(y){if(!ac)return;if(!y){if(rain){rain.gain.gain.setTargetAtTime(
  if(rain)return;const n=ac.sampleRate*6,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let p=0,q=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p+=.12*(w-p);q+=.006*(w-q);const wave=.5+.5*Math.sin(i/n*Math.PI*4);d[i]=(w-p)*.10+p*.22+q*2.2*wave+(Math.random()<.0009?(Math.random()-.5)*.8:0)}}
  const s=ac.createBufferSource(),a=ac.createGain();s.buffer=b;s.loop=true;a.gain.value=0;a.gain.setTargetAtTime(vol?.5:0,ac.currentTime,.5);s.connect(a).connect(ac.destination);s.start();rain={src:s,gain:a}}
 // her small remarks: one file, one short piece at a time
-let vo,dv,voSrc;const dec=b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n)),raw={};for(const f of['vo','dv','SOM','SOV']){raw[f]=fetch(f+'.mp3').then(r=>r.arrayBuffer());raw[f].catch(()=>{})}
-function chat(){const i=X.chat();if(i<0||!vo||!ac||!vol)return;try{voSrc&&voSrc.stop()}catch(e){}voSrc=ac.createBufferSource();voSrc.buffer=i>=X.vfixed()?dv:vo;if(!voSrc.buffer)return;voSrc.connect(ac.destination);voSrc.start(0,Math.max(0,X.chata(i)-.02)+.05,X.chatl(i)+.08);window.__chat=(window.__chat||[]).concat(i)}
+let vo,dv,vq,voSrc;const dec=b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n)),raw={};for(const f of['vo','dv','vq','SOM','SOV']){raw[f]=fetch(f+'.mp3').then(r=>r.arrayBuffer());raw[f].catch(()=>{})}
+function chat(){const i=X.chat();if(i<0||!vo||!ac||!vol)return;try{voSrc&&voSrc.stop()}catch(e){}voSrc=ac.createBufferSource();voSrc.buffer=i>=1000?vq:i>=X.vfixed()?dv:vo;if(!voSrc.buffer)return;voSrc.connect(ac.destination);voSrc.start(0,Math.max(0,X.chata(i)-.02)+.05,X.chatl(i)+.08);window.__chat=(window.__chat||[]).concat(i)}
 function sound(){const s=X.sound();if(!s)return;const E=s-NT;if(!X.opt(9)&&E>=0&&E<4)return;
  if(E==0)return tone(660,.07,.12);if(E==1)return tone(440,.22,.14,'triangle',990);if(E==2)return tone(520,.16,.12,'triangle',260);if(E==3)return tone(300,.12,.10,'sine',520);
  if(E>=5&&E<9)return tone([659,523,392,294][E-5],.38,.2,'triangle');if(E==9){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.3,.15),i*110));return}
@@ -90,18 +92,35 @@ const LAST='error.offline.laatst';let known=0;
 function seen(){if(!on)return;known=Date.now();try{localStorage.setItem(LAST,known)}catch(e){}}
 function tell(){const n=new Date(),D=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2000,0,1))/864e5);let l=known;try{l=l||+localStorage.getItem(LAST)||0}catch(e){}X.today(D,n.getHours()*60+n.getMinutes()+n.getSeconds()/60,l?Math.min(1e6,Math.max(0,Math.round((n-l)/6e4))):-1)}
 setInterval(()=>{if(!document.hidden)seen()},2e4);addEventListener('pagehide',seen);
-// the song of the day plays on, softly, wherever nothing else has a voice of its own
-let so,sv,un;function under(){const b=on&&!document.hidden&&ac&&so&&sv?X.bg():0;
+// the song of the day in two tracks that run side by side; the engine says how loud each one is
+let so,sv,un;function under(){const live=on&&!document.hidden&&ac&&so&&sv,m=live?X.vmus():0,v=live?X.vvoc():0,b=m>0||v>0;
  if(b&&!un){const g=[so,sv].map(B=>{const s=ac.createBufferSource(),a=ac.createGain();s.buffer=B;s.loop=true;a.gain.value=0;s.connect(a).connect(ac.destination);return[s,a.gain]}),t=ac.currentTime+.05,p=X.bgat()%so.duration;g.forEach(([s])=>s.start(t,p));un={g,t,p}}
- if(!un)return;const n=ac.currentTime,q=vol?(X.menuopen()?.4:X.curapp()<0?.62:.42):0;un.g[0][1].setTargetAtTime(b?(b==2?q*.75:q):0,n,.35);un.g[1][1].setTargetAtTime(b==1?q*1.05:0,n,.4);
- if(b){X.bgpos((un.p+Math.max(0,n-un.t))%so.duration);un.z=0}else if((un.z=(un.z||0)+1)>60){un.g.forEach(([s])=>{try{s.stop()}catch(e){}});un=0}}
+ if(!un)return;const n=ac.currentTime;un.g[0][1].setTargetAtTime(vol?m:0,n,.3);un.g[1][1].setTargetAtTime(vol?v:0,n,.35);
+ if(b){X.bgpos((un.p+Math.max(0,n-un.t))%so.duration);un.z=0}else if((un.z=(un.z||0)+1)>50){un.g.forEach(([s])=>{try{s.stop()}catch(e){}});un=0}}
+// the program: the radio (and on the FunKey a podcast). Every piece is decoded when it is its turn
+const PF=c=>c==1?'SH':c==2?'rb':c==10?'SO':c>10?'L'+(c-11):'',bufs={};let P=null,pser=-1;
+const buf=f=>bufs[f]??=(()=>{for(const k of Object.keys(bufs))if(k!='rb'&&k!='SH'&&k!=f)delete bufs[k];return fetch(f+'.mp3').then(r=>r.arrayBuffer()).then(dec)})();
+function pstop(){if(P&&P.src){try{P.src.stop()}catch(e){}P.src=0}}
+function pplay(at){pstop();P.src=ac.createBufferSource();P.src.buffer=P.b;P.src.connect(P.gain);P.t0=ac.currentTime+.02;P.p0=Math.min(Math.max(0,at),P.b.duration-.05);P.src.start(P.t0,P.p0)}
+function program(){if(!on||!ac||!X)return;const c=X.pgcode(),ser=X.pgser();
+ if(!c||document.hidden){if(P){P.gain.gain.setTargetAtTime(0,ac.currentTime,.15);if((P.z=(P.z||0)+1)>25){P.pos=ppos();pstop();if(!c){P=null;pser=-1}}}return}
+ if(ser!=pser||!P){pser=ser;const f=PF(c);if(!f)return;if(!P||P.f!=f){pstop();const gain=ac.createGain();gain.gain.value=0;gain.connect(ac.destination);const q=P={f,gain,b:0,pos:0};buf(f).then(b=>{q.b=b}).catch(()=>{delete bufs[f]})}}
+ const v=X.vpg(),run=v>0;if(!P.b)return X.pgpos(-1,0,0,0);const t=X.pgseek();if(t>=0){P.pos=t;if(P.src||run)pplay(t)}
+ P.gain.gain.setTargetAtTime(vol?v:0,ac.currentTime,run?.12:.2);
+ if(run){P.z=0;if(!P.src)pplay(P.pos)}else if(P.src&&(P.z=(P.z||0)+1)>25){P.pos=ppos();pstop()}
+ const p=ppos();X.pgpos(ser,p,P.b.duration,p>P.b.duration-.05?1:0)}
+const ppos=()=>P?P.src?P.p0+Math.max(0,ac.currentTime-P.t0):P.pos:0;
+// the fire, made here: soft noise with little cracks
+let fi;function fireside(){if(!ac||!on)return;const v=vol&&!document.hidden?X.fire():0;if(!fi){if(v<=0)return;const n=ac.sampleRate*5,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0,p=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;l+=(w-l)*.09;if(Math.random()<.00012)p=1+Math.random()*3;p*=.992;d[i]=l*.09+w*p*.05}const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();fi=g.gain}fi.setTargetAtTime(v,ac.currentTime,.3)}
+// the square to scan: on this phone it can simply be opened
+let lk='';function link(){const p=X.qrtext(),m=new Uint8Array(mem.buffer);let t='';for(let i=p;m[i];i++)t+=String.fromCharCode(m[i]);if(t==lk)return;lk=t;$('Q').hidden=!t;if(t)$('Q').href=t}
 // the music of the time machine has its own player, so it goes on when Glovia stops talking
 function music(){const w=on&&cur==14&&!X.menuopen()&&X.curapp()==8&&!au.ended&&!document.hidden;if(w&&mu.paused&&!mu.wait){mu.wait=1;mu.muted=!vol;mu.play().catch(()=>{}).finally(()=>mu.wait=0)}else if(!w&&!mu.paused&&!mu.wait){mu.pause();mu.currentTime=0}}
-function draw(dt){follow();music();under();X.tick(dt,media());sound();chat();const p=X.frame_();g.putImageData(new ImageData(new Uint8ClampedArray(mem.buffer,p,240*240*4),240,240),0,0)}
+function draw(dt){follow();music();under();program();fireside();link();X.tick(dt,media());sound();chat();const p=X.frame_();g.putImageData(new ImageData(new Uint8ClampedArray(mem.buffer,p,240*240*4),240,240),0,0)}
 function loop(t){requestAnimationFrame(loop);if(t-last<31)return;const dt=last?Math.min(.1,(t-last)/1000):.033;last=t;draw(dt)}
 const K={L:0,R:1,U:2,D:3,A:4,B:5,S:6,M:7,X:8,Y:9};
 // options and her looks stay as they were left, on this phone only
-let kept='';const opts=()=>JSON.stringify(Array.from({length:15},(_,i)=>X.opt(i)));
+let kept='';const opts=()=>JSON.stringify(Array.from({length:20},(_,i)=>X.opt(i)));
 function keep(){const o=opts();if(o==kept)return;kept=o;try{localStorage.setItem('error.offline.opties',o)}catch(e){}if(!!X.opt(8)!=vol)setvol(!!X.opt(8))}
 function setvol(v){vol=v;X.setopt(8,v?1:0);au.muted=mu.muted=!v;if(rain)rain.gain.gain.setTargetAtTime(v?.5:0,ac.currentTime,.1);$('V').textContent=v?'Geluid aan':'Geluid uit';$('V').setAttribute('aria-pressed',v)}
 function press(k,d){if(!X||!on)return;X.key(K[k],d?1:0);keep();if(d&&X.curapp()>=0&&voSrc){try{voSrc.stop()}catch(e){}voSrc=null}$(k).classList.toggle('on',!!d);sound();follow()}
@@ -109,11 +128,11 @@ for(const k in K){const b=$(k);b.addEventListener('pointerdown',e=>{e.preventDef
 const KB={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',a:'A',Enter:'A',' ':'A',b:'B',Escape:'B',Backspace:'B',s:'S',m:'M',x:'X',y:'Y'};
 for(const n of['keydown','keyup'])addEventListener(n,e=>{const k=KB[e.key];if(!k||!on||(e.target.id=='V'&&/ |Enter/.test(e.key)))return;e.preventDefault();if(!e.repeat)press(k,n=='keydown')});
 addEventListener('blur',()=>{for(const k in K)press(k,0)});
-function begin(){if(on||!X)return;on=true;$('go').remove();try{ac=new (window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}tell();seen();sound();const wake=(a,f)=>{a.muted=true;a.src=f;a.wait=1;a.play().then(()=>{a.pause();a.currentTime=0}).catch(()=>{}).finally(()=>{a.wait=0;a.muted=!vol})};wake(au,'K0.mp3');let said=0;const hello=()=>{if(!said){said=1;X.opening()}};setTimeout(hello,2500);raw.vo.then(dec).then(b=>{vo=b;setTimeout(hello,250)}).catch(()=>{});raw.dv.then(dec).then(b=>dv=b).catch(()=>{});raw.SOM.then(dec).then(b=>{so=b}).catch(()=>{});raw.SOV.then(dec).then(b=>{sv=b}).catch(()=>{});mu.muted=true;mu.src='TMM.mp3';mu.wait=1;mu.play().then(()=>{mu.pause();mu.currentTime=0}).catch(()=>{}).finally(()=>mu.wait=0);for(const k of[14,15,16,18])fetch(FILES[k]+'.mp3').then(r=>r.ok?r.blob():0).then(b=>{if(b)blobs[k]=URL.createObjectURL(b.type.startsWith('audio')?b:new Blob([b],{type:'audio/mpeg'}))}).catch(()=>{})}
+function begin(){if(on||!X)return;on=true;$('go').remove();try{ac=new (window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}tell();seen();sound();const wake=(a,f)=>{a.muted=true;a.src=f;a.wait=1;a.play().then(()=>{a.pause();a.currentTime=0}).catch(()=>{}).finally(()=>{a.wait=0;a.muted=!vol})};wake(au,'K0.mp3');let said=0;const hello=()=>{if(!said){said=1;X.opening()}};setTimeout(hello,2500);raw.vo.then(dec).then(b=>{vo=b;setTimeout(hello,250)}).catch(()=>{});raw.dv.then(dec).then(b=>dv=b).catch(()=>{});raw.vq.then(dec).then(b=>vq=b).catch(()=>{});raw.SOM.then(dec).then(b=>{so=b}).catch(()=>{});raw.SOV.then(dec).then(b=>{sv=b}).catch(()=>{});mu.muted=true;mu.src='TMM.mp3';mu.wait=1;mu.play().then(()=>{mu.pause();mu.currentTime=0}).catch(()=>{}).finally(()=>mu.wait=0);for(const k of[13,14,15])fetch(FILES[k]+'.mp3').then(r=>r.ok?r.blob():0).then(b=>{if(b)blobs[k]=URL.createObjectURL(b.type.startsWith('audio')?b:new Blob([b],{type:'audio/mpeg'}))}).catch(()=>{})}
 $('go').addEventListener('click',begin);
 $('V').addEventListener('click',()=>{if(X){setvol(!vol);keep()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){seen();au.pause();mu.pause();ac&&ac.suspend()}else if(on){ac&&ac.resume();const away=Date.now()-known;tell();if(away>3e5)X.again();seen();if(cur&&!au.ended&&!X.paused())au.play().catch(()=>{})}});
 (async()=>{try{const[w,d]=await Promise.all([gun(ENGINE),gun(DATA)]);const mod=await WebAssembly.compile(w),im={};for(const i of WebAssembly.Module.imports(mod))(im[i.module]??={})[i.name]=()=>0;
- X=(await WebAssembly.instantiate(mod,im)).exports;mem=X.memory;X._initialize&&X._initialize();new Uint8Array(mem.buffer).set(d,X.blobp());X.init();try{const o=JSON.parse(localStorage.getItem('error.offline.opties')||'null');if(Array.isArray(o)&&o.length>=12&&o.length<=15&&o.every(Number.isInteger)){o.forEach((v,i)=>X.setopt(i,v));setvol(!!X.opt(8))}}catch(e){}kept=opts();window.__X=X;window.__draw=draw;$('gt').textContent='Tik om te beginnen';$('go').disabled=false;requestAnimationFrame(loop)}catch(e){$('gt').textContent='Laden lukte niet';console.error(e)}})();
+ X=(await WebAssembly.instantiate(mod,im)).exports;mem=X.memory;X._initialize&&X._initialize();new Uint8Array(mem.buffer).set(d,X.blobp());X.init();try{const o=JSON.parse(localStorage.getItem('error.offline.opties')||'null');if(Array.isArray(o)&&o.length>=12&&o.length<=20&&o.every(Number.isInteger)){o.forEach((v,i)=>X.setopt(i,v));setvol(!!X.opt(8))}}catch(e){}kept=opts();window.__X=X;window.__draw=draw;$('gt').textContent='Tik om te beginnen';$('go').disabled=false;requestAnimationFrame(loop)}catch(e){$('gt').textContent='Laden lukte niet';console.error(e)}})();
 }
 </script></body></html>

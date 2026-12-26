@@ -65,6 +65,516 @@
     "[sleepy, soft] Slaap lekker.",
     "[whispers] Welterusten. Ik doe het licht uit."
    ]
+  },
+  "v1": {
+   "voice": "glovia",
+   "paras": [
+    "[warm] Hoe voelt je lijf nu?",
+    "[warm] Heb je vandaag al water gedronken?",
+    "[warm] Waar zit de spanning in je lijf?",
+    "[warm] Hoeveel heb je vandaag gelopen?",
+    "[warm] Hoe moe ben je nu?",
+    "[warm] Heb je vandaag diep ademgehaald?",
+    "[warm] Ga je op tijd naar bed?",
+    "[warm] Hoe werd je wakker?",
+    "[soft, curious] Wat neemt nu de meeste ruimte in je hoofd?",
+    "[soft, curious] Hoe druk is het in je hoofd?",
+    "[soft, curious] Wat blijft er van vandaag hangen?",
+    "[soft, curious] Pieker je ergens over?",
+    "[soft, curious] Zou het helpen om erover te praten?",
+    "[soft, curious] Hoe is je humeur vergeleken met vanochtend?",
+    "[soft, curious] Wat zou je hoofd nu het liefst doen?",
+    "[soft, curious] Was er vandaag een moment dat je even alles vergat?",
+    "[cheerful] Wat is vandaag het belangrijkste?",
+    "[cheerful] Hoe vol is je dag?",
+    "[cheerful] Waar zie je vandaag een beetje tegenop?",
+    "[cheerful] Waar kijk je vandaag naar uit?",
+    "[cheerful] Loopt de dag zoals je wilde?",
+    "[cheerful] Wat kan vandaag ook morgen?",
+    "[cheerful] Wat is de kleinste stap die je nu kunt zetten?",
+    "[cheerful] Wat heb je vandaag afgemaakt?",
+    "[cheerful] Wat laat je liggen voor morgen?",
+    "[warm, curious] Wie heb je vandaag gesproken?",
+    "[warm, curious] Aan wie denk je nu?",
+    "[warm, curious] Wie zou blij zijn met een berichtje van jou?",
+    "[warm, curious] Heeft iemand je vandaag laten lachen?",
+    "[warm, curious] Heb jij iemand geholpen vandaag?",
+    "[warm, curious] Heb je genoeg mensen om je heen vandaag?",
+    "[warm, curious] Welk gesprek was het beste vandaag?",
+    "[warm, curious] Is er iets wat je iemand nog wilt zeggen?",
+    "[warm, curious] Bij wie kun je vandaag helemaal jezelf zijn?"
+   ]
+  },
+  "v2": {
+   "voice": "glovia",
+   "paras": [
+    "[curious] Hoeveel zin heb je in je werk vandaag?",
+    "[curious] Hoe gaat het werk?",
+    "[curious] Wat was het moeilijkst vandaag?",
+    "[curious] Wat ging er beter dan je dacht?",
+    "[curious] Doe je nu iets waar je goed in bent?",
+    "[curious] Heb je vandaag iets geleerd?",
+    "[curious] Wil je hierna pauze of doorgaan?",
+    "[playful] Wat heb je als laatste gegeten?",
+    "[playful] Heb je ontbeten?",
+    "[playful] Waar heb je trek in?",
+    "[playful] Met wie heb je gegeten?",
+    "[playful] Wat was het lekkerste van vandaag?",
+    "[playful] Koffie of thee?",
+    "[bright, curious] Ben je vandaag al buiten geweest?",
+    "[bright, curious] Wat hoor je nu buiten?",
+    "[bright, curious] Hoe ruikt het buiten?",
+    "[bright, curious] Heb je vandaag een vogel gezien?",
+    "[bright, curious] Hoe zag de lucht eruit vandaag?",
+    "[bright, curious] Waar zou je nu willen staan?",
+    "[bright, curious] Wat vind je van het weer van nu?",
+    "[bright, curious] Neem je vandaag een andere weg dan anders?",
+    "[excited, curious] Aan welk idee wil je verder?",
+    "[excited, curious] Heb je vandaag iets gemaakt?",
+    "[excited, curious] Hoe voelt het om iets te maken?",
+    "[excited, curious] Wat heb je het laatst gerepareerd?",
+    "[excited, curious] Welke muziek past bij nu?",
+    "[excited, curious] Wat wil je dit jaar leren?",
+    "[excited, curious] Welk idee kwam er vandaag langs?",
+    "[excited, curious] Werk je liever aan een ding of aan tien?",
+    "[calm, warm] Wat was het beste moment van vandaag?",
+    "[calm, warm] Welk cijfer geef je deze dag?",
+    "[calm, warm] Wat zou je overdoen als het kon?",
+    "[calm, warm] Waar ben je dankbaar voor vandaag?"
+   ]
+  },
+  "v3": {
+   "voice": "glovia",
+   "paras": [
+    "[calm, warm] Waar ben je trots op vandaag?",
+    "[calm, warm] Was het een dag om te onthouden?",
+    "[calm, warm] Wat verraste je vandaag?",
+    "[calm, warm] Wat nam vandaag de meeste energie?",
+    "[calm, warm] Wat gaf je vandaag energie?",
+    "[calm, warm] Ben je aardig geweest voor jezelf?",
+    "[calm, warm] Kun je de dag loslaten?",
+    "[playful, mysterious] Als je een dier was vandaag, welk dan?",
+    "[playful, mysterious] Welke kleur heeft vandaag?",
+    "[playful, mysterious] Als vandaag een film was, wat voor een?",
+    "[playful, mysterious] Als je nu ergens kon landen, waar?",
+    "[playful, mysterious] Welke superkracht had je vandaag nodig?",
+    "[playful, mysterious] Een geheim luik in de vloer. Wat ligt eronder?",
+    "[playful, mysterious] Welk geluid maakt je dag?",
+    "[playful, mysterious] Als Harmen kookt, eet je mee?",
+    "[playful, mysterious] Hoe oud voel je je vandaag?",
+    "[playful, mysterious] Welke deur doe je open?",
+    "[hopeful] Waar kijk je morgen naar uit?",
+    "[hopeful] Hoe laat wil je morgen opstaan?",
+    "[hopeful] Wat maakt morgen makkelijker?",
+    "[hopeful] Waar wil je volgende week tijd voor maken?",
+    "[hopeful] Welke reis zou je willen maken?",
+    "[hopeful] Wat mag er minder in je leven?",
+    "[hopeful] Wat mag er meer in je leven?",
+    "[hopeful] Welke gewoonte wil je houden?",
+    "[gentle] Hoe goed ken je jezelf vandaag?",
+    "[gentle] Wat heb je nu nodig?",
+    "[gentle] Durfde je iets, deze week?",
+    "[gentle] Wat zou een goede vriend nu tegen je zeggen?",
+    "[gentle] Zeg je vaker ja of nee?",
+    "[gentle] Ben je de baas over je tijd vandaag?",
+    "[gentle] Welk woord past bij deze week?",
+    "[gentle] Mag ik dit morgen nog eens vragen?"
+   ]
+  },
+  "vr": {
+   "voice": "glovia",
+   "paras": [
+    "[delighted] Kijk, daar word ik blij van.",
+    "[delighted] Ja! Meer daarvan.",
+    "[delighted] Dat schrijf ik op met een hartje.",
+    "[delighted] Mooi zo. Vasthouden.",
+    "[delighted] Heerlijk.",
+    "[delighted] Dat hoor ik graag.",
+    "[soft, caring] Dat mag er ook gewoon zijn.",
+    "[soft, caring] Dank je dat je het zegt.",
+    "[soft, caring] Kleine stapjes tellen ook.",
+    "[soft, caring] Het staat op papier. Nu hoef jij het niet vast te houden.",
+    "[soft, caring] Ik zet er thee bij. In gedachten.",
+    "[soft, caring] Morgen is er weer een nieuwe bladzijde.",
+    "[amused, teasing] Haha! Dat wist ik.",
+    "[amused, teasing] Typisch. Ik zeg niks.",
+    "[amused, teasing] Harmen zou nu zuchten.",
+    "[amused, teasing] Ha! Betrapt.",
+    "[amused, teasing] Dat komt in het dikke boek.",
+    "[amused, teasing] Ik had op iets anders gewed.",
+    "[thoughtful] Hm. Daar denk ik nog even over na.",
+    "[thoughtful] Duidelijk. Genoteerd.",
+    "[thoughtful] Dat onthoud ik.",
+    "[thoughtful] Goed om te weten.",
+    "[thoughtful] O ja? Daar vraag ik later nog naar.",
+    "[thoughtful] Interessant...",
+    "[proud] Kijk jou eens! Trots op je.",
+    "[proud] Dat doe je toch maar mooi.",
+    "[proud] Sterk hoor.",
+    "[proud] Daar mag je best even bij stilstaan.",
+    "[proud] Applaus! Ik klap met twee handen.",
+    "[proud] Dat ging niet vanzelf. Dat was jij.",
+    "[inviting] Zin in nog een vraag? Ik heb er honderd.",
+    "[explaining, cheerful] Houd je telefoon erbij. Dan stuur ik alles naar de andere Glovia."
+   ]
+  },
+  "rg": {
+   "voice": "glovia",
+   "paras": [
+    "[jingle voice, sing-song] Radio Offline! De hele dag, en ook 's nachts.",
+    "[amused] En dat was hem. Ik neurie hem nog tot vrijdag.",
+    "[curious] Harmen, wat is jouw lievelingsnummer?",
+    "[laughing] De misthoorn is geen nummer!",
+    "[cheerful] Hierna: een plaatje uit de kast. Ik heb hem afgestoft met mijn mouw.",
+    "[whispers] Voor wie nu nog wakker is. Of alweer.",
+    "[playful] Wist je dat sommige slakken drie jaar kunnen slapen? [pause] Harmen ook, bijna.",
+    "[curious] Harmen, wat zie je door het raam?",
+    "[teasing] Je eigen spiegelbeeld?",
+    "[warm] Dit is voor iedereen die net zijn sokken zoekt.",
+    "[energetic] Even strekken! Armen omhoog! Harmen, jij ook!",
+    "[giggles] Dat was een arm. Goed zo.",
+    "[curious] Weet jij waarom de zee zout is?",
+    "[laughs] Dat is het mooiste antwoord dat ik ken.",
+    "[mock serious] Verkeersinformatie. Er loopt een kip op de dijk. Richting het dorp.",
+    "[cheerful] We draaien door. Letterlijk. De plaat draait.",
+    "[playful] Raad het geluid! [makes a long squeaking sound] Iiiiiek.",
+    "[proud] De deur van het schuurtje! Bijna goed.",
+    "[gentle] Even stil. [pause] Hoor je dat? Dat is niets. Lekker, hè?",
+    "[curious] Harmen, ben je wel eens verliefd geweest?",
+    "[softly] Dat vraag ik later nog eens.",
+    "[bright] Je luistert nog steeds. Dat vind ik nou lief.",
+    "[cheerful] Tijd voor thee. Of voor muziek. Of voor thee met muziek.",
+    "[playful] Het hart van een blauwe vinvis weegt honderdtachtig kilo! Wat weegt dat van jou, Harmen?",
+    "[sing-song] Offline, offline, alles is hier offline!",
+    "[announcer] En nu, helemaal zelf uitgezocht, met mijn ogen dicht."
+   ]
+  },
+  "rh": {
+   "voice": "harmen",
+   "paras": [
+    "[grumbles] De misthoorn. In fa.",
+    "[deadpan] Hij houdt zijn toon langer vast dan jij.",
+    "[gruffly] Ik slaap niet. Ik rust mijn ogen uit. Sinds negentienzesennegentig.",
+    "[slowly] Water. [pause] Meer water.",
+    "[dry] Knappe man wel.",
+    "[straining, groans] Zo. Meer zit er niet in.",
+    "[gruffly, softly] Omdat alle zeelui erin gehuild hebben. [clears throat] Van de wind.",
+    "[grumbles] Die kip is van mij. Ze heet Mevrouw de Boer.",
+    "[flatly] Mijn knie.",
+    "[grumbles] Het had mijn knie kunnen zijn.",
+    "[long pause, quietly] Eén keer. Ze heette de Grietje. En de boot ook.",
+    "[dry] Meer. [pause] Vandaag wel.",
+    "[sighs] Vroeger draaide je een plaat. Nu draait de plaat jou.",
+    "[gruff] Koffie is op. [pause] Dat is ook nieuws.",
+    "[mutters] Admiraal zingt beter. En die is een meeuw.",
+    "[grudgingly] Dit nummer. [pause] Het kan erger. Het kan regenen."
+   ]
+  },
+  "lied-koffie": {
+   "kind": "music",
+   "prompt": "60 seconds. Warm Dutch folk waltz in 3/4, 92 bpm, fingerpicked nylon guitar, soft accordion, brushed snare, close female vocal, intimate and slightly playful, sung in Dutch with clear words. Short 6 second intro, two verses, gentle ending.\n\nLyrics:\nDe ketel fluit, het raam beslaat\nde krant ligt nog te dromen\nik zet een kopje bij de straat\nvoor wie er langs zou komen\n\nKoffie voor de wind\nkoffie voor de regen\nen een warme stoel\nals je mij komt tegen",
+   "name": "Koffie voor de wind",
+   "lyrics": [
+    [
+     "De ketel fluit, het raam beslaat",
+     "de krant ligt nog te dromen"
+    ],
+    [
+     "ik zet een kopje bij de straat",
+     "voor wie er langs zou komen"
+    ],
+    [
+     "Koffie voor de wind",
+     "koffie voor de regen"
+    ],
+    [
+     "en een warme stoel",
+     "als je mij komt tegen"
+    ]
+   ]
+  },
+  "lied-bus": {
+   "kind": "music",
+   "prompt": "60 seconds. Dreamy Dutch synth-pop, 104 bpm, warm analog bass, soft arpeggios, tight small drum machine, airy female vocal, nostalgic night drive along the sea, sung in Dutch with clear words. Short 6 second intro, verse, chorus, gentle ending.\n\nLyrics:\nDe laatste bus rijdt door de nacht\nhet licht glijdt langs de ramen\ner is niemand die nu wacht\nwe zijn gewoon even samen\n\nLaat de lampen maar branden\nlaat de zee maar gaan\nik houd de nacht in mijn handen\nen de maan blijft staan",
+   "name": "Laatste bus",
+   "lyrics": [
+    [
+     "De laatste bus rijdt door de nacht",
+     "het licht glijdt langs de ramen"
+    ],
+    [
+     "er is niemand die nu wacht",
+     "we zijn gewoon even samen"
+    ],
+    [
+     "Laat de lampen maar branden",
+     "laat de zee maar gaan"
+    ],
+    [
+     "ik houd de nacht in mijn handen",
+     "en de maan blijft staan"
+    ]
+   ]
+  },
+  "lied-meeuw": {
+   "kind": "music",
+   "prompt": "60 seconds. Cheerful Dutch swing jazz, 138 bpm, upright bass, brushed drums, clarinet, piano, witty light female vocal, small smoky cafe by the harbour, sung in Dutch with clear words. Short 5 second intro, verse, chorus, playful ending.\n\nLyrics:\nEen meeuw stal mijn boterham\nhij vloog ermee naar het westen\nhij keek nog om, zo mak als een lam\nen at toen zelf de beste\n\nO, meeuw, geef terug\ngeef terug wat je nam\nje bent wel erg vlug\nmet mijn boterham",
+   "name": "Meeuw, geef terug",
+   "lyrics": [
+    [
+     "Een meeuw stal mijn boterham",
+     "hij vloog ermee naar het westen"
+    ],
+    [
+     "hij keek nog om, zo mak als een lam",
+     "en at toen zelf de beste"
+    ],
+    [
+     "O, meeuw, geef terug",
+     "geef terug wat je nam"
+    ],
+    [
+     "je bent wel erg vlug",
+     "met mijn boterham"
+    ]
+   ]
+  },
+  "lied-sneeuw": {
+   "kind": "music",
+   "prompt": "60 seconds. Slow tender Dutch lullaby, 66 bpm, felt piano, soft strings, distant celesta, breathy warm female vocal, snow falling at night, sung in Dutch with clear words. Short 7 second intro, two verses, very soft ending.\n\nLyrics:\nDe sneeuw maakt alle straten stil\nde lantaarn draagt een muts\nde nacht doet zachtjes wat hij wil\nen geeft het raam een kus\n\nSlaap maar, dorp aan zee\nslaap maar, oude haven\nik neem je dromen mee\ntot morgen, langs de graven van de golven",
+   "name": "Slaap maar, dorp",
+   "lyrics": [
+    [
+     "De sneeuw maakt alle straten stil",
+     "de lantaarn draagt een muts"
+    ],
+    [
+     "de nacht doet zachtjes wat hij wil",
+     "en geeft het raam een kus"
+    ],
+    [
+     "Slaap maar, dorp aan zee",
+     "slaap maar, oude haven"
+    ],
+    [
+     "ik neem je dromen mee",
+     "tot morgen, langs de graven van de golven"
+    ]
+   ]
   }
- }
+ },
+ "banter": [
+  [
+   [
+    "g",
+    0
+   ]
+  ],
+  [
+   [
+    "g",
+    1
+   ]
+  ],
+  [
+   [
+    "g",
+    2
+   ],
+   [
+    "h",
+    0
+   ],
+   [
+    "g",
+    3
+   ],
+   [
+    "h",
+    1
+   ]
+  ],
+  [
+   [
+    "g",
+    4
+   ]
+  ],
+  [
+   [
+    "g",
+    5
+   ]
+  ],
+  [
+   [
+    "g",
+    6
+   ],
+   [
+    "h",
+    2
+   ]
+  ],
+  [
+   [
+    "g",
+    7
+   ],
+   [
+    "h",
+    3
+   ],
+   [
+    "g",
+    8
+   ],
+   [
+    "h",
+    4
+   ]
+  ],
+  [
+   [
+    "g",
+    9
+   ]
+  ],
+  [
+   [
+    "g",
+    10
+   ],
+   [
+    "h",
+    5
+   ],
+   [
+    "g",
+    11
+   ]
+  ],
+  [
+   [
+    "g",
+    12
+   ],
+   [
+    "h",
+    6
+   ],
+   [
+    "g",
+    13
+   ]
+  ],
+  [
+   [
+    "g",
+    14
+   ],
+   [
+    "h",
+    7
+   ]
+  ],
+  [
+   [
+    "g",
+    15
+   ],
+   [
+    "h",
+    12
+   ]
+  ],
+  [
+   [
+    "g",
+    16
+   ],
+   [
+    "h",
+    8
+   ],
+   [
+    "g",
+    17
+   ],
+   [
+    "h",
+    9
+   ]
+  ],
+  [
+   [
+    "g",
+    18
+   ]
+  ],
+  [
+   [
+    "g",
+    19
+   ],
+   [
+    "h",
+    10
+   ],
+   [
+    "g",
+    20
+   ]
+  ],
+  [
+   [
+    "g",
+    21
+   ]
+  ],
+  [
+   [
+    "g",
+    22
+   ],
+   [
+    "h",
+    13
+   ]
+  ],
+  [
+   [
+    "g",
+    23
+   ],
+   [
+    "h",
+    11
+   ]
+  ],
+  [
+   [
+    "g",
+    24
+   ]
+  ],
+  [
+   [
+    "g",
+    25
+   ]
+  ],
+  [
+   [
+    "h",
+    14
+   ]
+  ],
+  [
+   [
+    "h",
+    15
+   ]
+  ]
+ ]
 }

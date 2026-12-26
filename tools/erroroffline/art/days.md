@@ -3,7 +3,7 @@
 - paper: weather; container fire Zandkreekweg, first New Year with a firework ban; 16,000 whales off East Greenland; Japan's new emperor 1926
 - letter: Marie to Jan, frozen ditches, first time skating without a chair, fell three times
 - song: Wind boven Den Helder (lo-fi, a walk on the dike)
-- radio play 1: wind force ten, no moon, Harmen alone at the wheel of the Grietje; a light on the water where no light should be, and it blinks back
+- radio play 1: wind force ten, no moon, Harmen alone at the wheel of the Grietje; a light on the water where no light should be; he blinks once with his lamp, it blinks back twice (his knee had warned him; the sea held its breath at a quarter to four)
 - question: one thing of yesterday to keep: a smell, a sound, a face
 - diary: ghosts game (25), lights in the tree (24), gull eats Harmen's bread (23), storm and a cat (22), shortest day and Orion (21)
 - time machine: 26 December 1926, frost all day, Helder without "Den", the Zuiderzee before the dam, Hirohito

@@ -4,18 +4,6 @@ import datetime,shutil,random,itertools
 from lib import *
 D=json.load(open(ROOT+'/day/day.json'));B=ROOT+'/build/data';shutil.rmtree(B,ignore_errors=True);os.makedirs(B);date=D['date'];dt=datetime.date.fromisoformat(date)
 PRE=D.get('premade','');MD=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];WD=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag']
-EX={'é':0,'ë':1,'ï':2,'ö':3,'ü':4,'è':5,'á':6,'ó':7,'ç':8,'ê':9,'à':10,'É':11,'€':12,'í':13,'ú':14,'ñ':15}
-def cs_(s):
-    if s is None:return '0'
-    o=''
-    for c in s.replace('’',"'").replace('‘',"'").replace('“','"').replace('”','"').replace('–','-').replace('—','-').replace('…','...').replace('°','\x7f'):
-        if c in EX:o+='\\%03o'%(128+EX[c])
-        elif c in '"\\':o+='\\'+c
-        elif 32<=ord(c)<127:o+=c
-        elif c=='\x7f':o+='\\177'
-        else:sys.exit(f'the screen font has no {c!r} (in {s!r})')
-    return '"'+o+'"'
-ar=lambda l:'{'+','.join(cs_(x) for x in l)+'}'
 # ---------- the blob: font, maps, caption cards
 blob=bytearray();H=[];IDX={}
 def add(b):
@@ -56,7 +44,7 @@ for k in range(2,6): # the older pages keep the voice they got on their own day
     else:sys.exit('no sound for diary page %d: run pipe/prev.py first'%k)
 clip('KS',C['treasure']);clip('BR',C['letter'])
 # ---------- the radio play: Harmen, with an optional bed of sound under him
-pl=C['play']
+pl=C['play'];MARKS0=[]
 if isinstance(pl,str):clip('HO',pl)
 else:
     s=[];W=[];t=1.2
@@ -67,6 +55,8 @@ else:
     if pl.get('bed'):
         m=loop(load(f'{CACHE}/takes/{date}-{pl["bed"]}.mp3'),N);m*=pl.get('bed_level',.05)/np.sqrt((m**2).mean());m*=1-.5*talkenv(v);f=SR;m[:f]*=np.linspace(0,1,f);m[-2*f:]*=np.linspace(1,0,2*f);v=v+m
     enc(v,f'{B}/HO.mp3');track('HO',packcaps(cards(W)))
+    for name,w in pl.get('marks',{}).items(): # {"LICHT":["licht",1]}: the first time that word is heard becomes HO_LICHT
+        w,n=w if isinstance(w,list) else (w,1);at=[a for x,a,_ in W if norm(x)==norm(w)];assert len(at)>=n,f'play: mark {name}: no word {w!r} ({n})';MARKS0.append('#define HO_%s %.2ff'%(name,at[n-1]))
 # ---------- the sound walk: a loop without a seam
 w=C['walk']
 if w.startswith('pre:'):reenc(f'{PRE}/web/{w[4:]}.mp3',f'{B}/WALK.mp3')
@@ -81,9 +71,9 @@ def sprite(items,out):
     enc(np.concatenate(o),out,lufs=None);return A,L
 A,L=sprite([C['question']]+C['replies']+[C['hello']],f'{B}/dv.mp3')
 H.append('static const float DVA[5]={%s},DVL[5]={%s};'%(','.join('%.3ff'%a for a in A),','.join('%.3ff'%a for a in L)))
-shutil.copy(ROOT+'/assets/vo.mp3',f'{B}/vo.mp3')
+for f in('vo','vq','rb'):shutil.copy(ROOT+f'/assets/{f}.mp3',f'{B}/{f}.mp3') # remarks, the hundred questions, radio talk: made by vo_fixed.py and vq.py
 # ---------- films: time machine (voice apart from the music) and documentary (one mix)
-MARKS=[]
+MARKS=MARKS0
 def film(key,n,cfg):
     """parts one after another; every part starts with a moment without words. cfg: take, music, parts, lead (seconds of silence before each part's words), tail, fx [[sound, take-word, offset, gain]]"""
     t=0;S=[];place=[];W=[]
@@ -131,6 +121,19 @@ else:
     ps=[(a+' '+b).strip() for a,b in j['lyrics']];out,ok=retext(raw,ps);assert ok>.5,f'only {ok:.0%} of the lyrics were sung as written';LYC=[];LT_=ps
     for (a,b),w in zip(j['lyrics'],out):LYC.append((w[0][1]-.3,w[-1][2]+.8,[x[1] for x in w],sheet([a.split()]+([b.split()] if b else [])),2))
 track('SO',packcaps([],extra=LYC),SOLEN);H.append('#define SOLEN %.3ff\ntypedef struct{float a,b;const char*s;}Ly;static const Ly LY[]={%s};\n#define NLY %d'%(SOLEN,','.join('{%.2ff,%.2ff,%s}'%(c[0],c[1],cs_(t)) for c,t in zip(LYC,LT_)),len(LYC)))
+# ---------- the record box of the radio: songs of earlier mornings (cache/lib, filled by prev.py), newest first; the song of today comes on top by itself
+LIB=json.load(open(f'{CACHE}/lib/lib.json')) if os.path.exists(f'{CACHE}/lib/lib.json') else []
+if len(LIB)<4: # the very first records
+    fx=json.load(open(ROOT+'/assets/fixed.json'))['takes'];os.makedirs(CACHE+'/lib',exist_ok=True)
+    for k in('koffie','bus','meeuw','sneeuw'):
+        t=fx['lied-'+k];j=json.load(open(f'{CACHE}/takes/lied-{k}.json'));raw=[(w['text'].strip(),w['start'],w['end']) for w in j['words'] if w.get('type','word')=='word' and w['text'].strip()];ps=[a+' '+b for a,b in t['lyrics']];out,ok=retext(raw,ps);assert ok>.6
+        s=load(f'{CACHE}/takes/lied-{k}.mp3');s=s*.13*1.15/np.sqrt((s**2).mean());enc(s,f'{CACHE}/lib/{k}.mp3',32,lufs=None);LIB.append({'f':k+'.mp3','name':t['name'],'date':'','len':len(s)/SR,'lines':[[round(w[0][1]-.3,2),round(w[-1][2]+.8,2),x] for w,x in zip(out,[a+' '+b for a,b in t['lyrics']])]})
+    json.dump(LIB,open(f'{CACHE}/lib/lib.json','w'),ensure_ascii=False)
+LIB=LIB[:14];ll=[]
+for i,x in enumerate(LIB):shutil.copy(f'{CACHE}/lib/{x["f"]}',f'{B}/L{i}.mp3')
+off=[0]
+for x in LIB:ll+=x['lines'];off.append(len(ll))
+H.append('#define NLIB %d\ntypedef struct{const char*n;float len;int a,b;}Rec;static const Rec LIBR[NLIB+1]={%s,{0,0,0,0}};\nstatic const Ly LIBY[]={%s};\n#define DAY_SONG %s'%(len(LIB),','.join('{%s,%.2ff,%d,%d}'%(cs_(x['name']),x['len'],off[i],off[i+1]) for i,x in enumerate(LIB)),','.join('{%.2ff,%.2ff,%s}'%(a,b,cs_(s)) for a,b,s in ll),cs_(D['song']['name'])))
 # ---------- the radio show: two voices, a bed of music, the song inside it
 if PRE:
     reenc(f'{PRE}/web/sh.mp3',f'{B}/SH.mp3',40);track('SH',prepack('sh'));H.append(open(f'{PRE}/show.h').read().strip())
@@ -165,6 +168,6 @@ import levels
 H.append('static const char*LV[3]={%s};'%','.join('"%s"'%l for l in (D.get('levels') or levels.make(NUM))))
 names=['K0','K1','K2','K3','K4','D1','D2','D3','D4','D5','KS','BR','HO','TM','DC','SH','IA','SO','WALK','POD']
 H.append('enum{S_NONE,%s,S_NTRK};\ntypedef struct{const char*f;int t,b;float len;}Trk;\nstatic const Trk TR_[]={{0,0,0,0},%s};'%(','.join('S_'+n for n in names),','.join('{"%s",%d,%d,%.3ff}'%(n+'.mp3',IDX[n]['t'],IDX[n]['b'],IDX[n]['len']) if n in IDX else '{0,0,0,0}' for n in names)))
-H.append('#define D_LEN %d'%len(blob));open(B+'/day.bin','wb').write(blob);json.dump({'date':date,'tracks':IDX},open(B+'/tracks.json','w'))
+H.append('#define D_LEN %d'%len(blob));open(B+'/day.bin','wb').write(blob);json.dump({'date':date,'tracks':IDX,'song':{'name':D['song']['name'],'date':date,'len':SOLEN,'lines':[[round(c[0],2),round(c[1],2),t] for c,t in zip(LYC,LT_)]},'lib':[dict(x,f=f'L{i}.mp3') for i,x in enumerate(LIB)]},open(B+'/tracks.json','w'))
 open(ROOT+'/day.gen.h','w').write('/* made by pipe/make.py: do not edit */\n'+'\n'.join(H)+'\n')
 print('data %.2f MB, sound %.0f s'%(sum(os.path.getsize(B+'/'+f) for f in os.listdir(B))/1e6,sum(v['len'] for v in IDX.values())))

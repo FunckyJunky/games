@@ -322,6 +322,23 @@
   "wandeling": {
    "kind": "sfx",
    "prompt": "Seamless ambience: soft steady rain at dawn in a small Japanese fishing harbour, drops on wooden boats and calm water, rope creaking, a distant buoy bell, no voices, no music"
+  },
+  "hoorspel": {
+   "voice": "harmen",
+   "paras": [
+    "[gruff, slowly] Nou. Aflevering een. De nacht van de Grietje.",
+    "[quietly] Windkracht tien, en geen maan. Ik stond alleen aan het roer. De jongens lagen beneden, groen als zeewier.",
+    "[grumbles] Mijn knie had het gezegd. Harmen, zei hij, blijf thuis. [sighs] Maar wie luistert er nou naar een knie.",
+    "[tense, low] Om kwart voor vier werd het ineens stil. Niet minder wind. Gewoon... stil. Alsof de zee haar adem inhield.",
+    "[whispers] Toen zag ik een licht. Laag op het water. Waar geen licht hoort te zijn. Geen boot. Geen boei. Ik ken ze allemaal.",
+    "[slowly, tense] Ik pakte mijn lamp, en ik knipperde. Een keer.",
+    "[whispers, awed] En het licht... knipperde terug. [pause] Twee keer.",
+    "[gruffly] Morgen meer. Doe het raam dicht."
+   ]
+  },
+  "storm": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: inside the wheelhouse of an old wooden fishing boat in a heavy night storm, howling wind, waves breaking over the bow, creaking timber, low diesel engine, no voices, no music"
   }
  },
  "clips": {
@@ -362,9 +379,41 @@
   "diary": "pre:d1",
   "letter": "pre:br",
   "treasure": "pre:ks",
-  "play": "pre:ho",
+  "play": {
+   "take": "hoorspel",
+   "paras": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "bed": "storm",
+   "gap": 0.9,
+   "marks": {
+    "LICHT": [
+     "licht",
+     1
+    ],
+    "LAMP": [
+     "knipperde",
+     1
+    ],
+    "TERUG": [
+     "knipperde",
+     2
+    ],
+    "STIL": [
+     "stil",
+     1
+    ]
+   }
+  },
   "walk": "wandeling"
  },
  "premade": "/home/claude/song",
- "notes": "Dag 1. Nieuw: de camera duikt het hutje in en betrapt Glovia op iets geks, buiten is het hetzelfde weer als echt, en ze zegt gedag als je weggaat. Ze stelt je vragen, schrijft mee en maakt een kaartje van je dag."
+ "notes": "Radio die eindeloos doorgaat, 100 vragen van Glovia met een QR-code naar je telefoon, de krant op de bank, een langer hoorspel met uitzoomen langs het vuur, en schuifjes voor lied en podcast."
 }

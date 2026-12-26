@@ -1,9 +1,11 @@
 /* vraag.h - how the morning talk looks and moves; its words are in vraag_words.h */
 static void qstart(void){qph=Q_ASK;qt=0;qpt=0;qpop=0;voxf(qstep==6?VON:QV0+qstep);}
-static void qopen(void){qwob=0;qcard=0;if(qstep<QN)qstart();else voxf(QV0+27);}
+static int bmode;static void bopen(void),bphone(void);
+static void qopen(void){qwob=0;qcard=0;bmode=0;if(qstep<QN){if(!qstep&&tslot()>=3)bopen();else qstart();}else voxf(1130);}
 static void qsave(void){hist[0].date=DAY_NUM;for(int i=0;i<QN;i++)hist[0].v[i]=qv[i];}
 static void qkey(int k,int lr,int ud){
- if(qstep>=QN){if(k==K_A&&qcard>1){qstep=0;play(S_PAGE);qstart();}return;}
+ if(qstep>=QN){if(k==K_A&&qcard>.6f){play(S_PAGE);bopen();}if(k==K_X){play(S_OPEN);bphone();}return;}
+ if(k==K_X){play(S_OPEN);bphone();return;}
  if(qph==Q_ASK){int d=lr?lr:-ud,n=QM[qstep],*v=&qv[qstep],o=*v;if(!lr&&!ud&&k!=K_A)return;
   if(k==K_A){qph=Q_WRITE;qpt=0;play(S_PEN);return;}
   if(qstep==0||qstep==3)*v=cl(*v+d,0,n-1);else if(qstep==5){if(lr)*v=*v%3+lr<0?*v+2:*v%3+lr>2?*v-2:*v+lr;if(ud)*v=(*v+3)%6;}else if(qstep==6)*v=(*v+(ud?ud:lr)+n)%n;else *v=(*v+(lr?lr:ud)+n)%n;
@@ -106,7 +108,7 @@ static void qcarddraw(float dt){qcard+=dt;float in=ss(0,.6f,qcard);for(int y=0;y
    /* the week: how you slept, and the weather in your head */
    rect(16,Y+122,208,1,0xe0ccb0);T("jouw week",16,Y+122,1,0xa8846a);static const char*DD="zmdwdvz";for(int d=0;d<7;d++){int X=92+d*20,k=-1;for(int i=0;i<7;i++)if(hist[i].date==DAY_NUM-6+d)k=i;char c[2]={DD[(DAY_DOW+1+d)%7],0};T(c,X-3,Y+166,1,d==6?0xc8505a:0xa8846a);if(k<0){for(int i=0;i<8;i+=2)rect(X-4+i,Y+162,1,1,0xd0b8a0);continue;}int h=2+hist[k].v[0]*1.9f;h=(int)(h*ss(.4f+d*.08f,.9f+d*.08f,qcard));rect(X-5,Y+165-h,10,h,d==6?0xe08a96:0xc8b0c8);rect(X-5,Y+165-h,10,1,0xffffff);if(d==6||hist[k].v[2]>=0)qweather(hist[k].v[2],X,Y+133,.30f);}
    T("slaap en weer",16,Y+142,1,0xc8ac94);}}
- const char*K_[4]={"A","nog eens","B","terug"};qkeys(K_,2);}
+ const char*K_[6]={"A","vragen","X","telefoon","B","terug"};qkeys(K_,3);}
 static void a_vraag(float dt){qwob=fmaxf(0,qwob-dt);
  if(qstep>=QN){qcarddraw(dt);return;}
  qt+=dt;qpt+=dt;

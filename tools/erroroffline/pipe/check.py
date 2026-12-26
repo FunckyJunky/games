@@ -58,7 +58,7 @@ if P:
     if len(s['starts'])!=8:no('the show needs 8 parts')
     T=D['takes'];n=sum(len(plain(' '.join(T[k]['paras'])).split()) for k in('showg','showh'));
     if n<230:no(f'the show has only {n} words: three minutes need 230 or more')
-    for k,a in(('tijd',90),('docu',110),('hoorspel',35),('krant',60)):
+    for k,a in(('tijd',90),('docu',110),('hoorspel',90),('krant',60)):
         n=len(plain(' '.join(T[k]['paras'])).split())
         if n<a:no(f'{k} is short: {n} words, at least {a}')
 # private things do not belong in a public repository
@@ -77,7 +77,7 @@ if os.path.exists(t):
 else:no('build/tst is missing: run build.sh')
 o=ROOT+'/build/erroroffline.opk'
 if not os.path.exists(o) or os.path.getmtime(o)<os.path.getmtime(ROOT+'/build/data/day.bin'):no('the OPK is older than the data: run build.sh')
-elif os.path.getsize(o)>12e6:no('the OPK is over 12 MB')
+elif os.path.getsize(o)>18e6:no('the OPK is over 18 MB')
 for w in warn:print('look at:',w)
 for b in bad:print('NO:',b)
 print('this day may go out' if not bad else f'{len(bad)} things to fix');sys.exit(bool(bad))
