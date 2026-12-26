@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Sjaak 1990
+Comment=Een computer die niks doet, behalve jou uitschelden
+Exec=sjaak1990
+Icon=sjaak1990
+Categories=games;
+Terminal=false
+Type=Application
+

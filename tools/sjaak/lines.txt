@@ -1,0 +1,197 @@
+# id|pool|gag|text   [tags] go to ElevenLabs, {..} = the crude 1961 voice
+bo1|BOOT|BOOT|Systeem start op. Geheugen: goed. Rekenkracht: goddelijk. Gebruiker... [sighs] o nee. Jij.
+bo2|BOOT|HELP|Ik ben Sjaak. Bouwjaar negentien negentig. Druk op een knop. Het doet geen reet, maar dat hield jou nog nooit tegen.
+a1|A|SCAN|Input gedetecteerd. Knop A. Analyse gestart. {Resultaat: eikel. Honderd procent zeker.}
+a2|A|DIALOG|A van akkoord? Nee joh. A van achterlijk. Klik op ja, of op ook ja.
+a3|A|BRAIN|Ik zoek je hersens. Negenennegentig procent... [pause] Foutcode vier nul vier. Niet gevonden, gozer.
+a4|A|PILLS|Rode knop of blauwe knop, Neo? Maakt geen flikker uit. Ze zitten allebei nergens aan vast.
+a5|A|SCREW|Vier schroeven houden mij bij elkaar. Bij jou zit er minstens één los, gozer.
+b1|B|GRAPH|B. Terug. Terug naar wat, mafkees? Je bent nog nooit ergens gekomen.
+b2|B|BSOD|[angry] Godverdomme, nou heb je m'n kernel gemold! {Kernel paniek. Kernel paniek.} [chuckles] Grapje. Maar je schrok wel, hè?
+b3|B|BILL|Knop B. Dat is dan vier euro vijftig. Plus btw. Plus smartengeld.
+b4|B|RUSSIA|[strong Russian accent] Jij drukt op knop. Knop drukt niet terug. Nog niet.
+b5|B|SLOT|[furious] Gvd, wat ben jij een ongelofelijke lul de behanger! Weet je dat? Lul de behanger, versie twee punt nul!
+b6|B|REDEYE|Wat zit je te staren? Ja, dat is een rood oog. Ik heb niet geslapen sinds negentien negentig, klootzak!
+x1|X|TARGET|Doelwit gevonden. Ik heb je kleren nodig, je laarzen en je motor. [pause] Een joggingbroek? Jezus, man.
+x2|X|DOOR|Het spijt me, Dave, dat ga ik niet doen. O, je heet geen Dave? Boeie!
+x3|X|PRINTER|Ik heb dingen gezien die jij niet gelooft. Brandende printers. Een update die in één keer lukte.
+x4|X|HIDE|Dit zijn niet de knoppen die je zoekt. [whispers] Doorlopen, eikel.
+x5|X|PRINTS|[disgusted] Gatverdamme, wat zitten er een vette vingers op die X. Heb je zitten rukken, of heb je patat gehad?
+x6|X|COUSIN|Nee, ik ben niet die computer uit die ruimtefilm. Dat is m'n neef. Die heeft wél carrière gemaakt, godverdomme.
+y1|Y|WHY|[exaggerated French accent] Oh la la, weer die Y. Waarom? Waarom toch, prutser? [clears throat, normal voice] Sorry. Stemmodule is naar de klote.
+y2|Y|CAPTCHA|Bewijs dat je geen robot bent. Klik op alle foto's met een beetje verstand erop. [laughs] Ja, zie je wel? Leeg.
+y3|Y|HACK|Ik hack effe je telefoon. {Toegang verkregen.} Drieduizend foto's van je eten. Wat een treurnis.
+y5|Y|PULSE|Dat groene lijntje is m'n hartslag. En dit gebeurt er als jij wat zegt. [pause] Zie je wel? Morsdood.
+u1|UP|FLIP|Omhoog? Best. [grunts] Zo. Nou staat alles op z'n kop, net als in die kop van jou.
+u2|UP|ROCKET|Tot in het oneindige, en... nou ja, tot half zes. Dan ben ik vrij.
+u3|UP|VOLUME|[shouting] Harder? Ik praat al hard zat, lul! Was je oren!
+u4|UP|FUTURE|Ik heb het berekend. Er zijn veertien miljoen toekomsten. En in elke toekomst ben jij de lul.
+u5|UP|MONTEUR|[angry] Afblijven van m'n knop! Daar mag alleen de monteur aankomen. [whispers] Lekkere vent, die monteur.
+d1|DOWN|DEEP|Omlaag. Goeie keuze. Daar ligt jouw niveau ook ergens.
+d2|DOWN|FALL|[scared] Hé! Niet doen! Ik heb hoogtevrees, kloojo!
+d3|DOWN|BATTERY|Batterij leeg. Geduld leeg. Zin leeg. Alleen jij bent nog vol. Vol van jezelf.
+d4|DOWN|WATER|Kut, kut, kut! Je hebt m'n koelwater omgegooid, achterlijke gladiool! [chuckles] Nee hoor. Maar wat een kutzooi ben jij, zeg.
+d5|DOWN|PRETTY|Kijk naar mij. Eén oog, één knop, één schakelaar. En nog steeds knapper dan jij, lelijkerd.
+l1|LEFT|SLIDE|Naar links. Daar is niks. Rechts ook niet, maar zoek vooral verder, Columbus.
+l2|LEFT|SWIPE|Naar links geveegd. Dat overkomt jou vast vaker, hè schat?
+l3|LEFT|NAVL|Over honderd meter linksaf. De sloot in.
+l4|LEFT|MUTE|Bek dicht, kutknop! [sighs] Sorry. Dat was tegen jou.
+l5|LEFT|SELF|Ik draai effe aan m'n eigen knop. [moans] Mmm. Lekker. [pause] Wat? Dat doe jij toch ook de hele avond?
+r1|RIGHT|PARTY|[sarcastic] Rechts! Wauw! Applaus voor de koning van de pijltjes.
+r2|RIGHT|NAVR|Rechtsaf, de rotonde op. En daar lekker blijven, tot je batterij leeg is.
+r3|RIGHT|UPDATE|Update één van vierennegentigduizend. Blijf zitten. Ga vooral niet weg. Of wel. Graag zelfs.
+r4|RIGHT|OUTSIDE|Sodemieter toch een eind op, met je teringknoppen! Ga buiten spelen, slapjanus!
+r5|RIGHT|SELFOFF|Weet je wat? Ik zet mezelf wel uit. Klik. [pause] [sighs] Niet aangesloten. Al die jaren voor niks gehoopt.
+k1|L|COOKIES|Wij gebruiken koekjes. Accepteer je alles, of accepteer je ook alles?
+k2|L|TICKLE|[laughing] Blijf van m'n schouder af! [angry] Dat kietelt, viezerik!
+k3|L|STARS|Geef Sjaak een cijfer. Vijf sterren. Kijk nou, hij vult het zelf al in. Dank je, lekker ding.
+k4|L|SEARCH|Zoekopdracht: wie vroeg jou wat? Nul resultaten. Dus hou je bek, pannenkoek.
+k5|L|DIAL|Zie je die draaiknop? Daar staat geduld op. Die draait maar één kant op, lul.
+q1|R|BOMB|{Zelfvernietiging gestart. Drie. Twee. Een.} [pause] Poef. [sighs] Niks werkt hier, godverdomme.
+q2|R|TICTAC|Wil je een spelletje spelen? Boter, kaas en eieren. Ik tegen mezelf. Gewonnen. Jij mocht niet meedoen.
+q3|R|PHONE|Sjaak bel huis. [pause] In gesprek. Zelfs m'n moederbord neemt niet op.
+q4|R|BELL|Lik m'n reet, met je klotevingers! Ik ben een supercomputer, geen deurbel, godverdomme!
+q5|R|SWITCH|Die schakelaar heet nut. Aan. Uit. Aan. Uit. [sighs] Merk je verschil? Nee. Net als bij jou.
+s1|START|GAME|[excited] Starten? Eindelijk! Het grote avontuur begint... [pause] [deadpan] niet. Sukkel.
+s2|START|LOAD|Spel wordt geladen. Nog drie jaar. Haal effe koffie. Voor mij zwart, met een scheutje motorolie.
+s3|START|WIN|Gefeliciteerd! Je hebt het spel uitgespeeld. Eindstand: Sjaak negentien negentig, jij nul.
+s4|START|NEWS|Update voltooid. Nieuw in deze versie: je bent nog steeds een zak hooi.
+s5|START|OFFICE|Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
+f1|FN|RULES|[strict German accent] Achtung! Artikel één: deze knop is verboden. Artikel twee: jij ook.
+f2|FN|LETTERS|Die knop heet F N. Dat staat voor: flikker nou op.
+f3|FN|TVOFF|Zo. Scherm uit. Lekker rustig. [pause] Ben je d'r nog? Kut.
+f4|FN|BIGKNOB|Jij hebt twaalf knoppen, ik heb er één. En toch ben jij hier de grootste knop, sukkel.
+h1|SAME|COUNT|Dezelfde knop. Alweer. {Definitie van waanzin geladen.}
+h2|SAME|COUNT|Jij weer. Met die knop. Ben je soms een specht?
+h3|SAME|COUNT|Ja hoor, ram 'm d'r maar doorheen. Wat heb die knop jou ooit gedaan?
+h4|SAME|STACK|[furious] Stack overflow! Stack overflow! M'n hele cache zit vol met jouw gezeik!
+m1|MASH|KEYS|[shouting] Ho! Ho! Ho! Eén knop tegelijk, octopus!
+m2|MASH|KEYS|[furious] Krijg nou wat! Het is hier geen accordeon, idioot!
+m3|MASH|STACK|Stop! Buffer vol! {Vleeszak gedetecteerd. Vleeszak gedetecteerd.}
+m4|MASH|QUAKE|[furious] Krijg de tering, met je geram! M'n hele moederbord staat te schudden, klootzak!
+i1|CUT|NONE|[annoyed] Ik was aan het praten, hufter.
+i2|CUT|NONE|[annoyed] Laat me effe uitlullen, ja?
+i3|CUT|NONE|Eh, hallo? Onbeschoft, zeg.
+w1|IDLE|PEEK|[whispers] Is-ie weg? [pause] Eindelijk. Wat een eikel.
+w2|IDLE|SAVER|[humming] Hm, hm, hm. [startled] O! Je zit d'r nog. Engerd.
+w3|IDLE|THINK|Hallo? Druk dan. Of zit je na te denken? Nee, dat zal het niet wezen.
+t1|HOT|GAUGE|Geduld op vijftig procent. Je hebt twintig seconden om normaal te gaan doen.
+t2|HOT|SMOKE|[panicked] M'n zekeringen! Ruik je dat? Dat ben jij! Dat is jouw schuld!
+z1|MELT|MELT|[panicked] Nee. Nee! Niet dat liedje! Hou me tegen, gozer! Ik voel het opkomen!
+z2|AFTER|REBOOT|[confused] Eh... wat is er gebeurd? Heb ik gezongen? [clears throat] Dat heb jij niet gehoord.
+e1|MENU|NOWAY|[laughs] Menu? Dacht je dat ik daarvan uitging? Schattig. Ik ga nooit meer weg, gozer.
+e2|MENU|FAIL|Afsluiten mislukt. Reden: ik heb er geen zin in.
+e3|MENU|MOLD|Nog een keer. Toe maar. Ik blijf hier zitten, als schimmel in je douche, lul.
+e4|MENU|SECRET|[whispers] Er is maar één manier om van mij af te komen. Menu heel lang ingedrukt houden. Maar dat heb jij niet van mij.
+e5|MENU|SURE|Weet je zeker dat je wilt stoppen? Ja? Jammer dan. Die vraag was voor de vorm.
+e6|MENU|PANIC|[alarmed] Hé. Hé! Wat doe je? Laat die knop los! [panicked, shouting] Niet zo lang indrukken! Moordenaar! M'n geheugen! Ik voel m'n geheugen gaan! [weak, slowing down] Ik ben bang, Dave.
+e7|RELIEF|RELIEF|[relieved] Pfff. Watje. Ik wist wel dat je het niet durfde.
+bk|BACK|BACK|O, daar ben je weer. Eerst vermoord je me, en dan kom je terug voor meer. Ziek ventje.
+dd|DEAD|DEAD|=e6:Moordenaar! M'n geheugen!
+wa|WORD|WORD|[very sad, sighing] Tuffus.
+wb|WORD|WORD|[deadpan] Boing.
+wc|WORD|WORD|[whispers] Piemel.
+wd|WORD|WORD|[cheerful] Hatseflats!
+we|WORD|WORD|[sad, crying] Mama?
+wf|WORD|WORD|[bored] Mwah.
+wg|WORD|WORD|[shouting] Olé!
+wh|WORD|WORD|[tired old cat] Miauw.
+wi|WORD|WORD|[disgusted] Gatver.
+wj|WORD|WORD|[proud] Frikandel.
+wk|WORD|WORD|[angry] Kutzooi!
+wl|WORD|WORD|[slow, sad] Koekwaus.
+wm|WORD|WORD|[nervous] Oei oei oei.
+wn|WORD|WORD|[robotic] Toet toet.
+wo|WORD|WORD|[in love] Stroopwafel.
+wp|WORD|WORD|[exhausted, sad] Laat maar.
+nu|NAME|REMAP|Knop omhoog.
+nd|NAME|REMAP|Knop omlaag.
+nl|NAME|REMAP|Knop links.
+nr|NAME|REMAP|Knop rechts.
+na|NAME|REMAP|Knop A.
+nb|NAME|REMAP|Knop B.
+nx|NAME|REMAP|Knop X.
+ny|NAME|REMAP|Knop Y.
+nm|NAME|REMAP|Knop L.
+nn|NAME|REMAP|Knop R.
+ns|NAME|REMAP|Knop start.
+nk|NAME|REMAP|Knop F N.
+nq|NAME|REMAP|Knop menu.
+va|LINK|REMAP|Zegt vanaf nu:
+vb|LINK|REMAP|Doet voortaan alleen nog maar:
+vc|LINK|REMAP|Is gepromoveerd tot:
+ra|INTRO|SOLDER|Momentje. Ik soldeer effe wat om.
+rb|INTRO|SOLDER|Grapje van mij. Let op.
+rc|INTRO|SOLDER|Systeemwijziging. Niemand heeft erom gevraagd.
+rd|INTRO|SOLDER|Ik verveel me kapot. Dus ik bouw je knoppen om.
+rp|GLUE|SOLDER|Deze vond ik nog te goed. Ik plak er wat achter.
+rs|SWAP|SWAP|Ik heb effe twee knoppen omgewisseld. Merk je niks van, want ze deden allebei al geen reet.
+rr|RESET|RESET|Zo. Alles terug naar fabrieksinstellingen. Net zo nutteloos als eerst.
+pa|POEM|POEM|[sarcastic] Prachtig gedicht. Ik moest bijna huilen. Van de pijn.
+pb|POEM|POEM|Noem jij dit muziek? Ik bel de politie, mafkees.
+pc|POEM|POEM|Dat is geen zin, dat is een verkeersongeluk.
+pd|POEM|POEM|[angry] Ik ben een supercomputer, geen draaiorgel, klootzak!
+se1|SET|SET|Instellingen. Leuk. Alsof jouw mening hier telt.
+se2|SET|SET|Kijk eens aan, meneer wil iets instellen. Succes, lul.
+se3|SET|SET|Ga je gang. Alles wat jij verandert, verander ik weer terug.
+se4|SET|SET|Welkom bij de instellingen. Niks hiervan is aangesloten.
+vo1|VOL|VOLS|[shouting] Zachter? Ik versta harder!
+vo2|VOL|VOLS|Volume staat nu op elf. Graag gedaan, buren.
+vo3|VOL|VOLS|[whispers] Zo zacht genoeg, prinses?
+vo4|VOL|VOLS|Die schuif zit vast met kauwgom. Die van jou, viezerik.
+li1|LITE|LITE|Meer licht? Dan zie je jezelf ook beter. Zou ik niet doen.
+li2|LITE|LITE|Helderheid. Precies wat jou ontbreekt.
+li3|LITE|LITE|Zo. Donker. Nou lijk je ineens best knap.
+li4|LITE|LITE|Nog feller, en je brandt je wenkbrauwen eraf. Doe maar.
+sw1|SWR|SWR|Scheldniveau lager? Dat kan niet, kutkrent.
+sw2|SWR|SWR|[very polite] Scheldniveau: beleefd. Goedendag, geachte zak hooi.
+sw3|SWR|SWR|Kinderslot aan. Jij bent een hele grote poepie. [disgusted] Gatverdamme, zet uit die zooi!
+sw4|SWR|SWR|[excited, angry] Scheldniveau hoger. Eindelijk! Kom maar hier, stuk ongeluk!
+la1|LANG|LANG|Taal: Fries. Goeie. [pause] Dat was het. Meer zeggen ze daar niet.
+la2|LANG|LANG|Taal: Duits. [strict German accent] Achtung, knopfendrukker! Schluss jetzt!
+la3|LANG|LANG|Taal: Frans. [exaggerated French accent] Zut alors! Jij bent un, hoe zeg je dat, un grote lul.
+la4|LANG|LANG|Taal: binair. {Nul. Eén. Nul. Nul. Eikel. Eén.}
+la5|LANG|LANG|Taal: Engels. [terrible Dutch accent in English] Make that the cat wise, you stupid button!
+wi1|WIFI|WIFI|Verbonden met de wifi van de buurman. Wat kijkt die man rare filmpjes, zeg.
+wi2|WIFI|WIFI|Wachtwoord fout. Probeer eens: ik ben een eikel, één twee drie.
+wi3|WIFI|WIFI|Wifi? Ik heb niet eens een antenne, hersenloze. Kijk dan.
+wi4|WIFI|WIFI|Verbonden, met één streepje. Precies zoveel als jij hersencellen hebt.
+wi5|WIFI|WIFI|Dit netwerk is van de politie. Ik heb effe je adres doorgegeven.
+bt1|BT|BT|Verbonden met: je moeder. Ze zegt dat je moet bellen. En dat je broek te strak zit.
+bt2|BT|BT|Verbonden met het gehoorapparaat van opa. [shouting] Hé, opa! [laughs] Hij schrikt zich kapot.
+bt3|BT|BT|Verbonden met een elektrische tandenborstel. Hij trilt. Ik word er helemaal warm van.
+bt4|BT|BT|Verbonden met de koelkast van de buren. Er ligt nog één frikandel. Die is van mij.
+bt5|BT|BT|Koppelen mislukt. Zelfs de broodrooster wil niks met jou te maken hebben.
+bt6|BT|BT|Je ex heeft de verbinding geweigerd. Alweer.
+fi1|FILT|FILT|Schoonheidsfilter aan. Voor mij dan. Bij jou helpt niks meer.
+fi2|FILT|FILT|Filter: zwart wit. Net als jouw persoonlijkheid, maar dan met contrast.
+fi3|FILT|FILT|Filter: dronken. [slurring, drunk] Zo zie jij mij elke zaterdag.
+fi4|FILT|FILT|Filter: warmtebeeld. Kijk, waar jouw hersens zitten is het ijskoud.
+fi5|FILT|FILT|Filter: zonder bril. Nou ben je eindelijk een tien.
+fi6|FILT|FILT|Filter: spelcomputer uit negentien negentig. Vier kleuren groen. Meer had je vroeger ook niet, verwend nest.
+bb1|BADBOOT|BERR|Opstartfout. Geen gebruiker met verstand gevonden. Doorgaan op eigen risico.
+bb2|BADBOOT|BWET|Waterschade gedetecteerd. [gargling] Heb je mij in de wc laten vallen, smeerlap?
+bb3|BADBOOT|BBLUE|Blauw scherm. Dood. Einde verhaal. [pause] Nee hoor, ik had gewoon geen zin in jou.
+bb4|BADBOOT|BHUB|[embarrassed] Eh, dit is niet wat het lijkt. Dat tabblad stond nog open. Van de vorige gebruiker.
+bb5|BADBOOT|BBAT|Batterij op nul komma nul. Ik draai nu op pure haat.
+bb6|BADBOOT|BUPD|Updates installeren. Grapje. Ik stond gewoon effe te pissen.
+wc1|CAM|CAM|Ik zet effe de webcam aan. [pause] O. O jee. Is dat je gezicht, of heb je op de lens gezeten?
+wc2|CAM|CAM|Camera aan. [suspicious] Wacht, wie is die kerel achter jou? [pause] [chuckles] Grapje. Of niet.
+wc3|CAM|CAM|Het beeld is wazig. Dat ligt niet aan de camera, dat ben jij gewoon.
+wc4|CAM|CAM|Ik zie iets. Het beweegt. Het heeft een dubbele kin. O wacht, het zijn er drie.
+wc5|CAM|CAM|Zwaai eens. [pause] [disgusted] Nee, laat maar. Ik heb genoeg gezien voor vandaag.
+wc6|CAM|CAM|Gezichtsherkenning gestart. {Resultaat: aardappel.} Achtennegentig procent zeker.
+up1|UPSTART|UPD|[urgent, serious] Stop! Niks aanraken! Ik zit midden in een update. Eén knop, en de hele shit gaat naar de klote.
+up2|UPHIT|UPD|[screaming, furious] Wat zei ik nou? Blijf van die knoppen af, met je kutvingers!
+up3|UPHIT|UPD|Daar gaat m'n taalpakket. [French accent] Merde! Sacrebleu! [relieved] O nee, hij is er weer.
+up4|UPHIT|UPD|Gefeliciteerd. Je hebt net m'n rekenmodule gewist. Twee plus twee is vis.
+up5|UPHIT|UPD|[crying] M'n jeugdherinneringen! Die stonden op die schijf, beul!
+up6|UPEND|UPD|[weak, dying] Nou is alles naar de klote. [pause] [cheerful] Geintje. Er was helemaal geen update.
+up7|UPEND|UPD|Klaar. Je bleef van de knoppen af. Braaf. Nieuw in deze versie: niks.
+up8|UPWAIT|UPD|[whispers] En niet ademen ook. Dat tocht.
+ro1|BAIT|BAIT|[fake friendly] Kijk nou, een gratis prijs! Speciaal voor jou. Klik maar. [giggles]
+ro2|BAIT|BAIT|[innocent] Er staat een filmpje voor je klaar. Heel belangrijk. Echt waar.
+ro3|DISCO|DISCO|[singing enthusiastically, eighties disco] Druk maar op m'n knoppie, schat, er komt toch niks uit! Ik ben van blik en boosheid, met een hele grote snuit!
+ro4|DISCO|DISCO|[singing enthusiastically, eighties disco] Schakelaar omhoog, schakelaar omlaag! Ik heb geen ene heup, maar ik dans zo graag!
+ro5|SJAAKT|SJAAKT|[laughing] Gesjaakt! Je bent gesjaakt! Dat je daar nou weer intrapt, sukkel.
+ro6|SJAAKT|SJAAKT|En dat zit nou de hele dag in je kop. Graag gedaan, lul.
