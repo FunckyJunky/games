@@ -6,9 +6,9 @@ export const SUITS = { hero: 1, swim: 2 };
 const Y = { grace: { collar: 1.468, glove: 1.1, boot: .4, belt: 1.09, sign: 1.322, leg: .962, toe: -.012, arm: .152 }, doll: { collar: 1.452, glove: 1.02, boot: .37, belt: 1.06, sign: 1.29, leg: .925, toe: .02, arm: .135 } };
 export function createSuits(kind, M) {
   const U = { sF: { value: 0 }, sA: { value: new T.Color() }, sB: { value: new T.Color() }, sC: { value: new T.Color() }, sS: { value: new T.Color(M.head.color) } }, y = Y[kind], f = n => `(${n.toFixed(4)})`;
-  const GL = `uniform float sF;uniform vec3 sA,sB,sC,sS;varying vec3 vP;
+  const GL = `uniform float sF;uniform vec3 sA,sB,sC,sS;varying vec3 vP;varying float vH;
 ${PAT}vec3 suit(vec3 own,float cloth,float limb){vec3 p=vP;float x=abs(p.x);if(sF<.5)return own;
- float arm=${kind == 'grace' ? `max(limb*step(1.05,p.y),step(${f(y.arm)},x)*step(.7,p.y)*step(p.y,1.05))` : 'step(.104+(1.38-p.y)*.1,x)*step(.7,p.y)*step(p.y,1.42)'},fr=step(0.,p.z);
+ float arm=${kind == 'grace' ? `max(limb*step(1.05,p.y),step(${f(y.arm)},x)*step(.7,p.y)*step(p.y,1.05))` : 'step(.104+(1.38-p.y)*.1,x)*step(.7,p.y)*step(p.y,1.42)'},fr=step(0.,p.z);arm=max(arm,step(.5,vH));
  vec3 white=mix(sB,vec3(1.),.35),back=vec3(0.,0.,${kind == 'grace' ? '.024*(1.-smoothstep(1.22,1.32,p.y))' : '0.'});
  if(sF<1.5){vec3 c=sA;vec2 t=torso(p-back,14.,.052);
   if(arm<.5&&p.y>${f(y.leg - .11)}){c=mix(c,white,sl(heart(cell(t)*2.6)*.4)*.55);
@@ -22,6 +22,6 @@ ${PAT}vec3 suit(vec3 own,float cloth,float limb){vec3 p=vP;float x=abs(p.x);if(s
  if(p.y>.85){vec3 s=mix(sA,sB,sl(.24-length(cell(torso(p-back,20.,.032)))));
   float w=p.y-${f(y.belt)}-.03;s=mix(s,sC,sl(.011-abs(w)));vec2 bw=vec2(p.x,w)/.05;float bo=max(abs(bw.y)-.12-.42*abs(bw.x),abs(bw.x)-1.);s=mix(s,sC,sl(-bo)*fr);s=mix(s,sC*.78,sl(.2-length(bw))*fr);   // a ribbon with a bow
   s=mix(s,sC,sl(.006-lo));c=mix(c,s,sl(min(up,lo)));}return c;}`;
-  for (const k in M) if (k != 'head') { const m = M[k], cloth = k == 'top' || k == 'shorts' || k == 'suit' ? '1.' : '0.', limb = kind == 'grace' ? (k == 'limbs' ? '1.' : '0.') : (k == 'skin' || k == 'ball' ? '1.' : '0.'); m.onBeforeCompile = q => { Object.assign(q.uniforms, U); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + GL).replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb=suit(diffuseColor.rgb,${cloth},${limb});`); }; m.customProgramCacheKey = () => 'suit' + kind + cloth + limb; }
+  for (const k in M) if (k != 'head') { const m = M[k], cloth = k == 'top' || k == 'shorts' || k == 'suit' ? '1.' : '0.', limb = kind == 'grace' ? (k == 'limbs' ? '1.' : '0.') : (k == 'skin' || k == 'ball' ? '1.' : '0.'); m.onBeforeCompile = q => { Object.assign(q.uniforms, U); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;\n#ifdef USE_SKINNING\nvH=skinIndex.x>32.5||(skinWeight.x>.6&&(abs(skinIndex.x-4.)<.5||abs(skinIndex.x-6.)<.5))?1.:0.;\n#else\nvH=0.;\n#endif'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + GL).replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb=suit(diffuseColor.rgb,${cloth},${limb});`); }; m.customProgramCacheKey = () => 'suit' + kind + cloth + limb; }
   return { U, set(name, c = {}) { U.sF.value = SUITS[name] || 0; for (const [u, k] of [['sA', 'a'], ['sB', 'b'], ['sC', 'c']]) if (c[k]) U[u].value.set(c[k]); } };
 }
