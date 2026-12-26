@@ -53,7 +53,7 @@ mini.cam = async on => {
   if (st) return; const me = ++camRun; where('cam'); if (await camOn(me)) mini.live(true);
 };
 async function camOn(me) {
-  try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: side }, width: { ideal: 1280 }, height: { ideal: 960 } } }); if (me != camRun) { s.getTracks().forEach(t => t.stop()); return false; } st = s; V.srcObject = s; V.hidden = false; await V.play(); V.classList.toggle('flip', (s.getVideoTracks()[0].getSettings?.().facingMode || side) == 'user'); s.getVideoTracks()[0].onended = () => mini.cam(false); clearTimeout(camT); camT = setTimeout(() => mini.cam(false), 10 * 6e4); return true; }
+  try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: side }, width: { ideal: 1280 }, height: { ideal: 960 } } }); if (me != camRun) { s.getTracks().forEach(t => t.stop()); return false; } st = s; V.srcObject = s; V.hidden = false; await V.play(); V.classList.toggle('flip', (s.getVideoTracks()[0].getSettings?.().facingMode || side) == 'user'); s.getVideoTracks()[0].onended = () => mini.cam(false); clearTimeout(camT); camT = setTimeout(() => mini.cam(false), 30 * 6e4); return true; }
   catch (e) { console.warn('live', e); if (me == camRun) { camOff(); where(''); say(e?.name == 'NotAllowedError' ? 'The camera is not allowed. Your phone\'s settings can change that.' : 'The camera did not start.', 7000); } return false; }
 }
 $('#minic').append(btn('turn', 'Turn the camera around', async () => { side = side == 'user' ? 'environment' : 'user'; camOff(); where('cam'); await camOn(++camRun); }), btn('', 'Take a photo for her', async () => {
@@ -67,7 +67,8 @@ const snd = btn('mute', 'She answers in writing only. Tap to hear her too', () =
 W.prepend(btn('x', 'Stop writing, talk again', () => mini.write(false)), snd); W.append(btn('send', 'Send', null, 'submit', 'go'));
 mini.write = on => { if (on == (box.dataset.m == 'write')) return; if (on && st) mini.cam(false); W.hidden = !on; where(on ? 'write' : ''); her.textContent = mine_.textContent = ''; if (on) X.focus(); else X.blur(); mini.type(on); };
 W.onsubmit = async e => { e.preventDefault(); const x = X.value.trim(); if (!x) return; X.value = ''; if (!await mini.send(x)) X.value ||= x; }; W.onclick = e => e.stopPropagation();
-mini.said = (me, x) => { if (box.dataset.m != 'write') return; if (me) { mine_.textContent = x; her.textContent = ''; } else { her.textContent = x; $('#minit').scrollTop = 0; } }; mini.line = x => say(x, 7000);
+mini.read = on => { if (on) { if (box.dataset.read === undefined) { box.dataset.read = ''; her.textContent = 'No earbuds, so I am quiet. You can read me here.'; mine_.textContent = ''; say(''); } } else { delete box.dataset.read; if (box.dataset.m != 'write') her.textContent = mine_.textContent = ''; } };
+mini.said = (me, x) => { if (box.dataset.m != 'write' && box.dataset.read === undefined) return; if (me) { mine_.textContent = x; her.textContent = ''; } else { her.textContent = x; $('#minit').scrollTop = 0; } }; mini.line = x => say(x, 7000);
 /* ---------- whose Glovia is it ---------- */
 const load = async c => { const r = await fetch('/api/glo/data', { headers: { 'x-glo-code': c } }), j = await r.json(); return r.ok && j.data ? j : null; }, used = j => !!j && ((j.data.talks || []).length > 0 || (j.data.people || []).length > 0 || !!j.data.name?.x);
 async function link() {
