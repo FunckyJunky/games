@@ -18,7 +18,7 @@ export function createSkirt(H, mat, J, o_ = {}) {
   const q = V(), q2 = V(), q3 = V(), inv = new T.Matrix4(), caps = [[7, -1], [10, 1]].map(([b, s]) => ({ b, a: V(J.th[0] * s, J.th[1], J.th[2]), z: V(J.kn[0] * s, J.kn[1], J.kn[2]), A: V(), Z: V() })), last = V(); let live = 0, t = 0;
   const Mp = new T.Matrix4(), Dm = new T.Matrix4(); let calm = 0;
   let spin = 0;
-  const S = { mesh, belt, wind: 0, /** 0..1: how far it flies out */ fly: 0, blow: V(.8, .05, .6), reset() { live = 0; },
+  const S = { mesh, belt, cols: N, rows: M, points: p, wind: 0, /** 0..1: how far it flies out */ fly: 0, blow: V(.8, .05, .6), reset() { live = 0; },
     step(dt, B, floor = 0) {
       const M0 = B[0], e = M0.elements; belt.matrix.copy(M0); belt.matrixWorldNeedsUpdate = true; dt = Math.min(dt, .05); if (dt <= 0) return; t += dt;
       const put = (k, f) => { q.set(rest[k], rest[k + 1], rest[k + 2]).applyMatrix4(M0); f(q); };

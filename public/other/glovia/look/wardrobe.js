@@ -7,6 +7,7 @@ export const BODIES = {
   grace: { n: 'Doll with a skirt', fits: { skirt: { n: 'Top and skirt', parts: [['skirt', 'Skirt', '#74494f'], ['under', 'Under part', '#4a3036'], ['top', 'Top', '#74494f']] }, hero: HERO, swim: SWIM } },
   doll: { n: 'Doll in a suit', fits: { suit: { n: 'Suit', parts: [['suit', 'Suit', '#4f6f74'], ['legs', 'Legs', '#3f565f']] }, hero: HERO, swim: SWIM } },
   tory: { n: 'Tory', fits: {
+    magic: { n: 'Magic dress of light', parts: [['a', 'Dots of light', '#ff93d4'], ['b', 'Other dots', '#8fa8ff'], SKIN] },
     swing: { n: 'Pink swing dress', parts: [['a', 'Dress', '#dd9294'], ['b', 'Shorts under it', '#fff5ea'], SKIN] },
     ruffle: { n: 'Dress with frills', parts: [['a', 'Dress', '#eda9cc'], ['b', 'Shorts under it', '#fff5fa'], ['c', 'Buttons', '#fbe3ef'], SKIN] },
     frill: { n: 'Dress with a frilled collar', parts: [['a', 'Dress', '#eb9fb6'], ['b', 'Shorts under it', '#fff5f8'], SKIN] },
@@ -14,7 +15,7 @@ export const BODIES = {
     cardigan: { n: 'Cardigan with hearts', parts: [['a', 'Cardigan', '#e79aa6'], ['b', 'Hearts and edges', '#fff3e4'], ['c', 'Shirt', '#fff8ee'], ['d', 'Trousers', '#8ea9c9'], SKIN] },
     dungarees: { n: 'Dungarees and jumper', parts: [['a', 'Dungarees', '#6d93bf'], ['b', 'Jumper', '#fff2dd'], ['c', 'Stripes and heart', '#ea8b86'], ['d', 'Stitches', '#f4c75c'], SKIN] } } }
 };
-export const fitOf = (body, own = {}) => BODIES[body].fits[own?.outfit] ? own.outfit : Object.keys(BODIES[body].fits)[0], partsOf = (body, own) => BODIES[body].fits[fitOf(body, own)].parts;
+export const fitOf = (body, own = {}) => BODIES[body].fits[own?.outfit] ? own.outfit : (body == 'tory' ? 'swing' : Object.keys(BODIES[body].fits)[0]), partsOf = (body, own) => BODIES[body].fits[fitOf(body, own)].parts;
 // a look is a set of colours: { outfit: 'hero', hero_a: '#rrggbb', ... } with a name, as a button in the settings
 export const LOOKS = { grace: {}, doll: {}, tory: {} };
 // outfits with loose cloth, for the test with thin fabric
