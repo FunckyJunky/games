@@ -1,15 +1,24 @@
 // wardrobe.js: Glovia's bodies and what can be coloured on each. A new body: add a line here, its model as cabin/body/<key>.bin (locked) and its line in KIND of cabin/puppet.js.
 // A new look (a set of colours) is one line in LOOKS. The settings under "Glovia's appearance" are made from this list.
 // Every body has a few outfits: what can be coloured on each, with its first colours. 'hero' and 'swim' are painted on in cabin/suits.js.
-const HERO = { n: 'Superhero', parts: [['a', 'Suit', '#8f2433'], ['b', 'Sides, gloves and boots', '#1d2b4f'], ['c', 'Star, belt and edges', '#e6b04a']] }, SWIM = { n: 'Swimsuit', parts: [['a', 'Swimsuit', '#1f5f6b'], ['b', 'Sides', '#123a48'], ['c', 'Stripes', '#f0c27a']] };
+const HERO = { n: 'Superhero', parts: [['a', 'Suit', '#e8808f'], ['b', 'Collar, gloves and boots', '#fff1e0'], ['c', 'Hearts, belt and edges', '#f2b84b']] }, SWIM = { n: 'Swimsuit', parts: [['a', 'Swimsuit', '#6fbfb4'], ['b', 'Dots', '#fff6e6'], ['c', 'Bow and edges', '#f08a78']] };
+const SKIN = ['skin', 'Tint of her skin', '#ffffff'];
 export const BODIES = {
   grace: { n: 'Doll with a skirt', fits: { skirt: { n: 'Top and skirt', parts: [['skirt', 'Skirt', '#74494f'], ['under', 'Under part', '#4a3036'], ['top', 'Top', '#74494f']] }, hero: HERO, swim: SWIM } },
   doll: { n: 'Doll in a suit', fits: { suit: { n: 'Suit', parts: [['suit', 'Suit', '#4f6f74'], ['legs', 'Legs', '#3f565f']] }, hero: HERO, swim: SWIM } },
-  tory: { n: 'Tory', fits: { dress: { n: 'Dress', parts: [['dress', 'Dress', '#8f3b4a'], ['skin', 'Tint of her skin', '#ffffff']] }, suit: { n: 'Jacket and trousers', parts: [['coat', 'Jacket', '#3b3b44'], ['pants', 'Trousers', '#3b3b44'], ['shirt', 'Shirt', '#5b86c9'], ['skin', 'Tint of her skin', '#ffffff']] } } }
+  tory: { n: 'Tory', fits: {
+    swing: { n: 'Pink swing dress', parts: [['a', 'Dress', '#dd9294'], ['b', 'Shorts under it', '#fff5ea'], SKIN] },
+    ruffle: { n: 'Dress with frills', parts: [['a', 'Dress', '#eda9cc'], ['b', 'Shorts under it', '#fff5fa'], ['c', 'Buttons', '#fbe3ef'], SKIN] },
+    frill: { n: 'Dress with a frilled collar', parts: [['a', 'Dress', '#eb9fb6'], ['b', 'Shorts under it', '#fff5f8'], SKIN] },
+    dress: { n: 'Dress with daisies', parts: [['a', 'Dress', '#8fb8d8'], ['b', 'Daisies and lace', '#fffaf0'], ['c', 'Ribbon', '#f2b84b'], SKIN] },
+    cardigan: { n: 'Cardigan with hearts', parts: [['a', 'Cardigan', '#e79aa6'], ['b', 'Hearts and edges', '#fff3e4'], ['c', 'Shirt', '#fff8ee'], ['d', 'Trousers', '#8ea9c9'], SKIN] },
+    dungarees: { n: 'Dungarees and jumper', parts: [['a', 'Dungarees', '#6d93bf'], ['b', 'Jumper', '#fff2dd'], ['c', 'Stripes and heart', '#ea8b86'], ['d', 'Stitches', '#f4c75c'], SKIN] } } }
 };
 export const fitOf = (body, own = {}) => BODIES[body].fits[own?.outfit] ? own.outfit : Object.keys(BODIES[body].fits)[0], partsOf = (body, own) => BODIES[body].fits[fitOf(body, own)].parts;
 // a look is a set of colours: { outfit: 'hero', hero_a: '#rrggbb', ... } with a name, as a button in the settings
 export const LOOKS = { grace: {}, doll: {}, tory: {} };
+// outfits with loose cloth, for the test with thin fabric
+export const LOOSE = { grace: ['skirt', 'hero'], doll: [], tory: ['swing', 'ruffle', 'frill'] };
 // the painted outfits keep their colours apart (hero.a, swim.a), so that a change in one leaves the other alone
 export const keyOf = (fit, k) => k.length == 1 ? fit + '_' + k : k;
 export const colours = (body, own = {}) => { const fit = fitOf(body, own); return { outfit: fit, ...Object.fromEntries(partsOf(body, own).map(([k, , d]) => { const v = own?.[keyOf(fit, k)]; return [k, /^#[\da-f]{6}$/i.test(v) ? v : d]; })) }; };
