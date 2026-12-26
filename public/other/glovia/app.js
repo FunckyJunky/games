@@ -43,6 +43,14 @@ async function pullData() {
     if (dirty || !j.data) { dirty = true; push(); } draw();
   } catch { note('No connection with error.blue now. Everything is kept on this device.'); }
 }
+// what the FunKey brings home while they talk (error.sync, src/glo_funkey.js): she looks every half minute, and before she searches her log, and knows it at once
+let fkBusy = 0, fkAt = 0; const fkLast = () => Math.max(0, ...b.S.moments.filter(m => m.fk && !m.del).map(m => m.at));
+async function fromFunkey() {
+  if (fkBusy) return fkBusy; const was = fkLast(); fkAt = Date.now();
+  fkBusy = Promise.race([pull(), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); await fkBusy; fkBusy = 0;
+  if (fkLast() > was && state == 'on') try { conv?.sendContextualUpdate(b.fkText(Date.now(), was)); } catch {}
+}
+setInterval(() => { if (state == 'on' && document.visibilityState == 'visible' && !busy && Date.now() - fkAt > 28e3) fromFunkey(); }, 5000);
 function wipe() { linked = null; $('linkbox').hidden = true; talk = []; if (state != 'off') stop('Tap the dots to talk.'); b = new Brain();   // a talk that is still going is forgotten too
   base = 0; dirty = false; seen = 0; vox?.close(); vox = null; voxS = { known: false, part: 0, err: '' }; for (const k of ['vox', 'data', 'base', 'dirty', 'pend', 'use', 'last', 'news']) try { localStorage.removeItem('glovia.' + k); } catch {} pend = []; draw(); }
 
@@ -527,7 +535,7 @@ const tools = {
   save_person: ({ name, relation, note }) => { const r = b.person(name, relation, note); keep(); draw(); return r; },
   remind_me: ({ what, at, in_minutes, repeat }) => { const n = b.S.reminders.length, r = b.remind(what, at, in_minutes, repeat); if (b.S.reminders.length > n) { keep(true); draw(); if (!(opt.bell == 'all' || opt.bell == 'reminders')) return r + ' But notifications are off on this phone, so it only works while the app is open. Tell them to turn them on in Setup.'; } return r; },
   goal: a => { const r = b.goal(a); keep(true); draw(); return r; },
-  recall: ({ query }) => b.recall(String(query ?? '')),
+  recall: async ({ query }) => { await fromFunkey(); return b.recall(String(query ?? '')); },
   forget: ({ what }) => { const r = b.forget(String(what ?? '')); keep(true); draw(); return r; },
   find_bus: findBus,
   look_around: async () => { await weather(); return b.now() + eyeNow(); },
