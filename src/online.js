@@ -55,7 +55,7 @@ async function subject(had) {
   return null;
 }
 async function make(env, b) {
-  const had = arr(b.had).map((x) => one(x, 200)).slice(-40), who = one(b.habits, 500) ? `\n\nHOE DE LUISTERAAR HET HUTJE GEBRUIKT (stem lengte, toon en onderwerpen daar stilletjes op af; noem het hoogstens een keer, als plagerijtje)\n${one(b.habits, 500)}` : "";
+  const had = arr(b.had).map((x) => one(x, 200)).slice(-40), who = one(b.habits, 500) ? `\n\nHOE DE LUISTERAAR HET HUTJE GEBRUIKT (stem lengte, toon en onderwerpen daarop af. Staat er korter: ongeveer de helft van de woorden. Staat er langer: ongeveer anderhalf keer zo veel. Noem een gewoonte hoogstens een keer, als plagerijtje, en nooit als er staat dat het niet gezegd mag worden)\n${one(b.habits, 500)}` : "";
   if (b.kind === "show") {
     const news = arr(b.news).map((x) => "- " + one(x, 420)).slice(0, 9).join("\n"); if (!news) return { ok: false, error: "news" };
     return ask(env, `Je schrijft een kleine radioshow, live vanuit een houten hutje. De twee makers:\n${WHO}\n${RULES}\nDe show: Glovia opent met de tijd en het weer van buiten; Harmen bromt daarover; dan drie of vier berichten uit HET NIEUWS, telkens eerst het bericht zelf en daarna een korte reactie van de ander; een los gesprekje over iets kleins en menselijks dat bij dit uur past; en een afscheid. Samen elf tot veertien stukken, ongeveer driehonderd woorden. Alleen feiten die in HET NIEUWS staan, met de naam van de krant of omroep erbij; niets erbij verzinnen. Ernstig nieuws ernstig en kort. Geen onderwerp of grap uit AL GEWEEST.\nAntwoord met een JSON-object: {"title":"drie tot zes woorden","parts":[{"w":"g","x":"..."},{"w":"h","x":"..."}],"sum":"een zin: waar het over ging"}. w is g voor Glovia, h voor Harmen.`,
@@ -68,7 +68,7 @@ async function make(env, b) {
   if (b.kind === "doc") {
     const s = await subject(had); if (!s) return { ok: false, error: "subject" };
     const r = await ask(env, `Je schrijft een mini-documentaire die Glovia voorleest.\n${WHO}\n${RULES}\nZes of zeven stukken, samen ongeveer honderdnegentig woorden: begin met iets verrassends, vertel dan het verhaal, eindig met een zin om over na te denken. UITSLUITEND feiten die in DE BRON staan: verzin niets, geen getal dat er niet staat. Een klein grapje mag, niet waar het verdrietig is.\nBij elk stuk kies je het nummer van de foto die er het beste bij past (i).\nAntwoord met een JSON-object: {"title":"twee tot vijf woorden","parts":[{"w":"g","x":"...","i":0}],"sum":"een zin"}.`,
-      `ONDERWERP\n${s.title}\n\nDE FOTO'S\n${s.im.map((x, i) => `${i}: ${x.c || "(geen bijschrift)"}`).join("\n")}\n\nDE BRON (Wikipedia)\n${s.x}`, (p) => { const I = arr(p.parts).map((q) => +(q && q.i)), L = parts(p, 4, 8); return L ? { ok: true, title: one(p.title, 50), parts: L.map((q, i) => ({ w: "g", x: q.x, img: (s.im[I[i]] || s.im[i % s.im.length]).u })), sum: one(p.sum, 200) } : null; }, .6);
+      `ONDERWERP\n${s.title}\n\nDE FOTO'S\n${s.im.map((x, i) => `${i}: ${x.c || "(geen bijschrift)"}`).join("\n")}\n\nDE BRON (Wikipedia)\n${s.x}${who}`, (p) => { const I = arr(p.parts).map((q) => +(q && q.i)), L = parts(p, 4, 8); return L ? { ok: true, title: one(p.title, 50), parts: L.map((q, i) => ({ w: "g", x: q.x, img: (s.im[I[i]] || s.im[i % s.im.length]).u })), sum: one(p.sum, 200) } : null; }, .6);
     return r.ok ? { ...r, subject: s.t, src: `Wikipedia: ${s.title}` } : r;
   }
   return { ok: false, error: "kind" };
