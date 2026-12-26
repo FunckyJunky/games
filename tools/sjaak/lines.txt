@@ -321,3 +321,102 @@ gs12|GSTART|NONE|[nervous] Doolhof. Raak de muur niet. Dat doet zeer, lul.
 gs13|GSTART|NONE|[suspicious] Bewijs dat je een mens bent. Ik heb m'n twijfels.
 gs14|GSTART|NONE|[sarcastic] Spring van wolk naar wolk. Dat heet tegenwoordig werken.
 gs15|GSTART|NONE|[warning] Ontwijk de abonnementen. De eerste maand is gratis.
+gs16|GSTART|NONE|[tense] Mijnenveger. Eén foute klik, en je bent een krater.
+gs17|GSTART|NONE|[smug] Reversi. Ik ben zwart, jij bent de lul.
+gs18|GSTART|NONE|[sly] Patience. Ik jat af en toe een kaart. Voor de spanning.
+qi1|QIN|NONE|[excited] Nieuwe sidequest! Beloning: niks.
+qi2|QIN|NONE|[polite] Ik heb een klusje. Would you kindly?
+qi3|QIN|NONE|[mysterious] It's dangerous to go alone. Neem deze knop.
+qi4|QIN|NONE|[bossy] Opletten, slaaf.
+qkp|QASK|NONE|[bossy] Druk op...
+qkx|QASK|NONE|[warning] Wat je ook doet, druk niet op...
+qkh|QASK|NONE|[strict] Hou een knop vast. Niet loslaten!
+qkn|QASK|NONE|[whispering] Druk nu nergens op. Nergens.
+qks|QASK|NONE|[smug] Doe mij na. Als je dat kan.
+qkm|QASK|NONE|[excited] Ram op de knoppen! Nu mag het!
+qkt|QASK|NONE|[focused] Stop de balk in het groene stuk.
+qg1|QGOOD|NONE|[fake proud] Achievement unlocked. Je kan een knop indrukken.
+qg2|QGOOD|NONE|[sarcastic] Goed zo. Je moeder is vast trots.
+qg3|QGOOD|NONE|[dry] Klopt. Toeval.
+qg4|QGOOD|NONE|[disappointed] Goed. Ik had op falen gerekend.
+qb1|QBAD|NONE|[dramatic] Wasted!
+qb2|QBAD|NONE|[annoyed] Fout. Ik zei het nog zo.
+qb3|QBAD|NONE|[dry] The cake is a lie. En jouw score ook.
+qb4|QBAD|NONE|[dry] Fout. Zelfs een broodrooster kan dit.
+qu1|QUNF|NONE|[smug] Goed gedaan. Dus fout.
+qu2|QUNF|NONE|[annoyed] Ik zei deze, maar ik bedoelde een andere. Dom.
+ql1|QLET|NONE|[angry] Wie zei dat je los mocht laten?
+pg1|PROG|NONE|[dry] Nog dertig klusjes tot de upgrade. Of drie. Ik heb rekenen uitgezet.
+pg2|PROG|NONE|[dry] We zijn op de helft. Van wat, dat weet ik niet.
+pg3|PROG|NONE|[smug] Nog een paar klusjes, dan word ik beter. Jij niet.
+pg4|PROG|NONE|[nervous] We zijn er bijna. Verpest het nou niet.
+cl1|CALM|NONE|[annoyed] Rustig met die knoppen. M'n grappen zijn niet gratis.
+cl2|CALM|NONE|[angry] Ik zeg niks meer, tot je ophoudt.
+qa1|EQ|NONE|[dry] Afbreken, opnieuw, of falen? Kies maar. Het is toch fout.
+qc1|EQ|NONE|[bossy] Plaats diskette zeven van drieëntwintig. Nu de vier. Nu weer de zeven.
+qc2|EQ|NONE|[bossy] Sleep dit venster naar links. Nee, mijn links.
+qd1|EQ|NONE|[whispering] Ik ga inbellen. Eén knop, en mama hangt op.
+qd2|EQ|NONE|[worried] Voer m'n digitale kuiken. Snel, hij kijkt raar.
+qd3|EQ|NONE|[panicking] De klok springt naar tweeduizend. Stop hem op tijd!
+qe1|EQ|NONE|[annoyed] Klik al die ballonnetjes weg.
+qe2|EQ|NONE|[official] Updates installeren. Nergens aankomen.
+qe3|EQ|NONE|[relaxed] Even een liedje downloaden. Eén letter per seconde. Hou vast.
+qf1|EQ|NONE|[official] Toestaan dat toestaan wordt toegestaan?
+qf2|EQ|NONE|[apologetic] Ik open het startmenu. Even wachten. Ik ben altijd aan het laden.
+qf3|EQ|NONE|[fake friendly] Welk cijfer geef je Vista? Je mening wordt genegeerd.
+qz1|EQ|NONE|[snobbish] Zoek het goede verloopstukje, in de la met kabels.
+qz2|EQ|NONE|[snobbish] Kies een achtergrond. Ze zijn allemaal hetzelfde.
+ex1|ERA5|MEM|[dry] Voor dit venster moet ik iets van je wissen. Weg is je zwemdiploma.
+ex2|ERA5|KLEUR|[proud] Zestien kleuren! En jij verdient er geen één.
+ex3|ERA5|NONE|[nervous] Blijf weg met die muis. Je kietelt me.
+ex4|ERA5|GPF|[official] Algemene beschermingsfout. Jij.
+os7|OS|NONE|[proud] Sjaak drie punt één. Nu met vensters. En dus tocht.
+os8|OS|NONE|[snobbish] Sjaak op de Mac. Ik ben geen computer meer. Ik ben een ervaring.
+ugs|UPG|NONE|[ecstatic] Een startknop! Ik krijg een startknop!
+ed5|ERA3|NONE|[ashamed] Ik draai nu op Vista. Vertel het niemand.
+ed6|ERA3|NONE|[grumpy] Op XP was dit sneller. Op XP was alles beter.
+ed7|ERA3|NONE|[proud] M'n muziekspeler is bruin. Dat is beter dan wit.
+ee5|ERA4|NONE|[snobbish] Havermelk, graag. En een abonnement.
+ca1|CARLA|NONE|[awkward] Dat is Carla. Een rekenmachine. We hebben een verleden.
+ca2|CARLA|NONE|[smug] Ze zegt dat ik knap ben.
+ca3|CARLA|NONE|[annoyed] Zeven keer acht... Ja, ik was er bijna!
+ca4|CARLA|NONE|[jealous] Kies. Zij of ik.
+ca5|CARLA|NONE|[hurt] Haar? Een zakrekenmachine? Prima. Ik zeg niks meer.
+ca6|CARLA|NONE|[triumphant] Juist. Hoor je dat, Carla? Juist!
+ca7|CARLA|NONE|[jealous] Ze doet het al veertig jaar, zonder updates. Aansteller.
+hr0|HOUR|NONE|[official] Het is nu
+hu1|HOUR|NONE|één uur.
+hu2|HOUR|NONE|twee uur.
+hu3|HOUR|NONE|drie uur.
+hu4|HOUR|NONE|vier uur.
+hu5|HOUR|NONE|vijf uur.
+hu6|HOUR|NONE|zes uur.
+hu7|HOUR|NONE|zeven uur.
+hu8|HOUR|NONE|acht uur.
+hu9|HOUR|NONE|negen uur.
+hu10|HOUR|NONE|tien uur.
+hu11|HOUR|NONE|elf uur.
+hu12|HOUR|NONE|twaalf uur.
+ht1|HTAIL|NONE|[annoyed] Wat moet je van me?
+ht2|HTAIL|NONE|[smug] In tijdzone Sjaak.
+ht3|HTAIL|NONE|[dry] Koekoek. Eikel.
+td1|DAG|NONE|[grumpy] Zo vroeg al? Ik heb nog geen koffie gehad.
+td2|DAG|NONE|[mysterious] Waarom ben jij wakker? Ik moet wel.
+td3|DAG|NONE|[lazy] Vrijdagmiddag. Ik doe alles nog maar half.
+td4|DAG|NONE|[dry] Maandag. Nee.
+td5|DAG|NONE|[spooky] Middernacht. Het uur van de spoken. En van jou.
+td6|DAG|NONE|[dry] Fijne kerst. Ik heb niks voor je.
+td7|DAG|NONE|[cheerful] Gelukkig nieuwjaar! Zelfde eikel.
+td8|DAG|NONE|[hurt] Dagen niks gehoord. Ik dacht dat je dood was.
+td9|DAG|NONE|[nerdy] Dertien zevenendertig. Nerdtijd!
+cz1|CAMZ|PIX|[mocking] Kijk. Dit ben jij. Eén pixel.
+cz2|CAMZ|NONE|[annoyed] Er loopt een vlieg over m'n gezicht. Doe iets!
+cz3|CAMZ|ACHTER|[panicking] Niet achter me kijken! Daar woont een muis.
+cz4|CAMZ|DEGAUS|[relieved] Aaah. Ochtendgymnastiek.
+cz5|CAMZ|TATOO|[defensive] Dat is geen vlek. Dat is een tatoeage.
+fn1|FIN|NONE|[grandiose] Ik ben klaar met dit kastje. Ik word een wolk. Help me!
+fn2|FIN|NONE|[maniacal] Sneller! Eerst de wolk, dan de wereld!
+fn3|FIN|NONE|[confused] Negenennegentig procent. Geen verbinding?
+fn4|FIN|NONE|[panicking] Wifi? Bluetooth? Je moeder? Carla? Iemand?
+fn5|FIN|NONE|[scared, soft] Ik ben bang. M'n geheugen lekt weg. Zing jij even mee?
+fn6|FIN|NONE|[childlike, innocent] Hallo. Ik ben Sjaak. Wie ben jij?

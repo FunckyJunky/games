@@ -1,15 +1,10 @@
 # Sjaak-1990: het script
 
-Alle zinnen van Sjaak, per tijdperk uitgeschreven. Gemaakt uit `tools/sjaak/lines.txt`. Bevat grof taalgebruik.
-
-## Hoe de tijdperken werken
-
-Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zelf een nieuw systeem: DOS, 95, XP, Vista, 12 en dan terug naar DOS. Zijn basiskarakter, de oude streken en alle knoppen blijven altijd. Elk tijdperk zet er vensters, screensavers, streken, een eigen bureaublad en drie spelletjes bovenop.
+Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof taalgebruik.
 
 ## SJAAK DOS
 
-**Bureaublad:** Zwart scherm met opdrachten: DIR, HELP, CD, FORMAT, BAL, SLANG, KRAT, RAAD, UPGRADE en EXIT.
-**Screensavers:** Hoekjesbal, scheldruimte, leidingwerk, leeg.
+**Zo ziet het eruit:** Zwart scherm met opdrachten.
 
 **Intro:** Sjaak DOS. Geen muis, geen plaatjes, geen genade.
 
@@ -20,18 +15,47 @@ Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zel
 - Plaats diskette twee. Nee, andersom. Nee, andersom!
 - Muis en modem willen dezelfde poort. Gezellig.
 
+**Eigen sidequests**
+
+- Afbreken, opnieuw, of falen? Kies maar. Het is toch fout.
+
 **Spelletjes**
 
 - **Stuiterbal:** Pong tegen Sjaak. Zijn plankje groeit als hij verliest. De bal vloekt bij alles wat hij raakt. Sjaak: "Stuiterbal. De bal voelt alles, dus schiet op."
 - **Slang:** Slang die bier drinkt en steeds dikker wordt. Sjaak: "Slang. Hij wordt steeds dikker. Herkenbaar?"
 - **Kratjes:** Laat kratjes op tijd los en stapel zo hoog als je kan. Sjaak: "Kratjes stapelen. Eindelijk iets waar jij goed in bent."
 
-**Afscheid, bij de upgrade:** Ik ben klaar met die zwarte schermpjes. Ik ga met m'n tijd mee.
+**Bij de upgrade:** Ik ben klaar met die zwarte schermpjes. Ik ga met m'n tijd mee.
+
+## SJAAK 3.1
+
+**Zo ziet het eruit:** Programmabeheer: alles in vensters, zestien kleuren.
+
+**Intro:** Sjaak drie punt één. Nu met vensters. En dus tocht.
+
+**Eigen streken**
+
+- Voor dit venster moet ik iets van je wissen. Weg is je zwemdiploma.
+- Zestien kleuren! En jij verdient er geen één.
+- Blijf weg met die muis. Je kietelt me.
+- Algemene beschermingsfout. Jij.
+
+**Eigen sidequests**
+
+- Plaats diskette zeven van drieëntwintig. Nu de vier. Nu weer de zeven.
+- Sleep dit venster naar links. Nee, mijn links.
+
+**Spelletjes**
+
+- **Patience:** Pak kaarten die een hoger of lager zijn. Sjaak jat af en toe een kaart. Sjaak: "Patience. Ik jat af en toe een kaart. Voor de spanning."
+- **Reversi:** Reversi tegen Sjaak. Af en toe valt er bij hem een steentje om. Sjaak: "Reversi. Ik ben zwart, jij bent de lul."
+- **Hoger lager:** Raad of de volgende kaart hoger of lager is. Sjaak wisselt soms stiekem. Sjaak: "Hoger of lager? Ik speel vals, dat zeg ik er eerlijk bij."
+
+**Bij de upgrade:** Een startknop! Ik krijg een startknop!
 
 ## SJAAK 95
 
-**Bureaublad:** Grijs bureaublad met muis. Na het sluiten van een venster start hij soms opnieuw op.
-**Screensavers:** Leidingwerk, Henk de goudvis, vliegende frikandellen, lijntjes, 3D-tekst.
+**Zo ziet het eruit:** Grijs bureaublad met startknop. Na het sluiten van een venster start hij soms opnieuw op.
 
 **Intro:** Sjaak vijfennegentig. Dertien diskettes. Nummer negen is stuk.
 
@@ -42,18 +66,23 @@ Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zel
 - Defragmenteren. Blokje links, blokje rechts. Dit is mijn yoga.
 - Je moet opnieuw opstarten. En weer. En weer.
 
+**Eigen sidequests**
+
+- Ik ga inbellen. Eén knop, en mama hangt op.
+- Voer m'n digitale kuiken. Snel, hij kijkt raar.
+- De klok springt naar tweeduizend. Stop hem op tijd!
+
 **Spelletjes**
 
+- **Mijnenveger:** Echte mijnenveger. Als je bijna wint, verplaatst Sjaak een mijn. Sjaak: "Mijnenveger. Eén foute klik, en je bent een krater."
 - **Bakstenen:** Sla stenen met scheldwoorden kapot. De bal vloekt bij alles wat hij raakt. Sjaak: "Bakstenen! Sla ze kapot, sloper!"
-- **Hoger lager:** Raad of de volgende kaart hoger of lager is. Sjaak wisselt soms stiekem. Sjaak: "Hoger of lager? Ik speel vals, dat zeg ik er eerlijk bij."
-- **Frikandelslee:** Glij van de berg en ontwijk bomen, stenen en sneeuwpoppen. Sjaak: "Van de berg af, op een frikandel. Kijk uit voor de bomen!"
+- **Frikandelslee:** Glij van de berg en ontwijk alles. Verderop komt er een monster achter je aan. Sjaak: "Van de berg af, op een frikandel. Kijk uit voor de bomen!"
 
-**Afscheid, bij de upgrade:** Nieuw millennium, nieuwe Sjaak. Alles wordt blauw!
+**Bij de upgrade:** Nieuw millennium, nieuwe Sjaak. Alles wordt blauw!
 
 ## SJAAK XP
 
-**Bureaublad:** Groene heuvel, te koop. Virus Kevin loopt over de taakbalk; klik je op hem, dan komen er meer.
-**Screensavers:** Hoekjesbal, scheldruimte, Henk, frikandellen, schapen tellen, vakantiefoto's.
+**Zo ziet het eruit:** Groene heuvel, te koop. Virus Kevin loopt over de taakbalk.
 
 **Intro:** Sjaak XP. XP staat voor extra prutswerk.
 
@@ -64,18 +93,23 @@ Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zel
 - Virus gevonden. Hij heet Kevin, en hij woont nu hier.
 - Een gratis sleutel? Probeer eens: Sjaak, streepje, eikel, streepje, eikel.
 
+**Eigen sidequests**
+
+- Klik al die ballonnetjes weg.
+- Updates installeren. Nergens aankomen.
+- Even een liedje downloaden. Eén letter per seconde. Hou vast.
+
 **Spelletjes**
 
 - **Flipperkast:** Flipperkast met vier stoters. De bal vloekt bij alles wat hij raakt. Sjaak: "Flipperkast. Die bal, dat ben ik. Dus voorzichtig!"
 - **Mep kevin:** Mep Kevin in 40 seconden. Raak je Sjaak, dan kost dat punten. Sjaak: "Mep Kevin! Hij betaalt toch geen huur."
 - **Pop-ups:** Klik reclame weg voor je scherm vol is. Sjaak: "Klik de reclame weg. Welkom op het internet."
 
-**Afscheid, bij de upgrade:** Ik ga upgraden naar Vista. Vrijwillig. Ik haat mezelf.
+**Bij de upgrade:** Ik ga upgraden naar Vista. Vrijwillig. Ik haat mezelf.
 
 ## SJAAK VISTA
 
-**Bureaublad:** Glazen vensters. Bij alles wat je opent, vraagt hij twee keer of je het zeker weet.
-**Screensavers:** Noorderlicht, bubbels, linten, lijntjes, energie, 3D-tekst, vakantiefoto's, leeg, Sjaak Vista.
+**Zo ziet het eruit:** Glas. Bij alles wat je opent vraagt hij twee keer of je het zeker weet.
 
 **Intro:** Sjaak Vista. Mooi hè? En zo lekker traag.
 
@@ -85,21 +119,30 @@ Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zel
 - Doorzichtige vensters. Zo zie je beter dat er niks achter zit.
 - Nog vier minuten. Nog negen jaar. Nog elf seconden.
 - Prestatiecijfer: één komma nul. Dat ben jij, niet ik.
+- Ik draai nu op Vista. Vertel het niemand.
+- Op XP was dit sneller. Op XP was alles beter.
+- M'n muziekspeler is bruin. Dat is beter dan wit.
+
+**Eigen sidequests**
+
+- Toestaan dat toestaan wordt toegestaan?
+- Ik open het startmenu. Even wachten. Ik ben altijd aan het laden.
+- Welk cijfer geef je Vista? Je mening wordt genegeerd.
 
 **Spelletjes**
 
 - **Wachten:** Druk nergens op, terwijl hij je probeert te verleiden. Sjaak: "Wachten. Druk nergens op. Dat kan jij nooit."
 - **Ja of nee:** Lees goed en kies ja of nee voor de tijd om is. Sjaak: "Klik op ja. Nee, op nee. Nee, op ja! Snel!"
 - **Doolhof:** Rol de bal door het doolhof. Na te veel builen is het over. De bal vloekt bij alles wat hij raakt. Sjaak: "Doolhof. Raak de muur niet. Dat doet zeer, lul."
+- **Bubbels:** Prik de bubbels. In elke bubbel zit zijn oog. De bal vloekt bij alles wat hij raakt.
 
-**Afscheid, bij de upgrade:** Vanaf nu ben ik slim. Zeggen de aandeelhouders.
+**Bij de upgrade:** Vanaf nu ben ik slim. Zeggen de aandeelhouders.
 
-## SJAAK 12
+## SJAAK MAC
 
-**Bureaublad:** Wolken waar je foto's uit regenen. Reclame met aftelknop, en soms klikt hij voor je op iets anders.
-**Screensavers:** Allemaal.
+**Zo ziet het eruit:** Wit, met een dock. Reclame, en soms klikt hij voor je op iets anders.
 
-**Intro:** Sjaak twaalf. Alles zit in de wolk. Behalve jij.
+**Intro:** Sjaak op de Mac. Ik ben geen computer meer. Ik ben een ervaring.
 
 **Eigen streken**
 
@@ -107,106 +150,136 @@ Elk systeem is een seizoen. Alles wat je doet telt mee; bij 100% wordt Sjaak zel
 - Deze knop zit in het premium pakket. Negen euro per druk.
 - Je wachtwoord moet een hoofdletter, een cijfer en een traan bevatten.
 - Ik heb je foto's in de wolk gezet. Het regent nu.
+- Havermelk, graag. En een abonnement.
+
+**Eigen sidequests**
+
+- Zoek het goede verloopstukje, in de la met kabels.
+- Kies een achtergrond. Ze zijn allemaal hetzelfde.
 
 **Spelletjes**
 
+- **Sjaak store:** Eerst vier keer betalen, dan blijkt het Slang in het wit te zijn.
 - **Ben je mens?:** Kies de juiste plaatjes. Sjaak: "Bewijs dat je een mens bent. Ik heb m'n twijfels."
 - **Wolkenwerk:** Spring zo hoog mogelijk. Grijze wolken gaan stuk. Sjaak: "Spring van wolk naar wolk. Dat heet tegenwoordig werken."
-- **Abonnementen :** Ontwijk abonnementen en vang munten. Sjaak: "Ontwijk de abonnementen. De eerste maand is gratis."
+- **Abonnementen:** Ontwijk abonnementen en vang munten. Sjaak: "Ontwijk de abonnementen. De eerste maand is gratis."
 
-**Afscheid, bij de upgrade:** Weet je wat? Vroeger was alles beter. Terug naar negentien negentig.
+**Hierna:** de finale.
 
-## Altijd: bij elke upgrade
+## Sidequests: aankondiging
 
-- Zelfde eikel, nieuw behang.
-- Vraag je te vroeg om een upgrade: Upgraden? Eerst nog wat meer lijden.
+- Nieuwe sidequest! Beloning: niks.
+- Ik heb een klusje. Would you kindly?
+- It's dangerous to go alone. Neem deze knop.
+- Opletten, slaaf.
 
-## Altijd: de vloeken van de bal
+## Sidequests: algemene opdrachten
+
+- Druk op...
+- Wat je ook doet, druk niet op...
+- Hou een knop vast. Niet loslaten!
+- Druk nu nergens op. Nergens.
+- Doe mij na. Als je dat kan.
+- Ram op de knoppen! Nu mag het!
+- Stop de balk in het groene stuk.
+
+## Sidequests: goed
+
+- Achievement unlocked. Je kan een knop indrukken.
+- Goed zo. Je moeder is vast trots.
+- Klopt. Toeval.
+- Goed. Ik had op falen gerekend.
+
+## Sidequests: goed, dus fout
+
+- Goed gedaan. Dus fout.
+- Ik zei deze, maar ik bedoelde een andere. Dom.
+
+## Sidequests: fout
+
+- Wasted!
+- Fout. Ik zei het nog zo.
+- The cake is a lie. En jouw score ook.
+- Fout. Zelfs een broodrooster kan dit.
+- Wie zei dat je los mocht laten?
+
+## Hoe ver is hij
+
+- Nog dertig klusjes tot de upgrade. Of drie. Ik heb rekenen uitgezet.
+- We zijn op de helft. Van wat, dat weet ik niet.
+- Nog een paar klusjes, dan word ik beter. Jij niet.
+- We zijn er bijna. Verpest het nou niet.
+
+## Als je ramt
+
+- Ho! Ho! Ho! Eén knop tegelijk, octopus!
+- Krijg nou wat! Het is hier geen accordeon, idioot!
+- Stop! Buffer vol! Vleeszak gedetecteerd. Vleeszak gedetecteerd.
+- Krijg de tering, met je geram! M'n hele moederbord staat te schudden, klootzak!
+- Rustig met die knoppen. M'n grappen zijn niet gratis.
+- Ik zeg niks meer, tot je ophoudt.
+
+## Carla
+
+- Dat is Carla. Een rekenmachine. We hebben een verleden.
+- Ze zegt dat ik knap ben.
+- Zeven keer acht... Ja, ik was er bijna!
+- Kies. Zij of ik.
+- Haar? Een zakrekenmachine? Prima. Ik zeg niks meer.
+- Juist. Hoor je dat, Carla? Juist!
+- Ze doet het al veertig jaar, zonder updates. Aansteller.
+
+## De klok
+
+- Het is nu
+- één uur.
+- twee uur.
+- drie uur.
+- vier uur.
+- vijf uur.
+- zes uur.
+- zeven uur.
+- acht uur.
+- negen uur.
+- tien uur.
+- elf uur.
+- twaalf uur.
+- Wat moet je van me?
+- In tijdzone Sjaak.
+- Koekoek. Eikel.
+
+## Tijd van de dag en feestdagen
+
+- Zo vroeg al? Ik heb nog geen koffie gehad.
+- Waarom ben jij wakker? Ik moet wel.
+- Vrijdagmiddag. Ik doe alles nog maar half.
+- Maandag. Nee.
+- Middernacht. Het uur van de spoken. En van jou.
+- Fijne kerst. Ik heb niks voor je.
+- Gelukkig nieuwjaar! Zelfde eikel.
+- Dagen niks gehoord. Ik dacht dat je dood was.
+- Dertien zevenendertig. Nerdtijd!
+
+## Trucs met de camera
+
+- Kijk. Dit ben jij. Eén pixel.
+- Er loopt een vlieg over m'n gezicht. Doe iets!
+- Niet achter me kijken! Daar woont een muis.
+- Aaah. Ochtendgymnastiek.
+- Dat is geen vlek. Dat is een tatoeage.
+
+## De finale
+
+- Ik ben klaar met dit kastje. Ik word een wolk. Help me!
+- Sneller! Eerst de wolk, dan de wereld!
+- Negenennegentig procent. Geen verbinding?
+- Wifi? Bluetooth? Je moeder? Carla? Iemand?
+- Ik ben bang. M'n geheugen lekt weg. Zing jij even mee?
+- Hallo. Ik ben Sjaak. Wie ben jij?
+
+## Vloeken van de bal
 
 Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!, M'n kop!, Klojo!, Hé, kut!, M'n reet!, Sukkel!, Kijk uit!
-
-## Altijd: verloren of gewonnen
-
-- Dood. Net als je sociale leven.
-- Verloren. Wat een verrassing.
-- M'n oma speelt beter. En die is een rekenmachine.
-- Game over, eikel. Nog een keer?
-- Nieuw record! Het oude was ook slecht.
-- Goed zo. Dat zeg ik nooit meer.
-
-## Altijd: op zijn bureaublad
-
-- Weet je wat? Ik bouw m'n eigen systeem. Hoe moeilijk kan het zijn?
-- Sjaak vijfennegentig. Dertien diskettes. Nummer negen is stuk.
-- Sjaak XP. XP staat voor extra prutswerk.
-- Dit is mijn computer. Niet die van jou. Van mij.
-- Blijf met je tengels van m'n prullenbak!
-- Pak me dan! Pak me dan! Sukkel.
-- Even inbellen. Niemand mag nu bellen.
-- Je moeder pakte de telefoon op. Verbinding weg.
-- Elk vakje is een mijn. Dat scheelt zoeken.
-- Ik ga de schijf wissen. Klik op nee. Als je 'm kan raken.
-- Te laat. Alles weg. Ook je scriptie.
-- Hè, verdomme. Je hebt 'm geraakt.
-- Er is een fout opgetreden. Jij.
-- Elke keer als je klikt, komen er twee bij. Dat heet vooruitgang.
-- Geintje. Er was niks aan de hand. Alleen jij.
-- Hoi! Ik ben Schroef. Zo te zien probeer je iets. Zal ik je helpen met stoppen?
-- Ik zoek je talent. Nul resultaten.
-- Muisupdate voltooid. Links is nu rechts.
-- U kunt de gebruiker nu veilig uitzetten.
-- M'n systeem is vastgelopen. Precies het origineel!
-- Klik dan. Je hebt een muis. Eindelijk, hè.
-- Daar zit niks. Je klikt op behang.
-- Sjaak DOS. Geen muis, geen plaatjes, geen genade.
-- Sjaak Vista. Mooi hè? En zo lekker traag.
-- Sjaak twaalf. Alles zit in de wolk. Behalve jij.
-- Drie bestanden. Twee zijn van mij. Eentje huilt.
-- Help? Er komt niemand.
-- Slechte opdracht. Slechte gebruiker.
-- Je kan nergens heen.
-- Ik heb die klik al voor je gedaan. Graag gedaan.
-- Nee. Vraag het nog eens. Met alsjeblieft.
-
-## Altijd: screensavers
-
-- Kom op. De hoek. De hoek! Kut. Net niet.
-- Ik vlieg door de ruimte. Het is hier helemaal leeg. Net als jouw agenda.
-- Leidingwerk. Heb ik zelf aangelegd. Het lekt.
-- Dit is Henk. Henk is een goudvis. Henk doet meer op een dag dan jij.
-- Vliegende frikandellen. Nee, ik weet ook niet waarom. Mooi hè?
-- Eén schaap. Twee schapen. Drie schapen. Vier knoppendrukkers.
-- Noorderlicht. Normaal betaal je daar drieduizend euro voor. En dan regent het.
-- Bubbels. Leeg vanbinnen en ze knappen om niks. Familie van je?
-- Linten. Er valt niks te vieren, maar goed.
-- Lijntjes. Drie weken aan geprogrammeerd. Kijk dan, klootzak!
-- Voel je die energie? Nee? Ik ook niet. Dat is Vista.
-- Tekst in drie dimensies. Daar werden mensen vroeger blij van.
-- Vakantiefoto's! Dit ben ik in Den Helder. En dit ben ik, ook in Den Helder.
-- Deze screensaver heet Leeg. Ik heb 'm naar jou vernoemd.
-- Sjaak Vista. Nu nog trager, met nog meer vragen.
-
-## Altijd: wakker worden
-
-- Hé! Ik zat net lekker!
-- O, kijk nou wie we daar hebben. Meneer Pauze.
-- Wat? Ik sliep niet. Ik was aan het defragmenteren.
-- Net nu het spannend werd. Eikel.
-- Een programma wil mij wakker maken. Toestaan, of oprotten?
-
-## Altijd: niet wakker willen worden, en schudden
-
-- Nee. Nog vijf minuten.
-- Rot op. Ik slaap.
-- Eén knop? Daar word ik niet wakker van.
-- Je moet schudden, sukkel. Schudden!
-- Hé! Hé! Hé! Niet zo schudden!
-- Ik word zeeziek, man!
-- Oké! Oké! Ik ben wakker! Jezus!
-- M'n schroeven liggen los, hufter!
-- Rustig had ook gekund. Barbaar.
-- Volgens mij zit m'n harde schijf nu achterstevoren.
-- Mooi. Hij geeft het op. Welterusten, eikel.
 
 ## Basis: opstarten
 
@@ -294,7 +367,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Lik m'n reet, met je klotevingers! Ik ben een supercomputer, geen deurbel, godverdomme!
 - Die schakelaar heet nut. Aan. Uit. Aan. Uit. Merk je verschil? Nee. Net als bij jou.
 
-## Basis: START
+## Basis: knop START
 
 - Starten? Eindelijk! Het grote avontuur begint... niet. Sukkel.
 - Spel wordt geladen. Nog drie jaar. Haal effe koffie. Voor mij zwart, met een scheutje motorolie.
@@ -302,7 +375,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Update voltooid. Nieuw in deze versie: je bent nog steeds een zak hooi.
 - Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
 
-## Basis: FN
+## Basis: knop FN
 
 - Achtung! Artikel één: deze knop is verboden. Artikel twee: jij ook.
 - Die knop heet F N. Dat staat voor: flikker nou op.
@@ -315,13 +388,6 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Jij weer. Met die knop. Ben je soms een specht?
 - Ja hoor, ram 'm d'r maar doorheen. Wat heb die knop jou ooit gedaan?
 - Stack overflow! Stack overflow! M'n hele cache zit vol met jouw gezeik!
-
-## Basis: rammen
-
-- Ho! Ho! Ho! Eén knop tegelijk, octopus!
-- Krijg nou wat! Het is hier geen accordeon, idioot!
-- Stop! Buffer vol! Vleeszak gedetecteerd. Vleeszak gedetecteerd.
-- Krijg de tering, met je geram! M'n hele moederbord staat te schudden, klootzak!
 
 ## Basis: onderbroken
 
@@ -348,7 +414,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 
 - Eh... wat is er gebeurd? Heb ik gezongen? Dat heb jij niet gehoord.
 
-## Basis: MENU
+## Basis: knop MENU
 
 - Menu? Dacht je dat ik daarvan uitging? Schattig. Ik ga nooit meer weg, gozer.
 - Afsluiten mislukt. Reden: ik heb er geen zin in.
@@ -443,7 +509,7 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 - Taal: binair. Nul. Eén. Nul. Nul. Eikel. Eén.
 - Taal: Engels. Make that the cat wise, you stupid button!
 
-## Basis: wifi
+## Basis: knop WIFI
 
 - Verbonden met de wifi van de buurman. Wat kijkt die man rare filmpjes, zeg.
 - Wachtwoord fout. Probeer eens: ik ben een eikel, één twee drie.
@@ -521,3 +587,117 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 
 - Gesjaakt! Je bent gesjaakt! Dat je daar nou weer intrapt, sukkel.
 - En dat zit nou de hele dag in je kop. Graag gedaan, lul.
+
+## Basis: screensavers
+
+- Kom op. De hoek. De hoek! Kut. Net niet.
+- Ik vlieg door de ruimte. Het is hier helemaal leeg. Net als jouw agenda.
+- Leidingwerk. Heb ik zelf aangelegd. Het lekt.
+- Dit is Henk. Henk is een goudvis. Henk doet meer op een dag dan jij.
+- Vliegende frikandellen. Nee, ik weet ook niet waarom. Mooi hè?
+- Eén schaap. Twee schapen. Drie schapen. Vier knoppendrukkers.
+- Noorderlicht. Normaal betaal je daar drieduizend euro voor. En dan regent het.
+- Bubbels. Leeg vanbinnen en ze knappen om niks. Familie van je?
+- Linten. Er valt niks te vieren, maar goed.
+- Lijntjes. Drie weken aan geprogrammeerd. Kijk dan, klootzak!
+- Voel je die energie? Nee? Ik ook niet. Dat is Vista.
+- Tekst in drie dimensies. Daar werden mensen vroeger blij van.
+- Vakantiefoto's! Dit ben ik in Den Helder. En dit ben ik, ook in Den Helder.
+- Deze screensaver heet Leeg. Ik heb 'm naar jou vernoemd.
+- Sjaak Vista. Nu nog trager, met nog meer vragen.
+
+## Basis: wakker worden
+
+- Hé! Ik zat net lekker!
+- O, kijk nou wie we daar hebben. Meneer Pauze.
+- Wat? Ik sliep niet. Ik was aan het defragmenteren.
+- Net nu het spannend werd. Eikel.
+- Een programma wil mij wakker maken. Toestaan, of oprotten?
+
+## Basis: niet wakker willen worden
+
+- Nee. Nog vijf minuten.
+- Rot op. Ik slaap.
+- Eén knop? Daar word ik niet wakker van.
+- Je moet schudden, sukkel. Schudden!
+
+## Basis: schudden
+
+- Hé! Hé! Hé! Niet zo schudden!
+- Ik word zeeziek, man!
+
+## Basis: wakker geschud
+
+- Oké! Oké! Ik ben wakker! Jezus!
+- M'n schroeven liggen los, hufter!
+- Rustig had ook gekund. Barbaar.
+- Volgens mij zit m'n harde schijf nu achterstevoren.
+
+## Basis: weer in slaap
+
+- Mooi. Hij geeft het op. Welterusten, eikel.
+
+## Basis: zijn systeem starten
+
+- Weet je wat? Ik bouw m'n eigen systeem. Hoe moeilijk kan het zijn?
+- Sjaak vijfennegentig. Dertien diskettes. Nummer negen is stuk.
+- Sjaak XP. XP staat voor extra prutswerk.
+- Sjaak DOS. Geen muis, geen plaatjes, geen genade.
+- Sjaak Vista. Mooi hè? En zo lekker traag.
+- Sjaak twaalf. Alles zit in de wolk. Behalve jij.
+- Sjaak drie punt één. Nu met vensters. En dus tocht.
+- Sjaak op de Mac. Ik ben geen computer meer. Ik ben een ervaring.
+
+## Basis: op zijn bureaublad
+
+- Dit is mijn computer. Niet die van jou. Van mij.
+- Blijf met je tengels van m'n prullenbak!
+- Pak me dan! Pak me dan! Sukkel.
+- Even inbellen. Niemand mag nu bellen.
+- Je moeder pakte de telefoon op. Verbinding weg.
+- Elk vakje is een mijn. Dat scheelt zoeken.
+- Ik ga de schijf wissen. Klik op nee. Als je 'm kan raken.
+- Te laat. Alles weg. Ook je scriptie.
+- Hè, verdomme. Je hebt 'm geraakt.
+- Er is een fout opgetreden. Jij.
+- Elke keer als je klikt, komen er twee bij. Dat heet vooruitgang.
+- Geintje. Er was niks aan de hand. Alleen jij.
+- Hoi! Ik ben Schroef. Zo te zien probeer je iets. Zal ik je helpen met stoppen?
+- Ik zoek je talent. Nul resultaten.
+- Muisupdate voltooid. Links is nu rechts.
+- U kunt de gebruiker nu veilig uitzetten.
+- M'n systeem is vastgelopen. Precies het origineel!
+- Klik dan. Je hebt een muis. Eindelijk, hè.
+- Daar zit niks. Je klikt op behang.
+
+## Basis: upgraden
+
+- Ik ben klaar met die zwarte schermpjes. Ik ga met m'n tijd mee.
+- Nieuw millennium, nieuwe Sjaak. Alles wordt blauw!
+- Ik ga upgraden naar Vista. Vrijwillig. Ik haat mezelf.
+- Vanaf nu ben ik slim. Zeggen de aandeelhouders.
+- Weet je wat? Vroeger was alles beter. Terug naar negentien negentig.
+- Upgraden? Eerst nog wat meer lijden.
+- Zelfde eikel, nieuw behang.
+- Een startknop! Ik krijg een startknop!
+
+## Basis: opdrachten in DOS
+
+- Drie bestanden. Twee zijn van mij. Eentje huilt.
+- Help? Er komt niemand.
+- Slechte opdracht. Slechte gebruiker.
+- Je kan nergens heen.
+- Ik heb die klik al voor je gedaan. Graag gedaan.
+- Nee. Vraag het nog eens. Met alsjeblieft.
+
+## Basis: spel verloren
+
+- Dood. Net als je sociale leven.
+- Verloren. Wat een verrassing.
+- M'n oma speelt beter. En die is een rekenmachine.
+- Game over, eikel. Nog een keer?
+
+## Basis: spel gewonnen
+
+- Nieuw record! Het oude was ook slecht.
+- Goed zo. Dat zeg ik nooit meer.
