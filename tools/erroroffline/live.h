@@ -84,6 +84,11 @@ static int hush_=0;EXP(hush) int hush(int on){if(on&&!groove_){groove_=1;hush_=b
 /* for the real Glovia, so that she knows it: which thing she stands at (-1 = under way), and what she wears, a digit each: hair, cut, dress, pattern, bow, eyes, nightcap */
 EXP(nearby) int nearby(void){return app<0&&act<0&&cst==C_REST&&!krs?near_():-1;}
 EXP(wear) int wear(void){int v=0;for(int i=0;i<L_N;i++)v=v*10+lk[i];return v*10+(tslot()==4);}
+/* they tell her to go somewhere (x in the room, 26 to 864; below 0 = where she is), and what to do there: 0 nothing, 1 to 18 a move of her own, 100 to 105 the sofa and the fire */
+EXP(goto_) int goto_(float x,int pose){if(app>=0||mon||menu||quit>0||iris<1||hvt>=0)return 0;act=-1;bkr=0;krs=0;istop();stay_=0;greet=-1;hi=-1;mvx=mvy=0;if(x>=0){mkx=cl(x,30,RW-26);mky=188;}else{mkx=gx;mky=gy;cst=C_REST;}gop=pose;return 1;}
+EXP(stay) void stay(int on){stay_=on;}
+EXP(herx) float herx(void){return gx;}
+EXP(rests) int rests(void){return app<0&&act<0&&cst==C_REST&&fabsf(gx-mkx)<14&&gop<0?idl?idl:99:0;} /* 0 she walks, else what she does: a move of her own, 99 stands */
 /* where she lies: 0 nowhere, 1 to 3 the sofa, 4 to 6 the fire */
 EXP(cosy) int cosy(void){return app<0&&act<0&&cst==C_REST&&!krs&&idl==I_COZY?cozk+1:0;}
 #ifdef WEB

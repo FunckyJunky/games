@@ -7,6 +7,7 @@ import "../public/other/glovia/brain.js";
 import { allOf } from "./glo_music.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
+import { hutText } from "./online.js";
 
 const { Brain, merge, CAST, heart, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -102,7 +103,7 @@ async function call(env, l, name, a) {
   if (name === "ideas") await claim(env, l.k).catch((e) => console.log("glo claim", String(e).slice(0, 100)));
   let r = await readRow(env, l.k); if (!r.data) return { isError: true, t: "Her memory is empty or was erased. They can open her own app once and make a new link there." };
   const made = name === "wake_glovia" || name === "projects" ? await news(env).catch(() => []) : [];
-  clock(ahead(l.tz)); const b = new Brain(r.data); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);
+  clock(ahead(l.tz)); const b = new Brain(r.data); b.hut = await hutText(env, l.k); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);
   if (dirty) {
     if (name !== "project_update" && name !== "idea_progress") {
     const now = Date.now(), z = live(b.S.talks).at(-1); if (!z || now - z.t > 30 * 6e4) b.S.talks.push({ id: now.toString(36), t: now, m: 1, at: now }); b.spot("claude", now);

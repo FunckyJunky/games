@@ -50,7 +50,7 @@ import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
-import { online } from "./online.js";
+import { online, hutText } from "./online.js";
 
 const REPO = "FunckyJunky/games";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;
@@ -262,7 +262,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/data") {
     if (method === "GET") {
       const row = await readRow(env, k), p = await env.DB.prepare(`SELECT t, la, lo, ac FROM glo_ping WHERE k = ? ORDER BY t LIMIT 3000`).bind(k).all();
-      return json({ ok: true, ...row, pings: p.results || [] });
+      return json({ ok: true, ...row, pings: p.results || [], hut: await hutText(env, k) });
     }
     if (method === "PUT") {
       if (!b.data || typeof b.data !== "object" || Array.isArray(b.data)) return json({ error: "send {data}" }, 400);

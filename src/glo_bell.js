@@ -7,6 +7,7 @@
 // Phones sign up with Web Push from Setup (public/other/glovia/sw.js shows the message). index.js lends its sender: setGloPush.
 import "../public/other/glovia/brain.js";
 import { readRow, news, ask } from "./glo.js";
+import { hutText } from "./online.js";
 import { again } from "./glo_bus.js";
 
 const { Brain, CAST, clock, live, nextTime, rides, late, word, hm } = globalThis.Glo;
@@ -112,7 +113,7 @@ export class GloviaBell {
   }
   // one short message in her own words, or "" when there is nothing worth it
   async idea(s) {
-    const row = await readRow(this.env, s.k); if (!row.data) return ""; const made = await news(this.env).catch(() => []); clock(ahead(s.tz)); const b = new Brain(row.data), P = b.projectsText(made), I = b.insights(), who = CAST[s.who] || CAST.glovia, note = who === CAST.glovia ? "" : who.note(b) + "\n";
+    const row = await readRow(this.env, s.k); if (!row.data) return ""; const made = await news(this.env).catch(() => []); clock(ahead(s.tz)); const b = new Brain(row.data); b.hut = await hutText(this.env, s.k); const P = b.projectsText(made), I = b.insights(), who = CAST[s.who] || CAST.glovia, note = who === CAST.glovia ? "" : who.note(b) + "\n";
     const ways = ["just say hi, warm and light: something small that fits this hour of the day, or a silly thought you just had"]; if (P) ways.push("a smart, funny remark or a real opinion about one of their projects, about one precise thing in it", "a smart, funny remark or a real opinion about one of their projects, about one precise thing in it"); if (I !== "Nothing yet." || live(b.S.moments).length > 2) ways.push("come back to one real thing from their last days, a plan or a person, or one question you are still curious about");
     const way = ways[Math.random() * ways.length | 0], had = s.sent.filter((x) => x.kind !== "reminder").slice(-8).map((x) => "- " + x.x).join("\n");
     const order = `(app: they are not here now. Write one notification for their phone, from you to them: ${way}. One or two short sentences, at most 150 characters together, fully in your own character. It must be good enough to smile at. Only real things from what you know, nothing invented about their life. No guilt, no "where are you", no asking them to come back, no greeting like "Hey, how are you". Nothing private or painful: others may see the screen. Use no tools.${had ? " Not like what you sent before:\n" + had : ""}\nAnswer with the text of the notification only.)`;
@@ -142,6 +143,6 @@ export async function agentSay(env, vars, text) {
 }
 /** Glovia herself, with all she knows, says something in her own words: nothing is written out for her. order: what is happening now (error.online) */
 export async function herself(env, k, order, tz, w = "", open = false) {
-  const row = await readRow(env, k); if (!row.data) return ""; const made = await news(env).catch(() => []); clock(ahead(tz)); const b = new Brain(row.data), P = b.projectsText(made), I = b.insights();
+  const row = await readRow(env, k); if (!row.data) return ""; const made = await news(env).catch(() => []); clock(ahead(tz)); const b = new Brain(row.data); b.hut = await hutText(env, k); const P = b.projectsText(made), I = b.insights();
   return plain(await agentSay(env, { now: b.now() + b.fkText(Date.now(), undefined, w), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.storyText("glovia") + I + (P ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${P}` : "") }, open ? order.replace("(app: ", `(app: ${b.arrived(w, b.cameFrom(w))} `) : order)).slice(0, 460);
 }

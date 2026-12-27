@@ -904,13 +904,14 @@ static void lantaarn(void);static void bezoek(float dt);static float hvt=-1;
 #else
 enum{hvt=-1};
 #endif
-static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
+static int gop=-1,stay_=0,asked=0; /* error.online: what she does when she is there, that she stays, and that somebody asked for it */
+static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(gop>=0&&act_){if(held[K_R]||held[K_L]||held[K_U]||held[K_D])gop=-1;else if(cst==C_REST&&fabsf(gx-mkx)<14){int p=gop;gop=-1;istop();asked=1;if(p>=100){cozk=cozl=p-100;ictx=p<103?6:5;istart(I_COZY);}else if(p)istart(p);}}if(asked&&!idl&&gop<0)asked=0;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
 #ifdef ONLINE
  if(mkx<70)lsdir=1;else if(mkx>RW-70)lsdir=-1;
 #endif
  }mvx+=cl(ax*158-mvx,-900*dt,900*dt);mvy+=cl(ay*46-mvy,-400*dt,400*dt);mkx=cl(mkx+mvx*dt,26,RW-22);mky=cl(mky+mvy*dt,178,196);}
  int v=fabsf(mvx)+fabsf(mvy)>3||cst!=C_REST||act>=0||krs;
- wake_+=dt;if(v||menu||iris<1||hi>=0||(lcall&&idl!=I_COZY&&near_()!=5&&near_()!=6)||hvt>=0){if(idl&&!((idl==I_CHILL||idl==I_COZY)&&!v&&hvt<0))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
+ wake_+=dt;if(v||menu||iris<1||hi>=0||(lcall&&idl!=I_COZY&&!asked&&near_()!=5&&near_()!=6)||hvt>=0){if(idl&&!((idl==I_CHILL||idl==I_COZY||asked)&&!v&&hvt<0))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
  else if(idl){idt+=dt;iall+=dt;if(idt>IL[idl]){idl=0;igap=0;}}else{iall+=dt;igap+=dt;if(igap>(near_()==5||near_()==6?1.1f:icnt?2.4f:3.4f)&&twt<0)ipick(near_());}
  if(twt>=0&&act<0){twt+=dt/1.5f;if(twt>1)twt=-1;}
  if(late>0)late-=dt;
@@ -919,7 +920,7 @@ static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&i
   else{mvs=0;gph=0;actt+=dt;static const float BT[N][2]={{.75f,1.4f},{.5f,1.5f},{.5f,.95f},{.65f,1},{.3f,.8f},{.6f,1.3f},{.45f,1.1f},{.5f,1.6f},{.4f,1.3f},{1.1f,1.6f},{.4f,.85f},{.7f,1.2f},{.7f,1.1f},{9,9},{.5f,1.45f}};
    if(abeat(dt,BT[act][0]))play(act==8||act==11?S_BLIP:S_PAGE);if(abeat(dt,BT[act][1]))play(act==11||act==8?S_BLIP:S_OPEN);
    if(bkr){if(actt>2.3f){act=-1;bkr=0;gdir=1;mkx=gx;}}else if(actt>AL_[act]){int a=act;act=-1;twt=-1;gdir=1;mkx=gx;if(a==0&&h2((int)(nowm*3)+DAY_NUM,icnt+7)%2){krs=1;krp=0;krt=0;krk=5+h2((int)nowm+DAY_NUM,3)%2;if(!seen[0]){seen[0]=1;nseen++;}}else go(a);}}}
- else if(act_)chasestep(dt);
+ else if(act_&&!stay_)chasestep(dt);
  {float mid=fabsf(mkx-gx)<196?(mkx+gx)*.5f:mkx-sgn(mkx-gx)*98;float want=cl(mid-120+cl(mvx*.10f,-14,14)+llook,0,RW-W);cam+=(want-cam)*fminf(1,dt*5);cam=cl(cam,mkx-W+20,mkx-20);cam=cl(cam,0,RW-W);if(fabsf(want-cam)<.4f)cam=want;}
  room();int n=near_();
  for(int i=0;i<N;i++){int X=OX[i]-(int)cam;if(X<-10||X>W+10)continue;if(i==n||!seen[i]){static const int TY[N]={84,34,104,108,90,58,54,116,46,54,108,96,108,60,64};int y=TY[i]-12+(int)(2*sinf(ot*4+i));if(i==n){for(int j=0;j<6;j++)rect(X-5+j,y+j,11-2*j,1,0xfff2c0);}else{rect(X-1,y+2,3,1,0xf6d080);rect(X,y+1,1,3,0xf6d080);}}}

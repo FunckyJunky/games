@@ -10,7 +10,7 @@ import { ask, json_ as json } from "./glo.js";
 import { owner } from "./glo_build.js";
 import { herself } from "./glo_bell.js";
 import { items } from "./glo_news.js";
-import { merge, good } from "../public/error.online/stand.js";
+import { merge, good, habits, notes, news, thing } from "../public/error.online/stand.js";
 const AGENT = "agent_4701mapmymjbfda8gbejy671zdnv", VOICE = { g: "HHgUYJWWgtxj4ev19y6l", h: "auTM4D8JAd5p9HqAhtQ7" }, UA = "Glovia/1.0 (https://error.blue)";
 const one = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n), arr = (a) => (Array.isArray(a) ? a : []);
 const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -27,6 +27,8 @@ async function hut(env, k, save, by) {
     if (w.meta.changes) return { ok: true, save: m, at, funkey: card ? now : r?.fk || 0, got, card: card ? save : r?.card || "" }; }
   return { ok: false, error: "busy" };
 }
+/** how the hut stands, in words, for every Glovia: the big one, m.glovia, a chat in Claude, and the messages she sends */
+export async function hutText(env, k) { try { await table(env); const r = await env.DB.prepare(`SELECT save, at, fk FROM glo_hut WHERE k = ?`).bind(k).first(); if (!r || !good(r.save)) return ""; const t = r.save, n = notes(t).list, T = news("eo1\nlast 0\n", t); return [habits(t), T && T.things.length ? `Op de laatste dag bekeken: ${T.things.map(thing).join(", ")}${T.cabinet ? "; het geheime kastje is open" : ""}${T.puzzles ? `; puzzels opgelost: ${T.puzzles}` : ""}.` : "", ...n].filter(Boolean).join(" ").slice(0, 700); } catch (e) { return ""; } }
 export async function fromCard(env, k, files) { for (const f of files) if (f.app === "erroroffline") for (const l of String(f.x || "").split(/\r?\n/).reverse()) { const m = /^[^\t]*\t#stand\t(.+)$/.exec(l); if (m) { const s = m[1].replace(/~/g, "\n"); if (good(s)) await hut(env, k, s, "card"); return; } } }
 
 /* ---------- podcasts ---------- */
