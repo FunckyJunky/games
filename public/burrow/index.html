@@ -32,7 +32,7 @@ const EYE=new T.Vector3(0,-1.32,0);
 
 /* ---------- loading ---------- */
 const got={};let size={'world.bin':4460088,'sdf.bin':441800};
-async function get(f){const r=await fetch(f+'?v=3'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);$('go').textContent='Loading '+Math.min(99,Math.round(s/49018))+'%'}return out.buffer}
+async function get(f){const r=await fetch(f+'?v=4'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);$('go').textContent='Loading '+Math.min(99,Math.round(s/49018))+'%'}return out.buffer}
 const [wb,sb]=await Promise.all([get('world.bin'),get('sdf.bin')]);
 
 /* ---------- light: one shader for everything ----------
@@ -188,6 +188,7 @@ $('go').onclick=async()=>{tone();$('go').disabled=true;let ok=await sense();
  msg(ok?(compass?'Your phone is now your head. Turn your body.':'Turn your body to look around.'):matchMedia('(pointer:coarse)').matches?'The compass is blocked in here. Open this page in Safari or Chrome to turn with your body. For now, swipe slowly.':'Drag slowly to turn, or use the arrow keys.')};
 
 function hud(dt){hx.clearRect(0,0,W2,H2);if(mode==='title')return;const px=(x,y,w,h,c)=>{hx.fillStyle=c;hx.fillRect(Math.round(x),Math.round(y),w,h)};
+ const y0=innerHeight>innerWidth?10:8;
  if(compass){for(let i=0;i<8;i++){const d=wrap(i*45-yaw);if(Math.abs(d)<48){const x=W2/2+d*(W2*.0075);px(x,y0+3,1,i%2?2:4,'#888');if(i%2===0){hx.font='8px Silkscreen';hx.fillStyle='#f2f2f2';hx.textAlign='center';hx.fillText('NESW'[i/2],Math.round(x),y0+15)}}}}
 }
 
@@ -216,7 +217,7 @@ function step(dt){const t=U.time.value+=dt;if(!sensor){const v=(key.ArrowRight||
   if(mode==='listen'&&n>nextScr){const c=2+Math.floor(Math.random()*3);for(let i=0;i<c;i++){const x=n+.05+i*(.36+Math.random()*.08);waves.push({t:t+x-n,g:(.28+.72*still)*(since>16?1.5:1)});burst(srcLow,x,.30,1500+Math.random()*900,.7,1.5,8+Math.floor(Math.random()*5));if(Math.random()<.6)burst(srcLow,x+.2,.22,500,1,.35)}nextScr=n+c*.42+.7+Math.random()*1.6}}
  beat*=Math.exp(-dt*7);PU.pulse.value=calm?0:beat*fear;PU.fear.value=fear;hud(dt)}
 function draw(){ren.setRenderTarget(rt);ren.setClearColor(0,1);ren.clear();ren.render(world,cam);ren.setRenderTarget(null);ren.render(ps,pc)}
-let last=0,sum=0,cnt=0,auto=true;function loop(n){const dt=clamp((n-last)/1000,.001,.05);sum+=n-last;last=n;if(++cnt===50){if(sum/50>30&&slow>.7&&mode!=='title'){slow-=.12;fit()}cnt=sum=0}if(auto&&mode!=='title'&&!document.hidden){step(dt);draw()}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=0,sum=0,cnt=0,auto=true;function loop(n){requestAnimationFrame(loop);const dt=clamp((n-last)/1000,.001,.05);sum+=n-last;last=n;if(++cnt===50){if(sum/50>30&&slow>.7&&mode!=='title'){slow-=.12;fit()}cnt=sum=0}if(auto&&mode!=='title'&&!document.hidden){step(dt);draw()}}requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 window.burrow={get:()=>({mode,yaw,target,still,hold,round,left,fear,open,since,W2,H2,near}),tun:TUN,aim:(y,p)=>{want=y;if(p!=null)wantP=p},sim:(s)=>{auto=false;for(let i=0;i<s*30;i++)step(1/30);draw()},run:()=>auto=true,dig:()=>digT=0};
 </script></body></html>
