@@ -32,18 +32,18 @@
     {
       "id": "erroroffline",
       "name": "error.offline",
-      "version": "2026.12.27",
+      "version": "2026.12.27.1",
       "built": "2026-12-27",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 9891840,
-      "sha256": "bb65516fe7496aacc6da66862c484905cbe82bbe141cef239cc654c198925158",
+      "size": 9895936,
+      "sha256": "11af1f463eecb8ca503385a293dfa1acac0ae4a7e0ca391880a13ba201de91ab",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Derde kerstdag: het raadsel van de paling, een nieuwe stoomboot in 1926, aflevering 2 van de Grietje, een nevelwoud in Costa Rica en een lied over zon met een buitje."
+      "notes": "Het dagboek is nu het echte dagboek van Glovia. Het komt mee als je de FunKey aansluit met error.sync."
     },
     {
       "id": "barometer",
@@ -362,7 +362,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T01:31Z",
+  "updated": "2026-12-27T02:47Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
