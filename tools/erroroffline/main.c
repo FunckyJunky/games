@@ -33,6 +33,8 @@ static void stand_log(void){char p[480],t[500];snprintf(p,sizeof p,"%s/glovia.ts
 static void answers_log(void){static int done=0;if(done||qstep<QN||hist[0].date!=DAY_NUM)return;done=1;char p[480];snprintf(p,sizeof p,"%s/glovia.tsv",sdir);FILE*f=fopen(p,"r");char l[300];int old=0;if(f){while(fgets(l,sizeof l,f))if(!strncmp(l,DAY_DATE,10)&&strstr(l,"\tHoe heb je geslapen?\t"))old=1;fclose(f);}if(old)return;
  for(int i=0;i<QN;i++){char a[80];if(i)snprintf(a,sizeof a,"%s",qlabel(i,qv[i]));else snprintf(a,sizeof a,"%d van 10, %s",qv[0],qlabel(0,qv[0]));tell_her(i<6?QT_[i][0]:DAY_Q[0],i<6?QT_[i][1]:DAY_Q[1],a);}}
 static void bank_log(void){static int done=-1;if(done<0)done=nban;for(;done<nban;done++){const Bq*q=&BQ[bans[done]>>2];tell_her(q->q[0],q->q[1],q->a[bans[done]&3]);}}
+/* the song he likes best goes to Glovia once, when it is another one than before: that is what the songs of the coming days can be made after (DAILY.md) */
+static void smaak_log(void){static float w=0;if(app>=0||mon||(w+=.03f)<20)return;w=0;int b=-1;for(int i=0;i<=NLIB;i++)if(mscore(i)>=4&&(b<0||mscore(i)>mscore(b)))b=i;if(b<0)return;unsigned h=mhash(mname(b));if(h==mzf)return;Muz*o=mfind(mzf);if(o&&o->s>=mscore(b))return;mzf=h;tell_her("Lied dat je het vaakst laat spelen",0,mname(b));}
 /* ---- podcasts that error.sync puts on the card */
 static char podp[12][300];static time_t podt[12];
 static void podscan(const char*dir,int deep){DIR*d=opendir(dir);if(!d)return;struct dirent*e;while((e=readdir(d))){if(e->d_name[0]=='.')continue;char p[300];if(snprintf(p,sizeof p,"%s/%s",dir,e->d_name)>=(int)sizeof p)continue;struct stat s;if(stat(p,&s))continue;if(S_ISDIR(s.st_mode)){if(deep>0)podscan(p,deep-1);continue;}int n=strlen(p);if(n<5||strcasecmp(p+n-4,".mp3")||s.st_size>400000000)continue;
@@ -106,7 +108,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   {static const char*ks;static int in=0;if(!in){in=1;ks=getenv("EO_KEYS");}/* for tests: "12.5:A 14:B" = seconds and button; @N puts her at thing N */
    while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYF";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
 #endif
-  tick(dt,media());snd_();mix_();present();answers_log();bank_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
+  tick(dt,media());snd_();mix_();present();answers_log();bank_log();smaak_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}
  save_state();stand_log();SDL_CloseAudio();SDL_Quit();

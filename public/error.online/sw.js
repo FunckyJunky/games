@@ -1,5 +1,5 @@
 // error.online: the hut also opens without internet, with the last day that was here. And the message of the morning (src/glo_bell.js).
-const C = "error.online", KEEP = ["./", "app.js?13", "home.js?4", "opk.js?1", "stand.js?3", "manifest.webmanifest", "icon-192.png"];
+const C = "error.online", KEEP = ["./", "app.js?14", "home.js?4", "opk.js?1", "stand.js?4", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(KEEP)).catch(() => {})); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {

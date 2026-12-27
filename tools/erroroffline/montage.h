@@ -1,7 +1,11 @@
 /* montage.h - opening the app: the camera dives from the dike into the hut and catches Glovia at something silly; closing it: she calls goodbye and the
  * camera backs out of the window until the hut is a light by the sea. Ten of each, a different one every time. Any button skips. */
 #define NG 10
-static const char*GT[NG][2]={{"Oeps!","Jij bent er al!"},{"Haha!","Dat heb je niet gezien!"},{"Eh...","microfoontest."},{"Wie deed het licht uit?",0},{"Dat zeg je niet!","O, hoi."},{"Mmpf! Ik eet niks!",0},{"Ik sliep niet!","Ik dacht na."},{"Ho... ho...","oeps."},{"Au!","Goed gemikt van mezelf."},{"Kijk uiiiit!",0}};
+#if NG!=NG_
+#error NG_ in leven.h
+#endif
+#define GC(g) ((g)<NG?G0+(g):WV0+57-25+(g)-NG) /* NG: she lies on the sofa already; NG+1: she comes with the tea. Only when she expected him */
+static const char*GT[NG+2][2]={{"Oeps!","Jij bent er al!"},{"Haha!","Dat heb je niet gezien!"},{"Eh...","microfoontest."},{"Wie deed het licht uit?",0},{"Dat zeg je niet!","O, hoi."},{"Mmpf! Ik eet niks!",0},{"Ik sliep niet!","Ik dacht na."},{"Ho... ho...","oeps."},{"Au!","Goed gemikt van mezelf."},{"Kijk uiiiit!",0},{"Sst. Ik lag al op","je te wachten."},{"Daar ben je!","Thee staat klaar."}};
 static const char*BT_[NG+2][2]={{"Doei!",0},{"Tot strakkies!",0},{"Later, aardappel!",0},{"Deur dicht, het tocht!","Doei!"},{"H\200! Niet stiekem weggaan!","Doei."},{"Ik mis je nu al.","Grapje. Een beetje."},{"Vergeet je jas niet!",0},{"Zwaai dan! Doeiii!",0},{"Mooi. Nu zijn alle koekjes","van mij."},{"Tot gauw!","Ik ruim niks op!"},{"Slaap lekker.",0},{"Welterusten.","Ik doe het licht uit."}};
 static int mon=0,mcnt=0,mgag=0,mbye=0;static float mot=0,qend=3;
 static float mixf_(float a,float b,float t){return a+(b-a)*t;}
@@ -37,6 +41,7 @@ static void outside(float cx,float cy,float z,int who,float lit){xbake();float i
  #define SY(Y) (((Y)-cy)*z+101)
   /* sun and moon stand where they stand at this hour; clouds hide them on a grey day */
  {float s=(nowm-srise)/(sset-srise);int day=s>-.02f&&s<1.02f;float m_=nowm<sset?nowm+1440:nowm,u=day?s:(m_-sset)/(1440-(sset-srise));float X=SX(30+u*420),Y=SY(186-150*sinf(cl(u,0,1)*3.1416f)*(day?.62f:.8f)),R=(day?10:8)*z;if(z<3&&(day?wx==WX_SUN||wx==WX_WIND:wx!=WX_RAIN&&wx!=WX_SNOW&&wx!=WX_GREY)&&Y<SY(194)+R){for(int j=-R*2.4f;j<=R*2.4f;j++)for(int i=-R*2.4f;i<=R*2.4f;i++){int x=X+i,y=Y+j;if(x<0||x>=W||y<0||y>=SY(196))continue;float q=sqrtf(i*i+j*j)/R;if(q<=1){if(day||(i+R*.45f)*(i+R*.45f)+(j+R*.2f)*(j+R*.2f)>R*R*.8f)put(x,y,day?0xfff6c8:0xfff2d0);}else if((B4[y&3][x&3]+.5f)/16<(2.4f-q)*(day?.30f:.16f))put(x,y,day?0xffe8a0:0x7f8cb4);}}}
+ if(z<.9f&&vuur_()>0)vuurwerk(4,12,112,66,20,0,0);
  if(wx==WX_GREY||wx==WX_WIND||wx==WX_RAIN)for(int k=0;k<7;k++){float sp=wx==WX_WIND?26:5,X=fmodf(k*83+ot*sp*(1+k%3*.3f),640)-80,Y=36+(k*37)%110;u32 a=mix(0x2c3850,wx==WX_RAIN?0x8c98a6:0xe4e8ec,d),b=mix(0x1e283c,wx==WX_RAIN?0x6c7888:0xb4bec8,d);float R=(1.1f+(k%3)*.35f)*z;if(z<3&&SX(X)>-60*z&&SX(X)<W+60*z)qcloud(SX(X),SY(Y),R,a,b);}
  if(wx==WX_WIND)for(int i=0;i<16;i++){float a=fmodf(ot*(1.1f+hf(i,3)*.8f)+hf(i,1),1);int y=hf(i,2)*200;for(int k=0;k<22;k++){int x=a*320-40+k,Y=y+(int)(3*sinf((x+i*30)*.05f));if(((k+i)&3)&&Y<200)put(x,Y,mix(0x6a7890,0xffffff,d));}}
  float bl=fm_mod(ot,5)*1.2566f;{float c=cosf(bl);if(d<.6f)for(int i=8;i<150;i++){int w=1+i/9;float X=74+(c>0?i:-i)*fabsf(c);for(int j=-w;j<=w;j++){int x=SX(X),y=SY(147+j);if(x>=0&&x<W&&y>=0&&y<H&&(B4[y&3][x&3]+.5f)/16<.42f*(1-i/150.f)*(1-d))put(x,y,0xf6e0a0);}}}
@@ -54,7 +59,7 @@ static void mword(const char*a,const char*b){rect(0,202,W,38,0x140d10);rect(0,20
 /* zoom the finished picture round a point, whole pixels only */
 static void fzoom(float cx,float cy,float z){if(z<=1.01f)return;static u8 k[H][W][3];memcpy(k,fb,sizeof fb);float iz=1/z;for(int y=0;y<H;y++){int Y=cy+(y-cy)*iz;for(int x=0;x<W;x++){int X=cx+(x-cx)*iz;memcpy(fb[y][x],k[Y<0?0:Y>=H?H-1:Y][X<0?0:X>=W?W-1:X],3);}}}
 static void lit_blit(int x,int fy,int flipv,int flip){if(!flipv){blit(x-36,fy-66,1,flip,1,(int)gx);return;}static u32 a[72][72];static u8 m[72][72];memcpy(a,sp,sizeof a);memcpy(m,sm,sizeof m);for(int j=0;j<72;j++){memcpy(sp[j],a[71-j],sizeof a[0]);memcpy(sm[j],m[71-j],72);}blit(x-36,fy-52,1,flip,1,(int)gx);}
-static float SAY[NG]={.95f,.85f,1.0f,.9f,.75f,.8f,1.0f,.7f,.75f,.25f}; /* when she notices you */
+static float SAY[NG+2]={.95f,.85f,1.0f,.9f,.75f,.8f,1.0f,.7f,.75f,.25f,1.2f,.7f}; /* when she notices you */
 static void gag(int g,float t,float ts){room();float u=t-ts;int x=(int)gx-(int)cam,y=gy,said=u>=0;float tk=voxt<voxl&&said?sinf(ot*19)>-.2f:0;sit=arm=0;sway=0;ncap=0;int bl=fmodf(ot,2.9f)<.13f;const u32 A_=0xfff0dc,Y_=0xf6d080;
  for(int j=-3;j<=3;j++)for(int i=-13;i<=13;i++)if(i*i/169.f+j*j/9.f<1&&((i+j)&1)&&x+i>=0&&x+i<W&&y+j<202&&g!=9){u8*p=fb[y+j][x+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
  switch(g){
@@ -68,13 +73,15 @@ static void gag(int g,float t,float ts){room();float u=t-ts;int x=(int)gx-(int)c
  case 7:{arm=1;sway=(said&&u>.7f)?0:2.4f*sinf(t*7);if(said&&u>1.0f)arm=0;glovia(0,0,-1,0,said&&u>1.2f&&u<1.5f,0,tk);lit_blit(x,y,0,0);float fall=said?fmaxf(0,u-.55f):0;static const u32 BC2[6]={0xc8505a,0x5f8fc0,0xf0c050,0x6aa87a,0x8a68b8,0xe8a07a};for(int k=0;k<6;k++){float o=sinf(t*7-.3f*k)*(1+k)*.9f;float X=x-9+o+fall*(k-2.5f)*26,Y=y-52-k*5-3*(k)*0+fall*fall*190-fall*30*(k&1);if(Y>y-4-(k%3)*4)Y=y-4-(k%3)*4;fr_(X,Y,18,4,BC2[k]);fr_(X+1,Y+1,16,1,dk(BC2[k],1.3f));fr_(X+15,Y+1,3,2,A_);}}break;
  case 8:{arm=said?(u<.7f?2:5):0;sway=said&&u<.4f?-3:0;glovia(0,0,-1,0,said&&u<.7f,0,tk);lit_blit(x,y,0,0);float q=t/ts,X,Y;if(!said){float a=q*7.6f;X=x+(70-58*q)*cosf(a)+8;Y=y-70+20*sinf(a)+q*14;}else{X=x+8+u*16;Y=y-52+u*u*120;if(Y>y-3)Y=y-3;}for(int i=0;i<13;i++)fr_(X-6+i,Y-i/3,1,1+i/4,i&1?0xffffff:0xd8e0ec);fr_(X-2,Y+1,7,1,0xa8b4c8);if(said&&u<.35f)for(int k=0;k<6;k++)fr_(x+16*cosf(k)*u*4,y-52+16*sinf(k)*u*4,3,3,Y_);}break;
  case 9:{float X=x+(t<1.0f?-150+t*250:t<1.25f?100:100-(t-1.25f)*110);int back=t>1.25f;if(back&&X<x)X=x;arm=1;sway=back?1:-3.5f;int st=back&&X<=x;glovia(st?0:floorf(t*20)/2,st?0:back?.8f:.2f,-1,0,0,st?0:1,tk);lit_blit(X,y,0,back&&!st);if(!back){fr_(X-9,y-2,8,3,0xf0a0c0);fr_(X+3,y-2,8,3,0xf0a0c0);for(int k=0;k<12;k++){float a=fmodf(t*2+hf(k,1),1);int r=1+a*3;fr_(X-10-k*6-a*8,y-3-a*12*hf(k,2),r,r,0xe8f4ff);}}}break;}
+ if(g==NG){idl=I_COZY;idt=2+t;cozk=said&&u>.3f?0:2;cozydraw(x,y,cozk==2||bl,tk);idl=0;}
+ if(g==NG+1){arm=3;sway=said?0:1.2f*sinf(t*3);glovia(said?0:t*7,said?0:.5f,-1,0,bl,0,tk);lit_blit(x,y,0,0);for(int e=0;e<2;e++){int X=x+(e?8:-15),Y=y-30-(e&&said?(int)(3*fabsf(sinf(u*4))):0);fr_(X,Y,8,8,0xe8e0d0);fr_(X,Y,8,2,0xffffff);fr_(X+8,Y+2,2,4,0xd8ccb8);fr_(X+1,Y+3,6,1,e?0x5f86a4:0xc8505a);damp(X+3,Y-3);}}
  sit=arm=0;sway=0;}
-static void montage_in(float dt){float t=mot+=dt;float ts=SAY[mgag],R0=1.12f;cam=cl(gx-120,0,RW-W);int c=G0+mgag;
+static void montage_in(float dt){float t=mot+=dt;float ts=SAY[mgag],R0=1.12f;cam=cl(gx-120,0,RW-W);int c=GC(mgag);
  if(t<R0+.12f){float q=cl(t/R0,0,1);q=q*q*(3-2*q);float z=.62f*expf(q*q*2.25f+q*.0f);float sh=1.6f*(1-q)*(1/z);outside(mixf_(WX_-24,WX_,cl(q*1.5f,0,1))+sh*sinf(ot*9),mixf_(152,WY_,cl(q*1.5f,0,1))+sh*sinf(ot*11+1),z,1,1);if(t<.75f){float p=cl(t/.12f,0,1)-ss(.5f,.75f,t);title("error",3,-1,6,0xfff0dc,p);title(".offline",3,-1,48,0xe08a96,p);}
   if(t>R0-.1f){static u8 k[H][W][3];memcpy(k,fb,sizeof fb);gag(mgag,0,ts);fzoom((int)gx-(int)cam,gy-34,2.6f);float p=cl((t-R0+.1f)/.2f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>p)memcpy(fb[y][x],k[y][x],3);}return;}
  float g=t-R0-.12f;gag(mgag,g,ts);if(g-dt<ts&&g>=ts)voxf(c);mword(g>=ts?GT[mgag][0]:0,g>=ts?GT[mgag][1]:0);float z=1+1.6f*(1-ss(0,.5f,g));{static u8 b[38][W][3];memcpy(b,fb[202],sizeof b);fzoom((int)gx-(int)cam,gy-34,z);memcpy(fb[202],b,sizeof b);}
- if(g>ts+VOL_[c]+.35f){mon=0;hello();}}
-EXP(opening) void opening(void){start();mon=1;mot=0;mgag=(mcnt*7+DAY_NUM)%NG;mcnt=(mcnt+1)%40;xtk=-1;}
+ if(g>ts+VOL_[c]+.35f){mon=0;if(mgag==NG){istart(I_COZY);idt=3;}hello();}}
+EXP(opening) void opening(void){start();mon=1;mot=0;mgag=(mcnt*7+DAY_NUM)%NG;{int g=aankomst();mgagv=g>=0;if(g>=0)mgag=g;}mcnt=(mcnt+1)%40;xtk=-1;}
 static void drawquit(float dt){if(quit<=0.0101f){mbye=tslot()==4||tslot()==3&&nowm>1320?NG+(mcnt&1):(mcnt*3+DAY_NUM)%NG;mcnt=(mcnt+1)%40;xtk=-1;qend=fmaxf(2.7f,VOL_[G0+NG+mbye]+.9f);voxf(G0+NG+mbye);}
  quit+=dt;voxt+=dt;float t=quit,a=.95f;
  if(t<a+.12f){cam=cl(gx-120,0,RW-W);room();sit=arm=0;sway=1.2f*sinf(ot*5);int x=(int)gx-(int)cam;glovia(0,0,-1,1,fmodf(ot,2.7f)<.13f,0,voxt<voxl?sinf(ot*19)>-.2f:0);blit(x-36,gy-66-(int)(4*fabsf(sinf(t*8))),1,0,1,(int)gx);sway=0;mword(BT_[mbye][0],BT_[mbye][1]);if(t<a-.05f)return;}

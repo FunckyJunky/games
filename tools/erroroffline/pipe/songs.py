@@ -16,6 +16,7 @@ for slot,k in enumerate(('middaglied','avondlied','nachtlied'),1):
             if ok>.45:L=[[round(max(0,w[0][1]-.3),2),round(w[-1][2]+.8,2),x] for w,x in zip(o,ps) if w]
         except Exception as e:print(k,'words not timed:',e)
     S.append({'slot':slot,'f':out,'name':t.get('name') or k,'len':round(len(s)/SR,2),'lines':L})
+if not S and D.get('songs') and all(os.path.exists(W+'/'+s['f']) for s in D['songs']):print('no takes here: the songs that are on the site stay');sys.exit(0) # an engine change only, see regen.py
 D['songs']=S;json.dump(D,open(p,'w'),ensure_ascii=False,indent=1)
 for x in glob.glob(W+'/*.mp3'):
     if os.path.basename(x) not in [q['f'] for q in S] and S:os.remove(x)

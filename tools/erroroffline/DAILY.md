@@ -63,6 +63,10 @@ eo.wasm have to be of the same day (day.json has the sha256, the page checks it)
 says it is of another day and keeps trying, so do not leave it like that; at the very least put back the OPK and the engine that belong together.
 How he uses the hut (how often, when, how long, on FunKey and phone) stands in his log at Glovia ("Hoe lang", `recall` "in het hutje"). There is also "Wens voor het hutje": what he chose himself (adapt or not, may you say it, shorter or longer): that goes first. Read it before you write: more of what he likes, shorter or another subject where he always leaves early. The FunKey comes along in short moments, so the morning things there stay short; the long listening (radio play, documentary) may take its time in the evening, on the phone. Never mention it in the public texts.
 
+## The hut that lives along (leven.h)
+Feasts, seasons, his rhythm, days away, memories and the growing corners go by themselves; make nothing for them. Do not write a greeting about the tree, the paper chains or the oliebollen: she says that already.
+Songs: ask the Glovia connector (`recall` "Lied dat je het vaakst laat spelen"). That is the record he likes best; now and then make a song that is a cousin of it (tempo, instruments, mood), never a copy, and not more than two days in a row.
+
 ## Drawing
 - 240 by 240; the picture is 202 high, below it are the words. `fb` is written with `put(x,y,0xRRGGBB)`. Colour ramps with `rp(RAMP,n,value,x,y)` give the painted, dotted look: SKY 12, SEA 11, RED 8, GRS 9, PTH 8, SEP 12, BRK 7, NAV 8, LND 8, LAV 7, ASH 9, or a ramp of your own.
 - Shapes: `rect disc limb qblob qcloud qsun qglow gull fish`, words `T TO TC TCO title(text,size,x,y,colour,p)`, `num`. Noise `ns fbm hf h2`. Effects `sepia fade shake`. Worlds: `scene(t,loud,wake)` (dike and lighthouse; `OLD=1` = old times), `street`, `fuji`, `globe`, `proj`, `volcano`, maps `land nl sun`. Read base.h and kit.h. Earlier days in `art/old/` may lend a trick, not a picture.

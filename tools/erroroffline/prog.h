@@ -11,8 +11,9 @@ static int rk=R_SHOW,ri=0,rl=0,rcn=0,rlast[3]={-1,-1,-1};static unsigned rused=0
 typedef struct{signed char k,i;}Ritem;static Ritem rhist[9];static int rhn=0;
 static int rrnd(int n){rseed=rseed*1103515245u+12345u;return (rseed>>16)%n;}
 static void rput(int k,int i){rk=k;ri=i;rl=0;rtl=0;if(k==R_SHOW)pgload(PG_SHOW,0);else if(k==R_REC)pgload(PG_REC+i,0);else if(k==R_TALK)pgload(PG_TALK,RBA[(int)BAN[i][0]]);else pgload(PG_SHOW,RP[i]);}
+static int smaak(int i); /* leven.h: does he like it */
 static void rnext(void){if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
- rcn++;if(rcn&1){int i,g=0;do i=rrnd(NLIB+1);while(g++<60&&(i==rlast[0]||(NLIB>2&&i==rlast[1])||(NLIB>4&&i==rlast[2])));rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;rput(R_REC,i);return;}
+ rcn++;if(rcn&1){int i,g=0;do i=rrnd(NLIB+1);while(g++<60&&(i==rlast[0]||(NLIB>2&&i==rlast[1])||(NLIB>4&&i==rlast[2])||!smaak(i)));rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;rput(R_REC,i);return;}
  if(rcn%6==0){if((rparts&62)==62)rparts=0;int i;do i=1+rrnd(5);while(rparts>>i&1);rparts|=1u<<i;rput(R_PART,i);return;}
  if(rused==(1u<<NBN)-1)rused=0;int i;do i=rrnd(NBN);while(rused>>i&1);rused|=1u<<i;rput(R_TALK,i);}
 static void rback(void){if(rk==R_REC&&pgt>3){rput(rk,ri);return;}if(rhn){rhn--;rput(rhist[rhn].k,rhist[rhn].i);}else rput(rk,ri);}

@@ -361,6 +361,50 @@
      "tot morgen, langs de graven van de golven"
     ]
    ]
+  },
+  "w1": {
+   "voice": "glovia",
+   "paras": [
+    "[excited, looking up] Kijk omhoog! De slingers hangen al.",
+    "[delighted] Oudjaar! Ruik je dat? Ik bak oliebollen.",
+    "[excited, urgent] Kom gauw bij het raam! Het is bijna zover.",
+    "[shouting with joy] Gelukkig nieuwjaar! Hoera!",
+    "[warm, amused] Vrolijk kerstfeest! De kat wil in de boom.",
+    "[shy, sweet] Voor jou, een hartje. Zelf geknipt.",
+    "[mysterious, playful] Er liggen eitjes in het hutje. Zie jij ze?",
+    "[cheerful] Koningsdag! Alles is oranje. Bijna alles.",
+    "[suddenly loud] Boe! [giggles] Schrok je? Ik een beetje.",
+    "[softly, cosy] Het is Sint-Maarten. Mijn lampion brandt al.",
+    "[hopeful, childlike] Ik heb mijn schoen gezet. Met een wortel.",
+    "[whispers, excited] Pakjesavond! Hoorde jij ook gebonk?",
+    "[bright, happy] Lente! Ik heb tulpen bij het raam gezet.",
+    "[relaxed, sunny] Zomer. Er zit zand in mijn bed.",
+    "[amused, cosy] Herfst. De bladeren willen ook naar binnen.",
+    "[cosy, warm] Winter. De sokken hangen bij het vuur.",
+    "[pleased] Precies op tijd! De thee is nog warm."
+   ]
+  },
+  "w2": {
+   "voice": "glovia",
+   "paras": [
+    "[pleased, knowing] Ik wist dat je zou komen.",
+    "[surprised] Hé, jij? Om deze tijd?",
+    "[warm, proud] Ik heb het vast voor je klaargezet.",
+    "[soft, a little shy] Je was even weg. Ik heb streepjes gezet.",
+    "[laughing, coughs] Wat een stof! Loop je even mee met de bezem?",
+    "[satisfied, sighs] Zo! Nu is het weer ons huisje.",
+    "[teasing, warm] Deze vind jij mooi, hè?",
+    "[understanding] Niet jouw lied? Dan zoek ik iets anders.",
+    "[remembering, proud] Weet je nog, dat kastje? Jij kreeg het open.",
+    "[thoughtful, soft] Ik dacht nog aan wat je toen zei.",
+    "[playful] Weet je nog, dat raadsel? Jij wist het.",
+    "[curious, remembering] Weet je nog wat je toen vond?",
+    "[proud, showing something] Kijk, er is iets bij gekomen. Omdat je hier zo vaak bent.",
+    "[tender] Meer lampjes. Voor al die avonden samen.",
+    "[mouth full, happy] Eentje voor jou. En twee voor mij.",
+    "[whispers, sleepy, happy] Sst. Ik lag al op je te wachten.",
+    "[cheerful] Daar ben je! Thee staat klaar."
+   ]
   }
  },
  "banter": [

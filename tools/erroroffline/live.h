@@ -99,7 +99,7 @@ EXP(cosyat) void cosyat(int k){gx=mkx=k<3?OX[6]-8:OX[5]+18;gy=mky=190;cst=C_REST
 #endif
 EXP(inhome) int inhome(void){return app<0&&act<0&&!mon&&!menu&&quit<=0&&scr==0;}
 /* the photo that Glovia drew after: 48 by 36 colours in io_, in a frame above the stool with the headphones */
-EXP(wall) void wall(void){int x=OX[3]-28,y=62;wbox(x,y,56,44,0xc08a3c,6);bx(x+3,y+3,50,38,0xf6ecd8);emis=1;for(int j=0;j<36;j++)for(int i=0;i<48;i++){u8*p=(u8*)io_+(j*48+i)*3;pr(x+4+i,y+4+j,dk(p[0]<<16|p[1]<<8|p[2],.80f));}emis=0;bx(x+27,y-6,2,6,0x3a241c);}
+EXP(wall) void wall(void){wandf=1;int x=OX[3]-28,y=62;wbox(x,y,56,44,0xc08a3c,6);bx(x+3,y+3,50,38,0xf6ecd8);emis=1;for(int j=0;j<36;j++)for(int i=0;i<48;i++){u8*p=(u8*)io_+(j*48+i)*3;pr(x+4+i,y+4+j,dk(p[0]<<16|p[1]<<8|p[2],.80f));}emis=0;bx(x+27,y-6,2,6,0x3a241c);}
 /* the song of this part of the day, when it is not the morning song */
 EXP(songis) void songis(int n){static const char*A[4]={"Ochtendlied","Middaglied","Avondlied","Nachtlied"};lsong=n>0&&n<4?n:0;ON_[4]=A[lsong];OS_[4]=lsong?lt[8]:"elke dag een nieuw nummer";}
 static void lsongcap(void){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);const char*z=lt[7][0]?lt[7]:lt[8];int n=wrap_(z,0,0,232,17,0xffffffff,0,9,0);wrap_(z,4,n>1?202:211,232,17,lt[7][0]?0xfff0dc:0xb8dcf0,0,2,1);if(bgt<6){TCO(ON_[4],20,1,0xf6d080);TCO(lt[8],38,1,0xfff2c0);}}
@@ -143,4 +143,14 @@ EXP(lpview) void lpview(int kind,int who,int mode,float t,float p){
  else{int n=wrap_(lt[0],0,0,232,16,0xffffffff,0,9,0);wrap_(lt[0],4,n>1?201:209,232,16,who==2?0xf6c050:0xfff0dc,0,2,1);}
  if(mode&&kind!=5){rect(0,237,W,3,0x263148);rect(0,237,W*cl(p,0,1),3,0xd98d3c);}}
 /* the save of the other device came in: forget the counts first, then read it all again */
-EXP(reload) int reload(int n){static char b[24000];if(n<=0||n>=(int)sizeof b)return 0;memcpy(b,io_,n);float x=gx,y=gy,s=bgt;int p=bgs,q=bgp,po=podon;for(int i=0;i<N;i++)seen[i]=0;nseen=0;nlog=0;nban=0;memset(hist,0,sizeof hist);memset(basked,0,sizeof basked);memcpy(io_,b,n);int r=load(n);gx=mkx=x;gy=mky=y;bgt=s;bgs=p;bgp=q;podon=po;return r;}
+EXP(reload) int reload(int n){static char b[24000];if(n<=0||n>=(int)sizeof b)return 0;memcpy(b,io_,n);float x=gx,y=gy,s=bgt;int p=bgs,q=bgp,po=podon;for(int i=0;i<N;i++)seen[i]=0;nseen=0;nlog=0;nban=0;memset(hist,0,sizeof hist);memset(basked,0,sizeof basked);memcpy(io_,b,n);int r=load(n);gx=mkx=x;gy=mky=y;bgt=s;bgs=p;bgp=q;podon=po;tooi();return r;}
+/* what is different this visit (leven.h), in words for the real Glovia: on the phone she says it herself. "" = nothing */
+EXP(weet) int weet(void){static const char*F_[12]={"","paper chains hang in the hut for New Year","it is New Year's Eve: paper chains, and you are baking oliebollen at the fire","it is New Year's Day: confetti on the floor","it is Christmas: the little tree has presents under it","it is Valentine's Day: a chain of paper hearts","it is Easter: seven painted eggs are hidden in the hut","it is King's Day: everything is orange","it is Halloween: a pumpkin with a light, and bats","it is Sint-Maarten: your lantern hangs lit","Sinterklaas is near: your shoe with a carrot stands at the fire","it is pakjesavond: a sack of presents stands at the door"};char b[600];int n=0;b[0]=0;datum();
+ #define ZG(...) n+=snprintf(b+n,sizeof b-n,__VA_ARGS__)
+ if(wegd>=3)ZG("They stayed away for %d days; there is dust and there are cobwebs in the hut, and you chalked a line on the wall for every day. Walking through the hut together sweeps it clean. ",wegd);
+ else if(nieuw>=0)ZG("Something new stands in your hut today, because they come here so often: %s (%s). ",silt[1],silt[0]);
+ else if(silt[0][0])ZG("Something from before that you would like to come back to: %s: %s. ",silt[0],silt[1]);
+ else if(klaar>=0)ZG("You put ready what they always open first at this hour: %s. ",ON_[klaar]);
+ else if(verw>0)ZG("You expected them: they often come at this hour. ");else if(verw<0)ZG("They never come at this hour. ");
+ if(fst&&n<400)ZG("In the hut %s. ",F_[fst]);
+ FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;put8(f,b);long k=ftell(f);fclose(f);if(k<0)k=0;io_[k]=0;return k;}
