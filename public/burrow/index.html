@@ -89,7 +89,8 @@ html,body{overflow-y:visible}
 nav .mk,nav #dep{opacity:var(--in,1);transition:opacity .3s}#site nav .q{background:#06070acc}
 .plain #site .hero{height:100svh}.plain .first{opacity:1}
 @media(prefers-reduced-motion:reduce){#site .hero{height:140svh}}
-@media(orientation:landscape){.first h1{left:max(6vw,calc(env(safe-area-inset-left) + 20px));right:46vw;top:24svh;text-align:left}#site .first h1{font-size:clamp(40px,8.4vw,150px);line-height:.9}#site .first>p{left:max(6vw,calc(env(safe-area-inset-left) + 20px));right:46vw;top:calc(24svh + clamp(40px,8.4vw,150px)*1.95);text-align:left;font-size:clamp(12px,1.5vw,18px)}.ask{left:max(6vw,calc(env(safe-area-inset-left) + 20px));right:auto;align-items:flex-start;padding:0}
+@media(orientation:landscape){.first{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(6px,2.4svh,20px);padding:calc(env(safe-area-inset-top) + 8px) 46vw calc(env(safe-area-inset-bottom) + 14px) max(6vw,calc(env(safe-area-inset-left) + 20px))}
+ #site .first h1,#site .first>p,#site .first .ask{position:static;inset:auto;text-align:left;margin:0!important;padding:0}#site .first h1{font-size:min(8.4vw,20svh,150px);line-height:.9;margin-bottom:.06em!important}#site .first>p{font-size:clamp(11px,min(1.5vw,3.6svh),18px);white-space:nowrap}#site .first .ask{align-items:flex-start}#site .hero .cue{font-size:clamp(11px,min(1.5vw,3.6svh),16px)}
  nav{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
 </style></head><body><div id="ld" role="status" aria-label="Loading"><canvas id="ldc"></canvas></div>
 <script>/* the loading screen: two eyes dig their way through the dark. The tunnel is the progress. */
