@@ -31,7 +31,7 @@ static void a_dagr(float dt){(void)dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++)pu
 static void lcap(float dt){if(lcs>0)lcs-=dt;if(menu||(!lcall&&hvt<0))return;if(lcs>0&&lt[0][0]&&(hvt<0||app<0)){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);int n=wrap_(lt[0],0,0,232,17,0xffffffff,0,9,0);wrap_(lt[0],4,n>1?202:211,232,17,hvt>=0&&hvw==2?0xf6c050:0xfff0dc,0,2,1);}
  else if(hvt>=0);else if(lcall==1&&app<0){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);int k=(int)(ot*3)&3;char b[40];sprintf(b,"even wachten%.*s",k,"...");T(b,82,211,1,0xf6d080);}
  else if(app<0&&act<0&&near_()<0){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);TC("zeg maar iets, ze luistert",211,1,0xf6d080);}}
-EXP(live) void live(int on,float lvl){if(on&&!lcall){voxl=0;hi=-1;greet=-1;if(idl)istop();}lcall=on;if(on||hvt<0)llvl=lvl;if(!on)lcs=0;}
+EXP(live) void live(int on,float lvl){if(on&&!lcall){voxl=0;hi=-1;greet=-1;if(idl&&idl!=I_COZY)istop();else if(idl&&cozk==2)cozk=0;else if(idl&&cozk==4)cozk=3;}lcall=on;if(on||hvt<0)llvl=lvl;if(!on)lcs=0;}
 EXP(nohi) void nohi(int v){lnohi=v;}
 EXP(capt) void capt(float sec){lcs=sec;}
 EXP(setnews) void setnews(int n){lnews=n<0?0:n>20?20:n;if(app==0&&sub>=NP+lnews)sub=0;}
@@ -79,6 +79,11 @@ EXP(look) void look(float dx){llook=dx;}
 EXP(steps) void steps(float r){lstep=r<0?0:r>1?1:r;}
 EXP(knock) int knock(int win){if(app>=0||act>=0||mon||menu||quit>0||krs||cst!=C_REST)return 0;istop();greet=-1;hi=-1;if(win){mkx=cl(OX[1]+26,44,RW-44);mvx=mvy=0;}istart(win&&fabsf(gx-mkx)<30?I_SKY:I_WAVE0);iall=0;return 1;}
 EXP(camx) float camx(void){return cam;}
+/* where she lies: 0 nowhere, 1 to 3 the sofa, 4 to 6 the fire */
+EXP(cosy) int cosy(void){return app<0&&act<0&&cst==C_REST&&!krs&&idl==I_COZY?cozk+1:0;}
+#ifdef WEB
+EXP(cosyat) void cosyat(int k){gx=mkx=k<3?OX[6]-8:OX[5]+18;gy=mky=190;cst=C_REST;mvx=mvy=0;greet=-1;hi=-1;cozk=k;istart(I_COZY);cam=cl(gx-120,0,RW-W);}
+#endif
 EXP(inhome) int inhome(void){return app<0&&act<0&&!mon&&!menu&&quit<=0&&scr==0;}
 /* the photo that Glovia drew after: 48 by 36 colours in io_, in a frame above the stool with the headphones */
 EXP(wall) void wall(void){int x=OX[3]-28,y=62;wbox(x,y,56,44,0xc08a3c,6);bx(x+3,y+3,50,38,0xf6ecd8);emis=1;for(int j=0;j<36;j++)for(int i=0;i<48;i++){u8*p=(u8*)io_+(j*48+i)*3;pr(x+4+i,y+4+j,dk(p[0]<<16|p[1]<<8|p[2],.80f));}emis=0;bx(x+27,y-6,2,6,0x3a241c);}

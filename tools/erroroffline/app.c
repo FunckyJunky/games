@@ -732,12 +732,13 @@ static void histep(float dt){if(hi<0)return;if(hit<=0){voxc[HCL(hq[hi])]=0;voxf(
 static void lines(int k){const char*a=HT[k][0],*b=HT[k][1];rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(a,b?202:211,1,0xfff0dc);if(b)TC(b,219,1,0xfff0dc);}
 static void bub2(int k,int x,int y){if(obub){const char*a=HT[k][0],*b=HT[k][1];int w=tlen(a,1),v=b?tlen(b,1):0;TO(a,(int)cl(x-w/2,2,W-2-w),y-(b?17:0),1,0xfff0dc);if(b)TO(b,(int)cl(x-v/2,2,W-2-v),y,1,0xfff0dc);}}
 /* ---- what she does when you leave her alone ---- */
-enum{I_NONE,I_SPIN,I_LOOK,I_STRETCH,I_HOP,I_SING,I_WAVE,I_SNEEZE,I_READ,I_DANCE,I_WARM,I_CAT,I_TOE,I_SLEEP,I_TEA,I_SKY,I_BRR,I_CHILL,I_NUM};
-static const float IL[I_NUM]={0,1.5f,3.4f,2.8f,2.0f,6.0f,2.6f,3.0f,9.0f,6.0f,7.0f,11.0f,4.0f,1e9f,7.5f,5.2f,3.6f,1e9f};
+enum{I_NONE,I_SPIN,I_LOOK,I_STRETCH,I_HOP,I_SING,I_WAVE,I_SNEEZE,I_READ,I_DANCE,I_WARM,I_CAT,I_TOE,I_SLEEP,I_TEA,I_SKY,I_BRR,I_CHILL,I_COZY,I_NUM};
+static const float IL[I_NUM]={0,1.5f,3.4f,2.8f,2.0f,6.0f,2.6f,3.0f,9.0f,6.0f,7.0f,11.0f,4.0f,1e9f,7.5f,5.2f,3.6f,1e9f,50.0f};
 static int idl=0,ilast=0,ilast2=0,icnt=0,ictx=-1;static float idt=0,igap=0,wake_=9;
 static void istop(void){if(idl==I_SLEEP)wake_=0;idl=0;idt=0;igap=0;}
 static void istart(int k){ilast2=ilast;ilast=k;idl=k;idt=0;icnt++;if(k==I_SPIN)twt=0;}
-static void ipick(int n){static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
+static void cozypick(int n);
+static void ipick(int n){if((n==5||n==6)&&(ictx!=n||ilast==I_COZY||icnt%3)){ictx=n;cozypick(n);return;}static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
  const int sl=tslot();if(iall>(sl==4?34:sl==3?70:95)){istart(I_SLEEP);return;}
  if(n>=0&&ictx!=n){ictx=n;istart(CX[n]);return;} /* first something that suits the spot */
  /* early and night: slow and sleepy; morning: tea and stretching; afternoon: lively; evening: cosy */
@@ -798,6 +799,7 @@ static void iprops(int x,int y){float t=idt;int hd=sit?y-42:y-50;
   case I_BRR:if(t>.3f&&t<.3f+VOL_[H0+16]+.8f){if(t<.4f)vox(H0+16);bub2(16,x,hd-17);}break;
   case I_CHILL:{int by=y-25;for(int j=0;j<20;j++){float w=10+j*.35f;for(int i=-w;i<=w;i++)if(abs(i)>3||j>5)fp(x+i,by+j,dk((((i+40)/5+j/5)&1)?0xe8d3a8:0xb0525a,1.05f-.015f*i));}for(int k=0;k<5;k++){float a=fmodf(t*.5f+k*.2f,1);fp(x-20+3*sinf(a*6+k),y-14-a*20,a<.5f?0xf6b050:0xc8603a);}if(fmodf(t,16)>12&&fmodf(t,16)<13.6f)TB_("mmm",x-14,hd-17,1,0xfff0dc);break;}
   case I_SLEEP:for(int k=0;k<3;k++){float a=fmodf(t*.32f+k/3.f,1);if(t<1.2f||a>.9f)continue;TB_(k==1?"Z":"z",x+10+a*14+2*sinf(a*7),hd+4-a*28,1,k&1?0xc8e4ff:0xfff0dc);}break;}}
+#include "cosy.h"
 /* ---- the chase: you move the marker, she does what she can ---- */
 static float dux[24],duy[24],dua[24];static int dun=0;
 static void dust(float x,float y,int n){for(int k=0;k<n;k++){int i=dun++%24;dux[i]=x+(hf(dun,1)-.5f)*12;duy[i]=y-1-hf(dun,2)*3;dua[i]=.001f;}}
@@ -908,8 +910,8 @@ static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&i
 #endif
  }mvx+=cl(ax*158-mvx,-900*dt,900*dt);mvy+=cl(ay*46-mvy,-400*dt,400*dt);mkx=cl(mkx+mvx*dt,26,RW-22);mky=cl(mky+mvy*dt,178,196);}
  int v=fabsf(mvx)+fabsf(mvy)>3||cst!=C_REST||act>=0||krs;
- wake_+=dt;if(v||menu||iris<1||hi>=0||lcall||hvt>=0){if(idl&&!(idl==I_CHILL&&!v))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
- else if(idl){idt+=dt;iall+=dt;if(idt>IL[idl]){idl=0;igap=0;}}else{iall+=dt;igap+=dt;if(igap>(icnt?2.4f:3.4f)&&twt<0)ipick(near_());}
+ wake_+=dt;if(v||menu||iris<1||hi>=0||(lcall&&idl!=I_COZY&&near_()!=5&&near_()!=6)||hvt>=0){if(idl&&!((idl==I_CHILL||idl==I_COZY)&&!v&&hvt<0))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
+ else if(idl){idt+=dt;iall+=dt;if(idt>IL[idl]){idl=0;igap=0;}}else{iall+=dt;igap+=dt;if(igap>(near_()==5||near_()==6?1.1f:icnt?2.4f:3.4f)&&twt<0)ipick(near_());}
  if(twt>=0&&act<0){twt+=dt/1.5f;if(twt>1)twt=-1;}
  if(late>0)late-=dt;
  if(act>=0&&!menu&&iris>=1){if(idl)istop();float tx_=atarget(act),d=tx_-gx;if(act==13){int a=act;act=-1;gy=188;openapp(a);a_intro();return;}
@@ -922,10 +924,11 @@ static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(krs&&!menu&&i
  room();int n=near_();
  for(int i=0;i<N;i++){int X=OX[i]-(int)cam;if(X<-10||X>W+10)continue;if(i==n||!seen[i]){static const int TY[N]={84,34,104,108,90,58,54,116,46,54,108,96,108,60,64};int y=TY[i]-12+(int)(2*sinf(ot*4+i));if(i==n){for(int j=0;j<6;j++)rect(X-5+j,y+j,11-2*j,1,0xfff2c0);}else{rect(X-1,y+2,3,1,0xf6d080);rect(X,y+1,1,3,0xf6d080);}}}
  int gsx=(int)gx-(int)cam,fy=(int)gy;if(act<0)marker((int)mkx-(int)cam,(int)mky);
- ipose();int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;
+ int lig=cst==C_REST&&act<0&&!krs&&idl==I_COZY&&idt>0;if(!lig&&cozo>0)cozo=fmaxf(0,cozo-dt*4.5f);
+ ipose();int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;if(!lig&&cozo>0){idlex+=cozx*cozo;idley+=cozy_*cozo-22*cozo*(1-cozo);}if(lig&&cozk<3)jump=22;
  for(int j=-3;j<=3;j++)for(int i=-13+jump/2;i<=13-jump/2;i++)if(i*i/169.f+j*j/9.f<1&&gsx+i>=0&&gsx+i<W&&fy+j<202&&((i+j)&1)){u8*p=fb[fy+j][gsx+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
  for(int k=0;k<24;k++)if(dua[k]>0){float a=dua[k]/.55f;int R=1+a*4,X=dux[k]-cam,Y=duy[k]-a*7;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++)if(i*i+j*j<=R*R&&(B4[(Y+j)&3][(X+i)&3]+.5f)/16<.8f*(1-a)&&X+i>=0&&X+i<W&&Y+j<202)put(X+i,Y+j,0xd8b898);}
- int talking=hi>=0;glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(lcall||hvt>=0?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST)iprops(gsx+idlex,fy);else if(hi<0)cprops(gsx+idlex,fy);sit=arm=0;sway=0;
+ int talking=hi>=0;if(lig)cozydraw(gsx,fy,fmodf(ot,3.7f)<.13f,(lcall?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl&&sinf(ot*19)>-.2f));else{glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(lcall||hvt>=0?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST)iprops(gsx+idlex,fy);else if(hi<0)cprops(gsx+idlex,fy);}sit=arm=0;sway=0;
 #ifdef ONLINE
  lantaarn();bezoek(dt);
 #endif
