@@ -79,6 +79,11 @@ EXP(look) void look(float dx){llook=dx;}
 EXP(steps) void steps(float r){lstep=r<0?0:r>1?1:r;}
 EXP(knock) int knock(int win){if(app>=0||act>=0||mon||menu||quit>0||krs||cst!=C_REST)return 0;istop();greet=-1;hi=-1;if(win){mkx=cl(OX[1]+26,44,RW-44);mvx=mvy=0;}istart(win&&fabsf(gx-mkx)<30?I_SKY:I_WAVE0);iall=0;return 1;}
 EXP(camx) float camx(void){return cam;}
+/* her own song is on: what plays in the hut waits, and goes on after it. 2 = they put something on in the hut again themselves */
+static int hush_=0;EXP(hush) int hush(int on){if(on&&!groove_){groove_=1;hush_=bgs&&!bgp;if(bgs)bgp=1;if(app==13)rpau=1;if(app==9)dpau=1;if(idl)istop();return 0;}if(!on&&groove_){groove_=0;if(hush_&&bgs)bgp=0;hush_=0;if(idl==I_DANCE)istop();return 0;}if(on&&((bgs&&!bgp)||(app==13&&!rpau)||(app==9&&!dpau)||app==5)){hush_=0;return 2;}return 0;}
+/* for the real Glovia, so that she knows it: which thing she stands at (-1 = under way), and what she wears, a digit each: hair, cut, dress, pattern, bow, eyes, nightcap */
+EXP(nearby) int nearby(void){return app<0&&act<0&&cst==C_REST&&!krs?near_():-1;}
+EXP(wear) int wear(void){int v=0;for(int i=0;i<L_N;i++)v=v*10+lk[i];return v*10+(tslot()==4);}
 /* where she lies: 0 nowhere, 1 to 3 the sofa, 4 to 6 the fire */
 EXP(cosy) int cosy(void){return app<0&&act<0&&cst==C_REST&&!krs&&idl==I_COZY?cozk+1:0;}
 #ifdef WEB

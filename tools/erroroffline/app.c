@@ -737,8 +737,8 @@ static const float IL[I_NUM]={0,1.5f,3.4f,2.8f,2.0f,6.0f,2.6f,3.0f,9.0f,6.0f,7.0
 static int idl=0,ilast=0,ilast2=0,icnt=0,ictx=-1;static float idt=0,igap=0,wake_=9;
 static void istop(void){if(idl==I_SLEEP)wake_=0;idl=0;idt=0;igap=0;}
 static void istart(int k){ilast2=ilast;ilast=k;idl=k;idt=0;icnt++;if(k==I_SPIN)twt=0;}
-static void cozypick(int n);
-static void ipick(int n){if((n==5||n==6)&&(ictx!=n||ilast==I_COZY||icnt%3)){ictx=n;cozypick(n);return;}static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
+static void cozypick(int n);static int groove_=0; /* a song from their own music is on (error.online) */
+static void ipick(int n){if(groove_){ictx=n;istart(icnt%4==3?I_SPIN:I_DANCE);return;}if((n==5||n==6)&&(ictx!=n||ilast==I_COZY||icnt%3)){ictx=n;cozypick(n);return;}static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
  const int sl=tslot();if(iall>(sl==4?34:sl==3?70:95)){istart(I_SLEEP);return;}
  if(n>=0&&ictx!=n){ictx=n;istart(CX[n]);return;} /* first something that suits the spot */
  /* early and night: slow and sleepy; morning: tea and stretching; afternoon: lively; evening: cosy */

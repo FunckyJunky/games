@@ -141,7 +141,7 @@ export async function agentSay(env, vars, text) {
     } finally { try { ws.close(1000); } catch (e) {} }
 }
 /** Glovia herself, with all she knows, says something in her own words: nothing is written out for her. order: what is happening now (error.online) */
-export async function herself(env, k, order, tz) {
+export async function herself(env, k, order, tz, w = "", open = false) {
   const row = await readRow(env, k); if (!row.data) return ""; const made = await news(env).catch(() => []); clock(ahead(tz)); const b = new Brain(row.data), P = b.projectsText(made), I = b.insights();
-  return plain(await agentSay(env, { now: b.now() + b.fkText(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.storyText("glovia") + I + (P ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${P}` : "") }, order)).slice(0, 460);
+  return plain(await agentSay(env, { now: b.now() + b.fkText(Date.now(), undefined, w), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.storyText("glovia") + I + (P ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${P}` : "") }, open ? order.replace("(app: ", `(app: ${b.arrived(w, b.cameFrom(w))} `) : order)).slice(0, 460);
 }

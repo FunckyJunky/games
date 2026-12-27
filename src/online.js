@@ -2,7 +2,7 @@
 //   GET  /api/glo/pods                     -> {ok, items: [{n: name, u: mp3, d: when}]}   the newest episodes of a few Dutch podcasts, from their own feeds
 //   POST /api/glo/make {kind, ...}         -> {ok, title, parts: [{w: "g"|"h", x: words, img?, by?}], sum, src?}   a fresh radio show, documentary or story, written at this moment
 //        kind visit: Harmen comes by {fish, had, now, weather}   show: {news: [..], weather, place, now, had}   doc: {had: [subjects]}   play: {had: [what was told before], now, weather}
-//   POST /api/glo/own {order, tz}          -> {ok, x}   what the real Glovia says of herself at this moment
+//   POST /api/glo/own {order, tz, open}    -> {ok, x}   what the real Glovia says of herself at this moment
 //   POST /api/glo/say {w, x}               -> audio/wav   one piece of it, in Glovia's or Harmen's own voice
 // The voices come from her own ElevenLabs agent: a talk that opens with exactly these words, and is closed when they are said. That uses the owner's ElevenLabs credits, so
 // only the owner's code may (glo_key buildfor, src/glo_build.js), with a limit for each day. A piece is kept a day in Cloudflare's cache, so hearing it again costs nothing.
@@ -101,7 +101,7 @@ export async function online(env, k, path, b, take) {
   if (!(await owner(env, k))) return json({ ok: false, error: "owner" }, 403);
   if (path === "/api/glo/own") {   // not scripted: the page says what is happening, Glovia thinks of the words herself, with her whole memory
     if (!(await take("own", 60, 60))) return json({ ok: false, error: "enough" }, 429);
-    try { const x = await herself(env, k, `(app: ${String(b.order || "").slice(0, 3500)}\nSay it now, out loud, straight to them, in Dutch: one to three short spoken sentences in your own words. Use no tools. Answer with only the words you say.)`, one(b.tz, 60)); return json(x ? { ok: true, x } : { ok: false, error: "silent" }); } catch (e) { console.log("online own", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "busy" }, 502); }
+    try { const x = await herself(env, k, `(app: ${String(b.order || "").slice(0, 3500)}\nSay it now, out loud, straight to them, in Dutch: one to three short spoken sentences in your own words. Use no tools. Answer with only the words you say.)`, one(b.tz, 60), "hut", !!b.open); return json(x ? { ok: true, x } : { ok: false, error: "silent" }); } catch (e) { console.log("online own", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "busy" }, 502); }
   }
   if (path === "/api/glo/make") {
     const kind = ["show", "doc", "play", "visit"].includes(b.kind) ? b.kind : ""; if (!kind) return json({ error: "kind" }, 400); if (!(await take("mk-" + kind, 12, 12))) return json({ ok: false, error: "enough" }, 429);

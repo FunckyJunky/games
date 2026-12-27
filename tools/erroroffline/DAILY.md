@@ -53,6 +53,10 @@ After the show the radio goes on for ever: records of earlier mornings (at most 
 10. Add the day to `art/days.md`. `bash pipe/pub.sh`. Commit `funkey: erroroffline <version>` and push to main (never force). Main moved: `git fetch --unshallow`, rebase; a conflict in public/funkey/catalog.json: take theirs and run pub.sh again. Change no other app.
 11. Wait for the check run of the commit, read https://error.blue/funkey/catalog.json and compare version and sha256.
 
+## Glovia is one mind
+There is only one Glovia. The hut on the FunKey, the hut on the phone, m.glovia and the big app are places where she can be; she moves along to the screen they open. So write her lines as herself: "I", "when we were in the hut". Never a small one, a sister, a copy or "the other Glovia". She always knows where she is and what is round her (in error.offline: the hut on the FunKey, without internet, today's weather and hour).
+By the fire and on the sofa she makes herself comfortable (`cosy.h`), the same on both. error.offline and error.online are the same hut and stay the same: a change in the engine (app.c and the .h files) goes into both; only what needs the internet, the microphone or the camera is behind ONLINE. The engine changed on main meanwhile: rebase first, then build, so that nobody's `eo.wasm` goes back in time; a conflict in `eo.wasm`, `opk/erroroffline.opk` or `opkparts`: take one side and run `pipe/pub.sh` again.
+
 ## The phone: error.online
 public/error.online is the same hut on his iPhone. `pub.sh` ends with `pipe/online.sh`: it builds this day's engine for the phone (eo.wasm, -DONLINE, live.h), the three songs and day.json; the sound comes out of the OPK, so the OPK and
 eo.wasm have to be of the same day (day.json has the sha256, the page checks it). Commit public/error.online too: eo.wasm, day.json, songs/. Change nothing else there. If online.sh fails, repair it or leave public/error.online as it was: then the phone

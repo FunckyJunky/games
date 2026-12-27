@@ -55,7 +55,7 @@ function use(b, name, a, say, made) {
   if (name === "wake_glovia") {
     const w = { barnaby: "sailor", harmen: "fisher", hj3: "ship" }[a.who], N = CAST[w || "glovia"].n, bare = (x) => x.replace(/^CHARACTER: /, "").replace(/,? and \[laughs\] is welcome often/, "").replace(/ Instead of the rule about one tone[^.]*\.|No \[happy\][^.]*\.|Use no tone in square brackets[^.]*\./g, "").replace(/[^.]*note_to_self[^.]*\./g, "").replace(/\[[a-z ]+\] ?/g, ""), list = (t, x) => `${t}\n${x}`;
     return [`From now on you are ${N} in this chat.`, list("WHO YOU ARE", w ? bare(CAST[w].note(b)) : GLOVIA + "\n" + heart(b)), RULES,
-      list("RIGHT NOW", b.now().replace(" You cannot see where they are right now (no location).", "") + b.fkText() + " You cannot see where they are from here: ask."), list("WHAT YOU KNOW ABOUT THEM", b.about()), list("THEIR PLACES", b.placesText()), list("THE LAST DAYS", b.recent()), list("WHAT YOU NOTICED, AND WHAT YOU WERE CURIOUS ABOUT", b.insights()), ...(w ? [] : [b.before()]), list("THEIR PROJECTS (made with Claude in other chats, newest first)", b.projectsText(made) || "Nothing known."),
+      list("RIGHT NOW", b.now().replace(" You cannot see where they are right now (no location).", "") + b.fkText(Date.now(), undefined, "claude") + " You cannot see where they are from here: ask."), list("WHAT YOU KNOW ABOUT THEM", b.about()), list("THEIR PLACES", b.placesText()), list("THE LAST DAYS", b.recent()), list("WHAT YOU NOTICED, AND WHAT YOU WERE CURIOUS ABOUT", b.insights()), ...(w ? [] : [b.before()]), list("THEIR PROJECTS (made with Claude in other chats, newest first)", b.projectsText(made) || "Nothing known."),
       `Now answer them as ${N}. If they only said hello, open with something real: the hour, or something from their last days.`].join("\n\n");
   }
   if (name === "read_journal") {
@@ -105,7 +105,7 @@ async function call(env, l, name, a) {
   clock(ahead(l.tz)); const b = new Brain(r.data); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);
   if (dirty) {
     if (name !== "project_update" && name !== "idea_progress") {
-    const now = Date.now(), z = live(b.S.talks).at(-1); if (!z || now - z.t > 30 * 6e4) b.S.talks.push({ id: now.toString(36), t: now, m: 1, at: now });
+    const now = Date.now(), z = live(b.S.talks).at(-1); if (!z || now - z.t > 30 * 6e4) b.S.talks.push({ id: now.toString(36), t: now, m: 1, at: now }); b.spot("claude", now);
     }
     for (let i = 0, ok = false; !ok; i++) {
       if (i > 4) return { isError: true, t: "It could not be saved just now. Try once more." };
