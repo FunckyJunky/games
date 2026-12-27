@@ -29,12 +29,14 @@ static void audio_cb(void*u,Uint8*st,int len){(void)u;int16_t*o=(int16_t*)st;int
   x+=q*vols;dc+=(x-dc)*.01f;x-=dc*.6f;{float p=ab(x);lim=p>lim?p:lim*.99992f;if(lim>29000)x*=29000/lim;}o[i]=x>32000?32000:x<-32000?-32000:(int16_t)x;}}
 static float voice_t(void){SDL_LockAudio();long p=acb;Uint32 t=acbt;int on=aV.on&&!apause;SDL_UnlockAudio();float e=on?(SDL_GetTicks()-t)*.001f:0;if(e>.06f)e=.06f;float r=(float)p/ASR-(on?1536.f/ASR:0)+e;return r<0?0:r;}
 static void voice(const char*n,float at){Snd*q=snd_get(n);SDL_LockAudio();if(q){s_load(&aV,q,at);aV.on=1;acb=aV.pos;acbt=SDL_GetTicks();}else aV.on=0;SDL_UnlockAudio();}
-static void music(const char*n,float v,float fade,int loop){SDL_LockAudio();Str*c=&aM[mcur];float sp=1/(mx(fade,.05f)*ASR*.4f);if(n&&c->on&&c->to>0&&!strcmp(c->n,n)){c->to=v;c->sp=sp;SDL_UnlockAudio();return;}c->to=0;c->sp=sp;SDL_UnlockAudio();if(!n)return;Snd*q=snd_get(n);if(!q)return;SDL_LockAudio();mcur^=1;c=&aM[mcur];s_load(c,q,0);c->loop=loop;c->v=0;c->to=v;c->sp=sp;c->on=1;SDL_UnlockAudio();}
+/* two sounds for the long pieces: cello and double bass, or the music box */
+static int set_cel=1,boxed=0;static const char*alt(const char*n){if(!n||!set_cel||boxed)return n;return !strcmp(n,"m_theme")?"m_themec":!strcmp(n,"m_walk")?"m_walkc":!strcmp(n,"m_doll")?"m_dollc":n;}
+static void music(const char*n,float v,float fade,int loop){n=alt(n);SDL_LockAudio();Str*c=&aM[mcur];float sp=1/(mx(fade,.05f)*ASR*.4f);if(n&&c->on&&c->to>0&&!strcmp(c->n,n)){c->to=v;c->sp=sp;SDL_UnlockAudio();return;}c->to=0;c->sp=sp;SDL_UnlockAudio();if(!n)return;Snd*q=snd_get(n);if(!q)return;SDL_LockAudio();mcur^=1;c=&aM[mcur];s_load(c,q,0);c->loop=loop;c->v=0;c->to=v;c->sp=sp;c->on=1;SDL_UnlockAudio();}
 static void amb_(const char*n,float v){if(n[0]=='-'){SDL_LockAudio();for(int k=0;k<4;k++)aA[k].to=0;SDL_UnlockAudio();return;}for(int k=0;k<4;k++)if(aA[k].on&&!strcmp(aA[k].n,n)){aA[k].to=v;return;}if(v<=0)return;Snd*q=snd_get(n);if(!q)return;int j=-1;for(int k=0;k<4;k++)if(!aA[k].on)j=k;if(j<0)j=0;SDL_LockAudio();s_load(&aA[j],q,0);aA[j].loop=1;aA[j].v=0;aA[j].to=v;aA[j].on=1;SDL_UnlockAudio();}
 /* the singing of the theme: only when nobody speaks and the story waits, and from the beginning of a sung line. It is a second
  * file (m_vox) next to the instruments (m_theme), started at the same place */
 static const float SUNG[]={12.49f,14.76f,18.67f,22.3f,24.77f,31.13f,35.74f,56.07f,68.48f,72.01f,76.24f,93.56f,95.87f};
-static int theme_(void){for(int k=0;k<2;k++)if(aM[k].on&&aM[k].to>0&&!strcmp(aM[k].n,"m_theme"))return k;return -1;}
+static int theme_(void){for(int k=0;k<2;k++)if(aM[k].on&&aM[k].to>0&&!strncmp(aM[k].n,"m_theme",7))return k;return -1;}
 static void sing(int want,int now){int k=theme_();if(k<0||!want){sing_=0;return;}if(sing_&&k==xk&&aX.on)return;Snd*q=snd_get("m_vox");if(!q)return;SDL_LockAudio();float p=(float)aM[k].pos/ASR;int ok=now;for(unsigned i=0;i<sizeof SUNG/sizeof*SUNG;i++)if(p>SUNG[i]-.4f&&p<SUNG[i]-.02f)ok=1;if(ok){s_load(&aX,q,p);aX.loop=1;aX.on=1;xk=k;xv=0;sing_=1;}else sing_=0;SDL_UnlockAudio();}
 static void calm(int on){if(on&&!calm_&&!aC.on){Snd*q=snd_get("m_calm");if(!q)return;SDL_LockAudio();s_load(&aC,q,0);aC.loop=1;aC.on=1;SDL_UnlockAudio();}calm_=on;}
 /* the pen: a few soft strokes, then silence */

@@ -4,28 +4,28 @@
     {
       "id": "zandman",
       "name": "The Sand-Man",
-      "version": "1.2",
+      "version": "1.3",
       "built": "2026-12-27",
       "about": "The whole story by E. T. A. Hoffmann, told and played",
       "category": "game",
       "desktop": "zandman.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/zandman.opk",
-      "size": 34910208,
-      "sha256": "dd451105fb3e9c6096132c8ae60ac44755a61f049b7373b33268aa387dfdbbb9",
+      "size": 36139008,
+      "sha256": "0040bae3384375ab56bc1b518967cbe4364310987393d0714d638873611fd769",
       "icon": "icons/zandman.png",
       "shot": "shots/zandman.png",
-      "notes": "The theme only sings when nobody speaks, a much softer pen, calm music in the menus, and the chapter title in the middle of the pause screen",
+      "notes": "New: the long pieces are played on cello and double bass instead of the high music box (Settings: Played on)",
       "parts": [
         {
-          "path": "opkparts/zandman/zandman-dd451105fb3e.000",
+          "path": "opkparts/zandman/zandman-0040bae33843.000",
           "size": 25165824,
-          "sha256": "8230f4613c6ed68980a33aa8633b96e5518976426c78eb23e634151b8c9645d5"
+          "sha256": "60197c850a31d3fc6e74b59d78b07a91cd019be681ff704b3e3f01acb29495fc"
         },
         {
-          "path": "opkparts/zandman/zandman-dd451105fb3e.001",
-          "size": 9744384,
-          "sha256": "06c5e835c10da30c359aece778a99f07896cea2cc990cc055ccbe1dd233da5e3"
+          "path": "opkparts/zandman/zandman-0040bae33843.001",
+          "size": 10973184,
+          "sha256": "f7a2cd15e8c6bef0aba4bde70e74671ab2d64aee9be7c6c0c86eef25e51da0bc"
         }
       ]
     },
@@ -406,7 +406,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T22:10Z",
+  "updated": "2026-12-27T22:14Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
