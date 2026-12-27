@@ -17,3 +17,5 @@ Build: `./build.sh pc` or `./build.sh` (needs the environment of ../funkey-daily
 Saves: /mnt/FunKey/.zandman/ (auto.txt, save1-3.txt + .pic, set.txt). When a frame takes more than 58 ms the picture is drawn at 200 or 160 lines.
 
 Test the real program too, not only `tst`: unpack the OPK and run `ZSAVE=/tmp/z ZSHOT=/tmp/z/s ZKEYS="10:P 90:P 95:q" qemu-arm-static -L /opt/armroot ./zandman` with an empty save folder (first start = film). 1.0 crashed there on the FunKey: GCC 10 wrote `vst1.64 {d22}, [r3], r3` in pl_mpeg.h; `-fno-auto-inc-dec` prevents it and build.sh checks for it.
+
+Music: the theme is two files, `m_theme` (instruments) and `m_vox` (singing). `music_step` in menu.h opens the singing only when nobody speaks and the story waits (or on the home screen), at the start of a sung line (`SUNG`). After 18 s without buttons the theme comes by itself. `m_calm` plays in the pause menu and settings. `s_pen` gets no loudnorm and rests after 2.6 s. The stems are made from the song with two separation models (audio.py reads them from /tmp/calm; they are also in the OPK).

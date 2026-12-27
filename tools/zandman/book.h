@@ -82,7 +82,7 @@ static void run_(int n,char**a){if(n<1)return;if(!strcmp(a[0],"r:")||!strcmp(a[0
  else if(IS("lk")){Actor*o=actor(A(0));char*e;strtof(A(1),&e);if(!strcmp(A(1),"-"))o->lookk=0;else if(!strcmp(A(1),"cam"))o->lookk=1;else if(*e){o->lookk=2;snprintf(o->lookn,12,"%s",a[1]);}else{o->lookk=3;for(int i=0;i<3;i++)o->look[i]=N(1+i);}}
  else if(IS("dark")){B.darkT=N(0);B.darkS=HAS(1)?N(1):.6f;if(in)B.dark=B.darkT;}
  else if(IS("sfx")){if(!in&&!FAST)sfx(A(0),HAS(1)?N(1):.8f,HAS(2)?N(2):1);}
- else if(IS("amb")){if(!FAST)amb_(A(0),N(1)*.8f);}
+ else if(IS("amb")){if(!FAST)amb_(A(0),N(1)*(strcmp(A(0),"s_pen")?.8f:.3f));}
  else if(IS("mus")){snprintf(B.mus,14,"%s",A(0));B.musg=HAS(1)?N(1):.35f;if(!FAST){if(A(0)[0]=='-')music(0,0,1.6f,0);else music(a[0],B.musg*.95f,2.4f,strcmp(a[0],"m_aria"));}}
  else if(IS("rm")){for(int i=0;i<n;i++){Actor*o=fa(a[i]);if(o)o->on=0;}}
  else if(IS("hd")){Actor*o=actor(A(0));char*h=o->hold[HAS(2)&&a[2][0]=='L'?0:1];if(A(1)[0]=='-')h[0]=0;else snprintf(h,10,"%s",a[1]);}
