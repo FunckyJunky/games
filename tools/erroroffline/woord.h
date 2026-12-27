@@ -32,7 +32,7 @@ static int wnw[NWQ],nwnw=0; /* answered now, not written down on the card yet */
 static char wbuf[WLEN+2];static int wkx=4,wky=1,wrep=0;static float wfout=0;
 static const char*WK[3]={"qwertyuiop","asdfghjkl\200","zxcvbnm\201-'"};
 static int wcount(void){int n=0;for(int i=0;i<NWQ;i++)n+=wd_[i]>0&&clockday-wd_[i]<60;return n;}
-static int wpick(int want){int C[NWQ],n=0;for(int p=0;p<2&&!n;p++)for(int i=0;i<NWQ;i++){if(wd_[i]>0&&clockday-wd_[i]<60&&clockday>=wd_[i])continue;if(!p&&WQ[i].t&&WQ[i].t!=want)continue;C[n++]=i;}return n?C[h2(clockday*31+(int)nowm+(int)(ot*5),n)%n]:-1;}
+static int wpick(int want){int C[NWQ],n=0;for(int p=0;p<2&&!n;p++)for(int i=0;i<NWQ;i++){if(i==14)continue; /* the cat has her name: Clover */if(wd_[i]>0&&clockday-wd_[i]<60&&clockday>=wd_[i])continue;if(!p&&WQ[i].t&&WQ[i].t!=want)continue;C[n++]=i;}return n?C[h2(clockday*31+(int)nowm+(int)(ot*5),n)%n]:-1;}
 static void wsave(int i){wd_[i]=clockday;snprintf(ww_[i],sizeof ww_[i],"%s",wbuf);me_add(ME_WOORD,i,0,wbuf);if(nwnw<NWQ)wnw[nwnw++]=i;}
 /* 1 = ready */
 static int wkey(int k,int lr,int ud){int n=strlen(wbuf);if(lr){if(wky<3)wkx=(wkx+lr+10)%10;else wkx=wkx<5?7:2;play(S_BLIP);}if(ud){wky=(wky+ud+4)%4;play(S_BLIP);}

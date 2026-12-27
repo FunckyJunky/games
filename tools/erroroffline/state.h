@@ -12,6 +12,7 @@ static void jwrite(FILE*f){
 static void leven_write(FILE*f){if(!leerd)return;fprintf(f,"rit");for(int i=0;i<24;i++)fprintf(f," %d",rit[i]);for(int s=0;s<5;s++){fprintf(f,"\neer %d",s);for(int i=0;i<N;i++)fprintf(f," %d",eer[s][i]);}
  fprintf(f,"\nkeer");for(int i=0;i<N;i++)fprintf(f," %d %d",keer[i],kd[i]);fprintf(f,"\ngr");for(int i=0;i<16;i++)fprintf(f," %d",gr[i]);fprintf(f," %d\nzei %d %d %d %u\n",grd,zeif,zeis,mdag,mzf);
  fprintf(f,"licht %ld %d %d %d %d %d\nlu",lit_,(int)(lic[0]*10+.5f),(int)(lic[1]*10+.5f),(int)(lic[2]*10+.5f),(int)(lic[3]*10+.5f),(int)(lic[4]*10+.5f));for(int i=0;i<24;i++)fprintf(f," %d",lu[i]);fprintf(f,"\n");
+ fprintf(f,"kat %d %d %d %d %d %d %d %d\n",(int)kx,(int)ky,kop,kst==KS_SLAAP,(int)(kmoe*100),(int)(kspl*100),(int)(kaan*100),(int)ktr);fprintf(f,"klm %d %ld\n",klm,klst);for(int i=0;i<NKL;i++)if(kd_[i]>0)fprintf(f,"kl %d %d %d\n",i,kd_[i],ka_[i]);
  for(int i=0;i<NWQ;i++)if(wd_[i]>0){fprintf(f,"wrd %d %d ",i,wd_[i]);for(const char*p=ww_[i];*p;p++)fputc(*p,f);fputc('\n',f);}
  for(int i=0;i<nmz;i++)fprintf(f,"muz %u %d %d %d\n",mzk[i].h,mzk[i].s,mzk[i].d,mzk[i].n);for(int i=0;i<nme;i++)fprintf(f,"mem %d %d %d %d %d %s\n",me_[i].d,me_[i].k,me_[i].z,me_[i].a,me_[i].b,me_[i].t);}
 static int ints(const char*p,int*o,int n){int k=0;char*e;while(k<n){long v=strtol(p,&e,10);if(e==p)break;p=e;o[k++]=v;}return k;}
@@ -24,9 +25,12 @@ static int leven_read(char*l){int o[32];
  if(!strncmp(l,"zei ",4)){sscanf(l,"zei %d %d %d %u",&zeif,&zeis,&mdag,&mzf);return 1;}
  if(!strncmp(l,"licht ",6)){if(ints(l+6,o,6)==6){lit_=o[0];for(int i=0;i<5;i++)lic[i]=klem(o[i+1],16)*.1f;}return 1;}
  if(!strncmp(l,"lu ",3)){if(ints(l+3,o,24)==24)for(int i=0;i<24;i++)lu[i]=o[i]>9?9:o[i]<-9?-9:o[i];return 1;}
+ if(!strncmp(l,"kat ",4)){if(ints(l+4,o,8)==8){kop=klem(o[2],3);kx=kop?KOP[kop][0]:cl(o[0],30,RW-26);ky=kop?KOP[kop][1]:cl(o[1],174,196);kst=o[3]?KS_SLAAP:KS_ZIT;kt=0;kdu=8;kmoe=klem(o[4],100)*.01f;kspl=klem(o[5],100)*.01f;kaan=klem(o[6],100)*.01f;ktr=klem(o[7],99);}return 1;}
+ if(!strncmp(l,"klm ",4)){if(ints(l+4,o,2)==2){klm=klem(o[0],2);klst=o[1];}return 1;}
+ if(!strncmp(l,"kl ",3)){if(ints(l+3,o,3)==3&&o[0]>=0&&o[0]<NKL){kd_[o[0]]=o[1];ka_[o[0]]=o[2]&1;}return 1;}
  if(!strncmp(l,"wrd ",4)){int q,d,n=0;if(sscanf(l,"wrd %d %d %n",&q,&d,&n)==2&&n&&q>=0&&q<NWQ){int j=0;for(char*p=l+n;*p&&*p!='\n'&&*p!='\r'&&j<WLEN;p++)if((u8)*p>32&&(u8)*p<144)ww_[q][j++]=*p;ww_[q][j]=0;wd_[q]=d;}return 1;}
  if(!strncmp(l,"muz ",4)){Muz m;if(nmz<24&&sscanf(l,"muz %u %d %d %d",&m.h,&m.s,&m.d,&m.n)==4&&m.h){m.s=m.s>9?9:m.s<-9?-9:m.s;mzk[nmz++]=m;}return 1;}
- if(!strncmp(l,"mem ",4)){Mem m;int n=0;if(nme<16&&sscanf(l,"mem %d %d %d %d %d %n",&m.d,&m.k,&m.z,&m.a,&m.b,&n)==5&&m.k>=0&&m.k<5&&m.d<=clockday+400){int j=0;if(n)for(char*p=l+n;*p&&*p!='\n'&&j<39;p++)m.t[j++]=(u8)*p<32||(u8)*p>126?' ':*p;m.t[j]=0;me_[nme++]=m;}return 1;}
+ if(!strncmp(l,"mem ",4)){Mem m;int n=0;if(nme<16&&sscanf(l,"mem %d %d %d %d %d %n",&m.d,&m.k,&m.z,&m.a,&m.b,&n)==5&&m.k>=0&&m.k<6&&m.d<=clockday+400){int j=0;if(n)for(char*p=l+n;*p&&*p!='\n'&&j<39;p++)m.t[j++]=(u8)*p<32||(u8)*p>126?' ':*p;m.t[j]=0;me_[nme++]=m;}return 1;}
  return 0;}
 static void state_write(FILE*f){
  fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);

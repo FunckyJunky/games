@@ -60,7 +60,7 @@ static void mword(const char*a,const char*b){rect(0,202,W,38,0x140d10);rect(0,20
 static void fzoom(float cx,float cy,float z){if(z<=1.01f)return;static u8 k[H][W][3];memcpy(k,fb,sizeof fb);float iz=1/z;for(int y=0;y<H;y++){int Y=cy+(y-cy)*iz;for(int x=0;x<W;x++){int X=cx+(x-cx)*iz;memcpy(fb[y][x],k[Y<0?0:Y>=H?H-1:Y][X<0?0:X>=W?W-1:X],3);}}}
 static void lit_blit(int x,int fy,int flipv,int flip){if(!flipv){blit(x-36,fy-66,1,flip,1,(int)gx);return;}static u32 a[72][72];static u8 m[72][72];memcpy(a,sp,sizeof a);memcpy(m,sm,sizeof m);for(int j=0;j<72;j++){memcpy(sp[j],a[71-j],sizeof a[0]);memcpy(sm[j],m[71-j],72);}blit(x-36,fy-52,1,flip,1,(int)gx);}
 static float SAY[NG+2]={.95f,.85f,1.0f,.9f,.75f,.8f,1.0f,.7f,.75f,.25f,1.2f,.7f}; /* when she notices you */
-static void gag(int g,float t,float ts){room();float u=t-ts;int x=(int)gx-(int)cam,y=gy,said=u>=0;float tk=voxt<voxl&&said?sinf(ot*19)>-.2f:0;sit=arm=0;sway=0;ncap=0;int bl=fmodf(ot,2.9f)<.13f;const u32 A_=0xfff0dc,Y_=0xf6d080;
+static void gag(int g,float t,float ts){room();if(g!=4){kat_teken((int)cam,0,0);kat_teken((int)cam,1,0);}float u=t-ts;int x=(int)gx-(int)cam,y=gy,said=u>=0;float tk=voxt<voxl&&said?sinf(ot*19)>-.2f:0;sit=arm=0;sway=0;ncap=0;int bl=fmodf(ot,2.9f)<.13f;const u32 A_=0xfff0dc,Y_=0xf6d080;
  for(int j=-3;j<=3;j++)for(int i=-13;i<=13;i++)if(i*i/169.f+j*j/9.f<1&&((i+j)&1)&&x+i>=0&&x+i<W&&y+j<202&&g!=9){u8*p=fb[y+j][x+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
  switch(g){
  case 0:if(!said){arm=0;glovia(t*7,.55f,-1,0,0,0,0);lit_blit(x+(int)(2*sinf(t*6)),y,1,0);}else{float f=cl(u/.25f,0,1);sit=1;arm=f<1?1:5;sway=u<.8f?2*sinf(u*14):0;glovia(0,0,-1,0,u<.3f,0,tk);lit_blit(x,y-(int)(10*(1-f)),0,0);if(u<.5f)for(int k=0;k<8;k++)fr_(x+(k-4)*(3+u*26),y-2-(int)(u*24*hf(k,2)),3,2,0xd8b898);}break;
@@ -80,11 +80,11 @@ static void montage_in(float dt){float t=mot+=dt;float ts=SAY[mgag],R0=1.12f;cam
  if(t<R0+.12f){float q=cl(t/R0,0,1);q=q*q*(3-2*q);float z=.62f*expf(q*q*2.25f+q*.0f);float sh=1.6f*(1-q)*(1/z);outside(mixf_(WX_-24,WX_,cl(q*1.5f,0,1))+sh*sinf(ot*9),mixf_(152,WY_,cl(q*1.5f,0,1))+sh*sinf(ot*11+1),z,1,!donker());if(t<.75f){float p=cl(t/.12f,0,1)-ss(.5f,.75f,t);title("error",3,-1,6,0xfff0dc,p);title(".offline",3,-1,48,0xe08a96,p);}
   if(t>R0-.1f){static u8 k[H][W][3];memcpy(k,fb,sizeof fb);gag(mgag,0,ts);fzoom((int)gx-(int)cam,gy-34,2.6f);float p=cl((t-R0+.1f)/.2f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>p)memcpy(fb[y][x],k[y][x],3);}return;}
  float g=t-R0-.12f;gag(mgag,g,ts);if(g-dt<ts&&g>=ts)voxf(c);mword(g>=ts?GT[mgag][0]:0,g>=ts?GT[mgag][1]:0);float z=1+1.6f*(1-ss(0,.5f,g));{static u8 b[38][W][3];memcpy(b,fb[202],sizeof b);fzoom((int)gx-(int)cam,gy-34,z);memcpy(fb[202],b,sizeof b);}
- if(g>ts+VOL_[c]+.35f){mon=0;if(mgag==NG){istart(I_COZY);idt=3;}hello();}}
+ if(g>ts+VOL_[c]+.35f){mon=0;if(mgag==4){kop=0;kx=gx+20;ky=gy;kdir=-1;kstil(KS_ZIT,5);}if(mgag==NG){istart(I_COZY);idt=3;}hello();}}
 EXP(opening) void opening(void){start();mon=1;mot=0;mgag=(mcnt*7+DAY_NUM)%NG;{int g=aankomst();mgagv=g>=0;if(g>=0)mgag=g;}mcnt=(mcnt+1)%40;xtk=-1;}
 static void drawquit(float dt){if(quit<=0.0101f){mbye=tslot()==4||tslot()==3&&nowm>1320?NG+(mcnt&1):(mcnt*3+DAY_NUM)%NG;mcnt=(mcnt+1)%40;xtk=-1;qend=fmaxf(2.7f,VOL_[G0+NG+mbye]+.9f);voxf(G0+NG+mbye);}
  quit+=dt;voxt+=dt;float t=quit,a=.95f;
- if(t<a+.12f){cam=cl(gx-120,0,RW-W);room();sit=arm=0;sway=1.2f*sinf(ot*5);int x=(int)gx-(int)cam;glovia(0,0,-1,1,fmodf(ot,2.7f)<.13f,0,voxt<voxl?sinf(ot*19)>-.2f:0);blit(x-36,gy-66-(int)(4*fabsf(sinf(t*8))),1,0,1,(int)gx);sway=0;mword(BT_[mbye][0],BT_[mbye][1]);if(t<a-.05f)return;}
+ if(t<a+.12f){cam=cl(gx-120,0,RW-W);room();kat_teken((int)cam,0,0);kat_teken((int)cam,1,0);sit=arm=0;sway=1.2f*sinf(ot*5);int x=(int)gx-(int)cam;glovia(0,0,-1,1,fmodf(ot,2.7f)<.13f,0,voxt<voxl?sinf(ot*19)>-.2f:0);blit(x-36,gy-66-(int)(4*fabsf(sinf(t*8))),1,0,1,(int)gx);sway=0;mword(BT_[mbye][0],BT_[mbye][1]);if(t<a-.05f)return;}
  static u8 k[H][W][3];int mixi=t<a+.12f;if(mixi)memcpy(k,fb,sizeof fb);
  float q=cl((t-a)/(qend-a-.35f),0,1);q=q*q*(3-2*q);float z=5.6f*expf(-2.2f*q);int off=tslot()>=3&&t>qend-.55f;outside(mixf_(WX_,WX_-24,q),mixf_(WY_,166,q),z,2,off||donker()?0:1);if(!mixi&&t<qend-.6f&&(voxt<voxl+.2f)){const char*A=BT_[mbye][0],*B=BT_[mbye][1];TCO(A,B?203:211,1,0xfff0dc);if(B)TCO(B,220,1,0xfff0dc);}
  if(mixi){float p=cl((t-a+.05f)/.17f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>p)memcpy(fb[y][x],k[y][x],3);}

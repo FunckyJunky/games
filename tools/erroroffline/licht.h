@@ -18,7 +18,7 @@ static void lichtmenu(void){static const char*R_[6]={"Alles","Haardvuur","Lampen
  int k=0;for(int i=0;i<5;i++)k+=fabsf(tw_[i]-rw_[i])>.02f;TC(k?"Glovia loopt er zo naartoe":msel==0?"alle lampen, de kaars en het vuur":"ze doet het zelf",180,1,k?0xf6c050:0xb89a88);}
 static float lichtplek(int i){return i==0?OX[5]-26:i==1?OX[7]+16:i==2?OX[6]+34:i==3?OX[2]+26:OX[1]+30;}
 static void licht_home(float dt){static float los=0,rust=0;int vast=held[K_L]||held[K_R]||held[K_U]||held[K_D];los=vast||menu||hi>=0||act>=0||krs||iris<1||hvt>=0||gop>=0?0:los+dt;rust=los>0&&cst==C_REST?rust+dt:0;if(vast)lk_i=-1;
- if(los<.7f||stay_||groove_)return;
+ if(los<.7f||stay_||groove_||klq>=0)return;
  int open=0;for(int i=0;i<5;i++)open|=fabsf(tw_[i]-rw_[i])>.02f;
  if(!open){lk_i=-1;int h=uur_(),nacht=tslot()==4&&lu[h]>=0;
   if(!lzelf&&!lcall&&rust>(lu[h]>=3?25:70)&&(lu[h]>=3||nacht)&&!donker()&&vuur_()<=0&&fst!=F_OUD){lzelf=1;lzt=nu_();for(int i=1;i<4;i++)tw_[i]=0;tw_[0]=lu[h]>=3?0:fminf(rw_[0],.4f);if(!ONL_){istop();zegk=59;istart(I_ZEG);}}

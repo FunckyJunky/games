@@ -71,7 +71,7 @@ def sprite(items,out):
     enc(np.concatenate(o),out,lufs=None);return A,L
 A,L=sprite([C['question']]+C['replies']+[C['hello']],f'{B}/dv.mp3')
 H.append('static const float DVA[5]={%s},DVL[5]={%s};'%(','.join('%.3ff'%a for a in A),','.join('%.3ff'%a for a in L)))
-for f in('vo','vq','rb'):shutil.copy(ROOT+f'/assets/{f}.mp3',f'{B}/{f}.mp3') # remarks, the hundred questions, radio talk: made by vo_fixed.py and vq.py
+for f in('vo','vq','rb','kl'):shutil.copy(ROOT+f'/assets/{f}.mp3',f'{B}/{f}.mp3') # remarks, the hundred questions, radio talk: made by vo_fixed.py and vq.py
 # ---------- films: time machine (voice apart from the music) and documentary (one mix)
 MARKS=MARKS0
 def film(key,n,cfg):

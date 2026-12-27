@@ -35,6 +35,8 @@ static void answers_log(void){static int done=0;if(done||qstep<QN||hist[0].date!
 static void bank_log(void){static int done=-1;if(done<0)done=nban;for(;done<nban;done++){const Bq*q=&BQ[bans[done]>>2];tell_her(q->q[0],q->q[1],q->a[bans[done]&3]);}}
 /* the words he typed */
 static void woord_log(void){for(int i=0;i<nwnw;i++){int q=wnw[i];tell_her(WQ[q].q[0],WQ[q].q[1],ww_[q]);}nwnw=0;}
+/* what he said yes or no to */
+static void klets_log(void){for(int i=0;i<kn_;i++){const Kl*K=KLQ+(klo_[i]>>1);tell_her(K->t[0][0],K->t[0][1],klo_[i]&1?"ja":"nee");}kn_=0;}
 /* the song he likes best goes to Glovia once, when it is another one than before: that is what the songs of the coming days can be made after (DAILY.md) */
 static void smaak_log(void){static float w=0;if(app>=0||mon||(w+=.03f)<20)return;w=0;int b=-1;for(int i=0;i<=NLIB;i++)if(mscore(i)>=4&&(b<0||mscore(i)>mscore(b)))b=i;if(b<0)return;unsigned h=mhash(mname(b));if(h==mzf)return;Muz*o=mfind(mzf);if(o&&o->s>=mscore(b))return;mzf=h;tell_her("Lied dat je het vaakst laat spelen",0,mname(b));}
 /* ---- podcasts that error.sync puts on the card */
@@ -67,10 +69,10 @@ static void mix_(void){float t=seekto();if(cur){if(cur==S_WALK&&aM.end){sseek(&a
   float t=pgseek();if(aB.d&&file==c&&c&&hasau){if(t>=0)sseek(&aB,t);float v=vpg();aB.to=v;if(v>0&&!aB.on&&!aB.end)aB.on=1;if(v<=0&&aB.v<.006f)aB.on=0;pgpos(ser,(float)aB.pos/aB_hz,slen_(&aB),aB.end);if(aB.end&&c!=PG_POD)aB.on=0;}
   else if(aB.d){aB.to=0;if(aB.v<.006f){SDL_LockAudio();aB.on=0;SDL_UnlockAudio();if(!c){Str o;SDL_LockAudio();o=aB;memset(&aB,0,sizeof aB);SDL_UnlockAudio();sfree(&o);file=ser=-1;}}}}
  vfire=fire();
- int c=chat();if(c>=0&&osnd){static int f=-1;int d=c>=1000?2:c>=VON;if(f!=d||!aR.d){if(sopen(&aR,ap(d==2?"vq.mp3":d?"dv.mp3":"vo.mp3")))f=d;}if(aR.d){float a=chata(c)-.02f;if(a<0)a=0;sseek(&aR,a);SDL_LockAudio();aR.to=(a+chatl(c)+.1f)*ASR;aR.on=1;SDL_UnlockAudio();}}
+ int c=chat();if(c>=0&&osnd){static int f=-1;int d=c>=2000?3:c>=1000?2:c>=VON;if(f!=d||!aR.d){if(sopen(&aR,ap(d==3?"kl.mp3":d==2?"vq.mp3":d?"dv.mp3":"vo.mp3")))f=d;}if(aR.d){float a=chata(c)-.02f;if(a<0)a=0;sseek(&aR,a);SDL_LockAudio();aR.to=(a+chatl(c)+.1f)*ASR;aR.on=1;SDL_UnlockAudio();}}
  asnd=osnd;}
 /* ---- buttons and screen */
-static int key_to(SDLKey k){switch(k){case SDLK_u:case SDLK_UP:return K_U;case SDLK_d:case SDLK_DOWN:return K_D;case SDLK_l:case SDLK_LEFT:return K_L;case SDLK_r:case SDLK_RIGHT:return K_R;case SDLK_a:return K_A;case SDLK_b:case SDLK_SPACE:return K_B;case SDLK_x:return K_X;case SDLK_y:return K_Y;case SDLK_s:case SDLK_RETURN:return K_S;case SDLK_k:return K_F;case SDLK_q:case SDLK_ESCAPE:return K_M;default:return -1;}}
+static int key_to(SDLKey k){switch(k){case SDLK_u:case SDLK_UP:return K_U;case SDLK_d:case SDLK_DOWN:return K_D;case SDLK_l:case SDLK_LEFT:return K_L;case SDLK_r:case SDLK_RIGHT:return K_R;case SDLK_a:return K_A;case SDLK_b:case SDLK_SPACE:return K_B;case SDLK_x:return K_X;case SDLK_y:return K_Y;case SDLK_m:return K_LB;case SDLK_n:return K_RB;case SDLK_s:case SDLK_RETURN:return K_S;case SDLK_k:return K_F;case SDLK_q:case SDLK_ESCAPE:return K_M;default:return -1;}}
 static SDL_Surface*screen;static int scale=1;
 static void present(void){if(SDL_MUSTLOCK(screen))SDL_LockSurface(screen);for(int y=0;y<240*scale;y++){uint16_t*r=(uint16_t*)((uint8_t*)screen->pixels+y*screen->pitch);const u8*s=fb[y/scale][0];if(scale==1)for(int x=0;x<240;x++,s+=3)r[x]=(s[0]>>3)<<11|(s[1]>>2)<<5|s[2]>>3;else for(int x=0;x<240*scale;x++){const u8*q=s+x/scale*3;r[x]=(q[0]>>3)<<11|(q[1]>>2)<<5|q[2]>>3;}}if(SDL_MUSTLOCK(screen))SDL_UnlockSurface(screen);SDL_Flip(screen);}
 static int loadday(void){int n;uint8_t*d=slurp(ap("day.bin"),&n);if(!d)return 0;int ok=n==D_LEN;if(ok)memcpy(blob,d,n);free(d);return ok;}
@@ -113,9 +115,9 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   if(lid)quit_for_lid();
 #ifndef FUNKEY
   {static const char*ks;static int in=0;if(!in){in=1;ks=getenv("EO_KEYS");}/* for tests: "12.5:A 14:B" = seconds and button; @N puts her at thing N */
-   while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYF";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
+   while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYFjn";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
 #endif
-  tick(dt,media());snd_();mix_();present();answers_log();bank_log();woord_log();smaak_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
+  tick(dt,media());snd_();mix_();present();answers_log();bank_log();woord_log();klets_log();smaak_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}
  save_state();stand_log();SDL_CloseAudio();SDL_Quit();

@@ -8,7 +8,7 @@ B=ROOT+'/build/data';X=ROOT+'/build/opk';shutil.rmtree(X,ignore_errors=True);shu
 subprocess.run(['unsquashfs','-q','-n','-d',X,ROOT+'/../../public/funkey/opk/erroroffline.opk'],check=True,stdout=subprocess.DEVNULL)
 D=json.load(open(ROOT+'/day/day.json'));date=D['date'];J=json.load(open(X+'/tracks.json'));assert J['date']==date,f'the OPK is of {J["date"]}, day.json of {date}'
 for f in glob.glob(X+'/*.mp3')+[X+'/day.bin']:shutil.copy(f,B)
-shutil.copy(ROOT+'/assets/vo.mp3',B+'/vo.mp3')
+for f in('vo','kl'):shutil.copy(ROOT+f'/assets/{f}.mp3',B+f'/{f}.mp3')
 blob=bytearray(open(X+'/day.bin','rb').read());IDX=J['tracks'];H=[];elf=open(X+'/erroroffline','rb').read();FL=array.array('f',elf[:len(elf)//4*4])
 H.append('#define D_FONT 0');a=112*44
 for n,f in(('LAND','land'),('NL','nl'),('SUN','sunda')):

@@ -88,6 +88,11 @@ EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();e
  else if(bgs==P_POD){if(npod<2)return 0;podon=podsel=(podon+(c==3?1:npod-1))%npod;podlen=0;bgp=0;bgm=0;pgload(PG_POD,podwhere(podon));}
  else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC||rk==R_CLIP)break;}}else rback();}
  return 1;}
+/* the cat, for the real Glovia: where she is and what she does, in words; and what Glovia asks of her (kat.h, KW_): 1 come 2 the ball 3 sleep 4 the window 5 down 6 on the sofa. 0 back = she does not want to */
+EXP(katwaar) int katwaar(void){static const char*D_[8]={"sits","walks","sleeps","washes herself","jumps","lies in wait","is being stroked by you","hides, afraid of the fireworks,"};float d=kx-gx;char b[240];const char*w=kop==KO_BANK?"on your sofa":kop==KO_RAAM?"on the window sill":kop==KO_KAST?"on top of the secret cabinet":0;int o=0;for(int i=1;i<N;i++)if(fabsf(OX[i]-kx)<fabsf(OX[o]-kx))o=i;static const char*P_[N]={"the door","the window","the writing desk","the stool","the radio","the fire","the sofa","the diary table","the clock","the bookcase","the puzzle chest","the cabinet","the shell table","the microphone","the pin board"};
+ if(w)snprintf(b,sizeof b,"%s %s, %s of you.",D_[kst&7],w,d<0?"to the left":"to the right");else snprintf(b,sizeof b,"%s on the floor by %s, %s%s.",D_[kst&7],P_[o],fabsf(d)<34?"right beside you":fabsf(d)<110?"close to you, ":"further away, ",fabsf(d)<34?"":d<0?"to your left":"to your right");
+ FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;put8(f,b);long k=ftell(f);fclose(f);if(k<0)k=0;io_[k]=0;return k;}
+EXP(katdoe) int katdoe_(int w){if(app>=0||mon||quit>0||act>=0)return 0;if(idl==I_CAT||idl==I_BAL)istop();if(w!=KW_BAL)bal=0;if(kst==KS_AAI)kstil(KS_ZIT,3);if(w==KW_BAL&&cst==C_REST&&vuur_()<=.3f){istop();istart(I_BAL);iall=0;return 1;}return katdoe(w);}
 /* the fire, the lamps, the little lights, the candle, the curtains: see rw_ in app.c. now: at once, when the hut opens */
 EXP(setroom) void setroom(int i,float v,int now){if(i<0||i>4)return;rw_[i]=tw_[i]=cl(v,0,1.6f);lic[i]=rw_[i];lit_=nu_();if(now)rn_[i]=rw_[i];}
 EXP(getroom) float getroom(int i){return i<0||i>4?0:rw_[i];}

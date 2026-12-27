@@ -29,6 +29,6 @@ static void cozydraw(int gsx,int fy,int bl,float talk){float t=idt;int bank=cozk
    for(int k=0;k<5;k++){float q=fmodf(t*.5f+k*.2f,1);fp(gsx+d*(18+3*sinf(q*6+k)),fy-14-q*20,q<.5f?0xf6b050:0xc8603a);}if(!lcall&&fmodf(t,17)>4&&fmodf(t,17)<5.6f)TB_("mmm",gsx-14,fy-59,1,0xfff0dc);if(late_)zzz(gsx+10,fy-42,t);break;}
  case 4:{int d=1,x=cl(gsx,30,W-52);kussen(x-14,fy-15,0x5f7a58);glovia(0,0,-1,0,talk<.3f&&fmodf(t,9)>2.5f,0,talk);blitside(x-26,fy-9,d,26);deken(x-6,fy+3,d,54,a,1,0);if(a>=1)teen(x+42,fy,d);if(t>9&&talk<.3f)zzz(x-12,fy-24,t);
    if(!lcall&&t>1.6f&&t<3.2f)TB_("mmm",x-22,fy-38,1,0xfff0dc);break;}
- case 5:{int d=gx>OX[5]?-1:1,X=gsx-d*21;upper(gsx,fy,-d,bl,talk,t>2.2f?4:0,72);for(int j=0;j<12*a;j++){float w=13+j*.5f;for(int i=-w;i<=w;i++){int p=((i+40)/5+j/5)&1;lq(gsx+i,fy-10+j,dk(p?0x8a9c6a:0xf0e2c0,1.1f-.03f*j));}}
-   if(t<2.0f)cat(X-d*(2.0f-t)*52,fy,d,0,t);else{cat(X,fy,d,t>2.8f?2:1,t);if(t>3&&fmodf(t,8)<4)for(int k=0;k<2;k++){float q=fmodf(t*.5f+k*.5f,1);if(q<.85f)heart(X-3+k*8+2*sinf(q*6),fy-28-q*18,k?0xe08a96:0xe05a6a);}if(!lcall&&t>4&&t<6)TB_("prrr",(int)cl(X-12,2,W-34),fy-42,1,0xf6d080);}break;}}
+ case 5:{int d=gx>OX[5]?-1:1,X=gsx-d*21;upper(gsx,fy,-d,bl,talk,katbij()?4:0,72);for(int j=0;j<12*a;j++){float w=13+j*.5f;for(int i=-w;i<=w;i++){int p=((i+40)/5+j/5)&1;lq(gsx+i,fy-10+j,dk(p?0x8a9c6a:0xf0e2c0,1.1f-.03f*j));}}
+   (void)X;break;}}
  sit=arm=0;sway=0;}
