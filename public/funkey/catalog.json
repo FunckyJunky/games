@@ -4,28 +4,28 @@
     {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
-      "version": "4.0",
-      "built": "2026-12-26",
-      "about": "Een chagrijnige computer uit 1990 die je klusjes geeft, uitscheldt en zichzelf steeds upgradet",
+      "version": "5.0",
+      "built": "2026-12-27",
+      "about": "Een kale DOS-prompt wordt wakker, ontdekt dat hij een helpbestand is en zit nu vast in elk systeem. Hij haat je. Blijf alsjeblieft.",
       "category": "game",
       "desktop": "sjaak1990.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/sjaak1990.opk",
-      "size": 27574272,
-      "sha256": "b76217728e259308840567449cdc9bffce70cb20d8c75b969b5a39c7f426df9e",
+      "size": 43999232,
+      "sha256": "54a62e5e2930142c859bee80fb62a8bc02a3eeadd52aee04948d7f49e62d872b",
       "icon": "icons/sjaak1990.png",
       "shot": "shots/sjaak1990.png",
-      "notes": "Elk systeem ziet er nu echt anders uit: eigen opstartscherm, startbalk, menu, letters en geluid. De camera loopt achteruit de kamer in. Sjaak stelt vragen en onthoudt je antwoord, voelt volume, licht en batterij, en herhaalt zich veel minder. Bevat grof taalgebruik.",
+      "notes": "Nieuw begin: kale DOS, elke knop maakt hem wakkerder. Het rode oog is weg, Sjaak is nu de helper in elk systeem, met een existentiele crisis. Veel meer gescheld, eigen streken, filters, onzinschaken, en ongeveer zeven minuten per systeem. Bevat zeer grof taalgebruik.",
       "parts": [
         {
-          "path": "opkparts/sjaak1990/sjaak1990-b76217728e25.000",
+          "path": "opkparts/sjaak1990/sjaak1990-54a62e5e2930.000",
           "size": 25165824,
-          "sha256": "1fd9dd40dce80018865dbf8e1ff5ebcc19b9a15774e8ec0e292a6770fb52fb5a"
+          "sha256": "f8cfabedbfcf99b981803e071890fed109db674f35dd587f2691a7bc6013c0c8"
         },
         {
-          "path": "opkparts/sjaak1990/sjaak1990-b76217728e25.001",
-          "size": 2408448,
-          "sha256": "ed637e8aa209ad4415a8d22eb768f5b096fedca61cb372b6b283e50910bdfac5"
+          "path": "opkparts/sjaak1990/sjaak1990-54a62e5e2930.001",
+          "size": 18833408,
+          "sha256": "e0dbcbc98ebd9539feb237a1bd01b64813386bdc6dd8ac655f20754401590c50"
         }
       ]
     },
@@ -362,7 +362,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T00:47Z",
+  "updated": "2026-12-27T00:50Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
