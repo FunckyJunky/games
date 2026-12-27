@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=The Sand-Man
+Comment=The whole story by E. T. A. Hoffmann, told and played
+Exec=zandman
+Icon=zandman
+Categories=games;
+Terminal=false
+Type=Application
+
