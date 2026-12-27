@@ -490,7 +490,11 @@ static void a_puz(float dt){if(wint>0)wint+=dt;stt+=dt;litt-=dt;dmiss=fmaxf(0,dm
  rect(0,0,W,16,0x140d10);char s[32];T("Lichtstraal",5,-1,1,0xf6d080);sprintf(s,"boten %d/%d",llit,lboats);T(s,108,-1,1,llit>=lboats?0x7fe0c0:0xfff0dc);sprintf(s,"%d van 3",llv+1);T(s,W-5-tlen(s,1),-1,1,0x9fc4d8);
  confetti();if(wint>.5f&&wint<4)banner("Gelukt!","alle boten zien je licht");else if(lwin>.5f&&lwin<90&&llv<2)banner("Goed zo!","nu een moeilijkere");rect(0,204,W,18,0x140d10);TC(wint>0?"Morgen een andere puzzel.":"Stuur het licht naar elke boot.",203,1,0xfff0dc);hint(wint>0?"A opnieuw   B terug":"pijltjes: spiegel   A draai   B terug");}
 }
+/* the picture of the morning song carries its own title: not when it is the song of the afternoon, evening or night */
+static void stitle_(const char*s,int k,int x,int y,u32 c,float p){if(!lsong)title(s,k,x,y,c,p);}
+#define title stitle_
 #include "day/song.h"
+#undef title
 #include "day/play.h"
 #include "day/walk.h"
 static void a_hoor(float dt);
