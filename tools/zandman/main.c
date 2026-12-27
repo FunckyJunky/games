@@ -54,7 +54,7 @@ static void note(const char*s){snprintf(note_,60,"%s",s);note_t=2.2f;}
 static void to(int s){st=s;stt=0;mi=0;page=0;}
 /* ---- the trailer: the film of the website, small */
 #include "tcap.h"
-static plm_t*mpg;static int mpg_ok;static void film_start(void){char q[400];snprintf(q,400,"%sdata/trailer.mpg",gdir);if(mpg)plm_destroy(mpg);mpg=plm_create_with_filename(q);mpg_ok=0;hush();music(0,0,.1f,0);if(mpg){plm_set_audio_enabled(mpg,0);voice("trailer",0);}to(S_FILM);}
+static plm_t*mpg;static int mpg_ok;static void film_start(void){char q[400];/* shown once: also when it goes wrong */seen|=1;put_file("set.txt",w_set);snprintf(q,400,"%sdata/trailer.mpg",gdir);if(mpg)plm_destroy(mpg);mpg=plm_create_with_filename(q);mpg_ok=0;hush();music(0,0,.1f,0);if(mpg){plm_set_audio_enabled(mpg,0);voice("trailer",0);}to(S_FILM);}
 static void home_start(void);
 static void film_end(void){if(mpg){plm_destroy(mpg);mpg=0;}SDL_LockAudio();aV.on=0;SDL_UnlockAudio();seen|=1;put_file("set.txt",w_set);home_start();}
 static void film_step(float dt){(void)dt;if(!mpg){film_end();return;}float t=aV.on&&snd_ok?voice_t():stt;plm_frame_t*f=0;for(int k=0;k<10;k++){if(mpg_ok&&plm_video_get_time(mpg->video_decoder)>=t)break;plm_frame_t*g=plm_decode_video(mpg);if(!g){film_end();return;}mpg_ok=1;f=g;}if(f){memset(fb,0,sizeof fb);int h=f->height>SC?SC:f->height,oy=20;for(int y=0;y<h;y++){u8*Y=f->y.data+y*f->y.width,*U=f->cb.data+(y>>1)*f->cb.width,*V=f->cr.data+(y>>1)*f->cr.width;u16*o=fb+(y+oy)*SC;for(int x=0;x<SC;x++){int l=(Y[x]-16)*298,u=U[x>>1]-128,v=V[x>>1]-128,r=(l+409*v+128)>>8,g=(l-100*u-208*v+128)>>8,b=(l+516*u+128)>>8;r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;b=b<0?0:b>255?255:b;o[x]=(r>>3)<<11|(g>>2)<<5|b>>3;}}}for(int y=184;y<SC;y++)memset(fb+y*SC,0,SC*2);if(opt_sub&&stt>=4)for(unsigned i=0;i<sizeof TCAP/sizeof*TCAP;i++)if(t>=TCAP[i].a&&t<TCAP[i].b)para(1,120,184,TCAP[i].s,232,BONE,256,0);if(stt<4)text(0,120,222,TR("any button: skip","elke knop: overslaan"),DIMC,stt>3?(4-stt)*256:256,1,0);}
@@ -96,6 +96,11 @@ static void init(void){math_init();tex_load();figs_load();pics_load();fonts_load
 #ifdef TEST
 #include "test.h"
 #endif
+/* test hook for the real program: ZKEYS="3.0:s 5.5:d 6:P" presses keys at those seconds, P saves the picture to $ZSHOT<n>.raw */
+static void keyscript(Uint32 now){static const char*p;static int on,n;static Uint32 t0,up;static SDLKey k;if(!on){on=1;p=getenv("ZKEYS");t0=now;}if(!p)return;SDL_Event e;memset(&e,0,sizeof e);
+ if(up){if(now>=up){up=0;e.type=SDL_KEYUP;e.key.keysym.sym=k;SDL_PushEvent(&e);}return;}while(*p==' ')p++;if(!*p){p=0;return;}char*q;double t=strtod(p,&q);if(q==p||*q!=':'){p=0;return;}if((now-t0)<t*1000)return;int c=q[1];p=q+2;
+ if(c=='P'){char f[300];snprintf(f,300,"%s%d.raw",getenv("ZSHOT")?getenv("ZSHOT"):"/tmp/zshot",n++);FILE*o=fopen(f,"wb");if(o){fwrite(fb,1,sizeof fb,o);fclose(o);}return;}
+ k=(SDLKey)c;e.type=SDL_KEYDOWN;e.key.keysym.sym=k;SDL_PushEvent(&e);up=now+120;}
 int main(int argc,char**argv){g_argv=argv;{char*s=strrchr(argv[0],'/');if(s){int n=s-argv[0]+1;if(n<280){memcpy(gdir,argv[0],n);gdir[n]=0;}}if(getenv("ZDIR"))snprintf(gdir,300,"%s",getenv("ZDIR"));}
 #ifdef FUNKEY
  snprintf(sdir,300,"/mnt/FunKey/.%s",APP);{char c[64];snprintf(c,64,"pid record %d",(int)getpid());if(system(c)){}}
@@ -115,7 +120,7 @@ int main(int argc,char**argv){g_argv=argv;{char*s=strrchr(argv[0],'/');if(s){int
 #endif
  if(!screen){fprintf(stderr,"SDL: %s\n",SDL_GetError());return 1;}SDL_ShowCursor(0);init();{SDL_AudioSpec w;memset(&w,0,sizeof w);w.freq=ASR;w.format=AUDIO_S16SYS;w.channels=1;w.samples=1024;w.callback=audio_cb;if(SDL_OpenAudio(&w,0)==0){snd_ok=1;SDL_PauseAudio(0);}}
  r_set();quality();vols_();look_saves();if((seen&2)&&has_auto){seen&=~2;put_file("set.txt",w_set);load_snap("auto.txt");}else if(!(seen&1))film_start();else home_start();
- Uint32 last=SDL_GetTicks(),slow=0;int sn_=0;while(!quit_){Uint32 now=SDL_GetTicks();float dt=(now-last)*.001f;last=now;if(dt>.1f)dt=.1f;memset(prs,0,sizeof prs);SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)quit_=1;else if(e.type==SDL_KEYDOWN||e.type==SDL_KEYUP){int b=k2b(e.key.keysym.sym);if(b>=0){if(e.type==SDL_KEYDOWN&&!btn[b])prs[b]=1;btn[b]=e.type==SDL_KEYDOWN;}}}
+ Uint32 last=SDL_GetTicks(),slow=0;int sn_=0;while(!quit_){Uint32 now=SDL_GetTicks();keyscript(now);float dt=(now-last)*.001f;last=now;if(dt>.1f)dt=.1f;memset(prs,0,sizeof prs);SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)quit_=1;else if(e.type==SDL_KEYDOWN||e.type==SDL_KEYUP){int b=k2b(e.key.keysym.sym);if(b>=0){if(e.type==SDL_KEYDOWN&&!btn[b])prs[b]=1;btn[b]=e.type==SDL_KEYDOWN;}}}
   if(lid)lid_quit();rnd();frame(dt);present();Uint32 sp=SDL_GetTicks()-now;/* when the picture cannot keep up, it is drawn a little coarser */if(st==S_PLAY&&set_fine==0&&B.dark<.9f){slow+=sp;if(++sn_==24){int m=slow/24;if(m>58&&RW>160){RW-=40;RH=RW;}else if(m<24&&RW<240){RW+=40;RH=RW;}sn_=slow=0;}}if(sp<25)SDL_Delay(25-sp);}
  if(st==S_PLAY||st==S_MENU)stop_play();else put_file("set.txt",w_set);SDL_CloseAudio();SDL_Quit();
 #ifdef FUNKEY

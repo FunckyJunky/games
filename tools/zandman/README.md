@@ -15,3 +15,5 @@ figures), `story.py` (chapters), `audio.py`, `fonts.py` from the browser game's 
 
 Build: `./build.sh pc` or `./build.sh` (needs the environment of ../funkey-daily/setup-env.sh). `ZDIR=` data folder, `ZSAVE=` save folder.
 Saves: /mnt/FunKey/.zandman/ (auto.txt, save1-3.txt + .pic, set.txt). When a frame takes more than 58 ms the picture is drawn at 200 or 160 lines.
+
+Test the real program too, not only `tst`: unpack the OPK and run `ZSAVE=/tmp/z ZSHOT=/tmp/z/s ZKEYS="10:P 90:P 95:q" qemu-arm-static -L /opt/armroot ./zandman` with an empty save folder (first start = film). 1.0 crashed there on the FunKey: GCC 10 wrote `vst1.64 {d22}, [r3], r3` in pl_mpeg.h; `-fno-auto-inc-dec` prevents it and build.sh checks for it.

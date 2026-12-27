@@ -4,28 +4,28 @@
     {
       "id": "zandman",
       "name": "The Sand-Man",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-27",
-      "about": "The whole story by E. T. A. Hoffmann: narrated, walked and played, real or imagined",
+      "about": "The whole story by E. T. A. Hoffmann, told and played",
       "category": "game",
       "desktop": "zandman.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/zandman.opk",
-      "size": 34324480,
-      "sha256": "b855bc2897ace1e0d9c807f97260c06f9eb6c0201596af6a27a6d71fc9f20f62",
+      "size": 34328576,
+      "sha256": "46c86a1bc8adf279083d3a88b2392d0f19b8c6e133a22f312cf8927d9af1c27a",
       "icon": "icons/zandman.png",
       "shot": "shots/zandman.png",
-      "notes": "First release: 23 chapters, about 85 minutes, 3D rooms and people, soundtrack, 40 moments to play, three save slots",
+      "notes": "Fixed: the game crashed at the opening film on the FunKey",
       "parts": [
         {
-          "path": "opkparts/zandman/zandman-b855bc2897ac.000",
+          "path": "opkparts/zandman/zandman-46c86a1bc8ad.000",
           "size": 25165824,
-          "sha256": "710658e1c1d92c916264b8570844196bd99372beba10d8d27215ff829ee281e6"
+          "sha256": "5a898f42d14ecdf35fdb62540c7242ff7ff543498631ef6bae048122f98dee1f"
         },
         {
-          "path": "opkparts/zandman/zandman-b855bc2897ac.001",
-          "size": 9158656,
-          "sha256": "706a18d372ac480c541ba4e9f146128d4d333f74b0feec161661254b8f001c2f"
+          "path": "opkparts/zandman/zandman-46c86a1bc8ad.001",
+          "size": 9162752,
+          "sha256": "59a73720bfd9173082137f3fde5c0c8099bf6440b59f95e676e6a85f658634b3"
         }
       ]
     },
@@ -406,7 +406,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T20:48Z",
+  "updated": "2026-12-27T21:03Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
