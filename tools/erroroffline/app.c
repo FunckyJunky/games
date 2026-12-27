@@ -321,9 +321,7 @@ static void openapp(int a){app=a;appt=0;mt=0;rd=-1;sub=0;sel=0;playing=1;tried=0
  switch(a){case 2:loadcap(TB(S_BR));play(S_BR);break;case 4:loadcap(TB(S_SO));play(S_STOP);if(bgs!=P_SONG){bgs=P_SONG;}bgp=0;bgm=9;mt=bgt;break;case 5:loadcap(TB(S_HO));play(S_HO);fz=fzt=0;break;case 8:loadcap(TB(S_TM));tpau=0;tvt=0;AMB=0;dseek=-1;dkey=0;play(S_TM);break;case 9:loadcap(TB(S_DC));dpau=0;dseek=dcat>4?dcat-1:-1;dkey=0;dturnt=9;dlastp=-1;dend=0;play(S_DC);break;case 12:play(S_WALK);break;case 13:rpau=0;swait=0;dseek=-1;dkey=0;curcap=-1;if(!showseen){bgs=P_NONE;showseen=1;showat=0;iv=DAY_IV;appt=9;loadcap(TB(S_IA));play(S_IA);}
   else{iv=-1;loadcap(TB(S_SH));play(S_STOP);if(bgs==P_RAD){bgp=0;break;}if(showat>5&&showat<RTOT-5){showat-=1;radio();swait=VOL_[QV0+28]+.25f;voxf(QV0+28);}else{if(showat>0)showat=showat>RTOT-6?-1:0;radio();}}break;case 6:play(S_STOP);qopen();break;case 0:if(krback>=0){sub=krback;krback=-1;}readp(S_K0+sub);break;case 3:play(S_STOP);psl=npod?podsel:0;break;default:play(S_STOP);playing=0;}}
 static void hello(void);
-#ifdef ONLINE
-static int dv=0;static int dpages(void);static int dreal(void);
-#endif
+static int dv=0,ndag=0;static int dpages(void); /* page within a day, and how many days the real journal has (journal.h) */
 EXP(start) void start(void){scr=0;greet=-1;app=-1;act=-1;iris=1.2f;next=-2;hi=-1;}
 static float iall=0;static const int I_WAVE0=6;static void istop(void);static void istart(int k);static void ipick(int n);
 static int mon,mcnt;static int voxq=-1;static float voxt=0,voxl=0;void opening(void);int quitdone(void);
@@ -347,17 +345,11 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
   case 3:{int nr_=npod+2;if(ud){psl=(psl+ud+nr_)%nr_;if(psl<npod)podsel=psl;play(S_BLIP);}if(lr){if(psl>=npod)slider(psl==npod?&vpo:&vpm,lr);else if(bgs==P_POD&&podon==podsel){pgt=pgs=cl(pgt+lr*15,0,fmaxf(0,podlen-2));play(S_BLIP);}}
    if(k==K_A&&psl<npod){if(bgs==P_POD&&podon==podsel)bgp^=1;else{podon=podsel;podlen=0;bgs=P_POD;bgp=0;pgload(PG_POD,podwhere(podsel));}bgm=9;}}break;
   case 6:if(bmode)bkey(k,lr,ud);else qkey(k,lr,ud);break;
-  case 7:if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=5){sub=n;dturn=.0f;
-#ifdef ONLINE
-   dv=0;readp(n&&!dreal()?S_D1+n-1:-1);
-#else
-   readp(n?S_D1+n-1:-1);
-#endif
+  case 7:if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=(ndag?ndag-1:5)){sub=n;dturn=.0f;
+   dv=0;readp(n&&!ndag?S_D1+n-1:-1);
    }}
-#ifdef ONLINE
-   if(ud){int n=dpages();if(dv+ud>=0&&dv+ud<=n){dv+=ud;dturn=.12f;readp(sub&&!dreal()?S_D1+sub-1:-1);}}
-#endif
-   if(k==K_A){if(sub)readp(-1);sub=0;dpick=1;sel=0;play(S_BLIP);}}break;
+   if(ud&&ndag&&dv+ud>=0&&dv+ud<dpages()){dv+=ud;dturn=.12f;play(S_PAGE);}
+   if(k==K_A){if(sub)readp(-1);sub=0;dv=0;dpick=1;sel=0;play(S_BLIP);}}break;
   case 2:if(k==K_A)openapp(app);break;
   case 4:if(k==K_A){bgp^=1;play(S_BLIP);}if(lr)slider(&vso,lr);if(ud)slider(&vsm,-ud);if(lr||ud)dkey=0;break;
   case 5:if(k==K_A){if(fzt<.5f)openapp(app);else fzt=0;}if(k==K_D&&fabsf(fz-fzt)<.35f&&fzt<2){fzt+=1;if(fzt>1.5f)play(S_STOP);else play(S_BLIP);}if(k==K_U&&fzt>0&&fzt<1.5f){fzt=0;play(S_BLIP);}break;
@@ -379,8 +371,9 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
 /* ================= small apps ================= */
 #include "day/paper.h"
 #ifdef ONLINE
-static void lkrant(void);static void a_dagr(float dt);static int dreal(void);
+static void lkrant(void);
 #endif
+static void a_dagr(float dt);
 static void paperbg(int seed){for(int y=0;y<H;y++)for(int x=0;x<W;x++){float v=9.6f+1.4f*(fbm(x*.03f+seed,y*.03f)-.5f)*2-1.6f*(powf((x-120)/140.f,4)+powf((y-120)/140.f,4));put(x,y,rp(SEP,12,v,x,y));}}
 static void paper_pic(int k);
 static u8 thumb[101][120];static int th=-1;
@@ -438,9 +431,7 @@ static void dme(int x,int y,int arm){de(x,y-31,8,9,0xb0552e,0);db(x-8,y-30,4,15,
 #include "art/diary.h"
 static void ddraw(int k){DD_[k-1]();}
 static void a_dag(float dt){dturn+=dt;
-#ifdef ONLINE
- if(dreal()){a_dagr(dt);return;}
-#endif
+ if(ndag&&!dpick){a_dagr(dt);return;}
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)put(x,y,rp(BRK,7,2.0f+(ns(x*.03f,y*.4f)-.5f)*1.6f,x,y));
  for(int s=2;s>=0;s--)for(int y=6;y<218;y++)for(int x=14;x<228;x++){if(s){if(x>220)put(x+s*2,y+s,s==2?0xb09468:0xc8ac7c);continue;}float v=9.9f+(fbm(x*.04f+sub*7,y*.04f)-.5f)*1.4f-(x>224||y>214?2:0)-(x<30?(30-x)*.12f:0);u32 c=rp(SEP,12,v,x,y);int L=sub?(y>124&&(y-126)%18==16):((y-34)%19==17&&y>40);if(L&&x>34)c=mix(c,0x7f94b8,.5f);if(x==38)c=mix(c,0xc8505a,.6f);put(x,y,c);}
  for(int y=16;y<214;y+=13){rect(18,y,5,5,0x3b1c1a);rect(10,y+1,11,2,0xb8b8c0);}

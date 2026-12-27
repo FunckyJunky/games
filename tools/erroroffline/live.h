@@ -5,28 +5,19 @@
 static char io_[24000];static float lcs=0;static int hvw=0;static int lww=0,lcal=0;
 EXP(txt) char*txt(int i){return i>=0&&i<30?lt[i]:io_;}
 EXP(txtn) int txtn(int i){return i>=0&&i<30?(int)sizeof lt[0]:(int)sizeof io_;}
-/* greedy lines of at most w wide; draws the lines from..from+maxl-1 and gives back how many there are in all */
-static int wrap_(const char*p,int x,int y,int w,int lh,u32 c,int from,int maxl,int mid){int n=0;while(*p){int e=0,i=0,wd=0;for(;;i++){if(!p[i]||p[i]==' '||p[i]=='\n'){if(wd<=w||!e)e=i;if(wd>w||!p[i]||p[i]=='\n')break;}wd+=fw[((u8)p[i]<32?0:(u8)p[i]-32)%112];}
-  if(n>=from&&n<from+maxl&&c!=0xffffffff){char b[120];int k=e>118?118:e;memcpy(b,p,k);b[k]=0;while(k&&tlen(b,1)>w+8)b[--k]=0;T(b,mid?x+(w-tlen(b,1))/2:x,y+(n-from)*lh,1,c);}n++;p+=e;if(!e&&*p&&*p!='\n')p++;if(*p=='\n')p++;else while(*p==' ')p++;}return n;}
 /* ---- the paper: the news of now, behind the printed pages. One article a page: place, source, headline, text */
 static void lkrant(void){static char b[1900];snprintf(b,sizeof b,"%s",lt[10+sub-NP]);char*q[4]={b,0,0,0};for(int k=1;k<4;k++){char*e=q[k-1]?strchr(q[k-1],'\n'):0;if(e){*e=0;q[k]=e+1;}}
  paperbg(3+sub);u32 K=0x2a1c16;TC("ZOJUIST",0,2,K);rect(8,39,224,1,K);rect(8,41,224,1,K);T(q[0],10,42,1,0x9a3a2a);if(q[1])T(q[1],232-tlen(q[1],1),42,1,0x5d412a);rect(8,62,224,1,K);int y=66;
  if(q[2]){int n=wrap_(q[2],0,0,216,17,0xffffffff,0,9,0);if(n>4)n=4;for(int o=0;o<2;o++)wrap_(q[2],12+o,y,216,17,K,0,4,0);y+=n*17+4;rect(12,y,46,1,0xb08a60);y+=4;}
  if(q[3])wrap_(q[3],12,y,216,16,0x4a3428,0,(206-y)/16,0);
  {char s_[48];sprintf(s_,"< %d van %d >   B terug",sub+1,NP+lnews);hint(s_);}}
-/* ---- the diary: the pages of the real journal. Earlier days begin with it, today it lies behind the page for this morning */
-#define DROWS 9
-static const char*dtxt(void){return lt[1+(sub>5?5:sub)];}
-static int drows(void){const char*b=strchr(dtxt(),'\n');return b?wrap_(b+1,0,0,172,19,0xffffffff,0,99,0):0;}
-static int dpages(void){int n=drows();return (n+DROWS-2)/(DROWS-1);}
-static int dreal(void){int n=dpages();return n&&(sub?dv<n:dv>0);}
-static void a_dagr(float dt){(void)dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++)put(x,y,rp(BRK,7,2.0f+(ns(x*.03f,y*.4f)-.5f)*1.6f,x,y));
- for(int s=2;s>=0;s--)for(int y=6;y<218;y++)for(int x=14;x<228;x++){if(s){if(x>220)put(x+s*2,y+s,s==2?0xb09468:0xc8ac7c);continue;}float v=9.9f+(fbm(x*.04f+sub*7+dv,y*.04f)-.5f)*1.4f-(x>224||y>214?2:0)-(x<30?(30-x)*.12f:0);u32 c=rp(SEP,12,v,x,y);if((y-34)%19==17&&y>40&&x>34)c=mix(c,0x7f94b8,.5f);if(x==38)c=mix(c,0xc8505a,.6f);put(x,y,c);}
- for(int y=16;y<214;y+=13){rect(18,y,5,5,0x3b1c1a);rect(10,y+1,11,2,0xb8b8c0);}
- int p=sub?dv:dv-1,n=dpages();T(DT[sub],46,10,1,0x9a3a44);char h[80];const char*b=strchr(dtxt(),'\n');int k=b-dtxt();if(k>78)k=78;memcpy(h,dtxt(),k);h[k]=0;while(k&&tlen(h,1)>172)h[--k]=0;T(h,46,30,1,0x7a3b6c);wrap_(b+1,46,49,172,19,0x2f3a66,p*(DROWS-1),DROWS-1,0);
- if(n>1){char s[16];sprintf(s,"%d/%d",p+1,n);T(s,222-tlen(s,1),198,1,0xa88e60);}
- if(dturn<.28f){float t=dturn/.28f;int e=228-t*214;for(int y=6;y<218;y++)for(int x=14;x<e;x++){float d=(e-x)/26.f;put(x,y,rp(SEP,12,d<1?7.4f+2.6f*d:10.2f-(x&3?0:.2f),x,y));}}
- hint(p+1<n?"v verder   < eerder   B terug":sub?"v tekening   < > dag   B terug":"^ vandaag   < eerder   B terug");}
+/* ---- the diary (journal.h): the page hands over the whole journal, and one picture at a time */
+EXP(jbuf) char*jbuf(void){return jpool;}
+EXP(jset) void jset(int n){jindex(n);jsee=1;}
+EXP(jimg) u8*jimg(void){return &jimg_[0][0][0];}
+EXP(jgot) void jgot(int id){jimgok=id;}
+/* which picture the open page wants: its number, or -1 */
+EXP(jwant) int jwant(void){if(app!=7||!ndag||dpick)return -1;int k=dv-jtext();return k>=0&&k<jpics?atoi(jpic_[k]):-1;}
 /* ---- what she says now, at the bottom of whatever is open */
 static void lcap(float dt){if(lcs>0)lcs-=dt;if(menu||(!lcall&&hvt<0))return;if(lcs>0&&lt[0][0]&&(hvt<0||app<0)){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);int n=wrap_(lt[0],0,0,232,17,0xffffffff,0,9,0);wrap_(lt[0],4,n>1?202:211,232,17,hvt>=0&&hvw==2?0xf6c050:0xfff0dc,0,2,1);}
  else if(hvt>=0);else if(lcall==1&&app<0){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);int k=(int)(ot*3)&3;char b[40];sprintf(b,"even wachten%.*s",k,"...");T(b,82,211,1,0xf6d080);}
@@ -42,7 +33,7 @@ EXP(pods) void pods(int n){npod=n<0?0:n>12?12:n;char*p=io_;for(int i=0;i<npod;i+
 /* she walks to a thing and opens it, when you ask her to */
 EXP(visit) int visit(int n){if(n<0||n>=N||scr<0||mon||quit>0||iris<1)return 0;if(menu)menu=0;krs=0;if(app>=0){play(S_STOP);go(n);return 1;}if(act>=0)return 0;istop();twt=-1;mvx=mvy=0;cst=C_REST;wig=0;act=n;actt=0;greet=-1;hi=-1;return 1;}
 EXP(backout) void backout(void){if(app>=0){play(S_STOP);go(-1);}else act=-1;}
-EXP(subpage) int subpage(void){return app==0?sub:app==7?sub*10+dv:sub;}
+EXP(subpage) int subpage(void){return app==0?sub:app==7?sub*100+dv:sub;}
 /* ---- the camera: the page puts the picture in fb (240 by 202), this makes it a picture of this world with her in the corner */
 EXP(fbp) u8*fbp(void){return (u8*)fb;}
 /* she walks over the picture to the thing she talks about, and points at it. The page follows the thing while the phone moves: x, y the middle, w, h its size */

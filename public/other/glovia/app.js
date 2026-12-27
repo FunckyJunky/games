@@ -809,7 +809,7 @@ if (MINI) {
   MINI.look(opt.mini || {});
   // error.online: the hut has its own buttons and screen, and reads the real journal
   if (MINI.hut) { MINI.start = () => { if (state != 'off') return; locate(opt.loc); byTap = true; begin(false); byTap = false; }; MINI.halt = () => { if (state != 'off') stop('Tap the dots to talk.'); locate(false); }; MINI.note = x => { if (state == 'on') try { conv.sendContextualUpdate(x); } catch {} }; MINI.app = x => { if (state != 'on') return false; app(x + langHint()); return true; }; MINI.pull = () => pull(); MINI.log = x => { thread = [...thread, 'You: ' + String(x).slice(0, 500)].slice(-16); const t = Date.now(); put('last', { t, who: opt.voice, l: thread, sec: false }); b.S.thread = [{ id: 'last', t, who: opt.voice, l: thread, sec: false, at: t }]; keep(); }; MINI.tune = () => music?.playing ? music.now() : tune ? { t: '' } : null; MINI.tuneOff = () => { hushSong(''); music?.stop(); }; MINI.code = code_ => get('code', '');
-    MINI.book = n => Array.from({ length: n }, (_, i) => { const k = dayId(Date.now() - i * 864e5), d = live(b.S.days).find(x => x.id == k); return { k, title: d?.title || '', x: d?.x || '', log: b.dayText(k) }; }); MINI.hut.join(MINI); }
+    MINI.book = n => Array.from({ length: n }, (_, i) => { const k = dayId(Date.now() - i * 864e5), d = live(b.S.days).find(x => x.id == k); return { k, title: d?.title || '', x: d?.x || '', log: b.dayText(k) }; }); MINI.journal = () => b.bookDays().reverse().slice(0, 80).map(k => b.page(k)); MINI.photo = m => photoUrl(m.g ? m.f + '-d' : m.f); MINI.hut.join(MINI); }
 }
 function voxForget() { if (vox) vox.forget(); else put('vox', null); voxS = { known: false, part: 0, err: voxS.err }; voxWho = ''; put('voxtry', 0); voxDraw(); } $('s_ears').onchange = () => { opt.ears = $('s_ears').checked; saveOpt(); }; $('s_vox').checked = opt.vox !== false; $('s_vox').onchange = () => { opt.vox = $('s_vox').checked; saveOpt(); if (opt.vox) { put('voxtry', 0); voxCrash = 0; voxGo(); } else { vox?.close(); vox = null; } voxDraw(); }; $('voxnew').onclick = async () => { if (await ask('Learn your voice again?', 'Glovia forgets how you sound and learns it again by herself while you talk.', 'Forget it')) voxForget(); }; voxDraw();
 $('follow').checked = opt.news !== false; $('follow').onchange = () => { opt.news = $('follow').checked; saveOpt(); newsT = 0; readNews(); };
@@ -1455,7 +1455,7 @@ for (const q of document.querySelectorAll('.seg [data-p]')) q.onclick = () => { 
 /* ---------- journal: a book. look/book.js draws it, the words are ordinary text laid on its page ---------- */
 const pics = Object.fromEntries(KINDS.map(k => { const i = new Image(); i.src = `look/stamps/${k}.png`; return [k, i]; })), GAP = 60, cap = s => s[0].toUpperCase() + s.slice(1);
 let day = dayId(Date.now()), pg = 0, pages = 1, bk = null, bkWait = null, sky = '', hold = null, film = null;
-const written = () => [...new Set([...live(b.S.days).map(x => x.id), ...live(b.S.moments).map(m => dayId(m.t)), ...live(b.S.visits).filter(v => b.place(v.p)).map(v => dayId(v.a)), dayId(Date.now())])].filter(k => k <= dayId(Date.now())).sort();
+const written = () => b.bookDays();
 const LIST = 'days', book_ = () => [LIST, ...written()];   // the first page of the book: all days
 const goDay = k => { day = k; pg = 0; drawLife(); };
 function sheetOf(k) {

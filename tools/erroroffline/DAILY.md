@@ -86,3 +86,6 @@ The repository and the site are public. No names of his family, his health, his 
 - The way in may last up to 40 s in show.py (28 was too short); keep the lines short all the same.
 - In the cloud the shell cannot reach error.blue, Open-Meteo and most news sites (network settings of the session); the ElevenLabs files, GitHub, pip and npm do work. Weather and news were read with the web tools: weeronline.nl (Den Helder, 14 days), weer.nl, knmi.nl, nos.nl, rodi.nl, texelsecourant.nl. Only addresses that a search result or an opened page gave can be opened.
 - Names in day/*.h may not clash with live.h (it is only there with -DONLINE): build the phone engine once before pub.sh. Set EO_DIR when you run build/tst by hand, or it leaves a `.erroroffline` folder here (never commit that).
+
+## The diary is the one journal
+The diary in the hut shows the real journal of the big Glovia (`page()` in public/other/glovia/brain.js), never something else: on the phone the page hands it over, on the FunKey it comes along in save.txt (lines `jd` and `jr`, src/online.js `journalLines`) when error.sync has been there. The made up pages in `diary` of day.json are only seen by somebody who has not linked a Glovia. Keep making them short; put nothing in them that sounds like the person's own life.

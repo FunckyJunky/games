@@ -6,11 +6,12 @@
 //   POST /api/glo/say {w, x}               -> audio/wav   one piece of it, in Glovia's or Harmen's own voice
 // The voices come from her own ElevenLabs agent: a talk that opens with exactly these words, and is closed when they are said. That uses the owner's ElevenLabs credits, so
 // only the owner's code may (glo_key buildfor, src/glo_build.js), with a limit for each day. A piece is kept a day in Cloudflare's cache, so hearing it again costs nothing.
-import { ask, json_ as json } from "./glo.js";
+import { ask, json_ as json, readRow } from "./glo.js";
 import { owner } from "./glo_build.js";
-import { herself } from "./glo_bell.js";
+import { herself, ahead } from "./glo_bell.js";
 import { items } from "./glo_news.js";
-import { merge, good, habits, notes, news, thing } from "../public/error.online/stand.js";
+import "../public/other/glovia/brain.js";
+import { merge, good, bare, habits, notes, news, thing } from "../public/error.online/stand.js";
 const AGENT = "agent_4701mapmymjbfda8gbejy671zdnv", VOICE = { g: "HHgUYJWWgtxj4ev19y6l", h: "auTM4D8JAd5p9HqAhtQ7" }, UA = "Glovia/1.0 (https://error.blue)";
 const one = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n), arr = (a) => (Array.isArray(a) ? a : []);
 const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -20,7 +21,7 @@ const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 // The FunKey's comes inside its glovia.tsv (a line "#stand"). error.sync 2.2 sends the save.txt of the card with by "sync" and puts the merged `save` back on it.
 let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_hut (k TEXT PRIMARY KEY, at INTEGER NOT NULL, save TEXT NOT NULL, fk INTEGER NOT NULL DEFAULT 0, got INTEGER NOT NULL DEFAULT 0, card TEXT NOT NULL DEFAULT '')`).run().catch((e) => { ready = null; throw e; }));
 async function hut(env, k, save, by) {
-  await table(env); const now = Date.now(); for (let i = 0; i < 4; i++) {
+  save = bare(save);   await table(env); const now = Date.now(); for (let i = 0; i < 4; i++) {
     const r = await env.DB.prepare(`SELECT * FROM glo_hut WHERE k = ?`).bind(k).first(), m = merge(r ? r.save : "", good(save) ? save : ""), ch = !r || m !== r.save, at = ch ? Math.max(now, (r?.at || 0) + 1) : r.at, card = by === "card" || by === "sync", got = by === "funkey" || by === "sync" ? now : r?.got || 0;
     if (!m && !r) return { ok: true, save: "", funkey: 0, got: 0 };
     const w = r ? await env.DB.prepare(`UPDATE glo_hut SET at = ?, save = ?, fk = ?, got = ?, card = ? WHERE k = ? AND at = ?`).bind(at, m, card ? now : r.fk, got, card ? save : r.card, k, r.at).run() : await env.DB.prepare(`INSERT INTO glo_hut (k, at, save, fk, got, card) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(k) DO NOTHING`).bind(k, at, m, card ? now : 0, got, card ? save : "").run();
@@ -29,6 +30,9 @@ async function hut(env, k, save, by) {
 }
 /** how the hut stands, in words, for every Glovia: the big one, m.glovia, a chat in Claude, and the messages she sends */
 export async function hutText(env, k) { try { await table(env); const r = await env.DB.prepare(`SELECT save, at, fk FROM glo_hut WHERE k = ?`).bind(k).first(); if (!r || !good(r.save)) return ""; const t = r.save, n = notes(t).list, T = news("eo1\nlast 0\n", t); return [habits(t), T && T.things.length ? `Op de laatste dag bekeken: ${T.things.map(thing).join(", ")}${T.cabinet ? "; het geheime kastje is open" : ""}${T.puzzles ? `; puzzels opgelost: ${T.puzzles}` : ""}.` : "", ...n].filter(Boolean).join(" ").slice(0, 700); } catch (e) { return ""; } }
+// the journal goes along to the FunKey in the same file (tools/erroroffline/journal.h): the newest days, as much as fits. The engine's letters: é is 128, and so on
+const HI = "éëïöüèáóçêàÉ€íúñ", enc = (s) => [...String(s ?? "").replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...").replace(/[|~]/g, "/")].map((c) => { const h = HI.indexOf(c); if (h >= 0) return String.fromCharCode(128 + h); if (c >= " " && c <= "}") return c; const q = c.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return /^[ -}]+$/.test(q) ? q : ""; }).join("");
+export function journalLines(data, room, now = Date.now()) { const { Brain, clock } = globalThis.Glo; clock(ahead("Europe/Amsterdam")); const b = new Brain(data); let o = ""; for (const k of b.bookDays(now).reverse().slice(0, 14)) { const p = b.page(k, now), t = [p.date, p.title, ...p.x].map(enc).join("|"); let l = ""; for (let i = 0; i < t.length; i += 200) l += `${i ? "jr" : "jd"} ${t.slice(i, i + 200)}\n`; if (o.length + l.length > room) { if (!o) o = l.slice(0, room).replace(/[^\n]*$/, ""); break; } o += l; } return o; }
 export async function fromCard(env, k, files) { for (const f of files) if (f.app === "erroroffline") for (const l of String(f.x || "").split(/\r?\n/).reverse()) { const m = /^[^\t]*\t#stand\t(.+)$/.exec(l); if (m) { const s = m[1].replace(/~/g, "\n"); if (good(s)) await hut(env, k, s, "card"); return; } } }
 
 /* ---------- podcasts ---------- */
@@ -99,7 +103,7 @@ export async function speak(env, w, x) {
 
 export async function online(env, k, path, b, take) {
   if (path === "/api/glo/pods") return json(await pods());
-  if (path === "/api/glo/hut") return json(await hut(env, k, typeof b.save === "string" ? b.save.slice(0, 9000) : "", ["funkey", "sync"].includes(b.by) ? b.by : "phone"));
+  if (path === "/api/glo/hut") { const r = await hut(env, k, typeof b.save === "string" ? b.save.slice(0, 9000) : "", ["funkey", "sync"].includes(b.by) ? b.by : "phone"); if (b.by === "sync" && r.save) try { const q = await readRow(env, k); if (q.data) { const s = r.save + journalLines(q.data, 8800 - r.save.length); if (good(s)) r.save = s; } } catch (e) { console.log("journal", String(e).slice(0, 120)); } return json(r); }
   if (!(await owner(env, k))) return json({ ok: false, error: "owner" }, 403);
   if (path === "/api/glo/own") {   // not scripted: the page says what is happening, Glovia thinks of the words herself, with her whole memory
     if (!(await take("own", 60, 60))) return json({ ok: false, error: "enough" }, 429);

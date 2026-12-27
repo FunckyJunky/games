@@ -1,6 +1,8 @@
 // stand.js: how the hut stands, on the FunKey S (save.txt on its card, tools/erroroffline/state.h) and on the phone (error.online). Both write the same text, and this puts two of
 // them together: what you found, saw, solved and answered counts from both; settings, the pins on the board and the place in a podcast come from the newest. Used by the page and by src/online.js.
 const rows = t => { const o = { day: new Map(), pin: [], ans: [], use: [] }; for (const l of String(t || '').split('\n')) { const [k, ...r] = l.trim().split(' '); if (!k) continue; const n = r.map(Number); if (k == 'day') o.day.set(n[0], n); else if (k == 'pin') o.pin.push(l.trim()); else if (k == 'ans') { if (o.ansd != n[0]) { if (n[0] > (o.ansd || 0)) { o.ansd = n[0]; o.ans = []; } else continue; } o.ans.push(...n.slice(1)); } else if (k == 'use') o.use.push(n); else if (k == 'pod') o.pod = l.trim(); else if (k == 'log') o.log = n.slice(1, 1 + n[0]); else if (/^(opt|last|set|today|song|me|hi|bank|doc)$/.test(k)) o[k] = n; } return o; };
+/** the save of the FunKey without the journal that travels in it */
+export const bare = t => String(t || '').replace(/^j[dr] .*\n/gm, '');
 export const good = t => /^eo1\n/.test(t || '') && t.length < 9000 && /^[\x20-\x7e\x80-\xff\n]+$/.test(t);
 /** a and b: two saves; the newest has the higher "last". -> one save */
 export function merge(a, b) {
