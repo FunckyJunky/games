@@ -1,7 +1,7 @@
 // error.online: the machine around the hut (eo.wasm, the same C as error.offline on the FunKey S). Buttons, sound, clock and memory; and what the FunKey does not have:
 // the real Glovia with a microphone and a camera, the weather and the news of where you are, her journal, podcasts, and a fresh show when the last one is an hour old.
 import { openOpk } from './opk.js?1';
-import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?4';
+import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?5';
 import { home, PLACES, sound as soundOf } from './home.js?4';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), MIN = 6e4, HOUR = 36e5;
 const ls = { get(k, d = null) { try { return JSON.parse(localStorage.getItem('eo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('eo.' + k, JSON.stringify(v)); } catch {} } };
@@ -267,7 +267,7 @@ function loop(t) { requestAnimationFrame(loop); if (t - last < 31) return; const
 async function online() { led(); hint(); if (!navigator.onLine) return; frame(); await Promise.race([where(), new Promise(r => setTimeout(r, 9000))]); await weather(); news(); podlist(); tell(); setTimeout(knocked, 4000); }
 let begun = 0; function begin() { if (begun || !X) return; begun = 1; $('go').remove(); try { ac = new (window.AudioContext || webkitAudioContext)(); ac.resume(); } catch {} session('playback'); const wake = (a, f) => { a.muted = true; a.src = f; a.wait = 1; a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {}).finally(() => { a.wait = 0; a.muted = !vol; }); }; wake(au, url('K0')); wake(mu, url('TMM')); wake(pa, url('K1'));
   try { const D = window.DeviceMotionEvent; if (D?.requestPermission) D.requestPermission().then(r => { if (r == 'granted') addEventListener('devicemotion', motion); }).catch(() => {}); else if (D) addEventListener('devicemotion', motion); } catch {}
-  { const r = ls.get('room'); if (r && Date.now() - r.t < 6 * 36e5) r.v.forEach((v, i) => X.setroom(i, v, 1)); }   // after a night away she has lit it all again
+  // the lamps and the fire: the engine keeps them itself (tools/erroroffline/licht.h), for six hours, on the FunKey and here
   on = true; helloT = performance.now() + 4e3; clock(); let said = 0; const gap0 = ls.get('seen') ? (Date.now() - ls.get('seen')) / MIN : null, hello = () => { if (!said) { said = 1; X.nohi(linked() && navigator.onLine ? 1 : 0); X.opening(); if (linked() && navigator.onLine) greet(gap0); } }; const first = Promise.race([where().then(weather), new Promise(r => setTimeout(r, 1800))]); setTimeout(hello, 3000); raw('vo.mp3').then(dec).then(async b => { vo = b; await first; hello(); }).catch(hello); for (const [f, k] of [['dv.mp3', b => dv = b], ['vq.mp3', b => vq = b], ['SOM.mp3', b => so = b], ['SOV.mp3', b => sv = b]]) raw(f).then(dec).then(k).catch(() => {});
   songNow(); online(); if (!matchMedia('(display-mode:standalone)').matches && !navigator.standalone && !ls.get('tip')) { ls.set('tip', 1); say('Tip: Deel, Zet op beginscherm. Dan vult het hutje je hele scherm.', 12000); } }
 $('go').addEventListener('click', begin);

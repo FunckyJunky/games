@@ -62,6 +62,7 @@ EXP(lastseen) float lastseen(void){return lastmin;}
 static void tline(FILE*f,const char*q,const char*q2,const char*a){char b[256];fprintf(f,"%s\t",DAY_DATE);snprintf(b,sizeof b,"%s%s%s\t%s",q,q2?" ":"",q2?q2:"",a);put8(f,b);fputc('\n',f);}
 EXP(answers_) int answers_(void){FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;
  if(qstep>=QN&&hist[0].date==DAY_NUM)for(int i=0;i<QN;i++){char a[80];if(i)snprintf(a,sizeof a,"%s",qlabel(i,qv[i]));else snprintf(a,sizeof a,"%d van 10, %s",qv[0],qlabel(0,qv[0]));tline(f,i<6?QT_[i][0]:DAY_Q[0],i<6?QT_[i][1]:DAY_Q[1],a);}
+ for(int i=0;i<NWQ;i++)if(wd_[i]==clockday)tline(f,WQ[i].q[0],WQ[i].q[1],ww_[i]);
  for(int i=0;i<nban;i++){const Bq*q=&BQ[bans[i]>>2];tline(f,q->q[0],q->q[1],q->a[bans[i]&3]);}
  for(int i=0;i<nlog;i++)tline(f,"In het dagboek van het hutje:",0,LOGS[logs[i]]);
  long n=ftell(f);fclose(f);if(n<0)n=0;io_[n]=0;return n;}
@@ -88,7 +89,7 @@ EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();e
  else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC)break;}}else rback();}
  return 1;}
 /* the fire, the lamps, the little lights, the candle, the curtains: see rw_ in app.c. now: at once, when the hut opens */
-EXP(setroom) void setroom(int i,float v,int now){if(i<0||i>4)return;rw_[i]=cl(v,0,1.6f);if(now)rn_[i]=rw_[i];}
+EXP(setroom) void setroom(int i,float v,int now){if(i<0||i>4)return;rw_[i]=tw_[i]=cl(v,0,1.6f);lic[i]=rw_[i];lit_=nu_();if(now)rn_[i]=rw_[i];}
 EXP(getroom) float getroom(int i){return i<0||i>4?0:rw_[i];}
 EXP(herx) float herx(void){return gx;}
 EXP(rests) int rests(void){return app<0&&act<0&&cst==C_REST&&fabsf(gx-mkx)<14&&gop<0?idl?idl:99:0;} /* 0 she walks, else what she does: a move of her own, 99 stands */

@@ -2,7 +2,7 @@
  * She stays there until you walk on, also while she talks to you. cozk: 0 1 2 = the sofa: legs up with tea, with a book the other way round, asleep; 3 4 5 = the fire: wrapped up, lying down, with the cat */
 static int cozk=0,cozl=-1;static float cozo=0,cozx=0,cozy_=0;
 static void cozypick(int n){int k=(h2(icnt*13+5,(int)nowm+DAY_NUM)&255)%3;if(tslot()==4&&icnt%2)k=n==6?2:1;if(n==6&&k==2&&lcall)k=0;if(n==5&&k==1&&lcall)k=0;if((n==6?0:3)+k==cozl)k=(k+1)%3;if(lcall&&((n==6&&k==2)||(n==5&&k==1)))k=0;cozk=cozl=(n==6?0:3)+k;istart(I_COZY);}
-static void lq(int x,int y,u32 c){if(x<0||x>=W||y<0||y>=202)return;float L[3];litpx(0,y>=RH?RH-1:y,x+(int)cam,L);const float m=.42f;quant(x,y,((c>>16)&255)*(m+L[0]*.76f),((c>>8)&255)*(m+L[1]*.76f),(c&255)*(m+L[2]*.76f));}
+static void lq(int x,int y,u32 c){if(x<0||x>=W||y<0||y>=202)return;float L[3];litpx(0,y>=RH?RH-1:y,x+(int)cam,L);const float m=.42f-.22f*dke;quant(x,y,((c>>16)&255)*(m+L[0]*.76f),((c>>8)&255)*(m+L[1]*.76f),(c&255)*(m+L[2]*.76f));}
 /* her sprite on its side: the head at x going to dir, y the middle of her body; only the first n rows, so the head and the shoulders */
 static void blitside(int x,int y,int dir,int n){for(int j=0;j<72;j++)for(int i=0;i<72;i++)if(sm[j][i]&&j-17<n)lq(x+dir*(j-17),y-(i-36),sp[j][i]);}
 /* a blanket over somebody: from x going to dir, len long, by = where it ends below. a = how far it is pulled up, 0..1 */

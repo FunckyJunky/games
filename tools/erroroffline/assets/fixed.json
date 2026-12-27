@@ -405,6 +405,52 @@
     "[whispers, sleepy, happy] Sst. Ik lag al op je te wachten.",
     "[cheerful] Daar ben je! Thee staat klaar."
    ]
+  },
+  "w3": {
+   "voice": "glovia",
+   "paras": [
+    "[softly, sleepy] Ik doe de lichten vast uit.",
+    "[whispers] Zo. Alles uit. Hoor je de zee?",
+    "[bright, delighted] En er was licht!",
+    "[content, warm] Ah. Het vuur brandt weer.",
+    "[whispers, startled, then sweet] Huh? Wie is daar? O, jij.",
+    "[delighted] O! Dat schrijf ik meteen op.",
+    "[amused] Eén woord, en ik snap je helemaal.",
+    "[surprised, laughing] Dat had ik nooit geraden!",
+    "[warm] Mooi woord. Dat bewaar ik.",
+    "[thoughtful] Daar moet ik even over dromen.",
+    "[teasing] Dat had ik ook gezegd. Bijna.",
+    "[remembering, warm] Weet je nog welk woord je toen koos?"
+   ]
+  },
+  "w5": {
+   "voice": "glovia",
+   "paras": [
+    "[playful] Wat is je lievelingseten?",
+    "[playful, mysterious] Welk dier zou jij zijn?",
+    "[calm, warm] Vertel je dag eens in één woord.",
+    "[curious] Wat is je lievelingskleur?",
+    "[dreamy] Welk woord vind jij mooi?",
+    "[softly, caring] Wat mis je nu het meest?",
+    "[excited, curious] Welk land wil je nog zien?",
+    "[cheerful] Wat drink je het liefst?",
+    "[calm] Welk geluid maakt jou rustig?",
+    "[playful] Welk fruit past bij jou?",
+    "[curious, teasing] Wat zit er in je tas?",
+    "[curious] Welk instrument wil je spelen?",
+    "[bright, curious] Wat ruikt er lekker?",
+    "[playful] Hoe zou jij een boot noemen?",
+    "[amused] En hoe zou jij mijn kat noemen?",
+    "[warm] Welk seizoen hoort bij jou?",
+    "[delighted, curious] Waar word jij blij van?",
+    "[hopeful] Wat ga je morgen doen?",
+    "[calm, warm] Wat was het beste van vandaag?",
+    "[teasing] Welk woord zeg jij te vaak?",
+    "[excited] Wat neem je mee naar een eiland?",
+    "[curious] Welke taal klinkt het mooist?",
+    "[dreamy, soft] Waar droomde je over?",
+    "[giggling] Wat geef je Harmen cadeau?"
+   ]
   }
  },
  "banter": [

@@ -67,6 +67,8 @@ How he uses the hut (how often, when, how long, on FunKey and phone) stands in h
 Feasts, seasons, his rhythm, days away, memories and the growing corners go by themselves; make nothing for them. Do not write a greeting about the tree, the paper chains or the oliebollen: she says that already.
 Songs: ask the Glovia connector (`recall` "Lied dat je het vaakst laat spelen"). That is the record he likes best; now and then make a song that is a cousin of it (tempo, instruments, mood), never a copy, and not more than two days in a row.
 
+He also types answers of one word on the sofa (`woord.h`), they are in his log at Glovia. Read them (`recall`) to choose subjects he likes, but never put such a word, or anything from his journal, in the texts, voices or pictures of a day: the OPK and this repository are public.
+
 ## Drawing
 - 240 by 240; the picture is 202 high, below it are the words. `fb` is written with `put(x,y,0xRRGGBB)`. Colour ramps with `rp(RAMP,n,value,x,y)` give the painted, dotted look: SKY 12, SEA 11, RED 8, GRS 9, PTH 8, SEP 12, BRK 7, NAV 8, LND 8, LAV 7, ASH 9, or a ramp of your own.
 - Shapes: `rect disc limb qblob qcloud qsun qglow gull fish`, words `T TO TC TCO title(text,size,x,y,colour,p)`, `num`. Noise `ns fbm hf h2`. Effects `sepia fade shake`. Worlds: `scene(t,loud,wake)` (dike and lighthouse; `OLD=1` = old times), `street`, `fuji`, `globe`, `proj`, `volcano`, maps `land nl sun`. Read base.h and kit.h. Earlier days in `art/old/` may lend a trick, not a picture.

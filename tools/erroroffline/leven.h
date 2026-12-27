@@ -16,7 +16,7 @@ static float vuur_(void){datum();if(fst==F_OUD)return nowm>=1430?.45f:nowm>=1080
 static u8 rit[24],eer[5][N],gr[16];static int keer[N],kd[N],leerd=0,grd=0,mdag=0,zeif=0,zeis=-1;static unsigned mzf=0;
 /* rit: visits by the hour; eer: what he opened first, by the part of the day; keer, kd: on how many days he used a thing, and the last one; gr: how far each corner has grown (15: little lights 1, flowers 2) */
 typedef struct{unsigned h;int s,d,n;}Muz;static Muz mzk[24];static int nmz=0; /* a song by its name, how much he likes it -9..9, the day and how often it counted that day */
-typedef struct{int d,k,z,a,b;char t[40];}Mem;static Mem me_[16];static int nme=0;enum{ME_KAST,ME_VRAAG,ME_RAADSEL,ME_VONDST};
+typedef struct{int d,k,z,a,b;char t[40];}Mem;static Mem me_[16];static int nme=0;enum{ME_KAST,ME_VRAAG,ME_RAADSEL,ME_VONDST,ME_WOORD};static const char*wvraag(int i);
 /* of this visit */
 static int eerst=0,klaar=-1,nieuw=-1,wegd=0,verw=0,spec=-1,lokt=0,lvi=0,ooit=0,mzei=0,mnee=0,schoon=0;static char silt[2][64];static float stv[56],nwt=0;static int nwz=0;
 /* ---- songs */
@@ -47,14 +47,15 @@ static int groei_kies(void){if(grd==clockday)return -1;int b=-1,av=0,oc=0;for(in
  for(int i=0;i<N;i++){int w=keer[i]>=8?2:keer[i]>=3?1:0;if(w>gr[i]&&(b<0||keer[i]>keer[b]))b=i;}
  if(b>=0)gr[b]++;else if(av>=6&&!(gr[15]&1)){gr[15]|=1;b=15;}else if(oc>=6&&!(gr[15]&2)){gr[15]|=2;b=16;}if(b>=0)grd=clockday;return b;}
 /* ---- what they did together, to come back to later */
-static void me_add(int k,int a,int b,const char*t){int n=0;for(int i=0;i<nme;i++)if(me_[i].d==clockday&&me_[i].k==k)n++;if(n>=(k==ME_VRAAG?2:1))return;if(nme==16){memmove(me_,me_+1,15*sizeof(Mem));nme--;}Mem*m=me_+nme++;*m=(Mem){clockday,k,0,a,b,""};
+static void me_add(int k,int a,int b,const char*t){int n=0;for(int i=0;i<nme;i++)if(me_[i].d==clockday&&me_[i].k==k)n++;if(n>=(k==ME_VRAAG||k==ME_WOORD?2:1))return;if(nme==16){memmove(me_,me_+1,15*sizeof(Mem));nme--;}Mem*m=me_+nme++;*m=(Mem){clockday,k,0,a,b,""};
  int j=0;if(t)for(;*t&&j<39;t++){u8 c=*t;if(c>=128&&c<144)c="eeiouaeaoceaE?iun"[c-128+(c>131)];m->t[j++]=c<32||c>126?' ':c;}m->t[j]=0;}
 static int me_kies(void){if(mdag==clockday)return -1;for(int i=0;i<nme;i++){int g=clockday-me_[i].d;if(!me_[i].z&&g>=4&&g<=60)return i;}return -1;}
 static void past_(char*o,const char*s){snprintf(o,64,"%s",s);int n=strlen(o);if(tlen(o,1)<=232)return;while(n>3&&tlen(o,1)>220)o[--n]=0;snprintf(o+n,64-n,"...");}
 static int me_zeg(int i){Mem*m=me_+i;m->z=1;mdag=clockday;int g=clockday-m->d;char s[160];if(g<14)snprintf(s,sizeof s,"%d dagen terug",g);else snprintf(s,sizeof s,"%d weken terug",g/7);
  if(m->k==ME_VRAAG&&m->a>=0&&m->a<NBQ){const Bq*q=BQ+m->a;snprintf(s,sizeof s,"%s%s%s",q->q[0],q->q[1]?" ":"",q->q[1]?q->q[1]:"");past_(silt[0],s);snprintf(s,sizeof s,"Jij zei: %s",q->a[m->b&3]);past_(silt[1],s);return 51;}
+ if(m->k==ME_WOORD){past_(silt[0],wvraag(m->a));snprintf(s,sizeof s,"Jij koos: %s",m->t);past_(silt[1],s);return 70;}
  past_(silt[0],s);if(m->k==ME_VONDST){snprintf(s,sizeof s,"%s",m->t);past_(silt[1],s);return 53;}snprintf(silt[1],64,"%s",m->k==ME_KAST?"ging het kastje open":"wist jij het antwoord");return m->k==ME_KAST?50:52;}
-static void tooi(void);
+static void tooi(void);static void licht_kom(void);static int donker(void);
 /* ---- he comes in: decide what is different this time. Before the camera is inside */
 static int aankomst(void){datum();int ver=gapm<0||gapm>=240;leer_zaai();spec=nieuw=klaar=-1;silt[0][0]=0;verw=0;schoon=0;int g=-1;
  if(gapm<0||gapm>=60){verw=verwacht();eerst=1;if(++rit[uur_()]>60)for(int i=0;i<24;i++)rit[i]/=2;}
@@ -63,7 +64,7 @@ static int aankomst(void){datum();int ver=gapm<0||gapm>=240;leer_zaai();spec=nie
   else if((m=me_kies())>=0)spec=me_zeg(m);else if(p>=0){klaar=p;spec=44;}else if(verw>0)spec=41+(clockday&1);else if(verw<0)spec=43;
   int w=nieuw>=0&&nieuw<N?nieuw:p>=0?p:-1;if(w>=0){klaar=nieuw>=0?-1:w;gx=mkx=cl(OX[w]-(w==5?26:12),44,RW-44);gy=mky=188;}
   if(verw>0&&!ONL_&&wegd<3&&spec!=54&&spec!=55&&(clockday+uur_())%3){if(sl>=3){g=NG_;gx=mkx=OX[6]-8;klaar=-1;}else{g=NG_+1;}gy=mky=190;if(spec==44||spec==41||spec==42)spec=-1;}}
- tooi();return g;}
+ licht_kom();if(donker()&&spec<0)spec=63;tooi();return g;}
 /* ---- every moment */
 static void leven_tick(float dt){static int oc,os,ob,of=-1;datum();if(!lvi){lvi=1;oc=cabopen;os=solved[0];ob=nban;}
  if(cabopen&&!oc){me_add(ME_KAST,0,0,0);me_add(ME_VONDST,DAY_SET,TRN,BN[TRN]);}oc=cabopen;if(solved[0]&&!os&&pz==RIDG)me_add(ME_RAADSEL,0,0,0);os=solved[0];
