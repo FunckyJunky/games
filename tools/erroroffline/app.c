@@ -311,6 +311,7 @@ static int iv=-1,showseen=0;static float showat=0,swait=0; /* the odd way in is 
 static int act=-1;static float actt=0,late=0;static int bkr=0,krs=0,krp=0,krk=6;static float krt=0; /* bkr: she puts the book back; krs: the paper on the sofa or by the fire: 1 walks, 2 reads */
 static float fz=0,fzt=0,dturnt=9,dend=0;static int dlastp=-1,ddir=1,psl=0; /* camera from the radio play to the fire to the room; turning page and end of the documentary; row in the podcast list */
 static void radio(void);static int mon;static void showstart(void){iv=-1;mt=0;dseek=-1;dkey=0;curcap=-1;loadcap(TB(S_SH));play(S_STOP);radio();}
+#include "clip.h"
 #include "prog.h"
 static float BP_[7][2]={{12,16},{90,11},{172,17},{44,68},{132,70},{14,125},{170,127}};
 /* what you did when, and how long: day, minute, thing (15 = just being in the hut), seconds, device (0 FunKey, 1 phone). Glovia knows it, and the pin board shows today as dots */
@@ -357,7 +358,7 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
   case 2:if(k==K_A)openapp(app);break;
   case 4:if(k==K_A){bgp^=1;play(S_BLIP);}if(lr)slider(&vso,lr);if(ud)slider(&vsm,-ud);if(lr&&!lsong)mzadd(0,lr);if(lr||ud)dkey=0;break;
   case 5:if(k==K_A){if(fzt<.5f)openapp(app);else fzt=0;}if(k==K_D&&fabsf(fz-fzt)<.35f&&fzt<2){fzt+=1;if(fzt>1.5f)play(S_STOP);else play(S_BLIP);}if(k==K_U&&fzt>0&&fzt<1.5f){fzt=0;play(S_BLIP);}break;
-  case 13:if(iv>=0){if(k==K_A){rpau=!rpau;dkey=0;}if(lr>0){rpau=0;showstart();}break;}if(k==K_A){rpau=!rpau;bgp=rpau;dkey=0;}if(!lr)break;rpau=bgp=0;swait=0;dkey=0;if(rk==R_SHOW){int p=rpart(pgt);if(lr>0){if(p<RPN-1)pgt=pgs=RP[p+1];else{showat=-1;rnext();}}else pgt=pgs=pgt-RP[p]>2.6f||!p?RP[p]:RP[p-1];}else if(lr>0)rnext();else rback();break;
+  case 13:if(iv>=0){if(k==K_A){rpau=!rpau;dkey=0;}if(lr>0){rpau=0;showstart();}break;}if(k==K_A){rpau=!rpau;bgp=rpau;dkey=0;}if(k==K_U&&nclip){rpau=bgp=0;swait=0;dkey=0;rclip();break;}if(!lr)break;rpau=bgp=0;swait=0;dkey=0;if(rk==R_SHOW){int p=rpart(pgt);if(lr>0){if(p<RPN-1)pgt=pgs=RP[p+1];else{showat=-1;rnext();}}else pgt=pgs=pgt-RP[p]>2.6f||!p?RP[p]:RP[p-1];}else if(lr>0)rnext();else rback();break;
   case 8:{int p=tpart(mt);if(k==K_A){if(mt>TTOT-1)tgo(0);else{tpau=!tpau;dkey=0;}}if(lr>0&&p<TN_-1)tgo(TS[p+1]);if(lr<0)tgo(mt-TS[p]>2.6f||!p?TS[p]:TS[p-1]);}break;
   case 9:{int p=dpart(mt);if(dend>0){if(k==K_A){dend=0;dlastp=-1;dpau=0;dgo(0);play(S_DC);}break;}if(k==K_A){if(mt>DTOT-.8f){dpau=0;dgo(0);}else{dpau=!dpau;dkey=0;}}if(lr>0&&p<DN-1)dgo(DS[p+1]);if(lr<0)dgo(mt-DS[p]>1.8f||!p?DS[p]:DS[p-1]);}break;
   case 14:if(hold>=0){if(k==K_A){hold=-1;hung=1;play(S_OPEN);}break;}
@@ -603,7 +604,12 @@ static void newsboard(float t){int p=rpart(t);if(p>5)p=5;float in=cl((t-RP[2])/.
  for(int e=0;e<92;e++){put(66,16+e*78/92,0xd8d0c0);put(67,16+e*78/92,0x2a2430);put(172,16+e*78/92,0x2a2430);put(173,16+e*78/92,0xd8d0c0);}rect(62,12,116,5,0x9a8a7c);rect(62,12,116,1,0xe0d4c4);rect(64,92,112,4,0x9a8a7c);rect(118,96,3,6,0xe0d4c4);
  if(H_<92&&in<1){for(int y=17+H_*80/92;y<100;y++)for(int x=62;x<178;x++)if((y+(int)(ot*9))&1)put(x,y,dk(0x3a2a24,1.0f+.2f*(y&3)));}}
 static void flowt(const char*s,float f,u32 col);
-static void a_show(void){const Intro*I_=iv>=0?&IVD:0;const int lv=I_||rk==R_SHOW||rk==R_PART,tl_=!lv&&rk==R_TALK?BAN[ri][rl]:-1;int p=iv>=0?0:rpart(mt);float so=cl((mt-RSONG)/3,0,1)*(1-cl((mt-RP[RPN-1]+1)/2,0,1)),day=ss(RSONG,RSONG+50,mt);if(!lv){so=rk==R_REC?cl(rtl/2,0,1)*cl((rlen()-pgt)/1.5f,0,1):0;day=1;}int mi=(int)(mt*12),mb=(!rpau&&mi>=0&&mi<(I_?(int)strlen(I_->mo):(int)sizeof RMO-1))?(I_?I_->mo:RMO)[mi]-'0':0;if(tl_>=0){mb=pgt>RBA[tl_]&&pgt<RBA[tl_]+RBL[tl_]&&!rpau&&sinf(ot*19)>-.3f?(tl_<RBH?1:2):0;}if(lpm>=0)mb=lpm;int gt=mb&1,ht=mb>>1;
+/* a clip on the radio: the picture, the words under it, and the buttons for a moment */
+static void a_clip(void){rect(0,0,W,H,0x0c0a10);if(!clippic(ri,pgt,21))TC(rname(),90,1,0xfff2c0);float bar=rpau?1:cl((1.9f-dkey)/.4f,0,1);const char*l=clipline(ri,pgt);
+ if(bar>.3f){TC(rname(),1,1,0xfff0dc);if(rpau){rect(W-19,6,3,9,0xfff0dc);rect(W-14,6,3,9,0xfff0dc);}TC(rpau?"A verder   < deel >   B terug":"A pauze   < deel >   B speelt door",203,1,0xd6a24a);}
+ else if(l)flowt(l,0,0xffe8bc);
+ float f=rlen()>1?cl(pgt/rlen(),0,1):0;rect(0,236,W,4,0x263148);rect(0,236,f*W,4,0xd98d3c);}
+static void a_show(void){if(iv<0&&rk==R_CLIP){a_clip();return;}const Intro*I_=iv>=0?&IVD:0;const int lv=I_||rk==R_SHOW||rk==R_PART,tl_=!lv&&rk==R_TALK?BAN[ri][rl]:-1;int p=iv>=0?0:rpart(mt);float so=cl((mt-RSONG)/3,0,1)*(1-cl((mt-RP[RPN-1]+1)/2,0,1)),day=ss(RSONG,RSONG+50,mt);if(!lv){so=rk==R_REC?cl(rtl/2,0,1)*cl((rlen()-pgt)/1.5f,0,1):0;day=1;}int mi=(int)(mt*12),mb=(!rpau&&mi>=0&&mi<(I_?(int)strlen(I_->mo):(int)sizeof RMO-1))?(I_?I_->mo:RMO)[mi]-'0':0;if(tl_>=0){mb=pgt>RBA[tl_]&&pgt<RBA[tl_]+RBL[tl_]&&!rpau&&sinf(ot*19)>-.3f?(tl_<RBH?1:2):0;}if(lpm>=0)mb=lpm;int gt=mb&1,ht=mb>>1;
  for(int y=0;y<202;y++)for(int x=0;x<W;x++){int r_=y%19;float v=2.6f+(r_<2?-1.2f:r_<4?.8f:0)+(ns(x*.03f+y/19*9,y*.4f)-.5f)*1.4f+2.0f*expf(-((x-120)*(x-120)*.6f+(y-60)*(y-60))/7000.f)-1.1f*so;put(x,y,rp(BRK,7,v,x,y));}
  /* window: grey sea outside, and during the song the sun comes up */
  rect(62,20,116,84,0x3a2018);rect(64,22,112,80,0x8a5a38);rect(64,22,112,1,0xc08a5a);static const u32 GY[8]={0x3a4656,0x4a586a,0x5e6d7e,0x76858f,0x8f9ca2,0xa9b3b4,0xc2c8c4,0xd8d8cc};static const u32 DW[8]={0x3c3a5e,0x5a4a72,0x86587a,0xb86e74,0xe08e68,0xf4b468,0xfcd890,0xfff2c0};float q=floorf(ot*12)/12;
@@ -633,7 +639,7 @@ static void a_show(void){const Intro*I_=iv>=0?&IVD:0;const int lv=I_||rk==R_SHOW
  /* words: Glovia white, Harmen yellow, the song blue */
  if(tl_>=0)flowt(RBT[tl_],(pgt-RBA[tl_])/RBL[tl_],tl_<RBH?0xfff0dc:0xf6c050);else if(!lv){int a=ri?LIBR[ri-1].a:0,b=ri?LIBR[ri-1].b:NLY,q_=-1;const Ly*Y=ri?LIBY:LY;for(int i=a;i<b;i++)if(pgt>=Y[i].a&&pgt<Y[i].b)q_=i;if(q_>=0)flowt(Y[q_].s,0,0xb8dcf0);else flowt(rname(),0,0x7f9ab0);}else cappanel(mt);if(lv)for(int i=0;i<nc;i++)if(mt>=cs[i]&&mt<ce[i]&&(I_?I_->who[i]=='1':i<(int)sizeof RWHO&&RWHO[i]))for(int y=203;y<W;y++)for(int x=0;x<W;x++){u8*z=fb[y][x];if(z[0]==0xff&&z[1]==0xf0)put(x,y,I_||RWHO[i]==1?0xf6c050:0xb8dcf0);}
  if(I_)return;
- float bar=rpau?1:cl((1.9f-dkey)/.4f,0,1);if(bar>.3f){char c[16];if(lv)sprintf(c,"%d/%d",p+1,RPN);else sprintf(c,"non-stop");int w=tlen(c,1);TO(c,W-6-w,-1,1,0xf6d080);if(rpau){rect(W-19-w,4,3,9,0xfff0dc);rect(W-14-w,4,3,9,0xfff0dc);}rect(0,202,W,34,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(lv?RNM[p]:rname(),202,1,0xfff0dc);TC(rpau?"A verder   < deel >   B terug":"A pauze   < deel >   B speelt door",218,1,0xd6a24a);}
+ float bar=rpau?1:cl((1.9f-dkey)/.4f,0,1);if(bar>.3f){char c[16];if(lv)sprintf(c,"%d/%d",p+1,RPN);else sprintf(c,"non-stop");int w=tlen(c,1);TO(c,W-6-w,-1,1,0xf6d080);if(rpau){rect(W-19-w,4,3,9,0xfff0dc);rect(W-14-w,4,3,9,0xfff0dc);}rect(0,202,W,34,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(lv?RNM[p]:rname(),202,1,0xfff0dc);if(nclip)TO("Omhoog: clip",6,-1,1,0xf6d080);TC(rpau?"A verder   < deel >   B terug":"A pauze   < deel >   B speelt door",218,1,0xd6a24a);}
  for(int x=0;x<W;x++)for(int y=236;y<240;y++)put(x,y,0x263148);if(!lv){for(int k=0;k<9;k++)rect((int)fmodf(k*30+(rpau?0:ot*14),270)-28,236,16,4,k&1?0xd98d3c:0xf6d080);return;}for(int k=0;k<RPN;k++){int a=RP[k]/RTOT*240,b=RP[k+1]/RTOT*240,f=cl(mt/RTOT*240,a,b);rect(a,236,f-a,4,0xd98d3c);rect(b-1,236,1,4,0x0c0a10);if(k==p)rect(a,236,b-a-1,1,0xf6d080);}}
 
 /* the broadcasting house, 400 by 300, painted once */

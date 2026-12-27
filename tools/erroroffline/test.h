@@ -70,6 +70,19 @@ static int test_main(int c,char**v){const char*m=c>1?v[1]:"bench";char b[64];
   op(13);iv=DAY_IV;loadcap(TB(S_IA));for(int i=0;i<8;i++){float t=IVD.end*(i+.45f)/8;while(mt<t)tick(.04f,-1);shot("way in");}iv=-1;loadcap(TB(S_SH));for(int k=0;k<RPN;k++)for(int i=0;i<2;i++){bgs=0;showat=0;op(13);dkey=9;float t=RP[k]+(RP[k+1]-RP[k])*(i?.75f:.3f);pgt=t;tick(.03f,-1);dkey=9;pgt=t;tick(.03f,-1);snprintf(b,sizeof b,"show %d",k+1);shot(b);}
   op(13);rput(R_REC,1);rn(3);dkey=9;rn(.1f);shot("radio record");pgt=33;rtl=9;dkey=9;tick(.03f,-1);shot("radio record");rput(R_TALK,2);dkey=9;rn(.6f);dkey=9;tick(.03f,-1);shot("radio talk");rl=1;pgt=RBA[(int)BAN[2][1]]+.3f;dkey=9;tick(.03f,-1);shot("radio talk");rput(R_TALK,14);rl=0;dkey=0;rn(.3f);shot("radio talk");start();bgm=0;rput(R_REC,3);bgs=P_RAD;rn(.4f);shot("radio in the hut");bgs=0;
   start();key(K_M,1);key(K_M,0);rn(.3f);shot("menu");mopen(M_SND);rn(.2f);shot("menu");mopen(M_VOL);msel=2;rn(.2f);shot("menu");menu=0;mpg=0;start();tell(1330,-1,2,5);rn(1);shot("hut at night");start();bgs=1;bgm=9;voxt=9;bgt=LY[1].a+1;hi=-1;tell(560,3,3,9);rn(.3f);bgt=LY[1].a+1;voxl=0;tick(.03f,-1);shot("song in the hut");fclose(tf);fclose(tn_);return 0;}
+ /* clip DIR (EO_CLIP=a folder with an .eoclip): the clip on the radio, checks and pictures */
+ if(!strcmp(m,"clip")){int bad=0;
+  #define OK4(x,n) do{int o_=(x)!=0;printf("%s %s\n",o_?"ok  ":"FAIL",n);if(!o_)bad++;}while(0)
+  snprintf(b,sizeof b,"%s/all.raw",v[2]);tf=fopen(b,"wb");snprintf(b,sizeof b,"%s/names.txt",v[2]);tn_=fopen(b,"w");OK4(nclip>0,"a clip was found");if(!nclip)return 1;printf("%s %.1f s, %u lines\n",clips[0].h.title,clips[0].h.len,clips[0].h.lines);
+  Str z;memset(&z,0,sizeof z);OK4(sopen_(&z,clpp[0],1)&&fabsf(slen_(&z)-clips[0].h.len)<1,"the song in it is as long as the picture");printf("song %.1f s\n",slen_(&z));sfree(&z);
+  showseen=1;showat=-1;op(13);OK4(rk==R_CLIP&&pgcode()==PG_CLIP,"the first record of the day is the clip");rn(.5f);shot("clip begin");for(int i=0;i<11;i++){pgt=pgs=5+i*21.5f;dkey=9;tick(.03f,-1);shot("clip");}
+  pk(K_A);rn(.2f);shot("clip pause");OK4(vpg()==0,"A stops it");pk(K_A);rn(.1f);OK4(vpg()>0,"and on again");
+  {static u8 q[240*240*3];pgt=100;dkey=9;rtl=9;tick(.03f,-1);pgt=100.02f;tick(0.001f,-1);memcpy(q,fb,sizeof q);pgt=30;tick(.001f,-1);pgt=100.02f;tick(.001f,-1);int d=0;for(int i=21*720;i<181*720;i++)d+=q[i]!=((u8*)fb)[i];OK4(d==0,"back to the same second is the same picture");}
+  pk(K_B);rn(1);OK4(app<0&&bgs==P_RAD&&pgc==PG_CLIP,"back in the hut the song plays on");shot("hut with clip");op(13);OK4(rk==R_CLIP&&pgt>99,"and the radio shows the clip where the song is");
+  pgt=rlen()-.05f;tick(.03f,-1);OK4(rk!=R_CLIP,"after the clip the radio goes on");int n=0,g=0,l=-1,mn=999;for(int i=0;i<400;i++){rnext();if(rk==R_CLIP){if(l>=0&&i-l<mn)mn=i-l;l=i;n++;}g+=rk==R_REC;}printf("in 400 pieces: clip %d times, at least %d apart, other records %d\n",n,mn,g);OK4(n>10&&mn>12&&g>150,"it comes round now and then");
+  showat=30;radio();rn(.1f);OK4(rk==R_SHOW,"a show that was not finished goes on first");shot("show with hint");dkey=0;tick(.03f,-1);shot("show with hint");pk(K_U);OK4(rk==R_CLIP,"up: the clip at once");pgt=rlen()-.05f;tick(.03f,-1);OK4(rk==R_SHOW&&pgt>29&&pgt<32,"and then the show goes on where it was");
+  op(13);rput(R_CLIP,0);{double mx=0,a=nw_();int k=0;for(;k<1500;k++){pgt=k*.0333f;dkey=9;double q=nw_();tick(.0333f,-1);q=nw_()-q;if(q>mx)mx=q;}printf("clip %.2f ms max %.2f\n",(nw_()-a)/k,mx);}
+  fclose(tf);fclose(tn_);printf(bad?"%d wrong\n":"all good\n",bad);return bad;}
  if(!strcmp(m,"checks")){bteller=-1000000; /* only the hundred here; the ones for a word of his own: see leven */int bad=0;showseen=0;showat=0;cabopen=0;
   #define OK_(c,s) do{int okz=(c);printf("%s %s\n",okz?"ok  ":"FAIL",s);bad+=!okz;}while(0)
   #define OK2(c) do{if(!(c)){printf("FAIL %s\n",#c);bad++;}}while(0)

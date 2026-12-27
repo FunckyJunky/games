@@ -86,7 +86,7 @@ EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();e
  if(!bgs){hush_=0;return 0;}
  if(c==0){bgs=P_NONE;bgp=rpau=hush_=0;podon=-1;bgm=9;}else if(c==1){bgp=1;hush_=0;if(app==13)rpau=1;}else if(c==2){bgp=rpau=0;bgm=0;}
  else if(bgs==P_POD){if(npod<2)return 0;podon=podsel=(podon+(c==3?1:npod-1))%npod;podlen=0;bgp=0;bgm=0;pgload(PG_POD,podwhere(podon));}
- else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC)break;}}else rback();}
+ else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC||rk==R_CLIP)break;}}else rback();}
  return 1;}
 /* the fire, the lamps, the little lights, the candle, the curtains: see rw_ in app.c. now: at once, when the hut opens */
 EXP(setroom) void setroom(int i,float v,int now){if(i<0||i>4)return;rw_[i]=tw_[i]=cl(v,0,1.6f);lic[i]=rw_[i];lit_=nu_();if(now)rn_[i]=rw_[i];}
@@ -155,3 +155,6 @@ EXP(weet) int weet(void){static const char*F_[12]={"","paper chains hang in the 
  else if(verw>0)ZG("You expected them: they often come at this hour. ");else if(verw<0)ZG("They never come at this hour. ");
  if(fst&&n<400)ZG("In the hut %s. ",F_[fst]);
  FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;put8(f,b);long k=ftell(f);fclose(f);if(k<0)k=0;io_[k]=0;return k;}
+/* a clip on the phone: the page asks for room, puts the file there and hands it in. It stays on that phone. */
+EXP(cliproom) uint8_t*cliproom(int n){return n>0&&n<80000000?malloc(n):0;}
+EXP(clipin) int clipin(uint8_t*d,int n){ClipH h;if(!clip_head(d,n,&h)){free(d);return 0;}for(int i=0;i<nclip;i++)if(!strcmp(h.title,clips[i].h.title)){free(d);return 2;}if(clipadd(d,n))return 1;free(d);return 0;}

@@ -19,7 +19,7 @@ static int frsize(const uint8_t*h){static const uint8_t K1[15]={0,16,20,24,28,32
 static void sfree(Str*s){if(s->own==2)munmap(s->d,s->n);else if(s->own)free(s->d);free(s->fr);memset(s,0,sizeof*s);}
 /* podcasts can be bigger than the memory of the FunKey: those are read from the card while they play */
 static uint8_t*mapped(const char*p,int*n){int f=open(p,O_RDONLY);if(f<0)return 0;struct stat q;if(fstat(f,&q)||q.st_size<100||q.st_size>400000000){close(f);return 0;}uint8_t*d=mmap(0,q.st_size,PROT_READ,MAP_PRIVATE,f,0);close(f);if(d==MAP_FAILED)return 0;*n=q.st_size;return d;}
-static int sopen_(Str*s,const char*path,int big){int n;uint8_t*d=big?mapped(path,&n):slurp(path,&n);Str z;memset(&z,0,sizeof z);if(!d)return 0;z.d=d;z.n=n;z.own=big?2:1;int o=0,cap_=4096;if(n>10&&!memcmp(d,"ID3",3))o=10+((d[6]&127)<<21|(d[7]&127)<<14|(d[8]&127)<<7|(d[9]&127));z.fr=malloc(cap_*sizeof(int));
+static int sopen_(Str*s,const char*path,int big){int n;uint8_t*d=big?mapped(path,&n):slurp(path,&n);Str z;memset(&z,0,sizeof z);if(!d)return 0;z.d=d;z.n=n;z.own=big?2:1;int o=0,cap_=4096;if(n>200&&!memcmp(d,"EOCL",4)){ClipH h;if(!clip_head(d,n,&h)){sfree(&z);return 0;}o=h.offa;} /* the song of a clip is the last thing in its file */if(n>10&&!memcmp(d,"ID3",3))o=10+((d[6]&127)<<21|(d[7]&127)<<14|(d[8]&127)<<7|(d[9]&127));z.fr=malloc(cap_*sizeof(int));
  while(z.fr&&o+4<n){int k=frsize(d+o);if(!k){o++;continue;}if(o+k+3<n&&o+k+4<=n&&!frsize(d+o+k)&&o+k<n-4){o++;continue;}if(z.nf==cap_){cap_*=2;int*q=realloc(z.fr,cap_*sizeof(int));if(!q)break;z.fr=q;}z.fr[z.nf++]=o;o+=k;}
  if(!z.nf){sfree(&z);return 0;}mp3dec_init(&z.dec);z.skip=SKIP;SDL_LockAudio();Str old=*s;*s=z;SDL_UnlockAudio();if(old.d)sfree(&old);return 1;}
 static int sopen(Str*s,const char*p){return sopen_(s,p,0);}

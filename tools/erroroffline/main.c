@@ -42,6 +42,11 @@ static char podp[12][300];static time_t podt[12];
 static void podscan(const char*dir,int deep){DIR*d=opendir(dir);if(!d)return;struct dirent*e;while((e=readdir(d))){if(e->d_name[0]=='.')continue;char p[300];if(snprintf(p,sizeof p,"%s/%s",dir,e->d_name)>=(int)sizeof p)continue;struct stat s;if(stat(p,&s))continue;if(S_ISDIR(s.st_mode)){if(deep>0)podscan(p,deep-1);continue;}int n=strlen(p);if(n<5||strcasecmp(p+n-4,".mp3")||s.st_size>400000000)continue;
   int k=npod<12?npod++:11;if(k==11&&npod==12&&podt[11]>=s.st_mtime&&podp[11][0])continue;while(k>0&&podt[k-1]<s.st_mtime){memcpy(podp[k],podp[k-1],300);podt[k]=podt[k-1];k--;}snprintf(podp[k],300,"%s",p);podt[k]=s.st_mtime;}closedir(d);}
 static void podfind(void){podscan("/mnt/Music/Podcasts",2);podscan("/mnt/FunKey/Music/Podcasts",2);if(getenv("EO_POD"))podscan(getenv("EO_POD"),2);for(int i=0;i<npod;i++){const char*b=strrchr(podp[i],'/')+1;int n=0;for(;b[n]&&b[n]!='.'&&n<95;n++)pod[i][n]=b[n]=='_'?' ':(u8)b[n]<128&&(u8)b[n]>31?b[n]:'?';pod[i][n]=0;}}
+/* ---- music clips he put on the card himself (clip.h) */
+static char clpp[NCLIP][300];
+static void clipscan(const char*dir){DIR*d=opendir(dir);if(!d)return;struct dirent*e;while((e=readdir(d))){int l=strlen(e->d_name);if(e->d_name[0]=='.'||l<8||strcasecmp(e->d_name+l-7,".eoclip")||nclip>=NCLIP)continue;char p[300];if(snprintf(p,sizeof p,"%s/%s",dir,e->d_name)>=(int)sizeof p)continue;
+  int n;uint8_t*m=mapped(p,&n);if(!m)continue;int k=nclip,two=0;ClipH h;if(clip_head(m,n,&h))for(int i=0;i<k;i++)two|=!strcmp(clips[i].h.title,h.title);if(two||!clipadd(m,n)){munmap(m,n);continue;}snprintf(clpp[k],300,"%s",p);}closedir(d);}
+static void clipfind(void){clipscan("/mnt/Clips");clipscan("/mnt/Music/Clips");clipscan("/mnt/Music");clipscan("/mnt/FunKey/Clips");clipscan("/mnt");if(getenv("EO_CLIP"))clipscan(getenv("EO_CLIP"));}
 /* ---- sound follows what app.c asks for */
 static int cur=0,hasau=0;
 static void snd_(void){int s=sound();if(!s)return;asnd=osnd;
@@ -57,8 +62,8 @@ static void mix_(void){float t=seekto();if(cur){if(cur==S_WALK&&aM.end){sseek(&a
  float vm=vmus(),vv=vvoc();int b=vm>0||vv>0;if(b&&!aS.on){if(!aS.d){sopen(&aS,ap("SOM.mp3"));sopen(&aV,ap("SOV.mp3"));}sseek(&aS,bgt);sseek(&aV,bgt);SDL_LockAudio();aS.v=0;aV.v=0;aS.on=aS.d!=0;aV.on=aV.d!=0;SDL_UnlockAudio();}
  aS.to=vm;aV.to=vv;if(aS.on){if(!b&&aS.v<.012f&&aV.v<.012f){SDL_LockAudio();aS.on=aV.on=0;SDL_UnlockAudio();}else if(b)bgpos((float)aS.pos/ASR);}
  /* the program: a podcast from the card, or the radio */
- {static int file=-1,ser=-1,who=-1;int c=pgcode();if(c&&pgser()!=ser){ser=pgser();int w=c==PG_POD?pgwhich():0;if(c!=file||w!=who||!aB.d){char q[24];snprintf(q,sizeof q,c==PG_SHOW?"SH.mp3":c==PG_TALK?"rb.mp3":c==PG_REC?"SO.mp3":"L%d.mp3",c-PG_REC-1);
-   SDL_LockAudio();aB.on=0;SDL_UnlockAudio();int ok=c==PG_POD?(w>=0&&w<npod&&sopen_(&aB,podp[w],1)):sopen(&aB,ap(q));file=ok?c:-1;who=w;if(ok){aB.v=0;aB_hz=frate(&aB);aB_kind=c==PG_POD?1:c>=PG_REC?2:0;agc_e=LEV_*LEV_;agc_g=1;}else if(c==PG_POD){bgs=P_NONE;podon=-1;}}}
+ {static int file=-1,ser=-1,who=-1;int c=pgcode();if(c&&pgser()!=ser){ser=pgser();int w=c==PG_POD||c==PG_CLIP?pgwhich():0;if(c!=file||w!=who||!aB.d){char q[24];snprintf(q,sizeof q,c==PG_SHOW?"SH.mp3":c==PG_TALK?"rb.mp3":c==PG_REC?"SO.mp3":"L%d.mp3",c-PG_REC-1);
+   SDL_LockAudio();aB.on=0;SDL_UnlockAudio();int ok=c==PG_POD?(w>=0&&w<npod&&sopen_(&aB,podp[w],1)):c==PG_CLIP?(w>=0&&w<nclip&&sopen_(&aB,clpp[w],1)):sopen(&aB,ap(q));file=ok?c:-1;who=w;if(ok){aB.v=0;aB_hz=frate(&aB);aB_kind=c==PG_POD?1:c>=PG_REC||c==PG_CLIP?2:0;agc_e=LEV_*LEV_;agc_g=1;}else if(c==PG_POD){bgs=P_NONE;podon=-1;}}}
   float t=pgseek();if(aB.d&&file==c&&c&&hasau){if(t>=0)sseek(&aB,t);float v=vpg();aB.to=v;if(v>0&&!aB.on&&!aB.end)aB.on=1;if(v<=0&&aB.v<.006f)aB.on=0;pgpos(ser,(float)aB.pos/aB_hz,slen_(&aB),aB.end);if(aB.end&&c!=PG_POD)aB.on=0;}
   else if(aB.d){aB.to=0;if(aB.v<.006f){SDL_LockAudio();aB.on=0;SDL_UnlockAudio();if(!c){Str o;SDL_LockAudio();o=aB;memset(&aB,0,sizeof aB);SDL_UnlockAudio();sfree(&o);file=ser=-1;}}}}
  vfire=fire();
@@ -90,7 +95,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
 #endif
  if(getenv("EO_DIR"))snprintf(sdir,sizeof sdir,"%s",getenv("EO_DIR"));snprintf(spath,sizeof spath,"%s/save.txt",sdir);signal(SIGUSR1,on_usr1);
  if(!loadday()){if(access("day.bin",R_OK)==0){adir=".";}if(!loadday()){fprintf(stderr,"no day.bin\n");return 1;}}
- init();load_state();podfind();
+ init();load_state();podfind();clipfind();
 #ifdef TEST
  return test_main(argc,argv);
 #endif

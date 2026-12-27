@@ -48,15 +48,15 @@
     {
       "id": "erroroffline",
       "name": "error.offline",
-      "version": "2026.12.27.3",
+      "version": "2026.12.27.4",
       "built": "2026-12-27",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 10883072,
-      "sha256": "b927a044a7458ab76e9e37409d07630ccf91acc0e09517b1fbf42bbba8c04264",
+      "size": 10915840,
+      "sha256": "058de5ac963d48ba65932bbb134e3a9c5f3886f31210b103dbf7061ec9d0c4f8",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
       "notes": "Glovia doet zelf alle lampen, de kaars en het vuur uit en weer aan, en leert op welk uur jij het donker wilt (Opties, Licht en vuur). Op de bank zijn er nu ook vragen die je met een woord beantwoordt."
@@ -378,7 +378,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T04:40Z",
+  "updated": "2026-12-27T05:41Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
