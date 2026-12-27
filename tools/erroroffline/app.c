@@ -61,7 +61,16 @@ static void wbox(int x,int y,int w,int h,u32 c,int seed){for(int j=0;j<h;j++)for
 static void shad(float cx,float cy,float rx,float ry,float k){for(int y=cy-ry;y<=cy+ry;y++)for(int x=cx-rx;x<=cx+rx;x++){if(x<0||y<0||x>=RW||y>=RH)continue;float a=(x-cx)/rx,b=(y-cy)/ry,r=a*a+b*b;if(r<1){float m=1-k*(1-r);for(int c=0;c<3;c++)al[y][x][c]*=m;}}}
 static void ball(float cx,float cy,float rx,float ry,u32 c){for(int y=cy-ry-1;y<=cy+ry+1;y++)for(int x=cx-rx-1;x<=cx+rx+1;x++){float a=(x+.5f-cx)/rx,b=(y+.5f-cy)/ry;if(a*a+b*b<=1)pr(x,y,dk(c,.95f-.32f*a-.34f*b));}}
 static void ln(float x0,float y0,float x1,float y1,int w,u32 c){int n=fabsf(x1-x0)+fabsf(y1-y0)+1;for(int i=0;i<=n;i++){float t=i/(float)n;bx(roundf(x0+(x1-x0)*t),roundf(y0+(y1-y0)*t),w,w,c);}}
-static void lamp(float x,float y,float r,float R,float G,float B){for(int j=0;j<RH;j++)for(int i=0;i<RW;i++){float d=sqrtf((i-x)*(i-x)+(j-y)*(j-y)*1.25f)/r;float v=1/(1+d*d*2.6f);if(d>2.6f)v*=cl((3.4f-d)/.8f,0,1);lm[j][i][0]+=v*R;lm[j][i][1]+=v*G;lm[j][i][2]+=v*B;}}
+/* the room can be changed (error.online: she does it when they ask): the fire 0 out .22 .45 1 1.6, the lamps, the little lights, the candle, the curtains (1 closed). want -> now, slowly */
+static float rw_[5]={1,1,1,1,0},rn_[5]={1,1,1,1,0};
+#ifdef ONLINE
+static float lmL[RH][RW][3],lmC[RH][RW][3];static float (*LM_)[RW][3]=lm;
+#define LMP(g) LM_=(g)==1?lmL:(g)==3?lmC:lm;
+#else
+#define LM_ lm
+#define LMP(g)
+#endif
+static void lamp(float x,float y,float r,float R,float G,float B){for(int j=0;j<RH;j++)for(int i=0;i<RW;i++){float d=sqrtf((i-x)*(i-x)+(j-y)*(j-y)*1.25f)/r;float v=1/(1+d*d*2.6f);if(d>2.6f)v*=cl((3.4f-d)/.8f,0,1);LM_[j][i][0]+=v*R;LM_[j][i][1]+=v*G;LM_[j][i][2]+=v*B;}}
 #define N 15
 static const int OX[N]={44,106,166,216,268,330,400,466,518,572,628,680,802,850,742};
 static const char*ON_[N]={"Ochtendkrant","Sterren van vannacht","Brief van gisteren","Podcast","Ochtendlied","Hoorspel","Vraag van Glovia","Dagboek","Tijdmachine","Mini-documentaire","Puzzel van de dag","Geheim kastje","Geluidswandeling","Radioshow","Prikbord"};
@@ -116,7 +125,7 @@ static void bake(void){
  /* 7 table with the diary */
  {int x=OX[7];shad(x,174,32,6,.5f);for(int i=-26;i<=26;i++)for(int j=0;j<5;j++)pr(x+i,138+j,dk(0xa06a44,(j==0?1.4f:1.f)-.005f*i));wbox(x-3,143,6,26,0x6a4230,3);bx(x-13,168,26,4,0x5f3a28);
   for(int i=0;i<14;i++){bx(x-15+i,133-(i>10?1:0),1,5,dk(0xf4ead0,.9f+.01f*i));bx(x+1+i,133-(i<4?1:0),1,5,dk(0xf4ead0,1.0f-.012f*i));}for(int k=0;k<3;k++){bx(x-13,133+k*2-0,10,1,0x9aa0b8);bx(x+4,133+k*2,9,1,0x9aa0b8);}bx(x-1,132,2,6,0xb0525a);ln(x+16,136,x+22,128,1,0xe0a040);bx(x-22,131,6,7,0xe8b0b0);bx(x-24,133,2,3,0xe8b0b0);
-  /* pendant lamp */bx(x,11,1,36,0x2a1a16);for(int j=0;j<12;j++)bx(x-4-j,47+j,9+2*j,1,dk(0xc8505a,1.2f-.03f*j));emis=1;bx(x-6,59,13,2,0xfff0b4);emis=0;}
+  /* pendant lamp */bx(x,11,1,36,0x2a1a16);for(int j=0;j<12;j++)bx(x-4-j,47+j,9+2*j,1,dk(0xc8505a,1.2f-.03f*j));emis=4;bx(x-6,59,13,2,0xfff0b4);emis=0;}
  /* 8 clock */
  {int x=OX[8];shad(x,174,18,5,.5f);wbox(x-14,62,28,110,0x6e3f2a,8);for(int j=0;j<9;j++)bx(x-16+j,61-j,32-2*j,1,dk(0x8a5236,1.2f-.05f*j));wbox(x-17,162,34,11,0x7e4a30,6);ball(x,79,11,11,0xd6a24a);for(int j=-9;j<=9;j++)for(int i=-9;i<=9;i++)if(i*i+j*j<82)pr(x+i,79+j,dk(0xf6ecd0,1-.01f*(i+j)));for(int k=0;k<12;k++)bx(x+7.4f*cosf(k*.5236f),79+7.4f*sinf(k*.5236f),1,1,0x3a241c);emis=2;bx(x-8,97,17,56,0x1c1214);emis=0;}
  /* 9 bookcase + globe */
@@ -142,11 +151,11 @@ static void bake(void){
  {int x=OX[14];wbox(x-31,66,62,56,0x7a4a30,4);for(int j=0;j<48;j++)for(int i=0;i<54;i++)pr(x-27+i,70+j,dk(0xc08a58,.82f+.34f*hf(i,j)-.2f*(j<2)));shad(x,174,20,5,.45f);for(int j=0;j<20;j++){int w=13+j/7*0-(j>15?j-15:0);for(int i=-w;i<=w;i++)pr(x+i,152+j,dk(0xa8743c,((i/3+j/3)&1?1.1f:.75f)-.012f*i));}for(int k=0;k<4;k++)ball(x-9+k*6,151-(k&1)*3,4,4,0xa06a40);}
  /* shelf, plants and string of little lights */
  for(int k=0;k<3;k++){int x=k==0?216:k==1?628+52:784-50;if(k==0){wbox(x-16,86,32,4,0x8a5a38,3);for(int q=0;q<3;q++){bx(x-13+q*10,79,7,7,q==1?0x5f86a4:0xc8705a);for(int l=0;l<7;l++)ln(x-10+q*10,79,x-16+q*10+l*2,70+abs(l-3)*2,1,l&1?0x6f8f50:0x4f7048);}}}
- emis=1;for(int x=16;x<RW;x+=11){int y=17+6*sinf(fmodf(x,102)/102.f*3.1416f);static const u32 LC[4]={0xffe0a0,0xffb060,0xffe0a0,0xf09090};bx(x,y,2,2,LC[(x/11)&3]);}emis=0;
+ emis=5;for(int x=16;x<RW;x+=11){int y=17+6*sinf(fmodf(x,102)/102.f*3.1416f);static const u32 LC[4]={0xffe0a0,0xffb060,0xffe0a0,0xf09090};bx(x,y,2,2,LC[(x/11)&3]);}emis=0;
  /* light */
  for(int y=0;y<RH;y++)for(int x=0;x<RW;x++){lm[y][x][0]=.40f;lm[y][x][1]=.37f;lm[y][x][2]=.46f;float d=sqrtf((x-OX[5])*(x-OX[5])*.62f+(y-150)*(y-150)*1.1f)/58.f;fr[y][x]=1.25f/(1+d*d*1.5f);}
- lamp(OX[7],62,56,1.05f,.74f,.42f);lamp(OX[1],80,40,.18f,.28f,.50f);lamp(OX[2]+14,117,34,.95f,.60f,.28f);lamp(OX[4]+8,115,30,.62f,.42f,.20f);lamp(OX[6],84,34,.70f,.42f,.36f);lamp(OX[13],82,38,.85f,.36f,.26f);lamp(678,62,54,1.0f,.72f,.42f);lamp(OX[0]+10,60,44,.70f,.50f,.30f);lamp(590,50,46,.55f,.40f,.26f);
- lamp(OX[14],84,46,.62f,.46f,.30f);
+ LMP(1)lamp(OX[7],62,56,1.05f,.74f,.42f);LMP(0)lamp(OX[1],80,40,.18f,.28f,.50f);LMP(3)lamp(OX[2]+14,117,34,.95f,.60f,.28f);LMP(0)lamp(OX[4]+8,115,30,.62f,.42f,.20f);lamp(OX[6],84,34,.70f,.42f,.36f);lamp(OX[13],82,38,.85f,.36f,.26f);LMP(1)lamp(678,62,54,1.0f,.72f,.42f);lamp(OX[0]+10,60,44,.70f,.50f,.30f);lamp(590,50,46,.55f,.40f,.26f);
+ lamp(OX[14],84,46,.62f,.46f,.30f);LMP(0)
 }
 static float cam=0;
 /* what she knows: the time, the weather outside, how long you were away */
@@ -164,19 +173,25 @@ static void sun_(void){if(sunday_==clockday)return;sunday_=clockday;float n=fmod
 static float dayl_(void){float m=nowm;sun_();return ss(srise-38,srise+42,m)*(1-ss(sset-42,sset+38,m));}
 /* red sky: 1 right at sunrise or sunset */
 static float glow_(void){float m=nowm;sun_();float a=(m-srise-4)/34,b=(m-sset+4)/34;return fmaxf(expf(-a*a),expf(-b*b));}
-static void litpx(int sx,int y,int rx,float*o){if(rx<0)rx=0;if(rx>=RW)rx=RW-1;float fl=.88f+.10f*ns(ot*7,2)+.05f*ns(ot*17,4);float f=fr[y][rx]*fl;o[0]=lm[y][rx][0]+f*1.10f;o[1]=lm[y][rx][1]+f*.60f;o[2]=lm[y][rx][2]+f*.26f;}
+static void litpx(int sx,int y,int rx,float*o){if(rx<0)rx=0;if(rx>=RW)rx=RW-1;float fl=.88f+.10f*ns(ot*7,2)+.05f*ns(ot*17,4);float f=fr[y][rx]*fl*rn_[0];
+#ifdef ONLINE
+ float a=.62f+.38f*fminf(1,rn_[1]);for(int k=0;k<3;k++)o[k]=lm[y][rx][k]*(k==2?a+.06f:a)+lmL[y][rx][k]*rn_[1]+lmC[y][rx][k]*rn_[3];o[0]+=f*1.10f;o[1]+=f*.60f;o[2]+=f*.26f;}
+#else
+ o[0]=lm[y][rx][0]+f*1.10f;o[1]=lm[y][rx][1]+f*.60f;o[2]=lm[y][rx][2]+f*.26f;}
+#endif
 static void quant(int x,int y,float r,float g,float b){float d=((B4[y&3][x&3]+.5f)/16-.5f)*13;int v[3]={(int)(cl(r+d,0,255)/13)*13+4,(int)(cl(g+d,0,255)/13)*13+4,(int)(cl(b+d,0,255)/13)*13+4};put(x,y,(v[0]>255?255:v[0])<<16|(v[1]>255?255:v[1])<<8|(v[2]>255?255:v[2]));}
 static void room(void){int c=cam;float q=floorf(ot*12)/12;const float dl_=dayl_(),ga_=tslot()==4?.80f:.90f+.16f*dl_;
- for(int y=0;y<RH;y++)for(int x=0;x<W;x++){int rx=x+c;int e=em[y][rx];if(e==1){float k=.94f+.06f*sinf(ot*3+rx*.2f);put(x,y,dk((int)al[y][rx][0]<<16|(int)al[y][rx][1]<<8|(int)al[y][rx][2],k));continue;}float L[3];litpx(x,y,rx,L);float wd=dl_>0?dl_*.55f*expf(-((rx-OX[1]-(y-80)*.35f)*(rx-OX[1]-(y-80)*.35f))/2600.f):0;quant(x,y,al[y][rx][0]*(L[0]*ga_+wd*.9f),al[y][rx][1]*(L[1]*ga_+wd),al[y][rx][2]*(L[2]*(ga_+.05f*dl_)+wd*1.1f));}
+ for(int y=0;y<RH;y++)for(int x=0;x<W;x++){int rx=x+c;int e=em[y][rx];if(e==1||e>3){float k=.94f+.06f*sinf(ot*3+rx*.2f);if(e==4)k*=.24f+.76f*fminf(1,rn_[1]);if(e==5)k*=.20f+.80f*rn_[2];put(x,y,dk((int)al[y][rx][0]<<16|(int)al[y][rx][1]<<8|(int)al[y][rx][2],k));continue;}float L[3];litpx(x,y,rx,L);float wd=dl_>0?dl_*.55f*expf(-((rx-OX[1]-(y-80)*.35f)*(rx-OX[1]-(y-80)*.35f))/2600.f):0;quant(x,y,al[y][rx][0]*(L[0]*ga_+wd*.9f),al[y][rx][1]*(L[1]*ga_+wd),al[y][rx][2]*(L[2]*(ga_+.05f*dl_)+wd*1.1f));}
  #define VIS(k,w) (OX[k]-c>-w&&OX[k]-c<W+w)
  if(VIS(1,40)){int X=OX[1]-c;for(int y=49;y<109;y++)for(int x=X-22;x<X+22;x++){if(em[y][x+c<0?0:x+c]!=2)continue;float v=2.8f+3.6f*(y-49)/60.f+2.2f*(fbm((x-X)*.05f+q*.12f,y*.09f)-.5f);float tr=88+9*fabsf(sinf((x-X)*.33f+.5f))+4*ns((x-X)*.4f,1);static const u32 DY[2][8]={{0x5f7f9c,0x6f94b2,0x82a9c6,0x98bdd6,0xaed0e2,0xc6e0ea,0xe0eff0,0xfffbe6},{0x56626e,0x66737f,0x778590,0x8a979f,0x9da9ae,0xb1bbbc,0xc5cccb,0xdadedb}};if(dl_<.4f)v=v*.45f+.4f;u32 cc=rp(SKY,12,v,x,y);if(dl_<.4f&&wx!=WX_RAIN&&wx!=WX_SNOW&&wx!=WX_GREY&&(h2((x-X)*3+7,y)%97)==0)cc=0xfff2c0;if((B4[y&3][x&3]+.5f)/16<dl_)cc=rp(DY[wx==WX_SUN?0:1],8,2.0f+(y-49)*.06f+(wx==WX_WIND?3.4f:2.4f)*(fbm((x-X)*.05f+q*(wx==WX_WIND?.5f:.12f),y*.09f)-.4f)+(wx==WX_SUN?1.2f:0),x,y);float tb_=wx==WX_WIND?2.5f*sinf(q*3+x*.2f):0;tr+=tb_;if(y>tr)cc=dl_>.5f?(y>104?0x4a5a52:0x34493f):y>104?0x1c2438:0x141f2a;else if(y>tr-7&&((x*7+y*3)%5<2))cc=dl_>.5f?0x44594c:0x1c2b36;if(wx==WX_SNOW&&(y>tr-2&&y<tr+2||y>103))cc=0xe8eef4;put(x,y,cc);}
   if(dl_<.4f&&wx!=WX_RAIN&&wx!=WX_SNOW)for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++)if(i*i+j*j<18&&(i+2)*(i+2)+j*j>9){int x=X+11+i;if(x>=0&&x<W&&em[60+j][x+c]==2)put(x,60+j,0xfff2c0);}
   if(wx==WX_SNOW)for(int i=0;i<22;i++){int y=49+(int)fmodf(hf(i,1)*60+ot*14,60),x=X-22+(int)fmodf(hf(i,2)*44+5*sinf(ot+i)+44,44);if(x+c>=0&&x>=0&&x<W&&em[y][x+c]==2)put(x,y,0xffffff);}
   if(wx==WX_RAIN||wx<0)for(int i=0;i<16;i++){int y=49+(int)(fmodf(hf(i,1)*60+q*70,60)),x=X-22+(int)fmodf(hf(i,2)*44+(y-49)*.4f,44);if(x+c>=0&&em[y][x+c]==2){put(x,y,0x7d8896);if(y<107&&em[y+1][x+c]==2)put(x,y+1,0x65748a);}}}
- if(VIS(2,40)){int X=OX[2]-c+13;for(int j=0;j<6;j++){int w=j==0||j==5?1:2;rect(X+(j<2?(int)(1.3f*sinf(q*6)):0),114+j,w,1,j<2?0xf79b3a:j<4?0xfccb62:0xfff2c0);}}
- if(VIS(5,60)){int X=OX[5]-c;for(int y=108;y<166;y++)for(int i=-22;i<=22;i++){int x=X+i;if(x<0||x>=W||em[y][x+c]!=3)continue;float h=(164-y)/44.f;float w=1-powf(fabsf(i)/21.f,2);float n=fbm(i*.12f+3,y*.09f+q*3.6f);float v=(w*1.15f-h*1.05f+(n-.42f)*1.7f)*7.5f;if(v>.8f)put(x,y,rp(LAV,7,v,x,y));else if(y>148)put(x,y,rp(ASH,9,1.3f+n,x,y));}
-  for(int k=0;k<3;k++)for(int j=0;j<6;j++)for(int i=0;i<26;i++){int x=X-13+i+(k==1?0:k*3-3),y=153+k*3+(k==1?-4:0)+j;if(j>4)continue;put(x,y,j==0?0xb93a1e:((i*5+k)%7==0)?0xe5682a:0x33191a);}
-  for(int i=0;i<7;i++){float a=fmodf(q*.7f+hf(i,3),1);put(X-14+hf(i,1)*28+3*sinf(a*7+i),158-a*46,a<.5f?0xfccb62:0xe5682a);}}
+ if(rn_[4]>.02f&&VIS(1,40)){int X=OX[1]-c,w=(int)(23*rn_[4]);for(int y=48;y<112;y++)for(int s=0;s<2;s++)for(int i=0;i<w;i++){int x=s?X+22-i:X-23+i;if(x<0||x>=W)continue;float L[3];litpx(x,y,x+c,L);float g=.72f+.26f*sinf(i*1.3f+y*.02f)+(y>108?-.2f:0);quant(x,y,0xb0*g*L[0]*ga_,0x52*g*L[1]*ga_,0x5a*g*L[2]*ga_);}}
+ if(rn_[3]>.5f&&VIS(2,40)){int X=OX[2]-c+13;for(int j=0;j<6;j++){int w=j==0||j==5?1:2;rect(X+(j<2?(int)(1.3f*sinf(q*6)):0),114+j,w,1,j<2?0xf79b3a:j<4?0xfccb62:0xfff2c0);}}
+ if(VIS(5,60)){int X=OX[5]-c;for(int y=108;y<166;y++)for(int i=-22;i<=22;i++){int x=X+i;if(x<0||x>=W||em[y][x+c]!=3)continue;float fz_=rn_[0],h=(164-y)/44.f/(fz_<.06f?.06f:fz_>1?.1f+.9f*fz_:fz_);float w=1-powf(fabsf(i)/(fz_<1?9+12*fz_:21.f),2);float n=fbm(i*.12f+3,y*.09f+q*3.6f);float v=(w*1.15f-h*1.05f+(n-.42f)*1.7f)*7.5f;if(fz_>.05f&&v>.8f)put(x,y,rp(LAV,7,v,x,y));else if(y>148)put(x,y,rp(ASH,9,1.3f+n,x,y));}
+  for(int k=0;k<3;k++)for(int j=0;j<6;j++)for(int i=0;i<26;i++){int x=X-13+i+(k==1?0:k*3-3),y=153+k*3+(k==1?-4:0)+j;if(j>4)continue;{float eb=fminf(1,rn_[0]*1.6f+.22f+.10f*sinf(ot*1.6f+i*.7f+k));put(x,y,j==0?mix(0x4a3c3a,0xb93a1e,eb):((i*5+k)%7==0)?mix(0x3a2a28,0xe5682a,eb):0x33191a);}}
+  for(int i=0;i<(int)(7*rn_[0]+.4f);i++){float a=fmodf(q*.7f+hf(i,3),1);put(X-14+hf(i,1)*28+3*sinf(a*7+i),158-a*46,a<.5f?0xfccb62:0xe5682a);}}
  if(VIS(6,40)){int X=OX[6]-c;for(int k=0;k<3;k++){float b=.7f+.3f*sinf(ot*2.1f+k*1.1f);int x=X-7+k*7,y=81+roundf(1.6f*sinf(ot*1.7f+k*.9f));for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){float d=sqrtf(i*i+j*j);if(d<2.3f)put(x+i,y+j,0xffe0a8);else if((B4[(y+j)&3][(x+i)&3]+.5f)/16<(1-d/5)*b*.8f)put(x+i,y+j,0xd98d3c);}}}
  if(VIS(8,30)){int X=OX[8]-c;float a=.32f*sinf(ot*3.14f);for(int k=0;k<38;k++)put(X+sinf(a)*k,99+k*cosf(a),0xd6a24a);disc(X+sinf(a)*40,99+40*cosf(a),4.2f,4.2f,(const u32[]){0x7e4a20,0xb07a30,0xe0b050,0xfff0b4},4,1.6f,1.2f);float ma=fmodf(nowm,60)*.10472f,ha=fmodf(nowm,720)*.0087266f;for(int k=0;k<8;k++)put(X+roundf(sinf(ma)*k),79-roundf(cosf(ma)*k),0x3a241c);for(int k=0;k<5;k++)put(X+roundf(sinf(ha)*k),79-roundf(cosf(ha)*k),0xb0323a);}
  if(VIS(11,40)){int X=OX[11]-c;float b=.5f+.5f*sinf(ot*2.4f);if(cabopen){rect(X-9,72,3,3,0xf6d080);for(int j=0;j<50;j++)for(int i=0;i<7;i++)put(X+13+i,114+j,mix(0xf6d080,0xa06030,j/50.f));}else for(int j=-9;j<=9;j++)for(int i=-9;i<=9;i++){float d=sqrtf(i*i+j*j);if(d>3&&(B4[(147+j)&3][(X+i)&3]+.5f)/16<b*.7f*(1-d/9))put(X+i,147+j,0xf6b050);}}
@@ -184,7 +199,7 @@ static void room(void){int c=cam;float q=floorf(ot*12)/12;const float dl_=dayl_(
  if(VIS(13,40)){int X=OX[13]-c;T("LIVE",X-tlen("LIVE",1)/2,70,1,0xffe0c8);}
  if(VIS(4,40)){int X=OX[4]-c;for(int k=0;k<2;k++){float a=fmodf(ot*.45f+k*.5f,1);int x=X-6+k*10+4*sinf(a*6),y=100-a*26;if(a<.9f){rect(x,y,3,2,0xffd48a);rect(x+2,y-5,1,6,0xffd48a);put(x+3,y-4,0xffd48a);}}}
  /* sheds of the hanging lamps that have no picture yet */
- int LX[3]={678,590,54};for(int k=0;k<3;k++){int X=LX[k]-c;if(X<-20||X>W+20)continue;int yb=k==1?40:k==0?50:46;rect(X,11,1,yb-11,0x2a1a16);for(int j=0;j<9;j++)rect(X-3-j,yb+j,7+2*j,1,dk(0xd6a24a,1.1f-.06f*j));rect(X-6,yb+9,13,2,0xfff0b4);}
+ int LX[3]={678,590,54};for(int k=0;k<3;k++){int X=LX[k]-c;if(X<-20||X>W+20)continue;int yb=k==1?40:k==0?50:46;rect(X,11,1,yb-11,0x2a1a16);for(int j=0;j<9;j++)rect(X-3-j,yb+j,7+2*j,1,dk(0xd6a24a,1.1f-.06f*j));rect(X-6,yb+9,13,2,rn_[1]<.98f?mix(0x5a4636,0xfff0b4,rn_[1]):0xfff0b4);}
  #undef VIS
 }
 /* ================= Mini Glovia ================= */
@@ -906,7 +921,7 @@ static void lantaarn(void);static void bezoek(float dt);static float hvt=-1;
 enum{hvt=-1};
 #endif
 static int gop=-1,stay_=0,asked=0; /* error.online: what she does when she is there, that she stays, and that somebody asked for it */
-static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(gop>=0&&act_){if(held[K_R]||held[K_L]||held[K_U]||held[K_D])gop=-1;else if(cst==C_REST&&fabsf(gx-mkx)<14){int p=gop;gop=-1;istop();asked=1;if(p>=200){stand_=1;p-=200;}if(p>=100){cozk=cozl=p-100;ictx=p<103?6:5;istart(I_COZY);}else if(p)istart(p);}}if(asked&&!idl&&gop<0)asked=0;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
+static void home(float dt){for(int i=0;i<5;i++){float d=rw_[i]-rn_[i];rn_[i]=fabsf(d)<.01f?rw_[i]:rn_[i]+d*fminf(1,dt*1.6f);}int act_=!menu&&iris>=1&&act<0&&!krs;if(gop>=0&&act_){if(held[K_R]||held[K_L]||held[K_U]||held[K_D])gop=-1;else if(cst==C_REST&&fabsf(gx-mkx)<14){int p=gop;gop=-1;istop();asked=1;if(p>=200){stand_=1;p-=200;}if(p>=100){cozk=cozl=p-100;ictx=p<103?6:5;istart(I_COZY);}else if(p)istart(p);}}if(asked&&!idl&&gop<0)asked=0;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
 #ifdef ONLINE
  if(mkx<70)lsdir=1;else if(mkx>RW-70)lsdir=-1;
 #endif
@@ -1044,7 +1059,7 @@ static int hoor(void){return mt<TR_[S_HO].len-.3f;}
 static int busy(void){if(app<0)return act==13||(krs==2&&reading())?2:voxt<voxl||hi>=0?1:0;
  switch(app){case 2:return mt<TR_[S_BR].len?2:0;case 5:return hoor()&&fzt<1.5f?3:0;case 6:return voxt<voxl?1:0;case 8:case 9:case 12:return 3;case 13:return 3;case 10:return sub==3?3:0;case 0:case 7:return reading()?2:0;case 11:return cabopen&&mt<TR_[S_KS].len?2:0;}
  return voxt<voxl?1:0;}
-EXP(fire) float fire(void){if(quit>0||menu)return 0;if(app==5)return fz<1?fz*.9f:1-(fz-1)*.6f;return app<0&&!mon&&act!=13?.4f*cl(1-fabsf(cam+120-OX[5])/150,0,1):0;} /* how loud the fire crackles */
+EXP(fire) float fire(void){if(quit>0||menu)return 0;if(app==5)return fz<1?fz*.9f:1-(fz-1)*.6f;return app<0&&!mon&&act!=13?.4f*fminf(1.5f,rn_[0]*rn_[0]*.6f+rn_[0]*.4f)*cl(1-fabsf(cam+120-OX[5])/150,0,1):0;} /* how loud the fire crackles */
 EXP(bgat) float bgat(void){return bgt;}
 EXP(bgpos) void bgpos(float t){bgt=t;}
 EXP(tell) void tell(float minute,int gap,int w,int temp){nowm=minute;gapm=gap;wx=w;wtemp=temp;}
