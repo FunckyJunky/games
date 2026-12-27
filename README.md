@@ -325,6 +325,9 @@ public/                 the website
   xiao/                 XIAO.EXE (error.blue/xiao): Chrome/Edge flasher for the Seeed XIAO ESP32S3 Sense (the one with the camera).
                         programs.json written by tools/xiao-fwpub.sh. MICRO.OCO (esp32/XiaoMicro): WiFi search + password, the
                         app's login code, a camera test, battery settings and wiring, all over the cable.
+  sandman/              The Sand-Man (error.blue/sandman): the whole story by E. T. A. Hoffmann as a narrated 3D story game, with trailer page.
+                        index.html + data and mp3 files, built elsewhere (project doc "zandman-volledig-spel"). Not in games.json, noindex.
+                        The theme is two tracks in the game: m_thi (instruments) and m_vox (singing, only when nobody speaks).
   dawn/                 Dawn drone (error.blue/dawn): drone race through 14 gates over a lake at sunrise, Three.js, one file. Not in games.json,
                         so not on the home page. Installable (manifest, sw.js "dawn-v1"); best time in localStorage "dawn-drone-best".
   opz/                  MINI MIX for OP-Z (error.blue/opz): generates kick, snare, hats, bass, melody, chords and sends them to an OP-Z
