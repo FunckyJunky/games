@@ -16,11 +16,12 @@ button:focus-visible{outline:3px solid var(--w);outline-offset:3px}[hidden]{disp
 #title{position:fixed;inset:0;display:grid;place-items:end center;background:#05060a url(title.png) center top/auto 80% no-repeat;image-rendering:pixelated;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom) + 20px);text-align:center}
 #title h1{position:absolute;top:calc(env(safe-area-inset-top) + 7vh);left:0;right:0;margin:0;font-size:clamp(34px,11vw,72px);line-height:1;text-shadow:0 4px 0 #060606,0 0 18px #060606}
 #title div{background:var(--k);padding:12px 16px 0;max-width:420px;width:100%}#title p{margin:0 0 12px;font-size:14px}
+#title .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0;max-width:none}.q{background:#262d35;color:var(--w)}
 @media(min-aspect-ratio:1/1){#title{background-size:cover;background-position:0 86%;place-items:end;padding-right:6vw}#title h1{left:auto;right:6vw;width:min(420px,40vw);font-size:clamp(34px,5.4vw,72px)}#title div{max-width:min(420px,40vw)}}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="h" aria-hidden="true"></canvas>
 <div id="say" aria-live="polite"><p id="msg" hidden></p><button id="act" hidden></button></div>
-<section id="title"><h1>The Burrow</h1><div><p id="how">Headphones on. Stand up, phone upright. Turn your body until the sound is in front of you. Hold still to hear more.</p><button id="go" disabled>Loading 0%</button></div></section>
+<section id="title"><h1>The Burrow</h1><div><p id="how">Headphones on. Stand up, phone upright. Turn your body, or swipe, until the sound is in front of you. Hold still to hear more.</p><div class="row"><button id="go" disabled>Loading 0%</button><button id="tch" class="q" hidden>Use touch</button></div></div></section>
 <script type="importmap">{"imports":{"three":"./three.js"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -32,7 +33,7 @@ const EYE=new T.Vector3(0,-1.32,0);
 
 /* ---------- loading ---------- */
 const got={};let size={'world.bin':4460088,'sdf.bin':441800};
-async function get(f){const r=await fetch(f+'?v=4'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);$('go').textContent='Loading '+Math.min(99,Math.round(s/49018))+'%'}return out.buffer}
+async function get(f){const r=await fetch(f+'?v=7'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);$('go').textContent='Loading '+Math.min(99,Math.round(s/49018))+'%'}return out.buffer}
 const [wb,sb]=await Promise.all([get('world.bin'),get('sdf.bin')]);
 
 /* ---------- light: one shader for everything ----------
@@ -89,12 +90,12 @@ let digT=9,kick=0;const ease=k=>k*k*(3-2*k);
 function movePaws(dt,t,om){const other=[paws[1],paws[0]];digT+=dt;kick*=Math.exp(-dt*9);const listenUp=mode==='listen'&&still>.75;
  paws.forEach((p,i)=>{const off=wrap(yaw-p.a);
   if(p.k>=1&&other[i].k>=.75&&digT>1.3&&Math.abs(off)>(other[i].k<1?13:9)+(Math.sign(off)===p.s?0:5)){p.from=p.a;p.to=p.a+off+Math.sign(off)*Math.min(13,om*.16);p.k=0}
-  if(p.k<1){p.k=Math.min(1,p.k+dt/clamp(.34-om*.0012,.17,.34));p.a=p.from+(p.to-p.from)*ease(p.k);if(p.k>=1){p.a=p.to;kick=1;earth(p.m.position,3,.5);if(ac){burst(out,ac.currentTime,.09,170,.8,.55);burst(out,ac.currentTime+.01,.13,1300,.6,.09,4)}}}
+  if(p.k<1){p.k=Math.min(1,p.k+dt/clamp(.34-om*.0012,.17,.34));p.a=p.from+(p.to-p.from)*ease(p.k);if(p.k>=1){p.a=p.to;kick=1;earth(p.m.position,3,.5);if(ac){burst(side[i],ac.currentTime,.09,170,.8,.55);burst(side[i],ac.currentTime+.01,.13,1300,.6,.12,4)}}}
   const step=Math.sin(Math.PI*p.k)*(p.k<1?1:0);let fx=(cam.aspect<1?.215:.30)*p.s,fz=cam.aspect<1?-.74:-.98,lift=step*.105,droop=step*.42,roll=0,spread=.34;
   // one paw comes up a little when the animal listens, and trembles
   const g=i===1&&listenUp&&p.k>=1?1:0;p.up+=(g-p.up)*(1-Math.exp(-dt*(g?1.6:9)));const tr=calm?0:p.up*(Math.sin(t*47)*.5+Math.sin(t*31))*Math.max(0,Math.sin(t*1.7))**6;lift+=p.up*.07+tr*.004;droop+=p.up*.38+tr*.02;
   // digging: claws in, weight on them, pull the earth back; left and right in turn
-  if(digT<1.3){const c=(digT*1.7+i*.5)%1,w=Math.sin(Math.PI*clamp(digT/1.3,0,1))**.4,re=c<.35?ease(c/.35):1-ease((c-.35)/.65);fz+=(-.26*re+.06)*w;lift+=(c<.35?Math.sin(c/.35*Math.PI)*.12:-.03)*w;droop+=(c<.35?-.10:.32)*w;spread+=(c>.35?.30*(c-.35):0)*w;if(c>.36&&p.dug!==1){p.dug=1;earth(p.m.position,7,1.5);kick=1.6;if(ac)burst(out,ac.currentTime,.30,650,.7,.55,9)}if(c<.3)p.dug=0}
+  if(digT<1.3){const c=(digT*1.7+i*.5)%1,w=Math.sin(Math.PI*clamp(digT/1.3,0,1))**.4,re=c<.35?ease(c/.35):1-ease((c-.35)/.65);fz+=(-.26*re+.06)*w;lift+=(c<.35?Math.sin(c/.35*Math.PI)*.12:-.03)*w;droop+=(c<.35?-.10:.32)*w;spread+=(c>.35?.30*(c-.35):0)*w;if(c>.36&&p.dug!==1){p.dug=1;earth(p.m.position,7,1.5);kick=1.6;if(ac)burst(side[i],ac.currentTime,.30,800,.7,.75,9)}if(c<.3)p.dug=0}
   const A=p.a*R,x=Math.cos(A)*fx-Math.sin(A)*fz,z=Math.sin(A)*fx+Math.cos(A)*fz;const gy=floorAt(x,z);p.g=p.g===undefined?gy:p.g+(gy-p.g)*(1-Math.exp(-dt*14));
   p.m.position.set(x,p.g+.055+lift,z);p.m.rotation.set(-droop,-A-p.s*spread,p.s*-.10);U.pp.value[i].set(x,p.g,z);
   // the forearm always runs from the wrist to a shoulder behind and below the eyes, so its end is never in view
@@ -144,29 +145,39 @@ function fit(){const a=innerWidth/innerHeight,sh=Math.round((a<1?232:300)*slow);
 addEventListener('resize',fit);fit();
 
 /* ---------- sound ---------- */
-let ac,out,wet,srcPan,srcGain,srcLow,noise,heartG;
-function tone(){ac=new(window.AudioContext||webkitAudioContext)();ac.resume();const comp=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(comp);comp.connect(ac.destination);
+let ac,out,bed,hrtf,pop,ears,side,wet,srcPan,srcGain,srcLow,noise,heartG;
+function tone(){ac=new(window.AudioContext||webkitAudioContext)();ac.resume();const comp=ac.createDynamicsCompressor();comp.threshold.value=-9;comp.knee.value=6;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.12;out=ac.createGain();out.gain.value=.9;out.connect(comp);const lim=ac.createWaveShaper(),cu=new Float32Array(2049);for(let i=0;i<2049;i++)cu[i]=.95*Math.tanh((i/1024-1)*1.5);lim.curve=cu;const post=ac.createGain();post.gain.value=.5;comp.connect(post);post.connect(lim);lim.connect(ac.destination);
+ bed=ac.createGain();bed.connect(out);                       // heart, air and hum: they step aside for every scratch
+ side=[-.85,.85].map(p=>{const g=ac.createGain();if(ac.createStereoPanner){const s=ac.createStereoPanner();s.pan.value=p;g.connect(s);s.connect(out)}else g.connect(out);return g});
  const sr=ac.sampleRate;noise=ac.createBuffer(1,sr*3,sr);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const ir=ac.createBuffer(2,sr*1.4,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4)}
- const cv=ac.createConvolver();cv.buffer=ir;wet=ac.createGain();wet.gain.value=.25;wet.connect(cv);cv.connect(out);
- srcPan=ac.createPanner();srcPan.panningModel='HRTF';srcPan.distanceModel='inverse';srcPan.refDistance=2;srcGain=ac.createGain();srcGain.gain.value=0;srcLow=ac.createBiquadFilter();srcLow.type='lowpass';srcLow.frequency.value=700;srcLow.connect(srcGain);srcGain.connect(srcPan);srcPan.connect(out);srcPan.connect(wet);
- heartG=ac.createGain();heartG.connect(out);
- const dr=ac.createGain();dr.gain.value=.05;dr.connect(out);[46,69.3].forEach((f,i)=>{const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=i?.4:1;o.connect(g);g.connect(dr);o.start()});
- const w=ac.createBufferSource();w.buffer=noise;w.loop=true;const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=170;const wg=ac.createGain();wg.gain.value=.07;w.connect(lf);lf.connect(wg);wg.connect(out);w.start()}
+ const cv=ac.createConvolver();cv.buffer=ir;wet=ac.createGain();wet.gain.value=.16;wet.connect(cv);cv.connect(out);
+ srcPan=ac.createPanner();srcPan.panningModel='HRTF';srcPan.distanceModel='inverse';srcPan.refDistance=2;srcGain=ac.createGain();srcGain.gain.value=0;srcLow=ac.createBiquadFilter();srcLow.type='lowpass';srcLow.frequency.value=700;srcLow.connect(srcGain);srcGain.connect(srcPan);hrtf=ac.createGain();hrtf.gain.value=.45;srcPan.connect(hrtf);hrtf.connect(out);hrtf.connect(wet);
+ // two ears of our own on top: louder and earlier in the near ear, softer, later and duller in the far one
+ pop=ac.createGain();pop.gain.value=1.15;srcGain.connect(pop);const mg=ac.createChannelMerger(2);ears=[0,1].map(c=>{const d=ac.createDelay(.01),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=9000;f.Q.value=.4;pop.connect(d);d.connect(f);f.connect(g);g.connect(mg,0,c);return{d,f,g}});mg.connect(out);
+ heartG=ac.createGain();heartG.connect(bed);
+ const dr=ac.createGain();dr.gain.value=.05;dr.connect(bed);[46,69.3].forEach((f,i)=>{const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=i?.4:1;o.connect(g);g.connect(dr);o.start()});
+ const w=ac.createBufferSource();w.buffer=noise;w.loop=true;const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=170;const wg=ac.createGain();wg.gain.value=.07;w.connect(lf);lf.connect(wg);wg.connect(bed);w.start()}
+function place(rel,n,tc=.035){if(!ears)return;const s=Math.sin(rel*R),back=clamp(-Math.cos(rel*R),0,1),q=Math.sign(s)*Math.abs(s)**.7;
+ ears.forEach((e,c)=>{const near=c?q:-q;e.g.gain.setTargetAtTime(Math.pow(10,(near>0?near*3.5:near*17)/20)*(1-.38*back),n,tc);e.d.delayTime.setTargetAtTime(.0002+(near<0?-near*.00068:0),n,tc);e.f.frequency.setTargetAtTime((near<0?9000*Math.pow(.13,-near):11000)*(1-.70*back),n,tc)})}
+/* one scratch: a sharp first touch, then the drag; everything else ducks for a moment */
+function scratch(x,g){burst(srcLow,x,.045,3600,.8,2.6*g);burst(srcLow,x+.012,.30,1700+Math.random()*1000,.7,1.7*g,8+Math.floor(Math.random()*5));if(Math.random()<.6)burst(srcLow,x+.2,.22,520,1,.40*g);
+ bed.gain.setTargetAtTime(.30,Math.max(ac.currentTime,x-.05),.025);bed.gain.setTargetAtTime(1,x+.30,.16)}
 function burst(dest,t,len,f,q,g,teeth=0){const s=ac.createBufferSource();s.buffer=noise;const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f*.65,t+len);const e=ac.createGain();e.gain.setValueAtTime(0,t);if(teeth)for(let i=0;i<teeth;i++){const x=t+len*i/teeth;e.gain.linearRampToValueAtTime(g*(.35+.65*Math.random())*Math.sin(Math.PI*(i+.6)/(teeth+.4)),x+len*.3/teeth);e.gain.linearRampToValueAtTime(g*.06,x+len*.9/teeth)}else{e.gain.linearRampToValueAtTime(g,t+.01);e.gain.exponentialRampToValueAtTime(.001,t+len)}e.gain.linearRampToValueAtTime(0,t+len+.02);s.connect(b);b.connect(e);e.connect(dest);s.start(t,Math.random()*2,len+.1)}
 function thump(t,f,g){const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(f+42,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.008);e.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(e);e.connect(heartG);o.start(t);o.stop(t+.26)}
 
 /* ---------- turning: compass and gyroscope, or a finger ---------- */
-let yaw=12,pitch=2,want=12,wantP=2,sensor=false,compass=false,north=null,lastE=0;
+let yaw=12,pitch=2,want=12,wantP=2,sensor=false,compass=false,useS=false,offY=0,offP=0,met=false,north=null,lastE=0;
 const q0=new T.Quaternion(),eu=new T.Euler(),q1=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),qz=new T.Quaternion(),zz=new T.Vector3(0,0,1),fv=new T.Vector3();let absSeen=false;
-function turn(e){if(e.alpha==null)return;if(e.type==='deviceorientationabsolute')absSeen=true;else if(absSeen)return;
+function turn(e){if(e.alpha==null)return;if(!useS)return;if(e.type==='deviceorientationabsolute')absSeen=true;else if(absSeen)return;
  const so=(screen.orientation?.angle??window.orientation??0)*R;eu.set(e.beta*R,e.alpha*R,-e.gamma*R,'YXZ');q0.setFromEuler(eu).multiply(q1).multiply(qz.setFromAxisAngle(zz,-so));fv.set(0,0,-1).applyQuaternion(q0);
  let h=Math.atan2(fv.x,-fv.z)/R;const p=Math.asin(clamp(fv.y,-1,1))/R;
  if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0){const off=wrap(e.webkitCompassHeading+so/R-h);if(north===null)north=off;else if(Math.abs(p)<35)north+=wrap(off-north)*.01;compass=true}else if(e.absolute||absSeen)compass=true;
- h+=north??0;if(!sensor){sensor=true;yaw=h}want=h;wantP=clamp(p,-55,60);lastE=performance.now()}
-async function sense(){try{const D=window.DeviceOrientationEvent;if(!D)return false;if(D.requestPermission){if(await D.requestPermission()!=='granted')return false}
- addEventListener('deviceorientationabsolute',turn);addEventListener('deviceorientation',turn);await new Promise(r=>setTimeout(r,1100));return sensor}catch{return false}}
-let drag=null;const C=H;C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});C.addEventListener('pointermove',e=>{if(!drag)return;if(!sensor){want-=(e.clientX-drag[0])*.28;wantP=clamp(wantP+(e.clientY-drag[1])*.2,-55,60)}drag=[e.clientX,e.clientY]});const drop=()=>drag=null;C.addEventListener('pointerup',drop);C.addEventListener('pointercancel',drop);
+ h+=north??0;if(!sensor){sensor=true;if(met)offY=yaw-h;else{met=true;yaw=h}}want=h+offY;wantP=clamp(p+offP,-55,60);lastE=performance.now()}
+const coarse=matchMedia('(pointer:coarse)').matches;
+async function sense(){useS=true;try{const D=window.DeviceOrientationEvent;if(!D)return false;if(D.requestPermission){if(await D.requestPermission()!=='granted')return false}
+ addEventListener('deviceorientationabsolute',turn);addEventListener('deviceorientation',turn);for(let i=0;i<15&&!sensor;i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,200));return sensor}catch{return false}}
+let drag=null;const C=H;C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});C.addEventListener('pointermove',e=>{if(!drag)return;if(sensor){offY-=(e.clientX-drag[0])*.32;offP=clamp(offP+(e.clientY-drag[1])*.2,-45,45)}else{want-=(e.clientX-drag[0])*(coarse?.32:.28);wantP=clamp(wantP+(e.clientY-drag[1])*.2,-55,60)}drag=[e.clientX,e.clientY]});const drop=()=>drag=null;C.addEventListener('pointerup',drop);C.addEventListener('pointercancel',drop);
 const key={};addEventListener('keydown',e=>{key[e.key]=1});addEventListener('keyup',e=>{key[e.key]=0});
 
 /* ---------- the game ---------- */
@@ -182,11 +193,12 @@ $('act').onclick=()=>{if(mode==='stash'&&near>=0){if(digT<1.2)return;const at=ne
 function label(){msg(`${left} left. ${near<0?'Turn to a tunnel.':store[near]?'Some is already here.':'This one is empty.'}`,near<0?null:'Hide one here')}
 const perm=(async()=>{try{return await window.claude?.use?.('permissions')}catch{return null}})();
 $('go').disabled=false;$('go').textContent='Listen';
-$('go').onclick=async()=>{tone();$('go').disabled=true;let ok=await sense();
- if(!ok&&matchMedia('(pointer:coarse)').matches){const p=await Promise.race([perm,new Promise(r=>setTimeout(r,800))]);try{if(p&&await p.state?.('motion')!=='unavailable'&&p.request){await p.request(['motion']);ok=await sense()}}catch{}}
- want=sensor?want:12;$('title').hidden=true;mode='wait';over=-3.2;
- msg(ok?(compass?'Your phone is now your head. Turn your body.':'Turn your body to look around.'):matchMedia('(pointer:coarse)').matches?'The compass is blocked in here. Open this page in Safari or Chrome to turn with your body. For now, swipe slowly.':'Drag slowly to turn, or use the arrow keys.')};
-
+if(coarse)$('tch').hidden=false;
+async function start(withS){tone();$('go').disabled=$('tch').disabled=true;let ok=withS&&await sense();
+ if(withS&&!ok&&coarse){const p=await Promise.race([perm,new Promise(r=>setTimeout(r,800))]);try{if(p&&await p.state?.('motion')!=='unavailable'&&p.request){await p.request(['motion']);ok=await sense()}}catch{}}
+ $('title').hidden=true;mode='wait';over=-3.2;if(!withS)useS=false;if(!sensor){want=yaw=12;wantP=pitch=2}
+ msg(ok?(compass?'Your phone is now your head. Turn your body, or swipe.':'Turn your body, or swipe, to look around.'):!coarse?'Drag slowly to turn, or use the arrow keys.':withS?'No compass here, so use touch. Swipe slowly to turn.':'Swipe slowly to turn. Hold still to listen.')}
+$('go').onclick=()=>start(true);$('tch').onclick=()=>start(false);
 function hud(dt){hx.clearRect(0,0,W2,H2);if(mode==='title')return;const px=(x,y,w,h,c)=>{hx.fillStyle=c;hx.fillRect(Math.round(x),Math.round(y),w,h)};
  const y0=innerHeight>innerWidth?10:8;
  if(compass){for(let i=0;i<8;i++){const d=wrap(i*45-yaw);if(Math.abs(d)<48){const x=W2/2+d*(W2*.0075);px(x,y0+3,1,i%2?2:4,'#888');if(i%2===0){hx.font='8px Silkscreen';hx.fillStyle='#f2f2f2';hx.textAlign='center';hx.fillText('NESW'[i/2],Math.round(x),y0+15)}}}}
@@ -196,7 +208,8 @@ const waves=[];const sv=new T.Vector3();
 function ripple(){PU.wr.value.fill(0);PU.wa.value.fill(0);const n=ac?ac.currentTime:0;for(let i=waves.length;i--;)if(U.time.value-waves[i].t>3.4)waves.splice(i,1);
  waves.slice(-8).forEach((w,i)=>{const a=U.time.value-w.t;if(a<0)return;PU.wr.value[i]=a*3.1;PU.wa.value[i]=w.g*Math.min(1,a*4)*clamp((3.4-a)/1.4,0,1)*(calm?.4:1)});
  if(target>=0){const u=TUN[target],a=u[0]*R;sv.set(Math.sin(a)*4.2,u[1]-EYE.y,-Math.cos(a)*4.2);cam.updateMatrixWorld();PU.S.value.copy(sv).applyQuaternion(cam.quaternion.clone().invert())}PU.tn.value.set(Math.tan(cam.fov*R/2)*cam.aspect,Math.tan(cam.fov*R/2))}
-function step(dt){const t=U.time.value+=dt;if(!sensor){const v=(key.ArrowRight||key.d?1:0)-(key.ArrowLeft||key.a?1:0);want+=v*46*dt;wantP=clamp(wantP+((key.ArrowUp?1:0)-(key.ArrowDown?1:0))*30*dt,-55,60)}
+function step(dt){const t=U.time.value+=dt;if(sensor&&auto&&performance.now()-lastE>2500)sensor=false; // compass went quiet: touch carries on, and it may come back
+if(!sensor){const v=(key.ArrowRight||key.d?1:0)-(key.ArrowLeft||key.a?1:0);want+=v*46*dt;wantP=clamp(wantP+((key.ArrowUp?1:0)-(key.ArrowDown?1:0))*30*dt,-55,60)}
  const oy=yaw,k=1-Math.exp(-dt*12);yaw+=wrap(want-yaw)*k;pitch+=(wantP-pitch)*k;const om=Math.abs(wrap(yaw-oy))/Math.max(dt,.001);
  const goal=clamp(1-(om-7)/38,0,1);still+=(goal-still)*(1-Math.exp(-dt/(goal>still?1.1:.3)));over+=dt;since+=dt;
  if(mode==='wait'&&over>2.2){if(round===1&&left===5&&!store.some(Boolean))stash();else pick()}
@@ -212,12 +225,12 @@ function step(dt){const t=U.time.value+=dt;if(!sensor){const v=(key.ArrowRight||
  bounce();
  if(mode==='listen'&&!auto&&t>nextWave){waves.push({t,g:still});nextWave=t+.9}ripple();
  if(ac){const n=ac.currentTime,L=ac.listener;if(L.forwardX){L.forwardX.value=U.look.value.x;L.forwardY.value=U.look.value.y;L.forwardZ.value=U.look.value.z}else L.setOrientation(U.look.value.x,U.look.value.y,U.look.value.z,0,1,0);
-  srcGain.gain.setTargetAtTime(mode==='listen'?.12+1.5*still*still:mode==='found'?.5:0,n,.12);srcLow.frequency.setTargetAtTime(450+4200*still*still,n,.15);heartG.gain.setTargetAtTime(.22+.8*fear*(1.15-still*.7),n,.2);
+  srcGain.gain.setTargetAtTime(mode==='listen'?.12+1.5*still*still:mode==='found'?.5:0,n,.12);srcLow.frequency.setTargetAtTime(600+9400*still*still,n,.15);if(target>=0)place(wrap(TUN[target][0]-yaw),n);heartG.gain.setTargetAtTime(.22+.8*fear*(1.15-still*.7),n,.2);
   if(n>nextBeat){nextBeat=n+60/(54+84*fear);thump(n+.02,50,.9);thump(n+.19,58,.55);beat=1}
-  if(mode==='listen'&&n>nextScr){const c=2+Math.floor(Math.random()*3);for(let i=0;i<c;i++){const x=n+.05+i*(.36+Math.random()*.08);waves.push({t:t+x-n,g:(.28+.72*still)*(since>16?1.5:1)});burst(srcLow,x,.30,1500+Math.random()*900,.7,1.5,8+Math.floor(Math.random()*5));if(Math.random()<.6)burst(srcLow,x+.2,.22,500,1,.35)}nextScr=n+c*.42+.7+Math.random()*1.6}}
+  if(mode==='listen'&&n>nextScr){const c=2+Math.floor(Math.random()*3);for(let i=0;i<c;i++){const x=n+.05+i*(.36+Math.random()*.08);waves.push({t:t+x-n,g:(.28+.72*still)*(since>16?1.5:1)});scratch(x,1)}nextScr=n+c*.42+.7+Math.random()*1.6}}
  beat*=Math.exp(-dt*7);PU.pulse.value=calm?0:beat*fear;PU.fear.value=fear;hud(dt)}
 function draw(){ren.setRenderTarget(rt);ren.setClearColor(0,1);ren.clear();ren.render(world,cam);ren.setRenderTarget(null);ren.render(ps,pc)}
 let last=0,sum=0,cnt=0,auto=true;function loop(n){requestAnimationFrame(loop);const dt=clamp((n-last)/1000,.001,.05);sum+=n-last;last=n;if(++cnt===50){if(sum/50>30&&slow>.7&&mode!=='title'){slow-=.12;fit()}cnt=sum=0}if(auto&&mode!=='title'&&!document.hidden){step(dt);draw()}}requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
-window.burrow={get:()=>({mode,yaw,target,still,hold,round,left,fear,open,since,W2,H2,near}),tun:TUN,aim:(y,p)=>{want=y;if(p!=null)wantP=p},sim:(s)=>{auto=false;for(let i=0;i<s*30;i++)step(1/30);draw()},run:()=>auto=true,dig:()=>digT=0};
+window.burrow={get:()=>({mode,yaw,target,still,hold,round,left,fear,open,since,W2,H2,near}),tun:TUN,aim:(y,p)=>{want=y;if(p!=null)wantP=p},sim:(s)=>{auto=false;for(let i=0;i<s*30;i++)step(1/30);draw()},run:()=>auto=true,dig:()=>digT=0,snd:{tone,scratch,place,get n(){return{ac,srcGain,srcLow,srcPan,hrtf,pop,bed}}}};
 </script></body></html>
