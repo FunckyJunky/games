@@ -32,6 +32,7 @@ static void lcap(float dt){if(lcs>0)lcs-=dt;if(menu||(!lcall&&hvt<0))return;if(l
  else if(hvt>=0);else if(lcall==1&&app<0){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);int k=(int)(ot*3)&3;char b[40];sprintf(b,"even wachten%.*s",k,"...");T(b,82,211,1,0xf6d080);}
  else if(app<0&&act<0&&near_()<0){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);TC("zeg maar iets, ze luistert",211,1,0xf6d080);}}
 EXP(live) void live(int on,float lvl){if(on&&!lcall){voxl=0;hi=-1;greet=-1;if(idl)istop();}lcall=on;if(on||hvt<0)llvl=lvl;if(!on)lcs=0;}
+EXP(nohi) void nohi(int v){lnohi=v;}
 EXP(capt) void capt(float sec){lcs=sec;}
 EXP(setnews) void setnews(int n){lnews=n<0?0:n>20?20:n;if(app==0&&sub>=NP+lnews)sub=0;}
 /* the weather outside, and the sun of the place: tan of the latitude, noon in minutes of the clock on the wall */

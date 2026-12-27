@@ -15,7 +15,7 @@ u8 blob[D_LEN+64];
 #define NAME_ "error.online"
 #define ONL_ 1
 static int lcall=0,lnews=0;static float llvl=0;static char lt[30][1900]; /* 0 what she says now, 1-6 the journal of today and the five days before, 7 a line of the song, 8 a title, 10-29 the news of now, a page each */
-static int lpm=-1,lsong=0,lsdir=1;static float llook=0,lstep=0; /* mouths in a fresh show, another song than the morning song, tilting the phone, walking with it */
+static int lpm=-1,lsong=0,lsdir=1,lnohi=0;static float llook=0,lstep=0; /* mouths in a fresh show, another song than the morning song, tilting the phone, walking with it */
 #else
 #define NAME_ "error.offline"
 #define ONL_ 0
@@ -719,7 +719,11 @@ static void voxstep(float dt){voxt+=dt;for(int i=0;i<VON;i++)if(voxc[i]>0)voxc[i
 #define HCL(i) ((i)==24?VON+4:H0+(i))
 static const char*HT[25][2]={{"Goeiemorgen!",0},{"Goeiemiddag!",0},{"Goeienavond.",0},{"He... nog wakker?",0},{"Zo vroeg al?",0},{"Kom binnen.","Het vuur is al aan."},{"Daar ben je alweer!","Iets vergeten?"},{"Je bent terug! Ik heb je","plekje warm gehouden."},{"Lekker geslapen?","Ik wel."},{"Een paar dagen weg! Ik heb","op het vuur gepast."},{"Dat is lang geleden! Zelfs","de kat vroeg naar je."},{"Fijn, je bent er weer.",0},{"Hoor je dat? Regen.","Lekker binnen blijven."},{"Wat een wind!","De deur klappert ervan."},{"Grijs buiten. Dan maken","wij het hier licht."},{"De zon schijnt! Zullen we","straks even naar buiten?"},{"Brr. Wat is het koud.",0},{"Kijk... sneeuw!",0},{"Eerst thee.","Dan de wereld."},{"Tijd voor iets lekkers.",0},{"Zo stil, 's avonds.","Mooi, he?"},{"Eigenlijk moet","jij slapen."},{"Welterusten.",0},{"Tot morgen!",0},{DAY_HI0,DAY_HI1}};static int hiseen=0;
 static int wclip(void){int sl=tslot();if(wx<0)return -1;if(wx==WX_SNOW)return 17;if(wtemp<=2)return 16;if(wx==WX_RAIN)return 12;if(wx==WX_WIND)return 13;if(wx==WX_SUN)return sl==1||sl==2?15:-1;return sl<=2?14:-1;}
-static void hello(void){int sl=tslot();static const int TG[5]={4,0,1,2,3};hn=0;int far=gapm<0||gapm>=240;if(far)hq[hn++]=TG[sl];if(!hiseen){hiseen=1;hq[hn++]=24;}
+static void hello(void){
+#ifdef ONLINE
+ if(lnohi)return; /* on the phone the real Glovia greets, in her own words */
+#endif
+ int sl=tslot();static const int TG[5]={4,0,1,2,3};hn=0;int far=gapm<0||gapm>=240;if(far)hq[hn++]=TG[sl];if(!hiseen){hiseen=1;hq[hn++]=24;}
  hq[hn++]=gapm<0?5:gapm<10?6:gapm<240?7:gapm<1200?11:gapm<2880?(sl<=1?8:11):gapm<10080?9:10;
  if(far){int w=sl==4?21:wclip();if(w>=0)hq[hn++]=w;}hi=0;hit=0;}
 static void vox(int i);

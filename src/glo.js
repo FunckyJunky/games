@@ -258,7 +258,7 @@ export async function handleGlo(request, env, url) {
   }
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
-  if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
+  if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
   if (path === "/api/glo/data") {
     if (method === "GET") {
       const row = await readRow(env, k), p = await env.DB.prepare(`SELECT t, la, lo, ac FROM glo_ping WHERE k = ? ORDER BY t LIMIT 3000`).bind(k).all();

@@ -2,11 +2,13 @@
 //   GET  /api/glo/pods                     -> {ok, items: [{n: name, u: mp3, d: when}]}   the newest episodes of a few Dutch podcasts, from their own feeds
 //   POST /api/glo/make {kind, ...}         -> {ok, title, parts: [{w: "g"|"h", x: words, img?, by?}], sum, src?}   a fresh radio show, documentary or story, written at this moment
 //        kind visit: Harmen comes by {fish, had, now, weather}   show: {news: [..], weather, place, now, had}   doc: {had: [subjects]}   play: {had: [what was told before], now, weather}
+//   POST /api/glo/own {order, tz}          -> {ok, x}   what the real Glovia says of herself at this moment
 //   POST /api/glo/say {w, x}               -> audio/wav   one piece of it, in Glovia's or Harmen's own voice
 // The voices come from her own ElevenLabs agent: a talk that opens with exactly these words, and is closed when they are said. That uses the owner's ElevenLabs credits, so
 // only the owner's code may (glo_key buildfor, src/glo_build.js), with a limit for each day. A piece is kept a day in Cloudflare's cache, so hearing it again costs nothing.
 import { ask, json_ as json } from "./glo.js";
 import { owner } from "./glo_build.js";
+import { herself } from "./glo_bell.js";
 import { items } from "./glo_news.js";
 import { merge, good } from "../public/error.online/stand.js";
 const AGENT = "agent_4701mapmymjbfda8gbejy671zdnv", VOICE = { g: "HHgUYJWWgtxj4ev19y6l", h: "auTM4D8JAd5p9HqAhtQ7" }, UA = "Glovia/1.0 (https://error.blue)";
@@ -15,11 +17,11 @@ const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 
 /* ---------- how the hut stands, the same on phone and FunKey ---------- */
 //   POST /api/glo/hut {save, by: "phone"|"funkey"} -> {ok, save, funkey: when its card last came in, got: when the card last took it home, last: who changed it last}
-// The FunKey's comes inside its glovia.tsv (a line "#stand"); error.sync can fetch it here with by "funkey" and put `save` back on the card as FunKey/.erroroffline/save.txt.
+// The FunKey's comes inside its glovia.tsv (a line "#stand"). error.sync 2.2 sends the save.txt of the card with by "sync" and puts the merged `save` back on it.
 let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_hut (k TEXT PRIMARY KEY, at INTEGER NOT NULL, save TEXT NOT NULL, fk INTEGER NOT NULL DEFAULT 0, got INTEGER NOT NULL DEFAULT 0, card TEXT NOT NULL DEFAULT '')`).run().catch((e) => { ready = null; throw e; }));
 async function hut(env, k, save, by) {
   await table(env); const now = Date.now(); for (let i = 0; i < 4; i++) {
-    const r = await env.DB.prepare(`SELECT * FROM glo_hut WHERE k = ?`).bind(k).first(), m = merge(r ? r.save : "", good(save) ? save : ""), ch = !r || m !== r.save, at = ch ? Math.max(now, (r?.at || 0) + 1) : r.at, card = by === "card", got = by === "funkey" ? now : r?.got || 0;
+    const r = await env.DB.prepare(`SELECT * FROM glo_hut WHERE k = ?`).bind(k).first(), m = merge(r ? r.save : "", good(save) ? save : ""), ch = !r || m !== r.save, at = ch ? Math.max(now, (r?.at || 0) + 1) : r.at, card = by === "card" || by === "sync", got = by === "funkey" || by === "sync" ? now : r?.got || 0;
     if (!m && !r) return { ok: true, save: "", funkey: 0, got: 0 };
     const w = r ? await env.DB.prepare(`UPDATE glo_hut SET at = ?, save = ?, fk = ?, got = ?, card = ? WHERE k = ? AND at = ?`).bind(at, m, card ? now : r.fk, got, card ? save : r.card, k, r.at).run() : await env.DB.prepare(`INSERT INTO glo_hut (k, at, save, fk, got, card) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(k) DO NOTHING`).bind(k, at, m, card ? now : 0, got, card ? save : "").run();
     if (w.meta.changes) return { ok: true, save: m, at, funkey: card ? now : r?.fk || 0, got, card: card ? save : r?.card || "" }; }
@@ -95,8 +97,12 @@ export async function speak(env, w, x) {
 
 export async function online(env, k, path, b, take) {
   if (path === "/api/glo/pods") return json(await pods());
-  if (path === "/api/glo/hut") return json(await hut(env, k, typeof b.save === "string" ? b.save.slice(0, 9000) : "", b.by === "funkey" ? "funkey" : "phone"));
+  if (path === "/api/glo/hut") return json(await hut(env, k, typeof b.save === "string" ? b.save.slice(0, 9000) : "", ["funkey", "sync"].includes(b.by) ? b.by : "phone"));
   if (!(await owner(env, k))) return json({ ok: false, error: "owner" }, 403);
+  if (path === "/api/glo/own") {   // not scripted: the page says what is happening, Glovia thinks of the words herself, with her whole memory
+    if (!(await take("own", 60, 60))) return json({ ok: false, error: "enough" }, 429);
+    try { const x = await herself(env, k, `(app: ${String(b.order || "").slice(0, 3500)}\nSay it now, out loud, straight to them, in Dutch: one to three short spoken sentences in your own words. Use no tools. Answer with only the words you say.)`, one(b.tz, 60)); return json(x ? { ok: true, x } : { ok: false, error: "silent" }); } catch (e) { console.log("online own", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "busy" }, 502); }
+  }
   if (path === "/api/glo/make") {
     const kind = ["show", "doc", "play", "visit"].includes(b.kind) ? b.kind : ""; if (!kind) return json({ error: "kind" }, 400); if (!(await take("mk-" + kind, 12, 12))) return json({ ok: false, error: "enough" }, 429);
     const r = await make(env, b); if (!r.ok) { console.log("online make", kind, JSON.stringify(r).slice(0, 160)); return json({ ok: false, error: r.error || "busy" }, 502); } return json(r);

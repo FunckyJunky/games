@@ -122,8 +122,10 @@ export class GloviaBell {
     return x.length > 240 ? x.slice(0, 240).replace(/\s+\S*$/, "") + "..." : x;
   }
   // a written talk of one question with her agent
-  async say(vars, text) {
-    const r = await fetch(this.env.GLO_AGENT_URL || "https://api.elevenlabs.io/v1/convai/conversation?agent_id=" + AGENT, { headers: { Upgrade: "websocket", Origin: "https://error.blue", "Sec-WebSocket-Protocol": "convai" } }), ws = r.webSocket; if (!ws) throw new Error("agent " + r.status); ws.accept();
+  say(vars, text) { return agentSay(this.env, vars, text); }
+}
+export async function agentSay(env, vars, text) {
+    const r = await fetch(env.GLO_AGENT_URL || "https://api.elevenlabs.io/v1/convai/conversation?agent_id=" + AGENT, { headers: { Upgrade: "websocket", Origin: "https://error.blue", "Sec-WebSocket-Protocol": "convai" } }), ws = r.webSocket; if (!ws) throw new Error("agent " + r.status); ws.accept();
     try {
       return await Promise.race([sleep(25000).then(() => { throw new Error("no answer"); }), new Promise((ok, no) => {
         let asked = false; const end = (e) => no(new Error("closed " + String(e.reason || e.code || ""))); ws.addEventListener("close", end); ws.addEventListener("error", end);
@@ -131,11 +133,15 @@ export class GloviaBell {
           let m; try { m = JSON.parse(e.data); } catch (x) { return; }
           if (m.type === "ping") ws.send(JSON.stringify({ type: "pong", event_id: m.ping_event.event_id }));
           else if (m.type === "conversation_initiation_metadata" && !asked) { asked = true; ws.send(JSON.stringify({ type: "user_message", text })); }
-          else if (m.type === "client_tool_call") ws.send(JSON.stringify({ type: "client_tool_result", tool_call_id: m.client_tool_call.tool_call_id, result: "No tools now. Write the notification.", is_error: false }));
+          else if (m.type === "client_tool_call") ws.send(JSON.stringify({ type: "client_tool_result", tool_call_id: m.client_tool_call.tool_call_id, result: "No tools now. Give your answer in words.", is_error: false }));
           else if (m.type === "agent_response") { const x = String((m.agent_response_event || {}).agent_response || "").trim(); if (x) ok(x); }
         });
         ws.send(JSON.stringify({ type: "conversation_initiation_client_data", conversation_config_override: { agent: { first_message: "" }, conversation: { text_only: true } }, dynamic_variables: vars }));
       })]);
     } finally { try { ws.close(1000); } catch (e) {} }
-  }
+}
+/** Glovia herself, with all she knows, says something in her own words: nothing is written out for her. order: what is happening now (error.online) */
+export async function herself(env, k, order, tz) {
+  const row = await readRow(env, k); if (!row.data) return ""; const made = await news(env).catch(() => []); clock(ahead(tz)); const b = new Brain(row.data), P = b.projectsText(made), I = b.insights();
+  return plain(await agentSay(env, { now: b.now() + b.fkText(), about: b.about(), places: b.placesText(), recent: b.recent(), insights: b.storyText("glovia") + I + (P ? `\n\nTHEIR PROJECTS (made with Claude in other chats, newest first)\n${P}` : "") }, order)).slice(0, 460);
 }
