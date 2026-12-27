@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A narrated game after Der Bau by Franz Kafka. Listen, dig, hold still, and decide what is real.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
+
 <style>
 :root{color-scheme:dark;--k:#05060a;--w:#e3ecf0;--a:#ffb53d;--d:#c4641a}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--k);color:var(--w);overflow:hidden;font:16px/1.5 Silkscreen,ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -52,28 +52,38 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px 20px
 @keyframes come{from{opacity:0}}body.play #bar{animation:come .9s .5s both}body.play #msg:not([hidden]){animation:come .5s both}
 .plain #in,.plain footer+.dig{display:none!important}
 #site #in{box-sizing:border-box}
+@font-face{font-family:Silkscreen;src:url(silk4.woff2);font-display:swap}@font-face{font-family:Silkscreen;font-weight:700;src:url(silk7.woff2);font-display:swap}
+@font-face{font-family:Scratch;font-weight:700;src:url(scratch.woff2);font-display:swap}@font-face{font-family:Fell;src:url(fell.woff2);font-display:swap}
+.dig{height:330vh}#dep{font-weight:400;font-size:14px;background:#06070a;padding:6px 10px;color:#ffb53d}
+.slab{will-change:transform;transform-origin:50% 50%}
+/* scratched out of black: no pixel corners, a frame of loose strokes, letters with the hatching still in them */
+#site .scr .slab{clip-path:none;background:#050609ee;border:20px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23e3ecf0' stroke-linecap='round'%3E%3Cpath d='M-4.3,2.7 5.5,3.3 26.4,4.1 45.4,2.9 61.4,3.0 72.6,2.6 84.4,4.4 104.2,4.1 123.6,2.8 136.6,3.8 155.1,4.3 175.6,2.6 192.4,3.8 208.0,2.8 223.2,2.6' stroke-width='1.5'/%3E%3Cpath d='M-1.2,6.9 19.3,7.5 34.9,6.5 51.7,6.5 62.8,6.3 82.3,5.7 91.9,7.0 104.6,6.8 119.7,6.3 141.7,6.0 156.0,6.0 173.3,6.2 186.9,7.2 200.1,6.8 220.8,5.8' stroke-width='0.8'/%3E%3Cpath d='M3.8,9.4 15.2,9.6 24.7,10.2 45.4,10.7 63.9,10.7 73.1,9.3 94.7,10.3 109.0,10.7 126.1,10.4 138.9,9.1 153.7,8.9 167.7,10.7 181.0,8.7 190.5,9.0 209.7,9.4 222.5,8.8' stroke-width='1.0'/%3E%3Cpath d='M-5.1,10.5 12.7,10.4 22.3,11.2 34.5,12.3 45.1,11.3 64.2,11.0 86.0,11.2 98.2,11.0 107.6,11.0 119.9,12.1 139.7,11.2 149.1,10.7 161.2,10.6 173.2,12.0 184.1,10.2 205.1,11.4 227.0,11.0' stroke-width='1.3'/%3E%3Cpath d='M5.9,14.1 17.7,15.8 38.4,15.9 51.7,15.3 71.1,15.3 90.7,15.0 108.2,15.4 120.7,15.9 142.1,14.0 163.8,16.0 181.5,14.0 202.1,14.2 223.7,15.3 233.5,14.2' stroke-width='1.2'/%3E%3Cpath d='M236.6,8.8 236.6,29.8 236.4,50.2 234.9,69.8 235.4,90.2 236.2,110.6 235.9,128.3 234.9,148.9 235.4,164.0 236.5,173.4 235.5,190.1 235.3,210.4 235.8,221.2 235.5,240.1' stroke-width='1.5'/%3E%3Cpath d='M233.0,-4.6 233.2,14.6 232.8,26.6 233.6,48.2 232.5,58.7 232.7,79.2 232.0,93.8 233.7,112.9 233.4,133.4 232.0,146.3 232.1,160.8 231.9,172.0 233.5,183.3 233.1,198.7 231.9,214.7 233.8,233.0' stroke-width='1.2'/%3E%3Cpath d='M231.8,5.4 230.1,17.6 230.2,31.3 230.5,53.1 230.6,70.9 229.9,84.0 229.9,99.0 230.0,112.0 230.6,131.2 231.6,146.0 231.1,165.0 231.6,182.6 231.6,192.7 231.5,212.2 231.1,232.9' stroke-width='0.9'/%3E%3Cpath d='M227.0,-4.5 227.6,6.8 228.4,20.1 229.0,29.4 227.2,50.7 227.3,70.1 228.7,91.5 228.0,108.1 227.0,124.6 226.9,143.5 227.6,154.0 227.4,171.8 227.2,188.8 227.0,201.7 227.7,216.0 227.5,236.7' stroke-width='0.8'/%3E%3Cpath d='M225.1,4.0 226.2,18.2 226.4,37.9 227.0,52.2 225.9,63.6 225.7,81.6 225.0,95.3 226.7,112.5 224.9,122.3 225.0,144.2 226.4,161.0 226.5,171.2 225.0,183.1 225.3,203.7 226.5,214.6' stroke-width='1.6'/%3E%3Cpath d='M6.6,236.6 28.1,237.2 43.9,237.4 54.2,237.7 67.3,237.5 77.1,235.6 89.9,235.8 108.0,236.2 125.5,235.7 145.9,236.2 162.2,236.2 180.6,236.6 196.1,237.4 216.1,236.7 226.0,237.4' stroke-width='0.8'/%3E%3Cpath d='M4.9,234.0 18.9,233.8 28.3,232.8 37.6,232.6 48.5,234.4 68.6,232.9 80.6,233.5 95.8,233.1 107.2,232.9 129.1,233.2 150.1,232.7 164.1,232.9 183.9,233.4 194.3,233.4 215.1,234.0' stroke-width='1.6'/%3E%3Cpath d='M-5.4,231.1 14.7,230.2 27.7,229.7 44.9,231.0 64.7,229.7 85.3,229.8 102.9,230.2 119.7,230.5 141.6,230.9 151.6,230.1 167.1,230.5 183.9,231.2 195.5,231.5 214.7,229.7 232.7,231.4' stroke-width='1.5'/%3E%3Cpath d='M-6.0,227.9 11.1,229.2 29.6,229.2 44.8,229.0 58.5,227.3 77.3,227.5 90.1,228.4 107.0,229.2 121.4,227.1 140.2,227.4 153.0,227.8 172.3,227.7 187.0,228.9 196.2,227.3 217.3,228.7' stroke-width='1.0'/%3E%3Cpath d='M7.5,225.1 19.8,225.3 29.2,225.9 41.9,224.4 52.6,224.8 62.8,224.3 73.9,226.2 85.7,224.4 103.4,224.5 118.9,226.2 132.3,225.4 154.2,226.1 166.3,224.6 176.8,224.3 189.7,225.2 207.3,224.4 217.2,224.6 228.6,224.9 237.9,224.8' stroke-width='0.7'/%3E%3Cpath d='M4.1,-0.8 2.8,16.1 2.3,38.0 4.1,49.7 3.5,71.1 2.1,92.8 3.5,113.6 3.8,131.3 2.4,141.6 3.0,152.4 3.2,168.5 3.6,182.2 3.6,202.1 2.3,211.6 2.5,223.5' stroke-width='0.7'/%3E%3Cpath d='M7.3,-0.5 6.2,20.8 7.9,34.3 5.8,46.1 7.6,57.6 7.8,76.1 5.8,91.5 7.3,104.5 6.1,118.6 6.8,132.5 6.7,146.1 5.8,156.9 7.4,176.1 6.0,190.5 7.0,203.4 6.8,224.0' stroke-width='1.1'/%3E%3Cpath d='M8.8,3.8 7.5,22.3 9.2,36.9 7.6,47.7 8.1,59.1 8.2,73.8 7.8,91.0 8.9,104.5 9.6,120.6 8.0,141.8 8.6,155.1 8.3,171.2 7.9,191.4 7.7,206.5 8.8,227.0' stroke-width='0.7'/%3E%3Cpath d='M12.9,3.6 11.3,23.9 12.8,45.2 12.3,62.0 11.2,74.4 13.0,89.6 12.2,101.3 12.6,114.0 13.1,135.5 12.0,148.2 12.3,157.3 13.0,177.4 12.1,187.3 12.1,197.3 11.7,218.2 13.2,238.2' stroke-width='0.7'/%3E%3Cpath d='M14.2,8.8 14.8,17.8 15.1,33.5 15.5,43.7 15.5,61.4 15.3,77.1 14.3,95.0 14.4,109.7 15.8,120.1 14.9,133.3 15.4,145.9 15.5,156.4 16.2,166.3 15.8,177.4 15.1,193.5 14.9,206.4 15.3,225.3' stroke-width='0.8'/%3E%3C/g%3E%3C/svg%3E") 20 stretch;padding:8px 10px 6px}
+#site .scr h2,#site .scr h3,#site .scr dt{font-family:Scratch,Silkscreen,serif;font-weight:700;letter-spacing:0}#site .scr h2{font-size:clamp(36px,7.4vw,66px);line-height:.98}#site .scr dt{font-size:22px;line-height:1.2}
+#site .scr p,#site .scr dd{font-family:Fell,Georgia,serif;font-size:19px;line-height:1.42}
+#site .scr button{font-family:Scratch,Silkscreen,serif;font-weight:700;font-size:20px;clip-path:polygon(0 9%,14% 0,31% 6%,52% 1%,70% 7%,88% 0,100% 8%,98% 46%,100% 90%,84% 100%,66% 94%,45% 100%,24% 94%,9% 100%,0 91%,2% 52%)}
+@media(max-width:600px){.dig{height:300vh}}@media(prefers-reduced-motion:reduce){.dig{height:20vh}}.plain .dig{height:8vh}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="h" aria-hidden="true"></canvas>
 <main id="site">
-<nav><a href="#top" class="mk" aria-label="The Burrow"><i></i><i></i></a><span></span><button id="lang" class="q">NL</button><a class="q b" href="#play" data-k="nplay">Play</a></nav>
-<section id="top" class="hero" data-p="3" data-h="4" data-y="7"><h1>The Burrow</h1><div class="slab"><p class="big" data-k="h1">You dug it yourself. You know every turn. So what is that sound?</p><p data-k="h2">A narrated game after the story “Der Bau” by Franz Kafka.</p><div class="row"><a class="b" href="#trailer" data-k="btr">Watch the trailer</a><a class="b q" href="#play" data-k="bpl">Play the preview</a></div></div><p class="cue" data-k="h3">Scroll. You will dig.</p></section>
+<nav><a href="#top" class="mk" aria-label="The Burrow"><i></i><i></i></a><span></span><b id="dep" aria-hidden="true">0 m</b><button id="lang" class="q">NL</button><a class="q b" href="#play" data-k="nplay">Play</a></nav>
+<section id="top" class="hero" data-s="0" data-p="3" data-h="4" data-y="7"><h1>The Burrow</h1><div class="slab"><p class="big" data-k="h1">You dug it yourself. You know every turn. So what is that sound?</p><p data-k="h2">A narrated game after the story “Der Bau” by Franz Kafka.</p><div class="row"><a class="b" href="#trailer" data-k="btr">Watch the trailer</a><a class="b q" href="#play" data-k="bpl">Play the preview</a></div></div><p class="cue" data-k="h3">Scroll. You will dig.</p></section>
 <div class="dig" aria-hidden="true"></div>
-<section id="trailer" data-p="1" data-h="26" data-y="-7"><div class="slab wide"><video id="vid" src="trailer.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video><p data-k="t1">Put on headphones. The left ear and the right ear hear different things.</p></div></section>
-<section id="story" data-p="1" data-h="38" data-y="-4"><div class="slab"><h2 data-k="s1">It is perfect. Almost.</h2><p data-k="s2">You are an animal under the forest floor. Years of work are down here: passages with two ways out, a great chamber, food enough for every winter.</p><p data-k="s3">Nobody knows you are here. Nobody could. You have thought of everything, and then you have thought of it again.</p><p data-k="s4">And tonight, in the most beautiful silence you ever made, you hold your breath. Just to be sure.</p></div></section>
+<section id="trailer" data-s="1" data-y="-3" data-p="1" data-h="26"><div class="slab wide"><video id="vid" src="trailer.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video><p data-k="t1">Put on headphones. The left ear and the right ear hear different things.</p></div></section>
+<section id="story" data-s="1" data-y="-2" data-p="1" data-h="38"><div class="slab"><h2 data-k="s1">It is perfect. Almost.</h2><p data-k="s2">You are an animal under the forest floor. Years of work are down here: passages with two ways out, a great chamber, food enough for every winter.</p><p data-k="s3">Nobody knows you are here. Nobody could. You have thought of everything, and then you have thought of it again.</p><p data-k="s4">And tonight, in the most beautiful silence you ever made, you hold your breath. Just to be sure.</p></div></section>
 <div class="dig" aria-hidden="true"></div>
-<section id="how" data-p="0" data-h="12" data-y="0"><div class="slab wide"><h2 data-k="w1">What you do</h2><p data-k="w2">The story is read to you, word for word, and it waits for you. It only goes on when you act. Try it here.</p>
+<section id="how" data-s="0" data-p="0" data-h="12" data-y="0"><div class="slab wide"><h2 data-k="w1">What you do</h2><p data-k="w2">The story is read to you, word for word, and it waits for you. It only goes on when you act. Try it here.</p>
 <div class="acts"><article><h3 data-k="a1">Listen</h3><p data-k="a1t">Turn with your phone or your finger until the sound is right in front of you.</p><button id="dl" data-k="a1b">Play a sound</button><div class="row" id="lr" hidden><button class="q" id="dL" data-k="left">Left</button><button class="q" id="dR" data-k="right">Right</button></div></article>
 <article><h3 data-k="a2">Hold still</h3><p data-k="a2t">The quieter you are, the wider your eyes open and the more you hear.</p><button id="ds" data-k="a2b">Press and hold</button></article>
 <article><h3 data-k="a3">Dig</h3><p data-k="a3t">Your tunnels stay. So does the food you hide in them.</p><button id="dd" data-k="a3b">Dig</button></article></div><p id="out" aria-live="polite"></p></div></section>
-<section id="real" data-p="0" data-h="104" data-y="2" data-im="1"><div class="slab"><h2 data-k="r1">Real, or imagined?</h2><p data-k="r2">After every chapter you decide what you believe. Kafka’s words stay the same. The world does not: the pixels let go, and everything is scratched out of the dark with a claw.</p><p data-k="r3">The game never tells you who is right.</p><button id="di" data-k="r4">Change the world</button></div></section>
 <div class="dig" aria-hidden="true"></div>
-<section id="expect" data-p="2" data-h="262" data-y="0"><div class="slab wide"><h2 data-k="e1">What to expect</h2><dl><dt data-k="e2">The aim</dt><dd data-k="e2t">Hear the whole story, keep your burrow, and make up your mind.</dd><dt data-k="e3">Six chapters</dt><dd data-k="e3t">One voice in your ear, proud at first, less sure later. The titles stay secret until you get there.</dd><dt data-k="e4">No game over</dt><dd data-k="e4t">You cannot lose and you cannot get stuck. Being afraid is allowed.</dd><dt data-k="e5">Slow dread</dt><dd data-k="e5t">No cheap shocks. Well. There is one moment we are not going to tell you about.</dd><dt data-k="e6">Headphones</dt><dd data-k="e6t">Sound is half the game. On a phone, your body is the controller.</dd></dl></div></section>
+<section id="expect" data-s="1" data-p="2" data-h="262" data-y="0"><div class="slab wide"><h2 data-k="e1">What to expect</h2><dl><dt data-k="e2">The aim</dt><dd data-k="e2t">Hear the whole story, keep your burrow, and make up your mind.</dd><dt data-k="e3">Six chapters</dt><dd data-k="e3t">One voice in your ear, proud at first, less sure later. The titles stay secret until you get there.</dd><dt data-k="e4">No game over</dt><dd data-k="e4t">You cannot lose and you cannot get stuck. Being afraid is allowed.</dd><dt data-k="e5">Slow dread</dt><dd data-k="e5t">No cheap shocks. Well. There is one moment we are not going to tell you about.</dd><dt data-k="e6">Headphones</dt><dd data-k="e6t">Sound is half the game. On a phone, your body is the controller.</dd></dl></div></section>
+<section id="book" data-s="1" data-h="292" data-y="2" data-p="2"><div class="slab"><h2 data-k="b1">The book</h2><p data-k="b2">Franz Kafka (1883–1924) wrote “Der Bau” in Berlin in the winter of 1923–24. It is one of his last stories. It was published in 1931, after his death.</p><p data-k="b3">The game keeps his text whole. The English narration will be a new translation made from the German.</p></div></section>
 <div class="dig" aria-hidden="true"></div>
-<section id="book" data-p="3" data-h="62" data-y="20"><div class="slab"><h2 data-k="b1">The book</h2><p data-k="b2">Franz Kafka (1883–1924) wrote “Der Bau” in Berlin in the winter of 1923–24. It is one of his last stories. It was published in 1931, after his death.</p><p data-k="b3">The game keeps his text whole. The English narration will be a new translation made from the German.</p></div></section>
-<section id="play" class="end" data-p="3" data-h="4" data-y="-2"><div class="slab"><h2 data-k="p1">Go in</h2><p id="nogl" data-k="p6">This device could not start the 3D burrow. Try another browser to play.</p><p data-k="p2">This is a playable preview: listen, hide your food, visit four places, and see both worlds. The narrated chapter one is still being made.</p><div class="row"><button id="pg" data-k="p3">Play with my body</button><button id="pt" class="q" data-k="p4">Play with touch or mouse</button></div><p class="sm" data-k="p5">The first button asks to use your phone’s motion sensors. Or just keep scrolling: the page digs into the game.</p></div></section>
+<section id="real" data-s="0" data-h="30" data-y="2" data-p="1"><div class="slab"><h2 data-k="r1">Real, or imagined?</h2><p data-k="r2">After every chapter you decide what you believe. Kafka’s words stay the same. The world does not: the pixels let go, and everything is scratched out of the dark with a claw.</p><p data-k="r3">The game never tells you who is right.</p><button id="di" data-k="r4">Change the world</button></div></section>
+<section id="play" class="end" data-s="0" data-h="22" data-y="-2" data-p="1"><div class="slab"><h2 data-k="p1">Go in</h2><p id="nogl" data-k="p6">This device could not start the 3D burrow. Try another browser to play.</p><p data-k="p2">This is a playable preview: listen, hide your food, visit four places, and see both worlds. The narrated chapter one is still being made.</p><div class="row"><button id="pg" data-k="p3">Play with my body</button><button id="pt" class="q" data-k="p4">Play with touch or mouse</button></div><p class="sm" data-k="p5">The first button asks to use your phone’s motion sensors. Or just keep scrolling: the page digs into the game.</p></div></section>
 <footer><p data-k="f1">The Burrow, after Franz Kafka. Trailer lines are written for the trailer, not taken from the book.</p></footer>
 <div class="dig" aria-hidden="true"></div>
-<section id="in" data-p="0" data-h="12" data-y="2"><div><p class="big" data-k="i1">You are inside. The page ends here, the burrow does not.</p><div class="row"><button id="ig" data-k="p3">Play with my body</button><button id="it" class="q" data-k="p4">Play with touch or mouse</button></div></div></section>
+<section id="in" data-s="0" data-p="0" data-h="12" data-y="2"><div><p class="big" data-k="i1">You are inside. The page ends here, the burrow does not.</p><div class="row"><button id="ig" data-k="p3">Play with my body</button><button id="it" class="q" data-k="p4">Play with touch or mouse</button></div></div></section>
 </main>
 <div id="say" aria-live="polite"><p id="msg" hidden></p><button id="act" hidden></button></div>
 <div id="bar" hidden><button id="go2" class="q">Next: a narrow tunnel</button><button id="im" class="q">Imagined</button><button id="home" class="q">Page</button></div>
@@ -168,10 +178,10 @@ function movePaws(dt,t,om){const other=[paws[1],paws[0]];digT+=dt;kick*=Math.exp
   if(digT<1.3){const c=(digT*1.7+i*.5)%1,w=Math.sin(Math.PI*clamp(digT/1.3,0,1))**.4,re=c<.35?ease(c/.35):1-ease((c-.35)/.65);fz+=(-.26*re+.06)*w;lift+=(c<.35?Math.sin(c/.35*Math.PI)*.12:-.03)*w;droop+=(c<.35?-.10:.32)*w;spread+=(c>.35?.30*(c-.35):0)*w;if(c>.36&&p.dug!==1){p.dug=1;earth(p.m.position,7,1.5);kick=1.6;if(ac)burst(side[i],ac.currentTime,.30,800,.7,.75,9)}if(c<.3)p.dug=0}
   const A=p.a*R,x=EYE.x+Math.cos(A)*fx-Math.sin(A)*fz,z=EYE.z+Math.sin(A)*fx+Math.cos(A)*fz;const gb=EYE.y-(PLACES[spot].out?.47:spot===1?.50:.63),gy=clamp(floorAt(x,z),gb-.12,gb+.10);p.g=p.g===undefined?gy:p.g+(gy-p.g)*(1-Math.exp(-dt*14));
   p.m.position.set(x,p.g+.055+lift,z);p.m.rotation.set(-droop,-A-p.s*spread,p.s*-.10);U.pp.value[i].set(x,p.g,z);
-  reach(p,i);
+  climb(p,i);reach(p,i);
   // the forearm always runs from the wrist to a shoulder behind and below the eyes, so its end is never in view
   p.m.updateMatrixWorld();wr.set(.028,.018,.10).applyMatrix4(p.m.matrixWorld);const By=yaw*R,sx=.25*p.s,sz=.42;shd.set(EYE.x+Math.cos(By)*sx-Math.sin(By)*sz,EYE.y-(shy+=((mode==='site'||plug.visible?.46:.27)-shy)*Math.min(1,dt*2)),EYE.z+Math.sin(By)*sx+Math.cos(By)*sz);
-  p.arm.position.copy(wr);p.arm.lookAt(shd);p.arm.scale.set(.92,.92,wr.distanceTo(shd))})}
+  if(mode==='site'){const dn=clamp((-pitch-14)/26,0,1);if(dn>0){dv.set(.27*p.s,-.44,.40).applyQuaternion(cam.quaternion).add(EYE);shd.lerp(dv,dn)}}p.arm.position.copy(wr);p.arm.lookAt(shd);p.arm.scale.set(.92,.92,wr.distanceTo(shd))})}
 /* crumbs of earth */
 const crumbs=[];const cg=new T.IcosahedronGeometry(.017,0);{const n=cg.attributes.position.count,f=(...v)=>new T.BufferAttribute(new Float32Array(n*4).map((_,i)=>v[i%4]),4);cg.setAttribute('col',f(.62,.5,.42,1));cg.setAttribute('bake',f(.9,.35,1,.05))}
 const cm=new T.InstancedMesh(cg,mat,60);cm.count=0;cm.frustumCulled=false;world.add(cm);
@@ -195,19 +205,19 @@ const larder=new T.InstancedMesh(fg,mat,150);larder.count=0;larder.frustumCulled
  for(const[cx,cz,n]of[[-7.55,-.15,46],[-7.2,1.15,40],[-6.9,-.95,34]])for(let i=0;i<n;i++){const l=Math.floor(i/14),a=rnd()*6.283,rr=Math.sqrt(rnd())*(.52-.13*l);P.set(cx+Math.cos(a)*rr,0,cz+Math.sin(a)*rr);P.y=dist3Floor(P.x,P.z)+.06+l*.11;const k=.8+rnd()*.7;M.compose(P,Q.setFromEuler(E.set(rnd()*3,rnd()*6,0)),S.set(k,k,k));larder.setMatrixAt(larder.count++,M)}
  SF=new Int8Array(so);for(let i=0;i<900;i++){const a=rnd()*6.283,rr=.55+Math.sqrt(rnd())*4.6;const x=Math.sin(a)*rr,z=-Math.cos(a)*rr;const hd=Math.hypot(x-.05,z+3.1);const y=dist3Floor(x,z);const k=hd<.62||(Math.abs(x)<.35&&z<0&&z>-3)?0:.45+rnd()*1.1;M.compose(P.set(x,y-.02,z),Q.setFromEuler(E.set((rnd()-.5)*.9,rnd()*6,(rnd()-.5)*.9)),S.set(1,k,1));if(!k)M.makeScale(0,0,0);blades.setMatrixAt(i,M)}SF=S8}
 function dist3Floor(x,z){let y=-1.0;for(let i=0;i<40;i++){const d=dist3(x,y,z);if(d<.02)break;y-=Math.max(d*.8,.012);if(y<-2.4)break}return y}
-function go(i){spot=i;const p=PLACES[i],o=!!p.out;SF=o?new Int8Array(so):S8;U.sdf.value=o?sdf2:sdf;U.outd.value=o?1:0;U.amb.value=p.amb||0;outside.visible=o;caveM.visible=!o;larder.visible=i===2;food.visible=!o;crumbs.length=0;
+function go(i){spot=i;const p=PLACES[i],o=!!p.out;SF=o?new Int8Array(so):S8;U.sdf.value=o?sdf2:sdf;U.outd.value=o?1:0;U.amb.value=p.amb||0;outside.visible=o;caveM.visible=!o;shaft.visible=false;larder.visible=i===2;food.visible=!o;crumbs.length=0;
  EYE.x=p.at[0];EYE.z=p.at[1];EYE.y=dist3Floor(EYE.x,EYE.z)+(o?.52:i===1?.50:.63);const d=wrap(p.h-yaw);if(sensor)offY+=d;else want+=d;yaw+=d;wantP=pitch=sensor?wantP:2;paws.forEach(q=>{q.a=q.from=q.to=yaw;q.k=1;q.g=undefined});
- $('go2').textContent='Next: '+PLACES[(i+1)%PLACES.length].n;if(windG)windG.gain.setTargetAtTime(o?.34:0,ac.currentTime,.5);
+ $('go2').textContent='Next: '+PLACES[(i+1)%4].n;if(windG)windG.gain.setTargetAtTime(o?.34:0,ac.currentTime,.5);
  if(i){mode='look';msg(p.say)}else{mode='wait';over=0;msg('')}}
-function bounce(){up.crossVectors(U.side.value,U.look.value);RAY.forEach(([x,y],i)=>{dir.copy(U.look.value).addScaledVector(U.side.value,x).addScaledVector(up,y).normalize();let t=.3;for(let k=0;k<40&&t<9;k++){const d=dist(EYE.x+dir.x*t,EYE.y+dir.y*t,EYE.z+dir.z*t);if(d<.07)break;t+=Math.max(d*.85,.06)}
+function bounce(){if(spot===SHAFT){U.vp.value.forEach((v,i)=>{axis(depth+.9+i*.35,v);U.vn.value[i].set(0,1,0);U.vi.value[i]=.045});return}up.crossVectors(U.side.value,U.look.value);RAY.forEach(([x,y],i)=>{dir.copy(U.look.value).addScaledVector(U.side.value,x).addScaledVector(up,y).normalize();let t=.3;for(let k=0;k<40&&t<9;k++){const d=dist(EYE.x+dir.x*t,EYE.y+dir.y*t,EYE.z+dir.z*t);if(d<.07)break;t+=Math.max(d*.85,.06)}
  const p=dir.clone().multiplyScalar(t-.12).add(EYE),e=.2,n=new T.Vector3(dist(p.x+e,p.y,p.z)-dist(p.x-e,p.y,p.z),dist(p.x,p.y+e,p.z)-dist(p.x,p.y-e,p.z),dist(p.x,p.y,p.z+e)-dist(p.x,p.y,p.z-e)).normalize();
  U.vp.value[i].lerp(p,.35);U.vn.value[i].lerp(n,.35);const g=.34/(.55+t*t*.30);U.vi.value[i]+=(g-U.vi.value[i])*.35})}
 
 /* ---------- picture: black and white, and one colour ---------- */
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(1);
 const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
-const PU={t:{value:rt.texture},r:{value:new T.Vector2()},pulse:{value:0},fear:{value:0},S:{value:new T.Vector3()},wr:{value:new Float32Array(8)},wa:{value:new Float32Array(8)},tn:{value:new T.Vector2()},cm:{value:new T.Matrix3()},r0:{value:new T.Vector2()},im:{value:0},ta:{value:0}};
-const post=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:PU,depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform sampler2D t;uniform vec2 r;uniform float pulse,fear;uniform vec3 S;uniform float wr[8],wa[8];uniform vec2 tn,r0;uniform mat3 cm;uniform float im,ta;
+const PU={t:{value:rt.texture},r:{value:new T.Vector2()},pulse:{value:0},fear:{value:0},S:{value:new T.Vector3()},wr:{value:new Float32Array(8)},wa:{value:new Float32Array(8)},tn:{value:new T.Vector2()},cm:{value:new T.Matrix3()},r0:{value:new T.Vector2()},im:{value:0},ta:{value:0},tr:{value:0},ti:{value:0},lid:{value:0}};
+const post=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:PU,depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform sampler2D t;uniform vec2 r;uniform float pulse,fear;uniform vec3 S;uniform float wr[8],wa[8];uniform vec2 tn,r0;uniform mat3 cm;uniform float im,ta,tr,ti,lid;
 float B(vec2 p){p=mod(floor(p),4.);vec4 a=p.y<1.?vec4(0,8,2,10):p.y<2.?vec4(12,4,14,6):p.y<3.?vec4(3,11,1,9):vec4(15,7,13,5);return(p.x<1.?a.x:p.x<2.?a.y:p.x<3.?a.z:a.w)/16.-.47;}
 vec3 G(float k){return k<.5?vec3(.022,.026,.036):k<1.5?vec3(.150,.178,.206):k<2.5?vec3(.462,.520,.565):vec3(.890,.925,.940);}
 vec3 A(float k){return k<.5?vec3(.024):k<1.5?vec3(.353,.172,.04):k<2.5?vec3(.77,.392,.10):vec3(1.,.71,.24);}
@@ -223,17 +233,21 @@ vec3 scratched(vec2 c,float v,float af,float grow){v=max(v-.13,0.)*1.02;vec4 z=t
  for(int i=0;i<8;i++){float a=float(i)*.785;float k=texture2D(t,c+vec2(cos(a),sin(a))*px*(1.+.8*n2(g*30.))).b;e=max(e,abs(k-z.b)/(.4+z.b*.35));}e=smoothstep(.22,.5,e)*step(n2(g*7.),grow*1.3);
  float a=stroke(g,an,92.,clamp(v*1.25-.16,0.,.92),1.,grow),b=stroke(g,an+.55,84.,clamp(v*1.5-.72,0.,.75),7.,grow*1.25-.25),m=max(max(a*step(.10,v),b),e*step(.05,v)*.9);
  vec3 col=mix(vec3(.89,.925,.94),vec3(1.,.66,.20),smoothstep(.38,.58,af));return mix(vec3(.022,.026,.036),col*(.62+.38*smoothstep(.1,.6,v)),m);}
+// five claws at a time run ahead of the tear
+float torn(vec2 u){float asp=r.x/r.y,sl=(u.y-.5)*.16+(n2(u*vec2(asp*5.,7.))-.5)*.05,x=(u.x*max(asp,.6)+sl)*1.75+.35,g=floor(x),f=fract(x),k=f*6.4-.7,c=floor(k),id=h2(vec2(g*7.+c,3.)),q=abs(fract(k)-.5)*2.;float len=(k<0.||k>=5.)?0.:(.34-.05*abs(c-2.)+.10*id)*(.45+.75*h2(vec2(g,9.)))*pow(clamp(1.-q/(.62+.3*id),0.,1.),.55);return u.y-len*(1.-2.*ti)+(n2(vec2(u.x*asp*22.,u.y*12.))-.5)*.05+(n2(vec2(u.x*asp*70.,u.y*30.))-.5)*.016;}
 void main(){
- vec2 cell=floor(u*r0),uc=mix((cell+.5)/r0,u,step(.5,im));vec2 c=(uc-.5)*(1.-.04*pulse)+.5;if(im<.5)c=(floor(c*r0)+.5)/r0;
+ float ly=abs(u.y-.5)*2.,lx=(u.x-.5)*2.;if(lid>0.&&ly>(1.-lid)*(1.35-.55*lx*lx)+(h2(floor(u*r0))-.5)*.05){gl_FragColor=vec4(.022,.026,.036,1.);return;}
+ float edge=mix(-.62,1.62,ti>.5?1.-tr:tr),ed=ti>.5?torn(u)-edge:edge-torn(u);bool SC=tr>=1.||(tr>0.&&ed>0.)||im>=.5;float gr=im>=.5?(im-.5)*2.:clamp(ed*7.,.25,1.);if(tr>=1.)gr=1.;
+ vec2 cell=floor(u*r0),uc=SC?u:(cell+.5)/r0;vec2 c=(uc-.5)*(1.-.04*pulse)+.5;if(!SC)c=(floor(c*r0)+.5)/r0;
  // a sound is a shell of pressed air. It is drawn only by what it does to the picture behind it.
  vec3 V=normalize(vec3((c*2.-1.)*tn,-1.));float ds=texture2D(t,c).b;vec3 X=V*ds,W=S-V*max(dot(S,V),0.);float b=length(W),sd=length(X-S);
  vec2 way=normalize(W.xy+1e-4);float bend=0.,crest=0.;
  for(int i=0;i<8;i++){if(wa[i]<=.001)continue;float x=(sd-wr[i])/.30,y=(b-wr[i])/.20;float g=exp(-x*x),h=exp(-y*y)*step(wr[i],length(S)+.2);bend+=wa[i]*(g*sin(x*5.)+h*sin(y*4.)*.9);crest+=wa[i]*(g*max(cos(x*5.),0.)+h*max(cos(y*4.),0.)*.6);}
- vec2 qc=clamp(c-way*bend*.034*vec2(r.y/max(r.x,r.y),r.x/max(r.x,r.y)),.002,.998);if(im<.5)qc=(floor(qc*r0)+.5)/r0;vec2 q=texture2D(t,qc).rg;
+ vec2 qc=clamp(c-way*bend*.034*vec2(r.y/max(r.x,r.y),r.x/max(r.x,r.y)),.002,.998);if(!SC)qc=(floor(qc*r0)+.5)/r0;vec2 q=texture2D(t,qc).rg;
  q.g*=1.+crest*1.5;q.r*=1.+crest*.22;float d=length((u-.5)*vec2(min(r.x/r.y,1.)*1.1+.2,1.));
  q*=clamp(1.-(.5+1.3*fear)*max(d-(.44-.26*fear*(.35+.65*pulse)),0.)*2.4,0.,1.);
  float s=q.r+q.g,v=clamp(pow(clamp(s/(s+.26)*1.3,0.,1.),.62)*1.32-.21,0.,1.);
- if(im>=.5){gl_FragColor=vec4(scratched(qc,v,q.g/(s+1e-5),(im-.5)*2.),1.);return;}
+ if(SC){gl_FragColor=vec4(scratched(qc,v,q.g/(s+1e-5),gr),1.);if(tr>0.&&tr<1.&&ed<.012)gl_FragColor=vec4(.022,.026,.036,1.);return;}
  // pixels let go in patches, small ones first, until only black is left
  float lost=step(h2(floor(cell/3.))*.55+h2(cell)*.25+n2(cell*.045)*.35,im*2.*1.12);
  float k=clamp(floor(v*3.+B(cell)*.86+.5),0.,3.);bool a=q.g/(s+1e-5)+B(cell.yx+1.)*.22>.5;gl_FragColor=vec4(mix(a?A(k):G(k),vec3(.022,.026,.036),lost*step(.001,im)),1.);}`}));
@@ -273,9 +287,39 @@ function reach(p,i){const g=DG.dg.value;if(!plug.visible)return 0;const w=ease(c
  const x=p.s*(.235*wide+.02)+(i===0&&k>1.35?.09*wide*ease(clamp((k-1.35)/.3,0,1)):0),y=.26-.53*ease(c)+(own>1?.10*Math.sin(Math.min(own-1,1)*Math.PI):0),z=-.72-.02*ease(c);
  de.set(pitch*R,-yaw*R,0,'YXZ');dq.setFromEuler(de);dv.set(x,y,z).applyQuaternion(dq).add(EYE);p.m.position.lerp(dv,w);de.set(.95-.72*ease(c),-p.s*.16,p.s*-.12,'YXZ');dq2.setFromEuler(de).premultiply(dq);p.m.quaternion.slerp(dq2,w);
  if(ac&&ac.state==='running'&&c>.12&&c<.9&&p.was!==c&&U.time.value-(p.heard||0)>.34){p.heard=U.time.value;burst(side[i],ac.currentTime,.34,760,.7,.65,9)}p.was=c;return w}
+/* ---------- the way down: one winding shaft, 10 metres for every step of the page ---------- */
+const SHAFT=4,SW=.30,SR=1.05,axis=(s,o)=>o.set(60+SR*Math.sin(s*SW),-s,-SR*Math.cos(s*SW));
+PLACES[SHAFT]={n:'the way down',at:[60,0],h:0,amb:.05};
+const NICHE=[];for(let g=0;g<5;g++)for(const[s,a,w]of[[2.6,.9,.42],[4.9,3.4,.55],[7.2,5.3,.40]])NICHE.push([g*10+s,a+g*1.7,w]);
+const shaft=new T.Group();shaft.visible=false;world.add(shaft);
+{const hh=(x,y,z)=>{let n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n)},sm=t=>t*t*(3-2*t);
+ const vn=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),a=sm(x-i),b=sm(y-j),c=sm(z-k);let r=0;for(let n=0;n<8;n++)r+=((n&1)?a:1-a)*((n&2)?b:1-b)*((n&4)?c:1-c)*hh(i+(n&1),j+((n>>1)&1),k+(n>>2));return r};
+ const NA=80,NS=560,S0=-1.6,DS=.092,pos=new Float32Array((NA+1)*NS*3),col=new Float32Array((NA+1)*NS*4),bk=new Float32Array((NA+1)*NS*4),ix=[],c=new T.Vector3();
+ for(let j=0;j<NS;j++){const s=S0+j*DS;axis(s,c);for(let i=0;i<=NA;i++){const a=(i%NA)/NA*Math.PI*2,x=Math.cos(a),z=Math.sin(a);
+  const big=vn(x*1.3+9,s*.8,z*1.3)-.5,mid=vn(x*3+3,s*2.4,z*3)-.5,fin=vn(x*8,s*6,z*8)-.5,rib=Math.pow(Math.abs(Math.sin(a*2.5+s*2.1+mid*2)),6);
+  let d=big*.42+mid*.20+fin*.07+rib*.055,deep=0;for(const[ns,na,nw]of NICHE){const ds=(s-ns)/nw,da=wrap((a-na)/R)*R*1.0/nw,q=ds*ds+da*da;if(q<4){const h=Math.exp(-q*q*1.4);d+=h*.95;deep=Math.max(deep,h)}}
+  const r=1.0+d,n=(j*(NA+1)+i),st=vn(x*2.6+31,s*2.1,z*2.6)>.66?1:0;pos[n*3]=c.x+x*r;pos[n*3+1]=c.y;pos[n*3+2]=c.z+z*r;
+  col.set(st?[.50,.54,.60,1]:[.60,.50,.42,1],n*4);bk.set([clamp(.80-big*.7-mid*.9-fin*1.2-rib*.35-deep*.45,.12,1),.62*Math.exp(-Math.max(s,0)*.42)+.05,1,1],n*4);
+  if(j<NS-1&&i<NA){const p=n,q=n+1,u=n+NA+1,v=u+1;ix.push(p,q,u,q,v,u)}}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('col',new T.BufferAttribute(col,4));g.setAttribute('bake',new T.BufferAttribute(bk,4));g.setIndex(ix);g.computeVertexNormals();
+ const nn=g.attributes.normal;for(let j=0;j<NS;j++){const a=j*(NA+1),b=a+NA;for(const f of['X','Y','Z']){const v=(nn['get'+f](a)+nn['get'+f](b))/2;nn['set'+f](a,v);nn['set'+f](b,v)}}
+ const m=new T.Mesh(g,mat);m.frustumCulled=false;shaft.add(m);
+ const dress=(q,C,B)=>{const n=q.attributes.position.count,f=v=>new T.BufferAttribute(new Float32Array(n*4).map((_,i)=>v[i%4]),4);q.setAttribute('col',f(C));q.setAttribute('bake',f(B));return q};
+ // roots cross the way, thinner towards the middle
+ for(let k=0;k<26;k++){const s=1.2+k*1.78,a=k*2.4;axis(s,c);const P=[0,1,2,3].map(i=>{const t=i/3,b=a+t*(1.1+hh(k,1,2)*1.2),r=1.35-.62*Math.sin(t*Math.PI)*(.6+.6*hh(k,3,1));return new T.Vector3(c.x+Math.cos(b)*r,c.y-t*(.5-hh(k,5,5)),c.z+Math.sin(b)*r)});
+  const q=new T.Mesh(dress(new T.TubeGeometry(new T.CatmullRomCurve3(P),18,.014+.022*hh(k,7,7),6),[.62,.56,.50,1],[.75,.10+.5*Math.exp(-s*.42),1,1]),mat);q.frustumCulled=false;shaft.add(q)}
+ // food in the side pockets
+ const f=new T.InstancedMesh(fg,mat,15*9),M=new T.Matrix4(),Q=new T.Quaternion();let n=0;f.frustumCulled=false;NICHE.forEach(([s,a,w],k)=>{axis(s+w*.62,c);for(let i=0;i<9;i++){const b=a+((i%4)-1.5)*.13,r=1.32+.13*(i%3);M.compose(new T.Vector3(c.x+Math.cos(b)*r,c.y+.02+.09*Math.floor(i/4),c.z+Math.sin(b)*r),Q.setFromEuler(new T.Euler(i,k,i*2)),new T.Vector3(1,1,1).multiplyScalar(.8+.4*hh(i,k,1)));f.setMatrixAt(n++,M)}});shaft.add(f)}
+const free=new T.Data3DTexture(new Int8Array(8).fill(127),2,2,2);free.format=T.RedFormat;free.type=T.ByteType;free.internalFormat='R8_SNORM';free.unpackAlignment=1;free.needsUpdate=true;
+let depth=0;const ax=new T.Vector3(),ay=new T.Vector3();
+function goShaft(){spot=SHAFT;outside.visible=caveM.visible=larder.visible=food.visible=false;shaft.visible=true;U.sdf.value=free;U.outd.value=0;U.amb.value=.05;crumbs.length=0;paws.forEach(q=>{q.k=1;q.g=undefined})}
+/* climbing down: a paw takes hold ahead, the body passes it, it lets go and reaches deeper. One metre and a bit for every pair of steps */
+function climb(p,i){if(spot!==SHAFT)return;const c=(((depth/1.15+i*.5)%1)+1)%1,wide=cam.aspect<1?.60:1,hold=c<.66,k=hold?c/.66:1-ease((c-.66)/.34),lift=hold?0:Math.sin((c-.66)/.34*Math.PI);
+ de.set(pitch*R,-yaw*R,0,'YXZ');dq.setFromEuler(de);dv.set(p.s*((.27+.06*k)*wide+.03),.13-.52*k+lift*.05,-.98+.36*k+lift*.12).applyQuaternion(dq).add(EYE);p.m.position.copy(dv);de.set(.42-.35*k-lift*.35,-p.s*(.10+.2*lift),p.s*(-.25-.2*lift),'YXZ');p.m.quaternion.setFromEuler(de).premultiply(dq);U.pp.value[i].copy(p.m.position);
+ if(hold!==p.hold){p.hold=hold;if(hold&&c<.3){kick=.8;if(ac&&ac.state==='running'){burst(side[i],ac.currentTime,.10,210,.8,.5);burst(side[i],ac.currentTime+.01,.16,1500,.6,.16,5)}for(let n=0;n<3;n++)crumbs.push({x:dv.x+(Math.random()-.5)*.2,y:dv.y,z:dv.z+(Math.random()-.5)*.2,u:(Math.random()-.5)*.5,v:.3,w:(Math.random()-.5)*.5,l:1.6,s:.5+Math.random(),g:-999});while(crumbs.length>55)crumbs.shift()}}}
 
 const H=$('h'),hx=H.getContext('2d');let W2=4,H2=4,slow=1;
-let fit=()=>{const a=innerWidth/innerHeight,sh=Math.round((a<1?232:300)*slow);W2=a<1?sh:Math.round(sh*a);H2=a<1?Math.round(sh/a):sh;const hi=PU.im.value>0?Math.max(1,Math.min(3.4,innerWidth*Math.min(devicePixelRatio||1,2)/W2)):1;ren.setSize(Math.round(W2*hi),Math.round(H2*hi),false);rt.setSize(W2,H2);PU.r0.value.set(W2,H2);PU.r.value.set(Math.round(W2*hi),Math.round(H2*hi));H.width=W2;H.height=H2;cam.aspect=a;cam.fov=clamp(2*Math.atan(Math.tan(29*R)/a)/R,62,92);cam.updateProjectionMatrix()};
+let fit=()=>{const a=innerWidth/innerHeight,sh=Math.round((a<1?232:300)*slow);W2=a<1?sh:Math.round(sh*a);H2=a<1?Math.round(sh/a):sh;const hi=PU.im.value>0||PU.tr.value>0?Math.max(1,Math.min(3.4,innerWidth*Math.min(devicePixelRatio||1,2)/W2)):1;ren.setSize(Math.round(W2*hi),Math.round(H2*hi),false);rt.setSize(W2,H2);PU.r0.value.set(W2,H2);PU.r.value.set(Math.round(W2*hi),Math.round(H2*hi));H.width=W2;H.height=H2;cam.aspect=a;cam.fov=clamp(2*Math.atan(Math.tan(29*R)/a)/R,62,92);cam.updateProjectionMatrix()};
 addEventListener('resize',()=>{const a=innerWidth+'x'+innerHeight;if(a===wasS)return;wasS=a;fit();if(last&&mode!=='film')draw()});let wasS='';fit();
 
 /* ---------- sound ---------- */
@@ -323,7 +367,7 @@ function pick(){const o=TUN.map((_,i)=>i).filter(i=>i!==target&&Math.abs(wrap(TU
 function found(){round++;mode='found';over=0;flash=1;burst(srcLow,ac.currentTime+.05,.5,900,1,.25,0);const d=DIRS[Math.round(((TUN[target][0]%360)+360)%360/45)%8];
  msg(`It stopped.${compass?` It came from the ${d}.`:''}${store[target]?' That is where your food is.':''}`)}
 function stash(){mode='stash';left=5;near=-1;msg('Five pieces of food. Turn to a tunnel and hide them. One place, or many?')}
-$('go2').onclick=()=>go((spot+1)%PLACES.length);$('im').onclick=()=>believe(imT<.5);
+$('go2').onclick=()=>go((spot+1)%4);$('im').onclick=()=>believe(imT<.5);
 $('act').onclick=()=>{if(mode==='stash'&&near>=0){if(digT<1.2)return;const at=near;digT=0;setTimeout(()=>{hide(at);burst(out,ac.currentTime,.22,260,1,.6)},1050);left--;store[at]++;if(!left){const n=store.filter(Boolean).length;mode='wait';over=0;msg(n===1?'All in one place. Remember it.':`In ${n} places. Remember them.`)}else label()}else if(mode==='end'){believe(true);round=1;mode='wait';over=2;msg('')}};
 function label(){msg(`${left} left. ${near<0?'Turn to a tunnel.':store[near]?'Some is already here.':'This one is empty.'}`,near<0?null:'Hide one here')}
 const perm=(async()=>{try{return await window.claude?.use?.('permissions')}catch{return null}})();
@@ -378,23 +422,33 @@ const EN={_q:'Where did it come from?',_y:'Yes. You hear well.',_n:'No, the othe
 let lng='en';const L=k=>(lng==='nl'?NL:EN)[k];function speak(l){lng=l;document.documentElement.lang=l;document.querySelectorAll('[data-k]').forEach(e=>e.textContent=L(e.dataset.k));$('lang').textContent=l==='nl'?'EN':'NL';$('lang').setAttribute('aria-label',l==='nl'?'Read in English':'Lees in het Nederlands')}
 $('lang').onclick=()=>speak(lng==='nl'?'en':'nl');if((navigator.language||'').startsWith('nl'))speak('nl');
 const all=[...document.querySelectorAll('#site section,#site .dig')],secs=all.filter(e=>e.tagName==='SECTION');let gi=0;all.forEach(e=>{if(e.className==='dig'){e.g=gi+++0}else e.g=gi});
-let cur=secs[0],prog=0,mx=0,my=0,sx=0,sy=0,flip=false,hear=0,held=0,holding=false,base=0,J=0,JT=0;
+let cur=secs[0],prog=0,mx=0,my=0,sx=0,sy=0,flip=false,flipped=false,hear=0,held=0,holding=false,base=0,J=0,JT=0;
 // where the page is: a whole number is a place, a fraction is how far the earth between two places has been dug
-function scan(){const m=innerHeight*.5;let b=all[0];for(const s of all){if(s.getBoundingClientRect().top<=m)b=s}const r=b.getBoundingClientRect(),q=clamp((m-r.top)/r.height,0,1);if(b.className==='dig'){JT=b.g+q;return}JT=b.g;if(b!==cur){cur=b;flip=false}prog=q}
+function scan(){const m=innerHeight*.5;let b=all[0];for(const s of all){if(s.getBoundingClientRect().top<=m)b=s}const r=b.getBoundingClientRect(),q=clamp((m-r.top)/r.height,0,1);if(b.className==='dig'){JT=b.g+q;return}JT=b.g;if(b!==cur){cur=b;flip=flipped=false}prog=q}
 addEventListener('scroll',scan,{passive:true});scan();
 addEventListener('pointermove',e=>{if(mode==='site'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}},{passive:true});
 // a phone that is allowed to say how it is held moves the picture too
 addEventListener('deviceorientation',e=>{if(mode!=='site'||e.gamma==null)return;mx=clamp(e.gamma/28,-1,1);my=clamp((e.beta-48)/34,-1,1)});
-function siteStep(dt){const n=Math.round(J);let d=cur;if(d.g!==n){const own=secs.filter(s=>s.g===n);d=cur.g>n?own[own.length-1]:own[0]}const at=d===cur?prog:cur.g>n?1:0;d=d.dataset;
- sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
- J=calm?Math.round(JT):J+(JT-J)*(1-Math.exp(-dt*7));if(Math.abs(JT-J)<.0005)J=JT;const fr=J-Math.floor(J),g=calm?0:AD?AD.t:clamp((fr-.03)/.94,0,1),now=+secs.find(s=>s.g===Math.round(J)).dataset.p,hh=+d.h;
- if(spot!==now&&!AD){const il=PU.im.value;go(now);mode='site';msg('');const f=(cur.g===Math.round(J)?cur:J>JT?secs.filter(s=>s.g===Math.round(J)).pop():secs.find(s=>s.g===Math.round(J))).dataset;yaw=want=+f.h;pitch=wantP=+f.y;PU.im.value=imT=0;if(il>0)fit();paws.forEach(q=>{q.a=q.from=q.to=yaw})}
- else imT=(d.im&&g===0?!flip:flip&&g===0)?1:0;
- plug.visible=g>0&&g<1;DG.dg.value=g;DG.asp.value=cam.aspect;DG.off.value=-J*2.2;const lo=Math.floor(J),out=k=>+(secs.find(s=>s.g===k)||secs[0]).dataset.p===3?1:0;DG.mo.value=out(lo+1);DG.bk.value=out(lo);
- const near=g<=0?0:g<.5?ease(clamp(g/.4,0,1)):-(1-ease(clamp((g-.56)/.44,0,1)));                  // lean in to the earth, and come out of it
- const t=U.time.value;let turn=hh+sx*24*(1-Math.abs(near)*.7)+Math.sin(t*.23)*4+(at-.5)*16;if(hear>0)hear-=dt;if(base)turn+=base;
- want=yaw+wrap(turn-yaw)*Math.min(1,dt*5);wantP=(+d.y)*(1-Math.abs(near))-sy*15+Math.sin(t*.31)*1.5-(now===3&&near>0?20*near:0)+(now===3&&near<0?-14*near:0);
- const P=PLACES[spot],f=(at-.5)*(now===3?1.1:.7)+near*(now===3?(near>0?1.5:.5):now===1?.3:.55),a=hh*R;EYE.x=P.at[0]+Math.sin(a)*f;EYE.z=P.at[1]-Math.cos(a)*f;const y=dist3Floor(EYE.x,EYE.z)+(P.out?.52:spot===1?.50:.63);EYE.y+=(y-EYE.y)*(1-Math.exp(-dt*5));
+/* one step of the page, 0 to 1: rake the floor open (to .30), climb down the shaft (.15 to .86), blink, drop into the next room */
+const G0=.30,G1=.15,G2=.86,room=k=>secs.find(s=>s.g===k)||secs[secs.length-1],P3=(a,b,x)=>clamp((x-a)/(b-a),0,1);let shown='';
+function style(v,inv){const o=PU.tr.value;v=clamp(v,0,1);PU.tr.value=v;PU.ti.value=inv?1:0;if((o>0)!==(v>0))fit()}
+function siteStep(dt){const t=U.time.value;sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
+ J=calm?Math.round(JT):J+(JT-J)*(1-Math.exp(-dt*(Math.abs(JT-J)>1.2?3:7)));if(Math.abs(JT-J)<.0005)J=JT;const lo=Math.floor(J),fr=J-lo,g=calm?0:P3(.02,.98,fr),in2=g>=G2,n=in2?lo+1:lo;
+ let d=cur;if(d.g!==n){const own=secs.filter(s=>s.g===n);d=cur.g>n?own[own.length-1]:own[0]}const at=d===cur?prog:cur.g>n?1:0;d=d.dataset;const hh=+d.h,A=+room(lo).dataset.s,B=+room(Math.min(lo+1,gi)).dataset.s;
+ const now=AD?spot:g>=G1&&!in2?SHAFT:+d.p,was=spot;if(spot!==now){if(now===SHAFT)goShaft();else{go(now);mode='site';msg('');yaw=want=hh;pitch=wantP=in2&&g<1?-46:g>0?-55:+d.y;paws.forEach(q=>{q.a=q.from=q.to=yaw})}}
+ const dg=AD?AD.t:g/G0;plug.visible=dg>0&&dg<1;DG.dg.value=clamp(dg,0,1);DG.asp.value=cam.aspect;DG.off.value=-J*2.6;DG.mo.value=0;DG.bk.value=lo===0?1:0;
+ PU.lid.value=calm?0:Math.max(0,1-Math.abs(g-G2)/.055)**.7;
+ // which hand draws: each room has its own, and the shaft between them is where one tears into the other
+ if(g>0&&A!==B)style(B?P3(.34,.66,g):1-P3(.34,.66,g),A>B);else if(g>0)style(A,0);else{const split=cur.id==='real'&&!flipped?clamp((prog-.30)/.40,0,1):null,o=PU.tr.value;if(split!==null)style(Math.abs(split-o)<.003?split:o+(split-o)*(1-Math.exp(-dt*9)),0);else{const goal=flip?1-+d.s:+d.s;style(o+clamp(goal-o,-dt/1.1,dt/1.1),0)}}
+ if(cur.id==='real')cur.classList.toggle('scr',PU.tr.value>.5);
+ depth=lo*10+9*P3(G1,G2,g)+.2;const m=Math.round(lo*10+10*P3(G1,G2,g));if(shown!==m){shown=m;$('dep').textContent=(m?'\u2212':'')+m+' m'}
+ if(hear>0)hear-=dt;
+ if(spot===SHAFT){axis(depth,EYE);axis(depth+2.7,ax);ax.sub(EYE);const h=Math.atan2(ax.x,-ax.z)/R,p=Math.max(-79,Math.atan2(ax.y,Math.hypot(ax.x,ax.z))/R);if(was!==SHAFT){yaw=h;pitch=p}want=yaw+wrap(h+sx*26+Math.sin(t*.4)*2-yaw)*Math.min(1,dt*9);wantP=p-sy*14;EYE.addScaledVector(U.side.value,sx*.16);paws.forEach(q=>{q.a=q.from=q.to=yaw;q.k=1})}
+ else{const down=g>0&&g<G1?ease(P3(0,G1*.8,g)):0,land=in2?1-ease(P3(G2,1,g)):0,ad=AD?ease(clamp(AD.t/.4,0,1)):0;
+  let turn=hh+sx*24*(1-down*.6)+Math.sin(t*.23)*4*(1-down)+(at-.5)*16;if(base)turn+=base;
+  want=yaw+wrap(turn-yaw)*Math.min(1,dt*5);wantP=(+d.y)*(1-down)-58*down-46*land-sy*15+Math.sin(t*.31)*1.5;
+  const P=PLACES[spot],f=(at-.5)*(spot===3?1.1:.7)+(spot===3?1.75:.25)*down+ad*.3,a=hh*R;EYE.x=P.at[0]+Math.sin(a)*f;EYE.z=P.at[1]-Math.cos(a)*f;const y=dist3Floor(EYE.x,EYE.z)+(P.out?.52:spot===1?.50:.63)+land*(spot===1?.22:spot===2?.45:1.3)-down*.12;EYE.y+=(y-EYE.y)*(1-Math.exp(-dt*(land||down?14:5)))}
+ lean();
  if(holding){held=Math.min(1,held+dt/2.2);if(held===1&&$('out').textContent!==L('_hh'))$('out').textContent=L('_hh')}else held=Math.max(0,held-dt)}
 const siteMode=()=>{mode='site';document.body.classList.remove('play');$('bar').hidden=true;msg('');target=-1;fear=.08;useS=false;sensor=false;over=0;if(ac)ac.suspend();scan()};
 async function wake(){if(!ac)tone();await ac.resume();heartG.gain.value=.2}
@@ -403,21 +457,23 @@ let ans=0;$('dl').onclick=async()=>{await wake();const s=Math.random()<.5?-1:1;a
 const guess=s=>{$('out').textContent=L(s===ans?'_y':'_n');$('lr').hidden=true;base=ans*50;setTimeout(()=>base=0,2600)};$('dL').onclick=()=>guess(-1);$('dR').onclick=()=>guess(1);
 $('ds').onpointerdown=e=>{e.preventDefault();$('ds').setPointerCapture(e.pointerId);holding=true;$('out').textContent=L('_h');wake()};$('ds').onpointerup=$('ds').onpointercancel=()=>{holding=false};$('ds').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){holding=true;$('out').textContent=L('_h')}};$('ds').onkeyup=()=>holding=false;
 $('dd').onclick=async()=>{await wake();if(digT>1.2){digT=0;$('out').textContent=L('_d')}};
-$('di').onclick=()=>{flip=!flip;if(ac&&ac.state==='running')for(let i=0;i<7;i++)burst(side[i%2],ac.currentTime+.4+i*.15,.22,2600+i*160,.9,.42,7)};
+$('di').onclick=()=>{flipped=true;flip=PU.tr.value<.5;if(ac&&ac.state==='running')for(let i=0;i<7;i++)burst(side[i%2],ac.currentTime+.4+i*.15,.22,2600+i*160,.9,.42,7)};
 /* from page to game and from place to place there is never a cut: the animal digs. Here the same earth runs on the clock instead of the scroll. */
 let AD=null,EG=null,busy=false;const digTo=(to,swap,dur=2.7)=>new Promise(done=>{AD={t:0,dur:calm?.05:dur,to,from:spot,swap,done,o:DG.off.value}});
 function digClock(dt){soft=Math.max(0,soft-dt/1.8);if(EG){EYE.lerp(EG,1-Math.exp(-dt*3));if(EYE.distanceTo(EG)<.003){EYE.copy(EG);EG=null}}if(!AD)return;const a=AD;a.t=Math.min(1,a.t+dt/a.dur);if(a.t>=.5&&a.swap){const s=a.swap;a.swap=null;s()}
- plug.visible=a.t<1&&!calm;DG.dg.value=a.t;DG.asp.value=cam.aspect;DG.off.value=a.o-a.t*2.2;DG.mo.value=a.to===3?1:0;DG.bk.value=a.from===3?1:0;if(a.t>=1){AD=null;a.done()}}
+ plug.visible=a.t<1&&!calm;DG.dg.value=a.t;DG.asp.value=cam.aspect;DG.off.value=a.o-a.t*2.2;PU.lid.value=0;DG.mo.value=a.to===3?1:0;DG.bk.value=a.from===3?1:0;if(a.t>=1){AD=null;a.done()}}
 const fresh=()=>{round=0;left=5;store.fill(0);heap.fill(0);food.count=0;met=sensor=false;offY=offP=0;north=null;target=-1};
 const enter=async w=>{if(busy)return;busy=true;try{$('vid').pause();vplay=false;if(!ac)tone();ac.resume();heartG.gain.value=.2;if(spot===3&&windG)windG.gain.setTargetAtTime(.34,ac.currentTime,.4);
  if(w){try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)allowed=await D.requestPermission()==='granted'}catch{}}
  document.body.classList.add('going');fresh();
- if(spot!==0||flip){await digTo(0,()=>{const il=PU.im.value;flip=false;imT=PU.im.value=0;if(il>0){fit()}go(0);over=-9;document.body.classList.add('play')})}
- else{const e=EYE.clone(),y=yaw,p=pitch,q=paws.map(k=>k.a);go(0);EG=EYE.clone();EYE.copy(e);yaw=want=y;pitch=wantP=p;paws.forEach((k,i)=>k.a=k.from=k.to=q[i]);soft=1;over=-9;setTimeout(()=>document.body.classList.add('play'),480)}
+ if(spot!==0||PU.tr.value>0){await digTo(0,()=>{flip=false;imT=PU.im.value=0;PU.lid.value=0;style(0,0);go(0);over=-9;document.body.classList.add('play')})}
+ else{PU.lid.value=0;const e=EYE.clone(),y=yaw,p=pitch,q=paws.map(k=>k.a);go(0);EG=EYE.clone();EYE.copy(e);yaw=want=y;pitch=wantP=p;paws.forEach((k,i)=>k.a=k.from=k.to=q[i]);soft=1;over=-9;setTimeout(()=>document.body.classList.add('play'),480)}
  await start(w)}finally{busy=false}};
 const leave=async()=>{if(busy)return;busy=true;if(spot!==0)await digTo(0,()=>{go(0);over=-9});EG=null;document.body.classList.add('going');siteMode();$('in').scrollIntoView({behavior:'instant'});scan();J=JT;requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('going')));busy=false};
 $('pg').onclick=$('ig').onclick=()=>enter(true);$('pt').onclick=$('it').onclick=()=>enter(false);$('home').onclick=leave;
-$('go2').onclick=async()=>{if(busy)return;busy=true;const n=(spot+1)%PLACES.length;await digTo(n,()=>go(n));busy=false};
+$('go2').onclick=async()=>{if(busy)return;busy=true;const n=(spot+1)%4;await digTo(n,()=>go(n));busy=false};
+/* the panels hang in the same space: they come up from below, stand straight to be read, and tip away above you */
+const slabs=[...document.querySelectorAll('#site .slab')];function lean(){if(calm)return;const H=innerHeight;for(const e of slabs){const h=e.offsetHeight,c=e.parentNode.getBoundingClientRect().top+e.offsetTop-e.parentNode.offsetTop+h/2;if(c+h/2<-H*.6||c-h/2>H*1.6)continue;const lim=Math.max(.16,(h/H-.72)*.5+.16),v=c/H-.5,k=Math.sign(v)*Math.max(0,Math.abs(v)-lim);e.style.transform=`perspective(1100px) translateZ(${(-Math.abs(k)*260).toFixed(1)}px) rotateX(${clamp(-k*62,-38,38).toFixed(2)}deg) rotateY(${(sx*2.6).toFixed(2)}deg)`}}
 let vplay=false;$('vid').onplay=()=>{vplay=true;if(ac)ac.suspend()};$('vid').onpause=$('vid').onended=()=>vplay=false;
-J=JT;$('title').hidden=true;go(3);PU.im.value=.5;siteMode();yaw=want=4;pitch=wantP=7;document.documentElement.classList.remove('plain');window.siteReady=1;
+J=JT;$('title').hidden=true;go(3);PU.im.value=.5;imT=0;secs.forEach(s=>s.classList.toggle('scr',s.dataset.s==='1'));siteMode();yaw=want=4;pitch=wantP=7;document.documentElement.classList.remove('plain');window.siteReady=1;
 </script></body></html>
