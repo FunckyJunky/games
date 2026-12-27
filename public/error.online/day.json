@@ -1,27 +1,113 @@
 {
- "date": "2026-12-26",
- "version": "2026.12.26.6",
+ "date": "2026-12-27",
+ "version": "2026.12.27",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "41976cfcff6ca44bbaa7d426ae4f404122ad45268df5cb184f62ffdb73f0188e",
- "size": 9707520,
- "wasm": "5eb95069a630",
- "song": "Wind boven Den Helder",
- "songs": [],
+ "sha": "bb65516fe7496aacc6da66862c484905cbe82bbe141cef239cc654c198925158",
+ "size": 9891840,
+ "wasm": "bf808040fb00",
+ "song": "Zon met een buitje",
+ "songs": [
+  {
+   "slot": 1,
+   "f": "2026-12-27-1.mp3",
+   "name": "Vijf uur zon",
+   "len": 60.0,
+   "lines": [
+    [
+     6.36,
+     14.82,
+     "Vijf uur zon, die maak ik op tot aan de laatste straal"
+    ],
+    [
+     15.42,
+     24.1,
+     "mijn hoed gaat er vandoor in galop ik volg hem helemaal"
+    ],
+    [
+     29.54,
+     37.24,
+     "Over de haven, over de kade langs elke meeuw die lacht"
+    ],
+    [
+     37.08,
+     45.16,
+     "wie nu niet loopt, die heeft het laat om vijf uur is het nacht"
+    ]
+   ]
+  },
+  {
+   "slot": 2,
+   "f": "2026-12-27-2.mp3",
+   "name": "Lichtjes over het eiland",
+   "len": 60.0,
+   "lines": [
+    [
+     4.72,
+     14.68,
+     "Een rij lampjes op de weg rijdt langzaam door de kou"
+    ],
+    [
+     17.8,
+     27.86,
+     "ze hebben niet zoveel gezegd maar ze zwaaien wel naar jou"
+    ],
+    [
+     31.36,
+     41.42,
+     "Lichtjes over het eiland de avond trekt zijn jas aan"
+    ],
+    [
+     44.76,
+     54.52,
+     "en aan de overkant blijft er nog eentje aan"
+    ]
+   ]
+  },
+  {
+   "slot": 3,
+   "f": "2026-12-27-3.mp3",
+   "name": "Regen op het dak",
+   "len": 60.0,
+   "lines": [
+    [
+     17.66,
+     23.92,
+     "Regen op het dak tikt de uren klein"
+    ],
+    [
+     23.72,
+     29.8,
+     "leg de dag maar in een vak morgen mag er zijn"
+    ],
+    [
+     28.7,
+     37.42,
+     "Drup, zegt de goot drup, zegt het raam"
+    ],
+    [
+     37.02,
+     43.36,
+     "de zee wiegt elke boot en fluistert zacht je naam"
+    ]
+   ]
+  }
+ ],
  "know": {
   "krant": [
-   "Morgen bewolkt, 11 graden en flink wat wind: Een dag voor een dikke jas. Den Helder blijft bijna droog.",
-   "Den Helder en Nederland: Brand in een afvalcontainer aan de Zandkreekweg. Uit! (Noordkop247) Geen vuurwerk dit jaar, wel extra politie. (Hart van Nederland)",
-   "De wereld: 16.000 walvissen vonden bij Oost-Groenland een nieuwe eetplek. Het water is er warmer en vol vis. (ScienceDaily)",
-   "Honderd jaar geleden: Japan heeft een nieuwe keizer: Lees verder in de Tijdmachine, de grote klok in het hutje."
+   "Vandaag zon en een buitje, 9 graden en een stevige wind: De zon schijnt zo'n vijf uur. Vanavond komt de regen.",
+   "Den Helder en Texel: Het Glazen Huis op Willemsoord haalde 36.760 euro op voor de Brandwonden Stichting. (Rodi) Vanavond om 17 uur: trekkers vol lampjes rijden een ronde over het eiland. (Texelse Courant)",
+   "Nederland en de wereld: Een maskergors uit Azië is verdwaald in Breukelen. Hij is hier pas elf keer gezien. (NOS) In een steen uit Kansas zat een bloem verstopt: 100 miljoen jaar oud, 1,5 mm hoog. (ScienceDaily)",
+   "Sport en sterren: Veldrijden in Namen: modder en een kasteel. (WielerFlits) WK darts: Wattimena en Doets gooien vandaag. (wkdarts.nl) Een zwart gat uit de tijd dat het heelal nog een kind was. (ScienceDaily)",
+   "Honderd jaar geleden: een nieuwe boot naar Texel: 600 mensen en 3 of 4 auto's. Vaar mee in de Tijdmachine."
   ],
-  "brief": "Helder, 26 dec 1926 Lieve Jan, De sloten zijn bevroren. Ik heb geschaatst en viel drie keer! Kom gauw thuis. je Marie",
-  "lied": "Wind boven Den Helder",
-  "vraag": "Als je één ding van gisteren mocht bewaren... wat dan?",
-  "dagboek_glovia": "We verzonnen een spel over verdwaalde geesten. Niet eng, alleen kwijt.",
-  "hoorspel": "Nou. Aflevering een. De nacht van de Grietje. Windkracht tien, en geen maan. Ik stond alleen aan het roer. De jongens lagen beneden, groen als zeewier. Mijn knie had het gezegd. Harmen, zei hij, blijf thuis. Maar wie luistert er nou naar een knie. Om kwart voor vier werd het ineens stil. Niet minder wind. Gewoon... stil. Alsof de zee haar adem inhield. Toen zag ik een licht. Laag op het water. Waar geen licht hoort te zijn. Geen boot. Geen boei. Ik ken ze allemaal. Ik pakte mijn lamp, en ik knipperde. Een keer. En het licht... knipperde terug. Twee keer. Morgen meer. Doe het raam dicht.",
-  "tijdmachine": "",
-  "documentaire": "",
-  "raadsel": "Ik heb steden zonder huizen, zee zonder water, en bossen zonder bomen.",
-  "sterren": "vanavond: Orion in het zuiden"
+  "brief": "Helder, 27 dec 1926 Beste zus, ik stook op de Marsdiep. Buiten vriest het, hier is het zomer. Er voer een schaap mee. Geen kaart. Ik betaalde. je Kees",
+  "lied": "Zon met een buitje",
+  "vraag": "Welk ding bij jou is zo oud dat het een naam verdient?",
+  "dagboek_glovia": "De radio deed het. Voor het eerst! Harmen neuriet mee. Hij zegt van niet.",
+  "hoorspel": "Aflevering twee. Zet je thee neer, anders mors je. Het licht had teruggeknipperd. Twee keer. Dat doet een ster niet. En een vis al helemaal niet. Ik draaide het roer om. De Grietje kraakte, maar ze ging. Recht op dat licht af. Het water was glad geworden. Als zwart glas. Beneden riep er een: Harmen, zijn we er al? Nee, riep ik. Slapen. En toen zag ik het. Een roeiboot. Klein, en wit. Met een lantaarn op de bank. En niemand erin. Ik pakte de haak, en trok hem langszij. De riemen lagen netjes binnenboord. En het hout was droog. Kurkdroog. Na windkracht tien. Naast de lantaarn stond een beker koffie. Ik hield mijn hand erboven. Hij dampte nog. En toen, achter mijn rug, op mijn eigen schip... luidde de bel. Morgen meer. Drink je thee op.",
+  "tijdmachine": "Hou de tafel vast. Daar gaan we! De wijzers draaien achteruit. Maandag, zevenentwintig december, negentienzesentwintig. In De Bilt komt het de hele dag niet boven nul. Min een komma vier is het warmst. Het wárrrmst! In de haven van Helder ligt een nieuwe stoomboot: de Marsdiep. Ze is van de eilanders zelf. Veertig meter lang, en er kunnen zeshonderd mensen op. En drie of vier auto's. Dan is de file op. In Engeland praat iedereen over Agatha Christie, de schrijfster van raadsels. Ze was elf dagen weg. Duizenden mensen zochten haar. En toen zat ze gewoon in een hotel, onder een andere naam. Waarom? Dat is nooit helemaal duidelijk geworden. En over elf dagen gebeurt er iets nieuws. Dan kun je van New York naar Londen bellen, dwars over de oceaan, door de lucht. Vijfenzeventig dollar voor drie minuten. Dan zeg je geen eh. Terug naar nu. De oude Marsdiep is er niet meer. Maar het water heet n",
+  "documentaire": "Dit is een paling. Hij woont in de sloot. En hij heeft een geheim van duizenden kilometers. Meer dan tweeduizend jaar wist niemand waar palingen vandaan komen. De oude Aristoteles dacht: uit de modder. Gewoon. Plop! In achttienzesenzeventig sneed een student zo'n vierhonderd palingen open. Hij zocht het verschil tussen mannetjes en vrouwtjes. Een maand lang. Hij heette Freud. Later ging hij liever met mensen praten. Johannes Schmidt deed het slimmer. Hij viste op de allerjongste palinkjes. Doorzichtig, en plat als een wilgenblad. Hoe verder hij naar het westen voer, hoe kleiner ze werden. Achttien jaar zocht hij door. Het kleinst waren ze in de Sargassozee. Een zee zonder kust, midden in de oceaan. Daar begint hun leven, denken we. En dan drijven ze twee of drie jaar, helemaal naar onze sloot. Als ze oud genoeg zijn, willen ze terug. Hun ogen worden groot. Ze eten niets meer. En dan zwem",
+  "raadsel": "Ik droog de hele dag, en juist daarvan word ik steeds natter.",
+  "sterren": "vanavond laat: maan bij Jupiter"
  }
 }

@@ -1,0 +1,1 @@
+static void treasure_big(int x,int y){mini(x,y,4);}

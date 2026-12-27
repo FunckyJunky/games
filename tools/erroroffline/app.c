@@ -963,7 +963,7 @@ static void docturn(float t){float u=ss(0,1,t/.95f);if(ddir<0)u=1-u;float bend=3
 static void docu(float dt){if(dend>0){float o=dend;dend+=dt;if(o<1.45f&&dend>=1.45f)play(S_BACK);docend(dend);if(dend>2.75f&&next<-1){bkr=1;act=9;actt=0;gx=mkx=atarget(9);gy=mky=188;gdir=-1;cst=C_REST;twt=-1;idl=0;go(-1);}return;}
  if(!dpau)dcat=mt>DTOT-4||mt<4?0:mt;if(mt>DTOT-.8f&&!dpau){dend=.001f;play(S_PAGE);docend(0);return;}
  int p=dpart(mt);float t=mt;if(dlastp>=0&&p!=dlastp){dturnt=0;ddir=p>dlastp?1:-1;}dlastp=p;dturnt+=dt;if(dpau&&t-DS[p]<1.7f)t=DS[p]+1.7f; /* a still that shows the part, not its fade-in */
- SIGN=1;fdc(fminf(dsc(t),63.9f));SIGN=0;if(dturnt<.95f)docturn(dturnt);else memcpy(dsnap,fb,sizeof fb);cappanel(mt);
+ SIGN=1;dc_draw(t);SIGN=0;if(dturnt<.95f)docturn(dturnt);else memcpy(dsnap,fb,sizeof fb);cappanel(mt);
  float bar=dpau?1:cl((1.7f-dkey)/.4f,0,1);
  if(dpau){for(int y=0;y<202;y++)for(int x=0;x<W;x++){u8*q=fb[y][x];q[0]*=.62f;q[1]*=.62f;q[2]*=.66f;}
   for(int j=-26;j<=26;j++)for(int i=-26;i<=26;i++){int d=i*i+j*j;if(d<620)put(120+i,98+j,d>520?0xfff0dc:0x241620);}
@@ -974,10 +974,10 @@ static void docu(float dt){if(dend>0){float o=dend;dend+=dt;if(o<1.45f&&dend>=1.
  if(bar>.3f&&mt<DTOT-.8f){char s[8];sprintf(s,"%d/%d",p+1,DN);TO(s,W-6-tlen(s,1),dpau?1:182,1,0xf6d080);if(!dpau){rect(0,202,W,34,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(DNM[p],202,1,0xfff0dc);TC("A pauze   < deel >   B terug",218,1,0xd6a24a);}}
  for(int x=0;x<W;x++)for(int y=236;y<240;y++)put(x,y,0x263148);for(int k=0;k<DN;k++){int a=DS[k]/DTOT*240,b=DS[k+1]/DTOT*240,f=cl(mt/DTOT*240,a,b);rect(a,236,f-a,4,0xd98d3c);rect(b-1,236,1,4,0x0c0a10);if(k==p)rect(a,236,b-a-1,1,0xf6d080);}
 }
-static void tmach(float dt){if(tpau){AMB+=dt;float e=tfree(mt);if(tvt<e)tvt=fminf(tvt+dt,e);if(mt>53.4f)tvt=53.4f;}else if(tvt<mt||tvt-mt>4.2f)tvt=mt;
- SIGN=1;ftm(fminf(tvt,54.9f));SIGN=0;panel(mt,55);int p=tpart(mt);float bar=tpau?1:cl((1.9f-dkey)/.4f,0,1);
- if(bar>.3f&&mt<54){char c[8];sprintf(c,"%d/%d",p+1,TN_);int w=tlen(c,1);TO(c,W-6-w,1,1,0xf6d080);if(tpau){rect(W-19-w,6,3,9,0xfff0dc);rect(W-14-w,6,3,9,0xfff0dc);}rect(0,202,W,34,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(TNM[p],202,1,0xfff0dc);TC(tpau?"A verder   < deel >   B terug":"A pauze   < deel >   B terug",218,1,0xd6a24a);}
- for(int x=0;x<W;x++)for(int y=236;y<240;y++)put(x,y,0x263148);for(int k=0;k<TN_;k++){int a=TS[k]/55*240,b=TS[k+1]/55*240,f=cl(mt/55*240,a,b);rect(a,236,f-a,4,0xd98d3c);rect(b-1,236,1,4,0x0c0a10);if(k==p)rect(a,236,b-a-1,1,0xf6d080);}}
+static void tmach(float dt){if(tpau){AMB+=dt;float e=tfree(mt);if(tvt<e)tvt=fminf(tvt+dt,e);if(mt>TTOT-1.6f)tvt=TTOT-1.6f;}else if(tvt<mt||tvt-mt>4.2f)tvt=mt;
+ SIGN=1;tm_draw(fminf(tvt,TTOT-.1f),tvt+AMB);SIGN=0;panel(mt,TTOT);int p=tpart(mt);float bar=tpau?1:cl((1.9f-dkey)/.4f,0,1);
+ if(bar>.3f&&mt<TTOT-1){char c[8];sprintf(c,"%d/%d",p+1,TN_);int w=tlen(c,1);TO(c,W-6-w,1,1,0xf6d080);if(tpau){rect(W-19-w,6,3,9,0xfff0dc);rect(W-14-w,6,3,9,0xfff0dc);}rect(0,202,W,34,0x140d10);rect(0,202,W,1,0x4a2a1c);TC(TNM[p],202,1,0xfff0dc);TC(tpau?"A verder   < deel >   B terug":"A pauze   < deel >   B terug",218,1,0xd6a24a);}
+ for(int x=0;x<W;x++)for(int y=236;y<240;y++)put(x,y,0x263148);for(int k=0;k<TN_;k++){int a=TS[k]/TTOT*240,b=TS[k+1]/TTOT*240,f=cl(mt/TTOT*240,a,b);rect(a,236,f-a,4,0xd98d3c);rect(b-1,236,1,4,0x0c0a10);if(k==p)rect(a,236,b-a-1,1,0xf6d080);}}
 static void sw(int x,int y,u32 c){rect(x,y,16,12,0x120a10);if(c){rect(x+1,y+1,14,10,c);rect(x+1,y+1,14,2,dk(c,1.2f));rect(x+1,y+9,14,2,dk(c,.75f));}else for(int i=2;i<13;i++){put(x+i,y+1+i*9/13,0xe05a6a);put(x+i+1,y+1+i*9/13,0xe05a6a);}}
 static void arrows(int x0,int x1,int y){int b=(int)(ot*3)&1;for(int j=-4;j<=4;j++){int w=5-abs(j);rect(x0+abs(j)-b,y+j,w,1,0xf6d080);rect(x1-w+5-abs(j)+b-w+w,y+j,w-0,1,0xf6d080);}}
 static void mrowd(int i,int y,int x,int w,const char*l,const char*v,int more){int on=msel==i;if(on){rect(x,y,w,20,0x6d3a52);rect(x,y,3,20,0xf6d080);}T(l,x+9,y,1,on?0xfff0dc:0xc8a8a0);if(v)T(v,x+w-8-tlen(v,1),y,1,on?0xf6d080:0xb89a88);if(more)for(int j=-4;j<=4;j++)rect(x+w-14,y+10+j,5-abs(j),1,on?0xf6d080:0x8a6a70);}

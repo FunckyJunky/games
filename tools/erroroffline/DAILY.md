@@ -77,3 +77,12 @@ No ElevenLabs at all: do not publish a silent day; leave yesterday's day, and sa
 
 ## Private
 The repository and the site are public. No names of his family, his health, his work, his address or where he is. The diary is Glovia's own invented life. Never write a key or password in a file.
+
+## What the night of 27 December 2026 learned
+- The engine now calls `tm_draw(t,w)` and `dc_draw(t)` of the day and uses TTOT and DTOT everywhere; before that it was tied to the films of day one. The marks of the radio play are free: test.h takes its pictures at twelve even moments, not at the marks of day one.
+- Speech takes of more than about a minute come back without word times: transcribe those too (free for speech, 330 credits for a song). `fetch.py` says TRANSCRIBE. Songs: compare the transcription with `lyrics`; when another word was sung, write the sung word in `lyrics` (and in the cached take).
+- Shared drawings can go through a pointer: see `PX`, `pb po pl glow` in the day/paper.h of this day (art/old after the next night): the same steamer or tractor on the whole screen (`put`) and on the news screen (`nb`).
+- The pictures in the paper are printed in ink at half size: draw them big, plain and in greys. A letter line is at most 164 pixels (about 24 letters), a diary line 174, line 2 of the letter (index 1) stays empty, it lies under the date.
+- The way in may last up to 40 s in show.py (28 was too short); keep the lines short all the same.
+- In the cloud the shell cannot reach error.blue, Open-Meteo and most news sites (network settings of the session); the ElevenLabs files, GitHub, pip and npm do work. Weather and news were read with the web tools: weeronline.nl (Den Helder, 14 days), weer.nl, knmi.nl, nos.nl, rodi.nl, texelsecourant.nl. Only addresses that a search result or an opened page gave can be opened.
+- Names in day/*.h may not clash with live.h (it is only there with -DONLINE): build the phone engine once before pub.sh. Set EO_DIR when you run build/tst by hand, or it leaves a `.erroroffline` folder here (never commit that).

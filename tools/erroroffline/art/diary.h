@@ -2,6 +2,11 @@
  * db(x,y,w,h,colour,line) box, de(cx,cy,rx,ry,colour,line) ellipse, dtri(cx,top,halfwidth,height,colour) triangle, ds(x0,y0,x1,y1,width,colour) line,
  * dp(x,y,colour) dot, dme(x,y,arm) Glovia herself with her feet at x,y; T(text,px_+x,py_+y,1,colour) words. Ink is DI. Movement: ot (seconds). */
 #define DI 0x3a2c30
+static void dd_20261226(void){db(0,0,168,66,0xe0a868,0);for(int i=0;i<5;i++)ds(0,8+i*13,168,8+i*13,1,0xa8703a);db(0,66,168,22,0x9a6a48,0);ds(0,66,168,66,1,DI);
+  /* the radio that worked for the first time, dancing on its table */{int b=(int)(ot*3)&1;db(60,58,50,5,0xb87a48,1);ds(65,63,62,84,2,DI);ds(105,63,108,84,2,DI);db(66,34-b,38,24,0xc8504a,1);de(77,46-b,8,8,0xf4e0b0,1);for(int i=-1;i<2;i++)ds(71,46-b+i*3,83,46-b+i*3,1,DI);db(89,38-b,12,6,0xf8e890,1);de(92,51-b,2,2,0xf4f0ea,1);de(98,51-b,2,2,0xf4f0ea,1);ds(100,34-b,111,14-b,1,DI);de(112,13-b,2,2,0xe04848,1);}
+  /* notes */for(int i=0;i<6;i++){float a=fmodf(ot*.22f+i*.167f,1);int x=88+(i&1?1:-1)*(8+a*46),y=30-a*24+4*sinf(a*9+i);static const u32 Q[3]={0x5a4ab0,0xe04878,0x2a8a78};de(x,y,2.6f,2,Q[i%3],0);ds(x+2,y,x+2,y-9,1,Q[i%3]);ds(x+2,y-9,x+6,y-7,1,Q[i%3]);}
+  /* Harmen, looking the other way, but his foot goes */dtri(140,42,13,34,0xe0b038);de(140,36,8,8,0xf0c0a0,1);de(140,43,7,5,0xf4f0ea,1);db(132,25,17,6,0xe0b038,1);ds(128,31,153,31,1,DI);dp(143,35,DI);dp(148,35,DI);ds(141,31,145,33,1,DI);de(147,43,2,2,0xc05050,1);ds(133,76,133,85,2,DI);{int f=(int)(ot*3)&1;ds(146,76,146,83-f*2,2,DI);ds(146,84-f*3,153,82-f*4,2,DI);}ds(133,85,127,85,2,DI);
+  dme(32,84,1);ds(43,55,46,46,1,DI);T("hm hm",px_+126,py_+3,1,0x5a4ab0);}
 static void dd_20261225(void){db(0,0,168,62,0x4a5a98,0);db(0,64,168,24,0x5a7a60,0);de(140,15,9,9,0xf4d870,1);for(int i=0;i<9;i++){int x=6+hf(i,4)*156,y=4+hf(i,5)*28;dp(x,y,0xfff2b0);dp(x+1,y,0xfff2b0);dp(x,y+1,0xfff2b0);}ds(0,64,168,64,1,DI);
   for(int g=0;g<3;g++){int x=62+g*31,y=36+(g&1)*7+2*sinf(ot*1.6f+g);float s=g==1?1.25f:1;for(int b=0;b<2;b++)de(x,y,10*s,11*s,0xf8f6ff,1);for(int j=0;j<10;j++)for(int i=-9*s;i<=9*s;i++)if(j<7+2.5f*sinf(i*1.1f))dp(x+i,y+j+3,0xf8f6ff);dp(x-3,y-2,DI);dp(x-3,y-1,DI);dp(x+3,y-2,DI);dp(x+3,y-1,DI);dp(x,y+3,0xe07080);}
   dme(28,82,1);ds(41,53,41,60,1,DI);de(41,63,3,4,0xf8c040,1);}

@@ -28,7 +28,7 @@ def show(D,date,para,song,lyr,cfg):
 def arrival(D,date,para,pre):
     """cfg D['way_in']: g, h = takes; hut, outside, landed, answer = paragraphs of Glovia (in the hut; shouting outside; just fallen in; her reply),
     wait, dry, live = paragraphs of Harmen (waiting; his dry remark; 'we zijn live'); fx = sound take of the accident; rush = music take (the bed of the show, played fast)"""
-    c=D['way_in'];N=int(28*SR);vo={'g':np.zeros(N,'f4'),'h':np.zeros(N,'f4')};ef=np.zeros(N,'f4');W=[];rng=np.random.default_rng(5)
+    c=D['way_in'];N=int(40*SR);vo={'g':np.zeros(N,'f4'),'h':np.zeros(N,'f4')};ef=np.zeros(N,'f4');W=[];rng=np.random.default_rng(5)
     def noise(d,k,v,dec):n=int(d*SR);t=np.arange(n)/SR;return (np.convolve(rng.standard_normal(n),np.hanning(k)/(k/2),'same')*v*np.exp(-t*dec)).astype('f4')
     def say(k,i,t,g=1):
         s,w=para(c[k],i);s=fadeio(level(s))*g;a=int(t*SR);vo[k][a:a+len(s)]+=s;W.extend((x,p+t,q+t,0 if k=='g' else 1) for x,p,q in w);return t+len(s)/SR

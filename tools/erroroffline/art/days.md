@@ -14,3 +14,18 @@
 - show facts: a gull can drink sea water; the turkey thrown away while still burning; oliebollen are still allowed
 - way in: 0, the door says "duw!" and she pulls the handle off
 - greeting: day one, everything is new and something is locked
+## 2026-12-27, number 2, code 296
+- paper: sun and one shower, 9 degrees; Glazen Huis on Willemsoord (36.760 euro) and the first tour of tractors with lamps on Texel; the masked bunting in Breukelen, a flower of 100 million years in a stone from Kansas; cyclo-cross in Namur, WK darts, the black hole seen by Webb; the steamer Marsdiep of 1926
+- letter: Kees, stoker on the Marsdiep, to his sister: a sheep without a ticket, he paid
+- songs: Zon met een buitje (acoustic soul, red umbrella, rainbow), Vijf uur zon (bossa nova), Lichtjes over het eiland (country ballad), Regen op het dak (harp lullaby)
+- radio play 2: he steers to the light, the sea is flat as black glass; a small white rowing boat, a lantern on the bench, nobody in it; the oars are in, the wood is bone dry after wind force ten; a cup of coffee that still steams; and behind him, on his own ship, the bell rings
+- question: which thing of yours is so old that it deserves a name: a chair, a mug, a sweater
+- diary: the radio works for the first time, Harmen hums and denies it (26)
+- time machine: Monday 27 December 1926, frost all day, the new steamer, Agatha Christie found in a hotel, telephone over the ocean from 7 January 1927
+- documentary: the riddle of the eel (Aristotle, Freud, Schmidt, Sargasso Sea, the senders of the Azores)
+- riddle: dries all day and gets wetter = a towel; slide picture: tractor with lamps
+- find 2 of set 1: the old photo, somebody with a lantern in front of the hut, "tot gauw" and half a name on the back
+- walk: cloud forest in Costa Rica at one in the night, tree frogs
+- show facts: the school bell on Texel that rang on in the holidays; Harmen's cramp; wind force five = combing your hair
+- way in: a space hopper without brakes, it runs empty beside the desk
+- greeting: third Christmas day, nothing has to

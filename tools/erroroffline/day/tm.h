@@ -1,54 +1,72 @@
-/* the time machine of today: tm_draw(t, w). t = her story in seconds, w = the clock of the world: it goes on while she pauses */
-static void sign(float t,float den){ /* enamel station sign */
- int y=100,x=42;rect(x+14,y+34,4,76,0x141a2c);rect(x+138,y+34,4,76,0x141a2c);rect(x+15,y+34,1,76,0x404f69);rect(x+139,y+34,1,76,0x404f69);
- rect(x-3,y-3,162,44,0x0c1524);rect(x-2,y-2,160,42,0xe8e4d4);rect(x+1,y+1,154,36,0x1a2f63);for(int i=0;i<154;i++)put(x+1+i,y+1,0x3d5a9c);rect(x+4,y+4,20,1,0x5c7cc0);
- T("HELDER",120-tlen("HELDER",2)/2,y,2,0xf4f0e0);(void)t;
- if(den>0){int dw=tlen("DEN",2),a=120-dw/2-7;rect(a-3,y-45,dw+20,36,0x0c1524);rect(a-2,y-44,dw+18,34,0xe8e4d4);rect(a,y-42,dw+14,30,0x1a2f63);title("DEN",2,120-dw/2,y-43,0x9fb0d8,1);
-  int L=(dw+22)*cl((den-.3f)*1.5f,0,1);for(int i=0;i<L;i++){int Y=y-18-i*20/(dw+22);rect(a-4+i,Y,2,4,0xd6493a);put(a-4+i,Y+4,0x3b1016);}}
-}
-static void chart(float t,float t0){float q=t-t0;
- float z=.76f+.44f*ss(.2f,3.0f,q);float cx=120+(112-120)*ss(.2f,3.0f,q),cy=139+(152-139)*ss(.2f,3.0f,q);
- #define MX(lon) ((((lon)-4.2f)*120-cx)*z+120)
- #define MY(lat) (((53.6f-(lat))*198.6f-cy)*z+100)
- for(int y=0;y<202;y++)for(int x=0;x<W;x++){int mx=floorf((x-120)/z+cx),my=floorf((y-100)/z+cy);int L=(mx>=0&&my>=0&&mx<240&&my<278)?nl[my][mx]:(mx>=240||(my>=278&&mx>28));
-  float n=fbm(x*.03f,y*.03f);
-  int edge=0;for(int k=1;k<=6&&!edge;k++){int a=floorf((x-120+k)/z+cx),b=floorf((x-120-k)/z+cx),c=floorf((y-100+k)/z+cy),d=floorf((y-100-k)/z+cy);
-   #define NN(X,Y) (((X)>=0&&(Y)>=0&&(X)<240&&(Y)<278)?nl[Y][X]:((X)>=240||((Y)>=278&&(X)>28)))
-   if(NN(a,my)!=L||NN(b,my)!=L||NN(mx,c)!=L||NN(mx,d)!=L)edge=k;}
-  if(L){float v=8.2f+n*2-(edge&&edge<3?1.2f:0);u32 c=rp(SEP,12,v,x,y);if(edge==1)c=0x46301f;put(x,y,c);}
-  else{static const u32 S2[8]={0x1b3040,0x24455a,0x35596a,0x4a7079,0x628887,0x7f9f94,0x9fb5a0,0xc4cbae};float v=2.6f+n*1.6f;if(edge==2||edge==5)v+=1.8f;v+=((y+(int)(2*sinf(x*.12f+(q+AMB)*1.5f)))%9==0&&((x/7+y/9)&1))?1.0f:0;put(x,y,rp(S2,8,v,x,y));}}
- /* a barge crossing */
- {int bx=MX(5.30f)+6*sinf((q+AMB)*.25f)+q*1.4f,by=MY(52.78f)+(int)(sinf((q+AMB)*2));rect(bx-6,by,13,2,0x33191a);rect(bx-4,by+2,9,1,0x33191a);for(int i=0;i<13;i++){put(bx,by-1-i,0x33191a);for(int k=1;k<(13-i)/2+1;k++)put(bx+k,by-2-i,0xf4ead0);}}
- float d=ss(5.0f,7.6f,q);float x0=MX(5.06f),y0=MY(52.945f),x1=MX(5.385f),y1=MY(53.105f);
- for(int i=0;i<=80*d;i++){float s=i/80.f;if((i/4)&1)continue;int X=x0+(x1-x0)*s,Y=y0+(y1-y0)*s;rect(X-1,Y-1,3,3,0x33191a);rect(X,Y-1,2,2,0xd6493a);}
- float p=ss(2.2f,3,q);int hx=MX(4.76f),hy=MY(52.955f);if(p>.5f){rect(hx-2,hy-2,5,5,0x33191a);rect(hx-1,hy-1,3,3,0xd6493a);}
- title("Helder",1,(int)cl(hx-tlen("Helder",1)/2-6,3,200),hy-22,0xfff0dc,p);title("ZUIDERZEE",1,MX(5.36f)-tlen("ZUIDERZEE",1)/2-6,MY(52.62f)-8,0xfff0dc,p);title("start: januari 1927",1,-1,10,0xf6c561,ss(5.4f,6.1f,q));
- for(int i=0;i<W;i++){put(i,0,0x33191a);put(i,201,0x33191a);}}
-static void rewindfx(float t,float a,float b){ /* year wheel */
- float p=cl((t-a)/(b-a),0,1);p=p*p*(3-2*p);int y=(int)roundf(2026-100*p);int w=numw(y);int X=(W-w)/2,Y=74;
- for(int j=-10;j<44;j++)for(int i=-34;i<34+w;i++){int x=X+i,yy=Y+j;put(x,yy,0x0a0e1a);}
- for(int i=-34;i<34+w;i++){put(X+i,Y-10,0xd98d3c);put(X+i,Y+43,0xd98d3c);}
- num(y,X,Y,0xfff0dc,1,1);
- for(int s=0;s<2;s++){float cx=s?X+w+16:X-18,cy=Y+16;for(int k=0;k<8;k++){float A=-(p*26)*(s?-1:1)+k*.7854f;for(int r=6;r<11;r++)put(cx+r*cosf(A),cy+r*sinf(A),0xd98d3c);}for(int k=0;k<40;k++){put(cx+7*cosf(k*.157f),cy+7*sinf(k*.157f),0xf6c561);put(cx+3*cosf(k*.157f),cy+3*sinf(k*.157f),0x9a5a2c);}}}
-static void ftm(float t){
- float loud=aenv[(int)(t*30)<na?(int)(t*30):na-1];
- if(t<20.9f||t>45.5f){
-  float a=5.4f,b=9.2f,st=t+4;OLD=0;float sp=0;
-  if(t>=a&&t<b){float p=(t-a)/(b-a);st=a+4-(ss(0,1,p))*16+20;st=floorf(st*12)/12;OLD=p>.55f;sp=ss(.12f,.6f,p);}
-  else if(t>=b&&t<21){OLD=1;st=t+12;sp=1;}
-  else if(t>45.5f){sp=1-ss(47.6f,49.4f,t);OLD=t<48.5f;st=t+6;}
-  scene(st+AMB,loud,.95f);
-  if(t>=a&&t<b){float p=(t-a)/(b-a);int d=sinf(p*3.14f)*4;for(int y=0;y<202;y++)if(((y+(int)((t+AMB)*60))%34)<3)for(int x=0;x<W;x++){u8*q=fb[y][x];q[0]=q[0]*.7f+60;q[1]=q[1]*.7f+50;q[2]=q[2]*.7f+36;}(void)d;}
-  if(sp>0)sepia(t+AMB,sp);
-  if(t<a){title("TIJDMACHINE",2,-1,34,0xfff0dc,io(t,.7f,5.2f));title("26 december",1,-1,16,0xf6c561,io(t,.5f,5.2f));}
-  if(t>=a&&t<b+.3f)rewindfx(t,a,b-.5f);
-  if(t>9.4f&&t<21){title("zondag 26 december",1,-1,8,0xf8eacb,io(t,9.8f,15.1f));float p=io(t,9.8f,15.1f);if(p>0)num(1926,(W-numw(1926))/2,26,0xf8eacb,p,1);title("de hele dag vorst",1,-1,0,0xf8eacb,io(t,15.6f,20.9f));title("max -1,3\177   min -4,5\177",1,-1,16,0xead3a9,io(t,16.4f,20.9f));}
-  if(t>45.5f)title("Tot morgen",2,-1,16,0xfff0dc,io(t,50.1f,54.6f));
-  if(t>20)fade(t<21?1-ss(20.4f,20.9f,t):ss(45.5f,46.1f,t));
- }else if(t<26.7f){street(t+AMB);sepia(t+AMB,1);sign(t,t<23.0f?0:.001f+ss(23.6f,25.2f,t)*1.1f);fade(fminf(ss(20.9f,21.4f,t),1-ss(26.2f,26.7f,t)));}
- else if(t<36){chart(t,26.7f);fade(fminf(ss(26.7f,27.2f,t),1-ss(35.5f,36,t)));}
- else{fuji(t+AMB);sepia(t+AMB,.45f);title("Japan",2,-1,8,0xfff0dc,io(t,37.2f,44.9f)*0+io(t,37.2f,39.6f));title("keizer Hirohito, 25 jaar",1,-1,166,0xfff0dc,io(t,39.6f,45.2f));fade(fminf(ss(36,36.5f,t),1-ss(45,45.5f,t)));}
- fade(fminf(ss(0,1.1f,t),1-ss(53.6f,54.7f,t)));}
-static void tm_draw(float t,float w){AMB=w-t;ftm(fminf(t,54.9f));}
+/* the time machine of 27 December 2026: Monday 27 December 1926. tm_draw(t,w): t = her story in seconds, w = the clock of the world, it goes on while she pauses */
+static void hands(float cx,float cy,float R,float a,float w,u32 c){for(float r=-R*.16f;r<R;r+=.5f){float k=w*(1-.5f*cl(r/R,0,1));for(float e=-k;e<=k;e+=.6f)put(cx+r*sinf(a)+e*cosf(a),cy-r*cosf(a)+e*sinf(a),c);}}
+/* 1: a clock as big as the screen, running backwards */
+static void t_clock(float u,float L,float q){float p=ss(L*.42f,L-.5f,u),sp=u*u*1.5f;
+ for(int y=0;y<202;y++)for(int x=0;x<W;x++){float v=1.4f+2*(ns(x*.05f,y*.012f)-.5f)+((x+3)%40<2?-1:0)+2.2f*expf(-((x-120)*(x-120)+(y-96)*(y-96))/9000.f);put(x,y,rp(BRK,7,v,x,y));}
+ /* wheels behind the dial */for(int g=0;g<4;g++){float cx=(const float[]){24,214,30,212}[g],cy=(const float[]){46,40,164,166}[g],R=(const float[]){30,24,26,32}[g],a=-(sp*.9f+q*.3f)*(g&1?-1:1)*30/R;for(int y=cy-R-6;y<=cy+R+6;y++)for(int x=cx-R-6;x<=cx+R+6;x++){float dx=x-cx,dy=y-cy,r=sqrtf(dx*dx+dy*dy);if(r>R+6)continue;float an=atan2f(dy,dx)-a;float tooth=sinf(an*14);if(r>R+(tooth>0?5:0)||r<R*.2f)continue;int spoke=r>R*.42f&&r<R*.76f&&sinf(an*5)<.3f;if(spoke)continue;float v=3.4f-(dx*.6f+dy*.8f)/R*1.6f+(r>R-2?1:0);put(x,y,rp(WARM,5,v*.7f,x,y));}}
+ const float cx=120,cy=100,R=82;for(int y=cy-R-8;y<=cy+R+8;y++)for(int x=cx-R-8;x<=cx+R+8;x++){float dx=x+.5f-cx,dy=y+.5f-cy,r=sqrtf(dx*dx+dy*dy);if(r>R+8||y>201)continue;float li=(-dx*.6f-dy*.8f)/(r+.1f);if(r>R)put(x,y,rp(LND,8,3.8f+li*2.6f*sinf((r-R)/8*3.14f),x,y));else put(x,y,rp(SEP,12,10.4f-1.5f*(r/R)*(r/R)+li*.5f+(ns(x*.09f,y*.09f)-.5f)*.9f,x,y));}
+ for(int k=0;k<60;k++){float a=k*.10472f;for(float r=k%5?R-5:R-10;r<R-2;r+=.6f){put(cx+r*sinf(a),cy-r*cosf(a),0x3a241c);if(k%5==0)put(cx+r*sinf(a)+1,cy-r*cosf(a),0x3a241c);}}
+ for(int h=1;h<=12;h++){char s[4];sprintf(s,"%d",h);float a=h*.5236f;T(s,cx+62*sinf(a)-tlen(s,1)/2,cy-62*cosf(a)-10,1,0x3a241c);}
+ T(CODE,cx-tlen(CODE,1)/2,cy+26,1,0x9a7a5a);
+ hands(cx,cy,42,-sp*.7f-.6f,3.4f,0x2a1814);hands(cx,cy,64,-sp*8.4f+1.f,2.6f,0x2a1814);hands(cx,cy,70,-sp*30.f,.9f,0xb93a1e);po(cx,cy,5,5,0xf6d080,0xb07a30,0x6a4418);
+ if(p>0){int y=(int)roundf(2026-100*p),w=numw(y),X=(W-w)/2,Y=82;for(int j=-6;j<40;j++)for(int i=-22;i<w+22;i++)put(X+i,Y+j,j<-4||j>37?0xd98d3c:0x140d10);num(y,X,Y,0xfff0dc,1,1);}
+ else title("TIJDMACHINE",2,-1,4,0xfff0dc,io(u,.5f,L*.42f));
+ if(u>L*.5f)for(int k=0;k<10;k++){float a=fmodf(q*.8f+k*.1f,1);int X=hf(k,3)*250-10+30*a,Y=-20+a*240,f=(int)(q*9+k)&3;rect(X,Y,f==1?4:14,12,0xf4ead0);rect(X,Y,f==1?4:14,3,0xb93a1e);}}
+/* 2: frost over the polder: a frozen canal, a mill, bare willows and people on skates */
+static void t_frost(float u,float L,float q){for(int y=0;y<112;y+=2)for(int x=0;x<W;x+=2){float g=y/112.f;float d=sqrtf((x-176)*(x-176)+(y-78)*(y-78));float v=5.6f+3.2f*g+(d<9?5:3*expf(-(d-9)/26.f))+2.0f*(fbm(x*.014f+q*.012f,y*.07f)-.5f);PUT2(SKY,12,v);}
+ for(int x=0;x<W;x++){int h=3+4*ns(x*.06f,3)+(ns(x*.2f,8)>.7f?3:0);rect(x,112-h,1,h,0x979c9f);}
+ /* mill */{int mx=52,my=112;for(int j=0;j<38;j++){float w=7+j*.16f;for(int i=-w;i<=w;i++)put(mx+i,my-38+j,rp(SKY,12,3.6f-2*i/w+(j%5==0?-1:0),mx+i,my+j));}for(int j=0;j<8;j++)rect(mx-8+j/2,my-39-j,17-j,1,0x323f58);rect(mx-12,my-14,25,2,0x404f69);for(int s=0;s<4;s++){float a=q*.35f+s*1.5708f;for(float r=3;r<35;r+=.6f){float X=mx+r*cosf(a),Y=my-38+r*sinf(a);put(X,Y,0x323f58);if(r>9)for(int e=1;e<6;e++)if(((int)r%4)==0||e==5)put(X-e*sinf(a),Y+e*cosf(a),0x51617a);}}}
+ /* land white with rime */for(int y=112;y<202;y++)for(int x=0;x<W;x++){float d=y-111;float c=120+30*sinf(d*.018f),w=12+d*1.05f;float e=fabsf(x-c)/w;if(e<1){float z=40/d;float v=6.4f+1.2f*sinf(z*8+x*.01f)+(ns(x*.05f*z*3,z*6)-.5f)*2.6f+2.6f*expf(-powf((x-150)/(14+d*.4f),2));if(fabsf(sinf((x-c)*.045f+d*.09f))<.035f)v+=2.2f;put(x,y,rp(SKY,12,v,x,y));}else{float v=8.2f+(ns(x*.16f,y*.4f)-.5f)*3.6f-(e<1.08f?3.4f:0);put(x,y,rp(SKY,12,v,x,y));}}
+ /* willows */for(int k=0;k<3;k++){int X=(const int[]){12,214,232}[k],Y=(const int[]){164,150,186}[k],h=(const int[]){34,26,44}[k];for(int j=0;j<h;j++){int w=3+h/16+(j<5?2:0);rect(X-w/2,Y-h+j,w,1,0x3a3a48);put(X-w/2,Y-h+j,0xd2c09c);}for(int b=0;b<11;b++){float a=-2.7f+b*.22f;pl(X,Y-h,X+h*.62f*cosf(a)+.6f*sinf(q+b),Y-h+h*.8f*sinf(a),1,b&1?0x3a3a48:0x7d8896);}}
+ /* skaters: near and far */for(int k=0;k<6;k++){float d=14+k*13;float sp_=(k&1?1:-1)*(9+k*4);float X=fmodf(k*53+q*sp_+900,300)-30;float c=120+30*sinf(d*.018f),w=(12+d*1.05f)*.86f;X=c-w+fmodf(X+60,2*w);float s=.35f+d*.0105f;float Y=111+d,ph=q*2.4f+k*2;int dir=k&1?1:-1;float le=dir*s*4;u32 cc=(const u32[]){0x3b2a30,0x4a3a2a,0x2a3444,0x5a2a2a,0x33402e,0x2a2a34}[k];pl(X,Y-9*s,X+7*s*sinf(ph),Y,2*s,0x1c1a20);pl(X,Y-9*s,X-7*s*sinf(ph),Y-2*s*fabsf(cosf(ph)),2*s,0x1c1a20);pb(X-3*s+le*.4f,Y-20*s,7*s,12*s,cc);po(X+le,Y-23*s,2.8f*s,3*s,0xf0d0b0,0xc89a78,0x8a6448);pb(X+le-3*s,Y-27*s,6*s,2.4f*s,0x1c1a20);if(k%3==0)pl(X-le,Y-18*s,X-le*3.2f-dir*4*s,Y-17*s+sinf(q*6)*s,2*s,0xb93a1e);pl(X,Y-16*s,X+5*s*cosf(ph),Y-12*s,1.6f*s,cc);for(int i=-4;i<5;i++)put(X+i*s,Y+1,0x7d8896);}
+ for(int i=0;i<26;i++){float a=fmodf(hf(i,1)+q*.07f,1);put(hf(i,2)*W+5*sinf(q*.6f+i),a*200,0xfff6da);}
+ sepia(q,.55f);title("maandag 27 december",1,-1,6,0xf8eacb,io(u,.7f,L*.55f));{float p=io(u,.7f,L*.55f);if(p>0)num(1926,(W-numw(1926))/2,20,0xf8eacb,p,1);}title("overdag -1,4\177",1,-1,8,0xf8eacb,io(u,L*.57f,L-.3f));title("'s nachts -3,8\177",1,-1,24,0xead3a9,io(u,L*.63f,L-.3f));}
+/* 3: the harbour of Helder and the new boat */
+static void t_boat(float u,float L,float q,float at){for(int y=0;y<118;y+=2)for(int x=0;x<W;x+=2){float d=sqrtf((x-30)*(x-30)+(y-90)*(y-90));float v=5.0f+4*y/118.f+3*expf(-d/60.f)+2.8f*(fbm(x*.016f+q*.03f,y*.05f)-.5f);PUT2(SKY,12,v);}
+ for(int k=0;k<6;k++){int x=k*44-14+(h2(k,3)%9),h=24+h2(k,5)%17;for(int j=0;j<h;j++)for(int i=0;i<34;i++)put(x+i,118-h+j,rp(BRK,7,2.2f+hf(k,1)+(j%4==0?-.8f:0)-i*.03f,x+i,j));for(int j=0;j<13;j++)rect(x+j,118-h-j,34-2*j,1,j<2?0xd2c09c:0x46303a);for(int w=0;w<6;w++)rect(x+4+(w%3)*10,118-h+5+(w/3)*12,5,7,hf(k,w+3)>.5f?0xf6c561:0x263148);}
+ for(int k=0;k<5;k++){int mx=12+k*52;rect(mx,56,2,64,0x4a3830);for(int i=-10;i<=10;i++)put(mx+i,70,0x4a3830);for(int j=0;j<46;j++)if(j%2){put(mx-j/4,58+j,0x65748a);put(mx+j/4,58+j,0x65748a);}}
+ for(int y=118;y<176;y++)for(int x=0;x<W;x++){float d=y-117,z=50/d;float w=sinf(z*5+q*1.1f+x*.02f)+.8f*(ns(x*.05f*z-q*.3f,z*6)-.5f);put(x,y,rp(SEA,11,3.6f+w*.8f+2.6f*expf(-powf((x-30)/(14+d),2))*cl(w+.4f,0,1),x,y));}
+ for(int i=0;i<16;i++){float X=hf(i,3)*W,Y=126+hf(i,4)*46;rect(X+3*sinf(q*.3f+i),Y,5+hf(i,5)*12,2,0xf0ead0);rect(X+3*sinf(q*.3f+i)+1,Y+2,4+hf(i,5)*9,1,0x82a09a);}
+ float in=1-ss(0,3.2f,u);int cars=u<at?(int)cl((u-L*.42f)*1.4f,0,3):4;steamer(112+in*150,158+sinf(q*1.2f),2.5f,q,cars>3?3:cars,1);
+ /* the quay, and those who want to come along */for(int y=176;y<202;y++)for(int x=0;x<W;x++){int r=(y-176)/6,o=(r&1)*9;put(x,y,rp(PTH,8,3.8f+1.6f*hf((x+o)/18,r)-((y-176)%6==0||(x+o)%18==0?1.6f:0)+(y<178?1.4f:0),x,y));}
+ for(int k=0;k<11;k++){float X=10+k*22+(u>L*.35f&&k<8?2*sinf(q*3+k):0),Y=194+(k&1)*4;int b=(int)(q*2+k)%3==0;u32 c=(const u32[]){0x2a2430,0x4a3024,0x33384a,0x5a2a30,0x2e3a2e}[k%5];if(k%4==1){for(int j=0;j<16;j++)rect(X-3-j/4,Y-17+j-b,7+j/2,1,c);}else{rect(X-3,Y-17-b,8,11,c);rect(X-3,Y-7,3,8,0x1c1a20);rect(X+2,Y-7,3,8,0x1c1a20);}po(X+.5f,Y-21-b,3.4f,3.8f,0xf0d0b0,0xc89a78,0x8a6448);rect(X-4,Y-25-b,9,2,k%4==1?0xb93a1e:0x1c1a20);if(k%4!=1)rect(X-2,Y-28-b,5,3,0x1c1a20);if(k%3==0){pl(X+4,Y-15-b,X+8,Y-24-b+3*sinf(q*6+k),2,c);}if(k==5){po(X+15,Y-5,7,5,0xf4ead0,0xd2c09c,0xa89880);po(X+22,Y-8,2.6f,2.4f,0x3a3438,0x2a2430,0x1c1a20);rect(X+11,Y,2,3,0x2a2430);rect(X+18,Y,2,3,0x2a2430);}}
+ /* the queue of one car */if(u>at-.2f){float z=ss(at-.2f,at+1.1f,u);float X=270-z*92;PX=put;pb(X-22,181,44,11,0x2a3444);pb(X-12,170,26,12,0x3a4a60);pb(X-9,172,9,8,0xcfe0dc);pb(X+3,172,8,8,0xcfe0dc);pb(X-24,184,4,4,0xf6d080);for(int w=-1;w<2;w+=2){po(X+w*14,193,6,6,0x5a5048,0x1c1a20,0x141418);po(X+w*14,193,2.4f,2.4f,0xd2c09c,0xa08a68,0x7a6448);}if(z>.9f&&((int)(ot*3)&1))TO("toet!",X-34,152,1,0xfff0dc);}
+ sepia(q,.42f);title("de Marsdiep",2,-1,2,0xfff0dc,io(u,1.6f,L*.5f));title("40 meter, 600 mensen",1,-1,6,0xf8eacb,io(u,L*.52f,at-.2f>L*.56f?at:L*.7f));}
+/* 4: they look for a writer in the dark; and there she sits, in a hotel with music */
+static void t_agatha(float u,float L,float q,float hotel){float h=ss(hotel-1.2f,hotel+.2f,u);if(h<.5f){for(int y=0;y<202;y+=2)for(int x=0;x<W;x+=2){float hz=104+16*sinf(x*.02f+1)+7*ns(x*.05f,2);float v;if(y<hz)v=1.3f+2.6f*powf(y/110.f,2)+2.6f*(fbm(x*.016f+q*.03f,y*.045f)-.5f)+3*expf(-((x-192)*(x-192)+(y-36)*(y-36))/700.f);else v=1.7f-(y-hz)*.004f+(ns(x*.09f,y*.16f)-.5f)*2.2f;PUT2(NAV,8,v);}
+  po(192,36,11,11,0xfffbe0,0xe8e0b8,0xc8bc90);for(int y=22;y<54;y++)for(int x=160;x<226;x++)if(fbm(x*.03f+q*.05f,y*.09f)>.56f&&(B4[y&3][x&3]+.5f)/16<.6f)put(x,y,0x1a2a4a);
+  /* bare trees */for(int k=0;k<5;k++){int X=(const int[]){10,44,98,168,228}[k],Y=128+(k&1)*14,H_=46+k%3*12;for(int j=0;j<H_;j++)rect(X-(j>H_-9),Y-H_+j,2+(j>H_-9)*2,1,0x080c18);for(int b=0;b<8;b++){float a=-2.6f+b*.3f;pl(X,Y-H_*.55f-b,X+20*cosf(a),Y-H_*.55f-b+24*sinf(a),1,0x080c18);}}
+  /* her car, left on the hill, the lamps still on */{int X=66,Y=132;pb(X-20,Y-8,42,9,0x10182c);pb(X-20,Y-8,42,1,0x5f8aa6);pb(X-10,Y-19,23,12,0x10182c);pb(X-10,Y-19,23,1,0x5f8aa6);pb(X-7,Y-17,8,8,0x274064);pb(X+3,Y-17,7,8,0x274064);po(X-13,Y+2,5,5,0x274064,0x0a1020,0x05070f);po(X+14,Y+2,5,5,0x274064,0x0a1020,0x05070f);glow(X+26,Y-3,20,0xf8dc90,.6f);pb(X+20,Y-6,3,4,0xfff2c0);}
+  /* long rows of lanterns come over the moor */for(int r=0;r<4;r++)for(int k=0;k<9;k++){float s=.45f+r*.24f,X=fmodf(k*31+r*13+q*(3+r*1.6f),280)-20,Y=140+r*17+3*sinf(X*.05f+r)-fabsf(sinf(q*3+k))*s;pb(X-2*s,Y-9*s,5*s,9*s,0x080c18);po(X,Y-11*s,2.2f*s,2.4f*s,0x3a3a48,0x1a2030,0x080c18);float lx=X+6*s,ly=Y-5*s+sinf(q*3+k)*s;glow(lx,ly,9+7*s,0xf0b048,.55f);pb(lx-1,ly-1,1+2*s,1+2*s,0xfff2c0);}
+  title("Agatha Christie",1,-1,4,0xfff0dc,io(u,1.f,hotel-1.4f));{float p=io(u,TM_WEG-TS[3]-.6f,hotel-1.4f);title("11 dagen weg",1,-1,20,0xf6c561,p);}if(h>0)fade(1-h*2);
+ }else{ /* the lounge */
+  for(int y=0;y<202;y++)for(int x=0;x<W;x++){float v;if(y<150){v=2.4f+((x/9)&1?.45f:0)+1.9f*expf(-((x-58)*(x-58)+(y-52)*(y-52))/3400.f)+1.7f*expf(-((x-196)*(x-196)+(y-60)*(y-60))/2600.f)+(((x%18)-9)*((x%18)-9)+((y%22)-11)*((y%22)-11)<9?.8f:0);if(y>112)v=(y<115?3.6f:1.9f)+(x%24<2?-1:0);put(x,y,rp(RED,8,v,x,y));}else put(x,y,rp(BRK,7,3+((x+(y-150)*2)%26<2?-1.2f:0)+(ns(x*.06f,y*.6f)-.5f)*1.4f,x,y));}
+  /* window, still night */rect(98,20,48,66,0x3a2018);rect(101,23,42,60,0x111b33);for(int i=0;i<20;i++){float a=fmodf(hf(i,1)+q*.12f,1);put(101+hf(i,2)*41,23+a*59,0xd4c0a4);}rect(121,23,2,60,0x3a2018);rect(101,52,42,2,0x3a2018);for(int s=0;s<2;s++)for(int j=0;j<74;j++)rect(s?142+ (j>50?0:(50-j)/12):90-(j>50?0:0),18+j,9-(s?(50-j)/12*(j<50):(j-50)/9*(j>50)),1,(j+s)%9<4?0xc8963c:0x9a6a28);
+  /* band in the corner: a piano that plays the charleston */{rect(170,86,62,64,0x24121f);rect(170,86,62,2,0x7a5040);rect(164,112,68,9,0x3a2028);for(int i=0;i<16;i++)rect(166+i*4,113,3,6,(int)(ot*8+hf(i,(int)(ot*6))*3)%7==i%7?0xd8c8a0:0xf8f0e0);int X=196,b=(int)(ot*4)&1;rect(X-9,118-b,19,26,0x141018);po(X,110-b,7,8,0xf0c8a0,0xc89070,0x8a5a48);rect(X-7,101-b,14,5,0x141018);pl(X-8,122-b,X-20+3*sinf(ot*9),118,3,0x141018);pl(X+8,122-b,X+18+3*sinf(ot*8),118,3,0x141018);}
+  /* standard lamp */rect(57,44,2,106,0xc8963c);for(int j=0;j<18;j++)rect(48-j/2,28+j,20+j,1,mix(0xfff2c0,0xf0a848,j/18.f));rect(50,150,16,2,0x7a5020);glow(58,44,60,0xf8c868,.28f);
+  /* the lady behind her newspaper: we see hat, hands and a pair of eyes that peeps */{int X=98,Y=150;po(X,Y-18,34,26,0x6a8a78,0x4a6a5c,0x2e463e);rect(X-34,Y-16,68,22,0x3e5a4e);rect(X-34,Y-16,68,1,0x7a9a88);rect(X-30,Y+6,4,6,0x24121f);rect(X+27,Y+6,4,6,0x24121f);rect(X-14,Y-8,12,30,0x34507a);rect(X+2,Y-8,12,30,0x34507a);rect(X-16,Y+20,13,4,0x24121f);rect(X+2,Y+20,13,4,0x24121f);
+   int pk=fmodf(u-hotel,3.4f)>1.7f?7:0;po(X,Y-49-pk,10,11,0xffe0c0,0xe8b890,0xb08060);for(int j=0;j<10;j++)rect(X-13+(j<4?4-j:0),Y-62-pk+j,26-(j<4?8-2*j:0),1,j>6?0xd8b058:0x5a3050);if(pk){rect(X-5,Y-50-pk,3,2,0xffffff);rect(X+3,Y-50-pk,3,2,0xffffff);rect(X-4+((int)(ot*2)&1),Y-50-pk,2,2,0x1c1a20);rect(X+4+((int)(ot*2)&1),Y-50-pk,2,2,0x1c1a20);}
+   for(int j=0;j<40;j++)for(int i=-30;i<=30;i++){float v=10.6f-(abs(i)<2?3:0)-j*.02f;if(j>9&&j%4==1&&abs(i)>4&&abs(i)<27&&hf(i/3,j)>.2f)v=6;if(j>16&&j<32&&i>6&&i<24)v=5.5f+3*hf(i/4,j/4);put(X+i,Y-46+j,rp(SEP,12,v,i+99,j));}T("ZOEK",X-tlen("ZOEK",1)/2-1,Y-47,1,0x2a1814);po(X-31,Y-26,4,5,0xffe0c0,0xe8b890,0xb08060);po(X+31,Y-26,4,5,0xffe0c0,0xe8b890,0xb08060);}
+  float p=io(u,hotel+2.6f,L-.3f);title("Wie weet waarom?",1,-1,2,0xfff0dc,p);if(h<1)fade((h-.5f)*2);}}
+/* 5: New York on the left, London on the right, and a voice that hops over the ocean */
+static void t_phone(float u,float L,float q,float dol){for(int y=0;y<202;y+=2)for(int x=0;x<W;x+=2){float v;if(y<150)v=.8f+3.2f*powf(y/150.f,1.5f)+1.6f*(fbm(x*.02f+q*.02f,y*.04f)-.5f);else{float d=y-149;v=1.6f+.9f*sinf(300/(d+6)+q*1.4f+x*.03f)+(ns(x*.09f-q*.3f,y*.3f)-.5f)*1.6f;}PUT2(NAV,8,v);}
+ for(int i=0;i<40;i++){int X=hf(i,1)*W,Y=hf(i,2)*92;put(X,Y,((i+(int)(q*2))%7)?0x5f8aa6:0xfff6e0);}
+ for(int k=0;k<8;k++){int h=(const int[]){40,64,52,96,58,78,44,30}[k],x=-4+k*11;for(int j=0;j<h;j++)rect(x,152-h+j,10,1,k&1?0x141e38:0x1c2a48);if(k==3){for(int j=0;j<18;j++)rect(x+5-(18-j)/18.f*0-j/5,152-h-18+j,1+j/5*2,1,0x1c2a48);}for(int j=4;j<h-3;j+=5)for(int i=1;i<9;i+=3)if(hf(x+i,j)>.42f)rect(x+i,152-h+j,2,2,hf(i+(int)(q*.5f),j+k)>.12f?0xf6c561:0x7a5a34);}
+ {int x=206;rect(x,66,14,86,0x1c2a48);rect(x,66,2,86,0x3a5c82);for(int j=0;j<20;j++)rect(x+7-j*.36f,46+j,1+j*.72f,1,0x24385a);po(x+7,76,5.4f,5.4f,0xfff6d0,0xf6dc90,0xd8b060);pl(x+7,76,x+7,73,1,0x2a1814);pl(x+7,76,x+10,77,1,0x2a1814);for(int k=0;k<5;k++){int X=150+k*22;if(k==2)continue;int h=20+h2(k,8)%16;rect(X,152-h,20,h,0x141e38);rect(X+3,146-h,4,7,0x141e38);for(int w=0;w<4;w++)rect(X+3+(w&1)*8,157-h+(w>>1)*8,3,4,hf(k,w)>.35f?0xf6c561:0x1c2a48);}}
+ /* masts, and the voice as rings of light over the water */for(int s=0;s<2;s++){int X=s?146:92;for(int j=0;j<44;j++){int w=1+j/9;put(X-w,108+j,0xb8c4c4);put(X+w,108+j,0xb8c4c4);if(j%6==0)rect(X-w,108+j,2*w,1,0x70909a);}rect(X-1,104,3,3,((int)(ot*2)+s)&1?0xff5a40:0x7a2420);}
+ for(int k=0;k<14;k++){float a=fmodf(q*.42f+k/14.f,1);float s=((int)(q*.42f+k/14.f+0)&1)?a:a;float X=92+54*s,Y=105-58*4*s*(1-s)*.62f;int on=(k%7)<4;if(on){glow(X,Y,9,0x7fffe0,.5f);rect(X-1,Y-1,3,3,0xd8fff4);}}
+ /* two people with candlestick telephones */for(int s=0;s<2;s++){int X=s?204:38,d=s?-1:1,Y=202,b=((int)(ot*2.2f)+s)&1&&sinf(q*.8f)*(s?1:-1)>0;for(int j=0;j<30;j++)rect(X-15-j/4,Y-30+j,30+j/2,1,s?0x3a3048:0x4a3a2a);po(X,Y-42-b,11,13,0xffe0c0,0xe0a880,0x9a6a50);if(s){for(int j=0;j<9;j++)rect(X-13,Y-58-b+j,26,1,j<6?0x24202c:0x4a4456);rect(X-17,Y-50-b,34,2,0x24202c);}else{po(X-1,Y-56-b,13,7,0x9a5a30,0x7a4020,0x4a2414);rect(X-13,Y-50-b,4,17,0x7a4020);rect(X-10,Y-52-b,3,9,0x7a4020);}
+  rect(X+d*3,Y-45-b,2,3,0x1c1418);rect(X+d*8,Y-45-b,2,3,0x1c1418);if(b)po(X+d*6,Y-36-b,3,3,0x7a2a2a,0x5a1c1c,0x3a1010);else rect(X+d*4-1,Y-36,5,1,0x9a3a3a);int px=X+d*21;rect(px-1,Y-34,3,34,0xd6a24a);rect(px-1,Y-34,1,34,0xffe8a8);po(px-d*3,Y-36,5,5,0x5a5460,0x2a2630,0x141218);rect(px-6,Y-3,13,3,0xd6a24a);pl(X-d*13,Y-41-b,X-d*13,Y-33-b,5,0x2a2630);}
+ title("NEW YORK",1,4,16,0xc8d4e0,io(u,1.2f,L-.4f));title("LONDEN",1,236-tlen("LONDEN",1),19,0xc8d4e0,io(u,1.6f,L-.4f));title("7 januari 1927",1,-1,-1,0xf6c561,io(u,.8f,dol-1.2f));
+ if(u>dol-1.1f){int n=cl((u-dol+1.1f)*50,0,75);char s[16];sprintf(s,"$ %d",n);title(s,2,-1,0,0xfff2c0,io(u,dol-1.1f,L-.2f));title("voor 3 minuten",1,-1,34,0xf6c561,io(u,dol+.2f,L-.2f));}}
+/* 6: back: the same water, the boat of today, and the old one as a breath of steam beside it */
+static void t_now(float u,float L,float q,float w){float sp=1-ss(.2f,2.2f,u);sunrain(w,.35f,ss(2.2f,4.5f,u)*.9f);for(int y=150;y<172;y++)for(int x=0;x<W;x++){float d=y-120,z=60/d;put(x,y,rp(SEA,11,4.4f+.8f*sinf(z*9+q*1.6f+x*.03f)+(ns(x*.06f-q*.4f,y*.35f)-.5f)*2.6f,x,y));}
+ {float gx_=206-u*5,k=ss(.5f,2,u)*(1-ss(L-4.5f,L-1.6f,u));if(k>.05f){static u8 kp[202][W][3];memcpy(kp,fb,sizeof kp);steamer(gx_-20,136,1.35f,q,2,1);for(int y=0;y<202;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>k*.62f)memcpy(fb[y][x],kp[y][x],3);}}
+ /* the double-deck ferry of now */{float X=-60+u*17,Y=160+sinf(q*1.1f);pb(X-66,Y-13,132,13,0x24508a);pb(X-66,Y-13,132,2,0x5a90c8);for(int j=0;j<13;j++){pb(X-66+j*.2f-3,Y-13+j,3,1,0x24508a);pb(X+63-j*.6f+3,Y-13+j,3,1,0x24508a);}pb(X-60,Y-29,120,16,0xf4f4ec);pb(X-60,Y-29,120,1,0xffffff);pb(X-54,Y-25,108,6,0x3a5a78);for(int i=0;i<18;i++)pb(X-54+i*6,Y-25,1,6,0xf4f4ec);pb(X-46,Y-39,92,10,0xe4e8e4);pb(X-42,Y-36,84,4,0x3a5a78);for(int i=0;i<14;i++)pb(X-42+i*6,Y-36,1,4,0xe4e8e4);for(int s=-1;s<2;s+=2){pb(X+s*38-8,Y-47,16,8,0xf4f4ec);pb(X+s*38-7,Y-45,14,4,0x24384e);}pb(X-6,Y-53,12,14,0xd84a3a);pb(X-6,Y-53,12,3,0xf0f0e8);for(int k=0;k<7;k++){int b=((int)(q*4)+k)&1;pb(X-36+k*11,Y-43-b,2,4,(const u32[]){0xd8a030,0xc8505a,0x3a7a8a}[k%3]);pb(X-36+k*11,Y-45-b,2,2,0xf0c8a0);if(b)pl(X-34+k*11,Y-43,X-31+k*11,Y-48,1,0xf0c8a0);}for(int i=-70;i<70;i+=2)put(X+i,Y+1+(int)(1.5f*sinf(i*.4f+q*5)),0xffffff);for(int i=0;i<30;i++)rect(X-72-i*2,Y-1+(int)(2*sinf(i*.6f+q*4)),3,1,i<14?0xffffff:0xb8ccc4);}
+ dikewalk(w,0);{/* Glovia waves */int X=196,Y=184;PX=put;pb(X-3,Y-10,2,10,0xe8b898);pb(X+2,Y-10,2,10,0xe8b898);for(int j=0;j<15;j++)pb(X-3-j*.24f,Y-24+j,7+j*.48f,1,j&1?0xe8a030:0xf0b848);po(X,Y-30,8,9,0xc86a3a,0xa84a28,0x7a3018);po(X-1,Y-29,4.6f,5,0xffe0c0,0xf4c4a0,0xd89a78);pl(X-4,Y-21,X-12+3*sinf(ot*7),Y-36,2,0xf0c8a0);pl(X+4,Y-21,X+8,Y-13,2,0xf0b848);}
+ if(sp>0)sepia(q,sp);title("Zwaai maar!",2,-1,6,0xfff6da,io(u,L-4.2f,L-.2f));}
+static void tm_draw(float t,float w){t=fminf(t,TTOT-.05f);int k=0;while(k<5&&t>=TS[k+1])k++;float u=t-TS[k],L=TS[k+1]-TS[k],q=floorf(w*12)/12;PX=put;OLD=0;
+ if(k==0)t_clock(u,L,q);else if(k==1)t_frost(u,L,q);else if(k==2)t_boat(u,L,q,TM_AUTO-TS[2]);else if(k==3)t_agatha(u,L,q,TM_HOTEL-TS[3]);else if(k==4)t_phone(u,L,q,TM_DOLLAR-TS[4]);else t_now(u,L,q,w-TS[5]);
+ fade(fminf(ss(0,k?.55f:1.1f,u),1-ss(L-(k==5?1.2f:.5f),L-.02f,u)));}
 /* moments without words at the start of a part: while she is silent the picture may run on to the second number */
-static const float TMFREE[][2]={{0,1.1f},{5.3f,9.25f},{20.4f,21.4f},{26.2f,27.2f},{35.5f,36.5f},{45,46.1f},{-1,0}};
+static const float TMFREE[][2]={{0,1.1f},{6.45f,7.6f},{19.2f,20.4f},{33.35f,34.5f},{49.95f,51.1f},{62.6f,63.8f},{-1,0}};
