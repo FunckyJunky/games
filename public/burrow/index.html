@@ -44,26 +44,41 @@ video{display:block;width:100%;aspect-ratio:16/9;background:#000;margin-bottom:1
 dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px 20px;margin:0}dt{color:#ffb53d}dd{margin:0}@media(max-width:600px){dl{display:block}dd{margin:0 0 14px}}
 .sm{font-size:13px;color:#a9b6bf;margin-top:12px!important}footer{padding:24px max(16px,6vw) calc(env(safe-area-inset-bottom) + 28px);background:#06070a;font-size:13px;color:#a9b6bf}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mk i{animation:none}}
+.dig{height:170vh}.cue{align-self:center;color:#e3ecf0;background:#06070a;padding:6px 12px;margin:14px 0 0!important}#site .hero .slab{margin-top:auto}
+.plain .dig{height:12vh}.plain #lang,.plain .acts button,.plain #di,.plain #play .row,.plain .cue,.plain #play .sm{display:none!important}.plain #c{position:fixed;inset:0;width:100%;height:100%}
+#nogl{display:none;color:#ffb53d}.plain #nogl{display:block}@media(prefers-reduced-motion:reduce){.dig{height:20vh}}
+#site{transition:opacity .45s ease-out}body.going #site{opacity:0;pointer-events:none}
+#site #in{min-height:100svh;justify-content:flex-end;padding:90px 16px calc(env(safe-area-inset-bottom) + 26px)}#site #in>div{align-self:center!important;text-align:center;background:none;clip-path:none}#site #in .big{background:#06070a;padding:6px 14px;margin:0 auto 12px;width:fit-content}#site #in .row{justify-content:center}
+@keyframes come{from{opacity:0}}body.play #bar{animation:come .9s .5s both}body.play #msg:not([hidden]){animation:come .5s both}
+.plain #in,.plain footer+.dig{display:none!important}
+#site #in{box-sizing:border-box}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="h" aria-hidden="true"></canvas>
 <main id="site">
 <nav><a href="#top" class="mk" aria-label="The Burrow"><i></i><i></i></a><span></span><button id="lang" class="q">NL</button><a class="q b" href="#play" data-k="nplay">Play</a></nav>
-<section id="top" class="hero" data-p="3" data-h="4" data-y="7"><h1>The Burrow</h1><div class="slab"><p class="big" data-k="h1">You dug it yourself. You know every turn. So what is that sound?</p><p data-k="h2">A narrated game after the story “Der Bau” by Franz Kafka.</p><div class="row"><a class="b" href="#trailer" data-k="btr">Watch the trailer</a><a class="b q" href="#play" data-k="bpl">Play the preview</a></div></div></section>
-<section id="trailer" data-p="1" data-h="26" data-y="0"><div class="slab wide"><video id="vid" src="trailer.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video><p data-k="t1">Put on headphones. The left ear and the right ear hear different things.</p></div></section>
-<section id="story" data-p="1" data-h="38" data-y="6"><div class="slab"><h2 data-k="s1">It is perfect. Almost.</h2><p data-k="s2">You are an animal under the forest floor. Years of work are down here: passages with two ways out, a great chamber, food enough for every winter.</p><p data-k="s3">Nobody knows you are here. Nobody could. You have thought of everything, and then you have thought of it again.</p><p data-k="s4">And tonight, in the most beautiful silence you ever made, you hold your breath. Just to be sure.</p></div></section>
+<section id="top" class="hero" data-p="3" data-h="4" data-y="7"><h1>The Burrow</h1><div class="slab"><p class="big" data-k="h1">You dug it yourself. You know every turn. So what is that sound?</p><p data-k="h2">A narrated game after the story “Der Bau” by Franz Kafka.</p><div class="row"><a class="b" href="#trailer" data-k="btr">Watch the trailer</a><a class="b q" href="#play" data-k="bpl">Play the preview</a></div></div><p class="cue" data-k="h3">Scroll. You will dig.</p></section>
+<div class="dig" aria-hidden="true"></div>
+<section id="trailer" data-p="1" data-h="26" data-y="-7"><div class="slab wide"><video id="vid" src="trailer.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video><p data-k="t1">Put on headphones. The left ear and the right ear hear different things.</p></div></section>
+<section id="story" data-p="1" data-h="38" data-y="-4"><div class="slab"><h2 data-k="s1">It is perfect. Almost.</h2><p data-k="s2">You are an animal under the forest floor. Years of work are down here: passages with two ways out, a great chamber, food enough for every winter.</p><p data-k="s3">Nobody knows you are here. Nobody could. You have thought of everything, and then you have thought of it again.</p><p data-k="s4">And tonight, in the most beautiful silence you ever made, you hold your breath. Just to be sure.</p></div></section>
+<div class="dig" aria-hidden="true"></div>
 <section id="how" data-p="0" data-h="12" data-y="0"><div class="slab wide"><h2 data-k="w1">What you do</h2><p data-k="w2">The story is read to you, word for word, and it waits for you. It only goes on when you act. Try it here.</p>
 <div class="acts"><article><h3 data-k="a1">Listen</h3><p data-k="a1t">Turn with your phone or your finger until the sound is right in front of you.</p><button id="dl" data-k="a1b">Play a sound</button><div class="row" id="lr" hidden><button class="q" id="dL" data-k="left">Left</button><button class="q" id="dR" data-k="right">Right</button></div></article>
 <article><h3 data-k="a2">Hold still</h3><p data-k="a2t">The quieter you are, the wider your eyes open and the more you hear.</p><button id="ds" data-k="a2b">Press and hold</button></article>
 <article><h3 data-k="a3">Dig</h3><p data-k="a3t">Your tunnels stay. So does the food you hide in them.</p><button id="dd" data-k="a3b">Dig</button></article></div><p id="out" aria-live="polite"></p></div></section>
 <section id="real" data-p="0" data-h="104" data-y="2" data-im="1"><div class="slab"><h2 data-k="r1">Real, or imagined?</h2><p data-k="r2">After every chapter you decide what you believe. Kafka’s words stay the same. The world does not: the pixels let go, and everything is scratched out of the dark with a claw.</p><p data-k="r3">The game never tells you who is right.</p><button id="di" data-k="r4">Change the world</button></div></section>
+<div class="dig" aria-hidden="true"></div>
 <section id="expect" data-p="2" data-h="262" data-y="0"><div class="slab wide"><h2 data-k="e1">What to expect</h2><dl><dt data-k="e2">The aim</dt><dd data-k="e2t">Hear the whole story, keep your burrow, and make up your mind.</dd><dt data-k="e3">Six chapters</dt><dd data-k="e3t">One voice in your ear, proud at first, less sure later. The titles stay secret until you get there.</dd><dt data-k="e4">No game over</dt><dd data-k="e4t">You cannot lose and you cannot get stuck. Being afraid is allowed.</dd><dt data-k="e5">Slow dread</dt><dd data-k="e5t">No cheap shocks. Well. There is one moment we are not going to tell you about.</dd><dt data-k="e6">Headphones</dt><dd data-k="e6t">Sound is half the game. On a phone, your body is the controller.</dd></dl></div></section>
+<div class="dig" aria-hidden="true"></div>
 <section id="book" data-p="3" data-h="62" data-y="20"><div class="slab"><h2 data-k="b1">The book</h2><p data-k="b2">Franz Kafka (1883–1924) wrote “Der Bau” in Berlin in the winter of 1923–24. It is one of his last stories. It was published in 1931, after his death.</p><p data-k="b3">The game keeps his text whole. The English narration will be a new translation made from the German.</p></div></section>
-<section id="play" class="end" data-p="3" data-h="4" data-y="-2"><div class="slab"><h2 data-k="p1">Go in</h2><p data-k="p2">This is a playable preview: listen, hide your food, visit four places, and see both worlds. The narrated chapter one is still being made.</p><div class="row"><button id="pg" data-k="p3">Play with my body</button><button id="pt" class="q" data-k="p4">Play with touch or mouse</button></div><p class="sm" data-k="p5">The first button asks to use your phone’s motion sensors.</p></div></section>
+<section id="play" class="end" data-p="3" data-h="4" data-y="-2"><div class="slab"><h2 data-k="p1">Go in</h2><p id="nogl" data-k="p6">This device could not start the 3D burrow. Try another browser to play.</p><p data-k="p2">This is a playable preview: listen, hide your food, visit four places, and see both worlds. The narrated chapter one is still being made.</p><div class="row"><button id="pg" data-k="p3">Play with my body</button><button id="pt" class="q" data-k="p4">Play with touch or mouse</button></div><p class="sm" data-k="p5">The first button asks to use your phone’s motion sensors. Or just keep scrolling: the page digs into the game.</p></div></section>
 <footer><p data-k="f1">The Burrow, after Franz Kafka. Trailer lines are written for the trailer, not taken from the book.</p></footer>
+<div class="dig" aria-hidden="true"></div>
+<section id="in" data-p="0" data-h="12" data-y="2"><div><p class="big" data-k="i1">You are inside. The page ends here, the burrow does not.</p><div class="row"><button id="ig" data-k="p3">Play with my body</button><button id="it" class="q" data-k="p4">Play with touch or mouse</button></div></div></section>
 </main>
 <div id="say" aria-live="polite"><p id="msg" hidden></p><button id="act" hidden></button></div>
 <div id="bar" hidden><button id="go2" class="q">Next: a narrow tunnel</button><button id="im" class="q">Imagined</button><button id="home" class="q">Page</button></div>
 <section id="title" hidden><h1>The Burrow</h1><div><p id="how">Headphones on. Stand up, phone upright. Turn your body, or swipe, until the sound is in front of you. Hold still to hear more.</p><div class="row"><button id="go" disabled>Loading 0%</button><button id="tch" class="q" hidden>Use touch</button></div></div></section>
+<script>/* no 3D here? then the page is still a page */(()=>{const p=()=>{if(!window.siteReady)document.documentElement.classList.add('plain')};addEventListener('error',p,true);addEventListener('unhandledrejection',p);setTimeout(p,20000)})()</script>
 <script type="importmap">{"imports":{"three":"./three.js"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -153,8 +168,9 @@ function movePaws(dt,t,om){const other=[paws[1],paws[0]];digT+=dt;kick*=Math.exp
   if(digT<1.3){const c=(digT*1.7+i*.5)%1,w=Math.sin(Math.PI*clamp(digT/1.3,0,1))**.4,re=c<.35?ease(c/.35):1-ease((c-.35)/.65);fz+=(-.26*re+.06)*w;lift+=(c<.35?Math.sin(c/.35*Math.PI)*.12:-.03)*w;droop+=(c<.35?-.10:.32)*w;spread+=(c>.35?.30*(c-.35):0)*w;if(c>.36&&p.dug!==1){p.dug=1;earth(p.m.position,7,1.5);kick=1.6;if(ac)burst(side[i],ac.currentTime,.30,800,.7,.75,9)}if(c<.3)p.dug=0}
   const A=p.a*R,x=EYE.x+Math.cos(A)*fx-Math.sin(A)*fz,z=EYE.z+Math.sin(A)*fx+Math.cos(A)*fz;const gb=EYE.y-(PLACES[spot].out?.47:spot===1?.50:.63),gy=clamp(floorAt(x,z),gb-.12,gb+.10);p.g=p.g===undefined?gy:p.g+(gy-p.g)*(1-Math.exp(-dt*14));
   p.m.position.set(x,p.g+.055+lift,z);p.m.rotation.set(-droop,-A-p.s*spread,p.s*-.10);U.pp.value[i].set(x,p.g,z);
+  reach(p,i);
   // the forearm always runs from the wrist to a shoulder behind and below the eyes, so its end is never in view
-  p.m.updateMatrixWorld();wr.set(.028,.018,.10).applyMatrix4(p.m.matrixWorld);const By=yaw*R,sx=.25*p.s,sz=.42;shd.set(EYE.x+Math.cos(By)*sx-Math.sin(By)*sz,EYE.y-.27,EYE.z+Math.sin(By)*sx+Math.cos(By)*sz);
+  p.m.updateMatrixWorld();wr.set(.028,.018,.10).applyMatrix4(p.m.matrixWorld);const By=yaw*R,sx=.25*p.s,sz=.42;shd.set(EYE.x+Math.cos(By)*sx-Math.sin(By)*sz,EYE.y-(shy+=((mode==='site'||plug.visible?.46:.27)-shy)*Math.min(1,dt*2)),EYE.z+Math.sin(By)*sx+Math.cos(By)*sz);
   p.arm.position.copy(wr);p.arm.lookAt(shd);p.arm.scale.set(.92,.92,wr.distanceTo(shd))})}
 /* crumbs of earth */
 const crumbs=[];const cg=new T.IcosahedronGeometry(.017,0);{const n=cg.attributes.position.count,f=(...v)=>new T.BufferAttribute(new Float32Array(n*4).map((_,i)=>v[i%4]),4);cg.setAttribute('col',f(.62,.5,.42,1));cg.setAttribute('bake',f(.9,.35,1,.05))}
@@ -222,9 +238,45 @@ void main(){
  float lost=step(h2(floor(cell/3.))*.55+h2(cell)*.25+n2(cell*.045)*.35,im*2.*1.12);
  float k=clamp(floor(v*3.+B(cell)*.86+.5),0.,3.);bool a=q.g/(s+1e-5)+B(cell.yx+1.)*.22>.5;gl_FragColor=vec4(mix(a?A(k):G(k),vec3(.022,.026,.036),lost*step(.001,im)),1.);}`}));
 post.frustumCulled=false;const ps=new T.Scene();ps.add(post);const pc=new T.Camera();
+/* ---------- the signature move: a wall of earth, close to the eyes. dg 0 = none, .5 = packed shut, 1 = dug open. A pure function of the scroll, so it also runs backwards. ---------- */
+const DG={dg:{value:0},asp:{value:1},open:U.open,mo:{value:0},off:{value:0},bk:{value:0}};
+const plug=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:DG,depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform float dg,asp,open,mo,off,bk;
+float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.35);return fract(p.x*p.y);}
+float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+// clods: x = roundness of the nearest lump, y = its own number
+vec2 clod(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=vec2(h(i+g),h(i+g+71.3));vec2 r=g+.15+.7*o-f;float d=dot(r,r)*(.8+.7*h(i+g+9.));if(d<a){b=a;a=d;id=h(i+g+33.);}else b=min(b,d);}return vec2(smoothstep(0.,.32,sqrt(b)-sqrt(a)),id);}
+// three rakes of a paw, five claws each. side to side in turn, like the paws
+float rake(vec2 p,float k,float s){float t=clamp(k,0.,1.);float x0=s*(.24+.05*s),bend=s*(p.y-.5)*(p.y-.5)*.18;float x=(p.x-x0+bend)/.092;float c=floor(x+.5);if(abs(c)>2.)return 0.;float w=(x-c)+(n(p*9.+s*5.)-.5)*.30;float top=.74-.045*c*c,bot=mix(top,-.62,t);return exp(-w*w*22.)*smoothstep(top+.03,top-.10,p.y)*smoothstep(bot-.02,bot+.10,p.y)*step(.001,t);}
+float H(vec2 p){vec2 q=p+vec2(0.,off);vec2 a=clod(q*4.6+n(q*3.)*.5),b=clod(q*11.+5.);float big=smoothstep(.42,.72,n(q*1.7+3.)),sm=smoothstep(.30,.62,n(q*3.1+8.));float s=a.x*.10*(.4+a.y)*(.18+.82*big)+b.x*b.x*.050*(.25+.75*sm)*(.4+b.y)+(n(q*8.)*.075+n(q*17.)*.050+n(q*38.)*.026)+n(q*2.1)*.17;vec2 pb=clod(q*7.3+2.);s+=step(.86,pb.y)*pb.x*.075;
+ // roots run through it
+ float r=abs(q.x+.35*sin(q.y*1.7+1.)-.12*sin(q.y*5.3)-.32)-.016*(1.+n(q*5.));s+=.10*smoothstep(.016,-.012,r);float r2=abs(q.y*.45+q.x*.8+.18*sin(q.x*4.)-.55-floor(q.y*.45+q.x*.8+.18*sin(q.x*4.)))-.008;s+=.05*smoothstep(.012,-.006,r2);
+ float k=(dg-.40)/.30;s-=.17*rake(p,k*2.6,-1.);s-=.17*rake(p,k*2.6-.9,1.);s-=.16*rake(p*vec2(1.25,1.)+vec2(0.,.05),k*2.6-1.7,-.35);return s;}
+void main(){vec2 p=vec2(u.x*asp,u.y);float m=max(asp,1.);p/=mix(1.,m,.35);
+ vec2 q=p+vec2(0.,off);vec2 c=clod(q*4.6+n(q*3.)*.5);float lump=(1.-c.x)*.07+c.y*.30+(n(q*9.)-.5)*.10;
+ // shutting: clod after clod drops in from above, the middle last. opening: the raked middle gives way and the hole grows
+ float shut=(dg/.40)*(1.9+.5)-.35,e1=shut-((.95-p.y)*.62+.45*(1.-min(length(p*vec2(.8,1.)),1.))+lump);
+ float R=(dg-.56)/.44;float e2=length(p*vec2(1.05,.82)-vec2(0.,.06))-(R*R*.7+R*1.6)*(asp>1.?1.15:.95)+lump*.8-.18;
+ float e=dg<.40?e1:dg>.56?e2:1.;if(e<0.)discard;
+ vec2 d=vec2(.006,0.);float z=H(p),hx=(H(p+d.xy)-z)/.006,hy=(H(p+d.yx)-z)/.006;vec3 N=normalize(vec3(-hx*.75,-hy*.75,1.));
+ float a=0.;for(int i=0;i<2;i++){vec3 l=vec3((float(i)-.5)*.22,.10,.72)-vec3(p,z);float D=dot(l,l);l/=sqrt(D);float cone=smoothstep(.34,.96,l.z);a+=(max(dot(N,l),0.)*.95+.04)*cone/(.35+D*1.1);}
+ float ao=smoothstep(-.10,.24,z);float lip=smoothstep(.042,.0,e)*(.45+.55*n(q*14.))*step(.001,abs(dg-.48)-.08);
+ float w=(.030+.075*max(N.y,0.))*ao*(1.-.5*bk)+lip*mo*.55*step(.5,dg)+lip*bk*.12*step(dg,.5);
+ a*=.30*open*(.30+.70*ao);a*=1.-.55*lip*step(.5,dg)*(1.-mo);
+ gl_FragColor=vec4(w,a*.62,.8,(atan(N.y,N.x)+3.14159)*.1);}`}));
+plug.frustumCulled=false;plug.renderOrder=10;plug.visible=false;world.add(plug);paws.forEach(p=>{p.m.renderOrder=p.arm.renderOrder=11});cm.renderOrder=12;
+// the paws always lie on top of earth and tight walls
+paws[0].arm.renderOrder=10.5;paws[0].arm.onBeforeRender=()=>{if(plug.visible||spot===1){ren.state.buffers.depth.setMask(true);ren.clearDepth()}};
+/* while there is earth in front of the eyes the paws leave the ground and work on it, stroke for stroke with the claw marks */
+const dq=new T.Quaternion(),de=new T.Euler(),dv=new T.Vector3(),dq2=new T.Quaternion();
+function reach(p,i){const g=DG.dg.value;if(!plug.visible)return 0;const w=ease(clamp((g-.20)/.16,0,1))*ease(clamp((.93-g)/.17,0,1));if(w<=0)return 0;
+ const k=(g-.40)/.30*2.6,own=i?k-.9:k<1.35?k:k-1.7,c=clamp(own,0,1),wide=cam.aspect<1?.62:1;const back=own<0?1:0;
+ const x=p.s*(.235*wide+.02)+(i===0&&k>1.35?.09*wide*ease(clamp((k-1.35)/.3,0,1)):0),y=.26-.53*ease(c)+(own>1?.10*Math.sin(Math.min(own-1,1)*Math.PI):0),z=-.72-.02*ease(c);
+ de.set(pitch*R,-yaw*R,0,'YXZ');dq.setFromEuler(de);dv.set(x,y,z).applyQuaternion(dq).add(EYE);p.m.position.lerp(dv,w);de.set(.95-.72*ease(c),-p.s*.16,p.s*-.12,'YXZ');dq2.setFromEuler(de).premultiply(dq);p.m.quaternion.slerp(dq2,w);
+ if(ac&&ac.state==='running'&&c>.12&&c<.9&&p.was!==c&&U.time.value-(p.heard||0)>.34){p.heard=U.time.value;burst(side[i],ac.currentTime,.34,760,.7,.65,9)}p.was=c;return w}
+
 const H=$('h'),hx=H.getContext('2d');let W2=4,H2=4,slow=1;
 let fit=()=>{const a=innerWidth/innerHeight,sh=Math.round((a<1?232:300)*slow);W2=a<1?sh:Math.round(sh*a);H2=a<1?Math.round(sh/a):sh;const hi=PU.im.value>0?Math.max(1,Math.min(3.4,innerWidth*Math.min(devicePixelRatio||1,2)/W2)):1;ren.setSize(Math.round(W2*hi),Math.round(H2*hi),false);rt.setSize(W2,H2);PU.r0.value.set(W2,H2);PU.r.value.set(Math.round(W2*hi),Math.round(H2*hi));H.width=W2;H.height=H2;cam.aspect=a;cam.fov=clamp(2*Math.atan(Math.tan(29*R)/a)/R,62,92);cam.updateProjectionMatrix()};
-addEventListener('resize',()=>fit());fit();
+addEventListener('resize',()=>{const a=innerWidth+'x'+innerHeight;if(a===wasS)return;wasS=a;fit();if(last&&mode!=='film')draw()});let wasS='';fit();
 
 /* ---------- sound ---------- */
 let ac,windG,out,bed,hrtf,pop,ears,side,wet,srcPan,srcGain,srcLow,noise,heartG;
@@ -249,15 +301,15 @@ function burst(dest,t,len,f,q,g,teeth=0){const s=ac.createBufferSource();s.buffe
 function thump(t,f,g){const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(f+42,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.008);e.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(e);e.connect(heartG);o.start(t);o.stop(t+.26)}
 
 /* ---------- turning: compass and gyroscope, or a finger ---------- */
-let yaw=12,pitch=2,want=12,wantP=2,sensor=false,compass=false,useS=false,offY=0,offP=0,met=false,north=null,lastE=0;
+let soft=0,allowed=false,shy=.27,yaw=12,pitch=2,want=12,wantP=2,sensor=false,compass=false,useS=false,offY=0,offP=0,met=false,north=null,lastE=0;
 const q0=new T.Quaternion(),eu=new T.Euler(),q1=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),qz=new T.Quaternion(),zz=new T.Vector3(0,0,1),fv=new T.Vector3();let absSeen=false;
 function turn(e){if(e.alpha==null)return;if(!useS)return;if(e.type==='deviceorientationabsolute')absSeen=true;else if(absSeen)return;
  const so=(screen.orientation?.angle??window.orientation??0)*R;eu.set(e.beta*R,e.alpha*R,-e.gamma*R,'YXZ');q0.setFromEuler(eu).multiply(q1).multiply(qz.setFromAxisAngle(zz,-so));fv.set(0,0,-1).applyQuaternion(q0);
  let h=Math.atan2(fv.x,-fv.z)/R;const p=Math.asin(clamp(fv.y,-1,1))/R;
  if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0){const off=wrap(e.webkitCompassHeading+so/R-h);if(north===null)north=off;else if(Math.abs(p)<35)north+=wrap(off-north)*.01;compass=true}else if(e.absolute||absSeen)compass=true;
- h+=north??0;if(!sensor){sensor=true;if(met)offY=yaw-h;else{met=true;yaw=h}}want=h+offY;wantP=clamp(p+offP,-55,60);lastE=performance.now()}
+ h+=north??0;if(!sensor){sensor=true;if(met)offY=yaw-h;else{met=true;soft=1}}want=h+offY;wantP=clamp(p+offP,-55,60);lastE=performance.now()}
 const coarse=matchMedia('(pointer:coarse)').matches;
-async function sense(){useS=true;try{const D=window.DeviceOrientationEvent;if(!D)return false;if(D.requestPermission){if(await D.requestPermission()!=='granted')return false}
+async function sense(){useS=true;try{const D=window.DeviceOrientationEvent;if(!D)return false;if(D.requestPermission&&!allowed){if(await D.requestPermission()!=='granted')return false}
  addEventListener('deviceorientationabsolute',turn);addEventListener('deviceorientation',turn);for(let i=0;i<15&&!sensor;i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,200));return sensor}catch{return false}}
 let drag=null;const C=H;C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});C.addEventListener('pointermove',e=>{if(!drag)return;if(sensor){offY-=(e.clientX-drag[0])*.32;offP=clamp(offP+(e.clientY-drag[1])*.2,-45,45)}else{want-=(e.clientX-drag[0])*(coarse?.32:.28);wantP=clamp(wantP+(e.clientY-drag[1])*.2,-55,60)}drag=[e.clientX,e.clientY]});const drop=()=>drag=null;C.addEventListener('pointerup',drop);C.addEventListener('pointercancel',drop);
 const key={};addEventListener('keydown',e=>{key[e.key]=1});addEventListener('keyup',e=>{key[e.key]=0});
@@ -277,9 +329,9 @@ function label(){msg(`${left} left. ${near<0?'Turn to a tunnel.':store[near]?'So
 const perm=(async()=>{try{return await window.claude?.use?.('permissions')}catch{return null}})();
 $('go').disabled=false;$('go').textContent='Listen';
 if(coarse)$('tch').hidden=false;
-async function start(withS){tone();$('go').disabled=$('tch').disabled=true;let ok=withS&&await sense();
+async function start(withS){if(!ac)tone();$('go').disabled=$('tch').disabled=true;let ok=withS&&await sense();
  if(withS&&!ok&&coarse){const p=await Promise.race([perm,new Promise(r=>setTimeout(r,800))]);try{if(p&&await p.state?.('motion')!=='unavailable'&&p.request){await p.request(['motion']);ok=await sense()}}catch{}}
- $('title').hidden=true;mode='wait';over=-3.2;if(!withS)useS=false;if(!sensor){want=yaw=12;wantP=pitch=2}
+ $('title').hidden=true;mode='wait';over=-3.2;if(!withS)useS=false;if(!sensor){want=12;wantP=2;soft=1}
  msg(ok?(compass?'Your phone is now your head. Turn your body, or swipe.':'Turn your body, or swipe, to look around.'):!coarse?'Drag slowly to turn, or use the arrow keys.':withS?'No compass here, so use touch. Swipe slowly to turn.':'Swipe slowly to turn. Hold still to listen.')}
 $('go').onclick=()=>start(true);$('tch').onclick=()=>start(false);
 function hud(dt){hx.clearRect(0,0,W2,H2);if(mode==='title'||mode==='site'||mode==='film')return;$('bar').hidden=false;const px=(x,y,w,h,c)=>{hx.fillStyle=c;hx.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -291,9 +343,9 @@ const waves=[];const sv=new T.Vector3();
 function ripple(){PU.wr.value.fill(0);PU.wa.value.fill(0);const n=ac?ac.currentTime:0;for(let i=waves.length;i--;)if(U.time.value-waves[i].t>3.4)waves.splice(i,1);
  waves.slice(-8).forEach((w,i)=>{const a=U.time.value-w.t;if(a<0)return;PU.wr.value[i]=a*3.1;PU.wa.value[i]=w.g*Math.min(1,a*4)*clamp((3.4-a)/1.4,0,1)*(calm?.4:1)});
  if(target>=0){const u=TUN[target],a=u[0]*R;sv.set(Math.sin(a)*4.2,u[1]-EYE.y,-Math.cos(a)*4.2);cam.updateMatrixWorld();PU.S.value.copy(sv).applyQuaternion(cam.quaternion.clone().invert())}PU.cm.value.setFromMatrix4(cam.matrixWorld);PU.tn.value.set(Math.tan(cam.fov*R/2)*cam.aspect,Math.tan(cam.fov*R/2))}
-function step(dt){if(mode==='site')siteStep(dt);const t=U.time.value+=dt;if(sensor&&auto&&performance.now()-lastE>2500)sensor=false; // compass went quiet: touch carries on, and it may come back
+function step(dt){if(mode==='site')siteStep(dt);digClock(dt);const t=U.time.value+=dt;if(sensor&&auto&&performance.now()-lastE>2500)sensor=false; // compass went quiet: touch carries on, and it may come back
 if(!sensor){const v=(key.ArrowRight||key.d?1:0)-(key.ArrowLeft||key.a?1:0);want+=v*46*dt;wantP=clamp(wantP+((key.ArrowUp?1:0)-(key.ArrowDown?1:0))*30*dt,-55,60)}
- const oy=yaw,k=1-Math.exp(-dt*12);yaw+=wrap(want-yaw)*k;pitch+=(wantP-pitch)*k;const om=Math.abs(wrap(yaw-oy))/Math.max(dt,.001);
+ const oy=yaw,k=1-Math.exp(-dt*(12-10.4*soft));yaw+=wrap(want-yaw)*k;pitch+=(wantP-pitch)*k;const om=Math.abs(wrap(yaw-oy))/Math.max(dt,.001);
  const goal=clamp(1-(om-7)/38,0,1);still+=(goal-still)*(1-Math.exp(-dt/(goal>still?1.1:.3)));over+=dt;since+=dt;
  if(mode==='wait'&&over>2.2){if(round===1&&left===5&&!store.some(Boolean))stash();else pick()}
  if(mode==='found'&&over>3.6){if(round===1&&!store.some(Boolean))stash();else if(round>=4){mode='end';msg('Now you know where. Was it real, or did you imagine it?','I imagined it')}else{mode='wait';over=1.4;msg('')}}
@@ -302,7 +354,7 @@ if(!sensor){const v=(key.ArrowRight||key.d?1:0)-(key.ArrowLeft||key.a?1:0);want+
   fear+=(clamp(.25+(1-d/180)*.55-still*.35+(hold>0?.35:0),.05,1)-fear)*dt*.8}else fear+=(.08-fear)*dt*.9;
  if(mode==='stash'){let b=-1,bd=17;TUN.forEach((u,i)=>{const d=Math.abs(wrap(u[0]-yaw));if(d<bd){bd=d;b=i}});if(b!==near){near=b;if(over>1.5||b>=0&&left<5)label();else near=-2}}
  // eyes: wide open when still, narrow when hurried
- cross(dt);PU.ta.value=t;blink-=dt;if(blink<-.16)blink=2.5+Math.random()*4;const bl=blink<0&&!calm?.12:1,g=(mode==='listen'||mode==='found'?.30+.85*still:mode==='site'?.85+held*.75:mode==='film'?filmOpen:.95)*bl;open+=(g-open)*(1-Math.exp(-dt*(blink<0?38:5)));flash*=Math.exp(-dt*1.5);U.open.value=open*(1+.7*flash)*(calm?1:1-fear*.30+beat*(.10+.75*fear));
+ cross(dt);PU.ta.value=t;blink-=dt;if(plug.visible)blink=Math.max(blink,.6);if(blink<-.16)blink=2.5+Math.random()*4;const bl=blink<0&&!calm?.12:1,g=(mode==='listen'||mode==='found'?.30+.85*still:mode==='site'?.85+held*.75:mode==='film'?filmOpen:.95)*bl;open+=(g-open)*(1-Math.exp(-dt*(blink<0?38:5)));flash*=Math.exp(-dt*1.5);U.open.value=open*(1+.7*flash)*(calm?1:1-fear*.30+beat*(.10+.75*fear));
  const sw=calm?0:Math.sin(t*1.1)*.6;const Y=(yaw+sw*.3)*R,Pp=(pitch+sw*.4)*R;U.look.value.set(Math.sin(Y)*Math.cos(Pp),Math.sin(Pp),-Math.cos(Y)*Math.cos(Pp));U.side.value.set(Math.cos(Y),0,Math.sin(Y));cam.rotation.set(Pp,-Y,0,'YXZ');
  movePaws(dt,t,om);crumble(dt);cam.position.set(EYE.x,EYE.y-(calm?0:kick*.012),EYE.z);
  bounce();
@@ -320,21 +372,29 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 /* for filming the trailer: one call is one frame */
 function shot(o,dt){if(mode!=='film'){mode='film';auto=false;$('site').style.display='none'}if(o.p!==undefined&&o.p!==spot){go(o.p);mode='film';msg('')}const P=PLACES[spot],a=o.h*R,f=o.f||0;EYE.x=P.at[0]+Math.sin(a)*f;EYE.z=P.at[1]-Math.cos(a)*f;EYE.y=dist3Floor(EYE.x,EYE.z)+(P.out?.52:spot===1?.50:.63)+(o.up||0);yaw=want=o.h;pitch=wantP=o.y;imT=PU.im.value=o.im||0;filmOpen=o.open??.95;fear=o.fear??.1;if(o.tg!==undefined)target=o.tg;if(o.wave)waves.push({t:U.time.value,g:o.wave});if(o.dig)digT=0;step(dt);draw()}
 window.burrow={shot,film(w,h,k){fit=()=>{};W2=w;H2=h;ren.setSize(w*k,h*k,false);rt.setSize(w,h);PU.r0.value.set(w,h);PU.r.value.set(w*k,h*k);cam.aspect=w/h;cam.fov=64;cam.updateProjectionMatrix()},get:()=>({mode,yaw,target,still,hold,round,left,fear,open,since,W2,H2,near}),tun:TUN,aim:(y,p)=>{want=y;if(p!=null)wantP=p},sim:(s)=>{auto=false;for(let i=0;i<s*30;i++)step(1/30);draw()},run:()=>auto=true,dig:()=>digT=0,go,believe:(v,now)=>{believe(v);if(now!==undefined){PU.im.value=now;imT=now;fit()}},snd:{tone,scratch,place,get n(){return{ac,srcGain,srcLow,srcPan,hrtf,pop,bed}}}};
-const NL={"nplay":"Speel","h1":"Je hebt het zelf gegraven. Je kent elke bocht. Dus wat is dat geluid?","h2":"Een voorgelezen game naar het verhaal ‘Der Bau’ van Franz Kafka.","btr":"Bekijk de trailer","bpl":"Speel de preview","t1":"Zet een koptelefoon op. Je linkeroor en je rechteroor horen niet hetzelfde.","s1":"Het is perfect. Bijna.","s2":"Je bent een dier onder de bosgrond. Jaren werk zitten hier beneden: gangen met twee uitgangen, een grote kamer, eten genoeg voor elke winter.","s3":"Niemand weet dat je hier bent. Dat kan ook niet. Je hebt aan alles gedacht, en daarna heb je er nog eens aan gedacht.","s4":"En vannacht, in de mooiste stilte die je ooit hebt gemaakt, houd je je adem in. Voor de zekerheid.","w1":"Wat je doet","w2":"Het verhaal wordt je woord voor woord voorgelezen, in het Engels, en het wacht op jou. Het gaat pas verder als jij iets doet. Probeer het hier.","a1":"Luister","a1t":"Draai met je telefoon of je vinger tot het geluid recht voor je is.","a1b":"Speel een geluid","left":"Links","right":"Rechts","a2":"Zit stil","a2t":"Hoe stiller je bent, hoe wijder je ogen opengaan en hoe meer je hoort.","a2b":"Houd ingedrukt","a3":"Graaf","a3t":"Je gangen blijven. Het eten dat je erin verstopt ook.","a3b":"Graaf","r1":"Echt, of verbeeld?","r2":"Na elk hoofdstuk beslis je wat je gelooft. Kafka’s woorden blijven gelijk. De wereld niet: de pixels laten los, en alles wordt met een klauw uit het donker gekrast.","r3":"Het spel zegt nooit wie er gelijk heeft.","r4":"Verander de wereld","e1":"Wat je kunt verwachten","e2":"Het doel","e2t":"Het hele verhaal horen, je hol bewaren, en bepalen wat je gelooft.","e3":"Zes hoofdstukken","e3t":"Eén stem in je oor, eerst trots, later minder zeker. De titels blijven geheim tot je er bent.","e4":"Geen game over","e4t":"Je kunt niet verliezen en je loopt niet vast. Bang zijn mag.","e5":"Trage spanning","e5t":"Geen goedkope schrikeffecten. Nou ja. Er is één moment waar we niets over zeggen.","e6":"Koptelefoon","e6t":"Geluid is het halve spel. Op een telefoon stuur je met je lijf.","b1":"Het boek","b2":"Franz Kafka (1883–1924) schreef ‘Der Bau’ in Berlijn, in de winter van 1923–24. Het is een van zijn laatste verhalen. Het verscheen in 1931, na zijn dood.","b3":"Het spel houdt zijn tekst heel. De Engelse stem leest straks een nieuwe vertaling uit het Duits.","p1":"Ga naar binnen","p2":"Dit is een speelbare preview: luister, verstop je eten, bezoek vier plekken en zie beide werelden. Het voorgelezen eerste hoofdstuk wordt nog gemaakt.","p3":"Speel met mijn lijf","p4":"Speel met touch of muis","p5":"De eerste knop vraagt of het spel de bewegingssensoren van je telefoon mag gebruiken.","f1":"The Burrow, naar Franz Kafka. De zinnen in de trailer zijn voor de trailer geschreven en komen niet uit het boek.","_q":"Waar kwam het vandaan?","_y":"Ja. Je hoort het goed.","_n":"Nee, de andere kant. Zet een koptelefoon op.","_h":"Stil. Nog stiller...","_hh":"Nu hoor je alles.","_d":"Deze gang blijft."};
+const NL={"nplay": "Speel", "h1": "Je hebt het zelf gegraven. Je kent elke bocht. Dus wat is dat geluid?", "h2": "Een voorgelezen game naar het verhaal ‘Der Bau’ van Franz Kafka.", "btr": "Bekijk de trailer", "bpl": "Speel de preview", "t1": "Zet een koptelefoon op. Je linkeroor en je rechteroor horen niet hetzelfde.", "s1": "Het is perfect. Bijna.", "s2": "Je bent een dier onder de bosgrond. Jaren werk zitten hier beneden: gangen met twee uitgangen, een grote kamer, eten genoeg voor elke winter.", "s3": "Niemand weet dat je hier bent. Dat kan ook niet. Je hebt aan alles gedacht, en daarna heb je er nog eens aan gedacht.", "s4": "En vannacht, in de mooiste stilte die je ooit hebt gemaakt, houd je je adem in. Voor de zekerheid.", "w1": "Wat je doet", "w2": "Het verhaal wordt je woord voor woord voorgelezen, in het Engels, en het wacht op jou. Het gaat pas verder als jij iets doet. Probeer het hier.", "a1": "Luister", "a1t": "Draai met je telefoon of je vinger tot het geluid recht voor je is.", "a1b": "Speel een geluid", "left": "Links", "right": "Rechts", "a2": "Zit stil", "a2t": "Hoe stiller je bent, hoe wijder je ogen opengaan en hoe meer je hoort.", "a2b": "Houd ingedrukt", "a3": "Graaf", "a3t": "Je gangen blijven. Het eten dat je erin verstopt ook.", "a3b": "Graaf", "r1": "Echt, of verbeeld?", "r2": "Na elk hoofdstuk beslis je wat je gelooft. Kafka’s woorden blijven gelijk. De wereld niet: de pixels laten los, en alles wordt met een klauw uit het donker gekrast.", "r3": "Het spel zegt nooit wie er gelijk heeft.", "r4": "Verander de wereld", "e1": "Wat je kunt verwachten", "e2": "Het doel", "e2t": "Het hele verhaal horen, je hol bewaren, en bepalen wat je gelooft.", "e3": "Zes hoofdstukken", "e3t": "Eén stem in je oor, eerst trots, later minder zeker. De titels blijven geheim tot je er bent.", "e4": "Geen game over", "e4t": "Je kunt niet verliezen en je loopt niet vast. Bang zijn mag.", "e5": "Trage spanning", "e5t": "Geen goedkope schrikeffecten. Nou ja. Er is één moment waar we niets over zeggen.", "e6": "Koptelefoon", "e6t": "Geluid is het halve spel. Op een telefoon stuur je met je lijf.", "b1": "Het boek", "b2": "Franz Kafka (1883–1924) schreef ‘Der Bau’ in Berlijn, in de winter van 1923–24. Het is een van zijn laatste verhalen. Het verscheen in 1931, na zijn dood.", "b3": "Het spel houdt zijn tekst heel. De Engelse stem leest straks een nieuwe vertaling uit het Duits.", "p1": "Ga naar binnen", "p2": "Dit is een speelbare preview: luister, verstop je eten, bezoek vier plekken en zie beide werelden. Het voorgelezen eerste hoofdstuk wordt nog gemaakt.", "p3": "Speel met mijn lijf", "p4": "Speel met touch of muis", "p5": "De eerste knop vraagt of de bewegingssensoren van je telefoon mogen meedoen. Of scroll gewoon door: de pagina graaft zich het spel in.", "f1": "The Burrow, naar Franz Kafka. De zinnen in de trailer zijn voor de trailer geschreven en komen niet uit het boek.", "_q": "Waar kwam het vandaan?", "_y": "Ja. Je hoort het goed.", "_n": "Nee, de andere kant. Zet een koptelefoon op.", "_h": "Stil. Nog stiller...", "_hh": "Nu hoor je alles.", "_d": "Deze gang blijft.", "h3": "Scroll. Je gaat graven.", "p6": "Dit apparaat kan het 3D-hol niet starten. Probeer een andere browser om te spelen.", "i1": "Je bent binnen. De pagina houdt hier op, het hol niet."};
 /* ---------- the page around the game: the burrow itself is the background ---------- */
 const EN={_q:'Where did it come from?',_y:'Yes. You hear well.',_n:'No, the other side. Try headphones.',_h:'Still. Stiller...',_hh:'Now you hear everything.',_d:'This tunnel stays.'};document.querySelectorAll('[data-k]').forEach(e=>EN[e.dataset.k]=e.textContent);
 let lng='en';const L=k=>(lng==='nl'?NL:EN)[k];function speak(l){lng=l;document.documentElement.lang=l;document.querySelectorAll('[data-k]').forEach(e=>e.textContent=L(e.dataset.k));$('lang').textContent=l==='nl'?'EN':'NL';$('lang').setAttribute('aria-label',l==='nl'?'Read in English':'Lees in het Nederlands')}
 $('lang').onclick=()=>speak(lng==='nl'?'en':'nl');if((navigator.language||'').startsWith('nl'))speak('nl');
-const secs=[...document.querySelectorAll('#site section')];let cur=secs[0],prog=0,mx=0,my=0,sx=0,sy=0,flip=false,hear=0,held=0,holding=false,base=0;
-function scan(){const m=innerHeight*.5;let b=secs[0];for(const s of secs){if(s.getBoundingClientRect().top<=m)b=s}if(b!==cur){cur=b;flip=false}const r=cur.getBoundingClientRect();prog=clamp((m-r.top)/r.height,0,1)}
+const all=[...document.querySelectorAll('#site section,#site .dig')],secs=all.filter(e=>e.tagName==='SECTION');let gi=0;all.forEach(e=>{if(e.className==='dig'){e.g=gi+++0}else e.g=gi});
+let cur=secs[0],prog=0,mx=0,my=0,sx=0,sy=0,flip=false,hear=0,held=0,holding=false,base=0,J=0,JT=0;
+// where the page is: a whole number is a place, a fraction is how far the earth between two places has been dug
+function scan(){const m=innerHeight*.5;let b=all[0];for(const s of all){if(s.getBoundingClientRect().top<=m)b=s}const r=b.getBoundingClientRect(),q=clamp((m-r.top)/r.height,0,1);if(b.className==='dig'){JT=b.g+q;return}JT=b.g;if(b!==cur){cur=b;flip=false}prog=q}
 addEventListener('scroll',scan,{passive:true});scan();
 addEventListener('pointermove',e=>{if(mode==='site'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}},{passive:true});
 // a phone that is allowed to say how it is held moves the picture too
 addEventListener('deviceorientation',e=>{if(mode!=='site'||e.gamma==null)return;mx=clamp(e.gamma/28,-1,1);my=clamp((e.beta-48)/34,-1,1)});
-function siteStep(dt){const d=cur.dataset,p=+d.p;sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
- if(spot!==p){imT=.5;if(Math.abs(PU.im.value-.5)<.001){go(p);mode='site';msg('');yaw=want=+d.h;pitch=wantP=+d.y}}else imT=(d.im?!flip:flip)?1:0;
- const t=U.time.value,hh=+d.h;let turn=hh+sx*24+Math.sin(t*.23)*4+(prog-.5)*16;if(hear>0){hear-=dt;}if(base){turn+=base}
- want=yaw+wrap(turn-yaw)*Math.min(1,dt*5);wantP=(+d.y)-sy*15+Math.sin(t*.31)*1.5;const P=PLACES[spot];if(spot===p){const f=(prog-.5)*(p===3?1.1:.7),a=hh*R;EYE.x=P.at[0]+Math.sin(a)*f;EYE.z=P.at[1]-Math.cos(a)*f;const y=dist3Floor(EYE.x,EYE.z)+(P.out?.52:spot===1?.50:.63);EYE.y+=(y-EYE.y)*(1-Math.exp(-dt*5))}
+function siteStep(dt){const n=Math.round(J);let d=cur;if(d.g!==n){const own=secs.filter(s=>s.g===n);d=cur.g>n?own[own.length-1]:own[0]}const at=d===cur?prog:cur.g>n?1:0;d=d.dataset;
+ sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
+ J=calm?Math.round(JT):J+(JT-J)*(1-Math.exp(-dt*7));if(Math.abs(JT-J)<.0005)J=JT;const fr=J-Math.floor(J),g=calm?0:AD?AD.t:clamp((fr-.03)/.94,0,1),now=+secs.find(s=>s.g===Math.round(J)).dataset.p,hh=+d.h;
+ if(spot!==now&&!AD){const il=PU.im.value;go(now);mode='site';msg('');const f=(cur.g===Math.round(J)?cur:J>JT?secs.filter(s=>s.g===Math.round(J)).pop():secs.find(s=>s.g===Math.round(J))).dataset;yaw=want=+f.h;pitch=wantP=+f.y;PU.im.value=imT=0;if(il>0)fit();paws.forEach(q=>{q.a=q.from=q.to=yaw})}
+ else imT=(d.im&&g===0?!flip:flip&&g===0)?1:0;
+ plug.visible=g>0&&g<1;DG.dg.value=g;DG.asp.value=cam.aspect;DG.off.value=-J*2.2;const lo=Math.floor(J),out=k=>+(secs.find(s=>s.g===k)||secs[0]).dataset.p===3?1:0;DG.mo.value=out(lo+1);DG.bk.value=out(lo);
+ const near=g<=0?0:g<.5?ease(clamp(g/.4,0,1)):-(1-ease(clamp((g-.56)/.44,0,1)));                  // lean in to the earth, and come out of it
+ const t=U.time.value;let turn=hh+sx*24*(1-Math.abs(near)*.7)+Math.sin(t*.23)*4+(at-.5)*16;if(hear>0)hear-=dt;if(base)turn+=base;
+ want=yaw+wrap(turn-yaw)*Math.min(1,dt*5);wantP=(+d.y)*(1-Math.abs(near))-sy*15+Math.sin(t*.31)*1.5-(now===3&&near>0?20*near:0)+(now===3&&near<0?-14*near:0);
+ const P=PLACES[spot],f=(at-.5)*(now===3?1.1:.7)+near*(now===3?(near>0?1.5:.5):now===1?.3:.55),a=hh*R;EYE.x=P.at[0]+Math.sin(a)*f;EYE.z=P.at[1]-Math.cos(a)*f;const y=dist3Floor(EYE.x,EYE.z)+(P.out?.52:spot===1?.50:.63);EYE.y+=(y-EYE.y)*(1-Math.exp(-dt*5));
  if(holding){held=Math.min(1,held+dt/2.2);if(held===1&&$('out').textContent!==L('_hh'))$('out').textContent=L('_hh')}else held=Math.max(0,held-dt)}
 const siteMode=()=>{mode='site';document.body.classList.remove('play');$('bar').hidden=true;msg('');target=-1;fear=.08;useS=false;sensor=false;over=0;if(ac)ac.suspend();scan()};
 async function wake(){if(!ac)tone();await ac.resume();heartG.gain.value=.2}
@@ -344,8 +404,20 @@ const guess=s=>{$('out').textContent=L(s===ans?'_y':'_n');$('lr').hidden=true;ba
 $('ds').onpointerdown=e=>{e.preventDefault();$('ds').setPointerCapture(e.pointerId);holding=true;$('out').textContent=L('_h');wake()};$('ds').onpointerup=$('ds').onpointercancel=()=>{holding=false};$('ds').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){holding=true;$('out').textContent=L('_h')}};$('ds').onkeyup=()=>holding=false;
 $('dd').onclick=async()=>{await wake();if(digT>1.2){digT=0;$('out').textContent=L('_d')}};
 $('di').onclick=()=>{flip=!flip;if(ac&&ac.state==='running')for(let i=0;i<7;i++)burst(side[i%2],ac.currentTime+.4+i*.15,.22,2600+i*160,.9,.42,7)};
-const enter=w=>{document.body.classList.add('play');$('vid').pause();imT=0;PU.im.value=0;fit();EYE.set(0,-1.32,0);go(0);if(ac){const o=ac;ac=null;o.close()}windG=null;round=0;left=5;store.fill(0);heap.fill(0);food.count=0;met=false;offY=offP=0;start(w)};
-$('pg').onclick=()=>enter(true);$('pt').onclick=()=>enter(false);$('home').onclick=()=>{siteMode();$('play').scrollIntoView()};
+/* from page to game and from place to place there is never a cut: the animal digs. Here the same earth runs on the clock instead of the scroll. */
+let AD=null,EG=null,busy=false;const digTo=(to,swap,dur=2.7)=>new Promise(done=>{AD={t:0,dur:calm?.05:dur,to,from:spot,swap,done,o:DG.off.value}});
+function digClock(dt){soft=Math.max(0,soft-dt/1.8);if(EG){EYE.lerp(EG,1-Math.exp(-dt*3));if(EYE.distanceTo(EG)<.003){EYE.copy(EG);EG=null}}if(!AD)return;const a=AD;a.t=Math.min(1,a.t+dt/a.dur);if(a.t>=.5&&a.swap){const s=a.swap;a.swap=null;s()}
+ plug.visible=a.t<1&&!calm;DG.dg.value=a.t;DG.asp.value=cam.aspect;DG.off.value=a.o-a.t*2.2;DG.mo.value=a.to===3?1:0;DG.bk.value=a.from===3?1:0;if(a.t>=1){AD=null;a.done()}}
+const fresh=()=>{round=0;left=5;store.fill(0);heap.fill(0);food.count=0;met=sensor=false;offY=offP=0;north=null;target=-1};
+const enter=async w=>{if(busy)return;busy=true;try{$('vid').pause();vplay=false;if(!ac)tone();ac.resume();heartG.gain.value=.2;if(spot===3&&windG)windG.gain.setTargetAtTime(.34,ac.currentTime,.4);
+ if(w){try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)allowed=await D.requestPermission()==='granted'}catch{}}
+ document.body.classList.add('going');fresh();
+ if(spot!==0||flip){await digTo(0,()=>{const il=PU.im.value;flip=false;imT=PU.im.value=0;if(il>0){fit()}go(0);over=-9;document.body.classList.add('play')})}
+ else{const e=EYE.clone(),y=yaw,p=pitch,q=paws.map(k=>k.a);go(0);EG=EYE.clone();EYE.copy(e);yaw=want=y;pitch=wantP=p;paws.forEach((k,i)=>k.a=k.from=k.to=q[i]);soft=1;over=-9;setTimeout(()=>document.body.classList.add('play'),480)}
+ await start(w)}finally{busy=false}};
+const leave=async()=>{if(busy)return;busy=true;if(spot!==0)await digTo(0,()=>{go(0);over=-9});EG=null;document.body.classList.add('going');siteMode();$('in').scrollIntoView({behavior:'instant'});scan();J=JT;requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('going')));busy=false};
+$('pg').onclick=$('ig').onclick=()=>enter(true);$('pt').onclick=$('it').onclick=()=>enter(false);$('home').onclick=leave;
+$('go2').onclick=async()=>{if(busy)return;busy=true;const n=(spot+1)%PLACES.length;await digTo(n,()=>go(n));busy=false};
 let vplay=false;$('vid').onplay=()=>{vplay=true;if(ac)ac.suspend()};$('vid').onpause=$('vid').onended=()=>vplay=false;
-$('title').hidden=true;go(3);PU.im.value=.5;siteMode();yaw=want=4;pitch=wantP=7;
+J=JT;$('title').hidden=true;go(3);PU.im.value=.5;siteMode();yaw=want=4;pitch=wantP=7;document.documentElement.classList.remove('plain');window.siteReady=1;
 </script></body></html>
