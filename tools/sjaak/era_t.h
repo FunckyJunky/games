@@ -1,9 +1,9 @@
 /* era_t.h - the names and colours of the seasons (see era.h) */
 #include <time.h>
 #define NERA 6
-static int era, ep, cyc, upg, fin, qst, dseen, cstep, toff, fly; static float ugt; static long lastt;
+static int era, ep, cyc, upg, fin, qst, dseen, cstep, toff, fly; static float ugt, eact; static int ugd = 1; static long lastt;
 static const char *EN[NERA] = { "SJAAK DOS", "SJAAK 3.1", "SJAAK 95", "SJAAK XP", "SJAAK VISTA", "SJAAK MAC" };
-static const int EG[NERA] = { 50, 70, 80, 90, 100, 110 };                             /* how many points a season takes; chores and games earn them, plain pressing does not */
+static const int EG[NERA] = { 125, 125, 125, 125, 125, 125 };                         /* a season is about seven minutes: a point for every five seconds he is played with, and ten for a chore */
 #define EGOAL (EG[era])
 static const float EH[NERA] = { .435f, .76f, .12f, .58f, .49f, .92f };               /* the colour of his scope */
 static const int ES[NERA] = { 5, 6, 1, 2, 3, 4 };                                     /* the style of his windows: see win() */

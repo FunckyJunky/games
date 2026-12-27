@@ -87,13 +87,13 @@ static int klok(void)                                                           
     if (lasth == -99 && !toff) lasth = h; if (h != lasth) { int i; lasth = h; for (i = 0; i < 3; i++) blip(0, i & 1 ? 660 : 880, .15f, .5f, 0); if (h == 0) { start_(V_td5); return 1; } start_(V_hr0); then_(HU[h % 12]); then_(pick(P_HTAIL)); return 1; } return 0;
 }
 /* ---- the finale: he wants to be a cloud ---- */
-static float ft, fv; static int fb_, fsaid;
+static int again_; static float ft, fv; static int fb_, fsaid;
 static void fin_next(int k) { fin = k; ft = 0; if (k == 1) { fv = 0; fsaid = 0; fb_ = rn() % 4; start_(V_fn1); } if (k == 3) { start_(V_fn3); blip(0, 120, .4f, .8f, -1); } if (k == 4) start_(V_fn4); if (k == 5) start_(V_fn5); if (k == 6) { hush(); say(V_zz); } if (k == 7) blip(1, 60, .6f, 1.5f, -1); }
 static void fin_press(int b) { if (fin == 7 && ft > 3) { ft = 99; return; } if (fin != 2) return; if (b == fb_) { fv = minf(99, fv + 6.5f); blip(0, 440 + fv * 8, .15f, .1f, 1); fb_ = (fb_ + 1 + rn() % 3) % 4 + (fv > 60 && (rn() & 1) ? 4 : 0); } else { fv = maxf(0, fv - 3); blip(0, 150, .25f, .12f, 0); } }
 static void fin_think(float dt)
 {
     ft += dt; since = 0; if (fin == 1 && cur < 0) fin_next(2); else if (fin == 2) { fv = minf(99, fv + dt * 1.1f); if (fv > 35 && !fsaid) { fsaid = 1; start_(V_fn2); } if (fv >= 99 && cur < 0) fin_next(3); } else if (fin == 3 && cur < 0) fin_next(4); else if (fin == 4 && cur < 0 && ft > 7) fin_next(5); else if (fin == 5 && cur < 0) fin_next(6); else if (fin == 6 && cur < 0) fin_next(7);
-    else if (fin == 7 && ft > 17) { fin = 0; era = 0; ep = 0; cyc++; dseen = 0; unmap(); anger = 0; start_(V_fn6); save_state(); }
+    else if (fin == 7 && ft > 17) { fin = 0; era = 0; ep = 0; cyc++; dseen = 0; awake = 0; again_ = 1; unmap(); anger = 0; start_(V_fn6); save_state(); }
 }
 static void fin_draw(void)
 {

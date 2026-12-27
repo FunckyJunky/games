@@ -6,36 +6,45 @@ static const char *DI[7] = { "DEZE SJAAK", "PRULLENBAK", "INTERNET", "MIJNENVEGE
 static const char *DN[3][7] = { { "Mijn Sjaak", "Prullenbak", "Internet", "Mijnen", "Niet klikken", "Hulp", "Spelletjes" }, { "Sjaak", "Afval", "Web", "Mijnen", "Wissen", "Hulp", "Spellen" }, { "Sjaak", "Prullenmand", "Het web", "Mijnen", "Niet klikken", "Hulp?", "Spellen" } }, *DN_M[3][5] = { { "Zoeken", "Spelletjes", "Screensaver", "Upgraden", "Afsluiten" }, { "Zoeken...", "Spellen", "Dia's kijken", "Upgraden", "Afsluiten?" }, { "Over Sjaak", "Spellen", "Laat rusten", "Upgraden", "Weg hier" } };
 static const char *dlab(int i) { return desk >= 2 && desk <= 4 ? DN[desk - 2][i] : DI[i]; }
 static const int DI_W[7] = { DW_PC, DW_BIN, DW_NET, DW_GAME, DW_FMT, DW_HELP, DW_GAMES };
-#define NDC 14
-static float cz; static int dout; static int dnext, dsure, kev; static float adt, kx[6], kv[6]; static char dl[10][34]; static int dln, dcmd; static float dty; static const char *DC[NDC] = { "DIR", "HELP", "CD ..", "FORMAT C:", "BAL.EXE", "SLANG.EXE", "KRAT.EXE", "AVON.EXE", "RAAD.EXE", "BEL", "KLEUR", "SCHIJF", "UPGRADE", "EXIT" };
+#define NDC 20
+static float cz; static int dout; static int dnext, dsure, kev; static float adt, kx[6], kv[6]; static char dl[10][34]; static int dln, dcmd; static float dty; static const char *DC[NDC] = { "DIR", "HELP", "CD ..", "FORMAT C:", "BAL.EXE", "SLANG.EXE", "KRAT.EXE", "AVON.EXE", "RAAD.EXE", "BEL", "KLEUR", "SCHIJF", "WIS", "PRINT", "VIRUS", "TYPE", "KOFFIE", "SLAAP", "UPGRADE", "EXIT" };
 static void dos_put(const char *s) { if (dln == 9) { memmove(dl[0], dl[1], sizeof dl[0] * 8); dln = 8; } snprintf(dl[dln++], sizeof dl[0], "%s", s); }
 static void dbtn(int x, int y, int w, const char *s, int hot); static float tri_(float t, float a, float b);
 #include "games.h"
 static int in_(float x, float y, float w, float h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 #include "shell.h"
+#define dwin(x, y, w, h, t) win(x, y, w, h, t, dwt - (dwn == DW_ERR || dph == 0 ? -9 : dbsy))
+#include "toys.h"
 static void desk_go(int k)
 {
     gm = 0;
     static const int OS[7] = { 0, V_os2, V_os3, V_os5, V_os8, V_os4, V_os7 }; if (!k) k = ES[era]; desk = k; dph = dwn = dmenu = dopen = derr = dflee = dboom = dbg = dcl = dsure = kev = 0; dt_ = dwt = inv = didle = doff = 0; mx = 150; my = 90; bx = 28; by = 62; ui = 0; qn = 0;
-    dln = 0; dcmd = 0; dty = -1; if (k == 5) { dos_put("SJAAK-DOS 6.66"); dos_put("(C) 1990 SJAAK. BLIJF ERAF."); dos_put(""); } cz = 0; dout = 0; toy_reset(); servo(1); if (!(dseen >> k & 1)) { start_(V_os1); then_(OS[k]); if (k != 5) then_(V_dk18); dseen |= 1 << k; } else { dt_ = 1.5f; if (rn() % 3 == 0) start_(OS[k]); }
+    dln = 0; dcmd = 0; dty = -1; if (k == 5) { dos_put("SJAAK-DOS 6.66"); dos_put("(C) 1990 SJAAK. BLIJF ERAF."); dos_put(""); } cz = 0; dout = 0; toy_reset(); toys_reset(); servo(1); hera = era; st_q = 1; cz = 1; sttk = 0; if (cur >= 0) dseen |= 1 << k; else if (!(dseen >> k & 1)) { start_(OS[k]); dseen |= 1 << k; } else if (rn() % 3 == 0) start_(OS[k]);
+}
+static void desk_on(void) { desk = ES[era]; dph = 1; dt_ = 9; gm = 0; didle = 0; cz = 1; dwn = dmenu = dout = dfx = 0; dty = -1; cpull = 0; }                /* the pointer comes alive; the picture stays the same */
+static void home_draw(float dt)                                                      /* the system, when nobody holds the pointer */
+{
+    int k = desk, a = dph, b = dwn, c = dmenu, x = gm; float t = dt_; void desk_draw(void); (void)dt; if (d0()) { d0_draw(); return; } desk = ES[era]; dph = 1; dt_ = 9; dwn = dmenu = gm = 0; fnt_ = desk == 5 ? 1 : desk == 2 ? 2 : desk == 3 || desk == 4 ? 3 : 0; { static float sx; sx = mx; mx = 300; desk_draw(); mx = sx; } fnt_ = 0; desk = k; dph = a; dwn = b; dmenu = c; gm = x; dt_ = t;
 }
 static void dos_run(void)
 {
-    char b[34]; snprintf(b, sizeof b, "C:/SJAAK>%s", DC[dcmd]); dos_put(b); dty = -1;
+    char b[34]; snprintf(b, sizeof b, "C:\\SJAAK>%s", DC[dcmd]); dos_put(b); dty = -1;
     switch (dcmd) { case 0: dos_put(" WROK     TXT   640K"); dos_put(" SCHELD   EXE   999K"); dos_put(" TRAAN    DAT     1K"); start_(V_cm1); break; case 1: dos_put(" HULP IS ONDERWEG."); dos_put(" (NIET WAAR)"); start_(V_cm2); break; case 2: dos_put(" ACHTER DEZE MAP: LEEGTE"); start_(V_cm4); break;
     case 3: dos_put(" JOUW SPULLEN: GEWIST"); dos_put(" SJAAKS SPULLEN: VEILIG"); shake = .6f; start_(V_dk8); break; case 4: case 5: case 6: dos_put(" LADEN... KRAKEN... KLAAR."); game_go(dcmd - 3); break; case 7: dos_put(" LADEN... KRAKEN... KLAAR."); game_go(21); break; case 8: dos_put(" RAAD EEN GETAL, 1 TOT 10"); snprintf(b, sizeof b, " JIJ: %d. FOUT. HET WAS 11.", 1 + (int)(rn() % 10)); dos_put(b); start_(V_cm3); break;
     case 9: dos_put(" PIEP. PIEP. PIEP."); { int i; for (i = 0; i < 3; i++) note(i * .28f, 990, .3f, .12f, 0); } start_(V_ej3); break; case 10: doskl = (doskl + 1) % 4; dos_put(" ANDERE KLEUR, ZELFDE ELLENDE"); start_(V_ej2); break; case 11: dos_put(" SCHIJF C: ZACHT EI"); { int i; for (i = 0; i < 9; i++) note(i * .09f, 90 + (i * 5 % 4) * 30, .4f, .05f, 1); } start_(V_ej1); break;
-    case 12: snprintf(b, sizeof b, " LIJDEN: %d%%. TE WEINIG.", (int)minf(99, ep * 100.f / EGOAL)); dos_put(b); start_(V_ugn); break; default: dph = 2; doff = 0; start_(V_dk16); }
+    case 12: dln = 0; start_(V_nta1); break; case 13: case 14: case 15: case 16: case 17: dfx_go(dcmd - 12); break;
+    case 18: snprintf(b, sizeof b, " LIJDEN: %d%%. TE WEINIG.", (int)minf(99, ep * 100.f / EGOAL)); dos_put(b); start_(V_ugn); break; default: dph = 2; doff = 0; start_(V_dk16); }
 }
 static void dos_press(int b)
 {
-    blip(2, 1, .12f, .02f, 0); if (dty >= 0) return; if (b == B_UP) dcmd = (dcmd + NDC - 1) % NDC; else if (b == B_LEFT) dcmd = (dcmd + NDC - 1) % NDC; else if (b == B_DOWN || b == B_RIGHT) dcmd = (dcmd + 1) % NDC; else if (b == B_A) dty = 0; else if (b == B_START) { dout = 1; } else if (b == B_B) dcmd = NDC - 1; else if (cur < 0 && rn() % 3 == 0) start_(pick(P_ERA0));
+    blip(2, 1, .12f, .02f, 0); if (dty >= 0) return; if (b != B_START && dfx_press()) return; if (b == B_UP) dcmd = (dcmd + NDC - 1) % NDC; else if (b == B_LEFT) dcmd = (dcmd + NDC - 1) % NDC; else if (b == B_DOWN || b == B_RIGHT) dcmd = (dcmd + 1) % NDC; else if (b == B_A) dty = 0; else if (b == B_START) { dout = 1; } else if (b == B_B) dcmd = NDC - 1; else if (cur < 0 && rn() % 3 == 0) start_(pick(P_ERA0));
 }
 static void dos_draw(void)
 {
     static const u32 DKL[4] = { 0xffb8c0b8, 0xffffb040, 0xff50f070, 0xffff80c0 }; u32 DK = DKL[doskl]; int i; char b[40]; for (i = 0; i < W * 200; i++) fb[i] = C(0); for (i = 0; i < dln; i++) tx(2, 8, 8 + i * 13, dl[i], DK);
-    snprintf(b, sizeof b, "C:/SJAAK>%s", DC[dcmd]); if (dty >= 0) b[9 + (int)minf(dty * 14, strlen(DC[dcmd]))] = 0; i = tx(2, 8, 8 + dln * 13, b, C(0xffffff)); if ((int)(T * 4) & 1) rect(i + 2, 16 + dln * 13, 6, 2, C(0xffffff), 1);
-    rect(0, 141, W, 1, C(0x405040), 1); for (i = 0; i < NDC; i++) { int X = 8 + (i % 4) * 58, Y = 144 + (i / 4) * 11; if (i == dcmd) rect(X - 3, Y, 57, 11, DK, 1); tx(2, X, Y, DC[i], i == dcmd ? C(0) : scl(DK, .75f)); } tx(2, 8, 189, "OP/NEER: KIES     A: TYPEN", C(0x607060));
+    if (mx >= 300) { i = tx(2, 8, 8 + dln * 13, "C:\\SJAAK>", C(0xffffff)); if ((int)(T * 4) & 1) rect(i + 2, 16 + dln * 13, 6, 2, C(0xffffff), 1); if (!crisis) helper(hlx, hly, 1); streek_draw(); return; }
+    snprintf(b, sizeof b, "C:\\SJAAK>%s", DC[dcmd]); if (dty >= 0) b[9 + (int)minf(dty * 14, strlen(DC[dcmd]))] = 0; i = tx(2, 8, 8 + dln * 13, b, C(0xffffff)); if ((int)(T * 4) & 1) rect(i + 2, 16 + dln * 13, 6, 2, C(0xffffff), 1);
+    rect(0, 141, W, 1, C(0x405040), 1); for (i = 0; i < NDC; i++) { int X = 8 + (i % 4) * 58, Y = 144 + (i / 4) * 11; if (i == dcmd) rect(X - 3, Y, 57, 11, DK, 1); tx(2, X, Y, DC[i], i == dcmd ? C(0) : scl(DK, .75f)); } if (dfx) dfx_draw(DK);
 }
 static void dopen_(int w)
 {
@@ -47,8 +56,8 @@ static void dopen_(int w)
 }
 static void desk_click(void)
 {
-    int i; clicks(); dcl++; if (!dmenu && toy_click()) return; for (i = 0; i < kev; i++) if (in_(kx[i] - 12, 158, 24, 24)) { if (kev < 6) { kx[kev] = kx[i]; kv[kev] = -kv[i] * 1.2f; kev++; } blip(0, 1200, .2f, .08f, -4); if (cur < 0 || kev == 2) start_(V_ec3); return; }
-    if (dmenu) { i = menu_hit(); dmenu = 0; if (i == 0) dopen_(DW_FIND); else if (i == 1) dopen_(DW_GAMES); else if (i == 2) { desk = 0; hush(); sav_go(0); } else if (i == 3) start_(V_ugn); else if (i == 4) { dph = 2; doff = 0; dwn = 0; start_(V_dk16); } else if (i == 5) dopen_(DW_PC); else if (i == 6) roll(); else if (i == 7) dopen_(DW_NET); else if (i == 8) react(), start_(pick(P_SCH)); return; }
+    int i; clicks(); dcl++; if (!dmenu && (toys_win() || toy_click() || (!dwn && !start_hit() && (desk == 6 || (my > 178 && desk != 4) || (my < 14 && desk == 4 && mx > 200) || (desk == 2 && mx > 180)) && toys_desk()))) return; if (dmenu && desk == 3 && in_(6, 160, 88, 14)) { sprk = 0; topen(DW_SPRAAK, V_nte1); return; } for (i = 0; i < kev; i++) if (in_(kx[i] - 12, 158, 24, 24)) { if (kev < 6) { kx[kev] = kx[i]; kv[kev] = -kv[i] * 1.2f; kev++; } blip(0, 1200, .2f, .08f, -4); if (cur < 0 || kev == 2) start_(V_ec3); return; }
+    if (dmenu) { i = menu_hit(); dmenu = 0; if (i == 0 && desk == 4) topen(DW_OVER, V_ntf3); else if (i == 0) dopen_(DW_FIND); else if (i == 1) dopen_(DW_GAMES); else if (i == 2) { desk = 0; hush(); sav_go(0); } else if (i == 3) start_(V_ugn); else if (i == 4) { dph = 2; doff = 0; dwn = 0; start_(V_dk16); } else if (i == 5) dopen_(DW_PC); else if (i == 6) roll(); else if (i == 7) dopen_(DW_NET); else if (i == 8) react(), start_(pick(P_SCH)); return; }
     if (start_hit()) { dmenu = 1; return; }
     if (dwn == DW_ERR) { if (derr >= 13) { dwn = 0; start_(V_dk12); shake = .5f; } else { derr += 2; blip(0, 300 + derr * 30, .2f, .12f, 0); if (derr == 3) start_(V_dk11); } return; }
     if (dwn == DW_SURE) { int sw = dsure & 1; if (in_(sw ? 40 : 128, 122, 72, 20)) { i = dnext; dwn = 0; dopen_(i); } else if (in_(sw ? 128 : 40, 122, 72, 20)) { dwn = 0; dsure = 0; } return; }
@@ -60,7 +69,7 @@ static void desk_click(void)
     if (dwn == DW_HELP && dwt > 2) { dwn = 0; inv = 14; start_(V_dk15); return; }
     if (dwn && in_(10, 24, 220, 140)) return;
     for (i = 0; i < 7; i++) { if (icon_hit(i)) { if (desk == 6 && isel != i) { isel = i; blip(0, 500, .1f, .03f, 0); return; } isel = -1; if (desk == 4 && ++dockw % 6 == 4 && cur < 0) { start_(V_ej16); return; } dopen_(DI_W[i]); return; } }
-    if (++dbg % 3 == 1 && cur < 0) start_(V_dk19);
+    if (toys_desk()) return; if (cur < 0) { if (++dbg % 4 == 1) start_(V_dk19); else { static const int P_[5] = { P_A, P_UP, P_DOWN, P_LEFT, P_RIGHT }; int p = pick(rn() % 3 == 0 ? EPOOL[era] : P_[rn() % 5]); start_(p); stick(p); } }
 }
 static void desk_press(int b)
 {
@@ -70,9 +79,9 @@ static void desk_press(int b)
 }
 static void desk_think(float dt)
 {
-    float vx = 0, vy = 0, s, d; if (dout) { if (cz > .99f) servo(0); cz -= dt * .62f; if (cz <= 0) { cz = 0; desk = 0; dout = 0; gm = 0; after = 0; since = 0; } return; } { float to = cpull ? .0f : 1; cz = cz < to ? minf(to, cz + dt * (cz < .02f && !cpull ? .05f : .55f)) : maxf(to, cz - dt * .55f); } if (cpull) { cpt -= dt; if (cz < .5f) st_q = minf(.9f, st_q + dt * .5f); if (cpt < 0 && cur < 0) { cpull = 0; cpt = 34; servo(1); } since = 0; return; } st_q = maxf(0, st_q - dt * .8f); if (!gm && dph == 1 && !dmenu && !dwn && cz >= 1 && cur < 0) { cpt -= dt; if (cpt < 0) { static int n_; cpull = 1; cpt = 5; servo(0); start_(n_++ % 3 == 0 ? V_fx7 : pick(EPOOL[era])); } } if (gm) { game_think(dt); return; } if (dt_ > 150 && cur < 0 && dph == 1) { dph = 3; doff = 0; dwn = 0; start_(V_dk17); } dt_ += dt; dwt += dt; didle += dt; since = 0;
-    if (dph == 0) { if (dt_ >= DBOOT && dt_ - dt < DBOOT) chime(desk); if (dt_ > (desk == 5 ? 3.4f : 5.5f)) dph = 1; return; } if (dph == 1) toy_think(dt);
-    if (desk == 5 && dph == 1) { if (dty >= 0) { int a = (int)(dty * 14); dty += dt; if ((int)(dty * 14) != a) blip(2, 1, .10f, .015f, 0); if (dty * 14 > strlen(DC[dcmd]) + 4) dos_run(); } if (didle > 40 && cur < 0) { dph = 3; doff = 0; start_(V_dk17); } return; }
+    float vx = 0, vy = 0, s, d; if (dout) { dout = 0; dwn = dmenu = 0; gm = 0; if (dph >= 2) { desk_go(0); return; } desk = 0; after = 0; since = 0; return; } cz = 1; if (cpull) { cpt -= dt; st_q = minf(.9f, st_q + dt * .5f); if (cpt < 0 && cur < 0) { cpull = 0; cpt = 34; servo(1); } since = 0; return; } st_q = maxf(0, st_q - dt * (dph == 0 ? .36f : .8f)); if (dph == 1 && !gm && !dwn && !dmenu && !dfx && dty < 0 && flipt <= 0 && didle > (desk == 5 ? 14 : 7)) { desk = 0; since = 5; return; } if (!gm && dph == 1 && !dmenu && !dwn && cz >= 1 && !dfx && flipt <= 0 && cur < 0) { cpt -= dt; if (cpt < 0) { static int n_; cpull = 1; cpt = 5; servo(0); start_(n_++ % 3 == 0 ? V_fx7 : pick(EPOOL[era])); } } if (gm) { game_think(dt); return; } if (dt_ > 150 && cur < 0 && dph == 1) { dph = 3; doff = 0; dwn = 0; start_(V_dk17); } dt_ += dt; dwt += dt; didle += dt; since = 0;
+    if (dph == 0) { if (dt_ >= DBOOT && dt_ - dt < DBOOT) chime(desk); if (dt_ > (desk == 5 ? 3.4f : 5.5f)) { dph = 1; desk = 0; since = 0; after = 0; } return; } if (dph == 1 && upgt()) { dout = 1; dwn = dmenu = 0; return; } if (dph == 1) { toy_think(dt); toys_think(dt); }
+    if (desk == 5 && dph == 1) { if (dty >= 0) { int a = (int)(dty * 14); dty += dt; if ((int)(dty * 14) != a) blip(2, 1, .10f, .015f, 0); if (dty * 14 > strlen(DC[dcmd]) + 4) dos_run(); } if (didle > 40 && cur < 0) { dph = 3; doff = 0; start_(V_dk17); } toys_think(0); return; }
     if (dph >= 2) { doff += dt; if (doff > 2.5f && cur < 0) dout = 1; return; }
     if (btn[B_LEFT] || pressed[B_LEFT]) vx--; if (btn[B_RIGHT] || pressed[B_RIGHT]) vx++; if (btn[B_UP] || pressed[B_UP]) vy--; if (btn[B_DOWN] || pressed[B_DOWN]) vy++;
     if (cz < 1) vx = vy = 0; if (vx || vy) { mhold += dt; didle = 0; } else mhold = 0; s = (62 + 120 * cl01(mhold * 2.2f)) * dt; if (vx && vy) s *= .72f; if (inv > 0) { inv -= dt; vx = -vx; } mx = clf(mx + vx * s, 0, 237); my = clf(my + vy * s, 0, 196);
@@ -82,7 +91,6 @@ static void desk_think(float dt)
     if (dwn == DW_NET) { if (dwt < 6.4f && dwt > .4f) { int k = (int)(dwt * 9), k0 = (int)((dwt - dt) * 9); if (k != k0) { if (dwt < 2) blip(0, 600 + (k * 37 % 5) * 130, .12f, .08f, 0); else { blip(2, 1, .13f, .12f, 0); blip(0, 1000 + (k * 53 % 7) * 210, .07f, .1f, (k & 1) ? 3 : -3); } } } if (dwt >= 6.4f && dwt - dt < 6.4f) start_(V_dk5); }
     if (didle > 40 && cur < 0) { dph = 3; doff = 0; dwn = 0; start_(V_dk17); }
 }
-#define dwin(x, y, w, h, t) win(x, y, w, h, t, dwt - (dwn == DW_ERR || dph == 0 ? -9 : dbsy))
 static void dbtn(int x, int y, int w, const char *s, int hot) { if (desk == 1 || desk == 6) { btnw(x, y, w, s, hot); return; } if (desk >= 3) { int i; for (i = 0; i < 20; i++) rect(x + (i < 1 || i > 18), y + i, w - 2 * (i < 1 || i > 18), 1, desk == 3 ? (i < 9 ? mixc(C(0xffffff), hot ? C(0xd0f0fc) : C(0xe8ecee), i / 9.f) : hot ? C(0x98d4f0) : C(0xccd2d6)) : hot ? mixc(C(0x80b8ff), C(0x2a70e8), i / 20.f) : mixc(C(0xffffff), C(0xdcdee4), i / 20.f), 1); tc(0, x + w / 2, y, s, hot && desk == 4 ? C(0xffffff) : C(0)); return; } rect(x + 1, y, w - 2, 20, C(0x204a8a), 1); rect(x, y + 1, w, 18, C(0x204a8a), 1); rect(x + 1, y + 1, w - 2, 18, hot ? C(0xf8c060) : C(0xffffff), 1); rect(x + 2, y + 2, w - 4, 16, hot ? C(0xfff0c8) : C(0xf4f3ec), 1); tc(0, x + w / 2, y, s, C(0)); }
 static void schroef(float x, float y, float s, float t) { int i; float w = sn(t * 3) * 2; for (i = 0; i < 7; i++) cap(x - (5 - i * .55f) * s + w * i * .15f, y + (6 + i * 4) * s, 1.5f * s, x + (5 - i * .55f) * s + w * i * .15f, y + (4 + i * 4) * s, 1.5f * s, i & 1 ? C(0x8a929e) : C(0xc4ccd8), 1); tri(x - 2 * s + w, y + 32 * s, x + 2 * s + w, y + 32 * s, x + w, y + 38 * s, C(0x8a929e), 1);
     ell(x, y, 13 * s, 8 * s, C(0x5a626e), 1); ell(x, y - 1, 12 * s, 7 * s, C(0xb4bcc8), 1); disc(x - 5 * s, y - 2 * s, 4 * s, C(0xffffff), 1); disc(x + 5 * s, y - 2 * s, 4 * s, C(0xffffff), 1); disc(x - 5 * s + sn(t) * 1.6f * s, y - 1.4f * s, 1.7f * s, C(0), 1); disc(x + 5 * s + sn(t) * 1.6f * s, y - 1.4f * s, 1.7f * s, C(0), 1); }
@@ -98,28 +106,29 @@ static void dicon(int i, float x, float y)
     default: schroef(x, y + 7, .62f, T); break;
     }
 }
-static void desk_draw(void)
+void desk_draw(void)
 {
     int i, j; float x, y, q, bt = dph == 0 ? dt_ : 99; char b[40]; nrn = 0; pal(1);
     if (gm) { game_draw(); if (shake > 0) shift((int)((rnd((int)(T * 40), 1) - .5f) * 12 * shake), (int)((rnd((int)(T * 40), 2) - .5f) * 9 * shake)); return; }
-    if (desk == 5 && dph == 1) { dos_draw(); return; }
+    helper_place(); if (desk == 5 && dph == 1) { dos_draw(); return; }
     if (dph == 2) { for (i = 0; i < W * H; i++) fb[i] = desk == 1 || desk == 5 ? C(0) : desk == 2 ? C(0x3a62c8) : desk == 3 ? C(0x0a3a44) : desk == 6 ? C(0x000080) : C(0x303440); if (desk == 1 || desk == 5) { tc(0, 120, 78, "HET IS NU VEILIG OM DE", C(0xf08a18)); tc(0, 120, 98, "GEBRUIKER UIT TE ZETTEN.", C(0xf08a18)); } else { rect(0, 0, W, 34, C(0x0a2a90), 1); rect(0, 34, W, 2, C(0xf0a850), 1); rect(0, 166, W, 34, C(0x0a2a90), 1); rect(0, 164, W, 2, C(0xf0a850), 1); tc(0, 120, 84, "SJAAK LOGT JE UIT...", C(0xffffff)); tc(2, 120, 108, "VOORGOED, ALS HET KAN", C(0xc8d8ff)); } return; }
     if (dph == 3 && desk == 4) { rect(0, 0, W, 200, C(0x303338), 1); oogje(120, 44, 16); cap(104, 28, 1.6f, 136, 60, 1.6f, C(0xffffff), 1); tc(0, 120, 74, "Start Sjaak opnieuw.", C(0xffffff)); tc(2, 120, 100, "Redemarrez Sjaak, s'il vous plait.", C(0xc8ccd4)); tc(2, 120, 116, "Starten Sie Sjaak neu. Schnell.", C(0xc8ccd4)); tc(2, 120, 132, "Koop anders een nieuwe.", C(0xff9080)); return; }
     if (dph == 3 && desk == 5) { rect(0, 0, W, 200, C(0), 1); tx(2, 8, 20, "ALGEMENE FOUT BIJ LEZEN", C(0xb8c0b8)); tx(2, 8, 33, "VAN GEBRUIKER", C(0xb8c0b8)); tx(2, 8, 60, "AFBREKEN, OPNIEUW, HUILEN?", C(0xffffff)); if ((int)(T * 3) & 1) rect(170, 69, 6, 2, C(0xffffff), 1); return; }
     if (dph == 3 && desk == 6) { for (i = 0; i < W * 200; i++) fb[i] = C(0x000080); rect(60, 40, 120, 16, C(0xc0c0c0), 1); tc(0, 120, 37, "SJAAK 3.1", C(0x000080)); tc(2, 120, 76, "ALGEMENE BESCHERMINGSFOUT", C(0xffffff)); tc(2, 120, 92, "Sjaak beschermt zich tegen jou.", C(0xffffff)); tc(2, 120, 124, "CTRL+ALT+HUILEN", C(0xffff60)); return; }
     if (dph == 3) { for (i = 0; i < W * H; i++) fb[i] = C(0x0000a8); rect(88, 24, 64, 18, C(0xc3c3c3), 1); tc(0, 120, 23, "SJAAK", C(0x0000a8)); tx(0, 14, 54, "Fatale fout in", C(0xffffff)); tx(0, 14, 72, "GEBRUIKER.EXE", C(0xffffff)); tx(2, 14, 100, "* DRUK OP EEN TOETS OM TE HUILEN", C(0xffffff)); tx(2, 14, 114, "* DRUK NOG EENS OM HARDER", C(0xffffff)); tx(2, 14, 128, "  TE HUILEN", C(0xffffff)); snprintf(b, sizeof b, "0x%08X : 0x%08X", hsh((int)(T * 6), 1), hsh((int)(T * 6), 2)); tx(2, 14, 152, b, C(0xa8b8ff)); if ((int)(T * 2) & 1) rect(14, 172, 8, 3, C(0xffffff), 1); return; }
     if (dph == 0 && dt_ < DBOOT) { bootscr(dt_); return; }
-    for (j = 0; j < 200; j++) shell_wall(j, fb + j * W);
+    { static u32 wall[W * 200]; static int have, fr_; if (have != desk || (desk == 3 && ++fr_ % 4 == 0)) { have = desk; for (j = 0; j < 200; j++) shell_wall(j, wall + j * W); } memcpy(fb, wall, sizeof wall); }                              /* only the northern light moves */
     if (dph == 0) { int s = (int)((dt_ - DBOOT) * 22); for (j = 0; j < 5; j++) for (i = 0; i < 6; i++) if (((i + j * 6) * 7) % 30 > s) rect(i * 40, j * 40, 40, 40, desk == 6 ? C(0x808080) : desk == 4 ? C(0xd8dade) : C(0x101418), 1); }
     if (desk == 2) { for (i = 0; i < 3; i++) { x = i * 96 + sn(T * .05f + i) * 20 + 30; y = 28 + i * 14; ell(x, y, 24, 6, C(0xffffff), .85f); ell(x - 6, y - 5, 12, 6, C(0xffffff), .85f); ell(x + 9, y - 3, 10, 5, C(0xffffff), .85f); } rect(202, 108, 3, 34, C(0x6a4a28), 1); rect(184, 98, 42, 17, C(0xf4f0e0), 1); tc(2, 205, 102, "TE KOOP", C(0xb02020)); }
     if (desk == 6) { win(2, 2, 236, 150, "PROGRAMMABEHEER", 1); rect(6, 18, 228, 12, C(0xffffff), 1); tx(2, 10, 18, "BESTAND", dmenu ? C(0x000080) : C(0)); tx(2, 74, 18, "OPTIES", C(0)); tx(2, 128, 18, "LIJDEN", C(0)); tx(2, 182, 18, "HULP", C(0)); rect(6, 30, 228, 1, C(0), 1); }
     if (desk == 4) for (i = 0; i < 2; i++) { int k; x = 80 + i * 72 + sn(T * .2f + i) * 10; y = 36 + (i & 1) * 26; for (k = 0; k < 4; k++) { float u = T * .5f + rnd(i, k); u -= fli(u); rect(x - 18 + k * 11, y + 6 + u * 60, 7, 6, C(0xffffff), .8f * (1 - u)); } ell(x, y, 25, 8, C(0xf0eaff), .9f); ell(x - 6, y - 7, 12, 8, C(0xf0eaff), .9f); ell(x + 8, y - 4, 11, 6, C(0xf0eaff), .9f); }
     if (desk == 1) { tc(1, 208, 128, "95", C(0x007070)); }
-    toy_back(); if (desk == 4) shell_bar(bt == 99 ? 99 : bt - 2);
-    for (i = 0; i < 7; i++) { float tq = bt - DBOOT - .3f - i * .2f; int on, w; if (tq < 0) continue; q = tq < .35f ? tq / .35f : 1; icon_xy(i, &x, &y); if (desk != 4) y -= (1 - q * q) * (y + 50); else y += (1 - q) * 40; if (tq < .4f && tq > .32f && dph == 0) blip(1, 140, .25f, .06f, -3); tile(i, x, y); dicon(i, x, y); on = desk == 6 ? isel == i : icon_hit(i) && dph == 1 && !dwn && !dmenu;
+    toy_back(); toys_back(); if (desk == 4) shell_bar(bt == 99 ? 99 : bt - 2);
+    for (i = 0; i < 7; i++) { float tq = bt - DBOOT - .3f - i * .2f; int on, w; if (tq < 0) continue; q = tq < .35f ? tq / .35f : 1; icon_xy(i, &x, &y); if (desk != 4) y -= (1 - q * q) * (y + 50); else y += (1 - q) * 40; if (tq < .4f && tq > .32f && dph == 0) blip(1, 140, .25f, .06f, -3); y += valt(i); tile(i, x, y); dicon(i, x, y); on = desk == 6 ? isel == i : icon_hit(i) && dph == 1 && !dwn && !dmenu;
         if (desk == 4) { if (on && (i != 1 || !dflee)) { w = tw(2, dlab(i), 0); x = clf(x, w / 2 + 6, 234 - w / 2); rect(x - w / 2 - 5, 146, w + 10, 13, C(0x202028), .85f); tc(2, (int)x, 147, dlab(i), C(0xffffff)); } continue; }
         w = tw(2, dlab(i), 0); if (desk == 2 || desk == 3) tc(2, (int)x + 1, (int)y + 31, dlab(i), C(0x103010)); if (on) rect(x - w / 2 - 2, y + 30, w + 4, 11, desk == 3 ? C(0x60b8e0) : desk == 2 ? C(0x2a62d8) : C(0x000080), desk == 3 ? .6f : 1); tc(2, (int)x, (int)y + 30, dlab(i), desk == 6 && !on ? C(0) : C(0xffffff)); }
     if (desk != 4) shell_bar(bt == 99 ? 99 : bt - 1.5f);
+    if (!dwn && !crisis && dph == 1) helper(hlx, hly, 1); streek_draw(); if (desk == 6 && 0) return;
     if (inv > 0) tc(2, 120, 2, "MUIS: SPIEGEL", desk == 1 ? C(0xffe0e0) : C(0x900000));
     if (dph == 0) { if (dt_ > DBOOT + 1.2f && desk != 4 && desk != 3) { tri(196, 60 + sn(T * 14) * 12, 214, 50 + sn(T * 14) * 12, 212, 66 + sn(T * 14) * 12, C(0x8a929e), 1); cap(190, 92, 2, 205, 60 + sn(T * 14) * 12, 2, C(0x8a5a28), 1); } return; }
     if (dwn && dwt < dbsy && desk == 3) { rect(10, 24, 220, 140, C(0xe8f4f8), .35f); tc(2, 120, 148, "(Reageert niet)", C(0xffffff)); }
@@ -140,12 +149,6 @@ static void desk_draw(void)
     if (dwn == DW_SURE && dwin(24, 40, 192, 110, "SJAAKBEHEER")) { int sw = dsure & 1; tri(46, 62, 32, 88, 60, 88, C(0xf0c020), 1); tc(0, 46, 68, "!", C(0)); tx(0, 72, 62, dsure == 1 ? "WEET JE HET" : "ECHT HEEL", C(0)); tx(0, 72, 80, "ZEKER?", C(0)); tx(2, 34, 104, dsure == 1 ? "HIJ VRAAGT HET MAAR EEN KEER" : "DIT WAS GELOGEN", C(0x606870)); dbtn(sw ? 40 : 128, 122, 72, "JA", in_(sw ? 40 : 128, 122, 72, 20)); dbtn(sw ? 128 : 40, 122, 72, "NEE", in_(sw ? 128 : 40, 122, 72, 20)); }
     if (dwn == DW_AD && dwin(20, 26, 200, 138, "ALLEEN VANDAAG")) { rect(26, 46, 188, 82, hsv(T * .1f, .55f, .9f), 1); star(56, 84, 22 + sn(T * 5) * 3, C(0xffe040)); tx(0, 88, 54, "KLIKKEN?", C(0)); tx(0, 88, 72, "9 EURO!", C(0xb01010)); tx(2, 88, 96, "NIET KLIKKEN: 12 EURO", C(0)); tx(2, 88, 110, "4,9 STERREN (VAN SJAAK)", C(0)); if (adt > 0) snprintf(b, sizeof b, "NOG %d...", (int)adt + 1); else snprintf(b, sizeof b, "SLUITEN"); dbtn(70, 136, 100, b, adt <= 0 && in_(70, 136, 100, 20)); }
     for (i = 0; i < kev; i++) kevin(kx[i], 168 + sn(T * 8 + i) * 2, T + i, .85f);
-    toy_front(); shell_menu(); shell_ptr();
+    toys_draw(); toy_front(); shell_menu(); if (mx < 300) shell_ptr();
     if (shake > 0) shift((int)((rnd((int)(T * 40), 1) - .5f) * 14 * shake), (int)((rnd((int)(T * 40), 2) - .5f) * 10 * shake));
-}
-static void cam(void)                                                               /* the camera: from his whole face into the little screen, and back */
-{
-    static u32 a[W * 200], p[W * 200]; float q = cz * cz * (3 - 2 * cz), rx = 10 * (1 - q), ry = 126 * (1 - q), rw = 220 + 20 * q, rh = 70 + 130 * q, sx = rw / 220, sy = rh / 70; int x, y;
-    if (cz >= 1) return; memcpy(a, fb, sizeof a); memcpy(fb, panel, sizeof p); lens(&F, minf(1.2f, vlev * 3.4f)); knob(&F); toggle(&F); memcpy(p, fb, sizeof p);
-    for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { float u = (x - rx) / rw, v = (y - ry) / rh; if (u >= 0 && u < 1 && v >= 0 && v < 1) { u32 c = a[(int)(v * 199.9f) * W + (int)(u * 239.9f)]; fb[y * W + x] = (y & 1) ? scl(c, .72f + .28f * q) : c; } else { int X = (int)(10 + (x - rx) / sx), Y = (int)(126 + (y - ry) / sy); X = X < 0 ? 0 : X > 239 ? 239 : X; Y = Y < 0 ? 0 : Y > 199 ? 199 : Y; fb[y * W + x] = p[Y * W + X]; } }
 }

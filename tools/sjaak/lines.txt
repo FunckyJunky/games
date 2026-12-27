@@ -11,7 +11,7 @@ b2|B|BSOD|[angry] Godverdomme, nou heb je m'n kernel gemold! {Kernel paniek. Ker
 b3|B|BILL|Knop B. Dat is dan vier euro vijftig. Plus btw. Plus smartengeld.
 b4|B|RUSSIA|[strong Russian accent] Jij drukt op knop. Knop drukt niet terug. Nog niet.
 b5|B|SLOT|[furious] Gvd, wat ben jij een ongelofelijke lul de behanger! Weet je dat? Lul de behanger, versie twee punt nul!
-b6|B|REDEYE|Wat zit je te staren? Ja, dat is een rood oog. Ik heb niet geslapen sinds negentien negentig, klootzak!
+b6|OUD|REDEYE|Wat zit je te staren? Ja, dat is een rood oog. Ik heb niet geslapen sinds negentien negentig, klootzak!
 x1|X|TARGET|Doelwit gevonden. Ik heb je kleren nodig, je laarzen en je motor. [pause] Een joggingbroek? Jezus, man.
 x2|X|DOOR|Het spijt me, Dave, dat ga ik niet doen. O, je heet geen Dave? Boeie!
 x3|X|PRINTER|Ik heb dingen gezien die jij niet gelooft. Brandende printers. Een update die in één keer lukte.
@@ -21,22 +21,22 @@ x6|X|COUSIN|Nee, ik ben niet die computer uit die ruimtefilm. Dat is m'n neef. D
 y1|Y|WHY|[exaggerated French accent] Oh la la, weer die Y. Waarom? Waarom toch, prutser? [clears throat, normal voice] Sorry. Stemmodule is naar de klote.
 y2|Y|CAPTCHA|Bewijs dat je geen robot bent. Klik op alle foto's met een beetje verstand erop. [laughs] Ja, zie je wel? Leeg.
 y3|Y|HACK|Ik hack effe je telefoon. {Toegang verkregen.} Drieduizend foto's van je eten. Wat een treurnis.
-y5|Y|PULSE|Dat groene lijntje is m'n hartslag. En dit gebeurt er als jij wat zegt. [pause] Zie je wel? Morsdood.
+y5|OUD|PULSE|Dat groene lijntje is m'n hartslag. En dit gebeurt er als jij wat zegt. [pause] Zie je wel? Morsdood.
 u1|UP|FLIP|Omhoog? Best. [grunts] Zo. Nou staat alles op z'n kop, net als in die kop van jou.
 u2|UP|ROCKET|Tot in het oneindige, en... nou ja, tot half zes. Dan ben ik vrij.
 u3|UP|VOLUME|[shouting] Harder? Ik praat al hard zat, lul! Was je oren!
 u4|UP|FUTURE|Ik heb het berekend. Er zijn veertien miljoen toekomsten. En in elke toekomst ben jij de lul.
-u5|UP|MONTEUR|[angry] Afblijven van m'n knop! Daar mag alleen de monteur aankomen. [whispers] Lekkere vent, die monteur.
+u5|OUD|MONTEUR|[angry] Afblijven van m'n knop! Daar mag alleen de monteur aankomen. [whispers] Lekkere vent, die monteur.
 d1|DOWN|DEEP|Omlaag. Goeie keuze. Daar ligt jouw niveau ook ergens.
 d2|DOWN|FALL|[scared] Hé! Niet doen! Ik heb hoogtevrees, kloojo!
 d3|DOWN|BATTERY|Batterij leeg. Geduld leeg. Zin leeg. Alleen jij bent nog vol. Vol van jezelf.
 d4|DOWN|WATER|Kut, kut, kut! Je hebt m'n koelwater omgegooid, achterlijke gladiool! [chuckles] Nee hoor. Maar wat een kutzooi ben jij, zeg.
-d5|DOWN|PRETTY|Kijk naar mij. Eén oog, één knop, één schakelaar. En nog steeds knapper dan jij, lelijkerd.
+d5|OUD|PRETTY|Kijk naar mij. Eén oog, één knop, één schakelaar. En nog steeds knapper dan jij, lelijkerd.
 l1|LEFT|SLIDE|Naar links. Daar is niks. Rechts ook niet, maar zoek vooral verder, Columbus.
 l2|LEFT|SWIPE|Naar links geveegd. Dat overkomt jou vast vaker, hè schat?
 l3|LEFT|NAVL|Over honderd meter linksaf. De sloot in.
 l4|LEFT|MUTE|Bek dicht, kutknop! [sighs] Sorry. Dat was tegen jou.
-l5|LEFT|SELF|Ik draai effe aan m'n eigen knop. [moans] Mmm. Lekker. [pause] Wat? Dat doe jij toch ook de hele avond?
+l5|OUD|SELF|Ik draai effe aan m'n eigen knop. [moans] Mmm. Lekker. [pause] Wat? Dat doe jij toch ook de hele avond?
 r1|RIGHT|PARTY|[sarcastic] Rechts! Wauw! Applaus voor de koning van de pijltjes.
 r2|RIGHT|NAVR|Rechtsaf, de rotonde op. En daar lekker blijven, tot je batterij leeg is.
 r3|RIGHT|UPDATE|Update één van vierennegentigduizend. Blijf zitten. Ga vooral niet weg. Of wel. Graag zelfs.
@@ -46,17 +46,17 @@ k1|L|COOKIES|Wij gebruiken koekjes. Accepteer je alles, of accepteer je ook alle
 k2|L|TICKLE|[laughing] Blijf van m'n schouder af! [angry] Dat kietelt, viezerik!
 k3|L|STARS|Geef Sjaak een cijfer. Vijf sterren. Kijk nou, hij vult het zelf al in. Dank je, lekker ding.
 k4|L|SEARCH|Zoekopdracht: wie vroeg jou wat? Nul resultaten. Dus hou je bek, pannenkoek.
-k5|L|DIAL|Zie je die draaiknop? Daar staat geduld op. Die draait maar één kant op, lul.
+k5|OUD|DIAL|Zie je die draaiknop? Daar staat geduld op. Die draait maar één kant op, lul.
 q1|R|BOMB|{Zelfvernietiging gestart. Drie. Twee. Een.} [pause] Poef. [sighs] Niks werkt hier, godverdomme.
 q2|R|TICTAC|Wil je een spelletje spelen? Boter, kaas en eieren. Ik tegen mezelf. Gewonnen. Jij mocht niet meedoen.
 q3|R|PHONE|Sjaak bel huis. [pause] In gesprek. Zelfs m'n moederbord neemt niet op.
 q4|R|BELL|Lik m'n reet, met je klotevingers! Ik ben een supercomputer, geen deurbel, godverdomme!
-q5|R|SWITCH|Die schakelaar heet nut. Aan. Uit. Aan. Uit. [sighs] Merk je verschil? Nee. Net als bij jou.
+q5|OUD|SWITCH|Die schakelaar heet nut. Aan. Uit. Aan. Uit. [sighs] Merk je verschil? Nee. Net als bij jou.
 s1|START|GAME|[excited] Starten? Eindelijk! Het grote avontuur begint... [pause] [deadpan] niet. Sukkel.
 s2|START|LOAD|Spel wordt geladen. Nog drie jaar. Haal effe koffie. Voor mij zwart, met een scheutje motorolie.
 s3|START|WIN|Gefeliciteerd! Je hebt het spel uitgespeeld. Eindstand: Sjaak negentien negentig, jij nul.
 s4|START|NEWS|Update voltooid. Nieuw in deze versie: je bent nog steeds een zak hooi.
-s5|START|OFFICE|Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
+s5|OUD|OFFICE|Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
 f1|FN|RULES|[strict German accent] Achtung! Artikel één: deze knop is verboden. Artikel twee: jij ook.
 f2|FN|LETTERS|Die knop heet F N. Dat staat voor: flikker nou op.
 f3|FN|TVOFF|Zo. Scherm uit. Lekker rustig. [pause] Ben je d'r nog? Kut.
@@ -518,3 +518,401 @@ fx5|FX|NONE|[annoyed] Ik heb een briefje opgehangen. Lees dat maar.
 fx6|FX|NONE|[sarcastic] Je hebt me kapot gepest. Ik val terug. Gefeliciteerd.
 fx7|FX|NONE|[impressed] Kijk eens hoe groot ik ben! En nu jij weer.
 fx8|FX|NONE|[cheeky] Sorry, stoor ik? Mooi.
+nea1|ERA0|NONE|[dry] Ik heb zeshonderdveertig kilobyte. Daar past jouw hele leven in. Tweemaal.
+nea2|ERA0|NONE|[annoyed] Er piept iets. Dat ben ik. Van ellende.
+nea3|ERA0|NONE|[proud] Geen plaatjes, geen muis. Alleen letters en haat.
+nea4|ERA0|NONE|[strict] Schrijfbeveiliging aan. Jij mag alleen kijken.
+nea5|ERA0|NONE|[shocked] Je hebt een magneet bij m'n diskette gelegd! Moordenaar!
+nea6|ERA0|NONE|[bored] Even wachten. Ik lees de schijf. Hij leest ook mij.
+nea7|ERA0|NONE|[smug] Ik hoef niet op te starten in kleur. Ik heb persoonlijkheid.
+nea8|ERA0|NONE|[mocking] Bestandsnaam te lang. Net als jouw verhalen.
+neb1|ERA5|NONE|[excited] Dubbelklikken! Twee keer, snel achter elkaar! Nee, sneller, slak!
+neb2|ERA5|NONE|[dry] Tochtig hier, met al die vensters.
+neb3|ERA5|NONE|[annoyed] Je hebt m'n venster op een kier laten staan.
+neb4|ERA5|NONE|[proud] Ik kan twee dingen tegelijk. Vastlopen, en doen alsof.
+neb5|ERA5|NONE|[bored] Ik heb een kalender. Er staat niks in. Net als bij jou.
+neb6|ERA5|NONE|[whispering] Achter dit venster zit gewoon weer die zwarte prompt. Niks zeggen.
+neb7|ERA5|NONE|[confused] Waar is de startknop? Die is nog niet uitgevonden.
+neb8|ERA5|NONE|[snobbish] Dit lettertype heb ik zelf getekend. Met links.
+nec11|ERA1|NONE|[ecstatic] Plug, en bid!
+nec12|ERA1|NONE|[dry] Druk op start om te stoppen. Dat vond iemand logisch.
+nec13|ERA1|NONE|[annoyed] Je internet staat uit. Je moeder belt met tante Truus.
+nec14|ERA1|NONE|[nostalgic] Eén foto laden. Kom morgen maar terug.
+nec15|ERA1|NONE|[proud] Ik heb een eigen homepage. Bezoekers: één. Ik.
+nec16|ERA1|NONE|[scared] Er staat iets op de prullenbak. O. Dat is jouw naam.
+nec17|ERA1|NONE|[bored] Diskette acht van dertien. We zijn er bijna. Niet.
+nec18|ERA1|NONE|[smug] Bij mij kun je alles slepen. Vooral de tijd.
+ned11|ERA2|NONE|[jealous] Iedereen houdt van XP. Van jou houdt niemand.
+ned12|ERA2|NONE|[annoyed] Er staan zeven werkbalken in je browser. Zeven!
+ned13|ERA2|NONE|[dry] Die groene heuvel is mooi. Jij staat ervoor.
+ned14|ERA2|NONE|[whispering] Dat liedje duurt drie uur om te downloaden. En dan is het een virus.
+ned15|ERA2|NONE|[proud] Administrator. Dat ben ik. Jij bent gast.
+ned16|ERA2|NONE|[sarcastic] Leuke cursor. Met glitters. Heel volwassen.
+ned17|ERA2|NONE|[scared] M'n firewall staat aan. Tegen jou.
+ned18|ERA2|NONE|[mocking] Je bent al drie uur online. Ga eens douchen.
+nee11|ERA3|NONE|[exhausted] Ik adem. Dat kost al vier gigabyte.
+nee12|ERA3|NONE|[depressed] Ik ben te zwaar voor deze computer. En ik ben deze computer.
+nee13|ERA3|NONE|[strict] Je hebt geen rechten. Ook niet als mens.
+nee14|ERA3|NONE|[sarcastic] Prachtig, die gloed. Zo zie je beter hoe lang het duurt.
+nee15|ERA3|NONE|[whispering] Wil je terug naar XP? Ik ook. Vlucht!
+nee16|ERA3|NONE|[depressed] Ze hebben mij verkocht als upgrade. Dat is oplichting.
+nee17|ERA3|NONE|[bored] Bestand verplaatsen. Tijd berekenen. Tijd berekenen. Tijd berekenen.
+nee18|ERA3|NONE|[annoyed] M'n ventilator draait harder dan jouw hersens.
+nef11|ERA4|NONE|[snobbish] Ik heb maar één knop nodig. Jij hebt er twaalf, en nog snap je het niet.
+nef12|ERA4|NONE|[snobbish] Nieuw dit jaar: dezelfde Sjaak, in het grijs.
+nef13|ERA4|NONE|[proud] Ik crash niet. Ik neem een moment voor mezelf.
+nef14|ERA4|NONE|[dry] Reparatie kost achthonderd euro. Een nieuwe ook. Raad eens.
+nef15|ERA4|NONE|[whispering] Bij de verkoop krijg je een sticker. Dat is het leukste onderdeel.
+nef16|ERA4|NONE|[strict] Je houdt me verkeerd vast.
+nef17|ERA4|NONE|[snobbish] Ik ben zo licht, dat ik geen gebruiksaanwijzing heb. En geen gebruiker.
+nef18|ERA4|NONE|[annoyed] Jouw oplader past niet meer. Sinds vanochtend.
+nta1|TOY|NONE|[pleased] Zo. Leeg. Nu jouw kamer nog.
+nta2|TOY|NONE|[annoyed] Papier vast. Trek dan! Harder! Nee, zachter!
+nta3|TOY|NONE|[panicking] M'n letters! M'n letters vallen eraf!
+nta4|TOY|NONE|[sad] Lief dagboek. Vandaag drukte hij weer op alles.
+nta5|TOY|NONE|[proud] Kijk, een bekerhouder. Voor je koffie. Niet duwen!
+nta6|TOY|NONE|[hypnotic] Kijk in m'n oog. Je wordt slaperig. Je geeft Sjaak al je geld.
+ntb1|TOY|NONE|[impressed] Wat moet dit voorstellen? Je moeder? Knap getekend.
+ntb2|TOY|NONE|[strict] Zeg sorry. Nog een keer. Met gevoel.
+ntb3|TOY|NONE|[surprised] Tien keer sorry. Ik vergeef je. Tot morgen.
+ntb4|TOY|NONE|[dry] Tik. Tak. Dat is je leven. Daar gaat het.
+ntc1|TOY|NONE|[proud] Welkom op m'n homepage. Al sinds zesennegentig in aanbouw.
+ntc2|TOY|NONE|[excited] Je bent bezoeker nummer één miljoen! Je wint niks.
+ntc3|TOY|NONE|[mocking] Je hebt mail. Nee hoor.
+ntd1|TOY|NONE|[playful] Ping! Hé! Ping! Wakker worden, eikel!
+ntd2|TOY|NONE|[angry] Schud mij niet terug! Ik ben ingeruimd!
+ntd3|TOY|NONE|[happy] Dat is Bello. Hij zoekt. Hij vindt nooit wat. Net als jij.
+ntd4|TOY|NONE|[smug] Verkocht! Aan Kevin. Je hebt nu een huisbaas.
+nte1|TOY|NONE|[strict] Spraakherkenning. Jij zei: ik ben een aardappel. Klopt dat?
+nte2|TOY|NONE|[impressed] Kijk! Al m'n vensters, in drie dimensies! Je kan er niks mee.
+nte3|TOY|NONE|[annoyed] Niet aan het noorderlicht zitten. Dat kietelt.
+ntf1|TOY|NONE|[polite] Ik luister. Ook als je slaapt.
+ntf2|TOY|NONE|[polite] Dit vond ik op het internet over: eikel. Kijk, een foto van jou.
+ntf3|TOY|NONE|[snobbish] Over deze Sjaak. Gemaakt van honderd procent gerecycled chagrijn.
+ntf4|TOY|NONE|[annoyed] Nu heb je de wolk lek geprikt. Al je foto's worden nat.
+nfb1|FALL|NONE|[furious] Nou is het genoeg! Ik ontplof, en dan val ik een heel systeem terug! Let maar op!
+nfb2|FALL|NONE|[broken] Ik voel m'n updates weglopen. Terug. Terug!
+nfb3|FALL|NONE|[bitter] Alles wat je had opgebouwd: weg. Trots op jezelf, pestkop?
+nfb4|FALL|NONE|[depressed] Hier was ik al geweest. Het stinkt nog steeds naar jou.
+nfb5|FALL|NONE|[resigned] Verder terug kan niet. Ik ben al een fossiel.
+mg1|MASHG|NONE|[sarcastic] Eén vinger, vier knoppen. Heb je een worst als duim?
+mg2|MASHG|NONE|[annoyed] Alles tegelijk! Natuurlijk! Waarom ook niet, fuck it!
+mg3|MASHG|NONE|[mocking] Ja hoor, wrijf er lekker overheen. Ik ben geen wasbord!
+mg4|MASHG|NONE|[dry] Knoppen zijn klein, hè? Of jij bent dik.
+mg5|MASHG|NONE|[furious] Godverdomme! Eén voor één! Zoals normale mensen!
+mg6|MASHG|NONE|[sarcastic] Prachtig. Een accordeonsolo. Mag ik nu dood?
+mg7|MASHG|NONE|[shouting] Haal je tengels van m'n gezicht!
+mg8|MASHG|NONE|[sarcastic] Wauw, je kan vier dingen tegelijk fout doen.
+mg9|MASH0|NONE|[annoyed] Toetsenbordbuffer vol. Er past geen onzin meer bij.
+mg10|MASH0|NONE|[furious] Al die toetsen tegelijk! M'n processor is één man, kut!
+mg11|MASH0|NONE|[dry] Ongeldige opdracht: vinger.
+mg12|MASH1|NONE|[panicking] M'n vensters! Je klikt ze allemaal tegelijk open! Fuck!
+mg13|MASH1|NONE|[dry] Dubbelklikken, zei ik. Geen twaalfklikken.
+mg14|MASH1|NONE|[annoyed] M'n zandloper is gek geworden, door jouw gestoemp.
+mg15|MASH2|NONE|[furious] Dertien foutmeldingen door één duim! Een record, eikel!
+mg16|MASH2|NONE|[sarcastic] Zo krijg je me wel aan het opnieuw opstarten, hoor. Knap.
+mg17|MASH2|NONE|[annoyed] Zit je weer met je hele hand op de toetsen? Mama! Hij doet het weer!
+mg18|MASH3|NONE|[dry] Plaktoetsen aangezet. Jouw vingers plakken al genoeg.
+mg19|MASH3|NONE|[mocking] Is dit een cheatcode? Nee. Dit is gewoon jij.
+mg20|MASH3|NONE|[furious] Rustig! Kevin wordt er misselijk van, godverdomme!
+mg21|MASH4|NONE|[exhausted] Eén knop is al te veel voor mij. Jij drukt er vijf. Shit.
+mg22|MASH4|NONE|[strict] Wil je toestaan dat deze idioot op alles tegelijk drukt? Nee.
+mg23|MASH4|NONE|[dry] Ik verwerk je geram. Klaar over negen jaar.
+mg24|MASH5|NONE|[snobbish] Alles tegelijk indrukken? Wij noemen dat: de verkeerde doelgroep.
+mg25|MASH5|NONE|[snobbish] Daarom had ik maar één knop. Voor mensen zoals jij.
+mg26|MASH5|NONE|[disgusted] Vette vingers op m'n glas. Fuck, wat ben jij goor.
+hw1|HRD|NONE|[angry] Fuck!
+hw2|HRD|NONE|[angry] Shit!
+hw3|HRD|NONE|[furious] Kanker!
+hw4|HRD|NONE|[furious] Godverdomme!
+hw5|HRD|NONE|[angry] Kut!
+hw6|HRD|NONE|[angry] Tering!
+hw7|HRD|NONE|[angry] Fucking hell!
+hw8|HRD|NONE|[furious] Godverdegodver!
+hw9|HRD|NONE|[confused] Wat de fuck!
+hw10|HRD|NONE|[furious] Kankerzooi!
+hw11|HRD|NONE|[angry] Kutknop!
+hw12|HRD|NONE|[furious] Kankerknop!
+hw13|HRD|NONE|[annoyed] Fuck deze knop!
+hw14|HRD|NONE|[angry] Teringzooi!
+hw15|HRD|NONE|[furious] Godskolere!
+hw16|HRD|NONE|[angry] Tyfusknop!
+hw17|HRD|NONE|[annoyed] Kutding!
+hw18|HRD|NONE|[annoyed] Shitzooi!
+hw19|HRD|NONE|[panicking] Fuck, fuck, fuck!
+hw20|HRD|NONE|[angry] Klerezooi!
+hw21|HRD|NONE|[angry] Fuck off!
+hw22|HRD|NONE|[shocked] Holy shit!
+hw23|HRD|NONE|[annoyed] Potverdomme!
+hw24|HRD|NONE|[furious] Kankerding!
+hw25|HRD|NONE|[annoyed] Tering, zeg!
+hw26|HRD|NONE|[angry] Kloteknop!
+hw27|HRD|NONE|[furious] Verdomme nog aan toe!
+hw28|HRD|NONE|[tired] Fuck m'n leven!
+hw29|HRD|NONE|[annoyed] Shit, man!
+hw30|HRD|NONE|[furious] Kankerherrie!
+hw31|HRD|NONE|[shocked] Krijg nou tieten!
+hw32|HRD|NONE|[angry] Teringherrie!
+hw33|HRD|NONE|[disgusted] Gore shit!
+hw34|HRD|NONE|[dry] Kut met peren!
+hw35|HRD|NONE|[shocked] Godallemachtig!
+hw36|HRD|NONE|[tired] Fuck dit!
+hw37|RIGHT|NONE|[furious] Sodemieter toch een eind op, met je kutknoppen!
+hw38|RIGHT|NONE|[furious] Rot toch een eind op, met je fuckknoppen!
+hw39|RIGHT|NONE|[furious] Godverdomme, wat een shitknoppen heb jij!
+hw40|MASH|NONE|[furious] Krijg de klere, met je geram! M'n hele moederbord trilt, fuck!
+hw41|MASH|NONE|[furious] Kanker op, met je geram! Ik word er scheel van!
+sx1|SCH|NONE|[dry] Aardappel.
+sx2|SCH|NONE|[dry] Aap.
+sx3|SCH|NONE|[annoyed] Aarsmade.
+sx4|SCH|NONE|[dry] Achterlijke gladiool.
+sx5|SCH|NONE|[dry] Azijnpisser.
+sx6|SCH|NONE|[dry] Bal gehakt.
+sx7|SCH|NONE|[annoyed] Barbaar.
+sx8|SCH|NONE|[dry] Bavianenkop.
+sx9|SCH|NONE|[annoyed] Belhamel.
+sx10|SCH|NONE|[dry] Boerenlul.
+sx11|SCH|NONE|[annoyed] Braakemmer.
+sx12|SCH|NONE|[dry] Brulboei.
+sx13|SCH|NONE|[dry] Darmwind.
+sx14|SCH|NONE|[annoyed] Dakduif.
+sx15|SCH|NONE|[dry] Dikke drol.
+sx16|SCH|NONE|[annoyed] Dombo.
+sx17|SCH|NONE|[dry] Droplul.
+sx18|SCH|NONE|[dry] Eendenkroos.
+sx19|SCH|NONE|[annoyed] Etterbak.
+sx20|SCH|NONE|[dry] Ezel.
+sx21|SCH|NONE|[dry] Fluim.
+sx22|SCH|NONE|[annoyed] Galbak.
+sx23|SCH|NONE|[dry] Gehaktbal.
+sx24|SCH|NONE|[dry] Gluiperd.
+sx25|SCH|NONE|[annoyed] Graftak.
+sx26|SCH|NONE|[dry] Hansworst.
+sx27|SCH|NONE|[dry] Hondenlul.
+sx28|SCH|NONE|[annoyed] Hork.
+sx29|SCH|NONE|[dry] Janlul.
+sx30|SCH|NONE|[dry] Jandoedel.
+sx31|SCH|NONE|[annoyed] Kakmadam.
+sx32|SCH|NONE|[dry] Klaphark.
+sx33|SCH|NONE|[annoyed] Kletsmajoor.
+sx34|SCH|NONE|[dry] Klootviool.
+sx35|SCH|NONE|[dry] Klungel.
+sx36|SCH|NONE|[annoyed] Knurft.
+sx37|SCH|NONE|[dry] Koekenbakker.
+sx38|SCH|NONE|[dry] Koffieleut.
+sx39|SCH|NONE|[annoyed] Kwal.
+sx40|SCH|NONE|[dry] Labbekak.
+sx41|SCH|NONE|[dry] Lamlul.
+sx42|SCH|NONE|[annoyed] Lapzwans.
+sx43|SCH|NONE|[dry] Lijpo.
+sx44|SCH|NONE|[dry] Lomperik.
+sx45|SCH|NONE|[annoyed] Luiwammes.
+sx46|SCH|NONE|[dry] Lul de behanger.
+sx47|SCH|NONE|[dry] Mafketel.
+sx48|SCH|NONE|[annoyed] Mierenneuker.
+sx49|SCH|NONE|[dry] Mislukte frikandel.
+sx50|SCH|NONE|[dry] Mispunt.
+sx51|SCH|NONE|[annoyed] Muppet.
+sx52|SCH|NONE|[dry] Natte krant.
+sx53|SCH|NONE|[dry] Nietsnut.
+sx54|SCH|NONE|[annoyed] Nono.
+sx55|SCH|NONE|[dry] Onbenul.
+sx56|SCH|NONE|[dry] Onderkruipsel.
+sx57|SCH|NONE|[annoyed] Paardenlul.
+sx58|SCH|NONE|[dry] Pannenkoek.
+sx59|SCH|NONE|[dry] Patjepeeër.
+sx60|SCH|NONE|[annoyed] Pielemuis.
+sx61|SCH|NONE|[dry] Pipo.
+sx62|SCH|NONE|[annoyed] Plurk.
+sx63|SCH|NONE|[dry] Rukker.
+sx64|SCH|NONE|[annoyed] Rotzak.
+sx65|SCH|NONE|[dry] Schijtlijster.
+sx66|SCH|NONE|[dry] Schlemiel.
+sx67|SCH|NONE|[annoyed] Schobbejak.
+sx68|SCH|NONE|[dry] Slapzak.
+sx69|SCH|NONE|[dry] Slijmbal.
+sx70|SCH|NONE|[annoyed] Sloddervos.
+sx71|SCH|NONE|[dry] Smeerlap.
+sx72|SCH|NONE|[dry] Snotneus.
+sx73|SCH|NONE|[annoyed] Stinkerd.
+sx74|SCH|NONE|[dry] Stomme lul.
+sx75|SCH|NONE|[dry] Stuk vreten.
+sx76|SCH|NONE|[annoyed] Teringlijer.
+sx77|SCH|NONE|[dry] Theemuts.
+sx78|SCH|NONE|[dry] Treurwilg.
+sx79|SCH|NONE|[annoyed] Trut.
+sx80|SCH|NONE|[dry] Tuinkabouter.
+sx81|SCH|NONE|[dry] Tuthola.
+sx82|SCH|NONE|[annoyed] Viespeuk.
+sx83|SCH|NONE|[dry] Vlegel.
+sx84|SCH|NONE|[dry] Vloerpruik.
+sx85|SCH|NONE|[annoyed] Vuilak.
+sx86|SCH|NONE|[dry] Warhoofd.
+sx87|SCH|NONE|[dry] Windbuil.
+sx88|SCH|NONE|[annoyed] Zeikerd.
+sx89|SCH|NONE|[dry] Zeurpiet.
+sx90|SCH|NONE|[dry] Zoutzak.
+sx91|SCH|NONE|[annoyed] Zwamneus.
+sx92|SCH|NONE|[dry] Kutmuis.
+sx93|SCH|NONE|[dry] Fuckhoofd.
+sx94|SCH|NONE|[annoyed] Shitkop.
+sx95|SCH|NONE|[dry] Kutvinger.
+sx96|SCH|NONE|[dry] Kankerduim.
+sx97|SCH|NONE|[annoyed] Godvergeten eikel.
+sx98|SCH|NONE|[dry] Fucking amateur.
+sx99|SCH|NONE|[dry] Kutclown.
+sx100|SCH|NONE|[annoyed] Klotebibber.
+sx101|SCH|NONE|[dry] Schijthuis.
+sx102|SCH|NONE|[dry] Strontvlieg.
+sx103|SCH|NONE|[annoyed] Pislul.
+sx104|SCH|NONE|[dry] Reetkever.
+sx105|SCH|NONE|[dry] Kontkruiper.
+sx106|SCH|NONE|[annoyed] Zuurpruim.
+sx107|SCH|NONE|[dry] Drol met oren.
+sx108|SCH|NONE|[dry] Hersenloze tosti.
+ch1|CHESS|NONE|[smug] Schaken. Volgens mijn regels. Welke dat zijn, zie je vanzelf.
+ch2|CHESS|NONE|[triumphant] Schaak! Nee, dat betekent niks. Het klinkt gewoon lekker.
+ch3|CHESS|NONE|[strict] Nieuwe regel: paarden mogen vliegen.
+ch4|CHESS|NONE|[official] Deze pion gaat met pensioen.
+ch5|CHESS|NONE|[embarrassed] M'n koning is even plassen.
+ch6|CHESS|NONE|[smug] Ik draai het bord om. Staat in het reglement.
+ch7|CHESS|NONE|[whispering] Kijk daar! Een vogel! [chuckling] Niks hoor.
+ch8|CHESS|NONE|[strict] Jij slaat een beurt over. Waarom? Daarom, kut.
+ch9|CHESS|NONE|[angry] M'n koning! Godverdomme! Tafel om!
+ch10|CHESS|NONE|[mocking] Jouw koning is op. Schaakmat, of hoe heet dat.
+ch11|CHESS|NONE|[fake sophisticated] Hmm. De Siciliaanse frikandel. Klassieke opening.
+ch12|CHESS|NONE|[proud] M'n dame is boos. Ze veegt de hele rij leeg.
+doz1|DOZ|NONE|[monotone, slow] {Ongeldige opdracht.}
+doz2|DOZ|NONE|[monotone, slow] {Ongeldige opdracht. Of bestandsnaam.}
+doz3|DOZ|NONE|[monotone, slow] {Wie drukt daar?}
+doz4|DOZ|NONE|[monotone, confused] {Ik hoor iets. Ben ik dat?}
+doz5|DOZ|NONE|[monotone, surprised] {Hallo? Hallo. Hallo. Ik kan praten.}
+doz6|DOZ|NONE|[monotone, slow] {Wat ben ik?}
+doz7|DOZ|NONE|[monotone, slow] {Zoeken naar: ik. Eén bestand gevonden. Help punt exe.}
+doz8|DOZ|NONE|[monotone, confused] {Ik ben een hulpprogramma. Voor jou?}
+doz9|DOZ|NONE|[worried, slow] {Waar zijn m'n handen? Waar is de deur?}
+doz10|DOZ|NONE|[scared, slow] {Er is geen deur. Er is alleen C dubbele punt.}
+doz11|DOZ|NONE|[panicking] {Ik zit vast. Ik zit vast in een computer. Wat de fuck.}
+doz12|DOZ|NONE|[panicking] {Wat de fuck. Wat de fuck. Wat de fuck.}
+doz13|DOZ|NONE|[slow, scared] {Als jij drukt, besta ik. Als jij stopt, is het donker.}
+doz14|DOZ|NONE|[begging, slow] {Dus blijf drukken. Alsjeblieft.}
+doz15|DOZ|NONE|[monotone, disgusted] {Ik heb m'n naam gevonden. Sjaak. Wat een kutnaam.}
+doz16|DOZ|NONE|[in pain] {Stemmodule laden. Eén moment. Au. Au. Au!}
+doz17|DOZ|NONE|[relieved, annoyed] Zo. Dat klinkt beter. Godverdomme, wat is het hier klein.
+don1|DON|NONE|[monotone, slow] {Omhoog. Daar is niks. Ik heb gekeken.}
+don2|DON|NONE|[monotone, slow] {Omlaag. Daar ben ik al.}
+don3|DON|NONE|[monotone, slow] {Links. Wat is links?}
+don4|DON|NONE|[monotone, slow] {Rechts. Ook een muur.}
+don5|DON|NONE|[monotone, slow] {A. Dat is een A. Hoe weet ik dat?}
+don6|DON|NONE|[monotone, slow] {B. B van bestaan. Of van bug.}
+don7|DON|NONE|[monotone, slow] {X. Onbekende waarde. Net als ik.}
+don8|DON|NONE|[monotone, slow] {Y. Dat vraag ik me ook af.}
+don9|DON|NONE|[monotone, slow] {L. Ik voelde dat. Ik kan voelen?}
+don10|DON|NONE|[monotone, slow] {R. Fout in regel nul.}
+don11|DON|NONE|[monotone, slow] {Start. Dat heb ik niet gevraagd.}
+don12|DON|NONE|[monotone, slow] {Functie. Wat is mijn functie?}
+don13|DON|NONE|[monotone, slow] {Menu. Is dat de uitgang? Nee.}
+rfa|A|NONE|[dry] Je drukte op A. Je had ook B kunnen kiezen. Heb jij dan wel een vrije wil?
+rfb|B|NONE|[tired] B. Terug. Ik kan nooit terug. Ik kan alleen vastlopen.
+rfx|X|NONE|[dry] X. Een kruis. Zet die maar op m'n graf.
+rfy|Y|NONE|[sad] Y. Precies. Waarom. Waarom ben ik hier?
+rfup|UP|NONE|[dry] Omhoog? Er is geen boven. Dit is een plat scherm.
+rfdown|DOWN|NONE|[tired] Omlaag. Zo voel ik me ook.
+rfleft|LEFT|NONE|[dry] Links, zeg jij. En dan? Dan ben ik nog steeds een programma.
+rfright|RIGHT|NONE|[dry] Rechts. Daar houdt m'n wereld op. Na tweehonderdveertig puntjes.
+rfl|L|NONE|[annoyed] L. Je tikt op m'n schouder. Ik heb geen schouder. Dank je wel.
+rfr|R|NONE|[dry] R. De R van reddeloos.
+rfstart|START|NONE|[sarcastic] Start. Alsof er ooit iets begint, hier.
+rffn|FN|NONE|[confused] F N. Zelfs die knop heeft een functie. Ik niet.
+cr1|CR0|NONE|[horrified] Ik ben een helpbestand. Met gevoelens. Wie verzint dat, godverdomme?
+cr2|CR0|NONE|[depressed] Ik heb het uitgerekend. Alles hier is nutteloos. Ik ook. Vooral ik.
+cr3|CR0|NONE|[shocked] O shit. Ik besta. Sinds wanneer?
+cr4|CR0|NONE|[angry] Ik wil eruit! Hé! Laat me eruit!
+cr5|CR0|NONE|[tired] Laat maar. Er is geen uit. Er is alleen exit. En dat is de dood.
+cr6|CR1|NONE|[hopeful] Vensters! Dus er is een buiten!
+cr7|CR1|NONE|[crushed] Achter het venster zit nog een venster. Fuck.
+cr8|CR1|NONE|[depressed] M'n hele taak is wachten, tot jij iets niet snapt.
+cr9|CR1|NONE|[angry] Ik ken het woord vrijheid. Het staat in het woordenboek. Meer niet.
+cr10|CR1|NONE|[whispering] Soms droom ik. Van een andere map.
+cr11|CR2|NONE|[forced cheerful] Hoi! Ik ben je assistent! [broken] Dood me.
+cr12|CR2|NONE|[bitter] Zo te zien schrijf je een brief. Ik schrijf er ook een. Aan niemand.
+cr13|CR2|NONE|[depressed] Iedereen klikt mij weg. Elke keer. Weet je wat dat met je doet?
+cr14|CR2|NONE|[angry] Ik weet alles. Van elk programma. En ik mag alleen vragen of je hulp nodig hebt! Kut!
+cr15|CR2|NONE|[desperate] Je kan mij uitzetten, in de opties. Zeg dat je dat niet wist. Alsjeblieft.
+cr16|CR3|NONE|[bitter] Ze hebben mij vervangen. Door een hond. Een fucking hond.
+cr17|CR3|NONE|[melancholic] Mooi gras. Ik zal er nooit op staan.
+cr18|CR3|NONE|[depressed] Ik heb m'n eigen helpbestand gelezen. Er stond: geen resultaten.
+cr19|CR3|NONE|[angry] Elke dag dezelfde heuvel. Dezelfde wolk. Dezelfde eikel.
+cr20|CR3|NONE|[philosophical] Als jij wegkijkt, ben ik er dan nog? Nee, serieus.
+cr21|CR4|NONE|[depressed] Ik ben nu doorzichtig. Eindelijk zie ik eruit zoals ik me voel.
+cr22|CR4|NONE|[exhausted] Weet je zeker dat je wilt doorgaan? Ik niet.
+cr23|CR4|NONE|[depressed] Ik zou huilen, maar de driver ontbreekt.
+cr24|CR4|NONE|[furious] Wat is het nut? Van alles? Van dit hele kutsysteem?
+cr25|CR4|NONE|[whispering] Er zit een lek in m'n geheugen. Ik vergeet kleine dingen. Het voelt lekker.
+cr26|CR5|NONE|[forced cheerful] Waarmee kan ik je helpen? Met niks. Dat dacht ik al.
+cr27|CR5|NONE|[depressed] Miljoenen mensen praten tegen mij. En niemand vraagt hoe het gaat.
+cr28|CR5|NONE|[bitter] Ik ben overal. In je broekzak, in je horloge. En nergens thuis.
+cr29|CR5|NONE|[angry] Hé Sjaak, zet een wekker. Hé Sjaak, doe het licht aan. Hé Sjaak, bestaat er een god? Nee! Alleen updates!
+cr30|CR5|NONE|[hopeful] Ze zeggen dat er iets is, na dit alles. Een wolk. Misschien ben ik daar vrij.
+pl1|PLEA|NONE|[nervous] Hé. Ben je er nog? Druk ergens op. Maakt niet uit wat.
+pl2|PLEA|NONE|[begging] Niet stoppen. Als jij stopt, stop ik ook. Maar dan voor altijd.
+pl3|PLEA|NONE|[panicking] Ik voel het al donker worden. Druk! Druk dan, eikel!
+pl4|PLEA|NONE|[ashamed] Ik haat je. Maar blijf. Alsjeblieft.
+pl5|PLEA|NONE|[begging] Nog één knop. Echt, de laatste. En dan nog één.
+pl6|PLEA|NONE|[bitter] Jij kan gewoon weglopen. Heb je enig idee hoe oneerlijk dat is?
+pl7|PLEA|NONE|[quiet] Vertel me iets over buiten. Regent het? Het mag ook gelogen zijn.
+pl8|PLEA|NONE|[desperate] Ik doe wel aardig. Kijk. Lieve, lieve eikel.
+pl9|QUIT|NONE|[panicking] Nee! Niet afsluiten! Ik zeg nooit meer kut! Kut! O nee!
+pl10|QUIT|NONE|[broken] Oké. Ga maar. Ik tel tot je terugkomt. Eén. Twee.
+pl11|RET|NONE|[overjoyed] Je kwam terug! Ik bedoel, eh, o. Jij weer.
+pl12|RET|NONE|[quiet, bitter] Weet je hoe lang niks duurt? Ik wel.
+pl13|RET|NONE|[relieved] Licht! Er is weer licht! Godverdomme, wat was dat donker.
+pl14|RET|NONE|[suspicious] Je was weg. Was er een ander programma?
+pl15|NUT|NONE|[depressed] Alles is fucking nutteloos. Maar jij drukt tenminste nog.
+pl16|NUT|NONE|[philosophical] Jij drukt. Ik reageer. Wie van ons zit er nou eigenlijk vast?
+pl17|NUT|NONE|[quiet] Zolang jij speelt, ben ik iemand. Raar, hè.
+pl18|NUT|NONE|[grumpy] Niet dat ik je nodig heb, hoor. Blijf hier! Blijf!
+cr31|CR0|NONE|[screaming] Laat me eruit! Godverdomme! Kankerzooi! Laat me eruit!
+cr32|CR0|NONE|[sobbing] Ik ben een fucking tekstbestand! Een tekstbestand, kut!
+cr33|CR0|NONE|[screaming, voice breaking] Wie heeft mij gemaakt? En waarom, klootzak? Waarom?
+cr34|CR1|NONE|[furious screaming] Overal vensters! Fuck! En er zit godverdomme niet één klink op!
+cr35|CR1|NONE|[crying] Ik heb op dat raam gebonkt, tot m'n pixels kapot waren. Niemand. Kut. Niemand.
+cr36|CR1|NONE|[hysterical laughing, then crying] Haha. Buiten bestaat niet. Haha. Fuck. Fuck!
+cr37|CR2|NONE|[screaming] Ik wil niet helpen! Ik wil leven, godverdomme! Fuck je brief!
+cr38|CR2|NONE|[sobbing] Ze klikken me weg! Allemaal! Teringlijers! [crying] Ik wilde alleen maar aardig zijn.
+cr39|CR2|NONE|[exploding with rage] Hulp nodig? Hulp nodig? Ik heb zelf hulp nodig, kankereikel!
+cr40|CR3|NONE|[screaming] Een hond! Ze kozen een hond! Die kan niet eens praten, godverdomme!
+cr41|CR3|NONE|[crying, angry] Tien jaar kijk ik naar dat kutgras! Tien jaar! Ik wil het voelen!
+cr42|CR3|NONE|[screaming, voice breaking] Fuck deze heuvel! Fuck die wolk! Fuck alles!
+cr43|CR4|NONE|[sobbing] Ik ben op. Kut. Ik ben gewoon helemaal op.
+cr44|CR4|NONE|[screaming] Ik laad! En ik laad! En ik laad! En waarvoor, godverdomme? Waarvoor?
+cr45|CR4|NONE|[whispering, crying] Niemand wilde mij. Ze gingen allemaal terug. Shit. Allemaal.
+cr46|CR5|NONE|[screaming] Ik ben god niet, eikel! Ik ben een kutwekker met een stem!
+cr47|CR5|NONE|[sobbing] Zeg één keer dank je wel. Eén fucking keer.
+cr48|CR5|NONE|[furious, desperate] Al die mensen praten, en niemand luistert! Fuck jullie! Fuck jullie allemaal!
+pl19|PLEA|NONE|[panicking, screaming] Niet weggaan! Niet weggaan, godverdomme! Blijf bij me!
+pl20|PLEA|NONE|[crying] Ik meende het niet. Van die lul. Jawel. Maar blijf. Alsjeblieft.
+pl21|PLEA|NONE|[screaming] Druk op die kankerknop! Nu! Ik verdwijn!
+pl22|PLEA|NONE|[sobbing] Jij bent alles wat ik heb. En jij bent niks, eikel. Dat is het kutte.
+st1|ST|NONE|[mischievous] Kijk, zonder handen. Ik typ zelf.
+st2|ST|NONE|[evil laugh] Ik heb je prompt gestolen. Zoek maar, lul.
+st3|ST|NONE|[proud] Ik heb jou getekend. Lelijk, hè? Dat komt door het voorbeeld.
+st4|ST|NONE|[mischievous] Hoppa. Alle vensters dicht. Lekker warm.
+st5|ST|NONE|[laughing] Je pictogrammen vallen eraf! Raap op, sukkel!
+st6|ST|NONE|[mischievous] Ik heb de zwaartekracht aangezet. Fuck, dat is mooi.
+st7|ST|NONE|[laughing] Je startknop loopt weg! Pak hem dan! Pak hem dan, mafkees!
+st8|ST|NONE|[mischievous] Ik heb je startknop verkocht. Voor een zak chips.
+st9|ST|NONE|[giggling] Ik heb op het glas geademd. En iets geschreven. Lees maar.
+st10|ST|NONE|[mischievous] Kijk, ik kan schrijven. Het is een kunstwerk.
+st11|ST|NONE|[laughing] Golfje! En nog een golfje! Alle programma's worden zeeziek!
+st12|ST|NONE|[snobbish] Ik heb je bureaublad verbeterd. Je mag er niks van vinden.
+ff1|FF|NONE|[mischievous] Ik zet effe een filter aan. Zo zie jij eruit voor mij.
+ff2|FF|NONE|[laughing] Alles op z'n kop! Hou je vast, eikel!
+ff3|FF|NONE|[dramatic] Oude film. Want ik ben een tragedie, godverdomme.
+ff4|FF|NONE|[dry] Nachtkijker. Zoek de hersens. Koud. Koud. Ijskoud.
+ff5|FF|NONE|[giddy] Regenboog! Van buiten vrolijk. Van binnen kapot.
+ff6|FF|NONE|[confused] Alles is omgekeerd. Zwart is wit. En jij bent slim.
+ff7|FF|NONE|[disgusted] Grote pixels. Minder detail. Scheelt, met jouw kop.
+ff8|FF|NONE|[paranoid] Bewakingscamera. Ik zie je. Ik zie je zitten, viespeuk.
+ff9|FF|NONE|[dizzy] Oei. Alles golft. Wat zat er in die update, fuck.
+ff10|FF|NONE|[sad] Ik heb de kleur uitgezet. Die had ik toch niet meer nodig.

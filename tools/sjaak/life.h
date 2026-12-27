@@ -8,7 +8,7 @@ static void react(void)
 {
     int k; do k = 1 + rn() % (NREACT - 1); while (k == rlast); rlast = rk = k; rt = 0;
     if (k == R_WAVE) { blip(0, 420, .10f, .12f, 6); blip(0, 260, .10f, .3f, -4); } else if (k == R_WINK) blip(0, 990, .10f, .05f, 0); else if (k == R_AWAY) blip(0, 200, .12f, .18f, -3);
-    if ((k == R_ROLL || k == R_AWAY || k == R_STARE) && rn() % 3 == 0) start_(pick(P_SIGH));
+    if ((k == R_ROLL || k == R_AWAY || k == R_STARE) && rn() % 3 == 0) start_(pick(rn() & 1 ? P_SIGH : P_HRD));
 }
 static void react_think(float dt) { if (!rk) return; { float a = rt; rt += dt; if (rk == R_MORSE) { static const float N[] = { .05f, .2f, .35f, .62f, .77f }; int i; for (i = 0; i < 5; i++) if (a < N[i] && rt >= N[i]) blip(0, 760, .12f, i == 2 ? .16f : .05f, 0); } } if (rt > 1.5f) rk = 0; }
 static void react_eye(float *lid, float *brow, float *x, float *y, float *pup)
@@ -17,7 +17,7 @@ static void react_eye(float *lid, float *brow, float *x, float *y, float *pup)
 }
 /* ---- another swear word on every joke ---- */
 static int has_sw(int id) { static const char *N[] = { "eikel", "Eikel", "lul", "ukkel", "ufter", "lootzak", "ijkerd", "loojo", "annenkoek", "lapjanus", "ladiool", "zak hooi" }; int i; for (i = 0; i < 12; i++) if (strstr(VO[id].t, N[i])) return 1; return 0; }
-static void stick(int id) { if (!has_sw(id) && val[2] > 0 && rn() % 5 < 4) then_(pick(P_SCH)); }
+static void stick(int id) { int k = rn() % 10; if (val[2] <= 0) return; if (has_sw(id) && k > 3) return; if (k < 5) then_(pick(P_HRD)); else if (k < 9) then_(pick(P_SCH)); else { then_(pick(P_HRD)); then_(pick(P_SCH)); } }        /* fuck, shit, godverdomme and friends most of all; then one from the dictionary */
 /* ---- questions; A is yes, B is no, and he remembers ---- */
 static int ynq, ynn; static float ynt;
 static void yn_go(void) { static const int Q[5] = { V_yq1, V_yq2, V_yq3, V_yq4, V_yq5 }; int i, k = rn() % 5; for (i = 0; i < 5 && yns[k]; i++) k = (k + 1) % 5; ynq = k + 1; ynt = 0; ynn++; start_(Q[k]); }

@@ -45,7 +45,7 @@ static void ui_think(float dt)
     if (cur < 0 || VO[cur].pool != P_LITE) { if (cur < 0) lighto = 1; if (lighto == 1) val[1] = 5; }
     if (lighto < .1f) lighto = 1;
     light += (lighto - light) * minf(1, dt * 5); if (absf(light - 1) < .01f) light = 1;
-    if (filt) { ftime += dt; if (ftime > 26 && cur < 0) filt = 0; }
+    if (filt) { ftime += dt; if (ftime > 18 && cur < 0) filt = 0; }
 }
 static void ui_draw(void)
 {
@@ -68,12 +68,19 @@ static void filters(void)
 #define LUM(c) ((((c >> 16) & 255) * 5 + ((c >> 8) & 255) * 9 + (c & 255) * 2) >> 4)
     switch (filt) {
     case 1: { int i; for (x = 0; x < W * 200; x++) { u32 c = fb[x]; int r = ((c >> 16) & 255) * 9 / 8 + 26, gg = ((c >> 8) & 255) + 8, b = (c & 255) + 22; fb[x] = RGB(r > 255 ? 255 : r, gg > 255 ? 255 : gg, b > 255 ? 255 : b); }
-        for (i = 0; i < 7; i++) { float a = -2.55f + i * .33f; cap(EX + cs(a) * 34, EY + sn(a) * 34, 2.2f, EX + cs(a - .12f) * 53, EY + sn(a - .12f) * 53, .8f, C(0x14080c), 1); }      /* lashes */
-        ell(EX + 2, EY + 44, 13, 4, C(0xe03a6a), .0f); for (i = 0; i < 12; i++) { float q = T * .5f + i * .083f, x_ = 12 + hsh(i, 3) % 216, y_ = 10 + hsh(i, 4) % 180, s = absf(sn(q * 6.283f)) * 5; cap(x_ - s, y_, .7f, x_ + s, y_, .7f, C(0xffffff), .9f); cap(x_, y_ - s, .7f, x_, y_ + s, .7f, C(0xffffff), .9f); } break; }
+        for (i = 0; i < 12; i++) { float q = T * .5f + i * .083f, x_ = 12 + hsh(i, 3) % 216, y_ = 10 + hsh(i, 4) % 180, s = absf(sn(q * 6.283f)) * 5; cap(x_ - s, y_, .7f, x_ + s, y_, .7f, C(0xffffff), .9f); cap(x_, y_ - s, .7f, x_, y_ + s, .7f, C(0xffffff), .9f); } break; }
     case 2: for (x = 0; x < W * 200; x++) { int l = LUM(fb[x]); l = l < 90 ? l * 3 / 4 : l * 5 / 4 - 45; l = l > 255 ? 255 : l; fb[x] = RGB(l, l, l); } if (hsh((int)(T * 20), 1) % 5 == 0) rect(hsh((int)(T * 20), 2) % 240, 0, 1, 200, C(0xffffff), .4f); break;
     case 3: memcpy(t, fb, sizeof t); for (y = 0; y < 200; y++) { int dx = (int)(sn(y * .045f + T * 2.2f) * 11), d2 = (int)(12 + sn(T * 1.3f) * 12); for (x = 0; x < W; x++) { int a = x + dx, b = a + d2, Y = y + (int)(sn(x * .03f + T * 1.7f) * 6); if (Y < 0) Y = 0; if (Y > 199) Y = 199; a = a < 0 ? 0 : a > 239 ? 239 : a; b = b > 239 ? 239 : b < 0 ? 0 : b; fb[y * W + x] = mix(t[Y * W + a], t[Y * W + b], 128); } } break;
     case 4: { static const u32 K[6] = { C(0x080430), C(0x4010a0), C(0xc02080), C(0xf06020), C(0xffd030), C(0xffffff) }; for (x = 0; x < W * 200; x++) { int l = LUM(fb[x]) * 5, i = l >> 8; fb[x] = mix(K[i], K[i + 1], l & 255); } break; }
     case 5: for (y = 0; y < 200; y += 1) for (x = 0; x < W; x++) t[y * W + x] = fb[y * W + x]; for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { u32 r = 0, g_ = 0, b = 0; int i; static const int8_t O[8][2] = { { 0, -5 }, { 4, -3 }, { 5, 1 }, { 3, 4 }, { -1, 5 }, { -4, 3 }, { -5, -1 }, { -3, -4 } }; for (i = 0; i < 8; i++) { int X = x + O[i][0], Y = y + O[i][1]; u32 c; X = X < 0 ? 0 : X > 239 ? 239 : X; Y = Y < 0 ? 0 : Y > 199 ? 199 : Y; c = t[Y * W + X]; r += (c >> 16) & 255; g_ += (c >> 8) & 255; b += c & 255; } fb[y * W + x] = RGB(r >> 3, g_ >> 3, b >> 3); } break;
+    case 7: for (y = 0; y < 100; y++) for (x = 0; x < W; x++) { u32 c = fb[y * W + x]; fb[y * W + x] = fb[(199 - y) * W + 239 - x]; fb[(199 - y) * W + 239 - x] = c; } break;
+    case 8: { int i; for (x = 0; x < W * 200; x++) { int l_ = LUM(fb[x]) * (int)(230 + 26 * rnd((int)(T * 18), 9)) >> 8; fb[x] = RGB(l_, l_ * 220 >> 8, l_ * 160 >> 8); } for (i = 0; i < 4; i++) rect(rnd(i, (int)(T * 14)) * 240, 0, 1, 200, C(0xf0e0c0), .35f); for (i = 0; i < 7; i++) disc(rnd(i, (int)(T * 16) + 50) * 240, rnd(i, (int)(T * 16) + 90) * 200, 1 + rnd(i, 7) * 2, C(0x1a1008), .7f); for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { float d = ((x - 120) * (x - 120) + (y - 100) * (y - 100) * 1.4f) * .00006f; if (d > .4f) fb[y * W + x] = scl(fb[y * W + x], maxf(0, 1.4f - d)); } break; }
+    case 9: for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { int l_ = LUM(fb[y * W + x]) + (int)(hsh(x + (int)(T * 20) * 7, y) % 50) - 20; l_ = l_ < 0 ? 0 : l_ > 255 ? 255 : l_; if (y & 1) l_ = l_ * 3 / 4; fb[y * W + x] = RGB(l_ / 6, l_, l_ / 5); } ring(120, 100, 96, 1.6f, C(0x102010), .9f); tc(2, 120, 6, "GEEN HERSENS GEVONDEN", C(0xc0ffc0)); break;
+    case 10: for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { float h_ = (x + y) * .004f + T * .4f; int l_ = LUM(fb[y * W + x]); fb[y * W + x] = mix(fb[y * W + x], scl(hsv(h_ - fli(h_), .8f, 1), .25f + l_ / 300.f), 170); } break;
+    case 11: for (x = 0; x < W * 200; x++) fb[x] = (fb[x] ^ 0xffffff) | 0xff000000u; break;
+    case 12: { int i, j; for (y = 0; y < 200; y += 10) for (x = 0; x < W; x += 10) { u32 r_ = 0, g_ = 0, b_ = 0; for (j = 0; j < 10; j += 3) for (i = 0; i < 10; i += 3) { u32 c = fb[(y + j) * W + x + i]; r_ += (c >> 16) & 255; g_ += (c >> 8) & 255; b_ += c & 255; } rect(x, y, 10, 10, RGB(r_ >> 4, g_ >> 4, b_ >> 4), 1); } break; }
+    case 13: for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { int l_ = LUM(fb[y * W + x]); l_ = l_ * (y % 3 ? 210 : 140) >> 8; fb[y * W + x] = RGB(l_, l_ * 250 >> 8, l_ * 240 >> 8); } { char b_[32]; time_t n_ = time(NULL); struct tm *t_ = localtime(&n_); snprintf(b_, sizeof b_, "CAM 4  %02d:%02d:%02d", t_->tm_hour, t_->tm_min, t_->tm_sec); tx(2, 6, 4, b_, C(0xffffff)); if ((int)(T * 2) & 1) disc(228, 10, 4, C(0xff2020), 1); tx(2, 6, 186, "VERDACHTE: JIJ", C(0xffffff)); } break;
+    case 14: memcpy(t, fb, sizeof t); for (y = 0; y < 200; y++) for (x = 0; x < W; x++) { float dx = x - 120, dy = y - 100, d = sqrtf(dx * dx + dy * dy), a_ = sn(d * .05f - T * 3) * 9; int X = x + (int)(a_ * dx / (d + 8)), Y = y + (int)(a_ * dy / (d + 8)); X = X < 0 ? 0 : X > 239 ? 239 : X; Y = Y < 0 ? 0 : Y > 199 ? 199 : Y; fb[y * W + x] = t[Y * W + X]; } break;
     case 6: { static const u32 K[4] = { C(0x1a2c14), C(0x3c6428), C(0x86a83a), C(0xc8d860) }; for (y = 0; y < 200; y += 2) for (x = 0; x < W; x += 2) { int l = LUM(fb[y * W + x]) + (((x >> 1) ^ (y >> 1)) & 1 ? 22 : -8), i = l < 38 ? 0 : l < 92 ? 1 : l < 165 ? 2 : 3; fb[y * W + x] = fb[y * W + x + 1] = fb[(y + 1) * W + x] = fb[(y + 1) * W + x + 1] = K[i]; } break; }
     }
 }

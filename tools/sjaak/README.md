@@ -30,3 +30,14 @@ A sarcastic old computer that does nothing except react to every button, in Dutc
 - Save marker is now -5; -3 and -4 still load.
 - Tests: `tst shell DIR`, `tst life DIR`.
 - Not tested on a FunKey: whether `volume get` in the thread hitches the sound.
+
+## 5.0: no face, only a system with a helper in it
+- The lens, knob, switch and scope are gone from the screen (`face.h` still holds the lens for the finale and two screensavers). `home.h`: the system itself is the main screen, and Sjaak is its helper (`helper()`: brackets in DOS, a question mark in 3.1, a screw in 95 and XP, a drop of glass in Vista, a ball of light on the Mac; `gezicht()` takes over the eyes of the lens).
+- Start: `d0()`, a bare command prompt. Seventeen lines in the crude 1961 voice with heavy glitches (`DOZ`, in order) and one per button (`DON`). Every press goes one step on; after about two minutes he is awake (`awake`, saved) and DOS 6.66 begins. Then he has his crisis in every system (`CR0`..`CR5`, `crisis_draw()`), begs you to go on (`PLEA`, also when you close the app: APP AFSLUITEN asks once), and tells you that it is all useless (`NUT`).
+- Home and pointer are one picture: the pad and A take the pointer (`desk_on()`), the other buttons are for him (`press()`), and after seven quiet seconds the pointer lets go again. START: menu, joke settings, joke.
+- A system lasts about seven minutes (`EG` 125: one point per press in the prompt, one per five seconds of play, ten per chore). Pestering him until he blows up throws him a whole system back (`era_down()`), half full.
+- `chord()`: three or more buttons within 0.17 s is one finger on everything; own lines and window per system.
+- Swearing: `HRD` (fuck, shit, kanker, godverdomme and so on) most, `SCH` (about 120 from Dutch lists, no words against groups of people). `stick()` puts them behind lines.
+- `streek()`: his own pranks, two per system. `filterprank()`: he turns on one of fourteen filters himself.
+- `toys.h`: extra things to click per system and more DOS commands. Chess in `games2.h` is nonsense on purpose: any piece goes three squares, and `sregel()` invents a rule every other turn.
+- Save marker -6. Tests: `tst story DIR`, `tst toys DIR`.

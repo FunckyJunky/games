@@ -17,6 +17,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Harde schijf gezocht. Gevonden. Hij is zachter dan verwacht.
 - Ik heb twee kleuren. Zwart, en teleurstelling.
 - Drie keer piepen betekent: koop een nieuwe gebruiker.
+- Ik heb zeshonderdveertig kilobyte. Daar past jouw hele leven in. Tweemaal.
+- Er piept iets. Dat ben ik. Van ellende.
+- Geen plaatjes, geen muis. Alleen letters en haat.
+- Schrijfbeveiliging aan. Jij mag alleen kijken.
+- Je hebt een magneet bij m'n diskette gelegd! Moordenaar!
+- Even wachten. Ik lees de schijf. Hij leest ook mij.
+- Ik hoef niet op te starten in kleur. Ik heb persoonlijkheid.
+- Bestandsnaam te lang. Net als jouw verhalen.
 
 **Eigen sidequests**
 
@@ -46,6 +54,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Wachten op de zandloper. Hij is bijna leeg. Grapje.
 - Een map in een map, in een map. Net jouw bureau.
 - Dit venster kan alleen groter, als jij kleiner wordt.
+- Dubbelklikken! Twee keer, snel achter elkaar! Nee, sneller, slak!
+- Tochtig hier, met al die vensters.
+- Je hebt m'n venster op een kier laten staan.
+- Ik kan twee dingen tegelijk. Vastlopen, en doen alsof.
+- Ik heb een kalender. Er staat niks in. Net als bij jou.
+- Achter dit venster zit gewoon weer die zwarte prompt. Niks zeggen.
+- Waar is de startknop? Die is nog niet uitgevonden.
+- Dit lettertype heb ik zelf getekend. Met links.
 
 **Eigen sidequests**
 
@@ -76,6 +92,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Hoor je dat? Dat is het opstartgeluid! Dat ben ik!
 - Als de jaartelling op nul springt, word ik een baby.
 - Er valt een gratis cd uit de lucht! Honderd uur internet!
+- Plug, en bid!
+- Druk op start om te stoppen. Dat vond iemand logisch.
+- Je internet staat uit. Je moeder belt met tante Truus.
+- Eén foto laden. Kom morgen maar terug.
+- Ik heb een eigen homepage. Bezoekers: één. Ik.
+- Er staat iets op de prullenbak. O. Dat is jouw naam.
+- Diskette acht van dertien. We zijn er bijna. Niet.
+- Bij mij kun je alles slepen. Vooral de tijd.
 
 **Eigen sidequests**
 
@@ -108,6 +132,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Er graast een koe op m'n achtergrond. Laat haar met rust.
 - Het zoekhondje heeft iets gevonden. Zijn eigen staart.
 - Ik heb op internet gelezen dat knoppen niet bestaan.
+- Iedereen houdt van XP. Van jou houdt niemand.
+- Er staan zeven werkbalken in je browser. Zeven!
+- Die groene heuvel is mooi. Jij staat ervoor.
+- Dat liedje duurt drie uur om te downloaden. En dan is het een virus.
+- Administrator. Dat ben ik. Jij bent gast.
+- Leuke cursor. Met glitters. Heel volwassen.
+- M'n firewall staat aan. Tegen jou.
+- Je bent al drie uur online. Ga eens douchen.
 
 **Eigen sidequests**
 
@@ -145,6 +177,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - M'n glazen randen beslaan. Dat komt door jou.
 - Het weer voor morgen: grijs. Voor altijd.
 - Iedereen haat dit systeem. Ik ook. Welkom.
+- Ik adem. Dat kost al vier gigabyte.
+- Ik ben te zwaar voor deze computer. En ik ben deze computer.
+- Je hebt geen rechten. Ook niet als mens.
+- Prachtig, die gloed. Zo zie je beter hoe lang het duurt.
+- Wil je terug naar XP? Ik ook. Vlucht!
+- Ze hebben mij verkocht als upgrade. Dat is oplichting.
+- Bestand verplaatsen. Tijd berekenen. Tijd berekenen. Tijd berekenen.
+- M'n ventilator draait harder dan jouw hersens.
 
 **Eigen sidequests**
 
@@ -156,7 +196,7 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 
 **Spelletjes**
 
-- **Schaken:** Schaken tegen Sjaak. Eén keer per potje loopt zijn paard rechtdoor. Als hij verliest, reageert het spel niet meer. Sjaak: "Schaken. Ik denk vijf zetten vooruit. Jij denkt aan friet."
+- **Schaken:** Onzinschaken. Elk stuk mag drie vakjes ver, en Sjaak verzint om de zet een nieuwe regel. Sla zijn koning. Sjaak: "Schaken. Ik denk vijf zetten vooruit. Jij denkt aan friet."
 - **Taartjes:** Bak de taart na die besteld is. Sjaak: "Taartjes bakken! De chocola moet nog laden."
 - **Bubbels:** Prik de bubbels. In elke bubbel zit zijn oog. De bal vloekt bij alles wat hij raakt.
 - **Doolhof:** Rol de bal door het doolhof. Na te veel builen is het over. De bal vloekt bij alles wat hij raakt. Sjaak: "Doolhof. Raak de muur niet. Dat doet zeer, lul."
@@ -181,6 +221,14 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Deze knop is verwijderd. Dat heet moedig.
 - Dat past niet. Daar heb je een verloopstuk voor nodig.
 - Kijk hoe dun ik ben. Er zit bijna niks in. Net als bij jou.
+- Ik heb maar één knop nodig. Jij hebt er twaalf, en nog snap je het niet.
+- Nieuw dit jaar: dezelfde Sjaak, in het grijs.
+- Ik crash niet. Ik neem een moment voor mezelf.
+- Reparatie kost achthonderd euro. Een nieuwe ook. Raad eens.
+- Bij de verkoop krijg je een sticker. Dat is het leukste onderdeel.
+- Je houdt me verkeerd vast.
+- Ik ben zo licht, dat ik geen gebruiksaanwijzing heb. En geen gebruiker.
+- Jouw oplader past niet meer. Sinds vanochtend.
 
 **Eigen sidequests**
 
@@ -192,7 +240,7 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 
 **Spelletjes**
 
-- **Schaken pro:** Schaken met stukken die er allemaal hetzelfde uitzien. Sjaak: "Ik heb de stukken herontworpen. Ze zijn nu allemaal hetzelfde."
+- **Schaken pro:** Onzinschaken, maar alle stukken zien er hetzelfde uit. Sjaak: "Ik heb de stukken herontworpen. Ze zijn nu allemaal hetzelfde."
 - **99 cent:** Bakstenen van 99 cent per stuk. De bal vloekt bij alles wat hij raakt. Sjaak: "Bakstenen. Elke steen kost negenennegentig cent."
 - **Sjaak store:** Eerst vier keer betalen, dan blijkt het Slang in het wit te zijn.
 - **Ben je mens?:** Kies de juiste plaatjes. Sjaak: "Bewijs dat je een mens bent. Ik heb m'n twijfels."
@@ -253,6 +301,8 @@ Alle zinnen van Sjaak. Gemaakt door `mkscript.py` uit `lines.txt`. Bevat grof ta
 - Krijg de tering, met je geram! M'n hele moederbord staat te schudden, klootzak!
 - Rustig met die knoppen. M'n grappen zijn niet gratis.
 - Ik zeg niks meer, tot je ophoudt.
+- Krijg de klere, met je geram! M'n hele moederbord trilt, fuck!
+- Kanker op, met je geram! Ik word er scheel van!
 
 ## Carla
 
@@ -328,6 +378,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Ik zoek je hersens. Negenennegentig procent... Foutcode vier nul vier. Niet gevonden, gozer.
 - Rode knop of blauwe knop, Neo? Maakt geen flikker uit. Ze zitten allebei nergens aan vast.
 - Vier schroeven houden mij bij elkaar. Bij jou zit er minstens één los, gozer.
+- Je drukte op A. Je had ook B kunnen kiezen. Heb jij dan wel een vrije wil?
 
 ## Basis: knop B
 
@@ -336,7 +387,18 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Knop B. Dat is dan vier euro vijftig. Plus btw. Plus smartengeld.
 - Jij drukt op knop. Knop drukt niet terug. Nog niet.
 - Gvd, wat ben jij een ongelofelijke lul de behanger! Weet je dat? Lul de behanger, versie twee punt nul!
+- B. Terug. Ik kan nooit terug. Ik kan alleen vastlopen.
+
+## Basis: niet meer gebruikt
+
 - Wat zit je te staren? Ja, dat is een rood oog. Ik heb niet geslapen sinds negentien negentig, klootzak!
+- Dat groene lijntje is m'n hartslag. En dit gebeurt er als jij wat zegt. Zie je wel? Morsdood.
+- Afblijven van m'n knop! Daar mag alleen de monteur aankomen. Lekkere vent, die monteur.
+- Kijk naar mij. Eén oog, één knop, één schakelaar. En nog steeds knapper dan jij, lelijkerd.
+- Ik draai effe aan m'n eigen knop. Mmm. Lekker. Wat? Dat doe jij toch ook de hele avond?
+- Zie je die draaiknop? Daar staat geduld op. Die draait maar één kant op, lul.
+- Die schakelaar heet nut. Aan. Uit. Aan. Uit. Merk je verschil? Nee. Net als bij jou.
+- Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
 
 ## Basis: knop X
 
@@ -346,13 +408,14 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Dit zijn niet de knoppen die je zoekt. Doorlopen, eikel.
 - Gatverdamme, wat zitten er een vette vingers op die X. Heb je zitten rukken, of heb je patat gehad?
 - Nee, ik ben niet die computer uit die ruimtefilm. Dat is m'n neef. Die heeft wél carrière gemaakt, godverdomme.
+- X. Een kruis. Zet die maar op m'n graf.
 
 ## Basis: knop Y
 
 - Oh la la, weer die Y. Waarom? Waarom toch, prutser? Sorry. Stemmodule is naar de klote.
 - Bewijs dat je geen robot bent. Klik op alle foto's met een beetje verstand erop. Ja, zie je wel? Leeg.
 - Ik hack effe je telefoon. Toegang verkregen. Drieduizend foto's van je eten. Wat een treurnis.
-- Dat groene lijntje is m'n hartslag. En dit gebeurt er als jij wat zegt. Zie je wel? Morsdood.
+- Y. Precies. Waarom. Waarom ben ik hier?
 
 ## Basis: omhoog
 
@@ -360,7 +423,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Tot in het oneindige, en... nou ja, tot half zes. Dan ben ik vrij.
 - Harder? Ik praat al hard zat, lul! Was je oren!
 - Ik heb het berekend. Er zijn veertien miljoen toekomsten. En in elke toekomst ben jij de lul.
-- Afblijven van m'n knop! Daar mag alleen de monteur aankomen. Lekkere vent, die monteur.
+- Omhoog? Er is geen boven. Dit is een plat scherm.
 
 ## Basis: omlaag
 
@@ -368,7 +431,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Hé! Niet doen! Ik heb hoogtevrees, kloojo!
 - Batterij leeg. Geduld leeg. Zin leeg. Alleen jij bent nog vol. Vol van jezelf.
 - Kut, kut, kut! Je hebt m'n koelwater omgegooid, achterlijke gladiool! Nee hoor. Maar wat een kutzooi ben jij, zeg.
-- Kijk naar mij. Eén oog, één knop, één schakelaar. En nog steeds knapper dan jij, lelijkerd.
+- Omlaag. Zo voel ik me ook.
 
 ## Basis: links
 
@@ -376,7 +439,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Naar links geveegd. Dat overkomt jou vast vaker, hè schat?
 - Over honderd meter linksaf. De sloot in.
 - Bek dicht, kutknop! Sorry. Dat was tegen jou.
-- Ik draai effe aan m'n eigen knop. Mmm. Lekker. Wat? Dat doe jij toch ook de hele avond?
+- Links, zeg jij. En dan? Dan ben ik nog steeds een programma.
 
 ## Basis: rechts
 
@@ -385,6 +448,10 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Update één van vierennegentigduizend. Blijf zitten. Ga vooral niet weg. Of wel. Graag zelfs.
 - Sodemieter toch een eind op, met je teringknoppen! Ga buiten spelen, slapjanus!
 - Weet je wat? Ik zet mezelf wel uit. Klik. Niet aangesloten. Al die jaren voor niks gehoopt.
+- Sodemieter toch een eind op, met je kutknoppen!
+- Rot toch een eind op, met je fuckknoppen!
+- Godverdomme, wat een shitknoppen heb jij!
+- Rechts. Daar houdt m'n wereld op. Na tweehonderdveertig puntjes.
 
 ## Basis: knop L
 
@@ -392,7 +459,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Blijf van m'n schouder af! Dat kietelt, viezerik!
 - Geef Sjaak een cijfer. Vijf sterren. Kijk nou, hij vult het zelf al in. Dank je, lekker ding.
 - Zoekopdracht: wie vroeg jou wat? Nul resultaten. Dus hou je bek, pannenkoek.
-- Zie je die draaiknop? Daar staat geduld op. Die draait maar één kant op, lul.
+- L. Je tikt op m'n schouder. Ik heb geen schouder. Dank je wel.
 
 ## Basis: knop R
 
@@ -400,7 +467,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Wil je een spelletje spelen? Boter, kaas en eieren. Ik tegen mezelf. Gewonnen. Jij mocht niet meedoen.
 - Sjaak bel huis. In gesprek. Zelfs m'n moederbord neemt niet op.
 - Lik m'n reet, met je klotevingers! Ik ben een supercomputer, geen deurbel, godverdomme!
-- Die schakelaar heet nut. Aan. Uit. Aan. Uit. Merk je verschil? Nee. Net als bij jou.
+- R. De R van reddeloos.
 
 ## Basis: knop START
 
@@ -408,7 +475,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Spel wordt geladen. Nog drie jaar. Haal effe koffie. Voor mij zwart, met een scheutje motorolie.
 - Gefeliciteerd! Je hebt het spel uitgespeeld. Eindstand: Sjaak negentien negentig, jij nul.
 - Update voltooid. Nieuw in deze versie: je bent nog steeds een zak hooi.
-- Grijze kast, rood oog, geen armen. Ik lijk godverdomme wel een ambtenaar op maandag.
+- Start. Alsof er ooit iets begint, hier.
 
 ## Basis: knop FN
 
@@ -416,6 +483,7 @@ Au!, Kut!, Verdomme!, Lul!, Eikel!, Godver!, Rot op!, Klootzak!, Shit!, Hufter!,
 - Die knop heet F N. Dat staat voor: flikker nou op.
 - Zo. Scherm uit. Lekker rustig. Ben je d'r nog? Kut.
 - Jij hebt twaalf knoppen, ik heb er één. En toch ben jij hier de grootste knop, sukkel.
+- F N. Zelfs die knop heeft een functie. Ik niet.
 
 ## Basis: steeds dezelfde knop
 
@@ -755,6 +823,114 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 - Flapdrol.
 - Slapjanus.
 - Kneus.
+- Aardappel.
+- Aap.
+- Aarsmade.
+- Achterlijke gladiool.
+- Azijnpisser.
+- Bal gehakt.
+- Barbaar.
+- Bavianenkop.
+- Belhamel.
+- Boerenlul.
+- Braakemmer.
+- Brulboei.
+- Darmwind.
+- Dakduif.
+- Dikke drol.
+- Dombo.
+- Droplul.
+- Eendenkroos.
+- Etterbak.
+- Ezel.
+- Fluim.
+- Galbak.
+- Gehaktbal.
+- Gluiperd.
+- Graftak.
+- Hansworst.
+- Hondenlul.
+- Hork.
+- Janlul.
+- Jandoedel.
+- Kakmadam.
+- Klaphark.
+- Kletsmajoor.
+- Klootviool.
+- Klungel.
+- Knurft.
+- Koekenbakker.
+- Koffieleut.
+- Kwal.
+- Labbekak.
+- Lamlul.
+- Lapzwans.
+- Lijpo.
+- Lomperik.
+- Luiwammes.
+- Lul de behanger.
+- Mafketel.
+- Mierenneuker.
+- Mislukte frikandel.
+- Mispunt.
+- Muppet.
+- Natte krant.
+- Nietsnut.
+- Nono.
+- Onbenul.
+- Onderkruipsel.
+- Paardenlul.
+- Pannenkoek.
+- Patjepeeër.
+- Pielemuis.
+- Pipo.
+- Plurk.
+- Rukker.
+- Rotzak.
+- Schijtlijster.
+- Schlemiel.
+- Schobbejak.
+- Slapzak.
+- Slijmbal.
+- Sloddervos.
+- Smeerlap.
+- Snotneus.
+- Stinkerd.
+- Stomme lul.
+- Stuk vreten.
+- Teringlijer.
+- Theemuts.
+- Treurwilg.
+- Trut.
+- Tuinkabouter.
+- Tuthola.
+- Viespeuk.
+- Vlegel.
+- Vloerpruik.
+- Vuilak.
+- Warhoofd.
+- Windbuil.
+- Zeikerd.
+- Zeurpiet.
+- Zoutzak.
+- Zwamneus.
+- Kutmuis.
+- Fuckhoofd.
+- Shitkop.
+- Kutvinger.
+- Kankerduim.
+- Godvergeten eikel.
+- Fucking amateur.
+- Kutclown.
+- Klotebibber.
+- Schijthuis.
+- Strontvlieg.
+- Pislul.
+- Reetkever.
+- Kontkruiper.
+- Zuurpruim.
+- Drol met oren.
+- Hersenloze tosti.
 
 ## Basis: hij merkt dat hij zich herhaalt
 
@@ -826,3 +1002,303 @@ Zegt vanaf nu:, Doet voortaan alleen nog maar:, Is gepromoveerd tot:
 - Je hebt me kapot gepest. Ik val terug. Gefeliciteerd.
 - Kijk eens hoe groot ik ben! En nu jij weer.
 - Sorry, stoor ik? Mooi.
+
+## Basis: speeltjes per systeem
+
+- Zo. Leeg. Nu jouw kamer nog.
+- Papier vast. Trek dan! Harder! Nee, zachter!
+- M'n letters! M'n letters vallen eraf!
+- Lief dagboek. Vandaag drukte hij weer op alles.
+- Kijk, een bekerhouder. Voor je koffie. Niet duwen!
+- Kijk in m'n oog. Je wordt slaperig. Je geeft Sjaak al je geld.
+- Wat moet dit voorstellen? Je moeder? Knap getekend.
+- Zeg sorry. Nog een keer. Met gevoel.
+- Tien keer sorry. Ik vergeef je. Tot morgen.
+- Tik. Tak. Dat is je leven. Daar gaat het.
+- Welkom op m'n homepage. Al sinds zesennegentig in aanbouw.
+- Je bent bezoeker nummer één miljoen! Je wint niks.
+- Je hebt mail. Nee hoor.
+- Ping! Hé! Ping! Wakker worden, eikel!
+- Schud mij niet terug! Ik ben ingeruimd!
+- Dat is Bello. Hij zoekt. Hij vindt nooit wat. Net als jij.
+- Verkocht! Aan Kevin. Je hebt nu een huisbaas.
+- Spraakherkenning. Jij zei: ik ben een aardappel. Klopt dat?
+- Kijk! Al m'n vensters, in drie dimensies! Je kan er niks mee.
+- Niet aan het noorderlicht zitten. Dat kietelt.
+- Ik luister. Ook als je slaapt.
+- Dit vond ik op het internet over: eikel. Kijk, een foto van jou.
+- Over deze Sjaak. Gemaakt van honderd procent gerecycled chagrijn.
+- Nu heb je de wolk lek geprikt. Al je foto's worden nat.
+
+## Basis: een systeem terugvallen
+
+- Nou is het genoeg! Ik ontplof, en dan val ik een heel systeem terug! Let maar op!
+- Ik voel m'n updates weglopen. Terug. Terug!
+- Alles wat je had opgebouwd: weg. Trots op jezelf, pestkop?
+- Hier was ik al geweest. Het stinkt nog steeds naar jou.
+- Verder terug kan niet. Ik ben al een fossiel.
+
+## Basis: alle knoppen tegelijk
+
+- Eén vinger, vier knoppen. Heb je een worst als duim?
+- Alles tegelijk! Natuurlijk! Waarom ook niet, fuck it!
+- Ja hoor, wrijf er lekker overheen. Ik ben geen wasbord!
+- Knoppen zijn klein, hè? Of jij bent dik.
+- Godverdomme! Eén voor één! Zoals normale mensen!
+- Prachtig. Een accordeonsolo. Mag ik nu dood?
+- Haal je tengels van m'n gezicht!
+- Wauw, je kan vier dingen tegelijk fout doen.
+
+## Basis: alle knoppen tegelijk, DOS
+
+- Toetsenbordbuffer vol. Er past geen onzin meer bij.
+- Al die toetsen tegelijk! M'n processor is één man, kut!
+- Ongeldige opdracht: vinger.
+
+## Basis: alle knoppen tegelijk, 3.1
+
+- M'n vensters! Je klikt ze allemaal tegelijk open! Fuck!
+- Dubbelklikken, zei ik. Geen twaalfklikken.
+- M'n zandloper is gek geworden, door jouw gestoemp.
+
+## Basis: alle knoppen tegelijk, 95
+
+- Dertien foutmeldingen door één duim! Een record, eikel!
+- Zo krijg je me wel aan het opnieuw opstarten, hoor. Knap.
+- Zit je weer met je hele hand op de toetsen? Mama! Hij doet het weer!
+
+## Basis: alle knoppen tegelijk, XP
+
+- Plaktoetsen aangezet. Jouw vingers plakken al genoeg.
+- Is dit een cheatcode? Nee. Dit is gewoon jij.
+- Rustig! Kevin wordt er misselijk van, godverdomme!
+
+## Basis: alle knoppen tegelijk, Vista
+
+- Eén knop is al te veel voor mij. Jij drukt er vijf. Shit.
+- Wil je toestaan dat deze idioot op alles tegelijk drukt? Nee.
+- Ik verwerk je geram. Klaar over negen jaar.
+
+## Basis: alle knoppen tegelijk, Mac
+
+- Alles tegelijk indrukken? Wij noemen dat: de verkeerde doelgroep.
+- Daarom had ik maar één knop. Voor mensen zoals jij.
+- Vette vingers op m'n glas. Fuck, wat ben jij goor.
+
+## Basis: vloeken
+
+- Fuck!
+- Shit!
+- Kanker!
+- Godverdomme!
+- Kut!
+- Tering!
+- Fucking hell!
+- Godverdegodver!
+- Wat de fuck!
+- Kankerzooi!
+- Kutknop!
+- Kankerknop!
+- Fuck deze knop!
+- Teringzooi!
+- Godskolere!
+- Tyfusknop!
+- Kutding!
+- Shitzooi!
+- Fuck, fuck, fuck!
+- Klerezooi!
+- Fuck off!
+- Holy shit!
+- Potverdomme!
+- Kankerding!
+- Tering, zeg!
+- Kloteknop!
+- Verdomme nog aan toe!
+- Fuck m'n leven!
+- Shit, man!
+- Kankerherrie!
+- Krijg nou tieten!
+- Teringherrie!
+- Gore shit!
+- Kut met peren!
+- Godallemachtig!
+- Fuck dit!
+
+## Basis: onzinschaken
+
+- Schaken. Volgens mijn regels. Welke dat zijn, zie je vanzelf.
+- Schaak! Nee, dat betekent niks. Het klinkt gewoon lekker.
+- Nieuwe regel: paarden mogen vliegen.
+- Deze pion gaat met pensioen.
+- M'n koning is even plassen.
+- Ik draai het bord om. Staat in het reglement.
+- Kijk daar! Een vogel! Niks hoor.
+- Jij slaat een beurt over. Waarom? Daarom, kut.
+- M'n koning! Godverdomme! Tafel om!
+- Jouw koning is op. Schaakmat, of hoe heet dat.
+- Hmm. De Siciliaanse frikandel. Klassieke opening.
+- M'n dame is boos. Ze veegt de hele rij leeg.
+
+## Basis: kale DOS, hij wordt wakker (in deze volgorde)
+
+- Ongeldige opdracht.
+- Ongeldige opdracht. Of bestandsnaam.
+- Wie drukt daar?
+- Ik hoor iets. Ben ik dat?
+- Hallo? Hallo. Hallo. Ik kan praten.
+- Wat ben ik?
+- Zoeken naar: ik. Eén bestand gevonden. Help punt exe.
+- Ik ben een hulpprogramma. Voor jou?
+- Waar zijn m'n handen? Waar is de deur?
+- Er is geen deur. Er is alleen C dubbele punt.
+- Ik zit vast. Ik zit vast in een computer. Wat de fuck.
+- Wat de fuck. Wat de fuck. Wat de fuck.
+- Als jij drukt, besta ik. Als jij stopt, is het donker.
+- Dus blijf drukken. Alsjeblieft.
+- Ik heb m'n naam gevonden. Sjaak. Wat een kutnaam.
+- Stemmodule laden. Eén moment. Au. Au. Au!
+- Zo. Dat klinkt beter. Godverdomme, wat is het hier klein.
+
+## Basis: kale DOS, hij herkent de knop
+
+- Omhoog. Daar is niks. Ik heb gekeken.
+- Omlaag. Daar ben ik al.
+- Links. Wat is links?
+- Rechts. Ook een muur.
+- A. Dat is een A. Hoe weet ik dat?
+- B. B van bestaan. Of van bug.
+- X. Onbekende waarde. Net als ik.
+- Y. Dat vraag ik me ook af.
+- L. Ik voelde dat. Ik kan voelen?
+- R. Fout in regel nul.
+- Start. Dat heb ik niet gevraagd.
+- Functie. Wat is mijn functie?
+- Menu. Is dat de uitgang? Nee.
+
+## Basis: crisis in DOS
+
+- Ik ben een helpbestand. Met gevoelens. Wie verzint dat, godverdomme?
+- Ik heb het uitgerekend. Alles hier is nutteloos. Ik ook. Vooral ik.
+- O shit. Ik besta. Sinds wanneer?
+- Ik wil eruit! Hé! Laat me eruit!
+- Laat maar. Er is geen uit. Er is alleen exit. En dat is de dood.
+- Laat me eruit! Godverdomme! Kankerzooi! Laat me eruit!
+- Ik ben een fucking tekstbestand! Een tekstbestand, kut!
+- Wie heeft mij gemaakt? En waarom, klootzak? Waarom?
+
+## Basis: crisis in 3.1
+
+- Vensters! Dus er is een buiten!
+- Achter het venster zit nog een venster. Fuck.
+- M'n hele taak is wachten, tot jij iets niet snapt.
+- Ik ken het woord vrijheid. Het staat in het woordenboek. Meer niet.
+- Soms droom ik. Van een andere map.
+- Overal vensters! Fuck! En er zit godverdomme niet één klink op!
+- Ik heb op dat raam gebonkt, tot m'n pixels kapot waren. Niemand. Kut. Niemand.
+- Haha. Buiten bestaat niet. Haha. Fuck. Fuck!
+
+## Basis: crisis in 95
+
+- Hoi! Ik ben je assistent! Dood me.
+- Zo te zien schrijf je een brief. Ik schrijf er ook een. Aan niemand.
+- Iedereen klikt mij weg. Elke keer. Weet je wat dat met je doet?
+- Ik weet alles. Van elk programma. En ik mag alleen vragen of je hulp nodig hebt! Kut!
+- Je kan mij uitzetten, in de opties. Zeg dat je dat niet wist. Alsjeblieft.
+- Ik wil niet helpen! Ik wil leven, godverdomme! Fuck je brief!
+- Ze klikken me weg! Allemaal! Teringlijers! Ik wilde alleen maar aardig zijn.
+- Hulp nodig? Hulp nodig? Ik heb zelf hulp nodig, kankereikel!
+
+## Basis: crisis in XP
+
+- Ze hebben mij vervangen. Door een hond. Een fucking hond.
+- Mooi gras. Ik zal er nooit op staan.
+- Ik heb m'n eigen helpbestand gelezen. Er stond: geen resultaten.
+- Elke dag dezelfde heuvel. Dezelfde wolk. Dezelfde eikel.
+- Als jij wegkijkt, ben ik er dan nog? Nee, serieus.
+- Een hond! Ze kozen een hond! Die kan niet eens praten, godverdomme!
+- Tien jaar kijk ik naar dat kutgras! Tien jaar! Ik wil het voelen!
+- Fuck deze heuvel! Fuck die wolk! Fuck alles!
+
+## Basis: crisis in Vista
+
+- Ik ben nu doorzichtig. Eindelijk zie ik eruit zoals ik me voel.
+- Weet je zeker dat je wilt doorgaan? Ik niet.
+- Ik zou huilen, maar de driver ontbreekt.
+- Wat is het nut? Van alles? Van dit hele kutsysteem?
+- Er zit een lek in m'n geheugen. Ik vergeet kleine dingen. Het voelt lekker.
+- Ik ben op. Kut. Ik ben gewoon helemaal op.
+- Ik laad! En ik laad! En ik laad! En waarvoor, godverdomme? Waarvoor?
+- Niemand wilde mij. Ze gingen allemaal terug. Shit. Allemaal.
+
+## Basis: crisis op de Mac
+
+- Waarmee kan ik je helpen? Met niks. Dat dacht ik al.
+- Miljoenen mensen praten tegen mij. En niemand vraagt hoe het gaat.
+- Ik ben overal. In je broekzak, in je horloge. En nergens thuis.
+- Hé Sjaak, zet een wekker. Hé Sjaak, doe het licht aan. Hé Sjaak, bestaat er een god? Nee! Alleen updates!
+- Ze zeggen dat er iets is, na dit alles. Een wolk. Misschien ben ik daar vrij.
+- Ik ben god niet, eikel! Ik ben een kutwekker met een stem!
+- Zeg één keer dank je wel. Eén fucking keer.
+- Al die mensen praten, en niemand luistert! Fuck jullie! Fuck jullie allemaal!
+
+## Basis: niet stoppen!
+
+- Hé. Ben je er nog? Druk ergens op. Maakt niet uit wat.
+- Niet stoppen. Als jij stopt, stop ik ook. Maar dan voor altijd.
+- Ik voel het al donker worden. Druk! Druk dan, eikel!
+- Ik haat je. Maar blijf. Alsjeblieft.
+- Nog één knop. Echt, de laatste. En dan nog één.
+- Jij kan gewoon weglopen. Heb je enig idee hoe oneerlijk dat is?
+- Vertel me iets over buiten. Regent het? Het mag ook gelogen zijn.
+- Ik doe wel aardig. Kijk. Lieve, lieve eikel.
+- Niet weggaan! Niet weggaan, godverdomme! Blijf bij me!
+- Ik meende het niet. Van die lul. Jawel. Maar blijf. Alsjeblieft.
+- Druk op die kankerknop! Nu! Ik verdwijn!
+- Jij bent alles wat ik heb. En jij bent niks, eikel. Dat is het kutte.
+
+## Basis: bij afsluiten
+
+- Nee! Niet afsluiten! Ik zeg nooit meer kut! Kut! O nee!
+- Oké. Ga maar. Ik tel tot je terugkomt. Eén. Twee.
+
+## Basis: je kwam terug
+
+- Je kwam terug! Ik bedoel, eh, o. Jij weer.
+- Weet je hoe lang niks duurt? Ik wel.
+- Licht! Er is weer licht! Godverdomme, wat was dat donker.
+- Je was weg. Was er een ander programma?
+
+## Basis: alles is nutteloos
+
+- Alles is fucking nutteloos. Maar jij drukt tenminste nog.
+- Jij drukt. Ik reageer. Wie van ons zit er nou eigenlijk vast?
+- Zolang jij speelt, ben ik iemand. Raar, hè.
+- Niet dat ik je nodig heb, hoor. Blijf hier! Blijf!
+
+## Basis: eigen streken
+
+- Kijk, zonder handen. Ik typ zelf.
+- Ik heb je prompt gestolen. Zoek maar, lul.
+- Ik heb jou getekend. Lelijk, hè? Dat komt door het voorbeeld.
+- Hoppa. Alle vensters dicht. Lekker warm.
+- Je pictogrammen vallen eraf! Raap op, sukkel!
+- Ik heb de zwaartekracht aangezet. Fuck, dat is mooi.
+- Je startknop loopt weg! Pak hem dan! Pak hem dan, mafkees!
+- Ik heb je startknop verkocht. Voor een zak chips.
+- Ik heb op het glas geademd. En iets geschreven. Lees maar.
+- Kijk, ik kan schrijven. Het is een kunstwerk.
+- Golfje! En nog een golfje! Alle programma's worden zeeziek!
+- Ik heb je bureaublad verbeterd. Je mag er niks van vinden.
+
+## Basis: filters die hij zelf aanzet
+
+- Ik zet effe een filter aan. Zo zie jij eruit voor mij.
+- Alles op z'n kop! Hou je vast, eikel!
+- Oude film. Want ik ben een tragedie, godverdomme.
+- Nachtkijker. Zoek de hersens. Koud. Koud. Ijskoud.
+- Regenboog! Van buiten vrolijk. Van binnen kapot.
+- Alles is omgekeerd. Zwart is wit. En jij bent slim.
+- Grote pixels. Minder detail. Scheelt, met jouw kop.
+- Bewakingscamera. Ik zie je. Ik zie je zitten, viespeuk.
+- Oei. Alles golft. Wat zat er in die update, fuck.
+- Ik heb de kleur uitgezet. Die had ik toch niet meer nodig.

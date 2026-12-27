@@ -8,7 +8,7 @@ static const char *GH[NG] = { "OP/NEER", "PIJLTJES", "A: LOSLATEN", "LINKS/RECHT
 static const uint8_t GE[NERA][7] = { { 1, 2, 3, 21 }, { 18, 17, 22, 5 }, { 16, 23, 6, 4 }, { 7, 24, 25, 8, 9 }, { 26, 28, 20, 12, 10, 11 }, { 27, 29, 19, 13, 14, 15 } };          /* which games in which era */
 static float fr(void) { return (rn() & 1023) / 1023.f; }
 static int held(int b) { return btn[b] || pressed[b]; }
-static void vloek(void) { blip(1, 190 + fr() * 120, .35f, .07f, -4); blip(2, 1, .10f, .03f, 0); if (cur >= 0 && VO[cur].pool == P_BALL && g < .13f) return; start_(pick(P_BALL)); }      /* the ball touched something */
+static void vloek(void) { blip(1, 190 + fr() * 120, .35f, .07f, -4); blip(2, 1, .10f, .03f, 0); if (cur >= 0 && (VO[cur].pool == P_BALL || VO[cur].pool == P_HRD) && g < .13f) return; start_(pick(rn() % 5 < 3 ? P_HRD : P_BALL)); }      /* the ball touched something */
 static void gover(void) { gst = 1; go_ = 0; ep += 8; blip(0, 240, .3f, .5f, -2); if (gs > gbest[gm - 1]) { gbest[gm - 1] = gs; start_(V_gw1); blip(0, 880, .2f, .4f, 2); save_state(); } else start_(pick(P_LOSE)); }
 static int hurt(void) { shake = .7f; blip(2, 1, .6f, .25f, 0); if (--gli <= 0) { gover(); return 1; } return 0; }
 static void ball0(int up) { gd = 0; if (gm == G1_PONG) { qx = 120; qy = 60 + fr() * 80; pvx = -92; pvy = fr() < .5f ? 60 : -60; } else if (gm == G4_STEEN || gm == G29_CENT) { qx = gx[80]; qy = 168; pvx = fr() * 80 - 40; pvy = -105; } else { qx = 60 + fr() * 120; qy = 24; pvx = fr() * 60 - 30; pvy = 10; } (void)up; }

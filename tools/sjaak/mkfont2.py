@@ -6,7 +6,7 @@ base={}
 for n,p,s in (('s','/tmp/fonts/jersey-10.ttf',18.6667),('c','/tmp/fonts/silkscreen.ttf',8)):
     f=ImageFont.truetype(p,s); a,d=f.getmetrics(); im=Image.new('L',(40,a+d)); ImageDraw.Draw(im).text((2,0),'H',255,font=f); b=im.getbbox(); base[n]=(a+d,(b[1]+b[3])/2)
 def mk(name,path,size,like,mono=0,gain=1.25):
-    f=ImageFont.truetype(path,size); H,mid=base[like]; b=f.getbbox('H',anchor='ls'); y=round(mid-(b[1]+b[3])/2); data=[]; idx=[]
+    f=ImageFont.truetype(path,size); H,mid=base[like]; H+=3 if like=='c' else 2; b=f.getbbox('H',anchor='ls'); y=round(mid-(b[1]+b[3])/2); data=[]; idx=[]
     for ch in [chr(c) for c in range(32,127)]+list('\u00e9\u00e8\u00eb\u20ac'):
         adv=mono or max(1,round(f.getlength(ch)+.15)); w=adv+2; im=Image.new('L',(w,H)); ImageDraw.Draw(im).text((1,y),ch,255,font=f,anchor='ls'); idx.append((len(data),w,adv)); data+=[min(255,int(v*gain)) for v in im.getdata()]
     out.write('static const unsigned char %s_d[]={%s};\nstatic const struct{int o;unsigned char w,a;} %s_i[]={%s};\n#define %s_H %d\n'%(name,','.join(map(str,data)),name,','.join('{%d,%d,%d}'%t for t in idx),name,H))

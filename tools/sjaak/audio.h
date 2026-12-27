@@ -41,7 +41,7 @@ static float voice(float w)                                                     
     if (VX.evt) {
         int k = VX.wi - 1, old = (VX.old >> k) & 1, was = k > 0 && ((VX.old >> (k - 1)) & 1); VX.evt = 0;
         if (pool != P_SONG && old != was && eff > 1) { VX.fx = FX_ZAP; VX.n = old ? 4180 : 1980; }
-        else if (k > 0 && !old && VX.fx == FX_NO && pool != P_NAME && pool != P_LINK && pool != P_WORD && pool != P_DISCO && pool != P_SONG && VX.since > GAPS[often] * SR) { VX.since = 0; VX.fx = K[VX.kc++ & 7]; VX.rl = VX.rp = 0; VX.hc = 0; VX.acc = 0; VX.reps = 2 + VX.kc % 3; VX.n = VX.fx == FX_STATIC ? 3500 : VX.fx == FX_GATE ? 8800 : VX.fx == FX_TAPE ? 9500 : 9900; }
+        else if (k > 0 && (!old || pool == P_DOZ || pool == P_DON) && VX.fx == FX_NO && pool != P_NAME && pool != P_LINK && pool != P_WORD && pool != P_DISCO && pool != P_SONG && VX.since > GAPS[often] * SR * (pool == P_DOZ || pool == P_DON ? .22f : 1)) { VX.since = 0; VX.fx = K[VX.kc++ & 7]; VX.rl = VX.rp = 0; VX.hc = 0; VX.acc = 0; VX.reps = 2 + VX.kc % 3; VX.n = VX.fx == FX_STATIC ? 3500 : VX.fx == FX_GATE ? 8800 : VX.fx == FX_TAPE ? 9500 : 9900; }
     }
     switch (VX.fx) {
     case FX_ZAP: i = VX.n--; s = i > 1760 ? w * .5f * ((i / 137 * 7919) % 5 > 1) : ((i / (i > 880 ? 7 : 16)) & 1 ? .16f : -.16f); if (VX.n <= 0) VX.fx = FX_NO; return s;
