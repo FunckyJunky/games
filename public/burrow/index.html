@@ -139,6 +139,12 @@ body.mouse .pad,body.mouse #mo{display:none!important}body.mouse #act:not([hidde
 #site #xs{font-size:clamp(23px,6.8vw,46px);line-height:1.16;color:#e3ecf0;margin-bottom:12px;max-width:17em}#xs span{opacity:.16;transition:opacity .25s,color .5s}#xs .said{opacity:1}#xs .now{color:#ffb53d}
 @media(orientation:landscape){.xc{right:auto;width:44vw;bottom:auto;top:50%;translate:0 -50%;text-align:left;padding:0 0 0 max(6vw,env(safe-area-inset-left))}#site .xc h2{font-size:clamp(24px,4.6vw,66px);margin:0 0 12px}#site .xc p{margin:0;font-size:clamp(14px,1.7vw,22px)}#site #xs{font-size:clamp(21px,3.5vw,48px);margin-bottom:14px}}
 html.plain #site #how{height:auto;padding:40px 0}html.plain .xst{position:static;height:auto}html.plain .xc{position:static;opacity:1;transform:none;translate:none;width:auto;margin:0 0 26px}html.plain #xs span{opacity:1}
+
+/* Safari folds its bar away while you scroll: the picture reaches the largest screen, the words move along */
+#site #xp{height:100vh;height:100lvh;image-rendering:auto}
+@media(orientation:portrait){.xc{bottom:calc(env(safe-area-inset-bottom) + 5svh + 100svh - 100dvh);transition:opacity .45s,transform .45s,bottom .35s}}
+
+#site #in{pointer-events:none}.plain #site #in{display:flex!important;min-height:0;padding:40px 6vw}.plain #pt{display:none!important}
 </style></head><body><div id="ld" role="status" aria-label="Loading"><canvas id="ldc"></canvas></div>
 <script>/* the loading screen: two eyes dig their way through the dark. The tunnel is the progress. */
 (()=>{const c=document.getElementById('ldc'),x=c.getContext('2d'),L=document.getElementById('ld'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let W,H,P,noise,k=0,goal=.03,t0=performance.now(),last=t0,done=0,out=0,tgt=null,raf;
@@ -163,7 +169,7 @@ document.documentElement.classList.add('loading');requestAnimationFrame(draw)})(
 
 <canvas id="c"></canvas><canvas id="h" aria-hidden="true"></canvas>
 <main id="site">
-<nav id="nav"><a href="#top" class="mk" aria-label="The Burrow"><i></i><i></i></a><span></span><b id="dep" aria-hidden="true">0 m</b><a class="q b" href="#play" data-k="nplay">Play</a></nav>
+<nav id="nav"><a href="#top" class="mk" aria-label="The Burrow"><i></i><i></i></a><span></span><b id="dep" aria-hidden="true">0 m</b><a class="q b" id="pt" href="#in" data-k="nplay">Play</a></nav>
 <section id="top" class="hero" data-s="0" data-p="3" data-h="4" data-y="7"><div class="first"><h1>The Burrow</h1><p><span data-k="h2">After “Der Bau” by Franz Kafka</span></p><div class="ask"><p class="cue" data-k="h3">Scroll. It will dig.</p></div></div></section>
 <div class="dig" aria-hidden="true"></div>
 <section id="trailer" data-s="1" data-y="-3" data-p="1" data-h="26"><div class="tv"><div id="tvp"><i></i><b>The Burrow</b></div><p id="tvw" aria-hidden="true"></p><p id="tvc" lang="en"></p><div class="row"><button id="ts" data-k="t2" hidden>Sound on</button><button id="ta" class="q" data-k="t4">Watch</button></div><video id="vid" poster="poster.jpg" controls playsinline preload="none"></video><p class="plainp" data-k="t1">Put on headphones. The left ear and the right ear hear different things.</p></div><audio id="aud" preload="auto"></audio><span hidden data-k="t3">Stop</span></section>
@@ -175,14 +181,12 @@ document.documentElement.classList.add('loading');requestAnimationFrame(draw)})(
 <div class="xc"><p id="xs"><span>I</span> <span>have</span> <span>made</span> <span>the</span> <span>burrow,</span> <span>and</span> <span>it</span> <span>seems</span> <span>to</span> <span>have</span> <span>turned</span> <span>out</span> <span>well.</span></p><p data-k="w6">A voice reads it to you, word for word. It moves when you move.</p></div>
 <div class="xc"><h2 data-k="w7">A book you play.</h2><p data-k="w8">From the first word to the last, from inside the animal’s head.</p></div></div></section>
 <div class="dig" aria-hidden="true"></div>
-<section id="expect" data-s="1" data-p="2" data-h="262" data-y="0"><div class="slab wide"><h2 data-k="e1">What to expect</h2><dl><dt data-k="e2">The aim</dt><dd data-k="e2t">Hear the story to its last word, keep your burrow, and make up your mind.</dd><dt data-k="e3">Six chapters</dt><dd data-k="e3t">One voice in your ear, proud at first, less sure later. The titles stay secret until you get there.</dd><dt data-k="e4">No game over</dt><dd data-k="e4t">You cannot lose and you cannot get stuck. Being afraid is allowed.</dd><dt data-k="e5">Slow dread</dt><dd data-k="e5t">No cheap shocks. Well. There is one moment we are not going to tell you about.</dd><dt data-k="e6">Headphones</dt><dd data-k="e6t">Sound is half the game. Thumbs on a phone, mouse and keys on a computer.</dd></dl></div></section>
+<section id="expect" data-s="1" data-p="2" data-h="262" data-y="0"><div class="slab wide"><h2 data-k="e1">What to expect</h2><dl><dt data-k="e2">The aim</dt><dd data-k="e2t">Hear the story to its last word, keep your burrow, and make up your mind.</dd><dt data-k="e3">Six chapters</dt><dd data-k="e3t">One voice in your ear, proud at first, less sure later. The titles stay secret until you get there. This is an early preview: the narration comes later.</dd><dt data-k="e4">No game over</dt><dd data-k="e4t">You cannot lose and you cannot get stuck. Being afraid is allowed.</dd><dt data-k="e5">Slow dread</dt><dd data-k="e5t">No cheap shocks. Well. There is one moment we are not going to tell you about.</dd><dt data-k="e6">Headphones</dt><dd data-k="e6t">Sound is half the game. Thumbs on a phone, mouse and keys on a computer.</dd></dl></div></section>
 <section id="book" data-s="1" data-h="292" data-y="2" data-p="2"><div class="slab"><h2 data-k="b1">The book</h2><p data-k="b2">Franz Kafka (1883–1924) wrote “Der Bau” in Berlin in the winter of 1923–24. It is one of his last stories. It was published in 1931, after his death.</p><p data-k="b3">The game keeps his text whole. The English narration will be a new translation made from the German.</p></div></section>
 <div class="dig" aria-hidden="true"></div>
 <section id="real" data-s="0" data-h="30" data-y="2" data-p="1"><div class="slab"><h2 data-k="r1">Real, or imagined?</h2><p data-k="r2">After every chapter you decide what you believe. Kafka’s words stay the same. The world does not: the pixels let go, and everything is scratched out of the dark with a claw.</p><p data-k="r3">The game never tells you who is right.</p><button id="di" data-k="r4">Change the world</button></div></section>
-<section id="play" class="end" data-s="0" data-h="22" data-y="-2" data-p="1"><div class="slab"><h2 data-k="p1">Go in</h2><p id="nogl" data-k="p6">This device could not start the 3D burrow. Try another browser to play.</p><p data-k="p2">A playable preview. The narrated first chapter is still being made.</p><div class="row"><button id="pt" data-k="p4">Play</button></div></div></section>
-<footer><p data-k="f1">The Burrow, after Franz Kafka. Trailer lines are written for the trailer, not taken from the book.</p></footer>
 <div class="dig" aria-hidden="true"></div>
-<section id="in" data-s="0" data-p="0" data-h="12" data-y="2"><div><p class="big" data-k="i1">You are inside. The page ends here, the burrow does not.</p><div class="row"><button id="it" data-k="p4">Play</button></div></div></section>
+<section id="in" data-s="0" data-p="0" data-h="12" data-y="2"><p id="nogl" data-k="p6">This device could not start the 3D burrow. Try another browser to play.</p></section>
 </main>
 <div id="say" aria-live="polite"><p id="msg" hidden></p><button id="act" hidden></button></div>
 <div id="bar" hidden><button id="go2" class="q">Next: a narrow tunnel</button><button id="im" class="q">Imagined</button><button id="mo" class="q">Motion: off</button><button id="home" class="q">Page</button></div>
@@ -568,7 +572,7 @@ function place(rel,n,tc=.035){if(!ears)return;const s=Math.sin(rel*R),back=clamp
 /* one scratch: a sharp first touch, then the drag; everything else ducks for a moment */
 function scratch(x,g){burst(srcLow,x,.045,3600,.8,2.6*g);burst(srcLow,x+.012,.30,1700+Math.random()*1000,.7,1.7*g,8+Math.floor(Math.random()*5));if(Math.random()<.6)burst(srcLow,x+.2,.22,520,1,.40*g);
  bed.gain.setTargetAtTime(.30,Math.max(ac.currentTime,x-.05),.025);bed.gain.setTargetAtTime(1,x+.30,.16)}
-function burst(dest,t,len,f,q,g,teeth=0){const s=ac.createBufferSource();s.buffer=noise;const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f*.65,t+len);const e=ac.createGain();e.gain.setValueAtTime(0,t);if(teeth)for(let i=0;i<teeth;i++){const x=t+len*i/teeth;e.gain.linearRampToValueAtTime(g*(.35+.65*Math.random())*Math.sin(Math.PI*(i+.6)/(teeth+.4)),x+len*.3/teeth);e.gain.linearRampToValueAtTime(g*.06,x+len*.9/teeth)}else{e.gain.linearRampToValueAtTime(g,t+.01);e.gain.exponentialRampToValueAtTime(.001,t+len)}e.gain.linearRampToValueAtTime(0,t+len+.02);s.connect(b);b.connect(e);e.connect(dest);s.start(t,Math.random()*2,len+.1)}
+function burst(dest,t,len,f,q,g,teeth=0){if(deaf&&ac.state!=='running')return;const s=ac.createBufferSource();s.buffer=noise;const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f*.65,t+len);const e=ac.createGain();e.gain.setValueAtTime(0,t);if(teeth)for(let i=0;i<teeth;i++){const x=t+len*i/teeth;e.gain.linearRampToValueAtTime(g*(.35+.65*Math.random())*Math.sin(Math.PI*(i+.6)/(teeth+.4)),x+len*.3/teeth);e.gain.linearRampToValueAtTime(g*.06,x+len*.9/teeth)}else{e.gain.linearRampToValueAtTime(g,t+.01);e.gain.exponentialRampToValueAtTime(.001,t+len)}e.gain.linearRampToValueAtTime(0,t+len+.02);s.connect(b);b.connect(e);e.connect(dest);s.start(t,Math.random()*2,len+.1)}
 function thump(t,f,g){const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(f+42,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.008);e.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(e);e.connect(heartG);o.start(t);o.stop(t+.26)}
 
 /* ---------- turning: compass and gyroscope, or a finger ---------- */
@@ -668,20 +672,20 @@ addEventListener('pointermove',e=>{if(mode==='site'){mx=e.clientX/innerWidth*2-1
 // a phone that is allowed to say how it is held moves the picture too
 addEventListener('deviceorientation',e=>{if(mode!=='site'||e.gamma==null)return;if(innerWidth>innerHeight){const s=Math.sign(wrap(ang()))||1;mx=clamp(e.beta*s/28,-1,1);my=clamp((-e.gamma*s-50)/34,-1,1);return}mx=clamp(e.gamma/28,-1,1);my=clamp((e.beta-48)/34,-1,1)});
 /* ---------- what the game is, shown instead of told: the pages of the book curl up around you and are the burrow. ---------- */
-const XP=$('xp'),xc=XP.getContext('2d'),XS=$('how'),xW=[...document.querySelectorAll('#xs span')],xC=[...document.querySelectorAll('#how .xc')];let veil=false,xOn=false,xw=0,xh=0,xi=-1,xk=-1,xu=0;
+const XP=$('xp'),XT=XP.nextElementSibling,xc=XP.getContext('2d'),XS=$('how'),xW=[...document.querySelectorAll('#xs span')],xC=[...document.querySelectorAll('#how .xc')];let veil=false,xOn=false,xw=0,xh=0,xi=-1,xk=-1,xu=0;
 // single words that belong down there; at page size they are a text, up close they are the wall
 const XV='burrow earth silence moss passage entrance chamber stores roots listen quiet safe hidden sand night sleep work walls under dark years still deep alone'.split(' '),XJ='and the I it is not in my of to but here one as if so from all down for now who'.split(' ');let XR=null,XA=null;
 function xpWords(){const mk=(px,col)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),f=`${px}px Fell,Georgia,serif`,all=[...XV,...XJ];g.font=f;const at=[];let x=2,y=0,h=Math.ceil(px*1.3);for(const w of all){const l=Math.ceil(g.measureText(w).width)+4;if(x+l>2000){x=2;y+=h}at.push([x,y,l,h]);x+=l+3}c.width=2004;c.height=y+h;g.font=f;g.fillStyle=col;g.textBaseline='alphabetic';all.forEach((w,i)=>g.fillText(w,at[i][0]+2,at[i][1]+px));return{c,at,px}};
  XA={s:mk(26,'#dfe8ed'),b:mk(110,'#dfe8ed'),a:mk(72,'#ffb53d')};let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;XR=[];for(let i=0;i<30;i++){const w=[];let x=i%7===3?1.4:0;const end=i%7===2?14+r()*14:33.4;for(;;){const k=r()<.5?XV.length+Math.floor(r()*XJ.length):Math.floor(r()*XV.length),l=XA.b.at[k][2]/110;if(x+l>end)break;w.push([(x+l/2)/17-1,k]);x+=l+.30}XR.push({w,wob:r()*6.28,tw:(r()-.5)*1.4})}}
 document.fonts.load('26px Fell','a').then(xpWords,xpWords);
-function xpStep(dt){const r=XS.getBoundingClientRect(),H=innerHeight,W=innerWidth,t0=-r.top/Math.max(1,r.height-H);const on=mode==='site'&&r.top<H*.5&&r.bottom>H*.5&&!document.body.classList.contains('going');
+function xpStep(dt){const r=XS.getBoundingClientRect(),H=XT.clientHeight||innerHeight,W=innerWidth,t0=-r.top/Math.max(1,r.height-H);const on=mode==='site'&&r.top<H*.5&&r.bottom>H*.5&&!document.body.classList.contains('going');
  if(on!==xOn){xOn=on;XP.style.display=on?'block':'none';if(on)xu=t0;else veil=false}if(!on||!XR)return;
  xu=calm?t0:xu+(t0-xu)*(1-Math.exp(-dt*9));const u=xu,pr=r.top>0?1-r.top/(H*.5):1,dpr=Math.min(devicePixelRatio||1,W<700?2:1.5);
- if(xw!==W||xh!==H||XP.width!==Math.round(W*dpr)){xw=W;xh=H;XP.width=Math.round(W*dpr);XP.height=Math.round(H*dpr)}
+ const F=Math.max(H,XP.clientHeight,innerHeight);if(xw!==W||xh!==F||XP.width!==Math.round(W*dpr)){xw=W;xh=F;XP.width=Math.round(W*dpr);XP.height=Math.round(XP.clientHeight*dpr)}
  const land=W>H,out=ease(P3(.87,1,u)),dark=ease(clamp(pr*1.5,0,1)),wr=clamp((pr-.15)*.9+P3(0,.10,u)*.6,0,1),cu=P3(.20,.50,u),fly=P3(.30,1,u),rd=P3(.55,.84,u),T_=U.time.value*(calm?0:1);
- veil=dark>=1&&out<=0;xc.setTransform(dpr,0,0,dpr,0,0);xc.clearRect(0,0,W,H);xc.globalAlpha=1;
+ veil=dark>=1&&out<=0;xc.setTransform(dpr,0,0,dpr,0,0);xc.clearRect(0,0,W,F);xc.globalAlpha=1;
  const e0=ease(cu),cx=land?W*(.645-.03*e0-.14*out):W*(.5-.03*out),cy=land?H*(.5-.07*out):H*(.385+.03*e0-.03*out),ph=land?H*.86:Math.min(H*.60,W*1.22),pw=ph*(land?.34:.36);
- const dg=xc.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*.75),hole=out*1.25;dg.addColorStop(0,`rgba(5,6,10,${dark*(1-clamp(out*3,0,1))})`);if(hole>0&&hole<1){dg.addColorStop(Math.max(0,hole-.22),'rgba(5,6,10,0)');dg.addColorStop(hole,`rgba(5,6,10,${1-out})`)}dg.addColorStop(1,`rgba(5,6,10,${dark*(1-out)})`);xc.fillStyle=dg;xc.fillRect(0,0,W,H);
+ const dg=xc.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,F)*.75),hole=out*1.25;dg.addColorStop(0,`rgba(5,6,10,${dark*(1-clamp(out*3,0,1))})`);if(hole>0&&hole<1){dg.addColorStop(Math.max(0,hole-.22),'rgba(5,6,10,0)');dg.addColorStop(hole,`rgba(5,6,10,${1-out})`)}dg.addColorStop(1,`rgba(5,6,10,${dark*(1-out)})`);xc.fillStyle=dg;xc.fillRect(0,0,W,F);
  xc.lineCap='round';xc.lineJoin='round';
  // the title page line, and the edge of the paper
  const flat=1-P3(.17,.26,u),lh=ph*.80/30,y0=cy-ph*.5+ph*.155;if(flat>0){xc.globalAlpha=flat*clamp(wr*4,0,1);xc.fillStyle='#e3ecf0';xc.textAlign='center';xc.font=`${Math.round(ph*.05)}px Fell,Georgia,serif`;xc.fillText('Der Bau',cx,cy-ph*.5+ph*.085);xc.font=`${Math.round(ph*.026)}px Fell,Georgia,serif`;xc.fillStyle='#8ea0ac';xc.fillText('Franz Kafka',cx,cy-ph*.5+ph*.125);
@@ -693,10 +697,10 @@ function xpStep(dt){const r=XS.getBoundingClientRect(),H=innerHeight,W=innerWidt
   const len=pw+(Math.PI*rho-pw)*e,phi=Math.PI*e,top=(y0+i*lh)*(1-e)+(cy-rho)*e,rot=R_.tw*e+(calm?0:Math.sin(T_*.17+R_.wob)*.06*e),c0=Math.cos(rot),s0=Math.sin(rot),kx=phi>.004?len/phi:0,fs=len/17;
   const lit=wave>0&&u<.90?Math.max(0,1-Math.abs(z-(.7+wf*6))/1.3)*(1-wf*.5):0,at=lit>.10?XA.a:fs*dpr>30?XA.b:XA.s,sc=fs/at.px,al=Math.min(1,a+lit*.6)*(1-out*.85);
   for(const q of R_.w){if(shown<1&&q[0]>shown*2-1)break;const an=q[0]*phi;let x,y;if(kx){const rr=kx+e*rho*(.05*Math.sin(an*3+R_.wob)+.03*Math.sin(an*5+R_.wob*2));x=rr*Math.sin(an);y=kx-rr*Math.cos(an)}else{x=q[0]*len;y=0}
-   if(e>0){const yy=y-rho*e,xx=x;x=xx*c0-yy*s0;y=xx*s0+yy*c0+rho*e}x+=cx;y+=top;const b=at.at[q[1]],hw=b[2]*sc*.5;if(x<-hw||x>W+hw||y<-hw-fs||y>H+hw+fs)continue;
+   if(e>0){const yy=y-rho*e,xx=x;x=xx*c0-yy*s0;y=xx*s0+yy*c0+rho*e}x+=cx;y+=top;const b=at.at[q[1]],hw=b[2]*sc*.5;if(x<-hw||x>W+hw||y<-hw-fs||y>F+hw+fs)continue;
    const g=an+rot,co=Math.cos(g)*sc*dpr,si=Math.sin(g)*sc*dpr;xc.globalAlpha=al;xc.setTransform(co,si,-si,co,x*dpr,y*dpr);xc.drawImage(at.c,b[0],b[1],b[2],b[3],-b[2]/2,-at.px*.72,b[2],b[3])}}
  // a quiet place for the caption
- xc.setTransform(dpr,0,0,dpr,0,0);xc.globalAlpha=dark*(1-.12*out);const sg=land?xc.createLinearGradient(0,0,W*.56,0):xc.createLinearGradient(0,H,0,H*.60);sg.addColorStop(0,'rgba(5,6,10,.96)');sg.addColorStop(.72,'rgba(5,6,10,.93)');sg.addColorStop(1,'rgba(5,6,10,0)');xc.fillStyle=sg;if(land)xc.fillRect(0,0,W*.56,H);else xc.fillRect(0,H*.60,W,H*.41);
+ xc.setTransform(dpr,0,0,dpr,0,0);xc.globalAlpha=dark*(1-.12*out);const sg=land?xc.createLinearGradient(0,0,W*.56,0):xc.createLinearGradient(0,H,0,H*.60);sg.addColorStop(0,'rgba(5,6,10,.96)');sg.addColorStop(.72,'rgba(5,6,10,.93)');sg.addColorStop(1,'rgba(5,6,10,0)');xc.fillStyle=sg;if(land)xc.fillRect(0,0,W*.56,F);else xc.fillRect(0,H*.60,W,F-H*.60);
  xc.globalAlpha=1;
  // captions, one at a time, and the sentence that is only read while you move
  const n=pr<.6?-1:u<.20?0:u<.50?1:u<.88?2:3;if(n!==xi){xi=n;xC.forEach((c,k)=>c.classList.toggle('on',k===n))}
@@ -704,7 +708,7 @@ function xpStep(dt){const r=XS.getBoundingClientRect(),H=innerHeight,W=innerWidt
 /* one step of the page, 0 to 1: rake the floor open (to .30), climb down the shaft (.15 to .86), blink, drop into the next room */
 const G0=.30,G1=.15,G2=.86,room=k=>secs.find(s=>s.g===k)||secs[secs.length-1],P3=(a,b,x)=>clamp((x-a)/(b-a),0,1);let shown='',inn=0;
 function style(v,inv){const o=PU.tr.value;v=clamp(v,0,1);PU.tr.value=v;PU.ti.value=inv?1:0;if((o>0)!==(v>0))fit()}
-function siteStep(dt){xpStep(dt);const t=U.time.value;sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
+function siteStep(dt){xpStep(dt);flow();const t=U.time.value;sx+=(mx-sx)*(1-Math.exp(-dt*4));sy+=(my-sy)*(1-Math.exp(-dt*4));
  J=calm?Math.round(JT):J+(JT-J)*(1-Math.exp(-dt*(Math.abs(JT-J)>1.2?3:7)));if(Math.abs(JT-J)<.0005)J=JT;const lo=Math.floor(J),fr=J-lo,g=calm?0:P3(.02,.98,fr),in2=g>=G2,n=in2?lo+1:lo;
  if(tvStep(dt,cur.id==='trailer'&&g===0&&n===1)){depth=10;if(shown!==10){shown=10;$('dep').textContent='\u221210 m'}lean();if(hear>0)hear-=dt;return}
  const hero=lo===0&&g<G1;if(!hero&&tp>=0){tp=hp=0;if(inn!==1){inn=1;oL=1;$('nav').style.setProperty('--in',1);$('top').style.setProperty('--out',1)}}else inn=0;
@@ -738,8 +742,12 @@ const enter=async w=>{if(busy)return;busy=true;lock();try{$('vid').pause();vplay
  if(spot!==0||PU.tr.value>0){await digTo(0,()=>{flip=false;imT=PU.im.value=0;PU.lid.value=0;style(0,0);go(0);over=-9;document.body.classList.add('play')})}
  else{PU.lid.value=0;const e=EYE.clone(),y=yaw,p=pitch,q=paws.map(k=>k.a);go(0);EG=EYE.clone();EYE.copy(e);yaw=want=y;pitch=wantP=p;paws.forEach((k,i)=>k.a=k.from=k.to=q[i]);soft=1;over=-9;setTimeout(()=>document.body.classList.add('play'),480)}
  await start(w)}finally{busy=false}};
-const leave=async()=>{for(let i=0;busy&&i<80;i++)await new Promise(r=>setTimeout(r,100));if(busy||mode==='site')return;busy=true;unlock();moL();if(spot!==0)await digTo(0,()=>{go(0);over=-9});EG=null;document.body.classList.add('going');hold2=false;siteMode();if(lie){setSide(0);fit();rl=90;rv=0}$('in').scrollIntoView({behavior:'instant'});scan();J=JT;requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('going')));busy=false};
-$('pt').onclick=$('it').onclick=()=>enter(false);$('home').onclick=leave;
+const leave=async()=>{for(let i=0;busy&&i<80;i++)await new Promise(r=>setTimeout(r,100));if(busy||mode==='site')return;busy=true;unlock();moL();if(spot!==0)await digTo(0,()=>{go(0);over=-9});EG=null;document.body.classList.add('going');hold2=false;siteMode();if(lie){setSide(0);fit();rl=90;rv=0}$('in').scrollIntoView({behavior:'instant'});scan();J=JT;armed=false;requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('going')));busy=false};
+$('pt').onclick=e=>{e.preventDefault();if(mode==='site')enter(false)};
+// at the bottom of the page there is nothing left to read: the page simply is the game from there on
+let armed=false,deaf=false;function flow(){if(JT<gi-.3)armed=true;else if(armed&&!busy&&mode==='site'&&JT===gi&&J>gi-.004){armed=false;deaf=true;enter(false)}}
+for(const n of['pointerup','touchend','keydown'])addEventListener(n,()=>{if(deaf&&ac&&mode!=='site'){if(ac.state==='running')deaf=false;else ac.resume().then(()=>deaf=false,()=>{})}},true);
+$('home').onclick=leave;
 $('go2').onclick=async()=>{if(busy)return;busy=true;const n=(spot+1)%4;await digTo(n,()=>go(n));busy=false};
 /* ---------- the trailer is not a film: it is the burrow itself, played live by the same engine. Blinks are the cuts. ---------- */
 const TVB=60/66,sg=(t,a,b)=>clamp((t-a)/(b-a),0,1),TVW=[20.6,21.05,21.5,23.1,23.55,24,25.9,26.3,26.7,31.4,31.85,32.3,33.9,34.3,34.7],TVD=[28.4,29.75,37+5*TVB],
