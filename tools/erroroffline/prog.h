@@ -10,7 +10,7 @@ enum{R_SHOW,R_REC,R_TALK,R_PART,R_CLIP};
 static int rk=R_SHOW,ri=0,rl=0,rcn=0,rlast[3]={-1,-1,-1};static unsigned rused=0,rparts=0,rseed=1;static float rtl=0; /* kind, which, line of the talk */
 typedef struct{signed char k,i;}Ritem;static Ritem rhist[9];static int rhn=0;static int rcl=99,rcln=0;/* records since the last clip, which one is next */
 static int rrnd(int n){rseed=rseed*1103515245u+12345u;return (rseed>>16)%n;}
-static void rput(int k,int i){rk=k;ri=i;rl=0;rtl=0;if(k==R_SHOW)pgload(PG_SHOW,0);else if(k==R_REC)pgload(PG_REC+i,0);else if(k==R_CLIP)pgload(PG_CLIP,0);else if(k==R_TALK)pgload(PG_TALK,RBA[(int)BAN[i][0]]);else pgload(PG_SHOW,RP[i]);}
+static void rput(int k,int i){rk=k;ri=i;rl=0;rtl=0;if(k==R_SHOW)pgload(PG_SHOW,0);else if(k==R_REC)pgload(PG_REC+i,0);else if(k==R_CLIP)pgload(PG_CLIP,0);else if(k==R_TALK){for(int j=0;j<5&&BAN[i][j]>=0;j++)if(zt_[3][(int)BAN[i][j]]<9999)zt_[3][(int)BAN[i][j]]++;pgload(PG_TALK,RBA[(int)BAN[i][0]]);}else pgload(PG_SHOW,RP[i]);}
 static int smaak(int i); /* leven.h: does he like it */
 static void rnext(void){if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
  if(rk==R_CLIP&&showat>.5f){float t=showat;rput(R_SHOW,0);pgt=pgs=t;return;}

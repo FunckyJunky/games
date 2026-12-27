@@ -1,11 +1,11 @@
 /* state.h - what is kept from one visit to the next, as text: on the card of the FunKey (main.c) and on the phone (live.h, error.online) */
-#include "journal.h"
 static long nmin=0,lastmin=-1;
 static int mask(const int*a,int n){int r=0;for(int i=0;i<n;i++)if(a[i])r|=1<<i;return r;}
 /* the journal, as error.blue put it in this file: jd begins a day, jr goes on with it, | is a new line */
 static void jwrite(FILE*f){
 #ifndef ONLINE
- for(int d=0;d<ndag;d++){const char*p=jday_[d];int first=1;while(*p||first){fputs(first?"jd ":"jr ",f);first=0;for(int k=0;k<200&&*p;k++,p++)fputc(*p=='\n'?'|':*p,f);fputc('\n',f);}}
+ /* the whole file stays under the 9000 letters that error.sync and the site take */
+ for(int d=0;d<ndag;d++){const char*p=jday_[d];int first=1;{long n=strlen(p);if(ftell(f)+n+(n/200+1)*4>8700)break;}while(*p||first){fputs(first?"jd ":"jr ",f);first=0;for(int k=0;k<200&&*p;k++,p++)fputc(*p=='\n'?'|':*p,f);fputc('\n',f);}}
 #endif
 }
 /* what she learnt (leven.h), in lines that stand.js can put together: rit, eer, keer, gr, zei, muz, mem */
@@ -38,12 +38,12 @@ static void state_write(FILE*f){
  fprintf(f,"today %d %d %d %d %d %d %d %d %d\n",DAY_NUM,mask(seen,N),mask(solved,4),pz,qstep,cabopen,showseen,(int)(showat<0?-10:showat*10),answers);fprintf(f,"log %d",nlog);for(int i=0;i<nlog;i++)fprintf(f," %d",logs[i]);
  fprintf(f,"\nsong %d %d %d\nme %d %d\nhi %d\n",bgs,bgp,(int)(bgt*10),(int)gx,(int)gy,hiseen);
  for(int i=0;i<nuse;i++)fprintf(f,"use %d %d %d %d %d\n",use_[i].d,use_[i].m,use_[i].a,use_[i].s,use_[i].v);fprintf(f,"doc %d %d\n",DAY_NUM,(int)dcat);fprintf(f,"bank %u %u %u %u\n",basked[0],basked[1],basked[2],basked[3]);for(int a=0;a<nban;a+=30){fprintf(f,"ans %d",DAY_NUM);for(int i=a;i<nban&&i<a+30;i++)fprintf(f," %d",bans[i]);fprintf(f,"\n");}
- if(podon>=0&&podon<npod&&pgc==PG_POD&&pgt>5){snprintf(podname,sizeof podname,"%s",pod[podon]);podold=pgt>podlen-20&&podlen>0?0:pgt;}if(podname[0])fprintf(f,"pod %d %s\n",(int)podold,podname);leven_write(f);jwrite(f);}
+ if(podon>=0&&podon<npod&&pgc==PG_POD&&pgt>5){snprintf(podname,sizeof podname,"%s",pod[podon]);podold=pgt>podlen-20&&podlen>0?0:pgt;}if(podname[0])fprintf(f,"pod %d %s\n",(int)podold,podname);leven_write(f);film_write(f);zin_write(f);jwrite(f);}
 static void state_read(FILE*f){char l[256];int a[16],q=0,had=0,jr=-1;for(int i=0;i<16;i++)a[i]=0;
  while(fgets(l,sizeof l,f)){
   if(!strncmp(l,"opt",3)){char*p=l+3,*e;for(int i=0;i<20;i++){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>=0&&v<100)setopt(i,v);}}
   else if(sscanf(l,"last %ld",&lastmin)==1);
-  else if(leven_read(l));
+  else if(leven_read(l)||film_read(l)||zin_read(l));
   else if(sscanf(l,"set %d %d %d",a,a+1,a+2)==3){if(a[0]==DAY_SET){found=a[1]&((1<<(TRN+1))-1);hung=a[2]&1;had=1;}}
   else if(sscanf(l,"pin %d %d %d",a,a+1,a+2)==3){if(had&&a[0]>=0&&a[0]<7){BP_[a[0]][0]=cl(a[1],8,182);BP_[a[0]][1]=cl(a[2],10,133);}}
   else if(sscanf(l,"day %d %d %d %d %d %d %d %d",a,a+1,a+2,a+3,a+4,a+5,a+6,a+7)==8){if(q<7&&a[0]<=DAY_NUM&&a[0]>DAY_NUM-7){if(!q&&a[0]!=DAY_NUM)q=1;if(q<7){hist[q].date=a[0];for(int k=0;k<QN;k++)hist[q].v[k]=a[k+1]<0?0:a[k+1]>=QM[k]?QM[k]-1:a[k+1];q++;}}}

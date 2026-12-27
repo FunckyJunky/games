@@ -313,6 +313,11 @@ static int iv=-1,showseen=0;static float showat=0,swait=0; /* the odd way in is 
 static int act=-1;static float actt=0,late=0;static int bkr=0,krs=0,krp=0,krk=6;static float krt=0; /* bkr: she puts the book back; krs: the paper on the sofa or by the fire: 1 walks, 2 reads */
 static float fz=0,fzt=0,dturnt=9,dend=0;static int dlastp=-1,ddir=1,psl=0; /* camera from the radio play to the fire to the room; turning page and end of the documentary; row in the podcast list */
 static void radio(void);static int mon;static void showstart(void){iv=-1;mt=0;dseek=-1;dkey=0;curcap=-1;loadcap(TB(S_SH));play(S_STOP);radio();}
+/* how often she used each fixed sentence, also when only its words were shown: zt_[0] the remarks (voice.h), 1 the hundred questions, 2 small talk, cat and film (klv.h), 3 the talk on the radio.
+ * The list of the sentences: pipe/zinnen.py; he looks at it on the phone (settings of error.online), to make the worn ones richer and change the ones that never come */
+static unsigned short zt_[4][256];static void zin(int i){if(ONL_)return;int g=i>=2000?2:i>=1000?1:0,n=i-g*1000;if(n>=0&&n<256&&(g||n<VON)&&zt_[g][n]<9999)zt_[g][n]++;}
+static void zin_write(FILE*f){for(int g=0;g<4;g++)for(int s=0;s<256;s+=32){int n=32;while(n&&!zt_[g][s+n-1])n--;if(!n)continue;fprintf(f,"zt %d %d",g,s);for(int i=0;i<n;i++)fprintf(f," %d",zt_[g][s+i]);fputc('\n',f);}}
+static int zin_read(const char*l){if(strncmp(l,"zt ",3))return 0;char*p=(char*)l+3,*e;int g=strtol(p,&p,10),s=strtol(p,&p,10);if(g>=0&&g<4&&s>=0&&s<256)for(;s<256;s++){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>0&&v<10000&&v>zt_[g][s])zt_[g][s]=v;}return 1;}
 #include "clip.h"
 #include "prog.h"
 static float BP_[7][2]={{12,16},{90,11},{172,17},{44,68},{132,70},{14,125},{170,127}};
@@ -328,6 +333,7 @@ static void openapp(int a){leer_ding(a);app=a;appt=0;mt=0;rd=-1;sub=0;sel=0;play
  switch(a){case 2:loadcap(TB(S_BR));play(S_BR);break;case 4:loadcap(TB(S_SO));play(S_STOP);if(bgs!=P_SONG){bgs=P_SONG;}bgp=0;bgm=9;mt=bgt;break;case 5:loadcap(TB(S_HO));play(S_HO);fz=fzt=0;break;case 8:loadcap(TB(S_TM));tpau=0;tvt=0;AMB=0;dseek=-1;dkey=0;play(S_TM);break;case 9:loadcap(TB(S_DC));dpau=0;dseek=dcat>4?dcat-1:-1;dkey=0;dturnt=9;dlastp=-1;dend=0;play(S_DC);break;case 12:play(S_WALK);break;case 13:rpau=0;swait=0;dseek=-1;dkey=0;curcap=-1;if(!showseen){bgs=P_NONE;showseen=1;showat=0;iv=DAY_IV;appt=9;loadcap(TB(S_IA));play(S_IA);}
   else{iv=-1;loadcap(TB(S_SH));play(S_STOP);if(bgs==P_RAD){bgp=0;break;}if(showat>5&&showat<RTOT-5){showat-=1;radio();swait=VOL_[QV0+28]+.25f;voxf(QV0+28);}else{if(showat>0)showat=showat>RTOT-6?-1:0;radio();}}break;case 6:play(S_STOP);qopen();break;case 0:if(krback>=0){sub=krback;krback=-1;}readp(S_K0+sub);break;case 3:play(S_STOP);psl=npod?podsel:0;break;default:play(S_STOP);playing=0;}}
 static void hello(void);static void leer_ding(int a);static void mzadd(int i,int d);
+static int flm=0;static int film_er(void);static void film_start(void),film_key(int k);static void cat(int x,int y,int dir,int pose,float t); /* the film of his week (film.h) */
 static int dv=0,ndag=0;static int dpages(void); /* page within a day, and how many days the real journal has (journal.h) */
 EXP(start) void start(void){scr=0;greet=-1;app=-1;act=-1;iris=1.2f;next=-2;hi=-1;}
 static float iall=0;static const int I_WAVE0=6,I_CAT_=11,I_BAL_=23;static float kx;static int kat_mag(void);static void istop(void);static void istart(int k);static void ipick(int n);
@@ -342,6 +348,7 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
  if(app<0&&k==K_S&&act<0){if(!bgs){bgs=P_SONG;bgp=0;}else bgp^=1;bgm=0;play(S_BLIP);return;}
  if(krs){if(k==K_B){krs=0;play(S_STOP);say_bye();}else if(k==K_A){int p=krp;krs=0;play(S_STOP);krback=p;go(0);}else if((k==K_L||k==K_R)&&krs==2){krp=(krp+(k==K_R?1:NP-1))%NP;krt=0;readp(S_K0+krp);}return;}
  if(app<0){if(act>=0){if(k==K_B||bkr){act=-1;bkr=0;play(S_BACK);}return;}if(k==K_A){int n=near_();if(n>=0){if(there()){istop();twt=-1;mvx=mvy=0;cst=C_REST;wig=0;act=n;actt=0;greet=-1;hi=-1;play(n==13?S_STOP:S_BLIP);}else{late=1.6f;play(S_BACK);}}}if(k==K_B&&cst==C_REST){istop();twt=0;}return;}
+ if(k==K_B&&app==7&&flm){film_key(k);return;}
  if(k==K_B&&app==7&&dpick){dpick=0;play(S_BACK);return;}
  if(k==K_B&&app==6&&bmode==2){bmode=bfrom;voxl=0;play(S_BACK);return;}
  if(k==K_B&&app==10&&sub){sel=sub-1;sub=0;play(S_BACK);return;}
@@ -353,7 +360,7 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
   case 3:{int nr_=npod+2;if(ud){psl=(psl+ud+nr_)%nr_;if(psl<npod)podsel=psl;play(S_BLIP);}if(lr){if(psl>=npod)slider(psl==npod?&vpo:&vpm,lr);else if(bgs==P_POD&&podon==podsel){pgt=pgs=cl(pgt+lr*15,0,fmaxf(0,podlen-2));play(S_BLIP);}}
    if(k==K_A&&psl<npod){if(bgs==P_POD&&podon==podsel)bgp^=1;else{podon=podsel;podlen=0;bgs=P_POD;bgp=0;pgload(PG_POD,podwhere(podsel));}bgm=9;}}break;
   case 6:if(bmode)bkey(k,lr,ud);else qkey(k,lr,ud);break;
-  case 7:if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=(ndag?ndag-1:5)){sub=n;dturn=.0f;
+  case 7:if(flm){film_key(k);break;}if(k==K_X&&film_er()&&!dpick){film_start();break;}if(dpick){if(ud){sel=(sel+ud+4)%4;play(S_BLIP);}if(k==K_A){if(nlog<4)logs[nlog++]=sel;answers++;dpick=0;play(S_PAGE);}}else{if(lr){int n=sub-lr;if(n>=0&&n<=(ndag?ndag-1:5)){sub=n;dturn=.0f;
    dv=0;readp(n&&!ndag?S_D1+n-1:-1);
    }}
    if(ud&&ndag&&dv+ud>=0&&dv+ud<dpages()){dv+=ud;dturn=.12f;play(S_PAGE);}
@@ -438,7 +445,9 @@ static void dme(int x,int y,int arm){de(x,y-31,8,9,0xb0552e,0);db(x-8,y-30,4,15,
 #include "vraag_words.h"
 #include "art/diary.h"
 static void ddraw(int k){DD_[k-1]();}
-static void a_dag(float dt){dturn+=dt;
+#include "journal.h"
+#include "film.h"
+static void a_dag(float dt){dturn+=dt;if(flm){film_tick(dt);return;}if(film_nieuw()&&!dpick&&appt>.5f&&(!reading()||1)){film_start();film_tick(dt);return;}
  if(ndag&&!dpick){a_dagr(dt);return;}
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)put(x,y,rp(BRK,7,2.0f+(ns(x*.03f,y*.4f)-.5f)*1.6f,x,y));
  for(int s=2;s>=0;s--)for(int y=6;y<218;y++)for(int x=14;x<228;x++){if(s){if(x>220)put(x+s*2,y+s,s==2?0xb09468:0xc8ac7c);continue;}float v=9.9f+(fbm(x*.04f+sub*7,y*.04f)-.5f)*1.4f-(x>224||y>214?2:0)-(x<30?(30-x)*.12f:0);u32 c=rp(SEP,12,v,x,y);int L=sub?(y>124&&(y-126)%18==16):((y-34)%19==17&&y>40);if(L&&x>34)c=mix(c,0x7f94b8,.5f);if(x==38)c=mix(c,0xc8505a,.6f);put(x,y,c);}
@@ -453,7 +462,7 @@ static void a_dag(float dt){dturn+=dt;
  /* the page that turns */
  if(dturn<.28f){float t=dturn/.28f;int e=228-t*214;for(int y=6;y<218;y++)for(int x=14;x<e;x++){float d=(e-x)/26.f;put(x,y,rp(SEP,12,d<1?7.4f+2.6f*d:10.2f-(x&3?0:.2f),x,y));}}
  if(dpick){rect(40,74,164,112,0x241620);rect(42,76,160,108,0x3a2430);TC("Wat heb je gedaan?",78,1,0xfff0dc);for(int k=0;k<4;k++)btn(LOGS[k],52,98+k*21,140,sel==k);}
- if(sub&&reading())cappanel(mt);else hint(dpick?"pijltjes kiezen   A schrijf op":sub==0?"< eerder   A moment   B terug":sub==5?"later >   B terug":"< eerder   later >   B terug");}
+ if(sub&&reading())cappanel(mt);else hint(dpick?"pijltjes kiezen   A schrijf op":sub==0?film_er()?"< eerder   A moment   X film":"< eerder   A moment   B terug":sub==5?"later >   B terug":"< eerder   later >   B terug");}
 static u8 pic[180][180][3];static int picok=0;static const u32 NC[4]={0xe86a6a,0xf6c050,0x6ac0a0,0x6a9ae0};
 static void pzbg(void){for(int y=0;y<H;y++)for(int x=0;x<W;x++){int xx=x+(int)(ot*3),a=(xx/30+(y/30))&1;float v=1.6f+a*.7f+2.0f*expf(-((x-120)*(x-120)+(y-90)*(y-90))/11000.f);int k=(xx%30-15)*(xx%30-15)+(y%30)*(y%30);if(k<26)v+=.7f;put(x,y,rp(GRS,9,v,x,y));}}
 static void confetti(void){if(wint<=0)return;static const u32 CC[5]={0xe08a96,0xf6d080,0x7fe0c0,0x9fc4d8,0xfff0dc};for(int k=0;k<46;k++){float a=wint-hf(k,1)*.5f;if(a<0||a>3.2f)continue;int x=hf(k,2)*240+9*sinf(a*4+k),y=-8+a*(60+50*hf(k,3))+20*a*a;rect(x,y,2+(((int)(a*8)+k)&1)*2,3,CC[k%5]);}}
@@ -734,8 +743,8 @@ static void a_intro(void){const Intro*I_=&IVD;float t=mt;int mi=(int)(t*12),gt=(
 /* ================= frame ================= */
 /* her small remarks have a voice: the clip starts with the words */
 static int voxs=0;static float voxc[VON+8];static const char*voxw=0;static int voxseen=0;
-static void vox(int i){if(!osay||voxc[i]>0)return;voxq=i;voxt=0;voxl=VOL_[i];voxc[i]=i==16?5.5f:i==15?4:1.0f+VOL_[i];}
-static void voxf(int i){voxq=i;voxt=0;voxl=i>=2000?KLL[i-2000]:i>=1000?VQL[i-1000]:VOL_[i];} /* 1000 and up: the hundred questions and her answers */
+static void vox(int i){if(voxc[i]>0)return;zin(i);if(!osay){voxc[i]=1.0f+VOL_[i];return;}voxq=i;voxt=0;voxl=VOL_[i];voxc[i]=i==16?5.5f:i==15?4:1.0f+VOL_[i];}
+static void voxf(int i){zin(i);voxq=i;voxt=0;voxl=i>=2000?KLL[i-2000]:i>=1000?VQL[i-1000]:VOL_[i];} /* 1000 and up: the hundred questions and her answers */
 static void remark(const char*w){voxseen=1;if(voxw==w)return;voxw=w;for(int i=0;i<VON;i++)if(!strcmp(VOX[i],w)){vox(i);return;}}
 static void voxstep(float dt){voxt+=dt;for(int i=0;i<VON;i++)if(voxc[i]>0)voxc[i]-=dt;if(!voxseen)voxw=0;voxseen=0;}
 static int nban;static short bans[128];
@@ -1122,7 +1131,7 @@ EXP(sound) int sound(void){int s=snd;snd=0;return s;}
 EXP(bg) int bg(void){return vmus()>0||vvoc()>0;}
 static int hoor(void){return mt<TR_[S_HO].len-.3f;}
 static int busy(void){if(app<0)return act==13||(krs==2&&reading())?2:voxt<voxl||hi>=0?1:0;
- switch(app){case 2:return mt<TR_[S_BR].len?2:0;case 5:return hoor()&&fzt<1.5f?3:0;case 6:return voxt<voxl?1:0;case 8:case 9:case 12:return 3;case 13:return 3;case 10:return sub==3?3:0;case 0:case 7:return reading()?2:0;case 11:return cabopen&&mt<TR_[S_KS].len?2:0;}
+ switch(app){case 2:return mt<TR_[S_BR].len?2:0;case 5:return hoor()&&fzt<1.5f?3:0;case 6:return voxt<voxl?1:0;case 8:case 9:case 12:return 3;case 13:return 3;case 10:return sub==3?3:0;case 0:case 7:return flm?2:reading()?2:0;case 11:return cabopen&&mt<TR_[S_KS].len?2:0;}
  return voxt<voxl?1:0;}
 EXP(fire) float fire(void){if(quit>0||menu)return 0;if(app==5)return fz<1?fz*.9f:1-(fz-1)*.6f;return app<0&&!mon&&act!=13?.4f*fminf(1.5f,rn_[0]*rn_[0]*.6f+rn_[0]*.4f)*cl(1-fabsf(cam+120-OX[5])/150,0,1):0;} /* how loud the fire crackles */
 EXP(bgat) float bgat(void){return bgt;}

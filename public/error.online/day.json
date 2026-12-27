@@ -1,10 +1,10 @@
 {
  "date": "2026-12-27",
- "version": "2026.12.27.6",
+ "version": "2026.12.27.7",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "02cd09af8a4b42a210912c4049ebd0fc8471a9c3d55905454f4958c8d3c8487f",
- "size": 24477696,
- "wasm": "5356dc6ca9ce",
+ "sha": "596a0fd9450f502b3b4ba09c0f85f7cd5ea6a799f561bc9940f3b87c50144b6d",
+ "size": 25251840,
+ "wasm": "e4d4480d8b45",
  "song": "Zon met een buitje",
  "songs": [
   {

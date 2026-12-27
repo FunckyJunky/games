@@ -67,6 +67,7 @@ How he uses the hut (how often, when, how long, on FunKey and phone) stands in h
 Feasts, seasons, his rhythm, days away, memories and the growing corners go by themselves; make nothing for them. Do not write a greeting about the tree, the paper chains or the oliebollen: she says that already.
 Songs: ask the Glovia connector (`recall` "Lied dat je het vaakst laat spelen"). That is the record he likes best; now and then make a song that is a cousin of it (tempo, instruments, mood), never a copy, and not more than two days in a row.
 
+The film in the diary (`film.h`) makes itself from his journal, on the site: a day needs nothing for it, and nothing of it may come in this repository.
 Glovia's cat is called Clover and is a she (`kat.h`); use that name when the cat comes up in a text.
 He also types answers of one word on the sofa (`woord.h`) and says yes or no to her small talk in the hut (`klets.h`); both are in his log at Glovia. Read them (`recall`) to choose subjects he likes, but never put such a word, or anything from his journal, in the texts, voices or pictures of a day: the OPK and this repository are public.
 

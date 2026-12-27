@@ -48,6 +48,7 @@
 //   *    /dav/...                              Glovia's music for other music players, read only (WebDAV, src/glo_dav.js)
 //   GET  /api/health                           quick check that the server runs
 
+import { filmAll } from "./glo_film.js";   // the short film of their week in the hut's diary, ready in the morning
 import { studyAll } from "./glo_music.js";   // new songs in Glovia get a kind, an energy and a subject by themselves
 import { take as gloTake } from "./glo.js";
 import { DurableObject } from "cloudflare:workers";
@@ -1260,7 +1261,7 @@ export default {
   // the cron in wrangler.jsonc (every 30 minutes): FUNDA WATCH reads funda.nl,
   // and Mend sends the daily check-up reminders that are due (src/mend.js, same Web Push sender)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([fundaCron(env, fundaPush(env)), mendCron(env, fundaPush(env)), studyAll(env, (k) => (what, mine, all) => gloTake(env, k, what, mine, all))]));
+    ctx.waitUntil(Promise.allSettled([filmAll(env), fundaCron(env, fundaPush(env)), mendCron(env, fundaPush(env)), studyAll(env, (k) => (what, mine, all) => gloTake(env, k, what, mine, all))]));
   },
 };
 

@@ -31,4 +31,4 @@ static void a_dagr(float dt){(void)dt;for(int y=0;y<H;y++)for(int x=0;x<W;x++)pu
  else{jcopy(h,sizeof h,jline(d,1));k=strlen(h);while(k&&tlen(h,1)>172)h[--k]=0;T(h,46,30,1,0x7a3b6c);wrap_(jbod,46,h[0]?49:30,172,19,0x2f3a66,p*JROWS,JROWS,0);}
  if(n>1){char s[16];sprintf(s,"%d/%d",p+1,n);T(s,222-tlen(s,1),200,1,0xa88e60);}
  if(dturn<.28f){float t=dturn/.28f;int e=228-t*214;for(int y=6;y<218;y++)for(int x=14;x<e;x++){float z=(e-x)/26.f;put(x,y,rp(SEP,12,z<1?7.4f+2.6f*z:10.2f-(x&3?0:.2f),x,y));}}
- hint(p+1<n?"v verder   < eerder   B terug":sub&&sub==ndag-1?"later >   B terug":sub?"< eerder   later >   B terug":ndag>1?"< eerder   A schrijf   B terug":"A schrijf   B terug");}
+ hint(!sub&&!dv&&film_er()?p+1<n?"v verder   < eerder   X film":"< eerder   A schrijf   X film":p+1<n?"v verder   < eerder   B terug":sub&&sub==ndag-1?"later >   B terug":sub?"< eerder   later >   B terug":ndag>1?"< eerder   A schrijf   B terug":"A schrijf   B terug");}
