@@ -1,0 +1,38 @@
+# ElevenLabs v4 voices: V Harriet aAsWcN5jdLdiYG7Hq0YL, I Jordan cMnMwhoOlFYOQDBWBwU1, A Oliver V V8As32pFPYIJy7WVR5Li, Y Arthur TWc7ep5mednt9BzWOs2Q, T Arthur HUhzc6T3O7ac6SwrrqL2
+# id | speaker | text      V Director Vane, I Ida, A Anton, T Theo (old), Y Theo (young)
+t1|V|Every accident has one second when it can still go another way.
+t2|V|We stop that second.
+t3|V|You walk in. You move one small thing.
+t4|V|And then... nothing happens.
+t5|V|You will love nothing.
+i1|V|Welcome to the Department of Almost. You are the new clerk. You are almost on time.
+i2|V|When an accident begins, we stop the second. The world stands still. Only you can walk.
+i3|V|Never touch people. They would feel it. But you may move things. Quietly.
+i4|V|Nobody will thank you. Nobody will know. That is how you know it went well.
+c1|V|File one. A barrel and a baker. Take your time. You have exactly one second.
+c2|V|A flower pot, five floors up. It has no bad plans. It only falls.
+c3|V|A dog is very happy. That is the problem.
+c4|V|Four floors of lemon cake. The wedding is at five.
+c5|V|A pram. Do not look at the baby. He will look back.
+c6|V|Two balls, one dog, and a vase. I would like to keep the vase.
+c7|V|A harp falls in the theatre. Sadly, it is not part of the play.
+c8|V|Yes. A piano. There is always a piano.
+c9|V|Rain. I do not like this file. It looks like another one. Never mind.
+c10|V|Central Station. Two people walk into each other. Stop it. That is the order.
+b1|V|You found a green button? I lost a few of those. A long time ago.
+m1|V|Do you look at their faces? I used to. It is not good for the work.
+x1|V|Good work, clerk. Nothing happened.
+x2|V|Nothing happened to her yesterday, too. And the day before.
+x3|V|I will tell you something that is not in the book. A second can be opened twice.
+x4|V|Go back. And this time, please, be clumsy.
+a1|I|Oh no! Oh, I am so sorry! Are you hurt?
+p1|A|No. No, I think... this is lemon.
+a2|I|It is! It is lemon!
+p2|A|I have a letter here. It has no name on it. I think it is for you.
+x5|V|Write it down, clerk. Accident: yes. Damage: one cake.
+x6|V|Cause of the accident: us.
+z1|V|There is one more file. The very first one. Nineteen sixty-two.
+z2|V|I stopped that one myself. I did it very well.
+y1|Y|Oh! Excuse me, miss! I did not see you!
+o1|T|Excuse me. I am looking for a lady in a green coat. Am I too late?
+z3|V|Almost.

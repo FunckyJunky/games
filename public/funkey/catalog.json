@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "almost",
+      "name": "ALMOST",
+      "version": "1.0",
+      "built": "2026-12-27",
+      "about": "One second stands still, just before an accident. Walk in, move one small thing, and let time go on. A warm, funny 3D puzzle story.",
+      "category": "game",
+      "desktop": "almost.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/almost.opk",
+      "size": 1183744,
+      "sha256": "5d7110b38fe671f98cf0fda20f47be5b33126c7b240f53e9aca237f4bf6bfe05",
+      "icon": "icons/almost.png",
+      "shot": "shots/almost.png",
+      "notes": "First release. D-pad walk, A take or put down, B turn, X let time run, Y help, L/R look from another side, Fn put all back, START files, MENU pause. The bottom line always shows the goal and the next step. Voices by ElevenLabs, always with text."
+    },
+    {
       "id": "sjaak1990",
       "name": "Sjaak 1990",
       "version": "5.0",
@@ -362,7 +378,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T02:47Z",
+  "updated": "2026-12-27T03:25Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

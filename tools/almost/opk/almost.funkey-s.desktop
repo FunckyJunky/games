@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=ALMOST
+Comment=One second stands still. Walk in, and move one small thing.
+Exec=almost
+Icon=almost
+Categories=games;
+Terminal=false
+Type=Application
+
