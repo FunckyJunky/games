@@ -200,7 +200,7 @@ static const u8 LN_[L_N]={7,4,8,4,6,5};
 #define SKIN 0xf2bd98
 #define DRESS DC_[lk[L_DRESS]]
 /* walk phase ph, moving 0..1, twirl -1 or 0..1, wave, blink, face 0 front 1 side, talk */
-static int sit=0,arm=0;static float sway=0; /* idle pose: on the floor; arms 1 up, 2 to the fire, 3 book, 4 petting, 5 on hips */
+static int sit=0,arm=0;static float sway=0,armx=1,army=0; /* idle pose: on the floor; arms 1 up, 2 to the fire, 3 book, 4 petting, 5 on hips, 6 pointing along armx,army */
 static void glovia(float ph,float mv,float tw,float wv,int blink,int side,float talk){memset(sm,0,sizeof sm);float cx=36;float sw=sinf(ph),bob=mv*fabsf(sw)*1.4f+(1-mv)*.5f*(1+sinf(ot*2.2f));bob=roundf(bob);float tA=tw>=0?tw*6.2832f*2:0;float open=tw>=0?sinf(cl(tw,0,1)*3.1416f):0;int back=tw>=0&&cosf(tA)<-.2f;float sx=tw>=0?sinf(tA):0;float Y=66;
  float hy=Y-16-bob;if(sit)hy=Y-7-(bob>0); /* hip */
  float hair=(mv*1.6f)+open*3.f*(sx>0?1:-1);
@@ -221,6 +221,7 @@ static void glovia(float ph,float mv,float tw,float wv,int blink,int side,float 
   else if(arm==3){slimb(ax,sy,ax-2,sy+5,2,dk(SKIN,.9f));slimb(ax-2,sy+5,cx-4,sy+7,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+2,sy+5,2,SKIN);slimb(bx2+2,sy+5,cx+4,sy+7,2,SKIN);}
   else if(arm==4){float u=sinf(ot*6)*2;slimb(ax,sy,ax-1,sy+7,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2+10+u,sy+6,2,SKIN);}
   else if(arm==5){slimb(ax,sy,ax-5,sy+4,2,dk(SKIN,.9f));slimb(ax-5,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2,sy+8,2,SKIN);}
+  else if(arm==6){float r=10.5f+1.2f*sinf(ot*7);slimb(ax,sy,ax-4,sy+4,2,dk(SKIN,.9f));slimb(ax-4,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+armx*r,sy+army*r,3,SKIN);sp1(bx2+armx*(r+1.6f),sy+army*(r+1.6f),SKIN);sp1(bx2+armx*(r+2.6f),sy+army*(r+2.6f),SKIN);}
   else{slimb(ax,sy,ax-1+a*.7f,sy+9,2,dk(SKIN,.9f));if(wv>0){float w=sinf(ot*9)*2*wv;slimb(bx2,sy,bx2+4,sy-4,2,SKIN);slimb(bx2+4,sy-4,bx2+5+w,sy-11,2,SKIN);}else slimb(bx2,sy,bx2+1-a*.7f,sy+9,2,SKIN);}sp1(ax,sy-1,DRESS);sp1(ax-1,sy,DRESS);sp1(bx2,sy-1,DRESS);sp1(bx2+1,sy,DRESS);}
  /* head */
  float hx=cx+side*.8f+sway,hY=hy-22;sdisc(hx,hY-1,9.4f,9.2f,HAIR,.72f);if(!back){sdisc(hx+side*1.2f,hY+1,7.6f,7.2f,SKIN,.8f);

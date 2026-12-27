@@ -45,9 +45,23 @@ EXP(backout) void backout(void){if(app>=0){play(S_STOP);go(-1);}else act=-1;}
 EXP(subpage) int subpage(void){return app==0?sub:app==7?sub*10+dv:sub;}
 /* ---- the camera: the page puts the picture in fb (240 by 202), this makes it a picture of this world with her in the corner */
 EXP(fbp) u8*fbp(void){return (u8*)fb;}
+/* she walks over the picture to the thing she talks about, and points at it. The page follows the thing while the phone moves: x, y the middle, w, h its size */
+static float vtx_,vty_,vtw_,vth_,vx_=204,vy_=198,vph=0,vlast=0,vseen=0;static int von=0,vwalk=0,vdir=-1,vside=1;
+EXP(point) void point(float x,float y,float w,float h){if(!von){vseen=0;vside=x>150?-1:x<90?1:vx_<x?-1:1;}von=1;vtx_=x;vty_=y;vtw_=cl(w,14,96);vth_=cl(h,14,90);}
+EXP(newpoint) void newpoint(void){von=0;}
+EXP(pointx) float pointx(void){return vx_;}
+static void vgirl(int bl,int talk){float dt=ot-vlast;vlast=ot;if(dt<0||dt>1){dt=0;vx_=204;vy_=198;vwalk=0;}vseen+=dt;
+ float off=fminf(vtw_*.5f,30)+17,tx=von?vtx_+vside*off:204,ty=von?cl(vty_+27,68,198):198;if(von&&(tx<14||tx>226)){vside=-vside;tx=vtx_+vside*off;}tx=cl(tx,14,226);
+ float dx=tx-vx_,dy=ty-vy_,d=sqrtf(dx*dx+dy*dy);int up=von&&vseen<.45f?(int)(9*sinf(cl(vseen/.4f,0,1)*3.14f)):0;if(d>(vwalk?1.5f:9))vwalk=1;else vwalk=0;
+ if(vwalk&&!(von&&vseen<.45f)){float s=fminf(d,(d>70?118:78)*dt);vx_+=dx/d*s;vy_+=dy/d*s;vph+=dt*15;if(fabsf(dx)>2)vdir=dx<0?-1:1;}
+ int X=vx_,Y=vy_,at=von&&!vwalk&&vseen>.45f;if(at)vdir=vtx_<vx_?-1:1;
+ if(at){int a=vtx_-vtw_*.5f,b=vty_-vth_*.5f,c=vtx_+vtw_*.5f,e=vty_+vth_*.5f,g=1+(sinf(ot*6)>0);for(int k=0;k<4;k++){int x=k&1?c+g:a-g,y=k&2?e+g:b-g,sx=k&1?-1:1,sy=k&2?-1:1;for(int o=1;o>=0;o--)for(int i=0;i<7;i++){u32 q=o?0x2a1410:0xf6d080;int x1=x+sx*i+o,y1=y+o,x2=x+o,y2=y+sy*i+o;if(x1>2&&x1<W-3&&y1>2&&y1<199)put(x1,y1,q);if(x2>2&&x2<W-3&&y2>2&&y2<199)put(x2,y2,q);}}}
+ for(int j=-3;j<=3;j++)for(int i=-13;i<=13;i++)if(i*i/169.f+j*j/9.f<1&&X+i>2&&X+i<W-3&&Y+j<199&&((i+j)&1)){u8*p=fb[Y+j][X+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
+ sit=arm=0;sway=0;ncap=0;if(at){float sx=vx_+vdir*4.4f,sy=vy_-27,ax=vtx_-sx,ay=vty_-sy,l=sqrtf(ax*ax+ay*ay);if(l<1)l=1;arm=6;armx=fabsf(ax)/l;army=ay/l;}
+ int wk=vwalk&&!(von&&vseen<.45f);glovia(wk?floorf(vph*2)/2:0,wk?1:0,-1,0,bl,wk||at,talk);int hh=Y-66-up;for(int j=0;j<72;j++)if(hh+j>200)memset(sm[j],0,sizeof sm[j]);blit(X-36,hh,1,vdir<0&&(wk||at),0,0);arm=0;if(von&&vseen<.45f)TO("!",X-3,Y-72-up,1,0xf6d080);}
 EXP(camview) void camview(float flash){for(int y=0;y<202;y++)for(int x=0;x<W;x++){u8*p=fb[y][x];quant(x,y,p[0]*1.04f+4,p[1],p[2]*.94f);}
  for(int e=0;e<3;e++){u32 c=e==1?0xd6a24a:0x3a2414;rect(e,e,W-2*e,1,c);rect(e,201-e,W-2*e,1,c);rect(e,e,1,202-2*e,c);rect(W-1-e,e,1,202-2*e,c);}
- int bl=fmodf(ot,3.7f)<.13f;sit=arm=0;sway=0;ncap=0;glovia(0,0,-1,0,bl,1,llvl>.05f&&sinf(ot*21)>-.55f);blit(168,132,1,1,0,0);
+ int bl=fmodf(ot,3.7f)<.13f;vgirl(bl,llvl>.05f&&sinf(ot*21)>-.55f);
  if(flash>0)for(int y=0;y<202;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16<flash)put(x,y,0xfff8e8);
  rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);if(lcs>0&&lt[0][0]&&lcall){int n=wrap_(lt[0],0,0,232,17,0xffffffff,0,9,0);wrap_(lt[0],4,n>1?202:211,232,17,0xfff0dc,0,2,1);}else{TC(lcall>1?"Glovia kijkt met je mee":lcall?"ze komt eraan...":"de camera staat aan",202,1,0xfff0dc);TC("A foto   X draai   B uit",220,1,0xd6a24a);}}
 /* ---- kept on the phone, and what goes to the big Glovia: every answer of today, one line each */
