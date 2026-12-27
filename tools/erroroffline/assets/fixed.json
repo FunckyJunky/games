@@ -668,6 +668,46 @@
     "[giggles] Nog een potje. En toen nog een.",
     "[excited] Wie won er? Zeg maar: jij!"
    ]
+  },
+  "w7": {
+   "voice": "glovia",
+   "paras": [
+    "[curious] Typ maar. Ik schrijf mee.",
+    "[cheerful] Genoteerd! Voor later.",
+    "[content] Die bewaar ik. Met een ezelsoor erin.",
+    "[intrigued] Hm! Daar kom ik op terug.",
+    "[proud] Opgeschreven. Ik vergeet niks.",
+    "[warm] Dank je. Ik neem het mee.",
+    "[warm] Je gaf me iets mee voor later. Weet je nog?",
+    "[playful] Ik had nog een briefje van jou."
+   ]
+  },
+  "w8": {
+   "voice": "glovia",
+   "paras": [
+    "[quickly, warm] Hou van je!",
+    "[quickly, hurried] Ga je missen!",
+    "[quickly, cheerful] Tot straks!",
+    "[quickly, calling out] Kom gauw terug!",
+    "[quickly, laughing] Doei doei!",
+    "[quickly, startled] Oei, donker!",
+    "[quickly, startled] Au! Mijn neus!",
+    "[quickly, cheerful] Zwaai zwaai!",
+    "[quickly, hurried] Ik pas op Clover!",
+    "[quickly, caring] Pas goed op jezelf!",
+    "[quickly, hurried] Wacht, ik...",
+    "[quickly, whispers] Welterusten!",
+    "[quickly, whispers] Slaap zacht!",
+    "[quickly, warm] Tot morgen!"
+   ]
+  },
+  "w9": {
+   "voice": "glovia",
+   "paras": [
+    "[warm] Ik heb gelezen wat je vertelde.",
+    "[playful] Ik had nog een antwoord voor je.",
+    "[thoughtful] Ik dacht na over wat je zei."
+   ]
   }
  },
  "banter": [

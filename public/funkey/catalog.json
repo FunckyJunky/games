@@ -48,18 +48,18 @@
     {
       "id": "erroroffline",
       "name": "error.offline",
-      "version": "2026.12.27.7",
+      "version": "2026.12.27.8",
       "built": "2026-12-27",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 25251840,
-      "sha256": "596a0fd9450f502b3b4ba09c0f85f7cd5ea6a799f561bc9940f3b87c50144b6d",
+      "size": 25477120,
+      "sha256": "b977e5d0e768813c3ab2f5519d79ff8f6ab184a2735e88bc6592e9e950ceeeab",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Nieuw in het dagboek: elke dag een kort filmpje van jouw week, met Glovia's stem. Het begint vanzelf als je het dagboek opent, met X zie je het nog eens. Koppel de FunKey eerst met error.sync. En Glovia telt nu hoe vaak ze elke zin gebruikt. Ook in de hut: Clover de kat, vragen met L ja en R nee, en boven aan Opties de muziek op pauze."
+      "notes": "Nieuw: de radio is nu een lijst met alle liedjes en clips, Y is het volume. Je kunt Glovia iets typen voor later: in Opties, of op de bank met Start. Na een sync heeft ze jouw woorden gelezen en ligt er een antwoord klaar. En klap je de FunKey dicht, dan zegt ze nog gauw iets."
     },
     {
       "id": "barometer",
@@ -378,7 +378,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T06:31Z",
+  "updated": "2026-12-27T07:12Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

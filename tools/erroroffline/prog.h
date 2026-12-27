@@ -37,12 +37,12 @@ static int radlive(void){return app==13&&iv<0;}
 static float env_(void){ /* soft edges for a piece cut out of the show */
  if(rk!=R_PART)return 1;return cl(fminf((pgt-RP[ri])/.3f+.1f,(RP[ri+1]-pgt)/.5f),0,1);}
 /* wanted loudness of: the song's music, its singing, the program; 0 = fade out and wait */
-EXP(vmus) float vmus(void){if(quit>0||mon||!bgs)return 0;float m=vol_(vsm)/vol_(8);if(bgs==P_SONG){if(bgp)return 0;if(app==4)return m*.9f*(menu?.8f:1);int b=busy();return b==3?0:bgl()*m*(b?.75f:1);}
+EXP(vmus) float vmus(void){if(quit>0||mon||!bgs)return 0;float m=vol_(vsm)/vol_(8);if(bgs==P_SONG){if(bgp)return 0;if(app==4)return m*.9f*(menu&&mpg!=M_VOL?.8f:1);int b=busy();return b==3?0:bgl()*m*(b?.75f:1);}
  if(bgs==P_POD&&!bgp&&vpm){float u=vdb(vpm)*1.7f;if(app==3||menu)return u*(app==3?1:hutl());int b=busy();return b==3?0:u*hutl()*(b==2?.5f:1);}return 0;}
 EXP(vvoc) float vvoc(void){if(quit>0||mon||bgs!=P_SONG||bgp)return 0;float m=vol_(vso)/vol_(8);if(app==4)return m*.9f*(menu?.8f:1);return busy()||app==6?0:bgl()*m;}
 EXP(vpg) float vpg(void){if(quit>0||mon||bgp||bgs<P_POD||!pgc)return 0;
- if(bgs==P_RAD){if(radlive())return swait>0?0:1.1f*env_()*(menu?.6f:1);if(app==13)return 0;}else if(app==3)return vdb(vpo)*1.4f;
- int b=busy();if(b>1)return 0;return (bgs==P_POD?hutl()*vdb(vpo)*1.4f:bgl()*1.05f*env_())*(b?.32f:1);}
+ if(bgs==P_RAD){if(app==4)return 1.1f*vol_(vsm)/vol_(8)*(menu&&mpg!=M_VOL?.8f:1);if(radlive())return swait>0?0:1.1f*env_()*(menu?.6f:1);if(app==13)return 0;}else if(app==3)return vdb(vpo)*1.4f;
+ int b=busy();if(b>1)return 0;return (bgs==P_POD?hutl()*vdb(vpo)*1.4f:bgl()*1.05f*env_()*(rk==R_REC||rk==R_CLIP?vol_(vsm)/vol_(8):1))*(b?.32f:1);}
 EXP(pgcode) int pgcode(void){return bgs>=P_POD?pgc:PG_NONE;}
 EXP(pgser) int pgser(void){return pgn;}
 EXP(pgseek) float pgseek(void){float t=pgs;pgs=-1;return t;}
@@ -53,9 +53,9 @@ static void prog(float dt){ /* every frame */
  if(bgs==P_SONG&&!bgp){static float o=-1;if(o==bgt&&vmus()+vvoc()>0)bgt+=dt;if(bgt>=SOLEN)bgt-=SOLEN;o=bgt;}
  if(bgs!=P_RAD||bgp||!pgc)return;if(radlive()&&swait>0)return;rtl+=dt;
  if(rk==R_SHOW){showat=pgt;if(pgt>RTOT-.5f){showat=-1;rnext();bgm=0;}}
- else if(rk==R_REC||rk==R_CLIP){if(pgt>rlen()-(rk==R_CLIP?.1f:.3f)){rnext();}}
+ else if(rk==R_REC||rk==R_CLIP){if(pgt>rlen()-(rk==R_CLIP?.1f:.3f)){if(rlst){int o=rcur();rzet(o+1);if(rsel==o)rsel=rcur();dkey=9;}else rnext();}}
  else if(rk==R_TALK){int c=BAN[ri][rl];if(pgt>RBA[c]+RBL[c]+.18f){if(rl<4&&BAN[ri][rl+1]>=0){rl++;c=BAN[ri][rl];pgt=pgs=RBA[c]-.05f;}else rnext();}}
  else if(pgt>RP[ri+1]-.05f)rnext();
  if(rtl==0&&(rk==R_REC||rk==R_CLIP))bgm=0;}
 /* the radio goes on: from the start of the show, from where you left it, or into the endless part */
-static void radio(void){bgs=P_RAD;bgp=0;bgm=0;rseed=(unsigned)(nowm*61)+DAY_NUM*977u+ot*31;if(showat<0){rk=R_SHOW;rcn=rrnd(2)*2;rnext();}else{rput(R_SHOW,0);if(showat>.5f){pgt=pgs=showat;}}}
+static void radio(void){rlst=0;bgs=P_RAD;bgp=0;bgm=0;rseed=(unsigned)(nowm*61)+DAY_NUM*977u+ot*31;if(showat<0){rk=R_SHOW;rcn=rrnd(2)*2;rnext();}else{rput(R_SHOW,0);if(showat>.5f){pgt=pgs=showat;}}}

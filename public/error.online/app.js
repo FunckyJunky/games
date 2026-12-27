@@ -1,8 +1,8 @@
 // error.online: the machine around the hut (eo.wasm, the same C as error.offline on the FunKey S). Buttons, sound, clock and memory; and what the FunKey does not have:
 // the real Glovia with a microphone and a camera, the weather and the news of where you are, her journal, podcasts, and a fresh show when the last one is an hour old.
 import { openOpk } from './opk.js?1';
-import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?7';
-import { home, PLACES, sound as soundOf } from './home.js?5';
+import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?8';
+import { home, PLACES, sound as soundOf } from './home.js?6';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), MIN = 6e4, HOUR = 36e5;
 const ls = { get(k, d = null) { try { return JSON.parse(localStorage.getItem('eo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('eo.' + k, JSON.stringify(v)); } catch {} } };
 const glo = k => { try { return JSON.parse(localStorage.getItem('glovia.' + k)); } catch { return null; } }, okCode = c => /^[A-HJ-NP-Z2-9]{24}$/.test(c || ''), linked = () => okCode(glo('code')) && !!glo('mini');
@@ -75,7 +75,7 @@ let fi; function fireside() { if (!ac || !on) return; const v = vol && !document
 function music() { const w = on && cur == 14 && !X.menuopen() && X.curapp() == 8 && !au.ended && !document.hidden && !talkOn() && !hers; if (w && mu.paused && !mu.wait) { mu.wait = 1; mu.muted = !vol; mu.play().catch(() => {}).finally(() => mu.wait = 0); } else if (!w && !mu.paused && !mu.wait) { mu.pause(); if (cur != 14) mu.currentTime = 0; } }
 
 /* ---------- the real Glovia: her m.glovia page, out of sight. It has her voice, ears, eyes and memory; the hut shows her ---------- */
-const live = { s: 'off', lvl: 0, m: null, words: [] }, THINGS = ['de krant', 'de sterrenkaart', 'de brief', 'de podcasts', 'het lied', 'het hoorspel', 'de vraag', 'het dagboek', 'de tijdmachine', 'de mini-documentaire', 'de puzzelkist', 'het geheime kastje', 'de geluidswandeling', 'de radioshow', 'het prikbord'];
+const live = { s: 'off', lvl: 0, m: null, words: [] }, THINGS = ['de krant', 'de sterrenkaart', 'de brief', 'de podcasts', 'de radio', 'het hoorspel', 'de vraag', 'het dagboek', 'de tijdmachine', 'de mini-documentaire', 'de puzzelkist', 'het geheime kastje', 'de geluidswandeling', 'de radioshow', 'het prikbord'];
 const ERR = [[/microphone/i, 'Glovia heeft je microfoon nodig. Zet hem aan in Instellingen, Apps, error.online of Safari.'], [/internet|connection|reach|network/i, 'Ze is nu niet te bereiken. Kijk of je internet hebt.'], [/credit|quota|limit/i, 'Haar stem is op voor nu.']];
 // how it looks round her right now: she always knows it, and the talk hears it when it changes (now, below)
 const HAIR_ = ['red-brown', 'dark brown', 'blond', 'black', 'silver pink', 'purple', 'sea green'], CUT_ = ['loose', 'short', 'in a bun', 'in two braids'], DRESS_ = ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'cream', 'midnight blue'], PAT_ = ['', ' with dots', ' with stripes', ' in checks'], BOW_ = ['yellow', 'red', 'light blue', 'white', 'purple', ''];

@@ -51,8 +51,8 @@ static void a_lied(void){float t=lsong?6+fmodf(bgt,SOLEN-9):fminf(bgt,SOLEN-.1f)
 #ifdef ONLINE
  if(lsong)lsongcap();
 #endif
- if(bgp){TCO("uitgezet",84,2,0xf6d080);}
- if(dkey<2.2f&&dkey<appt-.05f&&!bgp){rect(18,138,204,46,0x140d10);rect(18,138,204,1,0x5a3a48);for(int i=0;i<2;i++){T(i?"^v muziek":"<> zang",26,139+i*21,1,0xfff0dc);slbar(110,148+i*21,104,i?vsm:vso,1);}}
+ if(bgp){TCO("pauze",84,2,0xf6d080);}
+ if(dkey<2.2f||bgp)TO("A pauze  < lied >  Y volume  B lijst",(W-tlen("A pauze  < lied >  Y volume  B lijst",1))/2,182,1,0xf6d080);
 
 #ifdef ONLINE
  if(appt>4.2f&&appt<9&&!bgp){const char*z="X zing zelf voor morgen";TO(z,(W-tlen(z,1))/2,182,1,0xf6d080);}

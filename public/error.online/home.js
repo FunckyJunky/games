@@ -6,7 +6,7 @@ export const PLACES = [
   { x: 106, n: 'the window', d: 'the telescope and the sea outside (de sterren van vannacht: opens)', r: /window|\braam|telescop|\bsea\b|\bzee\b|outside|buiten|\bstars?\b|sterren|вікн/i },
   { x: 166, n: 'the writing desk', d: 'a candle and an old letter (de brief: opens)', r: /desk|bureau|candle|kaars|letter|\bbrief|свічк|лист/i },
   { x: 216, n: 'the stool with the headphones', d: 'real podcasts (opens)', r: /headphone|\bstool|\bkruk|koptelefoon|podcast|навушник/i },
-  { x: 268, n: 'the wooden radio on its cabinet', d: 'flowers next to it (het lied van de dag: opens)', r: /\bradio\b(?! ?(show|play))|flower|bloem|record player|радіо/i },
+  { x: 268, n: 'the wooden radio on its cabinet', d: 'flowers next to it (all songs and music clips in one list, today\'s song on top: opens)', r: /\bradio\b(?! ?(show|play))|flower|bloem|record player|радіо/i },
   { x: 330, n: 'the fireplace', d: 'a real fire, a little boat, a mug and a clock on the mantel, a rug in front (het hoorspel van Harmen: opens)', r: /fire|\bhaard|openhaard|\bvuur|hearth|stove|kachel|mantel|камін|вогн/i },
   { x: 400, n: 'your sofa', d: 'grey-green, with a cushion and a checked blanket; you can lie, sit, read, drink tea or sleep on it (de vraag van Glovia: opens)', r: /sofa|couch|\bbank\b|\bbankje|settee|blanket|deken|cushion|kussen|bean ?bag|zitzak|arm ?chair|\bchair|stoel|\bbed\b|диван/i },
   { x: 466, n: 'the table with the diary', d: 'a red lamp above it (het dagboek, their real journal: opens)', r: /diary|dagboek|journal|\btable|tafel|щоденник/i },

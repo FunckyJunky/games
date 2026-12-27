@@ -56,13 +56,13 @@ static int me_zeg(int i){Mem*m=me_+i;m->z=1;mdag=clockday;int g=clockday-m->d;ch
  if(m->k==ME_KLETS&&m->a>=0&&m->a<NKL){const Kl*K=KLQ+m->a;snprintf(s,sizeof s,"%s%s%s",K->t[0][0],K->t[0][1]?" ":"",K->t[0][1]?K->t[0][1]:"");past_(silt[0],s);snprintf(silt[1],64,"Jij zei: %s",m->b?"ja":"nee");return 51;}
  if(m->k==ME_WOORD){past_(silt[0],wvraag(m->a));snprintf(s,sizeof s,"Jij koos: %s",m->t);past_(silt[1],s);return 70;}
  past_(silt[0],s);if(m->k==ME_VONDST){snprintf(s,sizeof s,"%s",m->t);past_(silt[1],s);return 53;}snprintf(silt[1],64,"%s",m->k==ME_KAST?"ging het kastje open":"wist jij het antwoord");return m->k==ME_KAST?50:52;}
-static void tooi(void);static void licht_kom(void);static void klets_kom(void);static void kat_kom(void);static int donker(void);
+static int brief_later(void),brief_zeg(int i);static void tooi(void);static void licht_kom(void);static void klets_kom(void);static void kat_kom(void);static int donker(void);
 /* ---- he comes in: decide what is different this time. Before the camera is inside */
 static int aankomst(void){datum();int ver=gapm<0||gapm>=240;leer_zaai();spec=nieuw=klaar=-1;silt[0][0]=0;verw=0;schoon=0;int g=-1;
  if(gapm<0||gapm>=60){verw=verwacht();eerst=1;if(++rit[uur_()]>60)for(int i=0;i<24;i++)rit[i]/=2;}
  if(ver){wegd=gapm>=4320?gapm/1440:0;lokt=0;for(int i=0;i<56;i++)stv[i]=wegd>=3?fminf(1,.45f+wegd*.05f):0;int p=lievst(),m=-1,sl=tslot();
   if(wegd>=3)spec=wegd>=7?46:45;else if((nieuw=groei_kies())>=0){spec=nieuw==15?55:54;if(nieuw<N)snprintf(silt[0],64,"%s",GW_[nieuw]);else snprintf(silt[0],64,nieuw==15?"overal":"voor de ochtend");snprintf(silt[1],64,"%s",GN_[nieuw][nieuw<N?gr[nieuw]-1:0]);}
-  else if((m=me_kies())>=0)spec=me_zeg(m);else if(p>=0){klaar=p;spec=44;}else if(verw>0)spec=41+(clockday&1);else if(verw<0)spec=43;
+  else if((m=brief_later())>=0)spec=brief_zeg(m);else if((m=me_kies())>=0)spec=me_zeg(m);else if(p>=0){klaar=p;spec=44;}else if(verw>0)spec=41+(clockday&1);else if(verw<0)spec=43;
   int w=nieuw>=0&&nieuw<N?nieuw:p>=0?p:-1;if(w>=0){klaar=nieuw>=0?-1:w;gx=mkx=cl(OX[w]-(w==5?26:12),44,RW-44);gy=mky=188;}
   if(verw>0&&!ONL_&&wegd<3&&spec!=54&&spec!=55&&(clockday+uur_())%3){if(sl>=3){g=NG_;gx=mkx=OX[6]-8;klaar=-1;}else{g=NG_+1;}gy=mky=190;if(spec==44||spec==41||spec==42)spec=-1;}}
  klets_kom();kat_kom();licht_kom();if(donker()&&spec<0)spec=63;tooi();return g;}

@@ -64,6 +64,7 @@ EXP(answers_) int answers_(void){FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)ret
  if(qstep>=QN&&hist[0].date==DAY_NUM)for(int i=0;i<QN;i++){char a[80];if(i)snprintf(a,sizeof a,"%s",qlabel(i,qv[i]));else snprintf(a,sizeof a,"%d van 10, %s",qv[0],qlabel(0,qv[0]));tline(f,i<6?QT_[i][0]:DAY_Q[0],i<6?QT_[i][1]:DAY_Q[1],a);}
  for(int i=0;i<NWQ;i++)if(wd_[i]==clockday)tline(f,WQ[i].q[0],WQ[i].q[1],ww_[i]);
  for(int i=0;i<nban;i++){const Bq*q=&BQ[bans[i]>>2];tline(f,q->q[0],q->q[1],q->a[bans[i]&3]);}
+ for(int i=0;i<nnt;i++)if(nt_[i].d==clockday)tline(f,"Getypt, om te onthouden voor later",0,nt_[i].t);
  for(int i=0;i<nlog;i++)tline(f,"In het dagboek van het hutje:",0,LOGS[logs[i]]);
  long n=ftell(f);fclose(f);if(n<0)n=0;io_[n]=0;return n;}
 /* ---- the phone itself: tilt it and you look round, walk with it and she walks too, knock on the glass and she comes */
@@ -86,6 +87,7 @@ EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();e
  if(!bgs){hush_=0;return 0;}
  if(c==0){bgs=P_NONE;bgp=rpau=hush_=0;podon=-1;bgm=9;}else if(c==1){bgp=1;hush_=0;if(app==13)rpau=1;}else if(c==2){bgp=rpau=0;bgm=0;}
  else if(bgs==P_POD){if(npod<2)return 0;podon=podsel=(podon+(c==3?1:npod-1))%npod;podlen=0;bgp=0;bgm=0;pgload(PG_POD,podwhere(podon));}
+ else if(rlst&&rcur()>=0){int o=rcur();rzet(o+(c==3?1:-1));if(app==4)rsel=rcur();}
  else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC||rk==R_CLIP)break;}}else rback();}
  return 1;}
 /* the film of the week (film.h), handed over by the page: the lines that the site made, in io_ */
@@ -109,8 +111,8 @@ EXP(inhome) int inhome(void){return app<0&&act<0&&!mon&&!menu&&quit<=0&&scr==0;}
 /* the photo that Glovia drew after: 48 by 36 colours in io_, in a frame above the stool with the headphones */
 EXP(wall) void wall(void){wandf=1;int x=OX[3]-28,y=62;wbox(x,y,56,44,0xc08a3c,6);bx(x+3,y+3,50,38,0xf6ecd8);emis=1;for(int j=0;j<36;j++)for(int i=0;i<48;i++){u8*p=(u8*)io_+(j*48+i)*3;pr(x+4+i,y+4+j,dk(p[0]<<16|p[1]<<8|p[2],.80f));}emis=0;bx(x+27,y-6,2,6,0x3a241c);}
 /* the song of this part of the day, when it is not the morning song */
-EXP(songis) void songis(int n){static const char*A[4]={"Ochtendlied","Middaglied","Avondlied","Nachtlied"};lsong=n>0&&n<4?n:0;ON_[4]=A[lsong];OS_[4]=lsong?lt[8]:"elke dag een nieuw nummer";}
-static void lsongcap(void){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);const char*z=lt[7][0]?lt[7]:lt[8];int n=wrap_(z,0,0,232,17,0xffffffff,0,9,0);wrap_(z,4,n>1?202:211,232,17,lt[7][0]?0xfff0dc:0xb8dcf0,0,2,1);if(bgt<6){TCO(ON_[4],20,1,0xf6d080);TCO(lt[8],38,1,0xfff2c0);}}
+EXP(songis) void songis(int n){static const char*A[4]={"Ochtendlied","Middaglied","Avondlied","Nachtlied"};lsong=n>0&&n<4?n:0;(void)A;ON_[4]="Radio";OS_[4]="alle liedjes en clips";}
+static void lsongcap(void){rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);const char*z=lt[7][0]?lt[7]:lt[8];int n=wrap_(z,0,0,232,17,0xffffffff,0,9,0);wrap_(z,4,n>1?202:211,232,17,lt[7][0]?0xfff0dc:0xb8dcf0,0,2,1);if(bgt<6){{static const char*A[4]={"Ochtendlied","Middaglied","Avondlied","Nachtlied"};TCO(A[lsong],20,1,0xf6d080);}TCO(lt[8],38,1,0xfff2c0);}}
 /* ---- the old lantern under the ceiling: green = phone and FunKey know the same, orange = something waits for the other one, out = no internet */
 static int lamp_=0;EXP(lantern) void lantern(int s){lamp_=s;}
 static void lantaarn(void){int x=158-(int)cam,y=30;if(x<-24||x>W+24)return;u32 c=lamp_==1?0x8fe07a:lamp_==2?0xf6a640:0x3a3030;float k=.86f+.14f*sinf(ot*2.3f);x+=(int)(1.2f*sinf(ot*.8f));

@@ -34,6 +34,7 @@ static void answers_log(void){static int done=0;if(done||qstep<QN||hist[0].date!
  for(int i=0;i<QN;i++){char a[80];if(i)snprintf(a,sizeof a,"%s",qlabel(i,qv[i]));else snprintf(a,sizeof a,"%d van 10, %s",qv[0],qlabel(0,qv[0]));tell_her(i<6?QT_[i][0]:DAY_Q[0],i<6?QT_[i][1]:DAY_Q[1],a);}}
 static void bank_log(void){static int done=-1;if(done<0)done=nban;for(;done<nban;done++){const Bq*q=&BQ[bans[done]>>2];tell_her(q->q[0],q->q[1],q->a[bans[done]&3]);}}
 /* the words he typed */
+static void brief_log(void){for(int i=0;i<nntq;i++){if(ntq[i].q>=0){const Bq*q=BQ+ntq[i].q;char b[NTL+40];snprintf(b,sizeof b,"%s (zelf getypt)",ntq[i].t);tell_her(q->q[0],q->q[1],b);}else tell_her("Getypt, om te onthouden voor later",0,ntq[i].t);}nntq=0;}
 static void woord_log(void){for(int i=0;i<nwnw;i++){int q=wnw[i];tell_her(WQ[q].q[0],WQ[q].q[1],ww_[q]);}nwnw=0;}
 /* what he said yes or no to */
 static void klets_log(void){for(int i=0;i<kn_;i++){const Kl*K=KLQ+(klo_[i]>>1);tell_her(K->t[0][0],K->t[0][1],klo_[i]&1?"ja":"nee");}kn_=0;}
@@ -76,11 +77,16 @@ static int key_to(SDLKey k){switch(k){case SDLK_u:case SDLK_UP:return K_U;case S
 static SDL_Surface*screen;static int scale=1;
 static void present(void){if(SDL_MUSTLOCK(screen))SDL_LockSurface(screen);for(int y=0;y<240*scale;y++){uint16_t*r=(uint16_t*)((uint8_t*)screen->pixels+y*screen->pitch);const u8*s=fb[y/scale][0];if(scale==1)for(int x=0;x<240;x++,s+=3)r[x]=(s[0]>>3)<<11|(s[1]>>2)<<5|s[2]>>3;else for(int x=0;x<240*scale;x++){const u8*q=s+x/scale*3;r[x]=(q[0]>>3)<<11|(q[1]>>2)<<5|q[2]>>3;}}if(SDL_MUSTLOCK(screen))SDL_UnlockSurface(screen);SDL_Flip(screen);}
 static int loadday(void){int n;uint8_t*d=slurp(ap("day.bin"),&n);if(!d)return 0;int ok=n==D_LEN;if(ok)memcpy(blob,d,n);free(d);return ok;}
-static void quit_for_lid(void){
+/* the lid falls, or he keeps Menu down: about three seconds until the power goes. In the first one she calls something (brief.h), already unpacked in memory; meanwhile everything is saved */
+static int16_t lidpcm[ASR*3/2];static int lidn=0,lidw=0,lidslot=-1;
+static void lid_klaar(void){int sl=tslot();if(sl==lidslot&&lidn)return;lidslot=sl;static Str z;memset(&z,0,sizeof z);lidn=0;if(!sopen_(&z,ap("vo.mp3"),1))return;lidw=lidk(clockday*1440+(int)nowm+(int)(ot*3));int c=LIDC(lidw);sseek(&z,VOA[c]-.01f);int n=(VOL_[c]+.06f)*ASR;if(n>(int)(sizeof lidpcm/2))n=sizeof lidpcm/2;for(int i=0;i<n&&!z.end;i++)lidpcm[i]=snext(&z,0,0);sfree(&z);lidn=n;}
+static float lid_roep(void){if(lidn<100||!osnd||!osay||quit>0)return 0;SDL_LockAudio();lidat=0;lidlen=lidn;lidsnd=lidpcm;SDL_UnlockAudio();zin(LIDC(lidw));return (float)lidn/ASR;}
+static void quit_for_lid(void){Uint32 t0=SDL_GetTicks();float du=lid_roep();
 #ifdef FUNKEY
  if(system("powerdown handle")){}
 #endif
- save_state();stand_log();{char p[480];snprintf(p,sizeof p,"%s/resume",sdir);FILE*f=fopen(p,"w");if(f){fprintf(f,"%d %ld\n",DAY_NUM,nmin);fclose(f);}}SDL_CloseAudio();SDL_Quit();
+ if(du>0){rect(0,0,W,H,0x0c080c);sit=0;ncap=0;arm=1;glovia(0,0,-1,1,0,0,1);blit(120-72,190-132,2,0,0,0);TCO(LID_[lidw],204,tlen(LID_[lidw],2)<232?2:1,0xfff0dc);present();}
+ save_state();stand_log();{char p[480];snprintf(p,sizeof p,"%s/resume",sdir);FILE*f=fopen(p,"w");if(f){fprintf(f,"%d %ld\n",DAY_NUM,nmin);fclose(f);}}{int w=(int)(du*1000)+90-(int)(SDL_GetTicks()-t0);if(w>0&&w<1500)SDL_Delay(w);}SDL_CloseAudio();SDL_Quit();
 #ifdef FUNKEY
  if(system("keymap default")){}
  execlp("instant_play","instant_play","save",g_argv[0],(char*)NULL);execlp("powerdown","powerdown","now",(char*)NULL);
@@ -117,7 +123,8 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   {static const char*ks;static int in=0;if(!in){in=1;ks=getenv("EO_KEYS");}/* for tests: "12.5:A 14:B" = seconds and button; @N puts her at thing N */
    while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYFjn";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
 #endif
-  tick(dt,media());snd_();mix_();present();answers_log();bank_log();woord_log();klets_log();smaak_log();if(quitdone())running=0;if(maxf_&&++n>=maxf_)running=0;
+  tick(dt,media());snd_();mix_();present();answers_log();bank_log();woord_log();brief_log();klets_log();smaak_log();if(quitdone())running=0;if(maxf_&&n>=maxf_)running=0;
+   if(n++%200==20)lid_klaar();
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}
  save_state();stand_log();SDL_CloseAudio();SDL_Quit();
