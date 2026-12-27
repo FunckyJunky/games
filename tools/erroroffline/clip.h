@@ -1,4 +1,4 @@
-/* clip.h - his own music clips on the radio: files (*.eoclip) that he puts on the card himself, they are never in the OPK or on the site.
+/* clip.h - music clips on the radio: *.eoclip files, in the app (assets/clips, build.sh puts them in the OPK every day) or put on the card by himself.
  * pipe/clip.py makes one: small MPEG-1 pictures of 240x160, a key picture every second, then the words, then the song as mp3. A clip is the first record of the day on the radio and
  * comes round now and then after that; up on the radio plays it at once. The hut goes on hearing it when he walks away, the picture is found again by the time of the song. */
 #define PLM_NO_STDIO

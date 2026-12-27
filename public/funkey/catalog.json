@@ -48,15 +48,15 @@
     {
       "id": "erroroffline",
       "name": "error.offline",
-      "version": "2026.12.27.5",
+      "version": "2026.12.27.6",
       "built": "2026-12-27",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 12111872,
-      "sha256": "60847fddec6a58e9bdad2766d510e8f6e8a8cd81d7c1ca70d45999c80396df7a",
+      "size": 24477696,
+      "sha256": "02cd09af8a4b42a210912c4049ebd0fc8471a9c3d55905454f4958c8d3c8487f",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
       "notes": "Clover, de rode kat van Glovia, woont nu echt in de hut. Ze slaapt, speelt, wast zich en loopt Glovia achterna. Naast haar: Y is aaien, X is de bal. Glovia stelt ook af en toe een vraag: L is ja, R is nee. En boven aan Opties zet je de muziek op pauze. Nieuw is ook: je eigen muziekclips op de radio."
@@ -378,7 +378,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-27T05:57Z",
+  "updated": "2026-12-27T06:13Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

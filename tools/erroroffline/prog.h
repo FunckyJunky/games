@@ -19,6 +19,9 @@ static void rnext(void){if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof
  if(rused==(1u<<NBN)-1)rused=0;int i;do i=rrnd(NBN);while(rused>>i&1);rused|=1u<<i;rput(R_TALK,i);}
 /* a clip at once; when it cuts into the show, the show goes on after it */
 static void rclip(void){if(!nclip)return;int i=rk==R_CLIP?(ri+1)%nclip:rcln++%nclip;if(rk!=R_SHOW&&rk!=R_CLIP){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}rcl=0;rput(R_CLIP,i);}
+/* left and right on the radio: through all the songs in one order: today's, the clips, the mornings before. Left in the middle of a song = from its start */
+static void rstep(int d){int n=1+nclip+NLIB,p=rk==R_CLIP?1+ri:rk==R_REC?(ri?nclip+ri:0):-1;if(p>=0&&d<0&&pgt>3){rput(rk,ri);return;}if(p<0)p=rlast[0]>0?nclip+rlast[0]:0;else p=(p+d+n)%n;if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
+ if(p>=1&&p<=nclip){rcl=0;rput(R_CLIP,p-1);}else{int i=p?p-nclip:0;rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;if(!(rcn&1))rcn++;rput(R_REC,i);}}
 static void rback(void){if((rk==R_REC||rk==R_CLIP)&&pgt>3){rput(rk,ri);return;}if(rhn){rhn--;rput(rhist[rhn].k,rhist[rhn].i);}else rput(rk,ri);}
 static const char*rname(void){return rk==R_REC?(ri?LIBR[ri-1].n:DAY_SONG):rk==R_CLIP?clips[ri].h.title:rk==R_TALK?"Glovia en Harmen":rk==R_PART?RNM[ri]:"Radioshow";}
 static float rlen(void){return rk==R_CLIP?clips[ri].h.len:ri?LIBR[ri-1].len:SOLEN;}

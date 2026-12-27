@@ -9,5 +9,5 @@ gcc -O2 $F $P -DTEST main.c -o $O/tst $L; gcc -O3 $F $P main.c -o $O/errorofflin
 CC=/opt/FunKey-sdk-2.3.0/bin/arm-funkey-linux-musleabihf-gcc; SR=$($CC -print-sysroot)
 A="-O3 -march=armv7-a -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -DFUNKEY -I$SR/usr/include -s"
 $CC $A $F main.c -o $O/erroroffline.funkey -lSDL -lpthread -lm; $CC $A $F -DTEST main.c -o $O/tst.funkey -lSDL -lpthread -lm
-D=$(mktemp -d); cp $O/erroroffline.funkey $D/erroroffline; cp $O/data/* $D/; cp opk/erroroffline.funkey-s.desktop opk/erroroffline.png $D/; rm -f $O/erroroffline.opk
+D=$(mktemp -d); cp $O/erroroffline.funkey $D/erroroffline; cp $O/data/* $D/; cp assets/clips/*.eoclip $D/ 2>/dev/null || true; cp opk/erroroffline.funkey-s.desktop opk/erroroffline.png $D/; rm -f $O/erroroffline.opk
 (cd $D && mksquashfs * "$OLDPWD/$O/erroroffline.opk" -all-root -no-xattrs -noappend -no-exports >/dev/null); ls -l $O/erroroffline.opk

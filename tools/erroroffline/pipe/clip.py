@@ -5,7 +5,7 @@ import sys,subprocess,struct,re,os,tempfile,unicodedata
 film,song,srt,title,out=sys.argv[1:6];T=tempfile.mkdtemp();GOP=25;FPS=25;Q=os.environ.get('Q','5')
 src=['-f','rawvideo','-pix_fmt','rgb24','-s','240x160','-r','25','-i',film] if film.endswith('.raw') else ['-i',film,'-vf','fps=25,scale=240:160:force_original_aspect_ratio=increase:flags=area,crop=240:160']
 subprocess.run(['ffmpeg','-v','error','-y',*src,'-an','-c:v','mpeg1video','-bf','0','-g',str(GOP),'-sc_threshold','1000000000','-q:v',Q,'-pix_fmt','yuv420p','-f','mpeg1video',T+'/v'],check=True)
-subprocess.run(['ffmpeg','-v','error','-y','-i',song,'-vn','-map_metadata','-1','-ac','1','-ar','44100','-b:a','112k','-write_xing','0','-id3v2_version','0','-f','mp3',T+'/a'],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-i',song,'-vn','-map_metadata','-1','-ac','1','-ar','44100','-b:a',os.environ.get('A','112k'),'-write_xing','0','-id3v2_version','0','-f','mp3',T+'/a'],check=True)
 v=open(T+'/v','rb').read();a=open(T+'/a','rb').read()
 I=[m.start() for m in re.finditer(b'\x00\x00\x01\xb3',v)];n=len(re.findall(b'\x00\x00\x01\x00',v));assert len(I)==(n+GOP-1)//GOP,(len(I),n);I.append(len(v))
 while len(I)<n//GOP+2:I.append(len(v))

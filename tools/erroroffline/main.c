@@ -44,11 +44,11 @@ static char podp[12][300];static time_t podt[12];
 static void podscan(const char*dir,int deep){DIR*d=opendir(dir);if(!d)return;struct dirent*e;while((e=readdir(d))){if(e->d_name[0]=='.')continue;char p[300];if(snprintf(p,sizeof p,"%s/%s",dir,e->d_name)>=(int)sizeof p)continue;struct stat s;if(stat(p,&s))continue;if(S_ISDIR(s.st_mode)){if(deep>0)podscan(p,deep-1);continue;}int n=strlen(p);if(n<5||strcasecmp(p+n-4,".mp3")||s.st_size>400000000)continue;
   int k=npod<12?npod++:11;if(k==11&&npod==12&&podt[11]>=s.st_mtime&&podp[11][0])continue;while(k>0&&podt[k-1]<s.st_mtime){memcpy(podp[k],podp[k-1],300);podt[k]=podt[k-1];k--;}snprintf(podp[k],300,"%s",p);podt[k]=s.st_mtime;}closedir(d);}
 static void podfind(void){podscan("/mnt/Music/Podcasts",2);podscan("/mnt/FunKey/Music/Podcasts",2);if(getenv("EO_POD"))podscan(getenv("EO_POD"),2);for(int i=0;i<npod;i++){const char*b=strrchr(podp[i],'/')+1;int n=0;for(;b[n]&&b[n]!='.'&&n<95;n++)pod[i][n]=b[n]=='_'?' ':(u8)b[n]<128&&(u8)b[n]>31?b[n]:'?';pod[i][n]=0;}}
-/* ---- music clips he put on the card himself (clip.h) */
+/* ---- music clips: in the app (assets/clips), and what he put on the card himself (clip.h) */
 static char clpp[NCLIP][300];
 static void clipscan(const char*dir){DIR*d=opendir(dir);if(!d)return;struct dirent*e;while((e=readdir(d))){int l=strlen(e->d_name);if(e->d_name[0]=='.'||l<8||strcasecmp(e->d_name+l-7,".eoclip")||nclip>=NCLIP)continue;char p[300];if(snprintf(p,sizeof p,"%s/%s",dir,e->d_name)>=(int)sizeof p)continue;
   int n;uint8_t*m=mapped(p,&n);if(!m)continue;int k=nclip,two=0;ClipH h;if(clip_head(m,n,&h))for(int i=0;i<k;i++)two|=!strcmp(clips[i].h.title,h.title);if(two||!clipadd(m,n)){munmap(m,n);continue;}snprintf(clpp[k],300,"%s",p);}closedir(d);}
-static void clipfind(void){clipscan("/mnt/Clips");clipscan("/mnt/Music/Clips");clipscan("/mnt/Music");clipscan("/mnt/FunKey/Clips");clipscan("/mnt");if(getenv("EO_CLIP"))clipscan(getenv("EO_CLIP"));}
+static void clipfind(void){clipscan(adir);clipscan("/mnt/Clips");clipscan("/mnt/Music/Clips");clipscan("/mnt/Music");clipscan("/mnt/FunKey/Clips");clipscan("/mnt");if(getenv("EO_CLIP"))clipscan(getenv("EO_CLIP"));}
 /* ---- sound follows what app.c asks for */
 static int cur=0,hasau=0;
 static void snd_(void){int s=sound();if(!s)return;asnd=osnd;
