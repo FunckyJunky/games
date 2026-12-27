@@ -85,8 +85,17 @@ static int hush_=0;EXP(hush) int hush(int on){if(on&&!groove_){groove_=1;hush_=b
 EXP(nearby) int nearby(void){return app<0&&act<0&&cst==C_REST&&!krs?near_():-1;}
 EXP(wear) int wear(void){int v=0;for(int i=0;i<L_N;i++)v=v*10+lk[i];return v*10+(tslot()==4);}
 /* they tell her to go somewhere (x in the room, 26 to 864; below 0 = where she is), and what to do there: 0 nothing, 1 to 18 a move of her own, 100 to 105 the sofa and the fire */
-EXP(goto_) int goto_(float x,int pose){if(app>=0||mon||menu||quit>0||iris<1||hvt>=0)return 0;act=-1;bkr=0;krs=0;istop();stay_=0;greet=-1;hi=-1;mvx=mvy=0;if(x>=0){mkx=cl(x,30,RW-26);mky=188;}else{mkx=gx;mky=gy;cst=C_REST;}gop=pose;return 1;}
+EXP(goto_) int goto_(float x,int pose){if(app>=0||mon||menu||quit>0||iris<1||hvt>=0)return 0;act=-1;bkr=0;krs=0;istop();stay_=0;stand_=0;greet=-1;hi=-1;mvx=mvy=0;if(x>=0){mkx=cl(x,30,RW-26);mky=188;}else{mkx=gx;mky=gy;cst=C_REST;}gop=pose;return 1;}
 EXP(stay) void stay(int on){stay_=on;}
+/* what plays in the hut, for her ears: kind (0 nothing 1 the song 2 a podcast 3 the radio), paused, which, name */
+EXP(plays) int plays(void){char b[200];snprintf(b,sizeof b,"%d\t%d\t%d\t%s",bgs,bgp,bgs==P_POD?podon:rk,bgs==P_RAD?rname():bgs==P_POD&&podon>=0&&podon<npod?pod[podon]:"");FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;put8(f,b);long n=ftell(f);fclose(f);if(n<0)n=0;io_[n]=0;return n;}
+/* and for her hands: 0 off 1 pause 2 go on 3 next 4 back 5 the song 6 the radio, 10 and up a podcast. 0 back = there was nothing to do it with */
+EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();else{if(c-10>=npod)return 0;podon=podsel=c-10;podlen=0;bgs=P_POD;pgload(PG_POD,podwhere(podon));}bgp=0;rpau=0;hush_=0;bgm=0;return 1;}
+ if(!bgs){hush_=0;return 0;}
+ if(c==0){bgs=P_NONE;bgp=rpau=hush_=0;podon=-1;bgm=9;}else if(c==1){bgp=1;hush_=0;if(app==13)rpau=1;}else if(c==2){bgp=rpau=0;bgm=0;}
+ else if(bgs==P_POD){if(npod<2)return 0;podon=podsel=(podon+(c==3?1:npod-1))%npod;podlen=0;bgp=0;bgm=0;pgload(PG_POD,podwhere(podon));}
+ else{if(bgs==P_SONG)radio();bgp=rpau=0;swait=0;bgm=0;if(c==3){if(rk==R_SHOW)showat=-1;for(int i=0;i<4;i++){rnext();if(rk==R_REC)break;}}else rback();}
+ return 1;}
 EXP(herx) float herx(void){return gx;}
 EXP(rests) int rests(void){return app<0&&act<0&&cst==C_REST&&fabsf(gx-mkx)<14&&gop<0?idl?idl:99:0;} /* 0 she walks, else what she does: a move of her own, 99 stands */
 /* where she lies: 0 nowhere, 1 to 3 the sofa, 4 to 6 the fire */

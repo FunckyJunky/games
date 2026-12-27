@@ -737,8 +737,9 @@ static const float IL[I_NUM]={0,1.5f,3.4f,2.8f,2.0f,6.0f,2.6f,3.0f,9.0f,6.0f,7.0
 static int idl=0,ilast=0,ilast2=0,icnt=0,ictx=-1;static float idt=0,igap=0,wake_=9;
 static void istop(void){if(idl==I_SLEEP)wake_=0;idl=0;idt=0;igap=0;}
 static void istart(int k){ilast2=ilast;ilast=k;idl=k;idt=0;icnt++;if(k==I_SPIN)twt=0;}
+static int stand_=0; /* error.online: they told her to stand here, so she does not sit down by herself */
 static void cozypick(int n);static int groove_=0; /* a song from their own music is on (error.online) */
-static void ipick(int n){if(groove_){ictx=n;istart(icnt%4==3?I_SPIN:I_DANCE);return;}if((n==5||n==6)&&(ictx!=n||ilast==I_COZY||icnt%3)){ictx=n;cozypick(n);return;}static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
+static void ipick(int n){if(groove_){ictx=n;istart(icnt%4==3?I_SPIN:I_DANCE);return;}if(stand_&&(n==5||n==6)){static const u8 S_[4]={I_WARM,I_LOOK,I_WARM,I_STRETCH};ictx=n;istart(n==6?icnt&1?I_LOOK:I_STRETCH:S_[icnt&3]);return;}if((n==5||n==6)&&(ictx!=n||ilast==I_COZY||icnt%3)){ictx=n;cozypick(n);return;}static const signed char CX[N]={I_READ,I_LOOK,I_READ,I_DANCE,I_DANCE,I_WARM,I_CAT,I_READ,I_TOE,I_READ,I_HOP,I_TOE,I_SING,I_SING,I_LOOK};
  const int sl=tslot();if(iall>(sl==4?34:sl==3?70:95)){istart(I_SLEEP);return;}
  if(n>=0&&ictx!=n){ictx=n;istart(CX[n]);return;} /* first something that suits the spot */
  /* early and night: slow and sleepy; morning: tea and stretching; afternoon: lively; evening: cosy */
@@ -905,13 +906,13 @@ static void lantaarn(void);static void bezoek(float dt);static float hvt=-1;
 enum{hvt=-1};
 #endif
 static int gop=-1,stay_=0,asked=0; /* error.online: what she does when she is there, that she stays, and that somebody asked for it */
-static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(gop>=0&&act_){if(held[K_R]||held[K_L]||held[K_U]||held[K_D])gop=-1;else if(cst==C_REST&&fabsf(gx-mkx)<14){int p=gop;gop=-1;istop();asked=1;if(p>=100){cozk=cozl=p-100;ictx=p<103?6:5;istart(I_COZY);}else if(p)istart(p);}}if(asked&&!idl&&gop<0)asked=0;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
+static void home(float dt){int act_=!menu&&iris>=1&&act<0&&!krs;if(gop>=0&&act_){if(held[K_R]||held[K_L]||held[K_U]||held[K_D])gop=-1;else if(cst==C_REST&&fabsf(gx-mkx)<14){int p=gop;gop=-1;istop();asked=1;if(p>=200){stand_=1;p-=200;}if(p>=100){cozk=cozl=p-100;ictx=p<103?6:5;istart(I_COZY);}else if(p)istart(p);}}if(asked&&!idl&&gop<0)asked=0;if(krs&&!menu&&iris>=1&&dt>0)krstep(dt);{float ax=act_?held[K_R]-held[K_L]:0,ay=act_?held[K_D]-held[K_U]:0;if(lstep>0&&act_&&ax==0&&ay==0){ax=lstep*lsdir;
 #ifdef ONLINE
  if(mkx<70)lsdir=1;else if(mkx>RW-70)lsdir=-1;
 #endif
  }mvx+=cl(ax*158-mvx,-900*dt,900*dt);mvy+=cl(ay*46-mvy,-400*dt,400*dt);mkx=cl(mkx+mvx*dt,26,RW-22);mky=cl(mky+mvy*dt,178,196);}
  int v=fabsf(mvx)+fabsf(mvy)>3||cst!=C_REST||act>=0||krs;
- wake_+=dt;if(v||menu||iris<1||hi>=0||(lcall&&idl!=I_COZY&&!asked&&near_()!=5&&near_()!=6)||hvt>=0){if(idl&&!((idl==I_CHILL||idl==I_COZY||asked)&&!v&&hvt<0))istop();iall=igap=0;if(v){ictx=-1;if(cst!=C_CATCH&&act!=8)twt=-1;}}
+ wake_+=dt;if(v||menu||iris<1||hi>=0||(lcall&&idl!=I_COZY&&!asked&&near_()!=5&&near_()!=6)||hvt>=0){if(idl&&!((idl==I_CHILL||idl==I_COZY||asked)&&!v&&hvt<0))istop();iall=igap=0;if(v){ictx=-1;stand_=0;if(cst!=C_CATCH&&act!=8)twt=-1;}}
  else if(idl){idt+=dt;iall+=dt;if(idt>IL[idl]){idl=0;igap=0;}}else{iall+=dt;igap+=dt;if(igap>(near_()==5||near_()==6?1.1f:icnt?2.4f:3.4f)&&twt<0)ipick(near_());}
  if(twt>=0&&act<0){twt+=dt/1.5f;if(twt>1)twt=-1;}
  if(late>0)late-=dt;
