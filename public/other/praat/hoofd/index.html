@@ -71,7 +71,7 @@ let S = {}; try { S = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
 S = { chat: [], ...S, key: new URLSearchParams(location.hash.slice(1)).get("k") || S.key || "" };
 const keep = () => { try { localStorage.setItem(K, JSON.stringify({ ...S, chat: S.chat.slice(-30) })); } catch (e) {} }; keep();
 let D = null, tab = "msg", busy = false, err = "", drawn = "";
-const E = { link: "Deze link werkt niet.", off: "Claude is nog niet aangesloten. Berichten sturen kan al wel.", month: "Het tegoed van deze maand is op. Je kunt het verhogen bij Instellingen.", busy: "Het lukt nu niet. Probeer het zo nog eens." };
+const E = { link: "Deze link werkt niet.", off: "Claude is nog niet aangesloten. Berichten sturen kan al wel.", month: "Het tegoed van deze maand is op. Je kunt het verhogen bij Instellingen.", credit: "Het tegoed bij Claude is op. Vul het bij op platform.claude.com, bij Billing.", busy: "Het lukt nu niet. Probeer het zo nog eens." };
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
 const she = () => (D && D.prefs && D.prefs.name) || "haar", when = (a) => new Date(a).toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 async function api(path, b) {

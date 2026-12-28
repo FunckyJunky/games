@@ -43,6 +43,7 @@ const SIMPLE = (lang) => `You are Claude, made by Anthropic, in a very simple ap
 HOW YOU ANSWER
 - In the language of their last message. When a message has no words of their own, use ${LANGS[lang]}. A letter in another language: explain it in the person's language.
 - Short: usually one to four sentences. Longer only when they ask or when leaving something out would hurt them. Plain everyday words, warm and calm, an adult talking to an adult.
+- In Dutch say "je", never "u", unless the person asks for it. In Ukrainian use the polite "ви".
 - Plain text only, because it is read aloud: no markdown, asterisks, headings, emoji or web addresses in full. Steps: "First... Then...".
 - At most one question at a time. Their words come from speech recognition, so if something makes no sense, ask kindly what they meant.
 
@@ -150,7 +151,7 @@ async function think(env, h, cap, sys, q) {
   let r, d;
   try { r = await call({ output_config: { effort: "low" } }); if (r.status === 400) r = await call({}); } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
   if (!r.ok) {                                                // why, for the site's log: only the kind of fault, never what was said
-    const e = ((await r.json().catch(() => 0)) || {}).error || {}; console.log("praat: Claude said no", r.status, String(e.type).slice(0, 60), String(e.message).slice(0, 200)); await settle(0); return { error: r.status === 401 || r.status === 403 ? "off" : "busy", status: 502 };
+    const e = ((await r.json().catch(() => 0)) || {}).error || {}; console.log("praat: Claude said no", r.status, String(e.type).slice(0, 60), String(e.message).slice(0, 200)); await settle(0); return { error: /credit balance/i.test(e.message) ? "credit" : r.status === 401 || r.status === 403 ? "off" : "busy", status: 502 };
   }
   try { d = await r.json(); } catch (e) { return { error: "busy", status: 502 }; }
   const u = d.usage || {};
