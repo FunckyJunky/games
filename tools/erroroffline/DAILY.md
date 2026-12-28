@@ -1,7 +1,7 @@
 # error.offline: a new day
 
 **The app is called Glovia on the FunKey** since 28 December 2026 (NAME_ in app.c, Name= in opk/*.desktop; pub.sh takes the name from there). Id, files and the project name for `project_update` stay "error.offline": the page error.blue/glovia looks for that one and shows him your words under "In de maak", so write them in plain Dutch, for him, at the start and when a big part is done.
-A new music clip in the making (any chat): `project_update` with the word "clip" in the project name; the page shows it. New settings or clothes in app.c: also in public/glovia/app.js and src/glo_app.js, and run tools/glovia/build.sh.
+A new music clip in the making (any chat): `project_update` with the word "clip" in the project name; the page shows it. New settings or clothes in app.c: also in public/glovia/app.js and src/glo_app.js, ; the preview there is built with every day.
 
 Every night one new day is made for Oleksiy, live on error.blue before 06:00 Europe/Paris. error.sync puts it on his FunKey S. Everything in the app is
 Dutch, warm, a little funny, and it reads aloud. The day of 26 December 2026 (art/old/2026-12-26 once day two is made) is the example of the level he wants.
@@ -73,7 +73,7 @@ By the fire and on the sofa she makes herself comfortable (`cosy.h`), the same o
 
 ## The phone: error.online
 public/error.online is the same hut on his iPhone. `pub.sh` ends with `pipe/online.sh`: it builds this day's engine for the phone (eo.wasm, -DONLINE, live.h), the three songs and day.json; the sound comes out of the OPK, so the OPK and
-eo.wasm have to be of the same day (day.json has the sha256, the page checks it). Commit public/error.online too: eo.wasm, day.json, songs/. Change nothing else there. If online.sh fails, repair it or leave public/error.online as it was: then the phone
+eo.wasm have to be of the same day (day.json has the sha256, the page checks it). Commit public/error.online too: eo.wasm, day.json, songs/. kijk.wasm, the preview on error.blue/glovia (tools/glovia/kijk.c), is made there too. Change nothing else there. If online.sh fails, repair it or leave public/error.online as it was: then the phone
 says it is of another day and keeps trying, so do not leave it like that; at the very least put back the OPK and the engine that belong together.
 How he uses the hut (how often, when, how long, on FunKey and phone) stands in his log at Glovia ("Hoe lang", `recall` "in het hutje"). There is also "Wens voor het hutje": what he chose himself (adapt or not, may you say it, shorter or longer): that goes first. Read it before you write: more of what he likes, shorter or another subject where he always leaves early. The FunKey comes along in short moments, so the morning things there stay short; the long listening (radio play, documentary) may take its time in the evening, on the phone. Never mention it in the public texts.
 
