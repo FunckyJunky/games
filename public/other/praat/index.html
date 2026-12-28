@@ -237,6 +237,7 @@ $("file").onchange = async () => {
 let R = null;
 $("talk").onclick = async () => {
   if (R || busy) return; hush(); wake(); problem = null;
+  if (navigator.audioSession) navigator.audioSession.type = "play-and-record";   // iPhone: the microphone now, the loud speaker again afterwards
   const r = R = { buf: [], n: 0, heard: 0, quiet: 0, floor: .01 };
   try {
     r.ctx = new (window.AudioContext || window.webkitAudioContext)(); r.ctx.resume();
@@ -256,7 +257,7 @@ $("talk").onclick = async () => {
   };
   src.connect(p); p.connect(r.ctx.destination);
 };
-function free(r) { if (R === r) R = null; $("rec").hidden = true; if (r.node) r.node.disconnect(); if (r.stream) r.stream.getTracks().forEach((x) => x.stop()); if (r.ctx) r.ctx.close().catch(() => {}); }
+function free(r) { if (R === r) R = null; if (navigator.audioSession) setTimeout(() => { if (!R) navigator.audioSession.type = "playback"; }, 0); $("rec").hidden = true; if (r.node) r.node.disconnect(); if (r.stream) r.stream.getTracks().forEach((x) => x.stop()); if (r.ctx) r.ctx.close().catch(() => {}); }
 $("cancel").onclick = () => { if (R) free(R); };
 $("done").onclick = () => stop();
 function wav(r) {

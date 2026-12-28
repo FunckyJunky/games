@@ -16,6 +16,8 @@
 //   POST /api/praat/chat {messages} -> {ok, text, sent?}   their own Claude
 //   POST /api/praat/bell {endpoint, keys} or {endpoint, off: true}   notifications on that phone
 //
+// In any chat of the Claude app: a connector at /api/praat/claude/<secret> (src/praat_claude.js, D1 praat_conn keeps the hash).
+//
 // THE TWO CLAUDES: when the person asks the simple app to pass something on, that Claude ends with a BERICHT line. It is cut off, kept
 // as a message and shown to the person exactly as sent. The family member's Claude then answers from the facts they wrote down (when they
 // allow that) or leaves it for them and rings their phone. It never answers a second time, so the two cannot go on by themselves.
@@ -27,12 +29,14 @@
 // MONEY: both apps share one limit per month (praat_link.cap, micro-dollars). A call first reserves the most it can cost, then the real
 // cost is put in its place. What is said to Claude is not stored or logged here, only the messages and report lines above.
 
+import { praatClaude } from "./praat_claude.js";
+
 const MODEL = "claude-sonnet-5-6", IN = 2, OUT = 10;          // micro-dollars per token
 const MAX_OUT = 3000, MAX_BODY = 6e6, MAX_JPG = 2.6e6, MAX_MSGS = 16, MAX_TEXT = 4000, JPG_TOKENS = 5000, KEEP = 30 * 864e5;
 const LANGS = { nl: "Dutch", uk: "Ukrainian", en: "English" }, SIZES = ["1", "1.2", "1.4"];
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const bare = (s) => String(s).replace(/[<>]/g, "");
-const clock = (t = Date.now()) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const clock = (t = Date.now()) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const SIMPLE = (lang) => `You are Claude, made by Anthropic, in a very simple app on somebody's phone. The person may not be used to computers or AI. They talk to you, take a photo of a letter, or type. Your answer is shown in large letters and read aloud.
 
@@ -99,6 +103,7 @@ const tables = (env) => (ready ||= env.DB.batch([
   `praat_family (h TEXT PRIMARY KEY, fam TEXT NOT NULL UNIQUE, share INTEGER, tips TEXT NOT NULL DEFAULT '', facts TEXT NOT NULL DEFAULT '', auto INTEGER NOT NULL DEFAULT 1, fname TEXT NOT NULL DEFAULT '', prefs TEXT NOT NULL DEFAULT '', humor INTEGER NOT NULL DEFAULT 1, talk INTEGER NOT NULL DEFAULT 1, seen INTEGER NOT NULL DEFAULT 0, info TEXT NOT NULL DEFAULT '', restart INTEGER NOT NULL DEFAULT 0)`,
   `praat_log (h TEXT NOT NULL, at INTEGER NOT NULL, line TEXT NOT NULL, call INTEGER NOT NULL DEFAULT 0)`,
   `praat_msg (id INTEGER PRIMARY KEY AUTOINCREMENT, h TEXT NOT NULL, up INTEGER NOT NULL, claude INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)`,
+  `praat_conn (c TEXT PRIMARY KEY, h TEXT NOT NULL)`,
   `praat_bell (endpoint TEXT PRIMARY KEY, h TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL)`,
 ].map((t) => env.DB.prepare(`CREATE TABLE IF NOT EXISTS ` + t))).catch((e) => { ready = null; throw e; }));
 
@@ -159,8 +164,8 @@ export function split(text) {
 }
 
 const addMsg = (env, h, up, claude, text, done) => env.DB.prepare(`INSERT INTO praat_msg (h, up, claude, text, at, done) VALUES (?, ?, ?, ?, ?, ?)`).bind(h, up, claude, text, Date.now(), done).run();
-const lastMsgs = async (env, h, n) => (await env.DB.prepare(`SELECT id, up, claude, text, at, done FROM praat_msg WHERE h = ? AND at > ? ORDER BY id DESC LIMIT ?`).bind(h, Date.now() - KEEP, n).all()).results.reverse();
-const nameOf = (f) => { try { return bare(JSON.parse(f.prefs).name || "") || "the person"; } catch (e) { return "the person"; } };
+export const lastMsgs = async (env, h, n) => (await env.DB.prepare(`SELECT id, up, claude, text, at, done FROM praat_msg WHERE h = ? AND at > ? ORDER BY id DESC LIMIT ?`).bind(h, Date.now() - KEEP, n).all()).results.reverse();
+export const nameOf = (f) => { try { return bare(JSON.parse(f.prefs).name || "") || "the person"; } catch (e) { return "the person"; } };
 const story = (msgs, up, down) => (msgs.length ? `\n\nMESSAGES SO FAR, oldest first\n` + msgs.map((m) => `${clock(m.at)}, ${m.up ? up : down}${m.claude ? "'s Claude" : ""}: ${bare(m.text)}`).join("\n") : "");
 
 // a message arrives at the family member's side: their Claude answers from the facts, or their phone rings
@@ -187,6 +192,12 @@ const KEY = /^[A-Za-z0-9_-]{24,64}$/, BAD = () => json({ error: "bad" }, 400);
 export async function handlePraat(request, env, url, push) {
   if (!env.DB) return json({ error: "off" }, 503);
   const mine = request.headers.get("x-praat-key") || "", fam = request.headers.get("x-praat-family") || "", what = url.pathname.replace(/^\/api\/praat\/?/, "");
+  if (what.startsWith("claude/")) {
+    const c = what.slice(7); if (!KEY.test(c)) return new Response(null, { status: 404 });
+    await tables(env);
+    const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_conn c JOIN praat_family f ON f.h = c.h JOIN praat_link l ON l.h = f.h WHERE c.c = ?`).bind(await hash("praat-claude:" + c)).first();
+    return f ? praatClaude(request, env, f) : new Response(null, { status: 404 });
+  }
   if (!KEY.test(mine || fam)) return json({ error: "link" }, 401);
   await tables(env);
   const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_family f JOIN praat_link l ON l.h = f.h WHERE ${mine ? "f.h" : "f.fam"} = ?`).bind(await hash((mine ? "praat:" : "praat-family:") + (mine || fam))).first();
@@ -221,10 +232,12 @@ async function simple(request, env, url, f, what, push) {
   if (what !== "ask") return json({ error: "bad" }, 404);
   const q = clean(b.messages); if (!q) return BAD();
   const share = f.share === 1, who = bare(f.fname) || "their family member";
-  const sys = SIMPLE(Object.hasOwn(LANGS, b.lang) ? b.lang : "nl") + manner(f) + PASS_ON(who) + (share ? REPORT(f.tips) : "") + story(await lastMsgs(env, h, 8), "The person", who) + `\n\nIt is now ${clock()} in the Netherlands.`;
+  const all = await lastMsgs(env, h, 30), news = all.filter((m) => !m.up && !m.done).slice(-5);
+  const sys = SIMPLE(Object.hasOwn(LANGS, b.lang) ? b.lang : "nl") + manner(f) + PASS_ON(who) + (share ? REPORT(f.tips) : "") + story(all.slice(-8), "The person", who) + (news.length ? `\n\nNOT TOLD YET\nThese came from ${who} since you last talked. Start your answer by telling them in one warm, short sentence each ("${who} doet je de groeten"), then answer what they said. If what they say now is urgent or sad, answer that first.\n` + news.map((m) => `- ${m.claude ? "(from the Claude of " + who + ") " : ""}${bare(m.text)}`).join("\n") : "") + `\n\nIt is now ${clock()} in the Netherlands.`;
   const a = await think(env, h, f.cap, sys, q);
   if (a.error) return json({ error: a.error }, a.status);
   const s = split(a.text);
+  if (news.length) await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 0 AND id <= ?`).bind(h, news.at(-1).id).run();
   if (share) await env.DB.prepare(`INSERT INTO praat_log (h, at, line, call) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM praat_family WHERE h = ?1 AND share = 1)`)   // only if it is still on
     .bind(h, Date.now(), s.line || (s.sent ? "Stuurde jou een bericht." : "Een vraag."), s.call ? 1 : 0).run().catch(() => {});
   if (s.sent) await arrive(env, f, f.cap, s.sent, push);
@@ -232,8 +245,8 @@ async function simple(request, env, url, f, what, push) {
   return json({ ok: true, text: s.text || s.sent, ...(s.sent ? { sent: s.sent } : {}) });
 }
 
-const reportLines = async (env, f, n) => (f.share === 1 ? (await env.DB.prepare(`SELECT at, line, call FROM praat_log WHERE h = ? AND at > ? ORDER BY at DESC LIMIT ?`).bind(f.h, Date.now() - KEEP, n).all()).results : []);
-const send = async (env, h, text) => { await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 1`).bind(h).run(); await addMsg(env, h, 0, 0, text, 1); };
+export const reportLines = async (env, f, n) => (f.share === 1 ? (await env.DB.prepare(`SELECT at, line, call FROM praat_log WHERE h = ? AND at > ? ORDER BY at DESC LIMIT ?`).bind(f.h, Date.now() - KEEP, n).all()).results : []);
+export const send = async (env, h, text) => { await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 1`).bind(h).run(); await addMsg(env, h, 0, 0, text, 0); };   // done = told to her by her Claude
 
 async function home(request, env, f, what, push) {
   const h = f.h;
