@@ -30,6 +30,23 @@ enum{P_MAIN,P_SET,P_CHAP,P_SAVE,P_LOAD};enum{K_CONT,K_NEW,K_SAVE,K_LOAD,K_CHAP,K
 static float an_[32],turn_,pgt,wipe=-1,cp_a;static int wipek,wiped,lastmi=-1,ks[10],kn,homeseg=-1;static int slot_ask=-1;
 static void go_page(int p,int sel){page=p;mi=sel;pgt=0;slot_ask=-1;for(int i=0;i<32;i++)an_[i]=0;lastmi=sel;tick_=.8f;tickf=.2f;}
 static void home_start(void){to(S_TITLE);homeseg=-1;wipe=-1;page=0;mi=0;pgt=0;memset(an_,0,sizeof an_);float g=B.img;int c=B.sc;im=0;chapter(99,0,0);B.img=g;B.sc=c;T=0;if(!FAST){boxed=1;music("m_theme",.8f,1.6f,1);boxed=0;}}
+/* ---- the opening, every time: the logo, through its hourglass into the silent film (data/open.mpg, whole screen), and the film
+ * closes into the eye again, which is already the logo of the home screen. Any button goes straight to the home screen */
+#define OP_LA 4.7f
+#define OP_EYE 2.6f
+#define OP_END 33.95f
+static void open_end(int skip){if(mpg){plm_destroy(mpg);mpg=0;}seen=(seen|1)&~4;put_file("set.txt",w_set);home_start();stt=skip?lgi/12.f:2.05f;pgt=0;}
+static void open_start(void){if(seen&4){open_end(1);return;}/* went wrong the last time: not again */seen|=4;put_file("set.txt",w_set);char q[400];snprintf(q,400,"%sdata/open.mpg",gdir);mpg=plm_create_with_filename(q);if(!mpg){open_end(1);return;}plm_set_audio_enabled(mpg,0);mpg_ok=0;to(S_OPEN);boxed=1;music("m_theme",.8f,1.6f,1);boxed=0;}
+/* the eye around the film: a crescent, an amber disc, and a hole in it from hourglass (hg 0) to round (hg 1) */
+static void eye_(float X,float Y,float R,float hg,float r){float u=r/.4f,cy=Y+.02f*u;for(int y=0;y<SC;y++){float dy=y+.5f-Y,v=dy/R,q=ab(v),hw=q<1?mix(.07f+.71f*q,sqrtf(1-q*q),hg)*R:-9,ey=cl(R-ab(dy)+.5f,0,1),vy=(y+.5f-cy);for(int x=0;x<SC;x++){float dx=x+.5f-X,h=cl(hw-ab(dx)+.5f,0,1)*ey;if(h>=1)continue;float d=sqrtf(dx*dx+dy*dy),a=cl(r-d+.5f,0,1);u16 c=0;if(a<1&&vy<1){float e=vy-.02f*u,g=vy-.7015f*u,m=mn(cl(1.0002f*u-sqrtf(dx*dx+e*e)+.5f,0,1),cl(sqrtf(dx*dx+g*g)-1.2215f*u+.5f,0,1));m=mn(m,cl(.5f-vy,0,1));if(m>0)c=mix5(0,BONE,m*32);}if(a>0)c=mix5(c,AMB,a*32);u16*p=fb+y*SC+x;*p=h>0?mix5(c,*p,h*32):c;}}}
+/* the name falls apart into sand */
+static void namefall(int y0,float t){const u8*p=lgd+16+lgi*(lgw*lgh/2);for(int y=79;y<lgh;y++)for(int x=0;x<lgw;x++){int i=y*lgw+x,v=i&1?p[i>>1]>>4:p[i>>1]&15;if((v&7)<3)continue;float r=hsh(x,y),q=t*1.7f-r*.5f-(1-(y-81)/17.f)*.35f;int X=x,Y=y;if(q>1)continue;if(q>0){X=x+(r-.5f)*q*12;Y=y+q*q*(80+r*50);}Y+=y0;if(X>=0&&X<SC&&Y>=0&&Y<SC)fb[Y*SC+X]=mix5(fb[Y*SC+X],v&8?AMB:BONE,q>0?32*(1-q)*(1-q*.4f):32);}}
+static void open_step(void){const int y0=68;const float ey=y0+42,hy=2+42,r0=31*.4f;float t=stt;if(t<OP_LA){memset(fb,0,sizeof fb);int f=t*12;logo(f>lgi?lgi:f,y0,256);return;}t-=OP_LA;if(t>=OP_END-.05f){open_end(0);return;}
+ static u16 pic[SC*SC];plm_frame_t*f=0;for(int k=0;k<12;k++){if(mpg_ok&&plm_video_get_time(mpg->video_decoder)>=t)break;plm_frame_t*g=plm_decode_video(mpg);if(!g){open_end(0);return;}mpg_ok=1;f=g;}if(f){film_pic(f,0);memcpy(pic,fb,sizeof pic);}else memcpy(fb,pic,sizeof pic);
+ /* R from the small hourglass (k 0) to past the corners (k 1) */
+#define OPR(k) (210.4f*ex((1-(k))*3.2776f))
+ if(t<2){float k=ease(t/2),z=ease(t/1.1f),R=OPR(k);eye_(120,mix(ey-.6f,120,z),R,ease((t-.45f)/1.1f),mx(r0,R/.64f));if(t<1.5f)namefall(y0,t/1.1f+.001f);}
+ else if(t>OP_END-OP_EYE){float q=(t-OP_END+OP_EYE)/OP_EYE,k=1-ease(mn(1,q/.8f)),z=ease(1-(1-k)*1.15f),R=OPR(k),e=cl((q-.8f)/.2f,0,1);eye_(120,mix(hy-.6f,120,z),R,ease(k*1.6f-.25f),mx(r0,R/.64f));if(e>0){for(int i=0;i<SC*SC;i++)fb[i]=mix5(fb[i],0,e*32);logo(24,2,256*e);}}}
 static int keys_(void){kn=0;if(st==S_TITLE){if(has_auto)ks[kn++]=K_CONT;ks[kn++]=K_NEW;int any=SLT[0].s.ok||SLT[1].s.ok||SLT[2].s.ok;if(any)ks[kn++]=K_LOAD;ks[kn++]=K_CHAP;ks[kn++]=K_SET;ks[kn++]=K_FILM;ks[kn++]=K_QUIT;}else{ks[kn++]=K_CONT;ks[kn++]=K_SAVE;ks[kn++]=K_LOAD;ks[kn++]=K_CHAP;ks[kn++]=K_SET;ks[kn++]=K_QUIT;}return kn;}
 static const char*kname(int k){switch(k){case K_CONT:return TR("Continue","Verder");case K_NEW:return has_auto?TR("New story","Nieuw verhaal"):TR("Begin the story","Begin het verhaal");case K_SAVE:return TR("Save","Opslaan");case K_LOAD:return TR("Load","Laden");case K_CHAP:return TR("Chapters","Hoofdstukken");case K_SET:return TR("Settings","Instellingen");case K_FILM:return "Trailer";default:return st==S_TITLE?TR("Quit","Stoppen"):TR("Quit to home","Naar het begin");}}
 static int page_n(void){return page==P_MAIN?keys_():page==P_SET?7:page==P_CHAP?NCH:3;}
@@ -70,12 +87,12 @@ static u16 back_[SC*SC];
 /* the frozen picture under the pause menu, softened: every pixel the mean of its neighbours */
 static void soften(u16*p){for(int k=0;k<2;k++){for(int y=0;y<SC;y++){u16*q=p+y*SC;u16 a=q[0];for(int x=0;x<SC-2;x++){u16 m=mix5(a,q[x+2],16);a=q[x];q[x]=mix5(q[x],m,20);}}for(int y=0;y<SC-2;y++)for(int x=0;x<SC;x++)p[y*SC+x]=mix5(p[y*SC+x],p[(y+2)*SC+x],16);}}
 /* who may be heard: called with every picture */
-static void music_step(float dt){static float qt=0,it=0;static int idm=0;int t=0,end=st==S_TITLE||st==S_END,quiet=end||(st==S_PLAY&&B.on&&(B.w.on||B.ask)&&!aV.on);for(int i=0;i<NBTN;i++)t|=btn[i];if(FAST)return;if(st!=S_MENU){qt=quiet?qt+dt:0;it=t?0:it+dt;}
+static void music_step(float dt){static float qt=0,it=0;static int idm=0;int t=0,end=st==S_TITLE||st==S_END||st==S_OPEN,quiet=end||(st==S_PLAY&&B.on&&(B.w.on||B.ask)&&!aV.on);for(int i=0;i<NBTN;i++)t|=btn[i];if(FAST)return;if(st!=S_MENU){qt=quiet?qt+dt:0;it=t?0:it+dt;}
  calm(st==S_MENU||(st==S_TITLE&&page==P_SET));if(st==S_MENU)return;pen_rest(dt);
  if(st==S_PLAY){if(!idm&&quiet&&qt>18&&it>18&&theme_()<0){idm=1;music("m_theme",.36f,3,1);}else if(idm&&(!quiet||it<=0)){idm=0;if(theme_()>=0&&strcmp(B.mus,"m_theme")){if(B.mus[0]&&B.mus[0]!='-')music(B.mus,B.musg*.95f,2,strcmp(B.mus,"m_aria"));else music(0,0,1.2f,0);}}}else idm=0;
  sing(quiet&&(end||qt>2.5f),end);int k=theme_();if(k>=0&&st==S_PLAY)aM[k].to=sing_?mx(.46f,B.musg):idm?.36f:B.musg*.95f;}
 static void frame(float dt){stt+=dt;pgt+=dt;note_t=mx(0,note_t-dt);int any=0;for(int i=0;i<NBTN;i++)any|=prs[i];
- switch(st){case S_FILM:if(any&&stt>.3f){film_end();break;}film_step(dt);break;
+ switch(st){case S_OPEN:if(any&&stt>.3f){open_end(1);break;}open_step();break;case S_FILM:if(any&&stt>.3f){film_end();break;}film_step(dt);break;
  case S_TITLE:{memset(&key,0,sizeof key);memset(&hit,0,sizeof hit);if(FAST)B.t+=dt;book_update(dt);book_draw();float p=page?1:0;static float pp=0;pp+=(p-pp)*.25f;veil(mix(.82f,.9f,pp),mix(.72f,.5f,pp),pp*.55f);int f=stt*12;if(f>=lgi)f=lgi+(int)((stt-lgi/12.f)*8)%(lgn-lgi);if(pp<.9f)logo(f,2,256*(1-pp));if(stt>2.2f||page){if(!page&&stt<2.3f)pgt=0;pages_draw();}if(stt>.4f){if(stt<2.2f&&any){stt=lgi/12.f;pgt=0;}else pages_step();}break;}
  case S_PLAY:if(prs[B_MENU]&&!B.title_on&&!B.ask){book_draw();/* without the words */memcpy(back_,fb,sizeof fb);shrink(fb,mypic,TH,TH);soften(back_);apause=1;put_file("auto.txt",w_snap);look_saves();to(S_MENU);go_page(P_MAIN,0);break;}play_step(dt);if(st==S_PLAY&&stt<.9f&&B.title_on){}break;
  case S_MENU:{T+=dt;memcpy(fb,back_,sizeof fb);float e=ease(stt/.35f);veil(.88f*e,.5f*e,(page?.62f:.34f)*e);pages_draw();pages_step();break;}
