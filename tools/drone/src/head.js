@@ -8,7 +8,7 @@ let O=[4.76,52.956,111320*Math.cos(52.956*Math.PI/180)];const xz=(lo,la)=>[(lo-O
 const A={x:0,z:0,alt:46,yaw:0,pit:.42,vx:0,vz:0,to:null,talt:46,tyaw:null,act:'',actT:0,day:0,orbit:0,follow:true};
 const HOME={on:false,lo:0,la:0,x:0,z:0,v:0,a:0,t:0,q:[]},RIDE={how:'lopen',asked:0,since:0,fast:0,slow:0};
 let T=0,MK=null,TR=null,FERRY=null,FX=[0,0],JP=null,CARS=[],MODELS={},WX=null,FLASH=0,flashT=9;
-const OPT={licht:'echt',weer:'echt',zelf:'aan',tekst:'aan',harmen:'aan',lamp:'aan',namen:'aan',...ls('opt',{})};
+const OPT={licht:'echt',weer:'echt',zelf:'aan',tekst:'aan',harmen:'aan',lamp:'aan',namen:'aan',land:'aan',...ls('opt',{})};
 /* ---------- the world, square by square ---------- */
 let LIST=[],PLACES=[],LINES=[],ROADS=[],gen=0,wk=null,asking=0;const TILES=new Map,FAR=new Map,UP=[];
 const tnum=(lo,la,z)=>[Math.floor((lo+180)/360*2**z),Math.floor((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*2**z)],LON=(x,z)=>x/2**z*360-180,LAT=(y,z)=>180/Math.PI*Math.atan(Math.sinh(Math.PI-2*Math.PI*y/2**z));

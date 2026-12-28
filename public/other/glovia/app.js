@@ -119,6 +119,7 @@ setInterval(async () => {
   const near_ = get('near', {}); let ch = false; for (const k in near_) { const p = b.S.people.find(p => p.id == k && !p.del), s = p && b.spotOf(p); if (!s || (b.fix && now - b.fix.t < MIN && dist(b.fix, s) > 1500)) { delete near_[k]; ch = true; } } if (ch) put('near', near_);
   if (!opt.loc || opt.muse == 'never' || opt.muse === false || film || cam || picking || document.visibilityState != 'visible' || !mayStart() || r?.on) return;
   // in something fast, and she does not know what: a bus? Once per ride
+  if (fastT && MINI?.hut && (() => { try { return top.oneGlovia?.ride; } catch { return 0; } })()) return;   // in the one app the top page asks it (public/glovia/ride.js)
   if (fastT) { if (!r && now - fastT > 90e3 && now - get('fast', 0) > 2 * 36e5 && state == 'on' && bySelf('they are moving fast now: a car, a bus or a train. Ask in a few words if they are on a bus or train and where they get off, so you can tell them in time. If they say so: on_the_bus. If they drive, wish them a good ride and be quiet.')) put('fast', now); return; }
   // somebody they know lives near: once per visit to that area
   const h = new Date().getHours(), c = h >= 9 && h < 21 && b.close().find(x => !near_[x.p.id]);
