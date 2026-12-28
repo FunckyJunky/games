@@ -94,3 +94,4 @@ dialog:not(#extra){background:var(--wood);color:var(--cream);border:2px solid va
 #ride{margin-top:10px;padding:10px 12px;background:var(--wood);border:2px solid var(--gold)}#ride p{margin:0 0 8px}#ride div{display:flex;flex-wrap:wrap;gap:6px}#ride button{min-height:44px;padding:0 14px;border:2px solid var(--line);background:var(--plank);color:var(--cream);font:inherit;font-size:21px;cursor:pointer}#ride button:active{background:var(--sel)}
 .slaap #ride{display:none}
 #ride form{display:flex;flex-wrap:wrap;gap:6px}#ride input{flex:1 1 160px;min-width:0;height:44px;padding:0 11px;border:2px solid var(--line);border-radius:0;background:#120a10;color:var(--cream);font:inherit;font-size:21px}
+#glo{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:.01;pointer-events:none;z-index:-1}#tv iframe{transition:opacity .22s}@media (prefers-reduced-motion:reduce){#tv iframe{transition:none}}

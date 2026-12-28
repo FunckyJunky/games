@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><title>error.online</title>
+<html lang="nl"><head><meta charset="utf-8"><script>/* inside the one app: known before anything is drawn, so the old yellow device is never seen */try{if(/[?&]app/.test(location.search)&&parent!=window&&parent.oneGlovia)document.documentElement.classList.add('one')}catch(e){}</script><title>error.online</title>
 <!-- error.online: Mini Glovia's hut from the FunKey S (tools/erroroffline), on the iPhone and online. The engine is the same C code (eo.wasm, built every night with the day),
      the sound comes out of the FunKey's own OPK. app.js is the machine around it; the real Glovia talks from a hidden m.glovia page of the same site. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -78,4 +78,4 @@ dialog button,dialog .row{display:flex;align-items:center;justify-content:center
 <dialog id="set"><form method="dialog"><h2>Deze telefoon</h2><button type="button" id="b_bell">Ochtendbericht aan</button><button type="button" id="b_loc">Locatie: waar je bent</button><button type="button" id="b_clip">Clip voor de radio kiezen</button><input type="file" id="f_clip" hidden><button type="button" id="b_know">Wat Glovia merkt</button><button type="button" id="b_zin">Haar zinnen, geteld</button><button type="button" id="b_pair">Koppel met Glovia</button><button class="no" value="x">Klaar</button></form></dialog>
 <dialog id="zin"><form method="dialog"><h2>Haar zinnen, geteld</h2><p id="z_sum"></p><div class="seg" role="group" aria-label="Welke zinnen"><button type="button" id="z_0">Vaakst</button><button type="button" id="z_1">Minst</button><button type="button" id="z_2">Nooit</button></div><ol id="z_list" tabindex="0"></ol><button type="button" id="z_copy">Kopieer de hele lijst</button><button class="no" value="x">Klaar</button></form></dialog>
 <dialog id="know"><form method="dialog"><h2>Wat Glovia merkt</h2><p id="k_list"></p><button type="button" id="k_adapt"></button><button type="button" id="k_tell"></button><button type="button" id="k_len"></button><button class="no" value="x">Klaar</button></form></dialog>
-<script type="module" src="app.js?27"></script></body></html>
+<script type="module" src="app.js?28"></script></body></html>

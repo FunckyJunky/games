@@ -1,6 +1,7 @@
 /* vertrek.h - only on the phone (the one app): Glovia leaves the hut, climbs into her drone and flies to him. vlieg(1) starts it, it stays among the clouds until the page of the
  * drone is ready, vlieg(2) lets the clouds close, vlieg(0) stops it. vliegt(): 0 nothing, 1 busy, 2 among the clouds, 3 everything is white: now the drone may take over.
  * The drone is the one of tools/drone/bake/atlas.py, pixel for pixel, but with her as she looks now. */
+static int vlsn=0; /* 1: the drone waits already, so she hurries (three seconds in all) */
 static float vl=-1,vlk=0,vle=-1;static int vlr=0,vls=0;
 static u32 vp_[104][112];static u8 vm_[104][112];
 static void vr_(int x,int y,int w,int h,u32 c){for(int j=0;j<h;j++)for(int i=0;i<w;i++)if(x+i>=0&&x+i<112&&y+j>=0&&y+j<104){vp_[y+j][x+i]=c;vm_[y+j][x+i]=1;}}
@@ -23,7 +24,7 @@ static void vclouds(float a){float d=dayl_();u32 A=mix(0x4a5878,0xffffff,d),B=mi
 #define VT1 3.05f /* she is at the drone */
 #define VT2 4.55f /* off the ground */
 #define VT3 6.7f  /* among the clouds */
-static void vlieg_teken(float dt){vl+=dt;float t=vl,d=dayl_(),li=.62f+.38f*d;int pk=(int)(ot*24)&7;static float vx_=0;ncap=0;sit=0;int bl=fmodf(ot,2.9f)<.13f,tk=voxt<voxl&&sinf(ot*19)>-.2f;voxt+=dt;
+static void vlieg_teken(float dt){if(vlsn&&vl<VT3)dt*=vl<VT0?1.7f:vl<VT1?2.4f:vl<VT2?3.6f:2.8f;vl+=dt;float t=vl,d=dayl_(),li=.62f+.38f*d;int pk=(int)(ot*24)&7;static float vx_=0;ncap=0;sit=0;int bl=fmodf(ot,2.9f)<.13f,tk=voxt<voxl&&sinf(ot*19)>-.2f;voxt+=dt;
  if(vlr&&t<VT0){float g=t-.42f;room();if(t<dt*1.5f)vx_=0;arm=g<0?1:0;int x=(int)gx-(int)cam;if(g<0)glovia(0,0,-1,0,0,0,0);else glovia(t*17,1,-1,0,0,1,0);lit_blit(x-(g>0?(int)(g*g*420):0),gy-(g<0?(int)(9*fabsf(sinf(t*15))):0),0,1);arm=0;mword("Ik pak de drone!",0);if(t<VT0-.18f)return;}
  if(t<VT3+.12f){ /* outside, in front of the hut */
   float q=ss(VT0,VT1,t),up=ss(VT2,VT3,t),z=1.25f+.75f*q-.62f*ss(VT2,VT3-.5f,t),cx=mixf_(236,204,q),cy=mixf_(236,272,q)-46*ss(VT2,VT3,t);const float DX=178,DY=322;
@@ -54,5 +55,8 @@ static void vlieg_teken(float dt){vl+=dt;float t=vl,d=dayl_(),li=.62f+.38f*d;int
  for(int i=0;i<14;i++){float a=fmodf(ot*1.3f+hf(i,1),1),an=hf(i,2)*6.28f;for(int r=0;r<7;r++)put(120+(40+a*130+r)*cosf(an),100+(40+a*130+r)*sinf(an),0xffffff);}
  mword("Ik kom naar je toe!",0);if(vlk<.25f){vlk+=dt;float p=1-cl(vlk/.25f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16<p)put(x,y,mix(0x4a5878,0xffffff,d));}
  if(vle>=0){vle+=dt;float p=cl(vle/.4f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16<p)put(x,y,mix(0x4a5878,0xffffff,d));}}
-EXP(vlieg) void vlieg(int v){if(v==1){if(vl>=0)return;vl=0;vlk=0;vle=-1;vlr=scr==0&&app<0&&!mon&&!menu&&quit<=0&&iris>=1;if(vlr)istop();else vl=VT0;xtk=-1;menu=0;}else if(v==2){if(vle<0)vle=0;if(vl<VT3)vl=VT3+.13f;}else{vl=vle=-1;xtk=-1;sit=arm=0;}}
-EXP(vliegt) int vliegt(void){return vl<0?0:vle>.45f?3:vl>VT3+.4f?2:1;}
+EXP(vlieg) void vlieg(int v){if(v==1){if(vl>=0)return;vl=0;vlk=0;vle=-1;vlr=scr==0&&app<0&&!mon&&!menu&&quit<=0&&iris>=1;if(vlr)istop();else vl=VT0;xtk=-1;menu=0;}else if(v==2){if(vle<0)vle=0;if(vl<VT3)vl=VT3+.13f;}else{vl=vle=-1;vlsn=0;xtk=-1;sit=arm=0;}}
+EXP(vliegsnel) void vliegsnel(int v){vlsn=v;}
+/* she comes home: in at the door, and walks into the room */
+EXP(thuis) void thuis(void){if(app>=0||menu||mon||quit>0)return;istop();gx=OX[0]+6;gy=188;gdir=1;mkx=OX[3]+20;mky=188;mvx=mvy=0;cam=0;}
+EXP(vliegt) int vliegt(void){return vl<0?0:vle>(vlsn?.24f:.45f)?3:vl>VT3+(vlsn?.12f:.4f)?2:1;}
