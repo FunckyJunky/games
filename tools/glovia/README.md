@@ -45,6 +45,9 @@ People, places, own music and the other settings are still pages of `/other/glov
 
 `src/glo_log.js`: the journal in its own tables, a row for every thing, apart from the working copy (`glo_user`) that all apps read and write. An earlier version is never thrown away (`glo_hist`, with when and by whom), and every night after three a copy of everything goes to R2 (45 nights, and every first of the month for good). Test: `node tools/glovia/log.test.mjs`.
 
-## How her voice begins (28 December 2026, after "de microfoon gaat steeds niet aan")
 
-Her page is out of sight inside the app, and the app opens the microphone. An iPhone lets sound begin only in the page that holds the microphone or in a touch, so the sound engines of a talk are made by the app (`lend`, `speaker` in `public/glovia/one.js`) and taken by her page (`LEND` in `public/other/glovia/app.js`). The microphone opens once and is passed on. All she looks up before a talk happens at the same time, 1.2 s at most. An engine that hangs counts as broken after 4 s, and she tries again by herself. A tap while she is coming does not stop her. Try it with `tools/glovia/start.page.mjs`.
+## Her voice, built anew (28 December 2026)
+
+`public/glovia/stem.js` + `stem-werk.js`: in the one app her voice is made here, in the page of the app itself, without a hidden page and without the ElevenLabs library: one sound engine that stays (made in his touch), one microphone, one line. She can talk before the microphone is there. A microphone that gives no answer gets 4.5 s and three more tries, an engine that hangs is made anew, a microphone that falls silent is opened again. What she knows and can do stays in `public/other/glovia/app.js` (`STEM`), which passes the words. Big Glovia and Harmen still use the library (`voice.js`).
+Learning his voice (`vox`) is off in the app: it was a second heavy listener. The steps of every start go to `glo_start` (only steps and seconds, a week) and are in Opties, Beta.
+Test: `node tools/glovia/start.page.mjs` (five kinds of phones, and the sound itself).
