@@ -592,6 +592,10 @@ public/                 the website
   other/mind/           Forwards to Mind at error.blue/other/mend (keeps its #view). Internal names stay "mend" (path, API,
                         localStorage "mend.v1", backups app:"mend") so installs, data and cloud codes keep working
   other/stay/           Forwards to Stay at error.blue/games/stay (it started here, unlisted).
+  other/praat/          Praat: a calm, simple Claude for on a phone (talk, photo of a letter, type; Dutch, Ukrainian, English). Not in
+                        the menu; opens only with a personal link (/other/praat/#k=<code>&n=<name>, D1 praat_link keeps the hash
+                        and the limit per month). src/praat.js, secret PRAAT_ANTHROPIC_KEY; speech in via /api/stt, speech out is the
+                        phone's own voice. Conversations stay on the phone.
   other/whoami/         ASTRA.EXE (was WHOAMI.EXE; path, API /api/whoami, localStorage "whoami.v1" and backups app:"whoami"
                         keep the old name): a female life coach (fit, motivated, caring, mysterious, funny, playfully flirty,
                         never sexual) who gets to know you, gives feedback, lifts your spirit and gives one step at a time.

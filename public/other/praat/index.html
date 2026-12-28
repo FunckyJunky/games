@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Claude</title>
+<!-- No manifest on purpose: the home screen icon must keep the personal code in the address. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Claude">
+<meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f1c26" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="/other/praat/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/other/praat/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#12242f;--soft:#4a606d;--line:#c3d0d8;--main:#17527a;--on:#fff;--mine:#d6e6f1;--live:#b3261e;--z:1}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c26;--card:#1a2b38;--ink:#f0f5f8;--soft:#a9bcc8;--line:#3a5060;--main:#8cc4ea;--on:#0c1f2c;--mine:#254053;--live:#ff9a90}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:calc(21px*var(--z))/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:18px;min-height:56px;padding:8px 18px;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{opacity:.75}
+:focus-visible{outline:3px solid var(--main);outline-offset:3px}
+svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 6px}
+header h1{font-size:1.25em;line-height:1.2;overflow-wrap:anywhere}
+.ic{background:none;padding:0;width:56px;display:grid;place-items:center}
+main{flex:1;overflow-y:auto;padding:8px 18px 20px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.hello{margin:auto 0;text-align:center;color:var(--soft);font-size:1.1em;text-wrap:balance}
+.m{border-radius:20px;padding:14px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;max-width:85%;background:var(--mine)}
+.me img{display:block;max-width:100%;max-height:200px;border-radius:12px;margin-bottom:8px}
+.ai{background:var(--card);font-size:1.12em}
+.err{border:2px solid var(--line);background:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:-4px}
+.sec{background:var(--card);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.wait{color:var(--soft);padding:6px 4px}
+.wait::after{content:"";animation:d 1.5s steps(4) infinite}
+@keyframes d{25%{content:"."}50%{content:".."}75%{content:"..."}}
+footer{padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#talk{background:var(--main);color:var(--on);min-height:104px;border-radius:28px;font-size:min(1.35em,34px);display:flex;align-items:center;justify-content:center;gap:14px;width:100%}
+.start #talk{min-height:150px;font-size:min(1.6em,38px)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.two button{width:100%;line-height:1.15;padding:10px 8px;font-size:min(1em,25px)}
+#dock .sec{flex-direction:column;gap:4px}
+#typing{display:grid;gap:10px}
+textarea,input[type=text],select{width:100%;border:2px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px}
+textarea{resize:none;height:4.8em}
+.pri{background:var(--main);color:var(--on)}
+#rec{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));text-align:center}
+#rec b{font-size:1.6em;line-height:1.2}
+#ball{width:120px;height:120px;border-radius:50%;background:var(--live);transform:scale(calc(1 + var(--v,0)))}
+#rec .bt{display:grid;gap:12px;width:100%}
+#rec .pri{min-height:104px;font-size:1.35em;border-radius:28px}
+dialog{border:0;border-radius:24px;padding:22px;width:min(560px,calc(100% - 24px));max-height:88dvh;margin:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+dialog label{display:grid;gap:6px;font-weight:600}
+dialog .tick{grid-template-columns:32px 1fr;align-items:center}
+.tick input{width:28px;height:28px;accent-color:var(--main)}
+dialog p{color:var(--soft);font-size:.86em}
+</style>
+</head>
+<body class="start">
+<header><h1 id="hi"></h1><button class="ic" id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></header>
+<main id="log" aria-live="polite"></main>
+<footer>
+  <div id="typing" hidden><textarea id="txt" maxlength="2000"></textarea><div class="two"><button class="sec" id="notype"></button><button class="pri" id="send"></button></div></div>
+  <div id="dock" style="display:contents">
+    <button id="talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span></span></button>
+    <div class="two"><button class="sec" id="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span></span></button>
+    <button class="sec" id="type"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg><span></span></button></div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+</footer>
+<div id="rec" role="dialog" aria-modal="true" hidden><b id="recT"></b><div id="ball"></div><div class="bt"><button class="pri" id="done"></button><button class="sec" id="cancel"></button></div></div>
+<dialog id="set"><form method="dialog">
+  <label><span data-t="lang"></span><select id="sLang"><option value="nl">Nederlands</option><option value="uk">Українська</option><option value="en">English</option></select></label>
+  <label><span data-t="name"></span><input type="text" id="sName" maxlength="30" autocomplete="off"></label>
+  <label><span data-t="size"></span><select id="sSize"><option value="1"></option><option value="1.2"></option><option value="1.4"></option></select></label>
+  <label class="tick"><input type="checkbox" id="sLoud"><span data-t="loud"></span></label>
+  <button type="button" class="sec" id="fresh" data-t="fresh"></button>
+  <p data-t="priv"></p>
+  <button class="pri" data-t="ok"></button>
+</form></dialog>
+<script>
+"use strict";
+const T = {
+ nl:{hi:"Dag",hello:"Vraag me iets, of laat me een brief zien.",talk:"Praat",photo:"Foto van brief",type:"Typen",back:"Terug",send:"Vraag",ph:"Typ hier je vraag",
+  listen:"Ik luister",done:"Klaar",cancel:"Annuleer",hear:"Even luisteren",think:"Ik denk na",again:"Lees voor",stop:"Stop",share:"Stuur door",letter:"Wat staat er in deze brief, en wat moet ik doen?",photoOnly:"(foto)",
+  settings:"Instellingen",lang:"Taal",name:"Je naam",size:"Letters",sizes:["Groot","Groter","Heel groot"],loud:"Antwoorden voorlezen",fresh:"Nieuw gesprek",ok:"Klaar",retry:"Probeer opnieuw",
+  priv:"Je praat met Claude, een computerprogramma. Het kan zich vergissen. Vraag bij belangrijke dingen altijd iemand die je vertrouwt. Wat je zegt en je foto's gaan naar Cloudflare en Anthropic om het antwoord te maken. Deze app bewaart je gesprek alleen op deze telefoon. Je familie kan het niet lezen, behalve wat je zelf doorstuurt.",
+  novoice:"Deze telefoon heeft geen stem voor deze taal.",
+  e:{link:"Deze link werkt niet. Open de link nog eens uit het bericht dat je kreeg.",off:"Claude is nog niet aangesloten.",month:"Het tegoed voor deze maand is op. Volgende maand kun je weer praten.",busy:"Het lukt nu even niet. Probeer het zo nog eens.",net:"Er is geen internet. Kijk of wifi aan staat.",mic:"Ik mag de microfoon niet gebruiken. Zet hem aan bij de instellingen van je telefoon, of kies Typen.",quiet:"Ik hoorde niets. Probeer het nog eens, dicht bij de telefoon.",stt:"Verstaan lukt vandaag niet meer. Je kunt wel typen.",pic:"Deze foto lukt niet. Maak een nieuwe foto."}},
+ uk:{hi:"Вітаю",hello:"Запитайте мене про щось або покажіть лист.",talk:"Говорити",photo:"Фото листа",type:"Писати",back:"Назад",send:"Запитати",ph:"Напишіть своє запитання",
+  listen:"Я слухаю",done:"Готово",cancel:"Скасувати",hear:"Розбираю слова",think:"Я думаю",again:"Прочитати вголос",stop:"Стоп",share:"Переслати",letter:"Що написано в цьому листі і що мені треба зробити?",photoOnly:"(фото)",
+  settings:"Налаштування",lang:"Мова",name:"Ваше ім’я",size:"Літери",sizes:["Великі","Більші","Дуже великі"],loud:"Читати відповіді вголос",fresh:"Нова розмова",ok:"Готово",retry:"Спробувати ще раз",
+  priv:"Ви розмовляєте з Claude, комп’ютерною програмою. Вона може помилятися. У важливих справах завжди питайте людину, якій довіряєте. Ваші слова та фото надсилаються до Cloudflare й Anthropic, щоб створити відповідь. Цей застосунок зберігає розмову лише на цьому телефоні. Родина не може її прочитати, крім того, що ви самі перешлете.",
+  novoice:"На цьому телефоні немає голосу для цієї мови.",
+  e:{link:"Це посилання не працює. Відкрийте його ще раз із повідомлення, яке ви отримали.",off:"Claude ще не підключено.",month:"Ліміт на цей місяць вичерпано. Наступного місяця можна буде говорити знову.",busy:"Зараз не виходить. Спробуйте трохи згодом.",net:"Немає інтернету. Перевірте, чи ввімкнено Wi-Fi.",mic:"Я не маю доступу до мікрофона. Увімкніть його в налаштуваннях телефона або виберіть «Писати».",quiet:"Я нічого не почув. Спробуйте ще раз, ближче до телефона.",stt:"Сьогодні розпізнавання мови більше не працює. Але можна писати.",pic:"Це фото не підходить. Зробіть нове."}},
+ en:{hi:"Hello",hello:"Ask me something, or show me a letter.",talk:"Talk",photo:"Photo of letter",type:"Type",back:"Back",send:"Ask",ph:"Type your question here",
+  listen:"I'm listening",done:"Done",cancel:"Cancel",hear:"Working out your words",think:"I'm thinking",again:"Read aloud",stop:"Stop",share:"Send on",letter:"What does this letter say, and what do I need to do?",photoOnly:"(photo)",
+  settings:"Settings",lang:"Language",name:"Your name",size:"Letters",sizes:["Large","Larger","Very large"],loud:"Read answers aloud",fresh:"New conversation",ok:"Done",retry:"Try again",
+  priv:"You are talking to Claude, a computer program. It can be wrong. For important things, always ask someone you trust. What you say and your photos go to Cloudflare and Anthropic to make the answer. This app keeps your conversation only on this phone. Your family can't read it, except what you send on yourself.",
+  novoice:"This phone has no voice for this language.",
+  e:{link:"This link doesn't work. Open it again from the message you got.",off:"Claude isn't connected yet.",month:"This month's allowance is used up. You can talk again next month.",busy:"It isn't working right now. Try again in a moment.",net:"There's no internet. Check that wifi is on.",mic:"I'm not allowed to use the microphone. Turn it on in your phone's settings, or choose Type.",quiet:"I didn't hear anything. Try again, close to the phone.",stt:"I can't work out speech any more today. You can still type.",pic:"This photo doesn't work. Take a new one."}}
+};
+const $ = (id) => document.getElementById(id), L = "praat.v1";
+let S = {}; try { S = JSON.parse(localStorage.getItem(L)) || {}; } catch (e) {}
+const h = new URLSearchParams(location.hash.slice(1));
+const key = h.get("k") || S.key || "";
+S = { lang: ["nl","uk","en"].find((x) => (navigator.language || "").startsWith(x)) || "nl", name: h.get("n") || "", size: "1", loud: true, chat: [], ...S, key };
+const save = () => { try { localStorage.setItem(L, JSON.stringify({ ...S, chat: S.chat.slice(-30).map(({ role, text }) => ({ role, text })) })); } catch (e) {} };
+const t = (k) => T[S.lang][k];
+let busy = false, problem = null, waiting = "";
+
+// ---------- on the screen
+function words() {
+  document.documentElement.lang = S.lang; document.documentElement.style.setProperty("--z", S.size);
+  $("hi").textContent = t("hi") + (S.name ? " " + S.name : "");
+  for (const [id, k] of [["talk","talk"],["photo","photo"],["type","type"]]) $(id).querySelector("span").textContent = t(k);
+  for (const [id, k] of [["notype","back"],["send","send"],["done","done"],["cancel","cancel"],["recT","listen"]]) $(id).textContent = t(k);
+  $("txt").placeholder = t("ph"); $("txt").setAttribute("aria-label", t("ph")); $("gear").setAttribute("aria-label", t("settings"));
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
+  [...$("sSize").options].forEach((o, i) => { o.textContent = t("sizes")[i]; });
+  draw();
+}
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const btn = (text, f) => { const b = el("button", "sec", text); b.onclick = f; return b; };
+function draw() {
+  const log = $("log"); log.replaceChildren();
+  const empty = !S.chat.length && !problem && !waiting;
+  document.body.classList.toggle("start", empty);
+  if (empty) log.append(el("p", "hello", t("hello")));
+  let last;
+  S.chat.forEach((m) => {
+    const d = el("div", "m " + (m.role === "user" ? "me" : "ai"));
+    if (m.jpg) { const i = el("img"); i.src = "data:image/jpeg;base64," + m.jpg; i.alt = ""; d.append(i); }
+    d.append(m.text); log.append(d); last = d;
+  });
+  const m = S.chat.at(-1);
+  if (m && m.role === "assistant" && !busy) {
+    const a = el("div", "acts"), r = btn(speaking ? t("stop") : t("again"), () => (speaking ? hush() : say(m.text, true)));
+    a.append(r); if (navigator.share) a.append(btn(t("share"), () => navigator.share({ text: m.text }).catch(() => {})));
+    log.append(a);
+  }
+  if (waiting) log.append(last = el("p", "wait", t(waiting)));
+  if (problem) { log.append(last = el("div", "m err", problem === "novoice" ? t("novoice") : t("e")[problem])); if (m && m.role === "user" && !busy) { const a = el("div", "acts"); a.append(btn(t("retry"), ask)); log.append(a); } }
+  for (const id of ["talk","photo","type","send"]) $(id).disabled = busy;
+  if (last) requestAnimationFrame(() => last.scrollIntoView({ block: m && m.role === "assistant" && !waiting && !problem ? "start" : "end" }));
+}
+
+// ---------- the phone's own voice
+const syn = window.speechSynthesis; let speaking = false, turn = 0;
+if (syn) syn.getVoices();
+const wake = () => { if (syn && !syn.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; syn.speak(u); } };   // iPhone: only after a tap
+const tongue = (s) => (/[іїєґ]/i.test(s) ? "uk" : /[а-я]/i.test(s) ? (/[ыэъё]/i.test(s) ? "ru" : S.lang === "uk" ? "uk" : "ru") : / (de|het|een|je|niet|van|en) /i.test(s) ? "nl" : / (the|you|is|to|and) /i.test(s) ? "en" : S.lang === "uk" ? "nl" : S.lang);
+function hush() { turn++; speaking = false; if (syn) syn.cancel(); draw(); }
+function say(text, asked) {
+  if (!syn) { if (asked) { problem = "novoice"; draw(); } return; }
+  syn.cancel(); const me = ++turn, lang = tongue(" " + text + " "), all = syn.getVoices(), v = all.filter((x) => x.lang.toLowerCase().startsWith(lang));
+  if (all.length && !v.length) { if (asked) { problem = "novoice"; draw(); } return; }
+  const voice = v.find((x) => /enhanced|premium|natural/i.test(x.name)) || v.find((x) => x.default) || v[0];
+  const parts = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];
+  speaking = true; draw();
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p); u.lang = { nl: "nl-NL", uk: "uk-UA", en: "en-GB", ru: "ru-RU" }[lang]; if (voice) u.voice = voice; u.rate = .92;
+    const end = () => { if (me === turn) { speaking = false; draw(); } };
+    if (i === parts.length - 1) u.onend = end; u.onerror = end; syn.speak(u);
+  });
+}
+
+// ---------- asking Claude
+function pack() {                                             // the last bit of the talk; starts with the person, only the newest two photos
+  let c = S.chat.slice(-15); while (c.length && c[0].role !== "user") c = c.slice(1);
+  let p = 0; const keep = new Set(c.filter((m) => m.jpg).slice(-2));
+  return c.map((m) => ({ role: m.role, text: m.text.slice(0, 4000), ...(keep.has(m) ? { jpg: m.jpg } : {}) }));
+}
+async function ask() {
+  busy = true; problem = null; waiting = "think"; draw();
+  let answer = "";
+  try {
+    const r = await fetch("/api/praat/ask", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.lang, messages: pack() }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (d.ok) answer = d.text; else problem = T.nl.e[d.error] ? d.error : "busy";
+  } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
+  busy = false; waiting = "";
+  if (answer) { S.chat.push({ role: "assistant", text: answer }); save(); }
+  draw(); if (answer && S.loud) say(answer);
+}
+function tell(text, jpg) {
+  if (busy || (!text && !jpg)) return;
+  if (S.chat.at(-1)?.role === "user") S.chat.pop();           // a question that never got its answer
+  S.chat.push({ role: "user", text, ...(jpg ? { jpg } : {}) }); save(); ask();
+}
+
+// ---------- typing
+$("type").onclick = () => { hush(); $("typing").hidden = false; $("dock").style.display = "none"; $("txt").focus(); };
+const shut = () => { $("typing").hidden = true; $("dock").style.display = "contents"; $("txt").blur(); };
+$("notype").onclick = shut;
+$("send").onclick = () => { const v = $("txt").value.trim(); if (!v) return; wake(); $("txt").value = ""; shut(); tell(v); };
+
+// ---------- a photo
+$("photo").onclick = () => { hush(); wake(); $("file").click(); };
+$("file").onchange = async () => {
+  const f = $("file").files[0]; $("file").value = ""; if (!f) return;
+  const u = URL.createObjectURL(f);
+  try {
+    const i = new Image(); i.src = u; await i.decode();
+    const k = Math.min(1, 1568 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+    c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+    tell(t("letter"), c.toDataURL("image/jpeg", .85).split(",")[1]);
+  } catch (e) { problem = "pic"; draw(); } finally { URL.revokeObjectURL(u); }
+};
+
+// ---------- talking: 16 kHz WAV to /api/stt
+let R = null;
+$("talk").onclick = async () => {
+  if (R || busy) return; hush(); wake(); problem = null;
+  const r = R = { buf: [], n: 0, heard: 0, quiet: 0, floor: .01 };
+  try {
+    r.ctx = new (window.AudioContext || window.webkitAudioContext)(); r.ctx.resume();
+    r.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) { free(r); problem = "mic"; draw(); return; }
+  if (R !== r) return free(r);
+  $("rec").hidden = false; $("done").focus();
+  const src = r.ctx.createMediaStreamSource(r.stream), p = r.node = r.ctx.createScriptProcessor(4096, 1, 1);
+  p.onaudioprocess = (e) => {
+    if (R !== r) return;
+    const d = e.inputBuffer.getChannelData(0), secs = d.length / r.ctx.sampleRate; let s = 0;
+    for (const x of d) s += x * x; const v = Math.sqrt(s / d.length);
+    r.buf.push(new Float32Array(d)); r.n += d.length;
+    $("ball").style.setProperty("--v", Math.min(.6, v * 5).toFixed(2));
+    if (v > .02) { r.heard += secs; r.quiet = 0; } else r.quiet += secs;
+    if ((r.heard > .4 && r.quiet > 3.5) || r.n / r.ctx.sampleRate > 55) stop();    // time to think in between, then by itself
+  };
+  src.connect(p); p.connect(r.ctx.destination);
+};
+function free(r) { if (R === r) R = null; $("rec").hidden = true; if (r.node) r.node.disconnect(); if (r.stream) r.stream.getTracks().forEach((x) => x.stop()); if (r.ctx) r.ctx.close().catch(() => {}); }
+$("cancel").onclick = () => { if (R) free(R); };
+$("done").onclick = () => stop();
+function wav(r) {
+  const all = new Float32Array(r.n); let o = 0; for (const b of r.buf) { all.set(b, o); o += b.length; }
+  const k = r.ctx.sampleRate / 16000, n = Math.floor(r.n / k), v = new DataView(new ArrayBuffer(44 + n * 2)), w = (a, s) => [...s].forEach((c, i) => v.setUint8(a + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * k), b = Math.max(a + 1, Math.floor((i + 1) * k)); let s = 0; for (let j = a; j < b; j++) s += all[j]; v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s / (b - a))) * 32767, true); }
+  return v.buffer;
+}
+async function stop() {
+  const r = R; if (!r) return; const file = wav(r); free(r); wake();
+  busy = true; waiting = "hear"; draw(); let text = "";
+  try {
+    const q = await fetch("/api/stt", { method: "POST", headers: { "content-type": "audio/wav" }, body: file }), d = await q.json().catch(() => ({}));
+    if (d.ok) { text = (d.text || "").slice(0, 2000); if (!text) problem = "quiet"; } else problem = q.status === 429 ? "stt" : "busy";
+  } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
+  busy = false; waiting = ""; if (text) tell(text); else draw();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (R) free(R); if (speaking) hush(); } });
+
+// ---------- settings
+$("gear").onclick = () => { hush(); $("sLang").value = S.lang; $("sName").value = S.name; $("sSize").value = S.size; $("sLoud").checked = S.loud; $("set").showModal(); };
+$("sLang").onchange = (e) => { S.lang = e.target.value; save(); words(); };
+$("sName").oninput = (e) => { S.name = e.target.value.trim(); save(); words(); };
+$("sSize").onchange = (e) => { S.size = e.target.value; save(); words(); };
+$("sLoud").onchange = (e) => { S.loud = e.target.checked; save(); };
+$("fresh").onclick = () => { if (busy) return; S.chat = []; problem = null; save(); draw(); $("set").close(); };
+
+save(); words();
+fetch("/api/praat", { headers: { "x-praat-key": key } }).then((r) => r.json()).then((d) => { if (busy) return; if (!d.ok) problem = d.error === "link" ? "link" : "busy"; else if (!d.ready) problem = "off"; if (problem) draw(); }).catch(() => {});
+</script>
+</body>
+</html>
