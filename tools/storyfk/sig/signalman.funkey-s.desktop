@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=The Signal-Man
+Comment=The first scene of the ghost story by Charles Dickens
+Exec=signalman
+Icon=signalman
+Categories=games;
+Terminal=false
+Type=Application

@@ -1,0 +1,21 @@
+/* made by trailer.py */
+static const struct{float a,b;const char*s;}TCAP[]={
+{1.00f,6.90f,"High above the city, on a tall column, stood the statue of the Happy Prince."},
+{7.30f,12.20f,"He was gilded all over with thin leaves of fine gold,"},
+{12.20f,18.40f,"for eyes he had two bright sapphires, and a large red ruby glowed on his sword-hilt."},
+{19.00f,22.40f,"\"He is as beautiful as a weathercock.\""},
+{22.90f,25.50f,"\"Why can't you be like the Happy Prince?\""},
+{25.80f,28.20f,"\"He looks just like an angel.\""},
+{28.60f,29.80f,"\"How do you know?"},
+{30.00f,31.70f,"You have never seen one.\""},
+{31.90f,35.20f,"\"Ah! but we have, in our dreams.\""},
+{35.70f,39.90f,"One night there flew over the city a little Swallow."},
+{40.40f,41.60f,"\"Shall I love you?\""},
+{42.90f,45.20f,"\"She has no conversation.\""},
+{45.40f,47.80f,"\"I am off to the Pyramids. Good-bye!\""},
+{62.10f,64.60f,"\"I have a golden bedroom.\""},
+{65.00f,67.40f,"...a large drop of water fell on him."},
+{68.20f,70.60f,"\"What a curious thing!\""},
+{71.50f,75.90f,"...and he looked up, and saw-- Ah! what did he see?"},
+{79.50f,87.00f,"After Oscar Wilde, 1888"},
+};

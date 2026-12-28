@@ -2,6 +2,38 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "happyprince",
+      "name": "The Happy Prince",
+      "version": "1.0",
+      "built": "2026-12-28",
+      "about": "The first scene of Oscar Wilde's story, told, walked and flown",
+      "category": "game",
+      "desktop": "happyprince.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/happyprince.opk",
+      "size": 13340672,
+      "sha256": "f1265f8e92ec06d26dd29849d16b4bd4373f8de2f7c0fe83a79973a65e5cbdc8",
+      "icon": "icons/happyprince.png",
+      "shot": "shots/happyprince.png",
+      "notes": "First version: three chapters, fly the swallow, trailer"
+    },
+    {
+      "id": "signalman",
+      "name": "The Signal-Man",
+      "version": "1.0",
+      "built": "2026-12-28",
+      "about": "The first scene of Dickens's ghost story, told, walked and played",
+      "category": "game",
+      "desktop": "signalman.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/signalman.opk",
+      "size": 10596352,
+      "sha256": "e3dc92844a2ba1fe21d7d0bcc2e6d3dd078564f4fdb8df74f717681301de3d54",
+      "icon": "icons/signalman.png",
+      "shot": "shots/signalman.png",
+      "notes": "First version: three chapters, real or imagined, trailer"
+    },
+    {
       "id": "windowseat",
       "name": "WINDOW SEAT",
       "version": "1.0",
@@ -422,7 +454,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-28T03:23Z",
+  "updated": "2026-12-28T05:41Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

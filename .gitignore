@@ -24,3 +24,4 @@ esp32/C3NotifyMatrix/sim/nsim
 esp32/C3AlarmMatrix/sim/out
 esp32/C3AlarmMatrix/sim/asim
 .sjaak1990/
+tools/storyfk/*/data

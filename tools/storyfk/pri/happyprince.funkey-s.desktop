@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=The Happy Prince
+Comment=The first scene of the story by Oscar Wilde: walk and fly
+Exec=happyprince
+Icon=happyprince
+Categories=games;
+Terminal=false
+Type=Application
