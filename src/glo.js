@@ -36,6 +36,7 @@
 //   POST   /api/glo/pair {n}                 without a code, on the other app: that number -> {code}. 20 tries a day per address
 // D1: glo_pair (h, k, v, at): v = the code, locked with the number itself. glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
+import { gloLog, record, burnLog } from "./glo_log.js";
 import { build } from "./glo_build.js";   // an approved idea starts its own building
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
@@ -260,6 +261,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
   if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
+  if (path === "/api/glo/log") return gloLog(env, k, method, url, b);   // error.blue/logbook
   if (path === "/api/glo/synclog" && method === "GET") return syncs(env, k);
   if (path === "/api/glo/app" && (method === "GET" || method === "POST")) return gloApp(env, k, method, b, (what, mine, all) => take(env, k, what, mine, all));   // error.blue/glovia, the settings of Glovia on the FunKey
   if (path === "/api/glo/data") {
@@ -273,6 +275,7 @@ export async function handleGlo(request, env, url) {
       const w = base ? await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(at, base + 1), s, k, base).run()
         : await env.DB.prepare(`INSERT INTO glo_user (k, at, data) VALUES (?, ?, ?) ON CONFLICT(k) DO NOTHING`).bind(k, at, s).run();
       if (!w.meta.changes) return json({ error: "changed", ...(await readRow(env, k)) }, 409);
+      await record(env, k, b.data).catch((e) => console.log("glo log", one(e && e.message, 100)));   // the safe place of the journal
       if (b.data.reminders || b.data.talks || b.data.ride) await ring(env, k, b.data);
       await sweep(env, k, b.data).catch((e) => console.log("glo sweep", one(e && e.message, 100)));
       if (Number(b.seen) > 0) await env.DB.prepare(`DELETE FROM glo_ping WHERE k = ? AND t <= ?`).bind(k, Number(b.seen)).run();
@@ -280,7 +283,7 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at), auto });
     }
     if (method === "DELETE") {
-      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
+      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await burnLog(env, k).catch(() => {}); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_pair WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });

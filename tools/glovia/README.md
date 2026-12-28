@@ -36,3 +36,11 @@ People, places, own music and the other settings are still pages of `/other/glov
 - **She lands beside him** (28 December 2026): `tools/drone/src/ground.js`. When he stands still for 8 seconds she lands next to him, gets out, and walks along; her empty drone follows. He wears a yellow oilskin (`tools/drone/bake/foot.sh` draws him, her on foot, and the empty drone; her poses come from her own code). Test: `cd tools/drone && node test/ground.mjs OUT`, with a made-up town.
 - **On the ground, part two** (28 December 2026, he said yes to all): the house they stand in opens (`opening()` in ground.js, `open()` in the shader of look.js; the worker sends footprints), she sits down after 42 seconds, his hood follows the real rain, her footsteps are made with Web Audio (menu: Haar voetstappen), Harmen walks up within 150 m of his path (`drops()`), and close to their stop she stands by the door of the bus (`door()`, from `oneGlovia.ride.near`).
 - **The stop alarm** is in `one.js` (`stopTick`): the stop typed in the card, or her own trip in `glovia.data`. Distance: 75 seconds of driving, 450 m to 3 km. It also breaks through sleep mode, but only while the app is open.
+
+## The moment before she answers (28 December 2026)
+
+`public/other/glovia/klank.js` + `klank.mp3`: 27 short sounds in her own voice (made once), and what her body does (`think` in the frame: 1 a short thought, 2 a hard question, 3 she looks something up; the hut adds 4, with Clover). Nothing sounds when the answer is quick (0.9 s), never the same one twice, softer at night, grumbly in the early morning. Off in Opties, Geluid; there is also the count of each sound.
+
+## The safe place of the journal (28 December 2026)
+
+`src/glo_log.js`: the journal in its own tables, a row for every thing, apart from the working copy (`glo_user`) that all apps read and write. An earlier version is never thrown away (`glo_hist`, with when and by whom), and every night after three a copy of everything goes to R2 (45 nights, and every first of the month for good). Test: `node tools/glovia/log.test.mjs`.

@@ -213,6 +213,7 @@ static const u8 LN_[L_N]={7,4,8,4,6,5};
 #define SKIN 0xf2bd98
 #define DRESS DC_[lk[L_DRESS]]
 /* walk phase ph, moving 0..1, twirl -1 or 0..1, wave, blink, face 0 front 1 side, talk */
+static int opkijk=0; /* she looks up, thinking */
 static int sit=0,arm=0;static float sway=0,armx=1,army=0; /* idle pose: on the floor; arms 1 up, 2 to the fire, 3 book, 4 petting, 5 on hips, 6 pointing along armx,army */
 static void glovia(float ph,float mv,float tw,float wv,int blink,int side,float talk){memset(sm,0,sizeof sm);float cx=36;float sw=sinf(ph),bob=mv*fabsf(sw)*1.4f+(1-mv)*.5f*(1+sinf(ot*2.2f));bob=roundf(bob);float tA=tw>=0?tw*6.2832f*2:0;float open=tw>=0?sinf(cl(tw,0,1)*3.1416f):0;int back=tw>=0&&cosf(tA)<-.2f;float sx=tw>=0?sinf(tA):0;float Y=66;
  float hy=Y-16-bob;if(sit)hy=Y-7-(bob>0); /* hip */
@@ -235,11 +236,12 @@ static void glovia(float ph,float mv,float tw,float wv,int blink,int side,float 
   else if(arm==4){float u=sinf(ot*6)*2;slimb(ax,sy,ax-1,sy+7,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2+10+u,sy+6,2,SKIN);}
   else if(arm==5){slimb(ax,sy,ax-5,sy+4,2,dk(SKIN,.9f));slimb(ax-5,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2,sy+8,2,SKIN);}
   else if(arm==6){float r=10.5f+1.2f*sinf(ot*7);slimb(ax,sy,ax-4,sy+4,2,dk(SKIN,.9f));slimb(ax-4,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+armx*r,sy+army*r,3,SKIN);sp1(bx2+armx*(r+1.6f),sy+army*(r+1.6f),SKIN);sp1(bx2+armx*(r+2.6f),sy+army*(r+2.6f),SKIN);}
+  else if(arm==7){float u=sinf(ot*5.2f)>.55f?-1:0;slimb(ax,sy,ax+1,sy+6,2,dk(SKIN,.9f));slimb(ax+1,sy+6,cx+3,sy+5,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+4,sy+4,2,SKIN);slimb(bx2+4,sy+4,cx+side*2+2,sy-2+u,2,SKIN);} /* a finger at her chin */
   else{slimb(ax,sy,ax-1+a*.7f,sy+9,2,dk(SKIN,.9f));if(wv>0){float w=sinf(ot*9)*2*wv;slimb(bx2,sy,bx2+4,sy-4,2,SKIN);slimb(bx2+4,sy-4,bx2+5+w,sy-11,2,SKIN);}else slimb(bx2,sy,bx2+1-a*.7f,sy+9,2,SKIN);}sp1(ax,sy-1,DRESS);sp1(ax-1,sy,DRESS);sp1(bx2,sy-1,DRESS);sp1(bx2+1,sy,DRESS);}
  /* head */
  float hx=cx+side*.8f+sway,hY=hy-22;sdisc(hx,hY-1,9.4f,9.2f,HAIR,.72f);if(!back){sdisc(hx+side*1.2f,hY+1,7.6f,7.2f,SKIN,.8f);
   for(int x=-8;x<=8;x++){int d=4-abs(x+3-side*2)/3+((x&3)==0?1:0);for(int j=0;j<d;j++)sp1(hx+x,hY-7+j,dk(HAIR,1.12f-.03f*x-(j==d-1?.2f:0)));}for(int s=-1;s<=1;s+=2)for(int j=0;j<9-(s>0?side*4:0);j++)sp1(hx+s*8,hY-3+j,dk(HAIR,s<0?1.1f:.8f));
-  int ex=hx+side*2;for(int s=-1;s<=1;s+=2){int x=ex+(s<0?-4:2)+(side&&s<0?1:0);if(blink){sp1(x,hY+3,0x5a2a20);sp1(x+1,hY+3,0x5a2a20);}else{for(int j=0;j<4;j++)for(int i=0;i<2;i++)sp1(x+i,hY+j,j==0?0x3a1c1c:EC_[lk[L_EYE]]);sp1(x,hY+1,0xffffff);}sp1(x+(s<0?-1:1),hY+5,0xf09a90);sp1(x+(s<0?0:2),hY+5,0xf09a90);}
+  int ex=hx+side*2;for(int s=-1;s<=1;s+=2){int x=ex+(s<0?-4:2)+(side&&s<0?1:0);if(blink){sp1(x,hY+3,0x5a2a20);sp1(x+1,hY+3,0x5a2a20);}else{for(int j=0;j<4;j++)for(int i=0;i<2;i++)sp1(x+i,hY+j-opkijk,j==0?0x3a1c1c:EC_[lk[L_EYE]]);sp1(x,hY+1-opkijk,0xffffff);}sp1(x+(s<0?-1:1),hY+5,0xf09a90);sp1(x+(s<0?0:2),hY+5,0xf09a90);}
   if(talk>.3f){sp1(ex-1,hY+6,0x9a3a3a);sp1(ex,hY+6,0x9a3a3a);sp1(ex-1,hY+7,0xd86a6a);sp1(ex,hY+7,0xd86a6a);}else{sp1(ex-2,hY+5,0xb0505a);sp1(ex-1,hY+6,0xb0505a);sp1(ex,hY+6,0xb0505a);sp1(ex+1,hY+5,0xb0505a);}}
  else for(int x=-6;x<=6;x+=3)for(int j=0;j<10;j++)sp1(hx+x,hY-5+j,dk(HAIR,.82f));
  if(ncap){for(int j=0;j<7;j++){float w=9.4f-j*.75f;for(int x=-w;x<=w;x++)sp1(hx+x,hY-5-j,dk(((j/2)&1)?0x5f78b8:0x8fa6dc,1.08f-.03f*x));}for(int x=-9;x<=9;x++)sp1(hx+x,hY-4,0xf4f0ea);for(int k=0;k<11;k++){float a=k/10.f;for(int q=0;q<4-k/4;q++)sp1(hx+2+a*10,hY-11-3*sinf(a*3.1f)+a*9+q,dk(0x7f96cc,1-.02f*k));}sdisc(hx+13,hY-1+(int)(.8f*sinf(ot*3)),2.2f,2.2f,0xffffff,.7f);}
@@ -983,6 +985,7 @@ static void leven_home(int v,float dt){static float stil=0;static int zm=0,zn=0,
 #include "licht.h"
 #include "klets.h"
 static int kat_mag(void){return !kop&&fabsf(gy-ky)<24&&vuur_()<=.3f;}
+static const int by_denk=100;static int denk_=0;static float denkt_=0; /* she thinks: 1 for a moment, 2 a finger at her chin, 3 a sip of tea, 4 she strokes Clover */
 static int klpose(void){return klq<0||klp==KP_VRAAG?0:kla>0?1:2;}
 /* she waits until he is there; the ball; and what the buttons can do with him */
 static void kat_home(int v,float dt){if(idl==I_CAT){if(idt<.05f)roept_=fabsf(kx-gx)>34;if(!katbij()&&idt>2.2f&&idt<8){static float w=0;if(idt<2.25f+dt)w=0;w+=dt;idt=w>9?11:2.2f;}}if(idl==I_BAL){bal_gooi(idt,dt);if(bal==1&&idt>4.5f)idt=4.5f;if(bal==2&&idt>5.2f&&idt-dt<=5.2f&&!ONL_&&!menu){zegk=74;istart(I_ZEG);}}
@@ -1009,11 +1012,13 @@ static void home(float dt){for(int i=0;i<5;i++){float d=rw_[i]-rn_[i];rn_[i]=fab
  for(int i=0;i<N;i++){int X=OX[i]-(int)cam;if(X<-10||X>W+10)continue;if(i==n||!seen[i]){static const int TY[N]={84,34,104,108,90,58,54,116,46,54,108,96,108,60,64};int y=TY[i]-12+(int)(2*sinf(ot*4+i));if(i==n){for(int j=0;j<6;j++)rect(X-5+j,y+j,11-2*j,1,0xfff2c0);}else{rect(X-1,y+2,3,1,0xf6d080);rect(X,y+1,1,3,0xf6d080);}}}
  int gsx=(int)gx-(int)cam,fy=(int)gy;if(act<0)marker((int)mkx-(int)cam,(int)mky);
  int lig=cst==C_REST&&act<0&&!krs&&idl==I_COZY&&idt>0;if(!lig&&cozo>0)cozo=fmaxf(0,cozo-dt*4.5f);
- ipose();int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;if(!lig&&cozo>0){idlex+=cozx*cozo;idley+=cozy_*cozo-22*cozo*(1-cozo);}if(lig&&cozk<3)jump=22;
+ const int id0_=idl;const float it0_=idt;const int denkt=denk_>0&&cst==C_REST&&act<0&&!krs&&!lig&&!v;if(denkt){denkt_+=dt;if(denk_==3){idl=I_TEA;idt=.5f+fmodf(denkt_,2.2f);}else idl=0;}
+ ipose();if(denkt&&denk_!=3){if(denk_==4&&katdicht(34)){arm=4;idflip=(kx<gx)!=(gdir<0);sit=1;}else if(denk_==1)sway=1.2f*sinf(ot*2.1f);else{arm=7;opkijk=fmodf(denkt_,3.1f)<2.2f;sway=-1.1f+.5f*sinf(ot*1.5f);}}int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;if(!lig&&cozo>0){idlex+=cozx*cozo;idley+=cozy_*cozo-22*cozo*(1-cozo);}if(lig&&cozk<3)jump=22;
  kat_teken((int)cam,0,dt);
  for(int j=-3;j<=3;j++)for(int i=-13+jump/2;i<=13-jump/2;i++)if(i*i/169.f+j*j/9.f<1&&gsx+i>=0&&gsx+i<W&&fy+j<202&&((i+j)&1)){u8*p=fb[fy+j][gsx+i];p[0]*=.45f;p[1]*=.45f;p[2]*=.5f;}
  for(int k=0;k<24;k++)if(dua[k]>0){float a=dua[k]/.55f;int R=1+a*4,X=dux[k]-cam,Y=duy[k]-a*7;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++)if(i*i+j*j<=R*R&&(B4[(Y+j)&3][(X+i)&3]+.5f)/16<.8f*(1-a)&&X+i>=0&&X+i<W&&Y+j<202)put(X+i,Y+j,0xd8b898);}
- int talking=hi>=0;if(lig)cozydraw(gsx,fy,fmodf(ot,3.7f)<.13f,(lcall?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl&&sinf(ot*19)>-.2f));else{glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(llvl>.05f&&(lcall||hvt>=0)?sinf(ot*21)>-.55f:hvt>=0?0:voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST)iprops(gsx+idlex,fy);else if(hi<0)cprops(gsx+idlex,fy);}sit=arm=0;sway=0;
+ int talking=hi>=0;if(lig)cozydraw(gsx,fy,fmodf(ot,3.7f)<.13f,(lcall?llvl>.05f&&sinf(ot*21)>-.55f:voxt<voxl&&sinf(ot*19)>-.2f));else{glovia(floorf(gph*2)/2,fminf(mvs,1.25f),twt,(talking&&hi==0&&!v)||idwave?1:0,fmodf(ot,3.7f)<.13f||idblink,mvs>.2f||cst==C_SKID,(llvl>.05f&&(lcall||hvt>=0)?sinf(ot*21)>-.55f:hvt>=0?0:voxt<voxl?sinf(ot*19)>-.2f:idtalk&&!osay));blit(gsx-36+idlex,fy-66+idley,1,(cst==C_REST&&idl==I_WARM?idflip:cst==C_REST&&idl==I_CAT?0:(gdir<0)^idflip),1,(int)gx);if(krs)krprops(gsx+idlex,fy+idley);else if(act>=0){if(actt>0)aprops(gsx+idlex,fy);}else if(cst==C_REST){iprops(gsx+idlex,fy);if(denkt)for(int k=0;k<3;k++){float a=fmodf(ot*1.5f-k*.22f+9,1);int u=a<.35f?(int)(3*sinf(a*8.97f)):0;fr_(gsx-6+k*5,(sit?fy-48:fy-61)-u,3,3,0x24141c);fr_(gsx-6+k*5,(sit?fy-48:fy-61)-u,2,2,a<.5f?0xfff2c0:0xd6a24a);}}else if(hi<0)cprops(gsx+idlex,fy);}sit=arm=0;sway=0;opkijk=0;if(denkt){idl=id0_;idt=it0_;}
+if(lig&&denk_>0)for(int k=0;k<3;k++){float q=fmodf(ot*1.5f-k*.22f+9,1);int u=q<.35f?(int)(3*sinf(q*8.97f)):0,y=(cozk<3?by_denk:fy-48)-u;fr_(gsx-6+k*5,y,3,3,0x24141c);fr_(gsx-6+k*5,y,2,2,q<.5f?0xfff2c0:0xd6a24a);}
 kat_teken((int)cam,1,dt);if(!lig)nachtlicht(gsx+idlex,fy+idley);
 #ifdef ONLINE
  lantaarn();bezoek(dt);

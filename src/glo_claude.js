@@ -8,6 +8,7 @@ import { allOf } from "./glo_music.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 import { hutText } from "./online.js";
+import { record } from "./glo_log.js";
 
 const { Brain, merge, CAST, heart, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -113,6 +114,7 @@ async function call(env, l, name, a) {
       const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(b.S), l.k, r.at).run(); ok = !!w.meta.changes;
       if (!ok) { r = await readRow(env, l.k); if (!r.data) return { isError: true, t: "Her memory was erased in the meantime, so nothing was kept." }; b.S = merge(b.S, r.data); }
     }
+    await record(env, l.k, b.S, "claude").catch((e) => console.log("glo log", String(e).slice(0, 100)));
   }
   if (dirty) { const o = await ring(env, l.k, b.S); if (name === "remind_me" && t.startsWith("Set:") && !o.on) return { t: t + " But notifications are off: they can turn them on in Glovia's own app, in Setup." }; }
   return { t };

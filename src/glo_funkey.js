@@ -10,6 +10,7 @@ import { noteSync, pieces } from "./glo_sync.js";
 import "../public/other/glovia/brain.js";
 import { readRow } from "./glo.js";
 import { fromCard } from "./online.js";
+import { record } from "./glo_log.js";
 import { used } from "../public/error.online/stand.js";
 const { merge } = globalThis.Glo, DAY = 864e5, one = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f<>]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n), D_ = /^\d{4}-\d\d-\d\d$/, T_ = /^(\d\d?):(\d\d)/;
 const NAME = { erroroffline: "error.offline" }, FROM = { erroronline: "On their phone (error.online)" };   // error.online: the same hut on the phone, public/error.online
@@ -58,7 +59,7 @@ export async function funkey(env, k, b) {
   await fromCard(env, k, files).catch((e) => console.log("hut card", String(e).slice(0, 100))); let r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Glovia does not know this code. Copy it from the app: More, Your private code." } };
   for (let i = 0; i < 5; i++) {
     const S = merge(r.data, null), came = [], days = home(S, files, ahead, Date.now(), mine ? how : "", came); if (!days.length) await log([], []); if (!days.length) return { o: { ok: true, days: [], news: 0 } };
-    const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(S), k, r.at).run(); if (w.meta.changes) { await log(days, came); return { o: { ok: true, days, news: days.length } }; }
+    const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(S), k, r.at).run(); if (w.meta.changes) { await record(env, k, S).catch((e) => console.log("glo log", String(e).slice(0, 100))); await log(days, came); return { o: { ok: true, days, news: days.length } }; }
     r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Her memory was erased in the meantime." } };
   }
   return { s: 503, o: { error: "Her memory was busy. It is sent again later." } };
