@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=WINDOW SEAT
+Comment=A night train, a wet window, and the oldest race in the world.
+Exec=windowseat
+Icon=windowseat
+Categories=games;
+Terminal=false
+Type=Application
+

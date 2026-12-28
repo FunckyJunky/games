@@ -1,0 +1,38 @@
+# ElevenLabs v4 voices: N Lauren j98abMrE0ALhypC19Bnz (Nora), C Alistair 8JCUMl9Ev0c6NwL19LvI (conductor), K Kit, see mkvoice.py
+# id | speaker | text      N Nora, C the conductor, K Kit (grown up)
+t1|N|Every child knows this race.
+t2|N|You take one drop. Your brother takes the other.
+t3|N|And then you lean. As if that helps.
+t4|N|It was only rain.
+t5|N|So why do I remember every single race?
+i1|N|The night train to the sea. Nine hours, and nobody next to me.
+i2|N|Last week an envelope came. One ticket inside. And two words. Window seat.
+i3|N|It is from my brother Kit. We have not talked for eleven years.
+i4|N|When we were small, we raced raindrops on the car window. First one down wins.
+i5|N|That drop is mine. And the other one? Let us say that one is Kit.
+c1|N|Come on, little one. Eat the small drops. Fat drops are fast.
+e1|N|I won. I always won. Kit cried every time. And then he wanted to race again.
+c2|N|I breathe on the glass and draw a road with my finger. Water loves a road.
+e2|N|He drew roads for me, too. They were terrible roads.
+c3|N|When another train comes, the wind pulls everything away. Hold on tight.
+e3|N|It began with a boat. Dad's old boat. We both wanted it. We said things. Then it was quiet for eleven years.
+c4|N|The long tunnel. When it is dark outside, a window becomes a mirror. I try not to look.
+e4|N|I look like Mum now. Kit will see that first.
+g5|C|Twenty minutes stop, ladies and gentlemen. We wash the windows.
+c5|N|Oh no. Not the window cleaner. Run!
+e5|N|We both got away. I laughed so loud that I woke up the whole carriage.
+c6|N|Ice is growing on the glass. But my hand is warm. Where I put my hand, water lives.
+e6|N|Kit was first. And then he stopped, just before the end. Again. Why does he always stop?
+c7|N|The sea. Now whole rivers run down the window. Take a river, little one.
+e7|N|Wait. I remember something. The summer car. His small finger on the glass.
+c8|N|This was never my race. It was his.
+e8|N|He let me win. Every time. And then he cried, so that I would believe it.
+c9|N|Not today, Kit. Today you go home first.
+e9|N|There! You won! You may shout now, Kit. You may shout.
+g9|C|Harrow Point. End of the line. Mind the gap, please.
+k1|K|Hey. That one is yours, Nor. Come on. Come on!
+k2|K|Ha! You still lean!
+n1|N|You let me win. All those years.
+k3|K|You looked so happy.
+n2|N|Again?
+k4|K|Again.

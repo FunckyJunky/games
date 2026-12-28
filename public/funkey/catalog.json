@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "windowseat",
+      "name": "WINDOW SEAT",
+      "version": "1.0",
+      "built": "2026-12-28",
+      "about": "A night train, rain on the window, and the oldest race in the world: your raindrop against your brother's. A racing game with a story, voices and nine very different windows.",
+      "category": "game",
+      "desktop": "windowseat.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/windowseat.opk",
+      "size": 1236992,
+      "sha256": "bed53c452ebbaa60f53ef01bb9b69e08366b788c39d0673bc630edd048491eec",
+      "icon": "icons/windowseat.png",
+      "shot": "shots/windowseat.png",
+      "notes": "New game. Starts with a short trailer. Steer with left and right, run with DOWN or A, hold on with UP or B, Y explains what to do. The guide, the sound and the voices are in the pause menu."
+    },
+    {
       "id": "zandman",
       "name": "The Sand-Man",
       "version": "1.4",
@@ -406,7 +422,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-28T02:11Z",
+  "updated": "2026-12-28T03:23Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
