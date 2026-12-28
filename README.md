@@ -412,6 +412,10 @@ public/                 the website
                           tools/hindenburg/erode.c, seed 11), rock/snow/vineyards, 64 real waves, scattered light, clouds one can fly into + fog banks + light shafts, film
                           camera (post.js, SET.cam). The Rhine gorge is laid (W.lay) after the turn at Frankfurt cathedral and kept in the save (game.rh); mountains come
                           where the map of the world has them (owner.js country). JS height() and GLSL must stay the same. Too slow: main.js loop lowers film.q, then film.off.
+                        js/humans.js: the crew as real people (SET.folk, default on; not on touch). MakeHuman base mesh, skins, hair, clothes, eyes, teeth (all CC0), packed by
+                          tools/hindenburg/people.py into people/ (people.bin + pictures; source: git clone github.com/abdulrehman043/humanforge, assets/human). Every face
+                          comes from the looks of folk.js (seedOf): shape() -> fit() onto the 24 bones of folk.js -> build() one mesh with five materials. Figure.apply calls
+                          HI.lod: near (people.far, 24 m) the person, further the simple figure of folk.js. Do not mix up with js/people.js (cabins, luggage, passengers).
                         js/minds.js: SET.mind 'rules' (default) or 'ai'. With 'ai' everyone of the crew is asked on his own what he does next (src/hindenburg.js,
                           POST /api/hindenburg/mind, Workers AI, limit HIND_DAY_THOUGHTS 1000 a day). Four people every 30 s; the decision waits in a.will for leisure() / run().
                           No answer or limit reached: the rules go on. Watches, orders, alarms and scenes always come first.
