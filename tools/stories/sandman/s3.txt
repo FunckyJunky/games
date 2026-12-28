@@ -1,0 +1,304 @@
+#c15 The house turned inside out|Het huis binnenstebuiten
+@c15_1
+^ | in street; mus m_walk .22; amb s_busy .8; fog .01; sky .35 1.1 0 0 .6; win .2 .2; em .4; L 0 .2 0; L 1 .15 1.2; L 2 .5 0; p nath stand 5 1.4 -1.57; go nath 1.4 .6 .9; free 3 2 -2.4 1.6; cam 6 1.7 2.8 -1 1.6 -4 4.4 1.7 2.8 -1 1.7 -4
+men were taking in all kinds | p guestm carry -3 1 2.0; go guestm -.6 -3.2 .8; hd guestm trunkm; p townsman carry 2.4 -.6 -2.4; go townsman -.3 -3.3 .7; hd townsman trunkm; cam -3.4 1.4 1.0 -.4 1.2 -3.6 -3.0 1.4 .6 -.4 1.2 -3.6
+busy maid-servants with immense | p maid push .8 -2.6 -1.57; hd maid cane; go maid -2.4 -2.6 .9; p maid#2 push -3.6 -2.4 1.57; hd maid#2 cane; go maid#2 .2 -2.2 .8; cam 1.6 1.2 .4 -1 1.0 -2.8 1.2 1.2 .2 -1.4 1 -2.8
+knocking and hammering | sfx s_box 1; sfx s_box .8 1.3; cam -.6 1.5 -1.6 -.6 1.8 -4.2 -.6 1.5 -2.0 -.6 2.2 -4.2
+Nathanael stood still | on nath 1.0 15 0; lk nath -1 3 -4; rm guestm townsman
+then Siegmund joined | p siegmund stand 3.6 1.8 -1.6; go siegmund 2.2 1.2 1.1; lk siegmund nath; lk nath siegmund; cam 1.2 1.5 3.4 1.8 1.4 .8 1.3 1.5 3.1 1.8 1.4 .8
+Well, what do you say | on siegmund .75 10 0; ps siegmund laugh
+Nathanael assured him that he | on nath .7 -15 0; ps nath cross
+turning the quiet gloomy house | cam 3.0 1.6 2.6 -1 2.4 -4.2 2.6 1.6 1.8 -1.6 2.8 -4.2; p maid push -1.4 -2.6 1.57; go maid 1.8 -2.6 .8
+giving a great concert | on siegmund .8 -15 0; ps siegmund raise; lk siegmund nath; sky .5 .6 0 0 .5; L 1 .2 .7 6; L 2 1.2 0 6; win 1.0 0; em 1
+let his daughter Olimpia | on nath .6 0 0; ps nath heart; lk nath cam; mus m_theme .25
+make her first appearance | cam 2.0 1.7 2.4 -1.4 3.4 -4.2 1.0 1.7 1.0 -1.0 3.9 -4.2; dark 1 4
+
+#c16 The ball|Het bal
+@c16_1
+^ | in street; amb s_crowd .3; sky 0 .05 .8 0 .1; win 1.4 0; em 1.2; L 0 1.4 0; L 1 0 .12; L 2 1.6 0; fog .012; mus m_ball .12; p guestw stand -1.6 -1.6 2.6; p guestm stand -2.2 -1.5 2.4; go guestw -.6 -3.2 .5; go guestm -.9 -3.0 .5; p nath stand 4.4 1.4 -2.0; go nath .4 -2.4 .8; free 4 1.6 -2.2 1.6; cam 5 1.7 2.9 -1 1.8 -4 3.4 1.7 2.5 -1 1.9 -4
+his heart beating high | on nath .8 10 0; ps nath heart
+The company was both numerous | dark 1 .3; amb - 0
+numerous and brilliant | in ball; dark 0 .8; amb s_crowd .7; em 0; win 0 .05; fog 0; sky 0 .05 .5 0 0; L 0 .72 .3; L 1 0 .5; L 2 .8 0; pic 7 family; pic 3 land; guests 1; rm nath guestw guestm; p spal bow 8.2 3.2 -1.2; p olimpia stand 8.8 3.4 -.9; free 2.0 7.4 2.3 1.6; cam 1.2 1.9 8.2 8 1.4 2 2.4 1.8 7.4 8 1.4 2
+Olimpia was richly and tastefully | on olimpia 1.9 10 -.3
+The striking inward curve | spin olimpia .45; on olimpia 1.2 80 -.25
+stiff and measured in her | spin olimpia 0; p olimpia stand 6.4 4.6 .9; go olimpia 9.4 3.9 .5; cam 7.8 1.2 6.8 7.8 1.0 4.2 8.4 1.2 6.4 8.6 1.0 4.0; sfx s_wind .15
+made an unfavourable impression | on g1 .9 -15 0; lk g1 g2; lk g2 g1; ps g1 cross
+The concert began | mus -; amb s_crowd .15; p olimpia piano 10.42 3.12 3.49; lk g1 olimpia; lk g2 olimpia; cam 7.6 1.6 4.6 10.2 1.0 2.4 8.2 1.5 4.4 10.2 1.0 2.4; mus m_doll .4
+and sang as skilfully | mus m_aria .6; p olimpia sing 9.0 3.3 -1.0; cam 5.6 1.5 5.6 9.0 1.3 3.2 6.6 1.5 5.0 9.0 1.35 3.2
+clear as glass bells | on olimpia .8 0 0
+Nathanael was transported | p nath stand 1.6 7.6 2.1; lk nath olimpia; on nath .9 15 0; ps nath heart
+owing to the blinding lights | cam 1.7 1.6 7.5 8.8 1.8 3.2 1.7 1.6 7.4 8.9 1.5 3.2
+took Coppola's glass out | ps nath glass; hd nath glass; on nath .8 -25 0; wait hold Raise_the_glass|Zet_de_kijker_aan_je_oog 1 glassup s_box
+Oh! then he perceived | glow olimpia 1; lk olimpia cam; lens 7; cam 1.7 1.6 7.5 9.0 1.42 3.3; L 0 .85 .4 2
+penetrated to and inflamed | lens 12; glow olimpia 2
+Her artificial roulades | lens 0; on olimpia .7 -10 .02
+the long trill rang | on olimpia .45 0 .02; ps olimpia raise; shake .15
+suddenly grasped by burning arms | on nath .6 0 0; ps nath horror; hd nath -; ring 1.6 1.4 7.6 .7 3; L 0 1.1 0 1
+Olimpia!" All eyes | ring -; ps nath raise; mus -; amb s_crowd .9; lk g1 nath; lk g2 nath; lk g3 nath; lk g4 nath; lk g5 nath; lk g6 nath; cam 3.6 1.6 5.0 1.6 1.4 7.6 3.4 1.6 5.4 1.6 1.45 7.6
+many people laughed | ps g3 laugh; ps g4 laugh; cam 1.8 1.5 7.0 5 1.3 4.4 1.8 1.5 6.8 5.6 1.3 4.2
+The face of the cathedral | p prof cross 7.0 2.2 -.6; on prof .7 0 0; lk prof nath; dark 1 9
+@c16_2
+^ | dark 0 .5; L 0 .75 .3; amb s_crowd .5; rm prof spal; mus m_ball .4; dance 1; p nath stand 7.6 5.6 2.2; p olimpia stand 8.7 4.6 -.8; lk nath olimpia; cam 1.0 2.6 8.4 7 1 3.8 2.0 2.5 8.0 7 1 3.8
+how should he have courage | on nath .8 -15 0; ps nath plead
+he found himself standing | go nath 8.3 5.0 .5; cam 6.8 1.5 6.8 8.5 1.3 4.7 7.0 1.45 6.4 8.5 1.3 4.7
+he grasped her hand | ps nath hand; ps olimpia hand; cam 7.0 1.3 3.8 8.5 1.05 4.8 7.3 1.2 4.0 8.5 1.05 4.8
+It was cold as ice | L 0 .35 .2 1; L 1 .05 1.6 1; on nath .6 10 0; ps nath horror; sfx s_breath .3
+her glance was beaming | on olimpia .5 0 0; lk olimpia nath; glow olimpia 1; L 0 .75 .3 2; L 1 0 .5 2
+the pulse began to beat | glow olimpia 2; sfx s_box .4 .5; on olimpia .4 0 .02; lk olimpia cam
+whirled her round | waltz 1; cam 6 2.4 8.4 6 1 4.4 7.5 2.2 8.0 6 1 4.4
+good and accurate time | cam 3 1.5 7.4 6 1.2 4.4 3.6 1.4 7.0 6 1.2 4.4; wait beat Dance:_tap_when_the_rings_meet|Dans:_tik_als_de_ringen_samenvallen 8
+how very faulty his own | on nath 1.6 30 0; cam 9.6 1.5 7.4 6 1.2 4.4 9.2 1.4 7.0 6 1.2 4.4
+Notwithstanding, he would not | on olimpia 1.4 -20 0
+liked to kill on the spot | waltz 0; p nath fist 7.0 5.4 1.8; p olimpia stand 6.3 5.2 1.8; p guestm bow 8.0 5.0 -1.4; lk nath guestm; on nath .7 0 0
+take her out again | rm guestm; waltz 1; cam 6 .5 7.8 6 1.2 4.4 5 .5 7.6 6 1.2 4.4
+smothered laughter | on g3 .9 10 0; ps g3 laugh; ps g4 laugh; lk g3 g4; lk g4 g3
+nobody knew for what | on g4 .8 -10 0; lk g4 olimpia; ps g4 think
+excited by dancing and the | waltz 0; hd nath cup; p nath laugh 1.0 5.2 1.2; on nath .9 0 0; mus m_ball .25
+He sat beside Olimpia | hd nath -; p olimpia stiff .48 4.4 1.5708; p nath sit .5 5.1 1.8; ps nath plead; lk nath olimpia; lk olimpia -; cam 3.0 1.3 5.4 .5 .95 4.7 2.6 1.25 5.2 .5 .95 4.7
+neither he nor Olimpia | on olimpia .7 20 0
+her eyes fixed unchangeably | on olimpia .45 0 .02; lk olimpia nath
+Oh, you glorious heavenly | on nath .7 -15 0; ps nath raise
+my whole being is mirrored | on nath .5 0 0; ps nath heart
+Ach! Ach!" again | on olimpia .6 -10 0; dark 1 4
+@c16_3
+^ | dark 0 .5; mus m_ball .16; L 0 .65 .2; L 2 .8 0; p spal stand 3.0 3.0 -.8; go spal 2.6 6.4 .6; lk spal nath; on spal .9 20 0; p olimpia stiff .48 4.4 1.5708; p nath sit .5 5.1 2.4; lk nath olimpia
+growing perceptibly darker | L 0 .3 0 3; amb s_crowd .15; mus -; guests 0; dance 0; cam 2.4 1.4 6.6 .6 1 4.8 3.4 1.5 7.4 .8 1 4.8
+only two lights left | L 0 0 0 2; L 2 1.0 0 1; L 1 .02 .8; amb - 0; cam 2 1.4 4.6 8 1.9 8.8 2.6 1.4 4.8 8 1.9 8.8; mus m_doll .28
+We must part | p nath plead 1.3 4.6 -1.6; p olimpia stand .85 4.4 1.5708; lk nath olimpia; on nath .8 -15 0
+he bent down to her mouth | ps nath kiss; go nath 1.18 4.45 .4; cam 1.9 1.4 5.6 1.0 1.35 4.4 1.8 1.4 5.3 1.0 1.35 4.4
+ice-cold lips | L 1 .02 1.8 1; L 2 .4 0 1; p nath stand 1.45 5.1 -2.3; on olimpia .5 -25 0; lk olimpia nath
+The Dead Bride | on olimpia .45 0 .03; shut olimpia 1; tint olimpia 1.3; sfx s_breath .4
+But Olimpia had drawn | shut olimpia 0; ps olimpia hug; ps nath hug; L 2 1.2 0 2; L 1 .02 .8 2; cam 2.2 1.4 3.4 1.0 1.3 4.4 2.0 1.4 3.6 1.0 1.3 4.4
+Professor Spalanzani strode slowly | p spal cross 9 6 -1.4; go spal 4.4 5.2 .8; sfx s_steps .6; cam 3.0 .5 6.6 7 1.2 5.6 2.8 .5 6.4 5.4 1.2 5.3
+a ghostly, awful appearance | on spal .9 0 -.15; i: ey spal .05
+Do you love me | ps nath plead; on nath .6 0 0; lk nath cam
+but she only sighed | on olimpia .55 10 0; lk olimpia -; ps olimpia stand; p nath stand 1.4 4.8 -2.0
+Yes, you are my lovely | on nath .65 -10 0; ps nath heart
+replied Olimpia, as she moved | go olimpia 5.4 4.4 .45; go nath 4.4 4.9 .5; cam 3.4 1.4 7.2 3 1.2 4.6 4.4 1.4 7.2 4.4 1.2 4.6
+they stood before the Professor | p spal cross 6.6 4.9 -1.7; p nath stand 5.2 5.3 1.7; lk spal nath; lk nath spal; cam 6 1.5 7.8 6 1.3 4.8 6 1.5 7.4 6 1.3 4.8
+You have had an extraordinarily | on spal .7 12 0; ps spal arm
+if you find pleasure in talking | on spal .5 -8 0; ps spal hand
+Nathanael took his leave | go nath 6 8.4 1.2; mus m_day .3; cam 6 1.5 1.4 6 1.2 7.4 6 1.5 1.8 6 1.2 8; on nath .9 20 0; ps nath raise; dark 1 5
+
+#c17 What Siegmund says|Wat Siegmund zegt
+@c17_1
+^ | in ball; guests 1; dance 0; amb s_crowd .6; mus m_walk .16; L 0 .9 0; L 1 .1 1.0; L 2 .4 0; sky .1 .9 0 0 .5; win .1 .8; pic 7 family; p spal cross 9.6 6.6 -2.0; rm olimpia nath; free 2.0 7.4 2.3 1.6; cam 2.0 1.7 8.0 6 1.2 4 2.8 1.6 7.6 6 1.2 4
+certain gay spirits related | on g3 .9 15 0; lk g3 g4; lk g4 g3; ps g3 hand
+pulling Olimpia to pieces | on g4 .8 -15 0; ps g4 laugh
+she was hopelessly stupid | on g1 .8 0 0; lk g1 g2; ps g1 point
+Spalanzani had so long kept | on spal .9 20 0
+Nathanael heard all this | p nath cross 3.4 7.4 2.4; on nath .8 -10 0; lk nath g3
+their own stupidity | on nath .5 5 0; lk nath cam
+One day Siegmund said | dark 1 .3
+Pray, brother, have the | in street; amb - 0; amb s_garden .2; guests 0; sky .4 1.1 0 0 .7; win .05 .25; em 0; L 0 0 0; L 1 .25 1.2; L 2 0 0; fog .012; rm spal; p nath stand -6 .4 1.57; p siegmund stand -6 1.3 1.57; lk siegmund nath; go nath 5.6 .3 .42; go siegmund 5.6 1.2 .42; free -7.4 1 1.5 1.6; dark 0 .4; cam -3.4 1.5 2.0 -5.6 1.4 .8 -2.4 1.5 2.0 -5.0 1.4 .8
+that wooden doll across | trk siegmund 1.4 1.45 .5
+Nathanael was about to fly | trk nath 1.2 1.45 -.6; lk nath siegmund
+Tell me, Siegmund, how | trk nath 1.0 1.45 .3; ps nath hand
+I should have had you | trk nath .8 1.45 -.2; ps nath fist
+Siegmund, perceiving how matters | trk siegmund 1.5 1.5 1.3; ps nath stand; ps siegmund arm
+Yet it's very strange that | trk siegmund 1.0 1.45 .5; lk siegmund cam
+singularly statuesque and soulless | trk siegmund .85 1.5 .15; lk siegmund nath
+if her eyes were not | dark 1 .3
+devoid of life, I may | in spal; L 0 .9 0; L 1 .2 1.2; pane .1 .6; p olimpia stiff 6.15 2.48 -1.5708; dark 0 .3; cam 4.4 1.3 1.8 6.1 1.2 2.48 4.8 1.25 2.0 6.1 1.2 2.48; sfx s_wind .5; mus m_doll .3
+Her playing and singing has | in ball; L 0 .7 .3; L 1 0 .5; L 2 .8 0; win 0 .05; sky 0 .05 .5 0 0; mus m_aria .25; p olimpia piano 10.42 3.12 3.49; cam 8.6 1.4 4.8 10.4 1.1 3.0 9.0 1.35 4.4 10.4 1.1 3.0
+her dancing is the same | p olimpia dance 6 4.4 0; spin olimpia 1.6; mus m_ball .25; cam 6 1.8 7.8 6 1.2 4.4 6.6 1.7 7.2 6 1.2 4.4
+We felt quite afraid | spin olimpia 0; on olimpia .6 0 0; ps olimpia stand; lk olimpia cam; sfx s_wind .5
+some secret at the bottom | on olimpia .45 180 .05
+Nathanael did not give way | in street; rm olimpia; sky .5 .8 0 0 .6; win .3 .15; L 0 .4 0; L 1 .25 .8; L 2 .3 0; mus m_walk .14; p nath stand 5.6 .3 -.6; p siegmund stand 5.2 1.4 2.4; lk nath siegmund; lk siegmund nath; on nath .9 -20 0
+You cold prosaic fellows | on nath .65 5 0; ps nath hand
+Upon me alone did her | on nath .55 -8 0; ps nath heart; lk nath cam; mus m_theme .2
+Perhaps, however, she doesn't | cam 3.4 1.5 -.6 5.4 1.35 .8 3.8 1.5 -.4 5.4 1.35 .8; lk nath siegmund; ps nath hand
+genuine hieroglyphs | on nath .7 10 -.05; ps nath raise
+But you have no understanding | ps nath cross; turn nath 1.8; lk nath -; on nath .8 -60 0
+God be with you, brother | on siegmund .7 0 0; ps siegmund stand
+You may rely upon me | on siegmund .5 8 0; ps siegmund hand
+It all at once dawned | turn nath -.5; lk nath siegmund; ps nath stand; on nath .7 -10 0; mus m_day .2
+warmly shook his proffered | p nath hand 5.5 .55 -.35; p siegmund hand 5.25 1.25 2.75; cam 3.6 1.4 .6 5.4 1.2 .9 4.0 1.3 .7 5.4 1.15 .9; wait hold Shake_his_hand|Schud_zijn_hand 1 shakeh s_box; dark 1 2
+
+#c18 The perfect listener|De volmaakte toehoorder
+@c18_1
+^ | in spal; mus m_doll .26; fog 0; sky .2 1.0 0 0 .5; pane .15 .7; em 0; L 0 .8 0; L 1 .3 1.2; L 2 .3 0; set gcur 0; pic 3 land; p olimpia stiff 6.15 2.48 -1.5708; p nath read 5.4 3.36 2.75; hd nath sheet; lk nath olimpia; free 4.6 1.4 1.0 1.55; cam 7.2 1.5 4.4 5.7 1.0 2.8 6.9 1.4 4.3 5.7 1.0 2.8
+and his mother and Lothair | on nath .7 15 0
+He sat beside her every day | cam 3.9 1.4 1.4 5.8 1.0 2.8 4.1 1.35 1.5 5.8 1.0 2.8; lk olimpia nath
+Olimpia listened to with great | on olimpia .8 20 0
+fished up from the very | th b1 sheet 5.2 .75 2.4 .4; th b2 sheet 5.35 .757 2.55 1.2; th b3 sheet 5.5 .764 2.4 .1; th b4 sheet 5.3 .771 2.5 2.0; th b5 book 5.1 .74 2.65 .6; cam 5.3 1.4 3.3 5.4 .75 2.5 5.4 1.2 3.1 5.4 .75 2.5; wait tap Lay_another_poem_on_the_pile|Leg_nog_een_gedicht_op_de_stapel 4 pile s_box; th b6 sheet 5.4 .778 2.45 .8; th b7 sheet 5.35 .785 2.5 1.7
+aimless sonnets, stanzas | on nath .8 -20 0; ps nath raise; hd nath sheet
+hour after hour without | L 1 .1 .3 6; L 0 1.6 0 6; ps nath read; cam 7.2 1.7 1.0 5.7 .95 2.8 6.9 1.6 1.2 5.7 .95 2.8
+such an exemplary listener | on olimpia .7 -15 0; lk olimpia nath
+She neither embroidered, nor | on olimpia 1.1 -50 .1
+did not look out of the window | cam 5.2 1.4 1.6 7.6 1.4 2.4 5.4 1.35 1.7 6.6 1.3 2.4
+a little pet dog or | on olimpia .9 -40 0
+convert a yawn into a low | on olimpia .5 5 .02
+she sat hour after hour | L 1 .02 .5 3; on olimpia .45 0 .02; lk olimpia cam; glow olimpia 1
+rose and kissed her lips | p nath kiss 5.75 2.95 2.3; hd nath -; cam 5.0 1.4 4.2 6.0 1.15 2.7 5.2 1.35 4.0 6.0 1.15 2.7
+Good-night, dear | on olimpia .55 0 0; ps olimpia hand
+Arrived in his own room | in room; sky 0 .05 .6 0 0; L 0 1.6 0; L 1 0 .5; L 2 .6 0; pic 2 clara; set ocurt 0; p nath raise 2.2 2.4 .2; p olimpia stiff 2.1 -6.75 0; free 1.2 4.0 2.9 1.6; on nath .9 10 -.05
+And his heart trembled | on nath .6 -5 0; ps nath heart
+the wondrous harmony | cam 2.2 1.55 3.4 2.15 1.3 -4 2.2 1.5 2.0 2.1 1.3 -6; p nath glass 2.6 1.05 2.95; hd nath glass
+his own heart's voice speaking | on nath .55 0 0; hd nath -; lk nath cam; r: sfx s_box .2; i: sfx s_breath .3
+Olimpia never uttered any | cam 2.2 1.45 -.4 2.1 1.2 -6.7 2.2 1.45 -.5 2.1 1.2 -6.7 2.6 3
+directly after waking in a morning | L 0 0 0; L 1 .5 1.2; sky .4 1 0 0 .4; p nath sitbed 3.86 3.9 0 .62; cam 1.6 1.5 4.4 3.8 .9 3.6 1.9 1.45 4.3 3.8 .95 3.6; ps nath sitbed
+What are words—but | on nath .7 15 0; mus m_theme .2
+a child of heaven accustom | on nath .55 -5 0; dark 1 5
+@c18_2
+^ | in spal; dark 0 .6; mus m_doll .22; L 0 1.2 0; L 1 .15 .6; p spal cross 4.6 3.9 2.0; p nath sit 5.4 3.36 2.75; p olimpia stiff 6.15 2.48 -1.5708; lk spal nath; on spal .8 10 0; ps spal laugh
+to hint very delicately | p nath plead 5.2 3.9 -1.6; lk nath spal; cam 6.6 1.5 4.5 4.9 1.3 3.9 6.3 1.5 4.5 4.9 1.3 3.9
+the Professor smiled all over | on spal .5 0 0
+a perfectly free choice | ps spal arm; cam 3.7 1.5 2.0 5.6 1.1 2.9 4.0 1.45 2.0 5.8 1.1 2.7
+in plain words, what he | on olimpia .7 -10 0
+she would be his for ever | on olimpia .45 0 .02
+He looked for the ring | in room; rm spal; L 0 1.6 0; L 1 0 .5; sky 0 .05 .6 0 0; pic 1 letter; p nath kneelw 3.2 2.15 1.3; th tr trunkm 3.8 .5 2.0 0 .4; cam 1.8 1.4 3.4 3.4 .7 2.0 2.1 1.3 3.2 3.4 .7 2.0
+a symbol of his devotion | on nath .8 -30 .05
+the happy life he was | on nath .6 10 .02; lk nath cam; dark 1 4
+
+#c19 Noise on the stairs|Lawaai op de trap
+@c19_1
+^ | in room; dark 0 .4; mus m_hide .2; L 0 1.6 0; L 1 0 .5; L 2 .6 0; sky 0 .05 .6 0 0; pic 1 letter; th tr trunkm 3.8 .5 2.0 0 .4; p nath kneelw 3.2 2.15 1.3; hd nath sheet; free 1.2 4.0 2.9 1.6; on nath .8 -20 .05
+threw them carelessly aside | hd nath -; th l1 sheet 3.2 .9 2.2 .3; fly l1 -1.2 1.4 1.0 5; th l2 sheet 3.2 1 2.2 1.3; fly l2 -.8 1.8 1.4 -4; cam 1.6 .4 3.6 3.0 .5 2.4 1.7 .4 3.4 3.0 .5 2.4; p nath stand 2.9 2.3 -.6
+ran across to Olimpia | go nath .95 4.8 2; set door 1 .4; sfx s_steps .5 1.8; cam 3.0 1.5 1.6 1.2 1.2 4.4 2.8 1.5 1.8 1 1.2 4.6
+Whilst still on the stairs | in spal; set gcur 1; rm nath olimpia; L 0 .3 0; L 1 .02 .4; L 2 1.0 0; pane 0 .1; p nath stand .65 3.6 3.14; go nath .65 -.2 .7; cam 2.6 1.6 -.6 .7 -.4 2.6 2.4 1.6 -.6 .8 1.2 .2; sfx s_impact .3; free .7 -.4 1.2 1.6; mus m_build .28
+from Spalanzani's study | rm nath; cam .8 1.5 .2 2.2 1.3 4.9 1.0 1.5 1.0 2.4 1.3 4.9; sfx s_glass .25; shake .3
+a rattling—pushing | sfx s_box .9 .7; sfx s_impact .4; shake .4
+Leave hold—leave hold | wait hold Listen_at_the_door|Luister_aan_de_deur 1.2 listen s_box; cam 1.4 1.4 2.2 2.4 1.3 5 1.8 1.35 3.4 2.6 1.3 5; shake .3
+I the clock-work | sfx s_wind .6; shake .4; cam 1.8 1.35 3.4 2.6 1.3 5 2.0 1.3 4.0 2.6 1.3 5
+Go to the devil with | sfx s_impact .5; shake .6
+The voices which were | cam 1.6 1.5 3.0 2.6 1.2 5 1.9 1.45 3.6 2.6 1.2 5; i: sfx s_nails .4
+Nathanael rushed in | in study; L 0 1.4 0; L 1 0 .5; L 2 0 0; pane 0 .1; sfx s_door 1; shake .6; mus m_climax .35; p nath horror 1.6 4.6 2.2; free 1.2 4.7 2.6 1.6; p spal push 2.9 3.0 1.57; p coppola push 4.7 3.0 -1.57; ps spal reach; p olimpia lie 3.8 3.0 -1.5708 1.0; cam 2.6 1.65 5.0 3.8 1.2 2.9 2.7 1.55 4.7 3.8 1.2 2.9
+The Professor was grasping | tug 1; cam 3.8 1.4 5.0 3.8 1.15 3.0 3.6 1.35 4.7 3.8 1.15 3.0; sfx s_creak .7 1.4
+the Italian Coppola held | on coppola .9 -20 0
+fighting furiously to get | on spal .8 20 0; shake .4
+Nathanael recoiled with horror | on nath .7 0 0
+Boiling with rage | ps nath fist; go nath 2.4 4.0 1.2 fist 2.2; on nath .8 -15 0
+twisted the figure out | tug 0; p olimpia lie 4.4 3.0 -1.2 1.25; p coppola raise 4.5 3.1 -1.4; cam 3.0 1.5 5.0 4.4 1.35 3.1 3.3 1.45 4.9 4.4 1.4 3.1; shake .5
+reeled backwards and fell | p spal limp 2.6 2.7 -1.9 .06; shake 1; sfx s_glass 1; sp 3.2 1.0 1.8 90 1.2 glass; cam 4.6 1.4 4.4 3.0 .7 2.2 4.4 1.2 4.2 3.0 .5 2.4
+smashed into a thousand | sfx s_glass .7 1.2; sp 3.4 1.0 1.6 90 1.4 glass; cam 3.0 .4 3.8 3.2 .6 1.8 3.0 .35 3.5 3.2 .6 1.8
+But Coppola threw the figure | rm olimpia; p coppola laugh 4.9 3.8 1.2; p olimpia limp 4.8 3.7 .9 1.35; ps coppola shoulder; cam 2.9 1.3 5.1 4.9 1.2 3.8 3.2 1.3 5.1 5.0 1.2 3.8; shake .3
+ran hastily down the stairs | carry olimpia coppola; go coppola 7.4 4.3 1.8; set door2 1 .3; sfx s_steps .9 1.7; cam 3.2 1.4 4.4 6.4 1.2 4.3 3.6 1.4 4.4 6.8 1.1 4.3
+like wood against the steps | sfx s_box 1; sfx s_box .9 1.2; sfx s_box .8 .9; cam 5.4 1.2 4.4 7.4 .8 4.3 5.8 1.1 4.4 7.6 .6 4.3
+Nathanael was stupefied | carry - -; rm coppola olimpia; on nath .6 0 0; ps nath horror; mus m_doll .35
+there were no eyes | dark .5 .5; p olimpia stand 9 9 0; hollow 1
+she was an inanimate puppet | hollow 0; rm olimpia; dark 0 .8; on nath .75 10 0; ps nath face; sfx s_wind .5
+Spalanzani was rolling | dark .55 .8; cam 3.8 1.6 4.6 5.6 1.3 3.0 4.0 1.6 4.4 5.6 1.4 3.0
+he gathered his strength | dark .2 1; rm spal; p spal kneel 2.8 2.9 .4; on nath .9 -20 0
+@c19_2
+^ | dark 0 .3; mus m_climax .3; ps spal point; on spal .9 10 0; lk spal nath; shake .3
+Coppelius—Coppelius—he's | on spal .55 -5 0
+worked for twenty years | on spal .6 12 0; ps spal fist; ps spal kneel
+speech—movement—mine | on spal .45 0 0; lk spal cam; shake .3
+there are the eyes | cam 2.6 1.0 4.4 2.6 .02 3.5 2.5 .6 4.1 2.6 .02 3.5; eyeb 1
+And now Nathanael saw | cam 2.5 .5 4.0 2.6 .02 3.5 2.55 .35 3.8 2.6 .02 3.5; r: sfx s_box .2; i: sfx s_scare .3
+threw them at him | eyeb 2; ps spal raise; on nath .7 0 0; ps nath horror; sfx s_impact .7; shake .7
+Then madness dug her | mus m_mad .5; eyeb 0; ring 2.4 1.5 4.0 .5 5; L 0 .5 0 1; L 2 1.4 .4 1; on nath .5 0 0; lk nath cam; im 1; dark 0
+Aha! aha! aha! Fire-wheel | ps nath raise; spin nath 4; ring 2.4 1.4 4.0 1.1 8; on nath 1.5 0 0; cam 2.4 1.4 5.2 2.4 1.4 4.0 3.4 1.4 4.9 2.4 1.4 4.0; shake .5; wait tap Turn_with_the_wheel|Draai_mee_met_het_rad 8 mad s_box; ring 2.4 1.4 4.0 1.3 11
+he threw himself upon | dark 1 .3; ring -; spin nath 0; shake 1; sfx s_impact .6
+He would certainly have strangled | sfx s_door 1; sfx s_steps 1 1.7; rm spal nath; dark .55 .5; p siegmund push 1.4 4.7 2.2; p guestm push 1.9 4.9 2.6; p townsman push 1.2 4.2 1.8; go siegmund 2.2 3.8 1.6 push; go guestm 2.7 4.0 1.6 push; cam 5.2 1.6 1.2 1.8 1.2 4.4 5.0 1.6 1.4 2.0 1.2 4.2
+Siegmund, with all his | dark .3 .6; on siegmund .7 10 0; ps siegmund both; shake .5
+Spin round, wooden doll | shake .8; ring 3.2 1.4 3.6 1.0 9; cam 3.2 1.5 5.0 3.2 1.4 3.6 3.2 1.4 4.6 3.2 1.4 3.6
+At length the united | ring -; dark .8 .8; shake .8; sfx s_impact .5
+His cries passed into | dark .3 1; im -; mus m_doll .35; rm guestm townsman siegmund; L 0 .7 0 2; L 2 0 0 1; p siegmund slump 2.3 3.32 2.4; on siegmund 1.2 -20 0
+taken away to the madhouse | cam 2.2 1.5 3.4 1.2 1.2 5.4 2.6 1.6 2.6 1.2 1.2 5.4; set door 1; dark 1 5; mus -
+
+#c20 Tea with suspicion|Thee met argwaan
+@c20_1
+^ | in void; dark 0 .6; mus m_theme .18; L 0 1.7 0; L 1 0 .4; L 2 0 0; pic 8 prof; pic 1 letter; p prof hand 1.2 -.38 2.65; ps prof sit; lk prof cam; free .2 1.8 3.0 1.55; on prof 1.1 15 0
+that he recovered completely | cam .9 1.45 1.0 -.28 1.35 -1.6 .5 1.4 .5 -.28 1.35 -1.6
+leave the university, for | in street; rm prof; sky .1 .9 0 0 .4; win .05 .2; em 0; L 0 0 0; L 1 .12 1.1; L 2 0 0; fog .02; p spal stand -1 -2.6 1.57; hd spal trunkm; go spal 9 1 .8; cam 4 1.6 2.6 -1 1.2 -2.4 5 1.6 2.6 2 1.2 -1; free 4 2 -2 1.6
+an imposture altogether | in ball; mus m_ball .1; amb s_crowd .6; guests 2; fog 0; win .1 .7; sky .1 .9 0 0 .5; L 0 .9 0; L 1 .1 1.0; L 2 .4 0; pic 7 family; pic 3 land; rm spal; cam 2 1.7 8 6 1.1 5 2.8 1.6 7.8 6 1.1 5; free 2.0 7.4 2.3 1.6
+Olimpia had been present | p olimpia stiff 6.6 6.0 -2.6 ; tint olimpia 1.1; cam 5 1.4 7.6 6.4 1.05 5.6 5.2 1.35 7.3 6.4 1.05 5.6
+Lawyers called it a cunning | rm olimpia; p townsman point 4.6 6.6 2.2; on townsman .8 10 0; hd townsman sheet
+unobserved by all except | on g3 .8 -10 0; ps g3 think; lk g3 cam
+everybody was very wise | cam 8.6 1.5 7.4 5.6 1.1 5.2 8.2 1.5 7.4 5.6 1.1 5.2; ps g1 hand; ps g4 hand; ps g2 think
+according to the declaration of | rm townsman; p guestm arm 5.2 6.8 2.7; on guestm .8 0 0; lk guestm cam
+sneezed oftener than she had | ps guestm face; on guestm .6 10 0; wait tap Yawn,_so_that_no_one_suspects_you|Gaap,_zodat_niemand_je_verdenkt 4 yawn s_breath; ps guestm yawn
+the winding up of the | sfx s_wind .8; on guestm .7 -10 0; ps guestm point; dark 1 6
+@c20_2
+^ | dark 0 .5; rm guestm; guests 2; L 0 .9 0; L 1 .1 1.0; amb s_crowd .4; p prof stand 5.6 6.9 2.9; ps prof holdb; on prof .9 10 0; sfx s_box .4
+My most honourable ladies | ps prof raise; lk prof cam; on prof .7 -5 0
+You understand me? Sapienti | on prof .5 0 0; ps prof point
+did not rest satisfied | rm prof; cam 1.8 1.5 6.6 6 1.1 5.4 2.2 1.5 6.8 6 1.1 5.4; ps g3 cross; ps g4 cross; ps g1 think
+an absurd mistrust of human | on g2 .7 0 0; lk g2 cam; lk g1 g2; r: sfx s_box .2; i: sfx s_wind .3
+Several lovers, in order | dance 1; mus m_ball .28; cam 8.8 1.6 7.8 6 1.1 4.4 8.2 1.6 7.8 6 1.1 4.4
+should embroider or knit | dance 0; p clara#2 sew .48 4.4 1.5708; p guestm read .5 5.1 1.8; hd guestm sheet; lk guestm clara#2; cam 2.6 1.3 5.4 .5 .95 4.7 2.3 1.25 5.2 .5 .95 4.7; mus m_day .2
+frequently speak in such | on clara#2 .8 10 0; ps clara#2 hand; ps clara#2 sit; lk clara#2 guestm
+bonds of love were | ps guestm sit; p guestm hug .75 4.95 -2.4; cam 2.0 1.3 4.0 .6 1 4.6 1.8 1.3 4.1 .6 1 4.6
+gradually relaxed and fell | rm clara#2 guestm; p guestw cross 3.4 7.6 -.9; p guestm stand 4.6 7.2 1.2; go guestm 7.6 8.0 .8; cam 2.2 1.5 6.2 4 1.3 7.5 2.2 1.5 6.0 4.2 1.3 7.5
+I cannot really be made | rm guestw; p guestm hand 5.0 7.0 2.8; on guestm .7 0 0; lk guestm cam
+yawned to an incredible | allyawn 1; cam 2 1.6 8 6 1.1 5 3 1.6 7.6 6 1.1 5; wait tap Yawn_along|Gaap_mee 5 yawn2 s_breath
+Spalanzani was obliged | allyawn 0; guests 0; amb - 0; rm guestm; L 0 .2 0 3; L 2 .6 0 3; cam 6 1.6 7.8 6 1 1 6 1.8 8.4 6 1.2 1; mus m_doll .25
+Coppola, too, had also | cam 1.6 1.4 7.4 9.6 1.0 2 2.2 1.4 7.0 9.6 1.0 2; i: sfx s_breath .5; r: sfx s_door .4; dark 1 4
+
+#c21 Awake|Wakker
+@c21_1
+^ | in clara; dark 1; set shut 1; mus m_day .28; amb s_garden .5; sky .6 1.4 0 0 .5; L 0 0 0; L 1 1.0 .8; L 2 .2 .7; pic 7 family; pic 2 father; p nath lie .62 3.2 0 .66; p clara kneel 1.4 2.7 -1.4; p mother cross 2.5 3.4 -1.7; p lothair stand 2.9 2.8 -1.8; lk clara nath; lk mother nath; lk lothair nath; shut nath 1; free 3.6 3.6 -2.2 1.55; cam .7 .95 2.5 1.6 1.5 2.7 .7 .95 2.5 1.5 1.4 2.8; wait hold Open_your_eyes|Doe_je_ogen_open 1.8 wakeup -; dark 0 2; shut nath 0
+experienced an indescribable | on clara .8 0 0; lk clara cam
+He lay on his own bed | cam 3.9 1.6 4.2 1.2 .9 3 3.5 1.55 4.0 1.2 .9 3
+At last, at last | on clara .6 -10 0; lk clara nath
+clasped him in her arms | p clara hugk 1.12 2.9 -1.2; p nath sitbed .62 3.3 0 .62; cam 2.3 1.3 1.6 .8 1.0 2.9 2.1 1.25 1.8 .8 1.0 2.9
+My Clara, my Clara | on nath .7 35 0; lk nath clara
+Siegmund, who had staunchly | p siegmund stand 3.8 4.9 -2.6; set door 1 .6; go siegmund 2.2 3.0 1.0; cam 1.5 1.5 1.2 2.8 1.2 3.8 1.5 1.5 1.4 2.4 1.2 3.4; lk siegmund nath
+My faithful brother | ps nath hand; lk nath siegmund; on nath .8 50 0
+Every trace of insanity | on nath .7 25 0; cam 3.6 1.5 1.6 1.4 1 3 3.3 1.5 1.8 1.4 1 3
+he quickly recovered | p nath stand 1.9 1.2 2.9; p clara stand 2.4 1.3 -2.8; rm mother lothair siegmund; lk nath -; lk clara nath; cam 2.6 1.5 4.0 2.1 1.3 .8 2.4 1.5 3.4 2.1 1.35 .6
+a niggardly old uncle | p mother read 2.25 1.44 3.1416; hd mother sheet; rm nath clara; on mother .9 -30 .05
+a small estate, pleasantly | in garden; sky .3 1.5 0 0 .9; L 0 1.4 .4; L 1 .1 .9; L 2 0 0; win .05 .25; amb s_garden .8; rm mother; cam -8 2.2 9 0 2 -8 -6.5 2.1 8.4 0 2 -8; free 0 4 3.1 1.55
+There they resolved to go | p nath stand -.4 2.4 3.1; p clara stand .4 2.4 3.1; p mother stand 1.3 2.8 3.1; p lothair stand -1.3 2.8 3.1; cam 0 1.6 6.4 0 1.4 -6 0 1.7 5.8 0 1.5 -6
+gentler and more childlike | on nath .9 -160 .02; turn nath -.2; lk nath clara
+None of them ever reminded | cam -3 1.5 .4 0 1.2 2.4 -2.4 1.5 .8 0 1.2 2.4; turn clara -.6; turn mother -.6; turn lothair .6
+when Siegmund took leave | p siegmund stand 1.0 5.0 -2.6; p nath hand .6 4.3 .5; rm mother lothair; p clara stand -.6 1.6 .4; lk siegmund nath; lk nath siegmund; on nath .8 15 0
+Yes, it was Clara | on clara .8 0 0; lk clara cam; ps clara laugh
+Siegmund would not let him | on siegmund .8 -50 0; ps siegmund hand
+too vividly and too intensely | cam 2.6 1.6 7.2 .8 1.2 4.6 3.4 1.9 8.4 .8 1 4.6; r: L 0 1 .3 3; i: L 0 .4 .3 3; dark 1 5
+
+#c22 The tower|De toren
+@c22_1
+^ | in street; amb s_busy .2; mus m_day .25; sky .3 1.5 0 0 .8; fog .008; win .03 .3; em 0; L 0 0 0; L 1 .5 1.3; L 2 0 0; p nath stand -9 .4 1.57; p clara stand -9 1.2 1.57; p mother stand -10.2 .2 1.57; p lothair stand -10.4 1.4 1.57; p maid carry -11.2 .8 1.57; go nath 1 .4 .75; go clara 1 1.2 .75; go mother 0 .2 .75; go lothair -.4 1.4 .75; go maid -1.2 .8 .75; free -4 2 1.5 1.55; cam -3 1.6 2.9 -8 1.2 .8 -.6 1.6 2.9 -5 1.2 .8
+the lofty tower of the | L 1 .2 .8 2; in tstair; sky .3 1.5 0 0 .8; L 0 0 0; L 1 .3 1.3; cam 0 .5 1.2 .3 10 .2 .2 .6 1.4 0 10 0
+Come," said Clara | in street; p clara stand 0 .8 1.2; p nath stand .9 1.2 -1.6; p lothair stand -.9 1.6 1.2; p mother stand -1.6 .4 1.3; p maid carry -2.2 1.0 1.4; lk clara nath; lk nath clara; on clara .8 10 0; L 1 .5 1.3
+No sooner said than done | in tstair; rm mother maid lothair; amb s_tower .3; L 0 .6 0; L 1 .3 1.3; climb 0; wait hold Climb_the_tower|Beklim_de_toren 7 climb s_steps
+their mother, however, went | in street; climb -; L 0 0 0; L 1 .5 1.3; p mother stand 1 .4 1.57; p maid carry 0 1.0 1.57; go mother 6 .4 .8; go maid 5 1.0 .8; p lothair cross -1.4 1.4 1.2; rm nath clara; cam -2.8 1.5 2.8 3 1.2 .4 -2.6 1.5 2.8 4 1.2 .4
+Lothair, not feeling inclined | on lothair .9 10 0; lk lothair 2 9 1
+There the two lovers stood | in tower; amb s_tower .8; mus m_theme .28; sky .35 1.5 0 0 .8; fog .0008; L 0 1.4 .4; L 1 .1 .9; L 2 0 0; p nath stand -.3 2.3 0; p clara stand .3 2.3 0; free -1.8 1.8 .2 1.55; cam 2.6 1.6 2.7 -.3 1.35 2.3 2.2 1.6 2.75 -.3 1.35 2.3
+gazed out into the | cam 0 1.7 2.2 2 -6 40 0 1.75 2.9 6 -12 40; lens 1.02; wait find 60 4 150 Look_at_the_distant_hills|Kijk_naar_de_verre_heuvels; lens 0
+@c22_2
+^ | p nath stand -.3 2.3 0; p clara point .4 2.4 .2; L 0 1.4 .4; L 1 .1 .9; amb s_tower .7; on clara .8 10 0; mus -
+walking towards us | cam .9 1.95 3.1 14 -39 34 .9 1.95 3.1 14 -39 34 2.4 4.2
+Mechanically he put his hand | on nath .8 -15 0; hd nath glass; ps nath holdb; sfx s_box .3
+looked for the bush | ps nath glass; on nath .6 40 0
+Clara stood in front | p clara stand .1 2.55 3.14; lk clara cam; lens 3.4; cam -.3 1.6 1.5 .1 1.52 2.5; glow clara 1
+Then a convulsive thrill | lens 0; on nath .55 0 0; lk nath cam; hd nath -; ps nath stand; im .7; L 0 .7 .2 2; mus m_mad .3; amb s_tower .9
+soon they began to roll | on nath .4 0 .02; shake .4; ey nath .04
+he yelled fearfully | ps nath horror; on nath .7 0 -.05; shake .8; sfx s_scare .4
+Leaping up high in the air | ps nath raise; ring -.3 1.5 2.0 1.0 8; cam 2.0 .5 2.4 -.4 1.6 2.2 1.8 .5 2.6 -.4 1.6 2.2
+Spin round, wooden doll | spin nath 5; im 1; cam -2.2 1.5 2.4 -.3 1.4 2.2 -2.0 1.5 2.6 -.3 1.4 2.2; shake .5
+With the strength of a giant | dark 1 .4; ring -; spin nath 0; rm nath clara; mus m_mad .45
+Lothair heard the madman | in tstair; im 0; rm nath clara; L 0 .6 0; L 1 .25 1.1; dark 0 .3; climb 0; amb s_tower .3; wait tap Run!_tap_quickly|Ren!_tik_snel 14 climb s_steps
+the door of the second | shake .5; sfx s_impact .7; cam .3 9.9 -.6 -1.8 9.6 -1.6 .1 9.9 -.8 -1.8 9.6 -1.6; climb -
+Clara's scream for help | sfx s_impact .8; shake .7
+which at length gave way | sfx s_door 1; sfx s_impact 1; flash .5; shake 1
+Clara's cries were growing | cam -.4 9.6 .4 0 11 0 0 9.8 .2 0 11 0
+She is killed—murdered | p lothair fist -1.75 -1.2 0 9.52; on lothair .7 0 -.1; lk lothair cam
+burst the door off | sfx s_impact 1; shake 1; flash .8; dark 1 .2; rm lothair
+Good God! there was Clara | in tower; dark .75 .3; sky .3 1.4 0 0 .7; L 0 .8 .3; L 1 .05 .8; amb s_tower 1; cam 1 1.7 2.7 2 -34 38 1 1.8 3.1 2 -38 24
+Lothair seized his sister | dark 1 .15; flash .7; shake 1; sfx s_impact .8
+sent him reeling backwards | dark .1 .4; p lothair hug .9 1.9 .5; p clara limp 1.25 2.1 -1.2 .9; mus m_build .3; cam 2.6 1.5 .4 1.0 1.2 2.0 2.4 1.5 .6 1.0 1.2 2.0
+@c22_3
+^ | dark 0 .3; p lothair kneelw 1.0 1.9 .5; p clara limp 1.2 2.3 -1.57 .12; on lothair .9 -30 .1; im .2; mus m_theme .2
+But Nathanael ran round | rm lothair clara; p nath raise -2.2 2.1 1.57; runround 1; im 1; mus m_mad .45; ring 0 1.6 0 2.4 3; cam 2.6 1.6 2.6 -1 1.3 1.8 2.6 1.5 2.7 -1 1.3 2.0
+The people heard the wild | in street; runround 0; ring -; rm nath; im 0; amb s_crowd .8; sky .3 1.4 0 0 .7; L 0 0 0; L 1 .5 1.3; L 2 0 0; mus m_build .25; p guestm stand -1 .6 .4; p guestw point 0 1.0 .2; p townsman stand 1 .4 -.2; p maid horror -2 1.2 .5; p prof stand 2 1.4 -.3; lk guestm 0 14 9; lk guestw 0 14 9; lk townsman 0 14 9; lk maid 0 14 9; lk prof 0 14 9; free 3.4 2.4 -2 1.55; cam 3.4 .9 3.0 0 1.3 .8 3.0 .8 3.0 0 1.5 .8
+towered the advocate Coppelius | p coppelius stand .3 -.8 0; sz coppelius 1.28; on coppelius 1.6 0 -.6; hd coppelius cane; mus m_climax .3; i: ey coppelius .06
+gone straight to the market | on coppelius .7 -10 -.05; lk coppelius cam
+wait a bit; he'll come | ps coppelius laugh; on coppelius .5 5 -.05
+gazing upwards along with | ps coppelius cross; lk coppelius 0 14 9; cam 0 .6 2.6 .2 1.9 -.8 0 .5 2.4 .2 2.1 -.8; dark .5 4
+All at once Nathanael | rm coppelius guestm guestw townsman maid prof; in tower; dark 0 .3; amb s_tower 1; mus -; sky .3 1.4 0 0 .7; L 0 .8 .3; L 1 .05 .8; cam 0 1.9 3.0 0 -36 24 0 1.95 3.2 0 -38 19
+foine oyes! foine | flash .5; dark 1 .5; amb s_tower .8
+When Nathanael lay | dark .9 1; amb s_tower .5; mus m_doll .22; in street; L 0 0 0; L 1 .1 .7 ; sky .2 .8 0 0 .5; cam 0 1.5 1.0 10 5 0 0 1.5 1.0 14 6 0
+Coppelius had disappeared | dark .15 2; p guestm face -3 .6 1.2; p guestw cross -4 1 1.4; cam -2 1.6 1.6 15 1.4 .6 0 1.6 1.4 15 1.4 .6; p coppelius stand 11 .4 1.57; hd coppelius cane; go coppelius 15.6 .4 .9; dark 1 7
+
+#c23 Several years afterwards|Enige jaren later
+@c23_1
+^ | in garden; dark 0 2; mus m_day .34; amb s_garden .8; sky .4 1.5 0 0 .9; fog .004; win .05 .25; L 0 1.4 .4; L 1 .1 .9; L 2 0 0; p clara sit 1.0 -7.7 .1; p lothair stand 9 9 0; rm lothair; p guestm sit 1.7 -7.7 -.1; lk clara guestm; lk guestm clara; bench 1; p boy sit .6 -6.0 2.6; p boy#2 stand 1.9 -5.8 -2.8; free -1 .5 2.8 1.55; cam -4 1.9 4 1 1 -7 -2.6 1.7 1.6 1 1 -7
+whilst two bright boys | cam -1.2 1.0 -4.4 1.2 .7 -6.6 -.8 1.0 -4.6 1.2 .7 -6.6; ps boy laugh; hd boy#2 pstick; lk boy#2 boy
+From this it may be | on clara .9 10 0; lk clara cam; ps clara laugh
+her cheerful, blithesome | on clara .7 -8 0
+and which Nathanael, with | mus m_theme .34; cam 1.4 1.8 -3 0 2.2 6 1.0 2.4 -1 0 3 10; r: L 0 1 .4 5; i: p coppelius stand -.2 7.0 3.14 .1; i: tint coppelius .3
+never have been able | cam 0 2.4 0 0 4.5 14 0 3.4 -1 0 6 14; dark 1 4
