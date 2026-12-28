@@ -77,7 +77,7 @@ if os.path.exists(t):
 else:no('build/tst is missing: run build.sh')
 o=ROOT+'/build/erroroffline.opk'
 if not os.path.exists(o) or os.path.getmtime(o)<os.path.getmtime(ROOT+'/build/data/day.bin'):no('the OPK is older than the data: run build.sh')
-elif os.path.getsize(o)>18e6:no('the OPK is over 18 MB')
+elif os.path.getsize(o)>38e6:no('the OPK is over 38 MB')   # his clip alone is 12.5 MB; over 25 MiB pub.sh sends it in parts
 for w in warn:print('look at:',w)
 for b in bad:print('NO:',b)
 print('this day may go out' if not bad else f'{len(bad)} things to fix');sys.exit(bool(bad))

@@ -29,3 +29,18 @@
 - show facts: the school bell on Texel that rang on in the holidays; Harmen's cramp; wind force five = combing your hair
 - way in: a space hopper without brakes, it runs empty beside the desk
 - greeting: third Christmas day, nothing has to
+## 2026-12-28, number 3, code 482
+- paper: sun and wind force five to six; cameras at the Kooybrug that count litter, the dogs' walk of Old Year's Day at Paal 9; skating titles in Thialf, Wisdom the albatross with a new mate; the beach race on Texel, the new wild cat of Bolivia, dogs that eavesdrop; 1107 runs in Melbourne
+- letter: Piet, who hangs the numbers on the scoreboard in Melbourne, to his mother: summer, he misses the ice
+- songs: Windkracht zes (gypsy jazz, a hat blows away), Een duwtje in de rug (folk pop, a kite), De wind gaat zitten (jazz ballad), De maan en de rode ster (lullaby waltz, felt piano)
+- radio play 3: nobody rang the bell, the rope still swings; wet prints of small bare feet from the rail to the wheelhouse and not back; the crew below asks who is ringing; his lamp burns, he did not light it; a new course on the chart in pencil (4-8-2) to a place where nothing is, with a cross; the chair turns: "je bent laat, Harmen" (in the picture: small, wet dark hair, a key on a string)
+- question: what may the wind take along: a worry, a chore, my hairdo
+- diary: the rainbow walked on with every step, she waved back (27)
+- time machine: Tuesday 28 December 1926, thaw after minus 3.5, Victoria scores 1107 (Ponsford 352), Arthur Mailey and the man with the bowler hat, the Hercules airliner to India, half moon
+- documentary: 28,800 bath toys lost in 1992, Ebbesmeyer, the gyre of three years, over the North Pole
+- riddle: no mouth but whistles, no hand but slams the door = the wind; slide picture: the duck in the bath
+- find 3 of set 1: the key without a lock, wet sand in the holes
+- walk: geysers in Iceland at 22:00
+- show facts: dogs learn words by listening; Harmen's knee thinks it is Wednesday; wind force six is an opinion; Harmen whistled, it was the kettle
+- way in: the bath on wheels with the shower curtain for a sail, the duck steers
+- greeting: Monday, with the wind behind

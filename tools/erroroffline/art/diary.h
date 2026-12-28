@@ -2,6 +2,10 @@
  * db(x,y,w,h,colour,line) box, de(cx,cy,rx,ry,colour,line) ellipse, dtri(cx,top,halfwidth,height,colour) triangle, ds(x0,y0,x1,y1,width,colour) line,
  * dp(x,y,colour) dot, dme(x,y,arm) Glovia herself with her feet at x,y; T(text,px_+x,py_+y,1,colour) words. Ink is DI. Movement: ot (seconds). */
 #define DI 0x3a2c30
+static void dd_20261227(void){db(0,0,168,60,0x9cc4e0,0);db(0,60,168,28,0x7ab060,0);ds(0,60,168,60,1,DI);{static const u32 RB[5]={0xe05a48,0xf0a040,0xf4dc58,0x68b868,0x5a80d0};int o=(int)(ot*1.1f)%18;for(int k=0;k<5;k++)for(int a=0;a<44;a++){float A=a*.0714f;int x=112+o+(50-k*4)*cosf(A),y=64-(50-k*4)*sinf(A);if(y<62){dp(x,y,RB[k]);dp(x+1,y,RB[k]);dp(x,y+1,RB[k]);dp(x+1,y+1,RB[k]);}}
+  /* it has little feet, and it walks on */for(int f=0;f<2;f++){int x=f?162+o:66+o,s=((int)(ot*4)+f)&1;if(x<164){ds(x,60,x-3,66-s*2,1,DI);ds(x+4,60,x+6,64+s*2,1,DI);ds(x-3,66-s*2,x,66-s*2,2,0xd04030);ds(x+6,64+s*2,x+9,64+s*2,2,0xd04030);}}}
+  de(20,14,9,9,0xf8d850,1);for(int i=0;i<8;i++){float a=i*.785f+ot*.3f;ds(20+12*cosf(a),14+12*sinf(a),20+16*cosf(a),14+16*sinf(a),1,0xe0a030);}for(int i=0;i<7;i++)ds(40+i*18,72+(i&1)*7,43+i*18,69+(i&1)*7,1,0x3a7a40);
+  dme(40+(int)(ot*3)%2,82,1);ds(50,56,53,46,1,DI);T("hee!",px_+30,py_+26,1,0x5a4ab0);}
 static void dd_20261226(void){db(0,0,168,66,0xe0a868,0);for(int i=0;i<5;i++)ds(0,8+i*13,168,8+i*13,1,0xa8703a);db(0,66,168,22,0x9a6a48,0);ds(0,66,168,66,1,DI);
   /* the radio that worked for the first time, dancing on its table */{int b=(int)(ot*3)&1;db(60,58,50,5,0xb87a48,1);ds(65,63,62,84,2,DI);ds(105,63,108,84,2,DI);db(66,34-b,38,24,0xc8504a,1);de(77,46-b,8,8,0xf4e0b0,1);for(int i=-1;i<2;i++)ds(71,46-b+i*3,83,46-b+i*3,1,DI);db(89,38-b,12,6,0xf8e890,1);de(92,51-b,2,2,0xf4f0ea,1);de(98,51-b,2,2,0xf4f0ea,1);ds(100,34-b,111,14-b,1,DI);de(112,13-b,2,2,0xe04848,1);}
   /* notes */for(int i=0;i<6;i++){float a=fmodf(ot*.22f+i*.167f,1);int x=88+(i&1?1:-1)*(8+a*46),y=30-a*24+4*sinf(a*9+i);static const u32 Q[3]={0x5a4ab0,0xe04878,0x2a8a78};de(x,y,2.6f,2,Q[i%3],0);ds(x+2,y,x+2,y-9,1,Q[i%3]);ds(x+2,y-9,x+6,y-7,1,Q[i%3]);}

@@ -13,12 +13,14 @@ static void bitem(int k,int x,int y){ /* the find itself, in a 40x28 picture */
 /* threads on the pin board: which finds belong together */
 static const u8 SG[7][2]={{0,3},{1,3},{1,4},{2,4},{3,5},{3,4},{4,6}};
 #define TRSN 7
-/* today's find (2: the old photo), big, on the velvet cushion: x = middle, y = top of the cushion */
-static void treasure_big(int x,int y){ /* the old photo, leaning on the cushion: the hut when it was young, and somebody with a lantern */
- float q=floorf(ot*12)/12;const int w=84,h=62;int X=x-w/2,Y=y-h-2;for(int j=0;j<h+8;j++)for(int i=0;i<w+8;i++)if((i+j)&1)put(X-1+i,Y+j,0x140a10);
- for(int j=0;j<h;j++)for(int i=0;i<w;i++){int e=i<4||j<4||i>=w-4||j>=h-4;float v;if(e)v=9.6f+(ns(i*.2f,j*.2f)-.5f)*1.6f;else if(j<41){v=7.4f+(ns(i*.09f,j*.11f)-.5f)*2.4f-j*.02f;}else v=4.4f+(ns(i*.2f,j*.5f)-.5f)*2.4f;v-=1.8f*((i-w/2)*(i-w/2)/1764.f+(j-h/2)*(j-h/2)/961.f);if(i-j>w-12)v=3;put(X+i,Y+j,rp(SEP,12,v,i,j));}
- /* the hut, with a straight roof and a young pine tree */int hx=X+16,hy=Y+46;for(int j=0;j<19;j++)for(int i=0;i<38;i++)put(hx+i,hy-19+j,rp(SEP,12,(j%4==0?2.4f:4.8f)-i*.03f,i,j));for(int j=0;j<13;j++)rect(hx-5+j,hy-19-j,48-2*j,1,j==0?0x21160f:0x46301f);rect(hx+27,hy-36,5,9,0x322216);rect(hx+5,hy-13,8,7,0xf8eacb);rect(hx+8,hy-13,1,7,0x46301f);rect(hx+5,hy-10,8,1,0x46301f);rect(hx+20,hy-15,9,15,0x21160f);
- for(int k=0;k<6;k++){float a=fmodf(q*.12f+k/6.f,1);int r=1+a*3;for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++)if(i*i+j*j<=r*r&&(B4[j&3][i&3]+.5f)/16<.7f*(1-a)&&hy-37-a*9+j>Y+3)put(hx+29+a*7+i,hy-37-a*9+j,0xead3a9);}
- for(int j=0;j<20;j++)rect(X+68-j/4,Y+22+j,1+j/2,1,j%5<2?0x46301f:0x5d412a);rect(X+68,Y+42,2,5,0x322216);
- /* who is that? */int fx=hx+38,fy=hy+7;rect(fx-3,fy-13,7,11,0x21160f);rect(fx-3,fy-2,2,5,0x140d0a);rect(fx+2,fy-2,2,5,0x140d0a);disc(fx+.5f,fy-16,3,3.4f,SEP+5,5,2.4f,1.4f);rect(fx-4,fy-20,9,2,0x140d0a);rect(fx-2,fy-22,5,2,0x140d0a);rect(fx+4,fy-11,4,2,0x21160f);rect(fx+8,fy-10,4,6,0x322216);{int g=1+((int)(ot*6)%3==0);rect(fx+9,fy-9,2,4,0xfff2c0);for(int j=-9;j<=9;j++)for(int i=-9;i<=9;i++){float d=sqrtf(i*i+j*j);if(d>2&&d<8+g&&(B4[j&3][i&3]+.5f)/16<.6f*(1-d/(8+g))&&fy-7+j<Y+h-4)put(fx+10+i,fy-7+j,0xfccb62);}}
- /* a clip of copper, and light that slides over the glossy paper */rect(x-5,Y-3,10,6,0x8a4a28);rect(x-5,Y-3,10,1,0xf0b060);{int s=(int)(fmodf(ot*26,190))-20;for(int j=3;j<h-3;j++)for(int i=0;i<5;i++){int px=s-j/2+i;if(px>3&&px<w-4&&((i+j)&1)){u8*p=fb[Y+j][X+px];p[0]=cl(p[0]+38,0,255);p[1]=cl(p[1]+34,0,255);p[2]=cl(p[2]+26,0,255);}}}}
+/* today's find (3: a key without a lock), big, on the velvet cushion: x = middle, y = top of the cushion */
+static void treasure_big(int x,int y){static const u32 IR[8]={0x1a1210,0x33211a,0x553626,0x7e5430,0xa97a3c,0xd0a450,0xf0d080,0xfff4cc};float q=floorf(ot*12)/12;int Y=y-17;
+ #define KV(a,b) (3.6f-(b)*1.9f-(a)*.6f+(ns((a)*3+40,(b)*3+q*0)-.5f)*1.6f)
+ for(int j=0;j<9;j++)for(int i=-44;i<46;i++)if(((i+j)&1)&&fabsf(i)<44-j*2)put(x+i,y-7+j,0x140a10);
+ /* the bow: three rings like a clover, with a small lighthouse cut out */for(int r_=0;r_<3;r_++){float cx=x-33+(r_==0?-9:4),cy=Y+(r_==0?0:r_==1?-11:11);for(int j=-13;j<=13;j++)for(int i=-13;i<=13;i++){float d=sqrtf(i*i+j*j);if(d<12.4f&&d>6.2f){float a=(d-9.3f)/3.1f;put(cx+i,cy+j,rp(IR,8,4.3f-(i*.5f+j*.9f)/d*2.f-a*a*1.6f+(ns(i*.3f+r_*9,j*.3f)-.5f)*1.6f,(int)cx+i,(int)cy+j));}}}
+ /* the long stem, with rings */for(int i=-22;i<46;i++){float R=(i>-20&&i<-14)||(i>-10&&i<-7)?6.4f:(i>38&&i<41)?5.4f:3.6f;for(int j=-R;j<=R;j++)put(x+i,Y+j,rp(IR,8,4.2f-j/R*2.3f+(ns(i*.25f,j*.5f)-.5f)*1.8f,x+i,Y+j));}
+ /* the bit: a strange pattern, no lock has it */static const char*BT[5]={"####.####","####.####","##.####.#","#..####..","#...##..."};for(int j=0;j<5;j++)for(int i=0;i<9;i++)if(BT[j][i]=='#')for(int b=0;b<3;b++)for(int a=0;a<2;a++)put(x+24+i*2+a,Y+4+j*3+b,rp(IR,8,4.4f-i*.26f-(b==2)*1.2f+(ns(i*.7f,j*.7f)-.5f)*1.6f,x+i,Y+j*3+b));
+ /* wet sand in the holes, and a drop now and then */for(int k=0;k<46;k++){int s=k%3;float cx=x-33+(s==0?-9:4),cy=Y+(s==0?0:s==1?-11:11);put(cx-5+hf(k,1)*11,cy+2+hf(k,2)*4,k&1?0xc8a468:0x8a6a3c);}for(int k=0;k<14;k++)put(x-46+hf(k,3)*90,y-1-hf(k,4)*3,k&1?0xe0c088:0xa88450);{float a=fmodf(ot*.34f,1);if(a<.55f){float r=a/.55f;rect(x-28,Y+20+r*2,2,1+r*2,0x9ad0e8);}else if(a<.8f){float r=(a-.55f)/.25f;rect(x-28,Y+24+r*r*14,2,3,0x9ad0e8);}}
+ /* a gleam that runs along the stem */{float a=fmodf(ot*.4f,1.6f);int X=x-24+a*72;if(a<1)for(int j=-3;j<0;j++){put(X+j,Y+j,0xffffff);put(X+j+1,Y+j,0xffffff);}int s=(int)(ot*3)%6;if(s<2){rect(x-46-1,Y-1-9,3,1,0xffffff);rect(x-46,Y-2-9,1,3,0xffffff);}}
+ #undef KV
+}

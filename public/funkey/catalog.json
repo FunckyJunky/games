@@ -124,18 +124,30 @@
     {
       "id": "erroroffline",
       "name": "Glovia",
-      "version": "2026.12.27.9",
+      "version": "2026.12.28",
       "built": "2026-12-28",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 25505792,
-      "sha256": "e2ae86c5c695cdc8697114c2b436ff272ef0669f7bda2e5a39f4a2c1fcce5ccd",
+      "size": 26009600,
+      "sha256": "9f751d6efd6099df3b38544b8c474473494b7730ed037d360c093e9a95435651",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Nieuw: de app heet nu Glovia. En ze kan alles wat ze bewaart als geluid naar je telefoon zingen, zonder kabel: Opties, Beta: geluidslink. Open op je telefoon error.blue/glovia en tik op Luister. Daar staan nu ook het dagboek en alle syncs."
+      "notes": "Een sleutel zonder slot, een badeend die de oceaan overstak, aflevering drie van de Grietje, en Glovia komt met een heel ander voertuig naar de studio. Buiten: zon en een harde wind.",
+      "parts": [
+        {
+          "path": "opkparts/erroroffline/erroroffline-9f751d6efd60.000",
+          "size": 25165824,
+          "sha256": "5f9049e8f6e6fc5bfa6cd7f9fad7ee60571488efa68b5ffc8cb7829fec1b7094"
+        },
+        {
+          "path": "opkparts/erroroffline/erroroffline-9f751d6efd60.001",
+          "size": 843776,
+          "sha256": "f8d9dc1f3a575d656062cecf4d1fccf023d91a6884964815db6d683db5991dc0"
+        }
+      ]
     },
     {
       "id": "barometer",
@@ -454,7 +466,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-28T05:41Z",
+  "updated": "2026-12-28T06:16Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

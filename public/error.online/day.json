@@ -1,118 +1,118 @@
 {
- "date": "2026-12-27",
- "version": "2026.12.27.9",
+ "date": "2026-12-28",
+ "version": "2026.12.28",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "e2ae86c5c695cdc8697114c2b436ff272ef0669f7bda2e5a39f4a2c1fcce5ccd",
- "size": 25505792,
- "wasm": "b8b418dbc8da",
- "kijk": "5d7af9982cca",
- "at": "2026-12-28T02:11:57Z",
+ "sha": "9f751d6efd6099df3b38544b8c474473494b7730ed037d360c093e9a95435651",
+ "size": 26009600,
+ "wasm": "f93f82c6cd7e",
+ "kijk": "bde22a1583e8",
+ "at": "2026-12-28T06:17:47Z",
  "clips": [
   "Learning Life From You"
  ],
- "song": "Zon met een buitje",
+ "song": "Windkracht zes",
  "songs": [
   {
    "slot": 1,
-   "f": "2026-12-27-1.mp3",
-   "name": "Vijf uur zon",
+   "f": "2026-12-28-1.mp3",
+   "name": "Een duwtje in de rug",
    "len": 60.0,
    "lines": [
     [
-     6.36,
-     14.82,
-     "Vijf uur zon, die maak ik op tot aan de laatste straal"
+     16.22,
+     20.94,
+     "Kom maar mee, de dijk is droog de zon hangt laag en goud"
     ],
     [
-     15.42,
-     24.1,
-     "mijn hoed gaat er vandoor in galop ik volg hem helemaal"
+     19.84,
+     25.0,
+     "mijn vlieger trekt zichzelf omhoog mijn thee is veel te koud"
     ],
     [
-     29.54,
-     37.24,
-     "Over de haven, over de kade langs elke meeuw die lacht"
+     24.8,
+     29.22,
+     "Een duwtje in de rug zo kom je wel bij zee"
     ],
     [
-     37.08,
-     45.16,
-     "wie nu niet loopt, die heeft het laat om vijf uur is het nacht"
+     28.96,
+     33.24,
+     "en moet je straks weer terug dan loop ik met je mee"
     ]
    ]
   },
   {
    "slot": 2,
-   "f": "2026-12-27-2.mp3",
-   "name": "Lichtjes over het eiland",
+   "f": "2026-12-28-2.mp3",
+   "name": "De wind gaat zitten",
    "len": 60.0,
    "lines": [
     [
-     4.72,
-     14.68,
-     "Een rij lampjes op de weg rijdt langzaam door de kou"
+     10.48,
+     19.66,
+     "De wind gaat zitten in een stoel hij is een beetje moe"
     ],
     [
-     17.8,
-     27.86,
-     "ze hebben niet zoveel gezegd maar ze zwaaien wel naar jou"
+     19.66,
+     28.48,
+     "ik weet precies wat ik bedoel maar doe mijn ogen toe"
     ],
     [
-     31.36,
-     41.42,
-     "Lichtjes over het eiland de avond trekt zijn jas aan"
+     32.3,
+     41.32,
+     "Een lampje bij het raam en buiten gaat de zee"
     ],
     [
-     44.76,
-     54.52,
-     "en aan de overkant blijft er nog eentje aan"
+     41.02,
+     52.22,
+     "ze komt en gaat, ze komt en gaat en neemt de uren mee"
     ]
    ]
   },
   {
    "slot": 3,
-   "f": "2026-12-27-3.mp3",
-   "name": "Regen op het dak",
+   "f": "2026-12-28-3.mp3",
+   "name": "De maan en de rode ster",
    "len": 60.0,
    "lines": [
     [
-     17.66,
-     23.92,
-     "Regen op het dak tikt de uren klein"
+     10.26,
+     17.72,
+     "De maan loopt met een rode ster heel zachtjes langs het dak"
     ],
     [
-     23.72,
-     29.8,
-     "leg de dag maar in een vak morgen mag er zijn"
+     18.9,
+     27.0,
+     "van hier naar daar is niet zo ver de nacht gaat op zijn gemak"
     ],
     [
-     28.7,
-     37.42,
-     "Drup, zegt de goot drup, zegt het raam"
+     33.62,
+     41.26,
+     "Slaap maar, dijk, slaap maar, duin slaap maar, boot aan je touw"
     ],
     [
-     37.02,
-     43.36,
-     "de zee wiegt elke boot en fluistert zacht je naam"
+     42.48,
+     50.88,
+     "de wind gaat liggen in de tuin en morgen waait voor jou"
     ]
    ]
   }
  ],
  "know": {
   "krant": [
-   "Vandaag zon en een buitje, 9 graden en een stevige wind: De zon schijnt zo'n vijf uur. Vanavond komt de regen.",
-   "Den Helder en Texel: Het Glazen Huis op Willemsoord haalde 36.760 euro op voor de Brandwonden Stichting. (Rodi) Vanavond om 17 uur: trekkers vol lampjes rijden een ronde over het eiland. (Texelse Courant)",
-   "Nederland en de wereld: Een maskergors uit Azië is verdwaald in Breukelen. Hij is hier pas elf keer gezien. (NOS) In een steen uit Kansas zat een bloem verstopt: 100 miljoen jaar oud, 1,5 mm hoog. (ScienceDaily)",
-   "Sport en sterren: Veldrijden in Namen: modder en een kasteel. (WielerFlits) WK darts: Wattimena en Doets gooien vandaag. (wkdarts.nl) Een zwart gat uit de tijd dat het heelal nog een kind was. (ScienceDaily)",
-   "Honderd jaar geleden: een nieuwe boot naar Texel: 600 mensen en 3 of 4 auto's. Vaar mee in de Tijdmachine."
+   "Vandaag zon en veel wind, je loopt vanzelf: 10 graden, windkracht 5 tot 6. Vanavond zakt de wind wat.",
+   "Bij ons in de buurt: Twee camera's op de zon tellen bij de Kooybrug het afval dat naar de Waddenzee drijft. (Den Helders Dagblad) Oudejaarsdag: honden en baasjes wandelen bij Paal 9. (Texelse Crt.)",
+   "Van ijs tot oceaan: Schaatsen in Thialf: Lancee en Bosker staan voor. Vandaag de beslissing. (NOS, ANP) Albatros Wisdom, minstens 75 jaar, is weer op Midway, met een nieuwe man. (EarthSky)",
+   "Sport en dieren: 3 januari: NK strandrace op Texel, 50 km. (Texelse Courant) Nieuwe wilde kat in Bolivia, zo klein als een poes. (Phys.org) Slimme honden leren van ons nieuwe woorden. (Science)",
+   "Honderd jaar geleden: 1107 punten in Melbourne: Een wereldrecord bij cricket. Ga mee in de Tijdmachine."
   ],
-  "brief": "Helder, 27 dec 1926 Beste zus, ik stook op de Marsdiep. Buiten vriest het, hier is het zomer. Er voer een schaap mee. Geen kaart. Ik betaalde. je Kees",
-  "lied": "Zon met een buitje",
-  "vraag": "Welk ding bij jou is zo oud dat het een naam verdient?",
-  "dagboek_glovia": "De radio deed het. Voor het eerst! Harmen neuriet mee. Hij zegt van niet.",
-  "hoorspel": "Aflevering twee. Zet je thee neer, anders mors je. Het licht had teruggeknipperd. Twee keer. Dat doet een ster niet. En een vis al helemaal niet. Ik draaide het roer om. De Grietje kraakte, maar ze ging. Recht op dat licht af. Het water was glad geworden. Als zwart glas. Beneden riep er een: Harmen, zijn we er al? Nee, riep ik. Slapen. En toen zag ik het. Een roeiboot. Klein, en wit. Met een lantaarn op de bank. En niemand erin. Ik pakte de haak, en trok hem langszij. De riemen lagen netjes binnenboord. En het hout was droog. Kurkdroog. Na windkracht tien. Naast de lantaarn stond een beker koffie. Ik hield mijn hand erboven. Hij dampte nog. En toen, achter mijn rug, op mijn eigen schip... luidde de bel. Morgen meer. Drink je thee op.",
-  "tijdmachine": "Hou de tafel vast. Daar gaan we! De wijzers draaien achteruit. Maandag, zevenentwintig december, negentienzesentwintig. In De Bilt komt het de hele dag niet boven nul. Min een komma vier is het warmst. Het wárrrmst! In de haven van Helder ligt een nieuwe stoomboot: de Marsdiep. Ze is van de eilanders zelf. Veertig meter lang, en er kunnen zeshonderd mensen op. En drie of vier auto's. Dan is de file op. In Engeland praat iedereen over Agatha Christie, de schrijfster van raadsels. Ze was elf dagen weg. Duizenden mensen zochten haar. En toen zat ze gewoon in een hotel, onder een andere naam. Waarom? Dat is nooit helemaal duidelijk geworden. En over elf dagen gebeurt er iets nieuws. Dan kun je van New York naar Londen bellen, dwars over de oceaan, door de lucht. Vijfenzeventig dollar voor drie minuten. Dan zeg je geen eh. Terug naar nu. De oude Marsdiep is er niet meer. Maar het water heet n",
-  "documentaire": "Dit is een paling. Hij woont in de sloot. En hij heeft een geheim van duizenden kilometers. Meer dan tweeduizend jaar wist niemand waar palingen vandaan komen. De oude Aristoteles dacht: uit de modder. Gewoon. Plop! In achttienzesenzeventig sneed een student zo'n vierhonderd palingen open. Hij zocht het verschil tussen mannetjes en vrouwtjes. Een maand lang. Hij heette Freud. Later ging hij liever met mensen praten. Johannes Schmidt deed het slimmer. Hij viste op de allerjongste palinkjes. Doorzichtig, en plat als een wilgenblad. Hoe verder hij naar het westen voer, hoe kleiner ze werden. Achttien jaar zocht hij door. Het kleinst waren ze in de Sargassozee. Een zee zonder kust, midden in de oceaan. Daar begint hun leven, denken we. En dan drijven ze twee of drie jaar, helemaal naar onze sloot. Als ze oud genoeg zijn, willen ze terug. Hun ogen worden groot. Ze eten niets meer. En dan zwem",
-  "raadsel": "Ik droog de hele dag, en juist daarvan word ik steeds natter.",
-  "sterren": "vanavond laat: maan bij Jupiter"
+  "brief": "Melbourne, dec. 1926 Lieve moeder. Ik hang de cijfers op het bord bij cricket. 1107 vandaag! Mijn armen zijn moe. Het is hier zomer. Ik mis ijs. Uw Piet",
+  "lied": "Windkracht zes",
+  "vraag": "De wind mag iets van je meenemen. Wat geef je mee?",
+  "dagboek_glovia": "Ik liep naar de regenboog maar hij liep ook door. Ik heb teruggezwaaid.",
+  "hoorspel": "Aflevering drie. Doe de deur dicht. Het tocht in dit verhaal. De bel op mijn eigen schip had geluid. Ik draaide me om. Niemand. Alleen het touw. Het zwaaide nog. Ik deed een stap. En ik voelde water onder mijn laars. Een voetafdruk. Klein. Blote tenen. En daar nog een. Ze kwamen van de reling. Ze gingen naar de stuurhut. En ze kwamen niet terug. Beneden riep er een: Harmen, wie belt daar? Verkeerd verbonden, riep ik. Slapen. De deur stond op een kier. Binnen brandde mijn lamp. Die had ik niet aangestoken. Op mijn kaart stond een lijn. Met potlood, en nog nat van de regen. Een nieuwe koers. Vier, acht, twee. Hij liep naar een plek waar niets is. Geen eiland. Geen boei. Alleen water. En er stond een kruisje. Toen draaide mijn stoel. Heel langzaam. En iemand zei: je bent laat, Harmen. Morgen meer. En nu mag de deur weer open.",
+  "tijdmachine": "Zet je horloge af, dat scheelt ruzie. Daar gaan we! De wijzers nemen een aanloop. Dinsdag, achtentwintig december, negentienzesentwintig. In De Bilt is het 's nachts nog bijna min vier. En 's middags zeven graden boven nul. Het dooit! De sloot zegt krak, en alle schaatsers zeggen: o. Aan de andere kant van de wereld is het zomer. In Melbourne spelen ze cricket. En de ploeg van Victoria houdt maar niet op met scoren. Duizend. Elfhonderd. Elfhonderdzeven! Dat is een wereldrecord. Bill Ponsford maakt er in zijn eentje driehonderdtweeënvijftig. De arme man die moet gooien, heet Arthur Mailey. Hij zegt later: het was veel beter gegaan, als ze die ballen hadden gevangen. Twee keer viel hij uit de handen van een meneer op de tribune. Met een bolhoed op. En ergens onderweg bromt een vliegtuig met drie motoren. Gisteren vertrok het uit Londen. Aan boord zit een minister, op weg naar India. Tiendu",
+  "documentaire": "Dit is een badeend. Hij is van plastic. Hij kan niet zwemmen, niet sturen en niet nadenken. En toch stak hij een oceaan over. Tien januari, negentientweeënnegentig. Een vrachtschip vaart in een zware storm op de Stille Oceaan. De golven zijn elf meter hoog. Dan glijden er twaalf containers in zee. En eentje gaat open. Achtentwintigduizend achthonderd badbeestjes! Gele eenden, rode bevers, blauwe schildpadden en groene kikkers. Ze zaten op een kartonnetje, maar dat werd pap. En er zat geen gaatje in hun buik. Dus ze bleven drijven. Allemaal! Tien maanden later loopt er iemand over een strand in Alaska. Daar ligt een eend. En daar een bever. Tien beestjes, ruim drieduizend kilometer van huis. En niemand had iets besteld. Een man die de zee bestudeert, Curtis Ebbesmeyer, springt een gat in de lucht. Hij volgde al jaren verloren schoenen. Eenenzestigduizend gympen, uit een ander schip! Hij w",
+  "raadsel": "Ik heb geen mond, toch fluit ik. Ik heb geen hand, toch gooi ik jouw deur dicht.",
+  "sterren": "vanavond laat: maan bij Mars"
  }
 }

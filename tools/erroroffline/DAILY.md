@@ -109,5 +109,11 @@ The repository and the site are public. No names of his family, his health, his 
 - In the cloud the shell cannot reach error.blue, Open-Meteo and most news sites (network settings of the session); the ElevenLabs files, GitHub, pip and npm do work. Weather and news were read with the web tools: weeronline.nl (Den Helder, 14 days), weer.nl, knmi.nl, nos.nl, rodi.nl, texelsecourant.nl. Only addresses that a search result or an opened page gave can be opened.
 - Names in day/*.h may not clash with live.h (it is only there with -DONLINE): build the phone engine once before pub.sh. Set EO_DIR when you run build/tst by hand, or it leaves a `.erroroffline` folder here (never commit that).
 
+## What the day of 28 December 2026 learned
+- The night run stopped after the voices were made and nothing was published. Everything it had generated was still in the flow, with the whole text. So before generating anything: `creative_get_flow` on the flow, look at the last nodes, `creative_get_flow_node` gives the full prompt and the session, `creative_get_flow_run_status` the sound. Never pay twice for a day.
+- Commit nothing half, but do write day.json first: with the text in the flow and day.json lost, the numbers, puzzles and pictures have to be thought up again.
+- To see chosen moments of a film: a small main that calls `tm_draw`, `dc_draw`, `play_draw`, `song_draw` at given seconds is quicker than all the sheets.
+- The rows 5-7 of a page in the paper are at most about 24 letters, Glovia stands beside them.
+
 ## The diary is the one journal
 The diary in the hut shows the real journal of the big Glovia (`page()` in public/other/glovia/brain.js), never something else: on the phone the page hands it over, on the FunKey it comes along in save.txt (lines `jd` and `jr`, src/online.js `journalLines`) when error.sync has been there. The made up pages in `diary` of day.json are only seen by somebody who has not linked a Glovia. Keep making them short; put nothing in them that sounds like the person's own life.
