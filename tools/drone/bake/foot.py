@@ -1,4 +1,4 @@
-# foot.py glovia.rgba OUT: ../foot.png (Glovia on foot, 9 rows of 8, 72 x 72) and ../him.png (he, in his yellow oilskin, 5 rows of 8, 48 x 64, and the same rows small, 24 x 32), ../leeg.png (her drone without her).
+# foot.py glovia.rgba OUT: ../foot.png (Glovia on foot, 12 rows of 8, 72 x 72) and ../him.png (he, in his yellow oilskin, hood up and then down, 5 rows of 8 each, 48 x 64, and the same rows small, 24 x 32), ../leeg.png (her drone without her).
 import sys, math, numpy as np
 from PIL import Image
 P='14101f 1b1f3f 27315f 3a4b86 4f78b8 86b8e0 cfe6f0 fff0dc 3b2447 5a3560 7a5a88 a8647a cbb8b8 ff6fae 4fe0e8 f6d080 d2603a 9c3f3a 1f4038 3a7048 6fa858 d8c078 6e3420 9a4a2c ffb0b8 c98a68 f2bd98 e08a96'.split()
@@ -9,14 +9,14 @@ def outline(o):
 def save(im,f):
     o=Image.fromarray(im.astype('u1'),'P');o.putpalette([int(v) for v in pal.flatten()]+[0,0,0]);o.save(f,transparency=28,optimize=True)
 OUT=sys.argv[2]
-her=np.fromfile(sys.argv[1],'u1').reshape(9,8,72,72,4).astype(float);only=[K,C,YE,PK,N3,OR,BR,H1,H2,DL,K1,K2,DR,DD]
-im=np.full((72*9,72*8),28)
-for r in range(9):
+her=np.fromfile(sys.argv[1],'u1').reshape(12,8,72,72,4).astype(float);only=[K,C,YE,PK,N3,OR,BR,H1,H2,DL,K1,K2,DR,DD]
+im=np.full((72*12,72*8),28)
+for r in range(12):
     for k in range(8):
         a=her[r,k];d=((a[:,:,None,:3]-pal[only][None,None])**2*np.array([.3,.59,.11])).sum(-1);o=np.array(only)[d.argmin(-1)];o[a[...,3]==0]=-1;o=outline(o);im[r*72:r*72+72,k*72:k*72+72]=np.where(o<0,28,o)
 save(im,OUT+'/foot.png')
 # ---- he: a long yellow oilskin with the hood up, dark trousers, sea boots. mode: 0 stands, 1 walks right, 2 walks to you, 3 walks away, 4 stands, seen from behind
-def he(mode,k):
+def he(mode,k,hood=True):
     a=np.full((64,48),-1);cx=24;ph=k*math.pi/4;go=mode in(1,2,3);side=mode==1;back=mode in(3,4);bob=int(go and k%4 in(1,2));br=0 if go else int(k in(3,4,5));g=60
     def R(x,y,w,h,c):
         x,y,w,h=(int(round(v)) for v in(x,y,w,h));a[max(0,y):max(0,y+h),max(0,x):max(0,x+w)]=c
@@ -53,6 +53,27 @@ def he(mode,k):
             y=top+3-(1 if f>0 else 0);x=cx+s*9-2
             for q in range(15):R(x+s*(q//5),y+q,4,1,(YE if q<12 else SA) if s<0 else(SA if q<12 else K1))
             R(x+s*3,y+15,4,3,K2 if s<0 else K1);R(x+(3 if s<0 else 0)+s*1,y+4,1,10,K1)
+    if not hood:                                   # dry weather: the hood lies on his back, short brown hair
+        hy=top-8;hx=cx+(1 if side else 0)
+        for x in range(-9,10):
+            for y in range(3-abs(x)//5):a[top-1+y,cx+x]=YE if x<4 else SA
+        if back:R(cx-7,top-1,15,8,SA);R(cx-6,top,13,5,YE);R(cx-7,top+7,15,1,K1)
+        for j in range(-10,9):
+            w=8.6*math.sqrt(max(0,1-(j/10.4)**2))
+            for x in range(int(-w),int(w)+1):a[hy+j,hx+x]=(H2 if x<3 and (x+j)%5 else H1) if back or j<-3 or side and x<-2 and j<4 else (K2 if x<5 else K1)
+        if not back:
+            for x in range(-7,8):
+                for j in range(-4,-2+(x%4==0)):
+                    if a[hy+j,hx+x]>=0:a[hy+j,hx+x]=H1 if x>2 else H2
+            e=hx+(4 if side else 0);blink=mode==0 and k==6
+            for s in(-1,1):
+                x=e+(-4 if s<0 else 3)
+                if side and s>0:x-=1
+                if blink:R(x,hy+2,2,1,H1)
+                else:R(x,hy,2,3,N1);R(x,hy,1,1,C)
+            R(e,hy+3,1,1,K1);R(e-1,hy+5,3,1,BR);R(cx-5,top+2,1,3,BR);R(cx+5,top+2,1,3,BR)
+            if not side:R(hx-9,hy,1,3,K2);R(hx+9,hy,1,3,K1)
+        return outline(a)
     # head in the hood
     hy=top-9;hx=cx+(1 if side else 0)
     for j in range(-11,11):
@@ -80,15 +101,15 @@ def he(mode,k):
         R(e,hy+3,1,1,K1);R(e-1,hy+5,3,1,BR)
         R(hx-5,hy+10,1,4,BR);R(hx+5,hy+10,1,4,BR)     # the cords of the hood
     return outline(a)
-im=np.full((64*5+32*5,48*8),28)
-for r in range(5):
+im=np.full((64*10+32*10,48*8),28)
+for r in range(10):
     for k in range(8):
-        o=he(r,k);im[r*64:r*64+64,k*48:k*48+48]=np.where(o<0,28,o)
+        o=he(r%5,k,r<5);im[r*64:r*64+64,k*48:k*48+48]=np.where(o<0,28,o)
         for y in range(32):                     # small, for when she hangs high above him: the colour that is there most, dark only when it is all dark
             for x in range(24):
                 q=[c for c in o[y*2:y*2+2,x*2:x*2+2].flatten() if c>=0]
                 if len(q)<2:continue
-                l=[c for c in q if c!=K] or q;im[320+r*32+y,k*24+x]=max(set(l),key=l.count) if len(q)-len(l)<3 else K
+                l=[c for c in q if c!=K] or q;im[640+r*32+y,k*24+x]=max(set(l),key=l.count) if len(q)-len(l)<3 else K
 save(im,OUT+'/him.png')
 # ---- her drone, empty, on its feet: propellers still. 112 x 64, the feet on the last line; second picture: it hovers along by itself
 im=np.full((64,112*3),28)

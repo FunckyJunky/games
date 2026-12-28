@@ -22,8 +22,10 @@ const HS=`float h(vec2 p){uvec2 q=uvec2(ivec2(p)+100000);uint n=q.x*1597334677u^
 let W=234,H=400,SC=5,P1,P2,fb,tx,LT,EMPTY;
 export function init(){
   P1=prog(`in vec3 p;in vec4 d;uniform mat4 m;uniform vec4 o;uniform vec3 e;flat out vec2 k;out vec2 u;out vec3 w;void main(){float c=cos(o.w),s=sin(o.w);w=vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c)+o.xyz;k=vec2(d.x,d.w);u=d.yz;gl_Position=m*vec4(w-e,1.);}`,
-  HS+`flat in vec2 k;in vec2 u;in vec3 w;uniform vec3 e;uniform float t,day;out vec4 c;
-  void main(){float M=floor(k.x+.5),D=length(w-e);vec2 g=w.xz;float px=D/260.;
+  HS+`flat in vec2 k;in vec2 u;in vec3 w;uniform vec3 e;uniform float t,day,cy,hid;uniform vec4 ct;uniform int hn;uniform vec2 hp[32];out vec4 c;
+  // on the ground: the house they stand in opens like a dolls' house, and so does what stands between them and us
+  bool open(float M){if(w.y<=cy||M<30.||M>63.||M>56.&&M<60.)return false;vec2 q=w.xz-ct.xy;float a=dot(q,ct.zw),b=abs(q.x*ct.w-q.y*ct.z);if(a>1.5&&a<40.&&b<8.)return true;if(hn<3||M>56.||abs(k.y-hid)>.5)return false;bool in_=false;float m=99.;for(int i=0;i<hn;i++){vec2 A=hp[i],B=hp[(i+1)%hn],d=B-A,p=w.xz-A;m=min(m,length(p-d*clamp(dot(p,d)/dot(d,d),0.,1.)));if((A.y>w.z)!=(B.y>w.z)&&w.x<(B.x-A.x)*(w.z-A.y)/(B.y-A.y)+A.x)in_=!in_;}return in_||m<.5;}
+  void main(){float M=floor(k.x+.5),D=length(w-e);if(open(M))discard;vec2 g=w.xz;float px=D/260.;
    if(M==0.){if(D<260.&&h(floor(g*.5))>.86)M=69.;}
    else if(M==1.||M==4.){if(D<300.&&h(floor(g*vec2(.7,1.4)))>.955)M=8.;}
    else if(M==72.){if(D<700.&&mod(floor(g.y/7.)+floor(g.x/240.),2.)<.5)M=73.;}

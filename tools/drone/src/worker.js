@@ -24,7 +24,7 @@ async function tile(m){const{x,y,O}=m,z=14,T=await get(z,x,y),kx=O[2],R=[(LON(x,
       let cur=null,ref=0;for(const raw of geom()){const a0=area(raw);if(!a0)continue;if(!ref)ref=Math.sign(a0);const outer=Math.sign(a0)==ref;if(!outer&&!cur)continue;const q=clean(clip(clean(raw,.3),R),.5);if(outer){cur=null;if(q.length<6||Math.abs(area(q))<9)continue;cur=[q];put(s,cur)}else if(q.length>=6&&Math.abs(area(q))>4)cur.push(q)}});
     function put(s,r){todo.push([s,r])}
     for(const[s,r]of todo){const o=r[0];let cx=0,cz=0,b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<o.length;i+=2){cx+=o[i];cz+=o[i+1];b=[Math.min(b[0],o[i]),Math.min(b[1],o[i+1]),Math.max(b[2],o[i]),Math.max(b[3],o[i+1])]}cx/=o.length/2;cz/=o.length/2;
-      K.lay(clamp(cx,R[0]+1,R[1]-1),clamp(cz,R[2]+1,R[3]-1),GL[s]).poly(r,0,GM[s],0);if(s==20)K.WATER.push([b,r]);
+      K.lay(clamp(cx,R[0]+1,R[1]-1),clamp(cz,R[2]+1,R[3]-1),GL[s]).poly(r,0,GM[s],0);if(s==20)K.WATER.push([b,r]);else if(s>0&&s<5)K.SOFT.push([b,r,s]);
       if(s==2||s==1){const A=(b[2]-b[0])*(b[3]-b[1]),st=s==2?9:36,n=Math.min(s==2?1600:500,A/(st*st));for(let i=0;i<n;i++){const X=b[0]+(b[2]-b[0])*hash(i*7+cx,cz),Z=b[1]+(b[3]-b[1])*hash(cz+i*13,cx);if(TR.length<5200&&pip(X,Z,o)&&!r.slice(1).some(h=>pip(X,Z,h)))TR.push([X,Z])}}}
     todo.length=0;for(const[X,Z]of TR)if(!K.wet(X,Z))K.tree(X,Z,.75+hash(X,Z)*.6,hash(X*3,Z*3)<.3);
     feats(T,'transportation',conv,(p,t,geom)=>{if(p.brunnel=='tunnel'||!(p.class in RW))return;let c=RC[p.class],w=RW[p.class];if(p.subclass=='cycleway')c=5;const br=p.brunnel=='bridge';
@@ -40,7 +40,7 @@ async function tile(m){const{x,y,O}=m,z=14,T=await get(z,x,y),kx=O[2],R=[(LON(x,
     if(K.J)K.jaap(...K.J);for(const[a,b,r]of[[1408,208,1.178],[1574,-304,2.356],[1281,-454,0],[1750,455,.785]]){const[lo,la]=DH(a,b),X=(lo-O[0])*kx,Z=(O[1]-la)*111320;if(!inR(X,Z))continue;const g=K.chunk(X,Z).up,s=ship(g,X,Z,r,92,13,27,28,54);s(38,4,10,-6,5,0);s(17,4,8,4,9,0);s(8,3,6,6,13,0);s(4,9,4,-6,13,0);s(1,12,1,-6,22,0);s(8,3,7,-23,9,0);s(6,3,4,29,6.500,0);for(let i=0;i<8;i++)s(1.300,1,10.400,-20+i*4,6.800,0,41,41,41)}
   }
   const out=[...K.chunks.values()].map(c=>({x:c.x,z:c.z,g:c.g.map(pack),up:pack(c.up)})),tr=[];for(const c of out){for(const g of c.g)g&&tr.push(g.v.buffer,g.i.buffer);c.up&&tr.push(c.up.v.buffer,c.up.i.buffer)}
-  postMessage({k:m.k,gen:m.gen,rect:R,chunks:out,names,places,roads,water:K.WATER,empty:!T},tr)}
+  postMessage({k:m.k,gen:m.gen,rect:R,chunks:out,names,places,roads,water:K.WATER,soft:K.SOFT,houses:K.HOUSES,empty:!T},tr)}
 const todo=[],turn=q=>{const o=[];for(let i=q.length-2;i>=0;i-=2)o.push(q[i],q[i+1]);return o},clamp=(x,a,b)=>x<a?a:x>b?b:x;
 /* the land far away, from the coarse map: only sea, woods and towns */
 async function far(m){const{x,y,O}=m,z=10,T=await get(z,x,y),g=new Geo,R=[(LON(x,z)-O[0])*O[2],(LON(x+1,z)-O[0])*O[2],(O[1]-LAT(y,z))*111320,(O[1]-LAT(y+1,z))*111320],conv=(u,v)=>[R[0]+(R[1]-R[0])*u,R[2]+(R[3]-R[2])*v];

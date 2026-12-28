@@ -20,13 +20,13 @@ export class Geo{constructor(){this.v=[];this.i=[];this.n=0}
 export const DH=(x,z)=>[4.76+x/(111320*Math.cos(52.956*Math.PI/180)),52.956-z/111320];
 export const CH=256,LAG=14;
 export function maker(rect,O){                              // one tile: chunks of 256 m, ground in layers, then what stands up
-  const chunks=new Map(),WATER=[];
+  const chunks=new Map(),WATER=[],SOFT=[],HOUSES=[];
   const chunk=(x,z)=>{const k=Math.floor(x/CH)+','+Math.floor(z/CH);let c=chunks.get(k);if(!c)chunks.set(k,c={k,x:(Math.floor(x/CH)+.5)*CH,z:(Math.floor(z/CH)+.5)*CH,g:Array.from({length:LAG},()=>null),up:new Geo,n:0});return c};
   const lay=(x,z,l)=>{const c=chunk(x,z);return c.g[l]||(c.g[l]=new Geo)};
   const wet=(x,z)=>{for(const[b,r]of WATER)if(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]&&pip(x,z,r[0])&&!r.slice(1).some(h=>pip(x,z,h)))return true;return false};
 /* the rules: what the map says becomes a house, a street, a tree */
 function house(b){const h0=b[0],r=b[2],o=r[0],n=o.length/2;let cx=0,cz=0,ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;cx+=o[i*2];cz+=o[i*2+1];ar+=o[i*2]*o[j*2+1]-o[j*2]*o[i*2+1]}cx/=n;cz/=n;ar=Math.abs(ar/2);
-  const gx=(O[0]+cx/O[2])*1e5,gz=(O[1]-cz/111320)*1e5,sd=Math.floor(hash(gx,gz)*250)+1,g=chunk(cx,cz).up,y0=b[1];if(J&&hyp(cx-J[0],cz-J[1])<9)return;chunk(cx,cz).n++;                                        // the Lange Jaap is made apart
+  const gx=(O[0]+cx/O[2])*1e5,gz=(O[1]-cz/111320)*1e5,sd=Math.floor(hash(gx,gz)*250)+1,g=chunk(cx,cz).up,y0=b[1];if(J&&hyp(cx-J[0],cz-J[1])<9)return;chunk(cx,cz).n++;if(y0<1){const b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<o.length;i+=2){b[0]=Math.min(b[0],o[i]);b[1]=Math.min(b[1],o[i+1]);b[2]=Math.max(b[2],o[i]);b[3]=Math.max(b[3],o[i+1])}HOUSES.push({b,o,id:sd})}                                        // the Lange Jaap is made apart
   // the longest wall says which way the house stands
   let L=0,a=0;for(let i=0;i<n;i++){const j=(i+1)%n,dx=o[j*2]-o[i*2],dz=o[j*2+1]-o[i*2+1],l=hyp(dx,dz);if(l>L){L=l;a=Math.atan2(dz,dx)}}
   const c=Math.cos(a),s=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let i=0;i<n;i++){const u=o[i*2]*c+o[i*2+1]*s,v=-o[i*2]*s+o[i*2+1]*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
@@ -47,5 +47,5 @@ function boat(x,z,a){const g=chunk(x,z).up,s=Math.floor(hash(x*5,z*5)*250)+1;g.b
 function jaap(x,z){const g=chunk(x,z).up;for(let i=0;i<11;i++){const a=5.600-i*.29,y=i*4.700;g.cyl(x,z,a,a-.29,y,y+4.700,12,24,25,251);g.cyl(x,z,a-.05,a-.05,y+4.300,y+4.750,12,25,25,251)}for(const y of[43,51.700])g.cyl(x,z,4.500,4.500,y,y+1.100,12,29,35,252,55);for(let i=0;i<10;i++)for(const s of[0,2.100,4.200]){const a=s+i*.4,r=5.600-i*.29;g.box(x+Math.cos(a)*r,3+i*4.700,z+Math.sin(a)*r,.5,1.800,1.100,a,41,41,41,253)}
   g.cyl(x,z,2.400,2.400,52.800,54,12,24,25,251);g.cyl(x,z,1.900,1.900,54,57.600,10,26,26,254);g.cyl(x,z,2.800,.3,57.600,60.200,12,24,25,251);g.box(x,60,z,.3,3,.3,0,25,25,25,251)}
   const J=(()=>{const[lo,la]=DH(-2252,58),x=(lo-O[0])*O[2],z=(O[1]-la)*111320;return x>=rect[0]&&x<rect[1]&&z>=rect[2]&&z<rect[3]?[x,z]:null})();
-  return{chunks,WATER,chunk,lay,wet,house,strip,tree,pool,boat,jaap,J}}
+  return{chunks,WATER,SOFT,HOUSES,chunk,lay,wet,house,strip,tree,pool,boat,jaap,J}}
 export function ship(g,x,z,a,L,W,l,d,top){const c=Math.cos(a),s=Math.sin(a),P=(u,v,y)=>[x+u*c-v*s,y,z+u*s+v*c],o=[[-L/2,-W/2],[L*.25,-W/2],[L*.42,-W*.3],[L/2,0],[L*.42,W*.3],[L*.25,W/2],[-L/2,W/2]],H=5;for(let i=0;i<7;i++){const A=o[i],E=o[(i+1)%7],r=u=>H+Math.max(0,u/L)*4;g.quad(P(A[0]*.96,A[1]*.8,0),P(E[0]*.96,E[1]*.8,0),P(...E,r(E[0])),P(...A,r(A[0])),i<3?d:l,250)}const f=[];for(const q of o){const p=P(...q,0);f.push(p[0],p[2])}g.poly([f],H+.3,top,250);return(w,h,dd,u,y,v,A=l,E=d,T=top)=>{const p=P(u,v,0);g.box(p[0],y,p[2],w,h,dd,a,T,A,E,249)}}

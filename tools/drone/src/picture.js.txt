@@ -8,10 +8,11 @@ const proj=(x,y,z)=>{const d=[x-CAM.e[0],y-CAM.e[1],z-CAM.e[2]],k=v=>d[0]*v[0]+d
 const ray=(px,py)=>{const a=(px-W/2)/CAM.f,b=(H/2-py)/CAM.f,d=[0,1,2].map(i=>CAM.F[i]+CAM.R[i]*a+CAM.U[i]*b);if(d[1]>-.03)return null;const t=-CAM.e[1]/d[1];return[CAM.e[0]+d[0]*t,CAM.e[2]+d[2]*t]};
 function draw(){const m=camera(),e=CAM.e,ds=(u,p)=>gl.uniform1f(p.u.day,A.day);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.clearColor(127/255,0,1,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(P1.p);gl.uniformMatrix4fv(P1.u.m,false,m);gl.uniform3fv(P1.u.e,e);gl.uniform1f(P1.u.t,T);gl.uniform1f(P1.u.day,A.day);
+  const cut=opening();
   const put=(b,x=0,y=0,z=0,a=0)=>{gl.uniform4f(P1.u.o,x,y,z,a);gl.bindVertexArray(b.a);gl.drawElements(gl.TRIANGLES,b.n,gl.UNSIGNED_INT,0)};
   const vis=LIST.filter(c=>{const dx=c.x-e[0],dz=c.z-e[2],d=hyp(dx,dz);if(d>3600)return false;const fw=dx*Math.sin(A.yaw)-dz*Math.cos(A.yaw),rt=Math.abs(dx*Math.cos(A.yaw)+dz*Math.sin(A.yaw));c.d=d;return fw>-CH*1.300&&rt<Math.max(0,fw+CH)*(W/2/CAM.f)*1.250+CH*1.300});
   gl.disable(gl.DEPTH_TEST);put(MODELS.base,e[0],0,e[2]);for(const f of FAR.values())if(f.mesh)put(f.mesh);for(let l=0;l<LAG;l++)for(const c of vis)if(c.gb[l]&&!(l==12&&(A.day||c.d>1100)))put(c.gb[l]);if(!EYE&&GR.k<.25)put(MODELS.shade,A.x,0,A.z);
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);vis.sort((a,b)=>a.d-b.d);for(const c of vis)if(c.ub&&c.d<2700)put(c.ub);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);if(cut)put(cut);vis.sort((a,b)=>a.d-b.d);for(const c of vis)if(c.ub&&c.d<2700)put(c.ub);
   for(const c of CARS)if(c.p)put(MODELS.cars[c.m],c.x,0,c.z,c.a);
   if(FERRY){const p=FERRY,L=p.L,k=(T*7+L*.18)%(2*L),b=k>L;let s=b?2*L-k:k,i=0;while(i+4<p.length){const l=hyp(p[i+2]-p[i],p[i+3]-p[i+1]);if(s<=l)break;s-=l;i+=2}const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],l=hyp(dx,dz);FX=[p[i]+dx*s/l,p[i+1]+dz*s/l];if(hyp(FX[0]-e[0],FX[1]-e[2])<3500)put(MODELS.ferry,FX[0],0,FX[1],Math.atan2(dz,dx)+(b?Math.PI:0))}
   /* what they ride in is drawn last and over everything: a station roof must not hide them */
@@ -45,5 +46,5 @@ function over(){ox.clearRect(0,0,W,H);if(T-nearT>.6){nearT=T;const s=new Set;nea
   {const d=hyp(HM.x-A.x,HM.z-A.z),q=OPT.harmen=='aan'&&HM.p&&d<130&&proj(HM.x,0,HM.z);if(q){const k=Math.floor(T*8)%8,row=who=='h'&&talkT>0?1:HM.go?2:0;ox.save();const X=Math.round(q[0]-36),Y=Math.round(q[1]-70);if(HM.go&&HM.fl){ox.translate(2*X+72,0);ox.scale(-1,1)}ox.drawImage(hatlas,k*72,row*72,72,72,X,Y,72,72);ox.restore()}}
   weather();clouds(TR?TR.c:0);if(TR&&TR.c>.5){const c=label(TR.n.length>24?TR.n.slice(0,22)+'..':TR.n,A.day?N1:C);ox.drawImage(c,Math.round(W/2-c.width/2),Math.round(H*.26))}
   const k=Math.floor(T*8)%8,mv=hyp(A.vx,A.vz)>9||TR,ty=A.tyaw==null?0:((A.tyaw-A.yaw+Math.PI)%TAU+TAU)%TAU-Math.PI;let r=0,fl=false;if(A.act=='wave')r=6;else if(A.act=='shrug')r=7;else if(mv||KEY.w){if(Math.abs(ty)>.35){r=3;fl=ty<0}else r=5}else if(A.orbit>0){r=8}else if(talkT>0&&who!='h')r=k&1?2:0;else if(T%3.700<.16)r=1;
-  if(r==3&&talkT>0&&who!='h'&&k&1)r=4;const Y=by-68+[0,0,1,1,1,1,0,0][k]+(gust>0?Math.round(2*Math.sin(T*23)):0),X=Math.round(bx-56+(gust>0?3*Math.sin(T*17):0));if(afoot())return;ox.save();if(fl){ox.translate(2*X+112,0);ox.scale(-1,1)}ox.drawImage(atlas,k*112,r*104,112,104,X,Y,112,104);ox.restore()}
+  if(r==3&&talkT>0&&who!='h'&&k&1)r=4;const Y=by-68+[0,0,1,1,1,1,0,0][k]+(gust>0?Math.round(2*Math.sin(T*23)):0),X=Math.round(bx-56+(gust>0?3*Math.sin(T*17):0));if(afoot()&&!(GR.s==6&&A.alt>.05))return;ox.save();if(fl){ox.translate(2*X+112,0);ox.scale(-1,1)}ox.drawImage(atlas,k*112,r*104,112,104,X,Y,112,104);ox.restore()}
 

@@ -34,6 +34,8 @@
       if (walk || still > (this.gap ? 12e3 : 150e3)) { this.pend = 'out'; this.gap = 0; return { ask: 'out', how: this.how, walk: !!walk }; } return null;
     }
   }
+  // the stop where he gets off. near(): is it time to tell him? The same distance as in the big Glovia: what he drives in a good minute, at least 450 m, at most 3 km
+  Ride.dist = dist; Ride.near = (f, to, v) => { const d = dist(f, to); return { d, soon: d < Math.max(450, Math.min(3000, v / KMH * 75)), there: d < 110 }; };
   // what he says or types: "ik zit in de bus", "they are on the train", "ik ben uitgestapt" -> how, '' = out of it, null = something else
   const KIND = [[/\b(auto|car|taxi|motor)\b/, 'auto'], [/\bbus\b/, 'bus'], [/\b(trein|train|metro|subway)\b/, 'trein'], [/\btram\b/, 'tram'], [/\b(fiets|bike|bicycle|scooter|brommer)\b/, 'fiets'], [/\b(boot|boat|ferry|veerboot|pont)\b/, 'boot']];
   const words = x => { const w = ' ' + String(x || '').toLowerCase() + ' '; if (/\b(uitgestapt|ben (er )?uit|te voet|on foot|walking (again|now)|got (off|out)|are out|not in (a|any) vehicle|loop weer|lopen weer)\b/.test(w)) return ''; if (!/\b(ik zit|we zitten|zit nu|ik ben|we zijn|they are|they re|they're|he is|i am|i'm|in it now|ingestapt)\b/.test(w) || /\b(niet|not|no longer|geweest|was|were|gisteren|yesterday|straks|morgen|tomorrow|bijna|als|if|gaan?)\b/.test(w)) return null; for (const [r, k] of KIND) if (r.test(w) && /\b(in|on|op|by|met)\b|ingestapt/.test(w)) return k; return null; };
