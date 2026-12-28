@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Books</title><meta name="description" content="A bookcase in which every book is a game."><meta name="robots" content="noindex"><meta name="theme-color" content="#040405"><link rel="icon" href="icon-32.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:Fell;src:url(fell.woff2)}:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#040405;color:#efe8d6;font:20px/1.3 Fell,Georgia,serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:fixed;left:0;right:0;bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px));display:grid;justify-items:center;gap:12px;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .5s;pointer-events:none;visibility:hidden}#bar.on{opacity:1;transform:none;visibility:visible;transition-delay:.45s}
+#open{pointer-events:auto;font:inherit;font-size:24px;line-height:1;color:#14100a;background:#e8c26a;border:0;height:54px;padding:0 34px 3px;border-radius:27px;cursor:pointer}#open:hover{background:#ffdf95}#open:active{transform:scale(.96)}#open:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#fade{position:fixed;inset:0;opacity:0;pointer-events:none}#load{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#e8a34a;animation:p 1s ease-in-out infinite alternate}@keyframes p{from{opacity:.2}}
+#list{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#list a{color:inherit;display:block;text-decoration:none}
+.plain #c,.plain #load,.plain #bar{display:none}.plain,.plain body{overflow:auto}.plain #list{position:static;width:auto;height:auto;clip-path:none;padding:12vh 24px;max-width:560px;margin:auto}.plain #list a{padding:18px 0;border-bottom:1px solid #4a3a26}.plain #list b{display:block;font-weight:400;font-size:30px}.plain #list i{color:#cbbd9c}
+@media(prefers-reduced-motion:reduce){#bar{transition:none}#load{animation:none}}
+</style></head><body><canvas id="c" aria-hidden="true"></canvas><nav id="list" aria-label="Books"></nav><div id="bar"><button id="open">Open</button></div><div id="fade"></div><div id="load"></div>
+<script type="module" src="app.js"></script></body></html>

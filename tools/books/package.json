@@ -1,0 +1,19 @@
+{
+  "name": "books",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/im-fell-english": "^6.0.0",
+    "@fontsource/rock-salt": "^6.0.0",
+    "@fontsource/silkscreen": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}
