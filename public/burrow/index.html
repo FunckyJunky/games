@@ -209,8 +209,8 @@ const TUN=[[8,-.75,1.15],[58,-.2,.72],[101,-.95,.95],[146,.9,.6],[188,-.8,1.1],[
 const EYE=new T.Vector3(0,-1.32,0);
 
 /* ---------- loading ---------- */
-const got={};let size={'world.bin':4788456,'sdf.bin':441800,'out.bin':4237256,'sdfo.bin':441800,'mole.bin':1675360};
-async function get(f){const r=await fetch(f+'?v=10'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);window.ldp?.(.04+.9*s/11584672);$('go').textContent='Loading '+Math.min(99,Math.round(s/115846))+'%'}return out.buffer}
+const got={};let size={'world.bin':4848576,'sdf.bin':441800,'out.bin':4237256,'sdfo.bin':441800,'mole.bin':848032};
+async function get(f){const r=await fetch(f+'?v=10'),rd=r.body.getReader(),out=new Uint8Array(size[f]);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;got[f]=n;const s=Object.values(got).reduce((a,b)=>a+b,0);window.ldp?.(.04+.9*s/10817464);$('go').textContent='Loading '+Math.min(99,Math.round(s/108174))+'%'}return out.buffer}
 const [wb,sb,ob,so,mb]=await Promise.all(['world.bin','sdf.bin','out.bin','sdfo.bin','mole.bin'].map(get));
 
 /* ---------- light: one shader for everything ----------
@@ -252,7 +252,7 @@ vec3 vn2=(viewMatrix*vec4(normalize(N)*(dot(normalize(N),V)>0.?-1.:1.),0.)).xyz;
  for(int i=0;i<${NV};i++){vec3 l=vp[i]-P;float d2=dot(l,l)+.12;l/=sqrt(d2);b+=vi[i]*(max(dot(n,l),0.)*.85+.15)*(max(dot(vn[i],-l),0.)*.8+.2)/d2;}
  float am=(e*(.45+.55*ao)+b*ao*ao)*open*.52;
  {for(int i=0;i<2;i++){vec3 l=(P-pp[i])*vec3(1.,1.6,1.);float o=1.-.72*exp(-dot(l,l)*26.)*cave2;w*=o;am*=o;}}
- if(outd>.5&&C.r>.10&&(fur||cave2<.5)){float sk=smoothstep(.10,.34,C.r);if(fur){w*=1.6;}w+=sk*ao*(.13+.17*max(dot(n,normalize(vec3(-.5,.55,.65))),0.)+.10*max(dot(n,-V),0.))*mb.w;a=mix(a,max(a,.40),sk*mb.w);am*=mix(1.,.62,mb.w);}w*=a;am*=a;am*=mix(.30,1.,smoothstep(.3,2.1,max(me,mb.w*2.*step(.5,outd))));am/=1.+am*1.2;
+ if(outd>.5&&!fur&&cave2<.5&&K.b<.6){float sk=smoothstep(.10,.34,C.r);w+=sk*ao*(.13+.17*max(dot(n,normalize(vec3(-.5,.55,.65))),0.)+.10*max(dot(n,-V),0.))*mb.w;a=mix(a,max(a,.40),sk*mb.w);am*=mix(1.,.62,mb.w);}w*=a;am*=a;am*=mix(.30,1.,smoothstep(.3,2.1,max(me,mb.w*2.*step(.5,outd))));am/=1.+am*1.2;
  float f=exp(-max(dist-5.5,0.)*.32);w*=f;am*=f;am*=1.-.45*outd-.42*smoothstep(0.,.055,amb);if(outd>.5){float hz=1.-exp(-max(dist-2.5,0.)*.085);w=mix(w,.17,hz*.75);}
  // wet stones glint in the eyes' light; thin claws let a little of it through
  if(C.b>C.r*1.02&&outd<.5&&cave2>.5){float sp=pow(max(dot(n,-V),0.),24.);am+=sp*e*.55*open*ao;}if(C.r>.985&&K.a<.02){w*=.30;am=am*.45+open*(.02+.30*pow(max(dot(n,-V),0.),3.))*(.35+.65*ao)*(.86+.14*sin(time*1.6+P.x*9.+P.z*7.));}
@@ -276,7 +276,7 @@ void main(){vec3 v=normalize(d);float up=v.y;float m=dot(v,normalize(vec3(.55,.6
  float a=atan(v.x,-v.z);for(int k=0;k<3;k++){float q=float(k);float z=a*(13.+q*7.)+q*3.7;float id=floor(z);float w=.05+.09*h(vec2(id,q)),x=abs(fract(z)-.5+(h(vec2(id,q+9.))-.5)*.4+up*(h(vec2(id,q+5.))-.5)*.5),top=.16+.30*h(vec2(id,q+2.));float t=step(x,w*(1.-smoothstep(0.,top,up)))*step(up,top);s=mix(s,.15-.04*q,t*.8);}
  gl_FragColor=vec4(s,0.,24.,.471);}`})));
 {const g=new T.ConeGeometry(.011,.30,3,1);g.translate(0,.15,0);const n=g.attributes.position.count,fill=(...v)=>new T.BufferAttribute(new Float32Array(n*4).map((_,i)=>v[i%4]),4);g.setAttribute('col',fill(.52,.60,.46,1));g.setAttribute('bake',fill(.8,.2,1,.75));var blades=new T.InstancedMesh(g,mat,900);blades.frustumCulled=false;outside.add(blades)}
-for(const G of[pawG,armG]){const b=G.attributes.bake,n=G.attributes.normal;for(let i=0;i<b.count;i++){b.setY(i,.16+.42*Math.max(0,n.getY(i)));b.setW(i,.05)}}
+for(const G of[pawG,armG]){const b=G.attributes.bake,n=G.attributes.normal;for(let i=0;i<b.count;i++){b.setY(i,.16+.42*Math.max(0,n.getY(i)));b.setW(i,.05);if(G===pawG)b.setZ(i,.5)}}
 /* paws stand on the ground. When the body turns they stay planted, then lift, step and press down again. */
 const paws=[-1,1].map(s=>{const m=new T.Mesh(pawG,mat);m.scale.set(s*1.08,1.08,1.08);m.frustumCulled=false;m.rotation.order='YXZ';world.add(m);const arm=new T.Mesh(armG,mat);arm.frustumCulled=false;world.add(arm);return{m,arm,s,a:12,from:12,to:12,k:1,up:0}});
 const wr=new T.Vector3(),shd=new T.Vector3();
@@ -296,7 +296,7 @@ function movePaws(dt,t,om){const other=[paws[1],paws[0]];digT+=dt;kick*=Math.exp
   outer(p,i);climb(p,i);reach(p,i);
   // the forearm always runs from the wrist to a shoulder behind and below the eyes, so its end is never in view
   p.m.updateMatrixWorld();wr.set(.028,.018,.10).applyMatrix4(p.m.matrixWorld);const By=yaw*R,sx=.25*p.s,sz=.42;shd.set(EYE.x+Math.cos(By)*sx-Math.sin(By)*sz,EYE.y-(shy+=((mode==='site'||plug.visible?.46:.27)-shy)*Math.min(1,dt*2)),EYE.z+Math.sin(By)*sx+Math.cos(By)*sz);
-  if(mode==='site'){const dn=clamp((-pitch-14)/26,0,1);if(dn>0){dv.set(.27*p.s,-.44,.40).applyQuaternion(cam.quaternion).add(EYE);shd.lerp(dv,dn)}}const tw=outerArm(p);if(tw>0)wr.lerpVectors(p.m.position,wr,1-.42*tw);p.arm.position.copy(wr);p.arm.lookAt(shd);p.arm.scale.set(1.06-.46*tw,1.06-.46*tw,wr.distanceTo(shd))})}
+  if(mode==='site'){const dn=clamp((-pitch-14)/26,0,1);if(dn>0){dv.set(.27*p.s,-.44,.40).applyQuaternion(cam.quaternion).add(EYE);shd.lerp(dv,dn)}}const tw=outerArm(p);if(tw>0)wr.lerpVectors(p.m.position,wr,1-.42*tw);p.arm.position.copy(wr);p.arm.lookAt(shd);p.arm.scale.set(.92-.32*tw,.92-.32*tw,wr.distanceTo(shd))})}
 /* crumbs of earth */
 const crumbs=[];const cg=new T.IcosahedronGeometry(.017,0);{const n=cg.attributes.position.count,f=(...v)=>new T.BufferAttribute(new Float32Array(n*4).map((_,i)=>v[i%4]),4);cg.setAttribute('col',f(.62,.5,.42,1));cg.setAttribute('bake',f(.9,.35,1,.05))}
 const cm=new T.InstancedMesh(cg,mat,60);cm.count=0;cm.frustumCulled=false;world.add(cm);
@@ -460,22 +460,22 @@ const matF=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,vertexShader:mat.v
 {let o=0;const geo=()=>{const[nv,ni]=new Uint32Array(mb,o,2);o+=8;const g=new T.BufferGeometry(),take=(C,n,k,z)=>{const a=new C(mb,o,n);o+=a.byteLength;return new T.BufferAttribute(a,k,z)};g.setAttribute('position',take(Float32Array,nv*3,3));g.setAttribute('normal',take(Int8Array,nv*4,4,true));g.setAttribute('col',take(Uint8Array,nv*4,4,true));g.setAttribute('bake',take(Uint8Array,nv*4,4,true));g.setIndex(take(Uint32Array,ni,1));const b=g.attributes.bake,n=g.attributes.normal;for(let i=0;i<b.count;i++)b.setY(i,.10+.30*Math.max(0,n.getY(i)));const m=new T.Mesh(g,matF);m.frustumCulled=false;return m};
  mole.add(geo());mHead.position.set(0,.80*MS,-.24*MS);mHead.add(geo());mole.add(mHead)}
 const eyeM=new T.ShaderMaterial({uniforms:{open:U.open,tpv:{value:1}},vertexShader:'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:'precision highp float;varying vec3 q;uniform float open;void main(){vec3 n=normalize(q);float s=step(.13,abs(n.x)+max(abs(n.y)-.42,0.)*.6);gl_FragColor=vec4(.0,(.10+2.6*s)*clamp(open,.1,1.3),1.5,.3);}'});
-const eyes=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(.0385*MS,16,12),eyeM);m.position.set(s*.082*MS,(.940-.80)*MS,(-.716+.24)*MS);m.frustumCulled=false;mHead.add(m);return m});
-const EL=new T.Vector3(0,.940*MS,-.735*MS),mq=new T.Quaternion(),mq2=new T.Quaternion(),mv=new T.Vector3(),me=new T.Euler(),camA=new T.Vector3(),camQ=new T.Quaternion(),mm4=new T.Matrix4();
+const eyes=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(.066*MS,16,12),eyeM);m.position.set(s*.175*MS,(.955-.80)*MS,(-.760+.24)*MS);m.frustumCulled=false;mHead.add(m);return m});
+const EL=new T.Vector3(0,.955*MS,-.745*MS),mq=new T.Quaternion(),mq2=new T.Quaternion(),mv=new T.Vector3(),me=new T.Euler(),camA=new T.Vector3(),camQ=new T.Quaternion(),mm4=new T.Matrix4();
 const MO={by:180,bp:0,dig:0};
 /* where the paws belong when you see the whole animal. dig: how hard it works */
 function outer(p,i){if(tp<=0||mode!=='site')return;const w=ease(tp),t=U.time.value,d=MO.dig,ph=MO.ph*1.0+i*.5,c=((ph%1)+1)%1,st=c<.4?ease(c/.4):1-ease((c-.4)/.6);
  mq.setFromEuler(me.set(0,-MO.by*R,0,'YXZ'));const step=Math.max(0,Math.sin((ph+.0)*6.283))*MO.walk*.07;
- mv.set(p.s*(.235-.03*d),0,-.27-.20*d*st-.02*d).applyQuaternion(mq).add(mole.position);const g=dist3Floor(mv.x,mv.z);mv.y=g+.035+step+d*(st*.17-.05);
+ mv.set(p.s*(.30-.05*d),0,-.30-.20*d*st-.02*d).applyQuaternion(mq).add(mole.position);const g=dist3Floor(mv.x,mv.z);mv.y=g+.035+step+d*(st*.17-.05);
  p.m.position.lerp(mv,w);mq2.setFromEuler(me.set(-.10-.75*d*(1-st)+.25*d*st,-MO.by*R-p.s*(.34-.2*d),p.s*-.06,'YXZ'));p.m.quaternion.slerp(mq2,w);p.m.scale.set(p.s*(1.08-.50*w),1.08-.50*w,1.08-.50*w);
  U.pp.value[i].copy(p.m.position);U.pp.value[i].y=g;if(d>.3&&c>.42&&c<.5&&p.dg!==Math.floor(ph)){p.dg=Math.floor(ph);const b=mv.set(0,0,1).applyQuaternion(mq);for(let n=0;n<8;n++)crumbs.push({x:p.m.position.x+(Math.random()-.5)*.2,y:g+.06,z:p.m.position.z+(Math.random()-.5)*.2,u:b.x*(1+Math.random()*1.6)+(Math.random()-.5)*.9,v:1.1+Math.random()*1.3,w:b.z*(1+Math.random()*1.6)+(Math.random()-.5)*.9,l:0,s:.6+Math.random()*2.6,g:g-.02});while(crumbs.length>58)crumbs.shift();if(ac&&ac.state==='running')burst(side[i],ac.currentTime,.28,800,.7,.45,8)}}
-function outerArm(p){if(tp<=0||mode!=='site')return 0;const w=ease(tp);mv.set(p.s*.158,.415,.015).applyQuaternion(mole.quaternion).add(mole.position);shd.lerp(mv,w);return w}
+function outerArm(p){if(tp<=0||mode!=='site')return 0;const w=ease(tp);mv.set(p.s*.20,.27,-.02).applyQuaternion(mole.quaternion).add(mole.position);shd.lerp(mv,w);return w}
 /* camera: stands in the moss in front of the animal, then follows it over its back and in behind its eyes */
 function outerCam(dt){const on=tp>0&&mode==='site';mole.visible=on;eyes.forEach(e=>e.visible=tp>.30);U.mb.value.w=on?1:0;if(!on){if(heroT){heroT=0;fit();paws.forEach(p=>p.m.scale.set(p.s*1.08,1.08,1.08))}return}heroT=1;
  const port=cam.aspect<1,e=1-tp,k=ease(clamp((e-.18)/.82,0,1)),t=U.time.value;
- mv.copy(mole.position);const far=port?1.78:2.15;const orb=ease(clamp((hp-.10)/.30,0,1))*-1.12,a0=orb+(port?.04:.16)+sx*.14;camA.set(mv.x+Math.sin(a0)*(far-(port?orb*.38:0)),mv.y+(port?.62:.50)-sy*.12+Math.abs(orb)*.22,mv.z+Math.cos(a0)*(far-(port?orb*.38:0)));const y0=dist3Floor(camA.x,camA.z)+.28;if(camA.y<y0)camA.y=y0;
+ mv.copy(mole.position);const far=port?2.35:2.05;const orb=ease(clamp((hp-.10)/.30,0,1))*-1.12,a0=orb+(port?.04:.16)+sx*.14;camA.set(mv.x+Math.sin(a0)*(far-(port?orb*.38:0)),mv.y+(port?.62:.50)-sy*.12+Math.abs(orb)*.22,mv.z+Math.cos(a0)*(far-(port?orb*.38:0)));const y0=dist3Floor(camA.x,camA.z)+.28;if(camA.y<y0)camA.y=y0;
  // aim: tall screen, animal low and the title above it; wide screen, animal to the right and the title beside it
- const sh=(port?0:.74)*(1-ease(clamp((hp-.06)/.25,0,1))),fw=(port?-.26:.30)*Math.abs(orb)/1.12,ty=mv.y+(port?.50:.40)-(port?.10:.04)*Math.abs(orb);mm4.lookAt(camA,mv.set(mole.position.x-sh*Math.cos(a0),ty,mole.position.z+sh*Math.sin(a0)-fw),up.set(0,1,0));camQ.setFromRotationMatrix(mm4);
+ const sh=(port?0:.80)*(1-ease(clamp((hp-.06)/.25,0,1))),fw=(port?-.26:.30)*Math.abs(orb)/1.12,ty=mv.y+(port?.62:.44)-(port?.16:.06)*Math.abs(orb);mm4.lookAt(camA,mv.set(mole.position.x-sh*Math.cos(a0),ty,mole.position.z+sh*Math.sin(a0)-fw),up.set(0,1,0));camQ.setFromRotationMatrix(mm4);
  const f0=port?66:42,fpv=clamp(2*Math.atan(Math.tan(29*R)/cam.aspect)/R,62,92);cam.fov=f0+(fpv-f0)*k;cam.updateProjectionMatrix();
  mq2.copy(cam.quaternion);const roll=mq.setFromAxisAngle(zz,rl*R);camQ.multiply(roll);const pos=cam.position;mv.copy(pos);pos.lerpVectors(camA,mv,k);pos.y+=Math.sin(Math.PI*k)*.62;cam.quaternion.copy(camQ).slerp(mq2,ease(clamp((k-.12)/.88,0,1)));cam.updateMatrixWorld()}
 /* the whole first screen, told by one number */
