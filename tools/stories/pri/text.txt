@@ -1,0 +1,73 @@
+@c01_1
+n High above the city, on a tall column, stood the statue of the Happy Prince. He was gilded all over with thin leaves of fine gold, for eyes he had two bright sapphires, and a large red ruby glowed on his sword-hilt.
+n He was very much admired indeed.
+coun “He is as beautiful as a weathercock,”
+n remarked one of the Town Councillors who wished to gain a reputation for having artistic tastes;
+coun “only not quite so useful,”
+n he added, fearing lest people should think him unpractical, which he really was not.
+moth “Why can’t you be like the Happy Prince?”
+n asked a sensible mother of her little boy who was crying for the moon.
+moth “The Happy Prince never dreams of crying for anything.”
+sadm “I am glad there is some one in the world who is quite happy,”
+n muttered a disappointed man as he gazed at the wonderful statue.
+kids “He looks just like an angel,”
+n said the Charity Children as they came out of the cathedral in their bright scarlet cloaks and their clean white pinafores.
+mast “How do you know?”
+n said the Mathematical Master,
+mast “you have never seen one.”
+kids “Ah! but we have, in our dreams,”
+n answered the children; and the Mathematical Master frowned and looked very severe, for he did not approve of children dreaming.
+@c02_1
+n One night there flew over the city a little Swallow. His friends had gone away to Egypt six weeks before, but he had stayed behind, for he was in love with the most beautiful Reed. He had met her early in the spring as he was flying down the river after a big yellow moth, and had been so attracted by her slender waist that he had stopped to talk to her.
+swal “Shall I love you?”
+n said the Swallow, who liked to come to the point at once, and the Reed made him a low bow. So he flew round and round her, touching the water with his wings, and making silver ripples. This was his courtship, and it lasted all through the summer.
+gang “It is a ridiculous attachment,”
+n twittered the other Swallows;
+gang “she has no money, and far too many relations”;
+n and indeed the river was quite full of Reeds. Then, when the autumn came they all flew away.
+n After they had gone he felt lonely, and began to tire of his lady-love.
+swal “She has no conversation,”
+n he said,
+swal “and I am afraid that she is a coquette, for she is always flirting with the wind.”
+n And certainly, whenever the wind blew, the Reed made the most graceful curtseys.
+swal “I admit that she is domestic,”
+n he continued,
+swal “but I love travelling, and my wife, consequently, should love travelling also.”
+swal “Will you come away with me?”
+n he said finally to her; but the Reed shook her head, she was so attached to her home.
+swal “You have been trifling with me,”
+n he cried.
+swal “I am off to the Pyramids. Good-bye!”
+n and he flew away.
+@c03_1
+n All day long he flew, and at night-time he arrived at the city.
+swal “Where shall I put up?”
+n he said;
+swal “I hope the town has made preparations.”
+n Then he saw the statue on the tall column.
+swal “I will put up there,”
+n he cried;
+swal “it is a fine position, with plenty of fresh air.”
+n So he alighted just between the feet of the Happy Prince.
+@c03_2
+swal “I have a golden bedroom,”
+n he said softly to himself as he looked round, and he prepared to go to sleep; but just as he was putting his head under his wing a large drop of water fell on him.
+swal “What a curious thing!”
+n he cried;
+swal “there is not a single cloud in the sky, the stars are quite clear and bright, and yet it is raining. The climate in the north of Europe is really dreadful. The Reed used to like the rain, but that was merely her selfishness.”
+n Then another drop fell.
+swal “What is the use of a statue if it cannot keep the rain off?”
+n he said;
+swal “I must look for a good chimney-pot,”
+n and he determined to fly away.
+n But before he had opened his wings, a third drop fell, and he looked up, and saw—Ah! what did he see?
+n The eyes of the Happy Prince were filled with tears, and tears were running down his golden cheeks. His face was so beautiful in the moonlight that the little Swallow was filled with pity.
+swal “Who are you?”
+n he said.
+prin “I am the Happy Prince.”
+swal “Why are you weeping then?”
+n asked the Swallow;
+swal “you have quite drenched me.”
+prin “When I was alive and had a human heart,”
+n answered the statue,
+prin “I did not know what tears were, for I lived in the Palace of Sans-Souci, where sorrow is not allowed to enter. In the daytime I played with my companions in the garden, and in the evening I led the dance in the Great Hall. Round the garden ran a very lofty wall, but I never cared to ask what lay beyond it, everything about me was so beautiful. My courtiers called me the Happy Prince, and happy indeed I was, if pleasure be happiness. So I lived, and so I died. And now that I am dead they have set me up here so high that I can see all the ugliness and all the misery of my city, and though my heart is made of lead yet I cannot chose but weep.”

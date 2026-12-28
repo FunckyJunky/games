@@ -1,0 +1,8 @@
+{"id":"happyprince","title":"The Happy Prince","desc":"The first scene of Oscar Wilde's story, to walk and fly through.","amb":"#e8b441","ambq":"rgba(232,180,65,.25)","on":"#0b0a0b",
+"pal":"vec3(10.+v*(236.-c*2.),9.+v*(230.-c*50.),11.+v*(212.-c*148.))",
+"grains":[["#e8b441","#c99428","#f6cf72"],["#fff3cf","#f0d48a","#ffffff"],["#a8853c","#86692c","#c29a48"]],
+"fi":"{prince:{h:2.1,v:'prin',gold:.94,iris:.95,st:1,shutn:1},princeh:{h:1,v:'prinh',iris:.3},council:{h:1.0,v:'coun',old:1,iris:.3},mother:{h:.96,v:'moth'},boy:{h:.68,hs:1.42},sad:{h:1.0,v:'sadm',old:1,iris:.3,brow:.6},child:{h:.64,hs:1.42,v:'kids',iris:.2},master:{h:1.03,v:'mast',old:1,iris:.3,brow:1.1}}",
+"ali":"{k1:'child',k2:'child',k3:'child',k4:'child',k5:'child',g1:'mother',g2:'princeh',g3:'mother',g4:'council',g5:'princeh'}",
+"sung":[14.9,34.9,57.4,77.4],
+"poses":"statue:Z({c:[0,0,0],n:[.06,0,0],R:[.48,.16,.72,.30],L:[.08,.22,.5,0],l:[.02,0,.05],k:[.06,.02,.06]}),lookup:Z({n:[-.42,0,0],c:[-.08,0,0]}),upp:Z({n:[-.4,0,0],R:[1.75,.2,.35,0],L:[.2,.1,.4,0]}),reachup:Z({n:[-.42,0,0],R:[1.9,.3,.5,0],L:[1.9,.3,.5,0]}),hatup:Z({n:[-.4,0,0],c:[-.1,0,0],R:[.3,.2,1.3,.5],L:[.3,.25,1.2,.3]}),",
+"more":["The next chapter flies out over the town. Until then: the same scene, seen your way.","Het volgende hoofdstuk vliegt uit over de stad. Tot dan: dezelfde scène, zoals jij hem ziet."]}

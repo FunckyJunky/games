@@ -1,0 +1,120 @@
+#c01 Below there!|Daar beneden!
+@c01_1
+^ | in cut; set train 9; sky .12 .5 0 0 .55; sunpos -.95 .10 .24 .9; fog .006; L 0 1.0 .05; L 1 .8 0; L 2 0 .8; pane .5 .05; danger 1; steam 0; p man flagh -1.35 -9.6 1.9; hd man flag; lk man 6 4 -4; cam 6.6 11.2 -7.0 -2 2.5 -10.2 4.7 10.1 -8.2 -1.35 .8 -9.7; free 6.3 -9.0 -1.6 1.6; amb s_field .5; mus m_walk .4; dark 0 2.5; wait tap Call_down_to_him|Roep_naar_beneden 1 call -
+When he heard a voice | cam 1.9 1.35 -6.7 -1.6 1.25 -9.8 1.2 1.4 -7.3 -1.5 1.35 -9.7; amb s_field .15; amb s_cutting .5; ghost 1
+with a flag in his hand | on man 1.0 34 -.05
+considering the nature of the ground | cam 1.2 .8 4.5 .3 4.6 -14 .9 .9 2.4 .2 5.4 -16
+from what quarter the voice came | on man .8 -28 .02
+instead of looking up to where I stood | cam -2.6 1.3 -7.4 4.6 9.2 -9.6 -2.4 1.3 -7.7 5.0 9.4 -9.4
+he turned himself about | cam -3.0 1.75 -7.2 -1.2 1.35 -9.4 -2.6 1.7 -8.0 -1.0 1.35 -9.3; turn man .05; lk man .5 1.4 20
+and looked down the Line | cam -1.9 1.75 -11.2 .6 1.3 6 -1.7 1.75 -10.8 .8 1.3 6
+There was something remarkable | on man .85 24 .04; i: ey man .05
+for my life what | cam 1.2 .5 -8.0 -1.35 1.45 -9.6 .8 .5 -8.3 -1.35 1.45 -9.6
+attract my notice | cam 4.3 9.9 -8.6 -1.35 .7 -9.6 3.9 9.6 -8.7 -1.35 .9 -9.6 1.1 1.7; amb s_field .5; amb s_cutting .12
+mine was high above him | cam 9.8 9.9 -4.6 -9 11.4 -8.5 9.0 10.0 -5.0 -12 11.6 -8.0
+that I had shaded my eyes | cam 7.2 10.6 -8.6 -8 10.9 -7.0 7.0 10.6 -8.6 -8 10.6 -7.2; wait hold Shade_your_eyes|Houd_je_hand_boven_je_ogen 1.5 shade -
+before I saw him at all | cam 4.2 9.6 -8.2 -1.35 .9 -9.6 3.9 9.4 -8.3 -1.35 1.0 -9.6 1.3 1.7
+“Halloa! Below!” | cam 4.0 9.4 -10.4 -1.35 1.1 -9.6 3.8 9.2 -10.3 -1.35 1.1 -9.6 1.6 2
+From looking down the Line | cam 1.6 1.5 -8.0 -1.35 1.45 -9.6 1.3 1.5 -8.2 -1.35 1.5 -9.6; turn man 1.55; lk man 6 10.4 -9.4; amb s_cutting .4
+raising his eyes | on man .72 22 .22; ps man stand
+Is there any path | cam 4.6 10.1 -7.6 -1.35 1.0 -9.6 4.0 9.7 -8.2 -1.35 1.2 -9.6 1 1.4; amb s_field .5
+He looked up at me | on man .62 -10 .28
+I looked down at him | cam 3.9 9.4 -9.2 -1.35 1.2 -9.6 3.6 9.1 -9.3 -1.35 1.2 -9.6 1.6 2.3
+Just then there came | set train -.55; sfx s_train .6; cam -2.3 .35 -1.5 .5 1.2 -20 -2.1 .35 -2.4 .4 1.6 -20; shake .5; amb s_field .2
+quickly changing into | set train .9 9; shake 1.1; go man -1.35 -9.4 .6 flagp 1.3
+an oncoming rush | cam -2.7 1.2 -1.6 .1 1.8 -20 -2.7 1.2 -1.2 .4 1.9 -12; shake 1.6; steam .6
+caused me to start back | cam 4.4 10.2 -9.0 0 1.5 -13 5.6 10.8 -8.6 .4 2 -6; shake 1.8
+as though it had force | cam 4.2 9.2 -9.6 .2 .5 -7 3.8 8.8 -9.6 .4 .5 -3; shake 1.3; steam 1.2
+When such vapour | cam 7.9 10.5 -7.0 -7 11.6 -10 8.2 10.6 -6.6 -8 12.2 -9; steam 1.6; amb s_field .5
+skimming away over | cam 8.4 10.7 -10 9 12.5 14 8.2 10.8 -9.6 7 12.6 16; steam 1
+I looked down again | set train 9; steam .25; ps man roll; turn man 1.2; lk man -; cam 4.2 9.7 -8.4 -1.35 1.1 -9.4 3.8 9.4 -8.6 -1.35 1.1 -9.4 1.3 2
+refurling the flag | on man .95 26 .02
+I repeated my inquiry | cam 4.2 9.8 -10.8 -1.3 1.2 -9.4 3.9 9.5 -10.6 -1.3 1.2 -9.4 1.3 1.7; ps man stand; turn man 1.55; lk man 6 10.4 -9.3; amb s_field .4
+he seemed to regard me | on man .55 6 .16; ghost 1; i: ey man .08
+he motioned with his rolled-up flag | cam 1.5 1.1 -7.6 -1.35 1.5 -9.4 1.3 1.1 -7.8 -1.35 1.5 -9.4; ps man flagp; turn man .55; hd man flag
+towards a point on my level | cam -1.0 1.7 -11.4 6.5 8.8 10 -.8 1.7 -11.1 7 9 10
+I called down to him | cam 4.3 9.9 -8.0 -1.3 1.2 -9.4 4.1 9.8 -8.2 -1.3 1.2 -9.4 1.1 1.3
+and made for that point | cam 7.6 10.8 -12.5 7.6 10.0 10 7.6 10.8 -11 7.6 10.0 10
+
+#c02 The way down|De weg naar beneden
+@c02_1
+^ | in cut; set train 9; sky .08 .42 0 0 .55; sunpos -.95 .04 .24 .7; fog .008; L 0 .8 .05; L 1 .85 0; L 2 0 .72; pane .5 .05; danger 1; steam 0; p man watch 0 -3.2 1.2; free 7.3 -4 0 1.6; cam 7.4 10.8 -7.5 7.6 9.8 10 7.4 10.7 -4.6 7.5 9.6 10; amb s_field .45; mus m_walk .4; dark 0 1.2; wait go 7.35 10.4 1.3 Find_the_path_he_pointed_to|Zoek_het_pad_dat_hij_aanwees
+a rough zigzag descending path | cam 7.2 10.6 11.0 7.3 6.6 -4 7.3 10.2 10.4 7.4 6.2 -5; free 7.35 9.6 3.14 1.6; sfx s_steps .4
+which I followed | cam -3.4 5.2 3.5 7 5.6 1.5 -3.4 4.6 2.2 6.6 4.8 1.5
+The cutting was extremely deep | cam 7.5 9.6 6.2 1 .3 -10 7.5 8.6 2.0 1.2 .3 -12; amb s_field .25; amb s_cutting .3; sfx s_steps .35
+unusually precipitate | cam -2.9 .5 -2 4.8 9.5 1 -2.9 .5 -1 5 9.4 3
+through a clammy stone | cam 5.6 7.2 -1 8.05 7.0 -1.6 5.8 7.0 -3.2 8.05 6.6 -4
+oozier and wetter | cam .5 2.4 3.2 -4.2 2.2 1.2 .1 1.7 2.0 -4.4 1.2 .2; drip 1; sfx s_steps .35
+For these reasons | cam 7.3 7.8 -5.2 6.0 4.8 9 6.1 7.0 -4.6 6.0 3.9 9; amb s_field .1; amb s_cutting .45
+a singular air of reluctance | on man .9 -30 .03; lk man cam; i: ey man .06
+pointed out the path | cam 6.0 5.6 5 5.8 3.4 11 6.0 5.0 8.4 4.6 3 11
+When I came down low enough | free 6.0 4.4 0 1.6; cam 5.4 5.6 6 2.5 3 -6 5.4 5.0 8.6 .4 1.2 -4; wait go 5.4 10.5 1.6 Follow_the_path_down|Volg_het_pad_naar_beneden
+to see him again | cam 4.7 4.4 9.8 0 1.3 -3.2 4.5 4.0 8.6 0 1.3 -3.2 1.1 1.5; free 4.7 8.6 3.4 1.6; lk man 4.7 4.5 9
+between the rails | cam .25 .55 3.4 0 1.35 -3.2 .2 .6 1.2 0 1.4 -3.2
+by which the train had lately passed | cam -1.9 .5 -1.8 .6 1.2 -20 -1.7 .55 -2.6 .5 1.4 -20
+as if he were waiting for me | cam 4.7 3.6 6.6 0 1.4 -3.2 4.7 3.2 5.0 0 1.4 -3.2 1.3 1.7
+He had his left hand at his chin | on man .72 -24 .0
+and that left elbow rested | on man .9 32 -.16
+expectation and watchfulness | on man .5 4 .03; lk man cam; i: ey man .08
+I stopped a moment | cam 4.7 3.0 4.0 0 1.35 -3.2 4.7 2.95 3.8 0 1.35 -3.2; amb s_cutting .55
+I resumed my downward way | cam 4.75 2.9 3.0 2.5 1 -6 4.7 1.8 -4.4 .6 1.3 -4.2; free 4.7 2.5 3.4 1.6; sfx s_steps .5; wait go 2.6 -5.2 1.5 Step_out_onto_the_line|Stap_het_spoor_op
+upon the level of the railroad | cam 3.3 1.5 -6.6 0 1.3 -3.2 2.6 1.55 -5.6 0 1.4 -3.2; turn man 2.3; lk man 2.6 1.6 -5.6; sfx s_steps .5; free 2.4 -5.0 -.9 1.6
+he was a dark, sallow man | on man .62 14 .0; ps man stand
+heavy eyebrows | on man .42 -8 .03
+His post was in as solitary | cam 1.4 6.8 7.5 -.4 .5 -8 1.0 5.2 5.5 -.4 .8 -10; ghost 1
+On either side | cam 0 1.2 -.5 -4.6 3.4 -3 .2 1.3 -1.2 -4.6 4.4 -4
+excluding all view | cam -.2 .5 -6 .3 9 -2.4 .2 .5 -5.4 .5 9 -2.2 .9 .8
+the perspective one way | cam .4 1.6 -7 .8 1.5 14 .4 1.5 -4 1.8 1.5 16
+the shorter perspective | cam -.6 1.5 -1.5 1.0 2.4 -20 -.5 1.5 -4.6 1.2 2.8 -20
+the gloomier entrance | cam -.9 1.0 -11.4 .1 3.2 -20 -.7 1.1 -13.6 .1 3.0 -21
+barbarous, depressing | cam -1.6 .4 -16.4 .6 5.4 -20 -1.4 .4 -17.0 .5 5.8 -20
+So little sunlight | cam 1.8 1.2 -3.4 -4 .6 -6 1.4 .9 -4.2 -4 .3 -7; L 0 .35 .02 6; sky .04 .3 0 0 .5
+so much cold wind | cam .1 1.6 -14.5 0 2.6 -34 .1 1.7 -18.8 0 2.5 -34; amb s_cutting .7; ghost 1
+as if I had left | cam 1.3 1.6 -6.4 0 1.45 -3.2 .9 1.6 -5.2 0 1.5 -3.2; turn man 2.9; lk man cam; dark .25 5
+
+#c03 The red light|Het rode licht
+@c03_1
+ask
+^ | in cut; set train 9; sky .03 .26 0 0 .5; sunpos -.95 -.02 .24 .35; fog .012; L 0 .25 .02; L 1 1.5 0; L 2 0 .85; pane .6 .05; danger 1.1; p man watch 0 -3.4 .72; lk man 1.4 1.6 -1.9; free 1.5 -1.8 3.9 1.6; cam 2.4 1.62 -.6 0 1.45 -3.4 1.4 1.6 -2.1 0 1.5 -3.4; amb s_cutting .6; mus m_walk .3; dark 0 1.4; ghost 1
+Not even then removing | on man .55 5 .02
+he stepped back one step | cam 1.7 1.2 -2.2 0 1.1 -3.7 1.6 1.2 -2.3 -.1 1.2 -4.0; go man -.45 -4.0 .6 stop .8; lk man cam; sfx s_steps .3
+and lifted his hand | on man .85 -14 .02
+This was a lonesome post | cam 2.9 3.6 3.2 -.4 1 -6 2.7 3.1 2.2 -.4 1.2 -7; ps man stand
+when I looked down | cam 1.6 1.2 -4.6 5.3 9.4 -9 1.4 1.2 -4.8 5.6 9.4 -9
+A visitor was a rarity | on man 1.15 36 .04
+not an unwelcome rarity | on man .7 -18 .03; lk man cam
+In me, he merely saw | cam -1.4 1.55 -4.9 1.6 1.5 -1.4 -1.2 1.5 -4.6 1.6 1.5 -1.0
+shut up within narrow limits | cam 0 6.6 -3 .1 0 -3.4 0 7.8 -3 .1 0 -3.4
+at last set free | cam .4 .6 -1.2 .2 9 -4 .5 .6 -1.0 .3 9 -4.2
+in these great works | cam .9 .8 -11.6 -.2 4.2 -20 .8 .9 -12.8 -.2 4.4 -20
+To such purpose I spoke | on man .95 28 -.03
+not happy in opening | cam 2.2 1.7 -2.6 -.4 1.5 -4 2.0 1.65 -2.8 -.4 1.5 -4
+something in the man that daunted | on man .5 -6 .05; i: ey man .10
+He directed a most curious look | turn man 2.85; lk man 2.7 3.5 -17; on man .8 62 .02; mus -
+near the tunnel’s mouth | cam .55 1.75 -2.7 1.5 2.5 -17.2 .35 1.72 -3.2 1.6 2.7 -17.2
+and looked all about it | cam .6 1.7 -4.6 1.2 1.6 -17 .6 1.7 -4.8 1.2 1.6 -17; lens 1.6; wait find 2.75 3.57 -17.1 Look_where_he_looks|Kijk_waar_hij_kijkt
+as if something were missing | lens 0; cam 1.3 1.4 -13.6 2.75 3.4 -17.1 1.5 1.3 -14.4 2.75 3.4 -17.1; i: danger .5; ghost 2
+and then looked at me | on man .6 -4 .02; turn man .72; lk man cam; danger 1.1
+That light was part | cam 1.4 1.65 -2.4 .3 1.9 -9 1.2 1.6 -2.7 .3 2.0 -9; mus m_walk .3
+He answered in a low voice | on man .62 16 .01; lk man cam
+Don’t you know it is | on man .44 -5 .02; i: ey man .12
+The monstrous thought | cam 1.05 1.62 -3.0 -.45 1.62 -4 .7 1.62 -3.35 -.45 1.62 -4; mus -; L 2 0 .4 4; amb s_cutting .85; i: fog .05
+the saturnine face | on man .38 8 .03; i: ey man .2; i: glow man .8
+a spirit, not a man | cam .9 .7 -2.4 -.45 1.6 -4 .7 .55 -2.7 -.45 1.7 -4; L 1 2.0 0 2; r: L 2 0 .3 2; i: L 2 0 .12 2
+I have speculated since | cam -.45 2.6 -5.6 1.2 1.5 -1.5 -.45 2.4 -5.3 1.2 1.5 -1.5; i: glow man 0; i: fog .012
+In my turn, I stepped back | cam 1.2 1.62 -2.7 -.45 1.5 -4 2.3 1.62 -1.6 -.45 1.5 -4; wait tap Step_back|Stap_achteruit 1 back s_steps; L 2 0 .85 3; L 1 1.5 0 3; mus m_walk .3; amb s_cutting .55; i: ey man .06
+some latent fear of me | on man .55 -22 .0; ps man stand
+put the monstrous thought to flight | cam 2.4 1.6 -1.7 -.3 1.4 -4.4 2.3 1.6 -1.8 -.3 1.4 -4.4
+“You look at me,” | on man .9 24 .02; lk man cam
+as if you had a dread | on man .62 -10 .02
+“I was doubtful,” | on man .5 6 .0
+“Where?” | cam -1.2 1.6 -5.1 1.7 1.5 -1.7 -1.1 1.6 -5.0 1.7 1.5 -1.7
+He pointed to the red light | turn man 2.6; ps man point; lk man 2.7 3.5 -17; cam .7 1.8 -2.2 .8 2.4 -17 .5 1.75 -2.6 .9 2.5 -17; rm x; hd man -
+“There?” I said | cam 1.7 2.2 -12.6 2.75 3.5 -17.1 1.9 2.3 -13.4 2.75 3.5 -17.1; ghost 2
+Intently watchful of me | ps man stand; turn man .72; lk man cam; on man .5 10 .03
+“Yes.” | on man .36 -4 .015; amb s_cutting .2; i: ey man .16
+“My good fellow, | cam 2.0 1.62 -2.0 -.4 1.5 -4 1.7 1.6 -2.3 -.4 1.5 -4; amb s_cutting .5; ghost 1
+I never was there | cam .3 1.6 -6.4 2.4 2.6 -17 .4 1.6 -7.4 2.4 2.8 -17
+“I think I may,” | on man .7 18 .02; i: ey man 0
+“Yes; I am sure I may.” | on man .55 -8 .02
+sure I may | cam 2.4 2.6 1.6 -.2 1.4 -5 3.0 4.2 4.6 -.2 1.2 -6; dark .55 3

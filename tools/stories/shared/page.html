@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>/*TITLE*/</title><meta name="description" content="/*DESC*/"><meta name="robots" content="noindex">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--ink:#080708;--bone:#efe8d6;--dim:#b3aa95;--amb:/*AMB*/;--on:/*ON*/;--serif:"IM Fell English",Georgia,serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ink);color:var(--bone);font:19px/1.45 var(--serif);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid var(--amb);outline-offset:4px}
+#view{position:fixed;inset:0;overflow:hidden}#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#c{image-rendering:pixelated}#h{pointer-events:none}
+#stage{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}#stage>*{position:absolute}
+#cap{--t:max(10px,env(safe-area-inset-top));margin:0 auto;left:max(12px,env(safe-area-inset-left));right:88px;top:var(--t);text-align:center;font-size:clamp(18px,2.1vw,25px);line-height:1.3;cursor:pointer;text-wrap:balance}
+#hint{margin:0 auto;left:0;right:0;text-align:center;color:var(--amb);line-height:1.25;pointer-events:none;text-wrap:balance}
+#cap:not(:empty),#hint:not(:empty){width:max-content;background:rgba(8,7,8,.62);padding:3px 12px 5px}#cap:not(:empty){max-width:min(calc(100vw - 100px),760px)}#hint:not(:empty){max-width:min(92vw,760px)}
+#bSub{left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:40px;height:40px;background:rgba(8,7,8,.62);border-radius:6px;color:var(--dim);display:grid;place-items:center}#bSub svg{width:24px}#bSub.in{animation:in .5s .2s ease-out backwards}@keyframes in{from{opacity:0}}
+.fold{background:rgba(8,7,8,.62);text-align:center;overflow:hidden;transform-origin:0 0;pointer-events:none;padding:3px 12px 5px;font-size:clamp(18px,2.1vw,25px);line-height:1.3;z-index:2}
+#bAct,#bBr{border-radius:50%;touch-action:none}#pbar{display:none}
+#bMenu{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));height:44px;padding:0 12px;font:21px VT323,monospace;letter-spacing:.06em;color:var(--dim);text-shadow:0 0 4px #000,0 0 4px #000}
+#poster{inset:0;pointer-events:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#bPlay{position:absolute;left:0;top:0;height:54px;min-width:118px;padding:0 24px 2px 20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:25px;line-height:1;background:rgba(8,7,8,.55);border-radius:27px;pointer-events:auto;transition:opacity .4s}#bPlay.off{opacity:0}#bPlay svg{width:15px;color:var(--amb)}#bPlay.big{background:var(--amb);color:var(--on)}#bPlay.big svg{color:var(--on)}#bPlay:active{background:var(--bone);color:var(--ink)}#bPlay.busy{animation:bz .9s ease-in-out infinite alternate}@keyframes bz{to{opacity:.35}}
+#load{left:0;right:0;bottom:9vh;text-align:center;color:var(--dim);margin:0;pointer-events:none}
+#end{left:0;right:0;bottom:max(7vh,env(safe-area-inset-bottom));text-align:center;padding:0 20px}#end p{margin:0 auto 14px;max-width:34ch;color:var(--dim);text-wrap:balance}
+#bc{inset:0;display:grid;place-content:center;text-align:center;padding:20px;z-index:3}h2{font-weight:400;font-size:clamp(30px,5vw,56px);line-height:1;margin:0;text-wrap:balance}
+.two{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px 0 12px}.btn{min-height:50px;padding:8px 22px;border:1.5px solid var(--bone);background:rgba(8,7,8,.7);font-size:20px}.btn:hover{background:var(--amb);border-color:var(--amb);color:var(--on)}
+#menu{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(5,4,5,.8)}#menu>div{width:min(320px,86vw);max-height:94vh;overflow:auto;background:#0b0a0b;border:2px solid var(--bone);padding:18px 14px 14px;font:25px/1 VT323,monospace}#mhead{text-align:center;color:var(--dim);margin:0 0 12px;font-size:21px}#mlist{max-height:56vh;overflow:auto}#mlist button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;align-items:center;padding:0 14px;text-align:left}#mlist button:focus,#mlist button:hover{background:var(--amb);color:var(--on);outline:0}#mnote{color:var(--dim);font-size:18px;line-height:1.15;min-height:42px;margin:12px 14px 0}
+#mnote:empty{min-height:0;margin:0}
+@media(max-height:480px){#mlist{max-height:none}#mlist button{min-height:38px}#menu>div{padding:10px 14px}#mhead{margin:0 0 6px}#end{bottom:14px}#end p{max-width:none;margin-bottom:9px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body data-m="poster">
+<div id="view"><canvas id="c" aria-hidden="true"></canvas><canvas id="h" aria-hidden="true"></canvas></div>
+<div id="stage"><p id="cap" aria-live="polite"></p><p id="hint" aria-live="polite"></p><div id="pbar"></div>
+<button id="bAct" hidden aria-label="Act"></button><button id="bBr" hidden></button><button id="bSub" hidden aria-label="Subtitles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="M6 12h4M13 12h5M6 15.7h7.5M16.5 15.7H18"/></svg></button><button id="bMenu" hidden data-t="menu">Menu</button>
+<div id="poster"><h1 class="vh">/*TITLE*/</h1><button id="bPlay"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M1 0 30 17 1 34z" fill="currentColor"/></svg><span id="pl">Play</span></button></div>
+<div id="end" hidden><p data-t="more"></p><div class="two"><button class="btn" id="cR" data-t="real"></button><button class="btn" id="cI" data-t="imag"></button></div></div>
+<div id="bc" hidden role="dialog" aria-labelledby="bch"><h2 id="bch" data-t="believe"></h2><div class="two"><button class="btn" id="bcR" data-t="real"></button><button class="btn" id="bcI" data-t="imag"></button></div></div>
+<p id="load"></p></div>
+<div id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="mhead"><div><p id="mhead"></p><div id="mlist"></div><p id="mnote" aria-live="polite"></p></div></div>
+<script>/*JS*/</script></body></html>
