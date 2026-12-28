@@ -39,16 +39,18 @@ static int scratch=0;static unsigned rs_=1;static float vfire=0; /* the fire: a 
 static float crackle(void){static float v=0,lo=0,pop=0,hp=0;v+=(vfire-v)*.0001f;if(v<.004f)return 0;rs_=rs_*1664525u+1013904223u;float w=(int32_t)rs_*(1.f/2147483648.f);lo+=(w-lo)*.09f;if((rs_>>8)%5200==0)pop=1.f+((rs_>>20)&3);pop*=.985f;hp=w*pop;return v*(lo*1500+hp*1500);}
 static const int16_t*lidsnd=0;static int lidat=0,lidlen=0; /* her last words at the lid: only that, and loud */
 #include "toon.h"   /* the sound link: while she sings to the phone nothing else is heard */
+static float vg_e=0;static int vg_c=0; /* how loud the music is now, for the bird by the window (vogel.h) */
+static void vg_hoor(float a){a=fabsf(a)*(1.f/32768);vg_e+=(a-vg_e)*(a>vg_e?.02f:.0012f);if(++vg_c>=735){vg_c=0;vogel_luid(vg_e);}}
 static void audio_cb(void*u,Uint8*st,int len){int16_t*o=(int16_t*)st;int n=len/2;if(ton.on){ton_fill(o,n);return;}if(lidsnd){for(int i=0;i<n;i++){float x=lidat<lidlen?lidsnd[lidat++]*1.5f:0;o[i]=x>31000?31000:x<-31000?-31000:(int16_t)x;}return;}static float lp=0,lq=0,lr=0,dc=0,lim=0,l2=0,l3=0;(void)u;acb=aM.pos;acbt=SDL_GetTicks();
  for(int i=0;i<n;i++){float x=0;
   #define RUN(S,LOOP) (S.on?snext(&S,LOOP,0):0)
   #define FAD(S,sp) S.v+=(S.to-S.v)*sp
   if(aM.on){if(aM_hz==ASR)x+=snext(&aM,0,0);else{static int ph=0;static float hold_=0;ph+=aM_hz;float a=0;int c=0;while(ph>=ASR&&aM.on){a+=snext(&aM,0,0);c++;ph-=ASR;}if(c)hold_=a/c;x+=hold_;}}
   if(aU.on||aU.v>.004f){FAD(aU,.00012f);if(aU.on)x+=snext(&aU,1,0)*aU.v;}
-  if(aS.on){FAD(aS,.0002f);FAD(aV,.00015f);float a=snext(&aS,1,0)*aS.v,b=aV.d?snext(&aV,1,0)*aV.v:0;/* the little speaker gives almost nothing of the low half: what lies above it is brought forward */
+  if(aS.on){FAD(aS,.0002f);FAD(aV,.00015f);float a=snext(&aS,1,0);vg_hoor(a);a*=aS.v;float b=aV.d?snext(&aV,1,0)*aV.v:0;/* the little speaker gives almost nothing of the low half: what lies above it is brought forward */
    lp+=(a-lp)*.16f;lq+=(b-lq)*.16f;l2+=(a-l2)*.07f;l3+=(b-l3)*.05f;x+=(a-l2*.85f)*1.25f+(a-lp)*1.9f+b-l3*.8f+(b-lq)*1.3f;}
   if(aB.on||aB.v>.004f){FAD(aB,.0004f);if(aB.on){float a=0;int hz=aB_hz;if(hz==ASR)a=snext(&aB,0,0);else{static int ph=0;static float hold_=0;ph+=hz;int c=0;while(ph>=ASR&&aB.on){a+=snext(&aB,0,0);c++;ph-=ASR;}if(c)hold_=a/c;a=hold_;}
-    if(aB_kind==1){float s=a*a;if(s>90000)agc_e+=(s-agc_e)*.00002f;if(!(i&255)){float g=LEV_/sqrtf(agc_e+1);agc_g+=((g<.25f?.25f:g>4?4:g)-agc_g)*.1f;}a*=agc_g;}else if(aB_kind==2){lr+=(a-lr)*.16f;a+=(a-lr)*.8f;}x+=a*aB.v;}}
+    if(aB_kind==1){float s=a*a;if(s>90000)agc_e+=(s-agc_e)*.00002f;if(!(i&255)){float g=LEV_/sqrtf(agc_e+1);agc_g+=((g<.25f?.25f:g>4?4:g)-agc_g)*.1f;}a*=agc_g;}else if(aB_kind==2){vg_hoor(a);lr+=(a-lr)*.16f;a+=(a-lr)*.8f;}x+=a*aB.v;}}
   x+=crackle();
   if(aR.on){x+=snext(&aR,0,0)*1.1f;if(aR.pos>=aR.to)aR.on=0;}
   for(int k=0;k<8;k++){Tone*z=&tn[k];if(z->n<=0)continue;if(z->wait>0){z->wait--;continue;}z->p+=z->f;z->f+=z->to;if(z->p>=1)z->p-=1;float w=z->p<.5f?z->p*4-1:3-z->p*4;x+=w*z->v*22000*((float)z->n*z->dv/(z->v+1e-6f));z->n--;}

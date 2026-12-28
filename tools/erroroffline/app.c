@@ -176,7 +176,7 @@ static void litpx(int sx,int y,int rx,float*o){if(rx<0)rx=0;if(rx>=RW)rx=RW-1;fl
  if(dke>0){float dx=rx-ngx,dy=y-ngy,g=.62f*dke/(1+(dx*dx+dy*dy*1.3f)*.0011f);g*=g*1.5f;o[0]=o[0]*(1-.66f*dke)+g;o[1]=o[1]*(1-.57f*dke)+g*.78f;o[2]=o[2]*(1-.34f*dke)+g*.42f;}
  o[0]+=f*1.10f;o[1]+=f*.60f;o[2]+=f*.26f;}
 static void quant(int x,int y,float r,float g,float b){float d=((B4[y&3][x&3]+.5f)/16-.5f)*13;int v[3]={(int)(cl(r+d,0,255)/13)*13+4,(int)(cl(g+d,0,255)/13)*13+4,(int)(cl(b+d,0,255)/13)*13+4};put(x,y,(v[0]>255?255:v[0])<<16|(v[1]>255?255:v[1])<<8|(v[2]>255?255:v[2]));}
-static void licht_stap(void);static void sfeer(int c); /* leven2.h: seasons, feasts, dust */
+static void licht_stap(void);static void vogel(int c);static void sfeer(int c); /* leven2.h: seasons, feasts, dust */
 static void room(void){int c=cam;float q=floorf(ot*12)/12;licht_stap();const float dl_=dayl_(),ga_=tslot()==4?.80f:.90f+.16f*dl_;
  for(int y=0;y<RH;y++)for(int x=0;x<W;x++){int rx=x+c;int e=em[y][rx];if(e==1||e>3){float k=.94f+.06f*sinf(ot*3+rx*.2f);if(e==4)k*=.24f+.76f*fminf(1,rn_[1]);if(e==5)k*=(.20f-.12f*dke)+.80f*rn_[2];if(e==1)k*=1-.80f*dke;put(x,y,dk((int)al[y][rx][0]<<16|(int)al[y][rx][1]<<8|(int)al[y][rx][2],k));continue;}float L[3];litpx(x,y,rx,L);float wd=dl_>0?dl_*.55f*expf(-((rx-OX[1]-(y-80)*.35f)*(rx-OX[1]-(y-80)*.35f))/2600.f):0;if(dke>0){float m_=.34f*dke*(1-dl_)*expf(-((rx-OX[1]-(y-80)*.35f)*(rx-OX[1]-(y-80)*.35f))/2200.f);L[0]+=m_*.55f;L[1]+=m_*.80f;L[2]+=m_*1.5f;}quant(x,y,al[y][rx][0]*(L[0]*ga_+wd*.9f),al[y][rx][1]*(L[1]*ga_+wd),al[y][rx][2]*(L[2]*(ga_+.05f*dl_)+wd*1.1f));}
  #define VIS(k,w) (OX[k]-c>-w&&OX[k]-c<W+w)
@@ -198,7 +198,7 @@ static void room(void){int c=cam;float q=floorf(ot*12)/12;licht_stap();const flo
  /* sheds of the hanging lamps that have no picture yet */
  int LX[3]={678,590,54};for(int k=0;k<3;k++){int X=LX[k]-c;if(X<-20||X>W+20)continue;int yb=k==1?40:k==0?50:46;rect(X,11,1,yb-11,0x2a1a16);for(int j=0;j<9;j++)rect(X-3-j,yb+j,7+2*j,1,dk(0xd6a24a,(1.1f-.06f*j)*(1-.72f*dke)));rect(X-6,yb+9,13,2,rn_[1]<.98f?mix(dk(0x5a4636,1-.5f*dke),0xfff0b4,rn_[1]):0xfff0b4);}
  #undef VIS
- sfeer(c);
+ vogel(c);sfeer(c);
 }
 /* ================= Mini Glovia ================= */
 static u32 sp[72][72];static u8 sm[72][72];
@@ -979,6 +979,7 @@ static void leven_home(int v,float dt){static float stil=0;static int zm=0,zn=0,
  if(nwz&&act<0&&!krs&&iris>=1&&!menu){nwz=0;if(!ONL_){istop();hq[0]=28;hn=1;hi=0;hit=0;zeif=clockday;}}
  if(vuur_()>.3f&&stil>4&&!lokt&&!krs&&hvt<0&&stay_==0){lokt=1;if(near_()!=1){istop();mkx=OX[1]+24;mky=186;mvx=mvy=0;}}}
 #include "kat.h"
+#include "vogel.h"
 #include "licht.h"
 #include "klets.h"
 static int kat_mag(void){return !kop&&fabsf(gy-ky)<24&&vuur_()<=.3f;}
