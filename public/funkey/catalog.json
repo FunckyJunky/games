@@ -200,18 +200,18 @@
     {
       "id": "aftermath",
       "name": "Rainglow Aftermath",
-      "version": "1.0",
-      "built": "2026-12-24",
-      "about": "Neon city on a lagoon after the end: explore on foot, fly a 3D drone car, Juno at your side",
+      "version": "1.1",
+      "built": "2026-12-28",
+      "about": "Neon city on a lagoon after the end: explore on foot, fly a 3D drone car and an FPV drone, Juno at your side",
       "category": "game",
       "desktop": "aftermath.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/aftermath.opk",
-      "size": 458752,
-      "sha256": "a81a271a670cefaf6ca9edf5205ff2e3f8888f2ede98fa2a611189e44f470747",
+      "size": 475136,
+      "sha256": "d2b4e9271c8b866fb8df318831ae6164381976161171b2b5d1db4997f8a0c3d5",
       "icon": "icons/aftermath.png",
       "shot": "shots/aftermath.png",
-      "notes": "First release on error.blue. New city: the Neon Tower, skywalks, Signal Church, City Hospital, burger, sushi and taco bars, the Bulwar, cherry-blossom parks and pigeons. Drone car as a 3D model with a spaceship cockpit (down cam, radar), fisheye, longer view distance, sky layers (fog, clouds, mist, sun rays), stackable filters with outline width."
+      "notes": "Controls and menus, all reworked. Real FPV flying for the drone car and the FPV drone: stick modes 1-4 (Mode 2 by default), ASSIST / ANGLE / ACRO, a throttle that stays where you leave it, rates and stick feel, camera tilt, arming, return to home and a Betaflight-style OSD. Hold R anywhere for an 8-slot quick menu with macros (photo mode, go home, clean screen, flight mode...). Strafe with A held, double-tap to run. Pause hub, settings in five tabs with a line on every row, button-map pages for every mode, hint bars everywhere, and a photo mode that saves pictures."
     },
     {
       "id": "wanderland",
@@ -466,7 +466,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-28T06:16Z",
+  "updated": "2026-12-28T06:49Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
