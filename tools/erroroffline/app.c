@@ -153,9 +153,7 @@ static void bake(void){
  for(int y=0;y<RH;y++)for(int x=0;x<RW;x++){lm[y][x][0]=.40f;lm[y][x][1]=.37f;lm[y][x][2]=.46f;float d=sqrtf((x-OX[5])*(x-OX[5])*.62f+(y-150)*(y-150)*1.1f)/58.f;fr[y][x]=1.25f/(1+d*d*1.5f);}
  LMP(1)lamp(OX[7],62,56,1.05f,.74f,.42f);LMP(0)lamp(OX[1],80,40,.18f,.28f,.50f);LMP(3)lamp(OX[2]+14,117,34,.95f,.60f,.28f);LMP(0)lamp(OX[4]+8,115,30,.62f,.42f,.20f);lamp(OX[6],84,34,.70f,.42f,.36f);lamp(OX[13],82,38,.85f,.36f,.26f);LMP(1)lamp(678,62,54,1.0f,.72f,.42f);lamp(OX[0]+10,60,44,.70f,.50f,.30f);lamp(590,50,46,.55f,.40f,.26f);
  lamp(OX[14],84,46,.62f,.46f,.30f);LMP(0)
-#ifndef ONLINE
  for(int y=0;y<RH;y++)for(int x=0;x<RW;x++)for(int c=0;c<3;c++)lm[y][x][c]+=lmL[y][x][c]+lmC[y][x][c]; /* all of it together, for when all is on */
-#endif
 }
 static float cam=0;
 /* what she knows: the time, the weather outside, how long you were away */
@@ -174,11 +172,7 @@ static float dayl_(void){float m=nowm;sun_();return ss(srise-38,srise+42,m)*(1-s
 /* red sky: 1 right at sunrise or sunset */
 static float glow_(void){float m=nowm;sun_();float a=(m-srise-4)/34,b=(m-sset+4)/34;return fmaxf(expf(-a*a),expf(-b*b));}
 static void litpx(int sx,int y,int rx,float*o){if(rx<0)rx=0;if(rx>=RW)rx=RW-1;float fl=.88f+.10f*ns(ot*7,2)+.05f*ns(ot*17,4);float f=fr[y][rx]*fl*rn_[0];
-#ifdef ONLINE
- float a=.62f+.38f*fminf(1,rn_[1]);for(int k=0;k<3;k++)o[k]=lm[y][rx][k]*(k==2?a+.06f:a)+lmL[y][rx][k]*rn_[1]+lmC[y][rx][k]*rn_[3];
-#else
  const float*T_=lm[y][rx];if(rn_[1]>=.999f&&rn_[3]>=.999f){o[0]=T_[0];o[1]=T_[1];o[2]=T_[2];}else{const float*A=lmL[y][rx],*B=lmC[y][rx];float a=.62f+.38f*fminf(1,rn_[1]);for(int k=0;k<3;k++)o[k]=(T_[k]-A[k]-B[k])*a+A[k]*rn_[1]+B[k]*rn_[3];}
-#endif
  if(dke>0){float dx=rx-ngx,dy=y-ngy,g=.62f*dke/(1+(dx*dx+dy*dy*1.3f)*.0011f);g*=g*1.5f;o[0]=o[0]*(1-.66f*dke)+g;o[1]=o[1]*(1-.57f*dke)+g*.78f;o[2]=o[2]*(1-.34f*dke)+g*.42f;}
  o[0]+=f*1.10f;o[1]+=f*.60f;o[2]+=f*.26f;}
 static void quant(int x,int y,float r,float g,float b){float d=((B4[y&3][x&3]+.5f)/16-.5f)*13;int v[3]={(int)(cl(r+d,0,255)/13)*13+4,(int)(cl(g+d,0,255)/13)*13+4,(int)(cl(b+d,0,255)/13)*13+4};put(x,y,(v[0]>255?255:v[0])<<16|(v[1]>255?255:v[1])<<8|(v[2]>255?255:v[2]));}
