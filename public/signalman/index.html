@@ -21,6 +21,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #bMenu{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));height:44px;padding:0 12px;font:21px VT323,monospace;letter-spacing:.06em;color:var(--dim);text-shadow:0 0 4px #000,0 0 4px #000}
 #poster{inset:0;pointer-events:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #bPlay{position:absolute;left:0;top:0;height:54px;min-width:118px;padding:0 24px 2px 20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:25px;line-height:1;background:rgba(8,7,8,.55);border-radius:27px;pointer-events:auto;transition:opacity .4s}#bPlay.off{opacity:0}#bPlay svg{width:15px;color:var(--amb)}#bPlay.big{background:var(--amb);color:var(--on)}#bPlay.big svg{color:var(--on)}#bPlay:active{background:var(--bone);color:var(--ink)}#bPlay.busy{animation:bz .9s ease-in-out infinite alternate}@keyframes bz{to{opacity:.35}}
+#bTr{position:absolute;left:0;top:0;height:54px;padding:0 20px 2px;display:flex;align-items:center;font-size:23px;line-height:1;color:var(--bone);background:rgba(8,7,8,.55);border:1.5px solid var(--dim);border-radius:27px;pointer-events:auto}#bTr:hover,#bTr:active{border-color:var(--amb);color:var(--amb)}
+#tr{position:fixed;inset:0;z-index:20;background:#000}#tr video{width:100%;height:100%;object-fit:contain;display:block}#trx{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;color:var(--bone);background:rgba(8,7,8,.62);border-radius:50%;display:grid;place-items:center}#trx svg{width:20px}
 #load{left:0;right:0;bottom:9vh;text-align:center;color:var(--dim);margin:0;pointer-events:none}
 #end{left:0;right:0;bottom:max(7vh,env(safe-area-inset-bottom));text-align:center;padding:0 20px}#end p{margin:0 auto 14px;max-width:34ch;color:var(--dim);text-wrap:balance}
 #bc{inset:0;display:grid;place-content:center;text-align:center;padding:20px;z-index:3}h2{font-weight:400;font-size:clamp(30px,5vw,56px);line-height:1;margin:0;text-wrap:balance}
@@ -33,11 +35,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <div id="view"><canvas id="c" aria-hidden="true"></canvas><canvas id="h" aria-hidden="true"></canvas></div>
 <div id="stage"><p id="cap" aria-live="polite"></p><p id="hint" aria-live="polite"></p><div id="pbar"></div>
 <button id="bAct" hidden aria-label="Act"></button><button id="bBr" hidden></button><button id="bSub" hidden aria-label="Subtitles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="M6 12h4M13 12h5M6 15.7h7.5M16.5 15.7H18"/></svg></button><button id="bMenu" hidden data-t="menu">Menu</button>
-<div id="poster"><h1 class="vh">The Signal-Man</h1><button id="bPlay"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M1 0 30 17 1 34z" fill="currentColor"/></svg><span id="pl">Play</span></button></div>
+<div id="poster"><h1 class="vh">The Signal-Man</h1><button id="bPlay"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M1 0 30 17 1 34z" fill="currentColor"/></svg><span id="pl">Play</span></button><button id="bTr" hidden>Trailer</button></div>
 <div id="end" hidden><p data-t="more"></p><div class="two"><button class="btn" id="cR" data-t="real"></button><button class="btn" id="cI" data-t="imag"></button></div></div>
 <div id="bc" hidden role="dialog" aria-labelledby="bch"><h2 id="bch" data-t="believe"></h2><div class="two"><button class="btn" id="bcR" data-t="real"></button><button class="btn" id="bcI" data-t="imag"></button></div></div>
 <p id="load"></p></div>
 <div id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="mhead"><div><p id="mhead"></p><div id="mlist"></div><p id="mnote" aria-live="polite"></p></div></div>
+<div id="tr" hidden role="dialog" aria-modal="true" aria-label="Trailer"><video playsinline controls preload="none"></video><button id="trx" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17"/></svg></button></div>
+<script>{const t=document.getElementById('tr'),v=t.firstChild,b=document.getElementById('bTr'),shut=()=>{if(t.hidden)return;v.pause();t.hidden=true;window.TRAILER=0;b.focus({preventScroll:true});dispatchEvent(new Event('trailer'))};
+b.onclick=()=>{if(!v.src)v.src='trailer.mp4';window.TRAILER=1;dispatchEvent(new Event('trailer'));t.hidden=false;v.currentTime=0;v.play().catch(()=>{});document.getElementById('trx').focus({preventScroll:true})};
+document.getElementById('trx').onclick=shut;v.onended=shut;addEventListener('keydown',e=>{if(!t.hidden){e.stopImmediatePropagation();if(e.key=='Escape'||e.key=='b')shut()}},true)}</script>
 <script>const $=i=>document.getElementById(i),cv=$('c');const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t,rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 let AC=null,buf={},out,vo,sfx,wet,wetV,dbl,air,drone,whis,loaded=0,ready=false,CN=null,ZOOM=1,f_,r_,u_;
 let dream=0,im=0,stage='bk',st=0,T=0,last=0,cur=null,door=0,gap=0,breath=0,held=0,shake=0,flash=0,after=0,eyes=0,hole=0,hb=.6,dragX=0,dragY=0;
@@ -83,7 +89,7 @@ function drawLogo(c,cx,cy,u,ph,s,o={}){const D={x:cx,y:cy+.10*u},intro=ph==0,W=w
 function arch(c,cx,cy,u,r){const ay=cy+.18*u;c.moveTo(cx-r*u,ay+.63*u);c.lineTo(cx-r*u,ay);c.arc(cx,ay,r*u,Math.PI,2*Math.PI);c.lineTo(cx+r*u,ay+.63*u);c.closePath()}
 
 // ==== picture: the house, drawn by the graphics chip. R = lamplight, G = cold light, A = distance; light is square-rooted into 8 bits.
-if(!document.createElement('canvas').getContext('webgl2')){$('load').innerHTML='This browser cannot draw this story in 3D. Try Safari, Chrome or Firefox on a phone or computer.<br>Deze browser kan dit verhaal niet in 3D tekenen. Probeer Safari, Chrome of Firefox.';$('bPlay').hidden=true}
+if(!document.createElement('canvas').getContext('webgl2')){$('load').innerHTML='This browser cannot draw this story in 3D. Try Safari, Chrome or Firefox on a phone or computer.<br>Deze browser kan dit verhaal niet in 3D tekenen. Probeer Safari, Chrome of Firefox.';$('bPlay').hidden=true;const q=$('bTr');q.hidden=false;q.style.transform='translate(-50%,-50%)';q.style.left=q.style.top='50%'}
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.KEEP});
 if(!gl)throw new Error('no webgl2');
 const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;\n';
@@ -748,7 +754,7 @@ function step(dt){musicStep();if(!MENU)singStep(dt);T+=dt;const c=overlay(),O={}
    if(BK&&!BK.load){if(last){const q=clamp((pt-OPL())/EYE,0,1),R=Math.exp(mix(Math.log(far),Math.log(D0.r*.985),ease(q)));iris=[mix(VW/2,D0.x,ease(q)),mix(CH/2,D0.y,ease(q)),R];O.dim=1-.0*q;th=R/D0.r;lg=pt-OPL()-EYE;if(q>=1){O.black=clamp(lg*1.4,0,1);iris=[D0.x,D0.y,D0.r]}}
     else{if(t<.35&&i)O.black=1-t/.35;if(OPEN[i][3]-t<.35&&i<OPEN.length-1)O.black=1-(OPEN[i][3]-t)/.35;if(!i&&t<THRU){const q=t/THRU,R=Math.exp(mix(Math.log(D0.r),Math.log(far),ease(q)));iris=[mix(D0.x,VW/2,ease(q)),mix(D0.y,CH/2,ease(q)),R];th=R/D0.r;O.black=Math.max(O.black||0,1-q*4)}}}
     else O.black=1}
-  if(BK&&!BK.load&&pt<OPL()+EYE+2)bookUpdate(dt);const b=$('bPlay'),big=pt>OPL()+EYE*.55;b.classList.toggle('big',big);const x=big?VW/2:VW-58,y=big?L0.y+L0.u*1.78+Math.min(64,VH*.1):34;b.style.transform=`translate(${x|0}px,${y|0}px) translate(-50%,-50%) scale(${big?1:.84})`;b.classList.toggle('off',pt>OPL()&&!big)}
+  if(BK&&!BK.load&&pt<OPL()+EYE+2)bookUpdate(dt);const b=$('bPlay'),big=pt>OPL()+EYE*.55;b.classList.toggle('big',big);const tb=$('bTr');tb.hidden=!big;const wp=b.offsetWidth,wt=big?tb.offsetWidth:0,gp=12,x=big?VW/2-(wt+gp)/2:VW-58,y=big?L0.y+L0.u*1.78+Math.min(64,VH*.1):34;b.style.transform=`translate(${x|0}px,${y|0}px) translate(-50%,-50%) scale(${big?1:.84})`;b.classList.toggle('off',pt>OPL()&&!big);if(big)tb.style.transform=`translate(${VW/2+(wp+gp)/2|0}px,${y|0}px) translate(-50%,-50%)`}
  else if(mode=='play'){OV+=dt;if(!MENU)bookUpdate(dt);if(mode=='play'&&BK){O.black=BK.pl&&!BK.load?BK.dark:1;O.flash=Math.max(0,flash)*.9}if(OV<2){const q=OV/2,R=Math.exp(mix(Math.log(D0.r),Math.log(far),ease(q)));iris=[mix(D0.x,VW/2,ease(q)),mix(D0.y,CH/2,ease(q)),R];th=R/D0.r;O.black=Math.min(O.black,.35+.65*(1-Math.min(1,q*3)))}morph=clamp((OV-1.6)/1.2,0,1)}
  else{endT+=dt;O.black=1;lg=endT}
  if(iris){O.iris=[iris[0]/VW*IW,(1-iris[1]/CH)*IH,iris[2]/VW*IW,0];O.hg=1}
@@ -758,10 +764,11 @@ function step(dt){musicStep();if(!MENU)singStep(dt);T+=dt;const c=overlay(),O={}
  if(mode=='play'&&BK){bookRing(c);bookTitle(c);if(OV>2)drawSpot(c,FOCP);avail+=((canAct()?1:0)-avail)*Math.min(1,dt*6);sandTick(c,dt);words2(c,dt)}
  let s='',h='';if(mode=='play'&&!MENU){if(SET.sub)s=bookSub();h=bookHint()}put('cap',s);put('hint',h);const io=mode=='play'&&!MENU&&!SET.sub;if($('bSub').hidden==io)$('bSub').hidden=!io;$('hint').style.top=(s&&h?$('cap').offsetTop+$('cap').offsetHeight+8:LAND?22:62)+'px'}
 let hold=false,slowN=0,slowT=0,loadSt=0;
-function frame(n){const dt=Math.min(.06,(n-last)/1000||0);last=n;if(!document.hidden&&!hold&&!window.TEST){if(ready){slowT+=dt;if(++slowN==50){if(slowT/50>.03&&QF>170){QF=QF>250?230:165;PT_.forEach((a,i)=>PT_[i]=a.filter((_,k)=>k%4));SETS.clear();size()}slowN=slowT=0}}try{step(dt)}catch(e){console.error(e);window.ERR=e.stack}}requestAnimationFrame(frame)}
+function frame(n){const dt=Math.min(.06,(n-last)/1000||0);last=n;if(!document.hidden&&!hold&&!window.TRAILER&&!window.TEST){if(ready){slowT+=dt;if(++slowN==50){if(slowT/50>.03&&QF>170){QF=QF>250?230:165;PT_.forEach((a,i)=>PT_[i]=a.filter((_,k)=>k%4));SETS.clear();size()}slowN=slowT=0}}try{step(dt)}catch(e){console.error(e);window.ERR=e.stack}}requestAnimationFrame(frame)}
 setInterval(()=>{if(mode=='play'&&BK&&!BK.load&&!BK.ask&&BK.on)store.set('auto',bookSnap())},8000);
 $('bPlay').onclick=()=>playGame();$('bMenu').onclick=()=>openMenu();$('bcR').onclick=()=>belief(0);$('bcI').onclick=()=>belief(1);$('cR').onclick=()=>again(0);$('cI').onclick=()=>again(1);
 document.addEventListener('visibilitychange',()=>{if(!MENU&&mode=='play')document.hidden?vPause():vGo();if(AC&&!MENU)document.hidden?AC.suspend():AC.resume()});
+addEventListener('trailer',()=>{if(AC)window.TRAILER?AC.suspend():AC.resume()});
 addEventListener('resize',size);size();
 function setLang(l){lang=l;store.set('lang',l);document.documentElement.lang=l;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t_(e.dataset.t));contBtn()}setLang(store.get('lang')||((navigator.language||'').startsWith('nl')?'nl':'en'));ui();
 (async()=>{try{await Promise.all([loadBook(),loadFigs(),document.fonts.load('16px VT323').catch(()=>{}),document.fonts.load('20px "IM Fell English"').catch(()=>{})]);await Promise.all([...new Set(OPEN.map(s=>s[0]))].flatMap(c=>BOOK.ch[c].places).map(getPlace));ready=true}catch(e){loaded=-1;console.error(e)}})();
