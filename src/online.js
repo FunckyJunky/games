@@ -82,6 +82,11 @@ async function make(env, b) {
       `ONDERWERP\n${s.title}\n\nDE FOTO'S\n${s.im.map((x, i) => `${i}: ${x.c || "(geen bijschrift)"}`).join("\n")}\n\nDE BRON (Wikipedia)\n${s.x}${who}`, (p) => { const I = arr(p.parts).map((q) => +(q && q.i)), L = parts(p, 4, 8); return L ? { ok: true, title: one(p.title, 50), parts: L.map((q, i) => ({ w: "g", x: q.x, img: (s.im[I[i]] || s.im[i % s.im.length]).u })), sum: one(p.sum, 200) } : null; }, .6);
     return r.ok ? { ...r, subject: s.t, src: `Wikipedia: ${s.title}` } : r;
   }
+  // sleep mode (public/error.online/slaap.js): ten small sleepy pieces out of their own day. Her fixed ones (slaap.json) are the example of how she sounds
+  if (b.kind === "slaap") { let day = ""; try { const { Brain, clock } = globalThis.Glo; clock(ahead("Europe/Amsterdam")); const B = new Brain(b.data), now = Date.now(); day = B.bookDays(now).reverse().slice(0, 3).map((q) => { const p = B.page(q, now); return `${p.date}${p.title ? ` (${p.title})` : ""}: ${p.x.join(" ")}`; }).join("\n").slice(0, 3500); } catch (e) { console.log("slaap", String(e).slice(0, 100)); }
+    const ex = arr(b.like).map((x) => "- " + one(x, 160)).slice(0, 24).join("\n");
+    return ask(env, `Glovia en de luisteraar doen allebei hun ogen dicht en doen alsof ze naast elkaar liggen, zij bij het vuur in haar hutje, de luisteraar in het eigen bed. Dat het doen alsof is, weten ze allebei. Glovia fluistert, is heel slaperig en wordt alleen maar slaperiger. De luisteraar zegt niets terug, dus stel geen vraag die een antwoord nodig heeft.\n${WHO}\n${RULES}\nSchrijf tien losse stukjes, elk een tot drie heel korte zinnen, met puntjes als pauze, in de toon van DE VOORBEELDEN maar nooit dezelfde. Verdeel ze zo: drie over een klein, fijn moment uit HET DAGBOEK (een ding, geen opsomming; iets zwaars alleen troostend en vaag); twee waarin ze zich voorstelt hoe de luisteraar er nu bij ligt, passend bij de dag en het weer; twee over dichtbij liggen, een deken delen, koude voeten, een schouder: lief en huiselijk als bij een oude vriendin; twee waarin haar gedachten wegdrijven en vreemd worden; een goedenacht-gedachte die rust geeft. Alleen feiten uit HET DAGBOEK en HET WEER, niets erbij verzinnen over de dag. Geen kussen, niets lichamelijks behalve knus liggen, en zeg nooit dat de luisteraar alleen haar nodig heeft of niet weg mag.\nAntwoord met een JSON-object: {"parts":[{"w":"g","x":"..."}]}.`,
+      `NU\n${one(b.now, 200)}\nHET WEER BUITEN\n${one(b.weather, 200)}\n\nHET DAGBOEK\n${day || "(nog leeg: laat die drie dan over het vuur en de nacht gaan)"}\n\nDE VOORBEELDEN\n${ex}\n\nAL GEZEGD\n${had.join("\n") || "(niets)"}`, (p) => { const L = parts(p, 5, 12); return L ? { ok: true, parts: L.map((q) => ({ w: "g", x: q.x.slice(0, 300) })) } : null; }, .9); }
   return { ok: false, error: "kind" };
 }
 
@@ -115,7 +120,8 @@ export async function online(env, k, path, b, take) {
     try { const x = await herself(env, k, `(app: ${String(b.order || "").slice(0, 3500)}\nSay it now, out loud, straight to them, in Dutch: one to three short spoken sentences in your own words. Use no tools. Answer with only the words you say.)`, one(b.tz, 60), "hut", !!b.open); return json(x ? { ok: true, x } : { ok: false, error: "silent" }); } catch (e) { console.log("online own", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "busy" }, 502); }
   }
   if (path === "/api/glo/make") {
-    const kind = ["show", "doc", "play", "visit"].includes(b.kind) ? b.kind : ""; if (!kind) return json({ error: "kind" }, 400); if (!(await take("mk-" + kind, 12, 12))) return json({ ok: false, error: "enough" }, 429);
+    const kind = ["show", "doc", "play", "visit", "slaap"].includes(b.kind) ? b.kind : ""; if (!kind) return json({ error: "kind" }, 400); if (!(await take("mk-" + kind, 12, 12))) return json({ ok: false, error: "enough" }, 429);
+    if (kind === "slaap") b.data = (await readRow(env, k)).data || {};
     const r = await make(env, b); if (!r.ok) { console.log("online make", kind, JSON.stringify(r).slice(0, 160)); return json({ ok: false, error: r.error || "busy" }, 502); } return json(r);
   }
   const x = one(b.x, 480), w = b.w === "h" ? "h" : "g"; if (x.length < 3) return json({ error: "words" }, 400);
