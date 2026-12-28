@@ -62,3 +62,6 @@ A talk that breaks off because the app is closed stands on the phone (`glovia.lo
 - **What the phone notices** (Night in `bed.js`): turning over, restlessness, picked up, laid down; a cough, snoring, a bang. Only loudness and pitch, on the phone itself; nothing is recorded or sent. The guesses are rough and each kind has its rest. Off in Opties, Slaapmodus.
 - **Waking**: grumpy, rubbing her eyes, tea.
 - Tests: `node tools/glovia/bed.test.mjs`, `node tools/glovia/sleep.page.mjs <folder>`.
+
+## One mouth (28 December 2026)
+Everything with a voice in it asks `public/glovia/stem.js` first: `says(sec)`, `left()`, `due`. Her greeting in the hut, Harmen's visit, a thinking sound and Harmen at the drone say their sentence to the end; the live talk (and the microphone) waits for that, and nobody begins while her live words are there. With internet no old recording of her sounds in the hut itself. The first tap opens the players with silence, not with a recording. Her greeting is as sleepy as the talk (`z`, `Glo.nod`). Check: `node tools/glovia/one.page.mjs` records everything that can be heard, in all parts of the app.

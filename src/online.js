@@ -92,7 +92,8 @@ async function make(env, b) {
 
 /* ---------- the voices ---------- */
 const wav = (pcm, rate) => { const h = new DataView(new ArrayBuffer(44)), s = (o, t) => [...t].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0))); s(0, "RIFF"); h.setUint32(4, 36 + pcm.length, true); s(8, "WAVEfmt "); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); s(36, "data"); h.setUint32(40, pcm.length, true); const o = new Uint8Array(44 + pcm.length); o.set(new Uint8Array(h.buffer)); o.set(pcm, 44); return o; };
-export async function speak(env, w, x) {
+// z: how sleepy she is (0 to 1, brain.js nod): the same slower, calmer voice as in the talk itself (nightVoice in other/glovia/app.js), so that her hello and the talk are one voice
+export async function speak(env, w, x, z = 0) {
   const r = await fetch(env.GLO_AGENT_URL || "https://api.elevenlabs.io/v1/convai/conversation?agent_id=" + AGENT, { headers: { Upgrade: "websocket", Origin: "https://error.blue", "Sec-WebSocket-Protocol": "convai" } }), ws = r.webSocket; if (!ws) throw new Error("agent " + r.status); ws.accept();
   let rate = 16000, L = [], n = 0, last = 0, timer; const want = x.replace(/\[[^\]]*\]/g, "").length / 24;   // seconds: nobody talks faster than this
   try {
@@ -103,7 +104,7 @@ export async function speak(env, w, x) {
         if (m.type === "ping") ws.send(JSON.stringify({ type: "pong", event_id: m.ping_event.event_id }));
         else if (m.type === "conversation_initiation_metadata") { const f = String((m.conversation_initiation_metadata_event || {}).agent_output_audio_format || ""), q = /^pcm_(\d+)$/.exec(f); if (q) rate = +q[1]; else if (f) no(new Error("format " + f)); }
         else if (m.type === "audio") { const a = (m.audio_event || {}).audio_base_64; if (a) { const u = Uint8Array.from(atob(a), (c) => c.charCodeAt(0)); L.push(u); n += u.length; last = Date.now(); } } });
-      ws.send(JSON.stringify({ type: "conversation_initiation_client_data", conversation_config_override: { agent: { first_message: x, language: "nl" }, tts: { voice_id: VOICE[w] } }, dynamic_variables: { now: "-", about: "-", places: "-", recent: "-", insights: "-" } }));
+      ws.send(JSON.stringify({ type: "conversation_initiation_client_data", conversation_config_override: { agent: { first_message: x, language: "nl" }, tts: { voice_id: VOICE[w], ...(z ? { speed: +(1.03 - .19 * z).toFixed(2), stability: +(.4 + .25 * z).toFixed(2) } : {}) } }, dynamic_variables: { now: "-", about: "-", places: "-", recent: "-", insights: "-" } }));
     });
   } finally { clearInterval(timer); try { ws.close(1000); } catch (e) {} }
   const o = new Uint8Array(n & ~1); let p = 0; for (const u of L) { o.set(u.subarray(0, Math.min(u.length, o.length - p)), p); p += u.length; } return wav(o, rate);
@@ -124,8 +125,8 @@ export async function online(env, k, path, b, take) {
     if (kind === "slaap") b.data = (await readRow(env, k)).data || {};
     const r = await make(env, b); if (!r.ok) { console.log("online make", kind, JSON.stringify(r).slice(0, 160)); return json({ ok: false, error: r.error || "busy" }, 502); } return json(r);
   }
-  const x = one(b.x, 480), w = b.w === "h" ? "h" : "g"; if (x.length < 3) return json({ error: "words" }, 400);
-  const key = new Request("https://error.blue/api/glo/say-cache?" + await hash(w + ":" + x)), hit = await caches.default.match(key); if (hit) return hit;
+  const x = one(b.x, 480), w = b.w === "h" ? "h" : "g", z = w === "g" ? Math.round(Math.min(1, Math.max(0, +b.z || 0)) * 10) / 10 : 0; if (x.length < 3) return json({ error: "words" }, 400);
+  const key = new Request("https://error.blue/api/glo/say-cache?" + await hash(w + (z || "") + ":" + x)), hit = await caches.default.match(key); if (hit) return hit;
   if (!(await take("say", 420, 420))) return json({ ok: false, error: "enough" }, 429);
-  try { const r = new Response(await speak(env, w, x), { headers: { "content-type": "audio/wav", "cache-control": "public, max-age=86400" } }); await caches.default.put(key, r.clone()); return r; } catch (e) { console.log("online say", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "voice" }, 502); }
+  try { const r = new Response(await speak(env, w, x, z), { headers: { "content-type": "audio/wav", "cache-control": "public, max-age=86400" } }); await caches.default.put(key, r.clone()); return r; } catch (e) { console.log("online say", String(e && e.message || e).slice(0, 160)); return json({ ok: false, error: "voice" }, 502); }
 }
