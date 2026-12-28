@@ -75,19 +75,19 @@
     },
     {
       "id": "erroroffline",
-      "name": "error.offline",
-      "version": "2026.12.27.8",
-      "built": "2026-12-27",
+      "name": "Glovia",
+      "version": "2026.12.27.9",
+      "built": "2026-12-28",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 25477120,
-      "sha256": "b977e5d0e768813c3ab2f5519d79ff8f6ab184a2735e88bc6592e9e950ceeeab",
+      "size": 25505792,
+      "sha256": "e2ae86c5c695cdc8697114c2b436ff272ef0669f7bda2e5a39f4a2c1fcce5ccd",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Nieuw: de radio is nu een lijst met alle liedjes en clips, Y is het volume. Je kunt Glovia iets typen voor later: in Opties, of op de bank met Start. Na een sync heeft ze jouw woorden gelezen en ligt er een antwoord klaar. En klap je de FunKey dicht, dan zegt ze nog gauw iets."
+      "notes": "Nieuw: de app heet nu Glovia. En ze kan alles wat ze bewaart als geluid naar je telefoon zingen, zonder kabel: Opties, Beta: geluidslink. Open op je telefoon error.blue/glovia en tik op Luister. Daar staan nu ook het dagboek en alle syncs."
     },
     {
       "id": "barometer",
@@ -406,7 +406,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-28T00:20Z",
+  "updated": "2026-12-28T02:11Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

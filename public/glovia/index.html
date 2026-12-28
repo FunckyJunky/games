@@ -6,22 +6,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Glovia">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preload" href="jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?2"></head><body>
+<link rel="stylesheet" href="style.css?3"></head><body>
 <main>
 <section id="hut"><h1>Glovia</h1><canvas id="c" width="240" height="240" role="img" aria-label="Voorbeeld: het scherm van Glovia op de FunKey, zoals het er nu uitziet"></canvas></section>
 <div id="body">
 <div id="t_now" role="tabpanel" aria-labelledby="n_now">
-<div id="state"><h2 id="head">Even kijken...</h2><p id="sub"></p><button id="link" class="big" hidden>Koppel met Glovia</button></div>
+<div id="state"><h2 id="head">Even kijken...</h2><p id="sub"></p><button id="link" class="big" hidden>Koppel met Glovia</button><button id="hear" class="big">Luister naar je FunKey</button></div>
 <dl id="facts"></dl>
 <h3>In de maak</h3><ul id="work"></ul>
 <h3>Nieuw in deze versie</h3><p id="notes"></p>
 <div class="go"><a class="big" href="/error.online/">Naar haar hutje</a><a class="big soft" href="/other/glovia/">Praat met Glovia</a></div>
 </div>
+<div id="t_book" role="tabpanel" aria-labelledby="n_book" hidden><div class="seg two" role="group" aria-label="Wat wil je zien"><button type="button" id="v_days" aria-pressed="true">Dagen</button><button type="button" id="v_sync" aria-pressed="false">Syncs</button></div>
+<div id="days"><h2>Het dagboek</h2><p class="lead">Een dagboek van alle Glovia's samen. Bij elk stukje staat waar het vandaan komt.</p><div id="from" class="chips" role="group" aria-label="Laat zien van"></div><div id="daylist"></div><button type="button" id="more" class="big soft" hidden>Eerdere dagen</button></div>
+<div id="syncs" hidden><h2>Alle syncs</h2><p class="lead">Tik op een sync om te zien wat er binnenkwam en wat er meeging.</p><div id="synclist"></div></div></div>
 <div id="t_look" role="tabpanel" aria-labelledby="n_look" hidden><div id="dress"><canvas id="p" width="100" height="170" role="img" aria-label="Glovia past de kleren"></canvas><div id="looks"></div></div><button id="any" class="big soft">Verras me</button></div>
 <div id="t_set" role="tabpanel" aria-labelledby="n_set" hidden></div>
 <p id="saved" role="status"></p>
 </div>
 </main>
-<nav role="tablist" aria-label="Glovia"><button role="tab" id="n_now" aria-controls="t_now" aria-selected="true">Nu</button><button role="tab" id="n_look" aria-controls="t_look" aria-selected="false">Uiterlijk</button><button role="tab" id="n_set" aria-controls="t_set" aria-selected="false">Instellingen</button></nav>
+<nav role="tablist" aria-label="Glovia"><button role="tab" id="n_now" aria-controls="t_now" aria-selected="true">Nu</button><button role="tab" id="n_book" aria-controls="t_book" aria-selected="false">Dagboek</button><button role="tab" id="n_look" aria-controls="t_look" aria-selected="false">Uiterlijk</button><button role="tab" id="n_set" aria-controls="t_set" aria-selected="false">Instellingen</button></nav>
+<dialog id="ear"><h2 id="e_head">Luister</h2><ol id="e_how"><li>Leg je FunKey S naast je telefoon, met het geluid hard.</li><li>Kies op de FunKey: Opties, Beta: geluidslink, Stuur naar je telefoon.</li></ol><div id="e_live"><div id="e_bar" aria-hidden="true"><i></i></div><p id="e_say" role="status"></p><div id="e_grid" aria-hidden="true"></div><p id="e_tech" hidden></p></div><button type="button" id="e_go" class="big">Begin met luisteren</button><button type="button" id="e_stop" class="big soft">Sluiten</button></dialog>
 <dialog id="pair"><form method="dialog"><h2>Is dit jouw Glovia?</h2><p>Open de grote Glovia, ga naar Settings, App, m.glovia en tik op Show a number. Typ dat nummer hier. Dat hoeft maar een keer.</p><input id="num" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Het nummer uit de grote Glovia"><p id="pst" role="status"></p><button class="big soft" value="x">Later</button></form></dialog>
-<script type="module" src="app.js?2"></script></body></html>
+<script src="/other/glovia/brain.js?120"></script><script type="module" src="app.js?3"></script></body></html>

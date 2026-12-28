@@ -1,6 +1,6 @@
 // glo_app.js: the server side of error.blue/glovia (public/glovia), the main screen and the settings of Glovia on the FunKey S. With the person's own code, through src/glo.js.
 //   GET  /api/glo/app              -> {ok, pub: {version, date, at}, hut: {save, at, got, fk, day}, film, replies, work, clip}
-//   POST /api/glo/app {opt, klm}   -> the same. Changes settings: opt {number: value} (app.c opt/setopt), klm 0..2 (small talk)
+//   POST /api/glo/app {opt, klm, bt} -> the same. Changes settings: opt {number: value} (app.c opt/setopt), klm 0..2 (small talk), bt [tempo, height, loudness, what, how often] (stuur.h)
 // The settings live in the hut's own save (src/online.js), marked with "wo <seconds since 2000>": of two saves the one with the highest mark has the settings (stand.js), so what he chose
 // here is not lost when the FunKey was used after it and before the next sync. The FunKey writes the mark back (state.h), and from then on the newest one counts again.
 import { json_ as json, news, readRow } from "./glo.js";
@@ -8,6 +8,7 @@ import { hut } from "./online.js";
 import { num, table as filmTable } from "./glo_film.js";
 import { table as replyTable } from "./glo_reply.js";
 import { ahead } from "./glo_bell.js";
+import { noteSync, syncLog } from "./glo_sync.js";
 import { good } from "../public/error.online/stand.js";
 const Y2K = Date.UTC(2000, 0, 1), HI = "éëïöüèáóçêàÉ€íúñ", dec = (s) => String(s || "").replace(/[\x80-\x8f]/g, (c) => HI[c.charCodeAt(0) - 128]);
 export const MAX = [7, 4, 8, 4, 6, 5, 3, 2, 2, 2, 3, 2, 0, 2, 2, 11, 11, 11, 11, 11];   // how many values each setting has; 12 is the counter of the opening gags, not a setting
@@ -19,6 +20,7 @@ export function change(save, b, now = Date.now()) {
   for (const [i, v] of Object.entries(b.opt && typeof b.opt === "object" ? b.opt : {})) if (/^\d{1,2}$/.test(i) && Number.isInteger(v) && v >= 0 && v < (MAX[+i] || 0)) { O[+i] = v; n++; }
   const put = (k, v) => { const r = new RegExp(`^${k} .*$`, "m"); t = r.test(t) ? t.replace(r, `${k} ${v}`) : t.replace(/^eo1\n/, `eo1\n${k} ${v}\n`); };
   if (Number.isInteger(b.klm) && b.klm >= 0 && b.klm < 3) { put("klm", `${b.klm} ${(line(t, "klm") || "0 0").split(" ")[1] || 0}`); n++; }
+  if (Array.isArray(b.bt) && b.bt.length === 5 && b.bt.every((v, i) => Number.isInteger(v) && v >= 0 && v < [3, 3, 11, 3, 3][i])) { put("bt", `${b.bt.join(" ")} ${(line(t, "bt") || "").split(" ")[5] || 0}`); n++; }   // the sound link (tools/erroroffline/stuur.h)
   if (!n) return null; put("opt", O.join(" ")); put("wo", Math.max(Math.floor((now - Y2K) / 1000), (+line(t, "wo") || 0) + 1)); return t;
 }
 export async function look(env, k, H) {
@@ -32,9 +34,11 @@ export async function look(env, k, H) {
   return { ok: true, pub, hut: { save: H.save || "", at: H.at || 0, got: H.got || 0, fk: H.funkey || 0, day: +(line(H.card, "today") || "").split(" ")[0] || 0 }, film, replies, work: say(P.find((p) => /error\.offline/i.test(p.name) || /glovia.*funkey|funkey.*glovia/i.test(p.name))),
     clip: say(P.find((p) => now - p.t < 3 * 864e5 && (/\b(video|muziek)?clip/i.test(p.name) || /\b(muziek|video)clip\b/i.test(p.x)))), clips: Array.isArray(day.clips) ? day.clips.map(String).slice(0, 20) : null, now };
 }
+export async function syncs(env, k) { return json({ ok: true, items: await syncLog(env, k, (await readRow(env, k)).data) }); }
 export async function app(env, k, method, b, take) {
   let H = await hut(env, k, "", "phone"); if (method === "POST") {
     if (!(await take("app", 400, 4000))) return json({ ok: false, error: "enough" }, 429); const s = change(H.save, b); if (!s) return json({ ok: false, error: "nothing to change" }, 400);
-    const at = +line(s, "wo"); H = await hut(env, k, s, "phone"); if (!H.ok || +line(H.save, "wo") < at) return json({ ok: false, error: "busy" }, 503); }
+    const at = +line(s, "wo"); H = await hut(env, k, s, "phone"); if (!H.ok || +line(H.save, "wo") < at) return json({ ok: false, error: "busy" }, 503);
+    await noteSync(env, k, "app", { set: [...Object.keys(b.opt || {}), ...(b.klm === undefined ? [] : ["klm"]), ...(b.bt ? ["bt"] : [])] }); }
   return json(await look(env, k, H));
 }

@@ -12,6 +12,7 @@ import { herself, ahead } from "./glo_bell.js";
 import { items } from "./glo_news.js";
 import { film } from "./glo_film.js";
 import { reply } from "./glo_reply.js";
+import { noteSync } from "./glo_sync.js";
 import "../public/other/glovia/brain.js";
 import { merge, good, bare, habits, notes, news, thing } from "../public/error.online/stand.js";
 const AGENT = "agent_4701mapmymjbfda8gbejy671zdnv", VOICE = { g: "HHgUYJWWgtxj4ev19y6l", h: "auTM4D8JAd5p9HqAhtQ7" }, UA = "Glovia/1.0 (https://error.blue)";
@@ -107,7 +108,7 @@ export async function online(env, k, path, b, take) {
   if (path === "/api/glo/pods") return json(await pods());
   if (path === "/api/glo/hut") { const r = await hut(env, k, typeof b.save === "string" ? b.save.slice(0, 9000) : "", ["funkey", "sync"].includes(b.by) ? b.by : "phone"); if ((b.by === "sync" || b.film) && r.save) { let q = {}, f = "", w = ""; try { q = await readRow(env, k); } catch (e) { }
     if (q.data) { const wait = (p, n) => Promise.race([p, new Promise((z) => setTimeout(() => z(""), 19000))]).catch((e) => { console.log(n, String(e).slice(0, 120)); return ""; }); [f, w] = await Promise.all([wait(film(env, k, q.data), "film"), b.by === "sync" ? wait(reply(env, k, q.data), "reply") : ""]); }   // error.sync waits thirty seconds
-    if (b.by !== "sync") r.film = f; else if (q.data) try { const s = r.save + f + w, j = s + journalLines(q.data, 7600 - s.length); if (good(j)) r.save = j; } catch (e) { console.log("journal", String(e).slice(0, 120)); } } return json(r); }   // well under 9000, so that the FunKey has room to write before it comes back
+    if (b.by !== "sync") r.film = f; else if (q.data) try { const s = r.save + f + w, j = s + journalLines(q.data, 7600 - s.length); if (good(j)) { r.save = j; await noteSync(env, k, "kabel", { gave: { film: (/^wf \d+ \d (.*)$/m.exec(f) || [])[1] ? 1 : 0, replies: (w.match(/^wr /gm) || []).length, days: (j.match(/^jd /gm) || []).length } }); } } catch (e) { console.log("journal", String(e).slice(0, 120)); } } return json(r); }   // well under 9000, so that the FunKey has room to write before it comes back
   if (!(await owner(env, k))) return json({ ok: false, error: "owner" }, 403);
   if (path === "/api/glo/own") {   // not scripted: the page says what is happening, Glovia thinks of the words herself, with her whole memory
     if (!(await take("own", 60, 60))) return json({ ok: false, error: "enough" }, 429);

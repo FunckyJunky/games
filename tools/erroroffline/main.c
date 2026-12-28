@@ -38,6 +38,13 @@ static void brief_log(void){for(int i=0;i<nntq;i++){if(ntq[i].q>=0){const Bq*q=B
 static void woord_log(void){for(int i=0;i<nwnw;i++){int q=wnw[i];tell_her(WQ[q].q[0],WQ[q].q[1],ww_[q]);}nwnw=0;}
 /* what he said yes or no to */
 static void klets_log(void){for(int i=0;i<kn_;i++){const Kl*K=KLQ+(klo_[i]>>1);tell_her(K->t[0][0],K->t[0][1],klo_[i]&1?"ja":"nee");}kn_=0;}
+/* the sound link (toon.h, stuur.h): the same text that error.sync takes from the card, as sound. Whole days, the newest ones first when it would not fit; and how the hut stands, without the journal */
+static uint8_t tonp[TMAXB+64];static char tontx[TMAXT+4];static long daynum(const char*l){int y,m,d;return sscanf(l,"%d-%d-%d",&y,&m,&d)==3?days_(y,m,d):-1;}
+static int ton_tekst(void){static char st[9800],l[12000];int ns=0,n=0;save_state();FILE*f=fopen(spath,"r");if(f){while(fgets(l,sizeof l,f)){if(!strncmp(l,"jd ",3)||!strncmp(l,"jr ",3)||!strncmp(l,"wf ",3)||!strncmp(l,"ws ",3)||!strncmp(l,"wr ",3))continue;for(char*p=l;*p&&ns<(int)sizeof st-4;p++){u8 c=*p;if(c=='\n')st[ns++]='~';else if(c>=128){st[ns++]=0xc0|c>>6;st[ns++]=0x80|(c&63);}else if(c>31&&c!='~')st[ns++]=c;}}fclose(f);}st[ns]=0;
+ char p[480];snprintf(p,sizeof p,"%s/glovia.tsv",sdir);long from=bt[3]==1?clockday:bt[3]==0?btd:0;for(int tries=0;tries<400;tries++){n=0;int vol=0;long first=1<<30;f=fopen(p,"r");if(f){while(fgets(l,sizeof l,f)){if(strstr(l,"\t#"))continue;long d=daynum(l);if(d<from)continue;if(d<first)first=d;int z=strlen(l);if(n+z>TMAXT-ns-60){vol=1;continue;}memcpy(tontx+n,l,z);n+=z;}fclose(f);}if(!vol)break;from=first+1;}
+ if(n&&tontx[n-1]!='\n')tontx[n++]='\n';n+=snprintf(tontx+n,TMAXT-n,"%s %02d:%02d\t#stand\t%s\n",DAY_DATE,(int)nowm/60%24,(int)nowm%60,st);return n;}
+static void ton_stap(void){if(tonstop){tonstop=0;ton.on=0;}if(tonvraag){int w=tonvraag;tonvraag=0;ton.on=0;int n=w==2?snprintf(tontx,TMAXT,"#test\tHallo! Hier is Glovia, op de FunKey.\n"):ton_tekst(),k=tpack((u8*)tontx,n,tonp);if(k>0){SDL_LockAudio();ton_start(tonp,k,bt[0],bt[1],bt[2],bt[4]==1?1:bt[4]==2?3:0);SDL_UnlockAudio();}tst_.fout=k<=0;tst_.len=k;tst_.een=ton_secs(k,bt[0]);}
+ tst_.on=ton.on;tst_.i=ton.i;tst_.n=ton.n;tst_.r=ton.r;tst_.t=ton.i*(float)tplen(ton.tempo)/TR+ton.at/(float)TR;}
 /* the song he likes best goes to Glovia once, when it is another one than before: that is what the songs of the coming days can be made after (DAILY.md) */
 static void smaak_log(void){static float w=0;if(app>=0||mon||(w+=.03f)<20)return;w=0;int b=-1;for(int i=0;i<=NLIB;i++)if(mscore(i)>=4&&(b<0||mscore(i)>mscore(b)))b=i;if(b<0)return;unsigned h=mhash(mname(b));if(h==mzf)return;Muz*o=mfind(mzf);if(o&&o->s>=mscore(b))return;mzf=h;tell_her("Lied dat je het vaakst laat spelen",0,mname(b));}
 /* ---- podcasts that error.sync puts on the card */
@@ -123,7 +130,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
   {static const char*ks;static int in=0;if(!in){in=1;ks=getenv("EO_KEYS");}/* for tests: "12.5:A 14:B" = seconds and button; @N puts her at thing N */
    while(ks&&*ks){float t=atof(ks);if(SDL_GetTicks()*.001f<t)break;const char*q=strchr(ks,':');if(!q){ks=0;break;}if(q[1]=='@'){gx=mkx=OX[atoi(q+2)%N];cst=C_REST;hi=-1;}else{const char*A_="LRUDABSMXYFjn";const char*w=strchr(A_,q[1]);if(w){key(w-A_,1);snd_();key(w-A_,0);}}ks=strchr(q,' ');if(ks)ks++;}}
 #endif
-  tick(dt,media());snd_();mix_();present();answers_log();bank_log();woord_log();brief_log();klets_log();smaak_log();if(quitdone())running=0;if(maxf_&&n>=maxf_)running=0;
+  tick(dt,media());ton_stap();snd_();mix_();present();answers_log();bank_log();woord_log();brief_log();klets_log();smaak_log();if(quitdone())running=0;if(maxf_&&n>=maxf_)running=0;
    if(n++%200==20)lid_klaar();
   if(now-sv>30000){sv=now;save_state();lastmin=nmin;}
   {Uint32 d=SDL_GetTicks()-now;if(d<30)SDL_Delay(30-d);}}

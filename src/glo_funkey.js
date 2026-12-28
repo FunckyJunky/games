@@ -6,6 +6,7 @@
 //   glovia.tsv    day [time] TAB question TAB answer, or day [time] TAB something they did. Any FunKey app may write one, in its own folder FunKey/.<app>/
 // Every day becomes a few moments in her log (ids fk-<app>-<day>-<n>), so sending the same file again changes nothing, and what they threw away stays away.
 // Her journal pages follow by themselves (unwritten() in brain.js).
+import { noteSync, pieces } from "./glo_sync.js";
 import "../public/other/glovia/brain.js";
 import { readRow } from "./glo.js";
 import { fromCard } from "./online.js";
@@ -34,7 +35,7 @@ export function lines(name, x) {
 }
 
 /** puts them in her log. -> the days that changed */
-export function home(S, files, ahead, now = Date.now()) {
+export function home(S, files, ahead, now = Date.now(), how = "", fresh = []) {
   const days = new Set(), today = Math.floor((now + ahead) / DAY) * DAY - ahead;
   for (const f of files) {
     const app = one(f.app, 30).toLowerCase().replace(/[^a-z0-9]/g, ""), by = new Map(); if (!app) continue;
@@ -44,7 +45,7 @@ export function home(S, files, ahead, now = Date.now()) {
       const w = T_.exec(e.h), a = Number(f.at) || 0, t = Math.min(now, w ? e.s + (+w[1] * 60 + +w[2]) * 6e4 : a >= e.s && a < e.s + DAY ? a : e.s + DAY / 2);   // no time in the file: when it was written, or else noon
       P.slice(0, 12).forEach((p, i) => {
         const id = `fk-${app}-${d}-${i}`, x = `${FROM[app] || `On their FunKey (${NAME[app] || app})`}, to the small Glovia: ${p}`, k = S.moments.findIndex((m) => m.id === id), old = S.moments[k];
-        if (old && (old.del || old.x === x)) return; const m = { id, t: old ? old.t : t + i, x, p: "", fk: 1, at: Math.max(now, (old?.at || 0) + 1) }; if (old) S.moments[k] = m; else S.moments.push(m); days.add(d);
+        if (old && (old.del || old.x === x)) return; const m = { id, t: old ? old.t : t + i, x, p: "", fk: 1, at: Math.max(now, (old?.at || 0) + 1), ...(how ? { via: how } : {}) }; { const had = new Set(old ? pieces(old.x) : []); fresh.push(...pieces(x).filter((q) => !had.has(q))); } if (old) S.moments[k] = m; else S.moments.push(m); days.add(d);
       });
     }
   }
@@ -53,10 +54,11 @@ export function home(S, files, ahead, now = Date.now()) {
 
 export async function funkey(env, k, b) {
   const files = (Array.isArray(b.files) ? b.files : []).filter((f) => f && typeof f.x === "string").slice(0, 20), ahead = Math.abs(Number(b.ahead)) <= 14 * 36e5 ? Number(b.ahead) : 0;
+  const how = b.by === "geluid" ? "geluid" : "kabel", mine = files.some((f) => f.app === "erroroffline"), log = (days, came) => (mine ? noteSync(env, k, how, { days, came }) : null);   // the sound link sends the same file (tools/erroroffline/toon.h)
   await fromCard(env, k, files).catch((e) => console.log("hut card", String(e).slice(0, 100))); let r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Glovia does not know this code. Copy it from the app: More, Your private code." } };
   for (let i = 0; i < 5; i++) {
-    const S = merge(r.data, null), days = home(S, files, ahead); if (!days.length) return { o: { ok: true, days: [], news: 0 } };
-    const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(S), k, r.at).run(); if (w.meta.changes) return { o: { ok: true, days, news: days.length } };
+    const S = merge(r.data, null), came = [], days = home(S, files, ahead, Date.now(), mine ? how : "", came); if (!days.length) await log([], []); if (!days.length) return { o: { ok: true, days: [], news: 0 } };
+    const w = await env.DB.prepare(`UPDATE glo_user SET at = ?, data = ? WHERE k = ? AND at = ?`).bind(Math.max(Date.now(), r.at + 1), JSON.stringify(S), k, r.at).run(); if (w.meta.changes) { await log(days, came); return { o: { ok: true, days, news: days.length } }; }
     r = await readRow(env, k); if (!r.data) return { s: 404, o: { error: "Her memory was erased in the meantime." } };
   }
   return { s: 503, o: { error: "Her memory was busy. It is sent again later." } };

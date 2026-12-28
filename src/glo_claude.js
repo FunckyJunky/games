@@ -71,7 +71,7 @@ function use(b, name, a, say, made) {
   if (name === "log_moment") {
     const m = /^(?:(\d{4}-\d\d-\d\d)[ T])?(\d\d?):(\d\d)$/.exec(String(a.at || "").trim()), t = m ? b.bounds(m[1] || dayId(Date.now()))[0] + (+m[2] * 60 + +m[3]) * 6e4 : Date.now();
     if (!(t <= Date.now() + 6e4)) return "That is in the future, so it was not logged. A plan belongs in remember, area plans.";
-    return b.moment(a.doing, t).replace("diary", "log");
+    const n = b.S.moments.length, r = b.moment(a.doing, t); if (b.S.moments.length > n) b.S.moments.at(-1).cl = 1; return r.replace("diary", "log");   // cl: written by a chat in Claude (error.blue/glovia shows where a line came from)
   }
   if (name === "remind_me") return b.remind(a.what, a.at, a.in_minutes, a.repeat);
   if (name === "project_update") return b.project(a.project, a.status);

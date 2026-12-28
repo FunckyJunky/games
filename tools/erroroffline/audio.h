@@ -38,7 +38,8 @@ static void tone(float f,float t,float v,float slide,float wait){if(!asnd)return
 static int scratch=0;static unsigned rs_=1;static float vfire=0; /* the fire: a soft rush and little cracks, made here */
 static float crackle(void){static float v=0,lo=0,pop=0,hp=0;v+=(vfire-v)*.0001f;if(v<.004f)return 0;rs_=rs_*1664525u+1013904223u;float w=(int32_t)rs_*(1.f/2147483648.f);lo+=(w-lo)*.09f;if((rs_>>8)%5200==0)pop=1.f+((rs_>>20)&3);pop*=.985f;hp=w*pop;return v*(lo*1500+hp*1500);}
 static const int16_t*lidsnd=0;static int lidat=0,lidlen=0; /* her last words at the lid: only that, and loud */
-static void audio_cb(void*u,Uint8*st,int len){int16_t*o=(int16_t*)st;int n=len/2;if(lidsnd){for(int i=0;i<n;i++){float x=lidat<lidlen?lidsnd[lidat++]*1.5f:0;o[i]=x>31000?31000:x<-31000?-31000:(int16_t)x;}return;}static float lp=0,lq=0,lr=0,dc=0,lim=0,l2=0,l3=0;(void)u;acb=aM.pos;acbt=SDL_GetTicks();
+#include "toon.h"   /* the sound link: while she sings to the phone nothing else is heard */
+static void audio_cb(void*u,Uint8*st,int len){int16_t*o=(int16_t*)st;int n=len/2;if(ton.on){ton_fill(o,n);return;}if(lidsnd){for(int i=0;i<n;i++){float x=lidat<lidlen?lidsnd[lidat++]*1.5f:0;o[i]=x>31000?31000:x<-31000?-31000:(int16_t)x;}return;}static float lp=0,lq=0,lr=0,dc=0,lim=0,l2=0,l3=0;(void)u;acb=aM.pos;acbt=SDL_GetTicks();
  for(int i=0;i<n;i++){float x=0;
   #define RUN(S,LOOP) (S.on?snext(&S,LOOP,0):0)
   #define FAD(S,sp) S.v+=(S.to-S.v)*sp

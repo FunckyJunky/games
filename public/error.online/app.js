@@ -1,7 +1,7 @@
 // error.online: the machine around the hut (eo.wasm, the same C as error.offline on the FunKey S). Buttons, sound, clock and memory; and what the FunKey does not have:
 // the real Glovia with a microphone and a camera, the weather and the news of where you are, her journal, podcasts, and a fresh show when the last one is an hour old.
 import { openOpk } from './opk.js?1';
-import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?9';
+import { merge, news as newsOf, uses, used, habits as habits_, notes, thing, num } from './stand.js?10';
 import { home, PLACES, sound as soundOf } from './home.js?6';
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), MIN = 6e4, HOUR = 36e5;
 const ls = { get(k, d = null) { try { return JSON.parse(localStorage.getItem('eo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('eo.' + k, JSON.stringify(v)); } catch {} } };

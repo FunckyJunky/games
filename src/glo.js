@@ -50,7 +50,7 @@ import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
-import { app as gloApp } from "./glo_app.js";
+import { app as gloApp, syncs } from "./glo_app.js";
 import { online, hutText } from "./online.js";
 
 const REPO = "FunckyJunky/games";
@@ -260,6 +260,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
   if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
+  if (path === "/api/glo/synclog" && method === "GET") return syncs(env, k);
   if (path === "/api/glo/app" && (method === "GET" || method === "POST")) return gloApp(env, k, method, b, (what, mine, all) => take(env, k, what, mine, all));   // error.blue/glovia, the settings of Glovia on the FunKey
   if (path === "/api/glo/data") {
     if (method === "GET") {
@@ -279,7 +280,7 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at), auto });
     }
     if (method === "DELETE") {
-      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k);
+      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_pair WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });

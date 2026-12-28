@@ -1,11 +1,15 @@
 {
  "date": "2026-12-27",
- "version": "2026.12.27.8",
+ "version": "2026.12.27.9",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "b977e5d0e768813c3ab2f5519d79ff8f6ab184a2735e88bc6592e9e950ceeeab",
- "size": 25477120,
- "wasm": "37ef9c3ed3e5",
- "kijk": "56e4aaabac74",
+ "sha": "e2ae86c5c695cdc8697114c2b436ff272ef0669f7bda2e5a39f4a2c1fcce5ccd",
+ "size": 25505792,
+ "wasm": "8b4ace4e2aca",
+ "kijk": "2602e245d9bf",
+ "at": "2026-12-28T02:11:57Z",
+ "clips": [
+  "Learning Life From You"
+ ],
  "song": "Zon met een buitje",
  "songs": [
   {
