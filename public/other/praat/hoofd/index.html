@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Praat hoofdapp</title>
+<!-- No manifest on purpose: the home screen icon must keep the personal code in the address. -->
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hoofdapp">
+<link rel="apple-touch-icon" href="/other/praat/icon-180.png"><link rel="icon" type="image/png" href="/other/praat/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#12242f;--soft:#4a606d;--line:#c3d0d8;--main:#17527a;--on:#fff;--mine:#d6e6f1;--live:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c26;--card:#1a2b38;--ink:#f0f5f8;--soft:#a9bcc8;--line:#3a5060;--main:#8cc4ea;--on:#0c1f2c;--mine:#254053;--live:#ff9a90}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 8px}h1{font-size:26px;line-height:1.2}h2{font-size:19px}
+p,small{color:var(--soft)}small{font-size:14px}
+main{flex:1;overflow-y:auto;padding:6px 18px 18px;display:flex;flex-direction:column;gap:10px;width:100%;max-width:680px;margin:0 auto}
+.m{border-radius:18px;padding:10px 14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);align-self:flex-start}
+.m.me{align-self:flex-end;background:var(--mine)}.m.wait{border:2px solid var(--main)}
+.m small{display:block}
+.line{color:var(--soft);font-size:15px;align-self:flex-end;max-width:85%;text-align:right;overflow-wrap:anywhere}
+ul{list-style:none;padding:0;background:var(--card);border-radius:16px}
+li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:11px 14px;overflow-wrap:anywhere}li+li{border-top:1px solid var(--line)}
+li time{color:var(--soft);font-variant-numeric:tabular-nums}li.call{color:var(--live);font-weight:600}
+#say{display:flex;gap:8px;padding:10px 18px;border-top:1px solid var(--line);width:100%;max-width:680px;margin:0 auto}
+textarea,input[type=text],select{width:100%;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:48px}
+#say textarea{height:48px;resize:none}
+button{font:inherit;font-weight:600;color:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+.pri{background:var(--main);color:var(--on)}.sec{background:var(--card);border:2px solid var(--line)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;min-height:58px;padding:4px;font-size:14px;color:var(--soft);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--main);border-color:var(--main)}
+nav b{background:var(--main);color:var(--on);border-radius:99px;padding:1px 7px;margin-left:4px;font-size:13px}
+label{display:grid;gap:5px;font-weight:600}label.t{grid-template-columns:30px minmax(0,1fr);align-items:center}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--main)}
+label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#set h2:not(:first-child){margin-top:14px;padding-top:18px;border-top:1px solid var(--line)}
+#set textarea{height:110px}
+</style>
+</head>
+<body>
+<header><h1 id="ti"></h1><p id="st" role="status"></p></header>
+<main id="v" aria-live="polite"></main>
+<main id="set" hidden>
+  <h2>Mijn app</h2>
+  <label>Mijn naam <input type="text" id="fname" maxlength="30"><small>Zo heet je in haar app.</small></label>
+  <div><button class="sec" id="bell">Meldingen aanzetten</button> <small id="bellS"></small></div>
+  <label class="t"><input type="checkbox" id="auto"><span>Mijn Claude mag zelf antwoorden</span></label>
+  <label>Wat mijn Claude haar mag vertellen <textarea id="facts" maxlength="2000" placeholder="Bijvoorbeeld: zondag kom ik om 14.00 uur koffie drinken."></textarea><small>Staat het antwoord hier niet bij, dan komt de vraag bij jou.</small></label>
+  <h2>Haar telefoon</h2>
+  <p id="phone"></p>
+  <div><button class="sec" id="again">Start haar app opnieuw</button> <small id="againS"></small></div>
+  <h2>Haar app</h2>
+  <label>Haar naam <input type="text" id="name" maxlength="30"></label>
+  <label>Taal <select id="lang"><option value="nl">Nederlands</option><option value="uk">Oekraïens</option><option value="en">Engels</option></select></label>
+  <label>Letters <select id="size"><option value="1">Groot</option><option value="1.2">Groter</option><option value="1.4">Heel groot</option></select></label>
+  <label class="t"><input type="checkbox" id="loud"><span>Antwoorden voorlezen</span></label>
+  <label>Humor van Claude <select id="humor"><option value="0">Weinig</option><option value="1">Gewoon</option><option value="2">Veel</option></select></label>
+  <label>Hoe Claude praat <select id="talk"><option value="0">Heel kort</option><option value="1">Gewoon</option><option value="2">Gezellig, praat meer</option></select></label>
+  <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan. Bij een bericht klinkt een belletje en wordt het voorgelezen.</small></span></label>
+  <label>Tips voor haar Claude <textarea id="tips" maxlength="600" placeholder="Bijvoorbeeld: praat rustig en gebruik korte zinnen."></textarea><small id="tipS"></small></label>
+  <h2>Kosten</h2>
+  <label>Hoogstens per maand, voor beide apps <select id="cap"></select><small id="used"></small></label>
+</main>
+<form id="say"><textarea id="tx" maxlength="1000"></textarea><button class="pri" id="go">Stuur</button></form>
+<nav id="nav"></nav>
+<script>
+"use strict";
+const $ = (i) => document.getElementById(i), K = "praat.hoofd.v1", TABS = { msg: "Berichten", chat: "Claude", rep: "Verslag", set: "Instellingen" };
+let S = {}; try { S = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+S = { chat: [], ...S, key: new URLSearchParams(location.hash.slice(1)).get("k") || S.key || "" };
+const keep = () => { try { localStorage.setItem(K, JSON.stringify({ ...S, chat: S.chat.slice(-30) })); } catch (e) {} }; keep();
+let D = null, tab = "msg", busy = false, err = "", drawn = "";
+const E = { link: "Deze link werkt niet.", off: "Claude is nog niet aangesloten. Berichten sturen kan al wel.", month: "Het tegoed van deze maand is op. Je kunt het verhogen bij Instellingen.", busy: "Het lukt nu niet. Probeer het zo nog eens." };
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+const she = () => (D && D.prefs && D.prefs.name) || "haar", when = (a) => new Date(a).toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+async function api(path, b) {
+  try { const r = await fetch("/api/praat/" + path, { method: b ? "POST" : "GET", headers: { "x-praat-family": S.key, ...(b ? { "content-type": "application/json" } : {}) }, body: b && JSON.stringify(b) }); return await r.json(); } catch (e) { return { error: "busy" }; }
+}
+async function load() {
+  const d = await api("hoofd"); if (!d.ok) { err = E[d.error] || E.busy; if (!D) draw(); else $("st").textContent = err; return; }
+  const first = !D; D = d; err = ""; if (first || tab !== "set") fill(); phone(); draw();
+}
+function draw() {
+  const open = D ? D.msgs.filter((m) => m.up && !m.done).length : 0;
+  $("nav").replaceChildren(...Object.entries(TABS).map(([k, n]) => { const b = el("button", "", n); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); if (k === "msg" && open) b.append(el("b", "", String(open))); b.onclick = () => { tab = k; err = ""; drawn = ""; if (k === "set") fill(); draw(); }; return b; }));
+  $("ti").textContent = tab === "msg" ? "Berichten met " + she() : tab === "chat" ? "Mijn Claude" : TABS[tab];
+  $("v").hidden = tab === "set"; $("set").hidden = tab !== "set"; $("say").hidden = tab !== "msg" && tab !== "chat";
+  $("tx").placeholder = tab === "msg" ? "Schrijf aan " + she() : "Vraag je Claude iets"; $("tx").setAttribute("aria-label", $("tx").placeholder); $("go").disabled = busy;
+  const v = $("v"); let note = err;
+  if (!D) { $("st").textContent = err || "Even ophalen"; return; }
+  const now = tab + JSON.stringify([D.msgs, D.lines, D.share, S.chat, busy]);
+  if (!note && !D.ready) note = E.off;
+  if (tab === "rep" && !note) note = D.share === null ? "Nog niet gekozen of je mag meekijken. Haar app vraagt het bij het openen." : D.share ? "Waar de vragen van de laatste 30 dagen over gingen." : "Meekijken staat uit. Die keuze maakt " + she() + " zelf in haar app.";
+  $("st").textContent = note; if (now === drawn) return; drawn = now; v.replaceChildren();
+  if (tab === "msg") {
+    if (!D.msgs.length) v.append(el("p", "", "Nog geen berichten. Schrijf er een, of laat haar tegen Claude zeggen: geef door dat ..."));
+    for (const m of D.msgs) { const b = el("div", "m" + (m.up ? (m.done ? "" : " wait") : " me"), m.text); b.append(el("small", "", (m.claude ? "Je Claude, " : "") + when(m.at) + (m.up && !m.done ? ", wacht op jou" : ""))); v.append(b); }
+  } else if (tab === "chat") {
+    if (!S.chat.length) v.append(el("p", "", "Vraag bijvoorbeeld: heeft ze nog iets gestuurd? Of: zeg dat ik om zes uur kom."));
+    for (const m of S.chat) { v.append(el("div", "m" + (m.role === "user" ? " me" : ""), m.text)); if (m.sent) v.append(el("div", "line", "Verstuurd: " + m.sent)); }
+    if (busy) v.append(el("p", "", "Claude denkt na"));
+    else if (S.chat.length) { const b = el("button", "sec", "Nieuw gesprek"); b.onclick = () => { S.chat = []; keep(); draw(); }; v.append(b); }
+  } else {
+    let day = "", ul;
+    for (const r of D.lines) { const n = new Date(r.at).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }); if (n !== day) { v.append(el("h2", "", n), ul = el("ul")); day = n; } const li = el("li", r.call ? "call" : ""); li.append(el("time", "", new Date(r.at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })), el("span", "", r.line)); ul.append(li); }
+    if (D.share && !D.lines.length) v.append(el("p", "", "Er zijn nog geen vragen."));
+  }
+  v.scrollTop = tab === "rep" ? 0 : v.scrollHeight;
+}
+$("say").onsubmit = async (e) => {
+  e.preventDefault(); const x = $("tx").value.trim(); if (!x || busy || !D) return; busy = true; err = ""; $("tx").value = "";
+  if (tab === "msg") { const d = await api("send", { text: x }); busy = false; if (!d.ok) { $("tx").value = x; err = E.busy; draw(); } else await load(); draw(); return; }
+  S.chat.push({ role: "user", text: x }); draw();
+  let c = S.chat.slice(-15); while (c[0].role !== "user") c = c.slice(1);
+  const d = await api("chat", { messages: c.map(({ role, text }) => ({ role, text })) }); busy = false;
+  if (d.ok) { S.chat.push({ role: "assistant", text: d.text, ...(d.sent ? { sent: d.sent } : {}) }); keep(); if (d.sent) await load(); } else { S.chat.pop(); $("tx").value = x; err = E[d.error] || E.busy; }
+  draw();
+};
+// ---------- settings of both apps, saved as soon as something changes
+for (const n of [1, 2, 3, 5, 10, 15, 20]) $("cap").append(new Option(n + " dollar", n));
+function phone() {
+  const i = D.info, min = Math.round((Date.now() - D.seen) / 6e4);
+  if (!D.seen) { $("phone").textContent = "Haar app is nog niet geopend."; return; }
+  const l = [min < 3 ? "Haar app staat nu open." : "Laatst gezien: " + (min < 60 ? min + " minuten geleden." : when(D.seen) + ".")];
+  if (i && i.bat != null) l.push("Batterij " + i.bat + "%" + (i.chg ? ", aan de lader." : "."));
+  if (i && i.mic) l.push({ granted: "Microfoon werkt.", denied: "Microfoon staat uit in haar telefoon.", prompt: "Microfoon is nog niet toegestaan." }[i.mic]);
+  if (i && !i.voice) l.push("Haar telefoon heeft geen stem voor deze taal.");
+  $("phone").textContent = l.join(" ");
+}
+$("again").onclick = async () => { const d = await api("restart", {}); $("againS").textContent = d.ok ? "Gebeurt binnen een halve minuut, als ze niet bezig is." : E.busy; };
+function fill() {
+  if (!D) return; const p = D.prefs || { lang: "nl", name: "", size: "1", loud: true, stay: false };
+  $("fname").value = D.fname; $("facts").value = D.facts; $("auto").checked = D.auto; $("tips").value = D.tips; $("cap").value = D.cap;
+  $("name").value = p.name; $("lang").value = p.lang; $("size").value = p.size; $("loud").checked = p.loud; $("stay").checked = !!p.stay; $("humor").value = D.humor; $("talk").value = D.talk;
+  $("used").textContent = "Deze maand gebruikt: " + D.used.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " dollar.";
+  $("tipS").textContent = (D.share ? "Tips gaan over hoe Claude praat en over handige feiten." : "Tips werken pas als zij meekijken goed vindt.") + " Als ze ernaar vraagt, vertelt Claude welke tips er zijn.";
+}
+async function put(b) { $("st").textContent = "Bewaren"; const d = await api("hoofd", b); if (d.ok) { Object.assign(D, b); $("st").textContent = "Bewaard"; } else $("st").textContent = E[d.error] || E.busy; }
+for (const k of ["fname", "facts", "tips"]) $(k).onchange = () => put({ [k]: $(k).value.trim() });
+$("auto").onchange = () => put({ auto: $("auto").checked }); $("cap").onchange = () => put({ cap: Number($("cap").value) });
+for (const k of ["name", "lang", "size", "loud", "stay"]) $(k).onchange = () => put({ prefs: { name: $("name").value.trim(), lang: $("lang").value, size: $("size").value, loud: $("loud").checked, stay: $("stay").checked } });
+for (const k of ["humor", "talk"]) $(k).onchange = () => put({ [k]: Number($(k).value) });
+// ---------- notifications
+const can = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function bell(flip) {
+  if (!can) { $("bell").disabled = true; $("bellS").textContent = "Zet deze app eerst op je beginscherm en open hem daar."; return; }
+  try {
+    const reg = await navigator.serviceWorker.register("/other/praat/hoofd/sw.js"); let s = await reg.pushManager.getSubscription();
+    if (flip && s) { await api("bell", { endpoint: s.endpoint, off: true }); await s.unsubscribe(); s = null; }
+    else if (flip) {
+      if ((await Notification.requestPermission()) !== "granted") { $("bellS").textContent = "Je telefoon staat meldingen niet toe."; return; }
+      await navigator.serviceWorker.ready; const k = (await (await fetch("/api/push")).json()).key, raw = atob(k.replace(/-/g, "+").replace(/_/g, "/"));
+      s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
+      if (!(await api("bell", s.toJSON())).ok) { await s.unsubscribe(); throw 0; }
+    }
+    $("bell").textContent = s ? "Meldingen uitzetten" : "Meldingen aanzetten"; $("bellS").textContent = s ? "Staan aan" : "";
+  } catch (e) { if (flip) $("bellS").textContent = "Dat lukte niet. Probeer het nog eens."; }
+}
+$("bell").onclick = () => bell(true); bell(false);
+draw(); load(); setInterval(() => { if (!document.hidden && !busy) load(); }, 20000); document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

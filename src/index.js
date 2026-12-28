@@ -1205,7 +1205,7 @@ export default {
       // WHOAMI.EXE (error.blue/other/whoami): cloud copy, the rounds of questions, the eyes and the voice (src/whoami.js)
       if (path === "/api/whoami" || path.startsWith("/api/whoami/")) return await handleWhoami(request, env, url);
       // Praat (error.blue/other/praat): a simple Claude for on a phone, only with a personal link (src/praat.js)
-      if (path === "/api/praat" || path.startsWith("/api/praat/")) return await handlePraat(request, env, url);
+      if (path === "/api/praat" || path.startsWith("/api/praat/")) return await handlePraat(request, env, url, fundaPush(env));
       // m.glovia: the same Glovia as three dots, for on the go
       if (/^\/(other\/glovia\/)?m\.glovia\/?$/.test(path)) return await miniPage(env, url);
       // Glovia, the voice companion (error.blue/other/glovia): her memory of places and days (src/glo.js)

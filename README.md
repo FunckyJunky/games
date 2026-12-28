@@ -596,6 +596,9 @@ public/                 the website
                         the menu; opens only with a personal link (/other/praat/#k=<code>&n=<name>, D1 praat_link keeps the hash
                         and the limit per month). src/praat.js, secret PRAAT_ANTHROPIC_KEY; speech in via /api/stt, speech out is the
                         phone's own voice. Conversations stay on the phone.
+                        hoofd/ is the main app of the family member (#k=<other code>, D1 praat_family): messages that the two Claudes
+                        pass on (praat_msg), an own Claude, the report (praat_log, only after the person said yes in the simple app),
+                        the settings of both apps, notifications (praat_bell). How it all works: the top of src/praat.js.
   other/whoami/         ASTRA.EXE (was WHOAMI.EXE; path, API /api/whoami, localStorage "whoami.v1" and backups app:"whoami"
                         keep the old name): a female life coach (fit, motivated, caring, mysterious, funny, playfully flirty,
                         never sexual) who gets to know you, gives feedback, lifts your spirit and gives one step at a time.

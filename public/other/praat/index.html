@@ -35,6 +35,8 @@ main{flex:1;overflow-y:auto;padding:8px 18px 20px;display:flex;flex-direction:co
 .me{align-self:flex-end;max-width:85%;background:var(--mine)}
 .me img{display:block;max-width:100%;max-height:200px;border-radius:12px;margin-bottom:8px}
 .ai{background:var(--card);font-size:1.12em}
+.note{background:none;border:3px solid var(--main)}.note b{display:block;font-size:.85em}
+.sent{background:none;padding:0 4px;color:var(--soft);font-size:.9em;align-self:flex-end;text-align:right;max-width:85%}
 .err{border:2px solid var(--line);background:none}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:-4px}
 .sec{background:var(--card);border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:10px}
@@ -63,10 +65,12 @@ dialog label{display:grid;gap:6px;font-weight:600}
 dialog .tick{grid-template-columns:32px 1fr;align-items:center}
 .tick input{width:28px;height:28px;accent-color:var(--main)}
 dialog p{color:var(--soft);font-size:.86em}
+.col{display:grid;gap:14px}.col h2{font-size:1.25em;line-height:1.2}.col p{color:var(--ink);font-size:1em}
+#onS{color:var(--soft);font-size:.8em;line-height:1.3}
 </style>
 </head>
 <body class="start">
-<header><h1 id="hi"></h1><button class="ic" id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></header>
+<header><div><h1 id="hi"></h1><p id="onS" hidden></p></div><button class="ic" id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></header>
 <main id="log" aria-live="polite"></main>
 <footer>
   <div id="typing" hidden><textarea id="txt" maxlength="2000"></textarea><div class="two"><button class="sec" id="notype"></button><button class="pri" id="send"></button></div></div>
@@ -83,29 +87,34 @@ dialog p{color:var(--soft);font-size:.86em}
   <label><span data-t="name"></span><input type="text" id="sName" maxlength="30" autocomplete="off"></label>
   <label><span data-t="size"></span><select id="sSize"><option value="1"></option><option value="1.2"></option><option value="1.4"></option></select></label>
   <label class="tick"><input type="checkbox" id="sLoud"><span data-t="loud"></span></label>
+  <label class="tick" id="lShare"><input type="checkbox" id="sShare"><span data-t="share2"></span></label>
   <button type="button" class="sec" id="fresh" data-t="fresh"></button>
   <p data-t="priv"></p>
   <button class="pri" data-t="ok"></button>
 </form></dialog>
+<dialog id="may"><div class="col"><h2 data-t="askT"></h2><p data-t="ask"></p><button class="sec" id="yes" data-t="yes"></button><button class="sec" id="no" data-t="no"></button></div></dialog>
 <script>
 "use strict";
 const T = {
  nl:{hi:"Dag",hello:"Vraag me iets, of laat me een brief zien.",talk:"Praat",photo:"Foto van brief",type:"Typen",back:"Terug",send:"Vraag",ph:"Typ hier je vraag",
   listen:"Ik luister",done:"Klaar",cancel:"Annuleer",hear:"Even luisteren",think:"Ik denk na",again:"Lees voor",stop:"Stop",share:"Stuur door",letter:"Wat staat er in deze brief, en wat moet ik doen?",photoOnly:"(foto)",
   settings:"Instellingen",lang:"Taal",name:"Je naam",size:"Letters",sizes:["Groot","Groter","Heel groot"],loud:"Antwoorden voorlezen",fresh:"Nieuw gesprek",ok:"Klaar",retry:"Probeer opnieuw",
-  priv:"Je praat met Claude, een computerprogramma. Het kan zich vergissen. Vraag bij belangrijke dingen altijd iemand die je vertrouwt. Wat je zegt en je foto's gaan naar Cloudflare en Anthropic om het antwoord te maken. Deze app bewaart je gesprek alleen op deze telefoon. Je familie kan het niet lezen, behalve wat je zelf doorstuurt.",
+  priv:"Je praat met Claude, een computerprogramma. Het kan zich vergissen. Vraag bij belangrijke dingen altijd iemand die je vertrouwt. Wat je zegt en je foto's gaan naar Cloudflare en Anthropic om het antwoord te maken. Deze app bewaart je gesprek alleen op deze telefoon. Wie je deze app gaf, ziet de berichten die je laat doorgeven en deze instellingen, en of deze telefoon aan staat en is opgeladen. Alleen als meekijken aan staat, ziet die persoon ook waar je vragen over gingen. Bij persoonlijke dingen staat er dan: een persoonlijke vraag. Alles verdwijnt na dertig dagen.",
+  askT:"Mag je familie meekijken?",ask:"Wie je deze app gaf, ziet dan waar je vragen over gingen, niet wat je precies zei. Bij gevaar of oplichting staat er dat bellen goed is. Die persoon kan Claude ook tips geven. Uitzetten kan altijd bij Instellingen.",from:"Bericht van",fam:"je familie",sent:"Doorgegeven",yes:"Ja, dat mag",no:"Nee, liever niet",share2:"Familie mag meekijken",on:"Familie leest een kort verslag",
   novoice:"Deze telefoon heeft geen stem voor deze taal.",
   e:{link:"Deze link werkt niet. Open de link nog eens uit het bericht dat je kreeg.",off:"Claude is nog niet aangesloten.",month:"Het tegoed voor deze maand is op. Volgende maand kun je weer praten.",busy:"Het lukt nu even niet. Probeer het zo nog eens.",net:"Er is geen internet. Kijk of wifi aan staat.",mic:"Ik mag de microfoon niet gebruiken. Zet hem aan bij de instellingen van je telefoon, of kies Typen.",quiet:"Ik hoorde niets. Probeer het nog eens, dicht bij de telefoon.",stt:"Verstaan lukt vandaag niet meer. Je kunt wel typen.",pic:"Deze foto lukt niet. Maak een nieuwe foto."}},
  uk:{hi:"Вітаю",hello:"Запитайте мене про щось або покажіть лист.",talk:"Говорити",photo:"Фото листа",type:"Писати",back:"Назад",send:"Запитати",ph:"Напишіть своє запитання",
   listen:"Я слухаю",done:"Готово",cancel:"Скасувати",hear:"Розбираю слова",think:"Я думаю",again:"Прочитати вголос",stop:"Стоп",share:"Переслати",letter:"Що написано в цьому листі і що мені треба зробити?",photoOnly:"(фото)",
   settings:"Налаштування",lang:"Мова",name:"Ваше ім’я",size:"Літери",sizes:["Великі","Більші","Дуже великі"],loud:"Читати відповіді вголос",fresh:"Нова розмова",ok:"Готово",retry:"Спробувати ще раз",
-  priv:"Ви розмовляєте з Claude, комп’ютерною програмою. Вона може помилятися. У важливих справах завжди питайте людину, якій довіряєте. Ваші слова та фото надсилаються до Cloudflare й Anthropic, щоб створити відповідь. Цей застосунок зберігає розмову лише на цьому телефоні. Родина не може її прочитати, крім того, що ви самі перешлете.",
+  priv:"Ви розмовляєте з Claude, комп’ютерною програмою. Вона може помилятися. У важливих справах завжди питайте людину, якій довіряєте. Ваші слова та фото надсилаються до Cloudflare й Anthropic, щоб створити відповідь. Цей застосунок зберігає розмову лише на цьому телефоні. Людина, яка дала вам цей застосунок, бачить повідомлення, які ви просите передати, і ці налаштування, а також чи ввімкнений і заряджений цей телефон. Теми ваших запитань вона бачить лише тоді, коли звіт увімкнено. Про особисте там написано лише: особисте запитання. Усе зникає через тридцять днів.",
+  askT:"Чи може родина бачити звіт?",ask:"Людина, яка дала вам цей застосунок, бачитиме теми ваших запитань, а не ваші точні слова. У разі небезпеки чи шахрайства там буде порада вам зателефонувати. Вона також може давати Claude поради. Це завжди можна вимкнути в налаштуваннях.",from:"Повідомлення від",fam:"родини",sent:"Передано",yes:"Так, можна",no:"Ні, не треба",share2:"Родина може бачити звіт",on:"Родина бачить короткий звіт",
   novoice:"На цьому телефоні немає голосу для цієї мови.",
   e:{link:"Це посилання не працює. Відкрийте його ще раз із повідомлення, яке ви отримали.",off:"Claude ще не підключено.",month:"Ліміт на цей місяць вичерпано. Наступного місяця можна буде говорити знову.",busy:"Зараз не виходить. Спробуйте трохи згодом.",net:"Немає інтернету. Перевірте, чи ввімкнено Wi-Fi.",mic:"Я не маю доступу до мікрофона. Увімкніть його в налаштуваннях телефона або виберіть «Писати».",quiet:"Я нічого не почув. Спробуйте ще раз, ближче до телефона.",stt:"Сьогодні розпізнавання мови більше не працює. Але можна писати.",pic:"Це фото не підходить. Зробіть нове."}},
  en:{hi:"Hello",hello:"Ask me something, or show me a letter.",talk:"Talk",photo:"Photo of letter",type:"Type",back:"Back",send:"Ask",ph:"Type your question here",
   listen:"I'm listening",done:"Done",cancel:"Cancel",hear:"Working out your words",think:"I'm thinking",again:"Read aloud",stop:"Stop",share:"Send on",letter:"What does this letter say, and what do I need to do?",photoOnly:"(photo)",
   settings:"Settings",lang:"Language",name:"Your name",size:"Letters",sizes:["Large","Larger","Very large"],loud:"Read answers aloud",fresh:"New conversation",ok:"Done",retry:"Try again",
-  priv:"You are talking to Claude, a computer program. It can be wrong. For important things, always ask someone you trust. What you say and your photos go to Cloudflare and Anthropic to make the answer. This app keeps your conversation only on this phone. Your family can't read it, except what you send on yourself.",
+  priv:"You are talking to Claude, a computer program. It can be wrong. For important things, always ask someone you trust. What you say and your photos go to Cloudflare and Anthropic to make the answer. This app keeps your conversation only on this phone. The person who gave you this app sees the messages you ask to pass on, and these settings, and whether this phone is on and charged. Only when reading along is on do they also see what your questions were about. For personal things it then says: a personal question. Everything disappears after thirty days.",
+  askT:"May your family read along?",ask:"The person who gave you this app then sees what your questions were about, not exactly what you said. If there is danger or fraud, it says that calling you is a good idea. That person can also give Claude tips. You can always turn it off in Settings.",from:"Message from",fam:"your family",sent:"Passed on",yes:"Yes, that's fine",no:"No, rather not",share2:"Family may read along",on:"Family reads a short report",
   novoice:"This phone has no voice for this language.",
   e:{link:"This link doesn't work. Open it again from the message you got.",off:"Claude isn't connected yet.",month:"This month's allowance is used up. You can talk again next month.",busy:"It isn't working right now. Try again in a moment.",net:"There's no internet. Check that wifi is on.",mic:"I'm not allowed to use the microphone. Turn it on in your phone's settings, or choose Type.",quiet:"I didn't hear anything. Try again, close to the phone.",stt:"I can't work out speech any more today. You can still type.",pic:"This photo doesn't work. Take a new one."}}
 };
@@ -113,10 +122,10 @@ const $ = (id) => document.getElementById(id), L = "praat.v1";
 let S = {}; try { S = JSON.parse(localStorage.getItem(L)) || {}; } catch (e) {}
 const h = new URLSearchParams(location.hash.slice(1));
 const key = h.get("k") || S.key || "";
-S = { lang: ["nl","uk","en"].find((x) => (navigator.language || "").startsWith(x)) || "nl", name: h.get("n") || "", size: "1", loud: true, chat: [], ...S, key };
-const save = () => { try { localStorage.setItem(L, JSON.stringify({ ...S, chat: S.chat.slice(-30).map(({ role, text }) => ({ role, text })) })); } catch (e) {} };
+S = { lang: "nl", name: h.get("n") || "", size: "1", loud: true, stay: false, chat: [], after: 0, pat: 0, boot: 0, fname: "", ...S, key };
+const save = () => { try { localStorage.setItem(L, JSON.stringify({ ...S, chat: S.chat.slice(-30).map(({ role, text, by }) => ({ role, text, by })) })); } catch (e) {} };
 const t = (k) => T[S.lang][k];
-let busy = false, problem = null, waiting = "";
+let share = 0, busy = false, problem = null, waiting = "";
 
 // ---------- on the screen
 function words() {
@@ -124,6 +133,7 @@ function words() {
   $("hi").textContent = t("hi") + (S.name ? " " + S.name : "");
   for (const [id, k] of [["talk","talk"],["photo","photo"],["type","type"]]) $(id).querySelector("span").textContent = t(k);
   for (const [id, k] of [["notype","back"],["send","send"],["done","done"],["cancel","cancel"],["recT","listen"]]) $(id).textContent = t(k);
+  $("onS").textContent = t("on"); $("onS").hidden = share !== 1;
   $("txt").placeholder = t("ph"); $("txt").setAttribute("aria-label", t("ph")); $("gear").setAttribute("aria-label", t("settings"));
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
   [...$("sSize").options].forEach((o, i) => { o.textContent = t("sizes")[i]; });
@@ -138,12 +148,14 @@ function draw() {
   if (empty) log.append(el("p", "hello", t("hello")));
   let last;
   S.chat.forEach((m) => {
-    const d = el("div", "m " + (m.role === "user" ? "me" : "ai"));
+    const d = el("div", "m " + ({ user: "me", note: "note", sent: "sent" }[m.role] || "ai"));
+    if (m.role === "note") d.append(el("b", "", t("from") + " " + (m.by || t("fam"))));
+    if (m.role === "sent") d.append(t("sent") + ": ");
     if (m.jpg) { const i = el("img"); i.src = "data:image/jpeg;base64," + m.jpg; i.alt = ""; d.append(i); }
     d.append(m.text); log.append(d); last = d;
   });
-  const m = S.chat.at(-1);
-  if (m && m.role === "assistant" && !busy) {
+  const m = S.chat.filter((x) => x.role !== "sent").at(-1);
+  if (m && m.role !== "user" && !busy) {
     const a = el("div", "acts"), r = btn(speaking ? t("stop") : t("again"), () => (speaking ? hush() : say(m.text, true)));
     a.append(r); if (navigator.share) a.append(btn(t("share"), () => navigator.share({ text: m.text }).catch(() => {})));
     log.append(a);
@@ -151,7 +163,7 @@ function draw() {
   if (waiting) log.append(last = el("p", "wait", t(waiting)));
   if (problem) { log.append(last = el("div", "m err", problem === "novoice" ? t("novoice") : t("e")[problem])); if (m && m.role === "user" && !busy) { const a = el("div", "acts"); a.append(btn(t("retry"), ask)); log.append(a); } }
   for (const id of ["talk","photo","type","send"]) $(id).disabled = busy;
-  if (last) requestAnimationFrame(() => last.scrollIntoView({ block: m && m.role === "assistant" && !waiting && !problem ? "start" : "end" }));
+  if (last) requestAnimationFrame(() => last.scrollIntoView({ block: m && m.role !== "user" && last.className !== "m sent" && !waiting && !problem ? "start" : "end" }));
 }
 
 // ---------- the phone's own voice
@@ -159,8 +171,10 @@ const syn = window.speechSynthesis; let speaking = false, turn = 0;
 if (syn) syn.getVoices();
 const wake = () => { if (syn && !syn.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; syn.speak(u); } };   // iPhone: only after a tap
 const tongue = (s) => (/[іїєґ]/i.test(s) ? "uk" : /[а-я]/i.test(s) ? (/[ыэъё]/i.test(s) ? "ru" : S.lang === "uk" ? "uk" : "ru") : / (de|het|een|je|niet|van|en) /i.test(s) ? "nl" : / (the|you|is|to|and) /i.test(s) ? "en" : S.lang === "uk" ? "nl" : S.lang);
-function hush() { turn++; speaking = false; if (syn) syn.cancel(); draw(); }
+const box = window.fully && window.fully.textToSpeech ? window.fully : null;   // Fully Kiosk Browser on Android: its WebView has no voice of its own
+function hush() { turn++; speaking = false; if (box) box.stopTextToSpeech(); else if (syn) syn.cancel(); draw(); }
 function say(text, asked) {
+  if (box) { box.stopTextToSpeech(); box.textToSpeech(text, { nl: "nl_NL", uk: "uk_UA", en: "en_GB", ru: "ru_RU" }[tongue(" " + text + " ")]); return; }
   if (!syn) { if (asked) { problem = "novoice"; draw(); } return; }
   syn.cancel(); const me = ++turn, lang = tongue(" " + text + " "), all = syn.getVoices(), v = all.filter((x) => x.lang.toLowerCase().startsWith(lang));
   if (all.length && !v.length) { if (asked) { problem = "novoice"; draw(); } return; }
@@ -176,25 +190,26 @@ function say(text, asked) {
 
 // ---------- asking Claude
 function pack() {                                             // the last bit of the talk; starts with the person, only the newest two photos
-  let c = S.chat.slice(-15); while (c.length && c[0].role !== "user") c = c.slice(1);
+  let c = S.chat.filter((m) => m.role === "user" || m.role === "assistant").slice(-15); while (c.length && c[0].role !== "user") c = c.slice(1);
   let p = 0; const keep = new Set(c.filter((m) => m.jpg).slice(-2));
   return c.map((m) => ({ role: m.role, text: m.text.slice(0, 4000), ...(keep.has(m) ? { jpg: m.jpg } : {}) }));
 }
 async function ask() {
   busy = true; problem = null; waiting = "think"; draw();
-  let answer = "";
+  let answer = "", sent = "";
   try {
     const r = await fetch("/api/praat/ask", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.lang, messages: pack() }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
     const d = await r.json().catch(() => ({}));
-    if (d.ok) answer = d.text; else problem = T.nl.e[d.error] ? d.error : "busy";
+    if (d.ok) { answer = d.text; sent = d.sent || ""; } else problem = T.nl.e[d.error] ? d.error : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
   busy = false; waiting = "";
-  if (answer) { S.chat.push({ role: "assistant", text: answer }); save(); }
-  draw(); if (answer && S.loud) say(answer);
+  if (answer) { S.chat.push({ role: "assistant", text: answer }); if (sent) S.chat.push({ role: "sent", text: sent }); save(); }
+  draw(); if (answer && S.loud) say(answer); if (sent) sync();
 }
 function tell(text, jpg) {
   if (busy || (!text && !jpg)) return;
-  if (S.chat.at(-1)?.role === "user") S.chat.pop();           // a question that never got its answer
+  const o = S.chat.filter((m) => m.role === "user" || m.role === "assistant").at(-1);
+  if (o && o.role === "user") S.chat.splice(S.chat.indexOf(o), 1);   // a question that never got its answer
   S.chat.push({ role: "user", text, ...(jpg ? { jpg } : {}) }); save(); ask();
 }
 
@@ -263,15 +278,60 @@ async function stop() {
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (R) free(R); if (speaking) hush(); } });
 
 // ---------- settings
-$("gear").onclick = () => { hush(); $("sLang").value = S.lang; $("sName").value = S.name; $("sSize").value = S.size; $("sLoud").checked = S.loud; $("set").showModal(); };
-$("sLang").onchange = (e) => { S.lang = e.target.value; save(); words(); };
-$("sName").oninput = (e) => { S.name = e.target.value.trim(); save(); words(); };
-$("sSize").onchange = (e) => { S.size = e.target.value; save(); words(); };
-$("sLoud").onchange = (e) => { S.loud = e.target.checked; save(); };
+$("gear").onclick = () => { hush(); $("sLang").value = S.lang; $("sName").value = S.name; $("sSize").value = S.size; $("sLoud").checked = S.loud; $("sShare").checked = share === 1; $("set").showModal(); };
+// her settings also show in the family's main app, which can change them too: the newest wins
+const post = async () => { save(); words(); S.pat = Date.now(); try { const d = await (await fetch("/api/praat/prefs", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.lang, name: S.name, size: S.size, loud: S.loud, stay: S.stay }) })).json(); if (d.at) S.pat = d.at; } catch (e) {} save(); };
+$("sLang").onchange = (e) => { S.lang = e.target.value; post(); };
+$("sName").onchange = (e) => { S.name = e.target.value.trim(); post(); };
+$("sSize").onchange = (e) => { S.size = e.target.value; post(); };
+$("sLoud").onchange = (e) => { S.loud = e.target.checked; post(); };
 $("fresh").onclick = () => { if (busy) return; S.chat = []; problem = null; save(); draw(); $("set").close(); };
 
+// may family read a short report? Her own choice, asked once; nothing is kept for them before a yes
+async function setShare(on) {
+  try {
+    const r = await fetch("/api/praat/share", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ on }) });
+    if (!r.ok) throw 0; share = on ? 1 : 0; $("may").close();
+  } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; $("may").close(); $("set").close(); }
+  words();
+}
+$("yes").onclick = () => setShare(true); $("no").onclick = () => setShare(false);
+$("sShare").onchange = (e) => setShare(e.target.checked);
+
 save(); words();
-fetch("/api/praat", { headers: { "x-praat-key": key } }).then((r) => r.json()).then((d) => { if (busy) return; if (!d.ok) problem = d.error === "link" ? "link" : "busy"; else if (!d.ready) problem = "off"; if (problem) draw(); }).catch(() => {});
+// a phone that is always on (chosen in the main app): the screen stays lit and a new message sounds
+let lamp = null, tone = null;
+async function light() {
+  try { if (S.stay && !lamp && !document.hidden && navigator.wakeLock) { lamp = await navigator.wakeLock.request("screen"); lamp.addEventListener("release", () => { lamp = null; }); } else if (!S.stay && lamp) lamp.release(); } catch (e) { lamp = null; }
+}
+function ring() {
+  try { tone ||= new (window.AudioContext || window.webkitAudioContext)(); tone.resume();
+    [523, 659, 784].forEach((f, i) => { const o = tone.createOscillator(), g = tone.createGain(), a = tone.currentTime + i * .22; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.2, a + .02); g.gain.exponentialRampToValueAtTime(.001, a + .5); o.connect(g).connect(tone.destination); o.start(a); o.stop(a + .55); });
+  } catch (e) {}
+}
+async function health() {
+  const i = { voice: !!(box || (syn && syn.getVoices().some((v) => v.lang.toLowerCase().startsWith(S.lang)))) };
+  try { const b = await navigator.getBattery(); i.bat = Math.round(b.level * 100); i.chg = b.charging; } catch (e) {}
+  try { i.mic = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
+  return i;
+}
+async function sync(first) {                                   // messages from family, settings, whether Claude is there
+  if (document.hidden && !first) return;
+  let d; try { d = await (await fetch("/api/praat?after=" + S.after, { headers: { "x-praat-key": key, "x-praat-info": JSON.stringify(await health()) } })).json(); } catch (e) { return; }
+  if (!d.ok) { if (first && !busy) { problem = d.error === "link" ? "link" : "busy"; draw(); } return; }
+  // started again from the main app, or by itself every night, but never while she is using it
+  const idle = !busy && !R && !speaking && $("typing").hidden && !document.querySelector("dialog[open]"), now = new Date();
+  if (first) S.boot = Math.max(S.boot, d.restart); else if (idle && (d.restart > S.boot || (S.stay && now.getHours() === 4 && performance.now() > 36e5))) { S.boot = d.restart; save(); location.reload(); return; }
+  let change = share !== d.share || S.fname !== d.fname; share = d.share; S.fname = d.fname;
+  if (!d.prefs) post(); else if (d.prefs.at > S.pat && !$("set").open) { const { lang, name, size, loud, stay, at } = d.prefs; Object.assign(S, { lang, name, size, loud, stay, pat: at }); change = true; }
+  const fresh = [];
+  for (const m of d.msgs) if (m.id > S.after) { S.after = m.id; change = true; fresh.push(m.text); S.chat.push({ role: "note", text: m.text, by: m.claude ? "Claude" + (d.fname ? " (" + d.fname + ")" : "") : d.fname }); }
+  if (first && !d.ready && !busy) { problem = "off"; change = true; }
+  if (change) { save(); words(); }
+  light(); if (S.stay && !first && fresh.length) { ring(); if (S.loud && !busy && !R) setTimeout(() => say(fresh.join("\n")), 1200); }
+  if (first && share === null) $("may").showModal();
+}
+sync(true); setInterval(sync, 20000); document.addEventListener("visibilitychange", () => sync());
 </script>
 </body>
 </html>
