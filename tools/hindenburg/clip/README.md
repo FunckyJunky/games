@@ -1,0 +1,3 @@
+# Does anything go through anything?
+Order: tri.py (all triangles of the ship) -> cut.py (openings that are cut in the shader) -> cells.py, top.c, feetbin.py (js/feet.bin: the drawn floor under the feet) -> body.py, bodybin.py (js/body.bin: places too tight to stand) -> spots.py, spcost.py (js/stand.js) -> relax.py (js/nav.json, with `t`: legs that brush past something).
+samp.py films every man's bones during a voyage; sum.py says which limb is in what, logic.py which posture has no reason and who stands in whom, feet.py whether feet slide, stat.py which objects stick through walls. runall.sh does the middle part again after the ship has changed.
