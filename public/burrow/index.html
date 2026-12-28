@@ -153,6 +153,7 @@ html.plain #site #how{height:auto;padding:40px 0}html.plain .xst{position:static
 html.plain #site #inside{height:auto}html.plain .ist{position:static;height:auto;padding:40px 8vw}html.plain .ist span{opacity:1}
 
 @media(orientation:landscape){#tvp{background-image:url(titlew_off.png)!important;background-position:50% 50%!important}#tvp i{background-image:url(titlew.png)!important;background-position:50% 50%!important}#tvp b{left:6%;right:auto;width:46%;top:24%!important;text-align:left;font-size:clamp(40px,9.4vw,140px)}}
+@media(orientation:portrait) and (min-height:761px){body.play #bar{gap:0;bottom:calc(env(safe-area-inset-bottom) + 68px)!important}body.play #bar .q{min-height:46px;padding:6px 24px}}
 </style></head><body><div id="ld" role="status" aria-label="Loading"><canvas id="ldc"></canvas></div>
 <script>/* the loading screen: two eyes dig their way through the dark. The tunnel is the progress. */
 (()=>{const c=document.getElementById('ldc'),x=c.getContext('2d'),L=document.getElementById('ld'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let W,H,P,noise,k=0,goal=.03,t0=performance.now(),last=t0,done=0,out=0,tgt=null,raf;
