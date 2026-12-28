@@ -27,7 +27,13 @@ static int katbij(void){return kst==KS_AAI;}
 static int katdicht(float r){return !kop&&fabsf(gx-kx)<r&&fabsf(gy-ky)<22;}
 /* when the visitor comes in: where she was, or, after some hours, where a cat is at this time */
 static void kat_kom(void){krn=clockday*977+(int)nowm*31+7;bal=0;ktip=0;khint=9;kbz=0;if(gapm<0||gapm>240){kmoe=.3f+.5f*krnd();kspl=.2f+.5f*krnd();kaan=wegd>=2?1:.3f+.4f*krnd();float r=krnd();kop=r<.45f?0:r<.7f?KO_BANK:KO_RAAM;if(kop==0){kx=OX[5]+44;ky=180;kstil(KS_SLAAP,20+20*krnd());}else{kx=KOP[kop][0];ky=KOP[kop][1];kstil(kop==KO_BANK?KS_SLAAP:KS_ZIT,12+15*krnd());}}else if(kst!=KS_SLAAP||kop>3){kop=kop>3?0:kop;kstil(KS_ZIT,3);}kjt=0;}
-static void kat_stap(float dt){if(dt<=0||mon)return;kt+=dt;khint+=dt;if(kst!=KS_SLAAP)kmoe=fminf(1,kmoe+dt*.0032f);kspl=fminf(1,kspl+dt*.006f);kaan=fminf(1,kaan+dt*.005f);float d=gx-kx,ad=fabsf(d);int los=kst!=KS_SPRONG;
+static int voet_=0;static float voeth=0;
+#ifdef ONLINE
+static void kat_voet(float dt);
+#else
+static void kat_voet(float dt){}
+#endif
+static void kat_stap(float dt){if(dt<=0||mon)return;if(voet_){kat_voet(dt);return;}kt+=dt;khint+=dt;if(kst!=KS_SLAAP)kmoe=fminf(1,kmoe+dt*.0032f);kspl=fminf(1,kspl+dt*.006f);kaan=fminf(1,kaan+dt*.005f);float d=gx-kx,ad=fabsf(d);int los=kst!=KS_SPRONG;
  if(bal==1){balx+=balvx*dt;balh+=balvh*dt;balvh-=260*dt;if(balh<0){balh=0;balvh=balvh<-40?-balvh*.45f:0;balvx*=.8f;}balvx*=expf(-dt*(balh>0?.2f:1.1f));if(balx<30||balx>RW-28){balx=cl(balx,30,RW-28);balvx*=-.7f;}}
  /* fireworks: under the writing desk */
  if(vuur_()>.3f&&los&&kst!=KS_ANGST&&!(kst==KS_LOOP&&kna==KS_ANGST)){bal=0;kga(OX[2]-6,173,KS_ANGST,0,190);}else if(kst==KS_ANGST){if(vuur_()<.2f)kstil(KS_ZIT,3);return;}
@@ -51,9 +57,9 @@ static void kat_stap(float dt){if(dt<=0||mon)return;kt+=dt;khint+=dt;if(kst!=KS_
 static int kat_en_zij(int n){float ad=fabsf(gx-kx);if(vuur_()>.3f)return 0;if(n==6&&kop==KO_BANK&&!ONL_){katdoe(KW_AF);zegk=72;istart(I_ZEG);ictx=-1;return 1;}if(n==6&&kop==KO_BANK)katdoe(KW_AF);
  if(kst==KS_SLAAP&&ad<60&&!kop&&kzei!=clockday&&!ONL_){kzei=clockday;zegk=tslot()==4?76:75;istart(I_ZEG);return 1;}if(kst==KS_SLAAP||idl||ilast==I_CAT||ilast==I_BAL)return 0;float r=krnd();if(kaan>.55f&&ad<90&&r<.6f){istart(I_CAT);return 1;}if(kspl>.6f&&ad<150&&r>.7f){istart(I_BAL);return 1;}return 0;}
 static void bal_gooi(float t,float dt){if(t>=.5f&&t-dt<.5f&&!katdoe(KW_BAL))idt=IL[I_BAL]-.2f;}
-static void kat_teken(int c,int voor,float dt){int op=kop||(kst==KS_SPRONG&&ky<164);if(voor!=(!op&&ky>gy))return;int x=(int)kx-c,y=(int)ky;
+static void kat_teken(int c,int voor,float dt){int op=kop||(kst==KS_SPRONG&&ky<164);if(voor!=(!op&&ky>gy))return;int x=(int)kx-c,y=(int)(ky-voeth);
  if(bal){int bx_=bal==2?x+kdir*13:(int)balx-c,by=(bal==2?y:(int)baly)-(bal==1?(int)balh:0);if(bx_>-5&&bx_<W+5){for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)if(i*i+j*j<12)lq(bx_+i,by-3+j,dk((i+j+(int)(balx*.3f)+30)%3?0xd0404a:0xf0808a,1.1f-.05f*(i+j)));}}
- if(x<-24||x>W+24)return;if(!op)for(int i=-9;i<=9;i++)for(int j=-2;j<=1;j++)if(i*i/81.f+j*j/4.f<1&&((i+j)&1)&&x+i>=0&&x+i<W&&kty+j<202){int Y=(kst==KS_SPRONG?(int)(kjy+(kty-kjy)*fminf(1,kjt)):y)+j;if(Y<202){u8*p=fb[Y][x+i];p[0]*=.55f;p[1]*=.55f;p[2]*=.6f;}}
+ if(x<-24||x>W+24)return;if(!op&&voeth<=0)for(int i=-9;i<=9;i++)for(int j=-2;j<=1;j++)if(i*i/81.f+j*j/4.f<1&&((i+j)&1)&&x+i>=0&&x+i<W&&kty+j<202){int Y=(kst==KS_SPRONG?(int)(kjy+(kty-kjy)*fminf(1,kjt)):y)+j;if(Y<202){u8*p=fb[Y][x+i];p[0]*=.55f;p[1]*=.55f;p[2]*=.6f;}}
  int dicht=0,ho=kst==KS_LOOP||kst==KS_SPRONG;katl=1;if(kst==KS_SLAAP){cat(x,y,kdir,3,ot);dicht=1;}else if(kst==KS_ANGST)cat(x+((int)(ot*18)&1),y,1,5,0);else if(kst==KS_LOER)cat(x+(kt>kdu-.35f?(int)(ot*20)&1:0),y,kdir,5,ot);else if(ho)cat(x,y,kdir,0,kst==KS_SPRONG?.1f:kph);else if(kst==KS_WAS){cat(x,y,kdir,4,ot);dicht=1;}else{dicht=kst==KS_AAI||fmodf(ot+2,4.7f)<.14f||(kst==KS_ZIT&&kmoe>.8f&&fmodf(ot,3)<1.6f);cat(x,y,kdir,dicht?2:1,ot);}katl=0;
  if(dke>.25f&&!dicht){int p0=ho||kst==KS_LOER||kst==KS_ANGST,q=kst==KS_LOER||kst==KS_ANGST?3:0;for(int e=0;e<2;e++)for(int j=0;j<2;j++){int X=x+(p0?e?11:8:e?3:-1)*kdir,Y=y+(p0?-14+q:-17)+j;if(X>=0&&X<W&&Y>0&&Y<202)put(X,Y,0xb8f060);}}
  if(kst==KS_SLAAP)for(int k=0;k<2;k++){float a=fmodf(ot*.28f+k*.5f,1);if(a<.85f&&dke<.6f)TO("z",x+kdir*10+a*9,y-22-(int)(a*16),1,0xc8e4ff);}

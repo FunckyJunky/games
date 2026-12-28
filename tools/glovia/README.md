@@ -51,3 +51,14 @@ People, places, own music and the other settings are still pages of `/other/glov
 `public/glovia/stem.js` + `stem-werk.js`: in the one app her voice is made here, in the page of the app itself, without a hidden page and without the ElevenLabs library: one microphone, one line, and two sound engines (mouth and ears, 16,000 a second) that are made only after the microphone opened: an iPhone turns its whole sound round at that moment, and an engine from before loses her first words and hears him badly. Until then her words wait. After 5 s without a microphone she talks through the engine of his touch. A microphone that gives no answer gets 4.5 s and three more tries, an engine that hangs is made anew, a microphone that falls silent is opened again. What she knows and can do stays in `public/other/glovia/app.js` (`STEM`), which passes the words. Big Glovia and Harmen still use the library (`voice.js`).
 Learning his voice (`vox`) is off in the app: it was a second heavy listener. The steps of every start go to `glo_start` (only steps and seconds, a week) and are in Opties, Beta.
 Test: `node tools/glovia/start.page.mjs` (five kinds of phones, and the sound itself).
+
+A talk that breaks off because the app is closed stands on the phone (`glovia.loopt`) and goes into her memory and the journal the next time (`rescue` in `app.js`).
+
+## Sleep mode (28 December 2026, evening)
+
+- **How it begins** (`public/glovia/bed.js` Bed, wired in `one.js`): the button; "welterusten" or "ik ga slapen" in every channel, spoken or typed; the phone laid on its face after eight in the evening; or she asks, after ten, when all has been still for a quarter of an hour (once a night). There is no fixed bedtime, he did not want that.
+- **The ritual** (`ritual` in `public/error.online/app.js`): the lamps one by one, tea, under the blanket, Clover on the foot end. The fire sinks to embers. A radio lullaby was offered and not wanted.
+- **The night** (`tools/erroroffline/slaap.h`): she turns over, dreams in a small cloud, mumbles at most four times. She imagines him next to her, a figure of little lights with a blanket of its own, and knows that she does. When he lies still for twenty minutes she is quiet.
+- **What the phone notices** (Night in `bed.js`): turning over, restlessness, picked up, laid down; a cough, snoring, a bang. Only loudness and pitch, on the phone itself; nothing is recorded or sent. The guesses are rough and each kind has its rest. Off in Opties, Slaapmodus.
+- **Waking**: grumpy, rubbing her eyes, tea.
+- Tests: `node tools/glovia/bed.test.mjs`, `node tools/glovia/sleep.page.mjs <folder>`.

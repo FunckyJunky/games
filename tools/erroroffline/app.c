@@ -236,6 +236,7 @@ static void glovia(float ph,float mv,float tw,float wv,int blink,int side,float 
   else if(arm==4){float u=sinf(ot*6)*2;slimb(ax,sy,ax-1,sy+7,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2+10+u,sy+6,2,SKIN);}
   else if(arm==5){slimb(ax,sy,ax-5,sy+4,2,dk(SKIN,.9f));slimb(ax-5,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+5,sy+4,2,SKIN);slimb(bx2+5,sy+4,bx2,sy+8,2,SKIN);}
   else if(arm==6){float r=10.5f+1.2f*sinf(ot*7);slimb(ax,sy,ax-4,sy+4,2,dk(SKIN,.9f));slimb(ax-4,sy+4,ax,sy+8,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+armx*r,sy+army*r,3,SKIN);sp1(bx2+armx*(r+1.6f),sy+army*(r+1.6f),SKIN);sp1(bx2+armx*(r+2.6f),sy+army*(r+2.6f),SKIN);}
+  else if(arm==8){float u=1.2f*sinf(ot*8),v=1.2f*cosf(ot*8);slimb(ax,sy,ax-4,sy-1,2,dk(SKIN,.9f));slimb(ax-4,sy-1,cx-3+u,sy-8+v,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+4,sy-1,2,SKIN);slimb(bx2+4,sy-1,cx+4-u,sy-8+v,2,SKIN);} /* both fists in her eyes */
   else if(arm==7){float u=sinf(ot*5.2f)>.55f?-1:0;slimb(ax,sy,ax+1,sy+6,2,dk(SKIN,.9f));slimb(ax+1,sy+6,cx+3,sy+5,2,dk(SKIN,.9f));slimb(bx2,sy,bx2+4,sy+4,2,SKIN);slimb(bx2+4,sy+4,cx+side*2+2,sy-2+u,2,SKIN);} /* a finger at her chin */
   else{slimb(ax,sy,ax-1+a*.7f,sy+9,2,dk(SKIN,.9f));if(wv>0){float w=sinf(ot*9)*2*wv;slimb(bx2,sy,bx2+4,sy-4,2,SKIN);slimb(bx2+4,sy-4,bx2+5+w,sy-11,2,SKIN);}else slimb(bx2,sy,bx2+1-a*.7f,sy+9,2,SKIN);}sp1(ax,sy-1,DRESS);sp1(ax-1,sy,DRESS);sp1(bx2,sy-1,DRESS);sp1(bx2+1,sy,DRESS);}
  /* head */
@@ -1011,6 +1012,7 @@ static void home(float dt){for(int i=0;i<5;i++){float d=rw_[i]-rn_[i];rn_[i]=fab
  room();int n=near_();
  for(int i=0;i<N;i++){int X=OX[i]-(int)cam;if(X<-10||X>W+10)continue;if(i==n||!seen[i]){static const int TY[N]={84,34,104,108,90,58,54,116,46,54,108,96,108,60,64};int y=TY[i]-12+(int)(2*sinf(ot*4+i));if(i==n){for(int j=0;j<6;j++)rect(X-5+j,y+j,11-2*j,1,0xfff2c0);}else{rect(X-1,y+2,3,1,0xf6d080);rect(X,y+1,1,3,0xf6d080);}}}
  int gsx=(int)gx-(int)cam,fy=(int)gy;if(act<0)marker((int)mkx-(int)cam,(int)mky);
+ droomt_=fmaxf(0,droomt_-dt);momt_=fmaxf(0,momt_-dt);draait_=fmaxf(0,draait_-dt);wakt_=fmaxf(0,wakt_-dt);{float d_=beeldn_-beeld_;beeld_+=d_>0?fminf(d_,dt*.22f):fmaxf(d_,-dt*.34f);}
  int lig=cst==C_REST&&act<0&&!krs&&idl==I_COZY&&idt>0;if(!lig&&cozo>0)cozo=fmaxf(0,cozo-dt*4.5f);
  const int id0_=idl;const float it0_=idt;const int denkt=denk_>0&&cst==C_REST&&act<0&&!krs&&!lig&&!v;if(denkt){denkt_+=dt;if(denk_==3){idl=I_TEA;idt=.5f+fmodf(denkt_,2.2f);}else idl=0;}
  ipose();if(denkt&&denk_!=3){if(denk_==4&&katdicht(34)){arm=4;idflip=(kx<gx)!=(gdir<0);sit=1;}else if(denk_==1)sway=1.2f*sinf(ot*2.1f);else{arm=7;opkijk=fmodf(denkt_,3.1f)<2.2f;sway=-1.1f+.5f*sinf(ot*1.5f);}}int jump=0;if(cst!=C_REST){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;cpose();}if(act>=0){idlex=idley=idtalk=idwave=sway=0;sit=arm=idflip=idblink=0;if(actt>0)apose();}if(krs)krpose();jump=idley<-2?-idley/3:0;if(!lig&&cozo>0){idlex+=cozx*cozo;idley+=cozy_*cozo-22*cozo*(1-cozo);}if(lig&&cozk<3)jump=22;
@@ -1171,4 +1173,5 @@ EXP(init) void init(void){fm_init();ns_init();for(int c=0;c<112;c++){u8*p=blob+D
  na=2400;for(int i=0;i<na;i++)aenv[i]=.35f+.15f*sinf(i*.05f);bake();cam=270;}
 #ifdef ONLINE
 #include "live.h"
+#include "slaap.h"
 #endif
