@@ -24,6 +24,8 @@
 //   talks   {id, t, m, at, who, g, p}   when they talked, how many minutes, with whom; g = what it was about in a few words, for all four of them; p = what stays between them and `who` alone
 //   thumbs  {id, t, up, x}         a thumb up or down for something she said. mind.story = what is going on with them now
 // Deleted things keep only {id, at, del:1}, so another phone deletes them too.
+// Inside the one app (public/glovia) that app asks for the microphone, so the phone asks once for all her pages and not again for each of them
+try { const T = typeof window != 'undefined' && top != window && top.oneGlovia; if (T?.media && navigator.mediaDevices) navigator.mediaDevices.getUserMedia = c => T.media(c); } catch {}
 (function (root) {
   const LISTS = ['places', 'visits', 'moments', 'facts', 'days', 'talks', 'people', 'projects', 'reminders', 'moods', 'lore', 'walks', 'goals', 'skills', 'loved', 'sheets', 'ideas', 'grew', 'list', 'prefs', 'looks', 'outfits', 'moves', 'thread', 'thumbs', 'spots'], MIN = 6e4, HOUR = 36e5, DAY = 864e5;
   const AREAS = { people: 'People', work: 'Work', fun: 'Fun', body: 'Body', home: 'Home', plans: 'Plans', feelings: 'Feelings', other: 'More' };

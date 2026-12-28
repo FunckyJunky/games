@@ -21,6 +21,9 @@ canvas{display:block;image-rendering:pixelated;border-radius:3px;touch-action:no
 </style><style>
 /* inside the one app (public/glovia): only the screen of the FunKey. The buttons, the microphone and the words are in the app around it */
 .one body{padding:0;background:#120a0c;justify-content:flex-start}html.one #dev{background:none;padding:0;border-radius:0;box-shadow:none;min-width:0}.one #scr{padding:0;border-radius:0}.one :is(#hinge,#pad,#low,#n){display:none!important}.one canvas,.one #go{border-radius:0}.slp canvas{clip-path:inset(7.9% 0 15.9%)}
+/* the tap that starts it: a line in the letters of the FunKey under the picture, nothing over it */
+@font-face{font-family:"Jersey 10";src:url(/glovia/jersey10.woff2) format("woff2");font-display:block}
+html #dev #go{background:none;padding-bottom:4%}#go span{background:#241620;color:#f6d080;border:2px solid #d6a24a;border-radius:0;padding:7px 16px 8px;font:400 22px/1 "Jersey 10",ui-rounded,system-ui,sans-serif}
 </style></head><body>
 <h1>error.online</h1>
 <div id="dev"><div id="scr"><canvas id="c" width="240" height="240" role="img" aria-label="Het scherm van het hutje"></canvas><button id="go" disabled><span id="gt">Laden</span></button></div>
@@ -75,4 +78,4 @@ dialog button,dialog .row{display:flex;align-items:center;justify-content:center
 <dialog id="set"><form method="dialog"><h2>Deze telefoon</h2><button type="button" id="b_bell">Ochtendbericht aan</button><button type="button" id="b_loc">Locatie: waar je bent</button><button type="button" id="b_clip">Clip voor de radio kiezen</button><input type="file" id="f_clip" hidden><button type="button" id="b_know">Wat Glovia merkt</button><button type="button" id="b_zin">Haar zinnen, geteld</button><button type="button" id="b_pair">Koppel met Glovia</button><button class="no" value="x">Klaar</button></form></dialog>
 <dialog id="zin"><form method="dialog"><h2>Haar zinnen, geteld</h2><p id="z_sum"></p><div class="seg" role="group" aria-label="Welke zinnen"><button type="button" id="z_0">Vaakst</button><button type="button" id="z_1">Minst</button><button type="button" id="z_2">Nooit</button></div><ol id="z_list" tabindex="0"></ol><button type="button" id="z_copy">Kopieer de hele lijst</button><button class="no" value="x">Klaar</button></form></dialog>
 <dialog id="know"><form method="dialog"><h2>Wat Glovia merkt</h2><p id="k_list"></p><button type="button" id="k_adapt"></button><button type="button" id="k_tell"></button><button type="button" id="k_len"></button><button class="no" value="x">Klaar</button></form></dialog>
-<script type="module" src="app.js?25"></script></body></html>
+<script type="module" src="app.js?26"></script></body></html>

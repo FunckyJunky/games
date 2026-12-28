@@ -76,8 +76,10 @@ static void gag(int g,float t,float ts){room();if(g!=4){kat_teken((int)cam,0,0);
  if(g==NG){idl=I_COZY;idt=2+t;cozk=said&&u>.3f?0:2;cozydraw(x,y,cozk==2||bl,tk);idl=0;}
  if(g==NG+1){arm=3;sway=said?0:1.2f*sinf(t*3);glovia(said?0:t*7,said?0:.5f,-1,0,bl,0,tk);lit_blit(x,y,0,0);for(int e=0;e<2;e++){int X=x+(e?8:-15),Y=y-30-(e&&said?(int)(3*fabsf(sinf(u*4))):0);fr_(X,Y,8,8,0xe8e0d0);fr_(X,Y,8,2,0xffffff);fr_(X+8,Y+2,2,4,0xd8ccb8);fr_(X+1,Y+3,6,1,e?0x5f86a4:0xc8505a);damp(X+3,Y-3);}}
  sit=arm=0;sway=0;}
+/* the phone waits for a tap (without one there is no sound): it waits on the very first picture of the opening of the FunKey, and the tap lets the camera go */
+static void wacht_(void){float sh=1.6f/.62f;outside(WX_-24+sh*sinf(ot*9*.15f),152+sh*sinf(ot*11*.15f+1),.62f,1,!donker());title("error",3,-1,6,0xfff0dc,1);title(".offline",3,-1,48,0xe08a96,1);}
 static void montage_in(float dt){float t=mot+=dt;float ts=SAY[mgag],R0=1.12f;cam=cl(gx-120,0,RW-W);int c=GC(mgag);
- if(t<R0+.12f){float q=cl(t/R0,0,1);q=q*q*(3-2*q);float z=.62f*expf(q*q*2.25f+q*.0f);float sh=1.6f*(1-q)*(1/z);outside(mixf_(WX_-24,WX_,cl(q*1.5f,0,1))+sh*sinf(ot*9),mixf_(152,WY_,cl(q*1.5f,0,1))+sh*sinf(ot*11+1),z,1,!donker());if(t<.75f){float p=cl(t/.12f,0,1)-ss(.5f,.75f,t);title("error",3,-1,6,0xfff0dc,p);title(".offline",3,-1,48,0xe08a96,p);}
+ if(t<R0+.12f){float q=cl(t/R0,0,1);q=q*q*(3-2*q);float z=.62f*expf(q*q*2.25f+q*.0f);float sh=1.6f*(1-q)*(1/z);outside(mixf_(WX_-24,WX_,cl(q*1.5f,0,1))+sh*sinf(ot*9),mixf_(152,WY_,cl(q*1.5f,0,1))+sh*sinf(ot*11+1),z,1,!donker());if(t<.75f){float p=(ONL_?1:cl(t/.12f,0,1))-ss(.5f,.75f,t);title("error",3,-1,6,0xfff0dc,p);title(".offline",3,-1,48,0xe08a96,p);}
   if(t>R0-.1f){static u8 k[H][W][3];memcpy(k,fb,sizeof fb);gag(mgag,0,ts);fzoom((int)gx-(int)cam,gy-34,2.6f);float p=cl((t-R0+.1f)/.2f,0,1);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((B4[y&3][x&3]+.5f)/16>p)memcpy(fb[y][x],k[y][x],3);}return;}
  float g=t-R0-.12f;gag(mgag,g,ts);if(g-dt<ts&&g>=ts)voxf(c);mword(g>=ts?GT[mgag][0]:0,g>=ts?GT[mgag][1]:0);float z=1+1.6f*(1-ss(0,.5f,g));{static u8 b[38][W][3];memcpy(b,fb[202],sizeof b);fzoom((int)gx-(int)cam,gy-34,z);memcpy(fb[202],b,sizeof b);}
  if(g>ts+VOL_[c]+.35f){mon=0;if(mgag==4){kop=0;kx=gx+20;ky=gy;kdir=-1;kstil(KS_ZIT,5);}if(mgag==NG){istart(I_COZY);idt=3;}hello();}}

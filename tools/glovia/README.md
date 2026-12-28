@@ -26,3 +26,9 @@ The main screen and the settings of Glovia on the FunKey S, for his phone (asked
 
 ## The extra pages (Opties, Meer van Glovia)
 People, places, own music and the other settings are still pages of `/other/glovia/big` (`?solo=extra`). `extra.js` gives them Dutch words and `extra.css` the look of the FunKey menu, only with `solo=extra`: m.glovia and Harmen's channel do not load them. A new English sentence in `app.js` or `big.html` that shows on such a page needs a line in the list in `extra.js`; names, notes and songs of the person are never translated (`OWN`).
+
+## 28 December, later: his three wishes
+- **No big words over the drone.** In the one app everything she says is read under the screen; `put_()` in `tools/drone/src/flight.js` sends anything longer than 60 letters there. Only short notes and questions with buttons lie over the view.
+- **The same start as on the FunKey.** The phone needs a tap before it may make sound, so it waits on the very first picture of the opening (`wacht_()` in `tools/erroroffline/montage.h`); the tap lets the camera go.
+- **She flies to him.** Hut to Drone plays `tools/erroroffline/vertrek.h` (only in the web build): out of the door, into the drone, up, and she stays among the clouds until the drone page is ready (`flight()` in `one.js`, `oneDrone.begin/open`). With reduced motion there is no film.
+- **One question for the microphone.** An iPhone remembers a yes for each frame apart. So every page inside the app asks through `oneGlovia.media` (the top page), and the place through `oneGlovia.geo`. Never call `getUserMedia` of a frame itself.

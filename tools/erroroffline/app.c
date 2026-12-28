@@ -1104,6 +1104,7 @@ static void drawmenu(float dt){if(mpg==M_TYP){brief_teken(dt);return;}if(mpg==M_
 #include "montage.h"
 #ifdef ONLINE
 static void lcap(float dt);
+#include "vertrek.h"
 #endif
 EXP(quitting) int quitting(void){return quit>0;}
 EXP(quitdone) int quitdone(void){return quit>qend+.1f;}
@@ -1115,7 +1116,10 @@ EXP(seekto) float seekto(void){float t=dseek;dseek=-1;return t;}
 EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;nowm+=dt/60;if(nowm>=1440){nowm-=1440;clockday++;}bgm+=dt;if(menu)dt=0;appt+=dt;if(greet>=0)greet+=dt;if(media>=0)mt=media;else if(!menu&&!((app==9&&dpau)||(app==8&&tpau)||(app==13&&iv>=0&&rpau)))mt+=dt;if(app==4)mt=bgs==P_RAD?RTOT-6:bgt;if(app==3)mt=pgt;if(app==13&&iv<0)mt=rk==R_SHOW||rk==R_PART?pgt:RTOT-6;if(!menu)prog(dt);dkey+=dt;if(greet>=0&&greet<8.6f&&media>=0&&app<0)greet=media;
  if(scr==0&&quit<=0){usestep(real);if(!mon)leven_tick(real);}if(swait>0)swait-=real;if(app>=0)voxstep(real);
  if(iris<1){iris+=dt/.34f;if(iris>=1&&next>=-1){int a=next;next=-2;iris=1.0001f;if(a<0){app=-1;greet=-1;still=0;}else{greet=-1;openapp(a);}iris=1.0002f;}}
- if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);if(ONL_){TCO("error",28,3,0xfff0dc);TCO(NAME_+5,70,3,0xe08a96);}else TCO(NAME_,46,3,0xfff0dc);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
+#ifdef ONLINE
+ if(vl>=0){vlieg_teken(real);return;}
+#endif
+ if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);TCO(NAME_,46,3,0xfff0dc);TC("elke ochtend iets nieuws",211,1,0xd6a24a);if(ONL_)wacht_();}
  else if(mon){voxstep(dt);montage_in(dt);}
  else if(app<0){ncap=tslot()==4;voxstep(dt);histep(dt);home(dt);ncap=0;}
  else switch(app){case 0:a_krant();break;case 1:a_ster(dt);break;case 2:a_brief();break;case 3:a_pod();break;
