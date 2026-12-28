@@ -603,6 +603,15 @@ public/                 the website
                         with × = not true. STEPS: doing / done (a win, she cheers) / not for me. Cloud: private 24-letter code,
                         header X-Whoami-Code, D1 whoami_user. other/astra/ forwards here. Installable (manifest, sw.js
                         whoami-v2, icons rendered from her face)
+  other/drone/          Glovia drone (error.blue/other/drone, unlisted, noindex): the FunKey Glovia in a small drone above the real world, in 3D, 28 fixed colours,
+                        big pixels. BUILT: sources in tools/drone, "bash tools/drone/build.sh" writes this folder. No three.js, own WebGL2.
+                        src/worker.js + geo.js: OpenFreeMap vector tiles (z14 near, z10 far) to meshes by rules; look.js: palette (rows: day/night, snow, mist, lamp) and shaders;
+                        picture.js.txt: camera, sprites, rain/snow/mist, clouds of a far journey, amber ring and beam; head.js: tiles, sun, weather; flight.js: flying, orders, Glovia.
+                        Weather is Open-Meteo at her own place, light is the real sun there, places come from the tiles first and else from Nominatim.
+                        The real Glovia sits in a hidden iframe /other/glovia/m.glovia?hut (window.gloHut, same way as error.online): room(), now(), move() = order() in flight.js.
+                        event(kind, text, lvl): 0 she knows it, 1 she may react (32 s apart), 2 she says something now. Fast (HOME.v) = she asks car, bus or train; setRide() draws it.
+                        askPhoto()/gotPhoto(): she asks for a photo of a place and compares it with her own view (/api/glo/see, then MINI.show keeps it in her log).
+                        Sprites are baked from tools/erroroffline/app.c (tools/drone/bake); never draw her anew. localStorage drone.*. Test: cd tools/drone; node test/t.mjs <tiles> <out>.
   other/glovia/         Glovia (error.blue/other/glovia): a voice companion who gets to know one person: where they are, what they do
                         there, their days. Energetic, dry humour, caring, grown-up; a friend, never romantic. Not in the ERROR-DOS menu
                         or games.json, noindex. Not GLOVIA, the ship's AI of Leviathan Voyage (src/glovia.js, /api/glovia/).

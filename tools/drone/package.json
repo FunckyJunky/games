@@ -1,0 +1,7 @@
+{
+ "name": "glovia-drone",
+ "private": true,
+ "scripts": {
+  "build": "bash build.sh"
+ }
+}

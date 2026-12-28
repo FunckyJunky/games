@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>Glovia drone</title>
+<!-- Glovia drone (error.blue/other/drone): built from tools/drone by build.sh, do not edit here -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><meta name="theme-color" content="#14101f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Glovia drone">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Jersey 10";src:url(/glovia/jersey10.woff2) format("woff2")}
+:root{color-scheme:dark;--ink:#14101f;--night:#27315f;--cream:#fff0dc;--sun:#f6d080;--rose:#e08a96;--plum:#3b2447}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ink);color:var(--cream);font:20px/1.15 "Jersey 10",ui-monospace,monospace;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:pointer;background:#1b1f3f}
+canvas{position:absolute;left:0;top:0;image-rendering:pixelated;display:block}
+#o{pointer-events:none}
+#say{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92%,520px);margin:0;padding:9px 14px 10px;background:var(--cream);color:var(--ink);box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),4px 0 0 var(--ink),-4px 0 0 var(--ink);text-align:center;text-wrap:balance}
+#say b{display:block;font-weight:400;font-size:16px;color:#9c3f3a;margin-bottom:1px}#say[data-w=h] b{color:#3a4b86}#yn{display:flex;gap:8px;justify-content:center;margin-top:9px}#yn button{height:44px}#yn #nee{background:#cbb8b8;box-shadow:inset 0 -4px 0 #a8647a}
+#eye{position:absolute;left:12px;top:max(16px,env(safe-area-inset-top,0px));margin:0;width:min(46%,250px);background:var(--cream);color:var(--ink);padding:5px;box-shadow:0 0 0 4px var(--ink)}#eye img{display:block;width:100%;image-rendering:pixelated}#eye figcaption{padding:5px 2px 1px;font-size:18px}#eye>button,#lg>button{position:absolute;right:0;top:0;width:44px;height:44px;padding:0;background:var(--rose);box-shadow:none;font-size:22px}
+#lg{position:absolute;inset:14px;max-width:520px;margin:auto;background:var(--cream);color:var(--ink);padding:16px;box-shadow:0 0 0 4px var(--ink);overflow:auto;z-index:5;touch-action:pan-y}#lg h2{margin:0 44px 10px 0;font-weight:400;font-size:28px}#mo{margin:0 0 14px;padding:8px 10px;background:#f6d080}#dr{margin:0 0 14px;padding:8px 10px;background:#27315f;color:#fff0dc}#ll{list-style:none;margin:0;padding:0;display:grid;gap:9px}#ll b{font-weight:400;color:#9c3f3a}
+#menu{position:absolute;inset:0;overflow:auto;background:var(--plum);padding:76px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px;align-content:start;justify-items:center;z-index:2;touch-action:pan-y;cursor:default}
+#menu>*{width:100%;max-width:520px;margin:0}#menu h2{font-weight:400;font-size:28px;margin-top:8px}#cr{font-size:16px;color:#cbb8b8}#cr a{color:var(--cream)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.g button{background:#cbb8b8;box-shadow:inset 0 -4px 0 #a8647a}.g #home{background:var(--rose)}
+#ham{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));width:48px;height:48px;padding:12px 10px;background:var(--ink);box-shadow:none;display:grid;align-content:space-between}#ham i{display:block;height:4px;background:var(--cream)}#ham[aria-expanded=true] i{background:var(--sun)}
+.o{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:4px solid var(--ink)}.o div{display:flex}.o button{height:44px;padding:0 11px;background:var(--ink);color:#cbb8b8;box-shadow:none}.o button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+.s{font-size:16px;color:#cbb8b8;margin:0}
+form{display:flex;gap:8px}
+input{flex:1;height:46px;border:0;padding:0 12px;background:var(--ink);color:var(--cream);font:inherit;border-radius:0;-webkit-user-select:text;user-select:text}
+input::placeholder{color:#cbb8b8}
+button{height:46px;border:0;border-radius:0;padding:0 12px;font:inherit;color:var(--ink);background:var(--sun);box-shadow:inset 0 -4px 0 #d8c078;cursor:pointer;white-space:nowrap}
+button:active{transform:translateY(2px)}button[aria-pressed=true]{background:#ff6fae}
+:focus-visible{outline:3px solid #4fe0e8;outline-offset:2px}
+#load{position:absolute;inset:0;z-index:6;background:#1b1f3f;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}#load h1{margin:0;font-size:46px;font-weight:400;line-height:1}#lt{margin:0}#load div{height:16px;background:var(--ink);padding:4px}#pr{display:block;height:8px;width:0;background:var(--sun)}
+#dot{position:absolute;right:6px;bottom:6px;width:8px;height:8px;background:#5a3560}#ham #dot[data-s=on]{background:#ff6fae}#ham #dot[data-s=wait]{background:#f6d080}
+#pairb{background:var(--ink);padding:14px}#pairb p{margin:0 0 10px}#num{width:100%;font-size:26px;letter-spacing:.1em;background:var(--cream);color:var(--ink)}#pst:not(:empty){margin:10px 0 0!important}
+#go{justify-self:center;font-size:24px;height:56px;padding:0 28px}#yn{flex-wrap:wrap}#yn button:nth-child(n+2){background:#cbb8b8;box-shadow:inset 0 -4px 0 #a8647a}#ll{white-space:pre-line}
+#glo{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:.01;pointer-events:none;z-index:-1}
+#ph{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 76px);background:var(--ink);padding:14px;z-index:4;display:grid;gap:10px}#ph p{margin:0 44px 0 0;color:var(--cream)}#ph div{display:flex;gap:8px}#ph img{flex:1;min-width:0;width:0;height:170px;object-fit:cover}#p1{image-rendering:pixelated}#px{position:absolute;right:6px;top:6px}
+[hidden]{display:none!important}
+</style>
+</head><body>
+<div id="stage"><canvas id="c" role="img" aria-label="De echte wereld in 3D-pixels met Glovia in haar drone"></canvas><canvas id="o" aria-hidden="true"></canvas>
+<button id="ham" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i><b id="dot"></b></button>
+<figure id="eye" hidden><img id="ei" alt="Wat Glovia nu zelf ziet"><figcaption>Dit zie ik nu.</figcaption><button id="ex" aria-label="Sluit haar ogen">x</button></figure>
+<section id="ph" hidden aria-label="Foto voor Glovia"><p id="pt"></p><div><img id="p1" alt="Wat Glovia ziet"><img id="p2" alt="Jouw foto" hidden></div><button id="pb">Maak een foto</button><button id="px" aria-label="Nu niet">x</button><input id="pf" type="file" accept="image/*" hidden></section>
+<div id="say" role="status" hidden><b id="sw">Glovia</b><span id="sx"></span><span id="yn" hidden></span></div>
+<section id="menu" hidden aria-label="Menu">
+<div id="pairb" hidden><p>Is dit jouw Glovia? Open de grote Glovia, ga naar Settings, App, m.glovia en tik op Show a number. Typ dat nummer hier, een keer is genoeg.</p><input id="num" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Het nummer uit de grote Glovia"><p id="pst" role="status"></p></div>
+<form id="f"><button type="button" id="mic" aria-pressed="false">Praat</button><input id="w" name="w" placeholder="Vlieg naar..." aria-label="Waar moet Glovia heen?" autocomplete="off" enterkeyhint="go"><button>Vlieg</button></form>
+<div class="g"><button id="home">Volg mij</button><button id="eyes">Haar ogen</button><button id="look">Kijk rond</button><button id="foto">Stuur foto</button><button id="logb">Logboek</button><button id="harm">Naar Harmen</button><button id="jaapb">Lange Jaap</button><button id="up">Hoger</button><button id="dn">Lager</button></div>
+<h2>Instellingen</h2><div id="set"></div>
+<p id="cr">Kaart © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, <a href="https://openfreemap.org">OpenFreeMap</a>. Weer: <a href="https://open-meteo.com/">Open-Meteo</a>. Zoeken: <a href="https://nominatim.org/">Nominatim</a>.</p></section>
+<section id="lg" hidden aria-label="Logboek"><h2>Logboek van Glovia</h2><button id="lx" aria-label="Sluit het logboek">x</button><p id="mo"></p><ol id="ll"></ol></section>
+<div id="load"><h1>Glovia drone</h1><p id="lt" role="status">De wereld wordt opgebouwd</p><div><i id="pr"></i></div><button id="go" hidden>Vlieg mee</button><p class="s">Kaart © OpenStreetMap, OpenMapTiles, OpenFreeMap</p></div></div>
+<script type="module" src="main.js?@V@"></script></body></html>
