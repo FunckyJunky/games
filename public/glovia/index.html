@@ -1,31 +1,43 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><title>Glovia</title>
-<!-- Glovia on the FunKey S, from the phone: is she up to date, what is she getting ready, and all her settings (tools/glovia/README.md). The preview is the screen of the FunKey itself: the same C as in the OPK (tools/glovia/kijk.c). -->
+<!-- The one Glovia app: the same page on error.blue/glovia and error.blue/other/glovia (tools/glovia/one.sh copies it). README: tools/glovia/README.md -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1c0d15">
-<meta name="description" content="De instellingen van Glovia op de FunKey S.">
+<meta name="description" content="Glovia: haar hutje, haar drone, Harmen en het dagboek, op het scherm van de FunKey S.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Glovia">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="preload" href="jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?3"></head><body>
+<link rel="preload" href="/glovia/jersey10.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/glovia/style.css?4"></head><body>
 <main>
-<section id="hut"><h1>Glovia</h1><canvas id="c" width="240" height="240" role="img" aria-label="Voorbeeld: het scherm van Glovia op de FunKey, zoals het er nu uitziet"></canvas></section>
+<section id="dev"><h1>Glovia</h1>
+<div id="tv"><canvas id="snow" width="120" height="120" hidden aria-hidden="true"></canvas></div>
+<div id="chans" role="group" aria-label="Kanaal"><button type="button" data-c="hut" aria-pressed="true">Glovia</button><button type="button" data-c="drone" aria-pressed="false">Drone</button><button type="button" data-c="harmen" aria-pressed="false">Harmen</button><button type="button" data-c="journal" aria-pressed="false">Dagboek</button><i id="led" aria-hidden="true"></i></div>
+<div id="pad"><div class="well dp"><button id="bU" aria-label="Omhoog"><svg viewBox="0 0 20 20"><path d="M10 4l7 11H3z"/></svg></button><button id="bL" aria-label="Links"><svg viewBox="0 0 20 20"><path d="M4 10l11-7v14z"/></svg></button><button id="bR" aria-label="Rechts"><svg viewBox="0 0 20 20"><path d="M16 10L5 3v14z"/></svg></button><button id="bD" aria-label="Omlaag"><svg viewBox="0 0 20 20"><path d="M10 16L3 5h14z"/></svg></button></div>
+<div class="mid"><button id="bM">menu</button><button id="bS">start</button></div>
+<div class="well ab"><button id="bX">X</button><button id="bY">Y</button><button id="bA">A</button><button id="bB">B</button></div></div></section>
+<section id="chat" aria-label="Praten en schrijven"><div id="fly" hidden role="group" aria-label="De drone"><button type="button" data-a="home">Volg mij</button><button type="button" data-a="eyes">Haar ogen</button><button type="button" data-a="look">Kijk rond</button><button type="button" data-a="harmen">Naar Harmen</button><button type="button" data-a="up">Hoger</button><button type="button" data-a="down">Lager</button></div>
+<form id="write"><button type="button" id="mic" aria-pressed="false" aria-label="Praat met Glovia"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="say" aria-label="Schrijf een bericht" placeholder="Schrijf naar Glovia" autocomplete="off" enterkeyhint="send"><button id="send" aria-label="Verstuur"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" id="cam" aria-label="Laat Glovia meekijken"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.500-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg></button><button type="button" id="pic" aria-label="Stuur een foto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button><input id="file" type="file" accept="image/*" hidden></form>
+<p id="note" role="status"></p>
+<div id="talk" hidden tabindex="0" role="log" aria-label="Wat jullie zeiden"></div></section>
+
 <div id="body">
 <div id="t_now" role="tabpanel" aria-labelledby="n_now">
 <div id="state"><h2 id="head">Even kijken...</h2><p id="sub"></p><button id="link" class="big" hidden>Koppel met Glovia</button><button id="hear" class="big">Luister naar je FunKey</button></div>
 <dl id="facts"></dl>
 <h3>In de maak</h3><ul id="work"></ul>
 <h3>Nieuw in deze versie</h3><p id="notes"></p>
-<div class="go"><a class="big" href="/error.online/">Naar haar hutje</a><a class="big soft" href="/other/glovia/">Praat met Glovia</a></div>
+
 </div>
-<div id="t_book" role="tabpanel" aria-labelledby="n_book" hidden><div class="seg two" role="group" aria-label="Wat wil je zien"><button type="button" id="v_days" aria-pressed="true">Dagen</button><button type="button" id="v_sync" aria-pressed="false">Syncs</button></div>
-<div id="days"><h2>Het dagboek</h2><p class="lead">Een dagboek van alle Glovia's samen. Bij elk stukje staat waar het vandaan komt.</p><div id="from" class="chips" role="group" aria-label="Laat zien van"></div><div id="daylist"></div><button type="button" id="more" class="big soft" hidden>Eerdere dagen</button></div>
-<div id="syncs" hidden><h2>Alle syncs</h2><p class="lead">Tik op een sync om te zien wat er binnenkwam en wat er meeging.</p><div id="synclist"></div></div></div>
+<div id="t_media" role="tabpanel" aria-labelledby="n_media" hidden><h2>Media</h2><p class="lead">Alles wat ze voor je heeft. Luister, bekijk de clip, of zet Mee uit als het niet naar je FunKey hoeft.</p><div id="mkind" class="chips" role="group" aria-label="Soort"></div><div id="mlist"></div><details id="mgone" class="fold" hidden><summary><b>Weggegooid</b><small></small></summary><div class="in"></div></details></div>
+<div id="t_book" role="tabpanel" aria-labelledby="n_book" hidden><div class="seg two" role="group" aria-label="Wat wil je zien"><button type="button" id="v_sync" aria-pressed="true">Heen en weer</button><button type="button" id="v_days" aria-pressed="false">Dagboek</button></div>
+<div id="days" hidden><h2>Het dagboek</h2><p class="lead">Een dagboek van alle Glovia's samen. Bij elk stukje staat waar het vandaan komt.</p><div id="from" class="chips" role="group" aria-label="Laat zien van"></div><div id="daylist"></div><button type="button" id="more" class="big soft" hidden>Eerdere dagen</button></div>
+<div id="syncs"><div id="flow"></div><h2>Alle syncs</h2><p class="lead">Tik op een sync om te zien wat er binnenkwam en wat er meeging.</p><div id="synclist"></div></div></div>
 <div id="t_look" role="tabpanel" aria-labelledby="n_look" hidden><div id="dress"><canvas id="p" width="100" height="170" role="img" aria-label="Glovia past de kleren"></canvas><div id="looks"></div></div><button id="any" class="big soft">Verras me</button></div>
 <div id="t_set" role="tabpanel" aria-labelledby="n_set" hidden></div>
 <p id="saved" role="status"></p>
 </div>
 </main>
-<nav role="tablist" aria-label="Glovia"><button role="tab" id="n_now" aria-controls="t_now" aria-selected="true">Nu</button><button role="tab" id="n_book" aria-controls="t_book" aria-selected="false">Dagboek</button><button role="tab" id="n_look" aria-controls="t_look" aria-selected="false">Uiterlijk</button><button role="tab" id="n_set" aria-controls="t_set" aria-selected="false">Instellingen</button></nav>
+<nav role="tablist" aria-label="Glovia"><button role="tab" id="n_now" aria-controls="t_now" aria-selected="true">Nu</button><button role="tab" id="n_media" aria-controls="t_media" aria-selected="false">Media</button><button role="tab" id="n_book" aria-controls="t_book" aria-selected="false">Data</button><button role="tab" id="n_look" aria-controls="t_look" aria-selected="false">Kleren</button><button role="tab" id="n_set" aria-controls="t_set" aria-selected="false">Opties</button></nav>
 <dialog id="ear"><h2 id="e_head">Luister</h2><ol id="e_how"><li>Leg je FunKey S naast je telefoon, met het geluid hard.</li><li>Kies op de FunKey: Opties, Beta: geluidslink, Stuur naar je telefoon.</li></ol><div id="e_live"><div id="e_bar" aria-hidden="true"><i></i></div><p id="e_say" role="status"></p><div id="e_grid" aria-hidden="true"></div><p id="e_tech" hidden></p></div><button type="button" id="e_go" class="big">Begin met luisteren</button><button type="button" id="e_stop" class="big soft">Sluiten</button></dialog>
-<dialog id="pair"><form method="dialog"><h2>Is dit jouw Glovia?</h2><p>Open de grote Glovia, ga naar Settings, App, m.glovia en tik op Show a number. Typ dat nummer hier. Dat hoeft maar een keer.</p><input id="num" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Het nummer uit de grote Glovia"><p id="pst" role="status"></p><button class="big soft" value="x">Later</button></form></dialog>
-<script src="/other/glovia/brain.js?121"></script><script type="module" src="app.js?3"></script></body></html>
+<dialog id="pair"><form method="dialog"><h2>Is dit jouw Glovia?</h2><p>Open Glovia waar ze al van jou is: Opties, Meer van Glovia, Alle andere instellingen, m.glovia, en tik op Show a number. Typ dat nummer hier. Dat hoeft maar een keer.</p><input id="num" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Het nummer uit de grote Glovia"><p id="pst" role="status"></p><button class="big soft" value="x">Later</button></form></dialog>
+<dialog id="extra" aria-label="Meer van Glovia"><button type="button" id="extrax">Terug</button></dialog>
+<script src="/other/glovia/brain.js?121"></script><script src="/glovia/one.js?1"></script><script type="module" src="/glovia/app.js?4"></script></body></html>

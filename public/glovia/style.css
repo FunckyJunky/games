@@ -1,13 +1,11 @@
 /* Jersey 10 by Sarah Cadigan-Fried, SIL Open Font License 1.1 */
-@font-face{font-family:"Jersey 10";src:url(jersey10.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Jersey 10";src:url(/glovia/jersey10.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--night:#1c0d15;--wood:#2b1420;--plank:#3a1c28;--line:#55303a;--cream:#fff0dc;--dim:#c9a99c;--lamp:#f6d080;--dress:#e08a96;--ink:#33141f;--tab:64px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--cream);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:520px;margin:auto;padding-bottom:calc(var(--tab) + 28px + env(safe-area-inset-bottom))}
 canvas{display:block;image-rendering:pixelated}
-/* the preview: the screen of the FunKey, every pixel the same whole number of pixels here */
-#hut{line-height:0;padding:calc(14px + env(safe-area-inset-top)) 0 6px}#hut canvas{width:320px;aspect-ratio:1;margin:auto;background:#140d10;border-radius:4px;box-shadow:0 0 0 9px #0c0609,0 0 0 11px var(--line)}
 h1,h2,h3{font-family:"Jersey 10",ui-rounded,system-ui,sans-serif;font-weight:400;margin:0;line-height:1;text-wrap:balance}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #body{padding:18px 18px 0}
@@ -36,7 +34,7 @@ dialog{border:0;border-radius:22px;background:#fff4e2;color:#3a1826;padding:20px
 #num{width:100%;min-height:54px;border:2px solid #d9bfa4;border-radius:14px;padding:0 14px;font:600 24px/1 ui-monospace,monospace;letter-spacing:.12em;background:#fff;color:#3a1826}dialog .big.soft{background:#efdcc4;color:#3a1826}
 :focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (min-width:900px){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:36px;padding:36px 24px 110px;align-items:start}#hut{position:sticky;top:36px;padding:11px 0}#body{padding:0}}
+@media (min-width:900px){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 36px;padding:36px 24px 110px;align-items:start}#dev,#chat{grid-column:1}#body{grid-column:2;grid-row:1/4;padding:0}}
 
 /* the journal and the syncs */
 nav button{flex:1 1 auto;font-size:23px}.seg.two{display:grid;grid-template-columns:1fr 1fr;margin:4px 0 22px}#t_book h2{font-size:34px}.lead{color:var(--dim);margin:8px 0 16px;max-width:52ch}
@@ -47,3 +45,29 @@ nav button{flex:1 1 auto;font-size:23px}.seg.two{display:grid;grid-template-colu
 #more,#t_set .big{margin-top:16px}dd button{border:0;background:none;color:var(--lamp);font:inherit;text-decoration:underline;text-underline-offset:3px;padding:11px 0;margin:-11px 0;cursor:pointer}
 /* listening */
 #ear{background:#fff4e2}#ear ol{margin:0 0 14px;padding-left:20px}#e_bar{height:12px;border-radius:6px;background:#efdcc4;overflow:hidden}#e_bar i{display:block;height:100%;width:100%;background:#c9803a;transform-origin:left;transform:scaleX(0);transition:transform .1s linear}#e_say{margin:12px 0;min-height:3em;font-weight:600}#e_grid{display:flex;flex-wrap:wrap;gap:4px}#e_grid i{width:14px;height:14px;border-radius:3px;background:#e6cfb2}#e_grid i.y{background:#4f9a52}#e_tech{font:12px/1.5 ui-monospace,monospace;color:#7a5a50;margin:12px 0 0;white-space:pre-wrap}#ear .big{margin-top:12px}#ear[data-s=idle] #e_live{display:none}#state .big+.big{margin-top:10px}
+
+/* ---- the one app: the FunKey S on top */
+#dev{background:#dca03c;border-radius:0 0 30px 30px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;box-shadow:inset 0 -7px 0 #a9701f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#tv{position:relative;width:calc(var(--s) + 16px);height:calc(var(--s) + 16px);margin:auto;background:#120a0c;border:8px solid #120a0c;border-radius:14px;overflow:hidden}
+#tv iframe{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border:0;background:#120a0c;opacity:0;pointer-events:none;z-index:0}#tv iframe.on{opacity:1;pointer-events:auto;z-index:1}#tv iframe.full{position:fixed;inset:0;width:100%;height:100%;z-index:20}#tv:has(.full){overflow:visible}
+#snow{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+#chans{display:flex;align-items:center;gap:4px;margin:8px auto 0;max-width:352px;background:linear-gradient(#a86f1c,#8f5d14);border-radius:9px;padding:4px;position:relative}
+#chans button{flex:1 1 auto;height:44px;border:0;border-radius:6px;background:none;color:#fff0dc;font:400 22px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;cursor:pointer;padding:0 4px}#chans [aria-pressed=true]{background:#191716;color:var(--lamp)}
+#led{flex:none;width:9px;height:9px;border-radius:50%;background:#4a2f08;margin:0 5px 0 3px}#led[data-s=talk]{background:#ff8f9c;box-shadow:0 0 8px #ff8f9c}#led[data-s=wait]{background:var(--lamp)}
+#pad{display:flex;justify-content:space-between;align-items:center;max-width:352px;margin:8px auto 4px}.well{position:relative;flex:none;width:134px;height:134px;border-radius:50%;background:#cf8f2b;box-shadow:inset 0 3px 7px #8a5a1466}
+#pad button{border:0;padding:0;cursor:pointer;background:#191716;color:#a59c96;font:600 18px/1 ui-rounded,system-ui,sans-serif;touch-action:none;box-shadow:inset 0 2px 0 #3c3835,0 2px 0 #7a4e10}.well button{position:absolute;width:44px;height:44px}#pad button.on{filter:brightness(1.7);transform:translateY(1px)}
+.dp button{border-radius:8px}.dp svg{width:15px;height:15px;fill:#8d8580}.ab button{border-radius:50%}#bL,#bY{left:2px;top:45px}#bR,#bA{right:2px;top:45px}#bU,#bX{left:45px;top:2px}#bD,#bB{left:45px;bottom:2px}#pad #bA,#pad #bB{color:#f6e6c8}
+.mid{display:grid;gap:12px}#pad .mid button{width:62px;height:44px;border-radius:22px;font:400 20px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;color:#f6e6c8}
+#chat{padding:12px 12px 0;max-width:520px}#write{display:flex;gap:6px}#write button{flex:none;width:46px;height:48px;border:0;border-radius:14px;background:var(--plank);color:var(--cream);cursor:pointer;display:grid;place-items:center;padding:0}#write svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#write #mic{background:var(--lamp);color:var(--ink)}#write #mic[aria-pressed=true]{background:var(--dress)}#mic[aria-busy=true]{animation:wait 1s infinite alternate}@keyframes wait{to{opacity:.45}}#write button:disabled{opacity:.5}
+#say{flex:1;height:48px;border:1px solid var(--line);border-radius:14px;padding:0 13px;background:var(--wood);color:var(--cream);font:inherit}#say::placeholder{color:var(--dim)}
+#talk{max-height:168px;overflow-y:auto;margin-top:10px;padding:10px 13px;background:var(--wood);border-radius:14px;-webkit-overflow-scrolling:touch}#talk p{margin:0 0 7px;overflow-wrap:anywhere}#talk p:last-child{margin:0}#talk b{font:400 20px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;color:var(--dress)}#talk .harmen b{color:#9fd4e8}#talk .me b{color:var(--lamp)}
+#note{margin:0;color:var(--dim);font-size:15px;line-height:1.35}#note:not(:empty){margin-top:8px}
+#fly{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:0 12px;scrollbar-width:none}#fly button{flex:none;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--plank);color:var(--cream);font:400 21px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;cursor:pointer}
+/* media */
+#t_media h2,#syncs h2{font-size:34px}.day{font:400 25px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;color:var(--lamp);margin:22px 0 4px}.md{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:2px 11px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.md b{display:block;font-weight:650;line-height:1.25;overflow-wrap:anywhere}.md small{color:var(--dim);font-size:14.5px;line-height:1.3;display:block}
+.md .p{width:46px;height:46px;border:0;border-radius:13px;background:var(--lamp);color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}.md .p svg{width:18px;height:18px;fill:currentColor}.md .p[aria-pressed=true]{background:var(--dress)}
+.md .do{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.md .do button,.md .do label{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--cream);font:inherit;font-size:15px;cursor:pointer}.md .do input{width:44px;height:26px}.md .do input:after{width:18px;height:18px}.md .do input:checked:after{transform:translateX(18px)}
+#flow{display:grid;gap:10px;margin:0 0 26px}#flow section{background:var(--wood);border-radius:14px;padding:13px 15px}#flow h3{margin:0 0 6px;font-size:24px;display:flex;align-items:center;gap:9px}#flow h3 svg{width:42px;height:14px;fill:var(--k);flex:none}#flow ul{margin:0;padding-left:19px}#flow li{overflow-wrap:anywhere}#flow p{margin:0;color:var(--dim)}
+.more{display:grid;gap:8px}
+#extra{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:#07060b;overflow:hidden}#extra iframe{position:absolute;inset:calc(52px + env(safe-area-inset-top)) 0 0;width:100%;height:calc(100% - 52px - env(safe-area-inset-top));border:0}#extrax{position:absolute;left:10px;top:calc(4px + env(safe-area-inset-top));height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--lamp);color:var(--ink);font:400 23px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;cursor:pointer}
+@media(max-width:359px){#chans button{font-size:19px}.well{transform:scale(.92)}}

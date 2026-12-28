@@ -15,7 +15,7 @@ export function panel(M, close) {
     sw('A colour of your own', 'Otherwise they follow the time of day', () => C('hue') >= 0, v => C('hue', v ? 38 : -1)), sl('Colour', 'hue', 0, 359, 1, 38, v => v < 0 ? '' : ' ', 'hue')); const hueR = root.querySelector('.hue').closest('.r'); draws.push(() => { hueR.hidden = !(C('hue') >= 0); hueR.style.display = hueR.hidden ? 'none' : ''; });
 
   const lad = sel('Glovia\'s voice', '', S.ladies(), S.lady, S.lady);
-  grp('Her voice', sel('Who you talk to', '', [['glovia', 'Glovia'], ['sailor', 'Barnaby'], ['fisher', 'Harmen'], ['ship', 'HJ-3']], S.who, S.who), lad, sel('Language', '', Object.entries(S.langs()), S.lang, S.lang), sl('Volume', { get: S.vol, set: S.vol }, 0, 1, .05, 1),
+  grp('Her voice', sel('Who you talk to', '', [['glovia', 'Glovia'], ['fisher', 'Harmen']], S.who, S.who), lad, sel('Language', '', Object.entries(S.langs()), S.lang, S.lang), sl('Volume', { get: S.vol, set: S.vol }, 0, 1, .05, 1),
     sw('Only through earbuds', 'Without them she makes no sound and you read her words', S.ears, S.ears));
 
   grp('Talking', sw('Starts when you open it', 'Otherwise you tap the dots first', () => C('auto') !== false, v => C('auto', v)), sel('Talks by herself', 'When it is quiet', [['often', 'Often'], ['rare', 'Now and then'], ['never', 'Never']], S.muse, S.muse), sw('Show her words', 'Under the dots', () => C('words'), v => C('words', v)), sl('Size of her words', 'words_', 16, 34, 1, 20, v => v + ' px'), sw('Say it out loud when you write', '', () => C('aloud'), v => C('aloud', v)));

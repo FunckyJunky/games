@@ -1,6 +1,6 @@
 // glo_app.js: the server side of error.blue/glovia (public/glovia), the main screen and the settings of Glovia on the FunKey S. With the person's own code, through src/glo.js.
 //   GET  /api/glo/app              -> {ok, pub: {version, date, at}, hut: {save, at, got, fk, day}, film, replies, work, clip}
-//   POST /api/glo/app {opt, klm, bt} -> the same. Changes settings: opt {number: value} (app.c opt/setopt), klm 0..2 (small talk), bt [tempo, height, loudness, what, how often] (stuur.h)
+//   POST /api/glo/app {opt, klm, bt, nie, wis} -> the same. Changes settings: opt {number: value} (app.c opt/setopt), klm 0..2 (small talk), bt [tempo, height, loudness, what, how often] (stuur.h)
 // The settings live in the hut's own save (src/online.js), marked with "wo <seconds since 2000>": of two saves the one with the highest mark has the settings (stand.js), so what he chose
 // here is not lost when the FunKey was used after it and before the next sync. The FunKey writes the mark back (state.h), and from then on the newest one counts again.
 import { json_ as json, news, readRow } from "./glo.js";
@@ -21,6 +21,7 @@ export function change(save, b, now = Date.now()) {
   const put = (k, v) => { const r = new RegExp(`^${k} .*$`, "m"); t = r.test(t) ? t.replace(r, `${k} ${v}`) : t.replace(/^eo1\n/, `eo1\n${k} ${v}\n`); };
   if (Number.isInteger(b.klm) && b.klm >= 0 && b.klm < 3) { put("klm", `${b.klm} ${(line(t, "klm") || "0 0").split(" ")[1] || 0}`); n++; }
   if (Array.isArray(b.bt) && b.bt.length === 5 && b.bt.every((v, i) => Number.isInteger(v) && v >= 0 && v < [3, 3, 11, 3, 3][i])) { put("bt", `${b.bt.join(" ")} ${(line(t, "bt") || "").split(" ")[5] || 0}`); n++; }   // the sound link (tools/erroroffline/stuur.h)
+  for (const k of ["nie", "wis"]) if (Array.isArray(b[k])) { put(k, [0, ...new Set(b[k].filter((v) => Number.isInteger(v) && v > 0 && v < 2 ** 32))].slice(0, 41).join(" ")); n++; }   // songs that stay at home (not on the FunKey) and songs that are thrown away, by the hash of their name (leven.h mhash)
   if (!n) return null; put("opt", O.join(" ")); put("wo", Math.max(Math.floor((now - Y2K) / 1000), (+line(t, "wo") || 0) + 1)); return t;
 }
 export async function look(env, k, H) {
@@ -39,6 +40,6 @@ export async function app(env, k, method, b, take) {
   let H = await hut(env, k, "", "phone"); if (method === "POST") {
     if (!(await take("app", 400, 4000))) return json({ ok: false, error: "enough" }, 429); const s = change(H.save, b); if (!s) return json({ ok: false, error: "nothing to change" }, 400);
     const at = +line(s, "wo"); H = await hut(env, k, s, "phone"); if (!H.ok || +line(H.save, "wo") < at) return json({ ok: false, error: "busy" }, 503);
-    await noteSync(env, k, "app", { set: [...Object.keys(b.opt || {}), ...(b.klm === undefined ? [] : ["klm"]), ...(b.bt ? ["bt"] : [])] }); }
+    await noteSync(env, k, "app", { set: [...Object.keys(b.opt || {}), ...(b.klm === undefined ? [] : ["klm"]), ...(b.bt ? ["bt"] : []), ...(b.nie || b.wis ? ["media"] : [])] }); }
   return json(await look(env, k, H));
 }

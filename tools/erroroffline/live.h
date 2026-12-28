@@ -83,6 +83,9 @@ EXP(stay) void stay(int on){stay_=on;}
 /* what plays in the hut, for her ears: kind (0 nothing 1 the song 2 a podcast 3 the radio), paused, which, name */
 EXP(plays) int plays(void){char b[200];snprintf(b,sizeof b,"%d\t%d\t%d\t%s",bgs,bgp,bgs==P_POD?podon:rk,bgs==P_RAD?rname():bgs==P_POD&&podon>=0&&podon<npod?pod[podon]:"");FILE*f=fmemopen(io_,sizeof io_-1,"w");if(!f)return 0;put8(f,b);long n=ftell(f);fclose(f);if(n<0)n=0;io_[n]=0;return n;}
 /* and for her hands: 0 off 1 pause 2 go on 3 next 4 back 5 the song 6 the radio, 10 and up a podcast. 0 back = there was nothing to do it with */
+/* the media list of the one app: song p of the radio on, with its picture. The radio has to be open (visit 4) */
+EXP(rkies) int rkies(int p,int b){if(app!=4||iris<1)return 0;if(p<0||p>=ralles())return -1;if(rcur()!=p)rzet(p);rsel=p;bgp=rpau=0;rbeeld=b;return 1;}
+EXP(wegin) void wegin(int n){if(n<=0||n>2000)return;io_[n]=0;char*p=(char*)io_;while(p&&*p){weg_read(p);p=strchr(p,'\n');if(p)p++;}if(app==4&&weg(rcur()<0?0:rcur())){int c=rnx(0,1);rzet(c);rsel=c;}}
 EXP(sounds) int sounds(int c){if(c>=5){if(c==5)bgs=P_SONG;else if(c==6)radio();else{if(c-10>=npod)return 0;podon=podsel=c-10;podlen=0;bgs=P_POD;pgload(PG_POD,podwhere(podon));}bgp=0;rpau=0;hush_=0;bgm=0;return 1;}
  if(!bgs){hush_=0;return 0;}
  if(c==0){bgs=P_NONE;bgp=rpau=hush_=0;podon=-1;bgm=9;}else if(c==1){bgp=1;hush_=0;if(app==13)rpau=1;}else if(c==2){bgp=rpau=0;bgm=0;}

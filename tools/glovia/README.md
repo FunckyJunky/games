@@ -1,4 +1,14 @@
-# error.blue/glovia
+# The one Glovia app: error.blue/other/glovia (and the same page on error.blue/glovia)
+
+Since 28 December 2026, his wish: all Glovia apps are one app. His home screen icon opens `/other/glovia/`, so that address has it.
+
+- **The screen on top** is the screen of the FunKey S, with its buttons (`public/glovia/one.js`). Four channels: **Glovia** (the hut, `/error.online/?app`), **Drone** (`/other/drone/?app`), **Harmen** (`/other/glovia/big?solo=harmen`, in pixels, turns with the compass or with left and right) and **Dagboek**. She is in the hut or in the drone and answers from there, also while the journal is open. A channel page finds the app as `parent.oneGlovia` and gives back `oneHut`, `oneDrone` or `gloSolo`.
+- **Below it** everything else (`public/glovia/app.js`): writing and talking, Nu, Media, Data, Kleren, Opties. `public/other/glovia/index.html` is a copy of `public/glovia/index.html`: run `one.sh` after a change.
+- **Only Glovia and Harmen are left**; Barnaby and HJ-3 are gone, and her body is the pixel one of the FunKey. The big page is `public/other/glovia/big.html` (address `/other/glovia/big`): still the engine of m.glovia (her voice, memory, tools), of Harmen's channel, and of the pages people, places, music and settings (`?solo=extra&v=setupv`). The bought dolls and the old cabin are not shown in the app any more, their files are still there.
+- **Media**: one list by day. "Mee" off = `nie`, thrown away = `wis`, two lines in the hut's save with the hash of the name (`leven.h` `mhash`, `#13` = the radio show), marked with `wo` like the settings. The FunKey skips them from the first OPK that is built with this code; the sound itself is still inside the OPK. Songs of the afternoon, evening and night and podcasts are only on the phone.
+- `eo.wasm` needs `rkies` and `wegin` (live.h): build it from main.
+
+## The older notes, still true for the parts below
 
 The companion app of Glovia on the FunKey S (his words), and the place for the one journal of all Glovias.
 

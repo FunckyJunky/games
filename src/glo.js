@@ -355,7 +355,7 @@ export async function handleGlo(request, env, url) {
 // it. Her scripts wait until mini.js knows whose memory it is.
 export async function miniPage(env, url) {
   if (url.pathname !== "/other/glovia/m.glovia") return new Response(null, { status: 302, headers: { Location: "/other/glovia/m.glovia", "Cache-Control": "no-store" } });
-  const page = await env.ASSETS.fetch(new Request(new URL("/other/glovia/", url)));
+  const page = await env.ASSETS.fetch(new Request(new URL("/other/glovia/big", url)));
   const set = (o) => ({ element(e) { for (const k in o) e.setAttribute(k, o[k]); } });
   const r = new HTMLRewriter()
     .on("html", set({ "data-mini": "link" }))

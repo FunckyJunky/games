@@ -33,17 +33,19 @@ static int leven_read(char*l){int o[32];
  if(!strncmp(l,"mem ",4)){Mem m;int n=0;if(nme<16&&sscanf(l,"mem %d %d %d %d %d %n",&m.d,&m.k,&m.z,&m.a,&m.b,&n)==5&&m.k>=0&&m.k<6&&m.d<=clockday+400){int j=0;if(n)for(char*p=l+n;*p&&*p!='\n'&&j<39;p++)m.t[j++]=(u8)*p<32||(u8)*p>126?' ':*p;m.t[j]=0;me_[nme++]=m;}return 1;}
  return 0;}
 static void state_write(FILE*f){
- fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);if(wob>0)fprintf(f,"wo %ld\n",wob);for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);
+ fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);if(wob>0)fprintf(f,"wo %ld\n",wob);for(int k=0;k<2;k++){int n=k?nwis:nnie;if(n||wob>0){fprintf(f,k?"wis 0":"nie 0");for(int i=0;i<n;i++)fprintf(f," %u",k?wis_[i]:nie_[i]);fprintf(f,"\n");}}for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);
  for(int i=0;i<7;i++)if(hist[i].date){fprintf(f,"day %d",hist[i].date);for(int k=0;k<QN;k++)fprintf(f," %d",hist[i].v[k]);fprintf(f,"\n");}
  fprintf(f,"today %d %d %d %d %d %d %d %d %d\n",DAY_NUM,mask(seen,N),mask(solved,4),pz,qstep,cabopen,showseen,(int)(showat<0?-10:showat*10),answers);fprintf(f,"log %d",nlog);for(int i=0;i<nlog;i++)fprintf(f," %d",logs[i]);
  fprintf(f,"\nsong %d %d %d\nme %d %d\nhi %d\n",bgs,bgp,(int)(bgt*10),(int)gx,(int)gy,hiseen);
  for(int i=0;i<nuse;i++)fprintf(f,"use %d %d %d %d %d\n",use_[i].d,use_[i].m,use_[i].a,use_[i].s,use_[i].v);fprintf(f,"doc %d %d\n",DAY_NUM,(int)dcat);fprintf(f,"bank %u %u %u %u\n",basked[0],basked[1],basked[2],basked[3]);for(int a=0;a<nban;a+=30){fprintf(f,"ans %d",DAY_NUM);for(int i=a;i<nban&&i<a+30;i++)fprintf(f," %d",bans[i]);fprintf(f,"\n");}
  if(podon>=0&&podon<npod&&pgc==PG_POD&&pgt>5){snprintf(podname,sizeof podname,"%s",pod[podon]);podold=pgt>podlen-20&&podlen>0?0:pgt;}if(podname[0])fprintf(f,"pod %d %s\n",(int)podold,podname);leven_write(f);film_write(f);brief_write(f);stuur_write(f);zin_write(f);jwrite(f);}
-static void state_read(FILE*f){char l[256];int a[16],q=0,had=0,jr=-1;for(int i=0;i<16;i++)a[i]=0;
+static int weg_read(const char*l){if(strncmp(l,"nie ",4)&&strncmp(l,"wis ",4))return 0;int k=l[0]=='w',n=0;const char*p=l+4;char*e;while(n<40){unsigned v=strtoul(p,&e,10);if(e==p)break;p=e;if(v)(k?wis_:nie_)[n++]=v;}if(k)nwis=n;else nnie=n;return 1;}
+static void state_read(FILE*f){char l[520];int a[16],q=0,had=0,jr=-1;for(int i=0;i<16;i++)a[i]=0;
  while(fgets(l,sizeof l,f)){
   if(!strncmp(l,"opt",3)){char*p=l+3,*e;for(int i=0;i<20;i++){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>=0&&v<100)setopt(i,v);}}
   else if(sscanf(l,"last %ld",&lastmin)==1);
   else if(sscanf(l,"wo %ld",&wob)==1);
+  else if(weg_read(l));
   else if(leven_read(l)||film_read(l)||brief_read(l)||stuur_read(l)||zin_read(l));
   else if(sscanf(l,"set %d %d %d",a,a+1,a+2)==3){if(a[0]==DAY_SET){found=a[1]&((1<<(TRN+1))-1);hung=a[2]&1;had=1;}}
   else if(sscanf(l,"pin %d %d %d",a,a+1,a+2)==3){if(had&&a[0]>=0&&a[0]<7){BP_[a[0]][0]=cl(a[1],8,182);BP_[a[0]][1]=cl(a[2],10,133);}}

@@ -15,6 +15,7 @@ export function createCompass(home = 232) {
     get live() { return raw != null && performance.now() - at < 3000; }, get heading() { return ((head % 360) + 360) % 360; }, get pan() { return pan; }, hear,
     /** needs a touch on an iPhone. Asked once */
     ask() { if (asked) return; const D = window.DeviceOrientationEvent; if (!D) { asked = true; return; } if (D.requestPermission) { asked = true; D.requestPermission().then(r => { if (r == 'granted') listen(); }, () => { asked = false; }); } else { asked = true; listen(); } },
+    nudge(d) { home = ((home + d) % 360 + 360) % 360; },   // without a compass: turned by the buttons
     step(d, still) { clock += d; const to = this.live ? raw : home + (still ? 0 : 26 * Math.sin(clock * .045)), k = wrap(to - head) * (1 - Math.exp(-d * (this.live ? 9 : .8))); head += k; pan += k; return this.heading; }
   };
 }

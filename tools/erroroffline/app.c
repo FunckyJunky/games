@@ -13,7 +13,7 @@ static int SIGN=0;static void signpost(float cam,float t);static void dialcode(v
 u8 blob[D_LEN+64];
 /* ONLINE: error.online, the same hut on an iPhone, where the real Glovia is there too (live.h). On the FunKey all of this is nothing */
 #ifdef ONLINE
-#define NAME_ "error.online"
+#define NAME_ "Glovia"
 #define ONL_ 1
 static int lcall=0,lnews=0;static float llvl=0;static char lt[30][1900]; /* 0 what she says now, 1-6 the journal of today and the five days before, 7 a line of the song, 8 a title, 10-29 the news of now, a page each */
 static int lpm=-1,lsong=0,lsdir=1,lnohi=0;static float llook=0,lstep=0; /* mouths in a fresh show, another song than the morning song, tilting the phone, walking with it */
@@ -350,7 +350,7 @@ EXP(key) void key(int k,int d){int was=held[k];held[k]=d;if(!d||was||scr<0||iris
  if(app<0&&act<0&&(k==K_X||k==K_Y)&&cst==C_REST&&greet<0){istop();if(fabsf(kx-gx)<46&&kat_mag())istart(k==K_X?I_BAL_:I_CAT_);else if(k==K_X)ipick(-1);else istart(I_WAVE0);iall=0;return;}
  if(app<0&&k==K_S&&act<0){if(!bgs){bgs=P_SONG;bgp=0;}else bgp^=1;bgm=0;play(S_BLIP);return;}
  if(krs){if(k==K_B){krs=0;play(S_STOP);say_bye();}else if(k==K_A){int p=krp;krs=0;play(S_STOP);krback=p;go(0);}else if((k==K_L||k==K_R)&&krs==2){krp=(krp+(k==K_R?1:NP-1))%NP;krt=0;readp(S_K0+krp);}return;}
- if(app<0){if(act>=0){if(k==K_B||bkr){act=-1;bkr=0;play(S_BACK);}return;}if(k==K_A){int n=near_();if(n>=0){if(there()){istop();twt=-1;mvx=mvy=0;cst=C_REST;wig=0;act=n;actt=0;greet=-1;hi=-1;play(n==13?S_STOP:S_BLIP);}else{late=1.6f;play(S_BACK);}}}if(k==K_B&&cst==C_REST){istop();twt=0;}return;}
+ if(app<0){if(act>=0){if(k==K_B||bkr){act=-1;bkr=0;play(S_BACK);}return;}if(k==K_A){int n=near_();if(n>=0&&wegd_(n)){play(S_BACK);return;}if(n>=0){if(there()){istop();twt=-1;mvx=mvy=0;cst=C_REST;wig=0;act=n;actt=0;greet=-1;hi=-1;play(n==13?S_STOP:S_BLIP);}else{late=1.6f;play(S_BACK);}}}if(k==K_B&&cst==C_REST){istop();twt=0;}return;}
  if(k==K_B&&app==4&&rbeeld){rbeeld=0;rsel=rcur()<0?0:rcur();play(S_BACK);return;}
  if(k==K_B&&app==7&&flm){film_key(k);return;}
  if(k==K_B&&app==7&&dpick){dpick=0;play(S_BACK);return;}
@@ -1031,7 +1031,7 @@ kat_teken((int)cam,1,dt);if(!lig)nachtlicht(gsx+idlex,fy+idley);
  {char s[24];TO(NAME_,5,-1,1,0xf6d080);sprintf(s,"%d/%d",nseen,N);TO(s,W-5-tlen(s,1),-1,1,0xffe8c8);}
  if(fst==F_OUD&&nowm>1439.82f){char s[8];int k=ceilf((1440-nowm)*60);snprintf(s,sizeof s,"%d",k<1?1:k);title(s,4,-1,60,0xfff2c0,1);}
  if(krs==2&&reading())cappanel(mt);else if(hi>=0)lines(hq[hi]);else if(klq>=0)klpaneel();
- else{rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);if(krs){TC(krs==1?"even gaan zitten...":"De Offline",211,1,0xf6d080);}else if(bkr){TC("Mini-documentaire",202,1,0xf6d080);TC("terug op de plank",220,1,0xb89a88);}else if(act>=0){TC(ON_[act],202,1,0xf6d080);TC("B toch niet",220,1,0x8a6a70);}else if(n>=0){int ok=there();TC(ON_[n],202,1,ok?0xfff0dc:0xa08a84);if(ok){TC(n==klaar?"ligt al voor je klaar":n==nieuw?GN_[n][gr[n]>1]:OS_[n],220,1,n==klaar||n==nieuw?0xf6c050:0xb89a88);T("A",W-15,202,1,((int)(ot*3)&1)?0xffc0c8:0xe08a96);}else TC(late>0?"wacht, ze is er nog niet!":"Glovia komt eraan...",220,1,late>0?0xf6c050:0x7a6660);}else TC("schuif de gele stip",211,1,0xb89a88);if(guide){if(cam>4)T("<",5,211,1,0xd6a24a);if(cam<RW-W-4)T(">",W-13,(n>=0)?220:211,1,0xd6a24a);}}
+ else{rect(0,202,W,38,0x140d10);rect(0,202,W,1,0x4a2a1c);if(krs){TC(krs==1?"even gaan zitten...":"De Offline",211,1,0xf6d080);}else if(bkr){TC("Mini-documentaire",202,1,0xf6d080);TC("terug op de plank",220,1,0xb89a88);}else if(act>=0){TC(ON_[act],202,1,0xf6d080);TC("B toch niet",220,1,0x8a6a70);}else if(n>=0){int ok=there();TC(ON_[n],202,1,ok?0xfff0dc:0xa08a84);if(ok&&wegd_(n))TC("liet je thuis",220,1,0x8a6a70);else if(ok){TC(n==klaar?"ligt al voor je klaar":n==nieuw?GN_[n][gr[n]>1]:OS_[n],220,1,n==klaar||n==nieuw?0xf6c050:0xb89a88);T("A",W-15,202,1,((int)(ot*3)&1)?0xffc0c8:0xe08a96);}else TC(late>0?"wacht, ze is er nog niet!":"Glovia komt eraan...",220,1,late>0?0xf6c050:0x7a6660);}else TC("schuif de gele stip",211,1,0xb89a88);if(guide){if(cam>4)T("<",5,211,1,0xd6a24a);if(cam<RW-W-4)T(">",W-13,(n>=0)?220:211,1,0xd6a24a);}}
 }
 #include "vraag.h"
 #include "vraag2.h"

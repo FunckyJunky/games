@@ -11,16 +11,17 @@ static int rk=R_SHOW,ri=0,rl=0,rcn=0,rlast[3]={-1,-1,-1};static unsigned rused=0
 typedef struct{signed char k,i;}Ritem;static Ritem rhist[9];static int rhn=0;static int rcl=99,rcln=0;/* records since the last clip, which one is next */
 static int rrnd(int n){rseed=rseed*1103515245u+12345u;return (rseed>>16)%n;}
 static void rput(int k,int i){rk=k;ri=i;rl=0;rtl=0;if(k==R_SHOW)pgload(PG_SHOW,0);else if(k==R_REC)pgload(PG_REC+i,0);else if(k==R_CLIP)pgload(PG_CLIP,0);else if(k==R_TALK){for(int j=0;j<5&&BAN[i][j]>=0;j++)if(zt_[3][(int)BAN[i][j]]<9999)zt_[3][(int)BAN[i][j]]++;pgload(PG_TALK,RBA[(int)BAN[i][0]]);}else pgload(PG_SHOW,RP[i]);}
-static int smaak(int i); /* leven.h: does he like it */
+static int smaak(int i),weg(int p),wegd_(int n); /* leven.h: does he like it; did he leave it at home (error.blue/glovia, Media) */
+static int rnx(int p,int d){int n=1+nclip+NLIB;p=(p%n+n)%n;for(int g=0;g<n&&weg(p);g++)p=(p+(d<0?-1:1)+n)%n;return p;}
 static void rnext(void){if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
  if(rk==R_CLIP&&showat>.5f){float t=showat;rput(R_SHOW,0);pgt=pgs=t;return;}
- rcn++;if(rcn&1){if(nclip&&++rcl>8){rcl=0;rput(R_CLIP,rcln++%nclip);return;}int i,g=0;do i=rrnd(NLIB+1);while(g++<60&&(i==rlast[0]||(NLIB>2&&i==rlast[1])||(NLIB>4&&i==rlast[2])||!smaak(i)));rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;rput(R_REC,i);return;}
+ rcn++;if(rcn&1){if(nclip&&++rcl>8){int c=rcln++%nclip;rcl=0;if(!weg(1+c)){rput(R_CLIP,c);return;}}int i,g=0;do i=rrnd(NLIB+1);while(g++<200&&(weg(i?nclip+i:0)||i==rlast[0]||(NLIB>2&&i==rlast[1])||(NLIB>4&&i==rlast[2])||!smaak(i)));rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;rput(R_REC,i);return;}
  if(rcn%6==0){if((rparts&62)==62)rparts=0;int i;do i=1+rrnd(5);while(rparts>>i&1);rparts|=1u<<i;rput(R_PART,i);return;}
  if(rused==(1u<<NBN)-1)rused=0;int i;do i=rrnd(NBN);while(rused>>i&1);rused|=1u<<i;rput(R_TALK,i);}
 /* a clip at once; when it cuts into the show, the show goes on after it */
-static void rclip(void){if(!nclip)return;int i=rk==R_CLIP?(ri+1)%nclip:rcln++%nclip;if(rk!=R_SHOW&&rk!=R_CLIP){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}rcl=0;rput(R_CLIP,i);}
+static void rclip(void){if(!nclip)return;int i=rk==R_CLIP?(ri+1)%nclip:rcln++%nclip;if(weg(1+i))return;if(rk!=R_SHOW&&rk!=R_CLIP){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}rcl=0;rput(R_CLIP,i);}
 /* left and right on the radio: through all the songs in one order: today's, the clips, the mornings before. Left in the middle of a song = from its start */
-static void rstep(int d){int n=1+nclip+NLIB,p=rk==R_CLIP?1+ri:rk==R_REC?(ri?nclip+ri:0):-1;if(p>=0&&d<0&&pgt>3){rput(rk,ri);return;}if(p<0)p=rlast[0]>0?nclip+rlast[0]:0;else p=(p+d+n)%n;if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
+static void rstep(int d){int n=1+nclip+NLIB,p=rk==R_CLIP?1+ri:rk==R_REC?(ri?nclip+ri:0):-1;if(p>=0&&d<0&&pgt>3){rput(rk,ri);return;}if(p<0)p=rlast[0]>0?nclip+rlast[0]:0;else p=(p+d+n)%n;p=rnx(p,d);if(rk!=R_SHOW){if(rhn==8){memmove(rhist,rhist+1,7*sizeof(Ritem));rhn--;}rhist[rhn].k=rk;rhist[rhn++].i=ri;}
  if(p>=1&&p<=nclip){rcl=0;rput(R_CLIP,p-1);}else{int i=p?p-nclip:0;rlast[2]=rlast[1];rlast[1]=rlast[0];rlast[0]=i;if(!(rcn&1))rcn++;rput(R_REC,i);}}
 static void rback(void){if((rk==R_REC||rk==R_CLIP)&&pgt>3){rput(rk,ri);return;}if(rhn){rhn--;rput(rhist[rhn].k,rhist[rhn].i);}else rput(rk,ri);}
 static const char*rname(void){return rk==R_REC?(ri?LIBR[ri-1].n:DAY_SONG):rk==R_CLIP?clips[ri].h.title:rk==R_TALK?"Glovia en Harmen":rk==R_PART?RNM[ri]:"Radioshow";}
@@ -53,7 +54,7 @@ static void prog(float dt){ /* every frame */
  if(bgs==P_SONG&&!bgp){static float o=-1;if(o==bgt&&vmus()+vvoc()>0)bgt+=dt;if(bgt>=SOLEN)bgt-=SOLEN;o=bgt;}
  if(bgs!=P_RAD||bgp||!pgc)return;if(radlive()&&swait>0)return;rtl+=dt;
  if(rk==R_SHOW){showat=pgt;if(pgt>RTOT-.5f){showat=-1;rnext();bgm=0;}}
- else if(rk==R_REC||rk==R_CLIP){if(pgt>rlen()-(rk==R_CLIP?.1f:.3f)){if(rlst){int o=rcur();rzet(o+1);if(rsel==o)rsel=rcur();dkey=9;}else rnext();}}
+ else if(rk==R_REC||rk==R_CLIP){if(pgt>rlen()-(rk==R_CLIP?.1f:.3f)){if(rlst){int o=rcur();rzet(rnx(o+1,1));if(rsel==o)rsel=rcur();dkey=9;}else rnext();}}
  else if(rk==R_TALK){int c=BAN[ri][rl];if(pgt>RBA[c]+RBL[c]+.18f){if(rl<4&&BAN[ri][rl+1]>=0){rl++;c=BAN[ri][rl];pgt=pgs=RBA[c]-.05f;}else rnext();}}
  else if(pgt>RP[ri+1]-.05f)rnext();
  if(rtl==0&&(rk==R_REC||rk==R_CLIP))bgm=0;}

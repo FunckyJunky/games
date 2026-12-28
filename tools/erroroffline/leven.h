@@ -26,6 +26,15 @@ static Muz*mfind(unsigned h){for(int i=0;i<nmz;i++)if(mzk[i].h==h)return mzk+i;r
 static int mscore(int i){Muz*m=mfind(mhash(mname(i)));return m?m->s:0;}
 static void mzadd(int i,int d){unsigned h=mhash(mname(i));Muz*m=mfind(h);if(!m){if(nmz==24){int w=0;for(int k=1;k<24;k++)if(mzk[k].d<mzk[w].d)w=k;mzk[w]=mzk[--nmz];}m=mzk+nmz++;*m=(Muz){h,0,0,0};}
  if(m->d!=clockday){m->d=clockday;m->n=0;}if(m->n>=3)return;m->n++;m->s+=d;if(m->s>9)m->s=9;if(m->s<-9)m->s=-9;}
+/* what he left at home or threw away on error.blue/glovia, Media: by the hash of its name, "#13" for the thing with that number. nie: not on the FunKey, wis: nowhere */
+static unsigned nie_[40],wis_[40];static int nnie=0,nwis=0;
+static int wegh(unsigned h){for(int i=0;i<nwis;i++)if(wis_[i]==h)return 1;
+#ifndef ONLINE
+ for(int i=0;i<nnie;i++)if(nie_[i]==h)return 1;
+#endif
+ return 0;}
+static int weg(int p){return (nnie||nwis)&&wegh(mhash(!p?DAY_SONG:p<=nclip?clips[p-1].h.title:LIBR[p-nclip-1].n));}
+static int wegd_(int n){char b[8];snprintf(b,sizeof b,"#%d",n);return (nnie||nwis)&&wegh(mhash(b));}
 /* may this record be next? what he likes comes round more often, what he skips hardly ever */
 static int smaak(int i){int s=mscore(i);return s<=-2?rrnd(9)==0:s<0?rrnd(3)==0:s>=3?1:s>0?rrnd(4)>0:rrnd(5)>2;}
 static void muzstap(float dt){static int c=-1;static float t=0;int n=bgp||app==13&&iv>=0?-1:bgs==P_SONG&&!lsong&&vmus()>0?0:bgs==P_RAD&&rk==R_REC&&vpg()>0?ri:-1;if(quit>0||mon){c=-1;t=0;return;}
