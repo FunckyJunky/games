@@ -83,6 +83,7 @@ function drawLogo(c,cx,cy,u,ph,s,o={}){const D={x:cx,y:cy+.10*u},intro=ph==0,W=w
 function arch(c,cx,cy,u,r){const ay=cy+.18*u;c.moveTo(cx-r*u,ay+.63*u);c.lineTo(cx-r*u,ay);c.arc(cx,ay,r*u,Math.PI,2*Math.PI);c.lineTo(cx+r*u,ay+.63*u);c.closePath()}
 
 // ==== picture: the house, drawn by the graphics chip. R = lamplight, G = cold light, A = distance; light is square-rooted into 8 bits.
+if(!document.createElement('canvas').getContext('webgl2')){$('load').innerHTML='This browser cannot draw this story in 3D. Try Safari, Chrome or Firefox on a phone or computer.<br>Deze browser kan dit verhaal niet in 3D tekenen. Probeer Safari, Chrome of Firefox.';$('bPlay').hidden=true}
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.KEEP});
 if(!gl)throw new Error('no webgl2');
 const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;\n';
