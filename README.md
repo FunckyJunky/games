@@ -530,6 +530,11 @@ public/                 the website
                         WOZ-waardeloket; cached, at most 30 lookups per request), 8 charts and a 3D map
                         (maplibre/ = MapLibre GL JS 4.7.1, BSD-3; PDOK base map / aerial photo). Cyberpunk view:
                         cyber.js (three/ = three.js r170, MIT): neon city of the same buildings, fly over or walk
+                        Rapport (rapport.js, at the bottom): a private report on the sale (verdict, views per day,
+                        sold houses nearby, value estimates, market, a 3D paper "price street", 5 ideas with tools:
+                        price tester, viewing log, 122/133 m2, listing text, bid checker; the owner's own money).
+                        Its words and figures are only in rapport.enc (AES-GCM); the key is in the owner's link (#k=...)
+                        and stays in localStorage. The plain text and the key are NOT in this repo, never add them.
   sleeve/               SLEEVE (error.blue/sleeve): paste a YouTube link, get an MP3 with title/artist/album/year and the
                         album art inside (thumbnail with black bars trimmed, or your own image; square crop you can drag).
                         Private: unlocks with the station key (cookie). Not in the ERROR-DOS menu, noindex. The page is built
