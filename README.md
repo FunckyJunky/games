@@ -449,6 +449,9 @@ public/                 the website
                           crew.js: walking, ladders, places (spots), poses. space.js: nobody overlaps, ever (push apart, else go back one step). stand.js: where to stand so nothing is reached through.
                           folk.js bodies, audio.js sound, settings.js, world/real/frankfurt/city/newyork.js country and towns, tower.js mast, bow door, bridge.
                           Voices: tools/hindenburg/voices.py speaks every line that has no file yet (Kokoro model + accents); run it after changing any line.
+                          Since 28 Dec 2026 all 3,251 lines are ElevenLabs v4 recordings, one voice per person (tools/hindenburg/eleven/cast.py): mk.py writes one text per
+                          person, the recordings are cut at the pauses by what is heard in them (split2.py, fix.py), made as loud as before (fin.py) and heard again (ver.py).
+                          voices.py is then only the stand-in for a new line until that line is recorded. Changed recordings: raise ?v=el1 in audio.js. The crew's song is still song.py.
                           Checks: vy.py (pictures), cap.py (bodies against bodies), wallc.py (bodies against the ship), stand.py (writes stand.js; run after moving furniture or controls).
                           Not history: the docking at the Empire State Building, the crossing from Frankfurt in May 1936 with crew only, all names. Hall direction (264 deg) is an estimate.
                         Landing wheels: S.leg/leg2 (1 down, 0 up), doing.gear(), js/gear.js (bays, doors, legs, wheels), levers lg0/lg1, lamps lgl0/lgl1.

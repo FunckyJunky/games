@@ -3,7 +3,7 @@
 // The year is 1936. Order of things after airships.net (flight operations) and accounts of the ship's departures: walked out on the mast with the engines cold, turned into the wind, engines started on the field,
 // weighed off, let go, risen without power to some fifty metres, then ahead; cruise at 200 m and 1350 turns; watches of 4 hours (officers, radio, engineers) and of 2 by day and 3 by night (wheels, mechanics, riggers), then rest, then standby.
 // Everyone speaks in one way only: Hellwig short and dry; Brandt sailing jokes; Ritter counts seconds; Tann clouds; Achtermann numbers; Albers odds; Ostertag polite oaths; Krull telegrams; Lang his garden; Lorenzen creases; Huber loud; Teich few words ...
-// All names and lives are invented. After changing words run tools/hindenburg/voices.py: it speaks every new line (voice/*.mp3).
+// All names and lives are invented. After changing words run tools/hindenburg/voices.py: it speaks every new line (voice/*.mp3) until it is recorded with tools/hindenburg/eleven.
 export const PHASES = [
 { id: 'brief', n: 'Briefing', s: [
   { cam: 'line' }, { w: 3.2 }, 'Brandt> Crew, attention!', { fx: 'attention' }, { w: 1 }, { cam: 'brandt' }, 'Brandt> Herr Kapitän, I report fifty-nine crew, all present. Two of them awake since midnight, one of them only half.', { cam: 'capt' }, 'Hellwig> Danke, Herr Brandt. Guten Morgen.', 'All> Guten Morgen, Herr Kapitän!', { fx: 'ease' }, { cam: 'captline' },
