@@ -407,7 +407,14 @@ public/                 the website
                         js/xreal.js: XREAL One/One Pro head tracking through the local bridge (ws://localhost:8765/ws, calibration shared with /voyage as lv-xr-cal),
                         side by side 3D (post.render's part, camera.userData.skew); the page is moved into #eyeL and copied to #eyeR.
                         xrMode vr/half/screen (U), Y levels, R straight ahead; xrDot: an open window hangs in space (style.translate) and #xdot in the middle presses what is under it.
-                        js/world.js: uniform rz (SET.real) switches the twelve realism steps of the country, sea, clouds, sky and trees; 0 is exactly the old look.
+                        js/world.js: uniform rz (SET.real > 0) switches the twelve realism steps of the country, sea, clouds, sky and trees; 0 is exactly the old look.
+                        js/film.js: SET.real 2, the default: six passes, each with its own weight in FM (all 0 = SET.real 1): worn mountains (relief.png, baked with
+                          tools/hindenburg/erode.c, seed 11), rock/snow/vineyards, 64 real waves, scattered light, clouds one can fly into + fog banks + light shafts, film
+                          camera (post.js, SET.cam). The Rhine gorge is laid (W.lay) after the turn at Frankfurt cathedral and kept in the save (game.rh); mountains come
+                          where the map of the world has them (owner.js country). JS height() and GLSL must stay the same. Too slow: main.js loop lowers film.q, then film.off.
+                        js/minds.js: SET.mind 'rules' (default) or 'ai'. With 'ai' everyone of the crew is asked on his own what he does next (src/hindenburg.js,
+                          POST /api/hindenburg/mind, Workers AI, limit HIND_DAY_THOUGHTS 1000 a day). Four people every 30 s; the decision waits in a.will for leisure() / run().
+                          No answer or limit reached: the rules go on. Watches, orders, alarms and scenes always come first.
                         live/ pages: My post (serve.js S.phone, message m: task, offers, questions, mishaps, record), Crew, Ship (map, systems from message y, weather), Tasks, Story. Crew opens on Now: task, post, standby, relaxing, asleep (st5 in live.js), with Take over on every row.
                         The phone can act: be, pick, ans, order, eve, follow, beside, fav, pause (voyage.js act). Test both together with tools/hindenburg/lv.py.
                         js/owner.js: the guest is the owner. Orders to the captain (height, speed, course, stand still, land, cast off, a way on the world map, withdraw), his objections, and free flight away from the timetable:

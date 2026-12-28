@@ -39,6 +39,7 @@
 //   GET  /api/yt/next?v=VIDEO_ID               FEED: the videos YouTube puts next to that one (src/yt.js)
 //   POST /api/feed/login {name, pin}           FEED: claim or open a user name, get its taste profile (src/feed.js)
 //   PUT  /api/feed/user {name, pin, profile, updated}  FEED: save the taste profile (newest wins)
+//   GET, POST /api/hindenburg/mind   the airship's crew decide for themselves (src/hindenburg.js)
 //   GET  /api/nova  POST /api/nova/turn  GET /api/nova/say   NOVA.EXE: her story mind and voice on the site (src/nova.js)
 //   GET  /api/echo  POST /api/echo/turn  GET /api/echo/say   ECHO.EXE: the thing in the terminal, its story and voice (src/echo.js)
 //   GET  /api/voyage/link/ws?code=X&role=dev|game  VOYAGE LINK: Leviathan Voyage streams its map and ship to a screen (src/voyage_link.js)
@@ -76,6 +77,7 @@ import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
 import { handleWhoami } from "./whoami.js";
 import { handleNova } from "./nova.js";
+import { handleHindenburg } from "./hindenburg.js";
 import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
 import { handleTrains } from "./trains.js";
@@ -1204,6 +1206,8 @@ export default {
       if (/^\/(other\/glovia\/)?m\.glovia\/?$/.test(path)) return await miniPage(env, url);
       // Glovia, the voice companion (error.blue/other/glovia): her memory of places and days (src/glo.js)
       if (path === "/api/glo" || path.startsWith("/api/glo/")) return await handleGlo(request, env, url);
+      // The airship (error.blue/hindenburg): the crew's own minds, one question for each of them (src/hindenburg.js)
+      if (path.startsWith("/api/hindenburg/")) return await handleHindenburg(request, env, url);
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)
