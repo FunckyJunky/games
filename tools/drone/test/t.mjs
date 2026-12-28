@@ -13,7 +13,7 @@ await ctx.route(/api\/glo/,r=>r.fulfill({json:{ok:true,text:'Grey roofs and a ca
 const p=await ctx.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message,e.stack?.slice(0,400)));p.on('console',m=>/error|warn/.test(m.type())&&console.log(m.type(),m.text().slice(0,300)));
 const shot=n=>p.screenshot({path:OUT+'/'+n+'.png',scale:'css'}),ev=f=>p.evaluate(f);const run=async(s,n)=>{await p.evaluate(s=>{app.hold=true;for(let i=0;i<s*20;i++)app.step(.05);app.draw()},s);n&&await shot(n)};
 await p.goto('http://localhost:8123/other/drone/');await p.waitForSelector('#go:not([hidden])',{timeout:60000});console.log('ready',await p.textContent('#lt'));await shot('0');
-await ev(()=>localStorage.setItem('glovia.code',JSON.stringify('A'.repeat(24))));await p.click('#go');await p.waitForTimeout(2500);
+await ev(()=>(localStorage.setItem('glovia.code',JSON.stringify('A'.repeat(24))),localStorage.setItem('glovia.mini','1')));await p.click('#go');await p.waitForTimeout(2500);
 for(let i=0;i<40&&!(await ev(()=>app.LIST().length>40));i++)await p.waitForTimeout(500);await run(3);console.log('chunks',await ev(()=>app.LIST().length),'facts',await ev(()=>app.facts()));
 await ev(()=>{app.OPT.licht='dag';app.light()});await run(2,'1dag');
 for(const[n,c,w]of[['2regen',65,40],['3mist',45,5],['4sneeuw',75,12]]){await p.evaluate(([c,w])=>app.WX={code:c,c:3,wind:w,mm:1,cloud:100,vis:200,snow:0,n:'x'},[c,w]);await run(1,n)}

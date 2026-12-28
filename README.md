@@ -611,6 +611,8 @@ public/                 the website
                         The real Glovia sits in a hidden iframe /other/glovia/m.glovia?hut (window.gloHut, same way as error.online): room(), now(), move() = order() in flight.js.
                         event(kind, text, lvl): 0 she knows it, 1 she may react (32 s apart), 2 she says something now. Fast (HOME.v) = she asks car, bus or train; setRide() draws it.
                         askPhoto()/gotPhoto(): she asks for a photo of a place and compares it with her own view (/api/glo/see, then MINI.show keeps it in her log).
+                        Linking: whose() in flight.js: glovia.code + glovia.mini, else #k=<number> from big Glovia (Settings, Glovia drone: flyDrone in app.js), else the cookie drone_k (home screen), else a number.
+                        The journal in the menu is MINI.journal(), a page a day; what she writes from here begins with "From the drone:". node test/real.mjs runs the real Glovia page against wrangler dev.
                         Sprites are baked from tools/erroroffline/app.c (tools/drone/bake); never draw her anew. localStorage drone.*. Test: cd tools/drone; node test/t.mjs <tiles> <out>.
   other/glovia/         Glovia (error.blue/other/glovia): a voice companion who gets to know one person: where they are, what they do
                         there, their days. Energetic, dry humour, caring, grown-up; a friend, never romantic. Not in the ERROR-DOS menu
