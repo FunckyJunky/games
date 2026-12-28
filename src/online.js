@@ -22,7 +22,7 @@ const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 //   POST /api/glo/hut {save, by: "phone"|"funkey"} -> {ok, save, funkey: when its card last came in, got: when the card last took it home, last: who changed it last}
 // The FunKey's comes inside its glovia.tsv (a line "#stand"). error.sync 2.2 sends the save.txt of the card with by "sync" and puts the merged `save` back on it.
 let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_hut (k TEXT PRIMARY KEY, at INTEGER NOT NULL, save TEXT NOT NULL, fk INTEGER NOT NULL DEFAULT 0, got INTEGER NOT NULL DEFAULT 0, card TEXT NOT NULL DEFAULT '')`).run().catch((e) => { ready = null; throw e; }));
-async function hut(env, k, save, by) {
+export async function hut(env, k, save, by) {
   save = bare(save);   await table(env); const now = Date.now(); for (let i = 0; i < 4; i++) {
     const r = await env.DB.prepare(`SELECT * FROM glo_hut WHERE k = ?`).bind(k).first(), m = merge(r ? r.save : "", good(save) ? save : ""), ch = !r || m !== r.save, at = ch ? Math.max(now, (r?.at || 0) + 1) : r.at, card = by === "card" || by === "sync", got = by === "funkey" || by === "sync" ? now : r?.got || 0;
     if (!m && !r) return { ok: true, save: "", funkey: 0, got: 0 };

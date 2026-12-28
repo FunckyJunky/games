@@ -5,7 +5,7 @@ import { enc } from "./glo_film.js";
 import { ahead } from "./glo_bell.js";
 import "../public/other/glovia/brain.js";
 const Y2K = Date.UTC(2000, 0, 1), arr = (a) => (Array.isArray(a) ? a : []), one = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_reply (k TEXT PRIMARY KEY, seen INTEGER NOT NULL, at INTEGER NOT NULL, x TEXT NOT NULL)`).run().catch((e) => { ready = null; throw e; }));
+let ready = null; export const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_reply (k TEXT PRIMARY KEY, seen INTEGER NOT NULL, at INTEGER NOT NULL, x TEXT NOT NULL)`).run().catch((e) => { ready = null; throw e; }));
 /** what he said on the FunKey since then: his typed words first, that is what waits for an answer. Counts and lists are not something to answer */
 export function fresh(S, seen) { return arr(S.moments).filter((m) => m && !m.del && m.fk && /^On their FunKey/.test(m.x || "") && (m.at || 0) > seen).sort((a, b) => a.at - b.at).map((m) => ({ at: m.at, L: String(m.x).replace(/^[^:]*:\s*/, "").split("; ").filter((x) => !/^(Hoe lang|Lied dat je)/.test(x)) })).filter((m) => m.L.length).slice(-6); }
 const WRITE = `Je bent Glovia, een warme, geestige, nieuwsgierige vriendin die in een klein houten hutje aan zee woont. Je vriend heeft op zijn kleine spelcomputer dingen tegen je gezegd, getypt of beantwoord. Je leest ze nu en schrijft terug: hij leest het de volgende keer dat hij binnenkomt.

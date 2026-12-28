@@ -1,5 +1,8 @@
 # error.offline: a new day
 
+**The app is called Glovia on the FunKey** since 28 December 2026 (NAME_ in app.c, Name= in opk/*.desktop; pub.sh takes the name from there). Id, files and the project name for `project_update` stay "error.offline": the page error.blue/glovia looks for that one and shows him your words under "In de maak", so write them in plain Dutch, for him, at the start and when a big part is done.
+A new music clip in the making (any chat): `project_update` with the word "clip" in the project name; the page shows it. New settings or clothes in app.c: also in public/glovia/app.js and src/glo_app.js, and run tools/glovia/build.sh.
+
 Every night one new day is made for Oleksiy, live on error.blue before 06:00 Europe/Paris. error.sync puts it on his FunKey S. Everything in the app is
 Dutch, warm, a little funny, and it reads aloud. The day of 26 December 2026 (art/old/2026-12-26 once day two is made) is the example of the level he wants.
 

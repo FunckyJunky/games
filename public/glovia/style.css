@@ -1,0 +1,39 @@
+/* Jersey 10 by Sarah Cadigan-Fried, SIL Open Font License 1.1 */
+@font-face{font-family:"Jersey 10";src:url(jersey10.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--night:#1c0d15;--wood:#2b1420;--plank:#3a1c28;--line:#55303a;--cream:#fff0dc;--dim:#c9a99c;--lamp:#f6d080;--dress:#e08a96;--ink:#33141f;--tab:64px}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--night);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--cream);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:auto;padding-bottom:calc(var(--tab) + 28px + env(safe-area-inset-bottom))}
+canvas{display:block;image-rendering:pixelated}
+#hut{position:relative;line-height:0}#hut canvas{width:100%;aspect-ratio:240/184;background:#2b1420;touch-action:manipulation;cursor:pointer}
+#hut:after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(transparent,var(--night));pointer-events:none}
+h1,h2,h3{font-family:"Jersey 10",ui-rounded,system-ui,sans-serif;font-weight:400;margin:0;line-height:1;text-wrap:balance}
+h1{position:absolute;left:18px;top:calc(12px + env(safe-area-inset-top));font-size:38px;color:var(--lamp);text-shadow:2px 2px 0 #1c0d15,-1px 0 0 #1c0d15,0 -1px 0 #1c0d15}
+#body{padding:4px 18px 0}
+#head{font-size:40px;color:var(--cream)}#state p{margin:8px 0 0;color:var(--dim);max-width:44ch}#state .big{margin-top:16px}
+h3{font-size:27px;color:var(--lamp);margin:30px 0 8px}
+dl{margin:22px 0 0;border-top:1px solid var(--line)}dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#work{list-style:none;margin:0;padding:0;display:grid;gap:2px}#work li{background:var(--wood);padding:13px 15px}#work li:first-child{border-radius:14px 14px 0 0}#work li:last-child{border-radius:0 0 14px 14px}
+#work b{display:block;font-weight:650}#work span{color:var(--dim)}#work em{font-style:normal;color:#9fd98a}#work em.w{color:var(--lamp)}#work details{margin-top:4px}#work summary{color:var(--dress);cursor:pointer;min-height:32px;align-content:center}#work ol{margin:2px 0 0;padding-left:20px;color:var(--dim)}
+#notes{margin:0;color:var(--dim);max-width:62ch}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:26px;background:var(--lamp);color:var(--ink);font:650 17px/1.2 ui-rounded,system-ui,sans-serif;text-decoration:none;cursor:pointer}.big.soft{background:var(--plank);color:var(--cream)}.go{display:grid;gap:10px;margin-top:30px}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--night);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom);z-index:3}
+nav button{flex:1;max-width:172px;height:var(--tab);border:0;background:none;color:var(--dim);padding:0 2px;font:400 24px/1 "Jersey 10",ui-rounded,system-ui,sans-serif;cursor:pointer;position:relative}nav button[aria-selected=true]{color:var(--lamp)}nav button[aria-selected=true]:before{content:"";position:absolute;left:22%;right:22%;top:-1px;height:3px;background:var(--lamp)}
+/* clothes: she stands beside what you choose */
+#dress{display:grid;grid-template-columns:128px 1fr;gap:16px;margin-top:10px;align-items:start}#dress canvas{width:128px;height:218px;border-radius:14px;position:sticky;top:12px}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{padding:0;color:var(--dim);font-size:15px;margin-bottom:4px}
+.sw{display:flex;flex-wrap:wrap;gap:0;margin:0 -5px}.sw button{width:44px;height:44px;border:0;background:none;padding:6px;cursor:pointer}.sw i{display:block;width:32px;height:32px;border-radius:9px;background:var(--k);box-shadow:inset 0 0 0 1px #ffffff2e}.sw [aria-pressed=true] i{box-shadow:0 0 0 2px var(--night),0 0 0 5px var(--lamp)}.sw .none i{background:linear-gradient(135deg,var(--plank) 46%,var(--dress) 46% 54%,var(--plank) 54%)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--plank);color:var(--cream);font:inherit;font-size:16px;cursor:pointer}.seg [aria-pressed=true]{background:var(--lamp);color:var(--ink);font-weight:650}
+#looks .seg{display:grid;grid-template-columns:1fr 1fr}
+/* settings */
+.row{padding:13px 0;border-bottom:1px solid var(--line)}.row.sw_{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}.row b{font-weight:600;display:block}.row small{display:block;color:var(--dim);font-size:15px;line-height:1.35}.row .seg{margin-top:9px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:16px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}input[type=checkbox]:after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--cream);transition:transform .15s}input:checked[type=checkbox]{background:#c9803a}input:checked[type=checkbox]:after{transform:translateX(22px)}
+.vol{display:grid;grid-template-columns:1fr auto;gap:0 12px}.vol output{color:var(--lamp);font-variant-numeric:tabular-nums}.vol input{grid-column:1/-1;width:100%;height:40px;margin:0;accent-color:var(--lamp)}
+#t_set h3:first-child{margin-top:14px}
+#saved{min-height:1.5em;margin:18px 0 0;color:var(--dim)}
+dialog{border:0;border-radius:22px;background:#fff4e2;color:#3a1826;padding:20px;width:min(350px,calc(100% - 28px))}dialog::backdrop{background:#1a0a12cc}dialog h2{font-size:30px;margin-bottom:8px}dialog p{margin:0 0 14px}#pst{min-height:1.4em;margin:8px 0;color:#a8404c}
+#num{width:100%;min-height:54px;border:2px solid #d9bfa4;border-radius:14px;padding:0 14px;font:600 24px/1 ui-monospace,monospace;letter-spacing:.12em;background:#fff;color:#3a1826}dialog .big.soft{background:#efdcc4;color:#3a1826}
+:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (min-width:900px){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:36px;padding:36px 24px 110px;align-items:start}#hut{position:sticky;top:36px;border-radius:18px;overflow:hidden}#hut:after{display:none}#body{padding:0}}

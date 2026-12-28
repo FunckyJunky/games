@@ -36,7 +36,7 @@ export function plain(L) {
 }
 export const text = (o, today, week) => `wf ${today} ${week ? 1 : 0} ${o.title}\n` + o.S.map((s, i) => `ws ${s.n} ${s.k} ${(today + s.n + i + o.S.slice(0, i).filter((q) => q.k === s.k).length) % 3} ${s.x}\n`).join("");
 
-let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_film (k TEXT PRIMARY KEY, day INTEGER NOT NULL, at INTEGER NOT NULL, x TEXT NOT NULL)`).run().catch((e) => { ready = null; throw e; }));
+let ready = null; export const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_film (k TEXT PRIMARY KEY, day INTEGER NOT NULL, at INTEGER NOT NULL, x TEXT NOT NULL)`).run().catch((e) => { ready = null; throw e; }));
 /** the film of today, made now when it is not there yet: at most once a day for everybody (a second time only when nobody could write it the first time, after an hour). "" when there is nothing to tell */
 export async function film(env, k, data) {
   await table(env); const old = await env.DB.prepare(`SELECT day, at, x FROM glo_film WHERE k = ?`).bind(k).first(), now = Date.now(), n = num(new Date(now + ahead("Europe/Amsterdam")).toISOString().slice(0, 10)), x0 = old ? old.x.replace(/^#.*\n/, "") : "";

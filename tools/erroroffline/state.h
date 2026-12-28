@@ -1,5 +1,5 @@
 /* state.h - what is kept from one visit to the next, as text: on the card of the FunKey (main.c) and on the phone (live.h, error.online) */
-static long nmin=0,lastmin=-1;
+static long nmin=0,lastmin=-1,wob=0; /* wob: the mark of the settings that were chosen on error.blue/glovia; it goes back as it came (src/glo_app.js) */
 static int mask(const int*a,int n){int r=0;for(int i=0;i<n;i++)if(a[i])r|=1<<i;return r;}
 /* the journal, as error.blue put it in this file: jd begins a day, jr goes on with it, | is a new line */
 static void jwrite(FILE*f){
@@ -33,7 +33,7 @@ static int leven_read(char*l){int o[32];
  if(!strncmp(l,"mem ",4)){Mem m;int n=0;if(nme<16&&sscanf(l,"mem %d %d %d %d %d %n",&m.d,&m.k,&m.z,&m.a,&m.b,&n)==5&&m.k>=0&&m.k<6&&m.d<=clockday+400){int j=0;if(n)for(char*p=l+n;*p&&*p!='\n'&&j<39;p++)m.t[j++]=(u8)*p<32||(u8)*p>126?' ':*p;m.t[j]=0;me_[nme++]=m;}return 1;}
  return 0;}
 static void state_write(FILE*f){
- fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);
+ fprintf(f,"eo1\nopt");for(int i=0;i<20;i++)fprintf(f," %d",opt(i));fprintf(f,"\nlast %ld\nset %d %d %d\n",nmin,DAY_SET,found,hung);if(wob>0)fprintf(f,"wo %ld\n",wob);for(int i=0;i<7;i++)fprintf(f,"pin %d %d %d\n",i,(int)BP_[i][0],(int)BP_[i][1]);
  for(int i=0;i<7;i++)if(hist[i].date){fprintf(f,"day %d",hist[i].date);for(int k=0;k<QN;k++)fprintf(f," %d",hist[i].v[k]);fprintf(f,"\n");}
  fprintf(f,"today %d %d %d %d %d %d %d %d %d\n",DAY_NUM,mask(seen,N),mask(solved,4),pz,qstep,cabopen,showseen,(int)(showat<0?-10:showat*10),answers);fprintf(f,"log %d",nlog);for(int i=0;i<nlog;i++)fprintf(f," %d",logs[i]);
  fprintf(f,"\nsong %d %d %d\nme %d %d\nhi %d\n",bgs,bgp,(int)(bgt*10),(int)gx,(int)gy,hiseen);
@@ -43,6 +43,7 @@ static void state_read(FILE*f){char l[256];int a[16],q=0,had=0,jr=-1;for(int i=0
  while(fgets(l,sizeof l,f)){
   if(!strncmp(l,"opt",3)){char*p=l+3,*e;for(int i=0;i<20;i++){long v=strtol(p,&e,10);if(e==p)break;p=e;if(v>=0&&v<100)setopt(i,v);}}
   else if(sscanf(l,"last %ld",&lastmin)==1);
+  else if(sscanf(l,"wo %ld",&wob)==1);
   else if(leven_read(l)||film_read(l)||brief_read(l)||zin_read(l));
   else if(sscanf(l,"set %d %d %d",a,a+1,a+2)==3){if(a[0]==DAY_SET){found=a[1]&((1<<(TRN+1))-1);hung=a[2]&1;had=1;}}
   else if(sscanf(l,"pin %d %d %d",a,a+1,a+2)==3){if(had&&a[0]>=0&&a[0]<7){BP_[a[0]][0]=cl(a[1],8,182);BP_[a[0]][1]=cl(a[2],10,133);}}

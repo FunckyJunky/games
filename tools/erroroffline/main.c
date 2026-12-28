@@ -111,7 +111,7 @@ int main(int argc,char**argv){g_argv=argv;(void)argc;snprintf(exedir,sizeof exed
 #ifdef FUNKEY
  screen=SDL_SetVideoMode(240,240,16,SDL_HWSURFACE|SDL_DOUBLEBUF);
 #else
- screen=SDL_SetVideoMode(240*scale,240*scale,16,SDL_SWSURFACE);SDL_WM_SetCaption("error.offline",NULL);
+ screen=SDL_SetVideoMode(240*scale,240*scale,16,SDL_SWSURFACE);SDL_WM_SetCaption("Glovia",NULL);
 #endif
  if(!screen)return 1;SDL_ShowCursor(SDL_DISABLE);{SDL_AudioSpec w;memset(&w,0,sizeof w);w.freq=ASR;w.format=AUDIO_S16SYS;w.channels=1;w.samples=1024;w.callback=audio_cb;if(SDL_OpenAudio(&w,NULL)==0){hasau=1;SDL_PauseAudio(0);}}
  sopen(&aR,ap("vo.mp3"));tell_();opening();

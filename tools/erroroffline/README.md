@@ -1,4 +1,7 @@
-# error.offline
+# Glovia on the FunKey S (until 28 December 2026: error.offline)
+
+The app is called **Glovia** on the FunKey since 28 December 2026 (his wish). Its id, folder, card map and the line in her log stay `erroroffline` / "error.offline": changing those would lose his save or make old answers look new.
+Its settings and main screen for the phone are at error.blue/glovia: `tools/glovia/README.md`.
 
 A morning in a little hut by the sea near Den Helder, for the FunKey S: new every day, no internet needed. Glovia runs after the yellow marker; fifteen things in the hut open:
 paper, stars, letter, podcasts from the card, song, radio play, the morning talk (seven questions, a card of your day), diary, time machine, documentary, puzzles, secret

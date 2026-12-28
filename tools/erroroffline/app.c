@@ -18,7 +18,7 @@ u8 blob[D_LEN+64];
 static int lcall=0,lnews=0;static float llvl=0;static char lt[30][1900]; /* 0 what she says now, 1-6 the journal of today and the five days before, 7 a line of the song, 8 a title, 10-29 the news of now, a page each */
 static int lpm=-1,lsong=0,lsdir=1,lnohi=0;static float llook=0,lstep=0; /* mouths in a fresh show, another song than the morning song, tilting the phone, walking with it */
 #else
-#define NAME_ "error.offline"
+#define NAME_ "Glovia"
 #define ONL_ 0
 enum{lcall=0,lnews=0,lpm=-1,lsong=0,lsdir=1};static const float llvl=0,llook=0,lstep=0;
 #endif
@@ -1119,7 +1119,7 @@ EXP(seekto) float seekto(void){float t=dseek;dseek=-1;return t;}
 EXP(tick) void tick(float dt,float media){if(dt>.1f)dt=.1f;ot+=dt;float real=dt;nowm+=dt/60;if(nowm>=1440){nowm-=1440;clockday++;}bgm+=dt;if(menu)dt=0;appt+=dt;if(greet>=0)greet+=dt;if(media>=0)mt=media;else if(!menu&&!((app==9&&dpau)||(app==8&&tpau)||(app==13&&iv>=0&&rpau)))mt+=dt;if(app==4)mt=bgs==P_RAD?RTOT-6:bgt;if(app==3)mt=pgt;if(app==13&&iv<0)mt=rk==R_SHOW||rk==R_PART?pgt:RTOT-6;if(!menu)prog(dt);dkey+=dt;if(greet>=0&&greet<8.6f&&media>=0&&app<0)greet=media;
  if(scr==0&&quit<=0){usestep(real);if(!mon)leven_tick(real);}if(swait>0)swait-=real;if(app>=0)voxstep(real);
  if(iris<1){iris+=dt/.34f;if(iris>=1&&next>=-1){int a=next;next=-2;iris=1.0001f;if(a<0){app=-1;greet=-1;still=0;}else{greet=-1;openapp(a);}iris=1.0002f;}}
- if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);TCO("error",28,3,0xfff0dc);TCO(NAME_+5,70,3,0xe08a96);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
+ if(scr<0){scene(ot+12,.4f,.95f);for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(y>=202)put(x,y,0x140d10);if(ONL_){TCO("error",28,3,0xfff0dc);TCO(NAME_+5,70,3,0xe08a96);}else TCO(NAME_,46,3,0xfff0dc);TC("elke ochtend iets nieuws",211,1,0xd6a24a);}
  else if(mon){voxstep(dt);montage_in(dt);}
  else if(app<0){ncap=tslot()==4;voxstep(dt);histep(dt);home(dt);ncap=0;}
  else switch(app){case 0:a_krant();break;case 1:a_ster(dt);break;case 2:a_brief();break;case 3:a_pod();break;
