@@ -151,7 +151,7 @@ function wake() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
     const low = ctx.createBiquadFilter(), mud = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), c = ctx.createDynamicsCompressor(), g = ctx.createGain();
-    low.type = "lowshelf"; low.frequency.value = 150; low.gain.value = 6; mud.type = "peaking"; mud.frequency.value = 380; mud.gain.value = -2.5; mud.Q.value = 1; air.type = "highshelf"; air.frequency.value = 4200; air.gain.value = 2.5;
+    low.type = "lowshelf"; low.frequency.value = 150; low.gain.value = 7.5; mud.type = "peaking"; mud.frequency.value = 380; mud.gain.value = -2.5; mud.Q.value = 1; air.type = "highshelf"; air.frequency.value = 4200; air.gain.value = 2.5;
     c.threshold.value = -22; c.ratio.value = 4; c.attack.value = .004; c.release.value = .16; g.gain.value = 1.25;
     meter = ctx.createAnalyser(); meter.fftSize = 512; buf8 = new Uint8Array(512); low.connect(mud).connect(air).connect(c).connect(g).connect(meter).connect(ctx.destination); out = low;
   }
@@ -169,14 +169,14 @@ function slot(from, unit) {   // the first start of a unit (in beats) at or afte
   return one + Math.ceil((from - one) / (b * unit) - 1e-3) * b * unit;
 }
 function playLine(l) {
-  const b = beat(), pts = lineWarp(l.words.map((w) => w.t), l.pcm.length / RATE, b), x = stretch(l.pcm, RATE, pts), B = ctx.createBuffer(1, x.length, RATE); B.copyToChannel(x, 0);
-  const at = slot(Math.max(ctx.currentTime + .05, S.busy), b * 2 > 1.05 && S.real < 105 ? 2 : 4), n = ctx.createBufferSource(); n.buffer = B; n.connect(out); n.start(at);
-  S.busy = at + x.length / RATE - .06; const L = { n, at, words: l.words.map((w) => ({ w: w.w, at: at + mapTo(pts, w.t) })), end: at + x.length / RATE }; S.lines.push(L); n.onended = () => { L.done = true; };
+  const b = beat(), pts = lineWarp(l.words.map((w) => w.t), l.pcm.length / RATE, b), x = stretch(l.pcm, RATE, pts.map(([i, o]) => [i, o * LOW])), len = x.length / RATE / LOW, B = ctx.createBuffer(1, x.length, RATE); B.copyToChannel(x, 0);
+  const at = slot(Math.max(ctx.currentTime + .05, S.busy), b * 2 > 1.05 && S.real < 105 ? 2 : 4), n = ctx.createBufferSource(); n.buffer = B; n.playbackRate.value = LOW; n.connect(out); n.start(at);
+  S.busy = at + len - .06; const L = { n, at, words: l.words.map((w) => ({ w: w.w, at: at + mapTo(pts, w.t) })), end: at + len }; S.lines.push(L); n.onended = () => { L.done = true; };
 }
 function hush() { for (const l of S.lines) if (!l.done) try { l.n.stop(); } catch {} S.lines = []; S.busy = 0; cur = fresh0(); }
 
 // ---- the voice comes in as pieces with a time per letter: cut it into lines ----
-let RATE = 24000; const fresh0 = () => ({ pcm: [], n: 0, ch: [] }); let cur = fresh0(), flushT;
+const LOW = .95; /* a little under his own pitch: heavier, same timing */ let RATE = 24000; const fresh0 = () => ({ pcm: [], n: 0, ch: [] }); let cur = fresh0(), flushT;
 function cut(chars) {   // letters with times -> words; skips [tags]
   const w = []; let tag = 0, open = null;
   for (const c of chars) { if (c.c === "[") tag = 1; if (tag) { if (c.c === "]") tag = 0; open = null; continue; } if (/\s/.test(c.c) || c.c === "/") { open = null; continue; } if (!open) w.push(open = { w: "", t: c.t }); open.w += c.c; }
