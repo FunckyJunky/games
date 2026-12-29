@@ -216,18 +216,18 @@
     {
       "id": "aftermath",
       "name": "Rainglow Aftermath",
-      "version": "1.1",
-      "built": "2026-12-28",
-      "about": "Neon city on a lagoon after the end: explore on foot, fly a 3D drone car and an FPV drone, Juno at your side",
+      "version": "1.2",
+      "built": "2026-12-29",
+      "about": "A neon city on a lagoon, after the end",
       "category": "game",
       "desktop": "aftermath.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/aftermath.opk",
-      "size": 475136,
-      "sha256": "d2b4e9271c8b866fb8df318831ae6164381976161171b2b5d1db4997f8a0c3d5",
+      "size": 503808,
+      "sha256": "bee4d1d8f2c155cc1687cd5dffdfcd091c99e62683ceae3761176e025c93cbff",
       "icon": "icons/aftermath.png",
       "shot": "shots/aftermath.png",
-      "notes": "Controls and menus, all reworked. Real FPV flying for the drone car and the FPV drone: stick modes 1-4 (Mode 2 by default), ASSIST / ANGLE / ACRO, a throttle that stays where you leave it, rates and stick feel, camera tilt, arming, return to home and a Betaflight-style OSD. Hold R anywhere for an 8-slot quick menu with macros (photo mode, go home, clean screen, flight mode...). Strafe with A held, double-tap to run. Pause hub, settings in five tabs with a line on every row, button-map pages for every mode, hint bars everywhere, and a photo mode that saves pictures."
+      "notes": "1.2: city people keep a daily routine (home, work, lunch, an evening out), walk with friends, say hello and argue in the street while others stop to watch; much faster starts after the first (the city is saved to the card); battery saver and automatic detail; a practice flight for the FPV drone, which now starts in ASSIST; the drone car warns you before you hit something and gets itself back in the air after a crash; a goal marker in view; bigger, calmer notices; clearer sound when a lot happens at once."
     },
     {
       "id": "wanderland",
@@ -482,7 +482,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-29T03:40Z",
+  "updated": "2026-12-29T20:53Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
