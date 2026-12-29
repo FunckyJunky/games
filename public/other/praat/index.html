@@ -127,7 +127,7 @@ let S = {}; try { S = JSON.parse(localStorage.getItem(L)) || {}; } catch (e) {}
 const h = new URLSearchParams(location.hash.slice(1));
 const key = h.get("k") || S.key || "";
 S = { lang: "nl", name: h.get("n") || "", size: "1", loud: true, stay: false, chat: [], after: 0, pat: 0, boot: 0, fname: "", ...S, key };
-const save = () => { try { localStorage.setItem(L, JSON.stringify({ ...S, chat: S.chat.slice(-30).map(({ role, text, by, passed, id, open }) => ({ role, text, by, passed, id, open })) })); } catch (e) {} };
+const save = () => { try { localStorage.setItem(L, JSON.stringify({ ...S, chat: S.chat.slice(-30).map(({ role, text, by, passed, id, open, news }) => ({ role, text, by, passed, id, open, news })) })); } catch (e) {} };
 const t = (k) => T[S.lang][k];
 let share = 0, busy = false, problem = null, waiting = "";
 
@@ -173,7 +173,7 @@ function draw() {
   if (m && m.role !== "user" && !busy) {
     const a = el("div", "acts");
     if (speaking && !conv) a.append(btn(t("stop"), hush));
-    if (m.role === "assistant" && !conv) { const b = btn(t(m.passed ? "shared" : "share"), () => pass(m)); b.disabled = !!m.passed; a.append(b); }
+    if (m.role === "assistant" && !m.news && !conv) { const b = btn(t(m.passed ? "shared" : "share"), () => pass(m)); b.disabled = !!m.passed; a.append(b); }
     if (a.childNodes.length) log.append(a);
   }
   if (live) log.append(last = el("div", "m ai", live)); else if (waiting) log.append(last = el("p", "wait", t(waiting)));
@@ -244,7 +244,7 @@ async function run(path, what, soft) {
     if (d.ok) { answer = d.text; sent = d.sent || ""; for (const m of S.chat) if ((d.told || []).includes(m.id)) m.open = true; } else problem = T.nl.e[d.error] ? d.error : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
   busy = false; waiting = "";
-  if (answer) { S.chat.push({ role: "assistant", text: answer }); if (sent) S.chat.push({ role: "sent", text: sent }); save(); }
+  if (answer) { S.chat.push({ role: "assistant", text: answer, ...(soft ? { news: true } : {}) }); if (sent) S.chat.push({ role: "sent", text: sent }); save(); }
   if (!answer && soft) return false;
   if (conv && !answer) return end();
   draw(); if (answer && S.loud) { if (box || !speech) say(answer); else speech.end(answer); } else if (speech) hush(); speech = null; if (sent) setTimeout(sync, 5000);
