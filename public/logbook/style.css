@@ -60,3 +60,4 @@ dialog{border:0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));margi
 dialog img{width:100%;display:block;margin-top:12px}#toast{position:fixed;left:50%;translate:-50%;bottom:calc(var(--nav) + 14px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:6px;z-index:5;width:max-content;max-width:88vw}#toast:empty{display:none}
 @media (min-width:641px){#book{inset:18px 0 calc(var(--nav) + 8px);box-shadow:0 0 0 8px #091722}}
 @media (prefers-reduced-motion:reduce){.w{animation:none}#lamp{transition:none}}
+.said{margin-top:4px}.said summary{cursor:pointer;color:var(--soft);padding:9px 0;text-decoration:underline;text-underline-offset:3px}.said p{margin:0 0 9px;padding-left:12px;border-left:2px solid var(--rule)}.said p.jij{border-left-color:currentColor}.said b{display:block;font-size:14px;font-weight:600;color:var(--soft)}

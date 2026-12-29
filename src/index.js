@@ -51,6 +51,7 @@
 
 import { filmAll } from "./glo_film.js";   // the short film of their week in the hut's diary, ready in the morning
 import { backupAll } from "./glo_log.js";
+import { backupSaid } from "./glo_said.js";
 import { studyAll } from "./glo_music.js";   // new songs in Glovia get a kind, an energy and a subject by themselves
 import { take as gloTake } from "./glo.js";
 import { DurableObject } from "cloudflare:workers";
@@ -1273,7 +1274,7 @@ export default {
   // the cron in wrangler.jsonc (every 30 minutes): FUNDA WATCH reads funda.nl,
   // and Mend sends the daily check-up reminders that are due (src/mend.js, same Web Push sender)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([filmAll(env), backupAll(env), fundaCron(env, fundaPush(env)), mendCron(env, fundaPush(env)), studyAll(env, (k) => (what, mine, all) => gloTake(env, k, what, mine, all))]));
+    ctx.waitUntil(Promise.allSettled([filmAll(env), backupAll(env), backupSaid(env), fundaCron(env, fundaPush(env)), mendCron(env, fundaPush(env)), studyAll(env, (k) => (what, mine, all) => gloTake(env, k, what, mine, all))]));
   },
 };
 

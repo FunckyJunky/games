@@ -92,3 +92,10 @@ One Glovia: while JAM WITH GLOVIA runs on his FM-1 synth and it is on WiFi, she 
 - `forget` also takes the words themselves out of the kept talks. Erasing everything erases them too.
 - In Claude: the tool `read_talks`, and `recall` and `wake_glovia` know the talks as well.
 - Tests: `node tools/glovia/said.test.mjs`, `node tools/glovia/said.page.mjs`.
+- Talks as Glovia in Claude: `wake_glovia` gives a talk id, and Claude sends the lines with `keep_talk` (`addSaid`: what comes twice is kept once). It depends on Claude calling it.
+- Every night a copy of all talks: R2 `said/<k>/<day>.json.gz` (`backupSaid`), the last ten nights and the first of every month.
+- He reads them himself in the logbook, under a day ("Lees het gesprek"; `?me=1`).
+
+## What she hears (29 December 2026)
+
+The speech recognition is told one language at the start. It was the language of his last sentence, so after one Ukrainian sentence his Dutch came in as nonsense. Now `hearsMost` takes what he spoke most in his last 14 sentences, Dutch when in doubt. In ElevenLabs: key words (names and places he uses), and `language_detection` is also called when a sentence only makes sense out loud in another language. `EARS` in `app.js` tells her how to read a misheard sentence.

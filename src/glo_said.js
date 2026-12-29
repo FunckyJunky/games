@@ -2,6 +2,7 @@
 // What somebody else in the room said is not kept (app.js leaves it out). sec: "this stays between us": only the one of the house it was told to ever gets it, and Claude never.
 //   GET  /api/glo/said?who=glovia                          -> {ok, l: [{id, t, m, who, sec, x}]}   the newest talks, as much as fits
 //   GET  /api/glo/said?who=glovia&q=words&from=ms&to=ms    -> {ok, l: [{id, t, m, who, l: ["Them: ..", ..]}]}   searched, or a day
+//   GET  /api/glo/said?me=1&from=ms&to=ms                 -> {ok, l}   a day whole, for his own logbook
 //   POST /api/glo/said {l: [{id, t, m, who, sec, x}]}      -> {ok, ids}   keeps them
 //   POST /api/glo/said {op: "forget", q}                   -> {ok, n}     takes the lines with all these words out of every talk
 const J = { "content-type": "application/json", "cache-control": "no-store" }, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: J }), WHO = ["glovia", "sailor", "fisher", "ship"], NEWEST = 40000, BIG = 200000;
@@ -39,9 +40,28 @@ export async function forgetSaid(env, k, q) {
   for (const r of R) { const L = r.x.split("\n"), l = L.filter((x) => { const p = plain(x); return !W.every((w) => p.includes(w)); }); if (l.length === L.length) continue; n += L.length - l.length; const x = l.join("\n"); S.push(x.trim() ? env.DB.prepare(`UPDATE glo_said SET x = ?, n = ? WHERE k = ? AND id = ?`).bind(x, plain(x), k, r.id) : env.DB.prepare(`DELETE FROM glo_said WHERE k = ? AND id = ?`).bind(k, r.id)); }
   for (let i = 0; i < S.length; i += 20) await env.DB.batch(S.slice(i, i + 20)); return n;
 }
-export async function burnSaid(env, k) { await table(env); await env.DB.prepare(`DELETE FROM glo_said WHERE k = ?`).bind(k).run(); }
+/** every talk of a stretch of time whole, for himself in his logbook: also what stays between him and one of them */
+export async function mineSaid(env, k, from, to) { await table(env); return (await env.DB.prepare(`SELECT id, t, m, who, sec, x FROM glo_said WHERE k = ? AND t >= ? AND t < ? ORDER BY t LIMIT 200`).bind(k, from, to).all()).results || []; }
+/** a talk that goes on in a chat in Claude: the new lines come behind the ones that are there. What is sent twice is kept once */
+export async function addSaid(env, k, id, who, lines, now = Date.now()) {
+  await table(env); const r = await env.DB.prepare(`SELECT t, m, x FROM glo_said WHERE k = ? AND id = ?`).bind(k, id).first(), old = r ? r.x.split("\n") : []; let same = 0;
+  for (let n = Math.min(old.length, lines.length); n > 0; n--) if (old.slice(-n).every((x, i) => x === lines[i])) { same = n; break; }
+  const L = lines.slice(same), t0 = r ? r.t - r.m * 6e4 : now - 6e4, m = Math.max(1, Math.round((now - t0) / 6e4)); if (!L.length) return { n: 0, t: r ? r.t : now, m: r ? r.m : 1 }; const x = [...old, ...L].join("\n").slice(-BIG);
+  await env.DB.prepare(`INSERT INTO glo_said (k, id, t, m, who, sec, x, n) VALUES (?, ?, ?, ?, ?, 0, ?, ?) ON CONFLICT(k, id) DO UPDATE SET t = excluded.t, m = excluded.m, x = excluded.x, n = excluded.n`).bind(k, id, now, m, WHO.includes(who) ? who : "glovia", x, plain(x)).run(); return { n: L.length, t: now, m };
+}
+// the copy of the night, beside the one of the journal (glo_log.js): R2 said/<k>/<day>.json.gz, all talks whole. The last ten nights, and the first of every month for good
+const files = async (env, k) => { const o = []; let c; do { const l = await env.MUSIC.list({ prefix: `said/${k}/`, cursor: c }); o.push(...l.objects.map((q) => q.key)); c = l.truncated ? l.cursor : null; } while (c); return o; };
+export async function backupSaid(env, now = Date.now()) {
+  if (!env.DB || !env.MUSIC) return 0; let n = 0; try { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)), g = (t) => p.find((q) => q.type === t).value, day = `${g("year")}-${g("month")}-${g("day")}`; if (+g("hour") < 3) return 0; await table(env);
+    for (const { k } of (await env.DB.prepare(`SELECT k FROM glo_said GROUP BY k HAVING MAX(t) > ? LIMIT 20`).bind(now - 3 * 864e5).all()).results || []) { const have = await files(env, k), key = `said/${k}/${day}.json.gz`; if (have.includes(key)) continue; const l = []; let last = "";
+      for (;;) { const R = (await env.DB.prepare(`SELECT id, t, m, who, sec, x FROM glo_said WHERE k = ? AND id > ? ORDER BY id LIMIT 200`).bind(k, last).all()).results || []; l.push(...R); if (R.length < 200) break; last = R.at(-1).id; }
+      const z = await new Response(new Response(JSON.stringify({ day, l })).body.pipeThrough(new CompressionStream("gzip"))).arrayBuffer(); await env.MUSIC.put(key, z, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { n: String(l.length) } }); n++;
+      const old = have.filter((q) => !q.endsWith("-01.json.gz")).sort().slice(0, -9); if (old.length) await env.MUSIC.delete(old); } } catch (e) { console.log("glo said backup", String(e && e.message).slice(0, 100)); } return n;
+}
+export async function burnSaid(env, k) { await table(env); await env.DB.prepare(`DELETE FROM glo_said WHERE k = ?`).bind(k).run(); if (env.MUSIC) { const F = await files(env, k); if (F.length) await env.MUSIC.delete(F); } }
 export async function gloSaid(env, k, method, url, b) {
   const q = url.searchParams, who = WHO.includes(q.get("who")) ? q.get("who") : "";
+  if (method === "GET" && q.get("me")) return json({ ok: true, l: await mineSaid(env, k, Number(q.get("from")) || 0, Number(q.get("to")) || 0) });
   if (method === "GET") return json({ ok: true, l: q.has("q") || q.has("from") ? await findSaid(env, k, { who, q: String(q.get("q") || "").slice(0, 200), from: Number(q.get("from")) || 0, to: Number(q.get("to")) || 0 }) : await lastSaid(env, k, who) });
   if (method === "POST" && b.op === "forget") return json({ ok: true, n: await forgetSaid(env, k, String(b.q || "").slice(0, 200)) });
   if (method === "POST" && Array.isArray(b.l)) return json({ ok: true, ids: await keepSaid(env, k, b.l) });
