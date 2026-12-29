@@ -23,19 +23,21 @@
     constructor(t) { this.t0 = t; this.g = null; this.m = null; this.held = false; this.last = t; this.turns = []; this.told = {}; this.floor = -60; this.b = null; this.coughs = []; this.snores = []; this.mute = t + 4000; this.prev = -60; }
     /** minutes that he lies still; -1 when the phone cannot feel */
     still(t) { return this.g ? (t - this.last) / 6e4 : -1; }
+    /** minutes since he moved, coughed or said something: snoring does not count, then he sleeps */
+    calm(t) { return (t - (this.act ?? this.t0)) / 6e4; }
     /** may she say something about it now? Moving along with him is always allowed, that makes no sound */
     may(k, t) { const m = REST[k] ?? 5; if (this.told[k] && t - this.told[k] < m * 6e4) return false; if (k != 'up' && k != 'down' && this.told.any && t - this.told.any < 45e3) return false; this.told[k] = this.told.any = t; return true; }
     /** she speaks: what the phone hears and feels of that is hers */
     hers(t, ms) { this.mute = Math.max(this.mute, t + ms + 1200); }
     feel(x, y, z, t) { const v = [x, y, z]; if (!this.g) { this.g = [...v]; this.rest = [...v]; this.last = t; return null; } const g = this.g, d = Math.hypot(...v.map((q, i) => q - g[i])); v.forEach((q, i) => { g[i] += (q - g[i]) * .12; }); const a = g.reduce((q, w, i) => q + w * this.rest[i], 0) / (Math.hypot(...g) * Math.hypot(...this.rest) || 1), tilt = Math.acos(Math.max(-1, Math.min(1, a))) * 57.3;
       if (d > .1) { this.last = t; if (!this.m) this.m = { a: t, n: 0, top: 0 }; this.m.n++; this.m.z = t; this.m.top = Math.max(this.m.top, d); }
-      if (!this.held && (tilt > 28 && d > .1 || d > 5)) { this.held = true; this.m = null; return 'up'; }
-      if (this.held) { if (t - this.last > 3500) { this.held = false; this.rest = [...g]; this.m = null; return 'down'; } return null; }
-      if (this.m && t - this.m.z > 1500) { const m = this.m; this.m = null; if (tilt > 4) this.rest = [...g]; if (m.n >= 6 && m.z - m.a >= 350 && t > this.mute) { this.turns = [...this.turns.filter(q => t - q < 15 * 6e4), t]; if (this.turns.length >= 4) { this.turns = this.turns.slice(-1); return 'woel'; } return 'turn'; } } return null; }
+      if (!this.held && (tilt > 28 && d > .1 || d > 5)) { this.held = true; this.m = null; this.act = t; return 'up'; }
+      if (this.held) { if (t - this.last > 3500) { this.held = false; this.rest = [...g]; this.m = null; this.act = t; return 'down'; } this.act = t; return null; }
+      if (this.m && t - this.m.z > 1500) { const m = this.m; this.m = null; if (m.n >= 3 && (t > this.mute || m.top > .4)) this.act = t; if (tilt > 4) this.rest = [...g]; if (m.n >= 6 && m.z - m.a >= 350 && (t > this.mute || m.top > .4)) { this.turns = [...this.turns.filter(q => t - q < 15 * 6e4), t]; if (this.turns.length >= 4) { this.turns = this.turns.slice(-1); return 'woel'; } return 'turn'; } } return null; }
     /** db: how loud (0 = as loud as it gets), hz: where the middle of the sound lies */
     hear(db, hz, t) { if (!isFinite(db)) db = -90; const was = this.prev; this.prev = db; this.floor += db < this.floor ? (db - this.floor) * .2 : Math.min(.02, (db - this.floor) * .002); if (t < this.mute || this.held) { this.b = null; return null; } const up = db - this.floor;
-      if (up > 30 && db > -24 && db - was > 14) { this.b = null; this.mute = t + 2500; this.bangs = [...(this.bangs || []).filter(q => t - q < 9e4), t]; if (this.bangs.length > 2) { this.loud = t + 10 * 6e4; } return t < (this.loud || 0) ? null : 'bang'; }   // more than two in a row is a party or the television, not a fright
-      if (up > 11) { if (!this.b) this.b = { a: t, z: t, s: 0, n: 0, top: db }; const b = this.b; b.z = t; b.s += hz; b.n++; b.top = Math.max(b.top, db); return null; } const b = this.b; if (!b || t - b.z < 140) return null; this.b = null; const ms = b.z - b.a + 50, h = b.s / b.n;
+      if (up > 30 && db > -24 && db - was > 14) { this.b = null; this.act = t; this.mute = t + 2500; this.bangs = [...(this.bangs || []).filter(q => t - q < 9e4), t]; if (this.bangs.length > 2) { this.loud = t + 10 * 6e4; } return t < (this.loud || 0) ? null : 'bang'; }   // more than two in a row is a party or the television, not a fright
+      if (up > 11) { if (!this.b) this.b = { a: t, z: t, s: 0, n: 0, top: db }; const b = this.b; b.z = t; b.s += hz; b.n++; b.top = Math.max(b.top, db); return null; } const b = this.b; if (!b || t - b.z < 140) return null; this.b = null; const ms = b.z - b.a + 50, h = b.s / b.n; if (ms >= 90 && ms <= 6000 && h > 750 && b.top - this.floor > 14) this.act = t;   // his voice, a cough, rustling in bed
       if (ms >= 90 && ms <= 650 && h > 800 && b.top - this.floor > 16) { this.coughs = [...this.coughs.filter(q => t - q < 2600), t]; if (this.coughs.length == 2) { this.coughs = []; return 'cough'; } return null; }
       if (ms >= 350 && ms <= 2600 && h < 750) { const S = this.snores, gap = S.length ? b.a - S.at(-1) : 0; if (S.length && (gap < 2200 || gap > 8000)) this.snores = [b.a]; else S.push(b.a); const L = this.snores; if (L.length >= 5) { const G = L.slice(1).map((q, i) => q - L[i]), m = G.reduce((a_, q) => a_ + q, 0) / G.length; this.snores = []; if (G.every(q => Math.abs(q - m) < m * .35)) return 'snore'; } } return null; }
   }
