@@ -99,3 +99,13 @@ One Glovia: while JAM WITH GLOVIA runs on his FM-1 synth and it is on WiFi, she 
 ## What she hears (29 December 2026)
 
 The speech recognition is told one language at the start. It was the language of his last sentence, so after one Ukrainian sentence his Dutch came in as nonsense. Now `hearsMost` takes what he spoke most in his last 14 sentences, Dutch when in doubt. In ElevenLabs: key words (names and places he uses), and `language_detection` is also called when a sentence only makes sense out loud in another language. `EARS` in `app.js` tells her how to read a misheard sentence.
+
+## Her song book (his wish, 29 December 2026)
+
+`public/glovia/lied.js`: 17 well-known songs without rights, as notes (five Ukrainian). Only composers who died more than 70 years ago and folk songs; the Ukrainian melodies were checked against printed song books. She gets at them with app_do `sounds` ("play Shchedryk on the fiddle", "a Ukrainian song", "what is in your song book").
+
+- `chords`: she finds the chords herself. Every bar (half a bar in 4/4) weighs which chord of the key holds its notes, then the best way through the whole song.
+- `render`: melody, chords, bass and a beat are counted from one start and written into one piece of sound, so they cannot drift. `Deun.song` plays it: it goes down while she or he speaks, like her band.
+- To add a song: notes in eighths, `|` for a bar. The test refuses a bar that does not add up.
+- On the FM-1 they do not play yet: its firmware (JAM WITH GLOVIA, sources not in this repository) knows no way to receive notes. `Lied.notes` and `Lied.chords` give what it would need. When he asks for a song while the FM-1 plays, the record there pauses and the song sounds on the phone.
+- Tests: `node tools/glovia/lied.test.mjs`, `node tools/glovia/lied.page.mjs <folder>` (writes every song as wav).
