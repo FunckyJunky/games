@@ -13,7 +13,8 @@ window.Fm1Stage = class {
   // one flowing movement, both ways: p is 1 when the little screen fills everything, and 0 when you see the whole FM-1. The hut of the app (hut: its canvas) shrinks into the screen of the FM-1, and
   // when the FM-1 goes off you fly back through that screen, and there she stands in her hut
   go(to, t, sec) { this.p0 = this.p ?? 1; this.p1 = to; this.t0 = t; this.dur = Math.max(.25, sec * Math.abs(to - this.p0)); }
-  enter(t) { if (this.st == 'in' || this.st == 'er') return; if (this.st == 'weg') this.p = 1; this.st = 'in'; this.close = 0; this.go(0, t, this.still ? .01 : 2.3); }
+  // direct: the app has just opened, so she is there already
+  enter(t, direct) { if (this.st == 'in' || this.st == 'er') return; if (direct) { this.st = 'er'; this.close = 0; this.p = this.p0 = this.p1 = 0; this.t0 = t; this.dur = 1; return; } if (this.st == 'weg') this.p = 1; this.st = 'in'; this.close = 0; this.go(0, t, this.still ? .01 : 2.3); }
   leave(t) { if (this.st == 'weg' || this.st == 'uit') return; if (this.still) { this.st = 'weg'; return; } this.m0 = this.st == 'er' ? 0 : null; this.st = 'uit'; this.go(1, t, 2.1); if (this.p > .98) this.st = 'weg'; }
   zoom(t = performance.now()) { if (this.st != 'er') return; this.close = this.close ? 0 : 1; this.go(this.close, t, .9); }
   // notes of the last seconds, one after the other
