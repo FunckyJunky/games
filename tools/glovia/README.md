@@ -94,6 +94,7 @@ One Glovia: while JAM WITH GLOVIA runs on his FM-1 synth and it is on WiFi, she 
 - Tests: `node tools/glovia/said.test.mjs`, `node tools/glovia/said.page.mjs`.
 - Talks as Glovia in Claude: `wake_glovia` gives a talk id, and Claude sends the lines with `keep_talk` (`addSaid`: what comes twice is kept once). It depends on Claude calling it.
 - Every night a copy of all talks: R2 `said/<k>/<day>.json.gz` (`backupSaid`), the last ten nights and the first of every month.
+- Talks from before this, and talks a phone lost: `oldSaid` brings them home from ElevenLabs, fifteen every half hour, as soon as the secret `GLO_ELEVEN_KEY` is there (a key that may read ElevenLabs Agents).
 - He reads them himself in the logbook, under a day ("Lees het gesprek"; `?me=1`).
 
 ## What she hears (29 December 2026)
