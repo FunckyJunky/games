@@ -594,7 +594,7 @@ public/                 the website
   other/stay/           Forwards to Stay at error.blue/games/stay (it started here, unlisted).
   other/praat/          Praat: a calm, simple Claude for on a phone (talk, photo of a letter, type; Dutch, Ukrainian, English). Not in
                         the menu; opens only with a personal link (/other/praat/#k=<code>&n=<name>, D1 praat_link keeps the hash
-                        and the limit per month). src/praat.js, secret PRAAT_ANTHROPIC_KEY; speech in via /api/stt, speech out is the
+                        and the limit per month). src/praat.js, secrets PRAAT_ANTHROPIC_KEY and PRAAT_ELEVENLABS_KEY (live speech in; without it Whisper), speech out is the
                         phone's own voice. Conversations stay on the phone.
                         hoofd/ is the main app of the family member (#k=<other code>, D1 praat_family): messages that the two Claudes
                         pass on (praat_msg), an own Claude, the report (praat_log, only after the person said yes in the simple app),
