@@ -212,7 +212,10 @@ function speakNice() {
     going = false; if (me === turn && over && !q.length) { speaking = false; draw(); next(250); }
   };
   const one = (p) => { p = p.trim(); if (!p || me !== turn) return; lang ||= tongue(" " + p + " "); q.push({ text: p, url: nice() ? fetchVoice(p, lang, before) : "" }); before = p; go(); };
-  const add = (all) => { for (const m of all.slice(from).matchAll(/[^]*?[.!?\n]+(?=\s)/g)) { one(m[0]); from += m[0].length; } };
+  const add = (all) => {
+    for (const m of all.slice(from).matchAll(/[^]*?[.!?\n]+(?=\s)/g)) { one(m[0]); from += m[0].length; }
+    const c = !from && all.match(/^[^]{24,}?[,;:](?=\s)/); if (c) { one(c[0]); from = c[0].length; }   // the very first words: do not wait for the end of a long sentence
+  };
   return { add, end: (all) => { add(all); one(all.slice(from)); over = true; go(); } };
 }
 const wake = () => { if (syn && !syn.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; syn.speak(u); } if (!speaking) { player.onended = player.onerror = null; player.src = HUSH; player.play().catch(() => {}); } };   // iPhone: only after a tap
@@ -262,17 +265,17 @@ async function read(r) {
   try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 1); } } take(buf); } finally { live = ""; }
   return d;
 }
-const ask = () => run("ask", { lang: S.heard || S.lang, messages: pack() });
+const ask = (dr) => run("ask", { lang: S.heard || S.lang, messages: pack() }, false, dr && dr.res ? dr : null);
 async function tellNote(m) {                                  // Claude tells it in its own words; without Claude she still gets the message itself
   if (m.open || busy) return; m.open = true; save();
   if (await run("tell", { id: m.id, lang: S.heard || S.lang }, true)) return;
   problem = null; draw(); const r = reads(); if (S.loud) say(m.text); if (conv && (!S.loud || !r)) next(1500 + m.text.length * 70);
 }
-async function run(path, what, soft) {
+async function run(path, what, soft, dr) {
   busy = true; problem = null; waiting = "think"; draw();
   let answer = "", sent = "";
   try {
-    const r = await fetch("/api/praat/" + path, { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify(what), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
+    const r = (dr && await dr.res.catch(() => null)) || await fetch("/api/praat/" + path, { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify(what), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
     const d = await read(r);
     if (d.ok) { answer = d.text; sent = d.sent || ""; for (const m of S.chat) if ((d.told || []).includes(m.id)) m.open = true; } else problem = T.nl.e[d.error] ? d.error : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
@@ -284,12 +287,11 @@ async function run(path, what, soft) {
   if (conv && (!S.loud || !r)) next(1500 + answer.length * 70);            // no sign from this phone when it has finished reading
   return !!answer;
 }
-function tell(text, jpg, lang) {
+const asked = (chat, m) => { const o = chat.filter((x) => x.role === "user" || x.role === "assistant").at(-1); return [...chat.filter((x) => x !== o || o.role !== "user"), m]; };   // without a question that never got its answer
+function tell(text, jpg, lang, dr) {
   if (text) S.heard = lang || tongue(" " + text + " ");
   if (busy || (!text && !jpg)) return;
-  const o = S.chat.filter((m) => m.role === "user" || m.role === "assistant").at(-1);
-  if (o && o.role === "user") S.chat.splice(S.chat.indexOf(o), 1);   // a question that never got its answer
-  S.chat.push({ role: "user", text, ...(jpg ? { jpg } : {}) }); save(); ask();
+  S.chat = asked(S.chat, { role: "user", text, ...(jpg ? { jpg } : {}) }); save(); ask(dr);
 }
 
 // ---------- typing
@@ -348,20 +350,32 @@ async function listen() {
     r.floor = v < r.floor ? v : Math.min(.03, r.floor * (1 + secs * .15));        // how loud the room itself is
     r.buf.push(new Float32Array(d)); r.n += d.length;
     $("ball").style.setProperty("--v", Math.min(.7, v * 5).toFixed(2));
-    if (v > Math.max(.012, r.floor * 2.5)) { r.heard += secs; if (r.quiet > .3) r.early = null; r.quiet = 0; } else r.quiet += secs;
+    if (v > Math.max(.012, r.floor * 2.5)) { r.heard += secs; if (r.quiet > .3) { r.early = null; drop(r); } r.quiet = 0; } else r.quiet += secs;
     if (r.heard < .25) { if (r.n / r.rate > 20) { idle++; free(r); if (idle > 1) end(); else listen(); } return; }   // nobody says anything
     if (r.live && W && W.ready && !r.early) { if (!r.sent) r.sent = Math.max(0, r.buf.length - Math.ceil(.8 * r.rate / 2048)); if (r.buf.length - r.sent > 2) send(r); }
-    if (r.quiet > .7 && !r.early && (r.live || r.n / r.rate < 25)) r.early = heardSoFar(r);     // already work it out; thrown away if she goes on
-    if (r.quiet > (W && W.ready ? 1.2 : 1.5) || r.n / r.rate > 55) stop();
+    if (r.quiet > (r.live && W && W.ready ? .45 : .7) && !r.early && (r.live || r.n / r.rate < 25)) { const p = r.early = heardSoFar(r); p.then((o) => { if (R === r && r.early === p && o.text) r.draft = draft(o); }); }     // already work it out; thrown away if she goes on
+    if (r.quiet > (W && W.ready ? 1 : 1.5) || r.n / r.rate > 55) stop();
   };
   r.src.connect(p); p.connect(ctx.destination); button();
 }
-function free(r) { if (R === r) R = null; if (navigator.audioSession) setTimeout(() => { if (!R) navigator.audioSession.type = "playback"; }, 0); if (r.node) { r.node.onaudioprocess = null; r.node.disconnect(); } if (r.src) r.src.disconnect(); if (r.stream) r.stream.getTracks().forEach((x) => x.stop()); button(); }
+function free(r) { if (R === r) R = null; drop(r); if (navigator.audioSession) setTimeout(() => { if (!R) navigator.audioSession.type = "playback"; }, 0); if (r.node) { r.node.onaudioprocess = null; r.node.disconnect(); } if (r.src) r.src.disconnect(); if (r.stream) r.stream.getTracks().forEach((x) => x.stop()); button(); }
+// Claude already starts on an answer in the short silence in which we wait whether she goes on. If she does, it is thrown away: the server
+// then sends no message and writes no report for it (it waits a moment to hear that)
+function draft(o) {
+  const id = Math.random().toString(36).slice(2, 12).padEnd(10, "0"), ac = new AbortController(), chat = S.chat, was = S.heard;
+  S.heard = o.lang || tongue(" " + o.text + " "); S.chat = asked(chat, { role: "user", text: o.text });
+  const res = fetch("/api/praat/ask", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.heard, messages: pack(), draft: id }), signal: ac.signal });
+  S.chat = chat; S.heard = was; res.catch(() => {}); return { id, ac, res, text: o.text };
+}
+function drop(r) {
+  const d = r.draft; if (!d) return; r.draft = null; d.ac.abort();
+  fetch("/api/praat/drop", { method: "POST", keepalive: true, headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ id: d.id }) }).catch(() => {});
+}
 // ElevenLabs' live recognition: it hears along while she talks and knows the languages apart. One connection for a whole talk; sound goes
 // out only from the moment that she speaks. When it is not there or falls silent, the recording goes to Whisper instead.
 let W = null, hearing = "";
 async function ears() {
-  if (W) return; const w = W = { ready: false, wait: null };
+  if (W) return; const w = W = { ready: false, waits: [], part: "" }, give = (d) => { const f = w.waits.shift(); if (f) f(d); };   // waits = who asked for the words so far, in order
   try {
     const d = await (await fetch("/api/praat/ears", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.heard || S.lang }) })).json();
     if (!d.ok || W !== w || !conv) { w.dead = true; return; }
@@ -369,11 +383,12 @@ async function ears() {
     w.ws.onmessage = (e) => {
       const m = JSON.parse(e.data), k = m.message_type;
       if (k === "session_started") w.ready = true;
-      else if (k === "partial_transcript") { if (R && m.text) { hearing = [...R.parts, m.text].join(" "); draw(); } }
-      else if (k === "committed_transcript_with_timestamps") { if (w.wait) { w.wait({ text: m.text || "", lang: (m.language_code || "").slice(0, 2) }); w.wait = null; } }
+      else if (k === "partial_transcript") { w.part = m.text || w.part; if (R && m.text) { hearing = [...R.parts, m.text].join(" "); draw(); } }
+      else if (k === "committed_transcript_with_timestamps") { w.part = ""; give({ text: m.text || "", lang: (m.language_code || "").slice(0, 2) }); }
+      else if (/throttled/.test(k)) { const p = w.part; w.part = ""; give({ text: p, lang: "" }); }   // too little new sound to work out: what we have is all there is
       else if (/error|exceeded|exhausted|unaccepted|rate_limited|overflow|invalid/.test(k)) w.ws.close();
     };
-    w.ws.onclose = w.ws.onerror = () => { w.ready = false; w.dead = true; if (w.wait) { w.wait(null); w.wait = null; } };
+    w.ws.onclose = w.ws.onerror = () => { w.ready = false; w.dead = true; while (w.waits.length) give(null); };
   } catch (e) { w.dead = true; }
 }
 function deaf() { if (W && W.ws) W.ws.close(); W = null; hearing = ""; }
@@ -387,7 +402,7 @@ function send(r, commit) {                                     // the sound sinc
 // what she said up to now: from the live one, else from the recording
 async function heardSoFar(r) {
   if (r.live && W && W.ready) {
-    const got = new Promise((ok) => { W.wait = ok; setTimeout(() => ok(null), 2500); }); send(r, true); const d = await got;
+    const w = W, got = new Promise((ok) => { w.waits.push(ok); setTimeout(() => ok(w.part ? { text: w.part, lang: "" } : null), 1500); }); send(r, true); const d = await got;
     if (d) { if (d.text.trim()) r.parts.push(d.text.trim()); if (d.lang) r.lang = d.lang; return { text: r.parts.join(" ").slice(0, 2000), lang: ["nl", "uk", "ru", "en"].includes(r.lang) ? r.lang : "" }; }
   }
   r.live = false; return hear(wav(r));
@@ -406,11 +421,12 @@ function wav(r) {
   return v.buffer;
 }
 async function stop() {
-  const r = R; if (!r) return; const got = r.early || (r.n ? heardSoFar(r) : { text: "" }); free(r); wake();
+  const r = R; if (!r) return; const got = r.early || (r.n ? heardSoFar(r) : { text: "" }), d = { draft: r.draft }; r.draft = null; free(r); wake();
   busy = true; waiting = "hear"; problem = null; draw();
   const o = await got; busy = false; waiting = ""; hearing = "";
+  if (d.draft && (!conv || o.text !== d.draft.text)) drop(d);
   if (!conv) return draw();
-  if (o.text) { idle = 0; tell(o.text, undefined, o.lang); return; }
+  if (o.text) { idle = 0; tell(o.text, undefined, o.lang, d.draft); return; }
   if (o.problem) { problem = o.problem; end(); return; }
   if (++idle > 2) { problem = "quiet"; end(); } else { draw(); listen(); }
 }

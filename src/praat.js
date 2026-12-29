@@ -14,6 +14,7 @@
 //   POST /api/praat/hear           body: a WAV -> {ok, text, lang}: Whisper (stt.js), when the live one is not there. It guesses the language and
 //                                  is often wrong about short sentences, so when it is not sure they are listened to again in each language
 //   POST /api/praat/share {on}     the person's own choice: may family read a short report? Off also deletes it
+//                                  draft = begun while she may still go on; POST /api/praat/drop {id}: she did, forget it
 //   POST /api/praat/voice {text, lang, before?} -> an MP3: one piece of an answer in a voice of ElevenLabs. Anything else: the phone uses its own
 //   POST /api/praat/prefs {lang, name, size, loud, stay} -> {ok, at}   stay = a phone that is always on: screen stays lit, new messages sound
 // Header X-Praat-Family (the main app):
@@ -193,22 +194,23 @@ export function showable(text) {
 async function think(env, h, cap, model, sys, q, onText) {
   if (!env.PRAAT_ANTHROPIC_KEY) return { error: "off", status: 503 };
   const m = month(), most = Math.ceil((q.tokens + sys.length / 2) * model.in + MAX_OUT * model.out);
-  await env.DB.prepare(`INSERT OR IGNORE INTO praat_use (month, h) VALUES (?, ?)`).bind(m, h).run();
-  const took = await env.DB.prepare(`UPDATE praat_use SET micro = micro + ?1, n = n + 1 WHERE month = ?2 AND h = ?3 AND micro + ?1 <= ?4`).bind(most, m, h, cap).run();
-  if (!took.meta.changes) return { error: "month", status: 429 };
+  // she is waiting: the call to Claude starts at once, and is broken off when this month's money turns out to be gone
+  const ac = new AbortController(), stop = setTimeout(() => ac.abort(), 75000), paid = env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO praat_use (month, h) VALUES (?, ?)`).bind(m, h),
+    env.DB.prepare(`UPDATE praat_use SET micro = micro + ?1, n = n + 1 WHERE month = ?2 AND h = ?3 AND micro + ?1 <= ?4 RETURNING n`).bind(most, m, h, cap)]).then((x) => x[1].results.length > 0);
   const settle = (real) => env.DB.prepare(`UPDATE praat_use SET micro = MAX(0, micro + ?) WHERE month = ? AND h = ?`).bind(Math.ceil(real) - most, m, h).run();
   const call = (extra) => fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST", signal: AbortSignal.timeout(75000),
+    method: "POST", signal: ac.signal,
     headers: { "x-api-key": env.PRAAT_ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: model.id, max_tokens: MAX_OUT, system: sys, messages: q.messages, ...(onText ? { stream: true } : {}), ...extra }),
   });
-  let r, d;
-  try { r = await call(model.extra); if (r.status === 400) { const e = await r.clone().text(); if (!/credit balance/i.test(e)) { console.log("praat: plain call", e.slice(0, 200)); r = await call({}); } } } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
+  let r, d; const first = call(model.extra); first.catch(() => {});
+  if (!(await paid)) { clearTimeout(stop); ac.abort(); return { error: "month", status: 429 }; }
+  try { r = await first; if (r.status === 400) { const e = await r.clone().text(); if (!/credit balance/i.test(e)) { console.log("praat: plain call", e.slice(0, 200)); r = await call({}); } } } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
   if (!r.ok) {                                                // why, for the site's log: only the kind of fault, never what was said
     const e = ((await r.json().catch(() => 0)) || {}).error || {}; console.log("praat: Claude said no", r.status, String(e.type).slice(0, 60), String(e.message).slice(0, 200)); await settle(0); return { error: /credit balance/i.test(e.message) ? "credit" : r.status === 401 || r.status === 403 ? "off" : "busy", status: 502 };
   }
   try { d = onText ? await pieces(r, onText) : await r.json(); } catch (e) { return { error: "busy", status: 502 }; }
-  const u = d.usage || {};
+  clearTimeout(stop); const u = d.usage || {};
   if (u.output_tokens != null) await settle((u.input_tokens || 0) * model.in + u.output_tokens * model.out);
   const text = (d.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").replace(/\*\*|^#+ /gm, "").trim();
   return text ? { text } : { error: "busy", status: 502 };
@@ -245,7 +247,7 @@ async function arrive(env, f, text, push, own) {
 const okPrefs = (p) => (p && Object.hasOwn(LANGS, p.lang) && typeof p.name === "string" && p.name.length <= 30 && SIZES.includes(p.size) && typeof p.loud === "boolean" && typeof p.stay === "boolean" ? { lang: p.lang, name: p.name.trim(), size: p.size, loud: p.loud, stay: p.stay, at: Date.now() } : null);
 const readPrefs = (f) => { try { return JSON.parse(f.prefs); } catch (e) { return null; } };
 const tidy = (env) => env.DB.batch([`praat_msg`, `praat_log`].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE at < ?`).bind(Date.now() - KEEP)));
-const KEY = /^[A-Za-z0-9_-]{24,64}$/, BAD = () => json({ error: "bad" }, 400);
+const DRAFT = /^[a-z0-9]{10}$/, KEY = /^[A-Za-z0-9_-]{24,64}$/, BAD = () => json({ error: "bad" }, 400);
 
 export async function handlePraat(request, env, url, push, ctx) {
   if (!env.DB) return json({ error: "off" }, 503);
@@ -291,11 +293,11 @@ const speech = (env, lang, text, before, model_id = "eleven_flash_v2_5") => fetc
 async function voice(env, h, b) {
   if (!env.PRAAT_ELEVENLABS_KEY) return json({ error: "off", why: "geen sleutel" });
   if (!Object.hasOwn(VOICES, b.lang) || typeof b.text !== "string" || !b.text.trim() || b.text.length > 1500) return BAD();
-  const n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, ?) ON CONFLICT(day, h) DO UPDATE SET n = n + excluded.n RETURNING n`).bind(new Date().toISOString().slice(0, 10), "voice:" + h, b.text.length).first();
-  if (n.n > VOICE_DAY) return json({ error: "off", why: "genoeg voor vandaag" });
+  const count = env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, ?) ON CONFLICT(day, h) DO UPDATE SET n = n + excluded.n RETURNING n`).bind(new Date().toISOString().slice(0, 10), "voice:" + h, b.text.length).first();
   const text = b.text.replace(/[\[\]<>*]/g, "").trim(), before = typeof b.before === "string" ? b.before.slice(-200) : ""; let why = "geen antwoord"; const t = Date.now();
   for (const model_id of ["eleven_flash_v2_5", "eleven_v4_turbo"]) {
     const r = await speech(env, b.lang, text, before, model_id);
+    if ((await count).n > VOICE_DAY) { if (r && r.body) await r.body.cancel(); return json({ error: "off", why: "genoeg voor vandaag" }); }
     if (r && r.ok) { console.log("praat: voice", model_id, b.lang, Date.now() - t); return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } }); }
     why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 220) : why; console.log("praat: no voice", model_id, why); if (!r || r.status === 401 || r.status === 429) break;
   }
@@ -334,7 +336,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     if (d.ok && !sure) {
       const slav = (l) => ["uk", "ru", "be", "bg", "mk", "pl", "cs", "sk", "sr", "hr", "bs", "sl"].includes(l), cyr = (x) => /[а-яіїєґ]/i.test(x), all = second ? [await second] : [];
       if (guess === "uk" || guess === "ru" || guess === "nl") all.push(d);
-      if (!(slav(guess) && slav(last)) && !(guess === "nl" && last)) all.push(...await Promise.all(Object.keys(SPEAKS).filter((l) => l !== guess && l !== last).map(as)), ...(guess === "en" ? [d] : []));
+      if (!(slav(guess) && slav(last)) && !(guess === "nl" && last)) all.push(...await Promise.race([Promise.all(Object.keys(SPEAKS).filter((l) => l !== guess && l !== last).map(as)), new Promise((ok) => setTimeout(() => ok([]), 3000))]), ...(guess === "en" ? [d] : []));
       const fits = all.filter((x) => x.ok && x.text && cyr(x.text) === (x.lang === "uk" || x.lang === "ru"));   // Dutch written in Russian letters is no Dutch
       const score = (x) => (x.fit ?? -1) + (x.lang === last ? .1 : 0) + (x.lang === guess ? .05 : 0) - (x.lang === "en" && own !== "en" ? .1 : 0);
       if (fits.length) d = fits.reduce((a, b) => (score(b) > score(a) ? b : a));
@@ -351,6 +353,11 @@ async function simple(request, env, url, f, what, push, ctx) {
     // the first words of a voice that has not spoken for a while take two seconds: wake it now, while she is still talking
     if (f.nice && ctx) ctx.waitUntil(speech(env, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl", "Ok.").then((r) => r && r.arrayBuffer()).catch(() => {}));
     const e = await ear(env, 900); return json(e.token ? { ok: true, url: earsUrl(e.token, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl") } : { error: "off" });
+  }
+  if (what === "drop") {
+    if (typeof b.id !== "string" || !DRAFT.test(b.id)) return BAD();
+    const day = new Date().toISOString().slice(0, 10); await env.DB.batch([env.DB.prepare(`DELETE FROM praat_ears WHERE h LIKE 'drop:%' AND day < ?`).bind(day), env.DB.prepare(`INSERT OR IGNORE INTO praat_ears (day, h, n) VALUES (?, ?, 1)`).bind(day, "drop:" + h + b.id)]);
+    return json({ ok: true });
   }
   if (what === "voice") return f.nice ? voice(env, h, b) : json({ error: "off" });
   if (what === "share") {
@@ -371,7 +378,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     return json({ ok: true });
   }
   if (what !== "ask" && what !== "tell") return json({ error: "bad" }, 404);
-  const lang = Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl";
+  const lang = Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl", draft = typeof b.draft === "string" && DRAFT.test(b.draft) ? b.draft : "";
   let note = null;
   if (what === "tell") { note = Number.isInteger(b.id) && await env.DB.prepare(`SELECT id, claude, text FROM praat_msg WHERE id = ? AND h = ? AND up = 0`).bind(b.id, h).first(); if (!note) return BAD(); }
   const q = note ? { messages: [{ role: "user", content: [{ type: "text", text: `<message>${bare(note.text)}</message>` }] }], tokens: note.text.length } : clean(b.messages); if (!q) return BAD();
@@ -394,6 +401,8 @@ async function simple(request, env, url, f, what, push, ctx) {
   return new Response(readable, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "content-encoding": "identity" } });
 
   async function after(s) {
+    // begun before we knew whether she had finished talking: did she go on, then this answer never happened
+    if (draft) { await new Promise((ok) => setTimeout(ok, 1500)); if (await env.DB.prepare(`SELECT 1 FROM praat_ears WHERE h = ?`).bind("drop:" + h + draft).first()) return; }
     if (note) { await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE id = ? AND h = ?`).bind(note.id, h).run(); return; }
     if (news.length) await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 0 AND id <= ?`).bind(h, news.at(-1).id).run();
     if (share) await env.DB.prepare(`INSERT INTO praat_log (h, at, line, call) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM praat_family WHERE h = ?1 AND share = 1)`)   // only if it is still on
