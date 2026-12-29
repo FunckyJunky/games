@@ -310,7 +310,7 @@ $("file").onchange = async () => {
     const k = Math.min(1, 1568 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
     c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
-    tell(t("letter"), c.toDataURL("image/jpeg", .85).split(",")[1]);
+    const jpg = c.toDataURL("image/jpeg", .85).split(",")[1]; if (window.scanned) window.scanned(jpg); tell(t("letter"), jpg);
   } catch (e) { problem = "pic"; draw(); } finally { URL.revokeObjectURL(u); }
 };
 
@@ -351,7 +351,7 @@ async function listen() {
     r.buf.push(new Float32Array(d)); r.n += d.length;
     $("ball").style.setProperty("--v", Math.min(.7, v * 5).toFixed(2));
     if (v > Math.max(.012, r.floor * 2.5)) { r.heard += secs; if (r.quiet > .3) { r.early = null; drop(r); } r.quiet = 0; } else r.quiet += secs;
-    if (r.heard < .25) { if (r.n / r.rate > 20) { idle++; free(r); if (idle > 1) end(); else listen(); } return; }   // nobody says anything
+    if (r.heard < .25) { if (r.n / r.rate > 20) { idle++; free(r); if (idle > (window.scanned ? 14 : 1)) end(); else listen(); } return; }   // nobody says anything
     if (r.live && W && W.ready && !r.early) { if (!r.sent) r.sent = Math.max(0, r.buf.length - Math.ceil(.8 * r.rate / 2048)); if (r.buf.length - r.sent > 2) send(r); }
     if (r.quiet > (r.live && W && W.ready ? .45 : .7) && !r.early && (r.live || r.n / r.rate < 25)) { const p = r.early = heardSoFar(r); p.then((o) => { if (R === r && r.early === p && o.text) r.draft = draft(o); }); }     // already work it out; thrown away if she goes on
     if (r.quiet > (W && W.ready ? 1 : 1.5) || r.n / r.rate > 55) stop();
@@ -428,7 +428,7 @@ async function stop() {
   if (!conv) return draw();
   if (o.text) { idle = 0; tell(o.text, undefined, o.lang, d.draft); return; }
   if (o.problem) { problem = o.problem; end(); return; }
-  if (++idle > 2) { problem = "quiet"; end(); } else { draw(); listen(); }
+  if (++idle > (window.scanned ? 14 : 2)) { if (!window.scanned) problem = "quiet"; end(); } else { draw(); listen(); }
 }
 // after an answer: listen again, once it has been read out (or there was time to read it)
 let pause = 0;
@@ -512,6 +512,8 @@ async function sync(first) {                                   // messages from 
   if (conv) news(); else if (S.stay || S.loud) ring();
 }
 sync(true); setInterval(sync, 20000); setInterval(() => { if (conv) sync(); }, 5000); document.addEventListener("visibilitychange", () => sync());
+// the same app as a picture: a secretary at her desk (../../../praat-kantoor). Only with ?kantoor in the address
+if (/[?&]kantoor/.test(location.search)) { document.body.classList.add("kantoor"); import("/other/praat/kantoor/kantoor.js?1").catch(() => document.body.classList.remove("kantoor")); }
 </script>
 </body>
 </html>
