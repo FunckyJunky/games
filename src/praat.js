@@ -43,7 +43,7 @@
 import { praatClaude } from "./praat_claude.js";
 import { handleStt } from "./stt.js";
 
-// ordinary talk: the quick one, without thinking first, because she is waiting. Photos of letters, telling a message without turning it
+// ordinary talk: the quick one, without thinking first, because she is waiting. Not in Ukrainian and Russian: there it makes mistakes that hurt the ear. Photos of letters, telling a message without turning it
 // round, and whether to answer for the family member: the careful one. in/out = micro-dollars per token
 const QUICK = { id: "claude-haiku-5-5", in: .1, out: .5, extra: { thinking: { type: "disabled" }, output_config: { effort: "low" } } };
 const CAREFUL = { id: "claude-sonnet-5-6", in: 2, out: 10, extra: { output_config: { effort: "low" } } };
@@ -412,7 +412,7 @@ async function simple(request, env, url, f, what, push, ctx) {
   const line = (o) => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
   const work = (async () => {
     let shown = "", t1 = 0;
-    const a = await think(env, h, f.cap, note || q.messages.some((m) => m.content.some((c) => c.type === "image")) ? CAREFUL : QUICK, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
+    const a = await think(env, h, f.cap, note || lang === "uk" || lang === "ru" || q.messages.some((m) => m.content.some((c) => c.type === "image")) ? CAREFUL : QUICK, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
     console.log("praat: ms", t1, Date.now() - t0);
     if (a.error) return line({ error: a.error });
     const s = split(a.text);
