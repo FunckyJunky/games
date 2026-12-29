@@ -1,0 +1,15 @@
+// every talk word for word (src/glo_said.js and brain.js saidText), against a made-up database: node tools/glovia/said.test.mjs
+import {DatabaseSync} from 'node:sqlite';import assert from 'assert';import fs from 'fs';const T=new URL('./glo_said.tmp.mjs',import.meta.url);fs.copyFileSync(new URL('../../src/glo_said.js',import.meta.url),T);process.on('exit',()=>fs.rmSync(T,{force:true}));
+const{gloSaid,lastSaid,findSaid,forgetSaid,burnSaid,keepSaid}=await import(T);await import('../../public/other/glovia/brain.js');
+const db=new DatabaseSync(':memory:'),st=(q,a=[])=>({bind:(...a)=>st(q,a),async all(){return{results:db.prepare(q).all(...a).map(r=>({...r}))}},async run(){return{meta:{changes:Number(db.prepare(q).run(...a).changes)}}}}),env={DB:{prepare:q=>st(q),async batch(l){for(const s of l)await s.run()}}};
+const U=q=>new URL('https://x/api/glo/said'+q),K='k1',t=Date.now()-864e5,J=async r=>(await r).json();
+const L=[{id:'a',t:t-9e7,m:3,who:'glovia',x:'Them: Mijn fiets heeft een lekke band.\nGlovia: O nee. Ga je hem zelf plakken?\nThem: Ja, morgen in de schuur.'},{id:'b',t,m:2,who:'fisher',sec:1,x:'Them: Dit blijft tussen ons: ik koop een boot.\nHarmen: Nou.'},{id:'c',t:t+1000,m:1,who:'glovia',x:'Them: Я сьогодні втомився.\nGlovia: Відпочинь трохи.'}];
+let j=await J(gloSaid(env,K,'POST',U(''),{l:L}));assert.deepEqual(j.ids,['a','b','c']);await keepSaid(env,K,[{...L[0],x:'Them: kort'}]);
+j=await J(gloSaid(env,K,'GET',U('?who=glovia'),{}));assert.deepEqual(j.l.map(q=>q.id),['c','a'],'a secret stays with the one it was told to');assert.equal(j.l[1].x,L[0].x,'a shorter one never replaces a longer one');
+assert.deepEqual((await lastSaid(env,K,'fisher')).map(q=>q.id),['c','b','a']);assert.deepEqual((await lastSaid(env,'k2','glovia')),[]);
+let f=await findSaid(env,K,{who:'glovia',q:'fietsen plakken'});assert.equal(f[0].id,'a');assert(f[0].l.includes('Them: Ja, morgen in de schuur.'));assert.equal((await findSaid(env,K,{who:'glovia',q:'втомився'}))[0].id,'c');
+assert.equal((await findSaid(env,K,{who:'glovia',q:'boot'})).length,0);assert.equal((await findSaid(env,K,{q:'boot'})).length,0,'Claude never hears a secret');assert.equal((await findSaid(env,K,{who:'fisher',q:'boot'})).length,1);
+assert.deepEqual((await findSaid(env,K,{who:'glovia',from:t-1e4,to:t+1e4})).map(q=>q.id),['c']);assert.equal(await forgetSaid(env,K,'lekke band'),1);assert(!(await lastSaid(env,K,'glovia'))[1].x.includes('lekke'));
+const{Brain}=Glo,b=new Brain();b.S.talks=[{id:'z',t:t-5e8,m:2,at:1,who:'glovia',g:'Over de tuin.'},{id:'y',t:t-6e8,m:2,at:1,who:'fisher',p:'Geheim ding.'}];const s=b.saidText(L,'glovia');
+assert(s.includes('Mijn fiets')&&s.includes('Over de tuin.')&&!s.includes('boot')&&!s.includes('Geheim'));assert(s.indexOf('Mijn fiets')<s.indexOf('втомився'));assert(b.saidText(L,'fisher').includes('ONLY BETWEEN'));assert.equal(new Brain().saidText([]),'');
+assert(b.saidText([{id:'q',t,m:1,who:'glovia',x:'Them: '+'x'.repeat(9e4)}]).length<18000);assert(b.dayIn('gisteren'));assert.equal(b.dayIn('fiets'),null);await burnSaid(env,K);assert.deepEqual(await lastSaid(env,K,'glovia'),[]);console.log('every talk, word for word: all good');

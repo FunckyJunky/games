@@ -38,6 +38,7 @@
 // D1: glo_pair (h, k, v, at): v = the code, locked with the number itself. glo_link (h, k, tz, at), glo_user (k, at, data), glo_ping (k, t, la, lo, ac), glo_use (day, k, n).
 
 import { gloLog, record, burnLog } from "./glo_log.js";
+import { gloSaid, burnSaid } from "./glo_said.js";
 import { build } from "./glo_build.js";   // an approved idea starts its own building
 import { song } from "./glo_song.js";
 import { around } from "./glo_around.js";
@@ -266,6 +267,7 @@ export async function handleGlo(request, env, url) {
   if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
   if (path === "/api/glo/jam") return jam(request, env, k, b, (what, mine, all) => take(env, k, what, mine, all));
   if (path === "/api/glo/log") return gloLog(env, k, method, url, b);   // error.blue/logbook
+  if (path === "/api/glo/said") return gloSaid(env, k, method, url, b);   // every talk word for word
   if (path === "/api/glo/synclog" && method === "GET") return syncs(env, k);
   if (path === "/api/glo/app" && (method === "GET" || method === "POST")) return gloApp(env, k, method, b, (what, mine, all) => take(env, k, what, mine, all));   // error.blue/glovia, the settings of Glovia on the FunKey
   if (path === "/api/glo/data") {
@@ -287,7 +289,7 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at), auto });
     }
     if (method === "DELETE") {
-      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await burnLog(env, k).catch(() => {}); await forgetJam(env, k).catch(() => {}); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
+      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await burnLog(env, k).catch(() => {}); await burnSaid(env, k); await forgetJam(env, k).catch(() => {}); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_pair WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });

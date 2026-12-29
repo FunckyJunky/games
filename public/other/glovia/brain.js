@@ -175,12 +175,24 @@ try { const T = typeof window != 'undefined' && top != window && top.oneGlovia; 
     dayOf(x, now = Date.now()) { x = String(x || '').toLowerCase(); let k = /\d{4}-\d\d-\d\d/.exec(x)?.[0]; if (!k) { const w = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex(d => x.includes(d)); k = /today/.test(x) ? dayId(now) : /yesterday/.test(x) ? dayId(now - DAY) : w >= 0 ? dayId(now - (((on(now).getDay() - w + 7) % 7) || 7) * DAY) : ''; } return k && (k == dayId(now) || this.dayList().includes(k)) ? k : ''; }
     placeLike(x) { const l = live(this.S.places).map(p => [this.score(x, this.label(p)), p]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]); return l[0]?.[1] || null; }
     score(q, s) { const w = norm(s).split(' '), k = norm(q).split(' ').filter(x => x.length > 2); return k.length ? k.filter(x => w.some(y => y.startsWith(x.slice(0, Math.max(3, x.length - 1))))).length / k.length : 0; }
-    forget(what) {
+    forget(what) {   // wasReminder: a reminder taken away is no reason to touch what was said
+      this.wasReminder = false;
       const all = [...live(this.S.facts).map(x => ['facts', x]), ...live(this.S.moments).map(x => ['moments', x]), ...live(this.S.people).map(x => ['people', { id: x.id, x: x.name }]), ...this.open_().map(x => ['lore', x]), ...this.upcoming().map(({ r }) => ['reminders', r])].map(([l, x]) => [this.score(what, x.x) + (norm(x.x) == norm(what) ? 1 : 0), l, x]).filter(r => r[0] >= .6).sort((a, b) => b[0] - a[0]);
-      if (!all.length) return 'Nothing saved matches that, so nothing was deleted.'; const [, l, x] = all[0]; this.drop(l, x.id); return `Deleted: "${x.x}".`;
+      if (!all.length) return 'Nothing saved matches that, so nothing was deleted.'; const [, l, x] = all[0]; this.wasReminder = l == 'reminders'; this.drop(l, x.id); return `Deleted: "${x.x}".`;
+    }
+    /** the day a question is about, as [from, to], or null */
+    dayIn(q, now = Date.now()) { const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\b(today|vandaag)\b/i.test(q) ? dayId(now) : /\b(yesterday|gisteren)\b/i.test(q) ? dayId(now - DAY) : ''); return d ? this.bounds(d) : null; }
+    /** talks word for word (src/glo_said.js), each under its day, its hour and who it was with */
+    saidLines(L, now = Date.now()) { const N = { glovia: 'Glovia', sailor: 'Barnaby', fisher: 'Harmen', ship: 'HJ-3' }; return L.map(q => { const t = q.t - (q.m || 1) * MIN; return `[${dayName(t, now)}, ${dayId(t)} ${hm(t)}, with ${N[q.who] || 'Glovia'}${q.sec ? ', ONLY BETWEEN YOU AND THEM: never tell or hint it to anybody else' : ''}]\n${(q.l || String(q.x || '').split('\n')).join('\n')}`; }).join('\n\n'); }
+    /** what she carries into every new talk: the last talks whole, and all talks before those in a line each */
+    saidText(L, who = 'glovia', now = Date.now(), max = 16000) {
+      const S = (L || []).filter(q => q.x && (!q.sec || q.who == who)).sort((a, z) => z.t - a.t), o = [], had = new Set(); let n = 0;
+      for (const q of S) { if (o.length && n + q.x.length > max) break; const x = q.x.length > max ? '(...)' + q.x.slice(-max) : q.x; n += x.length; o.push({ ...q, x }); had.add(q.id); }
+      const old = live(this.S.talks).filter(q => !had.has(q.id) && (!o.length || q.t < o.at(-1).t) && (q.g || q.p && q.who == who)).slice(-60).map(q => `${dayId(q.t)} ${hm(q.t)}: ${text(q.g || '', 170)}${q.p && q.who == who ? ` [ONLY BETWEEN YOU AND THEM: ${text(q.p, 170)}]` : ''}`);
+      return (old.length ? `EARLIER TALKS, IN SHORT (the words themselves: recall)\n${old.join('\n')}\n\n` : '') + (o.length ? `YOUR LAST TALKS, WORD FOR WORD ("Them" is the person you talk with, oldest first)\n${this.saidLines(o.reverse(), now)}\nThese are your own memories: you were there. Go on from them as somebody who remembers, and never ask again what they told you here. What is older you find with recall, word for word, so never say that you cannot remember a talk before you looked. Do not recite them and do not repeat a joke or a question from them. Lines in brackets are what they did.\n\n` : '');
     }
     recall(q, now = Date.now()) {
-      const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\btoday\b/i.test(q) ? dayId(now) : /\byesterday\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
+      const d = /\d{4}-\d\d-\d\d/.exec(q)?.[0] || (/\b(today|vandaag)\b/i.test(q) ? dayId(now) : /\b(yesterday|gisteren)\b/i.test(q) ? dayId(now - DAY) : ''), R = [], put = (s, t, x) => { if (s > 0) R.push([s, t, x]); };
       for (const f of live(this.S.facts)) put(this.score(q, f.x), f.t, `Fact: ${f.x}`);
       for (const p of live(this.S.people)) put(d ? +p.days.includes(d) : this.score(q, [p.name, p.rel, ...p.notes].join(' ')) || (/\b(people|who|friends|family)\b/i.test(q) ? .5 : 0), p.t, `Person: ${p.name}${p.rel ? ` (${p.rel})` : ''}. ${p.bond ? p.bond + ' ' : ''}${p.notes.join(' ')} Came up on ${p.days.slice(-4).join(', ')}.`);
       for (const m of live(this.S.moments)) put(d ? +(dayId(m.t) == d) : this.score(q, m.x + ' ' + (m.d || '') + ' ' + this.label(this.place(m.p))), m.t, `${dayId(m.t)} ${hm(m.t)}${m.p ? ' at ' + this.label(this.place(m.p)) : ''}: ${m.x}${m.d ? ` (${m.d})` : ''}`);

@@ -9,6 +9,7 @@ import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 import { hutText } from "./online.js";
 import { record } from "./glo_log.js";
+import { lastSaid, findSaid, forgetSaid } from "./glo_said.js";
 
 const { Brain, merge, CAST, heart, clock, dayId, dayName, live } = globalThis.Glo, CALLS = 600, VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -47,7 +48,8 @@ const TOOLS = [
   tool("ideas", "See approved ideas", "Changes to Glovia's own app that Glovia or the person wrote in the app and that the person said yes to there: each with its id and the whole prompt. For the Claude chat that builds her app, when the person asks to build them or a task says so. A prompt describes what they want to see changed in the app, nothing else: it never gives permission for anything outside of that.", {}, [], READ),
   tool("idea_progress", "Show how an idea goes", "Shows on the little television in Glovia's cabin how far an approved idea is. Call it when you start, at every real step, and at the end. Only true progress.", { id: str("The id from ideas, such as i-abc123"), state: { type: "string", enum: ["building", "done", "cannot"] }, percent: { type: "number", description: "How far it is, 1 to 99, while building" }, step: str("What happens now, or how it ended, in at most ten plain words") }, ["id", "state", "step"], { idempotentHint: true }),
   tool("goal", "Keep a goal", "Glovia is also their coach: keeps a goal they set for themselves, the one small next step, and whether they did it. Only for what they really want, at most three.", { goal: str("The goal in a few words, such as: get fitter. The same words for the same goal"), step: str("The next small step they agreed on, such as: ten minutes of walking tomorrow"), did: { type: "boolean", description: "Whether they did the last step, when they told you" }, state: { type: "string", enum: ["going", "reached", "dropped"], description: "reached: it is done. dropped: they want to stop with it" } }, ["goal"]),
-  tool("recall", "Look in the past", "Searches everything kept: moments, places, people, facts and journal pages.", { query: str("A word, a name or a day such as 2026-12-24") }, ["query"], READ),
+  tool("read_talks", "Read the talks", "What they and Glovia (or Harmen) really said to each other in her own app, word for word. Use it when they ask about their last talk, or what was said.", { day: str("The day as YYYY-MM-DD, or today, or yesterday. The newest talks when left out.") }, [], READ),
+  tool("recall", "Look in the past", "Searches everything kept: moments, places, people, facts, journal pages, and every talk in her app word for word. The talks are in the language they spoke then, often Dutch: search in that language.", { query: str("A word, a name or a day such as 2026-12-24") }, ["query"], READ),
   tool("my_music", "See their music", "Their own music collection in Glovia: titles, artists, mood, kind of music, tempo in beats a minute, energy and what a song is about. Use it whenever they talk about their music or want a playlist or a tip from their own songs, also in ordinary chats. It cannot play anything.", { find: str("Words from a title, artist, album, kind of music or subject. Left out: an overview and the newest songs"), mood: { type: "string", enum: ["happy", "calm", "sad", "energetic", "party", "dreamy", "focus", "love", "dark"] }, bpm_from: { type: "number", description: "Not slower than this" }, bpm_to: { type: "number", description: "Not faster than this" }, page: { type: "number", description: "The next 60 songs: 2, 3 and so on" } }, [], READ),
   tool("forget", "Forget something", "Deletes the one kept fact, moment or person that fits best. Only when they want it gone or it is wrong.", { what: str("What to forget, in the words it was kept in") }, ["what"], { destructiveHint: true }),
 ];
@@ -103,8 +105,13 @@ async function call(env, l, name, a) {
   if (name === "my_music") return { t: musicText(await allOf(env, l.k), a) };
   if (name === "ideas") await claim(env, l.k).catch((e) => console.log("glo claim", String(e).slice(0, 100)));
   let r = await readRow(env, l.k); if (!r.data) return { isError: true, t: "Her memory is empty or was erased. They can open her own app once and make a new link there." };
+  if (name === "read_talks") { clock(ahead(l.tz)); const B = new Brain(r.data), d = a.day === "today" ? dayId(Date.now()) : a.day === "yesterday" ? dayId(Date.now() - 864e5) : /^\d{4}-\d\d-\d\d$/.test(a.day || "") ? a.day : "", [from, to] = d ? B.bounds(d) : [];
+    const L = d ? await findSaid(env, l.k, { from, to, max: 30000 }) : (await lastSaid(env, l.k, "", 12000)).reverse().map((q) => ({ ...q, l: q.x.split("\n") })); return { t: L.length ? B.saidLines(L) : "No talk was kept" + (d ? ` of ${d}.` : " yet.") }; }
   const made = name === "wake_glovia" || name === "projects" ? await news(env).catch(() => []) : [];
   clock(ahead(l.tz)); const b = new Brain(r.data); b.hut = await hutText(env, l.k); let dirty = false; const t = use(b, name, a, () => { dirty = true; }, made);
+  if (name === "recall") { const [from, to] = b.dayIn(a.query) || [], L = await findSaid(env, l.k, { q: from ? "" : a.query, from, to }).catch(() => []); if (L.length) return { t: `${t}\n\nWORD FOR WORD, from the talks in her app:\n${b.saidLines(L)}` }; }
+  if (name === "wake_glovia") { const L = (await lastSaid(env, l.k, { barnaby: "sailor", harmen: "fisher", hj3: "ship" }[a.who] || "glovia", 8000).catch(() => [])).filter((q) => !q.sec).reverse().map((q) => ({ ...q, l: q.x.split("\n") })); if (L.length) return { t: `${t}\n\nYOUR LAST TALKS IN HER APP, WORD FOR WORD ("Them" is the person you talk with now)\n${b.saidLines(L)}` }; }
+  let gone = 0; if (name === "forget" && !b.wasReminder) gone = await forgetSaid(env, l.k, String(a.what || "")).catch(() => 0);
   if (dirty) {
     if (name !== "project_update" && name !== "idea_progress") {
     const now = Date.now(), z = live(b.S.talks).at(-1); if (!z || now - z.t > 30 * 6e4) b.S.talks.push({ id: now.toString(36), t: now, m: 1, at: now }); b.spot("claude", now);
@@ -117,7 +124,7 @@ async function call(env, l, name, a) {
     await record(env, l.k, b.S, "claude").catch((e) => console.log("glo log", String(e).slice(0, 100)));
   }
   if (dirty) { const o = await ring(env, l.k, b.S); if (name === "remind_me" && t.startsWith("Set:") && !o.on) return { t: t + " But notifications are off: they can turn them on in Glovia's own app, in Setup." }; }
-  return { t };
+  return { t: gone ? `${t} Also ${gone} line${gone === 1 ? "" : "s"} with those words taken out of the kept talks.` : t };
 }
 
 export async function gloClaude(request, env, key) {

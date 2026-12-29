@@ -1,0 +1,49 @@
+// glo_said.js: every talk with Glovia word for word (his wish, 29 December 2026). Before this only a line of summary was kept of a talk. One row per talk, never overwritten by a shorter one.
+// What somebody else in the room said is not kept (app.js leaves it out). sec: "this stays between us": only the one of the house it was told to ever gets it, and Claude never.
+//   GET  /api/glo/said?who=glovia                          -> {ok, l: [{id, t, m, who, sec, x}]}   the newest talks, as much as fits
+//   GET  /api/glo/said?who=glovia&q=words&from=ms&to=ms    -> {ok, l: [{id, t, m, who, l: ["Them: ..", ..]}]}   searched, or a day
+//   POST /api/glo/said {l: [{id, t, m, who, sec, x}]}      -> {ok, ids}   keeps them
+//   POST /api/glo/said {op: "forget", q}                   -> {ok, n}     takes the lines with all these words out of every talk
+const J = { "content-type": "application/json", "cache-control": "no-store" }, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: J }), WHO = ["glovia", "sailor", "fisher", "ship"], NEWEST = 40000, BIG = 200000;
+let ready = null; const table = (env) => (ready ||= env.DB.batch([
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS glo_said (k TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, m INTEGER NOT NULL, who TEXT NOT NULL, sec INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL, n TEXT NOT NULL, PRIMARY KEY (k, id))`),
+  env.DB.prepare(`CREATE INDEX IF NOT EXISTS glo_said_t ON glo_said (k, t)`)]).catch((e) => { ready = null; throw e; }));
+export const plain = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const STOP = new Set("the and for you that this with what was wat dat het een van met voor over zei did say said about when who hoe wie wanneer ging heb had they them talk talks talked gesprek gesprekken".split(" "));
+/** the words to look for, each without its ending: gesprekken also finds gesprek */
+export const words = (q) => [...new Set(plain(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => (w.length > 5 ? w.slice(0, Math.max(5, w.length - 2)) : w)))].slice(0, 8);
+export async function keepSaid(env, k, L) {
+  await table(env); const ids = [], W = [];
+  for (const q of (Array.isArray(L) ? L : []).slice(0, 60)) { const id = String(q?.id || "").slice(0, 40), t = Number(q?.t), x = String(q?.x || "").trim().slice(-BIG); if (!id) continue; ids.push(id); if (!(t > 1.7e12) || !x) continue;
+    W.push(env.DB.prepare(`INSERT INTO glo_said (k, id, t, m, who, sec, x, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(k, id) DO UPDATE SET m = excluded.m, sec = MAX(sec, excluded.sec), x = excluded.x, n = excluded.n WHERE length(excluded.x) >= length(x)`).bind(k, id, t, Math.max(1, Math.round(Number(q.m) || 1)), WHO.includes(q.who) ? q.who : "glovia", q.sec ? 1 : 0, x, plain(x))); }
+  for (let i = 0; i < W.length; i += 20) await env.DB.batch(W.slice(i, i + 20)); return ids;
+}
+/** the newest talks as `who` may know them, whole, newest first, until `max` characters */
+export async function lastSaid(env, k, who = "", max = NEWEST) {
+  await table(env); const R = (await env.DB.prepare(`SELECT id, t, m, who, sec, x FROM glo_said WHERE k = ? AND (sec = 0 OR who = ?) ORDER BY t DESC LIMIT 40`).bind(k, who).all()).results || [], o = []; let n = 0;
+  for (const r of R) { if (o.length && n + r.x.length > max) break; n += r.x.length; o.push(r.x.length > max ? { ...r, x: r.x.slice(-max) } : r); } return o;
+}
+/** looks in every talk there ever was: words, or a stretch of time, or both */
+export async function findSaid(env, k, { who = "", q = "", from = 0, to = 0, max = 7000 } = {}) {
+  await table(env); const W = words(q), has = from > 0 && to > from; if (!W.length && !has) return [];
+  const hit = W.map(() => `(instr(n, ?) > 0)`), sql = `SELECT id, t, m, who, x${W.length ? `, ${hit.join(" + ")} AS s` : ""} FROM glo_said WHERE k = ? AND (sec = 0 OR who = ?)${has ? " AND t >= ? AND t < ?" : ""}${W.length ? ` AND (${hit.join(" OR ")})` : ""} ORDER BY ${W.length ? "s DESC, " : ""}t DESC LIMIT 12`;
+  const R = (await env.DB.prepare(sql).bind(...W, k, who, ...(has ? [from, to] : []), ...W).all()).results || [], o = []; let left = max;
+  for (const r of R) { if (left < 200) break; const L = r.x.split("\n"); let l = L;
+    if (W.length) { const S = L.map((x) => { const p = plain(x); return W.filter((w) => p.includes(w)).length; }), top = Math.max(...S), keep = new Set(); S.map((s, i) => [s, i]).filter((z) => z[0] && z[0] >= top - 1).sort((a, b) => b[0] - a[0]).slice(0, 5).forEach(([, i]) => { for (let j = i - 2; j <= i + 2; j++) if (L[j] !== undefined) keep.add(j); }); l = [...keep].sort((a, b) => a - b).flatMap((j, i, A) => (i && A[i - 1] !== j - 1 ? ["(...)", L[j]] : [L[j]])); }
+    const y = []; for (const x of l) { if (left - x.length < 0) { y.push("(...)"); left = 0; break; } y.push(x); left -= x.length; } o.push({ id: r.id, t: r.t, m: r.m, who: r.who, l: y }); }
+  return o.sort((a, b) => a.t - b.t);
+}
+/** he wants it gone: also the words themselves */
+export async function forgetSaid(env, k, q) {
+  await table(env); const W = words(q); if (!W.length) return 0; const R = (await env.DB.prepare(`SELECT id, x FROM glo_said WHERE k = ? AND ${W.map(() => `instr(n, ?) > 0`).join(" AND ")}`).bind(k, ...W).all()).results || []; let n = 0; const S = [];
+  for (const r of R) { const L = r.x.split("\n"), l = L.filter((x) => { const p = plain(x); return !W.every((w) => p.includes(w)); }); if (l.length === L.length) continue; n += L.length - l.length; const x = l.join("\n"); S.push(x.trim() ? env.DB.prepare(`UPDATE glo_said SET x = ?, n = ? WHERE k = ? AND id = ?`).bind(x, plain(x), k, r.id) : env.DB.prepare(`DELETE FROM glo_said WHERE k = ? AND id = ?`).bind(k, r.id)); }
+  for (let i = 0; i < S.length; i += 20) await env.DB.batch(S.slice(i, i + 20)); return n;
+}
+export async function burnSaid(env, k) { await table(env); await env.DB.prepare(`DELETE FROM glo_said WHERE k = ?`).bind(k).run(); }
+export async function gloSaid(env, k, method, url, b) {
+  const q = url.searchParams, who = WHO.includes(q.get("who")) ? q.get("who") : "";
+  if (method === "GET") return json({ ok: true, l: q.has("q") || q.has("from") ? await findSaid(env, k, { who, q: String(q.get("q") || "").slice(0, 200), from: Number(q.get("from")) || 0, to: Number(q.get("to")) || 0 }) : await lastSaid(env, k, who) });
+  if (method === "POST" && b.op === "forget") return json({ ok: true, n: await forgetSaid(env, k, String(b.q || "").slice(0, 200)) });
+  if (method === "POST" && Array.isArray(b.l)) return json({ ok: true, ids: await keepSaid(env, k, b.l) });
+  return json({ error: "GET or POST" }, 405);
+}

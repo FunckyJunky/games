@@ -83,3 +83,12 @@ One Glovia: while JAM WITH GLOVIA runs on his FM-1 synth and it is on WiFi, she 
 - **`public/glovia/fm1.js`**: the FM-1 on the desk. `fm1.png` and `fm1-keys.png` come from a real 3D scene made with the true measures (`tools/glovia/fm1/px.html`, `px.mjs`, `px.py`). `jam.wasm` is the drawing code of the FM-1 app itself (`w.c`; its sources are not in this repository).
 - Test: `node tools/glovia/jam.test.mjs`.
 
+## Every talk word for word (his wish, 29 December 2026)
+
+`src/glo_said.js`: table `glo_said`, a row per talk with everything he and she said. A talk is sent when it ends; without internet it waits on the phone (`glovia.said`). What somebody else in the room says is left out.
+
+- In every new talk (`brain.js` `saidText`): the last talks whole, up to 16,000 characters, and up to 60 earlier talks in one line each. Older words she finds with `recall`, by word or by day.
+- "This stays between us": only the one it was told to gets it back, and Claude never.
+- `forget` also takes the words themselves out of the kept talks. Erasing everything erases them too.
+- In Claude: the tool `read_talks`, and `recall` and `wake_glovia` know the talks as well.
+- Tests: `node tools/glovia/said.test.mjs`, `node tools/glovia/said.page.mjs`.
