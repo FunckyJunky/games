@@ -27,6 +27,7 @@
 //   GET    /api/glo/walk?p=la,lo;la,lo   the way on foot along a few points (src/glo_walk.js)
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
 //   GET PUT POST /api/glo/music...         their own MP3s, kept privately in R2 (src/glo_music.js)
+//   GET POST /api/glo/jam, GET /api/glo/fm1    the jam with her on the FM-1 synth (src/glo_jam.js)
 //   POST   /api/glo/funkey {ahead, files}    what they told the small Glovia on their FunKey, brought by error.sync (src/glo_funkey.js)
 //   GET /pods, POST /make, POST /say      error.online, Mini Glovia's hut on the phone: podcasts, a fresh show, their voices (src/online.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
@@ -51,6 +52,7 @@ import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
+import { fm1, jam, forgetJam } from "./glo_jam.js";
 import { app as gloApp, syncs } from "./glo_app.js";
 import { online, hutText } from "./online.js";
 
@@ -221,6 +223,7 @@ export async function handleGlo(request, env, url) {
   const path = url.pathname.replace(/\/$/, ""), method = request.method;
   if (path === "/api/glo") return json({ ok: true, mind: env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "llama" : "" });
   if (!env.DB) return json({ error: "No database on this site." }, 503);
+  if (path === "/api/glo/fm1") return fm1(request, env, url);   // the synth itself, without a code
   if (path.startsWith("/api/glo/claude/")) { await tables(env); return gloClaude(request, env, path.slice(16)); }
   if (path.startsWith("/api/glo/music/play/")) return method === "GET" || method === "HEAD" ? play(request, env, path.slice(20)) : json({ error: "GET" }, 405);
   if (path === "/api/glo/music" || path.startsWith("/api/glo/music/")) {   // before the body is read: a song is big
@@ -261,6 +264,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/pair" && method === "POST") return (await readRow(env, k)).data ? json({ ok: true, n: await pairNew(env, k, code) }) : json({ error: "Nothing is saved under this code yet." }, 404);
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
   if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
+  if (path === "/api/glo/jam") return jam(request, env, k, b, (what, mine, all) => take(env, k, what, mine, all));
   if (path === "/api/glo/log") return gloLog(env, k, method, url, b);   // error.blue/logbook
   if (path === "/api/glo/synclog" && method === "GET") return syncs(env, k);
   if (path === "/api/glo/app" && (method === "GET" || method === "POST")) return gloApp(env, k, method, b, (what, mine, all) => take(env, k, what, mine, all));   // error.blue/glovia, the settings of Glovia on the FunKey
@@ -283,7 +287,7 @@ export async function handleGlo(request, env, url) {
       return json({ ok: true, at: Math.max(at, base ? base + 1 : at), auto });
     }
     if (method === "DELETE") {
-      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await burnLog(env, k).catch(() => {}); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
+      await bell(env, k, { op: "clear" }).catch(() => {}); await burn(env, k); await burnMusic(env, k); await burnLog(env, k).catch(() => {}); await forgetJam(env, k).catch(() => {}); await env.DB.prepare(`DELETE FROM glo_sync WHERE k = ?`).bind(k).run().catch(() => {});
       await env.DB.batch([env.DB.prepare(`DELETE FROM glo_link WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_pair WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_user WHERE k = ?`).bind(k), env.DB.prepare(`DELETE FROM glo_ping WHERE k = ?`).bind(k),
         env.DB.prepare(`DELETE FROM glo_use WHERE k IN (?, ?, ?) AND day < ?`).bind("t:" + k, "w:" + k, "p:" + k, new Date().toISOString().slice(0, 10))]);
       return json({ ok: true });

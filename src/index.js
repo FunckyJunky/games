@@ -60,6 +60,7 @@ import { handleVoyageLink } from "./voyage_link.js";
 export { RlcdLink } from "./rlcd_link.js";
 export { MicroCam } from "./micro.js";
 export { GloviaBell } from "./glo_bell.js";
+export { GloviaJam } from "./glo_jam.js";
 import { handleMicro, setMicroPush } from "./micro.js";
 import { handleRlcdLink } from "./rlcd_link.js";
 import { setHfPush } from "./homefront.js";

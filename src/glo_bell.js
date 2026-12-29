@@ -47,6 +47,11 @@ export class GloviaBell {
       }
     }
     if (m.op === "unsub") s.subs = s.subs.filter((x) => x.endpoint !== m.endpoint);
+    if (m.op === "jam") {   // they jam with her on the FM-1 and the app is closed (src/glo_jam.js): once for every jam. The phones of the big app, or else those of the hut
+      const x = String(m.x || "").slice(0, 200), big = s.subs.length && s.mode !== "off", L = big ? s.subs : s.hut?.subs || []; s.dead = []; const msg = { title: "Glovia", body: x, tag: "jam", url: "/other/glovia/" };
+      const r = PUSH && x ? await Promise.allSettled(L.map(async (u) => [u, await PUSH.send(this.env, u, msg)])) : []; for (const o of r) if (o.status === "fulfilled" && (o.value[1] === 404 || o.value[1] === 410)) s.dead.push(o.value[0].endpoint);
+      s.subs = s.subs.filter((u) => !s.dead.includes(u.endpoint)); if (s.hut) s.hut.subs = s.hut.subs.filter((u) => !s.dead.includes(u.endpoint)); s.dead = []; await st.put("s", s); return json({ ok: true, phones: L.length });
+    }
     let text;
     if (m.op === "try") {
       const day = new Date().toISOString().slice(0, 10); if (s.tday !== day) { s.tday = day; s.tn = 0; } if (++s.tn > TRIES) return json({ ok: false, error: "enough" });

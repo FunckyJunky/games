@@ -75,3 +75,11 @@ He does not look at the screen then, so everything is told. She imagines that sh
 
 ## Her band (29 December 2026)
 `public/glovia/deun.js`: Glovia plays her tune out of "Learning Life From You" on two instruments of her own (`droom`: a pad with a fiddle in it and a horn far behind; `fiddle`: made of one bowed note of the song), and the whole song with six groups of instruments. He asks her in plain words (app_do `sounds`, see `Deun.text` and `plan`), or taps the instruments. The files come from his own Suno stems (fixed tempo, 162) and the MIDI of the singing; `*-lied` are her two instruments playing the sung melody of the whole song. The music goes down while she or he speaks. `gate` in stem.js keeps the song out of her ears: only what is clearly louder than the rest of the music goes to her. Checks: `node tools/glovia/deun.test.mjs`, `node tools/glovia/band.page.mjs <out>`.
+
+## Jamming on the FM-1 (29 December 2026)
+One Glovia: while JAM WITH GLOVIA runs on his FM-1 synth and it is on WiFi, she sits in it.
+- **`src/glo_jam.js`** (Durable Object `GloviaJam`): the FM-1 asks every 1.3 s over plain http (`/api/glo/fm1`), says how the jam goes and takes his wishes along. `wish()` turns words into its knobs, `KNOBS` has every knob by name. After two still minutes the jam goes into her memory as a moment (`jm: 1`, "FM-1" in the journal). When it starts and the app is closed: one notification (`op: "jam"` in `glo_bell.js`).
+- **`public/glovia/jam.js`**: asks how it goes, links the FM-1 (Opties, Jammen met de FM-1), tells her what sounds (`text`, read by `one.js`) and takes her tool calls: `app_do sounds` with "fm1 ...". The agent itself was not changed.
+- **`public/glovia/fm1.js`**: the FM-1 on the desk. `fm1.png` and `fm1-keys.png` come from a real 3D scene made with the true measures (`tools/glovia/fm1/px.html`, `px.mjs`, `px.py`). `jam.wasm` is the drawing code of the FM-1 app itself (`w.c`; its sources are not in this repository).
+- Test: `node tools/glovia/jam.test.mjs`.
+
