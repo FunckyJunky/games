@@ -44,7 +44,7 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
 <main id="set" hidden>
   <h2>Mijn app</h2>
   <label>Mijn naam <input type="text" id="fname" maxlength="30"><small>Zo heet je in haar app.</small></label>
-  <div><button class="sec" id="bell">Meldingen aanzetten</button> <small id="bellS"></small></div>
+  <div><button class="sec" id="bell">Meldingen aanzetten</button> <small id="bellS"></small><br><small>Je krijgt alleen een melding als Claude denkt dat jij iets moet doen. De rest staat gewoon hier.</small></div>
   <label class="t"><input type="checkbox" id="auto"><span>Mijn Claude mag zelf antwoorden</span></label>
   <label>Wat mijn Claude haar mag vertellen <textarea id="facts" maxlength="2000" placeholder="Bijvoorbeeld: zondag kom ik om 14.00 uur koffie drinken."></textarea><small>Staat het antwoord hier niet bij, dan komt de vraag bij jou.</small></label>
   <h2>Haar telefoon</h2>
@@ -57,7 +57,7 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
   <label class="t"><input type="checkbox" id="loud"><span>Antwoorden voorlezen</span></label>
   <label>Humor van Claude <select id="humor"><option value="0">Weinig</option><option value="1">Gewoon</option><option value="2">Veel</option></select></label>
   <label>Hoe Claude praat <select id="talk"><option value="0">Heel kort</option><option value="1">Gewoon</option><option value="2">Gezellig, praat meer</option></select></label>
-  <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan. Bij een bericht klinkt ook een belletje.</small></span></label>
+  <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan, zolang de app open staat.</small></span></label>
   <label>Tips voor haar Claude <textarea id="tips" maxlength="600" placeholder="Bijvoorbeeld: praat rustig en gebruik korte zinnen."></textarea><small id="tipS"></small></label>
   <h2>Kosten</h2>
   <label>Hoogstens per maand, voor beide apps <select id="cap"></select><small id="used"></small></label>
@@ -95,7 +95,7 @@ function draw() {
   $("st").textContent = note; if (now === drawn) return; drawn = now; v.replaceChildren();
   if (tab === "msg") {
     if (!D.msgs.length) v.append(el("p", "", "Nog geen berichten. Schrijf er een, of laat haar tegen Claude zeggen: geef door dat ..."));
-    for (const m of D.msgs) { const b = el("div", "m" + (m.up ? (m.done ? "" : " wait") : " me"), m.text); b.append(el("small", "", (m.claude ? "Je Claude, " : "") + when(m.at) + (m.up && !m.done ? ", wacht op jou" : ""))); v.append(b); }
+    for (const m of D.msgs) { const b = el("div", "m" + (m.up ? (m.done ? "" : " wait") : " me"), m.text); b.append(el("small", "", (m.claude ? (m.up ? "Doorgestuurd, van haar Claude, " : "Je Claude, ") : "") + when(m.at) + (m.up && !m.done ? ", wacht op jou" : ""))); v.append(b); }
   } else if (tab === "chat") {
     if (!S.chat.length) v.append(el("p", "", "Vraag bijvoorbeeld: heeft ze nog iets gestuurd? Of: zeg dat ik om zes uur kom."));
     for (const m of S.chat) { v.append(el("div", "m" + (m.role === "user" ? " me" : ""), m.text)); if (m.sent) v.append(el("div", "line", "Verstuurd: " + m.sent)); }
@@ -125,6 +125,7 @@ function phone() {
   const l = [min < 3 ? "Haar app staat nu open." : "Laatst gezien: " + (min < 60 ? min + " minuten geleden." : when(D.seen) + ".")];
   if (i && i.bat != null) l.push("Batterij " + i.bat + "%" + (i.chg ? ", aan de lader." : "."));
   if (i && i.mic) l.push({ granted: "Microfoon werkt.", denied: "Microfoon staat uit in haar telefoon.", prompt: "Microfoon is nog niet toegestaan." }[i.mic]);
+  if (i && !i.bell) l.push("Meldingen staan uit op haar telefoon.");
   if (i && !i.voice) l.push("Haar telefoon heeft geen stem voor deze taal.");
   $("phone").textContent = l.join(" ");
 }

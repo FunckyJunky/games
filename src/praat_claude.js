@@ -14,11 +14,11 @@ const tools = (n) => [
     tips: str("Replaces all tips on how Claude talks to them, at most 600 letters"), facts: str(`Replaces all facts that may be used to answer ${n}, such as the person's plans, at most 2000 letters`) }, [], { readOnlyHint: false, destructiveHint: true, idempotentHint: true }),
 ];
 
-async function use(env, f, name, a) {
+async function use(env, f, name, a, push) {
   const n = nameOf(f);
   if (name === "send_message") {
     const t = typeof a.text === "string" ? a.text.trim() : ""; if (!t || t.length > 1000) throw "The message is empty or too long. Nothing was sent.";
-    await send(env, f.h, t); return `Sent to ${n}: "${t}"`;
+    await send(env, f, t, push); return `Sent to ${n}: "${t}"`;
   }
   if (name === "read_updates") {
     const m = await lastMsgs(env, f.h, 20), l = await reportLines(env, f, 20);
@@ -44,7 +44,7 @@ async function use(env, f, name, a) {
   throw "Unknown tool.";
 }
 
-export async function praatClaude(request, env, f) {
+export async function praatClaude(request, env, f, push) {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   let m; try { const raw = await request.text(); if (raw.length > 60000) throw 0; m = JSON.parse(raw); } catch (e) { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
   const one = async (r) => {
@@ -53,7 +53,7 @@ export async function praatClaude(request, env, f) {
     if (r.method === "initialize") return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "praat", title: "Praat", version: "1.0.0" }, instructions: `Praat connects the person with ${nameOf(f)}, a family member who has a simple Claude app. Use it only when the person wants to send something there, hear how it goes, or change that app.` });
     if (r.method === "ping") return ok({});
     if (r.method === "tools/list") return ok({ tools: tools(nameOf(f)) });
-    if (r.method === "tools/call") try { return ok({ content: [{ type: "text", text: await use(env, f, p.name, p.arguments || {}) }] }); } catch (e) { return ok({ content: [{ type: "text", text: typeof e === "string" ? e : "It did not work. Try again later." }], isError: true }); }
+    if (r.method === "tools/call") try { return ok({ content: [{ type: "text", text: await use(env, f, p.name, p.arguments || {}, push) }] }); } catch (e) { return ok({ content: [{ type: "text", text: typeof e === "string" ? e : "It did not work. Try again later." }], isError: true }); }
     return { jsonrpc: "2.0", id: r.id, error: { code: -32601, message: "Method not found" } };
   };
   if (Array.isArray(m)) { const o = []; for (const x of m.slice(0, 10)) { const y = await one(x); if (y) o.push(y); } return o.length ? json(o) : new Response(null, { status: 202 }); }
