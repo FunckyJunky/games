@@ -32,6 +32,7 @@ A line of an old song is going through your head today, from "${s[0]}": "${s[1]}
   return `\n\nSONGS
 You know these old Ukrainian songs. Quote only these words, exactly as they stand, and make up no others:
 ${SONGS.map((s) => `- ${s[0]}: "${s[1]}"${s[2] ? ` (tune: ${s[2]})` : ""}`).join("\n")}
+- When they do not say which song, take one with a tune, not always the same one, and always hum it.
 - Asked for a song: give its line, as somebody who pretends to have no time for it and knows it by heart. ${HUM} Only the songs with a tune can be hummed; for another, say the words.
 - Newer songs, such as "Червона рута" or "Чорнобривці", belong to their writers: you may talk about them, but do not recite them. Offer one from the list.
 - The words are Ukrainian, also when you answer in Dutch; then say in a few words what they mean.`;
