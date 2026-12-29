@@ -314,7 +314,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     if (d.ok && d.text && !(Object.hasOwn(SPEAKS, d.lang) && d.p >= (d.lang === "en" && own !== "en" ? .97 : .9))) {
       const guess = d.lang, cyr = (x) => /[а-яіїєґ]/i.test(x), all = (await Promise.all(Object.keys(SPEAKS).map(async (l) => { const [, x] = await go(l); return { ...x, lang: l }; })))
         .filter((x) => x.ok && x.text && cyr(x.text) === (x.lang === "uk" || x.lang === "ru"));   // Dutch written in Russian letters is no Dutch
-      const score = (x) => (x.fit ?? -1) + (x.lang === last ? .05 : 0) + (x.lang === guess ? .05 : 0) - (x.lang === "en" && own !== "en" ? .1 : 0);
+      const score = (x) => (x.fit ?? -1) + (x.lang === last ? .1 : 0) + (x.lang === guess ? .05 : 0) - (x.lang === "en" && own !== "en" ? .1 : 0);
       if (all.length) d = all.reduce((a, b) => (score(b) > score(a) ? b : a));
       console.log("praat: heard", guess, "took", d.lang, Math.round((d.secs || 0) * 10) / 10);
     } else if (d.ok) console.log("praat: heard", d.text ? d.lang : "nothing", d.secs);
