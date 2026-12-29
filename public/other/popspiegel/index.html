@@ -18,6 +18,8 @@ label.k input{position:absolute;opacity:0;width:1px;height:1px}
 #start>div{max-width:560px;margin:auto}h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}p{margin:0 0 16px;color:var(--dim)}
 .rij{display:flex;flex-wrap:wrap;gap:10px}
 #balk{position:fixed;left:0;right:0;bottom:0;padding:14px 14px 20px;justify-content:center}
+#tijd{flex:1 0 100%;max-width:640px;height:32px;margin:0 auto;accent-color:var(--lijn)}
+#tip progress{display:block;width:100%;height:6px;margin-top:8px;accent-color:var(--lijn)}
 #kijk{position:fixed;right:14px;top:14px;width:min(32vw,190px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #ffffff2e}
 #kijk canvas{display:block;width:100%}
 #tip{position:fixed;left:14px;top:14px;max-width:min(56vw,360px);background:var(--vlak);border-radius:10px;padding:9px 13px;font-weight:600}
@@ -27,10 +29,10 @@ label.k input{position:absolute;opacity:0;width:1px;height:1px}
 <canvas id="t" aria-label="3D-podium met de robotpop"></canvas>
 <div id="kijk" hidden><canvas id="k"></canvas></div>
 <div id="tip" role="status" hidden></div>
-<div id="start"><div><h1>De pop doet jou na</h1><p>Zet je telefoon of laptop neer en ga zo staan dat je van top tot teen in beeld bent. De beelden blijven op je eigen apparaat.</p>
+<div id="start"><div><h1>De pop doet jou na</h1><p>Ga van top tot teen voor de camera staan, of kies een filmpje (MP4) van iemand die danst of beweegt. Alles blijft op je eigen apparaat.</p>
 <div class="rij"><button class="h" id="cam">Camera aan</button><label class="k">Filmpje kiezen<input type="file" id="film" accept="video/*"></label></div></div></div>
-<div id="balk" class="rij" hidden><button id="stop">Stop</button><button id="spiegel" aria-pressed="true">Spiegelen</button><button id="wissel">Andere camera</button><label class="k">Eigen pop<input type="file" id="eigen" accept=".glb"></label></div>
+<div id="balk" class="rij" hidden><input type="range" id="tijd" min="0" max="1000" value="0" aria-label="Plek in het filmpje" hidden><button id="stop">Stop</button><button id="spiegel" aria-pressed="true">Spiegelen</button><button id="wissel">Andere camera</button><button id="speel" hidden>Pauze</button><button id="tempo" hidden>Snelheid 1×</button><button id="vingers" aria-pressed="true">Vingers</button><label class="k">Eigen pop<input type="file" id="eigen" accept=".glb"></label></div>
 <video id="v" playsinline muted hidden></video>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?3"></script>
 </body></html>
