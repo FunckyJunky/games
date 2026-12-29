@@ -119,5 +119,8 @@ export async function handleStt(request, env, ctx) {
     if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
   }
   const info = (r && r.transcription_info) || {};
-  return json({ ok: true, text, lang: info.language || lang || "", secs: Math.round(secs * 10) / 10 });
+  // how sure Whisper is: p of the language it guessed (0..1), fit of the words (avg_logprob, nearer to 0 is better)
+  const seg = (r && r.segments) || [], long = seg.reduce((n, x) => n + Math.max(.01, x.end - x.start), 0);
+  const fit = long ? seg.reduce((n, x) => n + (x.avg_logprob || 0) * Math.max(.01, x.end - x.start), 0) / long : null;
+  return json({ ok: true, text, lang: info.language || lang || "", secs: Math.round(secs * 10) / 10, p: info.language_probability ?? null, fit });
 }
