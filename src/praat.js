@@ -32,7 +32,10 @@
 
 import { praatClaude } from "./praat_claude.js";
 
-const MODEL = "claude-sonnet-5-6", IN = 2, OUT = 10;          // micro-dollars per token
+// ordinary talk: the quick one, without thinking first, because she is waiting. Photos of letters, and whether to answer for the family
+// member: the careful one. in/out = micro-dollars per token
+const QUICK = { id: "claude-haiku-5-5", in: .1, out: .5, extra: { thinking: { type: "disabled" }, output_config: { effort: "low" } } };
+const CAREFUL = { id: "claude-sonnet-5-6", in: 2, out: 10, extra: { output_config: { effort: "low" } } };
 const MAX_OUT = 3000, MAX_BODY = 6e6, MAX_JPG = 2.6e6, MAX_MSGS = 16, MAX_TEXT = 4000, JPG_TOKENS = 5000, KEEP = 30 * 864e5;
 const LANGS = { nl: "Dutch", uk: "Ukrainian", en: "English" }, SIZES = ["1", "1.2", "1.4"];
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -161,9 +164,9 @@ export function showable(text) {
 
 // one call to Claude, within the limit of this month -> {text} or {error, status}
 // With onText the answer comes in pieces while Claude writes it.
-async function think(env, h, cap, sys, q, onText) {
+async function think(env, h, cap, model, sys, q, onText) {
   if (!env.PRAAT_ANTHROPIC_KEY) return { error: "off", status: 503 };
-  const m = month(), most = Math.ceil((q.tokens + sys.length / 2) * IN + MAX_OUT * OUT);
+  const m = month(), most = Math.ceil((q.tokens + sys.length / 2) * model.in + MAX_OUT * model.out);
   await env.DB.prepare(`INSERT OR IGNORE INTO praat_use (month, h) VALUES (?, ?)`).bind(m, h).run();
   const took = await env.DB.prepare(`UPDATE praat_use SET micro = micro + ?1, n = n + 1 WHERE month = ?2 AND h = ?3 AND micro + ?1 <= ?4`).bind(most, m, h, cap).run();
   if (!took.meta.changes) return { error: "month", status: 429 };
@@ -171,16 +174,16 @@ async function think(env, h, cap, sys, q, onText) {
   const call = (extra) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", signal: AbortSignal.timeout(75000),
     headers: { "x-api-key": env.PRAAT_ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: MAX_OUT, system: sys, messages: q.messages, ...(onText ? { stream: true } : {}), ...extra }),
+    body: JSON.stringify({ model: model.id, max_tokens: MAX_OUT, system: sys, messages: q.messages, ...(onText ? { stream: true } : {}), ...extra }),
   });
   let r, d;
-  try { r = await call({ thinking: { type: "disabled" }, output_config: { effort: "low" } }); if (r.status === 400) { const e = await r.clone().text(); if (!/credit balance/i.test(e)) { console.log("praat: plain call", e.slice(0, 200)); r = await call({}); } } } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
+  try { r = await call(model.extra); if (r.status === 400) { const e = await r.clone().text(); if (!/credit balance/i.test(e)) { console.log("praat: plain call", e.slice(0, 200)); r = await call({}); } } } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
   if (!r.ok) {                                                // why, for the site's log: only the kind of fault, never what was said
     const e = ((await r.json().catch(() => 0)) || {}).error || {}; console.log("praat: Claude said no", r.status, String(e.type).slice(0, 60), String(e.message).slice(0, 200)); await settle(0); return { error: /credit balance/i.test(e.message) ? "credit" : r.status === 401 || r.status === 403 ? "off" : "busy", status: 502 };
   }
   try { d = onText ? await pieces(r, onText) : await r.json(); } catch (e) { return { error: "busy", status: 502 }; }
   const u = d.usage || {};
-  if (u.output_tokens != null) await settle((u.input_tokens || 0) * IN + u.output_tokens * OUT);
+  if (u.output_tokens != null) await settle((u.input_tokens || 0) * model.in + u.output_tokens * model.out);
   const text = (d.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").replace(/\*\*|^#+ /gm, "").trim();
   return text ? { text } : { error: "busy", status: 502 };
 }
@@ -201,7 +204,7 @@ async function arrive(env, f, cap, text, push) {
   await addMsg(env, f.h, 1, 0, text, 0);
   let answer = "";
   if (f.auto && f.facts.trim()) {
-    const a = await think(env, f.h, cap, RELAY(f, nameOf(f)), { messages: [{ role: "user", content: `<message>${bare(text)}</message>` }], tokens: text.length });
+    const a = await think(env, f.h, cap, CAREFUL, RELAY(f, nameOf(f)), { messages: [{ role: "user", content: `<message>${bare(text)}</message>` }], tokens: text.length });
     const m = a.text && a.text.match(/^\s*ANTWOORD:\s*([\s\S]+)$/);
     if (m) { answer = m[1].trim().slice(0, 1000); await addMsg(env, f.h, 0, 1, answer, 1); await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 1`).bind(f.h).run(); }
   }
@@ -266,7 +269,7 @@ async function simple(request, env, url, f, what, push, ctx) {
   const line = (o) => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
   const work = (async () => {
     let shown = "", t1 = 0;
-    const a = await think(env, h, f.cap, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
+    const a = await think(env, h, f.cap, q.messages.some((m) => m.content.some((c) => c.type === "image")) ? CAREFUL : QUICK, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
     console.log("praat: ms", t1, Date.now() - t0);
     if (a.error) return line({ error: a.error });
     const s = split(a.text);
@@ -325,7 +328,7 @@ async function home(request, env, f, what, push) {
   const q = clean(b.messages); if (!q) return BAD();
   const n = nameOf(f), lines = await reportLines(env, f, 40);
   const sys = HOME(f, n) + story(await lastMsgs(env, h, 30), n, "The family member") + `\n\nTHE REPORT, newest first\n` + (f.share === 1 ? lines.map((l) => `${clock(l.at)}: ${bare(l.line)}`).join("\n") || "(nothing yet)" : `(off: ${n} ${f.share === 0 ? "chose not to share it" : "has not chosen yet"})`) + (f.facts ? `\n\nFACTS THEY WROTE DOWN FOR ${n}\n${bare(f.facts)}` : "") + `\n\nIt is now ${clock()} in the Netherlands.`;
-  const a = await think(env, h, f.cap, sys, q);
+  const a = await think(env, h, f.cap, QUICK, sys, q);
   if (a.error) return json({ error: a.error }, a.status);
   const s = split(a.text);
   if (s.sent) await send(env, h, s.sent);

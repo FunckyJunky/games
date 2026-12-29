@@ -57,7 +57,7 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
   <label class="t"><input type="checkbox" id="loud"><span>Antwoorden voorlezen</span></label>
   <label>Humor van Claude <select id="humor"><option value="0">Weinig</option><option value="1">Gewoon</option><option value="2">Veel</option></select></label>
   <label>Hoe Claude praat <select id="talk"><option value="0">Heel kort</option><option value="1">Gewoon</option><option value="2">Gezellig, praat meer</option></select></label>
-  <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan. Bij een bericht klinkt een belletje en wordt het voorgelezen.</small></span></label>
+  <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan. Bij een bericht klinkt ook een belletje.</small></span></label>
   <label>Tips voor haar Claude <textarea id="tips" maxlength="600" placeholder="Bijvoorbeeld: praat rustig en gebruik korte zinnen."></textarea><small id="tipS"></small></label>
   <h2>Kosten</h2>
   <label>Hoogstens per maand, voor beide apps <select id="cap"></select><small id="used"></small></label>
@@ -113,7 +113,7 @@ $("say").onsubmit = async (e) => {
   if (tab === "msg") { const d = await api("send", { text: x }); busy = false; if (!d.ok) { $("tx").value = x; err = E.busy; draw(); } else await load(); draw(); return; }
   S.chat.push({ role: "user", text: x }); draw();
   let c = S.chat.slice(-15); while (c[0].role !== "user") c = c.slice(1);
-  const d = await api("chat", { messages: c.map(({ role, text }) => ({ role, text })) }); busy = false;
+  const d = await api("chat", { messages: c.map(({ role, text, sent }) => ({ role, text: text.slice(0, 2900) + (sent ? "\nBERICHT: " + sent : "") })) }); busy = false;
   if (d.ok) { S.chat.push({ role: "assistant", text: d.text, ...(d.sent ? { sent: d.sent } : {}) }); keep(); if (d.sent) await load(); } else { S.chat.pop(); $("tx").value = x; err = E[d.error] || E.busy; }
   draw();
 };
