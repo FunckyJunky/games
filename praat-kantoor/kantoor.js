@@ -87,13 +87,13 @@ slip.onclick = () => { problem = null; draw(); wants = true; };
 
 // ---------- the scene
 let O = null, style = null, renderer = null, move = null, model = null, tick = 0, minute = -1;
-const files = Promise.all([fetch(HOME + 'model.json?1').then((r) => r.json()), fetch(HOME + 'kantoor.bin?1').then((r) => r.arrayBuffer())]);
+const files = Promise.all([fetch(HOME + 'model.json?2').then((r) => r.json()), fetch(HOME + 'kantoor.bin?2').then((r) => r.arrayBuffer())]);
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** her jaw and her fingers: which points of the sculpture go along, and how far */
 function joints(o) {
-  const hg = o.P.head.attributes.position, h0 = hg.array.slice(), jaw = [], fg = o.P.hand.attributes.position, f0 = fg.array.slice(), fin = [[], [], [], []], Z = [-1.05, -.77, -.47, -.19];
+  const hg = o.P.head.attributes.position, h0 = hg.array.slice(), jaw = [], fg = o.P.hand.attributes.position, f0 = fg.array.slice(), fin = [[], [], [], []], H = model[0].hand;
   for (let i = 0; i < hg.count; i++) { const x = Math.abs(h0[i * 3]), y = h0[i * 3 + 1], z = h0[i * 3 + 2], l = -.682 - 1.15 * x * x, b = .012 + .5 * sm(.2, .6, x), k = sm(l + b * .5, l - b * .5, y) * sm(-.35, .45, z); if (k > .01) jaw.push(i, k); }
-  for (let i = 0; i < fg.count; i++) { const x = f0[i * 3], z = f0[i * 3 + 2]; if (x > .2) continue; for (let k = 0; k < 4; k++) { const d = Math.exp(-(((z - Z[k]) / .13) ** 2)) * sm(.2, -.5, x); if (d > .05) fin[k].push(i, d); } }
+  for (let i = 0; i < fg.count; i++) { const x = f0[i * 3] - H.o[0], z = f0[i * 3 + 2] - H.o[2], a = x * H.along[0] + z * H.along[2], s = x * H.side[0] + z * H.side[2]; if (a < .2 || s > .53) continue; for (let k = 0; k < 4; k++) { const d = Math.exp(-(((s - H.lanes[k]) / .11) ** 2)) * sm(.25, .9, a); if (d > .05) fin[k].push(i, d); } }
   return { jaw(v) { for (let j = 0; j < jaw.length; j += 2) { const i = jaw[j] * 3, k = jaw[j + 1] * v; hg.array[i + 1] = h0[i + 1] - k * .17; hg.array[i + 2] = h0[i + 2] - k * .05; } hg.needsUpdate = true; },
     fingers(v) { const a = fg.array; for (const f of fin) for (let j = 0; j < f.length; j += 2) a[f[j] * 3 + 1] = f0[f[j] * 3 + 1]; fin.forEach((f, n) => { for (let j = 0; j < f.length; j += 2) a[f[j] * 3 + 1] += f[j + 1] * v[n] * .2; }); fg.needsUpdate = true; } };
 }

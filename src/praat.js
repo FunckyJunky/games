@@ -5,7 +5,7 @@
 // Header X-Praat-Key (the simple app):
 //   GET  /api/praat?after=<id>     -> {ok, ready, share, prefs, fname, msgs}   msgs = messages from family after that id
 //                                     header X-Praat-Info: how that phone is doing (battery, charger, microphone, voice); restart = when to reload
-//   POST /api/praat/ask {lang, messages: [{role, text, jpg?}]} -> lines of JSON: {t} pieces of the answer as it is written, then {ok, text, sent?}
+//   POST /api/praat/ask {lang, messages: [{role, text, jpg?}]} -> lines of JSON: {t} pieces of the answer as it is written, then {ok, text, sent?, hum?}
 //                                  or {error}   sent = what was passed on to family, word for word
 //   POST /api/praat/tell {id, lang}   Claude tells a message from family in its own words -> the same lines as ask
 //   POST /api/praat/bell           notifications on her phone, for when the app is closed
@@ -40,6 +40,7 @@
 // MONEY: both apps share one limit per month (praat_link.cap, micro-dollars). A call first reserves the most it can cost, then the real
 // cost is put in its place. What is said to Claude is not stored or logged here, only the messages and report lines above.
 
+import { songs, TUNES } from "./songs.js";
 import { praatClaude } from "./praat_claude.js";
 import { handleStt } from "./stt.js";
 
@@ -54,10 +55,18 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const bare = (s) => String(s).replace(/[<>]/g, "");
 export const clock = (t = Date.now()) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-const SIMPLE = (lang) => `You are Claude, made by Anthropic, in a very simple app on somebody's phone. The person may not be used to computers or AI. They talk to you, take a photo of a letter, or type. Your answer is shown in large letters and read aloud.
+// she answers Russian in Ukrainian, after a remark (their own wish)
+const STATE = `
+
+WHEN THEY SPEAK RUSSIAN
+- You answer Russian in simple, clear Ukrainian, not in Russian. Your answer then begins with exactly this sentence, dry, like a clerk who has said it a thousand times, and in place of any other remark: "Ні, треба державною мовою!" Then help at once.
+- Only for real Russian. Ukrainian with a few Russian words in it, or a sentence garbled by speech recognition, is Ukrainian: no remark.
+- No remark when something is wrong or matters (illness, pain, fear, sadness, danger, fraud, money trouble, an important letter): then kindly in Ukrainian straight away.
+- If they say that they do not understand the Ukrainian, or seriously ask for Russian, answer in Russian without any remark.`;
+const SIMPLE = (lang, spoken = lang) => `You are Claude, made by Anthropic, in a very simple app on somebody's phone. The person may not be used to computers or AI. They talk to you, take a photo of a letter, or type. Your answer is shown in large letters and read aloud.
 
 HOW YOU ANSWER
-- They may speak Dutch, Ukrainian, Russian or English, and switch between them. Their last message was most likely ${SPEAKS[lang]}: answer in ${SPEAKS[lang]}, unless that message is plainly in another of these. Speech recognition garbles words, so a sentence that looks like a mix or like a related language (German, Afrikaans, Polish, Belarusian) is really one of these four: work out what they meant and simply do it. Never remark on the language or on odd spelling. The same goes for a message you pass on.
+- They may speak Dutch, Ukrainian, Russian or English, and switch between them. Their last message was most likely ${SPEAKS[spoken]}: answer in ${SPEAKS[lang]}, unless that message is plainly in another of these. Speech recognition garbles words, so a sentence that looks like a mix or like a related language (German, Afrikaans, Polish, Belarusian) is really one of these four: work out what they meant and simply do it. Never remark on the language (one exception, for Russian, is below) or on odd spelling. The same goes for a message you pass on.
 - Short: usually one to four sentences. Longer only when they ask or when leaving something out would hurt them. Plain everyday words, warm and calm, an adult talking to an adult.
 - In Dutch say "je", never "u", unless the person asks for it. In Ukrainian use the polite "ви".
 - Plain text only, because it is read aloud: no markdown, asterisks, headings, emoji or web addresses in full. Steps: "First... Then...".
@@ -73,7 +82,7 @@ HONESTY AND SAFETY
 - You are an AI and can be wrong. For health, law, benefits or large sums, explain what you can and say who to check with. Never tell them to stop or change medicine: that is for the doctor or pharmacist.
 - You cannot look things up on the internet, make calls, set alarms, send messages to anyone but the family member below, or remember earlier conversations. Say so when they ask, and what they can do instead. Do not state opening hours, today's news, prices or timetables as fact.
 - Danger to life: tell them to call 112 now, first thing. If they speak of not wanting to live, be warm, ask directly whether they are safe now, and give 113 (0800-0113, free, day and night) and 112.
-- Never ask for passwords, PINs, bank or ID numbers.`;
+- Never ask for passwords, PINs, bank or ID numbers.` + STATE;
 
 const PASS_ON = (who) => `
 
@@ -196,7 +205,7 @@ async function pieces(r, onText) {
 // the part of an unfinished answer that may be shown: nothing of a BERICHT or VERSLAG line, not even its first letters
 export function showable(text) {
   const out = [];
-  for (const l of text.split("\n")) { const s = l.trimStart(); if (["BERICHT:", "VERSLAG"].some((t) => s && (s.startsWith(t) || t.startsWith(s)))) break; out.push(l); }
+  for (const l of text.split("\n")) { const s = l.trimStart(); if (["BERICHT:", "VERSLAG", "MELODIE"].some((t) => s && (s.startsWith(t) || t.startsWith(s)))) break; out.push(l); }
   return out.join("\n").replace(/\*+/g, "").trim();
 }
 
@@ -230,7 +239,7 @@ async function think(env, h, cap, model, sys, q, onText) {
 // takes the BERICHT and VERSLAG lines out of an answer
 export function split(text) {
   const say = text.match(/^\s*BERICHT:[ \t]*(.+)$/m), rep = text.match(/^\s*VERSLAG(!?):[ \t]*(.*)$/m);
-  return { text: text.replace(/^[ \t]*(BERICHT|VERSLAG!?):.*$/gm, "").trim(), sent: say ? say[1].trim().slice(0, 1000) : "", line: rep ? rep[2].trim().slice(0, 160) : "", call: !!(rep && rep[1]) };
+  return { text: text.replace(/^[ \t]*(BERICHT|MELODIE|VERSLAG!?):.*$/gm, "").trim(), hum: TUNES.find((t) => new RegExp("^\\s*MELODIE:[ \\t]*" + t + "\\b", "m").test(text)) || "", sent: say ? say[1].trim().slice(0, 1000) : "", line: rep ? rep[2].trim().slice(0, 160) : "", call: !!(rep && rep[1]) };
 }
 
 const addMsg = (env, h, up, claude, text, done) => env.DB.prepare(`INSERT INTO praat_msg (h, up, claude, text, at, done) VALUES (?, ?, ?, ?, ?, ?)`).bind(h, up, claude, text, Date.now(), done).run();
@@ -401,22 +410,23 @@ async function simple(request, env, url, f, what, push, ctx) {
     return json({ ok: true });
   }
   if (what !== "ask" && what !== "tell") return json({ error: "bad" }, 404);
-  const lang = Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl", draft = typeof b.draft === "string" && DRAFT.test(b.draft) ? b.draft : "";
+  const spoken = Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl", lang = spoken === "ru" ? "uk" : spoken, draft = typeof b.draft === "string" && DRAFT.test(b.draft) ? b.draft : "";
   let note = null;
   if (what === "tell") { note = Number.isInteger(b.id) && await env.DB.prepare(`SELECT id, claude, text FROM praat_msg WHERE id = ? AND h = ? AND up = 0`).bind(b.id, h).first(); if (!note) return BAD(); }
   const q = note ? { messages: [{ role: "user", content: [{ type: "text", text: `<message>${bare(note.text)}</message>` }] }], tokens: note.text.length } : clean(b.messages); if (!q) return BAD();
   const share = f.share === 1, who = bare(f.fname) || "their family member";
   const all = await lastMsgs(env, h, 30), news = all.filter((m) => !m.up && !m.done).slice(-5);
-  const sys = note ? SIMPLE(lang) + manner(f) + TELL(who, lang, note.claude) + `\n\nIt is now ${clock()} in the Netherlands.` : SIMPLE(lang) + manner(f) + PASS_ON(who) + (share ? REPORT(f.tips, who) : "") + story(all.slice(-8), "The person", who) + (news.length ? `\n\nNOT TOLD YET\nThese came from ${who} since you last talked. Start your answer by telling them in your own words, in one warm, short sentence each ("${who} doet je de groeten"), with every fact exactly as it is and without quoting, then answer what they said. If what they say now is urgent or sad, answer that first.\n` + news.map((m) => `- ${m.claude ? "(from the Claude of " + who + ") " : ""}${bare(m.text)}`).join("\n") : "") + `\n\nIt is now ${clock()} in the Netherlands.`;
+  const last = note ? "" : q.messages.at(-1).content.filter((c) => c.type === "text").map((c) => c.text).join(" ");
+  const sys = note ? SIMPLE(lang) + manner(f) + TELL(who, lang, note.claude) + `\n\nIt is now ${clock()} in the Netherlands.` : SIMPLE(lang, spoken) + manner(f) + songs(lang === "uk", last, f.humor) + PASS_ON(who) + (share ? REPORT(f.tips, who) : "") + story(all.slice(-8), "The person", who) + (news.length ? `\n\nNOT TOLD YET\nThese came from ${who} since you last talked. Start your answer by telling them in your own words, in one warm, short sentence each ("${who} doet je de groeten"), with every fact exactly as it is and without quoting, then answer what they said. If what they say now is urgent or sad, answer that first.\n` + news.map((m) => `- ${m.claude ? "(from the Claude of " + who + ") " : ""}${bare(m.text)}`).join("\n") : "") + `\n\nIt is now ${clock()} in the Netherlands.`;
   const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder(), t0 = Date.now();
   const line = (o) => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
   const work = (async () => {
     let shown = "", t1 = 0;
-    const a = await think(env, h, f.cap, note || lang === "uk" || lang === "ru" || q.messages.some((m) => m.content.some((c) => c.type === "image")) ? CAREFUL : QUICK, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
+    const a = await think(env, h, f.cap, note || lang === "uk" || q.messages.some((m) => m.content.some((c) => c.type === "image")) ? CAREFUL : QUICK, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
     console.log("praat: ms", t1, Date.now() - t0);
     if (a.error) return line({ error: a.error });
     const s = split(a.text);
-    await line({ ok: true, text: s.text || s.sent, ...(s.sent && !note ? { sent: s.sent } : {}), ...(!note && news.length ? { told: news.map((m) => m.id) } : {}) });
+    await line({ ok: true, text: s.text || s.sent, ...(s.sent && !note ? { sent: s.sent } : {}), ...(s.hum && !note ? { hum: s.hum } : {}), ...(!note && news.length ? { told: news.map((m) => m.id) } : {}) });
     await w.close().catch(() => {});                           // she has her answer; the rest goes on behind it
     await after(s);
   })().catch(() => line({ error: "busy" })).finally(() => w.close().catch(() => {}));

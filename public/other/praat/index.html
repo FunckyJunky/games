@@ -212,19 +212,19 @@ function speakNice() {
   const me = ++turn, q = []; let from = 0, over = false, lang = "", before = "", going = false; speaking = true;
   const go = async () => {
     if (going) return; going = true;
-    while (q.length && me === turn) { const x = q.shift(), url = await x.url; if (me === turn) await (url ? play(url) : own(x.text, lang)); if (url) URL.revokeObjectURL(url); }
+    while (q.length && me === turn) { const x = q.shift(), url = await x.url; if (me === turn && (url || x.text)) await (url ? play(url) : own(x.text, lang)); if (url) URL.revokeObjectURL(url); }
     going = false; if (me === turn && over && !q.length) { speaking = false; draw(); next(250); }
   };
-  const one = (p) => { p = p.trim(); if (!p || me !== turn) return; lang ||= tongue(" " + p + " "); q.push({ text: p, url: nice() ? fetchVoice(p, lang, before) : "" }); before = p; go(); };
+  const one = (p) => { p = p.trim(); if (!p || me !== turn) return; lang ||= tongue(" " + p + " ", "uk"); q.push({ text: p, url: nice() ? fetchVoice(p, lang, before) : "" }); before = p; go(); };
   const add = (all) => {
     for (const m of all.slice(from).matchAll(/[^]*?[.!?\n]+(?=\s)/g)) { one(m[0]); from += m[0].length; }
     const c = !from && all.match(/^[^]{24,}?[,;:](?=\s)/); if (c) { one(c[0]); from = c[0].length; }   // the very first words: do not wait for the end of a long sentence
   };
-  return { add, end: (all) => { add(all); one(all.slice(from)); over = true; go(); } };
+  return { add, end: (all, tune) => { add(all); one(all.slice(from)); if (tune && me === turn) q.push({ text: "", url: import("/other/praat/tunes.js?1").then((t) => t.hum(tune)).catch(() => "") }); over = true; go(); } };   // tune = one of tunes.js, hummed after the words
 }
 const wake = () => { if (syn && !syn.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; syn.speak(u); } if (!speaking) { player.onended = player.onerror = null; player.src = HUSH; player.play().catch(() => {}); } };   // iPhone: only after a tap
 // which language a text is in; when the letters do not tell, the one she last spoke
-const tongue = (s) => (/[іїєґ]/i.test(s) ? "uk" : /[ыэъё]/i.test(s) ? "ru" : /[а-я]/i.test(s) ? (["uk", "ru"].includes(S.heard) ? S.heard : "uk") : / (de|het|een|je|niet|van|en|ik|is) /i.test(s) ? (/ (the|you|and|to) /i.test(s) ? "en" : "nl") : / (the|you|is|to|and) /i.test(s) ? "en" : S.heard === "en" ? "en" : "nl");
+const tongue = (s, us) => (/[іїєґ]/i.test(s) ? "uk" : /[ыэъё]/i.test(s) ? "ru" : /[а-я]/i.test(s) ? (!us && S.heard === "ru" ? "ru" : "uk") : / (de|het|een|je|niet|van|en|ik|is) /i.test(s) ? (/ (the|you|and|to) /i.test(s) ? "en" : "nl") : / (the|you|is|to|and) /i.test(s) ? "en" : S.heard === "en" ? "en" : "nl");
 const box = window.fully && window.fully.textToSpeech ? window.fully : null;   // Fully Kiosk Browser on Android: its WebView has no voice of its own
 function hush() { turn++; speaking = false; player.onended = player.onerror = null; player.pause(); if (box) box.stopTextToSpeech(); else if (syn) syn.cancel(); draw(); }
 // reads sentence by sentence; add() may be called again with a longer text, end() with the whole of it.
@@ -245,8 +245,8 @@ function speak() {
   const add = (all) => { for (const m of all.slice(from).matchAll(/[^]*?[.!?\n]+(?=\s)/g)) { one(m[0]); from += m[0].length; } };
   return { add, end: (all) => { add(all); one(all.slice(from)); over = true; done(); } };
 }
-function say(text) {
-  if (nice()) { speak().end(text); return draw(); }
+function say(text, tune) {
+  if (nice()) { speak().end(text, tune); return draw(); }
   if (box) { box.stopTextToSpeech(); box.textToSpeech(text, { nl: "nl_NL", uk: "uk_UA", en: "en_GB", ru: "ru_RU" }[tongue(" " + text + " ")]); return; }
   if (!syn) return;
   speak().end(text); draw();
@@ -277,17 +277,17 @@ async function tellNote(m) {                                  // Claude tells it
 }
 async function run(path, what, soft, dr) {
   busy = true; problem = null; waiting = "think"; draw();
-  let answer = "", sent = "";
+  let answer = "", sent = "", tune = "";
   try {
     const r = (dr && await dr.res.catch(() => null)) || await fetch("/api/praat/" + path, { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify(what), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
     const d = await read(r);
-    if (d.ok) { answer = d.text; sent = d.sent || ""; for (const m of S.chat) if ((d.told || []).includes(m.id)) m.open = true; } else problem = T.nl.e[d.error] ? d.error : "busy";
+    if (d.ok) { answer = d.text; sent = d.sent || ""; tune = d.hum || ""; for (const m of S.chat) if ((d.told || []).includes(m.id)) m.open = true; } else problem = T.nl.e[d.error] ? d.error : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
   busy = false; waiting = "";
   if (answer) { S.chat.push({ role: "assistant", text: answer, ...(soft ? { news: true } : {}) }); if (sent) S.chat.push({ role: "sent", text: sent }); save(); }
   if (!answer && soft) return false;
   if (conv && !answer) return end();
-  const r = speech || reads(); draw(); if (answer && S.loud) { if (!speech) say(answer); else speech.end(answer); } else if (speech) hush(); speech = null; if (sent) setTimeout(sync, 5000);
+  const r = speech || reads(); draw(); if (answer && S.loud) { if (!speech) say(answer, tune); else speech.end(answer, tune); } else if (speech) hush(); speech = null; if (sent) setTimeout(sync, 5000);
   if (conv && (!S.loud || !r)) next(1500 + answer.length * 70);            // no sign from this phone when it has finished reading
   return !!answer;
 }
@@ -528,7 +528,7 @@ async function sync(first) {                                   // messages from 
 sync(true); setInterval(sync, 20000); setInterval(() => { if (conv) sync(); }, 5000); document.addEventListener("visibilitychange", () => sync());
 // what one sees: a secretary at her desk (../../../praat-kantoor). The plain page above does the work and shows the written talk; it is also
 // what is left on a phone without 3D. ?gewoon opens it without her
-if (!/[?&]gewoon/.test(location.search)) { document.body.classList.add("kantoor"); import("/other/praat/kantoor/kantoor.js?3").catch(() => document.body.classList.remove("kantoor")); }
+if (!/[?&]gewoon/.test(location.search)) { document.body.classList.add("kantoor"); import("/other/praat/kantoor/kantoor.js?4").catch(() => document.body.classList.remove("kantoor")); }
 </script>
 </body>
 </html>

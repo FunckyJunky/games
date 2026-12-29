@@ -600,6 +600,8 @@ public/                 the website
                         pass on (praat_msg), an own Claude, the report (praat_log, only after the person said yes in the simple app),
                         the settings of both apps, notifications (praat_bell). src/praat_claude.js is a connector, so that any
                         chat in the Claude app can send a message. How it all works: the top of src/praat.js.
+                        She knows old Ukrainian songs (src/songs.js, only words nobody owns) and hums five tunes (tunes.js, made in
+                        the browser). Russian gets a Ukrainian answer after "Ні, треба державною мовою!". The office: praat-kantoor/.
   other/whoami/         ASTRA.EXE (was WHOAMI.EXE; path, API /api/whoami, localStorage "whoami.v1" and backups app:"whoami"
                         keep the old name): a female life coach (fit, motivated, caring, mysterious, funny, playfully flirty,
                         never sexual) who gets to know you, gives feedback, lifts your spirit and gives one step at a time.

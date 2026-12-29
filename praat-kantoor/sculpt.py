@@ -38,10 +38,10 @@ def mesh(name,f,lo,hi,step,color,ao=True):
     V,F=FS.simplify(V.astype('f4'),F.astype('i4'),target_reduction=1-KEEP[name]); V=V.astype(float)
     e=step*.6; nr=N.stack([f(V+e*N.eye(3)[i])-f(V-e*N.eye(3)[i]) for i in range(3)],-1); nr/=N.maximum(ln(nr)[:,None],1e-6)
     occ=N.ones(len(V))
-    for d,w in ((.06,1.6),(.14,.9),(.3,.5)): occ-=w*(d-N.minimum(f(V+nr*d),d))
-    occ=N.clip(occ,.35,1)
+    for d,w in (((.03,5),(.07,3),(.14,1)) if name in('fist','hand') else ((.06,1.6),(.14,.9),(.3,.5))): occ-=w*(d-N.minimum(f(V+nr*d),d))
+    occ=N.clip(occ,.0 if name in('fist','hand') else .35,1)
     C=color(V,nr) if callable(color) else N.tile(L(*color),(len(V),1))
-    parts[name]=(V,nr,C*(.55+.45*occ)[:,None],F); print(name,len(V),len(F))
+    parts[name]=(V,nr,C*((.18+.82*occ) if name in('fist','hand') else (.55+.45*occ))[:,None],F); print(name,len(V),len(F))
 def hexc(h): return (N.array([int(h[i:i+2],16) for i in (1,3,5)])/255)**2.2
 SK,LIP,BL=hexc('#dba88c'),hexc('#a8433f'),hexc('#c97764')
 X=lambda p:N.stack([abs(p[...,0]),p[...,1],p[...,2]],-1)
@@ -94,7 +94,8 @@ def wisps(p):
     return o
 mesh('wisps',wisps,(-1.2,-1.2,-.5),(1.2,2.25,1.2),.026,lambda V,n:N.tile(HB,(len(V),1)))
 # ---------------- body, in the room (1 = 10 cm; the desk top is y=0)
-EL,FI=(-2.0,.42,-1.6),(-1.02,3.32,-1.92)
+EL=(-2.0,.42,-1.6); HP=L(-.10,4.86,-2.6); HR=rot('y',.10)@rot('x',.06)@rot('z',.20)   # the head as scene.js places it
+FI=(-.76,3.70,-1.86)
 SR,SL=(-1.62,2.55,-3.3),(1.62,2.55,-3.3)
 def torso(p,g=0):
     s=el(p,(0,.9,-3.45),(1.66+g,2.5+g,.98+g)); s=sn(s,cp(p,SR,SL,.55+g),.55); s=sn(s,el(X(p),(.62,1.15,-2.75),(.66+g,.62+g,.56+g)),.5)
@@ -125,32 +126,47 @@ def collar(p):
         t=N.maximum(d,e)-.02; s=t if s is None else sn(s,t,.05)
     return s
 mesh('collar',collar,(-1.0,2.4,-3.1),(1.0,3.6,-2.0),.03,lambda V,n:N.tile(hexc('#f7f0e2'),(len(V),1)))
-# the fist under her cheek
-f0=N.array(FI); up=(f0-N.array(EL)); up/=N.linalg.norm(up)
+# her RIGHT hand: her cheek leans on it. We see the back of the hand: four fingers up along the cheek, forefinger outermost, the thumb behind the jaw
+# joints in the room: knuckle, second joint, last joint, tip
+FJ=[([L(*q) for q in f],r) for f,r in (
+ ([(-1.05,3.95,-1.95),(-1.14,4.30,-1.87),(-1.13,4.54,-1.97),(-1.07,4.71,-2.10)],.115),
+ ([(-.86,4.01,-1.84),(-.91,4.38,-1.72),(-.90,4.63,-1.82),(-.85,4.79,-1.97)],.120),
+ ([(-.67,3.95,-1.76),(-.71,4.22,-1.62),(-.72,4.37,-1.68),(-.72,4.46,-1.80)],.114),
+ ([(-.49,3.82,-1.72),(-.49,4.04,-1.58),(-.49,4.18,-1.62),(-.48,4.27,-1.74)],.100))]
+HEEL,WRI=L(-.84,3.36,-1.82),N.array(EL)+(N.array(FI)-N.array(EL))*.80
+TJ=[L(-1.0,3.42,-1.92),L(-1.21,3.66,-2.02),L(-1.31,3.92,-2.10),L(-1.30,4.13,-2.18)]
 def fist(p):
-    s=cp(p,tuple(f0-up*1.0),tuple(f0-up*.15),.27,.31); s=sn(s,el(p,tuple(f0+up*.18),(.36,.42,.40)),.2)
-    for i in range(4):
-        z=.36-.24*i; k=f0+up*(.60-.02*abs(i-1))+L(.02,0,z); m=f0+up*.46+L(.40,.02,z*.95); t=f0+up*.12+L(.36,0,z*.9)
-        s=sn(s,path(p,[tuple(f0+up*.25+L(-.16,0,z*.9)),tuple(k),tuple(m),tuple(t)],[.15,.135,.125,.11],.03),.035)
-    return sn(s,path(p,[tuple(f0+up*-.1+L(-.05,0,.34)),tuple(f0+up*.18+L(.12,0,.50)),tuple(f0+up*.36+L(.36,0,.42))],[.16,.14,.11],.04),.06)
-mesh('fist',fist,tuple(f0-1.15),tuple(f0+L(1.0,1.15,1.0)),.03,lambda V,n:N.tile(SK,(len(V),1)))
-hb=L(.52,.24,-.68)
-fing=[[(.30,.30,-.98),(-.10,.36,-1.05),(-.42,.22,-1.06),(-.60,.12,-1.05)],[(.24,.31,-.76),(-.22,.38,-.78),(-.58,.23,-.78),(-.78,.12,-.77)],[(.24,.30,-.54),(-.18,.37,-.50),(-.52,.22,-.48),(-.70,.12,-.47)],[(.30,.28,-.35),(-.04,.32,-.26),(-.30,.19,-.21),(-.44,.11,-.19)]]
+    m=[f[0][0] for f in FJ]; k=(m[1]+m[2])/2; s=cp(p,tuple(N.array(EL)+(N.array(FI)-N.array(EL))*.66),tuple(WRI),.27,.265); s=sn(s,cp(p,tuple(WRI),tuple(HEEL),.265,.27),.12)
+    for j in m: s=sn(s,cp(p,tuple(HEEL),tuple(j),.24,.135),.10)                      # the back of the hand
+    for f,r in FJ: s=sn(s,path(p,[tuple(x) for x in f],[r*1.12,r*1.04,r*.94,r*.80],.035),.02)
+    return sn(s,path(p,[tuple(x) for x in TJ],[.17,.145,.125,.10],.05),.05)
+# her LEFT hand, flat on the desk, palm down. Local: along the fingers, up, side (+ = her thumb, towards her own body)
+HO,HA_=L(.52,0,-.62),.40; HD=L(-N.cos(HA_),0,N.sin(HA_)); HT=N.cross(HD,L(0,1,0)); HB_=N.stack([HD,L(0,1,0),HT])
+fing=[[(.20,.30,.31),(.58,.37,.35),(.90,.24,.36),(1.09,.12,.35)],[(.24,.32,.10),(.67,.39,.11),(1.03,.25,.10),(1.25,.12,.09)],[(.20,.31,-.11),(.61,.37,-.13),(.95,.23,-.15),(1.15,.12,-.16)],[(.12,.28,-.31),(.42,.32,-.37),(.68,.19,-.41),(.84,.10,-.43)]]
+TH=[(-.34,.25,.24),(-.04,.24,.64),(.24,.18,.86),(.44,.13,.94)]
 def hand(p):
-    s=cp(p,(1.35,.36,-1.05),(.85,.33,-.85),.27,.27); s=sn(s,el(p,(.45,.27,-.68),(.46,.2,.42)),.22)
-    for f in fing: s=sn(s,path(p,f,[.14,.125,.11,.085],.04),.05)
-    return sn(s,path(p,[(.62,.24,-.40),(.40,.2,-.08),(.14,.13,.06)],[.15,.12,.09],.05),.1)
+    q=(p-HO)@HB_.T
+    s=cp(q,(-1.0,.34,-.02),(-.42,.32,0),.255,.265); s=sn(s,el(q,(-.02,.27,.0),(.46,.19,.41)),.22)
+    for f in fing: s=sn(s,path(q,f,[.135,.122,.108,.085],.04),.045)
+    return sn(s,path(q,TH,[.17,.14,.118,.092],.05),.09)
 NAIL=hexc('#b3302f')
-def handc(V,n):
+def nails(V,q,ends):
     c=N.tile(SK,(len(V),1))
-    for f in fing+[[(.40,.2,-.08),(.14,.13,.06)]]:
-        e=L(*f[-1]); d=ln((V-(e+L(-.03,.06,0)))/L(.1,.07,.075)); m=N.clip((1-d)*8,0,1)[:,None]; c=c*(1-m)+NAIL*m
+    for e,r in ends: d=ln((q-L(*e))/L(*r)); m=N.clip((1-d)*8,0,1)[:,None]; c=c*(1-m)+NAIL*m
     return c
-mesh('hand',hand,(-1.0,-.1,-1.5),(1.5,.8,.35),.026,handc)
+def handc(V,n): return nails(V,(V-HO)@HB_.T,[(N.array(f[-1])+L(.03,.07,0),(.10,.07,.07)) for f in fing+[TH]])
+def fistc(V,n):
+    c=N.tile(SK,(len(V),1))
+    for f,r in FJ:
+        al=f[3]-f[2]; al/=N.linalg.norm(al); o=L(-.12,0,1); o=o-al*(o@al); o/=N.linalg.norm(o); q=V-(f[3]+al*.02+o*r*.75); u=q@al; w=q-u[:,None]*al; v=w@o; w=ln(w-v[:,None]*o)
+        m=N.clip((1-N.sqrt((u/.105)**2+(w/.072)**2+(v/.08)**2))*8,0,1)[:,None]; c=c*(1-m)+NAIL*m
+    return c
+mesh('fist',fist,tuple(FJ[1][0][0]-L(1.3,1.6,1.0)),tuple(FJ[1][0][0]+L(1.0,1.5,1.2)),.024,fistc)
+mesh('hand',hand,(-1.1,-.1,-2.0),(1.75,.8,.55),.026,handc)
 # ---------------- pack: positions and normals in 16 bits, colours in 8
 out=open('sec.bin','wb'); idx=[]
 for n,(V,nr,C,F) in parts.items():
     lo,hi=V.min(0),V.max(0); q=N.round((V-lo)/(hi-lo)*65535).astype('<u2'); q4=N.zeros((len(V),4),'<u2'); q4[:,:3]=q
     a=N.zeros((len(V),4),'i1'); a[:,:3]=N.round(nr*127); c=N.zeros((len(V),4),'u1'); c[:,:3]=N.round(N.clip(C,0,1)**(1/2.2)*255); o=out.tell(); out.write(q4.tobytes()); out.write(a.tobytes()); out.write(c.tobytes()); out.write(F.astype('<u4').tobytes())
     idx.append(dict(n=n,at=o,v=len(V),f=len(F),lo=lo.tolist(),hi=hi.tolist()))
-json.dump(dict(parts=idx,elbow=EL,fist=FI),open('sec.json','w')); print(out.tell()/1e6,'MB')
+json.dump(dict(parts=idx,elbow=EL,fist=FI,hand=dict(o=HO.tolist(),along=HD.tolist(),side=HT.tolist(),lanes=[.355,.11,-.135,-.38])),open('sec.json','w')); print(out.tell()/1e6,'MB')
