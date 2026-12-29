@@ -32,6 +32,9 @@ export class Natuur {
   voeg(ob, vorm, massa, pos, q) { const b = new C.Body({ material: this.w.defaultMaterial, mass: massa, shape: vorm, linearDamping: .06, angularDamping: .22, allowSleep: true, sleepSpeedLimit: .12, sleepTimeLimit: .6 }); b.position.set(...pos); if (q) b.quaternion.copy(q); this.w.addBody(b); const o = { ob, b }; this.los.push(o); return o; }
   blik(i, x, y, z, v) { const g = new T.Group(), m = blik(i); m.position.y = -.081; g.add(m); this.scene.add(g); const o = this.voeg(g, this.canV ||= new C.Cylinder(.034, .034, .162, 7), .05, [x, y + .082, z]); if (v) { o.b.velocity.set(...v); o.b.angularVelocity.set(Math.random() * 14 - 7, Math.random() * 9, Math.random() * 14 - 7); }
     let t0 = 0; o.b.addEventListener('collide', (e) => { const s = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (s > .7 && this.tik - t0 > .12) { t0 = this.tik; this.klank(Math.min(1, s / 4)); } }); this.blikken.push(o); if (this.blikken.length > 34) { const w = this.blikken.shift(); w.ob.removeFromParent(); this.w.removeBody(w.b); this.los.splice(this.los.indexOf(w), 1); } return o; }
+  /** any other loose thing: a box with weight around whatever it looks like */
+  kist(ob, half, massa, pos, q) { const o = this.voeg(ob, new C.Box(new C.Vec3(...half)), massa, pos, q); o.b.linearDamping = .16; o.b.angularDamping = .35; ob.position.set(...pos); return o; }
+  haalWeg(o) { const i = this.los.indexOf(o); if (i >= 0) this.los.splice(i, 1); this.w.removeBody(o.b); }
   /** something bumps the desk */
   dreun(n = 1) { for (const o of this.los) if (o.b.position.y > .7) { o.b.wakeUp(); o.b.velocity.y += (.7 + Math.random() * .9) * n; o.b.velocity.x += (Math.random() - .5) * .8 * n; o.b.velocity.z += (Math.random() - .35) * .7 * n; o.b.angularVelocity.x += (Math.random() - .5) * 7 * n; } if (this.doos && this.doos.position.y < 2) { this.doos.wakeUp(); this.doos.velocity.y += .5 * n; } }
   /** a new body for DOOS, where the old one stood */

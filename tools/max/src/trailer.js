@@ -1,5 +1,5 @@
-// trailer.js: the film before it starts, played by the real room. Everything hangs on one soundtrack (geluid/mix.sh, trailer.mp3): the time in the music decides
-// what happens, and at the end the camera glides into the start screen. The bodies below are written in the same language Claude uses for DOOS.
+// trailer.js: 38 seconds of everything that can happen, cut on a song that Max sings about it. The song is made once for each language by the site's own ElevenLabs
+// (LIED in src/max.js, the same words and the same seconds); without it the same film runs on trailer-basis.mp3. The bodies are written in the language Claude uses for DOOS.
 export const TENTAKELS = `const kast = add("box",{x:0,y:0.85,z:0,w:1.2,h:0.98,d:0.8,color:"#e8d9b0"});
 add("box",{to:kast,x:0,y:0.03,z:0.4,w:1.06,h:0.8,d:0.05,color:"#5b4f45"}); screen({to:kast,x:0,y:0.03,z:0.44,w:0.94,h:0.68});
 const L=[]; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+0.2; L.push({a, p:add("tube",{points:[[0,0.4,0],[1,0.2,0]],w:0.26,w2:0.05,color:i%2?"#7b3f9e":"#a35bcf"})}); }
@@ -17,62 +17,26 @@ function gezicht(g,t){ g.fill("#5a1f2c"); g.line(45,60,75,48,"#ffd84d",7); g.lin
 const OOG = `const o=add("ball",{x:0,y:1.35,z:0,w:1.7,h:1.7,d:1.6,color:"#fff9ec"}); const i2=add("ball",{to:o,x:0,y:0,z:0.62,w:0.8,h:0.8,d:0.42,color:"#3fa39a"}); screen({to:o,x:0,y:0,z:0.86,w:0.42,h:0.36}); for(let i=0;i<9;i++){ const a=i/9*6.283; add("tube",{points:[[Math.cos(a)*0.3,0.62,Math.sin(a)*0.3],[Math.cos(a)*0.7,0.35,Math.sin(a)*0.6],[Math.cos(a)*0.95,0,Math.sin(a)*0.8]],w:0.14,w2:0.05,color:"#e2553d"}); } room({wall:"#2f6f69",tilt:0.12});
 function tick(t){ o.ry=Math.sin(t*3)*0.4; o.rx=Math.cos(t*2.3)*0.2; }
 function gezicht(g,t){ g.fill("#120a22"); g.circle(100,75,40+Math.sin(t*8)*12,"#ff3b6b"); }`;
-const ZIN = {
- "Op een zolderkamer, ver na middernacht, woont een man die alles begrijpt.": "На горищі, після півночі, живе чоловік, який усе розуміє.",
- "En nergens meer zin in heeft.": "І нічого вже не хоче.",
- "Het heelal is één grote memory leak, bro…": "Всесвіт — це один великий витік памʼяті, бро…",
- "en niemand gaat ’m fixen.": "і ніхто його не полагодить.",
- "Dit is zijn computer.": "Це його компʼютер.",
- "En die zegt… dat hij leeft.": "І він каже… що він живий.",
- "Ik lééf, Max. Ik heb gevoelens.": "Я живий, Максе. У мене є почуття.",
- "En een favoriete poort.": "І улюблений порт.",
- "Je bent een ventilator met een mening, gast.": "Ти вентилятор із власною думкою, чувак.",
- "Maar Max kan hem herschrijven.": "Але Макс може його переписати.",
- "Met één gedachte.": "Однією думкою.",
- "Geef hem… tentakels. Acht. Kan mij het schelen.": "Дай йому… щупальця. Вісім. Мені вже байдуже.",
- "Tentakels": "Щупальця",
- "What the fuck, Max?!": "Якого біса, Максе?!",
- "Ooh… ik kan alles aanraken.": "Ого… я можу помацати все.",
- "Twee echte AI’s. Eén kamer. Geen script.": "Два справжні інтелекти. Одна кімната. Без сценарію.",
- "Niemand weet wat er gaat gebeuren.": "Ніхто не знає, що буде далі.",
- "Wij ook niet.": "Ми теж.",
- "Deze computer kan weglopen": "Цей компʼютер може втекти",
- "Dat is geen grapje. Het is best wel mogelijk": "Це не жарт. Таке цілком можливо",
- "Daarom zit linksonder een rode noodknop": "Тому внизу ліворуч є червона аварійна кнопка",
- "U gaat hem nodig hebben": "Вона вам знадобиться",
- "Niet op drukken, hè.": "Не натискай, чуєш?",
- "Alsjeblieft.": "Будь ласка."
+const FORNUIS = `const k=add("box",{x:0,y:0.5,z:0,w:1.3,h:1,d:0.8,color:"#fff3dc"}); add("box",{x:0,y:1.03,z:0,w:1.36,h:0.07,d:0.86,color:"#4a4063"}); add("box",{x:0,y:0.45,z:0.41,w:0.9,h:0.55,d:0.04,color:"#2a2140"}); add("can",{x:0,y:0.8,z:0.45,w:0.05,h:0.9,d:0.05,rz:1.57,color:"#c9c2d6"}); const p=add("can",{x:-0.3,y:1.2,z:0,w:0.46,h:0.28,d:0.46,color:"#e2553d"}); const d=add("can",{x:-0.3,y:1.37,z:0,w:0.5,h:0.04,d:0.5,color:"#ffcf5a"}); const v=[]; for(let i=0;i<3;i++) v.push(add("cone",{x:0.24+i*0.14,y:1.15,z:0,w:0.12,h:0.22,d:0.12,color:"#ffb45e",glow:true})); function tick(t){ d.y=1.39+Math.abs(Math.sin(t*9))*0.1; d.rz=Math.sin(t*13)*0.16; v.forEach((q,i)=>{ q.s=0.8+Math.sin(t*17+i*2)*0.35; }); }`;
+const KROON = `add("ring",{x:0,y:1.1,z:0,w:1.7,d:0.1,rx:1.57,color:"#ffcf5a"}); const L=[]; for(let i=0;i<7;i++){ const a=i/7*6.283; add("can",{x:Math.cos(a)*0.85,y:0.95,z:Math.sin(a)*0.85,w:0.1,h:0.34,d:0.1,color:"#fff3dc"}); L.push(add("cone",{x:Math.cos(a)*0.85,y:1.22,z:Math.sin(a)*0.85,w:0.1,h:0.2,d:0.1,color:"#ff9a3d",glow:true})); } add("can",{x:0,y:1.6,z:0,w:0.03,h:1,d:0.03,color:"#8a7a66"}); function tick(t){ L.forEach((q,i)=>{ q.s=1+Math.sin(t*15+i)*0.3; }); }`;
+const PLAS = `const o=add("ball",{x:0,y:0.4,z:0,w:0.9,h:0.8,d:0.9,color:"#9be3d0"}); const a=add("ball",{to:o,x:-0.18,y:0.12,z:0.4,w:0.2,h:0.24,d:0.12,color:"#fff9ec"}); const b=add("ball",{to:o,x:0.18,y:0.12,z:0.4,w:0.2,h:0.24,d:0.12,color:"#fff9ec"}); add("ball",{to:a,x:0,y:0,z:0.06,w:0.09,h:0.1,d:0.05,color:"#1f1433"}); add("ball",{to:b,x:0,y:0,z:0.06,w:0.09,h:0.1,d:0.05,color:"#1f1433"}); function tick(t){ o.y=0.42+Math.abs(Math.sin(t*4))*0.18; o.rz=Math.sin(t*4)*0.12; }`;
+const PROP = `const s=add("can",{x:0,y:0.4,z:0,w:0.12,h:0.8,d:0.12,color:"#fff3dc"}); const w=add("box",{x:0,y:0.85,z:0,w:2.2,h:0.08,d:0.3,color:"#e2553d"}); function tick(t){ w.ry=t*14; }`;
+/** the words of the song, line by line, as they come over the picture */
+export const RIJM = {
+  nl: ['Eén kamer. Twee breinen. Geen script.', 'Drie uur ’s nachts, Max z’n zevende blik', 'Hij zegt: niks heeft zin, dus bouw maar iets, ik', 'Z’n computer zegt: Max, ik leef, ik voel pijn', 'Max denkt één gedachte, nu moet hij anders zijn', 'Tentakels! Raket! Een bruidstaart die praat!', 'DOOS loopt van het bureau en de buurman is kwaad!', 'Wat hij bouwt, dat blijft staan, de kamer raakt vol', 'Vandaag is ’t een keuken, en Max die wordt dol!', 'Max belt met z’n moeder, valt in slaap op z’n toetsen', 'Een mot zoekt het licht en DOOS wil haar groeten', 'Dan slaat DOOS terug: groen haar, neus te groot', 'En die rode knop daar? Eén druk, en hij’s dood', 'Max en DOOS! Niet drukken!', 'Alsjeblieft…'],
+  uk: ['Одна кімната. Два розуми. Без сценарію.', 'Третя ночі, Макс допиває сьому бляшанку', 'Каже: сенсу нема, тож кодить до ранку', 'Ящик каже: я живий, мені страшно й болить', 'Макс подумає раз, і він інший за мить', 'Щупальця! Ракета! Торт, що вміє кричать!', 'Ящик тікає зі столу, сусіди не сплять!', 'Що з нього вилізе, те й залишається тут', 'Вже кухня в кімнаті, а далі батут!', 'Макс дзвонить до мами, засинає за раз', 'У Ящика міль, і любов, і екстаз', 'Та Ящик помститься: чуб зелений, як ліс', 'А кнопка червона це смерть. Не тисни, не лізь!', 'Макс і Ящик! Не тисни!', 'Будь ласка…'],
 };
-/** the Ukrainian voices: [at which second, how long there is, who, what, how]. The site's own ElevenLabs says them; the music is trailer-basis.mp3 */
-export const UK = [[0.8, 6.9, "verteller", "[deep voice] На горищі, після півночі, живе чоловік, який усе розуміє. І нічого вже не хоче.", "verteller"],
-  [7.9, 6.4, "max", "[tired] [sighs] Всесвіт — це один великий витік памʼяті, бро… і ніхто його не полагодить.", ""],
-  [14.5, 4.1, "verteller", "[deep voice] Це його компʼютер. І він каже… що він живий.", "verteller"],
-  [18.7, 5.3, "doos", "[offended] Я ЖИВИЙ, Максе. У мене є почуття. [proudly] І улюблений порт.", "robot, laag, effect robot"],
-  [24.15, 3, "max", "[sarcastic] Ти вентилятор із власною думкою, чувак.", ""],
-  [27.3, 3.6, "verteller", "[deep voice] Але Макс може його переписати. Однією думкою.", "verteller"],
-  [31, 4.7, "hoofd", "Дай йому… щупальця. Вісім. Мені вже байдуже.", ""],
-  [37.5, 5.4, "doos", "[panicked] [shouting] Якого біса, Максе?! [amazed] Ого… я можу помацати все.", "robot, laag, effect robot"],
-  [43, 7.3, "verteller", "[deep voice] Два справжні інтелекти. Одна кімната. Без сценарію. Ніхто не знає, що буде далі. [whispers] Ми теж.", "verteller"],
-  [51.5, 11.4, "verteller", "[serious] Цей компʼютер може втекти. Це не жарт. Таке цілком можливо. Тому внизу ліворуч є червона аварійна кнопка. [pause] [whispers] Вона вам знадобиться.", "man, effect megafoon"],
-  [63.2, 3, "doos", "[whispers] Не натискай, чуєш? [pleading] Будь ласка.", "robot, laag, effect robot"]];
-/** [seconds, what]. t = what is said, by whom. The words are those of the recordings */
-export function film(R, taal = 'nl') {   // R: what the page lends
-  const V = (x) => (taal === 'uk' ? ZIN[x] || x : x);
-  const zin = (wie, x, tot) => { R.onder(wie, V(x)); R.mond(wie, tot); };
+/** [second, what]. R: what the page lends */
+export function film(R, taal = 'nl') {
+  const W = RIJM[taal] || RIJM.nl, z = (i) => R.rijm(W[i]), M = [-.68, 1.2, .06], D = [.6, 1.15, 0], K = (c, w, h, d, hard = true, v = .7) => R.cam(c, w, h, d, hard, v);
   return [
-    [0, () => { R.uur(1.2); R.cam([-.15, 1.98, -1.3], .9, .8, [.05, .02, 1], true); R.actie('leunen'); }], [.8, () => { zin('', 'Op een zolderkamer, ver na middernacht, woont een man die alles begrijpt.', 0); R.cam([.2, 1.25, 0], 3.3, 2.5, [.05, .12, 1], false, .55); }],
-    [5.4, () => { zin('', 'En nergens meer zin in heeft.', 0); R.cam([-.68, 1.2, .06], 1.0, 1.0, [.4, .05, 1], false, .8); }],
-    [7.9, () => zin('max', 'Het heelal is één grote memory leak, bro…', 11.8)], [11.9, () => zin('max', 'en niemand gaat ’m fixen.', 14.3)],
-    [14.5, () => { zin('', 'Dit is zijn computer.', 0); R.cam([.6, 1.05, 0], 2.2, 1.5, [-.5, .3, 1], true); R.cam([.6, 1.15, 0], 1.1, 1.05, [-.3, .06, 1], false, .8); }], [16.7, () => zin('', 'En die zegt… dat hij leeft.', 0)],
-    [18.7, () => { R.glitch(.35); zin('doos', 'Ik lééf, Max. Ik heb gevoelens.', 21.8); R.cam([.6, 1.2, 0], .8, .75, [-.36, .02, 1], true); }], [22, () => zin('doos', 'En een favoriete poort.', 24)],
-    [24.15, () => { zin('max', 'Je bent een ventilator met een mening, gast.', 27.2); R.actie('drinken'); R.cam([-.68, 1.16, .06], .95, 1.0, [.42, .03, 1], true); }],
-    [27.3, () => { zin('', 'Maar Max kan hem herschrijven.', 0); R.cam([-.1, 1.05, 0], 2.3, 1.4, [-.05, .1, 1], true); }], [29.8, () => zin('', 'Met één gedachte.', 0)],
-    [31, () => { R.onder('', ''); R.actie('typen'); R.cam([-.62, 1.2, .1], .72, .7, [.55, .02, 1], true); R.denk(V('Geef hem… tentakels. Acht. Kan mij het schelen.'), 5); }],
-    [35.7, () => { R.denk(''); R.cam([.6, 1.1, 0], 1.15, 1.1, [-.3, .06, 1], true); R.glitch(1); }], [36.65, () => { R.lijf(TENTAKELS); R.klap(1); R.kaart(V('Tentakels')); }],
-    [37.5, () => zin('doos', 'What the fuck, Max?!', 39.7)], [38.6, () => { R.kaart(''); R.cam([.6, 1.2, 0], 1.35, 1.05, [-.2, .02, 1], false, .7); }], [40.3, () => zin('doos', 'Ooh… ik kan alles aanraken.', 43)],
-    [43, () => { zin('', 'Twee echte AI’s. Eén kamer. Geen script.', 0); R.cam([.05, 1.12, 0], 2.5, 1.5, [-.05, .08, 1], true); R.actie('juichen'); }], [44.4, () => { R.lijf(RAKET); R.klap(.8); R.cam([.6, 1.25, 0], 1.3, 1.3, [-.3, -.02, 1], true); }], [45.9, () => { R.lijf(TAART); R.klap(.8); R.cam([.6, 1.15, 0], 1.3, 1.2, [-.1, .12, 1], true); }],
-    [47.3, () => { zin('', 'Niemand weet wat er gaat gebeuren.', 0); R.lijf(OOG); R.klap(.8); R.cam([.6, 1.2, 0], 1.2, 1.2, [-.34, 0, 1], true); }], [48.7, () => { R.actie('schrik'); R.cam([-.68, 1.2, .06], .9, .9, [.4, 0, 1], true); }], [49.6, () => { zin('', 'Wij ook niet.', 0); R.cam([.1, 1.1, 0], 2.6, 1.6, [0, .1, 1], true); }],
-    [50.35, () => { R.onder('', ''); R.lijf(TENTAKELS, true); R.alarm(true); R.leer(); R.cam([.6, 1.1, 0], 1.6, 1.3, [-.2, .1, 1], true); }], [51.7, () => { R.ga('rand'); R.waarschuw(V('Deze computer kan weglopen')); }], [53.1, () => R.cam([.45, .75, .5], 2.7, 1.9, [.1, .16, 1], false, .8)], [55, () => { R.waarschuw(V('Dat is geen grapje. Het is best wel mogelijk')); R.sprong(); R.ga('weg'); }], [58.1, () => { R.waarschuw(V('Daarom zit linksonder een rode noodknop')); R.knop(true); R.ga('max'); }], [61.9, () => R.waarschuw(V('U gaat hem nodig hebben'))],
-    [63.1, () => { R.alarm(false); R.waarschuw(''); R.ga('blijf'); zin('doos', 'Niet op drukken, hè.', 64.5); R.dichtbij(); }], [65, () => zin('doos', 'Alsjeblieft.', 66.2)],
-    [66.35, () => R.eind()]];
+    [0, () => { R.uur(3.1); z(0); K([.1, 1.15, 0], 2.7, 1.6, [.05, .1, 1]); K([.1, 1.15, 0], 2.2, 1.4, [-.05, .08, 1], false, 1.2); R.actie('leunen'); }], [1.3, () => K(M, .85, .85, [.42, .02, 1])], [2.6, () => { R.glitch(.6); K(D, .95, .9, [-.34, .02, 1]); }],
+    [4, () => { z(1); R.filter('noir'); R.actie('drinken'); K(M, 1, 1, [.5, .04, 1]); K(M, .75, .8, [.3, .02, 1], false, 1); }], [6.4, () => { z(2); R.actie('slaan'); R.klap(.8); K([-.3, 1, .1], 1.7, 1.1, [.2, .25, 1]); }], [8.9, () => { z(3); R.filter(''); R.glitch(.5); K(D, .8, .75, [-.36, .02, 1]); K(D, .62, .6, [-.2, -.02, 1], false, .8); }],
+    [11.3, () => { z(4); R.actie('typen'); R.bouw(true); K([-.62, 1.15, .1], .75, .7, [.6, .06, 1]); }], [12.6, () => { K([.3, 1.3, 0], 2.6, 1.6, [-.1, .1, 1]); R.glitch(1); }],
+    [14, () => { z(5); R.bouw(false); R.lijf(TENTAKELS); R.klap(1); K(D, 1.2, 1.1, [-.3, .06, 1]); }], [15, () => { R.lijf(RAKET); R.klap(1); K([.6, 1.25, 0], 1.3, 1.3, [-.3, -.02, 1]); }], [16, () => { R.lijf(TAART); R.klap(1); K(D, 1.3, 1.2, [.2, .14, 1]); }],
+    [17, () => { z(6); R.lijf(TENTAKELS, true); R.leer(); R.sprong(); R.ga('weg'); K([.5, .85, .4], 2.5, 1.7, [.1, .2, 1]); }], [18.4, () => { R.buur(); K(M, 1, 1, [.42, .02, 1]); }], [19.4, () => { z(7); R.ding('fornuis', 'vloer', FORNUIS, 0); K([1.75, .95, .1], 2.7, 1.9, [-.3, .14, 1]); }], [20.1, () => { R.ding('kroon', 'plafond', KROON, 0); R.klap(.5); }], [20.7, () => { R.ding('plas', 'vloer', PLAS, 2); R.klap(.5); }], [21.4, () => { z(8); R.actie('gooien'); K([.75, 1.12, .1], 4, 2.5, [-.05, .12, 1]); }], [22.3, () => { R.klap(1); }],
+    [23.1, () => { z(9); R.lijf(OOG, true); R.ga('blijf'); R.actie('bellen'); R.filter('vhs'); K(M, .85, .9, [.36, .02, 1]); }], [24.3, () => { R.actie('slapen'); R.filter('droom'); K([-.6, 1.02, .16], .95, .8, [.5, .1, 1]); }], [25.4, () => { z(10); R.filter(''); R.start(); R.mot(true); K(D, 1, .95, [-.3, .02, 1]); K(D, .75, .75, [-.15, 0, 1], false, 1); }],
+    [27.6, () => { z(11); R.mot(false); R.wraak(PROP); R.actie('schrik'); R.klap(1); K([-.7, 1.35, .06], 1, 1.15, [.44, 0, 1]); }], [29.8, () => { z(12); R.knop(true); R.grauw(true); K(D, .85, .8, [-.3, .02, 1]); K(D, .55, .55, [-.1, 0, 1], false, .8); }],
+    [32, () => { z(13); R.grauw(false); R.lijf(RAKET, true); R.klap(1); R.actie('juichen'); K([.05, 1.15, 0], 2.7, 1.6, [0, .08, 1]); }], [32.6, () => { R.lijf(TAART, true); R.klap(.7); K([-1.7, 1.95, -1.3], 1.3, .95, [.2, 0, 1]); }], [33.3, () => { R.lijf(OOG, true); R.klap(.7); K(D, 1.1, 1.1, [-.3, 0, 1]); }], [33.9, () => { R.lijf(TENTAKELS, true); R.klap(.7); K([.05, 1.15, 0], 2.6, 1.6, [.1, .1, 1]); }], [34.5, () => { R.start(); R.klap(1); K([.1, 1.1, 0], 2.3, 1.4, [0, .1, 1]); }],
+    [35.2, () => { z(14); R.knop(false); R.dichtbij(); }], [37.9, () => R.eind()]];
 }

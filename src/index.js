@@ -1219,7 +1219,7 @@ export default {
       // The airship (error.blue/hindenburg): the crew's own minds, one question for each of them (src/hindenburg.js)
       if (path.startsWith("/api/hindenburg/")) return await handleHindenburg(request, env, url);
       // Max en DOOS (error.blue/other/max): two AIs in a drawn attic, only with the owner's link (src/max.js)
-      if (path === "/api/max" || path.startsWith("/api/max/")) return await handleMax(request, env, url);
+      if (path === "/api/max" || path.startsWith("/api/max/")) return await handleMax(request, env, url, ctx);
       // NOVA.EXE (error.blue/games/nova): the story mind (Claude with the site key, else Llama 3.3) and her voice (src/nova.js)
       if (path === "/api/nova" || path.startsWith("/api/nova/")) return await handleNova(request, env, url, ctx);
       // ECHO.EXE (error.blue/games/echo): the spooky story mind (Claude with the site key, else Llama 3.3) and its voice (src/echo.js)

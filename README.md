@@ -1950,5 +1950,8 @@ Two separate AIs in a drawn attic: Max, a brilliant nihilist game developer, and
 - `src/menu.js` is the menu; while it is open `src/tijd.js` stops the clock, so use its `wait`, `na` and `ms` and never `setTimeout` for anything in the show.
 - Thinking and talking overlap: `zeg()` returns when a line starts, `rust()` waits until all has been said. The voice is made as soon as the spoken part of an answer has arrived (`mee()`).
 - Every DOOS is kept with his picture in the table `max_dozen` (`/api/max/doos`, `/api/max/dozen`).
-- The Ukrainian trailer is `trailer-basis.mp3` (music only) with the lines `UK` from `src/trailer.js`, said by the site's own ElevenLabs and kept in the browser.
-- The trailer hangs on one soundtrack, `tools/max/geluid/mix.sh`; what happens at which second is in `src/trailer.js`.
+- The trailer (`src/trailer.js`, 38 seconds) is cut on a song that Max sings. The song is made once for each language by the site's own ElevenLabs (`/api/max/lied`, table `max_lied`; raise `LIED_KEER` in `src/max.js` to have it made again) from the same words, `RIJM`. Without the song it runs on `trailer-basis.mp3`, a piece of `tools/max/geluid/muziek.mp3`.
+- The room remembers (`src/spullen.js`): things that come out of DOOS stay, with weight and a life of their own, kept in the browser until the red button. Pieces break off when he changes.
+- The red button is real 3D (`src/knop.js`) and first shows what dies (`src/rouw.js`).
+- `src/filter.js` holds the film looks. Only Claude chooses them (`<filter>` in his answer); a few moments of the story bring their own.
+- While a voice is still being made DOOS mumbles and trembles, and Max may comment (`wek()` in `src/main.js`); his first line about a new body is written before the body is finished (`straks()` in `src/breinen.js`).

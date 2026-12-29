@@ -6,7 +6,7 @@ const W = 768, H = 512;
 export class Logboek {
   constructor(scene) {
     this.c = canvas(W, H); this.t = asTexture(this.c); const g = new T.Group(); g.position.set(-1.72, 1.98, -1.35); scene.add(g); const m = (c) => new T.MeshStandardMaterial({ color: c, roughness: .85 }), zet = (geo, mat, x, y, z) => { const q = new T.Mesh(geo, mat); q.position.set(x, y, z); q.castShadow = q.receiveShadow = !mat.isMeshBasicMaterial; g.add(q); return q; };
-    zet(new T.BoxGeometry(1.2, .83, .07), m('#3b3354'), 0, 0, 0); zet(new T.PlaneGeometry(1.1, .733), new T.MeshBasicMaterial({ map: this.t }), 0, .01, .037); zet(new T.BoxGeometry(.05, .02, .02), new T.MeshBasicMaterial({ color: '#7dff9a' }), .53, -.385, .037); zet(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.2, -.4, 0), new T.Vector3(.24, -.7, .01), new T.Vector3(.1, -1.1, 0), new T.Vector3(.2, -1.75, .02)]), 20, .011, 6), m('#2a2140'), 0, 0, 0);
+    zet(new T.BoxGeometry(1.2, .83, .07), m('#3b3354'), 0, 0, 0); zet(new T.PlaneGeometry(1.1, .733), this.beeld = new T.MeshBasicMaterial({ map: this.t }), 0, .01, .037); zet(new T.BoxGeometry(.05, .02, .02), new T.MeshBasicMaterial({ color: '#7dff9a' }), .53, -.385, .037); zet(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.2, -.4, 0), new T.Vector3(.24, -.7, .01), new T.Vector3(.1, -1.1, 0), new T.Vector3(.2, -1.75, .02)]), 20, .011, 6), m('#2a2140'), 0, 0, 0);
     this.L = []; this.teken();
   }
   leeg() { this.L = []; this.teken(); }

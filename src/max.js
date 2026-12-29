@@ -4,10 +4,13 @@
 //   POST /api/max/ask {who, input, stream}         -> {ok, text, model}, or with stream lines of JSON: {t: piece} ... {ok, text, model}
 //        who = max | doos | claude: each its own model. The page keeps their separate memories; nothing is stored here
 //   POST /api/max/geluid {x}                       -> audio/mpeg   a sound effect of three seconds, from a description
+//   GET  /api/max/lied?l=nl|uk                     -> the song of the trailer, or 202 while it is made
+//   GET  /api/max/saldo                            -> {ok, eleven: {op, van, weer} | null, vragen, letters}
 //   POST /api/max/doos {naam, log, prompt, tijd, taal, foto} -> {ok, id}, or {id, cijfer}: keeps every DOOS that was ever made
 //   GET  /api/max/dozen?voor=id                  -> {ok, L, meer}   twelve at a time, the newest first
 //   POST /api/max/zeg {v, x, s, l: nl | uk}                    -> audio/mpeg   v = one of VOICES, s = how: hardop | hoofd (Max in his own head: the same voice, calmer)
 // MONEY: about 1 dollar of Claude and 5,000 to 10,000 ElevenLabs letters for a whole session (24 rounds). DAY_* are hard limits for each day.
+import { RIJM } from "../tools/max/src/trailer.js";
 const KEY = "30cb21de663cbb4d1c74c3939808ee365aa9b5ae6696491cc8e94400e00fc94e";
 // The site's own keys belong to the app for the family (src/praat.js). They are lent out only when the owner says so; otherwise this app waits for its own.
 const LEND = false;
@@ -62,10 +65,33 @@ async function doos(env, b) {
   const r = await env.DB.prepare(`INSERT INTO max_dozen (at, naam, log, prompt, tijd, taal, foto) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(Date.now(), naam, s(b.log, 200), s(b.prompt, 800), s(b.tijd, 5), b.taal === "uk" ? "uk" : "nl", foto).first(); return json({ ok: true, id: r.id });
 }
 async function dozen(env, url) { await archief(env); const voor = +url.searchParams.get("voor") || 0, N = 12, { results } = await env.DB.prepare(`SELECT id, at, naam, log, tijd, cijfer, foto FROM max_dozen WHERE (?1 = 0 OR id < ?1) ORDER BY id DESC LIMIT ?2`).bind(voor, N + 1).all(); return json({ ok: true, L: results.slice(0, N), meer: results.length > N }); }
-export async function handleMax(request, env, url) {
+/** the song of the trailer, 38 seconds, its parts exactly as long as the parts of the film (tools/max/src/trailer.js). Made once for each language, about 1,000 credits, then kept.
+ *  200 the song, 202 somebody is making it, 502 it did not work */
+const LIED_KEER = 1, STUK = [[0, 1, 4000, "Intro"], [1, 5, 10000, "Verse 1"], [5, 9, 9000, "Chorus"], [9, 13, 9000, "Verse 2"], [13, 15, 6000, "Outro"]];
+const liedPlan = (l) => { const taal = l === "uk" ? "Ukrainian" : "Dutch"; return { chunks: STUK.map(([a, b, duration_ms, naam], i) => ({ text: `[${naam}]\n${RIJM[l].slice(a, b).join("\n")}${i === 4 ? "\n{abrupt stop}" : ""}`, duration_ms, context_adherence: "high",
+  positive_styles: [[`${taal} lyrics, clear native ${taal} pronunciation`, "comedic hardcore electro rap", "distorted 8-bit chiptune lead", "heavy 808 bass", "fast breakbeat drums", "150 BPM", "raspy sarcastic male rapper", "vocals start immediately", "spoken tense intro"], ["fast aggressive rap verse", "driving drums", "dry close vocals", "no instrumental gaps"], ["explosive chorus", "shouted gang vocals", "sirens and synth stabs", "maximum energy"], ["fast rap verse", "playful menacing bass", "record scratches", "building tension"], ["shouted hook", "final hit", "then one whispered pleading robotic voice"]][i], negative_styles: ["slow", "long instrumental", "mumbled vocals", ...(i ? [] : ["long intro", "fade in"])] })) }; };
+let plank = null; const liedKast = (env) => (plank ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS max_lied (k TEXT PRIMARY KEY, at INTEGER NOT NULL, mp3 TEXT)`).run().catch((e) => { plank = null; throw e; }));
+async function lied(env, l, key, later) {
+  l = l === "uk" ? "uk" : "nl"; const k = `${LIED_KEER}-${l}`; await liedKast(env); const h = await env.DB.prepare(`SELECT at, mp3 FROM max_lied WHERE k = ?`).bind(k).first(), uit = (x) => new Response(Uint8Array.from(atob(x), (c) => c.charCodeAt(0)), { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
+  if (h?.mp3) return uit(h.mp3); if (!key) return json({ error: "off" }, 503); if (h && Date.now() - h.at < 170000) return json({ ok: true, state: "busy" }, 202); if (!(await take(env, "lied", 1, 4))) return json({ error: "day" }, 429);
+  await env.DB.prepare(`INSERT INTO max_lied (k, at, mp3) VALUES (?, ?, NULL) ON CONFLICT(k) DO UPDATE SET at = excluded.at`).bind(k, Date.now()).run();
+  const werk = (async () => { const r = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", { method: "POST", headers: { "xi-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ model_id: "music_v2_5", composition_plan: liedPlan(l) }), signal: AbortSignal.timeout(160000) }).catch((e) => { console.log("max: no song", String(e && e.name)); return null; });
+    if (!r || !r.ok) { if (r) console.log("max: no song", r.status, (await r.text().catch(() => "")).slice(0, 300)); await env.DB.prepare(`DELETE FROM max_lied WHERE k = ? AND mp3 IS NULL`).bind(k).run(); return null; }
+    const a = new Uint8Array(await r.arrayBuffer()); let b = ""; for (let i = 0; i < a.length; i += 24576) b += String.fromCharCode(...a.subarray(i, i + 24576)); b = btoa(b); if (a.length > 50000 && b.length < 1900000) await env.DB.prepare(`UPDATE max_lied SET mp3 = ? WHERE k = ?`).bind(b, k).run(); else console.log("max: odd song", a.length); return b; })();
+  later?.waitUntil?.(werk.catch(() => {})); const b = await werk; return b ? uit(b) : json({ error: "lied" }, 502);
+}
+/** what is left: the credits of ElevenLabs (null when its key may not read them), and this game's own limits for today */
+async function saldo(env, key) {
+  await table(env); const dag = new Date().toISOString().slice(0, 10), n = async (k) => (await env.DB.prepare(`SELECT n FROM max_use WHERE day = ? AND k = ?`).bind(dag, k).first())?.n || 0; let eleven = null;
+  if (key) { const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key }, signal: AbortSignal.timeout(8000) }).catch(() => null); if (r && r.ok) { const d = await r.json().catch(() => null); if (d && Number.isFinite(d.character_limit)) eleven = { op: +d.character_count || 0, van: d.character_limit, weer: d.next_character_count_reset_unix || 0 }; } else console.log("max: no balance", r ? r.status : "no answer"); }
+  return json({ ok: true, eleven, vragen: { op: await n("ask"), van: DAY_ASKS }, letters: { op: await n("letters"), van: DAY_LETTERS } });
+}
+export async function handleMax(request, env, url, ctx) {
   if (await sha("max:" + (request.headers.get("x-max-key") || "")) !== KEY) return json({ error: "link" }, 403);
   const k = keys(env); if (url.pathname === "/api/max" && request.method === "GET") return json({ ok: true, brain: !!k.brain, voice: !!k.voice });
   if (url.pathname === "/api/max/dozen" && request.method === "GET") return dozen(env, url);
+  if (url.pathname === "/api/max/lied" && request.method === "GET") return lied(env, url.searchParams.get("l"), k.voice, ctx);
+  if (url.pathname === "/api/max/saldo" && request.method === "GET") return saldo(env, k.voice);
   if (request.method !== "POST" || +(request.headers.get("content-length") || 0) > 3e5) return json({ error: "not found" }, 404); let b; try { b = await request.json(); } catch (e) { return json({ error: "json" }, 400); }
   if (url.pathname === "/api/max/doos") return doos(env, b);
   if (url.pathname === "/api/max/ask") return k.brain ? ask(env, b, k.brain) : json({ error: "off" }, 503);
