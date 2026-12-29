@@ -127,7 +127,7 @@ function phone() {
   if (i && i.bat != null) l.push("Batterij " + i.bat + "%" + (i.chg ? ", aan de lader." : "."));
   if (i && i.mic) l.push({ granted: "Microfoon werkt.", denied: "Microfoon staat uit in haar telefoon.", prompt: "Microfoon is nog niet toegestaan." }[i.mic]);
   if (i && !i.bell) l.push("Meldingen staan uit op haar telefoon.");
-  if (i && !i.voice) l.push("Haar telefoon heeft geen stem voor deze taal.");
+  if (i && i.mute && i.mute.length) l.push("Haar telefoon kan dit nog niet voorlezen: " + i.mute.map((x) => ({ nl: "Nederlands", uk: "Oekraïens", ru: "Russisch", en: "Engels" }[x])).join(" en ") + "."); else if (i && !i.voice) l.push("Haar telefoon heeft geen stem voor deze taal.");
   $("phone").textContent = l.join(" ");
 }
 $("again").onclick = async () => { const d = await api("restart", {}); $("againS").textContent = d.ok ? "Gebeurt binnen een halve minuut, als ze niet bezig is." : E.busy; };

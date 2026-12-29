@@ -12,7 +12,7 @@
 //   POST /api/praat/pass {text}    an answer of Claude, sent on to the family member with one tap
 //   POST /api/praat/ears {}        -> {ok, token} for one talk with ElevenLabs' live speech recognition (secret PRAAT_ELEVENLABS_KEY), or {error: "off"}
 //   POST /api/praat/hear           body: a WAV -> {ok, text, lang}: Whisper (stt.js), when the live one is not there. It guesses the language and
-//                                  takes short Dutch for German or Icelandic, so anything but the four languages is listened to again
+//                                  is often wrong about short sentences, so when it is not sure they are listened to again in each language
 //   POST /api/praat/share {on}     the person's own choice: may family read a short report? Off also deletes it
 //   POST /api/praat/prefs {lang, name, size, loud, stay} -> {ok, at}   stay = a phone that is always on: screen stays lit, new messages sound
 // Header X-Praat-Family (the main app):
@@ -298,7 +298,7 @@ async function simple(request, env, url, f, what, push, ctx) {
   if (what === "" && request.method === "GET") {
     if (Date.now() - f.seen > 55000) {
       let i = {}; try { i = JSON.parse(request.headers.get("x-praat-info") || "{}") || {}; } catch (e) {}
-      const info = { bat: Number.isInteger(i.bat) && i.bat >= 0 && i.bat <= 100 ? i.bat : null, chg: i.chg === true, mic: ["granted", "denied", "prompt"].includes(i.mic) ? i.mic : "", voice: i.voice !== false, bell: i.bell === true };
+      const info = { bat: Number.isInteger(i.bat) && i.bat >= 0 && i.bat <= 100 ? i.bat : null, chg: i.chg === true, mic: ["granted", "denied", "prompt"].includes(i.mic) ? i.mic : "", voice: i.voice !== false, mute: Array.isArray(i.mute) ? Object.keys(SPEAKS).filter((l) => i.mute.includes(l)) : [], bell: i.bell === true };
       await env.DB.prepare(`UPDATE praat_family SET seen = ?, info = ? WHERE h = ?`).bind(Date.now(), JSON.stringify(info), h).run();
     }
     const after = Math.max(0, Number(url.searchParams.get("after")) || 0);
@@ -308,8 +308,16 @@ async function simple(request, env, url, f, what, push, ctx) {
   if (what === "hear" && request.method === "POST") {
     const wav = await request.arrayBuffer(); if (wav.byteLength > 3e6) return json({ error: "big" }, 413);
     const go = async (l) => { const r = await handleStt(new Request("https://error.blue/api/stt" + (l ? "?lang=" + l : ""), { method: "POST", headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") || "local" }, body: wav }), env, ctx); return [r.status, await r.json()]; };
-    const first = url.searchParams.get("lang") || ""; let [st, d] = await go("");
-    if (d.ok && d.text && !Object.hasOwn(SPEAKS, d.lang)) { const l = ["be", "bg", "mk", "pl", "cs", "sk", "sr", "hr", "bs", "sl"].includes(d.lang) ? (first === "ru" ? "ru" : "uk") : "nl"; [st, d] = await go(l); d.lang = l; }
+    const last = url.searchParams.get("lang") || "", own = (readPrefs(f) || {}).lang; let [st, d] = await go("");
+    // Short sentences are often guessed wrong (Dutch as English, Ukrainian as Russian). Not quite sure: listen in each language and take what
+    // fits the sound best. English must fit clearly better, unless it is the language of this phone.
+    if (d.ok && d.text && !(Object.hasOwn(SPEAKS, d.lang) && d.p >= (d.lang === "en" && own !== "en" ? .97 : .9))) {
+      const guess = d.lang, cyr = (x) => /[а-яіїєґ]/i.test(x), all = (await Promise.all(Object.keys(SPEAKS).map(async (l) => { const [, x] = await go(l); return { ...x, lang: l }; })))
+        .filter((x) => x.ok && x.text && cyr(x.text) === (x.lang === "uk" || x.lang === "ru"));   // Dutch written in Russian letters is no Dutch
+      const score = (x) => (x.fit ?? -1) + (x.lang === last ? .05 : 0) + (x.lang === guess ? .05 : 0) - (x.lang === "en" && own !== "en" ? .1 : 0);
+      if (all.length) d = all.reduce((a, b) => (score(b) > score(a) ? b : a));
+      console.log("praat: heard", guess, "took", d.lang, Math.round((d.secs || 0) * 10) / 10);
+    } else if (d.ok) console.log("praat: heard", d.text ? d.lang : "nothing", d.secs);
     return d.ok ? json({ ok: true, text: d.text, lang: Object.hasOwn(SPEAKS, d.lang) ? d.lang : "" }) : json({ error: st === 429 ? "stt" : "busy" }, st);
   }
   const b = await body(request); if (!b) return BAD();

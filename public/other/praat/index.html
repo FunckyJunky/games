@@ -441,6 +441,7 @@ function ring() {
 }
 async function health() {
   const i = { bell: belled, voice: !!(box || (syn && (!syn.getVoices().length || syn.getVoices().some((v) => v.lang.toLowerCase().startsWith(S.lang))))) };
+  if (!box && syn && syn.getVoices().length) i.mute = ["nl", "uk", "ru"].filter((l) => !syn.getVoices().some((v) => v.lang.toLowerCase().startsWith(l)));   // languages this phone cannot say
   try { const b = await navigator.getBattery(); i.bat = Math.round(b.level * 100); i.chg = b.charging; } catch (e) {}
   try { i.mic = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
   return i;
