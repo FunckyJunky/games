@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "seamila",
+      "name": "SEA vs MILA",
+      "version": "1.0",
+      "built": "2026-12-29",
+      "about": "You are the sea. Mila is seven, and she builds castles of sand against you. One week, one beach. Who wins?",
+      "category": "game",
+      "desktop": "seamila.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/seamila.opk",
+      "size": 1355776,
+      "sha256": "56acf87caf21d83047ca4f7ce54db279fc7cf66386721fd6fbc42203485b1c5f",
+      "icon": "icons/seamila.png",
+      "shot": "shots/seamila.png",
+      "notes": "New. Send waves, pull the sand away, call old friends for help, and find lost things in the sand. With a trailer, voices, a guide on the screen, autosave and endless beaches after the story."
+    },
+    {
       "id": "happyprince",
       "name": "The Happy Prince",
       "version": "1.0",
@@ -466,7 +482,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-29T02:00Z",
+  "updated": "2026-12-29T03:40Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

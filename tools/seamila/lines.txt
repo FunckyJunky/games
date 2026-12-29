@@ -1,0 +1,42 @@
+# ElevenLabs v4: S Eldrin LvmvHEBEmMJBJw9UuhwO (the sea), M VALF XvLoeRMiL61xTijlXYxl (Mila, 7), W Siren 407lxC42LgtzXMSh48eA (a woman), see mkvoice.py
+# id | speaker | text
+t1|S|I have swallowed ships.
+t2|S|I have turned mountains into sand.
+t3|S|In four billion years, nobody ever told me to stop.
+t4|M|Stop!
+t5|S|And who are you?
+t6|M|Mila. I am seven.
+t7|S|One week. One beach. One of us will lose.
+i1|S|Good morning. I am the sea. I am four billion years old, and I have never lost.
+i2|S|In summer, small people build things on my beach. In the evening, I take them back. That is only fair.
+i3|M|Hey! Sea! You stop here! Behind this line, everything is mine!
+i4|S|She drew a line. With a stick. How sweet.
+a1|M|That is not fair! I am coming back tomorrow!
+a1b|S|They never come back.
+b2|S|She came back. And she dug a moat.
+a2|M|Aha. So you pull the sand away under its feet. I am writing that down.
+b3|S|Wednesday. Stones. She has carried them since breakfast, one by one.
+a3|M|You went around! That is cheating!
+a3b|S|I am water. Going around is all I do.
+b4|S|Today the wall is as thick as she is tall. But I have friends, too. Very old trees.
+a4|S|She writes everything in a little book. What is she writing?
+b5|S|Friday. She built it high on the beach, where I cannot reach. Clever. So I called the rain.
+a5|M|Rain, too? Really?
+a5b|S|I laughed so much that a boat fell over. Nobody was hurt.
+b6|S|Saturday. The biggest one. It has a door, a chimney and three small windows. I have seen that house before.
+a6|M|Then I do not know how. I really do not know how to stop you.
+a6b|S|She did not shout. She looked up at the dune. So I looked, too.
+a6c|S|There is a house up there. In all these years, I never looked so high. One more winter, and I will reach it.
+b7|S|Sunday. Nobody came. I only wanted to ask her something.
+a7|S|It is a list. Where I was last year. Where I was the year before. She was not playing. She was practising.
+b8|S|November. A storm. Do not look at me like that. I do not make the storm. The wind does.
+b8b|S|But I am strong. Maybe I am strong enough to hold myself back.
+a8|S|In the morning, the house was still there. My arms hurt. I did not know that I had arms.
+a8b|M|You stopped.
+a8c|S|Do not tell anyone.
+b9|S|Twenty years later, a ship came. On it stood a woman with a little book.
+w1|W|Hello, sea. I could never stop you. So now I want to hire you.
+w2|W|I brought a mountain of sand. You know what to do with it.
+a9|S|And so we put the beach back. She brings, I carry.
+w3|W|Same time next week?
+a9b|S|Let me see. I am only four billion years old.

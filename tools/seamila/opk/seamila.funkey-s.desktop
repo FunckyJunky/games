@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=SEA vs MILA
+Comment=You are the sea. She is seven, and she says: stop.
+Exec=seamila
+Icon=seamila
+Categories=games;
+Terminal=false
+Type=Application
+
