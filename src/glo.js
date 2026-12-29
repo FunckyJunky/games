@@ -53,7 +53,7 @@ import { bus } from "./glo_bus.js";
 import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
-import { fm1, jam, forgetJam } from "./glo_jam.js";
+import { fm1, fm1song, jam, forgetJam } from "./glo_jam.js";
 import { app as gloApp, syncs } from "./glo_app.js";
 import { online, hutText } from "./online.js";
 
@@ -224,6 +224,7 @@ export async function handleGlo(request, env, url) {
   const path = url.pathname.replace(/\/$/, ""), method = request.method;
   if (path === "/api/glo") return json({ ok: true, mind: env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "llama" : "" });
   if (!env.DB) return json({ error: "No database on this site." }, 503);
+  if (path === "/api/glo/fm1song") return fm1song(request, env, url);
   if (path === "/api/glo/fm1") return fm1(request, env, url);   // the synth itself, without a code
   if (path.startsWith("/api/glo/claude/")) { await tables(env); return gloClaude(request, env, path.slice(16)); }
   if (path.startsWith("/api/glo/music/play/")) return method === "GET" || method === "HEAD" ? play(request, env, path.slice(20)) : json({ error: "GET" }, 405);

@@ -1,0 +1,127 @@
+0 solemn|homeland freedom|hymn
+1 lively happy|swallow spring christmas new year|carolbells
+2 happy solemn|joy friendship|hymn
+3 calm happy|stars night children|lullaby
+4 happy|morning children|folk
+5 calm solemn|christmas night faith|lullaby
+6 happy lively|christmas winter snow|polka
+7 sad calm|friendship farewell new year|ballad
+8 sad romantic|love loss|waltz
+9 romantic sad|love classical|lied
+10 calm solemn|faith|hymn
+11 happy|birthday|waltz
+12 happy calm|dance classical|waltz
+13 happy lively|cossack love farewell|kozak
+14 sad|cossack war farewell|kozak
+15 sad calm|wind longing home|ballad
+16 happy|nature love|folk
+17 sad romantic|flowers love jealousy|waltz
+18 calm|nature trees love|waltz
+19 calm|sun nature|ballad
+20 calm sad|evening love|ballad
+21 sad|cossack war|kozak
+22 sad|cossack love danger|kozak
+23 calm|cossack work field|waltz
+24 happy playful|love nature|waltz
+25 happy funny|love humor|polka
+26 romantic|flowers love|waltz
+27 romantic|flowers love|folk
+28 sad|love longing|folk
+29 sad|bird cuckoo longing|ballad
+30 calm|nature trees|folk
+31 calm|sun nature|folk
+32 happy playful|love mountain|polka
+33 funny happy|work humor|waltz
+34 romantic|love trees|waltz
+35 calm|mountain|folk
+36 calm|water nature|folk
+37 sad|love thorns|ballad
+38 romantic|love girl|folk
+39 happy playful|love girl|polka
+40 calm|nature trees|folk
+41 sad romantic|love well|waltz
+42 calm happy|garden love|waltz
+43 calm|girl love|waltz
+44 happy|kyiv city travel|folk
+45 calm sad|drinking nature|ballad
+46 calm|stars night|ballad
+47 happy lively|drinking dance|polka
+48 calm|work animals love|folk
+49 happy dance|dance hutsul|kozak
+50 sad|trees nature|ballad
+51 calm|nature water|folk
+52 happy|work love|polka
+53 calm romantic|moon night love|ballad
+54 romantic calm|moon night love|ballad
+55 sad romantic|river love|folk
+56 calm|night|lullaby
+57 sad|mist nature|waltz
+58 sad solemn|grave cossack war|ballad
+59 romantic calm|mountain nature|folk
+60 calm|clouds rain|ballad
+61 calm|mountain love|waltz
+62 calm|evening love|folk
+63 funny|mother humor|polka
+64 sad romantic|trees love farewell|waltz
+65 sad|love volyn|waltz
+66 happy solemn|christmas faith|hymn
+67 happy solemn|christmas new year evening|folk
+68 happy|christmas new year evening|waltz
+69 happy|christmas new year evening|waltz
+70 happy|christmas new year swallow|waltz
+71 happy funny|new year|waltz
+72 happy|new year|jig
+73 solemn|christmas faith|hymn
+74 happy solemn|christmas faith|waltz
+75 solemn|christmas faith|hymn
+76 solemn happy|christmas faith|hymn
+77 solemn|christmas faith|hymn
+78 happy solemn|christmas faith|waltz
+79 solemn|christmas bells|folk
+80 calm|christmas mountain|waltz
+81 calm|trees|waltz
+82 sad|christmas|waltz
+83 happy|spring|waltz
+84 happy|spring|waltz
+85 happy dance|spring dance|folk
+86 happy dance|spring dance|folk
+87 happy playful|spring work|polka
+88 calm|spring garden cherry|ballad
+89 happy|spring trees|polka
+90 calm|spring trees|folk
+91 happy playful|spring bird|folk
+92 happy playful|spring animals hare|waltz
+93 happy|spring water|polka
+94 happy|spring garden|folk
+95 happy funny|humor|waltz
+96 happy|work mill|waltz
+97 happy|summer midsummer|polka
+98 happy|summer midsummer|jig
+99 calm|summer garden cherry|folk
+100 sad|wind summer|waltz
+101 calm|stars summer|folk
+102 calm|evening sun summer|folk
+103 sad|trees summer|ballad
+104 calm|lullaby sleep night|lullaby
+105 calm|lullaby cat|lullaby
+106 calm|lullaby cat|lullaby
+107 calm|lullaby cat|lullaby
+108 happy|children play|polka
+109 calm|lullaby|lullaby
+110 happy|rain children|polka
+111 happy|animals hen children|polka
+112 happy|work children|polka
+113 funny happy|cat animals children|polka
+114 funny happy|bird children|polka
+115 funny happy|mosquito animals humor|kozak
+116 funny happy|ducks animals humor|polka
+117 funny happy|grandpa humor|polka
+118 funny happy|humor|polka
+119 funny happy|grandpa grandma humor|polka
+120 funny happy|grandpa humor|polka
+121 funny happy|drinking humor|polka
+122 funny happy|mother love humor|kozak
+123 funny happy|drinking humor|polka
+124 happy funny|carefree humor|kozak
+125 funny|mother humor|polka
+126 funny happy|rain humor|polka

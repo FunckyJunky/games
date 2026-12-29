@@ -4,6 +4,7 @@
 //   GET  /api/glo/fm1?d=<16 letters>&a=<last wishes done>&s=2.<numbers>&c=<chord>&n=<his notes>&h=<her notes>   the FM-1 itself, over plain http, every 1.3 s (its glo_net.inc)
 //                                          (the 17th number: the bar of their own song, 0 not now; without it a firmware from before 1.2.3, that does not know the song)
 //                                          -> text: "G <linked> <number to show> <number of the wishes>" and the wishes, one on a line
+//   GET  /api/glo/fm1song?d=..&n=<number>   the song it was told to fetch ("v 14 <number>"), written out for its band (src/glo_songs.js)
 //   GET  /api/glo/jam                      with the code of the person -> {ok, linked, near, jam: {...}|null, last: {...}|null}
 //   POST /api/glo/jam {op: "ask"}          every FM-1 that is not linked shows a number for ten minutes
 //   POST /api/glo/jam {op: "link", n}      this is mine: the number on its screen. {op: "mine"}: the one on this same internet address
@@ -14,16 +15,17 @@ import "../public/other/glovia/brain.js";
 import { readRow } from "./glo.js";
 import { record } from "./glo_log.js";
 import { bell } from "./glo_bell.js";
+import { index, song as songOf, find as findSong, score as scoreSong, about as aboutSong, VER as SONGS, LL } from "./glo_songs.js";
 const { merge } = globalThis.Glo, MIN = 6e4, ID = /^[0-9a-f]{16}$/, J = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: J });
-export const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], KIT = ["e-piano", "vibes", "trumpet", "guitar", "piano", "double bass"], MOOD = ["major", "dorian", "blues", "minor"], BEAT = ["shuffle", "dusty", "lazy", "jazz"];
-const NL = { kit: ["elektrische piano", "vibrafoon", "trompet", "gitaar", "piano", "contrabas"], mood: ["majeur", "dorisch", "blues", "mineur"] };
+export const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], KIT = ["e-piano", "vibes", "trumpet", "guitar", "piano", "double bass", "Magic Keys", "Magic Flute", "Magic Guitar"], MOOD = ["major", "dorian", "blues", "minor"], BEAT = ["shuffle", "dusty", "lazy", "jazz"];
+const NL = { kit: ["elektrische piano", "vibrafoon", "trompet", "gitaar", "piano", "contrabas", "Magic Keys", "Magic Flute", "Magic Guitar"], mood: ["majeur", "dorisch", "blues", "mineur"] };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, Math.round(v)));
 
 /** the numbers of the FM-1 -> an object, or null */
 export function state(q) {
   const v = String(q.get("s") || "").split(".").map(Number); if (v[0] !== 2 || v.length < 16 || v.some((x) => !(x >= 0 && x < 4e9))) return null;
   const list = (k) => String(q.get(k) || "").split(".").map(Number).filter((x) => x > 0 && x < 128).slice(-8), [, bpm, key, mood, beat, kit, gkit, band, fl, energy, mine, hers, saves, book, up, idle] = v;
-  return { bpm: clamp(bpm, 30, 240), key: key % 12, mood: mood % 4, beat: beat % 4, kit: kit % 6, gkit: gkit % 6, band: clamp(band, 0, 10), on: !!(fl & 1) && !(fl & 2), paused: !!(fl & 2), asleep: !!(fl & 4), alone: !!(fl & 8), energy: clamp(energy, 0, 10), mine, hers, saves, book, up, idle, song: v.length > 16 ? v[16] : -1, chord: String(q.get("c") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12), n: list("n"), h: list("h") };
+  return { bpm: clamp(bpm, 30, 240), key: key % 12, mood: mood % 4, beat: beat % 4, kit: kit % 6, gkit: gkit % 9, band: clamp(band, 0, 10), on: !!(fl & 1) && !(fl & 2), paused: !!(fl & 2), asleep: !!(fl & 4), alone: !!(fl & 8), energy: clamp(energy, 0, 10), mine, hers, saves, book, up, idle, song: v.length > 16 ? v[16] : -1, piece: v[17] || 0, ver: v[18] || 0, chord: String(q.get("c") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12), n: list("n"), h: list("h") };
 }
 
 /* ---------- a wish -> lines for the FM-1. p <page> <knob> <value>: a knob of its menus (PAGE in menu.inc), r: so many steps further; v <what> <value>: glo_do in glo_net.inc ---------- */
@@ -46,7 +48,7 @@ export function knob(x) {
   if (Array.isArray(opt)) { const i = opt.findIndex((q) => v === q || v.split(" ")[0] === q); if (i >= 0) return [`p ${pg} ${c} ${i}`, `${n}: ${opt[i]}${opt === BAR ? " bars" : ""}`]; } if (/^(up|higher|louder|more)$/.test(v)) return rel(3, "up"); if (/^(down|lower|softer|less)$/.test(v)) return rel(-3, "down"); if (/^(off|out|none|zero)$/.test(v)) return [`p ${pg} ${c} 0`, `${n} off`]; if (/^(full|max|maximum|all the way)$/.test(v)) return [`p ${pg} ${c} ${hi}`, `${n} full`]; if (/^on$/.test(v) && !opt) return [`p ${pg} ${c} 7`, `${n} on`];
   const w = /^\d+$/.test(v) ? +v : NUM[v]; if (w === undefined || Array.isArray(opt)) return null; const q = clamp(opt ? w - 1 : w, 0, hi); return [`p ${pg} ${c} ${q}`, `${n} at ${opt ? q + 1 : q}`];
 }
-export function wish(text, s) { const L = [], did = []; for (const part of String(text || "").slice(0, 300).split(/\s*;\s*/).slice(0, 6)) { if (!part.trim()) continue; const k = knob(part.toLowerCase().replace(/['"!?.]/g, "").replace(/\s+/g, " ")), w = k ? { lines: [k[0]], did: [k[1]] } : loose(part, s); L.push(...w.lines); did.push(...w.did); } return { lines: L.slice(0, 12), did, old: L.includes("v 13 1") && s.song < 0 }; }
+export function wish(text, s) { const L = [], did = []; for (const part of String(text || "").slice(0, 300).split(/\s*;\s*/).slice(0, 6)) { if (!part.trim()) continue; const k = knob(part.toLowerCase().replace(/['"!?.]/g, "").replace(/\s+/g, " ")), w = k ? { lines: [k[0]], did: [k[1]] } : loose(part, s); L.push(...w.lines); did.push(...w.did); } return { lines: L.slice(0, 12), did, old: L.includes("v 13 1") }; }
 const SONG = /learning life|\b(our|your|ons|onze|jullie|jouw) (own |eigen |whole |full |hele )?(song|lied|liedje)\b|\b(my|your|her) (own )?tune\b|\b(full|whole|hele) (song|lied|liedje)\b/, PLAY = /\b(play|start|begin|again|sing|speel|opnieuw|zing)\b/;
 function loose(text, s) {
   const x = " " + String(text || "").toLowerCase().replace(/['"!?]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) + " ", L = [], did = [], add = (l, t) => { L.push(l); if (t) did.push(t); };
@@ -54,7 +56,7 @@ function loose(text, s) {
   const digit = (/\b(\d{1,3})\b/.exec(x) || [])[1], word = Object.keys(NUM).find((w) => w !== "een" && w !== "one" && x.includes(" " + w + " ")), n = digit ? +digit : word ? NUM[word] : null, step = lot ? 4 : bit ? 1 : 2, turn = (at, dflt) => n !== null && n <= 10 ? `p ${at} ${n}` : off ? `p ${at} 0` : up || down ? `r ${at} ${(up ? 1 : -1) * (lot ? 5 : bit ? 1 : 3)}` : `p ${at} ${dflt}`;
   // their own song, "Learning Life From You" (ourtune.inc on the FM-1), on her instrument
   if ((SONG.test(x) && (!(s.song > 0) || PLAY.test(x) || HAS(x, /\b(stop|off|enough|genoeg|uit|end)\b/)) || PLAY.test(x) && HAS(x, /\b(the|this|dat|het|dit) (song|lied|liedje)\b/) || s.song > 0 && HAS(x, /\bstop (the |our |het |ons )?(song|lied|liedje)\b/)) && !HAS(x, /\b(save|bewaar|onthoud|remember|forget|vergeet|like)\b/)) {
-    if (HAS(x, /\b(stop|off|enough|genoeg|uit|end|back)\b/)) return { lines: ["v 13 0"], did: ["the song stops, and the jam goes on"] };
+    if (HAS(x, /\b(stop|off|enough|genoeg|uit|end|back)\b/)) return { lines: ["v 13 0"], did: ["the song stops"] };
     const i = INS.find(([r]) => r.test(x)); if (i) add(`v 3 ${i[1]}`); add("v 13 1", `you play "Learning Life From You" on the FM-1, with the band${i ? `, on the ${KIT[i[1]]}` : ""}; after a bar or two your melody comes in`); return { lines: L, did };
   }
   // the record itself
@@ -62,6 +64,13 @@ function loose(text, s) {
   else if (HAS(x, /\b(pause|pauze|pauzeer|hold on|wacht even)\b/)) add("v 0 3", "the record is paused");
   else if (HAS(x, /\b(stop|halt|genoeg|klaar)\b/) && !HAS(x, /rain|regen|fire|vuur|haard|crackle|gekraak|echo|purr|spin|arp|loop/)) add("v 0 2", "the record goes out");
   else if (HAS(x, /\b(play|start|begin|go on|resume|speel|ga door|verder|zet aan)\b/) && !s.on && !HAS(x, /\bon the\b/) && !HAS(x, /over|slate/)) add("v 0 1", "the record starts");
+  // her three: keys, flute, guitar
+  if (s.ver >= SONGS) {
+    const his_ = HAS(x, /\b(player|me|mine|i|ik|mij|mijn|they|their|them)\b/), m = [[/\bmagic keys\b|\bkeys\b|\bpiano\b|\bharp\b|\btoetsen\b/, 6], [/\bflutes?\b|\bflight\b|\bfluit\b|\bpanfluit\b|\bhorn\b|\btrumpet\b|\btrompet\b/, 7], [/\bguitar\b|\bgitaar\b|\borgan\b|\borgel\b/, 8]].find(([r]) => r.test(x));
+    if (!his_ && m && !HAS(x, /\b(louder|softer|harder|zachter|volume)\b/)) return { lines: [`v 3 ${m[1]}`], did: [`you put down the ${KIT[s.gkit]} and take your ${KIT[m[1]]}`] };
+    if (!his_ && HAS(x, /\b(another|other|next|different|switch|change|ander|andere|wissel|verander)\b/) && HAS(x, /\b(instruments?|instrumenten)\b/)) return { lines: ["v 3 99"], did: [`you put down the ${KIT[s.gkit]} and take your ${KIT[s.gkit < 6 ? 6 : 6 + (s.gkit - 5) % 3]}`] };
+    if (s.song > 0 && HAS(x, /\b(slower|langzamer|trager|slow down|rustiger|faster|sneller|vlugger|speed up|quicker)\b/)) { const v = clamp(s.bpm * (1 + (HAS(x, /slow|langzam|trager|rustig/) ? -.05 : .05) * step), 30, 230); return { lines: [`v 15 ${v}`], did: [v < s.bpm ? "the song goes slower" : "the song goes faster"] }; }
+  }
   // slower, faster, a number
   if (HAS(x, /\b(bpm|tempo|slag|slagen|beats per)\b/) && n > 40) { const v = clamp(n, 62, 94); add(`p 9 0 ${v}`, `the tempo is ${v}`); }
   else if (HAS(x, /\b(slower|langzamer|trager|slow down|rustiger aan)\b/)) { const v = clamp(s.bpm - 3 * step, 62, 94); add(`p 9 0 ${v}`, v === s.bpm ? "it is already as slow as it goes" : `slower: ${v} beats a minute`); }
@@ -96,9 +105,17 @@ export function report(j) {
 }
 
 export class GloviaJam {
+  /** a song out of the library: found by his words, written out, and the FM-1 is told to fetch it */
+  async song(v, x) {
+    const I = await index(this.env), r = findSong(I, x, v.last || {}); if (!r) return null;
+    if (r.miss) return { ok: false, miss: true, say: `You looked in all your ${I.length} old songs and ${r.miss.startsWith("a ") ? `have not got ${r.miss}` : `did not find "${r.miss.slice(0, 60)}"`}. Songs younger than about seventy years you may not play. ${r.near.length ? `Offer one of these: ${r.near.map(aboutSong).join("; ")}.` : ""}` };
+    if (r.list) return { ok: true, say: `You know ${r.count} of them by heart. Some: ${r.list.map(aboutSong).join("; ")}. Name two or three and ask which one.` };
+    const e = r.e, d = await songOf(this.env, e.n), T = scoreSong(e, d, r.gi ?? (v.gi ? 9 : undefined)), n = v.sn = (v.sn || Math.floor(Date.now() / 1000) % 60000) % 60000 + 1; v.T = { n, x: T }; v.title = aboutSong(e); v.last = { F: r.F || v.last?.F, seen: [e.i, ...(v.last?.seen || [])].slice(0, 25) }; this.push(v, [`v 14 ${n}`]);
+    const gi = +T.split("\n")[0].split(" ")[9]; return { ok: true, say: `You looked it up and take your notes to the FM-1: ${aboutSong(e)}${r.loose ? " (not everything they asked for fits, it is the nearest you have)" : ""}. You play the melody${gi < 3 ? ` on your ${["Magic Keys", "Magic Flute", "Magic Guitar"][gi]}` : ""}, the band goes along in its style${e.i === LL ? "; it is your song together" : ""}. It begins in a few seconds. Say its name in a few words, then be quiet and play.` };
+  }
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.dev = new Map(); this.seen = new Map(); this.ask = 0; ctx.blockConcurrencyWhile(async () => { this.link = (await ctx.storage.get("link")) || {}; this.jam = (await ctx.storage.get("jam")) || {}; this.last = (await ctx.storage.get("last")) || {}; }); }   // link: k -> d. jam: d -> the jam that goes on. last: k -> the one before
   owner(d) { return Object.keys(this.link).find((k) => this.link[k] === d) || ""; }
-  async fetch(request) { const m = await request.json(); if (m.op === "fm1") return new Response(await this.fm1(m), { headers: { "content-type": "text/plain", "cache-control": "no-store" } }); return json(await this.app(m)); }
+  async fetch(request) { const m = await request.json(); if (m.op === "fm1song") { const v = this.dev.get(m.d); return new Response(v?.T?.n === m.n ? v.T.x : "none", { status: v?.T?.n === m.n ? 200 : 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } }); } if (m.op === "fm1") return new Response(await this.fm1(m), { headers: { "content-type": "text/plain", "cache-control": "no-store" } }); return json(await this.app(m)); }
   async fm1({ d, a, s, ip }) {
     const now = Date.now(), k = this.owner(d); let v = this.dev.get(d); if (!v) { if (this.dev.size > 60) for (const [q, x] of this.dev) if (now - x.t > 5 * MIN) this.dev.delete(q); if (this.dev.size > 200) return "G 0 0 0\n"; this.dev.set(d, v = { q: 0, L: [], n: 0 }); }
     v.gap = now - (v.t || now); v.t = now; v.ip = ip; v.was = v.s; v.s = s; if (!v.q && a) v.q = a; if (a >= v.q) v.L = [];     // a restart of this object counts on from where the FM-1 is
@@ -129,7 +146,7 @@ export class GloviaJam {
   }
   view(k, now) {
     const d = this.link[k], v = d && this.dev.get(d), j = d && this.jam[d], live = v && now - v.t < (v.s.asleep ? 40e3 : 12e3) ? v.s : null;
-    return { ok: true, linked: !!d, on: !!live, now: live, jam: live && j ? { ...live, since: j.t, ms: j.ms, kept: j.saves } : null, last: this.last[k] && now - this.last[k].end < 36 * 60 * MIN ? this.last[k] : null };
+    return { ok: true, linked: !!d, on: !!live, now: live && { ...live, title: live.song > 0 ? v.title || "" : "" }, jam: live && j ? { ...live, since: j.t, ms: j.ms, kept: j.saves } : null, last: this.last[k] && now - this.last[k].end < 36 * 60 * MIN ? this.last[k] : null };
   }
   async app({ op, k, ip, n, x, eyes }) {
     const now = Date.now(), free = [...this.dev].filter(([d, v]) => now - v.t < 25e3 && !this.owner(d)); if (eyes) this.seen.set(k, now);
@@ -143,8 +160,9 @@ export class GloviaJam {
     }
     if (op === "do") {
       const v = this.link[k] && this.dev.get(this.link[k]); if (!this.link[k]) return { ok: false, say: "No FM-1 is linked to you yet. They can do that in the app: Opties, Jammen met de FM-1." }; if (!v || now - v.t > 20e3) return { ok: false, say: "You cannot reach the FM-1 now. JAM WITH GLOVIA has to be on, and on WiFi." };
-      const w = wish(x, v.s); if (w.old) return { ok: false, phone: true, say: "Their FM-1 does not know your song yet: it needs the newest JAM WITH GLOVIA, 1.2.3, from error.blue/fm1." }; if (!w.lines.length) return { ok: false, say: "You did not find a knob for that. Say it with one of the names you know, such as set echo 7, more swing, arp way random, glovia takes the trumpet." };
-      if (w.lines.includes("v 4 1") && this.jam[this.link[k]]) this.jam[this.link[k]].drops++; this.push(v, w.lines); return { ok: true, say: `Done${v.s.on ? ", it changes on the next bar" : ""}: ${w.did.join("; ")}.` };
+      if (v.s.ver >= SONGS) { let r = await this.song(v, x); if (r?.miss) { const w = wish(x, v.s); if (w.lines.length && !w.old) r = null; } if (r) return r; }
+      const w = wish(x, v.s); if (w.old) return { ok: false, phone: true, say: "Their FM-1 does not know songs yet: it needs the newest JAM WITH GLOVIA, 1.3.0, from error.blue/fm1." }; if (!w.lines.length) return { ok: false, say: "You did not find a knob for that. Say it with one of the names you know, such as set echo 7, more swing, arp way random, glovia takes the trumpet." };
+      if (w.lines.includes("v 4 1") && this.jam[this.link[k]]) this.jam[this.link[k]].drops++; if (w.lines.some((l) => l.startsWith("v 3 "))) v.gi = 1; this.push(v, w.lines); return { ok: true, say: `Done${v.s.on ? ", it changes on the next bar" : ""}: ${w.did.join("; ")}.` };
     }
     return { ok: false, error: "no such thing" };
   }
@@ -157,6 +175,8 @@ export async function fm1(request, env, url) {
   const q = url.searchParams, d = q.get("d") || "", s = state(q); if (request.method !== "GET" || !ID.test(d) || !s) return new Response("G 0 0 0\n", { status: 400 });
   const r = await call(env, { op: "fm1", d, s, a: Number(q.get("a")) >>> 0, ip: request.headers.get("cf-connecting-ip") || "" }), t = await r.text(); return new Response(t.slice(0, 410), { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
 }
+/** and a song for it */
+export async function fm1song(request, env, url) { const q = url.searchParams, d = q.get("d") || ""; return request.method === "GET" && ID.test(d) ? call(env, { op: "fm1song", d, n: Number(q.get("n")) || 0 }) : new Response("none", { status: 400 }); }
 /** the app of the person */
 export async function jam(request, env, k, b, take) {
   const ip = request.headers.get("cf-connecting-ip") || "", eyes = request.headers.get("x-glo-eyes") === "1"; if (request.method === "GET") return (await call(env, { op: "see", k, ip, eyes }));

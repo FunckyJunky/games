@@ -1,0 +1,131 @@
+Drunken Sailor|GB|happy lively|sea drinking|jig
+Oh Susanna|x
+Ye Banks and Braes|SC|sad romantic|love river|waltz
+Blue Bells of Scotland|SC|calm happy|war love homeland|march
+The Minstrel Boy|IE|sad solemn|war music|march
+Blow the Wind Southerly|GB|calm romantic|sea wind longing|waltz
+Little Brown Jug|US|happy funny|drinking humor|polka
+Marching Through Georgia|US|happy|war march|march
+Golden Slippers|US|happy|faith dance|polka
+Turkey in the Straw|US|happy funny|animals dance|polka
+Saints|x
+Scotland the Brave|SC|happy solemn|homeland march|march
+God rest you, merry gentlemen|GB|solemn|christmas faith|hymn
+The Holly and the Ivy|GB|happy calm|christmas nature|waltz
+Good Christian Men Rejoice|GB|happy|christmas faith|waltz|in dulci jubilo
+Nos Galan|GB|happy|christmas new year|polka|deck the halls
+Ding Dong|GB|happy|christmas bells|hymn|ding dong merrily on high
+On Christmas Night|GB|happy|christmas|jig|sussex carol
+The Boar's Head|GB|happy|christmas food|hymn
+Soldiers' Joy|GB|lively happy|dance war|polka|soldier's joy
+Sailor's Hornpipe|GB|lively happy funny|sea dance|polka|popeye
+Fishers's Hornpipe|GB|lively happy|sea dance|polka|fisher's hornpipe
+The King of the Fairies|IE|lively|magic dance|polka
+Drowsy Maggie|IE|lively|dance|polka
+The Rocky Road To Dublin|IE|lively|travel dance|jig
+Drops of Brandy|IE|lively happy|drinking dance|jig
+The Rights of Man|IE|calm|dance|polka
+Rights of Man|IE|calm|dance|polka
+Staten Island|SC|lively happy|dance|polka
+Dashing White Sergeant|SC|happy|war dance|polka
+Speed The Plough|GB|lively happy|work farm dance|polka
+Flowers of Edinburgh|SC|lively happy|flowers dance|polka
+Fairy Dance|SC|lively happy|magic dance|polka
+Mairie's Wedding|x
+The Keel Row|GB|happy|river work love|polka
+Keel Row|GB|happy|river work love|polka
+Bonnie Dundee|SC|happy|war march|jig
+Bonnie Kate|IE|lively|love dance|polka
+Devil Among the Tailors|SC|lively happy|dance humor|polka
+Farewell to Whisky|SC|sad calm|drinking farewell|ballad
+Sally Gardens|IE|lively|dance|polka
+The White Cockade|SC|lively happy|war dance|polka
+Rakes of Mallow|IE|lively happy|dance|polka
+Rigs O' Mallow|IE|lively happy|dance|polka
+St Anne's (V)|CA|lively happy|dance|polka|st anne's reel
+Haste to the Wedding|IE|lively happy|wedding love dance|jig
+Irish Washerwoman|IE|lively happy funny|work dance humor|jig
+The Irish Washerwoman|IE|lively happy funny|work dance humor|jig
+Garryowen|IE|lively happy|war drinking dance|jig
+St Patrick's Day|IE|happy lively|homeland dance|jig
+Morrison's Jig|IE|lively|dance|jig
+Swallowtail Jig|IE|lively|bird swallow dance|jig
+The Swallowtail Jig|IE|lively|bird swallow dance|jig
+The Swallow's Tail|IE|lively|bird swallow dance|polka
+Kesh Jig|IE|lively happy|dance|jig
+The Kesh Jig|IE|lively happy|dance|jig
+Off She Goes|GB|lively happy|dance|jig
+Lilliburlero|GB|happy|war march|jig
+Greensleeves|x
+Cock o' the North|SC|lively happy|dance march|jig
+Cock of the North|SC|lively happy|dance march|jig
+Hundred Pipers|SC|happy|war march|jig
+The Hundred Pipers|SC|happy|war march|jig
+Smash the Windows|IE|lively happy|dance|jig
+Father O'Flynn|IE|happy|humor dance|jig
+Sir Roger de Coverley|GB|lively happy|dance|jig
+The Rattling Bog|IE|lively happy funny|nature humor|polka
+Rattling Bog|IE|lively happy funny|nature humor|polka
+Girl I Left Behind Me|GB|happy|love farewell war|polka
+The Girl I Left Behind Me|GB|happy|love farewell war|polka
+Arkansas Traveller|US|lively happy|travel dance|polka
+Buffalo Gals|US|happy|night dance|polka
+Old Joe Clark 1|US|lively happy|dance humor|polka|old joe clark
+Liberty|x
+Whiskey Before Breakfast|x
+Cuckoo's Nest|GB|lively|bird dance|polka
+Red Haired Boy|IE|lively|dance|polka
+Princess Royal|GB|calm|dance|polka
+Constant Billy|GB|calm happy|dance love|jig
+Jockey to the Fair|GB|happy|love dance|jig
+Highland Mary|SC|calm romantic|love|ballad
+Nonesuch|GB|solemn|dance|folk
+Rufty Tufty|GB|happy|dance|polka
+Staines Morris|GB|solemn happy|spring dance|folk
+Hole in the Wall|GB|calm solemn|dance|waltz
+Dick's Maggot|GB|happy|dance|waltz
+Sweet Jenny Jones|GB|calm romantic|love|waltz
+Merch Megan|GB|calm romantic|love wales|waltz
+Pnt ur y Bys|x
+Scots Wha Hae|SC|solemn sad|war homeland|march
+All Those Endearing Young Charms|IE|romantic calm|love|waltz|believe me if all those endearing young charms
+Logie O'Buchan|SC|sad romantic|love farewell|waltz
+Waters of Tyne|GB|sad romantic|river love|waltz
+Planxty Irwin|IE|calm romantic|love|waltz|o'carolan
+When You And I Were Young Maggie|US|romantic sad|love memory|ballad
+Polly Put the Kettle on|GB|happy|tea children|polka
+Knick-Knack|GB|happy funny|children|polka|this old man
+Grand Old Duke of York|GB|happy funny|war march children|jig
+Jenny Lind|SE|lively happy|dance|polka
+Rose Tree|IE|lively happy|flowers dance|polka
+Roxburgh Castle|SC|lively happy|dance|polka
+Cumberland Reel|GB|lively happy|dance|jig
+La Russe|x
+Huntsman's Chorus|DE|happy|hunting|march|weber
+William Tell Overture|IT|lively happy|horses hero|polka|rossini
+Verdi's Waltz|x
+Paddy Whack|x
+Tom and Jerry|x
+Cairn on the Moor|x
+Slow March for Pipers|x
+The Leaving of Liverpool|IE|sad|sea farewell love|ballad
+Lea Riggs|SC|calm romantic|evening love|polka
+The Piper O' Dundee|SC|happy|music war|jig
+Seventy Second's Farewell|x
+Jimmy Allen|GB|happy|dance|polka
+Harvest Home|IE|lively happy|harvest dance|polka
+Boys of Bluehill|IE|lively happy|dance|polka
+Durham Rangers|GB|lively|war dance|polka
+Ryan's Rant|x
+Athole Highlanders|SC|lively happy|war march dance|jig
+The Atholl Highlanders|SC|lively happy|war march dance|jig
+Petronella|SC|lively happy|dance|polka
+Galopede|GB|lively happy|horses dance|polka
+Hull's Victory|US|lively happy|sea war dance|polka
+Chorus Jig|US|lively happy|dance|polka
+Money Musk|SC|lively happy|money dance|polka
+Bonny Breast Knot|GB|lively happy|love dance|polka
+The Dorset Triumph|x
+Winster Galop|GB|lively happy|dance|polka
+Winster Processional|GB|happy|dance march|polka
+Clap Dance (Miss McLeod)|SC|lively happy|dance|polka|miss mcleod's reel

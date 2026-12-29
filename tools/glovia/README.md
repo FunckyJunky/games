@@ -107,5 +107,14 @@ The speech recognition is told one language at the start. It was the language of
 - `chords`: she finds the chords herself. Every bar (half a bar in 4/4) weighs which chord of the key holds its notes, then the best way through the whole song.
 - `render`: melody, chords, bass and a beat are counted from one start and written into one piece of sound, so they cannot drift. `Deun.song` plays it: it goes down while she or he speaks, like her band.
 - To add a song: notes in eighths, `|` for a bar. The test refuses a bar that does not add up.
-- On the FM-1 they do not play yet: its firmware (JAM WITH GLOVIA, sources not in this repository) knows no way to receive notes. `Lied.notes` and `Lied.chords` give what it would need. When he asks for a song while the FM-1 plays, the record there pauses and the song sounds on the phone.
+- With JAM WITH GLOVIA 1.3.0 on the FM-1 she plays there, out of the library below. This book is for the phone.
 - Tests: `node tools/glovia/lied.test.mjs`, `node tools/glovia/lied.page.mjs <folder>` (writes every song as wav).
+
+## The songs on the FM-1 (his wish, 29 December 2026)
+
+`src/glo_songs.js` and `public/glovia/liedjes`: about 1400 old songs as notes and chords. He asks her ("play Shchedryk", "a happy Italian song", "a sad Ukrainian song about love", "which French songs do you know", "another song"); she passes it on with app_do `sounds`; `find` looks for a name, or for land, mood, theme and kind.
+
+- `score` writes the song out for the band of the FM-1: intro, rounds, drums, keys and bass for its kind (`pattern`), sevenths or plain chords, swing, and which of her three instruments fits. The FM-1 gets "v 14 number" and fetches the text from `/api/glo/fm1song` over plain http.
+- `node tools/glovia/songs.test.mjs` checks words and every song.
+- `liedjes/bouw.py` makes the library. Sources: the 127 songs of the FM-1 app Lastivka and the five of her book, 26 well-known ones by hand (`wereld.txt`), OpenScore Lieder (CC0, voice line and chords out of the piano), and old dances from the Nottingham Music Database (E. Foxley, as published by jukedeck under GPL-3). `oekr.txt` and `nott.txt` say what each is about. Not in it: the Essen collection (its licence does not allow it) and anything by somebody who died less than 70 years ago.
+- What it sounds like: Magic Keys (piano, harp, strings), Magic Flute (horn, pan flute, far synth), Magic Guitar (nylon strings, organ), all made by the FM-1 itself.
