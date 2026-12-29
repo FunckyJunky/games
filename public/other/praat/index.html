@@ -160,7 +160,7 @@ function draw() {
     a.append(r); if (navigator.share) a.append(btn(t("share"), () => navigator.share({ text: m.text }).catch(() => {})));
     log.append(a);
   }
-  if (waiting) log.append(last = el("p", "wait", t(waiting)));
+  if (live) log.append(last = el("div", "m ai", live)); else if (waiting) log.append(last = el("p", "wait", t(waiting)));
   if (problem) { log.append(last = el("div", "m err", problem === "novoice" ? t("novoice") : t("e")[problem])); if (m && m.role === "user" && !busy) { const a = el("div", "acts"); a.append(btn(t("retry"), ask)); log.append(a); } }
   for (const id of ["talk","photo","type","send"]) $(id).disabled = busy;
   if (last) requestAnimationFrame(() => last.scrollIntoView({ block: m && m.role !== "user" && last.className !== "m sent" && !waiting && !problem ? "start" : "end" }));
@@ -173,19 +173,26 @@ const wake = () => { if (syn && !syn.speaking) { const u = new SpeechSynthesisUt
 const tongue = (s) => (/[іїєґ]/i.test(s) ? "uk" : /[а-я]/i.test(s) ? (/[ыэъё]/i.test(s) ? "ru" : S.lang === "uk" ? "uk" : "ru") : / (de|het|een|je|niet|van|en) /i.test(s) ? "nl" : / (the|you|is|to|and) /i.test(s) ? "en" : S.lang === "uk" ? "nl" : S.lang);
 const box = window.fully && window.fully.textToSpeech ? window.fully : null;   // Fully Kiosk Browser on Android: its WebView has no voice of its own
 function hush() { turn++; speaking = false; if (box) box.stopTextToSpeech(); else if (syn) syn.cancel(); draw(); }
+// reads sentence by sentence; add() may be called again with a longer text, end() with the whole of it.
+// Some browsers (Brave) hide which voices there are, so it always tries and only says so when the phone refuses.
+function speak(asked) {
+  syn.cancel(); const me = ++turn; let from = 0, left = 0, over = false, lang = "", voice; speaking = true;
+  const done = () => { if (me === turn && over && !left) { speaking = false; draw(); } };
+  const one = (p) => {
+    if (!p.trim() || me !== turn) return;
+    if (!lang) { lang = tongue(" " + p + " "); const v = syn.getVoices().filter((x) => x.lang.toLowerCase().startsWith(lang)); voice = v.find((x) => /enhanced|premium|natural/i.test(x.name)) || v.find((x) => x.default) || v[0]; }
+    const u = new SpeechSynthesisUtterance(p.trim()); u.lang = { nl: "nl-NL", uk: "uk-UA", en: "en-GB", ru: "ru-RU" }[lang]; if (voice) u.voice = voice; u.rate = .95;
+    left++; u.onend = () => { left--; done(); };
+    u.onerror = (e) => { left--; if (me === turn && asked && /unavailable|not-supported|synthesis-failed/.test(e.error)) problem = "novoice"; done(); };
+    syn.speak(u);
+  };
+  const add = (all) => { for (const m of all.slice(from).matchAll(/[^]*?[.!?\n]+(?=\s)/g)) { one(m[0]); from += m[0].length; } };
+  return { add, end: (all) => { add(all); one(all.slice(from)); over = true; done(); } };
+}
 function say(text, asked) {
   if (box) { box.stopTextToSpeech(); box.textToSpeech(text, { nl: "nl_NL", uk: "uk_UA", en: "en_GB", ru: "ru_RU" }[tongue(" " + text + " ")]); return; }
   if (!syn) { if (asked) { problem = "novoice"; draw(); } return; }
-  syn.cancel(); const me = ++turn, lang = tongue(" " + text + " "), all = syn.getVoices(), v = all.filter((x) => x.lang.toLowerCase().startsWith(lang));
-  if (all.length && !v.length) { if (asked) { problem = "novoice"; draw(); } return; }
-  const voice = v.find((x) => /enhanced|premium|natural/i.test(x.name)) || v.find((x) => x.default) || v[0];
-  const parts = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];
-  speaking = true; draw();
-  parts.forEach((p, i) => {
-    const u = new SpeechSynthesisUtterance(p); u.lang = { nl: "nl-NL", uk: "uk-UA", en: "en-GB", ru: "ru-RU" }[lang]; if (voice) u.voice = voice; u.rate = .92;
-    const end = () => { if (me === turn) { speaking = false; draw(); } };
-    if (i === parts.length - 1) u.onend = end; u.onerror = end; syn.speak(u);
-  });
+  speak(asked).end(text); draw();
 }
 
 // ---------- asking Claude
@@ -194,17 +201,26 @@ function pack() {                                             // the last bit of
   let p = 0; const keep = new Set(c.filter((m) => m.jpg).slice(-2));
   return c.map((m) => ({ role: m.role, text: m.text.slice(0, 4000), ...(keep.has(m) ? { jpg: m.jpg } : {}) }));
 }
+let live = "", speech = null;
+// the answer comes in pieces: show them at once and start reading aloud at the first full sentence
+async function read(r) {
+  let buf = "", d = {}; live = "";
+  const take = (l) => { if (!l.trim()) return; const o = JSON.parse(l); if (!o.t) { d = o; return; } live += o.t; if (S.loud && !box && syn) (speech ||= speak()).add(live); draw(); };
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 1); } } take(buf); } finally { live = ""; }
+  return d;
+}
 async function ask() {
   busy = true; problem = null; waiting = "think"; draw();
   let answer = "", sent = "";
   try {
     const r = await fetch("/api/praat/ask", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.lang, messages: pack() }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
-    const d = await r.json().catch(() => ({}));
+    const d = await read(r);
     if (d.ok) { answer = d.text; sent = d.sent || ""; } else problem = T.nl.e[d.error] ? d.error : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
   busy = false; waiting = "";
   if (answer) { S.chat.push({ role: "assistant", text: answer }); if (sent) S.chat.push({ role: "sent", text: sent }); save(); }
-  draw(); if (answer && S.loud) say(answer); if (sent) sync();
+  draw(); if (answer && S.loud) { if (box || !speech) say(answer); else speech.end(answer); } else if (speech) hush(); speech = null; if (sent) setTimeout(sync, 5000);
 }
 function tell(text, jpg) {
   if (busy || (!text && !jpg)) return;
@@ -253,7 +269,7 @@ $("talk").onclick = async () => {
     r.buf.push(new Float32Array(d)); r.n += d.length;
     $("ball").style.setProperty("--v", Math.min(.6, v * 5).toFixed(2));
     if (v > .02) { r.heard += secs; r.quiet = 0; } else r.quiet += secs;
-    if ((r.heard > .4 && r.quiet > 3.5) || r.n / r.ctx.sampleRate > 55) stop();    // time to think in between, then by itself
+    if ((r.heard > .4 && r.quiet > 2.2) || r.n / r.ctx.sampleRate > 55) stop();    // a moment to think in between, then by itself
   };
   src.connect(p); p.connect(r.ctx.destination);
 };
@@ -271,7 +287,7 @@ async function stop() {
   const r = R; if (!r) return; const file = wav(r); free(r); wake();
   busy = true; waiting = "hear"; draw(); let text = "";
   try {
-    const q = await fetch("/api/stt", { method: "POST", headers: { "content-type": "audio/wav" }, body: file }), d = await q.json().catch(() => ({}));
+    const q = await fetch("/api/stt?lang=" + S.lang, { method: "POST", headers: { "content-type": "audio/wav" }, body: file }), d = await q.json().catch(() => ({}));
     if (d.ok) { text = (d.text || "").slice(0, 2000); if (!text) problem = "quiet"; } else problem = q.status === 429 ? "stt" : "busy";
   } catch (e) { problem = navigator.onLine === false ? "net" : "busy"; }
   busy = false; waiting = ""; if (text) tell(text); else draw();
@@ -311,7 +327,7 @@ function ring() {
   } catch (e) {}
 }
 async function health() {
-  const i = { voice: !!(box || (syn && syn.getVoices().some((v) => v.lang.toLowerCase().startsWith(S.lang)))) };
+  const i = { voice: !!(box || (syn && (!syn.getVoices().length || syn.getVoices().some((v) => v.lang.toLowerCase().startsWith(S.lang))))) };
   try { const b = await navigator.getBattery(); i.bat = Math.round(b.level * 100); i.chg = b.charging; } catch (e) {}
   try { i.mic = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
   return i;

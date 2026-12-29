@@ -5,7 +5,8 @@
 // Header X-Praat-Key (the simple app):
 //   GET  /api/praat?after=<id>     -> {ok, ready, share, prefs, fname, msgs}   msgs = messages from family after that id
 //                                     header X-Praat-Info: how that phone is doing (battery, charger, microphone, voice); restart = when to reload
-//   POST /api/praat/ask {lang, messages: [{role, text, jpg?}]} -> {ok, text, sent?}   sent = what was passed on to family, word for word
+//   POST /api/praat/ask {lang, messages: [{role, text, jpg?}]} -> lines of JSON: {t} pieces of the answer as it is written, then {ok, text, sent?}
+//                                  or {error}   sent = what was passed on to family, word for word
 //   POST /api/praat/share {on}     the person's own choice: may family read a short report? Off also deletes it
 //   POST /api/praat/prefs {lang, name, size, loud, stay} -> {ok, at}   stay = a phone that is always on: screen stays lit, new messages sound
 // Header X-Praat-Family (the main app):
@@ -41,7 +42,7 @@ export const clock = (t = Date.now()) => new Date(t).toLocaleString("en-GB", { t
 const SIMPLE = (lang) => `You are Claude, made by Anthropic, in a very simple app on somebody's phone. The person may not be used to computers or AI. They talk to you, take a photo of a letter, or type. Your answer is shown in large letters and read aloud.
 
 HOW YOU ANSWER
-- In the language of their last message. When a message has no words of their own, use ${LANGS[lang]}. A letter in another language: explain it in the person's language.
+- The app is set to ${LANGS[lang]}: answer in ${LANGS[lang]}. Speech recognition garbles words, so a sentence that looks like a mix or like a related language is still ${LANGS[lang]}: work out what they meant. Use another language only when their message is plainly and entirely in it, or they ask for it. The same goes for a message you pass on. A letter in another language: explain it in the person's language.
 - Short: usually one to four sentences. Longer only when they ask or when leaving something out would hurt them. Plain everyday words, warm and calm, an adult talking to an adult.
 - In Dutch say "je", never "u", unless the person asks for it. In Ukrainian use the polite "ви".
 - Plain text only, because it is read aloud: no markdown, asterisks, headings, emoji or web addresses in full. Steps: "First... Then...".
@@ -135,8 +136,32 @@ const body = async (request) => {
   try { const t = await request.text(), b = t.length > MAX_BODY ? null : JSON.parse(t); return b && typeof b === "object" ? b : null; } catch (e) { return null; }
 };
 
+// reads a streamed answer -> the same shape as an answer in one go
+async function pieces(r, onText) {
+  const d = { usage: {}, content: [{ type: "text", text: "" }] }, dec = new TextDecoder(); let buf = "";
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true }); let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith("data:")) continue;
+      const e = JSON.parse(l.slice(5));
+      if (e.type === "error") throw new Error("stream");
+      if (e.type === "message_start") Object.assign(d.usage, e.message.usage); else if (e.type === "message_delta") Object.assign(d.usage, e.usage);
+      else if (e.type === "content_block_delta" && e.delta.type === "text_delta") { d.content[0].text += e.delta.text; onText(d.content[0].text); }
+    }
+  }
+  return d;
+}
+
+// the part of an unfinished answer that may be shown: nothing of a BERICHT or VERSLAG line, not even its first letters
+export function showable(text) {
+  const out = [];
+  for (const l of text.split("\n")) { const s = l.trimStart(); if (["BERICHT:", "VERSLAG"].some((t) => s && (s.startsWith(t) || t.startsWith(s)))) break; out.push(l); }
+  return out.join("\n").replace(/\*+/g, "").trim();
+}
+
 // one call to Claude, within the limit of this month -> {text} or {error, status}
-async function think(env, h, cap, sys, q) {
+// With onText the answer comes in pieces while Claude writes it.
+async function think(env, h, cap, sys, q, onText) {
   if (!env.PRAAT_ANTHROPIC_KEY) return { error: "off", status: 503 };
   const m = month(), most = Math.ceil((q.tokens + sys.length / 2) * IN + MAX_OUT * OUT);
   await env.DB.prepare(`INSERT OR IGNORE INTO praat_use (month, h) VALUES (?, ?)`).bind(m, h).run();
@@ -146,14 +171,14 @@ async function think(env, h, cap, sys, q) {
   const call = (extra) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", signal: AbortSignal.timeout(75000),
     headers: { "x-api-key": env.PRAAT_ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: MAX_OUT, system: sys, messages: q.messages, ...extra }),
+    body: JSON.stringify({ model: MODEL, max_tokens: MAX_OUT, system: sys, messages: q.messages, ...(onText ? { stream: true } : {}), ...extra }),
   });
   let r, d;
-  try { r = await call({ output_config: { effort: "low" } }); if (r.status === 400) r = await call({}); } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
+  try { r = await call({ thinking: { type: "disabled" }, output_config: { effort: "low" } }); if (r.status === 400) { const e = await r.clone().text(); if (!/credit balance/i.test(e)) { console.log("praat: plain call", e.slice(0, 200)); r = await call({}); } } } catch (e) { console.log("praat: no answer from Claude", String(e && e.name)); return { error: "busy", status: 504 }; }   // may have cost money: the reservation stays
   if (!r.ok) {                                                // why, for the site's log: only the kind of fault, never what was said
     const e = ((await r.json().catch(() => 0)) || {}).error || {}; console.log("praat: Claude said no", r.status, String(e.type).slice(0, 60), String(e.message).slice(0, 200)); await settle(0); return { error: /credit balance/i.test(e.message) ? "credit" : r.status === 401 || r.status === 403 ? "off" : "busy", status: 502 };
   }
-  try { d = await r.json(); } catch (e) { return { error: "busy", status: 502 }; }
+  try { d = onText ? await pieces(r, onText) : await r.json(); } catch (e) { return { error: "busy", status: 502 }; }
   const u = d.usage || {};
   if (u.output_tokens != null) await settle((u.input_tokens || 0) * IN + u.output_tokens * OUT);
   const text = (d.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").replace(/\*\*|^#+ /gm, "").trim();
@@ -192,7 +217,7 @@ const readPrefs = (f) => { try { return JSON.parse(f.prefs); } catch (e) { retur
 const tidy = (env) => env.DB.batch([`praat_msg`, `praat_log`].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE at < ?`).bind(Date.now() - KEEP)));
 const KEY = /^[A-Za-z0-9_-]{24,64}$/, BAD = () => json({ error: "bad" }, 400);
 
-export async function handlePraat(request, env, url, push) {
+export async function handlePraat(request, env, url, push, ctx) {
   if (!env.DB) return json({ error: "off" }, 503);
   const mine = request.headers.get("x-praat-key") || "", fam = request.headers.get("x-praat-family") || "", what = url.pathname.replace(/^\/api\/praat\/?/, "");
   if (what.startsWith("claude/")) {
@@ -205,10 +230,10 @@ export async function handlePraat(request, env, url, push) {
   await tables(env);
   const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_family f JOIN praat_link l ON l.h = f.h WHERE ${mine ? "f.h" : "f.fam"} = ?`).bind(await hash((mine ? "praat:" : "praat-family:") + (mine || fam))).first();
   if (!f) return json({ error: "link" }, 401);
-  return mine ? simple(request, env, url, f, what, push) : home(request, env, f, what, push);
+  return mine ? simple(request, env, url, f, what, push, ctx) : home(request, env, f, what, push);
 }
 
-async function simple(request, env, url, f, what, push) {
+async function simple(request, env, url, f, what, push, ctx) {
   const h = f.h;
   if (what === "" && request.method === "GET") {
     if (Date.now() - f.seen > 55000) {
@@ -237,15 +262,28 @@ async function simple(request, env, url, f, what, push) {
   const share = f.share === 1, who = bare(f.fname) || "their family member";
   const all = await lastMsgs(env, h, 30), news = all.filter((m) => !m.up && !m.done).slice(-5);
   const sys = SIMPLE(Object.hasOwn(LANGS, b.lang) ? b.lang : "nl") + manner(f) + PASS_ON(who) + (share ? REPORT(f.tips) : "") + story(all.slice(-8), "The person", who) + (news.length ? `\n\nNOT TOLD YET\nThese came from ${who} since you last talked. Start your answer by telling them in one warm, short sentence each ("${who} doet je de groeten"), then answer what they said. If what they say now is urgent or sad, answer that first.\n` + news.map((m) => `- ${m.claude ? "(from the Claude of " + who + ") " : ""}${bare(m.text)}`).join("\n") : "") + `\n\nIt is now ${clock()} in the Netherlands.`;
-  const a = await think(env, h, f.cap, sys, q);
-  if (a.error) return json({ error: a.error }, a.status);
-  const s = split(a.text);
-  if (news.length) await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 0 AND id <= ?`).bind(h, news.at(-1).id).run();
-  if (share) await env.DB.prepare(`INSERT INTO praat_log (h, at, line, call) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM praat_family WHERE h = ?1 AND share = 1)`)   // only if it is still on
-    .bind(h, Date.now(), s.line || (s.sent ? "Stuurde jou een bericht." : "Een vraag."), s.call ? 1 : 0).run().catch(() => {});
-  if (s.sent) await arrive(env, f, f.cap, s.sent, push);
-  await tidy(env).catch(() => {});
-  return json({ ok: true, text: s.text || s.sent, ...(s.sent ? { sent: s.sent } : {}) });
+  const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder(), t0 = Date.now();
+  const line = (o) => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
+  const work = (async () => {
+    let shown = "", t1 = 0;
+    const a = await think(env, h, f.cap, sys, q, (all) => { const v = showable(all); if (v.length > shown.length && v.startsWith(shown)) { t1 ||= Date.now() - t0; line({ t: v.slice(shown.length) }); shown = v; } });
+    console.log("praat: ms", t1, Date.now() - t0);
+    if (a.error) return line({ error: a.error });
+    const s = split(a.text);
+    await line({ ok: true, text: s.text || s.sent, ...(s.sent ? { sent: s.sent } : {}) });
+    await w.close().catch(() => {});                           // she has her answer; the rest goes on behind it
+    await after(s);
+  })().catch(() => line({ error: "busy" })).finally(() => w.close().catch(() => {}));
+  if (ctx) ctx.waitUntil(work);
+  return new Response(readable, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "content-encoding": "identity" } });
+
+  async function after(s) {
+    if (news.length) await env.DB.prepare(`UPDATE praat_msg SET done = 1 WHERE h = ? AND up = 0 AND id <= ?`).bind(h, news.at(-1).id).run();
+    if (share) await env.DB.prepare(`INSERT INTO praat_log (h, at, line, call) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM praat_family WHERE h = ?1 AND share = 1)`)   // only if it is still on
+      .bind(h, Date.now(), s.line || (s.sent ? "Stuurde jou een bericht." : "Een vraag."), s.call ? 1 : 0).run().catch(() => {});
+    if (s.sent) await arrive(env, f, f.cap, s.sent, push);
+    await tidy(env).catch(() => {});
+  }
 }
 
 export const reportLines = async (env, f, n) => (f.share === 1 ? (await env.DB.prepare(`SELECT at, line, call FROM praat_log WHERE h = ? AND at > ? ORDER BY at DESC LIMIT ?`).bind(f.h, Date.now() - KEEP, n).all()).results : []);
