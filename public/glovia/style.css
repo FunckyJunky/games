@@ -96,3 +96,6 @@ dialog:not(#extra){background:var(--wood);color:var(--cream);border:2px solid va
 #ride form{display:flex;flex-wrap:wrap;gap:6px}#ride input{flex:1 1 160px;min-width:0;height:44px;padding:0 11px;border:2px solid var(--line);border-radius:0;background:#120a10;color:var(--cream);font:inherit;font-size:21px}
 #glo{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:.01;pointer-events:none;z-index:-1}#tv iframe{transition:opacity .22s}@media (prefers-reduced-motion:reduce){#tv iframe{transition:none}}
 #tolog{display:block;text-align:center;text-decoration:none;margin:10px 0 14px}
+
+#band{margin-top:10px;padding:10px 12px;background:var(--wood);border:2px solid var(--gold)}#band p{margin:0 0 8px}#band div{display:flex;flex-wrap:wrap;gap:6px}#band button{min-height:44px;padding:0 14px;border:2px solid var(--line);background:var(--plank);color:var(--cream);font:inherit;font-size:21px;cursor:pointer}#band button[aria-pressed=false]{color:var(--dim);background:none}#band button[aria-pressed=true]{background:var(--sel);border-color:var(--gold)}
+.slaap #band{display:none}
