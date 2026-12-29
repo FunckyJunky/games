@@ -512,8 +512,9 @@ async function sync(first) {                                   // messages from 
   if (conv) news(); else if (S.stay || S.loud) ring();
 }
 sync(true); setInterval(sync, 20000); setInterval(() => { if (conv) sync(); }, 5000); document.addEventListener("visibilitychange", () => sync());
-// the same app as a picture: a secretary at her desk (../../../praat-kantoor). Only with ?kantoor in the address
-if (/[?&]kantoor/.test(location.search)) { document.body.classList.add("kantoor"); import("/other/praat/kantoor/kantoor.js?1").catch(() => document.body.classList.remove("kantoor")); }
+// what one sees: a secretary at her desk (../../../praat-kantoor). The plain page above does the work and shows the written talk; it is also
+// what is left on a phone without 3D. ?gewoon opens it without her
+if (!/[?&]gewoon/.test(location.search)) { document.body.classList.add("kantoor"); import("/other/praat/kantoor/kantoor.js?2").catch(() => document.body.classList.remove("kantoor")); }
 </script>
 </body>
 </html>
