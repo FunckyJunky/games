@@ -130,7 +130,7 @@ function take(s) {
 let pollT; async function poll() {
   clearTimeout(pollT); pollT = setTimeout(poll, S.on ? 4000 : 9000); if (document.hidden || !KEY) return;
   try {
-    const s = await api("kijk"); take(s); const l = (s.turns || []).at(-1), sig = (l ? l.at : "") + s.band + Math.round(S.bpm);
+    const s = await api("kijk"); take(s); const l = (s.turns || []).at(-1), sig = (l ? l.at : "") + (s.style ? s.style.at : "") + Math.round(S.bpm);
     if (S.on && sig !== S.turnAt) { S.turnAt = sig; send({ type: "contextual_update", text: "Stand van nu, alleen ter informatie: " + stand(s) }); }
   } catch (e) { if (e.message === "sleutel") { clearTimeout(pollT); wat("Deze link klopt niet. Vraag Claude om je eigen link."); } else $("#band").textContent = "Geen verbinding"; }
 }
