@@ -13,14 +13,16 @@ static void bitem(int k,int x,int y){ /* the find itself, in a 40x28 picture */
 /* threads on the pin board: which finds belong together */
 static const u8 SG[7][2]={{0,3},{1,3},{1,4},{2,4},{3,5},{3,4},{4,6}};
 #define TRSN 7
-/* today's find (3: a key without a lock), big, on the velvet cushion: x = middle, y = top of the cushion */
-static void treasure_big(int x,int y){static const u32 IR[8]={0x1a1210,0x33211a,0x553626,0x7e5430,0xa97a3c,0xd0a450,0xf0d080,0xfff4cc};float q=floorf(ot*12)/12;int Y=y-17;
- #define KV(a,b) (3.6f-(b)*1.9f-(a)*.6f+(ns((a)*3+40,(b)*3+q*0)-.5f)*1.6f)
- for(int j=0;j<9;j++)for(int i=-44;i<46;i++)if(((i+j)&1)&&fabsf(i)<44-j*2)put(x+i,y-7+j,0x140a10);
- /* the bow: three rings like a clover, with a small lighthouse cut out */for(int r_=0;r_<3;r_++){float cx=x-33+(r_==0?-9:4),cy=Y+(r_==0?0:r_==1?-11:11);for(int j=-13;j<=13;j++)for(int i=-13;i<=13;i++){float d=sqrtf(i*i+j*j);if(d<12.4f&&d>6.2f){float a=(d-9.3f)/3.1f;put(cx+i,cy+j,rp(IR,8,4.3f-(i*.5f+j*.9f)/d*2.f-a*a*1.6f+(ns(i*.3f+r_*9,j*.3f)-.5f)*1.6f,(int)cx+i,(int)cy+j));}}}
- /* the long stem, with rings */for(int i=-22;i<46;i++){float R=(i>-20&&i<-14)||(i>-10&&i<-7)?6.4f:(i>38&&i<41)?5.4f:3.6f;for(int j=-R;j<=R;j++)put(x+i,Y+j,rp(IR,8,4.2f-j/R*2.3f+(ns(i*.25f,j*.5f)-.5f)*1.8f,x+i,Y+j));}
- /* the bit: a strange pattern, no lock has it */static const char*BT[5]={"####.####","####.####","##.####.#","#..####..","#...##..."};for(int j=0;j<5;j++)for(int i=0;i<9;i++)if(BT[j][i]=='#')for(int b=0;b<3;b++)for(int a=0;a<2;a++)put(x+24+i*2+a,Y+4+j*3+b,rp(IR,8,4.4f-i*.26f-(b==2)*1.2f+(ns(i*.7f,j*.7f)-.5f)*1.6f,x+i,Y+j*3+b));
- /* wet sand in the holes, and a drop now and then */for(int k=0;k<46;k++){int s=k%3;float cx=x-33+(s==0?-9:4),cy=Y+(s==0?0:s==1?-11:11);put(cx-5+hf(k,1)*11,cy+2+hf(k,2)*4,k&1?0xc8a468:0x8a6a3c);}for(int k=0;k<14;k++)put(x-46+hf(k,3)*90,y-1-hf(k,4)*3,k&1?0xe0c088:0xa88450);{float a=fmodf(ot*.34f,1);if(a<.55f){float r=a/.55f;rect(x-28,Y+20+r*2,2,1+r*2,0x9ad0e8);}else if(a<.8f){float r=(a-.55f)/.25f;rect(x-28,Y+24+r*r*14,2,3,0x9ad0e8);}}
- /* a gleam that runs along the stem */{float a=fmodf(ot*.4f,1.6f);int X=x-24+a*72;if(a<1)for(int j=-3;j<0;j++){put(X+j,Y+j,0xffffff);put(X+j+1,Y+j,0xffffff);}int s=(int)(ot*3)%6;if(s<2){rect(x-46-1,Y-1-9,3,1,0xffffff);rect(x-46,Y-2-9,1,3,0xffffff);}}
- #undef KV
+/* today's find (4: a letter that was never sent), big, on the velvet cushion: x = middle, y = top of the cushion */
+static void treasure_big(int x,int y){static const u32 PA[8]={0x5a4630,0x82684a,0xa88c66,0xc8ae84,0xe0caa0,0xf0e0bc,0xfaf0d6,0xfffaec};static const u32 LK[6]={0x3a0c12,0x6a161c,0x9a2428,0xc83c38,0xe8705c,0xffc0a8};int X0=x-46,Y0=y-50+(int)roundf(sinf(ot*1.1f));const int w=92,h=54;
+ for(int j=0;j<8;j++)for(int i=-48;i<50;i++)if(((i+j)&1)&&fabsf(i)<48-j*2)put(x+i,y-1+j,0x140a10);
+ #define SK(i,j) ((i)*.985f+(j)*.12f)
+ for(int j=0;j<h;j++)for(int i=0;i<w;i++){int X=X0+i-(int)(j*.10f),Y=Y0+j+(int)(i*.07f)-3;float v=5.3f-(i+j)*.012f+(ns(i*.12f,j*.12f)-.5f)*1.5f-(ns(i*.05f+9,j*.05f)>.66f?.9f:0);
+  /* the flap and the folds */float f=j-(i<46?i:92-i)*.62f;if(fabsf(f)<.8f&&j<30)v-=2.4f;else if(f<0)v+=.6f;float g=(h-1-j)-(i<46?i:92-i)*.5f;if(fabsf(g)<.7f&&j>30)v-=1.2f;if(i<1||j<1)v=7;if(i>w-2||j>h-2)v-=2.2f;put(X,Y,rp(PA,8,v,X,Y));}
+ /* blue and red along the edge, worn by salt water */for(int i=0;i<w;i+=2)if((i/5)&1&&hf(i,3)>.25f){int j=h-3;rect(X0+i-(int)(j*.10f),Y0+j+(int)(i*.07f)-3,2,2,(i/10)&1?0x8a3a44:0x3a5a80);}
+ /* the stamp: a small lighthouse, and waves of a postmark that stop half way */{int sx=X0+68,sy=Y0+8;rect(sx-1,sy-1,18,21,0xfffaec);for(int k=0;k<9;k++){put(sx-1+k*2,sy-1,0xc8ae84);put(sx-1+k*2,sy+19,0xc8ae84);}rect(sx+1,sy+1,14,17,0x4a7a8a);for(int j=0;j<11;j++)rect(sx+7-j/5,sy+6+j,3+j/5*2-1,1,(j/3)&1?0xf4ead0:0xb03a34);rect(sx+6,sy+4,5,2,((int)(ot*1.6f)%3)?0xfff0a0:0xd09a40);rect(sx+1,sy+15,14,3,0x24485a);}
+ /* one line of old ink */for(int i=0;i<34;i++){int X=X0+8+i;put(X-2,Y0+13+(int)(1.6f*sinf(i*1.3f)+i*.07f),0x5a4630);if(i%5<3&&i<22)put(X-3,Y0+19+(int)(1.4f*sinf(i*1.7f)+i*.07f),0x82684a);}
+ /* red wax, still whole, with a shell pressed in it */{float cx=x-2,cy=Y0+32;for(int j=-12;j<=12;j++)for(int i=-13;i<=13;i++){float a=atan2f(j,i),r=sqrtf(i*i+j*j),e=10.4f+1.5f*sinf(a*5+1)+.8f*sinf(a*9);if(r<e){float v=2.9f-(i*.55f+j*.8f)*.11f+(r>7.4f&&r<9?.9f:0)-(r>e-1.6f)*1.f;if(r<7&&j<4){float s=fabsf(sinf(a*4.5f));v+=s>.75f?1.1f:-.7f;}put(cx+i,cy+j,rp(LK,6,v,(int)cx+i,(int)cy+j));}}float g=fmodf(ot*.5f,1.8f);if(g<1)for(int k=-3;k<4;k++)put(cx-9+g*18+k,cy-6+g*8-k,0xffffff);}
+ /* salt, and a drop that will not dry */for(int k=0;k<16;k++)put(X0+hf(k,1)*88,Y0+34+hf(k,2)*18,0xfffaec);{float a=fmodf(ot*.3f,1);if(a<.6f)rect(X0+84,Y0+54+a*3,2,1+a*3,0x9ad0e8);else{float r=(a-.6f)/.4f;rect(X0+84,Y0+57+r*r*16,2,3,0x9ad0e8);}}
+ #undef SK
 }

@@ -57,6 +57,11 @@ static float al[RH][RW][3],lm[RH][RW][3],fr[RH][RW];static u8 em[RH][RW];static 
 static void pr(int x,int y,u32 c){if(x<0||y<0||x>=RW||y>=RH)return;al[y][x][0]=(c>>16)&255;al[y][x][1]=(c>>8)&255;al[y][x][2]=c&255;em[y][x]=emis;}
 static void bx(int x,int y,int w,int h,u32 c){for(int j=0;j<h;j++)for(int i=0;i<w;i++)pr(x+i,y+j,c);}
 static u32 dk(u32 c,float k){int r=0;for(int s=0;s<24;s+=8){int v=((c>>s)&255)*k;r|=(v>255?255:v)<<s;}return r;}
+/* for the pictures of every day: the wayside board with the code, and Glovia small (lean = pixels against the wind; arm 0 down, 1 waves, 2 holds her hat) */
+static void board(float x,float y){rect(x+19,y+16,3,24,0x4a3a34);rect(x,y,42,18,0x2a2430);rect(x+1,y+1,40,16,0x4a7a88);rect(x+1,y+1,40,1,0x9ad0d8);T(CODE,x+21-tlen(CODE,1)/2,y-1,1,0xf4fbf0);}
+static void gsmall(float x,float y,float ph,float lean,int arm){float s=sinf(ph);int b=fabsf(s)*1.6f;PX=put;pl(x-1,y-10,x-1+5*s,y,2,0xe8b898);pl(x+1,y-10,x+1-5*s,y,2,0xc89878);pb(x-3+5*s,y-1,5,2,0x3a6a8a);pb(x-1-5*s,y-1,5,2,0x3a6a8a);
+ for(int j=0;j<15;j++)pb(x-3-j*.22f+lean*(1-j/15.f),y-24-b+j,7+j*.44f+(j>9?2+sinf(ot*9)*1.4f:0),1,j&1?0xe8788c:0xf4a0ac);for(int k=0;k<6;k++)pl(x+lean+2,y-34-b+k,x+lean+13+k%3*2,y-35-b+k*1.6f+2*sinf(ot*8+k),2,k&1?0xa84a28:0xc86a3a);po(x+lean,y-30-b,8,9,0xc86a3a,0xa84a28,0x7a3018);po(x+lean-1.5f,y-29-b,4.6f,5,0xffe0c0,0xf4c4a0,0xd89a78);pb(x+lean-4,y-30-b,1,2,0x2a2030);pb(x+lean-1,y-30-b,1,2,0x2a2030);pb(x+lean-3,y-26-b,2,1,0xc04050);
+ if(arm==1)pl(x+lean+3,y-21-b,x+lean+11+3*sinf(ot*7),y-37-b,2,0xf0c8a0);else if(arm==2)pl(x+lean+4,y-21-b,x+lean+6,y-39-b,2,0xf0c8a0);else pl(x+lean+4,y-21-b,x+9,y-13-b,2,0xf4a0ac);}
 /* wooden box: lit top and left edge, dark right and foot, grain along it */
 static void wbox(int x,int y,int w,int h,u32 c,int seed){for(int j=0;j<h;j++)for(int i=0;i<w;i++){float g=.86f+.28f*ns(i*.09f+seed,j*.8f+seed*3);if(j==0)g*=1.34f;else if(i==0)g*=1.16f;if(i==w-1)g*=.62f;if(j==h-1)g*=.66f;pr(x+i,y+j,dk(c,g));}}
 static void shad(float cx,float cy,float rx,float ry,float k){for(int y=cy-ry;y<=cy+ry;y++)for(int x=cx-rx;x<=cx+rx;x++){if(x<0||y<0||x>=RW||y>=RH)continue;float a=(x-cx)/rx,b=(y-cy)/ry,r=a*a+b*b;if(r<1){float m=1-k*(1-r);for(int c=0;c<3;c++)al[y][x][c]*=m;}}}

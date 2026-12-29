@@ -4,6 +4,12 @@ from PIL import Image,ImageDraw,ImageFont
 SR=44100;HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
 CACHE=os.path.expanduser('~/.cache/erroroffline')
 F=ImageFont.truetype(ROOT+'/assets/jersey-10.ttf',1400/75)
+def site_opk():
+    """the OPK that is on the site now. Over 25 MiB it is only there in parts (public/funkey/opkparts): then they are joined in the cache first"""
+    P=os.path.join(ROOT,'../../public/funkey');f=P+'/opk/erroroffline.opk'
+    if os.path.exists(f):return f
+    a=next(p for p in json.load(open(P+'/catalog.json'))['programs'] if p['id']=='erroroffline');os.makedirs(CACHE,exist_ok=True);o=CACHE+'/site.opk';b=b''.join(open(f'{P}/{x["path"]}','rb').read() for x in a['parts'])
+    import hashlib;assert hashlib.sha256(b).hexdigest()==a['sha256'],'the parts of the OPK do not fit together';open(o,'wb').write(b);return o
 def load(f):
     v=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,'f4').copy()
     assert len(v),'no sound in '+f

@@ -120,4 +120,11 @@ static void volcano(float t,float boom,int mode){float q=floorf(t*12)/12;const f
   float d=.25f+hf(i,2)*.75f;int X=fmodf(hf(i,1)*260+q*(1.5f+2*d),260)-10,Y=140+d*54+sinf(q*1.2f+i)*1.2f;int s=1+(int)(d*2.6f);rect(X-s,Y,2*s+1,1,0x7a302e);rect(X-s+1,Y-2*s,2*s-1,2*s,0xf79b3a);rect(X,Y-2*s+1,s>1?s-1:1,s,0xfff2c0);for(int j=1;j<5*d+2;j++)if((j+(int)(q*3)+i)%3)rect(X-1,Y+j+1,2,1,0xe08a4c);}
 }
 
-
+/* ---- brushes that work on the screen and on the small news screen: PX = where a drawing goes, put or nb ---- */
+static void (*PX)(int,int,u32)=put;
+static void pb(float x,float y,float w,float h,u32 c){int X=floorf(x),Y=floorf(y),W_=w<1?1:(int)w,H_=h<1?1:(int)h;for(int j=0;j<H_;j++)for(int i=0;i<W_;i++)PX(X+i,Y+j,c);}
+static void po(float cx,float cy,float rx,float ry,u32 a,u32 b,u32 c){for(int y=cy-ry-1;y<=cy+ry+1;y++)for(int x=cx-rx-1;x<=cx+rx+1;x++){float u=(x+.5f-cx)/rx,v=(y+.5f-cy)/ry;if(u*u+v*v<=1){float l=u*.6f+v*.75f+(B4[y&3][x&3]-7.5f)*.022f;PX(x,y,l<-.38f?a:l<.34f?b:c);}}}
+static void pl(float x0,float y0,float x1,float y1,float w,u32 c){int n=fabsf(x1-x0)+fabsf(y1-y0)+1;for(int i=0;i<=n;i++){float t=i/(float)n;pb(x0+(x1-x0)*t-w/2+.5f,y0+(y1-y0)*t-w/2+.5f,w,w,c);}}
+static void glow(float cx,float cy,float r,u32 c,float k){int R=(c>>16)&255,G=(c>>8)&255,B=c&255;for(int y=fmaxf(0,cy-r);y<=cy+r&&y<202;y++)for(int x=fmaxf(0,cx-r);x<=cx+r&&x<W;x++){float d=sqrtf((x-cx)*(x-cx)+(y-cy)*(y-cy))/r;if(d<1&&(B4[y&3][x&3]+.5f)/16<(1-d)*1.3f){float a=k*(1-d);u8*p=fb[y][x];p[0]=cl(p[0]+(R-p[0])*a,0,255);p[1]=cl(p[1]+(G-p[1])*a,0,255);p[2]=cl(p[2]+(B-p[2])*a,0,255);}}}
+static const u32 AIR[11]={0x24384e,0x33506c,0x456a88,0x5b86a0,0x78a0b2,0x98b8be,0xb8ccc4,0xd6dac2,0xeee0b4,0xfbe9b8,0xfff6da};
+static const u32 GRN[9]={0x14241e,0x1e3626,0x2b4a2e,0x3c6036,0x55783e,0x74904a,0x98a858,0xbcbc6c,0xdcd08c};

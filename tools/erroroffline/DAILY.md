@@ -117,3 +117,14 @@ The repository and the site are public. No names of his family, his health, his 
 
 ## The diary is the one journal
 The diary in the hut shows the real journal of the big Glovia (`page()` in public/other/glovia/brain.js), never something else: on the phone the page hands it over, on the FunKey it comes along in save.txt (lines `jd` and `jr`, src/online.js `journalLines`) when error.sync has been there. The made up pages in `diary` of day.json are only seen by somebody who has not linked a Glovia. Keep making them short; put nothing in them that sounds like the person's own life.
+
+## What the night of 29 December 2026 learned
+- The OPK on the site is over 24 MiB now, so it is only there in parts (`public/funkey/opkparts`). `site_opk()` in pipe/lib.py joins and checks them; prev.py and regen.py use it. Before that prev.py stopped with "No such file".
+- The brushes that every day needs (`PX pb po pl glow AIR GRN`) are in kit.h, `board` and `gsmall` (Glovia small, in her pink dress) in app.c. Do not write them again in day/paper.h.
+- `pipe/zie.py tm 3 8 dc 40 play 12 news2 5 way 14 ...` (after `build.sh pc`) puts chosen moments of the new pictures on one sheet, with the time each takes. Much quicker than look.py: draw, look, repair, and look.py once at the end.
+- In the radio play the hut writes the title and the subtitle over y 0-34 all the time: keep words and important things out of there.
+- In the paper a line that starts with "(" is printed red as a whole: put a source on a line of its own or at the end of a line. The answer to the question of the day is written behind its tag on a small sheet: tag and answer together at most about 130 pixels.
+- The show has one source label for each part, also when a part has two subjects.
+- News: only addresses that a search result gave can be opened, front pages can not. Search for the subject first (texelsecourant.nl, denheldersdagblad.nl, oogtv.nl and sciencedaily.com open well, and their pages list more headlines). Weather a hundred years ago: genealogieonline.nl/de/over-de-dag/1926/12/29.
+- The clone of the session is shallow: `git fetch` in it can take minutes. A fresh `git clone --filter=blob:none --single-branch --branch main` in another folder takes a second; put the changed files in it, commit and push from there.
+- `build.sh` takes about 2 to 5 minutes, look.py 3: give the shell enough time or run them in the background.

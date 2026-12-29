@@ -44,3 +44,18 @@
 - show facts: dogs learn words by listening; Harmen's knee thinks it is Wednesday; wind force six is an opinion; Harmen whistled, it was the kettle
 - way in: the bath on wheels with the shower curtain for a sail, the duck steers
 - greeting: Monday, with the wind behind
+## 2026-12-29, number 4, code 716
+- paper: a grey blanket with a hole in it, 9 degrees; the sheep of Texel (shear, feed, hay), the fiftieth New Year's dive at Paal 6 in Julianadorp; Bosker's fourth allround title, Beau Greaves first woman in the last sixteen of the WK darts; moon dust that remembers exploded stars, a coating like skin, Queen number 1 in the Top 2000; the first letter on a glass tube
+- letter: Stien works at the radio in Hilversum: the posh singer had slippers on
+- songs: Grijs is ook een kleur (retro soul, village under a blanket, a door with gold and blue, a gull in socks), Een streepje zon (reggae pop), Regen om acht uur (slow blues), Een halve maan (kalimba lullaby)
+- radio play 4: the girl in the chair, wet, barefoot, the key on a string; Harmen gives her his thick socks; she knocks 7-1-6 on the wood and something under the hull knocks back; the compass spins and stops at the cross; the fog opens: a beach on no chart, a hut with a lamp: "there I live, but only in a hundred years"
+- question: you have a peephole, where do you look in: the sea floor, my class, the fridge
+- diary: the bath is in the garden, the duck will not come out, Harmen gave him a hat (28)
+- time machine: Wednesday 29 December 1926 by radio dial: 8 degrees, not an hour of sun, one headphone for a family, Takayanagi's letter i in forty lines (25 December), Rilke dies in Switzerland
+- documentary: the Trojan Room coffee pot in Cambridge, the first webcam; 418 I'm a teapot
+- riddle: an ear but hears nothing, a kiss every morning = the coffee mug; slide picture: the coffee pot on the stove
+- find 4 of set 1: a letter never sent, "to whoever is still at sea", red wax with a shell
+- walk: New Orleans at 23:00 after rain, trumpet behind a door
+- show facts: a sheep remembers fifty faces; Harmen goes to Halloween as himself, his egg in ten kilometres, cannot find his glasses; he danced with a sheep ("she asked me"); a strip of sun: wring it out first
+- way in: a washing basket behind three sheep that stop for grass; one eats the weather report
+- greeting: Tuesday, under a blanket of cloud

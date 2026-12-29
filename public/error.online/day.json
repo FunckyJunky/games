@@ -1,118 +1,118 @@
 {
- "date": "2026-12-28",
- "version": "2026.12.28",
+ "date": "2026-12-29",
+ "version": "2026.12.29",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "9f751d6efd6099df3b38544b8c474473494b7730ed037d360c093e9a95435651",
- "size": 26009600,
- "wasm": "f9745d5ed711",
- "kijk": "71b0a42cc4e1",
- "at": "2026-12-28T20:44:12Z",
+ "sha": "c3efdf58628a7c598d292563ad09e89fca4e3e48a5e6621975356a445cd6ca0e",
+ "size": 26279936,
+ "wasm": "1aa519f8c631",
+ "kijk": "f668aa359e8f",
+ "at": "2026-12-29T02:02:22Z",
  "clips": [
   "Learning Life From You"
  ],
- "song": "Windkracht zes",
+ "song": "Grijs is ook een kleur",
  "songs": [
   {
    "slot": 1,
-   "f": "2026-12-28-1.mp3",
-   "name": "Een duwtje in de rug",
+   "f": "2026-12-29-1.mp3",
+   "name": "Een streepje zon",
    "len": 60.0,
    "lines": [
     [
-     16.22,
-     20.94,
-     "Kom maar mee, de dijk is droog de zon hangt laag en goud"
+     11.54,
+     21.14,
+     "Ik zocht het gaatje in de lucht met laarzen aan en al"
     ],
     [
-     19.84,
-     25.0,
-     "mijn vlieger trekt zichzelf omhoog mijn thee is veel te koud"
+     22.94,
+     29.9,
+     "toen viel er met een diepe zucht een streepje op de wal"
     ],
     [
-     24.8,
-     29.22,
-     "Een duwtje in de rug zo kom je wel bij zee"
+     34.68,
+     40.96,
+     "Vouw het op, stop het weg in de zak van je jas"
     ],
     [
-     28.96,
-     33.24,
-     "en moet je straks weer terug dan loop ik met je mee"
+     40.12,
+     47.52,
+     "en heb je straks een beetje pech dan weet je dat het er was"
     ]
    ]
   },
   {
    "slot": 2,
-   "f": "2026-12-28-2.mp3",
-   "name": "De wind gaat zitten",
+   "f": "2026-12-29-2.mp3",
+   "name": "Regen om acht uur",
    "len": 60.0,
    "lines": [
     [
-     10.48,
-     19.66,
-     "De wind gaat zitten in een stoel hij is een beetje moe"
+     13.4,
+     21.36,
+     "Om acht uur klopt de regen aan hij komt precies op tijd"
     ],
     [
-     19.66,
-     28.48,
-     "ik weet precies wat ik bedoel maar doe mijn ogen toe"
+     21.9,
+     29.3,
+     "ik laat de lamp een uurtje aan voor wie zijn weg is kwijt"
     ],
     [
-     32.3,
-     41.32,
-     "Een lampje bij het raam en buiten gaat de zee"
+     31.06,
+     39.64,
+     "Kom maar binnen, trage nacht hang je jas maar neer"
     ],
     [
-     41.02,
-     52.22,
-     "ze komt en gaat, ze komt en gaat en neemt de uren mee"
+     40.06,
+     47.32,
+     "wie zo lang op stilte wacht die hoort haar elke keer"
     ]
    ]
   },
   {
    "slot": 3,
-   "f": "2026-12-28-3.mp3",
-   "name": "De maan en de rode ster",
+   "f": "2026-12-29-3.mp3",
+   "name": "Een halve maan",
    "len": 60.0,
    "lines": [
     [
-     10.26,
-     17.72,
-     "De maan loopt met een rode ster heel zachtjes langs het dak"
+     14.02,
+     23.4,
+     "De maan is half, de rest slaapt al en ligt in zee te dromen"
     ],
     [
-     18.9,
-     27.0,
-     "van hier naar daar is niet zo ver de nacht gaat op zijn gemak"
+     23.58,
+     33.04,
+     "ze legt haar licht stil op de wal de golven gaan en komen"
     ],
     [
-     33.62,
-     41.26,
-     "Slaap maar, dijk, slaap maar, duin slaap maar, boot aan je touw"
+     42.56,
+     48.16,
+     "Adem in, adem uit zoals het water doet"
     ],
     [
-     42.48,
-     50.88,
-     "de wind gaat liggen in de tuin en morgen waait voor jou"
+     47.64,
+     56.44,
+     "de regen fluistert op de ruit het is al goed, al goed"
     ]
    ]
   }
  ],
  "know": {
   "krant": [
-   "Vandaag zon en veel wind, je loopt vanzelf: 10 graden, windkracht 5 tot 6. Vanavond zakt de wind wat.",
-   "Bij ons in de buurt: Twee camera's op de zon tellen bij de Kooybrug het afval dat naar de Waddenzee drijft. (Den Helders Dagblad) Oudejaarsdag: honden en baasjes wandelen bij Paal 9. (Texelse Crt.)",
-   "Van ijs tot oceaan: Schaatsen in Thialf: Lancee en Bosker staan voor. Vandaag de beslissing. (NOS, ANP) Albatros Wisdom, minstens 75 jaar, is weer op Midway, met een nieuwe man. (EarthSky)",
-   "Sport en dieren: 3 januari: NK strandrace op Texel, 50 km. (Texelse Courant) Nieuwe wilde kat in Bolivia, zo klein als een poes. (Phys.org) Slimme honden leren van ons nieuwe woorden. (Science)",
-   "Honderd jaar geleden: 1107 punten in Melbourne: Een wereldrecord bij cricket. Ga mee in de Tijdmachine."
+   "Vandaag een grijze deken, met een gaatje erin: 9 graden, windkracht 5. Soms zon. Vanavond regen.",
+   "Wol en koud water: Texel helpt zijn schapen. Geef een scheerbeurt, voer of hooi. Doe mee! (Texelse Courant) Vrijdag: vijftigste duik in zee bij Paal 6, Julianadorp. 13 uur. Daarna snert. (De Culturele)",
+   "Vier keer, en voor het eerst: Marcel Bosker is voor de vierde keer Nederlands kampioen allround schaatsen. (OOG) WK darts: Beau Greaves is de eerste vrouw ooit bij de laatste zestien. (Live-Darts)",
+   "Maanstof, huid en muziek: Maanstof kent misschien oude ontplofte sterren. (Hawaii) Nieuw laagje, net als huid: vuur en koffie krijgen geen kans, zegt ScienceDaily. Top 2000: op nummer 1 weer Queen. (NPO)",
+   "Honderd jaar geleden: een letter op een glazen buis: In Japan begint de televisie. Draai mee in de Tijdmachine."
   ],
-  "brief": "Melbourne, dec. 1926 Lieve moeder. Ik hang de cijfers op het bord bij cricket. 1107 vandaag! Mijn armen zijn moe. Het is hier zomer. Ik mis ijs. Uw Piet",
-  "lied": "Windkracht zes",
-  "vraag": "De wind mag iets van je meenemen. Wat geef je mee?",
-  "dagboek_glovia": "Ik liep naar de regenboog maar hij liep ook door. Ik heb teruggezwaaid.",
-  "hoorspel": "Aflevering drie. Doe de deur dicht. Het tocht in dit verhaal. De bel op mijn eigen schip had geluid. Ik draaide me om. Niemand. Alleen het touw. Het zwaaide nog. Ik deed een stap. En ik voelde water onder mijn laars. Een voetafdruk. Klein. Blote tenen. En daar nog een. Ze kwamen van de reling. Ze gingen naar de stuurhut. En ze kwamen niet terug. Beneden riep er een: Harmen, wie belt daar? Verkeerd verbonden, riep ik. Slapen. De deur stond op een kier. Binnen brandde mijn lamp. Die had ik niet aangestoken. Op mijn kaart stond een lijn. Met potlood, en nog nat van de regen. Een nieuwe koers. Vier, acht, twee. Hij liep naar een plek waar niets is. Geen eiland. Geen boei. Alleen water. En er stond een kruisje. Toen draaide mijn stoel. Heel langzaam. En iemand zei: je bent laat, Harmen. Morgen meer. En nu mag de deur weer open.",
-  "tijdmachine": "Zet je horloge af, dat scheelt ruzie. Daar gaan we! De wijzers nemen een aanloop. Dinsdag, achtentwintig december, negentienzesentwintig. In De Bilt is het 's nachts nog bijna min vier. En 's middags zeven graden boven nul. Het dooit! De sloot zegt krak, en alle schaatsers zeggen: o. Aan de andere kant van de wereld is het zomer. In Melbourne spelen ze cricket. En de ploeg van Victoria houdt maar niet op met scoren. Duizend. Elfhonderd. Elfhonderdzeven! Dat is een wereldrecord. Bill Ponsford maakt er in zijn eentje driehonderdtweeënvijftig. De arme man die moet gooien, heet Arthur Mailey. Hij zegt later: het was veel beter gegaan, als ze die ballen hadden gevangen. Twee keer viel hij uit de handen van een meneer op de tribune. Met een bolhoed op. En ergens onderweg bromt een vliegtuig met drie motoren. Gisteren vertrok het uit Londen. Aan boord zit een minister, op weg naar India. Tiendu",
-  "documentaire": "Dit is een badeend. Hij is van plastic. Hij kan niet zwemmen, niet sturen en niet nadenken. En toch stak hij een oceaan over. Tien januari, negentientweeënnegentig. Een vrachtschip vaart in een zware storm op de Stille Oceaan. De golven zijn elf meter hoog. Dan glijden er twaalf containers in zee. En eentje gaat open. Achtentwintigduizend achthonderd badbeestjes! Gele eenden, rode bevers, blauwe schildpadden en groene kikkers. Ze zaten op een kartonnetje, maar dat werd pap. En er zat geen gaatje in hun buik. Dus ze bleven drijven. Allemaal! Tien maanden later loopt er iemand over een strand in Alaska. Daar ligt een eend. En daar een bever. Tien beestjes, ruim drieduizend kilometer van huis. En niemand had iets besteld. Een man die de zee bestudeert, Curtis Ebbesmeyer, springt een gat in de lucht. Hij volgde al jaren verloren schoenen. Eenenzestigduizend gympen, uit een ander schip! Hij w",
-  "raadsel": "Ik heb geen mond, toch fluit ik. Ik heb geen hand, toch gooi ik jouw deur dicht.",
-  "sterren": "vanavond laat: maan bij Mars"
+  "brief": "Hilversum, dec. 1926 Beste Nel. Ik werk nu bij de radio! Die deftige zanger van gisteren had pantoffels aan. Dat hoor je niet. Niks zeggen hoor! Je Stien",
+  "lied": "Grijs is ook een kleur",
+  "vraag": "Je hebt een kijkgaatje. Waar kijk je nu naar binnen?",
+  "dagboek_glovia": "Het bad ligt in de tuin. De eend wil er niet uit. Harmen gaf hem een muts.",
+  "hoorspel": "Aflevering vier. Ga zitten. Nee, niet op die stoel. In mijn stoel zat een meisje. Klein, met nat haar. En aan een touwtje om haar nek hing een sleutel. Wie ben jij, vroeg ik. Ze keek naar haar blote voeten. Ik heb het koud, zei ze. Dus ik gaf haar mijn sokken. De dikke. Daar sta je dan. Midden in de nacht, op zee, op blote voeten. Toen tikte ze op het hout. Zeven keer. Eén keer. Zes keer. En onder de vloer, waar alleen water is... tikte iets terug. Het kompas begon te draaien. Rond, en rond, en rond. En toen stond het stil. Precies op dat kruisje. De mist ging open, als een gordijn. Daar lag een strand. Het staat op geen enkele kaart. Met een hutje. En achter het raam brandde een lamp. Ze wees. Daar woon ik, zei ze. Maar pas over honderd jaar. Morgen meer. En ik wil mijn sokken terug.",
+  "tijdmachine": "Vandaag gaan we met de radio. Draai maar aan de knop. Kraak. Piep. Nee, dat is de maag van Harmen. Ja! Daar is negentienzesentwintig! Woensdag, negenentwintig december, negentienzesentwintig. In De Bilt wordt het acht graden. Er waait een stevige wind uit het noordwesten. En de zon? Die schijnt nog geen uur. Honderd jaar later, en nog steeds dezelfde deken. Bij wie een radio heeft, zegt iedereen: sst! Je luistert met een koptelefoon. En er is er maar één. Dus zit de hele familie met de hoofden tegen elkaar. De een hoort viool, en de ander hoort vooral een oor. In Japan is het nog gekker. Vier dagen geleden liet een leraar, Kenjiro Takayanagi, iets zien op een glazen buis. Eén letter. Getekend met veertig lijntjes licht. Het was de letter ie. Zo klein begon daar de televisie. Niet alles is vrolijk vandaag. In Zwitserland sterft de dichter Rainer Maria Rilke. Hij is eenenvijftig. Ooit schr",
+  "documentaire": "Dit is een koffiekan. Hij staat in een gang, in Engeland. Hij kan niets bijzonders. En toch hebben er miljoenen mensen naar gekeken. Negentieneenennegentig, in Cambridge. Een stuk of vijftien onderzoekers bouwen aan de computers van morgen. En ze hebben samen maar één kan. Sommigen moeten er een paar trappen voor lopen. En dan is hij leeg. Wat doe je dan? Een tweede kan kopen? Welnee! Quentin Stafford-Fraser en Paul Jardetzky zetten er een camera bij. Eén dagje knutselen. En toen stond er op hun scherm een piepklein plaatje, grijs en korrelig. Van de kan. Drie keer per minuut een nieuw plaatje. Is hij vol? Rennen! Is hij leeg? Blijven zitten. Zulke knappe koppen. En precies even lui als wij. Twee jaar later zetten twee collega's de kan op het internet. De eerste webcam ter wereld! En iedereen kwam kijken. Een miljoen keer. Twee miljoen keer. Naar koffie. Die ze niet eens konden opdrinken",
+  "raadsel": "Ik heb een oor en hoor niets. Ik word heet, maar nooit boos. Elke ochtend krijg ik een kus.",
+  "sterren": "vanavond: Saturnus in het zuiden"
  }
 }

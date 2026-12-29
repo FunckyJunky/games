@@ -2,6 +2,11 @@
  * db(x,y,w,h,colour,line) box, de(cx,cy,rx,ry,colour,line) ellipse, dtri(cx,top,halfwidth,height,colour) triangle, ds(x0,y0,x1,y1,width,colour) line,
  * dp(x,y,colour) dot, dme(x,y,arm) Glovia herself with her feet at x,y; T(text,px_+x,py_+y,1,colour) words. Ink is DI. Movement: ot (seconds). */
 #define DI 0x3a2c30
+static void dd_20261228(void){db(0,0,168,48,0xb8d4e4,0);db(0,48,168,40,0x86b868,0);ds(0,48,168,48,1,DI);for(int i=0;i<14;i++)ds(8+i*12,58+(i*7)%26,10+i*12,54+(i*7)%26,1,0x4a7a40);
+  /* the hut and Harmen behind the window, he thinks nobody sees it */db(118,18,44,36,0xc88a58,1);for(int i=0;i<4;i++)ds(118,26+i*7,162,26+i*7,1,0x9a6440);dtri(140,2,28,17,0xa04a44);db(128,28,20,17,0xf8e8a8,1);de(138,37,6,6,0xf0c0a0,1);de(138,42,5,3,0xf4f0ea,1);db(131,29,14,4,0xe0b038,1);dp(136,36,DI);dp(140,36,DI);
+  /* the bath in the garden, one wheel lost, foam, the duck with a woolly hat */{int b=(int)(ot*2)&1;db(42,50,62,20,0xf4f8fa,1);db(38,46,70,5,0xffffff,1);de(54,74,4,4,0x5a5a64,1);de(116,80,4,4,0x5a5a64,1);for(int i=0;i<8;i++)de(47+i*8,45-(i&1)*2,4,3,0xffffff,1);
+   de(74,38-b,12,7,0xf8d040,1);de(84,28-b,7,7,0xf8d040,1);db(90,27-b,7,3,0xf09030,1);dp(86,26-b,DI);dp(86,27-b,DI);db(77,20-b,14,5,0xd84848,1);dtri(84,11-b,6,9,0xd84848);de(84,10-b,3,3,0xffffff,1);for(int i=0;i<4;i++)ds(79+i*4,20-b,79+i*4,24-b,1,0xffffff);}
+  for(int i=0;i<3;i++){float a=fmodf(ot*.3f+i*.33f,1);de(58+i*16+3*sinf(a*7),36-a*30,2+i,2+i,0xe4f4ff,1);}dme(20,84,1);T("nee.",px_+100,py_+8,1,0x5a4ab0);}
 static void dd_20261227(void){db(0,0,168,60,0x9cc4e0,0);db(0,60,168,28,0x7ab060,0);ds(0,60,168,60,1,DI);{static const u32 RB[5]={0xe05a48,0xf0a040,0xf4dc58,0x68b868,0x5a80d0};int o=(int)(ot*1.1f)%18;for(int k=0;k<5;k++)for(int a=0;a<44;a++){float A=a*.0714f;int x=112+o+(50-k*4)*cosf(A),y=64-(50-k*4)*sinf(A);if(y<62){dp(x,y,RB[k]);dp(x+1,y,RB[k]);dp(x,y+1,RB[k]);dp(x+1,y+1,RB[k]);}}
   /* it has little feet, and it walks on */for(int f=0;f<2;f++){int x=f?162+o:66+o,s=((int)(ot*4)+f)&1;if(x<164){ds(x,60,x-3,66-s*2,1,DI);ds(x+4,60,x+6,64+s*2,1,DI);ds(x-3,66-s*2,x,66-s*2,2,0xd04030);ds(x+6,64+s*2,x+9,64+s*2,2,0xd04030);}}}
   de(20,14,9,9,0xf8d850,1);for(int i=0;i<8;i++){float a=i*.785f+ot*.3f;ds(20+12*cosf(a),14+12*sinf(a),20+16*cosf(a),14+16*sinf(a),1,0xe0a030);}for(int i=0;i<7;i++)ds(40+i*18,72+(i&1)*7,43+i*18,69+(i&1)*7,1,0x3a7a40);

@@ -5,7 +5,7 @@ and from the tables in the program itself. day/day.json has to be of the same da
 import shutil,glob,array
 from lib import *
 B=ROOT+'/build/data';X=ROOT+'/build/opk';shutil.rmtree(X,ignore_errors=True);shutil.rmtree(B,ignore_errors=True);os.makedirs(B)
-subprocess.run(['unsquashfs','-q','-n','-d',X,ROOT+'/../../public/funkey/opk/erroroffline.opk'],check=True,stdout=subprocess.DEVNULL)
+subprocess.run(['unsquashfs','-q','-n','-d',X,site_opk()],check=True,stdout=subprocess.DEVNULL)
 D=json.load(open(ROOT+'/day/day.json'));date=D['date'];J=json.load(open(X+'/tracks.json'));assert J['date']==date,f'the OPK is of {J["date"]}, day.json of {date}'
 for f in glob.glob(X+'/*.mp3')+[X+'/day.bin']:shutil.copy(f,B)
 for f in('vo','kl'):shutil.copy(ROOT+f'/assets/{f}.mp3',B+f'/{f}.mp3')

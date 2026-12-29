@@ -1,0 +1,10 @@
+/* the picture under the song of today: wind force six on the dike. A hat takes off, the washing dances, and Glovia walks at an angle */
+static void song_draw(float t){float q=floorf(t*12)/12,cam=t*9,p;windsky(t,1,118,168);windike(t,cam,158);
+ {float x=250-fmodf(cam,360);if(x>-50&&x<W)board(x,130);}
+ /* the washing between two poles, it comes by again and again */{float x=fmodf(400-cam*1.f,400);x-=130;PX=put;if(x>-125&&x<W+4){rect(x,112,3,58,0x5a3a28);rect(x+118,112,3,58,0x5a3a28);for(int i=0;i<118;i++)put(x+i,116+(int)(7*sinf(i/118.f*3.14f)),0xf4ead0);
+  for(int k=0;k<6;k++){int X=x+8+k*18,Y=119+(int)(6*sinf((k*18+8)/118.f*3.14f));static const u32 C[6]={0xd8483c,0xf4f0e4,0x3c7aa8,0xf0b83c,0xf4f0e4,0x5a9a5a};for(int j=0;j<20;j++){float a=.9f+.35f*sinf(q*7+k*1.3f+j*.12f);int o=j*a,yy=Y+j*(1.15f-a*.6f);int w=k%3==1?14:k%3==2?(j<6?14:9):(j<9?12:5);rect(X+o,yy,w,1,(j+k)%6==0?mix(C[k],0xffffff,.4f):C[k]);if(k%3==0&&j>=9)rect(X+o+7,yy,5,1,C[k]);}rect(X,Y-2,2,4,0x8a5a38);}}}
+ /* the hat: on her head, then away */{float a=LY[1].a-1.2f,u=t-a,hx=90-7,hy=137;gsmall(90,176,q*8.4f,-7,t<a?2:t<a+7?1:0);if(u<0||t>SOLEN-3){}else{float z=fminf(u,60);hx+=z*13+10*sinf(z*2);hy-=z*11-4*sinf(z*3.1f);if(hx>262||hy<-12){z=fmodf(u,19);hx=-30+z*21;hy=40+18*sinf(z*1.1f);}}float r=u>0?u*4:0;PX=put;if(hx<W+20&&hy>-14){pl(hx-9*cosf(r*.2f),hy-3*sinf(r),hx+9*cosf(r*.2f),hy+3*sinf(r),3,0x9a2430);po(hx,hy-4,6,5,0xf06858,0xd03a3c,0x8a2030);pb(hx-1,hy-10,3,3,0xfff6da);}}
+ /* five gulls that hang on a thread */{float h=ss(LY[4].a-1,LY[4].a+1,t);if(h>0)for(int k=0;k<5;k++){int X=40+k*42+4*sinf(q*1.6f+k),Y=62-40*(1-h)+5*sinf(q*2.3f+k*2);for(int y=0;y<Y-4;y+=3)put(X,y,0xfff6da);gull(X,Y,1,1,0xffffff,0x78a0b2);}}
+ p=cl(ss(1,1.7f,t)-ss(LY[0].a+2.5f,LY[0].a+3.2f,t),0,1);title("Windkracht",2,-1,20,0xfff6da,p);title("zes",3,-1,54,0xf6c040,p);
+ p=cl(ss(LY[2].a-.2f,LY[2].a+.4f,t)-ss(LY[3].a,LY[3].a+.6f,t),0,1);title("zes uur zon",1,-1,8,0xfff6da,p);
+ p=ss(SOLEN-6,SOLEN-5.2f,t)*(1-ss(SOLEN-1.2f,SOLEN-.5f,t));title("muts gezocht",1,-1,8,0xfff6da,p);}

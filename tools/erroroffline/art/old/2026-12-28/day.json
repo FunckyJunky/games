@@ -1,0 +1,1011 @@
+{
+ "date": "2026-12-28",
+ "edition": 3,
+ "code": "482",
+ "notes": "Een sleutel zonder slot, een badeend die de oceaan overstak, aflevering drie van de Grietje, en Glovia komt met een heel ander voertuig naar de studio. Buiten: zon en een harde wind.",
+ "weather": {
+  "2026-12-28": [
+   3,
+   1,
+   10,
+   7
+  ],
+  "2026-12-29": [
+   1,
+   1,
+   10,
+   7
+  ],
+  "2026-12-30": [
+   2,
+   2,
+   10,
+   6
+  ],
+  "2026-12-31": [
+   2,
+   2,
+   7,
+   5
+  ],
+  "2027-01-01": [
+   2,
+   2,
+   7,
+   4
+  ],
+  "2027-01-02": [
+   2,
+   2,
+   7,
+   3
+  ],
+  "2027-01-03": [
+   0,
+   2,
+   7,
+   4
+  ],
+  "2027-01-04": [
+   1,
+   1,
+   5,
+   2
+  ]
+ },
+ "hello": [
+  "Maandag, met de wind mee.",
+  "Zes uur zon. Muts vast!"
+ ],
+ "paper": [
+  {
+   "head": [
+    "Vandaag zon en veel wind,",
+    "je loopt vanzelf"
+   ],
+   "pic": 0,
+   "body": [
+    "10 graden, windkracht 5 tot 6.",
+    "Vanavond zakt de wind wat."
+   ],
+   "sources": [
+    "https://www.weeronline.nl/Europa/Nederland/Den-Helder/4058300/weersverwachting-14dagen",
+    "https://www.knmi.nl/nederland-nu/weer/verwachtingen"
+   ]
+  },
+  {
+   "head": [
+    "Bij ons in de buurt"
+   ],
+   "pic": null,
+   "body": [
+    "Twee camera's op de zon tellen",
+    "bij de Kooybrug het afval dat",
+    "naar de Waddenzee drijft.",
+    "(Den Helders Dagblad)",
+    "Oudejaarsdag: honden",
+    "en baasjes wandelen bij",
+    "Paal 9. (Texelse Crt.)"
+   ],
+   "sources": [
+    "https://www.denheldersdagblad.nl/regio/nieuw-geplaatste-cameras-bij-de-kooybrug-meten-afval-richting-de-waddenzee",
+    "https://www.texelsecourant.nl/nieuws/algemeen/338531/oudejaarswandeling-voor-honden-en-baasjes-bij-paal-9"
+   ]
+  },
+  {
+   "head": [
+    "Van ijs tot oceaan"
+   ],
+   "pic": null,
+   "body": [
+    "Schaatsen in Thialf: Lancee en",
+    "Bosker staan voor. Vandaag de",
+    "beslissing. (NOS, ANP)",
+    "Albatros Wisdom, minstens 75",
+    "jaar, is weer op Midway,",
+    "met een nieuwe man.",
+    "(EarthSky)"
+   ],
+   "sources": [
+    "https://nos.nl/artikel/2645477-titelverdedigster-lancee-ook-in-topveld-vooralsnog-de-sterkste-op-nk-allround",
+    "https://nieuws.nl/sport/schaatser-bosker-leidt-op-nk-allround-voor-huizinga-na-eerste-dag",
+    "https://earthsky.org/earth/oldest-known-wild-bird-wisdom-albatross/"
+   ]
+  },
+  {
+   "head": [
+    "Sport en dieren"
+   ],
+   "pic": null,
+   "body": [
+    "3 januari: NK strandrace op",
+    "Texel, 50 km. (Texelse Courant)",
+    "Nieuwe wilde kat in Bolivia, zo",
+    "klein als een poes. (Phys.org)",
+    "Slimme honden leren",
+    "van ons nieuwe",
+    "woorden. (Science)"
+   ],
+   "sources": [
+    "https://www.texelsecourant.nl/nieuws/algemeen/338490/nederlands-kampioenschap-strandrace-bij-paal-9",
+    "https://beachraces.eu/product/strandrit-texel/",
+    "https://phys.org/news/2026-09-tiny-wild-cat-newly-species.html",
+    "https://phys.org/news/2026-01-dogs-words-eavesdropping-owners.html"
+   ]
+  },
+  {
+   "head": [
+    "Honderd jaar geleden:",
+    "1107 punten in Melbourne"
+   ],
+   "pic": 1,
+   "body": [
+    "Een wereldrecord bij cricket.",
+    "Ga mee in de Tijdmachine."
+   ],
+   "sources": [
+    "https://cricmash.com/feats/bill-ponsford-powers-victoria-to-1107",
+    "https://www.genealogieonline.nl/en/over-de-dag/1926/12/28"
+   ]
+  }
+ ],
+ "star_tip": "vanavond laat: maan bij Mars",
+ "letter": {
+  "lines": [
+   "Melbourne, dec. 1926",
+   "",
+   "Lieve moeder. Ik hang de",
+   "cijfers op het bord bij",
+   "cricket. 1107 vandaag!",
+   "Mijn armen zijn moe. Het",
+   "is hier zomer. Ik mis ijs.",
+   "Uw Piet"
+  ],
+  "at": [
+   0,
+   0.1,
+   0.3,
+   1.8,
+   2.9,
+   6.1,
+   7.6,
+   10.2
+  ]
+ },
+ "play": {
+  "title": "De nacht van de Grietje",
+  "sub": "aflevering 3, koers 4-8-2"
+ },
+ "riddle": {
+  "lines": [
+   "Ik heb geen mond, toch fluit ik.",
+   "Ik heb geen hand, toch gooi",
+   "ik jouw deur dicht."
+  ],
+  "ask": "Rara, wie is dat?",
+  "answers": [
+   "Harmen",
+   "de wind",
+   "de fluitketel"
+  ],
+  "good": 1,
+  "solution": "Gisteren: het was de wind."
+ },
+ "riddle_yesterday": {
+  "solution": "Gisteren: het was een handdoek.",
+  "good": 2
+ },
+ "puzzle": 3,
+ "slide_done": "de badeend dobbert weer",
+ "levels": null,
+ "treasure": {
+  "set": 1,
+  "n": 3,
+  "all": [
+   [
+    "koperen vuurtorentje",
+    "onderop staat een halve naam"
+   ],
+   [
+    "een oude foto",
+    "wie staat daar voor het hutje?"
+   ],
+   [
+    "sleutel zonder slot",
+    "er zit nat zand in de gaatjes"
+   ]
+  ]
+ },
+ "walk": {
+  "place": "Geisers, IJsland, 22:00",
+  "line": "Hier kookt het water vanzelf."
+ },
+ "diary": {
+  "today": [
+   "Vandaag waait alles weg.",
+   "Behalve ik. Denk ik."
+  ],
+  "before": [
+   [
+    "2026-12-27",
+    [
+     "Ik liep naar de regenboog",
+     "maar hij liep ook door.",
+     "Ik heb teruggezwaaid."
+    ]
+   ],
+   [
+    "2026-12-26",
+    [
+     "De radio deed het. Voor",
+     "het eerst! Harmen neuriet",
+     "mee. Hij zegt van niet."
+    ]
+   ],
+   [
+    "2026-12-25",
+    [
+     "We verzonnen een spel",
+     "over verdwaalde geesten.",
+     "Niet eng, alleen kwijt."
+    ]
+   ],
+   [
+    "2026-12-24",
+    [
+     "Ik heb lichtjes in de",
+     "boom gehangen. Het hele",
+     "hutje rook naar bos."
+    ]
+   ],
+   [
+    "2026-12-23",
+    [
+     "De meeuw at Harmens",
+     "brood op. Hij was boos.",
+     "Daarna gaf hij de rest."
+    ]
+   ]
+  ]
+ },
+ "question": {
+  "ask": [
+   "De wind mag iets van je",
+   "meenemen. Wat geef je mee?"
+  ],
+  "tag": "Mee met de wind",
+  "answers": [
+   "een zorg",
+   "een klusje",
+   "mijn kapsel"
+  ],
+  "reply": [
+   [
+    "Weg ermee! Nu ligt hij",
+    "ergens in Friesland."
+   ],
+   [
+    "Hopelijk landt het bij",
+    "iemand die dat leuk vindt."
+   ],
+   [
+    "Te laat. Dat heeft hij al.",
+    "Het staat je goed, hoor."
+   ]
+  ]
+ },
+ "tm": {
+  "take": "tijd",
+  "music": "tijdmuziek",
+  "parts": [
+   "Met een aanloop",
+   "28 december 1926",
+   "Elfhonderdzeven!",
+   "De meneer met de bolhoed",
+   "Drie motoren",
+   "Zwaai naar de overkant"
+  ],
+  "marks": {
+   "KRAK": "krak",
+   "BORD": "Elfhonderdzeven",
+   "HOED": "bolhoed",
+   "VLIEG": "vliegtuig"
+  },
+  "fx": []
+ },
+ "dc": {
+  "take": "docu",
+  "music": "documuziek",
+  "parts": [
+   "Een badeend",
+   "Storm op de oceaan",
+   "28.800 badbeestjes",
+   "Een strand in Alaska",
+   "De man van de schoenen",
+   "Het grote rondje",
+   "De koude afslag",
+   "Goede vaart"
+  ],
+  "marks": {
+   "GLIJ": "glijden",
+   "OPEN": "open",
+   "PAP": "pap",
+   "BEVER": "bever",
+   "GYMP": "gympen",
+   "STIP": "stippen",
+   "KIKKER": "kikker",
+   "VAST": "vast",
+   "RAAP": "Raap"
+  },
+  "fx": []
+ },
+ "show": {
+  "parts": [
+   "Goeiemorgen",
+   "Harmen en het weer",
+   "Nieuws: Den Helder",
+   "Nieuws: Nederland",
+   "Nieuws: de wereld",
+   "Honderd jaar geleden",
+   "Het ochtendlied",
+   "Tot morgen"
+  ],
+  "tags": [
+   "DEN HELDER",
+   "NEDERLAND",
+   "DE WERELD",
+   "1926"
+  ],
+  "sources": [
+   "Noordkop",
+   "NOS",
+   "EarthSky",
+   "tijdmachine"
+  ],
+  "g": "showg",
+  "h": "showh",
+  "bed": "showbed",
+  "seq": [
+   [
+    "g",
+    0,
+    1.6
+   ],
+   [
+    "h",
+    0,
+    0.35
+   ],
+   [
+    "g",
+    1,
+    0.6
+   ],
+   [
+    "h",
+    1,
+    0.4
+   ],
+   [
+    "g",
+    2,
+    0.35
+   ],
+   [
+    "h",
+    2,
+    0.4
+   ],
+   [
+    "g",
+    3,
+    0.9
+   ],
+   [
+    "h",
+    3,
+    0.4
+   ],
+   [
+    "g",
+    4,
+    0.4
+   ],
+   [
+    "h",
+    4,
+    0.4
+   ],
+   [
+    "g",
+    5,
+    0.4
+   ],
+   [
+    "g",
+    6,
+    1.2
+   ],
+   [
+    "h",
+    5,
+    0.5
+   ],
+   [
+    "g",
+    7,
+    0.6
+   ],
+   [
+    "h",
+    6,
+    0.4
+   ],
+   [
+    "g",
+    8,
+    1.2
+   ],
+   [
+    "h",
+    7,
+    0.4
+   ],
+   [
+    "g",
+    9,
+    0.5
+   ],
+   [
+    "h",
+    8,
+    0.5
+   ],
+   [
+    "g",
+    10,
+    1.2
+   ],
+   [
+    "h",
+    9,
+    0.4
+   ],
+   [
+    "g",
+    11,
+    0.5
+   ],
+   [
+    "h",
+    10,
+    0.7
+   ],
+   [
+    "g",
+    12,
+    1.2
+   ],
+   [
+    "h",
+    11,
+    0.5
+   ],
+   [
+    "g",
+    13,
+    0.35
+   ],
+   [
+    "g",
+    14,
+    1.1
+   ],
+   [
+    "song",
+    0,
+    0.5
+   ],
+   [
+    "g",
+    15,
+    0.6
+   ],
+   [
+    "h",
+    12,
+    0.5
+   ],
+   [
+    "g",
+    16,
+    0.7
+   ],
+   [
+    "h",
+    13,
+    0.4
+   ]
+  ],
+  "starts": [
+   0,
+   6,
+   11,
+   15,
+   19,
+   23,
+   26,
+   28
+  ],
+  "marks": {}
+ },
+ "song": {
+  "name": "Windkracht zes"
+ },
+ "arrival": 5,
+ "way_in": {
+  "g": "komg",
+  "h": "komh",
+  "hut": 0,
+  "outside": 1,
+  "landed": 2,
+  "answer": 3,
+  "wait": 0,
+  "dry": 1,
+  "live": 2,
+  "fx": "komgeluid",
+  "rush": "showbed",
+  "fx_at": 0
+ },
+ "takes": {
+  "krant": {
+   "voice": "glovia",
+   "paras": [
+    "[cheerful newsreader] De krant van maandag! Veel zon vandaag, tien graden, en windkracht zes. [playful] Dus je loopt vanzelf. Je moet alleen nog kiezen waarheen. Vanavond zakt de wind een beetje. Dan mag je haar weer gaan zitten.",
+    "[warm newsreader] Aan de Kooybrug hangen twee nieuwe camera's. Ze werken op de zon, en ze tellen elk blikje dat naar de Waddenzee drijft. [playful] En op oudejaarsdag wandelen honden met hun baasjes bij Paal negen op Texel. [giggles] Of andersom. Dat zie je aan de riem.",
+    "[sporty] In Heerenveen gaat het om de schaatstitels! Gioya Lancee en Marcel Bosker staan voor bij het allround. Vandaag is de beslissing. [tender] En Wisdom is weer thuis. Een albatros van minstens vijfenzeventig. Ze broedt op een eilandje in de Stille Oceaan. [amused] Al haar buren zijn jonger.",
+    "[excited] Op drie januari racen tweehonderd fietsers over het strand van Texel. Vijftig kilometer, door het zand! In Bolivia is een nieuwe wilde kat ontdekt, de tigrino. Een familie dacht dat het een gewoon poesje was. [whispers] En honden leren woorden door ons af te luisteren. Dus zeg niet te hard: bad.",
+    "[nostalgic] Honderd jaar geleden maakten ze in Melbourne elfhonderdzeven runs bij het cricket. [amused] Ik weet niet wat een run is. Maar het zijn er veel. Kom mee, de tijdmachine staat al warm."
+   ]
+  },
+  "klein": {
+   "voice": "glovia",
+   "paras": [
+    "[curious, playful] De wind mag vandaag iets van je meenemen. Wat geef je mee?",
+    "[relieved, playful] Weg ermee! Nu ligt hij ergens in Friesland. Laat maar liggen.",
+    "[amused] Een klusje! Hopelijk landt het bij iemand die dat leuk vindt.",
+    "[giggles] Te laat. Dat heeft hij al. Het staat je goed, hoor.",
+    "[cheerful] Maandag, met de wind mee. En zes uur zon. Hou je muts vast!",
+    "[confiding, amused] Ik liep naar de regenboog. Maar hij liep steeds een stukje verder. Grapjas. [whispers] Ik heb wel teruggezwaaid."
+   ]
+  },
+  "schat": {
+   "voice": "glovia",
+   "paras": [
+    "[curious] Kijk, een sleutel. Oud, en zwaar. Ik heb hem overal geprobeerd. In de deur, in de kast, in de koektrommel. [laughs softly] Niets. [slowly] Er zit zand in de gaatjes. [whispers] En dat zand is nog nat."
+   ]
+  },
+  "brief": {
+   "voice": "glovia",
+   "paras": [
+    "[warm, reading a letter] Lieve moeder. Ik hang de cijfers op het bord bij cricket. Elfhonderdzeven vandaag! Mijn armen zijn moe. Het is hier zomer. Ik mis ijs. Uw Piet.",
+    "[giggles] Arme Piet. Hij wilde schaatsen, en hij kreeg spierpijn van een ander zijn sport. [warmly] Ik hoop dat zijn moeder taart stuurde."
+   ]
+  },
+  "hoorspel": {
+   "voice": "harmen",
+   "paras": [
+    "[gruff] Aflevering drie. Doe de deur dicht. Het tocht in dit verhaal.",
+    "[low, slowly] De bel op mijn eigen schip had geluid. Ik draaide me om. [pause] Niemand. Alleen het touw. Het zwaaide nog.",
+    "[quietly] Ik deed een stap. En ik voelde water onder mijn laars. Een voetafdruk. Klein. Blote tenen. [slowly] En daar nog een.",
+    "[tense] Ze kwamen van de reling. Ze gingen naar de stuurhut. [whispers] En ze kwamen niet terug.",
+    "[grumbles] Beneden riep er een: Harmen, wie belt daar? Verkeerd verbonden, riep ik. Slapen.",
+    "[tense, low] De deur stond op een kier. Binnen brandde mijn lamp. Die had ik niet aangestoken. Op mijn kaart stond een lijn. Met potlood, en nog nat van de regen. Een nieuwe koers. Vier, acht, twee.",
+    "[very low] Hij liep naar een plek waar niets is. Geen eiland. Geen boei. Alleen water. [pause] En er stond een kruisje.",
+    "[whispers, awed] Toen draaide mijn stoel. Heel langzaam. En iemand zei: je bent laat, Harmen. [long pause] [gruffly] Morgen meer. En nu mag de deur weer open."
+   ]
+  },
+  "storm": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: on the deck of an old wooden fishing boat at night, slow creaking wood, a rope swinging and tapping softly against a post, water dripping on planks, a door on a hinge squeaking a little, light rain, distant soft swell, tense and quiet, no voices, no music, no bell"
+  },
+  "tijd": {
+   "voice": "glovia",
+   "paras": [
+    "[whispers] Zet je horloge af, dat scheelt ruzie. [delighted] Daar gaan we! De wijzers nemen een aanloop.",
+    "[storytelling] Dinsdag, achtentwintig december, negentienzesentwintig. In De Bilt is het 's nachts nog bijna min vier. En 's middags zeven graden boven nul. [amused] Het dooit! De sloot zegt krak, en alle schaatsers zeggen: o.",
+    "[excited] Aan de andere kant van de wereld is het zomer. In Melbourne spelen ze cricket. En de ploeg van Victoria houdt maar niet op met scoren. Duizend. Elfhonderd. [amazed] Elfhonderdzeven! Dat is een wereldrecord. Bill Ponsford maakt er in zijn eentje driehonderdtweeënvijftig.",
+    "[mischievous] De arme man die moet gooien, heet Arthur Mailey. Hij zegt later: het was veel beter gegaan, als ze die ballen hadden gevangen. [giggles] Twee keer viel hij uit de handen van een meneer op de tribune. Met een bolhoed op.",
+    "[adventurous] En ergens onderweg bromt een vliegtuig met drie motoren. Gisteren vertrok het uit Londen. Aan boord zit een minister, op weg naar India. Tienduizend kilometer. Drieënzestig uur in de lucht. [amused] En nergens een film om te kijken.",
+    "[softly] Terug naar nu. Het ijs van toen is allang weer zee. Maar de maan was die nacht ook half op. [warmly] Net als wij, op een maandagochtend. Zwaai maar naar de overkant."
+   ]
+  },
+  "docu": {
+   "voice": "glovia",
+   "paras": [
+    "[mysterious] Dit is een badeend. Hij is van plastic. Hij kan niet zwemmen, niet sturen en niet nadenken. [amused] En toch stak hij een oceaan over.",
+    "[storytelling] Tien januari, negentientweeënnegentig. Een vrachtschip vaart in een zware storm op de Stille Oceaan. De golven zijn elf meter hoog. Dan glijden er twaalf containers in zee. [whispers] En eentje gaat open.",
+    "[amazed] Achtentwintigduizend achthonderd badbeestjes! Gele eenden, rode bevers, blauwe schildpadden en groene kikkers. Ze zaten op een kartonnetje, maar dat werd pap. En er zat geen gaatje in hun buik. [delighted] Dus ze bleven drijven. Allemaal!",
+    "[curious] Tien maanden later loopt er iemand over een strand in Alaska. Daar ligt een eend. En daar een bever. Tien beestjes, ruim drieduizend kilometer van huis. [giggles] En niemand had iets besteld.",
+    "[admiring] Een man die de zee bestudeert, Curtis Ebbesmeyer, springt een gat in de lucht. Hij volgde al jaren verloren schoenen. Eenenzestigduizend gympen, uit een ander schip! [playful] Hij wist precies waar ze heen gingen. Nu had hij ook eenden. Hij belde strandjutters, en zette stippen op de kaart.",
+    "[dreamy] Zo zagen ze hoe de zee loopt. De Stille Oceaan draait rond, als water in een bad. Eén rondje duurt ongeveer drie jaar. [amused] De laatste die gemeld werd, was een kikker. Na eenentwintig jaar. Die was duizelig.",
+    "[hushed] En een paar namen de koude afslag. Dat rekenden de onderzoekers uit. Tussen Rusland en Alaska door, het poolijs in. [whispers] Daar vroren ze vast. En het ijs nam ze mee, heel langzaam, over de top van de wereld. Naar onze kant.",
+    "[serious, gentle] Er draaien er misschien nog tweeduizend rond. Dat is grappig. En ook niet. Want plastic gaat niet weg. Het vaart gewoon door. Daarom kijken er nu camera's mee bij de Kooybrug. [warm] Dus zie je er ooit een, op het strand bij Huisduinen? Raap hem op. En laat het bad vollopen."
+   ]
+  },
+  "showg": {
+   "voice": "glovia",
+   "paras": [
+    "[bright, energetic] Goeiemorgen! Dit is Radio Offline, op een maandag die zich gedraagt als een zondag.",
+    "[amused] Klein feitje. Honden leren woorden door ons af te luisteren. In een onderzoek kenden zeven van de tien honden een nieuw speeltje, na acht minuten meeluisteren.",
+    "[caught, laughing] Ssst. Hij weet nu ook hoe laat ik binnenkwam.",
+    "[curious] Harmen, vertel. Wat doet het weer?",
+    "[cheerful] Maar ook zo'n zes uur zon! En tien graden.",
+    "[delighted] Dus: muts op, zonnebril op, en schuin lopen!",
+    "[news voice, warm] Den Helder. Aan de Kooybrug hangen twee nieuwe camera's. Ze werken op zonne-energie, en maken elke dag foto's van het water. Een computer telt de blikjes, de flesjes en de peuken die naar de Waddenzee drijven.",
+    "[cheerful] En op Texel wandelen honden en baasjes samen, op oudejaarsdag, bij Paal negen. Een uurtje. Met iets lekkers voor de hond.",
+    "[news voice, sporty] Nederland. In Thialf rijden ze om de schaatstitels. Na de eerste dag staan Gioya Lancee en Marcel Bosker bovenaan bij het allround. Ze verdedigen allebei hun titel. Maandag valt de beslissing.",
+    "[amazed] Chris Huizinga won de vijf kilometer. Hij was een halve seconde sneller dan Bosker!",
+    "[tender] De wereld. Op Midway, een eilandje in de Stille Oceaan, is Wisdom terug. Een albatros van minstens vijfenzeventig jaar. Ze kreeg haar ring al in negentienzesenvijftig.",
+    "[softly] Het is de oudste wilde vogel die we kennen. En ze is gezien met een nieuwe man.",
+    "[nostalgic] Honderd jaar geleden, in negentienzesentwintig, maakte een cricketploeg in Melbourne elfhonderdzeven runs. Een wereldrecord. En in Nederland begon het diezelfde dag te dooien.",
+    "[teasing] Harmen! Dat was bijna een gedicht.",
+    "[warm] En nu het ochtendlied. Voor iedereen die vandaag schuin loopt. Zes uur zon!",
+    "[whispers] Harmen... jij floot mee.",
+    "[warm, happy] Tot morgen! En waait je muts weg? Zwaai hem dan netjes na."
+   ]
+  },
+  "showh": {
+   "voice": "harmen",
+   "paras": [
+    "[dry] Mijn knie denkt dat het woensdag is.",
+    "[grumbles] Dan weet de hond van de buren alles.",
+    "[dry] Dat weet heel Den Helder.",
+    "[grumbles] Waaien. Windkracht zes, uit het west-noordwesten. Dat is geen wind meer. Dat is een mening.",
+    "[gruffly] Het voelt als zes. Dat is mijn schoenmaat niet, en ook niet mijn temperatuur. Vanavond zakt de wind naar vijf. Dan kan de was naar buiten.",
+    "[grumbles] Ik tel ze al jaren. Met een schepnet.",
+    "[dry] En wat krijgt het baasje?",
+    "[gruffly] Ik heb ook eens geschaatst. De sloot won.",
+    "[dry] Een halve seconde. Zo lang doe ik over knipperen.",
+    "[impressed, gruff] Zo'n ring heeft mijn schoonzus ook. Die gaat er ook niet meer af.",
+    "[pause] [softly, gruff] Goed zo, meisje.",
+    "[quietly, fondly] Dooi. Dan hoor je de sloot zuchten. En de goot begint te praten.",
+    "[grumbles] Dat was de ketel.",
+    "[dry] Hij komt vanzelf aan. In Friesland."
+   ]
+  },
+  "komg": {
+   "voice": "glovia",
+   "paras": [
+    "[gasps] Te laat! De bal is lek, de fiets is zoek... [delighted] maar het bad heeft wieltjes!",
+    "[shouting into the wind] Harmen! Het douchegordijn is een zeil! Waar zit de reeeem?",
+    "[out of breath] Hoi. [pause] Ik ben wel schoon.",
+    "[proud] Windkracht zes, Harmen! En de eend heeft gestuurd."
+   ]
+  },
+  "komh": {
+   "voice": "harmen",
+   "paras": [
+    "[grumbles] Vandaag is ze op tijd. Ze ging alleen nog even in bad.",
+    "[dry] Er zit schuim op mijn deur.",
+    "[gruffly] Afdrogen. De rode lamp brandt."
+   ]
+  },
+  "wandeling": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: a geyser field in Iceland on a cold winter night, hot water bubbling and gurgling in a stone pool, soft hissing steam, a deep glug, once a big whoosh of an erupting geyser and water splashing down on wet stones, light cold wind, no voices, no music"
+  },
+  "showbed": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 60 seconds. Breezy Monday morning radio bed, 118 bpm, clean surf guitar, hand percussion, warm electric organ, walking bass, light and windy and funny, steady level, easy to talk over, loops well"
+  },
+  "tijdmuziek": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 80 seconds. 1926 around the world: ticking clock and pizzicato strings, then a cheerful small ragtime banjo and tuba for a summer sports ground, then wide adventurous strings with a droning propeller rhythm, tender music box ending, gentle film music, steady level under a storyteller"
+  },
+  "documuziek": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 90 seconds. Playful ocean adventure for a nature film: marimba, bassoon, bubbling pizzicato, small toy piano, slow waves of warm strings, wonder in the middle, icy celesta near the end, a thoughtful soft ending, steady level under a storyteller"
+  },
+  "lied": {
+   "kind": "music",
+   "prompt": "60 seconds. Cheerful Dutch gypsy jazz swing, 138 bpm, two acoustic manouche guitars, violin, upright bass, warm smiling female vocal, a sunny Monday morning with a lot of wind on the dike, sung in Dutch with clear words. Sing every line once. Short 5 second intro, two verses with a chorus between them, the ending is the same guitar rhythm as the intro so it can go round.\n\nLyrics:\nMaandag, en de wind duwt mee\nmijn muts vliegt door de lucht\nhij zwaait nog even naar de zee\nen neemt voorgoed de vlucht\n\nZes uur zon, en windkracht zes\nde hele wereld wappert\nik drink de morgen uit de fles\nterwijl het zeildoek klappert\n\nDe meeuwen hangen aan een draad\nde was danst zonder mij\nen wie vandaag niet schuin meer staat\ndie waait gewoon voorbij",
+   "name": "Windkracht zes",
+   "lyrics": [
+    [
+     "Maandag, en de wind duwt mee",
+     "mijn muts vliegt door de lucht"
+    ],
+    [
+     "hij zwaait nog even naar de zee",
+     "en neemt voorgoed de vlucht"
+    ],
+    [
+     "Zes uur zon, en windkracht zes",
+     "de hele wereld wappert"
+    ],
+    [
+     "ik drink de morgen uit de fles",
+     "terwijl het zeildoek klappert"
+    ],
+    [
+     "De meeuwen hangen aan een draad",
+     "de was danst zonder mij"
+    ],
+    [
+     "en wie vandaag niet schuin meer",
+     "staat, die waait gewoon voorbij"
+    ]
+   ]
+  },
+  "komgeluid": {
+   "kind": "sfx",
+   "prompt": "Cartoon sound: an old bathtub on squeaky little wheels rolling fast downhill over cobbles in strong wind, a cloth sail flapping, a rubber duck squeaks, then a big crash and a splash of water"
+  },
+  "middaglied": {
+   "kind": "music",
+   "prompt": "60 seconds. Bright Dutch folk pop, 116 bpm, accordion, mandolin, stomping kick drum, hand claps, playful female vocal with a small choir in the second half, a windy sunny afternoon with a kite on the dike, sung in Dutch with clear words. Sing every line once. Short 5 second intro, the ending returns to the accordion riff of the intro.\n\nLyrics:\nKom maar mee, de dijk is droog\nde zon hangt laag en goud\nmijn vlieger trekt zichzelf omhoog\nmijn thee is veel te koud\n\nEen duwtje in de rug\nzo kom je wel bij zee\nen moet je straks weer terug\ndan loop ik met je mee",
+   "name": "Een duwtje in de rug",
+   "lyrics": [
+    [
+     "Kom maar mee, de dijk is droog",
+     "de zon hangt laag en goud"
+    ],
+    [
+     "mijn vlieger trekt zichzelf omhoog",
+     "mijn thee is veel te koud"
+    ],
+    [
+     "Een duwtje in de rug",
+     "zo kom je wel bij zee"
+    ],
+    [
+     "en moet je straks weer terug",
+     "dan loop ik met je mee"
+    ]
+   ]
+  },
+  "avondlied": {
+   "kind": "music",
+   "prompt": "60 seconds. Slow smoky Dutch jazz ballad, 66 bpm, brushed drums, upright bass, soft grand piano, muted trumpet, low warm close female vocal, evening by a window while the wind calms down, sung in Dutch with clear words. Sing every line once. Short 5 second intro, the ending returns to the first piano chords.\n\nLyrics:\nDe wind gaat zitten in een stoel\nhij is een beetje moe\nik weet precies wat ik bedoel\nmaar doe mijn ogen toe\n\nEen lampje bij het raam\nen buiten gaat de zee\nze komt en gaat, ze komt en gaat\nen neemt de uren mee",
+   "name": "De wind gaat zitten",
+   "lyrics": [
+    [
+     "De wind gaat zitten in een stoel",
+     "hij is een beetje moe"
+    ],
+    [
+     "ik weet precies wat ik bedoel",
+     "maar doe mijn ogen toe"
+    ],
+    [
+     "Een lampje bij het raam",
+     "en buiten gaat de zee"
+    ],
+    [
+     "ze komt en gaat, ze komt en gaat",
+     "en neemt de uren mee"
+    ]
+   ]
+  },
+  "nachtlied": {
+   "kind": "music",
+   "prompt": "60 seconds. Very quiet Dutch lullaby waltz, 54 bpm in three, felt piano, soft bowed vibraphone, a hint of music box, almost whispered female vocal, moon next to a small red star, sung in Dutch with clear words. Sing every line once. Short 6 second intro, very soft ending that fits the beginning.\n\nLyrics:\nDe maan loopt met een rode ster\nheel zachtjes langs het dak\nvan hier naar daar is niet zo ver\nde nacht gaat op zijn gemak\n\nSlaap maar, dijk, slaap maar, duin\nslaap maar, boot aan je touw\nde wind gaat liggen in de tuin\nen morgen waait voor jou",
+   "name": "De maan en de rode ster",
+   "lyrics": [
+    [
+     "De maan loopt met een rode ster",
+     "heel zachtjes langs het dak"
+    ],
+    [
+     "van hier naar daar is niet zo ver",
+     "de nacht gaat op zijn gemak"
+    ],
+    [
+     "Slaap maar, dijk, slaap maar, duin",
+     "slaap maar, boot aan je touw"
+    ],
+    [
+     "de wind gaat liggen in de tuin",
+     "en morgen waait voor jou"
+    ]
+   ]
+  }
+ },
+ "clips": {
+  "question": [
+   "klein",
+   0
+  ],
+  "replies": [
+   [
+    "klein",
+    1
+   ],
+   [
+    "klein",
+    2
+   ],
+   [
+    "klein",
+    3
+   ]
+  ],
+  "hello": [
+   "klein",
+   4
+  ],
+  "diary": [
+   "klein",
+   5
+  ],
+  "paper": [
+   [
+    "krant",
+    0
+   ],
+   [
+    "krant",
+    1
+   ],
+   [
+    "krant",
+    2
+   ],
+   [
+    "krant",
+    3
+   ],
+   [
+    "krant",
+    4
+   ]
+  ],
+  "letter": [
+   "brief",
+   0,
+   1
+  ],
+  "treasure": [
+   "schat",
+   0
+  ],
+  "play": {
+   "take": "hoorspel",
+   "paras": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "bed": "storm",
+   "gap": 0.9,
+   "marks": {
+    "TOUW": [
+     "touw",
+     1
+    ],
+    "VOET": [
+     "voetafdruk",
+     1
+    ],
+    "RELING": [
+     "reling",
+     1
+    ],
+    "ROEP": [
+     "Harmen",
+     1
+    ],
+    "LAMP": [
+     "lamp",
+     1
+    ],
+    "LIJN": [
+     "lijn",
+     1
+    ],
+    "KRUIS": [
+     "kruisje",
+     1
+    ],
+    "STOEL": [
+     "stoel",
+     1
+    ]
+   }
+  },
+  "walk": "wandeling",
+  "song": "lied"
+ },
+ "songs": [
+  {
+   "slot": 1,
+   "f": "2026-12-28-1.mp3",
+   "name": "Een duwtje in de rug",
+   "len": 60.0,
+   "lines": [
+    [
+     16.22,
+     20.94,
+     "Kom maar mee, de dijk is droog de zon hangt laag en goud"
+    ],
+    [
+     19.84,
+     25.0,
+     "mijn vlieger trekt zichzelf omhoog mijn thee is veel te koud"
+    ],
+    [
+     24.8,
+     29.22,
+     "Een duwtje in de rug zo kom je wel bij zee"
+    ],
+    [
+     28.96,
+     33.24,
+     "en moet je straks weer terug dan loop ik met je mee"
+    ]
+   ]
+  },
+  {
+   "slot": 2,
+   "f": "2026-12-28-2.mp3",
+   "name": "De wind gaat zitten",
+   "len": 60.0,
+   "lines": [
+    [
+     10.48,
+     19.66,
+     "De wind gaat zitten in een stoel hij is een beetje moe"
+    ],
+    [
+     19.66,
+     28.48,
+     "ik weet precies wat ik bedoel maar doe mijn ogen toe"
+    ],
+    [
+     32.3,
+     41.32,
+     "Een lampje bij het raam en buiten gaat de zee"
+    ],
+    [
+     41.02,
+     52.22,
+     "ze komt en gaat, ze komt en gaat en neemt de uren mee"
+    ]
+   ]
+  },
+  {
+   "slot": 3,
+   "f": "2026-12-28-3.mp3",
+   "name": "De maan en de rode ster",
+   "len": 60.0,
+   "lines": [
+    [
+     10.26,
+     17.72,
+     "De maan loopt met een rode ster heel zachtjes langs het dak"
+    ],
+    [
+     18.9,
+     27.0,
+     "van hier naar daar is niet zo ver de nacht gaat op zijn gemak"
+    ],
+    [
+     33.62,
+     41.26,
+     "Slaap maar, dijk, slaap maar, duin slaap maar, boot aan je touw"
+    ],
+    [
+     42.48,
+     50.88,
+     "de wind gaat liggen in de tuin en morgen waait voor jou"
+    ]
+   ]
+  }
+ ]
+}
