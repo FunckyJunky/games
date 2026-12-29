@@ -376,18 +376,18 @@
     {
       "id": "pocketdos",
       "name": "pocket.dos",
-      "version": "3.10",
-      "built": "2026-12-27",
+      "version": "3.11",
+      "built": "2026-12-29",
       "about": "A groovy 70s desktop with Windows 11 smarts",
       "category": "app",
       "desktop": "pocketdos.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/pocketdos.opk",
-      "size": 1327104,
-      "sha256": "a6c57db7ed6f340fcb44575e4f9ec8a360a49f087de6bba64e738173b1c83c7b",
+      "size": 1425408,
+      "sha256": "29e05884e07745d7f23aee3d2c198ef207d6658601da5ca0d5b56ebff65b61b0",
       "icon": "icons/pocketdos.png",
       "shot": "shots/pocketdos.png",
-      "notes": "The lock screen: when the FunKey is left alone it shows a landscape by the sea that follows the real day (path traced ahead with clouds, mist and lamp light; the sun, moon, stars and lighthouse beam move live), the time and date, the weather, the song with A pause and R next, and a note of what error.sync just put on. B goes back to the desktop. Settings, Personalise, Screen savers: When idle, show Screen saver or Lock screen."
+      "notes": "Five new themes in Settings: Cartoon, Riso (printed in three inks), Paper, Pixels and Lava, each with its own FunKey wallpaper. The lock screen starts with your favourites. Connect to a PC works again after playing music or a video. Saves can't be left half-written when the power goes."
     },
     {
       "id": "denhelder",
@@ -482,7 +482,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-29T20:53Z",
+  "updated": "2026-12-29T21:23Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
@@ -495,66 +495,66 @@
     {
       "id": "errordos",
       "name": "error.dos",
-      "version": "3.9",
-      "built": "2026-12-27",
+      "version": "4.0",
+      "built": "2026-12-29",
       "about": "The green-CRT operating system for the FunKey S with four start screens: error.dos, pocket.dos 2.0, pocket.dos 3.0 and skull.ray (Skull Ray OS), and a Switch OS in every one of them",
-      "file": "FunKey-rootfs-errordos-3.9.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-3.9.fwu",
-      "size": 230362112,
-      "sha256": "9ce189b793f5f3c3e2fea68b752d689b464ef401d8dc923ebdfd0a25e18a8eee",
+      "file": "FunKey-rootfs-errordos-4.0.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-4.0.fwu",
+      "size": 230558720,
+      "sha256": "a5102bcc4dcad737d4596bcc19d6d6cc59abf29ee02d231cc034e0186376508a",
       "parts": [
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.000",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.000",
           "size": 25165824,
-          "sha256": "8baadd662544b27e2a97dbde7e2f3243e4004a8dca1b20a758122af5ab20f191"
+          "sha256": "fabbaac00d845dc3c28a2316f902f390a2fce33f427a620c170e6ba4790389cb"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.001",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.001",
           "size": 25165824,
-          "sha256": "95b1f9228ddd678483cb54613b2a34cb57092d3ab5e4ba2c793af3040d9dfcb1"
+          "sha256": "bb1134720c240cbd698e900e6319aab34238d1be9fdd9ac47989bdbbef4ba90c"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.002",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.002",
           "size": 25165824,
-          "sha256": "7f4f7b9c98ecef3e3f0eb3cff009f8f654a01412b5e9890db2c57a463041f2cb"
+          "sha256": "9999d30c4b7e76aa3743b353c03c3969f78628902a8d0a46d4d1a0a8e56007c1"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.003",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.003",
           "size": 25165824,
-          "sha256": "554becf025a1bc854bb8f0b033ccdc2ba8f586b695502303040c668d858576b9"
+          "sha256": "40ac937ae3d9d71f4a184202d9a06a637b194de98394116b936f9561aa25351e"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.004",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.004",
           "size": 25165824,
-          "sha256": "c791808dbca9c362b8478e588de745656c99aea4f62c8495e8d6d279bb243094"
+          "sha256": "8e33394506785a04b0a94f574f4b16a306a56c20ee0eb6e1b949c670a42525c9"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.005",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.005",
           "size": 25165824,
-          "sha256": "eb82e7fde0141ba95f90b555e45deb1274ac4e32854211f2fcff1eb858961658"
+          "sha256": "355e0233d7b6361f24020213e12f084b9ffafef738d3154355b7d44be782a3f6"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.006",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.006",
           "size": 25165824,
-          "sha256": "c3fdcc21ceb8452843918bf6fbeb9de640071d3f77a6453661e1c08c1ed23dae"
+          "sha256": "998ebe61d9592d1a5e0f23ad57336501208d226f989314f2a50ce49461cc6ba9"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.007",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.007",
           "size": 25165824,
-          "sha256": "abd4d5b732b8b9643096951e239ebafe71a308b5436dbffd8ceb5200e87add6f"
+          "sha256": "1fa996f8b2e1e0cf7ec1a63a3c8b91435c51ee34729fcdce8cf36dd7a1e782ec"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.008",
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.008",
           "size": 25165824,
-          "sha256": "0f2c00794f2cbd8e9f6c5e9e97eb9b9fb7c549a29049817ca9aac39f0982bb05"
+          "sha256": "c4dda8c01fbca8d82aa4964e18c0370febfc66456e14168b7e94ab69bc72c512"
         },
         {
-          "path": "fwparts/errordos-3.9/FunKey-rootfs-errordos-3.9.fwu.009",
-          "size": 3869696,
-          "sha256": "291c1c0585c04d718c93879082a7b8cfa6c7df09a80a77b814fd87de5d1b2c5c"
+          "path": "fwparts/errordos-4.0/FunKey-rootfs-errordos-4.0.fwu.009",
+          "size": 4066304,
+          "sha256": "222018b0f7668ca9b26cb79530fddf79c55638bdd28581adc9ef63f917706e54"
         }
       ],
-      "notes": "pocket.dos 3.10: a lock screen instead of the screen saver (or choose the saver in Settings): a pre-rendered landscape that follows the real day, with the sun, moon and stars where they are over Den Helder, the time, the weather, the song with pause and next, and a note after each sync",
+      "notes": "pocket.dos 3.11 inside: five new themes to pick in Settings (Cartoon, Riso, Paper, Pixels, Lava) with their own FunKey wallpapers; your favourites first on the lock screen; the card can be shared with a PC again after playing music; saves are safe when the power goes",
       "shot": "shots/errordos.png"
     }
   ]
