@@ -117,7 +117,7 @@ const bandOf = (s) => +(/ (\d+) bpm/.exec(s.band || "") || [])[1] || 0;
 function stand(s) {
   const y = s.style || {}, t = (s.turns || []).slice(-2).map((x) => x.you).join(" / ");
   return `Synth ${fresh(s) ? "verbonden" : "NIET verbonden"}. Band ${s.band === "off" ? "uit" : "aan: " + s.band}. Tempo ${Math.round(S.bpm)}. Toonsoort ${s.key}.` +
-    ["prog", "comp", "bassline", "dark", "colour", "busy", "solo", "bars"].filter((k) => y[k] !== undefined).map((k) => ` ${k}=${y[k]}`).join(",") + (t ? ` Laatste noten van hem: ${t}.` : " Hij speelde nog niets.");
+    ["prog", "comp", "bassline", "dark", "colour", "busy", "solo", "bars", "scale"].filter((k) => y[k] !== undefined).map((k) => ` ${k}=${y[k]}`).join(",") + (y.scale && !(s.knobs && s.knobs.app >= 4) ? " Let op: scale staat aan, maar de FM-1 heeft nog een oude versie van de app CLAUDE en doet er niets mee. Hij moet versie 0.4.0 installeren via error.blue/fm1." : "") + (t ? ` Laatste noten van hem: ${t}.` : " Hij speelde nog niets.");
 }
 function take(s) {
   const kb = (s.knobs && s.knobs.bpm) || 0, sb = (s.style && s.style.band && s.style.bpm) || 0, was = S.bpm; let b = S.bpm;

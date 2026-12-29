@@ -5,7 +5,7 @@
 //   POST /api/mc/stuur {feel, bpm, cue, ...} -> the same, after the change
 // Every call needs header x-mc: his own key, after the # in the link. Secrets: MC_KEY, MC_AGENT, MC_JAM_KEY (the key of the jam, which stays
 // here). The jam itself is another worker, fm1-claude, over the service binding JAM. Not linked from anywhere.
-const OK = ["band", "feel", "bpm", "key", "drums", "bass", "chords", "drumlevel", "basslevel", "chordlevel", "prog", "bassline", "comp", "var", "cue", "dark", "colour", "busy", "loud", "gedrag", "solo", "bars", "dense", "met", "ask", "reset"];
+const OK = ["band", "feel", "bpm", "key", "drums", "bass", "chords", "drumlevel", "basslevel", "chordlevel", "prog", "bassline", "comp", "var", "cue", "dark", "colour", "busy", "loud", "gedrag", "solo", "scale", "bars", "dense", "met", "ask", "reset"];
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 const hash = async (x) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)));
 const same = async (a, b) => crypto.subtle.timingSafeEqual(await hash(a), await hash(b));
