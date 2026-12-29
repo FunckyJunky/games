@@ -10,7 +10,7 @@ html,body{height:100%;margin:0}
 body{background:var(--geel);color:var(--inkt);font:600 16px/1.35 "Avenir Next","Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #app{height:100dvh;display:grid;grid-template:auto 1fr auto auto/1fr;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));gap:12px}
 #stand{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid;padding-bottom:9px;min-height:36px}
-#band{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bpm{white-space:nowrap;font-variant-numeric:tabular-nums}
+#inst{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;padding:10px 0 10px 4px;margin:-10px 0;cursor:pointer}#band{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bpm{white-space:nowrap;font-variant-numeric:tabular-nums}
 #regel{align-self:center;min-height:0;min-width:0;font-family:"HelveticaNeue-CondensedBlack","Avenir Next Condensed",Impact,"Arial Narrow",sans-serif;font-weight:900;font-size:60px;line-height:.92;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:break-word}
 #regel span{color:var(--dof);opacity:.45}#regel span.nu{color:inherit;opacity:1}
 #praat{justify-self:center;width:min(56vw,30dvh,270px);aspect-ratio:1;border:0;border-radius:50%;background:var(--inkt);color:var(--geel);padding:0;position:relative;font:inherit;cursor:pointer;touch-action:manipulation}
@@ -28,13 +28,21 @@ body{background:var(--geel);color:var(--inkt);font:600 16px/1.35 "Avenir Next","
 #tik.los{background:var(--inkt);color:var(--geel)}
 .klein{border:3px solid var(--inkt);background:none;color:inherit;font:inherit;width:74px;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
+dialog{border:0;padding:22px;background:var(--inkt);color:var(--geel);width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 20px);overflow:auto}dialog::backdrop{background:#171410aa}
+fieldset{border:0;padding:0;margin:0}legend{font-size:24px;padding:0;margin-bottom:8px}dialog label{display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #5b4d2c;cursor:pointer}dialog small{display:block;font-weight:500;font-size:14px;color:#d9b95a}dialog input{accent-color:var(--geel);width:24px;height:24px;margin:0;flex:none}
+#klaar{width:100%;min-height:52px;margin-top:12px;border:0;background:var(--geel);color:var(--inkt);font:inherit;cursor:pointer}
 @media (orientation:landscape) and (max-height:560px){#app{grid-template:auto 1fr auto/1fr auto;column-gap:26px}#stand{grid-column:1/3}#regel{grid-row:2;grid-column:1}#praat{grid-row:2/4;grid-column:2;align-self:center;width:min(58dvh,34vw)}#onder{grid-row:3;grid-column:1}#wat{text-align:left}}
 @media (prefers-reduced-motion:reduce){#praat i{transform:none!important}}
 </style></head><body>
-<main id="app"><div id="stand"><span id="band">FM-1</span><span id="bpm"></span></div>
+<main id="app"><div id="stand"><span id="band">FM-1</span><span id="bpm"></span><button id="inst" aria-haspopup="dialog">Instellingen</button></div>
 <div id="regel" aria-live="polite"></div>
 <button id="praat" aria-label="Praten aan of uit"><i class="rand"></i><i class="conus"></i><i class="dop"></i></button>
 <div id="onder"><div id="wat"></div><div id="rij"><button class="klein" id="eer" hidden>Eerder</button><button id="tik" aria-label="Tik mee op de beat"><b></b><b></b><b></b><b></b><span id="tikt"></span></button><button class="klein" id="lat" hidden>Later</button></div></div></main>
+<dialog id="set"><form method="dialog"><fieldset><legend>Stem van de MC</legend>
+<label><input type="radio" name="stem" value="mc"><span>Rapper<small>De zware stem, precies op de beat</small></span></label>
+<label><input type="radio" name="stem" value="tel"><span>Gewone stem<small>De stem van je telefoon, ongeveer op de beat</small></span></label>
+<label><input type="radio" name="stem" value="uit"><span>Uit<small>Alleen de tekst op het scherm</small></span></label></fieldset>
+<button id="klaar">Klaar</button></form></dialog>
 <script>
 // flow.js: puts a spoken line on the beat. Pure functions, no browser needed.
 // lineWarp: which moment of the recording must sound at which moment. stretch: does it without changing the pitch (WSOLA).
@@ -99,7 +107,7 @@ function fromTaps(t, known) {
 
 const $ = (q) => document.querySelector(q), store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const KEY = location.hash.slice(1).split("&")[0] || store.get("mc_key") || ""; if (KEY) store.set("mc_key", KEY);
-const S = { st: null, bpm: 0, real: 0, one: null, taps: [], kb: 0, sb: 0, nudge: +(store.get("mc_nudge") || 0), ws: null, on: false, turnAt: "", lines: [], busy: 0 };
+const S = { st: null, bpm: 0, real: 0, one: null, taps: [], kb: 0, sb: 0, nudge: +(store.get("mc_nudge") || 0), ws: null, on: false, turnAt: "", lines: [], busy: 0, says: [], stem: store.get("mc_stem") || "mc" };
 const api = async (w, o) => { const r = await fetch("/api/mc/" + w, { ...o, headers: { "x-mc": KEY, ...(o && o.body ? { "content-type": "application/json" } : {}) } }); if (!r.ok) throw new Error(r.status === 404 ? "sleutel" : "weg"); return r.json(); };
 const wat = (t) => { $("#wat").textContent = t; };
 
@@ -151,7 +159,7 @@ function wake() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
     const low = ctx.createBiquadFilter(), mud = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), c = ctx.createDynamicsCompressor(), g = ctx.createGain();
-    low.type = "lowshelf"; low.frequency.value = 150; low.gain.value = 7.5; mud.type = "peaking"; mud.frequency.value = 380; mud.gain.value = -2.5; mud.Q.value = 1; air.type = "highshelf"; air.frequency.value = 4200; air.gain.value = 2.5;
+    low.type = "lowshelf"; low.frequency.value = 150; low.gain.value = 5; mud.type = "peaking"; mud.frequency.value = 380; mud.gain.value = -2.5; mud.Q.value = 1; air.type = "highshelf"; air.frequency.value = 4200; air.gain.value = 2.5;
     c.threshold.value = -22; c.ratio.value = 4; c.attack.value = .004; c.release.value = .16; g.gain.value = 1.25;
     meter = ctx.createAnalyser(); meter.fftSize = 512; buf8 = new Uint8Array(512); low.connect(mud).connect(air).connect(c).connect(g).connect(meter).connect(ctx.destination); out = low;
   }
@@ -170,13 +178,15 @@ function slot(from, unit) {   // the first start of a unit (in beats) at or afte
 }
 function playLine(l) {
   const b = beat(), pts = lineWarp(l.words.map((w) => w.t), l.pcm.length / RATE, b), x = stretch(l.pcm, RATE, pts.map(([i, o]) => [i, o * LOW])), len = x.length / RATE / LOW, B = ctx.createBuffer(1, x.length, RATE); B.copyToChannel(x, 0);
-  const at = slot(Math.max(ctx.currentTime + .05, S.busy), b * 2 > 1.05 && S.real < 105 ? 2 : 4), n = ctx.createBufferSource(); n.buffer = B; n.playbackRate.value = LOW; n.connect(out); n.start(at);
+  const at = slot(Math.max(ctx.currentTime + .05, S.busy), b * 2 > 1.05 && S.real < 105 ? 2 : 4), n = ctx.createBufferSource(); n.buffer = B; n.playbackRate.value = LOW; if (S.stem === "mc") n.connect(out); n.start(at); if (S.stem === "tel") { const u = say(l.words.map((w) => w.w).join(" ")), t = setTimeout(() => speechSynthesis.speak(u), Math.max(0, (at - toCtx(performance.now())) * 1000 - 60)); S.says.push(t); }
   S.busy = at + len - .06; const L = { n, at, words: l.words.map((w) => ({ w: w.w, at: at + mapTo(pts, w.t) })), end: at + len }; S.lines.push(L); n.onended = () => { L.done = true; };
 }
-function hush() { for (const l of S.lines) if (!l.done) try { l.n.stop(); } catch {} S.lines = []; S.busy = 0; cur = fresh0(); }
+// the phone's own voice, for the setting "Gewone stem"
+function say(t) { const u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().filter((x) => /^en[-_]US/i.test(x.lang)); u.lang = "en-US"; const m = v.find((x) => /aaron|alex|evan|nathan|david|guy|male/i.test(x.name) && !/female/i.test(x.name)); if (m) u.voice = m; u.pitch = .8; u.rate = 1.05; return u; }
+function hush() { for (const t of S.says) clearTimeout(t); S.says = []; if (window.speechSynthesis && S.stem === "tel") speechSynthesis.cancel(); for (const l of S.lines) if (!l.done) try { l.n.stop(); } catch {} S.lines = []; S.busy = 0; cur = fresh0(); }
 
 // ---- the voice comes in as pieces with a time per letter: cut it into lines ----
-const LOW = .95; /* a little under his own pitch: heavier, same timing */ let RATE = 24000; const fresh0 = () => ({ pcm: [], n: 0, ch: [] }); let cur = fresh0(), flushT;
+const LOW = 1; /* .95 = a little lower than the voice itself, same timing */ let RATE = 24000; const fresh0 = () => ({ pcm: [], n: 0, ch: [] }); let cur = fresh0(), flushT;
 function cut(chars) {   // letters with times -> words; skips [tags]
   const w = []; let tag = 0, open = null;
   for (const c of chars) { if (c.c === "[") tag = 1; if (tag) { if (c.c === "]") tag = 0; open = null; continue; } if (/\s/.test(c.c) || c.c === "/") { open = null; continue; } if (!open) w.push(open = { w: "", t: c.t }); open.w += c.c; }
@@ -217,7 +227,7 @@ async function tool(c) {
 }
 const WORK = `registerProcessor("mic",class extends AudioWorkletProcessor{constructor(){super();this.p=0;this.s=0;this.n=0;this.b=[]}process(i){const x=i[0][0];if(!x)return true;const r=sampleRate/16000;for(const v of x){this.s+=v;this.n++;this.p++;if(this.p>=r){this.p-=r;const m=Math.max(-1,Math.min(1,this.s/this.n));this.b.push(m*32767);this.s=0;this.n=0}}if(this.b.length>=1600){const a=Int16Array.from(this.b);this.b=[];this.port.postMessage(a.buffer,[a.buffer])}return true}})`;
 async function start(textOnly) {
-  if (S.on) return; S.on = true; document.body.classList.add("aan"); wat("Even verbinden"); wake(); cur = fresh0(); S.lines = []; S.busy = 0;
+  if (S.on) return; S.on = true; document.body.classList.add("aan"); wat("Even verbinden"); wake(); if (S.stem === "tel" && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); cur = fresh0(); S.lines = []; S.busy = 0;
   try {
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
     if (!textOnly) try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { throw new Error("Geef de microfoon toestemming en probeer het nog eens."); }
@@ -253,6 +263,8 @@ if (ZEG) window.mcLog = (d) => {
   if (d.type === "agent_response_complete") setTimeout(() => { proef.push(S.lines.map((l) => l.words.map((w) => w.w).join(" ") + " @" + ((l.at - (S.one !== null ? toCtx(S.one) : clock0)) / beat()).toFixed(2)).join(" ; ")); wat(proef.join(" \u00b7 ")); }, 900);
 };
 $("#praat").onclick = () => S.on ? stop() : start(!!ZEG);
+$("#inst").onclick = () => { document.querySelector(`[name=stem][value=${S.stem}]`).checked = true; $("#set").showModal(); };
+$("#set").addEventListener("change", (e) => { hush(); S.stem = e.target.value; store.set("mc_stem", S.stem); if (S.stem === "tel" && window.speechSynthesis) speechSynthesis.speak(say("Yeah, I got you.")); });
 let away; document.addEventListener("visibilitychange", () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => S.on && stop(), 60000); else { poll(); if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); } });
 
 // ---- the picture ----
