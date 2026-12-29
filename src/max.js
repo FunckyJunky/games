@@ -6,10 +6,11 @@
 //   POST /api/max/geluid {x}                       -> audio/mpeg   a sound effect of three seconds, from a description
 //   GET  /api/max/lied?l=nl|uk                     -> the song of the trailer, or 202 while it is made
 //   GET  /api/max/vast?l&wie=doos|max&i             -> audio/mpeg   one of the lines of paniek.js, spoken once and kept
+//   POST /api/max/nieuw {x, l}                     -> {ok, id}    a voice that did not exist yet, designed from a description
 //   GET  /api/max/saldo                            -> {ok, eleven: {op, van, weer} | null, vragen, letters}
 //   POST /api/max/doos {naam, log, prompt, tijd, taal, foto} -> {ok, id}, or {id, cijfer}: keeps every DOOS that was ever made
 //   GET  /api/max/dozen?voor=id                  -> {ok, L, meer}   twelve at a time, the newest first
-//   POST /api/max/zeg {v, x, s, l: nl | uk}                    -> audio/mpeg   v = one of VOICES, s = how: hardop | hoofd (Max in his own head: the same voice, calmer)
+//   POST /api/max/zeg {v, e, x, s, l: nl | uk}                    -> audio/mpeg   v = one of VOICES, s = how: hardop | hoofd (Max in his own head: the same voice, calmer)
 // MONEY: about 1 dollar of Claude and 5,000 to 10,000 ElevenLabs letters for a whole session (24 rounds). DAY_* are hard limits for each day.
 import { RIJM } from "../tools/max/src/trailer.js"; import { VAST } from "../tools/max/src/paniek.js";
 const KEY = "30cb21de663cbb4d1c74c3939808ee365aa9b5ae6696491cc8e94400e00fc94e";
@@ -40,16 +41,33 @@ async function ask(env, b, key) {
 }
 async function say(env, b, key) {
   const x = String(b.x || "").replace(/[<>*_#`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700), uk = b.l === "uk", nl = Object.hasOwn(VOICES, b.v) ? VOICES[b.v] : VOICES.man, id = uk && Object.hasOwn(VOICES_UK, b.v) ? VOICES_UK[b.v] : Object.hasOwn(VOICES, b.v) ? nl : ""; if (!x || !id) return json({ error: "words" }, 400);
+  const eigen = b.e && b.v !== "max" && /^\w{10,40}$/.test(b.e) && (await stemKast(env), await env.DB.prepare(`SELECT id FROM max_stem WHERE id = ?`).bind(b.e).first()) ? b.e : "";
   if (!(await take(env, "letters", x.length, DAY_LETTERS))) return json({ error: "day" }, 429);
   const head = b.s === "hoofd", speed = Math.min(1.2, Math.max(.7, +b.speed || 1)), voice_settings = b.v === "max" ? { stability: head ? .8 : .38, similarity_boost: .8, style: head ? 0 : .35, speed: head ? Math.min(speed, .96) : speed } : { stability: .42, similarity_boost: .75, style: .3, speed };
   const plain = x.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim(); if (!plain) return json({ error: "words" }, 400);
   // the model that can sigh and whisper first; the others would read the stage directions aloud, so they get the words alone
-  for (const [v, model_id] of [[id, "eleven_v4"], ...(uk ? [[nl, "eleven_v4"]] : []), [id, "eleven_flash_v2_5"], [SPARE, "eleven_flash_v2_5"]]) { const act = model_id === "eleven_v4";
+  for (const [v, model_id] of [...(eigen ? [[eigen, "eleven_v4"]] : []), [id, "eleven_v4"], ...(uk ? [[nl, "eleven_v4"]] : []), [id, "eleven_flash_v2_5"], [SPARE, "eleven_flash_v2_5"]]) { const act = model_id === "eleven_v4";
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v}?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ text: act ? x : plain, model_id, language_code: uk ? "uk" : /^[a-z]{2}$/.test(b.l || "") ? b.l : "nl", voice_settings: act ? { stability: voice_settings.stability, similarity_boost: voice_settings.similarity_boost } : voice_settings }), signal: AbortSignal.timeout(20000) }).catch(() => null);
     if (r && r.ok) return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
     console.log("max: no voice", b.v, model_id, r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 160) : "no answer"); if (r && (r.status === 401 || r.status === 429)) break;
   }
   return json({ error: "voice" }, 502);
+}
+/** voices that did not exist yet: Claude describes one, ElevenLabs designs it, and it is saved in the account of the owner, where it takes a place. So this app keeps only its
+ *  newest STEMMEN, and it only ever removes voices that it made itself: those in max_stem. Designing costs as much as speaking the sample, about 150 letters */
+const STEMMEN = 4, DAY_STEMMEN = 15, PROEF = { nl: "Hallo. Ja, ik ben het echt. Ik klink anders, dat hoor ik zelf ook wel. Maar wie heeft er nou weer aan mijn draden gezeten? Ik wil hier eerst eens rustig over nadenken.", uk: "Привіт. Так, це справді я. Звучу інакше, я й сам це чую. Але хто знову ліз до моїх дротів? Я хочу спершу спокійно все це обміркувати." };
+let stemK = null; const stemKast = (env) => (stemK ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS max_stem (id TEXT PRIMARY KEY, at INTEGER NOT NULL, k TEXT NOT NULL)`).run().catch((e) => { stemK = null; throw e; }));
+const stand = async (env, k) => { await liedKast(env); await env.DB.prepare(`INSERT INTO max_lied (k, at, mp3) VALUES ('stemrecht', ?, ?) ON CONFLICT(k) DO UPDATE SET at = excluded.at, mp3 = excluded.mp3`).bind(Date.now(), k).run(); };
+async function nieuw(env, b, key) {
+  const l = /^[a-z]{2}$/.test(b.l || "") ? b.l : "nl", wat = String(b.x || "").replace(/[<>*_#`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 600); if (wat.length < 20) return json({ error: "words" }, 400); let taal = "Dutch"; try { taal = new Intl.DisplayNames(["en"], { type: "language" }).of(l) || taal; } catch (e) { /* then Dutch */ }
+  const x = `Native ${taal}. ${wat}`, k = (await sha(x)).slice(0, 24), roep = (p, body, method = "POST") => fetch("https://api.elevenlabs.io/v1" + p, { method, headers: { "xi-api-key": key, "content-type": "application/json" }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(45000) }).catch(() => null);
+  await stemKast(env); const h = await env.DB.prepare(`SELECT id FROM max_stem WHERE k = ?`).bind(k).first(); if (h) return json({ ok: true, id: h.id }); if (!(await take(env, "stemmen", 1, DAY_STEMMEN))) return json({ error: "day" }, 429);
+  const nee = async (r, waar) => { const t = r ? (await r.text().catch(() => "")).slice(0, 300) : "no answer"; console.log("max: no new voice", waar, r?.status, t); const recht = r && (r.status === 401 || r.status === 403) || /missing_permissions/.test(t); if (recht) await stand(env, "nee"); return json({ error: recht ? "recht" : "stem" }, 502); };
+  const ruim = async (houd) => { const { results } = await env.DB.prepare(`SELECT id FROM max_stem ORDER BY at DESC LIMIT 20 OFFSET ?`).bind(houd).all(); for (const o of results) { const r = await roep("/voices/" + o.id, null, "DELETE"); if (r && (r.ok || r.status === 404 || r.status === 400 && /not_found|does_not_exist/.test(await r.text().catch(() => "")))) await env.DB.prepare(`DELETE FROM max_stem WHERE id = ?`).bind(o.id).run(); else console.log("max: voice stays", r?.status); } };
+  const vorm = (model_id) => roep("/text-to-voice/design?output_format=mp3_22050_32", { voice_description: x, model_id, guidance_scale: 5, ...(PROEF[l] ? { text: PROEF[l] } : { auto_generate_text: true }) });
+  let r = await vorm("eleven_ttv_v4"); if (r && (r.status === 400 || r.status === 422)) { console.log("max: v4 would not", (await r.text().catch(() => "")).slice(0, 200)); r = await vorm("eleven_ttv_v3"); } if (!r || !r.ok) return nee(r, "design"); const g = (await r.json().catch(() => ({}))).previews?.[0]?.generated_voice_id; if (!g) return nee(null, "empty");
+  await ruim(STEMMEN - 1); const maak = () => roep("/text-to-voice", { voice_name: "DOOS " + k.slice(0, 6), voice_description: x, generated_voice_id: g }); let m = await maak(); if (m && !m.ok && /limit/i.test(await m.clone().text().catch(() => ""))) { await ruim(1); m = await maak(); } if (!m || !m.ok) return nee(m, "create");
+  const id = (await m.json().catch(() => ({}))).voice_id; if (!/^\w{10,40}$/.test(id || "")) return nee(null, "no id"); await env.DB.prepare(`INSERT INTO max_stem (id, at, k) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(id, Date.now(), k).run(); await stand(env, "ja"); return json({ ok: true, id });
 }
 /** a sound that Claude thought of with a change: tentacles that slither, a rocket that catches fire */
 async function sound(env, b, key) {
@@ -90,7 +108,7 @@ async function vast(env, q, key) {
 async function saldo(env, key) {
   await table(env); const dag = new Date().toISOString().slice(0, 10), n = async (k) => (await env.DB.prepare(`SELECT n FROM max_use WHERE day = ? AND k = ?`).bind(dag, k).first())?.n || 0; let eleven = null;
   if (key) { const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key }, signal: AbortSignal.timeout(8000) }).catch(() => null); if (r && r.ok) { const d = await r.json().catch(() => null); if (d && Number.isFinite(d.character_limit)) eleven = { op: +d.character_count || 0, van: d.character_limit, weer: d.next_character_count_reset_unix || 0 }; } else console.log("max: no balance", r ? r.status : "no answer"); }
-  return json({ ok: true, eleven, vragen: { op: await n("ask"), van: DAY_ASKS }, letters: { op: await n("letters"), van: DAY_LETTERS } });
+  return json({ ok: true, eleven, vragen: { op: await n("ask"), van: DAY_ASKS }, letters: { op: await n("letters"), van: DAY_LETTERS }, nieuw: (await liedKast(env), (await env.DB.prepare(`SELECT mp3 FROM max_lied WHERE k = 'stemrecht'`).first())?.mp3) || null });
 }
 export async function handleMax(request, env, url, ctx) {
   if (await sha("max:" + (request.headers.get("x-max-key") || "")) !== KEY) return json({ error: "link" }, 403);
@@ -103,6 +121,7 @@ export async function handleMax(request, env, url, ctx) {
   if (url.pathname === "/api/max/doos") return doos(env, b);
   if (url.pathname === "/api/max/ask") return k.brain ? ask(env, b, k.brain) : json({ error: "off" }, 503);
   if (url.pathname === "/api/max/zeg") return k.voice ? say(env, b, k.voice) : json({ error: "off" }, 503);
+  if (url.pathname === "/api/max/nieuw") return k.voice ? nieuw(env, b, k.voice) : json({ error: "off" }, 503);
   if (url.pathname === "/api/max/geluid") return k.voice ? sound(env, b, k.voice) : json({ error: "off" }, 503);
   return json({ error: "not found" }, 404);
 }
