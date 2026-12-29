@@ -4,7 +4,7 @@
 //   GET  /api/glo/fm1?d=<16 letters>&a=<last wishes done>&s=2.<numbers>&c=<chord>&n=<his notes>&h=<her notes>   the FM-1 itself, over plain http, every 1.3 s (its glo_net.inc)
 //                                          -> text: "G <linked> <number to show> <number of the wishes>" and the wishes, one on a line
 //   GET  /api/glo/jam                      with the code of the person -> {ok, linked, near, jam: {...}|null, last: {...}|null}
-//   POST /api/glo/jam {op: "ask"}          every FM-1 that is not linked shows a number for two minutes
+//   POST /api/glo/jam {op: "ask"}          every FM-1 that is not linked shows a number for ten minutes
 //   POST /api/glo/jam {op: "link", n}      this is mine: the number on its screen. {op: "mine"}: the one on this same internet address
 //   POST /api/glo/jam {op: "unlink"}
 //   POST /api/glo/jam {op: "do", x}        a wish in words, or in the small language of wish() -> {ok, say}   say: for her, in English
@@ -127,7 +127,7 @@ export class GloviaJam {
     const now = Date.now(), free = [...this.dev].filter(([d, v]) => now - v.t < 25e3 && !this.owner(d)); if (eyes) this.seen.set(k, now);
     if (op === "clear") { delete this.link[k]; delete this.last[k]; await this.ctx.storage.put({ link: this.link, last: this.last }); return { ok: true }; }
     if (op === "see") return { ...this.view(k, now), ...(this.link[k] ? {} : { near: free.some(([, v]) => v.ip === ip) ? "here" : free.length ? "some" : "" }) };
-    if (op === "ask") { this.ask = now + 2 * MIN; for (const [, v] of free) v.n = 0; return { ok: true, there: free.length > 0 }; }
+    if (op === "ask") { this.ask = now + 10 * MIN; for (const [, v] of free) v.n = 0; return { ok: true, there: free.length > 0 }; }
     if (op === "unlink") { const d = this.link[k]; delete this.link[k]; if (d) { delete this.jam[d]; await this.ctx.storage.put("jam", this.jam); } await this.ctx.storage.put("link", this.link); return { ok: true }; }
     if (op === "link" || op === "mine") {
       const hit = op === "mine" ? free.filter(([, v]) => v.ip === ip) : now < this.ask ? free.filter(([, v]) => v.n && v.n === Number(n)) : []; if (hit.length !== 1) return { ok: false, error: op === "mine" ? "which" : "number" };
