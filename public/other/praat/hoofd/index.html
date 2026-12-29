@@ -50,6 +50,7 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
   <h2>Haar telefoon</h2>
   <p id="phone"></p>
   <div><button class="sec" id="again">Start haar app opnieuw</button> <small id="againS"></small></div>
+  <div><button class="sec" id="pair">Telefoon koppelen</button> <small id="pairS" role="status"></small></div>
   <div><button class="sec" id="ear">Test het luisteren</button> <small id="earS"></small></div>
   <h2>Haar app</h2>
   <label>Haar naam <input type="text" id="name" maxlength="30"></label>
@@ -133,6 +134,7 @@ function phone() {
   $("phone").textContent = l.join(" ");
 }
 $("again").onclick = async () => { const d = await api("restart", {}); $("againS").textContent = d.ok ? "Gebeurt binnen een halve minuut, als ze niet bezig is." : E.busy; };
+$("pair").onclick = async () => { const d = await api("paircode", {}), s = $("pairS"); if (!d.ok) { s.textContent = E.busy; return; } const b = document.createElement("b"); b.style.cssText = "display:block;font-size:2em;letter-spacing:.12em;margin:8px 0"; b.textContent = d.code.slice(0, 3) + " " + d.code.slice(3); s.replaceChildren(b, "Open op haar telefoon error.blue/mama en typ deze code. Hij werkt tien minuten en één keer."); };
 $("ear").onclick = async () => { $("earS").textContent = "Even testen"; const d = await api("eartest", {}); $("earS").textContent = !d.done ? E.busy : d.ok ? "ElevenLabs werkt." : "ElevenLabs werkt nog niet (" + d.why + "). Haar app luistert nu met Whisper."; };
 const player = new Audio();
 for (const b of document.querySelectorAll("[data-v]")) b.onclick = async () => {

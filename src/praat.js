@@ -15,6 +15,7 @@
 //                                  is often wrong about short sentences, so when it is not sure they are listened to again in each language
 //   POST /api/praat/share {on}     the person's own choice: may family read a short report? Off also deletes it
 //                                  draft = begun while she may still go on; POST /api/praat/drop {id}: she did, forget it
+//   POST /api/praat/pair {code}   no key needed: the six digits that the main app shows (POST paircode, ten minutes, once) -> {ok, key} for this phone
 //   POST /api/praat/voice {text, lang, before?} -> an MP3: one piece of an answer in a voice of ElevenLabs. Anything else: the phone uses its own
 //   POST /api/praat/prefs {lang, name, size, loud, stay} -> {ok, at}   stay = a phone that is always on: screen stays lit, new messages sound
 // Header X-Praat-Family (the main app):
@@ -144,6 +145,8 @@ const tables = (env) => (ready ||= env.DB.batch([
   `praat_bell_her (endpoint TEXT PRIMARY KEY, h TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL)`,
   `praat_ears (day TEXT NOT NULL, h TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, h))`,
   `praat_conn (c TEXT PRIMARY KEY, h TEXT NOT NULL)`,
+  `praat_pair (c TEXT PRIMARY KEY, h TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `praat_phone (k TEXT PRIMARY KEY, h TEXT NOT NULL, at INTEGER NOT NULL)`,
   `praat_bell (endpoint TEXT PRIMARY KEY, h TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL)`,
 ].map((t) => env.DB.prepare(`CREATE TABLE IF NOT EXISTS ` + t))).catch((e) => { ready = null; throw e; }));
 
@@ -266,13 +269,25 @@ export async function handlePraat(request, env, url, push, ctx) {
     const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_conn c JOIN praat_family f ON f.h = c.h JOIN praat_link l ON l.h = f.h WHERE c.c = ?`).bind(await hash("praat-claude:" + c)).first();
     return f ? praatClaude(request, env, f, push) : new Response(null, { status: 404 });
   }
+  if (what === "pair" && request.method === "POST") return pair(request, env);
   if (!KEY.test(mine || fam)) return json({ error: "link" }, 401);
   await tables(env);
-  const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_family f JOIN praat_link l ON l.h = f.h WHERE ${mine ? "f.h" : "f.fam"} = ?`).bind(await hash((mine ? "praat:" : "praat-family:") + (mine || fam))).first();
+  const f = await env.DB.prepare(`SELECT f.*, l.cap FROM praat_family f JOIN praat_link l ON l.h = f.h WHERE ${mine ? "f.h = ?1 OR f.h = (SELECT p.h FROM praat_phone p WHERE p.k = ?1)" : "f.fam = ?1"}`).bind(await hash((mine ? "praat:" : "praat-family:") + (mine || fam))).first();
   if (!f) return json({ error: "link" }, 401);
   return mine ? simple(request, env, url, f, what, push, ctx) : home(request, env, f, what, push);
 }
 
+// linking a phone without a long address. At most 40 guesses in ten minutes, for everybody together: with a million codes that is no way in
+const PAIR = 6e5;
+async function pair(request, env) {
+  const b = await body(request), code = b && typeof b.code === "string" ? b.code.replace(/\D/g, "") : ""; if (code.length !== 6) return BAD();
+  await tables(env); const now = Date.now(), n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, 'pair', 1) ON CONFLICT(day, h) DO UPDATE SET n = n + 1 RETURNING n`).bind("p" + Math.floor(now / PAIR)).first();
+  if (n.n > 40) return json({ error: "later" }, 429);
+  const r = await env.DB.prepare(`DELETE FROM praat_pair WHERE c = ? AND at > ? RETURNING h`).bind(await hash("praat-pair:" + code), now - PAIR).first(); if (!r) return json({ error: "code" }, 404);
+  const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_");
+  await env.DB.batch([env.DB.prepare(`INSERT INTO praat_phone (k, h, at) VALUES (?, ?, ?)`).bind(await hash("praat:" + key), r.h, now), env.DB.prepare(`DELETE FROM praat_ears WHERE h = 'pair' AND day <> ?`).bind("p" + Math.floor(now / PAIR))]);
+  return json({ ok: true, key });
+}
 async function ear(env, secs) {                                // a key for one connection with the live speech recognition
   const r = await fetch("https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=" + secs, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY }, signal: AbortSignal.timeout(5000) }).catch(() => null);
   const d = r && r.ok ? await r.json().catch(() => null) : null; if (d && d.token) return { token: d.token };
@@ -453,6 +468,11 @@ async function home(request, env, f, what, push) {
     if (typeof b.text !== "string" || !b.text.trim() || b.text.length > 1000) return BAD();
     await send(env, f, b.text.trim(), push);
     return json({ ok: true });
+  }
+  if (what === "paircode") {
+    let n; do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 4294e6); const code = String(n % 1e6).padStart(6, "0");
+    await env.DB.batch([env.DB.prepare(`DELETE FROM praat_pair WHERE h = ? OR at < ?`).bind(h, Date.now() - PAIR), env.DB.prepare(`INSERT OR REPLACE INTO praat_pair (c, h, at) VALUES (?, ?, ?)`).bind(await hash("praat-pair:" + code), h, Date.now())]);
+    return json({ ok: true, code });
   }
   if (what === "restart") { await env.DB.prepare(`UPDATE praat_family SET restart = ? WHERE h = ?`).bind(Date.now(), h).run(); return json({ ok: true }); }
   if (what === "bell") return bell(env, h, b, push, "praat_bell");

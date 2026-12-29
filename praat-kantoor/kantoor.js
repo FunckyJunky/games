@@ -1,6 +1,6 @@
 // kantoor.js: the secretary's office, laid over the simple app (public/other/praat/index.html, opened with ?kantoor). The page keeps doing all the
 // work: listening, asking Claude, messages, settings. This only shows it and passes taps on. It reads the page's own variables:
-/* global S, R, conv:writable, idle:writable, since:writable, busy, speaking, problem:writable, share, ctx, player, light, listen, end, hush, wake, unread, tellNote, draw, save, bell, canBell, $ */
+/* global S, R, conv:writable, idle:writable, since:writable, busy, speaking, problem:writable, known, share, ctx, player, light, listen, end, hush, wake, unread, tellNote, draw, save, bell, canBell, $ */
 import * as T from 'three';
 import { createStyle } from './kit/webgl.js';
 import { keyLight } from './kit/light.js';
@@ -65,7 +65,7 @@ async function begin() {
   if (!free()) return; wants = false; problem = null; conv = true; idle = 0; since = S.after; light(); listen(); const me = ++trying;
   for (let i = 0; i < 80 && me === trying && conv; i++) { await new Promise((ok) => setTimeout(ok, 250)); if (R?.stream) { if (ctx && ctx.state !== 'running') { await new Promise((ok) => setTimeout(ok, 700)); if (ctx && ctx.state !== 'running') end(); } return; } }
 }
-setInterval(() => { if (wants && share !== null && free()) begin(); }, 400);
+setInterval(() => { if (wants && known && share !== null && free()) begin(); }, 400);
 document.addEventListener('visibilitychange', () => { if (document.hidden) trying++; else { wants = true; tick = 0; } });
 addEventListener('pageshow', () => { wants = true; });
 function full() { const e = document.documentElement; if (!document.fullscreenElement && e.requestFullscreen && matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone) e.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
