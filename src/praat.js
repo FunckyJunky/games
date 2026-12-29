@@ -18,6 +18,7 @@
 // Header X-Praat-Family (the main app):
 //   GET  /api/praat/hoofd          -> everything it shows
 //   POST /api/praat/hoofd {tips?, facts?, auto?, fname?, cap?, prefs?, humor?, talk?}   settings of both apps
+//   POST /api/praat/eartest {} -> {ok, why?}   does the live speech recognition work?
 //   POST /api/praat/restart {}     the simple app reloads itself within half a minute, as soon as nobody is using it
 //   POST /api/praat/send {text}    a message to the simple app
 //   POST /api/praat/chat {messages} -> {ok, text, sent?}   their own Claude
@@ -261,6 +262,28 @@ export async function handlePraat(request, env, url, push, ctx) {
   return mine ? simple(request, env, url, f, what, push, ctx) : home(request, env, f, what, push);
 }
 
+async function ear(env, secs) {                                // a key for one connection with the live speech recognition
+  const r = await fetch("https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=" + secs, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY }, signal: AbortSignal.timeout(5000) }).catch(() => null);
+  const d = r && r.ok ? await r.json().catch(() => null) : null; if (d && d.token) return { token: d.token };
+  const why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 200) : "no answer"; console.log("praat: no ears", why); return { why: r ? String(r.status) : "geen antwoord" };
+}
+export const earsUrl = (token, lang) => { const q = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: "pcm_16000", commit_strategy: "manual", include_timestamps: "true", include_language_detection: "true", language_code: lang }); for (const l of Object.keys(SPEAKS)) if (l !== lang) q.append("secondary_languages", l); return "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q; };
+// the same road as her phone takes, with half a second of silence: does it open, and is every setting accepted?
+async function earTest(env) {
+  if (!env.PRAAT_ELEVENLABS_KEY) return { ok: false, why: "geen sleutel" };
+  const e = await ear(env, 20); if (!e.token) return { ok: false, why: e.why };
+  try {
+    const r = await fetch(earsUrl(e.token, "nl").replace("wss:", "https:"), { headers: { Upgrade: "websocket" }, signal: AbortSignal.timeout(8000) }), ws = r.webSocket;
+    if (!ws) return { ok: false, why: String(r.status) }; ws.accept(); const seen = [];
+    const ok = await new Promise((done) => {
+      setTimeout(() => done(seen.includes("session_started")), 4000);
+      ws.addEventListener("close", () => done(false)); ws.addEventListener("error", () => done(false));
+      ws.addEventListener("message", (m) => { let d = {}; try { d = JSON.parse(m.data); } catch (x) {} seen.push(d.message_type); if (d.error) { console.log("praat: ears", d.message_type, String(d.error).slice(0, 200)); if (!/insufficient|throttled/.test(d.message_type)) done(false); }
+        if (d.message_type === "session_started") ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: btoa("\0".repeat(16000)), commit: false, sample_rate: 16000 })); });
+    });
+    try { ws.close(); } catch (x) {} return ok ? { ok: true } : { ok: false, why: seen.at(-1) || "geen antwoord" };
+  } catch (x) { return { ok: false, why: "geen antwoord" }; }
+}
 async function bell(env, h, b, push, table) {
   if (typeof b.endpoint !== "string" || !push.ok(b.endpoint)) return BAD();
   if (b.off) { await env.DB.prepare(`DELETE FROM ${table} WHERE endpoint = ? AND h = ?`).bind(b.endpoint, h).run(); return json({ ok: true }); }
@@ -295,10 +318,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     const day = new Date().toISOString().slice(0, 10);
     const n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, 1) ON CONFLICT(day, h) DO UPDATE SET n = n + 1 RETURNING n`).bind(day, h).first();
     if (n.n > EARS_DAY) return json({ error: "off" });
-    const r = await fetch("https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=900", { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY }, signal: AbortSignal.timeout(5000) }).catch(() => null);
-    const d = r && r.ok ? await r.json().catch(() => null) : null;
-    if (!d || !d.token) { console.log("praat: no ears", r ? r.status : "no answer"); return json({ error: "off" }); }
-    return json({ ok: true, token: d.token });
+    const e = await ear(env, 900); return json(e.token ? { ok: true, url: earsUrl(e.token, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl") } : { error: "off" });
   }
   if (what === "share") {
     if (typeof b.on !== "boolean") return BAD();
@@ -386,6 +406,7 @@ async function home(request, env, f, what, push) {
   }
   if (what === "restart") { await env.DB.prepare(`UPDATE praat_family SET restart = ? WHERE h = ?`).bind(Date.now(), h).run(); return json({ ok: true }); }
   if (what === "bell") return bell(env, h, b, push, "praat_bell");
+  if (what === "eartest") return json({ done: true, ...(await earTest(env)) });
   if (what !== "chat") return json({ error: "bad" }, 404);
   const q = clean(b.messages); if (!q) return BAD();
   const n = nameOf(f), lines = await reportLines(env, f, 40);

@@ -332,11 +332,9 @@ let W = null, hearing = "";
 async function ears() {
   if (W) return; const w = W = { ready: false, wait: null };
   try {
-    const d = await (await fetch("/api/praat/ears", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: "{}" })).json();
+    const d = await (await fetch("/api/praat/ears", { method: "POST", headers: { "content-type": "application/json", "x-praat-key": key }, body: JSON.stringify({ lang: S.heard || S.lang }) })).json();
     if (!d.ok || W !== w || !conv) { w.dead = true; return; }
-    const q = new URLSearchParams({ model_id: "scribe_v2_realtime", token: d.token, audio_format: "pcm_16000", commit_strategy: "manual", include_timestamps: "true", include_language_detection: "true" });
-    q.set("language_code", S.lang); for (const l of ["nl", "uk", "ru", "en"]) if (l !== S.lang) q.append("secondary_languages", l);
-    w.ws = new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q);
+    w.ws = new WebSocket(d.url);
     w.ws.onmessage = (e) => {
       const m = JSON.parse(e.data), k = m.message_type;
       if (k === "session_started") w.ready = true;

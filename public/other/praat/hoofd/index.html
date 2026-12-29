@@ -50,6 +50,7 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
   <h2>Haar telefoon</h2>
   <p id="phone"></p>
   <div><button class="sec" id="again">Start haar app opnieuw</button> <small id="againS"></small></div>
+  <div><button class="sec" id="ear">Test het luisteren</button> <small id="earS"></small></div>
   <h2>Haar app</h2>
   <label>Haar naam <input type="text" id="name" maxlength="30"></label>
   <label>Taal <select id="lang"><option value="nl">Nederlands</option><option value="uk">Oekraïens</option><option value="en">Engels</option></select></label>
@@ -130,6 +131,7 @@ function phone() {
   $("phone").textContent = l.join(" ");
 }
 $("again").onclick = async () => { const d = await api("restart", {}); $("againS").textContent = d.ok ? "Gebeurt binnen een halve minuut, als ze niet bezig is." : E.busy; };
+$("ear").onclick = async () => { $("earS").textContent = "Even testen"; const d = await api("eartest", {}); $("earS").textContent = !d.done ? E.busy : d.ok ? "ElevenLabs werkt." : "ElevenLabs werkt nog niet (" + d.why + "). Haar app luistert nu met Whisper."; };
 function fill() {
   if (!D) return; const p = D.prefs || { lang: "nl", name: "", size: "1", loud: true, stay: false };
   $("fname").value = D.fname; $("facts").value = D.facts; $("auto").checked = D.auto; $("tips").value = D.tips; $("cap").value = D.cap;
