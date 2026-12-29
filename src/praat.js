@@ -287,6 +287,7 @@ async function earTest(env) {
 }
 // one voice per language (ElevenLabs' library), spoken by the first model that takes it. At most VOICE_DAY letters a day for one phone
 const VOICES = { nl: "5sOQIpQbG4XwqbEbuGNB", uk: "JOQst3wrnXwBfeTEW2ts", ru: "9Qg71AxWimygDaO45OQf", en: "EXAVITQu4vr4xnSDxMaL" }, VOICE_DAY = 15000;
+const speech = (env, lang, text, before, model_id = "eleven_flash_v2_5") => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[lang]}/stream?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY, "content-type": "application/json" }, body: JSON.stringify({ text, model_id, language_code: lang, ...(before ? { previous_text: before } : {}) }), signal: AbortSignal.timeout(8000) }).catch(() => null);
 async function voice(env, h, b) {
   if (!env.PRAAT_ELEVENLABS_KEY) return json({ error: "off", why: "geen sleutel" });
   if (!Object.hasOwn(VOICES, b.lang) || typeof b.text !== "string" || !b.text.trim() || b.text.length > 1500) return BAD();
@@ -294,7 +295,7 @@ async function voice(env, h, b) {
   if (n.n > VOICE_DAY) return json({ error: "off", why: "genoeg voor vandaag" });
   const text = b.text.replace(/[\[\]<>*]/g, "").trim(), before = typeof b.before === "string" ? b.before.slice(-200) : ""; let why = "geen antwoord"; const t = Date.now();
   for (const model_id of ["eleven_flash_v2_5", "eleven_v4_turbo"]) {
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[b.lang]}/stream?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY, "content-type": "application/json" }, body: JSON.stringify({ text, model_id, language_code: b.lang, ...(before ? { previous_text: before } : {}) }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+    const r = await speech(env, b.lang, text, before, model_id);
     if (r && r.ok) { console.log("praat: voice", model_id, b.lang, Date.now() - t); return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } }); }
     why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 220) : why; console.log("praat: no voice", model_id, why); if (!r || r.status === 401 || r.status === 429) break;
   }
@@ -324,16 +325,21 @@ async function simple(request, env, url, f, what, push, ctx) {
   if (what === "hear" && request.method === "POST") {
     const wav = await request.arrayBuffer(); if (wav.byteLength > 3e6) return json({ error: "big" }, 413);
     const go = async (l) => { const r = await handleStt(new Request("https://error.blue/api/stt" + (l ? "?lang=" + l : ""), { method: "POST", headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") || "local" }, body: wav }), env, ctx); return [r.status, await r.json()]; };
-    const last = url.searchParams.get("lang") || "", own = (readPrefs(f) || {}).lang; let [st, d] = await go("");
-    // Short sentences are often guessed wrong (Dutch as English, Ukrainian as Russian). Not quite sure: listen in each language and take what
-    // fits the sound best. English must fit clearly better, unless it is the language of this phone.
-    if (d.ok && d.text && !(Object.hasOwn(SPEAKS, d.lang) && d.p >= (d.lang === "en" && own !== "en" ? .97 : .9))) {
-      const guess = d.lang, cyr = (x) => /[а-яіїєґ]/i.test(x), all = (await Promise.all(Object.keys(SPEAKS).map(async (l) => { const [, x] = await go(l); return { ...x, lang: l }; })))
-        .filter((x) => x.ok && x.text && cyr(x.text) === (x.lang === "uk" || x.lang === "ru"));   // Dutch written in Russian letters is no Dutch
+    const last = url.searchParams.get("lang") || "", own = (readPrefs(f) || {}).lang, t0 = Date.now(), known = Object.hasOwn(SPEAKS, last);
+    // Whisper is slow, so at once: with a free guess, and in the language of the talk. Short sentences are often guessed wrong (Dutch as English,
+    // Ukrainian as Russian): then what fits the sound best counts, and only a guess that cannot be right costs a second round with the others.
+    const as = async (l) => { const [, x] = await go(l); return { ...x, lang: l }; }, second = known ? as(last) : null; let [st, d] = await go("");
+    const guess = d.lang, sure = d.ok && (!d.text || guess === last || (Object.hasOwn(SPEAKS, guess) && d.p >= (guess === "en" && own !== "en" ? .97 : .9)));
+    if (second) second.catch(() => {});
+    if (d.ok && !sure) {
+      const slav = (l) => ["uk", "ru", "be", "bg", "mk", "pl", "cs", "sk", "sr", "hr", "bs", "sl"].includes(l), cyr = (x) => /[а-яіїєґ]/i.test(x), all = second ? [await second] : [];
+      if (guess === "uk" || guess === "ru" || guess === "nl") all.push(d);
+      if (!(slav(guess) && slav(last)) && !(guess === "nl" && last)) all.push(...await Promise.all(Object.keys(SPEAKS).filter((l) => l !== guess && l !== last).map(as)), ...(guess === "en" ? [d] : []));
+      const fits = all.filter((x) => x.ok && x.text && cyr(x.text) === (x.lang === "uk" || x.lang === "ru"));   // Dutch written in Russian letters is no Dutch
       const score = (x) => (x.fit ?? -1) + (x.lang === last ? .1 : 0) + (x.lang === guess ? .05 : 0) - (x.lang === "en" && own !== "en" ? .1 : 0);
-      if (all.length) d = all.reduce((a, b) => (score(b) > score(a) ? b : a));
-      console.log("praat: heard", guess, "took", d.lang, Math.round((d.secs || 0) * 10) / 10);
-    } else if (d.ok) console.log("praat: heard", d.text ? d.lang : "nothing", d.secs);
+      if (fits.length) d = fits.reduce((a, b) => (score(b) > score(a) ? b : a));
+    }
+    if (d.ok) console.log("praat: heard", guess, "took", d.text ? d.lang : "nothing", d.secs, "s in", Date.now() - t0);
     return d.ok ? json({ ok: true, text: d.text, lang: Object.hasOwn(SPEAKS, d.lang) ? d.lang : "" }) : json({ error: st === 429 ? "stt" : "busy" }, st);
   }
   const b = await body(request); if (!b) return BAD();
@@ -342,6 +348,8 @@ async function simple(request, env, url, f, what, push, ctx) {
     const day = new Date().toISOString().slice(0, 10);
     const n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, 1) ON CONFLICT(day, h) DO UPDATE SET n = n + 1 RETURNING n`).bind(day, h).first();
     if (n.n > EARS_DAY) return json({ error: "off" });
+    // the first words of a voice that has not spoken for a while take two seconds: wake it now, while she is still talking
+    if (f.nice && ctx) ctx.waitUntil(speech(env, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl", "Ok.").then((r) => r && r.arrayBuffer()).catch(() => {}));
     const e = await ear(env, 900); return json(e.token ? { ok: true, url: earsUrl(e.token, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl") } : { error: "off" });
   }
   if (what === "voice") return f.nice ? voice(env, h, b) : json({ error: "off" });
