@@ -36,7 +36,10 @@ async function begin(bron){if(laad)return;laad=true;const b=++beurt;$('start').h
   try{await Promise.all([klaar,bron(),herkenner()]);if(b!==beurt)return sluit();bezig=true;$('kijk').hidden=false;gezien=performance.now();punten=null;filter=new Rustig();if(mixer)mixer.stopAllAction();pop.naarRust();lus(b)}
   catch(e){if(b===beurt){stop();tip(e.name==='NotAllowedError'?'De camera mag of kan hier niet. Open deze pagina in Safari of Chrome, of kies een filmpje.':e.name==='NotFoundError'?'Dit apparaat heeft geen camera. Kies een filmpje, of open de pagina op je telefoon.':'Het lukte niet: '+(e.message||e),'fout')}}
   finally{laad=false}}
-async function lus(b){let oud=-1;while(bezig&&b===beurt){if(video.readyState>=2&&video.currentTime!==oud){oud=video.currentTime;try{await mp.send({image:video})}catch(e){tip('De herkenning stopte: '+(e.message||e),'fout');break}}await new Promise(requestAnimationFrame)}}
+let zwaar=true;
+async function lus(b){let oud=-1,tijd=[];while(bezig&&b===beurt){if(video.readyState>=2&&video.currentTime!==oud){oud=video.currentTime;const q=performance.now();try{await mp.send({image:video});tijd.push(performance.now()-q);
+    // te traag voor dit apparaat: lichtere herkenning (eerste beelden tellen niet, dan warmt hij op)
+    if(zwaar&&tijd.length>=26){const m=tijd.slice(-14).sort((a,b)=>a-b)[7];tijd.length=12;if(m>70){zwaar=false;mp.setOptions({modelComplexity:0})}}}catch(e){tip('De herkenning stopte: '+(e.message||e),'fout');break}}await new Promise(requestAnimationFrame)}}
 const sluit=()=>{stroom?.getTracks().forEach(t=>t.stop());stroom=null;video.pause();video.srcObject=null;if(video.src){URL.revokeObjectURL(video.src);video.removeAttribute('src')}};
 function stop(){beurt++;bezig=false;sluit();punten=null;$('kijk').hidden=$('balk').hidden=true;$('start').hidden=false;tip('');if(pop){pop.naarRust();if(mixer)mixer.clipAction(mixer._actions[0].getClip()).reset().play()}}
 const camera=async()=>{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('geen camera'),{name:'NotAllowedError'});sluit();stroom=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:kant,width:{ideal:640},height:{ideal:480}}});video.loop=false;video.srcObject=stroom;await video.play()};
@@ -49,4 +52,4 @@ $('eigen').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return
 addEventListener('pagehide',sluit);
 let vorig=performance.now();r.setAnimationLoop(()=>{const nu=performance.now(),dt=Math.min(.1,(nu-vorig)/1000);vorig=nu;if(pop){if(bezig&&punten)pop.doe(punten,spiegel,midden,dt);else if(!bezig&&mixer)mixer.update(dt)}
   const smal=innerWidth<innerHeight,a=Math.max(4.3,(smal?1.02:1.1)*1.05/Math.tan(c.fov*Math.PI/360)/Math.min(1,c.aspect*1.25));c.position.set(Math.sin(draai)*a*Math.cos(hoogte),.98+Math.sin(hoogte)*a,Math.cos(draai)*a*Math.cos(hoogte));c.lookAt(0,smal?(bezig?.95:.8):.74,0);r.render(s,c)});
-self.proef={get pop(){return pop},get punten(){return punten},get bezig(){return bezig}};
+self.proef={get pop(){return pop},get punten(){return punten},get bezig(){return bezig},get zwaar(){return zwaar}};
