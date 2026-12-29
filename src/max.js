@@ -10,7 +10,7 @@ const KEY = "30cb21de663cbb4d1c74c3939808ee365aa9b5ae6696491cc8e94400e00fc94e";
 // The site's own keys belong to the app for the family (src/praat.js). They are lent out only when the owner says so; otherwise this app waits for its own.
 const LEND = false;
 const keys = (env) => ({ brain: env.MAX_ANTHROPIC_KEY || (LEND && env.PRAAT_ANTHROPIC_KEY) || "", voice: env.MAX_ELEVENLABS_KEY || (LEND && env.PRAAT_ELEVENLABS_KEY) || "" });
-const MODEL = { max: ["claude-opus-5-6", 1200], doos: ["claude-haiku-5-5", 900], claude: ["claude-sonnet-5-6", 9000] }, DAY_ASKS = 190, DAY_LETTERS = 24000;
+const MODEL = { max: ["claude-opus-5-6", 1200], doos: ["claude-haiku-5-5", 900], claude: ["claude-sonnet-5-6", 9000] }, DAY_ASKS = 400, DAY_LETTERS = 45000;
 const VOICES = { max: "1VkN95pXcsxVmiGxp2zi", robot: "rxtLK0eL1uTABJJya6oY", man: "g02xX6ZwDQb1FkIzlRx9", vrouw: "T1uvaoKN7LLhSt9tmJUv", opa: "0WRJFGZJYMMvGlGCMWLp", oma: "F6nGuJbivpy6qJE45XFS", hyper: "D2zDPjSHApQfRzJjaUCR" }, SPARE = "YgjXqgzBJa9op0K278OW";
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");

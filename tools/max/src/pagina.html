@@ -7,6 +7,7 @@
 [hidden]{display:none!important}*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--nacht);color:var(--papier);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif}
 #beeld{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .2s}
+#ruis{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 h1,h2,h3,p,blockquote{margin:0}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:16px;padding:18px var(--r) calc(var(--o) + 14px) max(5vw,var(--l));background:linear-gradient(to top,#21173af2 4%,#21173aa8 34%,#21173a00 62%)}
 h1{font:400 clamp(46px,10.5vw,124px)/.88 "Bowlby One",Impact,sans-serif;letter-spacing:-.015em;color:var(--papier);text-shadow:0 .055em 0 #1f1433}
@@ -15,8 +16,8 @@ h1{font:400 clamp(46px,10.5vw,124px)/.88 "Bowlby One",Impact,sans-serif;letter-s
 #begin:active{transform:translateY(5px);box-shadow:0 1px 0 #1f1433}
 #onder{position:fixed;left:calc(var(--l) + 112px);right:var(--r);bottom:calc(var(--o) + 6px);display:flex;justify-content:center;pointer-events:none}
 #onder div{max-width:min(720px,100%);background:#1f1433e8;border-radius:5px;padding:11px 18px 13px;border-left:6px solid var(--papier)}
-#onder[data-wie=max] div{border-color:var(--lamp)}#onder[data-wie=doos] div{border-color:var(--mint)}
-#naam{font-weight:700;font-size:15px;line-height:1.3}#naam:empty{display:none}[data-wie=max] #naam{color:var(--lamp)}[data-wie=doos] #naam{color:var(--mint)}
+#onder[data-wie=max] div{border-color:var(--lamp)}#onder[data-wie=doos] div{border-color:var(--mint)}#onder[data-wie=buurman] div{border-color:#cdb6ff}
+#naam{font-weight:700;font-size:15px;line-height:1.3}#naam:empty{display:none}[data-wie=max] #naam{color:var(--lamp)}[data-wie=doos] #naam{color:var(--mint)}[data-wie=buurman] #naam{color:#cdb6ff}
 #zin{font-size:clamp(17px,1.75vw,22px);line-height:1.34;text-wrap:pretty}
 #vel{position:fixed;right:var(--r);top:max(18px,env(safe-area-inset-top,0px));width:min(430px,44vw);height:min(46vh,440px);display:flex;flex-direction:column;background:#1a1030ed;border:3px solid #1f1433;border-radius:7px;overflow:hidden;box-shadow:0 10px 0 #1f143370}
 #kopje{flex:none;font-weight:700;font-size:15px;padding:9px 14px;color:#1f1433;background:var(--lamp)}#vel[data-soort=code] #kopje{background:var(--mint)}
@@ -29,7 +30,7 @@ h1{font:400 clamp(46px,10.5vw,124px)/.88 "Bowlby One",Impact,sans-serif;letter-s
 #nood span{position:absolute;inset:14px 14px 20px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#ff8a72 0 9%,var(--rood) 42%,#c42a20);box-shadow:0 7px 0 #7d1610;display:grid;place-items:center;font:400 15px/1 "Bowlby One",Impact,sans-serif;color:var(--papier);transition:transform .07s,box-shadow .07s}
 #nood:active span,#nood:disabled span{transform:translateY(6px);box-shadow:0 1px 0 #7d1610}
 :focus-visible{outline:4px solid var(--papier);outline-offset:3px}
-.uit #beeld{animation:uit .5s forwards}@keyframes uit{0%{filter:brightness(3);transform:none}35%{filter:brightness(2);transform:scaleY(.012)}100%{filter:brightness(0);transform:scale(0,.012)}}
+.uit #ruis{display:none}.uit #beeld{animation:uit .5s forwards}@keyframes uit{0%{filter:brightness(3);transform:none}35%{filter:brightness(2);transform:scaleY(.012)}100%{filter:brightness(0);transform:scale(0,.012)}}
 #einde{position:fixed;inset:0;background:linear-gradient(#21173a00,#21173ae6 38%);display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 0 calc(var(--o) + 118px)}
 h2{font:400 clamp(28px,4.6vw,56px)/1 "Bowlby One",Impact,sans-serif;padding:0 var(--r) 0 max(5vw,var(--l));text-shadow:0 .06em 0 #1f1433;text-wrap:balance}
 #door{padding:0 var(--r) 0 max(5vw,var(--l))}#album{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 var(--r) 10px max(5vw,var(--l));scroll-padding-left:max(5vw,var(--l))}
@@ -50,6 +51,7 @@ h3{font-size:18px;line-height:1.2}#album p{font-size:15px}#album blockquote{marg
 @media(prefers-reduced-motion:reduce){#kaart,.klop,.flits #beeld,#alarm::before,#alarm::after,.zweef>*{animation:none}}
 </style>
 <canvas id="beeld" role="img" aria-label="Max zit 's nachts achter zijn bureau, tegenover zijn computer DOOS"></canvas>
+<canvas id="ruis" aria-hidden="true"></canvas>
 <section id="start"><h1>Max<br>en DOOS</h1><p>Max denkt dat alles zinloos is. Zijn computer denkt dat hij leeft. <span id="dag"></span></p><button id="begin">Kom binnen</button><button id="nogeens" hidden>Bekijk de trailer</button></section>
 <button id="poort">Tik om te kijken, met geluid</button><button id="overslaan" hidden>Overslaan</button>
 <div id="alarm" hidden><p id="waarschuwing"></p></div>

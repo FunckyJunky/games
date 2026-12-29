@@ -1942,4 +1942,8 @@ Two separate AIs in a drawn attic: Max, a brilliant nihilist game developer, and
 - `LEND` in `src/max.js` decides whether the app may use the keys of the family app; otherwise it needs `MAX_ANTHROPIC_KEY` and `MAX_ELEVENLABS_KEY`.
 - What Claude writes for DOOS's body is never run by the browser: `src/bak.js` walks through it with a budget of steps.
 - DOOS learns to walk by trial and error (`src/natuur.js`); `node tools/max/loop.mjs 0` measures it.
+- `src/camera.js` is the cameraman: he follows the story, creeps in on whoever speaks and keeps both of them in the frame.
+- Every round Max grows and invents (`askGroei`, `askIdeeen` in `src/breinen.js`): four lines are added to his own character (the last 40 are kept in the browser, and are the notes on the board on the wall), and four ideas are made up that `speel()` in `src/main.js` plays one by one.
+- Rare guests: the neighbour (`buurman()`, at most twice a session) and the revenge of DOOS, who rewrites Max (`wraak()`, about two sessions in five, at most once in 20 hours).
+- `src/logboek.js` is the wall screen with a picture of every version; `src/lucht.js` holds the dust, the smoke, the floating code and the torn picture.
 - The trailer hangs on one soundtrack, `tools/max/geluid/mix.sh`; what happens at which second is in `src/trailer.js`.
