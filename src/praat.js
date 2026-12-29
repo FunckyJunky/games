@@ -267,21 +267,21 @@ async function ear(env, secs) {                                // a key for one 
   const d = r && r.ok ? await r.json().catch(() => null) : null; if (d && d.token) return { token: d.token };
   const why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 200) : "no answer"; console.log("praat: no ears", why); return { why: r ? String(r.status) : "geen antwoord" };
 }
-export const earsUrl = (token, lang) => { const q = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: "pcm_16000", commit_strategy: "manual", include_timestamps: "true", include_language_detection: "true", language_code: lang }); for (const l of Object.keys(SPEAKS)) if (l !== lang) q.append("secondary_languages", l); return "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q; };
+export const earsUrl = (token, lang) => { const q = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: "pcm_16000", commit_strategy: "manual", include_timestamps: "true", include_language_detection: "true", language_code: lang }); for (const l of Object.keys(SPEAKS)) if (l !== lang) q.append("secondary_languages", l); if (!token) q.delete("token"); return "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + q; };
 // the same road as her phone takes, with half a second of silence: does it open, and is every setting accepted?
 async function earTest(env) {
   if (!env.PRAAT_ELEVENLABS_KEY) return { ok: false, why: "geen sleutel" };
-  const e = await ear(env, 20); if (!e.token) return { ok: false, why: e.why };
+  const e = await ear(env, 20), straight = !e.token;            // a key with fewer rights may still open the connection itself
   try {
-    const r = await fetch(earsUrl(e.token, "nl").replace("wss:", "https:"), { headers: { Upgrade: "websocket" }, signal: AbortSignal.timeout(8000) }), ws = r.webSocket;
-    if (!ws) return { ok: false, why: String(r.status) }; ws.accept(); const seen = [];
+    const r = await fetch(earsUrl(e.token, "nl").replace("wss:", "https:"), { headers: { Upgrade: "websocket", ...(straight ? { "xi-api-key": env.PRAAT_ELEVENLABS_KEY } : {}) }, signal: AbortSignal.timeout(8000) }), ws = r.webSocket;
+    if (!ws) { console.log("praat: ears shut", r.status, (await r.text().catch(() => "")).slice(0, 200)); return { ok: false, why: String(e.why || r.status) }; } ws.accept(); const seen = [];
     const ok = await new Promise((done) => {
       setTimeout(() => done(seen.includes("session_started")), 4000);
       ws.addEventListener("close", () => done(false)); ws.addEventListener("error", () => done(false));
       ws.addEventListener("message", (m) => { let d = {}; try { d = JSON.parse(m.data); } catch (x) {} seen.push(d.message_type); if (d.error) { console.log("praat: ears", d.message_type, String(d.error).slice(0, 200)); if (!/insufficient|throttled/.test(d.message_type)) done(false); }
         if (d.message_type === "session_started") ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: btoa("\0".repeat(16000)), commit: false, sample_rate: 16000 })); });
     });
-    try { ws.close(); } catch (x) {} return ok ? { ok: true } : { ok: false, why: seen.at(-1) || "geen antwoord" };
+    try { ws.close(); } catch (x) {} return ok ? { ok: true, straight } : { ok: false, why: seen.at(-1) || "geen antwoord" };
   } catch (x) { return { ok: false, why: "geen antwoord" }; }
 }
 async function bell(env, h, b, push, table) {
