@@ -293,7 +293,7 @@ async function voice(env, h, b) {
   const n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, ?) ON CONFLICT(day, h) DO UPDATE SET n = n + excluded.n RETURNING n`).bind(new Date().toISOString().slice(0, 10), "voice:" + h, b.text.length).first();
   if (n.n > VOICE_DAY) return json({ error: "off", why: "genoeg voor vandaag" });
   const text = b.text.replace(/[\[\]<>*]/g, "").trim(), before = typeof b.before === "string" ? b.before.slice(-200) : ""; let why = "geen antwoord"; const t = Date.now();
-  for (const model_id of ["eleven_v4_turbo", "eleven_flash_v2_5"]) {
+  for (const model_id of ["eleven_flash_v2_5", "eleven_v4_turbo"]) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[b.lang]}/stream?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY, "content-type": "application/json" }, body: JSON.stringify({ text, model_id, language_code: b.lang, ...(before ? { previous_text: before } : {}) }), signal: AbortSignal.timeout(8000) }).catch(() => null);
     if (r && r.ok) { console.log("praat: voice", model_id, b.lang, Date.now() - t); return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } }); }
     why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 220) : why; console.log("praat: no voice", model_id, why); if (!r || r.status === 401 || r.status === 429) break;
