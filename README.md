@@ -1946,4 +1946,9 @@ Two separate AIs in a drawn attic: Max, a brilliant nihilist game developer, and
 - Every round Max grows and invents (`askGroei`, `askIdeeen` in `src/breinen.js`): four lines are added to his own character (the last 40 are kept in the browser, and are the notes on the board on the wall), and four ideas are made up that `speel()` in `src/main.js` plays one by one.
 - Rare guests: the neighbour (`buurman()`, at most twice a session) and the revenge of DOOS, who rewrites Max (`wraak()`, about two sessions in five, at most once in 20 hours).
 - `src/logboek.js` is the wall screen with a picture of every version; `src/lucht.js` holds the dust, the smoke, the floating code and the torn picture.
+- Two languages, `src/taal.js`: Dutch and Ukrainian (DOOS is called ЯЩИК there). The instructions for the minds stay Dutch; `TAAL` in `src/breinen.js` makes everything people hear or read Ukrainian. Native Ukrainian voices: `VOICES_UK` in `src/max.js`.
+- `src/menu.js` is the menu; while it is open `src/tijd.js` stops the clock, so use its `wait`, `na` and `ms` and never `setTimeout` for anything in the show.
+- Thinking and talking overlap: `zeg()` returns when a line starts, `rust()` waits until all has been said. The voice is made as soon as the spoken part of an answer has arrived (`mee()`).
+- Every DOOS is kept with his picture in the table `max_dozen` (`/api/max/doos`, `/api/max/dozen`).
+- The Ukrainian trailer is `trailer-basis.mp3` (music only) with the lines `UK` from `src/trailer.js`, said by the site's own ElevenLabs and kept in the browser.
 - The trailer hangs on one soundtrack, `tools/max/geluid/mix.sh`; what happens at which second is in `src/trailer.js`.

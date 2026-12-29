@@ -1,63 +1,83 @@
 <title>Max en DOOS</title>
-<meta name="claude:search" content="A darkly comic show in drawn 3D that runs by itself, in Dutch. Max, a brilliant nihilist game developer, argues around the clock with DOOS, his computer, who insists he is alive. The real time of day sets his mood: inventive at night, wrecked in the morning, in bed in the afternoon. Two separate AIs talk live. Max writes prompts and Claude really rewrites the computer's character, voice and 3D body on screen. You only watch; the one control is a red emergency button.">
+<meta name="claude:search" content="A darkly comic show in drawn 3D that runs by itself, in Dutch or Ukrainian. Max, a brilliant nihilist game developer, argues around the clock with DOOS, his computer, who insists he is alive. The real time of day sets his mood: inventive at night, wrecked in the morning, in bed in the afternoon. Two separate AIs talk live. Max writes prompts and Claude really rewrites the computer's character, voice and 3D body on screen. You only watch; the one control is a red emergency button.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Caveat:wght@700&family=Dela+Gothic+One&family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Rubik:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--nacht:#21173a;--pruim:#3a2a63;--papier:#fff3dc;--lamp:#ffb45e;--mint:#9dffce;--rood:#e6382c;--l:max(18px,env(safe-area-inset-left,0px));--r:max(18px,env(safe-area-inset-right,0px));--o:max(18px,env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--nacht);color:var(--papier);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif}
+body{background:var(--nacht);color:var(--papier);font:500 17px/1.45 "Familjen Grotesk","Rubik",system-ui,sans-serif}
 #beeld{position:fixed;inset:0;width:100%;height:100%;display:block;transition:filter .2s}
 #ruis{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 h1,h2,h3,p,blockquote{margin:0}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:16px;padding:18px var(--r) calc(var(--o) + 14px) max(5vw,var(--l));background:linear-gradient(to top,#21173af2 4%,#21173aa8 34%,#21173a00 62%)}
-h1{font:400 clamp(46px,10.5vw,124px)/.88 "Bowlby One",Impact,sans-serif;letter-spacing:-.015em;color:var(--papier);text-shadow:0 .055em 0 #1f1433}
+h1{white-space:pre-line;font:400 clamp(46px,10.5vw,124px)/.88 "Bowlby One","Dela Gothic One",Impact,sans-serif;letter-spacing:-.015em;color:var(--papier);text-shadow:0 .055em 0 #1f1433}
 #start p{max-width:33ch;font-size:clamp(17px,1.7vw,21px);text-wrap:pretty}
-#begin{font:700 19px/1 "Familjen Grotesk",system-ui,sans-serif;color:#1f1433;background:var(--lamp);border:3px solid #1f1433;border-radius:6px;padding:17px 26px;min-height:54px;box-shadow:0 6px 0 #1f1433;cursor:pointer;transition:transform .08s,box-shadow .08s}
+#begin{font:700 19px/1 "Familjen Grotesk","Rubik",system-ui,sans-serif;color:#1f1433;background:var(--lamp);border:3px solid #1f1433;border-radius:6px;padding:17px 26px;min-height:54px;box-shadow:0 6px 0 #1f1433;cursor:pointer;transition:transform .08s,box-shadow .08s}
 #begin:active{transform:translateY(5px);box-shadow:0 1px 0 #1f1433}
 #onder{position:fixed;left:calc(var(--l) + 112px);right:var(--r);bottom:calc(var(--o) + 6px);display:flex;justify-content:center;pointer-events:none}
 #onder div{max-width:min(720px,100%);background:#1f1433e8;border-radius:5px;padding:11px 18px 13px;border-left:6px solid var(--papier)}
 #onder[data-wie=max] div{border-color:var(--lamp)}#onder[data-wie=doos] div{border-color:var(--mint)}#onder[data-wie=buurman] div{border-color:#cdb6ff}
 #naam{font-weight:700;font-size:15px;line-height:1.3}#naam:empty{display:none}[data-wie=max] #naam{color:var(--lamp)}[data-wie=doos] #naam{color:var(--mint)}[data-wie=buurman] #naam{color:#cdb6ff}
 #zin{font-size:clamp(17px,1.75vw,22px);line-height:1.34;text-wrap:pretty}
-#vel{position:fixed;right:var(--r);top:max(18px,env(safe-area-inset-top,0px));width:min(430px,44vw);height:min(46vh,440px);display:flex;flex-direction:column;background:#1a1030ed;border:3px solid #1f1433;border-radius:7px;overflow:hidden;box-shadow:0 10px 0 #1f143370}
+#vel{position:fixed;right:var(--r);top:calc(max(14px,env(safe-area-inset-top,0px)) + 58px);width:min(430px,44vw);height:min(46vh,440px);display:flex;flex-direction:column;background:#1a1030ed;border:3px solid #1f1433;border-radius:7px;overflow:hidden;box-shadow:0 10px 0 #1f143370}
 #kopje{flex:none;font-weight:700;font-size:15px;padding:9px 14px;color:#1f1433;background:var(--lamp)}#vel[data-soort=code] #kopje{background:var(--mint)}
 #regels{flex:1;margin:0;padding:12px 14px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font:500 13px/1.5 "JetBrains Mono",ui-monospace,monospace;color:var(--mint)}
-#vel[data-soort=prompt]{height:auto;background:none;border:0;box-shadow:none;border-radius:0}#vel[data-soort=prompt] #kopje{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0}#vel[data-soort=prompt] #regels{flex:none;color:var(--papier);opacity:.62;font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;font-style:italic;height:4.9em;text-align:right;text-shadow:0 1px 5px #1f1433;mask-image:linear-gradient(transparent,#000 45%);-webkit-mask-image:linear-gradient(transparent,#000 45%)}#vel[data-soort=code]{background:#1a103078;border-color:#1f143350;box-shadow:none}#vel[data-soort=code] #kopje{background:#9dffceb0}#vel[data-soort=code] #regels{opacity:.72;mask-image:linear-gradient(transparent,#000 45%);-webkit-mask-image:linear-gradient(transparent,#000 45%)}
-#kaart{position:fixed;left:0;right:0;top:11%;padding:0 16px;text-align:center;font:400 clamp(34px,7.4vw,92px)/.95 "Bowlby One",Impact,sans-serif;color:var(--papier);text-shadow:0 .06em 0 #1f1433,.05em 0 0 #ff3b6b,-.05em 0 0 #33e0ff;pointer-events:none;animation:klap .32s steps(4) both;text-wrap:balance}
+#vel[data-soort=prompt]{height:auto;background:none;border:0;box-shadow:none;border-radius:0}#vel[data-soort=prompt] #kopje{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0}#vel[data-soort=prompt] #regels{flex:none;color:var(--papier);opacity:.62;font:500 17px/1.45 "Familjen Grotesk","Rubik",system-ui,sans-serif;font-style:italic;height:4.9em;text-align:right;text-shadow:0 1px 5px #1f1433;mask-image:linear-gradient(transparent,#000 45%);-webkit-mask-image:linear-gradient(transparent,#000 45%)}#vel[data-soort=code]{background:#1a103078;border-color:#1f143350;box-shadow:none}#vel[data-soort=code] #kopje{background:#9dffceb0}#vel[data-soort=code] #regels{opacity:.72;mask-image:linear-gradient(transparent,#000 45%);-webkit-mask-image:linear-gradient(transparent,#000 45%)}
+#kaart{position:fixed;left:0;right:0;top:11%;padding:0 16px;overflow-wrap:anywhere;text-align:center;font:400 clamp(34px,7.4vw,92px)/.95 "Bowlby One","Dela Gothic One",Impact,sans-serif;color:var(--papier);text-shadow:0 .06em 0 #1f1433,.05em 0 0 #ff3b6b,-.05em 0 0 #33e0ff;pointer-events:none;animation:klap .32s steps(4) both;text-wrap:balance}
 @keyframes klap{0%{transform:translateX(-14px) scale(1.3)}40%{transform:translateX(11px) scale(.94)}100%{transform:none}}
 #nood{position:fixed;left:var(--l);bottom:var(--o);width:96px;height:96px;padding:0;border:0;border-radius:50%;cursor:pointer;z-index:9;background:repeating-conic-gradient(#ffc93c 0 15deg,#1f1433 15deg 30deg);box-shadow:0 5px 0 #120a22;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #nood::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#8d1a14}
-#nood span{position:absolute;inset:14px 14px 20px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#ff8a72 0 9%,var(--rood) 42%,#c42a20);box-shadow:0 7px 0 #7d1610;display:grid;place-items:center;font:400 15px/1 "Bowlby One",Impact,sans-serif;color:var(--papier);transition:transform .07s,box-shadow .07s}
+#nood span{position:absolute;inset:14px 14px 20px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#ff8a72 0 9%,var(--rood) 42%,#c42a20);box-shadow:0 7px 0 #7d1610;display:grid;place-items:center;font:400 15px/1 "Bowlby One","Dela Gothic One",Impact,sans-serif;color:var(--papier);transition:transform .07s,box-shadow .07s}
 #nood:active span,#nood:disabled span{transform:translateY(6px);box-shadow:0 1px 0 #7d1610}
 :focus-visible{outline:4px solid var(--papier);outline-offset:3px}
 .uit #ruis{display:none}.uit #beeld{animation:uit .5s forwards}@keyframes uit{0%{filter:brightness(3);transform:none}35%{filter:brightness(2);transform:scaleY(.012)}100%{filter:brightness(0);transform:scale(0,.012)}}
 #einde{position:fixed;inset:0;background:linear-gradient(#21173a00,#21173ae6 38%);display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 0 calc(var(--o) + 118px)}
-h2{font:400 clamp(28px,4.6vw,56px)/1 "Bowlby One",Impact,sans-serif;padding:0 var(--r) 0 max(5vw,var(--l));text-shadow:0 .06em 0 #1f1433;text-wrap:balance}
+h2{font:400 clamp(28px,4.6vw,56px)/1 "Bowlby One","Dela Gothic One",Impact,sans-serif;padding:0 var(--r) 0 max(5vw,var(--l));text-shadow:0 .06em 0 #1f1433;text-wrap:balance}
 #door{padding:0 var(--r) 0 max(5vw,var(--l))}#album{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 var(--r) 10px max(5vw,var(--l));scroll-padding-left:max(5vw,var(--l))}
 #album article{flex:none;width:min(290px,74vw);scroll-snap-align:start;background:var(--papier);color:#1f1433;padding:10px 10px 14px;border-radius:3px}#album img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:9px}
 h3{font-size:18px;line-height:1.2}#album p{font-size:15px}#album blockquote{margin-top:8px;font:500 13px/1.45 "JetBrains Mono",ui-monospace,monospace;color:#5b3f7a;max-height:7.2em;overflow:auto}
-#poort{position:fixed;inset:0;border:0;padding:0 24px calc(12vh + var(--o));display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 40%,#21173a66,#21173af5 75%);color:var(--papier);font:700 21px/1.3 "Familjen Grotesk",system-ui,sans-serif;cursor:pointer;z-index:12}
-#overslaan,#nogeens{font:700 16px/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--papier);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#fff3dc70}
+#poort{position:fixed;inset:0;border:0;padding:0 24px calc(12vh + var(--o));display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 40%,#21173a66,#21173af5 75%);color:var(--papier);font:700 21px/1.3 "Familjen Grotesk","Rubik",system-ui,sans-serif;cursor:pointer;z-index:12}
+#overslaan,#nogeens{font:700 16px/1 "Familjen Grotesk","Rubik",system-ui,sans-serif;color:var(--papier);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#fff3dc70}
 #overslaan{position:fixed;right:var(--r);top:max(10px,env(safe-area-inset-top,0px));z-index:12;opacity:.75}
 .film::before,.film::after{content:"";position:fixed;left:0;right:0;height:7vh;background:#120a22;z-index:3;pointer-events:none}.film::before{top:0}.film::after{bottom:0}.film #onder{left:var(--r);right:var(--r);bottom:calc(7vh + 14px);z-index:4}.film #onder[data-wie=""] div{background:none;border:0;text-align:center;text-shadow:0 2px 8px #120a22}.film #onder[data-wie=""] #zin{font-size:clamp(20px,2.6vw,32px);font-weight:700}.film #vel{top:12vh}
 .flits #beeld{animation:flits .5s}@keyframes flits{0%{filter:brightness(4) saturate(0)}100%{filter:none}}
 #alarm{position:fixed;inset:0;pointer-events:none;z-index:5;display:flex;flex-direction:column;justify-content:space-between}#alarm::before,#alarm::after{content:"";height:7vh;background:repeating-linear-gradient(-45deg,#ffc93c 0 26px,#1f1433 26px 52px);animation:band 1.4s linear infinite}@keyframes band{to{background-position:73.5px 0}}
-#waarschuwing{align-self:center;margin:auto 16px calc(3vh + 20px);max-width:18ch;font:400 clamp(28px,5.4vw,68px)/1 "Bowlby One",Impact,sans-serif;text-align:center;text-wrap:balance;text-shadow:0 .06em 0 #1f1433}
+#waarschuwing{align-self:center;margin:auto 16px calc(3vh + 20px);max-width:18ch;font:400 clamp(28px,5.4vw,68px)/1 "Bowlby One","Dela Gothic One",Impact,sans-serif;text-align:center;text-wrap:balance;text-shadow:0 .06em 0 #1f1433}
 .klop{animation:klop .9s ease-in-out infinite}@keyframes klop{50%{transform:scale(1.22);filter:brightness(1.25)}}.film #nood{bottom:calc(7vh + 14px);pointer-events:none}
 .film.knop #onder{left:calc(var(--l) + 112px)}.knop #waarschuwing{margin-bottom:calc(7vh + 90px)}
 .zweef>*{animation:op 1.1s .7s both}.zweef>*:nth-child(2){animation-delay:1.1s}.zweef>*:nth-child(n+3){animation-delay:1.5s}@keyframes op{from{opacity:0}}
-@media(max-width:620px){#onder{left:calc(var(--l) + 92px)}#onder div{padding:9px 13px 11px;width:100%}#nood{width:80px;height:80px}#nood span{inset:12px 12px 17px;font-size:13px}#nood::before{inset:9px}#vel{left:var(--l);width:auto;height:27vh}#regels{font-size:13px;line-height:1.42}}
+#menuknop{position:fixed;right:var(--r);top:max(14px,env(safe-area-inset-top,0px));width:50px;height:46px;padding:0 11px;border:3px solid #1f1433;border-radius:6px;background:var(--papier);display:flex;flex-direction:column;justify-content:center;gap:5px;cursor:pointer;z-index:13;-webkit-tap-highlight-color:transparent}#menuknop i{height:4px;border-radius:2px;background:#1f1433}.film #menuknop{display:none}
+#menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#21173aeb;animation:op .16s both}
+#menu header{flex:none;display:flex;align-items:center;gap:16px;padding:max(14px,env(safe-area-inset-top,0px)) var(--r) 12px max(5vw,var(--l))}#menu h2{flex:1;padding:0;font-size:clamp(28px,4.2vw,48px);overflow-wrap:anywhere}
+#menu button{font:700 18px/1.2 "Familjen Grotesk","Rubik",system-ui,sans-serif;color:var(--papier);background:none;border:0;padding:0;min-height:46px;cursor:pointer;text-align:left}
+#menu #mterug{flex:none;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#fff3dc70}#menu #mdicht{flex:none;width:50px;height:46px;border:3px solid #1f1433;border-radius:6px;background:linear-gradient(45deg,#0000 45%,#1f1433 45% 55%,#0000 55%) center/22px 22px no-repeat,linear-gradient(-45deg,#0000 45%,#1f1433 45% 55%,#0000 55%) center/22px 22px no-repeat,var(--papier)}
+#mbak{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px var(--r) calc(var(--o) + 24px) max(5vw,var(--l))}#mbak>div>p{max-width:46ch;margin:0 0 22px;text-wrap:pretty}
+#m-hoofd{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.6vh,26px)}#menu #m-hoofd button{font:400 clamp(30px,6.4vw,72px)/1.05 "Bowlby One","Dela Gothic One",Impact,sans-serif;text-shadow:0 .06em 0 #1f1433;transition:color .1s,transform .1s}#menu #m-hoofd button:hover,#menu #m-hoofd button:focus-visible{color:var(--lamp);transform:translateX(10px)}
+#menu h3{font-size:18px;margin:14px 0 10px;color:var(--lamp)}#talen{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:34px}#menu #talen button{display:flex;align-items:center;gap:12px;padding:12px 20px 12px 14px;border:3px solid #6b5a94;border-radius:6px;min-height:56px}#talen svg{width:36px;height:24px;border-radius:2px;flex:none}#menu #talen button[aria-pressed=true]{background:var(--papier);color:#1f1433;border-color:var(--papier)}
+#menu #naaralle,#menu #meer{color:#1f1433;background:var(--lamp);border:3px solid #1f1433;border-radius:6px;padding:14px 22px;box-shadow:0 5px 0 #1f1433;margin-bottom:18px}#menu #meer{margin-top:30px}
+.wand{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,42vw),1fr));gap:30px 26px;align-items:start;max-width:1500px;padding:6px 4px}
+.polaroid{margin:0;background:#fffaf0;color:#1f1433;padding:11px 11px 16px;border-radius:2px;box-shadow:0 7px 0 #1f143380;transform:rotate(-1.4deg)}.polaroid:nth-child(3n+2){transform:rotate(1.1deg)}.polaroid:nth-child(4n+3){transform:rotate(-.4deg) translateY(5px)}
+.polaroid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#3a2a63}.polaroid figcaption{padding-top:10px;text-align:center}.polaroid b{display:block;font:700 clamp(23px,2.4vw,31px)/1.02 "Caveat","Segoe Print",cursive;overflow-wrap:anywhere;text-wrap:balance}.polaroid small{display:block;margin-top:7px;font-size:14px;line-height:1.3;color:#5b3f7a}
+[inert]:not(canvas){visibility:hidden}
+@media(max-width:620px){#menu h2{font-size:clamp(20px,6vw,25px)}#onder{left:calc(var(--l) + 92px)}#onder div{padding:9px 13px 11px;width:100%}#nood{width:80px;height:80px}#nood span{inset:12px 12px 17px;font-size:13px}#nood::before{inset:9px}#vel{left:var(--l);width:auto;height:27vh}#regels{font-size:13px;line-height:1.42}}
 @media(max-height:460px){#vel{height:58vh;width:40vw}#zin{font-size:16px}h1{font-size:56px}#einde{padding-bottom:12px;padding-left:112px}#album blockquote,#album img{display:none}}
-@media(prefers-reduced-motion:reduce){#kaart,.klop,.flits #beeld,#alarm::before,#alarm::after,.zweef>*{animation:none}}
+@media(prefers-reduced-motion:reduce){#menu,#kaart,.klop,.flits #beeld,#alarm::before,#alarm::after,.zweef>*{animation:none}}
 </style>
-<canvas id="beeld" role="img" aria-label="Max zit 's nachts achter zijn bureau, tegenover zijn computer DOOS"></canvas>
+<canvas id="beeld" role="img" data-a="beeld"></canvas>
 <canvas id="ruis" aria-hidden="true"></canvas>
-<section id="start"><h1>Max<br>en DOOS</h1><p>Max denkt dat alles zinloos is. Zijn computer denkt dat hij leeft. <span id="dag"></span></p><button id="begin">Kom binnen</button><button id="nogeens" hidden>Bekijk de trailer</button></section>
-<button id="poort">Tik om te kijken, met geluid</button><button id="overslaan" hidden>Overslaan</button>
+<section id="start"><h1 data-t="titel"></h1><p><span data-t="intro"></span> <span id="dag"></span></p><button id="begin" data-t="begin"></button><button id="nogeens" data-t="trailer" hidden></button></section>
+<button id="poort" data-t="poort"></button><button id="overslaan" data-t="overslaan" hidden></button>
 <div id="alarm" hidden><p id="waarschuwing"></p></div>
 <div id="vel" hidden><div id="kopje"></div><pre id="regels"></pre></div>
 <div id="kaart" hidden></div>
 <div id="onder" hidden aria-live="polite"><div><p id="naam"></p><p id="zin"></p></div></div>
-<section id="einde" hidden><h2>Max is klaar met alles. Dit moest DOOS allemaal zijn</h2><p id="door">Druk op STOP en ze beginnen weer.</p><div id="album"></div></section>
-<button id="nood" hidden aria-label="Noodknop: stop alles en begin DOOS opnieuw"><span>STOP</span></button>
+<section id="einde" hidden><h2 data-t="einde"></h2><p id="door" data-t="door"></p><div id="album"></div></section>
+<button id="nood" hidden data-a="noodhulp"><span data-t="stop"></span></button>
+<button id="menuknop" data-a="menu" aria-expanded="false"><i></i><i></i><i></i></button>
+<section id="menu" role="dialog" aria-modal="true" aria-labelledby="mkop" hidden><header><button id="mterug" data-t="terug" hidden></button><h2 id="mkop"></h2><button id="mdicht" data-a="dicht"></button></header><div id="mbak">
+<nav id="m-hoofd"><button id="mverder" data-t="verder"></button><button id="mlog" data-t="logboek"></button><button id="minst" data-t="inst"></button></nav>
+<div id="m-log" hidden><p id="leeglog" data-t="leeglog"></p><div id="foto" class="wand"></div></div>
+<div id="m-inst" hidden><h3 data-t="taal"></h3><div id="talen"><button data-taal="nl"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#ae1c28" d="M0 0h30v7H0z"/><path fill="#fff" d="M0 6.7h30v6.6H0z"/><path fill="#21468b" d="M0 13.3h30V20H0z"/></svg>Nederlands</button><button data-taal="uk"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffd700" d="M0 10h30v10H0z"/></svg>Українська</button></div><h3 data-t="logboek"></h3><button id="naaralle" data-t="alle"></button><p id="allehulp" data-t="allehulp"></p></div>
+<div id="m-alle" hidden><div id="alle" class="wand"></div><p id="stand"></p><button id="meer" data-t="meer" hidden></button></div>
+</div></section>
 <!--SPOOR--><script>/*APP*/</script>

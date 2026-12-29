@@ -4,7 +4,9 @@
 //   POST /api/max/ask {who, input, stream}         -> {ok, text, model}, or with stream lines of JSON: {t: piece} ... {ok, text, model}
 //        who = max | doos | claude: each its own model. The page keeps their separate memories; nothing is stored here
 //   POST /api/max/geluid {x}                       -> audio/mpeg   a sound effect of three seconds, from a description
-//   POST /api/max/zeg {v, x, s}                    -> audio/mpeg   v = one of VOICES, s = how: hardop | hoofd (Max in his own head: the same voice, calmer)
+//   POST /api/max/doos {naam, log, prompt, tijd, taal, foto} -> {ok, id}, or {id, cijfer}: keeps every DOOS that was ever made
+//   GET  /api/max/dozen?voor=id                  -> {ok, L, meer}   twelve at a time, the newest first
+//   POST /api/max/zeg {v, x, s, l: nl | uk}                    -> audio/mpeg   v = one of VOICES, s = how: hardop | hoofd (Max in his own head: the same voice, calmer)
 // MONEY: about 1 dollar of Claude and 5,000 to 10,000 ElevenLabs letters for a whole session (24 rounds). DAY_* are hard limits for each day.
 const KEY = "30cb21de663cbb4d1c74c3939808ee365aa9b5ae6696491cc8e94400e00fc94e";
 // The site's own keys belong to the app for the family (src/praat.js). They are lent out only when the owner says so; otherwise this app waits for its own.
@@ -12,6 +14,8 @@ const LEND = false;
 const keys = (env) => ({ brain: env.MAX_ANTHROPIC_KEY || (LEND && env.PRAAT_ANTHROPIC_KEY) || "", voice: env.MAX_ELEVENLABS_KEY || (LEND && env.PRAAT_ELEVENLABS_KEY) || "" });
 const MODEL = { max: ["claude-opus-5-6", 1200], doos: ["claude-haiku-5-5", 900], claude: ["claude-sonnet-5-6", 9000] }, DAY_ASKS = 400, DAY_LETTERS = 45000;
 const VOICES = { max: "1VkN95pXcsxVmiGxp2zi", robot: "rxtLK0eL1uTABJJya6oY", man: "g02xX6ZwDQb1FkIzlRx9", vrouw: "T1uvaoKN7LLhSt9tmJUv", opa: "0WRJFGZJYMMvGlGCMWLp", oma: "F6nGuJbivpy6qJE45XFS", hyper: "D2zDPjSHApQfRzJjaUCR" }, SPARE = "YgjXqgzBJa9op0K278OW";
+// In Ukrainian every part has its own native speaker. "verteller" tells the trailer.
+const VOICES_UK = { max: "QkmHyAvg7ZvRyqViQWJp", robot: "11JUpgNlQsWfppULB2T8", man: "B31Kx7rXmNnYqp1QWHR2", vrouw: "upV1WVQQOkwfYxJITYqG", opa: "WtDqMP4cPOGB6kDiLZgi", oma: "FqTvupDLWXjo91Dte1vR", hyper: "YCBNvFrJ61cZtOtAFMzZ", verteller: "eLDtXX7z65CuLasDRxrP" };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 let ready = null; const table = (env) => (ready ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS max_use (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))`).run().catch((e) => { ready = null; throw e; }));
@@ -31,13 +35,13 @@ async function ask(env, b, key) {
   return new Response(readable, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
 }
 async function say(env, b, key) {
-  const x = String(b.x || "").replace(/[<>*_#`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700), id = Object.hasOwn(VOICES, b.v) ? VOICES[b.v] : ""; if (!x || !id) return json({ error: "words" }, 400);
+  const x = String(b.x || "").replace(/[<>*_#`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700), uk = b.l === "uk", nl = Object.hasOwn(VOICES, b.v) ? VOICES[b.v] : VOICES.man, id = uk && Object.hasOwn(VOICES_UK, b.v) ? VOICES_UK[b.v] : Object.hasOwn(VOICES, b.v) ? nl : ""; if (!x || !id) return json({ error: "words" }, 400);
   if (!(await take(env, "letters", x.length, DAY_LETTERS))) return json({ error: "day" }, 429);
   const head = b.s === "hoofd", speed = Math.min(1.2, Math.max(.7, +b.speed || 1)), voice_settings = b.v === "max" ? { stability: head ? .8 : .38, similarity_boost: .8, style: head ? 0 : .35, speed: head ? Math.min(speed, .96) : speed } : { stability: .42, similarity_boost: .75, style: .3, speed };
   const plain = x.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim(); if (!plain) return json({ error: "words" }, 400);
   // the model that can sigh and whisper first; the others would read the stage directions aloud, so they get the words alone
-  for (const [v, model_id] of [[id, "eleven_v4"], [id, "eleven_flash_v2_5"], [SPARE, "eleven_flash_v2_5"]]) { const act = model_id === "eleven_v4";
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v}?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ text: act ? x : plain, model_id, language_code: "nl", voice_settings: act ? { stability: voice_settings.stability, similarity_boost: voice_settings.similarity_boost } : voice_settings }), signal: AbortSignal.timeout(20000) }).catch(() => null);
+  for (const [v, model_id] of [[id, "eleven_v4"], ...(uk ? [[nl, "eleven_v4"]] : []), [id, "eleven_flash_v2_5"], [SPARE, "eleven_flash_v2_5"]]) { const act = model_id === "eleven_v4";
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v}?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ text: act ? x : plain, model_id, language_code: uk ? "uk" : "nl", voice_settings: act ? { stability: voice_settings.stability, similarity_boost: voice_settings.similarity_boost } : voice_settings }), signal: AbortSignal.timeout(20000) }).catch(() => null);
     if (r && r.ok) return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
     console.log("max: no voice", b.v, model_id, r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 160) : "no answer"); if (r && (r.status === 401 || r.status === 429)) break;
   }
@@ -49,10 +53,21 @@ async function sound(env, b, key) {
   const r = await fetch("https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_64", { method: "POST", headers: { "xi-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ text, duration_seconds: 3, prompt_influence: .4 }), signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (r && r.ok) return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } }); console.log("max: no sound", r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 160) : "no answer"); return json({ error: "sound" }, 502);
 }
+/** the archive: every DOOS that was ever made, with his picture */
+let kast = null; const archief = (env) => (kast ||= env.DB.prepare(`CREATE TABLE IF NOT EXISTS max_dozen (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, naam TEXT NOT NULL, log TEXT NOT NULL, prompt TEXT NOT NULL, tijd TEXT NOT NULL, taal TEXT NOT NULL, cijfer REAL, foto TEXT NOT NULL)`).run().catch((e) => { kast = null; throw e; }));
+async function doos(env, b) {
+  await archief(env); if (b.id) { const c = +b.cijfer; if (!(c >= 1 && c <= 10) || !Number.isInteger(b.id)) return json({ error: "input" }, 400); await env.DB.prepare(`UPDATE max_dozen SET cijfer = ? WHERE id = ?`).bind(Math.round(c * 10) / 10, b.id).run(); return json({ ok: true, id: b.id }); }
+  const s = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n), foto = String(b.foto || ""), naam = s(b.naam, 120); if (!naam || foto.length > 160000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(foto)) return json({ error: "input" }, 400);
+  if (!(await take(env, "dozen", 1, 80))) return json({ error: "day" }, 429);
+  const r = await env.DB.prepare(`INSERT INTO max_dozen (at, naam, log, prompt, tijd, taal, foto) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(Date.now(), naam, s(b.log, 200), s(b.prompt, 800), s(b.tijd, 5), b.taal === "uk" ? "uk" : "nl", foto).first(); return json({ ok: true, id: r.id });
+}
+async function dozen(env, url) { await archief(env); const voor = +url.searchParams.get("voor") || 0, N = 12, { results } = await env.DB.prepare(`SELECT id, at, naam, log, tijd, cijfer, foto FROM max_dozen WHERE (?1 = 0 OR id < ?1) ORDER BY id DESC LIMIT ?2`).bind(voor, N + 1).all(); return json({ ok: true, L: results.slice(0, N), meer: results.length > N }); }
 export async function handleMax(request, env, url) {
   if (await sha("max:" + (request.headers.get("x-max-key") || "")) !== KEY) return json({ error: "link" }, 403);
   const k = keys(env); if (url.pathname === "/api/max" && request.method === "GET") return json({ ok: true, brain: !!k.brain, voice: !!k.voice });
+  if (url.pathname === "/api/max/dozen" && request.method === "GET") return dozen(env, url);
   if (request.method !== "POST" || +(request.headers.get("content-length") || 0) > 3e5) return json({ error: "not found" }, 404); let b; try { b = await request.json(); } catch (e) { return json({ error: "json" }, 400); }
+  if (url.pathname === "/api/max/doos") return doos(env, b);
   if (url.pathname === "/api/max/ask") return k.brain ? ask(env, b, k.brain) : json({ error: "off" }, 503);
   if (url.pathname === "/api/max/zeg") return k.voice ? say(env, b, k.voice) : json({ error: "off" }, 503);
   if (url.pathname === "/api/max/geluid") return k.voice ? sound(env, b, k.voice) : json({ error: "off" }, 503);
