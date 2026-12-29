@@ -184,7 +184,15 @@ function stop(t) {
   const w = S.ws; S.ws = null; S.on = false; if (w) try { w.close(); } catch {} if (mic) mic.getTracks().forEach((x) => x.stop()); if (node) try { node.port.onmessage = null; node.disconnect(); } catch {} mic = node = null; hush(); clearTimeout(flushT);
   if (S.lock) S.lock.release().catch(() => {}); S.lock = null; document.body.classList.remove("aan"); wat(t || "Tik op de speaker om te praten"); groot("Zeg wat je wil horen.");
 }
-$("#praat").onclick = () => S.on ? stop() : start();
+// a test without a microphone: #key&zeg=drop the beat|maak het rustiger. Shows what came back under the speaker.
+const ZEG = (/&zeg=(.*)$/.exec(location.hash) || [])[1], proef = [];
+if (ZEG) window.mcLog = (d) => {
+  if (d.type === "conversation_initiation_metadata") decodeURIComponent(ZEG).split("|").forEach((t, i) => setTimeout(() => { proef.push("> " + t); send({ type: "user_message", text: t }); }, 600 + i * 16000));
+  if (d.type === "audio" && !proef.al) { proef.al = 1; proef.push("letters met tijd: " + !!(d.audio_event.alignment && d.audio_event.alignment.chars)); }
+  if (d.type === "agent_response") proef.push(d.agent_response_event.agent_response); if (d.type === "client_tool_call") proef.push(d.client_tool_call.tool_name + " " + JSON.stringify(d.client_tool_call.parameters)); if (/error/.test(d.type)) proef.push(JSON.stringify(d));
+  if (d.type === "agent_response_complete") setTimeout(() => { proef.push(S.lines.map((l) => l.words.map((w) => w.w).join(" ") + " @" + ((l.at - (S.one !== null ? toCtx(S.one) : clock0)) / beat()).toFixed(2)).join(" ; ")); wat(proef.join(" \u00b7 ")); }, 900);
+};
+$("#praat").onclick = () => S.on ? stop() : start(!!ZEG);
 let away; document.addEventListener("visibilitychange", () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => S.on && stop(), 60000); else { poll(); if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); } });
 
 // ---- the picture ----
